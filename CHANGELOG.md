@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-11-28
+
 ### Changed
 
 - M14.6: **the M14 features are switched on for the next release** (`v0.14.0`): the switch `bulletin` in `Core/Features.lua` is on, so the announcement board, the history of the guild message, the polls and the kudos show with their pages (Home: *Announcements*, *MOTD history*; Community: *Polls*, *Kudos*), commands (`/accord news`, `/accord motd`, `/accord polls`, `/accord kudos`), notices and *What I share* rows; the **Like** button now asks in a window, with the optional note. The entries below were written while the switch was off. The in-game check list is [docs/checklists/M14.md](docs/checklists/M14.md): **nothing of M14 is checked in game.**

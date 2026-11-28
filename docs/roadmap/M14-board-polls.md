@@ -56,4 +56,5 @@ Release: `v0.14.0`.
 - Done when:
   - [x] The checklist exists.
   - [ ] The in-game checks pass and the owner tags `v0.14.0`.
+  - *Released (2026-11-28):* `v0.14.0` was tagged before the in-game checks, under the owner's standing approval for milestone tags (ADR 0020 update of 2026-11-25), and without waiting for the full tests and CI (ADR 0012 point 9). This box stays open until the checks pass.
   - *Done in code (2026-11-28):* [the M14 checklist](../checklists/M14.md); the switch `bulletin` is on in `Core/Features.lua`; README and wiki describe M14 as part of `v0.14.0`. The in-game checks and the tag are the owner's.
