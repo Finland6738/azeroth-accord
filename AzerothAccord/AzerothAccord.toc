@@ -82,6 +82,7 @@ Data\Board.lua
 Data\Goals.lua
 Data\News.lua
 Data\MotdHistory.lua
+Data\Polls.lua
 Data\Digest.lua
 Data\GroupActivities.lua
 Data\Groups.lua
@@ -158,6 +159,7 @@ UI\Groups.lua
 UI\GuildAddons.lua
 UI\Handbook.lua
 UI\HandbookEditor.lua
+UI\Polls.lua
 UI\LootPage.lua
 UI\SettingsModel.lua
 UI\Settings.lua

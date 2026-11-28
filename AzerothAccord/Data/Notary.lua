@@ -315,12 +315,13 @@ function Notary:CanNotarize()
 end
 
 -- The officers with the addon heard recently who may notarize a vote of `voter` (GUID), best first, without the names
--- in `exclude` ({ [name] = true }): a list of { name, guid }.
-function Notary:Candidates(voter, exclude)
+-- in `exclude` ({ [name] = true }) and, with `accept` (function(peer) -> true), only the peers it accepts (the polls:
+-- only the officers whose client speaks M14, SPEC-18 §5.2): a list of { name, guid }.
+function Notary:Candidates(voter, exclude, accept)
 	local out = {}
 	local H = ns.Hash
 	for name, p in pairs(ns.Sync and ns.Sync:Peers() or {}) do
-		if p.officer and not (exclude and exclude[name]) then
+		if p.officer and not (exclude and exclude[name]) and (not accept or accept(p)) then
 			-- Hash.Fast is linear in the bytes: with the officer's GUID only at one end, two officers whose GUIDs differ in
 			-- the last digits would keep the same order for every voter; on both ends the order changes with the voter
 			local g = tostring(p.guid)
@@ -333,10 +334,10 @@ function Notary:Candidates(voter, exclude)
 end
 
 -- Who notarizes a vote of `voter` now: "self" when this client can, else the name and GUID of the best officer not in
--- `exclude`, else nil (nobody: the vote waits in the queue, LIKE-05).
-function Notary:Choose(voter, exclude)
+-- `exclude` (and accepted by `accept`), else nil (nobody: the vote waits in the queue, LIKE-05).
+function Notary:Choose(voter, exclude, accept)
 	if self:CanNotarize() then return "self" end
-	local best = self:Candidates(voter, exclude)[1]
+	local best = self:Candidates(voter, exclude, accept)[1]
 	if best then return best.name, best.guid end
 	return nil
 end

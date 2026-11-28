@@ -60,6 +60,12 @@ Your **posts** (selling or buying, the item, how many, your price as text, your 
 
 Your **shopping list** and the **counts** of your bags, bank and mail (and those of your alts, read when each of them plays on this computer) stay **on this computer only**: they are never sent, never in a backup or an export, and *Clear guild data* leaves them. Only **Ask the guild** (the missing materials, into your wishlist) and **Ask the bank** (one bank request with a missing material) let anything out, and only what is missing. Auction prices are read from Auctionator, if you use it, when the page is drawn, and never saved or sent.
 
+## Polls
+
+> **Hidden until M14 is complete.** The addon you have now shares nothing of it.
+
+A **poll** an officer opens (question, choices, closing) is sent to your guild. **Your vote** goes in a whisper to one officer with Accord, never to the whole guild; that officer's addon publishes a **ballot** with your choice under a code made only for that poll, never your name or your character, and not the time you voted (ballots go out in groups a few minutes later). The officer sees who you are when the vote arrives. **What you voted** is kept only on your computer. Polls and their ballots are deleted 30 days after the closing. See [[Polls|Polls]].
+
 ## The history of the guild message
 
 > **Hidden until M14 is complete.** The addon you have now shares nothing of it.

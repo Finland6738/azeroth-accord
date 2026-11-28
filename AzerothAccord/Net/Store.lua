@@ -481,6 +481,30 @@ Store.SETS = {
 		keepDeleted = true,                        -- "shown again" (del) lasts as long as its entry
 		expires = function(rec, t) return ns.MotdHistory ~= nil and ns.MotdHistory.Expired(rec, t) end,  -- 180 days
 	},
+	polls = {      -- the officers' polls (Data/Polls.lua, M14.4, SPEC-18 §5.1): "Q:<n>", one per poll
+		feature = "bulletin",
+		maxBytes = 768,
+		summary = "bulletin",
+		authority = function() return true end,    -- written and passed on only by officers (NET-12, POLL-01)
+		authorAny = true,                          -- a poll stays valid after its officer was demoted
+		owner = function(rec) if not ns.Polls then return false end return ns.Polls.ValidPoll(rec) end,
+		transition = function(held, rec) return ns.Polls.Transition(held, rec) end,                     -- "locked"
+		expires = function(rec, t) return ns.Polls ~= nil and ns.Polls.Expired(rec, t) end,             -- 30 days after
+	},
+	ballots = {    -- the ballots of the polls (Data/Polls.lua, M14.4, SPEC-18 §5.3): "B:<n>:<a>", written by the notary
+		feature = "bulletin",                      -- with a pseudonym per poll, never a name or a GUID
+		maxBytes = 256,
+		summary = "bulletin",
+		authority = function() return true end,    -- written and passed on only by officers (NET-12, POLL-02)
+		authorAny = true,                          -- a ballot stays valid after its notary was demoted
+		owner = function(rec, s) if not ns.Polls then return false end return ns.Polls.ValidBallot(rec, s) end,
+		transition = function(held, rec) return ns.Polls.BallotTransition(held, rec) end,              -- "immutable"
+		wait = function(rec, ctx) if ns.Polls then ns.Polls.Wait(rec, ctx) end end,                     -- POLL-04
+		quietWait = true,                          -- a ballot before its poll is an honest client's
+		stamp = function(rec, s) return ns.Polls ~= nil and ns.Polls.Stamp(rec, s) or nil end,          -- the poll's time
+		publishDelay = { 60, 300 },                -- the notary publishes them collected, after a random pause
+		expires = function(rec, t) return ns.Polls ~= nil and ns.Polls.Expired(rec, t) end,             -- with the poll
+	},
 	ocfg = {       -- the officers' choices (Data/Inactivity.lua, M8.3): id = "tiers", { tiers = { n1, n2, n3, n4 } }
 		maxBytes = 256,
 		officerTool = true,
@@ -491,7 +515,7 @@ Store.SETS = {
 		group = function() return "ocfg" end,
 	},
 }
-Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "goals", "news", "motd" }
+Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "goals", "news", "motd", "polls", "ballots" }
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Storage
@@ -563,6 +587,8 @@ function Store:Put(set, id, fields)
 	local rec = copy(fields or {})
 	rec.id, rec.author, rec.time = id, author, now()
 	rec.rev = (old and old.rev or 0) + 1
+	-- a set whose records must not say when they were written (the ballots: the time of their poll, SPEC-18 §5.3)
+	if def.stamp then rec.time = def.stamp(rec, self) or rec.time end
 	if ns.Config and ns.Config.EstimateSize(rec) > def.maxBytes then return nil, "size" end
 	if def.owner and not def.owner(rec, self) then return nil, "owner" end
 	if def.replaced and old then def.replaced(old, rec, "local") end

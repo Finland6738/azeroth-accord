@@ -374,7 +374,8 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- The notary
 ---------------------------------------------------------------------------------------------------------------------
--- The tokens published by the characters of a list (normally one; several when the account changed its token).
+-- The tokens published by the characters of a list (normally one; several when the account changed its token). Also
+-- for the notary of the polls (Data/Polls.lua).
 local function tokensOf(chars)
 	local out, seen = {}, {}
 	local S = ns.Store
@@ -383,6 +384,19 @@ local function tokensOf(chars)
 		if tok and not seen[tok] then seen[tok] = true out[#out + 1] = tok end
 	end
 	return out
+end
+
+Likes.TokensOf = tokensOf
+
+-- true when a character outside `voterChars` (the voter's account) publishes the voter's `token`: it copied it, or was
+-- copied, and its votes would share one pseudonym ("conflict"). Also for the notary of the polls.
+function Likes:TokenConflict(token, voterChars)
+	local ownChar = {}
+	for _, g in ipairs(voterChars) do ownChar[g] = true end
+	for guid, rec in pairs(ns.Store:Records("accounts")) do
+		if type(rec) == "table" and rec.token == token and not ownChar[guid] then return true end
+	end
+	return false
 end
 
 -- Checks and records the vote of `voter` (GUID) for `target` (GUID). Returns the result code and the new entry (for
@@ -403,11 +417,7 @@ function Likes:Notarize(voter, target)
 	if S:SameAccount(voter, target) then return "self" end
 	-- the token is public: a character outside the voter's account that publishes the same token copied it (or was
 	-- copied). Its votes would share one pseudonym, so neither side's vote is recorded until that is resolved.
-	local ownChar = {}
-	for _, g in ipairs(voterChars) do ownChar[g] = true end
-	for guid, rec in pairs(S:Records("accounts")) do
-		if type(rec) == "table" and rec.token == token and not ownChar[guid] then return "conflict" end
-	end
+	if self:TokenConflict(token, voterChars) then return "conflict" end
 	-- every pseudonym and tag the voter could have had, under every salt
 	local tokens = tokensOf(voterChars)
 	local pseudos, tags = {}, {}

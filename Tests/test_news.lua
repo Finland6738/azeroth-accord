@@ -677,7 +677,7 @@ describe("the board between clients", function()
 		local Store = c:addon().Store
 		local original = Store.IsActive
 		Store.IsActive = function(set)
-			if set == "news" or set == "motd" then return false end
+			if set == "news" or set == "motd" or set == "polls" or set == "ballots" then return false end
 			return original(set)
 		end
 	end

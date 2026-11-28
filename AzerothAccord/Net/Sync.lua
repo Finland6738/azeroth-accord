@@ -163,6 +163,9 @@ local function resetState()
 		joined = false,        -- true after the first HELLO of this session went out (it carries `j`)
 		greeted = {},          -- lower-case sender -> when its presence reply was scheduled
 		versions = {},         -- sender name -> the `av` of its last HELLO or BHELLO
+		bulletin = {},         -- sender name -> true: its last HELLO or BHELLO carried the summary of M14 (`bt`, `btb`)
+		delayed = {},          -- set -> { [id] = true }: local changes of a set with `publishDelay`, held back
+		delayTimers = {},      -- set -> the timer that hands them to the batch
 		digested = {},         -- lower-case sender -> true: its DIGEST to the current BHELLO was handled
 		bhelloAt = nil,        -- when this client last sent a BHELLO
 		batchTimer = nil, helloTimer = nil, timers = {},
@@ -876,6 +879,8 @@ end
 -- throttled): the roster says who is online.
 local function heardHello(msg, sender, member)
 	if member.officer and type(msg.av) == "string" then state.versions[sender] = msg.av:sub(1, 20) end
+	-- a client that sends the summary of M14 knows its sets and its messages (the notary of the polls, SPEC-18 §5.2)
+	state.bulletin[sender] = (msg.bt ~= nil or msg.btb ~= nil) or nil
 	local t = now()
 	if not state.rosterAsked or t - state.rosterAsked > 60 then
 		state.rosterAsked = t
@@ -1369,6 +1374,26 @@ function Sync:OnStoreChanged(set, id, origin)
 		end
 	end
 	if origin ~= "local" then return end
+	-- a set with `publishDelay` (the ballots of the polls, SPEC-18 §5.2): its local changes are collected and handed to the
+	-- batch after a random pause, so a record on GUILD does not follow at once the whisper that caused it
+	local delay = store().SETS[set] and store().SETS[set].publishDelay
+	if delay then
+		local held = state.delayed[set]
+		if not held then held = {} state.delayed[set] = held end
+		held[id] = true
+		if not state.delayTimers[set] then
+			state.delayTimers[set] = after(between(delay), function()
+				state.delayTimers[set] = nil
+				local list = state.delayed[set] or {}
+				state.delayed[set] = nil
+				local ids = state.dirty[set]
+				if not ids then ids = {} state.dirty[set] = ids end
+				for k in pairs(list) do ids[k] = true end
+				if not state.batchTimer then state.batchTimer = after(Sync.BATCH, flushLocal) end
+			end)
+		end
+		return
+	end
 	local ids = state.dirty[set]
 	if not ids then ids = {} state.dirty[set] = ids end
 	ids[id] = true
@@ -1421,11 +1446,14 @@ function Sync:RequestSet(set, author)
 	return "sent", sentTo
 end
 
--- The guildmates with the addon heard recently and still online in the roster: name -> { guid, officer }. A copy, for
--- the modules that pick one of them (the notary of the likes, Data/Notary.lua).
+-- The guildmates with the addon heard recently and still online in the roster: name -> { guid, officer, bulletin }
+-- (`bulletin`: its last HELLO carried the summary of M14). A copy, for the modules that pick one of them (the notary of
+-- the likes and of the polls, Data/Notary.lua).
 function Sync:Peers()
 	local out = {}
-	for name, p in pairs(presentPeers()) do out[name] = { guid = p.guid, officer = p.officer } end
+	for name, p in pairs(presentPeers()) do
+		out[name] = { guid = p.guid, officer = p.officer, bulletin = state.bulletin[name] == true }
+	end
 	return out
 end
 

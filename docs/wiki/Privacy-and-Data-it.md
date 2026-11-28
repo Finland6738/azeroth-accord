@@ -59,6 +59,12 @@ I tuoi **annunci** (vendo o compro, l'oggetto, quanti, il prezzo scritto a parol
 
 La tua **lista della spesa** e i **conteggi** di borse, banca e posta (e quelli dei tuoi alt, letti quando ognuno gioca su questo computer) restano **solo su questo computer**: non si mandano mai, non entrano in un backup né in un'esportazione, e *Cancella i dati della gilda* non li tocca. Solo **Chiedi alla gilda** (i materiali mancanti, nella tua lista dei desideri) e **Chiedi alla banca** (una richiesta alla banca con un materiale mancante) fanno uscire qualcosa, e solo ciò che manca. I prezzi d'asta si leggono da Auctionator, se lo usi, quando la pagina si disegna, e non si salvano né si mandano.
 
+## I sondaggi
+
+> **Nascosti finché M14 non è completa.** L'addon che hai ora non ne condivide nulla.
+
+Un **sondaggio** aperto da un ufficiale (domanda, scelte, chiusura) si manda alla tua gilda. **Il tuo voto** va in un sussurro a un ufficiale con Accord, mai a tutta la gilda; l'addon di quell'ufficiale pubblica una **scheda** con la tua scelta sotto un codice fatto solo per quel sondaggio, mai il tuo nome o il tuo personaggio, e senza l'ora del voto (le schede escono a gruppi qualche minuto dopo). L'ufficiale vede chi sei quando il voto arriva. **Che cosa hai votato** resta solo sul tuo computer. I sondaggi e le loro schede si cancellano 30 giorni dopo la chiusura. Vedi [[Sondaggi|Polls-it]].
+
 ## Lo storico del messaggio della gilda
 
 > **Nascosto finché M14 non è completa.** L'addon che hai ora non ne condivide nulla.

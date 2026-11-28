@@ -72,6 +72,9 @@
 --                                                     the one read before in this session, M14.3.
 --   MOTD_HISTORY_CHANGED()                            Data/MotdHistory.lua; an entry of the history or its hiding arrived
 --                                                     or was written, or this client saw a change, M14.3.
+--   POLLS_CHANGED(id)                                 Data/Polls.lua; a poll or a ballot arrived or was written, or this
+--                                                     account's vote was queued or settled (id: the poll; nil: several),
+--                                                     M14.4.
 --   DEMO_CHANGED(active)                              Core/Demo.lua; demo mode started (true) or ended (false), M7.4.
 --   BACKUP_IMPORTED(summary)                          Data/Backup.lua; a personal backup was imported ({ chars, settings,
 --                                                     records, token }), M7.5. SETTINGS_CHANGED("backup") follows.

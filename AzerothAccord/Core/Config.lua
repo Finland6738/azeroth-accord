@@ -45,7 +45,7 @@ Config.LIMITS = {
 -- has pages (M13.7: "officers:queue", "settings:about").
 Config.VIEWS = { "actions", "roster", "professions", "reputation", "bank", "market", "groups", "season", "events", "availability", "raid",
 	"handbook", "addons", "settings", "officers", "mentors", "orders", "shopping", "rallies",
-	"goals", "news", "motd" }
+	"goals", "news", "motd", "polls" }
 
 -- The personal look of the panel (docs/specs/ui-style.md §2), saved per account: UI/Theme.lua reads them.
 Config.THEMES = { "nebula", "aurora", "accord" }

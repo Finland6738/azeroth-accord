@@ -641,6 +641,31 @@ function DemoData.Build(now)
 		D.motdText = "Raid invites at 20:30. Sign up before noon."
 		message(officer, 1, D.motdText, nil, true)
 		D.motd, D.motdHere = motd, here
+
+		-- Three polls (SPEC-18 §8): one open and not voted, one open with live totals, one closed with its results. The
+		-- ballots are invented pseudonyms (nobody's): in the demo nothing is sent and no vote goes to a notary.
+		local polls, ballots, voted = {}, {}, {}
+		local function poll(hoursAgo, hoursLeft, q, options, results, counts, mine)
+			local t = floor(now - hoursAgo * HOUR)
+			local id = "Q:" .. t
+			polls[id] = { id = id, author = officer.guid, rev = 1, time = t, q = q, o = options, closes = t + (hoursAgo + hoursLeft) * HOUR,
+				results = results, created = t, state = "open" }
+			local k = 0
+			for o, n in ipairs(counts or {}) do
+				for _ = 1, n do
+					k = k + 1
+					local a = ("%08x%08x"):format(t % 2147483647, k)
+					local bid = "B:" .. t .. ":" .. a
+					ballots[bid] = { id = bid, author = officer.guid, rev = 1, time = t, poll = id, o = o,
+						p = a .. a, t = ("%08x%08x"):format(k, t % 2147483647) }
+				end
+			end
+			if mine then voted[id] = { o = mine, at = floor(now - HOUR) } end
+		end
+		poll(20, 52, "Which evening for the guild screenshot?", { "Friday", "Saturday", "Sunday" }, "end", { 2, 4, 1 })
+		poll(30, 18, "Next old raid for transmog?", { "Molten Core", "Black Temple", "Ulduar" }, "live", { 3, 5, 2 }, 2)
+		poll(120, -24, "Guild bank: buy the next tab?", { "Yes", "Not yet" }, "end", { 9, 3 }, 1)
+		D.polls, D.ballots, D.pollsVoted = polls, ballots, voted
 	end
 
 	-- Six listings of the guild group finder and two applications to the player's own (SPEC-13 §6.10), outside D.sets:

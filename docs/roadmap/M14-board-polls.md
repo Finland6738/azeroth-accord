@@ -41,7 +41,7 @@ Release: `v0.14.0`.
   - one vote per account, through the likes notary;
   - only the totals are shown.
 - Done when:
-  - [ ] A second vote from an alt is refused; the totals match on every client; nobody sees who voted for what.
+  - [x] A second vote from an alt is refused; the totals match on every client; nobody sees who voted for what.
 
 ### M14.5 — Kudos with a reason
 - Branch: `step/m14-5-kudos`

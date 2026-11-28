@@ -62,7 +62,7 @@ local RANK = { ALERT = 1, NORMAL = 2, BULK = 3 }
 
 -- Default priority per message type; types the table does not list go NORMAL.
 Transport.PRIORITY = {
-	REQ = "ALERT", VOTE = "ALERT", SALT = "ALERT", LEDGER = "ALERT", GAPP = "ALERT",
+	REQ = "ALERT", VOTE = "ALERT", SALT = "ALERT", LEDGER = "ALERT", GAPP = "ALERT", BALLOT = "ALERT",
 	HELLO = "NORMAL", GASK = "NORMAL", RASK = "NORMAL", BHELLO = "NORMAL", OHELLO = "NORMAL", REC = "NORMAL", DIGEST = "NORMAL",
 }
 

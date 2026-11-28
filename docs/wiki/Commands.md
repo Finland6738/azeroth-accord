@@ -10,6 +10,7 @@ Type them in the chat box. `/acc` works everywhere `/accord` does.
 | `/accord inbox` | Opens the **Action Center**, the list of what waits for you (see [[Action Center|Action-Center]]) *(M9.2, from `v0.9.0`)* |
 | `/accord news` | Opens the **Announcements** page of Home (see [[Announcements|Announcements]]) *(M14.2; hidden until M14 is complete)* |
 | `/accord motd` | Opens the **MOTD history** page of Home (see [[MOTD History|MOTD-History]]) *(M14.3; hidden until M14 is complete)* |
+| `/accord polls` | Opens the **Polls** page of Community (see [[Polls|Polls]]) *(M14.4; hidden until M14 is complete)* |
 | `/accord groups` | Opens the **Groups** view, the guild's group finder (see [[Groups|Groups]]) *(M9.7, from `v0.9.0`)* |
 | `/accord market` | Opens the **Market** view with the craft orders, the wishlist, the material demand and the buy and sell board (see [[Professions and Recipes|Professions-and-Recipes]]) *(M13.2, from `v0.13.0`)* |
 | `/accord shopping` | Opens your **shopping list** in the Professions view (see [[Professions and Recipes|Professions-and-Recipes]]) *(M13.4, from `v0.13.0`)* |

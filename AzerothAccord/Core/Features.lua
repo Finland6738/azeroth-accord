@@ -35,8 +35,9 @@
 --   bulletin the M14 features (docs/roadmap/M14-board-polls.md, SPEC-18, ADR 0029): the board of announcements
 --          (M14.2: the data set `news` and its summary `bt`, the Announcements page of Home and `/accord news`, the
 --          New announcement window, the notice, the row of "What I share") the history of the guild message (M14.3: the set
---          `motd`, the MOTD history page of Home and `/accord motd`, its row of "What I share") and the steps that follow
---          (polls, kudos). It turns on no other switch; without `actions` the notice is a chat line.
+--          `motd`, the MOTD history page of Home and `/accord motd`, its row of "What I share"), the polls (M14.4: the sets
+--          `polls` and `ballots`, the message BALLOT to the notary, the Polls page of Community and `/accord polls`, the
+--          rows of the Action Center, the notices, the rows of "What I share") and the step that follows (kudos). It turns on no other switch; without `actions` the notice is a chat line.
 --          Off: nothing of it is shown, written, accepted or sent. Off until M14.6.
 --   memberRecipes  one member's own recipe list in the Professions view (SPEC-06 §2.1). Off since 2026-11-27 (owner): a
 --          click on a member's profession shows the guild's recipes of that profession instead, and a crafter's row

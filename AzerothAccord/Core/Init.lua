@@ -38,6 +38,7 @@ ACC.commands = {
 	{ name = "inbox", feature = "actions", help = L["HELP_INBOX"], handler = viewCommand("actions") },
 	{ name = "news", feature = "bulletin", help = L["HELP_NEWS"], handler = viewCommand("news") },
 	{ name = "motd", feature = "bulletin", help = L["HELP_MOTD"], handler = viewCommand("motd") },
+	{ name = "polls", feature = "bulletin", help = L["HELP_POLLS"], handler = viewCommand("polls") },
 	{ name = "roster", help = L["HELP_ROSTER"], handler = viewCommand("roster") },
 	{ name = "professions", help = L["HELP_PROFESSIONS"], handler = viewCommand("professions") },
 	{ name = "reputation", help = L["HELP_REPUTATION"], handler = viewCommand("reputation") },

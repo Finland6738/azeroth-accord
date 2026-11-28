@@ -161,6 +161,13 @@ local function fill(data, account, char)
 		guild.bulletin.motdHere = here
 		guild.bulletin.motdSeen, guild.bulletin.motdAt = data.motdText, state.enteredAt - 3600
 	end
+	if data.polls and ns.Features and ns.Features.On("bulletin") then   -- the polls (SPEC-18 §8)
+		data.sets.polls, data.sets.ballots = data.polls, data.ballots
+		guild.bulletin = guild.bulletin or {}
+		local voted = {}
+		for id, v in pairs(data.pollsVoted) do voted[id] = { o = v.o, at = v.at } end
+		guild.bulletin.voted = voted
+	end
 	if data.orders and ns.Features and ns.Features.On("econ") then   -- the craft orders (SPEC-17 §11)
 		data.sets.orders = data.orders
 		data.sets.wish = data.wish                   -- the wishlists (SPEC-17 §11)

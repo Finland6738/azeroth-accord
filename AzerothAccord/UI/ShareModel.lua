@@ -613,6 +613,30 @@ end
 Model.Add("motd", { set = "motd", feature = "bulletin", build = builders.motd, title = "SHARE_MOTD",
 	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_MOTD" })
 
+-- the votes of the polls (M14.4, SPEC-18 §8): to one officer, published without the name; the choice stays here
+builders.ballots = function()
+	local book = ns.Polls and ns.Polls.Book()
+	local n = 0
+	for _ in pairs(book and book.voted or {}) do n = n + 1 end
+	return { L["SHARE_BALLOTS_TEXT"], L["SHARE_BALLOTS_COUNT"]:format(n) }, {}
+end
+Model.Add("ballots", { feature = "bulletin", build = builders.ballots, title = "SHARE_BALLOTS",
+	to = "SHARE_TO_POLL_NOTARY", when = "SHARE_WHEN_BALLOTS" })
+
+-- the polls this character opened (M14.4, SPEC-18 §8), for the officers
+builders.polls = function(guid)
+	local lines, recs = {}, own("polls", guid)
+	local esc = ns.Contacts and ns.Contacts.Escape or tostring
+	for _, rec in ipairs(recs) do
+		lines[#lines + 1] = L["SHARE_POLL_LINE"]:format(esc(rec.q), date("%Y-%m-%d %H:%M", rec.closes),
+			L[rec.state == "cancelled" and "SHARE_POLL_CANCELLED" or "SHARE_POLL_OPEN"])
+	end
+	if #recs == 0 then lines[1] = L["SHARE_NOTHING_YET"] end
+	return lines, recs
+end
+Model.Add("polls", { set = "polls", feature = "bulletin", officersOnly = true, build = builders.polls, title = "SHARE_POLLS",
+	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_POLLS" })
+
 -- added after the sets above, under the recipes (SPEC-13 §8.3)
 Model.Add("addons", { set = "addons", feature = "census", build = builders.addons, order = 4, title = "SHARE_ADDONS",
 	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_ADDONS", switch = "shareAddons", switchLabel = "SHARE_ADDONS_SWITCH",
