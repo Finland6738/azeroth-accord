@@ -216,7 +216,8 @@ end
 
 -- The summary a set's records go to apart from the older sets: "extra" (the addon census), "handbook" (the guild
 -- handbook, SPEC-15 §3.6), "catalogue" (the guild recipe catalogue, SPEC-06 §1.5), "econ" (the sets of M13, SPEC-17
--- §10.2), "mentor" (the mentor offers, SPEC-16 §7), "bulletin" (the sets of M14, SPEC-18 §9.2) or nil (per author).
+-- §10.2), "mentor" (the mentor offers, SPEC-16 §7), "bulletin" (the sets of M14, SPEC-18 §9.2), "auction" (the guild
+-- auctions, SPEC-17 §9.6) or nil (per author).
 -- A set a released client does not know never joins an existing kind: it gets one of its own, or that client's summary
 -- of the kind and a newer one's never agree.
 function Store.SummaryKind(set)
@@ -447,6 +448,18 @@ Store.SETS = {
 		rate = function(rec) return ns.Board ~= nil and ns.Board.Within(rec) end,
 		expires = function(rec, t) return ns.Board ~= nil and ns.Board.Expired(rec, t) end,             -- 7 days after
 	},
+	auction = {    -- the guild auctions (Data/Auction.lua, M13.10, SPEC-17 §9): "A:<GUID>:<n>" an auction of its seller,
+		feature = "auctions",                      -- "B:<seller>:<n>:<GUID>" a character's bid on it
+		maxBytes = 416,                            -- an auction; a bid is held to 224 bytes by Auction.ValidRecord
+		summary = "auction",                       -- a summary kind of its own: v0.14 clients compare the same (§9.6)
+		owner = function(rec, s) if not ns.Auction then return false end return ns.Auction.ValidRecord(rec, s) end,   -- AUC-01
+		transition = function(held, rec) return ns.Auction.Transition(held, rec) end,                -- AUC-02, 03: "locked"
+		wait = function(rec, ctx) if ns.Auction then ns.Auction.Wait(rec, ctx) end end,                 -- AUC-04
+		quietWait = true,                          -- a bid before its auction is an honest client's
+		arrived = function(rec, ctx) if ns.Auction then ns.Auction.Arrived(rec, ctx) end end,         -- AUC-05
+		rate = function(rec) return ns.Auction ~= nil and ns.Auction.Within(rec) end,
+		expires = function(rec, t) return ns.Auction ~= nil and ns.Auction.Expired(rec, t) end,        -- 7 days after
+	},
 	goals = {      -- the guild goals (Data/Goals.lua, M13.9, SPEC-17 §7): "G:<n>", one per goal; the progress is never written
 		feature = "econ",
 		maxBytes = 448,
@@ -515,7 +528,7 @@ Store.SETS = {
 		group = function() return "ocfg" end,
 	},
 }
-Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "goals", "news", "motd", "polls", "ballots" }
+Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots" }
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Storage
@@ -730,6 +743,8 @@ function Store:Accept(set, rec, ctx)
 	if def.replaced and held then def.replaced(held, rec, "remote") end
 	records[rec.id] = copy(rec)
 	stats.accepted = stats.accepted + 1
+	-- a set that keeps how a record came (the auctions' skew rule, SPEC-17 §9.3: a bid heard first hand on GUILD)
+	if def.arrived then def.arrived(records[rec.id], ctx) end
 	emit("STORE_CHANGED", set, rec.id, "remote")
 	return true
 end

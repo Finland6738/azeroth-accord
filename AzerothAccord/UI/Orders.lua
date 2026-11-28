@@ -632,7 +632,8 @@ function View.CardSection(e)
 	local buying, crafting = M:OfMember(e.guid)
 	local wishes = ns.WishlistView and ns.WishlistView.CardLines(e.guid) or {}
 	local posts = ns.BoardView and ns.BoardView.CardLines(e.guid) or {}
-	if #buying == 0 and #crafting == 0 and #wishes == 0 and #posts == 0 then return nil end
+	local auctions = ns.AuctionView and ns.AuctionView.CardLines(e.guid) or {}
+	if #buying == 0 and #crafting == 0 and #wishes == 0 and #posts == 0 and #auctions == 0 then return nil end
 	local lines = {}
 	local function add(list, key, side)
 		for _, row in ipairs(list) do
@@ -645,6 +646,7 @@ function View.CardSection(e)
 	add(crafting, "ORD_CARD_CRAFTING", "buyerName")
 	for _, line in ipairs(wishes) do lines[#lines + 1] = line end   -- then the character's wishes (M13.3)
 	for _, line in ipairs(posts) do lines[#lines + 1] = line end    -- and open posts of the board (M13.5)
+	for _, line in ipairs(auctions) do lines[#lines + 1] = line end -- and running auctions (M13.10)
 	return { id = "market", title = L["ORD_CARD_TITLE"], lines = lines }
 end
 

@@ -53,6 +53,13 @@ La tua **lista dei desideri** (gli oggetti, quanti, fino a quale giorno, se una 
 
 I tuoi **annunci** (vendo o compro, l'oggetto, quanti, il prezzo scritto a parole tue, la nota, fino a quando) e le tue **risposte** agli annunci degli altri (interessato, confermato o ritirato, con la tua nota) vanno alla tua gilda, e li vede tutta la gilda. Si cancellano 7 giorni dopo la fine dell'annuncio o la chiusura dell'affare. Quali autori hai nascosto, e che hai letto l'avviso, restano sul tuo computer. Accord non commercia e non sposta mai oro né oggetti.
 
+
+## Aste di gilda
+
+> **Novità della `v0.15.0`**. Nulla è stato verificato nel gioco vero.
+
+Le tue **aste** (l'oggetto, quanti, la partenza, il rilancio minimo, la fine, la tua nota e, alla fine, *venduta* a chi e per quanto, o *non venduta*) e le tue **offerte** (l'importo, l'ora del reame del clic e *affare fatto*) vanno alla tua gilda, e le vede tutta la gilda. Si cancellano 7 giorni dopo la fine dell'asta o la chiusura dell'affare. Quando ogni offerta è arrivata sul tuo computer, il vincitore che il tuo addon ha fermato alla fine e quali avvisi hai ricevuto restano sul tuo computer. Le borse si leggono solo per elencare che cosa puoi mettere all'asta; il loro contenuto non viene mai inviato. Accord non sposta mai oro né oggetti.
+
 ## Lista della spesa e i tuoi conteggi
 
 > **Novità della `v0.13.0`**. Nulla è stato verificato nel gioco vero.

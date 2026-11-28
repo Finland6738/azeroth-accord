@@ -1,7 +1,7 @@
 -- BoardView: the "Board" mode of the Market view, the "New post" window and the posts on the member card (M13.5;
 -- SPEC-17 §6.3, §8; SPEC-10 Q47). Lua 5.1.
--- Chips choose what is listed (All, Selling, Buying) and whether only what the player can help with shows; "New post"
--- opens the window. A click on a row selects it: the bar under the table has every step the viewer's side may take (the
+-- Chips choose what is listed (All, Selling, Buying, and Auctions with the switch "auctions": UI/Auctions.lua draws that
+-- part) and whether only what the player can help with shows; "New post" (or "New auction") opens the window. A click on a row selects it: the bar under the table has every step the viewer's side may take (the
 -- author also picks who the deal is with), a note, Whisper and Hide posts. Every step asks once: the second click
 -- (Confirm) writes it. A line warns that Accord does not trade, until "Got it". Only with the switch "econ".
 -- Nothing here changes the game (ECO-01): Whisper only opens the chat box and the player writes and sends.
@@ -27,13 +27,15 @@ View.BAR_HEIGHT = 136        -- the post, a line about it, the note and who, the
 View.WIDTH, View.HEIGHT = 460, 500
 View.ICON = 20
 
-View.side = "all"            -- "all" | "wts" | "wtb"
+View.side = "all"            -- "all" | "wts" | "wtb" | "auctions"
 View.help = false
 View.selected = nil          -- the id of the selected post
 View.who = nil               -- the author's choice: the character the deal is with
 View.armed = nil             -- { id, action, guid }: the step clicked once
 
 local SIDES = { "all", "wts", "wtb" }
+
+local function auctionsOn() return ns.Auction ~= nil and ns.Auction.Enabled() and ns.AuctionView ~= nil end
 
 local function B() return ns.Board end
 local function now() return ns.Compat.ServerTime() end
@@ -411,8 +413,10 @@ function mode.build(f)
 		redraw()
 	end)
 	f.filter:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
-	f.filter:SetWidth(300)
-	f.new = Widgets.Button(f, { text = L["BRD_NEW"], style = "tonal", dense = true, onClick = function() View:OpenNew() end })
+	f.filter:SetWidth(400)
+	f.new = Widgets.Button(f, { text = L["BRD_NEW"], style = "tonal", dense = true, onClick = function()
+		if View.side == "auctions" and auctionsOn() then ns.AuctionView:OpenNew() else View:OpenNew() end
+	end })
 	f.new:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
 	f.help = Widgets.Chip(f, { text = L["BRD_HELP"], onClick = function()
 		View.help = not View.help
@@ -435,12 +439,29 @@ function mode.build(f)
 		emptyText = L["BRD_EMPTY"], rowSetup = setupRow, rowUpdate = updateRow,
 		isSelected = function(d) return d.id == View.selected end,
 		onRowClick = function(d) View:Select(d.id) end })
+	if ns.AuctionView then f.auctions = ns.AuctionView.Build(f, View.TOOLBAR_HEIGHT) end
 end
 
 function mode.refresh(f)
 	local chips = {}
 	for i, id in ipairs(SIDES) do chips[i] = { id = id, text = L["BRD_SIDE_" .. id:upper()] } end
+	local auctions = auctionsOn() and f.auctions ~= nil
+	if auctions then chips[#chips + 1] = { id = "auctions", text = L["BRD_SIDE_AUCTIONS"] } end
+	if View.side == "auctions" and not auctions then View.side = "all" end
 	f.filter:SetItems(chips, View.side)
+	local showAuctions = View.side == "auctions"
+	f.new:SetLabel(L[showAuctions and "AUC_NEW" or "BRD_NEW"])
+	f.help:SetShown(not showAuctions)
+	if f.auctions then f.auctions:SetShown(showAuctions) end
+	if showAuctions then
+		f.warning:Hide()
+		f.table:Hide()
+		f.foot:Hide()
+		ns.AuctionView.Refresh(f.auctions)
+		return
+	end
+	f.table:Show()
+	f.foot:Show()
 	f.help:SetSelected(View.help)
 	local warn = not B():Warned()
 	f.warning:SetShown(warn)

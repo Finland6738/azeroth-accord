@@ -8,7 +8,7 @@
 -- Configure (kept across Mock.Reload):
 --   Mock.containers.bags = { [bag index] = { [slot] = { itemID, count } } }   slots: Mock.containers.slots[bag] (default 16
 --       for a bag that has a table, 0 otherwise); bank tabs are the indexes 6-14, the account bank 15-23
---   Mock.containers.Set(bag, { { itemID, count }, ... })   fills a bag from slot 1
+--   Mock.containers.Set(bag, { { itemID, count, bound? }, ... })   fills a bag from slot 1 (bound: isBound true)
 --   Mock.containers.OpenBank() / CloseBank(), Mock.containers.Changed() (BAG_UPDATE_DELAYED)
 --   Mock.mail.messages = { { cod = 0, daysLeft = 30, items = { { itemID, count } } } }, Mock.mail.total (nil = #messages)
 --   Mock.mail.Open() / Close() / Update()
@@ -24,7 +24,7 @@ Mock.mail = mail
 
 function cont.Set(bag, list)
 	local slots = {}
-	for i, it in ipairs(list or {}) do slots[i] = { itemID = it[1], count = it[2] } end
+	for i, it in ipairs(list or {}) do slots[i] = { itemID = it[1], count = it[2], bound = it[3] == true } end
 	cont.bags[bag] = slots
 end
 
@@ -38,7 +38,7 @@ function C_Container.GetContainerItemInfo(bag, slot)
 	if not it then return nil end
 	return { iconFileID = 134400, stackCount = it.count, isLocked = false, isReadable = false, hasLoot = false,
 		hyperlink = ("|Hitem:%d|h[x]|h"):format(it.itemID), isFiltered = false, hasNoValue = false, itemID = it.itemID,
-		isBound = false, itemName = "x" }
+		isBound = it.bound == true, itemName = "x" }
 end
 
 function cont.OpenBank() Mock.Fire("BANKFRAME_OPENED") end

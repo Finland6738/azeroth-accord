@@ -544,6 +544,35 @@ end
 Model.Add("board", { set = "board", feature = "econ", build = builders.board, title = "SHARE_BOARD",
 	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_BOARD" })
 
+-- the auctions and bids of this character (M13.10, SPEC-17 §9.5): the records as they were last sent
+builders.auction = function(guid)
+	local lines, recs = {}, {}
+	local M, esc = ns.Auction, ns.Contacts and ns.Contacts.Escape or tostring
+	for _, rec in ipairs(own("auction", guid)) do
+		local kind = M and M.Parse(rec.id)
+		local a = kind == "A" and rec or kind == "B" and S():Get("auction", M.AuctionIdOf(rec.id)) or nil
+		if kind then
+			recs[#recs + 1] = rec
+			local what = "?"
+			if a then
+				local name = ns.Wishlist and ns.Wishlist.ItemName(a.item) or tostring(a.item)
+				what = L["ORD_ITEM"]:format(a.count, esc(name))
+			end
+			if kind == "A" then
+				lines[#lines + 1] = L["SHARE_AUC_AUCTION"]:format(what, rec.start, L["SHARE_AUC_" .. rec.state:upper()])
+			else
+				lines[#lines + 1] = L["SHARE_AUC_BID"]:format(what, rec.amount,
+					L[rec.state == "done" and "SHARE_BOARD_DONE" or "SHARE_AUC_OPEN"])
+			end
+			if rec.note then lines[#lines + 1] = L["SHARE_ORDER_NOTE"]:format(esc(rec.note)) end
+		end
+	end
+	if #recs == 0 then lines[1] = L["SHARE_NOTHING_YET"] end
+	return lines, recs
+end
+Model.Add("auction", { set = "auction", feature = "auctions", build = builders.auction, title = "SHARE_AUCTIONS",
+	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_AUCTIONS" })
+
 -- the goals this officer set (M13.9, SPEC-17 §11): the records as they were last sent
 builders.goals = function(guid)
 	local lines, recs = {}, own("goals", guid)

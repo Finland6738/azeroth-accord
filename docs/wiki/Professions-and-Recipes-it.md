@@ -109,6 +109,16 @@ Se un annuncio ti interessa premi **Mi interessa**: l'autore vede il tuo nome (*
 
 **Accord non commercia e non sposta mai oro né oggetti**: i prezzi sono quelli scritti dall'autore, quindi controlla la finestra di scambio. I chip mostrano *Vendo*, *Compro* o tutti, e **Solo dove posso aiutare** tiene gli oggetti cercati che possiedi e quelli in vendita che stanno nella tua lista dei desideri o della spesa. **Nascondi annunci** nasconde gli annunci di una persona solo sul tuo computer; da *Impostazioni* tornano. Non ci sono voti ai giocatori né moderazione degli ufficiali.
 
+## Aste di gilda
+
+> **Novità della `v0.15.0`**. Nulla è stato verificato nel gioco vero.
+
+La bacheca ha un quarto chip, **Aste**. **Nuova asta** elenca gli oggetti delle tue borse **non legati** (un oggetto legato non si può mettere all'asta, e Accord non vende mai loot di raid per oro: niente GDKP) e chiede quanti, per quante ore (24 se non dici altro, da 1 a 72), la partenza e il rilancio minimo in oro intero e una nota. Puoi avere al massimo 3 aste in corso, e **le vede tutta la gilda**. Nessuno gestisce l'asta: non serve che tu sia online mentre corre, e l'addon di ogni membro trova lo stesso vincitore dalle stesse offerte.
+
+Per offrire clicca un'asta: l'importo è già compilato con l'offerta migliore più il rilancio minimo; premi **Offri** e **Conferma**. Un'offerta è una promessa: può solo salire, mai scendere né essere ritirata. **Vince l'offerta più alta**; a pari importo la più vecchia; nello stesso secondo il personaggio che viene prima per il suo codice del gioco. L'ora di un'offerta è quella del reame, e un'offerta che dice di essere più vecchia di quanto è conta da quando è arrivata, così nessuno vince con un'ora finta. Nei **5 minuti dopo la fine** l'asta dice *In chiusura* e prende ancora le offerte che erano in viaggio; poi il vincitore è fermo. Non puoi offrire sulle tue aste né su quelle dei tuoi alt, e non ci sono proroghe negli ultimi minuti né offerte automatiche.
+
+Alla fine il venditore vede il vincitore e preme **Venduta a ...** (o **Non venduta**, per esempio se il vincitore non paga); da lì tutti vedono il vincitore del venditore. Si paga e si consegna **nel gioco, a mano**; poi il vincitore preme **Affare fatto**. L'affare è **concluso solo con tutte e due**, come per gli annunci della bacheca. Un'asta senza offerte si può ritirare mentre corre. Ricevi un avviso quando qualcuno offre più di te, quando vinci e quando la tua asta finisce, e il Centro azioni tiene una riga per il venditore e il vincitore finché l'affare non è concluso. **Accord non sposta mai oro né oggetti**: le offerte sono promesse.
+
 ## Se manca qualcosa
 
 - **L'elenco di un membro non c'è**: il gioco non dà sempre gli elenchi delle ricette, e l'addon di un membro condivide il suo solo dopo che apre la finestra della professione con Azeroth Accord. Il pannello lo dice, e chiede da solo l'elenco finché è online qualcuno che lo ha.

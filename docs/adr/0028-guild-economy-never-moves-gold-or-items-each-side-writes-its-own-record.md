@@ -23,6 +23,7 @@ M13 adds a guild economy: craft orders with states (from the craft requests of M
 8. **One new summary kind.** The four new data sets (`orders`, `wish`, `board`, `goals`) are unknown to every released client, so they share a summary kind of their own (`ec`, `ecb`), sent only while the switch `econ` is on (SPEC-02 §4).
 9. **Auctions only if the owner asks.** A guild auction run by one officer's client as the host is described in SPEC-17 §9, not planned.
    - *Update 2026-11-28 (owner, SPEC-10 Q49):* auctions are wanted, **peer to peer, without a host**. An auction is a board post with a start price, a minimum raise and an end; bids are synced records stamped with the server time; every client applies one rule (highest amount, then earliest time, then the GUID), counts a bid stamped more than 30 s in the past at its arrival time, and waits 5 minutes after the end before fixing the winner; the seller's *Sold* record then aligns every client, and the deal closes with the two confirmations of the board. No GDKP: only the seller's own items. Its own data set `auction`, summary kind `au` and switch `auctions`. Planned as M13.10 after M14 (SPEC-17 §9).
+   - *Update 2026-11-28 (M13.10, done in code for `v0.15.0`):* the 30-second rule judges only the bids heard first hand on `GUILD`; a bid that came by whisper or from an officer's relay keeps its time, and the winner fixed at the end of the settling plus the seller's record cover the rest (SPEC-10 Q65). The item is picked from the seller's unbound bag items.
 
 ## Alternatives considered
 

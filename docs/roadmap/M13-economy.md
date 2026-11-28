@@ -114,7 +114,7 @@ The addon never moves gold or items. Release: `v0.13.0`.
   - its own summary kind (`au`, `aub`), never `ec` or `"extra"`, and its own switch `auctions`, turned on at the end of the step.
 - Done when:
   - [x] The owner has decided whether to do it (SPEC-10 Q49, 2026-11-28: yes, peer to peer).
-  - [ ] Three clients that receive the same bids in different orders show the same winner; a backdated bid does not win; a `v0.14` client sees nothing and refuses nothing.
+  - [x] Three clients that receive the same bids in different orders show the same winner; a backdated bid does not win; a `v0.14` client sees nothing and refuses nothing (`Tests/test_auctions.lua`, 2026-11-28; switch `auctions` on, for `v0.15.0`; not checked in the real game).
 
 ### M13.11 — In-game check and release
 - Branch: `step/m13-11-check`

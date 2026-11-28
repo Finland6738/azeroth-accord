@@ -595,7 +595,7 @@ describe("What I share: the panel shows the records last sent", function()
 			truthy(r.to ~= "" and r.when ~= "")
 		end
 		deepEq(ids, { "accounts", "contacts", "recipes", "addons", "coplay", "bank", "bankreq", "likes", "hello", "absence",
-			"welcome", "season", "raidev", "avail", "rally", "mentor", "orders", "wish", "board", "inventory", "shopping",
+			"welcome", "season", "raidev", "avail", "rally", "mentor", "orders", "wish", "board", "auction", "inventory", "shopping",
 			"motd", "ballots", "kudos", "kudosgot" })
 		truthy(row("contacts").always)
 	end)

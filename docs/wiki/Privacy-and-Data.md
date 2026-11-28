@@ -54,6 +54,12 @@ Your **wishlist** (the items, how many, until which day, whether an entry came f
 
 Your **posts** (selling or buying, the item, how many, your price as text, your note, until when) and your **answers** to other people's posts (interested, confirmed or taken back, with your note) are sent to your guild, and everybody in the guild sees them. They are deleted 7 days after the post ends or the deal closes. Which authors you hid, and that you read the warning, stay on your computer. Accord never trades or moves gold or items.
 
+## Guild auctions
+
+> **New in `v0.15.0`**. Nothing of it has been checked in the real game.
+
+Your **auctions** (the item, how many, the start, the minimum raise, the end, your note, and at the end *sold* to whom and for how much, or *not sold*) and your **bids** (the amount, the realm time of the click, and *deal done*) are sent to your guild, and everybody in the guild sees them. They are deleted 7 days after the auction ends or the deal closes. When each bid arrived on your computer, the winner your addon fixed at the end and which notices you were given stay on your computer. Your bags are read only to list what you can put up; their contents are never sent. Accord never moves gold or items.
+
 ## Shopping list and your counts
 
 > **New in `v0.13.0`**. Nothing of it has been checked in the real game.

@@ -1133,12 +1133,15 @@ function Container.Slots(bag)
 	return num(v) or 0
 end
 
--- itemID, count of a slot, or nil when it is empty or unreadable.
+-- itemID, count of a slot and whether it is bound (true, false, or nil when the client does not say), or nil when it is
+-- empty or unreadable. The binding is ContainerItemInfo.isBound of the dump (the auctions, SPEC-17 §9.1).
 function Container.Item(bag, slot)
 	local v = first("C_Container.GetContainerItemInfo", bag, slot)
 	if type(v) == "table" and not IsSecret(v) then
 		local id, n = num(v.itemID), num(v.stackCount)
-		if id and n then return id, n end
+		local bound = nil
+		if type(v.isBound) == "boolean" then bound = v.isBound end
+		if id and n then return id, n, bound end
 		return nil
 	end
 	local old = all("GetContainerItemInfo", bag, slot)   -- texture, count, locked, quality, readable, lootable, link, filtered, noValue, itemID

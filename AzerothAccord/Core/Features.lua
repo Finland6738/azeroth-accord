@@ -41,6 +41,10 @@
 --          reason field in the confirmation of a like, the Kudos page of Community and `/accord kudos`, the notice, the rows
 --          of "What I share", the notes received in the personal backup). It turns on no other switch; without `actions` the notice is a chat line.
 --          Off: nothing of it is shown, written, accepted or sent. On since M14.6.
+--   auctions the guild auctions, peer to peer (M13.10, SPEC-17 §9): the data set `auction` and its summary `au`, the
+--          Auctions chip of the Board mode, the New auction window, the bids, the Action Center rows, the notices, the
+--          row of "What I share". It needs `econ` (Features.REQUIRES): with `econ` off it is off too.
+--          Off: nothing of it is shown, written, accepted or sent. On since M13.10 (for v0.15.0).
 --   memberRecipes  one member's own recipe list in the Professions view (SPEC-06 §2.1). Off since 2026-11-27 (owner): a
 --          click on a member's profession shows the guild's recipes of that profession instead, and a crafter's row
 --          opens nothing. The code and its tests stay (the tests switch it on).
@@ -48,7 +52,7 @@ local ADDON_NAME, ns = ...
 local ipairs = ipairs
 ns = ns or {}
 local Features = { season = true, raid = true, actions = true, groups = true, census = true, recruit = true, econ = true,
-	bulletin = true, memberRecipes = false }
+	bulletin = true, auctions = true, memberRecipes = false }
 ns.Features, ns.modules = Features, ns.modules or {}
 ns.modules.Features = Features
 
@@ -56,8 +60,16 @@ ns.modules.Features = Features
 local IMPLIES = { season = { "raid" } }
 Features.IMPLIES = IMPLIES
 
--- True while the switch `name` is on (or a switch that implies it); false for a name without a switch.
+-- A switch that is on only while other ones are: the auctions are part of the board of M13.
+local REQUIRES = { auctions = { "econ" } }
+Features.REQUIRES = REQUIRES
+
+-- True while the switch `name` is on (or a switch that implies it) and the switches it requires are; false for a name
+-- without a switch.
 function Features.On(name)
+	for _, other in ipairs(REQUIRES[name] or {}) do
+		if not Features.On(other) then return false end
+	end
 	if Features[name] == true then return true end
 	for _, other in ipairs(IMPLIES[name] or {}) do
 		if Features[other] == true then return true end

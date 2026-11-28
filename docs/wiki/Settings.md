@@ -56,7 +56,7 @@ Tell your officers when you will be back: type the **return date** (YYYY-MM-DD, 
 
 Each option is a switch. From `v0.9.0` the same card also lets you choose whether the bank notices come as a chat line, a box on screen or a sound, and every notice is kept in the history ([[Action Center|Action-Center]]). It also has the **quiet hours**: when notices wait ([[Action Center|Action-Center]]), and the switch of the chat line of the **summary at login**. These are single chat lines (never a flood at login). Switching them off does not hide anything: the counter on the Accord tab and the Bank view always show what is waiting ([[Guild Bank|Guild-Bank]]).
 
-From `v0.13.0` the notices of [[craft orders|Professions-and-Recipes]] (a new order for you, a step on your order, an order delivered) and of [[guild goals|Guild-Bank]] (a goal reached) have switches too. If you hid somebody's [[board posts|Professions-and-Recipes]], the data card offers to show them again.
+From `v0.13.0` the notices of [[craft orders|Professions-and-Recipes]] (a new order for you, a step on your order, an order delivered) and of [[guild goals|Guild-Bank]] (a goal reached) have switches too. If you hid somebody's [[board posts|Professions-and-Recipes]], the data card offers to show them again. From `v0.15.0` the notices of [[guild auctions|Professions-and-Recipes]] (somebody bid more than you, you won an auction, your auction ended) have switches too.
 
 From `v0.14.0` there are switches also for **New announcements** ([[Announcements|Announcements]]), **New polls** and **Results of the polls you voted** ([[Polls|Polls]]) and **Notes with likes** ([[Kudos|Kudos]]).
 
@@ -95,6 +95,7 @@ Every card says **who receives** the data, **when it goes out** and **what it co
 | Officer data | officers only: the like-ledger entries and guild settings you wrote |
 | Craft orders, Wishlist, Buy and sell posts *(from `v0.13.0`)* | your [[orders and crafter steps, wishlist entries, posts and answers|Professions-and-Recipes]]; to the whole guild |
 | Bags, bank and mail counts; Shopping list *(from `v0.13.0`)* | kept **only on this computer** |
+| Auctions and bids *(from `v0.15.0`)* | your [[auctions and bids|Professions-and-Recipes]]; to the whole guild |
 | Guild goals *(from `v0.13.0`)* | officers only: the [[goals|Guild-Bank]] you wrote; the whole guild sees them |
 | MOTD history *(from `v0.14.0`)* | the [[guild messages|MOTD-History]] this character recorded; to the whole guild |
 | Poll votes *(from `v0.14.0`)* | your choice goes to one officer, who publishes it without your name ([[Polls|Polls]]) |

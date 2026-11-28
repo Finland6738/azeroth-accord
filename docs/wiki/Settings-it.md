@@ -56,7 +56,7 @@ Dì agli ufficiali quando torni: scrivi la **data di rientro** (AAAA-MM-GG, al m
 
 Ogni opzione è un interruttore. Dalla `v0.9.0` la stessa card fa anche scegliere se gli avvisi della banca arrivano come riga in chat, riquadro sullo schermo o suono, e ogni avviso resta nella cronologia ([[Centro azioni|Action-Center-it]]). Ha anche le **ore di quiete**: quando gli avvisi aspettano ([[Centro azioni|Action-Center-it]]), e l'interruttore della riga in chat del **riepilogo all'accesso**. Sono singole righe in chat (mai un diluvio all'accesso). Spegnerle non nasconde nulla: il contatore sulla scheda Accord e la vista Banca mostrano sempre cosa è in attesa ([[Banca di gilda|Guild-Bank-it]]).
 
-Dalla `v0.13.0` hanno un interruttore anche gli avvisi degli [[ordini di crafting|Professions-and-Recipes-it]] (un nuovo ordine per te, un passo sul tuo ordine, un ordine consegnato) e degli [[obiettivi di gilda|Guild-Bank-it]] (un obiettivo raggiunto). Se hai nascosto gli [[annunci della bacheca|Professions-and-Recipes-it]] di qualcuno, la card dei dati offre di mostrarli di nuovo.
+Dalla `v0.13.0` hanno un interruttore anche gli avvisi degli [[ordini di crafting|Professions-and-Recipes-it]] (un nuovo ordine per te, un passo sul tuo ordine, un ordine consegnato) e degli [[obiettivi di gilda|Guild-Bank-it]] (un obiettivo raggiunto). Se hai nascosto gli [[annunci della bacheca|Professions-and-Recipes-it]] di qualcuno, la card dei dati offre di mostrarli di nuovo. Dalla `v0.15.0` hanno un interruttore anche gli avvisi delle [[aste di gilda|Professions-and-Recipes-it]] (qualcuno ha offerto più di te, hai vinto un'asta, la tua asta è finita).
 
 Dalla `v0.14.0` ci sono interruttori anche per **Nuovi annunci** ([[Annunci|Announcements-it]]), **Sondaggi nuovi** e **Risultati dei sondaggi che hai votato** ([[Sondaggi|Polls-it]]) e **Motivi dei like** ([[Kudos|Kudos-it]]).
 
@@ -95,6 +95,7 @@ Ogni card dice **chi lo riceve**, **quando parte** e **cosa contiene adesso**, c
 | Dati degli ufficiali | solo per gli ufficiali: le voci del libro dei like e le impostazioni della gilda che hai scritto |
 | Ordini di crafting, Lista dei desideri, Annunci compro/vendo *(dalla `v0.13.0`)* | i tuoi [[ordini e passaggi da artigiano, desideri, annunci e risposte|Professions-and-Recipes-it]]; a tutta la gilda |
 | Conteggi di borse, banca e posta; Lista della spesa *(dalla `v0.13.0`)* | restano **solo su questo computer** |
+| Aste e offerte *(dalla `v0.15.0`)* | le tue [[aste e offerte|Professions-and-Recipes-it]]; a tutta la gilda |
 | Obiettivi di gilda *(dalla `v0.13.0`)* | solo ufficiali: gli [[obiettivi|Guild-Bank-it]] che hai scritto; li vede tutta la gilda |
 | Storico del MOTD *(dalla `v0.14.0`)* | i [[messaggi della gilda|MOTD-History-it]] che questo personaggio ha registrato; a tutta la gilda |
 | Voti dei sondaggi *(dalla `v0.14.0`)* | la tua scelta va a un ufficiale, che la pubblica senza il tuo nome ([[Sondaggi|Polls-it]]) |

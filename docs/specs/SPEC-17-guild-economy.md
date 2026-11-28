@@ -315,6 +315,8 @@ Una **pagina della destinazione Economia** ([ui-style §9.11](ui-style.md#911-na
 
 **Risposta del proprietario (2026-11-28, SPEC-10 Q49):** le aste si fanno, **senza un host**: ogni client calcola lo stesso vincitore dalle stesse offerte. Il passo nel codice viene **dopo M14** (dopo la `v0.14.0`, prima di M15). Il disegno di prima, con un ufficiale come host, non si fa.
 
+**Fatto in M13.10** (`Data/Auction.lua`, `UI/Auctions.lua`, `Tests/test_auctions.lua`), con i numeri di SPEC-10 Q64 e la regola dei ritardi di Q65; entra nella `v0.15.0`.
+
 ### 9.1 Che cosa
 
 - Un'**asta** è un annuncio della bacheca (§6) con un prezzo di partenza, un rilancio minimo e un'ora di fine. La mette **chi possiede l'oggetto** (un membro, o un ufficiale per un oggetto che ha preso dalla banca).
@@ -327,20 +329,23 @@ Una **pagina della destinazione Economia** ([ui-style §9.11](ui-style.md#911-na
 
 | Record | Id | Campi | Chi scrive | `maxBytes` |
 |---|---|---|---|---|
-| Asta | `A:<GUID>:<n>` | `item` (itemID), `count` (1–200), `start` (oro intero, 1–999999), `step` (rilancio minimo in oro, 1–99999), `ends` (ora del server), `note` (0–80 byte), `state` = `open` \| `withdrawn` \| `sold` \| `unsold`, `with` (GUID del vincitore, con `sold`), `price` (oro, con `sold`) | l'account del venditore | 384 |
+| Asta | `A:<GUID>:<n>` | `item` (itemID), `count` (1–200), `start` (oro intero, 1–999999), `step` (rilancio minimo in oro, 1–99999), `ends` (ora del server), `note` (0–80 byte), `state` = `open` \| `withdrawn` \| `sold` \| `unsold`, `with` (GUID del vincitore, con `sold`), `price` (oro, con `sold`) | l'account del venditore | 416 |
 | Offerta | `B:<GUID venditore>:<n>:<GUID>` | `amount` (oro intero), `at` (ora del server al clic), `state` = `bid` \| `done` | l'account del personaggio nell'id | 224 |
 
 - Un'**offerta per offerente** e per asta: rilanciare è una revisione dello stesso record, con `amount` più alto e un `at` nuovo; un'offerta non si abbassa né si ritira (AUC-03).
 - **Durata** da 1 ora a 3 giorni, **24 ore** di predefinito (`Auction.HOURS`); al massimo **3 aste aperte** per account e 20 revisioni all'ora per autore (`rate`). I record si cancellano 7 giorni dopo `ends` (o dopo la chiusura), le offerte con la loro asta.
 - Il contenuto di un'asta (`item`, `count`, `start`, `step`, `ends`) non cambia dopo la prima scrittura (`locked`). Il venditore la **ritira** solo finché il suo client non ha visto offerte.
+- **Forma** (M13.10): `ends` non oltre 72 ore (più `Auction.SKEW`) dal `time` del record; `withdrawn` solo con un `time` prima di `ends`, `sold` e `unsold` solo dopo; `with` e `price` solo con `sold`. Un'offerta ha `at` non oltre `time` + 30 s. Le dimensioni (416 e 224 byte) sono quelle di un record con GUID lunghi e tutti i campi al massimo: la stima di `Config.EstimateSize` dà 389 byte a un'asta così, oltre i 384 scritti prima (M13.10).
+- **Ripensamenti del venditore**: finché l'affare non è concluso passa da *Sold to* a *Not sold* e indietro; un'asta venduta o non venduta non torna aperta né ritirata (`locked`).
+- **Dati locali** (`GuildKey:Data().econ.auc`, mai inviati): l'ora d'arrivo delle offerte sentite di prima mano (`arrived`), quando il client ha visto l'asta la prima volta (`seen`), il vincitore fermato (`frozen`), gli avvisi dati senza il Centro azioni (`told`).
 
 ### 9.3 La regola, uguale su ogni client
 
 1. **Offerte valide**: `amount` almeno `start`; `at` non dopo `ends`; non del venditore né di un suo alt.
 2. **Vincitore**: l'offerta valida con l'`amount` più alto; a pari importo la più **vecchia** (`at` minore); a pari ora il **GUID** minore. Nessun caso resta aperto.
 3. **Rilancio minimo**: il client di chi offre non manda un'offerta sotto la migliore che vede più `step`. Chi riceve **non** la scarta per il rilancio: la regola del punto 2 basta a dare a tutti lo stesso vincitore, anche quando due offerte si incrociano.
-4. **Anti-retrodatazione**: un'offerta che arriva con `at` più di **30 s** nel passato rispetto all'ora del server di chi la riceve conta con l'ora di **arrivo** (`Auction.SKEW`); una con `at` più di 30 s nel futuro si rifiuta; una che arriva dopo `ends` con un'ora d'arrivo dopo `ends` non conta. Così non si vince dando un'ora finta.
-5. **Assestamento**: per **5 minuti** dopo `ends` l'asta è *closing* (`Auction.SETTLE`) e accetta le offerte valide ancora in viaggio. Dopo, ogni client **ferma** il vincitore che ha calcolato e non lo cambia più.
+4. **Anti-retrodatazione**: un'offerta che arriva con `at` più di **30 s** nel passato rispetto all'ora del server di chi la riceve conta con l'ora di **arrivo** (`Auction.SKEW`); una con `at` più di 30 s nel futuro si rifiuta (`future`); una che arriva dopo `ends` con un'ora d'arrivo dopo `ends` non conta. Così non si vince dando un'ora finta. La regola vale per le offerte sentite **di prima mano su `GUILD`** (la trasmissione dal vivo dell'account dell'offerente); una che arriva in whisper (la sincronizzazione dopo un accesso) o da un ufficiale tiene il suo `at`: un client che era via non distingue una copia in ritardo da un'offerta in ritardo (SPEC-10 Q65).
+5. **Assestamento**: per **5 minuti** dopo `ends` l'asta è *closing* (`Auction.SETTLE`) e accetta le offerte valide ancora in viaggio. Dopo, ogni client che aveva l'asta prima della fine dell'assestamento **ferma** il vincitore che ha calcolato e non lo cambia più (`econ.auc.frozen`); un client che la riceve dopo calcola dalle offerte che riceve, finché il record del venditore non lo allinea.
 6. **La parola del venditore**: il venditore, quando apre l'asta chiusa, vede il vincitore e preme *Sold to <nome>* (`sold`, `with`, `price`) oppure *Not sold* (`unsold`). Da quel record in poi ogni client mostra il vincitore **del venditore**: se un client, per un messaggio perso, aveva calcolato altro, si allinea. Il vincitore conferma con *Deal done* (la sua offerta passa a `done`). L'affare è **concluso** solo con le due conferme, come in §6.2 (ripensamenti entro `Board.LOCK_GRACE`, SPEC-10 Q53).
 
 Senza nessuna asta-lampo: niente proroga negli ultimi minuti, niente offerte automatiche, niente depositi, niente penali.
@@ -356,13 +361,16 @@ Senza nessuna asta-lampo: niente proroga negli ultimi minuti, niente offerte aut
 ### 9.5 La pagina e gli avvisi
 
 - Le aste sono un chip *Auctions* della bacheca (§6.3): riga con oggetto, quantità, offerta migliore e offerente, offerte, tempo che resta (*closing* nei 5 minuti), venditore. *New auction* apre il modulo; *Bid* chiede l'importo (precompilato con la migliore più `step`) e un secondo clic **Confirm**.
+- **Il modulo** (M13.10): l'oggetto si sceglie da un elenco degli oggetti **non legati** delle borse 0–5 (`ContainerItemInfo.isBound` del dump; un client che non lo dice conta lo slot come libero [verify]); quantità fino a quella nelle borse, ore (1–72, 24), partenza e rilancio minimo in oro intero, nota. *Start auction* è il pulsante pieno. Errori: `bound`, `bags`, `start`, `step`, `hours`, `limit` (3 in corso).
+- **La barra** dell'asta scelta: l'importo e *Bid* per chi offre; *Withdraw auction* (solo senza offerte), *Sold to <nome>* e *Not sold* per il venditore; *Deal done* e *Take back* per il vincitore; *Whisper*. Ogni passo chiede **Confirm**. La scheda del membro mostra le sue aste in corso nella sezione *Market*.
 - Avvisi (SPEC-13), una volta ciascuno: a chi è stato **superato**, al **vincitore** alla fine dell'assestamento, al **venditore** quando l'asta è chiusa e attende *Sold*. Una riga nel Centro azioni per il venditore e il vincitore finché l'affare non è concluso.
+- Gli avvisi sono del modulo `auctions` (tipi `outbid`, una volta per revisione della propria offerta; `won`; `ended`), che *Settings* spegne uno per uno; senza il Centro azioni sono righe in chat. Il Centro azioni ha il fornitore `auctions` (`sell:` e `wait:` per il venditore, `won:` per il vincitore). Ogni 60 s un controllo dell'ora (`Auction.TICK`) fa scattare la fine e l'assestamento anche senza messaggi nuovi.
 - Una riga avverte una volta: "Accord does not trade. Bids are promises; pay and hand over in the game."
 
 ### 9.6 Interruttore, riepilogo, traffico
 
-- Un interruttore suo, `auctions`, spento finché il passo non è finito e i suoi test passano; acceso alla fine di M13.10, entra nella `v0.15.0`.
-- L'insieme `auction` non esiste per nessun client già rilasciato: per SPEC-02 §4 ha un **tipo di riepilogo suo** (`au` nel `HELLO` e nel `DIGEST`, `aub` nel `BHELLO`), mai `ec` né `"extra"`. Si manda solo con `auctions` acceso. Un client più vecchio non riceve, non chiede e non rifiuta nulla (test con un client `v0.14`).
+- Un interruttore suo, `auctions`, spento finché il passo non è finito e i suoi test passano; acceso alla fine di M13.10, entra nella `v0.15.0`. Vale solo con `econ` acceso (`Features.REQUIRES`): le aste sono parte della bacheca.
+- L'insieme `auction` non esiste per nessun client già rilasciato: per SPEC-02 §4 ha un **tipo di riepilogo suo** (`au` nel `HELLO` e nel `DIGEST`, `aub` nel `BHELLO`), mai `ec` né `"extra"`. Si manda solo con `auctions` acceso. Un client più vecchio non riceve, non chiede e non rifiuta nulla (test con un client `v0.14`). Nel riepilogo la chiave di un autore è `"^" .. GUID`; il `BHELLO` ha 1 blocco (`Sync.AU_BLOCKS`).
 - **Traffico**: un'asta circa 220 B sul filo, un'offerta circa 130 B. Un'asta vivace di 20 offerte in un giorno sono meno di 3 KB per la gilda; qualche asta alla settimana: meno di **1 B/min** per client. Il simulatore misura un'asta con 30 offerenti negli ultimi 5 minuti contro il budget di SPEC-09 §7.
 
 ### 9.7 Test (M13.10)
@@ -398,6 +406,8 @@ Ogni passo che scrive un insieme lo misura nel simulatore (`Tests/test_sync_sim.
 
 **M13.3, misurato** (`Tests/test_wishlist.lua`, 15 liste da 30 voci con quantità al massimo scritte durante lo scenario): in media **267 B/min** per client (253 senza desideri), il client più carico **1197 B/min** (868): dentro i limiti.
 
+**M13.10, misurato** (`Tests/test_auctions.lua`, un'asta con 30 offerte nei suoi ultimi 5 minuti e un'asta nuova ogni 6 minuti, un client su dieci con `auctions` spento): in media **334 B/min** per client (310 senza le aste), il client più carico **1658 B/min** (851): dentro i limiti. Un `BHELLO` di 1000 autori con tutti i riepiloghi, `aub` compreso, è di **545 B** su 640.
+
 **M13.5, misurato** (`Tests/test_board.lua`, 15 annunci con prezzo e nota al massimo e 6 risposte durante lo scenario): in media **304 B/min** per client (248 senza la bacheca), il client più carico **1122 B/min** (726): dentro i limiti.
 
 ## 11. *What I share*, aspetto, diagnostica, demo
@@ -408,6 +418,7 @@ Ogni passo che scrive un insieme lo misura nel simulatore (`Tests/test_sync_sim.
   - **Buy and sell posts** / *Annunci compro/vendo* (`board`): *the whole guild*; gli annunci e le risposte;
   - **Bags, bank and mail counts** / *Conteggi di borse, banca e posta*: *only on this computer*; la nota dice: "Your alts' counts stay on this computer. Ask the guild and Ask the bank send only the missing materials.";
   - **Shopping list** / *Lista della spesa*: *only on this computer*;
+  - **Auctions and bids** / *Aste e offerte* (`auction`, M13.10, con l'interruttore `auctions`): *the whole guild*; le aste e le offerte;
   - per gli ufficiali, **Guild goals** / *Obiettivi di gilda* (`goals`): *the whole guild*.
 - **Aspetto**: tutto secondo [ui-style §9](ui-style.md#9-le-regole-di-material-3-adr-0027) (Material 3, [ADR 0027](../adr/0027-material-3-rules-adapted-to-accord.md)). Le modalità della vista *Market* sono una fila di chip; i filtri sono chip; ogni tabella è una `Widgets.DataTable` con la riga scelta in `secondary-container`; al più **un pulsante pieno** per vista o dialog (*Place order*, *Post*, *New goal*); i pulsanti ripetuti sulle righe sono tonali (32 punti); le barre *posseduti/necessari* e degli obiettivi sono `Widgets.ThinBar`; lo stato di un ordine ha il suo token (`accent-text` *requested*, `text-2` *accepted* e *in progress*, `ok` *ready* e *delivered*, `text-3` *cancelled*), quello di un annuncio pure (`accent-text` aperto, `ok` concluso, `text-3` ritirato o scaduto); le etichette *WTS* e *WTB* sono badge informativi (16 % della tinta, non `err`); le conferme (*Confirm*, *Ask the guild*) sono dialog. `Tests/test_ui_m3.lua` apre le pagine nuove.
 - **`/accord debug`**: per `orders`, `wish`, `board` e `goals` il numero di record e i rifiuti per motivo; per l'inventario quante parti e personaggi sono letti, se la posta è parziale; per i materiali quante ricette sono in cache e quante il gioco non ha dato, e i nomi dei campi dello schema visti (come i campi di `GetRecipeInfo`, SPEC-06 §1.5); per Auctionator il livello e le funzioni trovate. Mai nomi, GUID, oggetti o testi (SPEC-09 §6).
@@ -422,6 +433,7 @@ Ogni passo che scrive un insieme lo misura nel simulatore (`Tests/test_sync_sim.
 | M13.3 | `Tests/test_demand.lua`, `Tests/test_wishlist.lua` | i materiali dal gioco finto (campi mancanti, cache, build nuova, lettura alla scansione); la domanda somma ordini aperti e obiettivi e cambia quando un ordine si chiude (criterio); materiali sconosciuti contati a parte; una voce dei desideri scade da sola (criterio); forma, proprietario, ritmo; *I have some* non manda nulla; traffico; interruttore spento |
 | M13.4 | `Tests/test_inventory.lua`, `Tests/test_shopping.lua` (con i casi dei materiali e di `MakerOf`; la lettura del gioco finto con campi mancanti, la cache e la build nuova restano in `Tests/test_demand.lua` di M13.3), il client finto `Tests/mock/82_containers.lua` | posseduti giusti per le borse, la banca e un alt (criterio), con la posta e senza, con un alt di un altro reame che non conta; banca di gilda solo nella sua colonna; posta parziale e in contrassegno; lettura dopo `BAG_UPDATE_DELAYED`; materiali dal gioco finto con i campi del client moderno e con campi mancanti; cache e build nuova; la scomposizione cambia i totali (criterio), solo la parte mancante, 4 livelli, nessun giro; *Ask the guild* scrive solo i mancanti; *Ask the bank* compila solo ciò che manca e la banca mostra (criterio); prezzi con un Auctionator finto, senza, e con un'API che dà errore; inventario mai in un record o in un messaggio; interruttore spento |
 | M13.5 | `Tests/test_board.lua` | un affare confermato da una parte sola resta aperto (criterio); concluso con le due conferme e non si riapre; ritiro prima della seconda conferma, anche incrociato con la conferma dell'altro; gli annunci scadono da soli (criterio); proprietario, forma, ritmo, risposta prima dell'annuncio; contenuto bloccato; un client di prima di M13 non riceve né chiede né rifiuta nulla; non ci si risponde da soli; nascondere un autore; traffico; interruttore spento |
+| M13.10 | `Tests/test_auctions.lua` | i casi di §9.7: lo stesso vincitore in tre ordini e tra client del simulatore (criterio); pari importo e pari ora; l'offerta retrodatata conta all'arrivo, quella inoltrata da un ufficiale tiene `at` (Q65); futura rifiutata; dopo la fine scartata, in viaggio nell'assestamento accettata; il vincitore fermato e il record *Sold* che allinea; le due conferme e `LOCK_GRACE`; solo sale; venditore e alt; ritiro solo senza offerte; proprietario, forma, dimensioni, ritmo, attesa; oggetti legati e borse; avvisi una volta e Centro azioni; il chip e il modulo; `au` e `aub`, un `BHELLO` con tutti i riepiloghi; un client `v0.14`; interruttore spento (anche con `econ` spento); traffico |
 | M13.9 | `Tests/test_goals.lua` | l'avanzamento è la somma dei depositi dei registri nell'intervallo (criterio), uguale per due client con gli stessi registri; prelievi non sottratti; chiuso quando raggiunto o alla fine (criterio); un membro che vede meno schede; solo ufficiali scrivono (`authority`); al massimo 5 aperti; l'avviso una volta; interruttore spento |
 
 ## 13. Cosa resta da verificare nel client
@@ -437,5 +449,6 @@ Nella prova di M13.11 (`docs/checklists/M13.md`):
 - i registri della banca per un obiettivo: un deposito fatto da un membro compare nell'avanzamento dopo la visita di chi ha Accord, e le ore arrotondate ai bordi dell'intervallo (R23);
 - che nessuna finestra del gioco (commercio, posta, asta, ordini di crafting del gioco) si apra o cambi per M13;
 - l'aspetto della vista *Market*, della pagina *Shopping list* e delle loro finestre nei tre temi.
+- le aste (M13.10, nella prova della `v0.15.0`): `ContainerItemInfo.isBound` su Forever (un oggetto legato non compare nel modulo), un'asta tra tre computer con offerte nell'ultimo minuto e un `/reload` durante l'assestamento, il *Sold* del venditore e il *Deal done* del vincitore, gli avvisi, e il chip *Auctions* con la sua barra nei tre temi (che i chip della bacheca stiano in una riga).
 
 Il sistema degli ordini di crafting del gioco (`C_CraftingOrders`, nel dump) **non si usa**: piazzare un ordine lì muove oro e materiali (ECO-01), e non si sa se su Forever è attivo (`ShouldShowCraftingOrderTab`); gli ordini di Accord sono solo della gilda.
