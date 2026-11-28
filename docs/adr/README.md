@@ -36,3 +36,4 @@ They record *why* the project is built a certain way. A decision that changes is
 | [0026](0026-recruitment-copied-by-hand-trials-among-officers-mentors-opt-in.md) | Recruitment copied by hand, trials among officers, onboarding local, mentors opt in | accepted |
 | [0027](0027-material-3-rules-adapted-to-accord.md) | Material 3 rules adapted to Accord: M3 gives the structure, FDCP keeps the look | accepted |
 | [0028](0028-guild-economy-never-moves-gold-or-items-each-side-writes-its-own-record.md) | Guild economy: Accord never moves gold or items, each side writes its own record, owned counts stay local | accepted |
+| [0029](0029-board-motd-history-polls-through-the-notary-kudos-kept-by-the-target.md) | Board and MOTD history shared on GUILD, polls counted through the likes notary, kudos kept only by the target | accepted |

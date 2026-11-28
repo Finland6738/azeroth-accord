@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Documentation
+
+- M14.1: **SPEC-18, board, polls and kudos** ([docs/specs/SPEC-18-board-polls-kudos.md](docs/specs/SPEC-18-board-polls-kudos.md), in Italian) and [ADR 0029](docs/adr/0029-board-motd-history-polls-through-the-notary-kudos-kept-by-the-target.md): the announcements board (writers chosen by the guild, pinned posts, an expiry), the shared MOTD history (recorded by whoever sees a change, one entry per change), officer polls with one vote per account through the likes notary and only totals shown, and kudos (a short note with a new like, relayed by the notary and kept only by the target). The four new data sets get a summary kind of their own (`bt`), behind a new switch `bulletin` (off until M14.6). New owner questions Q57-Q62 and risks R25-R27 in SPEC-10, each applied as proposed until answered; mentions in SPEC-00, SPEC-02, SPEC-03 and SPEC-07. Documentation only: nothing of M14 is in the addon yet.
+
 ## [0.13.0] - 2026-11-28
 
 ### Changed

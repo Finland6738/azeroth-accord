@@ -17,7 +17,7 @@ Release: `v0.14.0`.
 - Branch: `step/m14-1-spec`
 - Scope: write a new SPEC-18 ("Bacheca, sondaggi e riconoscimenti"), in Italian.
 - Done when:
-  - [ ] SPEC-18 is linked from the spec index; `tools/check_docs.py` passes.
+  - [x] SPEC-18 is linked from the spec index; `tools/check_docs.py` passes.
 
 ### M14.2 — Board
 - Branch: `step/m14-2-board`

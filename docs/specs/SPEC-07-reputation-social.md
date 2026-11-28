@@ -22,6 +22,8 @@ Decisioni D1 e D2, [ADR 0007](../adr/0007-likes-one-per-account-irreversible-ano
 
 Limiti noti, scritti nella wiki: il notaio vede chi ha votato nel momento in cui riceve il voto; un ufficiale con un addon modificato potrebbe inventare voti (come nel gioco, gli ufficiali sono fidati); un addon modificato che copia il token di un altro membro blocca i voti di entrambi (`conflict`) finché uno dei due non smette.
 
+Da M14 ([SPEC-18](SPEC-18-board-polls-kudos.md)) lo stesso notaio conta anche i **voti dei sondaggi** (un voto per account, con uno pseudonimo per sondaggio, §5) e inoltra i **kudos**, il motivo facoltativo di un like nuovo, al destinatario (§6); il like resta questo.
+
 ### 2.1 Il segreto e il notaio (`Data/Notary.lua`, M4.1)
 
 - **Chi tiene il salt**: solo ufficiali e GM. Un client tiene i salt (`GuildKey:Data().salts`, per gilda) solo finché il suo personaggio è ufficiale, li cancella se viene retrocesso, e non risponde né accetta un salt da chi non è ufficiale nel **proprio** roster. Un salt = 32 byte casuali, scritti in Base64.
