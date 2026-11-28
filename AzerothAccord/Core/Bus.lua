@@ -68,6 +68,10 @@
 --   NEWS_CHANGED(id)                                  Data/News.lua; an announcement, the choice of its writers or a
 --                                                     removal arrived or was written (id: the record), or one was marked
 --                                                     read (id; nil: all of them), M14.2.
+--   MOTD_CHANGED(text)                                Data/MotdHistory.lua; the game shows a guild message different from
+--                                                     the one read before in this session, M14.3.
+--   MOTD_HISTORY_CHANGED()                            Data/MotdHistory.lua; an entry of the history or its hiding arrived
+--                                                     or was written, or this client saw a change, M14.3.
 --   DEMO_CHANGED(active)                              Core/Demo.lua; demo mode started (true) or ended (false), M7.4.
 --   BACKUP_IMPORTED(summary)                          Data/Backup.lua; a personal backup was imported ({ chars, settings,
 --                                                     records, token }), M7.5. SETTINGS_CHANGED("backup") follows.

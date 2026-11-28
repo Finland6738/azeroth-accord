@@ -9,6 +9,7 @@
 **Features**
 - [[Action Center|Action-Center]]
 - [[Announcements|Announcements]]
+- [[MOTD History|MOTD-History]]
 - [[Groups|Groups]]
 - [[Guild addons|Guild-Addons]]
 - [[Guild Roster|Guild-Roster]]
@@ -37,6 +38,7 @@
 - [[Impostazioni|Settings-it]]
 - [[Centro azioni|Action-Center-it]]
 - [[Annunci|Announcements-it]]
+- [[Storico del MOTD|MOTD-History-it]]
 - [[Gruppi|Groups-it]]
 - [[Addon della gilda|Guild-Addons-it]]
 - [[Roster di gilda|Guild-Roster-it]]

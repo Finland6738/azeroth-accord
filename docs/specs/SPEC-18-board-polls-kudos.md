@@ -123,13 +123,14 @@ Il messaggio della gilda si legge con `C_GuildInfo.GetMOTD()` (nel dump di Forev
 
 - **Cambio visto dal vivo**: un `GUILD_MOTD` più di 60 s dopo l'accesso con un testo diverso da `bulletin.motdSeen`. L'ora del cambio è quella dell'evento.
 - **Cambio scoperto all'accesso**: 120 s dopo il primo scambio dei riepiloghi (così lo storico degli altri è già arrivato) il client legge il MOTD; se è diverso da `motdSeen`, il cambio è avvenuto tra `motdAt` (l'ultima volta che questo account ha visto il testo vecchio) e adesso.
-- Ogni lettura aggiorna `motdSeen` e `motdAt`. Un testo vuoto è un MOTD **tolto** e si registra come tale ("(cleared)").
+- Un `GUILD_MOTD` nei primi 60 s si confronta solo dopo: finché il controllo dell'accesso non è fatto, `motdSeen` e `motdAt` restano quelli della sessione di prima (altrimenti il cambio avvenuto mentre l'account era via si perderebbe). Alla fine del primo minuto un client senza eventi legge il messaggio (senza scrivere nulla), così un cambio successivo ha un termine di confronto.
+- Dopo il controllo dell'accesso ogni lettura aggiorna `motdSeen` e `motdAt`, anche all'uscita (`PLAYER_LOGOUT`, se il testo è quello già visto). Un testo vuoto è un MOTD **tolto** e si registra come tale ("(cleared)"); un client che legge un testo vuoto senza aver mai visto nulla non registra niente.
 
 ### 4.2 L'insieme `motd`
 
 | Record | Id | Campi | Chi scrive | `maxBytes` |
 |---|---|---|---|---|
-| Voce | `M:<8 cifre esadecimali di Hash.Fast(testo)>:<giorno di at>` | `text` (0–255 byte, il testo come lo dà il gioco dopo la pulizia), `at` (ora in cui il client lo ha visto per primo), `after` (facoltativo: ora prima della quale il testo era ancora quello vecchio, per un cambio scoperto all'accesso) | **ogni membro** con l'addon che ha visto il cambio (§4.3) | 512 |
+| Voce | `M:<8 cifre esadecimali di Hash.Fast(testo)>:<giorno di at>` | `text` (0–255 byte, il testo come lo dà il gioco dopo la pulizia: via i codici di colore e dei collegamenti, di cui resta l'etichetta, poi i caratteri di controllo e i `\|`, una riga sola, tagliata a 255 byte), `at` (ora in cui il client lo ha visto per primo), `after` (facoltativo: ora prima della quale il testo era ancora quello vecchio, per un cambio scoperto all'accesso) | **ogni membro** con l'addon che ha visto il cambio (§4.3) | 512 |
 | Voce nascosta | `X:<id della voce>` | nessuno | ufficiali e Guild Master | 192 |
 
 L'id viene dal contenuto (come le voci dei like): due client che vedono lo stesso cambio lo stesso giorno scrivono **lo stesso id**, e il deposito ne tiene **uno** (`Store.Compare`: a parità di `rev` il `time` più recente, poi il GUID dell'autore maggiore; uguale su ogni client). È il criterio di M14.3 ("two clients that saw the same change keep one entry").
@@ -139,25 +140,26 @@ L'id viene dal contenuto (come le voci dei like): due client che vedono lo stess
 Un cambio lo vedono tutti i membri online insieme: perché la gilda non scriva cinquanta voci uguali, ognuno aspetta e scrive solo se nessun altro lo ha già fatto.
 
 1. **Dal vivo**: un ufficiale aspetta 2–10 s casuali, un membro 20–90 s; se intanto arriva una voce con lo stesso id, non scrive nulla. Due scritture che si incrociano danno lo stesso id (§4.2).
-2. **All'accesso**: il client scrive solo se nessuna voce che tiene ha lo stesso testo con `at` negli ultimi 30 giorni; la voce ha `at` = adesso e `after` = `motdAt`. Chi era online quando è cambiato ha già scritto la voce esatta, che arriva con la sincronizzazione prima della lettura.
-3. **Prima volta**: il giorno in cui `bulletin` si accende, il primo client che non trova voci registra il MOTD di quel momento con `after` assente e la nota "first recorded"; lo storico parte da lì (Accord non sa nulla dei messaggi di prima).
+2. **All'accesso**: il client scrive solo se il testo è diverso da `motdSeen` e nessuna voce che tiene ha lo stesso testo con `at` negli ultimi 30 giorni; la voce ha `at` = l'ora della lettura e `after` = `motdAt`, dopo la stessa attesa del punto 1. Chi era online quando è cambiato ha già scritto la voce esatta, che arriva con la sincronizzazione prima della lettura. Un computer senza `motdSeen` (membro nuovo, computer nuovo) non scrive se la voce più recente che tiene ha già quel testo.
+3. **Prima volta**: un client che non tiene nessuna voce registra il MOTD di quel momento, senza `after` se non ha visto un testo diverso prima; lo storico parte da lì (Accord non sa nulla dei messaggi di prima, e la pagina lo dice con "History since …").
+4. Un client che ha già 3 voci sue per quel giorno (MOTD-03) non ne scrive altre: gli altri le rifiuterebbero, e le scrive un altro client che aspetta di più.
 
 Un testo uguale scritto in due giorni diversi (lo stesso messaggio rimesso, o un cambio a cavallo della mezzanotte UTC visto da un client dopo) dà due voci: la pagina mostra **una riga sola** per due voci consecutive con lo stesso testo, con la prima ora, e il tooltip dice tutte e due. La regola è dell'interfaccia: i dati restano gli stessi su ogni client.
 
 ### 4.4 Regole di fiducia (MOTD-01…MOTD-04)
 
-- **MOTD-01 Ogni membro.** Una voce si accetta di prima mano da qualsiasi membro (NET-10) o ritrasmessa da un ufficiale (NET-11); l'id deve essere quello che il testo e il giorno di `at` danno (`owner`). Chi la scrive è l'**autore** del record: la pagina lo dice nel tooltip ("Recorded by Carol"), non come chi ha cambiato il messaggio.
+- **MOTD-01 Ogni membro.** Una voce si scrive una volta (`rev` 1) e il suo testo non cambia (`locked`). Una voce si accetta di prima mano da qualsiasi membro (NET-10) o ritrasmessa da un ufficiale (NET-11); l'id deve essere quello che il testo e il giorno di `at` danno (`owner`). Chi la scrive è l'**autore** del record: la pagina lo dice nel tooltip ("Recorded by Carol"), non come chi ha cambiato il messaggio.
 - **MOTD-02 Forma.** `at` non dopo il `time` del record e non più di 24 ore prima; `after` prima di `at`; nessun altro campo (`owner`). Un testo che contiene `|` dopo la pulizia non c'è: la pulizia lo toglie prima di calcolare l'id, su ogni client nello stesso modo.
 - **MOTD-03 Ritmo.** Al massimo 3 voci al giorno e 10 all'ora per autore (`rate`): un client onesto ne scrive una per cambio.
 - **MOTD-04 Voci false.** Un membro con un addon modificato può scrivere un testo che il gioco non ha mai mostrato. Non lo si può escludere offline (il gioco non dà lo storico); per questo (SPEC-10 Q58): la riga del MOTD di adesso è segnata *Current* quando il testo è quello che il gioco mostra; una voce che anche questo client ha visto ha *Seen here too* nel tooltip; un ufficiale **nasconde** una voce falsa con un record `X:` (NET-12, `authorAny`), che vale su ogni client e impedisce che la stessa voce torni (un client che riscrive lo stesso id lo vede già nascosto). Le voci nascoste restano visibili, attenuate, solo agli ufficiali.
 
 ### 4.5 Conservazione
 
-Una voce si cancella **180 giorni** dopo `at`; la pagina mostra le 100 voci più recenti (SPEC-10 Q58). Un `X:` si cancella con la sua voce. Nulla del MOTD entra nel backup.
+Una voce si cancella **180 giorni** dopo `at`; la pagina mostra le 100 voci più recenti (SPEC-10 Q58). Un `X:` si cancella con la sua voce (il giorno è nell'id; *Show again* è lo stesso record con `del`, che resta fino ad allora). Nulla del MOTD entra nel backup.
 
 ### 4.6 La pagina *MOTD history*
 
-Una `Widgets.DataTable` ordinabile ([ui-style §9.9](ui-style.md#99-tabelle-sempre-ordinabili-proprietario-2026-11-27); di predefinito per data, decrescente): *Date* ("12 Nov, 21:04", o "between 10 and 12 Nov" con `after`), *Message* (il testo su una riga, intero nel tooltip), *Status* (*Current* in `accent-text` per il messaggio di adesso). Il tooltip della riga: chi lo ha registrato, *Seen here too*, le voci unite. La ricerca filtra il testo. Gli ufficiali, sulla riga scelta, *Hide entry* (con **Confirm**) o *Show again*. Una riga in fondo dice da quando parte lo storico ("History since 28 Nov 2026") e che Accord non sa chi ha scritto un messaggio.
+Una `Widgets.DataTable` ordinabile ([ui-style §9.9](ui-style.md#99-tabelle-sempre-ordinabili-proprietario-2026-11-27); di predefinito per data, decrescente): *Date* ("2026-11-12 21:04", o "between 2026-11-10 and 2026-11-12" con `after`), *Message* (il testo su una riga, intero nel tooltip), *Status* (*Current* in `accent-text` per il messaggio di adesso). Il tooltip della riga: chi lo ha registrato, *Seen here too*, le voci unite. La ricerca filtra il testo. Gli ufficiali, sulla riga scelta, *Hide entry* (con **Confirm**) o *Show again*. Una riga in fondo dice da quando parte lo storico ("History since 2026-11-28") e che Accord non sa chi ha scritto un messaggio.
 
 Nessun avviso: il gioco mostra già il MOTD nuovo in chat.
 
@@ -317,6 +319,8 @@ Gli insiemi `news`, `motd`, `polls` e `ballots` non esistono per nessun client g
 ### 9.3 Misure
 
 Ogni passo che scrive un insieme lo misura nel simulatore (`Tests/test_sync_sim.lua`, lo scenario di M10.8: 50 client, 45 minuti, accessi e uscite), con un carico più alto del reale: M14.2 un annuncio nuovo o modificato ogni 5 minuti con il testo al massimo; M14.3 un cambio del MOTD ogni 10 minuti visto da tutti i client online (la misura dice anche quante voci si scrivono per cambio: l'obiettivo è una); M14.4 due sondaggi e 40 voti attraverso i notai. Il test fa rispettare i limiti di sopra e controlla che un client senza `bulletin` (o una `v0.13.0` finta) non riceva né mandi nulla di M14 oltre ai `REC` su `GUILD`, che ignora, e che i suoi riepiloghi `c`, `ec` e `mn` restino uguali a quelli di un client nuovo.
+
+**Misura di M14.3** (`Tests/test_motd_history.lua`, 50 client, 45 minuti, un cambio ogni 10 minuti con il testo di circa 240 byte): **una voce per cambio** (5 cambi, 5 voci; a volte due client scrivono prima di ricevere la voce dell'altro, con lo stesso id, e se ne tiene una); media 230 B/min per client (205 senza i cambi), il più carico 821 B/min.
 
 ## 10. Che cosa resta fuori
 

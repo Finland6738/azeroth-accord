@@ -469,6 +469,18 @@ Store.SETS = {
 		rate = function(rec) return ns.News ~= nil and ns.News.Within(rec) end,                          -- NEWS-05
 		expires = function(rec, t) return ns.News ~= nil and ns.News.Expired(rec, t) end,                -- 7 days after
 	},
+	motd = {       -- the history of the guild message (Data/MotdHistory.lua, M14.3, SPEC-18 §4): "M:<hash>:<day>" a message
+		feature = "bulletin",                      -- a member saw, "X:<id>" an officer hid it
+		maxBytes = 512,                            -- an entry; "X:" is held smaller by MotdHistory.ValidRecord
+		summary = "bulletin",
+		authority = function(rec) return ns.MotdHistory ~= nil and ns.MotdHistory.Authority(rec) end,  -- "X:" (NET-12)
+		authorAny = true,                          -- a hiding stays valid after its officer was demoted
+		owner = function(rec) if not ns.MotdHistory then return false end return ns.MotdHistory.ValidRecord(rec) end,
+		transition = function(held, rec) return ns.MotdHistory.Transition(held, rec) end,              -- "locked"
+		rate = function(rec) return ns.MotdHistory ~= nil and ns.MotdHistory.Within(rec) end,          -- MOTD-03
+		keepDeleted = true,                        -- "shown again" (del) lasts as long as its entry
+		expires = function(rec, t) return ns.MotdHistory ~= nil and ns.MotdHistory.Expired(rec, t) end,  -- 180 days
+	},
 	ocfg = {       -- the officers' choices (Data/Inactivity.lua, M8.3): id = "tiers", { tiers = { n1, n2, n3, n4 } }
 		maxBytes = 256,
 		officerTool = true,
@@ -479,7 +491,7 @@ Store.SETS = {
 		group = function() return "ocfg" end,
 	},
 }
-Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "goals", "news" }
+Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "goals", "news", "motd" }
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Storage

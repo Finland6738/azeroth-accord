@@ -259,6 +259,16 @@ function Guild.CanViewOfficerNote()
 	return state == AVAILABLE and v == true
 end
 
+-- The guild message of the day as the game gives it ("" when there is none), nil when the client does not say. Accord
+-- never sets it (SPEC-18 BUL-01).
+function Guild.Motd()
+	for _, path in ipairs({ "C_GuildInfo.GetMOTD", "GetGuildRosterMOTD" }) do
+		local v, state = first(path)
+		if state == AVAILABLE and type(v) == "string" then return v end
+	end
+	return nil
+end
+
 -- true / false as the client says whether this player may do `op` ("promote" | "demote" | "remove" | "note", with
 -- noteKind "public" | "officer"), nil when it does not tell. Only reads permissions [verify]: nothing is changed.
 local PERMISSIONS = {
@@ -1733,6 +1743,8 @@ local CAPS = {
 	{ "guild.CanEditPublicNote", "guild", "CanEditPublicNote", call = true, note = "[verify]" },
 	{ "guild.CanEditOfficerNote", "guild", "C_GuildInfo.CanEditOfficerNote", call = true, note = "[verify]" },
 	{ "guild.ToggleGuildFrame", "guild", "ToggleGuildFrame", note = "[verify]" },
+	{ "guild.GetMOTD", "guild", "C_GuildInfo.GetMOTD", call = true, note = "[verify]" },
+	{ "guild.GetGuildRosterMOTD", "guild", "GetGuildRosterMOTD", call = true, note = "[verify] the fallback" },
 	{ "club.GetGuildClubId", "club", "C_Club.GetGuildClubId", call = true },
 	{ "club.GetClubMembers", "club", "C_Club.GetClubMembers" },
 	{ "club.GetMemberInfo", "club", "C_Club.GetMemberInfo", note = "[verify S2] profession and Discord fields" },

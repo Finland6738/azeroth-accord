@@ -59,6 +59,12 @@ I tuoi **annunci** (vendo o compro, l'oggetto, quanti, il prezzo scritto a parol
 
 La tua **lista della spesa** e i **conteggi** di borse, banca e posta (e quelli dei tuoi alt, letti quando ognuno gioca su questo computer) restano **solo su questo computer**: non si mandano mai, non entrano in un backup né in un'esportazione, e *Cancella i dati della gilda* non li tocca. Solo **Chiedi alla gilda** (i materiali mancanti, nella tua lista dei desideri) e **Chiedi alla banca** (una richiesta alla banca con un materiale mancante) fanno uscire qualcosa, e solo ciò che manca. I prezzi d'asta si leggono da Auctionator, se lo usi, quando la pagina si disegna, e non si salvano né si mandano.
 
+## Lo storico del messaggio della gilda
+
+> **Nascosto finché M14 non è completa.** L'addon che hai ora non ne condivide nulla.
+
+Quando il tuo addon vede un nuovo messaggio della gilda (il gioco lo mostra a ogni membro), può registrarlo: il **testo**, **quando** è stato visto e il **tuo personaggio** come quello che lo ha registrato, mandati alla tua gilda, dove li legge chiunque abbia Accord. Per ogni cambio si scrive una voce sola. Le voci si cancellano dopo 180 giorni; gli ufficiali possono nasconderne una a tutti. Accord non cambia mai il messaggio della gilda e non sa chi lo ha scritto. Quale messaggio il tuo computer ha visto per ultimo, e quando, resta sul tuo computer. Vedi [[Storico del MOTD|MOTD-History-it]].
+
 ## Gli annunci
 
 > **Nascosti finché M14 non è completa.** L'addon che hai ora non ne condivide nulla.

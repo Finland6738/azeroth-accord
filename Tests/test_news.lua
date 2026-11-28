@@ -375,7 +375,7 @@ describe("the Announcements page", function()
 		eq(A().Shell.content.dest, "home")
 		local keys = {}
 		for i, p in ipairs(A().Shell:PageList("home")) do keys[i] = p.key end
-		deepEq(keys, { "actions:inbox", "actions:notices", "news" })
+		deepEq(keys, { "actions:inbox", "actions:notices", "news", "motd" })
 		eq(A().Shell.BadgeText(A().Shell.views.news), "1")
 		Mock.Slash("/accord help")
 		contains(printed(), "/accord news")
@@ -677,7 +677,7 @@ describe("the board between clients", function()
 		local Store = c:addon().Store
 		local original = Store.IsActive
 		Store.IsActive = function(set)
-			if set == "news" then return false end
+			if set == "news" or set == "motd" then return false end
 			return original(set)
 		end
 	end

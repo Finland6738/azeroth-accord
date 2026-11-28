@@ -621,6 +621,26 @@ function DemoData.Build(now)
 		announce(3, 90, 1, "Screenshot for the guild page", "Meet in the capital tomorrow evening.")
 		announce(4, 40, 30, "Welcome to our new members", "Say hello in guild chat, and ask anything you need.")
 		D.news, D.newsRead = news, read
+
+		-- Five guild messages of the history (SPEC-18 §8): one found between two days, one an officer hid. The game of
+		-- the copy shows the newest (Core/Demo.lua).
+		local motd, here = {}, {}
+		local function message(by, daysAgo, text, betweenDays, seen)
+			local at = floor(now - daysAgo * DAY)
+			local id = ns.MotdHistory.Id(text, at)
+			motd[id] = { id = id, author = by.guid, rev = 1, time = at, text = text, at = at,
+				after = betweenDays and floor(at - betweenDays * DAY) or nil }
+			if seen then here[id] = at end
+			return id
+		end
+		message(officer, 40, "Welcome! The guild handbook is under Community.")
+		message(members[3], 21, "Bring flasks on raid nights.", 2)
+		local false_ = message(members[8], 12, "Free gold for the first ten who whisper me.")
+		motd["X:" .. false_] = { id = "X:" .. false_, author = officer.guid, rev = 1, time = floor(now - 11 * DAY) }
+		message(officer, 6, "Guild screenshot on Saturday evening.", nil, true)
+		D.motdText = "Raid invites at 20:30. Sign up before noon."
+		message(officer, 1, D.motdText, nil, true)
+		D.motd, D.motdHere = motd, here
 	end
 
 	-- Six listings of the guild group finder and two applications to the player's own (SPEC-13 §6.10), outside D.sets:

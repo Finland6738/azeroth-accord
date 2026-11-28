@@ -460,14 +460,17 @@ describe("the switch of M14, as shipped (off until M14.6)", function()
 		eq(A().Features.bulletin, false)
 		falsy(A().Features.On("bulletin"))
 		falsy(A().Store.IsActive("news"))
+		falsy(A().Store.IsActive("motd"))
 		Mock.Slash("/accord help")
 		local help = table.concat(Mock.PlainOutput(), " ")
 		falsy(help:find("/accord news", 1, true))
+		falsy(help:find("/accord motd", 1, true))
+		falsy(A().Shell:OpenView("motd"))
 		Mock.Slash("/accord news")
 		contains(table.concat(Mock.PlainOutput(), " "), "Unknown command 'news'")
-		for _, v in ipairs(A().Shell:ViewList()) do truthy(v.id ~= "news") end
+		for _, v in ipairs(A().Shell:ViewList()) do truthy(v.id ~= "news" and v.id ~= "motd") end
 		falsy(A().Shell:OpenView("news"))
-		for _, section in ipairs(A().ShareModel.Describe()) do truthy(section.id ~= "news") end
+		for _, section in ipairs(A().ShareModel.Describe()) do truthy(section.id ~= "news" and section.id ~= "motd") end
 		eq(#Mock.errors, 0)
 	end)
 end)

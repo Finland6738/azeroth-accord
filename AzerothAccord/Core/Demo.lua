@@ -56,6 +56,7 @@ local function buildOverlay(data)
 	return {
 		Guild = {
 			InGuild = function() return true end,
+			Motd = function() return data.motdText or "" end,
 			GuildName = function() return data.guildName end,
 			PlayerRank = function() return data.guildName, ranks[me.rankIndex + 1].name, me.rankIndex end,
 			GuildRealm = no,
@@ -151,6 +152,14 @@ local function fill(data, account, char)
 		local read = {}
 		for id, rev in pairs(data.newsRead) do read[id] = rev end
 		guild.bulletin = { since = state.enteredAt - 30 * 86400, read = read }
+	end
+	if data.motd and ns.Features and ns.Features.On("bulletin") then   -- the history of the guild message (SPEC-18 §8)
+		data.sets.motd = data.motd
+		guild.bulletin = guild.bulletin or {}
+		local here = {}
+		for id, at in pairs(data.motdHere) do here[id] = at end
+		guild.bulletin.motdHere = here
+		guild.bulletin.motdSeen, guild.bulletin.motdAt = data.motdText, state.enteredAt - 3600
 	end
 	if data.orders and ns.Features and ns.Features.On("econ") then   -- the craft orders (SPEC-17 §11)
 		data.sets.orders = data.orders

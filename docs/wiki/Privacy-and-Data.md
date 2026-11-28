@@ -60,6 +60,12 @@ Your **posts** (selling or buying, the item, how many, your price as text, your 
 
 Your **shopping list** and the **counts** of your bags, bank and mail (and those of your alts, read when each of them plays on this computer) stay **on this computer only**: they are never sent, never in a backup or an export, and *Clear guild data* leaves them. Only **Ask the guild** (the missing materials, into your wishlist) and **Ask the bank** (one bank request with a missing material) let anything out, and only what is missing. Auction prices are read from Auctionator, if you use it, when the page is drawn, and never saved or sent.
 
+## The history of the guild message
+
+> **Hidden until M14 is complete.** The addon you have now shares nothing of it.
+
+When your addon sees a new guild message (the game shows it to every member), it can record it: the **text**, **when** it was seen and **your character** as the one who recorded it, sent to your guild, where everybody with Accord reads it. Only one entry is written per change. Entries are deleted after 180 days; officers can hide one for everyone. Accord never changes the guild message and does not know who wrote it. Which message your computer saw last, and when, stays on your computer. See [[MOTD History|MOTD-History]].
+
 ## Announcements
 
 > **Hidden until M14 is complete.** Nothing of it is shared by the addon you have now.

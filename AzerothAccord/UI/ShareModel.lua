@@ -596,6 +596,23 @@ Model.Add("news", { set = "news", feature = "bulletin", build = builders.news, t
 	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_NEWS",
 	visible = function() return ns.News ~= nil and ns.News.CanWrite() end })
 
+-- the guild messages this character recorded (M14.3, SPEC-18 §8)
+builders.motd = function(guid)
+	local lines, recs = {}, own("motd", guid)
+	local esc = ns.Contacts and ns.Contacts.Escape or tostring
+	for _, rec in ipairs(recs) do
+		if ns.MotdHistory.Parse(rec.id) == "M" then
+			lines[#lines + 1] = date("%Y-%m-%d %H:%M", rec.at) .. " · " .. (rec.text == "" and L["MOTD_CLEARED"] or esc(rec.text))
+		else
+			lines[#lines + 1] = L[rec.del and "SHARE_MOTD_SHOWN" or "SHARE_MOTD_HID"]
+		end
+	end
+	if #recs == 0 then lines[1] = L["SHARE_NOTHING_YET"] end
+	return lines, recs
+end
+Model.Add("motd", { set = "motd", feature = "bulletin", build = builders.motd, title = "SHARE_MOTD",
+	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_MOTD" })
+
 -- added after the sets above, under the recipes (SPEC-13 §8.3)
 Model.Add("addons", { set = "addons", feature = "census", build = builders.addons, order = 4, title = "SHARE_ADDONS",
 	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_ADDONS", switch = "shareAddons", switchLabel = "SHARE_ADDONS_SWITCH",

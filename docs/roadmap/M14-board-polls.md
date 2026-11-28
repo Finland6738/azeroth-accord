@@ -31,7 +31,7 @@ Release: `v0.14.0`.
 - Spec: SPEC-18
 - Scope: every change of the guild message seen by a client, with its date. The history is shared, so a member who was offline sees the old messages too.
 - Done when:
-  - [ ] Two clients that saw the same change keep one entry.
+  - [x] Two clients that saw the same change keep one entry.
 
 ### M14.4 — Polls
 - Branch: `step/m14-4-polls`

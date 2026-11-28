@@ -62,6 +62,8 @@ GLYPHS = [
     "view_column",
     # the announcements (M14.2): a pinned one, and the empty page
     "push_pin", "campaign",
+    # the MOTD history (M14.3): the empty page
+    "history",
 ]
 # Also drawn filled (ui-style section 9.10: the chosen view, the switch that is on, the chosen filter): the rail's
 # destinations, the icons of the view tabs, the heart, the dot and the three roles.
