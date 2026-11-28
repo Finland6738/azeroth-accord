@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Documentation
 
+- M15.1: **SPEC-19, community** ([docs/specs/SPEC-19-community.md](docs/specs/SPEC-19-community.md), in Italian) and [ADR 0030](docs/adr/0030-community-opt-in-sets-with-own-summaries-builds-as-shared-codes.md), documentation only:
+  - **rare sightings** carry only the zone name and the time, go by whisper to at most 25 online members who opted in, and are kept two hours in memory;
+  - the **guild legacy** keeps one entry per achievement (the id comes from the content, the earliest wins), from game events and officers;
+  - a weekly **bingo** card the same for the whole guild, ticked by game events, and officer **bounties**, with recognition only;
+  - **quizzes** run by officers and answered by whisper; a **Secret Santa** drawn once by the organizer, each pair encrypted with the giver's key;
+  - **guild builds** written by officers per context, class and spec, copied as OneForAll's build string (one digit per talent rank, in tree, row and column order). The tree shapes come from talentsforever.com's data (CC BY 4.0, checked 2026-11-28), cross-checked with OneForAll's data (GPL-3); Accord never applies talents and links no website.
+  - Every feature has a guild and a player switch, and every new set has its own summary kind. The new code switch is `community`; no code changes. SPEC-10 gains R28–R31 and Q66–Q75.
 - **Ideas from OneForAll** (owner, 2026-11-28), after an analysis of that WoW Forever addon (GPL-3):
   - **M15** gains a library of guild builds: talent builds per class, spec and context, written by officers, copied as a code OneForAll and the talent sites open; Accord never applies talents. New steps M15.6 and M15.7; the check is now M15.8.
   - **M16.3** takes its quest titles from QuestieDB Forever (GPL-3); Italian titles still to check.

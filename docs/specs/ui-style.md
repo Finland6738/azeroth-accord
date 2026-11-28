@@ -658,7 +658,7 @@ Non provato nel client vero.
 | 4 | **Gruppi** (`group_add`) | Cercagruppi (M18 sostituisce quello di M9); Quest (M16); Raduni |
 | 5 | **Professioni** (`construction`) | Ricette e "chi crea"; Ordini; Lista della spesa; Livellamento (M17) |
 | 6 | **Economia** (`account_balance`) | Banca (le sue modalità in un menu "Mostra", non in schede); Mercato (compro/vendo, desideri, domanda); Obiettivi di gilda |
-| 7 | **Community** (`celebration`) | Manuale; Sondaggi e kudos (M14); avvistamenti, storia della gilda, bingo, quiz, Secret Santa (M15) |
+| 7 | **Community** (`celebration`) | Manuale; Sondaggi e kudos (M14); build di gilda, storia della gilda, bingo, quiz, Secret Santa, avvistamenti (M15, [SPEC-19 §2.4](SPEC-19-community.md#24-le-viste)) |
 | 8 | **Ufficiali** (`shield_person`), solo per chi può | Strumenti degli ufficiali; Reclutamento e prove; coda delle azioni manuali |
 | in fondo | **Impostazioni** (`settings`) | Impostazioni; Cosa condivido; Info e crediti |
 

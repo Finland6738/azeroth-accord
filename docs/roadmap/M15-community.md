@@ -34,7 +34,7 @@ The owner asked for them after an analysis of OneForAll, a WoW Forever addon und
   - the source and the licence of the tree shapes, or the runtime alternative;
   - the view.
 - Done when:
-  - [ ] SPEC-19 is linked from the spec index; `tools/check_docs.py` passes.
+  - [x] SPEC-19 is linked from the spec index; `tools/check_docs.py` passes.
 
 ### M15.2 — Rare sightings
 - Branch: `step/m15-2-rares`

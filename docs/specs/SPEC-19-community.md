@@ -1,0 +1,498 @@
+# SPEC-19: Comunità
+
+Specifica della milestone M15 ([roadmap](../roadmap/M15-community.md)): le funzioni **facoltative** della comunità. Sono gli **avvistamenti dei rari** (solo il nome della zona e l'ora, mai coordinate), la **storia della gilda** (una voce per traguardo, dagli eventi del gioco e dagli ufficiali), il **bingo** settimanale e le **taglie** (solo riconoscimento, nessuna posta in gioco), i **quiz** con le risposte in whisper, il **Secret Santa** (solo chi regala sa a chi; l'estrazione non si ripete) e le **build di gilda** (build dei talenti per classe, spec e contesto, scritte dagli ufficiali, copiate come un codice che OneForAll e i siti dei talenti aprono; proprietario, 2026-11-28). Ogni sezione dice il passo che la realizza (M15.2–M15.7; M15.8 è la prova e il rilascio `v0.15.0`). Le scelte che spettano al proprietario sono in [SPEC-10](SPEC-10-risks-open-questions.md) (Q66–Q75), con una proposta che il codice applica finché il proprietario non risponde. La decisione di architettura è [ADR 0030](../adr/0030-community-opt-in-sets-with-own-summaries-builds-as-shared-codes.md).
+
+**Criterio di uscita** (M15.8, nel gioco): un avvistamento di un raro arriva solo ai membri che lo hanno scelto; una scheda del bingo settimanale si spunta da sola dagli eventi del gioco; un membro copia la build da raid di un ufficiale per la sua classe e la apre in OneForAll.
+
+Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione italiana in `itIT.lua`, [ADR 0015](../adr/0015-interface-and-documentation-languages.md)). Le ore dei record sono ore del server in secondi (`Compat.ServerTime()`); un **giorno** è il giorno UTC scritto `AAAAMMGG`, come in [SPEC-12](SPEC-12-officer-tools.md); una **settimana** comincia il lunedì alle 00:00 UTC e si scrive `AAAAWww` (la settimana ISO, `2026W48`). Le lunghezze sono in **byte** UTF-8. Ogni testo scritto da un giocatore passa dalla pulizia di [SPEC-15 §4.4](SPEC-15-guild-handbook-loot.md) (niente `|` né caratteri di controllo); gli a capo valgono solo dove lo dice la sezione.
+
+## 1. Principi
+
+Valgono le regole di fiducia di [ADR 0005](../adr/0005-trust-first-hand-records-and-officer-relays.md), quanto resta fuori sempre ([SPEC-00 §3](SPEC-00-vision-scope.md#3-cosa-resta-fuori-sempre)) e le regole dell'economia sull'oro e sugli oggetti ([SPEC-17](SPEC-17-guild-economy.md), ECO-01). In più:
+
+| # | Regola | Che cosa vuol dire qui |
+|---|---|---|
+| COM-01 | **Tutto si spegne due volte** | ogni funzione ha un interruttore della **gilda** (scelto dagli ufficiali) e uno del **giocatore**; dove la roadmap lo chiede (avvistamenti, Secret Santa) il giocatore **sceglie di entrare**, e senza la sua scelta non manda e non riceve nulla (§2.2) |
+| COM-02 | **Nessuna posizione oltre la zona** | un avvistamento porta il nome della zona e l'ora, mai coordinate, sottozona, id della mappa o direzione; nessuna funzione di M15 manda la posizione di un giocatore |
+| COM-03 | **Nessuna posta in gioco** | il bingo, le taglie e i quiz danno solo **riconoscimento** (un nome in un elenco); nessun record ha un campo per oro, oggetti o premi; Accord non sposta mai oro né oggetti (ECO-01: il test sostituisce le chiamate che li spostano con funzioni che fanno fallire il test se chiamate) |
+| COM-04 | **Il segreto resta di chi lo deve avere** | la risposta di un quiz va solo a chi lo conduce; nel Secret Santa solo chi regala sa a chi regala, e l'estrazione si fa una volta (§7) |
+| COM-05 | **Accord non tocca i talenti** | una build si mostra e se ne copia il codice; Accord non sceglie, non compra, non salva e non carica mai un talento (§8.6) |
+| COM-06 | **Nessun sito collegato** | come in M17: il codice di una build si copia, l'indirizzo di un sito non si mostra mai nelle viste; l'indirizzo della fonte dei dati sta solo nei crediti (§8.4) |
+| COM-07 | **Ogni insieme ha il suo riepilogo** | ogni insieme nuovo ha un **tipo di riepilogo suo** (§10.2), così un client che non lo conosce, o che lo ha spento, confronta gli stessi riepiloghi degli altri; mai il `summary = "extra"` del censimento |
+| COM-08 | **Il traffico condiviso non sale** | M15 aggiunge insiemi piccoli scritti da clic o da eventi rari e qualche whisper (§10); il limite di [SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10) resta quello di oggi |
+
+## 2. Moduli, interruttori, dati locali
+
+### 2.1 L'interruttore `community`
+
+Tutto M15 è dietro un interruttore nuovo, **`community`**, in [`Core/Features.lua`](../../AzerothAccord/Core/Features.lua), **acceso** da M15.8 (spento nei passi M15.2–M15.7). Il nome è quello della destinazione **Community** (ui-style §9.11), ma l'interruttore copre solo le funzioni di M15: il manuale (M11), i sondaggi e i kudos (M14) restano dietro i loro interruttori. M15.1 lo scrive qui e non cambia codice; lo aggiunge M15.2, con la riga del commento in testa a `Core/Features.lua`.
+
+Spento: non si vede nulla di M15 (né le pagine di §2.4, né le righe del Centro azioni, degli avvisi e di *What I share*); i comandi `/accord rares`, `/accord legacy`, `/accord bingo`, `/accord quiz`, `/accord santa` e `/accord builds` rispondono come comandi sconosciuti; gli insiemi `community`, `legacy`, `bingo`, `quiz`, `santa` e `builds` non si scrivono, non si accettano e non si mandano (`feature = "community"` nella definizione di `Net/Store.lua`); i loro riepiloghi non si mandano (§10.2); i messaggi `RARE`, `QUIZ` e `SANTA` non si mandano e quelli che arrivano si ignorano.
+
+`community` **non** accende altri interruttori (nessuna voce in `Features.IMPLIES` né in `Features.REQUIRES`): le righe del Centro azioni e gli avvisi vogliono anche `actions`. I moduli chiedono `Features.On("community")` quando agiscono, mai una volta sola al caricamento; per ogni funzione chiedono poi `Community.On(feature)` (§2.2). I test lo accendono e lo spengono (`Tests/test_features.lua` e i test di ogni passo, §12).
+
+### 2.2 Gli interruttori della gilda e del giocatore
+
+**Della gilda.** Gli ufficiali e il Guild Master accendono e spengono ogni funzione per tutta la gilda con il record **`G`** dell'insieme `community` (NET-12, `authorAny`: resta valido se l'autore perde il grado). La scelta sta in un insieme nuovo e **non** in `guildcfg`: un client `v0.14` rifiuta un record di `guildcfg` con un id che non conosce (motivo `owner`, [SPEC-03 §8](SPEC-03-data-model.md#8-impostazioni-della-gilda-guildcfg)) e lo conterebbe contro l'ufficiale (come in [SPEC-18 §3.2](SPEC-18-board-polls-kudos.md#32-chi-scrive)).
+
+| Record | Id | Campi | Chi scrive | `maxBytes` |
+|---|---|---|---|---|
+| Interruttori della gilda | `G` | `off` = elenco delle funzioni spente, tra `rares`, `legacy`, `bingo`, `quiz`, `santa`, `builds` (assente o vuoto: tutte accese) | ufficiali e Guild Master | 256 |
+
+Un nome che il client non conosce si ignora (un client più vecchio non rifiuta il record per una funzione nuova). Senza record tutte le funzioni sono accese (SPEC-10 Q66). La scelta è in fondo alla pagina *Community settings* delle Impostazioni, solo per gli ufficiali.
+
+**Del giocatore.** Ogni funzione ha un interruttore del giocatore nelle Impostazioni (*Community*), per account (`GuildKey:Data().community.me`):
+
+| Funzione | Del giocatore, predefinito | Spento vuol dire |
+|---|---|---|
+| `rares` | **spento** (si sceglie di entrare: *Share and receive rare sightings*) | non si manda e non si riceve nessun avvistamento; il `HELLO` non porta `rs` (§3.3) |
+| `legacy` | acceso | la pagina non si vede e il client non scrive voci automatiche |
+| `bingo` | acceso; *Share my bingo with the guild* **spento** finché il giocatore non risponde alla domanda che la pagina fa la prima volta | la scheda non si spunta; con la condivisione spenta la scheda si spunta solo sul computer |
+| `quiz` | acceso | le domande non si mostrano |
+| `santa` | acceso (si partecipa solo con *Join*, §7.3) | la pagina non si vede |
+| `builds` | acceso | la pagina non si vede |
+
+**Uscire da un insieme.** Una funzione spenta dalla gilda o dal giocatore **esce dalla sincronizzazione** del suo insieme: il client non manda il campo del suo riepilogo (§10.2), ignora i `REC` di quell'insieme senza contarli e non scrive. I record che ha restano fino alla loro scadenza e tornano a confrontarsi quando la funzione si riaccende. È per questo che ogni insieme ha un riepilogo suo (COM-07): con un riepilogo comune, un client che spegne il bingo calcolerebbe un riepilogo diverso da tutti gli altri e i pari gli rimanderebbero i record a ogni `HELLO`. L'insieme `community` non esce mai finché `community` è acceso: porta gli interruttori della gilda. Uniche eccezioni: un ufficiale che organizza un Secret Santa o conduce un quiz resta nel suo insieme finché l'evento non è chiuso, anche se spegne la funzione per sé.
+
+`Community.On(feature)` è l'unico punto che decide (codice, gilda, giocatore), per l'interfaccia, per la scrittura e per la sincronizzazione.
+
+### 2.3 File nuovi
+
+| File | Contenuto | Passo |
+|---|---|---|
+| `Data/Community.lua` | l'insieme `community` (record `G`), `Community.On`, gli interruttori del giocatore | M15.2 |
+| `Data/Rares.lua` | il riconoscimento di un raro, il messaggio `RARE`, gli avvistamenti ricevuti (§3) | M15.2 |
+| `UI/Rares.lua` | la pagina *Sightings* | M15.2 |
+| `Data/Legacy.lua` | l'insieme `legacy`, le voci automatiche e degli ufficiali (§4) | M15.3 |
+| `UI/Legacy.lua` | la pagina *Legacy* e la finestra *New entry* | M15.3 |
+| `Data/Bingo.lua`, `Data/BingoGoals.lua` | l'insieme `bingo` (schede, avanzamento, taglie), gli obiettivi e gli eventi che li spuntano (§5) | M15.4 |
+| `UI/Bingo.lua` | la pagina *Bingo* (scheda e taglie) | M15.4 |
+| `Data/Quiz.lua` | l'insieme `quiz`, il messaggio `QUIZ`, i mazzi di domande locali (§6) | M15.5 |
+| `Data/Santa.lua` | l'insieme `santa`, il messaggio `SANTA`, l'estrazione (§7) | M15.5 |
+| `UI/Quiz.lua`, `UI/Santa.lua` | le pagine *Quiz* e *Secret Santa* | M15.5 |
+| `Data/TalentTrees.lua` | la forma degli alberi dei talenti, generata (§8.4), con `Data/TalentTrees-LICENSE.txt` | M15.6 |
+| `Data/TalentCode.lua` | lettura e scrittura del codice di una build (§8.3) | M15.6 |
+| `Data/Builds.lua` | l'insieme `builds` (§8.1) | M15.6 |
+| `UI/Builds.lua`, `UI/TalentTree.lua` | la pagina *Builds*, la finestra *New build*, l'albero disegnato in sola lettura (§8.7) | M15.7 |
+| `tools/make_talent_trees.py` | genera `Data/TalentTrees.lua` dalla fonte approvata (§8.4) | M15.6 |
+
+### 2.4 Le viste
+
+Registrate come le altre (`Shell:RegisterView`), nella destinazione **Community** della mappa di [ui-style §9.11](ui-style.md#911-navigazione-due-livelli-proprietario-2026-11-27), che la prevede già per M15. Nessuna icona nuova nella barra.
+
+| Vista (`Config.VIEWS`) | Pagina | Comando | Si vede |
+|---|---|---|---|
+| `builds` | *Builds* / *Build*, dopo il Manuale | `/accord builds` | con `builds` acceso |
+| `legacy` | *Legacy* / *Storia*, dopo *Kudos* | `/accord legacy` | con `legacy` acceso |
+| `bingo` | *Bingo*, dopo *Legacy* | `/accord bingo` | con `bingo` acceso |
+| `quiz` | *Quiz*, dopo *Bingo* | `/accord quiz` | con `quiz` acceso |
+| `santa` | *Secret Santa*, dopo *Quiz* | `/accord santa` | con `santa` acceso e un evento aperto, o per gli ufficiali |
+| `rares` | *Sightings* / *Avvistamenti*, in fondo | `/accord rares` | con `rares` acceso per il giocatore |
+
+Community arriva a nove pagine: quelle che non stanno nel pannello stretto della finestra Gilda vanno dietro *Altro*, come oggi; le pagine delle funzioni spente non si vedono (SPEC-10 Q74).
+
+### 2.5 Eventi del Bus
+
+`COMMUNITY_CHANGED()` (interruttori della gilda o del giocatore), `RARE_SEEN(id)`, `LEGACY_CHANGED(id)`, `BINGO_CHANGED(week)`, `BOUNTY_CHANGED(id)`, `QUIZ_QUESTION(runId, i)`, `QUIZ_CHANGED(runId)`, `SANTA_CHANGED(eventId)`, `BUILDS_CHANGED(id)`. Si aggiungono all'intestazione di `Core/Bus.lua`.
+
+### 2.6 Dati locali
+
+Nessuna migrazione di schema: le chiavi nuove si aggiungono dove mancano, al primo uso.
+
+| Chiave | Contenuto | Sezione |
+|---|---|---|
+| `GuildKey:Data().community` | `{ me, rares, bingo, quiz, santa, notified }`: gli interruttori del giocatore; gli avvistamenti ricevuti (solo in memoria, §3.4: qui solo le ultime ore di chi li ha mandati, per il ritmo); l'avanzamento delle schede per personaggio (`bingo[week][GUID]`, 5 settimane); i mazzi di domande di chi conduce (`quiz.decks`) e le risposte in corso; le chiavi del Secret Santa (`santa.keys`, §7.4); il libro degli avvisi | §3–§7 |
+
+`GuildKey:Data()` è comune ai personaggi dell'account sullo stesso computer. *Cancella i dati della gilda* (M6.1) toglie `community`. Il **backup personale** (M7.5, [SPEC-11 §4.2](SPEC-11-data-trust.md#42-contenuto)) prende solo i **mazzi dei quiz** (che nessun altro computer ha) e la **chiave del Secret Santa** di un evento non chiuso (senza, chi regala perde il destinatario quando cambia computer); il resto torna dalla sincronizzazione o si rifà.
+
+## 3. Gli avvistamenti dei rari (M15.2)
+
+### 3.1 Che cosa è un avvistamento
+
+Un personaggio vede un **raro** (`UnitClassification` = `rare`, `rareelite` o `worldboss`) come bersaglio o con la sua barra del nome (`PLAYER_TARGET_CHANGED`, `NAME_PLATE_UNIT_ADDED`), **fuori da istanze e campi di battaglia** (`IsInInstance`). Un **élite** normale (`elite`) si condivide solo a mano: `/accord rares share` con il bersaglio, o *Share my target* nella pagina (gli élite sono troppi per farlo da soli, SPEC-10 Q67). **[verificare]** in M15.8: che `UnitClassification` e `UnitGUID` di un PNG non siano valori segreti su Forever (`issecretvalue`, R30).
+
+L'avvistamento contiene **solo**:
+
+| Campo | Valori | Note |
+|---|---|---|
+| `u` | numero | l'id del PNG, dal suo GUID (`Creature-0-…-<id>-…`); serve a unire due avvistamenti dello stesso raro |
+| `n` | 1–40 byte | il nome del PNG come lo dà il gioco |
+| `c` | `rare` \| `rareelite` \| `worldboss` \| `elite` | |
+| `z` | 1–40 byte | il nome della **zona**, `GetRealZoneText()`; mai `GetSubZoneText`, coordinate, id della mappa o direzione (COM-02) |
+| `s` | `alive` \| `dead` | se era già morto (`UnitIsDead`) |
+| `at` | ora | quando è stato visto |
+
+Il criterio di M15.2 ("no position beyond the zone name is ever sent") lo prova il test guardando ogni messaggio del simulatore: nessun campo oltre questi, e nessun numero che non sia `u` o `at`.
+
+### 3.2 Chiedere prima di condividere
+
+Di predefinito Accord **chiede**: quando riconosce un raro, un avviso del modulo `rares` (livello `normal`, chiave `<u>`) dice "Rare: <nome> in <zona>" con il pulsante *Share* (valido 2 minuti). Nelle Impostazioni *Share rares without asking* (spento) lo manda subito. Lo stesso raro (stesso `u` e stessa zona) non si chiede né si manda più di una volta ogni 15 minuti, nemmeno se lo ha mandato un altro (§3.4).
+
+### 3.3 A chi va: solo a chi lo ha scelto
+
+Un avvistamento **non va mai su `GUILD`**: un messaggio su `GUILD` arriva a ogni client della gilda, anche a chi non ha scelto, e un addon modificato lo leggerebbe. Va in **`WHISPER`** (messaggio `RARE`) ai membri online che lo hanno scelto:
+
+1. Chi ha `rares` acceso lo dice nel proprio `HELLO` con il campo **`rs = 1`** (un client `v0.14` lo ignora). Il mittente tiene in memoria i pari sentiti con `rs` nelle ultime 2 ore e ancora online nel roster.
+2. Il mittente manda il `RARE` ai più recenti fino a `Rares.FANOUT` = **25** destinatari (SPEC-10 Q67); in una gilda con più membri che hanno scelto, gli altri non lo ricevono da lui. Un destinatario che riceve un avvistamento **non lo rimanda**: un rimando porterebbe il messaggio a chi il mittente non ha scelto.
+3. Il `RARE` vive 60 s, priorità `BULK`, non si salva per l'accesso dopo. Rispetta il silenzio durante i boss ([SPEC-14 §10](SPEC-14-calendar-raids-season.md#10-silenzio-durante-i-boss)).
+
+### 3.4 Regole di fiducia (RARE-01…RARE-04)
+
+- **RARE-01 Solo tra chi ha scelto.** Un `RARE` si accetta solo con `rares` acceso per il giocatore e per la gilda, da un mittente del proprio roster. Con `rares` spento il messaggio si scarta senza mostrarlo né salvarlo (e si conta in `/accord debug`).
+- **RARE-02 Forma.** Solo i campi di §3.1, nei loro limiti; `at` non più di 10 minuti prima dell'ora di chi riceve e non dopo di più di 60 s; altrimenti si scarta.
+- **RARE-03 Ritmo.** Al massimo un avvistamento ogni 2 minuti e 6 all'ora per mittente (in uscita il client non li supera; in entrata gli altri si scartano).
+- **RARE-04 Uniti.** Due avvistamenti con lo stesso `u` e la stessa `z` nei 15 minuti sono **una riga**, con il primo che lo ha visto e "also seen by Bob"; un `dead` dopo un `alive` cambia lo stato della riga.
+
+Gli avvistamenti ricevuti stanno **solo in memoria** per 2 ore (non nelle variabili salvate, non nel backup, mai ritrasmessi): un raro di ieri non serve a nessuno, e un elenco salvato direbbe dove era un giocatore.
+
+### 3.5 La pagina *Sightings*
+
+Una `Widgets.DataTable` ordinabile ([ui-style §9.9](ui-style.md#99-tabelle-sempre-ordinabili-proprietario-2026-11-27); di predefinito per ora, decrescente): *Rare* (il nome, con l'icona della classificazione), *Zone*, *Seen* ("4 min ago"), *By* (nel colore di classe), *State* (*Alive*, *Dead* in `text-3`). Sopra, *Share my target* (tonale) e l'interruttore *Share and receive rare sightings*. Un avviso `rares.seen` (livello `normal`, rispetta le ore di quiete) per ogni riga nuova, spegnibile (`notify.rares.off.seen`). Spento per il giocatore: la pagina non si vede, e le Impostazioni dicono che cosa si manda e a chi. Nessun fornitore del Centro azioni.
+
+## 4. La storia della gilda (M15.3)
+
+### 4.1 L'insieme `legacy`
+
+Una cronologia dei **primati** e dei **traguardi** della gilda. Un record per traguardo:
+
+| Record | Id | Campi | Chi scrive | `maxBytes` |
+|---|---|---|---|---|
+| Voce automatica | `L:<tipo>:<chiave>` (§4.2) | `t` (testo del gioco: il nome del boss, della professione o del traguardo, 1–60 byte), `who` (da 1 a 40 nomi di personaggi della gilda presenti), `at` (quando è successo), `lvl` (facoltativo: il livello o il punteggio raggiunto) | un membro della gilda che c'era (§4.3) | 1024 |
+| Voce degli ufficiali | `O:<n>` | `title` (1–60 byte), `text` (0–400 byte, al massimo 6 righe), `day` (il giorno del fatto, anche nel passato), `who` (facoltativo, fino a 10 nomi) | ufficiali e Guild Master | 768 |
+| Voce nascosta | `X:<id>` | `why` (0–80 byte, lo vedono solo gli ufficiali) | ufficiali e Guild Master | 256 |
+
+`n` delle voci degli ufficiali è l'ora della creazione in secondi (come `G:<n>` degli obiettivi, [SPEC-17 §7.1](SPEC-17-guild-economy.md#71-linsieme-goals)). Le grandezze si confermano in M15.3 con i campi al massimo (`Tests/test_legacy.lua`).
+
+### 4.2 Che cosa si registra da solo
+
+| Tipo | Chiave | Quando | Chi lo vede accadere |
+|---|---|---|---|
+| `boss` | l'id dell'incontro | la **prima uccisione** di un boss di **raid** o di un boss del mondo (`ENCOUNTER_END` con `success = 1`, o `BOSS_KILL`) in un **gruppo di gilda**: almeno metà dei membri del gruppo nella gilda (SPEC-10 Q68) | i membri della gilda nel gruppo |
+| `max` | la chiave dell'account (`Accounts:AccountKey`) | il primo personaggio di un account che arriva al livello massimo (`PLAYER_LEVEL_UP`) | il client di quel personaggio |
+| `prof` | l'id della professione | il **primo** della gilda ad arrivare al massimo di una professione (dal suo client, con i dati di M3) | il client di quel personaggio |
+| `ach` | l'id del traguardo | un traguardo del gioco annunciato nella chat della gilda (`CHAT_MSG_GUILD_ACHIEVEMENT`), la prima volta per la gilda; solo se il gioco li ha (`C_AchievementInfo.AreGuildAchievementsEnabled` o un `ACHIEVEMENT_EARNED` visto) **[verificare]** in M15.8 | ogni client online della gilda |
+
+L'id viene dal contenuto: due client che vedono lo stesso traguardo scrivono **lo stesso id**, e il deposito ne tiene **uno** (il criterio di M15.3, "the same achievement seen by many clients is one entry"). Una storia comincia il giorno in cui la gilda accende `legacy`: le uccisioni di prima le scrive un ufficiale (`O:`), e la pagina lo dice ("Recorded since …").
+
+### 4.3 Chi scrive e quando
+
+Come il MOTD ([SPEC-18 §4.3](SPEC-18-board-polls-kudos.md#43-chi-registra-e-quando)): dopo l'evento ogni client che lo ha visto aspetta un tempo casuale (5–60 s; il personaggio del traguardo `max` o `prof` scrive subito, di prima mano) e scrive solo se nel frattempo non è arrivata una voce con lo stesso id. Durante un incontro non si scrive nulla (silenzio durante i boss): l'attesa parte da `ENCOUNTER_END`. Un client non scrive un `boss` che ha già, né un `prof` o un `ach` che la gilda ha già.
+
+### 4.4 Regole di fiducia (LEG-01…LEG-05)
+
+- **LEG-01 Il primo resta primo.** Due voci con lo stesso id e `rev` 1: ogni client tiene quella con l'**`at` più vecchio**, poi quella dell'autore con il GUID maggiore (uguale su ogni client). È l'unica eccezione a `Store.Compare` in questo insieme (come la regola dei due notai di [SPEC-18 §5.3](SPEC-18-board-polls-kudos.md#53-linsieme-ballots)), e serve a "primo" della gilda. Una voce automatica si scrive una volta (`rev` 1) e non cambia (`locked`).
+- **LEG-02 Di prima mano.** Una voce `max` o `prof` si accetta solo dall'account del personaggio (il GUID è in `who[1]` e la chiave `max` è quella del suo account; NET-10), o ritrasmessa da un ufficiale (NET-11). Una voce `boss` o `ach` da qualsiasi membro che il roster di chi riceve ha (chi la scrive mette sé stesso in `who` se c'era). Forma: i nomi in `who` sono personaggi del roster di chi scrive (chi riceve mostra attenuati quelli che non conosce); `at` non dopo il `time` del record e non più di 24 ore prima; altrimenti `owner`.
+- **LEG-03 Voci degli ufficiali.** `O:` e `X:` solo da ufficiali e Guild Master (NET-12, `authorAny`); un `O:` si modifica (testo, giorno, nomi), un `X:` nasconde qualsiasi voce, anche non ancora arrivata. Una voce falsa (un addon modificato può scrivere un primato mai avvenuto, come un MOTD falso) la nasconde un ufficiale; nascosta, non torna (lo stesso id lo trova già nascosto). Le nascoste restano visibili, attenuate, solo agli ufficiali.
+- **LEG-04 Ritmo.** Al massimo 5 voci automatiche all'ora e 20 al giorno per autore (`rate`): un raid ne scrive una per boss, con l'attesa una sola nella gilda.
+- **LEG-05 Limite.** La storia non scade: al massimo `Legacy.MAX` = **500** voci (SPEC-10 Q68). Arrivati a 500 il client non scrive più voci automatiche e la pagina lo dice agli ufficiali, che possono nascondere quelle che non servono; le voci nascoste contano.
+
+### 4.5 La pagina *Legacy*
+
+Un elenco a **card** in ordine di tempo (una cronologia, non una tabella: ogni voce ha un testo), con il menu **Sort by** (`Widgets.SortMenu`: *Newest*, *Oldest*) e le chip-filtro *All*, *Raids*, *Levels*, *Professions*, *Achievements*, *Officers*. Ogni card: l'icona del tipo, il titolo ("First kill: Ragnaros"), la data, i nomi (nel colore di classe; "and 23 more" oltre 8). Gli ufficiali hanno *New entry* (pulsante pieno della pagina: titolo, testo, giorno, nomi) e su ogni card *Edit* (solo `O:`) e *Hide* (con **Confirm**). Un **avviso** `legacy.new` (livello `normal`, una volta per voce, solo per `boss`, `prof`, `ach` e le voci degli ufficiali): "Guild first: Ragnaros".
+
+## 5. Il bingo e le taglie (M15.4)
+
+### 5.1 La scheda della settimana
+
+Una **scheda** di 3 × 3 obiettivi per settimana, **uguale per tutta la gilda**: le 9 caselle si scelgono dal mazzo di `Data/BingoGoals.lua` con un mescolamento che dipende solo dalla chiave della gilda e dalla settimana (`Hash.Fast(GuildKey .. ":" .. settimana)`), così ogni client la calcola da solo e **nessun record** la porta. Gli ufficiali possono sceglierla a mano per una settimana con un record `K:<settimana>` (§5.3). Un **bingo** è una riga, una colonna o una diagonale completa; la **scheda piena** sono tutte e nove.
+
+Ogni obiettivo del mazzo ha un id, un testo, un numero da raggiungere e l'**evento del gioco** che lo spunta, ascoltato solo sul client del personaggio (il criterio di M15.4: la scheda "ticks itself from game events"):
+
+| Esempi di obiettivo | Evento |
+|---|---|
+| Complete 10 quests | `QUEST_TURNED_IN` |
+| Defeat a dungeon boss / a raid boss | `ENCOUNTER_END` con `success = 1`, gruppo da 5 / di raid |
+| Defeat a dungeon boss with two guildmates | come sopra, con almeno due membri della gilda nel gruppo |
+| Finish a battleground | `PVP_MATCH_COMPLETE` o `UPDATE_BATTLEFIELD_STATUS` **[verificare]** |
+| Gain a level / gain reputation | `PLAYER_LEVEL_UP` / il messaggio di reputazione della chat **[verificare]** |
+| Craft 5 items | la creazione dalla finestra della professione (M3) **[verificare]** |
+| Deposit to the guild bank | il registro della banca di M5 |
+| Give a like / join a guild group | i moduli di Accord (M4, M9) |
+
+Il mazzo ha almeno **16** obiettivi; un obiettivo che il personaggio non può fare (*Gain a level* al livello massimo) ha un sostituto fisso nel mazzo, così la scheda resta la stessa per tutti. Un obiettivo il cui evento la prova di M15.8 non trova esce dal mazzo. L'avanzamento si conta **per personaggio** (`community.bingo[week][GUID]`, SPEC-10 Q69): un alt ha la sua scheda.
+
+### 5.2 Il riconoscimento
+
+Chi ha *Share my bingo with the guild* acceso pubblica un record `P:` **solo quando fa un bingo o completa la scheda**, mai a ogni casella. La pagina mostra, per la settimana, chi ha fatto bingo e chi ha la scheda piena, e un **avviso** `bingo.done` (una volta per persona e settimana, spegnibile) lo dice alla gilda. È tutto il premio (COM-03).
+
+### 5.3 L'insieme `bingo`
+
+| Record | Id | Campi | Chi scrive | `maxBytes` |
+|---|---|---|---|---|
+| Scheda scelta | `K:<settimana>` | `g` = 9 id di obiettivi del mazzo, tutti diversi | ufficiali e Guild Master | 384 |
+| Risultato | `P:<settimana>:<GUID>` | `m` (9 bit: le caselle fatte), `l` (numero di bingo), `full` (ora della scheda piena, se c'è), `at` | l'account del personaggio | 192 |
+| Taglia | `Y:<n>` | `title` (1–60 byte), `text` (0–300 byte, 4 righe), `until` (giorno, da 1 a 30 giorni dopo `created`), `max` (da 1 a 10 vincitori), `created`, `state` = `open` \| `closed` \| `cancelled` | ufficiali e Guild Master | 768 |
+| Richiesta | `C:<id della taglia>:<GUID>` | `note` (0–80 byte), `at`, `state` = `open` \| `withdrawn` | l'account del personaggio | 256 |
+| Premio | `A:<id della taglia>:<GUID>` | `at` | ufficiali e Guild Master | 192 |
+| Nascosto | `X:<id>` | nessuno | ufficiali e Guild Master | 192 |
+
+Una **taglia** è un compito scritto da un ufficiale ("Kill Azuregos with the guild", "Bring 20 Runecloth to the bank") con una scadenza. Un membro la reclama con un record suo (*I did it*, con una nota); un ufficiale sceglie i vincitori (*Award*) tra le richieste, al massimo `max`. Il **nome del vincitore** in elenco è tutto il premio: **nessun campo** per oro, oggetti o premi, e il testo dice "Rewards are recognition only" (il criterio di M15.4, "no gold or item is ever staked or moved by the addon"). Il test sostituisce le chiamate di ECO-01 (`SendMail`, `SetSendMailMoney`, `InitiateTrade`, `SetTradeMoney`, `AcceptTrade`, `PickupPlayerMoney`, `DepositGuildBankMoney`, `WithdrawGuildBankMoney`, `PlaceAuctionBid` e le altre di SPEC-17) con funzioni che fanno fallire il test se chiamate.
+
+### 5.4 Regole di fiducia (BNG-01…BNG-05)
+
+- **BNG-01 Il risultato è di chi gioca.** `P:` e `C:` si accettano solo dall'account del personaggio dell'id (NET-10) o ritrasmessi da un ufficiale (NET-11). La scheda non si può provare offline: un addon modificato può dire di aver fatto bingo; lo nasconde un ufficiale (`X:`). Nessuna posta in gioco, quindi nessun danno oltre un nome in elenco.
+- **BNG-02 Forma.** `m` coerente con `l` e `full` per la scheda della settimana di chi riceve (chi riceve conta le righe dal suo `m`; una `l` diversa si corregge in vista, non si rifiuta: la scheda scelta può essere arrivata dopo); `P:` di una settimana che non è quella corrente o la precedente: `owner`. Taglia: limiti di §5.3, `until` non passato alla prima scrittura.
+- **BNG-03 Ufficiali.** `K:`, `Y:`, `A:` e `X:` solo da ufficiali e Guild Master (NET-12, `authorAny`); un `A:` vale solo con una richiesta `C:` aperta dello stesso personaggio (altrimenti aspetta 10 minuti, `wait`) ed entro `max`; i premi oltre `max` (due ufficiali insieme) si mostrano tutti, e la pagina lo dice agli ufficiali. Un `K:` si scrive al più fino al mercoledì della sua settimana; dopo, le caselle già fatte restano.
+- **BNG-04 Passaggi.** Una taglia: `open` → `closed` o `cancelled`, mai indietro; dopo `until` è chiusa da sola. Una richiesta: `open` → `withdrawn`.
+- **BNG-05 Ritmo e limiti.** Al massimo `Bingo.MAX_BOUNTIES` = **5** taglie aperte per la gilda, 3 richieste aperte per personaggio, 10 revisioni all'ora per autore (`rate`).
+
+**Conservazione**: `K:` e `P:` 5 settimane; una taglia con le sue richieste e i premi 30 giorni dopo la chiusura.
+
+### 5.5 La pagina *Bingo*
+
+Le chip-filtro *Card* e *Bounties*. **Card**: la griglia 3 × 3 (ogni casella una card piccola con il testo dell'obiettivo e "7 / 10"; fatta in `secondary-container` con il segno `check`), sotto i bingo della settimana ("Alice — 2 bingos, Bob — full card"), il conto alla rovescia della settimana e l'interruttore *Share my bingo with the guild*. Gli ufficiali hanno *Choose this week's card* (tonale). **Bounties**: una `Widgets.DataTable` ordinabile (*Bounty*, *Until*, *Claims*, *Winners*); sulla riga scelta il dettaglio con *I did it* (pulsante pieno; con nota) o *Withdraw*, e per gli ufficiali *New bounty*, *Award*, *Close* e *Cancel* (con **Confirm**). Un avviso `bingo.bounty` per una taglia nuova e `bingo.award` a chi vince.
+
+## 6. I quiz (M15.5)
+
+### 6.1 Come si gioca
+
+Un **ufficiale** (`Quiz.HOSTS = "officers"`, SPEC-10 Q70) conduce un quiz dal vivo:
+
+1. **I mazzi** stanno solo sul suo computer (`community.quiz.decks`: al massimo 10 mazzi da 30 domande; ogni domanda 1–150 byte, da 1 a 5 risposte accettate di 1–60 byte, un tempo di 20–120 s, 45 di predefinito). Non si sincronizzano: le risposte non lasciano mai il computer di chi conduce prima del tempo.
+2. **La domanda.** *Start quiz* e poi *Next question* mandano su `GUILD` il messaggio **`QUIZ`** `k = "q"`: `z` = id della partita (`<GUID di chi conduce>:<n>`), `i` = numero della domanda, `q` = il testo, `t` = secondi, `at`. Ogni client con `quiz` acceso mostra la domanda (un dialog non modale con il campo della risposta e il tempo che scende) e un avviso.
+3. **La risposta** va in **`WHISPER`** a chi conduce: `QUIZ` `k = "a"` (`z`, `i`, `a` = il testo, 1–60 byte). **Una** risposta per domanda e per account: la seconda (anche da un alt) si ignora. Chi conduce risponde `k = "r"` (`z`, `i`, `r` = `ok` \| `late` \| `dup`): "Answer received", **senza** dire se è giusta.
+4. **La fine della domanda.** Allo scadere del tempo (più 3 s per il ritardo dei messaggi) chi conduce manda su `GUILD` `k = "e"`: `z`, `i`, `a` = la risposta giusta (la prima accettata), `w` = quanti hanno risposto giusto, `f` = il nome del primo che ha risposto giusto.
+5. **I risultati.** *End quiz* scrive il record `R:` dell'insieme `quiz` (§6.2): così chi arriva dopo vede la classifica.
+
+**Giusta** è una risposta uguale a una di quelle accettate dopo la stessa pulizia: minuscole, spazi in testa e in fondo tolti, spazi multipli ridotti a uno, tolti `.,;:!?'"`. Un punto per risposta giusta; a pari punti vince chi ha risposto prima in tutto (la somma dei ritardi misurati da chi conduce). Le risposte sbagliate le vede solo chi conduce (nel suo pannello, per correggere una risposta accettata a mano: *Accept this answer* durante la domanda).
+
+### 6.2 L'insieme `quiz`
+
+| Record | Id | Campi | Chi scrive | `maxBytes` |
+|---|---|---|---|---|
+| Risultato | `R:<GUID di chi conduce>:<n>` | `title` (1–60 byte), `q` (numero di domande), `p` (numero di chi ha risposto almeno una volta), `top` = fino a 10 `{ name, pts }`, `at` | l'ufficiale che ha condotto | 768 |
+
+Un risultato si scrive una volta (`rev` 1, `locked`); si conserva 90 giorni. Nessun record porta le domande o le risposte dei giocatori.
+
+### 6.3 Regole di fiducia (QUIZ-01…QUIZ-05)
+
+- **QUIZ-01 Conduce un ufficiale.** Un `QUIZ` `q` o `e` si accetta solo da un ufficiale del proprio roster; da un membro si ignora (e si conta in `/accord debug`). Un `R:` solo da un ufficiale (NET-12), con l'id che comincia con il suo GUID.
+- **QUIZ-02 Risposte solo in whisper.** `k = "a"` si accetta solo in `WHISPER`, da un membro del roster di chi conduce, durante il tempo della domanda; la risposta non viaggia mai su `GUILD` (il test guarda ogni messaggio del simulatore). Chi conduce non la salva oltre la fine della partita.
+- **QUIZ-03 Una per account.** Chi conduce conta una risposta per domanda per account (`Likes:AccountChars`); un personaggio di cui non conosce l'account conta da solo.
+- **QUIZ-04 Una partita per volta.** Un ufficiale conduce una partita per volta; una domanda di una partita nuova chiude quella vecchia sul client che la riceve.
+- **QUIZ-05 Ritmo.** Al massimo una domanda ogni 20 s per chi conduce e 30 domande per partita; al massimo 3 messaggi `a` per domanda per mittente (gli altri si ignorano).
+
+### 6.4 La pagina *Quiz*
+
+Per tutti: la partita in corso (la domanda, il tempo, il campo della risposta e *Answer*, il pulsante pieno), poi i risultati recenti in una `Widgets.DataTable` (*Quiz*, *Date*, *Players*, *Winner*); la riga scelta apre la classifica. Una riga dice "Your answer goes only to <ufficiale>; your name can appear in the results". Per gli ufficiali: *Decks* (crea, modifica, cancella un mazzo; *Import* e *Export* come testo da copiare, per passare un mazzo a un altro ufficiale) e *Start quiz* (pulsante pieno della finestra del mazzo); durante la partita *Next question*, *Accept this answer*, *End quiz*. Un avviso `quiz.start` quando comincia una partita.
+
+## 7. Il Secret Santa (M15.5)
+
+### 7.1 Il problema
+
+Ogni partecipante deve sapere **a chi** fa un regalo, e **nessun altro** deve saperlo: né il destinatario, né gli altri partecipanti; e nessuno deve poter rifare l'estrazione per vedere un altro nome (il criterio di M15.5). Senza un tavolo dove pescare i biglietti, qualcuno deve fare l'estrazione: è il client dell'**organizzatore**, che la fa **una volta**, la pubblica cifrata per ognuno e la dimentica. È lo stesso limite del notaio dei like (SPEC-07, limiti noti): il computer che fa l'estrazione la conosce per un momento (§7.6, SPEC-10 Q71).
+
+### 7.2 L'insieme `santa`
+
+| Record | Id | Campi | Chi scrive | `maxBytes` |
+|---|---|---|---|---|
+| Evento | `S:<GUID dell'organizzatore>:<n>` | `title` (1–60 byte), `note` (0–300 byte: budget suggerito come testo, regole), `join` (giorno di chiusura delle iscrizioni, da 1 a 30 giorni dopo `created`), `gift` (giorno entro cui regalare, dopo `join`, fino a 30 giorni), `created`, `state` = `open` \| `cancelled` | un ufficiale o il Guild Master | 768 |
+| Iscrizione | `J:<n dell'evento>:<GUID>` | `wish` (0–120 byte: che cosa piace), `at`, `state` = `in` \| `out` | l'account del personaggio | 384 |
+| Estrazione | `D:<n dell'evento>` | `k` (numero delle coppie), `at` | l'organizzatore | 192 |
+| Coppia | `P:<n dell'evento>:<g>` | `c` (48 cifre esadecimali: il destinatario cifrato) | l'organizzatore | 192 |
+
+### 7.3 Iscriversi
+
+*Join* scrive il record `J:` e genera sul computer del partecipante una **chiave** `x` di 32 byte casuali (come il token dell'account, SPEC-07), tenuta in `community.santa.keys[eventId]` (e nel backup personale finché l'evento non è chiuso). La chiave va all'organizzatore in **`WHISPER`**, messaggio **`SANTA`** `k = "key"` (`e` = id dell'evento, `x` = la chiave in Base64); l'organizzatore risponde `k = "ok"`. Se l'organizzatore non è online la chiave aspetta in coda (riprova ogni 15 minuti fino alla chiusura delle iscrizioni; la riga dice *Waiting for <organizzatore>*). **Un'iscrizione per account**: un alt dello stesso account non ha *Join*, e l'organizzatore ne tiene una sola. *Leave* prima dell'estrazione scrive `state = "out"`.
+
+### 7.4 L'estrazione
+
+Dopo `join`, l'organizzatore preme *Draw* (con **Confirm**: "The draw is done once and cannot be repeated"). Il suo client:
+
+1. prende le iscrizioni `in` di cui ha la chiave (almeno 3; le altre restano fuori e la conferma lo dice per nome);
+2. fa una **permutazione a ciclo unico** dei partecipanti (l'algoritmo di Sattolo con `math.random`), così nessuno regala a sé stesso e nessuno indovina dal proprio nome; se due personaggi dello stesso account (di account noti) cadono uno dopo l'altro, rifà il mescolamento (al massimo 100 volte, poi la conferma lo dice);
+3. per ogni partecipante calcola `g` = le prime 16 cifre esadecimali di `HMAC-SHA256(x, "santa:" .. eventId .. ":g")` e `c` = il GUID del destinatario, riempito con byte zero fino a 24 byte, in XOR con i primi 24 byte di `HMAC-SHA256(x, "santa:" .. eventId .. ":c")`, in esadecimale;
+4. scrive `D:` e tutti i `P:` insieme, li manda su `GUILD`, **cancella** le chiavi e la permutazione (erano solo in memoria e in `santa.keys`; non restano nelle variabili salvate) e segna l'evento estratto sul proprio computer.
+
+**Chi regala** ricalcola `g` con la sua chiave, trova il proprio `P:`, toglie la maschera e legge il GUID del destinatario: solo lui ha la chiave. Gli altri vedono coppie anonime che non sanno aprire, e nemmeno quale `P:` è di chi. La pagina mostra al partecipante "You give a present to **Bob**" con il desiderio di Bob (`wish`). Il regalo si fa a mano, per posta o di persona: Accord non manda nulla (COM-03).
+
+### 7.5 Regole di fiducia (SANTA-01…SANTA-06)
+
+- **SANTA-01 Organizza un ufficiale.** `S:` solo da un ufficiale o dal Guild Master (NET-12) con l'id che comincia con il suo GUID: lo modifica e lo annulla solo il personaggio che lo ha aperto (come un annuncio, [SPEC-18 §3.3](SPEC-18-board-polls-kudos.md#33-regole-di-fiducia-news-01news-05)). Un evento il cui organizzatore lascia la gilda, o non torna prima di `gift`, scade da solo (§7.5, SANTA-06; R31).
+- **SANTA-02 L'estrazione si fa una volta.** `D:` e `P:` si accettano solo dall'autore dell'evento, solo dopo `join`, solo con `rev` 1, e **non si sostituiscono mai** (`immutable`); un secondo `D:` per lo stesso evento si rifiuta (`locked`), anche dall'organizzatore. I `P:` di un evento sono al più `k` di `D:` e con `g` tutti diversi; un `P:` che arriva prima del suo `D:` aspetta (`wait`, 10 minuti). L'interfaccia non ha *Draw again*; un evento estratto non torna `open`. È il criterio di M15.5 ("the draw cannot be repeated to fish for a name").
+- **SANTA-03 Le chiavi solo all'organizzatore.** `SANTA` `key` si accetta solo in `WHISPER`, dall'account di un'iscrizione `in` di quell'evento, e solo dal client dell'organizzatore; non viaggia mai su `GUILD` né in un record.
+- **SANTA-04 Un'iscrizione per account.** L'organizzatore tiene la prima iscrizione di ogni account (`Accounts:AccountKey`); le altre restano fuori dall'estrazione e la pagina lo dice al loro autore.
+- **SANTA-05 Annullare dopo l'estrazione.** L'organizzatore può annullare un evento estratto (`state = "cancelled"`): le coppie restano chiuse. Per i **30 giorni** dopo, lo stesso organizzatore non apre un evento nuovo (SPEC-10 Q71): annullare e rifare sarebbe un'estrazione ripetuta.
+- **SANTA-06 Limiti.** Da 3 a `Santa.MAX` = **60** partecipanti; un evento aperto per gilda; tutto si cancella 14 giorni dopo `gift`, chiavi comprese.
+
+### 7.6 Limiti noti
+
+Il computer dell'organizzatore riceve le chiavi e calcola la permutazione: un organizzatore con un addon modificato può sapere tutte le coppie (come un notaio può sapere chi dà un like). Per questo l'organizzatore non deve partecipare per sapere qualcosa, e Accord gli mostra solo il numero delle coppie. Chi regala può dire a chiunque a chi regala: è una scelta sua. Un partecipante che lascia la gilda dopo l'estrazione lascia il suo destinatario senza regalo: la pagina dice all'organizzatore quanti iscritti sono usciti, non chi resta senza.
+
+### 7.7 La pagina *Secret Santa*
+
+L'evento aperto: titolo, note, le date, il numero degli iscritti, *Join* (pulsante pieno, con il campo *What do you like?*) o *Leave*; dopo l'estrazione "You give a present to Bob" e il suo desiderio, con *Mark as sent* (solo sul computer). Per gli ufficiali: *New event* (finestra: titolo, note, chiusura delle iscrizioni, giorno del regalo), e per l'organizzatore gli iscritti con lo stato della chiave (*Key received*, *Waiting*), *Draw* e *Cancel event* (con **Confirm**). Avvisi `santa.open` (un evento nuovo), `santa.drawn` (a chi partecipa: il nome si legge nella pagina, non nell'avviso).
+
+## 8. Le build di gilda (M15.6–M15.7)
+
+Decisioni del proprietario (2026-11-28, [roadmap](../roadmap/M15-community.md)): build per contesto, classe e spec, scritte dagli ufficiali come le pagine del manuale, copiate con il codice di OneForAll, talentsforever.com e wowforevertalents.com, solo con dati legali; Accord non applica mai i talenti e non collega nessun sito.
+
+### 8.1 L'insieme `builds`
+
+| Campo | Valori | Note |
+|---|---|---|
+| id | `T:<n>` | `n` è l'ora della creazione in secondi (come `G:<n>`); due ufficiali nello stesso secondo danno lo stesso id e ne resta uno |
+| `cls` | il token della classe (`WARRIOR`, `PALADIN`, `HUNTER`, `ROGUE`, `PRIEST`, `SHAMAN`, `MAGE`, `WARLOCK`, `DRUID`) | |
+| `spec` | la chiave dell'albero di `Data/Specs.lua` (`ARMS`, `FERAL`…) | la spec della build: di solito l'albero con più punti, ma la sceglie chi scrive |
+| `ctx` | `raid` \| `dungeon` \| `level` \| `pvp` | i contesti del proprietario (raid, dungeon, livellamento, campi di battaglia), SPEC-10 Q72 |
+| `title` | 1–40 byte | "Deep Fury, Molten Core" |
+| `note` | 0–300 byte, al massimo 6 righe | |
+| `code` | le tre stringhe di cifre `{ t1, t2, t3 }` (§8.3) | |
+| `tv` | testo, 1–24 byte | la versione dei dati degli alberi con cui è stata scritta (§8.4) |
+| `created`, `edited` | ora | |
+| `state` | `open` \| `removed` | una build tolta resta 30 giorni (nascosta), così un client offline non la riporta in vita |
+
+`maxBytes = 768` (da confermare in M15.6 con i campi al massimo, `Tests/test_builds.lua`). Al massimo **5** build per classe, spec e contesto e **100** per la gilda (`Builds:Save` rifiuta oltre, `limit`).
+
+### 8.2 Chi scrive e regole di fiducia (BLD-01…BLD-05)
+
+- **BLD-01 Scrivono gli ufficiali.** Il Guild Master e gli ufficiali (`Builds.WRITERS = "officers"`, un solo punto, SPEC-10 Q72) creano, modificano e tolgono le build, **come le pagine del manuale** ([SPEC-15 §3](SPEC-15-guild-handbook-loot.md)): ogni ufficiale modifica qualsiasi build (NET-12, `authorAny`); due modifiche della stessa `rev` seguono `Store.Compare`, e un ufficiale che salva sopra una revisione arrivata nel frattempo lo sa ("Changed by Carol while you were editing", come i conflitti del manuale). Un membro non scrive una build: `authority` (il criterio di M15.6, "a member cannot write a build", anche contro un client falsificato).
+- **BLD-02 Forma.** Campi e limiti di §8.1; `cls` tra i token noti e `spec` tra i suoi alberi; il codice **sta negli alberi** di quella classe secondo i dati del client che riceve (§8.3, la stessa prova di OneForAll: solo cifre, non più cifre dei talenti dell'albero, nessun grado oltre il massimo, al massimo 51 punti in tutto); altrimenti `owner`. Un client con i dati di una **versione diversa** (`tv` diverso dal suo) accetta il record anche se il codice non ci sta e mostra la build con "Made for other talent trees" (R28), senza l'albero.
+- **BLD-03 Passaggi.** `created`, `cls` e `ctx` non cambiano (`locked`): una build di un'altra classe è una build nuova. `open` → `removed`, mai indietro.
+- **BLD-04 Ritmo.** Al massimo 20 revisioni all'ora per autore (`rate`).
+- **BLD-05 Accord non applica.** Nessun record, messaggio o clic porta a una chiamata che cambia i talenti (§8.6).
+
+### 8.3 Il codice
+
+Il formato è quello che OneForAll legge e scrive (`TalentPlanner.lua`, sezione *Build codes*) e che usano i collegamenti di importazione di talentsforever.com e wowforevertalents.com: **una cifra per talento, il suo grado, in un ordine fisso**. Un formato di codice è un fatto, non un'opera: usarlo è permesso; il codice di Accord che lo legge è scritto da capo (se riprende funzioni di OneForAll, GPL-3 come Accord, lo dice nel file e nei crediti).
+
+- **L'ordine.** Una classe ha tre alberi, nell'ordine del gioco (quello di `Data/Specs.lua`: Arms, Fury, Protection…). In ogni albero i talenti sono in ordine di **riga**, poi di **colonna** (la riga 1 è in alto, la colonna 1 a sinistra), come nella tabella dei dati (§8.4).
+- **Un albero** è la stringa dei gradi, una cifra decimale per talento (da 0 al massimo del talento, mai oltre 5), con gli **zeri in fondo tolti**: un albero senza punti è la stringa vuota.
+- **Il codice** sono i tre alberi uniti da `-`: `t1-t2-t3` (per esempio, per un guerriero, `30320013-05050005-`: 12 punti in Arms, 15 in Fury, nessuno in Protection; la stringa di OneForAll è `OFA1:WARRIOR:12/15/0:30320013-05050005-`). La somma dei gradi è al massimo **51** (i punti del livello 60); una build da livellamento ne ha meno, e la pagina dice il livello che serve (punti + 9).
+
+Le forme che Accord **legge** (un ufficiale le incolla in *New build*; la classe viene dal testo, o la sceglie lui):
+
+| Forma | Esempio | Come si legge |
+|---|---|---|
+| Stringa di OneForAll | `OFA1:<CLASSE>:<x>/<y>/<z>:<t1>-<t2>-<t3>` | `<CLASSE>` è il token in maiuscolo; `x/y/z` sono i punti per albero, solo da leggere (si ignorano e si ricalcolano) |
+| Collegamento di talentsforever | `talentsforever.com/<classe>/<livello>/<t1>-<t2>-<t3>[-<ordine>]-<versione>` | la classe dal percorso (senza badare alle maiuscole), le prime tre parti dopo il livello sono gli alberi; l'ordine di scelta e la versione si ignorano |
+| Collegamento di wowforevertalents | `wowforevertalents.com/<classe>/?t=<lettera della versione><t1>-<t2>-<t3>` | la classe dal percorso; il valore di `t` senza la lettera in testa |
+| Solo i gradi | `<t1>-<t2>-<t3>` | con la classe scelta nella finestra |
+
+Un collegamento incollato si **legge come testo**: Accord non lo apre, non lo salva e non lo mostra (COM-06). Le forme che Accord **scrive**:
+
+- *Copy code*: la **stringa di OneForAll**, `OFA1:<CLASSE>:<x>/<y>/<z>:<t1>-<t2>-<t3>`, con i punti per albero ricalcolati, che OneForAll importa (*Import build*);
+- *Copy talents only*: `t1-t2-t3`, i soli gradi, da incollare dove serve.
+
+Il codice si copia con il campo di testo selezionato e *Ctrl+C* (come l'esportazione di M8.6): un addon non scrive negli appunti. **Andata e ritorno**: un codice scritto da Accord e letto da OneForAll dà gli stessi gradi, e la stringa che OneForAll riscrive è **uguale byte per byte** a quella di Accord (il criterio di M15.6); il test lo prova con esempi di ogni classe scritti a mano dalla regola di sopra e con un codice di ciascuna forma. Nell'editor le regole del gioco che il codice non dice (5 punti per riga nello stesso albero prima della riga dopo, il talento richiesto al grado massimo) si controllano con i dati e si mostrano come avvisi; una build che le rompe si salva solo con *Save anyway*.
+
+### 8.4 La forma degli alberi: fonte e licenza
+
+Per leggere e disegnare un codice serve la **forma** degli alberi di ogni classe: righe, colonne, gradi massimi, prerequisiti, nell'ordine del codice. Il controllo della licenza (M15.1, 2026-11-28):
+
+| Fonte | Licenza | Esito |
+|---|---|---|
+| I dati di **talentsforever.com** (`data.json`, generato il 2026-11-27 dalla build 1.60.1.70755) | **CC BY 4.0**, dichiarata nella pagina principale, nella pagina *About* e nel campo `license` del file (`"CC-BY-4.0"`), con l'attribuzione chiesta nel campo `attribution`. La pagina *About* dice anche che testi, icone e immagini del gioco sono di Blizzard e **non** sono coperti | **vale**: CC BY 4.0 è compatibile con la GPL-3 (la FSF la elenca tra le licenze compatibili); serve l'attribuzione con l'indirizzo |
+| `TalentData.lua` di **OneForAll** 6.3.0 (`## X-License: GPL-3.0-or-later`) | GPL-3.0-or-later; il file dice di venire dai dati di talentsforever (CC BY 4.0), controllati con un altro calcolatore | **vale**: stessa licenza di Accord, con il credito a OneForAll e a talentsforever |
+
+**Scelta**: la fonte è **talentsforever** (l'originale, CC BY 4.0). `tools/make_talent_trees.py` legge una copia locale di `data.json` (il passo M15.6 chiede al proprietario di scaricarla, o la scarica con il suo permesso) e scrive `Data/TalentTrees.lua` con **solo la forma**: per classe e albero, nell'ordine del codice, `{ riga, colonna, grado massimo, indice del prerequisito o 0, id dell'incantesimo se il file lo dà }`, più `TalentTrees.VERSION` (la build e la data della fonte, che va in `tv`). **Nessun nome, testo o icona** del gioco entra nel file: non sono coperti dalla licenza dei dati, e il client li ha (§8.5). Lo strumento può leggere anche `TalentData.lua` di OneForAll (con il percorso passato come argomento, mai scritto nel repository) e **fallisce se l'ordine o i gradi massimi differiscono**: così il codice resta compatibile con OneForAll. Se `data.json` non ha gli id degli incantesimi, lo strumento li prende da `TalentSpellIDs.lua` di OneForAll (GPL-3, letti dal client da quell'addon), con il credito.
+
+**Crediti** (SPEC-10 Q73): la pagina *About* ([SPEC-04 §7](SPEC-04-ui-guild-tab-shell.md#7-informazioni-m615)) aggiunge "Talent tree data from talentsforever.com, CC BY 4.0" e, se usato, "build code compatible with OneForAll (GPL-3.0-or-later)"; `Data/TalentTrees-LICENSE.txt` ha l'attribuzione, l'indirizzo dei dati, il collegamento alla licenza e il nome dei cambiamenti (solo la forma, nessun testo). L'indirizzo compare **solo** nei crediti e nel file della licenza, mai nella pagina delle build (COM-06): la CC BY lo chiede "per quanto ragionevole", e i crediti sono il suo posto.
+
+### 8.5 L'alternativa: gli alberi dal client
+
+Se la licenza dei dati cambiasse, o la tabella non corrispondesse più agli alberi del gioco dopo un aggiornamento (R28), l'alternativa è **non distribuire nessuna tabella** e leggere gli alberi dal client mentre gira. Le API sono nel dump di WoW Forever (`1.60.1`, build 70170; da consultare, mai copiare, [ADR 0002](../adr/0002-wow-forever-target-and-api-dump.md)):
+
+- **lettura**: `C_ClassTalents.GetActiveConfigID`, `C_Traits.GetConfigInfo`, `C_Traits.GetTreeNodes`, `C_Traits.GetNodeInfo` (posizione, gradi, archi verso i nodi richiesti), `C_Traits.GetEntryInfo`, `C_Traits.GetDefinitionInfo` (l'incantesimo), `C_Traits.GetTraitDescription` (il testo del grado);
+- l'ordine del codice viene dalle posizioni dei nodi: i tre alberi per sotto-albero o per posizione orizzontale, poi le righe e le colonne dalla posizione (come fa il ripiego `TalentLayoutFallback.lua` di OneForAll), arrotondate alla griglia.
+
+Il limite: così si leggono solo gli alberi della **classe del personaggio**; le build delle altre classi si mostrano con il codice e la nota, senza l'albero. OneForAll usa anche `C_ClassTalents.InitializeViewLoadout` e `C_ClassTalents.ViewLoadout` per vedere una build: Accord **non** le chiama (§8.6), perché preparano una configurazione nel client e non servono a disegnare.
+
+Con la tabella (§8.4) il client dà comunque **nomi, icone e descrizioni**: dall'id dell'incantesimo (`C_Spell.GetSpellInfo`, `C_Spell.GetSpellTexture`, il tooltip con `GameTooltip:SetSpellByID`) per ogni classe, e da `C_Traits` per la propria. **[verificare]** in M15.8 che `C_Spell` risponda anche per gli incantesimi dei talenti di un'altra classe (R29); altrimenti l'albero di un'altra classe mostra il grado in ogni casella con un'icona neutra.
+
+### 8.6 Accord non applica i talenti
+
+Nessun modulo di M15 chiama una funzione che sceglie, compra, rimborsa, salva, carica o importa talenti: `C_Traits.PurchaseRank`, `C_Traits.TryPurchaseAllRanks`, `C_Traits.TryPurchaseToNode`, `C_Traits.PurchaseAllRanks`, `C_Traits.CascadeRepurchaseRanks`, `C_Traits.RefundRank`, `C_Traits.SetSelection`, `C_Traits.CommitConfig`, `C_ClassTalents.CommitConfig`, `C_ClassTalents.LoadConfig`, `C_ClassTalents.ImportLoadout`, `C_ClassTalents.SaveConfig`, `C_ClassTalents.RequestNewConfig`, `C_ClassTalents.DeleteConfig`, `C_ClassTalents.SwitchToLoadoutByIndex`, `C_ClassTalents.SwitchToLoadoutByName`, `C_ClassTalents.InitializeViewLoadout`, `C_ClassTalents.ViewLoadout`, `LearnTalent`, `LearnTalents`. Il test le sostituisce nel client finto con funzioni che fanno fallire il test se chiamate (il criterio di M15.7, "Accord never changes a talent"). Il giocatore sceglie i talenti nel gioco, guardando l'albero di Accord o importando il codice in OneForAll.
+
+### 8.7 La pagina *Builds*
+
+- **Chip-filtro** in alto ([ui-style §9.11](ui-style.md#911-navigazione-due-livelli-proprietario-2026-11-27)): il contesto (*Raid*, *Dungeon*, *Levelling*, *PvP*), la classe e la spec. All'apertura sono scelti **la classe e la spec del personaggio** e il contesto *Raid* (il criterio di M15.7, "a member sees the raid builds for their class first").
+- **Una riga per build** in una `Widgets.DataTable` ordinabile ([ui-style §9.9](ui-style.md#99-tabelle-sempre-ordinabili-proprietario-2026-11-27)): *Build* (il titolo), *Spec*, *Points* (`21/30/0`, in mono), *Level* (per *Levelling*), *Updated*, *By*. La riga scelta apre sotto il **dettaglio**: la nota, l'**albero disegnato in sola lettura** (`UI/TalentTree.lua`: tre colonne di caselle con le icone del client, il grado `3/5` in ogni casella, le frecce dei prerequisiti, i talenti scelti in `accent`, gli altri attenuati; il tooltip è quello del gioco), *Copy code* (il pulsante pieno della pagina: apre un campo con la stringa di OneForAll selezionata e "Ctrl+C to copy; paste it in OneForAll's Import build") e *Copy talents only* (pulsante di testo). Nessun pulsante applica, salva o carica talenti, e nessun testo nomina o collega un sito (COM-05, COM-06).
+- **Ufficiali**: *New build* (tonale nella barra degli strumenti; la finestra ha classe, spec, contesto, titolo, nota, il campo *Paste a code* con le forme di §8.3, l'albero che si aggiorna mentre si incolla, gli avvisi delle regole di gioco e *Save*, il pulsante pieno); sulla build scelta *Edit* e *Remove* (con **Confirm**). *Use my talents* riempie il codice con i talenti del personaggio, letti con `C_Traits` (sola lettura).
+- Senza build: lo stato vuoto ("No builds for this class yet." e, per gli ufficiali, *New build*). Un avviso `builds.new` (livello `normal`, spegnibile) per una build nuova della propria classe.
+
+## 9. *What I share*, aspetto, diagnostica, demo
+
+- **What I share** ([SPEC-11 §5](SPEC-11-data-trust.md#5-pannello-cosa-condivido-m76)), con `ShareModel.Add` e `def.feature = "community"`:
+  - **Rare sightings** / *Avvistamenti dei rari*: *members who chose to receive them*; "The rare's name, the zone name and the time. Never where you are in the zone.";
+  - **Guild legacy** / *Storia della gilda* (`legacy`): *the whole guild*; "Guild firsts you were part of, with your name.";
+  - **Bingo** (`bingo`): *the whole guild*, solo con la condivisione accesa; "Only when you complete a line or the card.";
+  - **Quiz answers** / *Risposte ai quiz*: *the officer who runs the quiz*;
+  - **Secret Santa** (`santa`): *the whole guild* per l'iscrizione e il desiderio; *the organizer* per la chiave;
+  - per gli ufficiali, **Builds** / *Build* (`builds`), **Bounties** / *Taglie*, **Quiz results**: *the whole guild*.
+- **Aspetto**: tutto secondo [ui-style §9](ui-style.md#9-le-regole-di-material-3-adr-0027) (Material 3, [ADR 0027](../adr/0027-material-3-rules-adapted-to-accord.md)). Le pagine sono schede della riga di Community, senza un terzo livello: *Card* / *Bounties* del bingo e i filtri delle build e della storia sono chip-filtro. Ogni elenco a colonne è una `Widgets.DataTable` ordinabile; la storia è a card con *Sort by*. Al più **un pulsante pieno** per pagina o dialog (*Answer*, *Join*, *I did it*, *Copy code*, *New entry*, *Save*); le conferme sono dialog. Le icone sono di Material Symbols (§9.10), da confermare nel passo di ogni pagina e da aggiungere all'atlante con `tools/make_icons.py` (un'icona nuova vuole il riavvio del gioco): `visibility` (avvistamenti), `history_edu` (storia), `grid_view` (bingo), `quiz`, `redeem` (Secret Santa), `account_tree` (build). L'albero dei talenti usa le icone del client, non l'atlante. `Tests/test_ui_m3.lua` apre le pagine nuove.
+- **`/accord debug`**: per ogni insieme il numero di record e i rifiuti per motivo; gli avvistamenti mandati, ricevuti, scartati (RARE-01) e i destinatari possibili; le voci della storia scritte ed evitate perché già arrivate; per i quiz le risposte ricevute e scartate; per il Secret Santa le chiavi in coda. Mai nomi, GUID, testi, risposte, chiavi o zone (SPEC-09 §6).
+- **Demo** (M7.4, `Data/Demo.lua`, solo con `community` acceso): M15.2 quattro avvistamenti (uno morto); M15.3 dieci voci della storia (una nascosta per un ufficiale); M15.4 una scheda con un bingo, tre taglie (una con un vincitore); M15.5 due risultati di quiz e un evento del Secret Santa estratto; M15.6–M15.7 sei build (due da raid della classe del personaggio, quattro di altre classi e contesti). Nella demo nulla si manda.
+- **Backup** (M7.5): i mazzi dei quiz e le chiavi del Secret Santa degli eventi non chiusi (§2.6), in `guilds[chiave].community`, con la loro regola di forma nella validazione di SPEC-11 §4.4; un import aggiunge ciò che manca e non cambia ciò che c'è. Un backup con questi campi resta del formato **2** (quello di M14.5) se un addon `v0.14` ignora un campo che non conosce; M15.5 lo controlla, e se il backup venisse rifiutato come "unusable" il formato diventa **3** (rifiutato come "newer", come in M14.5).
+
+## 10. Traffico
+
+### 10.1 Stima
+
+Per la gilda di 50 client di [SPEC-02 §4](SPEC-02-network-protocol.md#4-sincronizzazione):
+
+| Parte | Dove viaggia | Stima |
+|---|---|---|
+| Interruttori del giocatore, mazzi, avanzamento della scheda, avvistamenti ricevuti | da nessuna parte | 0 |
+| `community` | `GUILD`, riepilogo `cm` | un record, scritto di rado: trascurabile |
+| `RARE` | `WHISPER` a chi ha scelto | circa 130 B sul filo per destinatario, fino a 25: 3,3 KB per avvistamento dal mittente; al massimo 6 all'ora per mittente (circa **330 B/min** per un mittente attivo, sotto il limite del client più carico); per la gilda, con una decina di avvistamenti all'ora, meno di **15 B/min** per client |
+| `legacy` | `GUILD`, riepilogo `lg` | una voce da 200 a 900 B, una per traguardo (al più 2–3 se le attese si incrociano); qualche voce alla settimana: trascurabile |
+| `bingo` | `GUILD`, riepilogo `bg` | un risultato circa 150 B, solo per un bingo o la scheda piena; una taglia circa 500 B: meno di **2 B/min** |
+| `QUIZ` | `GUILD` (domanda e fine), `WHISPER` (risposte e ricevute) | una domanda circa 250 B a tutti; 30 risposte da circa 100 B verso chi conduce e 30 ricevute da circa 60 B: chi conduce manda circa **1,2 KB/min** durante un quiz di 15 minuti, gli altri circa 20 B/min; un risultato circa 500 B |
+| `santa`, `SANTA` | `GUILD` (riepilogo `ss`), `WHISPER` (chiavi) | un'iscrizione circa 250 B; una chiave circa 120 B; l'estrazione di 60 coppie circa 9 KB, una volta per evento (poche volte all'anno) |
+| `builds` | `GUILD`, riepilogo `bd` | una build da 300 a 900 B; da 20 a 100 build scritte nei giorni: a gilda allineata trascurabile; un client nuovo le riceve una volta (da 7 a 60 KB) |
+| Riepiloghi `cm`, `lg`, `bg`, `qz`, `ss`, `bd` | `HELLO`, `BHELLO`, `DIGEST` | 11 byte per autore che ha record di quell'insieme, più il nome del campo; solo da chi è nell'insieme (§2.2) |
+
+**Il primo scambio.** Il giorno in cui si accende `community` nessun record di M15 esiste: nascono dai clic e dagli eventi, sparsi nei giorni dopo. M15 **non si somma** ai primi scambi di M10–M14 e il limite **non sale** (COM-08): a gilda allineata la media al massimo **450 B/min** e il client più carico **2 KB/min**; per il primo scambio restano i tetti accettati con SPEC-10 Q26 e Q39 ([SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10)). Le build e la storia sono gli insiemi più grandi da ricevere per un client nuovo: se la misura di M15.6 supera quei tetti, si consegnano come il manuale ([SPEC-15](SPEC-15-guild-handbook-loot.md), una risposta su `GUILD` per tutti quelli che aspettano lo stesso autore, `g = 1`) invece che in whisper a ognuno.
+
+### 10.2 I riepiloghi
+
+Gli insiemi di M15 non esistono per nessun client già rilasciato (fino alla `v0.14.0`, e nemmeno nelle aste di M13.10 che usciranno con la `v0.15.0`): per la regola di SPEC-02 §4 ("un insieme che un client già rilasciato non conosce non entra mai in un tipo di riepilogo esistente") hanno un tipo di riepilogo **loro**. E poiché ogni funzione si spegne da sola per la gilda o per il giocatore (§2.2), **ogni insieme ha il suo** (COM-07):
+
+| Insieme | `summary` in `Net/Store.lua` | Campo in `HELLO` e `DIGEST` | Campo in `BHELLO` (1 blocco) | Chiave dell'autore (proposta) | Nasce in |
+|---|---|---|---|---|---|
+| `community` | `"community"` | `cm` | `cmb` | `"=" .. GUID` | M15.2 |
+| `legacy` | `"legacy"` | `lg` | `lgb` | `"!" .. GUID` | M15.3 |
+| `bingo` | `"bingo"` | `bg` | `bgb` | `"*" .. GUID` | M15.4 |
+| `quiz` | `"quiz"` | `qz` | `qzb` | `"?" .. GUID` | M15.5 |
+| `santa` | `"santa"` | `ss` | `ssb` | `"@" .. GUID` | M15.5 |
+| `builds` | `"builds"` | `bd` | `bdb` | `"<" .. GUID` | M15.6 |
+
+I caratteri delle chiavi si confermano al passo tra quelli non usati (oggi `+ # % $ & ~ ^`). **Mai** il `summary = "extra"` del censimento, né `econ`, `bulletin` o `auction`. Ogni campo si manda **solo** se il client è nell'insieme (`Community.On`, §2.2), **anche vuoto**, così chi lo conosce si distingue da chi no; invio, richiesta e ritrasmissione sono quelli di SPEC-02 §4.2 e §4.3, come per `bt`. Il `HELLO` porta anche `rs = 1` (§3.3), che non è un riepilogo. I messaggi `RARE` e `QUIZ` (domande) non sono insiemi e non hanno riepilogo: chi arriva dopo non li riceve.
+
+**Il `BHELLO`.** In M14.2 un `BHELLO` di 1000 autori con tutti i riepiloghi misurava **537 B**, e il limite è salito a **640 B** (SPEC-10 Q62, [SPEC-11 §6.5](SPEC-11-data-trust.md#65-la-prova-dei-1000-accessi)); M13.10 ha aggiunto `aub`. I sei campi nuovi aggiungono circa 7 byte ciascuno. M15.2 rifà la misura con tutti i riepiloghi (`Tests/test_community.lua`) e ogni passo che aggiunge un campo la ripete. Se supera 640 B, si applica la proposta di SPEC-10 Q75: i campi dei blocchi degli insiemi con pochi autori (`cmb`, `qzb`, `ssb`) si mandano solo quando non sono vuoti, come `hb` del manuale; nessun riepilogo esistente cambia forma.
+
+### 10.3 Misure
+
+Ogni passo che scrive un insieme o un messaggio lo misura nel simulatore (`Tests/test_sync_sim.lua`, lo scenario di M10.8: 50 client, 45 minuti, accessi e uscite), con un carico più alto del reale: M15.2 un avvistamento ogni 2 minuti con 30 client che hanno scelto; M15.3 un raid di 40 con 8 boss (la misura dice anche quante voci si scrivono per boss: l'obiettivo è una); M15.4 20 risultati e 5 taglie con 30 richieste; M15.5 un quiz di 15 domande con 40 giocatori e un Secret Santa di 60; M15.6 100 build ricevute da un client nuovo. Il test fa rispettare i limiti di sopra e controlla che un client senza `community` (o una `v0.14.0` finta), o con una funzione spenta, non riceva né mandi nulla di quell'insieme oltre ai `REC` su `GUILD`, che ignora, e che i suoi riepiloghi di prima restino uguali a quelli di un client nuovo.
+
+## 11. Che cosa resta fuori
+
+- **Nessuna posizione** dei giocatori, nessuna mappa della gilda (nel backlog, e contro "posizioni esatte" di SPEC-00 §3), nessun avvistamento con coordinate.
+- **Nessun premio** in oro o oggetti, nessuna scommessa, nessun gioco d'azzardo (Guild Games con poste restano fuori; senza poste sono nel backlog).
+- **Nessun quiz** a tempo con classifiche tra gilde, nessuna risposta in chat letta dai membri senza l'addon (SPEC-10 Q70).
+- **Nessun Secret Santa** con estrazioni tra gilde o con il regalo spedito da Accord.
+- **Nessuna build applicata**, nessun pianificatore dei talenti completo (OneForAll lo ha già), nessun collegamento ai siti, nessun talento di un'altra versione del gioco.
+
+## 12. Test per passo
+
+| Passo | File | Casi |
+|---|---|---|
+| M15.2 | `Tests/test_community.lua`, `Tests/test_rares.lua` | il record `G` solo da un ufficiale, una funzione sconosciuta ignorata; una funzione spenta per la gilda o per il giocatore esce dal suo insieme (il campo del riepilogo non parte, i `REC` si ignorano) e rientra; un avvistamento arriva solo a chi ha scelto (criterio di uscita: i messaggi del simulatore), mai su `GUILD`, mai rimandato; nessun campo oltre la zona e l'ora (criterio: ogni messaggio guardato); dentro un'istanza nulla parte; *Share* e l'invio senza chiedere; ritmo, unione dello stesso raro, `dead` dopo `alive`; niente salvato; il `BHELLO` di 1000 autori con tutti i riepiloghi (§10.2); un client `v0.14` finto vede i suoi riepiloghi uguali e non riceve nulla; traffico; interruttore spento |
+| M15.3 | `Tests/test_legacy.lua` | lo stesso traguardo visto da molti client è una voce (criterio), anche con le scritture incrociate; il primo resta primo (LEG-01) su ogni client; il gruppo di gilda sotto la metà non scrive; `max` e `prof` solo di prima mano; voce degli ufficiali, modifica, nascosta e non riscritta; nulla durante un incontro; ritmo; il limite di 500; traffico (quante voci per boss); interruttore spento |
+| M15.4 | `Tests/test_bingo.lua` | la stessa scheda su ogni client della gilda senza record; la scheda si spunta da sola dagli eventi finti (criterio di uscita); la scheda scelta dagli ufficiali; il risultato solo con un bingo o la scheda piena, solo con la condivisione accesa; taglie, richieste e premi entro `max`; nessuna chiamata che sposta oro o oggetti (criterio: le funzioni di ECO-01 fanno fallire il test); conservazione; traffico; interruttore spento |
+| M15.5 | `Tests/test_quiz.lua`, `Tests/test_santa.lua` | quiz: solo un ufficiale conduce; la risposta solo in whisper a chi conduce (mai su `GUILD`); una per account; giusta dopo la pulizia; la classifica uguale su ogni client; *Accept this answer*. Santa: un'iscrizione per account; la chiave solo all'organizzatore; ciclo unico, nessuno a sé stesso né al proprio alt; solo chi regala apre la sua coppia, gli altri e il destinatario no (criterio); un secondo `D:` o `P:` rifiutato, anche dall'organizzatore, e nessun *Draw again* (criterio); le chiavi cancellate dopo l'estrazione; annullare e i 30 giorni; traffico; interruttore spento |
+| M15.6 | `Tests/test_builds.lua`, `Tests/test_talent_code.lua` | un membro non scrive una build, anche contro un client falsificato (criterio); un codice scritto da Accord si legge come OneForAll e ritorna uguale byte per byte (criterio), per ogni classe e per ogni forma di §8.3; codici fuori dagli alberi, oltre 51 punti, con cifre in più; `tv` diverso; i limiti per classe, spec e contesto; due ufficiali che modificano la stessa build; `tools/make_talent_trees.py` fallisce se l'ordine differisce da quello di OneForAll; traffico del primo scambio; interruttore spento |
+| M15.7 | `Tests/test_builds.lua`, `Tests/test_ui_m3.lua` | un membro vede per prime le build da raid della sua classe e ne copia una (criterio); nessuna chiamata di §8.6 (criterio: le funzioni finte fanno fallire il test); nessun testo con un indirizzo nella pagina; l'albero di un'altra classe senza icone; *Use my talents* in sola lettura; la pagina nei tre temi |
+
+## 13. Cosa resta da verificare nel client
+
+Nella prova di M15.8 (`docs/checklists/M15.md`):
+
+- il criterio di uscita: un avvistamento arriva a un membro che ha scelto e non a uno che non ha scelto; una scheda del bingo si spunta da sola con una missione e un boss; un membro copia la build da raid di un ufficiale e la importa in OneForAll, che mostra gli stessi talenti;
+- `UnitClassification`, `UnitGUID` di un PNG e le barre dei nomi su Forever (valori segreti, R30); il nome della zona con `GetRealZoneText`;
+- `ENCOUNTER_END` e `BOSS_KILL` in un raid, i traguardi del gioco (`CHAT_MSG_GUILD_ACHIEVEMENT`) se Forever li ha, gli eventi del mazzo del bingo;
+- il quiz con due computer e un `/reload` in mezzo; il Secret Santa con tre account, una chiave arrivata con l'organizzatore offline;
+- `C_Traits` e `C_Spell` per i talenti della propria classe e di un'altra (R29); che nessun talento cambi aprendo la pagina e copiando un codice;
+- la riga di Community con le pagine nuove nel pannello stretto della finestra Gilda (*Altro*);
+- l'aspetto delle pagine e delle finestre nei tre temi.
