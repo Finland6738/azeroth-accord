@@ -49,6 +49,7 @@
   - English by default, with a switch to Italian.
   - The titles come from an English and Italian table included in Accord, built from an open database whose licence is compatible with GPL-3. Its source and licence are proposed to the owner in M16.1, before use.
   - A quest missing from the table shows the title the client knows, or else the sender's.
+  - *Update 2026-11-28 (owner):* the source is **QuestieDB Forever** (GPL-3), already used by OneForAll. Parts that come from Wowhead are left out. Whether it has Italian titles is not checked yet: M16.1 checks it, and if they are missing, it proposes an alternative to the owner as a SPEC-10 question.
 - Only characters whose players have Accord are known. A member without it is never shown as missing.
 
 ## M16.1 — Specification

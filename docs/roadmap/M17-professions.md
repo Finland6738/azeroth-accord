@@ -26,6 +26,17 @@ They craft until the next skill level, and the assistant moves to the next step 
   - crafting, with the full route, the tracker and "missing to the shopping list": Alchemy, Blacksmithing, Enchanting, Engineering, Leatherworking, Tailoring, Cooking (with a Fishing + Cooking option), First Aid;
   - gathering, secondary and Forever skills, with internal tables of level bands, zones, spots or progression: Mining, Herbalism, Skinning, Fishing (alone and with Cooking), Lockpicking, Camping, Merchant's Favor.
 
+## Owner's decisions (2026-11-28): data sources and OneForAll
+
+After an analysis of OneForAll (a WoW Forever addon under GPL-3, like Accord), the owner decided:
+- **M17 first works as planned for the guild.** Extra ideas from OneForAll come after, as inspiration. OneForAll already has a cheapest levelling plan, a crafting list and a gathering guide. Its code may be reused under GPL-3 with credit, as with azeroth-guild-finder ([ADR 0018](../adr/0018-reuse-azeroth-guild-finder-foundations.md)).
+- **Data sources:**
+  - **CMaNGOS** (GPL-3) for trainers and training costs;
+  - **QuestieDB Forever** (GPL-3) for where recipes come from (vendors, quests, drops).
+
+  Parts taken from Wowhead are left out. M17.1 lists each table with its source and licence.
+- **Recipes from OneForAll.** Members who use only OneForAll share their recipes with the guild (prefix `OFAPR`). Accord could read them and never send in that format (M17.7). This needs a wider rule than ADR 0022, which allows only a documented and versioned public API, so it is a SPEC-10 question (Q65).
+
 ## M17.1 — Specification
 - Branch: `step/m17-1-spec`
 - Scope: write a new SPEC-21 ("Assistente delle professioni"), in Italian. It covers:
@@ -85,8 +96,19 @@ They craft until the next skill level, and the assistant moves to the next step 
 - Done when:
   - [ ] Each skill shows the band for the player's level and the next one; nothing points to a website.
 
-## M17.7 — In-game check and `v0.17.0`
-- Branch: `step/m17-7-release`
+## M17.7 — Recipes from OneForAll (read-only)
+- Branch: `step/m17-7-oneforall-recipes`
+- Spec: SPEC-21; SPEC-10 Q65
+- Scope, only with the owner's answer to Q65:
+  - read the `OFAPR` guild messages (hello, professions, recipe lists in parts) and keep each member's recipe spell IDs, as a source labelled *from OneForAll* in "who can craft";
+  - send nothing in that format;
+  - drop any message Accord does not understand, with no error, and keep the old list until every part has arrived;
+  - Accord's own data win for a member who has both addons.
+- Done when:
+  - [ ] A member with only OneForAll shows in "who can craft" with the label; a malformed message changes nothing.
+
+## M17.8 — In-game check and `v0.17.0`
+- Branch: `step/m17-8-release`
 - Scope:
   - `docs/checklists/M17.md`, and the switch `professions` turned on;
   - the wiki and both READMEs up to date.

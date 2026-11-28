@@ -26,7 +26,11 @@ Ideas not yet planned, and what stays out of the addon. Every idea of the first 
 
 | Idea | Notes |
 |---|---|
-| Guild auctions run by one officer's client | M13.10, only if the owner asks for it after M13.9 |
+| Guild auctions run by one officer's client | Replaced on 2026-11-28 by peer-to-peer auctions, done in [M13.10](M13-economy.md) |
+| Guild members on the world map, only for who switches it on (seen in OneForAll, 2026-11-28) | It conflicts with "exact positions of players" below: only the owner can change that rule |
+| Sharing a settings profile with another member, who confirms it (seen in OneForAll, 2026-11-28) | Small; a candidate after `v1.0.0` |
+| Guild Games, such as Death Roll or Tic Tac Toe (seen in OneForAll, 2026-11-28) | Later. Only without stakes: "gambling and gold stakes" stay out |
+| Prices from the game's auction house scan (`C_AuctionHouse.ReplicateItems`, one full scan per 15 minutes for all addons) | A fallback for the shopping list and M17 when Auctionator is missing; a candidate after M17 |
 
 ## Out of scope
 
