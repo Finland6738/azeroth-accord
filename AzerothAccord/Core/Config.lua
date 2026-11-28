@@ -45,7 +45,7 @@ Config.LIMITS = {
 -- has pages (M13.7: "officers:queue", "settings:about").
 Config.VIEWS = { "actions", "roster", "professions", "reputation", "bank", "market", "groups", "season", "events", "availability", "raid",
 	"handbook", "addons", "settings", "officers", "mentors", "orders", "shopping", "rallies",
-	"goals" }
+	"goals", "news" }
 
 -- The personal look of the panel (docs/specs/ui-style.md §2), saved per account: UI/Theme.lua reads them.
 Config.THEMES = { "nebula", "aurora", "accord" }
@@ -65,6 +65,7 @@ Config.defaults = {
 				digest = { chat = true, toast = false, sound = false, off = {} },
 				rally = { chat = true, toast = false, sound = false, off = {} },   -- a new rally (M10.9)
 				orders = { chat = true, toast = false, sound = false, off = {} },   -- the craft orders (M13.2)
+				news = { chat = true, toast = false, sound = false, off = {} },     -- the announcements (M14.2)
 			},
 			quiet = { on = false, from = 23, to = 8, instances = true },   -- quiet hours, local time (SPEC-13 §4)
 			theme = "nebula", effects = true, animations = true, font = "addon",   -- the look (M6.10), UI/Theme.lua
@@ -142,7 +143,7 @@ Config.rules = {
 }
 
 -- The switches of account.settings.notify.<module>: three outputs and `off`, the kinds switched off.
-for _, module in ipairs({ "bank", "groups", "digest", "rally", "orders" }) do
+for _, module in ipairs({ "bank", "groups", "digest", "rally", "orders", "news" }) do
 	local path = "account.settings.notify." .. module
 	Config.rules[path] = { type = "table" }
 	for _, output in ipairs({ "chat", "toast", "sound" }) do Config.rules[path .. "." .. output] = { type = "boolean" } end

@@ -65,6 +65,9 @@
 --   GOALS_CHANGED(id)                                 Data/Goals.lua; a guild goal arrived or was written (id), or the
 --                                                     progress of the goals may have changed (nil, 1 s after the bank
 --                                                     changed), M13.9.
+--   NEWS_CHANGED(id)                                  Data/News.lua; an announcement, the choice of its writers or a
+--                                                     removal arrived or was written (id: the record), or one was marked
+--                                                     read (id; nil: all of them), M14.2.
 --   DEMO_CHANGED(active)                              Core/Demo.lua; demo mode started (true) or ended (false), M7.4.
 --   BACKUP_IMPORTED(summary)                          Data/Backup.lua; a personal backup was imported ({ chars, settings,
 --                                                     records, token }), M7.5. SETTINGS_CHANGED("backup") follows.

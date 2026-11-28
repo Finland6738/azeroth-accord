@@ -59,6 +59,12 @@ I tuoi **annunci** (vendo o compro, l'oggetto, quanti, il prezzo scritto a parol
 
 La tua **lista della spesa** e i **conteggi** di borse, banca e posta (e quelli dei tuoi alt, letti quando ognuno gioca su questo computer) restano **solo su questo computer**: non si mandano mai, non entrano in un backup né in un'esportazione, e *Cancella i dati della gilda* non li tocca. Solo **Chiedi alla gilda** (i materiali mancanti, nella tua lista dei desideri) e **Chiedi alla banca** (una richiesta alla banca con un materiale mancante) fanno uscire qualcosa, e solo ciò che manca. I prezzi d'asta si leggono da Auctionator, se lo usi, quando la pagina si disegna, e non si salvano né si mandano.
 
+## Gli annunci
+
+> **Nascosti finché M14 non è completa.** L'addon che hai ora non ne condivide nulla.
+
+Un **annuncio** (titolo, testo, se è fissato e fino a quando), scritto da un ufficiale o da un grado scelto dagli ufficiali, si manda alla tua gilda e lo legge chiunque abbia Accord; il suo record si cancella una settimana dopo la scadenza, anche se è stato ritirato o tolto. I gradi scelti sono condivisi con la gilda. Quando un ufficiale **toglie** un annuncio, la rimozione e il motivo si condividono con gli addon della gilda e si tengono 70 giorni; il motivo si mostra solo all'autore e agli ufficiali. Che cosa hai **letto** resta sul tuo computer. Vedi [[Annunci|Announcements-it]].
+
 ## Gli obiettivi di gilda
 
 > **Novità della `v0.13.0`**. Nulla è stato verificato nel gioco vero.

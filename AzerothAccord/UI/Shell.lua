@@ -58,7 +58,7 @@ Shell.DESTINATIONS = {
 
 -- The destination of each view of the map; a view may say its own (`dest`). One that says nothing goes to Community.
 Shell.VIEW_DEST = {
-	actions = "home",
+	actions = "home", news = "home",
 	roster = "guild", reputation = "guild", mentors = "guild", addons = "guild",
 	season = "raid", events = "raid", raid = "raid", availability = "raid",
 	groups = "groups", quests = "groups", rallies = "groups",

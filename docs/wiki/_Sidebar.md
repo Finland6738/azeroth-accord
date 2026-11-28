@@ -8,6 +8,7 @@
 
 **Features**
 - [[Action Center|Action-Center]]
+- [[Announcements|Announcements]]
 - [[Groups|Groups]]
 - [[Guild addons|Guild-Addons]]
 - [[Guild Roster|Guild-Roster]]
@@ -35,6 +36,7 @@
 - [[Comandi|Commands-it]]
 - [[Impostazioni|Settings-it]]
 - [[Centro azioni|Action-Center-it]]
+- [[Annunci|Announcements-it]]
 - [[Gruppi|Groups-it]]
 - [[Addon della gilda|Guild-Addons-it]]
 - [[Roster di gilda|Guild-Roster-it]]

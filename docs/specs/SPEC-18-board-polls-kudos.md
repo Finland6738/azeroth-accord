@@ -76,10 +76,10 @@ Un insieme sincronizzato su `GUILD`, con tre tipi di record:
 | Record | Id | Campi | Chi scrive | `maxBytes` |
 |---|---|---|---|---|
 | Annuncio | `N:<GUID autore>:<n>` | `title` (1–60 byte), `body` (0–600 byte, al massimo 12 righe: gli a capo valgono), `pin` (`true` o assente: fissato in cima), `until` (giorno di scadenza), `created`, `edited` (ora dell'ultima modifica del testo, se c'è), `state` = `open` \| `withdrawn` | l'account dell'autore, se è uno **scrittore** (§3.2) | 1024 |
-| Scrittori | `W` | `r` = da 0 a 10 gradi `{ i = indice del grado, n = nome del grado }` | ufficiali e Guild Master | 512 |
+| Scrittori | `W` | `r` = da 0 a 10 gradi `{ i = indice del grado, n = nome del grado }` | ufficiali e Guild Master | 768 |
 | Rimozione | `X:<id dell'annuncio>` | `why` (0–80 byte, facoltativo: lo vede solo l'autore e gli ufficiali) | ufficiali e Guild Master | 256 |
 
-Le grandezze sono stime da confermare con `Config.EstimateSize`, che conta anche i nomi dei campi, nel passo M14.2 (come in M13, i numeri si correggono qui se la stima con i campi al massimo li supera). Il numero `n` cresce per autore (`bulletin.next`, mai sotto il più alto tenuto). `until` è da 1 a `News.MAX_DAYS` = 60 giorni dopo il giorno di `created`, `News.DAYS` = 14 di predefinito: ogni annuncio scade (il criterio di M14.2).
+Le grandezze sono stime di `Config.EstimateSize`, che conta anche i nomi dei campi, confermate in M14.2 con i campi al massimo (`Tests/test_news.lua`; il record `W` con 9 gradi dai nomi di 32 byte supera i 512 stimati in M14.1: 768). Il numero `n` cresce per autore (`bulletin.next`, mai sotto il più alto tenuto). `until` è da 1 a `News.MAX_DAYS` = 60 giorni dopo il giorno di `created`, `News.DAYS` = 14 di predefinito: ogni annuncio scade (il criterio di M14.2).
 
 ### 3.2 Chi scrive
 
@@ -89,7 +89,7 @@ La scelta sta **nell'insieme `news`**, non in `guildcfg`: un client `v0.13` rifi
 
 ### 3.3 Regole di fiducia (NEWS-01…NEWS-05)
 
-- **NEWS-01 Solo scrittori.** Un annuncio si accetta se l'autore è uno scrittore secondo il roster di chi riceve e arriva di prima mano (il suo account, NET-10), o se lo ritrasmette un ufficiale (NET-11) con il contenuto dell'autore. L'id deve cominciare con il GUID dell'autore (`owner`). L'autore può aver perso il grado dopo (`authorAny`): l'annuncio resta valido fino alla scadenza, ma una sua revisione nuova arriva da un non scrittore e si rifiuta (`authority`). È il criterio di M14.2 ("only writers chosen by the guild can post").
+- **NEWS-01 Solo scrittori.** Un annuncio si accetta se l'autore è uno scrittore secondo il roster di chi riceve e arriva di prima mano (il suo account, NET-10), o se lo ritrasmette un ufficiale (NET-11) con il contenuto dell'autore. L'id deve cominciare con il GUID dell'autore (`owner`): un annuncio lo modifica e lo ritira solo il personaggio che l'ha scritto (SPEC-10 Q63). L'autore può aver perso il grado dopo (`authorAny`): l'annuncio resta valido fino alla scadenza, ma una sua revisione nuova arriva da un non scrittore e si rifiuta (`authority`). È il criterio di M14.2 ("only writers chosen by the guild can post").
 - **NEWS-02 Forma.** Campi e limiti di §3.1; `until` tra il giorno di `created` e 60 giorni dopo, non già passato alla prima scrittura; `created` non dopo il `time` del record; nessun campo oltre quelli di §3.1. Altrimenti `owner`.
 - **NEWS-03 Passaggi.** L'autore cambia `title`, `body`, `pin` e `until` (sempre entro 60 giorni da `created`); `created` non cambia (`locked`). `open` → `withdrawn`, mai indietro (`locked`): per ripubblicare se ne scrive uno nuovo.
 - **NEWS-04 Rimozione.** Un record `X:` si accetta solo da un ufficiale o dal Guild Master (NET-12, `authorAny`), con l'id di un annuncio (anche non ancora arrivato: vale quando arriva). Un annuncio con il suo `X:` non si mostra a nessuno, tranne all'autore e agli ufficiali, che vedono "Removed by an officer" e il motivo. Nessuno cambia il testo di un altro (BUL-04). `W` e `X:` di un non ufficiale: `authority`.
@@ -98,7 +98,7 @@ La scelta sta **nell'insieme `news`**, non in `guildcfg`: un client `v0.13` rifi
 ### 3.4 Scadenza e conservazione
 
 - Un annuncio **sparisce da solo** il giorno dopo `until`, su ogni client, dalla data e senza scrivere nulla (il criterio di M14.2, "expired posts disappear").
-- Un annuncio scaduto, ritirato o rimosso si cancella 7 giorni dopo (dalla fine del giorno `until`, dal `time` del ritiro o della rimozione); un `X:` si cancella con il suo annuncio, o 70 giorni dopo il suo `time` se l'annuncio non arriva mai. `W` non scade.
+- Il record di un annuncio si cancella **7 giorni dopo la fine del giorno `until`**, anche se è ritirato o rimosso: fino ad allora resta (nascosto), così un client che era offline non lo riporta in vita. Un `X:` si cancella 70 giorni dopo il suo `time`, più a lungo di qualsiasi annuncio che può nominare (anche di uno non ancora arrivato). `W` non scade.
 - Un autore che esce dalla gilda: i suoi annunci restano fino alla scadenza, con il nome attenuato.
 
 ### 3.5 Nuovi, letti, avvisi
@@ -111,7 +111,7 @@ La scelta sta **nell'insieme `news`**, non in `guildcfg`: un client `v0.13` rifi
 
 Un elenco a **card** (non una tabella: ogni annuncio ha un testo lungo), quindi con il menu **Sort by** di [ui-style §9.9](ui-style.md#99-tabelle-sempre-ordinabili-proprietario-2026-11-27) (`Widgets.SortMenu`: *Newest*, *Expires soon*, *Author*; crescente o decrescente; i fissati restano in cima in ogni ordine). Ogni card: il titolo (Title medium), l'icona `push_pin` se fissato, un badge *New* o *Updated*, l'autore nel colore di classe, la data e "Expires in 5 days", il testo. La ricerca del pannello filtra titolo, testo e autore.
 
-- **Scrittori**: *New announcement* (il pulsante pieno della pagina) apre la finestra con *Title*, *Text*, *Pin to the top*, *Expires after* (segmentato 3, 7, 14, 30 giorni, o una data fino a 60) e *Post* (pieno). Sulla propria card *Edit* e *Withdraw* (pulsanti di testo; *Withdraw* chiede **Confirm**).
+- **Scrittori**: *New announcement* (il pulsante pieno della pagina) apre la finestra con *Title*, *Text*, *Pin to the top*, *Expires after* (segmentato 3, 7, 14, 30 giorni, o *Other* con un numero di giorni fino a 60) e *Post* (pieno). Sulla propria card *Edit* e *Withdraw* (pulsanti di testo; *Withdraw* chiede **Confirm**).
 - **Ufficiali**: su ogni card *Remove* (pulsante di testo, con un motivo facoltativo e **Confirm**); in fondo *Who can post* (i gradi, come *Writers* del manuale).
 - Senza annunci: uno stato vuoto ("No announcements yet." e, per gli scrittori, il pulsante).
 
@@ -311,6 +311,8 @@ Per la gilda di 50 client di [SPEC-02 §4](SPEC-02-network-protocol.md#4-sincron
 Gli insiemi `news`, `motd`, `polls` e `ballots` non esistono per nessun client già rilasciato (fino alla `v0.13.0`): per la regola di SPEC-02 §4 ("un insieme che un client già rilasciato non conosce non entra mai in un tipo di riepilogo esistente") hanno un **tipo di riepilogo loro**, uno solo per i quattro (`summary = "bulletin"` nelle definizioni di `Net/Store.lua`; chiave di `"~" .. GUID`, `Sync.BulletinName`), in `bt` del `HELLO` e del `DIGEST` e in `btb` del `BHELLO` (1 blocco, `Sync.BT_BLOCKS = 1`). **Mai** il `summary = "extra"` del censimento, né `econ`: un client `v0.13.0` calcola `c` con il solo censimento ed `ec` con i soli insiemi di M13, e un riepilogo con dentro gli insiemi di M14 non sarebbe mai uguale al suo (gli errori corretti con i riepiloghi del catalogo e dei mentori, SPEC-02 §4). Si manda solo con `bulletin` acceso (anche vuoto, così chi conosce gli insiemi si distingue da chi no, ed è il segno che un ufficiale può fare da notaio ai sondaggi, §5.2); invio, richiesta e ritrasmissione sono quelli di §4.2 e §4.3 di SPEC-02, come per `ec`. I quattro insiemi nascono insieme in `v0.14.0` e si accendono insieme: il tipo nasce con M14.2 (il primo insieme) e gli altri vi entrano ai loro passi.
 
 **Il `BHELLO` è pieno.** In M13.2 un `BHELLO` di 1000 autori con i riepiloghi di allora misurava **509 B** sul limite di **512 B** di [SPEC-11 §6.5](SPEC-11-data-trust.md#65-la-prova-dei-1000-accessi), e quel test non contava ancora `mnb` dei mentori. `btb` aggiunge 3 byte e il suo nome. M14.2 rifà la misura con **tutti** i riepiloghi (`b`, `cb`, `hbb`, `rcb`, `ecb`, `mnb`, `btb`, `Tests/test_news.lua`). Se supera 512 B, si applica la proposta di SPEC-10 Q62: il limite passa a **640 B**, sempre **3 pezzi** di AceComm (un `BHELLO` di 3 pezzi ne porta circa 730), con la nota in SPEC-11 §6.5 e il rischio R25; nessun riepilogo esistente cambia forma, perché un client `v0.13` deve continuare a confrontarli.
+
+**Misura di M14.2** (`Tests/test_news.lua`, 1000 autori, tutti i riepiloghi con `mnb` e `btb`): **537 B**, oltre 512. Vale quindi Q62: il limite del `BHELLO` è **640 B**, sempre 3 pezzi.
 
 ### 9.3 Misure
 

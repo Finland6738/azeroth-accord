@@ -68,7 +68,10 @@
 -- empty), in `ecb` of BHELLO (EC_BLOCKS blocks) and in `ec` of DIGEST, only while the switch `econ` is on.
 -- The mentors' summary (Store.SummaryKind "mentor": the mentor offers, SPEC-16 §7): a sixth kind, exchanged exactly like
 -- the catalogue's, apart from it: an entry per author (the key of "&" .. GUID), in `mn` of HELLO (sent even empty), in
--- `mnb` of BHELLO (MN_BLOCKS blocks) and in `mn` of DIGEST, only while the switch `recruit` is on. Until v0.12.0 the
+-- `mnb` of BHELLO (MN_BLOCKS blocks) and in `mn` of DIGEST, only while the switch `recruit` is on.
+-- The summary of the sets of M14 (Store.SummaryKind "bulletin": the board of announcements, SPEC-18 §9.2): a seventh
+-- kind, exchanged exactly like that of M13: an entry per author (the key of "~" .. GUID) in `bt` of HELLO (sent even
+-- empty), in `btb` of BHELLO (BT_BLOCKS blocks) and in `bt` of DIGEST, only while the switch `bulletin` is on. Until v0.12.0 the
 -- offers were in the census's `c`, which a v0.9-v0.11 client computes for the census alone: the two never agreed.
 -- A REC of a set with `aloneOver` carries one record alone when it is bigger than that (a long page); `bulk` sets go as
 -- BULK. A client without the set ignores the fields: its summaries do not change.
@@ -122,6 +125,8 @@ Sync.RC_BLOCKS = 1                  -- blocks of the catalogue's summary in a BH
                                     -- a few authors at most
 Sync.EC_BLOCKS = 1                  -- blocks of the summary of M13 in a BHELLO (`ecb`): the message stays under 512 B
 Sync.MN_BLOCKS = 1                  -- blocks of the mentors' summary in a BHELLO (`mnb`): the message stays under 512 B
+Sync.BT_BLOCKS = 1                  -- blocks of the summary of M14 in a BHELLO (`btb`): few authors. With it the message
+                                    -- of a large guild stays under 640 B, still three pieces (SPEC-18 §9.2, Q62)
 Sync.HB_REQ_DELAY = { 5, 20 }       -- seconds before a client that is behind asks for handbook pages (SPEC-15 §3.6)
 Sync.HB_REQ_AFTER = 600             -- seconds after login before the first handbook request: after the maps' first exchange
                                     -- (SPEC-15 §3.7, measured in Tests/test_handbook.lua)
@@ -232,6 +237,8 @@ function Sync.CatalogueName(guid) return "%" .. tostring(guid) end
 function Sync.EconName(guid) return "$" .. tostring(guid) end
 -- The name of an author's group of the mentors' summary.
 function Sync.MentorName(guid) return "&" .. tostring(guid) end
+-- The name of an author's group of the summary of M14.
+function Sync.BulletinName(guid) return "~" .. tostring(guid) end
 
 -- The name of the group an author's records of `set` are summarised in.
 function Sync.GroupName(set, guid)
@@ -241,11 +248,12 @@ function Sync.GroupName(set, guid)
 	if kind == "catalogue" then return Sync.CatalogueName(guid) end
 	if kind == "econ" then return Sync.EconName(guid) end
 	if kind == "mentor" then return Sync.MentorName(guid) end
+	if kind == "bulletin" then return Sync.BulletinName(guid) end
 	return guid
 end
 
--- true when this client has a set of the summary `kind` ("extra" | "handbook" | "catalogue" | "econ" | "mentor") switched on: only
--- then it sends and reads those fields.
+-- true when this client has a set of the summary `kind` ("extra" | "handbook" | "catalogue" | "econ" | "mentor" |
+-- "bulletin") switched on: only then it sends and reads those fields.
 local function speaks(kind)
 	local S = store()
 	for set in pairs(S.SETS) do
@@ -258,10 +266,11 @@ local function speaksHandbook() return speaks("handbook") end
 local function speaksCatalogue() return speaks("catalogue") end
 local function speaksEcon() return speaks("econ") end
 local function speaksMentor() return speaks("mentor") end
+local function speaksBulletin() return speaks("bulletin") end
 
 -- The value of `g.extra` for a summary kind: true (the census), "hb" (the handbook), "rc" (the recipe catalogue), "ec"
--- (the sets of M13), "mn" (the mentor offers), nil (the summary per author).
-local HB, RC, EC, MN = "hb", "rc", "ec", "mn"
+-- (the sets of M13), "mn" (the mentor offers), "bt" (the sets of M14), nil (the summary per author).
+local HB, RC, EC, MN, BT = "hb", "rc", "ec", "mn", "bt"
 local function sameKind(g, extra) return (g.extra or false) == (extra or false) end
 
 -- The groups of `groups` that are authors of the older sets (what decides between HELLO and BHELLO).
@@ -300,7 +309,8 @@ local function place(groups, set, id, rec)
 	elseif kind == "handbook" then extra, key = HB, Sync.HandbookName(author)
 	elseif kind == "catalogue" then extra, key = RC, Sync.CatalogueName(author)
 	elseif kind == "econ" then extra, key = EC, Sync.EconName(author)
-	elseif kind == "mentor" then extra, key = MN, Sync.MentorName(author) end
+	elseif kind == "mentor" then extra, key = MN, Sync.MentorName(author)
+	elseif kind == "bulletin" then extra, key = BT, Sync.BulletinName(author) end
 	local into = groups[class]
 	local g = into[key]
 	if not g then g = { byId = {}, author = author, extra = extra } into[key] = g end
@@ -384,7 +394,7 @@ end
 
 -- The summary as a byte string: entries sorted by key, each key (4 bytes), digest (3), newest time (4). `extra` true
 -- takes the groups of the extra summary instead of the others, "hb" those of the handbook, "rc" those of the catalogue,
--- "ec" those of M13, "mn" those of the mentors.
+-- "ec" those of M13, "mn" those of the mentors, "bt" those of M14.
 function Sync:EncodeSummary(groups, extra)
 	local entries = {}
 	for _, g in pairs(groups or self:Groups()) do
@@ -423,6 +433,7 @@ local function blockCount(extra)
 	if extra == RC then return Sync.RC_BLOCKS end
 	if extra == EC then return Sync.EC_BLOCKS end
 	if extra == MN then return Sync.MN_BLOCKS end
+	if extra == BT then return Sync.BT_BLOCKS end
 	return extra and Sync.EXTRA_BLOCKS or Sync.BLOCKS
 end
 
@@ -432,6 +443,7 @@ local function blockSlot(extra)
 	if extra == RC then return "rcBlocks" end
 	if extra == EC then return "ecBlocks" end
 	if extra == MN then return "mnBlocks" end
+	if extra == BT then return "btBlocks" end
 	return extra and "extraBlocks" or "blocks"
 end
 
@@ -693,14 +705,14 @@ function Sync:SendHello()
 	Sync:Invalidate()   -- the summary sent is read from the whole store (a change without its event cannot linger)
 	local groups = self:Groups()
 	local authors, extra, hb, rc = authorCount(groups), speaksExtra(), speaksHandbook(), speaksCatalogue()
-	local ec, mn = speaksEcon(), speaksMentor()
+	local ec, mn, bt = speaksEcon(), speaksMentor(), speaksBulletin()
 	local ok
 	local j = (not state.joined) and 1 or nil   -- the first of the session: those who hear it say they are here
 	if authors > Sync.BLOCK_OVER and self:BlocksAllowed() then
 		ok = send("GUILD", { t = "BHELLO", b = self:EncodeBlocks(groups), cb = extra and self:EncodeBlocks(groups, true) or nil,
 			hbb = hb and self:EncodeBlocks(groups, HB) or nil, rcb = rc and self:EncodeBlocks(groups, RC) or nil,
-			ecb = ec and self:EncodeBlocks(groups, EC) or nil, mnb = mn and self:EncodeBlocks(groups, MN) or nil, n = authors,
-			av = av, j = j }, { key = "HELLO" })
+			ecb = ec and self:EncodeBlocks(groups, EC) or nil, mnb = mn and self:EncodeBlocks(groups, MN) or nil,
+			btb = bt and self:EncodeBlocks(groups, BT) or nil, n = authors, av = av, j = j }, { key = "HELLO" })
 		if ok then
 			state.stats.bhellosSent = state.stats.bhellosSent + 1
 			state.bhelloAt, state.digested = now(), {}
@@ -710,7 +722,8 @@ function Sync:SendHello()
 		ok = send("GUILD", { t = "HELLO", d = {}, s = self:EncodeSummary(groups),
 			c = extra and self:EncodeSummary(groups, true) or nil, hb = pages ~= "" and pages or nil,
 			rc = rc and self:EncodeSummary(groups, RC) or nil, ec = ec and self:EncodeSummary(groups, EC) or nil,
-			mn = mn and self:EncodeSummary(groups, MN) or nil, av = av, j = j }, { key = "HELLO" })
+			mn = mn and self:EncodeSummary(groups, MN) or nil, bt = bt and self:EncodeSummary(groups, BT) or nil,
+			av = av, j = j }, { key = "HELLO" })
 	end
 	if ok then
 		state.joined = true
@@ -849,6 +862,7 @@ local function behindOn(theirs, member, groups)
 			local canDeliver = senderOfficer or key == Sync.KeyOf(target) or key == Sync.KeyOf(Sync.ExtraName(target))
 				or key == Sync.KeyOf(Sync.HandbookName(target)) or key == Sync.KeyOf(Sync.CatalogueName(target))
 				or key == Sync.KeyOf(Sync.EconName(target)) or key == Sync.KeyOf(Sync.MentorName(target))
+				or key == Sync.KeyOf(Sync.BulletinName(target))
 				or (mine ~= nil and S:SameAccount(target, mine.author))
 			-- this includes the client's own records: after a lost or older saved file it gets its versions back,
 			-- so its next write does not start again from rev 1
@@ -924,6 +938,9 @@ local function onHello(msg, sender)
 	-- the mentors' summary, likewise apart
 	local mentors = speaksMentor() and Sync.DecodeSummary(msg.mn) or nil
 	for key, entry in pairs(mentors or {}) do theirs[key] = entry end
+	-- the summary of M14, likewise apart
+	local bulletin = speaksBulletin() and Sync.DecodeSummary(msg.bt) or nil
+	for key, entry in pairs(bulletin or {}) do theirs[key] = entry end
 	-- the handbook's summary: only to see what this client is behind on (nothing of it is pushed)
 	local pages = speaksHandbook() and Sync.DecodeSummary(msg.hb) or nil
 	local member = touch(sender)
@@ -942,7 +959,8 @@ local function onHello(msg, sender)
 	local pushAuthors = {}
 	for name, g in pairs(groups) do
 		if (g.extra == nil or (g.extra == true and more ~= nil) or (g.extra == RC and recipes ~= nil)
-			or (g.extra == EC and economy ~= nil) or (g.extra == MN and mentors ~= nil)) and ahead(g, theirs[g.key]) then
+			or (g.extra == EC and economy ~= nil) or (g.extra == MN and mentors ~= nil)
+			or (g.extra == BT and bulletin ~= nil)) and ahead(g, theirs[g.key]) then
 			local author = g.author
 			local targetsOwn = author == target or S:SameAccount(author, target)
 			if me and S:SameAccount(me, author) and not targetsOwn then
@@ -976,9 +994,11 @@ local function onBlockHello(msg, sender)
 	local rc = speaksCatalogue() and type(msg.rcb) == "string" and #msg.rcb == Sync.RC_BLOCKS * 3
 	local ec = speaksEcon() and type(msg.ecb) == "string" and #msg.ecb == Sync.EC_BLOCKS * 3
 	local mn = speaksMentor() and type(msg.mnb) == "string" and #msg.mnb == Sync.MN_BLOCKS * 3
+	local bt = speaksBulletin() and type(msg.btb) == "string" and #msg.btb == Sync.BT_BLOCKS * 3
 	if msg.b == Sync:EncodeBlocks() and (not extra or msg.cb == Sync:EncodeBlocks(nil, true))
 		and (not hb or msg.hbb == Sync:EncodeBlocks(nil, HB)) and (not rc or msg.rcb == Sync:EncodeBlocks(nil, RC))
-		and (not ec or msg.ecb == Sync:EncodeBlocks(nil, EC)) and (not mn or msg.mnb == Sync:EncodeBlocks(nil, MN)) then
+		and (not ec or msg.ecb == Sync:EncodeBlocks(nil, EC)) and (not mn or msg.mnb == Sync:EncodeBlocks(nil, MN))
+		and (not bt or msg.btb == Sync:EncodeBlocks(nil, BT)) then
 		return   -- the usual case: in step, nothing to compare (SPEC-11 §6.5: <= 1 ms)
 	end
 	local target, S, me = member.guid, store(), myGUID()
@@ -996,23 +1016,26 @@ local function onBlockHello(msg, sender)
 	local differRc = rc and differing(msg.rcb, RC) or {}
 	local differEc = ec and differing(msg.ecb, EC) or {}
 	local differMn = mn and differing(msg.mnb, MN) or {}
+	local differBt = bt and differing(msg.btb, BT) or {}
 	if not any then return end
 	local all = designated(target)
 	local own = not all and me ~= nil and me ~= target and S:SameAccount(me, target)
 	if not (all or own) then return end
-	local byBlock, byExtra, byHb, byRc, byEc, byMn = {}, {}, {}, {}, {}, {}
+	local byBlock, byExtra, byHb, byRc, byEc, byMn, byBt = {}, {}, {}, {}, {}, {}, {}
 	for b in pairs(differ) do byBlock[b] = {} end
 	for b in pairs(differExtra) do byExtra[b] = {} end
 	for b in pairs(differHb) do byHb[b] = {} end
 	for b in pairs(differRc) do byRc[b] = {} end
 	for b in pairs(differEc) do byEc[b] = {} end
 	for b in pairs(differMn) do byMn[b] = {} end
+	for b in pairs(differBt) do byBt[b] = {} end
 	for _, g in pairs(Sync:Groups()) do
 		local list
 		if g.extra == HB then list = byHb[partOf(g.key, Sync.HB_BLOCKS)]
 		elseif g.extra == RC then list = byRc[partOf(g.key, Sync.RC_BLOCKS)]
 		elseif g.extra == EC then list = byEc[partOf(g.key, Sync.EC_BLOCKS)]
 		elseif g.extra == MN then list = byMn[partOf(g.key, Sync.MN_BLOCKS)]
+		elseif g.extra == BT then list = byBt[partOf(g.key, Sync.BT_BLOCKS)]
 		elseif g.extra then list = byExtra[partOf(g.key, Sync.EXTRA_BLOCKS)]
 		else list = byBlock[Sync.BlockOf(g.key)] end
 		if list and (all or S:SameAccount(me, g.author)) then list[#list + 1] = g end
@@ -1036,9 +1059,10 @@ local function onBlockHello(msg, sender)
 	local r = rc and digest(byRc, RC) or nil
 	local e = ec and digest(byEc, EC) or nil
 	local m = mn and digest(byMn, MN) or nil
+	local u = bt and digest(byBt, BT) or nil
 	if not next(d) and not (c and next(c)) and not (h and next(h)) and not (r and next(r)) and not (e and next(e))
-		and not (m and next(m)) then return end
-	if send("WHISPER", { t = "DIGEST", d = d, c = c, hb = h, rc = r, ec = e, mn = m, o = own and 1 or nil },
+		and not (m and next(m)) and not (u and next(u)) then return end
+	if send("WHISPER", { t = "DIGEST", d = d, c = c, hb = h, rc = r, ec = e, mn = m, bt = u, o = own and 1 or nil },
 		{ target = sender, key = "DIGEST|" .. sender }) then
 		state.stats.digestsSent = state.stats.digestsSent + 1
 	end
@@ -1053,7 +1077,7 @@ local function onDigest(msg, sender)
 	local member = touch(sender)
 	if not member then return end
 	local theirs, blocks, extraBlocks, hbBlocks, rcBlocks, ecBlocks, entries = {}, {}, {}, {}, {}, {}, 0
-	local mnBlocks = {}
+	local mnBlocks, btBlocks = {}, {}
 	local theirsHb = {}
 	local function read(list, into, n, target)
 		target = target or theirs
@@ -1079,7 +1103,9 @@ local function onDigest(msg, sender)
 	if speaksCatalogue() and type(msg.rc) == "table" and not read(msg.rc, rcBlocks, Sync.RC_BLOCKS) then return end
 	if speaksEcon() and type(msg.ec) == "table" and not read(msg.ec, ecBlocks, Sync.EC_BLOCKS) then return end
 	if speaksMentor() and type(msg.mn) == "table" and not read(msg.mn, mnBlocks, Sync.MN_BLOCKS) then return end
-	if not (next(blocks) or next(extraBlocks) or next(hbBlocks) or next(rcBlocks) or next(ecBlocks) or next(mnBlocks)) then
+	if speaksBulletin() and type(msg.bt) == "table" and not read(msg.bt, btBlocks, Sync.BT_BLOCKS) then return end
+	if not (next(blocks) or next(extraBlocks) or next(hbBlocks) or next(rcBlocks) or next(ecBlocks) or next(mnBlocks)
+		or next(btBlocks)) then
 		return
 	end
 	state.digested[key] = true
@@ -1093,6 +1119,7 @@ local function onDigest(msg, sender)
 		elseif g.extra == RC then listed = rcBlocks[partOf(g.key, Sync.RC_BLOCKS)]
 		elseif g.extra == EC then listed = ecBlocks[partOf(g.key, Sync.EC_BLOCKS)]
 		elseif g.extra == MN then listed = mnBlocks[partOf(g.key, Sync.MN_BLOCKS)]
+		elseif g.extra == BT then listed = btBlocks[partOf(g.key, Sync.BT_BLOCKS)]
 		elseif g.extra then listed = extraBlocks[partOf(g.key, Sync.EXTRA_BLOCKS)]
 		else listed = blocks[Sync.BlockOf(g.key)] end
 		if listed and (not ownOnly or (me and S:SameAccount(me, g.author))) then

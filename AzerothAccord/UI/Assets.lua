@@ -54,7 +54,8 @@ Assets.glyphs = {
 	"warning", "search", "filter_alt", "content_copy", "delete", "edit", "calendar_month", "schedule", "person",
 	"group", "crown", "paid", "refresh", "download", "upload", "notifications", "flag", "remove", "diamond",
 	"shopping_bag", "menu_book", "link", "arrow_back", "favorite", "home", "groups", "group_add", "construction",
-	"account_balance", "celebration", "shield_person", "medical_services", "view_column" }
+	"account_balance", "celebration", "shield_person", "medical_services", "view_column",
+	"push_pin", "campaign" }
 -- ...then the filled ones, for the icons that show an active state (ui-style.md §9.10).
 Assets.filledGlyphs = {
 	"home", "groups", "swords", "group_add", "construction", "account_balance", "celebration", "shield_person",

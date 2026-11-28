@@ -604,6 +604,23 @@ function DemoData.Build(now)
 			note = "Put it in the Materials tab." })
 		goal(2, 20, 25, { kind = "gold", target = 100 * 10000, title = "Gold for the repairs" })
 		D.goals = goals
+
+		-- Four announcements of the board (SPEC-18 §8): one pinned, one new, one that ends tomorrow. The player is
+		-- recorded as having read the others (Core/Demo.lua, only while the switch `bulletin` is on).
+		local news, read = {}, {}
+		local function announce(n, hoursAgo, daysLeft, title, body, pin, unread)
+			local t = floor(now - hoursAgo * HOUR)
+			local id = "N:" .. officer.guid .. ":" .. n
+			news[id] = { id = id, author = officer.guid, rev = 1, time = t, title = title, body = body, pin = pin,
+				["until"] = dayOf(now + daysLeft * DAY), created = t, state = "open" }
+			if not unread then read[id] = 1 end
+		end
+		announce(1, 200, 20, "Raid nights: Wednesday and Sunday",
+			"Invites at 20:30, first pull at 20:45.\nSign up on the Events page before noon.", true)
+		announce(2, 5, 12, "New bank tab for materials", "Put herbs and ore in the Materials tab.", nil, true)
+		announce(3, 90, 1, "Screenshot for the guild page", "Meet in the capital tomorrow evening.")
+		announce(4, 40, 30, "Welcome to our new members", "Say hello in guild chat, and ask anything you need.")
+		D.news, D.newsRead = news, read
 	end
 
 	-- Six listings of the guild group finder and two applications to the player's own (SPEC-13 §6.10), outside D.sets:

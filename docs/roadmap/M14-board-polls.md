@@ -24,7 +24,7 @@ Release: `v0.14.0`.
 - Spec: SPEC-18
 - Scope: announcements that officers write, pin and give an expiry. Members read them and see new ones marked.
 - Done when:
-  - [ ] Only writers chosen by the guild can post; expired posts disappear.
+  - [x] Only writers chosen by the guild can post; expired posts disappear.
 
 ### M14.3 — MOTD history
 - Branch: `step/m14-3-motd`

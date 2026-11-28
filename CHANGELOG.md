@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- M14.2: **announcement board**, hidden until M14 is complete (switch `bulletin`, off): an **Announcements** page of Home (`/accord news`) where the Guild Master, the officers and the ranks the officers choose (*Who can post*) write announcements with a title, a text, a pin and an expiry of at most 60 days; members see new and updated ones marked and get one notice; expired ones disappear by themselves; officers can remove one with a reason. New data set `news` with its own summary kind (`bt`), unknown to older clients; the large-guild `BHELLO` limit goes from 512 to 640 bytes (measured 537; Q62). Two new icons in the atlas (restart the game). **Not checked in the real game.**
+
 ### Documentation
 
 - M14.1: **SPEC-18, board, polls and kudos** ([docs/specs/SPEC-18-board-polls-kudos.md](docs/specs/SPEC-18-board-polls-kudos.md), in Italian) and [ADR 0029](docs/adr/0029-board-motd-history-polls-through-the-notary-kudos-kept-by-the-target.md): the announcements board (writers chosen by the guild, pinned posts, an expiry), the shared MOTD history (recorded by whoever sees a change, one entry per change), officer polls with one vote per account through the likes notary and only totals shown, and kudos (a short note with a new like, relayed by the notary and kept only by the target). The four new data sets get a summary kind of their own (`bt`), behind a new switch `bulletin` (off until M14.6). New owner questions Q57-Q62 and risks R25-R27 in SPEC-10, each applied as proposed until answered; mentions in SPEC-00, SPEC-02, SPEC-03 and SPEC-07. Documentation only: nothing of M14 is in the addon yet.

@@ -60,6 +60,12 @@ Your **posts** (selling or buying, the item, how many, your price as text, your 
 
 Your **shopping list** and the **counts** of your bags, bank and mail (and those of your alts, read when each of them plays on this computer) stay **on this computer only**: they are never sent, never in a backup or an export, and *Clear guild data* leaves them. Only **Ask the guild** (the missing materials, into your wishlist) and **Ask the bank** (one bank request with a missing material) let anything out, and only what is missing. Auction prices are read from Auctionator, if you use it, when the page is drawn, and never saved or sent.
 
+## Announcements
+
+> **Hidden until M14 is complete.** Nothing of it is shared by the addon you have now.
+
+An **announcement** (title, text, whether it is pinned and until when), written by an officer or a rank the officers chose, is sent to your guild and everybody with Accord reads it; its record is deleted a week after its end date, also when it was withdrawn or removed. The chosen ranks are shared with the guild. When an officer **removes** an announcement, the removal and its reason are shared with the guild's addons and kept 70 days; the reason is shown only to the author and to officers. What you have **read** stays on your computer. See [[Announcements|Announcements]].
+
 ## Guild goals
 
 > **New in `v0.13.0`**. Nothing of it has been checked in the real game.

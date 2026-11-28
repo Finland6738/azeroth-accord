@@ -216,7 +216,7 @@ end
 
 -- The summary a set's records go to apart from the older sets: "extra" (the addon census), "handbook" (the guild
 -- handbook, SPEC-15 §3.6), "catalogue" (the guild recipe catalogue, SPEC-06 §1.5), "econ" (the sets of M13, SPEC-17
--- §10.2), "mentor" (the mentor offers, SPEC-16 §7) or nil (the summary per author).
+-- §10.2), "mentor" (the mentor offers, SPEC-16 §7), "bulletin" (the sets of M14, SPEC-18 §9.2) or nil (per author).
 -- A set a released client does not know never joins an existing kind: it gets one of its own, or that client's summary
 -- of the kind and a newer one's never agree.
 function Store.SummaryKind(set)
@@ -457,6 +457,18 @@ Store.SETS = {
 		transition = function(held, rec) return ns.Goals.Transition(held, rec) end,                     -- "locked"
 		expires = function(rec, t) return ns.Goals ~= nil and ns.Goals.Expired(rec, t) end,             -- 90 days after
 	},
+	news = {       -- the board of announcements (Data/News.lua, M14.2, SPEC-18 §3): "N:<GUID>:<n>" an announcement of a
+		feature = "bulletin",                      -- writer, "W" the chosen ranks, "X:<id>" an officer's removal of one
+		maxBytes = 1024,                           -- an announcement; "W" and "X:" are held smaller by News.ValidRecord
+		summary = "bulletin",                      -- its own entries in the summaries, with the other sets of M14 (§9.2)
+		authority = function(rec) return ns.News ~= nil and ns.News.Authority(rec) end,                -- "W", "X:" (NET-12)
+		authorAny = true,                          -- a choice and a removal stay valid after their officer was demoted
+		writer = function(rec, member) return ns.News ~= nil and ns.News.IsWriter(member) end,          -- NEWS-01
+		owner = function(rec) if not ns.News then return false end return ns.News.ValidRecord(rec) end,  -- NEWS-02, 04
+		transition = function(held, rec) return ns.News.Transition(held, rec) end,                      -- NEWS-03: "locked"
+		rate = function(rec) return ns.News ~= nil and ns.News.Within(rec) end,                          -- NEWS-05
+		expires = function(rec, t) return ns.News ~= nil and ns.News.Expired(rec, t) end,                -- 7 days after
+	},
 	ocfg = {       -- the officers' choices (Data/Inactivity.lua, M8.3): id = "tiers", { tiers = { n1, n2, n3, n4 } }
 		maxBytes = 256,
 		officerTool = true,
@@ -467,7 +479,7 @@ Store.SETS = {
 		group = function() return "ocfg" end,
 	},
 }
-Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "goals" }
+Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "goals", "news" }
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Storage

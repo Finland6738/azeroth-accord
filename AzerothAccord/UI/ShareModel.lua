@@ -9,7 +9,7 @@
 --                                lines, records, rev, updated, note }
 --   ShareModel.SetSwitch(key, on)   the switch of a row ("shareCoplay"; "shareAddons", M9.9; "shareAvailability", M10.8)
 -- A row whose switch is not a setting gives `toggle` = { get() -> on, set(on) } (the mentor offer, M12.5).
--- A row with `feature` shows only while that switch of Core/Features.lua is on. A row with a switch may name its texts
+-- A row with `visible` shows only while that function says true. A row with `feature` shows only while that switch of Core/Features.lua is on. A row with a switch may name its texts
 -- (switchLabel, switchTip, offNote: locale keys); without them they are the co-play ones.
 -- The other characters' own `accounts` rows are not shown as published by this one (SPEC-11 §5): the page says so.
 local ADDON_NAME, ns = ...
@@ -311,6 +311,7 @@ function Model.Describe(at)
 	for _, id in ipairs(Model.ORDER) do
 		local def = Model.DEFS[id]
 		local visible = (not def.officersOnly or (ns.Role ~= nil and ns.Role:IsOfficer()))
+			and (def.visible == nil or def.visible() == true)
 			and (def.feature == nil or (ns.Features ~= nil and ns.Features.On(def.feature)))
 		if visible then
 			local lines, recs = def.build(guid, at)
@@ -569,6 +570,31 @@ Model.Add("inventory", { feature = "econ", title = "SHARE_INVENTORY", to = "SHAR
 	build = function() return { L["SHARE_INVENTORY_TEXT"] }, {} end })
 Model.Add("shopping", { feature = "econ", title = "SHARE_SHOPPING", to = "SHARE_TO_LOCAL", when = "SHARE_WHEN_NEVER",
 	build = function() return { L["SHARE_SHOPPING_TEXT"] }, {} end })
+
+-- the announcements this character wrote (M14.2, SPEC-18 §8), for the writers of the board
+builders.news = function(guid)
+	local lines, recs = {}, own("news", guid)
+	local esc, day = ns.Contacts and ns.Contacts.Escape or tostring, ns.Orders and ns.Orders.DayText
+	for _, rec in ipairs(recs) do
+		local kind = ns.News.Parse(rec.id)
+		if kind == "N" then
+			lines[#lines + 1] = L["SHARE_NEWS_LINE"]:format(esc(rec.title), day(rec["until"]),
+				L["SHARE_NEWS_" .. rec.state:upper()])
+			if rec.body ~= "" then lines[#lines + 1] = esc((rec.body:gsub("\n", " "))) end
+		elseif kind == "W" then
+			local names = {}
+			for _, r in ipairs(rec.r) do names[#names + 1] = esc(r.n) end
+			lines[#lines + 1] = L["SHARE_NEWS_WRITERS"]:format(#names > 0 and concat(names, ", ") or L["SHARE_NONE"])
+		else
+			lines[#lines + 1] = L["SHARE_NEWS_REMOVAL"]:format(rec.why and esc(rec.why) or L["SHARE_NONE"])
+		end
+	end
+	if #recs == 0 then lines[1] = L["SHARE_NOTHING_YET"] end
+	return lines, recs
+end
+Model.Add("news", { set = "news", feature = "bulletin", build = builders.news, title = "SHARE_NEWS",
+	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_NEWS",
+	visible = function() return ns.News ~= nil and ns.News.CanWrite() end })
 
 -- added after the sets above, under the recipes (SPEC-13 §8.3)
 Model.Add("addons", { set = "addons", feature = "census", build = builders.addons, order = 4, title = "SHARE_ADDONS",

@@ -32,13 +32,19 @@
 --          the Action Center rows, the notices, the row of "What I share") and the steps that follow (wishlist, shopping
 --          list, board, guild goals: the set `goals`, its page and `/accord goals`). It turns on no other switch; the rows of the Action Center also need `actions`.
 --          Off: nothing of it is shown, written, accepted or sent, and Request craft is the whisper of M3. On since M13.11.
+--   bulletin the M14 features (docs/roadmap/M14-board-polls.md, SPEC-18, ADR 0029): the board of announcements
+--          (M14.2: the data set `news` and its summary `bt`, the Announcements page of Home and `/accord news`, the
+--          New announcement window, the notice, the row of "What I share") and the steps that follow (MOTD history,
+--          polls, kudos). It turns on no other switch; without `actions` the notice is a chat line.
+--          Off: nothing of it is shown, written, accepted or sent. Off until M14.6.
 --   memberRecipes  one member's own recipe list in the Professions view (SPEC-06 §2.1). Off since 2026-11-27 (owner): a
 --          click on a member's profession shows the guild's recipes of that profession instead, and a crafter's row
 --          opens nothing. The code and its tests stay (the tests switch it on).
 local ADDON_NAME, ns = ...
 local ipairs = ipairs
 ns = ns or {}
-local Features = { season = true, raid = true, actions = true, groups = true, census = true, recruit = true, econ = true, memberRecipes = false }
+local Features = { season = true, raid = true, actions = true, groups = true, census = true, recruit = true, econ = true,
+	bulletin = false, memberRecipes = false }
 ns.Features, ns.modules = Features, ns.modules or {}
 ns.modules.Features = Features
 

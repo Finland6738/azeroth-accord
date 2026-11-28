@@ -146,6 +146,12 @@ local function fill(data, account, char)
 		end
 		guild.onboarding = data.onboarding   -- the welcome checklist of a new member (SPEC-16 §5), only here
 	end
+	if data.news and ns.Features and ns.Features.On("bulletin") then   -- the board of announcements (SPEC-18 §8)
+		data.sets.news = data.news
+		local read = {}
+		for id, rev in pairs(data.newsRead) do read[id] = rev end
+		guild.bulletin = { since = state.enteredAt - 30 * 86400, read = read }
+	end
 	if data.orders and ns.Features and ns.Features.On("econ") then   -- the craft orders (SPEC-17 §11)
 		data.sets.orders = data.orders
 		data.sets.wish = data.wish                   -- the wishlists (SPEC-17 §11)

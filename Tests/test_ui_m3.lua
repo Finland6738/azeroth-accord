@@ -37,7 +37,8 @@ local function newSeen() return { buttons = 0, chips = 0, fields = 0 } end
 
 describe("every view follows ui-style §9", function()
 	before_boot(function(M)
-		M.features = { season = true, raid = true, actions = true, groups = true, census = true, recruit = true, econ = true }
+		M.features = { season = true, raid = true, actions = true, groups = true, census = true, recruit = true, econ = true,
+			bulletin = true }
 	end)
 
 	local function demo()
@@ -120,6 +121,11 @@ describe("every view follows ui-style §9", function()
 			shopGuild = function() local d = A().ShoppingView:BuildGuildDialog() d:Open() return d end,
 			shopBank = function() A().ShoppingView:BankList() return A().ShoppingView.bankDialog end,
 			shopClear = function() return A().ShoppingView:ConfirmClear() end,
+			announce = function() return A().NewsView:OpenNew() end,
+			announceRemove = function()
+				local list = A().News:List()
+				return A().NewsView:OpenRemove(list[#list].id)
+			end,
 		}
 		for name, show in pairs(dialogs) do
 			local d = show()

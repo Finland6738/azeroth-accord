@@ -322,6 +322,8 @@ Il simulatore (`Tests/sim/sim.lua`) aggiunge uno scenario: **1000 membri**, tutt
 
 Nei giri misurati: 2000 `BHELLO` e 132 `DIGEST` (Windows), 2175 e 152 (Linux) in 30 minuti; circa 4 minuti e mezzo su Windows e un minuto e mezzo su Linux, 3–5 GB di memoria offline. Le due piattaforme fanno percorsi casuali diversi con lo stesso seme (le dimensioni dei pezzi compressi cambiano i tempi).
 
+**Da M14.2 il limite del `BHELLO` è 640 B** (sempre 3 pezzi, che ne portano circa 730; [SPEC-10 Q62](SPEC-10-risks-open-questions.md), applicata in attesa della risposta): con tutti i riepiloghi per tipo, compresi `mnb` dei mentori e `btb` di M14, un `BHELLO` di 1000 autori misura 537 B ([SPEC-18 §9.2](SPEC-18-board-polls-kudos.md#92-il-riepilogo-bt), `Tests/test_news.lua`). Nessun riepilogo esistente cambia forma.
+
 **Margine stretto sulla convergenza**: su Linux l'ultima scrittura si ripara 20 s prima del limite. È il caso previsto da [SPEC-02 §4](SPEC-02-network-protocol.md#4-sincronizzazione): un messaggio perso (1%) aspetta il `BHELLO` successivo di chi lo ha (15–20 minuti), e con i blocchi la riparazione passa dall'ufficiale designato, quindi a volte servono due periodi parziali. Il test non è cambiato; se un passo futuro lo fa fallire su questo punto, la scelta tra alzare il limite (con una nota in [SPEC-10](SPEC-10-risks-open-questions.md)) e accorciare la riparazione spetta al proprietario ([SPEC-10 R9](SPEC-10-risks-open-questions.md)).
 
 Se lo scenario non sta nei limiti, M7.7 cambia i parametri di questa sezione (soglia, blocchi, ritardi) e lo scrive qui; un limite si alza solo con una nota in [SPEC-10](SPEC-10-risks-open-questions.md).

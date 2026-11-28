@@ -453,3 +453,21 @@ describe("the switch census (M9.9) is off", function()
 		for _, v in ipairs(A().Shell:ViewList()) do truthy(v.id ~= "addons") end
 	end)
 end)
+
+describe("the switch of M14, as shipped (off until M14.6)", function()
+	-- the whole behaviour with the switch on and off is in the tests of M14.2-M14.5
+	it("is off: no command, view, sharing row or set", function()
+		eq(A().Features.bulletin, false)
+		falsy(A().Features.On("bulletin"))
+		falsy(A().Store.IsActive("news"))
+		Mock.Slash("/accord help")
+		local help = table.concat(Mock.PlainOutput(), " ")
+		falsy(help:find("/accord news", 1, true))
+		Mock.Slash("/accord news")
+		contains(table.concat(Mock.PlainOutput(), " "), "Unknown command 'news'")
+		for _, v in ipairs(A().Shell:ViewList()) do truthy(v.id ~= "news") end
+		falsy(A().Shell:OpenView("news"))
+		for _, section in ipairs(A().ShareModel.Describe()) do truthy(section.id ~= "news") end
+		eq(#Mock.errors, 0)
+	end)
+end)

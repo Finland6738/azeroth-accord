@@ -8,6 +8,7 @@ Scrivili nella casella della chat. `/acc` funziona ovunque funzioni `/accord`.
 |---|---|
 | `/accord` | Apre o chiude la finestra di Accord (devi essere in una gilda) |
 | `/accord inbox` | Apre il **Centro azioni**, l'elenco di ciò che ti aspetta (vedi [[Centro azioni|Action-Center-it]]) *(M9.2, dalla `v0.9.0`)* |
+| `/accord news` | Apre la pagina **Annunci** di Home (vedi [[Annunci|Announcements-it]]) *(M14.2; nascosto finché M14 non è completa)* |
 | `/accord groups` | Apre la vista **Gruppi**, il cercagruppi della gilda (vedi [[Gruppi|Groups-it]]) *(M9.7, dalla `v0.9.0`)* |
 | `/accord market` | Apre la vista **Mercato** con gli ordini di crafting, la lista dei desideri, la domanda di materiali e la bacheca compro/vendo (vedi [[Professioni e ricette|Professions-and-Recipes-it]]) *(M13.2, dalla `v0.13.0`)* |
 | `/accord shopping` | Apre la tua **lista della spesa** nella vista Professioni (vedi [[Professioni e ricette|Professions-and-Recipes-it]]) *(M13.4, dalla `v0.13.0`)* |

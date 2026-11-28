@@ -80,6 +80,7 @@ Data\Shopping.lua
 Data\Demand.lua
 Data\Board.lua
 Data\Goals.lua
+Data\News.lua
 Data\Digest.lua
 Data\GroupActivities.lua
 Data\Groups.lua
@@ -147,6 +148,7 @@ UI\OfficerNotes.lua
 UI\Trials.lua
 UI\Mentors.lua
 UI\Actions.lua
+UI\News.lua
 UI\Onboarding.lua
 UI\Toast.lua
 UI\GroupsModel.lua
