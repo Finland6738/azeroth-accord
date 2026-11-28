@@ -4,10 +4,13 @@
 -- panel's search box, how many), each with how many times, the pieces it makes, - / + and Remove; then the switch "Break
 -- down intermediate materials" and the chips Missing only, Count alts, Count mail; then one row per material: the icon and
 -- the name in its quality's colour, a ThinBar owned/needed, "12 / 40" in mono, "Missing 28" in err, the guild bank's
--- column (dimmed with age) and, with Auctionator, the price. At the bottom how many are missing, the estimated cost, and the
--- tonal buttons Ask the bank and Ask the guild (no filled button: the page concludes nothing). Only with the switch "econ".
+-- column (dimmed with age) and the price: Accord's own, from the game's auction house (Data/Prices.lua), dimmed when old,
+-- its age in the tooltip. At the bottom how many are missing, the estimated cost, and the tonal buttons Scan auction house
+-- (only while the auction house is open; the same button sits on the auction house window), Ask the bank and Ask the
+-- guild (no filled button: the page concludes nothing). Only with the switch "econ".
 --   View.CountText(r), View.MissingText(r), View.BankText(r), View.PriceText(r), View.SummaryText(result),
---   View.MaterialTip(r), View.GuildText(plan)        plain texts, tested offline
+--   View.MaterialTip(r), View.GuildText(plan), View.ScanTip()   plain texts, tested offline
+--   View:Scan()                                      the button: Prices:Scan(), then the outcome in the status line
 --   View:Add(recipe, n, line)                        "Add to list" (the catalogue calls it): true or false, why
 --   View:AskGuild() / View:ConfirmGuild()            the confirmation, then the wishlist written
 --   View:BankList() / View:Request(bankRow)          the Ask the bank list; Request prefills the bank request form
@@ -60,7 +63,7 @@ function View.SummaryText(result)
 	if #result.rows == 0 and #result.unknown == 0 then return L["SHOP_EMPTY"] end
 	parts[#parts + 1] = result.missingRows > 0 and L["SHOP_SUMMARY_MISSING"]:format(result.missingRows) or L["SHOP_SUMMARY_DONE"]
 	if result.pricesOn and result.priced > 0 then
-		local age = result.costAge and L["SHOP_COST_AGE"]:format(result.costAge) or ""
+		local age = result.costAt and L["SHOP_COST_AGE"]:format(ago(result.costAt)) or ""
 		parts[#parts + 1] = L["SHOP_COST"]:format(money(result.cost), age)
 	elseif not result.pricesOn then
 		parts[#parts + 1] = L["SHOP_NO_PRICES"]
@@ -106,11 +109,35 @@ function View.MaterialTip(r)
 		out[#out + 1] = { text = L["SHOP_TIP_GUILD"]:format(r.guildBank, ago(r.guildBankAt) or "?"), token = "text-3" }
 	end
 	if r.price then
-		out[#out + 1] = { text = L["SHOP_TIP_PRICE"]:format(money(r.price), r.priceAge or 0), token = "text-3" }
+		out[#out + 1] = { text = L["SHOP_TIP_PRICE"]:format(money(r.price), ago(r.priceAt) or "?"), token = "text-3" }
 	end
 	if r.broken > 0 then out[#out + 1] = { text = L["SHOP_TIP_BROKEN"]:format(r.broken), token = "text-3" } end
 	out[#out + 1] = { text = L["SHOP_TIP_MAIL_NOTE"], token = "text-3" }
 	return out
+end
+
+-- The tooltip of Scan auction house: what it does, the limit, the last full scan, why it waits.
+function View.ScanTip()
+	local P = ns.Prices
+	local out = { L["SHOP_SCAN"], { text = L["SHOP_SCAN_TIP"], token = "text-2" } }
+	local st = P:ScanState()
+	out[#out + 1] = { text = st.scan and L["SHOP_SCAN_LAST"]:format(ago(st.scan), st.count) or L["SHOP_SCAN_NEVER"],
+		token = "text-3" }
+	local _, why, left = P:CanScan()
+	if why == "closed" then out[#out + 1] = { text = L["SHOP_SCAN_CLOSED"], token = "text-3" }
+	elseif why == "wait" then out[#out + 1] = { text = L["SHOP_SCAN_WAIT"]:format(math.ceil(left / 60)), token = "text-3" }
+	elseif why == "scanning" then out[#out + 1] = { text = L["SHOP_SCAN_RUNNING"], token = "text-3" } end
+	return out
+end
+
+-- The status line after a scan's outcome (PRICES_SCAN), nil when there is nothing to say.
+function View.ScanStatus()
+	local st = ns.Prices:ScanState()
+	if st.scanning then return L["SHOP_SCAN_RUNNING"], "text-2" end
+	if st.result == "done" then return L["SHOP_SCAN_DONE"]:format(st.count), "ok" end
+	if st.result == "refused" then return L["SHOP_SCAN_REFUSED"], "warn" end
+	if st.result == "closed" then return L["SHOP_SCAN_STOPPED"], "warn" end
+	return nil
 end
 
 -- The confirmation of Ask the guild: what the guild will see.
@@ -160,6 +187,43 @@ function View:Add(recipe, n, line)
 end
 
 -- Opens the page.
+function View:Scan()
+	local ok, why = ns.Prices:Scan()
+	if ok then
+		View.status, View.statusToken = L["SHOP_SCAN_RUNNING"], "text-2"
+	elseif why == "wait" then
+		local _, _, wait = ns.Prices:CanScan()
+		View.status, View.statusToken = L["SHOP_SCAN_WAIT"]:format(math.ceil((wait or 0) / 60)), "warn"
+	elseif why == "closed" then
+		View.status, View.statusToken = L["SHOP_SCAN_CLOSED"], "warn"
+	elseif why == "refused" then
+		View.status, View.statusToken = L["SHOP_SCAN_REFUSED"], "warn"
+	end
+	View:RefreshScan()
+	if self.frame and self.frame:IsVisible() then self:Refresh() end
+	return ok, why
+end
+
+-- The button on the game's auction house window (AuctionHouseFrame, or AuctionFrame on an older interface [verify the
+-- name on Forever]): made once, the first time the auction house opens; nothing of the game's window is changed.
+function View:AttachAuction()
+	if self.auctionButton then return self.auctionButton end
+	local host = ns.Compat.Resolve("AuctionHouseFrame") or ns.Compat.Resolve("AuctionFrame")
+	if type(host) ~= "table" or type(host.GetObjectType) ~= "function" then return nil end
+	local b = Widgets.Button(host, { text = L["SHOP_SCAN"], style = "tonal", dense = true, width = 160,
+		onClick = function() View:Scan() end })
+	b:SetPoint("TOPRIGHT", host, "TOPRIGHT", -32, -30)
+	Widgets.Tooltip.Attach(b, function() return View.ScanTip() end, "BOTTOM")
+	self.auctionButton = b
+	return b
+end
+
+function View:RefreshScan()
+	local can = ns.Prices ~= nil and ns.Prices:CanScan() == true
+	if self.auctionButton then self.auctionButton:SetEnabled(can) end
+	if self.frame and self.frame.scan then self.frame.scan:SetEnabled(can) end
+end
+
 function View:Open()
 	if not View.Enabled() or not ns.Shell then return false end
 	return ns.Shell:OpenView("shopping") and true or false
@@ -482,13 +546,17 @@ function View:Build(f)
 		onClick = function() View:BankList() end })
 	f.askBank:SetPoint("RIGHT", f.askGuild, "LEFT", -8, 0)
 	Widgets.Tooltip.Attach(f.askBank, { L["SHOP_ASK_BANK"], L["SHOP_ASK_BANK_TIP"] }, "TOP")
+	f.scan = Widgets.Button(f, { text = L["SHOP_SCAN"], style = "tonal", dense = true, width = 160,
+		onClick = function() View:Scan() end })
+	f.scan:SetPoint("RIGHT", f.askBank, "LEFT", -8, 0)
+	Widgets.Tooltip.Attach(f.scan, function() return View.ScanTip() end, "TOP")
 	f.summary = Widgets.Text(f, "Small", "text-2", "LEFT")
 	f.summary:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 4, 30)
-	f.summary:SetPoint("RIGHT", f.askBank, "LEFT", -12, 0)
+	f.summary:SetPoint("RIGHT", f.scan, "LEFT", -12, 0)
 	f.summary:SetWordWrap(false)
 	f.status = Widgets.Text(f, "Small", "text-3", "LEFT")
 	f.status:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 4, 10)
-	f.status:SetPoint("RIGHT", f.askBank, "LEFT", -12, 0)
+	f.status:SetPoint("RIGHT", f.scan, "LEFT", -12, 0)
 	f.status:SetWordWrap(false)
 end
 
@@ -560,6 +628,7 @@ function View:Refresh()
 	local missing = result.missingRows > 0
 	f.askGuild:SetEnabled(missing and ns.GuildKey ~= nil and ns.GuildKey:Current() ~= nil)
 	f.askBank:SetEnabled(missing and ns.GuildKey ~= nil and ns.GuildKey:Current() ~= nil)
+	self:RefreshScan()
 end
 
 function View:SetSearch(text)
@@ -587,5 +656,14 @@ if ns.addon then
 			if View.frame and View.frame:IsVisible() then View:Refresh() end
 		end)
 		ns.Bus:On("GUILD_CHANGED", function() View.status, View.statusToken, View.plan = nil, nil, nil end)
+		ns.Bus:On("PRICES_SCAN", function()
+			if not View.Enabled() then return end
+			local st = ns.Prices:ScanState()
+			if st.open then View:AttachAuction() end
+			local text, token = View.ScanStatus()
+			if text then View.status, View.statusToken = text, token end
+			View:RefreshScan()
+			if View.frame and View.frame:IsVisible() then View:Refresh() end
+		end)
 	end
 end

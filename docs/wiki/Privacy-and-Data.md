@@ -64,7 +64,7 @@ Your **auctions** (the item, how many, the start, the minimum raise, the end, yo
 
 > **New in `v0.13.0`**. Nothing of it has been checked in the real game.
 
-Your **shopping list** and the **counts** of your bags, bank and mail (and those of your alts, read when each of them plays on this computer) stay **on this computer only**: they are never sent, never in a backup or an export, and *Clear guild data* leaves them. Only **Ask the guild** (the missing materials, into your wishlist) and **Ask the bank** (one bank request with a missing material) let anything out, and only what is missing. Auction prices are read from Auctionator, if you use it, when the page is drawn, and never saved or sent.
+Your **shopping list** and the **counts** of your bags, bank and mail (and those of your alts, read when each of them plays on this computer) stay **on this computer only**: they are never sent, never in a backup or an export, and *Clear guild data* leaves them. Only **Ask the guild** (the missing materials, into your wishlist) and **Ask the bank** (one bank request with a missing material) let anything out, and only what is missing. The **auction prices** are Accord's own: read from the game's auction house when you press **Scan auction house** (and from the results you browse there), kept **on this computer only**, for each realm and faction, each with the time it was seen. They are never sent, never in a backup or an export, and the guild never sees them. Accord needs no other addon for them, and never buys, bids or posts at the auction house.
 
 ## Kudos
 

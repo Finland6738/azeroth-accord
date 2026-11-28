@@ -56,7 +56,10 @@
 --                                                     it is computed from), M13.3.
 --   INVENTORY_CHANGED(guid)                           Data/Inventory.lua; the bags, bank or mail of a character of this
 --                                                     account were read and changed, M13.4 (M17 listens too).
---   PRICES_CHANGED()                                  Data/Prices.lua; Auctionator's price database changed, M13.4.
+--   PRICES_CHANGED()                                  Data/Prices.lua; Accord's own auction prices were written (a full
+--                                                     scan read, or results the player browsed), M13.4.
+--   PRICES_SCAN()                                     Data/Prices.lua; the auction house opened or closed, or a full scan
+--                                                     started, was refused or ended, M13.4.
 --   SHOPPING_CHANGED()                                Data/Shopping.lua; the shopping list or what it is computed from
 --                                                     changed (0.2 s after), M13.4.
 --   BOARD_CHANGED(id)                                 Data/Board.lua; a post of the buy and sell board or an answer to it

@@ -1,8 +1,9 @@
 -- The shopping list (M13.4; SPEC-17 §5; ECO-01, ECO-05, ECO-06; SPEC-10 Q44, Q46): recipes and quantities, private and
 -- per account; owned/needed from the inventory (bags, bank, an alt); the breakdown of intermediates changes the totals,
 -- only for the missing part, 4 levels, no cycle; Ask the guild writes only the missing materials; Ask the bank prefills a
--- request with only what is missing and the bank shows; prices from a fake Auctionator, without it, with an API that
--- errors; live updates; the page; nothing moves items or gold; the switch "econ".
+-- request with only what is missing and the bank shows; Accord's own prices from a fake auction house (Tests/mock/
+-- 83_auctionhouse.lua): the full scan the player starts, one per 15 minutes, the fallback to what is browsed, nothing
+-- bought, bid or posted; live updates; the page; nothing moves items or gold; the switch "econ".
 local function A() return AzerothAccord end
 local function SH() return AzerothAccord.Shopping end
 local function R() return AzerothAccord.Reagents end
@@ -273,55 +274,156 @@ describe("Ask the guild and Ask the bank (SPEC-17 §5.8)", function()
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
-describe("prices from Auctionator (SPEC-17 §5.7)", function()
+describe("Accord's own auction prices (SPEC-17 §5.7)", function()
 	before_boot(setup())
 
-	local function auctionator(v1)
-		local get = C_AddOns.IsAddOnLoaded
-		C_AddOns.IsAddOnLoaded = function(name) if name == "Auctionator" then return true, true end return get(name) end
-		Auctionator = { API = { v1 = v1 } }
+	local function P() return A().Prices end
+	local function tipText(r)
+		local text = {}
+		for _, line in ipairs(V().MaterialTip(r)) do text[#text + 1] = type(line) == "table" and line.text or line end
+		return table.concat(text, "\n")
+	end
+	local function house()
+		Mock.auction.rows = { { LINEN, 20, 3000 }, { LINEN, 5, 1000 }, { LINEN, 1, 0 }, { SILK, 1, 2000 },
+			{ SILK, 10, 25000 }, { THREAD, 0, 500 } }
 	end
 
-	it("reads the price and its age, and sums the missing ones", function()
+	it("a full scan the player starts keeps the lowest buyout per unit, with its age, on this computer", function()
 		ready()
-		local callback
-		auctionator({
-			GetAuctionPriceByItemID = function(caller, item)
-				eq(caller, "Azeroth Accord")
-				return ({ [LINEN] = 150, [SILK] = 2000 })[item]
-			end,
-			GetAuctionAgeByItemID = function(_, item) return item == SILK and 9 or 1 end,
-			RegisterForDBUpdate = function(_, fn) callback = fn end,
-		})
+		house()
 		SH():Add(BANDAGE_R, 5); SH():Add(BOLT_R, 3)
+		local sent = #Mock.chat.sent
+		Mock.auction.Open()
+		Mock.Advance(5)
+		eq(#Mock.auction.asked, 0, "opening the auction house asks nothing")
+		V():Open(); Mock.Advance(1)
+		local f = V().frame
+		truthy(f.scan:IsEnabled())
+		f.scan:Click()
+		eq(#Mock.auction.asked, 1)
+		Mock.Advance(2)
+		eq(P():ScanState().result, "done")
 		local result = SH():Compute()
 		local r = rows(result)
-		eq(r[LINEN].price, 150); eq(r[SILK].priceAge, 9)
-		eq(result.cost, 6 * 150 + 2 * 2000); eq(result.costAge, 9)
+		eq(r[LINEN].price, 150, "3000 for 20: 150 each, the lowest")
+		eq(r[SILK].price, 2000)
+		isNil(P():Get(THREAD), "a row of no units is skipped")
+		eq(r[LINEN].priceAge, 0)
+		eq(result.cost, 6 * 150 + 2 * 2000)
+		truthy(result.costAt)
 		matches(V().SummaryText(result), "auction prices")
-		local fired = 0
-		A().Bus:On("PRICES_CHANGED", function() fired = fired + 1 end)
-		callback()
-		eq(fired, 1)
-		matches(table.concat(A().Prices:DebugLines(), ""), "level 1")
+		matches(tipText(r[LINEN]), "Auction price")
+		matches(f.status:GetText(), "2 prices kept")
+		truthy(A().Config.db.account.prices.by[P().Key()], "kept per realm and faction")
+		eq(#Mock.chat.sent, sent, "nothing is sent")
+		Mock.Reload()
+		eq(rows()[LINEN].price, 150, "kept across a /reload")
+		Mock.Advance(3 * DAY)
+		local again = rows()
+		eq(again[LINEN].priceAge, 3)
+		matches(tipText(again[LINEN]), "3 d ago")
+		matches(table.concat(P():DebugLines(), ""), "Prices %(own%): 2 here")
+		eq(#Mock.errors, 0)
 	end)
 
-	it("without Auctionator there is no price and one line says so", function()
+	it("one full scan per 15 minutes, across a /reload; never while the auction house is closed", function()
 		ready()
-		Auctionator = nil
+		house()
+		falsy(P():CanScan())
+		eq(select(2, P():CanScan()), "closed")
+		Mock.auction.Open()
+		truthy(P():Scan())
+		Mock.Advance(2)
+		local ok, why = P():Scan()
+		falsy(ok); eq(why, "wait")
+		matches(table.concat((function()
+			local t = {}
+			for _, l in ipairs(V().ScanTip()) do t[#t + 1] = type(l) == "table" and l.text or l end
+			return t
+		end)(), "\n"), "allowed in 15 min")
+		Mock.Reload()
+		Mock.auction.Open()
+		eq(select(2, P():CanScan()), "wait", "the time of the last scan is saved")
+		Mock.Advance(P().SCAN_EVERY)
+		truthy(P():Scan())
+		eq(#Mock.auction.asked, 2)
+		Mock.auction.Close()
+		eq(select(2, P():CanScan()), "closed")
+	end)
+
+	it("a refused scan falls back to what the player browses and the commodity results", function()
+		ready()
+		house()
+		SH():Add(BANDAGE_R, 5)
+		Mock.auction.OtherAddonScanned()
+		Mock.auction.Open()
+		V():Open(); Mock.Advance(1)
+		truthy(P():Scan())
+		Mock.Advance(P().TIMEOUT + 1)
+		eq(P():ScanState().result, "refused")
+		matches(V().frame.status:GetText(), "another addon")
+		isNil(rows()[LINEN].price)
+		Mock.auction.browse = { { LINEN, 140 }, { SILK, 0 } }
+		Mock.auction.Browse()
+		eq(P():Get(LINEN), 140)
+		isNil(P():Get(SILK), "a price of 0 is no price")
+		Mock.auction.commodities[SILK] = { { 1900, 5 }, { 1800, 2 } }
+		Mock.auction.Commodity(SILK)
+		eq(P():Get(SILK), 1800)
+		Mock.Advance(1)
+		eq(rows()[LINEN].price, 140)
+		eq(#Mock.errors, 0)
+	end)
+
+	it("closing the auction house during a scan keeps nothing", function()
+		ready()
+		P().BATCH = 1
+		Mock.auction.rows = {}
+		for i = 1, 30 do Mock.auction.rows[i] = { LINEN, 1, 100 + i } end
+		Mock.auction.Open()
+		truthy(P():Scan())
+		Mock.Advance(1.15)
+		eq(P():ScanState().scanning, "reading")
+		Mock.auction.Close()
+		Mock.Advance(5)
+		eq(P():ScanState().result, "closed")
+		isNil(P():Get(LINEN))
+		P().BATCH = 500
+	end)
+
+	it("the button on the auction house window; without any price one line says so", function()
+		ready()
+		house()
 		SH():Add(BANDAGE_R, 5)
 		local result = SH():Compute()
+		eq(P():Level(), 0)
 		isNil(rows(result)[LINEN].price)
-		eq(A().Prices:Level(), 0)
-		matches(V().SummaryText(result), "Install Auctionator")
+		matches(V().SummaryText(result), "Scan the auction house")
+		Mock.auction.Open()
+		local b = V().auctionButton
+		truthy(b, "made when the auction house opens")
+		eq(b:GetParent(), AuctionHouseFrame)
+		truthy(b:IsEnabled())
+		b:Click()
+		eq(#Mock.auction.asked, 1)
+		falsy(b:IsEnabled(), "off while the scan runs and for 15 minutes")
+		Mock.Advance(2)
+		eq(P():Level(), 1)
 	end)
 
-	it("an API that errors drops to level 0 for the session, without errors on screen", function()
+	it("never buys, bids, posts or cancels (ECO-01)", function()
 		ready()
-		auctionator({ GetAuctionPriceByItemID = function() error("boom") end })
-		SH():Add(BANDAGE_R, 5)
-		isNil(rows()[LINEN].price)
-		eq(A().Prices:Level(), 0)
+		house()
+		Mock.auction.browse = { { LINEN, 140 } }
+		Mock.auction.commodities[SILK] = { { 1900, 5 } }
+		Mock.auction.Open()
+		V():Open(); Mock.Advance(1)
+		V().frame.scan:Click()
+		Mock.Advance(2)
+		Mock.auction.Browse(); Mock.auction.Commodity(SILK)
+		Mock.auction.Close()
+		Mock.Advance(1)
+		eq(#Mock.auction.moves, 0, table.concat(Mock.auction.moves, ", "))
 		eq(#Mock.errors, 0)
 	end)
 end)
@@ -414,5 +516,9 @@ describe("the switch econ off", function()
 		falsy(A().Shell.selected == "shopping")
 		eq(#SH():Compute().rows, 0)
 		eq(A().Prices:Level(), 0)
+		Mock.auction.Open()
+		local ok, why = A().Prices:Scan()
+		falsy(ok); eq(why, "off")
+		eq(#Mock.auction.asked, 0)
 	end)
 end)

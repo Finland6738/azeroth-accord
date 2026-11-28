@@ -800,7 +800,7 @@ function DemoData.Build(now)
 	-- place only while the switch `census` is on. { folder, how many of ten have it, title, newer version, older one }.
 	do
 		local ADDONS = {
-			{ "AzerothAccord", 10, "Azeroth Accord", "0.9.0", "0.8.0" }, { "Auctionator", 4, nil, "10.2", "10.1" },
+			{ "AzerothAccord", 10, "Azeroth Accord", "0.9.0", "0.8.0" }, { "Details", 4, "Details! Damage Meter", "10.2", "10.1" },
 			{ "Bagnon", 5, nil, "2.13", "2.12" }, { "BigWigs", 3, "BigWigs Bossmods", "v320", "v318" },
 			{ "DBM-Core", 6, "Deadly Boss Mods", "11.0.2", "11.0.1" }, { "Gargul", 3, nil, "7.1", "7.0" },
 			{ "Leatrix_Plus", 2, "Leatrix Plus", "4.0" }, { "Questie", 8, nil, "9.1.0", "9.0.3" },

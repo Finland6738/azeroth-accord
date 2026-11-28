@@ -74,7 +74,7 @@ After an analysis of OneForAll (a WoW Forever addon), the owner decided:
 - Spec: SPEC-21; ui-style §9
 - Scope:
   - in the **Professions** tab, a **Levelling** page with the profession chooser, the route as a list of steps (skill range, recipe, how many crafts) and, for each step, its materials as **owned/needed** bars from the M13.4 counts (bags, bank, alts, mail; the guild bank apart);
-  - prices only from Accord itself, if SPEC-10 Q76 brings them back (never from Auctionator);
+  - prices from Accord's own auction prices (`Data/Prices.lua`: the player's auction house scan and what they browse, SPEC-17 §5.7, SPEC-10 Q76), never from another addon;
   - **Missing to the shopping list**.
 - Done when:
   - [ ] Each step shows owned/needed that matches the counts of M13.4; the missing materials reach the shopping list.

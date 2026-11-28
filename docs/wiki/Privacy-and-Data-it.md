@@ -64,7 +64,7 @@ Le tue **aste** (l'oggetto, quanti, la partenza, il rilancio minimo, la fine, la
 
 > **Novità della `v0.13.0`**. Nulla è stato verificato nel gioco vero.
 
-La tua **lista della spesa** e i **conteggi** di borse, banca e posta (e quelli dei tuoi alt, letti quando ognuno gioca su questo computer) restano **solo su questo computer**: non si mandano mai, non entrano in un backup né in un'esportazione, e *Cancella i dati della gilda* non li tocca. Solo **Chiedi alla gilda** (i materiali mancanti, nella tua lista dei desideri) e **Chiedi alla banca** (una richiesta alla banca con un materiale mancante) fanno uscire qualcosa, e solo ciò che manca. I prezzi d'asta si leggono da Auctionator, se lo usi, quando la pagina si disegna, e non si salvano né si mandano.
+La tua **lista della spesa** e i **conteggi** di borse, banca e posta (e quelli dei tuoi alt, letti quando ognuno gioca su questo computer) restano **solo su questo computer**: non si mandano mai, non entrano in un backup né in un'esportazione, e *Cancella i dati della gilda* non li tocca. Solo **Chiedi alla gilda** (i materiali mancanti, nella tua lista dei desideri) e **Chiedi alla banca** (una richiesta alla banca con un materiale mancante) fanno uscire qualcosa, e solo ciò che manca. I **prezzi d'asta** sono di Accord: letti dalla casa d'aste del gioco quando premi **Scansiona l'asta** (e dai risultati che sfogli lì), tenuti **solo su questo computer**, per ogni reame e fazione, ognuno con l'ora in cui è stato visto. Non si mandano mai, non entrano in un backup né in un'esportazione, e la gilda non li vede. Accord non ha bisogno di nessun altro addon per averli, e non compra, non offre e non mette mai nulla all'asta.
 
 ## I kudos
 

@@ -594,11 +594,14 @@ end
 Model.Add("goals", { set = "goals", feature = "econ", officersOnly = true, build = builders.goals, title = "SHARE_GOALS",
 	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_GOALS" })
 
--- the inventory counts and the shopping list (M13.4, SPEC-17 §11): listed to say that they stay on this computer
+-- the inventory counts, the shopping list and Accord's own auction prices (M13.4, SPEC-17 §11): listed to say that they
+-- stay on this computer
 Model.Add("inventory", { feature = "econ", title = "SHARE_INVENTORY", to = "SHARE_TO_LOCAL", when = "SHARE_WHEN_NEVER",
 	build = function() return { L["SHARE_INVENTORY_TEXT"] }, {} end })
 Model.Add("shopping", { feature = "econ", title = "SHARE_SHOPPING", to = "SHARE_TO_LOCAL", when = "SHARE_WHEN_NEVER",
 	build = function() return { L["SHARE_SHOPPING_TEXT"] }, {} end })
+Model.Add("prices", { feature = "econ", title = "SHARE_PRICES", to = "SHARE_TO_LOCAL", when = "SHARE_WHEN_NEVER",
+	build = function() return { L["SHARE_PRICES_TEXT"] }, {} end })
 
 -- the announcements this character wrote (M14.2, SPEC-18 §8), for the writers of the board
 builders.news = function(guid)

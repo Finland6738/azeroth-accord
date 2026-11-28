@@ -9,8 +9,9 @@
 --   Shopping:List(), :Add(recipe, n, line), :Set(recipe, n), :Remove(recipe), :Clear()
 --   Shopping:SetBreakdown(on), :SetOption(key, on)  (alts, mail, missingOnly), :Options()
 --   Shopping:Compute() -> { rows = { { item, need, owned, missing, broken, intermediate, count = Inventory:Count(...),
---       guildBank, guildBankAt, price, priceAge, depth } } (missing first, then by name), unknown = { recipe ids the game
---       gave no materials for }, missingRows, cost (copper of the missing ones with a price), costAge, priced }
+--       guildBank, guildBankAt, price, priceAge, priceAt, depth } } (missing first, then by name), unknown = { recipe ids
+--       the game gave no materials for }, missingRows, cost (copper of the missing ones with a price), costAge, costAt
+--       (the oldest of those prices: Accord's own, Data/Prices.lua), priced, pricesOn }
 --     Breakdown on: an intermediate (a material a cached recipe makes, Reagents:MakerOf) is replaced, for its MISSING part
 --     only, by the materials of its recipe, ceil(missing / made) times, up to DEPTH levels, never through an item already
 --     on its own branch. The intermediate's row stays, with `broken` = how many were broken down.
@@ -269,11 +270,12 @@ function Shop:Compute()
 		r.name = itemName(r.item)
 		if r.missing > 0 then out.missingRows = out.missingRows + 1 end
 		if priced then
-			r.price, r.priceAge = P:Get(r.item)
+			r.price, r.priceAge, r.priceAt = P:Get(r.item)
 			if r.price and r.missing > 0 then
 				out.cost = out.cost + r.price * r.missing
 				out.priced = out.priced + 1
 				if r.priceAge and (out.costAge == nil or r.priceAge > out.costAge) then out.costAge = r.priceAge end
+				if r.priceAt and (out.costAt == nil or r.priceAt < out.costAt) then out.costAt = r.priceAt end
 			end
 		end
 		if not (o.missingOnly and r.missing == 0 and r.broken == 0) then out.rows[#out.rows + 1] = r end

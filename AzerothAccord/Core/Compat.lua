@@ -1209,6 +1209,63 @@ function Mail.MaxAttachments()
 end
 
 ---------------------------------------------------------------------------------------------------------------------
+-- The game's auction house, read only (Accord's own prices, SPEC-17 §5.7; ECO-01, ECO-06)
+---------------------------------------------------------------------------------------------------------------------
+-- C_AuctionHouse of the Forever dump (system AuctionHouse): the full scan (ReplicateItems, GetNumReplicateItems,
+-- GetReplicateItemInfo) and the results the player already looks at (GetBrowseResults, GetNumCommoditySearchResults,
+-- GetCommoditySearchResultInfo). Nothing here buys, bids, posts or cancels: those functions are never named.
+local AuctionHouse = {}
+Compat.AuctionHouse = AuctionHouse
+
+-- Asks the server for the whole auction house (one per 15 minutes for every addon, while it is open): the state of the
+-- call; REPLICATE_ITEM_LIST_UPDATE comes when the list is there. The refusal is silent [verify on Forever].
+function AuctionHouse.Replicate()
+	local _, state = first("C_AuctionHouse.ReplicateItems")
+	return state
+end
+
+function AuctionHouse.NumReplicate()
+	return num((first("C_AuctionHouse.GetNumReplicateItems"))) or 0
+end
+
+-- itemID, count, buyout (copper of the whole auction, 0 for a bid-only one) of the replicate row `index` (0-based, as
+-- the game counts them [verify]), or nil.
+function AuctionHouse.ReplicateRow(index)
+	local v = readable("C_AuctionHouse.GetReplicateItemInfo", index)
+	if not v then return nil end
+	local id, count, buyout = num(v[17]), num(v[3]), num(v[10])
+	if not id or not count or not buyout then return nil end
+	return id, count, buyout
+end
+
+-- The browse results: { { itemID, minPrice } } (minPrice in copper per unit [verify for items that are not
+-- commodities]), an empty list when the client gives none.
+function AuctionHouse.BrowseRows()
+	local out = {}
+	local list = first("C_AuctionHouse.GetBrowseResults")
+	if type(list) ~= "table" then return out end
+	for _, r in ipairs(list) do
+		local key = type(r) == "table" and r.itemKey or nil
+		local id, price = type(key) == "table" and num(key.itemID) or nil, num(r and r.minPrice)
+		if id and price then out[#out + 1] = { itemID = id, minPrice = price } end
+	end
+	return out
+end
+
+-- The lowest unit price among the commodity results of `itemID`, nil when there is none.
+function AuctionHouse.CommodityLowest(itemID)
+	if not num(itemID) then return nil end
+	local n = num((first("C_AuctionHouse.GetNumCommoditySearchResults", itemID))) or 0
+	local low
+	for i = 1, min(n, 200) do
+		local r = first("C_AuctionHouse.GetCommoditySearchResultInfo", itemID, i)
+		local unit = type(r) == "table" and num(r.unitPrice) or nil
+		if unit and unit > 0 and (low == nil or unit < low) then low = unit end
+	end
+	return low
+end
+
+---------------------------------------------------------------------------------------------------------------------
 -- Chat restrictions (SPEC-02 §5)
 ---------------------------------------------------------------------------------------------------------------------
 local Chat = {}

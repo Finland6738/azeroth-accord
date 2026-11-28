@@ -89,13 +89,21 @@ The addon asks the game for a recipe's materials and never guesses them. If a li
 
 The **Shopping list** is a page of **Professions**; in the guild recipes, **Shopping list** opens it too, and every recipe has **Add to list** (one more at each click; you do not need to know the recipe). On the page you can also add from a profession and its recipes (the search box filters them), choose **how many times** to craft each recipe (1 to 999; a recipe that makes several pieces says how many come out), use **-**, **+** and **Remove**, or **Clear list**. Up to 50 recipes, of any profession. The list belongs to your computer: every character on it sees the same list.
 
-Accord adds up the materials the game gives for those recipes, one row per material: a bar of **owned / needed**, the numbers (`12 / 40`), what is **missing**, how many the **guild bank** showed at its last visit, and the auction **price** if you use Auctionator. Missing materials come first. Point at a row to see where you have them, each with its age: your bags, your bank, your mail, and your **alts** on the same realm and faction (as Accord last saw them on this computer; an alt that never opened its bank with Accord says *never read*). The guild bank is never added to what you own.
+Accord adds up the materials the game gives for those recipes, one row per material: a bar of **owned / needed**, the numbers (`12 / 40`), what is **missing**, how many the **guild bank** showed at its last visit, and the auction **price** (Accord's own, see below). Missing materials come first. Point at a row to see where you have them, each with its age: your bags, your bank, your mail, and your **alts** on the same realm and faction (as Accord last saw them on this computer; an alt that never opened its bank with Accord says *never read*). The guild bank is never added to what you own.
 
 - **Break down intermediate materials**: a material that a recipe makes (a bolt of silk cloth) is replaced by what it is made of, only for the part you do not own yet. The bolt's row stays, dimmed, with "1 owned, 5 broken down".
 - **Missing only**, **Count alts** and **Count mail** change what is shown and counted. Mail is read when you open the mailbox; cash on delivery does not count, and items you mail to an alt count once that alt opens its mailbox.
 - The list **updates while you loot and buy**.
 - **Ask the guild** puts the missing materials in your [wishlist](#wishlist), after a window that shows exactly what the guild will see.
 - **Ask the bank** lists the missing materials the guild bank shows; **Request** opens the bank's request form already filled in with the item, the amount you miss (no more than the bank shows) and the reason "Shopping list: ...". You check it and press *Send request*, one request at a time.
+
+**Auction prices** are Accord's own, with no other addon:
+
+- With the game's auction house open, press **Scan auction house** (at the bottom of the shopping list, or the same button on the auction house window). Accord reads every auction once and keeps the **lowest buyout per unit** of each item. It never scans by itself: opening the auction house asks nothing.
+- The game allows **one full scan every 15 minutes, for all addons together**. Right after a scan the button is off, and its tooltip says how many minutes are left. If another addon has just scanned, the game sends nothing and the page says so in one line.
+- The results you **browse** or search at the auction house also give prices, newer than the last scan; that is how prices come when a full scan is refused.
+- Each price has its age: the tooltip of a material says *seen 3 h ago*, the total says how old its oldest price is, and a price older than 7 days is dimmed. Without any price the page says *Scan the auction house to see prices*.
+- Prices stay on this computer, for each realm and faction, and are never sent. Accord never buys, bids or posts.
 
 Nothing of the list or of your counts leaves your computer until you press one of those two buttons, and then only what is missing. Accord never buys, mails or moves anything. If a line says the materials of some recipes are unknown, open that profession once with any character of this computer.
 

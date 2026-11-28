@@ -43,7 +43,7 @@ The addon never moves gold or items. Release: `v0.13.0`.
   - the player picks recipes from the profession's whole list (the recipe catalogue) and how many of each; Accord sums their materials, read from the game (`C_TradeSkillUI.GetRecipeSchematic`);
   - an on/off switch breaks **intermediate materials** down into raw ones (a bolt of cloth into cloth);
   - every material shows **owned/needed** with a bar and what is missing, owned being the sum of: the bags, the bank, the player's **alts** (Accord keeps each character's bags and bank at logout, on this computer only), and the **mail** (read when the mailbox opens, if the game gives it reliably); the **guild bank** has a column of its own (Accord's snapshot, M5);
-  - **prices** from Auctionator when it is installed, read-only through its public API like FDCP (ADR 0022), never required;
+  - **prices** first from a price addon's public API when it was installed; since 2026-11-28 Accord's own (owner, SPEC-10 Q76): the player's *Scan auction house* with the game's auction house open (`C_AuctionHouse.ReplicateItems`, one full scan per 15 minutes), the lowest buyout per unit, the browsed and commodity results as the fallback, kept on this computer only per realm and faction; no other addon (fix `fix/own-auction-prices`, SPEC-17 §5.7);
   - **Ask the guild** publishes the missing materials as the player's wishlist (M13.3); **Ask the bank** prefills a guild-bank request (M5, M8.7) with the missing materials only;
   - the list is private until one of those buttons; it updates while the player loots and buys.
 - Done when:
