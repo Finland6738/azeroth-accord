@@ -607,14 +607,14 @@ describe("the rail and the pages (SPEC-04 §2, ui-style.md §9.11, M13.7)", func
 		eq(Shell().content.bar.searchField:GetText(), "set by a view")
 	end)
 
-	-- The map of ui-style §9.11 with the switches as they ship (econ off: no Market, Orders, Shopping list).
+	-- The map of ui-style §9.11 with the switches as they ship (all on).
 	local MAP = {
 		home = { "actions:inbox", "actions:notices" },
 		guild = { "roster", "reputation", "mentors", "addons" },
 		raid = { "season", "events", "raid", "availability" },
 		groups = { "groups:list", "groups:form", "groups:mine", "rallies" },
-		professions = { "professions" },
-		economy = { "bank" },
+		professions = { "professions", "orders", "shopping" },
+		economy = { "bank", "market", "goals" },
 		community = { "handbook" },
 		settings = { "settings:settings", "settings:share", "settings:info" },
 	}

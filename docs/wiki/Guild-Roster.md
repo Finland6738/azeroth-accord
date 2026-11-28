@@ -31,6 +31,8 @@ Click a row to open the **member card**. In the Accord window it opens as a **de
 
 *Design previews, not screenshots: drawn from the addon's own layout and texts with invented characters and items, because the addon has not been run in the game yet ([all previews](https://github.com/Finland6738/azeroth-accord/blob/main/docs/specs/mockups/previews/README.md)).*
 
+From `v0.13.0` the card also has a **Market** section with that player's open [[craft orders|Professions-and-Recipes]] (as buyer and as crafter; a click opens the order), wishes and board posts.
+
 ## Characters of the same account
 
 On your own characters the card offers **[Make this my main]**. The card lists **all the characters of the same Battle.net account on the realm**, also those outside the guild, for every member who uses the addon. *By account* in the table, on by default, shows one row per player with the alts underneath (click **+** to show them).

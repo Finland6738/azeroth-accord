@@ -80,7 +80,7 @@ In the **Requests** mode of the Bank view you can:
 
 ## Guild goals
 
-> **Coming with milestone M13, hidden until M13 is complete** (the check of M13.11): the released addon does not show any of this yet, and nothing below has been tried in the real game.
+> **New in `v0.13.0`**. Nothing of it has been checked in the real game.
 
 **Goals** is a page of **Economy** (`/accord goals`): collective targets in materials or gold, such as "500 linen for the guild bags". Officers and the Guild Master press **New goal**: items (a pasted link, a number, or the name of an item your game knows) or gold, how many, for how many days (30 unless you say otherwise, 180 at most), a title and a note. A guild can have at most 5 open goals. **Edit** changes the title, the note and moves the end later (never earlier); what is collected and the target do not change. **Cancel goal** asks for a second click (**Confirm**).
 

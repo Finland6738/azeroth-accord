@@ -8,7 +8,7 @@
 
 La vista **Professioni** (`/accord professions`, o l'icona **Professioni** della barra di navigazione, pagina **Ricette**) si apre sulle **ricette della gilda**: scegli una professione nell'elenco sopra la tabella e vedi **tutte le ricette di quella professione**, imparate da qualcuno della gilda o no. Ogni riga ha l'icona e il nome della ricetta (nella lingua del tuo gioco) e **quanti personaggi della gilda possono crearla** ("2 possono crearlo", o "ancora nessuno"). Le ricette sono ordinate per nome. WoW Forever non dice agli addon il livello di abilità che una ricetta richiede, quindi la vista non lo mostra.
 
-- **Clicca una ricetta** per vedere **chi può crearla**, subito sotto: prima i personaggi online, gli alt di uno stesso giocatore insieme, con **Chiedi di crearlo** accanto a chi è online. Un altro clic la chiude.
+- **Clicca una ricetta** per vedere **chi può crearla**, subito sotto: prima i personaggi online, gli alt di uno stesso giocatore insieme, con **Chiedi di crearlo** accanto a ognuno (fino alla `v0.12.0` solo accanto a chi è online). Un altro clic la chiude.
 - **Clicca la professione di un membro** nella tabella del Roster o nella scheda del membro: questo elenco si apre su quella professione. Per ora un clic su un personaggio sotto una ricetta non apre nulla (l'elenco del singolo membro è spento, vedi sotto).
 - Il secondo elenco sopra la tabella parte su *Qualcuno può crearla*: all'inizio vedi solo le ricette che qualcuno della gilda sa creare. Scegli *Tutte le ricette* per vedere tutta la professione, oppure *Nessuno può ancora crearla*, o le ricette che conosci o non conosci. Ogni professione che scegli riparte da *Qualcuno può crearla*, e un clic sulla scheda **Ricette** riporta sempre a questo elenco con il menu delle professioni. La casella di ricerca filtra per nome.
 - Passa il mouse su una ricetta per vedere il suggerimento del gioco, subito accanto al nome.
@@ -46,13 +46,15 @@ Apri la vista **Professioni** (`/accord professions`, o la pagina **Ricette** de
 
 ## Chiedi di crearlo
 
+> **Dalla `v0.13.0`** il pulsante si vede per ogni personaggio di un altro giocatore che sa creare la ricetta, online o no, e apre la finestra **Nuovo ordine** degli [ordini di crafting](#gli-ordini-di-crafting); lì *Sussurra anche a* scrive il sussurro descritto qui sotto. Quello che segue è il funzionamento fino alla `v0.12.0`.
+
 Accanto a ogni ricetta di un membro **online** (nel suo elenco, o sotto una ricetta della gilda) c'è un pulsante **Chiedi di crearlo**. Apre la casella della chat con un sussurro a quel membro già scritto, con il link della ricetta: *"Ciao! Potresti creare [ricetta] per me? Grazie!"*. **Azeroth Accord non lo invia mai**: lo leggi, lo cambi se vuoi e premi Invio. Il pulsante non si vede per i membri offline (un sussurro non li raggiungerebbe), per le tue ricette e sulla riga di intestazione di una ricetta. Dalla `v0.9.0` il [[Centro azioni|Action-Center-it]] tiene un promemoria della richiesta per 7 giorni, solo sul tuo computer.
 
 ## Gli ordini di crafting
 
-> **In arrivo con la milestone M13, nascosti finché M13 non è completa**: l'addon pubblicato non mostra ancora niente di tutto questo, e nulla di ciò che segue è stato provato nel gioco vero.
+> **Novità della `v0.13.0`**. Nulla è stato verificato nel gioco vero.
 
-**Chiedi di crearlo** (*Request craft*) aprirà la finestra **Nuovo ordine** invece del solo sussurro: scegli l'artigiano (anche offline: vedrà l'ordine al prossimo accesso), quanti, chi porta i materiali, un prezzo a parole tue, una nota e, se vuoi, il giorno entro cui ti serve. *Sussurra anche a* tiene il messaggio di prima, spento di predefinito. L'ordine lo vede tutta la gilda.
+**Chiedi di crearlo** (*Request craft*) apre la finestra **Nuovo ordine** invece del solo sussurro: scegli l'artigiano (anche offline: vedrà l'ordine al prossimo accesso), quanti, chi porta i materiali, un prezzo a parole tue, una nota e, se vuoi, il giorno entro cui ti serve. *Sussurra anche a* tiene il messaggio di prima, spento di predefinito. L'ordine lo vede tutta la gilda.
 
 La pagina **Ordini** di **Professioni** (una modalità della vista Mercato prima di M13.7) elenca gli ordini, *Per me*, *I miei* o *Tutti*, e a richiesta anche i chiusi. Un ordine passa per **richiesto, accettato, in lavorazione, pronto, consegnato**, oppure finisce **annullato**:
 
@@ -67,7 +69,7 @@ Un ordine che nessuno accetta scade dopo 14 giorni; uno con un giorno "entro", 7
 
 ## La lista dei desideri
 
-> **In arrivo con la milestone M13, nascosta finché M13 non è completa**: l'addon rilasciato non mostra ancora nulla di questo, e quanto segue non è stato provato nel gioco.
+> **Novità della `v0.13.0`**. Nulla è stato verificato nel gioco vero.
 
 Nella vista **Mercato** (`/accord market`, una pagina di **Economia**), *Desideri* nel suo menu **Mostra** raccoglie ciò che vorresti avere. Aggiungi un oggetto incollandone il link, scrivendone il numero o il nome di un oggetto che il tuo gioco conosce già; scegli quanti e per quanti giorni (14 se non dici altro, al massimo 30) e, se vuoi, una nota per tutta la lista. Puoi desiderare fino a 30 oggetti. **Tutta la gilda vede la tua lista**, e ogni voce sparisce da sola dopo i suoi giorni.
 
@@ -75,15 +77,15 @@ Sotto la tua lista ci sono i desideri della gilda, per oggetto, con chi è onlin
 
 ## La domanda di materiali
 
-> **In arrivo con la milestone M13, nascosta finché M13 non è completa.**
+> **Novità della `v0.13.0`**. Nulla è stato verificato nel gioco vero.
 
-Il chip *Domanda* somma i materiali che servono agli [ordini di crafting](#gli-ordini-di-crafting) aperti (richiesti, accettati o in lavorazione), una riga per materiale, con quanti ne mostrava la banca di gilda all'ultima visita e quanti ne hai tu (*Tuoi*). Passa su una riga per vedere quali ordini lo chiedono. Cambia da sola quando un ordine è pronto o chiuso.
+*Domanda*, nel menu **Mostra** del Mercato, somma i materiali che servono agli [ordini di crafting](#gli-ordini-di-crafting) aperti (richiesti, accettati o in lavorazione), una riga per materiale, con quanti ne mostrava la banca di gilda all'ultima visita e quanti ne hai tu (*Tuoi*). Passa su una riga per vedere quali ordini lo chiedono. Cambia da sola quando un ordine è pronto o chiuso.
 
 L'addon chiede al gioco i materiali di una ricetta e non li inventa mai. Se una riga dice che alcuni materiali sono sconosciuti, apri una volta quella professione con un tuo personaggio. Conta anche quanto manca agli [[obiettivi di gilda|Guild-Bank-it]] aperti in oggetti.
 
 ## La lista della spesa
 
-> **In arrivo con la milestone M13, nascosta finché M13 non è completa**: l'addon rilasciato non mostra ancora nulla di questo, e quanto segue non è stato provato nel gioco.
+> **Novità della `v0.13.0`**. Nulla è stato verificato nel gioco vero.
 
 La **Lista della spesa** è una pagina di **Professioni**; nelle ricette della gilda anche **Lista della spesa** la apre, e ogni ricetta ha **Alla lista** (una in più a ogni clic; non serve conoscere la ricetta). Nella pagina puoi aggiungere anche da una professione e dalle sue ricette (la casella di ricerca le filtra), scegliere **quante volte** creare ogni ricetta (da 1 a 999; una ricetta che dà più pezzi dice quanti ne escono), usare **-**, **+** e **Togli**, o **Svuota lista**. Fino a 50 ricette, di qualsiasi professione. La lista è del tuo computer: ogni personaggio vede la stessa.
 
@@ -99,7 +101,7 @@ Nulla della lista o dei tuoi conteggi lascia il tuo computer finché non premi u
 
 ## Bacheca compro/vendo
 
-> **In arrivo con la milestone M13, nascosta finché M13 non è completa**: l'addon rilasciato non mostra ancora nulla di questo, e niente di quanto segue è stato provato nel gioco vero.
+> **Novità della `v0.13.0`**. Nulla è stato verificato nel gioco vero.
 
 Nella vista **Mercato**, *Bacheca* nel suo menu **Mostra** raccoglie gli annunci della gilda: *WTS* (vendo) e *WTB* (compro). **Nuovo annuncio** chiede se vendi o compri, l'oggetto (un link incollato, il suo numero o il nome di un oggetto che il tuo gioco conosce già), quanti, per quanti giorni (3 se non dici altro, al massimo 7), un prezzo scritto a parole tue e una nota. Puoi avere al massimo 10 annunci aperti, e **li vede tutta la gilda**. Un annuncio non si modifica: per cambiare il prezzo ritiralo e pubblicane un altro. Alla fine dei suoi giorni sparisce da solo.
 

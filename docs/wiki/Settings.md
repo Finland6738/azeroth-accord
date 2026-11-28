@@ -56,6 +56,8 @@ Tell your officers when you will be back: type the **return date** (YYYY-MM-DD, 
 
 Each option is a switch. From `v0.9.0` the same card also lets you choose whether the bank notices come as a chat line, a box on screen or a sound, and every notice is kept in the history ([[Action Center|Action-Center]]). It also has the **quiet hours**: when notices wait ([[Action Center|Action-Center]]), and the switch of the chat line of the **summary at login**. These are single chat lines (never a flood at login). Switching them off does not hide anything: the counter on the Accord tab and the Bank view always show what is waiting ([[Guild Bank|Guild-Bank]]).
 
+From `v0.13.0` the notices of [[craft orders|Professions-and-Recipes]] (a new order for you, a step on your order, an order delivered) and of [[guild goals|Guild-Bank]] (a goal reached) have switches too. If you hid somebody's [[board posts|Professions-and-Recipes]], the data card offers to show them again.
+
 ## Roster columns
 
 Click the chips of the columns the Roster table shows (a filled chip is shown); the name column is always there. *Default columns* puts them back. The choice is saved **per character**.
@@ -89,6 +91,9 @@ Every card says **who receives** the data, **when it goes out** and **what it co
 | Sync summary | the addon version and a fingerprint of the records you hold, never their content |
 | Absence | the return date you declared; to the officers only, no switch (*Clear* removes it) |
 | Officer data | officers only: the like-ledger entries and guild settings you wrote |
+| Craft orders, Wishlist, Buy and sell posts *(from `v0.13.0`)* | your [[orders and crafter steps, wishlist entries, posts and answers|Professions-and-Recipes]]; to the whole guild |
+| Bags, bank and mail counts; Shopping list *(from `v0.13.0`)* | kept **only on this computer** |
+| Guild goals *(from `v0.13.0`)* | officers only: the [[goals|Guild-Bank]] you wrote; the whole guild sees them |
 | Officer tools | officers only: the roster changes this character observed, the absences you set and the inactivity tiers you chose; to the officers only |
 
 Your other characters are not listed as published by this one: each publishes its own records when you log in with it.

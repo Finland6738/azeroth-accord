@@ -8,7 +8,7 @@
 
 The **Professions** view (`/accord professions`, or the **Professions** icon of the rail, page **Recipes**) opens on the **guild's recipes**: pick a profession in the list above the table and you see **every recipe of that profession**, learned by somebody in the guild or not. Each line has the recipe's icon and name (in your game's language) and **how many guild characters can craft it** ("2 can craft it", or "nobody yet"). Recipes are sorted by name. WoW Forever does not tell addons the skill level a recipe needs, so the view does not show it.
 
-- **Click a recipe** to see **who can craft it**, right under it: online characters first, the alts of one player together, with **Request craft** next to the ones who are online. Click it again to close it.
+- **Click a recipe** to see **who can craft it**, right under it: online characters first, the alts of one player together, with **Request craft** next to them (up to `v0.12.0` only next to the ones who are online). Click it again to close it.
 - **Click a member's profession** in the Roster table or on the member card: this list opens on that profession. For now a click on a character under a recipe opens nothing (the member's own list is switched off, see below).
 - The second list above the table starts on *Somebody can craft it*: at first you see only the recipes somebody in the guild can craft. Choose *All recipes* to see the whole profession, or *Nobody can craft it yet*, or the recipes you know or do not know. Every profession you pick starts again on *Somebody can craft it*, and a click on the **Recipes** tab always brings back this list with the profession menu. The search box filters by name.
 - Hover a recipe to see the game's tooltip, right next to its name.
@@ -46,13 +46,15 @@ Open the **Professions** view (`/accord professions`, or the **Recipes** page of
 
 ## Request craft
 
+> **From `v0.13.0`** the button is shown for every other player's character who can craft the recipe, online or not, and opens the **New order** window of [Craft orders](#craft-orders); *Also whisper* there writes the whisper described below. What follows is how it works up to `v0.12.0`.
+
 Next to every recipe of an **online** member (in their list, or under a recipe of the guild recipes) there is a **Request craft** button. It opens the chat box with a whisper to that member already written, with the recipe link in it: *"Hello! Could you craft [recipe] for me? Thank you!"*. **Azeroth Accord never sends it**: you read it, change it if you like and press Enter. The button is not shown for offline members (a whisper would not reach them), for your own recipes, or on the recipe's header line. From `v0.9.0` the [[Action Center|Action-Center]] keeps a reminder of the request for 7 days, on your computer only.
 
 ## Craft orders
 
-> **Coming with milestone M13, hidden until M13 is complete**: the released addon does not show any of this yet, and nothing below has been tried in the real game.
+> **New in `v0.13.0`**. Nothing of it has been checked in the real game.
 
-**Request craft** will open a **New order** window instead of only a whisper: choose the crafter (offline ones too: they see the order at their next login), how many, who brings the materials, a price in your own words, a note and, if you like, the day you need it by. *Also whisper* keeps the old message, off by default. The whole guild sees the order.
+**Request craft** opens a **New order** window instead of only a whisper: choose the crafter (offline ones too: they see the order at their next login), how many, who brings the materials, a price in your own words, a note and, if you like, the day you need it by. *Also whisper* keeps the old message, off by default. The whole guild sees the order.
 
 The **Orders** page of **Professions** (a mode of the Market view before M13.7) lists the orders, *For me*, *Mine* or *Everyone*, and the closed ones on request. An order goes through **requested, accepted, in progress, ready, delivered**, or ends **cancelled**:
 
@@ -67,7 +69,7 @@ An order nobody accepted expires after 14 days; one with a needed-by day, 7 days
 
 ## Wishlist
 
-> **Coming with milestone M13, hidden until M13 is complete**: the released addon does not show any of this yet, and nothing below has been tried in the real game.
+> **New in `v0.13.0`**. Nothing of it has been checked in the real game.
 
 In the **Market** view (`/accord market`, a page of **Economy**), *Wishlist* in its **Show** menu holds what you would like to get. Add an item by pasting its link, typing its number, or typing the name of an item your game already knows; choose how many and for how many days (14 unless you say otherwise, 30 at most), and a note for the whole list if you like. You can wish for up to 30 items. **The whole guild sees your list**, and each entry goes away by itself after its days.
 
@@ -75,15 +77,15 @@ Below your list are the guild's wishes, by item, with who is online first. *I ha
 
 ## Material demand
 
-> **Coming with milestone M13, hidden until M13 is complete.**
+> **New in `v0.13.0`**. Nothing of it has been checked in the real game.
 
-The *Demand* chip adds up the materials the open [craft orders](#craft-orders) need (requested, accepted or in progress), one row per material, with how many the guild bank showed at its last visit and how many you own (*Yours*). Point at a row to see which orders ask for it. It changes by itself when an order is ready or closed.
+*Demand*, in the **Show** menu of the Market, adds up the materials the open [craft orders](#craft-orders) need (requested, accepted or in progress), one row per material, with how many the guild bank showed at its last visit and how many you own (*Yours*). Point at a row to see which orders ask for it. It changes by itself when an order is ready or closed.
 
 The addon asks the game for a recipe's materials and never guesses them. If a line says some materials are unknown, open that profession once with any of your characters. What the open [[guild goals|Guild-Bank]] in items still miss counts too.
 
 ## Shopping list
 
-> **Coming with milestone M13, hidden until M13 is complete**: the released addon does not show any of this yet, and nothing below has been tried in the real game.
+> **New in `v0.13.0`**. Nothing of it has been checked in the real game.
 
 The **Shopping list** is a page of **Professions**; in the guild recipes, **Shopping list** opens it too, and every recipe has **Add to list** (one more at each click; you do not need to know the recipe). On the page you can also add from a profession and its recipes (the search box filters them), choose **how many times** to craft each recipe (1 to 999; a recipe that makes several pieces says how many come out), use **-**, **+** and **Remove**, or **Clear list**. Up to 50 recipes, of any profession. The list belongs to your computer: every character on it sees the same list.
 
@@ -99,7 +101,7 @@ Nothing of the list or of your counts leaves your computer until you press one o
 
 ## Buy and sell board
 
-> **Coming with milestone M13, hidden until M13 is complete**: the released addon does not show any of this yet, and nothing below has been tried in the real game.
+> **New in `v0.13.0`**. Nothing of it has been checked in the real game.
 
 In the **Market** view, *Board* in its **Show** menu holds the guild's *WTS* (selling) and *WTB* (buying) posts. **New post** asks whether you sell or buy, the item (a pasted link, its number, or the name of an item your game already knows), how many, for how many days (3 unless you say otherwise, 7 at most), a price in your own words and a note. You can have at most 10 open posts, and **the whole guild sees them**. A post cannot be edited: to change the price, withdraw it and post again. It disappears by itself when its days are over.
 

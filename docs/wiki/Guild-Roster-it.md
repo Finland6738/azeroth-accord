@@ -30,6 +30,8 @@ Clicca una riga per aprire la **scheda del membro**. Nella finestra di Accord si
 
 *Anteprime di progetto, non screenshot: sono disegnate dal layout e dai testi dell'addon (qui in inglese), con personaggi e oggetti inventati, perché l'addon non è ancora stato provato nel gioco ([tutte le anteprime](https://github.com/Finland6738/azeroth-accord/blob/main/docs/specs/mockups/previews/README.md), anche in italiano).*
 
+Dalla `v0.13.0` la scheda ha anche una sezione **Mercato** con gli [[ordini di crafting|Professions-and-Recipes-it]] aperti di quel giocatore (come compratore e come artigiano; un clic apre l'ordine), i suoi desideri e i suoi annunci in bacheca.
+
 ## Personaggi dello stesso account
 
 Sui tuoi personaggi la scheda offre **[Rendi questo il mio main]**. La scheda elenca **tutti i personaggi dello stesso account Battle.net nel reame**, anche quelli fuori dalla gilda, per ogni membro che usa l'addon. *Per account* nella tabella, acceso di default, mostra una riga per giocatore con gli alt sotto (clicca **+** per mostrarli).

@@ -14,7 +14,10 @@ It keeps nothing of its own and decides nothing for you. Every line is read from
 |---|---|---|---|
 | *Bank request: …* and *Deliver: …* | officers and the Guild Master | the **Inbox** of the [[Guild Bank|Guild-Bank]], on that request | the request is decided, delivered, cancelled or expires |
 | *Waiting for an officer: …* and *Approved: …* | you, for your own requests | your own requests in the Bank view | the request is closed |
-| *You asked … to craft …* | you, after **Request craft** | that member's recipe list | you press **Done**, or after 7 days |
+| *You asked … to craft …* (up to `v0.12.0`) | you, after **Request craft** | that member's recipe list | you press **Done**, or after 7 days |
+| *… ordered 2 × …* *(from `v0.13.0`)* | the crafter of a [[craft order|Professions-and-Recipes]] | the order in **Orders** | the crafter accepts or declines, or the order closes |
+| *… has your … ready* and *Confirm the delivery of …* *(from `v0.13.0`)* | the buyer when it is ready; whoever still has to confirm | the order in **Orders** | the delivery is confirmed or the order closes |
+| *Your order was declined: …* and *Your order expired: …* *(from `v0.13.0`)* | the buyer, once | the order in **Orders** | you press **Done** |
 | *3 promotions to do in the game* (also demotions, removals and notes) | officers and the Guild Master | the **Queue** page of the [[Officers tab|Guild-Roster]] | nothing of that kind is left in the queue |
 | *… is back (away until …)* | officers and the Guild Master, from the return day to three days after | the **Inactive** page | three days after the return |
 | *Your absence ends on …* | you, within three days of the end | the **Absence** card of [[Settings|Settings]] | after the return |
@@ -25,7 +28,7 @@ It keeps nothing of its own and decides nothing for you. Every line is read from
 
 An officer who asks the bank for something sees the request twice: to decide it, and as their own reminder.
 
-A craft request is only a whisper that you send yourself (see [[Professions and Recipes|Professions-and-Recipes]]): the crafter is not told by the addon. The line is **your own reminder**, kept on your computer and never sent to anybody, at most 20 of them. It is also kept if you decide not to send the whisper: press **Done** to remove it. Orders that the crafter sees come with a later milestone (M13).
+A craft request is only a whisper that you send yourself (see [[Professions and Recipes|Professions-and-Recipes]]): the crafter is not told by the addon. The line is **your own reminder**, kept on your computer and never sent to anybody, at most 20 of them. It is also kept if you decide not to send the whisper: press **Done** to remove it. From `v0.13.0` **Request craft** places an [[order|Professions-and-Recipes]] that the crafter sees, and no new reminder of this kind is kept.
 
 ## Welcome checklist
 
@@ -55,7 +58,7 @@ Each line has a coloured dot for its urgency:
 
 The most urgent come first; among equals, what has been waiting longest. The number on the tab counts the lines that are **Now** or **To do**, and the tooltip of the addon in the AddOn Compartment says *Action Center: N to do*.
 
-The chips on top show **All** lines or those of one kind: *Groups*, *Bank*, *Crafting*, *Officers and absences* (and *Rallies*, from `v0.10.0`). When one kind has more than 50 lines, a last line says *and N more*; the list holds at most 200. With nothing to show it says *Nothing waits for you.*
+The chips on top show **All** lines or those of one kind: *Groups*, *Bank*, *Crafting*, *Orders* (from `v0.13.0`), *Officers and absences* (and *Rallies*, from `v0.10.0`). When one kind has more than 50 lines, a last line says *and N more*; the list holds at most 200. With nothing to show it says *Nothing waits for you.*
 
 ## Notices
 
@@ -79,6 +82,8 @@ The second page of the Action Center, **Notices**, is the history of what the ad
 | *New group: …* | you, for a group that fits your filters | **off** (here only) |
 | *… calls a PvP rally at …* (or a world rally) *(from `v0.10.0`)* | everybody but the caller | a chat line |
 | *Trial of … ended on …: decide* *(from `v0.12.0`)* | officers and the Guild Master, once per trial on its end day | a chat line |
+| A new [[craft order|Professions-and-Recipes]] for you; a step on your order; an order delivered *(from `v0.13.0`)* | the crafter; the buyer; both | a chat line |
+| A [[guild goal|Guild-Bank]] reached *(from `v0.13.0`)* | everybody, once per goal | a chat line |
 
 ### Chat, screen or sound
 

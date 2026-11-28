@@ -38,31 +38,31 @@ A [[group|Groups]] you post (type, activity, levels, size, roles still needed, y
 
 ## Craft orders
 
-> Coming with milestone M13, hidden until M13 is complete.
+> **New in `v0.13.0`**. Nothing of it has been checked in the real game.
 
 A craft **order** you place (the recipe, how many, the crafter, who brings the materials, your price as text, your note, the needed-by day) and the steps you take as the crafter (with your note) are sent to your guild, and everybody in the guild sees them. Closed orders are deleted after 30 days. Your old craft requests are never published unless you press *Make it an order*. See [[Professions and Recipes|Professions-and-Recipes]].
 
 ## Wishlist
 
-> Coming with milestone M13, hidden until M13 is complete.
+> **New in `v0.13.0`**. Nothing of it has been checked in the real game.
 
 Your **wishlist** (the items, how many, until which day, whether an entry came from the shopping list, and your note) is sent to your guild, and everybody in the guild sees it. Entries expire by themselves, and an empty list is deleted 30 days after your last change. The material demand and the recipe materials stay on your computer and are never sent.
 
 ## Buy and sell board
 
-> Coming with milestone M13, hidden until M13 is complete.
+> **New in `v0.13.0`**. Nothing of it has been checked in the real game.
 
 Your **posts** (selling or buying, the item, how many, your price as text, your note, until when) and your **answers** to other people's posts (interested, confirmed or taken back, with your note) are sent to your guild, and everybody in the guild sees them. They are deleted 7 days after the post ends or the deal closes. Which authors you hid, and that you read the warning, stay on your computer. Accord never trades or moves gold or items.
 
 ## Shopping list and your counts
 
-> Coming with milestone M13, hidden until M13 is complete.
+> **New in `v0.13.0`**. Nothing of it has been checked in the real game.
 
 Your **shopping list** and the **counts** of your bags, bank and mail (and those of your alts, read when each of them plays on this computer) stay **on this computer only**: they are never sent, never in a backup or an export, and *Clear guild data* leaves them. Only **Ask the guild** (the missing materials, into your wishlist) and **Ask the bank** (one bank request with a missing material) let anything out, and only what is missing. Auction prices are read from Auctionator, if you use it, when the page is drawn, and never saved or sent.
 
 ## Guild goals
 
-> Coming with milestone M13, hidden until M13 is complete.
+> **New in `v0.13.0`**. Nothing of it has been checked in the real game.
 
 A **guild goal** (what is collected, the target, the dates, the title and the note), written by an officer, is sent to your guild, and everybody sees it; it is deleted 90 days after its end or its cancellation. The progress and the contributors are computed by each addon from the guild bank logs it already has: nothing new about you is sent. Which goals your addon saw reached stays on your computer.
 

@@ -80,7 +80,7 @@ Nella modalità **Richieste** della vista Banca puoi:
 
 ## Gli obiettivi di gilda
 
-> **In arrivo con la milestone M13, nascosti finché M13 non è completa** (la prova di M13.11): l'addon rilasciato non mostra ancora nulla di questo, e niente di quanto segue è stato provato nel gioco vero.
+> **Novità della `v0.13.0`**. Nulla è stato verificato nel gioco vero.
 
 **Obiettivi** è una pagina di **Economia** (`/accord goals`): traguardi comuni in materiali o in oro, come "500 di lino per le borse di gilda". Gli ufficiali e il Gran Maestro premono **Nuovo obiettivo**: oggetti (un link incollato, un numero o il nome di un oggetto che il gioco conosce) oppure oro, quanto, per quanti giorni (30 se non dici altro, al massimo 180), un titolo e una nota. Una gilda può avere al massimo 5 obiettivi aperti. **Modifica** cambia il titolo, la nota e sposta la fine più avanti (mai prima); che cosa si raccoglie e il traguardo non cambiano. **Annulla obiettivo** chiede un secondo clic (**Conferma**).
 

@@ -29,6 +29,13 @@ local function on(M)
 	M.items.cached[LINEN] = true
 end
 
+-- With econ (M13) on, Request craft places an order and keeps no reminder (Tests/test_orders.lua): the blocks that
+-- test the reminders of M3 switch it off.
+local function reminders(M)
+	on(M)
+	M.features = { actions = true, econ = false }
+end
+
 local function member() guild(MEMBER_RANK) end
 local function officer() guild(OFFICER_RANK) end
 
@@ -117,7 +124,7 @@ local function provider(id, n, def)
 end
 
 describe("the list", function()
-	before_boot(function(M) on(M) officer() end)
+	before_boot(function(M) reminders(M) officer() end)
 
 	it("shows the rows of three providers in one list, the most urgent first, then who waited longest", function()
 		recipes(BOB)
@@ -283,7 +290,7 @@ describe("resolving a row in its view", function()
 end)
 
 describe("the craft reminders", function()
-	before_boot(function(M) on(M) member() end)
+	before_boot(function(M) reminders(M) member() end)
 
 	it("a request is remembered on this computer, renewed when asked again, closed with Done", function()
 		recipes(BOB)
@@ -432,7 +439,7 @@ describe("the absences", function()
 end)
 
 describe("the view", function()
-	before_boot(function(M) on(M) officer() end)
+	before_boot(function(M) reminders(M) officer() end)
 
 	local function open()
 		Mock.Slash("/accord inbox")

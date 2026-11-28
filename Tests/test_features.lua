@@ -1,7 +1,7 @@
 -- The feature switches (Core/Features.lua): with "raid" and "season" off nothing of M10.2 and M11.7 is visible, no FDCP
 -- callback is registered and nothing of it is written or sent, even with FDCP loaded and a guild choice of FDCP left
 -- over from a development build. The shipped code has every milestone's switch on (M9 since M9.10, M10 since M10.10,
--- "raid" since M11.8, "recruit" since M12.9): their features are there, and each switch still hides its own when a
+-- "raid" since M11.8, "recruit" since M12.9, "econ" since M13.11): their features are there, and each switch still hides its own when a
 -- test turns it off.
 local function A() return AzerothAccord end
 
@@ -298,20 +298,61 @@ describe("the switch recruit (M12), off", function()
 	end)
 end)
 
-describe("the switch of M13, as shipped (off until M13.11)", function()
+describe("the switch of M13, as shipped (M13.11)", function()
 	before_boot(withFDCP)
 
-	-- the whole behaviour with the switch off and on is in Tests/test_orders.lua
-	it("is off: no Market view or command, and the craft orders take nothing", function()
+	local SETS = { "orders", "wish", "board", "goals" }
+	local COMMANDS = { "market", "shopping", "goals" }
+
+	it("is on", function()
+		eq(A().Features.econ, true)
+		truthy(A().Features.On("econ"))
+		for _, set in ipairs(SETS) do truthy(A().Store.IsActive(set), set) end
+	end)
+
+	it("shows its commands and help lines, the views and the sharing rows", function()
+		Mock.Slash("/accord help")
+		local help = table.concat(Mock.PlainOutput(), "\n")
+		for _, command in ipairs(COMMANDS) do contains(help, "/accord " .. command) end
+		for _, command in ipairs(COMMANDS) do Mock.Slash("/accord " .. command) end
+		falsy(table.concat(Mock.PlainOutput(), "\n"):find("Unknown command", 1, true))
+		local views = {}
+		for _, v in ipairs(A().Shell:ViewList()) do views[v.id] = true end
+		for _, id in ipairs({ "market", "orders", "shopping", "goals" }) do truthy(views[id], id) end
+		local share = {}
+		for _, section in ipairs(A().ShareModel.Describe()) do share[section.id] = true end
+		for _, set in ipairs(SETS) do
+			if set ~= "goals" then truthy(share[set], set) end  -- the goals row is for officers
+		end
+		eq(#Mock.errors, 0)
+	end)
+end)
+
+describe("the switch econ (M13), off", function()
+	before_boot(function(M)
+		withFDCP(M)
+		M.features = { econ = false }
+	end)
+
+	-- the whole behaviour of each part with the switch off is in the tests of M13.2-M13.9
+	it("hides the commands, the views and the sharing rows, and takes no record", function()
 		eq(A().Features.econ, false)
 		falsy(A().Features.On("econ"))
-		falsy(A().Store.IsActive("orders"))
+		for _, set in ipairs({ "orders", "wish", "board", "goals" }) do falsy(A().Store.IsActive(set), set) end
 		Mock.Slash("/accord help")
-		falsy(table.concat(Mock.PlainOutput(), "\n"):find("/accord market", 1, true))
-		Mock.Slash("/accord market")
-		contains(table.concat(Mock.PlainOutput(), "\n"), "Unknown command 'market'")
-		for _, v in ipairs(A().Shell:ViewList()) do truthy(v.id ~= "market") end
+		local help = table.concat(Mock.PlainOutput(), "\n")
+		for _, command in ipairs({ "market", "shopping", "goals" }) do
+			falsy(help:find("/accord " .. command, 1, true), command)
+			Mock.Slash("/accord " .. command)
+			contains(table.concat(Mock.PlainOutput(), "\n"), "Unknown command '" .. command .. "'")
+		end
+		for _, v in ipairs(A().Shell:ViewList()) do
+			truthy(v.id ~= "market" and v.id ~= "orders" and v.id ~= "shopping" and v.id ~= "goals", v.id)
+		end
 		falsy(A().Shell:OpenView("market"))
+		for _, section in ipairs(A().ShareModel.Describe()) do
+			truthy(section.id ~= "orders" and section.id ~= "wish" and section.id ~= "board" and section.id ~= "goals", section.id)
+		end
 		eq(#Mock.errors, 0)
 	end)
 end)

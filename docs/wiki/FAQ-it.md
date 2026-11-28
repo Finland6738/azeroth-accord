@@ -24,7 +24,7 @@
 
 **Perché l'elenco delle ricette di un compagno è vuoto?** Il gioco non dà sempre gli elenchi delle ricette agli addon, quindi l'elenco di solito viene dall'Azeroth Accord del membro, condiviso quando apre la finestra della professione. Se non usa l'addon, o non ha aperto la professione da quando l'ha installato, il pannello ti dice cosa chiedergli. Vedi [[Professioni e ricette|Professions-and-Recipes-it]].
 
-**"Chiedi di crearlo" manda un messaggio da solo?** No. Apre la casella della chat con il sussurro già scritto; lo leggi e lo invii tu.
+**"Chiedi di crearlo" manda un messaggio da solo?** No. Apre la casella della chat con il sussurro già scritto; lo leggi e lo invii tu. Dalla `v0.13.0` apre la finestra **Nuovo ordine** ([[Professioni e ricette|Professions-and-Recipes-it]]); lì il sussurro è un'opzione, e lo invii sempre tu.
 
 **L'addon può prelevare oggetti o oro dalla banca per me?** No. Una richiesta alla banca è solo una nota che vede tutta la gilda e a cui rispondono gli ufficiali; l'oggetto si consegna nel gioco, per posta, scambio o alla cassaforte.
 

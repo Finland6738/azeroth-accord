@@ -111,5 +111,5 @@ The addon never moves gold or items. Release: `v0.13.0`.
 - Branch: `step/m13-11-check`
 - Scope: `docs/checklists/M13.md` and the README status. The owner releases `v0.13.0`.
 - Done when:
-  - [ ] The checklist exists.
+  - [x] The checklist exists.
   - [ ] The in-game checks pass and the owner tags `v0.13.0`.

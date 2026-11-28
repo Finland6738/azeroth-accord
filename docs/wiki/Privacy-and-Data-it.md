@@ -37,31 +37,31 @@ Un [[gruppo|Groups-it]] che pubblichi (tipo, attività, livelli, posti, ruoli ce
 
 ## Ordini di crafting
 
-> In arrivo con la milestone M13, nascosti finché M13 non è completa.
+> **Novità della `v0.13.0`**. Nulla è stato verificato nel gioco vero.
 
 Un **ordine** di crafting che fai (la ricetta, quanti, l'artigiano, chi porta i materiali, il prezzo come testo, la nota, il giorno "entro") e i passi che segni da artigiano (con la tua nota) vanno alla tua gilda, e li vede tutta la gilda. Gli ordini chiusi si cancellano dopo 30 giorni. Le vecchie richieste di crafting non si pubblicano mai se non premi *Crea l'ordine*. Vedi [[Professioni e ricette|Professions-and-Recipes-it]].
 
 ## Lista dei desideri
 
-> In arrivo con la milestone M13, nascosta finché M13 non è completa.
+> **Novità della `v0.13.0`**. Nulla è stato verificato nel gioco vero.
 
 La tua **lista dei desideri** (gli oggetti, quanti, fino a quale giorno, se una voce viene dalla lista della spesa, e la tua nota) va alla tua gilda, e la vede tutta la gilda. Le voci scadono da sole, e una lista vuota si cancella 30 giorni dopo l'ultima modifica. La domanda di materiali e i materiali delle ricette restano sul tuo computer e non si mandano mai.
 
 ## Bacheca compro/vendo
 
-> In arrivo con la milestone M13, nascosta finché M13 non è completa.
+> **Novità della `v0.13.0`**. Nulla è stato verificato nel gioco vero.
 
 I tuoi **annunci** (vendo o compro, l'oggetto, quanti, il prezzo scritto a parole tue, la nota, fino a quando) e le tue **risposte** agli annunci degli altri (interessato, confermato o ritirato, con la tua nota) vanno alla tua gilda, e li vede tutta la gilda. Si cancellano 7 giorni dopo la fine dell'annuncio o la chiusura dell'affare. Quali autori hai nascosto, e che hai letto l'avviso, restano sul tuo computer. Accord non commercia e non sposta mai oro né oggetti.
 
 ## Lista della spesa e i tuoi conteggi
 
-> In arrivo con la milestone M13, nascosta finché M13 non è completa.
+> **Novità della `v0.13.0`**. Nulla è stato verificato nel gioco vero.
 
 La tua **lista della spesa** e i **conteggi** di borse, banca e posta (e quelli dei tuoi alt, letti quando ognuno gioca su questo computer) restano **solo su questo computer**: non si mandano mai, non entrano in un backup né in un'esportazione, e *Cancella i dati della gilda* non li tocca. Solo **Chiedi alla gilda** (i materiali mancanti, nella tua lista dei desideri) e **Chiedi alla banca** (una richiesta alla banca con un materiale mancante) fanno uscire qualcosa, e solo ciò che manca. I prezzi d'asta si leggono da Auctionator, se lo usi, quando la pagina si disegna, e non si salvano né si mandano.
 
 ## Gli obiettivi di gilda
 
-> In arrivo con la milestone M13, nascosti finché M13 non è completa.
+> **Novità della `v0.13.0`**. Nulla è stato verificato nel gioco vero.
 
 Un **obiettivo di gilda** (che cosa si raccoglie, il traguardo, le date, il titolo e la nota), scritto da un ufficiale, si manda alla tua gilda e lo vedono tutti; si cancella 90 giorni dopo la fine o l'annullamento. L'avanzamento e i contributori li calcola ogni addon dai registri della banca che ha già: su di te non si manda nulla di nuovo. Quali obiettivi il tuo addon ha visto raggiunti resta sul tuo computer.
 

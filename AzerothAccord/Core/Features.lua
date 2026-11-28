@@ -31,14 +31,14 @@
 --          `orders` and its summary `ec`, the Market view and `/accord market`, the New order window behind Request craft,
 --          the Action Center rows, the notices, the row of "What I share") and the steps that follow (wishlist, shopping
 --          list, board, guild goals: the set `goals`, its page and `/accord goals`). It turns on no other switch; the rows of the Action Center also need `actions`.
---          Off: nothing of it is shown, written, accepted or sent, and Request craft is the whisper of M3. Off until M13.11.
+--          Off: nothing of it is shown, written, accepted or sent, and Request craft is the whisper of M3. On since M13.11.
 --   memberRecipes  one member's own recipe list in the Professions view (SPEC-06 §2.1). Off since 2026-11-27 (owner): a
 --          click on a member's profession shows the guild's recipes of that profession instead, and a crafter's row
 --          opens nothing. The code and its tests stay (the tests switch it on).
 local ADDON_NAME, ns = ...
 local ipairs = ipairs
 ns = ns or {}
-local Features = { season = true, raid = true, actions = true, groups = true, census = true, recruit = true, econ = false, memberRecipes = false }
+local Features = { season = true, raid = true, actions = true, groups = true, census = true, recruit = true, econ = true, memberRecipes = false }
 ns.Features, ns.modules = Features, ns.modules or {}
 ns.modules.Features = Features
 

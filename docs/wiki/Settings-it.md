@@ -56,6 +56,8 @@ Dì agli ufficiali quando torni: scrivi la **data di rientro** (AAAA-MM-GG, al m
 
 Ogni opzione è un interruttore. Dalla `v0.9.0` la stessa card fa anche scegliere se gli avvisi della banca arrivano come riga in chat, riquadro sullo schermo o suono, e ogni avviso resta nella cronologia ([[Centro azioni|Action-Center-it]]). Ha anche le **ore di quiete**: quando gli avvisi aspettano ([[Centro azioni|Action-Center-it]]), e l'interruttore della riga in chat del **riepilogo all'accesso**. Sono singole righe in chat (mai un diluvio all'accesso). Spegnerle non nasconde nulla: il contatore sulla scheda Accord e la vista Banca mostrano sempre cosa è in attesa ([[Banca di gilda|Guild-Bank-it]]).
 
+Dalla `v0.13.0` hanno un interruttore anche gli avvisi degli [[ordini di crafting|Professions-and-Recipes-it]] (un nuovo ordine per te, un passo sul tuo ordine, un ordine consegnato) e degli [[obiettivi di gilda|Guild-Bank-it]] (un obiettivo raggiunto). Se hai nascosto gli [[annunci della bacheca|Professions-and-Recipes-it]] di qualcuno, la card dei dati offre di mostrarli di nuovo.
+
 ## Colonne del roster
 
 Clicca i chip delle colonne che la tabella del Roster mostra (un chip pieno è mostrato); la colonna del nome c'è sempre. *Colonne predefinite* le rimette a posto. La scelta è salvata **per personaggio**.
@@ -89,6 +91,9 @@ Ogni card dice **chi lo riceve**, **quando parte** e **cosa contiene adesso**, c
 | Riepilogo della sincronizzazione | la versione dell'addon e un'impronta dei record che hai, mai il loro contenuto |
 | Assenza | la data di rientro che hai dichiarato; solo agli ufficiali, senza interruttore (*Cancella* la toglie) |
 | Dati degli ufficiali | solo per gli ufficiali: le voci del libro dei like e le impostazioni della gilda che hai scritto |
+| Ordini di crafting, Lista dei desideri, Annunci compro/vendo *(dalla `v0.13.0`)* | i tuoi [[ordini e passaggi da artigiano, desideri, annunci e risposte|Professions-and-Recipes-it]]; a tutta la gilda |
+| Conteggi di borse, banca e posta; Lista della spesa *(dalla `v0.13.0`)* | restano **solo su questo computer** |
+| Obiettivi di gilda *(dalla `v0.13.0`)* | solo ufficiali: gli [[obiettivi|Guild-Bank-it]] che hai scritto; li vede tutta la gilda |
 | Strumenti per ufficiali | solo per gli ufficiali: i cambiamenti del roster osservati da questo personaggio, le assenze che hai impostato e le fasce di inattività che hai scelto; solo agli ufficiali |
 
 Gli altri tuoi personaggi non sono elencati come pubblicati da questo: ognuno pubblica i suoi record quando accedi con lui.
