@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - M13.10: **guild auctions, peer to peer**, switched on for the next release (`v0.15.0`; switch `auctions`, which also needs `econ`): an **Auctions** chip on the board where you put up an **unbound** item from your bags (no GDKP) with a start and a minimum raise in whole gold, for 1 to 72 hours (24 by default), at most 3 at a time. Bids only go up; the highest wins, then the earliest, then the character's game ID, worked out the same by every member's addon without a host, with the realm's clock; a bid that claims to be older than it is counts from its arrival, 5 minutes of *Closing* take the bids still on their way, then the winner is fixed. The seller marks *Sold to ...* or *Not sold*, which aligns every client, and the deal closes when the winner confirms *Deal done*. One notice each when outbid, when you win and when your auction ends, Action Center rows for the seller and the winner, the auctions on the member card and in *What I share*. New data set `auction` with its own summary kind (`au`, `aub`), so `v0.14` clients see, ask for and refuse nothing. New owner question Q65 (which bids the 30-second rule judges), applied as proposed. **Not checked in the real game.**
 
+### Fixed
+
+- Tests: the board test that plays a client released before M13 switched off only `orders`, `wish` and `board`, not `goals` (M13.9), so that client still sent the `ec` summary and the others rightly pushed it the board's records (the test failed with 15-21 `REC` of the board). It now switches off every set of M13, like the goals test, and accepts the `wait` of a newcomer that gets an answer before its post (BRD-03). No change in the addon: a real `v0.12` client sends no `ec` and gets no board record.
+
 ## [0.14.0] - 2026-11-28
 
 ### Changed

@@ -507,12 +507,14 @@ describe("the board between clients", function()
 		end
 	end)
 
-	-- A client released before M13 knows none of its sets: here they are switched off in it, after every login.
+	-- A client released before M13 knows none of its sets: here they are switched off in it, after every login. All of
+	-- them, the goals of M13.9 too: one set of the `ec` summary left on would make it send that summary, and the others
+	-- would then rightly push it the board.
 	local function makeOld(c)
 		local Store = c:addon().Store
 		local original = Store.IsActive
 		Store.IsActive = function(set)
-			if set == "orders" or set == "wish" or set == "board" then return false end
+			if set == "orders" or set == "wish" or set == "board" or set == "goals" then return false end
 			return original(set)
 		end
 	end
@@ -564,7 +566,8 @@ describe("the board between clients", function()
 		eq(sim:client(4):addon().Sync.state.stats.requests, 0, "and it asked for nothing")
 		for i = 1, 4 do
 			local Ci = sim:client(i):addon()
-			eq(Ci.Store.stats.rejected, 0, "client " .. i)
+			-- only "wait": the newcomer may get an answer before its post, kept aside until the post comes (BRD-03)
+			for why in pairs(Ci.Store.stats.reasons) do eq(why, "wait", "client " .. i) end
 			eq(Ci.Sync.state.stats.quarantined, 0)
 		end
 	end)
