@@ -64,7 +64,7 @@ Shell.VIEW_DEST = {
 	groups = "groups", quests = "groups", rallies = "groups",
 	professions = "professions", orders = "professions", shopping = "professions",
 	bank = "economy", market = "economy", goals = "economy",
-	handbook = "community", polls = "community",
+	handbook = "community", polls = "community", kudos = "community",
 	officers = "officers",
 	settings = "settings",
 }

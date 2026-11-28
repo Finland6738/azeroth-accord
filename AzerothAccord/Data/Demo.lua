@@ -666,6 +666,17 @@ function DemoData.Build(now)
 		poll(30, 18, "Next old raid for transmog?", { "Molten Core", "Black Temple", "Ulduar" }, "live", { 3, 5, 2 }, 2)
 		poll(120, -24, "Guild bank: buy the next tab?", { "Yes", "Not yet" }, "end", { 9, 3 }, 1)
 		D.polls, D.ballots, D.pollsVoted = polls, ballots, voted
+
+		-- Three notes that came with likes to the player (SPEC-18 §8), one signed: kept only on this computer, never sent.
+		local target = members[PLAYER_INDEX].guid
+		local function short(m) return (m.name:match("^([^%-]+)")) end
+		D.kudos = {
+			["0a1b2c3d4e5f6071:" .. target] = { r = "Thanks for the Onyxia run!", day = dayOf(now - 2 * DAY),
+				at = floor(now - 2 * DAY) },
+			["1b2c3d4e5f607182:" .. target] = { r = "You always help the new ones. Thank you.", s = short(members[3]),
+				day = dayOf(now - 5 * DAY), at = floor(now - 5 * DAY) },
+			["2c3d4e5f60718293:" .. target] = { r = "Best tank of the week.", day = dayOf(now - 9 * DAY), at = floor(now - 9 * DAY) },
+		}
 	end
 
 	-- Six listings of the guild group finder and two applications to the player's own (SPEC-13 §6.10), outside D.sets:

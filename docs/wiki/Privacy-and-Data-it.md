@@ -59,6 +59,12 @@ I tuoi **annunci** (vendo o compro, l'oggetto, quanti, il prezzo scritto a parol
 
 La tua **lista della spesa** e i **conteggi** di borse, banca e posta (e quelli dei tuoi alt, letti quando ognuno gioca su questo computer) restano **solo su questo computer**: non si mandano mai, non entrano in un backup né in un'esportazione, e *Cancella i dati della gilda* non li tocca. Solo **Chiedi alla gilda** (i materiali mancanti, nella tua lista dei desideri) e **Chiedi alla banca** (una richiesta alla banca con un materiale mancante) fanno uscire qualcosa, e solo ciò che manca. I prezzi d'asta si leggono da Auctionator, se lo usi, quando la pagina si disegna, e non si salvano né si mandano.
 
+## I kudos
+
+> **Nascosti finché M14 non è completa.** L'addon che hai ora non ne condivide nulla.
+
+Un **motivo** che aggiungi a un like (una riga, facoltativo) va in un sussurro a un ufficiale con Accord, mai a tutta la gilda e mai in un record condiviso; l'addon di quell'ufficiale controlla che il like sia tuo, passa il motivo alla persona a cui hai dato il like e non tiene nulla. L'ufficiale vede il motivo e chi lo manda in quel momento; la persona a cui dai il like vede l'ufficiale come mittente, e il tuo nome solo se lo **firmi**. I motivi **che ricevi** restano solo sul tuo computer (e nel tuo backup personale); puoi cancellarli. Vedi [[Kudos|Kudos-it]].
+
 ## I sondaggi
 
 > **Nascosti finché M14 non è completa.** L'addon che hai ora non ne condivide nulla.

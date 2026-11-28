@@ -28,7 +28,8 @@
 --   Totals    the total of an account = the number of DISTINCT pseudonyms among the entries whose target is one of its
 --             characters (proved ones: hints from public notes are left out). Linking alts later merges their likes
 --             without counting a voter twice. A member without the addon receives likes on the character (LIKE-09).
--- Bus: LIKES_UPDATED() when totals or the own queue changed; LIKE_RESULT(targetGUID, result) when a receipt arrived.
+-- Bus: LIKES_UPDATED() when totals or the own queue changed; LIKE_RESULT(targetGUID, result, entryId) when a receipt
+-- arrived (entryId: the id of the new ledger entry with "ok", for the note of a kudos, Data/Kudos.lua; else nil).
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local Likes = {}
@@ -290,7 +291,7 @@ function Likes:Give(guid)
 	return true
 end
 
-local function settle(target, result)
+local function settle(target, result, entryId)
 	local l = own(true)
 	if not l then return end
 	if result == "ok" or result == "dup" then
@@ -300,7 +301,7 @@ local function settle(target, result)
 		l.queue[target] = nil
 	end
 	if not l.queue[target] then state.inflight[target], state.tried[target] = nil, nil end
-	emit("LIKE_RESULT", target, result)
+	emit("LIKE_RESULT", target, result, result == "ok" and entryId or nil)
 	emit("LIKES_UPDATED")
 end
 
@@ -333,9 +334,9 @@ function Likes:Flush()
 			end
 			local notary = ns.Notary and ns.Notary:Choose(me, exclude)
 			if notary == "self" then
-				local result = self:Notarize(me, target)
+				local result, rec = self:Notarize(me, target)
 				n = n + 1
-				settle(target, result)
+				settle(target, result, rec and rec.id)
 			elseif notary then
 				local item = ns.Transport and ns.Transport:Send("WHISPER", { t = "VOTE", g = target, n = q.n },
 					{ target = notary, ttl = Likes.VOTE_TTL, key = "VOTE|" .. target })
@@ -362,7 +363,7 @@ local function onReceipt(msg, sender)
 	-- the new entry rides along: this client shows the new total at once (it is checked like any record)
 	if type(msg.e) == "table" and ns.Store then ns.Store:Receive("likes", { msg.e }, sender, "WHISPER") end
 	if result == "ok" or result == "dup" or result == "self" or result == "target" or result == "conflict" then
-		settle(target, result)
+		settle(target, result, type(msg.e) == "table" and type(msg.e.id) == "string" and msg.e.id or nil)
 	else
 		state.tried[target] = state.tried[target] or {}
 		state.tried[target][sender] = now() + Likes.RETRY_SOON

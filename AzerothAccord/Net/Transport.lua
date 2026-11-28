@@ -62,7 +62,7 @@ local RANK = { ALERT = 1, NORMAL = 2, BULK = 3 }
 
 -- Default priority per message type; types the table does not list go NORMAL.
 Transport.PRIORITY = {
-	REQ = "ALERT", VOTE = "ALERT", SALT = "ALERT", LEDGER = "ALERT", GAPP = "ALERT", BALLOT = "ALERT",
+	REQ = "ALERT", VOTE = "ALERT", SALT = "ALERT", LEDGER = "ALERT", GAPP = "ALERT", BALLOT = "ALERT", KUDOS = "ALERT",
 	HELLO = "NORMAL", GASK = "NORMAL", RASK = "NORMAL", BHELLO = "NORMAL", OHELLO = "NORMAL", REC = "NORMAL", DIGEST = "NORMAL",
 }
 
@@ -554,8 +554,9 @@ function Transport:SaveQueue()
 	local t, server = now(), serverNow()
 	for _, item in ipairs(state.queue) do
 		local ttlLeft = item.ttl and (item.ttl - (t - item.bornAt)) or nil
-		-- the officer tools' messages are never kept in the saved variables: the next session's sync repairs (OFF-05)
-		if not item.officerOnly and (ttlLeft == nil or ttlLeft > 0) then
+		-- the officer tools' messages are never kept in the saved variables: the next session's sync repairs (OFF-05); nor
+		-- a note of a kudos (SPEC-18 BUL-03: only its target keeps it; the sender's queue tries again)
+		if not item.officerOnly and item.t ~= "KUDOS" and (ttlLeft == nil or ttlLeft > 0) then
 			box[#box + 1] = { dist = item.dist, target = item.target, t = item.t, payload = item.payload, prio = item.prio,
 				key = item.key, guild = item.guild, saved = server, born = item.bornServer, ttl = ttlLeft and math.floor(ttlLeft) or nil }
 		end

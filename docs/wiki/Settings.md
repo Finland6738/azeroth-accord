@@ -111,11 +111,12 @@ What is in it:
 - your characters (name, class, level, guild and when they were last seen) and the main you chose on each realm;
 - these settings: theme, effects, animations, font, notices and your Discord name;
 - your own records in each guild you know: your alt list, your contacts and your recipe lists;
-- the **account token**, so your likes continue as before (the same pseudonym: a like you already gave is not counted twice).
+- the **account token**, so your likes continue as before (the same pseudonym: a like you already gave is not counted twice);
+- the [[kudos|Kudos]] you received, the notes that came with likes *(M14.5; hidden until M14 is complete)*: no other computer has them.
 
 What is **never** in it: other players' data of any kind (their alts, contacts, recipes, likes), the time played together, the bank (snapshots, logs and requests), the guild's settings and the position of the window. They belong to the guild, or to this computer, and come back from the guild.
 
-**Export** opens a box with the whole text already selected: press **Ctrl+C**, then paste it into a text file you keep. It is one long line that starts with `AZACCORD1:`.
+**Export** opens a box with the whole text already selected: press **Ctrl+C**, then paste it into a text file you keep. It is one long line that starts with `AZACCORD1:` (or `AZACCORD2:` when it holds the kudos you received; an older Accord says that backup is from a newer version).
 
 > **Keep this text private: it holds your account token.** Someone who publishes your token blocks your likes until they stop. Do not paste it in a chat, a forum or a bug report.
 

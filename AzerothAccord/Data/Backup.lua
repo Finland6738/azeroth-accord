@@ -5,16 +5,19 @@
 --   checksum = the first 8 lower-case hex digits of SHA-256(body): it finds a text cut or changed in the copy, it does not
 --              protect against somebody who forges one (anybody can compute it again)
 --   content  = { v, made, addon, account = { token, chars, mains, settings }, guilds = { [key] = { accounts, contacts,
---                recipes } } }  -- in `guilds` only the records whose character is one of the account's (and written by one)
+--                recipes, kudos } } }  -- in `guilds` only the records whose character is one of the account's (and written
+--                by one); `kudos` = the notes received with likes (M14.5, SPEC-18 §6.4: { e, r, s?, day, at }), which no
+--                other computer has. A backup with notes is format 2 (an older addon says "newer"); without, format 1.
 --
--- Never in it: other players' records, co-play, bank snapshots, logs and requests, the likes (ledger, queue, memory, salt),
+-- Never in it: other players' records, co-play, bank snapshots, logs and requests, the likes (ledger, queue, memory, salt;
+-- the notes received with likes are in it, M14.5),
 -- the guild settings, the character's own settings (AzerothAccordCharDB) and the outbox.
 --
 --   Backup:Export()        -> text, stats | nil, reason ("demo", "token", "encode", "size", "hash")
 --   Backup:Check(text)     -> result: { ok = true, content, preview } | { ok = false, reason, part }; changes nothing.
 --                             reasons, in the order of SPEC-11 §4.4: "foreign", "newer", "damaged", "unusable" (with
 --                             `part`), "account"; plus "demo" and "read-only" when no import is possible at all
---   Backup:Apply(content)  -> summary { chars, settings, records } | nil, reason: writes only AzerothAccordDB, never the
+--   Backup:Apply(content)  -> summary { chars, settings, records, kudos } | nil, reason: writes only AzerothAccordDB, never the
 --                             outbox; then the accounts are rebuilt and the own records published again
 --   Backup:Import(text)    -> Check then Apply (the tests; the UI shows the preview between the two)
 --   Backup.Message(result) -> the text the box shows for a refusal
@@ -32,7 +35,8 @@ local floor, huge = math.floor, math.huge
 local sub, find, match, gsub = string.sub, string.find, string.match, string.gsub
 
 Backup.HEADER = "AZACCORD"
-Backup.FORMAT = 1                  -- grows when the content changes in a way an older addon would not understand
+Backup.FORMAT = 2                  -- grows when the content changes in a way an older addon would not understand
+Backup.FORMAT_PLAIN = 1            -- the format of a backup without the notes received (M14.5): older addons still read it
 Backup.MAX_TEXT = 262144           -- 256 KB, out and in
 Backup.MAX_DECODED = 1048576       -- 1 MB of CBOR after decompression
 Backup.COMPRESS_OVER = 120
@@ -44,6 +48,7 @@ Backup.GUID_PATTERN = "^Player%-%d+%-%x+$"
 Backup.NAME_MAX = 48
 Backup.REALM_MAX = 64
 Backup.KEY_MAX = 128
+Backup.KUDOS_MAX = 100             -- notes received per guild (Data/Kudos.lua MAX_KEPT)
 
 local state = { exports = 0, checks = 0, refused = {}, imports = 0 }
 Backup.state = state
@@ -131,6 +136,28 @@ local function ownRecords(db, own)
 	return out, count
 end
 
+-- The notes received with likes of every known guild (M14.5): { [key] = { { e, r, s, day, at }, ... } }, and how many.
+local function ownKudos(db)
+	local out, count = {}, 0
+	for key, data in pairs(type(db.guilds) == "table" and db.guilds or {}) do
+		local book = type(data) == "table" and type(data.bulletin) == "table" and data.bulletin.kudos
+		if type(key) == "string" and type(book) == "table" then
+			local list = {}
+			for e, k in pairs(book) do
+				if type(e) == "string" and type(k) == "table" then
+					list[#list + 1] = { e = e, r = k.r, s = k.s, day = k.day, at = k.at }
+				end
+			end
+			if #list > 0 then
+				table.sort(list, function(a, b) return a.e < b.e end)
+				out[key] = list
+				count = count + #list
+			end
+		end
+	end
+	return out, count
+end
+
 -- The content of the backup of this account (a table; the tests look at it).
 function Backup:Content()
 	local db = accountDB()
@@ -146,7 +173,12 @@ function Backup:Content()
 		if type(k) == "string" and ns.Config.rules["account.settings." .. k] and type(v) ~= "table" then settings[k] = v end
 	end
 	local guilds, records = ownRecords(db, own)
-	return { v = Backup.FORMAT, made = now(), addon = addonVersion(),
+	local kudos, notes = ownKudos(db)
+	for key, list in pairs(kudos) do
+		guilds[key] = guilds[key] or {}
+		guilds[key].kudos = list
+	end
+	return { v = notes > 0 and Backup.FORMAT or Backup.FORMAT_PLAIN, made = now(), addon = addonVersion(),
 		account = { token = db.token, chars = chars, mains = mains, settings = settings }, guilds = guilds }, records
 end
 
@@ -168,7 +200,7 @@ function Backup:Export()
 	if not body then return nil, "encode" end
 	local digest = ns.Hash and ns.Hash.SHA256Hex(body)
 	if not digest then return nil, "hash" end
-	local text = Backup.HEADER .. Backup.FORMAT .. ":" .. sub(digest, 1, 8) .. ":" .. body
+	local text = Backup.HEADER .. content.v .. ":" .. sub(digest, 1, 8) .. ":" .. body
 	if #text > Backup.MAX_TEXT then return nil, "size" end
 	state.exports = state.exports + 1
 	local nChars = 0
@@ -243,26 +275,53 @@ local function badSettings(settings)
 	return false
 end
 
+-- A note received (M14.5): the shape of Data/Kudos.lua.
+local function badKudos(list)
+	if type(list) ~= "table" then return true end
+	local K = ns.Kudos
+	local seen, n = {}, 0
+	for i, k in pairs(list) do
+		n = n + 1
+		if type(i) ~= "number" or type(k) ~= "table" or n > Backup.KUDOS_MAX then return true end
+		if not (K and K.ValidEntryId(k.e) and K.ValidNote(k.r)) or seen[k.e] then return true end
+		seen[k.e] = true
+		if k.s ~= nil and not plainText(k.s, Backup.NAME_MAX) then return true end
+		if not (isFinite(k.at) and k.at >= 0 and k.at == floor(k.at)) then return true end
+		if k.day ~= nil and not (isFinite(k.day) and k.day >= 20000101 and k.day <= 29991231 and k.day == floor(k.day)) then
+			return true
+		end
+		for field in pairs(k) do
+			if field ~= "e" and field ~= "r" and field ~= "s" and field ~= "day" and field ~= "at" then return true end
+		end
+	end
+	return false
+end
+
 -- The owner rules of Store, with "same account" read from the backup's own list of characters.
-local function badRecords(guilds, own)
+local function badRecords(guilds, own, version)
 	if type(guilds) ~= "table" then return true end
 	local S = ns.Store
 	local fake = { SameAccount = function(_, a, b) return own[a] == true and own[b] == true end }
 	for key, sets in pairs(guilds) do
 		if not plainText(key, Backup.KEY_MAX) or not find(key, "^[^/]+/.+$") or type(sets) ~= "table" then return true end
 		for set, list in pairs(sets) do
-			local allowed = false
-			for _, name in ipairs(Backup.SETS) do if name == set then allowed = true end end
-			if not allowed or type(list) ~= "table" then return true end
-			local seen = {}
-			for i, rec in pairs(list) do
-				if type(i) ~= "number" or type(rec) ~= "table" then return true end
-				if S.ValidShape(set, rec) then return true end
-				if seen[rec.id] then return true end
-				seen[rec.id] = true
-				if not own[charOf(set, rec)] or not own[rec.author] then return true end
-				local def = S.SETS[set]
-				if def.owner and not def.owner(rec, fake) then return true end
+			if set == "kudos" then
+				-- the notes received (M14.5): only in format 2
+				if (version or 1) < 2 or badKudos(list) then return true end
+			else
+				local allowed = false
+				for _, name in ipairs(Backup.SETS) do if name == set then allowed = true end end
+				if not allowed or type(list) ~= "table" then return true end
+				local seen = {}
+				for i, rec in pairs(list) do
+					if type(i) ~= "number" or type(rec) ~= "table" then return true end
+					if S.ValidShape(set, rec) then return true end
+					if seen[rec.id] then return true end
+					seen[rec.id] = true
+					if not own[charOf(set, rec)] or not own[rec.author] then return true end
+					local def = S.SETS[set]
+					if def.owner and not def.owner(rec, fake) then return true end
+				end
 			end
 		end
 	end
@@ -283,7 +342,7 @@ function Backup.Invalid(content)
 		if not plainText(realm, Backup.REALM_MAX) or not own[guid] then return "main" end
 	end
 	if badSettings(account.settings) then return "settings" end
-	if badRecords(content.guilds, own) then return "records" end
+	if badRecords(content.guilds, own, content.v) then return "records" end
 	return nil
 end
 
@@ -367,6 +426,11 @@ function Backup:Preview(content)
 				if ns.Store.Compare(rec, mine) > 0 then restore = restore + 1 else keep = keep + 1 end
 			end
 		end
+		local book = type(data) == "table" and type(data.bulletin) == "table" and type(data.bulletin.kudos) == "table"
+			and data.bulletin.kudos or {}
+		for _, k in ipairs(content.guilds[key].kudos or {}) do
+			if book[k.e] then keep = keep + 1 else restore = restore + 1 end
+		end
 		p.guilds[#p.guilds + 1] = { key = key, restore = restore, keep = keep }
 	end
 	local n = (p.token == "replaced" and 1 or 0) + #p.added + p.replaced + #p.mains + #p.settings
@@ -405,7 +469,7 @@ function Backup:Apply(content)
 	local db = accountDB()
 	if otherAccount(content, db) then return nil, "account" end
 	local t = now()
-	local summary = { chars = 0, settings = 0, records = 0, token = content.account.token ~= db.token }
+	local summary = { chars = 0, settings = 0, records = 0, kudos = 0, token = content.account.token ~= db.token }
 
 	db.token = content.account.token
 
@@ -457,6 +521,18 @@ function Backup:Apply(content)
 				end
 			end
 		end
+		-- the notes received (M14.5): a note already here stays as it is
+		if type(sets.kudos) == "table" and #sets.kudos > 0 then
+			if type(data.bulletin) ~= "table" then data.bulletin = {} end
+			if type(data.bulletin.kudos) ~= "table" then data.bulletin.kudos = {} end
+			local book = data.bulletin.kudos
+			for _, k in ipairs(sets.kudos) do
+				if not book[k.e] then
+					book[k.e] = { r = k.r, s = k.s, day = k.day, at = k.at }
+					summary.kudos = summary.kudos + 1
+				end
+			end
+		end
 	end
 
 	state.imports = state.imports + 1
@@ -472,6 +548,7 @@ function Backup:Apply(content)
 		if current then ns.Accounts:Publish() end
 	end
 	if ns.Contacts and current then ns.Contacts:Publish() end
+	if summary.kudos > 0 then emit("KUDOS_CHANGED") end
 	emit("BACKUP_IMPORTED", summary)
 	emit("SETTINGS_CHANGED", "backup")
 	return summary

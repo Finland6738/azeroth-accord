@@ -153,7 +153,14 @@ end
 
 -- The first click on [Like] arms it, the second one within LIKE_CONFIRM seconds gives the like. Returns "armed",
 -- "given" or the reason Likes:Give refused it.
+-- With the switch "bulletin" (M14.5) the first click opens the confirmation dialog instead, with the optional note of a
+-- kudos (UI/Kudos.lua): it returns "dialog", and the dialog's Like calls View:GiveLike.
 function View:LikeClicked(guid)
+	local Kd = ns.Kudos
+	if Kd and Kd.Enabled() and ns.KudosView and not (ns.Demo and ns.Demo:IsActive()) then
+		self.armed = nil
+		if ns.KudosView:OpenLike(guid) then return "dialog" end
+	end
 	local a = self.armed
 	if not (a and a.guid == guid and now() - a.at <= View.LIKE_CONFIRM) then
 		self.armed = { guid = guid, at = now() }
@@ -162,7 +169,14 @@ function View:LikeClicked(guid)
 		return "armed"
 	end
 	self.armed = nil
-	local ok, why = ns.Likes:Give(guid)
+	return self:GiveLike(guid)
+end
+
+-- Gives the like (with the note of a kudos and its signature, M14.5) and says so in the chat. Returns "given" or the
+-- reason it was refused.
+function View:GiveLike(guid, note, signed)
+	local ok, why
+	if ns.Kudos then ok, why = ns.Kudos:Give(guid, note, signed) else ok, why = ns.Likes:Give(guid) end
 	if ns.addon then
 		local e = ns.Roster and ns.Roster:ByGUID(guid)
 		local name = e and (e.short or e.name) or "?"

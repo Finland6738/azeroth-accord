@@ -637,6 +637,22 @@ end
 Model.Add("polls", { set = "polls", feature = "bulletin", officersOnly = true, build = builders.polls, title = "SHARE_POLLS",
 	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_POLLS" })
 
+-- the notes with likes (M14.5, SPEC-18 §8): to the person liked, through one officer; signed only if chosen
+builders.kudos = function()
+	local n = #(ns.Kudos and ns.Kudos:Outgoing() or {})
+	return { L["SHARE_KUDOS_TEXT"], L["SHARE_KUDOS_COUNT"]:format(n) }, {}
+end
+Model.Add("kudos", { feature = "bulletin", build = builders.kudos, title = "SHARE_KUDOS", to = "SHARE_TO_KUDOS",
+	when = "SHARE_WHEN_KUDOS" })
+
+-- the notes received (M14.5): kept only on this computer and in the personal backup, never sent
+builders.kudosgot = function()
+	local n = ns.Kudos and ns.Kudos:Count() or 0
+	return { L["SHARE_KUDOS_GOT_TEXT"], L["SHARE_KUDOS_GOT_COUNT"]:format(n) }, {}
+end
+Model.Add("kudosgot", { feature = "bulletin", build = builders.kudosgot, title = "SHARE_KUDOS_GOT", to = "SHARE_TO_LOCAL",
+	when = "SHARE_WHEN_NEVER" })
+
 -- added after the sets above, under the recipes (SPEC-13 §8.3)
 Model.Add("addons", { set = "addons", feature = "census", build = builders.addons, order = 4, title = "SHARE_ADDONS",
 	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_ADDONS", switch = "shareAddons", switchLabel = "SHARE_ADDONS_SWITCH",

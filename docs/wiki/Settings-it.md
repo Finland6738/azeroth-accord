@@ -111,11 +111,12 @@ Cosa contiene:
 - i tuoi personaggi (nome, classe, livello, gilda e quando sono stati visti l'ultima volta) e il main scelto su ogni reame;
 - queste impostazioni: tema, effetti, animazioni, carattere, avvisi e il tuo nome Discord;
 - i tuoi record in ogni gilda che conosci: l'elenco degli alt, i contatti e le liste di ricette;
-- il **token dell'account**, così i tuoi like continuano come prima (lo stesso pseudonimo: un like già dato non conta due volte).
+- il **token dell'account**, così i tuoi like continuano come prima (lo stesso pseudonimo: un like già dato non conta due volte);
+- i [[kudos|Kudos-it]] che hai ricevuto, i motivi arrivati con dei like *(M14.5; nascosti finché M14 non è completa)*: nessun altro computer li ha.
 
 Cosa **non** contiene mai: dati di altri giocatori di qualsiasi tipo (i loro alt, contatti, ricette, like), il tempo giocato insieme, la banca (foto, registri e richieste), le impostazioni della gilda e la posizione della finestra. Sono della gilda, o di questo computer, e tornano dalla gilda.
 
-**Esporta** apre una casella con tutto il testo già selezionato: premi **Ctrl+C**, poi incollalo in un file di testo che conservi. È una sola riga lunga che comincia con `AZACCORD1:`.
+**Esporta** apre una casella con tutto il testo già selezionato: premi **Ctrl+C**, poi incollalo in un file di testo che conservi. È una sola riga lunga che comincia con `AZACCORD1:` (o `AZACCORD2:` quando contiene i kudos che hai ricevuto; un Accord più vecchio dice che quel backup è di una versione più nuova).
 
 > **Tieni questo testo per te: contiene il token del tuo account.** Chi pubblica il tuo token blocca i tuoi like finché non smette. Non incollarlo in una chat, in un forum o in una segnalazione.
 

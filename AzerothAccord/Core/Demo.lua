@@ -168,6 +168,12 @@ local function fill(data, account, char)
 		for id, v in pairs(data.pollsVoted) do voted[id] = { o = v.o, at = v.at } end
 		guild.bulletin.voted = voted
 	end
+	if data.kudos and ns.Features and ns.Features.On("bulletin") then   -- the notes received with likes (SPEC-18 §8)
+		guild.bulletin = guild.bulletin or {}
+		local kudos = {}
+		for e, k in pairs(data.kudos) do kudos[e] = { r = k.r, s = k.s, day = k.day, at = k.at } end
+		guild.bulletin.kudos = kudos
+	end
 	if data.orders and ns.Features and ns.Features.On("econ") then   -- the craft orders (SPEC-17 §11)
 		data.sets.orders = data.orders
 		data.sets.wish = data.wish                   -- the wishlists (SPEC-17 §11)

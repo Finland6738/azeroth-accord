@@ -48,7 +48,7 @@ Release: `v0.14.0`.
 - Spec: SPEC-18; SPEC-07
 - Scope: an optional short text sent with a like. It travels in a whisper to the target and is kept only by them. The like itself stays anonymous.
 - Done when:
-  - [ ] The reason never travels on `GUILD`; the target sees it without the sender's name unless the sender chooses to sign it.
+  - [x] The reason never travels on `GUILD`; the target sees it without the sender's name unless the sender chooses to sign it.
 
 ### M14.6 — In-game check and release
 - Branch: `step/m14-6-check`

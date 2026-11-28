@@ -37,7 +37,9 @@
 --          New announcement window, the notice, the row of "What I share") the history of the guild message (M14.3: the set
 --          `motd`, the MOTD history page of Home and `/accord motd`, its row of "What I share"), the polls (M14.4: the sets
 --          `polls` and `ballots`, the message BALLOT to the notary, the Polls page of Community and `/accord polls`, the
---          rows of the Action Center, the notices, the rows of "What I share") and the step that follows (kudos). It turns on no other switch; without `actions` the notice is a chat line.
+--          rows of the Action Center, the notices, the rows of "What I share") and the kudos (M14.5: the message KUDOS through the notary, the
+--          reason field in the confirmation of a like, the Kudos page of Community and `/accord kudos`, the notice, the rows
+--          of "What I share", the notes received in the personal backup). It turns on no other switch; without `actions` the notice is a chat line.
 --          Off: nothing of it is shown, written, accepted or sent. Off until M14.6.
 --   memberRecipes  one member's own recipe list in the Professions view (SPEC-06 §2.1). Off since 2026-11-27 (owner): a
 --          click on a member's profession shows the guild's recipes of that profession instead, and a crafter's row

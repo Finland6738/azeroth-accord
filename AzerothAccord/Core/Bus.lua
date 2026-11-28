@@ -75,6 +75,10 @@
 --   POLLS_CHANGED(id)                                 Data/Polls.lua; a poll or a ballot arrived or was written, or this
 --                                                     account's vote was queued or settled (id: the poll; nil: several),
 --                                                     M14.4.
+--   KUDOS_RECEIVED(e)                                 Data/Kudos.lua; a note that came with a like was kept here (e: the
+--                                                     ledger entry of the like), M14.5.
+--   KUDOS_CHANGED()                                   Data/Kudos.lua; the notes received or the queue of notes changed,
+--                                                     M14.5.
 --   DEMO_CHANGED(active)                              Core/Demo.lua; demo mode started (true) or ended (false), M7.4.
 --   BACKUP_IMPORTED(summary)                          Data/Backup.lua; a personal backup was imported ({ chars, settings,
 --                                                     records, token }), M7.5. SETTINGS_CHANGED("backup") follows.

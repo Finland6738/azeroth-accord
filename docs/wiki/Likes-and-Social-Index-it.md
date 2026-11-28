@@ -18,6 +18,7 @@
 - Sulla **scheda del membro** di un compagno (clicca la sua riga nel Roster): la sezione *Like* mostra il totale del giocatore e **[Dai un like]**. Cliccalo, poi clicca di nuovo entro pochi secondi per confermare: un like non si può ritirare.
 - Nella vista **Reputazione** (`/accord reputation`), modalità **Like** (le modalità sono nel menu **Mostra** in alto nella vista): ogni giocatore della gilda, una riga per giocatore con tutti i suoi personaggi insieme, ordinata per like. Clicca **Like** due volte su una riga. È una tabella: clicca il titolo di una colonna per ordinare per nome, numero di personaggi o like; la casella di ricerca trova un giocatore da uno qualsiasi dei suoi personaggi; cliccare una riga apre la sua scheda.
 - Dopo la riga dice *in attesa* (ancora nessun ufficiale con l'addon online) o *dato*. I tuoi personaggi dicono *tu*.
+- *(M14.5; nascosto finché M14 non è completa)* Con M14 il cuore apre una finestra di conferma al posto del secondo clic, dove puoi aggiungere un breve motivo, firmato o no, che legge solo quel giocatore: vedi [[Kudos|Kudos-it]].
 - La colonna **Like** del Roster mostra il totale di ogni giocatore: verde quando gli hai dato un like, grigio finché il tuo like è in attesa.
 - Se l'addon di un ufficiale rifiuta un like (è uno dei tuoi personaggi, o il giocatore ha lasciato la gilda), la chat dice perché.
 

@@ -19,6 +19,7 @@
 - On a guildmate's **member card** (click their row in the Roster): the *Likes* section shows the total of the player and **[Like this player]**. Click it, then click again within a few seconds to confirm: a like cannot be taken back.
 - In the **Reputation** view (`/accord reputation`), mode **Likes** (the modes are in the **Show** menu at the top of the view): every player of the guild, one row per player with all their characters together, sorted by likes. Click **Like** twice on a row. It is a table: click a column title to sort by name, number of characters or likes; the search box finds a player by any of their characters; clicking a row opens their card.
 - After that the row says *pending* (no officer with the addon online yet) or *liked*. Your own characters say *you*.
+- *(M14.5; hidden until M14 is complete)* With M14, the heart opens a confirmation window instead of the second click, where you can add a short note, signed or not, that only that player reads: see [[Kudos|Kudos]].
 - The **Likes** column of the Roster shows each player's total: green when you liked them, grey while your like is pending.
 - If an officer's addon refuses a like (it is one of your own characters, or the player left the guild), the chat says why.
 
