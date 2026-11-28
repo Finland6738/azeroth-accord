@@ -456,8 +456,8 @@ describe("the confirmation of a like and the Kudos page", function()
 	end)
 end)
 
-describe("the kudos with the switch as shipped (off until M14.6)", function()
-	before_boot(setup(3, {}))
+describe("the kudos with the switch off", function()
+	before_boot(setup(3, { bulletin = false }))
 
 	it("are not there: the like keeps its two clicks, no note leaves, a give is ignored", function()
 		world()

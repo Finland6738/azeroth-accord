@@ -609,13 +609,13 @@ describe("the rail and the pages (SPEC-04 §2, ui-style.md §9.11, M13.7)", func
 
 	-- The map of ui-style §9.11 with the switches as they ship (all on).
 	local MAP = {
-		home = { "actions:inbox", "actions:notices" },
+		home = { "actions:inbox", "actions:notices", "news", "motd" },
 		guild = { "roster", "reputation", "mentors", "addons" },
 		raid = { "season", "events", "raid", "availability" },
 		groups = { "groups:list", "groups:form", "groups:mine", "rallies" },
 		professions = { "professions", "orders", "shopping" },
 		economy = { "bank", "market", "goals" },
-		community = { "handbook" },
+		community = { "handbook", "polls", "kudos" },
 		settings = { "settings:settings", "settings:share", "settings:info" },
 	}
 

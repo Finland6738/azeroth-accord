@@ -23,6 +23,7 @@ Non salva nulla di suo e non decide niente al posto tuo. Ogni riga viene letta d
 | *La tua assenza finisce il …* | tu, nei tre giorni prima della fine | la card **Assenza** delle [[Impostazioni|Settings-it]] | dopo il rientro |
 | *… vuole unirsi come …* | tu, come capo di un [[gruppo|Groups-it]] | la pagina **Il mio gruppo** di Gruppi | accetti o rifiuti, o il gruppo si chiude |
 | *Raduno PvP: …* e *Raduno nel mondo: …* *(dalla `v0.10.0`)* | tutti, finché il [[raduno|Events-it]] è aperto | la pagina **Raduni** di Eventi | il raduno finisce o viene chiuso |
+| *Vota: …* *(dalla `v0.14.0`)* | chi non ha ancora votato un [[sondaggio|Polls-it]] aperto | il sondaggio in **Sondaggi** | voti, o il sondaggio si chiude |
 | *La prova di … è finita il …: decidi* e *… è uscito dalla gilda durante la prova* *(dalla `v0.12.0`)* | gli ufficiali e il Guild Master, dal giorno della fine | la pagina **Prove** della [[scheda Ufficiali|Guild-Roster-it]], su quella prova | un ufficiale chiude o proroga la prova |
 | *Lista di benvenuto: 2 di 4 fatte* *(dalla `v0.12.0`)* | tu, da nuovo membro | la [lista di benvenuto](#lista-di-benvenuto), in cima alla stessa pagina | tutte le voci sono fatte, premi **Chiudi lista**, o 30 giorni dopo l'ingresso |
 
@@ -58,7 +59,7 @@ Ogni riga ha un pallino colorato per l'urgenza:
 
 Prima le più urgenti; a parità, ciò che aspetta da più tempo. Il numero sulla scheda conta le righe **Adesso** e **Da fare**, e il tooltip dell'addon nel Compartimento AddOn dice *Centro azioni: N da fare*.
 
-I filtri in alto mostrano **Tutto** o un solo tipo: *Gruppi*, *Banca*, *Creazioni*, *Ordini* (dalla `v0.13.0`), *Ufficiali e assenze* (e *Raduni*, dalla `v0.10.0`). Quando un tipo ha più di 50 righe, un'ultima riga dice *e altre N*; l'elenco ne tiene al massimo 200. Se non c'è nulla dice *Non c'è niente in attesa.*
+I filtri in alto mostrano **Tutto** o un solo tipo: *Gruppi*, *Banca*, *Creazioni*, *Ordini* (dalla `v0.13.0`), *Sondaggi* (dalla `v0.14.0`), *Ufficiali e assenze* (e *Raduni*, dalla `v0.10.0`). Quando un tipo ha più di 50 righe, un'ultima riga dice *e altre N*; l'elenco ne tiene al massimo 200. Se non c'è nulla dice *Non c'è niente in attesa.*
 
 ## Avvisi
 
@@ -84,6 +85,7 @@ La seconda pagina del Centro azioni, **Avvisi**, è la cronologia di ciò che l'
 | *La prova di … è finita il …: decidi* *(dalla `v0.12.0`)* | gli ufficiali e il Guild Master, una volta per prova il giorno della fine | una riga in chat |
 | Un nuovo [[ordine di crafting|Professions-and-Recipes-it]] per te; un passo sul tuo ordine; un ordine consegnato *(dalla `v0.13.0`)* | l'artigiano; il compratore; tutti e due | una riga in chat |
 | Un [[obiettivo di gilda|Guild-Bank-it]] raggiunto *(dalla `v0.13.0`)* | tutti, una volta per obiettivo | una riga in chat |
+| Un nuovo [[annuncio|Announcements-it]]; un [[sondaggio|Polls-it]] nuovo e i risultati di uno che hai votato; un [[motivo arrivato con un like|Kudos-it]] *(dalla `v0.14.0`)* | tutti; tutti e chi ha votato; chi riceve il like | una riga in chat |
 
 ### Chat, schermo o suono
 

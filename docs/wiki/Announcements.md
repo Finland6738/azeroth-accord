@@ -2,7 +2,7 @@
 
 *Italiano: [[Annunci|Announcements-it]]*
 
-> **Not available yet.** The announcements are part of milestone M14 and stay **hidden until M14 is complete** (planned for `v0.14.0`): in the addon you have now there is no page, no command and nothing is sent. Nothing on this page has been checked in the real game.
+> **New in `v0.14.0`**. Nothing of it has been checked in the real game.
 
 The **Announcements** page is a board for the guild: news that stays readable until its end date, even for members who were offline when it was written. Open it with the **Home** icon of the Accord panel and the **Announcements** tab, or with `/accord news`.
 

@@ -58,6 +58,8 @@ Ogni opzione è un interruttore. Dalla `v0.9.0` la stessa card fa anche sceglier
 
 Dalla `v0.13.0` hanno un interruttore anche gli avvisi degli [[ordini di crafting|Professions-and-Recipes-it]] (un nuovo ordine per te, un passo sul tuo ordine, un ordine consegnato) e degli [[obiettivi di gilda|Guild-Bank-it]] (un obiettivo raggiunto). Se hai nascosto gli [[annunci della bacheca|Professions-and-Recipes-it]] di qualcuno, la card dei dati offre di mostrarli di nuovo.
 
+Dalla `v0.14.0` ci sono interruttori anche per **Nuovi annunci** ([[Annunci|Announcements-it]]), **Sondaggi nuovi** e **Risultati dei sondaggi che hai votato** ([[Sondaggi|Polls-it]]) e **Motivi dei like** ([[Kudos|Kudos-it]]).
+
 ## Colonne del roster
 
 Clicca i chip delle colonne che la tabella del Roster mostra (un chip pieno è mostrato); la colonna del nome c'è sempre. *Colonne predefinite* le rimette a posto. La scelta è salvata **per personaggio**.
@@ -94,6 +96,10 @@ Ogni card dice **chi lo riceve**, **quando parte** e **cosa contiene adesso**, c
 | Ordini di crafting, Lista dei desideri, Annunci compro/vendo *(dalla `v0.13.0`)* | i tuoi [[ordini e passaggi da artigiano, desideri, annunci e risposte|Professions-and-Recipes-it]]; a tutta la gilda |
 | Conteggi di borse, banca e posta; Lista della spesa *(dalla `v0.13.0`)* | restano **solo su questo computer** |
 | Obiettivi di gilda *(dalla `v0.13.0`)* | solo ufficiali: gli [[obiettivi|Guild-Bank-it]] che hai scritto; li vede tutta la gilda |
+| Storico del MOTD *(dalla `v0.14.0`)* | i [[messaggi della gilda|MOTD-History-it]] che questo personaggio ha registrato; a tutta la gilda |
+| Voti dei sondaggi *(dalla `v0.14.0`)* | la tua scelta va a un ufficiale, che la pubblica senza il tuo nome ([[Sondaggi|Polls-it]]) |
+| Motivi dei like; Kudos ricevuti *(dalla `v0.14.0`)* | alla persona a cui metti il like, tramite un ufficiale; quelli ricevuti restano **solo su questo computer** ([[Kudos|Kudos-it]]) |
+| Annunci; Sondaggi *(dalla `v0.14.0`)* | per chi può pubblicare e per gli ufficiali: gli [[annunci|Announcements-it]] e i [[sondaggi|Polls-it]] che hai scritto; li vede tutta la gilda |
 | Strumenti per ufficiali | solo per gli ufficiali: i cambiamenti del roster osservati da questo personaggio, le assenze che hai impostato e le fasce di inattività che hai scelto; solo agli ufficiali |
 
 Gli altri tuoi personaggi non sono elencati come pubblicati da questo: ognuno pubblica i suoi record quando accedi con lui.
@@ -112,7 +118,7 @@ Cosa contiene:
 - queste impostazioni: tema, effetti, animazioni, carattere, avvisi e il tuo nome Discord;
 - i tuoi record in ogni gilda che conosci: l'elenco degli alt, i contatti e le liste di ricette;
 - il **token dell'account**, così i tuoi like continuano come prima (lo stesso pseudonimo: un like già dato non conta due volte);
-- i [[kudos|Kudos-it]] che hai ricevuto, i motivi arrivati con dei like *(M14.5; nascosti finché M14 non è completa)*: nessun altro computer li ha.
+- i [[kudos|Kudos-it]] che hai ricevuto, i motivi arrivati con dei like *(dalla `v0.14.0`)*: nessun altro computer li ha.
 
 Cosa **non** contiene mai: dati di altri giocatori di qualsiasi tipo (i loro alt, contatti, ricette, like), il tempo giocato insieme, la banca (foto, registri e richieste), le impostazioni della gilda e la posizione della finestra. Sono della gilda, o di questo computer, e tornano dalla gilda.
 

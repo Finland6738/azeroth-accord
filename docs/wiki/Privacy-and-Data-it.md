@@ -61,25 +61,25 @@ La tua **lista della spesa** e i **conteggi** di borse, banca e posta (e quelli 
 
 ## I kudos
 
-> **Nascosti finché M14 non è completa.** L'addon che hai ora non ne condivide nulla.
+> **Novità della `v0.14.0`**. Niente di questo è stato verificato nel gioco vero.
 
 Un **motivo** che aggiungi a un like (una riga, facoltativo) va in un sussurro a un ufficiale con Accord, mai a tutta la gilda e mai in un record condiviso; l'addon di quell'ufficiale controlla che il like sia tuo, passa il motivo alla persona a cui hai dato il like e non tiene nulla. L'ufficiale vede il motivo e chi lo manda in quel momento; la persona a cui dai il like vede l'ufficiale come mittente, e il tuo nome solo se lo **firmi**. I motivi **che ricevi** restano solo sul tuo computer (e nel tuo backup personale); puoi cancellarli. Vedi [[Kudos|Kudos-it]].
 
 ## I sondaggi
 
-> **Nascosti finché M14 non è completa.** L'addon che hai ora non ne condivide nulla.
+> **Novità della `v0.14.0`**. Niente di questo è stato verificato nel gioco vero.
 
 Un **sondaggio** aperto da un ufficiale (domanda, scelte, chiusura) si manda alla tua gilda. **Il tuo voto** va in un sussurro a un ufficiale con Accord, mai a tutta la gilda; l'addon di quell'ufficiale pubblica una **scheda** con la tua scelta sotto un codice fatto solo per quel sondaggio, mai il tuo nome o il tuo personaggio, e senza l'ora del voto (le schede escono a gruppi qualche minuto dopo). L'ufficiale vede chi sei quando il voto arriva. **Che cosa hai votato** resta solo sul tuo computer. I sondaggi e le loro schede si cancellano 30 giorni dopo la chiusura. Vedi [[Sondaggi|Polls-it]].
 
 ## Lo storico del messaggio della gilda
 
-> **Nascosto finché M14 non è completa.** L'addon che hai ora non ne condivide nulla.
+> **Novità della `v0.14.0`**. Niente di questo è stato verificato nel gioco vero.
 
 Quando il tuo addon vede un nuovo messaggio della gilda (il gioco lo mostra a ogni membro), può registrarlo: il **testo**, **quando** è stato visto e il **tuo personaggio** come quello che lo ha registrato, mandati alla tua gilda, dove li legge chiunque abbia Accord. Per ogni cambio si scrive una voce sola. Le voci si cancellano dopo 180 giorni; gli ufficiali possono nasconderne una a tutti. Accord non cambia mai il messaggio della gilda e non sa chi lo ha scritto. Quale messaggio il tuo computer ha visto per ultimo, e quando, resta sul tuo computer. Vedi [[Storico del MOTD|MOTD-History-it]].
 
 ## Gli annunci
 
-> **Nascosti finché M14 non è completa.** L'addon che hai ora non ne condivide nulla.
+> **Novità della `v0.14.0`**. Niente di questo è stato verificato nel gioco vero.
 
 Un **annuncio** (titolo, testo, se è fissato e fino a quando), scritto da un ufficiale o da un grado scelto dagli ufficiali, si manda alla tua gilda e lo legge chiunque abbia Accord; il suo record si cancella una settimana dopo la scadenza, anche se è stato ritirato o tolto. I gradi scelti sono condivisi con la gilda. Quando un ufficiale **toglie** un annuncio, la rimozione e il motivo si condividono con gli addon della gilda e si tengono 70 giorni; il motivo si mostra solo all'autore e agli ufficiali. Che cosa hai **letto** resta sul tuo computer. Vedi [[Annunci|Announcements-it]].
 

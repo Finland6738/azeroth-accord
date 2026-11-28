@@ -2,7 +2,7 @@
 
 *Italiano: [[Sondaggi|Polls-it]]*
 
-> **Not available yet.** Polls are part of milestone M14 and stay **hidden until M14 is complete** (planned for `v0.14.0`): in the addon you have now there is no page, no command and nothing is sent. Nothing on this page has been checked in the real game.
+> **New in `v0.14.0`**. Nothing of it has been checked in the real game.
 
 The **Polls** page lets the officers ask the guild a question and every member answer it once. Open it with the **Community** icon of the Accord panel and the **Polls** tab, or with `/accord polls`.
 

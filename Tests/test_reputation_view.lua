@@ -103,7 +103,8 @@ describe("the rows", function()
 end)
 
 describe("the view", function()
-	before_boot(function() guild() end)
+	-- the two clicks are M4's like: with bulletin (M14.5) on it asks in a dialog (Tests/test_kudos.lua)
+	before_boot(function(M) guild() M.features = { bulletin = false } end)
 
 	local function open()
 		world()
@@ -187,7 +188,8 @@ describe("the view", function()
 end)
 
 describe("the member card and the roster column", function()
-	before_boot(function() guild() end)
+	-- M4's two clicks, as above
+	before_boot(function(M) guild() M.features = { bulletin = false } end)
 
 	local function lines(guid)
 		local d = Card().Describe(A().Roster:ByGUID(guid))

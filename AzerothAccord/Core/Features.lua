@@ -40,7 +40,7 @@
 --          rows of the Action Center, the notices, the rows of "What I share") and the kudos (M14.5: the message KUDOS through the notary, the
 --          reason field in the confirmation of a like, the Kudos page of Community and `/accord kudos`, the notice, the rows
 --          of "What I share", the notes received in the personal backup). It turns on no other switch; without `actions` the notice is a chat line.
---          Off: nothing of it is shown, written, accepted or sent. Off until M14.6.
+--          Off: nothing of it is shown, written, accepted or sent. On since M14.6.
 --   memberRecipes  one member's own recipe list in the Professions view (SPEC-06 §2.1). Off since 2026-11-27 (owner): a
 --          click on a member's profession shows the guild's recipes of that profession instead, and a crafter's row
 --          opens nothing. The code and its tests stay (the tests switch it on).
@@ -48,7 +48,7 @@ local ADDON_NAME, ns = ...
 local ipairs = ipairs
 ns = ns or {}
 local Features = { season = true, raid = true, actions = true, groups = true, census = true, recruit = true, econ = true,
-	bulletin = false, memberRecipes = false }
+	bulletin = true, memberRecipes = false }
 ns.Features, ns.modules = Features, ns.modules or {}
 ns.modules.Features = Features
 

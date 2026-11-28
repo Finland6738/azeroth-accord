@@ -444,8 +444,8 @@ describe("the page for a member", function()
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
-describe("the history with the switch as shipped (off until M14.6)", function()
-	before_boot(setup(1, {}, "Old"))
+describe("the history with the switch off", function()
+	before_boot(setup(1, { bulletin = false }, "Old"))
 
 	it("records, takes and shows nothing", function()
 		falsy(S().IsActive("motd"))

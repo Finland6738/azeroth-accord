@@ -58,6 +58,8 @@ Each option is a switch. From `v0.9.0` the same card also lets you choose whethe
 
 From `v0.13.0` the notices of [[craft orders|Professions-and-Recipes]] (a new order for you, a step on your order, an order delivered) and of [[guild goals|Guild-Bank]] (a goal reached) have switches too. If you hid somebody's [[board posts|Professions-and-Recipes]], the data card offers to show them again.
 
+From `v0.14.0` there are switches also for **New announcements** ([[Announcements|Announcements]]), **New polls** and **Results of the polls you voted** ([[Polls|Polls]]) and **Notes with likes** ([[Kudos|Kudos]]).
+
 ## Roster columns
 
 Click the chips of the columns the Roster table shows (a filled chip is shown); the name column is always there. *Default columns* puts them back. The choice is saved **per character**.
@@ -94,6 +96,10 @@ Every card says **who receives** the data, **when it goes out** and **what it co
 | Craft orders, Wishlist, Buy and sell posts *(from `v0.13.0`)* | your [[orders and crafter steps, wishlist entries, posts and answers|Professions-and-Recipes]]; to the whole guild |
 | Bags, bank and mail counts; Shopping list *(from `v0.13.0`)* | kept **only on this computer** |
 | Guild goals *(from `v0.13.0`)* | officers only: the [[goals|Guild-Bank]] you wrote; the whole guild sees them |
+| MOTD history *(from `v0.14.0`)* | the [[guild messages|MOTD-History]] this character recorded; to the whole guild |
+| Poll votes *(from `v0.14.0`)* | your choice goes to one officer, who publishes it without your name ([[Polls|Polls]]) |
+| Notes with likes; Notes you received *(from `v0.14.0`)* | to the person you like, through one officer; the notes received stay **only on this computer** ([[Kudos|Kudos]]) |
+| Announcements; Polls *(from `v0.14.0`)* | for who can post and for officers: the [[announcements|Announcements]] and [[polls|Polls]] you wrote; the whole guild sees them |
 | Officer tools | officers only: the roster changes this character observed, the absences you set and the inactivity tiers you chose; to the officers only |
 
 Your other characters are not listed as published by this one: each publishes its own records when you log in with it.
@@ -112,7 +118,7 @@ What is in it:
 - these settings: theme, effects, animations, font, notices and your Discord name;
 - your own records in each guild you know: your alt list, your contacts and your recipe lists;
 - the **account token**, so your likes continue as before (the same pseudonym: a like you already gave is not counted twice);
-- the [[kudos|Kudos]] you received, the notes that came with likes *(M14.5; hidden until M14 is complete)*: no other computer has them.
+- the [[kudos|Kudos]] you received, the notes that came with likes *(from `v0.14.0`)*: no other computer has them.
 
 What is **never** in it: other players' data of any kind (their alts, contacts, recipes, likes), the time played together, the bank (snapshots, logs and requests), the guild's settings and the position of the window. They belong to the guild, or to this computer, and come back from the guild.
 

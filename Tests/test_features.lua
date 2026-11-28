@@ -1,7 +1,8 @@
 -- The feature switches (Core/Features.lua): with "raid" and "season" off nothing of M10.2 and M11.7 is visible, no FDCP
 -- callback is registered and nothing of it is written or sent, even with FDCP loaded and a guild choice of FDCP left
 -- over from a development build. The shipped code has every milestone's switch on (M9 since M9.10, M10 since M10.10,
--- "raid" since M11.8, "recruit" since M12.9, "econ" since M13.11): their features are there, and each switch still hides its own when a
+-- "raid" since M11.8, "recruit" since M12.9, "econ" since M13.11,
+-- "bulletin" since M14.6): their features are there, and each switch still hides its own when a
 -- test turns it off.
 local function A() return AzerothAccord end
 
@@ -454,31 +455,62 @@ describe("the switch census (M9.9) is off", function()
 	end)
 end)
 
-describe("the switch of M14, as shipped (off until M14.6)", function()
-	-- the whole behaviour with the switch on and off is in the tests of M14.2-M14.5
-	it("is off: no command, view, sharing row or set", function()
+describe("the switch of M14, as shipped (M14.6)", function()
+	before_boot(withFDCP)
+
+	local SETS = { "news", "motd", "polls", "ballots" }
+	local COMMANDS = { "news", "motd", "polls", "kudos" }
+
+	it("is on", function()
+		eq(A().Features.bulletin, true)
+		truthy(A().Features.On("bulletin"))
+		for _, set in ipairs(SETS) do truthy(A().Store.IsActive(set), set) end
+	end)
+
+	it("shows its commands and help lines, the pages and the sharing rows", function()
+		Mock.Slash("/accord help")
+		local help = table.concat(Mock.PlainOutput(), "\n")
+		for _, command in ipairs(COMMANDS) do
+			contains(help, "/accord " .. command)
+			Mock.Slash("/accord " .. command)
+			eq(A().Shell.selected, command)
+			truthy(A().Shell.views[command].frame:IsVisible(), command)
+			isNil(A().Shell.views[command].failed, command)
+		end
+		falsy(table.concat(Mock.PlainOutput(), "\n"):find("Unknown command", 1, true))
+		local share = {}
+		for _, section in ipairs(A().ShareModel.Describe()) do share[section.id] = true end
+		-- the Announcements and Polls rows are for who writes them: the officer of this guild
+		for _, id in ipairs({ "news", "motd", "ballots", "polls", "kudos", "kudosgot" }) do truthy(share[id], id) end
+		eq(#Mock.errors, 0)
+	end)
+end)
+
+describe("the switch bulletin (M14), off", function()
+	before_boot(function(M)
+		withFDCP(M)
+		M.features = { bulletin = false }
+	end)
+
+	-- the whole behaviour of each part with the switch off is in the tests of M14.2-M14.5
+	it("hides the commands, the pages and the sharing rows, and takes no record", function()
 		eq(A().Features.bulletin, false)
 		falsy(A().Features.On("bulletin"))
-		falsy(A().Store.IsActive("news"))
-		falsy(A().Store.IsActive("motd"))
-		falsy(A().Store.IsActive("polls"))
-		falsy(A().Store.IsActive("ballots"))
+		for _, set in ipairs({ "news", "motd", "polls", "ballots" }) do falsy(A().Store.IsActive(set), set) end
 		Mock.Slash("/accord help")
-		local help = table.concat(Mock.PlainOutput(), " ")
-		falsy(help:find("/accord news", 1, true))
-		falsy(help:find("/accord motd", 1, true))
-		falsy(help:find("/accord polls", 1, true))
-		falsy(help:find("/accord kudos", 1, true))
-		falsy(A().Shell:OpenView("motd"))
-		falsy(A().Shell:OpenView("polls"))
-		falsy(A().Shell:OpenView("kudos"))
-		Mock.Slash("/accord news")
-		contains(table.concat(Mock.PlainOutput(), " "), "Unknown command 'news'")
-		for _, v in ipairs(A().Shell:ViewList()) do truthy(v.id ~= "news" and v.id ~= "motd" and v.id ~= "polls" and v.id ~= "kudos") end
-		falsy(A().Shell:OpenView("news"))
+		local help = table.concat(Mock.PlainOutput(), "\n")
+		for _, command in ipairs({ "news", "motd", "polls", "kudos" }) do
+			falsy(help:find("/accord " .. command, 1, true), command)
+			Mock.Slash("/accord " .. command)
+			contains(table.concat(Mock.PlainOutput(), "\n"), "Unknown command '" .. command .. "'")
+			falsy(A().Shell:OpenView(command), command)
+		end
+		for _, v in ipairs(A().Shell:ViewList()) do
+			truthy(v.id ~= "news" and v.id ~= "motd" and v.id ~= "polls" and v.id ~= "kudos", v.id)
+		end
 		for _, section in ipairs(A().ShareModel.Describe()) do
 			truthy(section.id ~= "news" and section.id ~= "motd" and section.id ~= "polls" and section.id ~= "ballots"
-				and section.id ~= "kudos" and section.id ~= "kudosgot")
+				and section.id ~= "kudos" and section.id ~= "kudosgot", section.id)
 		end
 		eq(#Mock.errors, 0)
 	end)

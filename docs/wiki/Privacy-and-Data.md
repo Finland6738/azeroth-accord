@@ -62,25 +62,25 @@ Your **shopping list** and the **counts** of your bags, bank and mail (and those
 
 ## Kudos
 
-> **Hidden until M14 is complete.** The addon you have now shares nothing of it.
+> **New in `v0.14.0`**. Nothing of it has been checked in the real game.
 
 A **note** you add to a like (one line, optional) goes in a whisper to one officer with Accord, never to the whole guild and never in a shared record; that officer's addon checks the like is yours, passes the note to the person you liked and keeps nothing. The officer sees the note and who sent it at that moment; the person you liked sees the officer as the sender, and your name only if you **sign** it. The notes **you receive** stay only on your computer (and in your personal backup); you can delete them. See [[Kudos|Kudos]].
 
 ## Polls
 
-> **Hidden until M14 is complete.** The addon you have now shares nothing of it.
+> **New in `v0.14.0`**. Nothing of it has been checked in the real game.
 
 A **poll** an officer opens (question, choices, closing) is sent to your guild. **Your vote** goes in a whisper to one officer with Accord, never to the whole guild; that officer's addon publishes a **ballot** with your choice under a code made only for that poll, never your name or your character, and not the time you voted (ballots go out in groups a few minutes later). The officer sees who you are when the vote arrives. **What you voted** is kept only on your computer. Polls and their ballots are deleted 30 days after the closing. See [[Polls|Polls]].
 
 ## The history of the guild message
 
-> **Hidden until M14 is complete.** The addon you have now shares nothing of it.
+> **New in `v0.14.0`**. Nothing of it has been checked in the real game.
 
 When your addon sees a new guild message (the game shows it to every member), it can record it: the **text**, **when** it was seen and **your character** as the one who recorded it, sent to your guild, where everybody with Accord reads it. Only one entry is written per change. Entries are deleted after 180 days; officers can hide one for everyone. Accord never changes the guild message and does not know who wrote it. Which message your computer saw last, and when, stays on your computer. See [[MOTD History|MOTD-History]].
 
 ## Announcements
 
-> **Hidden until M14 is complete.** Nothing of it is shared by the addon you have now.
+> **New in `v0.14.0`**. Nothing of it has been checked in the real game.
 
 An **announcement** (title, text, whether it is pinned and until when), written by an officer or a rank the officers chose, is sent to your guild and everybody with Accord reads it; its record is deleted a week after its end date, also when it was withdrawn or removed. The chosen ranks are shared with the guild. When an officer **removes** an announcement, the removal and its reason are shared with the guild's addons and kept 70 days; the reason is shown only to the author and to officers. What you have **read** stays on your computer. See [[Announcements|Announcements]].
 

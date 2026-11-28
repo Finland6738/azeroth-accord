@@ -54,5 +54,6 @@ Release: `v0.14.0`.
 - Branch: `step/m14-6-check`
 - Scope: `docs/checklists/M14.md` and the README status. The owner releases `v0.14.0`.
 - Done when:
-  - [ ] The checklist exists.
+  - [x] The checklist exists.
   - [ ] The in-game checks pass and the owner tags `v0.14.0`.
+  - *Done in code (2026-11-28):* [the M14 checklist](../checklists/M14.md); the switch `bulletin` is on in `Core/Features.lua`; README and wiki describe M14 as part of `v0.14.0`. The in-game checks and the tag are the owner's.

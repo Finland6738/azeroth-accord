@@ -23,6 +23,7 @@ It keeps nothing of its own and decides nothing for you. Every line is read from
 | *Your absence ends on …* | you, within three days of the end | the **Absence** card of [[Settings|Settings]] | after the return |
 | *… wants to join as …* | you, as the leader of a [[group|Groups]] | the **My group** page of Groups | you accept or decline, or the group closes |
 | *PvP rally: …* and *World rally: …* *(from `v0.10.0`)* | everybody, while the [[rally|Events]] is open | the **Rallies** page of Events | the rally ends or is closed |
+| *Vote: …* *(from `v0.14.0`)* | everybody who has not voted an open [[poll|Polls]] | the poll in **Polls** | you vote, or the poll closes |
 | *Trial of … ended on …: decide* and *… left the guild during the trial* *(from `v0.12.0`)* | officers and the Guild Master, from the end day | the **Trials** page of the [[Officers tab|Guild-Roster]], on that trial | an officer closes or extends the trial |
 | *Welcome checklist: 2 of 4 done* *(from `v0.12.0`)* | you, as a new member | the [welcome checklist](#welcome-checklist), on top of the same page | every item is done, you press **Dismiss**, or 30 days after you joined |
 
@@ -58,7 +59,7 @@ Each line has a coloured dot for its urgency:
 
 The most urgent come first; among equals, what has been waiting longest. The number on the tab counts the lines that are **Now** or **To do**, and the tooltip of the addon in the AddOn Compartment says *Action Center: N to do*.
 
-The chips on top show **All** lines or those of one kind: *Groups*, *Bank*, *Crafting*, *Orders* (from `v0.13.0`), *Officers and absences* (and *Rallies*, from `v0.10.0`). When one kind has more than 50 lines, a last line says *and N more*; the list holds at most 200. With nothing to show it says *Nothing waits for you.*
+The chips on top show **All** lines or those of one kind: *Groups*, *Bank*, *Crafting*, *Orders* (from `v0.13.0`), *Polls* (from `v0.14.0`), *Officers and absences* (and *Rallies*, from `v0.10.0`). When one kind has more than 50 lines, a last line says *and N more*; the list holds at most 200. With nothing to show it says *Nothing waits for you.*
 
 ## Notices
 
@@ -84,6 +85,7 @@ The second page of the Action Center, **Notices**, is the history of what the ad
 | *Trial of … ended on …: decide* *(from `v0.12.0`)* | officers and the Guild Master, once per trial on its end day | a chat line |
 | A new [[craft order|Professions-and-Recipes]] for you; a step on your order; an order delivered *(from `v0.13.0`)* | the crafter; the buyer; both | a chat line |
 | A [[guild goal|Guild-Bank]] reached *(from `v0.13.0`)* | everybody, once per goal | a chat line |
+| A new [[announcement|Announcements]]; a new [[poll|Polls]] and the results of one you voted; a [[note that came with a like|Kudos]] *(from `v0.14.0`)* | everybody; everybody and who voted; the person liked | a chat line |
 
 ### Chat, screen or sound
 

@@ -685,8 +685,8 @@ describe("the Polls page", function()
 	end)
 end)
 
-describe("the polls with the switch as shipped (off until M14.6)", function()
-	before_boot(setup(1, {}))
+describe("the polls with the switch off", function()
+	before_boot(setup(1, { bulletin = false }))
 
 	it("are not there", function()
 		falsy(A().Features.On("bulletin"))

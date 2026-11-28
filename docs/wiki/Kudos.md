@@ -2,7 +2,7 @@
 
 *Italiano: [[Kudos|Kudos-it]]*
 
-> **Not available yet.** Kudos are part of milestone M14 and stay **hidden until M14 is complete** (planned for `v0.14.0`): in the addon you have now the Like button keeps its two clicks, there is no page, no command and nothing is sent. Nothing on this page has been checked in the real game.
+> **New in `v0.14.0`**. Nothing of it has been checked in the real game.
 
 A **kudos** is a short note that goes with a like: "Thanks for the Onyxia run!". Only the person you like reads it. The like itself stays what it always was (see [[Likes and Social Index|Likes-and-Social-Index]]): anonymous, one per account, and it cannot be taken back.
 

@@ -549,8 +549,8 @@ describe("the page for a member", function()
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
-describe("the board with the switch as shipped (off until M14.6)", function()
-	before_boot(setup(1, {}))
+describe("the board with the switch off", function()
+	before_boot(setup(1, { bulletin = false }))
 
 	it("shows, writes, takes and sends nothing of it", function()
 		eq(A().Features.bulletin, false)

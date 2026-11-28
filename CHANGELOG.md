@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- M14.6: **the M14 features are switched on for the next release** (`v0.14.0`): the switch `bulletin` in `Core/Features.lua` is on, so the announcement board, the history of the guild message, the polls and the kudos show with their pages (Home: *Announcements*, *MOTD history*; Community: *Polls*, *Kudos*), commands (`/accord news`, `/accord motd`, `/accord polls`, `/accord kudos`), notices and *What I share* rows; the **Like** button now asks in a window, with the optional note. The entries below were written while the switch was off. The in-game check list is [docs/checklists/M14.md](docs/checklists/M14.md): **nothing of M14 is checked in game.**
+
 ### Added
 
 - M14.5: **kudos**, hidden until M14 is complete (switch `bulletin`, off): a short note (one line, up to 120 bytes) you can add to a **new** like. With M14 on, the Like button opens a confirmation with the optional note and *Sign it with my name* (off by default). The note goes by whisper to an officer with this version (the likes notary), who checks that the like is yours and passes it to the person liked when one of their characters is online, keeping nothing; it never goes on `GUILD` and is in no record, and the person liked sees the notary as the sender, not you. If they are offline the note tries again every 15 minutes for 14 days. The notes received are kept only on that computer (and in the personal backup, whose format becomes 2 only when it holds notes), on a new **Kudos** page of Community (`/accord kudos`) with *Delete* and *Delete all*, and one notice each; there is no reply. *What I share* lists *Notes with likes* and *Notes you received*.

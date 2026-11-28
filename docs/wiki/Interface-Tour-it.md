@@ -29,13 +29,13 @@ Il pannello ha **due livelli di navigazione**, uguali nella finestra della gilda
 
 | Icona | Luogo | Pagine |
 |---|---|---|
-| Casa | **Home** | [[Centro azioni|Action-Center-it]], Avvisi |
+| Casa | **Home** | [[Centro azioni|Action-Center-it]], Avvisi, [[Annunci|Announcements-it]], [[Storico del MOTD|MOTD-History-it]] (le ultime due dalla `v0.14.0`) |
 | Gilda | **Gilda** | [[Roster|Guild-Roster-it]], [[Reputazione|Likes-and-Social-Index-it]], Mentori, [[Addon della gilda|Guild-Addons-it]] |
 | Spade | **Raid** | [[Season|Season-Roster-it]], [[Eventi|Events-it]], [[Raid|Raid-and-Loot-Addons-it]], [[Disponibilità|Availability-it]] |
 | Aggiungi gruppo | **Gruppi** | [[Cercagruppi, Pubblica un gruppo, Il mio gruppo|Groups-it]], Raduni |
 | Attrezzi | **Professioni** | [[Ricette|Professions-and-Recipes-it]], Ordini, Lista della spesa (le ultime due dalla `v0.13.0`) |
 | Banca | **Economia** | [[Banca|Guild-Bank-it]], Mercato, Obiettivi (le ultime due dalla `v0.13.0`) |
-| Festa | **Community** | [[Manuale|Guild-Handbook-it]] |
+| Festa | **Community** | [[Manuale|Guild-Handbook-it]], [[Sondaggi|Polls-it]], [[Kudos|Kudos-it]] (le ultime due dalla `v0.14.0`) |
 | Scudo | **Ufficiali** (solo ufficiali) | Inattivi, Coda, Cronologia, Prove ([[Roster di gilda|Guild-Roster-it]]) |
 | Ingranaggio, in fondo | **Impostazioni** | [[Generali|Settings-it]], Cosa condivido, [[Info|About-it]] |
 
@@ -47,6 +47,7 @@ Il pannello ha **due livelli di navigazione**, uguali nella finestra della gilda
 - **Dalla `v0.11.0`**: le viste [[Raid|Raid-and-Loot-Addons-it]] e [[Manuale|Guild-Handbook-it]].
 - **Dalla `v0.12.0`**: nessuna scheda nuova, ma il [[testo di reclutamento|Season-Roster-it]] nella vista Season, la pagina **Prove** degli Ufficiali ([[Roster di gilda|Guild-Roster-it]]), la [[lista di benvenuto|Action-Center-it]] e la modalità **Mentori** della Reputazione (una pagina di Gilda dalla `v0.13.0`) ([[Like e indice sociale|Likes-and-Social-Index-it]]).
 - **Dalla `v0.13.0`**: l'economia di gilda: le pagine **Ordini** e **Lista della spesa** di Professioni ([[Professioni e ricette|Professions-and-Recipes-it]]) e le pagine **Mercato** e **Obiettivi** di Economia ([[Banca di gilda|Guild-Bank-it]]).
+- **Dalla `v0.14.0`**: le pagine **Annunci** e **Storico del MOTD** di Home ([[Annunci|Announcements-it]], [[Storico del MOTD|MOTD-History-it]]) e le pagine **Sondaggi** e **Kudos** di Community ([[Sondaggi|Polls-it]], [[Kudos|Kudos-it]]).
 - **Le viste del primo rilascio, `v0.8.0`**: **Roster**, **Professioni**, **Reputazione**, **Banca**, **Impostazioni**. La vista **Roster** arriva con la versione del roster e la vista **Impostazioni** (vedi [[Impostazioni|Settings-it]]; la stessa pagina è nella finestra delle impostazioni del gioco) con la versione di rilascio; vedi [[Roster di gilda|Guild-Roster-it]]. La vista **Professioni** (l'elenco delle ricette di un membro, aperto dal roster) arriva con la versione delle professioni; vedi [[Professioni e ricette|Professions-and-Recipes-it]]. La vista **Reputazione** (i like, una riga per giocatore ordinata per like, con il pulsante Like; il tuo indice sociale; la mappa dei gruppi per gli ufficiali; *Qualcuno di nuovo* con cui giocare) arriva con la versione della reputazione; vedi [[Like e indice sociale|Likes-and-Social-Index-it]]. La vista **Banca** (la banca di gilda scheda per scheda, il suo denaro, un elenco di oggetti con ricerca) arriva con la versione della banca (gli ufficiali vedono sulla scheda anche il numero di richieste in attesa); vedi [[Banca di gilda|Guild-Bank-it]]. Gli ufficiali hanno anche la scheda **Ufficiali**, con i giocatori inattivi e la cronologia del roster (vedi [[Roster di gilda|Guild-Roster-it]]).
 
 ## Ordinare gli elenchi

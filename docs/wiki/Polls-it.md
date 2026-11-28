@@ -2,7 +2,7 @@
 
 *English: [[Polls|Polls]]*
 
-> **Non ancora disponibile.** I sondaggi fanno parte della milestone M14 e restano **nascosti finché M14 non è completa** (prevista per la `v0.14.0`): nell'addon che hai ora non c'è la pagina, non c'è il comando e non si manda nulla. Nulla di questa pagina è stato provato nel gioco.
+> **Novità della `v0.14.0`**. Niente di questa pagina è stato verificato nel gioco vero.
 
 La pagina **Sondaggi** permette agli ufficiali di fare una domanda alla gilda e a ogni membro di rispondere una volta. Si apre con l'icona **Community** del pannello Accord e la scheda **Sondaggi**, oppure con `/accord polls`.
 
