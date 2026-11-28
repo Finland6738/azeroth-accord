@@ -22,6 +22,7 @@ M13 adds a guild economy: craft orders with states (from the craft requests of M
 7. **Goals are computed, not written.** Officers write a goal (an item or gold, a target, a start and an end); its progress is the sum of the deposits in the merged bank logs, so two clients with the same logs show the same number, and a goal closes when reached or at its end date without a write.
 8. **One new summary kind.** The four new data sets (`orders`, `wish`, `board`, `goals`) are unknown to every released client, so they share a summary kind of their own (`ec`, `ecb`), sent only while the switch `econ` is on (SPEC-02 §4).
 9. **Auctions only if the owner asks.** A guild auction run by one officer's client as the host is described in SPEC-17 §9, not planned.
+   - *Update 2026-11-28 (owner, SPEC-10 Q49):* auctions are wanted, **peer to peer, without a host**. An auction is a board post with a start price, a minimum raise and an end; bids are synced records stamped with the server time; every client applies one rule (highest amount, then earliest time, then the GUID), counts a bid stamped more than 30 s in the past at its arrival time, and waits 5 minutes after the end before fixing the winner; the seller's *Sold* record then aligns every client, and the deal closes with the two confirmations of the board. No GDKP: only the seller's own items. Its own data set `auction`, summary kind `au` and switch `auctions`. Planned as M13.10 after M14 (SPEC-17 §9).
 
 ## Alternatives considered
 

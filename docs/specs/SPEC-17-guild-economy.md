@@ -1,6 +1,6 @@
 # SPEC-17: Economia di gilda
 
-Specifica della milestone M13 ([roadmap](../roadmap/M13-economy.md)): gli **ordini di crafting** con i loro stati, nati dalle richieste di M3 e da "who can craft" ([SPEC-06](SPEC-06-professions-recipes.md)); la **domanda di materiali** della gilda; la **lista dei desideri** di ogni giocatore; la **lista della spesa** personale, con i conteggi *posseduti/necessari* che l'assistente delle professioni di M17 riusa; la **bacheca compro/vendo** (WTS/WTB) con la doppia conferma manuale; gli **obiettivi di gilda** letti dai registri della banca ([SPEC-08](SPEC-08-guild-bank.md)); e il disegno, solo descritto, delle **aste** con un ufficiale come host (M13.10). Ogni sezione dice il passo che la realizza (M13.2–M13.10; M13.11 è la prova e il rilascio `v0.13.0`). Le scelte che spettano al proprietario sono in [SPEC-10](SPEC-10-risks-open-questions.md) (Q40–Q49), con una proposta che il codice applica finché il proprietario non risponde. La decisione di architettura è [ADR 0028](../adr/0028-guild-economy-never-moves-gold-or-items-each-side-writes-its-own-record.md).
+Specifica della milestone M13 ([roadmap](../roadmap/M13-economy.md)): gli **ordini di crafting** con i loro stati, nati dalle richieste di M3 e da "who can craft" ([SPEC-06](SPEC-06-professions-recipes.md)); la **domanda di materiali** della gilda; la **lista dei desideri** di ogni giocatore; la **lista della spesa** personale, con i conteggi *posseduti/necessari* che l'assistente delle professioni di M17 riusa; la **bacheca compro/vendo** (WTS/WTB) con la doppia conferma manuale; gli **obiettivi di gilda** letti dai registri della banca ([SPEC-08](SPEC-08-guild-bank.md)); e le **aste di gilda** da pari a pari, senza un host (M13.10, dopo M14, risposta del proprietario del 2026-11-28). Ogni sezione dice il passo che la realizza (M13.2–M13.10; M13.11 è la prova e il rilascio `v0.13.0`). Le scelte che spettano al proprietario sono in [SPEC-10](SPEC-10-risks-open-questions.md) (Q40–Q49), con una proposta che il codice applica finché il proprietario non risponde. La decisione di architettura è [ADR 0028](../adr/0028-guild-economy-never-moves-gold-or-items-each-side-writes-its-own-record.md).
 
 Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione italiana in `itIT.lua`, [ADR 0015](../adr/0015-interface-and-documentation-languages.md)). Le ore dei record sono ore del server in secondi (`Compat.ServerTime()`); un **giorno** è il giorno UTC scritto `AAAAMMGG`, come in [SPEC-12](SPEC-12-officer-tools.md). Le lunghezze sono in **byte** UTF-8 (una lettera accentata italiana conta 2). Un **oggetto** è il suo `itemID`; le varianti (incanti, suffissi) non contano in M13.
 
@@ -311,16 +311,63 @@ Una **pagina della destinazione Economia** ([ui-style §9.11](ui-style.md#911-na
 - Il **catalogo delle ricette** (SPEC-06 §2.4) dice per ogni ricetta quanti ordini aperti ha ("2 open orders", M13.2) e offre *Add to shopping list* (M13.4).
 - La vista *Bank* non cambia: gli obiettivi stanno nella pagina *Goals* di Economia e leggono i suoi registri.
 
-## 9. Le aste con un ufficiale come host (M13.10, solo descritte)
+## 9. Le aste di gilda, da pari a pari (M13.10, dopo M14)
 
-M13.10 si fa **solo se il proprietario lo chiede dopo M13.9** (SPEC-10 Q49): qui c'è il disegno, non un piano di codice, e `v0.13.0` non ne ha nulla.
+**Risposta del proprietario (2026-11-28, SPEC-10 Q49):** le aste si fanno, **senza un host**: ogni client calcola lo stesso vincitore dalle stesse offerte. Il passo nel codice viene **dopo M14** (dopo la `v0.14.0`, prima di M15). Il disegno di prima, con un ufficiale come host, non si fa.
 
-- **Che cosa**: un'asta di gilda di un oggetto (dalla banca di gilda o offerto da un membro), con offerte in oro dei membri, una durata e un vincitore. Pagamento e consegna restano **a mano** (ECO-01): l'asta dice chi ha vinto e a quanto, nient'altro.
-- **Perché un host**: le offerte arrivano da molti client insieme e devono avere un ordine unico; con la sincronizzazione per autore ogni client potrebbe vedere un vincitore diverso. Un solo **client host**, quello dell'ufficiale che apre l'asta, ha l'ultima parola: riceve le offerte in whisper (`BID`, un messaggio nuovo, con un numero crescente per offerente), le accetta nell'ordine in cui le riceve, e pubblica lo stato (`AUC`: offerta più alta, offerente, ora di chiusura) su `GUILD`. Ogni altro client mostra solo ciò che l'host ha pubblicato.
-- **Regole**: un'offerta sotto quella pubblicata più il rilancio minimo si rifiuta; un'offerta negli ultimi 60 s allunga la chiusura di 60 s (al massimo 10 volte); nessuna offerta automatica, nessun deposito, nessuna penale. Se l'host va offline l'asta si **ferma** (nessun passaggio a un altro host: due host sarebbero due verità) e riprende quando torna, con la chiusura spostata; un'asta ferma da più di un'ora si annulla.
-- **Fiducia**: lo stato si accetta solo dall'host dell'asta, ufficiale (NET-12); le offerte solo di prima mano. Il registro di un'asta chiusa è un record dell'host, tenuto 30 giorni.
-- **Che cosa non è**: non è un sistema di loot a offerte (GDKP: la gilda non lo propone, SPEC-10 Q30), non è un'asta del gioco, non tiene saldi. La prima domanda per il proprietario è se la gilda la vuole; la seconda, se un sistema di prezzi d'oro tra membri si accorda con le regole del manuale della gilda.
-- **Traffico da misurare** prima di farla: un'asta vivace sono decine di `AUC` in pochi minuti su `GUILD`; servirebbe un limite (uno stato ogni 2 s, solo l'ultimo in coda con la stessa chiave) e una misura nel simulatore contro il budget di SPEC-09 §7.
+### 9.1 Che cosa
+
+- Un'**asta** è un annuncio della bacheca (§6) con un prezzo di partenza, un rilancio minimo e un'ora di fine. La mette **chi possiede l'oggetto** (un membro, o un ufficiale per un oggetto che ha preso dalla banca).
+- Le **offerte** sono record sincronizzati come gli altri dati della gilda, ognuno con l'**ora del server** (`GetServerTime`, la stessa per tutti i client).
+- Pagamento e consegna restano **a mano** (ECO-01): l'asta dice chi ha vinto e a quanto, e il venditore conferma lo scambio come un affare della bacheca (§6.2). L'addon non sposta mai oro né oggetti.
+- Nessun host: il venditore **non deve essere online** durante l'asta, e nessun ufficiale ha l'ultima parola.
+- **Niente GDKP** (SPEC-10 Q30): solo oggetti del venditore, mai loot di raid venduto per oro. Il modulo prende l'oggetto dalle borse del venditore (l'inventario di §5.4) e lo ricorda in una riga; un oggetto legato non si può mettere.
+
+### 9.2 L'insieme `auction`
+
+| Record | Id | Campi | Chi scrive | `maxBytes` |
+|---|---|---|---|---|
+| Asta | `A:<GUID>:<n>` | `item` (itemID), `count` (1–200), `start` (oro intero, 1–999999), `step` (rilancio minimo in oro, 1–99999), `ends` (ora del server), `note` (0–80 byte), `state` = `open` \| `withdrawn` \| `sold` \| `unsold`, `with` (GUID del vincitore, con `sold`), `price` (oro, con `sold`) | l'account del venditore | 384 |
+| Offerta | `B:<GUID venditore>:<n>:<GUID>` | `amount` (oro intero), `at` (ora del server al clic), `state` = `bid` \| `done` | l'account del personaggio nell'id | 224 |
+
+- Un'**offerta per offerente** e per asta: rilanciare è una revisione dello stesso record, con `amount` più alto e un `at` nuovo; un'offerta non si abbassa né si ritira (AUC-03).
+- **Durata** da 1 ora a 3 giorni, **24 ore** di predefinito (`Auction.HOURS`); al massimo **3 aste aperte** per account e 20 revisioni all'ora per autore (`rate`). I record si cancellano 7 giorni dopo `ends` (o dopo la chiusura), le offerte con la loro asta.
+- Il contenuto di un'asta (`item`, `count`, `start`, `step`, `ends`) non cambia dopo la prima scrittura (`locked`). Il venditore la **ritira** solo finché il suo client non ha visto offerte.
+
+### 9.3 La regola, uguale su ogni client
+
+1. **Offerte valide**: `amount` almeno `start`; `at` non dopo `ends`; non del venditore né di un suo alt.
+2. **Vincitore**: l'offerta valida con l'`amount` più alto; a pari importo la più **vecchia** (`at` minore); a pari ora il **GUID** minore. Nessun caso resta aperto.
+3. **Rilancio minimo**: il client di chi offre non manda un'offerta sotto la migliore che vede più `step`. Chi riceve **non** la scarta per il rilancio: la regola del punto 2 basta a dare a tutti lo stesso vincitore, anche quando due offerte si incrociano.
+4. **Anti-retrodatazione**: un'offerta che arriva con `at` più di **30 s** nel passato rispetto all'ora del server di chi la riceve conta con l'ora di **arrivo** (`Auction.SKEW`); una con `at` più di 30 s nel futuro si rifiuta; una che arriva dopo `ends` con un'ora d'arrivo dopo `ends` non conta. Così non si vince dando un'ora finta.
+5. **Assestamento**: per **5 minuti** dopo `ends` l'asta è *closing* (`Auction.SETTLE`) e accetta le offerte valide ancora in viaggio. Dopo, ogni client **ferma** il vincitore che ha calcolato e non lo cambia più.
+6. **La parola del venditore**: il venditore, quando apre l'asta chiusa, vede il vincitore e preme *Sold to <nome>* (`sold`, `with`, `price`) oppure *Not sold* (`unsold`). Da quel record in poi ogni client mostra il vincitore **del venditore**: se un client, per un messaggio perso, aveva calcolato altro, si allinea. Il vincitore conferma con *Deal done* (la sua offerta passa a `done`). L'affare è **concluso** solo con le due conferme, come in §6.2 (ripensamenti entro `Board.LOCK_GRACE`, SPEC-10 Q53).
+
+Senza nessuna asta-lampo: niente proroga negli ultimi minuti, niente offerte automatiche, niente depositi, niente penali.
+
+### 9.4 Regole di fiducia (AUC-01…AUC-05)
+
+- **AUC-01**: ognuno scrive solo i propri record (NET-10, NET-11 per la ritrasmissione; `owner`).
+- **AUC-02**: il contenuto di un'asta è bloccato; un'asta ritirata o chiusa non si riapre (`locked`).
+- **AUC-03**: un'offerta solo sale; una revisione con `amount` più basso o con `at` più vecchio si rifiuta (`locked`).
+- **AUC-04**: un'offerta che arriva prima della sua asta aspetta (`wait`, come BRD-03: al massimo 10 minuti e 200 record, non contata contro il mittente).
+- **AUC-05**: le ore (`at`, `ends`) si controllano con l'ora del server di chi riceve (§9.3 punto 4), mai con l'ora del computer.
+
+### 9.5 La pagina e gli avvisi
+
+- Le aste sono un chip *Auctions* della bacheca (§6.3): riga con oggetto, quantità, offerta migliore e offerente, offerte, tempo che resta (*closing* nei 5 minuti), venditore. *New auction* apre il modulo; *Bid* chiede l'importo (precompilato con la migliore più `step`) e un secondo clic **Confirm**.
+- Avvisi (SPEC-13), una volta ciascuno: a chi è stato **superato**, al **vincitore** alla fine dell'assestamento, al **venditore** quando l'asta è chiusa e attende *Sold*. Una riga nel Centro azioni per il venditore e il vincitore finché l'affare non è concluso.
+- Una riga avverte una volta: "Accord does not trade. Bids are promises; pay and hand over in the game."
+
+### 9.6 Interruttore, riepilogo, traffico
+
+- Un interruttore suo, `auctions`, spento finché il passo non è finito e i suoi test passano; acceso alla fine di M13.10, entra nella `v0.15.0`.
+- L'insieme `auction` non esiste per nessun client già rilasciato: per SPEC-02 §4 ha un **tipo di riepilogo suo** (`au` nel `HELLO` e nel `DIGEST`, `aub` nel `BHELLO`), mai `ec` né `"extra"`. Si manda solo con `auctions` acceso. Un client più vecchio non riceve, non chiede e non rifiuta nulla (test con un client `v0.14`).
+- **Traffico**: un'asta circa 220 B sul filo, un'offerta circa 130 B. Un'asta vivace di 20 offerte in un giorno sono meno di 3 KB per la gilda; qualche asta alla settimana: meno di **1 B/min** per client. Il simulatore misura un'asta con 30 offerenti negli ultimi 5 minuti contro il budget di SPEC-09 §7.
+
+### 9.7 Test (M13.10)
+
+`Tests/test_auctions.lua`: lo stesso vincitore su tre client che ricevono le offerte in ordini diversi (criterio); pari importo e pari ora; un'offerta retrodatata conta con l'ora d'arrivo; una futura si rifiuta; una dopo la fine scartata, una in viaggio durante l'assestamento accettata; il record *Sold* del venditore allinea un client che aveva perso un'offerta; le due conferme; un'offerta solo sale; il venditore e i suoi alt non offrono; ritiro solo senza offerte; proprietario, forma, ritmo, offerta prima dell'asta; un client `v0.14` senza l'insieme; interruttore spento; traffico.
 
 ## 10. Traffico
 
@@ -341,7 +388,7 @@ Per la gilda di 50 client di [SPEC-02 §4](SPEC-02-network-protocol.md#4-sincron
 
 ### 10.2 Il riepilogo `ec`
 
-Gli insiemi `orders`, `wish`, `board` e `goals` non esistono per nessun client già rilasciato (fino alla `v0.12.0`): per la regola di SPEC-02 §4 ("un insieme che un client già rilasciato non conosce non entra mai in un tipo di riepilogo esistente") hanno un **tipo di riepilogo loro**, uno solo per i quattro (chiave di `"$" .. GUID`), in `ec` del `HELLO` e del `DIGEST` e in `ecb` del `BHELLO` (1 blocco), come il catalogo delle ricette (`rc`). Si manda solo con `econ` acceso (anche vuoto, così chi conosce gli insiemi si distingue da chi no); invio, richiesta e ritrasmissione sono quelli di §4.2 e §4.3. I quattro insiemi nascono insieme in `v0.13.0` e si accendono insieme: un insieme che arriva dopo (le aste di M13.10) ha un riepilogo suo.
+Gli insiemi `orders`, `wish`, `board` e `goals` non esistono per nessun client già rilasciato (fino alla `v0.12.0`): per la regola di SPEC-02 §4 ("un insieme che un client già rilasciato non conosce non entra mai in un tipo di riepilogo esistente") hanno un **tipo di riepilogo loro**, uno solo per i quattro (chiave di `"$" .. GUID`), in `ec` del `HELLO` e del `DIGEST` e in `ecb` del `BHELLO` (1 blocco), come il catalogo delle ricette (`rc`). Si manda solo con `econ` acceso (anche vuoto, così chi conosce gli insiemi si distingue da chi no); invio, richiesta e ritrasmissione sono quelli di §4.2 e §4.3. I quattro insiemi nascono insieme in `v0.13.0` e si accendono insieme: un insieme che arriva dopo (le aste di M13.10) ha un riepilogo suo (`au`, §9.6).
 
 ### 10.3 Misure
 

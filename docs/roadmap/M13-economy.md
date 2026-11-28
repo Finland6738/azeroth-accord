@@ -16,7 +16,7 @@ The addon never moves gold or items. Release: `v0.13.0`.
 
 ### M13.1 — Specification
 - Branch: `step/m13-1-spec`
-- Scope: write a new SPEC-17 ("Economia di gilda"), in Italian. It covers order states, material demand, the shopping list (with the inventory counts M17 reuses), the WTS/WTB board, goals, and a later host-authoritative auction design.
+- Scope: write a new SPEC-17 ("Economia di gilda"), in Italian. It covers order states, material demand, the shopping list (with the inventory counts M17 reuses), the WTS/WTB board, goals, and a later host-authoritative auction design (replaced on 2026-11-28 by a peer-to-peer design, SPEC-17 §9).
 - Done when:
   - [x] SPEC-17 is linked from the spec index; `tools/check_docs.py` passes.
 
@@ -100,12 +100,21 @@ The addon never moves gold or items. Release: `v0.13.0`.
 - Done when:
   - [x] Progress matches the logs; a goal closes when reached or at its end date.
 
-### M13.10 — Auctions (later, optional)
+### M13.10 — Auctions, peer to peer (after M14)
 - Branch: `step/m13-10-auctions`
-- Spec: SPEC-17
-- Scope: guild auctions run by one officer's client, which acts as the host and has the final word. Do this step only if the owner asks for it after M13.9.
+- Spec: SPEC-17 §9
+- When: **after M14** (after `v0.14.0`, before M15). The owner asked for it on 2026-11-28, without a host (SPEC-10 Q49).
+- Scope:
+  - an auction is a board post with a start price, a minimum raise and an end time; the seller need not be online;
+  - bids are synced records (data set `auction`) stamped with the server time (`GetServerTime`);
+  - one rule on every client: the highest amount wins, then the earliest time, then the character GUID;
+  - a bid stamped more than 30 s in the past counts at its arrival time; one past the end is dropped;
+  - 5 minutes of settling after the end, then the winner is fixed; the seller's *Sold to <name>* aligns every client, and the deal closes with the two confirmations of the board;
+  - no GDKP: only the seller's own items, never raid loot for gold;
+  - its own summary kind (`au`, `aub`), never `ec` or `"extra"`, and its own switch `auctions`, turned on at the end of the step.
 - Done when:
-  - [ ] The owner has decided whether to do it (SPEC-10).
+  - [x] The owner has decided whether to do it (SPEC-10 Q49, 2026-11-28: yes, peer to peer).
+  - [ ] Three clients that receive the same bids in different orders show the same winner; a backdated bid does not win; a `v0.14` client sees nothing and refuses nothing.
 
 ### M13.11 — In-game check and release
 - Branch: `step/m13-11-check`
