@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-11-28
+
 ### Changed
 
 - M13.11: **the M13 features are switched on for the next release** (`v0.13.0`): the switch `econ` in `Core/Features.lua` is on, so the craft orders, the wishlist, the material demand, the shopping list, the buy and sell board and the guild goals show with their pages, commands (`/accord market`, `/accord shopping`, `/accord goals`) and *What I share* rows; **Request craft** now opens the *New order* window. Auctions (M13.10) are not in it. The in-game check list is [docs/checklists/M13.md](docs/checklists/M13.md): **nothing of M13 is checked in game.**
