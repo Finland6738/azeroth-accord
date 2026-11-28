@@ -10,19 +10,20 @@
 
 Help requests, first planned here, are a listing type of the guild group finder in M9.6 (2026-11-24). No gambling and no gold stakes. Each feature can be switched off by the guild and by the player. After M15 comes [M16](M16-quests.md), the guild quests the owner added on 2026-11-26, and then `v1.0.0`.
 
-**Exit criterion:** in game, a rare sighting reaches only members who opted in, a weekly bingo card ticks itself from game events, and a member copies an officer's raid build for their class and opens it in OneForAll.
+**Exit criterion:** in game, a rare sighting reaches only members who opted in, a weekly bingo card ticks itself from game events, and a member copies an officer's raid build for their class with Accord's own build code.
 
 ## Owner's decisions (2026-11-28): guild builds
 
-The owner asked for them after an analysis of OneForAll, a WoW Forever addon under GPL-3 like Accord, whose talent planner keeps presets and imports build codes.
+The owner asked for them after an analysis of OneForAll, a WoW Forever addon whose talent planner keeps presets.
+- **OneForAll is only inspiration** (owner, 2026-11-28). Accord makes its own version of each idea and takes no code, data or format from OneForAll. It never goes through another addon, and players are never asked to install one.
 - **Contexts.** Each context (raid, dungeon, levelling, battlegrounds) has a list of builds per class and spec, each with a note.
 - **Officers write them,** creating and editing builds as they do the handbook pages (M11.4).
-- **The same build code as the others.** A build is copied as a code in the format of OneForAll, talentsforever.com and wowforevertalents.com (one digit per talent, its rank, in a fixed order), so it opens in each of them. It is small, so it costs little to sync.
-- **Only if it is legal, else an alternative.** A code format is a fact, not a work, so using it is allowed. The shape of the trees (rows, columns, ranks, prerequisites) comes from one of two sources:
-  - the talentsforever data (CC BY 4.0, compatible with GPL-3, credited in About);
-  - OneForAll's `TalentData.lua` (GPL-3, credited).
+- **Accord's own build code** (owner, 2026-11-28). A build is copied as a short code in Accord's own format. There is no compatibility goal with other addons or the talent sites. It is small, so it costs little to sync.
+- **The tree shapes** (rows, columns, ranks, prerequisites; owner, 2026-11-28):
+  - read from the client (`C_Traits`, `C_ClassTalents`) where the API allows it;
+  - otherwise from an open source with a licence Accord can credit, such as the talentsforever data (CC BY 4.0, compatible with GPL-3, credited in About), built by Accord's own tool.
 
-  M15.1 checks the licence of the chosen source. If neither holds, the alternative is to read the trees from the client at runtime (`C_Traits`, `C_ClassTalents`) and ship no table.
+  M15.1 checked the licence of the talentsforever data (SPEC-19 §8.4).
 - **Accord never applies talents by itself.** It shows the build and copies its code; the player picks the talents in the game.
 - **No links to websites**, as in M17: the code is copied, the address of a site is never shown.
 
@@ -30,8 +31,8 @@ The owner asked for them after an analysis of OneForAll, a WoW Forever addon und
 - Branch: `step/m15-1-spec`
 - Scope: write a new SPEC-19 ("Comunità"), in Italian. It says, for each feature, what it sends, who receives it, and its switch. For the guild builds it also covers:
   - the build record and who writes it;
-  - the code format and its compatibility with OneForAll and the two sites;
-  - the source and the licence of the tree shapes, or the runtime alternative;
+  - Accord's own code format;
+  - where the tree shapes come from: the client, else an open source and its licence;
   - the view.
 - Done when:
   - [x] SPEC-19 is linked from the spec index; `tools/check_docs.py` passes.
@@ -72,10 +73,10 @@ The owner asked for them after an analysis of OneForAll, a WoW Forever addon und
 - Scope:
   - the builds data set: class, spec, context, the code and a note, written only by officers (as the handbook pages);
   - its own sync summary kind, never `"extra"`;
-  - the code read and written in the format of OneForAll and the two sites;
-  - the tree shapes from the approved source, built by a tool in `tools/` with its licence in the credits, or read from the client.
+  - Accord's own build code, read and written;
+  - the tree shapes read from the client where the API allows it, else from the open source, built by a tool in `tools/` with its licence in the credits.
 - Done when:
-  - [ ] A code exported by Accord imports in OneForAll's format and back, unchanged; a member cannot write a build.
+  - [ ] A code exported by Accord reads back to the same talents and the same text; a member cannot write a build.
 
 ### M15.7 — Guild builds: view
 - Branch: `step/m15-7-builds-view`

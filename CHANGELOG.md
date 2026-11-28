@@ -11,12 +11,16 @@ All notable changes to this project are documented here. The format follows [Kee
   - the **guild legacy** keeps one entry per achievement (the id comes from the content, the earliest wins), from game events and officers;
   - a weekly **bingo** card the same for the whole guild, ticked by game events, and officer **bounties**, with recognition only;
   - **quizzes** run by officers and answered by whisper; a **Secret Santa** drawn once by the organizer, each pair encrypted with the giver's key;
-  - **guild builds** written by officers per context, class and spec, copied as OneForAll's build string (one digit per talent rank, in tree, row and column order). The tree shapes come from talentsforever.com's data (CC BY 4.0, checked 2026-11-28), cross-checked with OneForAll's data (GPL-3); Accord never applies talents and links no website.
-  - Every feature has a guild and a player switch, and every new set has its own summary kind. The new code switch is `community`; no code changes. SPEC-10 gains R28–R31 and Q66–Q75.
+  - **guild builds** written by officers per context, class and spec, copied as Accord's own build code (`ACB1.…`: the chosen talents per tree, a print of the tree shapes and a check). The tree shapes come from the client (`C_Traits`, read only) where the API allows it, else from talentsforever.com's data (CC BY 4.0, checked 2026-11-28) through Accord's own tool; Accord never applies talents and links no website.
+  - Every feature has a guild and a player switch, and every new set has its own summary kind. The new code switch is `community`; no code changes. SPEC-10 gains R28–R31 and Q66–Q76.
+- **Never through other addons** (owner, 2026-11-28): Accord assumes no other addon except the loot addons the officers choose (ADR 0022); for every other addon it only takes ideas and writes its own code, and never asks players to install one. OneForAll is only inspiration:
+  - the guild builds have Accord's own code, with no compatibility goal with OneForAll or the talent sites;
+  - step M17.7 "Recipes from OneForAll" is dropped (SPEC-10 Q65 answered no), and the M17 check is M17.7 again;
+  - Auctionator prices (M13.4) are to be removed in a separate fix, and M17.4 reads no prices from other addons (SPEC-10 Q76, ADR 0022).
 - **Ideas from OneForAll** (owner, 2026-11-28), after an analysis of that WoW Forever addon (GPL-3):
-  - **M15** gains a library of guild builds: talent builds per class, spec and context, written by officers, copied as a code OneForAll and the talent sites open; Accord never applies talents. New steps M15.6 and M15.7; the check is now M15.8.
+  - **M15** gains a library of guild builds: talent builds per class, spec and context, written by officers; Accord never applies talents (the code is Accord's own, see the M15.1 entry above). New steps M15.6 and M15.7; the check is now M15.8.
   - **M16.3** takes its quest titles from QuestieDB Forever (GPL-3); Italian titles still to check.
-  - **M17** works as planned for the guild first, with CMaNGOS and QuestieDB as data sources; a new step M17.7 reads OneForAll's guild recipes read-only, pending SPEC-10 Q65; the check is now M17.8.
+  - **M17** works as planned for the guild first, with CMaNGOS and QuestieDB as data sources; the step that would have read OneForAll's guild recipes was later dropped (see above), so the check stays M17.7.
   - Four smaller ideas go to the backlog.
 
 ### Added

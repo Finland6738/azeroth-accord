@@ -19,23 +19,23 @@ They craft until the next skill level, and the assistant moves to the next step 
 - **Guides of other sites are not copied.** They carry no licence, so all rights are reserved. Their routes, texts and tables stay out of Accord unless their author gives written permission. The owner may ask for it; with a permission, a route from such a site can be added as an option, credited in About. Without one, Accord computes its own route and builds its own tables from open data and from data gathered in game.
 - **Owned** counts the bags, the bank, the player's alts and the mail, as the shopping list of M13.4 does (the same module). The guild bank has a column of its own.
 - **Intermediate materials** are broken down into raw ones, with an on/off switch.
-- **Prices** from Auctionator, read-only, when it is installed.
+- **Prices:** never from another addon (owner, 2026-11-28: Accord never calls another addon, except the loot addons the officers choose). Prices come only from Accord itself, if at all; see SPEC-10 Q76.
 - **Missing materials** go to the shopping list, and from there to the guild (wishlist) or to the guild bank (request).
 - **The "Create" button** in the tracker crafts directly when the game allows it. Otherwise it selects the recipe in the profession window.
 - **Professions:**
   - crafting, with the full route, the tracker and "missing to the shopping list": Alchemy, Blacksmithing, Enchanting, Engineering, Leatherworking, Tailoring, Cooking (with a Fishing + Cooking option), First Aid;
   - gathering, secondary and Forever skills, with internal tables of level bands, zones, spots or progression: Mining, Herbalism, Skinning, Fishing (alone and with Cooking), Lockpicking, Camping, Merchant's Favor.
 
-## Owner's decisions (2026-11-28): data sources and OneForAll
+## Owner's decisions (2026-11-28): data sources
 
-After an analysis of OneForAll (a WoW Forever addon under GPL-3, like Accord), the owner decided:
-- **M17 first works as planned for the guild.** Extra ideas from OneForAll come after, as inspiration. OneForAll already has a cheapest levelling plan, a crafting list and a gathering guide. Its code may be reused under GPL-3 with credit, as with azeroth-guild-finder ([ADR 0018](../adr/0018-reuse-azeroth-guild-finder-foundations.md)).
-- **Data sources:**
+After an analysis of OneForAll (a WoW Forever addon), the owner decided:
+- **M17 first works as planned for the guild.** OneForAll is only inspiration: Accord makes its own version of each idea and takes no code, data or format from it.
+- **Data sources**, used as databases when the tables are built (not at runtime):
   - **CMaNGOS** (GPL-3) for trainers and training costs;
   - **QuestieDB Forever** (GPL-3) for where recipes come from (vendors, quests, drops).
 
   Parts taken from Wowhead are left out. M17.1 lists each table with its source and licence.
-- **Recipes from OneForAll.** Members who use only OneForAll share their recipes with the guild (prefix `OFAPR`). Accord could read them and never send in that format (M17.7). This needs a wider rule than ADR 0022, which allows only a documented and versioned public API, so it is a SPEC-10 question (Q65).
+- **Never through other addons** (owner, 2026-11-28): Accord does not read other addons' messages and players are never asked to install one. Only the loot addons the officers choose are read (ADR 0022); for every other addon Accord only takes ideas and writes its own code.
 
 ## M17.1 — Specification
 - Branch: `step/m17-1-spec`
@@ -74,7 +74,7 @@ After an analysis of OneForAll (a WoW Forever addon under GPL-3, like Accord), t
 - Spec: SPEC-21; ui-style §9
 - Scope:
   - in the **Professions** tab, a **Levelling** page with the profession chooser, the route as a list of steps (skill range, recipe, how many crafts) and, for each step, its materials as **owned/needed** bars from the M13.4 counts (bags, bank, alts, mail; the guild bank apart);
-  - prices from Auctionator when installed;
+  - prices only from Accord itself, if SPEC-10 Q76 brings them back (never from Auctionator);
   - **Missing to the shopping list**.
 - Done when:
   - [ ] Each step shows owned/needed that matches the counts of M13.4; the missing materials reach the shopping list.
@@ -96,19 +96,8 @@ After an analysis of OneForAll (a WoW Forever addon under GPL-3, like Accord), t
 - Done when:
   - [ ] Each skill shows the band for the player's level and the next one; nothing points to a website.
 
-## M17.7 — Recipes from OneForAll (read-only)
-- Branch: `step/m17-7-oneforall-recipes`
-- Spec: SPEC-21; SPEC-10 Q65
-- Scope, only with the owner's answer to Q65:
-  - read the `OFAPR` guild messages (hello, professions, recipe lists in parts) and keep each member's recipe spell IDs, as a source labelled *from OneForAll* in "who can craft";
-  - send nothing in that format;
-  - drop any message Accord does not understand, with no error, and keep the old list until every part has arrived;
-  - Accord's own data win for a member who has both addons.
-- Done when:
-  - [ ] A member with only OneForAll shows in "who can craft" with the label; a malformed message changes nothing.
-
-## M17.8 — In-game check and `v0.17.0`
-- Branch: `step/m17-8-release`
+## M17.7 — In-game check and `v0.17.0`
+- Branch: `step/m17-7-release`
 - Scope:
   - `docs/checklists/M17.md`, and the switch `professions` turned on;
   - the wiki and both READMEs up to date.

@@ -21,7 +21,7 @@ One file per milestone; each file lists the **development steps** of that milest
 | **M14** | [M14-board-polls.md](M14-board-polls.md) | Board, MOTD history, polls, kudos | 6 | final check |
 | **M15** | [M15-community.md](M15-community.md) | Opt-in community features and guild builds | 8 | final check |
 | **M16** | [M16-quests.md](M16-quests.md) | Guild quests: the quests in every guild character's log, who has each one | 6 | final check |
-| **M17** | [M17-professions.md](M17-professions.md) | Professions assistant: a 1–300 route computed by Accord, owned/needed materials, a tracker with Create; gathering and Forever skills; recipes from OneForAll | 8 | final check |
+| **M17** | [M17-professions.md](M17-professions.md) | Professions assistant: a 1–300 route computed by Accord, owned/needed materials, a tracker with Create; gathering and Forever skills | 7 | final check |
 | **M18** | [M18-group-finder.md](M18-group-finder.md) | Guild group finder like the game's: groups list and detail, role slots with level ranges and recommended classes, three-step create; v1.0.0 | 7 | final check and full release check |
 | — | [V2-backlog.md](V2-backlog.md) | Where the first ideas went, what is not planned, what stays out | — | — |
 
