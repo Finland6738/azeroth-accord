@@ -51,6 +51,7 @@
 | **Avvistamenti dei rari** *(dalla `v0.15.0`)* | A scelta: un raro che vedi va in whisper ai compagni che l'hanno scelto, con il nome della zona e l'ora, mai coordinate; restano due ore e non si salvano |
 | **Storia della gilda** *(dalla `v0.15.0`)* | La cronologia dei primati della gilda dagli eventi del gioco e dalle voci degli ufficiali; un traguardo visto da molti è una voce |
 | **Bingo e taglie** *(dalla `v0.15.0`)* | Una scheda settimanale uguale per tutta la gilda che si spunta da sola dagli eventi del gioco, e taglie degli ufficiali; solo riconoscimento, nessuna posta |
+| **Quiz e Secret Santa** *(dalla `v0.15.0`)* | Quiz dal vivo condotti da un ufficiale, con le risposte in whisper solo a lui; un Secret Santa estratto una volta, in cui solo chi regala sa a chi |
 | **Aste di gilda** *(dalla `v0.15.0`)* | Un'asta sulla bacheca per un oggetto non legato delle tue borse; vince l'offerta più alta, calcolata uguale dall'addon di ogni membro, senza host; conclusa quando venditore e vincitore confermano. Accord non sposta mai oro né oggetti |
 | **Backup personale** | `/accord backup` esporta i tuoi dati (personaggi, main, impostazioni, i tuoi record, il token dell'account) in un testo e li importa su un altro computer, dopo averlo controllato e aver mostrato cosa cambia; i dati degli altri giocatori non ci sono mai |
 | **Modalità demo** | `/accord demo` riempie ogni vista con una gilda inventata, senza gilda e senza rete: non si invia né si salva nulla, e i tuoi dati veri tornano intatti |

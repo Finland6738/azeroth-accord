@@ -730,6 +730,35 @@ end
 Model.Add("bounties", { feature = "community", officersOnly = true, build = builders.bounties, title = "SHARE_BOUNTIES",
 	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_BOUNTIES" })
 
+-- the quizzes (M15.5, SPEC-19 §9): an answer goes only to the officer who runs the quiz, in a whisper
+builders.quiz = function()
+	return { L["SHARE_QUIZ_TEXT"] }, {}
+end
+Model.Add("quiz", { feature = "community", build = builders.quiz, title = "SHARE_QUIZ", to = "SHARE_TO_QUIZ",
+	when = "SHARE_WHEN_QUIZ" })
+
+-- what an officer writes for the guild: the results of the quizzes it ran
+builders.quizResults = function()
+	local me, n = ns.Compat and ns.Compat.Player.GUID(), 0
+	for _, rec in pairs(ns.Store and ns.Store:Records("quiz") or {}) do
+		if rec.author == me then n = n + 1 end
+	end
+	return { L["SHARE_QUIZ_RESULTS_TEXT"], L["SHARE_QUIZ_RESULTS_COUNT"]:format(n) }, {}
+end
+Model.Add("quizResults", { feature = "community", officersOnly = true, build = builders.quizResults,
+	title = "SHARE_QUIZ_RESULTS", to = "SHARE_TO_GUILD", when = "SHARE_WHEN_QUIZ_RESULTS" })
+
+-- the Secret Santa (M15.5, SPEC-19 §9): the join and the wish to the guild, the key to the organizer alone
+builders.santa = function()
+	local me, joins = ns.Compat and ns.Compat.Player.GUID(), 0
+	for id, rec in pairs(ns.Store and ns.Store:Records("santa") or {}) do
+		if rec.author == me and id:sub(1, 2) == "J:" then joins = joins + 1 end
+	end
+	return { L["SHARE_SANTA_TEXT"], L["SHARE_SANTA_KEY"], L["SHARE_SANTA_COUNT"]:format(joins) }, {}
+end
+Model.Add("santa", { feature = "community", build = builders.santa, title = "SHARE_SANTA", to = "SHARE_TO_SANTA",
+	when = "SHARE_WHEN_SANTA" })
+
 -- added after the sets above, under the recipes (SPEC-13 §8.3)
 Model.Add("addons", { set = "addons", feature = "census", build = builders.addons, order = 4, title = "SHARE_ADDONS",
 	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_ADDONS", switch = "shareAddons", switchLabel = "SHARE_ADDONS_SWITCH",

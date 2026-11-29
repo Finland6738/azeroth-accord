@@ -15,6 +15,8 @@ Type them in the chat box. `/acc` works everywhere `/accord` does.
 | `/accord rares` | Opens the **Sightings** page of Community; `/accord rares share` sends your target, or the rare that waits (see [[Rare sightings|Rare-Sightings]]) *(M15.2, from `v0.15.0`)* |
 | `/accord legacy` | Opens the **Legacy** page of Community: the guild's firsts (see [[Guild legacy|Guild-Legacy]]) *(M15.3, from `v0.15.0`)* |
 | `/accord bingo` | Opens the **Bingo** page of Community: the weekly card and the bounties (see [[Bingo and bounties|Bingo-and-Bounties]]) *(M15.4, from `v0.15.0`)* |
+| `/accord quiz` | Opens the **Quiz** page of Community: the quiz running now and the results (see [[Quiz and Secret Santa|Quiz-and-Secret-Santa]]) *(M15.5, from `v0.15.0`)* |
+| `/accord santa` | Opens the **Secret Santa** page of Community (see [[Quiz and Secret Santa|Quiz-and-Secret-Santa]]) *(M15.5, from `v0.15.0`)* |
 | `/accord groups` | Opens the **Groups** view, the guild's group finder (see [[Groups|Groups]]) *(M9.7, from `v0.9.0`)* |
 | `/accord market` | Opens the **Market** view with the craft orders, the wishlist, the material demand and the buy and sell board (see [[Professions and Recipes|Professions-and-Recipes]]) *(M13.2, from `v0.13.0`)* |
 | `/accord shopping` | Opens your **shopping list** in the Professions view (see [[Professions and Recipes|Professions-and-Recipes]]) *(M13.4, from `v0.13.0`)* |

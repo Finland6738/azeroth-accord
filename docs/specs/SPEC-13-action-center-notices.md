@@ -156,6 +156,8 @@ Da M15.2 un modulo può dichiarare i suoi avvisi **della sessione** (`session` =
 
 Da M15.3 il modulo `legacy` (interruttore `community`) ha il tipo `new` (livello `normal`, un avviso per voce nuova della storia della gilda, scritta da non più di 7 giorni, [SPEC-19 §4.5](SPEC-19-community.md#45-la-pagina-legacy)).
 
+Da M15.5 il modulo `quiz` (interruttore `community`) ha il tipo `start` (comincia una partita) e il modulo `santa` i tipi `open` (un evento nuovo) e `drawn` (la propria coppia si apre; il nome si legge nella pagina), tutti di livello `normal` ([SPEC-19 §6.4](SPEC-19-community.md#64-la-pagina-quiz), [§7.7](SPEC-19-community.md#77-la-pagina-secret-santa)).
+
 Da M15.4 il modulo `bingo` (interruttore `community`) ha i tipi `done` (un compagno fa bingo o completa la scheda, una volta per persona e settimana), `bounty` (una taglia nuova) e `award` (a chi è nominato vincitore), tutti di livello `normal` ([SPEC-19 §5.5](SPEC-19-community.md#55-la-pagina-bingo)).
 
 ### 3.3 Cronologia

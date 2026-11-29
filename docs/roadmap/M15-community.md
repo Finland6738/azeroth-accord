@@ -65,7 +65,7 @@ The owner asked for them after an analysis of OneForAll, a WoW Forever addon who
   - guild quizzes run by an officer, answered by whisper;
   - a Secret Santa draw among opted-in members.
 - Done when:
-  - [ ] Only the drawn giver learns their recipient; the draw cannot be repeated to fish for a name.
+  - [x] Only the drawn giver learns their recipient; the draw cannot be repeated to fish for a name.
 
 ### M15.6 — Guild builds: data
 - Branch: `step/m15-6-builds-data`

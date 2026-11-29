@@ -74,6 +74,10 @@ Dalla `v0.15.0`, accesa finché tu o gli ufficiali non la spegnete: quando un bo
 
 Dalla `v0.15.0`, acceso finché tu o gli ufficiali non lo spegnete: l'avanzamento della tua scheda resta su questo computer. Solo se hai scelto di condividerlo, un **bingo o la scheda piena** va a tutta la gilda, con le caselle fatte e l'ora. La richiesta di una taglia va a tutta la gilda con la tua nota. Taglie e vincitori li scrivono gli ufficiali. Nessun record contiene oro, oggetti o premi ([[Bingo e taglie|Bingo-and-Bounties-it]]).
 
+## Quiz e Secret Santa
+
+Dalla `v0.15.0`, acceso finché tu o gli ufficiali non lo spegnete. La tua **risposta** a una domanda di un quiz va solo all'ufficiale che conduce il quiz, in whisper; il risultato di un quiz (i dieci nomi migliori con i loro punti) va a tutta la gilda per 90 giorni. I mazzi di domande degli ufficiali restano sul loro computer e nel loro backup. Per un **Secret Santa**, che ti sei iscritto e il tuo **desiderio** vanno a tutta la gilda; una **chiave** creata sul tuo computer va solo all'organizzatore, in whisper. L'estrazione si pubblica con ogni coppia sigillata con la chiave di chi regala, così solo tu sai a chi regali. La tua chiave resta sul tuo computer (e nel tuo backup) fino a 14 giorni dopo il giorno dei regali ([[Quiz e Secret Santa|Quiz-and-Secret-Santa-it]]).
+
 ## Gli avvistamenti dei rari
 
 Dalla `v0.15.0`, solo se li accendi: il raro che vedi (nome, numero, classificazione), **il nome della zona**, vivo o morto e l'ora vanno in whisper al massimo a 25 compagni di gilda che li hanno accesi. Mai coordinate né un punto dentro la zona. Ciò che arriva resta due ore in memoria e non si salva ([[Avvistamenti dei rari|Rare-Sightings-it]]).

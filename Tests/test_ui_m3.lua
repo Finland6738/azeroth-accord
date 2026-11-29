@@ -97,6 +97,12 @@ describe("every view follows ui-style §9", function()
 			check(open("market"), "market/board " .. row.id, seen)
 		end
 		pages("bingo", function() return { "card", "bounties" } end, function(p) A().BingoView:SetTab(p) end)
+		-- the quiz results, one selected (its ranking under the table); the Secret Santa drawn in the demo
+		for _, row in ipairs(A().Quiz:Results()) do
+			A().QuizView:Select(row.id)
+			check(open("quiz"), "quiz/result " .. row.id, seen)
+		end
+		check(open("santa"), "santa", seen)
 		-- every bounty selected in turn: the buttons of the bar under the table
 		for _, row in ipairs(A().Bingo:Bounties()) do
 			A().BingoView:Select(row.id)
@@ -129,6 +135,8 @@ describe("every view follows ui-style §9", function()
 			shopClear = function() return A().ShoppingView:ConfirmClear() end,
 			announce = function() return A().NewsView:OpenNew() end,
 			bounty = function() return A().BingoView:OpenNew() end,
+			quizDecks = function() return A().QuizView:OpenDecks() end,
+			santaEdit = function() return A().SantaView:OpenEdit() or A().SantaView:OpenNew() end,
 			bountyClaims = function() return A().BingoView:OpenClaims(A().Bingo:Bounties()[1].id) end,
 			bingoCard = function()
 				A().Bingo.CanChoose = function() return true end   -- offered until Wednesday only

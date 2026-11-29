@@ -218,7 +218,8 @@ describe("refusals (SPEC-11 §4.4): nothing changes", function()
 	end)
 
 	it("refuses a newer format", function()
-		refused(make(goodContent(), 3), "newer", L()["BACKUP_NEWER"])   -- 2 is the format with the notes received (M14.5)
+		-- 2 is the format with the notes received (M14.5), 3 the one with the quiz decks and Santa keys (M15.5)
+		refused(make(goodContent(), 4), "newer", L()["BACKUP_NEWER"])
 		refused(make(goodContent(), 17), "newer", L()["BACKUP_NEWER"])
 	end)
 

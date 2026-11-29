@@ -767,6 +767,44 @@ function DemoData.Build(now)
 		D.bingo = { records = records }
 	end
 
+	-- Two quiz results and a Secret Santa that was drawn (SPEC-19 §9): the player joined, and its own pair opens with the
+	-- demo's key. Core/Demo.lua puts them in place only while the switch `community` is on.
+	if ns.Quiz and ns.Santa and ns.Hash then
+		local officer, quiz = members[1], {}   -- the Guild Master; the player (members[2]) only plays
+		local function result(daysAgo, title, q, names, pts)
+			local n = floor(now - daysAgo * DAY)
+			local id = ("R:%s:%d"):format(officer.guid, n)
+			quiz[id] = { id = id, author = officer.guid, rev = 1, time = n + 1200, title = title, q = q, p = #names + 4,
+				top = names, pts = pts, at = n + 1200 }
+		end
+		result(3, "Azeroth trivia", 10, { members[5].name, members[8].name, members[3].name }, { 8, 7, 5 })
+		result(17, "Dungeon bosses", 8, { members[6].name, members[5].name }, { 6, 6 })
+		local santa, n = {}, floor(now - 20 * DAY)
+		local eventId = ("S:%s:%d"):format(officer.guid, n)
+		local function add(id, author, fields)
+			fields.id, fields.author, fields.rev, fields.time = id, author, 1, fields.time or n
+			santa[id] = fields
+		end
+		add(eventId, officer.guid, { title = "Winter Veil gifts", note = "Up to 5 gold, or something you made.",
+			join = dayOf(now - 5 * DAY), gift = dayOf(now + 10 * DAY), created = n, state = "open",
+			cs = ns.Hash.SHA256Hex("demo commitment"):sub(1, 32) })
+		local circle = { me, members[3], members[5], members[6], members[8], members[4] }
+		local wishes = { "Anything with a dragon", "Herbs for my potions", nil, "A pet", "Cloth, lots of cloth", nil }
+		for i, m in ipairs(circle) do
+			add(("J:%d:%s"):format(n, m.guid), m.guid, { wish = wishes[i], at = n + i * 3600, state = "in", time = n + i * 3600 })
+		end
+		local drawnAt = floor(now - 4 * DAY)
+		add("D:" .. n, officer.guid, { k = #circle, at = drawnAt, time = drawnAt })
+		local myKey = ns.Hash.SHA256Hex("demo santa key")
+		for i, m in ipairs(circle) do
+			local key = i == 1 and myKey or ns.Hash.SHA256Hex("demo santa key " .. i)
+			local g, c = ns.Santa.Seal(key, eventId, circle[i % #circle + 1].guid)
+			add(("P:%d:%s"):format(n, g), officer.guid, { c = c, time = drawnAt })
+		end
+		D.quiz = quiz
+		D.santa = { records = santa, event = eventId, key = myKey }
+	end
+
 	-- Six listings of the guild group finder and two applications to the player's own (SPEC-13 §6.10), outside D.sets:
 	-- Core/Demo.lua puts them in place only while the switch `groups` is on.
 	do

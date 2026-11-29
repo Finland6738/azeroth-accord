@@ -62,7 +62,7 @@ From `v0.15.0` the **box on screen** is on by default for the bank, craft order,
 
 From `v0.14.0` there are switches also for **New announcements** ([[Announcements|Announcements]]), **New polls** and **Results of the polls you voted** ([[Polls|Polls]]) and **Notes with likes** ([[Kudos|Kudos]]).
 
-From `v0.15.0` the **Community** page of Settings holds the switches of the community features: *Share and receive rare sightings* (off by default) and *Share rares without asking* ([[Rare sightings|Rare-Sightings]]); officers also switch a feature off for the whole guild there. The same page has *Show the guild legacy and record what happens to me* (on by default, [[Guild legacy|Guild-Legacy]]). From the same page you set *Show the bingo and the bounties, and tick my card* (on by default) and *Share my bingo with the guild* (off, [[Bingo and bounties|Bingo-and-Bounties]]). The notices have switches for **Ask me to share a rare I see**, **Rares seen by guildmates**, **New guild firsts and entries**, **Guildmates who make a bingo**, **New bounties** and **Bounties you won**.
+From `v0.15.0` the **Community** page of Settings holds the switches of the community features: *Share and receive rare sightings* (off by default) and *Share rares without asking* ([[Rare sightings|Rare-Sightings]]); officers also switch a feature off for the whole guild there. The same page has *Show the guild legacy and record what happens to me* (on by default, [[Guild legacy|Guild-Legacy]]). From the same page you set *Show the bingo and the bounties, and tick my card* (on by default) and *Share my bingo with the guild* (off, [[Bingo and bounties|Bingo-and-Bounties]]), *Show the guild quizzes* and *Show the Secret Santa* (both on, [[Quiz and Secret Santa|Quiz-and-Secret-Santa]]). The notices have switches for **Ask me to share a rare I see**, **Rares seen by guildmates**, **New guild firsts and entries**, **Guildmates who make a bingo**, **New bounties**, **Bounties you won**, **A quiz starts**, **A Secret Santa opens** and **The draw is done**.
 
 ## Roster columns
 
@@ -104,6 +104,9 @@ Every card says **who receives** the data, **when it goes out** and **what it co
 | Guild legacy *(from `v0.15.0`)* | the guild firsts you were part of, with your name, to the whole guild ([[Guild legacy|Guild-Legacy]]) |
 | Bingo *(from `v0.15.0`)* | a bingo or a full card, only with sharing on, and your claims of bounties, to the whole guild ([[Bingo and bounties|Bingo-and-Bounties]]) |
 | Bounties *(from `v0.15.0`)* | officers only: the cards, bounties and winners you wrote; the whole guild sees them |
+| Quiz answers *(from `v0.15.0`)* | your answer, only to the officer who runs the quiz, in a whisper ([[Quiz and Secret Santa|Quiz-and-Secret-Santa]]) |
+| Quiz results *(from `v0.15.0`)* | officers only: the results of the quizzes you ran; the whole guild sees them |
+| Secret Santa *(from `v0.15.0`)* | that you joined and your wish, to the whole guild; your key only to the organizer, in a whisper ([[Quiz and Secret Santa|Quiz-and-Secret-Santa]]) |
 | Guild goals *(from `v0.13.0`)* | officers only: the [[goals|Guild-Bank]] you wrote; the whole guild sees them |
 | MOTD history *(from `v0.14.0`)* | the [[guild messages|MOTD-History]] this character recorded; to the whole guild |
 | Poll votes *(from `v0.14.0`)* | your choice goes to one officer, who publishes it without your name ([[Polls|Polls]]) |

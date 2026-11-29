@@ -219,6 +219,13 @@ local function fill(data, account, char)
 			guild.community.bingo = { [week] = { [me] = { c = counts } } }
 		end
 	end
+	if data.quiz and ns.Features and ns.Features.On("community") then   -- quiz results and a Secret Santa (SPEC-19 §9)
+		data.sets.quiz = data.quiz
+		data.sets.santa = data.santa.records
+		guild.community = guild.community or { me = {} }
+		guild.community.santa = { keys = { [data.santa.event] = data.santa.key },
+			sent = { [data.santa.event] = { at = state.enteredAt, ok = true } } }
+	end
 	if data.groups and ns.Features and ns.Features.On("groups") then   -- the group finder (SPEC-13 §6.10)
 		data.sets.groups = data.groups.listings
 		char.groups = { guild = data.key, next = 1, apps = { [data.groups.own] = data.groups.apps }, mine = {} }

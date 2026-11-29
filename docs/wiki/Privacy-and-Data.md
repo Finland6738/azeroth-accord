@@ -74,6 +74,10 @@ From `v0.15.0`, on unless you or the officers switch it off: when a raid or worl
 
 From `v0.15.0`, on unless you or the officers switch it off: your card's progress stays on this computer. Only if you chose to share it, a **bingo or a full card** goes to the whole guild, with which squares are done and the time. A claim of a bounty goes to the whole guild with your note. Bounties and winners are written by officers. No record holds gold, items or prizes ([[Bingo and bounties|Bingo-and-Bounties]]).
 
+## Quizzes and Secret Santa
+
+From `v0.15.0`, on unless you or the officers switch it off. Your **answer** to a quiz question goes only to the officer who runs the quiz, in a whisper; the result of a quiz (the ten best names with their points) goes to the whole guild for 90 days. The officers' decks of questions stay on their computer and in their backup. For a **Secret Santa**, that you joined and your **wish** go to the whole guild; a **key** made on your computer goes only to the organizer, in a whisper. The draw is published with each pair sealed with its giver's key, so only you learn whom you give to. Your key stays on your computer (and in your backup) until 14 days after the day of the presents ([[Quiz and Secret Santa|Quiz-and-Secret-Santa]]).
+
 ## Rare sightings
 
 From `v0.15.0`, only if you switch it on: the rare you see (name, number, classification), **the zone name**, alive or dead and the time go in whispers to at most 25 guildmates who also switched it on. Never coordinates or any place inside the zone. What arrives stays two hours in memory and is never saved ([[Rare sightings|Rare-Sightings]]).

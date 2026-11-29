@@ -91,6 +91,8 @@ Data\Rares.lua
 Data\Legacy.lua
 Data\BingoGoals.lua
 Data\Bingo.lua
+Data\Quiz.lua
+Data\Santa.lua
 Data\Digest.lua
 Data\GroupActivities.lua
 Data\Groups.lua
@@ -173,6 +175,8 @@ UI\Kudos.lua
 UI\Rares.lua
 UI\Legacy.lua
 UI\Bingo.lua
+UI\Quiz.lua
+UI\Santa.lua
 UI\LootPage.lua
 UI\SettingsModel.lua
 UI\Settings.lua

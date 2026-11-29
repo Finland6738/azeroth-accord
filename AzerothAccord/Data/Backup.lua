@@ -7,7 +7,9 @@
 --   content  = { v, made, addon, account = { token, chars, mains, settings }, guilds = { [key] = { accounts, contacts,
 --                recipes, kudos } } }  -- in `guilds` only the records whose character is one of the account's (and written
 --                by one); `kudos` = the notes received with likes (M14.5, SPEC-18 §6.4: { e, r, s?, day, at }), which no
---                other computer has. A backup with notes is format 2 (an older addon says "newer"); without, format 1.
+--                other computer has; `community` = { decks, santa } (M15.5, SPEC-19 §2.6): the quiz decks and the
+--                Secret Santa keys of this account, which no other computer has either. A backup with community data is
+--                format 3, one with notes and no community data format 2 (an older addon says "newer"); without, 1.
 --
 -- Never in it: other players' records, co-play, bank snapshots, logs and requests, the likes (ledger, queue, memory, salt;
 -- the notes received with likes are in it, M14.5),
@@ -35,7 +37,7 @@ local floor, huge = math.floor, math.huge
 local sub, find, match, gsub = string.sub, string.find, string.match, string.gsub
 
 Backup.HEADER = "AZACCORD"
-Backup.FORMAT = 2                  -- grows when the content changes in a way an older addon would not understand
+Backup.FORMAT = 3                  -- grows when the content changes in a way an older addon would not understand
 Backup.FORMAT_PLAIN = 1            -- the format of a backup without the notes received (M14.5): older addons still read it
 Backup.MAX_TEXT = 262144           -- 256 KB, out and in
 Backup.MAX_DECODED = 1048576       -- 1 MB of CBOR after decompression
@@ -49,6 +51,8 @@ Backup.NAME_MAX = 48
 Backup.REALM_MAX = 64
 Backup.KEY_MAX = 128
 Backup.KUDOS_MAX = 100             -- notes received per guild (Data/Kudos.lua MAX_KEPT)
+Backup.FORMAT_NOTES = 2            -- notes received, no community data: an addon of v0.14 still reads it
+Backup.SANTA_KEYS_MAX = 20         -- Secret Santa keys per guild
 
 local state = { exports = 0, checks = 0, refused = {}, imports = 0 }
 Backup.state = state
@@ -158,6 +162,36 @@ local function ownKudos(db)
 	return out, count
 end
 
+-- The quiz decks and the Secret Santa keys of every known guild (M15.5): { [key] = { decks?, santa? } }, and how many.
+local function ownCommunity(db)
+	local out, count = {}, 0
+	for key, data in pairs(type(db.guilds) == "table" and db.guilds or {}) do
+		local c = type(data) == "table" and type(data.community) == "table" and data.community
+		if type(key) == "string" and c then
+			local entry, decks, keys = {}, {}, {}
+			local quiz = type(c.quiz) == "table" and type(c.quiz.decks) == "table" and c.quiz.decks or {}
+			for _, d in ipairs(quiz) do
+				local clean = ns.Quiz and ns.Quiz.CleanDeck(d)
+				if clean then decks[#decks + 1] = clean end
+			end
+			local n = 0
+			local santa = type(c.santa) == "table" and type(c.santa.keys) == "table" and c.santa.keys or {}
+			for id, x in pairs(santa) do
+				if type(id) == "string" and type(x) == "string" and n < Backup.SANTA_KEYS_MAX then
+					keys[id], n = x, n + 1
+				end
+			end
+			if #decks > 0 then entry.decks = decks end
+			if n > 0 then entry.santa = keys end
+			if next(entry) then
+				out[key] = entry
+				count = count + #decks + n
+			end
+		end
+	end
+	return out, count
+end
+
 -- The content of the backup of this account (a table; the tests look at it).
 function Backup:Content()
 	local db = accountDB()
@@ -178,7 +212,13 @@ function Backup:Content()
 		guilds[key] = guilds[key] or {}
 		guilds[key].kudos = list
 	end
-	return { v = notes > 0 and Backup.FORMAT or Backup.FORMAT_PLAIN, made = now(), addon = addonVersion(),
+	local community, extra = ownCommunity(db)
+	for key, entry in pairs(community) do
+		guilds[key] = guilds[key] or {}
+		guilds[key].community = entry
+	end
+	local v = extra > 0 and Backup.FORMAT or (notes > 0 and Backup.FORMAT_NOTES or Backup.FORMAT_PLAIN)
+	return { v = v, made = now(), addon = addonVersion(),
 		account = { token = db.token, chars = chars, mains = mains, settings = settings }, guilds = guilds }, records
 end
 
@@ -297,6 +337,30 @@ local function badKudos(list)
 	return false
 end
 
+-- The quiz decks and Secret Santa keys (M15.5): the shapes of Data/Quiz.lua and Data/Santa.lua.
+local function badCommunity(c)
+	if type(c) ~= "table" then return true end
+	for field in pairs(c) do
+		if field ~= "decks" and field ~= "santa" then return true end
+	end
+	if c.decks ~= nil then
+		if type(c.decks) ~= "table" or not ns.Quiz or #c.decks > ns.Quiz.DECKS_MAX then return true end
+		for i, d in pairs(c.decks) do
+			if type(i) ~= "number" or not ns.Quiz.CleanDeck(d) then return true end
+		end
+	end
+	if c.santa ~= nil then
+		if type(c.santa) ~= "table" or not ns.Santa then return true end
+		local n = 0
+		for id, x in pairs(c.santa) do
+			n = n + 1
+			if n > Backup.SANTA_KEYS_MAX or ns.Santa.Parse(id) ~= "S" then return true end
+			if not (type(x) == "string" and #x == 64 and find(x, "^[0-9a-f]+$")) then return true end
+		end
+	end
+	return false
+end
+
 -- The owner rules of Store, with "same account" read from the backup's own list of characters.
 local function badRecords(guilds, own, version)
 	if type(guilds) ~= "table" then return true end
@@ -308,6 +372,9 @@ local function badRecords(guilds, own, version)
 			if set == "kudos" then
 				-- the notes received (M14.5): only in format 2
 				if (version or 1) < 2 or badKudos(list) then return true end
+			elseif set == "community" then
+				-- the quiz decks and the Secret Santa keys (M15.5): only in format 3
+				if (version or 1) < 3 or badCommunity(list) then return true end
 			else
 				local allowed = false
 				for _, name in ipairs(Backup.SETS) do if name == set then allowed = true end end
@@ -431,6 +498,21 @@ function Backup:Preview(content)
 		for _, k in ipairs(content.guilds[key].kudos or {}) do
 			if book[k.e] then keep = keep + 1 else restore = restore + 1 end
 		end
+		local c = content.guilds[key].community
+		if c then
+			local have = type(data) == "table" and type(data.community) == "table" and data.community or {}
+			local names = {}
+			for _, d in ipairs(type(have.quiz) == "table" and type(have.quiz.decks) == "table" and have.quiz.decks or {}) do
+				if type(d) == "table" then names[d.name] = true end
+			end
+			for _, d in ipairs(c.decks or {}) do
+				if names[d.name] then keep = keep + 1 else restore = restore + 1 end
+			end
+			local keys = type(have.santa) == "table" and type(have.santa.keys) == "table" and have.santa.keys or {}
+			for id in pairs(c.santa or {}) do
+				if keys[id] then keep = keep + 1 else restore = restore + 1 end
+			end
+		end
 		p.guilds[#p.guilds + 1] = { key = key, restore = restore, keep = keep }
 	end
 	local n = (p.token == "replaced" and 1 or 0) + #p.added + p.replaced + #p.mains + #p.settings
@@ -469,7 +551,8 @@ function Backup:Apply(content)
 	local db = accountDB()
 	if otherAccount(content, db) then return nil, "account" end
 	local t = now()
-	local summary = { chars = 0, settings = 0, records = 0, kudos = 0, token = content.account.token ~= db.token }
+	local summary = { chars = 0, settings = 0, records = 0, kudos = 0, community = 0,
+		token = content.account.token ~= db.token }
 
 	db.token = content.account.token
 
@@ -518,6 +601,34 @@ function Backup:Apply(content)
 					records[rec.id] = copy(rec)
 					summary.records = summary.records + 1
 					restored[#restored + 1] = { key = key, set = set, id = rec.id }
+				end
+			end
+		end
+		-- the quiz decks and the Secret Santa keys (M15.5): what is here stays, what is missing is added
+		local c = sets.community
+		if type(c) == "table" then
+			if type(data.community) ~= "table" then data.community = {} end
+			local book = data.community
+			if c.decks then
+				if type(book.quiz) ~= "table" then book.quiz = {} end
+				if type(book.quiz.decks) ~= "table" then book.quiz.decks = {} end
+				local names = {}
+				for _, d in ipairs(book.quiz.decks) do if type(d) == "table" then names[d.name] = true end end
+				for _, d in ipairs(c.decks) do
+					if not names[d.name] and #book.quiz.decks < ns.Quiz.DECKS_MAX then
+						book.quiz.decks[#book.quiz.decks + 1] = ns.Quiz.CleanDeck(d)
+						summary.community = summary.community + 1
+					end
+				end
+			end
+			if c.santa then
+				if type(book.santa) ~= "table" then book.santa = {} end
+				if type(book.santa.keys) ~= "table" then book.santa.keys = {} end
+				for id, x in pairs(c.santa) do
+					if not book.santa.keys[id] then
+						book.santa.keys[id] = x
+						summary.community = summary.community + 1
+					end
 				end
 			end
 		end

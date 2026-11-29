@@ -567,6 +567,32 @@ Store.SETS = {
 		rate = function(rec) return ns.Bingo ~= nil and ns.Bingo.Within(rec) end,                       -- BNG-05
 		expires = function(rec, t) return ns.Bingo ~= nil and ns.Bingo.Expired(rec, t) end,
 	},
+	quiz = {       -- the quiz results (Data/Quiz.lua, M15.5, SPEC-19 §6.2): "R:<host GUID>:<n>", written once by the officer
+		feature = "community",                     -- who ran the quiz; the questions and the answers are in no record
+		active = function() return ns.Community ~= nil and (ns.Community.On("quiz") or (ns.Quiz ~= nil and ns.Quiz.Hosts())) end,
+		maxBytes = 768,
+		summary = "quiz",                          -- a summary kind of its own: released clients compare the same (§10.2)
+		authority = function() return true end,    -- written and passed on only by officers (NET-12, QUIZ-01)
+		authorAny = true,                          -- a result stays valid after its officer was demoted
+		owner = function(rec) if not ns.Quiz then return false end return ns.Quiz.Owner(rec) end,
+		transition = function(held, rec) return ns.Quiz.Transition(held, rec) end,                       -- "locked"
+		rate = function(rec) return ns.Quiz ~= nil and ns.Quiz.Within(rec) end,
+		expires = function(rec, t) return ns.Quiz ~= nil and ns.Quiz.Expired(rec, t) end,              -- 90 days
+	},
+	santa = {      -- the Secret Santa (Data/Santa.lua, M15.5, SPEC-19 §7): "S:" an event, "J:" a join, "D:" the draw, "P:" a
+		feature = "community",                     -- sealed pair; D: and P: are written once (SANTA-02)
+		active = function() return ns.Santa ~= nil and ns.Santa.Active() end,   -- the guild's and the player's switch
+		maxBytes = 768,                            -- an event; the others are held smaller by Santa.ValidRecord
+		summary = "santa",                         -- a summary kind of its own: released clients compare the same (§10.2)
+		authority = function(rec) return ns.Santa ~= nil and ns.Santa.Authority(rec) end,                -- NET-12
+		authorAny = true,                          -- an event and its draw stay valid after the organizer was demoted
+		owner = function(rec, s) if not ns.Santa then return false end return ns.Santa.Owner(rec, s) end,
+		transition = function(held, rec) return ns.Santa.Transition(held, rec) end,                    -- "locked"
+		wait = function(rec, ctx) if ns.Santa then ns.Santa.Wait(rec, ctx) end end,                     -- before its event
+		quietWait = true,
+		rate = function(rec) return ns.Santa ~= nil and ns.Santa.Within(rec) end,                      -- SANTA-06
+		expires = function(rec, t) return ns.Santa ~= nil and ns.Santa.Expired(rec, t) end,
+	},
 	ocfg = {       -- the officers' choices (Data/Inactivity.lua, M8.3): id = "tiers", { tiers = { n1, n2, n3, n4 } }
 		maxBytes = 256,
 		officerTool = true,
@@ -577,7 +603,7 @@ Store.SETS = {
 		group = function() return "ocfg" end,
 	},
 }
-Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community", "legacy", "bingo" }
+Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community", "legacy", "bingo", "quiz", "santa" }
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Storage
