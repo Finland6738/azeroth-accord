@@ -120,7 +120,7 @@ Nothing of the list or of your counts leaves your computer until you press one o
 - **Cheapest** uses what you own first, then the cheapest materials by your own auction prices; without prices, the fewest crafts. **Fewest crafts** ignores the cost. The chips **Count alts**, **Count mail**, **Include trainer recipes**, **Break down intermediate materials** (the shopping list's switch) and, for Cooking, **Fishing + Cooking** (only fish you can catch; they cost nothing) change the route.
 - **Missing to the shopping list** puts the open step's recipe in the [shopping list](#shopping-list) with its crafts; **Whole route to the shopping list** does it for every step left. A recipe already listed keeps the larger number. From there you can *Ask the guild* or *Ask the bank*.
 - **Other recipes** lists recipes of that range that you would have to buy, loot or get from a quest, with where they come from; the route never takes them.
-- Open the profession's window once so Accord learns its recipes and colours. A profession you have not learned shows a preview from skill 1 with the trainer recipes seen on this computer. Gathering and the other skills get their pages in a later step.
+- Open the profession's window once so Accord learns its recipes and colours. A profession you have not learned shows a preview from skill 1 with the trainer recipes seen on this computer. Gathering and the other skills have [their own pages](#gathering-fishing-and-forever-skills).
 
 The route is computed on your computer and nothing of it is sent. Accord never buys, learns or crafts anything from this page.
 
@@ -134,6 +134,20 @@ When you open the window of one of your crafting professions, a small **tracker*
 - If the game does not let an addon craft, or the recipe needs a target (Enchanting), or your bags do not hold the materials, the button says **Select**: it picks the recipe in the game's window, and you press *Create* there. Once the game has refused, Accord remembers it for that version of the game.
 - **Missing to the shopping list** puts the step's recipe in the [shopping list](#shopping-list) with the crafts left; **Open in Accord** opens the Levelling page on that profession.
 - Drag the tracker by its top to move it: it remembers its place and comes back inside the screen if the resolution changes. It does not move in combat, and it never appears in the middle of a fight (it waits for the end). The pin (**Keep the tracker visible**) keeps it on screen when you close the profession window, to gather the materials; the cross hides it until you open a profession again.
+
+### Gathering, fishing and Forever skills
+
+> **In preparation for `v0.17.0`**, like the page. Nothing of it has been checked in the real game yet.
+
+Pick **Mining**, **Herbalism**, **Skinning**, **Fishing**, **Lockpicking**, **Camping** or **Merchant's Favor** in the same menu. Above the table, three lines say the **band** of your level, what it holds **now** and what comes **next**. Places are **zone names** only, in your game's language.
+
+- **Mining** and **Herbalism**: one row per ore or herb with the node that gives it, the level it **needs**, its colour for you (from the level it needs: orange, yellow from +25, green from +50, grey from +100) and where it is most common. Accord has no list of node levels: it **learns them as you play**. Point at a node, try one that is too hard, or gather it. Until then the row says **not seen yet**; a node you only gathered says **≤ your level**. On the Mining page, open the smelting window to see the best recipe to smelt now.
+- **Skinning**: up to which creature level you can skin, and where creatures of each level are.
+- **Fishing**: the zones with the skill they start at, the ones you can fish in on top, your chance of a catch (gear and buffs counted) and the fish used in cooking.
+- **Lockpicking**: the locked boxes your characters have seen (bags, bank, mail, loot), with the level their tooltip asks.
+- **Camping** and **Merchant's Favor** (shown when your character has them): your level, the game's description and **What raised it for you**: what you cast, which window was open and where you were just before each rise, as Accord saw it on this computer. If the page does not appear in your game's language, send `/accord debug`.
+
+What is learned stays **on this computer** and is never sent.
 
 ## Buy and sell board
 

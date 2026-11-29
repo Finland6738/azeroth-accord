@@ -83,6 +83,9 @@ local SAME = {
 	QUESTS_HOLDER_OFFLINE = true, QUESTS_HOLDER_ONLINE = true, QUESTS_HOLDER_ONLINE_IN = true,   -- M16.5: the same
 	-- M17.4: names, numbers and punctuation only
 	LVL_CHOICE_OWN = true, LVL_LEVEL = true, LVL_ALT = true, LVL_RANGE = true, LVL_CRAFTS = true,
+	-- M17.6: names, numbers and punctuation only ("in" is the same word)
+	LVL_LEVEL_PLAIN = true, LVL_SRC_AT = true, GATH_AT_MOST = true, GATH_PERCENT = true, GATH_MORE = true, GATH_IN = true,
+	GATH_ENTRY = true, GATH_BAND_PART = true, GATH_RISE = true,
 }
 
 describe("the two locale tables", function()

@@ -46,8 +46,10 @@ Spento: non si vede nulla di M17 (né la pagina *Levelling*, né il tracker, né
 | `Data/ProfRoute.lua` | il motore del percorso e *best recipe now* (§6) | M17.3 |
 | `UI/Levelling.lua` | la pagina *Levelling* (§7.1) | M17.4 |
 | `UI/ProfTracker.lua` | il tracker e *Create* (§7.2, §7.3) | M17.5 |
+| `Data/ProfSeen.lua` | ciò che il gioco mostra di nodi, casse chiuse e abilità di Forever, imparato in background (§4.5–§4.7) | M17.6 |
 | `UI/Gathering.lua` | le parti della pagina per raccolta, pesca e abilità di Forever (§8) | M17.6 |
 | `Tests/mock/91_professions.lua` | un client finto: la finestra di una professione con colori che cambiano con il livello, `C_SkillInfo`, la finestra di un allenatore, `CraftRecipe` che riesce o è bloccata | M17.3 |
+| `Tests/mock/92_gathering.lua` | un client finto: tooltip dell'oggetto sotto il puntatore e degli oggetti, bottino, nomi di zona | M17.6 |
 
 ### 2.3 La vista
 
@@ -61,7 +63,7 @@ Una pagina sola per tutte le professioni: la professione si sceglie con un **men
 
 ### 2.4 Eventi del Bus
 
-`PROF_SKILLS_CHANGED(skillLine)` (il livello o il massimo di un'abilità del personaggio è cambiato), `PROF_ROUTE_CHANGED(skillLine, what)` (il percorso di una professione va ricalcolato, `"stale"`, o è stato ricalcolato, `"done"`) e `PROF_THRESHOLDS_CHANGED(skillLine)` (un'osservazione ha cambiato le soglie di qualche ricetta, o sono cambiate le ricette imparate). Si aggiungono all'intestazione di `Core/Bus.lua`.
+`PROF_SKILLS_CHANGED(skillLine, prima, dopo)` (il livello o il massimo di un'abilità del personaggio è cambiato; da M17.6 con il livello di prima, assente alla prima lettura, e quello nuovo), `PROF_SEEN_CHANGED(what, skillLine)` (M17.6: ciò che si è visto di nodi, casse o abilità di Forever è cambiato, o è arrivato un nome), `PROF_ROUTE_CHANGED(skillLine, what)` (il percorso di una professione va ricalcolato, `"stale"`, o è stato ricalcolato, `"done"`) e `PROF_THRESHOLDS_CHANGED(skillLine)` (un'osservazione ha cambiato le soglie di qualche ricetta, o sono cambiate le ricette imparate). Si aggiungono all'intestazione di `Core/Bus.lua`.
 
 ### 2.5 Dati locali
 
@@ -71,8 +73,9 @@ Nessuna migrazione di schema: le chiavi nuove si aggiungono dove mancano, al pri
 |---|---|---|
 | `account.prof.obs[recipeID]` | ciò che la finestra ha mostrato di una ricetta (§4.2): la professione `l`, la soglia grigia `grey`, l'arancione del client `o` se lo dà, i punti per creazione `k` (se più di 1), i limiti dei colori `yLo`, `yHi`, `gLo`, `gHi` e la build del client (M17.3) | vuoto |
 | `account.prof.trainers[npcKey]` | gli allenatori visti da un personaggio dell'account (§4.4): professione, servizi con costo e livelli richiesti, zona, fazione, ora | vuoto |
-| `account.prof.nodes[nodeName]` | il livello richiesto dei nodi di raccolta e delle casse visti (§4.5, §4.6) | vuoto |
-| `account.prof.skillLog[skillLine]` | per le abilità di Forever, che cosa ha preceduto ogni aumento (§4.7), ultime 200 voci | vuoto |
+| `account.prof.nodes[nodeName]` | i nodi di raccolta visti (§4.5): la professione `l`, il livello richiesto `req` se il gioco l'ha mostrato, il limite superiore `max` di un nodo solo raccolto, gli oggetti ricevuti `items`, l'ora; al più 500 (M17.6) | vuoto |
+| `account.prof.boxes[itemID]` | le casse chiuse viste (§4.6), per oggetto perché il nome cambia con la lingua: il livello richiesto `req` e l'ora (M17.6) | vuoto |
+| `account.prof.skillLog[skillLine]` | per Camping e Merchant's Favor, che cosa ha preceduto ogni aumento (§4.7): ora, livello prima e dopo, incantesimo, tipo di finestra, zona; ultime 200 voci | vuoto |
 | `account.prof.craftBlocked` | la build del client in cui `CraftRecipe` è risultata bloccata (§7.3) | assente |
 | `account.prof.tracker` | posizione del tracker (`point`, `relPoint`, `x`, `y`) e *Keep the tracker visible* (`keep`); l'altezza segue il contenuto e la larghezza è fissa (M17.5) | accanto alla finestra della professione |
 | `char.levelling` | `learned[skillLine]`: le ricette imparate dal personaggio, lette dalla finestra (M17.3); `options`: il criterio (§6.3) e le opzioni `alts`, `mail`, `trainer`, `fishing` (M17.3); la professione scelta nella pagina (M17.4); `tracked`, l'ultima professione del tracker, che con *Keep the tracker visible* torna all'accesso (M17.5) | la prima professione di creazione del personaggio, *Cheapest* |
@@ -179,11 +182,18 @@ In tutte le opzioni ciò che il gioco ha mostrato vince (PRF-04).
 
 Mining comprende anche la **fusione** (*Smelting*), che si fa nella finestra di una professione: per quella vale "best recipe now" dai colori (§6.5), senza un percorso suo.
 
+**Come è fatto in M17.6** (`Data/ProfSeen.lua`; le chiamate in `Compat.Tooltip`, `Compat.Loot`, `Compat.Map.ZoneAt`). Tutto **[verificare]** nel gioco.
+
+- Il **tooltip** dell'oggetto sotto il puntatore: a `WORLD_CURSOR_TOOLTIP_UPDATE`, `C_TooltipInfo.GetWorldCursor()` (entrambi nel dump; nessun hook sul tooltip del gioco). Un'unità sotto il puntatore non conta. La prima riga è il nome del nodo; una riga che nomina Mining o Herbalism (con il nome dell'abilità nella lingua del client) lo rende un nodo, una con il livello lo dà. Le frasi riconosciute sono le stringhe globali del client: `ITEM_MIN_SKILL`, `ERR_USE_LOCKED_WITH_SPELL_KNOWN_SI`, `SPELL_FAILED_MIN_SKILL` con il livello; `LOCKED_WITH_SPELL`, `LOCKED_WITH_SPELL_KNOWN`, `ERR_USE_LOCKED_WITH_SPELL_S` senza.
+- Il **tentativo rifiutato**: `UI_ERROR_MESSAGE` con una frase con il livello vale per il nodo visto sotto il puntatore negli ultimi 30 secondi, o per quello a cui è stato mandato il lancio.
+- Il **nodo raccolto**: `UNIT_SPELLCAST_SENT` (il nome del bersaglio) e poi `LOOT_OPENED` da un oggetto del mondo (`GetLootSourceInfo`), con un incantesimo di raccolta (un incantesimo di grado della tabella `rank`, o uno con lo stesso nome) o un nodo già noto; senza il nome del bersaglio vale il nodo sotto il puntatore, solo dopo l'incantesimo di raccolta della sua professione. Il limite superiore è il livello del personaggio **con i bonus** (equipaggiamento e talenti).
+- L'osservazione più recente vince su quella che contraddice. Nulla si impara in demo.
+
 ### 4.6 Pesca e Lockpicking (Q92, Q93)
 
 - **Fishing**: Classic-DB `skill_fishing_base_level` (id dell'area → livello minimo per pescare senza perdere la presa) e `fishing_loot_template` (area → pesci), confermati sulla copia locale in M17.2 (§4.9). La regola del core (`GameObject::Use`): sotto il livello base nulla, poi probabilità = livello − base + 5, presa sicura da base + 95; il livello base può essere negativo. Il nome dell'area dal client (`C_Map.GetAreaInfo`, **[verificare]** che gli id coincidano, R38). Le fasce di colore della pesca non sono quelle della raccolta: la pagina mostra il livello minimo di ogni zona e le zone adatte al livello del giocatore.
 - **Fishing + Cooking** (proprietario): nel percorso di Cooking, un'opzione che usa solo le ricette di pesce i cui pesci il giocatore può pescare al suo livello, e dice dove (da `fishing_loot_template`). In M17.3: un pesce è un oggetto della tabella `fish`; si può pescare se un'area che lo dà ha la base ≤ il livello di pesca del personaggio; ogni tratto dice le 3 aree con la base più bassa; i pesci **non costano** (si pescano, non si comprano) e non contano tra i mancanti; le ricette senza pesce restano fuori.
-- **Lockpicking**: le casse e i forzieri hanno un `lockid` in Classic-DB, ma il livello richiesto sta nel file `Lock` del client. Proposta: **raccolta nel gioco**: le casse che l'account ha visto (borse, banca, posta, bottino) con il livello richiesto letto dal loro tooltip (`ITEM_MIN_SKILL`), e il livello del giocatore. Nessuna tabella.
+- **Lockpicking**: le casse e i forzieri hanno un `lockid` in Classic-DB, ma il livello richiesto sta nel file `Lock` del client. Proposta: **raccolta nel gioco**: le casse che l'account ha visto (borse, banca, posta, bottino) con il livello richiesto letto dal loro tooltip (`ITEM_MIN_SKILL`), e il livello del giocatore. Nessuna tabella. In M17.6: gli oggetti dell'inventario di M13.4 e del bottino, 20 per fotogramma, mai in combattimento, ogni oggetto una volta per sessione.
 
 ### 4.7 Camping e Merchant's Favor (Q94)
 
@@ -191,7 +201,7 @@ Abilità di Forever: non sono in Classic-DB (la 1.12 non le ha), non sono nel du
 
 - il livello, il massimo e la descrizione da `C_SkillInfo` (`description` di `SkillLineAttributes`, se il client la riempie);
 - un registro locale di **che cosa ha preceduto ogni aumento** (`account.prof.skillLog`): l'incantesimo lanciato negli ultimi 10 secondi (`UNIT_SPELLCAST_SUCCEEDED`), il tipo di finestra aperta (`PLAYER_INTERACTION_MANAGER_FRAME_SHOW`, per esempio un mercante), la zona; la pagina lo mostra come *What raised it for you*;
-- gli id di queste abilità si fissano in M17.6 dal `/accord debug` del proprietario (che elenca ogni abilità con il suo id), non dal nome, che cambia con la lingua.
+- gli id di queste abilità si fissano dal `/accord debug` del proprietario (che elenca ogni abilità con il suo id), non dal nome, che cambia con la lingua. In M17.6 quel `/accord debug` non c'era: le due abilità si riconoscono **dal nome inglese** (*Camping*, *Merchant's Favor*) **[verificare]**, e `/accord debug` ora elenca ogni altra abilità con id e nome, così M17.7 fissa gli id. Il registro prende l'incantesimo degli ultimi 10 secondi, la finestra aperta o chiusa da meno di 10 secondi e la zona.
 
 Il proprietario ha risposto "come proposto" (Q94, 2026-11-29) e per ora non ha dato un testo della progressione: se lo darà (un testo suo, non copiato), Accord lo mostrerà nella pagina.
 
@@ -294,7 +304,7 @@ Tutto secondo [ui-style §9](ui-style.md#9-le-regole-di-material-3-adr-0027) (Ma
 - I tratti sono una tabella con l'intestazione e **nessuna colonna che si ordina**; la tabella dei materiali del tratto aperto si ordina (§9.9, `char.ui.tableSort["levelling.materials"]`), come quella delle altre ricette. Il tratto aperto sta sotto l'elenco, con il suo titolo, *Missing to the shopping list* e *Other recipes (N)*; segue il livello finché il giocatore non ne apre un altro.
 - I posseduti di ogni tratto sono i conteggi **interi** di `Inventory:Count` (criterio di M17.4), non ciò che resta dopo i tratti prima: il tooltip dice quanti ne usano i tratti tra l'attuale e quello aperto.
 - *Whole route to the shopping list* somma le creazioni di una ricetta presente in più tratti; `Shopping:AddAtLeast` tiene il numero più grande, così due clic non raddoppiano.
-- *Other recipes*: le ricette viste nella finestra, non imparate, non d'allenatore, insegnate da un oggetto, con le soglie nell'intervallo del tratto; si dice solo il tipo di provenienza (*Vendor*, *Drop*, *World drop*, *Quest*). **I luoghi** (§4.3) arrivano con i nomi delle zone di M17.6.
+- *Other recipes*: le ricette viste nella finestra, non imparate, non d'allenatore, insegnate da un oggetto, con le soglie nell'intervallo del tratto; si dice solo il tipo di provenienza (*Vendor*, *Drop*, *World drop*, *Quest*). **I luoghi** dei mercanti (§4.3) si dicono da M17.6, con i nomi delle zone.
 - Una professione **non imparata** ha un percorso di anteprima dal livello 1 con il primo rango (`route.preview`): solo le ricette d'allenatore viste su questo computer.
 - La demo (§10) mette Leatherworking 87 con soglie, materiali e ricette inventati; `Compat.Skill` è nell'overlay.
 - Le icone sono quelle già nell'atlante (`menu_book` per un rango da imparare) e quelle del gioco per ricette e oggetti: nessuna nuova. I colori sono i token `prof-*`, con i valori dei `quest-*`.
@@ -339,6 +349,16 @@ Nella stessa pagina, scelta la professione nel menu:
 - **Camping, Merchant's Favor**: il livello e il massimo, la descrizione del client se c'è, *What raised it for you* (§4.7) e il testo del proprietario se lo dà (Q94).
 
 Nessuna di queste parti mostra un indirizzo né una mappa con coordinate (PRF-01): solo nomi di zona.
+
+**Come è fatta in M17.6** (`UI/Gathering.lua`, nella pagina *Levelling* al posto del percorso).
+
+- Sopra la tabella tre righe: la **fascia** del livello del personaggio (per nodi e casse dalla regola: quali livelli richiesti sono arancioni, gialli e verdi, anche quando nessun nodo è ancora noto), ciò che c'è **ora** in quella fascia e **la prossima**.
+- **Nodi**: le righe sono gli oggetti della tabella `node` (il minerale o l'erba), con il nodo che il gioco ha mostrato dare quell'oggetto; un nodo visto ma non ancora raccolto ha una riga sua. *Needs*: il livello, `≤ n` per un nodo solo raccolto, *not seen yet*.
+- **Scuoiare**: le fasce di 5 livelli della tabella `skin` con l'abilità richiesta. **Pesca**: il livello con i bonus; le aree con il nome del client (quelle con lo stesso nome e livello insieme).
+- Un'abilità non imparata si mostra dal livello 1 senza colori; Camping e Merchant's Favor solo quando il personaggio le ha (il nome viene dal client).
+- La riga di fusione di Mining è *best recipe now* (§6.5) con la finestra aperta.
+- Le *Other recipes* (§7.1) dicono le zone dei mercanti (`npc`, con `C_Map`).
+- Le zone si ricavano con `C_Map.GetMapPosFromWorldPos` e `GetMapInfoAtPosition`; un continente non è una zona, e senza nome il luogo non si mostra (R38).
 
 ## 9. Che cosa è locale e che cosa è condiviso
 
@@ -390,5 +410,7 @@ Nella prova di M17.7 (`docs/checklists/M17.md`):
 - il tooltip di un oggetto ricetta e di una cassa con `C_TooltipInfo.GetItemByID`, e il tooltip e l'errore di un nodo di raccolta (§4.5);
 - `C_Map.GetMapPosFromWorldPos` e `GetAreaInfo` con le coordinate e gli id di Classic-DB (R38);
 - Enchanting e la fusione nella stessa finestra delle altre professioni (R39);
-- gli id e la descrizione di Camping e Merchant's Favor in `C_SkillInfo` (§4.7);
+- gli id, il nome e la descrizione di Camping e Merchant's Favor in `C_SkillInfo` (§4.7);
+- `WORLD_CURSOR_TOOLTIP_UPDATE` e le righe di `C_TooltipInfo.GetWorldCursor` per un nodo (il campo `leftText`), quali stringhe globali usa il client nel tooltip, nell'errore e per le casse, e il bersaglio e l'incantesimo di `UNIT_SPELLCAST_SENT` in una raccolta (§4.5, M17.6);
+- la finestra dell'allenatore (§4.4) non è letta da nessun passo fino a M17.6;
 - alcune soglie stimate contro i colori del gioco (R35), e la probabilità per colore (§6.2).

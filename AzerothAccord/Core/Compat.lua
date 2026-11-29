@@ -1090,7 +1090,9 @@ end
 local Skill = {}
 Compat.Skill = Skill
 
--- The skill lines that are not headers: { { skillID, name, rank, maxRank }, ... } (at most 200), or an empty list.
+-- The skill lines that are not headers: { { skillID, name, rank, maxRank, bonus, description }, ... } (at most 200),
+-- or an empty list. `bonus` is what gear, buffs and talents add (modifier + tempPoints); `description` is the client's
+-- own text of the skill, nil when it fills none (both are fields of SkillLineAttributes in the dump).
 function Skill.Lines()
 	local out = {}
 	local count = num((first("C_SkillInfo.GetNumSkillLines")))
@@ -1098,7 +1100,8 @@ function Skill.Lines()
 		local line = readableCopy((first("C_SkillInfo.GetSkillLineInfo", i)))
 		if line and not line.isHeader and num(line.skillID) and line.skillID > 0 then
 			out[#out + 1] = { skillID = line.skillID, name = str(line.name), rank = num(line.rank) or 0,
-				maxRank = num(line.maxRank) or 0 }
+				maxRank = num(line.maxRank) or 0, bonus = (num(line.modifier) or 0) + (num(line.tempPoints) or 0),
+				description = str(line.description) }
 		end
 	end
 	return out
@@ -1109,6 +1112,7 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 local Map = {}
 Compat.Map = Map
+Map.ZONE = 3          -- Enum.UIMapType.Zone: lower values are the cosmos, the world and the continents
 
 -- The name of an area in the client's language (C_Map.GetAreaInfo, in the Forever dump; [verify] that the ids are those
 -- of the tables, R38), or nil.
@@ -1117,6 +1121,163 @@ function Map.AreaName(areaID)
 	local name = str((first("C_Map.GetAreaInfo", areaID)))
 	if name == "" then return nil end
 	return name
+end
+
+-- The name of the zone at a point of the world: continent (the map id of the tables) and x, y in world yards
+-- (C_Map.GetMapPosFromWorldPos, then GetMapInfoAtPosition; both in the dump, CreateVector2D a global). Only the name:
+-- coordinates are never shown (SPEC-21 §8). A continent or a world map is not a zone. nil when the client does not say
+-- [verify that Classic-DB's coordinates are the client's, R38].
+function Map.ZoneAt(continent, x, y)
+	if not (num(continent) and num(x) and num(y)) then return nil end
+	local point = first("CreateVector2D", x, y)
+	if type(point) ~= "table" then return nil end
+	local v = all("C_Map.GetMapPosFromWorldPos", continent, point)
+	local uiMap, pos = v and num(v[1]), v and v[2]
+	if not uiMap or type(pos) ~= "table" then return nil end
+	local ok, px, py = pcall(function()
+		if type(pos.GetXY) == "function" then return pos:GetXY() end
+		return pos.x, pos.y
+	end)
+	local info
+	if ok and num(px) and num(py) then
+		info = readableCopy((first("C_Map.GetMapInfoAtPosition", uiMap, px, py)))
+	end
+	if not info then info = readableCopy((first("C_Map.GetMapInfo", uiMap))) end
+	if not info or not str(info.name) then return nil end
+	if num(info.mapType) and info.mapType < Map.ZONE then return nil end
+	return info.name
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- What gathering and the Forever skills are learned from (M17.6, SPEC-21 §4.5-§4.7): tooltips, the loot window, the
+-- client's own requirement sentences. All read only; nothing of the game's tooltip is hooked or changed.
+---------------------------------------------------------------------------------------------------------------------
+local Tooltip = {}
+Compat.Tooltip = Tooltip
+
+local function plain(text)
+	text = str(Readable(text))
+	if not text then return nil end
+	text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cn[^:|]*:", ""):gsub("|r", "")
+	text = text:match("^%s*(.-)%s*$")
+	return text ~= "" and text or nil
+end
+Tooltip.Plain = plain
+
+-- The left texts of a TooltipData (data.lines[i].leftText [verify on Forever]), without colour codes, in order.
+local function linesOf(data)
+	local out = {}
+	if type(data) ~= "table" or IsSecret(data) then return out end
+	local lines = Readable(data.lines)
+	if type(lines) ~= "table" then return out end
+	for i = 1, math.min(#lines, 40) do
+		local line = Readable(lines[i])
+		local text = type(line) == "table" and plain(line.leftText)
+		if text then out[#out + 1] = text end
+	end
+	return out
+end
+
+-- The lines of what is under the mouse in the world (C_TooltipInfo.GetWorldCursor, in the dump, asked after
+-- WORLD_CURSOR_TOOLTIP_UPDATE), or an empty list. A unit under the mouse gives nothing: only objects are nodes.
+function Tooltip.WorldObject()
+	if first("UnitExists", "mouseover") then return {} end
+	return linesOf((first("C_TooltipInfo.GetWorldCursor")))
+end
+
+-- The lines of an item's tooltip (C_TooltipInfo.GetItemByID, in the dump), or an empty list.
+function Tooltip.Item(itemID)
+	if not num(itemID) then return {} end
+	return linesOf((first("C_TooltipInfo.GetItemByID", itemID)))
+end
+
+-- The client's sentences "this needs <skill> at <level>", by global string name [verify which of them Forever uses];
+-- the second list names the skill only.
+Tooltip.REQUIRES_LEVEL = { "ITEM_MIN_SKILL", "ERR_USE_LOCKED_WITH_SPELL_KNOWN_SI", "SPELL_FAILED_MIN_SKILL" }
+Tooltip.REQUIRES = { "LOCKED_WITH_SPELL", "LOCKED_WITH_SPELL_KNOWN", "ERR_USE_LOCKED_WITH_SPELL_S" }
+
+local patterns = {}     -- format string -> { pattern, kinds } or false
+
+local function patternOf(format)
+	local held = patterns[format]
+	if held ~= nil then return held end
+	local kinds = {}
+	local marked = format:gsub("%%%d?%$?([sd])", function(kind)
+		kinds[#kinds + 1] = kind
+		return "\1" .. kind .. "\1"
+	end)
+	local pattern = marked:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0"):gsub("\1s\1", "(.-)"):gsub("\1d\1", "(%%d+)")
+	held = #kinds > 0 and { pattern = "^" .. pattern .. "$", kinds = kinds } or false
+	patterns[format] = held
+	return held
+end
+
+-- text matched against one global format: the %s and the %d captured, or nil.
+local function matchFormat(text, key)
+	local format = str(_G[key])
+	local p = format and patternOf(format)
+	if not p then return nil end
+	local a, b = text:match(p.pattern)
+	if not a then return nil end
+	local s, d
+	for i, value in ipairs({ a, b }) do
+		if p.kinds[i] == "d" then d = tonumber(value) elseif p.kinds[i] == "s" then s = value end
+	end
+	return s, d
+end
+
+-- skill name, level of a line or an error message that says a skill level is needed, in the client's language; the
+-- level is nil when the sentence names only the skill. nil when the text is no such sentence.
+function Tooltip.Requirement(text)
+	text = plain(text)
+	if not text then return nil end
+	for _, key in ipairs(Tooltip.REQUIRES_LEVEL) do
+		local name, level = matchFormat(text, key)
+		if name and level then return name, level end
+	end
+	for _, key in ipairs(Tooltip.REQUIRES) do
+		local name = matchFormat(text, key)
+		if name and name ~= "" then return name, nil end
+	end
+	return nil
+end
+
+local Loot = {}
+Compat.Loot = Loot
+
+-- The slots of the open loot window: { { item, object = true when it comes from a world object (the source GUID starts
+-- with "GameObject-") }, ... } (GetNumLootItems, GetLootSlotLink, GetLootSourceInfo: globals of the dump).
+function Loot.Slots()
+	local out = {}
+	local n = num((first("GetNumLootItems"))) or 0
+	for slot = 1, math.min(n, 100) do
+		local link = str((first("GetLootSlotLink", slot)))
+		local item = link and tonumber(link:match("item:(%d+)"))
+		if item then
+			local source = str((first("GetLootSourceInfo", slot)))
+			out[#out + 1] = { item = item, object = source ~= nil and source:find("^GameObject%-") ~= nil }
+		end
+	end
+	return out
+end
+
+-- The name of a window kind of the interaction manager (Enum.PlayerInteractionType; the numbers of a client without the
+-- enum are [verify]): "Merchant", "Gossip", ... or nil for one Accord does not name.
+Compat.WINDOWS = { Gossip = 3, QuestGiver = 4, Merchant = 5, TaxiNode = 6, Trainer = 7, Banker = 8, Binder = 18,
+	MailInfo = 17, Auctioneer = 21, GuildBanker = 10 }
+function Compat.WindowKind(kind)
+	if not num(kind) then return nil end
+	local enum = type(Enum) == "table" and Enum.PlayerInteractionType or nil
+	if type(enum) == "table" then
+		for name, value in pairs(enum) do
+			if value == kind then return name end
+		end
+		return nil
+	end
+	for name, value in pairs(Compat.WINDOWS) do
+		if value == kind then return name end
+	end
+	return nil
 end
 
 ---------------------------------------------------------------------------------------------------------------------

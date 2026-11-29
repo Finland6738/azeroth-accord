@@ -81,8 +81,11 @@
 --   QUESTS_CHANGED(guid)                              Data/QuestLog.lua; a character's quest log record arrived, changed or
 --                                                     went (nil: several), M16.2.
 --   QUEST_TITLES_CHANGED()                            Data/QuestTitle.lua; the game loaded a quest's title (M16.3)
---   PROF_SKILLS_CHANGED(skillLine)                    Data/ProfSkills.lua; the level or the maximum of one of the
+--   PROF_SKILLS_CHANGED(skillLine, oldRank, newRank)  Data/ProfSkills.lua; the level or the maximum of one of the
 --                                                     character's professions changed (or it was dropped), M17.3.
+--   PROF_SEEN_CHANGED(what, skillLine)                Data/ProfSeen.lua; what the game showed of nodes ("nodes"),
+--                                                     locked boxes ("boxes") or a Forever skill ("log") changed, or a
+--                                                     name arrived ("names"), M17.6.
 --   PROF_THRESHOLDS_CHANGED(skillLine)                Data/SkillThresholds.lua; the window's colours changed the
 --                                                     thresholds of some recipe, or the learned recipes changed, M17.3.
 --   PROF_ROUTE_CHANGED(skillLine, what)               Data/ProfRoute.lua; a route held went "stale" (its inputs changed)

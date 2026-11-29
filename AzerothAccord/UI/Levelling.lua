@@ -11,7 +11,8 @@
 -- "Missing to the shopping list" (the open step) and "Whole route to the shopping list" (tonal: no filled button) put
 -- the recipes with their expected crafts in the shopping list, which adds up what is missing (§7.4). "Other recipes"
 -- lists the recipes of the range that the route never takes (to buy, loot or get from a quest), with their source.
--- Gathering, Fishing and the Forever skills get their parts in M17.6. No link and no address anywhere (PRF-01).
+-- Gathering, Fishing, Lockpicking and the Forever skills show their parts instead of the route (M17.6, UI/Gathering.lua);
+-- the same zone names say where the vendors of the other recipes are. No link and no address anywhere (PRF-01).
 --   View:Line(), View:SetLine(line), View:Open(line), View.Command(input)      /accord level [profession]
 --   View:Choices() -> { { id, text } }           the profession menu
 --   View.StepRows(route, rank) -> rows, current  View.MaterialRows(route, index, current, opts)
@@ -39,6 +40,7 @@ View.FOOTER = 48
 View.MATS_MAX = 8          -- rows of materials before the table scrolls
 View.STEPS_MIN = 3         -- rows of steps always left
 View.ALTS = 3              -- alts named in the header
+View.GATHER_FOOTER = 40    -- the status line under the parts of a skill without a route
 
 View.selected = nil        -- the `from` of the step the player opened; nil: the current one
 View.status, View.statusToken = nil, nil
@@ -283,15 +285,27 @@ function View.OtherRecipes(line, step)
 		local items = not learned[id] and not PD.TrainerRecipe(id) and PD.RecipeItems(id)
 		local th = items and #items > 0 and T:Get(id, line)
 		if th and th.orange < step.to and th.grey > step.from then
-			local has = {}
+			local has, vendors, listed = {}, {}, {}
 			for _, it in ipairs(items) do
 				local src = PD.ItemSource(it.item) or {}
 				for _, s in ipairs(SOURCES) do if src[s[1]] then has[s[1]] = true end end
+				for _, npc in ipairs(src.vendors or {}) do
+					if not listed[npc] then listed[npc] = true vendors[#vendors + 1] = npc end
+				end
 			end
 			if has.limited then has.vendor = nil end
 			if has.world then has.drop = nil end
 			local words = {}
-			for _, s in ipairs(SOURCES) do if has[s[1]] then words[#words + 1] = L[s[2]] end end
+			local zones = ns.GatheringView and ns.GatheringView.PlaceNames(vendors) or {}
+			for _, s in ipairs(SOURCES) do
+				if has[s[1]] then
+					local word = L[s[2]]
+					if #zones > 0 and (s[1] == "vendor" or s[1] == "limited") then
+						word = L["LVL_SRC_AT"]:format(word, escape(concat(zones, ", ")))
+					end
+					words[#words + 1] = word
+				end
+			end
 			out[#out + 1] = { recipe = id, name = View.RecipeName(id), orange = th.orange, grey = th.grey,
 				source = #words > 0 and concat(words, ", ") or L["LVL_SRC_UNKNOWN"] }
 		end
@@ -370,7 +384,10 @@ function View.LineOf(text)
 	local number = tonumber(text)
 	if number then return PS().Kind(number) and number or nil end
 	local needle = text:lower()
-	for _, line in ipairs(PS().ORDER) do
+	local lines = {}
+	for _, s in ipairs(PS():Lines()) do lines[#lines + 1] = s.skillLine end   -- the Forever skills have no fixed id
+	for _, line in ipairs(PS().ORDER) do lines[#lines + 1] = line end
+	for _, line in ipairs(lines) do
 		local name = View.ProfessionName(line):lower()
 		if name:sub(1, #needle) == needle then return line end
 	end
@@ -591,6 +608,11 @@ function View:Build(f)
 	f.notesHit:EnableMouse(true)
 	Widgets.Tooltip.Attach(f.notesHit, function() return View.warnings or {} end, "BOTTOM")
 	f.message = Widgets.Text(f, "Body", "text-3", "LEFT")
+	-- the parts of the skills without a route (M17.6)
+	if ns.GatheringView then
+		f.gather = ns.GatheringView.New(f)
+		f.gather:Hide()
+	end
 	-- the steps
 	f.steps = Widgets.DataTable(f, stepColumns(), { rowHeight = View.ROW_HEIGHT, pool = 6, maxPool = 40,
 		emptyText = L["LVL_NO_STEPS"], rowSetup = stepSetup, rowUpdate = stepUpdate,
@@ -628,7 +650,8 @@ function View:Layout()
 	local height = (f:GetHeight() or 0) > 100 and f:GetHeight() or 600
 	local shown = {}
 	for _, c in ipairs(f.chips) do if c:IsShown() then shown[#shown + 1] = c end end
-	local y = View.CHIPS_TOP + Widgets.Flow(f, shown, width, 32, 8, 0, View.CHIPS_TOP) + 12
+	local y = View.CHIPS_TOP   -- a skill without a route has no chips: its header moves up
+	if #shown > 0 then y = y + Widgets.Flow(f, shown, width, 32, 8, 0, View.CHIPS_TOP) + 12 end
 	f.name:ClearAllPoints()
 	f.name:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -y)
 	f.bar:ClearAllPoints()
@@ -646,6 +669,11 @@ function View:Layout()
 	line(f.summary, y + 24)
 	line(f.notes, y + 44)
 	line(f.message, y + 76)
+	if f.gather then
+		f.gather:ClearAllPoints()
+		f.gather:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -(y + 28))
+		f.gather:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, View.GATHER_FOOTER)
+	end
 	local top = y + 68
 	local head = 34
 	local rows = max(2, min(self.materialCount or 4, View.MATS_MAX))
@@ -673,13 +701,18 @@ local ROUTE_PARTS = { "summary", "notes", "notesHit", "steps", "stepTitle", "add
 local function showRoute(f, on)
 	for _, key in ipairs(ROUTE_PARTS) do f[key]:SetShown(on) end
 	f.message:SetShown(not on)
+	if f.gather then f.gather:Hide() end
 end
 
 local function drawHeader(f, line, skill)
 	f.name:SetText(escape(View.ProfessionName(line)))
 	if skill then
 		f.bar:SetFraction(skill.maxRank > 0 and skill.rank / skill.maxRank or 0)
-		f.level:SetText(L["LVL_LEVEL"]:format(skill.rank, skill.maxRank, View.RankName(skill.maxRank)))
+		if skill.kind == "forever" then   -- no Apprentice ... Artisan: the numbers only
+			f.level:SetText(L["LVL_LEVEL_PLAIN"]:format(skill.rank, skill.maxRank))
+		else
+			f.level:SetText(L["LVL_LEVEL"]:format(skill.rank, skill.maxRank, View.RankName(skill.maxRank)))
+		end
 	else
 		f.bar:SetFraction(0)
 		f.level:SetText(L["LVL_NOT_LEARNED"])
@@ -714,10 +747,22 @@ function View:Draw()
 		if not craft then c:Hide() elseif c ~= f.mail and c ~= f.fishing then c:Show() end
 	end
 	drawHeader(f, line, skill)
-	local route, message
 	if not craft then
-		message = L["LVL_NO_ROUTE_KIND"]
-	elseif opts.fishing and line == PS().COOKING and not PS():Get(PS().FISHING) then
+		self.rows, self.openIndex, self.materialCount = {}, nil, nil
+		showRoute(f, false)
+		local model = ns.GatheringView and ns.GatheringView.Model(line)
+		f.message:SetShown(false)
+		f.status:SetText(L["GATH_HINT"])
+		Theme.Text(f.status, "text-3")
+		self:Layout()
+		if model and f.gather then
+			f.gather:Show()
+			f.gather:Fill(model)
+		end
+		return
+	end
+	local route, message
+	if opts.fishing and line == PS().COOKING and not PS():Get(PS().FISHING) then
 		message = L["LVL_NEEDS_FISHING"]
 	else
 		-- a stale route is computed again by itself (ProfRoute gathers the changes): asking only for a missing one
@@ -825,7 +870,8 @@ if ns.addon then
 		end
 		ns.Bus:On("PROF_ROUTE_CHANGED", function(line) if View.Enabled() and line == View:Line() then changed() end end)
 		-- SHOPPING_CHANGED gathers what the counts come from: the bags, the materials, the prices, the guild bank
-		for _, event in ipairs({ "SHOPPING_CHANGED", "PROF_SKILLS_CHANGED", "PROF_THRESHOLDS_CHANGED", "RECIPE_NAMES_UPDATED" }) do
+		for _, event in ipairs({ "SHOPPING_CHANGED", "PROF_SKILLS_CHANGED", "PROF_THRESHOLDS_CHANGED", "RECIPE_NAMES_UPDATED",
+			"PROF_SEEN_CHANGED" }) do
 			ns.Bus:On(event, changed)
 		end
 		for _, event in ipairs({ "GUILD_CHANGED", "DEMO_CHANGED" }) do

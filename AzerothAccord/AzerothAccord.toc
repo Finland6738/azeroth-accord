@@ -83,6 +83,7 @@ Data\ProfData.lua
 Data\ProfSkills.lua
 Data\SkillThresholds.lua
 Data\ProfRoute.lua
+Data\ProfSeen.lua
 Data\Demand.lua
 Data\Board.lua
 Data\Auction.lua
@@ -157,6 +158,7 @@ UI\Demand.lua
 UI\Shopping.lua
 UI\Levelling.lua
 UI\ProfTracker.lua
+UI\Gathering.lua
 UI\Board.lua
 UI\Auctions.lua
 UI\Goals.lua

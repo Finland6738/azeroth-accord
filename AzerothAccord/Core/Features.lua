@@ -68,7 +68,8 @@
 --          it is written, accepted, sent or shown. On since M16.6.
 --   professions the M17 features (docs/roadmap/M17-professions.md, SPEC-21): the profession tables (M17.2:
 --          Data/ProfTables.lua generated from CMaNGOS Classic-DB, read by Data/ProfData.lua) and the steps that follow (the
---          route engine, the Levelling page and `/accord level`, the tracker and Create, the gathering pages). It needs
+--          route engine, the Levelling page and `/accord level`, the tracker and Create, the pages of the gathering and
+--          Forever skills with what the game shows of them, Data/ProfSeen.lua). It needs
 --          `econ` (Features.REQUIRES): the owned counts, the prices and the shopping list are of M13. Off: nothing of it
 --          is shown, read, written or sent, and the tables are not decoded. Off until M17.7.
 --   memberRecipes  one member's own recipe list in the Professions view (SPEC-06 §2.1). Off since 2026-11-27 (owner): a

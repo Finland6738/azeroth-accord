@@ -117,7 +117,7 @@ The tables, all under **GPL-3.0** (Classic-DB), built on 2026-11-29:
 
 The file is 31.5 KB. What Classic-DB does **not** have, and comes only from the game (SPEC-21 §4): the yellow and green
 recipe thresholds (observed colours), the required level of a node (its tooltip), Lockpicking, Camping and Merchant's
-Favor. The faction of a trainer or vendor is not derivable from numbers alone (it is a `FactionTemplate` id of the
+Favor (learned in game since M17.6 and kept on the player's computer). The faction of a trainer or vendor is not derivable from numbers alone (it is a `FactionTemplate` id of the
 client), so the tables have none. Nothing is taken from QuestieDB, Wowhead, any other addon or the client's files.
 
 ## Game art

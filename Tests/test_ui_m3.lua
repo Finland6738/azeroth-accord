@@ -123,6 +123,8 @@ describe("every view follows ui-style §9", function()
 		end
 		pages("professions", function() return { "catalogue", "craft", "shopping" } end, function(p) A().RecipeView:SetMode(p) end)
 		pages("reputation", ids(A().ReputationView.modes), function(p) A().ReputationView:SetMode(p) end)
+		-- the levelling page: a crafting profession and the parts of the skills without a route (M17.6)
+		pages("levelling", function() return { 165, 186, 393, 356, 633 } end, function(p) A().LevellingView:SetLine(p) end)
 		pages("settings", ids(A().SettingsView.pages), function(p) A().SettingsView:ShowPage(p) end)
 		truthy(seen.buttons > 10 and seen.chips > 10, "the pages were walked")
 		eq(#Mock.errors, 0)

@@ -14,6 +14,8 @@
 --   Mock.tradeskill.AddAllRecipeIDs()                  adds C_TradeSkillUI.GetAllRecipeIDs (absent by default)
 --   Mock.tradeskill.skillLines = true                  C_SkillInfo lists the own professions among other skill lines
 --                                                      (a header, a weapon skill), as WoW Forever's Skills panel does
+--   own[i].modifier = 5                                what gear adds (SkillLineAttributes.modifier);
+--   Mock.tradeskill.descriptions = { [skill line] = "..." }   SkillLineAttributes.description (empty by default)
 --   own[i].unlearned = { 2334, ... }                   recipes of the profession the character has NOT learned: GetAllRecipeIDs
 --                                                      lists them too and GetRecipeInfo says learned = false (WoW Forever,
 --                                                      2026-11-27: the whole profession, 593 ids for Leatherworking)
@@ -44,7 +46,8 @@ local function skillLines()
 	if not ts.skillLines then return {} end
 	local lines = { { skillID = 0, name = "Professions", isHeader = true, rank = 0, maxRank = 0 } }
 	for _, p in ipairs(ts.own) do
-		lines[#lines + 1] = { skillID = p.skillLine, name = p.name, isHeader = false, rank = p.rank or 1, maxRank = p.maxRank or 300 }
+		lines[#lines + 1] = { skillID = p.skillLine, name = p.name, isHeader = false, rank = p.rank or 1, maxRank = p.maxRank or 300,
+			modifier = p.modifier or 0, tempPoints = 0, description = ts.descriptions and ts.descriptions[p.skillLine] or "" }
 	end
 	lines[#lines + 1] = { skillID = 0, name = "Weapon Skills", isHeader = true, rank = 0, maxRank = 0 }
 	lines[#lines + 1] = { skillID = 45, name = "Bows", isHeader = false, rank = 180, maxRank = 185 }

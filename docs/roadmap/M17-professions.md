@@ -105,7 +105,9 @@ After an analysis of OneForAll (a WoW Forever addon), the owner decided:
 - Spec: SPEC-21
 - Scope: the pages for Mining, Herbalism, Skinning and Fishing (level bands and where to go, from the tables of M17.2) and for Lockpicking, Camping and Merchant's Favor (their progression), with the player's skill level and the next band.
 - Done when:
-  - [ ] Each skill shows the band for the player's level and the next one; nothing points to a website.
+  - [x] Each skill shows the band for the player's level and the next one; nothing points to a website.
+
+  Done on 2026-11-29: `UI/Gathering.lua` (the parts of the Levelling page for Mining, Herbalism, Skinning, Fishing, Lockpicking, Camping and Merchant's Favor), `Data/ProfSeen.lua` (node levels from the world tooltip, a refused attempt and a gathered node, kept by node name; the locked boxes seen; what raised the Forever skills), tested in `Tests/test_gathering.lua` with `Tests/mock/92_gathering.lua`. Camping and Merchant's Favor have no skill-line id yet (no `/accord debug` of the owner with them): they are found by their English name, [verify]. Not checked in the real client: `WORLD_CURSOR_TOOLTIP_UPDATE` and the fields of the tooltip data, the client's "requires" sentences, the target name and spell of a gathering cast, `GetMapPosFromWorldPos` with Classic-DB's coordinates and the area ids (R38), the descriptions of the Forever skills. Not part of this step and still without one: reading the trainer window (SPEC-21 §4.4).
 
 ## M17.7 — In-game check and `v0.17.0`
 - Branch: `step/m17-7-release`

@@ -120,7 +120,7 @@ Nulla della lista o dei tuoi conteggi lascia il tuo computer finché non premi u
 - **Più economico** usa prima ciò che hai, poi i materiali meno cari ai tuoi prezzi d'asta; senza prezzi, le creazioni sono il più poche possibile. **Meno creazioni** ignora il costo. I filtri **Conta gli alt**, **Conta la posta**, **Includi ricette d'allenatore**, **Scomponi i materiali intermedi** (l'interruttore della lista della spesa) e, per Cucina, **Pesca + Cucina** (solo pesci che puoi pescare, che non costano) cambiano il percorso.
 - **Mancanti nella lista della spesa** mette la ricetta del tratto aperto nella [lista della spesa](#la-lista-della-spesa) con le sue creazioni; **Tutto il percorso nella lista della spesa** lo fa per tutti i tratti che restano. Una ricetta già in lista tiene il numero più grande. Da lì puoi chiedere alla gilda o alla banca.
 - **Altre ricette** elenca le ricette di quell'intervallo da comprare, trovare o avere da una missione, con la provenienza; il percorso non le usa mai.
-- Apri una volta la finestra della professione perché Accord ne conosca ricette e colori. Una professione non imparata mostra un'anteprima dal livello 1 con le ricette d'allenatore viste su questo computer. La raccolta e le altre abilità avranno le loro pagine in un passo successivo.
+- Apri una volta la finestra della professione perché Accord ne conosca ricette e colori. Una professione non imparata mostra un'anteprima dal livello 1 con le ricette d'allenatore viste su questo computer. La raccolta e le altre abilità hanno [le loro pagine](#raccolta-pesca-e-abilità-di-forever).
 
 Il percorso si calcola sul tuo computer e non se ne manda nulla. Da questa pagina Accord non compra, non impara e non crea niente.
 
@@ -134,6 +134,20 @@ Quando apri la finestra di una tua professione di creazione, accanto si apre un 
 - Se il gioco non lascia creare a un addon, o la ricetta vuole un bersaglio (Incantamento), o nelle borse non ci sono i materiali, il pulsante dice **Scegli**: sceglie la ricetta nella finestra del gioco, e lì premi *Crea*. Quando il gioco ha rifiutato una volta, Accord lo ricorda per quella versione del gioco.
 - **Mancanti nella lista della spesa** mette la ricetta del tratto nella [lista della spesa](#la-lista-della-spesa) con le creazioni che restano; **Apri in Accord** apre la pagina Livellamento su quella professione.
 - Trascina il tracker dalla parte alta per spostarlo: ricorda il suo posto e torna dentro lo schermo se cambia la risoluzione. In combattimento non si sposta, e non compare mai nel mezzo di uno scontro (aspetta la fine). La puntina (**Tieni visibile il tracker**) lo lascia sullo schermo quando chiudi la finestra della professione, per raccogliere i materiali; la croce lo nasconde fino alla prossima professione aperta.
+
+### Raccolta, pesca e abilità di Forever
+
+> **In preparazione per la `v0.17.0`**, come la pagina. Nulla è ancora stato verificato nel gioco vero.
+
+Scegli nello stesso menu **Estrazione**, **Erbalismo**, **Scuoiatura**, **Pesca**, **Scasso**, **Camping** o **Merchant's Favor** (i nomi sono quelli del tuo gioco). Sopra la tabella tre righe dicono la **fascia** del tuo livello, che cosa c'è **ora** e che cosa viene **poi**. I luoghi sono solo **nomi di zona**, nella lingua del gioco.
+
+- **Estrazione** ed **Erbalismo**: una riga per minerale o erba con il nodo che lo dà, il livello che **richiede**, il suo colore per te (dal livello richiesto: arancione, giallo da +25, verde da +50, grigio da +100) e dove è più comune. Accord non ha un elenco dei livelli dei nodi: li **impara mentre giochi**. Punta un nodo, provane uno troppo difficile, o raccoglilo. Fino ad allora la riga dice **non ancora visto**; un nodo solo raccolto dice **≤ il tuo livello**. Nella pagina Estrazione, apri la finestra della fusione per vedere la ricetta migliore del momento.
+- **Scuoiatura**: fino a che livello di creatura puoi scuoiare, e dove sono le creature di ogni livello.
+- **Pesca**: le zone con il livello da cui partono, in cima quelle in cui puoi pescare, la probabilità di prendere un pesce (equipaggiamento e bonus contati) e i pesci usati in cucina.
+- **Scasso**: le casse chiuse che i tuoi personaggi hanno visto (borse, banca, posta, bottino), con il livello chiesto dal loro tooltip.
+- **Camping** e **Merchant's Favor** (mostrate quando il personaggio le ha): il livello, la descrizione del gioco e che cosa le ha fatte salire per te (colonne **Aumento**, **Che cosa hai lanciato**, **Finestra**, **Dove**, **Quando**): ciò che hai fatto subito prima di ogni aumento, visto da Accord su questo computer. Se nella lingua del tuo gioco la pagina non compare, manda `/accord debug`.
+
+Ciò che si impara resta **su questo computer** e non viene mai inviato.
 
 ## Bacheca compro/vendo
 
