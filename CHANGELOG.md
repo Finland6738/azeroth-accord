@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Documentation
+
+- M16.1: **SPEC-20, guild quests** ([docs/specs/SPEC-20-guild-quests.md](docs/specs/SPEC-20-guild-quests.md), in Italian), documentation only:
+  - a **Quests** page in the Groups destination with one row per quest from the logs of every guild character with Accord, online and offline: level, the **ideal range** (level ±2), Accord's own colour table, elite and group icons, the count of characters, the ready-to-turn-in mark; filters (search, by zone, online, I have it too, elite or group, suited to my level, hide gray) and a **holders panel** with Whisper, Invite (online only) and *Find a group for this quest*;
+  - the data set `quests`: one record per character (its GUID), first hand or from an officer, only for characters in the roster, published 10 s after a change and at most once a minute, with its own summary kind `qs` (never the census's `extra`); sharing is **on by default** with a switch that withdraws it; nothing depends on a view being open;
+  - the `C_QuestLog` calls checked against the Forever API dump: a quest's **minimum level is not in the dump**; `GetTitleForQuestID` with `RequestLoadQuestByID` can give the title of a quest outside the log in the client's language (to check in game);
+  - titles: QuestieDB Forever has **no Italian titles** (nine locales, none Italian) and its licence is GPL-3 for only part of its content. The source and licence are SPEC-10 Q79, open before M16.3; the Italian titles are Q80 (proposal: the client's own title when the game runs in Italian).
+  - The new code switch is `quests`, off until M16.6. SPEC-10 gains R32–R34 and Q79–Q86; SPEC-00, SPEC-02, SPEC-03, SPEC-09 and ui-style mention the new spec. No code changes.
+
 ## [0.15.0] - 2026-11-29
 
 ### Documentation

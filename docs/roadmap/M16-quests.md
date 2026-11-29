@@ -64,7 +64,9 @@
   - the title table: its source, its licence and its size. The source and licence go to the owner as a SPEC-10 question before M16.3.
   - New SPEC-10 questions for what is still open.
 - Done when:
-  - [ ] SPEC-20 is linked from the spec index; the title source is an open SPEC-10 question or answered; `tools/check_docs.py` passes.
+  - [x] SPEC-20 is linked from the spec index; the title source is an open SPEC-10 question or answered; `tools/check_docs.py` passes.
+
+  Done in [SPEC-20](../specs/SPEC-20-guild-quests.md) (2026-11-29). QuestieDB has **no Italian titles** (nine locales, none Italian), and its licence is GPL-3 only for part of its content: the title source and licence are SPEC-10 Q79 (open, needed before M16.3), the Italian titles Q80 (proposal: the client's own title when the game runs in Italian). The quest's minimum level is not in the API dump.
 
 ## M16.2 — Quest log data
 - Branch: `step/m16-2-quest-data`
