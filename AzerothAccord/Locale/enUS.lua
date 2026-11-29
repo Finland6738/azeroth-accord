@@ -1257,6 +1257,7 @@ L["SHARE_QUESTS_OFF_NOTE"] = "Off for this account: your quest logs are withdraw
 L["SHARE_QUESTS_WITHDRAWN"] = "Withdrawn: no quest log is shared."
 L["SHARE_QUESTS_COUNT"] = "Quests in the log: %d"
 L["SHARE_QUESTS_ONE"] = "%s (level %d)"
+L["QUEST_UNTITLED"] = "Quest #%d"
 L["SHARE_QUESTS_ID"] = "Quest %d"
 L["SHARE_QUESTS_PART"] = "Some quests sit under a collapsed header and are not known."
 L["SHARE_QUESTS_TEXT"] = "Your active quests, with their level and zone header. Never your objectives or where you are."

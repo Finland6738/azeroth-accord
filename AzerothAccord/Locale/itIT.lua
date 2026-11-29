@@ -1246,6 +1246,7 @@ L["SHARE_QUESTS_OFF_NOTE"] = "Spento per questo account: i tuoi diari sono ritir
 L["SHARE_QUESTS_WITHDRAWN"] = "Ritirato: nessun diario è condiviso."
 L["SHARE_QUESTS_COUNT"] = "Missioni nel diario: %d"
 L["SHARE_QUESTS_ONE"] = "%s (livello %d)"
+L["QUEST_UNTITLED"] = "Missione #%d"
 L["SHARE_QUESTS_ID"] = "Missione %d"
 L["SHARE_QUESTS_PART"] = "Alcune missioni stanno sotto un'intestazione chiusa e non si conoscono."
 L["SHARE_QUESTS_TEXT"] = "Le tue missioni attive, con il loro livello e l'intestazione della zona. Mai gli obiettivi né dove sei."

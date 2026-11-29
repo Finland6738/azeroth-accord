@@ -90,7 +90,9 @@
   - no tool and no bundled table, nothing from QuestieDB, no other addon.
   - The English/Italian switch is **dropped**: without a table Accord only has the client's language, so the switch would change nothing. An Italian client shows Italian titles (Q80).
 - Done when:
-  - [ ] A quest the client does not know still shows a title (the sender's, else "Quest #id"), and it shows the client's own once the game loads it.
+  - [x] A quest the client does not know still shows a title (the sender's, else "Quest #id"), and it shows the client's own once the game loads it.
+
+  Done in `Data/QuestTitle.lua` (2026-11-29), switch `quests` still off. The view of M16.4 tells it which rows it shows (`QuestTitle:Rows`), which is what the requests to the game follow. Not checked in the real client (R33).
 
 ## M16.4 — Quest view
 - Branch: `step/m16-4-quest-view`

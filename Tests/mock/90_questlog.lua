@@ -3,7 +3,10 @@
 -- Imitates, read only (all in the API dump): C_QuestLog.GetNumQuestLogEntries, GetInfo (the QuestInfo fields Accord
 -- reads), GetMaxNumQuests, IsEliteQuest, GetQuestTagInfo, GetSuggestedGroupSize, ReadyForTurnIn, IsComplete, IsFailed,
 -- GetHeaderIndexForQuest, IsOnQuest, GetTitleForQuestID, GetQuestDifficultyLevel; the events QUEST_ACCEPTED,
--- QUEST_REMOVED, QUEST_TURNED_IN and QUEST_LOG_UPDATE.
+-- QUEST_REMOVED, QUEST_TURNED_IN and QUEST_LOG_UPDATE. For the titles (M16.3): GetLogIndexForQuestID,
+-- RequestLoadQuestByID (the ids asked are listed in Mock.questlog.requested) and the event QUEST_DATA_LOAD_RESULT.
+-- Mock.questlog.client = { [id] = title } are the quests outside the log whose title the client knows;
+-- Mock.questlog.Load(id, title) answers a request (title nil: a failure).
 -- Every call that changes the log (accept, abandon, share, watch, select, expand or collapse a header: QST-06) fails the
 -- test when called; the names called are in Mock.questlog.forbidden.
 -- A header the player collapsed (`collapsed = true`) hides the quests under it: numShownEntries leaves them out and
@@ -25,6 +28,7 @@ local W = Mock.world
 
 W.questlog = W.questlog or { rows = {}, forbidden = {}, max = 25 }
 local ql = W.questlog
+ql.client, ql.requested = ql.client or {}, ql.requested or {}
 Mock.questlog = ql
 
 function ql.Set(rows)
@@ -83,6 +87,11 @@ end
 
 function ql.Update() Mock.Fire("QUEST_LOG_UPDATE") end
 
+function ql.Load(id, title)
+	if title then ql.client[id] = title end
+	Mock.Fire("QUEST_DATA_LOAD_RESULT", id, title ~= nil)
+end
+
 local function forbid(name)
 	return function()
 		ql.forbidden[#ql.forbidden + 1] = name
@@ -120,7 +129,12 @@ function api.ReadyForTurnIn(id) local r = quest(id) return r ~= nil and r.ready 
 function api.IsComplete(id) local r = quest(id) return r ~= nil and r.ready == true end
 function api.IsFailed(id) local r = quest(id) return r ~= nil and r.failed == true end
 function api.IsOnQuest(id) return quest(id) ~= nil end
-function api.GetTitleForQuestID(id) local r = quest(id) return r and r[2] or nil end
+function api.GetTitleForQuestID(id) local r = quest(id) return r and r[2] or ql.client[id] end
+function api.GetLogIndexForQuestID(id)
+	for i, r in ipairs((shown())) do if not r.header and r[1] == id then return i end end
+	return nil
+end
+function api.RequestLoadQuestByID(id) ql.requested[#ql.requested + 1] = id end
 function api.GetQuestDifficultyLevel(id) local r = quest(id) return r and (r.difficulty or r[3]) or 0 end
 function api.GetHeaderIndexForQuest(id)
 	local header

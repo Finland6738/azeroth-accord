@@ -708,6 +708,7 @@ function QuestLog:DebugLines()
 		("  own: %d read(s), published %d, unchanged %d, withdrawn %d, ex-members removed %d, last %s; refused: %s"):format(
 			s.reads, s.published, s.unchanged, s.withdrawn, s.removed, tostring(state.last),
 			#refused > 0 and concat(refused, ", ") or "none"),
+		ns.QuestTitle and ns.QuestTitle:DebugLines()[1] or nil,
 	}
 end
 

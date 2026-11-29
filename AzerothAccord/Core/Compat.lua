@@ -1638,7 +1638,8 @@ end
 -- un-watches a quest and never expands or collapses a header (QST-06), so none of those calls is here.
 -- Every C_QuestLog name below is in the Forever dump (checked 2026-11-29, Forever 1.60.1 build 70170): GetNumQuestLogEntries,
 -- GetInfo (the QuestInfo structure), GetMaxNumQuests, IsEliteQuest, GetQuestTagInfo (isElite), GetSuggestedGroupSize,
--- ReadyForTurnIn, IsComplete, IsFailed, GetHeaderIndexForQuest, IsOnQuest, GetTitleForQuestID, GetQuestDifficultyLevel;
+-- ReadyForTurnIn, IsComplete, IsFailed, GetHeaderIndexForQuest, IsOnQuest, GetTitleForQuestID, GetQuestDifficultyLevel, GetLogIndexForQuestID,
+-- RequestLoadQuestByID (M16.3, with the event QUEST_DATA_LOAD_RESULT);
 -- so are GetLocale and the events QUEST_ACCEPTED, QUEST_REMOVED, QUEST_TURNED_IN, QUEST_LOG_UPDATE and
 -- UNIT_QUEST_LOG_CHANGED. How Forever fills them (level, suggestedGroup, frequency, isHidden, isInternalOnly, the
 -- collapsed headers, GetMaxNumQuests) is [verify] in M16.6 (SPEC-20 §14, R32).
@@ -1696,6 +1697,21 @@ function Quest.HeaderIndex(id) return num((first("C_QuestLog.GetHeaderIndexForQu
 function Quest.IsOnQuest(id) return first("C_QuestLog.IsOnQuest", id) == true end
 function Quest.Title(id) return str((first("C_QuestLog.GetTitleForQuestID", id))) end
 function Quest.DifficultyLevel(id) return num((first("C_QuestLog.GetQuestDifficultyLevel", id))) end
+
+-- The title in the own quest log (GetLogIndexForQuestID, then GetInfo), or nil (not in the log, or its row not listed).
+function Quest.LogTitle(id)
+	local index = num((first("C_QuestLog.GetLogIndexForQuestID", id)))
+	if not index then return nil end
+	local info = Quest.Info(index)
+	if not info or info.isHeader or info.questID ~= id then return nil end
+	return str(info.title)
+end
+
+-- Asks the server for a quest's data (the answer is QUEST_DATA_LOAD_RESULT). false when the client cannot (M16.3).
+function Quest.RequestLoad(id)
+	local _, state = first("C_QuestLog.RequestLoadQuestByID", id)
+	return state == AVAILABLE
+end
 
 -- The client's language ("enUS", "itIT", ...), or nil.
 function Quest.Locale()

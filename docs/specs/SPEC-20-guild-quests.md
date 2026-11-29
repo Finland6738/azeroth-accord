@@ -53,7 +53,7 @@ Registrata come le altre (`Shell:RegisterView`), nella destinazione **Gruppi** d
 
 ### 2.4 Eventi del Bus
 
-`QUESTS_CHANGED(guid)` (il record di un personaggio è arrivato, cambiato o tolto; `guid` = il personaggio) e `QUEST_TITLES_CHANGED()` (cambia l'interruttore della lingua o arriva un titolo dal client, §6.3). Si aggiungono all'intestazione di `Core/Bus.lua`.
+`QUESTS_CHANGED(guid)` (il record di un personaggio è arrivato, cambiato o tolto; `guid` = il personaggio) e `QUEST_TITLES_CHANGED()` (il gioco ha caricato un titolo chiesto o mostrato, §6.3). Si aggiungono all'intestazione di `Core/Bus.lua`.
 
 ### 2.5 Dati locali
 
@@ -84,6 +84,7 @@ Controllate il 2026-11-29 sul dump `1.60.1` build 70170 (`../WoW-Addons/docs/api
 | `C_QuestLog.IsFailed(questID)` | sì | fallita (una missione a tempo scaduta) | il segno *Failed* nel pannello |
 | `C_QuestLog.GetHeaderIndexForQuest(questID)` | sì | l'indice dell'intestazione della missione | la zona di una missione sotto un'intestazione chiusa (§3.3) |
 | `C_QuestLog.IsOnQuest(questID)` | sì | se la missione è ancora nel diario | conferma delle missioni sotto un'intestazione chiusa (§3.3) |
+| `C_QuestLog.GetLogIndexForQuestID(questID)` | sì ("solo per missioni, non per le intestazioni") | l'indice nel diario di una missione che il personaggio ha | il titolo dal proprio diario, con `GetInfo` (§6.3) |
 | `C_QuestLog.GetTitleForQuestID(questID)` | sì ("solo per missioni, non per le intestazioni") | il titolo nella lingua del client, **anche per una missione che non è nel diario**, se il client la conosce | il ripiego dei titoli (§6.3) |
 | `C_QuestLog.RequestLoadQuestByID(questID)` ed evento `QUEST_DATA_LOAD_RESULT(questID, success)` | sì | chiede al server i dati di una missione che il client non ha | per avere il titolo di una missione che il client non conosce (§6.3) |
 | `C_QuestLog.GetQuestDifficultyLevel(questID)` | sì | il livello di difficoltà | se `level` manca (missioni che scalano: `isScaling`) |
@@ -196,9 +197,11 @@ Resta come nota del perché: nessun titolo italiano (nove lingue), titoli ingles
 |---|---|---|
 | il titolo del **client** di chi guarda: dal suo diario se ha la missione, altrimenti `C_QuestLog.GetTitleForQuestID`; se il client non la conosce, `RequestLoadQuestByID` e la riga si rimostra a `QUEST_DATA_LOAD_RESULT` (`QUEST_TITLES_CHANGED`) | il titolo che il **mittente** ha messo nel suo record (`t`, nella lingua `lc` del suo client) | `Quest #<id>` / `Missione #<id>` |
 
-- Le richieste al client: al più 20 al minuto, mai più di una volta per id per sessione, solo per le righe che la pagina mostra (la pagina chiusa non chiede nulla). Che Forever risponda per ogni id è **[verificare]** (R33).
+- Le richieste al client: al più 20 in 60 secondi, mai più di una volta per id per sessione (fino al ricaricamento dell'interfaccia), solo per le righe che la pagina mostra (la pagina chiusa non chiede nulla). La vista dice quali righe mostra (`QuestTitle:Rows(ids)`, `Rows(nil)` quando si chiude); le righe oltre il limite aspettano il posto finché restano mostrate, quelle non più mostrate si lasciano. `QUEST_TITLES_CHANGED` parte quando `QUEST_DATA_LOAD_RESULT` riesce per un id chiesto o mostrato, raccogliendo le risposte vicine. Che Forever risponda per ogni id è **[verificare]** (R33).
+- **Il titolo del mittente**, quando più record hanno la stessa missione: prima i record nella lingua del client di chi guarda, poi tutti; vince il titolo più frequente, a pari frequenza il primo in ordine. Contano solo i record validi di personaggi in gilda.
+- Nessun titolo si copia nell'archivio: il titolo del client compare appena il gioco lo ha. In demo il client non si legge e non si chiede (§10): valgono i titoli inventati dei record.
 - **La lingua.** Il titolo del client è nella lingua del gioco: un client italiano mostra i titoli in italiano (Q80), uno inglese in inglese. L'**interruttore della lingua** di M16.1 (*English / Italiano*) **non c'è più**: senza una tabella Accord ha solo la lingua del client, e un interruttore che non cambia nulla confonderebbe. Il titolo del mittente può essere in un'altra lingua (`lc`); si usa solo quando il client non ne ha uno.
-- La ricerca per nome (§8.3) cerca nel titolo mostrato e nel titolo del mittente.
+- La ricerca per nome (§8.3) cerca nel titolo mostrato e nel titolo del mittente (M16.4).
 
 ### 6.4 Crediti
 
@@ -346,7 +349,7 @@ M16.2 misura nel simulatore (`Tests/test_sync_sim.lua`, lo scenario di M10.8: 50
 | Passo | File | Casi |
 |---|---|---|
 | M16.2 | `Tests/test_questlog.lua`, `Tests/test_features.lua` | la lettura del diario finto: intestazioni, nascoste, interne e compiti fuori; giornaliere, élite, gruppo, pronte e fallite con il loro segno; intestazioni chiuse (§3.3) e `part`; il diario vuoto all'accesso non pubblica subito; una missione completata o abbandonata lascia il record alla pubblicazione successiva (criterio di M16.2); un record falso per il personaggio di un altro account mandato da un membro si rifiuta, da un ufficiale si accetta (criterio di M16.2); forma, 35 voci, `maxBytes`; il ritmo (10 s, 60 s, nessuna pubblicazione se uguale, l'accesso e le 24 ore); il ritiro con `del` per tutti i personaggi dell'account e il riacceso; l'ex membro tolto solo con il roster completo e rifiutato dopo; tutto in background senza una vista aperta (QST-05, come `Tests/test_background.lua`); nessuna chiamata di QST-06 (le funzioni finte fanno fallire il test); traffico e `BHELLO` (§11.3); un client `v0.15` finto; interruttore spento |
-| M16.3 | `Tests/test_quest_titles.lua` | il titolo del client, poi quello del mittente (`t`), poi `Quest #<id>` (criterio di M16.3); le richieste al client (al più 20 al minuto, una per id, solo per le righe mostrate); un client finto inglese e uno italiano; nessuna tabella e nessun altro addon |
+| M16.3 | `Tests/test_quest_titles.lua` | il titolo del client, poi quello del mittente (`t`), poi `Quest #<id>`, e il passaggio al titolo del client quando il gioco lo carica (criterio di M16.3); la scelta tra i titoli di più mittenti; le richieste al client (al più 20 al minuto, una per id, solo per le righe mostrate); un client finto inglese e uno italiano; interruttore spento |
 | M16.4 | `Tests/test_quests.lua`, `Tests/test_ui_m3.lua` | due personaggi con la stessa missione fanno una riga che conta 2 (criterio di M16.4); il colore segue la tabella di §7 per il livello del giocatore a ogni soglia (criterio di M16.4); l'intervallo ideale; l'ordine per conteggio; ogni filtro e la loro somma; la ricerca nel titolo mostrato e in quello inglese; il raggruppamento per zona con lingue diverse (§8.4); un membro senza record non compare; la demo; la pagina nei tre temi; interruttore spento |
 | M16.5 | `Tests/test_quests.lua`, `Tests/test_ui_m3.lua` | i personaggi offline mostrano l'età dei dati; *Invite* solo per gli online, non per sé né per chi è già nel gruppo, mai in combattimento (criterio di M16.5); *Whisper*; *Find a group for this quest* riempie il modulo del cercagruppi e non pubblica nulla; il pulsante assente senza `groups` |
 
