@@ -161,12 +161,85 @@ describe("the list and its filters", function()
 		deepEq(ids(M().Rows()), { dungeon.id })
 	end)
 
-	it("offers as role chips only the roles of the player's class", function()
-		local roles = {}
-		for i, c in ipairs(M().RoleChoices()) do roles[i] = c.id end
-		deepEq(roles, { "t", "h", "d" })
+	it("has a chip for All, Dungeon, Raid, Quest and PvP only", function()
+		local function chips(list)
+			local out = {}
+			for i, c in ipairs(list) do out[i] = c.id end
+			return out
+		end
+		deepEq(chips(M().KindChips()), { "all", "dungeon", "raid", "quest", "pvp" })
+		local f = open().holders.list
+		local shown = {}
+		for _, c in ipairs(f.kinds.buttons) do
+			if c:IsShown() then shown[#shown + 1] = c.label:GetText() end
+		end
+		deepEq(shown, { "All", "Dungeon", "Raid", "Quest", "PvP" })
+	end)
+
+	it("shows the listings of the kinds without a chip under All only", function()
+		M().SetFits(false)
+		local kinds = { "elite", "farm", "prof", "help", "other" }
+		for i, kind in ipairs(kinds) do
+			listing(BOB, "Bob", { kind = kind, act = "QZ " .. kind, created = GetServerTime() - 10 + i })
+		end
+		local seen = {}
+		for _, row in ipairs(M().Rows()) do seen[row.rec.kind] = true end
+		for _, kind in ipairs(kinds) do truthy(seen[kind], kind .. " shows under All") end
+		for _, chip in ipairs({ "dungeon", "raid", "quest", "pvp" }) do
+			M().ToggleKind(chip)
+			eq(#M().Rows(), 0, "none of them is under " .. chip)
+			M().ToggleKind("all")
+		end
+		eq(#M().Rows(), #kinds)
+	end)
+
+	it("has a button for tank, healer and damage whatever the class, each with its icon and a tooltip", function()
 		A().Compat.Player.ClassFile = function() return "MAGE" end
-		eq(#M().RoleChoices(), 1)
+		local roles, icons = {}, {}
+		for i, c in ipairs(M().RoleChoices()) do
+			roles[i], icons[i] = c.id, c.icon
+			eq(c.tip[1], c.text)
+			eq(#c.tip, 2)
+		end
+		deepEq(roles, { "t", "h", "d" })
+		deepEq(icons, { "role_tank", "role_healer", "role_damage" })
+		local f = open().holders.list
+		eq(#f.roles, 3)
+		for i, chip in ipairs(f.roles) do
+			truthy(chip:IsShown())
+			deepEq(chip.icon._texCoord, { A().Assets.IconCoords(icons[i]) }, "outlined while off")
+		end
+	end)
+
+	it("toggles the roles together from their buttons, tank included", function()
+		three()
+		M().SetFits(false)
+		local f = open().holders.list
+		local tank, healer = f.roles[1], f.roles[2]
+		click(tank)
+		truthy(tank:IsSelected()); falsy(healer:IsSelected())
+		deepEq(tank.icon._texCoord, { A().Assets.IconCoords("role_tank", true) }, "filled while on")
+		deepEq(ids(View().shown), { raid.id, dungeon.id })
+		click(healer)
+		deepEq(ids(View().shown), { quest.id, raid.id, dungeon.id })
+		click(tank)
+		deepEq(ids(View().shown), { quest.id, dungeon.id })
+		deepEq(A().Config:Get("account.settings.groupFilter").roles, { h = true })
+	end)
+
+	it("switches Fits my level from its button, which keeps its icon", function()
+		three()
+		local f = open().holders.list
+		local fits = f.fits
+		truthy(fits:IsSelected()); truthy(fits.icon:IsShown()); falsy(fits.check:IsShown())
+		deepEq(fits.icon._texCoord, { A().Assets.IconCoords("person_check", true) })
+		deepEq(ids(View().shown), { quest.id, dungeon.id })
+		local width = fits:GetWidth()
+		click(fits)
+		falsy(fits:IsSelected())
+		deepEq(fits.icon._texCoord, { A().Assets.IconCoords("person_check") })
+		eq(fits:GetWidth(), width, "the same width on and off")
+		deepEq(ids(View().shown), { quest.id, raid.id, dungeon.id })
 	end)
 
 	it("preselects the saved role of the game's Group Finder, then the group's, then the class's", function()
@@ -548,6 +621,35 @@ describe("the saved filters", function()
 		falsy(A().Config:Set("account.settings.groupFilter", { kinds = { dungeon = "yes" } }))
 		falsy(A().Config:Set("account.settings.groupFilter", { fits = 1 }))
 		truthy(A().Config:Set("account.settings.groupFilter", { kinds = { raid = true }, fits = false, roles = {} }))
+	end)
+
+	it("saved with a kind that lost its chip, becomes All when read and is never saved with one again", function()
+		for _, kind in ipairs({ "elite", "farm", "prof", "help", "other" }) do
+			A().Config.db.account.settings.groupFilter = { kinds = { dungeon = true, [kind] = true }, fits = false,
+				roles = { t = true } }
+			truthy(G():MigrateFilter(), kind)
+			deepEq(A().Config:Get("account.settings.groupFilter"), { kinds = {}, fits = false, roles = { t = true } }, kind)
+			truthy(M().KindChips()[1].on, "All is on")
+			falsy(G():MigrateFilter(), "once")
+		end
+		M().ToggleKind("elite")
+		deepEq(A().Config:Get("account.settings.groupFilter").kinds, {})
+		M().ToggleKind("pvp"); M().ToggleKind("quest")
+		falsy(G():MigrateFilter(), "a choice of chips is left alone")
+		deepEq(A().Config:Get("account.settings.groupFilter").kinds, { pvp = true, quest = true })
+	end)
+end)
+
+describe("the saved filters of an older version", function()
+	before_boot(function(Mk)
+		on(Mk)
+		AzerothAccordDB = { schemaVersion = 5,
+			settings = { groupFilter = { kinds = { elite = true }, fits = false, roles = { h = true } } } }
+	end)
+
+	it("are migrated to All when the saved data is loaded, keeping the rest", function()
+		deepEq(AzerothAccordDB.settings.groupFilter, { kinds = {}, fits = false, roles = { h = true } })
+		eq(#Mock.errors, 0)
 	end)
 end)
 

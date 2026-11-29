@@ -46,8 +46,8 @@ local function showStatus(fs, status)
 	Theme.Text(fs, status and status.token or "text-3")
 end
 
--- Chips placed left to right, wrapping at the width of `bar`; each one is on or off by itself. Returns the height used.
--- (Widgets.Flow: a selected chip is wider by its check, and every redraw places them again.)
+-- The kind chips, placed left to right and wrapping at the width of `bar`; each one is on or off by itself. Returns the
+-- height used. (Widgets.Flow: a selected chip is wider by its check, and every redraw places them again.)
 local function flowChips(bar, items, onClick)
 	bar.buttons = bar.buttons or {}
 	local width = bar:GetWidth() or 0
@@ -152,14 +152,14 @@ end
 
 local function placeList(f)
 	local top = f.kinds:GetHeight() + 8
-	f.activity:ClearAllPoints()
-	f.activity:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -top)
-	f.fits:ClearAllPoints()
-	f.fits:SetPoint("LEFT", f.activity, "RIGHT", 8, 0)
-	f.roles:ClearAllPoints()
-	f.roles:SetPoint("LEFT", f.fits, "RIGHT", 16, 0)
+	-- the second row: the activity, "Fits my level" and the three roles; a narrow window wraps it
+	local width = f.kinds:GetWidth() or 0
+	if width < 100 then width = 700 end
+	local row = { f.activity, f.fits }
+	for _, chip in ipairs(f.roles) do row[#row + 1] = chip end
+	local under = top + Widgets.Flow(f, row, width, View.CHIP_HEIGHT, 8, 0, top) + 8
 	f.table:ClearAllPoints()
-	f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -top - 40)
+	f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -under)
 	f.table:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, f.detail:IsShown() and View.DETAIL_HEIGHT + 8 or 0)
 end
 
@@ -179,12 +179,22 @@ local function buildList(f, self)
 		model().SetActivity(id)
 		self:Redraw()
 	end })
-	f.fits = Widgets.Chip(f, { text = L["GRP_FITS"], onClick = function()
+	f.fits = Widgets.Chip(f, { text = L["GRP_FITS"], icon = model().FITS_ICON, onClick = function()
 		model().SetFits(not model().Filter().fits)
 		self:Redraw()
 	end })
-	f.roles = CreateFrame("Frame", nil, f)
-	f.roles:SetSize(300, View.CHIP_HEIGHT)
+	Widgets.Tooltip.Attach(f.fits, function() return model().FitsTip() end)
+	-- tank, healer and damage: a toggle each, with its icon; any number of them together
+	f.roles = {}
+	for i, choice in ipairs(model().RoleChoices()) do
+		local chip = Widgets.Chip(f, { text = choice.text, icon = choice.icon, onClick = function()
+			model().ToggleRole(choice.id)
+			self:Redraw()
+		end })
+		chip.id = choice.id
+		Widgets.Tooltip.Attach(chip, function() return choice.tip end)
+		f.roles[i] = chip
+	end
 	f.detail = buildDetail(f, self)
 	f.table = Widgets.DataTable(f, listColumns(), { emptyText = L["GRP_EMPTY"], memory = "groups.list",
 		onRowClick = function(row) self:Choose(row.id) end,
@@ -234,10 +244,7 @@ local function refreshList(f, self)
 	f.activity:SetChoices(model().ActivityChoices())
 	f.activity:Select(model().session.act, true)
 	f.fits:SetSelected(model().Filter().fits)
-	flowChips(f.roles, model().RoleChoices(), function(id)
-		model().ToggleRole(id)
-		self:Redraw()
-	end)
+	for i, choice in ipairs(model().RoleChoices()) do f.roles[i]:SetSelected(choice.on) end
 	refreshDetail(f, self)
 	placeList(f)
 	self.shown = model().Rows()

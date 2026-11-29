@@ -10,14 +10,14 @@ The **Groups** icon of the rail has the pages **Group finder** (the list), **Pos
 
 ## Finding a group
 
-Each row shows the type, the activity, the levels, the roles still needed (shield: tank, cross: healer, sword: damage), the players already there out of the size, the leader, when it was posted, the time left and its state. The newest come first. Hover a row for the note and the meeting point.
+Each row shows the type, the activity, the levels, the roles still needed (shield: tank, medical bag: healer, swords: damage), the players already there out of the size, the leader, when it was posted, the time left and its state. The newest come first. Hover a row for the note and the meeting point.
 
 Filters:
 
-- the **type** chips: *All*, or any of *Dungeon, Raid, Quest, Elite, PvP, Farming, Professions, Help, Other* together;
+- the **type** chips: *All*, or any of *Dungeon, Raid, Quest, PvP* together. Groups of the other types (*Elite, Farming, Professions, Help, Other*) show with *All*;
 - **All activities** or one of those listed now;
-- **Fits my level**, on by default;
-- the **roles** your class can take: choose one or more to see only the groups that still need them;
+- **Fits my level** (person with a check), on by default;
+- the **Tank**, **Healer** and **Damage** buttons (shield, medical bag, swords): choose one or more to see only the groups that still need them. All three are there whatever your class;
 - the search box at the top: activity, leader, note and meeting point.
 
 The type, level and role filters are saved on your computer.
@@ -67,7 +67,7 @@ With the [[Action Center|Action-Center]]:
 
 - every waiting applicant is a **Now** line of the Inbox, which opens **My group**;
 - a notice tells you about a new applicant, and about the leader's answer to your application (chat line and on-screen box by default);
-- the notice of a **new group that fits you** is **on by default** from `v0.15.0` (it was off before), as a chat line and an on-screen box. It counts the types of your saved filters, your level and the roles you chose (or any role your class can take), only for new groups, and comes at most once every 5 minutes. Switch it off in [[Settings|Settings]], card **Notifications**, *New groups that fit my filters*: it is then only kept, marked *muted*, in the history.
+- the notice of a **new group that fits you** is **on by default** from `v0.15.0` (it was off before), as a chat line and an on-screen box. It counts the types of your saved filters, your level and, of the roles you chose, those your class can take (if there is none, any role of your class), only for new groups, and comes at most once every 5 minutes. Switch it off in [[Settings|Settings]], card **Notifications**, *New groups that fit my filters*: it is then only kept, marked *muted*, in the history.
 
 Like every notice, these wait during combat, in instances and in your quiet hours.
 

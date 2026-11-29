@@ -68,6 +68,8 @@ GLYPHS = [
     "how_to_vote",
     # the guild builds (M15.7): the empty page and a talent the client gives no icon for
     "account_tree",
+    # the group finder's "Fits my level" chip
+    "person_check",
 ]
 # Also drawn filled (ui-style section 9.10: the chosen view, the switch that is on, the chosen filter): the rail's
 # destinations, the icons of the view tabs, the heart, the dot and the three roles.
@@ -76,7 +78,7 @@ FILLED = [
     "settings",
     "notifications", "group", "favorite", "paid", "flag", "calendar_month", "schedule", "skull",
     "menu_book", "diamond", "crown", "star", "fiber_manual_record",
-    "shield", "medical_services",
+    "shield", "medical_services", "person_check",
 ]
 # What the code calls an icon -> the glyph that draws it (mirrored in UI/Assets.lua). A glyph's own name works too.
 NAMES = {

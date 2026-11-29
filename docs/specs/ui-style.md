@@ -527,7 +527,7 @@ l'azione principale.
 | **Pulsante contornato** | come il pieno, bordo di 1 | bordo `border`, etichetta `text-2` | azioni alternative, "Annulla" |
 | **Pulsante di testo** | alto 40, padding 12 | etichetta `accent-text`, nessun contenitore | azioni minori nelle card e nei dialog |
 | **Pulsante icona** | 40 (32 denso), icona 20 | icona `text-2`, strato di stato rotondo | chiudi, mostra di più, cuore dei like |
-| **Chip filtro** | alto 32, padding 16 (8 con icona), icona 18, spazio 8 | spento: bordo `border`, etichetta `text-2`; acceso: `secondary-container`, nessun bordo, **spunta** a sinistra, etichetta `on-secondary-container`; raggio 8 | i filtri delle viste (Online, Solo main, Per account…) |
+| **Chip filtro** | alto 32, padding 16 (8 con icona), icona 18, spazio 8 | spento: bordo `border`, etichetta `text-2`; acceso: `secondary-container`, nessun bordo, **spunta** a sinistra, etichetta `on-secondary-container`; raggio 8. Con un'icona propria: l'icona resta a sinistra nei due stati, **piena** quando è acceso e senza spunta | i filtri delle viste (Online, Solo main, Per account…) |
 | **Pulsanti segmentati** | alti 40 (32 densi), bordo 1, padding minimo 12, spazio 8 | segmento scelto `secondary-container` con spunta; forma piena | scelte esclusive da 2 a 5 voci (tema, font, modi di una vista) |
 | **Menu** (Select) | largo da 112 a 280, voce alta 48 (32 densa), padding 12 | `surface-2`, raggio 4, ombra | i menu a tendina (Tutte le classi…) |
 | **Campo di testo** | alto 40 (denso), raggio 4 | bordo `border`, al focus 2 punti `accent`; etichetta Body | ricerca, Discord, editor |
@@ -633,7 +633,7 @@ Non provato nel client vero.
   `google/material-design-icons`, commit `10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7` (2026-10-23). `tools/make_icons.py`
   lo scarica in `tools/.cache/` (non versionata), ne controlla lo SHA-256 e disegna i glifi con peso 400, grado 0,
   dimensione ottica 24. Il font non si distribuisce.
-- **Atlante**: `Media/symbols.tga`, 512 × 512, celle di 48 px, 10 per riga: 49 glifi vuoti, poi 24 pieni (le nove
+- **Atlante**: `Media/symbols.tga`, 512 × 512, celle di 48 px, 10 per riga: 56 glifi vuoti, poi 25 pieni (le nove
   destinazioni di §9.11, le icone delle schede, il cuore, il punto e i tre ruoli). Il testo di Apache 2.0 è in
   `Media/symbols-LICENSE.txt`.
 - **Nomi**: `UI/Assets.lua` ripete le liste dello strumento (`tools/check_addon.py` le confronta). `IconCoords(nome,
@@ -648,7 +648,9 @@ Non provato nel client vero.
   fonte, [Q55](SPEC-10-risks-open-questions.md)); senza nessuno dei due resta il quadratino. La riga del roster e la
   scheda del membro dicono il ruolo e da dove viene; la stessa icona (16) sta accanto al nome nella scheda (2026-11-28).
 - **Stato attivo**: la scheda della vista scelta ha l'icona piena. Interruttori e chip non hanno un'icona propria oltre
-  alla spunta, che è uguale nelle due varianti.
+  alla spunta, che è uguale nelle due varianti; fanno eccezione i chip con un'icona (`opts.icon` di `Widgets.Chip`:
+  *Fits my level* e i tre ruoli del cercagruppi, proprietario, 2026-11-29), che la mostrano piena quando sono accesi, al
+  posto della spunta, e non cambiano larghezza.
 - **Misure**: 20 punti in schede e pulsanti (anche il cuore dei like e la croce sulla finestra della gilda), 18 nei chip
   e nei menu, 14 le icone dentro un testo, 12 la freccia dell'ordinamento.
 

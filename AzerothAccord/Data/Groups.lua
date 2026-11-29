@@ -60,6 +60,8 @@ local byte, char, concat, sort = string.byte, string.char, table.concat, table.s
 
 Groups.KINDS = { "dungeon", "raid", "quest", "elite", "pvp", "farm", "prof", "help", "other" }
 Groups.ROLES = { "t", "h", "d" }
+-- The kinds with a filter chip (owner, 2026-11-29). Listings of the other kinds show with All only.
+Groups.FILTER_KINDS = { "dungeon", "raid", "quest", "pvp" }
 Groups.MAX_ACT, Groups.MAX_NOTE, Groups.MAX_MEET, Groups.MAX_COMMENT = 40, 80, 40, 60
 Groups.MIN_SIZE, Groups.MAX_SIZE = 2, 40
 Groups.MIN_DURATION, Groups.MAX_DURATION, Groups.DURATION = 1800, 14400, 7200   -- 30 minutes, 4 hours, 2 hours (Q18)
@@ -192,17 +194,40 @@ local function set(t)
 	return out
 end
 
+local CHIP = {}
+for _, k in ipairs(Groups.FILTER_KINDS) do CHIP[k] = true end
+
+-- The kinds of a filter: a choice that holds a kind without a chip is All (empty), so nothing stays hidden by a chip
+-- the view does not show.
+local function chipKinds(t)
+	local out = set(t)
+	for k in pairs(out) do
+		if not CHIP[k] then return {} end
+	end
+	return out
+end
+
 -- The saved filters, a copy: { kinds = { [kind] = true }, fits = bool, roles = { [role] = true } }; empty = all.
 function Groups:Filter()
 	local saved = ns.Config and ns.Config:Get("account.settings.groupFilter")
 	saved = type(saved) == "table" and saved or {}
-	return { kinds = set(saved.kinds), fits = saved.fits ~= false, roles = set(saved.roles) }
+	return { kinds = chipKinds(saved.kinds), fits = saved.fits ~= false, roles = set(saved.roles) }
 end
 
 function Groups:SetFilter(filter)
 	if not ns.Config then return false end
 	return ns.Config:Set("account.settings.groupFilter",
-		{ kinds = set(filter.kinds), fits = filter.fits ~= false, roles = set(filter.roles) })
+		{ kinds = chipKinds(filter.kinds), fits = filter.fits ~= false, roles = set(filter.roles) })
+end
+
+-- Once, when the saved data is loaded: a filter saved with a kind that lost its chip is rewritten as All. Returns true
+-- when it wrote. No schema step: the shape is the same, and the next load finds nothing to do.
+function Groups:MigrateFilter()
+	local saved = ns.Config and ns.Config:Get("account.settings.groupFilter")
+	for k, on in pairs(type(saved) == "table" and type(saved.kinds) == "table" and saved.kinds or {}) do
+		if on == true and not CHIP[k] then return (self:SetFilter(self:Filter())) end
+	end
+	return false
 end
 
 -- Whether `level` is inside the levels of a listing.
@@ -1165,6 +1190,7 @@ if ns.addon then
 		ns.Bus:On("GUILD_CHANGED", function(key) Groups:OnGuildChanged(key) end)
 		ns.Bus:On("SYNC_HELLO", function(sent) if sent then Groups:OnHello() end end)
 		ns.Bus:On("GROUPS_CHANGED", function(id) Groups:NoticeMatch(id) end)
+		ns.Bus:On("CONFIG_LOADED", function() Groups:MigrateFilter() end)
 	end
 	LibStub("AceEvent-3.0"):Embed(Groups)
 	if ns.OnEnable then

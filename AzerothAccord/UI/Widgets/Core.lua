@@ -748,8 +748,10 @@ end
 -- from the label) and the label in on-secondary-container; the chip grows by the check and calls onResize(chip), so that a
 -- caller that places chips by their width can place them again. Hover is a state layer in the label's colour (8 %);
 -- disabled, the label is at 38 % and the container or outline at 12 % of text-1.
--- opts: text, onClick(chip), onResize(chip) (also settable as chip.onResize), height, font (a Theme font id or role).
--- :SetSelected(bool), :IsSelected(), :SetLabel(text), :SetEnabled(bool).
+-- With an icon (opts.icon) the chip has it at the left in both states (18, 8 from the edge, 8 from the label, 16 after
+-- the label): selected, the icon is the filled one (§9.10) on the tonal fill, no check is drawn and the width stays.
+-- opts: text, icon (a name of UI/Assets.lua), onClick(chip), onResize(chip) (also settable as chip.onResize), height,
+-- font (a Theme font id or role). :SetSelected(bool), :IsSelected(), :SetLabel(text), :SetEnabled(bool).
 function Widgets.Chip(parent, opts)
 	opts = opts or {}
 	local c = CreateFrame("Button", nil, parent)
@@ -762,9 +764,14 @@ function Widgets.Chip(parent, opts)
 	c.over = Widgets.StateLayer(c, "text-2", { shape = "small", fade = false })
 	c.check = newIcon(c, "check", 18, "on-secondary-container", "OVERLAY")
 	c.check:SetPoint("LEFT", c, "LEFT", 8, 0)
+	if opts.icon then
+		c.iconName = opts.icon
+		c.icon = newIcon(c, opts.icon, 18, "text-2", "OVERLAY")
+		c.icon:SetPoint("LEFT", c, "LEFT", 8, 0)
+	end
 	c.label = Theme.NewText(c, opts.font or "label-large", "text-2")
 	function c:Fit()
-		local lead = self.selected and (8 + 18 + 8) or 16
+		local lead = (self.icon or self.selected) and (8 + 18 + 8) or 16
 		self.label:ClearAllPoints()
 		self.label:SetPoint("LEFT", self, "LEFT", lead, 0)
 		local w = max(32, lead + self.label:GetStringWidth() + 16)
@@ -787,8 +794,13 @@ function Widgets.Chip(parent, opts)
 		end
 		self.fill:SetShown(on)
 		self.ring:SetShown(not on)
-		self.check:SetShown(on)
+		self.check:SetShown(on and not self.icon)
 		self.check:SetAlpha(off and Theme.STATE.disabledContent or 1)
+		if self.icon then
+			self.icon:SetTexCoord(Assets.IconCoords(self.iconName, on))
+			Theme.Tint(self.icon, ink)
+			self.icon:SetAlpha(off and Theme.STATE.disabledContent or 1)
+		end
 		Theme.Text(self.label, ink)
 		self.label:SetAlpha(off and Theme.STATE.disabledContent or 1)
 		Widgets.SetStateColor(self.over, ink)

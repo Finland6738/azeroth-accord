@@ -56,12 +56,12 @@ Assets.glyphs = {
 	"shopping_bag", "menu_book", "link", "arrow_back", "favorite", "home", "groups", "group_add", "construction",
 	"account_balance", "celebration", "shield_person", "medical_services", "view_column",
 	"push_pin", "campaign",
-	"history", "how_to_vote", "account_tree" }
+	"history", "how_to_vote", "account_tree", "person_check" }
 -- ...then the filled ones, for the icons that show an active state (ui-style.md §9.10).
 Assets.filledGlyphs = {
 	"home", "groups", "swords", "group_add", "construction", "account_balance", "celebration", "shield_person",
 	"settings", "notifications", "group", "favorite", "paid", "flag", "calendar_month", "schedule", "skull",
-	"menu_book", "diamond", "crown", "star", "fiber_manual_record", "shield", "medical_services" }
+	"menu_book", "diamond", "crown", "star", "fiber_manual_record", "shield", "medical_services", "person_check" }
 -- Accord's name of an icon -> the glyph that draws it. A glyph's own name works too ("home", "groups").
 Assets.iconNames = {
 	chevron = "chevron_right", check = "check", cross = "close", dashed = "south_east", skull = "skull",

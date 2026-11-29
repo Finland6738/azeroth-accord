@@ -10,14 +10,14 @@ L'icona **Gruppi** della barra di navigazione ha le pagine **Cercagruppi** (l'el
 
 ## Trovare un gruppo
 
-Ogni riga mostra il tipo, l'attività, i livelli, i ruoli ancora cercati (scudo: tank, croce: healer, spada: DPS), i presenti sui posti, il capo, da quando è pubblicato, il tempo che resta e lo stato. I più recenti sono in cima. Passa il mouse su una riga per la nota e il ritrovo.
+Ogni riga mostra il tipo, l'attività, i livelli, i ruoli ancora cercati (scudo: tank, borsa del medico: healer, spade: DPS), i presenti sui posti, il capo, da quando è pubblicato, il tempo che resta e lo stato. I più recenti sono in cima. Passa il mouse su una riga per la nota e il ritrovo.
 
 Filtri:
 
-- i chip del **tipo**: *Tutti*, oppure *Spedizione, Incursione, Missione, Élite, PvP, Farming, Professioni, Aiuto, Altro*, anche più d'uno;
+- i chip del **tipo**: *Tutti*, oppure *Spedizione, Incursione, Missione, PvP*, anche più d'uno. I gruppi degli altri tipi (*Élite, Farming, Professioni, Aiuto, Altro*) si vedono con *Tutti*;
 - **Ogni destinazione** o una di quelle in elenco;
-- **Adatti al mio livello**, acceso all'inizio;
-- i **ruoli** che la tua classe può fare: scegline uno o più per vedere solo i gruppi che li cercano ancora;
+- **Adatti al mio livello** (persona con la spunta), acceso all'inizio;
+- i pulsanti **Tank**, **Healer** e **DPS** (scudo, borsa del medico, spade): scegline uno o più per vedere solo i gruppi che li cercano ancora. Ci sono tutti e tre, qualunque sia la tua classe;
 - la casella di ricerca in alto: attività, capo, nota e ritrovo.
 
 I filtri di tipo, livello e ruolo si salvano sul tuo computer.
@@ -67,7 +67,7 @@ Con il [[Centro azioni|Action-Center-it]]:
 
 - ogni candidatura in attesa è una riga **Adesso** della pagina In arrivo, che apre **Il mio gruppo**;
 - un avviso ti dice di una nuova candidatura, e della risposta del capo alla tua (di base una riga in chat e un riquadro a schermo);
-- l'avviso di un **nuovo gruppo adatto a te** è **acceso di base** dalla `v0.15.0` (prima era spento), con riga in chat e riquadro a schermo. Guarda i tipi dei filtri salvati, il tuo livello e i ruoli scelti (o qualunque ruolo che la tua classe può fare), solo per i gruppi nuovi, e arriva al massimo una volta ogni 5 minuti. Si spegne in [[Impostazioni|Settings-it]], scheda **Notifiche**, *Nuovi gruppi adatti ai miei filtri*: allora resta solo nella cronologia, segnato *muto*.
+- l'avviso di un **nuovo gruppo adatto a te** è **acceso di base** dalla `v0.15.0` (prima era spento), con riga in chat e riquadro a schermo. Guarda i tipi dei filtri salvati, il tuo livello e, tra i ruoli scelti, quelli che la tua classe può fare (se non ce n'è nessuno, qualunque ruolo della classe), solo per i gruppi nuovi, e arriva al massimo una volta ogni 5 minuti. Si spegne in [[Impostazioni|Settings-it]], scheda **Notifiche**, *Nuovi gruppi adatti ai miei filtri*: allora resta solo nella cronologia, segnato *muto*.
 
 Come ogni avviso, anche questi aspettano durante il combattimento, nelle istanze e nelle ore di quiete.
 

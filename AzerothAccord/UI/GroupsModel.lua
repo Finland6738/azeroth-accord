@@ -1,7 +1,7 @@
 -- GroupsModel: what the Groups view shows and does, without a frame (SPEC-13 §6.10, M9.7). Lua 5.1, tested offline.
 --
 --   List        Model.Filter / ToggleKind / SetFits / ToggleRole / SetActivity / SetSearch, KindChips, RoleChoices,
---               ActivityChoices, Rows, Text, Detail(id, t), Apply, Withdraw
+--               FitsTip, ActivityChoices, Rows, Text, Detail(id, t), Apply, Withdraw
 --   Post        Model.ActivityList(kind), Defaults(kind, act), Values(rec), ReadForm(values), Submit(values, confirmed),
 --               Update(values), Close()
 --   My group    Model.Own(), ApplicantRows(), ApplicantText, ApplicantCount(), Accept(name), Decline(name)
@@ -21,7 +21,8 @@ local sort, concat = table.sort, table.concat
 
 Model.KIND_ICON = { dungeon = "skull", raid = "crown", quest = "book", elite = "star", pvp = "sword", farm = "bag",
 	prof = "gem", help = "info", other = "flag" }
-Model.ROLE_ICON = { t = "shield", h = "heal", d = "sword" }
+Model.ROLE_ICON = { t = "role_tank", h = "role_healer", d = "role_damage" }
+Model.FITS_ICON = "person_check"
 Model.DURATIONS = { 1800, 3600, 7200, 14400 }
 
 -- What is not saved: the activity chosen and the text of the search box.
@@ -114,22 +115,29 @@ function Model.SetSearch(text) Model.session.search = lower(text) end
 
 function Model.ResetSession() Model.session.act, Model.session.search = "", "" end
 
+-- All, then the kinds that have a chip (Groups.FILTER_KINDS).
 function Model.KindChips()
 	local f = G():Filter()
 	local out = { { id = "all", text = L["GRP_ALL"], on = next(f.kinds) == nil } }
-	for _, kind in ipairs(G().KINDS) do
+	for _, kind in ipairs(G().FILTER_KINDS) do
 		out[#out + 1] = { id = kind, text = Model.KindText(kind), on = f.kinds[kind] == true }
 	end
 	return out
 end
 
--- The role chips: only the roles the player's class can take.
+-- The role buttons: tank, healer and damage, whatever the class (the saved filters are the account's, and a player may
+-- look for a group that needs a role their character cannot take). `tip` are the lines of the button's tooltip.
 function Model.RoleChoices()
 	local f = G():Filter()
 	local out = {}
-	for _, r in ipairs(G().ClassRoles()) do out[#out + 1] = { id = r, text = Model.RoleText(r), on = f.roles[r] == true } end
+	for _, r in ipairs(G().ROLES) do
+		out[#out + 1] = { id = r, text = Model.RoleText(r), icon = Model.ROLE_ICON[r], on = f.roles[r] == true,
+			tip = { Model.RoleText(r), L["GRP_ROLE_TIP_" .. r:upper()] } }
+	end
 	return out
 end
+
+function Model.FitsTip() return { L["GRP_FITS"], L["GRP_FITS_TIP"] } end
 
 local function activityID(rec) return rec.kind .. ":" .. tostring(rec.act) end
 

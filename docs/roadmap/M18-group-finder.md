@@ -11,7 +11,7 @@ The owner asked for it on 2026-11-27 and answered the design questions the same 
 
 **Exit criterion:** in game:
 - a leader creates a dungeon group needing a tank of level 20–25 (warrior or druid recommended) and a healer;
-- a level-22 druid sees it under "Suits me", joins as tank and is accepted and invited on the leader's click;
+- a level-22 druid sees it with *Fits my level* and the Tank button on, joins as tank and is accepted and invited on the leader's click;
 - a level-15 player sees Join switched off;
 - a member still on an older Accord sees the group as a simple listing.
 
@@ -21,7 +21,7 @@ The owner asked for it on 2026-11-27 and answered the design questions the same 
    - The active groups list is on the **left half**.
    - The **right half** shows the selected group, or the three-step create form.
 2. **Categories.**
-   - The filter chips on top are **Dungeon**, **Raid**, **Other** and **Suits me**.
+   - The filter chips on top are **Dungeon**, **Raid**, **Other** and **Suits me** (replaced on 2026-11-29, below).
    - Step 1 of the form keeps the detailed kinds (quest, elite, PvP, farm, professions, help, other) in its menu, grouped under Other.
 3. **Per-role requirements:** a count, a **level range** and **recommended classes**. No specializations: a spec ("feral druid") goes in the leader's note.
 4. **The level is required:** outside the role's range, Join is switched off. **Classes are only recommended:** anyone may apply, marked "not recommended".
@@ -31,6 +31,15 @@ The owner asked for it on 2026-11-27 and answered the design questions the same 
 8. **Compatibility:** clients on an older Accord get and show a **simplified listing**, without the per-role requirements, so nobody is cut out.
 
 The look follows the Material 3 rules of [ui-style §9](../specs/ui-style.md#9-le-regole-di-material-3-adr-0027): filter chips, a dense list, role slots as icons, the detail as a side sheet, the form as a stepped panel.
+
+## Owner's decisions (update 2026-11-29)
+
+These change point 2 above. The M9 finder already shows them (fix of 2026-11-29).
+
+1. The chips on top are **All**, **Dungeon**, **Raid**, **Quest** and **PvP**.
+2. There is **no Other chip**, and none for elite, farming, professions or help: those listings show under **All** only. Point 2 stays for step 1 of the form: the detailed kinds are in its menu, grouped under Other.
+3. The role filter is **three icon buttons**: tank (`role_tank`), healer (`role_healer`) and damage (`role_damage`), whatever the player's class; more than one can be on.
+4. **Fits my level** (the *Suits me* of point 2) has an icon (`person_check`).
 
 ## M18.1 — Specification
 - Branch: `step/m18-1-spec`
@@ -61,10 +70,10 @@ The look follows the Material 3 rules of [ui-style §9](../specs/ui-style.md#9-l
 - Spec: SPEC-22; ui-style §9
 - Scope:
   - the left half: one dense row per active group, with the instance and band, role slots as filled or empty icons, the leader, the age and Join;
-  - the filter chips Dungeon, Raid, Other and Suits me;
+  - the filter chips All, Dungeon, Raid, Quest and PvP (no Other chip), the *Fits my level* chip with its icon and the three role buttons Tank, Healer and Damage with their icons (update of 2026-11-29);
   - Join is switched off outside the role's level range.
 - Done when:
-  - [ ] "Suits me" shows only groups with a free slot for the player's role and level.
+  - [ ] *Fits my level* and the role buttons show only groups with a free slot for the player's level and the chosen roles.
 
 ## M18.4 — Group detail
 - Branch: `step/m18-4-detail`

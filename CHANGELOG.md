@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- Group finder: **simpler filters with icons** (owner, 2026-11-29). **Not checked in the real game.**
+  - The type chips are *All*, *Dungeon*, *Raid*, *Quest* and *PvP*. *Elite*, *Farming*, *Professions*, *Help* and *Other* have no chip any more: groups of those types can still be posted (and come from older versions) and show under *All*. A saved filter that held one of them becomes *All*.
+  - *Fits my level* has an icon, filled when it is on.
+  - The roles are three buttons with their icons, **Tank**, Healer and Damage, each with a tooltip, for every class: before, only the roles of the character's class were offered, so Tank was missing on a healer or damage class, and a role saved on another character filtered the list without a button to switch it off. The role icons of the list and of the applicants are now the same ones.
+  - In a narrow window the second row of filters wraps.
+  - The icon atlas has one more glyph: restart the game after updating, not only `/reload`.
+
 ### Fixed
 
 - Roster: **one account group per player, each character once** (seen in the live game, 2026-11-29). A main's `accounts` record published before a new alt existed did not list it, so the main and the alt were not linked both ways, and both records claimed the same character outside the guild: that character was drawn in two groups and the account split in two. Now every character is in one group (a character outside the guild that two groups list joins one), your own client always joins your own characters (its account-wide list proves them, alts that no record lists yet included; the main is your choice, else the highest level), and the grouping stays transitive over the two-way links. For other players a one-sided list still merges nothing (ADR 0006): the split ends when the main logs in again and publishes its list. **Not checked in the real game.**

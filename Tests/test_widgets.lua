@@ -531,6 +531,20 @@ describe("filter chip (ui-style §9.6)", function()
 		eq(c:GetWidth(), 50); falsy(c.check:IsShown()); inks(c.label, "text-2")
 	end)
 
+	it("with an icon: the icon stays at the left, filled when selected, and no check is drawn", function()
+		local c = chip({ text = "QZ1", icon = "role_tank" })
+		local width = 8 + 18 + 8 + 18 + 16
+		eq(c:GetWidth(), width); eq(c.icon:GetWidth(), 18)
+		local _, _, _, x = c.icon:GetPoint(1)
+		eq(x, 8)
+		deepEq(c.icon._texCoord, { AzerothAccord.Assets.IconCoords("role_tank") }); shows(c.icon, "text-2")
+		c:SetSelected(true)
+		eq(c:GetWidth(), width); falsy(c.check:IsShown()); truthy(c.fill:IsShown())
+		deepEq(c.icon._texCoord, { AzerothAccord.Assets.IconCoords("role_tank", true) }); shows(c.icon, "on-secondary-container")
+		c:SetEnabled(false)
+		near(c.icon:GetAlpha(), 0.38, 1e-9)
+	end)
+
 	it("tells its caller when it grows or shrinks, once per change", function()
 		local seen = {}
 		local c = chip({ text = "QZ1", onResize = function(self) seen[#seen + 1] = self:GetWidth() end })
