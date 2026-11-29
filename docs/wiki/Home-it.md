@@ -31,6 +31,7 @@
 | Leggere gli annunci della gilda e i messaggi del giorno passati (dalla `v0.14.0`) | [[Annunci|Announcements-it]], [[Storico del MOTD|MOTD-History-it]] |
 | Votare un sondaggio, o aggiungere un motivo a un like (dalla `v0.14.0`) | [[Sondaggi|Polls-it]], [[Kudos|Kudos-it]] |
 | Sapere dei rari che vedono i compagni (dalla `v0.15.0`) | [[Avvistamenti dei rari|Rare-Sightings-it]] |
+| Leggere i primati e i traguardi della gilda (dalla `v0.15.0`) | [[Storia della gilda|Guild-Legacy-it]] |
 | Vedere quando gioca di solito la gilda (dalla `v0.10.0`) | [[Disponibilità|Availability-it]] |
 | Vedere chi gioca quale personaggio e come raggiungerlo | [[Roster di gilda|Guild-Roster-it]] |
 | Trovare chi può creare un oggetto | [[Professioni e ricette|Professions-and-Recipes-it]] |

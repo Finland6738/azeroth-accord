@@ -695,6 +695,46 @@ function DemoData.Build(now)
 		}
 	end
 
+	-- Ten entries of the guild legacy (SPEC-19 §9), one hidden (only officers see it): Core/Demo.lua puts them in place
+	-- only while the switch `community` is on.
+	do
+		local legacy, officer = {}, members[2]
+		local function short(m) return (m.name:match("^([^%-]+)")) end
+		local function dayAt(days) return floor(now - days * DAY) end
+		local function auto(kind, key, daysAgo, t, indexes, lvl)
+			local by = members[indexes[1]]
+			local who = {}
+			for i, index in ipairs(indexes) do who[i] = short(members[index]) end
+			local id = ("L:%s:%s"):format(kind, key or by.guid)
+			local at = dayAt(daysAgo)
+			legacy[id] = { id = id, author = by.guid, rev = 1, time = at, t = t or who[1], who = who, at = at, lvl = lvl }
+			return id
+		end
+		local function written(daysAgo, factDaysAgo, title, text, indexes)
+			local at, who = dayAt(daysAgo), nil
+			for _, index in ipairs(indexes or {}) do
+				who = who or {}
+				who[#who + 1] = short(members[index])
+			end
+			local id = "O:" .. at
+			legacy[id] = { id = id, author = officer.guid, rev = 1, time = at, title = title, text = text,
+				day = dayOf(now - factDaysAgo * DAY), who = who }
+		end
+		auto("boss", 672, 3, "Ragnaros", { 3, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12 })
+		auto("boss", 1084, 17, "Onyxia", { 1, 2, 3, 4, 5, 6, 7, 8 })
+		auto("boss", 663, 24, "Lucifron", { 5, 1, 2, 3 })
+		auto("max", nil, 52, nil, { 2 }, DemoData.MAX_LEVEL)
+		auto("prof", 171, 33, "Alchemy", { 4 }, 300)
+		auto("prof", 393, 12, "Skinning", { 6 }, 300)
+		auto("ach", 1283, 8, "Champion of the Frozen Wastes", { 7 })
+		written(40, 400, "The guild is founded", "Nine players, one tabard.", { 1, 2, 3 })
+		written(10, 90, "First guild meeting in person", "Twelve of us came.", {})
+		local false_ = auto("boss", 999, 6, "Hogger", { 9 })
+		legacy["X:" .. false_] = { id = "X:" .. false_, author = officer.guid, rev = 1, time = dayAt(5),
+			why = "Not a raid boss." }
+		D.legacy = legacy
+	end
+
 	-- Six listings of the guild group finder and two applications to the player's own (SPEC-13 §6.10), outside D.sets:
 	-- Core/Demo.lua puts them in place only while the switch `groups` is on.
 	do

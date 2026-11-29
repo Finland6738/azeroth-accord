@@ -539,6 +539,20 @@ Store.SETS = {
 		authorAny = true,                          -- the choice stays valid after its officer was demoted
 		owner = function(rec) if not ns.Community then return false end return ns.Community.ValidRecord(rec) end,
 	},
+	legacy = {     -- the guild's firsts (Data/Legacy.lua, M15.3, SPEC-19 §4): "L:<type>:<key>" an automatic entry, written by
+		feature = "community",                     -- any member who saw it, "O:<n>" an officer's entry, "X:<id>" a hidden one
+		active = function() return ns.Community ~= nil and ns.Community.On("legacy") end,   -- the guild's and the player's switch
+		maxBytes = 3072,                           -- 40 names; an officer's entry and "X:" are held smaller by Legacy.ValidRecord
+		summary = "legacy",                        -- a summary kind of its own: released clients compare the same (§10.2)
+		authority = function(rec) return ns.Legacy ~= nil and ns.Legacy.Authority(rec) end,                -- NET-12
+		authorAny = true,                          -- an officer's entry stays valid after its author was demoted
+		owner = function(rec, s) if not ns.Legacy then return false end return ns.Legacy.Owner(rec, s) end,
+		compare = function(a, b) return ns.Legacy.Compare(a, b) end,                            -- LEG-01: the first stays first
+		transition = function(held, rec) return ns.Legacy.Transition(held, rec) end,                    -- "locked"
+		rate = function(rec) return ns.Legacy ~= nil and ns.Legacy.Within(rec) end,                     -- LEG-04
+		quietWait = true,                          -- a "max" entry whose account is not known yet comes again later
+		ownOnly = true,                            -- an own entry replaced before it left is not sent on (Net/Sync.lua)
+	},
 	ocfg = {       -- the officers' choices (Data/Inactivity.lua, M8.3): id = "tiers", { tiers = { n1, n2, n3, n4 } }
 		maxBytes = 256,
 		officerTool = true,
@@ -549,7 +563,7 @@ Store.SETS = {
 		group = function() return "ocfg" end,
 	},
 }
-Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community" }
+Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community", "legacy" }
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Storage

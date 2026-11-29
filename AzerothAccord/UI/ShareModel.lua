@@ -692,6 +692,17 @@ Model.Add("rares", { feature = "community", title = "SHARE_RARES", to = "SHARE_T
 		return { L["SHARE_RARES_TEXT"], L[on and "SHARE_RARES_ON" or "SHARE_RARES_OFF"] }, {}
 	end })
 
+-- the guild legacy (M15.3, SPEC-19 §9): the entries this client wrote, with the names of those who were there
+builders.legacy = function()
+	local me, n = ns.Compat and ns.Compat.Player.GUID(), 0
+	for id, rec in pairs(ns.Store and ns.Store:Records("legacy") or {}) do
+		if rec.author == me and id:sub(1, 2) == "L:" then n = n + 1 end
+	end
+	return { L["SHARE_LEGACY_TEXT"], L["SHARE_LEGACY_COUNT"]:format(n) }, {}
+end
+Model.Add("legacy", { feature = "community", build = builders.legacy, title = "SHARE_LEGACY", to = "SHARE_TO_GUILD",
+	when = "SHARE_WHEN_LEGACY" })
+
 -- added after the sets above, under the recipes (SPEC-13 §8.3)
 Model.Add("addons", { set = "addons", feature = "census", build = builders.addons, order = 4, title = "SHARE_ADDONS",
 	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_ADDONS", switch = "shareAddons", switchLabel = "SHARE_ADDONS_SWITCH",

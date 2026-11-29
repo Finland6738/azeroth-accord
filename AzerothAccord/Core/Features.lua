@@ -48,7 +48,10 @@
 --   community the M15 features (docs/roadmap/M15-community.md, SPEC-19, ADR 0030): rare sightings (M15.2: the data set
 --          `community` with the guild's switches and its summary `cm`, the message RARE, the field `rs` of the HELLO, the
 --          Sightings page of Community and `/accord rares`, the Community page of Settings, the notices, the row of "What I
---          share") and the steps that follow (the guild legacy, bingo and bounties, quizzes and Secret Santa, guild builds).
+--          share"), the guild legacy
+--          (M15.3: the set `legacy` and its summary `lg`, the Legacy page of Community and `/accord legacy`, the New
+--          entry window, the notice, the row of "What I share") and the steps that follow (bingo and bounties, quizzes
+--          and Secret Santa, guild builds).
 --          It turns on no other switch; the notices need `actions`. Each feature also has a switch of the guild and one of
 --          the player (Data/Community.lua).
 --          Off: nothing of it is shown, written, accepted or sent. Off until M15.8.

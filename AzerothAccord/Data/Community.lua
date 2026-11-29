@@ -27,7 +27,7 @@ Community.SET = "community"
 Community.ID = "G"
 Community.FEATURES = { "rares", "legacy", "bingo", "quiz", "santa", "builds" }
 -- The features this version has: the Settings page offers these. A later step of M15 adds its own.
-Community.AVAILABLE = { "rares" }
+Community.AVAILABLE = { "rares", "legacy" }
 -- The player's switches and their defaults: rare sightings are opt-in (SPEC-19 §2.2), and are asked before they are sent.
 Community.DEFAULTS = { rares = false, raresAuto = false, legacy = true, bingo = true, quiz = true, santa = true, builds = true }
 Community.OFF_MAX = 10            -- names in `off`

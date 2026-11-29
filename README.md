@@ -51,6 +51,7 @@
 | **Board and guild goals** *(from `v0.13.0`)* | Buy and sell posts, a deal closed only when both confirm it; targets in materials or gold counted from the guild bank logs. Accord never moves gold or items |
 | **Guild auctions** *(from `v0.15.0`)* | An auction on the board for an unbound item from your bags; the highest bid wins, worked out the same by every member's addon, no host; closed when seller and winner confirm. Accord never moves gold or items |
 | **Rare sightings** *(from `v0.15.0`)* | Opt-in: a rare you see goes by whisper to the guildmates who chose it, with the zone name and the time, never coordinates; kept two hours, never saved |
+| **Guild legacy** *(from `v0.15.0`)* | A timeline of the guild's firsts from game events and officers' entries; an achievement many see is one entry |
 | **Personal backup** | `/accord backup` exports your own data (characters, main, settings, your own records, the account token) to a text and imports it on another computer, after checking it and showing what changes; other players' data is never in it |
 | **Demo mode** | `/accord demo` fills every view with an invented guild, with no guild and no network: nothing is sent or saved, and your real data comes back untouched |
 | **Robust sync** | A damaged, oversized or forged message is refused, a guildmate's addon that floods the channel is ignored for 10 minutes, guilds of up to 1000 members with the addon sync with a compact block summary (tried in the network simulator), and Forever full names with a space ("Name Surname") work everywhere |

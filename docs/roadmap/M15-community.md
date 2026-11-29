@@ -49,7 +49,7 @@ The owner asked for them after an analysis of OneForAll, a WoW Forever addon who
 - Spec: SPEC-19
 - Scope: a timeline of the guild's firsts and achievements, from the game's events and from officers' entries.
 - Done when:
-  - [ ] The same achievement seen by many clients is one entry.
+  - [x] The same achievement seen by many clients is one entry.
 
 ### M15.4 — Bingo and bounties
 - Branch: `step/m15-4-bingo`

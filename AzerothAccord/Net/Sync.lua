@@ -255,6 +255,7 @@ function Sync.AuctionName(guid) return "^" .. tostring(guid) end
 -- blocks), only while the client is in a set of the kind. A client without the set ignores the fields.
 Sync.OWN = {
 	{ kind = "community", field = "cm", bfield = "cmb", prefix = "=", blocks = 1 },   -- the guild's switches
+	{ kind = "legacy", field = "lg", bfield = "lgb", prefix = "!", blocks = 1 },      -- the guild's firsts (M15.3)
 }
 local ownByKind, ownByField = {}, {}
 for _, k in ipairs(Sync.OWN) do ownByKind[k.kind], ownByField[k.field] = k, k end
@@ -1417,7 +1418,9 @@ flushLocal = function()
 	for set, ids in pairs(state.dirty) do
 		for id in pairs(ids) do
 			local rec = S:Get(set, id)
-			if rec then entries[#entries + 1] = { set, rec } end
+			-- a set where another member's record replaces this client's own while it waited (`ownOnly`, the legacy's "first
+			-- stays first"): that one is its author's to send, and everybody would refuse it from here
+			if rec and not (S.SETS[set].ownOnly and rec.author ~= myGUID()) then entries[#entries + 1] = { set, rec } end
 		end
 	end
 	state.dirty = {}

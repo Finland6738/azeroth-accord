@@ -66,6 +66,10 @@ Your **auctions** (the item, how many, the start, the minimum raise, the end, yo
 
 Your **shopping list** and the **counts** of your bags, bank and mail (and those of your alts, read when each of them plays on this computer) stay **on this computer only**: they are never sent, never in a backup or an export, and *Clear guild data* leaves them. Only **Ask the guild** (the missing materials, into your wishlist) and **Ask the bank** (one bank request with a missing material) let anything out, and only what is missing. The **auction prices** are Accord's own: read from the game's auction house when you press **Scan auction house** (and from the results you browse there), kept **on this computer only**, for each realm and faction, each with the time it was seen. They are never sent, never in a backup or an export, and the guild never sees them. Accord needs no other addon for them, and never buys, bids or posts at the auction house.
 
+## Guild legacy
+
+From `v0.15.0`, on unless you or the officers switch it off: when a raid or world boss falls to a guild group, when your first character of the account reaches the level cap, when you are the first at the top of a profession or earn a game achievement the guild does not have yet, an entry with what happened, the day and **the names of the guild characters who were there** goes to the whole guild. Never where you were. Officers add and hide entries ([[Guild legacy|Guild-Legacy]]).
+
 ## Rare sightings
 
 From `v0.15.0`, only if you switch it on: the rare you see (name, number, classification), **the zone name**, alive or dead and the time go in whispers to at most 25 guildmates who also switched it on. Never coordinates or any place inside the zone. What arrives stays two hours in memory and is never saved ([[Rare sightings|Rare-Sightings]]).

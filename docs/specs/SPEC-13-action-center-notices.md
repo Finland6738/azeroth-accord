@@ -154,6 +154,8 @@ Un modulo pubblica con `Notify:Post(module, kind, n)`, `n = { key, level, text, 
 
 Da M15.2 un modulo può dichiarare i suoi avvisi **della sessione** (`session` = secondi): la cronologia li toglie al logout, al login e dopo quel tempo, così non restano nelle variabili salvate (gli avvistamenti dei rari, [SPEC-19 §3.4](SPEC-19-community.md#34-regole-di-fiducia-rare-01rare-04)). Un tipo può dichiarare un'**azione** (`action`: nome, durata, `valid`, `run`): il riquadro mostra il suo pulsante finché vale e resta per la durata detta.
 
+Da M15.3 il modulo `legacy` (interruttore `community`) ha il tipo `new` (livello `normal`, un avviso per voce nuova della storia della gilda, scritta da non più di 7 giorni, [SPEC-19 §4.5](SPEC-19-community.md#45-la-pagina-legacy)).
+
 ### 3.3 Cronologia
 
 - In `GuildKey:Data().notify = { list = { … }, n = 0, seen = { … } }` (dell'account, per gilda). Una voce: `{ n, module, kind, level, text, args, view, page, key, time, char, read, muted, count }`; `char` = GUID del personaggio a cui è rivolta (nil = a tutto l'account): la pagina mostra le voci del personaggio connesso e quelle di tutto l'account.

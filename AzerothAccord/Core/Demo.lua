@@ -200,6 +200,9 @@ local function fill(data, account, char)
 		end
 		guild.community = { me = { rares = true }, demoRares = rows }
 	end
+	if data.legacy and ns.Features and ns.Features.On("community") then   -- the guild legacy (SPEC-19 §9)
+		data.sets.legacy = data.legacy
+	end
 	if data.groups and ns.Features and ns.Features.On("groups") then   -- the group finder (SPEC-13 §6.10)
 		data.sets.groups = data.groups.listings
 		char.groups = { guild = data.key, next = 1, apps = { [data.groups.own] = data.groups.apps }, mine = {} }

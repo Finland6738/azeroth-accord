@@ -23,9 +23,12 @@ Page.PLAYER = {
 		{ key = "rares", label = "RARES_SWITCH" },
 		{ key = "raresAuto", label = "RARES_AUTO", needs = "rares" },
 	},
+	legacy = {
+		{ key = "legacy", label = "LEGACY_SWITCH" },
+	},
 }
-Page.TITLES = { rares = "SET_COMMUNITY_RARES" }
-Page.ABOUT = { rares = "SET_COMMUNITY_RARES_ABOUT" }
+Page.TITLES = { rares = "SET_COMMUNITY_RARES", legacy = "SET_COMMUNITY_LEGACY" }
+Page.ABOUT = { rares = "SET_COMMUNITY_RARES_ABOUT", legacy = "SET_COMMUNITY_LEGACY_ABOUT" }
 
 function Page.Refresh(f)
 	local w = f.communityWidgets

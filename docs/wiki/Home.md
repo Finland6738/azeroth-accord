@@ -31,6 +31,7 @@
 | Read the guild's announcements and past messages of the day (from `v0.14.0`) | [[Announcements|Announcements]], [[MOTD History|MOTD-History]] |
 | Vote in a poll, or add a note to a like (from `v0.14.0`) | [[Polls|Polls]], [[Kudos|Kudos]] |
 | Hear about the rares guildmates see (from `v0.15.0`) | [[Rare sightings|Rare-Sightings]] |
+| Read the guild's firsts and achievements (from `v0.15.0`) | [[Guild legacy|Guild-Legacy]] |
 | See when the guild usually plays (from `v0.10.0`) | [[Availability|Availability]] |
 | See who plays which character and how to reach them | [[Guild Roster|Guild-Roster]] |
 | Find someone who can craft an item | [[Professions and Recipes|Professions-and-Recipes]] |
