@@ -180,6 +180,8 @@ UI\Legacy.lua
 UI\Bingo.lua
 UI\Quiz.lua
 UI\Santa.lua
+UI\TalentTree.lua
+UI\Builds.lua
 UI\LootPage.lua
 UI\SettingsModel.lua
 UI\Settings.lua

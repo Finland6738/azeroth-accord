@@ -361,3 +361,392 @@ describe("the guild builds between clients", function()
 		for i = 1, N do eq(sim:client(i):addon().Sync.state.stats.refused, 0, "client " .. i) end
 	end)
 end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- The view (M15.7; SPEC-19 §8.7, §8.6)
+---------------------------------------------------------------------------------------------------------------------
+local function V() return A().BuildsView end
+local function W() return LibStub("AceLocale-3.0"):GetLocale("AzerothAccord") end
+
+-- The trees of the mock warrior with these ranks of the character's own: { [tree] = { [talent] = rank } }.
+local function withRanks(ranks)
+	local out = {}
+	for t, list in ipairs(TREES) do
+		out[t] = {}
+		for i, row in ipairs(list) do out[t][i] = { row[1], row[2], row[3], row[4], (ranks[t] or {})[i] } end
+	end
+	return out
+end
+
+local function openPage()
+	truthy(A().Shell:OpenView("builds"), "the page opens")
+	Mock.Advance(2)
+	return A().Shell.views.builds.frame
+end
+
+local function titles()
+	local out = {}
+	for i, r in ipairs(V().rows) do out[i] = r.title end
+	table.sort(out)
+	return table.concat(out, "|")
+end
+
+-- The officer's library: two raid builds and a dungeon one for warriors, a raid one for mages.
+local function library()
+	local t = now()
+	taken(record(OFF, t, { title = "Raid Arms" }), OFF)
+	taken(record(OFF, t + 1, { title = "Raid Fury", spec = "FURY", code = code({ {}, { [1] = 5, [2] = 5 }, {} }) }), OFF)
+	taken(record(OFF, t + 2, { title = "Dungeon Arms", ctx = "dungeon" }), OFF)
+	taken(record(OFF, t + 3, { title = "Mage Fire", cls = "MAGE", spec = "FIRE", code = code(nil, "0000", "MAGE") }), OFF)
+	return t
+end
+
+-- Every text the page and its windows show, for COM-06 and COM-09.
+local function shownTexts(frame, out)
+	out = out or {}
+	for _, region in ipairs({ frame:GetRegions() }) do
+		if region:IsShown() and region.GetText and region:GetText() then out[#out + 1] = region:GetText() end
+	end
+	for _, child in ipairs({ frame:GetChildren() }) do
+		if child:IsShown() then shownTexts(child, out) end
+	end
+	return out
+end
+
+describe("the Builds page, a member (the criterion of M15.7)", function()
+	before_boot(setup(3))
+
+	it("sees the raid builds for their class first and copies one; no talent changes", function()
+		local t = library()
+		local f = openPage()
+		eq(V().cls, "WARRIOR")
+		eq(V().ctx, "raid")
+		eq(V().spec, "all")
+		eq(f.context.active, "raid")
+		eq(f.classes.active, "WARRIOR")
+		eq(f.specs.active, "all")
+		eq(titles(), "Raid Arms|Raid Fury")
+		eq(#f.table:VisibleRows(), 2)
+		falsy(f.new:IsShown())
+		falsy(f.sheet:IsShown())
+		f.table:VisibleRows()[1]:Click()
+		truthy(f.sheet:IsShown(), "the sheet of the build chosen")
+		truthy(V().chosen)
+		V():Select("T:" .. t)
+		eq(f.sheet.title:GetText(), "Raid Arms")
+		falsy(f.sheet.edit:IsShown())
+		falsy(f.sheet.remove:IsShown())
+		f.sheet.copy:Click()
+		truthy(A().CopyBox:IsShown())
+		eq(A().CopyBox:GetText(), code())
+		eq(A().CopyBox.frame.hint:GetText(), W()["BUILDS_COPY_HINT"])
+		A().CopyBox:Hide()
+		eq(V():OpenNew(), nil)
+		eq(V():OpenEdit("T:" .. t), nil)
+		eq(select(2, V():Remove()), nil)      -- the first click only asks
+		eq(select(2, V():Remove()), "authority")
+		eq(S():Count("builds"), 4)
+		eq(#Mock.traits.forbidden, 0, table.concat(Mock.traits.forbidden, ", "))
+		eq(#Mock.errors, 0)
+	end)
+
+	it("starts on their own spec while it has builds there, and follows what they choose", function()
+		Mock.traits.Clear()
+		Mock.traits.Set("WARRIOR", withRanks({ [1] = { [1] = 1 }, [2] = { [1] = 5, [2] = 3 } }))
+		A().TalentShape:Reset()
+		library()
+		local f = openPage()
+		eq(V().spec, "FURY")
+		eq(titles(), "Raid Fury")
+		V():SetContext("dungeon")               -- no Fury build there: every spec
+		eq(V().spec, "all")
+		eq(titles(), "Dungeon Arms")
+		V():SetSpec("ARMS")
+		V():SetContext("raid")
+		eq(V().spec, "ARMS")
+		eq(titles(), "Raid Arms")
+		V():SetClass("MAGE")
+		eq(V().spec, "all")
+		eq(titles(), "Mage Fire")
+		V():SetContext("pvp")
+		eq(titles(), "")
+		eq(f.empty:GetText(), W()["BUILDS_NO_MATCH"])
+		V():SetClass("ROGUE")
+		eq(f.empty:GetText(), W()["BUILDS_EMPTY"])
+		falsy(f.table:IsShown())
+		V():SetClass("WARRIOR")
+		V():SetContext("level")
+		eq(f.table.columns[5].id, "level")
+		V():SetContext("raid")
+		eq(f.table.columns[5].id, "updated")
+		eq(#Mock.traits.forbidden, 0, table.concat(Mock.traits.forbidden, ", "))
+		eq(#Mock.errors, 0)
+	end)
+
+	it("sees the trees drawn read only, with the client's icons and tooltips", function()
+		local t = library()
+		local shape = A().TalentShape.Of("WARRIOR")
+		local first = shape.trees[1][1]
+		Mock.spells.known[first.spell] = { name = "Invented Strike", icon = 4242 }
+		local f = openPage()
+		V():Select("T:" .. t)
+		local tree = f.sheet.scroll.tree
+		truthy(tree:IsShown())
+		local cell = tree.cells[1][1]
+		eq(cell.rank, 5)
+		eq(cell.max, 5)
+		truthy(cell.chosen)
+		truthy(cell.icon:IsShown())
+		eq(cell.icon:GetTexture(), 4242)
+		eq(cell.label:GetText(), "5/5")
+		local plain = tree.cells[1][3]                -- no data of the client for it: the neutral icon, dim
+		eq(plain.rank, 0)
+		falsy(plain.chosen)
+		truthy(plain.neutral:IsShown())
+		truthy(tree.lineCount >= 3, "the prerequisite lines")
+		cell:GetScript("OnEnter")(cell)
+		eq(GameTooltip._spell, first.spell)
+		truthy(GameTooltip:IsShown())
+		cell:GetScript("OnLeave")(cell)
+		falsy(GameTooltip:IsShown())
+		isNil(cell:GetScript("OnClick"))
+		eq(#Mock.traits.forbidden, 0, table.concat(Mock.traits.forbidden, ", "))
+		eq(#Mock.errors, 0)
+	end)
+
+	it("is told plainly when a tree cannot be shown", function()
+		local t = library()
+		taken(record(OFF, t + 9, { title = "Old trees", code = code(nil, "0000") }), OFF)
+		local f = openPage()
+		V():Select("T:" .. (t + 9))
+		falsy(f.sheet.scroll.tree:IsShown())
+		contains(f.sheet.scroll.info:GetText(), W()["BUILDS_OTHER_TREES"])
+		V():SetClass("MAGE")                          -- the client of the mock gives no mage trees
+		V():Select("T:" .. (t + 3))
+		falsy(f.sheet.scroll.tree:IsShown())
+		contains(f.sheet.scroll.info:GetText(), W()["BUILDS_NO_TREES"])
+		f.sheet.copy:Click()
+		truthy(A().CopyBox:IsShown(), "the code is still copied")
+		eq(#Mock.errors, 0)
+	end)
+
+	it("opens any code and saves nothing", function()
+		openPage()
+		local d = must(V():OpenCode())
+		falsy(d.scroll.tree:IsShown())
+		d.field:SetText("  " .. code() .. " ")
+		truthy(d.scroll.tree:IsShown())
+		contains(d.scroll.info:GetText(), "10/3/0")
+		d.field:SetText((code():gsub("%x%x$", "zz")))
+		falsy(d.scroll.tree:IsShown())
+		eq(d.scroll.info:GetText(), W()["BUILDS_ERR_FORMAT"])
+		local text = code()
+		local check = text:sub(-2) == "00" and "01" or "00"
+		d.field:SetText(text:sub(1, -3) .. check)
+		eq(d.scroll.info:GetText(), W()["BUILDS_ERR_DAMAGED"])
+		eq(S():Count("builds"), 0)
+		eq(#Mock.traits.forbidden, 0, table.concat(Mock.traits.forbidden, ", "))
+		eq(#Mock.errors, 0)
+	end)
+
+	it("sees the sheet in place of the list on a narrow page", function()
+		local t = library()
+		local f = openPage()
+		f:SetSize(520, 480)
+		V():Redraw()
+		truthy(f.table:IsShown())
+		V():Select("T:" .. t)
+		falsy(f.table:IsShown())
+		falsy(f.classes:IsShown())
+		eq(f.sheet:GetWidth(), 520)
+		f.sheet.close:Click()
+		falsy(f.sheet:IsShown())
+		truthy(f.table:IsShown())
+		truthy(f.classes:IsShown())
+		eq(#Mock.errors, 0)
+	end)
+
+	it("hears of a new build for their class once", function()
+		openPage()
+		taken(record(OFF, now(), { title = "Fresh" }), OFF)
+		taken(record(OFF, now() + 1, { title = "Not mine", cls = "MAGE", spec = "FIRE", code = code(nil, "0000", "MAGE") }), OFF)
+		A().Bus:Emit("STORE_CHANGED", "builds", "T:" .. now())
+		Mock.Advance(A().Notify.NOTICE_WAIT + 5)
+		local found = {}
+		for _, e in ipairs(A().Notify:Entries()) do
+			if e.module == "builds" then found[#found + 1] = A().Notify.Text(e) end
+		end
+		eq(#found, 1)
+		contains(found[1], "Fresh")
+		eq(A().Builds:Notices(), 0)
+		eq(#Mock.errors, 0)
+	end)
+
+	it("names no website and no other addon, in either language", function()
+		local n = 0
+		for _, file in ipairs({ "enUS", "itIT" }) do
+			local words = {}
+			local env = { LibStub = function() return { NewLocale = function() return words end } end }
+			local chunk = assert(loadstring(Mock.ReadSource("AzerothAccord/Locale/" .. file .. ".lua"), "@" .. file))
+			setfenv(chunk, env)
+			chunk("AzerothAccord")
+			for key, text in pairs(words) do
+				if key:find("BUILDS") or key:find("^TALENT_") then
+					n = n + 1
+					local low = text:lower()
+					for _, bad in ipairs({ "http", "www%.", "%.com", "oneforall", "talentsforever", "wowhead" }) do
+						falsy(low:find(bad), file .. " " .. key .. " has " .. bad)
+					end
+				end
+			end
+		end
+		truthy(n > 150, "the strings were read: " .. n)
+	end)
+end)
+
+describe("the Builds page, an officer (BLD-01, SPEC-19 §8.7)", function()
+	before_boot(setup(1))
+
+	it("writes a build from a pasted code", function()
+		local f = openPage()
+		truthy(f.new:IsShown())
+		f.new:Click()
+		local d = V().dialog
+		truthy(d:IsShown())
+		eq(d.cls, "WARRIOR")
+		eq(d.ctx, "raid")
+		d.titleBox:SetText("Pasted Fury")
+		d.edit:SetText("A note.")
+		d.code:SetText(code({ {}, { [1] = 5, [2] = 5 }, {} }))
+		eq(d.specId, "FURY")                          -- the tree with the most points
+		truthy(d.scroll.tree:IsShown())
+		d.ok:Click()
+		falsy(d:IsShown())
+		eq(S():Count("builds"), 1)
+		local rec = B():List()[1]
+		eq(rec.spec, "FURY")
+		eq(rec.title, "Pasted Fury")
+		eq(V().chosen, rec.id)
+		truthy(f.sheet:IsShown())
+		truthy(f.sheet.edit:IsShown())
+		truthy(f.sheet.remove:IsShown())
+		eq(#Mock.traits.forbidden, 0, table.concat(Mock.traits.forbidden, ", "))
+		eq(#Mock.errors, 0)
+	end)
+
+	it("is asked again over the game's rules, and told what is wrong", function()
+		openPage()
+		local d = must(V():OpenNew())
+		eq(select(2, V():Save()), "title")
+		eq(d.status:GetText(), V().ErrorText("title"))
+		d.titleBox:SetText("Broken")
+		d.code:SetText(code({ { [6] = 1 }, {}, {} }))     -- a deep talent with no points above it
+		contains(d.scroll.note:GetText(), W()["BUILDS_TALENT_AT"]:format(4, 2))
+		eq(select(2, V():Save()), "warnings")
+		eq(d.ok:GetLabel(), W()["BUILDS_SAVE_ANYWAY"])
+		eq(S():Count("builds"), 0)
+		truthy(V():Save())
+		eq(S():Count("builds"), 1)
+		eq(#Mock.errors, 0)
+	end)
+
+	it("fills the code from their own talents, read only", function()
+		Mock.traits.Clear()
+		Mock.traits.Set("WARRIOR", withRanks({ [1] = { [1] = 5, [2] = 2 } }))
+		openPage()
+		local d = must(V():OpenNew())
+		d.mine:Click()
+		eq(d.code:GetText(), code({ { [1] = 5, [2] = 2 }, {}, {} }))
+		eq(d.specId, "ARMS")
+		Mock.traits.Clear()
+		eq(V():UseMine(), nil)
+		eq(d.status:GetText(), W()["BUILDS_NO_MINE"])
+		eq(#Mock.traits.forbidden, 0, table.concat(Mock.traits.forbidden, ", "))
+		eq(#Mock.errors, 0)
+	end)
+
+	it("edits and removes with a confirmation, as in the handbook", function()
+		local rec = must(B():Save(nil, spec()))
+		local f = openPage()
+		V():Select(rec.id)
+		f.sheet.edit:Click()
+		local d = V().dialog
+		eq(d.titleBox:GetText(), rec.title)
+		falsy(d.class:IsEnabled())
+		falsy(d.context:IsEnabled())
+		d.cancel:Click()                              -- nothing changed: closes at once
+		falsy(d:IsShown())
+		V():OpenEdit(rec.id)
+		d.titleBox:SetText("Changed")
+		d.cancel:Click()
+		truthy(d:IsShown())
+		eq(d.cancel:GetLabel(), W()["BUILDS_CONFIRM"])
+		d.cancel:Click()
+		falsy(d:IsShown())
+		eq(B():Get(rec.id).title, rec.title)
+		-- another officer saves meanwhile
+		V():OpenEdit(rec.id)
+		d.titleBox:SetText("Mine")
+		Mock.Advance(5)
+		must(B():Save(rec.id, spec({ title = "Theirs" }), 1))
+		eq(select(2, V():Save()), "changed")
+		eq(d.ok:GetLabel(), W()["BUILDS_SAVE_OVER"])
+		eq(B():Get(rec.id).title, "Theirs")
+		d.ok:Click()
+		eq(B():Get(rec.id).title, "Mine")
+		falsy(d:IsShown())
+		f.sheet.remove:Click()
+		eq(f.sheet.remove:GetLabel(), W()["BUILDS_CONFIRM"])
+		truthy(B():Get(rec.id), "the first click only asks")
+		f.sheet.remove:Click()
+		eq(B():Get(rec.id), nil)
+		falsy(f.sheet:IsShown())
+		eq(#Mock.traits.forbidden, 0, table.concat(Mock.traits.forbidden, ", "))
+		eq(#Mock.errors, 0)
+	end)
+
+	it("answers /accord builds, offers its switch and says what it shares", function()
+		Mock.Slash("/accord builds")
+		Mock.Advance(2)
+		eq(A().Shell.selected, "builds")
+		eq(A().Shell.VIEW_DEST.builds, "community")
+		local found = false
+		for _, s in ipairs(A().ShareModel.Describe()) do found = found or s.id == "builds" end
+		truthy(found, "What I share")
+		local offered = false
+		for _, id in ipairs(A().Community.AVAILABLE) do offered = offered or id == "builds" end
+		truthy(offered)
+		truthy(A().Community:SetMe("builds", false))
+		Mock.Advance(2)
+		falsy(A().Shell.Visible(A().Shell.views.builds))
+		Mock.Slash("/accord builds")
+		eq(#Mock.errors, 0)
+	end)
+end)
+
+describe("the Builds page with the switch community off", function()
+	before_boot(setup(1, {}))
+
+	it("is not there", function()
+		falsy(A().Shell.Visible(A().Shell.views.builds))
+		eq(V():OpenCode(), nil)
+		eq(V():OpenNew(), nil)
+		eq(#Mock.errors, 0)
+	end)
+end)
+
+describe("the demo's builds", function()
+	before_boot(setup(3))
+
+	it("are six, two of them raid builds of the player's class", function()
+		Mock.Slash("/accord demo")
+		Mock.Advance(2)
+		eq(#B():List(), 6)
+		local f = openPage()
+		eq(V().ctx, "raid")
+		eq(#V().rows, 2)
+		V():Select(V().rows[1].id)
+		truthy(f.sheet:IsShown())
+		eq(#Mock.errors, 0)
+	end)
+end)

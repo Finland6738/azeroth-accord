@@ -71,11 +71,13 @@ function Box:Frame()
 	return self.frame
 end
 
--- Opens the box with `text` selected; `title` says what it is ("Battle.net name"). Returns the frame.
-function Box:Open(text, title)
+-- Opens the box with `text` selected; `title` says what it is ("Battle.net name"), `hint` replaces the usual line under
+-- it. Returns the frame.
+function Box:Open(text, title, hint)
 	local f = self:Frame()
 	f.text = tostring(text or "")
 	f.title:SetText(title or "")
+	f.hint:SetText(hint or L["COPY_HINT"])
 	f.edit:SetMaxLetters(math.max(64, #f.text))   -- a long web address is not cut
 	f.edit:SetText(f.text)
 	f.edit:SetCursorPosition(0)

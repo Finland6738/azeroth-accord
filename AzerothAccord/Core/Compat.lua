@@ -1043,6 +1043,15 @@ function Spell.Info(id)
 	return { name = info.name, icon = num(info.iconID) or num(info.originalIconID) }
 end
 
+-- The icon of a spell id (a file id), or nil: the talent trees of the guild builds (M15.7).
+function Spell.Icon(id)
+	if not num(id) then return nil end
+	local icon = num((first("C_Spell.GetSpellTexture", id)))
+	if icon then return icon end
+	local info = Spell.Info(id)
+	return info and info.icon or nil
+end
+
 -- The chat link of a spell ("|cff71d5ff|Hspell:2330|h[Name]|h|r"), or nil.
 function Spell.Link(id)
 	if not num(id) then return nil end
@@ -1916,6 +1925,7 @@ local CAPS = {
 	{ "inventory.GetInboxItem", "inventory", "GetInboxItem", note = "[verify] not described in the dump" },
 	{ "spell.GetSpellInfo", "spell", "C_Spell.GetSpellInfo" },
 	{ "spell.GetSpellLink", "spell", "C_Spell.GetSpellLink" },
+	{ "spell.GetSpellTexture", "spell", "C_Spell.GetSpellTexture" },
 	{ "spell.RequestLoadSpellData", "spell", "C_Spell.RequestLoadSpellData" },
 	{ "bank.IsGuildBankEnabled", "bank", "C_GuildBank.IsGuildBankEnabled", call = true },
 	{ "bank.GetNumGuildBankTabs", "bank", "GetNumGuildBankTabs" },

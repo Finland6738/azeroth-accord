@@ -66,6 +66,8 @@ GLYPHS = [
     "history",
     # the polls (M14.4): the empty page
     "how_to_vote",
+    # the guild builds (M15.7): the empty page and a talent the client gives no icon for
+    "account_tree",
 ]
 # Also drawn filled (ui-style section 9.10: the chosen view, the switch that is on, the chosen filter): the rail's
 # destinations, the icons of the view tabs, the heart, the dot and the three roles.

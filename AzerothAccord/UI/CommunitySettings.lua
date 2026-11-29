@@ -36,11 +36,16 @@ Page.PLAYER = {
 	santa = {
 		{ key = "santa", label = "SANTA_SWITCH" },
 	},
+	builds = {
+		{ key = "builds", label = "BUILDS_SWITCH" },
+	},
 }
 Page.TITLES = { rares = "SET_COMMUNITY_RARES", legacy = "SET_COMMUNITY_LEGACY",
-	bingo = "SET_COMMUNITY_BINGO", quiz = "SET_COMMUNITY_QUIZ", santa = "SET_COMMUNITY_SANTA" }
+	bingo = "SET_COMMUNITY_BINGO", quiz = "SET_COMMUNITY_QUIZ", santa = "SET_COMMUNITY_SANTA",
+	builds = "SET_COMMUNITY_BUILDS" }
 Page.ABOUT = { rares = "SET_COMMUNITY_RARES_ABOUT", legacy = "SET_COMMUNITY_LEGACY_ABOUT",
-	bingo = "SET_COMMUNITY_BINGO_ABOUT", quiz = "SET_COMMUNITY_QUIZ_ABOUT", santa = "SET_COMMUNITY_SANTA_ABOUT" }
+	bingo = "SET_COMMUNITY_BINGO_ABOUT", quiz = "SET_COMMUNITY_QUIZ_ABOUT", santa = "SET_COMMUNITY_SANTA_ABOUT",
+	builds = "SET_COMMUNITY_BUILDS_ABOUT" }
 
 function Page.Refresh(f)
 	local w = f.communityWidgets

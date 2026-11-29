@@ -203,6 +203,9 @@ local function fill(data, account, char)
 	if data.legacy and ns.Features and ns.Features.On("community") then   -- the guild legacy (SPEC-19 §9)
 		data.sets.legacy = data.legacy
 	end
+	if data.builds and ns.Features and ns.Features.On("community") then   -- the guild builds (SPEC-19 §9)
+		data.sets.builds = data.builds
+	end
 	if data.bingo and ns.Bingo and ns.Features and ns.Features.On("community") then   -- bingo and bounties (SPEC-19 §9)
 		data.sets.bingo = data.bingo.records
 		guild.community = guild.community or { me = {} }

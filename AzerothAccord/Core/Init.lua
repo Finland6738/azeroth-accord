@@ -50,6 +50,8 @@ ACC.commands = {
 		handler = function() if ns.Quiz then ns.Quiz.Command() end end },
 	{ name = "santa", feature = "community", help = L["HELP_SANTA"],
 		handler = function() if ns.Santa then ns.Santa.Command() end end },
+	{ name = "builds", feature = "community", help = L["HELP_BUILDS"],
+		handler = function() if ns.Builds then ns.Builds.Command() end end },
 	{ name = "roster", help = L["HELP_ROSTER"], handler = viewCommand("roster") },
 	{ name = "professions", help = L["HELP_PROFESSIONS"], handler = viewCommand("professions") },
 	{ name = "reputation", help = L["HELP_REPUTATION"], handler = viewCommand("reputation") },

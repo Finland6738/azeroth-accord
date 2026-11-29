@@ -2,9 +2,28 @@
 
 *Italiano: [[Build di gilda|Guild-Builds-it]]*
 
-> **Coming in `v0.15.0`**: the data is written and switched off until then; the **Builds** page comes in the next step. Nothing has been checked in the game.
+> **Coming in `v0.15.0`**: written and switched off until then. Nothing has been checked in the game.
 
 Officers keep a small library of talent builds for the guild: for each class and spec, one list per context (**raid**, **dungeon**, **levelling**, **PvP**), each build with a title and a note. Members look at them and copy them. **Accord never changes your talents**: you pick them yourself in the game.
+
+## The Builds page
+
+Open it with the **Community** icon and the **Builds** tab, or with `/accord builds`.
+
+- **Filters.** Three rows of chips: the context, the class and the spec. At the start the page shows **your class** and the **Raid** context, and your own spec (the tree with the most points) when it has builds there, otherwise *All specs*.
+- **The list.** One row per build, with its note, spec, points (`21/30/0`), the level needed (in *Levelling*), the day it was changed and who wrote it. Click a column to sort by it.
+- **The build.** Click a row: a sheet opens beside the list (over it in a narrow window) with the note and the **three trees**, read only. Chosen talents are ringed and show their rank, such as `3/5`; the lines show which talent needs which. Hover a talent for the game's own tooltip.
+- **Copy code** opens a box with the code selected: press **Ctrl+C**.
+- **Open a code** (everybody) shows the trees of any Accord code you paste, without saving anything.
+
+When your game does not give the trees of a class, the sheet says so and still shows the note and lets you copy the code.
+
+### For officers
+
+- **New build**: choose the class, the spec and the context, write a title (up to 40 bytes) and a note (up to 300 bytes, 6 lines), and paste a code, or click **Use my talents** to take your own (read only). The trees follow what you paste. When the code breaks a rule of the game (not enough points in the rows above, or a missing prerequisite) the window says which talent, and asks **Save anyway**.
+- **Edit** and **Remove** are on the sheet of a build. The class and the context of a build do not change. *Remove* asks you to click **Confirm**; *Cancel* does the same when you changed something. If another officer saved the build while you were editing, you are told and asked before saving over it.
+
+A notice tells you when there is a new build for your class; its switch is in [[Settings]].
 
 ## Who writes them
 

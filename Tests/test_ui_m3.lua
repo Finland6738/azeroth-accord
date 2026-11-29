@@ -103,6 +103,12 @@ describe("every view follows ui-style §9", function()
 			check(open("quiz"), "quiz/result " .. row.id, seen)
 		end
 		check(open("santa"), "santa", seen)
+		-- the guild builds: the list, and every build of the class on screen in its sheet (M15.7)
+		check(open("builds"), "builds", seen)
+		for _, row in ipairs(A().BuildsView.rows) do
+			A().BuildsView:Select(row.id)
+			check(open("builds"), "builds/" .. row.id, seen)
+		end
 		-- every bounty selected in turn: the buttons of the bar under the table
 		for _, row in ipairs(A().Bingo:Bounties()) do
 			A().BingoView:Select(row.id)
@@ -136,6 +142,8 @@ describe("every view follows ui-style §9", function()
 			announce = function() return A().NewsView:OpenNew() end,
 			bounty = function() return A().BingoView:OpenNew() end,
 			quizDecks = function() return A().QuizView:OpenDecks() end,
+			buildCode = function() return A().BuildsView:OpenCode() end,
+			buildNew = function() return A().BuildsView:OpenNew() end,
 			santaEdit = function() return A().SantaView:OpenEdit() or A().SantaView:OpenNew() end,
 			bountyClaims = function() return A().BingoView:OpenClaims(A().Bingo:Bounties()[1].id) end,
 			bingoCard = function()

@@ -56,7 +56,8 @@
 --          and `ss`, the messages QUIZ and SANTA, the Quiz and Secret Santa pages of Community, `/accord quiz` and
 --          `/accord santa`, their windows, the notices, the rows of "What I share"), the guild builds' data (M15.6: the set
 --          `builds` and its summary `bd`, Accord's own build code, the tree shapes read from the client,
---          `/accord debug talents`) and the step that follows (the Builds page).
+--          `/accord debug talents`) and their view (M15.7: the Builds page of Community, `/accord builds`, its windows,
+--          the notice of a new build, the switch and the "What I share" row).
 --          It turns on no other switch; the notices need `actions`. Each feature also has a switch of the guild and one of
 --          the player (Data/Community.lua).
 --          Off: nothing of it is shown, written, accepted or sent. Off until M15.8.

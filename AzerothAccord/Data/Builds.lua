@@ -22,6 +22,8 @@
 --                                       "rate" (PER_HOUR revisions of this client in the last hour: peers would refuse more)
 --   Builds:Remove(id)                   officers; the record, or nil and why
 --   Builds:Get(id), Builds:List({ cls, spec, ctx }), Builds:Count(filter), Builds.Read(code)
+--   Builds:Notices()                    a notice per new build of the character's class (module "builds", kind "new")
+--   Builds.Command()                    /accord builds: the page (UI/Builds.lua), else the settings
 -- Switch: Core/Features.lua "community" and the guild's and the player's switch (Data/Community.lua). No local data.
 -- Bus: BUILDS_CHANGED(id).
 local ADDON_NAME, ns = ...
@@ -46,6 +48,9 @@ Builds.KEEP_REMOVED = 30 * DAY
 Builds.PER_HOUR = 20              -- revisions of one author (BLD-04)
 Builds.SLACK = DAY                -- `created` and `edited` at most this long before the record's time
 Builds.BYTES = 768                -- every field at its longest (Tests/test_builds.lua)
+Builds.MODULE = "builds"          -- of the notices
+Builds.NOTICE_DAYS = 7            -- a build written longer ago is not news
+Builds.DELAY = 1                  -- seconds the changes are collected before the notices go out
 
 local CONTEXT = {}
 for _, c in ipairs(Builds.CONTEXTS) do CONTEXT[c] = true end
@@ -306,8 +311,52 @@ function Builds:Remove(id)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
--- Diagnostics
+-- Notices (§8.7): once per new build of the character's class
 ---------------------------------------------------------------------------------------------------------------------
+function Builds:Notices()
+	local N = ns.Notify
+	if not (Builds.Enabled() and N and N.Enabled()) or demo() then return 0 end
+	local told = N:Seen(Builds.MODULE)
+	if not told then return 0 end
+	local list = self:List({ cls = compat().Player.ClassFile() })
+	sort(list, function(a, b) return a.id < b.id end)
+	local t, posted, mineGUID = now(), 0, me()
+	for _, rec in ipairs(list) do
+		if not told[rec.id] and rec.author ~= mineGUID and rec.created > t - Builds.NOTICE_DAYS * DAY then
+			told[rec.id] = true
+			posted = posted + 1
+			N:Post(Builds.MODULE, "new", { key = rec.id, text = "BUILDS_NOTE_NEW", args = { rec.title }, view = "builds" })
+		end
+	end
+	return posted
+end
+
+local waiting, epoch = false, 0
+
+-- The set changed: after a pause the notices of the new builds go out.
+function Builds:Changed()
+	if waiting or not Builds.Enabled() then return end
+	waiting = true
+	local started = epoch
+	local function post()
+		if started ~= epoch then return end
+		waiting = false
+		Builds:Notices()
+	end
+	if not (compat() and compat().After(Builds.DELAY, post)) then post() end
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- The command and diagnostics
+---------------------------------------------------------------------------------------------------------------------
+-- /accord builds: the page, or the settings while the feature is off for the guild or the player.
+function Builds.Command()
+	if not ns.addon then return end
+	if Builds.Enabled() then ns.addon:OpenView("builds") return end
+	ns.addon:Print(ns.L["BUILDS_ERR_OFF"])
+	ns.addon:OpenView("settings:community")
+end
+
 -- Counts only: never a name, a title or a code (SPEC-09 §6).
 function Builds:DebugLines()
 	local open, removed = 0, 0
@@ -325,13 +374,22 @@ function Builds:ResetRates()
 	rates, mine = {}, {}
 end
 
+if ns.Notify then
+	ns.Notify:Register(Builds.MODULE, { label = "NOTICE_MODULE_BUILDS", order = 63, feature = "community",
+		open = function() Builds.Command() end,
+		kinds = { { id = "new", level = "normal", off = "SET_NOTICE_BUILDS_NEW", group = "BUILDS_NOTICE_NEW_MANY" } } })
+end
+
 if ns.addon then
 	ns.addon.Builds = Builds
 	if ns.Bus then
 		ns.Bus:On("STORE_CHANGED", function(set, id)
-			if set == Builds.SET and Builds.Enabled() then emit("BUILDS_CHANGED", id) end
+			if set ~= Builds.SET or not Builds.Enabled() then return end
+			emit("BUILDS_CHANGED", id)
+			Builds:Changed()
 		end)
 		ns.Bus:On("COMMUNITY_CHANGED", function() emit("BUILDS_CHANGED") end)
+		ns.Bus:On("GUILD_CHANGED", function() waiting, epoch = false, epoch + 1 end)
 	end
 	if ns.OnEnable then
 		ns.OnEnable(function()

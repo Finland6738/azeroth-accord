@@ -87,7 +87,7 @@ The owner asked for them after an analysis of OneForAll, a WoW Forever addon who
   - *Copy code*, and for officers *New build*, *Edit* and *Remove*;
   - nothing applies talents, and no website is linked.
 - Done when:
-  - [ ] A member sees the raid builds for their class first and copies one; Accord never changes a talent.
+  - [x] A member sees the raid builds for their class first and copies one; Accord never changes a talent.
 
 ### M15.8 — In-game check and `v0.15.0`
 - Branch: `step/m15-8-release`

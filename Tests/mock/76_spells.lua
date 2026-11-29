@@ -1,6 +1,6 @@
 -- Mock client, part 9b: spells (Accord, M3.4): the name, icon and link of a recipe.
 --
--- Imitates (all in the API dump): C_Spell.GetSpellInfo, C_Spell.GetSpellLink, C_Spell.RequestLoadSpellData and the event
+-- Imitates (all in the API dump): C_Spell.GetSpellInfo, C_Spell.GetSpellTexture, C_Spell.GetSpellLink, C_Spell.RequestLoadSpellData and the event
 -- SPELL_DATA_LOAD_RESULT.
 --
 -- Configure (kept across Mock.Reload):
@@ -20,6 +20,12 @@ function C_Spell.GetSpellInfo(id)
 	local s = type(id) == "number" and sp.known[id]
 	if not s then return nil end
 	return { name = s.name, iconID = s.icon, originalIconID = s.icon, spellID = id }
+end
+
+function C_Spell.GetSpellTexture(id)
+	local s = type(id) == "number" and sp.known[id]
+	if not s then return nil end
+	return s.icon, s.icon
 end
 
 function C_Spell.GetSpellLink(id)

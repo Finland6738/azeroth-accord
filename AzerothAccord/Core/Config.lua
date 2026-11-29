@@ -46,7 +46,7 @@ Config.LIMITS = {
 -- has pages (M13.7: "officers:queue", "settings:about").
 Config.VIEWS = { "actions", "roster", "professions", "reputation", "bank", "market", "groups", "season", "events", "availability", "raid",
 	"handbook", "addons", "settings", "officers", "mentors", "orders", "shopping", "rallies",
-	"goals", "news", "motd", "polls", "kudos", "rares", "legacy", "bingo", "quiz", "santa" }
+	"goals", "news", "motd", "polls", "kudos", "rares", "legacy", "bingo", "quiz", "santa", "builds" }
 
 -- The personal look of the panel (docs/specs/ui-style.md §2), saved per account: UI/Theme.lua reads them.
 Config.THEMES = { "nebula", "aurora", "accord" }
@@ -79,6 +79,7 @@ Config.defaults = {
 				bingo = { chat = true, toast = true, sound = false, off = {} },     -- the bingo and the bounties (M15.4)
 				quiz = { chat = true, toast = true, sound = false, off = {} },      -- a quiz starts (M15.5)
 				santa = { chat = true, toast = true, sound = false, off = {} },     -- the Secret Santa (M15.5)
+				builds = { chat = true, toast = false, sound = false, off = {} },   -- a new guild build (M15.7)
 				update = { chat = true, toast = true, sound = false, off = {} },    -- a newer Accord (Data/Updates.lua)
 			},
 			quiet = { on = false, from = 23, to = 8, instances = true },   -- quiet hours, local time (SPEC-13 §4)

@@ -735,6 +735,64 @@ function DemoData.Build(now)
 		D.legacy = legacy
 	end
 
+	-- Six guild builds (SPEC-19 §9): two raid builds of the player's class and four of other classes and contexts. The
+	-- codes are made for the trees the client gives; where it gives none, for trees of no print (shown without them).
+	-- Core/Demo.lua puts them in place only while the switch `community` is on.
+	if ns.TalentCode and ns.TalentShape and ns.Specs then
+		local officer, builds = members[1], {}
+		local mine = members[PLAYER_INDEX].classFile
+		local function other(skip)
+			for _, cls in ipairs(ns.Specs.ORDER) do
+				if cls ~= mine then
+					if skip == 0 then return cls end
+					skip = skip - 1
+				end
+			end
+		end
+		-- `points` spent inside the game's rules, up to 31 in the tree `main` and the rest in the others
+		local function talents(cls, main, points)
+			local shape = ns.TalentShape.Of(cls)
+			local trees = { {}, {}, {} }
+			if not shape then
+				trees[main] = { [1] = 5, [2] = 5, [3] = 3, [4] = 2 }
+				return "0000", trees
+			end
+			local left = points
+			for i, t in ipairs({ main, main % 3 + 1, (main + 1) % 3 + 1 }) do
+				local room, rows = math.min(left, i == 1 and 31 or left), {}
+				for pos, talent in ipairs(shape.trees[t]) do
+					local above = 0
+					for row, n in pairs(rows) do if row < talent.row then above = above + n end end
+					local req = talent.req or 0
+					if room > 0 and above >= (talent.row - 1) * ns.TalentCode.ROW_POINTS
+						and (req == 0 or trees[t][req] == shape.trees[t][req].max) then
+						local rank = math.min(talent.max, room)
+						trees[t][pos] = rank
+						rows[talent.row] = (rows[talent.row] or 0) + rank
+						room, left = room - rank, left - rank
+					end
+				end
+			end
+			return shape.print, trees
+		end
+		local function add(daysAgo, cls, main, ctx, title, note, points)
+			local n = floor(now - daysAgo * DAY)
+			local print_, trees = talents(cls, main, points)
+			local code = ns.TalentCode.Encode(cls, print_, trees)
+			if not code then return end
+			builds["T:" .. n] = { id = "T:" .. n, author = officer.guid, rev = 1, time = n, cls = cls,
+				spec = ns.Specs.Of(cls)[main].spec, ctx = ctx, title = title, note = note, code = code, created = n,
+				edited = n, state = "open" }
+		end
+		add(2, mine, 1, "raid", "Raid, main build", "The one we ask for on raid nights.", 51)
+		add(9, mine, 2, "raid", "Raid, off build", "When we need more damage on adds.", 51)
+		add(5, mine, 1, "level", "Levelling to 40", "Take the damage talents first.", 31)
+		add(12, other(0), 3, "raid", "Molten Core", "", 51)
+		add(20, other(1), 2, "dungeon", "Five-player runs", "Bring your crowd control.", 41)
+		add(33, other(2), 3, "pvp", "Battlegrounds", "Survival first.", 51)
+		D.builds = builds
+	end
+
 	-- Bingo and bounties (SPEC-19 §9): one result, three bounties (one with a winner) and two claims. Core/Demo.lua
 	-- puts them in place, with the player's card, only while the switch `community` is on.
 	do

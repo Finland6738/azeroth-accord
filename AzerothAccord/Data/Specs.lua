@@ -27,6 +27,8 @@ Specs.CLASSES = {
 	WARLOCK = { { "AFFLICTION", { "ranged" } }, { "DEMONOLOGY", { "ranged" } }, { "DESTRUCTION", { "ranged" } } },
 	DRUID = { { "BALANCE", { "ranged", "healer" } }, { "FERAL", { "tank", "melee" } }, { "RESTORATION", { "healer" } } },
 }
+-- The classes in the order the game gives them (the filter chips of the guild builds, M15.7).
+Specs.ORDER = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
 
 local function find(classFile, spec)
 	local list = type(classFile) == "string" and Specs.CLASSES[classFile]

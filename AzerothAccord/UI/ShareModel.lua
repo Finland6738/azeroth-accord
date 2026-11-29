@@ -759,6 +759,17 @@ end
 Model.Add("santa", { feature = "community", build = builders.santa, title = "SHARE_SANTA", to = "SHARE_TO_SANTA",
 	when = "SHARE_WHEN_SANTA" })
 
+-- the guild builds (M15.7, SPEC-19 §9): what an officer writes for the guild
+builders.builds = function()
+	local me, n = ns.Compat and ns.Compat.Player.GUID(), 0
+	for _, rec in pairs(ns.Store and ns.Store:Records("builds") or {}) do
+		if rec.author == me then n = n + 1 end
+	end
+	return { L["SHARE_BUILDS_TEXT"], L["SHARE_BUILDS_COUNT"]:format(n) }, {}
+end
+Model.Add("builds", { feature = "community", officersOnly = true, build = builders.builds, title = "SHARE_BUILDS",
+	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_BUILDS" })
+
 -- added after the sets above, under the recipes (SPEC-13 §8.3)
 Model.Add("addons", { set = "addons", feature = "census", build = builders.addons, order = 4, title = "SHARE_ADDONS",
 	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_ADDONS", switch = "shareAddons", switchLabel = "SHARE_ADDONS_SWITCH",

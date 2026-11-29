@@ -74,6 +74,7 @@ local SAME = {
 	GOAL_PROGRESS = true, GOAL_WHO_ONE = true, GOAL_BAR_INFO = true,   -- M13.9: numbers and names only
 	POLL_TOTAL = true,   -- M14.4: numbers only
 	VIEW_KUDOS = true, KUDOS_LIKE = true,   -- M14.5: the same word in both
+	BUILDS_COL_BUILD = true, BUILDS_COL_SPEC = true, BUILDS_CTX_PVP = true, BUILDS_CTX_RAID = true, BUILDS_FIELD_SPEC = true, TALENT_RANK_SHORT = true, TALENT_TREE_HEAD = true,   -- M15.7
 }
 
 describe("the two locale tables", function()
