@@ -32,6 +32,10 @@ Clicca una riga per aprire la **scheda del membro**. Nella finestra di Accord si
 
 Dalla `v0.13.0` la scheda ha anche una sezione **Mercato** con gli [[ordini di crafting|Professions-and-Recipes-it]] aperti di quel giocatore (come compratore e come artigiano; un clic apre l'ordine), i suoi desideri e i suoi annunci in bacheca.
 
+## Cosa si raccoglie senza aprire Accord
+
+*(Dalla `v0.15.0`.)* Non serve mai aprire la finestra di Accord perché i tuoi dati arrivino alla gilda. Quando entri nel gioco, Accord riconosce da solo la tua gilda (chiede il roster al gioco se il nome della gilda non è ancora arrivato), salva il personaggio nell'elenco del tuo account e, pochi secondi dopo, manda ai compagni i tuoi **personaggi** (alt compresi) e i **livelli delle tue professioni**; un aumento di abilità riparte entro 5 minuti. Mentre giochi chiede anche un roster fresco ogni 5 minuti (mai in combattimento), così stato online, livelli e gradi restano aggiornati per gli avvisi della banca, l'inattività e l'elenco degli alt. Solo le **ricette** richiedono la finestra della professione del gioco, una volta per professione (vedi [[Professioni e ricette|Professions-and-Recipes-it]]).
+
 ## Personaggi dello stesso account
 
 Sui tuoi personaggi la scheda offre **[Rendi questo il mio main]**. La scheda elenca **tutti i personaggi dello stesso account Battle.net nel reame**, anche quelli fuori dalla gilda, per ogni membro che usa l'addon. *Per account* nella tabella, acceso di default, mostra una riga per giocatore con gli alt sotto (clicca **+** per mostrarli).

@@ -31,7 +31,7 @@ end
 function C_Club.GetClubInfo(clubId)
 	if clubId ~= GUILD_CLUB_ID or not IsInGuild() then return nil end
 	local roster = Mock.guild.Roster()
-	return { clubId = clubId, name = (GetGuildInfo("player")), description = "", broadcast = "", clubType = 2, avatarId = 0,
+	return { clubId = clubId, name = Mock.guild.ClubName(), description = "", broadcast = "", clubType = 2, avatarId = 0,
 		memberCount = #roster }
 end
 

@@ -20,6 +20,13 @@
 --   `guildAt` (when it was read), `guildSince` (since when it reads the same; local only) and `seen`; the record lists, for characters outside the guild only, `guild` (the NAME,
 --   or "" = no guild) and `seen` (the day of the last login with the addon). Old clients ignore both fields.
 --
+-- Profession levels (fix of 2026-11-28, SPEC-03 §1): the record also carries `profs`, the character's own primary
+--   professions with their skill level as the game's Skills panel gives it (C_SkillInfo, Compat.TradeSkill.OwnProfessions):
+--   { { id = skill line, r = rank, m = max rank, n = name }, ... }, at most two. It is read at every publication, so the
+--   levels reach the guild at login and after SKILL_LINES_CHANGED (at most one publication per PROFS_MIN for a skill-up)
+--   without any window: the `recipes` records still need the profession window, and the guild data (the club) says 1 for
+--   everybody on WoW Forever. Old clients ignore the field; Accounts.ProfsOf reads it, checked like any text of others.
+--
 -- Group: { id, members = { { guid, name, realm, classID, classFile, level, inGuild, claimed, hint, isMain,
 --                            altGuild = { guild = name | "" | nil, seen, author, time } }, ... },
 --          main = guid, mainSource = "chosen"|"default"|"hint", token, conflict }.
@@ -45,6 +52,9 @@ Accounts.REPUBLISH_MIN = 600    -- seconds between two publications caused by a 
 Accounts.AUTO = true            -- the offline tests switch the automatic start off (Tests/lib/harness.lua)
 Accounts.GUID_PATTERN = "^Player%-%d+%-%x+$"
 Accounts.GUILD_NAME_MAX = 24    -- characters, as in the game (SPEC-11 §2.2); longer is cut
+Accounts.PROFS_MIN = 300        -- seconds between two publications caused by a skill-up (SKILL_LINES_CHANGED)
+Accounts.PROF_NAME_MAX = 32     -- characters of a profession's name in the record
+Accounts.PROF_RANK_MAX = 1000   -- a skill level above this is not one
 
 local function compat() return ns.Compat end
 local function now() return compat() and compat().ServerTime() or time() end
@@ -295,6 +305,53 @@ function Accounts.SharedGuild(e, key)
 	return cutChars(name, Accounts.GUILD_NAME_MAX)
 end
 
+-- The own primary professions with their levels, as the record carries them: { { id, r, m, n }, ... } (at most two), or
+-- nil when the game gives none (C_SkillInfo can be empty for a moment at login).
+function Accounts.OwnProfs()
+	local C = compat()
+	local out = {}
+	if not (C and C.TradeSkill and C.TradeSkill.OwnProfessions) then return nil end
+	for _, p in ipairs(C.TradeSkill.OwnProfessions() or {}) do
+		local id, rank = tonumber(p.skillLine), tonumber(p.rank)
+		if id and rank and rank >= 1 and rank <= Accounts.PROF_RANK_MAX and (not ns.Recipes or ns.Recipes.IsPrimary(id)) then
+			local max = tonumber(p.maxRank)
+			out[#out + 1] = { id = id, r = floor(rank), m = max and max >= rank and max <= Accounts.PROF_RANK_MAX and floor(max) or nil,
+				n = type(p.name) == "string" and p.name ~= "" and cutChars(p.name:gsub("[%c]", ""), Accounts.PROF_NAME_MAX) or nil }
+			if #out == 2 then break end
+		end
+	end
+	table.sort(out, function(a, b) return a.id < b.id end)
+	return #out > 0 and out or nil
+end
+
+-- The professions of another character's record, made safe to show: { { id, name, rank, maxRank, source = "shared",
+-- time, author, from = "accounts" }, ... } sorted by skill line, at most two; an entry that is not a level is left out.
+function Accounts.ProfsOf(rec)
+	local out = {}
+	if type(rec) ~= "table" or type(rec.profs) ~= "table" then return out end
+	local seen = {}
+	for i = 1, math.min(#rec.profs, 4) do
+		local p = rec.profs[i]
+		local id, rank, max = type(p) == "table" and p.id, type(p) == "table" and p.r, type(p) == "table" and p.m
+		if type(id) == "number" and id == floor(id) and id > 0 and id < 100000 and not seen[id]
+			and (not ns.Recipes or ns.Recipes.IsPrimary(id))
+			and type(rank) == "number" and rank == floor(rank) and rank >= 1 and rank <= Accounts.PROF_RANK_MAX then
+			seen[id] = true
+			if not (type(max) == "number" and max == floor(max) and max >= rank and max <= Accounts.PROF_RANK_MAX) then max = nil end
+			local name = type(p.n) == "string" and p.n or nil
+			if name then
+				name = cutChars(name:gsub("[%c]", ""), Accounts.PROF_NAME_MAX):gsub("|", "||")
+				if name == "" then name = nil end
+			end
+			out[#out + 1] = { id = id, name = name, rank = rank, maxRank = max, source = "shared", time = rec.time,
+				author = rec.author, from = "accounts" }
+		end
+	end
+	table.sort(out, function(a, b) return a.id < b.id end)
+	while #out > 2 do table.remove(out) end
+	return out
+end
+
 -- The fields of this character's own `accounts` record.
 function Accounts:BuildRecord()
 	local C, db = compat(), accountDB()
@@ -334,7 +391,9 @@ function Accounts:BuildRecord()
 		return out
 	end
 	local chars = build()
-	while #kept > 1 and ns.Config.EstimateSize(chars) > Accounts.MAX_BYTES do
+	local profs = Accounts.OwnProfs()
+	local room = Accounts.MAX_BYTES - (profs and ns.Config.EstimateSize(profs) or 0)
+	while #kept > 1 and ns.Config.EstimateSize(chars) > room do
 		table.remove(kept)
 		chars = build()
 	end
@@ -345,7 +404,8 @@ function Accounts:BuildRecord()
 	local listed = false
 	for _, c in ipairs(chars) do if c.guid == main then listed = true end end
 	local version = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON_NAME, "Version") or nil
-	return { token = token, chars = chars, main = listed and main or me, addonVersion = type(version) == "string" and version or nil }
+	return { token = token, chars = chars, main = listed and main or me, addonVersion = type(version) == "string" and version or nil,
+		profs = profs }
 end
 
 local function sameChars(a, b)
@@ -354,6 +414,16 @@ local function sameChars(a, b)
 		local y = b[i]
 		if type(y) ~= "table" or x.guid ~= y.guid or x.name ~= y.name or x.realm ~= y.realm or x.classID ~= y.classID
 			or x.level ~= y.level or x.inGuild ~= y.inGuild or x.guild ~= y.guild or x.seen ~= y.seen then return false end
+	end
+	return true
+end
+
+local function sameProfs(a, b)
+	if a == nil or b == nil then return a == b end
+	if type(a) ~= "table" or type(b) ~= "table" or #a ~= #b then return false end
+	for i, x in ipairs(a) do
+		local y = b[i]
+		if type(y) ~= "table" or x.id ~= y.id or x.r ~= y.r or x.m ~= y.m or x.n ~= y.n then return false end
 	end
 	return true
 end
@@ -370,7 +440,7 @@ function Accounts:Publish()
 	if not fields then return false, "record" end
 	local old = S:Get("accounts", me)
 	if old and old.token == fields.token and old.main == fields.main and old.addonVersion == fields.addonVersion
-		and sameChars(old.chars, fields.chars) then
+		and sameChars(old.chars, fields.chars) and sameProfs(old.profs, fields.profs) then
 		state.stats.skipped = state.stats.skipped + 1
 		return false, "unchanged"
 	end
@@ -378,7 +448,27 @@ function Accounts:Publish()
 	if not rec then return false, why end
 	state.stats.published = state.stats.published + 1
 	state.lastPublish, state.publishedOnce, state.dirtyOwn = now(), true, false
+	state.publishedProfs = fields.profs ~= nil
 	return true
+end
+
+-- SKILL_LINES_CHANGED: a skill-up (or a profession learned or dropped). The levels go out PROFS_MIN seconds after the last
+-- publication at the latest, with whatever the game says then; a first reading after a publication without levels (the
+-- skill lines were still empty at login) goes out at once. One timer at a time.
+function Accounts:SkillsChanged()
+	if not (self.AUTO and ns.GuildKey and ns.GuildKey:Current()) or state.skillTimer then return false end
+	local wait = 2
+	if state.publishedProfs and state.lastPublish then
+		wait = math.max(wait, Accounts.PROFS_MIN - (now() - state.lastPublish))
+	end
+	state.skillTimer = true
+	local C = compat()
+	local ok = C and C.After(wait, function()
+		state.skillTimer = false
+		if ns.GuildKey and ns.GuildKey:Current() then Accounts:Publish() end
+	end)
+	if not ok then state.skillTimer = false end
+	return ok and true or false
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -680,6 +770,7 @@ if ns.addon then
 	ns.addon.Accounts = Accounts
 	if ns.addon.AddDebugSection then ns.addon:AddDebugSection("Accounts", function() return Accounts:DebugLines() end) end
 	LibStub("AceEvent-3.0"):Embed(Accounts)
+	Accounts:RegisterEvent("SKILL_LINES_CHANGED", function() Accounts:SkillsChanged() end)
 	Accounts:RegisterEvent("PLAYER_LEVEL_UP", function()
 		if Accounts.AUTO and ns.GuildKey and ns.GuildKey:Current() then
 			Accounts:RegisterSelf()

@@ -22,6 +22,11 @@
 -- its hash differs from the one held, at most once every PUBLISH_MIN (10 minutes) per profession; a change that comes
 -- sooner waits and goes out when the time is up, with the latest state. Always shared (owner decision D3 covers the
 -- character list; the recipes follow the same rule: no setting). Recipes of other characters are never touched here.
+--
+-- The reminder (fix of 2026-11-28): the levels of the own professions go out without any window (the `profs` of the
+-- `accounts` record), the recipes do not. While an own primary profession has no `recipes` record of this character, the
+-- Action Center shows one reminder row for it (urgency 1, never on the badge, never in the chat); its button opens the
+-- game's profession window when the client allows it, and the player may close it by hand (char.recipeReminder).
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local Scan = {}
@@ -255,6 +260,57 @@ function Scan:OnEvent()
 	end
 end
 
+---------------------------------------------------------------------------------------------------------------------
+-- The reminder of the professions whose recipes were never read
+---------------------------------------------------------------------------------------------------------------------
+local reminderSince = {}   -- skill line -> server time the reminder was first seen this session
+
+local function closedReminders(create)
+	local db = ns.Config and ns.Config.db and ns.Config.db.char
+	if type(db) ~= "table" then return nil end
+	if type(db.recipeReminder) ~= "table" then
+		if not create then return nil end
+		db.recipeReminder = {}
+	end
+	return db.recipeReminder
+end
+
+-- The own primary professions with no `recipes` record of this character: { { skillLine, name }, ... }.
+function Scan:Unread()
+	local C, S = compat(), ns.Store
+	local out = {}
+	local me = C and C.Player.GUID()
+	if not (me and S and ns.GuildKey and ns.GuildKey:Current()) then return out end
+	local closed = closedReminders(false) or {}
+	for _, p in ipairs(C.TradeSkill.OwnProfessions()) do
+		local line = num(p.skillLine)
+		if line and (not ns.Recipes or ns.Recipes.IsPrimary(line)) and not closed[line] then
+			local rec = S:Get("recipes", me .. ":" .. line)
+			if not rec or rec.del == true then out[#out + 1] = { skillLine = line, name = p.name } end
+		end
+	end
+	return out
+end
+
+-- The Action Center rows (SPEC-13 §2): one reminder per profession of Unread.
+function Scan:ActionRows()
+	local rows, L, C = {}, ns.L, compat()
+	for _, p in ipairs(self:Unread()) do
+		local line = p.skillLine
+		reminderSince[line] = reminderSince[line] or C.ServerTime()
+		rows[#rows + 1] = { key = "recipes:" .. line, urgency = 1, time = reminderSince[line],
+			title = L["ACT_RECIPES_UNREAD"]:format(p.name or L["PROF_UNKNOWN"]:format(line)),
+			detail = L["ACT_RECIPES_UNREAD_DETAIL"],
+			open = function() C.TradeSkill.Open(line) end,
+			dismiss = function()
+				local closed = not (ns.Config.IsReadOnly and ns.Config:IsReadOnly("char")) and closedReminders(true)
+				if closed then closed[line] = true end
+				if ns.Actions then ns.Actions:Changed() end
+			end }
+	end
+	return rows
+end
+
 -- A change of guild: nothing waits any more (the timers of the old guild do nothing).
 function Scan:Reset()
 	resetState()
@@ -281,4 +337,20 @@ if ns.addon then
 		pcall(Scan.RegisterEvent, Scan, event, function() Scan:OnEvent() end)
 	end
 	if ns.Bus then ns.Bus:On("GUILD_CHANGED", function() Scan:Reset() end) end
+	pcall(Scan.RegisterEvent, Scan, "SKILL_LINES_CHANGED", function() if ns.Actions then ns.Actions:Changed() end end)
+	if ns.Bus then
+		ns.Bus:On("STORE_CHANGED", function(set, id)   -- only an own `recipes` record changes the reminder
+			local me = ns.Compat and ns.Compat.Player.GUID()
+			if set == "recipes" and me and type(id) == "string" and id:sub(1, #me + 1) == me .. ":" and ns.Actions then
+				ns.Actions:Changed()
+			end
+		end)
+	end
+end
+
+if ns.Actions then
+	ns.Actions:Register("recipes", { label = "ACT_PROVIDER_RECIPES", order = 21,
+		visible = function() return #Scan:Unread() > 0 end,   -- no chip while every own profession was read
+		events = { "GUILD_CHANGED" },
+		items = function() return Scan:ActionRows() end })
 end

@@ -33,6 +33,10 @@ Click a row to open the **member card**. In the Accord window it opens as a **de
 
 From `v0.13.0` the card also has a **Market** section with that player's open [[craft orders|Professions-and-Recipes]] (as buyer and as crafter; a click opens the order), wishes and board posts.
 
+## What is gathered without opening Accord
+
+*(From `v0.15.0`.)* You never need to open the Accord window for your data to reach the guild. When you log in, Accord learns your guild by itself (it asks the game for the roster if the guild's name has not arrived yet), saves your character in your account's list and, a few seconds later, sends your guildmates your **characters** (alts included) and the **levels of your professions**; a skill-up is sent again within 5 minutes. While you play it also asks the game for a fresh roster every 5 minutes (never in combat), so online states, levels and ranks stay current for the bank notices, inactivity and the alts list. Only your **recipes** need the game's profession window, once per profession (see [[Professions and Recipes|Professions-and-Recipes]]).
+
 ## Characters of the same account
 
 On your own characters the card offers **[Make this my main]**. The card lists **all the characters of the same Battle.net account on the realm**, also those outside the guild, for every member who uses the addon. *By account* in the table, on by default, shows one row per player with the alts underneath (click **+** to show them).

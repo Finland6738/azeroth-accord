@@ -18,6 +18,7 @@ It keeps nothing of its own and decides nothing for you. Every line is read from
 | *… ordered 2 × …* *(from `v0.13.0`)* | the crafter of a [[craft order|Professions-and-Recipes]] | the order in **Orders** | the crafter accepts or declines, or the order closes |
 | *… has your … ready* and *Confirm the delivery of …* *(from `v0.13.0`)* | the buyer when it is ready; whoever still has to confirm | the order in **Orders** | the delivery is confirmed or the order closes |
 | *Your order was declined: …* and *Your order expired: …* *(from `v0.13.0`)* | the buyer, once | the order in **Orders** | you press **Done** |
+| *Open your … window once* *(from `v0.15.0`)* | you, for each of your main professions whose recipes Accord has never read | the game's profession window, when the game allows it | you open that profession window once, or press **Done** |
 | *3 promotions to do in the game* (also demotions, removals and notes) | officers and the Guild Master | the **Queue** page of the [[Officers tab|Guild-Roster]] | nothing of that kind is left in the queue |
 | *… is back (away until …)* | officers and the Guild Master, from the return day to three days after | the **Inactive** page | three days after the return |
 | *Your absence ends on …* | you, within three days of the end | the **Absence** card of [[Settings|Settings]] | after the return |

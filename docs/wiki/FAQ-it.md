@@ -22,6 +22,8 @@
 
 **La banca è sempre aggiornata?** È recente quanto l'ultima visita di un compagno con l'addon; ogni scheda mostra la sua età.
 
+**Devo aprire Accord perché i miei alt e le mie professioni si condividano?** No *(dalla `v0.15.0`)*. I tuoi personaggi e i livelli delle tue professioni arrivano alla gilda da soli pochi secondi dopo l'ingresso nel gioco. Solo le ricette richiedono la finestra della professione del gioco, una volta per professione; il Centro azioni ti ricorda quali. Vedi [[Roster di gilda|Guild-Roster-it]].
+
 **Perché l'elenco delle ricette di un compagno è vuoto?** Il gioco non dà sempre gli elenchi delle ricette agli addon, quindi l'elenco di solito viene dall'Azeroth Accord del membro, condiviso quando apre la finestra della professione. Se non usa l'addon, o non ha aperto la professione da quando l'ha installato, il pannello ti dice cosa chiedergli. Vedi [[Professioni e ricette|Professions-and-Recipes-it]].
 
 **"Chiedi di crearlo" manda un messaggio da solo?** No. Apre la casella della chat con il sussurro già scritto; lo leggi e lo invii tu. Dalla `v0.13.0` apre la finestra **Nuovo ordine** ([[Professioni e ricette|Professions-and-Recipes-it]]); lì il sussurro è un'opzione, e lo invii sempre tu.

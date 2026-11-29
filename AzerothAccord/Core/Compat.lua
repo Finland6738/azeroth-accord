@@ -923,6 +923,14 @@ function TradeSkill.Schematic(spellID)
 	return deepCopy((first("C_TradeSkillUI.GetRecipeSchematic", spellID, false)), 0)
 end
 
+-- Opens the game's window of the own profession `skillLine` (C_TradeSkillUI.OpenTradeSkill, in the dump; [verify] that
+-- WoW Forever opens it this way), out of combat only. Returns true when the client took the call.
+function TradeSkill.Open(skillLine)
+	if not num(skillLine) or (first("InCombatLockdown")) then return false end
+	local v, state = first("C_TradeSkillUI.OpenTradeSkill", skillLine)
+	return state == AVAILABLE and v ~= false
+end
+
 -- true when the open window shows somebody else's recipes: a profession link from the chat (IsTradeSkillLinked), the
 -- guild's view of a member (IsTradeSkillGuild) [verify S4: neither is in the dump] or an NPC's crafting (IsNPCCrafting,
 -- in the dump). Its "learned" flags are not the player's, so nothing of it is published.

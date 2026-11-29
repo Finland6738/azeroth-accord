@@ -18,6 +18,7 @@ Non salva nulla di suo e non decide niente al posto tuo. Ogni riga viene letta d
 | *… ha ordinato 2 × …* *(dalla `v0.13.0`)* | l'artigiano di un [[ordine di crafting|Professions-and-Recipes-it]] | l'ordine in **Ordini** | l'artigiano accetta o rifiuta, o l'ordine si chiude |
 | *… ha pronto il tuo ordine: …* e *Conferma la consegna di …* *(dalla `v0.13.0`)* | il compratore quando è pronto; chi deve ancora confermare | l'ordine in **Ordini** | la consegna è confermata o l'ordine si chiude |
 | *Ordine rifiutato: …* e *Ordine scaduto: …* *(dalla `v0.13.0`)* | il compratore, una volta | l'ordine in **Ordini** | premi **Fatto** |
+| *Apri una volta la finestra di …* *(dalla `v0.15.0`)* | tu, per ognuna delle tue professioni principali di cui Accord non ha mai letto le ricette | la finestra della professione del gioco, quando il gioco lo consente | apri una volta quella finestra, o premi **Fatto** |
 | *3 promozioni da fare nel gioco* (anche retrocessioni, rimozioni e note) | ufficiali e Guild Master | la pagina **Coda** della [[scheda Ufficiali|Guild-Roster-it]] | in coda non resta nulla di quel tipo |
 | *Rientro di … (assente fino al …)* | ufficiali e Guild Master, dal giorno del rientro ai tre giorni dopo | la pagina **Inattivi** | tre giorni dopo il rientro |
 | *La tua assenza finisce il …* | tu, nei tre giorni prima della fine | la card **Assenza** delle [[Impostazioni|Settings-it]] | dopo il rientro |

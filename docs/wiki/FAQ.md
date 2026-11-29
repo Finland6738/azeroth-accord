@@ -22,6 +22,8 @@
 
 **Is the bank always up to date?** It is as recent as the last visit of a guildmate with the addon; each tab shows its age.
 
+**Do I have to open Accord for my alts and professions to be shared?** No *(from `v0.15.0`)*. Your characters and the levels of your professions reach the guild by themselves a few seconds after you log in. Only your recipes need the game's profession window, once per profession; the Action Center reminds you which ones. See [[Guild roster|Guild-Roster]].
+
 **Why is a guildmate's recipe list empty?** The game does not always give recipe lists to addons, so the list usually comes from the member's own Azeroth Accord, shared when they open their profession window. If they do not use the addon, or have not opened the profession since installing it, the panel tells you what to ask them. See [[Professions and Recipes|Professions-and-Recipes]].
 
 **Does Request craft send a message by itself?** No. It opens the chat box with the whisper already written; you read it and send it. From `v0.13.0` it opens the **New order** window ([[Professions and Recipes|Professions-and-Recipes]]); the whisper is an option there, still sent only by you.

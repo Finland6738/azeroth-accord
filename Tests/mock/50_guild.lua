@@ -14,6 +14,13 @@
 --   Mock.guild.Set{ name=, realm=, ranks={"Guild Master","Officer",...}, myRank=<index, 0 = Guild Master>,
 --                   officerRanks=<highest rank index that counts as officer, default 1>, motd=, info=, tabard=,
 --                   members={ {name=, level=, class=, rank=<index>, online=, zone=, note=, lastOnline={y,m,d,h}} } }
+--   Mock.guild.Set{ ..., late = true }   the login of a real client: IsInGuild is true at once, but the guild's name, the
+--                               roster and the club members stay unknown (GetGuildInfo answers nil, no rows, no
+--                               GUILD_ROSTER_UPDATE) until C_GuildInfo.GuildRoster() is asked, or Mock.guild.Reveal(event)
+--   Mock.guild.hidden           true while that is so (a setup may set it after Set, the simulator's clients do)
+--   Mock.guild.noInfoName = true GetGuildInfo never gives the name, only the guild club does (WoW Forever, 2026-11-27)
+--   Mock.guild.Reveal(event)    the server sends the guild now, followed by `event` when given ("INITIAL_CLUBS_LOADED")
+--   Mock.guild.requests         how many times C_GuildInfo.GuildRoster() was called
 --   Mock.guild.Leave()          the character has no guild
 --   Mock.guild.SetMyRank(i)     changes the rank and fires PLAYER_GUILD_UPDATE and GUILD_ROSTER_UPDATE
 --   Mock.guild.invites          names of the invites that went out (C_GuildInfo.Invite)
@@ -59,6 +66,7 @@ end
 function Mock.guild.Set(config)
 	resetData()
 	guild.name = config.name or "Test Guild"
+	guild.hidden = config.late == true or nil
 	guild.realm = config.realm
 	guild.ranks = config.ranks or DEFAULT_RANKS
 	guild.myRank = config.myRank or 0
@@ -76,7 +84,12 @@ function Mock.guild.Set(config)
 		}
 	end
 	Mock.Fire("PLAYER_GUILD_UPDATE", "player")
-	Mock.Fire("GUILD_ROSTER_UPDATE")
+	if not guild.hidden then Mock.Fire("GUILD_ROSTER_UPDATE") end
+end
+
+function Mock.guild.Reveal(event)
+	guild.hidden = nil
+	if event then Mock.Fire(event) end
 end
 
 function Mock.guild.Leave()
@@ -94,11 +107,14 @@ end
 function IsInGuild() return guild.name ~= nil end
 
 -- The roster as the mock keeps it (the player first): Tests/mock/55_club.lua builds the club members from it.
-function Mock.guild.Roster() return guild.name and roster() or {} end
+function Mock.guild.Roster() return guild.name and not guild.hidden and roster() or {} end
+
+-- The guild's name as the guild club gives it (C_Club.GetClubInfo, Tests/mock/55_club.lua); nil while it is not known.
+function Mock.guild.ClubName() return not guild.hidden and guild.name or nil end
 
 function GetGuildInfo(unit)
-	if unit ~= "player" or not guild.name then return nil end
-	return guild.name, guild.ranks[guild.myRank], guild.myRank, guild.realm
+	if unit ~= "player" or not guild.name or guild.hidden then return nil end
+	return (not guild.noInfoName) and guild.name or nil, guild.ranks[guild.myRank], guild.myRank, guild.realm
 end
 
 function IsGuildLeader() return guild.name ~= nil and guild.myRank == 0 end
@@ -119,12 +135,13 @@ function CanGuildInvite() return guild.name ~= nil and guild.myRank <= guild.off
 
 -- The roster scans of the addon call these once per member: they index the data without rebuilding the list.
 local function rosterAt(index)
+	if guild.hidden then return nil end
 	if index == 1 then return me() end
 	return guild.members[index - 1]
 end
 
 function GetNumGuildMembers()
-	if not guild.name then return 0, 0, 0 end
+	if not guild.name or guild.hidden then return 0, 0, 0 end
 	local online = me().online and 1 or 0
 	for _, m in ipairs(guild.members) do if m.online then online = online + 1 end end
 	return #guild.members + 1, online, online
@@ -161,7 +178,12 @@ function C_GuildInfo.MemberExistsByName(name)
 end
 
 function C_GuildInfo.GuildRoster()
-	C_Timer.After(0, function() Mock.Fire("GUILD_ROSTER_UPDATE") end)
+	guild.requests = (guild.requests or 0) + 1
+	C_Timer.After(0, function()
+		if not guild.name then return end
+		guild.hidden = nil
+		Mock.Fire("GUILD_ROSTER_UPDATE")
+	end)
 end
 
 -- What the game answers is Mock.guild.inviteReply: "ok" (default: the invite goes out and the game says so), "silent" (it

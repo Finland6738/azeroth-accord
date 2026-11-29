@@ -4,6 +4,13 @@
 -- The role comes only from the client, through Compat. It is recomputed on the guild events (and once the roster is
 -- loaded at login); ROLE_CHANGED is emitted on the Bus only when the role or the guild key changed, and GUILD_CHANGED
 -- when the guild key changed.
+--
+-- The guild's name may be unknown at login (fix of 2026-11-28): IsInGuild is true at once, but GetGuildInfo and the guild
+-- club give the name only once the server has sent the guild, and without an Accord window open nobody asked for the
+-- roster, so no GUILD_ROSTER_UPDATE came and the key stayed nil for the whole session: the sync, the own `accounts`
+-- record and every per-guild table waited for a window. Now the club events refresh too, and while the character is in a
+-- guild whose name is not known, the roster is asked for (Roster:Request, throttled) and the key read again after
+-- RETRY[1], RETRY[2], ... seconds, then every RETRY[#RETRY] seconds until it is known.
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local Role = {}
@@ -12,10 +19,14 @@ ns.modules.Role = Role
 
 Role.NONE, Role.MEMBER, Role.OFFICER, Role.GM = "none", "member", "officer", "gm"
 
-Role.EVENTS = { "PLAYER_GUILD_UPDATE", "GUILD_ROSTER_UPDATE", "GUILD_RANKS_UPDATE", "PLAYER_ENTERING_WORLD" }
+Role.EVENTS = { "PLAYER_GUILD_UPDATE", "GUILD_ROSTER_UPDATE", "GUILD_RANKS_UPDATE", "PLAYER_ENTERING_WORLD",
+	"INITIAL_CLUBS_LOADED", "CLUB_ADDED", "CLUB_UPDATED" }   -- the guild club may bring the name before the roster does
+Role.RETRY = { 3, 10, 30, 60 }   -- seconds between two reads while the guild's name is unknown (the last one repeats)
 
 local current = { role = "none", guildKey = nil }
 local computed = false
+local retry = { timer = false, n = 0 }
+Role.retry = retry
 
 -- Reads the client: role, guildKey (nil without a guild or while the guild name is not known yet).
 function Role.Compute()
@@ -36,11 +47,28 @@ function Role:Refresh()
 	local oldRole, oldKey = current.role, current.guildKey
 	local changed = role ~= oldRole or key ~= oldKey
 	current.role, current.guildKey, computed = role, key, true
+	if role ~= "none" and key == nil then Role:WaitForName() else retry.n = 0 end
 	if changed and ns.Bus then
 		ns.Bus:Emit("ROLE_CHANGED", role, key, oldRole, oldKey)
 		if key ~= oldKey then ns.Bus:Emit("GUILD_CHANGED", key, oldKey) end
 	end
 	return changed
+end
+
+-- In a guild whose name is not known yet: asks the server for the roster (its answer carries the name) and reads again
+-- later. One timer at a time; Refresh stops it once the key is known or the character left the guild.
+function Role:WaitForName()
+	if retry.timer or not (ns.Compat and ns.Compat.After) then return end
+	retry.n = retry.n + 1
+	local wait = Role.RETRY[math.min(retry.n, #Role.RETRY)]
+	retry.timer = true
+	local ok = ns.Compat.After(wait, function()
+		retry.timer = false
+		if current.role == "none" or current.guildKey ~= nil then return end
+		if ns.Roster and ns.Roster.Request then ns.Roster:Request() else ns.Compat.Guild.RequestRoster() end
+		Role:Refresh()
+	end)
+	if not ok then retry.timer = false end
 end
 
 function Role:Get()
@@ -62,7 +90,8 @@ function Role:IsOfficer()
 end
 
 function Role:DebugLines()
-	return { "Role: " .. Role:Get() .. ", guild key known: " .. (Role:GuildKey() and "yes" or "no") }
+	local waiting = (Role:InGuild() and not Role:GuildKey()) and (", waiting for the guild's name (" .. retry.n .. " read(s))") or ""
+	return { "Role: " .. Role:Get() .. ", guild key known: " .. (Role:GuildKey() and "yes" or "no") .. waiting }
 end
 
 if ns.addon then

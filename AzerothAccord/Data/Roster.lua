@@ -5,8 +5,10 @@
 --            online, last online, GUID.
 --   club     C_Club.GetMemberInfo (Compat.Club.GuildMembers): profession1/2, discordInfo, bnetAccountId, memberId
 --            [verify S2: the server may not fill them]. Joined to the roster row by GUID, else by character name.
---   shared   what the members' addons published: the `recipes` records give professions of members the server does
---            not fill (ADR 0010: native first, shared fills the gaps) and the `accounts` record says who has the addon.
+--   shared   what the members' addons published: the `accounts` record says who has the addon and, since 2026-11-28,
+--            the levels of the member's professions without any window (`profs`, Accounts.ProfsOf); the `recipes`
+--            records (one per profession whose window the member opened) give them too, and the newer of the two wins
+--            for a profession. They fill what the server does not (ADR 0010: native first, shared fills the gaps).
 --   own      the player's own professions, always native (TradeSkill.OwnProfessions).
 -- Every value says where it comes from (`source` on each profession, `discordSource`), so the interface can show it.
 --
@@ -14,6 +16,10 @@
 -- no call is made twice. The list is rebuilt lazily: GUILD_ROSTER_UPDATE and the stores only mark it dirty, and while a
 -- view is watching (Roster:Watch) a rebuild follows after REBUILD_DELAY seconds, however many events came in.
 -- `C_GuildInfo.GuildRoster()` is asked for at most every REQUEST_MIN seconds (ROS-03).
+-- In the background (fix of 2026-11-28: no view open) the roster is asked for every BACKGROUND_EVERY seconds while the
+-- character is in a guild and not in combat, and a change rebuilds the list after BACKGROUND_DELAY seconds (one rebuild
+-- for a burst of events), so the modules that work without a window (the bank notices, inactivity, the accounts' "in
+-- guild" flags, the alt guilds, the trust rules of what arrives) read a fresh roster and hear ROSTER_UPDATED.
 --
 -- Entry: { index, name, short, realm, guid, rankIndex, rankName, level, classFile, classID, zone, note, officerNote,
 --          online, lastOnlineHours, isSelf, clubMemberId, bnetAccountId, discord, discordSource,
@@ -30,6 +36,8 @@ local type, pairs, ipairs, tostring = type, pairs, ipairs, tostring
 
 Roster.REQUEST_MIN = 15      -- seconds between two C_GuildInfo.GuildRoster() calls (ROS-03)
 Roster.REBUILD_DELAY = 1     -- seconds a rebuild waits after the last change while a view is watching
+Roster.BACKGROUND_EVERY = 300   -- seconds between two background requests of the roster (no view open)
+Roster.BACKGROUND_DELAY = 30    -- seconds a background rebuild waits after a change
 Roster.EVENTS = { "GUILD_ROSTER_UPDATE", "PLAYER_GUILD_UPDATE", "SKILL_LINES_CHANGED" }   -- a skill level up shows at once
 
 local state = {
@@ -102,11 +110,22 @@ end
 -- Shared data (ADR 0010: it fills the gaps the native source leaves)
 ---------------------------------------------------------------------------------------------------------------------
 -- guid -> { { id = skillLine, name, rank, maxRank, source = "shared", time }, ... } from the `recipes` records
--- (M3 publishes them: one per character and profession).
+-- (M3 publishes them: one per character and profession) and the `profs` of the `accounts` records. A character whose
+-- own record lists its professions has those two (a `recipes` record of another profession is an old one: dropped);
+-- for each, the rank of the newer source wins.
 local function sharedProfessions()
 	local out, count = {}, 0
 	local S = ns.Store
 	if not S then return out, 0 end
+	local fromAccounts = {}
+	if ns.Accounts and ns.Accounts.ProfsOf then
+		for id, rec in pairs(S:Records("accounts")) do
+			if type(rec) == "table" and rec.id == id and rec.author == id and rec.del ~= true then
+				local list = ns.Accounts.ProfsOf(rec)
+				if #list > 0 then fromAccounts[id] = list end
+			end
+		end
+	end
 	for _, rec in pairs(S:Records("recipes")) do
 		if type(rec) == "table" and type(rec.char) == "string" and type(rec.skillLine) == "number" and rec.del ~= true
 			and (not ns.Recipes or ns.Recipes.IsPrimary(rec.skillLine)) then
@@ -116,6 +135,24 @@ local function sharedProfessions()
 				rank = rec.rank, maxRank = rec.maxRank, source = "shared", time = rec.time, author = rec.author }
 			count = count + 1
 		end
+	end
+	for guid, levels in pairs(fromAccounts) do
+		local byLine = {}
+		for _, p in ipairs(out[guid] or {}) do byLine[p.id] = p end
+		local list = {}
+		for _, p in ipairs(levels) do
+			local r = byLine[p.id]
+			if r and type(r.rank) == "number" and (r.time or 0) > (p.time or 0) then
+				r.name = r.name or p.name
+				r.maxRank = r.maxRank or p.maxRank
+				list[#list + 1] = r
+			else
+				p.name = p.name or (r and r.name) or nil
+				list[#list + 1] = p
+			end
+		end
+		if not out[guid] then count = count + #list end
+		out[guid] = list
 	end
 	for _, list in pairs(out) do
 		table.sort(list, function(a, b) return a.id < b.id end)
@@ -279,14 +316,39 @@ function Roster:Request(force)
 	return true
 end
 
+-- While a view watches, a rebuild follows REBUILD_DELAY seconds after a change; with none, BACKGROUND_DELAY seconds
+-- after it (a view that appears meanwhile reads Members, which rebuilds a stale list at once). A rebuild is never started in combat.
 local function scheduleRebuild()
-	if state.timer or state.watchers <= 0 then return end
-	state.timer = true
-	local scheduled = compat().After(Roster.REBUILD_DELAY, function()
-		state.timer = nil
-		if state.dirty and state.watchers > 0 then Roster:Build() end
+	local C = compat()
+	if not (C and C.After) then return end
+	local watched = state.watchers > 0
+	-- a watched change does not wait for a background rebuild that is already set (its timer then finds nothing to do)
+	if state.timer or (not watched and state.bgTimer) then return end
+	local key = watched and "timer" or "bgTimer"
+	state[key] = true
+	local scheduled = C.After(watched and Roster.REBUILD_DELAY or Roster.BACKGROUND_DELAY, function()
+		state[key] = nil
+		if not state.dirty then return end
+		if state.watchers <= 0 and C.InCombat and C.InCombat() then return scheduleRebuild() end
+		Roster:Build()
 	end)
-	if not scheduled then state.timer = nil end
+	if not scheduled then state[key] = nil end
+end
+
+-- The background request (every BACKGROUND_EVERY seconds): in a guild, out of combat, throttled by Request itself.
+function Roster:BackgroundTick()
+	local C = compat()
+	if not C or (C.InCombat and C.InCombat()) then return false end
+	if not (ns.Role and ns.Role:InGuild()) then return false end
+	if ns.Demo and ns.Demo:IsActive() then return false end
+	return self:Request()
+end
+
+function Roster:StartBackground()
+	if state.ticker then return true end
+	local C = compat()
+	state.ticker = C and C.NewTicker and C.NewTicker(Roster.BACKGROUND_EVERY, function() Roster:BackgroundTick() end) or nil
+	return state.ticker ~= nil
 end
 
 -- The roster, the club or the shared records changed: the list is stale.
@@ -312,7 +374,7 @@ function Roster:Reset()
 end
 
 function Roster:DebugLines()
-	local watched = state.watchers > 0 and ", watched" or ""
+	local watched = state.watchers > 0 and ", watched" or (state.ticker and ", background" or "")
 	if state.builds == 0 then return { "Roster: not built yet" .. watched } end
 	return {
 		("Roster: %d member(s), %d online, source %s, %d build(s)%s"):format(#state.list, state.online, state.source, state.builds, watched),
@@ -333,4 +395,5 @@ if ns.addon then
 			if set == "recipes" or set == "accounts" then Roster:MarkDirty() end
 		end)
 	end
+	if ns.OnEnable then ns.OnEnable(function() Roster:StartBackground() end) end
 end

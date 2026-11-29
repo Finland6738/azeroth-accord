@@ -141,6 +141,7 @@ Config.rules = {
 	["char.ui.windowSize"] = sizeRule(),
 	["char.outbox"] = { type = "table" },
 	["char.groups"] = { type = "table" },
+	["char.recipeReminder"] = { type = "table", optional = true },   -- [skill line] = true: reminder closed (Data/RecipeScan.lua)
 }
 
 -- The switches of account.settings.notify.<module>: three outputs and `off`, the kinds switched off.
