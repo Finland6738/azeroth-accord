@@ -102,7 +102,9 @@
   - one row per quest, with the name, the level, the ideal range, the colour, the elite and group icons, the count of characters, and the "ready to turn in" mark;
   - the filters, the search and the grouping by zone.
 - Done when:
-  - [ ] Two characters with the same quest make one row counting 2; the colour follows the table for the player's level.
+  - [x] Two characters with the same quest make one row counting 2; the colour follows the table for the player's level.
+
+  Done in `Data/Quests.lua` and `UI/Quests.lua` (2026-11-29), switch `quests` still off. The marks use icons already in the atlas (crown, group, refresh), so no restart for a new texture. The page leaves a hook for the panel of M16.5 (`QuestsView:SetPanel`): until it is there a click on a row does nothing. Not checked in the real client.
 
 ## M16.5 — Holders panel
 - Branch: `step/m16-5-holders`

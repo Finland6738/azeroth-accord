@@ -229,6 +229,9 @@ local function fill(data, account, char)
 		guild.community.santa = { keys = { [data.santa.event] = data.santa.key },
 			sent = { [data.santa.event] = { at = state.enteredAt, ok = true } } }
 	end
+	if data.quests and ns.Features and ns.Features.On("quests") then   -- the guild's quest logs (SPEC-20 §10)
+		data.sets.quests = data.quests
+	end
 	if data.groups and ns.Features and ns.Features.On("groups") then   -- the group finder (SPEC-13 §6.10)
 		data.sets.groups = data.groups.listings
 		char.groups = { guild = data.key, next = 1, apps = { [data.groups.own] = data.groups.apps }, mine = {} }

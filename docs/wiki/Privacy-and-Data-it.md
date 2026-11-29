@@ -35,6 +35,12 @@ Un addon rotto o modificato non può nemmeno bloccare il tuo: un messaggio tropp
 
 Un [[gruppo|Groups-it]] che pubblichi (tipo, attività, livelli, posti, ruoli cercati, la tua nota e il ritrovo, mai una posizione) va solo alla tua gilda, e il computer di ogni membro lo elimina 10 minuti dopo la fine. Una **candidatura** (il tuo ruolo, il livello e un commento facoltativo) va in sussurro solo al capo di quel gruppo, e così la risposta: nessun altro lo sa. Restano sui due computer finché il gruppo non si chiude, e non entrano nei backup né nelle esportazioni. I filtri salvati restano sul tuo computer.
 
+## Diario delle missioni
+
+> In arrivo con la `v0.16.0`; fino ad allora è spento.
+
+Accord condivide con la gilda le **missioni nel diario di questo personaggio**: numero, livello, gruppo suggerito, se sono élite, giornaliere, pronte da consegnare o fallite, l'intestazione della zona e il titolo che dà loro il tuo gioco. Mai gli obiettivi, mai dove sei. Tutti vedono ogni nome. Un diario si tiene finché il personaggio è nella gilda. **Condividi il mio diario delle missioni con la gilda** è acceso di predefinito; spento, i diari dei tuoi personaggi vengono ritirati ([[Missioni|Quests-it]]).
+
 ## Ordini di crafting
 
 > **Novità della `v0.13.0`**. Nulla è stato verificato nel gioco vero.

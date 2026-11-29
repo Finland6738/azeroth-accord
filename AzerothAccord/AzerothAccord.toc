@@ -104,6 +104,7 @@ Data\GameFinder.lua
 Data\Census.lua
 Data\QuestLog.lua
 Data\QuestTitle.lua
+Data\Quests.lua
 Data\Handbook.lua
 Data\HandbookText.lua
 Data\HandbookDefaults.lua
@@ -172,6 +173,7 @@ UI\Onboarding.lua
 UI\Toast.lua
 UI\GroupsModel.lua
 UI\Groups.lua
+UI\Quests.lua
 UI\GuildAddons.lua
 UI\Handbook.lua
 UI\HandbookEditor.lua

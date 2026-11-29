@@ -22,6 +22,7 @@
 --   level under their parent and keeps each with its own), prepare(sorted) (the rows in their order, before they are drawn), onSorted(id, desc) (after a
 --   click on a header sorted the table), onWheel(delta) (the wheel goes to the caller, e.g. a sheet), noScrollbar,
 --   isSelected(data) -> bool (M12.7: the selected rows; see :SetSelected),
+--   onRefresh(table) (M16.4: after the rows on screen were filled, also after a scroll),
 --   onSort(id) (M6.13: the CALLER sorts: a click on a header calls it instead of sorting, :SetData keeps the order it is
 --   given and :SetSortMark paints the arrow; the Roster sorts its rows in its own model, grouped by account) }
 -- Methods: :SetData(list, keepOffset?), :SortBy(id, descending), :SetSortMark(id, descending), :Refresh(), :SetOffset(n), :VisibleRows(),
@@ -481,6 +482,7 @@ function Widgets.DataTable(parent, columns, opts)
 		end
 		self.empty:SetShown(#self.sorted == 0)
 		paintScroll(#self.sorted, cap)
+		if opts.onRefresh then opts.onRefresh(self) end
 	end
 
 	function t:VisibleRows()

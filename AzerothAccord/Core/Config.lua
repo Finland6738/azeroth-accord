@@ -46,7 +46,7 @@ Config.LIMITS = {
 -- has pages (M13.7: "officers:queue", "settings:about").
 Config.VIEWS = { "actions", "roster", "professions", "reputation", "bank", "market", "groups", "season", "events", "availability", "raid",
 	"handbook", "addons", "settings", "officers", "mentors", "orders", "shopping", "rallies",
-	"goals", "news", "motd", "polls", "kudos", "rares", "legacy", "bingo", "quiz", "santa", "builds" }
+	"goals", "news", "motd", "polls", "kudos", "rares", "legacy", "bingo", "quiz", "santa", "builds", "quests" }
 
 -- The personal look of the panel (docs/specs/ui-style.md §2), saved per account: UI/Theme.lua reads them.
 Config.THEMES = { "nebula", "aurora", "accord" }
@@ -162,6 +162,20 @@ Config.rules = {
 	["char.outbox"] = { type = "table" },
 	["char.groups"] = { type = "table" },
 	["char.recipeReminder"] = { type = "table", optional = true },   -- [skill line] = true: reminder closed (Data/RecipeScan.lua)
+	-- the Quests page (M16.4, SPEC-20 §8.3): the search, the filter chips and the sort (Data/Quests.lua)
+	["char.questView"] = { type = "table", optional = true, validate = function(v)
+		for key, value in pairs(v) do
+			if key == "search" then
+				if type(value) ~= "string" then return false end
+			elseif key == "sort" then
+				if type(value) ~= "table" or type(value.id) ~= "string"
+					or (value.desc ~= nil and type(value.desc) ~= "boolean") then return false end
+			elseif type(key) ~= "string" or type(value) ~= "boolean" then
+				return false
+			end
+		end
+		return true
+	end },
 }
 
 -- The switches of account.settings.notify.<module>: three outputs and `off`, the kinds switched off.

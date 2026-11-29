@@ -38,7 +38,8 @@ local function newSeen() return { buttons = 0, chips = 0, fields = 0 } end
 describe("every view follows ui-style §9", function()
 	before_boot(function(M)
 		M.features = { season = true, raid = true, actions = true, groups = true, census = true, recruit = true, econ = true,
-			bulletin = true, community = true }
+			bulletin = true, community = true,
+			quests = true }
 	end)
 
 	local function demo()

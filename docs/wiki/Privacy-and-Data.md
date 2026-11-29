@@ -36,6 +36,12 @@ A broken or modified addon cannot jam yours either: a message that is too large,
 
 A [[group|Groups]] you post (type, activity, levels, size, roles still needed, your note and meeting point, never a position) is sent to your guild only, and every member's computer drops it 10 minutes after it ends. An **application** (your role, level and optional comment) goes by whisper to that group's leader only, and so does the answer: nobody else knows. Both are kept on the two computers until the group closes, and neither enters backups or exports. Your saved filters stay on your computer.
 
+## Quest log
+
+> Coming in `v0.16.0`; switched off until then.
+
+Accord shares with your guild the **quests in this character's quest log**: their number, level, suggested group, whether they are elite, daily, ready to turn in or failed, the zone heading and the title your game gives them. Never the objectives, never where you are. Everybody sees every name. A log is kept while the character is in the guild. **Share my quest log with the guild** is on by default; off, the logs of your characters are withdrawn ([[Quests|Quests]]).
+
 ## Craft orders
 
 > **New in `v0.13.0`**. Nothing of it has been checked in the real game.

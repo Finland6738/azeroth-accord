@@ -62,10 +62,10 @@
 --          the player (Data/Community.lua).
 --          Off: nothing of it is shown, written, accepted or sent. On since M15.8.
 --   quests the M16 features (docs/roadmap/M16-quests.md, SPEC-20): the quest log data (M16.2: the data set `quests` and its
---          summary `qs`, the reading of the own quest log, the switch "Share my quest log" and its row in "What I share")
---          and the steps that follow (the quest titles from the game (M16.3), the Quests page and `/accord quests`, the holders panel). It turns
---          on no other switch. Off: the quest log is not read, and nothing of it is written, accepted, sent or shown.
---          Off until M16.6.
+--          summary `qs`, the reading of the own quest log, the switch "Share my quest log" and its row in "What I share"),
+--          the quest titles from the game (M16.3), the Quests page of Groups and `/accord quests` (M16.4) and the step that
+--          follows (the holders panel, M16.5). It turns on no other switch. Off: the quest log is not read, and nothing of
+--          it is written, accepted, sent or shown. Off until M16.6.
 --   memberRecipes  one member's own recipe list in the Professions view (SPEC-06 §2.1). Off since 2026-11-27 (owner): a
 --          click on a member's profession shows the guild's recipes of that profession instead, and a crafter's row
 --          opens nothing. The code and its tests stay (the tests switch it on).

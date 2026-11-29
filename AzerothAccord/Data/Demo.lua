@@ -1006,6 +1006,47 @@ function DemoData.Build(now)
 		D.addons = lists
 	end
 
+	-- The quest logs (SPEC-20 §10), outside D.sets: Core/Demo.lua puts them in place only while the switch `quests` is
+	-- on. Ten characters, the player among them, with quests in common; the titles are invented (the client's are not read
+	-- in demo mode). The levels are set around the player's, so every colour shows.
+	do
+		local mine = members[PLAYER_INDEX].level
+		-- { title, level from the player's, suggested group, flags: 1 elite, 2 daily, zone }
+		local QUESTS = {
+			{ "Lanterns over the Marsh", 0, 0, 0, 1 }, { "The Ferryman's Debt", -1, 0, 0, 1 },
+			{ "Stormbound Relics", 2, 5, 1, 2 }, { "Supplies for the Watch", 0, 0, 2, 2 },
+			{ "The Quiet Mine", 4, 0, 0, 3 }, { "A Warden Gone Missing", 6, 3, 1, 3 },
+			{ "Old Letters", -4, 0, 0, 4 }, { "First Steps Home", -10, 0, 0, 4 },
+		}
+		local ZONE_NAMES = { "Emberfen", "Stormreach", "Hollow Peaks", "Greenvale" }
+		-- { member, hours since the record, the quests: index (negative: ready to turn in), a collapsed header }
+		local LOGS = {
+			{ PLAYER_INDEX, 1, { 1, -2, 3, 4, 8 } }, { 6, 2, { 1, 3, 4 } }, { 10, 1, { 1, -4, 5 } },
+			{ 14, 3, { 3, 6 } }, { 1, 30, { 1, -3, 6 } }, { 3, 75, { 5, 7 }, true }, { 5, 8, { 2, -7 } },
+			{ 7, 200, { 6, 8 } }, { 9, 26, { 1, 2 } }, { 12, 500, { 4, 7 } },
+		}
+		local logs = {}
+		for _, l in ipairs(LOGS) do
+			local m = members[l[1]]
+			local q, zn, zi, t = {}, {}, {}, {}
+			for _, n in ipairs(l[3]) do
+				local def = QUESTS[math.abs(n)]
+				local id = 900000 + math.abs(n)
+				local zone = ZONE_NAMES[def[5]]
+				if not zi[zone] then
+					zn[#zn + 1] = zone
+					zi[zone] = #zn
+				end
+				q[#q + 1] = { id, math.max(1, math.min(80, mine + def[2])), def[3], def[4] + (n < 0 and 4 or 0), zi[zone] }
+				t[id] = def[1]
+			end
+			table.sort(q, function(a, b) return a[1] < b[1] end)
+			logs[m.guid] = { id = m.guid, author = m.guid, rev = 1, time = now - l[2] * HOUR, q = q, zn = zn, lc = "enUS",
+				t = t, part = l[4] and 1 or nil }
+		end
+		D.quests = logs
+	end
+
 	-- 32 bytes for the notary's salt
 	local salt = {}
 	for i = 1, 32 do salt[i] = char(rand(256) - 1) end

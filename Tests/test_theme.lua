@@ -128,6 +128,18 @@ describe("contrast", function()
 
 	local function pair(id, a, b) return contrast(color(id, a), color(id, b)) end
 
+	it("the quest level colours reach 4.5:1 on every surface and on the selected row (M16.4)", function()
+		local on = { "bg", "surface-1", "surface-2", "surface-3", "raised", "secondary-container" }
+		for id in pairs(Th().themes) do
+			for _, token in ipairs({ "quest-gray", "quest-green", "quest-yellow", "quest-orange", "quest-red" }) do
+				for _, s in ipairs(on) do
+					local ratio = pair(id, token, s)
+					truthy(ratio >= 4.5, ("%s %s on %s = %.2f"):format(id, token, s, ratio))
+				end
+			end
+		end
+	end)
+
 	it("the accent and the neon read as shapes (3:1) on the window background of every theme", function()
 		for id in pairs(Th().themes) do
 			truthy(pair(id, "accent", "bg") >= 3, id .. " accent on bg = " .. pair(id, "accent", "bg"))

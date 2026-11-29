@@ -28,7 +28,9 @@ Theme.TOKENS = { "bg", "surface-1", "surface-2", "surface-3", "raised", "border-
 	"text-1", "text-2", "text-3", "on-accent", "accent", "accent-hover", "accent-text", "accent-2", "neon", "neon-core",
 	"ok", "warn", "err", "highlight", "scrim", "grad-1", "grad-2", "grad-3", "grad-4",
 	-- the colour roles Accord adds for Material 3 (docs/specs/ui-style.md §9.1, M12.6)
-	"secondary-container", "on-secondary-container", "inverse-surface", "inverse-on-surface", "on-error" }
+	"secondary-container", "on-secondary-container", "inverse-surface", "inverse-on-surface", "on-error",
+	-- the colours of a quest's level (M16.4, SPEC-20 §7)
+	"quest-gray", "quest-green", "quest-yellow", "quest-orange", "quest-red" }
 
 local function lightBorders(r, g, b) return rgba(r, g, b, .07), rgba(r, g, b, .13), rgba(r, g, b, .24) end
 
@@ -47,6 +49,8 @@ Theme.themes = {
 		-- M3 roles (§9.1): a muted plum tonal fill with a pale lilac on it, a light inverse surface, a dark ink on err
 		["secondary-container"] = hex("#3B2A52"), ["on-secondary-container"] = hex("#EBDDF8"),
 		["inverse-surface"] = hex("#E9E2F0"), ["inverse-on-surface"] = hex("#251B30"), ["on-error"] = hex("#3D0509"),
+		["quest-gray"] = hex("#A59BB4"), ["quest-green"] = hex("#4FD08F"), ["quest-yellow"] = hex("#F7E34F"),
+		["quest-orange"] = hex("#FF9A3D"), ["quest-red"] = hex("#FF737A"),
 	},
 	aurora = {
 		name = "Aurora", dark = false,
@@ -61,6 +65,8 @@ Theme.themes = {
 		-- M3 roles (§9.1): a light blue tonal fill with a deep navy on it, a dark inverse surface, white on err
 		["secondary-container"] = hex("#C8DAF0"), ["on-secondary-container"] = hex("#0A2A4F"),
 		["inverse-surface"] = hex("#24303D"), ["inverse-on-surface"] = hex("#EEF3F7"), ["on-error"] = hex("#FFFFFF"),
+		["quest-gray"] = hex("#4F5D6B"), ["quest-green"] = hex("#146440"), ["quest-yellow"] = hex("#665800"),
+		["quest-orange"] = hex("#973B00"), ["quest-red"] = hex("#B01F26"),
 	},
 	accord = {
 		name = "Accord", dark = true,
@@ -77,6 +83,8 @@ Theme.themes = {
 		-- inverse surface, a dark ink on err
 		["secondary-container"] = hex("#3D4426"), ["on-secondary-container"] = hex("#F1E7BE"),
 		["inverse-surface"] = hex("#DDEBE3"), ["inverse-on-surface"] = hex("#10292A"), ["on-error"] = hex("#3D0702"),
+		["quest-gray"] = hex("#9DB8AD"), ["quest-green"] = hex("#62D694"), ["quest-yellow"] = hex("#F7E34F"),
+		["quest-orange"] = hex("#FF9A3D"), ["quest-red"] = hex("#FF9189"),
 	},
 }
 do

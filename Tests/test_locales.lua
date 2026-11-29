@@ -79,6 +79,7 @@ local SAME = {
 	VIEW_QUIZ = true, QUIZ_COL_QUIZ = true, QUIZ_WINNER = true, QUIZ_RANK = true,   -- M15.5: the same word, numbers and names
 	VIEW_SANTA = true, NOTICE_MODULE_SANTA = true, SET_COMMUNITY_SANTA = true, SHARE_SANTA = true,   -- M15.5: the name, as in the other Secret Santa keys
 	BUILDS_COL_BUILD = true, BUILDS_COL_SPEC = true, BUILDS_CTX_PVP = true, BUILDS_CTX_RAID = true, BUILDS_FIELD_SPEC = true, TALENT_RANK_SHORT = true, TALENT_TREE_HEAD = true,   -- M15.7
+	QUESTS_ONLINE = true,   -- M16.4: the game's word in both
 }
 
 describe("the two locale tables", function()
@@ -182,6 +183,7 @@ describe("an Italian client", function()
 	local ME, BOB = "Player-1-0000A001", "Player-1-00000B0B"
 
 	before_boot(function(M)
+		M.features = { quests = true }   -- off until M16.6
 		M.player.locale = "itIT"
 		M.guild.Set{ name = "Accord", myRank = 1, members = {
 			{ name = "Bob", level = 60, class = "MAGE", rank = 3, guid = BOB, professions = { { name = "Alchemy", rank = 285, max = 300 } } },
@@ -194,7 +196,7 @@ describe("an Italian client", function()
 		eq(GetLocale(), "itIT")
 		for _, view in ipairs({ "actions", "roster", "professions", "reputation", "bank", "groups", "season", "events",
 			"availability", "raid", "handbook", "addons", "settings", "orders", "shopping", "market", "goals", "news", "motd", "polls", "kudos",
-			"builds", "legacy", "bingo", "quiz", "santa" }) do
+			"builds", "legacy", "bingo", "quiz", "santa", "quests" }) do
 			truthy(A.Shell:OpenView(view), view)
 			Mock.Advance(2)
 		end
@@ -202,7 +204,7 @@ describe("an Italian client", function()
 		local labels = {}
 		for _, v in ipairs(A.Shell:ViewList()) do labels[#labels + 1] = v.label end
 		deepEq(labels, { "Centro azioni", "Annunci", "Storico del MOTD", "Roster", "Professioni", "Ordini", "Lista della spesa", "Reputazione", "Mentori", "Banca",
-			"Gruppi", "Mercato", "Obiettivi", "Season", "Eventi", "Raduni", "Raid", "Disponibilità", "Manuale", "Build", "Sondaggi", "Kudos", "Storia", "Bingo", "Quiz", "Secret Santa", "Addon della gilda",
+			"Gruppi", "Missioni", "Mercato", "Obiettivi", "Season", "Eventi", "Raduni", "Raid", "Disponibilità", "Manuale", "Build", "Sondaggi", "Kudos", "Storia", "Bingo", "Quiz", "Secret Santa", "Addon della gilda",
 			"Ufficiali", "Impostazioni" })
 		-- the rail (M13.7): the destinations' names in Italian
 		local names = {}

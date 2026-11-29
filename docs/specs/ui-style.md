@@ -424,6 +424,19 @@ I valori scelti in M12.6 (`UI/Theme.lua`), con il contrasto calcolato da `Tests/
 In grassetto il caso peggiore, che il test controlla. Sui temi scuri `inverse-surface` è chiaro e `on-error` è un
 inchiostro scuro (come in M3 scuro); su Aurora il contrario.
 
+**I colori dei livelli delle missioni** (M16.4, [SPEC-20 §7](SPEC-20-guild-quests.md#7-livello-ideale-e-colori-m164)): cinque
+token in più, uguali nel significato nei tre temi, con almeno 4,5:1 su `bg`, `surface-1…3`, `raised` e
+`secondary-container` (`Tests/test_theme.lua`). Il colore non è mai l'unico segno: la cella dice il livello e il tooltip la
+fascia a parole.
+
+| Token | Nebula | Aurora | Accord |
+|---|---|---|---|
+| `quest-gray` | `#A59BB4` | `#4F5D6B` | `#9DB8AD` |
+| `quest-green` | `#4FD08F` | `#146440` | `#62D694` |
+| `quest-yellow` | `#F7E34F` | `#665800` | `#F7E34F` |
+| `quest-orange` | `#FF9A3D` | `#973B00` | `#FF9A3D` |
+| `quest-red` | `#FF737A` | `#B01F26` | `#FF9189` |
+
 ### 9.2 Stati
 
 Uno **strato di stato** sta tra il contenitore e il contenuto, ha il **colore del contenuto** (il ruolo *on-…*, oppure
