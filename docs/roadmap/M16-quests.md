@@ -114,7 +114,9 @@
   - **Whisper** and **Invite**;
   - **Find a group for this quest**, which opens the guild group finder of M9 with the kind *quest* and the quest's name filled in.
 - Done when:
-  - [ ] Offline characters show the age of their data; Invite is offered only for online characters.
+  - [x] Offline characters show the age of their data; Invite is offered only for online characters.
+
+  Done in `UI/QuestHolders.lua` (2026-11-29), switch `quests` still off. *Find a group for this quest* uses `GroupsView:Compose`, which fills the form of a new listing and posts nothing, also over an open listing. Not checked in the real client.
 
 ## M16.6 — In-game check and `v0.16.0`
 - Branch: `step/m16-6-release`

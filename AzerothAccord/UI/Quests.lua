@@ -9,8 +9,9 @@
 --   View:Open(), View.Command(input)       /accord quests [text]
 --   View:Toggle(key)                       a chip
 --   View:Search(text)
---   View:SetPanel(panel), View:Choose(id)  the hook of the holders panel (M16.5): panel = { Show(panel, row, frame),
---                                          Hide(panel) }. Without one a click on a row does nothing.
+--   View:SetPanel(panel), View:Choose(id)  the holders panel (UI/QuestHolders.lua): panel = { Show(panel, row, frame),
+--                                          Hide(panel), Inset(panel)?, Place(panel)? }; a second click closes it. Inset is
+--                                          the room the table leaves at its right. Without a panel a click does nothing.
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local View = {}
@@ -201,9 +202,14 @@ function View:Report()
 	if not ns.QuestTitle or self.drawing then return end
 	if not (enabled() and shown(f)) then return ns.QuestTitle:Rows(nil) end
 	local ids = {}
+	local chosen = self.panel and self.selected or nil
 	for _, row in ipairs(f.table:VisibleRows()) do
-		if row.data and not row.data.header then ids[#ids + 1] = row.data.id end
+		if row.data and not row.data.header then
+			ids[#ids + 1] = row.data.id
+			if row.data.id == chosen then chosen = nil end
+		end
 	end
+	ids[#ids + 1] = chosen   -- the panel's quest, scrolled out of the table
 	ns.QuestTitle:Rows(ids)
 end
 
@@ -212,9 +218,11 @@ local function placeChips(f)
 	if width < 100 then width = 700 end
 	local height = max(View.CHIP_HEIGHT, Widgets.Flow(f.chips, f.chips.buttons, width, View.CHIP_HEIGHT))
 	f.chips:SetHeight(height)
+	local panel = View.panel
+	local inset = panel and panel.Inset and panel:Inset() or 0
 	f.table:ClearAllPoints()
 	f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -(height + View.GAP))
-	f.table:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
+	f.table:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -inset, 0)
 end
 
 local function refreshPanel(self, page)
@@ -238,8 +246,8 @@ function View:Redraw()
 	local page = model():Page()
 	self.page = page
 	for _, chip in ipairs(f.chips.buttons) do chip:SetSelected(page.state[chip.id]) end
-	placeChips(f)
 	refreshPanel(self, page)
+	placeChips(f)
 	f.table:SetEmptyText(L[page.total == 0 and "QUESTS_EMPTY" or "QUESTS_NO_MATCH"])
 	-- the table fills its rows twice while it keeps the place in the list: the titles are told once, at the end
 	self.drawing = true
@@ -351,7 +359,10 @@ function View:Build(f)
 		onRefresh = function() View:Report() end,
 		rowSetup = setupRow })
 	placeChips(f)
-	f.chips:SetScript("OnSizeChanged", function() placeChips(f) end)
+	f.chips:SetScript("OnSizeChanged", function()
+		if View.panel and View.panel.Place then View.panel:Place() end
+		placeChips(f)
+	end)
 	f:SetScript("OnShow", function() watch(f, true) View:ShowSearch() View:Redraw() end)
 	f:SetScript("OnHide", function() watch(f, false) hideSearch() View:Report() end)
 	watch(f, true)

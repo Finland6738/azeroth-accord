@@ -104,6 +104,12 @@ describe("every view follows ui-style §9", function()
 			check(open("quiz"), "quiz/result " .. row.id, seen)
 		end
 		check(open("santa"), "santa", seen)
+		-- the quests, one chosen: the holders panel beside the table (M16.5)
+		local quest = A().Quests:Rows()[1]
+		open("quests")
+		A().QuestsView:Choose(quest.id)
+		truthy(A().QuestHolders:IsShown())
+		check(open("quests"), "quests/holders", seen)
 		-- the guild builds: the list, and every build of the class on screen in its sheet (M15.7)
 		check(open("builds"), "builds", seen)
 		for _, row in ipairs(A().BuildsView.rows) do

@@ -6,8 +6,8 @@
 --                { id, title, from ("client" | "sender" | "id"), sender (the senders' title or nil), level, low, high,
 --                colour, band, zone (nil: none), elite, daily, group (the largest suggested group), count (characters),
 --                online (how many of them), ready (how many can turn it in), mine (the connected character has it),
---                holders = { { guid, name, classFile, level, online, zone, isSelf, questLevel, group, flags, header, time,
---                part }, ... } }. The holders are what the panel of M16.5 lists.
+--                holders = { { guid, name, short, classFile, level, online, zone, isSelf, questLevel, group, flags, header,
+--                time, author, part }, ... } }. The holders are what the panel of UI/QuestHolders.lua lists.
 --                `level` is the most frequent quest level among the characters, the lowest of equals. Default order: by
 --                characters (most first), then level, then title (the owner).
 -- Colour         Accord's own table (never GetQuestDifficultyColor), one constant, Quests.COLOURS, with d = the player's
@@ -21,6 +21,7 @@
 --   Quests:Filter(rows, state) -> rows       the search and the filters (all of them have to hold)
 --   Quests.Group(rows) -> list               headers { header = zone text } followed by their rows, "Other" last
 --   Quests:Page() -> { list, rows, total, level, ids }
+--   Quests.SortHolders(holders, ownLevel) -> a sorted copy: online first, then the level closest to the player's, name
 --   Quests:State(), Quests:Set(key, value)
 -- Switch: Features.On("quests"), off until M16.6: there are no rows.
 local ADDON_NAME, ns = ...
@@ -30,7 +31,7 @@ ns.Quests, ns.modules = Quests, ns.modules or {}
 ns.modules.Quests = Quests
 
 local type, pairs, ipairs, tonumber = type, pairs, ipairs, tonumber
-local floor, max, min = math.floor, math.max, math.min
+local floor, max, min, abs = math.floor, math.max, math.min, math.abs
 local sort = table.sort
 
 Quests.IDEAL = 2        -- the ideal range is the quest level ±2
@@ -140,6 +141,7 @@ local function characterOf(guid, own, ownLevel)
 	return {
 		guid = guid, isSelf = isSelf, online = online,
 		name = e and e.name or (isSelf and compat().Player.Name()) or nil,
+		short = e and e.short or nil,
 		classFile = e and e.classFile or nil,
 		level = isSelf and ownLevel or (e and e.level) or nil,
 		zone = online and e and e.zone or nil,
@@ -193,7 +195,7 @@ function Quests:Rows()
 				end
 				if who.isSelf then row.mine, row.ownHeader = true, header end
 				local holder = { questLevel = level, group = group, flags = flags, header = header, time = rec.time,
-					part = rec.part == 1 }
+					author = rec.author, part = rec.part == 1 }
 				for k, v in pairs(who) do holder[k] = v end
 				row.holders[#row.holders + 1] = holder
 			end
@@ -211,6 +213,26 @@ function Quests:Rows()
 	end
 	sort(rows, before)
 	return rows, ownLevel
+end
+
+-- The holders of a row in the order of the panel (SPEC-20 §9.1): a sorted copy, online first, then the level closest to
+-- the player's (an unknown level last), then the name.
+function Quests.SortHolders(holders, ownLevel)
+	local out = {}
+	for i, h in ipairs(holders) do out[i] = h end
+	local function gap(h)
+		if not (h.level and h.level > 0 and ownLevel) then return 1000 end
+		return abs(h.level - ownLevel)
+	end
+	sort(out, function(a, b)
+		if a.online ~= b.online then return a.online end
+		local x, y = gap(a), gap(b)
+		if x ~= y then return x < y end
+		local m, n = lower(a.short or a.name), lower(b.short or b.name)
+		if m ~= n then return m < n end
+		return a.guid < b.guid
+	end)
+	return out
 end
 
 -- The rows of `rows` that match the search (the title shown or the senders' one) and every filter that is on.

@@ -49,6 +49,16 @@ La casella di ricerca in alto cerca nei titoli. Ricerca, filtri e ordinamento si
 
 I titoli vengono **solo dal gioco**, nella lingua del tuo client. Per una missione che il tuo gioco non conosce ancora, Accord gliela chiede (solo per le righe a schermo) e intanto mostra il titolo mandato dal gioco di un compagno, oppure *Missione #* e il numero. Le intestazioni delle zone le scrive il gioco del compagno: in una gilda che gioca in due lingue lo stesso posto può comparire con due nomi.
 
+## Chi ha una missione
+
+Un clic su una missione apre a destra un pannello con una riga per ogni personaggio che ce l'ha, prima quelli online: nome, livello (nel colore per il livello di **quel** personaggio), classe, *main* o *alt* quando l'account ha più personaggi, online con la zona oppure offline, *Pronta da consegnare* o *Fallita*, e quanto è vecchia l'informazione. Di un personaggio offline si vede l'età del diario che ha lasciato. Un altro clic sulla missione, o il pulsante di chiusura, chiude il pannello.
+
+- **Sussurra** apre la casella della chat con un sussurro a quel personaggio: lo scrivi e lo mandi tu. C'è anche per chi è offline (il gioco ti dirà che non è connesso).
+- **Invita** invita nel tuo gruppo. C'è solo per i personaggi **online** e non già nel tuo gruppo, e non durante il combattimento. Se sei in un gruppo, devi esserne il capo.
+- **Trova un gruppo per questa missione**, in fondo, apre **Pubblica un gruppo** del [[cercagruppi|Groups-it]] con il tipo *Missione* e il nome della missione già scritti. Nulla si pubblica finché non premi **Pubblica**; se hai già un annuncio aperto, il cercagruppi chiede conferma prima di sostituirlo.
+
+Accord non sussurra e non invita mai da solo.
+
 ## Che cosa è condiviso
 
 Il tuo diario delle missioni (le missioni, il loro livello, il gruppo, i segni e l'intestazione della zona, mai gli obiettivi né dove sei) va alla gilda quando accetti, completi o abbandoni una missione. **Condividi il mio diario delle missioni con la gilda** è acceso di predefinito; spegnilo nelle **Impostazioni** o in **Cosa condivido** e i diari dei tuoi personaggi vengono ritirati. Continui a vedere quelli degli altri. Vedi [[Privacy e dati|Privacy-and-Data-it]].
@@ -57,4 +67,3 @@ Il tuo diario delle missioni (le missioni, il loro livello, il gruppo, i segni e
 
 - Una missione sotto un'intestazione **chiusa** nel tuo diario può restare sconosciuta ad Accord, che non apre né chiude mai le intestazioni.
 - Un personaggio offline resta in elenco con il diario che aveva. Chi arriva dopo lo riceve quando quel giocatore o un ufficiale con Accord è online.
-- Chi ha una missione, con Sussurra e Invita, arriva con il passo successivo della `v0.16.0`.

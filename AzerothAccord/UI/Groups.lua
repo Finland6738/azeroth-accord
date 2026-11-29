@@ -8,6 +8,9 @@
 --   View:ShowPage(id)      "list" | "form" | "mine"
 --   View:ShowListing(id)   opens the view on the list with that listing chosen
 --   View:ShowMine()        opens the view on the leader's applicants
+--   View:Compose(kind, act)  opens the form of a new listing with the kind and the activity written in (M16.5, the Quests
+--                          page). Nothing is posted: that stays the player's click on Post a group, which asks first when
+--                          an older listing is open. Update and Close come back when the form is left.
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local View = {}
@@ -379,7 +382,13 @@ end
 local function refreshForm(f, self)
 	local own = model().Own()
 	local id = own and own.id or "none"
-	if f.loaded ~= id then
+	if self.draft then
+		-- a new listing asked by another page (Compose): it takes the form's place, also over an open listing
+		disarm(f)
+		fillForm(f, self.draft)
+		self.draft, f.original, f.loaded, f.composing = nil, nil, id, true
+	elseif f.loaded ~= id then
+		f.composing = false
 		local first = f.loaded == false
 		f.loaded = id
 		if own then
@@ -389,7 +398,7 @@ local function refreshForm(f, self)
 			f.original = nil
 			if first then fillForm(f, model().Defaults("dungeon")) end
 		end
-	elseif own then
+	elseif own and not f.composing then
 		-- the group changed (an applicant accepted): the fields the leader did not touch follow it
 		local fresh = model().Values(own)
 		for _, key in ipairs(FIELDS) do
@@ -399,9 +408,10 @@ local function refreshForm(f, self)
 			end
 		end
 	end
-	f.update:SetShown(own ~= nil)
-	f.close:SetShown(own ~= nil)
-	showStatus(f.status, self.status.form or (own and { text = L["GRP_OWN_HINT"], token = "text-3" }))
+	local editing = own ~= nil and not f.composing
+	f.update:SetShown(editing)
+	f.close:SetShown(editing)
+	showStatus(f.status, self.status.form or (editing and { text = L["GRP_OWN_HINT"], token = "text-3" }))
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -525,10 +535,14 @@ end
 function View:ShowPage(id)
 	local def = pageOf(id)
 	if not def then return false end
-	if self.pageId ~= id then self.status = {} end
+	local left = self.pageId ~= id
+	if left then self.status = {} end
 	self.pageId = id
 	local f = self.frame
 	if not f then return true end
+	-- a composed listing left unposted gives the form back to the open listing
+	local form = f.holders.form
+	if left and form and form.composing and id ~= "form" and model().Own() then form.composing, form.loaded = false, false end
 	if not f.holders[id] then
 		local holder = CreateFrame("Frame", nil, f)
 		holder:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
@@ -601,6 +615,14 @@ end
 function View:ShowMine()
 	if not enabled() then return false end
 	return self:Open("mine")
+end
+
+function View:Compose(kind, act)
+	if not enabled() then return false end
+	local values = model().Defaults(kind)
+	values.act = ns.Groups.CleanText(act, ns.Groups.MAX_ACT)
+	self.draft = values
+	return self:Open("form")
 end
 
 -- A listing, an application or the roster changed: the badge, and the page when it is on screen.

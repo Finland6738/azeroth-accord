@@ -450,36 +450,47 @@ function Card:ScrollBy(delta)
 	return true
 end
 
+-- The Accord window a detail window can stand beside, or nil (in the guild window's panel, or without a window).
+function Card.DetachedHost()
+	local host = ns.Shell and ns.Shell.host
+	local win = ns.Window and ns.Window.frame
+	if Card.DETACH and host ~= nil and host.mode == "window" and win ~= nil and win:IsShown() == true then return win end
+	return nil
+end
+
+-- A detail window of its own, beside the Accord window `win`, as tall as it; it follows the window when it moves. Up to
+-- 400 wide: less when the screen leaves less, never under the panel card's width. Also the panel of the Quests page.
+function Card.PlaceDetached(f, win)
+	local right, screen = win:GetRight(), UIParent and UIParent:GetWidth()
+	local room = Card.DETACHED_WIDTH
+	if type(right) == "number" and type(screen) == "number" and screen > 0 then room = screen - right - Card.GAP end
+	local onRight = room >= Card.WIDTH
+	if not onRight then
+		local left = win:GetLeft()
+		room = type(left) == "number" and left - Card.GAP or Card.DETACHED_WIDTH
+	end
+	f:SetWidth(max(Card.WIDTH, min(Card.DETACHED_WIDTH, room)))
+	if onRight then
+		f:SetPoint("TOPLEFT", win, "TOPRIGHT", Card.GAP, 0)
+		f:SetPoint("BOTTOMLEFT", win, "BOTTOMRIGHT", Card.GAP, 0)
+	else
+		f:SetPoint("TOPRIGHT", win, "TOPLEFT", -Card.GAP, 0)
+		f:SetPoint("BOTTOMRIGHT", win, "BOTTOMLEFT", -Card.GAP, 0)
+	end
+	if f.SetFrameStrata and win.GetFrameStrata then f:SetFrameStrata(win:GetFrameStrata()) end
+	f:SetFrameLevel((win:GetFrameLevel() or 1) + 5)
+end
+
 -- Where the card goes: beside the table when the panel is wide, over it when narrow.
 function Card:Place()
 	local f, v = self.frame, ns.RosterView and ns.RosterView.frame
 	if not f or not v then return end
-	local host = ns.Shell and ns.Shell.host
-	local win = ns.Window and ns.Window.frame
-	self.detached = Card.DETACH and host ~= nil and host.mode == "window" and win ~= nil and win:IsShown() == true
+	local win = Card.DetachedHost()
+	self.detached = win ~= nil
 	f:ClearAllPoints()
-	if self.detached then
-		-- a detail window of its own, beside the Accord window, as tall as it; it follows the window when it moves
+	if win then
 		self.narrow = false
-		-- up to 400 wide: less when the screen leaves less, never under the panel card's width
-		local right, screen = win:GetRight(), UIParent and UIParent:GetWidth()
-		local room = Card.DETACHED_WIDTH
-		if type(right) == "number" and type(screen) == "number" and screen > 0 then room = screen - right - Card.GAP end
-		local onRight = room >= Card.WIDTH
-		if not onRight then
-			local left = win:GetLeft()
-			room = type(left) == "number" and left - Card.GAP or Card.DETACHED_WIDTH
-		end
-		f:SetWidth(max(Card.WIDTH, min(Card.DETACHED_WIDTH, room)))
-		if onRight then
-			f:SetPoint("TOPLEFT", win, "TOPRIGHT", Card.GAP, 0)
-			f:SetPoint("BOTTOMLEFT", win, "BOTTOMRIGHT", Card.GAP, 0)
-		else
-			f:SetPoint("TOPRIGHT", win, "TOPLEFT", -Card.GAP, 0)
-			f:SetPoint("BOTTOMRIGHT", win, "BOTTOMLEFT", -Card.GAP, 0)
-		end
-		if f.SetFrameStrata and win.GetFrameStrata then f:SetFrameStrata(win:GetFrameStrata()) end
-		f:SetFrameLevel((win:GetFrameLevel() or 1) + 5)
+		Card.PlaceDetached(f, win)
 		return
 	end
 	local width = v:GetWidth() or 0

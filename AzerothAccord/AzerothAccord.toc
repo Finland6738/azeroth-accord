@@ -174,6 +174,7 @@ UI\Toast.lua
 UI\GroupsModel.lua
 UI\Groups.lua
 UI\Quests.lua
+UI\QuestHolders.lua
 UI\GuildAddons.lua
 UI\Handbook.lua
 UI\HandbookEditor.lua

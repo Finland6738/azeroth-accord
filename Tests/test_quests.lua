@@ -420,9 +420,12 @@ describe("the page", function()
 		eq(#Mock.questlog.requested, before)
 	end)
 
-	it("does nothing on a click until a panel is there (the hook of M16.5)", function()
+	it("opens a panel on a click only when there is one (the hook of QuestsView:SetPanel)", function()
 		data()
 		local f = open()
+		local panel = V().panel
+		eq(panel, A().QuestHolders)
+		V():SetPanel(nil)
 		click(rowFrame(f, 900))
 		isNil(V().selected)
 		local seen = {}
@@ -433,12 +436,208 @@ describe("the page", function()
 		click(rowFrame(f, 900))
 		isNil(V().selected)
 		eq(seen[#seen], "hidden")
-		V():SetPanel(nil)
+		V():SetPanel(panel)
 	end)
 
 	it("draws in the three themes", function()
 		data()
 		open()
+		for _, id in ipairs(A().Theme.ORDER) do
+			truthy(A().Theme.Apply(id), id)
+			V():Redraw()
+		end
+		eq(#Mock.errors, 0)
+	end)
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+describe("the holders panel (SPEC-20 §9)", function()
+	before_boot(setup{ level = 30 })
+
+	local function P() return A().QuestHolders end
+
+	local function data()
+		share(EVE, { q(54, 31, { f = 4 }) }, { t = { [54] = "Report to Goldshire" }, part = 1 })
+		Mock.Advance(3 * 3600)
+		share(BOB, { q(54, 31, { f = 8 }) }, { t = { [54] = "Report to Goldshire" } })
+		share(DEE, { q(54, 31) })
+		Mock.questlog.Set{ { header = "Westfall" }, { 54, "Report to Goldshire", 31 } }
+		truthy(A().QuestLog:Publish(true))
+	end
+
+	local function openPanel()
+		data()
+		local f = open()
+		click(rowFrame(f, 54))
+		truthy(P():IsShown())
+		return f
+	end
+
+	local function holder(guid)
+		for _, r in ipairs(P().description.rows) do if r.guid == guid then return r end end
+		return nil
+	end
+
+	local function line(guid)
+		for _, r in ipairs(P().frame.rows) do if r:IsShown() and r.guid == guid then return r end end
+		return nil
+	end
+
+	it("has one row per character, online first, then the level closest to the player's, then the name", function()
+		openPanel()
+		local d = P().description
+		eq(d.title, "Report to Goldshire")
+		eq(d.subtitle, "Lv 31, ideal 29–33")
+		local order = {}
+		for i, r in ipairs(d.rows) do order[i] = r.guid end
+		eq(table.concat(order, ","), table.concat({ DEE, ME, BOB, EVE }, ","))
+		eq(holder(BOB).levelToken, "quest-red", "the colour of that character's level")
+		eq(holder(EVE).levelToken, "quest-gray")
+		eq(holder(BOB).status, "Online · Westfall")
+		eq(holder(BOB).className, A().Roster.ClassName("MAGE"))
+		truthy(holder(BOB).failed); falsy(holder(BOB).ready)
+		truthy(holder(EVE).ready); truthy(holder(EVE).part)
+		eq(line(EVE).mark:GetText(), L("QUESTS_HOLDER_READY"))
+		eq(line(EVE).part:GetText(), L("QUESTS_HOLDER_PART"))
+		eq(line(BOB).level:GetText(), "Level 22")
+		eq(line(BOB).name:GetText(), "Bob")
+		eq(#Mock.errors, 0)
+	end)
+
+	it("shows the age of the data of an offline character, and now for an online one", function()
+		openPanel()
+		eq(holder(EVE).status, "Offline")
+		eq(holder(EVE).age, A().Provenance.AgeText(3 * 3600))
+		eq(line(EVE).prov.text:GetText(), A().Provenance.AgeText(3 * 3600))
+		eq(holder(BOB).age, L("AGO_NOW"))
+		eq(line(BOB).prov.text:GetText(), L("AGO_NOW"))
+		Mock.Advance(3600)
+		eq(line(EVE).prov.text:GetText(), A().Provenance.AgeText(4 * 3600), "the ages move on")
+	end)
+
+	it("offers Invite only for online characters, never for itself, and Whisper to everybody else", function()
+		openPanel()
+		truthy(holder(BOB).invite); truthy(holder(DEE).invite)
+		falsy(holder(EVE).invite, "offline"); falsy(holder(ME).invite, "the own character")
+		truthy(line(BOB).invite:IsShown()); falsy(line(EVE).invite:IsShown()); falsy(line(ME).invite:IsShown())
+		truthy(holder(EVE).whisper); truthy(line(EVE).whisper:IsShown())
+		falsy(line(ME).whisper:IsShown())
+		falsy(P():Invite(EVE)); falsy(P():Invite(ME))
+		eq(#Mock.group.invites, 0, "nothing without a click on an online character")
+		click(line(BOB).invite)
+		deepEq(Mock.group.invites, { "Bob" })
+		eq(P().frame.message:GetText(), L("NEW_INVITED"):format("Bob"))
+	end)
+
+	it("offers no Invite for who is already in the group, nor during combat", function()
+		openPanel()
+		Mock.group.Set{ members = { { name = "Bob", guid = BOB } } }
+		falsy(holder(BOB).invite); truthy(holder(DEE).invite)
+		falsy(P():Invite(BOB))
+		Mock.Fire("PLAYER_REGEN_DISABLED")
+		falsy(holder(DEE).invite); falsy(line(DEE).invite:IsShown())
+		falsy(P():Invite(DEE))
+		eq(P().frame.message:GetText(), L("QUESTS_INVITE_COMBAT"))
+		eq(#Mock.group.invites, 0)
+		Mock.Fire("PLAYER_REGEN_ENABLED")
+		truthy(holder(DEE).invite)
+		Mock.group.notLeader = true
+		falsy(P():Invite(DEE))
+		eq(P().frame.message:GetText(), L("GRP_ERR_LEADER"))
+		eq(#Mock.group.invites, 0)
+		Mock.group.notLeader = nil
+		Mock.group.Leave()
+		truthy(holder(BOB).invite)
+	end)
+
+	it("opens a whisper on the click, with the spelling the transport knows, and sends nothing", function()
+		openPanel()
+		local opened = {}
+		local real = A().Compat.Chat.OpenWhisper
+		A().Compat.Chat.OpenWhisper = function(name, text) opened[#opened + 1] = name .. "|" .. text return true end
+		local sent = #Mock.chat.sent
+		click(line(EVE).whisper)
+		A().Compat.Chat.OpenWhisper = real
+		deepEq(opened, { "Eve|" })
+		eq(#Mock.chat.sent, sent)
+		falsy(P():Whisper(ME))
+	end)
+
+	it("closes on a second click, on its close button and when the quest goes", function()
+		local f = openPanel()
+		click(rowFrame(f, 54))
+		falsy(P():IsShown()); isNil(V().selected)
+		click(rowFrame(f, 54))
+		click(P().frame.close)
+		falsy(P():IsShown()); isNil(V().selected)
+		click(rowFrame(f, 54))
+		V():Search("nothing like it")
+		falsy(P():IsShown()); isNil(V().selected)
+	end)
+
+	it("fills the group finder with the kind quest and the quest's name, and posts nothing", function()
+		openPanel()
+		truthy(P().frame.find:IsShown())
+		click(P().frame.find)
+		Mock.Advance(1)
+		eq(A().Shell.selected, "groups")
+		eq(A().GroupsView.pageId, "form")
+		local form = A().GroupsView.frame.holders.form
+		eq(form.kind:Selected(), "quest")
+		eq(form.actText:GetText(), "Report to Goldshire")
+		truthy(form.actText:IsShown())
+		eq(#A().Groups:List(), 0)
+		eq(#Mock.errors, 0)
+	end)
+
+	it("composes over an open listing without changing it, and gives the form back after", function()
+		data()
+		truthy(A().Groups:Post{ kind = "farm", act = "Herbs", need = { d = 1 } })
+		Mock.Advance(1)
+		A().GroupsView:Open("form")
+		local f = open()
+		click(rowFrame(f, 54))
+		click(P().frame.find)
+		Mock.Advance(1)
+		local form = A().GroupsView.frame.holders.form
+		eq(form.actText:GetText(), "Report to Goldshire")
+		falsy(form.update:IsShown()); falsy(form.close:IsShown())
+		A().Bus:Emit("ROSTER_UPDATED")
+		eq(form.actText:GetText(), "Report to Goldshire")
+		eq(A().GroupsModel.Own().act, "Herbs")
+		A().GroupsView:ShowPage("list")
+		A().GroupsView:ShowPage("form")
+		eq(form.actText:GetText(), "Herbs")
+		truthy(form.update:IsShown())
+	end)
+
+	it("has no Find a group button without the switch groups", function()
+		data()
+		A().Features.groups = false
+		local f = open()
+		click(rowFrame(f, 54))
+		falsy(P().description.canFind)
+		falsy(P().frame.find:IsShown())
+	end)
+
+	it("sits beside the table in a wide guild panel and over it in a narrow one", function()
+		local Card = A().MemberCard
+		Card.DETACH = false
+		local f = openPanel()
+		f:SetSize(900, 500)
+		V():Redraw()
+		falsy(P().narrow); eq(P():Inset(), Card.WIDTH + 8)
+		f:SetSize(600, 500)
+		V():Redraw()
+		truthy(P().narrow); eq(P():Inset(), 0)
+		truthy(P().frame.back:IsShown())
+		click(P().frame.back)
+		falsy(P():IsShown())
+		Card.DETACH = true
+	end)
+
+	it("draws in the three themes", function()
+		openPanel()
 		for _, id in ipairs(A().Theme.ORDER) do
 			truthy(A().Theme.Apply(id), id)
 			V():Redraw()

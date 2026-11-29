@@ -49,6 +49,16 @@ The search box at the top searches the titles. Search, filters and sorting are r
 
 The titles come **only from the game**, in your client's language. For a quest your game does not know yet, Accord asks it (only for the rows on screen) and meanwhile shows the title a guildmate's game sent, or *Quest #* and its number. Zone headings are written by the guildmate's game, so in a guild that plays in two languages the same place can appear under two names.
 
+## Who has a quest
+
+Click a quest and a panel opens at the right with one row for each character that has it, the online ones first: name, level (in the colour for **that** character's level), class, *main* or *alt* when the account has more characters, online with the zone or offline, *Ready to turn in* or *Failed*, and how old the information is. A character who is offline shows the age of the log it left. Click the quest again, or the close button, to close the panel.
+
+- **Whisper** opens the chat box with a whisper to that character: you write it and send it. It is there for offline characters too (the game will tell you they are not online).
+- **Invite** invites to your group. It is only there for characters who are **online** and not already in your group, and not during combat. If you are in a group, you need to be its leader.
+- **Find a group for this quest**, at the bottom, opens **Post a group** of the [[group finder|Groups]] with the kind *Quest* and the quest's name filled in. Nothing is posted until you press **Post**; if you already have an open listing, the game finder asks you before replacing it.
+
+Accord never whispers or invites by itself.
+
 ## What is shared
 
 Your quest log (the quests, their level, group, marks and zone heading, never your objectives or where you are) goes to your guild when you accept, finish or abandon a quest. **Share my quest log with the guild** is on by default; switch it off in **Settings** or on **What I share**, and your characters' logs are withdrawn. You still see the others. See [[Privacy and Data|Privacy-and-Data]].
@@ -57,4 +67,3 @@ Your quest log (the quests, their level, group, marks and zone heading, never yo
 
 - A quest under a heading that is **collapsed** in your quest log may be unknown to Accord, which never opens or closes headings.
 - A character who is offline stays listed with the log it had. Somebody who joins later gets it when that player or an officer with Accord is online.
-- Who has a quest, with Whisper and Invite, comes in the next step of `v0.16.0`.
