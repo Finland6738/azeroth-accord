@@ -37,6 +37,7 @@ Scrivili nella casella della chat. `/acc` funziona ovunque funzioni `/accord`.
 | `/accord reputation` | Apre la vista Reputazione: i like di ogni giocatore e il pulsante Like, il tuo indice sociale, la mappa dei gruppi (ufficiali), *Qualcuno di nuovo* con cui giocare *(M4)* |
 | `/accord bank` | Apre la vista Banca *(M5)* |
 | `/accord settings` | Apre la vista Impostazioni: nome Discord, personaggio principale, avvisi, colonne del Roster, dati salvati (vedi [[Impostazioni|Settings-it]]) |
+| `/accord resetwindow` | Riporta la finestra di Accord alla dimensione predefinita, al centro dello schermo: per una finestra finita nel posto sbagliato o troppo grande |
 | `/accord away 2026-12-31` | Dichiara che sei assente fino a quel giorno (lo vedono solo gli ufficiali); `/accord away off` la cancella, `/accord away` la mostra (vedi [[Roster di gilda|Guild-Roster-it]]) *(M8.3)* |
 | `/accord about` | Apre la pagina Info delle Impostazioni: crediti, link da copiare, licenza. `/accord about chat` scrive invece i crediti in chat (vedi [[Informazioni e crediti|About-it]]) |
 | `/accord backup` | Apre la card **Backup** della pagina Impostazioni: esporta i tuoi dati in un testo, o importali su un altro computer (vedi *Backup e ripristino* in [[Impostazioni|Settings-it]]) |

@@ -79,6 +79,10 @@ ACC.commands = {
 		handler = function() if ns.OnboardingView then ns.OnboardingView.Command() end end },
 	{ name = "addons", feature = "census", help = L["HELP_ADDONS"], handler = viewCommand("addons") },
 	{ name = "settings", help = L["HELP_SETTINGS"], handler = viewCommand("settings") },
+	{ name = "resetwindow", help = L["HELP_RESETWINDOW"], handler = function(self)
+		if ns.Window then ns.Window:ResetPosition() end
+		self:Print(L["WINDOW_RESET_DONE"])
+	end },
 	{ name = "away", help = L["HELP_AWAY"], handler = function(self, input) if ns.Absence then ns.Absence.Command(input) end end },
 	{ name = "about", help = L["HELP_ABOUT"], handler = function(self, input) if ns.About then ns.About.Command(input) end end },
 	{ name = "backup", help = L["HELP_BACKUP"], handler = function(self, input) if ns.Backup then ns.Backup.Command(input) end end },

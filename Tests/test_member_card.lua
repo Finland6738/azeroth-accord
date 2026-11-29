@@ -202,10 +202,11 @@ describe("the frame", function()
 		open()
 		local win = AzerothAccord.Window.frame
 		win.GetRight = function() return UIParent:GetWidth() - 20 end
+		win.GetLeft = function() return 600 end   -- room on the left (with none on either side: Tests/test_window.lua)
 		rowOf("Bob"):Click()
 		local point, relative, relPoint = Card().frame:GetPoint(1)
 		eq(point, "TOPRIGHT"); eq(relative, win); eq(relPoint, "TOPLEFT")
-		win.GetRight = nil
+		win.GetRight, win.GetLeft = nil, nil
 	end)
 
 	it("is a side sheet: radius 16, a header of 72, padding 24 beside the window and 16 in the panel (ui-style §9.6)", function()

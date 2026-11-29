@@ -37,6 +37,7 @@ Type them in the chat box. `/acc` works everywhere `/accord` does.
 | `/accord reputation` | Opens the Reputation view: likes of every player and the Like button, your social index, the group map (officers), *Someone new* to play with *(M4)* |
 | `/accord bank` | Opens the Bank view *(M5)* |
 | `/accord settings` | Opens the Settings view: Discord name, main character, notices, Roster columns, saved data (see [[Settings|Settings]]) |
+| `/accord resetwindow` | Puts the Accord window back to its default size, in the middle of the screen: for a window that ended up in the wrong place or too large |
 | `/accord away 2026-12-31` | Declares that you are away until that day (only officers see it); `/accord away off` clears it, `/accord away` shows it (see [[Guild Roster|Guild-Roster]]) *(M8.3)* |
 | `/accord about` | Opens the Info page of Settings: credits, links to copy, licence. `/accord about chat` prints the credits in the chat instead (see [[About and credits|About]]) |
 | `/accord backup` | Opens the **Backup** card of the Settings page: export your own data to a text, or import it on another computer (see *Backup and restore* in [[Settings]]) |

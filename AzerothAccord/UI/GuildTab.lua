@@ -189,8 +189,7 @@ function GuildTab:OpenWindow()
 		local uiScale = ui and ui.GetEffectiveScale and ui:GetEffectiveScale() or 1
 		if okL and okT and type(left) == "number" and type(top) == "number" then
 			local k = (okS and type(scale) == "number" and scale or 1) / (uiScale ~= 0 and uiScale or 1)
-			f:ClearAllPoints()
-			f:SetPoint("TOPLEFT", ui, "BOTTOMLEFT", left * k, top * k)
+			ns.Window:PlaceTopLeft(left * k, top * k)   -- inside the screen (fix 2026-11-29)
 		end
 	end
 	if cf and type(_G.HideUIPanel) == "function" then pcall(_G.HideUIPanel, cf) end

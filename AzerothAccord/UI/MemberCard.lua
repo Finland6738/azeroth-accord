@@ -458,24 +458,30 @@ function Card.DetachedHost()
 	return nil
 end
 
--- A detail window of its own, beside the Accord window `win`, as tall as it; it follows the window when it moves. Up to
--- 400 wide: less when the screen leaves less, never under the panel card's width. Also the panel of the Quests page.
+-- A detail window of its own, beside the Accord window `win`, as tall as it; it follows the window when it moves and
+-- takes the side with room again once the window stops (Window.WhenMoved). Up to 400 wide: less when the screen leaves
+-- less, never under the panel card's width. With room on neither side (a window almost as wide as the screen) it stands
+-- over the window's right edge, on the screen, instead of hanging off it (fix 2026-11-29). Also the Quests page's panel.
 function Card.PlaceDetached(f, win)
 	local right, screen = win:GetRight(), UIParent and UIParent:GetWidth()
 	local room = Card.DETACHED_WIDTH
 	if type(right) == "number" and type(screen) == "number" and screen > 0 then room = screen - right - Card.GAP end
-	local onRight = room >= Card.WIDTH
-	if not onRight then
+	local side = room >= Card.WIDTH and "right" or nil
+	if not side then
 		local left = win:GetLeft()
-		room = type(left) == "number" and left - Card.GAP or Card.DETACHED_WIDTH
+		local leftRoom = type(left) == "number" and left - Card.GAP or Card.DETACHED_WIDTH
+		if leftRoom >= Card.WIDTH then side, room = "left", leftRoom end
 	end
-	f:SetWidth(max(Card.WIDTH, min(Card.DETACHED_WIDTH, room)))
-	if onRight then
+	f:SetWidth(side and max(Card.WIDTH, min(Card.DETACHED_WIDTH, room)) or Card.WIDTH)
+	if side == "right" then
 		f:SetPoint("TOPLEFT", win, "TOPRIGHT", Card.GAP, 0)
 		f:SetPoint("BOTTOMLEFT", win, "BOTTOMRIGHT", Card.GAP, 0)
-	else
+	elseif side == "left" then
 		f:SetPoint("TOPRIGHT", win, "TOPLEFT", -Card.GAP, 0)
 		f:SetPoint("BOTTOMRIGHT", win, "BOTTOMLEFT", -Card.GAP, 0)
+	else
+		f:SetPoint("TOPRIGHT", win, "TOPRIGHT", -Card.GAP, -Card.GAP)
+		f:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -Card.GAP, Card.GAP)
 	end
 	if f.SetFrameStrata and win.GetFrameStrata then f:SetFrameStrata(win:GetFrameStrata()) end
 	f:SetFrameLevel((win:GetFrameLevel() or 1) + 5)
@@ -555,8 +561,16 @@ function Card:Refresh()
 	self:Layout()
 end
 
+-- The Accord window moved or changed size: the detail window takes the side with room again.
+function Card:Replace()
+	if not (self.detached and self:IsShown()) then return end
+	self:Place()
+	self:Layout()
+end
+
 if ns.addon then
 	ns.addon.MemberCard = Card
+	if ns.Window and ns.Window.WhenMoved then ns.Window.WhenMoved(function() Card:Replace() end) end
 	if ns.Bus then
 		ns.Bus:On("ROSTER_SELECT", function(_, entry) Card:Show(entry) end)
 		ns.Bus:On("ROSTER_UPDATED", function() Card:Refresh() end)

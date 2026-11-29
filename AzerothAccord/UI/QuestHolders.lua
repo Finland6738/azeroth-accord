@@ -393,6 +393,12 @@ function Panel:Refresh()
 end
 
 if ns.QuestsView then ns.QuestsView:SetPanel(Panel) end
+-- beside the Accord window, it takes the side with room again when the window moved (UI/MemberCard.lua PlaceDetached)
+if ns.Window and ns.Window.WhenMoved then
+	ns.Window.WhenMoved(function()
+		if Panel.detached and Panel:IsShown() then Panel:Place() Panel:Layout() end
+	end)
+end
 
 if ns.addon then
 	ns.addon.QuestHolders = Panel
