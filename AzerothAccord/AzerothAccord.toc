@@ -93,6 +93,9 @@ Data\BingoGoals.lua
 Data\Bingo.lua
 Data\Quiz.lua
 Data\Santa.lua
+Data\TalentCode.lua
+Data\TalentShape.lua
+Data\Builds.lua
 Data\Digest.lua
 Data\GroupActivities.lua
 Data\Groups.lua

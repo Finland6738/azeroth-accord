@@ -259,6 +259,7 @@ Sync.OWN = {
 	{ kind = "bingo", field = "bg", bfield = "bgb", prefix = "*", blocks = 1 },       -- cards and bounties (M15.4)
 	{ kind = "quiz", field = "qz", bfield = "qzb", prefix = "?", blocks = 1 },        -- quiz results (M15.5)
 	{ kind = "santa", field = "ss", bfield = "ssb", prefix = "@", blocks = 1 },       -- the Secret Santa (M15.5)
+	{ kind = "builds", field = "bd", bfield = "bdb", prefix = "<", blocks = 1 },      -- the guild builds (M15.6)
 }
 local ownByKind, ownByField = {}, {}
 for _, k in ipairs(Sync.OWN) do ownByKind[k.kind], ownByField[k.field] = k, k end

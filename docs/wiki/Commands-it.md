@@ -39,6 +39,7 @@ Scrivili nella casella della chat. `/acc` funziona ovunque funzioni `/accord`.
 | `/accord backup` | Apre la card **Backup** della pagina Impostazioni: esporta i tuoi dati in un testo, o importali su un altro computer (vedi *Backup e ripristino* in [[Impostazioni|Settings-it]]) |
 | `/accord demo` | Riempie ogni vista con una **gilda inventata**, per provare l'addon senza gilda o per mostrarlo. Non si invia e non si salva nulla; scrivilo di nuovo per uscire (vedi [Modalità demo](#modalità-demo)) |
 | `/accord debug` | Apre un rapporto di diagnostica, già selezionato: premi Ctrl+C e incollalo in una segnalazione. Non contiene nomi di giocatori, gilde, BattleTag o Discord |
+| `/accord debug talents` | Mostra gli alberi dei talenti come li dà il tuo client (solo numeri, nessun nome), da copiare in una segnalazione sugli alberi delle [[Build di gilda|Guild-Builds-it]] *(M15.6, dalla `v0.15.0`)* |
 | `/accord help` | Elenca i comandi in chat |
 
 Una vista che non è ancora nella tua versione risponde "Questa parte arriva presto".

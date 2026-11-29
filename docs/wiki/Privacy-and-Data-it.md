@@ -78,6 +78,10 @@ Dalla `v0.15.0`, acceso finché tu o gli ufficiali non lo spegnete: l'avanzament
 
 Dalla `v0.15.0`, acceso finché tu o gli ufficiali non lo spegnete. La tua **risposta** a una domanda di un quiz va solo all'ufficiale che conduce il quiz, in whisper; il risultato di un quiz (i dieci nomi migliori con i loro punti) va a tutta la gilda per 90 giorni. I mazzi di domande degli ufficiali restano sul loro computer e nel loro backup. Per un **Secret Santa**, che ti sei iscritto e il tuo **desiderio** vanno a tutta la gilda; una **chiave** creata sul tuo computer va solo all'organizzatore, in whisper. L'estrazione si pubblica con ogni coppia sigillata con la chiave di chi regala, così solo tu sai a chi regali. La tua chiave resta sul tuo computer (e nel tuo backup) fino a 14 giorni dopo il giorno dei regali ([[Quiz e Secret Santa|Quiz-and-Secret-Santa-it]]).
 
+## Le build di gilda
+
+Dalla `v0.15.0`. Solo gli **ufficiali** scrivono le build: la classe, la spec, il contesto, un titolo, una nota e il codice della build vanno a tutta la gilda. Un membro non manda nulla. Gli alberi dei talenti si leggono dal tuo client e non si mandano mai ([[Build di gilda|Guild-Builds-it]]).
+
 ## Gli avvistamenti dei rari
 
 Dalla `v0.15.0`, solo se li accendi: il raro che vedi (nome, numero, classificazione), **il nome della zona**, vivo o morto e l'ora vanno in whisper al massimo a 25 compagni di gilda che li hanno accesi. Mai coordinate né un punto dentro la zona. Ciò che arriva resta due ore in memoria e non si salva ([[Avvistamenti dei rari|Rare-Sightings-it]]).

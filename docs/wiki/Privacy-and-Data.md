@@ -78,6 +78,10 @@ From `v0.15.0`, on unless you or the officers switch it off: your card's progres
 
 From `v0.15.0`, on unless you or the officers switch it off. Your **answer** to a quiz question goes only to the officer who runs the quiz, in a whisper; the result of a quiz (the ten best names with their points) goes to the whole guild for 90 days. The officers' decks of questions stay on their computer and in their backup. For a **Secret Santa**, that you joined and your **wish** go to the whole guild; a **key** made on your computer goes only to the organizer, in a whisper. The draw is published with each pair sealed with its giver's key, so only you learn whom you give to. Your key stays on your computer (and in your backup) until 14 days after the day of the presents ([[Quiz and Secret Santa|Quiz-and-Secret-Santa]]).
 
+## Guild builds
+
+From `v0.15.0`. Only **officers** write builds: the class, the spec, the context, a title, a note and the build code go to the whole guild. A member sends nothing. The talent trees are read from your client and never sent ([[Guild builds|Guild-Builds]]).
+
 ## Rare sightings
 
 From `v0.15.0`, only if you switch it on: the rare you see (name, number, classification), **the zone name**, alive or dead and the time go in whispers to at most 25 guildmates who also switched it on. Never coordinates or any place inside the zone. What arrives stays two hours in memory and is never saved ([[Rare sightings|Rare-Sightings]]).

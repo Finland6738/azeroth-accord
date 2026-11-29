@@ -76,7 +76,7 @@ The owner asked for them after an analysis of OneForAll, a WoW Forever addon who
   - Accord's own build code, read and written;
   - the tree shapes read from the client where the API allows it, else from the open source, built by a tool in `tools/` with its licence in the credits.
 - Done when:
-  - [ ] A code exported by Accord reads back to the same talents and the same text; a member cannot write a build.
+  - [x] A code exported by Accord reads back to the same talents and the same text; a member cannot write a build.
 
 ### M15.7 — Guild builds: view
 - Branch: `step/m15-7-builds-view`

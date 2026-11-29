@@ -1,0 +1,128 @@
+{
+ "_readme": "Invented sample for Tests/test_talent_shape.lua: not game data.",
+ "license": "CC-BY-4.0",
+ "attribution": "Invented sample",
+ "generated": "2026-11-29",
+ "talents": {
+  "Warrior": {
+   "icon": "x",
+   "trees": [
+    {
+     "name": "Fury",
+     "talents": [
+      {
+       "name": "F1",
+       "max": 5,
+       "row": 1,
+       "col": 2
+      },
+      {
+       "name": "F2",
+       "max": 5,
+       "row": 1,
+       "col": 3
+      },
+      {
+       "name": "F3",
+       "max": 5,
+       "row": 2,
+       "col": 2
+      },
+      {
+       "name": "F4",
+       "max": 2,
+       "row": 3,
+       "col": 1
+      },
+      {
+       "name": "F5",
+       "max": 1,
+       "row": 3,
+       "col": 3,
+       "req": "F2"
+      },
+      {
+       "name": "F6",
+       "max": 1,
+       "row": 5,
+       "col": 2
+      }
+     ]
+    },
+    {
+     "name": "Arms",
+     "talents": [
+      {
+       "name": "A1",
+       "max": 5,
+       "row": 1,
+       "col": 1
+      },
+      {
+       "name": "A2",
+       "max": 5,
+       "row": 1,
+       "col": 2
+      },
+      {
+       "name": "A3",
+       "max": 3,
+       "row": 2,
+       "col": 1
+      },
+      {
+       "name": "A4",
+       "max": 2,
+       "row": 2,
+       "col": 3
+      },
+      {
+       "name": "A5",
+       "max": 1,
+       "row": 3,
+       "col": 2,
+       "req": "A2"
+      },
+      {
+       "name": "A6",
+       "max": 5,
+       "row": 4,
+       "col": 2,
+       "req": "A5"
+      }
+     ]
+    },
+    {
+     "name": "Protection",
+     "talents": [
+      {
+       "name": "P1",
+       "max": 2,
+       "row": 1,
+       "col": 1
+      },
+      {
+       "name": "P2",
+       "max": 5,
+       "row": 1,
+       "col": 2
+      },
+      {
+       "name": "P3",
+       "max": 3,
+       "row": 2,
+       "col": 2,
+       "req": "P2"
+      },
+      {
+       "name": "P4",
+       "max": 5,
+       "row": 3,
+       "col": 4
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

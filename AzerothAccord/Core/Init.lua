@@ -90,8 +90,13 @@ function ACC:AddDebugSection(title, linesFn)
 	self.debugSections[#self.debugSections + 1] = { title = title, linesFn = linesFn }
 end
 
--- The report: in a copy box when the UI has one (Core/Diagnostics.lua + UI), else in the chat.
-function ACC:OnDebugCommand()
+-- The report: in a copy box when the UI has one (Core/Diagnostics.lua + UI), else in the chat. `/accord debug talents`
+-- shows instead the talent trees as the client gives them (numbers only, Data/TalentShape.lua, M15.6), with `community`.
+function ACC:OnDebugCommand(input)
+	local _, arg = self:GetArgs(input or "", 2)
+	if arg and arg:lower() == "talents" and ns.TalentShape and ns.Features and ns.Features.On("community") then
+		return ns.TalentShape.ShowSnapshot()
+	end
 	if ns.Diagnostics and ns.Diagnostics.Show then return ns.Diagnostics.Show() end
 	self:PrintDebug()
 end

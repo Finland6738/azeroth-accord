@@ -593,6 +593,18 @@ Store.SETS = {
 		rate = function(rec) return ns.Santa ~= nil and ns.Santa.Within(rec) end,                      -- SANTA-06
 		expires = function(rec, t) return ns.Santa ~= nil and ns.Santa.Expired(rec, t) end,
 	},
+	builds = {     -- the guild builds (Data/Builds.lua, M15.6, SPEC-19 §8.1): "T:<n>" a build, written by officers as the
+		feature = "community",                     -- handbook pages; its code is Accord's own (Data/TalentCode.lua)
+		active = function() return ns.Builds ~= nil and ns.Builds.Enabled() end,   -- the guild's and the player's switch
+		maxBytes = 768,
+		summary = "builds",                        -- a summary kind of its own: released clients compare the same (§10.2)
+		authority = function() return true end,    -- written and passed on only by officers (NET-12, BLD-01)
+		authorAny = true,                          -- any officer edits any build; it stays valid after its author was demoted
+		owner = function(rec) if not ns.Builds then return false end return ns.Builds.Owner(rec) end,     -- BLD-02
+		transition = function(held, rec) return ns.Builds.Transition(held, rec) end,                     -- BLD-03
+		rate = function(rec) return ns.Builds ~= nil and ns.Builds.Within(rec) end,                      -- BLD-04
+		expires = function(rec, t) return ns.Builds ~= nil and ns.Builds.Expired(rec, t) end,          -- 30 days removed
+	},
 	ocfg = {       -- the officers' choices (Data/Inactivity.lua, M8.3): id = "tiers", { tiers = { n1, n2, n3, n4 } }
 		maxBytes = 256,
 		officerTool = true,
@@ -603,7 +615,7 @@ Store.SETS = {
 		group = function() return "ocfg" end,
 	},
 }
-Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community", "legacy", "bingo", "quiz", "santa" }
+Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community", "legacy", "bingo", "quiz", "santa", "builds" }
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Storage

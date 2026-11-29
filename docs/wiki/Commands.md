@@ -39,6 +39,7 @@ Type them in the chat box. `/acc` works everywhere `/accord` does.
 | `/accord backup` | Opens the **Backup** card of the Settings page: export your own data to a text, or import it on another computer (see *Backup and restore* in [[Settings]]) |
 | `/accord demo` | Fills every view with an **invented guild**, to try the addon without a guild or to show it. Nothing is sent and nothing is saved; type it again to leave (see [Demo mode](#demo-mode)) |
 | `/accord debug` | Opens a diagnostic report, already selected: press Ctrl+C and paste it into a bug report. It contains no player, guild, BattleTag or Discord names |
+| `/accord debug talents` | Shows the talent trees as your client gives them (numbers only, no names), to copy into a bug report about the trees of [[Guild builds|Guild-Builds]] *(M15.6, from `v0.15.0`)* |
 | `/accord help` | Lists the commands in the chat |
 
 A view that is not in your version yet answers "This part is coming soon".

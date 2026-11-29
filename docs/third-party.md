@@ -64,6 +64,25 @@ comes from outside the repository (GPL-3.0):
 
 The pictures of `docs/specs/mockups/` (the wiki and README images) are drawings made by `tools/make_mockups.py` in a local browser: they show the glyphs of the fonts above (Outfit, JetBrains Mono and Orbitron, read from `AzerothAccord/Media/Fonts/`, SIL OFL 1.1), the addon's logo and the NEBULA logos (same permission as above). They contain no Blizzard art; the game's guild window in them is drawn in the theme with generic line icons. The comparison sheet also shows previews of Finland Dragon Credit Points (same owner, GPL-3.0).
 
+## Talent tree data (`Data/TalentTrees.lua`, not shipped yet)
+
+The shape of the talent trees (rows, columns, highest ranks, prerequisites) is read from the game client at run time
+(`Data/TalentShape.lua`, SPEC-19 §8.4). For the classes the client does not give, `tools/make_talent_trees.py` can turn a
+**local copy** of the [talentsforever.com](https://talentsforever.com) data (`data.json`, licence **CC BY 4.0**, stated on
+the site and in the file's `license` field, checked 2026-11-28; compatible with GPL-3.0) into a table:
+
+| What | |
+|---|---|
+| Source | talentsforever.com, `https://talentsforever.com/data.json`; the tool never downloads it |
+| Licence | **Creative Commons Attribution 4.0 International**; the tool refuses a file whose `license` is not `CC-BY-4.0` |
+| What ships | only the shape of each tree, in order of row and column; no name, description or icon of the game (they are Blizzard's and not covered by the data's licence) |
+| Changes | written by `tools/make_talent_trees.py` with the attribution, the address of the data, the licence and the changes in `Data/TalentTrees-LICENSE.txt` |
+| Credit | the About page shows "Talent tree data from talentsforever.com, CC BY 4.0" by itself when the table is loaded; never in the Builds page |
+
+**Status (M15.6):** the table is **not** in the package: no copy of the data was used, and the trees come only from the
+client. When it ships, this section says the date of the data and the file is listed in the TOC by the tool. Nothing is
+taken from any other addon.
+
 ## Game art
 
 No Blizzard artwork is copied into the repository. The addon uses the game's own textures and fonts only by name at run

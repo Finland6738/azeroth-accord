@@ -58,8 +58,18 @@ function About.Lines()
 		icons = L["ABOUT_ICONS"]:format(About.ICONS_LICENSE, About.ICONS_SOURCE),
 		license = L["ABOUT_LICENSE"]:format(About.LICENSE),
 		third = L["ABOUT_THIRD"],
+		talents = About.TalentData(),
 		disclaimer = L["ABOUT_DISCLAIMER"],
 	}
+end
+
+-- The credit of the talent tree data (SPEC-19 §8.4, SPEC-10 Q73): only when the package has the generated table
+-- (Data/TalentTrees.lua); its address appears here and in Data/TalentTrees-LICENSE.txt, never in the Builds page.
+-- locale-key: ABOUT_TALENT_DATA
+function About.TalentData()
+	local source = ns.TalentTrees and ns.TalentTrees.SOURCE
+	if type(source) ~= "table" or type(source.site) ~= "string" then return nil end
+	return L["ABOUT_TALENT_DATA"]:format(source.site, source.licence or "CC BY 4.0")
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -166,6 +176,7 @@ function About.Build(holder, f)
 	c2:Add(row, 12)
 	info.nebula, info.guild, info.permission = row.logo, row.guild, row.permission
 	info.icons = c2:Add(text(c2, "Body", "text-2", t.icons), 12)
+	if t.talents then info.talents = c2:Add(text(c2, "Body", "text-2", t.talents), 8) end
 
 	-- 3. the links, in copy boxes
 	local c3 = stackCard(page)
@@ -207,6 +218,7 @@ function About.PrintToChat()
 	ACC:Print(t.guild)
 	ACC:Print(t.permission)
 	ACC:Print(t.icons)
+	if t.talents then ACC:Print(t.talents) end
 	for _, link in ipairs(About.LINKS) do ACC:Print(L["ABOUT_LINK_" .. link.id:upper()] .. ": " .. link.url) end
 	ACC:Print(t.license)
 	ACC:Print(t.disclaimer)
