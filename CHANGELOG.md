@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- M17.2: **profession data tables**, behind the new switch `professions` (off until M17.7; it needs `econ`). The owner answered SPEC-10 Q87–Q94 on 2026-11-29: "Yes, all as proposed".
+  - `tools/make_prof_tables.py` builds `Data/ProfTables.lua` from a local shallow clone of **CMaNGOS Classic-DB** (GPL-3.0, commit `04bc476` of 2026-11-27), reading **only numeric columns**: no name or text of the game, which the client gives. The database is not committed.
+  - 11 tables, 31.5 KB, encoded like the recipe lists (varints in Base64): trainer recipes with their orange threshold and cost, the ranks, which trainers teach what, recipe items with their sources (vendor, limited stock, drop, world drop, quest), vendors, quests, where trainers and vendors stand, fishing areas and their fish, the densest places of each ore and herb and of skinnable creatures by level band.
+  - `Data/ProfTables-LICENSE.txt` carries Classic-DB's `LICENSE.md`, `COPYRIGHT.md` and README note (the Blizzard content is all rights reserved); `docs/third-party.md` lists every table with its licence; the About page names the source without an address while the switch is on.
+  - `Data/ProfData.lua` decodes a table only when a module asks and the switch is on; a damaged table answers nil and a reason, never an error. It also holds the CMaNGOS core rules (GPL-2.0-or-later, no code copied): gathering colour bands, skinning level, fishing chance.
+  - `tools/check_addon.py` checks the tables' licence, source and columns, that they hold no text, and that the file was not edited by hand (its first line is the SHA-256 of the rest).
+  - Not in Classic-DB, so left to data gathered in game (M17.3–M17.6): the yellow and green recipe thresholds, the required level of gathering nodes, Lockpicking, Camping, Merchant's Favor and the faction of trainers and vendors.
+
 ### Documentation
 
 - M17.1: **SPEC-21, professions assistant** ([docs/specs/SPEC-21-professions-assistant.md](docs/specs/SPEC-21-professions-assistant.md), in Italian), documentation only:

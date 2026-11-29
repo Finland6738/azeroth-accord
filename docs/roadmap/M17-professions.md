@@ -48,7 +48,7 @@ After an analysis of OneForAll (a WoW Forever addon), the owner decided:
   - new SPEC-10 questions for what is still open.
 - Done when:
   - [x] SPEC-21 is linked from the spec index; `tools/check_docs.py` passes.
-  - [ ] The data sources are an answered SPEC-10 question: **open**, SPEC-10 Q87–Q94, waiting for the owner. M17.2 cannot start before.
+  - [x] The data sources are an answered SPEC-10 question: SPEC-10 Q87–Q94, answered by the owner on 2026-11-29: "Yes, all as proposed".
 
   Written in [SPEC-21](../specs/SPEC-21-professions-assistant.md) (2026-11-29). The licence check found that **neither chosen source is plain GPL-3 for the game content**: CMaNGOS Classic-DB is GPL-3.0 but its `COPYRIGHT.md` says the Blizzard content in it is *all rights reserved* (fair use), and QuestieDB has no single licence (the doubt of Q79). The yellow and green recipe thresholds are in **no open source** (Skillet-Classic's table is scraped from Wowhead): the proposal takes the grey threshold from the client, the orange one from the trainer window, recipe tooltips or Classic-DB, and the yellow one from the colours observed in game, with a cautious estimate until seen. Camping and Merchant's Favor are in no source and not in the API dump: game data only (Q94). Nothing of the route is sent (no data set, no traffic).
 
@@ -59,7 +59,9 @@ After an analysis of OneForAll (a WoW Forever addon), the owner decided:
   - the tools that build the thresholds table and the gathering and Forever-skill tables from the approved sources, with each licence in `docs/third-party.md` and the credits;
   - the tables in `AzerothAccord/Data/`, as compact as the recipe encoding (`Recipes.Encode`).
 - Done when:
-  - [ ] The tables are rebuilt by the tools, not edited by hand; `tools/check_addon.py` checks they are listed with their licence.
+  - [x] The tables are rebuilt by the tools, not edited by hand; `tools/check_addon.py` checks they are listed with their licence.
+
+  Done on 2026-11-29: `tools/make_prof_tables.py` reads a local shallow clone of CMaNGOS Classic-DB (commit `04bc476`, 2026-11-27), only from numeric columns, and writes `Data/ProfTables.lua` (11 tables, 31.5 KB: trainer recipes, ranks, trainers, recipe items with their sources, vendors, quests, NPC places, fishing areas and fish, gathering nodes, skinning places) and `Data/ProfTables-LICENSE.txt`. `Data/ProfData.lua` decodes them lazily, only with the switch `professions` on (added, off, needs `econ`), and holds the rules of the CMaNGOS core. `tools/check_addon.py` checks the licence, the source, the absence of texts and the SHA-256 of the file. Not in Classic-DB, so from the game only: yellow and green thresholds, node levels, Lockpicking, Camping, Merchant's Favor, NPC faction.
 
 ## M17.3 — Route engine
 - Branch: `step/m17-3-route`

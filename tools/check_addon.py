@@ -4,7 +4,9 @@ Bindings.xml, and the locale tables.
 Adapted from Azeroth Guild Finder (tools/check_addon.py), same owner, GPL-3.0 (ADR 0018). The media checks (M6.9)
 come from Finland Dragon Credit Points: every media path the code uses exists, every file of Media/ is listed in
 docs/third-party.md and every font family has its OFL text. The icon atlas (M13.6) has the cells tools/make_icons.py
-builds, its Apache 2.0 text beside it and its licence entry in docs/third-party.md.
+builds, its Apache 2.0 text beside it and its licence entry in docs/third-party.md. The profession tables (M17.2) are
+the untouched output of tools/make_prof_tables.py, each with its licence, their licence notes beside them and their
+entry in docs/third-party.md.
 
 Locale rules (ADR 0015): every L["KEY"] used in the code has an English string in Locale/enUS.lua (AceLocale answers
 with the key itself for a missing one, which would hide the mistake), and Locale/itIT.lua has exactly the English keys
@@ -19,6 +21,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import make_icons  # noqa: E402  (the one list of the icons; the standard library only until it draws)
+import make_prof_tables  # noqa: E402  (the one list of the profession tables; the standard library only)
 ADDON = os.path.join(ROOT, "AzerothAccord")
 TOC = os.path.join(ADDON, "AzerothAccord.toc")
 INTERFACE = "16001"
@@ -160,6 +163,71 @@ def check_icons(problems):
                 problems.append(f"docs/third-party.md: the licence entry of the icons does not say {what!r}")
 
 
+def check_prof_tables(files, problems):
+    """The profession tables (M17.2; SPEC-21 §4.8): Data/ProfTables.lua is the untouched output of
+    tools/make_prof_tables.py (its first line is the SHA-256 of the rest), it has exactly the tool's tables, each with
+    its licence, and no text but the tool's own fields and Base64; its licence notes lie beside it; the TOC loads it
+    before Data/ProfData.lua; docs/third-party.md names the source, the commit, the licences and every table."""
+    table = os.path.join(ADDON, "Data", "ProfTables.lua")
+    licence = os.path.join(ADDON, "Data", "ProfTables-LICENSE.txt")
+    for path in (table, licence):
+        if not os.path.isfile(path):
+            problems.append(f"{os.path.relpath(path, ROOT)} is missing (tools/make_prof_tables.py writes it)")
+    if not os.path.isfile(table):
+        return
+    with open(table, encoding="utf-8") as f:
+        text = f.read()
+    if not make_prof_tables.body_hash_ok(text):
+        problems.append("Data/ProfTables.lua was changed by hand: rebuild it with tools/make_prof_tables.py")
+    commit = re.search(r'commit = "([0-9a-f]{40})"', text)
+    commit = commit.group(1) if commit else None
+    if not commit:
+        problems.append("Data/ProfTables.lua: the SOURCE has no commit of the source")
+    found = re.findall(r'^\t\t(\w+) = \{ cols = "([^"]*)", signed = "([^"]*)", rows = \d+, licence = "([^"]*)"', text,
+                       re.M)
+    if [name for name, *_ in found] != make_prof_tables.ORDER:
+        problems.append("Data/ProfTables.lua: the tables differ from TABLES of tools/make_prof_tables.py")
+    for name, cols, signed, lic in found:
+        if make_prof_tables.TABLES.get(name) != (cols, signed):
+            problems.append(f"Data/ProfTables.lua: the columns of `{name}` differ from tools/make_prof_tables.py")
+        if lic != make_prof_tables.LICENCE:
+            problems.append(f"Data/ProfTables.lua: the table `{name}` has no licence {make_prof_tables.LICENCE}")
+    allowed = {make_prof_tables.SOURCE_NAME, make_prof_tables.LICENCE, make_prof_tables.RULES_NAME,
+               make_prof_tables.RULES_LICENCE, commit or ""}
+    allowed |= {s for pair in make_prof_tables.TABLES.values() for s in pair}
+    for line in text.splitlines():
+        if line.startswith("--"):
+            continue
+        for s in re.findall(r'"([^"]*)"', line):
+            if s in allowed or re.fullmatch(r"\d{4}-\d{2}-\d{2}|unknown", s):
+                continue
+            if re.fullmatch(r'\t\t\t"[A-Za-z0-9+/=]+",', line):
+                continue
+            problems.append(f"Data/ProfTables.lua has a text that is not the tool's: {s[:40]!r} (only numbers and ids, Q87)")
+            break
+    if os.path.isfile(licence):
+        with open(licence, encoding="utf-8") as f:
+            notes = f.read()
+        for what in ("GNU GENERAL PUBLIC LICENSE", "Version 3", "Blizzard", "All rights reserved", commit or "commit"):
+            if what not in notes:
+                problems.append(f"Data/ProfTables-LICENSE.txt does not say {what!r}")
+    listed = [f.replace("/", "\\") for f in files]
+    if "Data\\ProfTables.lua" not in listed or "Data\\ProfData.lua" not in listed or \
+            listed.index("Data\\ProfTables.lua") > listed.index("Data\\ProfData.lua"):
+        problems.append("the TOC must load Data\\ProfTables.lua before Data\\ProfData.lua")
+    third = os.path.join(ROOT, "docs", "third-party.md")
+    if os.path.isfile(third):
+        with open(third, encoding="utf-8") as f:
+            notices = f.read()
+        for what in ("Data/ProfTables.lua", make_prof_tables.SOURCE_NAME, make_prof_tables.REPOSITORY,
+                     make_prof_tables.LICENCE, make_prof_tables.RULES_LICENCE, commit or "commit"):
+            if what not in notices:
+                problems.append(f"docs/third-party.md: the licence entry of the profession tables does not say {what!r}")
+        for name in make_prof_tables.ORDER:
+            if f"`{name}`" not in notices:
+                problems.append(f"docs/third-party.md does not list the profession table `{name}` with its licence")
+
+
 def check_embeds(embeds, problems):
     base = os.path.dirname(embeds)
     with open(embeds, encoding="utf-8") as f:
@@ -255,6 +323,7 @@ def check(problems):
     check_media(problems)
     check_asset_sizes(problems)
     check_icons(problems)
+    check_prof_tables(files, problems)
     if not (meta.get("IconTexture") or "").lower().endswith("media\\logo_64"):
         problems.append("TOC ## IconTexture must be the addon's logo (Interface\\AddOns\\AzerothAccord\\Media\\logo_64, M6.9)")
 

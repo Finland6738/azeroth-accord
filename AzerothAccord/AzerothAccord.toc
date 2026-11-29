@@ -78,6 +78,8 @@ Data\Prices.lua
 Data\Orders.lua
 Data\Wishlist.lua
 Data\Shopping.lua
+Data\ProfTables.lua
+Data\ProfData.lua
 Data\Demand.lua
 Data\Board.lua
 Data\Auction.lua

@@ -59,6 +59,7 @@ function About.Lines()
 		license = L["ABOUT_LICENSE"]:format(About.LICENSE),
 		third = L["ABOUT_THIRD"],
 		talents = About.TalentData(),
+		profData = About.ProfessionData(),
 		disclaimer = L["ABOUT_DISCLAIMER"],
 	}
 end
@@ -70,6 +71,17 @@ function About.TalentData()
 	local source = ns.TalentTrees and ns.TalentTrees.SOURCE
 	if type(source) ~= "table" or type(source.site) ~= "string" then return nil end
 	return L["ABOUT_TALENT_DATA"]:format(source.site, source.licence or "CC BY 4.0")
+end
+
+-- The credit of the profession tables (M17.2; SPEC-21 §4.8, SPEC-10 Q87): only while `professions` is on and the package
+-- has Data/ProfTables.lua; no address (PRF-01): it is in Data/ProfTables-LICENSE.txt and docs/third-party.md.
+-- locale-key: ABOUT_PROF_DATA
+function About.ProfessionData()
+	if not (ns.Features and ns.Features.On("professions")) then return nil end
+	local source = ns.ProfData and ns.ProfData.Source()
+	if type(source) ~= "table" or type(source.name) ~= "string" then return nil end
+	return L["ABOUT_PROF_DATA"]:format(source.name, source.licence or "GPL-3.0", source.rules or "CMaNGOS core",
+		source.rulesLicence or "GPL-2.0-or-later")
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -177,6 +189,7 @@ function About.Build(holder, f)
 	info.nebula, info.guild, info.permission = row.logo, row.guild, row.permission
 	info.icons = c2:Add(text(c2, "Body", "text-2", t.icons), 12)
 	if t.talents then info.talents = c2:Add(text(c2, "Body", "text-2", t.talents), 8) end
+	if t.profData then info.profData = c2:Add(text(c2, "Body", "text-2", t.profData), 8) end
 
 	-- 3. the links, in copy boxes
 	local c3 = stackCard(page)
@@ -219,6 +232,7 @@ function About.PrintToChat()
 	ACC:Print(t.permission)
 	ACC:Print(t.icons)
 	if t.talents then ACC:Print(t.talents) end
+	if t.profData then ACC:Print(t.profData) end
 	for _, link in ipairs(About.LINKS) do ACC:Print(L["ABOUT_LINK_" .. link.id:upper()] .. ": " .. link.url) end
 	ACC:Print(t.license)
 	ACC:Print(t.disclaimer)

@@ -66,6 +66,11 @@
 --          the quest titles from the game (M16.3), the Quests page of Groups and `/accord quests` (M16.4) and the step that
 --          follows (the holders panel, M16.5). It turns on no other switch. Off: the quest log is not read, and nothing of
 --          it is written, accepted, sent or shown. On since M16.6.
+--   professions the M17 features (docs/roadmap/M17-professions.md, SPEC-21): the profession tables (M17.2:
+--          Data/ProfTables.lua generated from CMaNGOS Classic-DB, read by Data/ProfData.lua) and the steps that follow (the
+--          route engine, the Levelling page and `/accord level`, the tracker and Create, the gathering pages). It needs
+--          `econ` (Features.REQUIRES): the owned counts, the prices and the shopping list are of M13. Off: nothing of it
+--          is shown, read, written or sent, and the tables are not decoded. Off until M17.7.
 --   memberRecipes  one member's own recipe list in the Professions view (SPEC-06 §2.1). Off since 2026-11-27 (owner): a
 --          click on a member's profession shows the guild's recipes of that profession instead, and a crafter's row
 --          opens nothing. The code and its tests stay (the tests switch it on).
@@ -73,7 +78,7 @@ local ADDON_NAME, ns = ...
 local ipairs = ipairs
 ns = ns or {}
 local Features = { season = true, raid = true, actions = true, groups = true, census = true, recruit = true, econ = true,
-	bulletin = true, auctions = true, community = true, quests = true,
+	bulletin = true, auctions = true, community = true, quests = true, professions = false,
 	memberRecipes = false }
 ns.Features, ns.modules = Features, ns.modules or {}
 ns.modules.Features = Features
@@ -82,8 +87,9 @@ ns.modules.Features = Features
 local IMPLIES = { season = { "raid" } }
 Features.IMPLIES = IMPLIES
 
--- A switch that is on only while other ones are: the auctions are part of the board of M13.
-local REQUIRES = { auctions = { "econ" } }
+-- A switch that is on only while other ones are: the auctions are part of the board of M13, the professions assistant
+-- counts with the inventory, the prices and the shopping list of M13.
+local REQUIRES = { auctions = { "econ" }, professions = { "econ" } }
 Features.REQUIRES = REQUIRES
 
 -- True while the switch `name` is on (or a switch that implies it) and the switches it requires are; false for a name

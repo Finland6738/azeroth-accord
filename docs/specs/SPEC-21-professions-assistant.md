@@ -2,7 +2,7 @@
 
 Specifica della milestone M17 ([roadmap](../roadmap/M17-professions.md)): un assistente che porta **ogni professione da 1 a 300 dentro Accord**. Per ogni tratto dice che cosa creare (o dove raccogliere) e i materiali come **posseduti/necessari**; una piccola finestra mobile, il **tracker**, segue il giocatore mentre crea, con un pulsante **Create**. Le decisioni del proprietario sono del 2026-11-27 (il disegno) e del 2026-11-28 (le fonti dei dati e "mai attraverso altri addon"). Ogni sezione dice il passo che la realizza (M17.2–M17.6; M17.7 è la prova e il rilascio `v0.17.0`). Le scelte ancora aperte sono in [SPEC-10](SPEC-10-risks-open-questions.md) (R35–R39, Q87–Q98), ognuna con una proposta.
 
-**Le fonti dei dati non sono decise.** Il proprietario ha scelto CMaNGOS per gli allenatori e QuestieDB Forever per la provenienza delle ricette (2026-11-28). Il controllo di M17.1 (§4) dice che **nessuna delle due è solo GPL-3** per il contenuto del gioco, e che le soglie gialla e verde delle ricette non sono in nessuna fonte aperta. Le domande Q87–Q94 vanno risposte **prima di M17.2**: senza le risposte M17.2 non costruisce nessuna tabella.
+**Le fonti dei dati sono decise.** Il proprietario aveva scelto CMaNGOS per gli allenatori e QuestieDB Forever per la provenienza delle ricette (2026-11-28). Il controllo di M17.1 (§4) ha detto che **nessuna delle due è solo GPL-3** per il contenuto del gioco, e che le soglie gialla e verde delle ricette non sono in nessuna fonte aperta. Il proprietario ha risposto a Q87–Q94 il 2026-11-29: **"Yes, all as proposed"**. Quindi Classic-DB solo per numeri e id, niente da QuestieDB, e il resto dal gioco; M17.2 ha costruito le tabelle (§4.9).
 
 **Criterio di uscita** (M17.7, nel gioco): un giocatore apre la finestra di una professione di creazione e vede il tratto attuale del percorso e i suoi materiali come posseduti/necessari, contando borse, banca e un alt. Crea fino al livello successivo e l'assistente passa da solo al tratto dopo. I materiali che mancano vanno alla lista della spesa (M13.4) con un clic.
 
@@ -40,6 +40,7 @@ Spento: non si vede nulla di M17 (né la pagina *Levelling*, né il tracker, né
 | `tools/make_prof_tables.py` | lo strumento che costruisce le tabelle da una copia **locale** delle fonti approvate (non scarica nulla, come `tools/make_talent_trees.py`); scrive la fonte, il commit e la licenza in testa a ogni tabella | M17.2 |
 | `Data/ProfTables.lua` | le tabelle generate (§4), compatte come la codifica delle ricette (`Recipes.Encode`) | M17.2 |
 | `Data/ProfTables-LICENSE.txt` | le licenze e le note delle fonti, copiate dallo strumento | M17.2 |
+| `Data/ProfData.lua` | il lettore delle tabelle (decodifica pigra, solo con `professions` acceso; nil e un motivo per una tabella rovinata) e le regole del core CMaNGOS (fasce della raccolta, livello per scuoiare, probabilità della pesca) | M17.2 |
 | `Data/ProfSkills.lua` | le abilità del personaggio da `C_SkillInfo` (§3.1), l'elenco delle professioni di §5, gli eventi | M17.3 |
 | `Data/SkillThresholds.lua` | le soglie di ogni ricetta: dal client, dalla tabella, dai colori osservati (§4.2) | M17.3 |
 | `Data/ProfRoute.lua` | il motore del percorso e *best recipe now* (§6) | M17.3 |
@@ -113,22 +114,22 @@ Controllate il 2026-11-29 sul dump `1.60.1` build 70170 (`../WoW-Addons/docs/api
 - **Le fasce della raccolta**: il livello richiesto dei nodi (minerali, erbe), dove sono, il livello delle zone per la pesca, le casse per Lockpicking.
 - **Camping e Merchant's Favor**, abilità di Forever: il dump non le conosce (non c'è nessun nome né funzione; `PLAYER_CAMPING` è l'uscita dal gioco). Il client le elenca solo tra le abilità di `C_SkillInfo`.
 
-## 4. Le fonti dei dati e le licenze (M17.2, da decidere)
+## 4. Le fonti dei dati e le licenze (M17.2)
 
 ### 4.1 Le fonti controllate il 2026-11-29
 
 Le licenze sono state lette dai repository pubblici (file di licenza, README, note sul copyright) il 2026-11-29.
 
-| Fonte | Licenza dichiarata | Note | Esito proposto |
+| Fonte | Licenza dichiarata | Note | Esito (proprietario, 2026-11-29: come proposto) |
 |---|---|---|---|
 | **CMaNGOS Classic-DB** (`cmangos/classic-db`: il database del contenuto per `mangos-classic`, patch 1.12, build 5875–6141) | **GPL-3.0** (`LICENSE.md`, che deve accompagnare ogni copia) | il README e `COPYRIGHT.md` dicono che il database **contiene materiale protetto che non è sotto la GPL-3**: il contenuto di World of Warcraft è di Blizzard, *tutti i diritti riservati*; CMaNGOS dichiara un *fair use* non commerciale e che quel materiale "non si può modificare o alterare" senza il permesso di Blizzard. È per la 1.12, non per Forever (R36) | **sì, solo numeri e id** (Q87): costi, livelli richiesti, id di ricette, oggetti, PNG e missioni, coordinate; **nessun testo** (nomi, commenti, le tabelle `locales`) |
 | **CMaNGOS core** (`cmangos/mangos-classic`) | **GPL-2.0 o successiva** (intestazione dei file sorgente), quindi compatibile con la GPL-3 | contiene le **regole** del gioco come le emula: la probabilità di un aumento per colore (`Player::SkillGainChance`, `UpdateCraftSkill`: verde = metà tra giallo e grigio), le fasce della raccolta (`UpdateGatherSkill`: giallo +25, verde +50, grigio +100 dal livello richiesto), il livello richiesto per scuoiare (`SpellEffects.cpp`: livello < 10 → 1, < 20 → (livello − 10) × 10, altrimenti livello × 5) | **sì, come regole scritte nel codice di Accord**, con il credito; nessun codice copiato |
-| **QuestieDB Forever** (`Questie/QuestieDB`, cartella `data/Forever`: oggetti con `vendors`, `npcDrops`, `objectDrops`, `questRewards`; PNG con le zone) | **nessuna licenza unica** (GitHub: *NOASSERTION*): `LICENSE.md` dice che il contenuto storico importato da Questie non ha mai avuto una licenza chiara, "in caso di dubbio" è *tutti i diritti riservati*; il gruppo di Questie accetta copie alle condizioni della GPL-3 ma non può prometterlo per tutti i contributori | è la stessa fonte e lo stesso dubbio di SPEC-10 Q79, dove il proprietario ha scelto i dati del gioco; ha dati **di Forever**, che Classic-DB non ha; alcune correzioni citano Wowhead | **no**, salvo che il proprietario accetti il dubbio per la provenienza delle ricette (Q89) |
+| **QuestieDB Forever** (`Questie/QuestieDB`, cartella `data/Forever`: oggetti con `vendors`, `npcDrops`, `objectDrops`, `questRewards`; PNG con le zone) | **nessuna licenza unica** (GitHub: *NOASSERTION*): `LICENSE.md` dice che il contenuto storico importato da Questie non ha mai avuto una licenza chiara, "in caso di dubbio" è *tutti i diritti riservati*; il gruppo di Questie accetta copie alle condizioni della GPL-3 ma non può prometterlo per tutti i contributori | è la stessa fonte e lo stesso dubbio di SPEC-10 Q79, dove il proprietario ha scelto i dati del gioco; ha dati **di Forever**, che Classic-DB non ha; alcune correzioni citano Wowhead | **no** (Q89) |
 | **Skillet-Classic** (`b-morgan/Skillet-Classic`, `SkillLevelData*.lua`) | GPL-3.0 | le soglie arancione/gialla/verde/grigia ci sono, ma vengono da uno script che **legge Wowhead** (`ScrapeWowhead.js`): dati di Wowhead | **no** (PRF-05) |
 | Guide di siti (percorsi 1–300) | nessuna | tutti i diritti riservati | **no** (PRF-02) |
 | I file del client (DBC: `SkillLineAbility`, `Lock`, `FactionTemplate`) | di Blizzard | Accord non li legge né li distribuisce, nemmeno estratti da altri | **no** |
 
-**Che cosa si prende da Classic-DB, se Q87 è sì**: solo colonne di numeri e id. Lo strumento legge una copia locale del dump (`Full_DB`, il percorso in `tools/local.ini`), annota il commit, e scrive `Data/ProfTables.lua` con la fonte e il commit in testa; `Data/ProfTables-LICENSE.txt` ha `LICENSE.md` e `COPYRIGHT.md` di Classic-DB e la nota che Accord prende solo fatti numerici. I nomi si leggono dal client a ogni uso (PRF-04): una riga il cui id il client non conosce non si mostra.
+**Che cosa si prende da Classic-DB** (Q87, sì): solo colonne di numeri e id. Lo strumento legge una copia locale (un `git clone` superficiale fuori dal repository, passato con `--source`; il dump `Full_DB/*.sql.gz` si legge compresso), annota il commit, e scrive `Data/ProfTables.lua` con la fonte e il commit in testa; `Data/ProfTables-LICENSE.txt` ha `LICENSE.md` e `COPYRIGHT.md` di Classic-DB e la nota che Accord prende solo fatti numerici. I nomi si leggono dal client a ogni uso (PRF-04): una riga il cui id il client non conosce non si mostra.
 
 Le sezioni che seguono dicono, tabella per tabella, la fonte candidata, che cosa si raccoglie nel gioco e che cosa resta fuori. Ogni tabella ha una domanda di SPEC-10.
 
@@ -157,7 +158,7 @@ Che cosa la pagina dice accanto a una ricetta che il giocatore non ha: *Trainer*
 
 In tutte le opzioni ciò che il gioco ha mostrato vince (PRF-04).
 
-**Fazione.** La fazione di un PNG in Classic-DB è un id di `FactionTemplate` del client, che Accord non ha: lo strumento non sa dire se un allenatore è dell'Alleanza o dell'Orda. Proposta: un luogo si mostra con la fazione solo se il gioco l'ha vista (l'allenatore aperto); gli altri con *Either faction*, e prima quelli della zona del giocatore. M17.2 misura se la fazione si ricava da dati numerici di Classic-DB senza una lista scritta a mano.
+**Fazione.** La fazione di un PNG in Classic-DB è un id di `FactionTemplate` del client, che Accord non ha: lo strumento non sa dire se un allenatore è dell'Alleanza o dell'Orda. Proposta: un luogo si mostra con la fazione solo se il gioco l'ha vista (l'allenatore aperto); gli altri con *Either faction*, e prima quelli della zona del giocatore. Misurato in M17.2: **non si ricava**. `creature_template.Faction` è un id di `FactionTemplate`, e senza quel file del client nessun altro numero di Classic-DB dice la fazione; una lista scritta a mano resta fuori. Le tabelle non hanno fazione.
 
 ### 4.4 Gli allenatori e i costi (Q90)
 
@@ -172,13 +173,13 @@ In tutte le opzioni ciò che il gioco ha mostrato vince (PRF-04).
 | Le fasce di colore | **regola** di CMaNGOS core: dal livello richiesto `L`, arancione fino a `L` + 25, gialla fino a `L` + 50, verde fino a `L` + 100, poi grigia |
 | Il livello richiesto di un nodo (minerale, erba) | **raccolta nel gioco**: Classic-DB non lo ha (sta nel file `Lock` del client). Accord legge il tooltip del nodo al passaggio del mouse e il messaggio d'errore di un tentativo con un livello troppo basso, con le stringhe globali del client **[verificare]**; un nodo raccolto dice che il suo livello è ≤ quello del giocatore. Tiene il livello per nome del nodo in `account.prof.nodes` |
 | Il livello richiesto per scuoiare | **regola** di CMaNGOS core, dal livello della creatura |
-| Dove sono i nodi e le creature da scuoiare | **Classic-DB**, se Q87 è sì: le posizioni di `gameobject` (per tipo di nodo) e di `creature` con `SkinningLootId` (per fascia di livello); lo strumento le raggruppa per luogo e tiene i 5 luoghi più fitti per tipo, come (mappa, x, y, quanti); il client dà il nome della zona |
+| Dove sono i nodi e le creature da scuoiare | **Classic-DB** (Q91): le posizioni di `gameobject` (per oggetto raccolto, sui due continenti) e di `creature` con `SkinningLootId` (per fascia di livello); lo strumento le raggruppa per luogo e tiene i 5 luoghi più fitti per tipo, come (mappa, x, y, quanti); il client dà il nome della zona |
 
 Mining comprende anche la **fusione** (*Smelting*), che si fa nella finestra di una professione: per quella vale "best recipe now" dai colori (§6.5), senza un percorso suo.
 
 ### 4.6 Pesca e Lockpicking (Q92, Q93)
 
-- **Fishing**: Classic-DB `skill_fishing_base_level` (id dell'area → livello minimo per pescare senza perdere la presa) e `fishing_loot_template` (area → pesci), da confermare su una copia locale in M17.2. Il nome dell'area dal client (`C_Map.GetAreaInfo`, **[verificare]** che gli id coincidano, R38). Le fasce di colore della pesca non sono quelle della raccolta: la pagina mostra il livello minimo di ogni zona e le zone adatte al livello del giocatore.
+- **Fishing**: Classic-DB `skill_fishing_base_level` (id dell'area → livello minimo per pescare senza perdere la presa) e `fishing_loot_template` (area → pesci), confermati sulla copia locale in M17.2 (§4.9). La regola del core (`GameObject::Use`): sotto il livello base nulla, poi probabilità = livello − base + 5, presa sicura da base + 95; il livello base può essere negativo. Il nome dell'area dal client (`C_Map.GetAreaInfo`, **[verificare]** che gli id coincidano, R38). Le fasce di colore della pesca non sono quelle della raccolta: la pagina mostra il livello minimo di ogni zona e le zone adatte al livello del giocatore.
 - **Fishing + Cooking** (proprietario): nel percorso di Cooking, un'opzione che usa solo le ricette di pesce i cui pesci il giocatore può pescare al suo livello, e dice dove (da `fishing_loot_template`).
 - **Lockpicking**: le casse e i forzieri hanno un `lockid` in Classic-DB, ma il livello richiesto sta nel file `Lock` del client. Proposta: **raccolta nel gioco**: le casse che l'account ha visto (borse, banca, posta, bottino) con il livello richiesto letto dal loro tooltip (`ITEM_MIN_SKILL`), e il livello del giocatore. Nessuna tabella.
 
@@ -190,11 +191,31 @@ Abilità di Forever: non sono in Classic-DB (la 1.12 non le ha), non sono nel du
 - un registro locale di **che cosa ha preceduto ogni aumento** (`account.prof.skillLog`): l'incantesimo lanciato negli ultimi 10 secondi (`UNIT_SPELLCAST_SUCCEEDED`), il tipo di finestra aperta (`PLAYER_INTERACTION_MANAGER_FRAME_SHOW`, per esempio un mercante), la zona; la pagina lo mostra come *What raised it for you*;
 - gli id di queste abilità si fissano in M17.6 dal `/accord debug` del proprietario (che elenca ogni abilità con il suo id), non dal nome, che cambia con la lingua.
 
-Il proprietario gioca Forever: Q94 gli chiede come salgono queste abilità e se vuole scrivere lui il testo della loro progressione (un testo suo, non copiato), che Accord mostra nella pagina.
+Il proprietario ha risposto "come proposto" (Q94, 2026-11-29) e per ora non ha dato un testo della progressione: se lo darà (un testo suo, non copiato), Accord lo mostrerà nella pagina.
 
 ### 4.8 Crediti
 
-Per ogni fonte approvata: una riga in `docs/third-party.md` (fonte, commit, licenza, che cosa si prende), il testo delle licenze in `Data/ProfTables-LICENSE.txt` e il nome nella pagina *About* (per esempio "CMaNGOS Classic-DB (GPL-3.0) and CMaNGOS rules (GPL-2.0-or-later)"), **senza indirizzi** (PRF-01): gli indirizzi stanno nei file di licenza e nella documentazione del repository, non nel gioco. `tools/check_addon.py` controlla che ogni tabella di `Data/ProfTables.lua` abbia la sua licenza (criterio di M17.2).
+Per ogni fonte approvata: una riga in `docs/third-party.md` (fonte, commit, licenza, che cosa si prende), il testo delle licenze in `Data/ProfTables-LICENSE.txt` e il nome nella pagina *About*, solo con `professions` acceso ("Profession data from CMaNGOS Classic-DB (GPL-3.0); rules after CMaNGOS core (mangos-classic), GPL-2.0-or-later (only numbers and ids)."), **senza indirizzi** (PRF-01): gli indirizzi stanno nei file di licenza e nella documentazione del repository, non nel gioco. `tools/check_addon.py` controlla che ogni tabella di `Data/ProfTables.lua` abbia la sua licenza (criterio di M17.2), che le tabelle siano quelle dello strumento, che il file non abbia testi (solo i campi dello strumento e Base64) e che non sia stato toccato a mano: la prima riga è lo SHA-256 del resto, e il controllo lo ricalcola.
+
+### 4.9 Le tabelle costruite (M17.2)
+
+`tools/make_prof_tables.py --source <copia di classic-db> --date <data del commit>` dal commit `04bc47631b680b99cdfeee88488dafb5e871c207` (2026-11-27) di Classic-DB; `--check` rifà le tabelle e dice se differiscono (stessa copia, stesso file). Il parser lascia cadere ogni valore tra virgolette mentre legge, e una colonna che non è numerica non si può chiedere: nessun testo arriva alle tabelle. Ogni tabella è un elenco di righe di numeri interi, la prima colonna crescente (differenze), le colonne con segno a zigzag, ogni valore un varint, i byte in Base64, come `Recipes.Encode`.
+
+| Tabella | Colonne | Righe | Byte | Uso |
+|---|---|---|---|---|
+| `trainer` | spell, skill, req, cost, level | 422 | 3214 | le ricette degli allenatori: la ricetta (non l'incantesimo "impara" dell'allenatore), il livello richiesto più basso (arancione), il costo e il livello del personaggio più bassi (§4.2, §4.4) |
+| `rank` | skill, max, req, level, cost, spell | 43 | 385 | i ranghi (*Apprentice* … *Artisan*): quelli dei libri e delle missioni (per esempio *Expert* di Cooking e First Aid) sono in `item` o mancano (§6.2) |
+| `trainerNpc` | npc, skill | 252 | 788 | quali allenatori insegnano una professione |
+| `item` | item, spell, skill, req, src | 822 | 6962 | gli oggetti ricetta: la ricetta, il livello richiesto (arancione), la provenienza a bit (1 mercante, 2 scorta limitata, 4 bottino, 8 bottino del mondo, oltre 10 creature; 16 missione) |
+| `vendor` | item, npc, limited | 594 | 2420 | i mercanti di un oggetto ricetta |
+| `quest` | item, quest | 74 | 234 | le missioni che lo danno |
+| `npc` | npc, map, x, y | 464 | 2928 | dove sta un allenatore o un mercante (il primo punto di comparsa), in iarde del mondo |
+| `fishing` | area, base | 57 | 155 | il livello base della pesca di un'area o sotto-area |
+| `fish` | area, item | 452 | 1352 | i pesci di un'area che una ricetta usa e che nessun incantesimo crea (Fishing + Cooking) |
+| `node` | item, skill, map, x, y, count | 175 | 1627 | vene ed erbe per oggetto raccolto, i 5 luoghi più fitti in quadrati di 250 iarde, sui due continenti |
+| `skin` | band, map, x, y, count | 65 | 464 | le creature da scuoiare per fascia di 5 livelli, i 5 luoghi più fitti |
+
+Il file è di 31,5 KB e si decodifica solo quando un modulo chiede una tabella, con `professions` acceso. Come lo strumento riconosce i nodi senza i file del client: un'**erba** è un oggetto di commercio della sottoclasse delle erbe; un **minerale** è un materiale degli incantesimi di fusione, cioè di quelli che vogliono lo stesso fuoco degli incantesimi di fusione insegnati dagli allenatori di Mining (così c'è anche *Smelt Copper*, che si impara con l'abilità), tolti i lingotti (creati da un incantesimo). Restano fuori i minerali che nessuna fusione usa (per esempio l'Incendicite) e i nodi dentro le istanze: per quelli valgono i dati raccolti nel gioco (M17.6). Classic-DB **non** ha, e viene solo dal gioco: le soglie gialla e verde, il livello richiesto dei nodi, Lockpicking, Camping e Merchant's Favor, la fazione dei PNG (§4.3).
 
 ## 5. Le professioni
 
@@ -325,7 +346,7 @@ Nessuna di queste parti mostra un indirizzo né una mappa con coordinate (PRF-01
 
 | Passo | File | Casi |
 |---|---|---|
-| M17.2 | `Tests/test_prof_tables.lua`, `tools/check_addon.py` | le tabelle si decodificano; ogni tabella ha fonte, commit e licenza; nessun testo del gioco nelle tabelle (solo numeri e id); lo strumento rifà le stesse tabelle dalla stessa copia; nessuna riga da Wowhead |
+| M17.2 | `Tests/test_prof_tables.lua`, `tools/check_addon.py`, `tools/make_prof_tables.py --check` | le tabelle si decodificano nelle righe dello strumento; ogni tabella ha fonte, commit e licenza; nessun testo del gioco nelle tabelle (solo numeri e id); una tabella rovinata dà nil e un motivo, mai un errore; spento (o con `econ` spento) non si decodifica nulla; i lettori (allenatori, ranghi, oggetti ricetta, provenienza, luoghi, pesca, nodi, scuoiatura); le regole del core; il credito in *About* senza indirizzo; lo strumento rifà le stesse tabelle dalla stessa copia; il file non è toccato a mano; nessuna riga da Wowhead né da QuestieDB |
 | M17.3 | `Tests/test_prof_route.lua`, `Tests/test_features.lua` | il percorso di una professione finta arriva a 300 solo con ricette che le soglie permettono (criterio di M17.3); un aumento passa al tratto dopo, senza vista aperta; arancione e gialla secondo §6.3; i posseduti consumati nell'ordine; senza prezzi il criterio di riserva; i ranghi e il livello del personaggio; le osservazioni stringono le soglie e la stima resta nei limiti; *best recipe now*; Fishing + Cooking; le chiamate vietate di §3.1 fanno fallire il test; `professions` spento e `econ` spento |
 | M17.4 | `Tests/test_levelling.lua`, `Tests/test_ui_m3.lua` | posseduti/necessari uguali ai conteggi di M13.4 (criterio di M17.4); la banca di gilda a parte; *Missing to the shopping list* porta i mancanti nella lista; la pagina nei tre temi; la demo |
 | M17.5 | `Tests/test_prof_tracker.lua` | il tracker passa al tratto dopo al livello successivo; *Create* con la chiamata che riesce, che manca, che dà errore e bloccata: mai un errore, il ripiego sceglie la ricetta (criterio di M17.5); Maiusc; spento in combattimento; il posto ricordato; il tracker si mostra senza la finestra di Accord aperta |

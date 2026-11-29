@@ -83,6 +83,43 @@ the site and in the file's `license` field, checked 2026-11-28; compatible with 
 client. When it ships, this section says the date of the data and the file is listed in the TOC by the tool. Nothing is
 taken from any other addon.
 
+## Profession tables (`Data/ProfTables.lua`, M17.2)
+
+The profession assistant (SPEC-21) asks the client first. For what the client does not give, `tools/make_prof_tables.py`
+builds tables from a **local copy** of CMaNGOS Classic-DB (a shallow `git clone` outside the repository); the database
+itself is not in the repository nor in the package. The owner approved the source and the way to use it on 2026-11-29
+(SPEC-10 Q87–Q94: "as proposed").
+
+| What | |
+|---|---|
+| Source | **CMaNGOS Classic-DB**, the content database of mangos-classic for patch 1.12: [cmangos/classic-db](https://github.com/cmangos/classic-db), commit `04bc47631b680b99cdfeee88488dafb5e871c207` (2026-11-27), file `Full_DB/ClassicDB_1_12_1_z2815.sql.gz` |
+| Licence | **GPL-3.0** (its `LICENSE.md`, copied whole into `Data/ProfTables-LICENSE.txt`, as its README asks). Its README and `COPYRIGHT.md` say that the World of Warcraft content in it is Blizzard's, *all rights reserved*, used by CMaNGOS as fair use: both are copied into the same file |
+| What ships | **only numbers and ids** from numeric columns: no name, comment, text or locale table (the client gives every name) |
+| Rules | the gathering bands, the skinning level and the fishing chance are written in `Data/ProfData.lua` after the **CMaNGOS core** (mangos-classic, **GPL-2.0-or-later**, compatible with GPL-3.0); no code copied |
+| Changes | rows selected, aggregated and encoded (varints in Base64, like `Recipes.Encode`); the first line of the file is the SHA-256 of the rest, which `tools/check_addon.py` recomputes |
+| Credit | the About page, only while the switch `professions` is on: "Profession data from CMaNGOS Classic-DB (GPL-3.0); rules after CMaNGOS core (mangos-classic), GPL-2.0-or-later (only numbers and ids).", without an address |
+
+The tables, all under **GPL-3.0** (Classic-DB), built on 2026-11-29:
+
+| Table | Columns | From | Rows | Bytes |
+|---|---|---|---|---|
+| `trainer` | spell, skill, req, cost, level | `npc_trainer`, `npc_trainer_template`, `creature_template`, `spell_template` (the recipe a trainer's "learn" spell teaches) | 422 | 3214 |
+| `rank` | skill, max, req, level, cost, spell | the same (the spells that set a profession's step) | 43 | 385 |
+| `trainerNpc` | npc, skill | the same | 252 | 788 |
+| `item` | item, spell, skill, req, src | `item_template` (class 9), the loot tables, `npc_vendor`, `quest_template` | 822 | 6962 |
+| `vendor` | item, npc, limited | `npc_vendor`, `npc_vendor_template` | 594 | 2420 |
+| `quest` | item, quest | `quest_template` (the rewards) | 74 | 234 |
+| `npc` | npc, map, x, y | `creature` (first spawn of a trainer or recipe vendor) | 464 | 2928 |
+| `fishing` | area, base | `skill_fishing_base_level` | 57 | 155 |
+| `fish` | area, item | `fishing_loot_template`, `reference_loot_template` (only items a recipe uses and no spell creates) | 452 | 1352 |
+| `node` | item, skill, map, x, y, count | `gameobject_template` (chests), `gameobject_loot_template`, `gameobject` (5 densest places per ore or herb, on the two continents) | 175 | 1627 |
+| `skin` | band, map, x, y, count | `creature_template` (`SkinningLootId`), `creature` (5 densest places per band of 5 levels) | 65 | 464 |
+
+The file is 31.5 KB. What Classic-DB does **not** have, and comes only from the game (SPEC-21 §4): the yellow and green
+recipe thresholds (observed colours), the required level of a node (its tooltip), Lockpicking, Camping and Merchant's
+Favor. The faction of a trainer or vendor is not derivable from numbers alone (it is a `FactionTemplate` id of the
+client), so the tables have none. Nothing is taken from QuestieDB, Wowhead, any other addon or the client's files.
+
 ## Game art
 
 No Blizzard artwork is copied into the repository. The addon uses the game's own textures and fonts only by name at run
