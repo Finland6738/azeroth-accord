@@ -73,6 +73,19 @@ local function sendResult(prefix, message, chatType, target)
 	return Result.Success
 end
 
+-- The game's line for a whisper it cannot deliver (GlobalStrings; not in the dump, which has no strings) and the
+-- delivery of system lines to the chat windows. Controls (Mock.chat):
+--   unknownTargets   { [lower-case spelling] = true }: a WHISPER to it is accepted (Success, as the client answers)
+--                    and SYSTEM_DELAY seconds later the game prints ERR_CHAT_PLAYER_NOT_FOUND_S with that spelling
+--   systemWindows    the chat windows that show system lines (default 1 and 2: the filters run once per window)
+--   DeliverSystem(text)  runs the CHAT_MSG_SYSTEM filters per window, records the shown lines in chat.displayed
+--                    ({ window, event = "CHAT_MSG_SYSTEM", text }), then fires CHAT_MSG_SYSTEM for the addons
+ERR_CHAT_PLAYER_NOT_FOUND_S = "No player named '%s' is currently playing."
+ERR_CHAT_PLAYER_AMBIGUOUS_S = "%s: Player name is ambiguous."
+chat.unknownTargets = chat.unknownTargets or {}
+chat.systemWindows = chat.systemWindows or { 1, 2 }
+chat.SYSTEM_DELAY = 0.3
+
 function C_ChatInfo.SendAddonMessage(prefix, message, chatType, target)
 	chatType = chatType and chatType:upper()
 	local entry = { prefix = prefix, message = message, chatType = chatType, target = target, time = GetTime() }
@@ -81,6 +94,10 @@ function C_ChatInfo.SendAddonMessage(prefix, message, chatType, target)
 	chat.attempts[#chat.attempts + 1] = entry
 	if result == Result.Success then
 		chat.sent[#chat.sent + 1] = entry
+		if chatType == "WHISPER" and chat.unknownTargets[tostring(target):lower()] then
+			entry.notFound = true
+			C_Timer.After(chat.SYSTEM_DELAY, function() chat.DeliverSystem(ERR_CHAT_PLAYER_NOT_FOUND_S:format(target)) end)
+		end
 	end
 	return result
 end
@@ -213,6 +230,26 @@ function chat.DeliverChannelEvent(event, ...)
 		end
 	end
 	Mock.Fire(event, ...)
+end
+
+function chat.DeliverSystem(text)
+	for _, i in ipairs(chat.systemWindows) do
+		local hidden = false
+		for _, filter in ipairs(chat.filters.CHAT_MSG_SYSTEM or {}) do
+			local ok, result = pcall(filter, _G["ChatFrame" .. i], "CHAT_MSG_SYSTEM", text, "", "", "", "", "", 0, 0, "", 0, 0)
+			if not ok then Mock.safecall(error, result, 0) end
+			if ok and result then hidden = true break end
+		end
+		if not hidden then chat.displayed[#chat.displayed + 1] = { window = i, event = "CHAT_MSG_SYSTEM", text = text } end
+	end
+	Mock.Fire("CHAT_MSG_SYSTEM", text, "", "", "", "", "", 0, 0, "", 0, 0)
+end
+
+-- The system lines that reached a chat window (one per window).
+function chat.SystemShown()
+	local out = {}
+	for _, e in ipairs(chat.displayed) do if e.event == "CHAT_MSG_SYSTEM" then out[#out + 1] = e.text end end
+	return out
 end
 
 function chat.Notice(kind, id, name)

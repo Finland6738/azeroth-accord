@@ -10,6 +10,22 @@
 
 Prefisso unico `AzAccord` ([ADR 0004](../adr/0004-guild-addon-channels-and-versioned-protocol.md)).
 
+### 1.1 Destinatari dei whisper
+
+Un whisper di un addon che il gioco non può consegnare fa stampare al gioco una riga gialla di sistema (`ERR_CHAT_PLAYER_NOT_FOUND_S`, "No player named '%s' is currently playing."). Il proprietario ne ha viste 5–6 per ogni compagno di gilda con Accord, appena uscito da un'istanza (2026-11-28), con nomi che portavano il cognome o un reame. Su Forever un personaggio ha più grafie: `Nome Cognome` nel roster, `Nome-Cognome` nel mittente dei messaggi addon e nei link dei giocatori (`C_NameUtil.ReplaceSurnameSeparatorWithLinkSeparator`, nel dump), e dentro un'istanza il mittente può portare un reame. Una grafia sentita una volta può smettere di funzionare (dopo una schermata di caricamento, un logout), e Accord rispondeva alla grafia salvata o al nome del roster.
+
+Regole (`Net/Transport.lua`, una sola funzione per tutti i moduli, `Transport.WhisperTarget`):
+
+- La grafia si sceglie **quando il messaggio lascia la coda**, non quando entra: prima il **mittente** che il gioco ha dato nell'ultimo messaggio addon di quel personaggio, poi il nome dato da chi manda (di solito il mittente a cui si risponde), poi il nome del roster e la sua forma da link. **Mai il solo nome** senza cognome: altri giocatori del reame possono averlo, e riceverebbero i dati della gilda.
+- Lo stato **online** del roster non decide nulla: resta indietro rispetto a un login, e un whisper scartato per quello lascerebbe senza risposta chi è appena arrivato (nel simulatore a 50 client la convergenza dopo il login di massa passava da 71 s a 980 s). Per chi è davvero offline bastano il `TargetOffline` del client e il backoff qui sotto.
+- **Filtro della chat** (`ChatFrame_AddMessageEventFilter` su `CHAT_MSG_SYSTEM`): si nasconde una riga "not found" (o `ERR_CHAT_PLAYER_AMBIGUOUS_S`) solo se nomina una grafia a cui **Accord stesso** ha mandato un whisper negli ultimi **15 s**, e solo se il giocatore non ha scritto lui un whisper a quel nome nello stesso tempo (`hooksecurefunc` su `SendChatMessage`, che registra solo nome e ora). Le altre righe restano. Le stringhe sono le globali del client, con il testo inglese come ripiego; un valore segreto non si legge e non si nasconde.
+- **Attesa**: la grafia rifiutata non si riprova per 30 minuti e si passa alla seguente; senza grafie rimaste, o dopo un `TargetOffline` del client, il personaggio resta **irraggiungibile per 2 minuti** e i whisper per lui si scartano (`unreachable`). Un messaggio sentito da lui chiude l'attesa.
+- Dopo una **schermata di caricamento** (`PLAYER_ENTERING_WORLD` durante la sessione, non al login né al `/reload`) i whisper aspettano **5 s**; `GUILD` e `OFFICER` no.
+- Un personaggio sentito con due grafie è **un solo** compagno presente per `Sync` (la grafia più recente), così non riceve ogni risposta due volte.
+- **Diagnostica** (`/accord debug`, Transport): i whisper non consegnati per **formato** della grafia (`plain`, `surname (space)`, `surname (hyphen)`, `realm`, `surname and realm`, e come il gioco l'ha scritta se diversa), le righe nascoste, quelle mostrate, i whisper non mandati e le attese; una riga di sistema in una forma sconosciuta che nomina un destinatario di Accord si conta e se ne tiene il testo con il nome sostituito da `<name>` e gli altri nomi oscurati. Mai i nomi ([SPEC-11 §6.6](SPEC-11-data-trust.md#66-nomi-con-lo-spazio)).
+
+**[verificare]** Quale grafia il gioco accetta per un whisper di addon su Forever e se esiste un'altra riga "could not be contacted" (domanda Q77 in [SPEC-10](SPEC-10-risks-open-questions.md)): la diagnostica lo dice dopo una sessione in gioco.
+
 ## 2. Formato
 
 `<versione>|<tipo>|<payload>`: `versione` = `1`; `tipo` in maiuscolo; `payload` = Base64 di un byte di formato (`0` = CBOR così com'è, `1` = CBOR compresso con Deflate, usato solo oltre 120 byte e se accorcia) seguito dal CBOR dei campi (`Codec`). Versione e tipo sono testo in chiaro: chi riceve li legge prima di decodificare. Messaggi lunghi divisi da AceComm (pezzi di al massimo 255 byte prefisso compreso). Tipi sconosciuti o versioni maggiori: ignorati senza errori (NET-01); una versione maggiore è segnalata una volta per sessione (`PROTOCOL_NEWER`). Un modulo che aggiunge un tipo lo registra con `Codec:RegisterType`.

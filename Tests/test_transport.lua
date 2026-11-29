@@ -545,3 +545,170 @@ describe("through ChatThrottleLib and the mock client", function()
 		eq(#Mock.errors, 0)
 	end)
 end)
+
+-- The fix of 2026-11-28 (SPEC-02 §1.1): on WoW Forever the game printed "No player named '...' is currently playing."
+-- five or six times per guildmate with Accord, after an instance. Whispers go to the spelling the game gave last, a
+-- refused spelling is skipped, a character with none left waits, and the game's lines about Accord's own whispers are
+-- hidden (only those).
+describe("whisper targets and the game's not-found lines (SPEC-02 §1.1)", function()
+	local ALDA, BRAM = "Player-1-0000A001", "Player-1-0000A002"
+	before_boot(function()
+		Mock.guild.Set{ name = "G", myRank = 3, members = {
+			{ name = "Alda Wintermane", rank = 3, guid = ALDA, online = true },
+			{ name = "Bram Oakheart", rank = 1, guid = BRAM, online = true },
+			{ name = "Cora Stillwater", rank = 3, guid = "Player-1-0000A003", online = false },
+		} }
+	end)
+	-- the client of WoW Forever: no realm name (UnitFullName gives the surname where a realm would be)
+	local function forever()
+		local a, b, c = GetNormalizedRealmName, GetRealmName, UnitFullName
+		GetNormalizedRealmName, GetRealmName = function() return nil end, function() return "" end
+		UnitFullName = function(unit) if unit == "player" then return "Testchar", "Brightwood" end end
+		AzerothAccord.Store:RosterChanged()
+		return function() GetNormalizedRealmName, GetRealmName, UnitFullName = a, b, c end
+	end
+	local function text(t, fields) return Codec():Encode(t, fields) end
+	local function hear(sender) Mock.chat.Receive("AzAccord", text("REQ", { s = "x" }), "GUILD", sender) end
+	local function warm() Mock.Advance(6) end
+	local function whisperTargets()
+		local out = {}
+		for _, e in ipairs(Mock.chat.attempts) do if e.chatType == "WHISPER" then out[#out + 1] = e.target end end
+		return out
+	end
+	local function W() return Tr():WhisperStats() end
+
+	it("sends to the spelling the game gave last, never the roster's rebuilt one", function()
+		local undo = forever()
+		warm()
+		hear("Alda-Wintermane")
+		Tr():Send("WHISPER", req(), { target = "Alda Wintermane" })   -- the roster's name, as the group finder has it
+		Mock.Advance(2)
+		undo()
+		deepEq(whisperTargets(), { "Alda-Wintermane" })
+		eq(W().retargeted, 1)
+		eq(Tr().NameFormat("Alda Wintermane"), "surname (space)")
+	end)
+
+	it("hides the game's line about a refused spelling, counts it by format and tries the roster's spelling next", function()
+		local undo = forever()
+		warm()
+		hear("Alda-Instancerealm")   -- inside an instance a sender may carry a realm
+		Mock.chat.unknownTargets["alda-instancerealm"] = true
+		Tr():Send("WHISPER", req(), { target = "Alda-Instancerealm" })
+		Mock.Advance(2)
+		eq(#Mock.chat.SystemShown(), 0, "hidden in both chat windows")
+		eq(W().misses, 1)
+		eq(W().hidden, 1, "counted once, not once per window")
+		eq(W().missBy.realm, 1)
+		Tr():Send("WHISPER", req(), { target = "Alda-Instancerealm", key = "again" })
+		Mock.Advance(2)
+		undo()
+		deepEq(whisperTargets(), { "Alda-Instancerealm", "Alda Wintermane" })
+	end)
+
+	it("leaves every other not-found line visible: a name Accord did not whisper, the player's own whisper, a late line", function()
+		local undo = forever()
+		warm()
+		Mock.chat.DeliverSystem(ERR_CHAT_PLAYER_NOT_FOUND_S:format("Somebody-Else"))
+		eq(#Mock.chat.SystemShown(), 2)
+		eq(W().notOurs, 1)
+
+		Mock.chat.ClearDisplayed()
+		C_ChatInfo.SendChatMessage("hi", "WHISPER", nil, "Bram-Oakheart")   -- the player types a whisper too
+		Mock.chat.unknownTargets["bram-oakheart"] = true
+		Tr():Send("WHISPER", req(), { target = "Bram-Oakheart" })
+		Mock.Advance(2)
+		eq(#Mock.chat.SystemShown(), 2, "the player's own whisper keeps its error")
+
+		Mock.chat.ClearDisplayed()
+		Mock.Advance(Tr().MISS_WINDOW + 1)
+		Mock.chat.DeliverSystem(ERR_CHAT_PLAYER_NOT_FOUND_S:format("Bram-Oakheart"))
+		eq(#Mock.chat.SystemShown(), 2, "older than the window: not Accord's")
+		undo()
+	end)
+
+	it("holds a character back when no spelling works, until it is heard again", function()
+		local undo = forever()
+		warm()
+		for _, form in ipairs({ "alda-wintermane", "alda wintermane" }) do Mock.chat.unknownTargets[form] = true end
+		hear("Alda-Wintermane")
+		for i = 1, 4 do
+			Tr():Send("WHISPER", req(), { target = "Alda-Wintermane", key = "k" .. i })
+			Mock.Advance(2)
+		end
+		deepEq(whisperTargets(), { "Alda-Wintermane", "Alda Wintermane" }, "each spelling once, then nothing")
+		truthy(Tr():IsUnreachable("Alda Wintermane"))
+		eq(Tr():Stats().droppedBy.unreachable, 2)
+		eq(#Mock.chat.SystemShown(), 0)
+		Mock.Advance(Tr().UNREACHABLE - 10)
+		truthy(Tr():IsUnreachable("Alda-Wintermane"))
+		hear("Alda-Wintermane")   -- a message from it: reachable again, its spelling works
+		falsy(Tr():IsUnreachable("Alda-Wintermane"))
+		Mock.chat.unknownTargets["alda-wintermane"] = nil
+		Tr():Send("WHISPER", req(), { target = "Alda-Wintermane", key = "k5" })
+		Mock.Advance(2)
+		undo()
+		eq(whisperTargets()[3], "Alda-Wintermane")
+	end)
+
+	it("does not trust the roster's online flag, and waits after the client's TargetOffline", function()
+		warm()
+		Tr():Send("WHISPER", req(), { target = "Cora Stillwater" })   -- the roster lags behind a login
+		Mock.Advance(2)
+		eq(#whisperTargets(), 1)
+		isNil(Tr():Stats().droppedBy.offline)
+
+		Mock.chat.QueueResults(R.TargetOffline)
+		Tr():Send("WHISPER", req(), { target = "Bram Oakheart" })
+		Mock.Advance(2)
+		truthy(Tr():IsUnreachable("Bram Oakheart"))
+		eq(W().targetOffline, 1)
+	end)
+
+	it("holds whispers a moment after a loading screen, not after the login or a /reload", function()
+		warm()
+		Mock.Fire("PLAYER_ENTERING_WORLD", false, false)   -- out of an instance
+		Tr():Send("WHISPER", req(), { target = "Bram Oakheart" })
+		Tr():Send("GUILD", rec())
+		Mock.Advance(2)
+		eq(#whisperTargets(), 0, "the whisper waits")
+		eq(#Mock.chat.SentWithPrefix("AzAccord"), 1, "the guild message does not")
+		Mock.Advance(Tr().LOADING_HOLD)
+		eq(#whisperTargets(), 1)
+		eq(W().holds, 1)
+		Mock.Fire("PLAYER_ENTERING_WORLD", false, true)
+		Tr():Send("WHISPER", req(), { target = "Bram Oakheart", key = "r" })
+		Mock.Advance(1)
+		eq(#whisperTargets(), 2)
+	end)
+
+	it("never hides or reads a secret line", function()
+		eq(Tr().SystemFilter(nil, "CHAT_MSG_SYSTEM", Mock.SECRET), false)
+		isNil(Tr().MissedName(Mock.SECRET))
+		Tr():OnSystemMessage(Mock.SECRET)
+		eq(W().misses, 0)
+		eq(Tr().MissedName(ERR_CHAT_PLAYER_NOT_FOUND_S:format("Name Surname")), "Name Surname")
+		eq(Tr().MissedName(ERR_CHAT_PLAYER_AMBIGUOUS_S:format("Name")), "Name")
+		isNil(Tr().MissedName("Name has come online."))
+	end)
+
+	it("shows the formats in /accord debug, never the names", function()
+		local undo = forever()
+		warm()
+		hear("Alda-Instancerealm")
+		Mock.chat.unknownTargets["alda-instancerealm"] = true
+		Tr():Send("WHISPER", req(), { target = "Alda-Instancerealm" })
+		Mock.Advance(2)
+		-- a wording Accord does not know, about the same target: counted, kept with the name redacted
+		Tr():Send("WHISPER", req(), { target = "Bram-Oakheart" })
+		Mock.Advance(1)
+		Mock.chat.DeliverSystem("Bram-Oakheart could not be contacted.")
+		Mock.ClearOutput()
+		Mock.Slash("/accord debug")
+		undo()
+		local out = table.concat(Mock.PlainOutput(), "\n")
+		contains(out, "whispers the game could not deliver 1 (realm 1)")
+		contains(out, "unknown lines about an Accord target: 1 (<name> could not be contacted.)")
+		for _, word in ipairs({ "Alda", "Wintermane", "Instancerealm", "Bram", "Oakheart" }) do falsy(out:find(word, 1, true), word) end
+	end)
+end)

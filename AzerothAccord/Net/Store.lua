@@ -107,7 +107,7 @@ local function str(v, max) return type(v) == "string" and v ~= "" and #v <= (max
 ---------------------------------------------------------------------------------------------------------------------
 -- Identity: who is who in this client's roster, and which characters share an account
 ---------------------------------------------------------------------------------------------------------------------
-local roster = { dirty = true, byName = {}, byShort = {}, byGUID = {} }
+local roster = { dirty = true, byName = {}, byShort = {}, byGUID = {}, byFirst = {} }
 
 local function lower(s) return s and s:lower() or nil end
 local function split(name)
@@ -119,7 +119,7 @@ local function short(name) return name and (split(name)) or nil end
 -- Rebuilds the name / GUID index of the guild roster (on demand after GUILD_ROSTER_UPDATE).
 function Store:IndexRoster()
 	local C = ns.Compat
-	roster.byName, roster.byShort, roster.byGUID = {}, {}, {}
+	roster.byName, roster.byShort, roster.byGUID, roster.byFirst = {}, {}, {}, {}
 	local officerRank = {}
 	for _, row in ipairs(C and C.Guild.Roster() or {}) do
 		if type(row.name) == "string" then
@@ -130,6 +130,8 @@ function Store:IndexRoster()
 			roster.byName[lower(row.name)] = entry
 			local s = lower(short(row.name))
 			if roster.byShort[s] == nil then roster.byShort[s] = entry else roster.byShort[s] = false end   -- ambiguous
+			local f = s:match("^[^%s%-]+")
+			if f then if roster.byFirst[f] == nil then roster.byFirst[f] = entry else roster.byFirst[f] = false end end
 			if type(row.guid) == "string" then roster.byGUID[row.guid] = entry end
 		end
 	end
@@ -162,6 +164,15 @@ function Store:Member(name)
 	if senderRealm == nil and (entryRealm == nil or entryRealm == player) then return entry end
 	if senderRealm ~= nil and entryRealm == nil and senderRealm == player then return entry end
 	return nil
+end
+
+-- The roster entry whose first name (the word before the surname or the realm) is `first`, when exactly one member has
+-- it; nil otherwise. Only to tell which roster member a sender string names (Net/Transport.lua, the whisper forms): a
+-- first name alone is never a whisper target, other players of the realm may have it.
+function Store:MemberByFirstName(first)
+	if type(first) ~= "string" or first == "" then return nil end
+	if roster.dirty then self:IndexRoster() end
+	return roster.byFirst[lower(first)] or nil
 end
 
 function Store:MemberByGUID(guid)

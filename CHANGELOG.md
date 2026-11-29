@@ -33,6 +33,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- **Addon whispers the game could not deliver** (owner, 2026-11-28): after an instance, players saw five or six yellow "No player named '...' is currently playing." lines per guildmate with Accord, with a surname or a realm in the name. Accord answered to the spelling it had saved when a message arrived, or to the roster's name. On WoW Forever a character has several spellings (`Name Surname` in the roster, `Name-Surname` as an addon message sender, and a realm may be added inside an instance), and one heard once may stop working after a loading screen. Now:
+  - one function, `Transport.WhisperTarget`, picks the spelling as the message leaves the queue: the sender string the game gave in that character's latest message, then the name the caller gave, then the roster's name and its link form (`C_NameUtil.ReplaceSurnameSeparatorWithLinkSeparator`); never the first name alone;
+  - a chat filter hides the game's "not found" line only for a name Accord itself whispered in the last 15 seconds, and not when the player typed a whisper to that name; the spelling the game refused is skipped for 30 minutes;
+  - with no spelling left, or after the client's `TargetOffline`, the character gets no whisper for 2 minutes, until a message from it is heard;
+  - whispers wait 5 seconds after a loading screen;
+  - a character heard under two spellings is one present guildmate for the sync, so it no longer gets every answer twice;
+  - `/accord debug` counts the misses by the **format** of the spelling (plain, surname with a space or a hyphen, realm), never the names, and shows an unknown wording with the name replaced.
+  - SPEC-02 §1.1, SPEC-11 §6.6, SPEC-10 Q77 (which spelling the game accepts, proposed answer) and the FAQ are updated; the fake client prints the line for a spelling it does not know. **Not checked in the real game.**
 - Tests: the board test that plays a client released before M13 switched off only `orders`, `wish` and `board`, not `goals` (M13.9), so that client still sent the `ec` summary and the others rightly pushed it the board's records (the test failed with 15-21 `REC` of the board). It now switches off every set of M13, like the goals test, and accepts the `wait` of a newcomer that gets an answer before its post (BRD-03). No change in the addon: a real `v0.12` client sends no `ec` and gets no board record.
 
 ## [0.14.0] - 2026-11-28

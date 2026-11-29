@@ -179,6 +179,23 @@ function Compat.PlainName(name)
 		and not name:find("%s$") and not name:find("%s%s") and true or false
 end
 
+-- The link form of a Forever full name: "Name Surname" -> "Name-Surname", the form the game uses in player links and
+-- in the sender of addon messages. C_NameUtil.ReplaceSurnameSeparatorWithLinkSeparator when the client has it (in the
+-- Forever dump); else, on a client without realms, the one space becomes a hyphen. nil when there is nothing to change
+-- or the client hides the result.
+function Compat.LinkName(fullName)
+	if type(fullName) ~= "string" or IsSecret(fullName) or not fullName:find(" ", 1, true) then return nil end
+	local fn = Resolve("C_NameUtil.ReplaceSurnameSeparatorWithLinkSeparator")
+	if type(fn) == "function" then
+		local ok, out = pcall(fn, fullName)
+		if ok and type(out) == "string" and not IsSecret(out) and out ~= "" and out ~= fullName then return out end
+	end
+	if fullName:find("-", 1, true) then return nil end   -- "Name Surname-Realm": not a plain full name
+	if Compat.Player.Realm() then return nil end
+	local out = fullName:gsub(" ", "-")
+	return out
+end
+
 local function num(v) return type(v) == "number" and v == v and v or nil end
 
 ---------------------------------------------------------------------------------------------------------------------

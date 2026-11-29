@@ -343,6 +343,274 @@ local function officerAllowed(dist, target)
 	return member ~= nil and member.officer == true
 end
 
+---------------------------------------------------------------------------------------------------------------------
+-- Whisper targets and reachability (SPEC-02 §1.1, fix of 2026-11-28)
+---------------------------------------------------------------------------------------------------------------------
+-- The game answers an addon WHISPER it cannot deliver with a yellow system line ("No player named '%s' is currently
+-- playing."). On WoW Forever a character has several spellings: the roster's "Name Surname", the "Name-Surname" of the
+-- addon message senders and of player links, and inside an instance a sender may carry a realm. A spelling heard once
+-- may stop working (after a loading screen, a logout), so the name is chosen as the message leaves the queue, never
+-- when it was queued, by Transport.WhisperTarget:
+--   1. the sender string the game itself gave in the latest addon message of that character;
+--   2. the name the caller gave (usually the sender of the message being answered);
+--   3. the roster's name, then its link form (Compat.LinkName);
+-- a spelling the game refused (a "not found" line within MISS_WINDOW seconds of the whisper) is skipped for
+-- BAD_FORM_TTL seconds; with none left the character is unreachable for UNREACHABLE seconds, and so it is after the
+-- client's TargetOffline. Any message heard from the character ends this. The roster's online flag is not used: it
+-- lags behind a login, and a whisper dropped for it would leave a guildmate who just arrived without its answer.
+-- A first name alone is never tried: other players of the realm may have it, and they would get the guild's data.
+Transport.MISS_WINDOW = 15        -- seconds after an Accord whisper in which a "not found" line is Accord's
+Transport.UNREACHABLE = 120       -- seconds a character with no working spelling gets no whisper
+Transport.BAD_FORM_TTL = 1800     -- seconds a refused spelling is not tried again
+Transport.LOADING_HOLD = 5        -- seconds whispers wait after a loading screen (PLAYER_ENTERING_WORLD in a session)
+-- The game's lines for a whisper it could not deliver: the client's global strings, else the English text.
+Transport.NOT_FOUND_GLOBALS = { "ERR_CHAT_PLAYER_NOT_FOUND_S", "ERR_CHAT_PLAYER_AMBIGUOUS_S" }
+Transport.NOT_FOUND_DEFAULTS = { "No player named '%s' is currently playing.", "%s: Player name is ambiguous." }
+Transport.TEMPLATES_MAX = 3       -- unknown lines naming an Accord target kept (redacted) for /accord debug
+
+local function peers()
+	if not state.peers then
+		state.peers = { heard = {}, bad = {}, unreachable = {}, recent = {}, recentCount = 0, typed = {},
+			stats = { misses = 0, missBy = {}, hidden = 0, notOurs = 0, unmatched = 0, templates = {},
+				unreachable = 0, holds = 0, retargeted = 0, targetOffline = 0 } }
+	end
+	return state.peers
+end
+
+local function formKey(name) return (name:lower():gsub(" ", "-")) end   -- "Name Surname" and "Name-Surname" are one
+
+-- The roster entry a name or sender string stands for, or nil. On a client without realms "Name-X" may be the link
+-- form of "Name X" (Store:Member knows it) or "Name" with a realm the game added (inside an instance).
+local function rosterEntry(name)
+	local S = ns.Store
+	if not (S and S.Member) then return nil end
+	local entry = S:Member(name)
+	if entry or compat().Player.Realm() then return entry end
+	local base, realm = compat().SplitName(name)
+	if realm and base and base ~= name then
+		entry = S:Member(base)
+		if entry then return entry end
+		-- "Name-Realm" for the roster's "Name Surname": only when one member of the guild has that first name. The
+		-- whisper then goes to the roster's spellings of that member, never to the first name alone.
+		local firstName = base:match("^[^%s%-]+")
+		if firstName and S.MemberByFirstName then return S:MemberByFirstName(firstName) end
+	end
+	return nil
+end
+
+-- The identity of a character for the reachability tables: its GUID when the roster knows it, else the spelling.
+function Transport.PeerId(name)
+	local entry = rosterEntry(name)
+	if entry and type(entry.guid) == "string" then return entry.guid, entry end
+	return formKey(name), entry
+end
+
+-- The format of a spelling, for /accord debug (never the name itself, SPEC-11 §6.6): "plain", "surname (space)",
+-- "surname (hyphen)", "realm" or "surname and realm".
+function Transport.NameFormat(name)
+	if type(name) ~= "string" or compat().IsSecret(name) then return "?" end
+	local space, hyphen = name:find(" ", 1, true) ~= nil, name:find("-", 1, true) ~= nil
+	if not hyphen then return space and "surname (space)" or "plain" end
+	if space then return "surname and realm" end
+	if compat().Player.Realm() then return "realm" end
+	local S = ns.Store
+	local entry = S and S.Member and S:Member((name:gsub("%-", " ")))
+	if entry and type(entry.name) == "string" and formKey(entry.name) == formKey(name) then return "surname (hyphen)" end
+	return "realm"
+end
+
+local function candidates(name, id, entry)
+	local list, seen = {}, {}
+	local function add(form)
+		if form and compat().PlainName(form) and not seen[form:lower()] then
+			seen[form:lower()] = true
+			list[#list + 1] = form
+		end
+	end
+	local heard = peers().heard[id]
+	if heard then add(heard.form) end
+	add(name)
+	if entry and type(entry.name) == "string" then
+		add(entry.name)
+		add(compat().LinkName(entry.name))
+	end
+	return list
+end
+
+-- The spelling to hand to the client for a whisper to `name` now and the character's identity, or nil plus "unreachable" /
+-- "target".
+function Transport.WhisperTarget(name)
+	if type(name) ~= "string" or name == "" or compat().IsSecret(name) then return nil, "target" end
+	local P, t = peers(), now()
+	local id, entry = Transport.PeerId(name)
+	local u = P.unreachable[id]
+	if u then
+		if u > t then return nil, "unreachable" end
+		P.unreachable[id], P.bad[id] = nil, nil   -- the wait is over: every spelling may be tried again
+	end
+	local bad = P.bad[id]
+	for _, form in ipairs(candidates(name, id, entry)) do
+		local untilAt = bad and bad[form:lower()]
+		if not untilAt or untilAt <= t then return form, id end
+	end
+	P.unreachable[id] = t + Transport.UNREACHABLE
+	return nil, "unreachable"
+end
+
+-- true while whispers to `name` are held back (no working spelling, or the TargetOffline wait).
+function Transport:IsUnreachable(name)
+	if type(name) ~= "string" or name == "" then return false end
+	local u = peers().unreachable[(Transport.PeerId(name))]
+	return u ~= nil and u > now()
+end
+
+-- A message from `sender` arrived: its spelling works, the character is reachable again.
+function Transport.Heard(sender)
+	if type(sender) ~= "string" or sender == "" or compat().IsSecret(sender) then return end
+	local P = peers()
+	local id = Transport.PeerId(sender)
+	P.heard[id] = { form = sender, at = now() }
+	P.unreachable[id] = nil
+	if P.bad[id] then P.bad[id][sender:lower()] = nil end
+end
+
+local function pruneRecent(t)
+	local P = peers()
+	if P.recentCount < 64 then return end
+	local n = 0
+	for key, r in pairs(P.recent) do
+		if t - r.at > Transport.MISS_WINDOW then P.recent[key] = nil else n = n + 1 end
+	end
+	P.recentCount = n
+end
+
+-- Remembers that Accord whispered `form` (for the system-message filter).
+local function noteWhisper(form, id, t)
+	local P = peers()
+	local key = formKey(form)
+	if not P.recent[key] then P.recentCount = P.recentCount + 1 end
+	P.recent[key] = { id = id, form = form, at = t }
+	pruneRecent(t)
+end
+
+-- The recent Accord whisper the game's line names, or nil: Accord whispered it within MISS_WINDOW seconds and the
+-- player did not type a whisper to it in that time (then the line is the player's own and stays).
+local function recentFor(name)
+	if type(name) ~= "string" or name == "" then return nil end
+	local P, t, key = peers(), now(), formKey(name)
+	local r = P.recent[key]
+	if not r or t - r.at > Transport.MISS_WINDOW then return nil end
+	local typed = P.typed[key]
+	if typed and t - typed <= Transport.MISS_WINDOW then return nil end
+	return r
+end
+
+-- Marks the spelling of a recent whisper as refused; counts the miss by format.
+local function miss(r, shownAs)
+	local P, t = peers(), now()
+	P.bad[r.id] = P.bad[r.id] or {}
+	P.bad[r.id][r.form:lower()] = t + Transport.BAD_FORM_TTL
+	local s = P.stats
+	s.misses = s.misses + 1
+	local label = Transport.NameFormat(r.form)
+	local shown = shownAs and Transport.NameFormat(shownAs) or label
+	if shown ~= label then label = label .. ", shown as " .. shown end
+	s.missBy[label] = (s.missBy[label] or 0) + 1
+end
+
+local function toPattern(text)
+	local p = text:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")
+	p = p:gsub("%%%%s", "(.+)", 1)
+	return "^" .. p .. "$"
+end
+
+local function missPatterns()
+	local out = {}
+	for i, global in ipairs(Transport.NOT_FOUND_GLOBALS) do
+		local text = compat().Resolve(global)
+		if type(text) ~= "string" or compat().IsSecret(text) or not text:find("%s", 1, true) then
+			text = Transport.NOT_FOUND_DEFAULTS[i]
+		end
+		if text then out[#out + 1] = toPattern(text) end
+	end
+	return out
+end
+
+-- The name in a "not found" line of the game, or nil when `text` is not one (or the client hides it).
+function Transport.MissedName(text)
+	if type(text) ~= "string" or compat().IsSecret(text) then return nil end
+	for _, pattern in ipairs(missPatterns()) do
+		local name = text:match(pattern)
+		if name then return name end
+	end
+	return nil
+end
+
+-- ChatFrame_AddMessageEventFilter on CHAT_MSG_SYSTEM: true (hide) only for a "not found" line about a name Accord
+-- itself whispered within MISS_WINDOW seconds. It runs once per chat window: it decides, CHAT_MSG_SYSTEM counts.
+function Transport.SystemFilter(_, _, text)
+	local name = Transport.MissedName(text)
+	if name and recentFor(name) then return true end
+	return false
+end
+
+-- CHAT_MSG_SYSTEM: a "not found" line about an Accord whisper marks its spelling as refused.
+function Transport:OnSystemMessage(text)
+	if type(text) ~= "string" or compat().IsSecret(text) then return end
+	local P = peers()
+	local s = P.stats
+	local name = Transport.MissedName(text)
+	if name then
+		local r = recentFor(name)
+		if r then
+			s.hidden = s.hidden + 1
+			miss(r, name)
+		else
+			s.notOurs = s.notOurs + 1
+		end
+		return
+	end
+	-- a line that names a recent Accord target in a wording Accord does not know: counted, kept without names
+	local low, t = text:lower(), now()
+	for _, r in pairs(P.recent) do
+		if t - r.at <= Transport.MISS_WINDOW and (low:find(r.form:lower(), 1, true) or low:find(formKey(r.form), 1, true)) then
+			s.unmatched = s.unmatched + 1
+			if #s.templates < Transport.TEMPLATES_MAX then
+				local form = r.form:gsub("%p", "%%%0")
+				local masked = text:gsub(form, "<name>")
+				if ns.Diagnostics and ns.Diagnostics.Redact then masked = ns.Diagnostics.Redact(masked) end
+				masked = masked:gsub("|", "||"):sub(1, 100)
+				local known = false
+				for _, m in ipairs(s.templates) do if m == masked then known = true end end
+				if not known then s.templates[#s.templates + 1] = masked end
+			end
+			return
+		end
+	end
+end
+
+-- The player typed a whisper (SendChatMessage): the game's errors about that name stay visible.
+function Transport.NoteTypedWhisper(chatType, target)
+	if type(chatType) ~= "string" or chatType:upper() ~= "WHISPER" then return end
+	if type(target) ~= "string" or target == "" or compat().IsSecret(target) then return end
+	peers().typed[formKey(target)] = now()
+end
+
+-- After a loading screen whispers wait `seconds` (the other client may still be on its own).
+function Transport:HoldWhispers(seconds)
+	local untilAt = now() + (tonumber(seconds) or Transport.LOADING_HOLD)
+	if (state.holdUntil.WHISPER or 0) < untilAt then state.holdUntil.WHISPER = untilAt end
+	peers().stats.holds = peers().stats.holds + 1
+	ensureTicker()
+end
+
+-- The reachability tables start again (a change of guild).
+function Transport:ResetPeers()
+	local old = state.peers
+	state.peers = nil
+	if old then peers().stats = old.stats end
+end
+
 -- Queues `msg` ({ t = type, ...fields }). Returns the pending item (a handle for Cancel), or nil plus a reason:
 -- "dist", "shape", "target", "prio", "encode: ...", "size", "full", "officerOnly" (opts.officerOnly and the destination is
 -- not for officers).
@@ -452,6 +720,11 @@ local function onResult(item, result)
 	end
 
 	giveBack(item)
+	if result == c.TargetOffline and item.dist == "WHISPER" and item.peerId then
+		local P = peers()
+		P.unreachable[item.peerId] = t + Transport.UNREACHABLE
+		P.stats.targetOffline = P.stats.targetOffline + 1
+	end
 	local requeueAt
 	if result == c.ChannelThrottle or result == c.AddonMessageThrottle then
 		s.throttled = s.throttled + 1
@@ -488,8 +761,9 @@ local function dispatch(item, t)
 		end
 	end
 	state.inflight = state.inflight + 1
+	if item.dist == "WHISPER" and item.wireTarget then noteWhisper(item.wireTarget, item.peerId, t) end
 	local answered = false
-	Transport.wire(item.prio, item.payload, item.dist, item.target, function(result)
+	Transport.wire(item.prio, item.payload, item.dist, item.wireTarget or item.target, function(result)
 		if answered then return end
 		answered = true
 		onResult(item, result)
@@ -519,9 +793,19 @@ pass = function()
 		for _ = 1, Transport.QUEUE_MAX do
 			local item = pick(t, current, boss)
 			if not item then break end
+			local target, why   -- for a whisper: the spelling and the identity, or nil and the reason
+			if item.dist == "WHISPER" then target, why = Transport.WhisperTarget(item.target) end
 			if item.officerOnly and not officerAllowed(item.dist, item.target) then
 				drop(item, "officerOnly")   -- checked again as it leaves: the target may have been demoted while it waited
+			elseif item.dist == "WHISPER" and not target then
+				local s = peers().stats
+				if why == "unreachable" then s.unreachable = s.unreachable + 1 end
+				drop(item, why or "target")   -- the game would answer "not found": nothing is handed to it
 			else
+				if target then
+					if target ~= item.target then peers().stats.retargeted = peers().stats.retargeted + 1 end
+					item.wireTarget, item.peerId = target, why
+				end
 				dispatch(item, t)
 				t = now()
 			end
@@ -711,6 +995,7 @@ function Transport:OnReceive(text, dist, sender)
 	if dist == "OFFICER" and compat():Feature("officerAddonChannel") ~= "available" then
 		compat():SetFeature("officerAddonChannel", "available", "an OFFICER message arrived")
 	end
+	Transport.Heard(sender)   -- the spelling the game gave works: whispers to this character go to it
 	emit("NET_MESSAGE", msg, sender, dist)
 	return true
 end
@@ -749,7 +1034,19 @@ function Transport:Stats()
 		received = s.received, rxDropped = s.rxDropped, rxReasons = copyCounts(s.rxReasons), rxNewer = s.rxNewer,
 		quarantined = s.quarantined, quarantinedNow = Transport:QuarantineCount(),
 		echoes = s.echoes, encodeFailed = s.encodeFailed, callbackErrors = s.callbackErrors,
-		readOnly = state.readOnly, held = state.held, flagged = state.flagged,
+		readOnly = state.readOnly, held = state.held, flagged = state.flagged, whisper = Transport:WhisperStats(),
+	}
+end
+
+-- The reachability counters (no names): misses by format, lines hidden, whispers not handed to the client.
+function Transport:WhisperStats()
+	local P = peers()
+	local s, t, unreachableNow = P.stats, now(), 0
+	for _, untilAt in pairs(P.unreachable) do if untilAt > t then unreachableNow = unreachableNow + 1 end end
+	return {
+		misses = s.misses, missBy = copyCounts(s.missBy), hidden = s.hidden, notOurs = s.notOurs, unmatched = s.unmatched,
+		templates = { unpack(s.templates) }, unreachable = s.unreachable, unreachableNow = unreachableNow,
+		holds = s.holds, retargeted = s.retargeted, targetOffline = s.targetOffline,
 	}
 end
 
@@ -766,7 +1063,7 @@ function Transport:DebugLines()
 	if st.readOnly then mode = mode .. ", read-only"
 	elseif st.flagged then mode = mode .. ", the client says restricted but sends go through" end
 	if st.held then mode = mode .. ", held (" .. tostring(st.held) .. ")" end
-	return {
+	local lines = {
 		("Transport: %s, prefix %s, registered %s"):format(mode, tostring(Transport.PREFIX), Transport.registered and "yes" or "no"),
 		("  queued %d (guild %d, officer %d, whisper %d), in flight %d, restored at login %d"):format(st.queued,
 			st.queuedBy.GUILD, st.queuedBy.OFFICER, st.queuedBy.WHISPER, st.inflight, st.restored),
@@ -776,8 +1073,18 @@ function Transport:DebugLines()
 		("  received %d, own echoes %d, rejected %d%s, newer protocol %d"):format(st.received, st.echoes, st.rxDropped,
 			countsText(st.rxReasons), st.rxNewer),
 		("  senders in quarantine: %d now, %d this session"):format(st.quarantinedNow, st.quarantined),
-		st.demoRefused > 0 and ("  refused in demo mode: %d"):format(st.demoRefused) or nil,
+		("  whispers the game could not deliver %d%s, their lines hidden %d, other such lines shown %d"):format(
+			st.whisper.misses, countsText(st.whisper.missBy), st.whisper.hidden, st.whisper.notOurs),
+		("  whispers not sent: unreachable %d (%d characters now), client said offline %d; sent to another spelling %d, waits after a loading screen %d"):format(
+			st.whisper.unreachable, st.whisper.unreachableNow, st.whisper.targetOffline,
+			st.whisper.retargeted, st.whisper.holds),
 	}
+	if st.whisper.unmatched > 0 then   -- the wording only, names redacted: an unknown "could not be contacted" line
+		lines[#lines + 1] = ("  unknown lines about an Accord target: %d%s"):format(st.whisper.unmatched,
+			#st.whisper.templates > 0 and (" (" .. table.concat(st.whisper.templates, " / ") .. ")") or "")
+	end
+	if st.demoRefused > 0 then lines[#lines + 1] = ("  refused in demo mode: %d"):format(st.demoRefused) end
+	return lines
 end
 
 Transport.PREFIX = ns.Codec and ns.Codec.PREFIX or "AzAccord"
@@ -794,6 +1101,23 @@ if ns.addon then
 		if ns.Compat then ns.Compat.encounter = nil end
 		if #state.queue > 0 then pass() end
 	end)
-	if ns.Bus then ns.Bus:On("GUILD_CHANGED", function() Transport:ResetFlood() end) end
+	-- the game's "not found" lines about Accord's own whispers (SPEC-02 §1.1): counted here once, hidden by the filter in
+	-- every chat window; a loading screen in the session (not the login, not a /reload) holds the whispers a moment
+	Transport:RegisterEvent("CHAT_MSG_SYSTEM", function(_, text) Transport:OnSystemMessage(text) end)
+	Transport:RegisterEvent("PLAYER_ENTERING_WORLD", function(_, isLogin, isReload)
+		if not isLogin and not isReload then Transport:HoldWhispers(Transport.LOADING_HOLD) end
+	end)
+	if type(ChatFrame_AddMessageEventFilter) == "function" then
+		pcall(ChatFrame_AddMessageEventFilter, "CHAT_MSG_SYSTEM", Transport.SystemFilter)
+	end
+	-- the player's own whispers keep their errors: hooksecurefunc (ADR 0003) only records the name and the time
+	if type(hooksecurefunc) == "function" then
+		local function typed(_, chatType, _, target) Transport.NoteTypedWhisper(chatType, target) end
+		if type(SendChatMessage) == "function" then pcall(hooksecurefunc, "SendChatMessage", typed) end
+		if type(C_ChatInfo) == "table" and type(C_ChatInfo.SendChatMessage) == "function" then
+			pcall(hooksecurefunc, C_ChatInfo, "SendChatMessage", typed)
+		end
+	end
+	if ns.Bus then ns.Bus:On("GUILD_CHANGED", function() Transport:ResetFlood() Transport:ResetPeers() end) end
 	if ns.OnEnable then ns.OnEnable(function() Transport:RestoreQueue() end) end
 end

@@ -556,6 +556,11 @@ local function myGUID() return compat().Player.GUID() end
 local function touch(sender)
 	local member = store():Member(sender)
 	if not member or type(member.guid) ~= "string" then return nil end
+	-- one entry per character: a character heard under another spelling (inside an instance a sender may carry a realm)
+	-- keeps only the latest one, or it would get every whisper twice (SPEC-02 §1.1)
+	for name, p in pairs(state.present) do
+		if name ~= sender and p.guid == member.guid then state.present[name] = nil end
+	end
 	state.present[sender] = { guid = member.guid, at = now(), officer = member.officer == true }
 	return member
 end
