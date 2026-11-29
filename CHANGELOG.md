@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- Roster: **one account group per player, each character once** (seen in the live game, 2026-11-29). A main's `accounts` record published before a new alt existed did not list it, so the main and the alt were not linked both ways, and both records claimed the same character outside the guild: that character was drawn in two groups and the account split in two. Now every character is in one group (a character outside the guild that two groups list joins one), your own client always joins your own characters (its account-wide list proves them, alts that no record lists yet included; the main is your choice, else the highest level), and the grouping stays transitive over the two-way links. For other players a one-sided list still merges nothing (ADR 0006): the split ends when the main logs in again and publishes its list. **Not checked in the real game.**
+- Roster: the **Addon** column shows the Accord **version** the member runs ("0.16.0", from the `accounts` record) instead of "yes"; "yes" stays for a member with Accord whose version is not known, and the column sorts by version. Your own row shows your version before your record is out. `tools/install_addon.py` writes `v<last tag>+dev` into the installed TOC (the repository keeps `@project-version@`), so a development install shows a version too. **Not checked in the real game.**
 - Demo mode: the invented inventory was saved under the real character, so the shopping list of the demo counted nothing as the player's own. It is now under the invented character and realm.
 
 ### Added

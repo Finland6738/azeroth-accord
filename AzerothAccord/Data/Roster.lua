@@ -252,6 +252,10 @@ function Roster:Build()
 		if #me.professions == 0 then me.professions = own else Roster.MergeRanks(me.professions, own, true) end
 	end
 	if me and me.hasAddon == nil then me.hasAddon = true end
+	if me and me.addonVersion == nil then   -- the own version before the own record is published (fix of 2026-11-29)
+		local v = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON_NAME, "Version") or nil
+		me.addonVersion = type(v) == "string" and v or nil
+	end
 
 	state.list, state.byGUID, state.byName, state.dirty = list, byGUID, byName, false
 	state.builds, state.native, state.shared, state.online, state.discord = state.builds + 1, nativeCount, sharedCount, onlineCount, discordCount

@@ -4,10 +4,16 @@ Copies the addon (AzerothAccord/, including the fetched Libs) into the WoW AddOn
 
 The folder is read from tools/local.ini (git-ignored); see tools/local.example.ini.
 Run tools/fetch_libs.py first. Usage: python -I -X utf8 tools/install_addon.py
+
+The installed TOC gets the version of the checkout, "v<last tag>+dev" (for example v0.16.0+dev), in place of
+@project-version@, which only the CurseForge packager fills in: the guild then sees which build a tester runs (the
+Addon column of the roster) instead of "yes". The TOC in the repository keeps @project-version@ (check_package.py).
 """
 import configparser
 import os
+import re
 import shutil
+import subprocess
 import sys
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
@@ -15,6 +21,32 @@ ROOT = os.path.dirname(TOOLS)
 SOURCE = os.path.join(ROOT, "AzerothAccord")
 INI = os.path.join(TOOLS, "local.ini")
 NAME = "AzerothAccord"
+TOC_VERSION = "## Version: @project-version@"
+
+
+def dev_version():
+    """'v<last release tag>+dev', or None without git or without a release tag."""
+    try:
+        tag = subprocess.run(["git", "describe", "--tags", "--abbrev=0", "--match", "v*"], cwd=ROOT,
+                             capture_output=True, text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return tag + "+dev" if re.fullmatch(r"v\d+\.\d+\.\d+", tag) else None
+
+
+def stamp_version(target):
+    """Writes the checkout's version into the installed TOC; returns it, or None when it stays @project-version@."""
+    version = dev_version()
+    toc = os.path.join(target, NAME + ".toc")
+    if not version or not os.path.isfile(toc):
+        return None
+    with open(toc, encoding="utf-8", newline="") as f:
+        text = f.read()
+    if TOC_VERSION not in text:
+        return None
+    with open(toc, "w", encoding="utf-8", newline="") as f:
+        f.write(text.replace(TOC_VERSION, "## Version: " + version, 1))
+    return version
 
 
 def main():
@@ -38,7 +70,8 @@ def main():
     if os.path.isdir(target):
         shutil.rmtree(target)
     shutil.copytree(SOURCE, target, ignore=shutil.ignore_patterns(".fetched", "*.md", "tests", ".git*"))
-    print(f"Installed {NAME} into {target}. In game: /reload, then /accord help.")
+    version = stamp_version(target)
+    print(f"Installed {NAME} {version or '(development build)'} into {target}. In game: /reload, then /accord help.")
     return 0
 
 

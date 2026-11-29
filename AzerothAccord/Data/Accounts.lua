@@ -14,7 +14,11 @@
 --                cannot publish a record, so it appears as "claimed" by the members who list it (ACC-03, shown as not
 --                in the guild); a guild member somebody lists without being listed back is ignored. For members
 --                without the addon a public note `main: <name>` ("my main is ...") or `alt: <name>` ("<name> is my
---                alt") is a hint (ACC-05), shown as "declared in the note".
+--                alt") is a hint (ACC-05), shown as "declared in the note". The grouping is transitive (union-find over
+--                the mutual links), and every character is in ONE group: a character outside the guild that two groups
+--                list joins one of them. This client's own characters (its account-wide list, which proves them) are
+--                one group whatever their records say: a record published before an alt existed lists it one-sidedly
+--                until that character logs in again (fix of 2026-11-29).
 --
 -- Alts outside the guild (SPEC-11 §2, M7.3): the local `chars` entry keeps `guild` (a guild key, or "" for no guild) with
 --   `guildAt` (when it was read), `guildSince` (since when it reads the same; local only) and `seen`; the record lists, for characters outside the guild only, `guild` (the NAME,
@@ -29,7 +33,7 @@
 --
 -- Group: { id, members = { { guid, name, realm, classID, classFile, level, inGuild, claimed, hint, isMain,
 --                            altGuild = { guild = name | "" | nil, seen, author, time } }, ... },
---          main = guid, mainSource = "chosen"|"default"|"hint", token, conflict }.
+--          main = guid, mainSource = "chosen"|"default"|"hint", token, conflict, own = true for this client's account }.
 -- Main: the player's choice (Accounts:SetMain, saved per realm), else the highest level, then the character added first
 -- (the time played would need /played, which writes in the chat).
 -- Bus: CHARACTER_GUILD_CHANGED(guid, from, to) when a character's guild reads differently than before (M12.4);
@@ -560,15 +564,28 @@ function Accounts:Rebuild()
 	end
 	local parent = {}
 	for guid in pairs(recs) do parent[guid] = guid end
+	local function union(x, y)
+		local a, b = find(parent, x), find(parent, y)
+		if a ~= b then
+			if a < b then parent[b] = a else parent[a] = b end
+		end
+	end
+	-- union-find over the proven links, so the grouping is transitive (A-B and B-C make one account A-B-C)
 	for guid, rec in pairs(recs) do
 		for _, c in ipairs(rec.chars) do
 			local other = type(c) == "table" and c.guid or c
-			if other ~= guid and recs[other] and S.Lists(recs[other], guid) then
-				local a, b = find(parent, guid), find(parent, other)
-				if a ~= b then
-					if a < b then parent[b] = a else parent[a] = b end
-				end
-			end
+			if other ~= guid and recs[other] and S.Lists(recs[other], guid) then union(guid, other) end
+		end
+	end
+	-- this client's own account (SPEC-05 §3, fix of 2026-11-29): the account-wide saved list proves that its characters
+	-- are one player, whatever their records say. A record published before an alt existed (the main not logged in since)
+	-- lists the alt one-sidedly only, which splits the account for everybody else until it is published again.
+	local own = {}
+	for _, e in ipairs(self:OwnChars()) do own[e.guid] = e end
+	local ownAny
+	for guid in pairs(own) do
+		if recs[guid] then
+			if ownAny then union(ownAny, guid) else ownAny = guid end
 		end
 	end
 	local rosterOf = function(guid) return R and R:ByGUID(guid) or nil end
@@ -581,34 +598,95 @@ function Accounts:Rebuild()
 	end
 
 	local groups, byGUID = {}, {}
+	local ownGroup
+	local ordered = {}
 	for root, comp in pairs(comps) do
 		table.sort(comp.guids)
-		local g = { id = root, members = {}, byGUID = {}, conflict = false }
-		local newest
+		local g = { id = root, members = {}, byGUID = {}, conflict = false, guids = comp.guids }
 		for _, guid in ipairs(comp.guids) do
 			local rec = recs[guid]
 			local m = memberFrom(guid, entryFor(rec, guid), rosterOf(guid), false)
 			g.members[#g.members + 1], g.byGUID[guid] = m, m
 			if not g.token then g.token = rec.token elseif g.token ~= rec.token then g.conflict = true end
-			if not newest or (rec.time or 0) > (newest.time or 0) then newest = rec end
+			if not g.newest or (rec.time or 0) > (g.newest.time or 0) then g.newest = rec end
+			if own[guid] then ownGroup = g end
 		end
-		-- characters the members list that the guild cannot vouch for: out of the guild, not holders of a record
-		for _, guid in ipairs(comp.guids) do
-			for _, c in ipairs(recs[guid].chars) do
+		ordered[#ordered + 1] = g
+	end
+	table.sort(ordered, function(a, b) return a.id < b.id end)
+
+	-- characters the members list that the guild cannot vouch for: out of the guild, not holders of a record. Each one
+	-- joins ONE group (two records of one account that are not linked yet both claim it): this client's own account when
+	-- it claims it, else the group with the most record holders, then the newest claim, then the smaller id.
+	local claims, claimOrder = {}, {}
+	for _, g in ipairs(ordered) do
+		for _, guid in ipairs(g.guids) do
+			local rec = recs[guid]
+			for _, c in ipairs(rec.chars) do
 				local cg = type(c) == "table" and c.guid or nil
-				if cg and isGUID(cg) and not recs[cg] and not g.byGUID[cg] and not rosterOf(cg) and validEntry(c) then
-					local m = memberFrom(cg, c, nil, true)
-					g.members[#g.members + 1], g.byGUID[cg] = m, m
+				if cg and isGUID(cg) and not recs[cg] and not rosterOf(cg) and validEntry(c) then
+					local list = claims[cg]
+					if not list then list = {} claims[cg] = list claimOrder[#claimOrder + 1] = cg end
+					local mine = list[g]
+					if not mine then list[g] = { entry = c, time = rec.time or 0 }
+					elseif (rec.time or 0) > mine.time then mine.time = rec.time or 0 end
 				end
 			end
 		end
-		-- the guild and last login of the members outside the guild (SPEC-11 §2.4)
-		for _, m in ipairs(g.members) do
-			if not m.inGuild then m.altGuild = Accounts.AltGuildOf(m.guid, comp.guids, recs) end
+	end
+	local function better(g, t, best, bt)
+		if not best or g == ownGroup then return true end
+		if best == ownGroup then return false end
+		if #g.guids ~= #best.guids then return #g.guids > #best.guids end
+		if t ~= bt then return t > bt end
+		return g.id < best.id
+	end
+	for _, cg in ipairs(claimOrder) do
+		local target, entry, bt
+		if own[cg] and ownGroup then
+			target, entry = ownGroup, claims[cg][ownGroup] and claims[cg][ownGroup].entry or own[cg]
+		else
+			for _, g in ipairs(ordered) do
+				local x = claims[cg][g]
+				if x and better(g, x.time, target, bt) then target, entry, bt = g, x.entry, x.time end
+			end
 		end
-		-- the main: the choice in the newest record, else the highest level
+		local m = memberFrom(cg, entry, nil, true)
+		target.members[#target.members + 1], target.byGUID[cg] = m, m
+	end
+	-- the own characters that no record lists yet (an alt that never published, in the guild or not)
+	if ownGroup then
+		for guid, e in pairs(own) do
+			if not recs[guid] and not ownGroup.byGUID[guid] then
+				local m = memberFrom(guid, e, rosterOf(guid), not rosterOf(guid))
+				ownGroup.members[#ownGroup.members + 1], ownGroup.byGUID[guid] = m, m
+			end
+		end
+		ownGroup.own = true
+	end
+
+	local key = ns.GuildKey and ns.GuildKey:Current() or nil
+	for _, g in ipairs(ordered) do
+		local newest = g.newest
+		-- the guild and last login of the members outside the guild (SPEC-11 §2.4); this client's own alts from its own list
+		for _, m in ipairs(g.members) do
+			if not m.inGuild then
+				m.altGuild = Accounts.AltGuildOf(m.guid, g.guids, recs)
+				local e = g == ownGroup and own[m.guid]
+				if not m.altGuild and e then
+					local seen = type(e.seen) == "number" and e.seen or nil
+					local name = Accounts.SharedGuild(e, key)
+					if name ~= nil or seen ~= nil then m.altGuild = { guild = name, seen = seen } end
+				end
+			end
+		end
+		-- the main: the player's choice (this client's own for its account; else the newest record's), else the highest level
 		g.main, g.mainSource = nil, "default"
-		if newest and type(newest.main) == "string" and g.byGUID[newest.main] then g.main, g.mainSource = newest.main, "chosen" end
+		if g == ownGroup then
+			local main, source = self:Main()
+			if main and g.byGUID[main] then g.main, g.mainSource = main, source end
+		end
+		if not g.main and newest and type(newest.main) == "string" and g.byGUID[newest.main] then g.main, g.mainSource = newest.main, "chosen" end
 		table.sort(g.members, function(a, b)
 			if (a.level or 0) ~= (b.level or 0) then return (a.level or 0) > (b.level or 0) end
 			if (a.name or "") ~= (b.name or "") then return (a.name or "") < (b.name or "") end
@@ -616,6 +694,7 @@ function Accounts:Rebuild()
 		end)
 		if newest then g.time, g.author = newest.time, newest.author end   -- the record the group is read from (M7.2 label)
 		if not g.main then g.main = g.members[1].guid end
+		g.guids, g.newest = nil, nil
 		groups[#groups + 1] = g
 	end
 

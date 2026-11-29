@@ -112,7 +112,24 @@ describe("columns", function()
 
 	it("the Addon column says yes for a development build (@project-version@)", function()
 		eq((M().Cell("addon", { hasAddon = true, addonVersion = "@project-version@" })), "yes")
-		eq((M().Cell("addon", { hasAddon = true, addonVersion = "v0.11.1" })), "v0.11.1")
+		eq((M().Cell("addon", { hasAddon = true, addonVersion = "v0.11.1" })), "0.11.1")
+	end)
+
+	it("the Addon column shows the version, 'yes' without one, nothing without Accord, and sorts by version (2026-11-29)", function()
+		eq((M().Cell("addon", { hasAddon = true, addonVersion = "v0.16.0" })), "0.16.0")
+		eq((M().Cell("addon", { hasAddon = true, addonVersion = "v0.16.0+dev" })), "0.16.0+dev")
+		eq((M().Cell("addon", { hasAddon = true })), "yes")
+		eq((M().Cell("addon", { hasAddon = false })), "")
+		eq((M().Cell("addon", { hasAddon = true, addonVersion = "|cffff0000v1\n" })), "||cffff0000v1", "text of others is cleaned")
+		eq(M().VersionNumber("v0.16.0"), 16000); eq(M().VersionNumber("0.9.2"), 9002); isNil(M().VersionNumber("@project-version@"))
+		local recs = A().Store:Records("accounts")
+		recs[BOB].addonVersion, recs[BOBALT].addonVersion = "v0.16.0", "v0.9.2"
+		recs[ANN] = { id = ANN, author = ANN, rev = 1, time = GetServerTime(), token = "A", chars = { { guid = ANN, name = "Ann" } },
+			addonVersion = "@project-version@" }
+		A().Roster:MarkDirty()
+		-- Ann (a development build) and Testchar (this client, before its record is out) have Accord but no known version
+		deepEq(sorted("addon"), { "Ann", "Testchar", "Bobalt", "Bob", "Cid", "Dee" }, "no known version, then 0.9.2, then 0.16.0")
+		deepEq(sorted("addon", true), { "Bob", "Bobalt", "Ann", "Testchar", "Cid", "Dee" }, "without Accord always last")
 	end)
 
 	it("ignores damaged saved choices", function()

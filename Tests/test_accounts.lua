@@ -384,6 +384,102 @@ describe("the groups of other players (mutual listing)", function()
 	end)
 end)
 
+-----------------------------------------------------------------------------------------------------------------------
+-- The account the owner saw split in two in the live game (2026-11-29): one player, three characters. The hunter (main,
+-- level 39) published 19 hours ago, before the priest existed, so its record lists only itself and the shaman (outside
+-- the guild, no record of its own); the priest (logged in now) lists all three. The shaman was drawn in two groups.
+-----------------------------------------------------------------------------------------------------------------------
+describe("one account per player, each character once (fix of 2026-11-29)", function()
+	local HUNTER, SHAMAN, PRIEST = "Player-1-00001111", "Player-1-00002222", "Player-1-00003333"
+	local H = { guid = HUNTER, name = "Finland Wintermane", level = 39, classID = 3, realm = "TestRealm", inGuild = true }
+	local SH = { guid = SHAMAN, name = "Finland Frozenbeard", level = 3, classID = 7, realm = "TestRealm", inGuild = false, guild = "" }
+	local P = { guid = PRIEST, name = "Finland Morrow", level = 1, classID = 5, realm = "TestRealm", inGuild = true }
+
+	before_boot(function(M)
+		guild{ { name = "Finland Wintermane", level = 39, class = "HUNTER", rank = 0, guid = HUNTER },
+			{ name = "Finland Morrow", level = 1, class = "PRIEST", rank = 4, guid = PRIEST } }
+	end)
+
+	-- how many groups hold `guid` as a member
+	local function placements(guid)
+		local n = 0
+		for _, g in ipairs(A():Groups()) do
+			for _, m in ipairs(g.members) do if m.guid == guid then n = n + 1 end end
+		end
+		return n
+	end
+
+	local function staleHunter(token)
+		truthy(accept(acct(HUNTER, { H, SH }, { token = token, main = HUNTER, addonVersion = "v0.16.0",
+			time = GetServerTime() - 19 * 3600 }), "Finland Wintermane"))
+	end
+
+	it("the owner's own client: the stale record, the priest and the shaman are one group of three", function()
+		-- this client is the priest's player: its account-wide list holds the hunter and the shaman too
+		A():RegisterSelf()
+		A():Register{ guid = HUNTER, name = H.name, realm = "TestRealm", classID = 3, level = 39, guild = "TestRealm/Accord" }
+		A():Register{ guid = SHAMAN, name = SH.name, realm = "TestRealm", classID = 7, level = 3, guild = "" }
+		staleHunter(AzerothAccord.Config:Token())
+		local g = A():GroupOf(HUNTER)
+		notNil(g)
+		eq(A():GroupOf(SHAMAN), g, "before the own record is out, the local list already joins them")
+		eq(A():GroupOf(ME), g)
+		truthy(g.own)
+		truthy(A():Publish())   -- the own record (ME) lists all three; the hunter's still lists two
+		g = A():GroupOf(HUNTER)
+		eq(A():GroupOf(ME), g); eq(A():GroupOf(SHAMAN), g)
+		eq(#g.members, 3)
+		for _, guid in ipairs({ HUNTER, SHAMAN, ME }) do eq(placements(guid), 1, guid) end
+		truthy(g.byGUID[SHAMAN].claimed); falsy(g.byGUID[SHAMAN].inGuild)
+		eq(g.main, ME, "no choice: the highest level (the test character is 60)")
+		truthy(A():SetMain(HUNTER))
+		g = A():GroupOf(ME)
+		eq(g.main, HUNTER); eq(g.mainSource, "chosen")
+		-- the roster grouped by account: one head, two alts, each character on one row
+		local Model = AzerothAccord.RosterModel
+		local m = Model.new()
+		m:SetGrouped(true)
+		m:ToggleExpand(g.id)
+		local rows = {}
+		for _, r in ipairs(m:Rows()) do
+			local id = r.entry and r.entry.guid
+			if id then rows[id] = (rows[id] or 0) + 1 end
+		end
+		eq(rows[HUNTER], 1); eq(rows[SHAMAN], 1); eq(rows[ME], 1)
+		-- the Addon column shows the version
+		eq((Model.Cell("addon", AzerothAccord.Roster:ByGUID(HUNTER))), "0.16.0")
+	end)
+
+	it("another member's client: the shaman is in one group only, and a one-sided listing still merges nothing", function()
+		staleHunter("ACCOUNT")
+		truthy(accept(acct(PRIEST, { P, H, SH }, { token = "ACCOUNT", main = HUNTER }), "Finland Morrow"))
+		eq(placements(SHAMAN), 1)
+		ne(A():GroupOf(HUNTER), A():GroupOf(PRIEST), "the hunter's record does not list the priest yet (ADR 0006)")
+		-- the hunter logs in again and lists the priest: one group of three
+		truthy(accept(acct(HUNTER, { H, P, SH }, { token = "ACCOUNT", main = HUNTER, rev = 2 }), "Finland Wintermane"))
+		local g = A():GroupOf(HUNTER)
+		eq(A():GroupOf(PRIEST), g); eq(A():GroupOf(SHAMAN), g)
+		eq(#g.members, 3)
+		for _, guid in ipairs({ HUNTER, SHAMAN, PRIEST }) do eq(placements(guid), 1, guid) end
+		eq(g.main, HUNTER)
+	end)
+
+	it("is transitive: hunter-priest and priest-shaman linked both ways make one group, though the hunter never lists the shaman", function()
+		guild{ { name = "Finland Wintermane", level = 39, rank = 0, guid = HUNTER }, { name = "Finland Morrow", level = 1, rank = 4, guid = PRIEST },
+			{ name = "Finland Frozenbeard", level = 3, rank = 4, guid = SHAMAN } }
+		Mock.Fire("GUILD_ROSTER_UPDATE")
+		local inG = { guid = SHAMAN, name = SH.name, level = 3, classID = 7, inGuild = true }
+		truthy(accept(acct(HUNTER, { H, P }, { token = "ACCOUNT" }), "Finland Wintermane"))
+		truthy(accept(acct(PRIEST, { P, H, inG }, { token = "ACCOUNT" }), "Finland Morrow"))
+		truthy(accept(acct(SHAMAN, { inG, P }, { token = "ACCOUNT", time = GetServerTime() - 2 * 86400 }), "Finland Frozenbeard"))
+		local g = A():GroupOf(HUNTER)
+		eq(A():GroupOf(PRIEST), g); eq(A():GroupOf(SHAMAN), g)
+		eq(#g.members, 3)
+		for _, guid in ipairs({ HUNTER, SHAMAN, PRIEST }) do eq(placements(guid), 1, guid) end
+		eq(g.main, HUNTER, "no choice: the highest level")
+	end)
+end)
+
 describe("ACC-05: hints from public notes", function()
 	it("reads 'main: Name' and 'alt: Name' at the start of a note", function()
 		local P = AzerothAccord.Accounts.ParseNote

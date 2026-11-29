@@ -129,6 +129,25 @@ local function professionOf(entry, i)
 	return entry.professions and entry.professions[i] or nil
 end
 
+-- The Accord version a record says, to show: "v0.16.0" -> "0.16.0", cleaned like any text of others (control characters
+-- out, `|` doubled, at most 20 characters); nil when there is none or it is a development build's "@project-version@".
+function Model.VersionText(v)
+	if type(v) ~= "string" or v:find("@", 1, true) then return nil end
+	v = v:gsub("%c", ""):gsub("^%s+", ""):gsub("%s+$", ""):gsub("^[vV]", "")
+	v = v:sub(1, 20)
+	if v == "" then return nil end
+	return (v:gsub("|", "||"))
+end
+
+-- A version as a number to sort by (0.16.0 -> 16000), or nil when the text does not start with one.
+function Model.VersionNumber(v)
+	if type(v) ~= "string" then return nil end
+	local a, b, c = v:match("^%s*[vV]?(%d+)%.(%d+)%.?(%d*)")
+	a, b, c = tonumber(a), tonumber(b), tonumber(c) or 0
+	if not (a and b) or a >= 1000 or b >= 1000 or c >= 1000 then return nil end
+	return (a * 1000 + b) * 1000 + c
+end
+
 -- The text of a cell and a colour hint ("class", "muted", "green", "red" or nil).
 function Model.Cell(id, e)
 	if id == "name" then
@@ -153,11 +172,8 @@ function Model.Cell(id, e)
 		if not p then return "", "muted" end
 		return Model.ProfessionText(p), p.source == "shared" and "muted" or nil
 	elseif id == "addon" then
-		-- a development build says "@project-version@": "yes" then, like a member whose version is not known
-		if e.hasAddon then
-			local v = e.addonVersion
-			return (type(v) == "string" and v ~= "" and v:sub(1, 1) ~= "@") and v or L["YES"], "green"
-		end
+		-- the version the member runs ("0.16.0"); "yes" when it is not known (a development build says "@project-version@")
+		if e.hasAddon then return Model.VersionText(e.addonVersion) or L["YES"], "green" end
 		return "", "muted"
 	elseif id == "battleTag" then
 		return Model.BattleTagOf(e) or "", nil
@@ -206,7 +222,9 @@ local function sortValue(id, e)
 		local p = professionOf(e, id == "prof1" and 1 or 2)
 		return p and lower(p.name or "") or nil
 	elseif id == "addon" then
-		return e.hasAddon and 0 or 1
+		-- by version; a member with the addon but no known version before the versions, one without it last
+		if not e.hasAddon then return nil end
+		return Model.VersionNumber(e.addonVersion) or 0
 	elseif id == "battleTag" then
 		return lower(Model.BattleTagOf(e))
 	elseif id == "likes" then
