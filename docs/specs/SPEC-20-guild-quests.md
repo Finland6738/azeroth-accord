@@ -117,7 +117,7 @@ Come si comporta il diario di Forever con le intestazioni chiuse è **[verificar
 
 ### 3.4 Quando si legge
 
-- **All'accesso**: dopo il primo `QUEST_LOG_UPDATE` che segue `PLAYER_ENTERING_WORLD` (prima il diario può essere vuoto) **e** dopo che la chiave della gilda è nota (`Role`, con i suoi tentativi in background della PR #210). Nessuna vista deve essere aperta (QST-05). Se il diario risulta vuoto mentre il proprio record ha missioni, Accord rilegge dopo 10 e 30 secondi prima di pubblicare un diario vuoto (un diario vuoto all'accesso è più spesso un dato non ancora arrivato che un diario davvero vuoto).
+- **All'accesso**: dopo il primo `QUEST_LOG_UPDATE` che segue `PLAYER_ENTERING_WORLD` (prima il diario può essere vuoto) **e** dopo che la chiave della gilda è nota (`Role`, con i suoi tentativi in background della PR #210). Nessuna vista deve essere aperta (QST-05). Se il diario risulta vuoto mentre il proprio record ha missioni, Accord rilegge dopo 10 e 30 secondi prima di ritirare il record (un diario vuoto all'accesso è più spesso un dato non ancora arrivato che un diario davvero vuoto; §4.4).
 - **Ai cambi**: `QUEST_ACCEPTED`, `QUEST_REMOVED`, `QUEST_TURNED_IN` e `UNIT_QUEST_LOG_CHANGED("player")` segnano il diario come da rileggere; `QUEST_LOG_UPDATE`, che arriva spesso (anche per ogni obiettivo), rilegge solo se segnato o ogni 60 secondi al più. Il progresso degli obiettivi non cambia il record (non ci sta), il passaggio a *pronta da consegnare* sì.
 - Non si legge in demo (§10) né con `quests` spento.
 
@@ -158,6 +158,7 @@ Il livello, la classe, lo stato online e la zona del personaggio **non** sono ne
 - **Subito, raccolto.** Un cambio del diario (§3.4) fa pubblicare il proprio record dopo **10 secondi** senza altri cambi (consegnare una missione e accettare la successiva vanno insieme), e al più **una pubblicazione ogni 60 secondi** per personaggio (proposta, Q83). Esce come `REC` su `GUILD`, con la coda e il silenzio durante i boss di sempre ([SPEC-14 §10](SPEC-14-calendar-raids-season.md#10-silenzio-durante-i-boss)).
 - Si pubblica **solo se il contenuto cambia**: elenco degli id, segni, zone e `part` (non l'ordine delle righe del diario).
 - **All'accesso**: si pubblica se il diario letto è diverso dal proprio record, se il proprio record manca (computer nuovo, dati cancellati) o se è più vecchio di **24 ore**; così l'età mostrata (§9.1) è al più di un giorno per un personaggio che gioca, e un accesso con lo stesso diario non costa nulla nelle altre ore.
+- **Un diario vuoto non è un record** (correzione prima della `v0.16.0`, §11.3): un personaggio senza missioni non pubblica nulla, né all'accesso né dopo; quando il diario si svuota e il proprio record aveva missioni parte un solo `del` (piccolo), e dopo quel `del` un diario ancora vuoto non manda più nulla, nemmeno dopo 24 ore. Le missioni tutte sotto intestazioni chiuse (`part`) non sono un diario vuoto e partono come prima. Per chi guarda non cambia nulla: un personaggio senza missioni non ha righe nella pagina in nessuno dei due casi.
 - **All'uscita** non si manda nulla: il record di prima resta valido, perché il diario non cambia mentre il personaggio è offline (proprietario).
 
 ### 4.5 I personaggi offline
@@ -352,7 +353,26 @@ M16.2 misura nel simulatore (`Tests/test_sync_sim.lua`, lo scenario di M10.8: 50
 | `test_mentors`, primo scambio, media | 669 B/min (sotto il limite) | 600 |
 | `test_recipe_sync`, accesso tardivo con 400 ricette | 8839 B (sotto il limite) | 8 KB |
 
-In più, in `test_sync_sim` due casi con pochi client falliscono solo con `quests` acceso: chi entra dopo non è allineato nei tempi attesi, e in uno il record `quests` di un autore che rientra è arrivato a un altro client solo circa 14 minuti dopo la scadenza dei 120 secondi del test. La causa non è ancora stata cercata.
+In più, in `test_sync_sim` due casi con pochi client fallivano solo con `quests` acceso: chi entra dopo non era allineato nei tempi attesi, e in uno il record `quests` di un autore che rientra arrivava a un altro client solo circa 14 minuti dopo la scadenza dei 120 secondi del test.
+
+**Le cause e la correzione** (prima della `v0.16.0`, 2026-11-29). Il ritmo di §4.4 non c'entrava (con diari vuoti non parte nessun cambio), e nemmeno i campi `qs`/`qsb` vuoti (pochi byte per `HELLO`):
+
+1. **Un diario vuoto faceva un record.** Ogni personaggio pubblicava all'accesso un record `quests` vuoto: 50 autori in più nei riepiloghi `qs`, nei `DIGEST` e nel primo scambio di ogni client nuovo, e un record ancora in viaggio quando un test con pochi client controlla l'allineamento 20 secondi dopo un accesso (la causa del primo caso). Ora un diario vuoto non è un record (§4.4).
+2. **L'autore che rientra non veniva interrogato.** Chi riceve un `HELLO` chiede all'autore i record che ha più nuovi (SPEC-02 §4 punto 3), ma per i tipi di `Sync.OWN` (M15 e M16) la voce dell'autore stesso non contava: un membro che non è ufficiale non riceveva nessuna richiesta, e il client indietro aspettava il proprio `HELLO` successivo (15–20 minuti) perché l'autore gli mandasse i record (la causa del secondo caso). Ora la richiesta parte subito, come per i tipi più vecchi.
+
+Nessun limite, ritmo o formato di riepilogo cambia; `qs` si manda ancora anche vuoto (§11.2). **Misura dopo la correzione** (stessi test, `quests` acceso, diari vuoti):
+
+| Test | Prima (M16.6) | Dopo | Limite |
+|---|---|---|---|
+| `test_sync_sim`, 50 client, media a gilda in movimento | 532 B/min | **431 B/min** (come con `quests` spento) | 450 |
+| `test_sync_sim`, byte per accesso | 8,5 KB | 9,2 KB (come con `quests` spento) | 8 KB |
+| `test_mentors`, primo scambio, media | 669 B/min | **544 B/min** | 600 |
+| `test_recipe_sync`, accesso tardivo con 400 ricette | 8839 B | **6,1 KB** | 8 KB |
+| `test_sync_sim`, i due casi con pochi client | falliscono | **passano** | |
+
+**I byte per accesso restano oltre il limite**, come già prima di M16 e senza legame con `quests`: con l'1% di messaggi persi un paio di record arrivano a qualche client solo con il giro di `HELLO` successivo (la convergenza dopo l'ultimo accesso misura 1200 s, dentro i 25 minuti ammessi), e la misura divide per gli accessi tutto il traffico di quei 20 minuti, `HELLO` di fondo compresi (circa 72 B/min per client a gilda allineata). Resta aperto: o la riparazione di un `REC` perso diventa più rapida, o la misura conta solo il traffico causato dagli accessi; nessuna delle due si è cambiata in questa correzione.
+
+La misura con diari **pieni** (15 personaggi che fanno missioni, un cambio ogni 3 minuti, §11.3 sopra) resta da fare nel simulatore.
 
 ## 12. Che cosa resta fuori
 

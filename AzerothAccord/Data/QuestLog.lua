@@ -20,7 +20,8 @@
 --                MIN_EVERY seconds, and only when the content differs. At login: after the first QUEST_LOG_UPDATE that
 --                follows PLAYER_ENTERING_WORLD (or LOGIN_FALLBACK seconds without one) and once the guild is known, only if
 --                the log differs from the own record, the record is missing or older than REFRESH_AGE; an empty log is
---                read again after EMPTY_RETRY seconds before it replaces a record with quests. Nothing waits for a view
+--                read again after EMPTY_RETRY seconds before it replaces a record with quests. An empty log is no record:
+--                nothing goes out for it, or one `del` when the own record had quests. Nothing waits for a view
 --                (QST-05): it all runs from the game's events.
 -- Switch off     "Share my quest log" (account.settings.shareQuests, on by default, Q85): one `del` for every record of
 --                this account's characters the client holds, then nothing is read or published; on again, the log is read
@@ -452,7 +453,8 @@ end
 
 -- Brings the own record in step with the log, or takes it back when sharing is off. `login` = true applies the login
 -- rule (also a record older than REFRESH_AGE goes out). Returns true when it wrote, or false and the reason: "off",
--- "demo", "guild", "player", "api", "unchanged", "nothing", or a reason of Store:Put.
+-- "demo", "guild", "player", "api", "unchanged", "nothing" (an empty log and no record to take back, or nothing to
+-- withdraw), or a reason of Store:Put.
 function QuestLog:Publish(login)
 	local ok, why = ready()
 	if not ok then return done(false, why) end
@@ -463,6 +465,15 @@ function QuestLog:Publish(login)
 	if not reading then return done(false, "api") end
 	state.dirty, state.pendingSince = false, nil
 	local fields = QuestLog.Fields(reading, me)
+	-- an empty log is no record (SPEC-20 §4.4): nothing for a character that holds none (or a withdrawal), a `del` for
+	-- one whose record had quests; a log whose quests are all under closed headers (`part`) still goes out
+	if #fields.q == 0 and not fields.part then
+		if old == nil or old.del == true then
+			state.stats.unchanged = state.stats.unchanged + 1
+			return done(false, "nothing")
+		end
+		fields = { del = true }
+	end
 	local same = old ~= nil and QuestLog.SameLog(old, fields)
 	if same and not (login and serverTime() - (old.time or 0) > QuestLog.REFRESH_AGE) then
 		state.stats.unchanged = state.stats.unchanged + 1

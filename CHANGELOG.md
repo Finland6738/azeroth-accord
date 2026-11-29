@@ -15,6 +15,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - M16.6: **the M16 features are switched on for the next release** (`v0.16.0`): the switch `quests` in `Core/Features.lua` is on, so the quest log is read and shared (the switch **Share my quest log with the guild** is on by default), the **Quests** page of Groups and `/accord quests` show, with the holders panel, the setting and the *What I share* row. The entries below were written while the switch was off. The in-game check list is [docs/checklists/M16.md](docs/checklists/M16.md): **nothing of it is checked in game.** With the switch on, the network simulator goes over the traffic limits (SPEC-20 §11.3, SPEC-10 Q83): open.
 
+### Fixed
+
+- **Guild quests traffic within the budget** (before `v0.16.0`). With the switch `quests` on, the network simulator went over the shared traffic limits even with empty quest logs. Two causes, both fixed:
+  - **an empty quest log made a record**: every character published an empty `quests` record at login, which then travelled in every summary, digest and first exchange. An empty log is now no record: nothing goes out for a character without quests, and one small `del` when a log with quests becomes empty (SPEC-20 §4.4);
+  - **a returning author was not asked for its own records of the newer summary kinds**: a client behind on a non-officer author's `quests` (or M15) records did not ask that author for them and waited for its own next `HELLO`, up to 20 minutes. It now asks at once, as it already did for the older kinds (SPEC-02 §4).
+  - Measured in the simulator, `quests` on: churn average 532 → 431 B/min (limit 450), `test_mentors` first exchange 669 → 544 B/min (limit 600), `test_recipe_sync` late login 8839 B → 6.1 KB (limit 8 KB), and the two few-client cases of `test_sync_sim` pass. The bytes per login stay at 9.2 KB (limit 8 KB), as with `quests` off: unrelated to M16, still open (SPEC-20 §11.3). No limit, rhythm or summary format changed; `v0.15` clients see nothing new.
+
 ### Documentation
 
 - The owner answered SPEC-10 Q79 (2026-11-29): quest titles come **only from the game**, with no title table and no other addon. SPEC-20 §6, Q79, Q80 and the M16 roadmap are updated, and M16.3 becomes "Titles from the game" without the English/Italian switch.

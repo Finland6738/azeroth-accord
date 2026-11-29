@@ -909,6 +909,10 @@ local function behindOn(theirs, member, groups)
 	local myKeys = {}
 	for author, g in pairs(groups) do myKeys[g.key] = author end
 	local senderOfficer = member.officer == true
+	-- the sender's own groups in the summaries of M15 and M16 (Sync.OWN): without them a non-officer author who comes back
+	-- was never asked for those records, which waited for the newcomer's next HELLO (up to HELLO_PERIOD)
+	local ownKeys = {}
+	for _, k in ipairs(Sync.OWN) do ownKeys[Sync.KeyOf(Sync.OwnName(k.kind, target))] = true end
 	local wanted = {}
 	for key, entryTheirs in pairs(theirs) do
 		local name = myKeys[key]
@@ -918,7 +922,7 @@ local function behindOn(theirs, member, groups)
 				or key == Sync.KeyOf(Sync.HandbookName(target)) or key == Sync.KeyOf(Sync.CatalogueName(target))
 				or key == Sync.KeyOf(Sync.EconName(target)) or key == Sync.KeyOf(Sync.MentorName(target))
 				or key == Sync.KeyOf(Sync.BulletinName(target)) or key == Sync.KeyOf(Sync.AuctionName(target))
-				or (mine ~= nil and S:SameAccount(target, mine.author))
+				or ownKeys[key] or (mine ~= nil and S:SameAccount(target, mine.author))
 			-- this includes the client's own records: after a lost or older saved file it gets its versions back,
 			-- so its next write does not start again from rev 1
 			if canDeliver then wanted[key] = true end
