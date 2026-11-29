@@ -32,7 +32,9 @@ Theme.TOKENS = { "bg", "surface-1", "surface-2", "surface-3", "raised", "border-
 	-- the colours of a quest's level (M16.4, SPEC-20 §7)
 	"quest-gray", "quest-green", "quest-yellow", "quest-orange", "quest-red",
 	-- the colours of a recipe's difficulty (M17.4, SPEC-21 §10), the same values as the quest levels
-	"prof-gray", "prof-green", "prof-yellow", "prof-orange" }
+	"prof-gray", "prof-green", "prof-yellow", "prof-orange",
+	-- the on-screen notice (ui-style §9.12): a dark surface in every theme, its text and the orange that makes it seen
+	"toast-surface", "toast-text", "toast-accent", "toast-on-accent" }
 
 local function lightBorders(r, g, b) return rgba(r, g, b, .07), rgba(r, g, b, .13), rgba(r, g, b, .24) end
 
@@ -55,6 +57,8 @@ Theme.themes = {
 		["quest-orange"] = hex("#FF9A3D"), ["quest-red"] = hex("#FF737A"),
 		["prof-gray"] = hex("#A59BB4"), ["prof-green"] = hex("#4FD08F"), ["prof-yellow"] = hex("#F7E34F"),
 		["prof-orange"] = hex("#FF9A3D"),
+		["toast-surface"] = hex("#251735"), ["toast-text"] = hex("#F8F2FC"),
+		["toast-accent"] = hex("#FC8C46"), ["toast-on-accent"] = hex("#1A0710"),
 	},
 	aurora = {
 		name = "Aurora", dark = false,
@@ -73,6 +77,8 @@ Theme.themes = {
 		["quest-orange"] = hex("#973B00"), ["quest-red"] = hex("#B01F26"),
 		["prof-gray"] = hex("#4F5D6B"), ["prof-green"] = hex("#146440"), ["prof-yellow"] = hex("#665800"),
 		["prof-orange"] = hex("#973B00"),
+		["toast-surface"] = hex("#182636"), ["toast-text"] = hex("#F2F7FB"),
+		["toast-accent"] = hex("#FF9A3D"), ["toast-on-accent"] = hex("#1F0E00"),
 	},
 	accord = {
 		name = "Accord", dark = true,
@@ -93,6 +99,8 @@ Theme.themes = {
 		["quest-orange"] = hex("#FF9A3D"), ["quest-red"] = hex("#FF9189"),
 		["prof-gray"] = hex("#9DB8AD"), ["prof-green"] = hex("#62D694"), ["prof-yellow"] = hex("#F7E34F"),
 		["prof-orange"] = hex("#FF9A3D"),
+		["toast-surface"] = hex("#12373A"), ["toast-text"] = hex("#F1FAF4"),
+		["toast-accent"] = hex("#FF9A3D"), ["toast-on-accent"] = hex("#231000"),
 	},
 }
 do

@@ -1,90 +1,371 @@
--- Toast: the on-screen box of a notice (SPEC-13 §3.4, M9.3). Lua 5.1.
--- A frame of the addon at the top centre, under the zone where the game writes its errors, in the theme of the addon: one
--- notice at a time for SECONDS, a click opens its view (and marks it read), a right click closes it. At most QUEUE wait;
--- the ones beyond are summed up in one "N more notices" box, which opens the Notices page. The game's own alert frames
--- and warning systems are never used (no taint). The frame is unprotected and is made when the first notice comes out.
---   Toast:Push(entry)   shows an entry of Data/Notify.lua, or queues it
---   Toast:Act()         runs the button of the box on screen (a kind with an action) and closes it
---   Toast:Close()       closes the box on screen and shows the next one; while notices are held (SPEC-13 §4) the
---                       ones waiting stay until Toast:Resume()
---   Toast:Resume()      shows the next waiting one when nothing is on screen
---   Toast:Reset()       drops everything
+-- Toast: the on-screen boxes of the notices (SPEC-13 §3.4, M9.3; docs/specs/ui-style.md §9.12). Lua 5.1.
+-- Boxes of the addon in a stack at the bottom left of the screen, above the chat: a dark surface with an orange 2 point
+-- ring and a glow that pulses when the box arrives (still with "Animations: off"), the icon of the module in an orange
+-- circle, the module's name, the text, a close button, View and the button of a kind with an action. At most VISIBLE are
+-- on screen, the newest farthest from the anchor; at most QUEUE wait; the ones beyond are summed up in one "N more
+-- notices" box, which opens the Notices page. Each stays SECONDS and its time stops while the mouse is on it. A click
+-- opens its view (and marks it read), a right click or the cross closes it.
+-- Dragging a box moves the stack; the place is saved per account (account.settings.toastPos) and the stack grows towards
+-- the middle of the screen. The game's own alert frames and warning systems are never used (no taint). The frames are
+-- unprotected and are made when the first notice comes out.
+--   Toast:Push(entry)      shows an entry of Data/Notify.lua, or queues it
+--   Toast:Open([box])      opens what a box is about (without one, the oldest on screen)
+--   Toast:Act([box])       runs the button of the box (a kind with an action) and closes it
+--   Toast:Close([box])     closes the box and shows what waits; while notices are held (SPEC-13 §4) the ones waiting
+--                          stay until Toast:Resume()
+--   Toast:Resume()         shows the waiting ones there is room for
+--   Toast:Reset()          drops everything
+--   Toast:ShowSample()     an example box, to see the place and to drag it (Settings)
+--   Toast:Moved()          whether the player moved the stack
+--   Toast:ResetPosition()  back to the bottom left
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local Toast = {}
 ns.Toast, ns.modules = Toast, ns.modules or {}
 ns.modules.Toast = Toast
 
-local type, remove, max = type, table.remove, math.max
+local type, ipairs, pcall, remove, max, min = type, ipairs, pcall, table.remove, math.max, math.min
 
 Toast.SECONDS = 6
+Toast.SAMPLE_SECONDS = 20
+Toast.VISIBLE = 3
 Toast.QUEUE = 3
 Toast.WIDTH = 360
+Toast.MIN_HEIGHT = 72
 Toast.PAD = 12
-Toast.TOP = -180          -- under UIErrorsFrame
+Toast.GAP = 12             -- between two boxes
+Toast.BADGE = 40           -- the circle of the icon
+Toast.LEFT = 32            -- the default place: from the left and the bottom edge of the screen...
+Toast.BOTTOM = 300         -- ...above the chat of the default layout
+Toast.CHAT_GAP = 40        -- over a taller chat: room for its tabs
+Toast.PULSE_SECONDS = 2.4
+Toast.GLOW = 0.45          -- the glow's opacity once the pulse is over
 
+-- The icon of each module of the notices (names of the atlas, UI/Assets.lua).
+Toast.ICONS = {
+	auctions = "gavel", bank = "account_balance", bingo = "grid_view", board = "storefront", builds = "account_tree",
+	digest = "history", goals = "flag", groups = "group", handbook = "menu_book", kudos = "favorite", legacy = "crown",
+	likes = "favorite", news = "campaign", officer = "shield_person", orders = "handyman", polls = "ballot",
+	quiz = "quiz", rally = "swords", rares = "skull", santa = "redeem", trials = "group_add", update = "download",
+}
+Toast.FALLBACK_ICON = "notifications"
+
+Toast.shown = {}           -- the boxes on screen, in order of arrival
+Toast.boxes = {}           -- every box made
 Toast.queue = {}
 Toast.over = 0
-Toast.current = nil       -- the entry on screen, or { more = n } for the summary
-local serial = 0
+Toast.current = nil        -- the entry of the oldest box on screen (or { more = n }, { sample = true })
 
-local L, Widgets, Theme = ns.L, ns.Widgets, ns.Theme
+local L, Widgets, Theme, Assets, Motion = ns.L, ns.Widgets, ns.Theme, ns.Assets, ns.Motion
+
+---------------------------------------------------------------------------------------------------------------------
+-- The place of the stack
+---------------------------------------------------------------------------------------------------------------------
+local PATH = "account.settings.toastPos"
+
+local function saved()
+	local pos = Toast.unsaved or (ns.Config and ns.Config.db and ns.Config:Get(PATH))
+	if pos and ns.Config.IsPos(pos) then return pos end
+	return nil
+end
+
+function Toast:Moved() return saved() ~= nil end
+
+-- The height of the default place: BOTTOM, or higher when the chat in the bottom left corner is taller than that.
+function Toast.DefaultBottom()
+	local ok, top = pcall(function()
+		local chat = _G.ChatFrame1
+		if not (chat and chat:IsShown()) then return nil end
+		local k = chat:GetEffectiveScale() / UIParent:GetEffectiveScale()
+		local half = UIParent:GetHeight() / 2
+		if chat:GetLeft() * k >= Toast.LEFT + Toast.WIDTH or chat:GetBottom() * k >= half then return nil end
+		return min(chat:GetTop() * k + Toast.CHAT_GAP, half)
+	end)
+	if ok and type(top) == "number" then return max(Toast.BOTTOM, top) end
+	return Toast.BOTTOM
+end
+
+local function place()
+	local a = Toast.anchor
+	if not a then return end
+	local pos = saved()
+	a:ClearAllPoints()
+	if pos then
+		a:SetPoint(pos.point, UIParent, pos.relPoint or pos.point, pos.x, pos.y)
+	else
+		a:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", Toast.LEFT, Toast.DefaultBottom())
+	end
+end
+
+-- A stack placed in the upper half of the screen grows downwards, so it stays on it.
+function Toast:GrowsDown()
+	local pos = saved()
+	if not pos then return false end
+	if pos.point:find("TOP", 1, true) then return true end
+	if pos.point:find("BOTTOM", 1, true) then return false end
+	return pos.y > 0
+end
+
+-- The stack hangs on an invisible frame of the size of one box: it is what moves.
+local function anchor()
+	if Toast.anchor then return Toast.anchor end
+	local a = CreateFrame("Frame", nil, UIParent)
+	a:SetSize(Toast.WIDTH, Toast.MIN_HEIGHT)
+	a:SetMovable(true)
+	a:SetClampedToScreen(true)
+	Toast.anchor = a
+	place()
+	return a
+end
+
+local function mouseOver(box) return box.IsMouseOver ~= nil and box:IsMouseOver() and true or false end
+
+-- Puts the boxes one after the other from the anchor. While the mouse is on one, the boxes already placed do not move
+-- from under it; a new one goes after them.
+local function layout()
+	local a = Toast.anchor
+	if not a then return end
+	local still = Toast.dragging == true
+	for _, box in ipairs(Toast.shown) do still = still or mouseOver(box) end
+	local down = Toast:GrowsDown()
+	local y = 0
+	for _, box in ipairs(Toast.shown) do
+		if still and box.offset then
+			y = max(y, box.offset + box:GetHeight() + Toast.GAP)
+		else
+			box.offset = y
+			box:ClearAllPoints()
+			if down then
+				box:SetPoint("TOPLEFT", a, "TOPLEFT", 0, -y)
+			else
+				box:SetPoint("BOTTOMLEFT", a, "BOTTOMLEFT", 0, y)
+			end
+			y = y + box:GetHeight() + Toast.GAP
+		end
+	end
+end
+
+local function startDrag()
+	Toast.dragging = true
+	Toast.anchor:StartMoving()
+end
+
+local function stopDrag()
+	if not Toast.dragging then return end
+	Toast.dragging = false
+	local a = Toast.anchor
+	a:StopMovingOrSizing()
+	local point, _, relPoint, x, y = a:GetPoint(1)
+	if point then
+		local pos = { point = point, relPoint = relPoint or point, x = x or 0, y = y or 0 }
+		local ok = ns.Config and ns.Config:Set(PATH, pos)
+		Toast.unsaved = not ok and pos or nil   -- read-only saved data: the place holds until the next /reload
+	end
+	for _, box in ipairs(Toast.shown) do box.offset = nil end
+	place()
+	layout()
+	if ns.Bus then ns.Bus:Emit("SETTINGS_CHANGED", "toast") end
+end
+
+function Toast:ResetPosition()
+	Toast.unsaved = nil
+	local ok = ns.Config and ns.Config:Set(PATH, nil)
+	for _, box in ipairs(Toast.shown) do box.offset = nil end
+	place()
+	layout()
+	if ns.Bus then ns.Bus:Emit("SETTINGS_CHANGED", "toast") end
+	return ok and true or false
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- One box
+---------------------------------------------------------------------------------------------------------------------
+local function stopPulse(box)
+	if box.pulsing then
+		box.pulsing = false
+		box.pulse.Stop()
+	end
+	box.glow:SetAlpha(Toast.GLOW)
+end
+
+-- A box arrives: it fades in and its glow pulses for a while. With "Animations: off" it is simply there.
+local function arrive(box)
+	Motion.FadeIn(box, Motion.SLOW)
+	stopPulse(box)
+	if Motion.On() then
+		box.pulse = box.pulse or Motion.Pulse(box.glow, 0.15, 1, 0.6)
+		box.pulsing, box.age = true, 0
+		box.pulse.Start()
+	end
+end
+
+local function onUpdate(box, elapsed)
+	if box.pulsing then
+		box.age = box.age + elapsed
+		if box.age >= Toast.PULSE_SECONDS then stopPulse(box) end
+	end
+	if Toast.dragging or mouseOver(box) then
+		box.hovered = true
+		return
+	end
+	if box.hovered then   -- the mouse left: the stack closes the gaps it kept
+		box.hovered = false
+		layout()
+	end
+	box.remaining = box.remaining - elapsed
+	if box.remaining <= 0.001 then Toast:Close(box) end
+end
 
 local function build()
-	local f = CreateFrame("Button", "AzerothAccordToast", UIParent)
+	local n = #Toast.boxes + 1
+	local f = CreateFrame("Button", n == 1 and "AzerothAccordToast" or ("AzerothAccordToast" .. n), UIParent)
 	f:SetFrameStrata("DIALOG")
-	f:SetSize(Toast.WIDTH, 60)
-	f:SetPoint("TOP", UIParent, "TOP", 0, Toast.TOP)
-	-- the look of a snackbar (docs/specs/ui-style.md §9.6): inverse colours, radius 4, no ring
-	f.parts = Theme.Panel(f, { radius = "extra-small", fill = "inverse-surface", border = false, shadow = true })
-	f.title = Widgets.Text(f, "Eyebrow", "inverse-on-surface", "LEFT")
-	f.title:SetPoint("TOPLEFT", f, "TOPLEFT", Toast.PAD, -Toast.PAD)
-	f.text = Widgets.Text(f, "Body", "inverse-on-surface", "LEFT")
-	f.text:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -6)
-	f.text:SetWidth(Toast.WIDTH - 2 * Toast.PAD)
+	f:SetSize(Toast.WIDTH, Toast.MIN_HEIGHT)
+	-- the glow behind everything; its opacity is the pulse's, so the theme only gives it the colour
+	f.glow = Theme.Glow(f, "glow_s", "toast-accent", { alpha = Toast.GLOW })
+	Theme.Ink(f.glow, "toast-accent")
+	f.glow:SetDrawLayer("BACKGROUND", -8)
+	f.glow:SetPoint("TOPLEFT", f, "TOPLEFT", -22, 22)
+	f.glow:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 22, -22)
+	f.parts = Theme.Panel(f, { radius = "large", fill = "toast-surface", border = false, shadow = true })
+	f.parts.ring = Theme.Slice(f, "rr_ring2_16", "toast-accent", "BORDER")
+	f.parts.ring:SetAllPoints(f)
+	f.over = Widgets.TrackState(f, Widgets.StateLayer(f, "toast-text", { shape = "large" }))
+
+	local left = Toast.PAD + Toast.BADGE + Toast.PAD
+	f.badge = f:CreateTexture(nil, "ARTWORK")
+	f.badge:SetTexture(Assets.textures.circle.path)
+	Theme.Tint(f.badge, "toast-accent")
+	f.badge:SetSize(Toast.BADGE, Toast.BADGE)
+	f.badge:SetPoint("TOPLEFT", f, "TOPLEFT", Toast.PAD, -Toast.PAD)
+	f.icon = Widgets.Icon(f, nil, 24, "toast-on-accent", "OVERLAY")
+	f.icon:SetPoint("CENTER", f.badge, "CENTER", 0, 0)
+
+	f.title = Widgets.Text(f, "label-medium", "toast-accent", "LEFT")
+	f.title:SetPoint("TOPLEFT", f, "TOPLEFT", left, -Toast.PAD)
+	f.title:SetWidth(Toast.WIDTH - left - 40)
+	f.title:SetWordWrap(false)
+	f.text = Widgets.Text(f, "body-large", "toast-text", "LEFT")
+	f.text:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -4)
+	f.text:SetWidth(Toast.WIDTH - left - Toast.PAD)
 	f.text:SetWordWrap(true)
-	f:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-	f:SetScript("OnClick", function(_, button)
-		if button ~= "RightButton" then Toast:Open() end
-		Toast:Close()
-	end)
-	-- the button of a notice that has an action (the rare sightings' Share)
-	f.action = Widgets.Button(f, { text = "", style = "tonal", dense = true, onClick = function() Toast:Act() end })
-	f.action:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -Toast.PAD, Toast.PAD)
+
+	f.close = Widgets.IconButton(f, { icon = "cross", dense = true, ink = "toast-text", tooltip = L["WINDOW_CLOSE"],
+		onClick = function() Toast:Close(f) end })
+	f.close:SetPoint("TOPRIGHT", f, "TOPRIGHT", -4, -4)
+
+	-- the button of a notice that has an action (the rare sightings' Share), and View for what has a page
+	f.action = Widgets.Button(f, { text = "", style = "notice", height = Widgets.HEIGHT.small,
+		onClick = function() Toast:Act(f) end })
+	f.action:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -8, 8)
 	f.action:Hide()
+	f.view = Widgets.Button(f, { text = L["NOTICE_TOAST_VIEW"], style = "noticeText", height = Widgets.HEIGHT.small,
+		onClick = function() Toast:Open(f) Toast:Close(f) end })
+	f.view:Hide()
+
+	f:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	f:SetScript("OnClick", function(self, button)
+		if button ~= "RightButton" then Toast:Open(self) end
+		Toast:Close(self)
+	end)
+	f:RegisterForDrag("LeftButton")
+	f:SetScript("OnDragStart", startDrag)
+	f:SetScript("OnDragStop", stopDrag)
+	f:SetScript("OnUpdate", onUpdate)
 	f:Hide()
-	Toast.frame = f
+	Toast.boxes[n] = f
 	return f
 end
 
-local function show(item)
-	local f = Toast.frame or build()
-	Toast.current = item
-	serial = serial + 1
-	local mine = serial
-	if item.more then
-		f.title:SetText(L["ADDON_TITLE"])
-		f.text:SetText(L["NOTICE_TOAST_MORE"]:format(item.more))
-	else
-		local def = ns.Notify:Module(item.module)
-		f.title:SetText(def and L[def.label] or L["ADDON_TITLE"])
-		f.text:SetText((ns.Notify.Text(item):gsub("[\r\n]+", " ")))
+local function freeBox()
+	for _, box in ipairs(Toast.boxes) do
+		if not box.item then return box end
 	end
-	local action = not item.more and ns.Notify:Action(item) or nil
-	f.action:SetShown(action ~= nil)
-	local extra = 0
-	if action then
-		f.action:SetLabel(L[action.label])
-		extra = f.action:GetHeight() + 6
-	end
-	f:SetHeight(max(48, 2 * Toast.PAD + (f.title:GetStringHeight() or 0) + 6 + (f.text:GetStringHeight() or 0) + extra))
-	f:Show()
-	ns.Compat.After(action and action.seconds or Toast.SECONDS, function() if mine == serial then Toast:Close() end end)
+	return build()
 end
 
+-- The icon of a box; without the atlas (or the name) the circle stays empty.
+local function setIcon(box, name)
+	local l, r, t, b = Assets.IconCoords(name)
+	if not l then l, r, t, b = Assets.IconCoords(Toast.FALLBACK_ICON) end
+	local loaded = box.icon:SetTexture(Assets.textures.icons.path) ~= false
+	if l and loaded then box.icon:SetTexCoord(l, r, t, b) end
+	box.iconName = l and loaded and (Assets.IconCoords(name) and name or Toast.FALLBACK_ICON) or nil
+	box.icon:SetShown(box.iconName ~= nil)
+end
+
+local function show(item)
+	anchor()
+	if #Toast.shown == 0 then place() end   -- the chat may have been resized since the last time
+	local f = freeBox()
+	f.item, f.offset, f.hovered = item, nil, false
+	local def = item.module and ns.Notify:Module(item.module)
+	f.title:SetText(def and L[def.label] or L["ADDON_TITLE"])
+	if item.sample then
+		f.text:SetText(L["NOTICE_TOAST_SAMPLE"])
+	elseif item.more then
+		f.text:SetText(L["NOTICE_TOAST_MORE"]:format(item.more))
+	else
+		f.text:SetText((ns.Notify.Text(item):gsub("[\r\n]+", " ")))
+	end
+	setIcon(f, Toast.ICONS[item.module] or Toast.FALLBACK_ICON)
+
+	local plain = not (item.more or item.sample)
+	local action = plain and ns.Notify:Action(item) or nil
+	local opens = item.more ~= nil or (plain and (item.view ~= nil or (def ~= nil and def.open ~= nil)))
+	f.action:SetShown(action ~= nil)
+	if action then f.action:SetLabel(L[action.label]) end
+	f.view:SetShown(opens)
+	f.view:ClearAllPoints()
+	if action then
+		f.view:SetPoint("RIGHT", f.action, "LEFT", -4, 0)
+	else
+		f.view:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -8, 8)
+	end
+	local words = (f.title:GetStringHeight() or 0) + 4 + (f.text:GetStringHeight() or 0)
+	local buttons = (action or opens) and (Widgets.HEIGHT.small + 4) or 0
+	local bottom = buttons > 0 and 8 or Toast.PAD
+	f:SetHeight(max(Toast.MIN_HEIGHT, Toast.PAD + words + buttons + bottom))
+
+	f.remaining = action and action.seconds or (item.sample and Toast.SAMPLE_SECONDS) or Toast.SECONDS
+	Toast.shown[#Toast.shown + 1] = f
+	Toast.current, Toast.frame = Toast.shown[1].item, Toast.shown[1]
+	f:Show()
+	layout()
+	arrive(f)
+	return f
+end
+
+-- Shows what waits while there is room and nothing holds the notices.
+local function fill()
+	while #Toast.shown < Toast.VISIBLE and (#Toast.queue > 0 or Toast.over > 0) and not ns.Notify:Holding() do
+		local nextOne = remove(Toast.queue, 1)
+		if not nextOne then
+			nextOne, Toast.over = { more = Toast.over }, 0
+		end
+		show(nextOne)
+	end
+end
+
+local function drop(box)
+	stopPulse(box)
+	box.item, box.offset, box.hovered = nil, nil, false
+	box:Hide()
+	-- a box hidden under the mouse may get no OnLeave: the next one starts with no state layer
+	box.hot, box.pressed = false, false
+	Widgets.SetState(box.over, nil)
+	for _, button in ipairs({ box.close, box.action, box.view }) do
+		button.hot, button.pressed = false, false
+		Widgets.SetState(button.over, nil)
+	end
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- The calls
+---------------------------------------------------------------------------------------------------------------------
 function Toast:Push(entry)
 	if type(entry) ~= "table" then return false end
-	if not self.current and #self.queue == 0 then
+	if #self.shown < Toast.VISIBLE and #self.queue == 0 and self.over == 0 then
 		show(entry)
 	elseif #self.queue < Toast.QUEUE then
 		self.queue[#self.queue + 1] = entry
@@ -94,50 +375,57 @@ function Toast:Push(entry)
 	return true
 end
 
--- What a click on the box on screen opens.
-function Toast:Open()
-	local item = self.current
-	if not item then return false end
+function Toast:ShowSample()
+	for _, box in ipairs(self.shown) do
+		if box.item.sample then
+			box.remaining = Toast.SAMPLE_SECONDS
+			arrive(box)
+			return box
+		end
+	end
+	return show({ sample = true })
+end
+
+-- What a click on a box opens.
+function Toast:Open(box)
+	local item = box and box.item or (not box and self.current)
+	if not item or item.sample then return false end
 	if not item.more then return ns.Notify:Open(item) end
 	if ns.ActionsView and ns.Shell and ns.Shell:OpenView("actions") then return ns.ActionsView:ShowPage("notices") end
 	return false
 end
 
--- The button of the box on screen.
-function Toast:Act()
-	local item = self.current
-	if not item or item.more then return false end
+-- The button of a box.
+function Toast:Act(box)
+	box = box or self.shown[1]
+	local item = box and box.item
+	if not item or item.more or item.sample then return false end
 	local ok = ns.Notify:RunAction(item)
-	self:Close()
+	self:Close(box)
 	return ok
 end
 
-function Toast:Resume()
-	if not self.current and (#self.queue > 0 or self.over > 0) then self:Close() end
-end
+function Toast:Resume() fill() end
 
-function Toast:Close()
-	self.current = nil
-	serial = serial + 1
-	if ns.Notify:Holding() then   -- nothing pops up now
-		if self.frame then self.frame:Hide() end
-		return
+function Toast:Close(box)
+	box = box or self.shown[1]
+	for i, other in ipairs(self.shown) do
+		if other == box then
+			remove(self.shown, i)
+			drop(box)
+			break
+		end
 	end
-	local nextOne = remove(self.queue, 1)
-	if not nextOne and self.over > 0 then
-		nextOne, self.over = { more = self.over }, 0
-	end
-	if nextOne then
-		show(nextOne)
-	elseif self.frame then
-		self.frame:Hide()
-	end
+	self.current = self.shown[1] and self.shown[1].item or nil
+	self.frame = self.shown[1] or self.frame
+	fill()
+	layout()
 end
 
 function Toast:Reset()
+	stopDrag()
+	for i = #self.shown, 1, -1 do drop(remove(self.shown, i)) end
 	self.queue, self.over, self.current = {}, 0, nil
-	serial = serial + 1
-	if self.frame then self.frame:Hide() end
 end
 
 if ns.addon then ns.addon.Toast = Toast end

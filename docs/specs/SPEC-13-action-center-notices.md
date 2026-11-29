@@ -171,7 +171,7 @@ Da M15.4 il modulo `bingo` (interruttore `community`) ha i tipi `done` (un compa
 ### 3.4 Uscite
 
 - **Chat**: una riga nel riquadro di chat predefinito, preceduta da `Accord:` nel colore dell'addon. Gli avvisi che arrivano entro 3 s escono insieme: al massimo **3 righe** più `and N more — /accord inbox` (le costanti `NOTICE_WAIT` e `MAX_LINES` di `BankInbox` passano a `Notify`).
-- **Toast**: una cornice dell'addon (`UI/Toast.lua`), in alto al centro sotto la zona degli errori del gioco, con il tema; uno alla volta, 6 s, il clic apre la vista, il clic destro lo chiude; in coda al massimo 3, oltre si riassumono in `N more notices`. **Mai** le cornici o i sistemi di avviso del gioco (`AlertFrame`, `RaidNotice_AddMessage`): niente taint.
+- **Toast**: riquadri dell'addon (`UI/Toast.lua`, aspetto in [ui-style §9.12](ui-style.md#912-avvisi-sullo-schermo-proprietario-2026-11-29); proprietario, 2026-11-29, prima erano in alto al centro e uno alla volta): **in basso a sinistra** sopra la chat, o dove il giocatore li ha trascinati (`account.settings.toastPos`, *Reset position* in Settings); al massimo **3** in pila senza sovrapporsi, 6 s ciascuno, con il tempo fermo sotto il mouse; l'icona del modulo, il suo nome, il testo, *View*, il pulsante del tipo con un'azione e la croce; il clic apre la vista, il clic destro o la croce lo chiudono; in coda al massimo 3, oltre si riassumono in `N more notices`. Il rilascio dopo la quiete dà sempre un solo toast (QUI-03). **Mai** le cornici o i sistemi di avviso del gioco (`AlertFrame`, `RaidNotice_AddMessage`): niente taint.
 - **Suono**: `Compat.Sound.Play(kind)` con un solo suono del gioco per livello (`PlaySound` con un id di `SOUNDKIT`, in `Compat` **[verificare]** quali id esistono su Forever), al massimo uno ogni 10 s.
 
 ### 3.5 Contro le inondazioni
@@ -223,7 +223,7 @@ Un addon non ha accesso a internet: la versione più nuova si impara dalla gilda
 - Tutto in `Data/Notify.lua`: `Notify:Holding()` dice perché si trattiene (`combat`, `instance`, `hours` o niente, anche in `/accord debug`). Gli avvisi trattenuti restano nella coda delle uscite, nell'ordine di arrivo, segnati con l'ora in cui sono stati trattenuti (le 12 ore contano da lì). Un avviso nuovo che arriva dopo la fine di ogni condizione, prima del rilascio, esce insieme ai trattenuti, in coda a loro.
 - `instances` vale **anche con le ore di quiete spente** (QUI-01); `on` governa solo le ore. L'ora locale è `Compat.LocalHour()` (`date("*t")`).
 - Il rilascio parte dopo `PLAYER_REGEN_ENABLED` (3 s), dopo `PLAYER_ENTERING_WORLD` e `ZONE_CHANGED_NEW_AREA` (5 s), al controllo di ogni minuto e subito quando si cambia un'impostazione delle ore di quiete.
-- Il toast del rilascio è l'ultimo `alert`; se tra i rilasciati non c'è un `alert`, l'ultimo che ha il toast. I toast già in coda dietro quello sullo schermo si fermano finché una condizione vale e riprendono al rilascio; quello già visibile resta fino alla sua scadenza.
+- Il toast del rilascio è l'ultimo `alert`; se tra i rilasciati non c'è un `alert`, l'ultimo che ha il toast. I toast in coda dietro quelli sullo schermo si fermano finché una condizione vale e riprendono al rilascio; quelli già visibili restano fino alla loro scadenza.
 - La coda è della sessione: dopo un `/reload`, un logout o un cambio di gilda gli avvisi trattenuti restano solo nella cronologia (non letti).
 - Nella carta, *From* e *To* sono due elenchi delle 24 ore, e ognuno non offre l'ora dell'altro; un valore salvato con `from = to` rimette tutta la tabella `quiet` al predefinito.
 
@@ -517,7 +517,7 @@ Vista `addons` (*Guild addons* / *Addon della gilda*, ordine 70): una tabella co
 | Passo | Test | Che cosa prova |
 |---|---|---|
 | M9.2 | `Tests/test_actions.lua` | tre fornitori in un elenco, ordine di §2.2, una riga sparisce quando la cosa è risolta nella sua vista, il limite di ACT-02, un fornitore che fallisce non ferma gli altri |
-| M9.3 | `Tests/test_notify.lua` | le opzioni di M5 funzionano come prima; un tipo spento non esce ma entra nella cronologia; 200 voci e 30 giorni; NTF-04–NTF-08 |
+| M9.3 | `Tests/test_notify.lua`, `Tests/test_toast.lua` (posto, trascinamento, pila, pausa, icone, aspetto) | le opzioni di M5 funzionano come prima; un tipo spento non esce ma entra nella cronologia; 200 voci e 30 giorni; NTF-04–NTF-08 |
 | M9.4 | `Tests/test_quiet.lua` | trattenuti in combattimento, in istanza e nelle ore di quiete (anche oltre la mezzanotte), escono una volta sola e in ordine |
 | M9.5 | `Tests/test_digest.lua` | vuoto e muto se nulla è cambiato; mai il nome di chi ha dato un like; niente dopo un `/reload`; la prima volta solo la fotografia |
 | M9.6 | `Tests/test_groups.lua`, `Tests/test_features.lua` | un annuncio da fuori gilda o con un autore falso si rifiuta (anche da un ufficiale); le candidature arrivano solo al capo; pieno, scaduto e abbandonato si chiudono su ogni client; `GASK`; il simulatore con 50 annunci aperti nei limiti di §6.8; con l'interruttore spento niente si accetta né si manda |

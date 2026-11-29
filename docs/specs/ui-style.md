@@ -540,7 +540,8 @@ l'azione principale.
 | **Badge** | piccolo: punto di 6; grande: alto 16, largo fino a 34, padding 4 | `err` / `on-error`, forma piena | cose da fare (richieste della banca, conteggi) |
 | **Interruttore** | binario 52 × 32, maniglia 16 spenta, 24 accesa | acceso: binario `accent`, maniglia `on-accent`; spento: binario `raised`, bordo 2 `border-strong` | impostazioni sì/no |
 | **Barra di avanzamento** (ThinBar) | binario 4 | `accent` su `surface-3` | caricamenti, timer |
-| **Snackbar** (toast) | raggio 4 | `inverse-surface` / `inverse-on-surface` | conferme brevi |
+| **Snackbar** | raggio 4 | `inverse-surface` / `inverse-on-surface` | conferme brevi |
+| **Avviso sullo schermo** (toast) | largo 360, alto almeno 72, raggio 16 | `toast-surface` con anello di 2 in `toast-accent` (§9.12) | gli avvisi del centro notifiche |
 | **Divisore** | 1 | `border-subtle` | separare righe e sezioni |
 
 **Stato (M12.7).** Il kit (`UI/Widgets/`) e la scheda del membro seguono la tabella; `Tests/test_widgets.lua` controlla
@@ -566,7 +567,7 @@ misure, ruoli e stati di ogni componente. Dove una regola è stata adattata, e p
   titolo del tooltip ricco resta in `accent-text` (proprietario, 2026-11-27).
 - **Card**: resta la riga di luce in cima dei temi scuri (è aspetto FDCP, §0); la card piena non ha più il bordo.
 - **Snackbar**: nessun segno colorato del tono (sui colori inversi non reggerebbe il contrasto). Il toast delle
-  notifiche (`UI/Toast.lua`) passa a queste regole con le viste (M12.8).
+  notifiche (`UI/Toast.lua`) ha seguito queste regole da M12.8 al 2026-11-29; ora ha le sue (§9.12).
 - **Chip**: scelto, il chip si allarga della spunta; chi li dispone per larghezza li ridispone (`onResize`).
 
 **Stato (M12.8).** Le viste usano il kit secondo la tabella; `Tests/test_ui_m3.lua` apre ogni vista, pagina e i
@@ -584,7 +585,7 @@ dialog principali della gilda inventata e controlla **al più un pulsante pieno*
   restano a 20 punti; le celle della mappa di disponibilità (26 × 20) sono un grafico.
 - **Campi a più righe** (`Widgets.TextArea`): lo stesso aspetto del campo di testo. **Chip** disposti a capo con
   `Widgets.Flow` dove la larghezza non è fissa (colonne del roster, temi dei mentori, tipi dei gruppi).
-- **Toast** (`UI/Toast.lua`): le regole della snackbar. **Finestra Gilda**: la tessera della linguetta scelta è
+- **Toast** (`UI/Toast.lua`): le regole della snackbar (superate il 2026-11-29 da §9.12). **Finestra Gilda**: la tessera della linguetta scelta è
   `secondary-container`, senza bagliore; il suo contatore è il badge del kit.
 - **Dialog**: il titolo è `:SetTitle` (title large); i pulsanti stanno a 24 punti dai bordi.
 
@@ -633,7 +634,7 @@ Non provato nel client vero.
   `google/material-design-icons`, commit `10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7` (2026-10-23). `tools/make_icons.py`
   lo scarica in `tools/.cache/` (non versionata), ne controlla lo SHA-256 e disegna i glifi con peso 400, grado 0,
   dimensione ottica 24. Il font non si distribuisce.
-- **Atlante**: `Media/symbols.tga`, 512 × 512, celle di 48 px, 10 per riga: 56 glifi vuoti, poi 25 pieni (le nove
+- **Atlante**: `Media/symbols.tga`, 512 × 512, celle di 48 px, 10 per riga: 63 glifi vuoti (dal 2026-11-29 anche quelli degli avvisi, §9.12), poi 25 pieni (le nove
   destinazioni di §9.11, le icone delle schede, il cuore, il punto e i tre ruoli). Il testo di Apache 2.0 è in
   `Media/symbols-LICENSE.txt`.
 - **Nomi**: `UI/Assets.lua` ripete le liste dello strumento (`tools/check_addon.py` le confronta). `IconCoords(nome,
@@ -712,6 +713,50 @@ una vista con pagine proprie le dà alla shell (`pages`, `showPage`, `page`, `pa
 - **Una sola pagina**: la riga mostra solo il nome della destinazione (Community, Economia con la sola Banca).
 - **Ultima pagina**: `char.ui.lastView` è un id di vista o `vista:pagina` (`officers:queue`, `settings:info`); gli id di
   prima di M13.7 restano validi (`events` apre Raid → Eventi). `/accord <vista>` funziona come prima.
+
+Non provato nel client vero.
+
+### 9.12 Avvisi sullo schermo (proprietario, 2026-11-29)
+
+Il riquadro chiaro in alto al centro (la snackbar di M12.8) non si notava: il proprietario lo vuole **in basso a sinistra**,
+in tono con l'addon ma **luminoso**, con il bordo arancione e le icone, "perché deve essere notato". È la sola eccezione
+alla regola di §9.6 sulla snackbar, che resta per le conferme dentro la finestra.
+
+- **Colori.** Quattro token, uno per tema, perché su Aurora (chiaro) l'accento è blu e `warn` è un marrone da fondo
+  chiaro: il riquadro è **scuro in tutti e tre i temi** e l'arancione è vivo ovunque. `Tests/test_theme.lua` controlla
+  4,5:1 per le tre coppie.
+
+| Token | Nebula | Aurora | Accord | Uso |
+|---|---|---|---|---|
+| `toast-surface` | `#251735` | `#182636` | `#12373A` | fondo |
+| `toast-text` | `#F8F2FC` | `#F2F7FB` | `#F1FAF4` | testo, croce |
+| `toast-accent` | `#FC8C46` | `#FF9A3D` | `#FF9A3D` | anello, bagliore, cerchio dell'icona, nome del modulo, *View* |
+| `toast-on-accent` | `#1A0710` | `#1F0E00` | `#231000` | icona nel cerchio, testo del pulsante pieno |
+
+| Regola | Minimo | Nebula | Aurora | Accord |
+|---|---|---|---|---|
+| `toast-text` su `toast-surface` | 4,5:1 | 15,25 | 14,22 | **12,07** |
+| `toast-accent` su `toast-surface` | 4,5:1 | 7,17 | 7,26 | **6,09** |
+| `toast-on-accent` su `toast-accent` | 4,5:1 | **8,30** | 8,87 | 8,68 |
+
+- **Forma.** Largo 360, alto almeno 72, raggio 16, anello di 2 (`rr_ring2_16`), ombra, bagliore (`glow_s`) di 22 punti
+  intorno. A sinistra un cerchio di 40 in `toast-accent` con l'**icona del modulo** (24); in alto il nome del modulo (Label
+  medium, `toast-accent`) e la **croce**; sotto il testo (Body large); in basso a destra **View** (testo) e, per un tipo
+  con un'azione, il suo pulsante pieno (alto 32). Lo strato di stato di §9.2 sul riquadro.
+- **Icone** (Material Symbols, §9.10): gruppi `group`, banca `account_balance`, ordini `handyman`, aste `gavel`, bacheca
+  `storefront`, annunci `campaign`, sondaggi `ballot`, kudos e like `favorite`, obiettivi `flag`, manuale `menu_book`,
+  prove `group_add`, ufficiali `shield_person`, raduni `swords`, rari `skull`, storia della gilda `crown`, bingo
+  `grid_view`, quiz `quiz`, Secret Santa `redeem`, build `account_tree`, riepilogo `history`, versione nuova `download`;
+  il riquadro di somma, di prova e un modulo senza icona `notifications`. Se l'atlante non si carica il cerchio resta vuoto.
+- **Arrivo.** Dissolvenza (320 ms) e bagliore che **pulsa** per 2,4 s, poi fermo a 0,45. Con *Animazioni: spente* il
+  riquadro compare e basta; con *Effetti neon: spenti* niente bagliore né ombra, resta l'anello.
+- **Posto.** In basso a sinistra, a 32 dal bordo e **300** dal fondo, sopra la chat predefinita; se la chat in
+  quell'angolo è più alta, 40 sopra il suo bordo (al massimo metà schermo). Si **trascina** un riquadro: si sposta la
+  pila, il posto è dell'account (`account.settings.toastPos`). Nella metà alta dello schermo la pila cresce verso il basso.
+  In Settings, carta *Notices*: **Mostra un avviso di prova** (resta 20 s) e **Ripristina la posizione**.
+- **Pila.** Al massimo **3** insieme, a 12 l'uno dall'altro, il più nuovo più lontano dall'angolo; 3 in attesa, oltre si
+  sommano. 6 s ciascuno (l'azione ha la sua durata); il tempo **si ferma sotto il mouse** e, finché il mouse è su un
+  riquadro, quelli sullo schermo non si spostano.
 
 Non provato nel client vero.
 

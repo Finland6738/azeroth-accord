@@ -198,6 +198,28 @@ describe("contrast", function()
 		near(worst("secondary-container", "surface-1"), 1.42, 0.01)
 	end)
 
+	it("the on-screen notice is dark in every theme, its texts read and its orange stands out (ui-style §9.12)", function()
+		for id in pairs(Th().themes) do
+			for _, p in ipairs({ { "toast-text", "toast-surface" }, { "toast-accent", "toast-surface" },
+				{ "toast-on-accent", "toast-accent" } }) do
+				local r = pair(id, p[1], p[2])
+				truthy(r >= 4.5, ("%s %s on %s = %.2f"):format(id, p[1], p[2], r))
+			end
+			local r, g, b = Th().Color("toast-surface", id)
+			truthy(math.max(r, g, b) < 0.3, id .. ": a dark surface")
+			r, g, b = Th().Color("toast-accent", id)
+			truthy(r > 0.9 and g > 0.4 and g < 0.75 and b < 0.35, id .. ": orange")
+		end
+		local function worst(a, b)
+			local w = math.huge
+			for id in pairs(Th().themes) do w = math.min(w, pair(id, a, b)) end
+			return w
+		end
+		near(worst("toast-text", "toast-surface"), 12.07, 0.01)
+		near(worst("toast-accent", "toast-surface"), 6.09, 0.01)
+		near(worst("toast-on-accent", "toast-accent"), 8.30, 0.01)
+	end)
+
 	it("the worst cases of the Accord theme are the ones the spec table says", function()
 		local worst = math.huge
 		for _, s in ipairs({ "bg", "surface-1", "surface-2", "surface-3", "raised" }) do
@@ -612,9 +634,9 @@ describe("assets table", function()
 		isNil(A.IconCoords(nil))
 	end)
 
-	it("holds 56 outlined and 25 filled distinct glyphs that fit the atlas, filled after outlined", function()
+	it("holds 63 outlined and 25 filled distinct glyphs that fit the atlas, filled after outlined", function()
 		local A = AzerothAccord.Assets
-		eq(#A.glyphs, 56); eq(#A.filledGlyphs, 25)
+		eq(#A.glyphs, 63); eq(#A.filledGlyphs, 25)
 		local outlined = {}
 		for _, g in ipairs(A.glyphs) do falsy(outlined[g], "duplicate " .. g); outlined[g] = true end
 		local seen = {}
@@ -637,10 +659,10 @@ describe("assets table", function()
 		end
 		for _, g in ipairs(A.glyphs) do cell(g) end
 		for _, g in ipairs(A.filledGlyphs) do cell(g, true) end
-		eq(n, 81)
+		eq(n, 88)
 		local s = 48 / 512
-		local l, _, t = A.IconCoords("home", true)   -- the first filled one: cell 57
-		near(l, 6 * s, 1e-9); near(t, 5 * s, 1e-9)
+		local l, _, t = A.IconCoords("home", true)   -- the first filled one: cell 64
+		near(l, 3 * s, 1e-9); near(t, 6 * s, 1e-9)
 	end)
 
 	it("every name the code used before keeps working and points at a glyph of the atlas", function()

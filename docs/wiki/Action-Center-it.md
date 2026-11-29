@@ -96,10 +96,24 @@ La seconda pagina del Centro azioni, **Avvisi**, è la cronologia di ciò che l'
 Nelle [[Impostazioni|Settings-it]], card **Notifiche**, per ogni tipo di avviso scegli quello che vuoi tra:
 
 - **Riga in chat**: una riga che comincia con `Accord:`. Gli avvisi che arrivano insieme escono insieme, al massimo tre righe e *e altri N*.
-- **Avviso sullo schermo**: un riquadro in alto sullo schermo per 6 secondi. Clic per aprire la sua vista, clic destro per chiuderlo. Uno alla volta; quando ne aspettano molti sono riassunti in un riquadro. Dalla `v0.15.0` è acceso di base per banca, ordini di crafting, bacheca, aste, gruppi e nuove versioni; l'aggiornamento lo accende una volta anche se giocavi già (un avviso che avevi zittito del tutto, o il riquadro dei gruppi che avevi spento, restano come li hai lasciati).
+- **Avviso sullo schermo**: un riquadro in basso a sinistra, sopra la chat, per 6 secondi (vedi [sotto](#avvisi-sullo-schermo)). Dalla `v0.15.0` è acceso di base per banca, ordini di crafting, bacheca, aste, gruppi e nuove versioni; l'aggiornamento lo accende una volta anche se giocavi già (un avviso che avevi zittito del tutto, o il riquadro dei gruppi che avevi spento, restano come li hai lasciati).
 - **Suono**: un suono del gioco, al massimo uno ogni 10 secondi. È spento di predefinito.
 
 I due interruttori per le richieste nuove e per le decisioni sono quelli di prima, con lo stesso predefinito (acceso). Con tutte e tre le uscite spente gli avvisi vanno solo nella cronologia.
+
+### Avvisi sullo schermo
+
+> **Aspetto e posto nuovi** dopo la `v0.16.0`. Nulla è stato provato nel gioco vero.
+
+Un riquadro scuro con un **bordo arancione** vivo e un bagliore che pulsa quando arriva. A sinistra l'**icona** di ciò di cui parla (un gruppo, la banca, un ordine di crafting, un'asta, la bacheca, un annuncio, un sondaggio, un kudos…), poi il nome della sezione e il testo.
+
+- **Vedi**, o un clic sul riquadro, apre la sua pagina. La **✕** o il clic destro lo chiudono. L'avvistamento di un raro ha anche il suo pulsante **Condividi**.
+- Resta 6 secondi, e **finché il mouse è sopra**.
+- Al massimo **tre** sono sullo schermo, uno sopra l'altro; altri tre aspettano, e quelli oltre sono riassunti in un riquadro, *Altri N avvisi*.
+- **Spostarli**: trascina un riquadro dove vuoi. Il posto vale per tutti i tuoi personaggi; nella metà alta dello schermo i riquadri si impilano verso il basso.
+- In [[Impostazioni|Settings-it]], scheda **Notifiche**: **Mostra un avviso di prova** ne fa uscire uno per 20 secondi, per provare il posto, e **Ripristina la posizione** li rimette in basso a sinistra.
+- Con le *Animazioni* spente il riquadro non pulsa; con gli *Effetti neon* spenti non ha il bagliore.
+- Dopo questo aggiornamento **riavvia il gioco** una volta, altrimenti le icone nuove non si vedono.
 
 ### Niente inondazioni
 

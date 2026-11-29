@@ -17,6 +17,8 @@ function Widget:RegisterForDrag(...) self._drag = { ... } end
 function Widget:StartMoving() self._moving = true end
 function Widget:StopMovingOrSizing() self._moving, self._sizing = false, false end
 function Widget:SetClampedToScreen(v) self._clamped = v and true or false end
+-- true while a test says the pointer is on the widget (widget._mouseOver = true)
+function Widget:IsMouseOver() return self._mouseOver == true end
 function Widget:SetResizable(v) self._resizable = v and true or false end
 function Widget:IsResizable() return self._resizable == true end
 function Widget:SetResizeBounds(minW, minH, maxW, maxH) self._bounds = { minW, minH, maxW, maxH } end

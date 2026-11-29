@@ -119,6 +119,7 @@ Config.rules = {
 	["account.settings.effects"] = { type = "boolean" },
 	["account.settings.animations"] = { type = "boolean" },
 	["account.settings.guildPanel"] = { type = "boolean" },
+	["account.settings.toastPos"] = posRule(),   -- nil until the player moves the on-screen notices (UI/Toast.lua)
 	["account.settings.font"] = { type = "string", enum = Config.FONT_SOURCES },
 	["account.settings.shareCoplay"] = { type = "boolean" },
 	["account.settings.shareAddons"] = { type = "boolean" },

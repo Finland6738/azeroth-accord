@@ -237,6 +237,10 @@ local function refreshNotices(f)
 		q[key]:SetShown(on)
 	end
 	f.noticeNote:SetText(on and L["SET_NOTIFY_NOTE_CENTRE"] or L["SET_NOTIFY_NOTE"])
+	-- the place of the on-screen notices (UI/Toast.lua): an example to drag, and back to the bottom left
+	f.toastSample:SetShown(on)
+	f.toastReset:SetShown(on)
+	f.toastReset:SetEnabled(ns.Toast ~= nil and ns.Toast:Moved())
 end
 
 local function refreshColumns(f)
@@ -642,6 +646,11 @@ local function buildNotices(f, page)
 	hour("from", "SET_QUIET_FROM")
 	hour("to", "SET_QUIET_TO")
 	toggle("instances", "SET_QUIET_INSTANCES")
+	f.toastSample = card:Add(Widgets.Button(card, { text = L["SET_TOAST_SAMPLE"], style = "tonal", width = 220,
+		onClick = function() if ns.Toast then ns.Toast:ShowSample() end end }), 14)
+	f.toastReset = Widgets.Button(card, { text = L["SET_TOAST_RESET"], style = "text", width = 180,
+		onClick = function() if ns.Toast then ns.Toast:ResetPosition() end end })
+	f.toastReset:SetPoint("LEFT", f.toastSample, "RIGHT", 12, 0)
 	f.noticeNote = card:Add(text(card, "Small", "text-3"), 8)
 	f.noticeNote:SetText(L["SET_NOTIFY_NOTE"])
 	return card

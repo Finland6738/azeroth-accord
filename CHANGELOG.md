@@ -12,6 +12,12 @@ All notable changes to this project are documented here. The format follows [Kee
   - The roles are three buttons with their icons, **Tank**, Healer and Damage, each with a tooltip, for every class: before, only the roles of the character's class were offered, so Tank was missing on a healer or damage class, and a role saved on another character filtered the list without a button to switch it off. The role icons of the list and of the applicants are now the same ones.
   - In a narrow window the second row of filters wraps.
   - The icon atlas has one more glyph: restart the game after updating, not only `/reload`.
+- **On-screen notices redesigned** so they are noticed: they now come out at the **bottom left**, above the chat (they were at the top centre), as dark boxes with a bright **orange border** and a glow that pulses on arrival, in all three themes. Each has the **icon of its module** in an orange circle, the module's name, the text, **View**, the button of a notice with an action, and a **close** button.
+  - Up to **three** stack without overlapping (three more wait, the rest are summed up as before). A notice **stays while the mouse is on it**.
+  - **Drag** a notice to move the stack; the place is saved for the account. *Settings* → *Notifications* has **Show an example notice** and **Reset position**.
+  - The pulse follows *Animations*, the glow *Neon effects*. When the notices come out, the quiet hours, the flood limits and the sounds are unchanged.
+  - New Material Symbols icons in the atlas: restart the game once to see them.
+  - **Not checked in the real game.**
 
 ### Fixed
 

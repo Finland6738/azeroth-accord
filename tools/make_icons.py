@@ -70,6 +70,8 @@ GLYPHS = [
     "account_tree",
     # the group finder's "Fits my level" chip
     "person_check",
+    # the on-screen notices (ui-style section 9.12): craft orders, auctions, the board, polls, bingo, quiz, Secret Santa
+    "handyman", "gavel", "storefront", "ballot", "grid_view", "quiz", "redeem",
 ]
 # Also drawn filled (ui-style section 9.10: the chosen view, the switch that is on, the chosen filter): the rail's
 # destinations, the icons of the view tabs, the heart, the dot and the three roles.

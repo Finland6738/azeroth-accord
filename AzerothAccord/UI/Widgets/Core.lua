@@ -139,6 +139,9 @@ local BUTTON_KINDS = {
 	tonal    = { fill = "secondary-container", ink = "on-secondary-container", pad = 24 },
 	outlined = { ring = "border",              ink = "text-2",                 pad = 24 },
 	text     = { ink = "accent-text",                                          pad = 12 },
+	-- the two buttons of an on-screen notice, in its orange (ui-style §9.12)
+	notice     = { fill = "toast-accent",      ink = "toast-on-accent",        pad = 16 },
+	noticeText = { ink = "toast-accent",                                       pad = 12 },
 }
 Widgets.BUTTON_KINDS = BUTTON_KINDS
 -- opts: text, style ("filled" | "tonal" | "outlined" | "text"; default tonal: a view or a dialog has at most one filled

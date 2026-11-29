@@ -56,6 +56,8 @@ Tell your officers when you will be back: type the **return date** (YYYY-MM-DD, 
 
 Each option is a switch. From `v0.9.0` the same card also lets you choose whether the bank notices come as a chat line, a box on screen or a sound, and every notice is kept in the history ([[Action Center|Action-Center]]). It also has the **quiet hours**: when notices wait ([[Action Center|Action-Center]]), and the switch of the chat line of the **summary at login**. Notices never flood you at login. Switching them off does not hide anything: the counter on the Accord tab and the Bank view always show what is waiting ([[Guild Bank|Guild-Bank]]).
 
+After `v0.16.0` the card also has **Show an example notice** and **Reset position** for the [[on-screen notices|Action-Center]], which come out at the bottom left and can be dragged.
+
 From `v0.13.0` the notices of [[craft orders|Professions-and-Recipes]] (a new order for you, a step on your order, an order delivered) and of [[guild goals|Guild-Bank]] (a goal reached) have switches too. If you hid somebody's [[board posts|Professions-and-Recipes]], the data card offers to show them again. From `v0.15.0` the notices of [[guild auctions|Professions-and-Recipes]] (somebody bid more than you, you won an auction, your auction ended) have switches too.
 
 From `v0.15.0` the **box on screen** is on by default for the bank, craft order, board, auction, group and new-version notices, and *New groups that fit my filters* is on. The board has switches for *Somebody wants my post*, *The other side confirmed a deal* and *My post expired*, the auctions one for *A new bid on my auction*, and **Notify me of new versions** (on by default) tells you once when a newer Accord can be downloaded from CurseForge ([[Action Center|Action-Center]]).

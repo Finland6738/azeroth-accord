@@ -479,23 +479,24 @@ describe("the toast", function()
 		A().Config.db.account.settings.notify.t = { chat = false, toast = true, sound = false, off = {} }
 	end
 
-	it("shows one at a time for six seconds, three wait and the rest are summed up", function()
+	it("shows each for six seconds, a click opens, a right click only closes, the rest are summed up", function()
 		late()
 		three()
-		for n = 1, 6 do post("t", n) end
+		for n = 1, 8 do post("t", n) end
 		wait()
-		local f = Toast().frame
-		contains(f.text:GetText(), "N1")
+		eq(#Toast().shown, 3)
 		eq(#Toast().queue, 3)
 		eq(Toast().over, 2)
+		contains(Toast().frame.text:GetText(), "N1")
 		Mock.Advance(Toast().SECONDS)
-		contains(f.text:GetText(), "N2")
-		f:GetScript("OnClick")(f, "RightButton")
-		contains(f.text:GetText(), "N3")
-		eq(Notify():Unread(), 6, "a right click only closes")
-		f:GetScript("OnClick")(f, "RightButton")
-		f:GetScript("OnClick")(f, "RightButton")
+		contains(Toast().frame.text:GetText(), "N4")
+		for _ = 1, 3 do
+			local f = Toast().frame
+			f:GetScript("OnClick")(f, "RightButton")
+		end
+		local f = Toast().frame
 		eq(f.text:GetText(), "2 more notices")
+		eq(Notify():Unread(), 8, "a right click only closes")
 		f:GetScript("OnClick")(f, "LeftButton")
 		eq(A().Shell.selected, "actions")
 		eq(View().pageId, "notices")
