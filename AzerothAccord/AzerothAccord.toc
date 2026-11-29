@@ -102,6 +102,7 @@ Data\Groups.lua
 Data\Rallies.lua
 Data\GameFinder.lua
 Data\Census.lua
+Data\QuestLog.lua
 Data\Handbook.lua
 Data\HandbookText.lua
 Data\HandbookDefaults.lua

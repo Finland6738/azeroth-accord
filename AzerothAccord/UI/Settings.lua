@@ -166,6 +166,10 @@ local function refreshContacts(f)
 	f.checks.shareAvailability:SetChecked(Model().Get("shareAvailability"))
 	f.checks.shareAvailability:SetShown(avail)
 	f.availNote:SetShown(avail)
+	local quests = Model().Visible("shareQuests")
+	f.checks.shareQuests:SetChecked(Model().Get("shareQuests"))
+	f.checks.shareQuests:SetShown(quests)
+	f.questsNote:SetShown(quests)
 end
 
 local function refreshMain(f)
@@ -551,6 +555,11 @@ local function buildContacts(f, page)
 		{ L["SHARE_AVAIL_SWITCH"], L["SHARE_AVAIL_SWITCH_TIP"] }, function(on) Model().Set("shareAvailability", on) end), 14)
 	f.availNote = card:Add(text(card, "Small", "text-3"), 6)
 	f.availNote:SetText(L["SHARE_AVAIL_NAMES"])
+	-- the quest log (M16.2, SPEC-20 §5): shown only while its feature switch is on
+	f.checks.shareQuests = card:Add(switchRow(card, L["SHARE_QUESTS_SWITCH"],
+		{ L["SHARE_QUESTS_SWITCH"], L["SHARE_QUESTS_SWITCH_TIP"] }, function(on) Model().Set("shareQuests", on) end), 14)
+	f.questsNote = card:Add(text(card, "Small", "text-3"), 6)
+	f.questsNote:SetText(L["SHARE_QUESTS_TEXT"])
 	return card
 end
 

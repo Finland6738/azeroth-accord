@@ -250,7 +250,7 @@ function Sync.BulletinName(guid) return "~" .. tostring(guid) end
 -- The name of an author's group of the auctions' summary.
 function Sync.AuctionName(guid) return "^" .. tostring(guid) end
 
--- The summaries of M15 (SPEC-19 §10.2), one kind per set so that a feature switched off leaves the others as they were.
+-- The summaries of M15 (SPEC-19 §10.2) and of M16 (SPEC-20 §11.2), one kind per set so that a feature switched off leaves the others as they were.
 -- Each is exchanged like that of M13: `field` in HELLO (sent even empty) and DIGEST, `bfield` in BHELLO (`blocks`
 -- blocks), only while the client is in a set of the kind. A client without the set ignores the fields.
 Sync.OWN = {
@@ -260,6 +260,10 @@ Sync.OWN = {
 	{ kind = "quiz", field = "qz", bfield = "qzb", prefix = "?", blocks = 1 },        -- quiz results (M15.5)
 	{ kind = "santa", field = "ss", bfield = "ssb", prefix = "@", blocks = 1 },       -- the Secret Santa (M15.5)
 	{ kind = "builds", field = "bd", bfield = "bdb", prefix = "<", blocks = 1 },      -- the guild builds (M15.6)
+	-- the quest logs (M16.2, SPEC-20 §11.2): one author per character with Accord, and records that change often, so
+	-- four blocks (a change in a large guild asks for the DIGEST of a quarter of the authors, not of all of them); six
+	-- made the BHELLO of 1000 authors 645 B, over its 640 B, four keep it at 639 B (SPEC-20 §11.2, Q82)
+	{ kind = "quests", field = "qs", bfield = "qsb", prefix = ">", blocks = 4 },
 }
 local ownByKind, ownByField = {}, {}
 for _, k in ipairs(Sync.OWN) do ownByKind[k.kind], ownByField[k.field] = k, k end

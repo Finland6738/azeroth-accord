@@ -1,6 +1,6 @@
 # SPEC-20: Missioni della gilda
 
-Specifica della milestone M16 ([roadmap](../roadmap/M16-quests.md)): una pagina **Quest** con le missioni attive nei diari di tutti i personaggi della gilda che hanno Accord, **online e offline**, con **una riga per missione**. Ogni riga dice il livello della missione, il suo **intervallo ideale** (il livello ±2) con un colore dato dal livello del giocatore, e quanti personaggi ce l'hanno; il **pannello** a destra dice chi sono, con *Whisper* e *Invite*. Le decisioni del proprietario sono del 2026-11-26 (la fonte dei titoli: aggiornamento del 2026-11-28). Ogni sezione dice il passo che la realizza (M16.2–M16.5; M16.6 è la prova e il rilascio `v0.16.0`). Le scelte ancora aperte sono in [SPEC-10](SPEC-10-risks-open-questions.md) (R32–R34, Q79–Q86), ognuna con una proposta che il codice applica finché il proprietario non risponde; la fonte e la licenza dei titoli (Q79) vanno decise **prima di M16.3**.
+Specifica della milestone M16 ([roadmap](../roadmap/M16-quests.md)): una pagina **Quest** con le missioni attive nei diari di tutti i personaggi della gilda che hanno Accord, **online e offline**, con **una riga per missione**. Ogni riga dice il livello della missione, il suo **intervallo ideale** (il livello ±2) con un colore dato dal livello del giocatore, e quanti personaggi ce l'hanno; il **pannello** a destra dice chi sono, con *Whisper* e *Invite*. Le decisioni del proprietario sono del 2026-11-26 (la fonte dei titoli: aggiornamento del 2026-11-28). Ogni sezione dice il passo che la realizza (M16.2–M16.5; M16.6 è la prova e il rilascio `v0.16.0`). Le scelte ancora aperte sono in [SPEC-10](SPEC-10-risks-open-questions.md) (R32–R34, Q79–Q86), ognuna con una proposta che il codice applica finché il proprietario non risponde. I titoli (Q79, risposta del proprietario del 2026-11-29) vengono **solo dal gioco**: nessuna tabella compresa in Accord (§6).
 
 **Criterio di uscita** (M16.6, nel gioco): una missione accettata da un membro compare nella pagina **Quest** di un altro membro, con quel personaggio nel pannello; quando il membro la completa o la abbandona, sparisce dalla pagina. Un personaggio che esce dal gioco resta in elenco con le missioni del suo diario.
 
@@ -20,7 +20,7 @@ Valgono le regole di fiducia di [ADR 0005](../adr/0005-trust-first-hand-records-
 | QST-06 | **Accord non tocca il diario** | Accord legge il diario e non lo cambia: non accetta, non abbandona, non condivide missioni, non segue né smette di seguire, non apre né chiude le intestazioni (§3.3). I test sostituiscono le chiamate che cambiano il diario con funzioni che fanno fallire il test |
 | QST-07 | **Il traffico condiviso non sale** | M16 aggiunge un insieme scritto dagli eventi del diario (§11); il limite di [SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10) resta quello di oggi; se la misura lo supera, prima si riduce il ritmo (§4.4), poi si chiede al proprietario (Q83) |
 | QST-08 | **Un riepilogo suo** | l'insieme `quests` ha un **tipo di riepilogo suo** (§11.2), mai il `summary = "extra"` del censimento né quelli di M13–M15 |
-| QST-09 | **Nessun sito collegato** | come in M15 (COM-06): la pagina non mostra indirizzi di siti; la fonte dei titoli e la sua licenza stanno solo nei crediti (§6.5) |
+| QST-09 | **Nessun sito collegato** | come in M15 (COM-06): la pagina non mostra indirizzi di siti; i titoli vengono dal gioco (§6), senza fonti esterne |
 
 ## 2. Moduli, interruttore, dati locali
 
@@ -38,9 +38,7 @@ Spento: non si vede nulla di M16 (né la pagina *Quests*, né la riga di *What I
 |---|---|---|
 | `Data/QuestLog.lua` | la lettura del proprio diario (§3), il record del personaggio, la pubblicazione e il ritmo (§4.4), il ritiro (§5), la pulizia degli ex membri (§4.6) | M16.2 |
 | `Data/Quests.lua` | il modello della pagina: le righe per missione, i personaggi di ogni riga, i colori (§7), i filtri (§8.3) | M16.4 |
-| `Data/QuestTitles.lua` | la tabella dei titoli, **generata** (§6), con `Data/QuestTitles-LICENSE.txt` | M16.3 |
-| `Data/QuestTitle.lua` | la scelta del titolo da mostrare: tabella, client, mittente (§6.3), e l'interruttore della lingua | M16.3 |
-| `tools/make_quest_titles.py` | genera `Data/QuestTitles.lua` da una copia locale della fonte approvata (§6.4); non scarica nulla | M16.3 |
+| `Data/QuestTitle.lua` | la scelta del titolo da mostrare: il client, poi il mittente, poi `Quest #<id>` (§6.3), e le richieste al client | M16.3 |
 | `UI/Quests.lua` | la pagina *Quests*, la barra dei filtri, il raggruppamento per zona | M16.4 |
 | `UI/QuestHolders.lua` | il pannello a destra con una riga per personaggio, *Whisper*, *Invite*, *Find a group for this quest* (§9) | M16.5 |
 | `Tests/mock/90_questlog.lua` | `C_QuestLog` finto: un diario con intestazioni, nascoste, interne, giornaliere, élite, pronte da consegnare, fallite, intestazioni chiuse; le chiamate di QST-06 fanno fallire il test | M16.2 |
@@ -64,7 +62,6 @@ Nessuna migrazione di schema: le chiavi nuove si aggiungono dove mancano, al pri
 | Chiave | Contenuto | Predefinito |
 |---|---|---|
 | `account.settings.shareQuests` | l'interruttore della condivisione, **per account** (tutti i personaggi dell'account, come `shareCoplay`) | `true` |
-| `account.settings.questTitles` | la lingua dei titoli: `"en"` o `"it"` (§6.3) | `"en"` |
 | `char.questView` | i filtri, la ricerca, l'ordine e il raggruppamento della pagina (§8.3), per personaggio | tutti spenti, ordine per conteggio |
 | record `quests` | nell'archivio della gilda, come gli altri insiemi | — |
 
@@ -134,7 +131,7 @@ Un record per personaggio, **id = il GUID del personaggio** (come `addons` e `av
 | `q` | elenco di voci `{ id, lv, g, f, z }` | `id` = id della missione (1–999 999); `lv` = livello (1–80; `difficultyLevel` se `level` manca); `g` = gruppo suggerito (0–40); `f` = segni in bit: 1 élite, 2 giornaliera, 4 pronta da consegnare, 8 fallita; `z` = indice in `zn` (0 = nessuna intestazione) |
 | `zn` | elenco di 0–25 testi da 1–48 byte | le intestazioni del diario come le scrive il client del mittente (di solito nomi di zone, ma anche *Class*, *Dungeon* e simili) |
 | `lc` | `enUS`, `itIT`, … (4 caratteri) | la lingua del client del mittente: dice in che lingua sono `zn` e `t` (§8.4) |
-| `t` | mappa `id → titolo` (1–96 byte) | il titolo del client del mittente, **solo** per le missioni che mancano dalla sua tabella dei titoli (§6.3); di solito vuota |
+| `t` | mappa `id → titolo` (1–96 byte) | il titolo che il client del mittente dà a ogni missione del suo diario, nella lingua `lc` (§6.3): il ripiego di chi riceve quando il suo client non conosce la missione. Lo scrive M16.2 |
 | `part` | `1` o assente | qualche missione è sotto un'intestazione chiusa e non si conosce (§3.3) |
 | `del` | `true` | il ritiro: con la condivisione spenta (§5); nessun altro campo |
 
@@ -143,7 +140,7 @@ Il livello, la classe, lo stato online e la zona del personaggio **non** sono ne
 ### 4.2 Limiti
 
 - Al più `C_QuestLog.GetMaxNumQuests()` voci, e mai più di **35** (il limite della validazione, che non dipende dal client che riceve); voci con lo stesso `id` si rifiutano.
-- `maxBytes` = **2048** per record (proposta: un diario pieno di 25 missioni con 10 intestazioni misura circa 600 B prima della compressione; M16.2 lo misura e aggiorna il numero). Un record più grande si rifiuta (motivo `size`); il proprio si accorcia togliendo prima `t`, poi i testi di `zn` più lunghi (l'intestazione diventa vuota).
+- `maxBytes` = **6144** per record, nella stima di `Config.EstimateSize` (ogni numero conta 8 byte, ogni chiave anche: molto più del filo). Misura di M16.2 (`Tests/test_questlog.lua`): 35 missioni con 20 intestazioni di 42 byte e i loro titoli stimano **5641 B**; la stima di 2048 di M16.1 ne avrebbe tenute solo 16. Un record più grande si rifiuta (motivo `size`); il proprio si accorcia togliendo prima i titoli di `t` più lunghi, poi i testi di `zn` più lunghi (le loro missioni restano senza zona), poi le ultime voci.
 
 ### 4.3 Regole di fiducia (QREC-01…QREC-05)
 
@@ -185,42 +182,27 @@ Nessuna scadenza per età mentre il personaggio è nella gilda (proposta, Q85): 
 
 ### 6.1 La decisione del proprietario
 
-Titoli **in inglese di predefinito**, con un interruttore per l'italiano. Vengono da una tabella inglese e italiana compresa in Accord e costruita da un database aperto con una licenza compatibile con la GPL-3; il 2026-11-28 il proprietario ha scelto **QuestieDB Forever**, lasciando fuori le parti che vengono da Wowhead. Una missione che manca dalla tabella mostra il titolo che il client conosce, altrimenti quello del mittente.
+Prima (2026-11-26, 2026-11-28): titoli inglesi di predefinito da una tabella compresa in Accord, costruita da QuestieDB Forever, con un interruttore per l'italiano. Il controllo di M16.1 ha trovato che la licenza di QuestieDB non è solo GPL-3 e che non ha l'italiano (Q79, Q80).
+
+**Risposta del proprietario (2026-11-29, Q79)**: *"I would prefer to get it from the game if you can not use questie, but we are not gonna force people to download it, so our addon must work without other addons."* Quindi **nessuna tabella dei titoli**: Accord non distribuisce titoli, non ha uno strumento che li costruisce e non legge Questie né altri addon (COM-09). I titoli vengono **solo dal gioco**, nella lingua del client.
 
 ### 6.2 Che cosa ha QuestieDB (controllato il 2026-11-29)
 
-Letto il repository pubblico `Questie/QuestieDB` su GitHub (ramo `master`, solo lettura, nulla scaricato nel repository):
-
-- **Nessun titolo italiano.** Le traduzioni stanno in `l10n/Forever/lookupQuests/` con **nove** lingue: `deDE`, `esES`, `esMX`, `frFR`, `koKR`, `ptBR`, `ruRU`, `zhCN`, `zhTW`; l'inglese viene dai dati di base. Il loro `l10n/README.md` lo dice, e il loro test controlla che con `itIT` "una lingua non supportata ricade sull'inglese". Le traduzioni di Forever sono una copia di quelle di Classic.
-- **I titoli inglesi** stanno nel campo `name` (chiave 1) di `data/Forever/foreverQuestDB.lua`: **4244** missioni nel file di base, più le missioni aggiunte o corrette da `src/corrections/Forever/` (tra cui un "delta-base" generato per Forever). Lo stesso file ha `requiredLevel` e `questLevel` (non usati, Q86).
-- **La licenza non è solo GPL-3.** Il loro `LICENSE.md` dice che il contenuto storico (da Questie) non ha mai avuto una licenza chiara: "in caso di dubbio" va considerato *tutti i diritti riservati*; il gruppo di Questie accetta che altri lo copino **alle condizioni della GPL-3**, ma non può prometterlo per tutti i contributori storici; solo i contributi dopo il 21.10.2026 e quelli di un elenco di contributori sono GPL-3. Il nome e il logo di Questie non sono coperti.
-- **Wowhead.** Nel repository Wowhead compare come fonte di alcune correzioni: le correzioni dei bottini con la chiave `WOWHEAD`, commenti con indirizzi e coordinate di Wowhead in alcune correzioni, e righe del delta-base di Forever che conservano un "Forever Wowhead URL". Lo strumento di §6.4 lascia fuori ogni riga o correzione che cita Wowhead come fonte; le missioni che restano fuori prendono il titolo dal client (§6.3).
-- I titoli sono testo del gioco (di Blizzard), come i nomi dei talenti che M15 ha scelto di non distribuire ([SPEC-19 §8.4](SPEC-19-community.md#84-la-forma-degli-alberi-dal-client-altrimenti-da-una-fonte-aperta)). Questie e QuestieDB li distribuiscono negli addon; la scelta di distribuirli è del proprietario (Q79).
-
-Fonte e licenza sono quindi una **domanda aperta** (SPEC-10 Q79), e l'italiano un'altra (Q80): M16.3 non comincia senza la risposta a Q79.
+Resta come nota del perché: nessun titolo italiano (nove lingue), titoli inglesi in `data/Forever/foreverQuestDB.lua`, una licenza GPL-3 solo per una parte del contenuto (quello storico è "tutti i diritti riservati in caso di dubbio"), righe che vengono da Wowhead. Nulla di QuestieDB entra in Accord.
 
 ### 6.3 Quale titolo si mostra
 
-Proposta (Q79, Q80), con l'interruttore *Quest titles: English / Italiano* nelle Impostazioni (`account.settings.questTitles`):
+| 1° | 2° | 3° |
+|---|---|---|
+| il titolo del **client** di chi guarda: dal suo diario se ha la missione, altrimenti `C_QuestLog.GetTitleForQuestID`; se il client non la conosce, `RequestLoadQuestByID` e la riga si rimostra a `QUEST_DATA_LOAD_RESULT` (`QUEST_TITLES_CHANGED`) | il titolo che il **mittente** ha messo nel suo record (`t`, nella lingua `lc` del suo client) | `Quest #<id>` / `Missione #<id>` |
 
-| Lingua scelta | 1° | 2° | 3° | 4° |
-|---|---|---|---|---|
-| `en` (predefinito) | la tabella inglese di Accord | il titolo del client (`GetTitleForQuestID`, in qualunque lingua sia il client) | `t` del mittente | `Quest <id>` |
-| `it` | il titolo del client, **se il client è in italiano** (`GetLocale() == "itIT"`) | la tabella italiana, se Q80 ne approva una | la tabella inglese | `t` del mittente, poi `Quest <id>` |
+- Le richieste al client: al più 20 al minuto, mai più di una volta per id per sessione, solo per le righe che la pagina mostra (la pagina chiusa non chiede nulla). Che Forever risponda per ogni id è **[verificare]** (R33).
+- **La lingua.** Il titolo del client è nella lingua del gioco: un client italiano mostra i titoli in italiano (Q80), uno inglese in inglese. L'**interruttore della lingua** di M16.1 (*English / Italiano*) **non c'è più**: senza una tabella Accord ha solo la lingua del client, e un interruttore che non cambia nulla confonderebbe. Il titolo del mittente può essere in un'altra lingua (`lc`); si usa solo quando il client non ne ha uno.
+- La ricerca per nome (§8.3) cerca nel titolo mostrato e nel titolo del mittente.
 
-- Se il client non conosce la missione, Accord chiede `RequestLoadQuestByID` e rimostra la riga a `QUEST_DATA_LOAD_RESULT` (`QUEST_TITLES_CHANGED`): al più 20 richieste al minuto, mai più di una volta per id per sessione, solo per le righe che la pagina mostra (non al caricamento: la pagina chiusa non chiede nulla).
-- Con `it` in un client inglese, senza una tabella italiana, i titoli restano inglesi e l'interruttore lo dice: *Italian titles need the game in Italian*.
-- La ricerca per nome (§8.3) cerca nel titolo mostrato e nel titolo inglese della tabella.
+### 6.4 Crediti
 
-### 6.4 La tabella e lo strumento
-
-- `tools/make_quest_titles.py` legge una **copia locale** della fonte approvata (scaricarla vuole il consenso del proprietario, come in M15.6), prende **solo** id e titolo (e, se Q80 ne approva una, il titolo italiano), lascia fuori le righe di §6.2 che vengono da Wowhead, ordina per id e scrive `Data/QuestTitles.lua` con l'intestazione "generato, non modificare" e la versione della fonte (il commit). La tabella si rifà con lo strumento, mai a mano (il criterio di M16.3); un test controlla che il file corrisponda a ciò che lo strumento scrive da un campione nei test.
-- **Dimensione** (stima): circa 4300 titoli inglesi da circa 22 byte, cioè **circa 140 KB** di file e qualche centinaio di KB in memoria. M16.3 misura il file e la memoria dopo il caricamento (`/accord debug`); se pesa troppo, la tabella diventa una cartella caricata a richiesta alla prima apertura della pagina (Q79).
-- Le missioni che mancano (aggiunte da un aggiornamento di Forever, o lasciate fuori) mostrano comunque un titolo (§6.3, criterio di M16.3).
-
-### 6.5 Crediti e licenza
-
-La fonte, la sua licenza e la nota di §6.2 stanno in `Data/QuestTitles-LICENSE.txt`, in `docs/third-party.md` e nella pagina *About* (crediti), mai nella pagina delle missioni (QST-09). Il nome *Questie* compare solo come nome della fonte nei crediti, mai come nome di una funzione di Accord.
+Nessuna fonte esterna: nulla da aggiungere ai crediti né a `docs/third-party.md` (QST-09).
 
 ## 7. Livello ideale e colori (M16.4)
 
@@ -310,7 +292,7 @@ In fondo al pannello, solo con `groups` acceso: apre il cercagruppi della gilda 
 ## 10. Aspetto, diagnostica, demo, backup
 
 - **Aspetto**: tutto secondo [ui-style §9](ui-style.md#9-le-regole-di-material-3-adr-0027) (Material 3, [ADR 0027](../adr/0027-material-3-rules-adapted-to-accord.md)). La pagina è una scheda della riga di Gruppi; l'elenco è una `Widgets.DataTable` ordinabile; i filtri sono chip. Le icone sono di Material Symbols (§9.10), da confermare in M16.4 e da aggiungere all'atlante con `tools/make_icons.py` (un'icona nuova vuole il riavvio del gioco): proposte `military_tech` (élite), `group` (gruppo, con il numero), `task_alt` (pronta da consegnare), `today` (giornaliera); dove l'atlante ne ha già una adatta si usa quella. `Tests/test_ui_m3.lua` apre la pagina e il pannello nei tre temi.
-- **`/accord debug`**: i record `quests` tenuti, quanti personaggi e quante missioni distinte; i rifiuti per motivo (`relay`, `shape`, `left`, `rate`, `size`); le proprie pubblicazioni dell'ultima ora e quelle evitate perché uguali; le richieste di titoli al client e le risposte; la dimensione della tabella dei titoli. Mai nomi, GUID, titoli o zone (SPEC-09 §6).
+- **`/accord debug`**: i record `quests` tenuti, quanti personaggi e quante missioni distinte; i rifiuti per motivo (`relay`, `shape`, `left`, `rate`, `size`); le proprie pubblicazioni dell'ultima ora e quelle evitate perché uguali; le richieste di titoli al client e le risposte. Mai nomi, GUID, titoli o zone (SPEC-09 §6).
 - **Demo** (M7.4, `Data/Demo.lua`, solo con `quests` acceso): M16.4 dà diari inventati a una decina di personaggi della gilda finta (alcune missioni in comune, una élite di gruppo, una giornaliera, una pronta da consegnare, personaggi offline con età diverse); i titoli inventati, non dalla tabella. Nella demo nulla si legge dal diario vero e nulla si manda.
 - **Backup** (M7.5): nulla (§2.5).
 
@@ -338,11 +320,13 @@ L'insieme `quests` non esiste per nessun client già rilasciato (fino alla `v0.1
 
 | Insieme | `summary` in `Net/Store.lua` | Campo in `HELLO` e `DIGEST` | Campo in `BHELLO` | Chiave dell'autore (proposta) | Nasce in |
 |---|---|---|---|---|---|
-| `quests` | `"quests"` | `qs` | `qsb`, **6 blocchi** (proposta) | `">" .. GUID` | M16.2 |
+| `quests` | `"quests"` | `qs` | `qsb`, **4 blocchi** (misura di M16.2) | `">" .. GUID` | M16.2 |
 
 Il carattere della chiave si conferma al passo tra quelli non usati (oggi `+ # % $ & ~ ^ = ! * ? @ <`). **Mai** il `summary = "extra"` del censimento, né `econ`, `bulletin`, `auction` o i sei di M15. Invio, richiesta e ritrasmissione sono quelli di SPEC-02 §4.2 e §4.3 (`Sync.OWN`, come M15), con l'invio in `WHISPER` (non come il manuale): i record sono piccoli.
 
 **I blocchi.** A differenza degli insiemi di M15, `quests` ha **un autore per personaggio** con Accord, e i record cambiano spesso: con un solo blocco, ogni cambio in una gilda grande farebbe mandare a tutti il `DIGEST` di tutti gli autori. Per questo la proposta è di 6 blocchi (il censimento ne ha 12). Ma il `BHELLO` di 1000 autori misurava **617 B** in M15.6 sul limite di **640 B** ([SPEC-11 §6.5](SPEC-11-data-trust.md#65-la-prova-dei-1000-accessi)), e 6 blocchi aggiungono circa 30 byte: si supera. M16.2 misura il `BHELLO` con `qsb`; se supera 640 B si applica prima la proposta di SPEC-10 Q75 (i blocchi di `cmb`, `qzb`, `ssb` solo quando non sono vuoti), e se non basta il limite passa a **720 B** (ancora 3 pezzi di AceComm) come proposto in Q75 e in Q82. Nessun riepilogo esistente cambia forma.
+
+**Misura di M16.2** (`Tests/test_questlog.lua`, 1000 autori tutti con un diario e ogni altro riepilogo pieno): senza `qsb` il `BHELLO` è di **617 B**, con 6 blocchi **645 B** (oltre i 640), con **4 blocchi 637 B**. Q75 (`cmb`, `qzb`, `ssb` solo quando non sono vuoti) non abbassa il caso peggiore, dove quei riepiloghi non sono vuoti, e chiederebbe a chi riceve di leggere un campo assente come vuoto; il limite di 720 B non serve. `qsb` ha quindi **4 blocchi**: un cambio in una gilda grande fa chiedere il `DIGEST` di un quarto degli autori.
 
 ### 11.3 Misure
 
@@ -354,7 +338,7 @@ M16.2 misura nel simulatore (`Tests/test_sync_sim.lua`, lo scenario di M10.8: 50
 - **Dove sono** i personaggi oltre la zona che il gioco già mostra nel roster; nessuna coordinata, nessuna mappa (SPEC-00 §3).
 - **Le missioni disponibili** (non ancora accettate), le catene, le missioni completate in passato: M19 (Personale) mostra le missioni dei propri personaggi; la gilda vede solo i diari attivi.
 - **Nessuna azione sul diario** (QST-06): Accord non accetta, non condivide, non abbandona missioni e non apre intestazioni.
-- **Nessun altro addon**: Accord non legge Questie né altri addon delle missioni (COM-09); QuestieDB, se approvato, è solo una fonte di dati al momento della costruzione, con i crediti.
+- **Nessun altro addon**: Accord non legge Questie né altri addon delle missioni (COM-09) e non ne distribuisce i dati: i titoli vengono dal gioco (§6, Q79).
 - **Nessun avviso** per le missioni dei compagni (§8.5), nessun livello minimo (§3.1, Q86).
 
 ## 13. Test per passo
@@ -362,7 +346,7 @@ M16.2 misura nel simulatore (`Tests/test_sync_sim.lua`, lo scenario di M10.8: 50
 | Passo | File | Casi |
 |---|---|---|
 | M16.2 | `Tests/test_questlog.lua`, `Tests/test_features.lua` | la lettura del diario finto: intestazioni, nascoste, interne e compiti fuori; giornaliere, élite, gruppo, pronte e fallite con il loro segno; intestazioni chiuse (§3.3) e `part`; il diario vuoto all'accesso non pubblica subito; una missione completata o abbandonata lascia il record alla pubblicazione successiva (criterio di M16.2); un record falso per il personaggio di un altro account mandato da un membro si rifiuta, da un ufficiale si accetta (criterio di M16.2); forma, 35 voci, `maxBytes`; il ritmo (10 s, 60 s, nessuna pubblicazione se uguale, l'accesso e le 24 ore); il ritiro con `del` per tutti i personaggi dell'account e il riacceso; l'ex membro tolto solo con il roster completo e rifiutato dopo; tutto in background senza una vista aperta (QST-05, come `Tests/test_background.lua`); nessuna chiamata di QST-06 (le funzioni finte fanno fallire il test); traffico e `BHELLO` (§11.3); un client `v0.15` finto; interruttore spento |
-| M16.3 | `Tests/test_quest_titles.lua` | la tabella rifatta dallo strumento è uguale al file (criterio di M16.3, con un campione nei test); una missione che manca dalla tabella mostra il titolo del client, poi quello del mittente, poi `Quest <id>` (criterio di M16.3); `en` e `it` con un client finto inglese e italiano; le richieste al client (al più 20 al minuto, una per id); nessuna riga da Wowhead nel campione generato |
+| M16.3 | `Tests/test_quest_titles.lua` | il titolo del client, poi quello del mittente (`t`), poi `Quest #<id>` (criterio di M16.3); le richieste al client (al più 20 al minuto, una per id, solo per le righe mostrate); un client finto inglese e uno italiano; nessuna tabella e nessun altro addon |
 | M16.4 | `Tests/test_quests.lua`, `Tests/test_ui_m3.lua` | due personaggi con la stessa missione fanno una riga che conta 2 (criterio di M16.4); il colore segue la tabella di §7 per il livello del giocatore a ogni soglia (criterio di M16.4); l'intervallo ideale; l'ordine per conteggio; ogni filtro e la loro somma; la ricerca nel titolo mostrato e in quello inglese; il raggruppamento per zona con lingue diverse (§8.4); un membro senza record non compare; la demo; la pagina nei tre temi; interruttore spento |
 | M16.5 | `Tests/test_quests.lua`, `Tests/test_ui_m3.lua` | i personaggi offline mostrano l'età dei dati; *Invite* solo per gli online, non per sé né per chi è già nel gruppo, mai in combattimento (criterio di M16.5); *Whisper*; *Find a group for this quest* riempie il modulo del cercagruppi e non pubblica nulla; il pulsante assente senza `groups` |
 

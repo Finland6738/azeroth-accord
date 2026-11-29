@@ -4,8 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- M16.2: **quest log data**, behind the switch `quests` (still off until M16.6). `Data/QuestLog.lua` reads the character's own quest log through `C_QuestLog` (headers, hidden, internal and task quests left out; dailies, weeklies, elite, group, ready to turn in and failed marked; quests under a collapsed header kept while the character is still on them, never expanding a header). It publishes one record per character in the new data set `quests`, with its own summary kind `qs`/`qsb` (4 blocks). Publication happens after the first quest log update of the login and 10 s after a change, at most once a minute, and only when the log differs. Nothing waits for an Accord window. Records are first hand or relayed by an officer, and only for characters in the roster. A character that leaves the guild goes on a complete roster read. "Share my quest log with the guild" (on by default) withdraws the account's logs with a `del`; its switch is in Settings and in *What I share*. The record carries the client's own quest titles as the fallback for other clients. Measured: the 1000-author `BHELLO` is 637 B (limit 640).
+
 ### Documentation
 
+- The owner answered SPEC-10 Q79 (2026-11-29): quest titles come **only from the game**, with no title table and no other addon. SPEC-20 §6, Q79, Q80 and the M16 roadmap are updated, and M16.3 becomes "Titles from the game" without the English/Italian switch.
 - M16.1: **SPEC-20, guild quests** ([docs/specs/SPEC-20-guild-quests.md](docs/specs/SPEC-20-guild-quests.md), in Italian), documentation only:
   - a **Quests** page in the Groups destination with one row per quest from the logs of every guild character with Accord, online and offline: level, the **ideal range** (level ±2), Accord's own colour table, elite and group icons, the count of characters, the ready-to-turn-in mark; filters (search, by zone, online, I have it too, elite or group, suited to my level, hide gray) and a **holders panel** with Whisper, Invite (online only) and *Find a group for this quest*;
   - the data set `quests`: one record per character (its GUID), first hand or from an officer, only for characters in the roster, published 10 s after a change and at most once a minute, with its own summary kind `qs` (never the census's `extra`); sharing is **on by default** with a switch that withdraws it; nothing depends on a view being open;

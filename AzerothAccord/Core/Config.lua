@@ -88,7 +88,8 @@ Config.defaults = {
 			groupFilter = { kinds = {}, fits = true, roles = {} },   -- the saved filters of the Groups view (SPEC-13 §6.10)
 			shareCoplay = true,     -- record and publish the time played together (M7.6, SPEC-11 §5), Data/CoPlay.lua
 			shareAddons = true,     -- publish the list of the loaded addons (M9.9, SPEC-13 §8.3), Data/Census.lua
-			shareAvailability = true },   -- publish when this account usually plays (M10.8, SPEC-14 §8.3), Data/Availability.lua
+			shareAvailability = true,   -- publish when this account usually plays (M10.8, SPEC-14 §8.3), Data/Availability.lua
+			shareQuests = true },   -- publish the quest log (M16.2, SPEC-20 §5), Data/QuestLog.lua
 	},
 	char = {
 		schemaVersion = Config.SCHEMA_VERSION,
@@ -122,6 +123,7 @@ Config.rules = {
 	["account.settings.shareCoplay"] = { type = "boolean" },
 	["account.settings.shareAddons"] = { type = "boolean" },
 	["account.settings.shareAvailability"] = { type = "boolean" },
+	["account.settings.shareQuests"] = { type = "boolean" },
 	-- the newest version already told, and the own version when a newer protocol was told (Data/Updates.lua)
 	["account.versionTold"] = { type = "string", optional = true, maxLen = 20, pattern = "^%d+%.%d+%.%d+$" },
 	["account.protocolTold"] = { type = "string", optional = true, maxLen = 20, pattern = "^%d+%.%d+%.%d+$" },

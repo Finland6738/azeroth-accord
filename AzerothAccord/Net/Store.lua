@@ -76,6 +76,12 @@
 -- the client keeps its past revisions and sees a conflict (SPEC-15 §3.5). A deleted page stays for ever (`keepDeleted`).
 -- Its records are summarised apart (`summary = "handbook"`) and never pushed (Net/Sync.lua).
 --
+-- The quest logs (`quests`, SPEC-20 §4) are an ordinary set (first hand, officer relay, saved): one record per character,
+-- written by its account only (QREC-01), refused for a character that is not in the roster (`left`, or `wait` while the
+-- roster is not complete, QREC-03), at most QuestLog.PER_HOUR revisions of a character an hour (`rate`, QREC-05), with a
+-- summary of its own (`summary = "quests"`). No age limit while the character is in the guild; it goes when a complete
+-- roster no longer lists it (Data/QuestLog.lua). Data/QuestLog.lua.
+--
 -- Retention (SPEC-01 §4, SPEC-03): co-play 90 days, bank snapshots 90 days, bank logs 365 days, closed bank requests and deletions 60 days.
 -- The observed roster timeline has no age limit (SPEC-12 TL-07, the owner's answer to SPEC-10 Q14): only its size limits.
 -- A closed craft order and the crafter's part of it go 30 days after it closed (SPEC-17 §3.4).
@@ -605,6 +611,14 @@ Store.SETS = {
 		rate = function(rec) return ns.Builds ~= nil and ns.Builds.Within(rec) end,                      -- BLD-04
 		expires = function(rec, t) return ns.Builds ~= nil and ns.Builds.Expired(rec, t) end,          -- 30 days removed
 	},
+	quests = {     -- the quest logs (Data/QuestLog.lua, M16.2, SPEC-20 §4): id = character GUID, { q, zn, lc, t, part } or { del }
+		feature = "quests",                        -- Core/Features.lua: with the switch off, neither written, accepted nor sent
+		maxBytes = 6144,                           -- Config.EstimateSize: a full log of 35 quests with headers (measured, §4.2)
+		summary = "quests",                        -- a summary kind of its own: released clients compare the same (§11.2)
+		owner = function(rec, s) if not ns.QuestLog then return false end return ns.QuestLog.ValidRecord(rec, s) end,
+		quietWait = true,                          -- a record that arrives before the roster is read waits (QREC-03)
+		rate = function(rec) return ns.QuestLog ~= nil and ns.QuestLog.Within(rec) end,                -- QREC-05
+	},
 	ocfg = {       -- the officers' choices (Data/Inactivity.lua, M8.3): id = "tiers", { tiers = { n1, n2, n3, n4 } }
 		maxBytes = 256,
 		officerTool = true,
@@ -615,7 +629,7 @@ Store.SETS = {
 		group = function() return "ocfg" end,
 	},
 }
-Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community", "legacy", "bingo", "quiz", "santa", "builds" }
+Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community", "legacy", "bingo", "quiz", "santa", "builds", "quests" }
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Storage

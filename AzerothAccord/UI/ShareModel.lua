@@ -770,6 +770,37 @@ end
 Model.Add("builds", { feature = "community", officersOnly = true, build = builders.builds, title = "SHARE_BUILDS",
 	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_BUILDS" })
 
+-- the quest log (M16.2, SPEC-20 §5): how many quests, the first ones with their level, the switch
+Model.QUESTS = 5
+builders.quests = function(guid)
+	local rec = S():Get("quests", guid)
+	local lines = {}
+	if not rec then
+		lines[1] = L["SHARE_NOTHING_YET"]
+	elseif rec.del == true then
+		lines[1] = L["SHARE_QUESTS_WITHDRAWN"]
+	else
+		local q = type(rec.q) == "table" and rec.q or {}
+		lines[1] = L["SHARE_QUESTS_COUNT"]:format(#q)
+		local names = {}
+		for i = 1, math.min(#q, Model.QUESTS) do
+			local e = q[i]
+			local title = ns.Compat and ns.Compat.Quest and ns.Compat.Quest.Title(e[1]) or nil
+			names[i] = L["SHARE_QUESTS_ONE"]:format(title or L["SHARE_QUESTS_ID"]:format(e[1]), e[2])
+		end
+		if #names > 0 then
+			if #q > #names then lines[2] = L["SHARE_ADDONS_FIRST"]:format(concat(names, ", "), #q - #names)
+			else lines[2] = concat(names, ", ") end
+		end
+		if rec.part then lines[#lines + 1] = L["SHARE_QUESTS_PART"] end
+	end
+	lines[#lines + 1] = L["SHARE_QUESTS_TEXT"]
+	return lines, { rec }
+end
+Model.Add("quests", { set = "quests", feature = "quests", build = builders.quests, title = "SHARE_QUESTS",
+	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_QUESTS", switch = "shareQuests", switchLabel = "SHARE_QUESTS_SWITCH",
+	switchTip = "SHARE_QUESTS_SWITCH_TIP", offNote = "SHARE_QUESTS_OFF_NOTE" })
+
 -- added after the sets above, under the recipes (SPEC-13 §8.3)
 Model.Add("addons", { set = "addons", feature = "census", build = builders.addons, order = 4, title = "SHARE_ADDONS",
 	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_ADDONS", switch = "shareAddons", switchLabel = "SHARE_ADDONS_SWITCH",

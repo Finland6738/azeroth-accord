@@ -1634,6 +1634,76 @@ function Compat.SlashHandler(command)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
+-- The character's own quest log (M16.2, SPEC-20 §3.1). Read only: Accord never accepts, abandons, shares, watches or
+-- un-watches a quest and never expands or collapses a header (QST-06), so none of those calls is here.
+-- Every C_QuestLog name below is in the Forever dump (checked 2026-11-29, Forever 1.60.1 build 70170): GetNumQuestLogEntries,
+-- GetInfo (the QuestInfo structure), GetMaxNumQuests, IsEliteQuest, GetQuestTagInfo (isElite), GetSuggestedGroupSize,
+-- ReadyForTurnIn, IsComplete, IsFailed, GetHeaderIndexForQuest, IsOnQuest, GetTitleForQuestID, GetQuestDifficultyLevel;
+-- so are GetLocale and the events QUEST_ACCEPTED, QUEST_REMOVED, QUEST_TURNED_IN, QUEST_LOG_UPDATE and
+-- UNIT_QUEST_LOG_CHANGED. How Forever fills them (level, suggestedGroup, frequency, isHidden, isInternalOnly, the
+-- collapsed headers, GetMaxNumQuests) is [verify] in M16.6 (SPEC-20 §14, R32).
+---------------------------------------------------------------------------------------------------------------------
+local Quest = {}
+Compat.Quest = Quest
+
+-- true when the client can list its quest log (C_QuestLog.GetNumQuestLogEntries and GetInfo).
+function Quest.Available()
+	return type(Resolve("C_QuestLog.GetNumQuestLogEntries")) == "function" and type(Resolve("C_QuestLog.GetInfo")) == "function"
+end
+
+-- numShownEntries, numQuests (0, 0 when the client cannot tell).
+function Quest.Counts()
+	local values = all("C_QuestLog.GetNumQuestLogEntries")
+	if not values then return 0, 0 end
+	return num(values[1]) or 0, num(values[2]) or 0
+end
+
+local INFO_FIELDS = { "title", "questID", "level", "difficultyLevel", "suggestedGroup", "frequency", "isHeader", "isHidden",
+	"isInternalOnly", "isTask", "isBounty", "isCollapsed" }
+
+-- One row of the log: a copy of the fields Accord reads from the QuestInfo structure, or nil.
+function Quest.Info(index)
+	local info = first("C_QuestLog.GetInfo", index)
+	if type(info) ~= "table" then return nil end
+	local out = {}
+	for _, k in ipairs(INFO_FIELDS) do
+		local ok, v = pcall(function() return info[k] end)
+		if ok then out[k] = v end
+	end
+	return out
+end
+
+function Quest.MaxQuests() return num((first("C_QuestLog.GetMaxNumQuests"))) end
+
+-- true when the quest is elite: IsEliteQuest, else the `isElite` of GetQuestTagInfo.
+function Quest.IsElite(id)
+	local elite = first("C_QuestLog.IsEliteQuest", id)
+	if elite == true then return true end
+	local tag = first("C_QuestLog.GetQuestTagInfo", id)
+	return type(tag) == "table" and tag.isElite == true
+end
+
+function Quest.GroupSize(id) return num((first("C_QuestLog.GetSuggestedGroupSize", id))) end
+
+-- Ready to turn in: ReadyForTurnIn, else IsComplete.
+function Quest.Ready(id)
+	if first("C_QuestLog.ReadyForTurnIn", id) == true then return true end
+	return first("C_QuestLog.IsComplete", id) == true
+end
+
+function Quest.Failed(id) return first("C_QuestLog.IsFailed", id) == true end
+function Quest.HeaderIndex(id) return num((first("C_QuestLog.GetHeaderIndexForQuest", id))) end
+function Quest.IsOnQuest(id) return first("C_QuestLog.IsOnQuest", id) == true end
+function Quest.Title(id) return str((first("C_QuestLog.GetTitleForQuestID", id))) end
+function Quest.DifficultyLevel(id) return num((first("C_QuestLog.GetQuestDifficultyLevel", id))) end
+
+-- The client's language ("enUS", "itIT", ...), or nil.
+function Quest.Locale()
+	local l = first("GetLocale")
+	return type(l) == "string" and l:find("^%a%a%a%a$") and l or nil
+end
+
+---------------------------------------------------------------------------------------------------------------------
 -- The game calendar (M10.5, SPEC-14 §5)
 ---------------------------------------------------------------------------------------------------------------------
 -- Every C_Calendar name below is in the Forever dump (checked 2026-11-25, Forever 1.60.1 build 70170), as are the

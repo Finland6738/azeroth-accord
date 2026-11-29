@@ -78,6 +78,8 @@
 --   QUIZ_QUESTION(runId, i)                           Data/Quiz.lua; an officer asked question i of a quiz (M15.5)
 --   QUIZ_CHANGED(runId)                               Data/Quiz.lua; a run, a receipt, a result or a deck changed
 --   SANTA_CHANGED(eventId)                            Data/Santa.lua; a Secret Santa event, a join, a key or the draw
+--   QUESTS_CHANGED(guid)                              Data/QuestLog.lua; a character's quest log record arrived, changed or
+--                                                     went (nil: several), M16.2.
 --   BUILDS_CHANGED(id)                                Data/Builds.lua; a guild build changed (nil: the list), M15.6
 --   LEGACY_CHANGED(id)                                Data/Legacy.lua; an entry of the guild legacy changed (nil: the list)
 --   RARE_SEEN(id)                                     Data/Rares.lua; a sighting is new or changed (nil: the list changed)

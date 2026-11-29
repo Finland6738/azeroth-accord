@@ -50,6 +50,7 @@
   - The titles come from an English and Italian table included in Accord, built from an open database whose licence is compatible with GPL-3. Its source and licence are proposed to the owner in M16.1, before use.
   - A quest missing from the table shows the title the client knows, or else the sender's.
   - *Update 2026-11-28 (owner):* the source is **QuestieDB Forever** (GPL-3), already used by OneForAll. Parts that come from Wowhead are left out. Whether it has Italian titles is not checked yet: M16.1 checks it, and if they are missing, it proposes an alternative to the owner as a SPEC-10 question.
+  - *Update 2026-11-29 (owner, SPEC-10 Q79):* "I would prefer to get it from the game if you can not use questie, but we are not gonna force people to download it, so our addon must work without other addons." QuestieDB's licence is not clean (M16.1), so there is **no title table**: the titles come **only from the game**, in the client's language. The order is the client's own title (`C_QuestLog.GetTitleForQuestID` or the quest log), then the title the sender put in their record, then "Quest #id". Nothing of QuestieDB goes into Accord, and Accord needs no other addon. This replaces the two points above.
 - Only characters whose players have Accord are known. A member without it is never shown as missing.
 
 ## M16.1 — Specification
@@ -77,17 +78,19 @@
   - relay the records of others, and remove the character when it leaves the guild;
   - honour the share switch, with a `del` record when it is switched off.
 - Done when:
-  - [ ] A completed or abandoned quest leaves the record at the next publication, and a forged record for another account's character is refused.
+  - [x] A completed or abandoned quest leaves the record at the next publication, and a forged record for another account's character is refused.
 
-## M16.3 — Title table
+  Done in `Data/QuestLog.lua` (2026-11-29), switch `quests` still off. The record also carries the client's title of every quest (`t`), the fallback of the Q79 answer. Measured: `qsb` has **4 blocks**, because with 6 the 1000-author `BHELLO` was 645 B and with 4 it is 637 B (limit 640). A full record of 35 quests is 5641 B in the size estimate, so `maxBytes` is 6144. Not checked in the real client.
+
+## M16.3 — Titles from the game
 - Branch: `step/m16-3-titles`
-- Spec: SPEC-20; the owner's answer on the source
+- Spec: SPEC-20 §6; the owner's answer to Q79 (2026-11-29)
 - Scope:
-  - a tool in `tools/` that builds the English and Italian title table from the approved source, with its licence noted in the credits;
-  - the switch between English and Italian titles;
-  - the fallback to the client's title, then the sender's.
+  - the title shown for a quest: the client's own (from the quest log, else `C_QuestLog.GetTitleForQuestID`, asking `RequestLoadQuestByID` for a quest the client does not know, at most 20 a minute and once per id per session, only for the rows shown), then the sender's title (`t` of the record), then "Quest #id";
+  - no tool and no bundled table, nothing from QuestieDB, no other addon.
+  - The English/Italian switch is **dropped**: without a table Accord only has the client's language, so the switch would change nothing. An Italian client shows Italian titles (Q80).
 - Done when:
-  - [ ] The table is rebuilt by the tool, not edited by hand; a quest missing from it still shows a title.
+  - [ ] A quest the client does not know still shows a title (the sender's, else "Quest #id"), and it shows the client's own once the game loads it.
 
 ## M16.4 — Quest view
 - Branch: `step/m16-4-quest-view`

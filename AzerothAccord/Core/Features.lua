@@ -61,6 +61,11 @@
 --          It turns on no other switch; the notices need `actions`. Each feature also has a switch of the guild and one of
 --          the player (Data/Community.lua).
 --          Off: nothing of it is shown, written, accepted or sent. On since M15.8.
+--   quests the M16 features (docs/roadmap/M16-quests.md, SPEC-20): the quest log data (M16.2: the data set `quests` and its
+--          summary `qs`, the reading of the own quest log, the switch "Share my quest log" and its row in "What I share")
+--          and the steps that follow (the title table, the Quests page and `/accord quests`, the holders panel). It turns
+--          on no other switch. Off: the quest log is not read, and nothing of it is written, accepted, sent or shown.
+--          Off until M16.6.
 --   memberRecipes  one member's own recipe list in the Professions view (SPEC-06 §2.1). Off since 2026-11-27 (owner): a
 --          click on a member's profession shows the guild's recipes of that profession instead, and a crafter's row
 --          opens nothing. The code and its tests stay (the tests switch it on).
@@ -68,7 +73,8 @@ local ADDON_NAME, ns = ...
 local ipairs = ipairs
 ns = ns or {}
 local Features = { season = true, raid = true, actions = true, groups = true, census = true, recruit = true, econ = true,
-	bulletin = true, auctions = true, community = true, memberRecipes = false }
+	bulletin = true, auctions = true, community = true, quests = false,
+	memberRecipes = false }
 ns.Features, ns.modules = Features, ns.modules or {}
 ns.modules.Features = Features
 
