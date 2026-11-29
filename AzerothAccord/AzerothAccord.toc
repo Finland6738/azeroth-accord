@@ -80,6 +80,9 @@ Data\Wishlist.lua
 Data\Shopping.lua
 Data\ProfTables.lua
 Data\ProfData.lua
+Data\ProfSkills.lua
+Data\SkillThresholds.lua
+Data\ProfRoute.lua
 Data\Demand.lua
 Data\Board.lua
 Data\Auction.lua

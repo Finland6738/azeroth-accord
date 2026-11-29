@@ -61,7 +61,7 @@ Una pagina sola per tutte le professioni: la professione si sceglie con un **men
 
 ### 2.4 Eventi del Bus
 
-`PROF_SKILLS_CHANGED(skillLine)` (il livello o il massimo di un'abilità del personaggio è cambiato), `PROF_ROUTE_CHANGED(skillLine)` (il percorso di una professione va ricalcolato o è stato ricalcolato) e `PROF_THRESHOLDS_CHANGED(skillLine)` (un'osservazione ha cambiato le soglie di qualche ricetta). Si aggiungono all'intestazione di `Core/Bus.lua`.
+`PROF_SKILLS_CHANGED(skillLine)` (il livello o il massimo di un'abilità del personaggio è cambiato), `PROF_ROUTE_CHANGED(skillLine, what)` (il percorso di una professione va ricalcolato, `"stale"`, o è stato ricalcolato, `"done"`) e `PROF_THRESHOLDS_CHANGED(skillLine)` (un'osservazione ha cambiato le soglie di qualche ricetta, o sono cambiate le ricette imparate). Si aggiungono all'intestazione di `Core/Bus.lua`.
 
 ### 2.5 Dati locali
 
@@ -69,13 +69,13 @@ Nessuna migrazione di schema: le chiavi nuove si aggiungono dove mancano, al pri
 
 | Chiave | Contenuto | Predefinito |
 |---|---|---|
-| `account.prof.obs[recipeID]` | i colori osservati di una ricetta (§4.2): i limiti `{ yLo, yHi, gLo, gHi }` e la build del client | vuoto |
+| `account.prof.obs[recipeID]` | ciò che la finestra ha mostrato di una ricetta (§4.2): la professione `l`, la soglia grigia `grey`, l'arancione del client `o` se lo dà, i punti per creazione `k` (se più di 1), i limiti dei colori `yLo`, `yHi`, `gLo`, `gHi` e la build del client (M17.3) | vuoto |
 | `account.prof.trainers[npcKey]` | gli allenatori visti da un personaggio dell'account (§4.4): professione, servizi con costo e livelli richiesti, zona, fazione, ora | vuoto |
 | `account.prof.nodes[nodeName]` | il livello richiesto dei nodi di raccolta e delle casse visti (§4.5, §4.6) | vuoto |
 | `account.prof.skillLog[skillLine]` | per le abilità di Forever, che cosa ha preceduto ogni aumento (§4.7), ultime 200 voci | vuoto |
 | `account.prof.craftBlocked` | la build del client in cui `CraftRecipe` è risultata bloccata (§7.3) | assente |
 | `account.prof.tracker` | posizione e dimensione del tracker, *Keep the tracker visible* | accanto alla finestra della professione |
-| `char.levelling` | la professione scelta nella pagina, il criterio (§6.3), le opzioni (§7.1) | la prima professione di creazione del personaggio, *Cheapest* |
+| `char.levelling` | `learned[skillLine]`: le ricette imparate dal personaggio, lette dalla finestra (M17.3); `options`: il criterio (§6.3) e le opzioni `alts`, `mail`, `trainer`, `fishing` (M17.3); la professione scelta nella pagina (M17.4) | la prima professione di creazione del personaggio, *Cheapest* |
 
 *Cancella i dati della gilda* (M6.1) non tocca nulla di M17 (non sono dati di una gilda). Il **backup personale** (M7.5) non prende nulla: le osservazioni si rifanno giocando, il resto si rilegge dal gioco. Il formato del backup non cambia.
 
@@ -144,7 +144,9 @@ Le quattro soglie di una ricetta: **arancione** dal livello a cui si impara, **g
 | Gialla | **raccolta nel gioco** | in nessuna fonte aperta (sta nel file `SkillLineAbility` del client; Skillet-Classic la prende da Wowhead). Accord osserva i colori: a ogni `TRADE_SKILL_LIST_UPDATE` e a ogni cambio di livello con la finestra aperta, per ogni ricetta, il colore al livello `r` stringe i limiti (arancione → gialla > `r`; gialla → gialla ≤ `r` e verde > `r`; verde → verde ≤ `r`). Finché i limiti non la fissano, una **stima** prudente: gialla = arancione + ⌊(grigia − arancione) / 4⌋, dentro i limiti osservati |
 | Verde | **regola** | metà tra gialla e grigia, ⌊(gialla + grigia) / 2⌋ (la regola di CMaNGOS core), dentro i limiti osservati |
 
-- Le osservazioni stanno in `account.prof.obs` (per account, con la build del client: una build nuova le tiene ma la prima osservazione diversa le azzera per quella ricetta). Non viaggiano (PRF-06, Q95).
+- Le osservazioni stanno in `account.prof.obs` (per account, con la build del client). Un'osservazione che **contraddice** i limiti tenuti (una build nuova, o un cambio del gioco) li azzera per quella ricetta e resta da sola (M17.3: la regola vale con qualunque build, così una contraddizione non resta mai). Non viaggiano (PRF-06, Q95).
+- L'arancione, in ordine (M17.3): il livello richiesto che dà il client (`Compat.TradeSkill.RequiredLevel`), poi il catalogo della gilda (`recipecat`, che tiene i livelli dati dai client), poi Classic-DB (`ProfData.Orange`). Senza nessuno dei tre, 1, segnato *estimated*: è il lato prudente (la gialla arriva presto, quindi più creazioni attese).
+- La finestra si legge una volta sola: la lettura della scansione delle ricette (`RecipeScan:Read`, a ogni `TRADE_SKILL_SHOW` e `TRADE_SKILL_LIST_UPDATE`, raccolti per 2 s) passa a `SkillThresholds:Observe` anche le tabelle di `GetRecipeInfo`; un livello nuovo con la finestra aperta chiede una lettura nuova (M17.3).
 - Una soglia **stimata** si segna nella pagina ("estimated") e nel tooltip; il percorso la usa con la sua stima, e la finestra la corregge appena il giocatore ci arriva (§6.5).
 - Una ricetta senza soglia grigia (il client non la dà e non è nel catalogo) non entra nel percorso; la pagina dice quante sono.
 
@@ -180,7 +182,7 @@ Mining comprende anche la **fusione** (*Smelting*), che si fa nella finestra di 
 ### 4.6 Pesca e Lockpicking (Q92, Q93)
 
 - **Fishing**: Classic-DB `skill_fishing_base_level` (id dell'area → livello minimo per pescare senza perdere la presa) e `fishing_loot_template` (area → pesci), confermati sulla copia locale in M17.2 (§4.9). La regola del core (`GameObject::Use`): sotto il livello base nulla, poi probabilità = livello − base + 5, presa sicura da base + 95; il livello base può essere negativo. Il nome dell'area dal client (`C_Map.GetAreaInfo`, **[verificare]** che gli id coincidano, R38). Le fasce di colore della pesca non sono quelle della raccolta: la pagina mostra il livello minimo di ogni zona e le zone adatte al livello del giocatore.
-- **Fishing + Cooking** (proprietario): nel percorso di Cooking, un'opzione che usa solo le ricette di pesce i cui pesci il giocatore può pescare al suo livello, e dice dove (da `fishing_loot_template`).
+- **Fishing + Cooking** (proprietario): nel percorso di Cooking, un'opzione che usa solo le ricette di pesce i cui pesci il giocatore può pescare al suo livello, e dice dove (da `fishing_loot_template`). In M17.3: un pesce è un oggetto della tabella `fish`; si può pescare se un'area che lo dà ha la base ≤ il livello di pesca del personaggio; ogni tratto dice le 3 aree con la base più bassa; i pesci **non costano** (si pescano, non si comprano) e non contano tra i mancanti; le ricette senza pesce restano fuori.
 - **Lockpicking**: le casse e i forzieri hanno un `lockid` in Classic-DB, ma il livello richiesto sta nel file `Lock` del client. Proposta: **raccolta nel gioco**: le casse che l'account ha visto (borse, banca, posta, bottino) con il livello richiesto letto dal loro tooltip (`ITEM_MIN_SKILL`), e il livello del giocatore. Nessuna tabella.
 
 ### 4.7 Camping e Merchant's Favor (Q94)
@@ -259,11 +261,15 @@ Il percorso va da `r` a 300 (o al massimo raggiungibile) un punto alla volta. Pe
 
 I punti consecutivi con la stessa ricetta fanno un **tratto**: `{ da, a, ricetta, creazioni attese (arrotondate per eccesso), materiali, costo, colore all'inizio }`. Con *Break down intermediate materials* (l'interruttore di SPEC-17 §5.3) gli intermedi mancanti si scompongono nei loro materiali, e il costo del tratto li comprende; gli aumenti che gli intermedi danno non si contano in anticipo: arrivano come livello più alto, e il percorso si ricalcola (§6.4).
 
-Il calcolo è a pezzi di al più 5 ms per frame (300 punti per un centinaio di candidate), mai in combattimento.
+Il calcolo è a pezzi di **25 punti per frame** (`Route.CHUNK`: 300 punti per un centinaio di candidate in 12 frame), mai in combattimento (aspetta la fine e riprova ogni 2 s). M17.3 ha scelto un numero fisso di punti invece di una misura in millisecondi: non chiama il cronometro del client a ogni punto.
+
+**Come è fatto in M17.3.** Il costo di una ricetta d'allenatore conta una volta sola nel costo del tratto in cui entra; nella scelta di un punto si divide per i punti che la ricetta può ancora dare (grigia − `s`), così una ricetta da imparare non perde sempre al primo punto. Con *Break down intermediate materials* un intermedio mancante vale il costo dei suoi materiali (ricorsivo, al più `Shopping.DEPTH` livelli, mai attraverso un oggetto già sul ramo), se tutti hanno un prezzo; altrimenti il suo prezzo d'asta. I materiali di un tratto restano quelli della ricetta: la scomposizione per la spesa la fa la lista della spesa (§7.4). Un'opzione che manca dal personaggio vale il predefinito (`Route.OPTIONS`); l'interruttore della scomposizione è quello della lista della spesa.
 
 ### 6.4 Quando si ricalcola
 
-Il percorso si ricalcola, raccolto per 0,5 s, a: `SKILL_LINES_CHANGED` con un livello o un massimo diverso (`PROF_SKILLS_CHANGED`); `INVENTORY_CHANGED`; un prezzo nuovo; `NEW_RECIPE_LEARNED`; `PROF_THRESHOLDS_CHANGED`; un cambio di opzioni. Il **tratto attuale** è quello che contiene `r`: un aumento lo fa avanzare da solo (criterio di M17.3), senza una vista aperta (PRF-07). Il calcolo stesso si fa quando qualcuno lo chiede (la pagina, il tracker), con gli ingressi tenuti sempre aggiornati in background.
+Il percorso si ricalcola, raccolto per 0,5 s, a: `SKILL_LINES_CHANGED` con un livello o un massimo diverso (`PROF_SKILLS_CHANGED`); `INVENTORY_CHANGED`; un prezzo nuovo; i materiali di una ricetta letti (`REAGENTS_CHANGED`); `NEW_RECIPE_LEARNED` (la ricetta entra tra le imparate, poi `PROF_THRESHOLDS_CHANGED`); `PROF_THRESHOLDS_CHANGED`; un cambio di opzioni o della lista della spesa. Il **tratto attuale** è quello che contiene `r`: un aumento lo fa avanzare da solo (criterio di M17.3), senza una vista aperta (PRF-07). Il calcolo stesso si fa quando qualcuno lo chiede (la pagina, il tracker), con gli ingressi tenuti sempre aggiornati in background.
+
+In M17.3: si ricalcolano in background solo i percorsi **già chiesti una volta** nella sessione (nessun calcolo per una professione che nessuno guarda); il tratto attuale si legge dal livello di `ProfSkills` **subito**, sul percorso tenuto, anche prima che il calcolo nuovo finisca. Nulla del percorso si salva: si rifà al primo uso dopo l'accesso.
 
 ### 6.5 *Best recipe now*
 

@@ -1028,6 +1028,34 @@ function TradeSkill.RecipeMeta(spellID)
 	return out
 end
 
+-- How many times the recipe can be crafted now, from the bags (C_TradeSkillUI.GetCraftableCount, in the dump), or nil.
+function TradeSkill.CraftableCount(spellID)
+	if not num(spellID) then return nil end
+	local v = num((first("C_TradeSkillUI.GetCraftableCount", spellID)))
+	if v and v >= 0 then return math.floor(v) end
+	return nil
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- Skills (M17.3, SPEC-21 §3.1): every skill line of the character, from C_SkillInfo (in the Forever dump)
+---------------------------------------------------------------------------------------------------------------------
+local Skill = {}
+Compat.Skill = Skill
+
+-- The skill lines that are not headers: { { skillID, name, rank, maxRank }, ... } (at most 200), or an empty list.
+function Skill.Lines()
+	local out = {}
+	local count = num((first("C_SkillInfo.GetNumSkillLines")))
+	for i = 1, math.min(count or 0, 200) do
+		local line = readableCopy((first("C_SkillInfo.GetSkillLineInfo", i)))
+		if line and not line.isHeader and num(line.skillID) and line.skillID > 0 then
+			out[#out + 1] = { skillID = line.skillID, name = str(line.name), rank = num(line.rank) or 0,
+				maxRank = num(line.maxRank) or 0 }
+		end
+	end
+	return out
+end
+
 ---------------------------------------------------------------------------------------------------------------------
 -- Spells: the name, icon and link of a recipe (the recipe ids are spell ids)
 ---------------------------------------------------------------------------------------------------------------------

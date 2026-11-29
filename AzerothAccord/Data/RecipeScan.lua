@@ -91,7 +91,7 @@ local function fieldNames(info)
 end
 
 -- What the open window shows: { skillLine, name, rank, maxRank, ids (learned), all (every id), levels = { [id] = the
--- required skill level }, filtered }, or nil plus a reason ("closed", "others", "notown", "norecipes", "noinfo").
+-- required skill level }, filtered, info = { [id] = the readable GetRecipeInfo table } }, or nil plus a reason ("closed", "others", "notown", "norecipes", "noinfo").
 function Scan:Read()
 	local C = compat()
 	if not C then return nil, "compat" end
@@ -107,11 +107,12 @@ function Scan:Read()
 		if C:Feature("ownRecipes") ~= "available" then C:SetFeature("ownRecipes", "missing", "no recipe list API") end
 		return nil, "norecipes"
 	end
-	local known, flagged, learned, levels, withLevel = 0, 0, {}, {}, 0
+	local known, flagged, learned, levels, withLevel, infos = 0, 0, {}, {}, 0, {}
 	local requiredLevel = C.TradeSkill.RequiredLevel
 	for _, id in ipairs(all) do
 		local info = C.TradeSkill.RecipeInfo(id)
 		if info then
+			infos[id] = info
 			known = known + 1
 			if known == 1 then state.fields = fieldNames(info) end
 			if info.learned ~= nil then
@@ -127,7 +128,7 @@ function Scan:Read()
 	state.read = ("skill line %d: %d id(s), %d with info, %d learned, %d with a required level"):format(
 		floor(skillLine), #all, known, #ids, withLevel)
 	return { skillLine = floor(skillLine), name = name, rank = rank, maxRank = maxRank, ids = ids, all = all, levels = levels,
-		filtered = via == "filtered" }
+		filtered = via == "filtered", info = infos }
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -234,6 +235,8 @@ function Scan:Run()
 	end
 	local C = compat()
 	if C:Feature("ownRecipes") ~= "available" then C:SetFeature("ownRecipes", "available", "a profession window was read") end
+	-- the colours, grey thresholds and learned recipes of the open window, kept on this computer (M17.3, SPEC-21 §4.2)
+	if ns.SkillThresholds then ns.SkillThresholds:Observe(read) end
 	local ok, why = self:Publish(read)
 	-- the materials of this profession's recipes, read while its window is open (SPEC-17 §5.2)
 	if ns.Reagents then ns.Reagents:Queue(read.all or read.ids) end

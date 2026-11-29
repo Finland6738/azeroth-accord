@@ -72,7 +72,9 @@ After an analysis of OneForAll (a WoW Forever addon), the owner decided:
   - recomputing when the skill rises (`SKILL_LINES_CHANGED`) or the owned materials change;
   - the Fishing + Cooking option.
 - Done when:
-  - [ ] The route for a test profession reaches 300 with only recipes the thresholds allow; a skill-up moves to the next step.
+  - [x] The route for a test profession reaches 300 with only recipes the thresholds allow; a skill-up moves to the next step.
+
+  Done on 2026-11-29: `Data/ProfSkills.lua` (levels from `C_SkillInfo`, in the background), `Data/SkillThresholds.lua` (grey threshold, points per craft and colours from the open window, kept in `account.prof.obs`; learned recipes in `char.levelling.learned`), `Data/ProfRoute.lua` (the route, best recipe now, Fishing + Cooking), tested in `Tests/test_prof_route.lua` with the fake window of `Tests/mock/91_professions.lua`. The window's read is the recipe scan's (`RecipeScan:Read`), so no second pass over the recipes. Not checked in the real client: the colours and `maxTrivialLevel` of recipes not learned (R39), `GetCraftableCount`, the chance model (R35).
 
 ## M17.4 — Levelling page
 - Branch: `step/m17-4-page`
