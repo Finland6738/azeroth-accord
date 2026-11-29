@@ -128,5 +128,6 @@
 - Done when:
   - [x] The checklist exists.
   - [ ] The in-game checks pass and the owner tags `v0.16.0`.
+  - *Released (2026-11-29):* `v0.16.0` was tagged before the in-game checks, under the owner's standing approval for milestone tags (ADR 0020 update of 2026-11-25), and without waiting for the full tests and CI (ADR 0012 point 9), after the traffic fix of PR #227. Full quest logs are not yet measured in the simulator. This box stays open until the checks pass.
 
   Done in code (2026-11-29): [the M16 checklist](../checklists/M16.md); the switch `quests` is on in `Core/Features.lua`; README and wiki describe M16 as part of `v0.16.0`. The in-game checks are the owner's; they are not run.

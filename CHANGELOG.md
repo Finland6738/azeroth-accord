@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-11-29
+
 ### Added
 
 - M16.5: **the quest holders panel**, behind the switch `quests` (still off). A click on a quest opens a panel at the right, like the member card, with one row per character that has it (online first): name, level in the colour for that character, class, online or offline with the zone, *Ready to turn in* or *Failed*, and the age of the data. **Whisper** opens the chat box (the player sends); **Invite** is offered only for online characters that are not already in the group, never in combat; nothing happens without a click. **Find a group for this quest** (with the group finder on) fills the form of a new listing with the kind *Quest* and the quest's name, and posts nothing. Not checked in the real client.
