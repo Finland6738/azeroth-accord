@@ -23,8 +23,9 @@ local byte, char, concat = string.byte, string.char, table.concat
 
 -- 2 (M6.10): the look settings of the account (theme, effects, animations, font); 3 (M7.6): shareCoplay;
 -- 4 (M9, SPEC-13 §1.4): notify, the outputs of the notices (M9.3), and quiet, the quiet hours (M9.4); the later steps
--- of M9 add their keys to this step
-Config.SCHEMA_VERSION = 4
+-- of M9 add their keys to this step; 5 (SPEC-13 §3.7): the boxes on screen of the bank, craft order and new group
+-- notices are switched on for who already plays
+Config.SCHEMA_VERSION = 5
 
 -- Development build. A checkout of the repository is one; the BigWigs packager comments out the block between the
 -- debug markers below in every packaged build, so a release has DEV = false (tools/check_package.py checks it).
@@ -60,12 +61,20 @@ Config.defaults = {
 		guilds = {},         -- [guildKey] = { ... }: one table per guild, Data/GuildKey.lua
 		settings = { notifyOfficer = true, notifyDecision = true,     -- plus discord (typed, optional): UI/SettingsModel.lua
 			notify = {            -- the outputs of the notices per module (SPEC-13 §3.2), Data/Notify.lua
-				bank = { chat = true, toast = false, sound = false, off = {} },
-				groups = { chat = true, toast = true, sound = false, off = { match = true } },
+				bank = { chat = true, toast = true, sound = false, off = {} },
+				groups = { chat = true, toast = true, sound = false, off = {} },
 				digest = { chat = true, toast = false, sound = false, off = {} },
 				rally = { chat = true, toast = false, sound = false, off = {} },   -- a new rally (M10.9)
-				orders = { chat = true, toast = false, sound = false, off = {} },   -- the craft orders (M13.2)
+				orders = { chat = true, toast = true, sound = false, off = {} },    -- the craft orders (M13.2)
+				board = { chat = true, toast = true, sound = false, off = {} },     -- the buy and sell board (M13.5)
+				auctions = { chat = true, toast = true, sound = false, off = {} },  -- the auctions (M13.10)
 				news = { chat = true, toast = false, sound = false, off = {} },     -- the announcements (M14.2)
+				goals = { chat = true, toast = false, sound = false, off = {} },
+				polls = { chat = true, toast = false, sound = false, off = {} },
+				kudos = { chat = true, toast = false, sound = false, off = {} },
+				handbook = { chat = true, toast = false, sound = false, off = {} },
+				trials = { chat = true, toast = false, sound = false, off = {} },
+				update = { chat = true, toast = true, sound = false, off = {} },    -- a newer Accord (Data/Updates.lua)
 			},
 			quiet = { on = false, from = 23, to = 8, instances = true },   -- quiet hours, local time (SPEC-13 §4)
 			theme = "nebula", effects = true, animations = true, font = "addon",   -- the look (M6.10), UI/Theme.lua
@@ -107,6 +116,9 @@ Config.rules = {
 	["account.settings.shareCoplay"] = { type = "boolean" },
 	["account.settings.shareAddons"] = { type = "boolean" },
 	["account.settings.shareAvailability"] = { type = "boolean" },
+	-- the newest version already told, and the own version when a newer protocol was told (Data/Updates.lua)
+	["account.versionTold"] = { type = "string", optional = true, maxLen = 20, pattern = "^%d+%.%d+%.%d+$" },
+	["account.protocolTold"] = { type = "string", optional = true, maxLen = 20, pattern = "^%d+%.%d+%.%d+$" },
 	["account.reagents"] = { type = "table", optional = true },   -- the recipe materials the game gave (Data/Reagents.lua)
 	["account.inventory"] = { type = "table", optional = true },   -- bags, bank and mail of the account's characters (Data/Inventory.lua)
 	["account.shopping"] = { type = "table", optional = true },   -- the shopping list (Data/Shopping.lua)
@@ -145,7 +157,7 @@ Config.rules = {
 }
 
 -- The switches of account.settings.notify.<module>: three outputs and `off`, the kinds switched off.
-for _, module in ipairs({ "bank", "groups", "digest", "rally", "orders", "news" }) do
+for module in pairs(Config.defaults.account.settings.notify) do
 	local path = "account.settings.notify." .. module
 	Config.rules[path] = { type = "table" }
 	for _, output in ipairs({ "chat", "toast", "sound" }) do Config.rules[path .. "." .. output] = { type = "boolean" } end
@@ -187,6 +199,12 @@ local function deep(v)
 end
 local function defaultSetting(key) return deep(Config.defaults.account.settings[key]) end
 
+-- Version 5 (SPEC-13 §3.7) switches on what was off by default and is on now: the box on screen of `bank` and `orders`
+-- and the kind `groups.match`. A saved value cannot tell a default from a choice, except in two cases, which are kept: a
+-- module with every output off (silenced on purpose) and `groups.toast` off (it was on by default). The other choices
+-- (the chat lines, the sounds, the kinds switched off, the two bank options) are not touched.
+local TOAST_ON = { "bank", "orders" }
+
 Config.migrations = {
 	account = {
 		[1] = function(db) end,
@@ -207,11 +225,22 @@ Config.migrations = {
 			if db.settings.groupFilter == nil then db.settings.groupFilter = defaultSetting("groupFilter") end
 			if db.settings.shareAddons == nil then db.settings.shareAddons = defaultSetting("shareAddons") end
 		end,
+		[5] = function(db)
+			local notify = type(db.settings) == "table" and db.settings.notify
+			if type(notify) ~= "table" then return end   -- the defaults come with the merge
+			for _, module in ipairs(TOAST_ON) do
+				local t = notify[module]
+				if type(t) == "table" and not (t.chat == false and t.toast == false and t.sound ~= true) then t.toast = true end
+			end
+			local off = type(notify.groups) == "table" and notify.groups.off
+			if type(off) == "table" and off.match == true then off.match = nil end
+		end,
 	},
 	char = { [1] = function(db) end, [2] = function(db) end, [3] = function(db) end,
 		[4] = function(db)
 			if type(db.groups) ~= "table" then db.groups = { next = 0, apps = {}, mine = {} } end
-		end },
+		end,
+		[5] = function(db) end },
 }
 
 Config.issues = {}          -- problems found and fixed by the last Load (text only, no names)

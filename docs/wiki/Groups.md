@@ -67,7 +67,7 @@ With the [[Action Center|Action-Center]]:
 
 - every waiting applicant is a **Now** line of the Inbox, which opens **My group**;
 - a notice tells you about a new applicant, and about the leader's answer to your application (chat line and on-screen box by default);
-- the notice of a **new group that fits you** is **off by default**. Switch it on in [[Settings|Settings]], card **Notifications**, *New groups that fit my filters*. It counts the types of your saved filters, your level and the roles you chose (or any role your class can take), and comes at most once every 5 minutes. While it is off it is only kept, marked *muted*, in the history.
+- the notice of a **new group that fits you** is **on by default** from `v0.15.0` (it was off before), as a chat line and an on-screen box. It counts the types of your saved filters, your level and the roles you chose (or any role your class can take), only for new groups, and comes at most once every 5 minutes. Switch it off in [[Settings|Settings]], card **Notifications**, *New groups that fit my filters*: it is then only kept, marked *muted*, in the history.
 
 Like every notice, these wait during combat, in instances and in your quiet hours.
 

@@ -27,6 +27,7 @@
 --       taken back), "deal" ("want"), "drop" (the interest taken back): the record written, or false and why
 --   Board:OfMember(guid), Board:OpenCount()
 --   Board:Hide(guid), Board:UnhideAll(), Board:HiddenCount()     posts hidden on this computer only
+--   Board:Notices(id), Board:Baseline()   the notices `board.want | confirm | expired` (Data/Notify.lua), once each
 -- Switch: Core/Features.lua "econ" (store def `feature = "econ"`). Bus: BOARD_CHANGED(id).
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -594,6 +595,122 @@ function Board:Act(id, action, guid, note)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
+-- Notices (SPEC-17 §6.4): once each, also after a /reload or another login
+---------------------------------------------------------------------------------------------------------------------
+-- What this account was told: the book of Data/Notify.lua, or nil while the centre is off or the guild unknown.
+local function told()
+	local N = ns.Notify
+	if not (Board.Enabled() and inGuild() and N and N.Enabled()) then return nil end
+	return N:Seen("board"), N
+end
+
+-- The notices a post gives this account now: { key, kind, text, args, guid, also }. `also` is a key that counts as
+-- told with this one: a confirmation says more than the interest it follows.
+local function noticesOf(row)
+	local out = {}
+	local function add(key, kind, text, args, guid, also)
+		out[#out + 1] = { key = row.id .. ":" .. key, kind = kind, text = text, args = args, guid = guid,
+			also = also and (row.id .. ":" .. also) or nil }
+	end
+	local what = ns.L["ORD_ITEM"]:format(row.count, row.itemName)
+	if row.mine then
+		for _, a in ipairs(row.answers) do
+			if not own(a.guid) and not Board:IsHidden(a.guid) then
+				if a.state == "done" then
+					add("confirm:" .. a.guid, "confirm", "BRD_NOTE_CONFIRMED", { a.name, what }, a.guid, "want:" .. a.guid)
+				elseif row.state == "open" then
+					add("want:" .. a.guid, "want", "BRD_NOTE_WANT", { a.name, what }, a.guid)
+				end
+			end
+		end
+		if row.state == "expired" then add("expired", "expired", "BRD_NOTE_EXPIRED", { what }) end
+	elseif row.with and own(row.with) and not Board:IsHidden(row.author) then
+		add("confirm:" .. row.author, "confirm", "BRD_NOTE_CONFIRMED", { row.authorName, what }, row.author)
+	end
+	return out
+end
+
+-- false when the thing a waiting notice is about is gone.
+local function stillTrue(id, kind, guid)
+	local row = Board:Get(id)
+	if not row then return false end
+	if kind == "expired" then return true end
+	if kind == "confirm" then return row.state ~= "withdrawn" end
+	if row.state ~= "open" then return false end
+	for _, a in ipairs(row.answers) do
+		if a.guid == guid then return true end
+	end
+	return false
+end
+
+-- Gives the notices of one post (or of all, `id` nil) not given yet. Returns how many. Without the roster the names are
+-- not known yet: the next check gives them.
+function Board:Notices(id)
+	local book, N = told()
+	if not book then return 0 end
+	if not book.__baseline then
+		self:Baseline()
+		return 0
+	end
+	if not rosterRead() then return 0 end
+	local list
+	if id then
+		local row = self:Get(id)
+		list = row and { row } or {}
+	else
+		list = rows()
+		sort(list, function(a, b) if a.posted ~= b.posted then return a.posted < b.posted end return a.id < b.id end)
+	end
+	local posted = 0
+	for _, row in ipairs(list) do
+		for _, n in ipairs(noticesOf(row)) do
+			if not book[n.key] then
+				book[n.key] = true
+				if n.also then book[n.also] = true end
+				posted = posted + 1
+				local post, kind, guid = row.id, n.kind, n.guid
+				N:Post("board", kind, { key = n.key, text = n.text, args = n.args, view = "market", page = "board",
+					still = function() return stillTrue(post, kind, guid) end })
+			end
+		end
+	end
+	return posted
+end
+
+-- The first run of a guild: everything held counts as told. The keys of posts that are gone are dropped.
+function Board:Baseline()
+	local book = told()
+	if not book then return end
+	local s = store()
+	for key in pairs(book) do
+		local id = type(key) == "string" and key:match("^(P:[^:]+:%d+):")
+		if id and not s:Get(Board.SET, id) then book[key] = nil end
+	end
+	if book.__baseline then return end
+	for _, row in ipairs(rows()) do
+		for _, n in ipairs(noticesOf(row)) do
+			book[n.key] = true
+			if n.also then book[n.also] = true end
+		end
+	end
+	book.__baseline = true
+end
+
+if ns.Notify then
+	ns.Notify:Register("board", { label = "NOTICE_MODULE_BOARD", order = 22, feature = "econ",
+		check = function() Board:Notices() end,   -- a post expires by the clock alone
+		open = function(entry)
+			local id = type(entry.key) == "string" and entry.key:match("^(P:[^:]+:%d+):") or nil
+			if ns.BoardView then ns.BoardView:Open(id) end
+		end,
+		kinds = {
+			{ id = "want", level = "normal", off = "SET_NOTICE_BOARD_WANT", group = "BRD_NOTICE_WANT_MANY" },
+			{ id = "confirm", level = "normal", off = "SET_NOTICE_BOARD_CONFIRM", group = "BRD_NOTICE_CONFIRM_MANY" },
+			{ id = "expired", level = "normal", off = "SET_NOTICE_BOARD_EXPIRED", group = "BRD_NOTICE_EXPIRED_MANY" },
+		} })
+end
+
+---------------------------------------------------------------------------------------------------------------------
 -- Debug and wiring
 ---------------------------------------------------------------------------------------------------------------------
 -- Counts only (SPEC-09 §6).
@@ -620,19 +737,25 @@ local function onStoreChanged(set, id)
 	local postId = kind == "D" and postIdOf(id) or id
 	if kind == "P" and #Board.waiting > 0 then Board.Retry(postId) end
 	emit("BOARD_CHANGED", postId)
+	Board:Notices(postId)
 end
 
 if ns.addon then
 	ns.addon.Board = Board
 	if ns.Bus then
 		ns.Bus:On("STORE_CHANGED", onStoreChanged)
-		ns.Bus:On("GUILD_CHANGED", function() Board:Reset() end)
+		ns.Bus:On("GUILD_CHANGED", function(key)
+			Board:Reset()
+			if key then Board:Baseline() end
+		end)
 	end
 	if ns.OnEnable then
 		ns.OnEnable(function()
-			if Board.Enabled() and ns.addon.AddDebugSection then
+			if not Board.Enabled() then return end
+			if ns.addon.AddDebugSection then
 				ns.addon:AddDebugSection("Board", function() return Board:DebugLines() end)
 			end
+			Board:Baseline()
 		end)
 	end
 end

@@ -25,7 +25,7 @@
 --     quarantine too (too many refused records). The counters start again at every change of guild. Receiving never
 --     touches the send queue.
 --
--- Bus events: NET_MESSAGE(msg, sender, dist), PROTOCOL_NEWER() once per session, TRANSPORT_READ_ONLY(active).
+-- Bus events: NET_MESSAGE(msg, sender, dist), PROTOCOL_NEWER(dist) once per session (GUILD or OFFICER), TRANSPORT_READ_ONLY(active).
 -- Sender names go to the Bus and nowhere else: never printed, never stored here.
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -982,9 +982,9 @@ function Transport:OnReceive(text, dist, sender)
 	if not msg then
 		if reason == "newer" then
 			s.rxNewer = s.rxNewer + 1
-			if Codec:ConsumeNewer() and not state.newerNotified then
+			if Codec:ConsumeNewer() and not state.newerNotified and dist ~= "WHISPER" then
 				state.newerNotified = true
-				emit("PROTOCOL_NEWER")
+				emit("PROTOCOL_NEWER", dist)
 			end
 		else
 			s.rxDropped = s.rxDropped + 1

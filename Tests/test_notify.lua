@@ -126,7 +126,7 @@ end)
 describe("the bank notices through the centre", function()
 	before_boot(function(Mk) on(Mk) end)
 
-	it("by default are one chat line, the words of M5, after Accord:", function()
+	it("by default are one chat line, the words of M5, after Accord:, and one box on screen", function()
 		late()
 		request(BOB, 1)
 		wait()
@@ -135,7 +135,7 @@ describe("the bank notices through the centre", function()
 		eq(#entries(), 1)
 		local e = entries()[1]
 		eq(e.module, "bank"); eq(e.kind, "officer"); eq(e.level, "normal"); falsy(e.read); isNil(e.muted); eq(e.char, ME)
-		isNil(Toast().frame, "no toast by default")
+		eq(Toast().frame.text:GetText(), "New bank request from Bob: Linen Cloth x20.")
 		eq(#Mock.sounds, 0, "no sound by default")
 		eq(A().GuildKey:Data().notify.seen.bank[BOB .. ":1"], "open")
 	end)
@@ -181,6 +181,7 @@ describe("the bank notices through the centre", function()
 	it("a module with every output off is muted: no line, no toast, no sound, an entry", function()
 		late()
 		truthy(M().SetOutput("bank", "chat", false))
+		truthy(M().SetOutput("bank", "toast", false))
 		request(BOB, 1)
 		wait()
 		falsy(text():find("New bank request", 1, true))
@@ -644,13 +645,13 @@ describe("the Notices page", function()
 		local f = A().SettingsView.frame
 		truthy(f.noticeHeads.bank:IsShown())
 		truthy(f.noticeOutputs.bank.chat:GetChecked())
-		falsy(f.noticeOutputs.bank.toast:GetChecked())
+		truthy(f.noticeOutputs.bank.toast:GetChecked())
 		falsy(f.noticeOutputs.bank.sound:GetChecked())
 		isNil(f.noticeOutputs.likes, "a quiet module has nothing to choose")
 		isNil(f.noticeOutputs.officer)
 		f.noticeOutputs.bank.toast:Click()
-		truthy(A().Config:Get("account.settings.notify.bank.toast"))
-		truthy(f.noticeOutputs.bank.toast:GetChecked())
+		eq(A().Config:Get("account.settings.notify.bank.toast"), false)
+		falsy(f.noticeOutputs.bank.toast:GetChecked())
 		f.checks.notifyDecision:Click()
 		eq(A().Config:Get("account.settings.notifyDecision"), false)
 		contains(f.noticeNote:GetText(), "Notices page")
@@ -661,26 +662,83 @@ end)
 describe("the saved choices", function()
 	it("are the ones of SPEC-13 §3.2 on a new install", function()
 		local n = A().Config:Get("account.settings.notify")
-		deepEq(n.bank, { chat = true, toast = false, sound = false, off = {} })
-		deepEq(n.groups, { chat = true, toast = true, sound = false, off = { match = true } })
-		eq(n.digest.chat, true)
-		eq(n.digest.sound, false)
+		for _, module in ipairs({ "bank", "groups", "orders", "board", "auctions", "update" }) do
+			deepEq(n[module], { chat = true, toast = true, sound = false, off = {} }, module)
+		end
+		for _, module in ipairs({ "digest", "rally", "news", "goals", "polls", "kudos", "handbook", "trials" }) do
+			deepEq(n[module], { chat = true, toast = false, sound = false, off = {} }, module)
+		end
 	end)
 
-	it("schema 4 adds them and keeps the M5 options; a damaged value is reset, a saved one stays", function()
+	it("every module with a notice that comes out has its outputs saved", function()
+		for _, def in ipairs(Notify():Modules()) do
+			if Notify().HasOutputs(def) then
+				truthy(A().Config:Set("account.settings.notify." .. def.id .. ".toast", true), def.id)
+			end
+		end
+	end)
+
+	it("an old account gets the new ones and keeps the M5 options; a damaged value is reset", function()
 		T.boot(function() AzerothAccordDB = { schemaVersion = 3, settings = { notifyOfficer = false } } end)
-		eq(AzerothAccordDB.schemaVersion, 4)
+		eq(AzerothAccordDB.schemaVersion, 5)
 		eq(AzerothAccordDB.settings.notifyOfficer, false)
 		eq(AzerothAccordDB.settings.notifyDecision, true)
 		eq(AzerothAccordDB.settings.notify.bank.chat, true)
+		eq(AzerothAccordDB.settings.notify.bank.toast, true)
 		T.boot(function()
-			AzerothAccordDB = { schemaVersion = 4, settings = { notify = { bank = { chat = false, toast = "yes" },
-				groups = { off = { match = false } } } } }
+			AzerothAccordDB = { schemaVersion = 5, settings = { notify = { bank = { chat = false, toast = "yes" } } } }
 		end)
 		local n = AzerothAccordDB.settings.notify
 		eq(n.bank.chat, false)
-		eq(n.bank.toast, false)
+		eq(n.bank.toast, true, "damaged: the default")
+	end)
+
+	it("schema 5 switches the boxes on once for who played with the old defaults", function()
+		T.boot(function()
+			AzerothAccordDB = { schemaVersion = 4, settings = { notifyOfficer = false, notify = {
+				bank = { chat = true, toast = false, sound = false, off = {} },
+				groups = { chat = true, toast = true, sound = false, off = { match = true } },
+				orders = { chat = false, toast = false, sound = true, off = { new = true } },
+				news = { chat = true, toast = false, sound = false, off = {} },
+				rally = { chat = true, toast = false, sound = false, off = {} },
+			} } }
+		end)
+		local s = AzerothAccordDB.settings
+		eq(AzerothAccordDB.schemaVersion, 5)
+		eq(s.notify.bank.toast, true)
+		eq(s.notify.groups.off.match, nil)
+		eq(s.notify.orders.toast, true, "a sound alone is not silence")
+		eq(s.notify.orders.chat, false, "the chat line stays as chosen")
+		eq(s.notify.orders.off.new, true, "a kind switched off stays off")
+		eq(s.notify.news.toast, false)
+		eq(s.notify.rally.toast, false)
+		eq(s.notifyOfficer, false)
+		eq(s.notify.auctions.toast, true)
+		eq(#A().Config.issues, 0)
+		-- switched off after the update: it stays off
+		s.notify.bank.toast = false
+		s.notify.groups.off.match = true
+		Mock.Reload()
+		eq(AzerothAccordDB.settings.notify.bank.toast, false)
+		eq(AzerothAccordDB.settings.notify.groups.off.match, true)
+	end)
+
+	it("schema 5 keeps what was chosen on purpose, and run twice changes nothing more", function()
+		T.boot(function()
+			AzerothAccordDB = { schemaVersion = 4, settings = { notify = {
+				bank = { chat = false, toast = false, sound = false, off = {} },
+				groups = { chat = true, toast = false, sound = false, off = { match = false } },
+			} } }
+		end)
+		local n = AzerothAccordDB.settings.notify
+		eq(n.bank.toast, false, "a module silenced on purpose stays silent")
+		eq(n.groups.toast, false, "it was on by default: off is a choice")
 		eq(n.groups.off.match, false)
+		local C = A().Config
+		local db = C.Copy(AzerothAccordDB)
+		C.migrations.account[5](db)
+		C.migrations.account[5](db)
+		deepEq(db, AzerothAccordDB)
 	end)
 end)
 

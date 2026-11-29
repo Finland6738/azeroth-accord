@@ -126,7 +126,7 @@ I promemoria locali di *Request craft* (`GuildKey:Data().craftAsks`, `{ guid, re
 ### 3.7 Centro azioni e avvisi
 
 - **Il fornitore `orders`** ([SPEC-13 §2.1](SPEC-13-action-center-notices.md#21-il-fornitore)), registrato da `Data/Orders.lua` con `feature = "econ"`: all'artigiano ogni ordine *requested* ("Alice ordered 2 × Flask of the Titans", urgenza 2); al compratore ogni ordine *ready* ("Bob has your Flask of the Titans ready", urgenza 2); a entrambi una consegna confermata solo dall'altro ("Confirm the delivery of …", urgenza 2); al compratore un ordine rifiutato o scaduto, una volta (urgenza 1, sparisce con *Done*, ricordato in `econ.done`). Ogni riga apre la modalità *Orders* su quell'ordine.
-- **Gli avvisi** del modulo `orders` (livello `normal`, chat, interruttori dei tipi `notify.orders.off.<tipo>`): `new` (all'artigiano), `state` (al compratore, quando la parte cambia), `delivered` (a entrambi, alla chiusura). Una volta per ordine e stato (chiave `<id>:<stato>` nel libro di `Notify:Seen("orders")`); la prima volta tutto ciò che c'è già conta come visto, come per la banca (SPEC-08 §10).
+- **Gli avvisi** del modulo `orders` (livello `normal`, chat e toast, interruttori dei tipi `notify.orders.off.<tipo>`): `new` (all'artigiano), `state` (al compratore, quando la parte cambia), `delivered` (a entrambi, alla chiusura). Una volta per ordine e stato (chiave `<id>:<stato>` nel libro di `Notify:Seen("orders")`); la prima volta tutto ciò che c'è già conta come visto, come per la banca (SPEC-08 §10).
 - Con `actions` spento le righe non ci sono e gli avvisi escono in chat come quelli della banca prima di M9.
 
 ### 3.8 La modalità *Orders*
@@ -271,6 +271,18 @@ Un annuncio concluso mostra "Deal closed between Alice and Carol" per 7 giorni. 
 
 Due colonne di chip, *Selling* e *Buying* (o *All*), la ricerca per nome dell'oggetto, il chip *Only what I can help with* (gli annunci WTB di oggetti che il giocatore possiede, §5.4, e i WTS di oggetti nella sua lista della spesa o tra i suoi desideri). Riga: tipo (etichetta), oggetto, quantità, prezzo (il testo dell'autore, in mono), autore (online prima), scadenza, risposte. *New post* (tonale) apre la finestra; il pulsante pieno è *Post* lì dentro. Un clic su una riga la sceglie: la barra sotto la tabella ha i passi di chi guarda (*Deal*, *Deal done*, *Take back*, *Not interested*; per l'autore la scelta di **con chi**, *Deal done with <nome>*, *Take back*, *Withdraw post*), la nota, *Whisper* e *Hide posts*; ogni passo chiede un secondo clic. **Nessuna moderazione degli ufficiali** (come i gruppi e i raduni, SPEC-10 Q18 e Q24): l'autore ritira il suo annuncio; ognuno può **nascondere** gli annunci di un autore sul proprio computer (*Hide posts from <nome>*, `econ.hidden`, si annulla da *Settings*, card dei dati: *Show hidden board authors again*). Una riga avverte una volta: "Accord does not trade. Prices are what the author wrote; check the trade window." (resta finché il giocatore non preme *Got it*, `econ.boardWarned`).
 
+### 6.4 Gli avvisi della bacheca
+
+Modulo `board` (livello `normal`, chat e toast, interruttori `notify.board.off.<tipo>`; solo con il Centro azioni acceso):
+
+| Tipo | A chi | Quando | Chiave |
+|---|---|---|---|
+| `want` | all'autore (l'account) | qualcuno risponde *Deal* a un proprio annuncio aperto | `<id annuncio>:want:<GUID>` |
+| `confirm` | all'altra parte | l'altro conferma lo scambio: all'autore la conferma di chi ha risposto, a chi ha risposto la conferma dell'autore verso di lui | `<id annuncio>:confirm:<GUID di chi conferma>` |
+| `expired` | all'autore | l'annuncio arriva alla scadenza senza chiudersi né essere ritirato | `<id annuncio>:expired` |
+
+Una volta sola ciascuno (libro `Notify:Seen("board")`, anche dopo un `/reload`); la prima volta tutto ciò che c'è già conta come visto (NTF-04). Se la conferma arriva prima dell'interesse, esce solo la conferma. Nulla per le proprie azioni né per gli autori nascosti su questo computer. Senza il roster letto si aspetta il controllo successivo (i nomi). La scadenza la coglie il controllo di ogni minuto. Il clic apre l'annuncio nella bacheca.
+
 ## 7. Gli obiettivi di gilda (M13.9)
 
 ### 7.1 L'insieme `goals`
@@ -366,8 +378,8 @@ Senza nessuna asta-lampo: niente proroga negli ultimi minuti, niente offerte aut
 - Le aste sono un chip *Auctions* della bacheca (§6.3): riga con oggetto, quantità, offerta migliore e offerente, offerte, tempo che resta (*closing* nei 5 minuti), venditore. *New auction* apre il modulo; *Bid* chiede l'importo (precompilato con la migliore più `step`) e un secondo clic **Confirm**.
 - **Il modulo** (M13.10): l'oggetto si sceglie da un elenco degli oggetti **non legati** delle borse 0–5 (`ContainerItemInfo.isBound` del dump; un client che non lo dice conta lo slot come libero [verify]); quantità fino a quella nelle borse, ore (1–72, 24), partenza e rilancio minimo in oro intero, nota. *Start auction* è il pulsante pieno. Errori: `bound`, `bags`, `start`, `step`, `hours`, `limit` (3 in corso).
 - **La barra** dell'asta scelta: l'importo e *Bid* per chi offre; *Withdraw auction* (solo senza offerte), *Sold to <nome>* e *Not sold* per il venditore; *Deal done* e *Take back* per il vincitore; *Whisper*. Ogni passo chiede **Confirm**. La scheda del membro mostra le sue aste in corso nella sezione *Market*.
-- Avvisi (SPEC-13), una volta ciascuno: a chi è stato **superato**, al **vincitore** alla fine dell'assestamento, al **venditore** quando l'asta è chiusa e attende *Sold*. Una riga nel Centro azioni per il venditore e il vincitore finché l'affare non è concluso.
-- Gli avvisi sono del modulo `auctions` (tipi `outbid`, una volta per revisione della propria offerta; `won`; `ended`), che *Settings* spegne uno per uno; senza il Centro azioni sono righe in chat. Il Centro azioni ha il fornitore `auctions` (`sell:` e `wait:` per il venditore, `won:` per il vincitore). Ogni 60 s un controllo dell'ora (`Auction.TICK`) fa scattare la fine e l'assestamento anche senza messaggi nuovi.
+- Avvisi (SPEC-13), una volta ciascuno: al **venditore** per una **nuova offerta** sulla sua asta, a chi è stato **superato**, al **vincitore** alla fine dell'assestamento, al **venditore** quando l'asta è chiusa e attende *Sold*. Una riga nel Centro azioni per il venditore e il vincitore finché l'affare non è concluso.
+- Gli avvisi sono del modulo `auctions` (chat e toast; tipi `bid`, `outbid` una volta per revisione della propria offerta, `won`, `ended`), che *Settings* spegne uno per uno; senza il Centro azioni sono righe in chat. `bid` ha **una voce per asta finché non è letta** (chiave `<id>:bid`, NTF-07): le offerte successive aggiornano la voce con la migliore, senza uscire di nuovo; dopo la lettura una nuova offerta migliore ne apre un'altra. Il Centro azioni ha il fornitore `auctions` (`sell:` e `wait:` per il venditore, `won:` per il vincitore). Ogni 60 s un controllo dell'ora (`Auction.TICK`) fa scattare la fine e l'assestamento anche senza messaggi nuovi.
 - Una riga avverte una volta: "Accord does not trade. Bids are promises; pay and hand over in the game."
 
 ### 9.6 Interruttore, riepilogo, traffico

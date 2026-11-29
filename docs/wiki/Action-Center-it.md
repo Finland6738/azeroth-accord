@@ -75,25 +75,28 @@ La seconda pagina del Centro azioni, **Avvisi**, è la cronologia di ciò che l'
 
 | Avviso | Chi lo riceve | Mostrato di predefinito |
 |---|---|---|
-| *Nuova richiesta alla banca di …* | ufficiali e Guild Master | una riga in chat |
-| *La tua richiesta alla banca (…) è stata approvata / rifiutata / consegnata* | tu, per le tue richieste | una riga in chat |
+| *Nuova richiesta alla banca di …* | ufficiali e Guild Master | una riga in chat e un riquadro a schermo |
+| *La tua richiesta alla banca (…) è stata approvata / rifiutata / consegnata* | tu, per le tue richieste | una riga in chat e un riquadro a schermo |
 | *Rientro di … (assente fino al …)* | ufficiali e Guild Master | solo qui |
 | *Hai ricevuto … like* (il numero, mai chi) | tu | solo qui |
 | *… vuole unirsi come …* | il capo di un [[gruppo|Groups-it]] | una riga in chat e un riquadro a schermo |
 | *… ti ha accettato* / *ha rifiutato la tua candidatura* | chi si è candidato | una riga in chat e un riquadro a schermo |
-| *Nuovo gruppo: …* | tu, per un gruppo adatto ai tuoi filtri | **spento** (solo qui) |
+| *Nuovo gruppo: …* | tu, per un gruppo adatto ai tuoi filtri | una riga in chat e un riquadro a schermo |
 | *… chiama un raduno PvP alle …* (o nel mondo) *(dalla `v0.10.0`)* | tutti tranne chi chiama | una riga in chat |
 | *La prova di … è finita il …: decidi* *(dalla `v0.12.0`)* | gli ufficiali e il Guild Master, una volta per prova il giorno della fine | una riga in chat |
-| Un nuovo [[ordine di crafting|Professions-and-Recipes-it]] per te; un passo sul tuo ordine; un ordine consegnato *(dalla `v0.13.0`)* | l'artigiano; il compratore; tutti e due | una riga in chat |
+| Un nuovo [[ordine di crafting|Professions-and-Recipes-it]] per te; un passo sul tuo ordine; un ordine consegnato *(dalla `v0.13.0`)* | l'artigiano; il compratore; tutti e due | una riga in chat e un riquadro a schermo |
 | Un [[obiettivo di gilda|Guild-Bank-it]] raggiunto *(dalla `v0.13.0`)* | tutti, una volta per obiettivo | una riga in chat |
 | Un nuovo [[annuncio|Announcements-it]]; un [[sondaggio|Polls-it]] nuovo e i risultati di uno che hai votato; un [[motivo arrivato con un like|Kudos-it]] *(dalla `v0.14.0`)* | tutti; tutti e chi ha votato; chi riceve il like | una riga in chat |
+| Qualcuno vuole il tuo [[annuncio della bacheca|Professions-and-Recipes-it]]; l'altra parte ha confermato lo scambio; il tuo annuncio è scaduto *(dalla `v0.15.0`)* | l'autore; l'altra parte; l'autore | una riga in chat e un riquadro a schermo |
+| Una nuova offerta sulla tua [[asta|Professions-and-Recipes-it]]; qualcuno ha offerto più di te; hai vinto; la tua asta è finita *(dalla `v0.15.0`)* | il venditore; chi è stato superato; il vincitore; il venditore | una riga in chat e un riquadro a schermo |
+| *È disponibile Azeroth Accord vX.Y.Z: aggiornalo da CurseForge* *(dalla `v0.15.0`)* | tutti, una volta per versione | una riga in chat e un riquadro a schermo |
 
 ### Chat, schermo o suono
 
-Nelle [[Impostazioni|Settings-it]], card **Notifiche**, scegli per gli avvisi della banca e per quelli dei gruppi quello che vuoi tra:
+Nelle [[Impostazioni|Settings-it]], card **Notifiche**, per ogni tipo di avviso scegli quello che vuoi tra:
 
 - **Riga in chat**: una riga che comincia con `Accord:`. Gli avvisi che arrivano insieme escono insieme, al massimo tre righe e *e altri N*.
-- **Avviso sullo schermo**: un riquadro in alto sullo schermo per 6 secondi. Clic per aprire la sua vista, clic destro per chiuderlo. Uno alla volta; quando ne aspettano molti sono riassunti in un riquadro.
+- **Avviso sullo schermo**: un riquadro in alto sullo schermo per 6 secondi. Clic per aprire la sua vista, clic destro per chiuderlo. Uno alla volta; quando ne aspettano molti sono riassunti in un riquadro. Dalla `v0.15.0` è acceso di base per banca, ordini di crafting, bacheca, aste, gruppi e nuove versioni; l'aggiornamento lo accende una volta anche se giocavi già (un avviso che avevi zittito del tutto, o il riquadro dei gruppi che avevi spento, restano come li hai lasciati).
 - **Suono**: un suono del gioco, al massimo uno ogni 10 secondi. È spento di predefinito.
 
 I due interruttori per le richieste nuove e per le decisioni sono quelli di prima, con lo stesso predefinito (acceso). Con tutte e tre le uscite spente gli avvisi vanno solo nella cronologia.
@@ -104,6 +107,12 @@ I due interruttori per le richieste nuove e per le decisioni sono quelli di prim
 - Nei primi minuti dopo l'accesso gli avvisi dello stesso tipo sono raggruppati (*5 nuove richieste alla banca*) e mostrati una volta, quando quel tempo finisce (al massimo 5 minuti dopo l'accesso).
 - Più di 20 avvisi dello stesso tipo in un minuto diventano uno solo.
 - Dopo 30 avvisi in una sessione gli altri vanno solo nella cronologia, e una riga dice *Altri avvisi in /accord inbox*.
+
+## Nuove versioni
+
+> **Novità della `v0.15.0`**. Nulla è stato verificato nel gioco vero.
+
+Un addon non può collegarsi a internet, quindi Accord capisce dalla gilda che esiste una versione più nuova: quando **due account della gilda** ne usano una più alta della tua (o un messaggio della gilda arriva da un protocollo più nuovo), un solo avviso ti dice di **aggiornarlo da CurseForge**, una volta per versione. Non ci sono link. Le copie di sviluppo non contano. Si spegne con *Avvisami delle nuove versioni* in [[Impostazioni|Settings-it]].
 
 ## Ore di quiete
 

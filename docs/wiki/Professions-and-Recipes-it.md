@@ -119,6 +119,8 @@ Se un annuncio ti interessa premi **Mi interessa**: l'autore vede il tuo nome (*
 
 **Accord non commercia e non sposta mai oro né oggetti**: i prezzi sono quelli scritti dall'autore, quindi controlla la finestra di scambio. I chip mostrano *Vendo*, *Compro* o tutti, e **Solo dove posso aiutare** tiene gli oggetti cercati che possiedi e quelli in vendita che stanno nella tua lista dei desideri o della spesa. **Nascondi annunci** nasconde gli annunci di una persona solo sul tuo computer; da *Impostazioni* tornano. Non ci sono voti ai giocatori né moderazione degli ufficiali.
 
+Dalla `v0.15.0` un avviso (riga in chat e riquadro a schermo) ti dice quando qualcuno vuole il tuo annuncio, quando l'altra parte conferma lo scambio e quando il tuo annuncio scade, una volta ciascuno; gli interruttori sono in [[Impostazioni|Settings-it]].
+
 ## Aste di gilda
 
 > **Novità della `v0.15.0`**. Nulla è stato verificato nel gioco vero.
@@ -127,7 +129,7 @@ La bacheca ha un quarto chip, **Aste**. **Nuova asta** elenca gli oggetti delle 
 
 Per offrire clicca un'asta: l'importo è già compilato con l'offerta migliore più il rilancio minimo; premi **Offri** e **Conferma**. Un'offerta è una promessa: può solo salire, mai scendere né essere ritirata. **Vince l'offerta più alta**; a pari importo la più vecchia; nello stesso secondo il personaggio che viene prima per il suo codice del gioco. L'ora di un'offerta è quella del reame, e un'offerta che dice di essere più vecchia di quanto è conta da quando è arrivata, così nessuno vince con un'ora finta. Nei **5 minuti dopo la fine** l'asta dice *In chiusura* e prende ancora le offerte che erano in viaggio; poi il vincitore è fermo. Non puoi offrire sulle tue aste né su quelle dei tuoi alt, e non ci sono proroghe negli ultimi minuti né offerte automatiche.
 
-Alla fine il venditore vede il vincitore e preme **Venduta a ...** (o **Non venduta**, per esempio se il vincitore non paga); da lì tutti vedono il vincitore del venditore. Si paga e si consegna **nel gioco, a mano**; poi il vincitore preme **Affare fatto**. L'affare è **concluso solo con tutte e due**, come per gli annunci della bacheca. Un'asta senza offerte si può ritirare mentre corre. Ricevi un avviso quando qualcuno offre più di te, quando vinci e quando la tua asta finisce, e il Centro azioni tiene una riga per il venditore e il vincitore finché l'affare non è concluso. **Accord non sposta mai oro né oggetti**: le offerte sono promesse.
+Alla fine il venditore vede il vincitore e preme **Venduta a ...** (o **Non venduta**, per esempio se il vincitore non paga); da lì tutti vedono il vincitore del venditore. Si paga e si consegna **nel gioco, a mano**; poi il vincitore preme **Affare fatto**. L'affare è **concluso solo con tutte e due**, come per gli annunci della bacheca. Un'asta senza offerte si può ritirare mentre corre. Ricevi un avviso quando qualcuno offre sulla tua asta (uno per asta finché non lo leggi, con l'offerta migliore), quando qualcuno offre più di te, quando vinci e quando la tua asta finisce, e il Centro azioni tiene una riga per il venditore e il vincitore finché l'affare non è concluso. **Accord non sposta mai oro né oggetti**: le offerte sono promesse.
 
 ## Se manca qualcosa
 

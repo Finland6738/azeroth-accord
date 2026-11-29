@@ -29,7 +29,7 @@ Codec.FLAG_RAW, Codec.FLAG_DEFLATE = "\0", "\1"
 Codec.MAX_BODY = floor((Codec.MAX_DECODED + 1) / 3 + 1) * 4
 Codec.MAX_TEXT = Codec.MAX_BODY + 32
 
-Codec.newerSeen = false     -- a message with a newer protocol version was received (shown once by the UI)
+Codec.newerSeen = false     -- a message with a newer protocol version was received (told by Data/Updates.lua)
 Codec.stats = { encoded = 0, decoded = 0, rejected = 0, unknown = 0 }
 Codec.lastReject = nil      -- last rejection reason, for /accord debug
 

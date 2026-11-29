@@ -119,6 +119,8 @@ If a post interests you, press **Deal**: the author sees your name (**Whisper** 
 
 **Accord never trades or moves gold or items**: prices are what the author wrote, so check the trade window. The chips show *Selling*, *Buying* or all, and **Only what I can help with** keeps the items people look for that you own, and the items on sale that are in your wishlist or shopping list. **Hide posts** hides a person's posts on your computer only; *Settings* shows them again. There are no ratings of players and no moderation by officers.
 
+From `v0.15.0` a notice (chat line and on-screen box) tells you when somebody wants your post, when the other side confirms the deal and when your post expires, once each; the switches are in [[Settings|Settings]].
+
 ## Guild auctions
 
 > **New in `v0.15.0`**. Nothing of it has been checked in the real game.
@@ -127,7 +129,7 @@ The board has a fourth chip, **Auctions**. **New auction** lists the items in yo
 
 To bid, click an auction: the amount is already filled in with the best bid plus the minimum raise; press **Bid** and **Confirm**. A bid is a promise: it can only go up, never down or back. The **highest bid wins**; with the same amount, the earlier one; with the same second, the character listed first by its game ID. The time of a bid is the realm's clock, and a bid that claims to be older than it is counts from when it arrived, so nobody wins by faking the time. In the **last 5 minutes after the end** the auction says *Closing* and still takes the bids that were on their way; then the winner is fixed. You cannot bid on your own auctions or those of your alts, and there is no extension in the last minutes and no automatic bidding.
 
-When it ends, the seller sees the winner and presses **Sold to ...** (or **Not sold**, for example when the winner never pays); from then on everybody sees the seller's winner. You pay and hand over **in the game, by hand**; then the winner presses **Deal done**. The deal is **closed only with both**, as for the posts of the board. An auction without bids can be withdrawn while it runs. You get one notice when somebody bids more than you, when you win, and when your auction ends, and the Action Center keeps a row for the seller and the winner until the deal is closed. **Accord never moves gold or items**: bids are promises.
+When it ends, the seller sees the winner and presses **Sold to ...** (or **Not sold**, for example when the winner never pays); from then on everybody sees the seller's winner. You pay and hand over **in the game, by hand**; then the winner presses **Deal done**. The deal is **closed only with both**, as for the posts of the board. An auction without bids can be withdrawn while it runs. You get one notice when somebody bids on your auction (one per auction until you read it, showing the best bid), when somebody bids more than you, when you win, and when your auction ends, and the Action Center keeps a row for the seller and the winner until the deal is closed. **Accord never moves gold or items**: bids are promises.
 
 ## If something is missing
 

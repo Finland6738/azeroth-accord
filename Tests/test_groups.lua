@@ -572,11 +572,11 @@ describe("listings and applications across the guild", function()
 	it("asks once after the first HELLO of a login only when the notice of matching listings is on", function()
 		local sim = Sim.new{ clients = 3, setup = enabled, seed = 17 }
 		-- the first HELLO goes 10-30 seconds after the login: the choice is made before it
-		sim:client(2):addon().Config.db.account.settings.notify.groups.off.match = false
+		sim:client(2):addon().Config.db.account.settings.notify.groups.off.match = true
 		sim:advance(150)
-		eq(sim:client(1):addon().Groups.state.stats.asks, 0, "off by default: no GASK")
-		eq(sim:client(2):addon().Groups.state.stats.asks, 1)
-		eq(sim:client(3):addon().Groups.state.stats.asks, 0)
+		eq(sim:client(1):addon().Groups.state.stats.asks, 1, "on by default: one GASK")
+		eq(sim:client(2):addon().Groups.state.stats.asks, 0)
+		eq(sim:client(3):addon().Groups.state.stats.asks, 1)
 	end)
 
 	it("sends no group traffic and v0.8.0 behaviour with the switch off", function()
@@ -616,7 +616,7 @@ describe("the traffic budget (SPEC-13 §6.8, SPEC-02 §4)", function()
 
 		-- the cost of one GASK with 50 open listings, for the whole guild (measured without loss: a lost answer would only
 		-- make it look cheaper; the churn below has the 1% loss again)
-		sim:advance(30)
+		sim:advance(630)   -- past the ten minutes between two GASK of one client: the one of its login is gone
 		sim:setLoss(0)
 		sim:resetStats()
 		local late = sim:client(N)

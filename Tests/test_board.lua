@@ -153,6 +153,116 @@ describe("the records of the board (BRD-01..BRD-03)", function()
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
+describe("the notices of the board (SPEC-17 §6.5)", function()
+	before_boot(setup())
+
+	local function told(kind)
+		local out = {}
+		for _, e in ipairs(A().Notify:Entries()) do
+			if e.module == "board" and (not kind or e.kind == kind) then out[#out + 1] = A().Notify.Text(e) end
+		end
+		return out
+	end
+	local function late()
+		Mock.Advance(A().Notify.LOGIN_MAX + 5)   -- past the window of the login, which groups the notices (NTF-05)
+		Mock.ClearOutput()
+	end
+
+	it("tells the author once that somebody wants the post, with a box on screen", function()
+		late()
+		local p = must(B():Post({ kind = "wts", item = LINEN, count = 5 }))
+		eq(#told(), 0, "nothing about the own post")
+		truthy(accept(answer(p.id, BOB)))
+		deepEq(told("want"), { "Bob wants your post: 5 × Linen Cloth" })
+		Mock.Advance(5)
+		eq(A().Toast.frame.text:GetText(), "Bob wants your post: 5 × Linen Cloth")
+		contains(printed(), "Bob wants your post")
+		A().Notify:MarkAllRead()
+		truthy(accept(answer(p.id, BOB, "want", { rev = 2, note = "tonight" })))
+		Mock.Advance(120)
+		eq(#told(), 1, "once, also after it was read")
+		truthy(A().Notify:Open(A().Notify:Entries()[1]))
+		eq(V().selected, p.id)
+		eq(#Mock.errors, 0)
+	end)
+
+	it("tells each side once that the other confirmed the deal", function()
+		late()
+		local mine = must(B():Post({ kind = "wts", item = LINEN, count = 5 }))
+		truthy(accept(answer(mine.id, BOB)))
+		truthy(accept(answer(mine.id, BOB, "done", { rev = 2 })))
+		deepEq(told("confirm"), { "Bob confirmed the deal on 5 × Linen Cloth" })
+		truthy(B():Act(mine.id, "confirm", BOB))
+		eq(B():Get(mine.id).state, "closed")
+		Mock.Advance(120)
+		eq(#told(), 2, "my own confirmation says nothing to me")
+		-- on the post of somebody else, the author confirms with me
+		local theirs = post(BOB, 1, { item = SILK, count = 2 })
+		truthy(accept(theirs))
+		truthy(B():Act(theirs.id, "deal"))
+		eq(#told(), 2)
+		truthy(accept(post(BOB, 1, { rev = 2, item = SILK, count = 2, ["until"] = theirs["until"], state = "done", with = ME })))
+		deepEq(told("confirm")[1], "Bob confirmed the deal on 2 × Silk Cloth")
+		Mock.Advance(120)
+		eq(#told(), 3)
+	end)
+
+	it("says only the confirmation when it arrives before the interest", function()
+		late()
+		local p = must(B():Post({ kind = "wtb", item = LINEN }))
+		truthy(accept(answer(p.id, ANN, "done")))
+		truthy(accept(answer(p.id, ANN, "want", { rev = 2 })))
+		eq(#told("want"), 0)
+		eq(#told("confirm"), 1)
+	end)
+
+	it("tells the author once that the post expired, not the others, and nothing again after a /reload", function()
+		late()
+		must(B():Post({ kind = "wts", item = LINEN, count = 5, days = 1 }))
+		truthy(accept(post(BOB, 1, { ["until"] = now() + HOUR })))
+		local gone = must(B():Post({ kind = "wts", item = SILK, days = 1 }))
+		truthy(B():Act(gone.id, "withdraw"))
+		Mock.Advance(2 * HOUR)
+		eq(#told(), 0)
+		Mock.Advance(DAY)
+		deepEq(told("expired"), { "Your post of 5 × Linen Cloth expired" })
+		A().Notify:MarkAllRead()
+		Mock.Advance(600)
+		Mock.Reload()
+		Mock.Advance(600)
+		eq(#told(), 1)
+		eq(#Mock.errors, 0)
+	end)
+
+	it("takes what is already there as told at the first run, and says nothing of a hidden person", function()
+		late()
+		local p = must(B():Post({ kind = "wts", item = LINEN }))
+		truthy(accept(answer(p.id, BOB)))
+		A().Notify:Clear()
+		A().GuildKey:Data().notify.seen.board = nil
+		B():Baseline()
+		eq(B():Notices(), 0)
+		truthy(B():Hide(ANN))
+		truthy(accept(answer(p.id, ANN)))
+		eq(#told(), 0)
+	end)
+
+	it("has its three switches in Settings, and a switched off one stays muted", function()
+		late()
+		truthy(A().SettingsModel.SetKind("board", "want", false))
+		local p = must(B():Post({ kind = "wts", item = LINEN }))
+		truthy(accept(answer(p.id, BOB)))
+		Mock.Advance(10)
+		falsy(printed():find("wants your post", 1, true))
+		Mock.Slash("/accord settings")
+		local f = A().SettingsView.frame
+		for _, kind in ipairs({ "want", "confirm", "expired" }) do notNil(f.noticeKinds["board." .. kind], kind) end
+		truthy(f.noticeOutputs.board.toast:GetChecked())
+		eq(#Mock.errors, 0)
+	end)
+end)
+
+---------------------------------------------------------------------------------------------------------------------
 describe("the deal (SPEC-17 §6.2)", function()
 	before_boot(setup())
 

@@ -67,7 +67,7 @@ Con il [[Centro azioni|Action-Center-it]]:
 
 - ogni candidatura in attesa è una riga **Adesso** della pagina In arrivo, che apre **Il mio gruppo**;
 - un avviso ti dice di una nuova candidatura, e della risposta del capo alla tua (di base una riga in chat e un riquadro a schermo);
-- l'avviso di un **nuovo gruppo adatto a te** è **spento all'inizio**. Si accende in [[Impostazioni|Settings-it]], scheda **Notifiche**, *Nuovi gruppi adatti ai miei filtri*. Guarda i tipi dei filtri salvati, il tuo livello e i ruoli scelti (o qualunque ruolo che la tua classe può fare), e arriva al massimo una volta ogni 5 minuti. Da spento resta solo nella cronologia, segnato *muto*.
+- l'avviso di un **nuovo gruppo adatto a te** è **acceso di base** dalla `v0.15.0` (prima era spento), con riga in chat e riquadro a schermo. Guarda i tipi dei filtri salvati, il tuo livello e i ruoli scelti (o qualunque ruolo che la tua classe può fare), solo per i gruppi nuovi, e arriva al massimo una volta ogni 5 minuti. Si spegne in [[Impostazioni|Settings-it]], scheda **Notifiche**, *Nuovi gruppi adatti ai miei filtri*: allora resta solo nella cronologia, segnato *muto*.
 
 Come ogni avviso, anche questi aspettano durante il combattimento, nelle istanze e nelle ore di quiete.
 

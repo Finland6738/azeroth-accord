@@ -446,6 +446,7 @@ describe("the switch census (M9.9) is off", function()
 		eq(A().Features.census, false)
 		falsy(A().Features.On("census"))
 		falsy(A().Store.IsActive("addons"))
+		A().Config.db.account.settings.notify.groups.off.match = true   -- else the first HELLO asks for the groups (GASK)
 		local before = #Mock.chat.sent
 		A().Bus:Emit("SYNC_HELLO", true)
 		Mock.Advance(200)

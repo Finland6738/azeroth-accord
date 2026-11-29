@@ -93,7 +93,7 @@ The look follows the Material 3 rules of [ui-style §9](../specs/ui-style.md#9-l
 - Branch: `step/m18-6-notices`
 - Spec: SPEC-22; SPEC-13
 - Scope:
-  - the "new group for you" notice is on by default;
+  - the "new group for you" notice is on by default (done early, owner 2026-11-28, [SPEC-13 §3.7](../specs/SPEC-13-action-center-notices.md#37-i-toast-accesi-per-chi-già-gioca-schema-5));
   - it fires only when a new group fits the player's level and role;
   - it can be muted from the notice itself and from Settings.
 - Done when:

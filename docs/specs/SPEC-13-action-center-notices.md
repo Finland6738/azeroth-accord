@@ -39,7 +39,7 @@ Come per `raid`, i moduli chiedono `Features.On(nome)` quando agiscono, mai una 
 
 `ACTIONS_CHANGED()` (l'elenco del Centro azioni è cambiato), `NOTICE_POSTED(entry)` e `NOTICES_CHANGED()` (cronologia), `GROUPS_CHANGED(id)` (un annuncio), `APPLICANTS_CHANGED(id)` (le candidature di un annuncio, sul client del capo o del candidato), `CENSUS_CHANGED()`. Si aggiungono all'intestazione di `Core/Bus.lua`.
 
-### 1.4 Impostazioni (schema 4)
+### 1.4 Impostazioni (schema 4; la 5 è in §3.7)
 
 `Config.SCHEMA_VERSION` passa a 4; la migrazione dell'account aggiunge, solo dove mancano:
 
@@ -132,18 +132,22 @@ Un modulo pubblica con `Notify:Post(module, kind, n)`, `n = { key, level, text, 
 
 | Modulo.tipo | Livello | A chi | Uscite predefinite | Interruttore del tipo |
 |---|---|---|---|---|
-| `bank.officer` | `normal` | ufficiali: arriva una richiesta non vista | chat | `account.settings.notifyOfficer` (M5) |
-| `bank.decision` | `normal` | richiedente: la propria richiesta approvata, rifiutata o consegnata | chat | `account.settings.notifyDecision` (M5) |
+| `bank.officer` | `normal` | ufficiali: arriva una richiesta non vista | chat, toast | `account.settings.notifyOfficer` (M5) |
+| `bank.decision` | `normal` | richiedente: la propria richiesta approvata, rifiutata o consegnata | chat, toast | `account.settings.notifyDecision` (M5) |
 | `groups.applicant` (M9.7) | `alert` | capo: una candidatura nuova | chat, toast | `notify.groups.off.applicant` |
 | `groups.answer` (M9.7) | `alert` | candidato: accettato o rifiutato | chat, toast | `notify.groups.off.answer` |
-| `groups.match` (M9.7) | `normal` | chiunque: un annuncio nuovo che va bene per lui (§6.10) | **spento** | `notify.groups.off.match` (predefinito `true`) |
+| `groups.match` (M9.7) | `normal` | chiunque: un annuncio nuovo che va bene per lui (§6.10) | chat, toast | `notify.groups.off.match` |
 | `groups.game` (M9.8) | `alert` | capo: c'è da togliere l'annuncio nel gioco (§7.2) | chat, toast | nessuno |
 | `rally.called` (M10.9, interruttore `season`) | `alert` | tutti tranne chi chiama: un raduno nuovo ([SPEC-14 §9](SPEC-14-calendar-raids-season.md#9-raduni-pvp-e-nel-mondo-m109)) | chat | `notify.rally.off.called` |
+| `orders.new`, `.state`, `.delivered` (M13.2) | `normal` | gli ordini di crafting ([SPEC-17 §3.7](SPEC-17-guild-economy.md#37-centro-azioni-e-avvisi)) | chat, toast | `notify.orders.off.<tipo>` |
+| `board.want`, `.confirm`, `.expired` | `normal` | la bacheca compro/vendo ([SPEC-17 §6.4](SPEC-17-guild-economy.md#64-gli-avvisi-della-bacheca)) | chat, toast | `notify.board.off.<tipo>` |
+| `auctions.bid`, `.outbid`, `.won`, `.ended` (M13.10) | `normal` | le aste ([SPEC-17 §9.5](SPEC-17-guild-economy.md#95-la-pagina-e-gli-avvisi)) | chat, toast | `notify.auctions.off.<tipo>` |
+| `update.new` | `normal` | chiunque: una versione più nuova di Accord (§3.8) | chat, toast | `notify.update.off.new` |
 | `officer.back` | `quiet` | ufficiali: un'assenza finita | — | — |
 | `likes.received` | `quiet` | chi riceve un like (solo il numero) | — | — |
 | `digest` | `normal` | il riepilogo (§5) | chat | `notify.digest.chat` |
 
-- Ogni modulo ha tre uscite, `chat`, `toast`, `sound`, nella tabella `account.settings.notify[modulo]` (predefiniti: `bank` chat sì, toast no, suono no; `groups` chat sì, toast sì, suono no; `digest` chat sì). Il suono è spento ovunque di predefinito.
+- Ogni modulo ha tre uscite, `chat`, `toast`, `sound`, nella tabella `account.settings.notify[modulo]`. Predefiniti: la riga in chat accesa per tutti; il **toast** acceso per `bank`, `groups`, `orders`, `board`, `auctions` e `update` (richiesta del proprietario, 2026-11-28), spento per `digest`, `rally`, `news`, `goals`, `polls`, `kudos`, `handbook` e `trials`; il suono spento ovunque. Ogni modulo con un avviso che può uscire **deve** avere la sua tabella nei predefiniti di `Config` (un test lo controlla): prima di questa versione `goals`, `auctions`, `polls`, `kudos`, `handbook` e `trials` non l'avevano, e i loro avvisi restavano sempre `muted`.
 - **NTF-01** Un tipo **spento** non produce nessuna uscita ma entra **comunque** nella cronologia, segnato `muted` (criterio di M9.3).
 - **NTF-02** Le due opzioni di M5 funzionano come oggi: `notifyOfficer` e `notifyDecision` restano le chiavi, con lo stesso predefinito (acceso) e lo stesso testo; la riga in chat ha le stesse parole di M5. La carta *Notices* di Settings mostra, per modulo, le tre uscite e sotto gli interruttori dei tipi. `BankInbox` smette di stampare da sé e chiama `Notify:Post`; con l'interruttore `actions` spento, stampa come oggi.
 - Il tipo `quiet` non ha uscite da scegliere.
@@ -179,6 +183,21 @@ Un modulo pubblica con `Notify:Post(module, kind, n)`, `n = { key, level, text, 
 - *Clear guild data* svuota la cronologia e tiene `notify.seen`; le chiavi nuove di `account.settings` di M9.4–M9.9 si aggiungono allo stesso passo di migrazione 4 (nessuna release ha ancora lo schema 4).
 - `NOTICE_WAIT` e `MAX_LINES` sono di `Notify`; `BankInbox` le riprende per il percorso con l'interruttore spento. La riga e il suono passano da `Compat.ChatLine` e `Compat.Sound.Play`, che usa il nome di una costante di `SOUNDKIT` (`TELL_MESSAGE`; per `alert` prima `RAID_WARNING`) **[verificare]**.
 - Le scelte delle uscite non entrano nel backup personale (SPEC-11 §4), che porta solo le impostazioni semplici.
+
+### 3.7 I toast accesi per chi già gioca (schema 5)
+
+La migrazione 5 dell'account accende una volta sola ciò che prima era spento: l'uscita `toast` di `bank` e `orders` e il tipo `groups.match` (`notify.groups.off.match` si toglie). I moduli `board`, `auctions` e `update` sono nuovi nelle impostazioni e prendono i predefiniti. Un valore salvato non distingue un predefinito da una scelta; si conservano i due casi in cui si distingue: un modulo con **tutte** le uscite spente (zittito apposta) e `groups.toast` spento (era acceso di predefinito). Le righe in chat, i suoni, gli altri tipi spenti, `notifyOfficer` e `notifyDecision` non si toccano. Chi aveva acceso e poi rispento un toast di `bank` o `orders`, o `groups.match`, li ritrova accesi una volta e li rispegne in Settings. Quiete, combattimento, istanze e limiti contro le inondazioni (§3.5, §4) restano uguali.
+
+### 3.8 Una versione più nuova (`Data/Updates.lua`)
+
+Un addon non ha accesso a internet: la versione più nuova si impara dalla gilda.
+
+- **Fonte**: l'`addonVersion` dei record `accounts`. Conta una versione più alta della propria quando la eseguono (essa o una superiore) **due account** della gilda, diversi dal proprio (account = token del record; solo personaggi presenti nel roster). Si annuncia la versione più alta che due account raggiungono.
+- **Solo numeri di rilascio** `X.Y.Z` o `vX.Y.Z` (ogni parte 0–9999). Un checkout del repository (`@project-version@`), una build tra due rilasci e ogni altro testo si ignorano; chi esegue una di queste non riceve nulla.
+- **Protocollo più nuovo**: un messaggio di una versione di protocollo che questa non sa leggere, arrivato su `GUILD` o `OFFICER` (`PROTOCOL_NEWER(dist)`, mai da un sussurro), dà l'avviso senza numero, una volta per versione propria. Se nello stesso controllo esce l'avviso con il numero, basta quello.
+- **Una volta per versione per account**: `account.versionTold` (l'ultima annunciata) e `account.protocolTold` (la versione propria al momento dell'avviso di protocollo).
+- **Testo**: "Azeroth Accord vX.Y.Z is available: update it from CurseForge". Solo il nome del sito, **nessun link né indirizzo**. Il clic apre *Settings → About*.
+- Modulo `update`, tipo `new`, interruttore *Notify me of new versions* (acceso); il controllo è il `check` di `Notify` (all'avvio e ogni 60 s). In demo non si controlla.
 
 ## 4. Ore di quiete (M9.4)
 
@@ -337,12 +356,12 @@ Regole del **capo** (`Groups:OnApply`):
 
 Gli annunci pubblicati mentre un client era offline non sono nei riepiloghi (GRP-03). Un client li chiede con `GASK` (tipo nuovo su `GUILD`, `Codec:RegisterType("GASK", {})`, priorità `NORMAL`):
 
-- **quando**: all'apertura della vista Groups se in questa sessione non ha mandato un `GASK` negli ultimi 10 minuti; oppure 60–90 s dopo il primo `HELLO` di un primo accesso, solo se `groups.match` è acceso (§6.10);
+- **quando**: all'apertura della vista Groups se in questa sessione non ha mandato un `GASK` negli ultimi 10 minuti; oppure 60–90 s dopo il primo `HELLO` di un primo accesso, se `groups.match` è acceso (§6.10, acceso di predefinito dalla migrazione 5: quindi di norma ogni accesso manda un `GASK`);
 - **campo `h`**: stringa di impronte da 4 byte (`Hash.Fast(id .. ":" .. rev)`) degli annunci aperti che ha già, al massimo 60 (240 B);
 - **risposta**: ogni client con un **proprio** annuncio aperto la cui impronta non è in `h` lo manda al richiedente come `REC` (`s = "groups"`) in `WHISPER`, dopo 0,5–3 s casuali, chiave di coda `GROUPS|<richiedente>`. Solo il capo (o il suo account) risponde: è di prima mano.
 - **limiti**: si manda al massimo un `GASK` ogni 10 minuti (`Transport.RATE.GASK = { 1, 600 }`); chi riceve ne gestisce uno ogni 5 minuti per mittente e risponde a ogni richiedente al massimo una volta al minuto.
 
-All'accesso **non** parte nessun annuncio: il costo di un accesso (SPEC-02 §4) non cambia.
+Nessun annuncio parte da sé all'accesso: chi entra riceve solo la risposta al proprio `GASK`, cioè gli annunci aperti in quel momento (con 49 annunci aperti, circa 12,6 KB per tutta la gilda, il caso peggiore; il simulatore di §6.8 passa con l'avviso acceso).
 
 ### 6.8 Limiti
 
@@ -379,11 +398,11 @@ Vista `groups` (*Groups* / *Gruppi*, ordine 40), nello stile del pannello dei gr
 - **Modulo** *Post a group*: tipo, attività (per spedizioni e incursioni un `Widgets.Select` della tabella, le istanze adatte al livello del giocatore in cima; altrimenti testo; per *Help* la zona attuale, `GetRealZoneText()`, già scritta), livelli (predefiniti quelli dell'attività), dimensione, ruoli cercati, nota, punto d'incontro, durata (30 min, 1, 2, 4 ore; predefinito 2). *Post*, *Update*, *Close*. Pubblicarne un secondo chiede di chiudere il primo.
 - **Candidati** (solo il capo): nome, classe, livello, ruolo, commento, età; *Accept*, *Decline*. Fornitore `groups` del Centro azioni: una riga di urgenza 3 per candidato in attesa (`Bob wants to join as healer`), che apre questo elenco.
 - **Candidarsi**: *Apply* con il ruolo **preselezionato**: il primo ruolo cercato tra quelli salvati nel Group Finder del gioco (`C_LFGListRoles.GetSavedRoles()`, nel dump); altrimenti il ruolo nel gruppo (`UnitGroupRolesAssigned("player")`); altrimenti il primo che la classe può fare (tabella `Groups.CLASS_ROLES`). Con M10 la dichiarazione della stagione viene prima. Accanto all'annuncio lo stato: `Applied as healer, waiting`, `Accepted: watch for the invitation`, `Declined`.
-- **Avviso `groups.match`** (spento di predefinito): un annuncio nuovo il cui tipo è nei filtri salvati, che va bene per il livello e cerca un ruolo che il giocatore può fare; al massimo uno ogni 5 minuti; trattenuto come ogni avviso (§4).
+- **Avviso `groups.match`** (acceso di predefinito dalla migrazione 5, §3.7): un annuncio nuovo il cui tipo è nei filtri salvati, che va bene per il livello e cerca un ruolo che il giocatore può fare; al massimo uno ogni 5 minuti; trattenuto come ogni avviso (§4).
 - La pagina del manuale *Groups* in inglese e italiano; la demo mostra 6 annunci e 2 candidati.
 - **Come è fatto (M9.7).** Tre pagine nel selettore: *Groups* (l'elenco; sotto, l'annuncio scelto con *Apply* o *Withdraw*), *Post a group* (il modulo) e *My group* (i candidati, con il loro numero sul nome della pagina e sulla scheda). `UI/GroupsModel.lua` fa tutto ciò che si prova senza cornici. I ruoli per classe sono `Groups.CLASS_ROLES`; la dichiarazione della stagione è `Groups.SeasonRole()`, che oggi non risponde e che M10 sostituisce. `C_LFGListRoles.GetSavedRoles` si legge con i campi `tank`, `healer`, `dps` (il dump non li descrive, **[verificare]**).
 - **Filtri**: si salvano tipo, livello e ruoli; l'attività e la ricerca valgono per la sessione. Nessun ruolo scelto = nessun limite nell'elenco; per l'avviso = tutti i ruoli della classe. L'avviso chiede sempre che il livello vada bene, anche con *Fits my level* spento.
-- **Avvisi**: `groups.applicant` esce per una candidatura nuova o che cambia ruolo. `groups.match` guarda un annuncio una volta sola, quando lo vede aperto (`notify.seen.groups`, la prima volta solo la fotografia); spento di predefinito, entra nella cronologia come *muted* (NTF-01), con lo stesso limite di uno ogni 5 minuti; quelle voci *muted* non contano tra gli avvisi non letti del riepilogo all'accesso (§5), perché il giocatore non le ha chieste (campo del tipo `optIn`). Il modulo `groups` di `Notify` ha `feature = "groups"`: con l'interruttore spento non ha righe in Settings.
+- **Avvisi**: `groups.applicant` esce per una candidatura nuova o che cambia ruolo. `groups.match` guarda un annuncio una volta sola, quando lo vede aperto (`notify.seen.groups`, la prima volta solo la fotografia); spento dal giocatore, entra nella cronologia come *muted* (NTF-01), con lo stesso limite di uno ogni 5 minuti; quelle voci *muted* non contano tra gli avvisi non letti del riepilogo all'accesso (§5), perché il giocatore non le vuole (campo del tipo `optIn`). Il modulo `groups` di `Notify` ha `feature = "groups"`: con l'interruttore spento non ha righe in Settings.
 - **Azioni**: la riga del fornitore `groups` ha ordine 5 (la prima tra le righe di pari urgenza e ora). *Post* con un annuncio già aperto chiede un secondo clic entro 8 secondi. La demo mette annunci e candidature al loro posto solo con l'interruttore acceso.
 
 ## 7. Il Group Finder del gioco, in privato (M9.8)

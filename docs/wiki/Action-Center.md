@@ -75,25 +75,28 @@ The second page of the Action Center, **Notices**, is the history of what the ad
 
 | Notice | Who gets it | Shown by default |
 |---|---|---|
-| *New bank request from …* | officers and the Guild Master | a chat line |
-| *Your bank request (…) was approved / rejected / fulfilled* | you, for your own requests | a chat line |
+| *New bank request from …* | officers and the Guild Master | a chat line and an on-screen box |
+| *Your bank request (…) was approved / rejected / fulfilled* | you, for your own requests | a chat line and an on-screen box |
 | *… is back (away until …)* | officers and the Guild Master | here only |
 | *You received … likes* (the number, never who) | you | here only |
 | *… wants to join as …* | the leader of a [[group|Groups]] | a chat line and an on-screen box |
 | *… accepted you* / *declined your application* | the applicant | a chat line and an on-screen box |
-| *New group: …* | you, for a group that fits your filters | **off** (here only) |
+| *New group: …* | you, for a group that fits your filters | a chat line and an on-screen box |
 | *… calls a PvP rally at …* (or a world rally) *(from `v0.10.0`)* | everybody but the caller | a chat line |
 | *Trial of … ended on …: decide* *(from `v0.12.0`)* | officers and the Guild Master, once per trial on its end day | a chat line |
-| A new [[craft order|Professions-and-Recipes]] for you; a step on your order; an order delivered *(from `v0.13.0`)* | the crafter; the buyer; both | a chat line |
+| A new [[craft order|Professions-and-Recipes]] for you; a step on your order; an order delivered *(from `v0.13.0`)* | the crafter; the buyer; both | a chat line and an on-screen box |
 | A [[guild goal|Guild-Bank]] reached *(from `v0.13.0`)* | everybody, once per goal | a chat line |
 | A new [[announcement|Announcements]]; a new [[poll|Polls]] and the results of one you voted; a [[note that came with a like|Kudos]] *(from `v0.14.0`)* | everybody; everybody and who voted; the person liked | a chat line |
+| Somebody wants your [[board post|Professions-and-Recipes]]; the other side confirmed the deal; your post expired *(from `v0.15.0`)* | the author; the other side; the author | a chat line and an on-screen box |
+| A new bid on your [[auction|Professions-and-Recipes]]; somebody bid more than you; you won; your auction ended *(from `v0.15.0`)* | the seller; who was outbid; the winner; the seller | a chat line and an on-screen box |
+| *Azeroth Accord vX.Y.Z is available: update it from CurseForge* *(from `v0.15.0`)* | everybody, once per version | a chat line and an on-screen box |
 
 ### Chat, screen or sound
 
-In [[Settings|Settings]], card **Notifications**, choose for the bank notices and for those of the groups any of:
+In [[Settings|Settings]], card **Notifications**, each kind of notice has its own choice of:
 
 - **Chat line**: one line starting with `Accord:`. Notices that arrive together are printed together, three lines at most and *and N more*.
-- **On-screen notice**: a small box at the top of the screen for 6 seconds. Click it to open its view, right-click to close it. One at a time; when many are waiting they are summed up in one box.
+- **On-screen notice**: a small box at the top of the screen for 6 seconds. Click it to open its view, right-click to close it. One at a time; when many are waiting they are summed up in one box. From `v0.15.0` it is on by default for the bank, the craft orders, the board, the auctions, the groups and new versions; the update switches it on once also if you already played (a notice you had silenced completely, or a groups box you had switched off, stays as you left it).
 - **Sound**: a sound of the game, at most one every 10 seconds. It is off by default.
 
 The two switches for new requests and for decisions are the same as before, with the same default (on). With all three outputs off, the notices only go to the history.
@@ -104,6 +107,12 @@ The two switches for new requests and for decisions are the same as before, with
 - In the first minutes after you log in, notices of one kind are grouped (*5 new bank requests*) and shown once, when that time ends (at most 5 minutes after the login).
 - More than 20 notices of one kind in a minute become one.
 - After 30 notices in one session the others only go to the history, and one line says *More notices in /accord inbox*.
+
+## New versions
+
+> **New in `v0.15.0`**. Nothing of it has been checked in the real game.
+
+An addon cannot reach the internet, so Accord learns from the guild that a newer version exists: when **two accounts of the guild** run a higher one than yours (or a guild message comes from a newer protocol), one notice tells you to **update it from CurseForge**, once per version. There are no links. Development copies do not count. Switch it off with *Notify me of new versions* in [[Settings|Settings]].
 
 ## Quiet hours
 

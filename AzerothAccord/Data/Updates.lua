@@ -1,0 +1,110 @@
+-- Updates: tells the player that a newer Accord can be downloaded (SPEC-13 §3.8). Lua 5.1.
+-- An addon cannot reach the internet, so the newer version is learned from the guild: the `addonVersion` that every
+-- character publishes in its `accounts` record. A version counts when NEEDED accounts of the guild, not the own one, run
+-- it or a higher one, so a single odd build tells nobody anything. Only release numbers count (X.Y.Z, with or without a
+-- "v"): a checkout of the repository, a build between two releases and any other text are ignored, and a client that runs
+-- one is told nothing. A message with a newer protocol (Net/Transport.lua, PROTOCOL_NEWER) comes from a version this one
+-- cannot even read, so it is told too, once per own version, without a number.
+-- Once per newer version for the whole account: account.versionTold and account.protocolTold. The notice is of the
+-- module `update` of Data/Notify.lua (switch "Notify me of new versions"), so it waits in combat, in instances and in the
+-- quiet hours like every notice. It names the site and never carries an address.
+--
+--   Updates.Number(text)   the release number as one comparable number, or nil
+--   Updates.Text(number)   "X.Y.Z"
+--   Updates:Newer()        the newest release NEEDED accounts of the guild run, when higher than the own one, or nil
+--   Updates:Check()        posts the notices not given yet. Returns how many.
+local ADDON_NAME, ns = ...
+ns = ns or {}
+local Updates = {}
+ns.Updates, ns.modules = Updates, ns.modules or {}
+ns.modules.Updates = Updates
+
+local type, pairs, tonumber = type, pairs, tonumber
+local floor = math.floor
+local sort = table.sort
+
+Updates.MODULE = "update"
+Updates.NEEDED = 2      -- accounts of the guild that must run the newer version
+local STEP = 10000      -- one part of a version number: 0 to 9999
+
+local newerProtocol = false   -- a message of a newer protocol arrived from the guild in this session
+
+function Updates.Number(text)
+	if type(text) ~= "string" or #text > 20 then return nil end
+	local a, b, c = text:match("^v?(%d+)%.(%d+)%.(%d+)$")
+	a, b, c = tonumber(a), tonumber(b), tonumber(c)
+	if not (a and b and c) or a >= STEP or b >= STEP or c >= STEP then return nil end
+	return (a * STEP + b) * STEP + c
+end
+
+function Updates.Text(number)
+	return ("%d.%d.%d"):format(floor(number / STEP / STEP), floor(number / STEP) % STEP, number % STEP)
+end
+
+-- The release this client runs, as a number, or nil (a checkout of the repository).
+local function own()
+	local get = C_AddOns and C_AddOns.GetAddOnMetadata
+	return Updates.Number(get and get(ADDON_NAME, "Version") or nil)
+end
+
+function Updates:Newer()
+	local mine, S = own(), ns.Store
+	if not (mine and S and ns.Config) then return nil end
+	local token, best = ns.Config:Token(), {}
+	for guid, rec in pairs(S:Records("accounts")) do
+		local number = type(rec) == "table" and Updates.Number(rec.addonVersion) or nil
+		if number and number > mine and type(rec.token) == "string" and rec.token ~= token and S:MemberByGUID(guid)
+			and number > (best[rec.token] or 0) then
+			best[rec.token] = number
+		end
+	end
+	local list = {}
+	for _, number in pairs(best) do list[#list + 1] = number end
+	sort(list, function(a, b) return a > b end)
+	local number = list[Updates.NEEDED]
+	return number and Updates.Text(number) or nil
+end
+
+function Updates:Check()
+	local N, C = ns.Notify, ns.Config
+	local mine = own()
+	if not (mine and N and N.Enabled() and C and ns.GuildKey and ns.GuildKey:Current()) then return 0 end
+	if ns.Demo and ns.Demo:IsActive() then return 0 end   -- the invented guild runs invented versions
+	local posted = 0
+	local function post(key, text, args)
+		local entry = N:Post(Updates.MODULE, "new", { key = key, text = text, args = args,
+			still = function() return own() == mine end })
+		if entry then posted = posted + 1 end
+		return entry ~= nil
+	end
+	local newer = self:Newer()
+	local number = newer and Updates.Number(newer)
+	if number and number > (Updates.Number(C:Get("account.versionTold")) or 0) then
+		if post("version:" .. newer, "UPDATE_NOTE", { newer }) then C:Set("account.versionTold", newer) end
+	end
+	local running = Updates.Text(mine)
+	if newerProtocol and C:Get("account.protocolTold") ~= running then
+		-- a numbered notice just given says it already
+		if posted > 0 or post("protocol", "UPDATE_NOTE_PROTOCOL") then C:Set("account.protocolTold", running) end
+	end
+	return posted
+end
+
+if ns.Notify then
+	ns.Notify:Register(Updates.MODULE, { label = "NOTICE_MODULE_UPDATE", order = 60,
+		check = function() Updates:Check() end,
+		open = function() if ns.Shell then ns.Shell:OpenView("settings:about") end end,
+		kinds = { { id = "new", level = "normal", off = "SET_NOTICE_UPDATE", group = "UPDATE_NOTICE_MANY" } } })
+end
+
+if ns.addon then
+	ns.addon.Updates = Updates
+	if ns.Bus then
+		-- only what the guild sends counts: a whisper can come from anyone
+		ns.Bus:On("PROTOCOL_NEWER", function(dist)
+			if dist ~= "GUILD" and dist ~= "OFFICER" then return end
+			newerProtocol = true
+			Updates:Check()
+		end)
+	end
+end

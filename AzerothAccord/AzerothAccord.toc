@@ -39,6 +39,7 @@ Data\Actions.lua
 Data\Notify.lua
 Data\Roster.lua
 Data\Accounts.lua
+Data\Updates.lua
 Data\Contacts.lua
 Data\CoPlay.lua
 Data\Notary.lua

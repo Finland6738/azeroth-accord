@@ -714,13 +714,18 @@ local function seenBook()
 	return local_("told", true)
 end
 
--- The notices an auction gives this account now: { key, kind, text, args }.
+-- The notices an auction gives this account now: { key, kind, text, args, entry? (the key of the history entry) }.
 local function noticesOf(row)
 	local out = {}
 	local function add(key, kind, text, ...)
 		out[#out + 1] = { key = row.id .. ":" .. key, kind = kind, text = text, args = { ... } }
 	end
 	local what = ns.L["ORD_ITEM"]:format(row.count, row.itemName)
+	-- the seller: one entry per auction while unread (NTF-07), so the entry's key is not the book's
+	if row.mine and (row.state == "open" or row.state == "closing") and row.best and not own(row.best.guid) then
+		add("bid:" .. row.best.amount, "bid", "AUC_NOTE_BID", what, row.bestName, row.best.amount)
+		out[#out].entry = row.id .. ":bid"
+	end
 	local my = row.my
 	if my and (row.state == "open" or row.state == "closing") and row.best and not own(row.best.guid) then
 		add("outbid:" .. tostring(my.rev), "outbid", "AUC_NOTE_OUTBID", what, row.bestName, row.best.amount)
@@ -774,11 +779,11 @@ function Auction:Notices(id)
 				posted = posted + 1
 				if N then
 					local aid, kind = row.id, n.kind
-					N:Post("auctions", n.kind, { key = n.key, text = n.text, args = n.args, view = "market", page = "board",
+					N:Post("auctions", n.kind, { key = n.entry or n.key, text = n.text, args = n.args, view = "market", page = "board",
 						still = function()
 							local held = Auction:Get(aid)
 							if not held then return false end
-							if kind == "outbid" then return held.state == "open" or held.state == "closing" end
+							if kind == "outbid" or kind == "bid" then return held.state == "open" or held.state == "closing" end
 							return held.state ~= "withdrawn"
 						end })
 				else
@@ -884,6 +889,7 @@ if ns.Notify then
 			if ns.AuctionView then ns.AuctionView:Open(id) end
 		end,
 		kinds = {
+			{ id = "bid", level = "normal", off = "SET_NOTICE_AUCTIONS_BID", group = "AUC_NOTICE_BID_MANY" },
 			{ id = "outbid", level = "normal", off = "SET_NOTICE_AUCTIONS_OUTBID", group = "AUC_NOTICE_OUTBID_MANY" },
 			{ id = "won", level = "normal", off = "SET_NOTICE_AUCTIONS_WON", group = "AUC_NOTICE_WON_MANY" },
 			{ id = "ended", level = "normal", off = "SET_NOTICE_AUCTIONS_ENDED", group = "AUC_NOTICE_ENDED_MANY" },

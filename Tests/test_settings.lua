@@ -158,7 +158,7 @@ describe("the Settings view", function()
 		Mock.RunScript(f.scroll, "OnMouseWheel", 1)
 		Mock.RunScript(f.scroll, "OnMouseWheel", 1)
 		eq(f.scroll:GetVerticalScroll(), 0)
-		for _ = 1, 100 do Mock.RunScript(f.scroll, "OnMouseWheel", -1) end
+		for _ = 1, 200 do Mock.RunScript(f.scroll, "OnMouseWheel", -1) end
 		eq(f.scroll:GetVerticalScroll(), f.pageHeight - 400)
 	end)
 end)
@@ -564,7 +564,7 @@ describe("the share switch and its migration", function()
 
 	it("the migration adds shareCoplay = true to saved data of schema 2 and keeps the rest", function()
 		T.boot(function() AzerothAccordDB = { schemaVersion = 2, settings = { theme = "aurora", notifyOfficer = false } } end)
-		eq(AzerothAccordDB.schemaVersion, 4)
+		eq(AzerothAccordDB.schemaVersion, 5)
 		eq(AzerothAccordDB.settings.shareCoplay, true)
 		eq(AzerothAccordDB.settings.theme, "aurora")
 		eq(AzerothAccordDB.settings.notifyOfficer, false)

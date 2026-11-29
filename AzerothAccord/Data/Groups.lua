@@ -959,7 +959,7 @@ if ns.Notify then
 		check = function() Groups:NoticeCheck() end, kinds = {
 			{ id = "applicant", level = "alert", off = "SET_NOTICE_GROUPS_APPLICANT", group = "GRP_NOTICE_APPLICANT_MANY" },
 			{ id = "answer", level = "alert", off = "SET_NOTICE_GROUPS_ANSWER", group = "GRP_NOTICE_ANSWER_MANY" },
-			-- optIn: off until the player asks for it, so its muted entries do not count in the login digest
+			-- optIn: switched off by the player, its muted entries do not count in the login digest
 			{ id = "match", level = "normal", off = "SET_NOTICE_GROUPS_MATCH", group = "GRP_NOTICE_MATCH_MANY", optIn = true },
 			-- M9.8 (Data/GameFinder.lua): the game's listing is public, or outlived the guild listing; Remove is one click away
 			{ id = "game", level = "alert", off = "SET_NOTICE_GROUPS_GAME", group = "GRP_NOTICE_GAME_MANY" },
