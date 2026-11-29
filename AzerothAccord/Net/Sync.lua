@@ -250,9 +250,22 @@ function Sync.BulletinName(guid) return "~" .. tostring(guid) end
 -- The name of an author's group of the auctions' summary.
 function Sync.AuctionName(guid) return "^" .. tostring(guid) end
 
+-- The summaries of M15 (SPEC-19 §10.2), one kind per set so that a feature switched off leaves the others as they were.
+-- Each is exchanged like that of M13: `field` in HELLO (sent even empty) and DIGEST, `bfield` in BHELLO (`blocks`
+-- blocks), only while the client is in a set of the kind. A client without the set ignores the fields.
+Sync.OWN = {
+	{ kind = "community", field = "cm", bfield = "cmb", prefix = "=", blocks = 1 },   -- the guild's switches
+}
+local ownByKind, ownByField = {}, {}
+for _, k in ipairs(Sync.OWN) do ownByKind[k.kind], ownByField[k.field] = k, k end
+
+-- The name of an author's group of a summary of M15.
+function Sync.OwnName(kind, guid) return ownByKind[kind].prefix .. tostring(guid) end
+
 -- The name of the group an author's records of `set` are summarised in.
 function Sync.GroupName(set, guid)
 	local kind = store().SummaryKind(set)
+	if ownByKind[kind] then return Sync.OwnName(kind, guid) end
 	if kind == "extra" then return Sync.ExtraName(guid) end
 	if kind == "handbook" then return Sync.HandbookName(guid) end
 	if kind == "catalogue" then return Sync.CatalogueName(guid) end
@@ -323,7 +336,8 @@ local function place(groups, set, id, rec)
 	elseif kind == "econ" then extra, key = EC, Sync.EconName(author)
 	elseif kind == "mentor" then extra, key = MN, Sync.MentorName(author)
 	elseif kind == "bulletin" then extra, key = BT, Sync.BulletinName(author)
-	elseif kind == "auction" then extra, key = AU, Sync.AuctionName(author) end
+	elseif kind == "auction" then extra, key = AU, Sync.AuctionName(author)
+	elseif ownByKind[kind] then extra, key = ownByKind[kind].field, Sync.OwnName(kind, author) end
 	local into = groups[class]
 	local g = into[key]
 	if not g then g = { byId = {}, author = author, extra = extra } into[key] = g end
@@ -448,6 +462,7 @@ local function blockCount(extra)
 	if extra == MN then return Sync.MN_BLOCKS end
 	if extra == BT then return Sync.BT_BLOCKS end
 	if extra == AU then return Sync.AU_BLOCKS end
+	if ownByField[extra] then return ownByField[extra].blocks end
 	return extra and Sync.EXTRA_BLOCKS or Sync.BLOCKS
 end
 
@@ -459,6 +474,7 @@ local function blockSlot(extra)
 	if extra == MN then return "mnBlocks" end
 	if extra == BT then return "btBlocks" end
 	if extra == AU then return "auBlocks" end
+	if ownByField[extra] then return extra .. "Blocks" end
 	return extra and "extraBlocks" or "blocks"
 end
 
@@ -728,23 +744,32 @@ function Sync:SendHello()
 	local ec, mn, bt, au = speaksEcon(), speaksMentor(), speaksBulletin(), speaksAuction()
 	local ok
 	local j = (not state.joined) and 1 or nil   -- the first of the session: those who hear it say they are here
+	local rs = ns.Rares and ns.Rares.Flag() or nil   -- this client takes rare sightings (SPEC-19 §3.3)
 	if authors > Sync.BLOCK_OVER and self:BlocksAllowed() then
-		ok = send("GUILD", { t = "BHELLO", b = self:EncodeBlocks(groups), cb = extra and self:EncodeBlocks(groups, true) or nil,
+		local msg = { t = "BHELLO", b = self:EncodeBlocks(groups), cb = extra and self:EncodeBlocks(groups, true) or nil,
 			hbb = hb and self:EncodeBlocks(groups, HB) or nil, rcb = rc and self:EncodeBlocks(groups, RC) or nil,
 			ecb = ec and self:EncodeBlocks(groups, EC) or nil, mnb = mn and self:EncodeBlocks(groups, MN) or nil,
 			btb = bt and self:EncodeBlocks(groups, BT) or nil, aub = au and self:EncodeBlocks(groups, AU) or nil,
-			n = authors, av = av, j = j }, { key = "HELLO" })
+			n = authors, av = av, j = j, rs = rs }
+		for _, k in ipairs(Sync.OWN) do
+			if speaks(k.kind) then msg[k.bfield] = self:EncodeBlocks(groups, k.field) end
+		end
+		ok = send("GUILD", msg, { key = "HELLO" })
 		if ok then
 			state.stats.bhellosSent = state.stats.bhellosSent + 1
 			state.bhelloAt, state.digested = now(), {}
 		end
 	else
 		local pages = hb and self:EncodeSummary(groups, HB) or ""
-		ok = send("GUILD", { t = "HELLO", d = {}, s = self:EncodeSummary(groups),
+		local msg = { t = "HELLO", d = {}, s = self:EncodeSummary(groups),
 			c = extra and self:EncodeSummary(groups, true) or nil, hb = pages ~= "" and pages or nil,
 			rc = rc and self:EncodeSummary(groups, RC) or nil, ec = ec and self:EncodeSummary(groups, EC) or nil,
 			mn = mn and self:EncodeSummary(groups, MN) or nil, bt = bt and self:EncodeSummary(groups, BT) or nil,
-			au = au and self:EncodeSummary(groups, AU) or nil, av = av, j = j }, { key = "HELLO" })
+			au = au and self:EncodeSummary(groups, AU) or nil, av = av, j = j, rs = rs }
+		for _, k in ipairs(Sync.OWN) do
+			if speaks(k.kind) then msg[k.field] = self:EncodeSummary(groups, k.field) end
+		end
+		ok = send("GUILD", msg, { key = "HELLO" })
 	end
 	if ok then
 		state.joined = true
@@ -916,7 +941,8 @@ local function greet(msg, sender)
 	if last and t - last < Sync.HI_EVERY then return end
 	state.greeted[key] = t
 	after(between(Sync.HI_DELAY), function()
-		send("WHISPER", { t = "REC", s = Sync.HI_SET, r = {} }, { target = sender, key = "HI|" .. key })
+		send("WHISPER", { t = "REC", s = Sync.HI_SET, r = {}, rs = ns.Rares and ns.Rares.Flag() or nil },
+			{ target = sender, key = "HI|" .. key })
 	end)
 end
 
@@ -967,6 +993,12 @@ local function onHello(msg, sender)
 	-- the auctions' summary, likewise apart
 	local auctions = speaksAuction() and Sync.DecodeSummary(msg.au) or nil
 	for key, entry in pairs(auctions or {}) do theirs[key] = entry end
+	-- the summaries of M15, each apart
+	local own = {}
+	for _, k in ipairs(Sync.OWN) do
+		own[k.field] = speaks(k.kind) and Sync.DecodeSummary(msg[k.field]) or nil
+		for key, entry in pairs(own[k.field] or {}) do theirs[key] = entry end
+	end
 	-- the handbook's summary: only to see what this client is behind on (nothing of it is pushed)
 	local pages = speaksHandbook() and Sync.DecodeSummary(msg.hb) or nil
 	local member = touch(sender)
@@ -986,7 +1018,8 @@ local function onHello(msg, sender)
 	for name, g in pairs(groups) do
 		if (g.extra == nil or (g.extra == true and more ~= nil) or (g.extra == RC and recipes ~= nil)
 			or (g.extra == EC and economy ~= nil) or (g.extra == MN and mentors ~= nil)
-			or (g.extra == BT and bulletin ~= nil) or (g.extra == AU and auctions ~= nil)) and ahead(g, theirs[g.key]) then
+			or (g.extra == BT and bulletin ~= nil) or (g.extra == AU and auctions ~= nil)
+			or own[g.extra] ~= nil) and ahead(g, theirs[g.key]) then
 			local author = g.author
 			local targetsOwn = author == target or S:SameAccount(author, target)
 			if me and S:SameAccount(me, author) and not targetsOwn then
@@ -1022,7 +1055,15 @@ local function onBlockHello(msg, sender)
 	local mn = speaksMentor() and type(msg.mnb) == "string" and #msg.mnb == Sync.MN_BLOCKS * 3
 	local bt = speaksBulletin() and type(msg.btb) == "string" and #msg.btb == Sync.BT_BLOCKS * 3
 	local au = speaksAuction() and type(msg.aub) == "string" and #msg.aub == Sync.AU_BLOCKS * 3
-	if msg.b == Sync:EncodeBlocks() and (not extra or msg.cb == Sync:EncodeBlocks(nil, true))
+	local speaking, same = {}, true
+	for _, k in ipairs(Sync.OWN) do
+		local text = msg[k.bfield]
+		if speaks(k.kind) and type(text) == "string" and #text == k.blocks * 3 then
+			speaking[#speaking + 1] = k
+			if text ~= Sync:EncodeBlocks(nil, k.field) then same = false end
+		end
+	end
+	if same and msg.b == Sync:EncodeBlocks() and (not extra or msg.cb == Sync:EncodeBlocks(nil, true))
 		and (not hb or msg.hbb == Sync:EncodeBlocks(nil, HB)) and (not rc or msg.rcb == Sync:EncodeBlocks(nil, RC))
 		and (not ec or msg.ecb == Sync:EncodeBlocks(nil, EC)) and (not mn or msg.mnb == Sync:EncodeBlocks(nil, MN))
 		and (not bt or msg.btb == Sync:EncodeBlocks(nil, BT)) and (not au or msg.aub == Sync:EncodeBlocks(nil, AU)) then
@@ -1045,10 +1086,17 @@ local function onBlockHello(msg, sender)
 	local differMn = mn and differing(msg.mnb, MN) or {}
 	local differBt = bt and differing(msg.btb, BT) or {}
 	local differAu = au and differing(msg.aub, AU) or {}
+	local differOwn = {}
+	for _, k in ipairs(speaking) do differOwn[k.field] = differing(msg[k.bfield], k.field) end
 	if not any then return end
 	local all = designated(target)
 	local own = not all and me ~= nil and me ~= target and S:SameAccount(me, target)
 	if not (all or own) then return end
+	local byOwn = {}
+	for field, blocks in pairs(differOwn) do
+		byOwn[field] = {}
+		for b in pairs(blocks) do byOwn[field][b] = {} end
+	end
 	local byBlock, byExtra, byHb, byRc, byEc, byMn, byBt, byAu = {}, {}, {}, {}, {}, {}, {}, {}
 	for b in pairs(differ) do byBlock[b] = {} end
 	for b in pairs(differExtra) do byExtra[b] = {} end
@@ -1066,6 +1114,8 @@ local function onBlockHello(msg, sender)
 		elseif g.extra == MN then list = byMn[partOf(g.key, Sync.MN_BLOCKS)]
 		elseif g.extra == BT then list = byBt[partOf(g.key, Sync.BT_BLOCKS)]
 		elseif g.extra == AU then list = byAu[partOf(g.key, Sync.AU_BLOCKS)]
+		elseif ownByField[g.extra] then
+			list = byOwn[g.extra] and byOwn[g.extra][partOf(g.key, ownByField[g.extra].blocks)]
 		elseif g.extra then list = byExtra[partOf(g.key, Sync.EXTRA_BLOCKS)]
 		else list = byBlock[Sync.BlockOf(g.key)] end
 		if list and (all or S:SameAccount(me, g.author)) then list[#list + 1] = g end
@@ -1091,10 +1141,15 @@ local function onBlockHello(msg, sender)
 	local m = mn and digest(byMn, MN) or nil
 	local u = bt and digest(byBt, BT) or nil
 	local x = au and digest(byAu, AU) or nil
-	if not next(d) and not (c and next(c)) and not (h and next(h)) and not (r and next(r)) and not (e and next(e))
-		and not (m and next(m)) and not (u and next(u)) and not (x and next(x)) then return end
-	if send("WHISPER", { t = "DIGEST", d = d, c = c, hb = h, rc = r, ec = e, mn = m, bt = u, au = x, o = own and 1 or nil },
-		{ target = sender, key = "DIGEST|" .. sender }) then
+	local answer = { t = "DIGEST", d = d, c = c, hb = h, rc = r, ec = e, mn = m, bt = u, au = x, o = own and 1 or nil }
+	local anyOwn = false
+	for _, k in ipairs(speaking) do
+		answer[k.field] = digest(byOwn[k.field], k.field)
+		if next(answer[k.field]) then anyOwn = true end
+	end
+	if not anyOwn and not next(d) and not (c and next(c)) and not (h and next(h)) and not (r and next(r))
+		and not (e and next(e)) and not (m and next(m)) and not (u and next(u)) and not (x and next(x)) then return end
+	if send("WHISPER", answer, { target = sender, key = "DIGEST|" .. sender }) then
 		state.stats.digestsSent = state.stats.digestsSent + 1
 	end
 end
@@ -1136,8 +1191,16 @@ local function onDigest(msg, sender)
 	if speaksMentor() and type(msg.mn) == "table" and not read(msg.mn, mnBlocks, Sync.MN_BLOCKS) then return end
 	if speaksBulletin() and type(msg.bt) == "table" and not read(msg.bt, btBlocks, Sync.BT_BLOCKS) then return end
 	if speaksAuction() and type(msg.au) == "table" and not read(msg.au, auBlocks, Sync.AU_BLOCKS) then return end
-	if not (next(blocks) or next(extraBlocks) or next(hbBlocks) or next(rcBlocks) or next(ecBlocks) or next(mnBlocks)
-		or next(btBlocks) or next(auBlocks)) then
+	local ownBlocks, anyOwn = {}, false
+	for _, k in ipairs(Sync.OWN) do
+		if speaks(k.kind) and type(msg[k.field]) == "table" then
+			ownBlocks[k.field] = {}
+			if not read(msg[k.field], ownBlocks[k.field], k.blocks) then return end
+			if next(ownBlocks[k.field]) then anyOwn = true end
+		end
+	end
+	if not (anyOwn or next(blocks) or next(extraBlocks) or next(hbBlocks) or next(rcBlocks) or next(ecBlocks)
+		or next(mnBlocks) or next(btBlocks) or next(auBlocks)) then
 		return
 	end
 	state.digested[key] = true
@@ -1153,6 +1216,8 @@ local function onDigest(msg, sender)
 		elseif g.extra == MN then listed = mnBlocks[partOf(g.key, Sync.MN_BLOCKS)]
 		elseif g.extra == BT then listed = btBlocks[partOf(g.key, Sync.BT_BLOCKS)]
 		elseif g.extra == AU then listed = auBlocks[partOf(g.key, Sync.AU_BLOCKS)]
+		elseif ownByField[g.extra] then
+			listed = ownBlocks[g.extra] and ownBlocks[g.extra][partOf(g.key, ownByField[g.extra].blocks)]
 		elseif g.extra then listed = extraBlocks[partOf(g.key, Sync.EXTRA_BLOCKS)]
 		else listed = blocks[Sync.BlockOf(g.key)] end
 		if listed and (not ownOnly or (me and S:SameAccount(me, g.author))) then

@@ -710,16 +710,30 @@ local function buildSettingsPage(holder, f)
 	f.backupCard = f.cards[#f.cards]
 end
 
+-- The parts a page of another file builds its cards with (UI/CommunitySettings.lua).
+View.StackCard, View.CardTitle, View.CardText, View.SwitchRow = stackCard, title, text, switchRow
+
 View.pages[1] = { id = "settings", label = L["SET_PAGE_GENERAL"], order = 10, build = buildSettingsPage }
 
 -- Another page beside Settings (M6.15: Info). def = { label, order, build(frame, f) }: build draws into `frame` (the area
--- under the selector) and may keep fields on `f` (the outer frame). Pages are added while the files load.
+-- under the selector) and may keep fields on `f` (the outer frame). Pages are added while the files load; one with
+-- `visible()` shows only while it says true (a page of a feature that has a switch).
 function View.AddPage(id, def)
 	if type(id) ~= "string" or type(def) ~= "table" or type(def.build) ~= "function" then return false end
 	for _, p in ipairs(View.pages) do if p.id == id then return false end end
-	View.pages[#View.pages + 1] = { id = id, label = def.label or id, order = def.order or 100, build = def.build }
+	View.pages[#View.pages + 1] = { id = id, label = def.label or id, order = def.order or 100, build = def.build,
+		visible = def.visible }
 	table.sort(View.pages, function(a, b) return a.order < b.order end)
 	return true
+end
+
+local function there(p) return p.visible == nil or p.visible() == true end
+
+-- The pages that show now.
+function View.Pages()
+	local list = {}
+	for _, p in ipairs(View.pages) do if there(p) then list[#list + 1] = p end end
+	return list
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -728,7 +742,7 @@ end
 -- Shows page `id` of frame `f` (built the first time it is shown).
 function View:ShowPage(f, id)
 	local def
-	for _, p in ipairs(View.pages) do if p.id == id then def = p end end
+	for _, p in ipairs(View.pages) do if p.id == id and there(p) then def = p end end
 	if not def then return false end
 	f.pageId = id
 	for pid, holder in pairs(f.holders) do holder:SetShown(pid == id) end
@@ -750,9 +764,10 @@ function View.Build(parent, opts)
 	local f = CreateFrame("Frame", nil, parent)
 	f:SetAllPoints(parent)
 	f.holders = {}
-	if #View.pages > 1 and not (opts and opts.pager == false) then
+	local shown = View.Pages()
+	if #shown > 1 and not (opts and opts.pager == false) then
 		local items = {}
-		for i, p in ipairs(View.pages) do items[i] = { id = p.id, text = p.label } end
+		for i, p in ipairs(shown) do items[i] = { id = p.id, text = p.label } end
 		f.pager = Widgets.Segmented(f, items, function(id) View:ShowPage(f, id) end)
 		f.pager:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
 	end
@@ -772,7 +787,7 @@ if ns.Shell then
 		build = function(f) View.frame = View.Build(f, { pager = false }) end,
 		pages = function()
 			local list = {}
-			for i, p in ipairs(View.pages) do list[i] = { id = p.id, label = p.label } end
+			for i, p in ipairs(View.Pages()) do list[i] = { id = p.id, label = p.label } end
 			return list
 		end,
 		page = function() return View.frame and View.frame.pageId or "settings" end,

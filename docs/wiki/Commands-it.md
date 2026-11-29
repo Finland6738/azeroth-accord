@@ -12,6 +12,7 @@ Scrivili nella casella della chat. `/acc` funziona ovunque funzioni `/accord`.
 | `/accord motd` | Apre la pagina **Storico del MOTD** di Home (vedi [[Storico del MOTD|MOTD-History-it]]) *(M14.3, dalla `v0.14.0`)* |
 | `/accord polls` | Apre la pagina **Sondaggi** di Community (vedi [[Sondaggi|Polls-it]]) *(M14.4, dalla `v0.14.0`)* |
 | `/accord kudos` | Apre la pagina **Kudos** di Community, i motivi arrivati con i tuoi like (vedi [[Kudos|Kudos-it]]) *(M14.5, dalla `v0.14.0`)* |
+| `/accord rares` | Apre la pagina **Avvistamenti** di Community; `/accord rares share` manda il tuo bersaglio, o il raro in attesa (vedi [[Avvistamenti dei rari|Rare-Sightings-it]]) *(M15.2, dalla `v0.15.0`)* |
 | `/accord groups` | Apre la vista **Gruppi**, il cercagruppi della gilda (vedi [[Gruppi|Groups-it]]) *(M9.7, dalla `v0.9.0`)* |
 | `/accord market` | Apre la vista **Mercato** con gli ordini di crafting, la lista dei desideri, la domanda di materiali e la bacheca compro/vendo (vedi [[Professioni e ricette|Professions-and-Recipes-it]]) *(M13.2, dalla `v0.13.0`)* |
 | `/accord shopping` | Apre la tua **lista della spesa** nella vista Professioni (vedi [[Professioni e ricette|Professions-and-Recipes-it]]) *(M13.4, dalla `v0.13.0`)* |

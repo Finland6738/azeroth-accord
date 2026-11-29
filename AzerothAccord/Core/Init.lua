@@ -40,6 +40,8 @@ ACC.commands = {
 	{ name = "motd", feature = "bulletin", help = L["HELP_MOTD"], handler = viewCommand("motd") },
 	{ name = "polls", feature = "bulletin", help = L["HELP_POLLS"], handler = viewCommand("polls") },
 	{ name = "kudos", feature = "bulletin", help = L["HELP_KUDOS"], handler = viewCommand("kudos") },
+	{ name = "rares", feature = "community", help = L["HELP_RARES"],
+		handler = function(self, input) if ns.Rares then ns.Rares.Command(input) end end },
 	{ name = "roster", help = L["HELP_ROSTER"], handler = viewCommand("roster") },
 	{ name = "professions", help = L["HELP_PROFESSIONS"], handler = viewCommand("professions") },
 	{ name = "reputation", help = L["HELP_REPUTATION"], handler = viewCommand("reputation") },

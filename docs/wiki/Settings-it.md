@@ -62,6 +62,8 @@ Dalla `v0.15.0` il **riquadro sullo schermo** è acceso di base per gli avvisi d
 
 Dalla `v0.14.0` ci sono interruttori anche per **Nuovi annunci** ([[Annunci|Announcements-it]]), **Sondaggi nuovi** e **Risultati dei sondaggi che hai votato** ([[Sondaggi|Polls-it]]) e **Motivi dei like** ([[Kudos|Kudos-it]]).
 
+Dalla `v0.15.0` la pagina **Comunità** delle Impostazioni ha gli interruttori delle funzioni della comunità: *Condividi e ricevi gli avvistamenti dei rari* (spento di base) e *Condividi i rari senza chiedere* ([[Avvistamenti dei rari|Rare-Sightings-it]]); lì gli ufficiali possono anche spegnere una funzione per tutta la gilda. Gli avvisi hanno gli interruttori **Chiedimi di condividere un raro che vedo** e **Rari visti dai compagni di gilda**.
+
 ## Colonne del roster
 
 Clicca i chip delle colonne che la tabella del Roster mostra (un chip pieno è mostrato); la colonna del nome c'è sempre. *Colonne predefinite* le rimette a posto. La scelta è salvata **per personaggio**.
@@ -99,6 +101,7 @@ Ogni card dice **chi lo riceve**, **quando parte** e **cosa contiene adesso**, c
 | Conteggi di borse, banca e posta; Lista della spesa *(dalla `v0.13.0`)* | restano **solo su questo computer** |
 | Aste e offerte *(dalla `v0.15.0`)* | le tue [[aste e offerte|Professions-and-Recipes-it]]; a tutta la gilda |
 | Obiettivi di gilda *(dalla `v0.13.0`)* | solo ufficiali: gli [[obiettivi|Guild-Bank-it]] che hai scritto; li vede tutta la gilda |
+| Avvistamenti dei rari *(dalla `v0.15.0`)* | solo se li hai accesi: la creatura, il nome della zona e l'ora, ai compagni che l'hanno fatto anche loro, in whisper ([[Avvistamenti dei rari|Rare-Sightings-it]]) |
 | Storico del MOTD *(dalla `v0.14.0`)* | i [[messaggi della gilda|MOTD-History-it]] che questo personaggio ha registrato; a tutta la gilda |
 | Voti dei sondaggi *(dalla `v0.14.0`)* | la tua scelta va a un ufficiale, che la pubblica senza il tuo nome ([[Sondaggi|Polls-it]]) |
 | Motivi dei like; Kudos ricevuti *(dalla `v0.14.0`)* | alla persona a cui metti il like, tramite un ufficiale; quelli ricevuti restano **solo su questo computer** ([[Kudos|Kudos-it]]) |

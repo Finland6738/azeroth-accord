@@ -1,0 +1,133 @@
+-- Community: the switches of the community features of M15 and the data set `community` (M15.2; SPEC-19 §2;
+-- SPEC-10 Q66; ADR 0030). Lua 5.1.
+--
+-- Every feature of M15 is switched off twice (COM-01): by the guild (officers, the record "G" of the set `community`) and
+-- by the player (GuildKey:Data().community.me, per account). Community.On(feature) is the only place that decides, for
+-- the interface, the writes and the sync. A feature's own data set says so with `active` in Net/Store.lua: while the
+-- feature is off the set takes and sends nothing and its summary field is not sent (SPEC-19 §2.2).
+--   G   { off = { names of the features switched off for the guild } }   officers (NET-12, `authorAny`); no record, or
+--       no `off`: every feature on. A name this client does not know is kept and ignored.
+--
+--   Community.Enabled()                   the switch `community` (Core/Features.lua)
+--   Community.GuildOn(feature), Community.MeOn(feature), Community.On(feature)
+--   Community.Me(key), Community:SetMe(key, on)         a player's switch: a feature, or "raresAuto"
+--   Community:SetGuild(feature, on)       officers; true, or nil and why
+--   Community.ValidRecord(rec)
+-- Bus: COMMUNITY_CHANGED() (the guild's or the player's switches).
+local ADDON_NAME, ns = ...
+ns = ns or {}
+local Community = {}
+ns.Community, ns.modules = Community, ns.modules or {}
+ns.modules.Community = Community
+
+local type, pairs, ipairs = type, pairs, ipairs
+local sort = table.sort
+
+Community.SET = "community"
+Community.ID = "G"
+Community.FEATURES = { "rares", "legacy", "bingo", "quiz", "santa", "builds" }
+-- The features this version has: the Settings page offers these. A later step of M15 adds its own.
+Community.AVAILABLE = { "rares" }
+-- The player's switches and their defaults: rare sightings are opt-in (SPEC-19 §2.2), and are asked before they are sent.
+Community.DEFAULTS = { rares = false, raresAuto = false, legacy = true, bingo = true, quiz = true, santa = true, builds = true }
+Community.OFF_MAX = 10            -- names in `off`
+Community.NAME_MAX = 16
+
+local KNOWN = {}
+for _, name in ipairs(Community.FEATURES) do KNOWN[name] = true end
+local FIELDS = { id = true, author = true, rev = true, time = true, off = true }
+
+local function store() return ns.Store end
+local function emit(event, ...) if ns.Bus then ns.Bus:Emit(event, ...) end end
+local function inGuild() return ns.GuildKey ~= nil and ns.GuildKey:Current() ~= nil end
+
+function Community.Enabled() return ns.Features ~= nil and ns.Features.On("community") end
+
+function Community.ValidRecord(rec)
+	if type(rec) ~= "table" or rec.id ~= Community.ID then return false end
+	for k in pairs(rec) do if not FIELDS[k] then return false end end
+	local off = rec.off
+	if off == nil then return true end
+	if type(off) ~= "table" then return false end
+	local n = 0
+	for k, name in pairs(off) do
+		n = n + 1
+		if type(k) ~= "number" or type(name) ~= "string" or #name > Community.NAME_MAX or not name:find("^%l+$") then
+			return false
+		end
+	end
+	return n == #off and n <= Community.OFF_MAX
+end
+
+-- The local data of this guild: { me = { [key] = bool }, ... }; nil while the switch is off or without a guild.
+function Community.Book()
+	local data = Community.Enabled() and inGuild() and ns.GuildKey:Data() or nil
+	if not data then return nil end
+	if type(data.community) ~= "table" then data.community = {} end
+	local b = data.community
+	if type(b.me) ~= "table" then b.me = {} end
+	return b
+end
+
+local function offList()
+	local rec = Community.Enabled() and store() and store():Get(Community.SET, Community.ID) or nil
+	return rec and Community.ValidRecord(rec) and rec.off or {}
+end
+
+function Community.GuildOn(feature)
+	if not KNOWN[feature] then return false end
+	for _, name in ipairs(offList()) do
+		if name == feature then return false end
+	end
+	return true
+end
+
+function Community.Me(key)
+	local b = Community.Book()
+	local v = b and b.me[key]
+	if type(v) == "boolean" then return v end
+	return Community.DEFAULTS[key] == true
+end
+
+function Community.MeOn(feature) return KNOWN[feature] == true and Community.Me(feature) end
+
+function Community.On(feature)
+	return Community.Enabled() and inGuild() and Community.GuildOn(feature) and Community.MeOn(feature) or false
+end
+
+function Community:SetMe(key, on)
+	if Community.DEFAULTS[key] == nil or type(on) ~= "boolean" then return false, "unknown" end
+	local b = Community.Book()
+	if not b then return false, "off" end
+	if Community.Me(key) == on then return true end
+	b.me[key] = on
+	emit("COMMUNITY_CHANGED")
+	return true
+end
+
+function Community:SetGuild(feature, on)
+	if not Community.Enabled() then return nil, "off" end
+	if not KNOWN[feature] then return nil, "unknown" end
+	if not (ns.Role and ns.Role:IsOfficer()) then return nil, "authority" end
+	if Community.GuildOn(feature) == (on == true) then return true end
+	local off = {}
+	for _, name in ipairs(offList()) do
+		if name ~= feature then off[#off + 1] = name end
+	end
+	if not on then off[#off + 1] = feature end
+	sort(off)
+	local rec, why = store():Put(Community.SET, Community.ID, { off = #off > 0 and off or nil })
+	if not rec then return nil, why end
+	return true
+end
+
+if ns.addon then
+	ns.addon.Community = Community
+	if ns.Bus then
+		ns.Bus:On("STORE_CHANGED", function(set)
+			if set == Community.SET and Community.Enabled() then emit("COMMUNITY_CHANGED") end
+		end)
+		-- a feature switched on or off enters or leaves its set's summary (SPEC-19 §2.2)
+		ns.Bus:On("COMMUNITY_CHANGED", function() if ns.Sync then ns.Sync:Invalidate() end end)
+	end
+end

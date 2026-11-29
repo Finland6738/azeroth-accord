@@ -679,6 +679,22 @@ function DemoData.Build(now)
 		}
 	end
 
+	-- Four rare sightings (SPEC-19 §9), one dead: Core/Demo.lua puts them in place only while the switch `community`
+	-- is on. Invented creatures' times; only zone names, never a place in them.
+	do
+		local function sighting(index, minutesAgo, u, n, c, z, s)
+			local m = members[index]
+			return { u = u, n = n, c = c, z = z, s = s, at = floor(now - minutesAgo * 60), by = m.name:match("^([^%-]+)"),
+				byClass = m.classFile }
+		end
+		D.rares = {
+			sighting(3, 4, 14276, "Scargil", "rare", "Hillsbrad Foothills", "alive"),
+			sighting(7, 18, 6118, "Varo'then's Ghost", "rare", "Azshara", "alive"),
+			sighting(12, 47, 14471, "Setis", "rareelite", "Silithus", "dead"),
+			sighting(18, 80, 6109, "Azuregos", "worldboss", "Azshara", "alive"),
+		}
+	end
+
 	-- Six listings of the guild group finder and two applications to the player's own (SPEC-13 §6.10), outside D.sets:
 	-- Core/Demo.lua puts them in place only while the switch `groups` is on.
 	do

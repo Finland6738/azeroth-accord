@@ -815,6 +815,29 @@ function LFG.EntryPrivate()
 	return private
 end
 
+-- The creature a unit token shows (M15.2, the rare sightings): { id, name, class, dead }, or nil for no unit, a player
+-- or a pet, or a name or classification the client hides [verify R30]. `id` is the creature's id from its GUID, nil when
+-- the client hides the GUID. Nothing about where it is.
+function Compat.Creature(unit)
+	if type(unit) ~= "string" or not first("UnitExists", unit) then return nil end
+	local class = str((first("UnitClassification", unit)))
+	local name = str((first("UnitName", unit)))
+	if not (class and name) then return nil end
+	local id
+	local guid = str((first("UnitGUID", unit)))
+	if guid then
+		if not (guid:find("^Creature%-") or guid:find("^Vehicle%-")) then return nil end
+		id = tonumber(guid:match("^%a+%-%d+%-%d+%-%d+%-%d+%-(%d+)%-%x+$"))
+	end
+	return { id = id, name = name, class = class, dead = first("UnitIsDead", unit) == true }
+end
+
+-- The name of the zone the player is in (GetRealZoneText), or nil. Never the subzone, a map or coordinates (SPEC-19
+-- COM-02).
+function Compat.ZoneName()
+	return str((first("GetRealZoneText")))
+end
+
 function Compat.InInstance()
 	local values = all("IsInInstance")
 	if not values then return false, nil end

@@ -62,6 +62,8 @@ From `v0.15.0` the **box on screen** is on by default for the bank, craft order,
 
 From `v0.14.0` there are switches also for **New announcements** ([[Announcements|Announcements]]), **New polls** and **Results of the polls you voted** ([[Polls|Polls]]) and **Notes with likes** ([[Kudos|Kudos]]).
 
+From `v0.15.0` the **Community** page of Settings holds the switches of the community features: *Share and receive rare sightings* (off by default) and *Share rares without asking* ([[Rare sightings|Rare-Sightings]]); officers also switch a feature off for the whole guild there. The notices have switches for **Ask me to share a rare I see** and **Rares seen by guildmates**.
+
 ## Roster columns
 
 Click the chips of the columns the Roster table shows (a filled chip is shown); the name column is always there. *Default columns* puts them back. The choice is saved **per character**.
@@ -98,6 +100,7 @@ Every card says **who receives** the data, **when it goes out** and **what it co
 | Craft orders, Wishlist, Buy and sell posts *(from `v0.13.0`)* | your [[orders and crafter steps, wishlist entries, posts and answers|Professions-and-Recipes]]; to the whole guild |
 | Bags, bank and mail counts; Shopping list *(from `v0.13.0`)* | kept **only on this computer** |
 | Auctions and bids *(from `v0.15.0`)* | your [[auctions and bids|Professions-and-Recipes]]; to the whole guild |
+| Rare sightings *(from `v0.15.0`)* | only if you switched it on: the creature, the zone name and the time, to the guildmates who also did, in whispers ([[Rare sightings|Rare-Sightings]]) |
 | Guild goals *(from `v0.13.0`)* | officers only: the [[goals|Guild-Bank]] you wrote; the whole guild sees them |
 | MOTD history *(from `v0.14.0`)* | the [[guild messages|MOTD-History]] this character recorded; to the whole guild |
 | Poll votes *(from `v0.14.0`)* | your choice goes to one officer, who publishes it without your name ([[Polls|Polls]]) |

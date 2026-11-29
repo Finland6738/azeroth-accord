@@ -685,6 +685,13 @@ end
 Model.Add("kudosgot", { feature = "bulletin", build = builders.kudosgot, title = "SHARE_KUDOS_GOT", to = "SHARE_TO_LOCAL",
 	when = "SHARE_WHEN_NEVER" })
 
+-- the rare sightings (M15.2, SPEC-19 §9): opt-in, to the members who chose them, never saved
+Model.Add("rares", { feature = "community", title = "SHARE_RARES", to = "SHARE_TO_RARES", when = "SHARE_WHEN_RARES",
+	build = function()
+		local on = ns.Rares ~= nil and ns.Rares.Enabled()
+		return { L["SHARE_RARES_TEXT"], L[on and "SHARE_RARES_ON" or "SHARE_RARES_OFF"] }, {}
+	end })
+
 -- added after the sets above, under the recipes (SPEC-13 §8.3)
 Model.Add("addons", { set = "addons", feature = "census", build = builders.addons, order = 4, title = "SHARE_ADDONS",
 	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_ADDONS", switch = "shareAddons", switchLabel = "SHARE_ADDONS_SWITCH",

@@ -45,6 +45,13 @@
 --          Auctions chip of the Board mode, the New auction window, the bids, the Action Center rows, the notices, the
 --          row of "What I share". It needs `econ` (Features.REQUIRES): with `econ` off it is off too.
 --          Off: nothing of it is shown, written, accepted or sent. On since M13.10 (for v0.15.0).
+--   community the M15 features (docs/roadmap/M15-community.md, SPEC-19, ADR 0030): rare sightings (M15.2: the data set
+--          `community` with the guild's switches and its summary `cm`, the message RARE, the field `rs` of the HELLO, the
+--          Sightings page of Community and `/accord rares`, the Community page of Settings, the notices, the row of "What I
+--          share") and the steps that follow (the guild legacy, bingo and bounties, quizzes and Secret Santa, guild builds).
+--          It turns on no other switch; the notices need `actions`. Each feature also has a switch of the guild and one of
+--          the player (Data/Community.lua).
+--          Off: nothing of it is shown, written, accepted or sent. Off until M15.8.
 --   memberRecipes  one member's own recipe list in the Professions view (SPEC-06 §2.1). Off since 2026-11-27 (owner): a
 --          click on a member's profession shows the guild's recipes of that profession instead, and a crafter's row
 --          opens nothing. The code and its tests stay (the tests switch it on).
@@ -52,7 +59,7 @@ local ADDON_NAME, ns = ...
 local ipairs = ipairs
 ns = ns or {}
 local Features = { season = true, raid = true, actions = true, groups = true, census = true, recruit = true, econ = true,
-	bulletin = true, auctions = true, memberRecipes = false }
+	bulletin = true, auctions = true, community = false, memberRecipes = false }
 ns.Features, ns.modules = Features, ns.modules or {}
 ns.modules.Features = Features
 

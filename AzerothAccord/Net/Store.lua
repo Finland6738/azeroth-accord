@@ -228,7 +228,7 @@ end
 -- The summary a set's records go to apart from the older sets: "extra" (the addon census), "handbook" (the guild
 -- handbook, SPEC-15 §3.6), "catalogue" (the guild recipe catalogue, SPEC-06 §1.5), "econ" (the sets of M13, SPEC-17
 -- §10.2), "mentor" (the mentor offers, SPEC-16 §7), "bulletin" (the sets of M14, SPEC-18 §9.2), "auction" (the guild
--- auctions, SPEC-17 §9.6) or nil (per author).
+-- auctions, SPEC-17 §9.6), "community" (the guild's switches of M15, SPEC-19 §10.2) or nil (per author).
 -- A set a released client does not know never joins an existing kind: it gets one of its own, or that client's summary
 -- of the kind and a newer one's never agree.
 function Store.SummaryKind(set)
@@ -250,12 +250,14 @@ function Store.IsOfficerTool(set)
 	return def ~= nil and def.officerTool == true
 end
 
--- false for an unknown set, and for the set of a feature whose switch is off (Core/Features.lua): such a set takes no
--- record, local or received, and is not summarised or sent (Net/Sync.lua).
+-- false for an unknown set, for the set of a feature whose switch is off (Core/Features.lua) and for one whose `active`
+-- says no: such a set takes no record, local or received, and is not summarised or sent (Net/Sync.lua).
 function Store.IsActive(set)
 	local def = Store.SETS[set]
 	if def == nil then return false end
-	return def.feature == nil or (ns.Features ~= nil and ns.Features.On(def.feature))
+	if def.feature ~= nil and not (ns.Features ~= nil and ns.Features.On(def.feature)) then return false end
+	-- a set of one community feature leaves the sync while the guild or the player switched it off (SPEC-19 §2.2)
+	return def.active == nil or def.active() == true
 end
 
 local function closedBankRequest(rec)
@@ -529,6 +531,14 @@ Store.SETS = {
 		publishDelay = { 60, 300 },                -- the notary publishes them collected, after a random pause
 		expires = function(rec, t) return ns.Polls ~= nil and ns.Polls.Expired(rec, t) end,             -- with the poll
 	},
+	community = {  -- the guild's switches of the community features (Data/Community.lua, M15.2, SPEC-19 §2.2): "G"
+		feature = "community",
+		maxBytes = 256,
+		summary = "community",                     -- a summary kind of its own: released clients compare the same (§10.2)
+		authority = function() return true end,    -- written and passed on only by officers (NET-12)
+		authorAny = true,                          -- the choice stays valid after its officer was demoted
+		owner = function(rec) if not ns.Community then return false end return ns.Community.ValidRecord(rec) end,
+	},
 	ocfg = {       -- the officers' choices (Data/Inactivity.lua, M8.3): id = "tiers", { tiers = { n1, n2, n3, n4 } }
 		maxBytes = 256,
 		officerTool = true,
@@ -539,7 +549,7 @@ Store.SETS = {
 		group = function() return "ocfg" end,
 	},
 }
-Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots" }
+Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community" }
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Storage

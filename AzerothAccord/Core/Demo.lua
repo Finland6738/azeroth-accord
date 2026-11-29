@@ -193,6 +193,13 @@ local function fill(data, account, char)
 			} }
 		end
 	end
+	if data.rares and ns.Features and ns.Features.On("community") then   -- the rare sightings (SPEC-19 §9)
+		local rows = {}
+		for i, r in ipairs(data.rares) do
+			rows[i] = { u = r.u, n = r.n, c = r.c, z = r.z, s = r.s, at = r.at, by = r.by, byClass = r.byClass }
+		end
+		guild.community = { me = { rares = true }, demoRares = rows }
+	end
 	if data.groups and ns.Features and ns.Features.On("groups") then   -- the group finder (SPEC-13 §6.10)
 		data.sets.groups = data.groups.listings
 		char.groups = { guild = data.key, next = 1, apps = { [data.groups.own] = data.groups.apps }, mine = {} }

@@ -12,8 +12,12 @@
 --                     --   option key of UI/SettingsModel.lua that switches the kind (the two M5 bank options)
 --                     --   off    locale key of the switch of a kind without `option` (account.settings.notify.<m>.off.<id>)
 --                     --   optIn  true: its muted entries do not count in the login digest (switched off = not wanted)
+--                     --   action { label, seconds, valid(entry), run(entry) }: a button of the toast (UI/Toast.lua),
+--                     --          shown while valid says true; the toast then stays `seconds`
 --            outputs, -- optional: the outputs the module has, of OUTPUTS (default: all three)
 --            open,    -- optional: function(entry), opens the view of an entry; the default opens entry.view
+--            session, -- optional: seconds; the entries are never kept in the saved variables (dropped at logout and at
+--                     the next load) and go after that long (the rare sightings, SPEC-19 §3.4)
 --            check }  -- optional: function(), called every TICK seconds and at the start (notices nothing announces)
 --   n    = { key,     -- identity of the notice: an unread entry with the same key is updated, not repeated (NTF-07)
 --            text,    -- locale key; args: at most ARGS strings or numbers, so the history reads in today's language
@@ -207,6 +211,15 @@ local function prune(b)
 			gone = gone + 1
 		end
 	end
+	-- the entries of a module that keeps them only a while (`session`)
+	local t = serverTime()
+	for i = #list, 1, -1 do
+		local def = Notify.modules_[list[i].module]
+		if def and def.session and (list[i].time or 0) < t - def.session then
+			remove(list, i)
+			gone = gone + 1
+		end
+	end
 	while #list > Notify.MAX do
 		remove(list, 1)
 		gone = gone + 1
@@ -281,6 +294,26 @@ function Notify.Text(entry)
 	if type(entry) ~= "table" or type(entry.text) ~= "string" then return "" end
 	local ok, text = pcall(function() return ns.L[entry.text]:format(unpack(entry.args or {})) end)
 	return ok and text or entry.text
+end
+
+-- The button of an entry's toast: the action of its kind while it is still offered, or nil.
+function Notify:Action(entry)
+	local def = type(entry) == "table" and self.modules_[entry.module]
+	local k = def and def.byKind[entry.kind]
+	local action = k and k.action
+	if not action then return nil end
+	local ok, yes = pcall(action.valid, entry)
+	return ok and yes and action or nil
+end
+
+-- Runs the button: the notice is read.
+function Notify:RunAction(entry)
+	local action = self:Action(entry)
+	if not action then return false end
+	self:MarkRead(entry)
+	local ok = pcall(action.run, entry)
+	if not ok then Notify.errorCount = Notify.errorCount + 1 end
+	return ok
 end
 
 -- A click on a notice: it is read, and its view opens.
@@ -644,6 +677,26 @@ function Notify:Start()
 	self:Check()
 end
 
+-- Removes the history entries of `module`, or (without one) of every module whose entries are of the session only: at
+-- logout, so they are never saved, and at login. Returns how many went.
+function Notify:Drop(module)
+	local b, gone = book(false), 0
+	if not b then return 0 end
+	for i = #b.list, 1, -1 do
+		local e = b.list[i]
+		local def = e and self.modules_[e.module]
+		local go
+		if module then go = e.module == module else go = def ~= nil and def.session ~= nil end
+		if go then
+			e.read = true   -- one still waiting in the queue does not come out
+			remove(b.list, i)
+			gone = gone + 1
+		end
+	end
+	if gone > 0 then emit("NOTICES_CHANGED") end
+	return gone
+end
+
 -- Another guild: what waited belongs to the old one. The window of the login stays open.
 function Notify:Reset()
 	local window = state.window
@@ -691,6 +744,8 @@ if ns.addon then
 			Notify:RegisterEvent("ZONE_CHANGED_NEW_AREA", function() Notify:OnZone() end)
 			Notify:RegisterEvent("PLAYER_REGEN_DISABLED", function() Notify:OnCombat(true) end)
 			Notify:RegisterEvent("PLAYER_REGEN_ENABLED", function() Notify:OnCombat(false) end)
+			Notify:RegisterEvent("PLAYER_LOGOUT", function() Notify:Drop() end)
+			Notify:Drop()
 			if ns.addon.AddDebugSection then ns.addon:AddDebugSection("Notify", function() return Notify:DebugLines() end) end
 			Notify:Start()
 		end)

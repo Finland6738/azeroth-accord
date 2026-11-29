@@ -152,6 +152,8 @@ Un modulo pubblica con `Notify:Post(module, kind, n)`, `n = { key, level, text, 
 - **NTF-02** Le due opzioni di M5 funzionano come oggi: `notifyOfficer` e `notifyDecision` restano le chiavi, con lo stesso predefinito (acceso) e lo stesso testo; la riga in chat ha le stesse parole di M5. La carta *Notices* di Settings mostra, per modulo, le tre uscite e sotto gli interruttori dei tipi. `BankInbox` smette di stampare da sé e chiama `Notify:Post`; con l'interruttore `actions` spento, stampa come oggi.
 - Il tipo `quiet` non ha uscite da scegliere.
 
+Da M15.2 un modulo può dichiarare i suoi avvisi **della sessione** (`session` = secondi): la cronologia li toglie al logout, al login e dopo quel tempo, così non restano nelle variabili salvate (gli avvistamenti dei rari, [SPEC-19 §3.4](SPEC-19-community.md#34-regole-di-fiducia-rare-01rare-04)). Un tipo può dichiarare un'**azione** (`action`: nome, durata, `valid`, `run`): il riquadro mostra il suo pulsante finché vale e resta per la durata detta.
+
 ### 3.3 Cronologia
 
 - In `GuildKey:Data().notify = { list = { … }, n = 0, seen = { … } }` (dell'account, per gilda). Una voce: `{ n, module, kind, level, text, args, view, page, key, time, char, read, muted, count }`; `char` = GUID del personaggio a cui è rivolta (nil = a tutto l'account): la pagina mostra le voci del personaggio connesso e quelle di tutto l'account.

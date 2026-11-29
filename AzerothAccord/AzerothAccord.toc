@@ -86,6 +86,8 @@ Data\News.lua
 Data\MotdHistory.lua
 Data\Polls.lua
 Data\Kudos.lua
+Data\Community.lua
+Data\Rares.lua
 Data\Digest.lua
 Data\GroupActivities.lua
 Data\Groups.lua
@@ -165,10 +167,12 @@ UI\Handbook.lua
 UI\HandbookEditor.lua
 UI\Polls.lua
 UI\Kudos.lua
+UI\Rares.lua
 UI\LootPage.lua
 UI\SettingsModel.lua
 UI\Settings.lua
 UI\MainPrompt.lua
 UI\ShareModel.lua
 UI\SharePanel.lua
+UI\CommunitySettings.lua
 UI\About.lua

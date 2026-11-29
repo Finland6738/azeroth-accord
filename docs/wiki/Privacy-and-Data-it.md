@@ -66,6 +66,10 @@ Le tue **aste** (l'oggetto, quanti, la partenza, il rilancio minimo, la fine, la
 
 La tua **lista della spesa** e i **conteggi** di borse, banca e posta (e quelli dei tuoi alt, letti quando ognuno gioca su questo computer) restano **solo su questo computer**: non si mandano mai, non entrano in un backup né in un'esportazione, e *Cancella i dati della gilda* non li tocca. Solo **Chiedi alla gilda** (i materiali mancanti, nella tua lista dei desideri) e **Chiedi alla banca** (una richiesta alla banca con un materiale mancante) fanno uscire qualcosa, e solo ciò che manca. I **prezzi d'asta** sono di Accord: letti dalla casa d'aste del gioco quando premi **Scansiona l'asta** (e dai risultati che sfogli lì), tenuti **solo su questo computer**, per ogni reame e fazione, ognuno con l'ora in cui è stato visto. Non si mandano mai, non entrano in un backup né in un'esportazione, e la gilda non li vede. Accord non ha bisogno di nessun altro addon per averli, e non compra, non offre e non mette mai nulla all'asta.
 
+## Gli avvistamenti dei rari
+
+Dalla `v0.15.0`, solo se li accendi: il raro che vedi (nome, numero, classificazione), **il nome della zona**, vivo o morto e l'ora vanno in whisper al massimo a 25 compagni di gilda che li hanno accesi. Mai coordinate né un punto dentro la zona. Ciò che arriva resta due ore in memoria e non si salva ([[Avvistamenti dei rari|Rare-Sightings-it]]).
+
 ## I kudos
 
 > **Novità della `v0.14.0`**. Niente di questo è stato verificato nel gioco vero.

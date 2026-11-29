@@ -62,6 +62,7 @@ Un nome che il client non conosce si ignora (un client più vecchio non rifiuta 
 | File | Contenuto | Passo |
 |---|---|---|
 | `Data/Community.lua` | l'insieme `community` (record `G`), `Community.On`, gli interruttori del giocatore | M15.2 |
+| `UI/CommunitySettings.lua` | la pagina *Community* delle Impostazioni: gli interruttori del giocatore delle funzioni già fatte e, per gli ufficiali, quelli della gilda | M15.2 |
 | `Data/Rares.lua` | il riconoscimento di un raro, il messaggio `RARE`, gli avvistamenti ricevuti (§3) | M15.2 |
 | `UI/Rares.lua` | la pagina *Sightings* | M15.2 |
 | `Data/Legacy.lua` | l'insieme `legacy`, le voci automatiche e degli ufficiali (§4) | M15.3 |
@@ -117,24 +118,24 @@ L'avvistamento contiene **solo**:
 
 | Campo | Valori | Note |
 |---|---|---|
-| `u` | numero | l'id del PNG, dal suo GUID (`Creature-0-…-<id>-…`); serve a unire due avvistamenti dello stesso raro |
+| `u` | numero | l'id del PNG, dal suo GUID (`Creature-0-…-<id>-…`); serve a unire due avvistamenti dello stesso raro; `0` se il client nasconde il GUID (R30): allora si uniscono per nome e zona |
 | `n` | 1–40 byte | il nome del PNG come lo dà il gioco |
 | `c` | `rare` \| `rareelite` \| `worldboss` \| `elite` | |
 | `z` | 1–40 byte | il nome della **zona**, `GetRealZoneText()`; mai `GetSubZoneText`, coordinate, id della mappa o direzione (COM-02) |
 | `s` | `alive` \| `dead` | se era già morto (`UnitIsDead`) |
 | `at` | ora | quando è stato visto |
 
-Il criterio di M15.2 ("no position beyond the zone name is ever sent") lo prova il test guardando ogni messaggio del simulatore: nessun campo oltre questi, e nessun numero che non sia `u` o `at`.
+Il criterio di M15.2 ("no position beyond the zone name is ever sent") lo prova `Tests/test_rares.lua` guardando ogni messaggio del simulatore: nessun campo oltre questi, nessun numero che non sia `u` o `at`, mai la sottozona; e le chiamate che dicono dove si è fanno fallire il test se usate.
 
 ### 3.2 Chiedere prima di condividere
 
-Di predefinito Accord **chiede**: quando riconosce un raro, un avviso del modulo `rares` (livello `normal`, chiave `<u>`) dice "Rare: <nome> in <zona>" con il pulsante *Share* (valido 2 minuti). Nelle Impostazioni *Share rares without asking* (spento) lo manda subito. Lo stesso raro (stesso `u` e stessa zona) non si chiede né si manda più di una volta ogni 15 minuti, nemmeno se lo ha mandato un altro (§3.4).
+Di predefinito Accord **chiede**: quando riconosce un raro, un avviso del modulo `rares` (livello `normal`, chiave `<u>|<zona>@<ora>`, così un raro rivisto dopo 15 minuti è un avviso nuovo) dice "Rare: <nome> in <zona>" con il pulsante *Share* (valido 2 minuti) sul riquadro, che resta 20 secondi; lo stesso pulsante sta sulla pagina, e `/accord rares share` fa lo stesso. Un raro visto morto mentre aspetta parte come `dead`. Se intanto lo manda un altro, non si chiede più. Nelle Impostazioni *Share rares without asking* (spento) lo manda subito. Lo stesso raro (stesso `u` e stessa zona) non si chiede né si manda più di una volta ogni 15 minuti, nemmeno se lo ha mandato un altro (§3.4).
 
 ### 3.3 A chi va: solo a chi lo ha scelto
 
 Un avvistamento **non va mai su `GUILD`**: un messaggio su `GUILD` arriva a ogni client della gilda, anche a chi non ha scelto, e un addon modificato lo leggerebbe. Va in **`WHISPER`** (messaggio `RARE`) ai membri online che lo hanno scelto:
 
-1. Chi ha `rares` acceso lo dice nel proprio `HELLO` con il campo **`rs = 1`** (un client `v0.14` lo ignora). Il mittente tiene in memoria i pari sentiti con `rs` nelle ultime 2 ore e ancora online nel roster.
+1. Chi ha `rares` acceso lo dice nel proprio `HELLO` o `BHELLO` e nella risposta di presenza a chi è appena entrato ([SPEC-02 §4](SPEC-02-network-protocol.md#4-sincronizzazione)) con il campo **`rs = 1`** (un client `v0.14` lo ignora); un messaggio di quelli senza il campo toglie il pari. Chi sceglie di entrare a metà sessione è conosciuto dagli altri al suo `HELLO` successivo (al più 20 minuti). Il mittente tiene in memoria i pari sentiti con `rs` nelle ultime 2 ore e ancora online nel roster.
 2. Il mittente manda il `RARE` ai più recenti fino a `Rares.FANOUT` = **25** destinatari (SPEC-10 Q67); in una gilda con più membri che hanno scelto, gli altri non lo ricevono da lui. Un destinatario che riceve un avvistamento **non lo rimanda**: un rimando porterebbe il messaggio a chi il mittente non ha scelto.
 3. Il `RARE` vive 60 s, priorità `BULK`, non si salva per l'accesso dopo. Rispetta il silenzio durante i boss ([SPEC-14 §10](SPEC-14-calendar-raids-season.md#10-silenzio-durante-i-boss)).
 
@@ -142,10 +143,10 @@ Un avvistamento **non va mai su `GUILD`**: un messaggio su `GUILD` arriva a ogni
 
 - **RARE-01 Solo tra chi ha scelto.** Un `RARE` si accetta solo con `rares` acceso per il giocatore e per la gilda, da un mittente del proprio roster. Con `rares` spento il messaggio si scarta senza mostrarlo né salvarlo (e si conta in `/accord debug`).
 - **RARE-02 Forma.** Solo i campi di §3.1, nei loro limiti; `at` non più di 10 minuti prima dell'ora di chi riceve e non dopo di più di 60 s; altrimenti si scarta.
-- **RARE-03 Ritmo.** Al massimo un avvistamento ogni 2 minuti e 6 all'ora per mittente (in uscita il client non li supera; in entrata gli altri si scartano).
+- **RARE-03 Ritmo.** Al massimo un avvistamento ogni 2 minuti e 6 all'ora per mittente (in uscita il client non li supera, e le ore degli invii restano salvate così un `/reload` non azzera il conto; in entrata gli altri si scartano, con 60 s di tolleranza perché un `RARE` può aspettare in coda quanto la sua vita).
 - **RARE-04 Uniti.** Due avvistamenti con lo stesso `u` e la stessa `z` nei 15 minuti sono **una riga**, con il primo che lo ha visto e "also seen by Bob"; un `dead` dopo un `alive` cambia lo stato della riga.
 
-Gli avvistamenti ricevuti stanno **solo in memoria** per 2 ore (non nelle variabili salvate, non nel backup, mai ritrasmessi): un raro di ieri non serve a nessuno, e un elenco salvato direbbe dove era un giocatore.
+Gli avvistamenti ricevuti stanno **solo in memoria** per 2 ore (non nelle variabili salvate, non nel backup, mai ritrasmessi, e un `RARE` in coda non va nella coda salvata): un raro di ieri non serve a nessuno, e un elenco salvato direbbe dove era un giocatore. Anche i loro avvisi non si salvano: il modulo `rares` li dichiara della sessione (`session`, [SPEC-13 §3.2](SPEC-13-action-center-notices.md#32-moduli-tipi-e-interruttori)), e la cronologia li toglie al logout e dopo 2 ore. Un giocatore che spegne la funzione li perde subito.
 
 ### 3.5 La pagina *Sightings*
 
@@ -432,6 +433,8 @@ Per la gilda di 50 client di [SPEC-02 §4](SPEC-02-network-protocol.md#4-sincron
 | `builds` | `GUILD`, riepilogo `bd` | una build da 300 a 900 B; da 20 a 100 build scritte nei giorni: a gilda allineata trascurabile; un client nuovo le riceve una volta (da 7 a 60 KB) |
 | Riepiloghi `cm`, `lg`, `bg`, `qz`, `ss`, `bd` | `HELLO`, `BHELLO`, `DIGEST` | 11 byte per autore che ha record di quell'insieme, più il nome del campo; solo da chi è nell'insieme (§2.2) |
 
+**Misura di M15.2** (`Tests/test_rares.lua`, 50 client, 30 che hanno scelto, un avvistamento ogni 2 minuti per 45 minuti): un `RARE` è **91 B** sul filo; gli avvistamenti costano in media **20 B/min** per client e 46 B/min al mittente più attivo, con tutto il traffico a 57 B/min in media e 101 al massimo.
+
 **Il primo scambio.** Il giorno in cui si accende `community` nessun record di M15 esiste: nascono dai clic e dagli eventi, sparsi nei giorni dopo. M15 **non si somma** ai primi scambi di M10–M14 e il limite **non sale** (COM-08): a gilda allineata la media al massimo **450 B/min** e il client più carico **2 KB/min**; per il primo scambio restano i tetti accettati con SPEC-10 Q26 e Q39 ([SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10)). Le build e la storia sono gli insiemi più grandi da ricevere per un client nuovo: se la misura di M15.6 supera quei tetti, si consegnano come il manuale ([SPEC-15](SPEC-15-guild-handbook-loot.md), una risposta su `GUILD` per tutti quelli che aspettano lo stesso autore, `g = 1`) invece che in whisper a ognuno.
 
 ### 10.2 I riepiloghi
@@ -449,7 +452,7 @@ Gli insiemi di M15 non esistono per nessun client già rilasciato (fino alla `v0
 
 I caratteri delle chiavi si confermano al passo tra quelli non usati (oggi `+ # % $ & ~ ^`). **Mai** il `summary = "extra"` del censimento, né `econ`, `bulletin` o `auction`. Ogni campo si manda **solo** se il client è nell'insieme (`Community.On`, §2.2), **anche vuoto**, così chi lo conosce si distingue da chi no; invio, richiesta e ritrasmissione sono quelli di SPEC-02 §4.2 e §4.3, come per `bt`. Il `HELLO` porta anche `rs = 1` (§3.3), che non è un riepilogo. I messaggi `RARE` e `QUIZ` (domande) non sono insiemi e non hanno riepilogo: chi arriva dopo non li riceve.
 
-**Il `BHELLO`.** In M14.2 un `BHELLO` di 1000 autori con tutti i riepiloghi misurava **537 B**, e il limite è salito a **640 B** (SPEC-10 Q62, [SPEC-11 §6.5](SPEC-11-data-trust.md#65-la-prova-dei-1000-accessi)); M13.10 ha aggiunto `aub`. I sei campi nuovi aggiungono circa 7 byte ciascuno. M15.2 rifà la misura con tutti i riepiloghi (`Tests/test_community.lua`) e ogni passo che aggiunge un campo la ripete. Se supera 640 B, si applica la proposta di SPEC-10 Q75: i campi dei blocchi degli insiemi con pochi autori (`cmb`, `qzb`, `ssb`) si mandano solo quando non sono vuoti, come `hb` del manuale; nessun riepilogo esistente cambia forma.
+**Il `BHELLO`.** In M14.2 un `BHELLO` di 1000 autori con tutti i riepiloghi misurava **537 B**, e il limite è salito a **640 B** (SPEC-10 Q62, [SPEC-11 §6.5](SPEC-11-data-trust.md#65-la-prova-dei-1000-accessi)); M13.10 ha aggiunto `aub`. I sei campi nuovi aggiungono circa 7 byte ciascuno. M15.2 rifà la misura con tutti i riepiloghi (`Tests/test_community.lua`) e ogni passo che aggiunge un campo la ripete: in M15.2, con `cmb` e `rs`, **561 B**, quindi Q75 per ora non serve. Se supera 640 B, si applica la proposta di SPEC-10 Q75: i campi dei blocchi degli insiemi con pochi autori (`cmb`, `qzb`, `ssb`) si mandano solo quando non sono vuoti, come `hb` del manuale; nessun riepilogo esistente cambia forma.
 
 ### 10.3 Misure
 

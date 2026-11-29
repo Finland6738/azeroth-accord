@@ -64,7 +64,7 @@ Shell.VIEW_DEST = {
 	groups = "groups", quests = "groups", rallies = "groups",
 	professions = "professions", orders = "professions", shopping = "professions",
 	bank = "economy", market = "economy", goals = "economy",
-	handbook = "community", polls = "community", kudos = "community",
+	handbook = "community", polls = "community", kudos = "community", rares = "community",
 	officers = "officers",
 	settings = "settings",
 }
@@ -822,6 +822,7 @@ if ns.addon then
 		ns.Bus:On("SYNC_HELLO", update)
 		ns.Bus:On("DEMO_CHANGED", function() Shell:Refresh() end)
 		ns.Bus:On("ROLE_CHANGED", function() Shell:Refresh() end)   -- a view may be for officers only
+		ns.Bus:On("COMMUNITY_CHANGED", function() Shell:Refresh() end)   -- a community feature switched on or off (M15)
 		ns.Bus:On("GUILD_CHANGED", function(key)
 			if not key then
 				if ns.Window then ns.Window:Close() end

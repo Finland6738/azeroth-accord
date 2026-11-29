@@ -4,6 +4,7 @@
 -- the ones beyond are summed up in one "N more notices" box, which opens the Notices page. The game's own alert frames
 -- and warning systems are never used (no taint). The frame is unprotected and is made when the first notice comes out.
 --   Toast:Push(entry)   shows an entry of Data/Notify.lua, or queues it
+--   Toast:Act()         runs the button of the box on screen (a kind with an action) and closes it
 --   Toast:Close()       closes the box on screen and shows the next one; while notices are held (SPEC-13 §4) the
 --                       ones waiting stay until Toast:Resume()
 --   Toast:Resume()      shows the next waiting one when nothing is on screen
@@ -47,6 +48,10 @@ local function build()
 		if button ~= "RightButton" then Toast:Open() end
 		Toast:Close()
 	end)
+	-- the button of a notice that has an action (the rare sightings' Share)
+	f.action = Widgets.Button(f, { text = "", style = "tonal", dense = true, onClick = function() Toast:Act() end })
+	f.action:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -Toast.PAD, Toast.PAD)
+	f.action:Hide()
 	f:Hide()
 	Toast.frame = f
 	return f
@@ -65,9 +70,16 @@ local function show(item)
 		f.title:SetText(def and L[def.label] or L["ADDON_TITLE"])
 		f.text:SetText((ns.Notify.Text(item):gsub("[\r\n]+", " ")))
 	end
-	f:SetHeight(max(48, 2 * Toast.PAD + (f.title:GetStringHeight() or 0) + 6 + (f.text:GetStringHeight() or 0)))
+	local action = not item.more and ns.Notify:Action(item) or nil
+	f.action:SetShown(action ~= nil)
+	local extra = 0
+	if action then
+		f.action:SetLabel(L[action.label])
+		extra = f.action:GetHeight() + 6
+	end
+	f:SetHeight(max(48, 2 * Toast.PAD + (f.title:GetStringHeight() or 0) + 6 + (f.text:GetStringHeight() or 0) + extra))
 	f:Show()
-	ns.Compat.After(Toast.SECONDS, function() if mine == serial then Toast:Close() end end)
+	ns.Compat.After(action and action.seconds or Toast.SECONDS, function() if mine == serial then Toast:Close() end end)
 end
 
 function Toast:Push(entry)
@@ -89,6 +101,15 @@ function Toast:Open()
 	if not item.more then return ns.Notify:Open(item) end
 	if ns.ActionsView and ns.Shell and ns.Shell:OpenView("actions") then return ns.ActionsView:ShowPage("notices") end
 	return false
+end
+
+-- The button of the box on screen.
+function Toast:Act()
+	local item = self.current
+	if not item or item.more then return false end
+	local ok = ns.Notify:RunAction(item)
+	self:Close()
+	return ok
 end
 
 function Toast:Resume()

@@ -42,7 +42,7 @@ The owner asked for them after an analysis of OneForAll, a WoW Forever addon who
 - Spec: SPEC-19
 - Scope: share a rare or elite seen, with the zone name and the time. No coordinates.
 - Done when:
-  - [ ] No position beyond the zone name is ever sent.
+  - [x] No position beyond the zone name is ever sent.
 
 ### M15.3 — Guild legacy
 - Branch: `step/m15-3-legacy`
