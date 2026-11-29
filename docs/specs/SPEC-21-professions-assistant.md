@@ -74,8 +74,8 @@ Nessuna migrazione di schema: le chiavi nuove si aggiungono dove mancano, al pri
 | `account.prof.nodes[nodeName]` | il livello richiesto dei nodi di raccolta e delle casse visti (§4.5, §4.6) | vuoto |
 | `account.prof.skillLog[skillLine]` | per le abilità di Forever, che cosa ha preceduto ogni aumento (§4.7), ultime 200 voci | vuoto |
 | `account.prof.craftBlocked` | la build del client in cui `CraftRecipe` è risultata bloccata (§7.3) | assente |
-| `account.prof.tracker` | posizione e dimensione del tracker, *Keep the tracker visible* | accanto alla finestra della professione |
-| `char.levelling` | `learned[skillLine]`: le ricette imparate dal personaggio, lette dalla finestra (M17.3); `options`: il criterio (§6.3) e le opzioni `alts`, `mail`, `trainer`, `fishing` (M17.3); la professione scelta nella pagina (M17.4) | la prima professione di creazione del personaggio, *Cheapest* |
+| `account.prof.tracker` | posizione del tracker (`point`, `relPoint`, `x`, `y`) e *Keep the tracker visible* (`keep`); l'altezza segue il contenuto e la larghezza è fissa (M17.5) | accanto alla finestra della professione |
+| `char.levelling` | `learned[skillLine]`: le ricette imparate dal personaggio, lette dalla finestra (M17.3); `options`: il criterio (§6.3) e le opzioni `alts`, `mail`, `trainer`, `fishing` (M17.3); la professione scelta nella pagina (M17.4); `tracked`, l'ultima professione del tracker, che con *Keep the tracker visible* torna all'accesso (M17.5) | la prima professione di creazione del personaggio, *Cheapest* |
 
 *Cancella i dati della gilda* (M6.1) non tocca nulla di M17 (non sono dati di una gilda). Il **backup personale** (M7.5) non prende nulla: le osservazioni si rifanno giocando, il resto si rilegge dal gioco. Il formato del backup non cambia.
 
@@ -313,6 +313,17 @@ Un piccolo **side sheet** di M3 staccato, mobile, che si mostra a `TRADE_SKILL_S
 - **Altrimenti sceglie la ricetta**: se la chiamata non c'è, dà un errore (protetta con `pcall`) o il gioco la blocca (`ADDON_ACTION_BLOCKED` per Accord), Accord chiama `OpenRecipe(ricetta)`, così il giocatore preme *Create* nella finestra del gioco; da quel momento e per la build del client tiene `account.prof.craftBlocked` e il pulsante dice *Select*. Per Enchanting e per le ricette che vogliono un bersaglio sceglie sempre. Il criterio di M17.5: *Create* non dà mai un errore quando il gioco rifiuta.
 - **Le creazioni** (`TRADE_SKILL_ITEM_CRAFTED_RESULT`, `UPDATE_TRADESKILL_CAST_STOPPED`) aggiornano il tracker; il livello nuovo arriva da `SKILL_LINES_CHANGED` (§6.4).
 
+**Come è fatto in M17.5** (`UI/ProfTracker.lua`; le chiamate in `Compat.TradeSkill`: `Craft`, `SelectRecipe`, `Casting`, `WindowCorner`, e `Compat.ShiftDown`).
+
+- **Il dump** (`1.60.1` build 70170, controllato il 2026-11-29): `C_TradeSkillUI.CraftRecipe(recipeSpellID, numCasts, …)` e `OpenRecipe(recipeID)` ci sono, con l'evento `OPEN_RECIPE_RESPONSE`; `SetRecipeItemSelection` e `SetSelectedRecipeID` **non ci sono**, quindi il ripiego è solo `OpenRecipe`; gli eventi `ADDON_ACTION_BLOCKED` e `ADDON_ACTION_FORBIDDEN` (sistema `RestrictedActions`, con `isTainted` e `function`) ci sono; `ProfessionsFrame_LoadUI` dice che la finestra del gioco è `ProfessionsFrame` **[verificare]**. Il dump non dice se `CraftRecipe` è protetta (R37): **[verificare]**.
+- **Il tracker** è un riquadro di Accord su `UIParent` (strato `MEDIUM`, raggio *medium*, `surface-1`, largo 300), mai ancorato a una finestra del gioco: la prima volta Accord **legge soltanto** l'angolo in alto a destra della finestra della professione (`GetRight`, `GetTop`, la scala) e si mette lì accanto, altrimenti a destra del centro. Nessun hook, nessuna funzione del gioco sostituita, nessuna finestra del gioco toccata.
+- **Il tratto attuale** è quello di `Route:Current` (il livello vivo, quindi un aumento lo fa avanzare subito, prima del ricalcolo; criterio di M17.5). *Craft ≈ N more* sono le creazioni attese dal livello alla fine del tratto, con `Route.CHANCE` e le soglie della ricetta (senza soglie, quelle del tratto in proporzione). I materiali sono quelli della ricetta (`Reagents`, ciò che *Create* prende dalle borse) per quelle creazioni, posseduti dai conteggi di M13.4 con le opzioni della pagina, e *bags N* a parte; al più 6 righe, poi una riga che rimanda alla pagina.
+- **In combattimento**: un tracker già sullo schermo resta, non si trascina e *Create* è spento; una finestra aperta in combattimento mostra il tracker solo a `PLAYER_REGEN_ENABLED`, se è ancora aperta.
+- ***Create***: dal clic (`OnClick`, un evento hardware), con la finestra aperta su quella professione, fuori dal combattimento (`InCombatLockdown`) e senza un lancio in corso (`UnitCastingInfo("player")`). `ADDON_ACTION_BLOCKED` o `_FORBIDDEN` con il nome di Accord **durante** la chiamata, o entro 3 secondi con `CraftRecipe` nel nome della funzione, contano come rifiuto. Il pulsante dice *Select* anche quando le borse non bastano per una creazione (`GetCraftableCount` = 0): allora sceglie senza segnare `craftBlocked`. Una build nuova del client prova di nuovo a creare.
+- **La croce** nasconde il tracker fino alla prossima finestra; **la puntina** è *Keep the tracker visible*. La dimensione non si cambia a mano (l'altezza segue il contenuto): lo scostamento da "posto e dimensione" di §7.2 è voluto, per tenerlo piccolo.
+- **Demo**: `Craft` e `SelectRecipe` dell'overlay non chiamano il gioco e il pulsante è spento (*Demo mode: nothing is crafted*).
+- **Test**: `Tests/test_prof_tracker.lua` (27 casi), con `CraftRecipe` del client finto che crea, manca, dà errore, blocca, vieta o blocca un frame dopo, e blocca sempre fuori da un clic.
+
 ### 7.4 I materiali mancanti
 
 *Missing to the shopping list* aggiunge alla lista della spesa di M13.4 le **ricette** del tratto (o di tutti i tratti che restano) con il **numero di creazioni** atteso, come farebbe il giocatore con *Add to list* (la lista somma i materiali e calcola i mancanti; una ricetta già in lista prende la quantità più grande); oltre `Shopping.MAX_RECIPES` (50) si tengono i primi tratti e una riga dice quanti restano fuori. Da lì valgono *Ask the guild* (la lista dei desideri) e *Ask the bank* (la richiesta alla banca) di [SPEC-17 §5.8](SPEC-17-guild-economy.md#58-ask-the-guild-e-ask-the-bank), con le loro conferme: M17 non scrive direttamente nella lista dei desideri né nelle richieste.
@@ -374,7 +385,7 @@ Nella prova di M17.7 (`docs/checklists/M17.md`):
 
 - il criterio di uscita: una professione di creazione dal suo livello al tratto dopo, con borse, banca e un alt;
 - `GetRecipeInfo` per le ricette **non imparate**: `relativeDifficulty` e `maxTrivialLevel` ci sono? (R39);
-- `CraftRecipe` da un pulsante di Accord: crea, è bloccata, vuole il clic? e `OpenRecipe` (R37);
+- `CraftRecipe` da un pulsante di Accord: crea, è bloccata, vuole il clic? Il gioco mostra il riquadro "addon bloccato" con `ADDON_ACTION_FORBIDDEN`? E `OpenRecipe` sceglie la ricetta nella finestra del gioco (R37); quale finestra mostra Forever (`ProfessionsFrame` o `TradeSkillFrame`) e se il tracker le si mette accanto;
 - la finestra dell'allenatore: le firme di `GetTrainerServiceInfo`, `GetTrainerServiceCost`, `GetTrainerServiceSkillReq`;
 - il tooltip di un oggetto ricetta e di una cassa con `C_TooltipInfo.GetItemByID`, e il tooltip e l'errore di un nodo di raccolta (§4.5);
 - `C_Map.GetMapPosFromWorldPos` e `GetAreaInfo` con le coordinate e gli id di Classic-DB (R38);

@@ -74,7 +74,7 @@ Your **shopping list** and the **counts** of your bags, bank and mail (and those
 
 ## Levelling a profession
 
-In preparation for `v0.17.0` (switched off until then). The route of the **Levelling** page, what Accord has seen of your recipes' colours and the choices of the page stay **on this computer only**: nothing of them is sent. Only the shopping list's two buttons, *Ask the guild* and *Ask the bank*, let missing materials out, as above.
+In preparation for `v0.17.0` (switched off until then). The route of the **Levelling** page, what Accord has seen of your recipes' colours, the choices of the page and the place of the tracker stay **on this computer only**: nothing of them is sent. Only the shopping list's two buttons, *Ask the guild* and *Ask the bank*, let missing materials out, as above.
 
 ## Guild legacy
 

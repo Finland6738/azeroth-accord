@@ -115,6 +115,9 @@ local function buildOverlay(data)
 			NumGuildTradeSkill = function() return 0 end,
 			OwnProfessions = empty, RecipeIDs = no, RecipeInfo = no, BaseProfessionInfo = no, RecipeMeta = no,
 			Schematic = no,
+			-- the tracker's Create never reaches the game in the demo (M17.5, SPEC-21 §10)
+			Craft = function() return MISSING end, SelectRecipe = function() return MISSING end,
+			Casting = function() return false end, WindowCorner = no, CraftableCount = no,
 		},
 		Bank = {
 			Enabled = function() return false end,

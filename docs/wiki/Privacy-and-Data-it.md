@@ -74,7 +74,7 @@ La tua **lista della spesa** e i **conteggi** di borse, banca e posta (e quelli 
 
 ## Livellare una professione
 
-In preparazione per la `v0.17.0` (spento fino ad allora). Il percorso della pagina **Livellamento**, ciò che Accord ha visto dei colori delle tue ricette e le scelte della pagina restano **solo su questo computer**: non se ne manda nulla. Solo i due pulsanti della lista della spesa, *Chiedi alla gilda* e *Chiedi alla banca*, fanno uscire i materiali mancanti, come sopra.
+In preparazione per la `v0.17.0` (spento fino ad allora). Il percorso della pagina **Livellamento**, ciò che Accord ha visto dei colori delle tue ricette, le scelte della pagina e il posto del tracker restano **solo su questo computer**: non se ne manda nulla. Solo i due pulsanti della lista della spesa, *Chiedi alla gilda* e *Chiedi alla banca*, fanno uscire i materiali mancanti, come sopra.
 
 ## La storia della gilda
 

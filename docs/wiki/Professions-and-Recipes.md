@@ -124,6 +124,17 @@ Nothing of the list or of your counts leaves your computer until you press one o
 
 The route is computed on your computer and nothing of it is sent. Accord never buys, learns or crafts anything from this page.
 
+### The tracker and Create
+
+> **In preparation for `v0.17.0`**, like the page. Whether the game lets Accord craft has not been checked in the real game yet.
+
+When you open the window of one of your crafting professions, a small **tracker** opens beside it, even if you never opened Accord. It shows the profession and your level, the **current step** (the recipe in its colour, about how many crafts are left, a bar to the end of the step), its materials as **owned / needed** with how many are **in your bags** (crafting takes only from there), **Possible now** (what your bags allow), the best recipe now when the game's colours suggest another one, and the next step. When your skill rises it moves to the next step by itself.
+
+- **Create** crafts the crafts left in the step that your bags allow; **Shift-click** crafts one. It never crafts by itself, not even the next one, and it is off in combat and while you are already crafting.
+- If the game does not let an addon craft, or the recipe needs a target (Enchanting), or your bags do not hold the materials, the button says **Select**: it picks the recipe in the game's window, and you press *Create* there. Once the game has refused, Accord remembers it for that version of the game.
+- **Missing to the shopping list** puts the step's recipe in the [shopping list](#shopping-list) with the crafts left; **Open in Accord** opens the Levelling page on that profession.
+- Drag the tracker by its top to move it: it remembers its place and comes back inside the screen if the resolution changes. It does not move in combat, and it never appears in the middle of a fight (it waits for the end). The pin (**Keep the tracker visible**) keeps it on screen when you close the profession window, to gather the materials; the cross hides it until you open a profession again.
+
 ## Buy and sell board
 
 > **New in `v0.13.0`**. Nothing of it has been checked in the real game.

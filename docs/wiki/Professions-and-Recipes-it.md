@@ -124,6 +124,17 @@ Nulla della lista o dei tuoi conteggi lascia il tuo computer finché non premi u
 
 Il percorso si calcola sul tuo computer e non se ne manda nulla. Da questa pagina Accord non compra, non impara e non crea niente.
 
+### Il tracker e Crea
+
+> **In preparazione per la `v0.17.0`**, come la pagina. Se il gioco lasci creare ad Accord non è ancora stato verificato nel gioco vero.
+
+Quando apri la finestra di una tua professione di creazione, accanto si apre un piccolo **tracker**, anche se non hai mai aperto Accord. Mostra la professione e il tuo livello, il **tratto attuale** (la ricetta nel suo colore, circa quante creazioni restano, una barra fino alla fine del tratto), i suoi materiali come **posseduti / necessari** con quanti sono **nelle borse** (si crea solo da lì), **Possibili ora** (quante creazioni permettono le borse), la ricetta migliore del momento quando i colori del gioco ne suggeriscono un'altra, e il tratto dopo. Quando il livello sale passa da solo al tratto successivo.
+
+- **Crea** fa le creazioni che restano nel tratto, quante le borse permettono; **Maiusc-clic** ne fa una. Non crea mai da solo, nemmeno la successiva, ed è spento in combattimento e mentre stai già creando.
+- Se il gioco non lascia creare a un addon, o la ricetta vuole un bersaglio (Incantamento), o nelle borse non ci sono i materiali, il pulsante dice **Scegli**: sceglie la ricetta nella finestra del gioco, e lì premi *Crea*. Quando il gioco ha rifiutato una volta, Accord lo ricorda per quella versione del gioco.
+- **Mancanti nella lista della spesa** mette la ricetta del tratto nella [lista della spesa](#la-lista-della-spesa) con le creazioni che restano; **Apri in Accord** apre la pagina Livellamento su quella professione.
+- Trascina il tracker dalla parte alta per spostarlo: ricorda il suo posto e torna dentro lo schermo se cambia la risoluzione. In combattimento non si sposta, e non compare mai nel mezzo di uno scontro (aspetta la fine). La puntina (**Tieni visibile il tracker**) lo lascia sullo schermo quando chiudi la finestra della professione, per raccogliere i materiali; la croce lo nasconde fino alla prossima professione aperta.
+
 ## Bacheca compro/vendo
 
 > **Novità della `v0.13.0`**. Nulla è stato verificato nel gioco vero.

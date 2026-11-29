@@ -1036,6 +1036,54 @@ function TradeSkill.CraftableCount(spellID)
 	return nil
 end
 
+-- Crafts the recipe `n` times (C_TradeSkillUI.CraftRecipe(recipeSpellID, numCasts), in the dump), out of combat only.
+-- Called only from the click on the tracker's Create (a hardware event, SPEC-21 PRF-08). Whether Forever lets an addon
+-- call it at all is [verify R37]: a refusal is a state (missing, error, restricted), never a Lua error, and the game's
+-- own ADDON_ACTION_BLOCKED is watched by the caller. Returns the state of the call.
+function TradeSkill.Craft(spellID, n)
+	if not num(spellID) or not num(n) or n < 1 then return MISSING end
+	if (first("InCombatLockdown")) then return RESTRICTED end
+	return (Compat.Call("C_TradeSkillUI.CraftRecipe", spellID, math.floor(n)))
+end
+
+-- Selects the recipe in the open profession window (C_TradeSkillUI.OpenRecipe, in the dump: the game's own window answers
+-- its OPEN_RECIPE_RESPONSE; no frame of the game is touched). The fallback of Create. Returns the state of the call.
+function TradeSkill.SelectRecipe(spellID)
+	if not num(spellID) then return MISSING end
+	return (Compat.Call("C_TradeSkillUI.OpenRecipe", spellID))
+end
+
+-- true while the player is casting (UnitCastingInfo("player"), in the dump), so Create waits for the craft in progress.
+function TradeSkill.Casting()
+	return (first("UnitCastingInfo", "player")) ~= nil
+end
+
+-- The top-right corner of the game's profession window in UIParent's coordinates, or nil: read only (GetRight, GetTop,
+-- GetEffectiveScale), never anchored to and never changed, so the game's frame is not tainted. ProfessionsFrame (the
+-- dump has ProfessionsFrame_LoadUI) else TradeSkillFrame [verify] which one Forever shows.
+function TradeSkill.WindowCorner()
+	for _, name in ipairs({ "ProfessionsFrame", "TradeSkillFrame" }) do
+		local f = Resolve(name)
+		if type(f) == "table" and type(f.IsShown) == "function" then
+			local ok, shown, right, top, scale = pcall(function()
+				return f:IsShown(), f:GetRight(), f:GetTop(), f:GetEffectiveScale()
+			end)
+			local parent = Resolve("UIParent")
+			local pok, pscale = pcall(function() return parent:GetEffectiveScale() end)
+			if ok and shown and num(right) and num(top) then
+				local k = (num(scale) and pok and num(pscale) and pscale > 0) and scale / pscale or 1
+				return right * k, top * k
+			end
+		end
+	end
+	return nil
+end
+
+-- true while the Shift key is down (IsShiftKeyDown, in the dump).
+function Compat.ShiftDown()
+	return (first("IsShiftKeyDown")) and true or false
+end
+
 ---------------------------------------------------------------------------------------------------------------------
 -- Skills (M17.3, SPEC-21 §3.1): every skill line of the character, from C_SkillInfo (in the Forever dump)
 ---------------------------------------------------------------------------------------------------------------------

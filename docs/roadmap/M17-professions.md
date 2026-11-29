@@ -96,7 +96,9 @@ After an analysis of OneForAll (a WoW Forever addon), the owner decided:
   - **Create**: direct crafting when the game allows it, else it selects the recipe in the profession window;
   - the tracker remembers its place.
 - Done when:
-  - [ ] The tracker moves to the next step at the next skill level; Create never errors when the game refuses (it falls back to selecting).
+  - [x] The tracker moves to the next step at the next skill level; Create never errors when the game refuses (it falls back to selecting).
+
+  Done on 2026-11-29: `UI/ProfTracker.lua` (a compact M3 card beside the game's window, read only, never anchored to it; the place in `account.prof.tracker`), `Compat.TradeSkill.Craft` / `SelectRecipe` / `Casting` / `WindowCorner`, tested in `Tests/test_prof_tracker.lua`. The dump has `CraftRecipe` and `OpenRecipe` but no `SetRecipeItemSelection` or `SetSelectedRecipeID`, so selecting is `OpenRecipe` only. Create runs only from the click, never in combat; a missing call, an error or `ADDON_ACTION_BLOCKED` / `_FORBIDDEN` selects the recipe and the button says *Select* for that client build. Not checked in the real client: whether Forever lets an addon call `CraftRecipe` (R37), `OpenRecipe`, which window Forever shows.
 
 ## M17.6 — Gathering and Forever skills
 - Branch: `step/m17-6-gathering`

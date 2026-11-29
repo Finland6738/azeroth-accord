@@ -10,6 +10,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- M17.5: **profession tracker and Create**, still behind the switch `professions` (off until M17.7). Nothing is sent.
+  - A small movable card opens beside the game's window of an own crafting profession, with no window of Accord needed: the level, the current step (recipe in its colour, crafts left, a bar to the step's end), its materials as owned/needed with the bags apart, *Possible now*, the best recipe now when it differs, and the next step. A skill-up moves it to the next step by itself.
+  - **Create** crafts from the click only (a hardware event), never in combat or during a cast: the crafts left in the step that the bags allow, Shift for one. When the game's call is missing, fails or is blocked (`ADDON_ACTION_BLOCKED` / `_FORBIDDEN`), it selects the recipe in the game's window (`C_TradeSkillUI.OpenRecipe`) without a Lua error, and the button says **Select** for that client build. Enchanting and a recipe the bags cannot make always select. Whether Forever lets an addon craft is not checked in the real game yet (R37).
+  - *Missing to the shopping list*, *Open in Accord*, a pin to keep it visible with the window closed, a close button. The place is remembered per account and kept inside the screen; it never appears in the middle of a fight and does not move in combat. No frame of the game is anchored to, hooked or changed.
+
 - M17.4: **Levelling page** of the Professions destination (`/accord level [profession]`), still behind the switch `professions` (off until M17.7). Nothing is sent.
   - A menu of the professions (the character's own with their level first), *Cheapest* / *Fewest crafts*, and the chips *Count alts*, *Count mail*, *Include trainer recipes*, *Break down intermediate materials* and, for Cooking, *Fishing + Cooking*. The header shows the level, the rank, the alts' levels, a line that sums the route up and its warnings.
   - The route as a list of steps (skill range, recipe in the colour it has there, crafts, cost, trainer, state), the current one open and followed at every skill-up. The open step's materials show **owned / needed** bars from the M13.4 counts (bags, bank, mail, alts), the **guild bank** in its own column and Accord's own auction price; these columns sort.

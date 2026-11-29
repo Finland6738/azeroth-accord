@@ -147,6 +147,8 @@ describe("every view follows ui-style §9", function()
 			shopBank = function() A().ShoppingView:BankList() return A().ShoppingView.bankDialog end,
 			shopClear = function() return A().ShoppingView:ConfirmClear() end,
 			levelOther = function() A().LevellingView:Open() Mock.Advance(2) return A().LevellingView:ShowOther() end,
+			-- the profession tracker beside the game's window (M17.5): its Create is the one filled button
+			tracker = function() A().ProfTracker:Show(165) return A().ProfTracker.frame end,
 			announce = function() return A().NewsView:OpenNew() end,
 			bounty = function() return A().BingoView:OpenNew() end,
 			quizDecks = function() return A().QuizView:OpenDecks() end,
