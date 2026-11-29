@@ -4,7 +4,19 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- Demo mode: the invented inventory was saved under the real character, so the shopping list of the demo counted nothing as the player's own. It is now under the invented character and realm.
+
 ### Added
+
+- M17.4: **Levelling page** of the Professions destination (`/accord level [profession]`), still behind the switch `professions` (off until M17.7). Nothing is sent.
+  - A menu of the professions (the character's own with their level first), *Cheapest* / *Fewest crafts*, and the chips *Count alts*, *Count mail*, *Include trainer recipes*, *Break down intermediate materials* and, for Cooking, *Fishing + Cooking*. The header shows the level, the rank, the alts' levels, a line that sums the route up and its warnings.
+  - The route as a list of steps (skill range, recipe in the colour it has there, crafts, cost, trainer, state), the current one open and followed at every skill-up. The open step's materials show **owned / needed** bars from the M13.4 counts (bags, bank, mail, alts), the **guild bank** in its own column and Accord's own auction price; these columns sort.
+  - **Missing to the shopping list** (the open step) and **Whole route to the shopping list**: the recipes go in with their expected crafts and the list counts what is missing; a recipe already listed keeps the larger number.
+  - **Other recipes** of a step's range (to buy, loot or get from a quest) with their source; the route never takes them.
+  - A profession the character has not learned shows a preview from skill 1 with the trainer recipes seen on this computer. Gathering and Forever skills get their parts in M17.6.
+  - Demo mode has an invented Leatherworking 87 with its route.
 
 - M17.3: **profession route engine**, still behind the switch `professions` (off until M17.7). No page yet (M17.4); nothing is sent.
   - `Data/ProfSkills.lua` reads the character's profession levels from `C_SkillInfo` at login and at every `SKILL_LINES_CHANGED`, with no window open.

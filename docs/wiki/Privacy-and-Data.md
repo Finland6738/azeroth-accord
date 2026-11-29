@@ -72,6 +72,10 @@ Your **auctions** (the item, how many, the start, the minimum raise, the end, yo
 
 Your **shopping list** and the **counts** of your bags, bank and mail (and those of your alts, read when each of them plays on this computer) stay **on this computer only**: they are never sent, never in a backup or an export, and *Clear guild data* leaves them. Only **Ask the guild** (the missing materials, into your wishlist) and **Ask the bank** (one bank request with a missing material) let anything out, and only what is missing. The **auction prices** are Accord's own: read from the game's auction house when you press **Scan auction house** (and from the results you browse there), kept **on this computer only**, for each realm and faction, each with the time it was seen. They are never sent, never in a backup or an export, and the guild never sees them. Accord needs no other addon for them, and never buys, bids or posts at the auction house.
 
+## Levelling a profession
+
+In preparation for `v0.17.0` (switched off until then). The route of the **Levelling** page, what Accord has seen of your recipes' colours and the choices of the page stay **on this computer only**: nothing of them is sent. Only the shopping list's two buttons, *Ask the guild* and *Ask the bank*, let missing materials out, as above.
+
 ## Guild legacy
 
 From `v0.15.0`, on unless you or the officers switch it off: when a raid or world boss falls to a guild group, when your first character of the account reaches the level cap, when you are the first at the top of a profession or earn a game achievement the guild does not have yet, an entry with what happened, the day and **the names of the guild characters who were there** goes to the whole guild. Never where you were. Officers add and hide entries ([[Guild legacy|Guild-Legacy]]).

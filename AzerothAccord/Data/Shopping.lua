@@ -7,6 +7,7 @@
 -- what is missing.
 --
 --   Shopping:List(), :Add(recipe, n, line), :Set(recipe, n), :Remove(recipe), :Clear()
+--   Shopping:AddAtLeast(recipe, n, line)   a listed recipe keeps the larger count (the levelling route, M17.4)
 --   Shopping:SetBreakdown(on), :SetOption(key, on)  (alts, mail, missingOnly), :Options()
 --   Shopping:Compute() -> { rows = { { item, need, owned, missing, broken, intermediate, count = Inventory:Count(...),
 --       guildBank, guildBankAt, price, priceAge, priceAt, depth } } (missing first, then by name), unknown = { recipe ids
@@ -111,6 +112,23 @@ function Shop:Add(recipe, n, line)
 	end
 	if ns.Reagents then ns.Reagents:Ensure(recipe) end
 	touched(s)
+	return e
+end
+
+-- The recipe with at least `n` crafts: added when it is not listed, raised when the list has fewer, else left as it is
+-- (SPEC-21 §7.4: pressing the button of the route twice asks for nothing more). Returns what Add returns.
+function Shop:AddAtLeast(recipe, n, line)
+	if not Shop.Enabled() then return nil, "off" end
+	n = tonumber(n)
+	if not int(n, 1, Shop.QTY_MAX) then return nil, "count" end
+	local s = db(false)
+	local _, e = find(s and s.list or {}, recipe)
+	if not e then return self:Add(recipe, n, line) end
+	if ns.Reagents then ns.Reagents:Ensure(recipe) end
+	if e.n < n then
+		e.n = n
+		touched(s)
+	end
 	return e
 end
 

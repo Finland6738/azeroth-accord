@@ -289,6 +289,16 @@ Tutto secondo [ui-style §9](ui-style.md#9-le-regole-di-material-3-adr-0027) (Ma
 - **Missing to the shopping list** (§7.4): tonale, nel tratto e in fondo per tutto il percorso. La pagina non ha un pulsante pieno.
 - Le professioni di raccolta e le altre di §5 mostrano qui le loro parti (§8).
 
+**Come è fatta in M17.4** (`UI/Levelling.lua`, vista `levelling`, pagina 26 di Professioni).
+
+- I tratti sono una tabella con l'intestazione e **nessuna colonna che si ordina**; la tabella dei materiali del tratto aperto si ordina (§9.9, `char.ui.tableSort["levelling.materials"]`), come quella delle altre ricette. Il tratto aperto sta sotto l'elenco, con il suo titolo, *Missing to the shopping list* e *Other recipes (N)*; segue il livello finché il giocatore non ne apre un altro.
+- I posseduti di ogni tratto sono i conteggi **interi** di `Inventory:Count` (criterio di M17.4), non ciò che resta dopo i tratti prima: il tooltip dice quanti ne usano i tratti tra l'attuale e quello aperto.
+- *Whole route to the shopping list* somma le creazioni di una ricetta presente in più tratti; `Shopping:AddAtLeast` tiene il numero più grande, così due clic non raddoppiano.
+- *Other recipes*: le ricette viste nella finestra, non imparate, non d'allenatore, insegnate da un oggetto, con le soglie nell'intervallo del tratto; si dice solo il tipo di provenienza (*Vendor*, *Drop*, *World drop*, *Quest*). **I luoghi** (§4.3) arrivano con i nomi delle zone di M17.6.
+- Una professione **non imparata** ha un percorso di anteprima dal livello 1 con il primo rango (`route.preview`): solo le ricette d'allenatore viste su questo computer.
+- La demo (§10) mette Leatherworking 87 con soglie, materiali e ricette inventati; `Compat.Skill` è nell'overlay.
+- Le icone sono quelle già nell'atlante (`menu_book` per un rango da imparare) e quelle del gioco per ricette e oggetti: nessuna nuova. I colori sono i token `prof-*`, con i valori dei `quest-*`.
+
 ### 7.2 Il tracker (M17.5)
 
 Un piccolo **side sheet** di M3 staccato, mobile, che si mostra a `TRADE_SKILL_SHOW` per una professione **propria** del personaggio (non la finestra di un altro giocatore né quella di un PNG, `IsNPCCrafting`) e si nasconde a `TRADE_SKILL_CLOSE`; con *Keep the tracker visible* resta anche a finestra chiusa (per raccogliere i materiali). Si mostra anche se la finestra di Accord non è mai stata aperta nella sessione (PRF-07).

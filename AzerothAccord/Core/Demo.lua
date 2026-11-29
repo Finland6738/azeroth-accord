@@ -100,6 +100,14 @@ local function buildOverlay(data)
 			MemberInfo = no, GuildMembers = no,
 			SendBattleTagFriendRequest = function() return MISSING end,
 		},
+		Skill = {
+			-- the invented character's professions (M17.4, SPEC-21 §10)
+			Lines = function()
+				local out = {}
+				for i, line in ipairs(data.levelling and data.levelling.skills or {}) do out[i] = copyRow(line) end
+				return out
+			end,
+		},
 		TradeSkill = {
 			GuildRecipesEnabled = no,
 			QueryGuildMemberRecipes = function() return MISSING end,
@@ -183,15 +191,23 @@ local function fill(data, account, char)
 		account.shopping = data.shopping             -- the shopping list and an invented inventory (M13.4), in the copy only
 		local C, inv = compat(), data.inventory
 		local function at(h) return h and state.enteredAt - h * 3600 or nil end
-		local me = C.Player.GUID()
+		-- under the invented realm and character: what the overlay answers once the demo is on
+		local me = data.player.guid
 		if inv and me then
-			account.inventory = { [C.Player.RealmKey()] = {
-				[me] = { name = C.Player.FullName(), faction = C.Player.Faction(), bags = inv.me.bags, bank = inv.me.bank,
+			account.inventory = { [data.realm] = {
+				[me] = { name = data.player.name, faction = C.Player.Faction(), bags = inv.me.bags, bank = inv.me.bank,
 					mail = inv.me.mail, bagsAt = at(inv.me.hoursAgo[1]), bankAt = at(inv.me.hoursAgo[2]), mailAt = at(inv.me.hoursAgo[3]) },
 				["Player-0-0000DE01"] = { name = inv.alt.name, faction = C.Player.Faction(), bags = inv.alt.bags, bank = inv.alt.bank,
 					bagsAt = at(inv.alt.hoursAgo[1]), bankAt = at(inv.alt.hoursAgo[2]) },
 			} }
 		end
+	end
+	if data.levelling and ns.Features and ns.Features.On("professions") then   -- the levelling assistant (SPEC-21 §10)
+		local d = data.levelling
+		account.prof = { obs = d.obs }
+		account.reagents = account.reagents or {}
+		for recipe, e in pairs(d.reagents) do account.reagents[recipe] = e end
+		char.levelling = { line = d.line, learned = { [d.line] = d.learned } }
 	end
 	if data.rares and ns.Features and ns.Features.On("community") then   -- the rare sightings (SPEC-19 §9)
 		local rows = {}

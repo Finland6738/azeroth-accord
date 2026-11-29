@@ -548,9 +548,37 @@ function DemoData.Build(now)
 		D.shopping = { list = { { recipe = 3871, n = 2, line = 197 }, { recipe = 3839, n = 2, line = 197 },
 			{ recipe = 3276, n = 10, line = 129 } }, breakdown = true }
 		D.inventory = {
-			me = { bags = { [4306] = 10, [2589] = 12, [2321] = 1 }, bank = { [4305] = 1 }, mail = {}, hoursAgo = { 0, 30, 2 } },
-			alt = { name = "Demo alt", bags = { [4306] = 6 }, bank = { [2589] = 4 }, hoursAgo = { 50, 120 } },
+			me = { bags = { [4306] = 10, [2589] = 12, [2321] = 1, [2318] = 40, [2319] = 6, [2320] = 8 }, bank = { [4305] = 1 },
+				mail = {}, hoursAgo = { 0, 30, 2 } },
+			alt = { name = "Demo alt", bags = { [4306] = 6, [2319] = 14 }, bank = { [2589] = 4, [2320] = 2 }, hoursAgo = { 50, 120 } },
 		}
+
+		-- The levelling assistant (SPEC-21 §10, switch `professions`): the invented character at Leatherworking 87, what the
+		-- profession window would have shown of some recipes (grey and orange; the yellow one is estimated), their invented
+		-- materials and the ones learned. Recipe and item ids only: the names come from the game.
+		do
+			local obs, reagents = {}, {}
+			local function recipe(id, orange, grey, out, ...)
+				obs[id] = { l = 165, o = orange, grey = grey, build = "demo" }
+				reagents[id] = mats(out, ...)
+			end
+			recipe(3753, 25, 85, 4237, { 2318, 2 }, { 2320, 1 })
+			recipe(3763, 80, 130, 4246, { 2318, 6 }, { 2320, 2 })
+			recipe(2159, 85, 135, 2308, { 2318, 10 }, { 2321, 2 })
+			recipe(20648, 100, 110, 2319, { 2318, 4 })
+			recipe(2165, 100, 130, 2313, { 2319, 4 }, { 2320, 1 })
+			recipe(7135, 115, 165, 5961, { 2319, 12 }, { 2321, 1 })
+			recipe(20649, 150, 160, 4234, { 2319, 5 })
+			recipe(3780, 150, 190, 4265, { 4234, 5 }, { 2321, 1 })
+			recipe(3760, 150, 200, 3719, { 4234, 5 }, { 2321, 2 })
+			recipe(10482, 200, 240, 8172, { 4304, 1 }, { 4289, 1 })
+			recipe(10507, 205, 245, 8173, { 4304, 5 }, { 4291, 1 })
+			-- to buy or loot: shown as "Other recipes", never in the route
+			recipe(3762, 100, 150, 4244, { 2319, 4 }, { 4289, 1 })
+			recipe(9072, 120, 165, 7284, { 2319, 8 }, { 2321, 2 })
+			D.levelling = { line = 165, skills = { { skillID = 165, name = "Leatherworking", rank = 87, maxRank = 150 } },
+				learned = { 2159, 3753, 3763, 20648 }, obs = obs, reagents = reagents }
+		end
 
 		-- Three wishlists (SPEC-17 §11): the player's and two members'.
 		local wish = {}

@@ -109,6 +109,21 @@ I **prezzi d'asta** sono di Accord, senza nessun altro addon:
 
 Nulla della lista o dei tuoi conteggi lascia il tuo computer finché non premi uno di quei due pulsanti, e anche allora solo ciò che manca. Accord non compra, non spedisce e non sposta nulla. Se una riga dice che i materiali di alcune ricette sono sconosciuti, apri una volta quella professione con un personaggio di questo computer.
 
+## Livellamento
+
+> **In preparazione per la `v0.17.0`**: la pagina è spenta finché l'assistente delle professioni non è completo. Nulla è stato verificato nel gioco vero.
+
+**Professioni**, pagina **Livellamento** (`/accord level`, oppure `/accord level sartoria` per una professione, con il nome nella lingua del gioco), mostra come portare una professione di creazione a 300. Scegli la professione nel menu: prima le tue con il livello, poi le altre.
+
+- Il **percorso** è un elenco di tratti in ordine: l'intervallo di livello, la ricetta nel colore che ha all'inizio del tratto (con la parola; *stimata* finché il gioco non ne ha mostrato tutti i colori), circa quante creazioni, il costo e *Allenatore* con il prezzo se devi ancora impararla. Tra due gradi un tratto dice di imparare il successivo. Il **tratto attuale** è aperto e passa avanti da solo quando il livello sale; clicca un altro tratto per guardarlo.
+- Ogni materiale del tratto aperto ha la barra **posseduti / necessari**, quanti ne **mancano**, il conteggio della **banca di gilda** in una colonna a parte e il [prezzo d'asta](#la-lista-della-spesa) di Accord. *Posseduti* è ciò che conta la lista della spesa: borse, banca e posta tue, e gli alt. La banca di gilda non si somma mai. Il puntatore su una riga dice dove sono le cose e se i tratti prima ne usano una parte.
+- **Più economico** usa prima ciò che hai, poi i materiali meno cari ai tuoi prezzi d'asta; senza prezzi, le creazioni sono il più poche possibile. **Meno creazioni** ignora il costo. I filtri **Conta gli alt**, **Conta la posta**, **Includi ricette d'allenatore**, **Scomponi i materiali intermedi** (l'interruttore della lista della spesa) e, per Cucina, **Pesca + Cucina** (solo pesci che puoi pescare, che non costano) cambiano il percorso.
+- **Mancanti nella lista della spesa** mette la ricetta del tratto aperto nella [lista della spesa](#la-lista-della-spesa) con le sue creazioni; **Tutto il percorso nella lista della spesa** lo fa per tutti i tratti che restano. Una ricetta già in lista tiene il numero più grande. Da lì puoi chiedere alla gilda o alla banca.
+- **Altre ricette** elenca le ricette di quell'intervallo da comprare, trovare o avere da una missione, con la provenienza; il percorso non le usa mai.
+- Apri una volta la finestra della professione perché Accord ne conosca ricette e colori. Una professione non imparata mostra un'anteprima dal livello 1 con le ricette d'allenatore viste su questo computer. La raccolta e le altre abilità avranno le loro pagine in un passo successivo.
+
+Il percorso si calcola sul tuo computer e non se ne manda nulla. Da questa pagina Accord non compra, non impara e non crea niente.
+
 ## Bacheca compro/vendo
 
 > **Novità della `v0.13.0`**. Nulla è stato verificato nel gioco vero.

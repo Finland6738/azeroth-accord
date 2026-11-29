@@ -72,6 +72,10 @@ Le tue **aste** (l'oggetto, quanti, la partenza, il rilancio minimo, la fine, la
 
 La tua **lista della spesa** e i **conteggi** di borse, banca e posta (e quelli dei tuoi alt, letti quando ognuno gioca su questo computer) restano **solo su questo computer**: non si mandano mai, non entrano in un backup né in un'esportazione, e *Cancella i dati della gilda* non li tocca. Solo **Chiedi alla gilda** (i materiali mancanti, nella tua lista dei desideri) e **Chiedi alla banca** (una richiesta alla banca con un materiale mancante) fanno uscire qualcosa, e solo ciò che manca. I **prezzi d'asta** sono di Accord: letti dalla casa d'aste del gioco quando premi **Scansiona l'asta** (e dai risultati che sfogli lì), tenuti **solo su questo computer**, per ogni reame e fazione, ognuno con l'ora in cui è stato visto. Non si mandano mai, non entrano in un backup né in un'esportazione, e la gilda non li vede. Accord non ha bisogno di nessun altro addon per averli, e non compra, non offre e non mette mai nulla all'asta.
 
+## Livellare una professione
+
+In preparazione per la `v0.17.0` (spento fino ad allora). Il percorso della pagina **Livellamento**, ciò che Accord ha visto dei colori delle tue ricette e le scelte della pagina restano **solo su questo computer**: non se ne manda nulla. Solo i due pulsanti della lista della spesa, *Chiedi alla gilda* e *Chiedi alla banca*, fanno uscire i materiali mancanti, come sopra.
+
 ## La storia della gilda
 
 Dalla `v0.15.0`, accesa finché tu o gli ufficiali non la spegnete: quando un boss di raid o del mondo cade per mano di un gruppo di gilda, quando il primo personaggio del tuo account arriva al livello massimo, quando sei il primo al massimo di una professione o ottieni un traguardo del gioco che la gilda non ha ancora, una voce con che cosa è successo, il giorno e **i nomi dei personaggi di gilda presenti** va a tutta la gilda. Mai dove eri. Gli ufficiali aggiungono e nascondono voci ([[Storia della gilda|Guild-Legacy-it]]).

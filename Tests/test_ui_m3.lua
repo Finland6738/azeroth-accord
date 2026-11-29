@@ -39,7 +39,7 @@ describe("every view follows ui-style §9", function()
 	before_boot(function(M)
 		M.features = { season = true, raid = true, actions = true, groups = true, census = true, recruit = true, econ = true,
 			bulletin = true, community = true,
-			quests = true }
+			quests = true, professions = true }
 	end)
 
 	local function demo()
@@ -146,6 +146,7 @@ describe("every view follows ui-style §9", function()
 			shopGuild = function() local d = A().ShoppingView:BuildGuildDialog() d:Open() return d end,
 			shopBank = function() A().ShoppingView:BankList() return A().ShoppingView.bankDialog end,
 			shopClear = function() return A().ShoppingView:ConfirmClear() end,
+			levelOther = function() A().LevellingView:Open() Mock.Advance(2) return A().LevellingView:ShowOther() end,
 			announce = function() return A().NewsView:OpenNew() end,
 			bounty = function() return A().BingoView:OpenNew() end,
 			quizDecks = function() return A().QuizView:OpenDecks() end,

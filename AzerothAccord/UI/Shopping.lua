@@ -85,15 +85,16 @@ local function charName(guid)
 	return "?"
 end
 
--- The tooltip of a material: every part with its age, the alts, the guild bank, the price, the alternatives.
-function View.MaterialTip(r)
+-- The tooltip of a material: every part with its age, the alts, the guild bank, the price, the alternatives. `opts`
+-- says whether the mail is counted (default: the shopping list's options; the levelling page gives its own).
+function View.MaterialTip(r, opts)
 	local c = r.count or {}
 	local ages = c.ages or {}
 	local out = { escape(r.name) }
 	out[#out + 1] = { text = L["SHOP_TIP_NEED"]:format(r.need, r.owned), token = "text-2" }
 	local parts = { part(L["SHOP_BAGS"], c.bags or 0, ages.bags, ages.bags == nil),
 		part(L["SHOP_BANK"], c.bank or 0, ages.bank, ages.bank == nil) }
-	local opts = S():Options()
+	opts = opts or S():Options()
 	if opts.mail and ns.Inventory and ns.Inventory.READ_MAIL then parts[#parts + 1] = part(L["SHOP_MAIL"], c.mail or 0, ages.mail, ages.mail == nil) end
 	if (c.account or 0) > 0 then parts[#parts + 1] = L["SHOP_PART"]:format(L["SHOP_ACCOUNT_BANK"], c.account) end
 	out[#out + 1] = { text = table.concat(parts, ", "), token = "text-3" }

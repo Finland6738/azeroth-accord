@@ -46,7 +46,7 @@ Config.LIMITS = {
 -- has pages (M13.7: "officers:queue", "settings:about").
 Config.VIEWS = { "actions", "roster", "professions", "reputation", "bank", "market", "groups", "season", "events", "availability", "raid",
 	"handbook", "addons", "settings", "officers", "mentors", "orders", "shopping", "rallies",
-	"goals", "news", "motd", "polls", "kudos", "rares", "legacy", "bingo", "quiz", "santa", "builds", "quests" }
+	"goals", "news", "motd", "polls", "kudos", "rares", "legacy", "bingo", "quiz", "santa", "builds", "quests", "levelling" }
 
 -- The personal look of the panel (docs/specs/ui-style.md §2), saved per account: UI/Theme.lua reads them.
 Config.THEMES = { "nebula", "aurora", "accord" }
@@ -163,7 +163,7 @@ Config.rules = {
 	["char.outbox"] = { type = "table" },
 	["char.groups"] = { type = "table" },
 	["char.recipeReminder"] = { type = "table", optional = true },   -- [skill line] = true: reminder closed (Data/RecipeScan.lua)
-	["char.levelling"] = { type = "table", optional = true },   -- the learned recipes and the route's options (Data/ProfRoute.lua, M17)
+	["char.levelling"] = { type = "table", optional = true },   -- the learned recipes, the route's options and the profession shown (M17)
 	-- the Quests page (M16.4, SPEC-20 §8.3): the search, the filter chips and the sort (Data/Quests.lua)
 	["char.questView"] = { type = "table", optional = true, validate = function(v)
 		for key, value in pairs(v) do

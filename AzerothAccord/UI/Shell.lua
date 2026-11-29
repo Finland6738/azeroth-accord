@@ -62,7 +62,7 @@ Shell.VIEW_DEST = {
 	roster = "guild", reputation = "guild", mentors = "guild", addons = "guild",
 	season = "raid", events = "raid", raid = "raid", availability = "raid",
 	groups = "groups", quests = "groups", rallies = "groups",
-	professions = "professions", orders = "professions", shopping = "professions",
+	professions = "professions", orders = "professions", shopping = "professions", levelling = "professions",
 	bank = "economy", market = "economy", goals = "economy",
 	handbook = "community", polls = "community", kudos = "community", rares = "community", legacy = "community",
 	bingo = "community", quiz = "community", santa = "community", builds = "community",

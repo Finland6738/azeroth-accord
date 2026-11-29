@@ -109,6 +109,21 @@ Accord adds up the materials the game gives for those recipes, one row per mater
 
 Nothing of the list or of your counts leaves your computer until you press one of those two buttons, and then only what is missing. Accord never buys, mails or moves anything. If a line says the materials of some recipes are unknown, open that profession once with any character of this computer.
 
+## Levelling
+
+> **In preparation for `v0.17.0`**: the page is switched off until the professions assistant is complete. Nothing of it has been checked in the real game.
+
+**Professions**, page **Levelling** (`/accord level`, or `/accord level tailoring` for one profession), shows how to take a crafting profession to 300. Pick the profession in the menu: yours come first with their level, the others after.
+
+- The **route** is a list of steps in order: the skill range, the recipe in the colour it has at the start of the step (with the word; *estimated* until the game has shown all its colours), about how many crafts, the cost, and *Trainer* with the price when you still have to learn it. Between two ranks a step says to train the next one. The **current step** is open and moves on by itself when your skill rises; click another step to look at it.
+- Each material of the open step has a bar of **owned / needed**, what is **missing**, the **guild bank**'s count in its own column and Accord's [auction price](#shopping-list). *Owned* is what the shopping list counts: your bags, bank and mail, and your alts. The guild bank is never added to it. Point at a row to see where things are, and whether earlier steps use some of them first.
+- **Cheapest** uses what you own first, then the cheapest materials by your own auction prices; without prices, the fewest crafts. **Fewest crafts** ignores the cost. The chips **Count alts**, **Count mail**, **Include trainer recipes**, **Break down intermediate materials** (the shopping list's switch) and, for Cooking, **Fishing + Cooking** (only fish you can catch; they cost nothing) change the route.
+- **Missing to the shopping list** puts the open step's recipe in the [shopping list](#shopping-list) with its crafts; **Whole route to the shopping list** does it for every step left. A recipe already listed keeps the larger number. From there you can *Ask the guild* or *Ask the bank*.
+- **Other recipes** lists recipes of that range that you would have to buy, loot or get from a quest, with where they come from; the route never takes them.
+- Open the profession's window once so Accord learns its recipes and colours. A profession you have not learned shows a preview from skill 1 with the trainer recipes seen on this computer. Gathering and the other skills get their pages in a later step.
+
+The route is computed on your computer and nothing of it is sent. Accord never buys, learns or crafts anything from this page.
+
 ## Buy and sell board
 
 > **New in `v0.13.0`**. Nothing of it has been checked in the real game.

@@ -84,7 +84,9 @@ After an analysis of OneForAll (a WoW Forever addon), the owner decided:
   - prices from Accord's own auction prices (`Data/Prices.lua`: the player's auction house scan and what they browse, SPEC-17 §5.7, SPEC-10 Q76), never from another addon;
   - **Missing to the shopping list**.
 - Done when:
-  - [ ] Each step shows owned/needed that matches the counts of M13.4; the missing materials reach the shopping list.
+  - [x] Each step shows owned/needed that matches the counts of M13.4; the missing materials reach the shopping list.
+
+  Done on 2026-11-29: `UI/Levelling.lua` (view `levelling`, `/accord level`), `Shopping:AddAtLeast` for the hand-off, a preview route for a profession not learned, the demo's Leatherworking 87; tested in `Tests/test_levelling.lua`. The places (zone names) of a recipe's sources come with the zone names of M17.6. Not checked in the real client.
 
 ## M17.5 — Tracker and "Create"
 - Branch: `step/m17-5-tracker`

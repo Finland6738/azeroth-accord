@@ -1057,6 +1057,21 @@ function Skill.Lines()
 end
 
 ---------------------------------------------------------------------------------------------------------------------
+-- Map (M17.4, SPEC-21 §4.6): the names of the places the profession tables know by id
+---------------------------------------------------------------------------------------------------------------------
+local Map = {}
+Compat.Map = Map
+
+-- The name of an area in the client's language (C_Map.GetAreaInfo, in the Forever dump; [verify] that the ids are those
+-- of the tables, R38), or nil.
+function Map.AreaName(areaID)
+	if not num(areaID) then return nil end
+	local name = str((first("C_Map.GetAreaInfo", areaID)))
+	if name == "" then return nil end
+	return name
+end
+
+---------------------------------------------------------------------------------------------------------------------
 -- Spells: the name, icon and link of a recipe (the recipe ids are spell ids)
 ---------------------------------------------------------------------------------------------------------------------
 local Spell = {}
@@ -2290,7 +2305,8 @@ end
 -- { Guild = { InGuild = fn, ... }, Player = { ... }, Club = { ... }, TradeSkill = { ... }, Bank = { ... }, Group = { ... },
 -- Chat = { ... } }. Only the functions that already exist in those tables can be replaced (a typo is refused, nothing is
 -- half applied); the capabilities (Compat:Feature) do not change. Only Core/Demo.lua uses this.
-local OVERLAY_GROUPS = { Guild = Guild, Player = Player, Club = Club, TradeSkill = TradeSkill, Bank = Bank, Group = Group, Chat = Chat }
+local OVERLAY_GROUPS = { Guild = Guild, Player = Player, Club = Club, TradeSkill = TradeSkill, Bank = Bank, Group = Group, Chat = Chat,
+	Skill = Skill }
 
 function Compat:SetOverlay(overlay)
 	if type(overlay) ~= "table" then return false, "overlay" end

@@ -155,6 +155,7 @@ UI\Orders.lua
 UI\Wishlist.lua
 UI\Demand.lua
 UI\Shopping.lua
+UI\Levelling.lua
 UI\Board.lua
 UI\Auctions.lua
 UI\Goals.lua

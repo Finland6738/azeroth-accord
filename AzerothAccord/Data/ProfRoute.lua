@@ -33,6 +33,7 @@
 --   Route:ComputeNow(line)     computes at once (tests, /accord debug); Route:Request(line, done) in the background,
 --                              CHUNK points a frame, never in combat
 --   Route:Get(line)            the route held (nil until asked once); a stale one starts a new computation
+--   Route:Held(line)           the route held, as it is (the levelling page; the changes are computed by themselves)
 --   Route:Current(line)        the step that holds the character's level now, its index and the route
 --   Route.Best(list, criterion)  pure; Route:BestNow(line) "best recipe now" from the colours of the open window
 --   Route:Options() / :SetOption(key, value)   char.levelling.options: criterion, alts, mail, trainer, fishing
@@ -41,6 +42,8 @@
 -- to be open (PRF-07). Nothing of the route is saved or sent (PRF-06).
 -- Switch: Core/Features.lua "professions". Bus: PROF_ROUTE_CHANGED(skillLine): "stale" when the inputs changed,
 -- "done" when a computation ended.
+-- A profession the character has not learned gets a preview route (M17.4, SPEC-21 §5): from level 1 with the first
+-- rank, with the trainer recipes an alt's window showed; route.preview says so, and Route:Current answers nothing.
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local Route = {}
@@ -343,14 +346,16 @@ function Route:Inputs(line, opts)
 	local PS, T, R = ns.ProfSkills, ns.SkillThresholds, ns.Reagents
 	if ns.ProfSkills.Kind(line) ~= "craft" then return nil, "kind" end
 	local skill = PS:Get(line)
-	if not skill then return nil, "skill" end
+	local preview = not skill
+	if preview then skill = { rank = 1, maxRank = 75 } end
 	opts = opts or self:Options()
 	local fishing = opts.fishing and line == PS.COOKING
 	local fishSkill = fishing and PS:Get(PS.FISHING)
 	if fishing and not fishSkill then return nil, "fishing" end
 	local PD = ns.ProfData
 	local ids, isLearned = {}, {}
-	for _, id in ipairs(T:Learned(line)) do ids[#ids + 1] = id isLearned[id] = true end
+	-- a preview: nothing is learned (a list held from a dropped profession does not count)
+	for _, id in ipairs(not preview and T:Learned(line) or {}) do ids[#ids + 1] = id isLearned[id] = true end
 	if opts.trainer then
 		for _, id in ipairs(T:Seen(line)) do
 			local tr = not isLearned[id] and PD.TrainerRecipe(id)
@@ -407,14 +412,15 @@ function Route:Inputs(line, opts)
 	end
 	return { line = line, rank = skill.rank, maxRank = skill.maxRank, target = Route.TARGET,
 		level = compat().Player.Level(), criterion = opts.criterion, candidates = candidates, owned = owned,
-		price = makePrice(line, opts.breakdown), ranks = ranks, left = left, fishing = fishing or nil }
+		price = makePrice(line, opts.breakdown), ranks = ranks, left = left, fishing = fishing or nil,
+		preview = preview or nil }
 end
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Computing and holding
 ---------------------------------------------------------------------------------------------------------------------
 local function finish(line, input, route, done)
-	route.line, route.left, route.fishing = line, input.left, input.fishing
+	route.line, route.left, route.fishing, route.preview = line, input.left, input.fishing, input.preview
 	route.at, route.stale = compat().ServerTime(), false
 	state.routes[line] = route
 	state.stats.computed = state.stats.computed + 1
@@ -486,6 +492,12 @@ function Route:Get(line)
 	local route = state.routes[line]
 	if (not route or route.stale) and not state.running[line] then self:Request(line) end
 	return route
+end
+
+-- The route held for a line, as it is: nothing is computed.
+function Route:Held(line)
+	if not Route.Enabled() then return nil end
+	return state.routes[line]
 end
 
 -- The current step: the one that holds the character's level now (from ProfSkills, so a skill-up moves it at once,
@@ -579,6 +591,7 @@ if ns.addon then
 			ns.Bus:On(event, function() Route:Changed() end)
 		end
 		ns.Bus:On("SHOPPING_CHANGED", function() Route:Changed() end)   -- the breakdown switch is the shopping list's
+		ns.Bus:On("DEMO_CHANGED", function() Route:Reset() end)   -- no route of one world is shown in the other
 	end
 	if ns.OnEnable then
 		ns.OnEnable(function()

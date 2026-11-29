@@ -60,6 +60,8 @@ ACC.commands = {
 	{ name = "goals", feature = "econ", help = L["HELP_GOALS"], handler = viewCommand("goals") },
 	{ name = "shopping", feature = "econ", help = L["HELP_SHOPPING"],
 		handler = function() if ns.ShoppingView then ns.ShoppingView:Open() end end },
+	{ name = "level", feature = "professions", help = L["HELP_LEVEL"],
+		handler = function(self, input) if ns.LevellingView then ns.LevellingView.Command(input) end end },
 	{ name = "groups", feature = "groups", help = L["HELP_GROUPS"], handler = viewCommand("groups") },
 	{ name = "quests", feature = "quests", help = L["HELP_QUESTS"],
 		handler = function(self, input) if ns.QuestsView then ns.QuestsView.Command(input) end end },

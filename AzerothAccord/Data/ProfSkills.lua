@@ -113,6 +113,8 @@ if ns.addon then
 	for _, event in ipairs(PS.EVENTS) do
 		pcall(PS.RegisterEvent, PS, event, function() PS:Read() end)
 	end
+	-- demo mode answers from the invented character, and the exit from the real one again
+	if ns.Bus then ns.Bus:On("DEMO_CHANGED", function() PS:Read() end) end
 	if ns.OnEnable then
 		ns.OnEnable(function()
 			if PS.Enabled() then

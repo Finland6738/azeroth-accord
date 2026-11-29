@@ -603,6 +603,10 @@ Model.Add("shopping", { feature = "econ", title = "SHARE_SHOPPING", to = "SHARE_
 Model.Add("prices", { feature = "econ", title = "SHARE_PRICES", to = "SHARE_TO_LOCAL", when = "SHARE_WHEN_NEVER",
 	build = function() return { L["SHARE_PRICES_TEXT"] }, {} end })
 
+-- the levelling route, what was seen of recipes and the choices of its page (M17.4, SPEC-21 §9): they stay here
+Model.Add("levelling", { feature = "professions", title = "SHARE_LEVELLING", to = "SHARE_TO_LOCAL", when = "SHARE_WHEN_NEVER",
+	build = function() return { L["SHARE_LEVELLING_TEXT"] }, {} end })
+
 -- the announcements this character wrote (M14.2, SPEC-18 §8), for the writers of the board
 builders.news = function(guid)
 	local lines, recs = {}, own("news", guid)

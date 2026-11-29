@@ -30,7 +30,9 @@ Theme.TOKENS = { "bg", "surface-1", "surface-2", "surface-3", "raised", "border-
 	-- the colour roles Accord adds for Material 3 (docs/specs/ui-style.md §9.1, M12.6)
 	"secondary-container", "on-secondary-container", "inverse-surface", "inverse-on-surface", "on-error",
 	-- the colours of a quest's level (M16.4, SPEC-20 §7)
-	"quest-gray", "quest-green", "quest-yellow", "quest-orange", "quest-red" }
+	"quest-gray", "quest-green", "quest-yellow", "quest-orange", "quest-red",
+	-- the colours of a recipe's difficulty (M17.4, SPEC-21 §10), the same values as the quest levels
+	"prof-gray", "prof-green", "prof-yellow", "prof-orange" }
 
 local function lightBorders(r, g, b) return rgba(r, g, b, .07), rgba(r, g, b, .13), rgba(r, g, b, .24) end
 
@@ -51,6 +53,8 @@ Theme.themes = {
 		["inverse-surface"] = hex("#E9E2F0"), ["inverse-on-surface"] = hex("#251B30"), ["on-error"] = hex("#3D0509"),
 		["quest-gray"] = hex("#A59BB4"), ["quest-green"] = hex("#4FD08F"), ["quest-yellow"] = hex("#F7E34F"),
 		["quest-orange"] = hex("#FF9A3D"), ["quest-red"] = hex("#FF737A"),
+		["prof-gray"] = hex("#A59BB4"), ["prof-green"] = hex("#4FD08F"), ["prof-yellow"] = hex("#F7E34F"),
+		["prof-orange"] = hex("#FF9A3D"),
 	},
 	aurora = {
 		name = "Aurora", dark = false,
@@ -67,6 +71,8 @@ Theme.themes = {
 		["inverse-surface"] = hex("#24303D"), ["inverse-on-surface"] = hex("#EEF3F7"), ["on-error"] = hex("#FFFFFF"),
 		["quest-gray"] = hex("#4F5D6B"), ["quest-green"] = hex("#146440"), ["quest-yellow"] = hex("#665800"),
 		["quest-orange"] = hex("#973B00"), ["quest-red"] = hex("#B01F26"),
+		["prof-gray"] = hex("#4F5D6B"), ["prof-green"] = hex("#146440"), ["prof-yellow"] = hex("#665800"),
+		["prof-orange"] = hex("#973B00"),
 	},
 	accord = {
 		name = "Accord", dark = true,
@@ -85,6 +91,8 @@ Theme.themes = {
 		["inverse-surface"] = hex("#DDEBE3"), ["inverse-on-surface"] = hex("#10292A"), ["on-error"] = hex("#3D0702"),
 		["quest-gray"] = hex("#9DB8AD"), ["quest-green"] = hex("#62D694"), ["quest-yellow"] = hex("#F7E34F"),
 		["quest-orange"] = hex("#FF9A3D"), ["quest-red"] = hex("#FF9189"),
+		["prof-gray"] = hex("#9DB8AD"), ["prof-green"] = hex("#62D694"), ["prof-yellow"] = hex("#F7E34F"),
+		["prof-orange"] = hex("#FF9A3D"),
 	},
 }
 do
