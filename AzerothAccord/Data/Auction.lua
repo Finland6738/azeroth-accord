@@ -1,5 +1,5 @@
 -- Auction: the guild auctions, peer to peer, part of the board (M13.10; SPEC-17 §9, AUC-01..AUC-05; SPEC-10 Q49, Q64,
--- Q65; ADR 0028). Lua 5.1.
+-- Q78; ADR 0028). Lua 5.1.
 --
 -- No host: every client computes the same winner from the same bids, and the seller need not be online. The set
 -- `auction` is an ordinary set of the guild (GUILD) with a summary kind of its own (`au` in HELLO and DIGEST, `aub` in
@@ -22,7 +22,7 @@
 --   skew     a bid heard first hand on GUILD (the bidder's own live broadcast) with `at` more than SKEW seconds before its
 --            arrival counts at its arrival; one more than SKEW seconds in the future is refused ("future"). A bid that
 --            came in a whisper or from a relay (a catch-up after a login) keeps its `at`: a client that was away cannot tell
---            a late copy from a late bid (SPEC-10 Q65);
+--            a late copy from a late bid (SPEC-10 Q78);
 --   settle   for SETTLE seconds after `ends` the auction is "closing" and takes the bids still in flight; then every client
 --            that held the auction by then freezes the winner it computed (GuildKey:Data().econ.auc.frozen);
 --   seller   from the seller's Sold to <name> (or Not sold) record on, every client shows the seller's winner. The deal is

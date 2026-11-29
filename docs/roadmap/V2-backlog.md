@@ -30,6 +30,11 @@ Ideas not yet planned, and what stays out of the addon. Every idea of the first 
 | Guild members on the world map, only for who switches it on (seen in OneForAll, 2026-11-28) | It conflicts with "exact positions of players" below: only the owner can change that rule |
 | Sharing a settings profile with another member, who confirms it (seen in OneForAll, 2026-11-28) | Small; a candidate after `v1.0.0` |
 | Guild Games, such as Death Roll or Tic Tac Toe (seen in OneForAll, 2026-11-28) | Later. Only without stakes: "gambling and gold stakes" stay out |
+| The guild bank sent on request: tab times at login, a tab only to who asks (seen in DataStore, 2026-11-28) | To measure against the current sync (SPEC-08) before deciding |
+| Mail sent to a guildmate's alt counted as incoming before they open the mailbox (seen in DataStore, 2026-11-28) | Small; after M19 |
+| The cost of a craft from its materials' prices, shown in orders and on the board (seen in TradeSkillMaster, 2026-11-28) | After M19 |
+| Where to get each missing material: which character, the guild bank, a vendor (seen in TradeSkillMaster, 2026-11-28) | After M19, with M17's data |
+| A personal gold ledger per character (seen in TradeSkillMaster, 2026-11-28) | Low priority |
 
 ## Out of scope
 
