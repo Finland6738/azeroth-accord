@@ -596,7 +596,7 @@ describe("What I share: the panel shows the records last sent", function()
 		end
 		deepEq(ids, { "accounts", "contacts", "recipes", "addons", "coplay", "bank", "bankreq", "likes", "hello", "absence",
 			"welcome", "season", "raidev", "avail", "rally", "mentor", "orders", "wish", "board", "auction", "inventory", "shopping", "prices",
-			"motd", "ballots", "kudos", "kudosgot", "rares", "legacy", "bingo", "quiz", "santa" })
+			"motd", "ballots", "kudos", "kudosgot", "rares", "legacy", "bingo", "quiz", "santa", "quests" })
 		truthy(row("contacts").always)
 	end)
 
@@ -746,6 +746,7 @@ describe("What I share: the co-play switch", function()
 			if r.id == "addons" then eq(r.switch, "shareAddons")
 			elseif r.id == "avail" then eq(r.switch, "shareAvailability")
 			elseif r.id == "mentor" then eq(r.switch, "mentorOffer")
+			elseif r.id == "quests" then eq(r.switch, "shareQuests")
 			elseif r.id ~= "coplay" then isNil(r.switch) end
 		end
 	end)

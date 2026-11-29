@@ -2,7 +2,7 @@
 
 *English: [[Quests|Quests]]*
 
-> **In arrivo con la `v0.16.0`**: fino ad allora la pagina è spenta. Nulla di ciò che c'è qui è stato provato nel gioco vero.
+> **Novità della `v0.16.0`**. Nulla di ciò che c'è qui è stato provato nel gioco vero.
 
 La pagina **Missioni** elenca le missioni nei diari dei compagni di gilda con Accord, **online e offline**, una riga per missione. Si apre con l'icona **Gruppi** della barra e la scheda **Missioni**, oppure con `/accord quests`. Un testo dopo il comando lo cerca: `/accord quests miniere`.
 

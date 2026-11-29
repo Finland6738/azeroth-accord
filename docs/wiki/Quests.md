@@ -2,7 +2,7 @@
 
 *Italiano: [[Missioni|Quests-it]]*
 
-> **Coming in `v0.16.0`**: the page is switched off until then. Nothing on it has been checked in the real game.
+> **New in `v0.16.0`**. Nothing on it has been checked in the real game.
 
 The **Quests** page lists the quests in the quest logs of your guildmates with Accord, **online and offline**, one row per quest. Open it with the **Groups** icon of the rail and the **Quests** tab, or with `/accord quests`. A text after the command searches for it: `/accord quests deadmines`.
 

@@ -38,7 +38,7 @@ A [[group|Groups]] you post (type, activity, levels, size, roles still needed, y
 
 ## Quest log
 
-> Coming in `v0.16.0`; switched off until then.
+> New in `v0.16.0`. Nothing of it has been checked in the real game.
 
 Accord shares with your guild the **quests in this character's quest log**: their number, level, suggested group, whether they are elite, daily, ready to turn in or failed, the zone heading and the title your game gives them. Never the objectives, never where you are. Everybody sees every name. A log is kept while the character is in the guild. **Share my quest log with the guild** is on by default; off, the logs of your characters are withdrawn ([[Quests|Quests]]).
 

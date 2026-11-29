@@ -184,7 +184,6 @@ describe("an Italian client", function()
 	local ME, BOB = "Player-1-0000A001", "Player-1-00000B0B"
 
 	before_boot(function(M)
-		M.features = { quests = true }   -- off until M16.6
 		M.player.locale = "itIT"
 		M.guild.Set{ name = "Accord", myRank = 1, members = {
 			{ name = "Bob", level = 60, class = "MAGE", rank = 3, guid = BOB, professions = { { name = "Alchemy", rank = 285, max = 300 } } },

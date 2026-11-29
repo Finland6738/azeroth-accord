@@ -20,7 +20,7 @@
 | Orientarmi | [[Giro dell'interfaccia|Interface-Tour-it]] |
 | Vedere cosa mi aspetta (dalla `v0.9.0`) | [[Centro azioni|Action-Center-it]] |
 | Trovare o pubblicare un gruppo di gilda (dalla `v0.9.0`) | [[Gruppi|Groups-it]] |
-| Vedere le missioni dei compagni (in arrivo con la `v0.16.0`) | [[Missioni|Quests-it]] |
+| Vedere le missioni dei compagni (dalla `v0.16.0`) | [[Missioni|Quests-it]] |
 | Vedere quali addon usa la gilda (dalla `v0.9.0`) | [[Addon della gilda|Guild-Addons-it]] |
 | Dire che cosa gioco in questa season (dalla `v0.10.0`) | [[Roster della season|Season-Roster-it]] |
 | Iscrivermi a un evento di gilda o chiamare un raduno (dalla `v0.10.0`) | [[Eventi|Events-it]] |

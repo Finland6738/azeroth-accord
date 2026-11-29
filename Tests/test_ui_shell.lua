@@ -612,7 +612,7 @@ describe("the rail and the pages (SPEC-04 §2, ui-style.md §9.11, M13.7)", func
 		home = { "actions:inbox", "actions:notices", "news", "motd" },
 		guild = { "roster", "reputation", "mentors", "addons" },
 		raid = { "season", "events", "raid", "availability" },
-		groups = { "groups:list", "groups:form", "groups:mine", "rallies" },
+		groups = { "groups:list", "groups:form", "groups:mine", "quests", "rallies" },
 		professions = { "professions", "orders", "shopping" },
 		economy = { "bank", "market", "goals" },
 		community = { "handbook", "builds", "polls", "kudos", "legacy", "bingo", "quiz" },

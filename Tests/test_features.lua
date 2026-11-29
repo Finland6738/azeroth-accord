@@ -2,7 +2,7 @@
 -- callback is registered and nothing of it is written or sent, even with FDCP loaded and a guild choice of FDCP left
 -- over from a development build. The shipped code has every milestone's switch on (M9 since M9.10, M10 since M10.10,
 -- "raid" since M11.8, "recruit" since M12.9, "econ" since M13.11,
--- "bulletin" since M14.6, "community" since M15.8): their features are there, and each switch still hides its own when a
+-- "bulletin" since M14.6, "community" since M15.8, "quests" since M16.6): their features are there, and each switch still hides its own when a
 -- test turns it off.
 local function A() return AzerothAccord end
 
@@ -409,7 +409,7 @@ end)
 
 describe("the switch groups (M9.6) is off", function()
 	before_boot(function(M)
-		M.features = { groups = false }
+		M.features = { groups = false, quests = false }   -- the quest log would send its own record meanwhile
 		M.guild.Set{ name = "Accord", myRank = 1, members = {
 			{ name = "Bob", level = 60, class = "MAGE", rank = 3, guid = BOB, online = true },
 		} }
@@ -435,7 +435,7 @@ end)
 
 describe("the switch census (M9.9) is off", function()
 	before_boot(function(M)
-		M.features = { census = false }
+		M.features = { census = false, quests = false }
 		M.guild.Set{ name = "Accord", myRank = 1, members = {
 			{ name = "Bob", level = 60, class = "MAGE", rank = 3, guid = BOB, online = true },
 		} }
@@ -550,6 +550,33 @@ describe("the switch of M15, as shipped (M15.8)", function()
 		for _, id in ipairs({ "rares", "legacy", "bingo", "bounties", "quiz", "quizResults", "santa", "builds" }) do
 			truthy(share[id], id)
 		end
+		eq(#Mock.errors, 0)
+	end)
+end)
+
+describe("the switch of M16, as shipped (M16.6)", function()
+	before_boot(withFDCP)
+
+	it("is on", function()
+		eq(A().Features.quests, true)
+		truthy(A().Features.On("quests"))
+		truthy(A().Store.IsActive("quests"))
+	end)
+
+	it("shows its command and help line, the page, the setting, the sharing row and the debug section", function()
+		Mock.Slash("/accord help")
+		contains(table.concat(Mock.PlainOutput(), "\n"), "/accord quests")
+		Mock.Slash("/accord quests")
+		eq(A().Shell.selected, "quests")
+		truthy(A().Shell.views.quests.frame:IsVisible())
+		isNil(A().Shell.views.quests.failed)
+		truthy(A().SettingsModel.Visible("shareQuests"))
+		local share = false
+		for _, section in ipairs(A().ShareModel.Describe()) do if section.id == "quests" then share = true end end
+		truthy(share, "What I share lists the quest log")
+		local titles = {}
+		for _, section in ipairs(A().Diagnostics.Collect().sections) do titles[section.title] = true end
+		truthy(titles["Quest logs"])
 		eq(#Mock.errors, 0)
 	end)
 end)

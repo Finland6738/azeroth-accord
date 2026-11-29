@@ -126,5 +126,7 @@
 
   The full release check, the full tests and `v1.0.0` moved to M17.7, then to M18.7 (2026-11-27).
 - Done when:
-  - [ ] The checklist exists.
+  - [x] The checklist exists.
   - [ ] The in-game checks pass and the owner tags `v0.16.0`.
+
+  Done in code (2026-11-29): [the M16 checklist](../checklists/M16.md); the switch `quests` is on in `Core/Features.lua`; README and wiki describe M16 as part of `v0.16.0`. The in-game checks are the owner's; they are not run.

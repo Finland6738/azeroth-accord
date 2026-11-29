@@ -89,7 +89,7 @@ Every card says **who receives** the data, **when it goes out** and **what it co
 | Recipes | each profession: name, rank and the number of recipes |
 | Time played together | the last 7 days: how many pairs and minutes per day. The pairs name your guildmates, not only you |
 | Loaded addons *(from `v0.9.0`)* | how many addons your list holds and the first five, with the switch **Share my addon list**; the list reaches the whole guild, and Accord shows who uses an addon only to officers ([[Guild addons|Guild-Addons]]) |
-| Quest log *(coming in `v0.16.0`)* | how many quests your log holds and the first five, with the switch **Share my quest log with the guild** (also in Settings; on by default; [[Quests|Quests]]) |
+| Quest log *(from `v0.16.0`)* | how many quests your log holds and the first five, with the switch **Share my quest log with the guild** (also in Settings; on by default; [[Quests|Quests]]) |
 | When you usually play *(from `v0.10.0`)* | how many hours of the week your map holds and over how many weeks, with the switch **Share when I usually play** ([[Availability|Availability]]) |
 | Rallies and answers *(from `v0.10.0`)* | your open or just ended [[rallies|Events]] and your answers; removed 10 minutes after the rally ends |
 | Guild bank snapshots | the tabs you read (name, number of items), the money and the logs |

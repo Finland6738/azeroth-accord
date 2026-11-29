@@ -19,7 +19,7 @@ Scrivili nella casella della chat. `/acc` funziona ovunque funzioni `/accord`.
 | `/accord quiz` | Apre la pagina **Quiz** di Community: il quiz in corso e i risultati (vedi [[Quiz e Secret Santa|Quiz-and-Secret-Santa-it]]) *(M15.5, dalla `v0.15.0`)* |
 | `/accord santa` | Apre la pagina **Secret Santa** di Community (vedi [[Quiz e Secret Santa|Quiz-and-Secret-Santa-it]]) *(M15.5, dalla `v0.15.0`)* |
 | `/accord groups` | Apre la vista **Gruppi**, il cercagruppi della gilda (vedi [[Gruppi|Groups-it]]) *(M9.7, dalla `v0.9.0`)* |
-| `/accord quests` | Apre la pagina **Missioni** di Gruppi: le missioni nei diari dei compagni; `/accord quests <testo>` fa la ricerca (vedi [[Missioni|Quests-it]]) *(M16.4, in arrivo con la `v0.16.0`)* |
+| `/accord quests` | Apre la pagina **Missioni** di Gruppi: le missioni nei diari dei compagni; `/accord quests <testo>` fa la ricerca (vedi [[Missioni|Quests-it]]) *(dalla `v0.16.0`)* |
 | `/accord market` | Apre la vista **Mercato** con gli ordini di crafting, la lista dei desideri, la domanda di materiali e la bacheca compro/vendo (vedi [[Professioni e ricette|Professions-and-Recipes-it]]) *(M13.2, dalla `v0.13.0`)* |
 | `/accord shopping` | Apre la tua **lista della spesa** nella vista Professioni (vedi [[Professioni e ricette|Professions-and-Recipes-it]]) *(M13.4, dalla `v0.13.0`)* |
 | `/accord goals` | Apre la pagina **Obiettivi** di Economia: i traguardi della gilda in materiali o in oro (vedi [[Banca di gilda|Guild-Bank-it]]) *(M13.9, dalla `v0.13.0`)* |

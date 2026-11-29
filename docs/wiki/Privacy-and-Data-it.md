@@ -37,7 +37,7 @@ Un [[gruppo|Groups-it]] che pubblichi (tipo, attività, livelli, posti, ruoli ce
 
 ## Diario delle missioni
 
-> In arrivo con la `v0.16.0`; fino ad allora è spento.
+> Novità della `v0.16.0`. Nulla è stato provato nel gioco vero.
 
 Accord condivide con la gilda le **missioni nel diario di questo personaggio**: numero, livello, gruppo suggerito, se sono élite, giornaliere, pronte da consegnare o fallite, l'intestazione della zona e il titolo che dà loro il tuo gioco. Mai gli obiettivi, mai dove sei. Tutti vedono ogni nome. Un diario si tiene finché il personaggio è nella gilda. **Condividi il mio diario delle missioni con la gilda** è acceso di predefinito; spento, i diari dei tuoi personaggi vengono ritirati ([[Missioni|Quests-it]]).
 

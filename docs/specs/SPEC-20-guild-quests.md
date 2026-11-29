@@ -343,6 +343,17 @@ Il carattere della chiave si conferma al passo tra quelli non usati (oggi `+ # %
 
 M16.2 misura nel simulatore (`Tests/test_sync_sim.lua`, lo scenario di M10.8: 50 client, 45 minuti, accessi e uscite) con 15 personaggi che fanno missioni, un cambio ogni 3 minuti ciascuno; e un client nuovo che riceve 100 record mentre i loro personaggi sono offline (solo l'ufficiale designato e gli account consegnano). Il test fa rispettare i limiti di [SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10), controlla che un client senza `quests` (o una `v0.15.0` finta) non riceva né mandi nulla dell'insieme oltre ai `REC` su `GUILD`, che ignora, e che i suoi riepiloghi di prima restino uguali a quelli di un client nuovo; misura il `BHELLO` di 1000 autori con tutti i riepiloghi, `qsb` compreso. I numeri misurati sostituiscono le stime di §11.1 in questa sezione.
 
+**Misura di M16.6, con l'interruttore acceso** (2026-11-29, diari del client finto **vuoti**; tra parentesi gli stessi test con `quests` spento): il limite di QST-07 è **superato** nel simulatore. Resta aperto (Q83): nessun ritmo né limite è stato cambiato.
+
+| Test | Misura | Limite |
+|---|---|---|
+| `test_sync_sim`, 50 client, media a gilda in movimento | 532 B/min (431) | 450 |
+| `test_sync_sim`, byte per accesso | 8,5 KB (9,2 KB: già oltre prima di M16) | 8 KB |
+| `test_mentors`, primo scambio, media | 669 B/min (sotto il limite) | 600 |
+| `test_recipe_sync`, accesso tardivo con 400 ricette | 8839 B (sotto il limite) | 8 KB |
+
+In più, in `test_sync_sim` due casi con pochi client falliscono solo con `quests` acceso: chi entra dopo non è allineato nei tempi attesi, e in uno il record `quests` di un autore che rientra è arrivato a un altro client solo circa 14 minuti dopo la scadenza dei 120 secondi del test. La causa non è ancora stata cercata.
+
 ## 12. Che cosa resta fuori
 
 - **Il progresso degli obiettivi** (5/8), i testi delle missioni, le ricompense: dopo M16 (proprietario).
