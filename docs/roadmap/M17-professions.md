@@ -47,7 +47,10 @@ After an analysis of OneForAll (a WoW Forever addon), the owner decided:
   - what is local and what is shared (nothing of the route is sent);
   - new SPEC-10 questions for what is still open.
 - Done when:
-  - [ ] SPEC-21 is linked from the spec index; the data sources are an answered SPEC-10 question; `tools/check_docs.py` passes.
+  - [x] SPEC-21 is linked from the spec index; `tools/check_docs.py` passes.
+  - [ ] The data sources are an answered SPEC-10 question: **open**, SPEC-10 Q87–Q94, waiting for the owner. M17.2 cannot start before.
+
+  Written in [SPEC-21](../specs/SPEC-21-professions-assistant.md) (2026-11-29). The licence check found that **neither chosen source is plain GPL-3 for the game content**: CMaNGOS Classic-DB is GPL-3.0 but its `COPYRIGHT.md` says the Blizzard content in it is *all rights reserved* (fair use), and QuestieDB has no single licence (the doubt of Q79). The yellow and green recipe thresholds are in **no open source** (Skillet-Classic's table is scraped from Wowhead): the proposal takes the grey threshold from the client, the orange one from the trainer window, recipe tooltips or Classic-DB, and the yellow one from the colours observed in game, with a cautious estimate until seen. Camping and Merchant's Favor are in no source and not in the API dump: game data only (Q94). Nothing of the route is sent (no data set, no traffic).
 
 ## M17.2 — Data tables
 - Branch: `step/m17-2-data`

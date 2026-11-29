@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Documentation
+
+- M17.1: **SPEC-21, professions assistant** ([docs/specs/SPEC-21-professions-assistant.md](docs/specs/SPEC-21-professions-assistant.md), in Italian), documentation only:
+  - a **1–300 route computed by Accord**, point by point by the expected cost per point (*Cheapest*: owned materials first, then Accord's own auction prices, else the fewest crafts; or *Fewest crafts*), with a chance per colour in one constant, training ranks and trainer recipes with their cost; **best recipe now** from the colours of the open profession window, which also correct the route;
+  - a **Levelling** page in the Professions destination with owned/needed bars from the M13.4 inventory module (the guild bank in its own column), the intermediate-materials switch and **Missing to the shopping list** (then wishlist and bank request as in M13.4); a movable **tracker** with **Create**, which crafts when the game allows it and otherwise selects the recipe;
+  - the professions list: crafting (with Fishing + Cooking), gathering (Mining with smelting, Herbalism, Skinning), Fishing, Lockpicking and the Forever skills Camping and Merchant's Favor;
+  - the `C_TradeSkillUI`, `C_SkillInfo`, trainer, `C_Map` and tooltip calls checked against the Forever API dump; the client gives no required level, no yellow or green threshold, no recipe source;
+  - **data sources and licences**, checked on their public repositories on 2026-11-29: CMaNGOS Classic-DB is GPL-3.0 but declares the Blizzard content in it *all rights reserved* (fair use); CMaNGOS core is GPL-2.0-or-later (its rules, not its code); QuestieDB has no single licence; Skillet-Classic's thresholds come from Wowhead and stay out. The proposals take only numbers and ids, never game texts, and the yellow threshold, the node levels, lockboxes and the Forever skills from what the game shows. These are SPEC-10 Q87–Q94, **open: M17.2 waits for the owner's answers**;
+  - nothing of the route is sent: no data set, no summary, no traffic; nothing depends on a view being open; no website, no copied guide, no other addon.
+  - The new code switch is `professions`, off until M17.7 and needing `econ`. SPEC-10 gains R35–R39 and Q87–Q98; SPEC-00, SPEC-02, SPEC-03, SPEC-09 and ui-style mention the new spec. No code changes.
+
 ## [0.16.0] - 2026-11-29
 
 ### Added
