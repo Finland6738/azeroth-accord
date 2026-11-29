@@ -2,7 +2,7 @@
 
 *Italiano: [[Quiz e Secret Santa|Quiz-and-Secret-Santa-it]]*
 
-> **Coming in `v0.15.0`**: written, switched off until then. Nothing has been checked in the game.
+> **New in `v0.15.0`**. Nothing of it has been checked in the real game.
 
 Two games for the guild, both run by an officer. **Points and presents are recognition only**: nothing is staked, and Accord never moves gold, items or mail.
 

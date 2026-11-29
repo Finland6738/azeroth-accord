@@ -2,7 +2,7 @@
 
 *Italiano: [[Storia della gilda|Guild-Legacy-it]]*
 
-> **Coming in `v0.15.0`**: written, switched off until then. Nothing has been checked in the game.
+> **New in `v0.15.0`**. Nothing of it has been checked in the real game.
 
 A timeline of the guild's firsts and achievements: some are recorded by themselves, the officers write the others.
 

@@ -2,7 +2,7 @@
 -- callback is registered and nothing of it is written or sent, even with FDCP loaded and a guild choice of FDCP left
 -- over from a development build. The shipped code has every milestone's switch on (M9 since M9.10, M10 since M10.10,
 -- "raid" since M11.8, "recruit" since M12.9, "econ" since M13.11,
--- "bulletin" since M14.6): their features are there, and each switch still hides its own when a
+-- "bulletin" since M14.6, "community" since M15.8): their features are there, and each switch still hides its own when a
 -- test turns it off.
 local function A() return AzerothAccord end
 
@@ -512,6 +512,43 @@ describe("the switch bulletin (M14), off", function()
 		for _, section in ipairs(A().ShareModel.Describe()) do
 			truthy(section.id ~= "news" and section.id ~= "motd" and section.id ~= "polls" and section.id ~= "ballots"
 				and section.id ~= "kudos" and section.id ~= "kudosgot", section.id)
+		end
+		eq(#Mock.errors, 0)
+	end)
+end)
+
+describe("the switch of M15, as shipped (M15.8)", function()
+	before_boot(withFDCP)
+
+	local SETS = { "community", "legacy", "bingo", "quiz", "santa", "builds" }
+	local COMMANDS = { "builds", "legacy", "bingo", "quiz", "santa" }
+
+	it("is on", function()
+		eq(A().Features.community, true)
+		truthy(A().Features.On("community"))
+		for _, set in ipairs(SETS) do truthy(A().Store.IsActive(set), set) end
+	end)
+
+	it("shows its commands and help lines, the pages, the settings page and the sharing rows", function()
+		Mock.Slash("/accord help")
+		local help = table.concat(Mock.PlainOutput(), "\n")
+		contains(help, "/accord rares")
+		for _, command in ipairs(COMMANDS) do
+			contains(help, "/accord " .. command)
+			Mock.Slash("/accord " .. command)
+			eq(A().Shell.selected, command)
+			truthy(A().Shell.views[command].frame:IsVisible(), command)
+			isNil(A().Shell.views[command].failed, command)
+		end
+		-- the sightings are the player's choice, off until switched on
+		Mock.Slash("/accord rares")
+		falsy(table.concat(Mock.PlainOutput(), "\n"):find("Unknown command", 1, true))
+		truthy(A().Shell:OpenView("settings:community"))
+		local share = {}
+		for _, section in ipairs(A().ShareModel.Describe()) do share[section.id] = true end
+		-- bounties, quiz results and builds are for who writes them: the officer of this guild
+		for _, id in ipairs({ "rares", "legacy", "bingo", "bounties", "quiz", "quizResults", "santa", "builds" }) do
+			truthy(share[id], id)
 		end
 		eq(#Mock.errors, 0)
 	end)

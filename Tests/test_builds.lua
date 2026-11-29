@@ -725,7 +725,7 @@ describe("the Builds page, an officer (BLD-01, SPEC-19 §8.7)", function()
 end)
 
 describe("the Builds page with the switch community off", function()
-	before_boot(setup(1, {}))
+	before_boot(setup(1, { community = false }))
 
 	it("is not there", function()
 		falsy(A().Shell.Visible(A().Shell.views.builds))

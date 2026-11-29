@@ -2,7 +2,7 @@
 
 *English: [[Guild builds|Guild-Builds]]*
 
-> **In arrivo con la `v0.15.0`**: scritte e spente fino ad allora. Nulla è stato verificato nel gioco.
+> **Novità della `v0.15.0`**. Nulla è stato verificato nel gioco vero.
 
 Gli ufficiali tengono una piccola raccolta di build dei talenti per la gilda: per ogni classe e spec, un elenco per contesto (**raid**, **dungeon**, **livellamento**, **PvP**), ogni build con un titolo e una nota. I membri le guardano e le copiano. **Accord non cambia mai i tuoi talenti**: li scegli tu nel gioco.
 
@@ -52,4 +52,4 @@ Per una segnalazione sugli alberi, scrivi `/accord debug talents`: mostra gli al
 
 ## Spegnerle
 
-**Impostazioni**, pagina **Community**, dalla `v0.15.0`: gli ufficiali possono spegnere le build per tutta la gilda, e ogni giocatore per sé.
+**Impostazioni**, pagina **Comunità**, dalla `v0.15.0`: gli ufficiali possono spegnere le build per tutta la gilda, e ogni giocatore per sé.

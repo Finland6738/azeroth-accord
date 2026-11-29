@@ -2,7 +2,7 @@
 
 *English: [[Quiz and Secret Santa|Quiz-and-Secret-Santa]]*
 
-> **In arrivo con la `v0.15.0`**: scritta, spenta fino ad allora. Nulla è stato verificato nel gioco.
+> **Novità della `v0.15.0`**. Nulla è stato verificato nel gioco vero.
 
 Due giochi per la gilda, condotti da un ufficiale. **Punti e regali sono solo riconoscimento**: non c'è nessuna posta in gioco e Accord non sposta mai oro, oggetti o posta.
 

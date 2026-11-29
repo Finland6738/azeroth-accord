@@ -2,7 +2,7 @@
 
 *English: [[Bingo and bounties|Bingo-and-Bounties]]*
 
-> **In arrivo con la `v0.15.0`**: scritta, spenta fino ad allora. Nulla è stato verificato nel gioco.
+> **Novità della `v0.15.0`**. Nulla è stato verificato nel gioco vero.
 
 Una scheda settimanale di obiettivi che si spunta da sola mentre giochi, e i compiti scritti dagli ufficiali. **Il premio è solo il riconoscimento**: non c'è nessuna posta in gioco e Accord non sposta mai oro né oggetti.
 

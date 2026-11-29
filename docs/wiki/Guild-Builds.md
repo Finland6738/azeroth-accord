@@ -2,7 +2,7 @@
 
 *Italiano: [[Build di gilda|Guild-Builds-it]]*
 
-> **Coming in `v0.15.0`**: written and switched off until then. Nothing has been checked in the game.
+> **New in `v0.15.0`**. Nothing of it has been checked in the real game.
 
 Officers keep a small library of talent builds for the guild: for each class and spec, one list per context (**raid**, **dungeon**, **levelling**, **PvP**), each build with a title and a note. Members look at them and copy them. **Accord never changes your talents**: you pick them yourself in the game.
 

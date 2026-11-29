@@ -2,7 +2,7 @@
 
 *English: [[Guild legacy|Guild-Legacy]]*
 
-> **In arrivo con la `v0.15.0`**: scritta, spenta fino ad allora. Nulla è stato verificato nel gioco.
+> **Novità della `v0.15.0`**. Nulla è stato verificato nel gioco vero.
 
 La cronologia dei primati e dei traguardi della gilda: alcuni si registrano da soli, gli altri li scrivono gli ufficiali.
 

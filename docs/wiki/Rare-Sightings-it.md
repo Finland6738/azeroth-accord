@@ -2,7 +2,7 @@
 
 *English: [[Rare Sightings|Rare-Sightings]]*
 
-> **In arrivo con la `v0.15.0`**: scritti, spenti fino ad allora. Nulla è stato verificato nel gioco.
+> **Novità della `v0.15.0`**. Nulla è stato verificato nel gioco vero.
 
 Quando vedi una creatura rara, Accord può avvisare i compagni di gilda che vogliono saperlo. Si **sceglie di entrare**: da spenta non mandi e non ricevi nulla.
 

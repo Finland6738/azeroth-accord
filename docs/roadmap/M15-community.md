@@ -97,5 +97,6 @@ The owner asked for them after an analysis of OneForAll, a WoW Forever addon who
 
   The full release check and `v1.0.0` moved to M16.6 (2026-11-26), then to M17.7 and M18.7 (2026-11-27).
 - Done when:
-  - [ ] The checklist exists.
+  - [x] The checklist exists.
+  - *Done in code (2026-11-29):* [the M15 checklist](../checklists/M15.md); the switch `community` is on in `Core/Features.lua`; README and wiki describe M15 as part of `v0.15.0`. The in-game checks and the tag are the owner's.
   - [ ] The in-game checks pass and the owner tags `v0.15.0`.

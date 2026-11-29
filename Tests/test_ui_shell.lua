@@ -615,8 +615,8 @@ describe("the rail and the pages (SPEC-04 §2, ui-style.md §9.11, M13.7)", func
 		groups = { "groups:list", "groups:form", "groups:mine", "rallies" },
 		professions = { "professions", "orders", "shopping" },
 		economy = { "bank", "market", "goals" },
-		community = { "handbook", "polls", "kudos" },
-		settings = { "settings:settings", "settings:share", "settings:info" },
+		community = { "handbook", "builds", "polls", "kudos", "legacy", "bingo", "quiz" },
+		settings = { "settings:settings", "settings:share", "settings:community", "settings:info" },
 	}
 
 	it("the destinations and their pages are those of the map, and every page opens from the rail and its tab", function()
@@ -661,7 +661,7 @@ describe("the rail and the pages (SPEC-04 §2, ui-style.md §9.11, M13.7)", func
 		Mock.Slash("/accord settings")
 		local tabs = Shell().content.tabs
 		eq(Shell().content.bar.title:GetText(), "Settings")
-		deepEq(tabs.order, { "settings:settings", "settings:share", "settings:info" })
+		deepEq(tabs.order, { "settings:settings", "settings:share", "settings:community", "settings:info" })
 		eq(tabs.buttons["settings:settings"].label:GetText(), "General")
 		tabs.buttons["settings:info"]:Click()
 		eq(AzerothAccordCharDB.ui.lastView, "settings:info")

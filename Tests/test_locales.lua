@@ -35,6 +35,7 @@ end
 
 local function codes(s)
 	local out = {}
+	s = s:gsub("||", "")   -- a shown pipe, not a code
 	for c in s:gmatch("|c%x%x%x%x%x%x%x%x") do out[#out + 1] = "|c" end
 	for _ in s:gmatch("|r") do out[#out + 1] = "|r" end
 	for _ in s:gmatch("|[THn]") do out[#out + 1] = "|x" end
@@ -74,6 +75,9 @@ local SAME = {
 	GOAL_PROGRESS = true, GOAL_WHO_ONE = true, GOAL_BAR_INFO = true,   -- M13.9: numbers and names only
 	POLL_TOTAL = true,   -- M14.4: numbers only
 	VIEW_KUDOS = true, KUDOS_LIKE = true,   -- M14.5: the same word in both
+	VIEW_BINGO = true, BINGO_COUNT = true, BINGO_RESULT_ONE = true, SHARE_BINGO = true,   -- M15.4: the same words
+	VIEW_QUIZ = true, QUIZ_COL_QUIZ = true, QUIZ_WINNER = true, QUIZ_RANK = true,   -- M15.5: the same word, numbers and names
+	VIEW_SANTA = true, NOTICE_MODULE_SANTA = true, SET_COMMUNITY_SANTA = true, SHARE_SANTA = true,   -- M15.5: the name, as in the other Secret Santa keys
 	BUILDS_COL_BUILD = true, BUILDS_COL_SPEC = true, BUILDS_CTX_PVP = true, BUILDS_CTX_RAID = true, BUILDS_FIELD_SPEC = true, TALENT_RANK_SHORT = true, TALENT_TREE_HEAD = true,   -- M15.7
 }
 
@@ -189,7 +193,8 @@ describe("an Italian client", function()
 		local text = function() return table.concat(Mock.PlainOutput(), "\n") end
 		eq(GetLocale(), "itIT")
 		for _, view in ipairs({ "actions", "roster", "professions", "reputation", "bank", "groups", "season", "events",
-			"availability", "raid", "handbook", "addons", "settings", "orders", "shopping", "market", "goals", "news", "motd", "polls", "kudos" }) do
+			"availability", "raid", "handbook", "addons", "settings", "orders", "shopping", "market", "goals", "news", "motd", "polls", "kudos",
+			"builds", "legacy", "bingo", "quiz", "santa" }) do
 			truthy(A.Shell:OpenView(view), view)
 			Mock.Advance(2)
 		end
@@ -197,7 +202,7 @@ describe("an Italian client", function()
 		local labels = {}
 		for _, v in ipairs(A.Shell:ViewList()) do labels[#labels + 1] = v.label end
 		deepEq(labels, { "Centro azioni", "Annunci", "Storico del MOTD", "Roster", "Professioni", "Ordini", "Lista della spesa", "Reputazione", "Mentori", "Banca",
-			"Gruppi", "Mercato", "Obiettivi", "Season", "Eventi", "Raduni", "Raid", "Disponibilità", "Manuale", "Sondaggi", "Kudos", "Addon della gilda",
+			"Gruppi", "Mercato", "Obiettivi", "Season", "Eventi", "Raduni", "Raid", "Disponibilità", "Manuale", "Build", "Sondaggi", "Kudos", "Storia", "Bingo", "Quiz", "Secret Santa", "Addon della gilda",
 			"Ufficiali", "Impostazioni" })
 		-- the rail (M13.7): the destinations' names in Italian
 		local names = {}
