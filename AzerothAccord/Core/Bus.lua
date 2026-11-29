@@ -72,6 +72,9 @@
 --                                                     removal arrived or was written (id: the record), or one was marked
 --                                                     read (id; nil: all of them), M14.2.
 --   COMMUNITY_CHANGED()                               Data/Community.lua; a switch of the guild or of the player changed (M15)
+--   BINGO_CHANGED(week)                               Data/Bingo.lua; a square was ticked, or a card or result changed (nil:
+--                                                     the switches changed), M15.4.
+--   BOUNTY_CHANGED(id)                                Data/Bingo.lua; a bounty, claim or award changed (id: the record)
 --   LEGACY_CHANGED(id)                                Data/Legacy.lua; an entry of the guild legacy changed (nil: the list)
 --   RARE_SEEN(id)                                     Data/Rares.lua; a sighting is new or changed (nil: the list changed)
 --   MOTD_CHANGED(text)                                Data/MotdHistory.lua; the game shows a guild message different from

@@ -96,6 +96,12 @@ describe("every view follows ui-style §9", function()
 			A().BoardView:Select(row.id)
 			check(open("market"), "market/board " .. row.id, seen)
 		end
+		pages("bingo", function() return { "card", "bounties" } end, function(p) A().BingoView:SetTab(p) end)
+		-- every bounty selected in turn: the buttons of the bar under the table
+		for _, row in ipairs(A().Bingo:Bounties()) do
+			A().BingoView:Select(row.id)
+			check(open("bingo"), "bingo/bounty " .. row.id, seen)
+		end
 		pages("professions", function() return { "catalogue", "craft", "shopping" } end, function(p) A().RecipeView:SetMode(p) end)
 		pages("reputation", ids(A().ReputationView.modes), function(p) A().ReputationView:SetMode(p) end)
 		pages("settings", ids(A().SettingsView.pages), function(p) A().SettingsView:ShowPage(p) end)
@@ -122,6 +128,13 @@ describe("every view follows ui-style §9", function()
 			shopBank = function() A().ShoppingView:BankList() return A().ShoppingView.bankDialog end,
 			shopClear = function() return A().ShoppingView:ConfirmClear() end,
 			announce = function() return A().NewsView:OpenNew() end,
+			bounty = function() return A().BingoView:OpenNew() end,
+			bountyClaims = function() return A().BingoView:OpenClaims(A().Bingo:Bounties()[1].id) end,
+			bingoCard = function()
+				A().Bingo.CanChoose = function() return true end   -- offered until Wednesday only
+				A().BingoView:OpenCard()
+				return A().BingoView.cardDialog
+			end,
 			announceRemove = function()
 				local list = A().News:List()
 				return A().NewsView:OpenRemove(list[#list].id)

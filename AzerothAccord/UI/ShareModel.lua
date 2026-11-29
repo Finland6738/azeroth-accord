@@ -703,6 +703,33 @@ end
 Model.Add("legacy", { feature = "community", build = builders.legacy, title = "SHARE_LEGACY", to = "SHARE_TO_GUILD",
 	when = "SHARE_WHEN_LEGACY" })
 
+-- the weekly bingo and the bounties (M15.4, SPEC-19 §9): only results and claims leave the computer
+builders.bingo = function()
+	local me, results, claims = ns.Compat and ns.Compat.Player.GUID(), 0, 0
+	for id, rec in pairs(ns.Store and ns.Store:Records("bingo") or {}) do
+		if rec.author == me then
+			if id:sub(1, 2) == "P:" then results = results + 1 elseif id:sub(1, 2) == "C:" then claims = claims + 1 end
+		end
+	end
+	local on = ns.Community and ns.Community.Me("bingoShare")
+	return { L["SHARE_BINGO_TEXT"], L[on and "SHARE_BINGO_ON" or "SHARE_BINGO_OFF"],
+		L["SHARE_BINGO_COUNT"]:format(results, claims) }, {}
+end
+Model.Add("bingo", { feature = "community", build = builders.bingo, title = "SHARE_BINGO", to = "SHARE_TO_GUILD",
+	when = "SHARE_WHEN_BINGO" })
+
+-- what an officer writes for the guild: the cards chosen, the bounties and their winners
+builders.bounties = function()
+	local me, n = ns.Compat and ns.Compat.Player.GUID(), 0
+	for id, rec in pairs(ns.Store and ns.Store:Records("bingo") or {}) do
+		local kind = id:sub(1, 2)
+		if rec.author == me and (kind == "Y:" or kind == "A:" or kind == "K:") then n = n + 1 end
+	end
+	return { L["SHARE_BOUNTIES_TEXT"], L["SHARE_BOUNTIES_COUNT"]:format(n) }, {}
+end
+Model.Add("bounties", { feature = "community", officersOnly = true, build = builders.bounties, title = "SHARE_BOUNTIES",
+	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_BOUNTIES" })
+
 -- added after the sets above, under the recipes (SPEC-13 §8.3)
 Model.Add("addons", { set = "addons", feature = "census", build = builders.addons, order = 4, title = "SHARE_ADDONS",
 	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_ADDONS", switch = "shareAddons", switchLabel = "SHARE_ADDONS_SWITCH",

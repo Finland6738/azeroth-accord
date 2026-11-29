@@ -553,6 +553,20 @@ Store.SETS = {
 		quietWait = true,                          -- a "max" entry whose account is not known yet comes again later
 		ownOnly = true,                            -- an own entry replaced before it left is not sent on (Net/Sync.lua)
 	},
+	bingo = {      -- the weekly card and the bounties (Data/Bingo.lua, M15.4, SPEC-19 §5): "K:" a chosen card, "P:" a
+		feature = "community",                     -- result, "Y:" a bounty, "C:" a claim, "A:" an award, "X:" a hidden record
+		active = function() return ns.Community ~= nil and ns.Community.On("bingo") end,   -- the guild's and the player's switch
+		maxBytes = 768,                            -- a bounty; the others are held smaller by Bingo.ValidRecord
+		summary = "bingo",                         -- a summary kind of its own: released clients compare the same (§10.2)
+		authority = function(rec) return ns.Bingo ~= nil and ns.Bingo.Authority(rec) end,                 -- NET-12
+		authorAny = true,                          -- an officer's record stays valid after its author was demoted
+		owner = function(rec, s) if not ns.Bingo then return false end return ns.Bingo.Owner(rec, s) end,
+		transition = function(held, rec) return ns.Bingo.Transition(held, rec) end,                     -- "locked" (BNG-04)
+		wait = function(rec, ctx) if ns.Bingo then ns.Bingo.Wait(rec, ctx) end end,                     -- an award before its claim
+		quietWait = true,
+		rate = function(rec) return ns.Bingo ~= nil and ns.Bingo.Within(rec) end,                       -- BNG-05
+		expires = function(rec, t) return ns.Bingo ~= nil and ns.Bingo.Expired(rec, t) end,
+	},
 	ocfg = {       -- the officers' choices (Data/Inactivity.lua, M8.3): id = "tiers", { tiers = { n1, n2, n3, n4 } }
 		maxBytes = 256,
 		officerTool = true,
@@ -563,7 +577,7 @@ Store.SETS = {
 		group = function() return "ocfg" end,
 	},
 }
-Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community", "legacy" }
+Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community", "legacy", "bingo" }
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Storage

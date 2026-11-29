@@ -70,6 +70,10 @@ La tua **lista della spesa** e i **conteggi** di borse, banca e posta (e quelli 
 
 Dalla `v0.15.0`, accesa finché tu o gli ufficiali non la spegnete: quando un boss di raid o del mondo cade per mano di un gruppo di gilda, quando il primo personaggio del tuo account arriva al livello massimo, quando sei il primo al massimo di una professione o ottieni un traguardo del gioco che la gilda non ha ancora, una voce con che cosa è successo, il giorno e **i nomi dei personaggi di gilda presenti** va a tutta la gilda. Mai dove eri. Gli ufficiali aggiungono e nascondono voci ([[Storia della gilda|Guild-Legacy-it]]).
 
+## Bingo e taglie
+
+Dalla `v0.15.0`, acceso finché tu o gli ufficiali non lo spegnete: l'avanzamento della tua scheda resta su questo computer. Solo se hai scelto di condividerlo, un **bingo o la scheda piena** va a tutta la gilda, con le caselle fatte e l'ora. La richiesta di una taglia va a tutta la gilda con la tua nota. Taglie e vincitori li scrivono gli ufficiali. Nessun record contiene oro, oggetti o premi ([[Bingo e taglie|Bingo-and-Bounties-it]]).
+
 ## Gli avvistamenti dei rari
 
 Dalla `v0.15.0`, solo se li accendi: il raro che vedi (nome, numero, classificazione), **il nome della zona**, vivo o morto e l'ora vanno in whisper al massimo a 25 compagni di gilda che li hanno accesi. Mai coordinate né un punto dentro la zona. Ciò che arriva resta due ore in memoria e non si salva ([[Avvistamenti dei rari|Rare-Sightings-it]]).

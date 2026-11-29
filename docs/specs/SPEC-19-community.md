@@ -104,7 +104,7 @@ Nessuna migrazione di schema: le chiavi nuove si aggiungono dove mancano, al pri
 
 | Chiave | Contenuto | Sezione |
 |---|---|---|
-| `GuildKey:Data().community` | `{ me, rares, bingo, quiz, santa, notified }`: gli interruttori del giocatore; gli avvistamenti ricevuti (solo in memoria, §3.4: qui solo le ultime ore di chi li ha mandati, per il ritmo); l'avanzamento delle schede per personaggio (`bingo[week][GUID]`, 5 settimane); i mazzi di domande di chi conduce (`quiz.decks`) e le risposte in corso; le chiavi del Secret Santa (`santa.keys`, §7.4); il libro degli avvisi | §3–§7 |
+| `GuildKey:Data().community` | `{ me, rares, bingo, quiz, santa, notified }`: gli interruttori del giocatore; gli avvistamenti ricevuti (solo in memoria, §3.4: qui solo le ultime ore di chi li ha mandati, per il ritmo); l'avanzamento delle schede per personaggio (`bingo[week][GUID]`, 5 settimane) e `bingoAsked` (la domanda sulla condivisione ha avuto risposta; l'interruttore è `me.bingoShare`); i mazzi di domande di chi conduce (`quiz.decks`) e le risposte in corso; le chiavi del Secret Santa (`santa.keys`, §7.4); il libro degli avvisi | §3–§7 |
 
 `GuildKey:Data()` è comune ai personaggi dell'account sullo stesso computer. *Cancella i dati della gilda* (M6.1) toglie `community`. Il **backup personale** (M7.5, [SPEC-11 §4.2](SPEC-11-data-trust.md#42-contenuto)) prende solo i **mazzi dei quiz** (che nessun altro computer ha) e la **chiave del Secret Santa** di un evento non chiuso (senza, chi regala perde il destinatario quando cambia computer); il resto torna dalla sincronizzazione o si rifà.
 
@@ -207,12 +207,12 @@ Ogni obiettivo del mazzo ha un id, un testo, un numero da raggiungere e l'**even
 | Defeat a dungeon boss / a raid boss | `ENCOUNTER_END` con `success = 1`, gruppo da 5 / di raid |
 | Defeat a dungeon boss with two guildmates | come sopra, con almeno due membri della gilda nel gruppo |
 | Finish a battleground | `PVP_MATCH_COMPLETE` o `UPDATE_BATTLEFIELD_STATUS` **[verificare]** |
-| Gain a level / gain reputation | `PLAYER_LEVEL_UP` / il messaggio di reputazione della chat **[verificare]** |
-| Craft 5 items | la creazione dalla finestra della professione (M3) **[verificare]** |
-| Deposit to the guild bank | il registro della banca di M5 |
-| Give a like / join a guild group | i moduli di Accord (M4, M9) |
+| Gain a level / gain reputation | `PLAYER_LEVEL_UP` / `CHAT_MSG_COMBAT_FACTION_CHANGE` con una delle frasi del client per una reputazione che **sale** (`FACTION_STANDING_INCREASED…`) **[verificare]** |
+| Craft 5 items | `UNIT_SPELLCAST_SUCCEEDED` del giocatore con una delle sue ricette (M3) **[verificare]** |
+| Deposit to the guild bank | le voci `deposit` del personaggio nel registro della banca di M5, della settimana (contate quando il registro arriva) |
+| Give a like / join a guild group | il like accettato dal notaio (M4) / la propria richiesta a un gruppo di gilda accettata, una volta per gruppo (M9) |
 
-Il mazzo ha almeno **16** obiettivi; un obiettivo che il personaggio non può fare (*Gain a level* al livello massimo) ha un sostituto fisso nel mazzo, così la scheda resta la stessa per tutti. Un obiettivo il cui evento la prova di M15.8 non trova esce dal mazzo. L'avanzamento si conta **per personaggio** (`community.bingo[week][GUID]`, SPEC-10 Q69): un alt ha la sua scheda.
+Il mazzo ha almeno **16** obiettivi; un obiettivo che il personaggio non può fare (*Gain a level* al livello massimo) ha un sostituto fisso nel mazzo, così la scheda resta la stessa per tutti. Un obiettivo il cui evento la prova di M15.8 non trova esce dal mazzo. L'avanzamento si conta **per personaggio** (`community.bingo[week][GUID]`, SPEC-10 Q69): un alt ha la sua scheda. Si conta per **tipo di evento**, non per casella: se gli ufficiali scelgono la scheda a settimana cominciata, ciò che è già stato fatto resta contato. Il mazzo di M15.4 ha 21 obiettivi di 11 tipi e due sostituti che non si pescano mai (*dung3*, *quest15*); la scheda calcolata mette **un obiettivo per tipo**. Un obiettivo fatto resta tale anche se poi il personaggio non potrebbe più farlo. La scheda calcolata usa un mescolamento (Park-Miller) con il seme `Hash.Fast(chiave .. ":" .. settimana)`. Un `K:` con un obiettivo che il client non conosce (mazzo più nuovo) si accetta e quel client usa la scheda calcolata.
 
 ### 5.2 Il riconoscimento
 
@@ -225,8 +225,8 @@ Chi ha *Share my bingo with the guild* acceso pubblica un record `P:` **solo qua
 | Scheda scelta | `K:<settimana>` | `g` = 9 id di obiettivi del mazzo, tutti diversi | ufficiali e Guild Master | 384 |
 | Risultato | `P:<settimana>:<GUID>` | `m` (9 bit: le caselle fatte), `l` (numero di bingo), `full` (ora della scheda piena, se c'è), `at` | l'account del personaggio | 192 |
 | Taglia | `Y:<n>` | `title` (1–60 byte), `text` (0–300 byte, 4 righe), `until` (giorno, da 1 a 30 giorni dopo `created`), `max` (da 1 a 10 vincitori), `created`, `state` = `open` \| `closed` \| `cancelled` | ufficiali e Guild Master | 768 |
-| Richiesta | `C:<id della taglia>:<GUID>` | `note` (0–80 byte), `at`, `state` = `open` \| `withdrawn` | l'account del personaggio | 256 |
-| Premio | `A:<id della taglia>:<GUID>` | `at` | ufficiali e Guild Master | 192 |
+| Richiesta | `C:<n della taglia>:<GUID>` | `note` (0–80 byte), `at`, `state` = `open` \| `withdrawn` | l'account del personaggio | 320 |
+| Premio | `A:<n della taglia>:<GUID>` | `at` | ufficiali e Guild Master | 192 |
 | Nascosto | `X:<id>` | nessuno | ufficiali e Guild Master | 192 |
 
 Una **taglia** è un compito scritto da un ufficiale ("Kill Azuregos with the guild", "Bring 20 Runecloth to the bank") con una scadenza. Un membro la reclama con un record suo (*I did it*, con una nota); un ufficiale sceglie i vincitori (*Award*) tra le richieste, al massimo `max`. Il **nome del vincitore** in elenco è tutto il premio: **nessun campo** per oro, oggetti o premi, e il testo dice "Rewards are recognition only" (il criterio di M15.4, "no gold or item is ever staked or moved by the addon"). Il test sostituisce le chiamate di ECO-01 (`SendMail`, `SetSendMailMoney`, `InitiateTrade`, `SetTradeMoney`, `AcceptTrade`, `PickupPlayerMoney`, `DepositGuildBankMoney`, `WithdrawGuildBankMoney`, `PlaceAuctionBid` e le altre di SPEC-17) con funzioni che fanno fallire il test se chiamate.
@@ -234,12 +234,12 @@ Una **taglia** è un compito scritto da un ufficiale ("Kill Azuregos with the gu
 ### 5.4 Regole di fiducia (BNG-01…BNG-05)
 
 - **BNG-01 Il risultato è di chi gioca.** `P:` e `C:` si accettano solo dall'account del personaggio dell'id (NET-10) o ritrasmessi da un ufficiale (NET-11). La scheda non si può provare offline: un addon modificato può dire di aver fatto bingo; lo nasconde un ufficiale (`X:`). Nessuna posta in gioco, quindi nessun danno oltre un nome in elenco.
-- **BNG-02 Forma.** `m` coerente con `l` e `full` per la scheda della settimana di chi riceve (chi riceve conta le righe dal suo `m`; una `l` diversa si corregge in vista, non si rifiuta: la scheda scelta può essere arrivata dopo); `P:` di una settimana che non è quella corrente o la precedente: `owner`. Taglia: limiti di §5.3, `until` non passato alla prima scrittura.
-- **BNG-03 Ufficiali.** `K:`, `Y:`, `A:` e `X:` solo da ufficiali e Guild Master (NET-12, `authorAny`); un `A:` vale solo con una richiesta `C:` aperta dello stesso personaggio (altrimenti aspetta 10 minuti, `wait`) ed entro `max`; i premi oltre `max` (due ufficiali insieme) si mostrano tutti, e la pagina lo dice agli ufficiali. Un `K:` si scrive al più fino al mercoledì della sua settimana; dopo, le caselle già fatte restano.
+- **BNG-02 Forma.** `m` coerente con `l` e `full` per la scheda della settimana di chi riceve (chi riceve conta le righe dal suo `m`; una `l` diversa si corregge in vista, non si rifiuta: la scheda scelta può essere arrivata dopo); un `P:` vale se il suo `time` cade nella sua settimana o in quella dopo, altrimenti `owner` (si legge dal record solo, così una copia che arriva tardi è uguale per tutti e non fa ripetere gli scambi). Taglia: limiti di §5.3, `until` non passato alla prima scrittura.
+- **BNG-03 Ufficiali.** `K:`, `Y:`, `A:` e `X:` solo da ufficiali e Guild Master (NET-12, `authorAny`); un `A:` vale solo con la richiesta `C:` dello stesso personaggio (se non c'è ancora aspetta 10 minuti, `wait`; se è stata ritirata prima del premio si rifiuta, `claim`) ed entro `max`, che controlla chi scrive; i premi oltre `max` (due ufficiali insieme) si mostrano tutti, e la pagina lo dice agli ufficiali. Un `K:` si scrive al più fino al mercoledì della sua settimana (e al massimo quattro settimane prima); dopo, le caselle già fatte restano.
 - **BNG-04 Passaggi.** Una taglia: `open` → `closed` o `cancelled`, mai indietro; dopo `until` è chiusa da sola. Una richiesta: `open` → `withdrawn`.
 - **BNG-05 Ritmo e limiti.** Al massimo `Bingo.MAX_BOUNTIES` = **5** taglie aperte per la gilda, 3 richieste aperte per personaggio, 10 revisioni all'ora per autore (`rate`).
 
-**Conservazione**: `K:` e `P:` 5 settimane; una taglia con le sue richieste e i premi 30 giorni dopo la chiusura.
+**Conservazione**: `K:` e `P:` 5 settimane dal lunedì della loro settimana; una taglia 30 giorni dopo la chiusura (la sua modifica, o la fine dell'ultimo giorno); richieste e premi 61 giorni dalla creazione della taglia (30 + 31), dal solo id, così ogni client li toglie nello stesso momento. Un `X:` segue il record che nasconde. I limiti di 5 taglie aperte e 3 richieste li controlla chi scrive; il ritmo di 10 revisioni all'ora anche chi riceve.
 
 ### 5.5 La pagina *Bingo*
 
@@ -451,6 +451,8 @@ Gli insiemi di M15 non esistono per nessun client già rilasciato (fino alla `v0
 | `builds` | `"builds"` | `bd` | `bdb` | `"<" .. GUID` | M15.6 |
 
 I caratteri delle chiavi si confermano al passo tra quelli non usati (oggi `+ # % $ & ~ ^`). **Mai** il `summary = "extra"` del censimento, né `econ`, `bulletin` o `auction`. Ogni campo si manda **solo** se il client è nell'insieme (`Community.On`, §2.2), **anche vuoto**, così chi lo conosce si distingue da chi no; invio, richiesta e ritrasmissione sono quelli di SPEC-02 §4.2 e §4.3, come per `bt`. Il `HELLO` porta anche `rs = 1` (§3.3), che non è un riepilogo. I messaggi `RARE` e `QUIZ` (domande) non sono insiemi e non hanno riepilogo: chi arriva dopo non li riceve.
+
+**Misura di M15.4** (`Tests/test_bingo.lua`, 50 client, 5 taglie, 20 risultati, 30 richieste e un premio): tutto il traffico è in media **80 B/min** per client e 90 B/min per il più carico; un `BHELLO` di 1000 autori con `bgb` è di **585 B**.
 
 **Misura di M15.3** (`Tests/test_legacy.lua`): 42 client, un raid di 40 con 8 boss: **22 `REC` sul filo per 8 voci** (2,8 per boss, 5,2 KB in tutto), una sola voce per boss su ogni client; un `BHELLO` di 1000 autori con `lgb` è di **573 B**.
 

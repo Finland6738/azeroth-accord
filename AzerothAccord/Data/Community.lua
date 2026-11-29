@@ -10,7 +10,7 @@
 --
 --   Community.Enabled()                   the switch `community` (Core/Features.lua)
 --   Community.GuildOn(feature), Community.MeOn(feature), Community.On(feature)
---   Community.Me(key), Community:SetMe(key, on)         a player's switch: a feature, or "raresAuto"
+--   Community.Me(key), Community:SetMe(key, on)         a player's switch: a feature, "raresAuto" or "bingoShare"
 --   Community:SetGuild(feature, on)       officers; true, or nil and why
 --   Community.ValidRecord(rec)
 -- Bus: COMMUNITY_CHANGED() (the guild's or the player's switches).
@@ -27,9 +27,10 @@ Community.SET = "community"
 Community.ID = "G"
 Community.FEATURES = { "rares", "legacy", "bingo", "quiz", "santa", "builds" }
 -- The features this version has: the Settings page offers these. A later step of M15 adds its own.
-Community.AVAILABLE = { "rares", "legacy" }
+Community.AVAILABLE = { "rares", "legacy", "bingo" }
 -- The player's switches and their defaults: rare sightings are opt-in (SPEC-19 §2.2), and are asked before they are sent.
-Community.DEFAULTS = { rares = false, raresAuto = false, legacy = true, bingo = true, quiz = true, santa = true, builds = true }
+Community.DEFAULTS = { rares = false, raresAuto = false, legacy = true, bingo = true, bingoShare = false,
+	quiz = true, santa = true, builds = true }
 Community.OFF_MAX = 10            -- names in `off`
 Community.NAME_MAX = 16
 

@@ -56,7 +56,7 @@ The owner asked for them after an analysis of OneForAll, a WoW Forever addon who
 - Spec: SPEC-19
 - Scope: weekly cards of goals that tick themselves from game events, and bounties set by officers. Rewards are only recognition.
 - Done when:
-  - [ ] No gold or item is ever staked or moved by the addon.
+  - [x] No gold or item is ever staked or moved by the addon.
 
 ### M15.5 — Quiz and Secret Santa
 - Branch: `step/m15-5-quiz-santa`

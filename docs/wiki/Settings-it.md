@@ -62,7 +62,7 @@ Dalla `v0.15.0` il **riquadro sullo schermo** è acceso di base per gli avvisi d
 
 Dalla `v0.14.0` ci sono interruttori anche per **Nuovi annunci** ([[Annunci|Announcements-it]]), **Sondaggi nuovi** e **Risultati dei sondaggi che hai votato** ([[Sondaggi|Polls-it]]) e **Motivi dei like** ([[Kudos|Kudos-it]]).
 
-Dalla `v0.15.0` la pagina **Comunità** delle Impostazioni ha gli interruttori delle funzioni della comunità: *Condividi e ricevi gli avvistamenti dei rari* (spento di base) e *Condividi i rari senza chiedere* ([[Avvistamenti dei rari|Rare-Sightings-it]]); lì gli ufficiali possono anche spegnere una funzione per tutta la gilda. Nella stessa pagina c'è *Mostra la storia della gilda e registra quello che mi succede* (acceso di base, [[Storia della gilda|Guild-Legacy-it]]). Gli avvisi hanno gli interruttori **Chiedimi di condividere un raro che vedo**, **Rari visti dai compagni di gilda** e **Nuovi primati e voci della gilda**.
+Dalla `v0.15.0` la pagina **Comunità** delle Impostazioni ha gli interruttori delle funzioni della comunità: *Condividi e ricevi gli avvistamenti dei rari* (spento di base) e *Condividi i rari senza chiedere* ([[Avvistamenti dei rari|Rare-Sightings-it]]); lì gli ufficiali possono anche spegnere una funzione per tutta la gilda. Nella stessa pagina c'è *Mostra la storia della gilda e registra quello che mi succede* (acceso di base, [[Storia della gilda|Guild-Legacy-it]]). Lì ci sono anche *Mostra il bingo e le taglie e spunta la mia scheda* (acceso di base) e *Condividi il mio bingo con la gilda* (spento, [[Bingo e taglie|Bingo-and-Bounties-it]]). Gli avvisi hanno gli interruttori **Chiedimi di condividere un raro che vedo**, **Rari visti dai compagni di gilda**, **Nuovi primati e voci della gilda**, **Compagni di gilda che fanno bingo**, **Nuove taglie** e **Taglie che hai vinto**.
 
 ## Colonne del roster
 
@@ -103,6 +103,8 @@ Ogni card dice **chi lo riceve**, **quando parte** e **cosa contiene adesso**, c
 | Obiettivi di gilda *(dalla `v0.13.0`)* | solo ufficiali: gli [[obiettivi|Guild-Bank-it]] che hai scritto; li vede tutta la gilda |
 | Avvistamenti dei rari *(dalla `v0.15.0`)* | solo se li hai accesi: la creatura, il nome della zona e l'ora, ai compagni che l'hanno fatto anche loro, in whisper ([[Avvistamenti dei rari|Rare-Sightings-it]]) |
 | Storia della gilda *(dalla `v0.15.0`)* | i primati della gilda a cui hai partecipato, con il tuo nome, a tutta la gilda ([[Storia della gilda|Guild-Legacy-it]]) |
+| Bingo *(dalla `v0.15.0`)* | un bingo o la scheda piena, solo con la condivisione accesa, e le tue richieste sulle taglie, a tutta la gilda ([[Bingo e taglie|Bingo-and-Bounties-it]]) |
+| Taglie *(dalla `v0.15.0`)* | solo ufficiali: le schede, le taglie e i vincitori che hai scritto; li vede tutta la gilda |
 | Storico del MOTD *(dalla `v0.14.0`)* | i [[messaggi della gilda|MOTD-History-it]] che questo personaggio ha registrato; a tutta la gilda |
 | Voti dei sondaggi *(dalla `v0.14.0`)* | la tua scelta va a un ufficiale, che la pubblica senza il tuo nome ([[Sondaggi|Polls-it]]) |
 | Motivi dei like; Kudos ricevuti *(dalla `v0.14.0`)* | alla persona a cui metti il like, tramite un ufficiale; quelli ricevuti restano **solo su questo computer** ([[Kudos|Kudos-it]]) |

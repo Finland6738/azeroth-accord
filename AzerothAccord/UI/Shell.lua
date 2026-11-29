@@ -65,6 +65,7 @@ Shell.VIEW_DEST = {
 	professions = "professions", orders = "professions", shopping = "professions",
 	bank = "economy", market = "economy", goals = "economy",
 	handbook = "community", polls = "community", kudos = "community", rares = "community", legacy = "community",
+	bingo = "community",
 	officers = "officers",
 	settings = "settings",
 }

@@ -838,6 +838,31 @@ function Compat.ZoneName()
 	return str((first("GetRealZoneText")))
 end
 
+-- The winner of the battleground the player is in, or nil while it runs or the client does not say (GetBattlefieldWinner
+-- [verify on Forever]).
+function Compat.BattlefieldWinner()
+	return num((first("GetBattlefieldWinner")))
+end
+
+-- The client's own sentences of a reputation that went up (global strings [verify on Forever]).
+Compat.REPUTATION_GAINS = { "FACTION_STANDING_INCREASED", "FACTION_STANDING_INCREASED_BONUS",
+	"FACTION_STANDING_INCREASED_ACH_BONUS", "FACTION_STANDING_INCREASED_DOUBLE_BONUS", "FACTION_STANDING_INCREASED_GENERIC" }
+
+-- true when a line of the reputation chat says a reputation went up, as the client words it in its language.
+function Compat.ReputationGain(text)
+	text = Readable(text)
+	if type(text) ~= "string" then return false end
+	for _, key in ipairs(Compat.REPUTATION_GAINS) do
+		local format = _G[key]
+		if type(format) == "string" and format ~= "" then
+			local pattern = format:gsub("%%%d?%$?[%.%d%+%-]*[sdf]", "\1")
+			pattern = pattern:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0"):gsub("\1", ".-")
+			if text:find("^" .. pattern) then return true end
+		end
+	end
+	return false
+end
+
 function Compat.InInstance()
 	local values = all("IsInInstance")
 	if not values then return false, nil end

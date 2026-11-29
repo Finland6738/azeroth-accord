@@ -735,6 +735,38 @@ function DemoData.Build(now)
 		D.legacy = legacy
 	end
 
+	-- Bingo and bounties (SPEC-19 §9): one result, three bounties (one with a winner) and two claims. Core/Demo.lua
+	-- puts them in place, with the player's card, only while the switch `community` is on.
+	do
+		local records, officer = {}, members[2]
+		local function add(id, author, at, fields)
+			fields.id, fields.author, fields.rev, fields.time = id, author.guid, 1, floor(at)
+			records[id] = fields
+		end
+		local function bounty(daysAgo, days, title, text, winners, state)
+			local n = floor(now - daysAgo * DAY)
+			add("Y:" .. n, officer, n, { title = title, text = text, ["until"] = dayOf(n + days * DAY), max = winners,
+				created = n, state = state })
+			return n
+		end
+		local kill = bounty(6, 20, "Defeat Azuregos with the guild", "Bring a raid, take a screenshot.", 3, "open")
+		bounty(2, 14, "Bring 20 Runecloth to the bank", "", 2, "open")
+		local fish = bounty(12, 10, "Catch a rare fish", "Any rare fish counts.", 1, "closed")
+		local function claim(n, index, hoursAgo, note)
+			local m, at = members[index], floor(now - hoursAgo * HOUR)
+			add(("C:%d:%s"):format(n, m.guid), m, at, { note = note, at = at, state = "open" })
+			return m, at
+		end
+		claim(kill, 5, 30, "Tonight's run")
+		local winner = claim(fish, 8, 200, "Got one at the lake")
+		add(("A:%d:%s"):format(fish, winner.guid), officer, now - 150 * HOUR, { at = floor(now - 150 * HOUR) })
+		if ns.Bingo then
+			local at, m = floor(now - 60), members[6]
+			add(("P:%s:%s"):format(ns.Bingo.Week(at), m.guid), m, at, { m = 7, l = 1, at = at })
+		end
+		D.bingo = { records = records }
+	end
+
 	-- Six listings of the guild group finder and two applications to the player's own (SPEC-13 §6.10), outside D.sets:
 	-- Core/Demo.lua puts them in place only while the switch `groups` is on.
 	do

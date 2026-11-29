@@ -70,6 +70,10 @@ Your **shopping list** and the **counts** of your bags, bank and mail (and those
 
 From `v0.15.0`, on unless you or the officers switch it off: when a raid or world boss falls to a guild group, when your first character of the account reaches the level cap, when you are the first at the top of a profession or earn a game achievement the guild does not have yet, an entry with what happened, the day and **the names of the guild characters who were there** goes to the whole guild. Never where you were. Officers add and hide entries ([[Guild legacy|Guild-Legacy]]).
 
+## Bingo and bounties
+
+From `v0.15.0`, on unless you or the officers switch it off: your card's progress stays on this computer. Only if you chose to share it, a **bingo or a full card** goes to the whole guild, with which squares are done and the time. A claim of a bounty goes to the whole guild with your note. Bounties and winners are written by officers. No record holds gold, items or prizes ([[Bingo and bounties|Bingo-and-Bounties]]).
+
 ## Rare sightings
 
 From `v0.15.0`, only if you switch it on: the rare you see (name, number, classification), **the zone name**, alive or dead and the time go in whispers to at most 25 guildmates who also switched it on. Never coordinates or any place inside the zone. What arrives stays two hours in memory and is never saved ([[Rare sightings|Rare-Sightings]]).

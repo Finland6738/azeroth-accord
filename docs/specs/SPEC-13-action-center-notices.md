@@ -156,6 +156,8 @@ Da M15.2 un modulo può dichiarare i suoi avvisi **della sessione** (`session` =
 
 Da M15.3 il modulo `legacy` (interruttore `community`) ha il tipo `new` (livello `normal`, un avviso per voce nuova della storia della gilda, scritta da non più di 7 giorni, [SPEC-19 §4.5](SPEC-19-community.md#45-la-pagina-legacy)).
 
+Da M15.4 il modulo `bingo` (interruttore `community`) ha i tipi `done` (un compagno fa bingo o completa la scheda, una volta per persona e settimana), `bounty` (una taglia nuova) e `award` (a chi è nominato vincitore), tutti di livello `normal` ([SPEC-19 §5.5](SPEC-19-community.md#55-la-pagina-bingo)).
+
 ### 3.3 Cronologia
 
 - In `GuildKey:Data().notify = { list = { … }, n = 0, seen = { … } }` (dell'account, per gilda). Una voce: `{ n, module, kind, level, text, args, view, page, key, time, char, read, muted, count }`; `char` = GUID del personaggio a cui è rivolta (nil = a tutto l'account): la pagina mostra le voci del personaggio connesso e quelle di tutto l'account.

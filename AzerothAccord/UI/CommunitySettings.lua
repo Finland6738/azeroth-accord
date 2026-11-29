@@ -26,9 +26,15 @@ Page.PLAYER = {
 	legacy = {
 		{ key = "legacy", label = "LEGACY_SWITCH" },
 	},
+	bingo = {
+		{ key = "bingo", label = "BINGO_SWITCH" },
+		{ key = "bingoShare", label = "BINGO_SHARE", needs = "bingo" },
+	},
 }
-Page.TITLES = { rares = "SET_COMMUNITY_RARES", legacy = "SET_COMMUNITY_LEGACY" }
-Page.ABOUT = { rares = "SET_COMMUNITY_RARES_ABOUT", legacy = "SET_COMMUNITY_LEGACY_ABOUT" }
+Page.TITLES = { rares = "SET_COMMUNITY_RARES", legacy = "SET_COMMUNITY_LEGACY",
+	bingo = "SET_COMMUNITY_BINGO" }
+Page.ABOUT = { rares = "SET_COMMUNITY_RARES_ABOUT", legacy = "SET_COMMUNITY_LEGACY_ABOUT",
+	bingo = "SET_COMMUNITY_BINGO_ABOUT" }
 
 function Page.Refresh(f)
 	local w = f.communityWidgets

@@ -203,6 +203,22 @@ local function fill(data, account, char)
 	if data.legacy and ns.Features and ns.Features.On("community") then   -- the guild legacy (SPEC-19 §9)
 		data.sets.legacy = data.legacy
 	end
+	if data.bingo and ns.Bingo and ns.Features and ns.Features.On("community") then   -- bingo and bounties (SPEC-19 §9)
+		data.sets.bingo = data.bingo.records
+		guild.community = guild.community or { me = {} }
+		guild.community.bingoAsked = true
+		guild.community.me.bingoShare = true
+		-- the squares done of the demo's card: the top row and one more
+		local me, week = data.player.guid, ns.Bingo.Week(state.enteredAt)
+		if me then
+			local counts, card = {}, ns.Bingo.Computed(data.key, week)
+			for _, i in ipairs({ 1, 2, 3, 5 }) do
+				local goal = ns.BingoGoals.ByID(card[i])
+				counts[goal.kind] = goal.n
+			end
+			guild.community.bingo = { [week] = { [me] = { c = counts } } }
+		end
+	end
 	if data.groups and ns.Features and ns.Features.On("groups") then   -- the group finder (SPEC-13 §6.10)
 		data.sets.groups = data.groups.listings
 		char.groups = { guild = data.key, next = 1, apps = { [data.groups.own] = data.groups.apps }, mine = {} }

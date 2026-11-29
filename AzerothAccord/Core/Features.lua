@@ -50,8 +50,9 @@
 --          Sightings page of Community and `/accord rares`, the Community page of Settings, the notices, the row of "What I
 --          share"), the guild legacy
 --          (M15.3: the set `legacy` and its summary `lg`, the Legacy page of Community and `/accord legacy`, the New
---          entry window, the notice, the row of "What I share") and the steps that follow (bingo and bounties, quizzes
---          and Secret Santa, guild builds).
+--          entry window, the notice, the row of "What I share"), the weekly bingo and the bounties (M15.4: the set `bingo`
+--          and its summary `bg`, the Bingo page of Community and `/accord bingo`, its windows, the notices, the rows of
+--          "What I share") and the steps that follow (quizzes and Secret Santa, guild builds).
 --          It turns on no other switch; the notices need `actions`. Each feature also has a switch of the guild and one of
 --          the player (Data/Community.lua).
 --          Off: nothing of it is shown, written, accepted or sent. Off until M15.8.

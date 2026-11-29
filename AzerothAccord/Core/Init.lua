@@ -44,6 +44,8 @@ ACC.commands = {
 		handler = function(self, input) if ns.Rares then ns.Rares.Command(input) end end },
 	{ name = "legacy", feature = "community", help = L["HELP_LEGACY"],
 		handler = function() if ns.Legacy then ns.Legacy.Command() end end },
+	{ name = "bingo", feature = "community", help = L["HELP_BINGO"],
+		handler = function() if ns.Bingo then ns.Bingo.Command() end end },
 	{ name = "roster", help = L["HELP_ROSTER"], handler = viewCommand("roster") },
 	{ name = "professions", help = L["HELP_PROFESSIONS"], handler = viewCommand("professions") },
 	{ name = "reputation", help = L["HELP_REPUTATION"], handler = viewCommand("reputation") },
