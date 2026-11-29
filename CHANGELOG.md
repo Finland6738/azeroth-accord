@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-11-29
+
 ### Documentation
 
 - **M19, Personal** (owner, 2026-11-28): a new milestone after M18 (`v1.1.0`) in [docs/roadmap/M19-personal.md](docs/roadmap/M19-personal.md). It adds a Personal destination with all the account's characters in one place, on both factions and in or out of the guild. It also covers search and item tooltips, profession cooldowns, mail about to expire, lockouts and resets, reputations, currencies and quests, the item level shared with the guild, and a character registry of our own. Its ideas come from Altoholic, DataStore, BagSync, TradeSkillMaster and SavedInstances, as inspiration only. Five smaller ideas go to the backlog. In SPEC-10 the auctions question that also carried the number Q65 is now Q78.
