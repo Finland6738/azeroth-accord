@@ -339,8 +339,9 @@ Widgets.TAB_HEIGHT = 48
 -- :Select(id), :Active(), :SetTabShown(id, bool), :SetBadge(id, text|nil), :SetTabText(id, text), :Layout().
 -- onSelect(id) runs after a change.
 -- When the tabs ask for more room than the bar has (its width less :SetReserve(points), what lies over its right end),
--- they are first drawn closer (8 points each side) and, if they are still too many, the ones that do not fit go into a
--- menu behind a last tab, opts.moreText, which carries the sum of their counts. The active tab always stays on the bar.
+-- they are first drawn closer (8 points each side), then without their icons (`bar.bare`), and, if they are still too
+-- many, the ones that do not fit go into a menu behind a last tab, opts.moreText, which carries the sum of their counts.
+-- The active tab always stays on the bar.
 -- A bar whose width is not known yet shows every tab.
 function Widgets.Tabs(parent, tabs, onSelect, opts)
 	local HEIGHT = Widgets.TAB_HEIGHT
@@ -378,7 +379,7 @@ function Widgets.Tabs(parent, tabs, onSelect, opts)
 	-- the width of a tab: its content (icon, text and the badge when it shows one) and `pad` points each side
 	local function wanted(b, pad)
 		local content = b.label:GetStringWidth()
-		if b.icon then content = content + ICON + ICON_GAP end
+		if b.icon and not bar.bare then content = content + ICON + ICON_GAP end
 		if b.badge and b.badge:IsShown() then content = content + b.badge:GetWidth() + BADGE_GAP end
 		return max(64, content + 2 * pad), content
 	end
@@ -393,9 +394,10 @@ function Widgets.Tabs(parent, tabs, onSelect, opts)
 		b.label:ClearAllPoints()
 		local left = (w - content) / 2
 		if b.icon then
+			b.icon:SetShown(not bar.bare)
 			b.icon:ClearAllPoints()
 			b.icon:SetPoint("LEFT", b, "LEFT", left, 0)
-			left = left + ICON + ICON_GAP
+			if not bar.bare then left = left + ICON + ICON_GAP end
 		end
 		b.label:SetPoint("LEFT", b, "LEFT", left, 0)
 		if b.badge and b.badge:IsShown() then
@@ -462,8 +464,14 @@ function Widgets.Tabs(parent, tabs, onSelect, opts)
 			for _, id in ipairs(ids) do sum = sum + wanted(bar.buttons[id], pad) end
 			return sum
 		end
+		-- the room is given up in this order: the space between the tabs, then the icons, then tabs go behind More
+		bar.bare = false
 		local pad = PAD
 		if room and total(pad) > room then pad = TIGHT end
+		if room and total(pad) > room then
+			bar.bare, pad = true, PAD
+			if total(pad) > room then pad = TIGHT end
+		end
 		bar.overflow = {}
 		local shown = ids
 		if room and total(pad) > room then

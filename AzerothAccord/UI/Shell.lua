@@ -74,6 +74,25 @@ Shell.VIEW_DEST = {
 }
 Shell.DEFAULT_DEST = "community"
 
+-- The icon of each page's tab, by its key ("view", or "view:page"): the same picture as the module's notices where it
+-- has one (UI/Toast.lua). The tabs drop their icons before they go behind More (Widgets.Tabs). A page without an
+-- entry has no icon.
+Shell.PAGE_ICONS = {
+	["actions:inbox"] = "checklist", ["actions:notices"] = "notifications", news = "campaign", motd = "history",
+	roster = "list", reputation = "favorite", mentors = "school", addons = "extension",
+	season = "emoji_events", events = "calendar_month", raid = "swords", availability = "schedule",
+	["groups:list"] = "group_eye", ["groups:form"] = "group_add", ["groups:mine"] = "group", quests = "explore",
+	rallies = "location_on",
+	professions = "list_alt", orders = "handyman", shopping = "shopping_cart", levelling = "trending_up",
+	bank = "account_balance", market = "storefront", goals = "flag",
+	handbook = "menu_book", builds = "account_tree", polls = "ballot", kudos = "volunteer_activism", legacy = "crown",
+	bingo = "grid_view", quiz = "quiz", santa = "redeem", rares = "visibility",
+	["officers:inactive"] = "person_off", ["officers:queue"] = "pending_actions", ["officers:timeline"] = "timeline",
+	["officers:trials"] = "hourglass_top",
+	["settings:settings"] = "tune", ["settings:share"] = "share", ["settings:community"] = "celebration",
+	["settings:info"] = "info",
+}
+
 Shell.views = {}        -- id -> { id, label, order, dest, build(frame), frame, search, onSearch(text), badge(), pages... }
 Shell.pageOf = {}       -- view id -> the page shown last of a view with pages
 Shell.destLast = {}     -- destination id -> the key of its page shown last
@@ -505,7 +524,7 @@ local function buildTabs(content, list)
 	local tabs = content.tabsCache[key]
 	if not tabs then
 		local defs = {}
-		for i, p in ipairs(list) do defs[i] = { id = p.key, text = p.text } end
+		for i, p in ipairs(list) do defs[i] = { id = p.key, text = p.text, icon = Shell.PAGE_ICONS[p.key] } end
 		tabs = Widgets.Tabs(content.bar, defs, nil, { moreText = L["TABS_MORE"] })
 		tabs:SetPoint("BOTTOMLEFT", content.bar, "BOTTOMLEFT", 0, 0)
 		tabs:SetPoint("BOTTOMRIGHT", content.bar, "BOTTOMRIGHT", 0, 0)

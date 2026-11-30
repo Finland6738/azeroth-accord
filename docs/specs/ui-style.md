@@ -685,8 +685,8 @@ Non provato nel client vero.
   della Season (non c'è posto per l'icona). Mentori, Prove, Disponibilità e Missioni non mostrano ruoli.
 - **Un'icona che l'atlante non ha** lascia la texture vuota (`Assets.SetIcon`), senza errori; `tools/check_addon.py`
   fallisce se il codice nomina un'altra immagine di un ruolo.
-- **Gruppi**: le schede delle sue pagine non hanno icone (§9.11: l'icona è sulla barra); piene sono le icone **dentro** le
-  pagine. La barra di navigazione resta com'è (piena solo la destinazione attiva).
+- **Gruppi**: piene sono le icone **dentro** le sue pagine; le sue schede seguono la regola delle altre (§9.11: piena
+  solo la pagina aperta). La barra di navigazione resta com'è (piena solo la destinazione attiva).
 - **Stato attivo**: la scheda della vista scelta ha l'icona piena. Interruttori e chip non hanno un'icona propria oltre
   alla spunta, che è uguale nelle due varianti. Fanno eccezione i chip con un'icona (`opts.icon` di `Widgets.Chip`:
   *Fits my level* e i tre ruoli del cercagruppi, proprietario, 2026-11-29), che la mostrano al posto della spunta e non
@@ -700,7 +700,7 @@ Non provato nel client vero.
 ### 9.11 Navigazione: due livelli (proprietario, 2026-11-27)
 
 - **Livello 1, le viste**: una **barra di navigazione verticale** a sinistra (la *navigation rail* di M3), icone di 24 su elementi alti 56 **con il nome sotto l'icona** (proprietario, 2026-11-30: sostituisce "solo icone"; *Impostazioni → Aspetto → Nomi nella barra laterale*, acceso di default, lo toglie, e allora il nome è nel tooltip). La destinazione attiva ha l'icona piena nel colore `accent-text` (quello della scheda attiva) e **nessuno sfondo**; uno sfondo compare solo sotto il mouse, su qualsiasi voce, e sparisce quando il mouse esce (proprietario, 2026-11-27: sostituisce l'indicatore a pillola di M3). Le voci hanno i badge di M3. La barra contiene tutte le viste, quindi non c'è più "Altro".
-- **Livello 2, le pagine di una vista**: **una sola** riga di schede in cima al contenuto, uguale in tutte le viste (schede primarie di §9.6), con il **nome della vista** a sinistra della riga, così si sa sempre dove si è. Una vista con una sola pagina mostra solo il nome.
+- **Livello 2, le pagine di una vista**: **una sola** riga di schede in cima al contenuto, uguale in tutte le viste (schede primarie di §9.6), con il **nome della vista** a sinistra della riga, così si sa sempre dove si è. Una vista con una sola pagina mostra solo il nome. Ogni scheda ha la sua **icona** (proprietario, 2026-11-30; `Shell.PAGE_ICONS`, le stesse degli avvisi dove il modulo ne ha una), piena sulla pagina aperta; quando la riga non basta si toglie prima lo spazio tra le schede, poi **le icone**, e solo allora le ultime schede vanno dietro *Altro*.
 - **Nessun terzo livello di navigazione.** Le sotto-categorie diventano **filtri** (chip nella barra degli strumenti) o un **menu** "Categoria". Il selettore segmentato serve solo per **scelte**, non per navigare.
 - Vale nella finestra di Accord e nel pannello dentro la finestra della gilda.
 
@@ -732,7 +732,7 @@ una vista con pagine proprie le dà alla shell (`pages`, `showPage`, `page`, `pa
   tooltip semplice a destra con il nome; badge `err` in alto a destra dell'icona con la **somma** dei conteggi delle viste
   della destinazione. Una destinazione senza viste visibili non ha l'icona (Ufficiali per un membro; Economia resta per la
   Banca). Impostazioni sta in fondo. Un clic apre la pagina della destinazione vista per ultima, altrimenti la prima.
-- **Riga**: il nome della destinazione in Title large, poi le schede primarie di §9.6 (senza icone: l'icona è sulla barra),
+- **Riga**: il nome della destinazione in Title large, poi le schede primarie di §9.6 (con la loro icona dal 2026-11-30),
   la ricerca e *Stacca* a destra. Le pagine con un conteggio hanno il badge sulla loro scheda (Il mio gruppo, Coda,
   Centro azioni, Avvisi: il conteggio non è più nel nome). *Adattamento*: se la riga non ha spazio per tutte le schede
   (il pannello stretto della finestra Gilda), le ultime vanno ancora dietro **Altro** (la regola toglie "Altro" dalla barra,

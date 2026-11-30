@@ -861,6 +861,52 @@ describe("the diagnostics box", function()
 	end)
 end)
 
+describe("the icons of the page tabs (usability pass, 2026-11-30)", function()
+	before_boot(function(M) guild() end)
+
+	it("every page of every destination has an icon of the atlas, filled on the open one", function()
+		local Shell, Assets = AzerothAccord.Shell, AzerothAccord.Assets
+		Mock.Slash("/accord roster")
+		local content = Shell.content
+		local checked = 0
+		for _, d in ipairs(Shell:DestList()) do
+			for _, p in ipairs(Shell:PageList(d.id)) do
+				local icon = Shell.PAGE_ICONS[p.key]
+				notNil(icon, p.key .. " has no icon")
+				notNil(Assets.IconCoords(icon), p.key)
+				local l, _, t = Assets.IconCoords(icon)
+				local fl, _, ft = Assets.IconCoords(icon, true)
+				truthy(l ~= fl or t ~= ft, icon .. " has a filled variant")
+				checked = checked + 1
+			end
+		end
+		truthy(checked > 10)
+		local tabs = content.tabs
+		tabs:SetWidth(1400) tabs:Layout()
+		falsy(tabs.bare)
+		local active = tabs.buttons.roster
+		truthy(active.icon:IsShown())
+		deepEq(active.icon._texCoord, { Assets.IconCoords("list", true) })
+		deepEq(tabs.buttons.reputation.icon._texCoord, { Assets.IconCoords("favorite") })
+	end)
+
+	it("drops the icons before a tab goes behind More", function()
+		local Shell = AzerothAccord.Shell
+		Mock.Slash("/accord roster")
+		local tabs = Shell.content.tabs
+		tabs:SetWidth(1400) tabs:Layout()
+		local wide = 0
+		for _, id in ipairs(tabs.order) do wide = wide + tabs.buttons[id].w end
+		tabs:SetWidth(wide + (tabs.reserve or 0) - #tabs.order * 24) tabs:Layout()
+		truthy(tabs.bare, "no room for the icons")
+		falsy(tabs.buttons.roster.icon:IsShown())
+		eq(#tabs.overflow, 0, "every tab is still on the bar")
+		tabs:SetWidth(1400) tabs:Layout()
+		falsy(tabs.bare)
+		truthy(tabs.buttons.roster.icon:IsShown())
+	end)
+end)
+
 describe("more pages than the row has room for (M9.10; the Guild destination, M13.7)", function()
 	before_boot(function(M) guild() end)
 

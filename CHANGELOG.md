@@ -30,6 +30,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- **Icons on the page tabs** (owner, 2026-11-30): every page's tab has an icon, filled on the open page. When the row is too narrow the tabs first move closer, then drop their icons, and only then go behind *More*. **Not checked in the real game.**
 - **Sharing and features can no longer be switched off by a player** (owner, 2026-11-30, [ADR 0031](docs/adr/0031-no-player-switches-for-features-and-sharing.md)). **Not checked in the real game.**
   - ***What I share* only shows**: it has no switch any more. The switches are gone also from the contacts card of Settings.
   - Always on: **time played together**, **your addon list**, **when you usually play** and **your quest log**. For every member: the **guild legacy**, the **bingo and bounties**, the **quizzes**, the **Secret Santa** and the **guild builds**.
