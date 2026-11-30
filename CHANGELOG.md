@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Documentation
 
+- **M18.1: SPEC-22 Guild group finder** ([docs/specs/SPEC-22-group-finder.md](docs/specs/SPEC-22-group-finder.md), in Italian). It specifies the finder that is as simple as the game's *Looking For Group*. The tab is split in two: the list on the left, *Create group* or your group and its requests on the right.
+  - The size is chosen on its own, with the roles templates (5 = 1/1/3, 10 = 2/2/6, 20 = 2/4/14, 40 = 4/8/28). Flex has no role rules.
+  - A listing gains three optional fields: the leader's role, Flex and the playstyle. An older Accord ignores them and still shows the listing. A Flex listing splits its free slots between the roles, so an older client can still request.
+  - The answer to a request can carry a message (60 characters). The leader's client checks the level band, a free slot and the 10-minute wait after a decline.
+  - A member who does not lead can propose the listing to their group leader, who lists it with their own click.
+  - The views, the empty states, an accessibility review, the notices (each muted from the notice itself), what the game allows on Forever and the traffic.
+  - Found while writing it: the 384-byte limit of a listing already cuts the M9 note. A listing with a long note is refused with `size`. Computed from the code, not tried in the game. SPEC-22 keeps the limit, so older clients see every listing, and gives the note the room that is left.
+  - New open questions Q99–Q103 and risks R41–R42 in SPEC-10, each applied as proposed while waiting. No code changes.
 - **M18: the requests take the space once your group is listed** (owner, 2026-11-30). In the group finder's right half, the create part shrinks to a compact summary of your group (activity, size, slots, *Edit*, *Delist*), and the join requests fill the rest, newest first, with Accept and Decline ([docs/roadmap/M18-group-finder.md](docs/roadmap/M18-group-finder.md)).
 
 ### Changed

@@ -128,7 +128,7 @@ Da M8. Quattro insiemi solo per ufficiali: la cronologia osservata del roster (u
 
 ## 10. Annunci di gruppo (`groups`) e censimento degli addon (`addons`)
 
-Da M9, in [SPEC-13](SPEC-13-action-center-notices.md): `groups` ([§6.2](SPEC-13-action-center-notices.md#62-linsieme-groups)) è un insieme **volatile**, un record per annuncio (`<GUID del capo>:<n>`), scritto solo dal capo, fuori dai riepiloghi della sincronizzazione e tolto 10 minuti dopo la fine; `addons` ([§8.2](SPEC-13-action-center-notices.md#82-linsieme-addons)) ha un record per personaggio con gli addon caricati, al massimo 120, conservato 60 giorni. Il Centro azioni, gli avvisi e il riepilogo non scrivono record condivisi: i loro dati stanno nell'archivio locale della gilda (`GuildKey:Data().notify`, `.digest`, `.craftAsks`).
+Da M9, in [SPEC-13](SPEC-13-action-center-notices.md): `groups` ([§6.2](SPEC-13-action-center-notices.md#62-linsieme-groups)) è un insieme **volatile**, un record per annuncio (`<GUID del capo>:<n>`), scritto solo dal capo, fuori dai riepiloghi della sincronizzazione e tolto 10 minuti dopo la fine; `addons` ([§8.2](SPEC-13-action-center-notices.md#82-linsieme-addons)) ha un record per personaggio con gli addon caricati, al massimo 120, conservato 60 giorni. Da M18 ([SPEC-22 §3](SPEC-22-group-finder.md#3-lannuncio)) un annuncio di `groups` ha tre campi facoltativi in più (`lr` il ruolo del capo, `fx` Flex, `ps` lo stile), che un client di M9 ignora, e resta entro i 384 B. Il Centro azioni, gli avvisi e il riepilogo non scrivono record condivisi: i loro dati stanno nell'archivio locale della gilda (`GuildKey:Data().notify`, `.digest`, `.craftAsks`).
 
 ## 11. Season, eventi, disponibilità e raduni (`season`, `raidev`, `avail`, `rally`)
 

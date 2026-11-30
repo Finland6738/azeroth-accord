@@ -272,6 +272,8 @@ Nell'ordine, ognuna **solo se diversa da zero**:
 
 Come il pannello dei gruppi predefiniti del gioco, ma **solo per la gilda**: un capo pubblica un annuncio, i membri si candidano con un ruolo, il capo accetta e invita.
 
+**M18** ([SPEC-22](SPEC-22-group-finder.md)) rende questo cercagruppi semplice come il *Looking For Group* del gioco, dietro l'interruttore `groupfinder`: la vista di §6.10 lascia il posto a una scheda divisa in due, e l'annuncio e `GAPP` hanno campi facoltativi in più che un client di M9 ignora. Le regole di questa sezione restano valide.
+
 ### 6.1 Principi
 
 - **GRP-01 Solo la gilda**: gli annunci viaggiano solo su `GUILD` o in `WHISPER` a un membro nel roster; un annuncio si accetta solo da un mittente nel roster (`Store`, motivo `sender`). Nessuno fuori dalla gilda li vede.

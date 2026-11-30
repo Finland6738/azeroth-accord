@@ -90,7 +90,7 @@ The look follows the Material 3 rules of [ui-style §9](../specs/ui-style.md#9-l
   - **The traffic,** in the budget of SPEC-09 §7.
   - New SPEC-10 questions for what is still open, each with a proposed answer. Playstyle (the game's *Relaxed*, *Learning*, *Competitive*) is one, with the proposed answer: an optional chip of the listing.
 - Done when:
-  - [ ] SPEC-22 is linked from the spec index; `tools/check_docs.py` passes.
+  - [x] SPEC-22 is linked from the spec index; `tools/check_docs.py` passes.
 
 ## M18.2 — Sizes, roles templates and answers in the data
 - Branch: `step/m18-2-data`
