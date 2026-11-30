@@ -163,3 +163,4 @@ The look follows the Material 3 rules of [ui-style §9](../specs/ui-style.md#9-l
   - [x] The checklist exists ([docs/checklists/M18.md](../checklists/M18.md)); the switch `groupfinder` is on.
   - [ ] The in-game checks pass and the owner tags `v0.18.0`.
   - [ ] The full release check passes and the owner tags `v1.0.0`.
+  - *Released (2026-11-30):* `v0.18.0` was tagged before the in-game checks, under the owner's standing approval for milestone tags (ADR 0020 update of 2026-11-25). The full suite and CI ran again in M18.6; four traffic limits of the simulator (and two CI-only reds) are still red, as before M18.6, and are listed in [the M18 checklist](../checklists/M18.md). `v1.0.0` waits for the owner.

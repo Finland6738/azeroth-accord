@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-11-30
+
 ### Documentation
 
 - **SPEC-22: the group finder's icons** (owner, 2026-11-30), in a new §7.10 of the views. `group_eye` is the finder, `group_add` is Create group, `group` outlined is a listed group and filled a full one, `group_remove` is Delist, `person_check` is Accept (which invites) and `person_cancel` is Decline. Every icon keeps its text. A new open question, Q104 in SPEC-10, records two readings applied as proposed: outlined or filled `group`, and `person_check` also on *Fits my level*. `person_add` belongs to the contacts, not to the finder ([docs/specs/SPEC-22-group-finder.md](docs/specs/SPEC-22-group-finder.md)).
