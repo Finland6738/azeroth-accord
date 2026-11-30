@@ -1,0 +1,122 @@
+# M22 — Nine interface languages
+
+**Goal:** Accord's interface speaks **nine languages**: English (the default), Italian, French, German, Spanish, Portuguese, Russian, Korean and Chinese. Accord follows the game client's language and can be set to another one in Settings.
+
+The owner asked for it on 2026-11-30 and answered the design questions the same day (below). M22 comes after M21, so it ships as `v1.4.0`.
+
+**What exists today ([ADR 0015](../adr/0015-interface-and-documentation-languages.md)):**
+- every visible string is an AceLocale key;
+- `Locale/enUS.lua` is the base (about 3,500 keys) and `Locale/itIT.lua` its Italian twin;
+- the client's `GetLocale()` picks the table, and any other locale falls back to English;
+- `Tests/test_locales.lua` and `tools/check_addon.py` check the two tables against each other.
+
+So a new language is one more file with no code change. The work is in four other places:
+- the language setting;
+- the fonts for Cyrillic, Korean and Chinese;
+- the checks for nine tables;
+- the translations themselves.
+
+**Exit criterion:**
+- In game, a client in each of the nine languages opens every view in its language, with no missing glyph and no text running out of its box.
+- On an English client, *Settings → Language* switches Accord to French and back after a reload.
+
+## Owner's decisions (2026-11-30)
+
+1. **English is the default.** Any key missing in a language shows the English text, as today.
+2. **After M21.** Until M22, new strings are written in English and Italian only, as today. From M22 on, every step writes its keys in all nine languages.
+3. **Only the addon.** The wiki and both READMEs stay in English and Italian ([ADR 0015](../adr/0015-interface-and-documentation-languages.md) rule 2). The wiki gets one bilingual page saying which languages the addon has and how to report a wrong translation.
+4. **The game's language, plus a choice.** By default Accord uses the client's language. *Settings → Language* offers *Automatic (the game's)* and the nine languages. A language whose letters the client's fonts cannot draw is not offered: Russian, Korean and Chinese are the ones at risk [verify on Forever].
+5. **One variant per language:**
+   - **Chinese** is Simplified (`zhCN`), also used by a `zhTW` client;
+   - **Spanish** is one table (`esES`), also used by `esMX`;
+   - **Portuguese** is Brazilian (`ptBR`), also used by a `ptPT` client.
+
+## M22.1 — Specification
+- Branch: `step/m22-1-spec`
+- Scope:
+  - a new ADR that extends ADR 0015 from two languages to nine, with the owner's decisions above;
+  - a new section of SPEC-01 (or a SPEC of its own, in Italian) covering:
+    - **The table per client locale,** including the shared variants of decision 5.
+    - **The language setting.** It is saved per account. A change takes effect after a reload, because AceLocale reads the table once; the setting says so.
+    - **The fonts.**
+      - Accord's Outfit and Orbitron faces have Latin letters only [verify for each face]. In Russian, Korean and Chinese, every face falls back to the game's own font (`STANDARD_TEXT_FONT`, `UNIT_NAME_FONT`).
+      - How Accord tells whether the client can draw a script [verify on Forever: which font files an English client ships].
+    - **What is never translated**, as today:
+      - the `/accord debug` report;
+      - what players type;
+      - the names the game gives.
+      Class, race and zone names come from the game's own tables (for example `LOCALIZED_CLASS_NAMES_MALE`), so they match the client.
+    - **Longer texts.** German and Russian run about 30% longer than English. Accord's boxes must wrap or shorten with a tooltip, never overflow.
+    - **How translations are made:**
+      - a first translation of every key;
+      - a glossary per language that uses the client's own terms (the names of the game's interface, as the Italian wiki does);
+      - a way for native speakers to report a wrong translation (an issue template).
+  - new SPEC-10 questions for what is still open, each with a proposed answer.
+- Done when:
+  - [ ] The ADR and the spec are linked from their indexes; `tools/check_docs.py` passes.
+
+## M22.2 — Language setting, fonts and checks for nine tables
+- Branch: `step/m22-2-framework`
+- Spec: the M22.1 spec
+- Scope:
+  - **The language setting** in *Settings → General*: *Automatic* and the nine languages, each written in its own language. It uses AceLocale's per-locale tables. A language whose script the client cannot draw is not listed.
+  - **Mapping the client locales**, as in decision 5.
+  - **Font fallback** per script in `UI/Theme.lua` and `UI/Assets.lua`.
+  - **`Tests/test_locales.lua` for any number of tables:**
+    - every table has exactly the English keys;
+    - placeholders and codes match English;
+    - the rule "identical to English" applies per language, with its own short list;
+    - every view and the Settings page are drawn under each locale.
+  - **`tools/check_addon.py`** makes the same key check for every table.
+  - **`tools/locale_status.py`:** a report of the keys missing or unchanged per language. A language under 100% is not shipped as selectable.
+  - **A width check** in the tests: a string longer than its box in a drawn view is reported for each language.
+  - Empty `frFR`, `deDE`, `esES`, `ptBR`, `ruRU`, `koKR` and `zhCN` files listed in the TOC, falling back to English.
+- Done when:
+  - [ ] On a mock English client, choosing Italian in Settings shows Italian after a reload. The tests fail on a key missing from any table.
+
+## M22.3 — French and German
+- Branch: `step/m22-3-fr-de`
+- Scope:
+  - `Locale/frFR.lua` and `Locale/deDE.lua`, complete, with their glossaries;
+  - every view drawn under each locale, with the width check clean.
+- Done when:
+  - [ ] `tools/locale_status.py` shows both at 100%; `Tests/test_locales.lua` passes.
+
+## M22.4 — Spanish and Portuguese
+- Branch: `step/m22-4-es-pt`
+- Scope:
+  - `Locale/esES.lua` (also for `esMX`) and `Locale/ptBR.lua` (also for `ptPT`), complete, with their glossaries;
+  - the same checks as M22.3.
+- Done when:
+  - [ ] Both are at 100% and the tests pass.
+
+## M22.5 — Russian
+- Branch: `step/m22-5-ru`
+- Scope:
+  - `Locale/ruRU.lua`, complete, with its glossary;
+  - the Cyrillic font fallback checked under a `ruRU` mock client;
+  - the width check: Russian is the longest of the nine.
+- Done when:
+  - [ ] Russian is at 100%; no view overflows under `ruRU`.
+
+## M22.6 — Korean and Chinese
+- Branch: `step/m22-6-ko-zh`
+- Scope:
+  - `Locale/koKR.lua` and `Locale/zhCN.lua` (also for `zhTW`), complete, with their glossaries;
+  - the game-font fallback for both scripts;
+  - line breaking for text without spaces, such as Chinese, in Accord's wrapping helpers;
+  - sorting: lists sort by the game's order (`strcmputf8i` or the locale's rule), not by bytes [verify on Forever].
+- Done when:
+  - [ ] Both are at 100%; Chinese text wraps inside its boxes in the tests.
+
+## M22.7 — In-game check and `v1.4.0`
+- Branch: `step/m22-7-release`
+- Scope:
+  - `docs/checklists/M22.md`. It is checked with a client in each language where possible, and otherwise on an English client through *Settings → Language*;
+  - the wiki page *Languages* (EN + IT): the nine languages, the setting, and how to report a wrong translation;
+  - the issue template for translations;
+  - both READMEs list the nine languages;
+  - `CLAUDE.md`: from now on every step writes its keys in all nine tables.
+- Done when:
+  - [ ] The checklist exists.
+  - [ ] The in-game checks pass and the owner tags `v1.4.0`.

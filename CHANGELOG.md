@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Documentation
 
+- **M22 Languages** (owner, 2026-11-30): a new milestone after M21. Accord's interface comes in nine languages: English (the default), Italian, French, German, Spanish, Portuguese, Russian, Korean and Chinese. It follows the game's language and can be changed in Settings; a language whose letters the client cannot draw is not offered. One variant per language (Simplified Chinese, one Spanish, Brazilian Portuguese). Only the addon is translated: the wiki and READMEs stay in English and Italian ([docs/roadmap/M22-languages.md](docs/roadmap/M22-languages.md)).
 - **M20 Guild discovery and M21 Guild applications** (owner, 2026-11-30): two new milestones after M19. A player without a guild right-clicks a player to see their guild's public profile, which the officers choose. The player keeps a list of discovered guilds, and applies with a message: one application per player and guild. The officers see the applications in a table with Whisper, Invite and a ready-made Reply. Only the new public tabs leave the guild: everything else stays private, and there is no public channel. The listing, editor, emblems, statistics and applications of Azeroth Guild Finder are ported and restyled ([docs/roadmap/M20-guild-discovery.md](docs/roadmap/M20-guild-discovery.md), [docs/roadmap/M21-guild-applications.md](docs/roadmap/M21-guild-applications.md)).
 
 ### Changed
