@@ -74,7 +74,9 @@ Your **shopping list** and the **counts** of your bags, bank and mail (and those
 
 ## Levelling a profession
 
-In preparation for `v0.17.0` (switched off until then). The route of the **Levelling** page, what Accord has seen of your recipes' colours, the gathering nodes and locked boxes it has seen (node names, levels and what they gave), what you did just before Camping or Merchant's Favor rose (spell, window kind, zone, time), the choices of the page and the place of the tracker stay **on this computer only**: nothing of them is sent. Only the shopping list's two buttons, *Ask the guild* and *Ask the bank*, let missing materials out, as above.
+> New in `v0.17.0`. Nothing of it has been checked in the real game.
+
+The route of the **Levelling** page, what Accord has seen of your recipes' colours, the gathering nodes and locked boxes it has seen (node names, levels and what they gave), what you did just before Camping or Merchant's Favor rose (spell, window kind, zone, time), the choices of the page and the place of the tracker stay **on this computer only**: nothing of them is sent. Only the shopping list's two buttons, *Ask the guild* and *Ask the bank*, let missing materials out, as above.
 
 ## Guild legacy
 

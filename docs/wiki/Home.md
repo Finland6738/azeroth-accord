@@ -28,6 +28,7 @@
 | Read or write the guild's rules, FAQ and loot page (from `v0.11.0`) | [[Guild handbook|Guild-Handbook]] |
 | Welcome and follow new members (from `v0.12.0`) | [[Action Center|Action-Center]], [[Guild Roster|Guild-Roster]], [[Likes and Social Index|Likes-and-Social-Index]] |
 | Order a craft, build a shopping list, buy or sell (from `v0.13.0`) | [[Professions and Recipes|Professions-and-Recipes]] |
+| Level a profession to 300 and find where to gather (from `v0.17.0`) | [[Professions and Recipes|Professions-and-Recipes]] |
 | Follow the guild's goals (from `v0.13.0`) | [[Guild Bank|Guild-Bank]] |
 | Read the guild's announcements and past messages of the day (from `v0.14.0`) | [[Announcements|Announcements]], [[MOTD History|MOTD-History]] |
 | Vote in a poll, or add a note to a like (from `v0.14.0`) | [[Polls|Polls]], [[Kudos|Kudos]] |

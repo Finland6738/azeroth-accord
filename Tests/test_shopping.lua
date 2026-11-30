@@ -452,7 +452,7 @@ describe("the page (SPEC-17 §5.6)", function()
 		eq(#f.mats:GetData(), 1, "the panel's search filters the materials")
 		-- a page of its own of Professions (M13.7): Recipes, Orders, Shopping list
 		eq(A().Shell.content.dest, "professions")
-		deepEq(A().Shell.content.tabs.order, { "professions", "orders", "shopping" })
+		deepEq(A().Shell.content.tabs.order, { "professions", "orders", "shopping", "levelling" })
 		eq(A().Shell.content.tabs:Active(), "shopping")
 		A().Shell.content.tabs.buttons.professions:Click()
 		falsy(f:IsVisible())

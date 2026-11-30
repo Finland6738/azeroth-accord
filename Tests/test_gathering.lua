@@ -412,7 +412,7 @@ end)
 
 ---------------------------------------------------------------------------------------------------------------------
 describe("the switch professions off", function()
-	before_boot(setup({ econ = true }))
+	before_boot(setup({ econ = true, professions = false }))
 
 	it("nothing is learned, shown or queued", function()
 		ready()

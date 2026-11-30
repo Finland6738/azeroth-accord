@@ -449,7 +449,7 @@ describe("the demo and the switch", function()
 end)
 
 describe("the switch professions off", function()
-	before_boot(setup({ econ = true }))
+	before_boot(setup({ econ = true, professions = false }))
 
 	it("no tracker", function()
 		Mock.Advance(2)

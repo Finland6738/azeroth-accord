@@ -102,6 +102,7 @@ Every card says **who receives** the data, **when it goes out** and **what it co
 | Officer data | officers only: the like-ledger entries and guild settings you wrote |
 | Craft orders, Wishlist, Buy and sell posts *(from `v0.13.0`)* | your [[orders and crafter steps, wishlist entries, posts and answers|Professions-and-Recipes]]; to the whole guild |
 | Bags, bank and mail counts; Shopping list *(from `v0.13.0`)* | kept **only on this computer** |
+| Profession levelling *(from `v0.17.0`)* | your route, what Accord has seen of recipes, nodes and locked boxes, what raised your Forever skills, your choices and the tracker's place: **only on this computer**, never sent |
 | Auctions and bids *(from `v0.15.0`)* | your [[auctions and bids|Professions-and-Recipes]]; to the whole guild |
 | Rare sightings *(from `v0.15.0`)* | only if you switched it on: the creature, the zone name and the time, to the guildmates who also did, in whispers ([[Rare sightings|Rare-Sightings]]) |
 | Guild legacy *(from `v0.15.0`)* | the guild firsts you were part of, with your name, to the whole guild ([[Guild legacy|Guild-Legacy]]) |

@@ -22,7 +22,7 @@ Scrivili nella casella della chat. `/acc` funziona ovunque funzioni `/accord`.
 | `/accord quests` | Apre la pagina **Missioni** di Gruppi: le missioni nei diari dei compagni; `/accord quests <testo>` fa la ricerca (vedi [[Missioni|Quests-it]]) *(dalla `v0.16.0`)* |
 | `/accord market` | Apre la vista **Mercato** con gli ordini di crafting, la lista dei desideri, la domanda di materiali e la bacheca compro/vendo (vedi [[Professioni e ricette|Professions-and-Recipes-it]]) *(M13.2, dalla `v0.13.0`)* |
 | `/accord shopping` | Apre la tua **lista della spesa** nella vista Professioni (vedi [[Professioni e ricette|Professions-and-Recipes-it]]) *(M13.4, dalla `v0.13.0`)* |
-| `/accord level` | Apre la pagina **Livellamento** della vista Professioni; `/accord level sartoria` la apre su una professione (vedi [[Professioni e ricette|Professions-and-Recipes-it]]) *(M17.4, spento fino alla `v0.17.0`)* |
+| `/accord level` | Apre la pagina **Livellamento** della vista Professioni; `/accord level sartoria` la apre su una professione (vedi [[Professioni e ricette|Professions-and-Recipes-it]]) *(M17.4, dalla `v0.17.0`)* |
 | `/accord goals` | Apre la pagina **Obiettivi** di Economia: i traguardi della gilda in materiali o in oro (vedi [[Banca di gilda|Guild-Bank-it]]) *(M13.9, dalla `v0.13.0`)* |
 | `/accord addons` | Apre la vista **Addon della gilda**: quali addon usano i membri (vedi [[Addon della gilda|Guild-Addons-it]]) *(M9.9, dalla `v0.9.0`)* |
 | `/accord season` | Apre la vista **Season**: il roster della season e la tua dichiarazione (vedi [[Roster della season|Season-Roster-it]]) *(M10.3, dalla `v0.10.0`)* |

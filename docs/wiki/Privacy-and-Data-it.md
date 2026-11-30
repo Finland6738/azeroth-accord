@@ -74,7 +74,9 @@ La tua **lista della spesa** e i **conteggi** di borse, banca e posta (e quelli 
 
 ## Livellare una professione
 
-In preparazione per la `v0.17.0` (spento fino ad allora). Il percorso della pagina **Livellamento**, ciò che Accord ha visto dei colori delle tue ricette, i nodi di raccolta e le casse chiuse che ha visto (nomi dei nodi, livelli e cosa hanno dato), ciò che hai fatto subito prima che salissero Camping o Merchant's Favor (incantesimo, tipo di finestra, zona, ora), le scelte della pagina e il posto del tracker restano **solo su questo computer**: non se ne manda nulla. Solo i due pulsanti della lista della spesa, *Chiedi alla gilda* e *Chiedi alla banca*, fanno uscire i materiali mancanti, come sopra.
+> Novità della `v0.17.0`. Nulla è stato verificato nel gioco vero.
+
+Il percorso della pagina **Livellamento**, ciò che Accord ha visto dei colori delle tue ricette, i nodi di raccolta e le casse chiuse che ha visto (nomi dei nodi, livelli e cosa hanno dato), ciò che hai fatto subito prima che salissero Camping o Merchant's Favor (incantesimo, tipo di finestra, zona, ora), le scelte della pagina e il posto del tracker restano **solo su questo computer**: non se ne manda nulla. Solo i due pulsanti della lista della spesa, *Chiedi alla gilda* e *Chiedi alla banca*, fanno uscire i materiali mancanti, come sopra.
 
 ## La storia della gilda
 

@@ -28,6 +28,7 @@
 | Leggere o scrivere regolamento, FAQ e pagina del loot della gilda (dalla `v0.11.0`) | [[Manuale di gilda|Guild-Handbook-it]] |
 | Accogliere e seguire i nuovi membri (dalla `v0.12.0`) | [[Centro azioni|Action-Center-it]], [[Roster di gilda|Guild-Roster-it]], [[Like e indice sociale|Likes-and-Social-Index-it]] |
 | Ordinare una creazione, fare la lista della spesa, comprare o vendere (dalla `v0.13.0`) | [[Professioni e ricette|Professions-and-Recipes-it]] |
+| Portare una professione a 300 e sapere dove raccogliere (dalla `v0.17.0`) | [[Professioni e ricette|Professions-and-Recipes-it]] |
 | Seguire gli obiettivi della gilda (dalla `v0.13.0`) | [[Banca di gilda|Guild-Bank-it]] |
 | Leggere gli annunci della gilda e i messaggi del giorno passati (dalla `v0.14.0`) | [[Annunci|Announcements-it]], [[Storico del MOTD|MOTD-History-it]] |
 | Votare un sondaggio, o aggiungere un motivo a un like (dalla `v0.14.0`) | [[Sondaggi|Polls-it]], [[Kudos|Kudos-it]] |

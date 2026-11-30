@@ -71,7 +71,7 @@
 --          route engine, the Levelling page and `/accord level`, the tracker and Create, the pages of the gathering and
 --          Forever skills with what the game shows of them, Data/ProfSeen.lua). It needs
 --          `econ` (Features.REQUIRES): the owned counts, the prices and the shopping list are of M13. Off: nothing of it
---          is shown, read, written or sent, and the tables are not decoded. Off until M17.7.
+--          is shown, read, written or sent, and the tables are not decoded. On since M17.7.
 --   memberRecipes  one member's own recipe list in the Professions view (SPEC-06 §2.1). Off since 2026-11-27 (owner): a
 --          click on a member's profession shows the guild's recipes of that profession instead, and a crafter's row
 --          opens nothing. The code and its tests stay (the tests switch it on).
@@ -79,7 +79,7 @@ local ADDON_NAME, ns = ...
 local ipairs = ipairs
 ns = ns or {}
 local Features = { season = true, raid = true, actions = true, groups = true, census = true, recruit = true, econ = true,
-	bulletin = true, auctions = true, community = true, quests = true, professions = false,
+	bulletin = true, auctions = true, community = true, quests = true, professions = true,
 	memberRecipes = false }
 ns.Features, ns.modules = Features, ns.modules or {}
 ns.modules.Features = Features

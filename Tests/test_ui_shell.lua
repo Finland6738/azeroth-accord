@@ -616,7 +616,7 @@ describe("the rail and the pages (SPEC-04 §2, ui-style.md §9.11, M13.7)", func
 		guild = { "roster", "reputation", "mentors", "addons" },
 		raid = { "season", "events", "raid", "availability" },
 		groups = { "groups:list", "groups:form", "groups:mine", "quests", "rallies" },
-		professions = { "professions", "orders", "shopping" },
+		professions = { "professions", "orders", "shopping", "levelling" },
 		economy = { "bank", "market", "goals" },
 		community = { "handbook", "builds", "polls", "kudos", "legacy", "bingo", "quiz" },
 		settings = { "settings:settings", "settings:share", "settings:community", "settings:info" },

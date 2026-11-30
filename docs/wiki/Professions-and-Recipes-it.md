@@ -111,7 +111,7 @@ Nulla della lista o dei tuoi conteggi lascia il tuo computer finché non premi u
 
 ## Livellamento
 
-> **In preparazione per la `v0.17.0`**: la pagina è spenta finché l'assistente delle professioni non è completo. Nulla è stato verificato nel gioco vero.
+> **Novità della `v0.17.0`**. Nulla è stato verificato nel gioco vero.
 
 **Professioni**, pagina **Livellamento** (`/accord level`, oppure `/accord level sartoria` per una professione, con il nome nella lingua del gioco), mostra come portare una professione di creazione a 300. Scegli la professione nel menu: prima le tue con il livello, poi le altre.
 
@@ -126,7 +126,7 @@ Il percorso si calcola sul tuo computer e non se ne manda nulla. Da questa pagin
 
 ### Il tracker e Crea
 
-> **In preparazione per la `v0.17.0`**, come la pagina. Se il gioco lasci creare ad Accord non è ancora stato verificato nel gioco vero.
+> **Novità della `v0.17.0`**. Se il gioco lasci creare ad Accord non è ancora stato verificato nel gioco vero.
 
 Quando apri la finestra di una tua professione di creazione, accanto si apre un piccolo **tracker**, anche se non hai mai aperto Accord. Mostra la professione e il tuo livello, il **tratto attuale** (la ricetta nel suo colore, circa quante creazioni restano, una barra fino alla fine del tratto), i suoi materiali come **posseduti / necessari** con quanti sono **nelle borse** (si crea solo da lì), **Possibili ora** (quante creazioni permettono le borse), la ricetta migliore del momento quando i colori del gioco ne suggeriscono un'altra, e il tratto dopo. Quando il livello sale passa da solo al tratto successivo.
 
@@ -137,7 +137,7 @@ Quando apri la finestra di una tua professione di creazione, accanto si apre un 
 
 ### Raccolta, pesca e abilità di Forever
 
-> **In preparazione per la `v0.17.0`**, come la pagina. Nulla è ancora stato verificato nel gioco vero.
+> **Novità della `v0.17.0`**. Nulla è ancora stato verificato nel gioco vero.
 
 Scegli nello stesso menu **Estrazione**, **Erbalismo**, **Scuoiatura**, **Pesca**, **Scasso**, **Camping** o **Merchant's Favor** (i nomi sono quelli del tuo gioco). Sopra la tabella tre righe dicono la **fascia** del tuo livello, che cosa c'è **ora** e che cosa viene **poi**. I luoghi sono solo **nomi di zona**, nella lingua del gioco.
 

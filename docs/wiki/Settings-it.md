@@ -102,6 +102,7 @@ Ogni card dice **chi lo riceve**, **quando parte** e **cosa contiene adesso**, c
 | Dati degli ufficiali | solo per gli ufficiali: le voci del libro dei like e le impostazioni della gilda che hai scritto |
 | Ordini di crafting, Lista dei desideri, Annunci compro/vendo *(dalla `v0.13.0`)* | i tuoi [[ordini e passaggi da artigiano, desideri, annunci e risposte|Professions-and-Recipes-it]]; a tutta la gilda |
 | Conteggi di borse, banca e posta; Lista della spesa *(dalla `v0.13.0`)* | restano **solo su questo computer** |
+| Livellamento delle professioni *(dalla `v0.17.0`)* | il percorso, ciò che Accord ha visto di ricette, nodi e casse chiuse, che cosa ha fatto salire le abilità di Forever, le scelte e il posto del tracker: **solo su questo computer**, mai inviati |
 | Aste e offerte *(dalla `v0.15.0`)* | le tue [[aste e offerte|Professions-and-Recipes-it]]; a tutta la gilda |
 | Obiettivi di gilda *(dalla `v0.13.0`)* | solo ufficiali: gli [[obiettivi|Guild-Bank-it]] che hai scritto; li vede tutta la gilda |
 | Avvistamenti dei rari *(dalla `v0.15.0`)* | solo se li hai accesi: la creatura, il nome della zona e l'ora, ai compagni che l'hanno fatto anche loro, in whisper ([[Avvistamenti dei rari|Rare-Sightings-it]]) |

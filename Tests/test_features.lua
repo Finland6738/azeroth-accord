@@ -2,8 +2,8 @@
 -- callback is registered and nothing of it is written or sent, even with FDCP loaded and a guild choice of FDCP left
 -- over from a development build. The shipped code has every milestone's switch on (M9 since M9.10, M10 since M10.10,
 -- "raid" since M11.8, "recruit" since M12.9, "econ" since M13.11,
--- "bulletin" since M14.6, "community" since M15.8, "quests" since M16.6): their features are there, and each switch still hides its own when a
--- test turns it off.
+-- "bulletin" since M14.6, "community" since M15.8, "quests" since M16.6, "professions" since M17.7): their features are
+-- there, and each switch still hides its own when a test turns it off.
 local function A() return AzerothAccord end
 
 local FOLDER, GLOBAL = "FinlandDragonCreditPoints", "FinlandDragonCreditPointsAPI"
@@ -577,6 +577,35 @@ describe("the switch of M16, as shipped (M16.6)", function()
 		local titles = {}
 		for _, section in ipairs(A().Diagnostics.Collect().sections) do titles[section.title] = true end
 		truthy(titles["Quest logs"])
+		eq(#Mock.errors, 0)
+	end)
+end)
+
+describe("the switch of M17, as shipped (M17.7)", function()
+	before_boot(withFDCP)
+
+	it("is on, with econ under it", function()
+		eq(A().Features.professions, true)
+		truthy(A().Features.On("professions"))
+		truthy(A().ProfData.Rows("rank"), "the tables decode")
+	end)
+
+	it("shows its command and help line, the page, the sharing row, the credit and the debug sections", function()
+		Mock.Slash("/accord help")
+		contains(table.concat(Mock.PlainOutput(), "\n"), "/accord level")
+		Mock.Slash("/accord level")
+		eq(A().Shell.selected, "levelling")
+		truthy(A().Shell.views.levelling.frame:IsVisible())
+		isNil(A().Shell.views.levelling.failed)
+		truthy(A().About.ProfessionData(), "the credit of the tables")
+		local share = false
+		for _, section in ipairs(A().ShareModel.Describe()) do if section.id == "levelling" then share = true end end
+		truthy(share, "What I share says the route stays local")
+		local titles = {}
+		for _, section in ipairs(A().Diagnostics.Collect().sections) do titles[section.title] = true end
+		for _, title in ipairs({ "ProfSkills", "SkillThresholds", "ProfRoute", "ProfSeen", "ProfTracker" }) do
+			truthy(titles[title], title)
+		end
 		eq(#Mock.errors, 0)
 	end)
 end)

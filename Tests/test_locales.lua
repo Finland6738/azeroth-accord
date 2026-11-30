@@ -200,7 +200,7 @@ describe("an Italian client", function()
 		local text = function() return table.concat(Mock.PlainOutput(), "\n") end
 		eq(GetLocale(), "itIT")
 		for _, view in ipairs({ "actions", "roster", "professions", "reputation", "bank", "groups", "season", "events",
-			"availability", "raid", "handbook", "addons", "settings", "orders", "shopping", "market", "goals", "news", "motd", "polls", "kudos",
+			"availability", "raid", "handbook", "addons", "settings", "orders", "shopping", "levelling", "market", "goals", "news", "motd", "polls", "kudos",
 			"builds", "legacy", "bingo", "quiz", "santa", "quests" }) do
 			truthy(A.Shell:OpenView(view), view)
 			Mock.Advance(2)
@@ -208,7 +208,7 @@ describe("an Italian client", function()
 		eq(#Mock.errors, 0)
 		local labels = {}
 		for _, v in ipairs(A.Shell:ViewList()) do labels[#labels + 1] = v.label end
-		deepEq(labels, { "Centro azioni", "Annunci", "Storico del MOTD", "Roster", "Professioni", "Ordini", "Lista della spesa", "Reputazione", "Mentori", "Banca",
+		deepEq(labels, { "Centro azioni", "Annunci", "Storico del MOTD", "Roster", "Professioni", "Ordini", "Lista della spesa", "Livellamento", "Reputazione", "Mentori", "Banca",
 			"Gruppi", "Missioni", "Mercato", "Obiettivi", "Season", "Eventi", "Raduni", "Raid", "Disponibilità", "Manuale", "Build", "Sondaggi", "Kudos", "Storia", "Bingo", "Quiz", "Secret Santa", "Addon della gilda",
 			"Ufficiali", "Impostazioni" })
 		-- the rail (M13.7): the destinations' names in Italian

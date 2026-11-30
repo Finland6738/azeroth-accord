@@ -3,7 +3,7 @@
 -- open; orange and yellow as §6.3 says; the owned materials are used up in the route's order; without prices the
 -- fewest crafts; the ranks and the character's level; the colours narrow the thresholds and the estimate stays inside
 -- them; "best recipe now" follows the colours; Fishing + Cooking; the calls of §3.1 Accord never makes fail the test
--- (Tests/mock/91_professions.lua); the switch `professions` (off until M17.7) and `econ`.
+-- (Tests/mock/91_professions.lua); the switch `professions` (on since M17.7) and `econ`.
 local function A() return AzerothAccord end
 local function RT() return AzerothAccord.ProfRoute end
 local function TH() return AzerothAccord.SkillThresholds end
@@ -234,8 +234,8 @@ local function openWindow()
 	Mock.Advance(3)
 end
 
-describe("the switch professions (off until M17.7)", function()
-	before_boot(client({ econ = true }))
+describe("the switch professions off", function()
+	before_boot(client({ econ = true, professions = false }))
 
 	it("reads, observes and computes nothing while it is off", function()
 		falsy(A().Features.On("professions"))

@@ -463,7 +463,7 @@ end)
 
 ---------------------------------------------------------------------------------------------------------------------
 describe("the switch professions off", function()
-	before_boot(setup({ econ = true }))
+	before_boot(setup({ econ = true, professions = false }))
 
 	it("no page, no tab, no command", function()
 		Mock.Advance(2)

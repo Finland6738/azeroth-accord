@@ -111,7 +111,7 @@ Nothing of the list or of your counts leaves your computer until you press one o
 
 ## Levelling
 
-> **In preparation for `v0.17.0`**: the page is switched off until the professions assistant is complete. Nothing of it has been checked in the real game.
+> **New in `v0.17.0`**. Nothing of it has been checked in the real game.
 
 **Professions**, page **Levelling** (`/accord level`, or `/accord level tailoring` for one profession), shows how to take a crafting profession to 300. Pick the profession in the menu: yours come first with their level, the others after.
 
@@ -126,7 +126,7 @@ The route is computed on your computer and nothing of it is sent. Accord never b
 
 ### The tracker and Create
 
-> **In preparation for `v0.17.0`**, like the page. Whether the game lets Accord craft has not been checked in the real game yet.
+> **New in `v0.17.0`**. Whether the game lets Accord craft has not been checked in the real game yet.
 
 When you open the window of one of your crafting professions, a small **tracker** opens beside it, even if you never opened Accord. It shows the profession and your level, the **current step** (the recipe in its colour, about how many crafts are left, a bar to the end of the step), its materials as **owned / needed** with how many are **in your bags** (crafting takes only from there), **Possible now** (what your bags allow), the best recipe now when the game's colours suggest another one, and the next step. When your skill rises it moves to the next step by itself.
 
@@ -137,7 +137,7 @@ When you open the window of one of your crafting professions, a small **tracker*
 
 ### Gathering, fishing and Forever skills
 
-> **In preparation for `v0.17.0`**, like the page. Nothing of it has been checked in the real game yet.
+> **New in `v0.17.0`**. Nothing of it has been checked in the real game yet.
 
 Pick **Mining**, **Herbalism**, **Skinning**, **Fishing**, **Lockpicking**, **Camping** or **Merchant's Favor** in the same menu. Above the table, three lines say the **band** of your level, what it holds **now** and what comes **next**. Places are **zone names** only, in your game's language.
 

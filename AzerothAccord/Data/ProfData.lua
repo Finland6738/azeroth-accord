@@ -8,7 +8,7 @@
 -- The rules       written here after the CMaNGOS core (mangos-classic, GPL-2.0-or-later; no code copied): the colour
 --                 bands of gathering, the skinning level of a creature, the fishing chance (SPEC-21 §4.5, §4.6).
 -- The game wins   (PRF-04) the modules of M17.3-M17.6 ask the client first; these tables fill only what it does not give.
--- Switch: Features.On("professions") (off until M17.7): while it is off every reader answers nil, "off" and nothing is
+-- Switch: Features.On("professions") (on since M17.7): while it is off every reader answers nil, "off" and nothing is
 -- decoded. Nothing here depends on a view being open; nothing is sent, nothing is saved.
 local ADDON_NAME, ns = ...
 ns = ns or {}

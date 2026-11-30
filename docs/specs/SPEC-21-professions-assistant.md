@@ -27,7 +27,7 @@ Valgono quanto resta fuori sempre ([SPEC-00 §3](SPEC-00-vision-scope.md#3-cosa-
 
 ### 2.1 L'interruttore `professions`
 
-Tutto M17 è dietro un interruttore nuovo, **`professions`**, in [`Core/Features.lua`](../../AzerothAccord/Core/Features.lua), **spento** nei passi M17.2–M17.6 e acceso da M17.7. M17.1 lo scrive qui e non cambia codice; lo aggiunge M17.2, con la riga del commento in testa a `Core/Features.lua`.
+Tutto M17 è dietro un interruttore nuovo, **`professions`**, in [`Core/Features.lua`](../../AzerothAccord/Core/Features.lua), **spento** nei passi M17.2–M17.6 e **acceso da M17.7** (2026-11-30; prova nel gioco non eseguita, [checklist](../checklists/M17.md)). M17.1 lo scrive qui e non cambia codice; lo aggiunge M17.2, con la riga del commento in testa a `Core/Features.lua`.
 
 Spento: non si vede nulla di M17 (né la pagina *Levelling*, né il tracker, né la riga di *What I share*); `/accord level` risponde come un comando sconosciuto; nessuna osservazione dei colori si registra; le tabelle di `Data/` restano nel pacchetto ma nessun modulo le legge.
 
@@ -412,5 +412,5 @@ Nella prova di M17.7 (`docs/checklists/M17.md`):
 - Enchanting e la fusione nella stessa finestra delle altre professioni (R39);
 - gli id, il nome e la descrizione di Camping e Merchant's Favor in `C_SkillInfo` (§4.7);
 - `WORLD_CURSOR_TOOLTIP_UPDATE` e le righe di `C_TooltipInfo.GetWorldCursor` per un nodo (il campo `leftText`), quali stringhe globali usa il client nel tooltip, nell'errore e per le casse, e il bersaglio e l'incantesimo di `UNIT_SPELLCAST_SENT` in una raccolta (§4.5, M17.6);
-- la finestra dell'allenatore (§4.4) non è letta da nessun passo fino a M17.6;
+- la finestra dell'allenatore (§4.4) **non è letta**: nessun passo fino a M17.7 la realizza, quindi `account.prof.trainers` resta vuoto, e i costi e i livelli vengono dalle tabelle e da ciò che mostra la finestra della professione;
 - alcune soglie stimate contro i colori del gioco (R35), e la probabilità per colore (§6.2).

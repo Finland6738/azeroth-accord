@@ -22,7 +22,7 @@ Type them in the chat box. `/acc` works everywhere `/accord` does.
 | `/accord quests` | Opens the **Quests** page of Groups: the quests in your guildmates' logs; `/accord quests <text>` searches (see [[Quests|Quests]]) *(from `v0.16.0`)* |
 | `/accord market` | Opens the **Market** view with the craft orders, the wishlist, the material demand and the buy and sell board (see [[Professions and Recipes|Professions-and-Recipes]]) *(M13.2, from `v0.13.0`)* |
 | `/accord shopping` | Opens your **shopping list** in the Professions view (see [[Professions and Recipes|Professions-and-Recipes]]) *(M13.4, from `v0.13.0`)* |
-| `/accord level` | Opens the **Levelling** page of the Professions view; `/accord level tailoring` opens it on a profession (see [[Professions and Recipes|Professions-and-Recipes]]) *(M17.4, switched off until `v0.17.0`)* |
+| `/accord level` | Opens the **Levelling** page of the Professions view; `/accord level tailoring` opens it on a profession (see [[Professions and Recipes|Professions-and-Recipes]]) *(M17.4, from `v0.17.0`)* |
 | `/accord goals` | Opens the **Goals** page of Economy: the guild's targets in materials or gold (see [[Guild bank|Guild-Bank]]) *(M13.9, from `v0.13.0`)* |
 | `/accord addons` | Opens the **Guild addons** view: which addons the guild's members use (see [[Guild addons|Guild-Addons]]) *(M9.9, from `v0.9.0`)* |
 | `/accord season` | Opens the **Season** view: the season roster and your declaration (see [[Season roster|Season-Roster]]) *(M10.3, from `v0.10.0`)* |
