@@ -610,14 +610,11 @@ describe("nothing is staked or moved (the criterion of M15.4, COM-03, ECO-01)", 
 		end
 		for _, path in ipairs({ "AzerothAccord/Data/Bingo.lua", "AzerothAccord/Data/BingoGoals.lua",
 			"AzerothAccord/UI/Bingo.lua" }) do
-			local f = io and io.open and io.open(path, "r")
-			if f then
-				local source = f:read("*a")
-				f:close()
-				for _, word in ipairs({ "SendMail", "InitiateTrade", "AcceptTrade", "TradeMoney", "PlaceAuctionBid",
-					"PostAuction", "GuildBankMoney", "PickupPlayerMoney", "C_AuctionHouse", "C_Mail" }) do
-					falsy(source:find(word, 1, true), path .. ": " .. word)
-				end
+			local source = Mock.ReadSource(path)
+			notNil(source, path)
+			for _, word in ipairs({ "SendMail", "InitiateTrade", "AcceptTrade", "TradeMoney", "PlaceAuctionBid",
+				"PostAuction", "GuildBankMoney", "PickupPlayerMoney", "C_AuctionHouse", "C_Mail" }) do
+				falsy(source:find(word, 1, true), path .. ": " .. word)
 			end
 		end
 	end)

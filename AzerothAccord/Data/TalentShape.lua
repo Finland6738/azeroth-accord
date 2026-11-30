@@ -229,8 +229,7 @@ local function readTree(config, treeID)
 				if type(e) == "table" and e.targetNode then edges[#edges + 1] = e.targetNode end
 			end
 			nodes[#nodes + 1] = { id = info.ID, x = info.posX, y = info.posY, max = info.maxRanks, edges = edges,
-				sub = info.subTreeID, spell = spellOf(config, info), rank = info.activeRank or info.currentRank
-					or info.ranksPurchased }
+				sub = info.subTreeID, spell = spellOf(config, info), rank = info.activeRank or info.currentRank }
 		end
 	end
 	if #nodes == 0 then return nil end

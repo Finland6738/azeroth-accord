@@ -143,6 +143,10 @@ function H.boot(opts)
 		if source:sub(1, 3) == "98791" then source = source:sub(4) end
 		return source
 	end
+	-- The text of a file in Tests/fixtures/ ("TalentTrees-sample.lua"): test files have no `io`. A missing file fails.
+	function Mock.ReadFixture(name)
+		return cfg.readfile((cfg.harnessPath:gsub("lib([/\\])harness%.lua$", "fixtures%1" .. name)))
+	end
 	for _, entry in ipairs(cfg.plan) do
 		Mock.loadedFiles[#Mock.loadedFiles + 1] = entry.name
 		if entry.path then sourcePaths[entry.name] = entry.path end

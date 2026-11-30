@@ -7,7 +7,7 @@ local function must(v, note) truthy(v, note) return v end
 
 -- The invented trees of Tests/fixtures/talent-data-sample.json, as tools/make_talent_trees.py wrote them in
 -- Tests/fixtures/TalentTrees-sample.lua: { row, col, max, req }.
-local FIXTURE = "Tests/fixtures/TalentTrees-sample.lua"
+local FIXTURE = "TalentTrees-sample.lua"   -- in Tests/fixtures/
 local WARRIOR = {
 	{ { 1, 1, 5, 0, 2 }, { 1, 2, 5, 0, 5 }, { 2, 1, 3, 0 }, { 2, 3, 2, 0 }, { 3, 2, 1, 2, 1 }, { 4, 2, 5, 5 } },
 	{ { 1, 2, 5, 0, 3 }, { 1, 3, 5, 0 }, { 2, 2, 5, 0 }, { 3, 1, 2, 0 }, { 3, 3, 1, 2 }, { 5, 2, 1, 0 } },
@@ -16,14 +16,11 @@ local WARRIOR = {
 
 -- The generated sample table, loaded as the addon would load Data/TalentTrees.lua.
 local function sampleTable()
-	if not (io and io.open) then return nil end
-	local f = must(io.open(FIXTURE, "r"), FIXTURE)
-	local source = f:read("*a")
-	f:close()
+	local source = must(Mock.ReadFixture(FIXTURE), FIXTURE)
 	local chunk = must(loadstring(source, FIXTURE))
 	local fake = {}
 	chunk("AzerothAccord", fake)
-	return fake.TalentTrees
+	return must(fake.TalentTrees, FIXTURE)
 end
 
 local function withClient(layout, opts)
@@ -59,7 +56,6 @@ describe("the shape from the client (SPEC-19 §8.4 point 1)", function()
 
 	it("gives the same print as the generated table, and the client wins", function()
 		local tables = sampleTable()
-		if not tables then return end
 		local fromClient = must(Sh().FromClient("WARRIOR"))
 		Sh().SetTable(tables)
 		local fromTable = must(Sh().FromTable("WARRIOR"))
@@ -133,7 +129,6 @@ describe("another class (R29)", function()
 		eq(must(Sh().Of("MAGE")).source, "client")
 		eq(Sh().Of("ROGUE"), nil, "the client does not answer and there is no table")
 		local tables = sampleTable()
-		if not tables then return end
 		tables.CLASSES.ROGUE = tables.CLASSES.WARRIOR
 		Sh().SetTable(tables)
 		local rogue = must(Sh().Of("ROGUE"))
@@ -145,7 +140,6 @@ describe("another class (R29)", function()
 
 	it("keeps the client's trees when the table differs (R28)", function()
 		local tables = sampleTable()
-		if not tables then return end
 		tables.CLASSES.MAGE = { { { 1, 1, 1, 0 } }, { { 1, 1, 1, 0 } }, { { 1, 1, 1, 0 } } }
 		Sh().SetTable(tables)
 		eq(Sh().Of("MAGE").source, "client")
@@ -173,15 +167,13 @@ describe("nothing changes a talent (SPEC-19 §8.6, BLD-05)", function()
 	it("names no function that would in the files of M15.6", function()
 		for _, path in ipairs({ "AzerothAccord/Data/TalentShape.lua", "AzerothAccord/Data/TalentCode.lua",
 			"AzerothAccord/Data/Builds.lua" }) do
-			local f = io and io.open and io.open(path, "r")
-			if f then
-				local source = f:read("*a"):gsub("%-%-[^\n]*", "")   -- the comments name them to say they are never called
-				f:close()
-				for _, word in ipairs({ "Purchase", "Refund", "SetSelection", "CommitConfig", "LoadConfig", "ImportLoadout",
-					"SaveConfig", "RequestNewConfig", "DeleteConfig", "SwitchTo", "ViewLoadout", "LearnTalent",
-					"StageConfig", "ResetTree", "RollbackConfig" }) do
-					falsy(source:find(word, 1, true), path .. ": " .. word)
-				end
+			local source = Mock.ReadSource(path)
+			notNil(source, path)
+			source = source:gsub("%-%-[^\n]*", "")   -- the comments name them to say they are never called
+			for _, word in ipairs({ "Purchase", "Refund", "SetSelection", "CommitConfig", "LoadConfig", "ImportLoadout",
+				"SaveConfig", "RequestNewConfig", "DeleteConfig", "SwitchTo", "ViewLoadout", "LearnTalent",
+				"StageConfig", "ResetTree", "RollbackConfig" }) do
+				falsy(source:find(word, 1, true), path .. ": " .. word)
 			end
 		end
 	end)
