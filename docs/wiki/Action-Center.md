@@ -22,7 +22,7 @@ It keeps nothing of its own and decides nothing for you. Every line is read from
 | *3 promotions to do in the game* (also demotions, removals and notes) | officers and the Guild Master | the **Queue** page of the [[Officers tab|Guild-Roster]] | nothing of that kind is left in the queue |
 | *… is back (away until …)* | officers and the Guild Master, from the return day to three days after | the **Inactive** page | three days after the return |
 | *Your absence ends on …* | you, within three days of the end | the **Absence** card of [[Settings|Settings]] | after the return |
-| *… wants to join as …* | you, as the leader of a [[group|Groups]] | the **My group** page of Groups | you accept or decline, or the group closes |
+| *… wants to join as …* | you, as the leader of a [[group|Groups]] | your group's requests, on the right half of the Groups page | you accept or decline, or the group closes |
 | *PvP rally: …* and *World rally: …* *(from `v0.10.0`)* | everybody, while the [[rally|Events]] is open | the **Rallies** page of Events | the rally ends or is closed |
 | *Vote: …* *(from `v0.14.0`)* | everybody who has not voted an open [[poll|Polls]] | the poll in **Polls** | you vote, or the poll closes |
 | *Trial of … ended on …: decide* and *… left the guild during the trial* *(from `v0.12.0`)* | officers and the Guild Master, from the end day | the **Trials** page of the [[Officers tab|Guild-Roster]], on that trial | an officer closes or extends the trial |
@@ -54,7 +54,7 @@ If you have just joined the guild, a **Welcome** card appears on top of the Acti
 
 Each line has the icon of the module it comes from, and before it a mark for its urgency:
 
-- **Now** (a red circle with `!`): somebody is waiting for you right now, or it expires within a day, such as an applicant to your [[group|Groups]];
+- **Now** (a red circle with `!`): somebody is waiting for you right now, or it expires within a day, such as a request to join your [[group|Groups]];
 - **To do** (a triangle in the accent colour): it is your turn;
 - **Reminder** (no mark): you are waiting for others, or it is just worth remembering.
 
@@ -79,9 +79,10 @@ The second page of the Action Center, **Notices**, is the history of what the ad
 | *Your bank request (…) was approved / rejected / fulfilled* | you, for your own requests | a chat line and an on-screen box |
 | *… is back (away until …)* | officers and the Guild Master | here only |
 | *You received … likes* (the number, never who) | you | here only |
-| *… wants to join as …* | the leader of a [[group|Groups]] | a chat line and an on-screen box |
-| *… accepted you* / *declined your application* | the applicant | a chat line and an on-screen box |
-| *New group: …* | you, for a group that fits your filters | a chat line and an on-screen box |
+| *… wants to join as …*, with the message *(from `v0.18.0`)* | the leader of a [[group|Groups]] | a chat line and an on-screen box with **Open** |
+| *… accepted you* / *… declined*, with the leader's message | the player who asked | a chat line and an on-screen box |
+| *New group for you: …* | you, for a new group that fits your level and roles | a chat line and an on-screen box |
+| *… proposes to list your group* and *You no longer lead the group* *(from `v0.18.0`)* | the party leader; the old leader | a chat line and an on-screen box |
 | *… calls a PvP rally at …* (or a world rally) *(from `v0.10.0`)* | everybody but the caller | a chat line |
 | *Trial of … ended on …: decide* *(from `v0.12.0`)* | officers and the Guild Master, once per trial on its end day | a chat line |
 | A new [[craft order|Professions-and-Recipes]] for you; a step on your order; an order delivered *(from `v0.13.0`)* | the crafter; the buyer; both | a chat line and an on-screen box |

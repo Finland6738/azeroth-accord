@@ -34,7 +34,7 @@ A broken or modified addon cannot jam yours either: a message that is too large,
 
 > From `v0.9.0`.
 
-A [[group|Groups]] you post (type, activity, levels, size, roles still needed, your note and meeting point, never a position) is sent to your guild only, and every member's computer drops it 10 minutes after it ends. An **application** (your role, level and optional comment) goes by whisper to that group's leader only, and so does the answer: nobody else knows. Both are kept on the two computers until the group closes, and neither enters backups or exports. Your saved filters stay on your computer.
+A [[group|Groups]] you list (type, activity, levels, size, roles still needed, your role, the playstyle and your note, never a position) is sent to your guild only, and every member's computer drops it 10 minutes after it ends. A **request to join** (your role, level and optional message) goes by whisper to that group's leader only, and so does the answer with the leader's optional message: nobody else knows. Both are kept on the two computers until the group closes, and neither enters backups or exports. Your saved filters stay on your computer.
 
 ## Quest log
 

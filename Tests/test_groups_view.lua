@@ -27,8 +27,10 @@ local function player(level, class)
 	end
 end
 
-local function on(Mk) Mk.features = { groups = true, actions = false } guild() player(20, "PALADIN")(Mk) end
-local function both(Mk) on(Mk) Mk.features = { groups = true, actions = true } end
+-- The tests of M9's view keep the switch `groupfinder` off (on since M18.6): they check the three pages of M9, which a
+-- client before M18 still shows and the code falls back to with the switch off. M18's own tests use `split` and `noisy`.
+local function on(Mk) Mk.features = { groups = true, groupfinder = false, actions = false } guild() player(20, "PALADIN")(Mk) end
+local function both(Mk) on(Mk) Mk.features = { groups = true, groupfinder = false, actions = true } end
 
 local function hear(msg, sender) A().Bus:Emit("NET_MESSAGE", msg, sender, "WHISPER") end
 
@@ -630,7 +632,9 @@ describe("the saved filters", function()
 			A().Config.db.account.settings.groupFilter = { kinds = { dungeon = true, [kind] = true }, fits = false,
 				roles = { t = true } }
 			truthy(G():MigrateFilter(), kind)
-			deepEq(A().Config:Get("account.settings.groupFilter"), { kinds = {}, fits = false, roles = { t = true } }, kind)
+			-- the M18 finder (on as shipped) remembers that the player chose the roles (`chosen`)
+			deepEq(A().Config:Get("account.settings.groupFilter"), { kinds = {}, fits = false, roles = { t = true }, chosen = true },
+				kind)
 			truthy(M().KindChips()[1].on, "All is on")
 			falsy(G():MigrateFilter(), "once")
 		end
@@ -655,8 +659,8 @@ describe("the saved filters of an older version", function()
 	end)
 end)
 
-describe("the demo", function()
-	before_boot(function(Mk) Mk.features = { groups = true, actions = true } end)
+describe("the demo with the finder of M9", function()
+	before_boot(function(Mk) Mk.features = { groups = true, groupfinder = false, actions = true } end)
 
 	it("shows six listings and two applicants to the player's own", function()
 		Mock.Slash("/accord demo")
@@ -667,6 +671,25 @@ describe("the demo", function()
 		Mock.Slash("/accord groups")
 		for _, page in ipairs({ "list", "form", "mine" }) do View():ShowPage(page) end
 		isNil(Shell().views.groups.failed)
+		for _, e in ipairs(G():List()) do truthy(G().ValidRecord(e.rec), e.rec.id) end
+		eq(#Mock.chat.sent, 0)
+		eq(#Mock.errors, 0)
+	end)
+end)
+
+describe("the demo with the finder of M18, as shipped", function()
+	before_boot(function(Mk) Mk.features = { groups = true, actions = true } end)
+
+	it("shows its listings on the split page, and the player's own group with its requests", function()
+		truthy(G().FinderOn())
+		Mock.Slash("/accord demo")
+		Mock.Advance(2)
+		eq(#G():List(), 6)
+		eq(M().ApplicantCount(), 2)
+		Mock.Slash("/accord groups")
+		for _, p in ipairs({ "list", "form", "mine" }) do View():ShowPage(p) end
+		isNil(Shell().views.groups.failed)
+		deepEq(Shell().views.groups.pages(), { { id = "list", label = "Group finder" } })
 		for _, e in ipairs(G():List()) do truthy(G().ValidRecord(e.rec), e.rec.id) end
 		eq(#Mock.chat.sent, 0)
 		eq(#Mock.errors, 0)

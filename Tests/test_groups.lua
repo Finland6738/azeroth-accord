@@ -17,7 +17,9 @@ local function guild(rank)
 	} }
 end
 
-local function on(Mk) Mk.features = { groups = true } guild(3) end
+-- The tests of M9 keep the switch `groupfinder` off: they check the finder of M9, which is what a client before M18
+-- (`v0.17.0`) still does, and what the M18 code falls back to with the switch off. M18's own tests use `finder`.
+local function on(Mk) Mk.features = { groups = true, groupfinder = false } guild(3) end
 local function off(Mk) Mk.features = { groups = false } guild(3) end
 
 -- Every message handed to the transport from now on: { dist, msg, target }.
@@ -477,9 +479,8 @@ end
 describe("the switch `groupfinder`", function()
 	before_boot(on)
 
-	it("is off until M18.6, needs `groups`, and while off Post writes the listing of M9", function()
-		eq(A().Features.groupfinder, false)
-		falsy(G().FinderOn())
+	it("is on since M18.6, needs `groups`, and while off Post writes the listing of M9", function()
+		falsy(G().FinderOn(), "this group of tests switches it off (test_features.lua checks it is on as shipped)")
 		deepEq(A().Features.REQUIRES.groupfinder, { "groups" })
 		A().Features.groupfinder = true
 		A().Features.groups = false
@@ -784,7 +785,7 @@ end)
 ---------------------------------------------------------------------------------------------------------------------
 -- Several clients (network simulator)
 ---------------------------------------------------------------------------------------------------------------------
-local function enabled(Mk) Mk.features = { groups = true } end
+local function enabled(Mk) Mk.features = { groups = true, groupfinder = false } end   -- M9 clients, as `on` above
 
 -- Every GAPP each client received: received[i] = { { k, from }, ... }.
 local function listen(sim)

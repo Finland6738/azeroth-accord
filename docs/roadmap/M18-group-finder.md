@@ -160,6 +160,6 @@ The look follows the Material 3 rules of [ui-style §9](../specs/ui-style.md#9-l
   - the full test suite and CI back on (ADR 0012 point 9);
   - the wiki and both READMEs complete.
 - Done when:
-  - [ ] The checklist exists.
+  - [x] The checklist exists ([docs/checklists/M18.md](../checklists/M18.md)); the switch `groupfinder` is on.
   - [ ] The in-game checks pass and the owner tags `v0.18.0`.
   - [ ] The full release check passes and the owner tags `v1.0.0`.

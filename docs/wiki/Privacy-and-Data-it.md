@@ -33,7 +33,7 @@ Un addon rotto o modificato non può nemmeno bloccare il tuo: un messaggio tropp
 
 > Dalla `v0.9.0`.
 
-Un [[gruppo|Groups-it]] che pubblichi (tipo, attività, livelli, posti, ruoli cercati, la tua nota e il ritrovo, mai una posizione) va solo alla tua gilda, e il computer di ogni membro lo elimina 10 minuti dopo la fine. Una **candidatura** (il tuo ruolo, il livello e un commento facoltativo) va in sussurro solo al capo di quel gruppo, e così la risposta: nessun altro lo sa. Restano sui due computer finché il gruppo non si chiude, e non entrano nei backup né nelle esportazioni. I filtri salvati restano sul tuo computer.
+Un [[gruppo|Groups-it]] che pubblichi (tipo, attività, livelli, posti, ruoli cercati, il tuo ruolo, lo stile di gioco e la tua nota, mai una posizione) va solo alla tua gilda, e il computer di ogni membro lo elimina 10 minuti dopo la fine. Una **richiesta di unirsi** (il tuo ruolo, il livello e un messaggio facoltativo) va in sussurro solo al capo di quel gruppo, e così la risposta con il messaggio facoltativo del capo: nessun altro lo sa. Restano sui due computer finché il gruppo non si chiude, e non entrano nei backup né nelle esportazioni. I filtri salvati restano sul tuo computer.
 
 ## Diario delle missioni
 

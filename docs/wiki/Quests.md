@@ -55,7 +55,7 @@ Click a quest and a panel opens at the right with one row for each character tha
 
 - **Whisper** opens the chat box with a whisper to that character: you write it and send it. It is there for offline characters too (the game will tell you they are not online).
 - **Invite** invites to your group. It is only there for characters who are **online** and not already in your group, and not during combat. If you are in a group, you need to be its leader.
-- **Find a group for this quest**, at the bottom, opens **Post a group** of the [[group finder|Groups]] with the kind *Quest* and the quest's name filled in. Nothing is posted until you press **Post**; if you already have an open listing, the game finder asks you before replacing it.
+- **Find a group for this quest**, at the bottom, opens **Create group** of the [[group finder|Groups]] with the kind *Quest* and the quest's name filled in. Nothing is listed until you press **Create**; if you already have a listed group, **Cancel** brings you back to it.
 
 Accord never whispers or invites by itself.
 

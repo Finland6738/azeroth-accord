@@ -1,7 +1,9 @@
 """Offline tests of Azeroth Accord: the addon runs in Lua 5.1 (through lupa) on a mock WoW client.
 
-Usage: python -X utf8 Tests/run_tests.py [filter] [-v] [--long]
+Usage: python -X utf8 Tests/run_tests.py [filter] [-v] [--long] [--shard K/N]
   filter   run only the tests whose "file > group > test" name contains this text (case-insensitive)
+  --shard K/N  run only part K of N of the test files (1 <= K <= N): the files in name order, every N-th from the K-th.
+           CI runs the parts side by side (.github/workflows/ci.yml); together they are the whole suite.
   -v       print a traceback under every failure
   --long   also run the long scenarios (the 1000 logins of SPEC-11 §6.5: 3-5 GB of memory and a few minutes); the
            same as the environment variable AZACCORD_LONG=1. The "Long tests" workflow runs them
@@ -166,11 +168,19 @@ def bitop(op, a, b):
 
 def main(argv):
     flt, verbose, long_runs = "", False, os.environ.get("AZACCORD_LONG") == "1"
-    for arg in argv:
+    shard = None
+    args = iter(argv)
+    for arg in args:
         if arg == "-v":
             verbose = True
         elif arg == "--long":
             long_runs = True
+        elif arg == "--shard" or arg.startswith("--shard="):
+            value = arg.partition("=")[2] or next(args, "")
+            m = re.match(r"^(\d+)/(\d+)$", value)
+            if not m or not 1 <= int(m.group(1)) <= int(m.group(2)):
+                die(f"--shard wants K/N with 1 <= K <= N, not '{value}'")
+            shard = (int(m.group(1)), int(m.group(2)))
         elif arg.startswith("-"):
             die(f"unknown option {arg}")
         else:
@@ -194,6 +204,8 @@ def main(argv):
                   for n in sorted(os.listdir(os.path.join(HERE, "mock"))) if n.endswith(".lua")]
     test_files = [{"path": os.path.join(HERE, n), "name": n}
                   for n in sorted(os.listdir(HERE)) if re.match(r"^test_.*\.lua$", n)]
+    if shard:
+        test_files = [f for i, f in enumerate(test_files) if i % shard[1] == shard[0] - 1]
     saved_vars = [v.strip() for key in ("SavedVariables", "SavedVariablesPerCharacter")
                   for v in fields.get(key, "").split(",") if v.strip()]
     events = load_events()

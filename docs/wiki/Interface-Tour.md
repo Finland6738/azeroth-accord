@@ -32,7 +32,7 @@ The panel has **two levels of navigation**, the same in the guild window and in 
 | Home | **Home** | [[Action Center|Action-Center]], Notices, [[Announcements|Announcements]], [[MOTD history|MOTD-History]] (the last two from `v0.14.0`) |
 | Guild | **Guild** | [[Roster|Guild-Roster]], [[Reputation|Likes-and-Social-Index]], Mentors, [[Guild addons|Guild-Addons]] |
 | Swords | **Raid** | [[Season|Season-Roster]], [[Events|Events]], [[Raid|Raid-and-Loot-Addons]], [[Availability|Availability]] |
-| Group eye | **Groups** | [[Group finder, Post a group, My group|Groups]], [[Quests|Quests]], Rallies (Quests from `v0.16.0`) |
+| Group eye | **Groups** | [[Group finder|Groups]] (from `v0.18.0` one page: the groups and *Create group*), [[Quests|Quests]], Rallies (Quests from `v0.16.0`) |
 | Construction | **Professions** | [[Recipes|Professions-and-Recipes]], Orders, Shopping list (these two from `v0.13.0`), Levelling (from `v0.17.0`) |
 | Bank building | **Economy** | [[Bank|Guild-Bank]], Market, Goals (the last two from `v0.13.0`) |
 | Celebration | **Community** | [[Handbook|Guild-Handbook]], [[Builds|Guild-Builds]], [[Polls|Polls]], [[Kudos|Kudos]], [[Legacy|Guild-Legacy]], [[Bingo|Bingo-and-Bounties]], [[Quiz|Quiz-and-Secret-Santa]], [[Secret Santa|Quiz-and-Secret-Santa]], [[Sightings|Rare-Sightings]] (Polls and Kudos from `v0.14.0`; Builds and Legacy to Sightings from `v0.15.0`) |
@@ -73,7 +73,7 @@ The game cannot open a web page: click an address (it is selected), press **Ctrl
 
 The controls look and behave the same in every view (the rules of Google's Material 3, drawn with Accord's themes):
 
-- **Empty pages** show the picture of their module with a sentence in the middle, and, where there is an obvious next step, its button (*Post a group*, *Guild recipes*).
+- **Empty pages** show the picture of their module with a sentence in the middle, and, where there is an obvious next step, its button (*Create group*, *Guild recipes*).
 - **Icons on the buttons**: the same action has the same icon everywhere (a plus for *new*, a pencil for *edit*, a bin for *delete*, a speech bubble for *Whisper*, a box with an arrow for *open*…). *Cancel*, *Close*, *Next* and *Confirm* have none.
 - **Buttons**: the one **filled** button, in the theme's accent, is the main action of a view or of a window (for example *Save* or *Send request*); the others are softly filled, outlined or plain text.
 - **Filters** are rounded boxes you can switch on and off: a filter that is on is filled and shows a **check mark**, or, when it has an icon of its own, the filled icon (*Online*, *By account*, the tabs of the guild bank).

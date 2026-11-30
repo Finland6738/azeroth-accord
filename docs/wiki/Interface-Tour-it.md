@@ -32,7 +32,7 @@ Il pannello ha **due livelli di navigazione**, uguali nella finestra della gilda
 | Casa | **Home** | [[Centro azioni|Action-Center-it]], Avvisi, [[Annunci|Announcements-it]], [[Storico MOTD|MOTD-History-it]] (le ultime due dalla `v0.14.0`) |
 | Gilda | **Gilda** | [[Roster|Guild-Roster-it]], [[Reputazione|Likes-and-Social-Index-it]], Mentori, [[Addon della gilda|Guild-Addons-it]] |
 | Spade | **Raid** | [[Season|Season-Roster-it]], [[Eventi|Events-it]], [[Raid|Raid-and-Loot-Addons-it]], [[Disponibilità|Availability-it]] |
-| Occhio sul gruppo | **Gruppi** | [[Cercagruppi, Pubblica un gruppo, Il mio gruppo|Groups-it]], [[Missioni|Quests-it]], Raduni (Missioni dalla `v0.16.0`) |
+| Occhio sul gruppo | **Gruppi** | [[Cercagruppi|Groups-it]] (dalla `v0.18.0` una pagina sola: i gruppi e *Crea gruppo*), [[Missioni|Quests-it]], Raduni (Missioni dalla `v0.16.0`) |
 | Attrezzi | **Professioni** | [[Ricette|Professions-and-Recipes-it]], Ordini, Lista della spesa (queste due dalla `v0.13.0`), Livellamento (dalla `v0.17.0`) |
 | Banca | **Economia** | [[Banca|Guild-Bank-it]], Mercato, Obiettivi (le ultime due dalla `v0.13.0`) |
 | Festa | **Community** | [[Manuale|Guild-Handbook-it]], [[Build|Guild-Builds-it]], [[Sondaggi|Polls-it]], [[Kudos|Kudos-it]], [[Storia|Guild-Legacy-it]], [[Bingo|Bingo-and-Bounties-it]], [[Quiz|Quiz-and-Secret-Santa-it]], [[Secret Santa|Quiz-and-Secret-Santa-it]], [[Avvistamenti|Rare-Sightings-it]] (Sondaggi e Kudos dalla `v0.14.0`; Build e da Storia ad Avvistamenti dalla `v0.15.0`) |
@@ -73,7 +73,7 @@ Il gioco non può aprire pagine web: clicca un indirizzo (si seleziona), premi *
 
 I controlli hanno lo stesso aspetto e lo stesso comportamento in ogni vista (le regole di Material 3 di Google, disegnate con i temi di Accord):
 
-- Le **pagine vuote** mostrano al centro l'icona del modulo con una frase e, dove c'è un passo ovvio, il suo pulsante (*Pubblica un gruppo*, *Ricette della gilda*).
+- Le **pagine vuote** mostrano al centro l'icona del modulo con una frase e, dove c'è un passo ovvio, il suo pulsante (*Crea gruppo*, *Ricette della gilda*).
 - **Icone sui pulsanti**: la stessa azione ha la stessa icona ovunque (un più per *nuovo*, una matita per *modifica*, un cestino per *elimina*, un fumetto per *Sussurra*, un riquadro con la freccia per *apri*…). *Annulla*, *Chiudi*, *Avanti* e *Conferma* non ne hanno.
 - **Pulsanti**: l'unico pulsante **pieno**, nel colore d'accento del tema, è l'azione principale di una vista o di una finestra (per esempio *Salva* o *Invia richiesta*); gli altri sono tenuemente pieni, contornati o di solo testo.
 - I **filtri** sono riquadri arrotondati da accendere e spegnere: un filtro acceso è pieno e mostra una **spunta** oppure, se ha un'icona sua, l'icona piena (*Online*, *Per account*; le schede della banca di gilda hanno la spunta).

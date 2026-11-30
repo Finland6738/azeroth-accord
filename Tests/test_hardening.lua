@@ -491,7 +491,7 @@ describe("block summary (SPEC-11 §6.4)", function()
 		fill(sim, 3)
 		local a = sim:client(1)
 		a:addon().Sync:SendHello()
-		sim:advance(2)
+		sim:advance(5)   -- the GUILD queue of the transport may hold it a few seconds after the boot
 		local types = {}
 		for _, e in ipairs(a.Mock.chat.sent) do types[#types + 1] = e.message:match("^%d+|(%u+)|") end
 		contains(types, "HELLO")

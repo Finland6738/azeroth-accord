@@ -19,8 +19,10 @@ local function guild()
 	} }
 end
 
+-- The finder of M9 (the switch `groupfinder` off, on since M18.6): its pages hold the button of the game's finder. The
+-- M18 finder uses the same Data/GameFinder.lua from Create group and its summary (Tests/test_groups_view.lua).
 local function base(Mk, features)
-	Mk.features = features or { groups = true, actions = true }
+	Mk.features = features or { groups = true, groupfinder = false, actions = true }
 	Mk.player.level, Mk.player.classFile = 20, "PALADIN"
 	guild()
 end

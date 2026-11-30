@@ -55,7 +55,7 @@ Un clic su una missione apre a destra un pannello con una riga per ogni personag
 
 - **Sussurra** apre la casella della chat con un sussurro a quel personaggio: lo scrivi e lo mandi tu. C'è anche per chi è offline (il gioco ti dirà che non è connesso).
 - **Invita** invita nel tuo gruppo. C'è solo per i personaggi **online** e non già nel tuo gruppo, e non durante il combattimento. Se sei in un gruppo, devi esserne il capo.
-- **Trova un gruppo per questa missione**, in fondo, apre **Pubblica un gruppo** del [[cercagruppi|Groups-it]] con il tipo *Missione* e il nome della missione già scritti. Nulla si pubblica finché non premi **Pubblica**; se hai già un annuncio aperto, il cercagruppi chiede conferma prima di sostituirlo.
+- **Trova un gruppo per questa missione**, in fondo, apre **Crea gruppo** del [[cercagruppi|Groups-it]] con il tipo *Missione* e il nome della missione già scritti. Nulla si pubblica finché non premi **Crea**; se hai già un gruppo pubblicato, **Annulla** ti riporta a esso.
 
 Accord non sussurra e non invita mai da solo.
 

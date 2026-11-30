@@ -19,6 +19,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- **M18.6: the new group finder is on** (SPEC-22): the switch `groupfinder` is on, so the **Groups** tab is now one page split in two, the guild's groups on the left and *Create group* (or your group and its join requests) on the right, with the automatic size and roles, requests and answers with a message, and their notices (M18.2–M18.5). The three pages of M9 (*Group finder*, *Post a group*, *My group*) are gone; a member still on an older Accord sees the new groups as simple listings and can still ask to join. The in-game check is [docs/checklists/M18.md](docs/checklists/M18.md), not run yet; the wiki and both READMEs describe the new finder. **The game must be restarted** after updating (the icon atlas changed). **Not checked in the real game.**
 - **M18.5: the group finder's notices** (SPEC-22 §8), behind the switch `groupfinder`, still **off**: nothing changes in the game yet.
   - **A request** tells the leader who, the role and the message; the box's button **Open** shows the requests.
   - **An answer** tells the player *accepted* or *declined* with the leader's message, or why the leader's client refused it by itself (level, role, wait, no free slot).
@@ -49,8 +50,13 @@ All notable changes to this project are documented here. The format follows [Kee
   - **Not checked in the real game**; the full test suite was not run.
 - **Send feedback button** (owner, 2026-11-30): a **bug icon** in the title bar of the Accord window and, inside the guild window, at the right end of the row of tabs. It opens a window that says why feedback matters, thanks who sends it and gives the two ways, each address in a box to copy (Ctrl+C): **GitHub Issues**, the main and faster one, and the **comments on CurseForge**; it also points to `/accord debug`. Esc closes it. **The game must be restarted** after updating (the icon atlas changed). **Not checked in the real game.**
 
+### Fixed
+
+- **Demo mode without a guild** (found by M18.6): a player without a guild who opened `/accord demo` saw the demo's own group closed at once, because the close of the player's listings at login waited for a guild and the demo gave it one. The demo's listings are now left alone; the close waits for the real guild.
+
 ### Changed
 
+- **The full test suite and CI are back** (ADR 0012 point 9, ended by M18.6): CI runs the offline addon tests in four parts side by side (`Tests/run_tests.py --shard K/N`), because the whole suite in one job had outgrown its 20 minutes and every run since 2026-11-27 had been cancelled. The required check *Tests* is green only when every part is. The whole suite ran again: 3169 tests, 3165 green. Four limits of the traffic budget in the network simulator stay red, all of them red before this step and none in the group finder: 9.2 KB per mass login (limit 8), the availability map +106.6 B/min (100), the handbook's first exchange 574.7 B/min (550), and a queue of 200 messages in the 1000 logins (100). They are listed in the M18 checklist as known issues.
 - **Help on every page** (usability audit, 2026-11-30): a **?** beside the search box says in a sentence what the open page is for, under the mouse and on a click. **Not checked in the real game.**
 - **Events: officer tools in one place** (usability audit, 2026-11-30): the officers' rows of *Raid → Events* open and close under an *Officer tools* button (open at first, remembered for the character). **Not checked in the real game.**
 - **One Italian word for one thing** (usability audit, 2026-11-30): *Nuova inserzione* in the market (the announcements of Home stay *annunci*); the guild's firsts are *Primati*, the officers' history *Registro roster*, the message history *Storico MOTD*; *Community*, *Rimuovi*, *Healer*, *Raid* and *Segna tutto come letto* everywhere. English is unchanged.

@@ -629,7 +629,7 @@ describe("the rail and the pages (SPEC-04 §2, ui-style.md §9.11, M13.7)", func
 		home = { "actions:inbox", "actions:notices", "news", "motd" },
 		guild = { "roster", "reputation", "mentors", "addons" },
 		raid = { "season", "events", "raid", "availability" },
-		groups = { "groups:list", "groups:form", "groups:mine", "quests", "rallies" },
+		groups = { "groups:list", "quests", "rallies" },   -- the M18 finder is one page (M18.6)
 		professions = { "professions", "orders", "shopping", "levelling" },
 		economy = { "bank", "market", "goals" },
 		community = { "handbook", "builds", "polls", "kudos", "legacy", "bingo", "quiz" },
@@ -684,17 +684,19 @@ describe("the rail and the pages (SPEC-04 §2, ui-style.md §9.11, M13.7)", func
 		eq(AzerothAccordCharDB.ui.lastView, "settings:info")
 		truthy(item("settings").active)
 		eq(A().SettingsView.frame.pageId, "info")
-		-- a view that changes its own page (a link of the Action Center): the row follows
-		Mock.Slash("/accord groups")
+		-- a view that changes its own page (a link of the Action Center): the row follows. The M18 finder is one page,
+		-- so its requests (ShowMine) open on that page, in its right half.
+		Mock.Slash("/accord quests")
 		A().GroupsView:ShowMine()
-		eq(Shell().content.tabs:Active(), "groups:mine")
-		eq(AzerothAccordCharDB.ui.lastView, "groups:mine")
+		eq(Shell().content.tabs:Active(), "groups:list")
+		eq(AzerothAccordCharDB.ui.lastView, "groups:list")
+		eq(A().GroupsView.side, "mine")
 		-- after /reload the same page opens
 		local saved = AzerothAccordCharDB
 		T.boot(function(M) guild() AzerothAccordCharDB = saved end)
 		Mock.Slash("/accord")
 		eq(Shell().selected, "groups")
-		eq(Shell().content.tabs:Active(), "groups:mine")
+		eq(Shell().content.tabs:Active(), "groups:list")
 	end)
 
 	it("an old remembered view (before M13.7) opens its page; one that cannot show falls back to the first", function()

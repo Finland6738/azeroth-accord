@@ -2,7 +2,7 @@
 -- callback is registered and nothing of it is written or sent, even with FDCP loaded and a guild choice of FDCP left
 -- over from a development build. The shipped code has every milestone's switch on (M9 since M9.10, M10 since M10.10,
 -- "raid" since M11.8, "recruit" since M12.9, "econ" since M13.11,
--- "bulletin" since M14.6, "community" since M15.8, "quests" since M16.6, "professions" since M17.7): their features are
+-- "bulletin" since M14.6, "community" since M15.8, "quests" since M16.6, "professions" since M17.7, "groupfinder" since M18.6): their features are
 -- there, and each switch still hides its own when a test turns it off.
 local function A() return AzerothAccord end
 
@@ -603,6 +603,26 @@ describe("the switch of M17, as shipped (M17.7)", function()
 		for _, title in ipairs({ "ProfSkills", "SkillThresholds", "ProfRoute", "ProfSeen", "ProfTracker" }) do
 			truthy(titles[title], title)
 		end
+		eq(#Mock.errors, 0)
+	end)
+end)
+
+describe("the switch of M18, as shipped (M18.6)", function()
+	before_boot(withFDCP)
+
+	it("is on, with groups under it", function()
+		eq(A().Features.groupfinder, true)
+		truthy(A().Features.On("groupfinder"))
+		truthy(A().Groups.FinderOn())
+	end)
+
+	it("gives the Groups view the split page instead of the three pages of M9", function()
+		Mock.Slash("/accord groups")
+		eq(A().Shell.selected, "groups")
+		local view = A().Shell.views.groups
+		truthy(view.frame:IsVisible())
+		isNil(view.failed)
+		deepEq(view.pages(), { { id = "list", label = "Group finder" } })
 		eq(#Mock.errors, 0)
 	end)
 end)

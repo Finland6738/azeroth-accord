@@ -9,7 +9,7 @@ Automated merges ([ADR 0012](0012-git-flow-and-automated-shipping.md)) are only 
 
 ## Decision
 
-1. **CI** (`ci.yml`, job `Tests`): documentation checks (`tools/check_docs.py`: relative links, wiki sidebar and links, ADR index, privacy scan for emails and personal paths, LF endings, the docs rule's own cases) and, from milestone M1, the package check and the offline addon tests.
+1. **CI** (`ci.yml`, job `Tests`): documentation checks (`tools/check_docs.py`: relative links, wiki sidebar and links, ADR index, privacy scan for emails and personal paths, LF endings, the docs rule's own cases) and, from milestone M1, the package check and the offline addon tests. From M18.6 (2026-11-30) the addon tests run in four parts side by side (`Addon tests (part K of 4)`, `Tests/run_tests.py --shard K/4`), because the whole suite in one job outgrew its 20 minutes; `Tests` waits for them and is green only when every part is, so it stays the one required check.
 2. **Docs rule** (`docs-check.yml`, job `Docs rule`): a pull request that changes `AzerothAccord/` must also change `CHANGELOG.md` and a documentation file, unless it has the label `no-docs-needed`.
 3. **Wiki sync** (`wiki-sync.yml`) as in [ADR 0013](0013-github-wiki-generated-from-docs-wiki.md).
 4. **DCO** (`dco.yml`): an advisory warning for external commits without a sign-off.

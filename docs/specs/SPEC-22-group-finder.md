@@ -35,7 +35,7 @@ Valgono le regole di M9 così come sono: GRP-01…GRP-07 ([SPEC-13 §6.1](SPEC-1
 
 ### 2.1 L'interruttore `groupfinder`
 
-Tutto M18 è dietro un interruttore nuovo, **`groupfinder`**, in [`Core/Features.lua`](../../AzerothAccord/Core/Features.lua), che **vuole** `groups` (`Features.REQUIRES`, come `auctions` vuole `econ`). È **spento** nei passi M18.2–M18.5 e si accende in M18.6, quando la vista di M9 lascia il posto a quella nuova. M18.1 lo scrive qui; lo aggiunge M18.2.
+Tutto M18 è dietro un interruttore nuovo, **`groupfinder`**, in [`Core/Features.lua`](../../AzerothAccord/Core/Features.lua), che **vuole** `groups` (`Features.REQUIRES`, come `auctions` vuole `econ`). È stato **spento** nei passi M18.2–M18.5 ed è **acceso da M18.6**, quando la vista di M9 ha lasciato il posto a quella nuova. M18.1 lo scrive qui; lo aggiunge M18.2. I test di M9 (`Tests/test_groups.lua`, `Tests/test_groups_view.lua`) lo spengono da sé: controllano il cercagruppi di M9, che è quello di un client prima di M18.
 
 - **Spento**: il cercagruppi è quello di M9 in tutto. `Groups:Post` scrive record di M9; i campi nuovi (`lr`, `fx`, `ps`), i campi nuovi di `GAPP` (`m`, `w`, `a`) e il messaggio `GPRO` non partono.
 - **Sempre**, anche spento: un client di M18 **legge** i campi nuovi di un annuncio e di un `GAPP` (non costa nulla e lascia provare un client con l'interruttore acceso in mezzo agli altri).

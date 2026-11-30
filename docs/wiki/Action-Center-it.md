@@ -22,7 +22,7 @@ Non salva nulla di suo e non decide niente al posto tuo. Ogni riga viene letta d
 | *3 promozioni da fare nel gioco* (anche retrocessioni, rimozioni e note) | ufficiali e Guild Master | la pagina **Coda** della [[scheda Ufficiali|Guild-Roster-it]] | in coda non resta nulla di quel tipo |
 | *Rientro di … (assente fino al …)* | ufficiali e Guild Master, dal giorno del rientro ai tre giorni dopo | la pagina **Inattivi** | tre giorni dopo il rientro |
 | *La tua assenza finisce il …* | tu, nei tre giorni prima della fine | la card **Assenza** delle [[Impostazioni|Settings-it]] | dopo il rientro |
-| *… vuole unirsi come …* | tu, come capo di un [[gruppo|Groups-it]] | la pagina **Il mio gruppo** di Gruppi | accetti o rifiuti, o il gruppo si chiude |
+| *… vuole unirsi come …* | tu, come capo di un [[gruppo|Groups-it]] | le richieste del tuo gruppo, nella metà destra della pagina Gruppi | accetti o rifiuti, o il gruppo si chiude |
 | *Raduno PvP: …* e *Raduno nel mondo: …* *(dalla `v0.10.0`)* | tutti, finché il [[raduno|Events-it]] è aperto | la pagina **Raduni** di Eventi | il raduno finisce o viene chiuso |
 | *Vota: …* *(dalla `v0.14.0`)* | chi non ha ancora votato un [[sondaggio|Polls-it]] aperto | il sondaggio in **Sondaggi** | voti, o il sondaggio si chiude |
 | *La prova di … è finita il …: decidi* e *… è uscito dalla gilda durante la prova* *(dalla `v0.12.0`)* | gli ufficiali e il Guild Master, dal giorno della fine | la pagina **Prove** della [[scheda Ufficiali|Guild-Roster-it]], su quella prova | un ufficiale chiude o proroga la prova |
@@ -54,7 +54,7 @@ Se sei appena entrato in gilda, in cima al Centro azioni compare la carta **Benv
 
 Ogni riga ha l'icona del modulo da cui arriva, e prima un segno per l'urgenza:
 
-- **Adesso** (un cerchio rosso con `!`): qualcuno ti aspetta ora, o la cosa scade entro un giorno, per esempio un candidato al tuo [[gruppo|Groups-it]];
+- **Adesso** (un cerchio rosso con `!`): qualcuno ti aspetta ora, o la cosa scade entro un giorno, per esempio una richiesta di unirsi al tuo [[gruppo|Groups-it]];
 - **Da fare** (un triangolo nel colore del tema): tocca a te;
 - **Promemoria** (nessun segno): aspetti gli altri, o è solo da ricordare.
 
@@ -79,9 +79,10 @@ La seconda pagina del Centro azioni, **Avvisi**, è la cronologia di ciò che l'
 | *La tua richiesta alla banca (…) è stata approvata / rifiutata / consegnata* | tu, per le tue richieste | una riga in chat e un riquadro a schermo |
 | *Rientro di … (assente fino al …)* | ufficiali e Guild Master | solo qui |
 | *Hai ricevuto … like* (il numero, mai chi) | tu | solo qui |
-| *… vuole unirsi come …* | il capo di un [[gruppo|Groups-it]] | una riga in chat e un riquadro a schermo |
-| *… ti ha accettato* / *ha rifiutato la tua candidatura* | chi si è candidato | una riga in chat e un riquadro a schermo |
-| *Nuovo gruppo: …* | tu, per un gruppo adatto ai tuoi filtri | una riga in chat e un riquadro a schermo |
+| *… vuole unirsi come …*, con il messaggio *(dalla `v0.18.0`)* | il capo di un [[gruppo|Groups-it]] | una riga in chat e un riquadro a schermo con **Apri** |
+| *… ti ha accettato* / *… ha rifiutato*, con il messaggio del capo | chi ha chiesto | una riga in chat e un riquadro a schermo |
+| *Nuovo gruppo per te: …* | tu, per un gruppo nuovo adatto al tuo livello e ai tuoi ruoli | una riga in chat e un riquadro a schermo |
+| *… propone di pubblicare il tuo gruppo* e *Non guidi più il gruppo* *(dalla `v0.18.0`)* | il capo del gruppo; il vecchio capo | una riga in chat e un riquadro a schermo |
 | *… chiama un raduno PvP alle …* (o nel mondo) *(dalla `v0.10.0`)* | tutti tranne chi chiama | una riga in chat |
 | *La prova di … è finita il …: decidi* *(dalla `v0.12.0`)* | gli ufficiali e il Guild Master, una volta per prova il giorno della fine | una riga in chat |
 | Un nuovo [[ordine di crafting|Professions-and-Recipes-it]] per te; un passo sul tuo ordine; un ordine consegnato *(dalla `v0.13.0`)* | l'artigiano; il compratore; tutti e due | una riga in chat e un riquadro a schermo |

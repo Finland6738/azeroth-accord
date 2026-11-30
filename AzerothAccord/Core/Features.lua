@@ -77,7 +77,7 @@
 --          request, the messages of the answers (GAPP `m`, `w`, `a`), the wait after a decline on the leader's client, the
 --          proposal to the leader (GPRO) and the steps that follow (the split tab, Create group, the notices). It needs
 --          `groups` (Features.REQUIRES). Off: the finder is M9's in everything, and Groups:Post writes M9 records; the new
---          fields of a listing and of a GAPP are read anyway. Off until M18.6.
+--          fields of a listing and of a GAPP are read anyway. On since M18.6.
 --   memberRecipes  one member's own recipe list in the Professions view (SPEC-06 §2.1). Off since 2026-11-27 (owner): a
 --          click on a member's profession shows the guild's recipes of that profession instead, and a crafter's row
 --          opens nothing. The code and its tests stay (the tests switch it on).
@@ -86,7 +86,7 @@ local ipairs = ipairs
 ns = ns or {}
 local Features = { season = true, raid = true, actions = true, groups = true, census = true, recruit = true, econ = true,
 	bulletin = true, auctions = true, community = true, quests = true, professions = true,
-	groupfinder = false, memberRecipes = false }
+	groupfinder = true, memberRecipes = false }
 ns.Features, ns.modules = Features, ns.modules or {}
 ns.modules.Features = Features
 

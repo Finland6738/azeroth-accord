@@ -1167,9 +1167,10 @@ function Groups:OnGroupRoster()
 end
 
 -- At a login (not a /reload), once the guild is known: own listings still open are closed (logout), so who comes later
--- reads them closed (§6.3).
+-- reads them closed (§6.3). Never in demo mode: the demo's own listing is invented and stays open, and the close waits
+-- for the real guild (a player without a guild who enters the demo).
 function Groups:CloseOnLogin()
-	if not state.loginClose or not ready() then return 0 end
+	if not state.loginClose or not ready() or demo() then return 0 end
 	state.loginClose = false
 	local me, t, n = ownGUID(), serverTime(), 0
 	for id, rec in pairs(store():Records("groups")) do
