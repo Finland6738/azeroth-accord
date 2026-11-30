@@ -170,10 +170,14 @@ end
 function debugstack() return H.traceback("", 2) end
 function GetFramerate() return 60 end
 
--- The LuaBitOp library of the client (signed 32-bit results), written with arithmetic because Lua 5.1 has no operators.
+-- The client's `bit` library, written with arithmetic because Lua 5.1 has no operators. WoW Forever has the old
+-- BitLib: band, bor, bxor, bnot, lshift, rshift, arshift and mod, and NO ror, rol, tobit or tohex (LuaJIT BitOp only;
+-- seen in game, 2026-11-30). The mock has exactly those eight. Results are unsigned (0 .. 2^32-1) like Forever's;
+-- Mock.UseBit("signed") swaps in a build that returns values over 2^31 as negative numbers, so code is tested
+-- under both conventions. Mock.UseBit("unsigned") goes back. Arguments are taken modulo 2^32 either way.
 do
 	local MOD = 4294967296
-	local function norm(x)
+	local function signed(x)
 		x = math.floor(x) % MOD
 		if x >= 2147483648 then x = x - MOD end
 		return x
@@ -194,33 +198,39 @@ do
 	local function bxor(x, y) return x ~= y end
 	-- Python does the bits when the runner offers it (about 15 times faster than the loop above).
 	local native = H.bitop
-	local function fold(op, code)
-		local two = bitwise
-		if native then two = function(a, b) return native(code, a, b) end end
-		return function(first, ...)
-			local acc = u(first)
-			for i = 1, select("#", ...) do acc = two(acc, (select(i, ...)), op) end
-			return norm(acc)
+	local function build(norm)
+		local function fold(op, code)
+			local two = bitwise
+			if native then two = function(a, b) return native(code, a, b) end end
+			return function(first, ...)
+				local acc = u(first)
+				for i = 1, select("#", ...) do acc = two(acc, (select(i, ...)), op) end
+				return norm(acc)
+			end
 		end
+		return {
+			band = fold(band, 1), bor = fold(bor, 2), bxor = fold(bxor, 3),
+			bnot = function(x) return norm(MOD - 1 - u(x)) end,
+			lshift = function(x, n) return norm(u(x) * 2 ^ (n % 32)) end,
+			rshift = function(x, n) return norm(math.floor(u(x) / 2 ^ (n % 32))) end,
+			arshift = function(x, n)
+				n = n % 32
+				return norm(math.floor(signed(x) / 2 ^ n))
+			end,
+			mod = function(x, y)
+				x, y = signed(x), signed(y)
+				local r = math.fmod(x, y)
+				return norm(r)
+			end,
+		}
 	end
-	bit = {
-		tobit = norm,
-		band = fold(band, 1), bor = fold(bor, 2), bxor = fold(bxor, 3),
-		bnot = function(x) return norm(-u(x) - 1) end,
-		lshift = function(x, n) return norm(u(x) * 2 ^ (n % 32)) end,
-		rshift = function(x, n) return norm(math.floor(u(x) / 2 ^ (n % 32))) end,
-		arshift = function(x, n)
-			n = n % 32
-			return norm(math.floor(norm(x) / 2 ^ n))
-		end,
-		rol = function(x, n) n = n % 32; x = u(x); return norm(x * 2 ^ n % MOD + math.floor(x / 2 ^ (32 - n))) end,
-		ror = function(x, n) n = n % 32; x = u(x); return norm(math.floor(x / 2 ^ n) + x * 2 ^ (32 - n) % MOD) end,
-		bswap = function(x)
-			x = u(x)
-			local b0, b1, b2, b3 = x % 256, math.floor(x / 256) % 256, math.floor(x / 65536) % 256, math.floor(x / 16777216)
-			return norm(b0 * 16777216 + b1 * 65536 + b2 * 256 + b3)
-		end,
-	}
+	function Mock.UseBit(variant)
+		assert(variant == "unsigned" or variant == "signed", "Mock.UseBit: unsigned or signed")
+		bit = build(variant == "signed" and signed or u)
+		Mock.bitVariant = variant
+		return bit
+	end
+	Mock.UseBit("unsigned")
 end
 
 -- Enumerations used by the addon. Names and values of Enum.CompressionMethod, CompressionLevel and Base64Variant are

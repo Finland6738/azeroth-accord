@@ -177,6 +177,29 @@ describe("the circle (SPEC-19 §7.4, SANTA-07)", function()
 		-- the GUID cannot be read from c without the key: no byte of it shows
 		for _, s in ipairs(sealed) do falsy(s.c:find(A().Hash.ToHex(s.recipient:sub(1, 8)), 1, true)) end
 	end)
+
+	it("works with the bit library of WoW Forever (no ror), also a build with signed results", function()
+		isNil(bit.ror); isNil(bit.tobit)
+		local id = "S:" .. OFF .. ":9"
+		local list = entries(10)
+		local plain = must(X().Pairs(id, key("secret"), list))
+		Mock.UseBit("signed")
+		local signed = must(X().Pairs(id, key("secret"), list))
+		eq(#signed, #plain)
+		for i, p in ipairs(signed) do
+			eq(p.giver.x, plain[i].giver.x); eq(p.recipient.guid, plain[i].recipient.guid, "the same circle")
+		end
+		local sealed = {}
+		for _, p in ipairs(signed) do
+			local g, c = X().Seal(p.giver.x, id, p.recipient.guid)
+			sealed[#sealed + 1] = { g = g, c = c, giver = p.giver, recipient = p.recipient.guid }
+		end
+		Mock.UseBit("unsigned")
+		for _, s in ipairs(sealed) do
+			eq(X().Tag(s.giver.x, id), s.g)
+			eq(X().Open(s.giver.x, id, s.c), s.recipient, "sealed with one convention, opened with the other")
+		end
+	end)
 end)
 
 ---------------------------------------------------------------------------------------------------------------------

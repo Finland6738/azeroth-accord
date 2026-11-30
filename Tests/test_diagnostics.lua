@@ -21,9 +21,9 @@ describe("the report", function()
 		contains(text, "project id: ")
 	end)
 
-	it("has the sending, errors and Compat sections", function()
+	it("has the sending, errors, Compat and Hash sections", function()
 		local titles = sectionTitles(report())
-		for _, wanted in ipairs({ "Sending", "Last errors", "Compat" }) do
+		for _, wanted in ipairs({ "Sending", "Last errors", "Compat", "Hash" }) do
 			truthy(has(titles, wanted), "missing section " .. wanted)
 		end
 		contains(report(), "Features:")

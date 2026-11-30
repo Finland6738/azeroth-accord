@@ -2,20 +2,25 @@
 -- (SPEC-01 §3). Used for the pseudonyms of the likes (ADR 0007) and the short digests of the sync (SPEC-02 §4).
 -- Checked against the standard test vectors (FIPS 180-2 examples, RFC 4231) in Tests/test_hash.lua.
 --
--- Numbers: `bit` returns signed 32-bit results; sums are taken modulo 2^32 with plain arithmetic, which also turns a
--- signed value back into its unsigned form, so every word kept between steps is in 0 .. 2^32-1.
+-- The client's `bit` is the old BitLib: band, bor, bxor, bnot, lshift, rshift, arshift and mod. It has NO ror, rol,
+-- tobit or tohex (those are LuaJIT BitOp), as seen on WoW Forever. So the rotations and shifts are plain arithmetic,
+-- exact in Lua's doubles for words below 2^32, and `bit` is used only for band and bxor of two words.
+-- Numbers: a BitLib build may return a signed result (negative over 2^31), so every result from `bit` and every sum
+-- is taken modulo 2^32 with plain arithmetic, and every word kept between steps is in 0 .. 2^32-1.
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local Hash = {}
 ns.Hash, ns.modules = Hash, ns.modules or {}
 ns.modules.Hash = Hash
 
-local type, tostring = type, tostring
+local type, tostring, ipairs = type, tostring, ipairs
 local floor = math.floor
 local byte, char, rep, format, sub = string.byte, string.char, string.rep, string.format, string.sub
 local concat = table.concat
 
 local MOD = 4294967296
+local POW = {}
+for i = 0, 32 do POW[i] = 2 ^ i end
 
 local K = {
 	0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
@@ -29,11 +34,28 @@ local K = {
 }
 local H0 = { 0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19 }
 
--- The bit library is read when hashing (not at load time), so a client without it fails one call, not the addon.
+-- The bit library is read when hashing (not at load time), so a client without it fails one call, not the addon. Only
+-- the BitLib functions are required (Hash itself uses band and bxor); ror, rol and tobit are never needed.
+local NEEDED = { "band", "bor", "bxor", "bnot", "lshift", "rshift" }
 local function lib()
 	local b = _G.bit
-	if type(b) ~= "table" or type(b.bxor) ~= "function" or type(b.ror) ~= "function" then return nil end
+	if type(b) ~= "table" then return nil end
+	for _, name in ipairs(NEEDED) do
+		if type(b[name]) ~= "function" then return nil end
+	end
 	return b
+end
+
+-- 32-bit right rotation and right shift of a word in 0 .. 2^32-1, plain arithmetic (exact: every value is an integer
+-- below 2^32, far inside the 53 bits of a double).
+local function ror(x, n)
+	local p = POW[n]
+	local low = x % p
+	return (x - low) / p + low * POW[32 - n]
+end
+local function shr(x, n)
+	local p = POW[n]
+	return (x - x % p) / p
 end
 
 -- The 64-byte blocks of `msg` after the standard padding: 0x80, zeros, the length in bits as 8 bytes big-endian.
@@ -48,7 +70,10 @@ local function pad(msg)
 end
 
 local function compress(b, H, block, w)
-	local band, bxor, bnot, rshift, ror = b.band, b.bxor, b.bnot, b.rshift, b.ror
+	local band0, bxor0 = b.band, b.bxor
+	-- two words in, one word in 0 .. 2^32-1 out, whatever the sign convention of this BitLib build
+	local function A(x, y) return band0(x, y) % MOD end
+	local function X(x, y) return bxor0(x, y) % MOD end
 	for i = 1, 16 do
 		local p = (i - 1) * 4 + 1
 		local b1, b2, b3, b4 = byte(block, p, p + 3)
@@ -56,17 +81,17 @@ local function compress(b, H, block, w)
 	end
 	for i = 17, 64 do
 		local v15, v2 = w[i - 15], w[i - 2]
-		local s0 = bxor(ror(v15, 7), ror(v15, 18), rshift(v15, 3))
-		local s1 = bxor(ror(v2, 17), ror(v2, 19), rshift(v2, 10))
+		local s0 = X(X(ror(v15, 7), ror(v15, 18)), shr(v15, 3))
+		local s1 = X(X(ror(v2, 17), ror(v2, 19)), shr(v2, 10))
 		w[i] = (w[i - 16] + s0 + w[i - 7] + s1) % MOD
 	end
 	local a, bb, c, d, e, f, g, h = H[1], H[2], H[3], H[4], H[5], H[6], H[7], H[8]
 	for i = 1, 64 do
-		local S1 = bxor(ror(e, 6), ror(e, 11), ror(e, 25))
-		local ch = bxor(band(e, f), band(bnot(e), g))
+		local S1 = X(X(ror(e, 6), ror(e, 11)), ror(e, 25))
+		local ch = X(A(e, f), A(MOD - 1 - e, g))   -- MOD - 1 - e is bnot(e) as a word
 		local t1 = (h + S1 + ch + K[i] + w[i]) % MOD
-		local S0 = bxor(ror(a, 2), ror(a, 13), ror(a, 22))
-		local maj = bxor(band(a, bb), band(a, c), band(bb, c))
+		local S0 = X(X(ror(a, 2), ror(a, 13)), ror(a, 22))
+		local maj = X(X(A(a, bb), A(a, c)), A(bb, c))
 		local t2 = (S0 + maj) % MOD
 		h, g, f, e, d, c, bb, a = g, f, e, (d + t1) % MOD, c, bb, a, (t1 + t2) % MOD
 	end
@@ -207,4 +232,43 @@ function Hash.RandomBytes(n)
 	return sub(concat(out), 1, n)
 end
 
-if ns.addon then ns.addon.Hash = Hash end
+---------------------------------------------------------------------------------------------------------------------
+-- Self-test for /accord debug: whether the hash works on this client
+---------------------------------------------------------------------------------------------------------------------
+Hash.ABC = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"   -- SHA-256("abc"), FIPS 180-2
+
+-- true when SHA-256("abc") gives the known digest; else false and what went wrong.
+function Hash.SelfTest()
+	local ok, hex, err = pcall(Hash.SHA256Hex, "abc")
+	if not ok then return false, "error: " .. tostring(hex) end
+	if not hex then return false, tostring(err) end
+	if hex ~= Hash.ABC then return false, "wrong digest " .. sub(hex, 1, 16) end
+	return true
+end
+
+function Hash.DebugLines()
+	local works, why = Hash.SelfTest()
+	local lines = { works and "hash: works (SHA-256 of \"abc\" matches the known digest)"
+		or ("hash: FAILS (%s): likes, kudos, polls and the Secret Santa cannot work"):format(why) }
+	local b = _G.bit
+	if type(b) ~= "table" then
+		lines[#lines + 1] = "bit library: missing"
+	else
+		local have, missing = {}, {}
+		for _, name in ipairs({ "band", "bor", "bxor", "bnot", "lshift", "rshift", "arshift", "mod", "ror", "rol", "tobit" }) do
+			local list = type(b[name]) == "function" and have or missing
+			list[#list + 1] = name
+		end
+		lines[#lines + 1] = "bit library: " .. concat(have, " ") .. (#missing > 0 and ("; missing " .. concat(missing, " ")) or "")
+		if type(b.bnot) == "function" then
+			local okNot, v = pcall(b.bnot, 0)
+			if okNot then lines[#lines + 1] = "bit results: " .. ((tonumber(v) or 0) < 0 and "signed" or "unsigned") end
+		end
+	end
+	return lines
+end
+
+if ns.addon then
+	ns.addon.Hash = Hash
+	if ns.addon.AddDebugSection then ns.addon:AddDebugSection("Hash", function() return Hash.DebugLines() end) end
+end

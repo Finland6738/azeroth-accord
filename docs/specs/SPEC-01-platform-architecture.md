@@ -24,7 +24,7 @@ Solo addon, dati solo dentro la gilda ([ADR 0001](../adr/0001-client-only-addon-
 | | `Config` | AceDB, schemi e migrazioni |
 | | `Bus` | eventi interni tra moduli |
 | | `Role` | membro, ufficiale, GM |
-| | `Hash` | SHA-256 e HMAC in Lua puro (con `bit`) per gli pseudonimi dei like |
+| | `Hash` | SHA-256 e HMAC in Lua puro per gli pseudonimi dei like: della libreria `bit` del client (la vecchia BitLib: niente `ror`, `rol`, `tobit` su Forever) usa solo `band` e `bxor`, rotazioni e scorrimenti sono aritmetica; la sezione *Hash* di `/accord debug` fa la prova di "abc" ([R40](SPEC-10-risks-open-questions.md)) |
 | | `Diagnostics` | `/accord debug` |
 | `Data/` | `GuildKey` | chiave `<reame>/<gilda>` dei dati |
 | | `Roster` | unione di `GetGuildRosterInfo` e `C_Club.GetMemberInfo` |
