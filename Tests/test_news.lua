@@ -510,7 +510,8 @@ describe("the Announcements page", function()
 		contains(table.concat(found.lines, "\n"), "Secret title")
 		local report = A().Diagnostics.Report()
 		contains(report, "Announcements: 1 record(s), 1 shown (0 new), 0 removal(s), 0 writer rank(s); refused: none")
-		falsy(report:find("Secret", 1, true))
+		-- the whole title: "Secret" alone is also in the line of the Secret Santa
+		falsy(report:find("Secret title", 1, true))
 	end)
 
 	it("has four announcements in the demo, one pinned, one new, one that ends tomorrow", function()

@@ -402,7 +402,8 @@ describe("the MOTD history page", function()
 		contains(table.concat(found.lines, "\n"), "Secret words")
 		local report = A().Diagnostics.Report()
 		contains(report, "MOTD: 1 entr(ies), 0 hidden")
-		falsy(report:find("Secret", 1, true))
+		-- the whole text: "Secret" alone is also in the line of the Secret Santa
+		falsy(report:find("Secret words", 1, true))
 	end)
 
 	it("has five messages in the demo, one between two days and one hidden", function()

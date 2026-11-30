@@ -397,7 +397,8 @@ describe("the Goals page", function()
 		contains(table.concat(found.lines, "\n"), "Goal Secret title: 100 × Linen Cloth")
 		local report = A().Diagnostics.Report()
 		contains(report, "Goals: 1 open, 0 reached, 0 ended, 0 cancelled; refused: none")
-		falsy(report:find("Secret", 1, true))
+		-- the whole title: "Secret" alone is also in the line of the Secret Santa
+		falsy(report:find("Secret title", 1, true))
 	end)
 
 	it("has two goals in the demo, one reached", function()
