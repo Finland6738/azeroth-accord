@@ -327,17 +327,18 @@ describe("the Professions view", function()
 		eq(V().frame.table.offset, 0, "opening a list starts at the top")
 	end)
 
-	it("the names follow the theme: difficulty colours are the game's (darker on the light one), the rest tokens (M6.13)", function()
+	it("the names follow the theme: difficulty colours and the others are tokens (M6.13)", function()
 		spells()
 		put(BOB, ALCHEMY, { 2330, 3447 })
 		C_TradeSkillUI.GetRecipeInfo = function(id) return { recipeID = id, relativeDifficulty = id == 3447 and 1 or nil } end
 		V():Open(BOB, ALCHEMY)
 		local rows = V().frame.table.rows
 		local function color(fs) local r, g, b = fs:GetTextColor() return { r, g, b } end
-		deepEq(color(rows[1].name), { 1, 1, 0 })   -- Healing Potion: yellow, the game's own order
+		local function token(name, theme) local r, g, b = AzerothAccord.Theme.Color(name, theme) return { r, g, b } end
+		deepEq(color(rows[1].name), token("prof-yellow", "nebula"))   -- Healing Potion: yellow, the game's own order
 		local before = color(rows[2].name)
 		AzerothAccord.Theme.Apply("aurora")
-		deepEq(color(rows[1].name), { AzerothAccord.Theme.Readable(1, 1, 0, "aurora") }, "yellow, dark enough for white")
+		deepEq(color(rows[1].name), token("prof-yellow", "aurora"), "the light theme's own yellow")
 		local r, g, b = AzerothAccord.Theme.Color("text-1", "aurora")
 		deepEq(color(rows[2].name), { r, g, b })
 		ne(color(rows[2].name)[1], before[1])

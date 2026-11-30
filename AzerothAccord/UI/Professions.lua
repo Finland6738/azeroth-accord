@@ -52,8 +52,9 @@ local function classColor(classFile)
 	return 1, 1, 1
 end
 
--- The colour of a recipe name by difficulty (orange, yellow, green, grey: the game's own order), white when unknown.
-local DIFFICULTY = { [0] = { 1, 0.5, 0.25 }, [1] = { 1, 1, 0 }, [2] = { 0.25, 0.75, 0.25 }, [3] = { 0.6, 0.6, 0.6 } }
+-- The colour of a recipe name by difficulty (orange, yellow, green, grey: the game's own order), as the theme's tokens
+-- (the same as the Levelling page: readable on every surface of the three themes).
+local DIFFICULTY = { [0] = "prof-orange", [1] = "prof-yellow", [2] = "prof-green", [3] = "prof-gray" }
 
 local function searchBox()
 	local c = ns.Shell and ns.Shell.content
@@ -514,7 +515,7 @@ function View.RenderName(cell, d, row)
 		Theme.Text(cell, "text-3")   -- not learned by the member: dimmed, never a difficulty colour
 	else
 		local diff = d.difficulty ~= nil and DIFFICULTY[d.difficulty]
-		if diff then Theme.TextRGB(cell, diff[1], diff[2], diff[3]) else Theme.Text(cell, d.resolved and "text-1" or "text-3") end
+		Theme.Text(cell, diff or (d.resolved and "text-1" or "text-3"))
 	end
 	place(cell, row, 1, View.ICON + 8)
 end
