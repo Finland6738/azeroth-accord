@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - **M18: the requests take the space once your group is listed** (owner, 2026-11-30). In the group finder's right half, the create part shrinks to a compact summary of your group (activity, size, slots, *Edit*, *Delist*), and the join requests fill the rest, newest first, with Accept and Decline ([docs/roadmap/M18-group-finder.md](docs/roadmap/M18-group-finder.md)).
 
+### Changed
+
+- **Member card: real buttons** (usability audit, 2026-11-30). Under the badges a row with **Whisper** (opens the chat box with the whisper started) and **Invite** for another member of the guild (before, the card could do neither, except whispering a mentor), then **Like** (click, then *Confirm*) and **Add friend**. The other commands (*Make this my main*, the absence, the officers' note, trials, *Show all*) are buttons with icons instead of lines in square brackets. Lines you can click have an icon before them (a chevron, or *add friend* for a BattleTag or Discord name, which a click copies) and are at least 32 points high. **Not checked in the real game.**
+
 ## [0.17.0] - 2026-11-30
 
 ### Documentation

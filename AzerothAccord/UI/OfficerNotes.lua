@@ -67,9 +67,9 @@ function View.CardSection(e)
 	end
 	local name = e.short or e.name or "?"
 	if ns.Role and ns.Role:IsOfficer() then
-		lines[#lines + 1] = { text = rec and L["ONT_EDIT"] or L["ONT_WRITE"], action = true, onClick = function() View:Open(e.guid, name) end }
+		lines[#lines + 1] = { text = rec and L["ONT_EDIT"] or L["ONT_WRITE"], action = true, button = true, icon = "edit", onClick = function() View:Open(e.guid, name) end }
 		if rec then
-			lines[#lines + 1] = { text = L["ONT_DELETE"], action = true, onClick = function() Notes:Delete(e.guid) end }
+			lines[#lines + 1] = { text = L["ONT_DELETE"], action = true, button = true, icon = "trash", onClick = function() Notes:Delete(e.guid) end }
 		end
 	end
 	for _, other in ipairs(Notes:OfAccount(e.guid)) do

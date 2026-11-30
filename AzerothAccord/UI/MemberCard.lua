@@ -7,7 +7,11 @@
 -- Card.Describe(entry) is a plain function of the roster entry, the account groups and the notes permission, so the
 -- content is covered by offline tests; the frame only draws what it returns:
 --   { guid, title, subtitle, classFile, notInGuild, badges = { { text, tone } },
+--     actions = { { id, label, icon, tip?, note?, onClick } },
 --     sections = { { id, title, count?, lines = { { text, muted, guid } } } } }
+-- Commands are buttons (usability pass, 2026-11-30): the row under the badges (Whisper and Invite for another member of
+-- the guild, then the lines a section marks `top`), and in a section every line marked `button`. A line that opens or
+-- copies something is a line of at least 32 points with an icon before it.
 -- Drawn with the widget kit (M6.13) as a side sheet of Material 3 (M12.7, docs/specs/ui-style.md §9.6): Widgets.SideSheet
 -- (surface-1, radius 16, a header of 72, padding 24, 16 in the guild window's panel) with the class mark, the name in the
 -- class colour, Widgets.Badges (online, main, alt, addon) and one inner Widgets.Card per section; a long card scrolls with
@@ -23,7 +27,7 @@ ns.MemberCard, ns.modules = Card, ns.modules or {}
 ns.modules.MemberCard = Card
 
 local L, Widgets, Theme, Model = ns.L, ns.Widgets, ns.Theme, ns.RosterModel
-local type, ipairs, pairs, max, min = type, ipairs, pairs, math.max, math.min
+local type, ipairs, pairs, max, min, floor = type, ipairs, pairs, math.max, math.min, math.floor
 
 Card.WIDTH = 290           -- beside or over the table in the guild window's panel
 Card.ROLE_ICON = 16
@@ -38,6 +42,8 @@ Card.LINE_GAP = 4
 Card.SECTION_GAP = 12
 Card.BADGES = 28           -- the room of the badges' row under the header
 Card.WHEEL = 36            -- pixels per wheel notch
+Card.BUTTON = Widgets.HEIGHT.small   -- a command's button, and the smallest height of a line that can be clicked
+Card.ICON = 16             -- the icon before a line that can be clicked
 
 Card.extra = {}            -- later steps: { { id, order, fn(entry) -> section | nil } }
 
@@ -50,13 +56,55 @@ function Card.AddSection(id, order, fn)
 end
 
 -- A line of a section: text, muted (grey), guid (a click opens that character's card) or onClick (any other action;
--- `action` colours it like a button); a line may also carry `tip` (tooltip lines shown on hover) and `prov` (a provenance
--- info, UI/Provenance.lua: the line gets the label of its source at the right, M7.2).
+-- `action` colours it as one); a line may also carry `tip` (tooltip lines shown on hover), `prov` (a provenance info,
+-- UI/Provenance.lua: the line gets the label of its source at the right, M7.2), `icon` (before a line that can be
+-- clicked, instead of the chevron; the button's own), `button` (the line is a command: a button with `text`) and `top` (an
+-- id: the command is a button of the top row, with `label` as its short text and `note` as a warning under the row).
 local function line(text, muted, guid, onClick, action, prov)
 	return { text = text, muted = muted or nil, guid = guid, onClick = onClick, action = action or nil, prov = prov }
 end
 
 local function now() return ns.Compat and ns.Compat.ServerTime() or time() end
+local function escape(text) return ns.Contacts and ns.Contacts.Escape(text) or (tostring(text):gsub("|", "||")) end
+local function say(text) if ns.addon then ns.addon:Print(text) end end
+
+---------------------------------------------------------------------------------------------------------------------
+-- Whisper and Invite
+---------------------------------------------------------------------------------------------------------------------
+-- Another member of the guild, as the roster has them at the moment of the click.
+local function member(guid)
+	local e = ns.Roster and ns.Roster:ByGUID(guid)
+	if not e or e.notInGuild or not e.name or guid == ns.Compat.Player.GUID() then return nil end
+	return e
+end
+
+local function target(name) return ns.Transport and ns.Transport.WhisperTarget(name) or name end
+
+-- Opens the chat box with a whisper to the member typed in: the player writes it and sends it.
+function Card:Whisper(guid)
+	local e = member(guid)
+	if not e then return false end
+	if ns.Compat.Chat.OpenWhisper(target(e.name), "") then return true end
+	say(L["QUESTS_WHISPER_FAILED"]:format(escape(e.short or e.name)))
+	return false
+end
+
+-- Invites the member to the player's group; says in chat why it cannot.
+function Card:Invite(guid)
+	local e = member(guid)
+	if not e then return false end
+	local who = escape(e.short or e.name)
+	local Group = ns.Compat.Group
+	local why
+	if not e.online then why = L["QUESTS_INVITE_OFFLINE"]:format(who)
+	elseif ns.Compat.InCombat() then why = L["QUESTS_INVITE_COMBAT"]
+	elseif ns.QuestHolders and ns.QuestHolders.InGroup(guid, e.name) then why = L["QUESTS_INVITE_GROUPED"]:format(who)
+	elseif not Group.CanInvite() then why = L["GRP_ERR_LEADER"]
+	elseif not Group.Invite(target(e.name)) then why = L["NEW_INVITE_FAILED"]:format(who)
+	end
+	say(why or L["NEW_INVITED"]:format(who))
+	return why == nil
+end
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Content
@@ -141,9 +189,11 @@ local function accountSection(e)
 	if A and e.guid and A:Main() ~= e.guid then
 		for _, c in ipairs(A:OwnChars()) do
 			if c.guid == e.guid then
-				lines[#lines + 1] = line(L["CARD_MAKE_MAIN"], false, nil, function()
+				local make = line(L["CARD_MAKE_MAIN"], false, nil, function()
 					if A:SetMain(e.guid) then Card:Refresh() end
 				end, true)
+				make.button, make.icon = true, "star"
+				lines[#lines + 1] = make
 				break
 			end
 		end
@@ -161,16 +211,20 @@ local function contactsSection(e)
 	if c and c.battleTag then
 		lines[#lines + 1] = line(L["CARD_BATTLETAG"]:format(C.Escape(c.battleTag)), false, nil, copy(c.battleTag, L["COPY_TITLE_BATTLETAG"]), nil,
 			{ source = "shared", observedAt = c.battleTagTime, author = c.battleTagAuthor, set = "contacts" })
+		lines[#lines].icon = "person_add"   -- the name to add as a friend: a click copies it (owner, 2026-11-30)
 	end
 	if c and c.discord then
 		local fmt = c.discordSource == "native" and L["CARD_DISCORD_NATIVE"] or L["CARD_DISCORD"]
 		lines[#lines + 1] = line(fmt:format(C.Escape(c.discord)), false, nil, copy(c.discord, L["COPY_TITLE_DISCORD"]), nil,
 			c.discordSource == "native" and { source = "native" }
 			or { source = "shared", observedAt = c.discordTime, author = c.discordAuthor, set = "contacts" })
+		lines[#lines].icon = "person_add"   -- the name to add as a friend: a click copies it (owner, 2026-11-30)
 	end
 	if #lines == 0 then lines[1] = line(e.hasAddon and L["CARD_NO_CONTACTS"] or L["CARD_NO_CONTACTS_ADDON"], true) end
 	if C:CanSendFriendRequest(e) then
-		lines[#lines + 1] = line(L["CARD_ADD_FRIEND"], false, nil, function() C:SendFriendRequest(e) end, true)
+		local add = line(L["CARD_ADD_FRIEND"], false, nil, function() C:SendFriendRequest(e) end, true)
+		add.top, add.label, add.icon = "friend", L["CARD_ACT_FRIEND"], "person_add"
+		lines[#lines + 1] = add
 	end
 	return { id = "contacts", title = L["CARD_CONTACTS"], lines = lines }
 end
@@ -187,6 +241,28 @@ function Card.Badges(e)
 		else out[#out + 1] = { text = L["CARD_ALT"], tone = "neutral" } end
 	end
 	if e.hasAddon then out[#out + 1] = { text = e.addonVersion or L["COL_ADDON"], tone = "neutral" } end
+	return out
+end
+
+-- The commands of the top row: Whisper and Invite for another member of the guild, then the lines of the sections that
+-- are marked `top`, in the order of the sections.
+local function actionsOf(e, sections)
+	local out = {}
+	if e.guid and e.name and not e.notInGuild and not e.isSelf and e.guid ~= ns.Compat.Player.GUID() then
+		local guid = e.guid
+		out[#out + 1] = { id = "whisper", label = L["NEW_WHISPER"], icon = "chat", onClick = function() Card:Whisper(guid) end }
+		out[#out + 1] = { id = "invite", label = L["NEW_INVITE"], icon = "person_check",
+			tip = not e.online and L["QUESTS_INVITE_OFFLINE"]:format(escape(e.short or e.name)) or nil,
+			onClick = function() Card:Invite(guid) end }
+	end
+	for _, s in ipairs(sections) do
+		for _, ln in ipairs(s.lines) do
+			if ln.top then
+				out[#out + 1] = { id = ln.top, label = ln.label or ln.text, icon = ln.icon, tip = ln.text, note = ln.note,
+					onClick = ln.onClick }
+			end
+		end
+	end
 	return out
 end
 
@@ -216,6 +292,7 @@ function Card.Describe(e)
 		local ok, section = pcall(x.fn, e)
 		if ok and type(section) == "table" and type(section.lines) == "table" then d.sections[#d.sections + 1] = section end
 	end
+	d.actions = actionsOf(e, d.sections)
 	return d
 end
 
@@ -254,6 +331,12 @@ function Card:Build(parent)
 	-- on a narrow panel, the Back button takes the place of the close button
 	f.back = Widgets.Button(f, { text = L["CARD_BACK"], style = "text", dense = true, onClick = function() Card:Close() end })
 	f.badges = {}
+	f.actions = {}   -- the buttons of the top row, one per command id
+	f.buttons = {}   -- the buttons of the commands inside the sections, pooled
+	f.note = Theme.NewText(f, "Small", "warn")
+	f.note:SetJustifyH("LEFT")
+	f.note:SetWordWrap(true)
+	f.note:Hide()
 	-- the sections scroll under the header: a clipping frame holds them and their lines
 	f.content = CreateFrame("Frame", nil, f)
 	if f.content.SetClipsChildren then f.content:SetClipsChildren(true) end
@@ -299,6 +382,8 @@ local function item(f, i)
 	it.sub:Hide()
 	it.prov = Widgets.Provenance(it)   -- the label of the source, at the right of a line that has `prov` (M7.2)
 	it.prov:SetPoint("TOPRIGHT", it, "TOPRIGHT", 0, 0)
+	it.icon = Widgets.Icon(it, "chevron", Card.ICON, "accent-text")   -- what a click on the line does
+	it.icon:Hide()
 	Widgets.RowHover(it)   -- a line that can be clicked or has a tooltip takes the mouse (a state layer)
 	it:SetScript("OnClick", function(self)
 		if self.guid then Card:ShowGUID(self.guid)
@@ -307,6 +392,48 @@ local function item(f, i)
 	Widgets.Tooltip.Attach(it, function(self) return self.tip end, "LEFT")
 	f.items[i] = it
 	return it
+end
+
+-- The button of a command inside a section (the i-th of the layout).
+local function lineButton(f, i)
+	local b = f.buttons[i]
+	if b then return b end
+	b = Widgets.Button(f.content, { text = "", style = "tonal", height = Card.BUTTON, icon = "chevron",
+		onClick = function(self) if self.onAction then self.onAction(self) end end })
+	b:SetFrameLevel((f.content:GetFrameLevel() or 1) + 3)
+	f.buttons[i] = b
+	return b
+end
+
+-- Places the commands of the top row from `y` down, wrapping at `width`, and the warning of an armed one under them.
+-- Returns where the room after them starts.
+local function layoutActions(f, d, pad, width, y)
+	local shown, used, note = {}, {}, nil
+	for _, a in ipairs(d.actions or {}) do
+		local b = f.actions[a.id]
+		if not b then
+			b = Widgets.Button(f, { text = a.label, style = "tonal", height = Card.BUTTON, icon = a.icon,
+				onClick = function(self) if self.onAction then self.onAction(self) end end })
+			Widgets.Tooltip.Attach(b, function(self) return self.tip end, "BOTTOM")
+			f.actions[a.id] = b
+		end
+		b.onAction, b.tip = a.onClick, a.tip
+		b:SetLabel(a.label)
+		b:Show()
+		shown[#shown + 1], used[a.id] = b, true
+		note = note or a.note
+	end
+	for id, b in pairs(f.actions) do if not used[id] then b:Hide() end end
+	if #shown > 0 then y = y + Widgets.Flow(f, shown, width, Card.BUTTON, Card.GAP, pad, y) + Card.SECTION_GAP end
+	f.note:SetShown(note ~= nil)
+	if note then
+		f.note:ClearAllPoints()
+		f.note:SetPoint("TOPLEFT", f, "TOPLEFT", pad, -y + 4)
+		f.note:SetWidth(width)
+		f.note:SetText(note)
+		y = y + max(14, f.note:GetStringHeight() or 14) + Card.GAP
+	end
+	return y
 end
 
 -- The token of a line: actions and links to other characters are the accent, muted lines text-3, the rest text-1.
@@ -365,12 +492,12 @@ function Card:Layout()
 	f.back:SetShown(self.narrow == true)
 	f.close:SetShown(self.narrow ~= true)
 	layoutBadges(f, d, pad, f.header)
-	-- the sections start under the header, and under the badges when there are some
-	self.top = f.header + ((d.badges and #d.badges > 0) and Card.BADGES or 0)
+	-- the sections start under the header, the badges and the commands, when there are some
+	self.top = layoutActions(f, d, pad, inner, f.header + ((d.badges and #d.badges > 0) and Card.BADGES or 0))
 	f.content:ClearAllPoints()
 	f.content:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -self.top)
 	f.content:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 12)
-	local y, n = 0, 0
+	local y, n, m = 0, 0, 0
 	for si, sec in ipairs(d.sections) do
 		local card = section(f, si)
 		card:ClearAllPoints()
@@ -381,33 +508,64 @@ function Card:Layout()
 		local top = y
 		local ly = y + Card.INNER + 20
 		for _, ln in ipairs(sec.lines) do
-			n = n + 1
-			local it = item(f, n)
-			it.guid, it.onClick, it.tip = ln.guid, ln.onClick, ln.tip
-			it:ClearAllPoints()
-			it:SetPoint("TOPLEFT", f.content, "TOPLEFT", pad + Card.INNER, -(ly - (self.scroll or 0)))
-			it.prov:SetSource(ln.prov)
-			local dim = it.prov:IsDim()
-			it.text:SetWidth(ln.prov and max(60, text - (it.prov:GetWidth() or 0) - 8) or text)
-			it.text:SetText(ln.text)
-			if ln.classFile and not dim then Theme.ClassText(it.text, classColor(ln.classFile))
-			else Theme.Text(it.text, dim and "text-3" or lineToken(ln)) end
-			local h = max(14, it.text:GetStringHeight() or 14)
-			if ln.sub then
-				it.sub:SetWidth(it.text:GetWidth())
-				it.sub:SetText(ln.sub)
-				it.sub:Show()
-				h = h + 2 + max(12, it.sub:GetStringHeight() or 12)
+			if ln.top then   -- a button of the top row
+			elseif ln.button then
+				m = m + 1
+				local b = lineButton(f, m)
+				b.onAction = ln.onClick
+				ns.Assets.SetIcon(b.icon, ln.icon or "chevron")
+				b.fit = true
+				b:SetLabel(ln.text)
+				if b:GetWidth() > text then b:SetWidth(text) end
+				b:ClearAllPoints()
+				b:SetPoint("TOPLEFT", f.content, "TOPLEFT", pad + Card.INNER, -(ly - (self.scroll or 0)))
+				b:Show()
+				ly = ly + Card.BUTTON + Card.LINE_GAP
 			else
-				it.sub:SetText("")
-				it.sub:Hide()
+				n = n + 1
+				local it = item(f, n)
+				it.guid, it.onClick, it.tip = ln.guid, ln.onClick, ln.tip
+				local click = ln.guid ~= nil or ln.onClick ~= nil
+				local lead = click and (Card.ICON + 6) or 0
+				local room = text - lead
+				it.prov:SetSource(ln.prov)
+				local dim = it.prov:IsDim()
+				it.text:SetWidth(ln.prov and max(60, room - (it.prov:GetWidth() or 0) - 8) or room)
+				it.text:SetText(ln.text)
+				if ln.classFile and not dim then Theme.ClassText(it.text, classColor(ln.classFile))
+				else Theme.Text(it.text, dim and "text-3" or lineToken(ln)) end
+				local h = max(14, it.text:GetStringHeight() or 14)
+				if ln.sub then
+					it.sub:SetWidth(it.text:GetWidth())
+					it.sub:SetText(ln.sub)
+					it.sub:Show()
+					h = h + 2 + max(12, it.sub:GetStringHeight() or 12)
+				else
+					it.sub:SetText("")
+					it.sub:Hide()
+				end
+				-- a line that can be clicked is at least as high as a button, its text in the middle
+				local height = click and max(Card.BUTTON, h) or h
+				local inset = floor((height - h) / 2)
+				it.text:ClearAllPoints()
+				it.text:SetPoint("TOPLEFT", it, "TOPLEFT", lead, -inset)
+				it.prov:ClearAllPoints()
+				it.prov:SetPoint("TOPRIGHT", it, "TOPRIGHT", 0, -inset)
+				it.icon:SetShown(click)
+				if click then
+					ns.Assets.SetIcon(it.icon, ln.icon or "chevron")
+					it.icon:ClearAllPoints()
+					it.icon:SetPoint("LEFT", it, "LEFT", 0, 0)
+				end
+				it:ClearAllPoints()
+				it:SetPoint("TOPLEFT", f.content, "TOPLEFT", pad + Card.INNER, -(ly - (self.scroll or 0)))
+				it:SetSize(text, height)
+				local live = click or ln.tip ~= nil
+				it:EnableMouse(live)
+				if not live then it.hot, it.pressed = false, false Widgets.SetState(it.hover, nil) end   -- a reused line
+				it:Show()
+				ly = ly + height + Card.LINE_GAP
 			end
-			it:SetSize(text, h)
-			local live = ln.guid ~= nil or ln.onClick ~= nil or ln.tip ~= nil
-			it:EnableMouse(live)
-			if not live then it.hot, it.pressed = false, false Widgets.SetState(it.hover, nil) end   -- a reused line
-			it:Show()
-			ly = ly + h + Card.LINE_GAP
 		end
 		local h = ly - top + Card.INNER - Card.LINE_GAP
 		card:SetHeight(h)
@@ -416,6 +574,7 @@ function Card:Layout()
 	end
 	for si = #d.sections + 1, #f.sections do f.sections[si]:Hide() end
 	for i = n + 1, #f.items do f.items[i]:Hide() end
+	for i = m + 1, #f.buttons do f.buttons[i]:Hide() end
 	self.contentHeight = y
 	self:PaintThumb()
 end

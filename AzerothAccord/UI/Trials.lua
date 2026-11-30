@@ -446,11 +446,11 @@ function View.CardSection(e)
 	if ns.Role and ns.Role:IsOfficer() then
 		if rec then
 			local id = rec.id
-			lines[#lines + 1] = { text = L["TRI_CARD_SHOW"], action = true, onClick = function() View:Open(id) end }
+			lines[#lines + 1] = { text = L["TRI_CARD_SHOW"], action = true, button = true, icon = "hourglass_top", onClick = function() View:Open(id) end }
 		end
 		if not (rec and rec.state == "open") and ns.Roster and ns.Roster:ByGUID(e.guid) then
 			local guid = e.guid
-			lines[#lines + 1] = { text = L["TRI_CARD_START"], action = true, onClick = function() View:OpenStart(guid) end }
+			lines[#lines + 1] = { text = L["TRI_CARD_START"], action = true, button = true, icon = "plus", onClick = function() View:OpenStart(guid) end }
 		end
 	end
 	return { id = "trial", title = L["TRI_CARD_TITLE"], lines = lines }

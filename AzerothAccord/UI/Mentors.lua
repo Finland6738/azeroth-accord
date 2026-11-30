@@ -468,7 +468,7 @@ function View.CardSection(e)
 		local guid = c.guid
 		lines[#lines + 1] = { text = mentorText(c) }
 		if guid ~= ns.Compat.Player.GUID() then
-			lines[#lines + 1] = { text = L["MEN_CARD_WHISPER"]:format(escape(c.name)), action = true,
+			lines[#lines + 1] = { text = L["MEN_CARD_WHISPER"]:format(escape(c.name)), action = true, button = true, icon = "chat",
 				onClick = function() View:Whisper(guid) end }
 		end
 	end

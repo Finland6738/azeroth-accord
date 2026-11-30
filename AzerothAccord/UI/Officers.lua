@@ -305,9 +305,9 @@ function View.CardSection(e)
 		lines[#lines + 1] = { text = L["ABS_NONE"], muted = true }
 	end
 	local name = e.short or e.name or "?"
-	lines[#lines + 1] = { text = L["ABS_SET"], action = true, onClick = function() View:OpenAbsence(e.guid, name) end }
+	lines[#lines + 1] = { text = L["ABS_SET"], action = true, button = true, icon = "event_busy", onClick = function() View:OpenAbsence(e.guid, name) end }
 	if a and a.away then
-		lines[#lines + 1] = { text = L["ABS_CLEAR_OFFICER"], action = true, onClick = function() ns.Absence:SetFor(e.guid, 0) end }
+		lines[#lines + 1] = { text = L["ABS_CLEAR_OFFICER"], action = true, button = true, icon = "cross", onClick = function() ns.Absence:SetFor(e.guid, 0) end }
 	end
 	return { id = "absence", title = L["ABS_TITLE"], lines = lines }
 end

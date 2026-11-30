@@ -44,7 +44,7 @@ function UI.Describe(entry)
 	end
 	if #events == 0 then lines[#lines + 1] = { text = L["TL_EMPTY"], muted = true } end
 	if #events > T.SHOWN then
-		lines[#lines + 1] = { text = L["TL_SHOW_ALL"]:format(#events), action = true, onClick = function()
+		lines[#lines + 1] = { text = L["TL_SHOW_ALL"]:format(#events), action = true, button = true, icon = "history", onClick = function()
 			if ns.OfficersView then ns.OfficersView:OpenTimeline(entry.guid, nameOf(entry.guid, entry.short or entry.name or "?")) end
 		end }
 	end

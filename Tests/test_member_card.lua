@@ -223,7 +223,8 @@ describe("the frame", function()
 		_, _, _, x = f.badges[1]:GetPoint(1)
 		eq(x, 24)
 		local _, _, _, _, y = f.content:GetPoint(1)
-		eq(y, -(72 + Card().BADGES), "the sections start under the header and the badges")
+		eq(y, -Card().top, "the sections start under the header, the badges and the buttons")
+		truthy(Card().top >= 72 + Card().BADGES + Card().BUTTON)
 		eq(f.close:GetWidth(), 32, "a dense icon button")
 		Mock.RunScript(f.close, "OnEnter")
 		deepEq(AzerothAccord.Widgets.Tooltip.Lines(), { "Close" }, "an icon alone has its name in a tooltip")
@@ -399,10 +400,64 @@ describe("the frame", function()
 	end)
 end)
 
+describe("the buttons of the card (usability pass, 2026-11-30)", function()
+	before_boot(function() mockGuild() end)
+
+	local function open(name)
+		setup()
+		Mock.Slash("/accord roster")
+		Mock.Advance(2)
+		for _, r in ipairs(V().frame.table.rows) do
+			if r:IsShown() and r.cells[1]:GetText() == name then r:Click() return Card().frame end
+		end
+	end
+	local function ids(d) local out = {} for _, a in ipairs(d.actions) do out[#out + 1] = a.id end return out end
+
+	it("offers Whisper and Invite for another member of the guild first, with their icons", function()
+		local d = desc(ANN)
+		eq(ids(d)[1], "whisper"); eq(ids(d)[2], "invite")
+		eq(d.actions[1].label, "Whisper"); eq(d.actions[1].icon, "chat")
+		eq(d.actions[2].label, "Invite"); eq(d.actions[2].icon, "person_check")
+		isNil(d.actions[2].tip, "online")
+		contains(desc(BOB).actions[2].tip, "Bob", "offline: the button says so")
+		for _, id in ipairs(ids(Card().Describe(Card().EntryFor(OUT)))) do truthy(id ~= "whisper" and id ~= "invite") end
+	end)
+
+	it("a click whispers or invites the member, and says in chat why it cannot", function()
+		local f = open("Ann")
+		local opened = {}
+		local real = A().Compat.Chat.OpenWhisper
+		A().Compat.Chat.OpenWhisper = function(name, text) opened[#opened + 1] = name .. "|" .. text return true end
+		local sent = #Mock.chat.sent
+		f.actions.whisper:Click()
+		A().Compat.Chat.OpenWhisper = real
+		eq(#opened, 1); contains(opened[1], "Ann"); eq(#Mock.chat.sent, sent, "the player writes and sends it")
+		f.actions.invite:Click()
+		deepEq(Mock.group.invites, { "Ann" })
+		f = open("Bob")
+		f.actions.invite:Click()
+		eq(#Mock.group.invites, 1, "an offline member is not invited")
+		contains(table.concat(Mock.PlainOutput(), " | "), "Bob is not online.")
+	end)
+
+	it("a line that can be clicked is at least 32 points high, with an icon before it", function()
+		local f = open("Bobalt") or open("Bob")
+		Card():ShowGUID(BOB)
+		local line
+		for _, it in ipairs(f.items) do if it:IsShown() and it.guid == BOBALT then line = it end end
+		notNil(line)
+		truthy(line:GetHeight() >= Card().BUTTON)
+		truthy(line.icon:IsShown())
+		for _, it in ipairs(f.items) do
+			if it:IsShown() and not (it.guid or it.onClick) then falsy(it.icon:IsShown()) end
+		end
+	end)
+end)
+
 describe("choosing the main of your own account", function()
 	before_boot(function() mockGuild() end)
 
-	it("offers '[Make this my main]' on your own characters that are not the main, and shares the choice", function()
+	it("offers 'Make this my main' on your own characters that are not the main, and shares the choice", function()
 		local a = setup()
 		a.Accounts:RegisterSelf()
 		a.Accounts:Register{ guid = "Player-1-0000A002", name = "Myalt", classID = 5, level = 70 }
@@ -413,19 +468,20 @@ describe("choosing the main of your own account", function()
 		eq(a.Accounts:Main(), "Player-1-0000A002", "the highest level")
 		Card():ShowGUID("Player-1-0000A001")
 		local button
-		for _, it in ipairs(Card().frame.items) do if it:IsShown() and it.text:GetText() == "[Make this my main]" then button = it end end
+		for _, b in ipairs(Card().frame.buttons) do if b:IsShown() and b:GetLabel() == "Make this my main" then button = b end end
 		notNil(button)
+		falsy(Card().frame.actions.whisper and Card().frame.actions.whisper:IsShown(), "no whisper to your own character")
 		button:Click()
 		eq(a.Accounts:Main(), "Player-1-0000A001")
 		eq(a.Store:Get("accounts", "Player-1-0000A001").main, "Player-1-0000A001")
-		for _, it in ipairs(Card().frame.items) do falsy(it:IsShown() and it.text:GetText() == "[Make this my main]", "gone once it is the main") end
+		for _, b in ipairs(Card().frame.buttons) do falsy(b:IsShown() and b:GetLabel() == "Make this my main", "gone once it is the main") end
 	end)
 
 	it("is not offered on other players' characters", function()
 		local a = setup()
 		a.Accounts:RegisterSelf()
 		for _, s in ipairs(desc(BOB).sections) do
-			for _, l in ipairs(s.lines) do falsy(l.text == "[Make this my main]") end
+			for _, l in ipairs(s.lines) do falsy(l.text == "Make this my main") end
 		end
 	end)
 end)

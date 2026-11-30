@@ -16,7 +16,7 @@
 
 ### Giving a like
 
-- On a guildmate's **member card** (click their row in the Roster): the *Likes* section shows the total of the player and **[Like this player]**. Click it, then click again within a few seconds to confirm: a like cannot be taken back.
+- On a guildmate's **member card** (click their row in the Roster): the *Likes* section shows the total of the player, and the row of buttons at the top has **Like**. Click it, then **Confirm** within a few seconds: a like cannot be taken back.
 - In the **Reputation** view (`/accord reputation`), mode **Likes** (the modes are in the **Show** menu at the top of the view): every player of the guild, one row per player with all their characters together, sorted by likes. Click **Like** twice on a row. It is a table: click a column title to sort by name, number of characters or likes; the search box finds a player by any of their characters; clicking a row opens their card.
 - After that the row says *pending* (no officer with the addon online yet) or *liked*. Your own characters say *you*.
 - *(from `v0.14.0`)* The heart opens a confirmation window instead of the second click, where you can add a short note, signed or not, that only that player reads: see [[Kudos|Kudos]].

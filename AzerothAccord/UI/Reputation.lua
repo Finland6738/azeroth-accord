@@ -390,8 +390,11 @@ function View.CardSection(e)
 	local state = Likes:StateOf(e.guid)
 	if state == "can" then
 		local guid = e.guid
-		lines[#lines + 1] = { text = View:IsArmed(guid) and L["CARD_LIKE_CONFIRM"] or L["CARD_LIKE"], action = true,
-			onClick = function() View:LikeClicked(guid) end }
+		local armed = View:IsArmed(guid)
+		-- a button of the card's top row; armed, it says Confirm and the warning shows under the row
+		lines[#lines + 1] = { text = armed and L["CARD_LIKE_CONFIRM"] or L["CARD_LIKE"], action = true, top = "like",
+			label = armed and L["CARD_ACT_CONFIRM"] or L["CARD_ACT_LIKE"], icon = "heart",
+			note = armed and L["CARD_LIKE_CONFIRM"] or nil, onClick = function() View:LikeClicked(guid) end }
 	elseif state == "pending" then
 		lines[#lines + 1] = { text = L["CARD_LIKE_PENDING"], muted = true }
 	elseif state == "given" then
