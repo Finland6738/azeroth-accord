@@ -87,6 +87,8 @@ GLYPHS = [
     "bug_report",
     # the button of a notice that switches its kind off (SPEC-22 section 8)
     "notifications_off",
+    # the badges of the likes (owner, 2026-11-30); the trophy and the crown are above
+    "kid_star", "military_tech", "workspace_premium", "heart_broken",
 ]
 # Also drawn filled (ui-style section 9.10: the chosen view, the switch that is on, the chosen filter): the rail's
 # destinations, the icons of the view tabs, the heart, the dot, the three roles and the icons of the Groups pages
@@ -105,6 +107,8 @@ FILLED = [
     "person_off", "pending_actions", "timeline", "hourglass_top", "tune", "share", "sensors", "switch_account",
     "inventory_2", "person",
     "group_eye", "group_remove", "person_cancel",
+    # the badges of the likes
+    "kid_star", "military_tech", "workspace_premium",
 ]
 # What the code calls an icon -> the glyph that draws it (mirrored in UI/Assets.lua). A glyph's own name works too.
 NAMES = {

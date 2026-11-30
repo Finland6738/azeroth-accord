@@ -6,11 +6,13 @@
 --
 -- Likes (LIKE-08): a table with one row per account of the guild, by likes until a header sorts it (ui-style §9.9),
 -- visible to every member. The total of
--- an account is the same on every one of its characters and never says who gave it (LIKE-04). A row shows the account's
--- main (or its character in the guild with the highest level), how many of its characters are in the guild, its place,
--- the total, and what the player can do: [Like] (a second click within LIKE_CONFIRM seconds gives it: a like cannot be
--- taken back), "pending" (waiting for an officer, LIKE-05), "liked" or "you" for the player's own account. A click on a
--- row opens the member card in the Roster view. The panel's search box filters by any character name.
+-- an account is the same on every one of its characters and never says who gave it (LIKE-04). A row shows (owner,
+-- 2026-11-30) a heart with what the player did (outlined: not given, a click gives it, confirmed by a second click
+-- within LIKE_CONFIRM seconds, since a like cannot be taken back; filled: given; a clock: waiting for an officer,
+-- LIKE-05; none on the player's own account), a badge by the share of likes in the colour of its level (View.BadgeFor;
+-- a broken heart without likes), the account's main (or its character in the guild with the highest level) with "+n"
+-- for its other characters, that character's level and rank, when the account was last online and the total. A click
+-- on a row opens the member card in the Roster view. The panel's search box filters by any character name.
 --
 -- View.LikeRows(opts) is a plain function of the roster, the account groups and the ledger (tested offline); the frames
 -- only draw what it returns. The member card gets a Likes section from here too (LIKE-01, LIKE-04).
@@ -28,7 +30,23 @@ View.TOOLBAR_HEIGHT = 40
 View.MARK = 16                 -- the room of the class mark before a name
 View.REFRESH_DELAY = 0.4
 View.LIKE_CONFIRM = 8          -- seconds a first click on [Like] waits for the second one
-View.HEART_WIDTH, View.CONFIRM_WIDTH = 32, 100   -- the Like button: a heart, then "Confirm" while armed
+View.BADGE_ROOM = 26           -- the room of the badge before a name in Likes
+View.BADGE_SIZE = 18
+-- The badges of the likes (owner, 2026-11-30): by the share of the likes out of the guild's players with a character in
+-- one of the top View.TOP_RANKS ranks (Guild Master and the four below). { up to this percent, icon }
+View.TOP_RANKS = 5
+View.BADGES = { { 10, "kid_star" }, { 25, "military_tech" }, { 50, "workspace_premium" }, { 75, "emoji_events" },
+	{ 100, "crown" } }
+View.NO_BADGE = "heart_broken"   -- without likes
+-- The colour of each level (owner, 2026-11-30), on a light theme darkened until it can be seen (Theme.Readable).
+View.BADGE_COLORS = {
+	heart_broken = { 0.72, 0.50, 0.31 },       -- brown
+	kid_star = { 1, 1, 1 },                    -- white
+	military_tech = { 0.20, 0.82, 0.38 },      -- green
+	workspace_premium = { 0.28, 0.60, 1 },     -- blue
+	emoji_events = { 0.72, 0.48, 0.98 },       -- purple
+	crown = { 1, 0.56, 0.10 },                 -- orange
+}
 
 View.modes = {}                -- id -> { id, label, order, available, build, refresh, frame }
 View.mode = "likes"
@@ -80,9 +98,20 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Likes: the rows (a plain function, tested offline)
 ---------------------------------------------------------------------------------------------------------------------
+-- The badge of `total` likes among `players`: the icon and the percentage (100 at most); without likes the broken heart.
+function View.BadgeFor(total, players)
+	if type(total) ~= "number" or total <= 0 then return View.NO_BADGE, 0 end
+	local share = min(100, total * 100 / max(players or 0, 1))
+	for _, b in ipairs(View.BADGES) do
+		if share <= b[1] then return b[2], floor(share + 0.5) end
+	end
+end
+
 -- One row per account with at least one character in the guild:
---   { key, guid (the character shown), name, classFile, level, online, chars (in the guild), names (every name, for the
---     search), total, state ("can" | "given" | "pending" | "self" | "nobody"), place (1-based by likes, ties share it) }
+--   { key, guid (the character shown), name, classFile, level, rank, rankIndex (of that character), online, hours (the
+--     fewest since a character was online), chars (in the guild), names (every name, for the search), total, state
+--     ("can" | "given" | "pending" | "self" | "nobody"), place (1-based by likes, ties share it), top (has a character
+--     in the top ranks), players (the accounts with `top`), badge, percent }
 -- opts.search filters by any character name; opts.sort = { key = "likes" | "name", desc }.
 function View.LikeRows(opts)
 	opts = opts or {}
@@ -103,13 +132,23 @@ function View.LikeRows(opts)
 			row.chars = row.chars + 1
 			row.names[#row.names + 1] = e.short or e.name or "?"
 			if e.online then row.online = true end
+			local hours = e.lastOnlineHours
+			if hours and (not row.hours or hours < row.hours) then row.hours = hours end
+			if e.rankIndex and e.rankIndex < View.TOP_RANKS then row.top = true end
 			-- the character shown: the account's main when it is in the guild, else the highest level
 			local main = ns.Accounts and ns.Accounts:MainOf(e.guid)
 			local isMain = main ~= nil and main.guid == e.guid and not main.hint and #chars > 1
 			if not row.guid or isMain or (not row.isMain and (e.level or 0) > (row.level or 0)) then
 				row.guid, row.name, row.classFile, row.level, row.isMain = e.guid, e.short or e.name or "?", e.classFile, e.level, isMain
+				row.rank, row.rankIndex = e.rankName, e.rankIndex
 			end
 		end
+	end
+	local players = 0
+	for _, row in ipairs(list) do if row.top then players = players + 1 end end
+	for _, row in ipairs(list) do
+		row.players = players
+		row.badge, row.percent = View.BadgeFor(row.total, players)
 	end
 	local ranked = {}
 	for i, row in ipairs(list) do ranked[i] = row end
@@ -141,14 +180,6 @@ function View.LikeRows(opts)
 		return a.key < b.key
 	end)
 	return out
-end
-
--- The text and colour (a theme token) of the action column for a state other than "can".
-function View.StateText(state)
-	if state == "given" then return L["REP_LIKED"], "ok" end
-	if state == "pending" then return L["REP_PENDING"], "text-3" end
-	if state == "self" then return L["REP_YOU"], "text-3" end
-	return "", "text-3"
 end
 
 -- The first click on [Like] arms it, the second one within LIKE_CONFIRM seconds gives the like. Returns "armed",
@@ -207,71 +238,114 @@ local function paintMark(mark, classFile)
 end
 
 -- The name cell of a row with a class mark before it: the cell moves right of the mark (`column` is its index).
-function View.RenderName(t, column, cell, d, row)
-	cell:SetText(d.name)
+function View.RenderName(t, column, cell, d, row, room, text)
+	room = room or View.MARK
+	cell:SetText(text or d.name)
 	Widgets.PaintName(cell, d.classFile)
 	local pos = t and t.pos and t.pos[column]
 	if pos then
 		cell:ClearAllPoints()
-		cell:SetWidth(max(pos.w - View.MARK - 8, 1))
-		cell:SetPoint("LEFT", row, "LEFT", pos.x + View.MARK, 0)
+		cell:SetWidth(max(pos.w - room - 8, 1))
+		cell:SetPoint("LEFT", row, "LEFT", pos.x + room, 0)
 		row.mark:ClearAllPoints()
-		row.mark:SetPoint("LEFT", row, "LEFT", pos.x, 0)
+		row.mark:SetPoint("LEFT", row, "LEFT", pos.x + (room - View.MARK) / 2, 0)   -- the square stays centred
 	end
 	paintMark(row.mark, d.classFile)
 end
 
+-- The name of a row in Likes: "(you)" on the player's own account, "+n" for the other characters of an account.
+function View.LikeName(d)
+	local text = d.name
+	if d.chars > 1 then text = text .. "  +" .. (d.chars - 1) end
+	if d.state == "self" then text = L["REP_NAME_YOU"]:format(text) end
+	return text
+end
+
+local function paintBadge(icon, themeId)
+	local c = icon.badge and View.BADGE_COLORS[icon.badge]
+	if c then icon:SetVertexColor(Theme.Readable(c[1], c[2], c[3], themeId, Theme.MARK_CONTRAST)) end
+end
+
+-- The badge before the name, instead of the class square.
+local function renderLikeName(t, column, cell, d, row)
+	View.RenderName(t, column, cell, d, row, View.BADGE_ROOM, View.LikeName(d))
+	local pos = t and t.pos and t.pos[column]
+	Widgets.ClearClassMark(row.mark)
+	row.badge:SetShown(pos ~= nil)
+	row.badgeHit:SetShown(pos ~= nil)
+	if not pos then return end
+	ns.Assets.SetIcon(row.badge, d.badge, d.badge ~= View.NO_BADGE)
+	row.badge.badge = d.badge
+	paintBadge(row.badge)
+	row.badge:ClearAllPoints()
+	row.badge:SetPoint("LEFT", row, "LEFT", pos.x, 0)
+	row.badgeHit:ClearAllPoints()
+	row.badgeHit:SetPoint("LEFT", row, "LEFT", pos.x, 0)
+end
+
 local function likeColumns(f)
-	local function muted() return "text-3" end
 	return {
-		-- the place by likes: sorting by the likes is sorting by it
-		{ id = "place", title = "#", width = 40, align = "RIGHT", mono = true, sortable = false, token = muted,
-			text = function(d) return tostring(d.place) end },
+		{ id = "action", title = "", width = 32, sortable = false, text = function() return "" end },
 		{ id = "name", title = L["REP_COL_NAME"], flex = 1.5, value = function(d) return d.name end,
-			render = function(cell, d, row) View.RenderName(f.table, 2, cell, d, row) end },
-		{ id = "chars", title = L["REP_COL_CHARS"], flex = 1, value = function(d) return d.chars end, token = muted,
-			text = function(d) return d.chars > 1 and L["REP_CHARS"]:format(d.chars) or "" end },
+			render = function(cell, d, row) renderLikeName(f.table, 2, cell, d, row) end },
+		{ id = "level", title = L["COL_LEVEL"], width = 60, value = function(d) return d.level end,
+			text = function(d) return d.level and tostring(d.level) or "" end },
+		{ id = "rank", title = L["COL_RANK"], flex = 0.8, value = function(d) return d.rankIndex end,
+			text = function(d) return d.rank or "" end },
+		{ id = "lastOnline", title = L["COL_LAST_ONLINE"], width = 110,
+			value = function(d) if d.online then return -1 end return d.hours end,
+			text = function(d) return d.online and L["ONLINE"] or ns.RosterModel.LastOnlineText(d.hours) end,
+			token = function(d) return d.online and "ok" or "text-3" end },
 		{ id = "likes", title = L["REP_COL_LIKES"], width = 80, align = "RIGHT", mono = true,
 			value = function(d) return d.total end, text = function(d) return tostring(d.total) end,
 			token = function() return "accent-text" end },
-		{ id = "action", title = "", width = 128, sortable = false, text = function() return "" end },
 	}
 end
 
+-- The heart by state: { icon, filled, colour token, the tooltip's key }; armed it is a check.
+View.HEARTS = {
+	can = { "favorite", false, "text-2", "REP_LIKE_TIP" },
+	armed = { "check", false, "accent-text", "CARD_LIKE_CONFIRM" },
+	given = { "favorite", true, "accent-text", "CARD_LIKE_GIVEN" },
+	pending = { "schedule", false, "text-3", "CARD_LIKE_PENDING" },
+}
+
 local function likeSetup(row)
 	row.mark = Widgets.ClassMark(row, 8)
-	-- the Like button is a heart (owner, 2026-11-26); armed, it says "Confirm" until the second click
-	row.like = Widgets.Button(row, { text = "", style = "tonal", width = View.HEART_WIDTH, height = Widgets.HEIGHT.small,
-		onClick = function(b) View:LikeClicked(b:GetParent().data.guid) end })
+	row.badge = row:CreateTexture(nil, "ARTWORK")
+	row.badge:SetTexture(ns.Assets.textures.icons.path)
+	row.badge:SetSize(View.BADGE_SIZE, View.BADGE_SIZE)
+	Theme.Call(row.badge, paintBadge)
+	-- what the badge says, under the mouse; a click is the row's
+	row.badgeHit = CreateFrame("Button", nil, row)
+	row.badgeHit:SetSize(View.BADGE_SIZE, View.ROW_HEIGHT)
+	row.badgeHit:SetFrameLevel((row:GetFrameLevel() or 1) + 2)
+	row.badgeHit:SetScript("OnClick", function(b) View:OpenCard(b:GetParent().data) end)
+	Widgets.Tooltip.Attach(row.badgeHit, function(b)
+		local d = b:GetParent().data
+		if not d then return nil end
+		return { d.total > 0 and L["REP_BADGE_TIP"]:format(d.percent, d.players) or L["REP_BADGE_NONE"] }
+	end, "RIGHT")
+	-- the Like button is a heart without a background (owner, 2026-11-30)
+	row.like = Widgets.IconButton(row, { icon = "favorite", dense = true, onClick = function(b)
+		local d = b:GetParent().data
+		if d.state == "can" then View:LikeClicked(d.guid) end
+	end })
 	row.like:SetFrameLevel((row:GetFrameLevel() or 1) + 2)
-	row.like.heart = row.like:CreateTexture(nil, "OVERLAY")
-	row.like.heart:SetTexture(ns.Assets.textures.icons.path)
-	row.like.heart:SetTexCoord(ns.Assets.IconCoords("heart"))
-	row.like.heart:SetSize(20, 20)
-	row.like.heart:SetPoint("CENTER", row.like, "CENTER", 0, 0)
-	Theme.Tint(row.like.heart, "on-secondary-container")
-	row.like:SetPoint("RIGHT", row, "RIGHT", -8, 0)
-	Widgets.Tooltip.Attach(row.like, { L["REP_LIKE"], L["REP_LIKE_TIP"] }, "RIGHT")
-	row.state = Widgets.Text(row, "Small", "text-3", "RIGHT")
-	row.state:SetPoint("RIGHT", row, "RIGHT", -8, 0)
+	row.like:SetPoint("LEFT", row, "LEFT", 8, 0)
+	Widgets.Tooltip.Attach(row.like, function(b) return b.tip end, "RIGHT")
 end
 
 local function likeUpdate(row, d)
-	if d.state == "can" then
-		local armed = View:IsArmed(d.guid)
-		row.like:SetLabel(armed and L["REP_CONFIRM"] or "")
-		row.like:SetWidth(armed and View.CONFIRM_WIDTH or View.HEART_WIDTH)
-		row.like.heart:SetShown(not armed)
-		row.like.armed = armed
-		row.like:Show()
-		row.state:Hide()
-	else
-		row.like:Hide()
-		local text, token = View.StateText(d.state)
-		row.state:SetText(text)
-		Theme.Text(row.state, token)
-		row.state:Show()
-	end
+	local state = d.state
+	if state == "can" and View:IsArmed(d.guid) then state = "armed" end
+	local look = View.HEARTS[state]
+	row.like:SetShown(look ~= nil)
+	if not look then return end
+	row.like.look = state
+	ns.Assets.SetIcon(row.like.icon, look[1], look[2])
+	Theme.Tint(row.like.icon, look[3])
+	row.like.tip = state == "can" and { L["REP_LIKE"], L[look[4]] } or { L[look[4]] }
 end
 
 function likes.build(f)

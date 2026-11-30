@@ -67,7 +67,8 @@ Assets.glyphs = {
 	"forum", "format_size", "expand_more",
 	"group_eye", "group_remove", "person_cancel",
 	"bug_report",
-	"notifications_off" }
+	"notifications_off",
+	"kid_star", "military_tech", "workspace_premium", "heart_broken" }
 -- ...then the filled ones, for the icons that show an active state (ui-style.md §9.10).
 Assets.filledGlyphs = {
 	"home", "groups", "swords", "group_add", "construction", "account_balance", "celebration", "shield_person",
@@ -79,7 +80,8 @@ Assets.filledGlyphs = {
 	"account_tree", "ballot", "volunteer_activism", "grid_view", "quiz", "redeem", "visibility", "person_off",
 	"pending_actions", "timeline", "hourglass_top", "tune", "share", "sensors", "switch_account", "inventory_2",
 	"person",
-	"group_eye", "group_remove", "person_cancel" }
+	"group_eye", "group_remove", "person_cancel",
+	"kid_star", "military_tech", "workspace_premium" }
 -- Accord's name of an icon -> the glyph that draws it. A glyph's own name works too ("home", "groups").
 Assets.iconNames = {
 	chevron = "chevron_right", check = "check", cross = "close", dashed = "south_east", skull = "skull",

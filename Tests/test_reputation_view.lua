@@ -58,7 +58,7 @@ local function shownRows()
 end
 
 local function rowOf(name)
-	for _, row in ipairs(shownRows()) do if row.cells.name:GetText() == name then return row end end
+	for _, row in ipairs(shownRows()) do if row.data.name == name then return row end end
 end
 
 local function head(id)
@@ -91,12 +91,31 @@ describe("the rows", function()
 		deepEq(names(V().LikeRows({ search = "zzz" })), {})
 	end)
 
+	it("a badge by the share of the likes out of the players in the top five ranks", function()
+		local B = V().BadgeFor
+		eq(B(0, 40), "heart_broken"); eq(B(3, 0), "crown")
+		for _, c in ipairs({ { 1, "kid_star" }, { 4, "kid_star" }, { 5, "military_tech" }, { 10, "military_tech" },
+				{ 11, "workspace_premium" }, { 20, "workspace_premium" }, { 21, "emoji_events" }, { 30, "emoji_events" },
+				{ 31, "crown" }, { 90, "crown" } }) do
+			eq(B(c[1], 40), c[2], c[1] .. " of 40")
+		end
+		eq(select(2, B(90, 40)), 100)
+		world()
+		local rows = V().LikeRows()
+		-- ranks 1, 3 and 4 count, a rank of 5 or more does not
+		eq(rows[1].players, 5); eq(rows[1].percent, 40); eq(rows[1].badge, "workspace_premium")
+		Mock.guild.members[2].rank, Mock.guild.members[3].rank = 5, 7
+		A().Roster:MarkDirty()
+		eq(V().LikeRows()[1].players, 4)
+	end)
+
 	it("never shows who gave a like: a row has totals and the player's own state only", function()
 		world()
 		for _, row in ipairs(V().LikeRows()) do
 			for k in pairs(row) do
 				truthy(k == "key" or k == "guid" or k == "name" or k == "classFile" or k == "level" or k == "online" or k == "chars"
-					or k == "names" or k == "total" or k == "state" or k == "place" or k == "isMain", k)
+					or k == "names" or k == "total" or k == "state" or k == "place" or k == "isMain" or k == "rank" or k == "rankIndex"
+					or k == "hours" or k == "top" or k == "players" or k == "badge" or k == "percent", k)
 			end
 		end
 	end)
@@ -112,35 +131,50 @@ describe("the view", function()
 		Mock.Advance(1)
 	end
 
-	it("opens with /accord reputation and draws the rows with place, name, characters and total", function()
+	it("opens with /accord reputation: a heart, a badge, the name, level, rank, last online and the total", function()
 		open()
 		truthy(V().frame:IsVisible())
 		local rows = shownRows()
 		eq(#rows, 5)
-		eq(rows[1].cells.name:GetText(), "Bob"); eq(rows[1].cells.likes:GetText(), "2"); eq(rows[1].cells.place:GetText(), "1")
-		eq(rows[1].cells.chars:GetText(), "2 characters")
+		eq(rows[1].cells.name:GetText(), "Bob  +1"); eq(rows[1].cells.likes:GetText(), "2")
+		eq(rows[1].cells.level:GetText(), "60"); eq(rows[1].cells.lastOnline:GetText(), "Online")
+		isNil(rows[1].cells.chars); isNil(rows[1].cells.place)
 		truthy(rows[1].like:IsShown())
-		eq(rows[1].like:GetLabel(), "", "the Like button is a heart")
-		truthy(rows[1].like.heart:IsShown())
-		eq(rows[1].like.heart:GetWidth(), 20)
-		deepEq(rows[1].like.heart._texCoord, { A().Assets.IconCoords("heart") }, "outlined: not given yet")
+		deepEq(rows[1].like.icon._texCoord, { A().Assets.IconCoords("favorite") }, "outlined: not given yet")
+		truthy(rows[1].badge:IsShown()); falsy(rows[1].mark:IsShown())
+		deepEq(rows[1].badge._texCoord, { A().Assets.IconCoords("workspace_premium", true) })
+		local none = rowOf("Officer")
+		truthy(none.badge:IsShown())
+		deepEq(none.badge._texCoord, { A().Assets.IconCoords("heart_broken") }, "no likes yet")
+		local c = V().BADGE_COLORS.heart_broken
+		near((none.badge:GetVertexColor()), c[1], 1e-6)
+		near((rows[1].badge:GetVertexColor()), V().BADGE_COLORS.workspace_premium[1], 1e-6)
 		falsy(rows[1].cells.name:CanWordWrap(), "a long name is cut, never wrapped")
-		falsy(rowOf("Testchar").like:IsShown())
-		eq(rowOf("Testchar").state:GetText(), "you")
+		local mine = rowOf("Testchar")
+		falsy(mine.like:IsShown())
+		eq(mine.cells.name:GetText(), "Testchar (you)")
+		A().GuildKey:Data().likes = { given = { [CAT] = GetServerTime() }, queue = {} }
+		V():Changed()
+		Mock.Advance(1)
+		local liked = rowOf("Cat")
+		deepEq(liked.like.icon._texCoord, { A().Assets.IconCoords("favorite", true) }, "filled: given")
+		liked.like:Click()
+		eq(L():StateOf(CAT), "given")
 	end)
 
-	it("a like needs two clicks; then the row says pending while no officer is online", function()
+	it("a like needs two clicks; then the heart is a clock while no officer is online", function()
 		open()
 		local row = rowOf("Cat")
 		row.like:Click()
-		eq(row.like:GetLabel(), "Confirm?")
+		eq(row.like.look, "armed")
+		deepEq(row.like.tip, { "Click again to confirm: a like cannot be taken back" })
 		eq(L():StateOf(CAT), "can", "nothing given yet")
 		row.like:Click()
 		eq(L():StateOf(CAT), "pending")
 		Mock.Advance(1)
 		local again = rowOf("Cat")
-		falsy(again.like:IsShown())
-		eq(again.state:GetText(), "pending")
+		eq(again.like.look, "pending")
+		deepEq(again.like.icon._texCoord, { A().Assets.IconCoords("schedule") })
 		contains(table.concat(Mock.PlainOutput(), " "), "Your like for Cat is on its way")
 	end)
 
@@ -155,9 +189,9 @@ describe("the view", function()
 	it("sorts from the header and filters from the panel's search box", function()
 		open()
 		head("name"):Click()
-		eq(shownRows()[1].cells.name:GetText(), "Bob")
+		eq(shownRows()[1].data.name, "Bob")
 		head("name"):Click()
-		eq(shownRows()[1].cells.name:GetText(), "Testchar")
+		eq(shownRows()[1].data.name, "Testchar")
 		Mock.TypeInto(A().Shell.content.bar.search, "dan")
 		eq(#shownRows(), 1)
 		eq(shownRows()[1].cells.name:GetText(), "Dan")
