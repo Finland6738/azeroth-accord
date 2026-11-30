@@ -33,7 +33,7 @@ Assets.textures = {
 	pill        = { path = "Interface\\AddOns\\AzerothAccord\\Media\\pill.tga",        w = 64,  h = 32,  slice = 16 },
 	circle      = { path = "Interface\\AddOns\\AzerothAccord\\Media\\circle.tga",      w = 64,  h = 64 },
 	blob_radial = { path = "Interface\\AddOns\\AzerothAccord\\Media\\blob_radial.tga", w = 128, h = 128 },
-	icons       = { path = "Interface\\AddOns\\AzerothAccord\\Media\\symbols.tga",     w = 1024, h = 512, cell = 48 },
+	icons       = { path = "Interface\\AddOns\\AzerothAccord\\Media\\symbols.tga",     w = 1024, h = 1024, cell = 48 },
 }
 
 -- The addon's logo (the AddOn Compartment icon is the TOC's `## IconTexture`, logo_64) and the logos of the Italian
@@ -74,7 +74,8 @@ Assets.glyphs = {
 	"dragon", "local_cafe",
 	"inbox", "assignment", "receipt_long", "cancel",
 	"hub",
-	"eco", "back_hand", "savings", "money_bag" }
+	"eco", "back_hand", "savings", "money_bag",
+	"build", "park", "apparel", "analytics" }
 -- ...then the filled ones, for the icons that show an active state (ui-style.md §9.10).
 Assets.filledGlyphs = {
 	"home", "groups", "swords", "group_add", "construction", "account_balance", "celebration", "shield_person",
@@ -91,7 +92,8 @@ Assets.filledGlyphs = {
 	"dragon", "local_cafe",
 	"inbox", "assignment", "receipt_long",
 	"forum", "hub", "heart_broken",
-	"eco", "back_hand", "savings", "money_bag" }
+	"eco", "back_hand", "savings", "money_bag",
+	"build", "park", "apparel", "analytics" }
 -- Accord's name of an icon -> the glyph that draws it. A glyph's own name works too ("home", "groups").
 Assets.iconNames = {
 	chevron = "chevron_right", check = "check", cross = "close", dashed = "south_east", skull = "skull",

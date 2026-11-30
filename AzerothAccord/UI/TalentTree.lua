@@ -6,10 +6,21 @@
 -- spell) with the rank of the build under it. A click does nothing: Accord never buys, saves or loads a talent
 -- (SPEC-19 §8.6, COM-05).
 --
---   Tree.New(parent)           the frame; the caller anchors it
+-- The game style (M18.8, SPEC-24 §5.1; Tree.New(parent, { game = true })): each tree on its own panel with the client's
+-- background art of the spec (dimmed so the cells read; the theme's surface and the spec's name when the client gives
+-- none), its name and points above; square cells of 40 points 10 apart (down to 28 in a narrow card) with the client's
+-- icon and the rank "n/m" at the bottom right: the build's talents ringed and ranked in accent, at the highest rank in
+-- ok, the others greyed; prerequisite arrows (a line and a head), lit when the build has both talents. The art is read
+-- at run time (Data/TalentShape.lua TalentShape.Art), never shipped. `frame.trees` holds the drawn number of trees:
+-- one at a time (opts.only = 1..3) when three do not fit.
+--
+--   Tree.New(parent, opts)     the frame; the caller anchors it. opts.game: the game style
 --   frame:Set(read, width)     draws `read` (Data/Builds.lua Builds.Read) `width` points wide and returns the height,
 --                              or hides itself and returns 0 when the code cannot be drawn (read.fits is not "ok")
 --   frame.cells[tree][position]   the cell: .rank, .max, .spell, .chosen, .icon, .neutral, .label
+--   frame:SetOnly(t)           game style: draw only tree t (nil: all three)
+--   frame.panels[tree]         game style: .art (the four pieces or the atlas), .watermark, .head
+--   Tree.GameWidth(cols)       game style: the width three trees of `cols` columns need at the largest cells
 --   Tree.TalentName(talent)    the client's name of the talent, or nil
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -27,6 +38,19 @@ Tree.ROW_GAP = 10       -- between two rows: the prerequisite lines run there
 Tree.TREE_GAP = 12      -- between two trees
 Tree.HEAD = 22          -- the name of a tree and its points
 Tree.LINE = 2           -- the width of a prerequisite line
+-- The game style (SPEC-24 §5.1)
+Tree.GAME_CELL_MAX, Tree.GAME_CELL_MIN = 40, 28
+Tree.GAME_GAP = 10      -- between two cells, both ways: the arrows run there
+Tree.GAME_PAD = 12      -- inside a tree's panel
+Tree.GAME_TREE_GAP = 12 -- between two panels
+Tree.GAME_HEAD = 26     -- the name of a tree and its points, above its panel
+Tree.GAME_HEAD_SIZE = 10   -- an arrow's head
+Tree.ART_ALPHA = 0.35   -- the client's background, dimmed so the cells read
+-- The pieces of the classic talent window's background file (the name the client gives + the suffix), with their share
+-- of the width and height [verify]: the client may give an atlas instead (C_Texture.GetAtlasInfo).
+Tree.ART_PIECES = { { "-TopLeft", 0, 0, 0.8, 2 / 3 }, { "-TopRight", 0.8, 0, 0.2, 2 / 3 },
+	{ "-BottomLeft", 0, 2 / 3, 0.8, 1 / 3 }, { "-BottomRight", 0.8, 2 / 3, 0.2, 1 / 3 } }
+Tree.ART_FOLDER = "Interface\\TalentFrame\\"
 
 local function spellInfo(id)
 	return id and ns.Compat and ns.Compat.Spell.Info(id) or nil
@@ -224,10 +248,258 @@ local function draw(f, read, width)
 	return height
 end
 
-function Tree.New(parent)
+---------------------------------------------------------------------------------------------------------------------
+-- The game style (M18.8)
+---------------------------------------------------------------------------------------------------------------------
+local function atlasExists(name)
+	local api = C_Texture and C_Texture.GetAtlasInfo
+	if type(api) ~= "function" or type(name) ~= "string" then return false end
+	local ok, info = pcall(api, name)
+	return ok and type(info) == "table"
+end
+
+-- The width of `trees` panels of `cols` columns each (a list) at cells of `size`.
+local function gameWidth(cols, size)
+	local w = Tree.GAME_TREE_GAP * (#cols - 1)
+	for _, c in ipairs(cols) do w = w + 2 * Tree.GAME_PAD + c * size + (c - 1) * Tree.GAME_GAP end
+	return w
+end
+
+function Tree.GameWidth(cols) return gameWidth(cols, Tree.GAME_CELL_MAX) end
+
+-- The largest cell from GAME_CELL_MAX down to GAME_CELL_MIN at which the panels fit `width`, or nil.
+function Tree.GameCell(cols, width)
+	for size = Tree.GAME_CELL_MAX, Tree.GAME_CELL_MIN, -1 do
+		if gameWidth(cols, size) <= width then return size end
+	end
+	return nil
+end
+
+-- The panel of a tree: its surface, the client's art, the watermark, the name above.
+local function newPanel(f)
+	local p = CreateFrame("Frame", nil, f)
+	p:SetFrameLevel((f:GetFrameLevel() or 1) + 1)
+	p.parts = Theme.Panel(p, { radius = "medium", fill = "surface-2", border = "border" })
+	p.pieces = {}
+	for i = 1, #Tree.ART_PIECES do
+		local t = p:CreateTexture(nil, "BORDER")
+		t:Hide()
+		p.pieces[i] = t
+	end
+	p.watermark = Widgets.Text(p, "Display", "text-3", "CENTER", "BORDER")
+	p.watermark:SetPoint("CENTER", p, "CENTER", 0, 0)
+	p.watermark:SetAlpha(0.35)
+	p.head = Widgets.Text(f, "H2", "text-1", "CENTER")
+	p.head:SetWordWrap(false)
+	p.head:SetPoint("BOTTOM", p, "TOP", 0, 6)
+	return p
+end
+
+-- Paints the client's art of tree `t` of `cls` on panel `p` (w x h). Returns "atlas", "file" or nil (the watermark).
+local function paintArt(p, cls, t, w, h, specName)
+	for _, piece in ipairs(p.pieces) do piece:Hide() end
+	p.watermark:Hide()
+	local art = ns.TalentShape and ns.TalentShape.Art and ns.TalentShape.Art(cls, t) or nil
+	local inset = 1
+	local atlas = art and (art.file and atlasExists(art.file) and art.file
+		or art.kit and (atlasExists(art.kit) and art.kit or atlasExists("talents-background-" .. art.kit)
+			and ("talents-background-" .. art.kit))) or nil
+	if atlas and p.pieces[1].SetAtlas then
+		local piece = p.pieces[1]
+		piece:ClearAllPoints()
+		piece:SetPoint("TOPLEFT", p, "TOPLEFT", inset, -inset)
+		piece:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", -inset, inset)
+		piece:SetAtlas(atlas)
+		piece:SetAlpha(Tree.ART_ALPHA)
+		piece:Show()
+		p.artKind, p.artName = "atlas", atlas
+		return "atlas"
+	end
+	if art and art.file then
+		local iw, ih = w - 2 * inset, h - 2 * inset
+		for i, def in ipairs(Tree.ART_PIECES) do
+			local piece = p.pieces[i]
+			piece:ClearAllPoints()
+			piece:SetPoint("TOPLEFT", p, "TOPLEFT", inset + floor(def[2] * iw), -(inset + floor(def[3] * ih)))
+			piece:SetSize(max(1, floor(def[4] * iw + 0.5)), max(1, floor(def[5] * ih + 0.5)))
+			piece:SetTexture(Tree.ART_FOLDER .. art.file .. def[1])
+			piece:SetTexCoord(0, 1, 0, 1)
+			piece:SetAlpha(Tree.ART_ALPHA)
+			piece:Show()
+		end
+		p.artKind, p.artName = "file", art.file
+		return "file"
+	end
+	p.watermark:SetText(specName or "")
+	p.watermark:Show()
+	p.artKind, p.artName = nil, nil
+	return nil
+end
+
+-- The colour of a cell's ring and rank: at the highest rank ok, chosen accent, else the dim ones.
+local function gameTokens(rank, maxRank)
+	if rank >= maxRank and rank > 0 then return "ok", "ok" end
+	if rank > 0 then return "accent", "accent-text" end
+	return "border", "text-3"
+end
+
+local function fillGameCell(c, talent, rank, size)
+	fillCell(c, talent, rank, size)
+	local ring, text = gameTokens(rank, talent.max)
+	Theme.Tint(c.chosenRing, ring)
+	c.chosenRing:SetShown(rank > 0)
+	c.ring:SetShown(rank == 0)
+	-- the rank at the bottom right, as the game's window has it
+	c.strip:ClearAllPoints()
+	c.strip:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", 1, -1)
+	c.strip:SetSize(max(18, floor(size * 0.6)), 12)
+	c.label:ClearAllPoints()
+	c.label:SetPoint("CENTER", c.strip, "CENTER", 0, 0)
+	Theme.Text(c.label, text)
+	c.maxed = rank >= talent.max
+end
+
+local function newHead(f, i)
+	local h = f.headsArrow[i]
+	if not h then
+		h = Widgets.Icon(f, "arrow_down", Tree.GAME_HEAD_SIZE, "border-strong", "ARTWORK")
+		f.headsArrow[i] = h
+	end
+	return h
+end
+
+local function drawGame(f, read, width)
+	local shape, build = read.shape, read.build
+	local only = f.only
+	local list = {}
+	for t = 1, #shape.trees do
+		if not only or only == t then list[#list + 1] = t end
+	end
+	local cols = {}
+	for i, t in ipairs(list) do
+		local widest = 1
+		for _, talent in ipairs(shape.trees[t]) do widest = max(widest, talent.col) end
+		cols[i] = widest
+	end
+	local size = Tree.GameCell(cols, width) or Tree.GAME_CELL_MIN
+	local step = size + Tree.GAME_GAP
+	local total = gameWidth(cols, size)
+	local x = max(0, floor((width - total) / 2))
+	local height, lines, heads = 0, 0, 0
+	local specs = ns.Specs.Of(shape.cls)
+	local rows = 1
+	for _, t in ipairs(list) do
+		for _, talent in ipairs(shape.trees[t]) do rows = max(rows, talent.row) end
+	end
+	local panelH = 2 * Tree.GAME_PAD + rows * size + (rows - 1) * Tree.GAME_GAP
+
+	local function piece(px, py, w, h, token)
+		lines = lines + 1
+		local tex = newLine(f, lines)
+		Theme.Fill(tex, token)
+		tex:ClearAllPoints()
+		tex:SetPoint("TOPLEFT", f, "TOPLEFT", px, -py)
+		tex:SetSize(max(Tree.LINE, w), max(Tree.LINE, h))
+		tex:Show()
+	end
+	local function head(px, py, name, token)
+		heads = heads + 1
+		local h = newHead(f, heads)
+		ns.Assets.SetIcon(h, name)
+		Theme.Tint(h, token)
+		h:ClearAllPoints()
+		h:SetPoint("CENTER", f, "TOPLEFT", px, -py)
+		h:Show()
+	end
+
+	for i, t in ipairs(list) do
+		local tree = shape.trees[t]
+		local panelW = 2 * Tree.GAME_PAD + cols[i] * size + (cols[i] - 1) * Tree.GAME_GAP
+		local p = f.panels[t]
+		if not p then
+			p = newPanel(f)
+			f.panels[t] = p
+		end
+		p:ClearAllPoints()
+		p:SetPoint("TOPLEFT", f, "TOPLEFT", x, -Tree.GAME_HEAD)
+		p:SetSize(panelW, panelH)
+		p:Show()
+		local spec = specs[t]
+		local name = spec and ns.Specs.Name(spec.spec) or "?"
+		paintArt(p, shape.cls, t, panelW, panelH, name)
+		p.head:SetText(L["TALENT_TREE_HEAD"]:format(name, build.points[t] or 0))
+		p.head:SetWidth(panelW)
+		p.head:Show()
+
+		local ranks = build.trees[t] or {}
+		f.cells[t] = f.cells[t] or {}
+		local function corner(talent)
+			return x + Tree.GAME_PAD + (talent.col - 1) * step, Tree.GAME_HEAD + Tree.GAME_PAD + (talent.row - 1) * step
+		end
+		for pos, talent in ipairs(tree) do
+			local c = f.cells[t][pos]
+			if not c then
+				c = newCell(f)
+				f.cells[t][pos] = c
+			end
+			c:SetFrameLevel((f:GetFrameLevel() or 1) + 4)
+			local px, py = corner(talent)
+			c:ClearAllPoints()
+			c:SetPoint("TOPLEFT", f, "TOPLEFT", px, -py)
+			local rank = ranks[pos] or 0
+			fillGameCell(c, talent, rank, size)
+			local from = (talent.req or 0) > 0 and tree[talent.req] or nil
+			if from then
+				local fx, fy = corner(from)
+				local lit = rank > 0 and (ranks[talent.req] or 0) > 0
+				local token = lit and "accent" or "border-strong"
+				local mid = floor(size / 2) - floor(Tree.LINE / 2)
+				if from.row == talent.row then
+					local left = min(fx, px) + size
+					piece(left, fy + mid, abs(px - fx) - size - 4, Tree.LINE, token)
+					head(px > fx and px - 4 or fx + size + 4, fy + mid + 1, px > fx and "chevron" or "arrow_left", token)
+				else
+					local top = fy + size
+					if from.col ~= talent.col then
+						local start = px > fx and fx + size or px + mid
+						local stop = px > fx and px + mid + Tree.LINE or fx
+						piece(start, fy + mid, stop - start, Tree.LINE, token)
+						top = fy + mid
+					end
+					piece(px + mid, top, Tree.LINE, py - top - 4, token)
+					head(px + mid + 1, py - 4, "arrow_down", token)
+				end
+			end
+		end
+		for pos = #tree + 1, #f.cells[t] do f.cells[t][pos]:Hide() end
+		height = max(height, Tree.GAME_HEAD + panelH)
+		x = x + panelW + Tree.GAME_TREE_GAP
+	end
+	-- the trees not drawn (one at a time)
+	for t = 1, #shape.trees do
+		local drawn = false
+		for _, u in ipairs(list) do drawn = drawn or u == t end
+		if not drawn then
+			if f.panels[t] then
+				f.panels[t]:Hide()
+				f.panels[t].head:Hide()
+			end
+			for _, c in ipairs(f.cells[t] or {}) do c:Hide() end
+		end
+	end
+	for i = lines + 1, #f.lines do f.lines[i]:Hide() end
+	for i = heads + 1, #f.headsArrow do f.headsArrow[i]:Hide() end
+	f.cellSize, f.lineCount, f.headCount, f.trees = size, lines, heads, #list
+	return height
+end
+
+function Tree.New(parent, opts)
+	opts = opts or {}
 	local f = CreateFrame("Frame", nil, parent)
 	f:SetSize(100, 1)
 	f.cells, f.heads, f.lines = {}, {}, {}
+	f.game, f.panels, f.headsArrow = opts.game == true, {}, {}
+	function f:SetOnly(t) self.only = t end
 	function f:Set(read, width)
 		if not (read and read.fits == "ok" and read.shape) then
 			self.read = nil
@@ -236,7 +508,7 @@ function Tree.New(parent)
 		end
 		self.read = read
 		self:Show()
-		local height = draw(self, read, width)
+		local height = (self.game and drawGame or draw)(self, read, width)
 		self:SetSize(width, height)
 		return height
 	end

@@ -31,7 +31,7 @@ text accompanies them and a modified version does not reuse a Reserved Font Name
 | Licence | **Apache License 2.0**, text in `Media/symbols-LICENSE.txt` (the repository's `LICENSE`); compatible with GPL-3.0 |
 | What ships | `symbols.tga`: only the glyphs the addon uses (Material Symbols), plus one of our own |
 | Our own glyph | `dragon` (the raids), outlined and filled: drawn by this project as polygons in `tools/make_icons.py` (`OWN_GLYPHS`), GPL-3.0 as the rest of the addon, not part of Material Symbols |
-| Changes | `tools/make_icons.py` draws each Material Symbols glyph (weight 400, grade 0, optical size 24; fill 0 or 1) as a white picture and places it in one 1024 × 512 atlas of 48 px cells; the theme tints them at run time |
+| Changes | `tools/make_icons.py` draws each Material Symbols glyph (weight 400, grade 0, optical size 24; fill 0 or 1) as a white picture and places it in one 1024 × 1024 atlas of 48 px cells; the theme tints them at run time |
 
 The font itself is **not** shipped and is not in the repository: the tool downloads it into `tools/.cache/` (git-ignored)
 and checks its SHA-256. The names and the order of the cells are mirrored in `UI/Assets.lua`, which

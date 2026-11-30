@@ -79,6 +79,14 @@
 --          and the steps that follow (the split tab, Create group, the notices). It needs
 --          `groups` (Features.REQUIRES). Off: the finder is M9's in everything, and Groups:Post writes M9 records; the new
 --          fields of a listing and of a GAPP are read anyway. On since M18.6.
+--   buildkit the M18 extra, the Builds destination (docs/roadmap/M18-builds.md, SPEC-24, ADR 0034): the destination of
+--          the rail and its five pages (Builds, Talent trees, Equipment, Stats, Guides; M18.8), the class list and the
+--          chips shared by the pages, the talent trees drawn like the game's window, the trees of the other classes
+--          through the game's view configuration (C_ClassTalents.InitializeViewLoadout, SPEC-24 §3.2), and the steps
+--          that follow (the talent editor and the Wowhead import, the data set `buildkit` with the gear sets, the stat
+--          priorities and the guides). It needs `community` (Features.REQUIRES): the talent builds stay in the set
+--          `builds` of M15. Off: the M15 Builds page stays in Community exactly as it is, and nothing of it is shown,
+--          read, written or sent. Until M18.14.
 --   personal the M19 Personal section (docs/roadmap/M19-personal.md, SPEC-23): the registry of the account's characters
 --          (M19.1, Data/Characters.lua: one entry per GUID in AzerothAccordPersonalDB, filled at login, level-up, change of
 --          guild and logout, with the parts the Personal modules register) and the steps that follow (the Personal destination
@@ -92,7 +100,7 @@ local ipairs = ipairs
 ns = ns or {}
 local Features = { season = true, raid = true, actions = true, groups = true, census = true, recruit = true, econ = true,
 	bulletin = true, auctions = true, community = true, quests = true, professions = true,
-	groupfinder = true, personal = false, memberRecipes = false }
+	groupfinder = true, buildkit = false, personal = false, memberRecipes = false }
 ns.Features, ns.modules = Features, ns.modules or {}
 ns.modules.Features = Features
 
@@ -101,8 +109,10 @@ local IMPLIES = { season = { "raid" } }
 Features.IMPLIES = IMPLIES
 
 -- A switch that is on only while other ones are: the auctions are part of the board of M13, the professions assistant
--- counts with the inventory, the prices and the shopping list of M13, the M18 finder is the M9 one made simple.
-local REQUIRES = { auctions = { "econ" }, professions = { "econ" }, groupfinder = { "groups" } }
+-- counts with the inventory, the prices and the shopping list of M13, the M18 finder is the M9 one made simple, the
+-- Builds destination holds the guild builds of M15.
+local REQUIRES = { auctions = { "econ" }, professions = { "econ" }, groupfinder = { "groups" },
+	buildkit = { "community" } }
 Features.REQUIRES = REQUIRES
 
 -- True while the switch `name` is on (or a switch that implies it) and the switches it requires are; false for a name

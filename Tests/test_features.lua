@@ -626,3 +626,18 @@ describe("the switch of M18, as shipped (M18.6)", function()
 		eq(#Mock.errors, 0)
 	end)
 end)
+
+describe("the switch of the Builds destination, as shipped (M18.8)", function()
+	before_boot(withFDCP)
+
+	it("is off until M18.14 and needs community", function()
+		eq(A().Features.buildkit, false)
+		falsy(A().Features.On("buildkit"))
+		deepEq(A().Features.REQUIRES.buildkit, { "community" })
+		A().Features.buildkit = true
+		truthy(A().Features.On("buildkit"))
+		A().Features.community = false
+		falsy(A().Features.On("buildkit"), "nothing of it without community")
+		A().Features.community, A().Features.buildkit = true, false
+	end)
+end)

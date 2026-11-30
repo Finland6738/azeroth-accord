@@ -819,7 +819,7 @@ function Widgets.Chip(parent, opts)
 	end
 	function c:Fit()
 		if self.round then return end
-		local lead = (self.icon or self.selected) and (8 + 18 + 8) or 16
+		local lead = (self.icon or self.picture or self.selected) and (8 + 18 + 8) or 16
 		self.label:ClearAllPoints()
 		self.label:SetPoint("LEFT", self, "LEFT", lead, 0)
 		local w = max(32, lead + self.label:GetStringWidth() + 16)
@@ -842,7 +842,11 @@ function Widgets.Chip(parent, opts)
 		end
 		self.fill:SetShown(on)
 		self.ring:SetShown(not on)
-		self.check:SetShown(on and not self.icon and not self.round)
+		self.check:SetShown(on and not self.icon and not self.picture and not self.round)
+		if self.art then
+			self.art:SetShown(self.picture ~= nil)
+			self.art:SetAlpha(off and Theme.STATE.disabledContent or 1)
+		end
 		self.check:SetAlpha(off and Theme.STATE.disabledContent or 1)
 		if self.icon then
 			Assets.SetIcon(self.icon, self.iconName, opts.filled or on)
@@ -856,6 +860,21 @@ function Widgets.Chip(parent, opts)
 	end
 	function c:SetLabel(text)
 		self.label:SetText(text or "")
+		self:Fit()
+	end
+	-- A picture of the game at the left in place of an icon (a spec's icon, M18.8): a file id or a path, nil for none.
+	function c:SetPicture(texture)
+		if texture and not self.art then
+			self.art = self:CreateTexture(nil, "OVERLAY")
+			self.art:SetSize(18, 18)
+			self.art:SetPoint("LEFT", self, "LEFT", 8, 0)
+		end
+		self.picture = texture
+		if self.art and texture then
+			self.art:SetTexture(texture)
+			self.art:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+		end
+		self:Paint()
 		self:Fit()
 	end
 	function c:SetSelected(selected)
@@ -1446,7 +1465,9 @@ end
 -- SIDE_ROW high and SIDE_GAP apart; in a low panel the gaps shrink first, then the rows. opts: width (188), scroll.
 -- An item may also have: `texture` (a picture of the game, a path or a file id, in place of `icon`), `note` (a short
 -- text at the right of the name, as a count), `dim` (there is nothing behind it yet: greyed, still clickable), `divider`
--- (a line above it) and `tip` (the lines of the narrow tooltip; the name without it).
+-- (a line above it) and `tip` (the lines of the narrow tooltip; the name without it). A picture of the game may also be
+-- an `atlas` name (in place of `texture`), or a `texture` with its own `coords` ({ left, right, top, bottom }); `rgb`
+-- ({ r, g, b }, a class colour of the game) writes the name in that colour (Theme.ClassText: on the light theme text-1).
 -- With opts.scroll the rows stop shrinking at SIDE_MIN_ROW: the wheel scrolls the rest and a bar at the right says so
 -- (`.offset` rows are scrolled past, `.scrollbar`); a newly chosen row is brought into view.
 Widgets.SIDE_WIDTH, Widgets.SIDE_NARROW = 188, 56
@@ -1488,18 +1509,26 @@ function Widgets.SideMenu(parent, onSelect, opts)
 		local ink = on and "on-secondary-container" or b.dim and "text-3" or "text-2"
 		b.active = on
 		b.pill:SetShown(on)
-		if b.texture then
+		if b.atlas and b.art.SetAtlas then
+			b.art:SetAtlas(b.atlas)
+			if b.art.SetDesaturated then b.art:SetDesaturated(b.dim == true) end
+			b.art:SetAlpha(b.dim and not on and 0.5 or 1)
+		elseif b.texture then
 			b.art:SetTexture(b.texture)
-			b.art:SetTexCoord(0.07, 0.93, 0.07, 0.93)   -- without the frame drawn into the game's icons
+			local c = b.coords
+			if c then b.art:SetTexCoord(c[1], c[2], c[3], c[4])
+			else b.art:SetTexCoord(0.07, 0.93, 0.07, 0.93) end   -- without the frame drawn into the game's icons
 			if b.art.SetDesaturated then b.art:SetDesaturated(b.dim == true) end
 			b.art:SetAlpha(b.dim and not on and 0.5 or 1)
 		else
 			Assets.SetIcon(b.icon, b.iconName, on)
 			Theme.Tint(b.icon, ink)
 		end
-		b.icon:SetShown(not b.texture)
-		if b.art then b.art:SetShown(b.texture ~= nil) end
-		Theme.Text(b.label, ink)
+		local picture = b.texture ~= nil or (b.atlas ~= nil and b.art.SetAtlas ~= nil)
+		b.icon:SetShown(not picture)
+		if b.art then b.art:SetShown(picture) end
+		if b.rgb and not on and not b.dim then Theme.ClassText(b.label, b.rgb[1], b.rgb[2], b.rgb[3])
+		else Theme.Text(b.label, ink) end
 		if b.note then Theme.Text(b.note, on and "on-secondary-container" or "text-3") end
 		Widgets.SetStateColor(b.over, ink)
 	end
@@ -1637,6 +1666,7 @@ function Widgets.SideMenu(parent, onSelect, opts)
 			end
 			b.id, b.text, b.iconName = item.id, item.text, item.icon
 			b.texture, b.dim, b.tip = item.texture, item.dim == true, item.tip
+			b.atlas, b.coords, b.rgb = item.atlas, item.coords, item.rgb
 			self.ids[i] = item.id
 			b.label:SetText(item.text or "")
 			if item.note and not b.note then
@@ -1704,7 +1734,8 @@ end
 -- A row of chips of which one is selected: the modes of a view, the tabs of the bank, a period. onSelect(id) after a
 -- click. :SetItems({ { id, text } }, activeId) makes, labels, places and selects the chips (the extra ones hide);
 -- :Select(id) marks one (the selected chip grows by its check, so the row is placed again); `.buttons[i]` are the chips
--- in order (`.id` each), `.active` the selected id, `.width` the row's width. opts: height (32), gap (8).
+-- in order (`.id` each), `.active` the selected id, `.width` the row's width. opts: height (32), gap (8). An item may have
+-- a `texture` (a picture of the game, at the left in place of the check).
 function Widgets.ChipRow(parent, onSelect, opts)
 	opts = opts or {}
 	local bar = CreateFrame("Frame", nil, parent)
@@ -1737,6 +1768,7 @@ function Widgets.ChipRow(parent, onSelect, opts)
 			end
 			c.id = item.id
 			c:SetLabel(item.text)
+			if item.texture or c.picture then c:SetPicture(item.texture) end
 			c:Show()
 		end
 		for i = #items + 1, #self.buttons do self.buttons[i]:Hide() end

@@ -11,6 +11,16 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Added
 
 - **Requester ranks in the guild bank** (owner, 2026-11-30): officers see, before the name in *Requests* and *Inbox*, an icon for how much the player has taken from the bank (withdrawals fulfilled in the last 90 days, all characters): *New*, *Occasional*, *Regular*, *Frequent*, *Greeder*; the figures are in its tooltip. The names are now in the class colour. **The game must be restarted** after updating (the icon atlas changed). **Not checked in the real game.**
+### Added (M18.8: the Builds destination and the talent trees, switched off)
+
+- **The Builds destination** ([SPEC-24 §2, §5.1](docs/specs/SPEC-24-builds.md)) is in the code behind the new switch `buildkit`, **off** until M18.14, so **nothing changes in the game yet**: the M15 *Builds* page stays in Community exactly as it is.
+  - With the switch on, the rail has **Builds** after Community, with five tabs: *Builds*, *Talent trees*, *Equipment*, *Stats* and *Guides*. The pages of later steps say what is coming. `/accord builds` and the old page ids open *Talent trees*.
+  - Every page shares the **class list** at the left (the client's class icons, the names in the class colour, the number of builds; a menu in the guild window's panel and under 700 points), the **content chips** (*Raid*, *PvP*, *Questing*, and *Dungeons* only while old dungeon builds exist) and the **spec chips** (with the client's spec icons). It opens on your class, *Raid* and your spec when it has a build.
+  - **Talent trees**, read only: the three trees side by side like the game's window, with the client's background art, talent icons, ranks `n/m` and prerequisite arrows, and the game's tooltip with *In this build: rank n/m*; the bar **Level / Available / Spent / Remaining**; a build menu when a spec has several builds; *Copy code* and *Open a code*. One tree at a time when three do not fit.
+  - **Other classes' trees** come from the game's view configuration (`C_ClassTalents.InitializeViewLoadout`), only out of combat, never while the game's talent window is open, once per class per session. Accord still never changes a talent: every other talent call stays forbidden and the tests fail on it.
+  - The icon atlas grows to 1024 × 1024 for the four new icons (`build`, `park`, `apparel`, `analytics`). **The game must be restarted** after updating.
+  - **Not checked in the real game**: the client's class icons, tree backgrounds, the view configuration and the talent window's name are marked *[verify]* for M18.14.
+
 ### Documentation (M18.7: Builds specification)
 
 - **The Builds destination is specified** ([SPEC-24](docs/specs/SPEC-24-builds.md), [ADR 0034](docs/adr/0034-builds-destination-talent-builds-stay-kit-in-one-new-set.md)). The new switch `buildkit` stays off until M18.14, so **nothing changes in the game yet**.

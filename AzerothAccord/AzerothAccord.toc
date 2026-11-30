@@ -202,6 +202,8 @@ UI\Quiz.lua
 UI\Santa.lua
 UI\TalentTree.lua
 UI\Builds.lua
+UI\BuildsShell.lua
+UI\TalentsPage.lua
 UI\LootPage.lua
 UI\SettingsModel.lua
 UI\Settings.lua

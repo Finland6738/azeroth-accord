@@ -1,0 +1,362 @@
+-- BuildsShell: the Builds destination of the rail and what its five pages share (M18.8; SPEC-24 §2; ui-style §9.11).
+-- Lua 5.1.
+--
+-- The destination `build` (Shell.DESTINATIONS) has five pages, each a view of the shell: Builds (`build`), Talent trees
+-- (`talents`, UI/TalentsPage.lua), Equipment (`gear`), Stats (`stats`) and Guides (`guides`). The pages that have no
+-- step yet say what is coming. All of them share one choice, kept for the session (never saved): the class, the content
+-- and the spec. Every page draws the same chrome with BuildsShell.Chrome:
+--   * the class list at the left (Widgets.SideMenu, 188 wide): one row per class in the order of Specs.ORDER, with the
+--     client's class icon and the name in the class colour, the number of builds at the right; the classes with nothing
+--     written are dim but clickable. In the narrow guild panel and under 700 points it is a menu (Widgets.Select);
+--   * the content chips: Raid, PvP, Questing, and Dungeons only while the class chosen has a `dungeon` build (Q112);
+--   * the spec chips, with the client's spec icon.
+-- At the start: the character's class, Raid, and the character's spec (the tree with the most points) while it has a
+-- build there, else the first spec that has one. Until the player chooses, the default follows the data that arrives.
+-- Everything shows only with the switch `buildkit` on and the guild's builds on (Builds.Enabled).
+--
+--   BuildsShell.On()                  the destination shows
+--   BuildsShell:Pick()                the choice now: cls, ctx, spec (defaults applied)
+--   BuildsShell:SetClass(cls), :SetContext(ctx), :SetSpec(spec)   a choice of the player (BUILDS_PICK_CHANGED)
+--   BuildsShell.Contexts(cls)         the content chips of a class: { "raid", "pvp", "level" [, "dungeon"] }
+--   BuildsShell.ClassItems()          the rows of the class list
+--   BuildsShell.ClassArt(cls)         the client's class icon: { atlas } or { texture, coords }, or nil
+--   BuildsShell.Chrome(f, opts)       builds the shared chrome on a page; f.chrome:Layout() -> x, y, width, height of
+--                                     the room left for the page; opts.specs (false: no spec chips)
+--   BuildsShell.PAGES                 the five pages: id, icon, label key, order, the key of the empty text
+local ADDON_NAME, ns = ...
+ns = ns or {}
+local BS = {}
+ns.BuildsShell, ns.modules = BS, ns.modules or {}
+ns.modules.BuildsShell = BS
+
+local L, Widgets, Theme = ns.L, ns.Widgets, ns.Theme
+local ipairs, pairs, type, max, floor = ipairs, pairs, type, math.max, math.floor
+
+BS.MENU_WIDTH = 188
+BS.NARROW_WIDTH = 700        -- a page narrower than this shows the classes in a menu
+BS.GAP = 12                  -- between the class list and the page
+BS.CHIPS_HEIGHT = 32
+BS.ROW_GAP = 8
+BS.SELECT_WIDTH = 180
+BS.CONTEXTS = { "raid", "pvp", "level" }   -- the contents offered (owner's decision 2, SPEC-24 §4.1)
+BS.CLASS_FILE = "Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes"   -- [verify] with CLASS_ICON_TCOORDS
+
+BS.PAGES = {
+	{ id = "build", icon = "build", label = "VIEW_BK_BUILDS", order = 57.1, soon = "BK_SOON_BUILDS" },
+	{ id = "talents", icon = "park", label = "VIEW_BK_TALENTS", order = 57.2 },
+	{ id = "gear", icon = "apparel", label = "VIEW_BK_GEAR", order = 57.3, soon = "BK_SOON_GEAR" },
+	{ id = "stats", icon = "analytics", label = "VIEW_BK_STATS", order = 57.4, soon = "BK_SOON_STATS" },
+	{ id = "guides", icon = "school", label = "VIEW_BK_GUIDES", order = 57.5, soon = "BK_SOON_GUIDES" },
+}
+
+local function B() return ns.Builds end
+local function emit(event, ...) if ns.Bus then ns.Bus:Emit(event, ...) end end
+
+function BS.On()
+	return ns.Features ~= nil and ns.Features.On("buildkit") and B() ~= nil and B().Enabled() == true
+end
+
+local function className(cls) return ns.Roster and ns.Roster.ClassName(cls) or cls end
+BS.ClassName = className
+
+function BS.ContextName(ctx)
+	if ctx == "level" then return L["BK_CTX_QUESTING"] end
+	return L["BUILDS_CTX_" .. ctx:upper()]
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- The choice
+---------------------------------------------------------------------------------------------------------------------
+BS.pick = { cls = nil, ctx = nil, spec = nil, picked = false, mine = nil }
+
+local function ownClass()
+	local cls = ns.Compat and ns.Compat.Player.ClassFile() or nil
+	if ns.Specs.Known(cls) then return cls end
+	return "WARRIOR"
+end
+
+-- The character's spec: the tree with the most points, read from the client (read only), or false.
+local function ownSpec()
+	if not ns.TalentShape then return false end
+	local trees, shape = ns.TalentShape.Mine()
+	if not trees then return false end
+	local best, most = nil, 0
+	for t, ranks in ipairs(trees) do
+		local n = 0
+		for _, r in pairs(ranks) do n = n + r end
+		if n > most then best, most = t, n end
+	end
+	local row = best and ns.Specs.Of(shape.cls)[best]
+	return row and row.spec or false
+end
+
+local function count(filter) return B() and B():Count(filter) or 0 end
+
+-- The content chips of a class: Raid, PvP, Questing, and Dungeons while the class has a dungeon build.
+function BS.Contexts(cls)
+	local out = {}
+	for i, ctx in ipairs(BS.CONTEXTS) do out[i] = ctx end
+	if count({ cls = cls, ctx = "dungeon" }) > 0 then out[#out + 1] = "dungeon" end
+	return out
+end
+
+local function offered(cls, ctx)
+	for _, c in ipairs(BS.Contexts(cls)) do if c == ctx then return true end end
+	return false
+end
+
+-- The spec of a class to show in a content: `prefer` while it has a build there, else the first that has one, else
+-- `prefer` or the first spec.
+local function specFor(cls, ctx, prefer)
+	local specs = ns.Specs.Of(cls)
+	if prefer and count({ cls = cls, ctx = ctx, spec = prefer }) > 0 then return prefer end
+	for _, row in ipairs(specs) do
+		if count({ cls = cls, ctx = ctx, spec = row.spec }) > 0 then return row.spec end
+	end
+	return prefer or (specs[1] and specs[1].spec)
+end
+
+local function knownSpec(cls, spec)
+	for _, row in ipairs(ns.Specs.Of(cls)) do if row.spec == spec then return true end end
+	return false
+end
+
+-- The choice now, the defaults applied: until the player chooses they follow the data.
+function BS:Pick()
+	local p = self.pick
+	if not p.picked then
+		p.cls = ownClass()
+		p.ctx = p.ctx or "raid"
+		if p.mine == nil then p.mine = ownSpec() end
+		local mine = p.mine and knownSpec(p.cls, p.mine) and p.mine or nil
+		p.spec = specFor(p.cls, p.ctx, mine)
+	end
+	if not offered(p.cls, p.ctx) then p.ctx = "raid" end
+	if not knownSpec(p.cls, p.spec) then p.spec = specFor(p.cls, p.ctx, nil) end
+	return p
+end
+
+local function chose(self)
+	self.pick.picked = true
+	emit("BUILDS_PICK_CHANGED")
+end
+
+function BS:SetClass(cls)
+	if not ns.Specs.Known(cls) then return false end
+	local p = self:Pick()
+	p.cls = cls
+	if not offered(cls, p.ctx) then p.ctx = "raid" end
+	p.spec = specFor(cls, p.ctx, cls == ownClass() and p.mine or nil)
+	chose(self)
+	return true
+end
+
+function BS:SetContext(ctx)
+	local p = self:Pick()
+	if not offered(p.cls, ctx) then return false end
+	p.ctx = ctx
+	-- the spec stays while it has a build in the new content, else the first that has one
+	p.spec = specFor(p.cls, ctx, p.spec)
+	chose(self)
+	return true
+end
+
+function BS:SetSpec(spec)
+	local p = self:Pick()
+	if not knownSpec(p.cls, spec) then return false end
+	p.spec = spec
+	chose(self)
+	return true
+end
+
+-- A new guild, a new session of the choice.
+function BS:Reset()
+	self.pick = { cls = nil, ctx = nil, spec = nil, picked = false, mine = nil }
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- The client's pictures (SPEC-24 §3.1): never shipped
+---------------------------------------------------------------------------------------------------------------------
+local function atlasExists(name)
+	local api = C_Texture and C_Texture.GetAtlasInfo
+	if type(api) ~= "function" then return false end
+	local ok, info = pcall(api, name)
+	return ok and type(info) == "table"
+end
+
+-- The class icon of the game: its atlas "classicon-<class>" [verify], else the class sheet of the character creation
+-- with the game's coordinates (CLASS_ICON_TCOORDS) [verify], else nil (Accord's own icon).
+function BS.ClassArt(cls)
+	if type(cls) ~= "string" then return nil end
+	local atlas = "classicon-" .. cls:lower()
+	if atlasExists(atlas) then return { atlas = atlas } end
+	local coords = type(CLASS_ICON_TCOORDS) == "table" and CLASS_ICON_TCOORDS[cls] or nil
+	if type(coords) == "table" and #coords == 4 then return { texture = BS.CLASS_FILE, coords = coords } end
+	return nil
+end
+
+-- The spec icon of the client, or nil.
+function BS.SpecIcon(cls, t)
+	local info = ns.TalentShape and ns.TalentShape.SpecInfo and ns.TalentShape.SpecInfo(cls, t) or nil
+	return info and info.icon or nil
+end
+
+local function classRGB(cls)
+	local c = RAID_CLASS_COLORS and RAID_CLASS_COLORS[cls]
+	if type(c) == "table" and c.r then return { c.r, c.g, c.b } end
+	return nil
+end
+
+function BS.ClassItems()
+	local out = {}
+	for _, cls in ipairs(ns.Specs.ORDER) do
+		local n = count({ cls = cls })
+		local art = BS.ClassArt(cls)
+		out[#out + 1] = { id = cls, text = className(cls), icon = "person", atlas = art and art.atlas,
+			texture = art and art.texture, coords = art and art.coords, note = n > 0 and tostring(n) or "",
+			dim = n == 0, rgb = classRGB(cls), tip = { className(cls), L["BK_CLASS_COUNT"]:format(n) } }
+	end
+	return out
+end
+
+local function contextItems(cls)
+	local out = {}
+	for _, ctx in ipairs(BS.Contexts(cls)) do out[#out + 1] = { id = ctx, text = BS.ContextName(ctx) } end
+	return out
+end
+
+local function specItems(cls)
+	local out = {}
+	for t, row in ipairs(ns.Specs.Of(cls)) do
+		out[#out + 1] = { id = row.spec, text = ns.Specs.Name(row.spec), texture = BS.SpecIcon(cls, t) }
+	end
+	return out
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- The chrome of a page
+---------------------------------------------------------------------------------------------------------------------
+-- True while the page shows the classes in a menu: the guild window's panel, or a page under 700 points.
+function BS.Narrow(width)
+	local content = ns.Shell and ns.Shell.content
+	return (content ~= nil and content.mode == "tab") or (width or 0) < BS.NARROW_WIDTH
+end
+
+local function pageSize(f)
+	local w, h = f:GetWidth() or 0, f:GetHeight() or 0
+	if w < 200 then w = 900 end
+	if h < 200 then h = 520 end
+	return w, h
+end
+
+function BS.Chrome(f, opts)
+	opts = opts or {}
+	local c = { frame = f, specs = opts.specs ~= false }
+	c.menu = Widgets.SideMenu(f, function(cls) BS:SetClass(cls) end, { width = BS.MENU_WIDTH, scroll = true })
+	c.select = Widgets.Select(f, { width = BS.SELECT_WIDTH, onSelect = function(cls) BS:SetClass(cls) end })
+	c.context = Widgets.ChipRow(f, function(ctx) BS:SetContext(ctx) end)
+	c.spec = Widgets.ChipRow(f, function(spec) BS:SetSpec(spec) end)
+	if not c.specs then c.spec:Hide() end
+
+	-- Places everything for the page's size and the choice now; returns the room left: x, y, width, height.
+	function c:Layout()
+		local p = BS:Pick()
+		local width, height = pageSize(f)
+		local narrow = BS.Narrow(width)
+		self.narrow = narrow
+		local x, y = 0, 0
+		self.menu:SetShown(not narrow)
+		self.select:SetShown(narrow)
+		if narrow then
+			local choices = {}
+			for _, item in ipairs(BS.ClassItems()) do
+				choices[#choices + 1] = { id = item.id, text = item.text, classFile = item.id }
+			end
+			self.select:SetChoices(choices)
+			self.select:Select(p.cls, true)
+			self.select:ClearAllPoints()
+			self.select:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
+			y = BS.CHIPS_HEIGHT + BS.ROW_GAP
+		else
+			self.menu:ClearAllPoints()
+			self.menu:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
+			self.menu:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, 0)
+			self.menu:SetItems(BS.ClassItems(), p.cls)
+			x = (self.menu:GetWidth() or BS.MENU_WIDTH) + BS.GAP
+		end
+		local room = width - x
+		local function row(bar, items, active)
+			bar:SetItems(items, active)
+			local shown = {}
+			for _, chip in ipairs(bar.buttons) do if chip:IsShown() then shown[#shown + 1] = chip end end
+			local h = max(BS.CHIPS_HEIGHT, Widgets.Flow(bar, shown, room, BS.CHIPS_HEIGHT, 8))
+			bar:ClearAllPoints()
+			bar:SetPoint("TOPLEFT", f, "TOPLEFT", x, -y)
+			bar:SetSize(room, h)
+			y = y + h + BS.ROW_GAP
+		end
+		row(self.context, contextItems(p.cls), p.ctx)
+		if self.specs then row(self.spec, specItems(p.cls), p.spec) end
+		return x, y, room, max(1, height - y)
+	end
+
+	f.chrome = c
+	return c
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- The pages that have no step yet: the chrome and what is coming
+---------------------------------------------------------------------------------------------------------------------
+local function soonPage(page)
+	return function(f)
+		local c = BS.Chrome(f, { specs = page.id ~= "build" })
+		f.emptyIcon = Widgets.Icon(f, page.icon, 32, "text-3", "ARTWORK")
+		f.empty = Widgets.Text(f, "Body", "text-2", "CENTER")
+		f.empty:SetText(L[page.soon])
+		f.empty:SetWordWrap(true)
+		local function refresh()
+			if not BS.On() then return end
+			local x, y, w = c:Layout()
+			f.emptyIcon:ClearAllPoints()
+			f.emptyIcon:SetPoint("TOP", f, "TOPLEFT", x + floor(w / 2), -y - 40)
+			f.empty:ClearAllPoints()
+			f.empty:SetPoint("TOP", f.emptyIcon, "BOTTOM", 0, -12)
+			f.empty:SetWidth(max(200, w - 48))
+		end
+		f.refresh = refresh
+		f:SetScript("OnShow", refresh)
+		f:SetScript("OnSizeChanged", function() if f:IsVisible() then refresh() end end)
+		refresh()
+	end
+end
+
+-- Redraws the pages on screen (the choice or the data changed).
+function BS:Changed()
+	for _, page in ipairs(BS.PAGES) do
+		local view = ns.Shell and ns.Shell.views[page.id]
+		local f = view and view.frame
+		if f and f:IsVisible() and f.refresh then f.refresh() end
+	end
+end
+
+if ns.Shell then
+	for _, page in ipairs(BS.PAGES) do
+		if page.soon then
+			ns.Shell:RegisterView(page.id, { label = L[page.label], order = page.order, dest = "build", visible = BS.On,
+				build = soonPage(page) })
+		end
+	end
+end
+
+if ns.addon then
+	ns.addon.BuildsShell = BS
+	if ns.Bus then
+		local function changed() BS:Changed() end
+		ns.Bus:On("BUILDS_PICK_CHANGED", changed)
+		ns.Bus:On("BUILDS_CHANGED", changed)
+		ns.Bus:On("GUILD_CHANGED", function()
+			BS:Reset()
+			changed()
+		end)
+	end
+end

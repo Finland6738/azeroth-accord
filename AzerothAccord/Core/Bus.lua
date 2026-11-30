@@ -91,6 +91,7 @@
 --   PROF_ROUTE_CHANGED(skillLine, what)               Data/ProfRoute.lua; a route held went "stale" (its inputs changed)
 --                                                     or a computation is "done", M17.3.
 --   BUILDS_CHANGED(id)                                Data/Builds.lua; a guild build changed (nil: the list), M15.6
+--   BUILDS_PICK_CHANGED()                             UI/BuildsShell.lua; the class, content or spec chosen, M18.8
 --   LEGACY_CHANGED(id)                                Data/Legacy.lua; an entry of the guild legacy changed (nil: the list)
 --   RARE_SEEN(id)                                     Data/Rares.lua; a sighting is new or changed (nil: the list changed)
 --   MOTD_CHANGED(text)                                Data/MotdHistory.lua; the game shows a guild message different from

@@ -493,8 +493,12 @@ function View.refresh(f)
 end
 
 if ns.Shell then
+	-- with the switch `buildkit` on the page leaves Community: the Builds destination has it (UI/BuildsShell.lua,
+	-- SPEC-24 §2.1), and the id `builds` opens its Talent trees (Shell.ALIASES)
 	ns.Shell:RegisterView("builds", { label = L["VIEW_BUILDS"], order = 55.5, dest = "community",
-		visible = function() return B() ~= nil and B().Enabled() end,
+		visible = function()
+			return B() ~= nil and B().Enabled() and not (ns.Features and ns.Features.On("buildkit"))
+		end,
 		build = function(f)
 			View.build(f)
 			-- the client may not have had the trees ready when they were first asked for: ask again on each visit

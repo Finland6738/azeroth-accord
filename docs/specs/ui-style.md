@@ -657,12 +657,12 @@ Non provato nel client vero.
   `google/material-design-icons`, commit `10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7` (2026-10-23). `tools/make_icons.py`
   lo scarica in `tools/.cache/` (non versionata), ne controlla lo SHA-256 e disegna i glifi con peso 400, grado 0,
   dimensione ottica 24. Il font non si distribuisce.
-- **Atlante**: `Media/symbols.tga`, 1024 × 512 (dal 2026-11-30; era 512 × 512 e aveva 10 posti liberi), celle di 48 px,
-  21 per riga (210 posti): 131 glifi vuoti (dal 2026-11-29 anche quelli degli avvisi, §9.12; dal 2026-11-30 quelli di
+- **Atlante**: `Media/symbols.tga`, 1024 × 1024 (da M18.8; prima 1024 × 512, e prima ancora 512 × 512), celle di 48 px,
+  21 per riga (21 righe, 441 posti): 131 glifi vuoti (dal 2026-11-29 anche quelli degli avvisi, §9.12; dal 2026-11-30 quelli di
   pulsanti, schede, filtri, stati, card, del cercagruppi, l'insetto `bug_report` del feedback e la campana barrata `notifications_off` degli avvisi e i badge dei like, [SPEC-07](SPEC-07-reputation-social.md), e dal menu laterale della Banca `inbox`, `assignment` e `receipt_long`, e `cancel` dei pulsanti delle richieste, e `hub` del menu della Reputazione), poi 79 pieni (le nove
   destinazioni di §9.11, le icone delle schede, il cuore, il punto, i tre ruoli, le icone delle pagine di Gruppi, quelle del menu della Banca, `forum` e `hub` di quello della Reputazione e `heart_broken`, perché tutti i badge dei like sono pieni). Il testo di Apache 2.0 è in
   `Media/symbols-LICENSE.txt`. Con le icone dei ranghi della banca (`eco`, `back_hand`, `savings`, `money_bag`,
-  [BANK-28](SPEC-08-guild-bank.md)) l'atlante è **pieno** (210 di 210): la prossima icona richiede un atlante più grande.
+  [BANK-28](SPEC-08-guild-bank.md)) l'atlante di 1024 × 512 era **pieno** (210 di 210); M18.8 lo porta a 1024 × 1024 per le icone della destinazione Build (`build`, `park`, `apparel`, `analytics`, vuote e piene, [SPEC-24 §2.2](SPEC-24-builds.md#22-la-destinazione-e-le-sue-cinque-pagine)): 135 vuote e 83 piene, 218 di 441. Il file è di 4 MB (TGA non compresso); un'icona nuova vuole il riavvio del gioco.
 - **Ricerca, filtri e Stacca** (2026-11-30): la casella di ricerca ha la lente `search` a sinistra e, quando c'è
   testo, la croce che la svuota (`opts.search` di `Widgets.EditBox`); i filtri a chip hanno la loro icona (`sensors`
   in linea, `switch_account` per account, `person` solo le mie, `inventory_2` anche le chiuse, `handyman` posso

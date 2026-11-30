@@ -82,7 +82,7 @@ It grows out of the guild builds of M15.6–M15.7 ([SPEC-19 §8](../specs/SPEC-1
     - *Copy code* and *Open a code* as in M15;
   - the trees of the other classes, through the view configuration if M18.7 allows it, and a test that proves no talent call of §8.6 is made.
 - Done when:
-  - [ ] A member sees the raid build of their class drawn with the four counts and copies its code; the test fakes show no forbidden call; with the switch off the M15 page is unchanged.
+  - [x] A member sees the raid build of their class drawn with the four counts and copies its code; the test fakes show no forbidden call; with the switch off the M15 page is unchanged. (`Tests/test_builds_destination.lua`; not checked in the real game, M18.14)
 
 ## M18.9 — Talent editor and Wowhead import
 - Branch: `step/m18-9-talent-editor`

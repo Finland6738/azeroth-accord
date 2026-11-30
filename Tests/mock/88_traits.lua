@@ -13,14 +13,21 @@
 --       "config" (three trees in the config, no tree per spec); opts.scale (pixels per cell, default 600);
 --       opts.other = true: the client answers GetNodeInfo for this class even when it is not the player's (R29).
 --   Mock.traits.Clear()
+-- The game's view configuration (M18.8; SPEC-24 §3.2): C_ClassTalents.InitializeViewLoadout(specID, level) records the
+-- call in Mock.traits.viewCalls ({ spec, level, combat, frameOpen }) and makes GetNodeInfo answer on the view config
+-- (Constants.TraitConsts.VIEW_TRAIT_CONFIG_ID) for the class of that spec, also when the class is not the player's; the
+-- player's own config and ranks are never touched. Mock.traits.noView = true: the client has no view constant.
+-- Mock.traits.frameOpen = true: the game's talent window (PlayerSpellsFrame) is shown.
+-- C_SpecializationInfo.GetSpecializationInfo(index, ..., classID) gives an invented spec id, name, icon and background;
+-- C_Traits.GetTreeInfo an invented uiTextureKit. Mock.traits.noArt = true: neither gives a picture.
 local Mock, H = ...
 local W = Mock.world
 
-W.traits = W.traits or { classes = {}, nodes = {}, trees = {}, specTree = {}, forbidden = {} }
+W.traits = W.traits or { classes = {}, nodes = {}, trees = {}, specTree = {}, forbidden = {}, viewCalls = {} }
 local tr = W.traits
 Mock.traits = tr
 
-local CONFIG = 7
+local CONFIG, VIEW = 7, -3
 local SPEC_IDS = {   -- the game's ids of Data/Specs.lua's trees
 	WARRIOR = { 71, 72, 73 }, PALADIN = { 65, 66, 70 }, HUNTER = { 253, 254, 255 }, ROGUE = { 259, 260, 261 },
 	PRIEST = { 256, 257, 258 }, SHAMAN = { 262, 263, 264 }, MAGE = { 62, 63, 64 }, WARLOCK = { 265, 266, 267 },
@@ -30,7 +37,11 @@ local CLASS_BASE = { WARRIOR = 1, PALADIN = 2, HUNTER = 3, ROGUE = 4, PRIEST = 5
 
 function tr.Clear()
 	tr.classes, tr.nodes, tr.trees, tr.specTree, tr.configTrees = {}, {}, {}, {}, nil
+	tr.viewCalls, tr.viewClass, tr.noView, tr.frameOpen, tr.noArt = {}, nil, nil, nil, nil
 end
+
+local CLASS_OF_SPEC = {}
+for cls, ids in pairs(SPEC_IDS) do for _, id in ipairs(ids) do CLASS_OF_SPEC[id] = cls end end
 
 function tr.Set(classFile, trees, opts)
 	opts = opts or {}
@@ -105,7 +116,14 @@ end
 function C_Traits.GetNodeInfo(configID, nodeID)
 	local n = tr.nodes[nodeID]
 	local empty = { ID = 0, posX = 0, posY = 0, maxRanks = 0, entryIDs = {}, visibleEdges = {} }
-	if configID ~= CONFIG or not n then return empty end
+	if not n then return empty end
+	if configID == VIEW and not tr.noView and tr.viewClass == n.cls then
+		local edges = {}
+		for i, e in ipairs(n.visibleEdges) do edges[i] = e end
+		return { ID = n.ID, posX = n.posX, posY = n.posY, maxRanks = n.maxRanks, entryIDs = { n.ID * 10 },
+			visibleEdges = edges, subTreeID = n.sub, isVisible = true, activeRank = 0, currentRank = 0, ranksPurchased = 0 }
+	end
+	if configID ~= CONFIG then return empty end
 	if n.cls ~= playerClass() and not tr.classes[n.cls].other then return empty end
 	local edges = {}
 	for i, e in ipairs(n.visibleEdges) do edges[i] = e end
@@ -126,6 +144,46 @@ function C_Traits.GetDefinitionInfo(definitionID)
 	return { spellID = n.spell }
 end
 
+-- The view configuration (SPEC-24 §3.2): allowed, only to draw another class's trees
+function C_ClassTalents.InitializeViewLoadout(specID, level)
+	tr.viewCalls[#tr.viewCalls + 1] = { spec = specID, level = level, combat = W.inCombat == true,
+		frameOpen = tr.frameOpen == true }
+	tr.viewClass = CLASS_OF_SPEC[specID]
+end
+
+Constants = Constants or {}
+Constants.TraitConsts = Constants.TraitConsts or {}
+Constants.TraitConsts.VIEW_TRAIT_CONFIG_ID = VIEW
+local constants = Constants.TraitConsts
+setmetatable(constants, { __index = function(_, k)
+	if k == "VIEW_TRAIT_CONFIG_ID" and not tr.noView then return VIEW end
+	return nil
+end })
+constants.VIEW_TRAIT_CONFIG_ID = nil
+
+-- The game's talent window, shown or not
+PlayerSpellsFrame = { IsShown = function() return tr.frameOpen == true end,
+	IsVisible = function() return tr.frameOpen == true end }
+
+-- The art of a spec and of a tree (invented names: nothing of the game is in the tests)
+C_SpecializationInfo = C_SpecializationInfo or {}
+local CLASS_IDS = { WARRIOR = 1, PALADIN = 2, HUNTER = 3, ROGUE = 4, PRIEST = 5, SHAMAN = 7, MAGE = 8, WARLOCK = 9,
+	DRUID = 11 }
+function C_SpecializationInfo.GetSpecializationInfo(index, isInspect, isPet, target, sex, group, classID)
+	local cls
+	for c, id in pairs(CLASS_IDS) do if id == classID then cls = c end end
+	local ids = cls and SPEC_IDS[cls]
+	local spec = ids and ids[index]
+	if not spec then return nil end
+	return spec, "Spec " .. index, "", 900000 + spec, "DAMAGER", 1, 0, (not tr.noArt) and ("MockArt" .. spec) or nil, 0, true
+end
+
+function C_Traits.GetTreeInfo(configID, treeID)
+	if not tr.trees[treeID] then return nil end
+	return { ID = treeID, gates = {}, hideSingleRankNumbers = false, rootNodeID = 0,
+		uiTextureKit = (not tr.noArt) and ("mockkit-" .. treeID) or nil }
+end
+
 -- SPEC-19 §8.6: nothing of Accord ever calls these
 local function forbid(space, name)
 	_G[space][name] = function()
@@ -139,7 +197,7 @@ for _, name in ipairs({ "PurchaseRank", "TryPurchaseAllRanks", "TryPurchaseToNod
 	forbid("C_Traits", name)
 end
 for _, name in ipairs({ "CommitConfig", "LoadConfig", "ImportLoadout", "SaveConfig", "RequestNewConfig", "DeleteConfig",
-	"SwitchToLoadoutByIndex", "SwitchToLoadoutByName", "InitializeViewLoadout", "ViewLoadout", "RenameConfig",
+	"SwitchToLoadoutByIndex", "SwitchToLoadoutByName", "ViewLoadout", "RenameConfig",
 	"SetStarterBuildActive", "SwitchToSpecializationByIndex", "SwitchToSpecializationByName" }) do
 	forbid("C_ClassTalents", name)
 end

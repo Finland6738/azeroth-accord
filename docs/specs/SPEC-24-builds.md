@@ -58,7 +58,7 @@ La destinazione ha l'icona **`build`** (proprietario). `build`, `park`, `apparel
 Uguali in tutte e cinque le pagine, così cambiare pagina non cambia la scelta:
 
 - **La lista delle classi** a sinistra: `Widgets.SideMenu` ([ui-style §9.11](ui-style.md#911-navigazione-due-livelli-proprietario-2026-11-27), come il menu delle professioni), largo 188, una riga per classe nell'ordine di `Specs.ORDER`, con l'**icona della classe dal client** (§3.1) e il nome nel colore della classe; a destra il numero di build della classe. Le classi senza nulla di scritto stanno nell'ordine, attenuate (`text-3`) ma cliccabili (un ufficiale ci scrive). Nel **pannello stretto** della finestra Gilda e sotto i 700 punti diventa un **menu** (`Widgets.Select` con l'icona della classe), come deciso con Q111.
-- **I chip del contenuto**, nella barra degli strumenti: *Raid*, *PvP*, *Questing* e *Dungeons* solo finché esiste almeno una build `dungeon` della classe scelta (§4.1, Q112). *Questing* è il contesto `level` di M15: l'etichetta `BUILDS_CTX_LEVEL` passa da "Levelling" a "Questing" (italiano "Questing"), il valore del record non cambia.
+- **I chip del contenuto**, nella barra degli strumenti: *Raid*, *PvP*, *Questing* e *Dungeons* solo finché esiste almeno una build `dungeon` della classe scelta (§4.1, Q112). *Questing* è il contesto `level` di M15, con l'etichetta nuova `BK_CTX_QUESTING` ("Questing", anche in italiano); il valore del record non cambia. *Realizzazione (M18.8)*: `BUILDS_CTX_LEVEL` resta "Levelling", perché con l'interruttore spento la pagina di M15 deve restare **uguale** (§2.1); la pagina di M15 sparisce con l'interruttore acceso, e con lei la parola vecchia.
 - **I chip delle spec**: le tre spec della classe con l'icona della spec dal client (§3.1); nelle *Guides* anche *All specs*.
 - **All'apertura**: la classe del personaggio, *Raid*, e la spec del personaggio (l'albero con più punti, `TalentShape.Mine`) **se ha qualcosa** in quel contenuto, altrimenti la prima spec che ne ha (come M15.7). Finché il giocatore non sceglie, il predefinito segue i dati che arrivano. La scelta resta per la sessione (non si salva).
 
@@ -66,9 +66,10 @@ Uguali in tutte e cinque le pagine, così cambiare pagina non cambia la scelta:
 
 | File | Contenuto | Passo |
 |---|---|---|
-| `UI/BuildsShell.lua` | la destinazione, le cinque schede, la lista delle classi, i chip e la scelta comune | M18.8 |
-| `UI/TalentTree.lua` (cambiato) | l'albero disegnato come la finestra del gioco: sfondo, caselle, gradi, frecce, la barra dei punti; in sola lettura e in modifica | M18.8, M18.9 |
-| `UI/Builds.lua` (cambiato) | la pagina *Talent trees*, il menu delle build, *Copy code*, *Open a code*; l'editor dei talenti | M18.8, M18.9 |
+| `UI/BuildsShell.lua` | la destinazione, le cinque schede, la lista delle classi, i chip e la scelta comune; le pagine che aspettano il loro passo | M18.8 |
+| `UI/TalentTree.lua` (cambiato) | l'albero disegnato come la finestra del gioco (lo stile `game`; lo stile di M15 resta per la pagina di M15): sfondo, caselle, gradi, frecce; in sola lettura e in modifica | M18.8, M18.9 |
+| `UI/TalentsPage.lua` | la pagina *Talent trees*: la card, il menu delle build, *Copy code*, *Open a code*, la barra dei punti (M18.8 la separa da `UI/Builds.lua`, che resta la pagina di M15 con il suo editor) | M18.8, M18.9 |
+| `UI/Builds.lua` (cambiato) | la pagina di M15, nascosta con l'interruttore acceso; il suo editor finché M18.9 non dà alla pagina nuova il suo | M18.8, M18.9 |
 | `Data/TalentShape.lua` (cambiato) | la forma delle altre classi attraverso la configurazione di visione (§3.2) | M18.8 |
 | `Data/WowheadLink.lua` | la lettura di un link del calcolatore (§6) | M18.9 |
 | `Data/BuildKit.lua` | l'insieme `buildkit`: set, priorità, guide (§7) | M18.10–M18.12 |
@@ -83,6 +84,8 @@ Uguali in tutte e cinque le pagine, così cambiare pagina non cambia la scelta:
 Nessuna migrazione di schema. Locali, solo su questo computer: `GuildKey:Data().buildkit = { notified }` (il libro degli avvisi di M18.13) e, in M18.10, la parte **indossata** dell'inventario (§8.3). *Cancella i dati della gilda* (M6.1) toglie `buildkit`. Il **backup personale** (M7.5) non prende nulla di nuovo: i record tornano dalla sincronizzazione.
 
 ## 3. Che cosa si legge dal client
+
+*Realizzazione (M18.8)*: le API usate per gli alberi, le icone e la configurazione di visione sono state controllate nel dump: `C_ClassTalents.InitializeViewLoadout(specID, level)`, `C_ClassTalents.GetTraitTreeForSpec`, `C_ClassTalents.GetActiveConfigID`, `C_Traits.GetTreeNodes`, `C_Traits.GetNodeInfo`, `C_Traits.GetTreeInfo` (`uiTextureKit`), `C_SpecializationInfo.GetSpecializationInfo(…, classID)` (`icon`, `background`), `C_Texture.GetAtlasInfo`, `C_CreatureInfo.GetClassInfo`, `C_Spell.GetSpellTexture`, `InCombatLockdown` ci sono; **non** ci sono (restano **[verificare]**): `Constants.TraitConsts.VIEW_TRAIT_CONFIG_ID`, la finestra dei talenti del gioco (Accord guarda `PlayerSpellsFrame`, `ClassTalentFrame` e `PlayerTalentFrame`; nel dump c'è `PlayerSpellsFrame_LoadUI`), `CLASS_ICON_TCOORDS`, l'atlante `classicon-<classe>` e i nomi dei file dello sfondo (`Interface\TalentFrame\<background>-TopLeft` e le altre tre parti, se il `background` non è un atlante).
 
 Tutto in sola lettura. Le API sono nel dump di WoW Forever (`1.60.1`, build 70170; da consultare, mai copiare, [ADR 0002](../adr/0002-wow-forever-target-and-api-dump.md)); quelle segnate **[verificare]** non vi compaiono o non sono state provate su Forever, e M18.14 le controlla.
 
@@ -113,6 +116,8 @@ In M15 tutte le funzioni di `C_ClassTalents` che preparano una configurazione er
 1. Si chiama **solo** da `Data/TalentShape.lua`, solo per una classe **diversa** da quella del personaggio, solo quando la forma di quella classe non si legge già con la configurazione del personaggio, **fuori dal combattimento** e **mai** mentre la finestra dei talenti del gioco è aperta (così Accord non cambia ciò che il giocatore sta guardando); al più **una volta per classe per sessione**, con il `specID` della prima spec della classe (`TalentShape.SPEC_IDS`) e il livello 60.
 2. Poi i nodi si leggono con `C_Traits.GetNodeInfo(configID, nodeID)` sulla configurazione di visione (`Constants.TraitConsts.VIEW_TRAIT_CONFIG_ID` **[verificare]**: non è nel dump). Se non risponde, la classe passa alla tabella di [SPEC-19 §8.4](SPEC-19-community.md#84-la-forma-degli-alberi-dal-client-altrimenti-da-una-fonte-aperta) (non distribuita) o si mostra senza albero, come oggi.
 3. **Restano vietate** tutte le altre funzioni di SPEC-19 §8.6, compresa `C_ClassTalents.ViewLoadout` (riempie la configurazione di visione con dei gradi: Accord disegna i gradi da sé, dal codice `ACB1`). Il client finto di `Tests/mock/88_traits.lua` registra le chiamate a `InitializeViewLoadout` e il test controlla le regole 1–3; le altre fanno fallire il test (il criterio di M18.8).
+*Realizzazione (M18.8)*: `TalentShape.FromView` in `Data/TalentShape.lua`; senza la costante della configurazione di visione la chiamata non si fa; in combattimento o con la finestra dei talenti aperta non si fa e si riprova alla visita dopo; la forma letta così ha `source = "view"` e resta per la sessione; `/accord debug` conta le chiamate, le classi lette e i motivi per cui non si è chiamata. `Tests/test_builds_destination.lua` controlla le regole 1–3.
+
 4. M18.14 controlla nel gioco che, dopo aver aperto gli alberi di tutte le classi, i talenti del personaggio, le sue configurazioni e la finestra dei talenti del gioco siano **come prima** (R46). Se non lo sono, la chiamata torna vietata e le altre classi tornano alla regola di M15.
 
 ## 4. Le build dei talenti: che cosa cambia da M15
@@ -150,6 +155,7 @@ Accanto alla lista delle classi, una card con:
 - **Senza albero** (il client non dà la forma, codice di altri alberi R28, codice che non ci sta): la card lo dice con il testo di M15 e mostra comunque nota e codice.
 - **Senza build** per la scelta: lo stato vuoto di M15 ("No build for this choice…") e, per gli ufficiali, *New build*.
 - **Spazio**: le caselle sono di 40 punti con 10 tra l'una e l'altra; se la card è più stretta, le caselle scendono fino a 28; nel pannello stretto della finestra Gilda, se tre alberi non stanno nemmeno così, la card mostra un albero alla volta con tre chip (le spec) sopra, e il suggerimento di *Pop out*.
+- *Realizzazione (M18.8)*: gli ufficiali hanno anche *New build* ed *Edit*, che aprono la finestra di M15.7 sulla scelta della pagina finché M18.9 non porta l'editor negli alberi. Lo sfondo del client è attenuato al 35 %; le frecce sono una linea e una punta (`arrow_down`, `chevron`, `arrow_left` dell'atlante), accese in `accent` se la build ha entrambi i talenti; il grado al massimo è in `ok`. Un albero alla volta anche fuori dalla finestra Gilda quando la card è più stretta di tre alberi a 28 punti.
 
 ### 5.2 L'editor (M18.9)
 
@@ -402,7 +408,7 @@ I testi che le pagine non hanno ancora (le schede nuove, la barra dei punti, gli
 
 | Passo | File | Casi |
 |---|---|---|
-| M18.8 | `Tests/test_builds.lua`, `Tests/test_talent_shape.lua`, `Tests/test_ui_m3.lua`, `Tests/test_features.lua` | un membro vede la build da raid della sua classe con i quattro conteggi e ne copia il codice (criterio); la configurazione di visione solo per un'altra classe, fuori dal combattimento, una volta, mai con la finestra dei talenti aperta, e nessun'altra chiamata di SPEC-19 §8.6 (criterio: le funzioni finte fanno fallire il test); il chip *Dungeons* solo con una build `dungeon`; la scelta comune alle cinque pagine; con l'interruttore spento la pagina di M15 è uguale (criterio) |
+| M18.8 | `Tests/test_builds_destination.lua` (nuovo), `Tests/test_talent_shape.lua`, `Tests/test_ui_m3.lua`, `Tests/test_features.lua` | un membro vede la build da raid della sua classe con i quattro conteggi e ne copia il codice (criterio); la configurazione di visione solo per un'altra classe, fuori dal combattimento, una volta, mai con la finestra dei talenti aperta, e nessun'altra chiamata di SPEC-19 §8.6 (criterio: le funzioni finte fanno fallire il test); il chip *Dungeons* solo con una build `dungeon`; la scelta comune alle cinque pagine; con l'interruttore spento la pagina di M15 è uguale (criterio) |
 | M18.9 | `Tests/test_builds.lua`, `Tests/test_wowhead_link.lua` | le regole del gioco nell'editor (righe, prerequisiti, togliere un grado richiesto); il livello di *Questing* non salvato; i link d'esempio del proprietario ai gradi del sito per almeno due classi (criterio); un link rovinato, di un'altra classe o di un altro gioco dice perché; il link non resta in nessun dato; un membro non ha i pulsanti di modifica (criterio) |
 | M18.10 | `Tests/test_buildkit.lua`, `Tests/test_inventory.lua` | forma e limiti del set; un membro non scrive (anche falsificato); i conflitti; "you have it" dall'inventario finto e dalla parte indossata, mai mandato; nessuna chiamata di BKT-01; un `v0.18` finto non riceve nulla di `buildkit` e i suoi riepiloghi non cambiano (criterio); il primo scambio e il `BHELLO` di 1000 autori (§12.3) |
 | M18.11 | `Tests/test_buildkit.lua` | forma della priorità (chiavi, relazioni, note); una chiave sconosciuta mostrata e non rifiutata; ordine e relazioni uguali su un altro client (criterio) |

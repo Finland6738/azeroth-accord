@@ -18,10 +18,19 @@
 -- columns are the node positions rounded to the grid (the smallest step between two values). [verify] in M15.8 on Forever:
 -- the trees of the character's class, and whether C_Traits.GetNodeInfo answers for another class's nodes with the
 -- character's config (R29). Nothing here buys, refunds, saves, loads or previews a talent (SPEC-19 §8.6).
+-- The view configuration (M18.8, SPEC-24 §3.2, SPEC-10 Q116, R46; only with the switch `buildkit` on): when the
+-- character's config does not give another class's trees, C_ClassTalents.InitializeViewLoadout(specID, 60) prepares
+-- the game's view config (the one the talent window shows another class with; it does not touch the character's
+-- talents or saved configs) and the nodes are read on it (Constants.TraitConsts.VIEW_TRAIT_CONFIG_ID [verify]: not in
+-- the dump). Only here, only for another class, out of combat, never while the game's talent window is shown, at most
+-- once per class per session. C_ClassTalents.ViewLoadout and every other call of SPEC-19 §8.6 stay forbidden.
 --
 --   TalentShape.Of(classFile)          the shape (the client wins over the table), or nil: no source for the class
 --   TalentShape.FromClient(classFile)  the shape read from the client, or nil and why
 --   TalentShape.FromTable(classFile)   the shape of the table, or nil
+--   TalentShape.FromView(classFile)    the shape read on the game's view config (M18.8), or nil and why
+--   TalentShape.Art(classFile, tree)   the client's picture of a tree: { file = name } (the spec's `background`) or
+--                                      { kit = name } (the tree's uiTextureKit), or nil (M18.8)
 --   TalentShape.FromNodes(classFile, groups)   the shape of nodes already read: groups = { { node, ... } x1..3 }
 --   TalentShape.Print(shape)           the 4 hex digits
 --   TalentShape.Mine()                 the character's own ranks { { [position] = rank } x3 } and the shape, or nil
@@ -44,7 +53,14 @@ TalentShape.EPSILON = 1          -- positions closer than this are the same row 
 TalentShape.MAX_RANK = 9         -- one digit of the code
 
 local cache = {}                 -- classFile -> shape or false (no source), for the session
-local stats = { client = 0, table = 0, none = 0, mismatch = 0 }
+local stats = { client = 0, table = 0, none = 0, mismatch = 0, view = 0 }
+-- The view configuration (SPEC-24 §3.2): kept for the whole session, Reset does not clear them (once per class).
+local viewed = {}                -- classFile -> true: InitializeViewLoadout was called for it
+local viewShapes = {}            -- classFile -> the shape read on the view config, or false
+local viewStats = { calls = 0, classes = 0, refused = {} }
+TalentShape.VIEW_LEVEL = 60
+-- The game's talent window, by the names it may have [verify]: Accord never prepares the view while one is shown.
+TalentShape.GAME_FRAMES = { "PlayerSpellsFrame", "ClassTalentFrame", "PlayerTalentFrame" }
 
 ---------------------------------------------------------------------------------------------------------------------
 -- The print and the shape
@@ -285,13 +301,12 @@ local function split(nodes)
 	return groups
 end
 
--- The client's nodes of a class, as groups of three trees; nil and why.
-local function clientGroups(classFile)
-	if not (api("C_ClassTalents", "GetActiveConfigID") and api("C_Traits", "GetTreeNodes")
-		and api("C_Traits", "GetNodeInfo")) then
-		return nil, "api"
-	end
-	local config = configID()
+-- The client's nodes of a class, as groups of three trees; nil and why. `view` is the id of the view config (read
+-- there, M18.8), else the character's active config.
+local function clientGroups(classFile, view)
+	if not (api("C_Traits", "GetTreeNodes") and api("C_Traits", "GetNodeInfo")) then return nil, "api" end
+	if not view and not api("C_ClassTalents", "GetActiveConfigID") then return nil, "api" end
+	local config = view or configID()
 	if not config then return nil, "config" end
 	local trees = {}
 	for t, id in ipairs(specIds(classFile)) do trees[t] = call("C_ClassTalents", "GetTraitTreeForSpec", id) end
@@ -306,7 +321,7 @@ local function clientGroups(classFile)
 		return groups
 	end
 	local one = trees[1] or trees[2] or trees[3]
-	if not one and classFile == playerClass() then
+	if not one and not view and classFile == playerClass() then
 		local info = call("C_Traits", "GetConfigInfo", config)
 		local ids = type(info) == "table" and type(info.treeIDs) == "table" and info.treeIDs or {}
 		if #ids == TalentShape.TREES then      -- three trees in the config: in the config's order [verify]
@@ -336,12 +351,117 @@ function TalentShape.FromClient(classFile)
 	return shape
 end
 
+---------------------------------------------------------------------------------------------------------------------
+-- The game's view configuration (M18.8; SPEC-24 §3.2): the trees of another class
+---------------------------------------------------------------------------------------------------------------------
+local function viewConfig()
+	local c = _G.Constants
+	local t = type(c) == "table" and c.TraitConsts or nil
+	local id = type(t) == "table" and t.VIEW_TRAIT_CONFIG_ID or nil
+	return type(id) == "number" and id or nil
+end
+
+-- True while the game's talent window is shown.
+function TalentShape.GameWindowShown()
+	for _, name in ipairs(TalentShape.GAME_FRAMES) do
+		local f = _G[name]
+		if type(f) == "table" and type(f.IsShown) == "function" then
+			local ok, shown = pcall(f.IsShown, f)
+			if ok and shown then return true end
+		end
+	end
+	return false
+end
+
+local function refused(why)
+	viewStats.refused[why] = (viewStats.refused[why] or 0) + 1
+	return nil, why
+end
+
+-- The shape of another class read on the view config. Why not: "off" (the switch), "class", "own" (the character's
+-- class: its own config gives it), "once" (already prepared this session), "constant" (the client has no view config
+-- id), "api", "combat", "window" (the game's talent window is shown; both tried again later), "call", or the reason of
+-- the reading.
+function TalentShape.FromView(classFile)
+	local held = viewShapes[classFile]
+	if held ~= nil then
+		if held then return held end
+		return nil, "once"
+	end
+	if not (ns.Features and ns.Features.On("buildkit")) then return nil, "off" end
+	if not (ns.Specs and ns.Specs.Known(classFile)) then return nil, "class" end
+	if classFile == playerClass() then return nil, "own" end
+	if viewed[classFile] then return nil, "once" end
+	local config = viewConfig()
+	if not config then return refused("constant") end
+	local init = api("C_ClassTalents", "InitializeViewLoadout")
+	local spec = specIds(classFile)[1]
+	if not (init and spec) then return refused("api") end
+	if ns.Compat and ns.Compat.InCombat() then return refused("combat") end
+	if TalentShape.GameWindowShown() then return refused("window") end
+	viewed[classFile] = true
+	viewStats.calls = viewStats.calls + 1
+	if not pcall(init, spec, TalentShape.VIEW_LEVEL) then
+		viewShapes[classFile] = false
+		return refused("call")
+	end
+	local groups, why = clientGroups(classFile, config)
+	local shape = groups and TalentShape.FromNodes(classFile, groups, "view") or nil
+	viewShapes[classFile] = shape or false
+	if not shape then return refused(why or "shape") end
+	viewStats.classes = viewStats.classes + 1
+	return shape
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- The art of a tree, from the client (M18.8; SPEC-24 §3.1): never shipped, never sent
+---------------------------------------------------------------------------------------------------------------------
+-- The game's class ids of the base game, for GetSpecializationInfo; the client's own list wins (Compat.Classes).
+TalentShape.CLASS_IDS = { WARRIOR = 1, PALADIN = 2, HUNTER = 3, ROGUE = 4, PRIEST = 5, SHAMAN = 7, MAGE = 8,
+	WARLOCK = 9, DRUID = 11 }
+
+local function classID(classFile)
+	for _, c in ipairs(ns.Compat and ns.Compat.Classes and ns.Compat.Classes() or {}) do
+		if c.file == classFile then return c.id end
+	end
+	return TalentShape.CLASS_IDS[classFile]
+end
+TalentShape.ClassID = classID
+
+-- The client's spec info of tree `t` of a class: the spec id, name, icon and background, or nil.
+function TalentShape.SpecInfo(classFile, t)
+	local f = api("C_SpecializationInfo", "GetSpecializationInfo")
+	local id = classID(classFile)
+	if not (f and id) then return nil end
+	local ok, spec, name, _, icon, _, _, _, background = pcall(f, t, false, false, nil, nil, nil, id)
+	if not ok or type(spec) ~= "number" then return nil end
+	return { spec = spec, name = type(name) == "string" and name ~= "" and name or nil,
+		icon = (type(icon) == "number" or type(icon) == "string") and icon or nil,
+		background = type(background) == "string" and background ~= "" and background or nil }
+end
+
+function TalentShape.Art(classFile, t)
+	local info = TalentShape.SpecInfo(classFile, t)
+	if info and info.background then return { file = info.background } end
+	local tree = call("C_ClassTalents", "GetTraitTreeForSpec", specIds(classFile)[t])
+	local config = classFile == playerClass() and configID() or viewConfig()
+	local treeInfo = tree and config and call("C_Traits", "GetTreeInfo", config, tree)
+	local kit = type(treeInfo) == "table" and treeInfo.uiTextureKit or nil
+	if type(kit) == "string" and kit ~= "" then return { kit = kit } end
+	return nil
+end
+
 -- The shape of a class: the client's when it has it, else the table's (R28: the client wins). Nil: no source.
+-- Another class the character's config does not give is read on the view config first (M18.8, switch `buildkit`).
 function TalentShape.Of(classFile)
 	if type(classFile) ~= "string" then return nil end
 	local held = cache[classFile]
 	if held ~= nil then return held or nil end
 	local shape = TalentShape.FromClient(classFile)
+	if not shape and classFile ~= playerClass() then
+		shape = TalentShape.FromView(classFile)
+		if shape then stats.view = stats.view + 1 end
+	end
 	local fromTable = TalentShape.FromTable(classFile)
 	if shape then
 		stats.client = stats.client + 1
@@ -444,12 +564,26 @@ end
 function TalentShape:DebugLines()
 	local own = playerClass()
 	local shape = own and TalentShape.Of(own)
-	return { ("Talent trees: own class %s; table %s; read from the client %d, from the table %d, none %d, prints that differ %d"):format(
+	local lines = { ("Talent trees: own class %s; table %s; read from the client %d, from the table %d, none %d, prints that differ %d"):format(
 		shape and (shape.source .. " " .. shape.print) or "none", ns.TalentTrees and "shipped" or "not shipped",
 		stats.client, stats.table, stats.none, stats.mismatch) }
+	if ns.Features and ns.Features.On("buildkit") then
+		local reasons = {}
+		for why, n in pairs(viewStats.refused) do reasons[#reasons + 1] = why .. " " .. n end
+		sort(reasons)
+		lines[#lines + 1] = ("Talent trees, view configuration: calls %d, classes read %d, not prepared: %s"):format(
+			viewStats.calls, viewStats.classes, #reasons > 0 and concat(reasons, ", ") or "none")
+	end
+	return lines
 end
 
 TalentShape.stats = function() return stats end
+TalentShape.viewStats = function() return viewStats end
+
+-- Tests only: a new session of the view configuration.
+function TalentShape.ResetView()
+	viewed, viewShapes, viewStats = {}, {}, { calls = 0, classes = 0, refused = {} }
+end
 
 if ns.addon then
 	ns.addon.TalentShape = TalentShape

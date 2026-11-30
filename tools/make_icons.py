@@ -7,7 +7,7 @@ tools/.cache/material-symbols/<commit>/ (git-ignored, never part of the addon) a
 the recorded one. The font is not shipped: only the glyphs the addon uses, rendered into the atlas.
 
 Output, both committed and shipped:
-  AzerothAccord/Media/symbols.tga          1024x512, 32-bit uncompressed TGA, 48 px cells, 21 per row. White glyphs on a
+  AzerothAccord/Media/symbols.tga          1024x1024, 32-bit uncompressed TGA, 48 px cells, 21 per row. White glyphs on a
                                            transparent ground: the theme tints them. The outlined cells come first
                                            (FILL 0), then the filled ones (FILL 1) of the icons that show an active state.
   AzerothAccord/Media/symbols-LICENSE.txt  the Apache 2.0 text of the source, which travels with the pictures
@@ -45,7 +45,7 @@ SOURCES = {
     "LICENSE": ("LICENSE", "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd"),
 }
 
-CELL, ATLAS_WIDTH, ATLAS_HEIGHT, SUPERSAMPLE = 48, 1024, 512, 4
+CELL, ATLAS_WIDTH, ATLAS_HEIGHT, SUPERSAMPLE = 48, 1024, 1024, 4
 PER_ROW, ROWS = ATLAS_WIDTH // CELL, ATLAS_HEIGHT // CELL
 WEIGHT, GRADE, OPTICAL_SIZE = 400, 0, 24
 
@@ -122,6 +122,9 @@ GLYPHS = [
     "hub",
     # the ranks of the bank's requesters (owner, 2026-11-30)
     "eco", "back_hand", "savings", "money_bag",
+    # the Builds destination (owner, 2026-11-30; SPEC-24 section 2.2): the rail and the pages Builds, Talent trees,
+    # Equipment and Stats (Guides is school, above)
+    "build", "park", "apparel", "analytics",
 ]
 # Also drawn filled (ui-style section 9.10: the chosen view, the switch that is on, the chosen filter): the rail's
 # destinations, the icons of the view tabs, the heart, the dot, the three roles and the icons of the Groups pages
@@ -151,6 +154,8 @@ FILLED = [
     "forum", "hub", "heart_broken",
     # the ranks of the bank's requesters (owner, 2026-11-30)
     "eco", "back_hand", "savings", "money_bag",
+    # the Builds destination
+    "build", "park", "apparel", "analytics",
 ]
 # What the code calls an icon -> the glyph that draws it (mirrored in UI/Assets.lua). A glyph's own name works too.
 NAMES = {

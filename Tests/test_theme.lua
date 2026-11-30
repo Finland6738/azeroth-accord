@@ -637,11 +637,11 @@ describe("assets table", function()
 		eq(A.NebulaLogo(Th().IsDark()), A.logos.nebula_light)
 	end)
 
-	it("icon coordinates follow the atlas: 21 cells of 48 in a row of 1024, 10 rows in 512", function()
+	it("icon coordinates follow the atlas: 21 cells of 48 in a row of 1024, 21 rows in 1024", function()
 		local A = AzerothAccord.Assets
 		truthy(A.textures.icons.path:find("symbols.tga", 1, true))
-		eq(A.textures.icons.w, 1024); eq(A.textures.icons.h, 512); eq(A.textures.icons.cell, 48)
-		local sx, sy = 48 / 1024, 48 / 512
+		eq(A.textures.icons.w, 1024); eq(A.textures.icons.h, 1024); eq(A.textures.icons.cell, 48)
+		local sx, sy = 48 / 1024, 48 / 1024
 		deepEq({ A.IconCoords("chevron") }, { 0, sx, 0, sy })
 		local l, r, t, b = A.IconCoords("check")
 		near(l, sx, 1e-9); near(r, 2 * sx, 1e-9); near(t, 0, 1e-9); near(b, sy, 1e-9)
@@ -653,9 +653,9 @@ describe("assets table", function()
 		isNil(A.IconCoords(nil))
 	end)
 
-	it("holds 131 outlined and 79 filled distinct glyphs that fit the atlas, filled after outlined", function()
+	it("holds 135 outlined and 83 filled distinct glyphs that fit the atlas, filled after outlined", function()
 		local A = AzerothAccord.Assets
-		eq(#A.glyphs, 131); eq(#A.filledGlyphs, 79)
+		eq(#A.glyphs, 135); eq(#A.filledGlyphs, 83)
 		local outlined = {}
 		for _, g in ipairs(A.glyphs) do falsy(outlined[g], "duplicate " .. g); outlined[g] = true end
 		local seen = {}
@@ -678,9 +678,9 @@ describe("assets table", function()
 		end
 		for _, g in ipairs(A.glyphs) do cell(g) end
 		for _, g in ipairs(A.filledGlyphs) do cell(g, true) end
-		eq(n, 210)
-		local l, _, t = A.IconCoords("home", true)   -- the first filled one: cell 132
-		near(l, 5 * 48 / 1024, 1e-9); near(t, 6 * 48 / 512, 1e-9)
+		eq(n, 218)
+		local l, _, t = A.IconCoords("home", true)   -- the first filled one: cell 136
+		near(l, 9 * 48 / 1024, 1e-9); near(t, 6 * 48 / 1024, 1e-9)
 	end)
 
 	it("every name the code used before keeps working and points at a glyph of the atlas", function()
@@ -752,8 +752,8 @@ describe("assets table", function()
 
 	it("writes an icon inside a text with the pixels of its cell, 14 high unless told", function()
 		local A = AzerothAccord.Assets
-		eq(A.IconText("check"), "|T" .. A.textures.icons.path .. ":14:14:0:0:1024:512:48:96:0:48|t")
-		contains(A.IconText("home", 20), ":20:20:0:0:1024:512:")
+		eq(A.IconText("check"), "|T" .. A.textures.icons.path .. ":14:14:0:0:1024:1024:48:96:0:48|t")
+		contains(A.IconText("home", 20), ":20:20:0:0:1024:1024:")
 		eq(A.IconText("nothing"), "")
 	end)
 end)

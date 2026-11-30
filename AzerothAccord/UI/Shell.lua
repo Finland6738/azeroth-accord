@@ -58,6 +58,9 @@ Shell.DESTINATIONS = {
 	{ id = "professions", icon = "construction", label = L["NAV_PROFESSIONS"] },
 	{ id = "economy", icon = "account_balance", label = L["NAV_ECONOMY"] },
 	{ id = "community", icon = "celebration", label = L["NAV_COMMUNITY"] },
+	-- the tenth, the owner's (2026-11-30; SPEC-24 §2.2), behind the switch `buildkit`; opens on Talent trees until the
+	-- Builds overview (M18.13) has content
+	{ id = "build", icon = "build", label = L["NAV_BUILD"], start = "talents" },
 	{ id = "officers", icon = "shield_person", label = L["NAV_OFFICERS"] },
 	{ id = "settings", icon = "settings", label = L["NAV_SETTINGS"], bottom = true },
 }
@@ -72,6 +75,7 @@ Shell.VIEW_DEST = {
 	bank = "economy", market = "economy", goals = "economy",
 	handbook = "community", polls = "community", kudos = "community", rares = "community", legacy = "community",
 	bingo = "community", quiz = "community", santa = "community", builds = "community",
+	build = "build", talents = "build", gear = "build", stats = "build", guides = "build",
 	officers = "officers",
 	settings = "settings",
 }
@@ -89,7 +93,8 @@ Shell.PAGE_HELP = {
 	levelling = "PAGEHELP_LEVELLING", bank = "PAGEHELP_BANK", market = "PAGEHELP_MARKET", goals = "PAGEHELP_GOALS",
 	handbook = "PAGEHELP_HANDBOOK", builds = "PAGEHELP_BUILDS", polls = "PAGEHELP_POLLS", kudos = "PAGEHELP_KUDOS",
 	legacy = "PAGEHELP_LEGACY", bingo = "PAGEHELP_BINGO", quiz = "PAGEHELP_QUIZ", santa = "PAGEHELP_SANTA",
-	rares = "PAGEHELP_RARES", ["officers:inactive"] = "PAGEHELP_OFF_INACTIVE",
+	rares = "PAGEHELP_RARES", build = "PAGEHELP_BK_BUILDS", talents = "PAGEHELP_BK_TALENTS",
+	gear = "PAGEHELP_BK_GEAR", stats = "PAGEHELP_BK_STATS", guides = "PAGEHELP_BK_GUIDES", ["officers:inactive"] = "PAGEHELP_OFF_INACTIVE",
 	["officers:queue"] = "PAGEHELP_OFF_QUEUE", ["officers:timeline"] = "PAGEHELP_OFF_TIMELINE",
 	["officers:trials"] = "PAGEHELP_OFF_TRIALS", ["settings:settings"] = "PAGEHELP_SET_GENERAL",
 	["settings:share"] = "PAGEHELP_SET_SHARE", ["settings:community"] = "PAGEHELP_SET_COMMUNITY",
@@ -109,11 +114,15 @@ Shell.PAGE_ICONS = {
 	bank = "account_balance", market = "storefront", goals = "flag",
 	handbook = "menu_book", builds = "account_tree", polls = "ballot", kudos = "volunteer_activism", legacy = "crown",
 	bingo = "grid_view", quiz = "quiz", santa = "redeem", rares = "visibility",
+	build = "build", talents = "park", gear = "apparel", stats = "analytics", guides = "school",
 	["officers:inactive"] = "person_off", ["officers:queue"] = "pending_actions", ["officers:timeline"] = "timeline",
 	["officers:trials"] = "hourglass_top",
 	["settings:settings"] = "tune", ["settings:share"] = "share", ["settings:community"] = "celebration",
 	["settings:info"] = "info",
 }
+
+-- Keys of before that open a page which moved (SPEC-24 §2.1): used when the old view does not show and the new one does.
+Shell.ALIASES = { builds = "talents", ["community:builds"] = "talents" }
 
 Shell.views = {}        -- id -> { id, label, order, dest, build(frame), frame, search, onSearch(text), badge(), pages... }
 Shell.pageOf = {}       -- view id -> the page shown last of a view with pages
@@ -648,7 +657,7 @@ end
 -- The view to show when none is chosen: the one remembered (char.ui.lastView: a view id, or "id:page" since M13.7),
 -- else the first page of the first destination.
 function Shell:DefaultKey()
-	local last = ns.Config and ns.Config:Get("char.ui.lastView")
+	local last = self:Resolve(ns.Config and ns.Config:Get("char.ui.lastView"))
 	local id, page = Shell.SplitKey(last)
 	if id and Shell.Visible(self.views[id]) then
 		if page and hasPage(self.views[id], page) then self.pageOf[id] = page end
@@ -762,9 +771,21 @@ function Shell:ShowSelected()
 	self:UpdateSearch()
 end
 
+-- The key to open for `key`: its alias (Shell.ALIASES) while the view of `key` does not show and the alias's does.
+function Shell:Resolve(key)
+	local alias = type(key) == "string" and Shell.ALIASES[key] or nil
+	if not alias then return key end
+	local id = Shell.SplitKey(key)
+	if Shell.Visible(self.views[id]) then return key end
+	local to = Shell.SplitKey(alias)
+	if Shell.Visible(self.views[to]) then return alias end
+	return key
+end
+
 -- Selects `key`: a view id, or "id:page" for a page of a view with pages. `retry` is true for a click on a tab or on the
 -- rail: a view whose build failed is then built afresh.
 function Shell:Select(key, retry)
+	key = self:Resolve(key)
 	local id, page = Shell.SplitKey(key)
 	local view = id and self.views[id]
 	if not Shell.Visible(view) then return false end
@@ -786,7 +807,7 @@ end
 function Shell:SelectDest(dest, retry)
 	local list = self:PageList(dest)
 	if #list == 0 then return false end
-	local last = self.destLast[dest]
+	local last = self.destLast[dest] or (DEST[dest] and DEST[dest].start)
 	for _, p in ipairs(list) do
 		if p.key == last then return self:Select(last, retry) end
 	end
@@ -905,6 +926,7 @@ function Shell:OpenView(key)
 		if ns.addon then ns.addon:Print(L["NOT_IN_GUILD"]) end
 		return false
 	end
+	key = self:Resolve(key)
 	local id, page = Shell.SplitKey(key)
 	if not Shell.Visible(self.views[id]) then
 		if ns.addon then ns.addon:Print(L["COMING_SOON"]) end

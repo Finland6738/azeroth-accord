@@ -179,3 +179,34 @@ describe("every view follows ui-style §9", function()
 		eq(#Mock.errors, 0)
 	end)
 end)
+
+describe("the Builds destination follows ui-style §9 (M18.8, SPEC-24 §13)", function()
+	before_boot(function(M)
+		M.features = { actions = true, community = true, buildkit = true }
+	end)
+
+	it("each of its five pages, in the three themes", function()
+		Mock.Slash("/accord demo")
+		Mock.Advance(2)
+		local seen = newSeen()
+		for _, theme in ipairs({ "nebula", "aurora", "accord" }) do
+			A().Theme.Apply(theme)
+			for _, page in ipairs(A().BuildsShell.PAGES) do
+				truthy(A().Shell:OpenView(page.id), page.id .. " opens")
+				Mock.Advance(2)
+				isNil(A().Shell.views[page.id].failed, page.id)
+				check(A().Shell.views[page.id].frame, theme .. "/" .. page.id, seen)
+			end
+			-- the talent trees of each demo build of the player's class
+			A().Shell:OpenView("talents")
+			Mock.Advance(2)
+			local f = A().Shell.views.talents.frame
+			for _, rec in ipairs(A().TalentsView.list or {}) do
+				A().TalentsView:Choose(rec.id)
+				check(f, theme .. "/talents " .. rec.id, seen)
+			end
+		end
+		truthy(seen.buttons > 5 and seen.chips > 10, "the pages were walked")
+		eq(#Mock.errors, 0)
+	end)
+end)
