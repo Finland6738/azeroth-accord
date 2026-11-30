@@ -59,7 +59,7 @@ Assets.glyphs = {
 	"history", "how_to_vote", "account_tree", "person_check",
 	"handyman", "gavel", "storefront", "ballot", "grid_view", "quiz", "redeem",
 	"person_search", "location_on", "calendar_add_on", "save", "file_export", "upload_file", "select_all",
-	"share", "chat", "person_add", "event_available", "help", "event_busy", "done_all", "playlist_add",
+	"share", "chat", "person_add", "event_available", "help", "event_busy", "done_all",
 	"delete_sweep", "manage_search", "open_in_new", "close_fullscreen", "checklist", "list", "school",
 	"extension", "emoji_events", "add_circle", "explore", "list_alt", "shopping_cart", "trending_up",
 	"volunteer_activism", "person_off", "pending_actions", "timeline", "hourglass_top", "tune", "sensors",
@@ -68,7 +68,8 @@ Assets.glyphs = {
 	"group_eye", "group_remove", "person_cancel",
 	"bug_report",
 	"notifications_off",
-	"kid_star", "military_tech", "workspace_premium", "heart_broken" }
+	"kid_star", "military_tech", "workspace_premium", "heart_broken",
+	"add_shopping_cart", "remove_shopping_cart", "shopping_cart_off" }
 -- ...then the filled ones, for the icons that show an active state (ui-style.md §9.10).
 Assets.filledGlyphs = {
 	"home", "groups", "swords", "group_add", "construction", "account_balance", "celebration", "shield_person",
@@ -205,7 +206,10 @@ Assets.ACTIONS = {
 	{ "check", "OPS_MARK_DONE SANTA_MARK TRI_PASSED SEASON_SAVE" },
 	{ "done_all", "NOTICE_MARK_ALL NEWS_MARK_ALL HANDBOOK_MARK_ALL" },
 	{ "delete_sweep", "NOTICE_CLEAR" },
-	{ "playlist_add", "LVL_ADD_STEP LVL_ADD_ROUTE" },
+	-- the shopping list: add to it, take out of it, empty it (owner, 2026-11-30)
+	{ "add_shopping_cart", "SHOP_ADD_TO_LIST SHOP_ADD LVL_ADD_STEP LVL_ADD_ROUTE" },
+	{ "remove_shopping_cart", "SHOP_REMOVE" },
+	{ "shopping_cart_off", "SHOP_CLEAR" },
 	{ "handyman", "ORD_MAKE ORD_PLACE BRD_HELP" },
 	-- the filter chips: with an icon a chip shows no check, the filled icon and the fill say it is on
 	{ "sensors", "FILTER_ONLINE CR_ONLINE_ONLY" },

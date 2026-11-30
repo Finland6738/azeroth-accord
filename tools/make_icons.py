@@ -75,7 +75,7 @@ GLYPHS = [
     # the usability and accessibility pass (2026-11-30): the rail and the rallies, the buttons, the page tabs, the
     # filter chips, the states, the card titles and the size setting
     "person_search", "location_on", "calendar_add_on", "save", "file_export", "upload_file", "select_all",
-    "share", "chat", "person_add", "event_available", "help", "event_busy", "done_all", "playlist_add",
+    "share", "chat", "person_add", "event_available", "help", "event_busy", "done_all",
     "delete_sweep", "manage_search", "open_in_new", "close_fullscreen", "checklist", "list", "school",
     "extension", "emoji_events", "add_circle", "explore", "list_alt", "shopping_cart", "trending_up",
     "volunteer_activism", "person_off", "pending_actions", "timeline", "hourglass_top", "tune", "sensors",
@@ -89,6 +89,8 @@ GLYPHS = [
     "notifications_off",
     # the badges of the likes (owner, 2026-11-30); the trophy and the crown are above
     "kid_star", "military_tech", "workspace_premium", "heart_broken",
+    # the shopping list (owner, 2026-11-30): add to it, take out of it, empty it
+    "add_shopping_cart", "remove_shopping_cart", "shopping_cart_off",
 ]
 # Also drawn filled (ui-style section 9.10: the chosen view, the switch that is on, the chosen filter): the rail's
 # destinations, the icons of the view tabs, the heart, the dot, the three roles and the icons of the Groups pages

@@ -326,7 +326,7 @@ local function build(self, f)
 			render = function(cell, d) View.RenderDetail(cell, d) end },
 		{ id = "note", title = L["RV_COL_STATUS"], width = 140, align = "RIGHT", value = View.NoteKey,
 			render = function(cell, d) View.RenderNote(cell, d) end },
-		{ id = "action", title = "", width = 116, sortable = false, render = function(cell) cell:SetText("") end },
+		{ id = "action", title = "", width = 148, sortable = false, render = function(cell) cell:SetText("") end },
 	}
 	local t = Widgets.DataTable(f, columns, {
 		rowHeight = View.ROW_HEIGHT, pool = View.POOL, maxPool = 80, memory = "professions.recipes",
@@ -475,7 +475,8 @@ function View.SetupRow(row)
 	row.request:Hide()
 	Widgets.Tooltip.Attach(row.request, function(b) return View.RequestTip(b:GetParent().data) end, "TOP")
 	-- "Add to list" on a recipe of the catalogue (M13.4, switch "econ"): one craft more in the shopping list
-	row.add = Widgets.Button(row, { text = L["SHOP_ADD_TO_LIST"], style = "tonal", width = 104, height = Widgets.HEIGHT.small,
+	row.add = Widgets.Button(row, { icon = ns.Assets.ActionIcon("SHOP_ADD_TO_LIST"), text = L["SHOP_ADD_TO_LIST"], style = "tonal",
+		width = 104, height = Widgets.HEIGHT.small,
 		onClick = function(b)
 			local d = b:GetParent().data
 			if d and ns.ShoppingView then ns.ShoppingView:Add(d.id, 1, View.cat.skillLine) end

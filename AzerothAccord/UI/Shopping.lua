@@ -371,7 +371,7 @@ local function recipeColumns()
 		col("n", "SHOP_COL_TIMES", { width = 150, mono = true, value = function(d) return d.n end, text = function(d)
 			return d.made and d.made > 1 and L["SHOP_TIMES_PIECES"]:format(d.n, d.n * d.made) or L["SHOP_TIMES"]:format(d.n)
 		end }),
-		col("action", nil, { width = 196, render = function(cell) cell:SetText("") end }),
+		col("action", nil, { width = 240, render = function(cell) cell:SetText("") end }),
 	}
 end
 
@@ -409,8 +409,8 @@ local function setIcon(row, d, t)
 	if d.icon then row.icon:SetTexture(d.icon) row.icon:Show() else row.icon:Hide() end
 end
 
-local function smallButton(row, text, style, width, onClick)
-	local b = Widgets.Button(row, { text = text, style = style, width = width, height = Widgets.HEIGHT.small,
+local function smallButton(row, text, style, width, onClick, icon)
+	local b = Widgets.Button(row, { text = text, icon = icon, style = style, width = width, height = Widgets.HEIGHT.small,
 		onClick = function(btn) local d = btn:GetParent().data if d then onClick(d) end end })
 	b:SetFrameLevel((row:GetFrameLevel() or 1) + 2)
 	return b
@@ -419,7 +419,8 @@ end
 local function recipeSetup(row)
 	row.icon = row:CreateTexture(nil, "ARTWORK")
 	row.icon:SetSize(View.ICON, View.ICON)
-	row.remove = smallButton(row, L["SHOP_REMOVE"], "text", 84, function(d) S():Remove(d.recipe) end)
+	row.remove = smallButton(row, L["SHOP_REMOVE"], "text", 84, function(d) S():Remove(d.recipe) end,
+		ns.Assets.ActionIcon("SHOP_REMOVE"))
 	row.remove:SetPoint("RIGHT", row, "RIGHT", -8, 0)
 	row.plus = smallButton(row, "+", "text", 40, function(d) S():Set(d.recipe, min(d.n + 1, S().QTY_MAX)) end)
 	row.plus:SetPoint("RIGHT", row.remove, "LEFT", -4, 0)
@@ -494,7 +495,7 @@ function View:Build(f)
 	f.recipe:SetPoint("LEFT", f.profession, "RIGHT", 8, 0)
 	f.count = Widgets.EditBox(f, { width = 64, dense = true, maxLetters = 3, placeholder = "1" })
 	f.count:SetPoint("LEFT", f.recipe, "RIGHT", 8, 0)
-	f.add = Widgets.Button(f, { text = L["SHOP_ADD"], style = "tonal", dense = true, width = 96, onClick = function()
+	f.add = Widgets.Button(f, { icon = ns.Assets.ActionIcon("SHOP_ADD"), text = L["SHOP_ADD"], style = "tonal", dense = true, width = 96, onClick = function()
 		local id = f.recipe:Selected()
 		if not id then return setStatus(L["SHOP_ERR_PICK"], "err") end
 		local n = f.count:GetText()
@@ -502,7 +503,7 @@ function View:Build(f)
 		if View:Add(id, n, f.profession:Selected()) then f.count:SetText("") end
 	end })
 	f.add:SetPoint("LEFT", f.count, "RIGHT", 8, 0)
-	f.clear = Widgets.Button(f, { text = L["SHOP_CLEAR"], style = "text", dense = true, width = 96, onClick = function()
+	f.clear = Widgets.Button(f, { icon = ns.Assets.ActionIcon("SHOP_CLEAR"), text = L["SHOP_CLEAR"], style = "text", dense = true, width = 96, onClick = function()
 		View:ConfirmClear()
 	end })
 	f.clear:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -48)
@@ -570,7 +571,7 @@ function View:ConfirmClear()
 		d.body:SetPoint("RIGHT", d.card, "RIGHT", -Widgets.DIALOG.pad, 0)
 		d.body:SetText(L["SHOP_CLEAR_ASK"])
 		d.cancel = Widgets.Button(d.card, { text = L["SHOP_CANCEL"], style = "text", dense = true, onClick = function() d:Close() end })
-		d.ok = Widgets.Button(d.card, { text = L["SHOP_CLEAR"], style = "filled", dense = true, width = 120, onClick = function()
+		d.ok = Widgets.Button(d.card, { icon = ns.Assets.ActionIcon("SHOP_CLEAR"), text = L["SHOP_CLEAR"], style = "filled", dense = true, width = 120, onClick = function()
 			d:Close()
 			S():Clear()
 		end })
