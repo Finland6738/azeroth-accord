@@ -24,6 +24,8 @@ One file per milestone; each file lists the **development steps** of that milest
 | **M17** | [M17-professions.md](M17-professions.md) | Professions assistant: a 1–300 route computed by Accord, owned/needed materials, a tracker with Create; gathering and Forever skills | 7 | final check |
 | **M18** | [M18-group-finder.md](M18-group-finder.md) | Guild group finder like the game's: groups list and detail, role slots with level ranges and recommended classes, three-step create; v1.0.0 | 7 | final check and full release check |
 | **M19** | [M19-personal.md](M19-personal.md) | Personal: all the account's characters in one place, search and item tooltips, cooldowns, mail, lockouts and resets, reputations, currencies, quests; item level shared; v1.1.0 | 7 | final check |
+| **M20** | [M20-guild-discovery.md](M20-guild-discovery.md) | Guild discovery for players without a guild: right-click a player, the guild's public profile, Discover and Discovered guilds; v1.2.0 | 6 | final check |
+| **M21** | [M21-guild-applications.md](M21-guild-applications.md) | Guild applications: one with a message per player and guild, the officers' table with Whisper, Invite, Reply; v1.3.0 | 4 | final check |
 | — | [V2-backlog.md](V2-backlog.md) | Where the first ideas went, what is not planned, what stays out | — | — |
 
 **Releases.** The first is `v0.8.0` (2026-11-25), covering M1 to M8, tagged before the in-game checks by the owner's decision; `v0.1.0` to `v0.7.0` are not tagged. From M9 on, `v0.<N>.0` follows each completed milestone, with the unfinished pieces of later ones hidden ([RELEASING](../RELEASING.md)). M10 is complete in code (its switch is on since M10.10, in-game check pending); M11 is complete in code (its switch `raid` is on since M11.8, in-game check pending); M12 is complete in code (its switch `recruit` is on since M12.9, in-game check pending); M13 is complete in code (its switch `econ` is on since M13.11; the auctions of M13.10, switch `auctions`, came after M14, in `v0.15.0`; in-game check pending); M14 is complete in code (its switch `bulletin` is on since M14.6, in-game check pending); M15 is complete in code (its switch `community` is on since M15.8, in-game check pending); M16 is complete in code (its switch `quests` is on since M16.6, in-game check pending).
@@ -34,7 +36,7 @@ One file per milestone; each file lists the **development steps** of that milest
 flowchart LR
   M0[M0 Spike] --> M1[M1 Foundations] --> M2[M2 Roster] --> M3[M3 Professions] --> M4[M4 Reputation] --> M5[M5 Guild bank] --> M6[M6 Release]
   M6 --> M7[M7 Data trust] --> M8[M8 Officer tools] --> M9[M9 Action Center] --> M10[M10 Calendar and raids] --> M11[M11 Loot and handbook]
-  M11 --> M12[M12 Recruitment] --> M13[M13 Economy] --> M14[M14 Board and polls] --> M15[M15 Community] --> M16[M16 Quests] --> M17[M17 Professions] --> M18[M18 Group finder] --> V1[v1.0.0] --> M19[M19 Personal]
+  M11 --> M12[M12 Recruitment] --> M13[M13 Economy] --> M14[M14 Board and polls] --> M15[M15 Community] --> M16[M16 Quests] --> M17[M17 Professions] --> M18[M18 Group finder] --> V1[v1.0.0] --> M19[M19 Personal] --> M20[M20 Guild discovery] --> M21[M21 Applications]
 ```
 
 Every milestone ends with its in-game check and its version, `v0.N.0`; fixes raise the last number; `v1.0.0` follows M18 ([ADR 0020](../adr/0020-one-version-per-milestone.md)). Each milestone from M7 on opens with a step that writes its specification in `docs/specs/` (SPEC-11 to SPEC-22), in Italian, before any code.

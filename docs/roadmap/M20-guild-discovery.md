@@ -1,0 +1,98 @@
+# M20 — Guild discovery for players without a guild
+
+**Goal:** a player without a guild can **discover** a guild from a player who belongs to it. They right-click that player, and if the player's guild uses Accord, a side panel shows the guild's **public profile**. The GM and officers choose, in Accord, what the profile shows. The player keeps a list of the guilds they discovered.
+
+The owner asked for it on 2026-11-30 and answered the design questions the same day (below). It reuses the owner's earlier addon **Azeroth Guild Finder** (`../azeroth-guild-finder`, GPL-3.0, same owner, [ADR 0018](../adr/0018-reuse-azeroth-guild-finder-foundations.md)): its listing, editor, emblems, statistics and guild page are taken over and restyled in Accord's look ([ui-style §9](../specs/ui-style.md#9-le-regole-di-material-3-adr-0027)). The old repository stays as history. M20 comes after M19, so it ships as `v1.2.0`. The applications follow in [M21](M21-guild-applications.md).
+
+**Switched off until complete.** Everything of M20 ships behind a new switch `discovery` in `AzerothAccord/Core/Features.lua`, which the last step turns on.
+
+**Exit criterion:** in game, a character without a guild right-clicks a member of a guild that uses Accord. A side panel opens with the profile the officers chose, and nothing else of the guild is shown. The guild is then listed under *Discovered guilds*. Right-clicking a player whose guild has no Accord shows what the game gives and says that the guild does not use Accord.
+
+## Owner's decisions (2026-11-30)
+
+1. **The privacy rule stays.** "No data leaves the guild" ([ADR 0001](../adr/0001-client-only-addon-guild-only-data.md), [SPEC-00 §3](../specs/SPEC-00-vision-scope.md)) remains valid for everything Accord has today. M20 adds **new tabs of public information**, ported from Guild Finder; only what those tabs hold is public. Roster, notes, bank, likes and every other set stay private. A new ADR records this narrow exception.
+2. **Only on request.** No public channel and no shared catalog of every guild: the profile is asked for by right-clicking a player and travels by addon whisper between the two clients. Guild Finder's hidden-channel catalog (`Net/Channel.lua`, `Data/Catalog.lua`, `Net/Sync.lua`) is **not** ported; OneForAll's public channel was refused by the server and then switched off once many players joined.
+3. **Two tabs for the player without a guild:**
+   - **Discover**, the guild of the player they asked about;
+   - **Discovered guilds**, the guilds they asked about before, kept on their computer.
+4. **No direct whisper from the profile.** The player looking for a guild cannot whisper the guild's members from the profile. Contact goes through the application of M21, and the officers answer.
+5. **Take everything useful from Guild Finder's sources**, rewrite the graphics in Accord's style, and leave the old repository as history.
+6. **User friendly first.** Each new view gets an accessibility review: contrast, font size, keyboard, tooltips, small screens, clear empty states.
+
+## M20.1 — Specification
+- Branch: `step/m20-1-spec`
+- Scope:
+  - write a new SPEC-23 ("Scoperta delle gilde"), in Italian, covering:
+    - the public profile: its fields, each one switched on or off by the officers, and its size;
+    - who writes it (GM and officers, as the handbook);
+    - the request (`GPROF`) and its answer by whisper, with rate limits per sender and per target;
+    - what is shown when the target has no Accord (the game's guild name and `GetInspectGuildInfo` counts);
+    - the right-click entry: `Menu.ModifyMenu` on the unit menus, [verify] on Forever because the dump has no `Menu` table, with fallbacks (`/accord guild <name>`, a button while a player is targeted);
+    - the guild-less home and its two tabs;
+    - what is never sent (roster, notes, names of members);
+    - the traffic;
+    - the accessibility rules of the new views;
+  - write an ADR for the public-profile exception: only the public tabs leave the guild, only on request, only by whisper;
+  - an inventory of the Guild Finder modules to port:
+    - listing model and validation;
+    - the editor steps;
+    - emblems and tabard parts;
+    - 7-day statistics;
+    - the guild page;
+    - filters reused for *Discovered guilds*;
+  - and those not to port (channel, catalog, catalog sync, seed);
+  - new SPEC-10 questions for what is still open, each with a proposed answer.
+- Done when:
+  - [ ] SPEC-23 and the ADR are linked from their indexes; `tools/check_docs.py` passes.
+
+## M20.2 — Public profile data
+- Branch: `step/m20-2-profile-data`
+- Spec: SPEC-23
+- Scope:
+  - the `gprofile` set, written by the GM and officers (authority as the handbook) and synced **inside the guild** with a summary kind of its own (never `"extra"`);
+  - the fields ported from Guild Finder's listing: description, language, commitment, activities, schedule, classes and roles wanted, requirements, Discord, emblem;
+  - a public on/off for each part, and the 7-day statistics as an option;
+  - validation as Guild Finder's (no formatting codes, size limits).
+- Done when:
+  - [ ] A member cannot write the profile; a switched-off part is never in the public answer.
+
+## M20.3 — Profile editor for officers
+- Branch: `step/m20-3-profile-editor`
+- Spec: SPEC-23; ui-style §9
+- Scope:
+  - in Accord's Officers destination, the public-profile pages ported from Guild Finder's editor and restyled;
+  - the emblem from the tabard, or designed;
+  - a **live preview** of exactly what a player outside the guild will see;
+  - an accessibility review of the pages.
+- Done when:
+  - [ ] The preview matches the answer a test outsider receives, field by field.
+
+## M20.4 — The discovery request
+- Branch: `step/m20-4-request`
+- Spec: SPEC-23
+- Scope:
+  - the right-click entry *Discover guild* on player menus (game world, chat, target), with the fallbacks of SPEC-23;
+  - the `GPROF` whisper request and its answer from any online member running Accord, with rate limits;
+  - a target without Accord: the game's guild information and "this guild does not use Accord";
+  - no member names or private data in any answer.
+- Done when:
+  - [ ] An outsider receives only the public parts; a flood of requests is refused; a target without Accord shows the game's information.
+
+## M20.5 — Guild-less home: Discover and Discovered guilds
+- Branch: `step/m20-5-guildless-home`
+- Spec: SPEC-23; ui-style §9
+- Scope:
+  - Accord without a guild: a home with the two tabs **Discover** (the side panel of the last request, ported from Guild Finder's guild page, with requirements checked against the character) and **Discovered guilds** (a sortable list kept on this computer, with filters from Guild Finder's filter model);
+  - no whisper buttons to guild members;
+  - an accessibility review.
+- Done when:
+  - [ ] A discovered guild stays listed after a reload; the panel never offers to whisper a member.
+
+## M20.6 — In-game check and `v1.2.0`
+- Branch: `step/m20-6-release`
+- Scope:
+  - `docs/checklists/M20.md`, and the switch `discovery` turned on;
+  - the wiki and both READMEs up to date.
+- Done when:
+  - [ ] The checklist exists.
+  - [ ] The in-game checks pass and the owner tags `v1.2.0`.

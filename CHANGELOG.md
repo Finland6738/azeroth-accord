@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Documentation
+
+- **M20 Guild discovery and M21 Guild applications** (owner, 2026-11-30): two new milestones after M19. A player without a guild right-clicks a player to see their guild's public profile, which the officers choose. The player keeps a list of discovered guilds, and applies with a message: one application per player and guild. The officers see the applications in a table with Whisper, Invite and a ready-made Reply. Only the new public tabs leave the guild: everything else stays private, and there is no public channel. The listing, editor, emblems, statistics and applications of Azeroth Guild Finder are ported and restyled ([docs/roadmap/M20-guild-discovery.md](docs/roadmap/M20-guild-discovery.md), [docs/roadmap/M21-guild-applications.md](docs/roadmap/M21-guild-applications.md)).
+
 ### Changed
 
 - Group finder: **simpler filters with icons** (owner, 2026-11-29). **Not checked in the real game.**
