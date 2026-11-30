@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (sync)
+
+- **A lost record is asked for again.** Two records of one author written in the same second travel in two messages; when one was lost, nobody asked for it, and the player who missed it waited for their own next periodic hello (15–20 minutes). Now whoever hears the author (or the author's account) tell the same time with different contents asks for the records ([SPEC-02 §4](docs/specs/SPEC-02-network-protocol.md#4-sincronizzazione)). Measured in the simulator over four random seeds: 5.6–8.0 KB per login (before 6.0–9.7, limit 8), all in step within 18 minutes after the last login (before up to 30).
+- **Traffic limits raised by the owner** ([SPEC-10 Q122](docs/specs/SPEC-10-risks-open-questions.md)), because the repair sends more: churn average 450 → 500 B/min; first exchange of the handbook 550 → 620 on average and 2560 → 3072 for the busiest client; of the availability maps 550 → 620; of the mentor offers 600 → 650 and 2816 → 3072 for the busiest client. Not measured in the real game.
+
 ### Fixed (tests)
 
 - `test_locales` lists the three strings that are the same in English and Italian on purpose (*BattleTag*, *Discord*, the level figures of the Levelling menu).

@@ -272,6 +272,8 @@ Stima per la gilda di 50 client di [SPEC-02 §4](SPEC-02-network-protocol.md#4-s
 
 **Misurato in M12.5** (`Tests/test_mentors.lua`, `recruit` acceso, lo scenario di M10.8: 50 client, 45 minuti, un account su dieci che entra nell'elenco dei mentori e ne esce, cioè dieci scritture, molte più delle poche a settimana attese). A gilda allineata: media **318 B/min** (324 senza mentori), il più carico 774 B/min, dentro i limiti. Al primo scambio delle mappe: media **560 B/min** (530 senza), il più carico 2667 (2353); sui semi 42–45 media 543–583 B/min, il più carico fino a 2667. La riduzione prevista (il riepilogo a parte) è applicata e abbassa il picco del più carico (da 3353 a 2667) ma non la media: supera di poco i 550 B/min accettati per il primo scambio con Q26. Il proprietario ha accettato per questo scenario fino a **600 B/min** di media e **2816 B/min** per il client più carico (2026-11-26, [SPEC-10 Q39](SPEC-10-risks-open-questions.md)), e il test li fa rispettare; il resto dei limiti non cambia. M12.3 misura le prove nel simulatore degli ufficiali di M8.2 (`Tests/test_sync_sim.lua`): nessun record su `GUILD` né in whisper a un membro, e il traffico degli insiemi degli ufficiali sotto i 150 B/min per ufficiale di SPEC-12 §1.5.
 
+**Dal 2026-11-30** ([SPEC-10 Q122](SPEC-10-risks-open-questions.md)) i tetti di questo primo scambio sono **650 B/min** di media e **3072 B/min** per il client più carico (misurati 603 e 2824).
+
 ## 8. *What I share*, diagnostica, demo, backup
 
 - **What I share** ([SPEC-11 §5](SPEC-11-data-trust.md#5-pannello-cosa-condivido-m76)), con `ShareModel.Add` e `def.feature = "recruit"`:

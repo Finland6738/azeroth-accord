@@ -152,6 +152,8 @@ Il limite di [SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condi
 
 **Misurato in M11.2** (`Tests/test_handbook.lua`, 50 client, 45 minuti di ingressi e uscite, metà gilda mai entrata, le mappe della disponibilità al primo scambio, il manuale massimo di 20 pagine da 1600 byte scritto da un ufficiale all'inizio): senza attesa il manuale lasciava la media a 529 B/min ma portava il client più carico (lo scrittore, che risponde alle richieste) da 2353 a circa 2940 B/min. Con l'attesa di 10 minuti (`Sync.HB_REQ_AFTER = 600`, quindi applicata) la media è **531 B/min** (530 senza il manuale) e il client più carico **1842 B/min**: dentro il limite di SPEC-10 Q26. Il testo del simulatore si comprime meglio dell'italiano vero (circa il 65% di §3.6): in gioco i byte delle pagine saranno di più, da guardare nella prova di M11.8.
 
+**Dal 2026-11-30** ([SPEC-10 Q122](SPEC-10-risks-open-questions.md)) il limite in questo primo scambio è **620 B/min** di media e **3072 B/min** per il client più carico (con le funzioni di M12–M18 la stessa misura senza il manuale era salita a 543) e la media a gilda in movimento è al massimo 500.
+
 ## 4. Il formato del testo (M11.3)
 
 Un testo semplice, scritto a mano nell'editor, pensato per essere letto anche nella casella dell'editor così com'è. `Data/HandbookText.lua` lo divide in **blocchi**, riga per riga:

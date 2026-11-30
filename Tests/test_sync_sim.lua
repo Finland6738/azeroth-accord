@@ -129,6 +129,26 @@ describe("the sync between a few clients", function()
 		truthy(sim:client(1):addon().Sync.state.stats.answers <= 2)
 	end)
 
+	it("asks the author for a lost record written in the same second as one that arrived", function()
+		local sim = Sim.new{ clients = 3, seed = 15 }
+		sim:advance(400)   -- everybody has said hello
+		local dropped = false
+		sim:setLoss(function(from, to, entry)
+			if dropped or from.index ~= 1 or to.index ~= 2 or not entry.message:find("|REC|", 1, true) then return false end
+			dropped = true
+			return true
+		end)
+		write(sim:client(1))   -- two records, one time, two RECs
+		sim:advance(10)
+		truthy(dropped)
+		local S, guid = sim:client(2):addon().Store, sim:client(1):guid()
+		local held = (S:Get("accounts", guid) and 1 or 0) + (S:Get("contacts", guid) and 1 or 0)
+		eq(held, 1, "one of the two is lost")
+		truthy(sim:client(1):addon().Sync:SendHello())   -- the author's next HELLO, long before client 2's own
+		sim:advance(30)
+		truthy(converged(sim, all(3)), "client 2 saw that the digest differs and asked")
+	end)
+
 	it("messages held in lockdown go out afterwards and the guild converges", function()
 		local sim = Sim.new{ clients = 3, seed = 17 }
 		sim:client(1):restrict({ lockdown = true })
@@ -280,7 +300,7 @@ describe("50 clients (SPEC-09 §2)", function()
 			limits.flood, limits.quarantined, floodQuarantine, maxDecoded / 1024, limits.oversized, limits.refused))
 		eq(limits.quarantined + floodQuarantine, 0, "no honest client is put in quarantine")
 		-- the traffic budget of SPEC-02 §4
-		truthy(churn.avg.bytesPerMinute <= 450, "churn average " .. churn.avg.bytesPerMinute)   -- with the census on (M9.10, SPEC-10 R14)
+		truthy(churn.avg.bytesPerMinute <= 500, "churn average " .. churn.avg.bytesPerMinute)   -- SPEC-10 Q122
 		truthy(churn.max.bytesPerMinute <= 2048, "churn busiest client " .. churn.max.bytesPerMinute)   -- SPEC-10 R10
 		truthy(perLogin <= 8 * 1024, "bytes per login " .. perLogin)
 		truthy(took <= 25 * 60, "converged within a HELLO period of the last login: " .. took .. " s")

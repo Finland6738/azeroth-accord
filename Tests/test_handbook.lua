@@ -681,13 +681,13 @@ describe("the handbook's traffic", function()
 		return st, holders
 	end
 
-	it("50 clients: the first exchange of the largest handbook stays inside the peak the owner accepted (SPEC-10 Q26)", function()
+	it("50 clients: the first exchange of the largest handbook stays inside the peak the owner accepted (SPEC-10 Q122)", function()
 		local base = churn(false)
 		local st, holders = churn(true)
 		T.log(("handbook, first exchange with the maps: %.0f B/min per client on average (%.0f without the handbook), %.0f at most (%.0f); %d online clients hold all 20 pages"):format(
 			st.avg.bytesPerMinute, base.avg.bytesPerMinute, st.max.bytesPerMinute, base.max.bytesPerMinute, holders))
 		truthy(holders >= 10, "the handbook spread: " .. holders)
-		truthy(st.avg.bytesPerMinute <= 550, "first exchange average " .. st.avg.bytesPerMinute)
-		truthy(st.max.bytesPerMinute <= 2560, "first exchange busiest client " .. st.max.bytesPerMinute)
+		truthy(st.avg.bytesPerMinute <= 620, "first exchange average " .. st.avg.bytesPerMinute)
+		truthy(st.max.bytesPerMinute <= 3072, "first exchange busiest client " .. st.max.bytesPerMinute)
 	end)
 end)

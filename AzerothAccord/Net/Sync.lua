@@ -670,6 +670,15 @@ local function ahead(mine, theirs)
 	return mine.d ~= theirs.d
 end
 
+-- true when `theirs` (a summary entry) may hold something `mine` (a group or nil) lacks: newer, or as new but different.
+-- Two records of one author written in the same second travel apart (one REC per set): when one is lost, the times are
+-- equal and only the digest tells.
+local function newer(theirs, mine)
+	if not mine then return true end
+	if theirs.t ~= mine.t then return theirs.t > mine.t end
+	return theirs.d ~= mine.d
+end
+
 ---------------------------------------------------------------------------------------------------------------------
 -- Sending
 ---------------------------------------------------------------------------------------------------------------------
@@ -874,7 +883,7 @@ local function scheduleReq(sender, theirs, wanted)
 			for _, g in pairs(still) do byKey[g.key] = g end
 			for key in pairs(entry.keys) do
 				local mine, other = byKey[key], entry.theirs[key]
-				if other and (mine == nil or other.t > mine.t) then list[#list + 1] = key end
+				if other and newer(other, mine) then list[#list + 1] = key end
 			end
 			if #list == 0 then return end
 			sort(list)
@@ -911,7 +920,7 @@ local function scheduleGuildReq(set, tag, sender, theirs, wanted)
 			local list = {}
 			for key in pairs(entry.keys) do
 				local mine, other = byKey[key], entry.theirs[key]
-				if other and (mine == nil or other.t > mine.t) then list[#list + 1] = key end
+				if other and newer(other, mine) then list[#list + 1] = key end
 			end
 			if #list == 0 then return end
 			sort(list)
@@ -942,7 +951,9 @@ local function behindOn(theirs, member, groups)
 	for key, entryTheirs in pairs(theirs) do
 		local name = myKeys[key]
 		local mine = name and groups[name]
-		if mine == nil or entryTheirs.t > mine.t then
+		-- as new but different counts only from the author's own account, which cannot be the one that lacks a record
+		-- (anybody else may be: asking it would spend traffic for nothing)
+		if newer(entryTheirs, mine) and (mine == nil or entryTheirs.t > mine.t or S:SameAccount(target, mine.author)) then
 			local canDeliver = senderOfficer or key == Sync.KeyOf(target) or key == Sync.KeyOf(Sync.ExtraName(target))
 				or key == Sync.KeyOf(Sync.HandbookName(target)) or key == Sync.KeyOf(Sync.CatalogueName(target))
 				or key == Sync.KeyOf(Sync.EconName(target)) or key == Sync.KeyOf(Sync.MentorName(target))

@@ -635,13 +635,13 @@ describe("the mentor offers between clients", function()
 
 	-- The same ten changes in 45 minutes while half the guild has never run do not fit the 550 B/min of SPEC-10 Q26:
 	-- over the seeds 42-45 they add 30-77 B/min on average (543-583) and up to 650 B/min to the busiest client. The
-	-- owner accepted up to 600 B/min on average and 2816 for the busiest client in this scenario (SPEC-10 Q39).
-	it("keeps the offers inside the accepted peak while the maps are first exchanged (SPEC-10 Q39)", function()
+	-- owner accepted up to 650 B/min on average and 3072 for the busiest client (SPEC-10 Q122; 600 and 2816 before, Q39).
+	it("keeps the offers inside the accepted peak while the maps are first exchanged (SPEC-10 Q122)", function()
 		local base = churn(false, false)
 		local st, joins = churn(true, false)
 		report("first exchange", st, base)
 		truthy(joins >= 4, "joins " .. joins)
-		truthy(st.avg.bytesPerMinute <= 600, "first exchange average " .. st.avg.bytesPerMinute)
-		truthy(st.max.bytesPerMinute <= 2816, "first exchange busiest client " .. st.max.bytesPerMinute)
+		truthy(st.avg.bytesPerMinute <= 650, "first exchange average " .. st.avg.bytesPerMinute)
+		truthy(st.max.bytesPerMinute <= 3072, "first exchange busiest client " .. st.max.bytesPerMinute)
 	end)
 end)
