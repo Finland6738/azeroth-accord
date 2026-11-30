@@ -2,7 +2,7 @@
 
 **Goal:** Accord's interface speaks **nine languages**: English (the default), Italian, French, German, Spanish, Portuguese, Russian, Korean and Chinese. Accord follows the game client's language and can be set to another one in Settings.
 
-The owner asked for it on 2026-11-30 and answered the design questions the same day (below). M22 comes after M21, so it ships as `v1.4.0`.
+The owner asked for it on 2026-11-30 and answered the design questions the same day (below). M22 comes after M21, so it ships as `v0.22.0`. It is the last planned milestone: its last step also runs the full release check, with the full tests and CI green, and then the owner tags `v1.0.0` (owner, 2026-11-30: "la v1 la facciamo alla fine dopo tutte le milestone").
 
 **What exists today ([ADR 0015](../adr/0015-interface-and-documentation-languages.md)):**
 - every visible string is an AceLocale key;
@@ -109,14 +109,16 @@ So a new language is one more file with no code change. The work is in four othe
 - Done when:
   - [ ] Both are at 100%; Chinese text wraps inside its boxes in the tests.
 
-## M22.7 — In-game check and `v1.4.0`
+## M22.7 — In-game check, `v0.22.0` and `v1.0.0`
 - Branch: `step/m22-7-release`
 - Scope:
   - `docs/checklists/M22.md`. It is checked with a client in each language where possible, and otherwise on an English client through *Settings → Language*;
   - the wiki page *Languages* (EN + IT): the nine languages, the setting, and how to report a wrong translation;
   - the issue template for translations;
   - both READMEs list the nine languages;
-  - `CLAUDE.md`: from now on every step writes its keys in all nine tables.
+  - `CLAUDE.md`: from now on every step writes its keys in all nine tables;
+  - the full release check of `docs/checklists/release.md`, run again over everything, and the full test suite and CI green, including the traffic limits of the simulator that were red at `v0.18.0` (the M18 checklist lists them): reduce the traffic, or the owner raises a limit.
 - Done when:
   - [ ] The checklist exists.
-  - [ ] The in-game checks pass and the owner tags `v1.4.0`.
+  - [ ] The in-game checks pass and the owner tags `v0.22.0`.
+  - [ ] The full release check passes, CI is green, and the owner tags `v1.0.0`.

@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Documentation
+
+- **`v1.0.0` moves to the end, after M22** (owner, 2026-11-30). M19 to M22 are released as `v0.19.0` to `v0.22.0` (first planned as `v1.1.0` to `v1.4.0`); M22's last step runs the full release check with CI green, and then `v1.0.0` ([ADR 0020](docs/adr/0020-one-version-per-milestone.md), update of 2026-11-30).
+
 ### Fixed
 
 - **Roster: the Columns and export buttons stay in place** (owner, 2026-11-30). With little room, for example with the member card open, the two buttons fell onto a second line under *Online*. Now the three filter lists shrink first, then the member count moves down; only a very narrow panel wraps the controls, the *Profession* list together with its buttons. **Not checked in the real game.**

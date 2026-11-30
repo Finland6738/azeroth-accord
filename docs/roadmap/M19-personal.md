@@ -2,7 +2,7 @@
 
 **Goal:** a **Personal** destination in the navigation rail where a player sees and manages all the characters of their WoW account, on every realm, Alliance and Horde, in the guild or not. It shows what each one owns, knows and still has to do, without logging in on each of them again. Accord collects it in the background while each character plays, and never needs its window open for that.
 
-The owner asked for it on 2026-11-28, after an analysis of Altoholic, DataStore, BagSync, TradeSkillMaster and SavedInstances. Those addons are **inspiration only**: Accord copies none of their code or data and never reads them (they are "all rights reserved", and Accord never goes through other addons, [SPEC-19](../specs/SPEC-19-community.md) COM-09). M19 comes **after M18**, so it ships as `v1.1.0` ([ADR 0020](../adr/0020-one-version-per-milestone.md)).
+The owner asked for it on 2026-11-28, after an analysis of Altoholic, DataStore, BagSync, TradeSkillMaster and SavedInstances. Those addons are **inspiration only**: Accord copies none of their code or data and never reads them (they are "all rights reserved", and Accord never goes through other addons, [SPEC-19](../specs/SPEC-19-community.md) COM-09). M19 comes **after M18**, so it ships as `v0.19.0`; `v1.0.0` comes after M22 (owner, 2026-11-30) ([ADR 0020](../adr/0020-one-version-per-milestone.md)).
 
 ## Owner's decisions (2026-11-28)
 
@@ -86,7 +86,7 @@ The owner asked for it on 2026-11-28, after an analysis of Altoholic, DataStore,
 - Done when:
   - [ ] Another client sees the item level without asking; the equipment comes only after the accept.
 
-## M19.7 — In-game check and `v1.1.0`
+## M19.7 — In-game check and `v0.19.0`
 - Branch: `step/m19-7-release`
 - Scope:
   - `docs/checklists/M19.md`;
@@ -94,4 +94,4 @@ The owner asked for it on 2026-11-28, after an analysis of Altoholic, DataStore,
   - the wiki and both READMEs up to date.
 - Done when:
   - [ ] The checklist exists.
-  - [ ] The in-game checks pass and the owner tags `v1.1.0`.
+  - [ ] The in-game checks pass and the owner tags `v0.19.0`.

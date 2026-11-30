@@ -39,3 +39,10 @@ The owner added milestone **M16** (guild quests, [M16](../roadmap/M16-quests.md)
 The owner added milestone **M17** (professions assistant, [M17](../roadmap/M17-professions.md)) after M16. Point 3 now reads "up to M17": M16 is released as `v0.16.0`, M17 as `v0.17.0`, and `v1.0.0` follows M17, whose last step runs the full release check.
 
 The same day the owner added **M18** (guild group finder like the game's, [M18](../roadmap/M18-group-finder.md)) and moved `v1.0.0` after it: M17 is `v0.17.0`, M18 `v0.18.0`, and M18's last step runs the full release check before `v1.0.0`.
+
+## Update (2026-11-30): `v1.0.0` after M22
+
+After M18 the owner added M19 (personal), M20 (guild discovery), M21 (guild applications) and M22 (nine interface languages), first planned as `v1.1.0` to `v1.4.0`. On 2026-11-30, after `v0.18.0`, the owner decided: "la v1 la facciamo alla fine dopo tutte le milestone". Point 3 now reads "up to M22":
+- M19 is `v0.19.0`, M20 `v0.20.0`, M21 `v0.21.0` and M22 `v0.22.0`.
+- M22's last step (M22.7) runs the full release check again over everything, with the full tests and CI green, and the owner then tags `v1.0.0`.
+- The traffic limits of the simulator that were red at `v0.18.0` ([M18 checklist](../checklists/M18.md)) must be green by then, by reducing the traffic or by the owner raising a limit.

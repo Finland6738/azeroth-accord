@@ -7,7 +7,7 @@ The owner asked for it on 2026-11-30, after the M20 design. It reuses Azeroth Gu
 - the officers' inbox kept in sync over officer chat;
 - the closing cases.
 
-All of it is restyled in Accord's look ([ui-style §9](../specs/ui-style.md#9-le-regole-di-material-3-adr-0027)). M21 comes after M20, so it ships as `v1.3.0`.
+All of it is restyled in Accord's look ([ui-style §9](../specs/ui-style.md#9-le-regole-di-material-3-adr-0027)). M21 comes after M20, so it ships as `v0.21.0`.
 
 **Switched off until complete.** It ships behind a new switch `applications` in `AzerothAccord/Core/Features.lua`, which the last step turns on. That switch needs `discovery`.
 
@@ -62,11 +62,11 @@ All of it is restyled in Accord's look ([ui-style §9](../specs/ui-style.md#9-le
 - Done when:
   - [ ] Whisper, Invite and Reply act only on an officer's click; a new application raises one toast for the officers online.
 
-## M21.4 — In-game check and `v1.3.0`
+## M21.4 — In-game check and `v0.21.0`
 - Branch: `step/m21-4-release`
 - Scope:
   - `docs/checklists/M21.md`, and the switch `applications` turned on;
   - the wiki and both READMEs up to date.
 - Done when:
   - [ ] The checklist exists.
-  - [ ] The in-game checks pass and the owner tags `v1.3.0`.
+  - [ ] The in-game checks pass and the owner tags `v0.21.0`.

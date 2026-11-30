@@ -2,7 +2,7 @@
 
 **Goal:** a player without a guild can **discover** a guild from a player who belongs to it. They right-click that player, and if the player's guild uses Accord, a side panel shows the guild's **public profile**. The GM and officers choose, in Accord, what the profile shows. The player keeps a list of the guilds they discovered.
 
-The owner asked for it on 2026-11-30 and answered the design questions the same day (below). It reuses the owner's earlier addon **Azeroth Guild Finder** (`../azeroth-guild-finder`, GPL-3.0, same owner, [ADR 0018](../adr/0018-reuse-azeroth-guild-finder-foundations.md)): its listing, editor, emblems, statistics and guild page are taken over and restyled in Accord's look ([ui-style §9](../specs/ui-style.md#9-le-regole-di-material-3-adr-0027)). The old repository stays as history. M20 comes after M19, so it ships as `v1.2.0`. The applications follow in [M21](M21-guild-applications.md).
+The owner asked for it on 2026-11-30 and answered the design questions the same day (below). It reuses the owner's earlier addon **Azeroth Guild Finder** (`../azeroth-guild-finder`, GPL-3.0, same owner, [ADR 0018](../adr/0018-reuse-azeroth-guild-finder-foundations.md)): its listing, editor, emblems, statistics and guild page are taken over and restyled in Accord's look ([ui-style §9](../specs/ui-style.md#9-le-regole-di-material-3-adr-0027)). The old repository stays as history. M20 comes after M19, so it ships as `v0.20.0`. The applications follow in [M21](M21-guild-applications.md).
 
 **Switched off until complete.** Everything of M20 ships behind a new switch `discovery` in `AzerothAccord/Core/Features.lua`, which the last step turns on.
 
@@ -88,11 +88,11 @@ The owner asked for it on 2026-11-30 and answered the design questions the same 
 - Done when:
   - [ ] A discovered guild stays listed after a reload; the panel never offers to whisper a member.
 
-## M20.6 — In-game check and `v1.2.0`
+## M20.6 — In-game check and `v0.20.0`
 - Branch: `step/m20-6-release`
 - Scope:
   - `docs/checklists/M20.md`, and the switch `discovery` turned on;
   - the wiki and both READMEs up to date.
 - Done when:
   - [ ] The checklist exists.
-  - [ ] The in-game checks pass and the owner tags `v1.2.0`.
+  - [ ] The in-game checks pass and the owner tags `v0.20.0`.
