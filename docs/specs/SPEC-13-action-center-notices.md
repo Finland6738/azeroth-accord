@@ -47,7 +47,6 @@ Come per `raid`, i moduli chiedono `Features.On(nome)` quando agiscono, mai una 
 |---|---|---|
 | `account.settings.notify` | tabella `{ [modulo] = { chat, toast, sound, off = { [tipo] = true } } }`, predefiniti di §3.2 | §3.2 |
 | `account.settings.quiet` | `{ on = false, from = 23, to = 8, instances = true }`, ore intere 0–23, `from ≠ to` | §4 |
-| `account.settings.shareAddons` | booleano, `true` | §8.3 |
 | `account.settings.groupFilter` | `{ kinds = {}, fits = true, roles = {} }` (i filtri salvati della vista Groups) | §6.10 |
 
 `account.settings.notifyOfficer` e `notifyDecision` (M5) **restano** con lo stesso nome e lo stesso predefinito: sono i due interruttori dei tipi della banca (§3.2). La migrazione del personaggio crea `char.groups = { next = 0, apps = {}, mine = {} }` (§6.5; `game`, l'id dell'annuncio della gilda messo anche nel Group Finder del gioco, si aggiunge con M9.8, §7.3, senza migrazione; con M9.8 anche `account.gameFinder = { build, state }`; `guild` con la prima gilda: un'altra gilda svuota `apps` e `mine`).
@@ -469,7 +468,7 @@ Un record per personaggio, `id` = il suo GUID, `author` = un personaggio dello s
 |---|---|
 | `l` | elenco di `{ cartella, versione, titolo }` (versione e titolo possono mancare), ordinato per cartella |
 | `more` | quanti addon sono rimasti fuori per il limite |
-| `del` | `true` quando la condivisione è spenta: nessun `l` |
+| `del` | `true` per un ritiro scritto da una versione che aveva ancora l'interruttore (§8.3): nessun `l` |
 
 - **Limiti**: al massimo **120 voci**; `maxBytes` 6144 (stima); oltre, si tengono le prime in ordine di cartella e `more` dice quante mancano. Sul filo il `REC` è compresso (SPEC-02 §2).
 - **Regola del proprietario** (`Census.ValidRecord`): `id` è un personaggio dell'account dell'autore (`SameAccount`); ogni voce rispetta §8.1; nessun carattere di controllo o `|`; con `del` nessun `l`.
@@ -478,9 +477,9 @@ Un record per personaggio, `id` = il suo GUID, `author` = un personaggio dello s
 
 ### 8.3 L'interruttore
 
-- `account.settings.shareAddons` (booleano, predefinito **acceso**, risposta del proprietario a Q11), *Share my addon list* / *Condividi l'elenco dei miei addon*, nella pagina *What I share* e nella carta della privacy di Settings.
-- **CEN-03 Spento**: ogni record del censimento dell'account che questo computer ha ancora pubblicato riceve **un solo** record con `del = true` (così gli altri lo tolgono dai conteggi), poi più nulla; nessun record se l'account non aveva mai pubblicato. Parte 5 s dopo l'interruttore per il personaggio collegato e per gli altri dell'account (elenco reciproco; l'autore è il personaggio collegato); un personaggio di cui il computer non ha il record lo ritira al proprio accesso, e un record che torna dalla gilda si ritira al controllo successivo (M9.9: così chi spegne sparisce subito dai conteggi, anche con più personaggi). Riacceso: si pubblica al controllo successivo (5 s dopo l'interruttore).
-- *What I share* ([SPEC-11 §5](SPEC-11-data-trust.md#5-pannello-cosa-condivido-m76)) aggiunge la riga con `ShareModel.Add("addons", …)`: *Loaded addons* · tutta la gilda · all'accesso e quando cambiano · quanti addon e i primi 5 · l'interruttore.
+- **Nessun interruttore** (proprietario, 2026-11-30, [ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md)): l'elenco è sempre condiviso. Prima c'era `account.settings.shareAddons` (acceso di predefinito, Q11); un valore salvato si ignora.
+- **CEN-03** Questo client non scrive ritiri. Un record con `del = true` di una versione precedente si accetta (lo toglie dai conteggi); sui propri record il controllo successivo pubblica di nuovo l'elenco.
+- *What I share* ([SPEC-11 §5](SPEC-11-data-trust.md#5-pannello-cosa-condivido-m76)) aggiunge la riga con `ShareModel.Add("addons", …)`: *Loaded addons* · tutta la gilda · all'accesso e quando cambiano · quanti addon e i primi 5 · *sempre condiviso*.
 
 ### 8.4 Chi vede che cosa (SPEC-10 Q11)
 
@@ -510,7 +509,7 @@ Vista `addons` (*Guild addons* / *Addon della gilda*, ordine 70): una tabella co
 - **Sincronizzazione separata nei riepiloghi** (`Net/Sync.lua`): la `v0.8.0` non conosce l'insieme; se i suoi record entrassero nel digest dell'autore, un client vecchio e uno nuovo non si troverebbero mai allineati e si rimanderebbero record a ogni `HELLO`. Perciò ogni autore con un censimento ha una **voce in più**, con la chiave di `"+" .. GUID`: in `c` del `HELLO` (stesso formato di `s`), in `cb` del `BHELLO` (**12 blocchi** da 3 byte, ognuno 8 blocchi vicini dei 96; il messaggio resta sotto 512 B) e in `c` del `DIGEST`. `s`, `b` e `d` sono identici a quelli di prima. Verso chi non ha mandato quei campi non si spinge, non si chiede e non si confronta nulla del censimento; con l'interruttore spento i campi non si mandano e quelli ricevuti si ignorano. La soglia del `BHELLO` conta solo gli autori degli altri insiemi. Un `REC` di un insieme sconosciuto **o spento** si ignora senza contare contro il mittente. Un insieme aggiunto dopo non entra in questo riepilogo (un client che conosce solo il censimento calcolerebbe un `c` diverso per sempre): il catalogo delle ricette ha il suo, `rc`/`rcb`, e le offerte dei mentori il loro, `mn`/`mnb` (nella `v0.12.0` stavano ancora qui, per errore) ([SPEC-02 §4](SPEC-02-network-protocol.md#4-sincronizzazione)).
 - **Quando**: `SYNC_HELLO` (il primo della sessione o della nuova gilda) arma un controllo dopo 60–120 s; `ADDON_LOADED` e un record del proprio account arrivato dalla gilda ne chiedono un altro dopo 60 s, al massimo uno ogni 10 minuti; *Clear guild data* anche. In modalità demo non si pubblica; la demo ha i suoi elenchi inventati (`DemoData.Build().addons`).
 - **Lettura**: `Census:Summary()` (conteggi, mai nomi), `Census:Who(cartella)` (applica `NAMES_VISIBLE_TO`; la propria voce c'è sempre, anche se non condivisa: `shared = false`, non contata), `Census:Count(cartella)`, `Integrations:Holders(id)`. I record scaduti non si contano anche prima di essere tolti. `CENSUS_CHANGED` raccoglie per 1 s.
-- **Vista**: la frase del denominatore, l'avviso *Your list is not shared…* quando la condivisione è spenta, la tabella (colonna *Versions* ordinata per numero di versioni, poi per la più usata) e sotto la riga scelta chi usa l'addon (per un membro solo la propria voce). L'interruttore sta nella carta *Contacts* di Settings (quella che dice che cosa si condivide) e nella carta *Loaded addons* di *What I share*.
+- **Vista**: la frase del denominatore, la tabella (colonna *Versions* ordinata per numero di versioni, poi per la più usata) e sotto la riga scelta chi usa l'addon (per un membro solo la propria voce).
 - **Test**: `Tests/test_addons_census.lua`, con il mock di `C_AddOns` per indice. Nel simulatore: gli elenchi arrivano a tutti e a chi entra dopo (dagli autori e, per chi è offline, dall'ufficiale designato), anche con i blocchi; un client senza il censimento non riceve nulla di più, non chiede nulla e non rifiuta nulla; **50 client con 60–110 addon ciascuno** (record di circa 5–6 KB stimati) restano nel budget di [SPEC-02 §4](SPEC-02-network-protocol.md#4-sincronizzazione). I numeri misurati sono in SPEC-02 §4.
 - **Costo da tenere presente**: la prima volta chi entra riceve l'elenco di tutti (circa 1–2 KB compressi per personaggio), dagli autori online e dall'ufficiale designato; poi viaggiano solo gli elenchi cambiati.
 

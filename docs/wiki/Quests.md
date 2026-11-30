@@ -61,7 +61,7 @@ Accord never whispers or invites by itself.
 
 ## What is shared
 
-Your quest log (the quests, their level, group, marks and zone heading, never your objectives or where you are) goes to your guild when you accept, finish or abandon a quest. **Share my quest log with the guild** is on by default; switch it off in **Settings** or on **What I share**, and your characters' logs are withdrawn. You still see the others. See [[Privacy and Data|Privacy-and-Data]].
+Your quest log (the quests, their level, group, marks and zone heading, never your objectives or where you are) goes to your guild when you accept, finish or abandon a quest. There is **no switch**: the log is always shared (if an earlier version had it switched off, it is sent again after the update). See [[Privacy and Data|Privacy-and-Data]].
 
 ## Known limits
 

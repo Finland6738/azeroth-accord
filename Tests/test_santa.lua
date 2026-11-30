@@ -564,10 +564,13 @@ end)
 
 ---------------------------------------------------------------------------------------------------------------------
 describe("switched off", function()
-	before_boot(setup(3, { community = true }))
+	before_boot(setup(1, { community = true }))
 
 	it("by the guild or the player, it takes and shows nothing", function()
-		truthy(A().Community:SetMe("santa", false))
+		eq(A().Community:SetMe("santa", false), false)
+		A().Community.Book().me.santa = false
+		truthy(X().Enabled(), "a switch saved off by an earlier version is ignored (ADR 0031)")
+		truthy(A().Community:SetGuild("santa", false))
 		falsy(X().Enabled())
 		falsy(S().IsActive("santa"))
 		local n = now()

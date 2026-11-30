@@ -70,7 +70,7 @@ The **Someone new** mode of the Reputation view suggests guildmates who are **on
 
 The **Mentors** page of **Guild** (a mode of the Reputation view before `v0.13.0`) lists the members who offer to help new members; **everybody** sees it.
 
-- **Nobody is listed without asking.** The offer is off: **Offer to mentor new members** puts you on the list with one click (here or on its card in *What I share*). One offer per account, on the character you want to be reached on.
+- **Nobody is listed without asking.** The offer is off: **Offer to mentor new members** puts you on the list with one click, on this page. One offer per account, on the character you want to be reached on.
 - **Edit** chooses your topics (raids, dungeons, PvP, professions, levelling, addons) and a short note (80 bytes).
 - **Leave the mentor list** takes you off at any time, with one click; the leaving reaches the others like the offer did.
 - The list shows the character, the main, the topics, the note and who is online; filter by topic or search by name. **Whisper** only opens your chat box.

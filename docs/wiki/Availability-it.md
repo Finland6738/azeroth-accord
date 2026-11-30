@@ -38,12 +38,7 @@ Si apre dalla sua scheda o con `/accord availability`.
 
 ## La condivisione
 
-**Condividi quando gioco di solito** è **acceso di default**. L'interruttore è nella pagina *Cosa condivido* e nella card dei Contatti delle [[Impostazioni|Settings-it]].
-
-- Acceso: i tuoi 168 livelli e il numero di settimane misurate si mandano alla gilda quando cambiano: al massimo una volta al giorno nella prima settimana, poi **al massimo una volta a settimana**. Una mappa si tiene 30 giorni.
-- Spento: la mappa condivisa si **ritira** (la sostituisce un record vuoto) e non si manda più niente. La tua mappa continua a contare sul tuo computer, quindi la vedi ancora in *La mia*.
-
-I minuti contati non lasciano mai il tuo computer: partono solo i livelli. Non fanno parte del [[backup|Settings-it]].
+**Non c'è un interruttore**: la condivisione è sempre attiva. I tuoi 168 livelli e il numero di settimane misurate si mandano alla gilda quando cambiano: al massimo una volta al giorno nella prima settimana, poi **al massimo una volta a settimana**. Una mappa si tiene 30 giorni. Se in una versione precedente l'avevi spenta, dopo l'aggiornamento la tua mappa riparte.
 
 ## Con Finland Dragon Credit Points
 

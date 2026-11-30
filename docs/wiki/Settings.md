@@ -34,9 +34,7 @@ Hover a switch for a short explanation. A font the game has not loaded yet shows
 
 Both are **always shared with your guild**, so guildmates can reach you: there is no switch. Nothing leaves the guild. See [[Privacy and Data|Privacy-and-Data]].
 
-From `v0.9.0` this card also has **Share my addon list** (on by default), the same switch as on the *What I share* page: see [[Guild addons|Guild-Addons]].
-
-From `v0.10.0` it also has **Share when I usually play** (on by default): see [[Availability|Availability]].
+What your addon shares (also your addon list, when you usually play and your quest log) has **no switch**: it is always on, and *What I share* shows it.
 
 ## Main character
 
@@ -65,7 +63,7 @@ From `v0.15.0` the **box on screen** is on by default for the bank, craft order,
 
 From `v0.14.0` there are switches also for **New announcements** ([[Announcements|Announcements]]), **New polls** and **Results of the polls you voted** ([[Polls|Polls]]) and **Notes with likes** ([[Kudos|Kudos]]).
 
-From `v0.15.0` the **Community** page of Settings holds the switches of the community features: *Share and receive rare sightings* (off by default) and *Share rares without asking* ([[Rare sightings|Rare-Sightings]]); officers also switch a feature off for the whole guild there. The same page has *Show the guild legacy and record what happens to me* (on by default, [[Guild legacy|Guild-Legacy]]). From the same page you set *Show the bingo and the bounties, and tick my card* (on by default) and *Share my bingo with the guild* (off, [[Bingo and bounties|Bingo-and-Bounties]]), *Show the guild quizzes* and *Show the Secret Santa* (both on, [[Quiz and Secret Santa|Quiz-and-Secret-Santa]]), and *Show the guild builds* (on, [[Guild builds|Guild-Builds]]). The notices have switches for **Ask me to share a rare I see**, **Rares seen by guildmates**, **New guild firsts and entries**, **Guildmates who make a bingo**, **New bounties**, **Bounties you won**, **A quiz starts**, **A Secret Santa opens**, **The draw is done** and **New builds for my class**.
+From `v0.15.0` the **Community** page of Settings says what each community feature sends and holds the few things you choose: *Share and receive rare sightings* (off by default) and *Share rares without asking* ([[Rare sightings|Rare-Sightings]]), and *Share my bingo with the guild* (off, [[Bingo and bounties|Bingo-and-Bounties]]). The [[guild legacy|Guild-Legacy]], the bingo and the bounties, the [[quizzes and the Secret Santa|Quiz-and-Secret-Santa]] and the [[guild builds|Guild-Builds]] are always on for you: only the officers can switch a feature off, for the whole guild, on the same page. The notices have switches for **Ask me to share a rare I see**, **Rares seen by guildmates**, **New guild firsts and entries**, **Guildmates who make a bingo**, **New bounties**, **Bounties you won**, **A quiz starts**, **A Secret Santa opens**, **The draw is done** and **New builds for my class**.
 
 ## Roster columns
 
@@ -91,9 +89,9 @@ Every card says **who receives** the data, **when it goes out** and **what it co
 | Contacts | your BattleTag and Discord name; always shared, there is no switch |
 | Recipes | each profession: name, rank and the number of recipes |
 | Time played together | the last 7 days: how many pairs and minutes per day. The pairs name your guildmates, not only you |
-| Loaded addons *(from `v0.9.0`)* | how many addons your list holds and the first five, with the switch **Share my addon list**; the list reaches the whole guild, and Accord shows who uses an addon only to officers ([[Guild addons|Guild-Addons]]) |
-| Quest log *(from `v0.16.0`)* | how many quests your log holds and the first five, with the switch **Share my quest log with the guild** (also in Settings; on by default; [[Quests|Quests]]) |
-| When you usually play *(from `v0.10.0`)* | how many hours of the week your map holds and over how many weeks, with the switch **Share when I usually play** ([[Availability|Availability]]) |
+| Loaded addons *(from `v0.9.0`)* | how many addons your list holds and the first five, always shared; the list reaches the whole guild, and Accord shows who uses an addon only to officers ([[Guild addons|Guild-Addons]]) |
+| Quest log *(from `v0.16.0`)* | how many quests your log holds and the first five, always shared ([[Quests|Quests]]) |
+| When you usually play *(from `v0.10.0`)* | how many hours of the week your map holds and over how many weeks, always shared ([[Availability|Availability]]) |
 | Rallies and answers *(from `v0.10.0`)* | your open or just ended [[rallies|Events]] and your answers; removed 10 minutes after the rally ends |
 | Guild bank snapshots | the tabs you read (name, number of items), the money and the logs |
 | Your bank requests | your latest 5 requests and their status |
@@ -122,9 +120,11 @@ Every card says **who receives** the data, **when it goes out** and **what it co
 
 Your other characters are not listed as published by this one: each publishes its own records when you log in with it.
 
-### The switches
+### No switches
 
-**Record time played together** (on by default) is the one switch of `v0.8.0`; from `v0.9.0` there is also **Share my addon list** (on by default; off, your lists are withdrawn from the guild's table, [[Guild addons|Guild-Addons]]). With **Record time played together** off, this client stops counting and publishing co-play and writes no new records. Records already published stay until they expire (90 days), and your guildmates' clients still observe the groups this character is in; the card says so. From `v0.10.0` there is also **Share when I usually play** (on by default; off, your availability map is withdrawn, [[Availability|Availability]]). Recipes and bank snapshots have no switch because they are the feature itself, and your characters, BattleTag and Discord are always shared ([[Privacy and data|Privacy-and-Data]]).
+The page only shows: nothing here can be switched off, and nothing the addon shares has a switch elsewhere. Time played together, your addon list, when you usually play and your quest log are **always on**, like your recipes, bank snapshots, characters, BattleTag and Discord ([[Privacy and data|Privacy-and-Data]]). If an earlier version had one of them switched off, it is on again after the update, and what had been withdrawn is sent again.
+
+A few things still go out only if **you** choose: rare sightings and your bingo results (Settings, **Community**) and the mentor offer (the **Mentors** page).
 
 ## Backup and restore
 

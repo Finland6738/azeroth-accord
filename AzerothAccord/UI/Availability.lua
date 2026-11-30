@@ -52,7 +52,7 @@ end
 -- Everything the view shows, for the cell `cell` (nil: the hour of now) in mode "guild" (default) or "mine".
 function View.Model(cell, mode)
 	local A = ns.Availability
-	local m = { mode = mode == "mine" and "mine" or "guild", sharing = A.Sharing() }
+	local m = { mode = mode == "mine" and "mine" or "guild" }
 	if cell == nil then cell = select(2, A.Now()) end
 	m.cell = cell
 	m.map = A:Map()
@@ -136,7 +136,6 @@ function View.Summary(m)
 	else
 		parts[1] = L["AVAIL_GUILD_SUMMARY"]:format(m.map.total, ns.Availability.WEEKS)
 	end
-	if not m.sharing then parts[#parts + 1] = L["AVAIL_NOT_SHARING"] end
 	return concat(parts, " ")
 end
 

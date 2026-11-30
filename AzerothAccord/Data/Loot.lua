@@ -204,7 +204,7 @@ function Loot:State()
 end
 
 -- The census of the chosen addon, or nil without an addon: { off = true } while the census is switched off, else
--- { users, total, sharing, officer, found, folder, versions = { { version?, n } },
+-- { users, total, officer, found, folder, versions = { { version?, n } },
 --   who = Census:Who (as far as this character may see it), without = Census:Without, unknown (officers) }.
 function Loot:Holders()
 	local a = self:Addon()
@@ -219,8 +219,7 @@ function Loot:Holders()
 			folder, versions, found = row.folder, row.versions, true
 		end
 	end
-	local out = { found = found, folder = folder, versions = versions, sharing = Census.Sharing(),
-		officer = Census.CanSeeNames() }
+	local out = { found = found, folder = folder, versions = versions, officer = Census.CanSeeNames() }
 	if a.id ~= "other" and folder == a.folder then
 		out.who, out.users, out.total = ns.Integrations:Holders(a.id)
 	else

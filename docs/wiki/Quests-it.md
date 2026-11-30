@@ -61,7 +61,7 @@ Accord non sussurra e non invita mai da solo.
 
 ## Che cosa è condiviso
 
-Il tuo diario delle missioni (le missioni, il loro livello, il gruppo, i segni e l'intestazione della zona, mai gli obiettivi né dove sei) va alla gilda quando accetti, completi o abbandoni una missione. **Condividi il mio diario delle missioni con la gilda** è acceso di predefinito; spegnilo nelle **Impostazioni** o in **Cosa condivido** e i diari dei tuoi personaggi vengono ritirati. Continui a vedere quelli degli altri. Vedi [[Privacy e dati|Privacy-and-Data-it]].
+Il tuo diario delle missioni (le missioni, il loro livello, il gruppo, i segni e l'intestazione della zona, mai gli obiettivi né dove sei) va alla gilda quando accetti, completi o abbandoni una missione. **Non c'è un interruttore**: il diario è sempre condiviso (se in una versione precedente era spento, dopo l'aggiornamento riparte). Vedi [[Privacy e dati|Privacy-and-Data-it]].
 
 ## Limiti noti
 

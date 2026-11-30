@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-28 ([M15.1](../roadmap/M15-community.md), [SPEC-19](../specs/SPEC-19-community.md))
+- Update 2026-11-30 ([ADR 0031](0031-no-player-switches-for-features-and-sharing.md)): decision 1 changes for the player. Legacy, bingo, quiz, Secret Santa and builds have no player switch any more; the rare sightings (and sending them without asking) and sharing the bingo stay a choice; the guild switches stay.
 
 ## Context
 

@@ -182,7 +182,6 @@ describe("the switches of M9, as shipped (M9.10)", function()
 		local modules = {}
 		for _, def in ipairs(A().SettingsModel.NoticeModules()) do modules[def.id] = true end
 		truthy(modules.bank); truthy(modules.groups); truthy(modules.digest)
-		truthy(A().SettingsModel.Visible("shareAddons"))
 		local share = false
 		for _, section in ipairs(A().ShareModel.Describe()) do if section.id == "addons" then share = true end end
 		truthy(share, "What I share lists the addons")
@@ -201,7 +200,7 @@ describe("the switch of M10, as shipped (M10.10)", function()
 		for _, set in ipairs({ "guildcfg", "season", "raidev", "avail", "rally" }) do truthy(A().Store.IsActive(set), set) end
 	end)
 
-	it("shows its views, commands and help lines, and the sharing switch", function()
+	it("shows its views, commands and help lines", function()
 		Mock.Slash("/accord help")
 		local help = table.concat(Mock.PlainOutput(), "\n")
 		for _, view in ipairs({ "season", "events", "availability" }) do
@@ -211,7 +210,6 @@ describe("the switch of M10, as shipped (M10.10)", function()
 			truthy(A().Shell.views[view].frame:IsVisible(), view)
 			isNil(A().Shell.views[view].failed, view)
 		end
-		truthy(A().SettingsModel.Visible("shareAvailability"))
 		local titles = {}
 		for _, section in ipairs(A().Diagnostics.Collect().sections) do titles[section.title] = true end
 		truthy(titles.Integrations); truthy(titles.FDCP)
@@ -563,14 +561,13 @@ describe("the switch of M16, as shipped (M16.6)", function()
 		truthy(A().Store.IsActive("quests"))
 	end)
 
-	it("shows its command and help line, the page, the setting, the sharing row and the debug section", function()
+	it("shows its command and help line, the page, the sharing row and the debug section", function()
 		Mock.Slash("/accord help")
 		contains(table.concat(Mock.PlainOutput(), "\n"), "/accord quests")
 		Mock.Slash("/accord quests")
 		eq(A().Shell.selected, "quests")
 		truthy(A().Shell.views.quests.frame:IsVisible())
 		isNil(A().Shell.views.quests.failed)
-		truthy(A().SettingsModel.Visible("shareQuests"))
 		local share = false
 		for _, section in ipairs(A().ShareModel.Describe()) do if section.id == "quests" then share = true end end
 		truthy(share, "What I share lists the quest log")

@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-26 ([M12.1](../roadmap/M12-recruitment.md), [SPEC-16](../specs/SPEC-16-recruitment-trials-mentors.md))
+- Update 2026-11-30 ([ADR 0031](0031-no-player-switches-for-features-and-sharing.md)): mentors still opt in, from the Mentors page; *What I share* only shows the offer.
 
 ## Context
 

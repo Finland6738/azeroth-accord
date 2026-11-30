@@ -2,7 +2,7 @@
 
 *English: [[Guild addons|Guild-Addons]]*
 
-> **Novità della `v0.9.0`**. La condivisione del tuo elenco è accesa di default (vedi più sotto come spegnerla). Nulla di questa pagina è stato verificato nel gioco vero.
+> **Novità della `v0.9.0`**. Il tuo elenco è sempre condiviso (vedi [Sempre condiviso](#sempre-condiviso)). Nulla di questa pagina è stato verificato nel gioco vero.
 
 La scheda **Addon della gilda** mostra quali addon usano i membri della gilda, con il conteggio di ciascuno. Si apre con la sua scheda o con `/accord addons`.
 
@@ -42,16 +42,9 @@ Clicca il titolo di una colonna per ordinare (all'inizio: i più usati in cima; 
 
 Clicca una riga per vedere chi lo usa. Un ufficiale vede tutti i membri che l'hanno, con i personaggi che lo caricano e la versione; chiunque altro vede solo la propria voce.
 
-## Spegnere la condivisione
+## Sempre condiviso
 
-**Condividi l'elenco dei miei addon** è **acceso** di predefinito. Sta nella pagina **Cosa condivido** e nella carta dei Contatti delle [[Impostazioni|Settings-it]]. Spento:
-
-- gli elenchi già pubblicati dai tuoi personaggi si **ritirano** subito (un ritiro è un solo messaggio breve) e sparisci dai conteggi;
-- non si manda più nulla;
-- i compagni offline vengono a sapere del ritiro quando il loro addon si sincronizza di nuovo; un tuo personaggio di cui questo computer non ha l'elenco ritira il proprio al suo prossimo accesso;
-- la tabella si legge lo stesso, e i tuoi addon restano segnati: *caricato su questo personaggio, non nei conteggi condivisi*.
-
-Riaccendilo e il tuo elenco si pubblica al controllo successivo.
+**Non c'è un interruttore**: l'elenco di ogni personaggio con Accord è condiviso con la gilda. Se in una versione precedente avevi spento la condivisione, dopo l'aggiornamento il tuo elenco riparte. Un membro che usa una versione precedente e l'ha spenta non conta.
 
 ## Vedi anche
 

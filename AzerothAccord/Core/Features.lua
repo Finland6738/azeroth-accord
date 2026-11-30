@@ -18,7 +18,7 @@
 --          question of who comes later (GASK), the Groups view and `/accord groups`. Off: nothing of it is shown,
 --          written, accepted, sent or answered. Its Action Center rows and notices also need `actions`. On since M9.10.
 --   census  the addon census (M9.9, SPEC-13 §8): the data set `addons` (the list of its own loaded addons that each
---          character publishes), the "Guild addons" view, `/accord addons`, the switch "Share my addon list" and its row
+--          character publishes), the "Guild addons" view, `/accord addons` and its row
 --          in "What I share". Off: the list is not read, and nothing of it is written, accepted, sent or shown.
 --          On since M9.10.
 --   recruit the M12 features (docs/roadmap/M12-recruitment.md, SPEC-16): the recruitment text (M12.2: its button in the
@@ -62,7 +62,7 @@
 --          the player (Data/Community.lua).
 --          Off: nothing of it is shown, written, accepted or sent. On since M15.8.
 --   quests the M16 features (docs/roadmap/M16-quests.md, SPEC-20): the quest log data (M16.2: the data set `quests` and its
---          summary `qs`, the reading of the own quest log, the switch "Share my quest log" and its row in "What I share"),
+--          summary `qs`, the reading of the own quest log, its row in "What I share"),
 --          the quest titles from the game (M16.3), the Quests page of Groups and `/accord quests` (M16.4) and the step that
 --          follows (the holders panel, M16.5). It turns on no other switch. Off: the quest log is not read, and nothing of
 --          it is written, accepted, sent or shown. On since M16.6.

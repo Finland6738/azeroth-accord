@@ -22,7 +22,7 @@ local L, Widgets, Theme = ns.L, ns.Widgets, ns.Theme
 local type, ipairs, tostring = type, ipairs, tostring
 local concat = table.concat
 
-View.HEAD_HEIGHT = 44
+View.HEAD_HEIGHT = 26
 View.DETAIL_HEIGHT = 224
 View.TIP_VERSIONS = 8        -- versions a tooltip lists
 
@@ -176,9 +176,6 @@ function View:Redraw()
 	local byFolder = {}
 	for _, row in ipairs(summary.rows) do byFolder[row.folder] = row end
 	f.sentence:SetText(View.Sentence(summary.total))
-	local sharing = ns.Census.Sharing()
-	f.note:SetText(sharing and "" or L["ADDONS_NOT_SHARING"])
-	f.note:SetShown(not sharing)
 	refreshDetail(f, byFolder)
 	place(f)
 	self.shown = rows
@@ -211,9 +208,6 @@ function View:Build(f)
 	f.sentence = Widgets.Text(f, "Body", "text-2", "LEFT")
 	f.sentence:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -2)
 	f.sentence:SetPoint("RIGHT", f, "RIGHT", 0, 0)
-	f.note = Widgets.Text(f, "Small", "warn", "LEFT")
-	f.note:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -22)
-	f.note:SetPoint("RIGHT", f, "RIGHT", 0, 0)
 	f.detail = buildDetail(f)
 	f.table = Widgets.DataTable(f, columns(), { emptyText = L["ADDONS_EMPTY"], memory = "addons.list",
 		sort = { id = "users", desc = true },

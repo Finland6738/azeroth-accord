@@ -71,6 +71,23 @@ describe("the guild's switches (SPEC-19 §2.2)", function()
 		truthy(C().GuildOn("bingo"))
 	end)
 
+	it("leave the member no switch of a feature, but the rare sightings and the bingo results (ADR 0031)", function()
+		for _, f in ipairs({ "legacy", "bingo", "quiz", "santa", "builds" }) do
+			eq(C():SetMe(f, false), false, f)
+			C().Book().me[f] = false      -- saved by an earlier version: ignored, not deleted
+			truthy(C().Me(f), f); truthy(C().On(f), f)
+			eq(C().Book().me[f], false, f)
+		end
+		falsy(C().Me("bingoShare")); falsy(C().Me("raresAuto"))
+		local rows = {}
+		for feature, list in pairs(A().CommunitySettings.PLAYER) do
+			for _, row in ipairs(list) do rows[#rows + 1] = feature .. "." .. row.key end
+		end
+		table.sort(rows)
+		deepEq(rows, { "bingo.bingoShare", "rares.rares", "rares.raresAuto" })
+		eq(#Mock.errors, 0)
+	end)
+
 	it("decide with the player's: rare sightings are opt-in, the others are not", function()
 		falsy(C().On("rares"))
 		truthy(C().On("legacy"))

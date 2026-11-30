@@ -1,7 +1,8 @@
 -- CommunitySettings: the "Community" page of Settings (M15.2; SPEC-19 §2.2; SPEC-10 Q66). Lua 5.1.
--- The player's switch of each community feature this version has, with what it sends and to whom, and under it, for
+-- Each community feature this version has, with what it sends and to whom: the player's switches of what they send by
+-- choice (rare sightings, bingo results; the other features are always on for a member, ADR 0031) and under them, for
 -- officers only, the switches of the whole guild (the record "G" of the set `community`). Only with the switch
--- "community" (Core/Features.lua). A later step of M15 adds its feature to Community.AVAILABLE and its player rows here.
+-- "community" (Core/Features.lua). A later step of M15 adds its feature to Community.AVAILABLE.
 --   Page.PAGE_ID, Page.Build(holder, f), Page.Refresh(f)
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -17,27 +18,14 @@ Page.PAGE_ID = "community"
 local function C() return ns.Community end
 local function officer() return ns.Role ~= nil and ns.Role:IsOfficer() end
 
--- The player's switches of a feature: { key (Community:SetMe), label, needs (another key that must be on) }.
+-- The player's choices of a feature: { key (Community:SetMe), label, needs (another key that must be on) }.
 Page.PLAYER = {
 	rares = {
 		{ key = "rares", label = "RARES_SWITCH" },
 		{ key = "raresAuto", label = "RARES_AUTO", needs = "rares" },
 	},
-	legacy = {
-		{ key = "legacy", label = "LEGACY_SWITCH" },
-	},
 	bingo = {
-		{ key = "bingo", label = "BINGO_SWITCH" },
-		{ key = "bingoShare", label = "BINGO_SHARE", needs = "bingo" },
-	},
-	quiz = {
-		{ key = "quiz", label = "QUIZ_SWITCH" },
-	},
-	santa = {
-		{ key = "santa", label = "SANTA_SWITCH" },
-	},
-	builds = {
-		{ key = "builds", label = "BUILDS_SWITCH" },
+		{ key = "bingoShare", label = "BINGO_SHARE" },
 	},
 }
 Page.TITLES = { rares = "SET_COMMUNITY_RARES", legacy = "SET_COMMUNITY_LEGACY",

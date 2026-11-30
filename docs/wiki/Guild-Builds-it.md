@@ -52,4 +52,4 @@ Per una segnalazione sugli alberi, scrivi `/accord debug talents`: mostra gli al
 
 ## Spegnerle
 
-**Impostazioni**, pagina **Comunità**, dalla `v0.15.0`: gli ufficiali possono spegnere le build per tutta la gilda, e ogni giocatore per sé.
+Dalla `v0.15.0` le build per te sono sempre accese; solo gli ufficiali possono spegnerle, per tutta la gilda, in **Impostazioni**, pagina **Comunità**.

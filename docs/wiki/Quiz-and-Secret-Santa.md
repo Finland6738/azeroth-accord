@@ -53,4 +53,4 @@ Open them with the **Community** icon and the **Quiz** or **Secret Santa** tab, 
 
 ## Switching it off
 
-**Settings**, page **Community**: *Show the guild quizzes* and *Show the Secret Santa* (both on by default). Officers can switch each off for the whole guild there.
+Quizzes and the Secret Santa are always on for you (you take part in a Secret Santa only by pressing **Join**). Only officers can switch each off, for the whole guild, in **Settings**, page **Community**.

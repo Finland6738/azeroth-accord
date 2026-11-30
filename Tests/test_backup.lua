@@ -262,6 +262,21 @@ describe("refusals (SPEC-11 §4.4): nothing changes", function()
 		unusable(function(c) c.guilds["no slash"] = {} end, "records")
 	end)
 
+	it("takes a backup made while the sharing switches existed, and leaves them out (ADR 0031)", function()
+		local c = goodContent()
+		c.account.settings = { theme = "aurora", shareCoplay = false, shareAddons = false, shareAvailability = false,
+			shareQuests = false }
+		local result = B():Check(make(c))
+		truthy(result.ok, result.reason)
+		for _, s in ipairs(result.preview.settings) do falsy(s.key:find("share", 1, true), s.key) end
+		notNil(B():Apply(result.content))
+		eq(A().Config:Get("account.settings.theme"), "aurora")
+		for key in pairs(A().Config.RETIRED) do isNil(AzerothAccordDB.settings[key], key) end
+		-- and a value this computer still holds does not go into a new backup
+		AzerothAccordDB.settings.shareCoplay = false
+		isNil(B():Content().account.settings.shareCoplay)
+	end)
+
 	it("refuses a backup of another account", function()
 		-- this computer knows another character than the one logged in, which the backup does not list
 		A().Accounts:Register{ guid = "Player-1-0000C001", name = "Mine", classID = 1, level = 10 }

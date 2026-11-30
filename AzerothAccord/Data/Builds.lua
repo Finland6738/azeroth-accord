@@ -24,7 +24,7 @@
 --   Builds:Get(id), Builds:List({ cls, spec, ctx }), Builds:Count(filter), Builds.Read(code)
 --   Builds:Notices()                    a notice per new build of the character's class (module "builds", kind "new")
 --   Builds.Command()                    /accord builds: the page (UI/Builds.lua), else the settings
--- Switch: Core/Features.lua "community" and the guild's and the player's switch (Data/Community.lua). No local data.
+-- Switch: Core/Features.lua "community" and the guild's switch (Data/Community.lua). No local data.
 -- Bus: BUILDS_CHANGED(id).
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -349,7 +349,7 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- The command and diagnostics
 ---------------------------------------------------------------------------------------------------------------------
--- /accord builds: the page, or the settings while the feature is off for the guild or the player.
+-- /accord builds: the page, or the settings while the feature is not available (no guild, or off for the guild).
 function Builds.Command()
 	if not ns.addon then return end
 	if Builds.Enabled() then ns.addon:OpenView("builds") return end

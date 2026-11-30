@@ -32,4 +32,4 @@ The history holds at most **500** entries, hidden ones included. It does not exp
 
 ## Switching it off
 
-**Settings**, page **Community**: *Show the guild legacy and record what happens to me* (on by default). Off, the page is hidden and your computer records and receives nothing of it. Officers can switch it off for the whole guild there.
+The guild legacy is always on for you: you have no switch. Only officers can switch it off, for the whole guild, in **Settings**, page **Community**.

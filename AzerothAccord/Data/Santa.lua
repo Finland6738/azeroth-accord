@@ -372,17 +372,14 @@ local function book()
 end
 Santa.Book = book
 
--- true while this client organizes an event not drawn yet: it stays in the set even with its own switch off (§2.2).
+-- true while this client organizes an event not drawn yet: Santa:Event still names it with the guild's switch off.
 function Santa.Organizing()
 	local b = book()
 	return b ~= nil and next(b.secret) ~= nil
 end
 
-function Santa.Active()
-	if Santa.Enabled() then return true end
-	return ns.Community ~= nil and ns.Community.Enabled() and inGuild() and ns.Community.GuildOn("santa")
-		and Santa.Organizing() or false
-end
+-- true while this client takes and sends the records of the set (SPEC-19 §2.2): the feature is on.
+function Santa.Active() return Santa.Enabled() end
 
 local function held(id)
 	local rec = store():Get(Santa.SET, id)

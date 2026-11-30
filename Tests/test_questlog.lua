@@ -2,7 +2,7 @@
 -- internal and task quests out; dailies, elite, group, ready and failed marked; collapsed headers and `part`), when the
 -- record goes out (login, the 10 s and 60 s rhythm, nothing when it is the same, the empty log at login, 24 hours), the
 -- trust rules (a forged record for another account's character is refused, an officer's relay is taken: the criterion
--- of M16.2), the shape and the limits, the ex-members, the share switch with its `del`, the switch `quests` off, the
+-- of M16.2), the shape and the limits, the ex-members, always shared (ADR 0031), the switch `quests` off, the
 -- summary `qs` of its own, the 1000-author BHELLO, and the records between clients, also with a client without the set.
 -- Accord never changes the log: the mock fails the test on any such call (QST-06).
 local function A() return AzerothAccord end
@@ -372,49 +372,33 @@ describe("the trust rules (QREC-01..QREC-05)", function()
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
-describe("the share switch (SPEC-20 §5, Q85)", function()
+describe("the quest log, always shared (SPEC-20 §5, ADR 0031)", function()
 	before_boot(setup())
 
-	it("off: one del for every character of the account, then nothing is read or published; on: at once", function()
-		account(ME, { ME, ALT }); account(ALT, { ME, ALT })
+	it("is read and published also with a switch saved off by an earlier version", function()
+		AzerothAccordDB.settings.shareQuests = false
 		loggedIn()
-		truthy(accept(record(ALT, ALT), "Altone"))
-		local reads = Q().state.stats.reads
-		A().SettingsModel.Set("shareQuests", false)
-		Mock.Advance(Q().SWITCH_DELAY + 1)
-		eq(own().del, true); isNil(own().q)
-		eq(S():Get("quests", ALT).del, true, "the alt's record too")
-		eq(S():Get("quests", ALT).author, ME)
-		local rev = own().rev
-		Mock.questlog.Accept({ 66, "Elmore's Task", 10 })
-		Mock.Advance(Q().MIN_EVERY + Q().CHANGE_DELAY + 1)
-		eq(own().rev, rev, "nothing more")
-		eq(Q().state.stats.reads, reads, "not even read")
-		isNil(Q():Of(ME))
-		-- the others are still seen
-		truthy(accept(record(BOB), "Bob"))
-		notNil(Q():Of(BOB))
-		A().SettingsModel.Set("shareQuests", true)
-		Mock.Advance(Q().SWITCH_DELAY + 1)
-		eq(own().rev, rev + 1)
-		notNil(entry(own(), 66))
+		notNil(own()); isNil(own().del); notNil(own().q)
 	end)
 
-	it("has its row in What I share and its switch in Settings", function()
+	it("is published again over the withdrawal an earlier version wrote", function()
+		truthy(S():Put("quests", ME, { del = true }))
+		loggedIn()
+		isNil(own().del); eq(own().rev, 2)
+		notNil(Q():Of(ME))
+	end)
+
+	it("has its row in What I share, and no switch", function()
 		loggedIn()
 		local row
 		for _, r in ipairs(A().ShareModel.Describe()) do if r.id == "quests" then row = r end end
 		must(row)
-		eq(row.switch, "shareQuests"); eq(row.on, true)
+		isNil(row.switch); eq(row.always, true)
 		contains(table.concat(row.lines, "\n"), "Quests in the log: 7")
 		contains(table.concat(row.lines, "\n"), "Report to Goldshire (level 5)")
 		contains(table.concat(row.lines, "\n"), "Never your objectives")
-		truthy(A().SettingsModel.Visible("shareQuests"))
-		truthy(A().ShareModel.SetSwitch("shareQuests", false))
-		Mock.Advance(Q().SWITCH_DELAY + 1)
-		for _, r in ipairs(A().ShareModel.Describe()) do if r.id == "quests" then row = r end end
-		eq(row.on, false); notNil(row.note)
-		contains(table.concat(row.lines, "\n"), "Withdrawn")
+		A().Shell:OpenView("settings")
+		isNil(A().SettingsView.frame.checks.shareQuests)
 	end)
 end)
 
@@ -430,7 +414,6 @@ describe("the switch `quests` off", function()
 		local ok, why = accept(record(BOB), "Bob")
 		falsy(ok); eq(why, "set")
 		isNil(S():Put("quests", ME, { q = {} }))
-		falsy(A().SettingsModel.Visible("shareQuests"))
 		for _, r in ipairs(A().ShareModel.Describe()) do falsy(r.id == "quests") end
 		local sent = {}
 		local original = A().Transport.Send

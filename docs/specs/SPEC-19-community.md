@@ -12,7 +12,7 @@ Valgono le regole di fiducia di [ADR 0005](../adr/0005-trust-first-hand-records-
 
 | # | Regola | Che cosa vuol dire qui |
 |---|---|---|
-| COM-01 | **Tutto si spegne due volte** | ogni funzione ha un interruttore della **gilda** (scelto dagli ufficiali) e uno del **giocatore**; dove la roadmap lo chiede (avvistamenti, Secret Santa) il giocatore **sceglie di entrare**, e senza la sua scelta non manda e non riceve nulla (§2.2) |
+| COM-01 | **La gilda sceglie** | ogni funzione ha un interruttore della **gilda** (scelto dagli ufficiali). Il **giocatore** sceglie solo ciò che manda per scelta: gli avvistamenti dei rari (entrare e mandare senza chiedere) e la condivisione del bingo; al Secret Santa si partecipa solo con *Join* (proprietario, 2026-11-30, [ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md), §2.2) |
 | COM-02 | **Nessuna posizione oltre la zona** | un avvistamento porta il nome della zona e l'ora, mai coordinate, sottozona, id della mappa o direzione; nessuna funzione di M15 manda la posizione di un giocatore |
 | COM-03 | **Nessuna posta in gioco** | il bingo, le taglie e i quiz danno solo **riconoscimento** (un nome in un elenco); nessun record ha un campo per oro, oggetti o premi; Accord non sposta mai oro né oggetti (ECO-01: il test sostituisce le chiamate che li spostano con funzioni che fanno fallire il test se chiamate) |
 | COM-04 | **Il segreto resta di chi lo deve avere** | la risposta di un quiz va solo a chi lo conduce; nel Secret Santa solo chi regala sa a chi regala, e l'estrazione si fa una volta (§7) |
@@ -42,20 +42,19 @@ Spento: non si vede nulla di M15 (né le pagine di §2.4, né le righe del Centr
 
 Un nome che il client non conosce si ignora (un client più vecchio non rifiuta il record per una funzione nuova). Senza record tutte le funzioni sono accese (SPEC-10 Q66). La scelta è in fondo alla pagina *Community settings* delle Impostazioni, solo per gli ufficiali.
 
-**Del giocatore.** Ogni funzione ha un interruttore del giocatore nelle Impostazioni (*Community*), per account (`GuildKey:Data().community.me`):
+**Del giocatore.** Dal 2026-11-30 (proprietario, [ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md)) nessuna funzione ha un interruttore del giocatore: restano le sue scelte su ciò che manda, nelle Impostazioni (*Community*), per account (`GuildKey:Data().community.me`):
 
-| Funzione | Del giocatore, predefinito | Spento vuol dire |
+| Scelta | Predefinito | Senza vuol dire |
 |---|---|---|
-| `rares` | **spento** (si sceglie di entrare: *Share and receive rare sightings*) | non si manda e non si riceve nessun avvistamento; il `HELLO` non porta `rs` (§3.3) |
-| `legacy` | acceso | la pagina non si vede e il client non scrive voci automatiche |
-| `bingo` | acceso; *Share my bingo with the guild* **spento** finché il giocatore non risponde alla domanda che la pagina fa la prima volta | la scheda non si spunta; con la condivisione spenta la scheda si spunta solo sul computer |
-| `quiz` | acceso | le domande non si mostrano |
-| `santa` | acceso (si partecipa solo con *Join*, §7.3) | la pagina non si vede |
-| `builds` | acceso | la pagina non si vede |
+| `rares` | **spenta** (si sceglie di entrare: *Share and receive rare sightings*) | non si manda e non si riceve nessun avvistamento; il `HELLO` non porta `rs` (§3.3) |
+| `raresAuto` | **spenta** | Accord chiede prima di mandare |
+| `bingoShare` | **spenta** finché il giocatore non risponde alla domanda che la pagina *Bingo* fa la prima volta | la scheda si spunta solo sul computer |
 
-**Uscire da un insieme.** Una funzione spenta dalla gilda o dal giocatore **esce dalla sincronizzazione** del suo insieme: il client non manda il campo del suo riepilogo (§10.2), ignora i `REC` di quell'insieme senza contarli e non scrive. I record che ha restano fino alla loro scadenza e tornano a confrontarsi quando la funzione si riaccende. È per questo che ogni insieme ha un riepilogo suo (COM-07): con un riepilogo comune, un client che spegne il bingo calcolerebbe un riepilogo diverso da tutti gli altri e i pari gli rimanderebbero i record a ogni `HELLO`. L'insieme `community` non esce mai finché `community` è acceso: porta gli interruttori della gilda. Uniche eccezioni: un ufficiale che organizza un Secret Santa o conduce un quiz resta nel suo insieme finché l'evento non è chiuso, anche se spegne la funzione per sé.
+`legacy`, `bingo`, `quiz`, `santa` e `builds` sono sempre accese per il membro finché la gilda le tiene accese; un `false` salvato da una versione precedente si ignora (resta nel file). Al Secret Santa si partecipa solo con *Join* (§7.3).
 
-`Community.On(feature)` è l'unico punto che decide (codice, gilda, giocatore), per l'interfaccia, per la scrittura e per la sincronizzazione.
+**Uscire da un insieme.** Una funzione spenta dalla gilda (o, per gli avvistamenti, non scelta dal giocatore) **esce dalla sincronizzazione** del suo insieme: il client non manda il campo del suo riepilogo (§10.2), ignora i `REC` di quell'insieme senza contarli e non scrive. I record che ha restano fino alla loro scadenza e tornano a confrontarsi quando la funzione si riaccende. È per questo che ogni insieme ha un riepilogo suo (COM-07): con un riepilogo comune, un client che spegne il bingo calcolerebbe un riepilogo diverso da tutti gli altri e i pari gli rimanderebbero i record a ogni `HELLO`. L'insieme `community` non esce mai finché `community` è acceso: porta gli interruttori della gilda. Unica eccezione: un client che conduce un quiz resta nel suo insieme finché la partita non è finita.
+
+`Community.On(feature)` è l'unico punto che decide (codice, gilda e, per gli avvistamenti, giocatore), per l'interfaccia, per la scrittura e per la sincronizzazione.
 
 ### 2.3 File nuovi
 
@@ -266,7 +265,7 @@ Un **ufficiale** (`Quiz.HOSTS = "officers"`, SPEC-10 Q70) conduce un quiz dal vi
 |---|---|---|---|---|
 | Risultato | `R:<GUID di chi conduce>:<n>` | `title` (1–60 byte), `q` (numero di domande), `p` (numero di account che hanno risposto almeno una volta), `top` = fino a 10 nomi e `pts` = i loro punti, nello stesso ordine (due elenchi piatti invece di 10 tabelle `{ name, pts }`: un record più semplice da controllare), `at` | l'ufficiale che ha condotto | 768 |
 
-Un risultato si scrive una volta (`rev` 1: un `rev` 2 è `owner`, un altro `rev` 1 è `locked`); si conserva 90 giorni dall'inizio della partita (`n`, dal solo id), al massimo 6 risultati all'ora per chi conduce (`rate`). Nessun record porta le domande o le risposte dei giocatori. Chi conduce resta nell'insieme `quiz` finché la partita è in corso, anche se spegne la funzione per sé (§2.2).
+Un risultato si scrive una volta (`rev` 1: un `rev` 2 è `owner`, un altro `rev` 1 è `locked`); si conserva 90 giorni dall'inizio della partita (`n`, dal solo id), al massimo 6 risultati all'ora per chi conduce (`rate`). Nessun record porta le domande o le risposte dei giocatori. Chi conduce resta nell'insieme `quiz` finché la partita è in corso (§2.2).
 
 ### 6.3 Regole di fiducia (QUIZ-01…QUIZ-05)
 
@@ -450,7 +449,7 @@ Per la gilda di 50 client di [SPEC-02 §4](SPEC-02-network-protocol.md#4-sincron
 
 ### 10.2 I riepiloghi
 
-Gli insiemi di M15 non esistono per nessun client già rilasciato (fino alla `v0.14.0`, e nemmeno nelle aste di M13.10 che usciranno con la `v0.15.0`): per la regola di SPEC-02 §4 ("un insieme che un client già rilasciato non conosce non entra mai in un tipo di riepilogo esistente") hanno un tipo di riepilogo **loro**. E poiché ogni funzione si spegne da sola per la gilda o per il giocatore (§2.2), **ogni insieme ha il suo** (COM-07):
+Gli insiemi di M15 non esistono per nessun client già rilasciato (fino alla `v0.14.0`, e nemmeno nelle aste di M13.10 che usciranno con la `v0.15.0`): per la regola di SPEC-02 §4 ("un insieme che un client già rilasciato non conosce non entra mai in un tipo di riepilogo esistente") hanno un tipo di riepilogo **loro**. E poiché ogni funzione si spegne da sola per la gilda (e gli avvistamenti anche per il giocatore, §2.2), **ogni insieme ha il suo** (COM-07):
 
 | Insieme | `summary` in `Net/Store.lua` | Campo in `HELLO` e `DIGEST` | Campo in `BHELLO` (1 blocco) | Chiave dell'autore (proposta) | Nasce in |
 |---|---|---|---|---|---|

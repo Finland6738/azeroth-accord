@@ -309,8 +309,11 @@ local function badSettings(settings)
 	if type(settings) ~= "table" then return true end
 	for k, v in pairs(settings) do
 		local rule = type(k) == "string" and ns.Config.rules["account.settings." .. k]
-		-- an unknown or wrong value is an error, never a reset to the default
-		if not rule or rule.type == "table" or ns.Config.Violation(rule, v) then return true end
+		-- an unknown or wrong value is an error, never a reset to the default; a retired switch of an older backup is
+		-- not: it is left out (Config.RETIRED)
+		if not ns.Config.RETIRED[k] and (not rule or rule.type == "table" or ns.Config.Violation(rule, v)) then
+			return true
+		end
 	end
 	return false
 end
@@ -481,7 +484,9 @@ function Backup:Preview(content)
 	local settings = type(db.settings) == "table" and db.settings or {}
 	for _, key in ipairs(sortedKeys(content.account.settings)) do
 		local new = content.account.settings[key]
-		if settings[key] ~= new then p.settings[#p.settings + 1] = { key = key, old = settings[key], new = new } end
+		if settings[key] ~= new and not ns.Config.RETIRED[key] then
+			p.settings[#p.settings + 1] = { key = key, old = settings[key], new = new }
+		end
 	end
 	for _, key in ipairs(sortedKeys(content.guilds)) do
 		local data = type(db.guilds) == "table" and db.guilds[key]
@@ -577,7 +582,7 @@ function Backup:Apply(content)
 	if type(db.settings) ~= "table" then db.settings = {} end
 	local changed = {}
 	for key, value in pairs(content.account.settings) do
-		if db.settings[key] ~= value then
+		if db.settings[key] ~= value and not ns.Config.RETIRED[key] then
 			db.settings[key] = value
 			changed[#changed + 1] = key
 		end

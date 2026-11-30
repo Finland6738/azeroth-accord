@@ -18,9 +18,8 @@
 --                   most once every PUBLISH_EVERY seconds per account (once every FIRST_WEEK_EVERY while only one week
 --                   is measured, when the map still fills up). A changed record makes the guild's clients fetch its
 --                   author's data again: this is what keeps the traffic low (SPEC-14 §11).
--- Switch off        "Share when I usually play" (account.settings.shareAvailability, on by default, Q23): every record
---                   of this account that is still published gets one `del`, then nothing more. The local count goes on:
---                   the player still sees their own map.
+-- Always on         there is no switch (owner, 2026-11-30, ADR 0031). A `del` record, which a version that still had the
+--                   switch writes, is accepted; this client writes none, and its next check publishes over its own.
 -- Who sees what     Q23: everybody sees the counts per cell; WHO is online in a cell only the officers and the Guild
 --                   Master, and everybody their own account. Availability.NAMES_VISIBLE_TO is the one place. It is a rule
 --                   of the interface: the records reach the whole guild. :Map() holds no name; :Who() applies it.
@@ -54,7 +53,7 @@ Availability.FIRST_WEEK_EVERY = DAY        -- the same while only one week is me
 Availability.REFRESH_AGE = 14 * DAY        -- an unchanged record is written again after this (before RETENTION)
 Availability.FIRST_DELAY = { 120, 240 }    -- after the first HELLO: the own record has had time to come back
 Availability.CHECK_EVERY = 3600
-Availability.SWITCH_DELAY = 5
+Availability.BACKUP_DELAY = 5
 Availability.EMIT_DELAY = 1
 Availability.NAMES_VISIBLE_TO = "officers" -- "officers" or "members" (SPEC-10 Q23): the one place
 Availability.FDCP_DAYS = { MON = 1, TUE = 2, WED = 3, THU = 4, FRI = 5, SAT = 6, SUN = 7 }
@@ -62,12 +61,12 @@ Availability.FDCP_DAYS = { MON = 1, TUE = 2, WED = 3, THU = 4, FRI = 5, SAT = 6,
 local state
 
 local function resetState()
-	for _, key in ipairs({ "first", "switch" }) do
+	for _, key in ipairs({ "first", "backup" }) do
 		if state and state[key] then state[key]:Cancel() end
 	end
 	local ticker = state and state.ticker
 	state = { ticker = ticker, armed = false, ready = false, lastCheck = nil, cache = nil, emitting = false,
-		stats = { ticks = 0, published = 0, unchanged = 0, withdrawn = 0 }, last = nil }
+		stats = { ticks = 0, published = 0, unchanged = 0 }, last = nil }
 	Availability.state = state
 end
 resetState()
@@ -80,12 +79,6 @@ local function emit(event, ...) if ns.Bus then ns.Bus:Emit(event, ...) end end
 local function demo() return ns.Demo ~= nil and ns.Demo:IsActive() end
 
 function Availability.Enabled() return ns.Features ~= nil and ns.Features.On("season") end
-
--- "Share when I usually play": on unless the player switched it off (a damaged value counts as the default).
-function Availability.Sharing()
-	local C = ns.Config
-	return not (C and C.db and C.db.account and C:Get("account.settings.shareAvailability") == false)
-end
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Weeks, cells and levels (pure)
@@ -262,19 +255,7 @@ local function ownRecords()
 	return out
 end
 
--- Takes every published record of this account back (one `del` each). Returns true and how many, or false and "nothing".
-function Availability:Withdraw()
-	local n = 0
-	for _, rec in ipairs(ownRecords()) do
-		if rec.del ~= true and store():Put(Availability.SET, rec.id, { del = true }) then n = n + 1 end
-	end
-	if n == 0 then return done(false, "nothing") end
-	state.stats.withdrawn = state.stats.withdrawn + n
-	state.last = "withdrawn"
-	return true, n
-end
-
--- Writes the account's levels when due, or takes them back when sharing is off. Returns true when it wrote, or false and
+-- Writes the account's levels when due. Returns true when it wrote, or false and
 -- the reason: "off", "demo", "guild", "player", "data", "nothing", "unchanged", "recent", or a reason of Store:Put.
 function Availability:Publish()
 	if not Availability.Enabled() then return false, "off" end
@@ -283,7 +264,6 @@ function Availability:Publish()
 	if not (S and ns.GuildKey and ns.GuildKey:Current()) then return done(false, "guild") end
 	local me = ownGUID()
 	if not me then return done(false, "player") end
-	if not Availability.Sharing() then return self:Withdraw() end
 	local levels, weeks = self:Own()
 	if not levels then return done(false, "data") end
 	local p = Availability.Encode(levels)
@@ -492,23 +472,16 @@ function Availability:Changed()
 	end)
 end
 
-function Availability:OnStoreChanged(set, id, origin)
+function Availability:OnStoreChanged(set)
 	if not Availability.Enabled() then return end
 	if set ~= Availability.SET and set ~= "accounts" then return end
 	self:Changed()
-	-- a record of this account came back while sharing is off: take it back too
-	if set == Availability.SET and origin == "remote" and id and not Availability.Sharing() then
-		local me = ownGUID()
-		if me and store():SameAccount(me, id) then
-			schedule("switch", Availability.SWITCH_DELAY, function() Availability:Publish() end)
-		end
-	end
 end
 
 function Availability:OnSetting(key)
 	if not Availability.Enabled() then return end
-	if key == "shareAvailability" or key == "backup" then   -- a backup may bring the switch of another computer
-		schedule("switch", Availability.SWITCH_DELAY, function() Availability:Publish() end)
+	if key == "backup" then   -- a backup may bring an older record of this account
+		schedule("backup", Availability.BACKUP_DELAY, function() Availability:Publish() end)
 		self:Changed()
 	elseif key == "clear" then
 		self:Changed()
@@ -530,9 +503,9 @@ function Availability:DebugLines()
 	local s = state.stats
 	local _, weeks = self:Own()
 	return {
-		("Availability: %d record(s) held; sharing %s, %s week(s) measured, %d count(s); published %d, unchanged %d, withdrawn %d, last %s"):format(
-			store() and store():Count(Availability.SET) or 0, Availability.Sharing() and "on" or "off", tostring(weeks or "?"),
-			s.ticks, s.published, s.unchanged, s.withdrawn, tostring(state.last)),
+		("Availability: %d record(s) held; %s week(s) measured, %d count(s); published %d, unchanged %d, last %s"):format(
+			store() and store():Count(Availability.SET) or 0, tostring(weeks or "?"), s.ticks, s.published, s.unchanged,
+			tostring(state.last)),
 	}
 end
 

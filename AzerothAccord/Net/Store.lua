@@ -262,7 +262,8 @@ function Store.IsActive(set)
 	local def = Store.SETS[set]
 	if def == nil then return false end
 	if def.feature ~= nil and not (ns.Features ~= nil and ns.Features.On(def.feature)) then return false end
-	-- a set of one community feature leaves the sync while the guild or the player switched it off (SPEC-19 §2.2)
+	-- a set of one community feature leaves the sync while it is off: the guild switched it off, or, for the rare
+	-- sightings, the player did not choose it (SPEC-19 §2.2)
 	return def.active == nil or def.active() == true
 end
 
@@ -547,7 +548,7 @@ Store.SETS = {
 	},
 	legacy = {     -- the guild's firsts (Data/Legacy.lua, M15.3, SPEC-19 §4): "L:<type>:<key>" an automatic entry, written by
 		feature = "community",                     -- any member who saw it, "O:<n>" an officer's entry, "X:<id>" a hidden one
-		active = function() return ns.Community ~= nil and ns.Community.On("legacy") end,   -- the guild's and the player's switch
+		active = function() return ns.Community ~= nil and ns.Community.On("legacy") end,   -- the guild's switch
 		maxBytes = 3072,                           -- 40 names; an officer's entry and "X:" are held smaller by Legacy.ValidRecord
 		summary = "legacy",                        -- a summary kind of its own: released clients compare the same (§10.2)
 		authority = function(rec) return ns.Legacy ~= nil and ns.Legacy.Authority(rec) end,                -- NET-12
@@ -561,7 +562,7 @@ Store.SETS = {
 	},
 	bingo = {      -- the weekly card and the bounties (Data/Bingo.lua, M15.4, SPEC-19 §5): "K:" a chosen card, "P:" a
 		feature = "community",                     -- result, "Y:" a bounty, "C:" a claim, "A:" an award, "X:" a hidden record
-		active = function() return ns.Community ~= nil and ns.Community.On("bingo") end,   -- the guild's and the player's switch
+		active = function() return ns.Community ~= nil and ns.Community.On("bingo") end,   -- the guild's switch
 		maxBytes = 768,                            -- a bounty; the others are held smaller by Bingo.ValidRecord
 		summary = "bingo",                         -- a summary kind of its own: released clients compare the same (§10.2)
 		authority = function(rec) return ns.Bingo ~= nil and ns.Bingo.Authority(rec) end,                 -- NET-12
@@ -587,7 +588,7 @@ Store.SETS = {
 	},
 	santa = {      -- the Secret Santa (Data/Santa.lua, M15.5, SPEC-19 §7): "S:" an event, "J:" a join, "D:" the draw, "P:" a
 		feature = "community",                     -- sealed pair; D: and P: are written once (SANTA-02)
-		active = function() return ns.Santa ~= nil and ns.Santa.Active() end,   -- the guild's and the player's switch
+		active = function() return ns.Santa ~= nil and ns.Santa.Active() end,   -- the guild's switch
 		maxBytes = 768,                            -- an event; the others are held smaller by Santa.ValidRecord
 		summary = "santa",                         -- a summary kind of its own: released clients compare the same (§10.2)
 		authority = function(rec) return ns.Santa ~= nil and ns.Santa.Authority(rec) end,                -- NET-12
@@ -601,7 +602,7 @@ Store.SETS = {
 	},
 	builds = {     -- the guild builds (Data/Builds.lua, M15.6, SPEC-19 §8.1): "T:<n>" a build, written by officers as the
 		feature = "community",                     -- handbook pages; its code is Accord's own (Data/TalentCode.lua)
-		active = function() return ns.Builds ~= nil and ns.Builds.Enabled() end,   -- the guild's and the player's switch
+		active = function() return ns.Builds ~= nil and ns.Builds.Enabled() end,   -- the guild's switch
 		maxBytes = 768,
 		summary = "builds",                        -- a summary kind of its own: released clients compare the same (§10.2)
 		authority = function() return true end,    -- written and passed on only by officers (NET-12, BLD-01)

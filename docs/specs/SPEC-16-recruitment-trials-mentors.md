@@ -221,7 +221,7 @@ Esattamente uno tra `on` e `off`. `maxBytes = 384` (la stima di un record con tu
 
 ### 6.2 Entrare e uscire
 
-- **Solo dal clic** (RC-04): *Offer to mentor new members* nella modalità *Mentors* della vista *Reputation* e nella riga di *What I share* (§8). Nessun record esiste prima del clic: l'offerta è **spenta di predefinito** (SPEC-10 Q37).
+- **Solo dal clic** (RC-04): *Offer to mentor new members* nella pagina *Mentors* (la riga di *What I share*, §8, la mostra soltanto dal 2026-11-30, [ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md)). Nessun record esiste prima del clic: l'offerta è **spenta di predefinito** (SPEC-10 Q37).
 - **Lasciare** (*Leave the mentor list*) scrive subito `off` (una revisione nuova, così arriva a tutti) e l'account sparisce dall'elenco e dalle coppie di ogni client al suo arrivo; chi riceve un `off` toglie le coppie già mostrate al prossimo ridisegno. Si può tornare quando si vuole (un `on` nuovo). È il criterio di M12.5.
 - **Chi esce dalla gilda** non compare più (non è nel roster); il suo record resta finché non scade o non lo cambia.
 
@@ -246,12 +246,12 @@ Solo sul client di un ufficiale o del Guild Master (`Mentors.PAIRS_VISIBLE_TO = 
 - **Che cosa si mostra**: accanto a ogni nuovo membro i mentori con il motivo ("2 h together", "plays with the same people", "same group", "usually online at the same hours"), o "No play together yet" quando il grafo non dice nulla; *Whisper* per il mentore e per il nuovo membro. Nessuna coppia si accetta o si registra: l'ufficiale parla con i due nel gioco.
 - **Solo chi si è offerto**: il calcolo parte dall'elenco delle offerte vive al momento del calcolo; un account senza offerta, o con `off`, non è mai un mentore suggerito (criterio di M12.5).
 
-I minuti di gioco insieme sono dati che ogni client riceve (`coplay` va a tutta la gilda, SPEC-03 §4): tenere le coppie per gli ufficiali è una **regola dell'interfaccia**, come i nomi del censimento (SPEC-10 Q17) e la mappa dei gruppi (Q3), e *What I share* lo dice (§8). Chi ha spento *Record time played together* non pubblica co-play nuovo, ma gli altri osservano ancora i gruppi in cui c'è anche lui (SPEC-11 §5).
+I minuti di gioco insieme sono dati che ogni client riceve (`coplay` va a tutta la gilda, SPEC-03 §4): tenere le coppie per gli ufficiali è una **regola dell'interfaccia**, come i nomi del censimento (SPEC-10 Q17) e la mappa dei gruppi (Q3), e *What I share* lo dice (§8). Il co-play non ha interruttori ([ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md)).
 
 ### 6.5 Come è fatta (M12.5)
 
 - `Data/Mentors.lua` (`ns.Mentors`) e `UI/Mentors.lua` (`ns.MentorsView`). *Offer to mentor new members* scrive subito un'offerta senza argomenti; *Edit* apre la finestra con gli argomenti e la nota (a capo e caratteri di controllo diventano spazi, il `|` si toglie, oltre 80 byte non si salva). *Leave* scrive `off` per ogni offerta viva dell'account. Da un altro personaggio dell'account *Edit* e *Leave* agiscono sull'offerta esistente.
-- La modalità *Mentors* è la quinta della vista *Reputation* (ordine 50), con la casella di ricerca per nome. La riga di *What I share* ha un interruttore che è l'offerta stessa (`toggle` in `UI/ShareModel.lua`), non un'impostazione.
+- La modalità *Mentors* è la quinta della vista *Reputation* (ordine 50), con la casella di ricerca per nome. La riga di *What I share* mostra l'offerta senza interruttori (dal 2026-11-30, [ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md)): ci si offre e ci si ritira nella pagina *Mentors*.
 - Le coppie: `Mentors:Newcomers` (prove aperte e ingressi degli ultimi 30 giorni; l'ordine d'ingresso è il primo ingresso recente, altrimenti l'inizio della prova), `Mentors:Pairs` (calcolo a ogni apertura sul grafo di `Social:Result()`; finché il grafo non è calcolato la pagina lo dice), `Availability:Common` per le ore in comune. I motivi mostrati sono tutti quelli veri; *No play together yet* quando il grafo non dice nulla. Un mentore che è già la prima scelta di 3 può comparire come secondo o terzo.
 - Limite noto: un account con un ingresso recente conta come nuovo anche se quell'ingresso è di un alt di un membro di vecchia data (la regola di §6.4 guarda la cronologia, non l'accoglienza), e in quei 30 giorni non è suggerito come mentore.
 - La demo (§8) aggiunge cinque offerte a `D.recruit.mentor`.

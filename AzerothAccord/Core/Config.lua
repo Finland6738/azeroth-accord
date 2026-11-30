@@ -21,8 +21,8 @@ local type, pairs, ipairs, pcall, tostring, next, select = type, pairs, ipairs, 
 local floor, huge = math.floor, math.huge
 local byte, char, concat = string.byte, string.char, table.concat
 
--- 2 (M6.10): the look settings of the account (theme, effects, animations, font); 3 (M7.6): shareCoplay;
--- 4 (M9, SPEC-13 §1.4): notify, the outputs of the notices (M9.3), and quiet, the quiet hours (M9.4); the later steps
+-- 2 (M6.10): the look settings of the account (theme, effects, animations, font); 3 (M7.6): a sharing switch, retired
+-- (Config.RETIRED); 4 (M9, SPEC-13 §1.4): notify, the outputs of the notices (M9.3), and quiet, the quiet hours (M9.4); the later steps
 -- of M9 add their keys to this step; 5 (SPEC-13 §3.7): the boxes on screen of the bank, craft order and new group
 -- notices are switched on for who already plays
 Config.SCHEMA_VERSION = 5
@@ -34,6 +34,11 @@ Config.DEV = false
 Config.DEV = true
 --@end-debug@
 Config.VARIABLES = { account = "AzerothAccordDB", char = "AzerothAccordCharDB" }
+
+-- The account settings that were switches of a sharing until the owner removed them (2026-11-30, ADR 0031): the data is
+-- always shared. A value saved by an older version stays in the file, nothing reads it, and a backup that carries one is
+-- accepted without it (Data/Backup.lua).
+Config.RETIRED = { shareCoplay = true, shareAddons = true, shareAvailability = true, shareQuests = true }
 
 -- Growth limits of SPEC-01 §4, enforced by the modules that own the data (Net/Store.lua retention).
 Config.LIMITS = {
@@ -86,11 +91,7 @@ Config.defaults = {
 			theme = "nebula", effects = true, animations = true, font = "addon",   -- the look (M6.10), UI/Theme.lua
 			railLabels = true,      -- the name under each icon of the navigation rail (UI/Shell.lua, owner 2026-11-30)
 			guildPanel = false,     -- the Accord tab opens the panel inside the guild window (true) or the Accord window (false, owner 2026-11-26)
-			groupFilter = { kinds = {}, fits = true, roles = {} },   -- the saved filters of the Groups view (SPEC-13 §6.10)
-			shareCoplay = true,     -- record and publish the time played together (M7.6, SPEC-11 §5), Data/CoPlay.lua
-			shareAddons = true,     -- publish the list of the loaded addons (M9.9, SPEC-13 §8.3), Data/Census.lua
-			shareAvailability = true,   -- publish when this account usually plays (M10.8, SPEC-14 §8.3), Data/Availability.lua
-			shareQuests = true },   -- publish the quest log (M16.2, SPEC-20 §5), Data/QuestLog.lua
+			groupFilter = { kinds = {}, fits = true, roles = {} } },   -- the saved filters of the Groups view (SPEC-13 §6.10)
 	},
 	char = {
 		schemaVersion = Config.SCHEMA_VERSION,
@@ -123,10 +124,6 @@ Config.rules = {
 	["account.settings.railLabels"] = { type = "boolean" },
 	["account.settings.toastPos"] = posRule(),   -- nil until the player moves the on-screen notices (UI/Toast.lua)
 	["account.settings.font"] = { type = "string", enum = Config.FONT_SOURCES },
-	["account.settings.shareCoplay"] = { type = "boolean" },
-	["account.settings.shareAddons"] = { type = "boolean" },
-	["account.settings.shareAvailability"] = { type = "boolean" },
-	["account.settings.shareQuests"] = { type = "boolean" },
 	-- the newest version already told, and the own version when a newer protocol was told (Data/Updates.lua)
 	["account.versionTold"] = { type = "string", optional = true, maxLen = 20, pattern = "^%d+%.%d+%.%d+$" },
 	["account.protocolTold"] = { type = "string", optional = true, maxLen = 20, pattern = "^%d+%.%d+%.%d+$" },
@@ -215,9 +212,9 @@ end
 -- treated as 0 and only needs the defaults and the rules, so step 1 has nothing to do.
 -- Version 2 (M6.10) adds the look settings to the account's settings, each only when it is not there yet (a value that
 -- is there but wrong is reset by the rules afterwards). The character data has no change: its step only moves the version.
--- Version 3 (M7.6) adds `shareCoplay` (default true) to the account's settings, when it is not there yet.
--- Version 4 (M9) adds `notify`, `quiet`, `groupFilter` (M9.7) and `shareAddons` (M9.9) to the account's settings, each
--- only when it is not there yet, and `groups` (the group finder's ids and applications, M9.6) to the character's data.
+-- Version 3 (M7.6) added a sharing switch, retired since (Config.RETIRED): its step has nothing left to do.
+-- Version 4 (M9) adds `notify`, `quiet` and `groupFilter` (M9.7) to the account's settings, each only when it is not
+-- there yet, and `groups` (the group finder's ids and applications, M9.6) to the character's data.
 local function deep(v)
 	if type(v) ~= "table" then return v end
 	local out = {}
@@ -243,14 +240,12 @@ Config.migrations = {
 		end,
 		[3] = function(db)
 			if type(db.settings) ~= "table" then db.settings = {} end
-			if db.settings.shareCoplay == nil then db.settings.shareCoplay = Config.defaults.account.settings.shareCoplay end
 		end,
 		[4] = function(db)
 			if type(db.settings) ~= "table" then db.settings = {} end
 			if db.settings.notify == nil then db.settings.notify = defaultSetting("notify") end
 			if db.settings.quiet == nil then db.settings.quiet = defaultSetting("quiet") end
 			if db.settings.groupFilter == nil then db.settings.groupFilter = defaultSetting("groupFilter") end
-			if db.settings.shareAddons == nil then db.settings.shareAddons = defaultSetting("shareAddons") end
 		end,
 		[5] = function(db)
 			local notify = type(db.settings) == "table" and db.settings.notify

@@ -69,7 +69,7 @@ La modalità **Qualcuno di nuovo** della vista Reputazione suggerisce compagni d
 
 La pagina **Mentori** di **Gilda** (una modalità della vista Reputazione prima della `v0.13.0`) elenca i membri che si offrono di aiutare i nuovi; la vedono **tutti**.
 
-- **Nessuno compare senza averlo scelto.** L'offerta è spenta: **Offriti come mentore ai nuovi membri** ti mette nell'elenco con un clic (da qui o dalla sua carta in *Cosa condivido*). Una sola offerta per account, sul personaggio con cui vuoi essere contattato.
+- **Nessuno compare senza averlo scelto.** L'offerta è spenta: **Offriti come mentore ai nuovi membri** ti mette nell'elenco con un clic, da questa pagina. Una sola offerta per account, sul personaggio con cui vuoi essere contattato.
 - **Modifica** sceglie gli argomenti (raid, spedizioni, PvP, professioni, livellamento, addon) e una nota breve (80 byte).
 - **Lascia l'elenco dei mentori** ti toglie quando vuoi, con un clic; l'uscita arriva agli altri come l'offerta.
 - L'elenco mostra il personaggio, il main, gli argomenti, la nota e chi è in linea; filtra per argomento o cerca per nome. **Sussurra** apre soltanto la casella della chat.

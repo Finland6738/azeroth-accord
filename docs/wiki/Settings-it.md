@@ -34,9 +34,7 @@ Passa il mouse su un interruttore per una breve spiegazione. Un carattere che il
 
 Entrambi sono **sempre condivisi con la tua gilda**, così i compagni possono raggiungerti: non c'è un interruttore. Niente esce dalla gilda. Vedi [[Privacy e dati|Privacy-and-Data-it]].
 
-Dalla `v0.9.0` questa carta ha anche **Condividi l'elenco dei miei addon** (acceso di default), lo stesso interruttore della pagina *Cosa condivido*: vedi [[Addon della gilda|Guild-Addons-it]].
-
-Dalla `v0.10.0` ha anche **Condividi quando gioco di solito** (acceso di default): vedi [[Disponibilità|Availability-it]].
+Quello che l'addon condivide (anche l'elenco dei tuoi addon, quando giochi di solito e il diario delle missioni) **non ha interruttori**: è sempre attivo, e *Cosa condivido* lo mostra.
 
 ## Personaggio principale
 
@@ -65,7 +63,7 @@ Dalla `v0.15.0` il **riquadro sullo schermo** è acceso di base per gli avvisi d
 
 Dalla `v0.14.0` ci sono interruttori anche per **Nuovi annunci** ([[Annunci|Announcements-it]]), **Sondaggi nuovi** e **Risultati dei sondaggi che hai votato** ([[Sondaggi|Polls-it]]) e **Motivi dei like** ([[Kudos|Kudos-it]]).
 
-Dalla `v0.15.0` la pagina **Comunità** delle Impostazioni ha gli interruttori delle funzioni della comunità: *Condividi e ricevi gli avvistamenti dei rari* (spento di base) e *Condividi i rari senza chiedere* ([[Avvistamenti dei rari|Rare-Sightings-it]]); lì gli ufficiali possono anche spegnere una funzione per tutta la gilda. Nella stessa pagina c'è *Mostra la storia della gilda e registra quello che mi succede* (acceso di base, [[Storia della gilda|Guild-Legacy-it]]). Lì ci sono anche *Mostra il bingo e le taglie e spunta la mia scheda* (acceso di base) e *Condividi il mio bingo con la gilda* (spento, [[Bingo e taglie|Bingo-and-Bounties-it]]), *Mostra i quiz della gilda* e *Mostra il Secret Santa* (accesi, [[Quiz e Secret Santa|Quiz-and-Secret-Santa-it]]), e *Mostra le build di gilda* (acceso, [[Build di gilda|Guild-Builds-it]]). Gli avvisi hanno gli interruttori **Chiedimi di condividere un raro che vedo**, **Rari visti dai compagni di gilda**, **Nuovi primati e voci della gilda**, **Compagni di gilda che fanno bingo**, **Nuove taglie**, **Taglie che hai vinto**, **Comincia un quiz**, **Si apre un Secret Santa**, **L'estrazione è fatta** e **Nuove build per la mia classe**.
+Dalla `v0.15.0` la pagina **Comunità** delle Impostazioni dice che cosa manda ogni funzione della comunità e ha le poche cose che scegli tu: *Condividi e ricevi gli avvistamenti dei rari* (spento di base) e *Condividi i rari senza chiedere* ([[Avvistamenti dei rari|Rare-Sightings-it]]), e *Condividi il mio bingo con la gilda* (spento, [[Bingo e taglie|Bingo-and-Bounties-it]]). La [[storia della gilda|Guild-Legacy-it]], il bingo e le taglie, i [[quiz e il Secret Santa|Quiz-and-Secret-Santa-it]] e le [[build di gilda|Guild-Builds-it]] per te sono sempre accesi: solo gli ufficiali possono spegnere una funzione, per tutta la gilda, nella stessa pagina. Gli avvisi hanno gli interruttori **Chiedimi di condividere un raro che vedo**, **Rari visti dai compagni di gilda**, **Nuovi primati e voci della gilda**, **Compagni di gilda che fanno bingo**, **Nuove taglie**, **Taglie che hai vinto**, **Comincia un quiz**, **Si apre un Secret Santa**, **L'estrazione è fatta** e **Nuove build per la mia classe**.
 
 ## Colonne del roster
 
@@ -91,9 +89,9 @@ Ogni card dice **chi lo riceve**, **quando parte** e **cosa contiene adesso**, c
 | Contatti | il tuo BattleTag e il nome Discord; sempre condivisi, senza interruttore |
 | Ricette | ogni professione: nome, grado e numero di ricette |
 | Tempo giocato insieme | gli ultimi 7 giorni: quante coppie e quanti minuti per giorno. Le coppie nominano i tuoi compagni, non solo te |
-| Addon caricati *(dalla `v0.9.0`)* | quanti addon ha il tuo elenco e i primi cinque, con l'interruttore **Condividi l'elenco dei miei addon**; l'elenco arriva a tutta la gilda, e Accord mostra chi usa un addon solo agli ufficiali ([[Addon della gilda|Guild-Addons-it]]) |
-| Diario delle missioni *(dalla `v0.16.0`)* | quante missioni ha il tuo diario e le prime cinque, con l'interruttore **Condividi il mio diario delle missioni con la gilda** (anche nelle Impostazioni; acceso di predefinito; [[Missioni|Quests-it]]) |
-| Quando giochi di solito *(dalla `v0.10.0`)* | quante ore della settimana ha la tua mappa e su quante settimane, con l'interruttore **Condividi quando gioco di solito** ([[Disponibilità|Availability-it]]) |
+| Addon caricati *(dalla `v0.9.0`)* | quanti addon ha il tuo elenco e i primi cinque, sempre condivisi; l'elenco arriva a tutta la gilda, e Accord mostra chi usa un addon solo agli ufficiali ([[Addon della gilda|Guild-Addons-it]]) |
+| Diario delle missioni *(dalla `v0.16.0`)* | quante missioni ha il tuo diario e le prime cinque, sempre condivise ([[Missioni|Quests-it]]) |
+| Quando giochi di solito *(dalla `v0.10.0`)* | quante ore della settimana ha la tua mappa e su quante settimane, sempre condivise ([[Disponibilità|Availability-it]]) |
 | Raduni e risposte *(dalla `v0.10.0`)* | i tuoi [[raduni|Events-it]] aperti o appena finiti e le tue risposte; si cancellano 10 minuti dopo la fine del raduno |
 | Foto della banca di gilda | le schede lette (nome, numero di oggetti), il denaro e i registri |
 | Le tue richieste alla banca | le tue ultime 5 richieste e il loro stato |
@@ -122,9 +120,11 @@ Ogni card dice **chi lo riceve**, **quando parte** e **cosa contiene adesso**, c
 
 Gli altri tuoi personaggi non sono elencati come pubblicati da questo: ognuno pubblica i suoi record quando accedi con lui.
 
-### L'unico interruttore
+### Nessun interruttore
 
-**Registra il tempo giocato insieme** (acceso di default) è l'unica cosa che qui si può spegnere. Spento, questo client smette di contare e di pubblicare il tempo giocato insieme e non scrive record nuovi. I record già pubblicati restano finché scadono (90 giorni), e i client dei compagni continuano a osservare i gruppi in cui c'è anche questo personaggio; la card lo dice. Dalla `v0.10.0` c'è anche **Condividi quando gioco di solito** (acceso di default; spento, la tua mappa della disponibilità si ritira, [[Disponibilità|Availability-it]]). Ricette e foto della banca non hanno interruttore perché sono la funzione stessa, e i tuoi personaggi, il BattleTag e il Discord sono sempre condivisi ([[Privacy e dati|Privacy-and-Data-it]]).
+La pagina mostra soltanto: qui non si spegne nulla, e ciò che l'addon condivide non ha interruttori altrove. Il tempo giocato insieme, l'elenco dei tuoi addon, quando giochi di solito e il diario delle missioni sono **sempre attivi**, come ricette, foto della banca, personaggi, BattleTag e Discord ([[Privacy e dati|Privacy-and-Data-it]]). Se in una versione precedente ne avevi spento uno, dopo l'aggiornamento è di nuovo attivo, e ciò che era stato ritirato riparte.
+
+Alcune cose partono ancora solo se le scegli **tu**: gli avvistamenti dei rari e i risultati del bingo (Impostazioni, **Comunità**) e l'offerta da mentore (la pagina **Mentori**).
 
 ## Backup e ripristino
 

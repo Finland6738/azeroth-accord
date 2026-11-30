@@ -13,11 +13,9 @@
 -- When it goes out CEN-03: a check FIRST_DELAY seconds after the first HELLO of a session, which publishes only when the
 --                  list differs from the own record, or when that record is older than REFRESH_AGE; again RECHECK_DELAY
 --                  seconds after an addon loads during the session, or after a record of this account arrives, at most once
---                  every RECHECK_EVERY seconds; and SWITCH_DELAY seconds after the player flips the switch (or imports a
---                  backup, which may carry it).
--- Switch off       "Share my addon list" (account.settings.shareAddons, on by default): every census record of this account
---                  that is still published gets one `del` record, then nothing more; an account that never published
---                  writes nothing. Switched on again, the next check publishes.
+--                  every RECHECK_EVERY seconds; and BACKUP_DELAY seconds after a backup is imported.
+-- Always on        there is no switch (owner, 2026-11-30, ADR 0031). A `del` record, which a version that still had the
+--                  switch writes, is accepted; this client writes none, and its next check publishes the list over its own.
 -- Counting         per account (the proved characters of Data/Accounts.lua): an account uses an addon when a record of one
 --                  of its characters in the guild lists it (the newest one gives its version). The share is out of the
 --                  accounts with at least one record: members without Accord, or who share nothing, are not known.
@@ -46,18 +44,18 @@ Census.REFRESH_AGE = 30 * DAY
 Census.FIRST_DELAY = { 60, 120 }
 Census.RECHECK_DELAY = 60
 Census.RECHECK_EVERY = 600
-Census.SWITCH_DELAY = 5
+Census.BACKUP_DELAY = 5
 Census.EMIT_DELAY = 1
 Census.NAMES_VISIBLE_TO = "officers"     -- "officers" or "members" (SPEC-10 Q11, Q17): the one place
 
 local state
 
 local function resetState()
-	for _, key in ipairs({ "first", "recheck", "switch" }) do
+	for _, key in ipairs({ "first", "recheck", "backup" }) do
 		if state and state[key] then state[key]:Cancel() end
 	end
 	state = { armed = false, lastCheck = nil, cache = nil, emitting = false,
-		stats = { published = 0, unchanged = 0, withdrawn = 0 }, last = nil }
+		stats = { published = 0, unchanged = 0 }, last = nil }
 	Census.state = state
 end
 resetState()
@@ -70,12 +68,6 @@ local function emit(event, ...) if ns.Bus then ns.Bus:Emit(event, ...) end end
 local function demo() return ns.Demo ~= nil and ns.Demo:IsActive() end
 
 function Census.Enabled() return ns.Features ~= nil and ns.Features.On("census") end
-
--- "Share my addon list": on unless the player switched it off (a damaged value counts as the default).
-function Census.Sharing()
-	local C = ns.Config
-	return not (C and C.db and C.db.account and C:Get("account.settings.shareAddons") == false)
-end
 
 ---------------------------------------------------------------------------------------------------------------------
 -- What an entry may hold
@@ -225,27 +217,8 @@ local function done(ok, why)
 	return ok, why
 end
 
--- Takes every published census record of this account back (one `del` each). Returns true and how many, or false and
--- "nothing".
-function Census:Withdraw()
-	local S, me = store(), ownGUID()
-	local ids = {}
-	for id, rec in pairs(S:Records(Census.SET)) do
-		if type(rec) == "table" and rec.del ~= true and S:SameAccount(me, id) then ids[#ids + 1] = id end
-	end
-	sort(ids)
-	local n = 0
-	for _, id in ipairs(ids) do
-		if S:Put(Census.SET, id, { del = true }) then n = n + 1 end
-	end
-	if n == 0 then return done(false, "nothing") end
-	state.stats.withdrawn = state.stats.withdrawn + n
-	state.last = "withdrawn"
-	return true, n
-end
-
--- Brings the own record in step with the loaded addons, or takes it back when sharing is off. Returns true when it wrote,
--- or false and the reason: "off", "demo", "guild", "player", "api", "unchanged", "nothing", or a reason of Store:Put.
+-- Brings the own record in step with the loaded addons. Returns true when it wrote, or false and the reason: "off",
+-- "demo", "guild", "player", "api", "unchanged", or a reason of Store:Put.
 function Census:Publish()
 	if not Census.Enabled() then return false, "off" end
 	if demo() then return false, "demo" end
@@ -253,7 +226,6 @@ function Census:Publish()
 	if not (S and ns.GuildKey and ns.GuildKey:Current()) then return done(false, "guild") end
 	local me = ownGUID()
 	if not me then return done(false, "player") end
-	if not Census.Sharing() then return self:Withdraw() end
 	local entries = self:Own()
 	if not entries then return done(false, "api") end
 	local l, more = Census.Fit(entries, me)
@@ -540,8 +512,8 @@ end
 
 function Census:OnSetting(key)
 	if not Census.Enabled() then return end
-	if key == "shareAddons" or key == "backup" then   -- a backup may bring the switch of another computer
-		schedule("switch", Census.SWITCH_DELAY, function() Census:Publish() end)
+	if key == "backup" then   -- a backup may bring an older record of this account
+		schedule("backup", Census.BACKUP_DELAY, function() Census:Publish() end)
 		self:Changed()
 	elseif key == "clear" then
 		self:Changed()
@@ -558,9 +530,9 @@ function Census:DebugLines()
 	local s = state.stats
 	local entries = self:Own()
 	return {
-		("Census: %d record(s) held; sharing %s, own list %s; published %d, unchanged %d, withdrawn %d, last %s"):format(
-			store() and store():Count(Census.SET) or 0, Census.Sharing() and "on" or "off",
-			entries and (#entries .. " addon(s)") or "not readable", s.published, s.unchanged, s.withdrawn, tostring(state.last)),
+		("Census: %d record(s) held; own list %s; published %d, unchanged %d, last %s"):format(
+			store() and store():Count(Census.SET) or 0,
+			entries and (#entries .. " addon(s)") or "not readable", s.published, s.unchanged, tostring(state.last)),
 	}
 end
 

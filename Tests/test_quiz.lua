@@ -269,10 +269,13 @@ describe("the page, the notices and the rest", function()
 end)
 
 describe("switched off", function()
-	before_boot(setup(3, { community = true }))
+	before_boot(setup(1, { community = true }))
 
-	it("by the player, it shows no question and takes no result", function()
-		truthy(A().Community:SetMe("quiz", false))
+	it("by the guild, it shows no question and takes no result", function()
+		eq(A().Community:SetMe("quiz", false), false)
+		A().Community.Book().me.quiz = false
+		truthy(Q().Enabled(), "a switch saved off by an earlier version is ignored (ADR 0031)")
+		truthy(A().Community:SetGuild("quiz", false))
 		falsy(Q().Enabled())
 		falsy(S().IsActive("quiz"))
 		eq(select(2, Q():Receive({ t = "QUIZ", k = "q", z = OFF .. ":1", i = 1, q = "x", s = 30, at = now() }, "Officer",

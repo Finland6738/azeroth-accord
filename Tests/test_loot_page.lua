@@ -224,9 +224,8 @@ describe("an officer chooses", function()
 
 	it("says one line instead of a table while nobody shares or the census is off", function()
 		truthy(Lo():Set({ addon = "gargul" }))
-		A().Config:Set("account.settings.shareAddons", false)
 		local t = text()
-		has(t, L("ADDONS_NOBODY")); has(t, L("ADDONS_NOT_SHARING"))
+		has(t, L("ADDONS_NOBODY"))
 		lacks(t, "have it loaded")
 		A().Features.census = false
 		t = text()

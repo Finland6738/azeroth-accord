@@ -38,12 +38,7 @@ Open it with its tab or `/accord availability`.
 
 ## Sharing
 
-**Share when I usually play** is **on by default**. The switch is on the *What I share* page and in the Contacts card of [[Settings|Settings]].
-
-- On: your 168 levels and the number of weeks measured are sent to the guild when they change: at most once a day in the first week, then **at most once a week**. A map is kept for 30 days.
-- Off: the map you shared is **withdrawn** (an empty record replaces it) and nothing more is sent. Your own map keeps counting on your computer, so you still see it under *Mine*.
-
-The minute counts never leave your computer: only the levels do. They are not part of the [[backup|Settings]].
+There is **no switch**: sharing is always on. Your 168 levels and the number of weeks measured are sent to the guild when they change: at most once a day in the first week, then **at most once a week**. A map is kept for 30 days. If you had switched it off in an earlier version, your map is sent again after the update.
 
 ## With Finland Dragon Credit Points
 

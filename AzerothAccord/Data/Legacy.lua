@@ -21,7 +21,7 @@
 --   Legacy:List({ filter, search, sort = "newest" | "oldest" }), Legacy:Get(id), Legacy:Count(), Legacy:Full()
 --   Legacy:Add({ title, text, day, who }), Legacy:Edit(id, spec), Legacy:Hide(id, why)   officers; the record, or nil, why
 --   Legacy.Command()                      /accord legacy
--- Switch: Core/Features.lua "community" and the guild's and the player's switch (Data/Community.lua). No local data.
+-- Switch: Core/Features.lua "community" and the guild's switch (Data/Community.lua). No local data.
 -- Bus: LEGACY_CHANGED(id).
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -666,7 +666,7 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- The command, debug and wiring
 ---------------------------------------------------------------------------------------------------------------------
--- /accord legacy: the page, or the settings while the feature is off for the guild or the player.
+-- /accord legacy: the page, or the settings while the feature is not available (no guild, or off for the guild).
 function Legacy.Command()
 	if not ns.addon then return end
 	if Legacy.Enabled() then ns.addon:OpenView("legacy") return end

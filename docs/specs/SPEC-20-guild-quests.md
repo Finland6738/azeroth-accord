@@ -14,7 +14,7 @@ Valgono le regole di fiducia di [ADR 0005](../adr/0005-trust-first-hand-records-
 |---|---|---|
 | QST-01 | **Una riga per missione** | la pagina raggruppa per id della missione: due personaggi con la stessa missione fanno una riga che conta 2; la colonna conta **personaggi**, non account (proprietario) |
 | QST-02 | **Solo chi ha Accord** | si conoscono solo i personaggi che pubblicano il loro diario; un membro senza Accord non compare e non è mai mostrato come "mancante" o "senza missioni" |
-| QST-03 | **Condivisione accesa, con un interruttore** | il diario si condivide **di predefinito** per tutti; si spegne nelle Impostazioni e in *What I share*, e spegnerlo **ritira** ciò che era condiviso (§5). Tutti vedono **ogni nome**: nessuno pseudonimo, nessun nome nascosto (proprietario) |
+| QST-03 | **Condivisione sempre attiva** | il diario si condivide per tutti, **senza interruttore** (proprietario, 2026-11-30, [ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md)). Tutti vedono **ogni nome**: nessuno pseudonimo, nessun nome nascosto (proprietario) |
 | QST-04 | **Sempre allineati** | accettare, completare o abbandonare una missione si pubblica subito (§4.4) e una missione completata sparisce; i record dei personaggi offline restano su ogni client e passano a chi arriva dopo (§4.5); chi lascia la gilda sparisce (§4.6) |
 | QST-05 | **Nulla dipende da una vista aperta** | la lettura del diario, la pubblicazione e la pulizia degli ex membri partono dagli eventi del gioco anche senza nessuna finestra di Accord aperta (la lezione della PR #210: il roster e la chiave della gilda arrivano in background, [SPEC-13](SPEC-13-action-center-notices.md) e `Data/Role.lua`) |
 | QST-06 | **Accord non tocca il diario** | Accord legge il diario e non lo cambia: non accetta, non abbandona, non condivide missioni, non segue né smette di seguire, non apre né chiude le intestazioni (§3.3). I test sostituiscono le chiamate che cambiano il diario con funzioni che fanno fallire il test |
@@ -28,7 +28,7 @@ Valgono le regole di fiducia di [ADR 0005](../adr/0005-trust-first-hand-records-
 
 Tutto M16 è dietro un interruttore nuovo, **`quests`**, in [`Core/Features.lua`](../../AzerothAccord/Core/Features.lua), **spento** nei passi M16.2–M16.5 e acceso da M16.6. M16.1 lo scrive qui e non cambia codice; lo aggiunge M16.2, con la riga del commento in testa a `Core/Features.lua`.
 
-Spento: non si vede nulla di M16 (né la pagina *Quests*, né la riga di *What I share*, né l'interruttore delle Impostazioni); `/accord quests` risponde come un comando sconosciuto; il diario non si legge; l'insieme `quests` non si scrive, non si accetta e non si manda (`feature = "quests"` nella definizione di `Net/Store.lua`); il campo del suo riepilogo non parte (§11.2).
+Spento: non si vede nulla di M16 (né la pagina *Quests*, né la riga di *What I share*); `/accord quests` risponde come un comando sconosciuto; il diario non si legge; l'insieme `quests` non si scrive, non si accetta e non si manda (`feature = "quests"` nella definizione di `Net/Store.lua`); il campo del suo riepilogo non parte (§11.2).
 
 `quests` **non** accende altri interruttori (nessuna voce in `Features.IMPLIES` né in `Features.REQUIRES`). *Find a group for this quest* (§9.3) vuole anche `groups`: senza, il pulsante non c'è. I moduli chiedono `Features.On("quests")` quando agiscono, mai una volta sola al caricamento; `Tests/test_features.lua` e i test di ogni passo lo accendono e lo spengono (§13).
 
@@ -49,7 +49,7 @@ Registrata come le altre (`Shell:RegisterView`), nella destinazione **Gruppi** d
 
 | Vista (`Config.VIEWS`) | Pagina | Comando | Si vede |
 |---|---|---|---|
-| `quests` | *Quests* / *Missioni*, dopo il cercagruppi | `/accord quests` (`/accord quests <testo>` apre la pagina con la ricerca riempita) | con `quests` acceso, anche con la propria condivisione spenta (chi non condivide vede comunque gli altri, Q85) |
+| `quests` | *Quests* / *Missioni*, dopo il cercagruppi | `/accord quests` (`/accord quests <testo>` apre la pagina con la ricerca riempita) | con `quests` acceso |
 
 ### 2.4 Eventi del Bus
 
@@ -61,7 +61,6 @@ Nessuna migrazione di schema: le chiavi nuove si aggiungono dove mancano, al pri
 
 | Chiave | Contenuto | Predefinito |
 |---|---|---|
-| `account.settings.shareQuests` | l'interruttore della condivisione, **per account** (tutti i personaggi dell'account, come `shareCoplay`) | `true` |
 | `char.questView` | i filtri, la ricerca, l'ordine e il raggruppamento della pagina (§8.3), per personaggio | tutti spenti, ordine per conteggio |
 | record `quests` | nell'archivio della gilda, come gli altri insiemi | — |
 
@@ -134,7 +133,7 @@ Un record per personaggio, **id = il GUID del personaggio** (come `addons` e `av
 | `lc` | `enUS`, `itIT`, … (4 caratteri) | la lingua del client del mittente: dice in che lingua sono `zn` e `t` (§8.4) |
 | `t` | mappa `id → titolo` (1–96 byte) | il titolo che il client del mittente dà a ogni missione del suo diario, nella lingua `lc` (§6.3): il ripiego di chi riceve quando il suo client non conosce la missione. Lo scrive M16.2 |
 | `part` | `1` o assente | qualche missione è sotto un'intestazione chiusa e non si conosce (§3.3) |
-| `del` | `true` | il ritiro: con la condivisione spenta (§5); nessun altro campo |
+| `del` | `true` | il ritiro: il diario si è svuotato, o l'ha scritto una versione che aveva ancora l'interruttore (§5); nessun altro campo |
 
 Il livello, la classe, lo stato online e la zona del personaggio **non** sono nel record: vengono dal roster del gioco (§9).
 
@@ -175,10 +174,9 @@ Nessuna scadenza per età mentre il personaggio è nella gilda (proposta, Q85): 
 
 ## 5. La condivisione e *What I share* (M16.2)
 
-- **Acceso di predefinito** per tutti (`account.settings.shareQuests = true`, proprietario). L'interruttore *Share my quest log with the guild* / *Condividi il mio diario delle missioni con la gilda* sta nelle Impostazioni e nella riga di *What I share*.
-- **Spento**: il personaggio pubblica subito un `del` per sé e per gli altri personaggi del suo account in questa gilda di cui il client tiene un record (lo può fare: sono dello stesso account, QREC-01), poi non legge e non pubblica più. Gli altri client tolgono quei personaggi dalla pagina. Chi ha spento continua a vedere gli altri (Q85).
-- **Riacceso**: il diario si rilegge e si pubblica subito.
-- **What I share** ([SPEC-11 §5](SPEC-11-data-trust.md#5-pannello-cosa-condivido-m76)), con `ShareModel.Add` e `def.feature = "quests"`: **Quest log** / *Diario delle missioni*, *the whole guild*; il contenuto: quante missioni, le prime 5 con il loro livello, quando è partito l'ultimo record; il testo "Your active quests, with their level and zone header. Never your objectives or where you are."; l'interruttore.
+- **Sempre attiva, senza interruttore** (proprietario, 2026-11-30, [ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md); prima: `account.settings.shareQuests`, Q85). Un valore salvato si ignora.
+- Un `del` di una versione precedente si accetta; sui propri personaggi la lettura successiva (all'accesso o al primo cambio del diario) pubblica di nuovo.
+- **What I share** ([SPEC-11 §5](SPEC-11-data-trust.md#5-pannello-cosa-condivido-m76)), con `ShareModel.Add` e `def.feature = "quests"`: **Quest log** / *Diario delle missioni*, *the whole guild*; il contenuto: quante missioni, le prime 5 con il loro livello, quando è partito l'ultimo record; il testo "Your active quests, with their level and zone header. Never your objectives or where you are."; *sempre condiviso*.
 
 ## 6. I titoli (M16.3)
 

@@ -114,7 +114,6 @@ local function holders(out, m)
 		return
 	end
 	if h.total == 0 then out[#out + 1] = { text = L["ADDONS_NOBODY"], muted = true } end
-	if not h.sharing then out[#out + 1] = { text = L["ADDONS_NOT_SHARING"], muted = true } end
 	if h.total > 0 then
 		if m.addon.id == "other" and not h.found then
 			out[#out + 1] = { text = L["LOOT_FOLDER_UNKNOWN"]:format(m.addon.folder) }

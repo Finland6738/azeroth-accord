@@ -56,11 +56,6 @@ function View.ErrorText(why)
 	return L[ERRORS[why] or "MEN_ERR_OTHER"]
 end
 
--- A change refused outside the mode (the switch of What I share): said in chat.
-function View.Refused(why)
-	if ns.addon then ns.addon:Print(View.ErrorText(why)) end
-end
-
 function View.Reasons(c)
 	local out = {}
 	if (c.together or 0) > 0 then

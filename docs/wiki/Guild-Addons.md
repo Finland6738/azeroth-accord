@@ -2,7 +2,7 @@
 
 *Italiano: [[Addon della gilda|Guild-Addons-it]]*
 
-> **New in `v0.9.0`**. Sharing your list is on by default ([Switching sharing off](#switching-sharing-off)). Nothing on this page has been checked in the real game.
+> **New in `v0.9.0`**. Your list is always shared ([Always shared](#always-shared)). Nothing on this page has been checked in the real game.
 
 The **Guild addons** tab shows which addons the members of your guild use, with a count for each. Open it with its tab or with `/accord addons`.
 
@@ -42,16 +42,9 @@ Click a column title to sort by it (to begin with: most used first; the *Version
 
 Click a row to see who uses it. An officer sees every member who does, with the characters that have it and the version; anybody else sees only their own entry.
 
-## Switching sharing off
+## Always shared
 
-**Share my addon list** is **on** by default. It is on the **What I share** page and in the Contacts card of [[Settings|Settings]]. Off:
-
-- the lists already published by your characters are **withdrawn** at once (a withdrawal is one short message), and you disappear from the counts;
-- nothing more is sent;
-- guildmates who are offline learn of the withdrawal when their addon syncs again; a character of yours that this computer does not hold a list for withdraws its own at its next login;
-- you can still read the table, and your own addons stay marked: *loaded on this character, not in the shared counts*.
-
-Switch it on again and your list is published at the next check.
+There is **no switch**: the list of every character with Accord is shared with the guild. If you had switched sharing off in an earlier version, your list is sent again after the update. A member who runs an earlier version and switched it off is not counted.
 
 ## See also
 

@@ -40,7 +40,7 @@ A [[group|Groups]] you post (type, activity, levels, size, roles still needed, y
 
 > New in `v0.16.0`. Nothing of it has been checked in the real game.
 
-Accord shares with your guild the **quests in this character's quest log**: their number, level, suggested group, whether they are elite, daily, ready to turn in or failed, the zone heading and the title your game gives them. Never the objectives, never where you are. Everybody sees every name. A log is kept while the character is in the guild. **Share my quest log with the guild** is on by default; off, the logs of your characters are withdrawn ([[Quests|Quests]]).
+Accord shares with your guild the **quests in this character's quest log**: their number, level, suggested group, whether they are elite, daily, ready to turn in or failed, the zone heading and the title your game gives them. Never the objectives, never where you are. Everybody sees every name. A log is kept while the character is in the guild. It is always shared, there is no switch ([[Quests|Quests]]).
 
 ## Craft orders
 
@@ -80,15 +80,15 @@ The route of the **Levelling** page, what Accord has seen of your recipes' colou
 
 ## Guild legacy
 
-From `v0.15.0`, on unless you or the officers switch it off: when a raid or world boss falls to a guild group, when your first character of the account reaches the level cap, when you are the first at the top of a profession or earn a game achievement the guild does not have yet, an entry with what happened, the day and **the names of the guild characters who were there** goes to the whole guild. Never where you were. Officers add and hide entries ([[Guild legacy|Guild-Legacy]]).
+From `v0.15.0`, on unless the officers switch it off for the guild: when a raid or world boss falls to a guild group, when your first character of the account reaches the level cap, when you are the first at the top of a profession or earn a game achievement the guild does not have yet, an entry with what happened, the day and **the names of the guild characters who were there** goes to the whole guild. Never where you were. Officers add and hide entries ([[Guild legacy|Guild-Legacy]]).
 
 ## Bingo and bounties
 
-From `v0.15.0`, on unless you or the officers switch it off: your card's progress stays on this computer. Only if you chose to share it, a **bingo or a full card** goes to the whole guild, with which squares are done and the time. A claim of a bounty goes to the whole guild with your note. Bounties and winners are written by officers. No record holds gold, items or prizes ([[Bingo and bounties|Bingo-and-Bounties]]).
+From `v0.15.0`, on unless the officers switch it off for the guild: your card's progress stays on this computer. Only if you chose to share it, a **bingo or a full card** goes to the whole guild, with which squares are done and the time. A claim of a bounty goes to the whole guild with your note. Bounties and winners are written by officers. No record holds gold, items or prizes ([[Bingo and bounties|Bingo-and-Bounties]]).
 
 ## Quizzes and Secret Santa
 
-From `v0.15.0`, on unless you or the officers switch it off. Your **answer** to a quiz question goes only to the officer who runs the quiz, in a whisper; the result of a quiz (the ten best names with their points) goes to the whole guild for 90 days. The officers' decks of questions stay on their computer and in their backup. For a **Secret Santa**, that you joined and your **wish** go to the whole guild; a **key** made on your computer goes only to the organizer, in a whisper. The draw is published with each pair sealed with its giver's key, so only you learn whom you give to. Your key stays on your computer (and in your backup) until 14 days after the day of the presents ([[Quiz and Secret Santa|Quiz-and-Secret-Santa]]).
+From `v0.15.0`, on unless the officers switch it off for the guild. Your **answer** to a quiz question goes only to the officer who runs the quiz, in a whisper; the result of a quiz (the ten best names with their points) goes to the whole guild for 90 days. The officers' decks of questions stay on their computer and in their backup. For a **Secret Santa**, that you joined and your **wish** go to the whole guild; a **key** made on your computer goes only to the organizer, in a whisper. The draw is published with each pair sealed with its giver's key, so only you learn whom you give to. Your key stays on your computer (and in your backup) until 14 days after the day of the presents ([[Quiz and Secret Santa|Quiz-and-Secret-Santa]]).
 
 ## Guild builds
 
@@ -132,7 +132,7 @@ A **guild goal** (what is collected, the target, the dates, the title and the no
 
 > From `v0.9.0`.
 
-Accord shares with your guild the **list of the addons this character has loaded** (folder name, version and title; never Blizzard's own addons, their settings or any file), so that the [[Guild addons|Guild-Addons]] tab can count them. Everybody sees the counts and the versions; **who** uses an addon Accord shows only to officers and the Guild Master, and to you your own entry. That is a rule of the interface: the lists reach the whole guild. A list is kept for 60 days. **Share my addon list** is on by default; switch it off (on *What I share* or in the Contacts card of Settings) and your lists are withdrawn and no new one is sent.
+Accord shares with your guild the **list of the addons this character has loaded** (folder name, version and title; never Blizzard's own addons, their settings or any file), so that the [[Guild addons|Guild-Addons]] tab can count them. Everybody sees the counts and the versions; **who** uses an addon Accord shows only to officers and the Guild Master, and to you your own entry. That is a rule of the interface: the lists reach the whole guild. A list is kept for 60 days. It is always shared, there is no switch.
 
 ## Season roster
 
@@ -154,7 +154,7 @@ A raid **line-up** written by an officer (who is in the raid, who is on the benc
 
 > From `v0.10.0`.
 
-Accord counts, on your computer, the minutes your account is online per hour of the week over the last 8 weeks, and nothing else: no place, no activity, no raid and no attendance. The guild receives, per hour, one of four levels and the number of weeks measured, kept for 30 days. Everybody sees how many members are online in each hour; **who** they are Accord shows only to officers and the Guild Master, and to you your own entry (a rule of the interface: the maps reach the whole guild). **Share when I usually play** is on by default; off, your map is withdrawn and nothing more is sent, while your own keeps counting on your computer. See [[Availability|Availability]].
+Accord counts, on your computer, the minutes your account is online per hour of the week over the last 8 weeks, and nothing else: no place, no activity, no raid and no attendance. The guild receives, per hour, one of four levels and the number of weeks measured, kept for 30 days. Everybody sees how many members are online in each hour; **who** they are Accord shows only to officers and the Guild Master, and to you your own entry (a rule of the interface: the maps reach the whole guild). It is always shared, there is no switch. See [[Availability|Availability]].
 
 ## PvP and world rallies
 

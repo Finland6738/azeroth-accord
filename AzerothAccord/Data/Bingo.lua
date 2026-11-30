@@ -27,7 +27,8 @@
 --   Bingo:Bounties(), Bingo:Bounty(id), Bingo:Post(spec), Bingo:Close(id), Bingo:Cancel(id), Bingo:Claim(id, note),
 --     Bingo:Withdraw(id), Bingo:Award(id, guid), Bingo:Hide(recordId)               the record, or nil and why
 --   Bingo.Command()                       /accord bingo
--- Switch: Core/Features.lua "community" and the guild's and the player's switch (Data/Community.lua).
+-- Switch: Core/Features.lua "community" and the guild's switch (Data/Community.lua); the results go to the guild only
+-- with the player's choice "bingoShare".
 -- Bus: BINGO_CHANGED(week), BOUNTY_CHANGED(id).
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -949,7 +950,7 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- The command, debug and wiring
 ---------------------------------------------------------------------------------------------------------------------
--- /accord bingo: the page, or the settings while the feature is off for the guild or the player.
+-- /accord bingo: the page, or the settings while the feature is not available (no guild, or off for the guild).
 function Bingo.Command()
 	if not ns.addon then return end
 	if Bingo.Enabled() then ns.addon:OpenView("bingo") return end

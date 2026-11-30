@@ -111,13 +111,8 @@ describe("the own contacts (CON-01, CON-02)", function()
 	end)
 
 	it("is always shared: no setting turns it off (D3)", function()
-		for key in pairs(A().Config.rules) do
-			-- the co-play switch is Q12, the addon list's one Q11 and the availability one Q23, not contacts
-			if key ~= "account.settings.shareCoplay" and key ~= "account.settings.shareAddons"
-				and key ~= "account.settings.shareAvailability" then
-				falsy(key:find("share", 1, true), key)
-			end
-		end
+		-- no setting of the account switches any sharing off (ADR 0031)
+		for key in pairs(A().Config.rules) do falsy(key:find("share", 1, true), key) end
 	end)
 
 	it("publishes by itself after login, and again when Battle.net comes up late", function()

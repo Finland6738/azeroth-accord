@@ -139,7 +139,6 @@ function View.AddonsModel(m)
 	m.census = C ~= nil and C.Enabled()
 	local versions = {}
 	if m.census then
-		m.sharing = C.Sharing()
 		m.names = C.CanSeeNames()
 		m.namesNote = m.names and C.NAMES_VISIBLE_TO == "officers"
 		for _, r in ipairs(C:Summary().rows) do versions[r.folder] = r.versions end
@@ -290,7 +289,6 @@ local function addonsLines(out, m, add)
 		add(L["INTEG_CENSUS_OFF"], "muted")
 	else
 		if (m.total or 0) == 0 then add(L["ADDONS_NOBODY"], "muted") end
-		if not m.sharing then add(L["ADDONS_NOT_SHARING"], "muted") end
 		if not m.names then add(L["INTEG_NAMES_OFFICERS"], "muted")
 		elseif m.namesNote then add(L["ADDONS_WHO_NOTE"], "muted") end
 	end

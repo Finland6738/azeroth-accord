@@ -1,19 +1,22 @@
 -- Community: the switches of the community features of M15 and the data set `community` (M15.2; SPEC-19 §2;
 -- SPEC-10 Q66; ADR 0030). Lua 5.1.
 --
--- Every feature of M15 is switched off twice (COM-01): by the guild (officers, the record "G" of the set `community`) and
--- by the player (GuildKey:Data().community.me, per account). Community.On(feature) is the only place that decides, for
--- the interface, the writes and the sync. A feature's own data set says so with `active` in Net/Store.lua: while the
--- feature is off the set takes and sends nothing and its summary field is not sent (SPEC-19 §2.2).
+-- The guild switches a feature of M15 on or off (COM-01): officers, the record "G" of the set `community`. A member has
+-- no switch of a feature (owner, 2026-11-30, ADR 0031): a value an older version saved is ignored. What a member sends by
+-- choice keeps a switch (GuildKey:Data().community.me, per account): the rare sightings ("rares", "raresAuto") and the
+-- bingo results ("bingoShare"). Community.On(feature) is the only place that decides, for the interface, the writes and
+-- the sync. A feature's own data set says so with `active` in Net/Store.lua: while the feature is off the set takes and
+-- sends nothing and its summary field is not sent (SPEC-19 §2.2).
 --   G   { off = { names of the features switched off for the guild } }   officers (NET-12, `authorAny`); no record, or
 --       no `off`: every feature on. A name this client does not know is kept and ignored.
 --
 --   Community.Enabled()                   the switch `community` (Core/Features.lua)
 --   Community.GuildOn(feature), Community.MeOn(feature), Community.On(feature)
---   Community.Me(key), Community:SetMe(key, on)         a player's switch: a feature, "raresAuto" or "bingoShare"
+--   Community.Me(key), Community:SetMe(key, on)         a player's choice: "rares", "raresAuto" or "bingoShare"; every
+--                                         other feature is always on for the player
 --   Community:SetGuild(feature, on)       officers; true, or nil and why
 --   Community.ValidRecord(rec)
--- Bus: COMMUNITY_CHANGED() (the guild's or the player's switches).
+-- Bus: COMMUNITY_CHANGED() (the guild's switches or the player's choices).
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local Community = {}
@@ -28,9 +31,9 @@ Community.ID = "G"
 Community.FEATURES = { "rares", "legacy", "bingo", "quiz", "santa", "builds" }
 -- The features this version has: the Settings page offers these. A later step of M15 adds its own.
 Community.AVAILABLE = { "rares", "legacy", "bingo", "quiz", "santa", "builds" }
--- The player's switches and their defaults: rare sightings are opt-in (SPEC-19 §2.2), and are asked before they are sent.
-Community.DEFAULTS = { rares = false, raresAuto = false, legacy = true, bingo = true, bingoShare = false,
-	quiz = true, santa = true, builds = true }
+-- The player's choices and their defaults: rare sightings are opt-in (SPEC-19 §2.2) and asked before they are sent, the
+-- bingo results go to the guild only when chosen. A key that is not here has no switch of the player.
+Community.DEFAULTS = { rares = false, raresAuto = false, bingoShare = false }
 Community.OFF_MAX = 10            -- names in `off`
 Community.NAME_MAX = 16
 
@@ -84,10 +87,11 @@ function Community.GuildOn(feature)
 end
 
 function Community.Me(key)
+	if Community.DEFAULTS[key] == nil then return KNOWN[key] == true end
 	local b = Community.Book()
 	local v = b and b.me[key]
 	if type(v) == "boolean" then return v end
-	return Community.DEFAULTS[key] == true
+	return Community.DEFAULTS[key]
 end
 
 function Community.MeOn(feature) return KNOWN[feature] == true and Community.Me(feature) end

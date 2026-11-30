@@ -554,33 +554,54 @@ local function publishAll()
 	A().CoPlay:Publish()
 end
 
-describe("the share switch and its migration", function()
+-- Owner, 2026-11-30 (ADR 0031): nothing the addon shares can be switched off, and a choice saved before no longer
+-- applies.
+local RETIRED = { "shareCoplay", "shareAddons", "shareAvailability", "shareQuests" }
+local function allOff()
+	return { shareCoplay = false, shareAddons = false, shareAvailability = false, shareQuests = false }
+end
+
+describe("the retired sharing switches", function()
 	before_boot(function() guild(3) end)
 
-	it("a new install has shareCoplay on", function()
-		eq(A().Config:Get("account.settings.shareCoplay"), true)
-		eq(M().Get("shareCoplay"), true)
+	it("a new install has none: no default, no rule, no option", function()
+		for _, key in ipairs(RETIRED) do
+			isNil(AzerothAccordDB.settings[key], key)
+			isNil(A().Config.rules["account.settings." .. key], key)
+			isNil(M().OPTION[key], key)
+			eq(A().Config.RETIRED[key], true, key)
+			local ok, why = A().Config:Set("account.settings." .. key, false)
+			falsy(ok); eq(why, "unknown path")
+		end
 	end)
 
-	it("the migration adds shareCoplay = true to saved data of schema 2 and keeps the rest", function()
+	it("the migration from schema 2 adds none and keeps the rest", function()
 		T.boot(function() AzerothAccordDB = { schemaVersion = 2, settings = { theme = "aurora", notifyOfficer = false } } end)
 		eq(AzerothAccordDB.schemaVersion, 5)
-		eq(AzerothAccordDB.settings.shareCoplay, true)
+		for _, key in ipairs(RETIRED) do isNil(AzerothAccordDB.settings[key], key) end
 		eq(AzerothAccordDB.settings.theme, "aurora")
 		eq(AzerothAccordDB.settings.notifyOfficer, false)
 	end)
 
-	it("the migration does not undo a choice already saved, and a damaged value is reset", function()
-		T.boot(function() AzerothAccordDB = { schemaVersion = 2, settings = { shareCoplay = false } } end)
-		eq(AzerothAccordDB.settings.shareCoplay, false)
-		T.boot(function() AzerothAccordDB = { schemaVersion = 3, settings = { shareCoplay = "no" } } end)
-		eq(AzerothAccordDB.settings.shareCoplay, true)
+	it("saved off values stay in the file, report no problem and no longer apply", function()
+		T.boot(function()
+			guild(3)
+			AzerothAccordDB = { schemaVersion = 5, settings = allOff() }
+		end)
+		for _, key in ipairs(RETIRED) do eq(AzerothAccordDB.settings[key], false, key .. ": not deleted") end
+		for _, issue in ipairs(A().Config.issues) do falsy(issue:find("share", 1, true), issue) end
+		Mock.group.Set{ members = { { name = "Bob", guid = BOB, inGuild = true } } }
+		eq(A().CoPlay:Tick(), 1)
+		eq(A().CoPlay:Publish(), 1)
+		Mock.Reload()
+		for _, key in ipairs(RETIRED) do eq(AzerothAccordDB.settings[key], false, key) end
+		eq(#Mock.errors, 0)
 	end)
 
 	it("the Notices card has only the notice switches", function()
 		local view = open()
 		truthy(view.checks.notifyOfficer)
-		isNil(view.checks.shareCoplay)
+		for _, key in ipairs(RETIRED) do isNil(view.checks[key], key) end
 	end)
 end)
 
@@ -646,9 +667,7 @@ describe("What I share: the panel shows the records last sent", function()
 		truthy(pairsN > 0)
 		contains(linesOf("coplay"), ("%d pairs, %d minutes"):format(pairsN, minutes))
 		contains(linesOf("coplay"), "guildmates")
-		eq(row("coplay").switch, "shareCoplay")
-		eq(row("coplay").on, true)
-		isNil(row("coplay").note)
+		eq(row("coplay").always, true)
 	end)
 
 	it("other members' records are not shown as this character's", function()
@@ -691,64 +710,29 @@ describe("What I share: the panel shows the records last sent", function()
 	end)
 end)
 
-describe("What I share: the co-play switch", function()
+describe("What I share: no switch", function()
 	before_boot(function() guild(3) end)
 
-	it("on: the group is observed and published", function()
-		Mock.group.Set{ members = { { name = "Bob", guid = BOB, inGuild = true } } }
-		eq(A().CoPlay:Tick(), 1)
-		eq(A().CoPlay:Publish(), 1)
+	it("no row has a switch, and what has no choice says it is always shared", function()
+		local seen = {}
+		for _, r in ipairs(SM().Describe()) do
+			isNil(r.switch, r.id); isNil(r.on, r.id); isNil(r.note, r.id)
+			seen[r.id] = r
+		end
+		for _, id in ipairs({ "contacts", "addons", "coplay", "avail", "quests" }) do
+			eq(seen[id].always, true, id)
+		end
+		falsy(seen.mentor.always, "offered by choice, on the Mentors page")
+		isNil(SM().SetSwitch)
 	end)
 
-	it("off: nothing is observed, nothing is written, and the records already sent stay", function()
-		Mock.group.Set{ members = { { name = "Bob", guid = BOB, inGuild = true } } }
-		A().CoPlay:Tick()
-		A().CoPlay:Publish()
-		local before = S():Count("coplay")
-		local rev = S():Get("coplay", ME .. ":" .. A().Compat.ServerDay() .. ":1").rev
-		truthy(SM().SetSwitch("shareCoplay", false))
-		eq(A().Config:Get("account.settings.shareCoplay"), false)
-		local ticks = A().CoPlay.state.ticks
-		eq(A().CoPlay:Tick(), 0)
-		eq(A().CoPlay.state.ticks, ticks, "no count at all")
-		eq(A().CoPlay:Publish(), 0)
-		eq(S():Count("coplay"), before)
-		eq(S():Get("coplay", ME .. ":" .. A().Compat.ServerDay() .. ":1").rev, rev)
-		local r = row("coplay")
-		eq(r.on, false)
-		contains(r.note, "Others still observe the groups")
-		contains(r.note, "90 days")
-		eq(r.records, before, "the published records are still listed")
-	end)
-
-	it("turning it on again records again; the switch cannot set other options", function()
-		SM().SetSwitch("shareCoplay", false)
-		Mock.group.Set{ members = { { name = "Bob", guid = BOB, inGuild = true } } }
-		eq(A().CoPlay:Tick(), 0)
-		SM().SetSwitch("shareCoplay", true)
-		eq(A().CoPlay:Tick(), 1)
-		local ok, why = SM().SetSwitch("notifyOfficer", false)
-		falsy(ok); eq(why, "unknown")
-	end)
-
-	it("the switch on the page changes the setting, and the saved choice survives a /reload", function()
+	it("the page draws no switch", function()
 		open()
 		A().SettingsView:ShowPage(A().SettingsView.frame, "share")
-		local k = A().SettingsView.frame.share.cards.coplay
-		truthy(k.switchRow:IsShown())
-		k.switch:Click()
-		eq(A().Config:Get("account.settings.shareCoplay"), false)
-		Mock.Reload()
-		eq(M().Get("shareCoplay"), false)
-	end)
-
-	it("a record of the coplay set with no switch row: the other rows have none, but the addon list has its own", function()
-		for _, r in ipairs(SM().Describe()) do
-			if r.id == "addons" then eq(r.switch, "shareAddons")
-			elseif r.id == "avail" then eq(r.switch, "shareAvailability")
-			elseif r.id == "mentor" then eq(r.switch, "mentorOffer")
-			elseif r.id == "quests" then eq(r.switch, "shareQuests")
-			elseif r.id ~= "coplay" then isNil(r.switch) end
-		end
+		local cards = A().SettingsView.frame.share.cards
+		truthy(cards.coplay.card:IsShown())
+		for id, k in pairs(cards) do isNil(k.switch, id); isNil(k.switchRow, id) end
+		contains(cards.coplay.to:GetText(), "always shared, no switch")
+		eq(#Mock.errors, 0)
 	end)
 end)

@@ -32,4 +32,4 @@ La storia tiene al massimo **500** voci, comprese le nascoste. Non scade.
 
 ## Spegnerla
 
-**Impostazioni**, pagina **Comunità**: *Mostra la storia della gilda e registra quello che mi succede* (acceso di base). Spento, la pagina non si vede e il tuo computer non registra e non riceve nulla. Lì gli ufficiali possono spegnerla per tutta la gilda.
+La storia della gilda per te è sempre accesa: non hai un interruttore. Solo gli ufficiali possono spegnerla, per tutta la gilda, in **Impostazioni**, pagina **Comunità**.

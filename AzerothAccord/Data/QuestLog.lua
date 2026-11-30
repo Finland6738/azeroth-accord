@@ -23,9 +23,8 @@
 --                read again after EMPTY_RETRY seconds before it replaces a record with quests. An empty log is no record:
 --                nothing goes out for it, or one `del` when the own record had quests. Nothing waits for a view
 --                (QST-05): it all runs from the game's events.
--- Switch off     "Share my quest log" (account.settings.shareQuests, on by default, Q85): one `del` for every record of
---                this account's characters the client holds, then nothing is read or published; on again, the log is read
---                and published at once.
+-- Always on      there is no switch (owner, 2026-11-30, ADR 0031): the only `del` this client writes is for a log that
+--                became empty. A `del` of a version that still had the switch is accepted, and replaced at the next login.
 -- Ex-members     a complete roster read (Roster:Count() equal to the guild's member count) that no longer lists a
 --                character removes its record from this client (§4.6); a record that arrives for it later is refused.
 -- Switch: Features.On("quests") (Core/Features.lua), off until M16.6: nothing is read, written, accepted or sent. Demo mode
@@ -59,7 +58,7 @@ QuestLog.REFRESH_AGE = DAY       -- at login, a record older than this goes out 
 QuestLog.LOGIN_DELAY = 2         -- seconds after the first QUEST_LOG_UPDATE and the guild before the login check
 QuestLog.LOGIN_FALLBACK = 30     -- seconds after PLAYER_ENTERING_WORLD: the login check without a QUEST_LOG_UPDATE
 QuestLog.EMPTY_RETRY = { 10, 30 }   -- an empty log at login is read again after these seconds (§3.4)
-QuestLog.SWITCH_DELAY = 2
+QuestLog.BACKUP_DELAY = 2
 QuestLog.PER_HOUR = 66           -- QREC-05: the rhythm's 60 an hour, plus 6
 QuestLog.EMIT_DELAY = 1
 
@@ -73,12 +72,12 @@ local function cancel(t) if t and t.Cancel then t:Cancel() end end
 local function resetState(keep)
 	local old = state
 	if old then
-		for _, key in ipairs({ "change", "login", "retry", "switch" }) do cancel(old[key]) end
+		for _, key in ipairs({ "change", "login", "retry", "backup" }) do cancel(old[key]) end
 		if not keep then cancel(old.fallback) end
 	end
 	state = { entered = false, logUpdated = false, loginDone = false, retries = 0, dirty = false, pendingSince = nil,
 		lastRead = nil, lastPublish = nil, accepted = {}, emitting = false, last = nil,
-		stats = { published = 0, unchanged = 0, withdrawn = 0, reads = 0, removed = 0 } }
+		stats = { published = 0, unchanged = 0, reads = 0, removed = 0 } }
 	if keep and old then state.entered, state.logUpdated, state.fallback = old.entered, old.logUpdated, old.fallback end
 	QuestLog.state = state
 end
@@ -93,12 +92,6 @@ local function emit(event, ...) if ns.Bus then ns.Bus:Emit(event, ...) end end
 local function demo() return ns.Demo ~= nil and ns.Demo:IsActive() end
 
 function QuestLog.Enabled() return ns.Features ~= nil and ns.Features.On("quests") end
-
--- "Share my quest log": on unless the player switched it off (a damaged value counts as the default).
-function QuestLog.Sharing()
-	local C = ns.Config
-	return not (C and C.db and C.db.account and C:Get("account.settings.shareQuests") == false)
-end
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Texts from another client (SPEC-15 §4.4): no "|", no control characters
@@ -423,26 +416,6 @@ local function done(ok, why)
 	return ok, why
 end
 
--- Takes back every held record of this account's characters (one `del` each). Returns true and how many, or false and
--- "nothing".
-function QuestLog:Withdraw()
-	local S, me = store(), ownGUID()
-	local ids = {}
-	for id, rec in pairs(S:Records(QuestLog.SET)) do
-		if type(rec) == "table" and rec.del ~= true and S:SameAccount(me, id) then ids[#ids + 1] = id end
-	end
-	sort(ids)
-	local n = 0
-	for _, id in ipairs(ids) do
-		if S:Put(QuestLog.SET, id, { del = true }) then n = n + 1 end
-	end
-	if n == 0 then return done(false, "nothing") end
-	state.stats.withdrawn = state.stats.withdrawn + n
-	state.lastPublish = clock()
-	state.last = "withdrawn"
-	return true, n
-end
-
 local function ready()
 	if not QuestLog.Enabled() then return false, "off" end
 	if demo() then return false, "demo" end
@@ -451,14 +424,13 @@ local function ready()
 	return true
 end
 
--- Brings the own record in step with the log, or takes it back when sharing is off. `login` = true applies the login
+-- Brings the own record in step with the log. `login` = true applies the login
 -- rule (also a record older than REFRESH_AGE goes out). Returns true when it wrote, or false and the reason: "off",
 -- "demo", "guild", "player", "api", "unchanged", "nothing" (an empty log and no record to take back, or nothing to
 -- withdraw), or a reason of Store:Put.
 function QuestLog:Publish(login)
 	local ok, why = ready()
 	if not ok then return done(false, why) end
-	if not QuestLog.Sharing() then return self:Withdraw() end
 	local S, me = store(), ownGUID()
 	local old = S:Get(QuestLog.SET, me)
 	local reading = QuestLog.Read(old)
@@ -542,11 +514,6 @@ end
 local function loginCheck()
 	local ok = ready()
 	if not ok or state.loginDone then return end
-	if not QuestLog.Sharing() then
-		state.loginDone = true
-		QuestLog:Publish(true)
-		return
-	end
 	local S, me = store(), ownGUID()
 	local old = S:Get(QuestLog.SET, me)
 	local reading = QuestLog.Read(old)
@@ -671,16 +638,16 @@ function QuestLog:OnStoreChanged(set, id, origin)
 	if origin == "remote" and id and state.loginDone then
 		local me = ownGUID()
 		if me and store():SameAccount(me, id) then
-			if id == me or not QuestLog.Sharing() then self:Changed(true) end
+			if id == me then self:Changed(true) end
 		end
 	end
 end
 
 function QuestLog:OnSetting(key)
 	if not QuestLog.Enabled() then return end
-	if key == "shareQuests" or key == "backup" then   -- a backup may bring the switch of another computer
-		state.lastPublish = nil                        -- the owner's "at once": the switch is not held by MIN_EVERY
-		schedule("switch", QuestLog.SWITCH_DELAY, function() QuestLog:Publish(true) end)
+	if key == "backup" then   -- a backup may bring an older record of this account
+		state.lastPublish = nil                        -- not held by MIN_EVERY
+		schedule("backup", QuestLog.BACKUP_DELAY, function() QuestLog:Publish(true) end)
 	elseif key == "clear" then
 		state.loginDone, state.retries = false, 0
 		state.logUpdated = true
@@ -714,10 +681,10 @@ function QuestLog:DebugLines()
 		if by[reason] then refused[#refused + 1] = reason .. " " .. by[reason] end
 	end
 	return {
-		("Quest logs: %s; %d record(s) held, %d character(s), %d quest(s), %d distinct; sharing %s"):format(
-			QuestLog.Enabled() and "on" or "off", records, live, quests, n, QuestLog.Sharing() and "on" or "off"),
-		("  own: %d read(s), published %d, unchanged %d, withdrawn %d, ex-members removed %d, last %s; refused: %s"):format(
-			s.reads, s.published, s.unchanged, s.withdrawn, s.removed, tostring(state.last),
+		("Quest logs: %s; %d record(s) held, %d character(s), %d quest(s), %d distinct"):format(
+			QuestLog.Enabled() and "on" or "off", records, live, quests, n),
+		("  own: %d read(s), published %d, unchanged %d, ex-members removed %d, last %s; refused: %s"):format(
+			s.reads, s.published, s.unchanged, s.removed, tostring(state.last),
 			#refused > 0 and concat(refused, ", ") or "none"),
 		ns.QuestTitle and ns.QuestTitle:DebugLines()[1] or nil,
 	}

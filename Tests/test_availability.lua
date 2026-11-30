@@ -1,6 +1,6 @@
 -- The availability map (M10.8; SPEC-14 §8; SPEC-10 Q23): only the minutes online of this account, per hour of the week,
 -- over 8 weeks, in 4 levels; the data set `avail` and its trust rules; at most one record a day; the switch "Share when I
--- usually play" that withdraws it while the local count goes on; counts for everybody, names for officers and the own
+-- usually play" gone (ADR 0031: always published, also over an earlier withdrawal); counts for everybody, names for officers and the own
 -- one for everybody; FDCP's declared days apart, for officers; nothing about raid attendance recorded or sent; the view;
 -- the switch "season" off; and the traffic on the simulator (SPEC-09 §7). Every name here is invented.
 local function A() return AzerothAccord end
@@ -264,7 +264,7 @@ describe("publishing", function()
 	end)
 end)
 
-describe("Share when I usually play", function()
+describe("when I usually play, always shared (ADR 0031)", function()
 	before_boot(setup(3))
 
 	local function published()
@@ -273,58 +273,29 @@ describe("Share when I usually play", function()
 		eq(AV():Publish(), true)
 	end
 
-	it("is on by default, in Settings and in What I share", function()
-		eq(AzerothAccordDB.settings.shareAvailability, true)
-		truthy(A().SettingsModel.Visible("shareAvailability"))
+	it("has no switch, and its row in What I share", function()
 		published()
 		local row
 		for _, r in ipairs(A().ShareModel.Describe()) do if r.id == "avail" then row = r end end
 		notNil(row)
-		eq(row.switch, "shareAvailability"); eq(row.on, true); eq(row.records, 1)
+		isNil(row.switch); eq(row.always, true); eq(row.records, 1)
 		contains(table.concat(row.lines, "\n"), "online at least once: 1")
 		A().Shell:OpenView("settings")
-		local check = A().SettingsView.frame.checks.shareAvailability
-		truthy(check:IsShown()); truthy(check:GetChecked())
-		check:Click()
-		eq(AzerothAccordDB.settings.shareAvailability, false)
+		isNil(A().SettingsView.frame.checks.shareAvailability)
 	end)
 
-	it("off: an empty record withdraws the old one, nothing more goes out, the own count goes on", function()
+	it("goes out also with a switch saved off by an earlier version", function()
+		AzerothAccordDB.settings.shareAvailability = false
 		published()
-		truthy(A().ShareModel.SetSwitch("shareAvailability", false))
-		Mock.Advance(AV().SWITCH_DELAY + 1)
-		local rec = S():Get("avail", ME)
-		eq(rec.del, true); isNil(rec.p); isNil(rec.w); eq(rec.rev, 2)
-		at(THURSDAY + 2 * DAY)
-		online(10)
-		AV():Publish()
-		eq(S():Get("avail", ME).rev, 2)
-		eq(AV():Own()[120], 3, "the own map still counts")
-		eq(AV():Map().total, 0)
-		local row
-		for _, r in ipairs(A().ShareModel.Describe()) do if r.id == "avail" then row = r end end
-		notNil(row.note)
-		contains(table.concat(row.lines, "\n"), "Withdrawn")
-		truthy(A().ShareModel.SetSwitch("shareAvailability", true))
-		Mock.Advance(AV().SWITCH_DELAY + 1)
-		eq(S():Get("avail", ME).rev, 3)
 		notNil(S():Get("avail", ME).p)
 	end)
 
-	it("off from the start: nothing is ever written", function()
-		A().Config:Set("account.settings.shareAvailability", false)
-		at(THURSDAY + 20 * HOUR)
-		online(10)
-		local ok, why = AV():Publish()
-		falsy(ok); eq(why, "nothing")
-		isNil(S():Get("avail", ME))
-	end)
-
-	it("takes back a record that comes from the guild while sharing is off", function()
-		A().Config:Set("account.settings.shareAvailability", false)
-		put(ME, { [1] = 3 })
-		Mock.Advance(AV().SWITCH_DELAY + 1)
-		eq(S():Get("avail", ME).del, true)
+	it("is published at once over the withdrawal an earlier version wrote", function()
+		truthy(S():Put("avail", ME, { del = true }))
+		published()
+		local rec = S():Get("avail", ME)
+		isNil(rec.del); eq(rec.rev, 2); notNil(rec.p)
+		eq(AV():Map().total, 1)
 	end)
 end)
 
@@ -519,7 +490,7 @@ describe("the availability map with the switch season off", function()
 		local ok, why = AV():Publish()
 		falsy(ok); eq(why, "off")
 		A().Bus:Emit("SYNC_HELLO", true)
-		A().Bus:Emit("SETTINGS_CHANGED", "shareAvailability")
+		A().Bus:Emit("SETTINGS_CHANGED", "backup")
 		Mock.Advance(600)
 		falsy(S().IsActive("avail"))
 		isNil((S():Put("avail", ME, { del = true })))
@@ -528,10 +499,8 @@ describe("the availability map with the switch season off", function()
 		Mock.Slash("/accord availability")
 		contains(table.concat(Mock.PlainOutput(), "\n"), "Unknown command 'availability'")
 		for _, v in ipairs(A().Shell:ViewList()) do truthy(v.id ~= "availability") end
-		falsy(A().SettingsModel.Visible("shareAvailability"))
 		for _, r in ipairs(A().ShareModel.Describe()) do truthy(r.id ~= "avail") end
 		A().Shell:OpenView("settings")
-		falsy(A().SettingsView.frame.checks.shareAvailability:IsShown())
 		eq(count(S():Records("avail")), 0)
 	end)
 end)
@@ -556,7 +525,7 @@ end
 describe("the availability map between clients", function()
 	local function simulated(Mk) Mk.features = { season = true } end
 
-	it("reaches the guild, and a withdrawal does too", function()
+	it("reaches the guild, and a withdrawal of an earlier version does too", function()
 		local sim = Sim.new{ clients = 4, officers = { 1 }, offline = { 4 }, setup = simulated, availability = true, accounts = true, seed = 11 }
 		for i = 1, 3 do seed(sim, sim:client(i)) end
 		sim:advance(400)
@@ -567,7 +536,7 @@ describe("the availability map between clients", function()
 		sim:client(4):login()
 		truthy(sim:advanceUntil(function() return holds(4, 1) and holds(4, 2) and holds(4, 3) end, 25 * 60), "the newcomer")
 		eq(sim:client(4):addon().Availability:Map().total >= 3, true)
-		sim:client(2):addon().SettingsModel.Set("shareAvailability", false)
+		truthy(sim:client(2):addon().Store:Put("avail", Sim.guidOf(2), { del = true }))
 		sim:advance(60)
 		for _, j in ipairs({ 1, 3, 4 }) do eq(holds(j, 2).del, true, "client " .. j) end
 		for i = 1, 4 do eq(sim:client(i):addon().Store.stats.rejected, 0, "client " .. i) end

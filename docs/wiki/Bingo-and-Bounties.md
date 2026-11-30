@@ -49,4 +49,4 @@ Cards and results last five weeks; a bounty and its winners 30 days after it clo
 
 ## Switching it off
 
-**Settings**, page **Community**: *Show the bingo and the bounties, and tick my card* (on by default) and *Share my bingo with the guild* (off until you say yes). Officers can switch it off for the whole guild there.
+The bingo and the bounties are always on for you. **Settings**, page **Community**, has *Share my bingo with the guild* (off until you say yes). Only officers can switch the feature off, for the whole guild, there.

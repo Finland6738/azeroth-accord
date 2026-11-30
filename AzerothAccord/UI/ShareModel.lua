@@ -3,14 +3,13 @@
 -- The content comes from the records of the Store whose `author` is this character, the same ones the sync sends (every
 -- local write goes out as REC) or keeps in the queue: it is read, never recomputed from the game.
 --   ShareModel.Describe(at)   -> list of rows in ShareModel.ORDER, each { id, set, to, when, lines = { text, ... }, records,
---                                rev (the highest), updated (the newest `time`), age (text), switch = key | nil, on = bool | nil,
---                                note = text | nil }
---   ShareModel.Add(id, def)   another data set (M9.9, the addon list): def = { order, to, when, switch, build(me, at) ->
---                                lines, records, rev, updated, note }
---   ShareModel.SetSwitch(key, on)   the switch of a row ("shareCoplay"; "shareAddons", M9.9; "shareAvailability", M10.8)
--- A row whose switch is not a setting gives `toggle` = { get() -> on, set(on) } (the mentor offer, M12.5).
--- A row with `visible` shows only while that function says true. A row with `feature` shows only while that switch of Core/Features.lua is on. A row with a switch may name its texts
--- (switchLabel, switchTip, offNote: locale keys); without them they are the co-play ones.
+--                                rev (the highest), updated (the newest `time`), age (text), always = bool | nil }
+--   ShareModel.Add(id, def)   another data set (M9.9, the addon list): def = { order, title, to, when, always,
+--                                build(me, at) -> lines, records }
+-- The page only shows: it has no switch (owner, 2026-11-30, ADR 0031). `always` marks a row the addon sends with no
+-- choice of the player.
+-- A row with `visible` shows only while that function says true. A row with `feature` shows only while that switch of
+-- Core/Features.lua is on.
 -- The other characters' own `accounts` rows are not shown as published by this one (SPEC-11 §5): the page says so.
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -272,7 +271,7 @@ end
 define("accounts", { set = "accounts", build = builders.accounts, title = "SHARE_ACCOUNTS", to = "SHARE_TO_GUILD", when = "SHARE_WHEN_LOGIN" })
 define("contacts", { set = "contacts", build = builders.contacts, title = "SHARE_CONTACTS", to = "SHARE_TO_GUILD", when = "SHARE_WHEN_CHANGE", always = true })
 define("recipes", { set = "recipes", build = builders.recipes, title = "SHARE_RECIPES", to = "SHARE_TO_GUILD", when = "SHARE_WHEN_PROFESSION" })
-define("coplay", { set = "coplay", build = builders.coplay, title = "SHARE_COPLAY", to = "SHARE_TO_GUILD", when = "SHARE_WHEN_HOURLY", switch = "shareCoplay" })
+define("coplay", { set = "coplay", build = builders.coplay, title = "SHARE_COPLAY", to = "SHARE_TO_GUILD", when = "SHARE_WHEN_HOURLY", always = true })
 define("bank", { set = "bank", build = builders.bank, title = "SHARE_BANK", to = "SHARE_TO_GUILD_OFFICERS", when = "SHARE_WHEN_BANK" })
 define("bankreq", { set = "bankreq", build = builders.bankreq, title = "SHARE_BANKREQ", to = "SHARE_TO_GUILD", when = "SHARE_WHEN_REQUEST" })
 define("likes", { build = builders.likes, title = "SHARE_LIKES", to = "SHARE_TO_NOTARY", when = "SHARE_WHEN_LIKE" })
@@ -285,7 +284,7 @@ define("otools", { set = "timeline", build = builders.otools, title = "SHARE_OTO
 define("welcome", { feature = "recruit", title = "SHARE_WELCOME", to = "SHARE_TO_LOCAL", when = "SHARE_WHEN_NEVER",
 	build = function() return { L["SHARE_WELCOME_TEXT"] }, {} end })
 
--- Another data set (SPEC-11 §5): def = { build(guid, at) -> lines, records; title, to, when (locale keys); switch; order }.
+-- Another data set (SPEC-11 §5): def = { build(guid, at) -> lines, records; title, to, when (locale keys); always; order }.
 function Model.Add(id, def)
 	if type(id) ~= "string" or type(def) ~= "table" or type(def.build) ~= "function" then return false end
 	local fresh = Model.DEFS[id] == nil
@@ -296,11 +295,6 @@ function Model.Add(id, def)
 		table.insert(Model.ORDER, math.min(math.max(1, at), #Model.ORDER + 1), id)
 	end
 	return true
-end
-
-local function switchOn(key)
-	local M = ns.SettingsModel
-	return M and M.Get(key) or false
 end
 
 function Model.Describe(at)
@@ -319,26 +313,10 @@ function Model.Describe(at)
 			local row = { id = id, set = def.set, title = L[def.title], to = L[def.to], when = L[def.when], lines = lines or {},
 				records = #(recs or {}), rev = rev, updated = updated, always = def.always }
 			if updated then row.age = L["SHARE_UPDATED"]:format(ns.Provenance.AgeText(ns.Provenance.Age(updated, at))) end
-			if def.switch then
-				row.switch = def.switch
-				if def.toggle then row.on = def.toggle.get() == true else row.on = switchOn(def.switch) end
-				row.switchLabel = L[def.switchLabel or "SHARE_COPLAY_SWITCH"]
-				row.switchTip = L[def.switchTip or "SHARE_COPLAY_SWITCH_TIP"]
-				if not row.on and not def.toggle then row.note = L[def.offNote or "SHARE_COPLAY_OFF_NOTE"] end
-			end
 			rows[#rows + 1] = row
 		end
 	end
 	return rows
-end
-
-function Model.SetSwitch(key, on)
-	for _, def in pairs(Model.DEFS) do
-		if def.toggle and def.switch == key then return def.toggle.set(on and true or false) end
-	end
-	local M = ns.SettingsModel
-	if not (M and M.OPTION[key] and M.OPTION[key].group == "sharing") then return false, "unknown" end
-	return M.Set(key, on)
 end
 
 -- the own season declarations (M10.3, SPEC-14 §4); an officer's seasons are under the officer's row of guild settings
@@ -411,8 +389,7 @@ builders.avail = function(guid)
 	return lines, recs
 end
 Model.Add("avail", { set = "avail", feature = "season", build = builders.avail, title = "SHARE_AVAIL",
-	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_AVAIL", switch = "shareAvailability", switchLabel = "SHARE_AVAIL_SWITCH",
-	switchTip = "SHARE_AVAIL_SWITCH_TIP", offNote = "SHARE_AVAIL_OFF_NOTE" })
+	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_AVAIL", always = true })
 
 -- the own rallies and answers (M10.9, SPEC-14 §9): short-lived, gone 10 minutes after the rally ends
 builders.rally = function(guid)
@@ -437,7 +414,7 @@ end
 Model.Add("rally", { set = "rally", feature = "season", build = builders.rally, title = "SHARE_RALLY",
 	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_RALLY" })
 
--- the mentor offer (M12.5, SPEC-16 §8): the record of this account; the switch is the offer itself, off by default
+-- the mentor offer (M12.5, SPEC-16 §8): the record of this account; offered and left on the Mentors page, never by itself
 builders.mentor = function()
 	local M = ns.Mentors
 	local rec = M and M:OwnRecord()
@@ -458,20 +435,7 @@ builders.mentor = function()
 	return lines, recs
 end
 Model.Add("mentor", { set = "mentor", feature = "recruit", build = builders.mentor, title = "SHARE_MENTOR",
-	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_MENTOR", switch = "mentorOffer", switchLabel = "MEN_OFFER",
-	switchTip = "SHARE_MENTOR_SWITCH_TIP", toggle = {
-		get = function() return ns.Mentors ~= nil and ns.Mentors:Own() ~= nil end,
-		set = function(on)
-			local M = ns.Mentors
-			if not M then return false, "off" end
-			local done, why
-			if on then done, why = M:Join() else done, why = M:Leave() end
-			if done then return true end
-			if ns.MentorsView then ns.MentorsView.Refused(why) end
-			if ns.Bus then ns.Bus:Emit("MENTORS_CHANGED") end   -- the switch goes back to what is held
-			return false, why
-		end,
-	} })
+	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_MENTOR" })
 
 -- the own craft orders and the own steps on others' orders (M13.2, SPEC-17 §11): the records as they were last sent
 builders.orders = function(guid)
@@ -774,7 +738,7 @@ end
 Model.Add("builds", { feature = "community", officersOnly = true, build = builders.builds, title = "SHARE_BUILDS",
 	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_BUILDS" })
 
--- the quest log (M16.2, SPEC-20 §5): how many quests, the first ones with their level, the switch
+-- the quest log (M16.2, SPEC-20 §5): how many quests, the first ones with their level
 Model.QUESTS = 5
 builders.quests = function(guid)
 	local rec = S():Get("quests", guid)
@@ -802,12 +766,10 @@ builders.quests = function(guid)
 	return lines, { rec }
 end
 Model.Add("quests", { set = "quests", feature = "quests", build = builders.quests, title = "SHARE_QUESTS",
-	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_QUESTS", switch = "shareQuests", switchLabel = "SHARE_QUESTS_SWITCH",
-	switchTip = "SHARE_QUESTS_SWITCH_TIP", offNote = "SHARE_QUESTS_OFF_NOTE" })
+	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_QUESTS", always = true })
 
 -- added after the sets above, under the recipes (SPEC-13 §8.3)
 Model.Add("addons", { set = "addons", feature = "census", build = builders.addons, order = 4, title = "SHARE_ADDONS",
-	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_ADDONS", switch = "shareAddons", switchLabel = "SHARE_ADDONS_SWITCH",
-	switchTip = "SHARE_ADDONS_SWITCH_TIP", offNote = "SHARE_ADDONS_OFF_NOTE" })
+	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_ADDONS", always = true })
 
 if ns.addon then ns.addon.ShareModel = Model end

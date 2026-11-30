@@ -52,4 +52,4 @@ For a bug report about the trees, type `/accord debug talents`: it shows the tre
 
 ## Switching it off
 
-**Settings**, page **Community**, from `v0.15.0`: officers can switch the builds off for the whole guild, and each player for themselves.
+From `v0.15.0` the builds are always on for you; only officers can switch them off, for the whole guild, in **Settings**, page **Community**.

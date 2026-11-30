@@ -9,7 +9,7 @@
 --
 -- The BattleTag is read from the game and shown here; the Discord user name is typed (at most 32 characters, no links)
 -- and used when the server does not give it natively. Both are always shared with the guild (owner decision D3): the
--- text says so and there is no switch.
+-- text says so and there is no switch. No page of the Settings switches a sharing off (ADR 0031).
 --   View.Build(parent, opts) -> frame   the page selector (only with more than one page, and not in the panel: there the
 --                                 pages are tabs of the shell's row, M13.7) and the pages; the Settings page's
 --                                 controls are fields of the frame: .theme, .effects, .animations, .font (Appearance),
@@ -159,18 +159,6 @@ local function refreshContacts(f)
 	if not f.discordEdit:HasFocus() then f.discordEdit:SetText(typed) end
 	local mine = ns.Roster and ns.Roster:ByGUID(ns.Compat.Player.GUID())
 	f.native:SetShown(mine ~= nil and mine.discordSource == "native")
-	local census = Model().Visible("shareAddons")
-	f.checks.shareAddons:SetChecked(Model().Get("shareAddons"))
-	f.checks.shareAddons:SetShown(census)
-	f.addonsNote:SetShown(census)
-	local avail = Model().Visible("shareAvailability")
-	f.checks.shareAvailability:SetChecked(Model().Get("shareAvailability"))
-	f.checks.shareAvailability:SetShown(avail)
-	f.availNote:SetShown(avail)
-	local quests = Model().Visible("shareQuests")
-	f.checks.shareQuests:SetChecked(Model().Get("shareQuests"))
-	f.checks.shareQuests:SetShown(quests)
-	f.questsNote:SetShown(quests)
 end
 
 local function refreshMain(f)
@@ -552,21 +540,6 @@ local function buildContacts(f, page)
 	f.status = card:Add(text(card, "Small", "text-2"), 8)
 	f.native = card:Add(text(card, "Small", "text-3"), 6)
 	f.native:SetText(L["SET_DISCORD_NATIVE"])
-	-- the addon census (M9.9, SPEC-13 §8.3): shown only while its feature switch is on
-	f.checks.shareAddons = card:Add(switchRow(card, L["SHARE_ADDONS_SWITCH"],
-		{ L["SHARE_ADDONS_SWITCH"], L["SHARE_ADDONS_SWITCH_TIP"] }, function(on) Model().Set("shareAddons", on) end), 14)
-	f.addonsNote = card:Add(text(card, "Small", "text-3"), 6)
-	f.addonsNote:SetText(L["SHARE_ADDONS_NAMES"])
-	-- when this account usually plays (M10.8, SPEC-14 §8.3): shown only while its feature switch is on
-	f.checks.shareAvailability = card:Add(switchRow(card, L["SHARE_AVAIL_SWITCH"],
-		{ L["SHARE_AVAIL_SWITCH"], L["SHARE_AVAIL_SWITCH_TIP"] }, function(on) Model().Set("shareAvailability", on) end), 14)
-	f.availNote = card:Add(text(card, "Small", "text-3"), 6)
-	f.availNote:SetText(L["SHARE_AVAIL_NAMES"])
-	-- the quest log (M16.2, SPEC-20 §5): shown only while its feature switch is on
-	f.checks.shareQuests = card:Add(switchRow(card, L["SHARE_QUESTS_SWITCH"],
-		{ L["SHARE_QUESTS_SWITCH"], L["SHARE_QUESTS_SWITCH_TIP"] }, function(on) Model().Set("shareQuests", on) end), 14)
-	f.questsNote = card:Add(text(card, "Small", "text-3"), 6)
-	f.questsNote:SetText(L["SHARE_QUESTS_TEXT"])
 	return card
 end
 

@@ -343,7 +343,7 @@ local function accountOf(guid)
 	return ns.Accounts and ns.Accounts:AccountKey(guid) or guid
 end
 
--- true while this client runs a quiz: it stays in the set until the run ends, even with its own switch off (§2.2).
+-- true while this client runs a quiz: it stays in the set until the run ends (§2.2).
 function Quiz.Hosts() return run ~= nil end
 
 function Quiz:Hosting()

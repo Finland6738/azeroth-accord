@@ -1,8 +1,7 @@
 -- SharePanel: the "What I share" page of Settings (SPEC-11 §5, M7.6). One card per data set this character publishes, with
 -- who receives it, when it goes out and its current content (UI/ShareModel.lua reads the records the client last sent).
--- The switches are "Record time played together" on the co-play card (account.settings.shareCoplay) and, while the addon
--- census is switched on (M9.9), "Share my addon list" on its card (account.settings.shareAddons).
--- Fields of the frame `f.share`: .cards[id] = { card, to, content, updated, note, switch }, .intro, .empty. Lua 5.1.
+-- The page only shows: it has no switch (owner, 2026-11-30, ADR 0031).
+-- Fields of the frame `f.share`: .cards[id] = { card, title, to, content, updated }, .intro, .empty. Lua 5.1.
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local L, Widgets = ns.L, ns.Widgets
@@ -52,19 +51,6 @@ local function newCard(f, id)
 	k.to = c:Add(text(c, "Small", "text-3"), 4)
 	k.content = c:Add(text(c, "Body", "text-2"), 10)
 	k.updated = c:Add(text(c, "Small", "text-3"), 8)
-	k.note = c:Add(text(c, "Small", "warn"), 8)
-	k.switchRow = CreateFrame("Button", nil, c)
-	k.switchRow:SetSize(INNER, 32)
-	k.switch = Widgets.Switch(k.switchRow, { onChange = function(on) ns.ShareModel.SetSwitch(k.switchKey, on) end })
-	k.switch:SetPoint("RIGHT", k.switchRow, "RIGHT", 0, 0)
-	k.switchLabel = Widgets.Text(k.switchRow, "Body", "text-1", "LEFT")
-	k.switchLabel:SetPoint("LEFT", k.switchRow, "LEFT", 0, 0)
-	k.switchLabel:SetPoint("RIGHT", k.switch, "LEFT", -12, 0)
-	k.switchRow:SetScript("OnClick", function(self) k.switch:Click() end)
-	Widgets.Tooltip.Attach(k.switchRow, function()
-		return k.switchTip and { k.switchText, k.switchTip } or nil
-	end, "RIGHT")
-	c:Add(k.switchRow, 12)
 	info.cards[id] = k
 	return k
 end
@@ -86,15 +72,6 @@ function Panel.Refresh(f)
 		k.content:SetText(table.concat(row.lines, "\n"))
 		k.updated:SetText(row.age and (row.age .. " · " .. L["SHARE_REVISION"]:format(row.rev)) or "")
 		k.updated:SetShown(row.age ~= nil)
-		k.note:SetText(row.note or "")
-		k.note:SetShown(row.note ~= nil)
-		k.switchKey = row.switch
-		k.switchRow:SetShown(row.switch ~= nil)
-		if row.switch then
-			k.switchText, k.switchTip = row.switchLabel, row.switchTip
-			k.switchLabel:SetText(row.switchLabel)
-			k.switch:SetOn(row.on, true)
-		end
 		k.card:Show()
 		k.card:Layout()
 		k.card:ClearAllPoints()

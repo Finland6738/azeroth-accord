@@ -53,7 +53,6 @@ Nessuna migrazione di schema: le chiavi nuove si aggiungono dove mancano, con il
 
 | Chiave | Tipo e predefinito | Sezione |
 |---|---|---|
-| `account.settings.shareAvailability` | booleano, `true` (SPEC-10 Q23) | §8.3 |
 | `GuildKey:Data().raidHelper` | `{ manual = { [nome normalizzato] = GUID }, imports = { [id] = { unmatched = { nomi }, at } } }`, solo sul computer dell'ufficiale (SPEC-10 Q22) | §6.4 |
 | `AzerothAccordDB.avail` | `{ weeks = { [settimana] = { [ora della settimana] = minuti } } }` per account, 8 settimane | §8.1 |
 
@@ -314,7 +313,7 @@ Un record per personaggio che scrive (`id` = il suo GUID), con `p` = le 168 case
 
 ### 8.3 Chi condivide e chi vede
 
-Decisa dal proprietario come proposto in SPEC-10 Q23 (2026-11-25): condivisione **accesa di default**, con l'interruttore *Share when I usually play* (`account.settings.shareAvailability`) nelle Impostazioni e in *What I share* (M7.6); spenta, il client manda un record vuoto che ritira quello vecchio (di ogni personaggio dell'account che ne ha uno) e non pubblica più (il conteggio locale continua, per mostrarlo al giocatore). Tutti vedono la mappa della gilda come **conteggi per casella** ("12 members usually online": gli account dal livello 2 in su, `Availability.USUAL`, su quelli che condividono); il dettaglio per membro (chi c'è in una casella, per livello) lo vedono gli ufficiali e il Guild Master, e ognuno il proprio (`Availability.NAMES_VISIBLE_TO = "officers"`, un solo punto). È una regola dell'interfaccia: i record arrivano a tutta la gilda. Con FDCP come fonte, gli ufficiali vedono in più, per il giorno della casella scelta, chi lo ha dichiarato in FDCP (`avail` del pool), etichettato come dichiarazione, non come misura, e mai sommato ai conteggi.
+Dal 2026-11-30 la condivisione è **sempre attiva, senza interruttore** (proprietario, [ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md); prima: Q23, accesa di default con *Share when I usually play*). Un valore salvato si ignora; un record vuoto (`del`) di una versione precedente si accetta, e sul proprio il controllo successivo pubblica di nuovo. Tutti vedono la mappa della gilda come **conteggi per casella** ("12 members usually online": gli account dal livello 2 in su, `Availability.USUAL`, su quelli che condividono); il dettaglio per membro (chi c'è in una casella, per livello) lo vedono gli ufficiali e il Guild Master, e ognuno il proprio (`Availability.NAMES_VISIBLE_TO = "officers"`, un solo punto). È una regola dell'interfaccia: i record arrivano a tutta la gilda. Con FDCP come fonte, gli ufficiali vedono in più, per il giorno della casella scelta, chi lo ha dichiarato in FDCP (`avail` del pool), etichettato come dichiarazione, non come misura, e mai sommato ai conteggi.
 
 ## 9. Raduni PvP e nel mondo (M10.9)
 

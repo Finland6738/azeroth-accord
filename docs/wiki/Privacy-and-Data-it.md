@@ -39,7 +39,7 @@ Un [[gruppo|Groups-it]] che pubblichi (tipo, attività, livelli, posti, ruoli ce
 
 > Novità della `v0.16.0`. Nulla è stato provato nel gioco vero.
 
-Accord condivide con la gilda le **missioni nel diario di questo personaggio**: numero, livello, gruppo suggerito, se sono élite, giornaliere, pronte da consegnare o fallite, l'intestazione della zona e il titolo che dà loro il tuo gioco. Mai gli obiettivi, mai dove sei. Tutti vedono ogni nome. Un diario si tiene finché il personaggio è nella gilda. **Condividi il mio diario delle missioni con la gilda** è acceso di predefinito; spento, i diari dei tuoi personaggi vengono ritirati ([[Missioni|Quests-it]]).
+Accord condivide con la gilda le **missioni nel diario di questo personaggio**: numero, livello, gruppo suggerito, se sono élite, giornaliere, pronte da consegnare o fallite, l'intestazione della zona e il titolo che dà loro il tuo gioco. Mai gli obiettivi, mai dove sei. Tutti vedono ogni nome. Un diario si tiene finché il personaggio è nella gilda. È sempre condiviso, senza interruttore ([[Missioni|Quests-it]]).
 
 ## Ordini di crafting
 
@@ -80,15 +80,15 @@ Il percorso della pagina **Livellamento**, ciò che Accord ha visto dei colori d
 
 ## La storia della gilda
 
-Dalla `v0.15.0`, accesa finché tu o gli ufficiali non la spegnete: quando un boss di raid o del mondo cade per mano di un gruppo di gilda, quando il primo personaggio del tuo account arriva al livello massimo, quando sei il primo al massimo di una professione o ottieni un traguardo del gioco che la gilda non ha ancora, una voce con che cosa è successo, il giorno e **i nomi dei personaggi di gilda presenti** va a tutta la gilda. Mai dove eri. Gli ufficiali aggiungono e nascondono voci ([[Storia della gilda|Guild-Legacy-it]]).
+Dalla `v0.15.0`, accesa finché gli ufficiali non la spengono per la gilda: quando un boss di raid o del mondo cade per mano di un gruppo di gilda, quando il primo personaggio del tuo account arriva al livello massimo, quando sei il primo al massimo di una professione o ottieni un traguardo del gioco che la gilda non ha ancora, una voce con che cosa è successo, il giorno e **i nomi dei personaggi di gilda presenti** va a tutta la gilda. Mai dove eri. Gli ufficiali aggiungono e nascondono voci ([[Storia della gilda|Guild-Legacy-it]]).
 
 ## Bingo e taglie
 
-Dalla `v0.15.0`, acceso finché tu o gli ufficiali non lo spegnete: l'avanzamento della tua scheda resta su questo computer. Solo se hai scelto di condividerlo, un **bingo o la scheda piena** va a tutta la gilda, con le caselle fatte e l'ora. La richiesta di una taglia va a tutta la gilda con la tua nota. Taglie e vincitori li scrivono gli ufficiali. Nessun record contiene oro, oggetti o premi ([[Bingo e taglie|Bingo-and-Bounties-it]]).
+Dalla `v0.15.0`, acceso finché gli ufficiali non lo spengono per la gilda: l'avanzamento della tua scheda resta su questo computer. Solo se hai scelto di condividerlo, un **bingo o la scheda piena** va a tutta la gilda, con le caselle fatte e l'ora. La richiesta di una taglia va a tutta la gilda con la tua nota. Taglie e vincitori li scrivono gli ufficiali. Nessun record contiene oro, oggetti o premi ([[Bingo e taglie|Bingo-and-Bounties-it]]).
 
 ## Quiz e Secret Santa
 
-Dalla `v0.15.0`, acceso finché tu o gli ufficiali non lo spegnete. La tua **risposta** a una domanda di un quiz va solo all'ufficiale che conduce il quiz, in whisper; il risultato di un quiz (i dieci nomi migliori con i loro punti) va a tutta la gilda per 90 giorni. I mazzi di domande degli ufficiali restano sul loro computer e nel loro backup. Per un **Secret Santa**, che ti sei iscritto e il tuo **desiderio** vanno a tutta la gilda; una **chiave** creata sul tuo computer va solo all'organizzatore, in whisper. L'estrazione si pubblica con ogni coppia sigillata con la chiave di chi regala, così solo tu sai a chi regali. La tua chiave resta sul tuo computer (e nel tuo backup) fino a 14 giorni dopo il giorno dei regali ([[Quiz e Secret Santa|Quiz-and-Secret-Santa-it]]).
+Dalla `v0.15.0`, acceso finché gli ufficiali non lo spengono per la gilda. La tua **risposta** a una domanda di un quiz va solo all'ufficiale che conduce il quiz, in whisper; il risultato di un quiz (i dieci nomi migliori con i loro punti) va a tutta la gilda per 90 giorni. I mazzi di domande degli ufficiali restano sul loro computer e nel loro backup. Per un **Secret Santa**, che ti sei iscritto e il tuo **desiderio** vanno a tutta la gilda; una **chiave** creata sul tuo computer va solo all'organizzatore, in whisper. L'estrazione si pubblica con ogni coppia sigillata con la chiave di chi regala, così solo tu sai a chi regali. La tua chiave resta sul tuo computer (e nel tuo backup) fino a 14 giorni dopo il giorno dei regali ([[Quiz e Secret Santa|Quiz-and-Secret-Santa-it]]).
 
 ## Le build di gilda
 
@@ -132,7 +132,7 @@ Un **obiettivo di gilda** (che cosa si raccoglie, il traguardo, le date, il tito
 
 > Dalla `v0.9.0`.
 
-Accord condivide con la tua gilda l'**elenco degli addon che questo personaggio ha caricati** (nome della cartella, versione e titolo; mai gli addon di Blizzard, le loro impostazioni o dei file), perché la scheda [[Addon della gilda|Guild-Addons-it]] li possa contare. Conteggi e versioni li vedono tutti; **chi** usa un addon Accord lo mostra solo agli ufficiali e al Guild Master, e a te la tua voce. È una regola dell'interfaccia: gli elenchi arrivano a tutta la gilda. Un elenco si tiene 60 giorni. **Condividi l'elenco dei miei addon** è acceso di default; spegnilo (in *Cosa condivido* o nella carta dei Contatti delle Impostazioni) e i tuoi elenchi si ritirano e non se ne mandano di nuovi.
+Accord condivide con la tua gilda l'**elenco degli addon che questo personaggio ha caricati** (nome della cartella, versione e titolo; mai gli addon di Blizzard, le loro impostazioni o dei file), perché la scheda [[Addon della gilda|Guild-Addons-it]] li possa contare. Conteggi e versioni li vedono tutti; **chi** usa un addon Accord lo mostra solo agli ufficiali e al Guild Master, e a te la tua voce. È una regola dell'interfaccia: gli elenchi arrivano a tutta la gilda. Un elenco si tiene 60 giorni. È sempre condiviso, senza interruttore.
 
 ## Roster della season
 
@@ -154,7 +154,7 @@ La **composizione** di un raid scritta da un ufficiale (chi è nel raid, chi in 
 
 > Dalla `v0.10.0`.
 
-Accord conta, sul tuo computer, i minuti in cui il tuo account è online per ora della settimana nelle ultime 8 settimane, e nient'altro: nessun luogo, nessuna attività, nessun raid e nessuna presenza. La gilda riceve, per ogni ora, uno di quattro livelli e il numero di settimane misurate, tenuti 30 giorni. Tutti vedono quanti membri sono online in ogni ora; **chi** sono Accord lo mostra solo agli ufficiali e al Guild Master, e a te la tua voce (è una regola dell'interfaccia: le mappe arrivano a tutta la gilda). **Condividi quando gioco di solito** è acceso di default; spento, la tua mappa si ritira e non si manda più niente, mentre la tua continua a contare sul tuo computer. Vedi [[Disponibilità|Availability-it]].
+Accord conta, sul tuo computer, i minuti in cui il tuo account è online per ora della settimana nelle ultime 8 settimane, e nient'altro: nessun luogo, nessuna attività, nessun raid e nessuna presenza. La gilda riceve, per ogni ora, uno di quattro livelli e il numero di settimane misurate, tenuti 30 giorni. Tutti vedono quanti membri sono online in ogni ora; **chi** sono Accord lo mostra solo agli ufficiali e al Guild Master, e a te la tua voce (è una regola dell'interfaccia: le mappe arrivano a tutta la gilda). È sempre condivisa, senza interruttore. Vedi [[Disponibilità|Availability-it]].
 
 ## Raduni PvP e nel mondo
 
