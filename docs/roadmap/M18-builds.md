@@ -64,7 +64,7 @@ It grows out of the guild builds of M15.6–M15.7 ([SPEC-19 §8](../specs/SPEC-1
   - update SPEC-19 §8 (what moves to the new spec), ui-style §9.11 (the tenth destination and its icons) and SPEC-10;
   - a design preview of the *Talent trees* and *Equipment* pages with `tools/make_mockups.py` (original art, invented data, [ADR 0019](../adr/0019-design-previews-original-art-invented-data.md)).
 - Done when:
-  - [ ] The spec is linked from the spec index and answers each point above; the previews are generated and pass `tools/check_docs.py`.
+  - [x] The spec is linked from the spec index and answers each point above; the previews are generated and pass `tools/check_docs.py`. ([SPEC-24](../specs/SPEC-24-builds.md), [ADR 0034](../adr/0034-builds-destination-talent-builds-stay-kit-in-one-new-set.md))
 
 ## M18.8 — The destination and the talent trees
 - Branch: `step/m18-8-talent-trees`

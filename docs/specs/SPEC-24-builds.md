@@ -1,0 +1,427 @@
+# SPEC-24: Build
+
+Specifica dell'**extra di M18** ([roadmap](../roadmap/M18-builds.md), passi M18.7–M18.14, prima di M19.2): la destinazione **Build** della barra, dove gli ufficiali pubblicano per ogni classe, spec e contenuto (**Raid**, **PvP**, **Questing**) la **build dei talenti** disegnata come la finestra del gioco, il **set di equipaggiamento** consigliato, la **priorità delle statistiche** e le **guide** scritte in Accord. I membri le leggono, copiano il codice dei talenti e vedono quali oggetti consigliati hanno già. Ogni sezione dice il passo che la realizza; M18.14 è la prova nel gioco e il rilascio, da chiedere al proprietario (proposta `v0.18.1`, [ADR 0020](../adr/0020-one-version-per-milestone.md)). Le scelte che spettano al proprietario sono in [SPEC-10](SPEC-10-risks-open-questions.md) (Q111–Q121), con una proposta che il codice applica finché il proprietario non risponde. La decisione di architettura è [ADR 0034](../adr/0034-builds-destination-talent-builds-stay-kit-in-one-new-set.md).
+
+Nasce dalle build di gilda di M15.6–M15.7 ([SPEC-19 §8](SPEC-19-community.md#8-le-build-di-gilda-m156m157)): l'insieme `builds`, il codice di Accord `ACB1`, la forma degli alberi dal client e la regola che Accord non applica i talenti **restano quelli di SPEC-19**; questa specifica dice che cosa si aggiunge e che cosa cambia.
+
+**Criterio di uscita** (M18.14, nel gioco):
+- un membro apre **Build → Talent trees** sulla sua classe e *Raid* e vede la build degli ufficiali disegnata come la finestra del gioco, con lo sfondo dell'albero, i gradi e le frecce dal client, e i quattro conteggi dei punti;
+- un ufficiale importa un link di Wowhead e compaiono gli stessi talenti;
+- in **Equipment** il membro vede gli oggetti consigliati con i tooltip del gioco e un segno su quelli che ha;
+- **Stats** e **Guides** mostrano ciò che hanno scritto gli ufficiali;
+- un client `v0.18.0` nella stessa gilda continua a ricevere le build dei talenti e nient'altro.
+
+Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione italiana in `itIT.lua`, [ADR 0015](../adr/0015-interface-and-documentation-languages.md)). Le ore sono ore del server in secondi (`Compat.ServerTime()`); le lunghezze sono in **byte** UTF-8; ogni testo scritto da un giocatore passa dalla pulizia di [SPEC-15 §4.4](SPEC-15-guild-handbook-loot.md#44-pulizia).
+
+## 1. Principi
+
+Valgono le regole di fiducia di [ADR 0005](../adr/0005-trust-first-hand-records-and-officer-relays.md), i principi della comunità ([SPEC-19 §1](SPEC-19-community.md#1-principi), COM-05, COM-06, COM-09) e quanto resta fuori sempre ([SPEC-00 §3](SPEC-00-vision-scope.md#3-cosa-resta-fuori-sempre)). In più:
+
+| # | Regola | Che cosa vuol dire qui |
+|---|---|---|
+| BKT-01 | **Accord non cambia talenti né equipaggiamento** | nessun clic, record o messaggio porta a una chiamata che sceglie, compra, salva, carica o importa talenti ([SPEC-19 §8.6](SPEC-19-community.md#86-accord-non-applica-i-talenti), con la sola eccezione di §3.2), né a una che indossa, scambia o sposta un oggetto (`EquipItemByName`, `EquipItem`, `C_Item.EquipItemByName`, `PickupInventoryItem`, `PickupItem`, `PickupContainerItem`, `C_Container.PickupContainerItem`, `C_Container.UseContainerItem`, `UseItemByName`, `AutoEquipCursorItem`, `C_EquipmentSet.UseEquipmentSet`, `C_EquipmentSet.CreateEquipmentSet`, `C_EquipmentSet.SaveEquipmentSet`); il test le sostituisce nel client finto con funzioni che lo fanno fallire |
+| BKT-02 | **Nulla del gioco si distribuisce** | nomi, icone, testi e tooltip dei talenti, lo sfondo degli alberi, le icone delle classi, i nomi, le qualità, le icone e i tooltip degli oggetti, i nomi delle statistiche e degli spazi si leggono **dal client** mentre si gioca (§3), quindi seguono la lingua del client (M22); nessuno entra nel codice, nei record o nell'atlante |
+| BKT-03 | **Solo ID nei record** | un set porta numeri di oggetto, mai nomi o link; una priorità porta chiavi fisse (§9.1), mai nomi; nessun record porta un indirizzo |
+| BKT-04 | **Nessun sito** | nessun testo delle viste nomina o collega un sito, salvo la pagina dei feedback; il link di Wowhead (§6) si legge solo per farne un codice `ACB1` e **non si salva, non si mostra, non si apre**; le guide non hanno collegamenti (§10.1) |
+| BKT-05 | **Scrivono gli ufficiali** | build, set, priorità e guide li scrivono il Guild Master e gli ufficiali, con l'autorità del manuale e delle build di M15 (BLD-01); i membri leggono, copiano e confrontano |
+| BKT-06 | **Niente copiato** | nessuna guida, lista, priorità o build presa da siti o da altri addon (COM-09: solo ispirazione, mai letti né usati); gli ufficiali scrivono le loro |
+| BKT-07 | **Ciò che si possiede resta sul computer** | "you have it" si calcola dall'inventario di M13.4 ([SPEC-17 §5.4](SPEC-17-guild-economy.md)) e da ciò che il personaggio indossa, solo su questo computer: non entra in nessun record, riepilogo o messaggio |
+| BKT-08 | **Il traffico condiviso non sale** | un solo insieme nuovo, piccolo e scritto a mano, consegnato come il manuale (§7.6); il limite di [SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10) resta quello di oggi |
+
+## 2. La destinazione, l'interruttore, i file
+
+### 2.1 L'interruttore `buildkit`
+
+Tutto ciò che questa specifica aggiunge è dietro un interruttore nuovo, **`buildkit`**, in [`Core/Features.lua`](../../AzerothAccord/Core/Features.lua), **spento** nei passi M18.8–M18.13 e **acceso** da M18.14. M18.7 lo scrive qui e non cambia codice; lo aggiunge M18.8, con la riga del commento in testa al file. `buildkit` richiede `community` (`Features.REQUIRES`): le build dei talenti restano nell'insieme `builds` di M15, che vive dietro `community`.
+
+- **Spento**: la destinazione **Build** non si vede e la pagina *Builds* di M15 resta in Community **esattamente come oggi** (stessi filtri, stessa tabella, stessa scheda laterale); `/accord builds` apre quella pagina; l'insieme `buildkit` (§7) non si scrive, non si accetta e non si manda (`feature = "buildkit"` nella definizione di `Net/Store.lua`) e il suo riepilogo non parte (§12.2).
+- **Acceso**: la pagina delle build **esce da Community** e la destinazione Build compare nella barra; `/accord builds` apre *Talent trees*; gli id di `Config.VIEWS` di prima (`builds`, `community:builds`) restano validi e aprono la pagina nuova.
+
+L'interruttore della gilda di M15 (`builds` nel record `G` dell'insieme `community`, [SPEC-19 §2.2](SPEC-19-community.md#22-gli-interruttori-della-gilda-e-del-giocatore)) vale per **tutta** la destinazione: spento dalla gilda, la destinazione non si vede e il client esce sia da `builds` sia da `buildkit`. Un client `v0.18` legge lo stesso nome e non conosce `buildkit`: per lui spegne solo `builds`, come oggi.
+
+### 2.2 La destinazione e le sue cinque pagine
+
+La **decima** destinazione della mappa di [ui-style §9.11](ui-style.md#911-navigazione-due-livelli-proprietario-2026-11-27), aggiunta dal proprietario (2026-11-30, decisione 1), **dopo Community e prima di Personale** (SPEC-10 Q111). Le pagine sono schede della riga in alto, con le icone di Material Symbols scelte dal proprietario:
+
+| Pagina (`Config.VIEWS`) | Icona | Contenuto | Passo |
+|---|---|---|---|
+| **Builds** (`build`) | `build` | per la classe e il contenuto scelti, una card per spec con la build, il set, le prime statistiche e le guide (§11) | M18.13 |
+| **Talent trees** (`talents`) | `park` | i tre alberi della build, disegnati come la finestra del gioco (§5) | M18.8, M18.9 |
+| **Equipment** (`gear`) | `apparel` | il set consigliato, posto per posto, con "you have it" (§8) | M18.10 |
+| **Stats** (`stats`) | `analytics` | la priorità delle statistiche (§9) | M18.11 |
+| **Guides** (`guides`) | `school` | le guide scritte dagli ufficiali (§10) | M18.12 |
+
+La destinazione ha l'icona **`build`** (proprietario). `build`, `park`, `apparel` e `analytics` non sono ancora nell'atlante (`school` sì): M18.8 le aggiunge con `tools/make_icons.py` (un'icona nuova vuole il **riavvio del gioco**, non basta `/reload`). Le pagine che non hanno ancora il loro passo mostrano uno stato vuoto che dice che cosa arriva ("Gear sets arrive in a later version."). La prima apertura va su *Talent trees* finché *Builds* (§11) non c'è, poi su *Builds*.
+
+### 2.3 La lista delle classi e i chip
+
+Uguali in tutte e cinque le pagine, così cambiare pagina non cambia la scelta:
+
+- **La lista delle classi** a sinistra: `Widgets.SideMenu` ([ui-style §9.11](ui-style.md#911-navigazione-due-livelli-proprietario-2026-11-27), come il menu delle professioni), largo 188, una riga per classe nell'ordine di `Specs.ORDER`, con l'**icona della classe dal client** (§3.1) e il nome nel colore della classe; a destra il numero di build della classe. Le classi senza nulla di scritto stanno nell'ordine, attenuate (`text-3`) ma cliccabili (un ufficiale ci scrive). Nel **pannello stretto** della finestra Gilda e sotto i 700 punti diventa un **menu** (`Widgets.Select` con l'icona della classe), come deciso con Q111.
+- **I chip del contenuto**, nella barra degli strumenti: *Raid*, *PvP*, *Questing* e *Dungeons* solo finché esiste almeno una build `dungeon` della classe scelta (§4.1, Q112). *Questing* è il contesto `level` di M15: l'etichetta `BUILDS_CTX_LEVEL` passa da "Levelling" a "Questing" (italiano "Questing"), il valore del record non cambia.
+- **I chip delle spec**: le tre spec della classe con l'icona della spec dal client (§3.1); nelle *Guides* anche *All specs*.
+- **All'apertura**: la classe del personaggio, *Raid*, e la spec del personaggio (l'albero con più punti, `TalentShape.Mine`) **se ha qualcosa** in quel contenuto, altrimenti la prima spec che ne ha (come M15.7). Finché il giocatore non sceglie, il predefinito segue i dati che arrivano. La scelta resta per la sessione (non si salva).
+
+### 2.4 File nuovi e cambiati
+
+| File | Contenuto | Passo |
+|---|---|---|
+| `UI/BuildsShell.lua` | la destinazione, le cinque schede, la lista delle classi, i chip e la scelta comune | M18.8 |
+| `UI/TalentTree.lua` (cambiato) | l'albero disegnato come la finestra del gioco: sfondo, caselle, gradi, frecce, la barra dei punti; in sola lettura e in modifica | M18.8, M18.9 |
+| `UI/Builds.lua` (cambiato) | la pagina *Talent trees*, il menu delle build, *Copy code*, *Open a code*; l'editor dei talenti | M18.8, M18.9 |
+| `Data/TalentShape.lua` (cambiato) | la forma delle altre classi attraverso la configurazione di visione (§3.2) | M18.8 |
+| `Data/WowheadLink.lua` | la lettura di un link del calcolatore (§6) | M18.9 |
+| `Data/BuildKit.lua` | l'insieme `buildkit`: set, priorità, guide (§7) | M18.10–M18.12 |
+| `UI/Gear.lua`, `UI/Stats.lua`, `UI/Guides.lua` | le pagine *Equipment*, *Stats*, *Guides* e i loro editor | M18.10–M18.12 |
+| `UI/BuildsOverview.lua` | la pagina *Builds* (§11) | M18.13 |
+| `Tests/mock/88_traits.lua` (cambiato) | la configurazione di visione finta (§3.2); le funzioni di BKT-01 fanno fallire il test | M18.8, M18.10 |
+
+### 2.5 Eventi del Bus e dati locali
+
+`BUILDKIT_CHANGED(id)` per ogni record dell'insieme nuovo (oltre a `BUILDS_CHANGED(id)` di M15), `BUILDS_PICK_CHANGED()` quando cambiano la classe, il contenuto o la spec scelti. Si aggiungono all'intestazione di `Core/Bus.lua`.
+
+Nessuna migrazione di schema. Locali, solo su questo computer: `GuildKey:Data().buildkit = { notified }` (il libro degli avvisi di M18.13) e, in M18.10, la parte **indossata** dell'inventario (§8.3). *Cancella i dati della gilda* (M6.1) toglie `buildkit`. Il **backup personale** (M7.5) non prende nulla di nuovo: i record tornano dalla sincronizzazione.
+
+## 3. Che cosa si legge dal client
+
+Tutto in sola lettura. Le API sono nel dump di WoW Forever (`1.60.1`, build 70170; da consultare, mai copiare, [ADR 0002](../adr/0002-wow-forever-target-and-api-dump.md)); quelle segnate **[verificare]** non vi compaiono o non sono state provate su Forever, e M18.14 le controlla.
+
+### 3.1 Per pagina
+
+| Pagina | Che cosa | Da dove |
+|---|---|---|
+| Tutte | l'icona e il nome di una classe | `C_CreatureInfo.GetClassInfo(classID)` (nome e `classFile`); l'icona dall'atlante del gioco `classicon-<classe>` **[verificare]**, altrimenti dalla texture delle classi della creazione del personaggio con le coordinate del gioco **[verificare]**; senza nessuna delle due, il badge della classe di Accord |
+| Tutte | l'icona e il nome di una spec | `C_SpecializationInfo.GetSpecializationInfo(indice, false, false, nil, nil, nil, classID)` (`name`, `icon`); `GetSpecializationInfoForClassID` come ripiego; il nome di Accord (`SPEC_*`) se il client non risponde |
+| *Talent trees* | la forma degli alberi, i gradi massimi, i prerequisiti | `Data/TalentShape.lua` di M15.6 ([SPEC-19 §8.4](SPEC-19-community.md#84-la-forma-degli-alberi-dal-client-altrimenti-da-una-fonte-aperta)); per le altre classi anche la configurazione di visione (§3.2) |
+| *Talent trees* | lo **sfondo** di ogni albero | il `background` di `C_SpecializationInfo.GetSpecializationInfo(…, classID)` (un nome di texture), altrimenti il `uiTextureKit` dell'albero (`C_Traits.GetTreeInfo`) come atlante **[verificare]**; senza, la superficie del tema con il nome della spec in filigrana |
+| *Talent trees* | l'icona, il nome e il tooltip di un talento | l'incantesimo della voce del nodo (`C_Traits.GetEntryInfo`, `C_Traits.GetDefinitionInfo`), `C_Spell.GetSpellTexture`, `C_Spell.GetSpellInfo`, `GameTooltip:SetSpellByID` con sotto "In this build: rank 3/5" (come M15.7) |
+| *Talent trees* | le frecce dei prerequisiti | la posizione dagli archi del nodo (`visibleEdges`); il disegno con la texture delle frecce del gioco se il client la dà **[verificare]**, altrimenti con le linee di Accord |
+| *Talent trees* | il livello e i punti del personaggio, per *Use my talents* | `UnitLevel("player")`, `C_Traits` della configurazione attiva (come M15.7) |
+| *Equipment* | nome, qualità, icona, tooltip di un oggetto | `C_Item.GetItemInfo(id)`, `C_Item.GetItemIconByID(id)`; finché il client non ha l'oggetto, `C_Item.RequestLoadItemDataByID(id)` e l'evento `ITEM_DATA_LOAD_RESULT`, con una casella neutra e "Loading…" al posto del nome; il tooltip `GameTooltip:SetItemByID(id)` |
+| *Equipment* | il nome di uno spazio | le stringhe globali del gioco (`HEADSLOT`, `NECKSLOT`, `SHOULDERSLOT`, `BACKSLOT`, `CHESTSLOT`, `WRISTSLOT`, `HANDSSLOT`, `WAISTSLOT`, `LEGSSLOT`, `FEETSLOT`, `FINGER0SLOT`, `FINGER1SLOT`, `TRINKET0SLOT`, `TRINKET1SLOT`, `MAINHANDSLOT`, `SECONDARYHANDSLOT`, `RANGEDSLOT`) **[verificare]**, il testo di Accord se una manca |
+| *Equipment* | ciò che si indossa | `GetInventoryItemID("player", spazio)` all'accesso e a `PLAYER_EQUIPMENT_CHANGED` (§8.3) |
+| *Stats* | il nome di una statistica | le stringhe globali del gioco della tabella di §9.1 **[verificare]**, il testo di Accord se una manca |
+
+Nessun valore letto dal client entra in un record (BKT-02, BKT-03).
+
+### 3.2 Gli alberi delle altre classi: la configurazione di visione
+
+In M15 tutte le funzioni di `C_ClassTalents` che preparano una configurazione erano vietate ([SPEC-19 §8.6](SPEC-19-community.md#86-accord-non-applica-i-talenti)), e la forma delle altre classi veniva da `C_Traits.GetNodeInfo` con la configurazione del personaggio, che può non rispondere per un'altra classe (R29; la domanda 5 della prova di M15.8 è ancora senza risposta).
+
+**Decisione (SPEC-10 Q116, proposta applicata): `C_ClassTalents.InitializeViewLoadout(specID, level)` è permessa, solo per disegnare.** Prepara la configurazione di **visione** del gioco, il modo in cui la finestra dei talenti mostra l'albero di un'altra classe (per esempio ispezionando un giocatore): non tocca i talenti del personaggio né le sue configurazioni salvate. Le regole:
+
+1. Si chiama **solo** da `Data/TalentShape.lua`, solo per una classe **diversa** da quella del personaggio, solo quando la forma di quella classe non si legge già con la configurazione del personaggio, **fuori dal combattimento** e **mai** mentre la finestra dei talenti del gioco è aperta (così Accord non cambia ciò che il giocatore sta guardando); al più **una volta per classe per sessione**, con il `specID` della prima spec della classe (`TalentShape.SPEC_IDS`) e il livello 60.
+2. Poi i nodi si leggono con `C_Traits.GetNodeInfo(configID, nodeID)` sulla configurazione di visione (`Constants.TraitConsts.VIEW_TRAIT_CONFIG_ID` **[verificare]**: non è nel dump). Se non risponde, la classe passa alla tabella di [SPEC-19 §8.4](SPEC-19-community.md#84-la-forma-degli-alberi-dal-client-altrimenti-da-una-fonte-aperta) (non distribuita) o si mostra senza albero, come oggi.
+3. **Restano vietate** tutte le altre funzioni di SPEC-19 §8.6, compresa `C_ClassTalents.ViewLoadout` (riempie la configurazione di visione con dei gradi: Accord disegna i gradi da sé, dal codice `ACB1`). Il client finto di `Tests/mock/88_traits.lua` registra le chiamate a `InitializeViewLoadout` e il test controlla le regole 1–3; le altre fanno fallire il test (il criterio di M18.8).
+4. M18.14 controlla nel gioco che, dopo aver aperto gli alberi di tutte le classi, i talenti del personaggio, le sue configurazioni e la finestra dei talenti del gioco siano **come prima** (R46). Se non lo sono, la chiamata torna vietata e le altre classi tornano alla regola di M15.
+
+## 4. Le build dei talenti: che cosa cambia da M15
+
+Le build restano **record dell'insieme `builds`** di [SPEC-19 §8.1](SPEC-19-community.md#81-linsieme-builds), con gli stessi campi, lo stesso `maxBytes` (768), le stesse regole BLD-01…BLD-05 e lo stesso codice `ACB1` (§8.3 di SPEC-19). Così un client `v0.15`–`v0.18` continua a riceverle e a mostrarle nella sua pagina di Community (§12).
+
+### 4.1 I contesti
+
+| Contesto (`ctx`) | Chip | Nuove build | Note |
+|---|---|---|---|
+| `raid` | *Raid* | sì | |
+| `pvp` | *PvP* | sì | |
+| `level` | *Questing* | sì | il contesto di livellamento di M15, rinominato nell'interfaccia |
+| `dungeon` | *Dungeons* | **no** | decisione 2 del proprietario: le build già scritte restano (il `ctx` non cambia, BLD-03, e un client `v0.18` rifiuterebbe un valore nuovo), si leggono sotto il chip *Dungeons*, che compare solo finché la classe scelta ne ha almeno una; un ufficiale le può modificare (titolo, nota, codice) o togliere, non crearne (Q112) |
+
+L'editor (M18.9) offre solo *Raid*, *PvP* e *Questing*. `Builds:Save` rifiuta una build **nuova** con `dungeon` (`ctx`); chi riceve la accetta ancora (un client `v0.18` può scriverla), così lo stato converge.
+
+### 4.2 Il livello di una build di Questing
+
+Il livello **non si salva**: un campo nuovo nel record `builds` farebbe rifiutare il record a ogni client `v0.15`–`v0.18` (`Builds.ValidRecord` rifiuta i campi che non conosce). La pagina mostra come **livello** quello che serve, **punti spesi + 9** (come M15), e nell'editor l'ufficiale sceglie un livello da 10 a 60 solo per vedere *Available* mentre clicca (Q121). Raid e PvP sono sempre al livello 60, con 51 punti.
+
+### 4.3 I limiti
+
+Restano quelli di M15: al massimo **5** build per classe, spec e contesto e **100** per la gilda (`Builds.PER_SLOT`, `Builds.MAX`); 20 revisioni all'ora per autore (BLD-04). Con più build per la stessa spec e lo stesso contenuto, la pagina mostra un **menu delle build** (il titolo e l'autore), la più recente per prima.
+
+## 5. La pagina *Talent trees* (M18.8, M18.9)
+
+### 5.1 In sola lettura (M18.8)
+
+Accanto alla lista delle classi, una card con:
+
+- **In alto**: il titolo della build, la spec e l'autore con l'ora dell'ultima modifica; il menu delle build (§4.3) se ce n'è più di una; a destra *Copy code* (il pulsante pieno della pagina, il riquadro di copia di M15.7) e *Open a code* (pulsante di testo).
+- **I tre alberi affiancati**, come la finestra del gioco: per ogni albero il nome della spec e i punti spesi nell'albero in testa, lo **sfondo** del client (§3.1) attenuato perché le caselle si leggano, e la griglia della forma (righe e colonne di SPEC-19 §8.4). Ogni talento è una casella quadrata con l'**icona del client** e in basso a destra il **grado `n/m`**: i talenti della build con il bordo e il grado in `accent`, al massimo in `ok`; gli altri attenuati (icona grigia, grado `0/m` in `text-3`). Le **frecce** dei prerequisiti vanno dal talento richiesto a quello che lo richiede, accese se la build ha entrambi. Il tooltip è quello del gioco con "In this build: rank n/m".
+- **La barra dei punti**, sotto gli alberi, quattro numeri in mono come nel calcolatore: **Level** (60, o punti + 9 per *Questing*), **Available** (livello − 9), **Spent** (la somma dei gradi), **Remaining** (*Available* − *Spent*). Sotto, la nota della build e "Accord never changes your talents: you pick them in the game." (`BUILDS_NEVER_APPLIED`).
+- **Senza albero** (il client non dà la forma, codice di altri alberi R28, codice che non ci sta): la card lo dice con il testo di M15 e mostra comunque nota e codice.
+- **Senza build** per la scelta: lo stato vuoto di M15 ("No build for this choice…") e, per gli ufficiali, *New build*.
+- **Spazio**: le caselle sono di 40 punti con 10 tra l'una e l'altra; se la card è più stretta, le caselle scendono fino a 28; nel pannello stretto della finestra Gilda, se tre alberi non stanno nemmeno così, la card mostra un albero alla volta con tre chip (le spec) sopra, e il suggerimento di *Pop out*.
+
+### 5.2 L'editor (M18.9)
+
+Per gli ufficiali, *New* (tonale) e *Edit* aprono gli stessi alberi in **modifica**, con titolo, nota, contenuto (*Raid*, *PvP*, *Questing*; fisso in *Edit*, BLD-03), spec e, per *Questing*, il livello (§4.2):
+
+- **clic** aggiunge un grado, **clic destro** ne toglie uno; con *Shift* il clic va al massimo e il clic destro a zero;
+- le **regole del gioco** si applicano mentre si clicca: 5 punti per riga nello stesso albero prima della riga dopo, il talento richiesto al grado massimo, al più *Available* punti; un clic che le romperebbe non fa nulla e la barra dice perché per due secondi; togliere un grado che un altro talento richiede non si può (come nel gioco);
+- *Use my talents* e l'incolla di un codice `ACB1` restano, con gli avvisi di M15 e *Save anyway* quando il codice incollato rompe le regole;
+- **Import from Wowhead** (§6);
+- *Save*, *Cancel* con **Confirm** se ci sono modifiche, *Save over it* se un altro ufficiale ha salvato nel frattempo, nessuna apertura in combattimento (come M15.7). *Remove* con **Confirm**.
+
+Nessun pulsante applica, salva o carica talenti nel gioco (BKT-01).
+
+## 6. Importare un link del calcolatore di Wowhead (M18.9)
+
+Decisione 4 del proprietario: un ufficiale incolla un link del calcolatore dei talenti di Wowhead per WoW Forever e Accord ne fa una build. Esempio dato dal proprietario: `https://www.wowhead.com/forever/talent-calc/druid/vgakgd5532220115001351--550311_t0/0BACDEhFjKpRsQ2BDeAf`.
+
+### 6.1 Che cosa se ne legge
+
+Il formato **non è documentato** (R45): la lettura qui sotto è un'ipotesi da confermare in M18.9 con i link d'esempio di cui il proprietario controlla la build sul sito. Si legge solo il testo che l'ufficiale incolla; Accord non contatta il sito (non potrebbe) e non usa nessun dato del sito.
+
+1. **Forma**: il testo, tolti gli spazi, deve contenere `talent-calc/<classe>/<build>`; il dominio e la parte prima di `talent-calc` non contano (Q113). `<classe>` è il nome inglese della classe in minuscolo (`warrior`, `paladin`, `hunter`, `rogue`, `priest`, `shaman`, `mage`, `warlock`, `druid`) e dà il token. Un'altra classe o nessuna: "This is not a talent calculator link".
+2. **I gradi**: da `<build>` si toglie ciò che segue il primo `_` (nell'esempio `_t0`) e ciò che segue il primo `/` (nell'esempio `0BACDEhFjKpRsQ2BDeAf`, forse l'ordine dei punti); poi le lettere in testa (nell'esempio `vgakgd`). Resta `<albero 1>-<albero 2>-<albero 3>` (nell'esempio `5532220115001351`, vuoto, `550311`: 36 + 0 + 15 = 51 punti): una cifra per talento, nell'**ordine di riga e poi di colonna** dell'albero (lo stesso di [SPEC-19 §8.3](SPEC-19-community.md#83-il-codice-di-accord)), gli zeri in fondo omessi, gli alberi nell'ordine del gioco (`Data/Specs.lua`).
+3. **Le parti ignorate** (le lettere in testa, `_…`, `/…`) non si usano: la finestra dice "Some parts of the link were not read: the order of the points and the settings of the site." quando ci sono.
+4. **Controllo con la forma del client**: ogni cifra va sul talento della stessa posizione della forma di `TalentShape.Of(classe)`; un albero con più cifre dei suoi talenti, un grado oltre il massimo, più di 51 punti o una classe senza forma rifiutano il link con il motivo ("The link has more talents than the game's tree", "A rank is above the talent's maximum", "More than 51 points", "Your game does not give the talent trees of this class"). Le regole del gioco (righe, prerequisiti) si mostrano come avvisi, come per un codice incollato.
+5. **Risultato**: un codice `ACB1` nel campo del codice dell'editor e l'albero che si aggiorna; la spec segue l'albero con più punti finché l'ufficiale non la sceglie. L'ufficiale salva come per ogni build.
+
+### 6.2 Il link non resta
+
+Il link **non si salva** (né nel record, né nei dati locali, né nella cronologia dell'editor), **non si mostra** dopo la lettura (il campo si svuota) e **non si apre** (BKT-04). Non entra in `/accord debug` né nei rapporti. La build salvata non dipende più dal sito: un cambio del formato rompe solo l'importazione, mai le build già scritte (R45).
+
+### 6.3 Le prove
+
+M18.9 chiede al proprietario almeno **due link di due classi** con i gradi che il sito mostra (talento per talento), e ne fa le fixture di `Tests/test_wowhead_link.lua`: il link importa ai gradi del sito (il criterio di M18.9); un link rovinato, di un'altra classe o di un altro gioco del sito (per esempio senza `forever`, se la forma non ci sta) dice perché. Se gli esempi mostrano che l'ordine delle cifre non è quello di riga e colonna, M18.9 corregge §6.1 con l'ordine vero e lo scrive qui. Il **codice di esportazione del gioco** non fa parte di questa milestone (SPEC-10 Q114).
+
+## 7. L'insieme `buildkit` (M18.10–M18.12)
+
+### 7.1 Un insieme, tre tipi di record
+
+Set, priorità e guide stanno in **un solo insieme nuovo**, `buildkit`, con il suo riepilogo (§12.2): uno e non tre, perché ogni riepilogo nuovo aggiunge un campo al `BHELLO`, che è già vicino al limite (§12.2, Q117). Le build dei talenti **non** ci entrano: restano in `builds` (§4).
+
+| Tipo | Id | Uno per | Nasce in |
+|---|---|---|---|
+| Set di equipaggiamento | `S:<CLASSE>:<SPEC>:<ctx>` | classe, spec e contenuto | M18.10 |
+| Priorità delle statistiche | `P:<CLASSE>:<SPEC>:<ctx>` | classe, spec e contenuto | M18.11 |
+| Guida | `G:<n>` (`n` l'ora della creazione in secondi, come `T:<n>` delle build) | — | M18.12 |
+
+L'id di un set e di una priorità è **fisso** per classe, spec e contenuto: due ufficiali che scrivono insieme il set della stessa spec scrivono lo stesso record, e vince `Store.Compare` (§7.5), invece di lasciare due set. `<ctx>` è `raid`, `pvp` o `level` (mai `dungeon`, §4.1).
+
+`id`, `author`, `rev` e `time` sono quelli di ogni record ([SPEC-02 §3](SPEC-02-network-protocol.md#3-insiemi-di-dati)): `rev` è la revisione del record, come per le pagine del manuale. Un record con campi che il tipo non ha si rifiuta (`owner`).
+
+### 7.2 Il set di equipaggiamento
+
+| Campo | Valori | Note |
+|---|---|---|
+| `title` | 0–40 byte | "Molten Core, first weeks" |
+| `note` | 0–300 byte, al massimo 6 righe | |
+| `g` | elenco di al massimo **17** testi `<spazio>:<oggetto>[,<alt>[,<alt>]][:<nota>]` | `<spazio>` è il numero dello spazio del gioco (1 testa, 2 collo, 3 spalle, 5 petto, 6 vita, 7 gambe, 8 piedi, 9 polsi, 10 mani, 11–12 dita, 13–14 monili, 15 schiena, 16 mano principale, 17 mano secondaria, 18 a distanza; mai 4 camicia né 19 tabard), ognuno al più una volta; `<oggetto>` e le fino a **due alternative** sono numeri di oggetto da 1 a 9 999 999; `<nota>` 0–32 byte ("Ragnaros", "Crafted: Blacksmithing"), senza a capo |
+| `del` | `true` | tolto: nessun altro campo (§7.5) |
+
+Uno spazio senza oggetto non è nell'elenco. Un oggetto due volte nello stesso spazio si rifiuta; lo stesso oggetto in due spazi (due anelli uguali) è permesso: il gioco lo dirà a chi lo indossa. Accord non controlla che l'oggetto vada in quello spazio (il client potrebbe non averlo ancora): l'editor lo controlla con `C_Item.GetItemInfoInstant` (il suo `itemEquipLoc`) quando c'è e avvisa ("This item does not go in this slot").
+
+**Stima** (`Config.EstimateSize`): 17 spazi pieni con due alternative e la nota piena circa **1,9 KB** con titolo e nota al massimo; un set tipico (17 spazi, poche alternative, note brevi) circa 1 KB. Limite del tipo **2048 B**, misurato in M18.10.
+
+### 7.3 La priorità delle statistiche
+
+| Campo | Valori | Note |
+|---|---|---|
+| `note` | 0–200 byte, al massimo 4 righe | |
+| `s` | elenco di **1–12** testi `<chiave>[<rel>][:<nota>]`, nell'ordine | `<chiave>` dalla tabella di §9.1, ognuna al più una volta; `<rel>` è la relazione con la statistica **dopo**: `>` (più importante), `>=` (un po' più importante) o `=` (uguale); manca solo sull'ultima; `<nota>` 0–20 byte ("up to 9%", "cap 315") |
+| `del` | `true` | tolta |
+
+Stima con 12 righe e note piene circa **900 B**; limite del tipo **1024 B**, misurato in M18.11.
+
+### 7.4 La guida
+
+| Campo | Valori | Note |
+|---|---|---|
+| `cls` | il token della classe | fisso dopo la creazione (`locked`) |
+| `spec` | la chiave di una spec della classe, o `ALL` | |
+| `ctx` | `raid` \| `pvp` \| `level` \| `all` | `all` per una guida di classe che vale per ogni contenuto |
+| `title` | 1–40 byte | |
+| `body` | 0–**3000** byte | il formato del manuale ([SPEC-15 §4](SPEC-15-guild-handbook-loot.md#4-il-formato-del-testo-m113)): intestazioni `#` e `##`, paragrafi, elenchi; **senza collegamenti** (§10.1) |
+| `order` | intero 1–99 | la posizione nell'elenco della classe; a parità, il titolo |
+| `created` | ora | fisso |
+| `del` | `true` | tolta |
+
+Stima con il corpo pieno circa **3,3 KB**. `maxBytes` dell'insieme è quindi **4096** (il tipo più grande); `BuildKit.Owner` controlla il limite di ogni tipo.
+
+### 7.5 Limiti, autorità e conflitti (BKT-09…BKT-14)
+
+| Limite | Valore | Costante |
+|---|---|---|
+| Set | uno per classe, spec e contenuto: al più **81** (9 × 3 × 3) | dall'id |
+| Priorità | una per classe, spec e contenuto: al più **81** | dall'id |
+| Guide vive | al più **40** per la gilda e **8** per classe | `BuildKit.GUIDES_MAX`, `BuildKit.GUIDES_PER_CLASS` |
+| Tutti i corpi delle guide | **48 000** byte | `BuildKit.GUIDES_TOTAL` |
+| Revisioni per autore | **30** all'ora, come il manuale | `BuildKit.WRITES_PER_HOUR` |
+
+- **BKT-09 Scrivono gli ufficiali.** Il Guild Master e gli ufficiali (`BuildKit.WRITERS = "officers"`, come `Builds.WRITERS`), con NET-12 e `authorAny`: ogni ufficiale modifica qualsiasi record, che resta valido se l'autore perde il grado. Un membro non scrive: `authority`, anche contro un client falsificato (il criterio di M18.12, "a member cannot write one").
+- **BKT-10 Forma.** Gli id, i campi e i limiti di §7.2–§7.4; la classe tra i token noti e la spec tra le sue (o `ALL`); i testi passano la pulizia di SPEC-15 §4.4; una guida con un indirizzo si rifiuta (§10.1); altrimenti `owner`.
+- **BKT-11 Passaggi.** `cls`, `ctx` e `created` di una guida non cambiano (`locked`); una spec si può cambiare (da una spec a `ALL`). Set e priorità hanno classe, spec e contenuto nell'id.
+- **BKT-12 Togliere.** `del = true` si accetta come ogni revisione. Un set o una priorità tolti restano per sempre come record piccolo (circa 60 B; al più 162), così non tornano da un client offline; si riscrivono con una `rev` più alta, cioè solo di proposito. Una guida tolta resta **30 giorni**, poi si dimentica (come una build tolta).
+- **BKT-13 Conflitti.** Vince `Store.Compare` (la `rev` più alta, poi il `time`, poi l'autore). L'editor ricorda la `rev` da cui è partito: se al salvataggio il record è cambiato, dice "Changed by <nome> while you were editing" e chiede *Save over it* (come le build di M15 e il manuale, [SPEC-15 §3.5](SPEC-15-guild-handbook-loot.md#35-revisioni-e-conflitti)). Le revisioni passate non viaggiano e non si tengono.
+- **BKT-14 Oltre i limiti.** `BuildKit:Save` rifiuta prima (`limit`, `size`, `rate`) e l'editor lo dice. Chi riceve una guida oltre `GUIDES_MAX`, `GUIDES_PER_CLASS` o `GUIDES_TOTAL` la tiene (lo stato deve convergere) ma la pagina mostra le prime per `order` e lo dice agli ufficiali, come il manuale (§3.2 di SPEC-15).
+
+### 7.6 Consegna: come il manuale
+
+Il caso peggiore dell'insieme è grande: 81 set da 2 KB, 81 priorità da 1 KB e 48 KB di guide sono circa **290 KB** di record (circa 150 KB sul filo, compressi), contro i 68 KB delle 100 build misurati in M15.6. Mandati in whisper a ogni client nuovo, come le build, supererebbero i tetti del primo scambio di [SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10). Quindi `buildkit` si consegna **dall'inizio come il manuale** ([SPEC-15 §3.6](SPEC-15-guild-handbook-loot.md#36-sincronizzazione)):
+
+- **mai in whisper a ciascuno**: chi è indietro chiede con un `REQ` con `s = "buildkit"`, la chiave dell'autore e `g = 1`, dopo 5–20 s casuali e non prima di **10 minuti** dall'accesso (`HB_REQ_AFTER`); la risposta va su `GUILD`, una volta per tutti quelli che aspettano lo stesso autore; chi risponde ignora per 60 s un'altra richiesta dello stesso autore;
+- un `REC` porta un record se supera 1 KB, altrimenti più record fino a 2,5 KB, compresso, in `BULK`;
+- le pagine chiedono su misura (`Sync:RequestSet("buildkit", autore)`, risposta in whisper solo a chi chiede) un record che il riepilogo dice esistere ma che il client non ha ancora, quando il giocatore lo apre.
+
+M18.10 misura il primo scambio nel simulatore (§12.3); se i numeri dicessero che il whisper basta, si resta comunque su `GUILD` (meno traffico per la gilda).
+
+## 8. La pagina *Equipment* (M18.10)
+
+### 8.1 Che cosa mostra
+
+Accanto alla lista delle classi, una card con il titolo e la nota del set, l'autore e l'ora, e gli spazi in **due colonne come la finestra del personaggio**: a sinistra testa, collo, spalle, schiena, petto, polsi; a destra mani, vita, gambe, piedi, due dita, due monili; sotto, mano principale, mano secondaria, a distanza. Ogni spazio è una riga alta 44:
+
+- l'**icona** del client (36 punti, con il bordo nel colore della qualità), il **nome** nel colore della qualità, sotto il nome dello spazio (§3.1) e la nota dell'ufficiale in `text-2`;
+- le **alternative** come due icone piccole (24) a destra, con il loro tooltip;
+- il segno **"you have it"** (§8.3): `check_circle` pieno in `ok` sull'icona, e nel tooltip dove ("Equipped", "In your bags", "In your bank", "In your mail", "On <personaggio>"); un'alternativa posseduta ha il segno piccolo;
+- il **tooltip del gioco** (`GameTooltip:SetItemByID`) passando sulla riga; *Shift+clic* mette il link dell'oggetto nella chat aperta (il link lo fa il gioco dall'ID: Accord non lo salva).
+
+Uno spazio vuoto mostra la casella del gioco vuota e "—". In alto, **"You have 9 of 17"** (gli spazi con l'oggetto principale o un'alternativa posseduti). Senza set per la scelta: "No gear set for this choice yet." e, per gli ufficiali, *New gear set*.
+
+### 8.2 L'editor (ufficiali)
+
+*New gear set* / *Edit* apre lo stesso schema in modifica: in ogni spazio un campo dove l'ufficiale mette un oggetto con **Shift+clic sul suo link** (borse, chat, bottino, finestra del personaggio: il gancio di `HandleModifiedItemClick` / `ChatEdit_InsertLink` **[verificare]**, attivo solo mentre un campo dell'editor ha il fuoco; si tiene solo il numero letto da `item:(%d+)`) oppure scrivendo il **numero**; due campi per le alternative e la nota di 32 byte. *Clear* svuota uno spazio. Titolo, nota, *Save*, *Cancel*, *Remove*, i conflitti di BKT-13. Classe, spec e contenuto sono quelli scelti nella pagina.
+
+### 8.3 "You have it": solo su questo computer
+
+Si calcola con `Inventory:Count(item, { alts = true, mail = true })` di M13.4 (borse, banca, posta del personaggio, la banca dell'account e gli alt dello stesso reame e fazione) più la **parte indossata** (Q120):
+
+- M18.10 aggiunge all'inventario di ogni personaggio `worn = { [spazio] = oggetto }` e `wornAt`, letti con `GetInventoryItemID` all'accesso e a `PLAYER_EQUIPMENT_CHANGED` (dopo 2 s, raccolti), solo ID; locale come il resto dell'inventario (in M19.3 si sposta con esso nel file personale, [SPEC-23 §3.1](SPEC-23-personal.md#31-il-file-azerothaccordpersonaldb));
+- il personaggio connesso conta come **"you have it"**; un altro personaggio dell'account come **"On <nome>"** (nel tooltip, il segno attenuato), perché un oggetto legato non passa da un personaggio all'altro;
+- l'età della lettura (borse, banca, posta) è nel tooltip quando supera un giorno, come in M19.
+
+Nulla di questo entra in un record, in un riepilogo o in un messaggio (BKT-07); `/accord debug` dice solo quanti oggetti dei set sono stati controllati.
+
+## 9. La pagina *Stats* (M18.11)
+
+### 9.1 Le chiavi delle statistiche
+
+Un elenco **fisso** di chiavi (Q119), con il nome dal client (le stringhe globali dei tooltip degli oggetti e della finestra del personaggio **[verificare]**, il testo di Accord se manca):
+
+| Chiave | Statistica | Chiave | Statistica |
+|---|---|---|---|
+| `STR` | Forza | `SP` | Potere degli incantesimi (danno) |
+| `AGI` | Agilità | `HEAL` | Potere di guarigione |
+| `STA` | Tempra | `SCRIT` | Critico degli incantesimi |
+| `INT` | Intelletto | `SHIT` | Colpire degli incantesimi |
+| `SPI` | Spirito | `MP5` | Mana ogni 5 secondi |
+| `AP` | Potere d'attacco | `ARMOR` | Armatura |
+| `RAP` | Potere d'attacco a distanza | `DEF` | Difesa |
+| `CRIT` | Critico | `DODGE` | Schivata |
+| `HIT` | Colpire | `PARRY` | Parata |
+| `HASTE` | Celerità | `BLOCK` | Blocco |
+| `WSKILL` | Abilità con l'arma | `BLOCKV` | Valore di blocco |
+| `DPS` | Danno al secondo dell'arma | `RES` | Resistenze |
+
+Una chiave che il client che riceve non conosce (aggiunta in una versione dopo) si mostra con la chiave stessa, non rifiuta il record: l'elenco può crescere senza rompere i client vecchi.
+
+### 9.2 La pagina
+
+Una card con la nota e la priorità come **una riga per statistica**: il numero d'ordine, il nome, la nota in `text-2`, e tra una riga e l'altra la relazione in grande (`>`, `≥`, `=`); le statistiche uguali (`=`) stanno sulla stessa fascia. Gli ufficiali hanno *Edit*: le righe con *Move up*, *Move down*, *Remove*, il menu della relazione e la nota; *Add stat* da un menu delle chiavi non ancora usate; *Save*, i conflitti di BKT-13. Senza priorità: "No stat priority for this choice yet.".
+
+## 10. La pagina *Guides* (M18.12)
+
+### 10.1 Il testo, senza collegamenti
+
+Il formato del manuale ([SPEC-15 §4](SPEC-15-guild-handbook-loot.md#4-il-formato-del-testo-m113)): `#` e `##`, paragrafi, elenchi puntati e numerati, la pulizia di §4.4 (nessun `|`, nessun codice del gioco: un link di un oggetto incollato diventa il suo nome tra parentesi quadre). **Senza collegamenti** (decisione 3):
+
+- `[[…]]` resta testo (nessuna pagina si apre da una guida);
+- un **indirizzo web** non si salva: il testo che contiene `://`, `www.` o una parola della forma `nome.dominio/…` o `nome.com`, `.net`, `.org`, `.gg`, `.io`, `.eu` (Q118) fa dire all'editor "Guides cannot contain web addresses" e *Save* resta spento finché c'è; chi riceve rifiuta la guida (`owner`, BKT-10). Il criterio di M18.12 è "a link pasted in the text is refused".
+
+### 10.2 La pagina
+
+A sinistra, accanto alla lista delle classi, l'**elenco delle guide** della classe, filtrato dai chip (la spec scelta più quelle per *All specs*; il contenuto scelto più quelle per tutti), ordinato per `order` e titolo, con la spec e il contenuto sotto il titolo. A destra il **lettore** del manuale (`SimpleHTML` per blocco, [SPEC-15 §4.2](SPEC-15-guild-handbook-loot.md#42-come-si-mostra)) con il titolo, l'autore e l'ora. Gli ufficiali hanno *New guide*, *Edit* e *Remove*: l'editor del manuale (titolo, spec, contenuto, ordine, il corpo con il contatore dei byte, *Preview*), i conflitti di BKT-13. Senza guide: "No guides for this class yet.".
+
+## 11. La pagina *Builds* (M18.13)
+
+Per la classe e il contenuto scelti, **una card per spec** (tre, affiancate; una sotto l'altra nel pannello stretto): l'icona e il nome della spec, la **build** (titolo e punti `21/30/0`; più build: la più recente e "+2"), il **set** ("You have 9 of 17", o "No gear set"), le **prime tre statistiche** con le relazioni, e i titoli delle **guide**. Ogni parte apre la sua pagina con la stessa scelta (il criterio di M18.13). La spec del personaggio è la prima.
+
+Il resto di M18.13: l'avviso `builds.new` di M15 si allarga a un set, una priorità o una guida nuovi o cambiati per la classe del giocatore, scritti da un altro negli ultimi 7 giorni (uno per record, "New gear set for Fury: Molten Core"); *What I share* (§13); la demo e `/accord debug` (§13); la pagina del manuale **Guild-Builds** e la sua gemella italiana riscritte per la destinazione, con le anteprime.
+
+## 12. Compatibilità e traffico
+
+### 12.1 Con M15 e con i client `v0.18`
+
+| Che cosa | Un client `v0.15`–`v0.18` | Un client con `buildkit` |
+|---|---|---|
+| Le build dei talenti (`builds`, `bd`) | le riceve, le mostra nella sua pagina di Community, le scrive | le stesse, nella pagina *Talent trees*; non ne crea con `dungeon` |
+| Una build `dungeon` scritta da un client vecchio | — | la accetta e la mostra sotto *Dungeons* |
+| L'insieme `buildkit` e il riepilogo `bk` | non li conosce: ignora i campi `bk`/`bkb` e i `REC` di `buildkit` (insieme sconosciuto), senza contarli contro l'autore; i suoi riepiloghi restano **uguali** a quelli di un client nuovo | li sincronizza (§7.6) |
+| L'interruttore della gilda `builds` | spegne le build | spegne tutta la destinazione (§2.1) |
+
+Il criterio di uscita lo controlla: un `v0.18.0` finto nel simulatore riceve le build e nient'altro, e i suoi riepiloghi non cambiano (M18.10).
+
+### 12.2 Il riepilogo `bk`
+
+Un insieme che un client già rilasciato non conosce non entra mai in un tipo di riepilogo esistente ([SPEC-02 §4](SPEC-02-network-protocol.md#4-sincronizzazione), COM-07), quindi `buildkit` ha il **suo**:
+
+| Insieme | `summary` in `Net/Store.lua` | Campo in `HELLO` e `DIGEST` | Campo in `BHELLO` | Chiave dell'autore (proposta) | Nasce in |
+|---|---|---|---|---|---|
+| `buildkit` | `"buildkit"` | `bk` | `bkb` (1 blocco) | `"[" .. GUID` | M18.10 |
+
+Come gli altri di `Sync.OWN`: il campo si manda **anche vuoto** se il client è nell'insieme (interruttore acceso e `builds` acceso dalla gilda), mai altrimenti. Gli autori sono pochi (gli ufficiali), quindi **un blocco**. Il carattere `[` è tra quelli non usati (oggi `+ # % $ & ~ ^ = ! * ? @ < > /` sono presi); M18.10 lo conferma.
+
+**Il `BHELLO`.** Con tutti i riepiloghi il `BHELLO` di 1000 autori misurava **637 B** sul limite di **640 B** (M16.2, [SPEC-20 §11.2](SPEC-20-guild-quests.md#112-il-riepilogo-qs)); con gli addon fissati (`pnb`, [ADR 0033](../adr/0033-pinned-addons-one-officer-record-requests-by-hand.md)) il limite è salito a **660 B** e il `BHELLO` misura circa **650 B** ([SPEC-11 §6.5](SPEC-11-data-trust.md#65-la-prova-dei-1000-accessi)); `bkb` aggiunge da 7 a 12 B, e si supera. Q75 (i blocchi vuoti non mandati) non abbassa il caso peggiore. Proposta (Q117, applicata): il limite passa a **720 B**, sempre tre pezzi di AceComm (3 × 255 B), come Q75 e Q82 avevano già previsto; nessun riepilogo esistente cambia forma. M18.10 misura e scrive il numero qui e in [SPEC-11 §6.5](SPEC-11-data-trust.md#65-la-prova-dei-1000-accessi).
+
+### 12.3 Stima e misure
+
+Per la gilda di 50 client di [SPEC-02 §4](SPEC-02-network-protocol.md#4-sincronizzazione):
+
+| Parte | Dove viaggia | Stima |
+|---|---|---|
+| Classe, contenuto e spec scelti, "you have it", la parte indossata, il link di Wowhead | da nessuna parte | 0 |
+| `builds` | come in M15 | invariato |
+| `buildkit`, gilda allineata | `GUILD`, un `REC` per salvataggio | una decina di salvataggi alla settimana da 0,3 a 3 KB: meno di **1 B/min** per client |
+| `buildkit`, primo scambio | `GUILD`, una risposta per ondata di richieste (§7.6) | un uso tipico (27 set, 27 priorità, 15 guide) circa 80 KB di record, circa 50 KB sul filo, **una volta per tutta la gilda** più una copia per ondata di arrivi; nei 45 minuti dello scenario di SPEC-02 §4 circa **20 B/min** per client in media; il caso peggiore circa 150 KB sul filo, circa **60 B/min** |
+| Riepilogo `bk` | `HELLO`, `DIGEST`, `BHELLO` | 11 B per ufficiale con record nel `HELLO`; circa 7 B nel `BHELLO` |
+
+**Misure di M18.10–M18.12** (`Tests/test_buildkit.lua`, lo scenario di M10.8 del simulatore: 50 client, 45 minuti, accessi e uscite): un ufficiale scrive l'uso tipico e poi il caso peggiore mentre metà gilda è offline; si misurano la media per client, il client più carico (l'ufficiale che risponde) e il `BHELLO` di 1000 autori. Limiti: quelli di [SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10) (450 B/min di media a gilda in movimento, 2 KB/min il più carico; per il primo scambio i tetti accettati con SPEC-10 Q26 e Q39). Il test controlla anche che un client senza `buildkit` (o un `v0.18.0` finto) non riceva né mandi nulla dell'insieme oltre ai `REC` su `GUILD`, che ignora. I numeri misurati sostituiscono le stime qui.
+
+### 12.4 Che cosa non si manda mai
+
+Il link di Wowhead; i nomi, le icone, i tooltip, gli sfondi e i link del gioco (solo ID e chiavi); ciò che un giocatore possiede o indossa; i talenti del giocatore (salvo il codice che un ufficiale salva di proposito con *Use my talents*); la classe, il contenuto e la spec che un giocatore guarda; le revisioni passate. Nessun messaggio nuovo: solo l'insieme `buildkit` e il suo riepilogo.
+
+## 13. *What I share*, aspetto, diagnostica, demo
+
+- **What I share** ([SPEC-11 §5](SPEC-11-data-trust.md#5-pannello-cosa-condivido-m76)), per gli ufficiali: **Gear sets, stat priorities and guides** / *Set, priorità e guide* (`buildkit`), *the whole guild*, "What you write in the Builds pages: item numbers, stat keys and texts. Never what you own." La riga **Builds** di M15 resta.
+- **Aspetto**: [ui-style §9](ui-style.md#9-le-regole-di-material-3-adr-0027). Le cinque pagine sono schede della riga della destinazione, senza un terzo livello: classe nel menu laterale, contenuto e spec in chip. Al più **un pulsante pieno** per pagina (*Copy code*, *Save*). Le icone: `build`, `park`, `apparel`, `analytics`, `school` (§2.2) e `check_circle` (già nell'atlante); le icone degli alberi, delle classi, delle spec e degli oggetti vengono dal client, non dall'atlante. `Tests/test_ui_m3.lua` apre le pagine nuove nei tre temi.
+- **`/accord debug`**: per `buildkit` il numero di record per tipo e i rifiuti per motivo; le chiamate a `InitializeViewLoadout` della sessione e le classi lette così; gli oggetti in attesa del client. Mai nomi, testi, ID di oggetti posseduti né link (SPEC-09 §6).
+- **Demo** (M7.4, `Data/Demo.lua`, solo con `buildkit` acceso): per la classe del personaggio e per un'altra, una build per spec in *Raid*, un set, una priorità e due guide; una build `dungeon` per mostrare il chip. Oggetti e testi inventati; nella demo nulla si manda e "you have it" segna due spazi per finta.
+
+## 14. Anteprime
+
+Due anteprime di progetto, generate da `tools/make_mockups.py` con arte originale e dati inventati ([ADR 0019](../adr/0019-design-previews-original-art-invented-data.md)); nel gruppo *Builds* di [mockups/previews](mockups/previews/README.md):
+
+- **`builds-talent-trees`**: la finestra di Accord su *Build → Talent trees*, la lista delle classi con il druido scelto, i chip *Raid* e *Balance*, i tre alberi con sfondi, gradi e frecce disegnati da noi (nel gioco vengono dal client) e la barra Level / Available / Spent / Remaining;
+- **`builds-equipment`**: *Build → Equipment* per un guerriero *Fury* in *Raid*, i diciassette spazi in due colonne con oggetti inventati, i segni "you have it" e "You have 9 of 17", e un tooltip.
+
+I testi che le pagine non hanno ancora (le schede nuove, la barra dei punti, gli spazi) sono quelli proposti qui, scritti nell'anteprima finché M18.8–M18.10 non aggiungono le loro chiavi di traduzione; il resto viene dalle tabelle di `Locale/enUS.lua`.
+
+## 15. Test per passo
+
+| Passo | File | Casi |
+|---|---|---|
+| M18.8 | `Tests/test_builds.lua`, `Tests/test_talent_shape.lua`, `Tests/test_ui_m3.lua`, `Tests/test_features.lua` | un membro vede la build da raid della sua classe con i quattro conteggi e ne copia il codice (criterio); la configurazione di visione solo per un'altra classe, fuori dal combattimento, una volta, mai con la finestra dei talenti aperta, e nessun'altra chiamata di SPEC-19 §8.6 (criterio: le funzioni finte fanno fallire il test); il chip *Dungeons* solo con una build `dungeon`; la scelta comune alle cinque pagine; con l'interruttore spento la pagina di M15 è uguale (criterio) |
+| M18.9 | `Tests/test_builds.lua`, `Tests/test_wowhead_link.lua` | le regole del gioco nell'editor (righe, prerequisiti, togliere un grado richiesto); il livello di *Questing* non salvato; i link d'esempio del proprietario ai gradi del sito per almeno due classi (criterio); un link rovinato, di un'altra classe o di un altro gioco dice perché; il link non resta in nessun dato; un membro non ha i pulsanti di modifica (criterio) |
+| M18.10 | `Tests/test_buildkit.lua`, `Tests/test_inventory.lua` | forma e limiti del set; un membro non scrive (anche falsificato); i conflitti; "you have it" dall'inventario finto e dalla parte indossata, mai mandato; nessuna chiamata di BKT-01; un `v0.18` finto non riceve nulla di `buildkit` e i suoi riepiloghi non cambiano (criterio); il primo scambio e il `BHELLO` di 1000 autori (§12.3) |
+| M18.11 | `Tests/test_buildkit.lua` | forma della priorità (chiavi, relazioni, note); una chiave sconosciuta mostrata e non rifiutata; ordine e relazioni uguali su un altro client (criterio) |
+| M18.12 | `Tests/test_buildkit.lua` | forma della guida; un indirizzo rifiutato nell'editor e alla ricezione (criterio); i limiti per classe, per gilda e del totale; i 30 giorni di una guida tolta; un membro non scrive (criterio) |
+| M18.13 | `Tests/test_buildkit.lua`, `Tests/test_ui_m3.lua`, `Tests/test_demo.lua` | la card di una spec apre le sue quattro pagine (criterio); l'avviso per la classe del giocatore; la demo riempie ogni pagina (criterio); *What I share*; `/accord debug` |
+
+## 16. Cosa resta da verificare nel client
+
+Nella prova di M18.14 (`docs/checklists/M18-builds.md`):
+
+- gli alberi della propria classe e delle altre (con la configurazione di visione, R29), il loro sfondo, le icone, i tooltip e le frecce; che i talenti, le configurazioni e la finestra dei talenti del gioco siano come prima (R46);
+- i quattro conteggi; l'editor e le sue regole; l'importazione di un link di Wowhead;
+- le icone delle classi e delle spec dal client; i tooltip degli oggetti, il caricamento di un oggetto che il client non ha, *Shift+clic* su un link dentro l'editor, "you have it" con un oggetto indossato, nelle borse, in banca, in posta e su un alt;
+- i nomi delle statistiche e degli spazi nella lingua del client;
+- le guide, e un indirizzo rifiutato;
+- un client `v0.18.0` nella gilda;
+- che nessun talento e nessun oggetto cambi mai;
+- le pagine nel pannello stretto della finestra Gilda e nei tre temi.
+
+## 17. Domande e rischi
+
+In [SPEC-10](SPEC-10-risks-open-questions.md), ognuna con una proposta già applicata in attesa della risposta: **Q111** (posto e icone della destinazione), **Q112** (le build dei dungeon), **Q113** (che cosa si legge da un link di Wowhead), **Q114** (il codice del gioco, non in questa milestone), **Q115** (limiti e dimensioni dell'insieme nuovo, confermati in §7), **Q116** (la configurazione di visione, §3.2), **Q117** (il limite del `BHELLO` a 720 B), **Q118** (che cosa è un indirizzo in una guida), **Q119** (le chiavi delle statistiche), **Q120** ("you have it" e la parte indossata), **Q121** (il livello di una build di *Questing* non salvato). Rischi: **R28** e **R29** di M15, **R45** (il formato del link di Wowhead), **R46** (la configurazione di visione).

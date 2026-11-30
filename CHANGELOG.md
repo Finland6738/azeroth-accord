@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Documentation (M18.7: Builds specification)
+
+- **The Builds destination is specified** ([SPEC-24](docs/specs/SPEC-24-builds.md), [ADR 0034](docs/adr/0034-builds-destination-talent-builds-stay-kit-in-one-new-set.md)). The new switch `buildkit` stays off until M18.14, so **nothing changes in the game yet**.
+  - The destination comes after Community, with five pages: Builds, Talent trees, Equipment, Stats and Guides.
+  - Every page has a class list on the left, and chips for the content (Raid, PvP, Questing) and the spec. A *Dungeons* chip shows only while old dungeon builds exist.
+  - The talent trees are drawn like the game's window, from the client's art, icons, ranks and arrows, with the Level / Available / Spent / Remaining bar.
+  - Talent builds stay in the M15 set, so `v0.15`–`v0.18` clients keep them.
+  - Gear sets (item IDs only), stat priorities (fixed keys, names from the client) and guides (no links) go into one new set, delivered once on the guild channel like the handbook.
+  - "You have it" is computed on this computer only.
+  - A Wowhead talent-calculator link is read into Accord's code and never kept.
+  - `InitializeViewLoadout` is allowed only to draw other classes' trees.
+- **Open points with a proposal applied** in SPEC-10: Q117 (the `BHELLO` limit rises to 720 B), Q118 (what counts as a web address in a guide), Q119 (the stat keys), Q120 ("you have it" and the worn items), Q121 (a Questing build's level is not stored). Risk R46 covers the view loadout. SPEC-19 §8, ui-style §9.11 and SPEC-09 §7 point to the new spec.
+- **Two design previews**: *Talent trees* and *Equipment* ([previews](docs/specs/mockups/previews/README.md)), with original art and invented data.
+
 ### Added (pinned addons)
 
 - **Guild addons: pinned addons** (owner, 2026-11-30, [ADR 0033](docs/adr/0033-pinned-addons-one-officer-record-requests-by-hand.md)). Officers and the Guild Master pin up to 20 addons everybody should have with the star of a row; they stay on top, and a row says **You don't have it** to who lacks one. Under a pinned addon officers see **Has it** and **Missing**, with **Notify** (a notice of Accord, once a day per player and addon), **Notify all online** and **Whisper**, which only writes the message in the chat box. Older versions ignore the list. **Not checked in the real game.**
