@@ -88,6 +88,25 @@ end)
 describe("contrast", function()
 	local surfaces = { "bg", "surface-1", "surface-2", "surface-3", "raised" }
 
+	it("the outline of a control reaches 3:1 on the surfaces it lies on, in every theme (usability pass)", function()
+		for id in pairs(Th().themes) do
+			for _, s in ipairs({ "bg", "surface-1", "surface-2", "surface-3" }) do
+				local ratio = contrast(color(id, "outline"), color(id, s))
+				truthy(ratio >= 3, ("%s outline on %s = %.2f"):format(id, s, ratio))
+			end
+		end
+	end)
+
+	it("a status badge reads on the light theme: its tone at 16 percent under its own text", function()
+		for _, tone in ipairs({ "ok", "warn" }) do
+			for _, s in ipairs({ "bg", "surface-1", "surface-2" }) do
+				local c, under = color("aurora", tone), color("aurora", s)
+				local fill = { c[1] * 0.16 + under[1] * 0.84, c[2] * 0.16 + under[2] * 0.84, c[3] * 0.16 + under[3] * 0.84 }
+				truthy(contrast(c, fill) >= 4.5, tone .. " on " .. s)
+			end
+		end
+	end)
+
 	it("text-1 and text-2 reach 4.5:1 on every surface of every theme", function()
 		for id in pairs(Th().themes) do
 			for _, s in ipairs(surfaces) do

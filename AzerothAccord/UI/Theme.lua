@@ -25,6 +25,9 @@ local function rgba(r, g, b, a) return { r / 255, g / 255, b / 255, a } end
 
 -- Token names, in the order of the spec's table. Every theme defines every one of them (tests check the parity).
 Theme.TOKENS = { "bg", "surface-1", "surface-2", "surface-3", "raised", "border-subtle", "border", "border-strong",
+	-- the outline of a control (a field, a chip, an outlined or segmented button, a switch that is off): 3:1 on the
+	-- surfaces it lies on, WCAG 1.4.11 (usability pass, 2026-11-30)
+	"outline",
 	"text-1", "text-2", "text-3", "on-accent", "accent", "accent-hover", "accent-text", "accent-2", "neon", "neon-core",
 	"ok", "warn", "err", "highlight", "scrim", "grad-1", "grad-2", "grad-3", "grad-4",
 	-- the colour roles Accord adds for Material 3 (docs/specs/ui-style.md §9.1, M12.6)
@@ -43,6 +46,7 @@ Theme.themes = {
 		name = "Nebula", dark = true,
 		bg = hex("#0B0612"), ["surface-1"] = hex("#110A1A"), ["surface-2"] = hex("#170F22"), ["surface-3"] = hex("#1E142C"),
 		raised = hex("#2A1D3B"),
+		outline = hex("#6D637D"),
 		["border-subtle"] = rgba(243, 238, 247, .08), border = rgba(243, 238, 247, .14), ["border-strong"] = rgba(243, 238, 247, .26),
 		["text-1"] = hex("#F3EEF7"), ["text-2"] = hex("#C3B8D1"), ["text-3"] = hex("#9A8FAB"),
 		["on-accent"] = hex("#1A0710"), accent = hex("#FC7E46"), ["accent-hover"] = hex("#FDA877"), ["accent-text"] = hex("#FC8C46"),
@@ -64,10 +68,11 @@ Theme.themes = {
 		name = "Aurora", dark = false,
 		bg = hex("#F5F8FA"), ["surface-1"] = hex("#FFFFFF"), ["surface-2"] = hex("#EAF0F4"), ["surface-3"] = hex("#E1E9EF"),
 		raised = hex("#FFFFFF"),
+		outline = hex("#748493"),
 		["text-1"] = hex("#0B1B2B"), ["text-2"] = hex("#3C4E60"), ["text-3"] = hex("#526476"),
 		["on-accent"] = hex("#FFFFFF"), accent = hex("#0054B6"), ["accent-hover"] = hex("#003F8A"), ["accent-text"] = hex("#0054B6"),
 		["accent-2"] = hex("#00766C"), neon = hex("#008F84"), ["neon-core"] = hex("#009A9A"),   -- the site's #00A89A darkened to 3:1 on the light surface (M7-1)
-		ok = hex("#1B7A50"), warn = hex("#8F5B00"), err = hex("#C0262D"),
+		ok = hex("#176A46"), warn = hex("#835300"), err = hex("#C0262D"),   -- ok and warn darker than FDCP: 4.5:1 as a badge
 		highlight = rgba(255, 255, 255, .6), scrim = rgba(11, 27, 43, .45),
 		["grad-1"] = hex("#0054B6"), ["grad-2"] = hex("#007EA8"), ["grad-3"] = hex("#00A89A"), ["grad-4"] = hex("#70C446"),
 		-- M3 roles (§9.1): a light blue tonal fill with a deep navy on it, a dark inverse surface, white on err
@@ -84,6 +89,7 @@ Theme.themes = {
 		name = "Accord", dark = true,
 		bg = hex("#04171A"), ["surface-1"] = hex("#0A2327"), ["surface-2"] = hex("#102E31"), ["surface-3"] = hex("#16393B"),
 		raised = hex("#1D4546"),
+		outline = hex("#65867F"),
 		["border-subtle"] = rgba(232, 243, 236, .08), border = rgba(232, 243, 236, .14), ["border-strong"] = rgba(232, 243, 236, .26),
 		["text-1"] = hex("#E8F3EC"), ["text-2"] = hex("#BFD6CB"), ["text-3"] = hex("#8FB0A3"),
 		["on-accent"] = hex("#261C00"), accent = hex("#D9B54E"), ["accent-hover"] = hex("#E8CB72"), ["accent-text"] = hex("#D9B54E"),

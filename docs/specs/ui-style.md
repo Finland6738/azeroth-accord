@@ -401,8 +401,8 @@ colore *on-…* va sul suo contenitore, e la coppia rispetta 3:1 per gli element
 | on surface | `text-1` | testo e icone principali |
 | on surface variant | `text-2` | testo secondario, etichette inattive delle schede, icone |
 | *(aggiunto da Accord)* | `text-3` | metadati e testo attenuato (ore, conteggi), mai per testo che si deve leggere per agire |
-| outline | `border-strong` | bordo dei campi e dei pulsanti contornati al passaggio |
-| outline variant | `border` (divisori: `border-subtle`) | bordo dei chip e dei pulsanti contornati, divisori, card contornate |
+| outline | `outline` (2026-11-30) | bordo dei campi, dei chip, dei pulsanti contornati e segmentati e dell'interruttore spento: 3:1 sulle superfici (WCAG 1.4.11); al passaggio dei campi `text-2` |
+| outline variant | `border` (divisori: `border-subtle`) | divisori, card contornate, finestra |
 | primary / on primary | `accent` / `on-accent` | pulsante pieno, indicatore della scheda, interruttore acceso, focus dei campi |
 | primary come testo | `accent-text` | etichetta della scheda attiva, colonna ordinata, pulsanti di testo, link |
 | secondary container / on secondary container | **nuovi**: `secondary-container` / `on-secondary-container` | chip filtro selezionati, segmento selezionato, pulsante tonale, riga selezionata |
@@ -671,6 +671,10 @@ Non provato nel client vero.
 - **Bersagli** (2026-11-30): il segno di un gruppo nel Roster per account è un'icona (`chevron_right`, aperto
   `expand_more`) in un'area di 32 × 32 (era il carattere "+"/"−" largo 18); la maniglia di ridimensionamento risponde su
   24 × 24 con il segno di 14; le scelte di un sondaggio sono alte 32 (erano 22) e il dettaglio cresce con loro.
+- **Contrasto** (proprietario, 2026-11-30; cambia i valori ereditati da FDCP, §4): il token nuovo `outline` per il
+  bordo dei controlli (Nebula `#6D637D`, Aurora `#748493`, Accord `#65867F`: almeno 3:1 su `bg` e `surface-1…3`;
+  prima 1,3–1,5:1), e in Aurora `ok` `#176A46` e `warn` `#835300` (le etichette di stato erano a 3,8:1 e 4,0:1, ora
+  almeno 4,5:1). `Tests/test_theme.lua` li controlla.
 - **Icone dei pulsanti** (2026-11-30): la stessa azione ha la stessa icona ovunque, dalla tabella `Assets.ACTIONS` di
   `UI/Assets.lua` (chiave del testo → icona; `Assets.ActionIcon`): nuovo `add`, modifica `edit`, elimina `delete`,
   salva `save`, indietro `arrow_back`, esporta `file_export`, importa `upload_file`, sussurra `chat`, condividi

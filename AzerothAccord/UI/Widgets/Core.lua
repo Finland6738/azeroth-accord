@@ -137,7 +137,7 @@ end
 local BUTTON_KINDS = {
 	filled   = { fill = "accent",              ink = "on-accent",              pad = 24, glow = "accent" },
 	tonal    = { fill = "secondary-container", ink = "on-secondary-container", pad = 24 },
-	outlined = { ring = "border",              ink = "text-2",                 pad = 24 },
+	outlined = { ring = "outline",             ink = "text-2",                 pad = 24 },
 	text     = { ink = "accent-text",                                          pad = 12 },
 	-- the two buttons of an on-screen notice, in its orange (ui-style §9.12)
 	notice     = { fill = "toast-accent",      ink = "toast-on-accent",        pad = 16 },
@@ -641,7 +641,7 @@ function Widgets.Segmented(parent, items, onSelect, opts)
 	seg.edge = CreateFrame("Frame", nil, seg)
 	seg.edge:SetAllPoints(seg)
 	seg.edge:SetFrameLevel((seg:GetFrameLevel() or 1) + 5)
-	seg.ring = Theme.Slice(seg.edge, "rr_ring_" .. radius, "border", "BORDER")
+	seg.ring = Theme.Slice(seg.edge, "rr_ring_" .. radius, "outline", "BORDER")
 	seg.ring:SetAllPoints(seg.edge)
 
 	local function paint()
@@ -662,7 +662,7 @@ function Widgets.Segmented(parent, items, onSelect, opts)
 			b.check:SetAlpha(off and Theme.STATE.disabledContent or 1)
 			Widgets.SetStateColor(b.over, ink)
 		end
-		if off then Theme.Tint(seg.ring, "text-1", Theme.STATE.disabledContainer) else Theme.Tint(seg.ring, "border") end
+		if off then Theme.Tint(seg.ring, "text-1", Theme.STATE.disabledContainer) else Theme.Tint(seg.ring, "outline") end
 	end
 
 	function seg:Select(id)
@@ -727,7 +727,7 @@ function Widgets.Segmented(parent, items, onSelect, opts)
 		b.over = Widgets.TrackState(b, Widgets.StateLayer(b, "text-1", { shape = (first or last) and radius or nil }))
 		if not first then
 			b.divider = b:CreateTexture(nil, "OVERLAY")
-			Theme.Fill(b.divider, "border")
+			Theme.Fill(b.divider, "outline")
 			b.divider:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
 			b.divider:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 0)
 			b.divider:SetWidth(Theme.Px(1))
@@ -772,7 +772,7 @@ function Widgets.Chip(parent, opts)
 	c.onResize = opts.onResize
 	c.fill = Theme.Slice(c, "rr_fill_8", "secondary-container", "BACKGROUND")
 	c.fill:SetAllPoints(c)
-	c.ring = Theme.Slice(c, "rr_ring_8", "border", "BORDER")
+	c.ring = Theme.Slice(c, "rr_ring_8", "outline", "BORDER")
 	c.ring:SetAllPoints(c)
 	c.over = Widgets.StateLayer(c, "text-2", { shape = "small", fade = false })
 	c.check = newIcon(c, "check", 18, "on-secondary-container", "OVERLAY")
@@ -803,7 +803,7 @@ function Widgets.Chip(parent, opts)
 			Theme.Tint(self.ring, "text-1", Theme.STATE.disabledContainer)
 		else
 			Theme.Tint(self.fill, "secondary-container")
-			Theme.Tint(self.ring, "border")
+			Theme.Tint(self.ring, "outline")
 		end
 		self.fill:SetShown(on)
 		self.ring:SetShown(not on)
@@ -999,7 +999,7 @@ function Widgets.EditBox(parent, opts)
 	f:SetSize(opts.width or 120, opts.height or (opts.dense and Widgets.HEIGHT.dense or Widgets.HEIGHT.button))
 	f.fill = Theme.Slice(f, "rr_fill_4", "surface-2", "BACKGROUND")
 	f.fill:SetAllPoints(f)
-	f.ring = Theme.Slice(f, "rr_ring_4", "border", "BORDER")
+	f.ring = Theme.Slice(f, "rr_ring_4", "outline", "BORDER")
 	f.ring:SetAllPoints(f)
 	f.focusRing = Theme.Slice(f, "rr_ring2_4", "accent", "BORDER")
 	f.focusRing:SetAllPoints(f)
@@ -1028,7 +1028,7 @@ function Widgets.EditBox(parent, opts)
 		f.focusRing:SetShown(on)
 		f.ring:SetShown(not on)
 		if not f.enabled then Theme.Tint(f.ring, "text-1", Theme.STATE.disabledContainer)
-		else Theme.Tint(f.ring, f.hot and "border-strong" or "border") end
+		else Theme.Tint(f.ring, f.hot and "text-2" or "outline") end
 	end
 	e:HookScript("OnEnter", function() f.hot = true; paint() end)
 	e:HookScript("OnLeave", function() f.hot = false; paint() end)
@@ -1083,7 +1083,7 @@ function Widgets.TextArea(parent)
 	local f = CreateFrame("Frame", nil, parent)
 	f.fill = Theme.Slice(f, "rr_fill_4", "surface-2", "BACKGROUND")
 	f.fill:SetAllPoints(f)
-	f.ring = Theme.Slice(f, "rr_ring_4", "border", "BORDER")
+	f.ring = Theme.Slice(f, "rr_ring_4", "outline", "BORDER")
 	f.ring:SetAllPoints(f)
 	f.focusRing = Theme.Slice(f, "rr_ring2_4", "accent", "BORDER")
 	f.focusRing:SetAllPoints(f)
