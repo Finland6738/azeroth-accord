@@ -159,21 +159,23 @@ end
 local function luminance(r, g, b) return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b) end
 
 Theme.TEXT_CONTRAST = 4.5
+Theme.MARK_CONTRAST = 3     -- a mark or an icon, not a text (WCAG 1.4.11)
 local NEAR_WHITE = 0.9     -- a colour with no channel under this is white to the eye: it has no hue to keep
 
--- A colour of the game (item quality) as it can be read as text in theme `themeId` (default: the current one). A dark
--- theme draws it as it is. On a light theme the colour is darkened, keeping its hue, until it has TEXT_CONTRAST on the
--- darkest surface a row can have (secondary-container, the chosen row), and white (a common item) is text-1: the game's
--- colours are made for its dark frames (white on the white surface is invisible, green is 1.3:1). Returns r, g, b.
-function Theme.Readable(r, g, b, themeId)
+-- A colour of the game (item quality, class) as it can be seen in theme `themeId` (default: the current one). A dark
+-- theme draws it as it is. On a light theme the colour is darkened, keeping its hue, until it has `minimum` contrast
+-- (default TEXT_CONTRAST) on the darkest surface a row can have (secondary-container, the chosen row): the game's
+-- colours are made for its dark frames (white on the white surface is invisible, green is 1.3:1). As a text (no
+-- `minimum`) white, a common item, is text-1; a mark or an icon (MARK_CONTRAST) turns grey. Returns r, g, b.
+function Theme.Readable(r, g, b, themeId, minimum)
 	local theme = Theme.themes[themeId or current] or Theme.themes[Theme.DEFAULT]
 	if theme.dark then return r, g, b end
-	if r >= NEAR_WHITE and g >= NEAR_WHITE and b >= NEAR_WHITE then
+	if not minimum and r >= NEAR_WHITE and g >= NEAR_WHITE and b >= NEAR_WHITE then
 		local c = theme["text-1"]
 		return c[1], c[2], c[3]
 	end
 	local s = theme["secondary-container"]
-	local limit = (luminance(s[1], s[2], s[3]) + 0.05) / Theme.TEXT_CONTRAST - 0.05
+	local limit = (luminance(s[1], s[2], s[3]) + 0.05) / (minimum or Theme.TEXT_CONTRAST) - 0.05
 	local k = 1
 	while k > 0 and luminance(r * k, g * k, b * k) > limit do k = k - 0.02 end
 	k = math.max(k, 0)

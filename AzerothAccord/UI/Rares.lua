@@ -134,7 +134,7 @@ local function columns()
 	return {
 		col("rare", "RARES_COL_RARE", { flex = 1, text = View.RareText, value = function(r) return r.n end,
 			render = function(cell, r)
-				cell:SetText(ns.Assets.IconText(View.ICONS[r.c], 14) .. " " .. View.RareText(r))
+				cell:SetText(ns.Assets.SurfaceIconText(View.ICONS[r.c], 14, true) .. " " .. View.RareText(r))
 				Theme.Text(cell, "text-1")
 			end }),
 		col("zone", "RARES_COL_ZONE", { flex = 1, text = function(r) return escape(r.z) end,

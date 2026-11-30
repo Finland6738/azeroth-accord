@@ -62,12 +62,10 @@ local function paintCell(fs, color, entry)
 	end
 end
 
--- The colour of a role icon: the class colour of the game; on the light theme a darker shade, so a white class still shows.
+-- The colour of a role icon: the class colour of the game; on the light theme a shade dark enough to be seen.
 local function roleColor(classFile, themeId)
 	local r, g, b = classColor(classFile)
-	local theme = ns.Theme.themes[themeId or ns.Theme.Current()]
-	local k = (theme and not theme.dark) and 0.7 or 1
-	return r * k, g * k, b * k
+	return ns.Theme.Readable(r, g, b, themeId, ns.Theme.MARK_CONTRAST)
 end
 
 ---------------------------------------------------------------------------------------------------------------------

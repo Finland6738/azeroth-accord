@@ -303,9 +303,19 @@ end
 
 -- --- Class mark -------------------------------------------------------------------------------------------------------
 
+-- The square's colour: the game's class colour, on a light theme darkened until the square can be seen (a priest's white
+-- square on white was invisible). Runs when painted and on every change of theme.
+local function showClassColour(square, themeId)
+	local c = square.rgb
+	if not c then return end
+	local r, g, b = Theme.Readable(c[1], c[2], c[3], themeId, Theme.MARK_CONTRAST)
+	square:SetVertexColor(r, g, b, 1)
+	if square.glow then square.glow:SetVertexColor(r, g, b, 0.5) end
+end
+
 -- The square of 10 pt next to a player's name, with the small glow of the site ("the name in the class colour with a
 -- square that shines"): returns the texture; `.glow` is the glow behind it. Both stay hidden until Widgets.PaintClassMark gives
--- them the class colour (a colour of the game, not of a theme: Theme.Apply leaves it alone).
+-- them the class colour (a colour of the game, not of a theme).
 function Widgets.ClassMark(parent, size)
 	size = size or 10
 	local square = Theme.Slice(parent, "rr_fill_8", nil, "ARTWORK")
@@ -315,17 +325,17 @@ function Widgets.ClassMark(parent, size)
 	square.glow:SetSize(size * 2.6, size * 2.6)
 	square.glow:SetPoint("CENTER", square, "CENTER", 0, 0)
 	Theme.GlowShow(square.glow, false)
+	Theme.Call(square, showClassColour)
 	return square
 end
 
 -- Colours the square and its glow (class colours come from the game: r, g, b in 0..1) and shows them.
 function Widgets.PaintClassMark(square, r, g, b)
-	square:SetVertexColor(r, g, b, 1)
+	square.rgb = square.rgb or {}
+	square.rgb[1], square.rgb[2], square.rgb[3] = r, g, b
+	showClassColour(square)
 	square:Show()
-	if square.glow then
-		square.glow:SetVertexColor(r, g, b, 0.5)
-		Theme.GlowShow(square.glow, true)
-	end
+	if square.glow then Theme.GlowShow(square.glow, true) end
 end
 
 -- Hides the square and its glow (a pooled row that shows no class).

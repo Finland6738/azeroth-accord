@@ -758,6 +758,31 @@ describe("text colours", function()
 		near((fs:GetTextColor()), 1, 1e-6)
 	end)
 
+	it("a mark of a very light class is darkened on the light theme until it can be seen", function()
+		for _, class in ipairs({ { 1, 1, 1 }, { 1, 0.96, 0.41 }, { 0.67, 0.83, 0.45 }, { 0.25, 0.78, 0.92 } }) do
+			local shade = { Th().Readable(class[1], class[2], class[3], "aurora", Th().MARK_CONTRAST) }
+			for _, surface in ipairs({ "bg", "surface-1", "surface-2", "surface-3", "secondary-container" }) do
+				truthy(contrast(shade, color("aurora", surface)) >= 3, class[1] .. "," .. class[2] .. " on " .. surface)
+			end
+		end
+		local m = AzerothAccord.Widgets.ClassMark(CreateFrame("Frame"))
+		AzerothAccord.Widgets.PaintClassMark(m, 1, 1, 1)
+		near((m:GetVertexColor()), 1, 1e-6)
+		Th().Apply("aurora")
+		truthy((m:GetVertexColor()) < 0.7, "the priest's square is grey on white")
+		near((m.glow:GetVertexColor()), (m:GetVertexColor()), 1e-6)
+		Th().Apply("accord")
+		near((m:GetVertexColor()), 1, 1e-6)
+	end)
+
+	it("an inline icon takes the colour of the text, filled or outlined", function()
+		local A = AzerothAccord.Assets
+		Th().Apply("aurora")
+		contains(A.SurfaceIconText("book", 14), ":11:27:43|t")
+		contains(A.SurfaceIconText("book", 14, true), ":11:27:43|t")
+		ne(A.SurfaceIconText("book", 14), A.SurfaceIconText("book", 14, true))
+	end)
+
 	it("a class name is class-coloured on the dark themes and text-1 on the light one", function()
 		local fs = CreateFrame("Frame"):CreateFontString()
 		Th().ClassText(fs, 0.78, 0.61, 0.43)

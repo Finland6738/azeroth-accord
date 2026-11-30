@@ -224,7 +224,10 @@ e il kit si chiama **`ns.Widgets`** (`AzerothAccord.Widgets` nei test; nei file 
   `Theme.GameColor`; il colore di classe da `Widgets.PaintName` (`Theme.ClassText`), quello di qualità da `Theme.TextRGB`. Sui temi chiari
   `Theme.TextRGB` scrive la tinta leggibile di `Theme.Readable` (2026-11-30): il colore del gioco scurito, a parità di
   tonalità, fino a 4,5:1 sulla superficie più scura di una riga (`secondary-container`); il bianco di un oggetto comune
-  diventa `text-1` (sul bianco era 1,0:1, il verde 1,3:1). Sui temi scuri il colore del gioco resta com'è.
+  diventa `text-1` (sul bianco era 1,0:1, il verde 1,3:1). Sui temi scuri il colore del gioco resta com'è. Allo stesso
+  modo, ma a 3:1 e senza passare a `text-1`, si scuriscono il quadratino di classe (`Widgets.PaintClassMark`) e l'icona
+  del ruolo del Roster e della scheda (sostituisce il fattore 0,7). Le icone dentro un testo passano da
+  `Assets.SurfaceIconText` (colore del testo), mai bianche.
 - **Testi**: `Tests/test_ui_texts.lua` controlla che nessun file di `UI/` dia a un widget una parola propria e che un
   client italiano mostri, in ogni vista, modalità, scheda e finestra, solo pezzi di stringhe italiane e i dati della
   gilda (nomi, oggetti, gradi, zone, classi del gioco, nomi degli insiemi di dati salvati).

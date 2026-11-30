@@ -170,11 +170,13 @@ function Assets.IconText(name, size, filled, red, green, blue)
 		l * sheet.w, r * sheet.w, t * sheet.h, b * sheet.h, tint)
 end
 
--- An icon inside a text in the colour of the text on a surface (text-1 of the current theme).
-function Assets.SurfaceIconText(name, size)
-	if not ns.Theme then return Assets.IconText(name, size, true) end
+-- An icon inside a text in the colour of the text on a surface (text-1 of the current theme): filled, or outlined with
+-- `outlined`. An icon without a tint is white, which the light theme cannot show: every inline icon of a view asks here.
+function Assets.SurfaceIconText(name, size, outlined)
+	local filled = not outlined
+	if not ns.Theme then return Assets.IconText(name, size, filled) end
 	local r, g, b = ns.Theme.Color("text-1")
-	return Assets.IconText(name, size, true, r, g, b)
+	return Assets.IconText(name, size, filled, r, g, b)
 end
 
 -- The icon name of a role, however it is named ("tank", "h", "ranged", "DAMAGER"...); nil for anything else.
