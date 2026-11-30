@@ -9,7 +9,13 @@
 --   modularity   Q = Σ_c [ L_c / m − (d_c / 2m)² ] with m the total minutes of all pairs, L_c the minutes inside c and d_c
 --                the sum of the minutes of c's accounts. Near 0: everyone plays with everyone; high (≥ HIGH): cliques.
 --   list         per community: its accounts (by minutes), minutes inside and minutes towards the rest of the guild.
---   layout       a simple drawing: each community a circle of dots, the circles on a grid, sized by the members.
+--   graph        the drawing (owner 2026-11-30: a graph like Obsidian's graph view): one node per account (its community,
+--                its partners of an hour or more, a radius that grows with them) and one edge per pair of an hour or more.
+--   layout       a force-directed layout of that graph with Obsidian's forces (centre 0.52, repel 10, link force 1, link
+--                distance 250), d3-style, then a collision pass so that no two dots touch. Deterministic (a phyllotaxis
+--                start, a fixed number of ticks, sorted inputs): the picture is the same at every opening and on every
+--                client. It runs in steps (StepLayout), so a large guild spreads it over a few frames; it is computed once
+--                per social result and kept with the map.
 -- Computed on demand from the last social result, once per result. SOC-12 / SPEC-10 Q3: the view shows it only to those
 -- who may see the others' index (officers and the Guild Master until the owner answers Q3).
 local ADDON_NAME, ns = ...
@@ -127,29 +133,175 @@ function GroupMap.Communities(graph, labels)
 	return list
 end
 
--- A drawing in a width × height box: each community a circle (radius from its size) holding its members as points on
--- the circle; circles on a grid of columns. Returns { circles = { { cx, cy, r, community } }, points = { [key] = { x, y } } }.
-function GroupMap.Layout(communities, width, height)
-	local out = { circles = {}, points = {} }
-	local n = #communities
-	if n == 0 or width <= 0 or height <= 0 then return out end
-	local cols = max(1, ceil(sqrt(n * width / height)))
-	local rows = ceil(n / cols)
-	local cellW, cellH = width / cols, height / rows
-	local maxR = max(4, min(cellW, cellH) / 2 - 14)
-	local biggest = 1
-	for _, c in ipairs(communities) do biggest = max(biggest, #c.members) end
-	for i, c in ipairs(communities) do
-		local col, row = (i - 1) % cols, floor((i - 1) / cols)
-		local cx, cy = (col + 0.5) * cellW, (row + 0.5) * cellH
-		local r = #c.members == 1 and 0 or max(6, maxR * sqrt(#c.members / biggest))
-		out.circles[i] = { cx = cx, cy = cy, r = r, community = c }
-		for j, key in ipairs(c.members) do
-			local angle = 2 * pi * (j - 1) / #c.members - pi / 2
-			out.points[key] = { x = cx + r * cos(angle), y = cy + r * sin(angle) }
+-- The drawing's graph. Nodes in a fixed order (community, then partners, then key): { key, community, degree, minutes,
+-- r }; edges (pairs of MIN_EDGE minutes or more, each once, sorted): { a, b, minutes } with a < b indexes of nodes.
+GroupMap.MIN_EDGE = 60
+GroupMap.FORCES = { center = 0.52, repel = 10, link = 1, distance = 250, nodeSize = 1 }
+GroupMap.TICKS, GroupMap.GAP, GroupMap.COLLIDE_ROUNDS = 300, 8, 60
+
+function GroupMap.Graph(graph, communities)
+	local communityOf = {}
+	for i, c in ipairs(communities or {}) do
+		for _, key in ipairs(c.members) do communityOf[key] = i end
+	end
+	local degree, minutes, keys = {}, {}, {}
+	for a, row in pairs(graph) do
+		local d, m = 0, 0
+		for b, w in pairs(row) do
+			if b ~= a then
+				m = m + w
+				if w >= GroupMap.MIN_EDGE then d = d + 1 end
+			end
+		end
+		degree[a], minutes[a] = d, m
+		keys[#keys + 1] = a
+	end
+	sort(keys, function(x, y)
+		local cx, cy = communityOf[x] or 0, communityOf[y] or 0
+		if cx ~= cy then return cx < cy end
+		if degree[x] ~= degree[y] then return degree[x] > degree[y] end
+		return x < y
+	end)
+	local nodes, index = {}, {}
+	local size = GroupMap.FORCES.nodeSize
+	for i, key in ipairs(keys) do
+		index[key] = i
+		nodes[i] = { key = key, community = communityOf[key] or 0, degree = degree[key], minutes = minutes[key],
+			r = size * (6 + 5 * sqrt(degree[key])) }   -- world units: the players with more partners are bigger
+	end
+	local edges = {}
+	for i, a in ipairs(keys) do
+		for b, w in pairs(graph[a]) do
+			local j = index[b]
+			if j and j > i and w >= GroupMap.MIN_EDGE then edges[#edges + 1] = { a = i, b = j, minutes = w } end
 		end
 	end
+	sort(edges, function(x, y) if x.a ~= y.a then return x.a < y.a end return x.b < y.b end)
+	return { nodes = nodes, edges = edges, index = index }
+end
+
+-- The partners of node i, the strongest first: { { node = j, minutes } }.
+function GroupMap.Partners(g, i)
+	local out = {}
+	for _, e in ipairs(g.edges) do
+		if e.a == i then out[#out + 1] = { node = e.b, minutes = e.minutes }
+		elseif e.b == i then out[#out + 1] = { node = e.a, minutes = e.minutes } end
+	end
+	sort(out, function(x, y) if x.minutes ~= y.minutes then return x.minutes > y.minutes end return x.node < y.node end)
 	return out
+end
+
+local GOLDEN = pi * (3 - sqrt(5))
+
+-- A layout of graph g that StepLayout advances: positions x[i], y[i] in world units (y down), `done` when finished, then
+-- `bounds` = { x0, y0, x1, y1 } around the dots.
+function GroupMap.NewLayout(g)
+	local n = #g.nodes
+	local s = { g = g, x = {}, y = {}, vx = {}, vy = {}, alpha = 1, tick = 0, round = 0, done = false, links = {} }
+	for i = 1, n do
+		local r, a = 10 * sqrt(0.5 + (i - 1)), (i - 1) * GOLDEN
+		s.x[i], s.y[i], s.vx[i], s.vy[i] = r * cos(a), r * sin(a), 0, 0
+	end
+	local F = GroupMap.FORCES
+	for k, e in ipairs(g.edges) do
+		local da, db = g.nodes[e.a].degree, g.nodes[e.b].degree
+		s.links[k] = { a = e.a, b = e.b, k = F.link / min(da, db), bias = da / (da + db) }
+	end
+	if n == 0 then s.done, s.bounds = true, { 0, 0, 0, 0 } end
+	return s
+end
+
+local function finish(s)
+	local x0, y0, x1, y1 = 1e9, 1e9, -1e9, -1e9
+	for i, node in ipairs(s.g.nodes) do
+		local r = node.r
+		x0, y0 = min(x0, s.x[i] - r), min(y0, s.y[i] - r)
+		x1, y1 = max(x1, s.x[i] + r), max(y1, s.y[i] + r)
+	end
+	s.bounds, s.done = { x0, y0, x1, y1 }, true
+end
+
+-- Runs up to `steps` steps (a tick of the forces, then a round of the collision pass). Returns true when finished.
+function GroupMap.StepLayout(s, steps)
+	local nodes, n = s.g.nodes, #s.g.nodes
+	local x, y, vx, vy = s.x, s.y, s.vx, s.vy
+	local F, TICKS = GroupMap.FORCES, GroupMap.TICKS
+	local decay = 1 - 0.001 ^ (1 / TICKS)
+	while steps > 0 and not s.done do
+		steps = steps - 1
+		if s.tick < TICKS then
+			s.tick = s.tick + 1
+			s.alpha = s.alpha - s.alpha * decay
+			local alpha = s.alpha
+			-- links pull to their distance, the weaker end moving more (d3's forceLink)
+			for _, l in ipairs(s.links) do
+				local a, b = l.a, l.b
+				local dx, dy = x[b] + vx[b] - x[a] - vx[a], y[b] + vy[b] - y[a] - vy[a]
+				local d = sqrt(dx * dx + dy * dy)
+				if d < 1e-6 then d = 1e-6 end
+				local f = (d - F.distance) / d * alpha * l.k
+				dx, dy = dx * f, dy * f
+				vx[b], vy[b] = vx[b] - dx * l.bias, vy[b] - dy * l.bias
+				vx[a], vy[a] = vx[a] + dx * (1 - l.bias), vy[a] + dy * (1 - l.bias)
+			end
+			-- every pair repels (d3's forceManyBody, exact)
+			local rep = -F.repel * 300 * alpha
+			for i = 1, n - 1 do
+				local xi, yi, fx, fy = x[i], y[i], 0, 0
+				for j = i + 1, n do
+					local dx, dy = x[j] - xi, y[j] - yi
+					local d2 = dx * dx + dy * dy
+					if d2 < 25 then d2 = 25 end
+					local f = rep / d2
+					fx, fy = fx + dx * f, fy + dy * f
+					vx[j], vy[j] = vx[j] - dx * f, vy[j] - dy * f
+				end
+				vx[i], vy[i] = vx[i] + fx, vy[i] + fy
+			end
+			-- the centre holds everyone (more strongly up and down: the canvas is wider than tall), then the velocities
+			local c = F.center * 0.12 * alpha
+			for i = 1, n do
+				vx[i] = (vx[i] - x[i] * c) * 0.6
+				vy[i] = (vy[i] - y[i] * c * 1.6) * 0.6
+				x[i], y[i] = x[i] + vx[i], y[i] + vy[i]
+			end
+		else
+			-- collision: two dots keep GAP world units between their edges
+			s.round = s.round + 1
+			local moved = false
+			for i = 1, n - 1 do
+				for j = i + 1, n do
+					local dx, dy = x[j] - x[i], y[j] - y[i]
+					local d = sqrt(dx * dx + dy * dy)
+					local need = nodes[i].r + nodes[j].r + GroupMap.GAP
+					if d < need then
+						if d < 1e-6 then dx, dy, d = 1e-6, 0, 1e-6 end
+						local p = (need - d) / d / 2
+						x[i], y[i], x[j], y[j] = x[i] - dx * p, y[i] - dy * p, x[j] + dx * p, y[j] + dy * p
+						moved = true
+					end
+				end
+			end
+			if not moved or s.round >= GroupMap.COLLIDE_ROUNDS then finish(s) end
+		end
+	end
+	return s.done
+end
+
+-- The whole layout at once (tests, small guilds).
+function GroupMap.ForceLayout(g)
+	local s = GroupMap.NewLayout(g)
+	GroupMap.StepLayout(s, math.huge)
+	return s
+end
+
+-- The drawing of a map: its graph and its layout, made once per map (the layout may still be running).
+function GroupMap.Drawing(map)
+	if not map.drawing then
+		local g = GroupMap.Graph(map.graph or {}, map.communities)
+		map.drawing = { graph = g, layout = GroupMap.NewLayout(g) }
+	end
+	return map.drawing
 end
 
 -- Everything for one graph: { communities, modularity, mixing, rounds, accounts, minutes }.
@@ -162,7 +314,7 @@ function GroupMap.Build(graph)
 		for b, w in pairs(row) do if b ~= a then total = total + w end end
 	end
 	return { communities = GroupMap.Communities(graph, labels), modularity = q, mixing = GroupMap.Mixing(q), rounds = rounds,
-		accounts = accounts, minutes = total / 2, labels = labels }
+		accounts = accounts, minutes = total / 2, labels = labels, graph = graph }
 end
 
 ---------------------------------------------------------------------------------------------------------------------

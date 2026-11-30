@@ -46,7 +46,7 @@ local OBJECT_TYPES = {
 
 function Widget:GetName() return self._name end
 function Widget:GetObjectType() return self._type end
-function Widget:IsObjectType(t) return self._type == t or (t == "Frame" and self._type ~= "Texture" and self._type ~= "FontString") end
+function Widget:IsObjectType(t) return self._type == t or (t == "Frame" and self._type ~= "Texture" and self._type ~= "FontString" and self._type ~= "Line") end
 function Widget:GetParent() return self._parent end
 function Widget:SetParent(p)
 	local old = self._parent
@@ -253,6 +253,21 @@ function Widget:CreateTexture(name, layer)
 	if name then _G[name] = t end
 	return t
 end
+-- Lines (fix of 2026-11-30, the group graph; dump: SimpleFrameAPI CreateLine, SimpleLineAPI SetStartPoint / SetEndPoint
+-- / SetThickness): a region whose two ends are anchored to other regions.
+function Widget:CreateLine(name, layer)
+	local l = newWidget("Line", name, self)
+	l._layer = layer
+	self._regions[#self._regions + 1] = l
+	if name then _G[name] = l end
+	return l
+end
+function Widget:SetStartPoint(point, relativeTo, x, y) self._start = { point, relativeTo, x or 0, y or 0 } end
+function Widget:GetStartPoint() if self._start then return unpack(self._start) end end
+function Widget:SetEndPoint(point, relativeTo, x, y) self._end = { point, relativeTo, x or 0, y or 0 } end
+function Widget:GetEndPoint() if self._end then return unpack(self._end) end end
+function Widget:SetThickness(t) self._thickness = t end
+function Widget:GetThickness() return self._thickness or 1 end
 function Widget:CreateFontString(name, layer)
 	local f = newWidget("FontString", name, self)
 	f._layer = layer

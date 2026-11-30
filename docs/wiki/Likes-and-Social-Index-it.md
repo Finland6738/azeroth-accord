@@ -49,12 +49,12 @@ Come si conta, con precisione: per gli ultimi 30 giorni, i minuti con il **gioca
 Gli ufficiali e il Maestro di gilda hanno una modalità **Gruppi** nella vista Reputazione. Mostra:
 
 - quanto è mescolata la gilda: *ben mescolata* (quasi tutti giocano con tutti), *qualche gruppo* o *gruppetti* (gruppi che giocano di rado insieme), con il numero che c'è dietro (la *modularità*: vicino a 0 vuol dire mescolata, 0,5 e più vuol dire gruppetti);
-- un disegno, in una card: un cerchio di punti per ogni gruppo in un colore del tema scelto, un punto per giocatore (passa il mouse per il nome, clicca per la scheda);
+- un grafo, come la vista grafo di Obsidian: un punto per giocatore nel colore del suo gruppo, più grande per chi ha più compagni, e una linea sottile per ogni coppia che ha giocato insieme almeno un'ora. Usa la **rotella** per avvicinarti verso il puntatore e **trascina** per spostarti (oppure **−**, **+** e **Adatta** nell'angolo); i nomi compaiono quando ti avvicini. Metti il puntatore su un punto: il punto e le sue linee diventano viola, i suoi compagni restano accesi e il resto sfuma, e un tooltip mostra il suo gruppo e i giocatori con cui ha giocato di più, con le ore. Clicca un punto per aprire la scheda del membro. L'immagine è la stessa a ogni apertura; in una gilda grande la prima volta può servire qualche secondo perché compaia;
 - l'elenco dei gruppi con i loro giocatori e le ore passate dentro il gruppo e con il resto della gilda.
 
 I gruppi si trovano in automatico dai minuti giocati insieme negli ultimi 30 giorni, allo stesso modo sul computer di ogni ufficiale.
 
-![Reputazione, Gruppi (ufficiali): le comunità della gilda come cerchi di giocatori, e il tempo dentro e fuori ogni gruppo](../specs/mockups/previews/reputation-group-map.webp)
+![Reputazione, Gruppi (ufficiali): i giocatori della gilda come grafo (il puntatore su uno), e il tempo dentro e fuori ogni gruppo](../specs/mockups/previews/reputation-group-map.webp)
 
 ## Gioca con qualcuno di nuovo
 

@@ -50,12 +50,12 @@ How it is counted, precisely: for the last 30 days, the minutes with each guildm
 Officers and the Guild Master have a **Groups** mode in the Reputation view. It shows:
 
 - how mixed the guild is: *well mixed* (almost everyone plays with everyone), *some groups* or *cliques* (groups that rarely play together), with the number behind it (the *modularity*: near 0 means mixed, 0.5 and more means cliques);
-- a drawing, in a card: one circle of dots per group in a colour of the chosen theme, one dot per player (hover for the name, click for the card);
+- a graph, like Obsidian's graph view: one dot per player in the colour of its group, bigger for players with more partners, and a thin line for every pair that played an hour or more together. Scroll the **wheel** to zoom towards the pointer and **drag** to move around (or use **−**, **+** and **Fit** in the corner); the names appear when you come close. Put the pointer on a dot: it and its lines turn violet, its partners stay lit and the rest fades, and a tooltip shows its group and the players it played with most, with the hours. Click a dot to open the member's card. The picture is the same every time you open it; in a large guild it may take a few seconds to appear the first time;
 - the list of groups with their players and the hours spent inside the group and with the rest of the guild.
 
 The groups are found automatically from the minutes played together in the last 30 days, the same way on every officer's computer.
 
-![Reputation, Groups (officers): the communities of the guild as circles of players, and the time inside and outside each group](../specs/mockups/previews/reputation-group-map.webp)
+![Reputation, Groups (officers): the players of the guild as a graph (the pointer on one), and the time inside and outside each group](../specs/mockups/previews/reputation-group-map.webp)
 
 ## Play with someone new
 

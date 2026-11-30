@@ -37,7 +37,11 @@ Theme.TOKENS = { "bg", "surface-1", "surface-2", "surface-3", "raised", "border-
 	-- the colours of a recipe's difficulty (M17.4, SPEC-21 §10), the same values as the quest levels
 	"prof-gray", "prof-green", "prof-yellow", "prof-orange",
 	-- the on-screen notice (ui-style §9.12): a dark surface in every theme, its text and the orange that makes it seen
-	"toast-surface", "toast-text", "toast-accent", "toast-on-accent" }
+	"toast-surface", "toast-text", "toast-accent", "toast-on-accent",
+	-- the graph of the group map (ui-style §9.14, owner 2026-11-30: Obsidian's graph view): a graphite canvas, thin neutral
+	-- lines, names in grey, a violet for the player under the pointer and nine colours for the communities
+	"graph-bg", "graph-line", "graph-text", "graph-text-hi", "graph-accent",
+	"graph-1", "graph-2", "graph-3", "graph-4", "graph-5", "graph-6", "graph-7", "graph-8", "graph-9" }
 
 local function lightBorders(r, g, b) return rgba(r, g, b, .07), rgba(r, g, b, .13), rgba(r, g, b, .24) end
 
@@ -63,6 +67,11 @@ Theme.themes = {
 		["prof-orange"] = hex("#FF9A3D"),
 		["toast-surface"] = hex("#251735"), ["toast-text"] = hex("#F8F2FC"),
 		["toast-accent"] = hex("#FC8C46"), ["toast-on-accent"] = hex("#1A0710"),
+		["graph-bg"] = hex("#1E1E1E"), ["graph-line"] = rgba(255, 255, 255, .13), ["graph-text"] = hex("#A0A0A0"),
+		["graph-text-hi"] = hex("#EDEDED"), ["graph-accent"] = hex("#9B7BF7"),
+		["graph-1"] = hex("#E0676B"), ["graph-2"] = hex("#D4A857"), ["graph-3"] = hex("#A6D46A"), ["graph-4"] = hex("#5CC45F"),
+		["graph-5"] = hex("#55D0AE"), ["graph-6"] = hex("#5AAEDB"), ["graph-7"] = hex("#7D74E6"), ["graph-8"] = hex("#A55DE0"),
+		["graph-9"] = hex("#DB5DA7"),
 	},
 	aurora = {
 		name = "Aurora", dark = false,
@@ -84,6 +93,11 @@ Theme.themes = {
 		["prof-orange"] = hex("#973B00"),
 		["toast-surface"] = hex("#182636"), ["toast-text"] = hex("#F2F7FB"),
 		["toast-accent"] = hex("#FF9A3D"), ["toast-on-accent"] = hex("#1F0E00"),
+		["graph-bg"] = hex("#FAFAFA"), ["graph-line"] = rgba(0, 0, 0, .16), ["graph-text"] = hex("#5C5C5C"),
+		["graph-text-hi"] = hex("#111111"), ["graph-accent"] = hex("#7A55E8"),
+		["graph-1"] = hex("#C9474C"), ["graph-2"] = hex("#A97E22"), ["graph-3"] = hex("#6E9F2E"), ["graph-4"] = hex("#2E9A35"),
+		["graph-5"] = hex("#1E9C7D"), ["graph-6"] = hex("#2A7FB0"), ["graph-7"] = hex("#4A40C4"), ["graph-8"] = hex("#8037C2"),
+		["graph-9"] = hex("#B83A84"),
 	},
 	accord = {
 		name = "Accord", dark = true,
@@ -107,6 +121,11 @@ Theme.themes = {
 		["prof-orange"] = hex("#FF9A3D"),
 		["toast-surface"] = hex("#12373A"), ["toast-text"] = hex("#F1FAF4"),
 		["toast-accent"] = hex("#FF9A3D"), ["toast-on-accent"] = hex("#231000"),
+		["graph-bg"] = hex("#1E1E1E"), ["graph-line"] = rgba(255, 255, 255, .13), ["graph-text"] = hex("#A0A0A0"),
+		["graph-text-hi"] = hex("#EDEDED"), ["graph-accent"] = hex("#9B7BF7"),
+		["graph-1"] = hex("#E0676B"), ["graph-2"] = hex("#D4A857"), ["graph-3"] = hex("#A6D46A"), ["graph-4"] = hex("#5CC45F"),
+		["graph-5"] = hex("#55D0AE"), ["graph-6"] = hex("#5AAEDB"), ["graph-7"] = hex("#7D74E6"), ["graph-8"] = hex("#A55DE0"),
+		["graph-9"] = hex("#DB5DA7"),
 	},
 }
 do
@@ -139,6 +158,8 @@ Theme.STATE = { hover = 0.08, focus = 0.10, pressed = 0.10, dragged = 0.16, disa
 
 -- Series of a chart or a map (the communities of the group map, M6.14): tokens in an order where neighbours differ.
 Theme.SERIES = { "accent", "neon", "ok", "warn", "accent-2", "grad-4", "err", "text-3" }
+-- The communities of the group map's graph (ui-style §9.14): Obsidian's group colours, in its order.
+Theme.GRAPH = { "graph-1", "graph-2", "graph-3", "graph-4", "graph-5", "graph-6", "graph-7", "graph-8", "graph-9" }
 
 -- The colours of the game's own tooltip (GameTooltip is Blizzard's dark frame, not a themed one): white text, grey for a
 -- note, gold for a highlight, from the game's colour objects when they exist. Returns r, g, b.

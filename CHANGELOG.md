@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (Reputation, Groups)
+
+- **The group map is a graph like Obsidian's graph view** (owner, 2026-11-30): a dot per player in its group's colour (Obsidian's palette), bigger with more partners, and a thin grey line for every pair that played an hour or more together. The layout uses Obsidian's forces (centre 0.52, repel 10, link force 1, link distance 250) plus a collision pass, so no two dots touch; it is computed once per social result, always the same picture, and a large guild spreads it over a few frames. The wheel zooms towards the pointer, a drag moves the view, − / + / *Fit* do the same with buttons; the names fade in close up and out far away. The pointer on a dot lights it and its lines in violet, keeps its partners and dims the rest, and a tooltip gives its group and its first partners with the hours; a click opens the member card. The table of the groups stays under it. New graph tokens in the three themes ([ui-style §9.14](docs/specs/ui-style.md)), contrast checked by the tests; `Line` objects in the mock client. **Not checked in the real game** (`CreateLine`, `SetStartPoint`, `SetEndPoint`, `SetThickness` are in the API dump, [verify]).
+
 ### Fixed (sync)
 
 - **A lost record is asked for again.** Two records of one author written in the same second travel in two messages; when one was lost, nobody asked for it, and the player who missed it waited for their own next periodic hello (15–20 minutes). Now whoever hears the author (or the author's account) tell the same time with different contents asks for the records ([SPEC-02 §4](docs/specs/SPEC-02-network-protocol.md#4-sincronizzazione)). Measured in the simulator over four random seeds: 5.6–8.0 KB per login (before 6.0–9.7, limit 8), all in step within 18 minutes after the last login (before up to 30).

@@ -91,28 +91,120 @@ def s_social():
     return rep_frame("social", body, peers=9)
 
 
-@scene("reputation-group-map", "Reputation, Groups (officers): how mixed the guild is, and its communities as circles of players")
+# the graph's tokens of the dark themes (UI/Theme.lua, ui-style.md §9.14: Obsidian's graph view)
+GRAPH_DARK = {"bg": "#1E1E1E", "line": "rgba(255,255,255,.13)", "dim": "rgba(255,255,255,.035)", "text": "#A0A0A0", "text-hi": "#EDEDED",
+              "accent": "#9B7BF7", "series": ["#E0676B", "#D4A857", "#A6D46A", "#5CC45F", "#55D0AE", "#5AAEDB", "#7D74E6", "#A55DE0", "#DB5DA7"]}
+
+
+def graph_layout(nodes, edges):
+    """Data/GroupMap.lua's layout (Obsidian's forces: centre 0.52, repel 10, link 1, distance 250; then the collision pass)."""
+    n = len(nodes)
+    deg = [0] * n
+    for a, b in edges:
+        deg[a] += 1
+        deg[b] += 1
+    r = [6 + 5 * math.sqrt(d) for d in deg]
+    gold = math.pi * (3 - math.sqrt(5))
+    x = [10 * math.sqrt(0.5 + i) * math.cos(i * gold) for i in range(n)]
+    y = [10 * math.sqrt(0.5 + i) * math.sin(i * gold) for i in range(n)]
+    vx, vy = [0.0] * n, [0.0] * n
+    links = [(a, b, 1 / min(deg[a], deg[b]), deg[a] / (deg[a] + deg[b])) for a, b in edges]
+    alpha, decay = 1.0, 1 - 0.001 ** (1 / 300)
+    for _ in range(300):
+        alpha -= alpha * decay
+        for a, b, k, bias in links:
+            dx, dy = x[b] + vx[b] - x[a] - vx[a], y[b] + vy[b] - y[a] - vy[a]
+            d = max(1e-6, math.hypot(dx, dy))
+            f = (d - 250) / d * alpha * k
+            dx, dy = dx * f, dy * f
+            vx[b] -= dx * bias; vy[b] -= dy * bias; vx[a] += dx * (1 - bias); vy[a] += dy * (1 - bias)
+        rep = -10 * 300 * alpha
+        for i in range(n - 1):
+            for j in range(i + 1, n):
+                dx, dy = x[j] - x[i], y[j] - y[i]
+                f = rep / max(25, dx * dx + dy * dy)
+                vx[i] += dx * f; vy[i] += dy * f; vx[j] -= dx * f; vy[j] -= dy * f
+        c = 0.52 * 0.12 * alpha
+        for i in range(n):
+            vx[i] = (vx[i] - x[i] * c) * 0.6
+            vy[i] = (vy[i] - y[i] * c * 1.6) * 0.6
+            x[i] += vx[i]; y[i] += vy[i]
+    for _ in range(60):
+        moved = False
+        for i in range(n - 1):
+            for j in range(i + 1, n):
+                dx, dy = x[j] - x[i], y[j] - y[i]
+                d = max(1e-6, math.hypot(dx, dy))
+                need = r[i] + r[j] + 8
+                if d < need:
+                    p = (need - d) / d / 2
+                    x[i] -= dx * p; y[i] -= dy * p; x[j] += dx * p; y[j] += dy * p
+                    moved = True
+        if not moved:
+            break
+    return x, y, r, deg
+
+
+@scene("reputation-group-map", "Reputation, Groups (officers): how mixed the guild is, its players as a graph (the pointer on one), and the table of the groups")
 def s_groups():
-    groups = [(210, 120, 62, "var(--accent)", 9), (520, 105, 48, "var(--neon)", 7), (360, 190, 34, "var(--ok)", 5), (630, 200, 36, "var(--warn)", 5)]
-    dots, links = "", ""
-    centers = []
-    for gx, gy, rad, col, n in groups:
-        centers.append((gx, gy))
-        for k in range(n):
-            a = 2 * math.pi * k / n
-            r = rad * (0.45 + 0.4 * ((k * 7) % 5) / 5)
-            dots += f'<circle cx="{gx + r * math.cos(a):.1f}" cy="{gy + r * math.sin(a):.1f}" r="5" fill="{col}" stroke="#000" stroke-opacity=".4"/>'
-        dots += f'<circle cx="{gx}" cy="{gy}" r="{rad + 10}" fill="{col}" fill-opacity=".08" stroke="{col}" stroke-opacity=".55" stroke-dasharray="3 4"/>'
-    for (a, b) in ((0, 1), (0, 2), (1, 3), (2, 3), (1, 2)):
-        links += f'<line x1="{centers[a][0]}" y1="{centers[a][1]}" x2="{centers[b][0]}" y2="{centers[b][1]}" stroke="var(--border-strong)" stroke-width="2"/>'
-    canvas = f'<svg width="100%" height="256" viewBox="0 0 800 256" style="background:var(--surface-2);border-radius:12px;display:block">{links}{dots}</svg>'
-    lines = [(T("MAP_MIXING_MEDIUM", 0.41), "head"), (T("MAP_SUMMARY", 26, 4, T("SOC_HOURS", 211.3)), "muted"),
-             (T("MAP_GROUP", 1, 9, "Aldric, Brynn, Dunstan, Lyra, Fenwick, Cora" + T("MAP_MORE", 3)), ""), (T("MAP_GROUP_TIME", T("SOC_HOURS", 74.5), T("SOC_HOURS", 21.1)), "muted"),
-             (T("MAP_GROUP", 2, 7, "Hollis, Ulric, Wren, Zephyr, Orrin, Quill" + T("MAP_MORE", 1)), ""), (T("MAP_GROUP_TIME", T("SOC_HOURS", 38.0), T("SOC_HOURS", 17.2)), "muted"),
-             (T("MAP_GROUP", 3, 5, "Elowen, Garrick, Isolde, Sable, Vesper"), ""), (T("MAP_GROUP_TIME", T("SOC_HOURS", 12.6), T("SOC_HOURS", 9.8)), "muted"),
-             (T("MAP_GROUP", 4, 5, "Joren, Kestrel, Maren, Nyx, Rowan"), ""), (T("MAP_GROUP_TIME", T("SOC_HOURS", 9.1), T("SOC_HOURS", 14.0)), "muted")]
-    rows = "".join(f'<div class="{"gold" if k == "head" else "muted" if k == "muted" else ""} {"small" if k == "muted" else ""}" style="height:20px;line-height:20px;{"font-weight:600;font-size:14px;" if k == "head" else ""}">{esc(t)}</div>' for t, k in lines)
-    body = f"{canvas}<div style=margin-top:12px>{rows}</div>"
+    groups = [["Aldric", "Brynn", "Dunstan", "Lyra", "Fenwick", "Cora", "Tamsin", "Bram", "Ilsa"], ["Hollis", "Ulric", "Wren", "Zephyr", "Orrin", "Quill", "Pell"],
+              ["Elowen", "Garrick", "Isolde", "Sable", "Vesper"], ["Joren", "Kestrel", "Maren", "Nyx", "Rowan"]]
+    names = [n for g in groups for n in g]
+    comm = {n: i for i, g in enumerate(groups) for n in g}
+    idx = {n: i for i, n in enumerate(names)}
+    pairs = set()
+    for g in groups:
+        for k, n in enumerate(g[1:], 1):
+            pairs.add((g[0], n))
+            if k % 2 == 0:
+                pairs.add((g[k - 1], n))
+        if len(g) > 6:
+            pairs.add((g[1], g[4])); pairs.add((g[1], g[5])); pairs.add((g[1], g[6]))
+    pairs |= {("Aldric", "Hollis"), ("Brynn", "Elowen"), ("Ulric", "Joren"), ("Garrick", "Maren"), ("Dunstan", "Wren")}
+    edges = sorted((min(idx[a], idx[b]), max(idx[a], idx[b])) for a, b in pairs)
+    x, y, r, deg = graph_layout(names, edges)
+    W, Hh, pad = 860, 300, 24
+    x0, x1 = min(x[i] - r[i] for i in range(len(x))), max(x[i] + r[i] for i in range(len(x)))
+    y0, y1 = min(y[i] - r[i] for i in range(len(y))), max(y[i] + r[i] for i in range(len(y)))
+    sc = min((W - 2 * pad) / (x1 - x0), (Hh - 2 * pad) / (y1 - y0))
+    sx = [W / 2 + (v - (x0 + x1) / 2) * sc for v in x]
+    sy = [Hh / 2 + (v - (y0 + y1) / 2) * sc for v in y]
+    gd = GRAPH_DARK
+    hov = idx["Aldric"]
+    near = {hov} | {b if a == hov else a for a, b in edges if hov in (a, b)}
+    svg = ""
+    for a, b in edges:
+        on = hov in (a, b)
+        svg += f'<line x1="{sx[a]:.1f}" y1="{sy[a]:.1f}" x2="{sx[b]:.1f}" y2="{sy[b]:.1f}" stroke="{gd["accent"] if on else gd["dim"]}" stroke-width="{1.5 if on else 1}"/>'
+    for i, n in enumerate(names):
+        col = gd["accent"] if i == hov else gd["series"][comm[n]]
+        svg += f'<circle cx="{sx[i]:.1f}" cy="{sy[i]:.1f}" r="{max(1.2, r[i] * sc):.1f}" fill="{col}" opacity="{1 if i in near else 0.15}"/>'
+    svg += (f'<text x="{sx[hov]:.1f}" y="{sy[hov] + r[hov] * sc + 15:.1f}" text-anchor="middle" fill="{gd["text-hi"]}" '
+            f'style="font:500 13px var(--body)">Aldric</text>')
+    partners = sorted([b if a == hov else a for a, b in edges if hov in (a, b)], key=lambda j: -deg[j])[:5]
+    tip_lines = [T("MAP_NODE", 1, deg[hov], T("SOC_HOURS", 61.5))] + [
+        (T("MAP_PARTNER_OTHER", names[j], comm[names[j]] + 1, T("SOC_HOURS", 14.5 - k)) if comm[names[j]] != 0 else T("MAP_PARTNER", names[j], T("SOC_HOURS", 14.5 - k)))
+        for k, j in enumerate(partners)]
+    left = sx[hov] < W / 2
+    tip = (f'<div style="position:absolute;top:8px;{"right" if left else "left"}:8px;background:var(--surface-3);border-radius:12px;padding:12px 16px;'
+           f'box-shadow:0 6px 18px rgba(0,0,0,.45);font-size:12px;min-width:200px"><div style="color:var(--accent-text);font-weight:500;margin-bottom:6px">Aldric</div>'
+           + "".join(f'<div style="color:var(--text-1);line-height:18px">{esc(t)}</div>' for t in tip_lines) + "</div>")
+    ctrl = (f'<div style="position:absolute;right:10px;bottom:8px;display:flex;gap:6px;align-items:center;color:{gd["text-hi"]}">'
+            f'{symbol("remove", False)}{symbol("add", False)}<span style="color:var(--accent-text);font:500 13px var(--body);margin-left:6px">{esc(T("MAP_FIT"))}</span></div>'
+            f'<div style="position:absolute;left:12px;bottom:10px;color:{gd["text"]};font-size:11px">{esc(T("MAP_HINT"))}</div>')
+    canvas = (f'<div style="position:relative;height:{Hh}px;background:{gd["bg"]};border-radius:12px;overflow:hidden">'
+              f'<svg width="100%" height="{Hh}" viewBox="0 0 {W} {Hh}" preserveAspectRatio="xMidYMid meet" style="display:block">{svg}</svg>{tip}{ctrl}</div>')
+    lines = [(T("MAP_MIXING_MEDIUM", 0.41), "head"), (T("MAP_SUMMARY", 26, 4, T("SOC_HOURS", 211.3)), "muted")]
+    rows = "".join(f'<div class="{"gold" if k == "head" else "muted"} {"small" if k == "muted" else ""}" style="height:20px;line-height:20px;{"font-weight:600;font-size:14px;" if k == "head" else ""}">{esc(t)}</div>' for t, k in lines)
+    table_rows = [(1, 9, "Aldric, Brynn, Dunstan, Lyra, Fenwick, Cora" + T("MAP_MORE", 3), 74.5, 21.1), (2, 7, "Hollis, Ulric, Wren, Zephyr, Orrin, Quill" + T("MAP_MORE", 1), 38.0, 17.2),
+                  (3, 5, "Elowen, Garrick, Isolde, Sable, Vesper", 12.6, 9.8), (4, 5, "Joren, Kestrel, Maren, Nyx, Rowan", 9.1, 14.0)]
+    head = (f'<th style="text-align:right;width:40px">#</th><th style="text-align:right;width:80px">{esc(T("MAP_COL_PLAYERS"))}</th><th style="text-align:left">{esc(T("MAP_COL_WHO"))}</th>'
+            f'<th style="text-align:right;width:140px">{esc(T("MAP_COL_INSIDE"))}</th><th style="text-align:right;width:120px">{esc(T("MAP_COL_OUTSIDE"))}</th>')
+    trs = "".join(f'<tr><td class="mono" style="text-align:right;color:{gd["series"][n - 1]}">{n}</td><td class="mono" style="text-align:right">{size}</td><td>{esc(who)}</td>'
+                  f'<td class="mono" style="text-align:right">{esc(T("SOC_HOURS", ins))}</td><td class="mono" style="text-align:right">{esc(T("SOC_HOURS", out))}</td></tr>'
+                  for n, size, who, ins, out in table_rows)
+    body = (f'{canvas}<div style="margin-top:10px">{rows}</div>'
+            f'<table class="tbl" style="margin-top:6px"><thead><tr class="small muted">{head}</tr></thead><tbody>{trs}</tbody></table>')
     return rep_frame("groups", body, peers=9)
 
 

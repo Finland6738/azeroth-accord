@@ -898,6 +898,30 @@ Con una colonna larga 520 la finestra restava vuota per più di metà. Le quattr
 
 Non provato nel client vero.
 
+### 9.14 Il grafo dei gruppi (proprietario, 2026-11-30)
+
+La mappa dei gruppi (Reputazione → *Gruppi*, [SPEC-07 §3.3](SPEC-07-reputation-social.md#33-mappa-dei-gruppi)) è un grafo
+**come la vista grafo di Obsidian**: tela grafite, linee grigie sottili tutte uguali, punti nei colori dei gruppi di
+Obsidian, il viola sul punto sotto il puntatore. Ha token propri, in tutti e tre i temi (i due scuri uguali):
+
+| Token | Nebula, Accord | Aurora | Uso |
+|---|---|---|---|
+| `graph-bg` | `#1E1E1E` | `#FAFAFA` | la tela |
+| `graph-line` | bianco al 13 % | nero al 16 % | le linee (al 27 % di sé sotto un passaggio del mouse altrove) |
+| `graph-text` | `#A0A0A0` | `#5C5C5C` | i nomi, il suggerimento in basso |
+| `graph-text-hi` | `#EDEDED` | `#111111` | il nome sotto il puntatore, i pulsanti − / + |
+| `graph-accent` | `#9B7BF7` | `#7A55E8` | il punto sotto il puntatore e le sue linee |
+| `graph-1` … `graph-9` | rosso, oro, lime, verde, acqua, azzurro, indaco, viola, rosa | gli stessi più scuri | i gruppi (`Theme.GRAPH`), anche il numero nella tabella |
+
+- **Contrasto** (provato da `test_theme`): punti e viola almeno 3:1 sulla tela (WCAG 1.4.11), nomi almeno 4,5:1.
+- **Accessibilità**: il colore non è l'unico segno del gruppo (il tooltip e la tabella dicono il numero); la tabella
+  sotto il grafo ha gli stessi dati in forma ordinabile; i pulsanti di zoom hanno un tooltip; l'area di un punto è
+  almeno 12 punti anche quando il punto è più piccolo.
+- **Costo**: la disposizione si calcola solo quando cambiano i dati; uno zoom riposiziona i punti una volta, un
+  trascinamento sposta un solo riquadro, un passaggio del mouse ricolora una volta; nessun calcolo in `OnUpdate`.
+
+Non provato nel client vero.
+
 ### 9.7 Cosa non si prende da M3
 
 - I **colori dinamici** e la palette di base di M3: valgono i tre temi di §4.

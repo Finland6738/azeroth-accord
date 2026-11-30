@@ -1,5 +1,6 @@
 -- The group map (M4.6; SPEC-07 SOC-10..SOC-12, SPEC-10 Q3): weighted label propagation, modularity and its reading, the
--- communities with minutes inside and outside, the circle layout, and the Groups mode of the Reputation view for officers.
+-- communities with minutes inside and outside, the graph and its force layout (owner 2026-11-30: Obsidian's graph view),
+-- and the Groups mode of the Reputation view for officers.
 local function A() return AzerothAccord end
 local function G() return AzerothAccord.GroupMap end
 local function V() return AzerothAccord.GroupMapView end
@@ -108,18 +109,91 @@ describe("communities and modularity", function()
 	end)
 end)
 
-describe("the layout", function()
-	it("puts each community on its own circle inside the box, larger for more players", function()
-		local m = G().Build(graph({ { "a", "b", 10 }, { "b", "c", 10 }, { "a", "c", 10 }, { "a", "d", 10 }, { "x", "y", 5 } }))
-		local lay = G().Layout(m.communities, 400, 200)
-		eq(#lay.circles, 2)
-		truthy(lay.circles[1].r > lay.circles[2].r)
-		for key, p in pairs(lay.points) do
-			truthy(p.x >= 0 and p.x <= 400 and p.y >= 0 and p.y <= 200, key)
+describe("the graph and its layout", function()
+	-- three hubs with their circles of partners, a bridge between two of them, a pair under an hour
+	local function star()
+		local edges = {}
+		for h, hub in ipairs({ "H1", "H2", "H3" }) do
+			for i = 1, 6 do edges[#edges + 1] = { hub, hub .. "p" .. i, 120 + i * 10 } end
 		end
-		local single = G().Layout({ { id = "z", members = { "z" } } }, 100, 100)
-		eq(single.circles[1].r, 0)
-		deepEq(G().Layout({}, 100, 100).circles, {})
+		edges[#edges + 1] = { "H1", "H2", 90 }
+		edges[#edges + 1] = { "x", "y", 30 }
+		return graph(edges)
+	end
+
+	it("has a node per account and an edge per pair of an hour or more, the hubs bigger", function()
+		local g0 = star()
+		local m = G().Build(g0)
+		local g = G().Graph(g0, m.communities)
+		eq(#g.nodes, 23)
+		eq(#g.edges, 19, "the 30-minute pair has no line")
+		local hub, leaf, loose = g.nodes[g.index.H1], g.nodes[g.index.H1p1], g.nodes[g.index.x]
+		eq(hub.degree, 7); eq(leaf.degree, 1); eq(loose.degree, 0)
+		truthy(hub.r > leaf.r and leaf.r > loose.r)
+		eq(hub.minutes, 120 + 130 + 140 + 150 + 160 + 170 + 180 - 120 + 90)
+		for _, e in ipairs(g.edges) do truthy(e.a < e.b and e.minutes >= 60) end
+		local p = G().Partners(g, g.index.H1)
+		eq(#p, 7)
+		eq(g.nodes[p[1].node].key, "H1p6", "the strongest partner first")
+	end)
+
+	it("lays the graph out the same way every time, with no two dots touching", function()
+		local m = G().Build(star())
+		local a = G().ForceLayout(G().Graph(m.graph, m.communities))
+		local b = G().ForceLayout(G().Graph(m.graph, m.communities))
+		truthy(a.done)
+		deepEq(a.x, b.x); deepEq(a.y, b.y)
+		local nodes = a.g.nodes
+		for i = 1, #nodes - 1 do
+			for j = i + 1, #nodes do
+				local d = math.sqrt((a.x[i] - a.x[j]) ^ 2 + (a.y[i] - a.y[j]) ^ 2)
+				truthy(d >= nodes[i].r + nodes[j].r, ("%s and %s overlap"):format(nodes[i].key, nodes[j].key))
+			end
+		end
+		for i in ipairs(nodes) do
+			truthy(a.x[i] - nodes[i].r >= a.bounds[1] - 1e-9 and a.x[i] + nodes[i].r <= a.bounds[3] + 1e-9)
+			truthy(a.y[i] - nodes[i].r >= a.bounds[2] - 1e-9 and a.y[i] + nodes[i].r <= a.bounds[4] + 1e-9)
+		end
+		-- a hub's partners are nearer to it than to another hub
+		local function dist(k1, k2)
+			local i, j = a.g.index[k1], a.g.index[k2]
+			return math.sqrt((a.x[i] - a.x[j]) ^ 2 + (a.y[i] - a.y[j]) ^ 2)
+		end
+		truthy(dist("H3", "H3p1") < dist("H3p1", "H1"))
+	end)
+
+	it("runs in steps: a few at a time reach the same picture", function()
+		local m = G().Build(star())
+		local whole = G().ForceLayout(G().Graph(m.graph, m.communities))
+		local s = G().NewLayout(G().Graph(m.graph, m.communities))
+		local calls = 0
+		repeat calls = calls + 1 until G().StepLayout(s, 7)
+		truthy(calls > 10)
+		deepEq(s.x, whole.x)
+		deepEq(s.bounds, whole.bounds)
+	end)
+
+	it("an empty graph is done at once", function()
+		local s = G().ForceLayout(G().Graph({}, {}))
+		truthy(s.done)
+		deepEq(s.bounds, { 0, 0, 0, 0 })
+	end)
+
+	it("200 accounts: the layout in a few seconds offline (the client spreads it over frames)", function()
+		local edges = {}
+		for i = 1, 200 do
+			for k = 1, 6 do
+				local j = (i * 7 + k * 31) % 200 + 1
+				if j ~= i then edges[#edges + 1] = { ("P%03d"):format(i), ("P%03d"):format(j), (i + k) % 90 + 50 } end
+			end
+		end
+		local m = G().Build(graph(edges))
+		local t0 = Mock.RealClock()
+		local s = G().ForceLayout(G().Graph(m.graph, m.communities))
+		local ms = (Mock.RealClock() - t0) * 1000
+		T.log(("graph layout of 200 accounts: %d edges, %d collision rounds, %.0f ms offline"):format(#s.g.edges, s.round, ms))
+		truthy(s.done)
+		truthy(ms < 20000)
 	end)
 end)
 
@@ -152,16 +226,77 @@ describe("the Groups mode", function()
 			eq(lines[4].text, "Group 2 (2): Dan, Eve")
 		end)
 
-		it("draws one dot per player with the name on hover; a click opens the card", function()
+		local function open()
 			data()
 			Mock.Slash("/accord reputation")
 			truthy(A().ReputationView:SetMode("groups"))
+			return V().frame.canvas
+		end
+		local function nodeOf(canvas, key)
+			for _, b in ipairs(canvas.nodes) do if b:IsShown() and b.key == key then return b end end
+		end
+
+		it("draws a dot per player and a line per pair of an hour or more; a click opens the card", function()
+			local canvas = open()
 			eq(V().dotsShown, 5)
-			local dot
-			for _, d in ipairs(V().frame.canvas.dots) do if d:IsShown() and d.key == DAN then dot = d end end
-			eq(dot.name, "Dan")
-			dot:Click()
+			eq(V().linesShown, 4, "Cat and Dan played 10 minutes: no line")
+			local dan = nodeOf(canvas, DAN)
+			eq(dan.name, "Dan")
+			eq(dan.label:GetText(), "Dan")
+			local line = canvas.lines[1]
+			eq(line:GetThickness(), 1)
+			local _, from = line:GetStartPoint()
+			local _, to = line:GetEndPoint()
+			truthy(from._type == "Button" and to._type == "Button", "a line hangs on two dots")
+			dan:Click()
 			eq(A().MemberCard.entry.guid, DAN)
+		end)
+
+		it("the pointer on a dot: it and its partners stay, the rest dims, a tooltip names the partners", function()
+			local canvas = open()
+			local bob = nodeOf(canvas, BOB)
+			Mock.RunScript(bob, "OnEnter")
+			eq(V().hover, bob.index)
+			eq(nodeOf(canvas, EVE).dot:GetAlpha(), V().DIM)
+			eq(nodeOf(canvas, CAT).dot:GetAlpha(), 1)
+			local lit = 0
+			for k = 1, V().linesShown do if canvas.lines[k]:GetThickness() > 1 then lit = lit + 1 end end
+			eq(lit, 2, "Bob's two lines are lit")
+			local tip = A().Widgets.Tooltip.Lines()
+			eq(tip[1], "Bob")
+			eq(tip[2], "Group 1 · 2 partners · 10.0 h in all")
+			eq(#tip, 4)
+			Mock.RunScript(bob, "OnLeave")
+			isNil(V().hover)
+			eq(nodeOf(canvas, EVE).dot:GetAlpha(), 1)
+			falsy(A().Widgets.Tooltip.IsShown())
+		end)
+
+		it("zooms towards a point and back to the whole graph; the names come with the zoom", function()
+			local canvas = open()
+			local fit = V().view.fit
+			eq(V().view.scale, fit)
+			falsy(nodeOf(canvas, DAN).label:IsShown(), "far away: no names")
+			Mock.RunScript(canvas, "OnMouseWheel", 1)
+			near(V().view.scale, fit * V().ZOOM_STEP, 1e-9)
+			for _ = 1, 20 do Mock.RunScript(canvas, "OnMouseWheel", 1) end
+			near(V().view.scale, fit * V().ZOOM_MAX, 1e-9, "the zoom stops at its limit")
+			truthy(nodeOf(canvas, DAN).label:IsShown(), "close up: the names")
+			canvas.fitButton:Click()
+			eq(V().view.scale, fit)
+			canvas.zoomOut:Click(); canvas.zoomOut:Click(); canvas.zoomOut:Click()
+			near(V().view.scale, fit * V().ZOOM_MIN, 1e-9)
+			eq(V().Fade(1), 0); eq(V().Fade(2), 1)
+		end)
+
+		it("a drag moves the view by the pointer's way", function()
+			local canvas = open()
+			local x, y = V().view.x, V().view.y
+			Mock.RunScript(canvas, "OnMouseDown", "LeftButton")
+			V().Pan(V(), x + 30, y - 12)
+			Mock.RunScript(canvas, "OnMouseUp", "LeftButton")
+			eq(V().view.x, x + 30); eq(V().view.y, y - 12)
+			isNil(V().drag)
 		end)
 
 		it("is built once per social result", function()

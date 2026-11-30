@@ -88,6 +88,21 @@ end)
 describe("contrast", function()
 	local surfaces = { "bg", "surface-1", "surface-2", "surface-3", "raised" }
 
+	it("the group graph reads on its canvas: dots and the hover violet 3:1, names 4.5:1, in every theme (ui-style §9.14)", function()
+		for id in pairs(Th().themes) do
+			local bg = color(id, "graph-bg")
+			for _, token in ipairs(Th().GRAPH) do
+				local ratio = contrast(color(id, token), bg)
+				truthy(ratio >= 3, ("%s %s on graph-bg = %.2f"):format(id, token, ratio))
+			end
+			truthy(contrast(color(id, "graph-accent"), bg) >= 3, id .. " graph-accent")
+			for _, text in ipairs({ "graph-text", "graph-text-hi" }) do
+				local ratio = contrast(color(id, text), bg)
+				truthy(ratio >= 4.5, ("%s %s on graph-bg = %.2f"):format(id, text, ratio))
+			end
+		end
+	end)
+
 	it("the outline of a control reaches 3:1 on the surfaces it lies on, in every theme (usability pass)", function()
 		for id in pairs(Th().themes) do
 			for _, s in ipairs({ "bg", "surface-1", "surface-2", "surface-3" }) do
