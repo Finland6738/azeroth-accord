@@ -56,7 +56,7 @@ local function build()
 	edit:HookScript("OnEditFocusGained", function(self) self:HighlightText() end)
 	edit:SetScript("OnEscapePressed", function(self) self:ClearFocus() Box:Hide() end)
 
-	f.selectAll = Widgets.Button(card, { text = L["DIAG_SELECT"], style = "outlined", onClick = function() Box:SelectAll() end })
+	f.selectAll = Widgets.Button(card, { icon = ns.Assets.ActionIcon("DIAG_SELECT"), text = L["DIAG_SELECT"], style = "outlined", onClick = function() Box:SelectAll() end })
 	f.selectAll:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 24, 24)
 	f.size = Widgets.Text(card, "MonoSmall", "text-3", "CENTER")
 	f.size:SetPoint("BOTTOM", card, "BOTTOM", 0, 38)

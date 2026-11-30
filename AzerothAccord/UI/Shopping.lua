@@ -211,7 +211,7 @@ function View:AttachAuction()
 	if self.auctionButton then return self.auctionButton end
 	local host = ns.Compat.Resolve("AuctionHouseFrame") or ns.Compat.Resolve("AuctionFrame")
 	if type(host) ~= "table" or type(host.GetObjectType) ~= "function" then return nil end
-	local b = Widgets.Button(host, { text = L["SHOP_SCAN"], style = "tonal", dense = true, width = 160,
+	local b = Widgets.Button(host, { icon = ns.Assets.ActionIcon("SHOP_SCAN"), text = L["SHOP_SCAN"], style = "tonal", dense = true, width = 160,
 		onClick = function() View:Scan() end })
 	b:SetPoint("TOPRIGHT", host, "TOPRIGHT", -32, -30)
 	Widgets.Tooltip.Attach(b, function() return View.ScanTip() end, "BOTTOM")
@@ -288,7 +288,7 @@ function View:BuildGuildDialog()
 	d.body:SetPoint("BOTTOMRIGHT", d.card, "BOTTOMRIGHT", -Widgets.DIALOG.pad, 64)
 	d.body:SetJustifyV("TOP")
 	d.cancel = Widgets.Button(d.card, { text = L["SHOP_CANCEL"], style = "text", dense = true, onClick = function() d:Close() end })
-	d.ok = Widgets.Button(d.card, { text = L["SHOP_ASK_GUILD"], style = "filled", dense = true, width = 140,
+	d.ok = Widgets.Button(d.card, { icon = ns.Assets.ActionIcon("SHOP_ASK_GUILD"), text = L["SHOP_ASK_GUILD"], style = "filled", dense = true, width = 140,
 		onClick = function() View:ConfirmGuild() end })
 	d:SetActions({ d.cancel, d.ok })
 	self.guildDialog = d
@@ -539,15 +539,15 @@ function View:Build(f)
 	f.mats:SetPoint("TOPLEFT", f, "TOPLEFT", 0, y - 44)
 	f.mats:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 52)
 	-- the footer
-	f.askGuild = Widgets.Button(f, { text = L["SHOP_ASK_GUILD"], style = "tonal", dense = true, width = 140,
+	f.askGuild = Widgets.Button(f, { icon = ns.Assets.ActionIcon("SHOP_ASK_GUILD"), text = L["SHOP_ASK_GUILD"], style = "tonal", dense = true, width = 140,
 		onClick = function() View:AskGuild() end })
 	f.askGuild:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 8)
 	Widgets.Tooltip.Attach(f.askGuild, { L["SHOP_ASK_GUILD"], L["SHOP_ASK_GUILD_TIP"] }, "TOP")
-	f.askBank = Widgets.Button(f, { text = L["SHOP_ASK_BANK"], style = "tonal", dense = true, width = 140,
+	f.askBank = Widgets.Button(f, { icon = ns.Assets.ActionIcon("SHOP_ASK_BANK"), text = L["SHOP_ASK_BANK"], style = "tonal", dense = true, width = 140,
 		onClick = function() View:BankList() end })
 	f.askBank:SetPoint("RIGHT", f.askGuild, "LEFT", -8, 0)
 	Widgets.Tooltip.Attach(f.askBank, { L["SHOP_ASK_BANK"], L["SHOP_ASK_BANK_TIP"] }, "TOP")
-	f.scan = Widgets.Button(f, { text = L["SHOP_SCAN"], style = "tonal", dense = true, width = 160,
+	f.scan = Widgets.Button(f, { icon = ns.Assets.ActionIcon("SHOP_SCAN"), text = L["SHOP_SCAN"], style = "tonal", dense = true, width = 160,
 		onClick = function() View:Scan() end })
 	f.scan:SetPoint("RIGHT", f.askBank, "LEFT", -8, 0)
 	Widgets.Tooltip.Attach(f.scan, function() return View.ScanTip() end, "TOP")

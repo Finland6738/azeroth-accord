@@ -211,7 +211,7 @@ end
 -- The frame
 ---------------------------------------------------------------------------------------------------------------------
 local function button(w, key, onClick, style)
-	return Widgets.Button(w, { text = L[key], style = style or "tonal", height = Page.BUTTON_HEIGHT, onClick = onClick })
+	return Widgets.Button(w, { icon = ns.Assets.ActionIcon(key), text = L[key], style = style or "tonal", height = Page.BUTTON_HEIGHT, onClick = onClick })
 end
 
 -- A read-only copy box: selects its text on focus and puts it back when the player types in it.

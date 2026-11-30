@@ -621,7 +621,7 @@ function View:Build(f)
 	-- the open step
 	f.stepTitle = Widgets.Text(f, "BodyMedium", "text-1", "LEFT")
 	f.stepTitle:SetWordWrap(false)
-	f.add = Widgets.Button(f, { text = L["LVL_ADD_STEP"], style = "tonal", dense = true, width = 230,
+	f.add = Widgets.Button(f, { icon = ns.Assets.ActionIcon("LVL_ADD_STEP"), text = L["LVL_ADD_STEP"], style = "tonal", dense = true, width = 230,
 		onClick = function() View:AddStep() end })
 	Widgets.Tooltip.Attach(f.add, { L["LVL_ADD_STEP"], L["LVL_ADD_TIP"] }, "TOP")
 	f.other = Widgets.Button(f, { text = L["LVL_OTHER"]:format(0), style = "text", dense = true, width = 170,
@@ -630,7 +630,7 @@ function View:Build(f)
 	f.mats = Widgets.DataTable(f, materialColumns(), { rowHeight = View.ROW_HEIGHT, pool = View.MATS_MAX, maxPool = 20,
 		emptyText = L["LVL_NO_MATERIALS"], rowSetup = materialSetup, rowUpdate = materialUpdate, memory = "levelling.materials" })
 	-- the footer
-	f.addAll = Widgets.Button(f, { text = L["LVL_ADD_ROUTE"], style = "tonal", dense = true, width = 250,
+	f.addAll = Widgets.Button(f, { icon = ns.Assets.ActionIcon("LVL_ADD_ROUTE"), text = L["LVL_ADD_ROUTE"], style = "tonal", dense = true, width = 250,
 		onClick = function() View:AddRoute() end })
 	f.addAll:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 8)
 	Widgets.Tooltip.Attach(f.addAll, { L["LVL_ADD_ROUTE"], L["LVL_ADD_TIP"] }, "TOP")

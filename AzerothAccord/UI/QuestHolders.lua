@@ -166,11 +166,11 @@ function Panel:Build(parent)
 	f:EnableMouse(true)
 	f:EnableMouseWheel(true)
 	-- on a narrow panel, the Back button takes the place of the close button
-	f.back = Widgets.Button(f, { text = L["CARD_BACK"], style = "text", dense = true, onClick = function() Panel:Close() end })
+	f.back = Widgets.Button(f, { icon = ns.Assets.ActionIcon("CARD_BACK"), text = L["CARD_BACK"], style = "text", dense = true, onClick = function() Panel:Close() end })
 	f.content = CreateFrame("Frame", nil, f)
 	if f.content.SetClipsChildren then f.content:SetClipsChildren(true) end
 	f.rows = {}
-	f.find = Widgets.Button(f, { text = L["QUESTS_FIND_GROUP"], style = "tonal", dense = true,
+	f.find = Widgets.Button(f, { icon = ns.Assets.ActionIcon("QUESTS_FIND_GROUP"), text = L["QUESTS_FIND_GROUP"], style = "tonal", dense = true,
 		onClick = function() Panel:FindGroup() end })
 	f.message = Theme.NewText(f, "Small", "text-3")
 	f.message:SetJustifyH("LEFT")
@@ -205,7 +205,7 @@ local function characterRow(f, i)
 	r.prov = Widgets.Provenance(r)
 	r.invite = Widgets.Button(r, { text = L["NEW_INVITE"], style = "tonal", height = Widgets.HEIGHT.small,
 		width = Panel.INVITE_WIDTH, icon = "person_check", onClick = function() Panel:Invite(r.guid) end })
-	r.whisper = Widgets.Button(r, { text = L["NEW_WHISPER"], style = "text", height = Widgets.HEIGHT.small,
+	r.whisper = Widgets.Button(r, { icon = ns.Assets.ActionIcon("NEW_WHISPER"), text = L["NEW_WHISPER"], style = "text", height = Widgets.HEIGHT.small,
 		width = Panel.BUTTON_WIDTH, onClick = function() Panel:Whisper(r.guid) end })
 	f.rows[i] = r
 	return r

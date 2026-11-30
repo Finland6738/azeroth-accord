@@ -193,7 +193,7 @@ local function buildAbsenceDialog()
 		onEnter = function() View:SaveAbsence() end })
 	d.field:SetPoint("TOPLEFT", card, "TOPLEFT", 24, -112)
 	d.status = dialogText(card, "Small", "text-2", d.field, 10, w - 48)
-	d.save = Widgets.Button(card, { text = L["ABS_SAVE"], style = "filled", onClick = function() View:SaveAbsence() end })
+	d.save = Widgets.Button(card, { icon = ns.Assets.ActionIcon("ABS_SAVE"), text = L["ABS_SAVE"], style = "filled", onClick = function() View:SaveAbsence() end })
 	d.clear = Widgets.Button(card, { text = L["ABS_CLEAR_OFFICER"], style = "outlined", onClick = function() View:SaveAbsence(0) end })
 	d.close = Widgets.Button(card, { text = L["COPY_CLOSE"], style = "text", onClick = function() d:Close() end })
 	d:SetActions({ d.close, d.clear, d.save })
@@ -248,8 +248,8 @@ local function buildTiersDialog()
 		d.fields[i] = field
 	end
 	d.status = dialogText(card, "Small", "text-2", nil, 168, w - 48)
-	d.save = Widgets.Button(card, { text = L["ABS_SAVE"], style = "filled", onClick = function() View:SaveTiers() end })
-	d.reset = Widgets.Button(card, { text = L["TIERS_RESET"], style = "outlined", onClick = function() View:SaveTiers(true) end })
+	d.save = Widgets.Button(card, { icon = ns.Assets.ActionIcon("ABS_SAVE"), text = L["ABS_SAVE"], style = "filled", onClick = function() View:SaveTiers() end })
+	d.reset = Widgets.Button(card, { icon = ns.Assets.ActionIcon("TIERS_RESET"), text = L["TIERS_RESET"], style = "outlined", onClick = function() View:SaveTiers(true) end })
 	d.close = Widgets.Button(card, { text = L["COPY_CLOSE"], style = "text", onClick = function() d:Close() end })
 	d:SetActions({ d.close, d.reset, d.save })
 	return d
@@ -363,11 +363,11 @@ local function buildInactive(f, self)
 	end)
 	f.tierChips:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
 	f.tierChips:SetWidth(10)
-	f.tiers = Widgets.Button(f, { text = L["INA_TIERS"], style = "outlined", dense = true, onClick = function() self:OpenTiers() end })
+	f.tiers = Widgets.Button(f, { icon = ns.Assets.ActionIcon("INA_TIERS"), text = L["INA_TIERS"], style = "outlined", dense = true, onClick = function() self:OpenTiers() end })
 	f.tiers:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
-	f.review = Widgets.Button(f, { text = L["OPS_REVIEW"], style = "filled", dense = true, onClick = function() self:OpenReview() end })
+	f.review = Widgets.Button(f, { icon = ns.Assets.ActionIcon("OPS_REVIEW"), text = L["OPS_REVIEW"], style = "filled", dense = true, onClick = function() self:OpenReview() end })
 	f.review:SetPoint("RIGHT", f.tiers, "LEFT", -8, 0)
-	f.export = Widgets.Button(f, { text = L["EXPORT_BUTTON"], style = "tonal", dense = true,
+	f.export = Widgets.Button(f, { icon = ns.Assets.ActionIcon("EXPORT_BUTTON"), text = L["EXPORT_BUTTON"], style = "tonal", dense = true,
 		onClick = function() self:OpenExport("inactive") end })
 	-- under the review and the tiers, at the right of the "show" chips
 	f.export:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -View.FILTER_HEIGHT)
@@ -444,7 +444,7 @@ local function buildTimeline(f, self)
 		self:Redraw()
 	end })
 	f.only:SetPoint("LEFT", f.periods, "RIGHT", 16, 0)
-	f.export = Widgets.Button(f, { text = L["EXPORT_BUTTON"], style = "tonal", dense = true,
+	f.export = Widgets.Button(f, { icon = ns.Assets.ActionIcon("EXPORT_BUTTON"), text = L["EXPORT_BUTTON"], style = "tonal", dense = true,
 		onClick = function() self:OpenExport("timeline") end })
 	f.export:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -View.FILTER_HEIGHT)
 	f.table = Widgets.DataTable(f, timelineColumns(), { emptyText = L["TLP_EMPTY"], memory = "officers.timeline",

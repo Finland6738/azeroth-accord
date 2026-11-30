@@ -400,7 +400,7 @@ local function buildForm(f, self)
 		if ask then self.status.form.token = "warn" end
 		self:Redraw()
 	end }), 90, 7)
-	f.update = Widgets.Button(f, { text = L["GRP_UPDATE"], style = "tonal", dense = true, width = 110, onClick = function()
+	f.update = Widgets.Button(f, { icon = ns.Assets.ActionIcon("GRP_UPDATE"), text = L["GRP_UPDATE"], style = "tonal", dense = true, width = 110, onClick = function()
 		say(self, "form", model().Update(formValues(f), f.original))
 		self:Redraw()
 	end })

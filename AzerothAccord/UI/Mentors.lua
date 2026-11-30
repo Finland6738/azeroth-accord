@@ -194,7 +194,7 @@ local function buildDialog()
 	d.status = Widgets.Text(card, "Small", "text-2", "LEFT")
 	d.status:SetPoint("RIGHT", card, "RIGHT", -24, 0)
 	d.status:SetWordWrap(true)
-	d.ok = Widgets.Button(card, { text = L["MEN_SAVE"], style = "filled", onClick = function() View:Save() end })
+	d.ok = Widgets.Button(card, { icon = ns.Assets.ActionIcon("MEN_SAVE"), text = L["MEN_SAVE"], style = "filled", onClick = function() View:Save() end })
 	d.close = Widgets.Button(card, { text = L["COPY_CLOSE"], style = "text", onClick = function() d:Close() end })
 	d:SetActions({ d.close, d.ok })
 	placeChips()
@@ -279,13 +279,13 @@ local function listColumns(f)
 		{ id = "online", title = L["MEN_COL_STATUS"], width = 80, value = function(m) return m.online and 0 or 1 end,
 			text = function(m) return L[m.online and "MEN_ONLINE" or "MEN_OFFLINE"] end,
 			token = function(m) return m.online and "ok" or "text-3" end },
-		{ id = "whisper", title = "", width = 106, sortable = false, text = function() return "" end },
+		{ id = "whisper", title = "", width = 124, sortable = false, text = function() return "" end },
 	}
 end
 
 local function rowSetup(row)
 	row.mark = Widgets.ClassMark(row, 8)
-	row.whisper = Widgets.Button(row, { text = L["NEW_WHISPER"], style = "tonal", width = 90, height = Widgets.HEIGHT.small,
+	row.whisper = Widgets.Button(row, { icon = ns.Assets.ActionIcon("NEW_WHISPER"), text = L["NEW_WHISPER"], style = "tonal", width = 90, height = Widgets.HEIGHT.small,
 		onClick = function(b) View:Whisper(b:GetParent().data.guid) end })
 	row.whisper:SetFrameLevel((row:GetFrameLevel() or 1) + 2)
 	row.whisper:SetPoint("RIGHT", row, "RIGHT", -4, 0)
@@ -299,11 +299,11 @@ function mode.build(f)
 	f.own:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -6)
 	f.own:SetPoint("RIGHT", f, "RIGHT", -340, 0)
 	f.own:SetWordWrap(false)
-	f.offer = Widgets.Button(f, { text = L["MEN_OFFER"], style = "filled", dense = true, onClick = function() View:Offer() end })
+	f.offer = Widgets.Button(f, { icon = ns.Assets.ActionIcon("MEN_OFFER"), text = L["MEN_OFFER"], style = "filled", dense = true, onClick = function() View:Offer() end })
 	f.offer:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
 	f.leave = Widgets.Button(f, { text = L["MEN_LEAVE"], style = "outlined", dense = true, onClick = function() View:Leave() end })
 	f.leave:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
-	f.edit = Widgets.Button(f, { text = L["MEN_EDIT"], style = "tonal", dense = true, width = 90,
+	f.edit = Widgets.Button(f, { icon = ns.Assets.ActionIcon("MEN_EDIT"), text = L["MEN_EDIT"], style = "tonal", dense = true, width = 90,
 		onClick = function() View:OpenDialog() end })
 	f.edit:SetPoint("RIGHT", f.leave, "LEFT", -8, 0)
 	f.filter = Widgets.ChipRow(f, function(id)
@@ -379,9 +379,9 @@ local function line(f, i)
 	row = CreateFrame("Frame", nil, f)
 	row:SetHeight(View.LINE_HEIGHT)
 	row.text = Widgets.Text(row, "Body", "text-2", "LEFT")
-	row.text:SetPoint("RIGHT", row, "RIGHT", -100, 0)
+	row.text:SetPoint("RIGHT", row, "RIGHT", -128, 0)
 	row.text:SetWordWrap(false)
-	row.whisper = Widgets.Button(row, { text = L["NEW_WHISPER"], style = "tonal", width = 90, height = Widgets.HEIGHT.small,
+	row.whisper = Widgets.Button(row, { icon = ns.Assets.ActionIcon("NEW_WHISPER"), text = L["NEW_WHISPER"], style = "tonal", width = 90, height = Widgets.HEIGHT.small,
 		onClick = function(b) View:Whisper(b:GetParent().guid) end })
 	row.whisper:SetPoint("RIGHT", row, "RIGHT", -4, 0)
 	f.lines[i] = row

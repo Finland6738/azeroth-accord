@@ -211,7 +211,7 @@ local mode = {}
 function mode.build(f)
 	View.frame = f
 	local function enter() View:Add() end
-	f.add = Widgets.Button(f, { text = L["WISH_ADD"], style = "filled", dense = true, width = 120, onClick = enter })
+	f.add = Widgets.Button(f, { icon = ns.Assets.ActionIcon("WISH_ADD"), text = L["WISH_ADD"], style = "filled", dense = true, width = 120, onClick = enter })
 	f.add:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
 	f.days = Widgets.EditBox(f, { width = 80, dense = true, maxLetters = 2, onEnter = enter,
 		placeholder = L["WISH_DAYS_HINT"]:format(W().DAYS) })

@@ -129,7 +129,7 @@ end
 function View.build(f)
 	View.frame = f
 	local P = View.PAD
-	f.new = Widgets.Button(f, { text = L["SANTA_NEW"], style = "tonal", dense = true, onClick = function() View:OpenNew() end })
+	f.new = Widgets.Button(f, { icon = ns.Assets.ActionIcon("SANTA_NEW"), text = L["SANTA_NEW"], style = "tonal", dense = true, onClick = function() View:OpenNew() end })
 	f.new:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -4)
 	local c = Widgets.Card(f, { fill = "surface-1" })
 	c:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -48)
@@ -156,7 +156,7 @@ function View.build(f)
 		onEnter = function() View:Join() end })
 	c.wish:SetPoint("BOTTOMLEFT", c, "BOTTOMLEFT", P, P)
 	local function button(key, style, onClick)
-		return Widgets.Button(c, { text = L[key], style = style, dense = true, onClick = onClick })
+		return Widgets.Button(c, { icon = ns.Assets.ActionIcon(key), text = L[key], style = style, dense = true, onClick = onClick })
 	end
 	c.join = button("SANTA_JOIN", "filled", function() View:Join() end)
 	c.join:SetPoint("LEFT", c.wish, "RIGHT", 8, 0)
@@ -312,7 +312,7 @@ local function buildDialog()
 	d.status:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 24, 70)
 	d.status:SetPoint("RIGHT", card, "RIGHT", -24, 0)
 	d.status:SetWordWrap(true)
-	d.ok = Widgets.Button(card, { text = L["SANTA_SAVE"], style = "filled", onClick = function() View:Save() end })
+	d.ok = Widgets.Button(card, { icon = ns.Assets.ActionIcon("SANTA_SAVE"), text = L["SANTA_SAVE"], style = "filled", onClick = function() View:Save() end })
 	d.cancel = Widgets.Button(card, { text = L["SANTA_CLOSE"], style = "outlined", onClick = function() d:Close() end })
 	d:SetActions({ d.cancel, d.ok })
 	return d

@@ -577,14 +577,14 @@ function View:Build(f)
 		onChange = function() View:Redraw() end })
 	f.sort:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
 	f.note = Widgets.Text(f.list.page, "Small", "text-3", "LEFT")
-	f.markAll = Widgets.Button(f, { text = L["HANDBOOK_MARK_ALL"], style = "outlined", dense = true,
+	f.markAll = Widgets.Button(f, { icon = ns.Assets.ActionIcon("HANDBOOK_MARK_ALL"), text = L["HANDBOOK_MARK_ALL"], style = "outlined", dense = true,
 		onClick = function() book():MarkAllRead() end })
 	f.markAll:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, 4)
 	layout(f)
 	f.reader = CreateFrame("Frame", nil, f)
 	f.reader:SetPoint("TOPLEFT", f.list, "TOPRIGHT", View.GAP, 0)
 	f.reader:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
-	f.back = Widgets.Button(f.reader, { text = L["HANDBOOK_BACK"], style = "text", dense = true,
+	f.back = Widgets.Button(f.reader, { icon = ns.Assets.ActionIcon("HANDBOOK_BACK"), text = L["HANDBOOK_BACK"], style = "text", dense = true,
 		onClick = function() View:Back() end })
 	f.back:SetPoint("TOPLEFT", f.reader, "TOPLEFT", 0, 0)
 	f.title = Widgets.Text(f.reader, "H1", "text-1", "LEFT")

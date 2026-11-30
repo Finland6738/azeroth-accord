@@ -292,10 +292,10 @@ local function buildNotices(f, self)
 	end)
 	f.chips:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
 	f.chips:SetSize(240, Widgets.HEIGHT.small)
-	f.clear = Widgets.Button(f, { text = L["NOTICE_CLEAR"], style = "text", dense = true, width = 180,
+	f.clear = Widgets.Button(f, { icon = ns.Assets.ActionIcon("NOTICE_CLEAR"), text = L["NOTICE_CLEAR"], style = "text", dense = true, width = 180,
 		onClick = function() clearClicked(f, self) end })
 	f.clear:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
-	f.markAll = Widgets.Button(f, { text = L["NOTICE_MARK_ALL"], style = "tonal", dense = true, width = 180, onClick = function()
+	f.markAll = Widgets.Button(f, { icon = ns.Assets.ActionIcon("NOTICE_MARK_ALL"), text = L["NOTICE_MARK_ALL"], style = "tonal", dense = true, width = 180, onClick = function()
 		ns.Notify:MarkAllRead()
 		self:Redraw()
 	end })

@@ -267,7 +267,7 @@ local function buildBar(content)
 	bar.searchField = Widgets.EditBox(bar, { width = Shell.SEARCH_WIDTH.window, dense = true, placeholder = L["SEARCH_PLACEHOLDER"],
 		onChange = function(text, user) if user then Shell:OnSearch(text or "") end end })
 	bar.search = bar.searchField.edit
-	bar.popOut = Widgets.Button(bar, { text = L["POP_OUT"], style = "outlined", dense = true, onClick = function() Shell:PopOut() end })
+	bar.popOut = Widgets.Button(bar, { icon = ns.Assets.ActionIcon("POP_OUT"), text = L["POP_OUT"], style = "outlined", dense = true, onClick = function() Shell:PopOut() end })
 	-- the guild window has no title bar: Send feedback ends the row there (in the window it is in the title bar)
 	bar.feedback = ns.Feedback.Button(bar)
 	bar.feedback:SetPoint("RIGHT", bar, "RIGHT", 0, 0)
@@ -404,7 +404,7 @@ local function buildStrip(content)
 	strip.line:SetPoint("BOTTOMLEFT", strip, "BOTTOMLEFT", 0, 0)
 	strip.line:SetPoint("BOTTOMRIGHT", strip, "BOTTOMRIGHT", 0, 0)
 	strip.line:SetHeight(Theme.Px(1))
-	strip.exit = Widgets.Button(strip, { text = L["DEMO_EXIT"], style = "outlined", height = Widgets.HEIGHT.small,
+	strip.exit = Widgets.Button(strip, { icon = ns.Assets.ActionIcon("DEMO_EXIT"), text = L["DEMO_EXIT"], style = "outlined", height = Widgets.HEIGHT.small,
 		onClick = function() if ns.Demo then ns.Demo:Exit() end end })
 	strip.exit:SetPoint("RIGHT", strip, "RIGHT", -6, 0)
 	strip.text = Theme.NewText(strip, "Body", "warn")

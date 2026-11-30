@@ -169,6 +169,63 @@ function Assets.SetIcon(texture, name, filled)
 	return true
 end
 
+-- One icon per action, the same wherever the action is (usability pass, 2026-11-30, ui-style §9.10): the icon of a
+-- button, by the locale key of its label. A button of a narrow list row keeps its text only. Cancel, Close, Next and
+-- Confirm have none.
+Assets.ACTIONS = {
+	{ "plus", "NEWS_NEW BRD_NEW BINGO_NEW GOAL_NEW POLL_NEW POLL_ADD_OPTION LEGACY_NEW SANTA_NEW HANDBOOK_NEW TRI_START WISH_ADD" },
+	{ "calendar_add_on", "EVENTS_CREATE" },
+	{ "edit", "NEWS_EDIT GOAL_EDIT BUILDS_EDIT LEGACY_EDIT SANTA_EDIT HANDBOOK_EDIT MEN_EDIT TRI_NOTE_WRITE RALLY_CHANGE LOOT_CHANGE" },
+	{ "trash", "NEWS_REMOVE BUILDS_REMOVE KUDOS_DELETE KUDOS_DELETE_ALL QUIZ_DELETE HANDBOOK_DELETE ONT_DELETE SET_CLEAR" },
+	{ "save", "ABS_SAVE BINGO_SAVE_CARD BUILDS_SAVE HANDBOOK_SAVE LEGACY_SAVE MEN_SAVE QUIZ_SAVE SANTA_SAVE SET_SAVE SEASON_SAVE_NOTE" },
+	{ "arrow_left", "CARD_BACK RV_BACK HANDBOOK_BACK OPS_BACK" },
+	{ "file_export", "EXPORT_BUTTON SET_BACKUP_EXPORT" },
+	{ "upload_file", "RH_IMPORT_BUTTON SET_BACKUP_IMPORT RH_BOX_IMPORT" },
+	{ "select_all", "BACKUP_SELECT DIAG_SELECT" },
+	{ "share", "RARES_SHARE RARES_SHARE_TARGET BINGO_ASK_YES" },
+	{ "chat", "NEW_WHISPER" },
+	{ "event_available", "EVENTS_SIGN_UP RALLY_COMING" },
+	{ "help", "EVENTS_TENTATIVE" },
+	{ "event_busy", "EVENTS_DECLINE RALLY_NOT_COMING" },
+	{ "open_in_new", "EVENTS_OPEN_GAME FDCP_OPEN POP_OUT OPS_OPEN_GUILD TRK_OPEN" },
+	{ "close_fullscreen", "POP_IN" },
+	{ "how_to_vote", "POLL_VOTE" },
+	{ "check", "OPS_MARK_DONE SANTA_MARK TRI_PASSED SEASON_SAVE" },
+	{ "done_all", "NOTICE_MARK_ALL NEWS_MARK_ALL HANDBOOK_MARK_ALL" },
+	{ "delete_sweep", "NOTICE_CLEAR" },
+	{ "playlist_add", "LVL_ADD_STEP LVL_ADD_ROUTE" },
+	{ "handyman", "ORD_MAKE ORD_PLACE" },
+	{ "location_on", "RALLY_CALL" },
+	{ "campaign", "SHOP_ASK_GUILD RECRUIT_BUTTON" },
+	{ "account_balance", "SHOP_ASK_BANK" },
+	{ "manage_search", "SHOP_SCAN" },
+	{ "gavel", "AUC_START_BUTTON" },
+	{ "flag", "GOAL_CREATE" },
+	{ "heart", "KUDOS_LIKE" },
+	{ "group_eye", "QUESTS_FIND_GROUP" },
+	{ "refresh", "TIERS_RESET COLUMNS_RESET SET_TOAST_RESET GRP_UPDATE" },
+	{ "eye", "HANDBOOK_PREVIEW OPS_REVIEW" },
+	{ "history", "HANDBOOK_REVISIONS" },
+	{ "tune", "INA_TIERS" },
+	{ "users", "HANDBOOK_WRITERS NEWS_WRITERS" },
+	{ "minus", "LINEUP_REMOVE" },
+	{ "calendar", "LINEUP_WRITE RH_PUSH" },
+	{ "book", "RAID_LOOT_PAGE CAT_BUTTON" },
+	{ "shopping_cart", "SHOP_TITLE" },
+	{ "cross", "DEMO_EXIT" },
+	{ "school", "MEN_OFFER" },
+	{ "star", "SET_MAIN_CHOOSE" },
+	{ "bell", "SET_TOAST_SAMPLE" },
+	{ "account_tree", "BUILDS_USE_MINE" },
+}
+local actionIcon = {}
+for _, entry in ipairs(Assets.ACTIONS) do
+	for key in entry[2]:gmatch("[A-Z0-9_]+") do actionIcon[key] = entry[1] end
+end
+
+-- The icon of the action whose label is L[key]; nil for a button without one.
+function Assets.ActionIcon(key) return actionIcon[key] end
+
 -- An icon as an inline texture escape for a text ("|T...|t"), `size` points high (default 14); "" for an unknown name.
 -- `filled` as in IconCoords; `red`, `green`, `blue` (0..1) tint it, without them it is white like the atlas.
 function Assets.IconText(name, size, filled, red, green, blue)

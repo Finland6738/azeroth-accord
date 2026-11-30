@@ -72,6 +72,7 @@ Il gioco non può aprire pagine web: clicca un indirizzo (si seleziona), premi *
 
 I controlli hanno lo stesso aspetto e lo stesso comportamento in ogni vista (le regole di Material 3 di Google, disegnate con i temi di Accord):
 
+- **Icone sui pulsanti**: la stessa azione ha la stessa icona ovunque (un più per *nuovo*, una matita per *modifica*, un cestino per *elimina*, un fumetto per *Sussurra*, un riquadro con la freccia per *apri*…). *Annulla*, *Chiudi*, *Avanti* e *Conferma* non ne hanno.
 - **Pulsanti**: l'unico pulsante **pieno**, nel colore d'accento del tema, è l'azione principale di una vista o di una finestra (per esempio *Salva* o *Invia richiesta*); gli altri sono tenuemente pieni, contornati o di solo testo.
 - I **filtri** sono riquadri arrotondati da accendere e spegnere: un filtro acceso è pieno e mostra una **spunta** (*Online*, *Per account*, le schede della banca di gilda).
 - Una scelta tra poche voci (il tema, il font) è una fila di pulsanti uniti, quello scelto pieno e con la spunta. Servono a scegliere, mai a spostarti in un'altra pagina.

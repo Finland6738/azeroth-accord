@@ -698,6 +698,26 @@ describe("assets table", function()
 		deepEq({ A.IconCoords("cross", true) }, { A.IconCoords("cross") })
 	end)
 
+	it("gives the buttons of an action one icon, from the atlas (usability pass, 2026-11-30)", function()
+		local A, L = AzerothAccord.Assets, LibStub("AceLocale-3.0"):GetLocale("AzerothAccord", true)
+		local seen = {}
+		for _, entry in ipairs(A.ACTIONS) do
+			notNil(A.IconCoords(entry[1]), entry[1])
+			for key in entry[2]:gmatch("[A-Z0-9_]+") do
+				falsy(seen[key], key .. " has two icons")
+				seen[key] = true
+				truthy(L[key] ~= nil and L[key] ~= key, key .. " is a text of the addon")
+				eq(A.ActionIcon(key), entry[1], key)
+			end
+		end
+		eq(A.ActionIcon("NEW_WHISPER"), "chat")
+		isNil(A.ActionIcon("COPY_CLOSE"))
+		local b = AzerothAccord.Widgets.Button(CreateFrame("Frame"), { text = "A rather long label", width = 40, icon = "chat" })
+		truthy(b:GetWidth() > 40, "a button with an icon is never narrower than its content")
+		local plain = AzerothAccord.Widgets.Button(CreateFrame("Frame"), { text = "A rather long label", width = 40 })
+		eq(plain:GetWidth(), 40)
+	end)
+
 	it("has the three roles, always the filled cell: tank, damage and healer", function()
 		local A = AzerothAccord.Assets
 		for name, glyph in pairs({ role_tank = "shield", role_damage = "swords", role_healer = "medical_services" }) do

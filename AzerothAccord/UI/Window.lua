@@ -248,7 +248,7 @@ local function buildTitleBar(f)
 	bar.feedback = ns.Feedback.Button(bar)
 	bar.feedback:SetPoint("RIGHT", bar.close, "LEFT", -4, 0)
 	-- Pop in, left of the feedback button, only while the guild window can take the panel (Window:UpdatePopIn)
-	bar.popIn = Widgets.Button(bar, { text = L["POP_IN"], style = "text", dense = true, onClick = function() ns.Shell:PopIn() end })
+	bar.popIn = Widgets.Button(bar, { icon = ns.Assets.ActionIcon("POP_IN"), text = L["POP_IN"], style = "text", dense = true, onClick = function() ns.Shell:PopIn() end })
 	bar.popIn:SetPoint("RIGHT", bar.feedback, "LEFT", -8, 0)
 	bar.popIn:Hide()
 	if Widgets.Tooltip then Widgets.Tooltip.Attach(bar.popIn, { L["POP_IN"], L["POP_IN_TIP"] }, "BOTTOM") end

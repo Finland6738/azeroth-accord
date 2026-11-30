@@ -166,10 +166,10 @@ function View.build(f)
 	f.switchLabel = Widgets.Text(f, "Body", "text-1", "LEFT")
 	f.switchLabel:SetPoint("LEFT", f.switch, "RIGHT", 12, 0)
 	f.switchLabel:SetText(L["RARES_SWITCH"])
-	f.share = Widgets.Button(f, { text = L["RARES_SHARE_TARGET"], style = "tonal", dense = true,
+	f.share = Widgets.Button(f, { icon = ns.Assets.ActionIcon("RARES_SHARE_TARGET"), text = L["RARES_SHARE_TARGET"], style = "tonal", dense = true,
 		onClick = function() View:Share() end })
 	f.share:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -4)
-	f.waitButton = Widgets.Button(f, { text = L["RARES_SHARE"], style = "tonal", dense = true,
+	f.waitButton = Widgets.Button(f, { icon = ns.Assets.ActionIcon("RARES_SHARE"), text = L["RARES_SHARE"], style = "tonal", dense = true,
 		onClick = function() View:ShareWaiting() end })
 	f.waitButton:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -View.TOOLBAR_HEIGHT)
 	f.wait = Widgets.Text(f, "Body", "text-1", "LEFT")

@@ -653,6 +653,12 @@ Non provato nel client vero.
   pulsanti, schede, filtri, stati, card, del cercagruppi e l'insetto `bug_report` del feedback), poi 64 pieni (le nove
   destinazioni di §9.11, le icone delle schede, il cuore, il punto, i tre ruoli e le icone delle pagine di Gruppi). Il testo di Apache 2.0 è in
   `Media/symbols-LICENSE.txt`.
+- **Icone dei pulsanti** (2026-11-30): la stessa azione ha la stessa icona ovunque, dalla tabella `Assets.ACTIONS` di
+  `UI/Assets.lua` (chiave del testo → icona; `Assets.ActionIcon`): nuovo `add`, modifica `edit`, elimina `delete`,
+  salva `save`, indietro `arrow_back`, esporta `file_export`, importa `upload_file`, sussurra `chat`, condividi
+  `share`, apri il gioco o un altro addon e *Stacca* `open_in_new`, e così via. Annulla, Chiudi, Avanti e Conferma non
+  ne hanno; un pulsante in una riga stretta di un elenco resta di solo testo. Un pulsante con icona e larghezza fissa
+  si allarga se il contenuto non ci sta.
 - **Icone dei gruppi** (proprietario, 2026-11-30): `group_eye` il cercagruppi (barra, avvisi), `group_add` pubblica un
   gruppo, `group` un gruppo in elenco (vuota) e un gruppo **pieno** (piena), `group_remove` chiudere un gruppo e un
   gruppo uscito dall'elenco, `person_check` invitare o accettare in gruppo, `person_cancel` rifiutare una richiesta,

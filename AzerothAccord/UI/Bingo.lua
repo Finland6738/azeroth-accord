@@ -261,7 +261,7 @@ local function buildCard(f)
 	c.switch:SetPoint("BOTTOMLEFT", c, "BOTTOMLEFT", 4, 4)
 	c.switchLabel = Widgets.Text(c, "Body", "text-1", "LEFT")
 	c.switchLabel:SetPoint("LEFT", c.switch, "RIGHT", 12, 0)
-	c.share = Widgets.Button(c, { text = L["BINGO_ASK_YES"], style = "tonal", dense = true,
+	c.share = Widgets.Button(c, { icon = ns.Assets.ActionIcon("BINGO_ASK_YES"), text = L["BINGO_ASK_YES"], style = "tonal", dense = true,
 		onClick = function() View:Answer(true) end })
 	c.share:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", 0, 4)
 	c.keep = Widgets.Button(c, { text = L["BINGO_ASK_NO"], style = "text", dense = true,
@@ -394,7 +394,7 @@ local function buildBounties(f)
 		placeholder = L["BINGO_NOTE_HINT"], onEnter = function() View:Claim() end })
 	f.note:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", 0, 4)
 	local function button(key, style, onClick)
-		return Widgets.Button(bar, { text = L[key], style = style, dense = true, onClick = onClick })
+		return Widgets.Button(bar, { icon = ns.Assets.ActionIcon(key), text = L[key], style = style, dense = true, onClick = onClick })
 	end
 	bar.claim = button("BINGO_CLAIM", "filled", function() View:Claim() end)
 	bar.claim:SetPoint("LEFT", f.note, "RIGHT", 8, 0)
@@ -478,7 +478,7 @@ function View.build(f)
 	f.choose = Widgets.Button(f, { text = L["BINGO_CHOOSE"], style = "tonal", dense = true,
 		onClick = function() View:OpenCard() end })
 	f.choose:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
-	f.new = Widgets.Button(f, { text = L["BINGO_NEW"], style = "tonal", dense = true,
+	f.new = Widgets.Button(f, { icon = ns.Assets.ActionIcon("BINGO_NEW"), text = L["BINGO_NEW"], style = "tonal", dense = true,
 		onClick = function() View:OpenNew() end })
 	f.new:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
 	buildCard(f)
@@ -633,7 +633,7 @@ local function buildPick()
 	end
 	d.status = Widgets.Text(card, "Small", "err", "LEFT")
 	d.status:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 24, 70)
-	d.ok = Widgets.Button(card, { text = L["BINGO_SAVE_CARD"], style = "filled", onClick = function() View:SaveCard() end })
+	d.ok = Widgets.Button(card, { icon = ns.Assets.ActionIcon("BINGO_SAVE_CARD"), text = L["BINGO_SAVE_CARD"], style = "filled", onClick = function() View:SaveCard() end })
 	d.cancel = Widgets.Button(card, { text = L["BINGO_DIALOG_CLOSE"], style = "outlined",
 		onClick = function() d:Close() end })
 	d:SetActions({ d.cancel, d.ok })

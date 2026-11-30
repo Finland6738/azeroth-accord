@@ -146,7 +146,7 @@ local BUTTON_KINDS = {
 Widgets.BUTTON_KINDS = BUTTON_KINDS
 -- opts: text, style ("filled" | "tonal" | "outlined" | "text"; default tonal: a view or a dialog has at most one filled
 -- button), icon (an icon name of UI/Assets.lua, 20 points before the label), width (without it the button fits its
--- text), height (40; 36 with `dense`, the toolbars and the lines of a form;
+-- text; with an icon it is at least wide enough for the icon and the label), height (40; 36 with `dense`, the toolbars and the lines of a form;
 -- Widgets.HEIGHT), onClick. Full shape, label large. Padding 24 (16 before an icon; 12
 -- at each side of a text button), icon and label 8 apart. Hover lays a state layer in the label's colour at 8 % and
 -- pressed 10 % (faded in 120 ms), a press shrinks the button to 0.97 (Motion.Press). Disabled: the content at 38 %, the
@@ -187,7 +187,8 @@ function Widgets.Button(parent, opts)
 	local function fitted() return max(64, lead + extra + b.label:GetStringWidth() + trail) end
 	function b:SetLabel(text)
 		self.label:SetText(text or "")
-		if self.fit then self:SetWidth(fitted()) end
+		if self.fit then self:SetWidth(fitted())
+		elseif self.icon then self:SetWidth(max(opts.width, fitted())) end
 	end
 	function b:GetLabel() return self.label:GetText() end
 	b:SetLabel(opts.text)

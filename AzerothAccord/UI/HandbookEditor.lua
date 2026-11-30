@@ -59,7 +59,7 @@ local function say(fs, text, token)
 end
 
 local function button(parent, key, style, onClick, width)
-	return Widgets.Button(parent, { text = L[key], style = style or "tonal", dense = true, width = width,
+	return Widgets.Button(parent, { icon = ns.Assets.ActionIcon(key), text = L[key], style = style or "tonal", dense = true, width = width,
 		onClick = onClick })
 end
 

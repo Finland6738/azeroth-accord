@@ -52,7 +52,7 @@ local function build()
 	f.status:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 24, 76)
 	f.status:SetPoint("RIGHT", card, "RIGHT", -24, 0)
 
-	f.left = Widgets.Button(card, { text = L["BACKUP_SELECT"], style = "outlined", width = 140, onClick = function() Box:Left() end })
+	f.left = Widgets.Button(card, { icon = ns.Assets.ActionIcon("BACKUP_SELECT"), text = L["BACKUP_SELECT"], style = "outlined", width = 140, onClick = function() Box:Left() end })
 	f.right = Widgets.Button(card, { text = L["BACKUP_CLOSE"], style = "filled", width = 140, onClick = function() Box:Right() end })
 	f:SetActions({ f.left, f.right })
 	f:HookScript("OnHide", function() Box:Forget() end)

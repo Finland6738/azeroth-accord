@@ -329,7 +329,7 @@ function Card:Build(parent)
 	f.role:Hide()
 	Theme.Call(f.role, function(icon, themeId) if ns.RosterView then ns.RosterView.PaintRoleIcon(icon, themeId) end end)
 	-- on a narrow panel, the Back button takes the place of the close button
-	f.back = Widgets.Button(f, { text = L["CARD_BACK"], style = "text", dense = true, onClick = function() Card:Close() end })
+	f.back = Widgets.Button(f, { icon = ns.Assets.ActionIcon("CARD_BACK"), text = L["CARD_BACK"], style = "text", dense = true, onClick = function() Card:Close() end })
 	f.badges = {}
 	f.actions = {}   -- the buttons of the top row, one per command id
 	f.buttons = {}   -- the buttons of the commands inside the sections, pooled

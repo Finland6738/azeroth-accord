@@ -287,7 +287,7 @@ local function earlierLine(f, i)
 	line.dismiss = Widgets.Button(line, { text = L["ORD_DISMISS"], style = "text", height = Widgets.HEIGHT.small,
 		onClick = function(b) O():Dismiss(b:GetParent().ask) redraw() end })
 	line.dismiss:SetPoint("RIGHT", line, "RIGHT", -4, 0)
-	line.make = Widgets.Button(line, { text = L["ORD_MAKE"], style = "tonal", height = Widgets.HEIGHT.small,
+	line.make = Widgets.Button(line, { icon = ns.Assets.ActionIcon("ORD_MAKE"), text = L["ORD_MAKE"], style = "tonal", height = Widgets.HEIGHT.small,
 		onClick = function(b)
 			local ask = b:GetParent().ask
 			View:OpenNew(ask.guid, ask.recipeId, { from = ask })
@@ -343,7 +343,7 @@ local function buildBar(f)
 	bar.detail:SetWordWrap(false)
 	f.note = Widgets.EditBox(bar, { width = 360, dense = true, maxLetters = 80, placeholder = L["ORD_NOTE_HINT"] })
 	f.note:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", 0, 48)
-	bar.whisper = Widgets.Button(bar, { text = L["NEW_WHISPER"], style = "text", dense = true, onClick = function()
+	bar.whisper = Widgets.Button(bar, { icon = ns.Assets.ActionIcon("NEW_WHISPER"), text = L["NEW_WHISPER"], style = "text", dense = true, onClick = function()
 		local row = View.selected and O():Get(View.selected)
 		if row then View:Whisper(otherSide(row)) end
 	end })
@@ -561,7 +561,7 @@ local function buildNew()
 	d.status:SetPoint("TOPLEFT", card, "TOPLEFT", 24, -460)
 	d.status:SetPoint("RIGHT", card, "RIGHT", -24, 0)
 	d.status:SetWordWrap(true)
-	d.ok = Widgets.Button(card, { text = L["ORD_PLACE"], style = "filled", onClick = function() View:Place() end })
+	d.ok = Widgets.Button(card, { icon = ns.Assets.ActionIcon("ORD_PLACE"), text = L["ORD_PLACE"], style = "filled", onClick = function() View:Place() end })
 	d.cancel = Widgets.Button(card, { text = L["ORD_CLOSE"], style = "outlined", onClick = function() d:Close() end })
 	d:SetActions({ d.cancel, d.ok })
 	return d

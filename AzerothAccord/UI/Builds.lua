@@ -327,10 +327,10 @@ local function buildSheet(f)
 	s.copy = Widgets.Button(s, { text = L["BUILDS_COPY"], style = "filled", dense = true, icon = "content_copy",
 		onClick = function() View:Copy() end })
 	s.copy:SetPoint("BOTTOMLEFT", s, "BOTTOMLEFT", View.SHEET_PAD, View.SHEET_PAD)
-	s.remove = Widgets.Button(s, { text = L["BUILDS_REMOVE"], style = "outlined", dense = true,
+	s.remove = Widgets.Button(s, { icon = ns.Assets.ActionIcon("BUILDS_REMOVE"), text = L["BUILDS_REMOVE"], style = "outlined", dense = true,
 		onClick = function() View:Remove() end })
 	s.remove:SetPoint("BOTTOMRIGHT", s, "BOTTOMRIGHT", -View.SHEET_PAD, View.SHEET_PAD)
-	s.edit = Widgets.Button(s, { text = L["BUILDS_EDIT"], style = "tonal", dense = true,
+	s.edit = Widgets.Button(s, { icon = ns.Assets.ActionIcon("BUILDS_EDIT"), text = L["BUILDS_EDIT"], style = "tonal", dense = true,
 		onClick = function() View:OpenEdit(View.chosen) end })
 	s.edit:SetPoint("RIGHT", s.remove, "LEFT", -View.GAP, 0)
 	s:Hide()
@@ -719,7 +719,7 @@ local function buildDialog()
 	d.code = Widgets.EditBox(card, { width = 352, dense = true, placeholder = L["BUILDS_PASTE_HINT"],
 		onChange = function() View:CodeChanged() end })
 	d.code:SetPoint("TOPLEFT", card, "TOPLEFT", 24, -410)
-	d.mine = Widgets.Button(card, { text = L["BUILDS_USE_MINE"], style = "text", dense = true,
+	d.mine = Widgets.Button(card, { icon = ns.Assets.ActionIcon("BUILDS_USE_MINE"), text = L["BUILDS_USE_MINE"], style = "text", dense = true,
 		onClick = function() View:UseMine() end })
 	d.mine:SetPoint("TOPLEFT", card, "TOPLEFT", 16, -454)
 	d.scroll = scroller(card)
@@ -729,7 +729,7 @@ local function buildDialog()
 	d.status:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 24, 72)
 	d.status:SetPoint("RIGHT", card, "RIGHT", -24, 0)
 	d.status:SetWordWrap(true)
-	d.ok = Widgets.Button(card, { text = L["BUILDS_SAVE"], style = "filled", onClick = function() View:Save() end })
+	d.ok = Widgets.Button(card, { icon = ns.Assets.ActionIcon("BUILDS_SAVE"), text = L["BUILDS_SAVE"], style = "filled", onClick = function() View:Save() end })
 	d.cancel = Widgets.Button(card, { text = L["BUILDS_CANCEL"], style = "outlined",
 		onClick = function() View:Cancel() end })
 	d:SetActions({ d.cancel, d.ok })

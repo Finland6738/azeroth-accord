@@ -96,7 +96,7 @@ local function build()
 	f.missing:SetPoint("TOPLEFT", f.count, "BOTTOMLEFT", 0, -4)
 	f.missing:SetPoint("RIGHT", card, "RIGHT", -24, 0)
 
-	f.select = Widgets.Button(card, { text = L["BACKUP_SELECT"], style = "outlined", width = 140,
+	f.select = Widgets.Button(card, { icon = ns.Assets.ActionIcon("BACKUP_SELECT"), text = L["BACKUP_SELECT"], style = "outlined", width = 140,
 		onClick = function() View:SelectAll() end })
 	f.select:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 24, 24)
 	f.close = Widgets.Button(card, { text = L["BACKUP_CLOSE"], style = "filled", width = 140,

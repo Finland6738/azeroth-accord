@@ -179,11 +179,11 @@ local function buildEntryDialog()
 	d.hand = copyField(card, w - 48)
 	d.hand:SetPoint("TOPLEFT", card, "TOPLEFT", 24, -144)
 	d.text = label(card, "Small", "text-3", 24, 194, w - 48)
-	d.guildWindow = Widgets.Button(card, { text = L["OPS_OPEN_GUILD"], style = "tonal", onClick = function()
+	d.guildWindow = Widgets.Button(card, { icon = ns.Assets.ActionIcon("OPS_OPEN_GUILD"), text = L["OPS_OPEN_GUILD"], style = "tonal", onClick = function()
 		if not ns.Compat.Guild.ToggleWindow() then d.text:SetText(L["OPS_OPEN_GUILD_NO"]) end
 	end })
 	d.guildWindow:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 24, 72)
-	d.done = Widgets.Button(card, { text = L["OPS_MARK_DONE"], style = "filled", onClick = function()
+	d.done = Widgets.Button(card, { icon = ns.Assets.ActionIcon("OPS_MARK_DONE"), text = L["OPS_MARK_DONE"], style = "filled", onClick = function()
 		if ops():MarkDone(d.n) then d:Close() end
 	end })
 	d.done:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -24, 72)
@@ -557,7 +557,7 @@ local function buildReviewDialog(self)
 		if r.step == 3 then self:ApplyReview() else self:ReviewStep(r.step + 1) end
 	end })
 	d.next:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -24, 24)
-	d.back = Widgets.Button(card, { text = L["OPS_BACK"], style = "outlined",
+	d.back = Widgets.Button(card, { icon = ns.Assets.ActionIcon("OPS_BACK"), text = L["OPS_BACK"], style = "outlined",
 		onClick = function() if self.review then self:ReviewStep(self.review.step - 1) end end })
 	d.back:SetPoint("RIGHT", d.next, "LEFT", -8, 0)
 	d.close = Widgets.Button(card, { text = L["COPY_CLOSE"], style = "text", onClick = function() d:Close() end })

@@ -547,7 +547,7 @@ local function buildContacts(f, page)
 	local edit = f.discordBox.edit
 	edit:HookScript("OnEscapePressed", function() refresh(f) end)
 	f.discordEdit = edit
-	f.save = Widgets.Button(card, { text = L["SET_SAVE"], style = "tonal", onClick = function() View:Save(f) end })
+	f.save = Widgets.Button(card, { icon = ns.Assets.ActionIcon("SET_SAVE"), text = L["SET_SAVE"], style = "tonal", onClick = function() View:Save(f) end })
 	f.save:SetPoint("LEFT", f.discordBox, "RIGHT", 10, 0)
 	f.status = card:Add(text(card, "Small", "text-2"), 8)
 	f.native = card:Add(text(card, "Small", "text-3"), 6)
@@ -576,7 +576,7 @@ local function buildMain(f, page)
 	f.mainText = card:Add(text(card, "Body", "text-2"), 8)
 	f.mainText:SetText(L["SET_MAIN_TEXT"])
 	f.main = card:Add(text(card, "BodyMedium", "text-1"), 12)
-	f.mainChoose = card:Add(Widgets.Button(card, { text = L["SET_MAIN_CHOOSE"], style = "tonal", onClick = function(b) View:ChooseMain(f, b) end }), 8)
+	f.mainChoose = card:Add(Widgets.Button(card, { icon = ns.Assets.ActionIcon("SET_MAIN_CHOOSE"), text = L["SET_MAIN_CHOOSE"], style = "tonal", onClick = function(b) View:ChooseMain(f, b) end }), 8)
 	f.mainStatus = Widgets.Text(card, "Small", "text-2", "LEFT")
 	f.mainStatus:SetPoint("LEFT", f.mainChoose, "RIGHT", 12, 0)
 	return card
@@ -592,7 +592,7 @@ local function buildAbsence(f, page)
 	f.absenceBox = card:Add(Widgets.EditBox(card, { width = 160, maxLetters = 10, placeholder = L["ABS_DATE_HINT"],
 		onEnter = function() View:SaveAbsence(f) end }), 8)
 	f.absenceEdit = f.absenceBox.edit
-	f.absenceSave = Widgets.Button(card, { text = L["ABS_SAVE"], style = "tonal", onClick = function() View:SaveAbsence(f) end })
+	f.absenceSave = Widgets.Button(card, { icon = ns.Assets.ActionIcon("ABS_SAVE"), text = L["ABS_SAVE"], style = "tonal", onClick = function() View:SaveAbsence(f) end })
 	f.absenceSave:SetPoint("LEFT", f.absenceBox, "RIGHT", 10, 0)
 	f.absenceClear = Widgets.Button(card, { text = L["ABS_CLEAR"], style = "text", onClick = function() View:SaveAbsence(f, 0) end })
 	f.absenceClear:SetPoint("LEFT", f.absenceSave, "RIGHT", 8, 0)
@@ -649,9 +649,9 @@ local function buildNotices(f, page)
 	hour("from", "SET_QUIET_FROM")
 	hour("to", "SET_QUIET_TO")
 	toggle("instances", "SET_QUIET_INSTANCES")
-	f.toastSample = card:Add(Widgets.Button(card, { text = L["SET_TOAST_SAMPLE"], style = "tonal", width = 220,
+	f.toastSample = card:Add(Widgets.Button(card, { icon = ns.Assets.ActionIcon("SET_TOAST_SAMPLE"), text = L["SET_TOAST_SAMPLE"], style = "tonal", width = 220,
 		onClick = function() if ns.Toast then ns.Toast:ShowSample() end end }), 14)
-	f.toastReset = Widgets.Button(card, { text = L["SET_TOAST_RESET"], style = "text", width = 180,
+	f.toastReset = Widgets.Button(card, { icon = ns.Assets.ActionIcon("SET_TOAST_RESET"), text = L["SET_TOAST_RESET"], style = "text", width = 180,
 		onClick = function() if ns.Toast then ns.Toast:ResetPosition() end end })
 	f.toastReset:SetPoint("LEFT", f.toastSample, "RIGHT", 12, 0)
 	f.noticeNote = card:Add(text(card, "Small", "text-3"), 8)
@@ -669,7 +669,7 @@ local function buildColumns(f, page)
 	f.columnsNone:SetText(L["SET_COLUMNS_NONE"])
 	f.columnsBox = card:Add(CreateFrame("Frame", nil, card), 12)
 	f.columnsBox:SetSize(INNER, Widgets.HEIGHT.small)
-	f.columnsReset = card:Add(Widgets.Button(card, { text = L["COLUMNS_RESET"], style = "text",
+	f.columnsReset = card:Add(Widgets.Button(card, { icon = ns.Assets.ActionIcon("COLUMNS_RESET"), text = L["COLUMNS_RESET"], style = "text",
 		onClick = function() Model().ResetColumns() View:Refresh() end }), 10)
 	return card
 end
@@ -682,7 +682,7 @@ local function buildData(f, page)
 	for i = 1, View.MAX_SIZE_LINES do
 		f.sizes[i] = card:Add(text(card, "MonoSmall", "text-2"), i == 1 and 10 or 3)
 	end
-	f.clear = card:Add(Widgets.Button(card, { text = L["SET_CLEAR"], style = "outlined", width = 240, onClick = function() View:Clear(f) end }), 14)
+	f.clear = card:Add(Widgets.Button(card, { icon = ns.Assets.ActionIcon("SET_CLEAR"), text = L["SET_CLEAR"], style = "outlined", width = 240, onClick = function() View:Clear(f) end }), 14)
 	Widgets.Tooltip.Attach(f.clear, { L["SET_CLEAR"], L["SET_CLEAR_TEXT"] }, "RIGHT")
 	f.clearText = card:Add(text(card, "Small", "text-3"), 8)
 	f.clearText:SetText(L["SET_CLEAR_TEXT"])
@@ -701,9 +701,9 @@ local function buildBackup(f, page)
 	f.backupText:SetText(L["SET_BACKUP_TEXT"])
 	f.backupWarning = card:Add(text(card, "Small", "warn"), 8)
 	f.backupWarning:SetText(L["BACKUP_WARNING"])
-	f.backupExport = card:Add(Widgets.Button(card, { text = L["SET_BACKUP_EXPORT"], style = "tonal", width = 140,
+	f.backupExport = card:Add(Widgets.Button(card, { icon = ns.Assets.ActionIcon("SET_BACKUP_EXPORT"), text = L["SET_BACKUP_EXPORT"], style = "tonal", width = 140,
 		onClick = function() if ns.BackupBox then ns.BackupBox:OpenExport() end end }), 14)
-	f.backupImport = Widgets.Button(card, { text = L["SET_BACKUP_IMPORT"], style = "outlined", width = 140,
+	f.backupImport = Widgets.Button(card, { icon = ns.Assets.ActionIcon("SET_BACKUP_IMPORT"), text = L["SET_BACKUP_IMPORT"], style = "outlined", width = 140,
 		onClick = function() if ns.BackupBox then ns.BackupBox:OpenImport() end end })
 	f.backupImport:SetPoint("LEFT", f.backupExport, "RIGHT", 12, 0)
 	f.backupNote = card:Add(text(card, "Small", "text-2"), 8)

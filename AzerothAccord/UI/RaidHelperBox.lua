@@ -84,7 +84,7 @@ local function build()
 
 	f.cancel = Widgets.Button(card, { text = L["BACKUP_CANCEL"], style = "outlined", width = 140, onClick = function() Box:Hide() end })
 	f.cancel:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 24, 24)
-	f.import = Widgets.Button(card, { text = L["RH_BOX_IMPORT"], style = "filled", width = 140, onClick = function() Box:Import() end })
+	f.import = Widgets.Button(card, { icon = ns.Assets.ActionIcon("RH_BOX_IMPORT"), text = L["RH_BOX_IMPORT"], style = "filled", width = 140, onClick = function() Box:Import() end })
 	f.import:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -24, 24)
 	f.check = Widgets.Button(card, { text = L["RH_BOX_CHECK"], style = "tonal", width = 140, onClick = function() Box:Check() end })
 	f.check:SetPoint("RIGHT", f.import, "LEFT", -8, 0)

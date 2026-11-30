@@ -251,7 +251,7 @@ local function buildBar(part)
 	part.amount = Widgets.EditBox(bar, { width = 120, dense = true, maxLetters = 6, placeholder = L["AUC_AMOUNT"],
 		onEnter = function() if View.selected then View:Press(View.selected, "bid") end end })
 	part.amount:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", 0, 4)
-	bar.whisper = Widgets.Button(bar, { text = L["NEW_WHISPER"], style = "text", dense = true, onClick = function()
+	bar.whisper = Widgets.Button(bar, { icon = ns.Assets.ActionIcon("NEW_WHISPER"), text = L["NEW_WHISPER"], style = "text", dense = true, onClick = function()
 		local row = View.selected and A():Get(View.selected)
 		if not row then return end
 		local guid = row.mine and row.winner or row.seller
@@ -416,7 +416,7 @@ local function buildNew()
 	d.status:SetPoint("TOPLEFT", card, "TOPLEFT", 24, -320)
 	d.status:SetPoint("RIGHT", card, "RIGHT", -24, 0)
 	d.status:SetWordWrap(true)
-	d.ok = Widgets.Button(card, { text = L["AUC_START_BUTTON"], style = "filled", onClick = function() View:Place() end })
+	d.ok = Widgets.Button(card, { icon = ns.Assets.ActionIcon("AUC_START_BUTTON"), text = L["AUC_START_BUTTON"], style = "filled", onClick = function() View:Place() end })
 	d.cancel = Widgets.Button(card, { text = L["ORD_CLOSE"], style = "outlined", onClick = function() d:Close() end })
 	d:SetActions({ d.cancel, d.ok })
 	return d

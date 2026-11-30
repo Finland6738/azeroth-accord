@@ -99,7 +99,7 @@ local function columns(f)
 		{ id = "zone", title = L["COL_ZONE"], flex = 1.2, text = function(s) return s.zone or "?" end, token = muted },
 		{ id = "together", title = L["NEW_COL_TOGETHER"], flex = 1, value = function(s) return s.minutes or 0 end,
 			text = function(s) return Suggest.MinutesText(s.minutes) end, token = muted },
-		{ id = "actions", title = "", width = 220, sortable = false, text = function() return "" end },
+		{ id = "actions", title = "", width = 244, sortable = false, text = function() return "" end },
 	}
 end
 
@@ -109,7 +109,7 @@ local function rowSetup(row)
 		onClick = function(b) Suggest:Invite(b:GetParent().data.guid) end })
 	row.invite:SetFrameLevel((row:GetFrameLevel() or 1) + 2)
 	row.invite:SetPoint("RIGHT", row, "RIGHT", -4, 0)
-	row.whisper = Widgets.Button(row, { text = L["NEW_WHISPER"], style = "outlined", width = 90, height = Widgets.HEIGHT.small,
+	row.whisper = Widgets.Button(row, { icon = ns.Assets.ActionIcon("NEW_WHISPER"), text = L["NEW_WHISPER"], style = "outlined", width = 90, height = Widgets.HEIGHT.small,
 		onClick = function(b) Suggest:Whisper(b:GetParent().data.guid) end })
 	row.whisper:SetFrameLevel((row:GetFrameLevel() or 1) + 2)
 	row.whisper:SetPoint("RIGHT", row.invite, "LEFT", -8, 0)
