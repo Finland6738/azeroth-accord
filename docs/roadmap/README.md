@@ -23,6 +23,7 @@ One file per milestone; each file lists the **development steps** of that milest
 | **M16** | [M16-quests.md](M16-quests.md) | Guild quests: the quests in every guild character's log, who has each one | 6 | final check |
 | **M17** | [M17-professions.md](M17-professions.md) | Professions assistant: a 1–300 route computed by Accord, owned/needed materials, a tracker with Create; gathering and Forever skills | 7 | final check |
 | **M18** | [M18-group-finder.md](M18-group-finder.md) | Guild group finder, simple like the game's: groups on the left, Create group on the right, request and answer with messages and notices, automatic size (5/10/20/40/Flex); v0.18.0 | 6 | final check and full release check |
+| **M18 extra** | [M18-builds.md](M18-builds.md) | Builds destination: talent trees like the game's, gear sets, stat priorities and guides per class, spec and content (Raid, PvP, Questing); Wowhead link import; before M19.2 | 8 (M18.7–M18.14) | final check |
 | **M19** | [M19-personal.md](M19-personal.md) | Personal: all the account's characters in one place, search and item tooltips, cooldowns, mail, lockouts and resets, reputations, currencies, quests; item level shared; v0.19.0 | 7 | final check |
 | **M20** | [M20-guild-discovery.md](M20-guild-discovery.md) | Guild discovery for players without a guild: right-click a player, the guild's public profile, Discover and Discovered guilds; v0.20.0 | 6 | final check |
 | **M21** | [M21-guild-applications.md](M21-guild-applications.md) | Guild applications: one with a message per player and guild, the officers' table with Whisper, Invite, Reply; v0.21.0 | 4 | final check |
@@ -37,7 +38,7 @@ One file per milestone; each file lists the **development steps** of that milest
 flowchart LR
   M0[M0 Spike] --> M1[M1 Foundations] --> M2[M2 Roster] --> M3[M3 Professions] --> M4[M4 Reputation] --> M5[M5 Guild bank] --> M6[M6 Release]
   M6 --> M7[M7 Data trust] --> M8[M8 Officer tools] --> M9[M9 Action Center] --> M10[M10 Calendar and raids] --> M11[M11 Loot and handbook]
-  M11 --> M12[M12 Recruitment] --> M13[M13 Economy] --> M14[M14 Board and polls] --> M15[M15 Community] --> M16[M16 Quests] --> M17[M17 Professions] --> M18[M18 Group finder] --> M19[M19 Personal] --> M20[M20 Guild discovery] --> M21[M21 Applications] --> M22[M22 Languages] --> V1[v1.0.0]
+  M11 --> M12[M12 Recruitment] --> M13[M13 Economy] --> M14[M14 Board and polls] --> M15[M15 Community] --> M16[M16 Quests] --> M17[M17 Professions] --> M18[M18 Group finder] --> M18X[M18 extra Builds] --> M19[M19 Personal] --> M20[M20 Guild discovery] --> M21[M21 Applications] --> M22[M22 Languages] --> V1[v1.0.0]
 ```
 
 Every milestone ends with its in-game check and its version, `v0.N.0`; fixes raise the last number; `v1.0.0` follows M22 (owner, 2026-11-30; [ADR 0020](../adr/0020-one-version-per-milestone.md)). Each milestone from M7 on opens with a step that writes its specification in `docs/specs/` (SPEC-11 to SPEC-22), in Italian, before any code.

@@ -22,6 +22,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Documentation
 
+- **M18 extra: the Builds destination, planned** (owner, 2026-11-30; [docs/roadmap/M18-builds.md](docs/roadmap/M18-builds.md)). Eight steps, M18.7 to M18.14, done before M19.2.
+  - A new destination of the rail, *Builds* (`build`), with five pages: Builds, Talent trees, Equipment, Stats and Guides. The guild builds of M15 move there from Community.
+  - Contents: Raid, PvP and Questing. The builds already written for dungeons stay readable.
+  - The talent trees are drawn like the game's own window, from the client's talent data and art at run time: a class list on the left, the three trees side by side, ranks and arrows, and Level, Available, Spent and Remaining.
+  - Officers write talent builds, gear sets (item IDs shown with the game's tooltips, "you have it" from your own characters), stat priorities and guides written in Accord, with no links.
+  - An officer can import a Wowhead talent-calculator link into Accord's own build code; the link is never kept or shown.
+  - Gear sets, stats and guides go into one new set with its own summary, so `v0.18` clients keep receiving the talent builds and nothing else.
+  - SPEC-10 gains R45 and Q111–Q116, each applied as proposed.
 - **M19.1: SPEC-23 Personal** ([docs/specs/SPEC-23-personal.md](docs/specs/SPEC-23-personal.md), in Italian) and [ADR 0032](docs/adr/0032-personal-section-own-file-never-sent-except-item-level.md). It specifies the Personal section of M19: every character of the WoW account, on every realm and both factions, in the guild or not, gathered in the background while each one plays.
   - A ninth destination of the rail, *Personal* (`person`, between Community and Officers), with the pages My characters, Search, Timers and Progress (ui-style §9.11).
   - What each part reads, when and from which events, and the age every part shows ("never read" when a character never opened its bank, mailbox or profession window).
