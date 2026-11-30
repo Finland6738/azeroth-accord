@@ -453,6 +453,335 @@ describe("applying (the candidate's client)", function()
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
+-- M18.2: sizes, roles templates and answers in the data (SPEC-22, the switch `groupfinder`)
+---------------------------------------------------------------------------------------------------------------------
+local SM = 189   -- Scarlet Monastery, 26-45: Bob (30) fits, Ann (60) does not
+
+local DRU = "Player-1-00000D70"
+
+-- The finder of M18 on, the player a healer of level 30; Bob (mage), Ann (priest, 60) and Dru (druid, 30) in the guild.
+local function finder(Mk)
+	Mk.features = { groups = true, groupfinder = true }
+	Mk.player.classFile, Mk.player.level = "PRIEST", 30
+	guild(3)
+	local m = Mock.guild.members
+	m[#m + 1] = { name = "Dru", level = 30, class = "DRUID", rank = 3, guid = DRU, online = true }
+end
+
+local function create(extra)
+	local s = { kind = "dungeon", act = SM, role = "h" }
+	for k, v in pairs(extra or {}) do s[k] = v end
+	return G():Post(s)
+end
+
+describe("the switch `groupfinder`", function()
+	before_boot(on)
+
+	it("is off until M18.6, needs `groups`, and while off Post writes the listing of M9", function()
+		eq(A().Features.groupfinder, false)
+		falsy(G().FinderOn())
+		deepEq(A().Features.REQUIRES.groupfinder, { "groups" })
+		A().Features.groupfinder = true
+		A().Features.groups = false
+		falsy(A().Features.On("groupfinder"), "nothing of it without the M9 finder")
+		A().Features.groups, A().Features.groupfinder = true, false
+		local rec = post()
+		isNil(rec.lr); isNil(rec.fx); isNil(rec.ps)
+		eq(rec.need.h, 1, "M9 writes every key of need")
+		eq(rec.ends - rec.created, G().DURATION)
+	end)
+
+	it("reads the new fields anyway: Flex takes any role while there is room", function()
+		Mock.player.level = 20
+		S():Receive("groups", { listing(BOB, 1, { size = 10, have = 9, need = { d = 1 }, fx = true, lr = "t", ps = "r" }) }, "Bob", "GUILD")
+		local sent = capture()
+		truthy(G():Apply(BOB .. ":1", "t"), "Flex: a tank asks although need has only damage")
+		Mock.Advance(1)
+		isNil(ofType(sent, "GAPP")[1].msg.a, "an M9 client does not say it reads the messages")
+	end)
+end)
+
+describe("the automatic size and the roles templates (SPEC-22 §3.2-§3.4)", function()
+	before_boot(finder)
+
+	it("takes the size from the activity: a dungeon 5, the upper spire 10, a raid its own, the rest 5", function()
+		eq(G().AutoSize("dungeon", DEADMINES), 5)
+		eq(G().AutoSize("dungeon", 229), 10)
+		eq(G().AutoSize("raid", 409), 40)
+		eq(G().AutoSize("raid", 309), 20)
+		eq(G().AutoSize("quest", "Hogger"), 5)
+		isNil(G().AutoSize("dungeon", 409), "a raid is not a dungeon")
+		truthy(G().SizeAllowed("dungeon", DEADMINES, 5))
+		falsy(G().SizeAllowed("dungeon", DEADMINES, 10))
+		truthy(G().SizeAllowed("dungeon", DEADMINES, 4, true), "Flex up to the instance's size")
+		falsy(G().SizeAllowed("dungeon", DEADMINES, 6, true))
+		for _, n in ipairs({ 5, 10, 20, 40 }) do truthy(G().SizeAllowed("pvp", "Warsong Gulch", n)) end
+		falsy(G().SizeAllowed("pvp", "Warsong Gulch", 15))
+		truthy(G().SizeAllowed("pvp", "Warsong Gulch", 15, true))
+		falsy(G().SizeAllowed("pvp", "Warsong Gulch", 1, true))
+		eq(A().GroupActivities.Category("farm"), "other")
+		eq(A().GroupActivities.Category("raid"), "raid")
+		eq(A().GroupActivities:Size(409), 40)
+	end)
+
+	it("fills need from the template less who is there, cut from damage, then healers, then tanks", function()
+		deepEq(G().TEMPLATES[5], { t = 1, h = 1, d = 3 })
+		deepEq(G().TEMPLATES[10], { t = 2, h = 2, d = 6 })
+		deepEq(G().TEMPLATES[20], { t = 2, h = 4, d = 14 })
+		deepEq(G().TEMPLATES[40], { t = 4, h = 8, d = 28 })
+		local need, have = G().NeedFor(5, { t = 0, h = 1, d = 0 })
+		deepEq(need, { t = 1, h = 0, d = 3 }); eq(have, 1)
+		deepEq(G().NeedFor(5, { t = 2, h = 1, d = 0 }), { t = 0, h = 0, d = 2 }, "an extra tank takes a damage slot")
+		deepEq(G().NeedFor(5, { t = 3, h = 2, d = 0 }), { t = 0, h = 0, d = 0 })
+		deepEq(G().NeedFor(40, { t = 0, h = 1, d = 0 }), { t = 4, h = 7, d = 28 })
+		deepEq(G().NeedFor(5, { t = 0, h = 1, d = 0 }, { t = 1, h = 0, d = -1 }), { t = 2, h = 0, d = 2 }, "a slot moved")
+		deepEq(G().FlexNeed(1), { t = 0, h = 0, d = 1 })
+		deepEq(G().FlexNeed(2), { t = 0, h = 1, d = 1 })
+		deepEq(G().FlexNeed(7), { t = 2, h = 2, d = 3 })
+	end)
+
+	it("lists a dungeon as healer: 5 players, one tank and three damage wanted, no zero keys, 4 hours", function()
+		local sent = capture()
+		local rec = create({ note = "  stay  for the chapel " })
+		eq(rec.size, 5); eq(rec.lr, "h"); eq(rec.have, 1)
+		deepEq(rec.need, { t = 1, d = 3 })
+		isNil(rec.fx); isNil(rec.ps); isNil(rec.meet)
+		eq(rec.min, 26); eq(rec.max, 45)
+		eq(rec.note, "stay for the chapel")
+		eq(rec.ends - rec.created, G().FINDER_DURATION)
+		truthy(G().ValidRecord(rec))
+		Mock.Advance(6)
+		eq(#ofType(sent, "REC"), 1, "on GUILD after the batch, as in M9")
+	end)
+
+	it("refuses a role the class cannot take, a wider band, a size the activity does not allow and a bad style", function()
+		eq(select(2, create({ role = "t" })), "role", "a priest does not tank")
+		eq(select(2, create({ min = 20 })), "level")
+		eq(select(2, create({ max = 50 })), "level")
+		truthy(create({ min = 30, max = 40 }), "the band narrows")
+		eq(select(2, create({ size = 10 })), "size")
+		eq(select(2, create({ ps = "x" })), "style")
+		eq(create({ ps = "l" }).ps, "l")
+		eq(select(2, create({ kind = "raid" })), "act")
+	end)
+
+	it("counts the members of the game's group by their role, the role they came with, their class, else damage", function()
+		Mock.group.Set{ members = {
+			{ name = "Tanky", role = "TANK" },
+			{ name = "Hunt", class = "HUNTER" },
+			{ name = "Plain", class = "PALADIN" },
+		} }
+		local rec = create()
+		eq(rec.have, 4)
+		deepEq(rec.need, { d = 1 }, "the tank's slot is taken, the hunter and the paladin count as damage")
+		local g = A().Config.db.char.groups
+		g.roles.Plain = { r = "t", at = GetServerTime(), joined = true }
+		deepEq(G():Present("h"), { t = 2, h = 1, d = 1 }, "the role an accepted player came with")
+	end)
+
+	it("counts again when the game's group changes, keeps the slots the leader moved, and closes when the lead goes", function()
+		local rec = create()
+		truthy(G():Update(rec.id, { need = { t = 2, d = 2 } }))
+		Mock.Advance(11)
+		deepEq(S():Get("groups", rec.id).need, { t = 2, d = 2 })
+		eq(select(2, G():Update(rec.id, { need = { t = 1, d = 1 } })), "need", "the sum is the free slots")
+		Mock.group.Set{ members = { { name = "Tanky", role = "TANK" } } }
+		Mock.Advance(11)
+		local now = S():Get("groups", rec.id)
+		eq(now.have, 2); deepEq(now.need, { t = 1, d = 2 })
+		Mock.group.notLeader = true
+		Mock.Fire("PARTY_LEADER_CHANGED")
+		Mock.Advance(1)
+		now = S():Get("groups", rec.id)
+		eq(now.status, "closed"); eq(now.why, "leader")
+		deepEq(now.need, {}, "a close writes need empty")
+		Mock.group.notLeader = nil
+	end)
+
+	it("lists Flex with the split M9 clients read, and refuses Flex beyond the instance", function()
+		local rec = create({ kind = "quest", act = "The Defias Brotherhood", fx = true, size = 10 })
+		truthy(rec.fx); eq(rec.size, 10); eq(rec.min, 1)
+		deepEq(rec.need, { t = 3, h = 3, d = 3 })
+		eq(select(2, create({ fx = true, size = 6 })), "size")
+		eq(create({ fx = true, size = 3 }).size, 3)
+		-- an M9 client reads it as a listing like any other, with roles it can ask for
+		local copy = {}
+		for k, v in pairs(S():Get("groups", rec.id)) do copy[k] = v end
+		copy.lr, copy.fx, copy.ps = nil, nil, nil
+		truthy(G().ValidRecord(copy))
+		truthy(G().IsFlex(rec)); truthy(G().IsFlex({ size = 3 })); falsy(G().IsFlex({ size = 5 }))
+	end)
+
+	it("checks lr, fx and ps in the owner rule, and keeps an M9 listing without them valid", function()
+		truthy(G().ValidRecord(listing(BOB, 1, { lr = "t", fx = true, ps = "c" })))
+		truthy(G().ValidRecord(listing(BOB)))
+		for i, change in ipairs({ { lr = "x" }, { lr = 1 }, { fx = false }, { fx = 1 }, { ps = "relaxed" }, { ps = "" } }) do
+			falsy(G().ValidRecord(listing(BOB, 1, change)), "bad M18 field " .. i)
+		end
+	end)
+
+	it("gives the note the room the 384 bytes leave, and trims it instead of refusing", function()
+		local room = G().NoteRoom({ kind = "dungeon", act = SM, role = "h" })
+		truthy(room > 20 and room < G().MAX_NOTE, "room " .. room)
+		local long = G().NoteRoom({ kind = "quest", act = ("q"):rep(40), role = "h", fx = true, size = 10, ps = "c" })
+		truthy(long < room, "a long activity leaves less")
+		local rec = create({ note = ("n"):rep(80) })
+		eq(#rec.note, room)
+		truthy(A().Config.EstimateSize(rec) <= G().MAX_BYTES)
+		-- the worst rewrite of an open listing (every key of need) and the close still fit
+		truthy(G():Update(rec.id, { need = { t = 1, h = 0, d = 3 } }))
+		truthy(G():Close(rec.id, "replaced"))
+		eq(S():Get("groups", rec.id).why, "replaced")
+		eq(G().NoteRoom({ kind = "mythic" }), 0)
+	end)
+end)
+
+describe("the requests and the answers with a message (SPEC-22 §4)", function()
+	before_boot(finder)
+
+	local function ask(sender, role, extra)
+		local msg = { t = "GAPP", g = ME .. ":1", k = "apply", r = role or "d", l = 30, a = 1 }
+		for k, v in pairs(extra or {}) do msg[k] = v end
+		hear(msg, sender)
+	end
+
+	it("refuses on the leader's client a level outside the band, a role of another class, a full role, and the wait", function()
+		create()
+		local sent = capture()
+		ask("Ann", "d", { l = 30 })
+		ask("Dru", "h")
+		ask("Bob", "t")
+		local g = ofType(sent, "GAPP")
+		eq(#g, 3)
+		eq(g[1].target, "Ann"); eq(g[1].msg.k, "decline"); eq(g[1].msg.w, "level", "the roster's level wins over the message's")
+		eq(g[2].msg.k, "full"); eq(g[2].msg.w, "role", "the healer's slot is the leader's")
+		eq(g[3].msg.k, "decline"); eq(g[3].msg.w, "role", "a mage does not tank")
+		eq(#G():Applicants(ME .. ":1"), 0, "no automatic answer waits or notifies")
+		ask("Bob", "d", { c = "dps here" })
+		eq(#G():Applicants(ME .. ":1"), 1)
+		truthy(G():CanMessage(ME .. ":1", "Bob"))
+		truthy(G():Decline(ME .. ":1", "Bob", " not  now |r "))
+		eq(ofType(sent, "GAPP")[4].msg.m, "not now r")
+		ask("Bob", "d")
+		eq(ofType(sent, "GAPP")[5].msg.w, "wait")
+		Mock.Advance(G().DECLINE_WAIT + 1)
+		ask("Bob", "d")
+		eq(#G():Applicants(ME .. ":1"), 1, "after the wait it is a request again")
+	end)
+
+	it("accepts with a message, keeps the role the player came with and counts its slot until it joins", function()
+		local rec = create()
+		ask("Bob", "d")
+		local sent = capture()
+		truthy(G():Accept(rec.id, "Bob", "meet at the gate"))
+		local a = ofType(sent, "GAPP")[1]
+		eq(a.msg.k, "accept"); eq(a.msg.m, "meet at the gate")
+		eq(A().Config.db.char.groups.roles.Bob.r, "d")
+		Mock.Advance(11)
+		local now = S():Get("groups", rec.id)
+		eq(now.have, 2); deepEq(now.need, { t = 1, d = 2 })
+		Mock.Advance(G().INVITE_WAIT + 61)
+		now = S():Get("groups", rec.id)
+		eq(now.have, 1, "an accepted player who never joined frees the slot")
+		deepEq(now.need, { t = 1, d = 3 })
+	end)
+
+	it("sends no message to a candidate whose Accord does not read it", function()
+		local rec = create()
+		ask("Bob", "d", { a = false })
+		falsy(G():CanMessage(rec.id, "Bob"))
+		local sent = capture()
+		truthy(G():Accept(rec.id, "Bob", "meet at the gate"))
+		isNil(ofType(sent, "GAPP")[1].msg.m)
+	end)
+
+	it("takes any role in Flex while there is room", function()
+		local rec = create({ kind = "quest", act = "Hogger", fx = true, size = 3 })
+		deepEq(rec.need, { h = 1, d = 1 })
+		ask("Dru", "d")
+		local sent = capture()
+		hear({ t = "GAPP", g = rec.id, k = "apply", r = "t", l = 30, a = 1 }, "Dru")
+		eq(#ofType(sent, "GAPP"), 0, "a tank asks although need has none")
+		eq(G():Applicants(rec.id)[1].r, "t", "the request changed role")
+	end)
+
+	it("lets the candidate read the message and the reason, and say that it reads them", function()
+		S():Receive("groups", { listing(BOB, 1, { min = 20, max = 40, lr = "t" }) }, "Bob", "GUILD")
+		local sent = capture()
+		truthy(G():Apply(BOB .. ":1", "h", "hi"))
+		Mock.Advance(1)
+		eq(ofType(sent, "GAPP")[1].msg.a, 1)
+		eq(select(2, G():Apply(BOB .. ":2", "t")), "missing")
+		hear({ t = "GAPP", g = BOB .. ":1", k = "decline", m = "we need |cff00ff00more damage", w = "secret" }, "Bob")
+		local mine = G():Mine(BOB .. ":1")
+		eq(mine.state, "declined"); eq(mine.msg, "we need cff00ff00more damage"); isNil(mine.why, "an unknown reason is none")
+	end)
+end)
+
+describe("an older client between M18 clients (SPEC-22 §4.2)", function()
+	before_boot(on)
+
+	it("as a leader ignores `a` and answers without a message; as a candidate reads only g and k", function()
+		post({ act = 189, min = 26, max = 45 })
+		local sent = capture()
+		hear({ t = "GAPP", g = ME .. ":1", k = "apply", r = "d", l = 30, a = 1 }, "Bob")
+		truthy(G():Decline(ME .. ":1", "Bob", "a message M9 never sends"))
+		isNil(ofType(sent, "GAPP")[1].msg.m)
+		isNil(A().Config.db.char.groups.declined[ME .. ":1"], "M9 keeps no wait on the leader's side")
+	end)
+end)
+
+describe("the proposal to the leader (SPEC-22 §5, GPRO)", function()
+	before_boot(finder)
+
+	it("sends the form to an Accord leader of the game's group, and never lists by itself", function()
+		Mock.group.Set{ members = { { name = "Ann", guid = ANN, leader = true, class = "PRIEST" } } }
+		Mock.group.notLeader = true
+		eq(select(2, create()), "leader", "only the leader lists")
+		eq(select(2, create({ leads = false })), "noaccord", "Ann has no Accord record")
+		S():Records("accounts")[ANN] = { id = ANN, author = ANN, rev = 1 }
+		local sent = capture()
+		truthy(create({ leads = false, note = "chapel" }))
+		Mock.Advance(1)
+		local p = ofType(sent, "GPRO")[1]
+		eq(p.target, "Ann"); eq(p.msg.k, "ask"); eq(p.msg.r, "h"); eq(p.msg.f.act, SM); eq(p.msg.f.note, "chapel")
+		eq(G():Proposal().to, "Ann")
+		eq(S():Count("groups"), 0, "nothing listed")
+		hear({ t = "GPRO", k = "no" }, "Ann")
+		eq(G():Proposal().answer, "no")
+		truthy(G():WithdrawProposal())
+		isNil(G():Proposal())
+		Mock.group.notLeader = nil
+	end)
+
+	it("takes a proposal only from a member of its game group, at most three in ten minutes, and dismisses it", function()
+		local function propose(sender) hear({ t = "GPRO", k = "ask", f = { kind = "dungeon", act = SM }, r = "d" }, sender) end
+		propose("Bob")
+		isNil(G():Proposal(), "alone: nobody to lead")
+		Mock.group.Set{ members = { { name = "Bob", guid = BOB, class = "MAGE" } } }
+		propose("Ann")
+		isNil(G():Proposal(), "Ann is not in the group")
+		propose("Bob")
+		eq(G():Proposal().from, "Bob")
+		hear({ t = "GPRO", k = "cancel" }, "Bob")
+		isNil(G():Proposal())
+		propose("Bob"); propose("Bob")
+		G().DB().proposal = nil
+		propose("Bob")
+		isNil(G():Proposal(), "the fourth in ten minutes is ignored")
+		Mock.Advance(G().PROPOSE_RATE[2] + 1)
+		propose("Bob")
+		local sent = capture()
+		truthy(G():DismissProposal())
+		Mock.Advance(1)
+		eq(ofType(sent, "GPRO")[1].msg.k, "no"); eq(ofType(sent, "GPRO")[1].target, "Bob")
+		propose("Bob")
+		truthy(create(), "the leader lists it with its own click")
+		isNil(G():Proposal(), "the proposal is used up")
+	end)
+end)
+
+---------------------------------------------------------------------------------------------------------------------
 -- Several clients (network simulator)
 ---------------------------------------------------------------------------------------------------------------------
 local function enabled(Mk) Mk.features = { groups = true } end
@@ -594,17 +923,23 @@ describe("listings and applications across the guild", function()
 	end)
 end)
 
-describe("the traffic budget (SPEC-13 §6.8, SPEC-02 §4)", function()
-	it("50 clients with 50 open listings, rewrites, applications and GASK stay inside the limits", function()
+describe("the traffic budget (SPEC-13 §6.8, SPEC-02 §4, SPEC-22 §10)", function()
+	-- finderOn: the same churn with the M18 finder (SPEC-22 §10 measures it here): listings of a quest for every level,
+	-- with the leader's role, the automatic size and the note in the room the limit leaves.
+	local function budget(finderOn)
 		local N, OFFICERS = 50, { 1, 11, 21, 31, 41 }
-		local sim = Sim.new{ clients = N, officers = OFFICERS, setup = enabled, latency = { 0.05, 0.5 }, loss = 0.01, seed = 42 }
+		local setup = finderOn and function(Mk) Mk.features = { groups = true, groupfinder = true } end or enabled
+		local sim = Sim.new{ clients = N, officers = OFFICERS, setup = setup, latency = { 0.05, 0.5 }, loss = 0.01, seed = 42 }
 		sim:setStep(0.5)
 		local rand = function() return Sim.draw(sim) end
 		sim:advance(60)
 		local ids, rewrites, queueMax = {}, {}, 0
 		local function postFor(i)
 			local c = sim:client(i)
-			local rec = c:addon().Groups:Post(spec({ note = "listing of client " .. i, meet = "the gate of the city" }))
+			local Gc = c:addon().Groups
+			local rec = Gc:Post(finderOn and { kind = "quest", act = "The Defias Brotherhood", role = Gc.ClassRoles()[1],
+				note = "listing of client " .. i .. " at the gate of the city" }
+				or spec({ note = "listing of client " .. i, meet = "the gate of the city" }))
 			if rec then ids[i], rewrites[i] = rec.id, 0 end
 		end
 		for i = 1, N do postFor(i) sim:advance(1) end
@@ -675,8 +1010,8 @@ describe("the traffic budget (SPEC-13 §6.8, SPEC-02 §4)", function()
 		sim:advance(25 * 60)
 		local steady = sim:stats()
 
-		T.log(("groups: one GASK %.1f KB for the guild; churn %.0f B/min average, %.0f busiest; steady %.0f / %.0f B/min; queue at most %d"):format(
-			ask.sent.bytes / 1024, churn.avg.bytesPerMinute, churn.max.bytesPerMinute, steady.avg.bytesPerMinute,
+		T.log(("groups%s: one GASK %.1f KB for the guild; churn %.0f B/min average, %.0f busiest; steady %.0f / %.0f B/min; queue at most %d"):format(
+			finderOn and " (M18 finder)" or "", ask.sent.bytes / 1024, churn.avg.bytesPerMinute, churn.max.bytesPerMinute, steady.avg.bytesPerMinute,
 			steady.max.bytesPerMinute, queueMax))
 		truthy(ask.sent.bytes <= 16 * 1024, "one GASK with 50 open listings " .. ask.sent.bytes)
 		truthy(churn.avg.bytesPerMinute <= 400, "churn average " .. churn.avg.bytesPerMinute)
@@ -689,5 +1024,8 @@ describe("the traffic budget (SPEC-13 §6.8, SPEC-02 §4)", function()
 			if c.online then quarantined = quarantined + (c:addon().Sync.state.stats.quarantined or 0) + (c:addon().Transport:Stats().quarantined or 0) end
 		end
 		eq(quarantined, 0, "no honest client is put in quarantine")
-	end)
+	end
+
+	it("50 clients with 50 open listings, rewrites, applications and GASK stay inside the limits", function() budget(false) end)
+	it("the same with the M18 finder: the new fields cost little", function() budget(true) end)
 end)

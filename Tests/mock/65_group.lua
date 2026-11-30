@@ -8,7 +8,8 @@
 --
 -- Configure (kept across Mock.Reload):
 --   Mock.group.Set{ raid = false, members = { { name = "Ally", guid = "Player-1-...", inGuild = true, class = "MAGE",
---                   level = 60, subgroup = 1 }, ... } }   -- the OTHER members; fires GROUP_ROSTER_UPDATE
+--                   level = 60, subgroup = 1, role = "TANK", leader = true }, ... } }   -- the OTHER members; fires
+--                   GROUP_ROSTER_UPDATE. role: UnitGroupRolesAssigned (NONE when missing); leader: UnitIsGroupLeader
 --   Mock.group.Leave()
 --   Mock.group.invites     names given to C_PartyInfo.InviteUnit
 --   Mock.group.notLeader   true: UnitIsGroupLeader("player") answers false
@@ -30,7 +31,7 @@ function group.Set(config)
 	for i, m in ipairs(config.members or {}) do
 		group.members[i] = { name = m.name or ("Member" .. i), guid = m.guid or string.format("Player-1-%08X", 0x2000 + i),
 			inGuild = m.inGuild == true, class = m.class or "WARRIOR", level = m.level or 60, subgroup = m.subgroup or 1,
-			realm = m.realm }
+			realm = m.realm, role = m.role, leader = m.leader == true }
 	end
 	Mock.Fire("GROUP_ROSTER_UPDATE")
 end
@@ -103,10 +104,27 @@ function GetRaidRosterInfo(index)
 	return m.name, 0, m.subgroup, m.level, m.class, m.class, "Orgrimmar", true, false, "NONE", false
 end
 
--- The player leads the group unless Mock.group.notLeader is true.
+-- The player leads the group unless Mock.group.notLeader is true; another member when its `leader` is set.
 function UnitIsGroupLeader(unit)
-	if unit ~= "player" then return false end
+	local m = memberOf(unit)
+	if m and m ~= "player" then return m.leader == true end
+	if unit ~= "player" and m ~= "player" then return false end
 	return inGroup() and group.notLeader ~= true
+end
+
+-- The role the group gave a member: its `role`, else NONE (the player's own answer stays NONE here).
+function UnitGroupRolesAssigned(unit)
+	local m = memberOf(unit)
+	if m and m ~= "player" then return m.role or "NONE" end
+	return "NONE"
+end
+
+local playerClass = UnitClass
+function UnitClass(unit)
+	local m = memberOf(unit)
+	if m and m ~= "player" then return m.class, m.class end
+	if m == "player" then return playerClass("player") end
+	return playerClass(unit)
 end
 
 function IsInInstance() return W.inInstance == true, W.inInstance and (W.instanceType or "party") or "none" end

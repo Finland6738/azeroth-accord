@@ -46,6 +46,27 @@ Activities.BASE = {
 
 Activities.MAX_MAP = 1000000   -- a mapID on the wire is an integer 1..MAX_MAP
 
+-- The categories of the M18 view and form (SPEC-22 §7.3, §7.6): the kinds with their own chip, and Other for the detailed
+-- kinds (elite, farm, prof, help, other), which show under All.
+Activities.CATEGORIES = { "dungeon", "raid", "quest", "pvp", "other" }
+local CATEGORY = { dungeon = "dungeon", raid = "raid", quest = "quest", pvp = "pvp" }
+
+-- The category of a kind of listing; "other" for every kind without its own.
+function Activities.Category(kind) return CATEGORY[kind] or "other" end
+
+-- The kinds of a category: one for Dungeon, Raid, Quest and PvP; the detailed ones for Other.
+function Activities.KindsOf(category)
+	if CATEGORY[category] then return { category } end
+	if category ~= "other" then return {} end
+	return { "elite", "farm", "prof", "help", "other" }
+end
+
+-- The size of an instance (the table's, corrected by the game at the first use), or nil when the table does not know it.
+function Activities:Size(mapID)
+	local row = self:Get(mapID)
+	return row and row.size or nil
+end
+
 local rows          -- mapID -> row, built at the first use
 local stats = { base = 0, fromClient = 0 }
 Activities.stats = stats

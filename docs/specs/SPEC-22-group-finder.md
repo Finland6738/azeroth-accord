@@ -15,7 +15,7 @@ Specifica della milestone M18 ([roadmap](../roadmap/M18-group-finder.md)): il ce
 - un gruppo *Flex* prende qualunque ruolo;
 - un membro con un Accord più vecchio vede il gruppo come un annuncio semplice.
 
-Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione italiana in `itIT.lua`, [ADR 0015](../adr/0015-interface-and-documentation-languages.md)). M18.1 scrive solo questa specifica: **nessun codice cambia**.
+Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione italiana in `itIT.lua`, [ADR 0015](../adr/0015-interface-and-documentation-languages.md)). M18.1 scrive solo questa specifica: **nessun codice cambia**. **M18.2** scrive i dati (`Data/Groups.lua`, `Data/GroupActivities.lua`, `Compat.Group.Roles` e `Compat.Group.Leads`), dietro l'interruttore spento; dove il codice ha insegnato qualcosa, la sezione lo dice (*In M18.2*).
 
 ## 1. Principi
 
@@ -55,7 +55,8 @@ Tutto M18 è dietro un interruttore nuovo, **`groupfinder`**, in [`Core/Features
 | Chiave | Che cosa |
 |---|---|
 | `char.groups.declined[id][nome] = ora` | il capo: chi ha rifiutato per un proprio annuncio, per l'attesa di §4.4; si cancella con l'annuncio |
-| `char.groups.roles[nome] = ruolo` | il capo: il ruolo con cui un candidato accettato è entrato, per i modelli (§3.3) finché resta nel gruppo |
+| `char.groups.roles[nome] = { r, at, joined }` | il capo: il ruolo con cui un candidato accettato è entrato, per i modelli (§3.3) finché resta nel gruppo. *In M18.2*: chi è accettato ma non è ancora nel gruppo del gioco tiene il suo posto per `Groups.INVITE_WAIT` (**300 s**), poi il posto torna libero; chi è entrato (`joined`) e poi esce si dimentica |
+| `char.groups.shifts[id] = { t, h, d }` | il capo: i posti spostati tra i ruoli (§3.3), come differenza dal modello; si cancella con l'annuncio o con un cambio di dimensione |
 | `char.groups.proposal` | il capo: la proposta di §5 che aspetta, al massimo una; chi la manda: quella mandata, per ritirarla |
 | `account.settings.groupFilter.roles` | i ruoli scelti nella riga in alto (§7.2), come oggi (nessun passo di schema) |
 
@@ -112,6 +113,7 @@ Esempio: spedizione da 5, capo guaritore da solo → `need = { t = 1, d = 3 }` (
 
 - **Spostare un posto**: il capo può spostare un posto da un ruolo a un altro (in *Edit*, §7.7), sempre con la somma uguale ai posti liberi. Lo spostamento resta finché il capo non cambia di nuovo la dimensione; un cambio del gruppo del gioco riparte dal modello **più gli spostamenti** del capo.
 - **Accettare** abbassa di uno `need` del ruolo accettato e alza `have`, come in M9 (SPEC-13 §6.6); quando un membro lascia il gruppo del gioco, il calcolo si rifà.
+- *In M18.2*: il calcolo si rifà a ogni `GROUP_ROSTER_UPDATE` e `PARTY_LEADER_CHANGED` e a ogni passo della pulizia (60 s), e si scrive solo se `have` o `need` cambiano, con l'attesa di M9 (`REWRITE_GAP`). Il capo sposta i posti con `Groups:Update(id, { need = … })`: la somma deve essere uguale ai posti liberi, e si salva come spostamento dal modello (`char.groups.shifts`), così un cambio del gruppo la tiene.
 - **Raid da 20 e 40**: lo stesso calcolo; la vista raggruppa i posti per ruolo con i numeri (§7.7).
 
 ### 3.4 Flex
@@ -148,6 +150,7 @@ Regole di M18 (proposta, [SPEC-10](SPEC-10-risks-open-questions.md) Q102):
 - **Il limite resta 384 B** in `v0.18.0` e `v1.0.0`, così ogni annuncio arriva anche a un client di M9 (GFD-04).
 - **La nota ha il posto che resta**: `Groups.NoteRoom(spec)` misura il record con `EstimateSize` e dà i caratteri che restano (al massimo `MAX_NOTE` = 80). Il contatore della nota (§7.6) mostra quel numero e il modulo non scrive oltre; `Groups:Post` taglia la nota al posto che resta invece di rispondere `size`.
 - **I byte si risparmiano** dove M9 lo permette: le chiavi a zero di `need` non si scrivono (M9 legge `need[r] or 0`), `ps` e `fx` solo quando servono, nessun `meet`.
+- *In M18.2*: un annuncio aperto può riscriversi con una chiave di `need` in più (un Flex che si svuota, un posto spostato), e la chiusura aggiunge `why` (*replaced* costa 19 B). Per questo `NoteRoom` misura il record **con tutte e tre le chiavi** di `need`, e la chiusura e *full* scrivono `need` vuoto (con l'interruttore acceso; un client di M9 non legge `need` di un annuncio chiuso o pieno). Così nessuna riscrittura supera i 384 B. Il posto della nota è allora un po' più piccolo della tabella sopra: con un GUID di 20 caratteri circa **38** caratteri per una spedizione, 27 con lo stile, 25 per un Flex.
 - Alzare il limite (per esempio a 512 B) taglierebbe fuori dai gruppi con la nota lunga chi ha ancora M9: è una scelta del proprietario per dopo `v1.0.0`, quando nessuno nella gilda usa più un Accord prima di M18.
 
 ### 3.7 Un client di M9 e un annuncio di M18, e viceversa
@@ -200,6 +203,8 @@ Il client del capo accetta una richiesta solo se valgono tutte le regole di M9 (
 4. **l'attesa**: il mittente non è stato rifiutato per questo annuncio negli ultimi 10 minuti (§4.4); altrimenti `decline` con `w = "wait"`, senza avviso.
 
 Le risposte automatiche di 1, 2 e 4 non contano tra le richieste in attesa e non hanno mai un messaggio del capo.
+
+*In M18.2* (`Groups:CheckRequest`): prima di tutto l'annuncio dev'essere aperto (altrimenti `full`, come M9); un livello o una classe che né il roster né il messaggio dicono non bloccano la richiesta; una richiesta già in attesa che cambia a un ruolo che non va più si toglie, con la risposta automatica. Il capo scrive il messaggio solo a chi ha mandato `a = 1` (`Groups:CanMessage`); senza, `m` non parte.
 
 ### 4.4 L'attesa dopo un rifiuto
 
@@ -394,6 +399,7 @@ Nel budget di [SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-cond
 - **`GPRO`**: raro, in `WHISPER` a una persona, ~150 B, al massimo 3 ogni 10 minuti per mittente.
 - **`GASK`**: invariato; con i record più grandi di ~10% la risposta con 49 annunci aperti passa da 12,6 KB a circa 14 KB per tutta la gilda, sotto il limite di 16 KB di SPEC-13 §6.8.
 - **Stima**: nel simulatore di M9.6 (`Tests/test_groups.lua`, 50 client) gli annunci costano 62 B/min di media durante accessi e uscite e 4 B/min a regime; M18 aggiunge meno del 10%, cioè meno di 7 B/min. **M18.2 lo misura** con lo stesso simulatore e scrive qui il numero; se non sta nel limite, prima si riduce (meno riscritture), poi si chiede al proprietario.
+- **Misura di M18.2** (lo stesso simulatore, 50 client, 50 annunci aperti, la stessa sequenza casuale; tutto il traffico del cercagruppi, richieste e `GASK` compresi): nei 45 minuti di accessi, uscite, riscritture e richieste la media passa da **134 a 146 B/min** per client (+12 B/min, +9%), il client più carico da 206 a 286 B/min; a regime resta **35 B/min** di media e 62 per il più carico; una risposta a `GASK` con 49 annunci passa da 12,6 a **13,3 KB** per tutta la gilda. Tutto sotto i limiti del test (400 e 2048 B/min nel movimento, 100 e 200 a regime, 16 KB per `GASK`): **il limite non sale**. I +12 B/min superano la stima di 7 perché gli annunci della misura hanno note più lunghe (il posto che resta) e più risposte automatiche; restano sotto il 10%.
 
 ## 11. Test per passo
 

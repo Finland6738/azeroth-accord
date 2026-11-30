@@ -19,6 +19,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- **M18.2: the new group finder's data** (SPEC-22), behind the new switch `groupfinder`, **off** until M18.6: nothing changes in the game yet.
+  - **The size is automatic**: a dungeon gets 5 (the upper Blackrock Spire 10), a raid its own size from the game, anything else 5; the leader may pick 10, 20, 40 or **Flex** (2 up to the instance's size). The roles wanted follow on their own from the templates (5 = 1/1/3, 10 = 2/2/6, 20 = 2/4/14, 40 = 4/8/28) less the leader's role and the party already there, read from the game's group roles. The leader can move a slot between roles. Flex takes any role.
+  - A listing carries the **leader's role** and, optionally, Flex and the playstyle. Only the leader of the game's group lists; a member who does not lead can **propose** the listing to an Accord leader, who lists it with their own click.
+  - **Accept and Decline can carry a message** (60 characters) for a candidate whose Accord reads it.
+  - **The leader's client checks every request again**: the level band from the roster, a role the class can take, a free slot, and the 10-minute wait after its own decline. It answers by itself with the reason.
+  - **Older clients keep working**: they read a new listing as a simple listing (a Flex one splits its free slots between the roles for them), and a listing never outgrows the 384-byte limit they apply. The note gets the room that is left. The traffic was measured: +9% during busy times, unchanged at rest.
+  - **Not checked in the real game**; the full test suite was not run.
 - **Send feedback button** (owner, 2026-11-30): a **bug icon** in the title bar of the Accord window and, inside the guild window, at the right end of the row of tabs. It opens a window that says why feedback matters, thanks who sends it and gives the two ways, each address in a box to copy (Ctrl+C): **GitHub Issues**, the main and faster one, and the **comments on CurseForge**; it also points to `/accord debug`. Esc closes it. **The game must be restarted** after updating (the icon atlas changed). **Not checked in the real game.**
 
 ### Changed

@@ -745,6 +745,33 @@ function Group.CanInvite()
 	return state == AVAILABLE and can and true or false
 end
 
+-- true when the player leads: alone, or UnitIsGroupLeader("player") (in the Forever dump); Group.CanInvite when the
+-- client cannot say. SPEC-22 §3.8, §5.
+function Group.Leads()
+	if Group.Size() <= 1 then return true end
+	local leader, state = first("UnitIsGroupLeader", "player")
+	if state == AVAILABLE then return leader and true or false end
+	return Group.CanInvite()
+end
+
+local GAME_ROLE = { TANK = "t", HEALER = "h", DAMAGER = "d" }
+
+-- The other members of the game's group with what the finder of M18 needs (SPEC-22 §2.2, §3.3): a list of Group.Member
+-- tables with `role` ("t", "h", "d", or nil for NONE or unknown: UnitGroupRolesAssigned, in the dump), `classFile`
+-- (UnitClass) and `leader` (UnitIsGroupLeader). Whether a group made by hand on Forever has roles assigned [verify, R42].
+function Group.Roles()
+	local out = {}
+	for _, unit in ipairs(Group.Units()) do
+		local m = Group.Member(unit)
+		m.role = GAME_ROLE[str((first("UnitGroupRolesAssigned", unit))) or ""]
+		local class = readable("UnitClass", unit)
+		m.classFile = class and str(class[2]) or nil
+		m.leader = (first("UnitIsGroupLeader", unit)) == true
+		out[#out + 1] = m
+	end
+	return out
+end
+
 ---------------------------------------------------------------------------------------------------------------------
 -- The game's Group Finder (SPEC-13 §7, M9.8): C_LFGList, in the Forever dump; the writes are treated as protected
 ---------------------------------------------------------------------------------------------------------------------

@@ -102,7 +102,7 @@ The look follows the Material 3 rules of [ui-style §9](../specs/ui-style.md#9-l
   - **The simple M9 listing** for older clients, Flex included.
   - **The checks on a request:** the band, and a free slot for the role (any role in Flex).
 - Done when:
-  - [ ] A dungeon listing gets 5 with 1/1/3 less the leader's role; a request outside the band or for a full role is refused on the leader's client too; an older client's tests still see the listing.
+  - [x] A dungeon listing gets 5 with 1/1/3 less the leader's role; a request outside the band or for a full role is refused on the leader's client too; an older client's tests still see the listing.
 
 ## M18.3 — The split tab and the group list
 - Branch: `step/m18-3-list`

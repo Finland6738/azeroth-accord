@@ -47,7 +47,30 @@
 -- Switch: Features.On("groups") (Core/Features.lua), on since M9.10. Off: the set takes and sends nothing (Store), GAPP and
 -- GASK are ignored, nothing is sent, no event is registered. Demo mode sends nothing.
 -- Bus: GROUPS_CHANGED(id) a listing changed (nil: several); APPLICANTS_CHANGED(id) the applications of a listing changed on
--- the leader's or the candidate's client.
+-- the leader's or the candidate's client; PROPOSAL_CHANGED() the proposal of SPEC-22 §5 came, went or was answered.
+--
+-- M18 (SPEC-22), behind the switch `groupfinder` (Groups.FinderOn). Off, everything above is M9's as it was. Always, also
+-- off, a client READS the new fields: `lr`, `fx`, `ps` of a listing (the owner rule checks them), `fx` when applying,
+-- and `m`, `w` of an answer. On:
+-- Listing  three optional fields: lr = the leader's role (t|h|d), fx = true for Flex, ps = the playstyle (r|l|c). The
+--          size comes from the activity (Groups.AutoSize: an instance's own, any other 5) or the leader picks 5, 10, 20,
+--          40 or Flex (2 .. the instance's size, else 40). `need` follows on its own (Groups.NeedFor, §3.3): the roles
+--          template of the size minus who is there (the leader's lr, the game's roles of the party, the role an accepted
+--          player came with, the class's only role, else damage), then cut from d, h, t down to the free slots. Flex has
+--          no role rules: `need` is only the split M9 clients read (Groups.FlexNeed). Keys at zero are not written, there
+--          is no `meet`, the listing lasts 4 hours, the note gets the room the 384 bytes leave (Groups.NoteRoom) and a
+--          close or a full writes `need` empty, so the record never outgrows the limit an M9 client applies.
+-- Leader   only the game group's leader lists (`spec.leads`; a member who does not lead sends GPRO to an Accord leader
+--          instead). The leader's client checks a request again (§4.3: the band from the roster, a role the class can
+--          take, a free slot, the wait after its own decline) and answers by itself with GAPP decline/full and w = level |
+--          role | wait. Accept and Decline carry an optional message m (MAX_ANSWER bytes) for a candidate that sent a = 1.
+--          The listing closes (leader) when the game gives the lead to someone else; it is counted again at every change of
+--          the game's group.
+-- GPRO     (WHISPER, NORMAL) k = ask (f = the form, r = the sender's role) | cancel (member -> leader) | no (leader ->
+--          member). The leader takes one only from a roster member in its game group, at most PROPOSE_RATE per sender,
+--          and keeps the newest (char.groups.proposal); nothing is listed without the leader's click.
+-- char.groups also holds roles[name] = { r, at, joined } (who joined from an accepted request, for the templates),
+--          declined[id][name] = when the leader declined, shifts[id] = { t, h, d } the slots the leader moved, proposal.
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local Groups = {}
@@ -87,16 +110,32 @@ Groups.CLASS_ROLES = {
 	SHAMAN = { "h", "d" }, MAGE = { "d" }, WARLOCK = { "d" }, DRUID = { "t", "h", "d" }, DEATHKNIGHT = { "t", "d" },
 	MONK = { "t", "h", "d" }, DEMONHUNTER = { "t", "d" }, EVOKER = { "h", "d" },
 }
+-- M18 (SPEC-22 §3.2-§3.6, §4, §5; the templates are SPEC-10 Q101's proposal)
+Groups.SIZES = { 5, 10, 20, 40 }
+Groups.TEMPLATES = {
+	[5] = { t = 1, h = 1, d = 3 }, [10] = { t = 2, h = 2, d = 6 }, [20] = { t = 2, h = 4, d = 14 }, [40] = { t = 4, h = 8, d = 28 },
+}
+Groups.STYLES = { "r", "l", "c" }   -- Relaxed, Learning, Competitive (SPEC-10 Q99)
+Groups.FINDER_DURATION = 14400   -- an M18 listing lasts the most M9 accepts: 4 hours
+Groups.MAX_ANSWER = 60           -- bytes of the message of an answer
+Groups.MAX_BYTES = 384           -- the limit of a record of `groups` (Net/Store.lua), the same on every client
+Groups.NOTE_KEY = 12             -- what the field `note` costs besides its text (Config.EstimateSize)
+Groups.INVITE_WAIT = 300         -- seconds an accepted player who has not joined yet still holds its slot
+Groups.PROPOSE_RATE = { 3, 600 } -- GPRO taken per sender per window of seconds
+Groups.PROPOSAL_KEPT = 3600      -- a proposal is forgotten after this long
 
 local KIND, ROLE = {}, { t = true, h = true, d = true }
 for _, k in ipairs(Groups.KINDS) do KIND[k] = true end
 local INSTANCE = { dungeon = true, raid = true }
 local STATUS = { open = true, full = true, closed = true }
 local WHY = { leader = true, logout = true, replaced = true }
+local STYLE = { r = true, l = true, c = true }
+local ANSWER_WHY = { level = true, wait = true, role = true }
 
 if ns.Codec then
 	ns.Codec:RegisterType("GAPP", { g = "string", k = "string" })
 	ns.Codec:RegisterType("GASK", {})
+	ns.Codec:RegisterType("GPRO", { k = "string" })
 end
 
 local function compat() return ns.Compat end
@@ -109,6 +148,9 @@ local function int(v, lo, hi) return type(v) == "number" and v == floor(v) and v
 local function lower(s) return type(s) == "string" and s:lower() or "?" end
 
 function Groups.Enabled() return ns.Features ~= nil and ns.Features.On("groups") end
+
+-- The M18 finder (SPEC-22): the switch `groupfinder`, which needs `groups`.
+function Groups.FinderOn() return ns.Features ~= nil and ns.Features.On("groupfinder") end
 
 local function demo() return ns.Demo ~= nil and ns.Demo:IsActive() end
 
@@ -292,6 +334,10 @@ function Groups.ValidRecord(rec)
 	elseif rec.why ~= nil then
 		return false
 	end
+	-- the optional fields of M18 (SPEC-22 §3.1): read on every client, whatever the switch says
+	if rec.lr ~= nil and not ROLE[rec.lr] then return false end
+	if rec.fx ~= nil and rec.fx ~= true then return false end
+	if rec.ps ~= nil and not STYLE[rec.ps] then return false end
 	return true
 end
 
@@ -336,9 +382,13 @@ local function db()
 	if type(g.next) ~= "number" then g.next = 0 end
 	if type(g.apps) ~= "table" then g.apps = {} end
 	if type(g.mine) ~= "table" then g.mine = {} end
+	for _, k in ipairs({ "roles", "declined", "shifts" }) do
+		if type(g[k]) ~= "table" then g[k] = {} end
+	end
 	local key = ns.GuildKey and ns.GuildKey:Current()
 	if key and g.guild ~= key then
 		g.guild, g.apps, g.mine = key, {}, {}
+		g.roles, g.declined, g.shifts, g.proposal = {}, {}, {}, nil
 	end
 	return g
 end
@@ -435,6 +485,144 @@ function Groups.Fingerprint(rec)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
+-- M18: the size, the roles templates, who is there (SPEC-22 §3.2-§3.6)
+---------------------------------------------------------------------------------------------------------------------
+-- The levels of an activity: an instance's own (its top never past the game's highest level), else 1 .. the highest.
+function Groups.Band(kind, act)
+	local top = maxLevel()
+	if INSTANCE[kind] then
+		local row = ns.GroupActivities and ns.GroupActivities:Get(act)
+		if not row then return nil end
+		return row.min, min(row.max, top)
+	end
+	return 1, top
+end
+
+-- The size a listing gets on its own, the largest the leader may pick, and true when that size has no roles template
+-- (then the listing is Flex): an instance's own size (the table's, corrected by the game, SPEC-13 §6.4), any other 5.
+-- nil for an instance the table does not know.
+function Groups.AutoSize(kind, act)
+	if INSTANCE[kind] then
+		local row = ns.GroupActivities and ns.GroupActivities:Get(act)
+		if not row or row.kind ~= kind then return nil end
+		return row.size, row.size, Groups.TEMPLATES[row.size] == nil
+	end
+	return 5, Groups.MAX_SIZE, false
+end
+
+-- Whether the leader may list `kind`/`act` with this size: an instance its own size, or Flex up to it; any other
+-- activity 5, 10, 20, 40, or Flex from 2 to 40.
+function Groups.SizeAllowed(kind, act, size, fx)
+	local auto, top, onlyFlex = Groups.AutoSize(kind, act)
+	if not auto then return false end
+	if fx then return int(size, Groups.MIN_SIZE, top) end
+	if onlyFlex then return false end
+	if INSTANCE[kind] then return size == auto end
+	return Groups.TEMPLATES[size] ~= nil
+end
+
+-- A size an M18 client shows as Flex: a listing with fx, or one of M9 with a size that has no template (3, 15...).
+function Groups.IsFlex(rec)
+	return type(rec) == "table" and (rec.fx == true or Groups.TEMPLATES[rec.size] == nil)
+end
+
+-- `need` without its keys at zero (an M9 client reads need[r] or 0), so a listing costs fewer bytes.
+local function compact(need)
+	local out = {}
+	for _, r in ipairs(Groups.ROLES) do
+		if (need[r] or 0) > 0 then out[r] = need[r] end
+	end
+	return out
+end
+Groups.Compact = compact
+
+-- The split of the free slots of a Flex listing among the roles, for the M9 clients that read only `need` (§3.4).
+function Groups.FlexNeed(free)
+	free = max(0, free or 0)
+	local t, h = floor(free / 3), floor((free + 1) / 3)
+	return { t = t, h = h, d = free - t - h }
+end
+
+-- §3.3: the template of a fixed size, plus the slots the leader moved (`shift`, summing to 0), less who is there
+-- (`present` = { t, h, d }), never below 0; then lowered from d, h and t until the sum is the free slots. Returns need
+-- (every key) and have.
+function Groups.NeedFor(size, present, shift)
+	local tpl = Groups.TEMPLATES[size]
+	local have = (present.t or 0) + (present.h or 0) + (present.d or 0)
+	local free = max(0, size - have)
+	local need = {}
+	for _, r in ipairs(Groups.ROLES) do
+		need[r] = max(0, (tpl and tpl[r] or 0) + (shift and shift[r] or 0) - (present[r] or 0))
+	end
+	local sum = needSum(need)
+	for _, r in ipairs({ "d", "h", "t" }) do
+		local cut = min(need[r], sum - free)
+		if cut > 0 then need[r], sum = need[r] - cut, sum - cut end
+	end
+	return need, have
+end
+
+-- The name a member of the game's group has in the roster (the key of char.groups.roles and of the applications).
+local function rosterName(m)
+	local entry = m.guid and store():MemberByGUID(m.guid)
+	return entry and entry.name or m.name
+end
+
+-- Who is in the leader's group, by role: the leader (`lr`), every other member with the role the game assigned, else the
+-- role it came with from an accepted request, else its class's only role, else damage; plus the players accepted who
+-- have not joined yet, for INVITE_WAIT seconds. Forgets who left. Returns { t, h, d }.
+function Groups:Present(lr)
+	local present = { t = 0, h = 0, d = 0 }
+	present[ROLE[lr] and lr or "d"] = 1
+	local g = db()
+	local roles = g and g.roles or {}
+	local seen = {}
+	local G = compat().Group
+	for _, m in ipairs(G.Roles and G.Roles() or {}) do
+		local name = rosterName(m)
+		local kept = name and roles[name]
+		if kept then kept.joined, seen[name] = true, true end
+		local class = m.classFile and Groups.CLASS_ROLES[m.classFile]
+		local r = m.role or (kept and kept.r) or (class and #class == 1 and class[1]) or "d"
+		present[r] = present[r] + 1
+	end
+	local t = serverTime()
+	for name, kept in pairs(roles) do
+		if not seen[name] then
+			if type(kept) ~= "table" or kept.joined or not ROLE[kept.r] or t - (tonumber(kept.at) or 0) > Groups.INVITE_WAIT then
+				roles[name] = nil
+			else
+				present[kept.r] = present[kept.r] + 1
+			end
+		end
+	end
+	return present
+end
+
+-- Counts an own M18 listing again (a listing with `lr`): have and need from who is there; Flex the split of §3.4.
+local function recount(id, fields)
+	if not ROLE[fields.lr] then return fields end
+	local present = Groups:Present(fields.lr)
+	local g = db()
+	local need, have = Groups.NeedFor(fields.size, present, not fields.fx and g and g.shifts[id] or nil)
+	fields.have = max(1, min(have, fields.size))
+	if fields.fx then need = Groups.FlexNeed(fields.size - fields.have) end
+	fields.need = compact(need)
+	return fields
+end
+
+-- The characters the note of `fields` may have (§3.6): what the limit leaves once the record is measured with every key of
+-- `need`, so the rewrites of an open listing never outgrow it (a close or a full writes `need` empty). 0 .. MAX_NOTE.
+local function noteRoom(fields, id, author)
+	local probe = store().Copy(fields)
+	probe.note, probe.why, probe.status = nil, nil, "open"
+	probe.need = { t = 1, h = 1, d = 1 }
+	probe.id, probe.author, probe.rev, probe.time = id, author, 1, 0
+	local room = Groups.MAX_BYTES - ns.Config.EstimateSize(probe) - Groups.NOTE_KEY
+	return max(0, min(Groups.MAX_NOTE, room))
+end
+
+---------------------------------------------------------------------------------------------------------------------
 -- The leader
 ---------------------------------------------------------------------------------------------------------------------
 local function own(id)
@@ -519,6 +707,7 @@ function Groups:Close(id, why)
 	if not fields then return false, "missing" end
 	if fields.status ~= "open" then return false, "status" end
 	fields.status, fields.why = "closed", why
+	if Groups.FinderOn() then fields.need = {} end   -- SPEC-22 §3.6: the close never outgrows the limit
 	local rec, err = write(id, fields)
 	if not rec then return false, err end
 	state.stats.closed = state.stats.closed + 1
@@ -529,6 +718,7 @@ end
 -- The listing is full (nobody needed any more, or the game's group reached its size): status full, the others hear it.
 local function markFull(id, fields)
 	fields.status, fields.why = "full", nil
+	if Groups.FinderOn() then fields.need = {} end
 	local rec = write(id, fields)
 	closeApps(id, true)
 	return rec
@@ -545,13 +735,17 @@ local function highestOwn(me)
 	return highest
 end
 
+local postFinder   -- below: the M18 post
+
 -- Posts a listing. spec = { kind, act, min, max, size, need = { t, h, d }, have, note, meet, duration }. The leader's
 -- older open listing closes (replaced). Returns the record, or false and a reason ("off", "kind", "act", "level", "size",
--- "need", "have", "duration", or a Store reason).
+-- "need", "have", "duration", or a Store reason). With the switch `groupfinder` on, the M18 post of SPEC-22 instead
+-- (postFinder: spec = { kind, act, role, leads, size, fx, min, max, note, ps }, plus "leader", "role", "style").
 function Groups:Post(spec)
 	if not ready() then return false, "off" end
+	if Groups.FinderOn() then return postFinder(self, spec) end
 	if type(spec) ~= "table" or not KIND[spec.kind] then return false, "kind" end
-	local me, t = ownGUID(), serverTime()
+	local t = serverTime()
 	local f = { kind = spec.kind, status = "open" }
 	local row
 	if INSTANCE[spec.kind] then
@@ -590,18 +784,122 @@ function Groups:Post(spec)
 	local duration = spec.duration or Groups.DURATION
 	if not int(duration, Groups.MIN_DURATION, Groups.MAX_DURATION) then return false, "duration" end
 	f.created, f.ends = t, t + duration
-	-- one open listing per character: the older one closes first
+	return self:Publish(f)
+end
+
+-- The id the next own listing gets.
+local function nextId(me)
+	local g = db()
+	local n = max(g and g.next or 0, highestOwn(me)) + 1
+	return me .. ":" .. n, n
+end
+
+-- Writes a new own listing: the older open one closes first (one open listing per character, replaced).
+function Groups:Publish(f)
+	local me, t = ownGUID(), serverTime()
 	for id, rec in pairs(store():Records("groups")) do
 		if type(rec) == "table" and rec.author == me and rec.status == "open" and not Groups.Expired(rec, t) then
 			self:Close(id, "replaced")
 		end
 	end
 	local g = db()
-	local n = max(g and g.next or 0, highestOwn(me)) + 1
-	local rec, why = write(me .. ":" .. n, f)
+	local id, n = nextId(me)
+	local rec, why = write(id, f)
 	if not rec then return false, why end
 	if g then g.next = n end
 	state.stats.posted = state.stats.posted + 1
+	return rec
+end
+
+-- The fields of an M18 listing from the form (SPEC-22 §3, §7.6): spec = { kind, act, role, size, fx, min, max, note,
+-- ps }. size nil = the automatic one; min and max narrow the activity's band; need and have follow from who is there.
+-- Returns the fields, or nil and a reason ("kind", "act", "level", "role", "size", "style", "have").
+local function finderFields(spec, id)
+	if type(spec) ~= "table" or not KIND[spec.kind] then return nil, "kind" end
+	local f = { kind = spec.kind, status = "open" }
+	if INSTANCE[spec.kind] then
+		local row = ns.GroupActivities and ns.GroupActivities:Get(spec.act)
+		if not row or row.kind ~= spec.kind then return nil, "act" end
+		f.act = spec.act
+	else
+		local act = Groups.CleanText(spec.act, Groups.MAX_ACT)
+		if act == "" and spec.kind == "help" then
+			local _, zone = compat().Call("GetRealZoneText")
+			act = Groups.CleanText(zone, Groups.MAX_ACT)
+		end
+		if act == "" then return nil, "act" end
+		f.act = act
+	end
+	local lo, hi = Groups.Band(f.kind, f.act)
+	f.min, f.max = spec.min or lo, spec.max or hi
+	if not (int(f.min, lo, hi) and int(f.max, lo, hi) and f.min <= f.max) then return nil, "level" end
+	local can = false
+	for _, r in ipairs(Groups.ClassRoles()) do if r == spec.role then can = true end end
+	if not (ROLE[spec.role] and can) then return nil, "role" end
+	f.lr = spec.role
+	local auto, _, onlyFlex = Groups.AutoSize(f.kind, f.act)
+	local fx = spec.fx == true or onlyFlex
+	f.size = spec.size or auto
+	if not Groups.SizeAllowed(f.kind, f.act, f.size, fx) then return nil, "size" end
+	f.fx = fx or nil
+	if spec.ps ~= nil and spec.ps ~= "" and not STYLE[spec.ps] then return nil, "style" end
+	f.ps = STYLE[spec.ps] and spec.ps or nil
+	recount(id, f)
+	if f.have >= f.size then return nil, "have" end
+	local t = serverTime()
+	f.created, f.ends = t, t + Groups.FINDER_DURATION
+	local note = Groups.CleanText(spec.note, noteRoom(f, id, ownGUID()))
+	f.note = note ~= "" and note or nil
+	return f
+end
+
+-- §3.6: how many characters the note of this form may have (0 when the form is not valid yet).
+function Groups.NoteRoom(spec)
+	local me = ownGUID()
+	if not me then return 0 end
+	local s = {}
+	for k, v in pairs(type(spec) == "table" and spec or {}) do s[k] = v end
+	s.note = nil
+	local id = nextId(me)
+	local f = finderFields(s, id)
+	return f and noteRoom(f, id, me) or 0
+end
+
+-- The leader of the player's game group, from Compat.Group.Roles: { name, guid } or nil.
+local function groupLeader()
+	for _, m in ipairs(compat().Group.Roles and compat().Group.Roles() or {}) do
+		if m.leader then return m end
+	end
+	return nil
+end
+
+-- §5: whether the leader of the player's game group uses Accord (in the roster, online, with an `accounts` record).
+-- Returns the roster entry of the leader, or nil.
+function Groups:LeaderWithAccord()
+	local m = groupLeader()
+	local entry = m and m.guid and store():MemberByGUID(m.guid)
+	if not (entry and entry.online and store():Get("accounts", m.guid)) then return nil end
+	return entry
+end
+
+-- SPEC-22: the M18 post. spec.leads = false sends the proposal of §5 to the game group's leader instead (Groups:Propose).
+-- A player in a game group who does not lead cannot list ("leader").
+postFinder = function(self, spec)
+	if type(spec) == "table" and spec.leads == false then return self:Propose(spec) end
+	if not compat().Group.Leads() then return false, "leader" end
+	local id = nextId(ownGUID())
+	local f, why = finderFields(spec, id)
+	if not f then return false, why end
+	local rec, err = self:Publish(f)
+	if not rec then return false, err end
+	local g = db()
+	if g then
+		g.shifts[rec.id] = nil
+		if g.proposal and not g.proposal.sent then   -- the proposal the leader reviewed is listed now
+			g.proposal = nil
+			emit("PROPOSAL_CHANGED")
+		end
+	end
 	return rec
 end
 
@@ -615,6 +913,7 @@ function Groups:Update(id, changes)
 	local rec = own(id)
 	if rec.rev >= Groups.MAX_REV - 1 then return false, "rev" end   -- the last revision is kept for closing
 	changes = type(changes) == "table" and changes or {}
+	if Groups.FinderOn() and ROLE[fields.lr] then return self:UpdateFinder(id, rec, fields, changes) end
 	if changes.need ~= nil then
 		if type(changes.need) ~= "table" then return false, "need" end
 		local need = {}
@@ -642,6 +941,69 @@ function Groups:Update(id, changes)
 	return rewrite(id, fields) and true or false
 end
 
+-- SPEC-22 §3.8, *Edit* of an own M18 listing: changes = { size, fx, lr, ps, min, max, note, need }. A new size or Flex
+-- drops the slots the leader moved; `need` (fixed sizes only) moves slots between roles, its sum the free slots; the
+-- band only narrows the activity's; have and need are counted again. Returns true, or false and a reason ("size",
+-- "role", "style", "level", "need", "invalid").
+function Groups:UpdateFinder(id, rec, fields, changes)
+	local g = db()
+	if changes.size ~= nil or changes.fx ~= nil then
+		local size = changes.size or fields.size
+		local fx = changes.fx
+		if fx == nil then fx = fields.fx == true end
+		if not Groups.SizeAllowed(fields.kind, fields.act, size, fx) then return false, "size" end
+		if size ~= fields.size or (fx == true) ~= (fields.fx == true) then
+			fields.size, fields.fx = size, fx or nil
+			if g then g.shifts[id] = nil end
+		end
+	end
+	if changes.lr ~= nil then
+		if not ROLE[changes.lr] then return false, "role" end
+		fields.lr = changes.lr
+	end
+	if changes.ps ~= nil then
+		if changes.ps ~= false and changes.ps ~= "" and not STYLE[changes.ps] then return false, "style" end
+		fields.ps = STYLE[changes.ps] and changes.ps or nil
+	end
+	if changes.min ~= nil or changes.max ~= nil then
+		local lo, hi = Groups.Band(fields.kind, fields.act)
+		local a, b = changes.min or fields.min, changes.max or fields.max
+		if not (lo and int(a, lo, hi) and int(b, lo, hi) and a <= b) then return false, "level" end
+		fields.min, fields.max = a, b
+	end
+	recount(id, fields)
+	if changes.need ~= nil then
+		-- moving slots: the wish becomes the shift from the template, so a change of the game's group keeps it
+		local want = changes.need
+		if fields.fx or type(want) ~= "table" then return false, "need" end
+		local present = self:Present(fields.lr)
+		local tpl, shift, sum = Groups.TEMPLATES[fields.size], {}, 0
+		for _, r in ipairs(Groups.ROLES) do
+			local v = want[r] or 0
+			if not int(v, 0, Groups.MAX_SIZE) then return false, "need" end
+			shift[r], sum = v + present[r] - tpl[r], sum + v
+		end
+		if sum ~= fields.size - fields.have then return false, "need" end
+		if g then g.shifts[id] = shift end
+		recount(id, fields)
+	end
+	if changes.note ~= nil then
+		local v = Groups.CleanText(changes.note, noteRoom(fields, id, rec.author))
+		fields.note = v ~= "" and v or nil
+	elseif fields.note and #fields.note > noteRoom(fields, id, rec.author) then
+		fields.note = Groups.CleanText(fields.note, noteRoom(fields, id, rec.author))
+		if fields.note == "" then fields.note = nil end
+	end
+	local check = store().Copy(fields)
+	check.id, check.author, check.rev, check.time = id, rec.author, rec.rev + 1, serverTime()
+	if not Groups.ValidRecord(check) then return false, "invalid" end
+	if needSum(fields.need) == 0 or fields.have >= fields.size then
+		markFull(id, fields)
+		return true
+	end
+	return rewrite(id, fields) and true or false
+end
+
 -- The applications waiting for own listing `id`: a list of { name, r, c, l, at, guid }, oldest first.
 function Groups:Applicants(id)
 	local out = {}
@@ -656,10 +1018,25 @@ function Groups:Applicants(id)
 	return out
 end
 
+-- The message of an answer to `app` (SPEC-22 §4.1, §4.2): only with the switch on and for a candidate that reads it (a = 1).
+local function answerExtra(app, message)
+	if not (Groups.FinderOn() and app and app.a) then return nil end
+	local m = Groups.CleanText(message, Groups.MAX_ANSWER)
+	return m ~= "" and { m = m } or nil
+end
+
+-- Whether the leader may write a message to this applicant (its Accord reads it, SPEC-22 §4.2).
+function Groups:CanMessage(id, name)
+	local apps = appsOf(id)
+	return Groups.FinderOn() and apps ~= nil and apps[name] ~= nil and apps[name].a == true
+end
+
 -- GRP-07: the leader's click on Accept. Checks that the player may invite and that the group has room (never converts a
 -- party to a raid: "raid"), invites through Compat, then rewrites need and have and answers the candidate. Returns true,
--- or false and a reason ("off", "missing", "status", "applicant", "leader", "full", "raid", "invite").
-function Groups:Accept(id, name)
+-- or false and a reason ("off", "missing", "status", "applicant", "leader", "full", "raid", "invite"). M18: `message`
+-- goes with the answer (answerExtra), the role the player came with is kept for the templates and the listing is
+-- counted again (SPEC-22 §4.5).
+function Groups:Accept(id, name, message)
 	if not ready() then return false, "off" end
 	local fields = current(id)
 	if not fields then return false, "missing" end
@@ -675,9 +1052,15 @@ function Groups:Accept(id, name)
 	if not G.Invite(name) then return false, "invite" end
 	state.stats.invited = state.stats.invited + 1
 	apps[name] = nil
-	gapp(name, id, "accept")
-	if (fields.need[app.r] or 0) > 0 then fields.need[app.r] = fields.need[app.r] - 1 end
-	fields.have = min(fields.have + 1, fields.size)
+	gapp(name, id, "accept", answerExtra(app, message))
+	local g = db()
+	if Groups.FinderOn() and ROLE[fields.lr] and g then
+		g.roles[name] = { r = app.r, at = serverTime() }
+		recount(id, fields)
+	else
+		if (fields.need[app.r] or 0) > 0 then fields.need[app.r] = fields.need[app.r] - 1 end
+		fields.have = min(fields.have + 1, fields.size)
+	end
 	if needSum(fields.need) == 0 or fields.have >= fields.size then
 		markFull(id, fields)
 	else
@@ -687,25 +1070,60 @@ function Groups:Accept(id, name)
 	return true
 end
 
--- The leader declines an application: the candidate hears it, the application goes.
-function Groups:Decline(id, name)
+-- The leader declines an application: the candidate hears it, the application goes. M18: with `message`, and the leader
+-- counts the wait of DECLINE_WAIT too (char.groups.declined, SPEC-22 §4.4).
+function Groups:Decline(id, name, message)
 	if not ready() then return false, "off" end
 	local apps = appsOf(id)
-	if not (apps and apps[name]) then return false, "applicant" end
+	local app = apps and apps[name]
+	if not app then return false, "applicant" end
 	apps[name] = nil
-	gapp(name, id, "decline")
+	gapp(name, id, "decline", answerExtra(app, message))
+	local g = db()
+	if Groups.FinderOn() and g then
+		g.declined[id] = g.declined[id] or {}
+		g.declined[id][name] = serverTime()
+	end
 	emit("APPLICANTS_CHANGED", id)
 	return true
 end
 
--- The game's group changed: an own open listing whose group reached its size is full.
+-- Counts own M18 listing `id` again (SPEC-22 §3.3) and writes it when have or need changed (at most once per
+-- REWRITE_GAP). Returns true when it wrote or merged.
+function Groups:Recount(id)
+	local fields = current(id)
+	if not (fields and fields.status == "open" and ROLE[fields.lr]) then return false end
+	local function key(f)
+		local n = f.need or {}
+		return ("%d:%d:%d:%d"):format(f.have or 0, n.t or 0, n.h or 0, n.d or 0)
+	end
+	local before = key(fields)
+	recount(id, fields)
+	if key(fields) == before then return false end
+	if needSum(fields.need) == 0 or fields.have >= fields.size then
+		markFull(id, fields)
+		return true
+	end
+	return rewrite(id, fields) and true or false
+end
+
+-- The game's group changed: an own open listing whose group reached its size is full. M18: a listing whose leader no
+-- longer leads the game's group closes (leader, SPEC-22 §3.8); the others are counted again.
 function Groups:OnGroupRoster()
 	if not ready() then return end
 	local size = compat().Group.Size()
 	local me = ownGUID()
+	local finder = Groups.FinderOn()
+	local leads = not finder or compat().Group.Leads()
 	for id, rec in pairs(store():Records("groups")) do
-		if type(rec) == "table" and rec.author == me and rec.status == "open" and size >= rec.size then
-			markFull(id, current(id) or fieldsOf(rec))
+		if type(rec) == "table" and rec.author == me and rec.status == "open" then
+			if not leads then
+				self:Close(id, "leader")
+			elseif size >= rec.size then
+				markFull(id, current(id) or fieldsOf(rec))
+			elseif finder and ROLE[rec.lr] then
+				self:Recount(id)
+			end
 		end
 	end
 end
@@ -735,6 +1153,21 @@ local function waitingMine(g, except)
 	return n
 end
 
+-- A free slot for `role` in a listing: Flex any role while there is room (SPEC-22 §3.4), else need[role] > 0.
+function Groups.HasSlot(rec, role)
+	if not ROLE[role] or type(rec) ~= "table" or type(rec.need) ~= "table" then return false end
+	if rec.fx == true then return (tonumber(rec.have) or 0) < (tonumber(rec.size) or 0) end
+	return (rec.need[role] or 0) > 0
+end
+
+-- Whether a class (its file name) can take a role; true for a class the table does not know.
+function Groups.CanTake(classFile, role)
+	local roles = Groups.CLASS_ROLES[classFile or ""]
+	if not roles then return ROLE[role] == true end
+	for _, r in ipairs(roles) do if r == role then return true end end
+	return false
+end
+
 -- GRP-05: applies to listing `id` with role r ("t", "h" or "d") and an optional comment. The application goes to the
 -- leader's character only. Returns true, or false and a reason ("off", "missing", "status", "own", "offline", "level",
 -- "role", "wait", "limit", or a Transport reason).
@@ -749,14 +1182,17 @@ function Groups:Apply(id, role, comment)
 	if not (leader and leader.online and type(leader.name) == "string") then return false, "offline" end
 	local level = compat().Player.Level()
 	if not (level and level >= rec.min and level <= rec.max) then return false, "level" end
-	if not ROLE[role] or (rec.need[role] or 0) <= 0 then return false, "role" end
+	if not Groups.HasSlot(rec, role) then return false, "role" end
+	local finder = Groups.FinderOn()
+	if finder and not Groups.CanTake(compat().Player.ClassFile(), role) then return false, "role" end
 	local g = db()
 	if not g then return false, "off" end
 	local before = g.mine[id]
 	if before and before.state == "declined" and serverTime() - (before.at or 0) < Groups.DECLINE_WAIT then return false, "wait" end
 	if waitingMine(g, id) >= Groups.MAX_MINE then return false, "limit" end
 	local c = Groups.CleanText(comment, Groups.MAX_COMMENT)
-	local ok, why = gapp(leader.name, id, "apply", { r = role, c = c ~= "" and c or nil, l = level })
+	-- a = 1: this client reads the message of the answer (SPEC-22 §4.1)
+	local ok, why = gapp(leader.name, id, "apply", { r = role, c = c ~= "" and c or nil, l = level, a = finder and 1 or nil })
 	if not ok then return false, why end
 	g.mine[id] = { r = role, at = serverTime(), state = "waiting", author = rec.author, leader = leader.name }
 	state.stats.applied = state.stats.applied + 1
@@ -776,11 +1212,158 @@ function Groups:Withdraw(id)
 	return true
 end
 
--- This character's application to listing `id`: { r, at, state = waiting | accepted | declined | closed }, or nil.
+-- This character's application to listing `id`: { r, at, state = waiting | accepted | declined | closed, msg, why }, or
+-- nil. msg: the leader's message (M18); why: level | wait | role when the leader's client answered by itself.
 function Groups:Mine(id)
 	if not Groups.Enabled() then return nil end
 	local g = db()
 	return g and g.mine[id] or nil
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- GPRO: the member who does not lead proposes the listing to the leader (SPEC-22 §5)
+---------------------------------------------------------------------------------------------------------------------
+-- The form of a proposal, cleaned (the same rules on both sides): { kind, act, size, fx, min, max, note, ps }, or nil.
+local function proposalForm(spec)
+	if type(spec) ~= "table" or not KIND[spec.kind] then return nil end
+	local f = { kind = spec.kind }
+	if INSTANCE[spec.kind] then
+		if not int(spec.act, 1, ns.GroupActivities and ns.GroupActivities.MAX_MAP or 1000000) then return nil end
+		f.act = spec.act
+	else
+		f.act = Groups.CleanText(spec.act, Groups.MAX_ACT)
+		if f.act == "" then return nil end
+	end
+	local top = maxLevel()
+	if spec.size ~= nil then
+		if not int(spec.size, Groups.MIN_SIZE, Groups.MAX_SIZE) then return nil end
+		f.size = spec.size
+	end
+	f.fx = spec.fx == true or nil
+	if spec.min ~= nil then if not int(spec.min, 1, top) then return nil end f.min = spec.min end
+	if spec.max ~= nil then if not int(spec.max, 1, top) then return nil end f.max = spec.max end
+	local note = Groups.CleanText(spec.note, Groups.MAX_NOTE)
+	f.note = note ~= "" and note or nil
+	f.ps = STYLE[spec.ps] and spec.ps or nil
+	return f
+end
+
+-- The proposal this character holds: as the leader { from, guid, at, f, r } (one, the newest), as the member who sent
+-- it { to, guid, at, f, r, sent = true, answer = "no" when the leader dismissed it }; nil when none.
+function Groups:Proposal()
+	if not Groups.FinderOn() then return nil end
+	local g = db()
+	local p = g and g.proposal
+	if type(p) == "table" and serverTime() - (tonumber(p.at) or 0) > Groups.PROPOSAL_KEPT then
+		g.proposal, p = nil, nil
+	end
+	return p
+end
+
+-- Sends the form to the leader of the player's game group, who uses Accord. spec as for Groups:Post, with the sender's
+-- role. Returns true, or false and a reason ("off", "leads" (the player leads: it lists by itself), "noaccord", "act",
+-- "role", or a Transport reason).
+function Groups:Propose(spec)
+	if not (Groups.FinderOn() and ready()) then return false, "off" end
+	if compat().Group.Leads() then return false, "leads" end
+	local leader = self:LeaderWithAccord()
+	if not leader then return false, "noaccord" end
+	local f = proposalForm(spec)
+	if not f then return false, "act" end
+	local role = spec.role
+	if not ROLE[role] then return false, "role" end
+	local ok, why = send("WHISPER", { t = "GPRO", k = "ask", f = f, r = role },
+		{ target = leader.name, key = "GPRO|" .. lower(leader.name) })
+	if not ok then return false, why end
+	local g = db()
+	if g then
+		g.proposal = { to = leader.name, guid = leader.guid, at = serverTime(), f = f, r = role, sent = true }
+		emit("PROPOSAL_CHANGED")
+	end
+	return true
+end
+
+-- The member withdraws the proposal it sent.
+function Groups:WithdrawProposal()
+	local p = self:Proposal()
+	if not (p and p.sent) then return false, "missing" end
+	db().proposal = nil
+	if not p.answer then
+		send("WHISPER", { t = "GPRO", k = "cancel" }, { target = p.to, key = "GPRO|" .. lower(p.to) })
+	end
+	emit("PROPOSAL_CHANGED")
+	return true
+end
+
+-- The leader dismisses the proposal it holds: the member hears `no`.
+function Groups:DismissProposal()
+	local p = self:Proposal()
+	if not (p and not p.sent) then return false, "missing" end
+	db().proposal = nil
+	send("WHISPER", { t = "GPRO", k = "no" }, { target = p.from, key = "GPRO|" .. lower(p.from) })
+	emit("PROPOSAL_CHANGED")
+	return true
+end
+
+-- Whether a roster member is in the player's game group.
+local function inMyGroup(entry)
+	for _, m in ipairs(compat().Group.Roles and compat().Group.Roles() or {}) do
+		if (m.guid and m.guid == entry.guid) or (rosterName(m) == entry.name) then return true end
+	end
+	return false
+end
+
+local proposeRate = {}
+
+function Groups:OnPropose(msg, sender, dist)
+	if dist ~= "WHISPER" or not (Groups.FinderOn() and ready()) then return end
+	local member = store():Member(sender)
+	if not (member and type(member.guid) == "string") then
+		state.stats.ignored = state.stats.ignored + 1
+		return
+	end
+	local g = db()
+	if not g then return end
+	if msg.k == "no" then   -- the leader's answer to what this character proposed
+		local p = g.proposal
+		if p and p.sent and p.guid == member.guid then
+			p.answer = "no"
+			emit("PROPOSAL_CHANGED")
+		end
+		return
+	end
+	if msg.k == "cancel" then
+		local p = g.proposal
+		if p and not p.sent and p.guid == member.guid then
+			g.proposal = nil
+			emit("PROPOSAL_CHANGED")
+		end
+		return
+	end
+	if msg.k ~= "ask" then
+		state.stats.ignored = state.stats.ignored + 1
+		return
+	end
+	-- the leader takes one only from a member of its game group, PROPOSE_RATE per sender
+	if not compat().Group.Leads() or compat().Group.Size() <= 1 or not inMyGroup(member) then return end
+	local key, t = lower(sender), compat().Now()
+	local w = proposeRate[key]
+	if not w or t - w.start >= Groups.PROPOSE_RATE[2] then
+		w = { start = t, count = 0 }
+		proposeRate[key] = w
+	end
+	w.count = w.count + 1
+	if w.count > Groups.PROPOSE_RATE[1] then
+		state.stats.ignored = state.stats.ignored + 1
+		return
+	end
+	local f = proposalForm(msg.f)
+	if not (f and ROLE[msg.r]) then
+		state.stats.ignored = state.stats.ignored + 1
+		return
+	end
+	g.proposal = { from = member.name, guid = member.guid, at = serverTime(), f = f, r = msg.r }
+	emit("PROPOSAL_CHANGED")
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -795,6 +1378,23 @@ local function withinApplyRate(sender)
 	end
 	w.count = w.count + 1
 	return w.count <= Groups.APPLY_RATE[1]
+end
+
+-- SPEC-22 §4.3 (GFD-05), the leader's client checks a request again: the listing is open, the sender's level (the
+-- roster's, else the message's `l`) is in the band, its class can take the role, there is a free slot for it, and the
+-- leader did not decline it for this listing in the last DECLINE_WAIT seconds. Returns nil when it may wait, else the
+-- answer ("decline" or "full") and its `w` (nil for a full or closed listing).
+function Groups:CheckRequest(rec, msg, member)
+	if self:Status(rec) ~= "open" then return "full", nil end
+	local entry = ns.Roster and ns.Roster:ByGUID(member.guid)
+	local level = entry and tonumber(entry.level) or (int(msg.l, 1, maxLevel()) and msg.l or nil)
+	if level and not Groups.LevelFits(rec, level) then return "decline", "level" end
+	if entry and entry.classFile and not Groups.CanTake(entry.classFile, msg.r) then return "decline", "role" end
+	if not Groups.HasSlot(rec, msg.r) then return "full", not rec.fx and "role" or nil end
+	local g = db()
+	local at = g and g.declined[rec.id] and g.declined[rec.id][member.name]
+	if at and serverTime() - at < Groups.DECLINE_WAIT then return "decline", "wait" end
+	return nil
 end
 
 -- GRP-06: an application or its withdrawal reaches the leader.
@@ -817,7 +1417,19 @@ local function onApply(msg, sender, member)
 		return
 	end
 	if not ROLE[msg.r] then return end
-	if Groups:Status(rec) ~= "open" or (rec.need[msg.r] or 0) <= 0 then
+	if Groups.FinderOn() then
+		local k, w = Groups:CheckRequest(rec, msg, member)
+		if k then
+			state.stats.appsRefused = state.stats.appsRefused + 1
+			local apps = appsOf(msg.g)
+			if apps and apps[name] then   -- a waiting request whose new role does not fit any more
+				apps[name] = nil
+				emit("APPLICANTS_CHANGED", msg.g)
+			end
+			gapp(name, msg.g, k, w and { w = w } or nil)
+			return
+		end
+	elseif Groups:Status(rec) ~= "open" or (rec.need[msg.r] or 0) <= 0 then
 		gapp(name, msg.g, "full")
 		return
 	end
@@ -835,7 +1447,7 @@ local function onApply(msg, sender, member)
 	local c = type(msg.c) == "string" and Groups.CleanText(msg.c, Groups.MAX_COMMENT) or nil
 	local before = apps[name]
 	apps[name] = { r = msg.r, c = c ~= "" and c or nil, l = int(msg.l, 1, maxLevel()) and msg.l or nil, at = serverTime(),
-		guid = member.guid }
+		guid = member.guid, a = msg.a == 1 or nil }
 	state.stats.appsHeard = state.stats.appsHeard + 1
 	emit("APPLICANTS_CHANGED", msg.g)
 	if not before or before.r ~= msg.r then Groups:NoticeApplicant(msg.g, name) end
@@ -852,6 +1464,10 @@ local function onAnswer(msg, member)
 	local author = rec and rec.author or m.author
 	if member.guid ~= author or author ~= m.author then return end
 	m.state, m.at = ANSWER[msg.k], serverTime()
+	-- SPEC-22 §4.1: the leader's message and the reason of an automatic answer (an unknown one is no reason)
+	local text = type(msg.m) == "string" and Groups.CleanText(msg.m, Groups.MAX_ANSWER) or ""
+	m.msg = text ~= "" and text or nil
+	m.why = ANSWER_WHY[msg.w] and msg.w or nil
 	state.stats.answersHeard = state.stats.answersHeard + 1
 	emit("APPLICANTS_CHANGED", msg.g)
 	Groups:NoticeAnswer(msg.g, m)
@@ -1110,6 +1726,19 @@ function Groups:Tick()
 				emit("APPLICANTS_CHANGED", id)
 			end
 		end
+		-- M18: what the leader keeps per listing goes with it; the open ones are counted again (an accepted player who
+		-- never joined frees its slot after INVITE_WAIT)
+		for _, k in ipairs({ "declined", "shifts" }) do
+			for id in pairs(g[k]) do
+				local rec = records[id]
+				if not rec or rec.author ~= ownGUID() or self:Status(rec, t) ~= "open" then g[k][id] = nil end
+			end
+		end
+		if Groups.FinderOn() then
+			for id, rec in pairs(records) do
+				if rec.author == ownGUID() and rec.status == "open" and ROLE[rec.lr] then self:Recount(id) end
+			end
+		end
 		for id, m in pairs(g.mine) do
 			local rec = records[id]
 			if m.state == "waiting" and (not rec or self:Status(rec, t) ~= "open") then
@@ -1184,7 +1813,8 @@ if ns.addon then
 		ns.Bus:On("NET_MESSAGE", function(msg, sender, dist)
 			if type(msg) ~= "table" or not Groups.Enabled() then return end
 			if msg.t == "GAPP" then Groups:OnApp(msg, sender, dist)
-			elseif msg.t == "GASK" then Groups:OnAsk(msg, sender, dist) end
+			elseif msg.t == "GASK" then Groups:OnAsk(msg, sender, dist)
+			elseif msg.t == "GPRO" then Groups:OnPropose(msg, sender, dist) end
 		end)
 		ns.Bus:On("STORE_CHANGED", function(set, id, origin) Groups:OnStoreChanged(set, id, origin) end)
 		ns.Bus:On("GUILD_CHANGED", function(key) Groups:OnGuildChanged(key) end)
@@ -1199,6 +1829,8 @@ if ns.addon then
 			if not Groups.Enabled() then return end
 			Groups:RegisterEvent("PLAYER_ENTERING_WORLD", function(_, isLogin) Groups:OnEnteringWorld(isLogin) end)
 			Groups:RegisterEvent("GROUP_ROSTER_UPDATE", function() Groups:OnGroupRoster() end)
+			-- in the dump; the handler asks the switch `groupfinder` itself (SPEC-22 §3.8)
+			Groups:RegisterEvent("PARTY_LEADER_CHANGED", function() Groups:OnGroupRoster() end)
 			if ns.addon.AddDebugSection then ns.addon:AddDebugSection("Groups", function() return Groups:DebugLines() end) end
 			Groups:Start()
 		end)
