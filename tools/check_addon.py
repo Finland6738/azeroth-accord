@@ -163,6 +163,32 @@ def check_icons(problems):
                 problems.append(f"docs/third-party.md: the licence entry of the icons does not say {what!r}")
 
 
+# Textures, atlases and calls of the game that draw a role, and the healer picture Accord used before: none belongs in
+# the addon's code, where a role is one of the three icons of the Roster (ui-style section 9.10, UI/Assets.lua).
+OLD_ROLE_PICTURES = ("ui-lfg-icon", "ui-lfg-role", "lfgrole", "gettexcoordsforrole", "geticonforrole",
+                     "getatlasforrole", "roleicon-", "role-icon", "groupfinder-icon-role", "ui-frame-tankicon",
+                     "ui-frame-healericon", "ui-frame-dpsicon", "portraitroles", "health_and_safety")
+ROLE_ICONS = {"role_tank", "role_healer", "role_damage"}
+
+
+def role_picture_problems(where, source):
+    """What `source` (Lua) draws for a role besides the three icons, comments left out."""
+    code = re.sub(r"--[^\n]*", "", source).lower()
+    found = [f"{where}: a role picture other than the three of UI/Assets.lua ({word})"
+             for word in OLD_ROLE_PICTURES if word in code]
+    # a table of role icons of its own names the three only
+    for body in re.findall(r"role_?icons?\s*=\s*\{([^}]*)\}", code):
+        found += [f"{where}: a table of role icons names {name!r}, not one of the three"
+                  for name in re.findall(r'"([^"]+)"', body) if name not in ROLE_ICONS]
+    return found
+
+
+def check_role_icons(problems):
+    for path in lua_files():
+        with open(path, encoding="utf-8") as f:
+            problems.extend(role_picture_problems(os.path.relpath(path, ROOT).replace(os.sep, "/"), f.read()))
+
+
 def check_prof_tables(files, problems):
     """The profession tables (M17.2; SPEC-21 §4.8): Data/ProfTables.lua is the untouched output of
     tools/make_prof_tables.py (its first line is the SHA-256 of the rest), it has exactly the tool's tables, each with
@@ -418,6 +444,7 @@ def main():
     check_report_form(problems)
     check_widget_kit(problems)
     check_ui_colours(problems)
+    check_role_icons(problems)
     for p in problems:
         print(p)
     print(f"Addon check: {len(problems)} problem(s).")

@@ -288,7 +288,7 @@ local function newRailItem(rail, dest)
 	function item:SetActive(on)
 		on = on and true or false
 		self.active = on
-		self.icon:SetTexCoord(ns.Assets.IconCoords(self.iconName, on))
+		ns.Assets.SetIcon(self.icon, self.iconName, on)
 		Theme.Tint(self.icon, on and "accent-text" or "text-2")
 		Widgets.SetStateColor(self.over, on and "accent-text" or "text-2")
 	end

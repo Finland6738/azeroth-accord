@@ -65,7 +65,16 @@ end
 
 local function raidSource() return ns.Integrations and ns.Integrations:Source("raid") or "accord" end
 
-local function roleText(role) return role and (L["SEASON_ROLE_" .. tostring(role):upper()] or tostring(role)) or "?" end
+-- A role's name with its icon before it (ui-style §9.10).
+local function roleText(role)
+	if not role then return "?" end
+	return ns.Assets.RoleLabel(role, L["SEASON_ROLE_" .. tostring(role):upper()] or tostring(role))
+end
+-- The heading of a role's count ("Healers") with its icon, and without it (the key a table sorts by).
+local function roleField(role)
+	local plain = L["SEASON_FIELD_" .. role:upper()]
+	return ns.Assets.RoleLabel(role, plain), plain
+end
 local function answerText(answer) return answer and L["EVENTS_ANSWER_" .. answer:upper()] or L["EVENTS_ANSWER_NONE"] end
 View.AnswerText = answerText
 
@@ -164,7 +173,7 @@ function View.ImportModel(event, officer)
 	for _, s in ipairs(rec.s) do
 		local member = ns.Roster:ByGUID(s.g)
 		local name = short(member and member.name or s.g)
-		if s.role then name = L["EVENTS_NAME_ROLE"]:format(name, L["SEASON_ROLE_" .. s.role:upper()]) end
+		if s.role then name = L["EVENTS_NAME_ROLE"]:format(name, roleText(s.role)) end
 		local list = out.states[s.st] or {}
 		list[#list + 1] = name
 		out.states[s.st] = list
@@ -282,7 +291,7 @@ local function lineupLines(out, m)
 	else add(L["LINEUP_COUNT_NOSIZE"]:format(#l.raid, #l.bench), "muted") end
 	local parts = {}
 	for _, role in ipairs(ns.Specs.ROLES) do
-		local text = L["SEASON_COUNT"]:format(L["SEASON_FIELD_" .. role:upper()], l.roles.raid[role])
+		local text = L["SEASON_COUNT"]:format((roleField(role)), l.roles.raid[role])
 		if l.target then text = text .. " " .. L["LINEUP_OF"]:format(l.target[role]) end
 		parts[#parts + 1] = text
 	end
@@ -321,14 +330,15 @@ local function importLines(out, m)
 	if r.result then resultLines(out, r.result) end
 	add(L["RH_ROLES"], "sub")
 	for _, role in ipairs(ns.Specs.ROLES) do
-		local parts = { L["SEASON_COUNT"]:format(L["SEASON_FIELD_" .. role:upper()], r.roles.signed[role]) }
+		local field, plain = roleField(role)
+		local parts = { L["SEASON_COUNT"]:format(field, r.roles.signed[role]) }
 		if r.roles.tentative[role] > 0 then parts[#parts + 1] = L["RH_ROLE_TENTATIVE"]:format(r.roles.tentative[role]) end
 		if r.roles.bench[role] > 0 then parts[#parts + 1] = L["RH_ROLE_BENCH"]:format(r.roles.bench[role]) end
 		if r.season then parts[#parts + 1] = L["RH_ROLE_SEASON"]:format(r.season[role]) end
 		if r.target then parts[#parts + 1] = L["SEASON_COUNT_TARGET"]:format(r.target[role]) end
 		local tentative, bench = r.roles.tentative[role], r.roles.bench[role]
 		out[#out + 1] = { text = concat(parts, View.SEP), indent = true, table = "events.roles",
-			cells = { role = L["SEASON_FIELD_" .. role:upper()], signed = tostring(r.roles.signed[role]),
+			keys = { role = plain }, cells = { role = field, signed = tostring(r.roles.signed[role]),
 				tentative = tostring(tentative), bench = tostring(bench), season = r.season and tostring(r.season[role]) or "",
 				target = r.target and tostring(r.target[role]) or "" } }
 	end
@@ -426,7 +436,7 @@ function View.Lines(m)
 	end
 	local parts = {}
 	for _, role in ipairs(ns.Specs.ROLES) do
-		parts[#parts + 1] = L["SEASON_COUNT"]:format(L["SEASON_FIELD_" .. role:upper()], m.counts and m.counts[role] or 0)
+		parts[#parts + 1] = L["SEASON_COUNT"]:format((roleField(role)), m.counts and m.counts[role] or 0)
 	end
 	add(L["EVENTS_ROLES"], "sub")
 	out[#out + 1] = { text = concat(parts, View.SEP), indent = true }
@@ -701,9 +711,11 @@ function View:Build(f)
 	f.answer:SetHeight(36)
 	f.role = Widgets.Select(f.answer, { width = 120, rows = 4 })
 	f.role:SetPoint("TOPLEFT", f.answer, "TOPLEFT", 0, -2)
-	local roles = {}
-	for _, r in ipairs(ns.Specs.ROLES) do roles[#roles + 1] = { id = r, text = roleText(r) } end
-	f.role:SetChoices(roles)
+	Theme.Call(f.role, function(select_)   -- again on a theme change: the icons take its colour
+		local roles = {}
+		for _, r in ipairs(ns.Specs.ROLES) do roles[#roles + 1] = { id = r, text = roleText(r) } end
+		select_:SetChoices(roles)
+	end)
 	f.yes = Widgets.Button(f.answer, { text = L["EVENTS_SIGN_UP"], style = "filled", dense = true, onClick = function() View:Answer("yes") end })
 	f.yes:SetPoint("LEFT", f.role, "RIGHT", 8, 0)
 	f.maybe = Widgets.Button(f.answer, { text = L["EVENTS_TENTATIVE"], style = "tonal", dense = true, onClick = function() View:Answer("maybe") end })
@@ -912,7 +924,7 @@ if ns.addon then
 	if ns.Bus then
 		local function changed() if on() then View:Changed() end end
 		for _, event in ipairs({ "CALENDAR_CHANGED", "EVENT_CHANGED", "SEASON_CHANGED", "SOURCES_CHANGED", "ROLE_CHANGED",
-			"ROSTER_UPDATED", "ACCOUNTS_UPDATED", "FEATURE_CHANGED", "FDCP_CHANGED" }) do
+			"ROSTER_UPDATED", "ACCOUNTS_UPDATED", "FEATURE_CHANGED", "FDCP_CHANGED", "THEME_CHANGED" }) do
 			ns.Bus:On(event, changed)
 		end
 	end

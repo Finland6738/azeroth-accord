@@ -55,7 +55,10 @@ local function timeText(t)
 	return date("!%Y-%m-%d %H:%M", t)
 end
 
-local function roleText(role) return L["SEASON_ROLE_" .. tostring(role):upper()] or tostring(role) end
+-- "melee dps" with the role's icon before it (ui-style §9.10).
+local function roleText(role)
+	return ns.Assets.RoleLabel(role, L["SEASON_ROLE_" .. tostring(role):upper()] or tostring(role))
+end
 
 -- "Arms (melee)"
 local function pickText(p)
@@ -184,7 +187,9 @@ local function countLines(out, m, add)
 	end
 	if m.noMS2 then add(L["SEASON_MS2_OFFICERS"], "muted") end
 	for i, role in ipairs(ns.Composition.ROLES) do
-		local parts = { L["SEASON_COUNT"]:format(L["SEASON_FIELD_" .. role:upper()], c.ms1[role]) }
+		local plain = L["SEASON_FIELD_" .. role:upper()]
+		local field = ns.Assets.RoleLabel(role, plain)
+		local parts = { L["SEASON_COUNT"]:format(field, c.ms1[role]) }
 		if not m.noMS2 then parts[#parts + 1] = L["SEASON_COUNT_MS2"]:format(c.ms2[role]) end
 		local g = m.gaps and m.gaps[i]
 		if g then
@@ -197,8 +202,8 @@ local function countLines(out, m, add)
 			end
 		end
 		out[#out + 1] = { text = concat(parts, View.SEP), indent = true, warn = g ~= nil and g.missing > 0 or nil,
-			table = "season.roles",
-			cells = { role = L["SEASON_FIELD_" .. role:upper()], ms1 = tostring(c.ms1[role]),
+			table = "season.roles", keys = { role = plain },
+			cells = { role = field, ms1 = tostring(c.ms1[role]),
 				ms2 = not m.noMS2 and tostring(c.ms2[role]) or "", target = g and tostring(g.target) or "",
 				missing = g and tostring(g.missing) or "", cover = g and not m.noMS2 and tostring(g.cover) or "" } }
 	end
@@ -550,6 +555,16 @@ local function fillForm(f, own, class)
 	f.note:SetText(own and own.note or "")
 end
 
+-- The theme changed: the role icons inside the texts take its colour; what the form has chosen stays.
+function View:Recolour()
+	local f = self.frame
+	if not f then return end
+	for _, key in ipairs({ "ms1", "ms2", "os" }) do
+		f[key .. "role"]:SetChoices(View.RoleChoices(self.class, f[key]:Selected()))
+	end
+	self:Changed()
+end
+
 function View:Redraw()
 	local f = self.frame
 	if not f then return end
@@ -664,5 +679,6 @@ if ns.addon then
 		for _, event in ipairs({ "SEASON_CHANGED", "SOURCES_CHANGED", "INTEGRATIONS_CHANGED", "FDCP_CHANGED", "ROLE_CHANGED", "CENSUS_CHANGED", "ROSTER_UPDATED", "ACCOUNTS_UPDATED" }) do
 			ns.Bus:On(event, changed)
 		end
+		ns.Bus:On("THEME_CHANGED", function() if on() then View:Recolour() end end)
 	end
 end

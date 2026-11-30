@@ -21,7 +21,6 @@ local sort, concat = table.sort, table.concat
 
 Model.KIND_ICON = { dungeon = "skull", raid = "crown", quest = "book", elite = "star", pvp = "sword", farm = "bag",
 	prof = "gem", help = "info", other = "flag" }
-Model.ROLE_ICON = { t = "role_tank", h = "role_healer", d = "role_damage" }
 Model.FITS_ICON = "person_check"
 Model.DURATIONS = { 1800, 3600, 7200, 14400 }
 
@@ -39,27 +38,37 @@ local function gameClose() if ns.GameFinder then ns.GameFinder:CloseWith() end e
 
 function Model.KindText(kind) return L["GRP_KIND_" .. tostring(kind):upper()] end
 function Model.RoleText(role) return L["GRP_ROLE_" .. tostring(role):upper()] end
-
-local function icon(name)
-	return ns.Assets and ns.Assets.IconText(name, 14) or ""
+-- The role's name with its icon before it.
+function Model.RoleLabel(role)
+	local text = Model.RoleText(role)
+	return ns.Assets and ns.Assets.RoleLabel(role, text, 14) or text
 end
 
--- The roles still wanted as icons with a number: "[shield]1 [heal]1 [sword]2".
+-- The icons of the Groups pages are filled (ui-style §9.10) and in the colour of the text.
+local function icon(name)
+	return ns.Assets and ns.Assets.SurfaceIconText(name, 14) or ""
+end
+
+local function roleIcon(role)
+	return ns.Assets and ns.Assets.RoleText(role, 14) or ""
+end
+
+-- The roles still wanted as icons with a number: "[tank]1 [healer]1 [damage]2".
 function Model.RolesText(need)
 	local out = {}
 	for _, r in ipairs(G().ROLES) do
 		local n = need and need[r] or 0
-		if n > 0 then out[#out + 1] = icon(Model.ROLE_ICON[r]) .. n end
+		if n > 0 then out[#out + 1] = roleIcon(r) .. n end
 	end
 	return concat(out, "  ")
 end
 
--- The same in words: "Tank 1, Healer 1".
+-- The same in words, each with its icon: "[tank] Tank 1, [healer] Healer 1".
 function Model.RolesWords(need)
 	local out = {}
 	for _, r in ipairs(G().ROLES) do
 		local n = need and need[r] or 0
-		if n > 0 then out[#out + 1] = Model.RoleText(r) .. " " .. n end
+		if n > 0 then out[#out + 1] = Model.RoleLabel(r) .. " " .. n end
 	end
 	return concat(out, ", ")
 end
@@ -131,7 +140,7 @@ function Model.RoleChoices()
 	local f = G():Filter()
 	local out = {}
 	for _, r in ipairs(G().ROLES) do
-		out[#out + 1] = { id = r, text = Model.RoleText(r), icon = Model.ROLE_ICON[r], on = f.roles[r] == true,
+		out[#out + 1] = { id = r, text = Model.RoleText(r), icon = ns.Assets.RoleIcon(r), on = f.roles[r] == true,
 			tip = { Model.RoleText(r), L["GRP_ROLE_TIP_" .. r:upper()] } }
 	end
 	return out
@@ -206,7 +215,7 @@ end
 -- The state of the player's application to a listing, or nil.
 function Model.AppText(app)
 	if not app then return nil end
-	if app.state == "waiting" then return L["GRP_APP_WAITING"]:format(Model.RoleText(app.r)) end
+	if app.state == "waiting" then return L["GRP_APP_WAITING"]:format(Model.RoleLabel(app.r)) end
 	if app.state == "accepted" then return L["GRP_APP_ACCEPTED"] end
 	if app.state == "declined" then return L["GRP_APP_DECLINED"] end
 	return L["GRP_APP_CLOSED"]
@@ -270,7 +279,7 @@ function Model.Detail(id)
 		d.hint = L["GRP_ERR_MYLEVEL"]
 	else
 		for _, r in ipairs(G().ROLES) do
-			if (rec.need[r] or 0) > 0 then d.roles[#d.roles + 1] = { id = r, text = Model.RoleText(r) } end
+			if (rec.need[r] or 0) > 0 then d.roles[#d.roles + 1] = { id = r, text = Model.RoleLabel(r) } end
 		end
 		d.preselect = G().PreferredRole(rec)
 		d.canApply = #d.roles > 0
@@ -495,7 +504,7 @@ function Model.ApplicantText(a, column, t)
 	if column == "name" then return escape(a.name) end
 	if column == "class" then return a.className or "" end
 	if column == "level" then return a.level and tostring(a.level) or "" end
-	if column == "role" then return icon(Model.ROLE_ICON[a.role]) .. " " .. Model.RoleText(a.role) end
+	if column == "role" then return Model.RoleLabel(a.role) end
 	if column == "comment" then return a.comment and escape(a.comment) or "" end
 	if column == "age" then return ns.Provenance.AgeText(max(0, (t or now()) - a.at)) end
 	return ""

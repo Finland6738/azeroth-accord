@@ -527,7 +527,7 @@ l'azione principale.
 | **Pulsante contornato** | come il pieno, bordo di 1 | bordo `border`, etichetta `text-2` | azioni alternative, "Annulla" |
 | **Pulsante di testo** | alto 40, padding 12 | etichetta `accent-text`, nessun contenitore | azioni minori nelle card e nei dialog |
 | **Pulsante icona** | 40 (32 denso), icona 20 | icona `text-2`, strato di stato rotondo | chiudi, mostra di più, cuore dei like |
-| **Chip filtro** | alto 32, padding 16 (8 con icona), icona 18, spazio 8 | spento: bordo `border`, etichetta `text-2`; acceso: `secondary-container`, nessun bordo, **spunta** a sinistra, etichetta `on-secondary-container`; raggio 8. Con un'icona propria: l'icona resta a sinistra nei due stati, **piena** quando è acceso e senza spunta | i filtri delle viste (Online, Solo main, Per account…) |
+| **Chip filtro** | alto 32, padding 16 (8 con icona), icona 18, spazio 8 | spento: bordo `border`, etichetta `text-2`; acceso: `secondary-container`, nessun bordo, **spunta** a sinistra, etichetta `on-secondary-container`; raggio 8. Con un'icona propria: l'icona resta a sinistra nei due stati, senza spunta; **piena** quando è acceso (nel cercagruppi piena anche da spento, §9.10) | i filtri delle viste (Online, Solo main, Per account…) |
 | **Pulsanti segmentati** | alti 40 (32 densi), bordo 1, padding minimo 12, spazio 8 | segmento scelto `secondary-container` con spunta; forma piena | scelte esclusive da 2 a 5 voci (tema, font, modi di una vista) |
 | **Menu** (Select) | largo da 112 a 280, voce alta 48 (32 densa), padding 12 | `surface-2`, raggio 4, ombra | i menu a tendina (Tutte le classi…) |
 | **Campo di testo** | alto 40 (denso), raggio 4 | bordo `border`, al focus 2 punti `accent`; etichetta Body | ricerca, Discord, editor |
@@ -622,7 +622,8 @@ Non provato nel client vero.
 
 ### 9.10 Icone: Material Symbols (proprietario, 2026-11-27)
 
-- **Tutte le icone dell'interfaccia propria di Accord** vengono da **Material Symbols Rounded** di Google (licenza **Apache 2.0**, compatibile con GPL-3, citata in `docs/third-party.md` e nei crediti). Sono **vuote** (outlined) di norma, **piene** (filled) per lo stato attivo: la vista scelta, l'interruttore acceso, il filtro scelto.
+- **Tutte le icone dell'interfaccia propria di Accord** vengono da **Material Symbols Rounded** di Google (licenza **Apache 2.0**, compatibile con GPL-3, citata in `docs/third-party.md` e nei crediti). Sono **vuote** (outlined) di norma, **piene** (filled) per lo stato attivo: la vista scelta, l'interruttore acceso, il filtro scelto. **Due eccezioni, sempre piene** (proprietario, 2026-11-29): le icone delle pagine della destinazione **Gruppi** (il tipo di un gruppo, i segni di una missione, i ruoli) e le **tre icone dei ruoli** in tutto l'addon.
+- **Un solo insieme di icone dei ruoli** (proprietario, 2026-11-29): `shield` (tank), `medical_services` (guaritore) e `swords` (danni), quelle del roster, piene. Ogni posto che mostra un ruolo usa queste; nessun'altra immagine, lettera, texture o atlante del gioco sta per un ruolo.
 - Le icone si costruiscono con uno strumento in `tools/` in **un solo atlante** che contiene solo le icone usate, con i nomi di Material Symbols (`groups`, `inventory_2`, `menu_book`…). Il foglio di icone disegnato da Accord (`Media/icons.tga`) va via.
 - Misure: 20 punti nei pulsanti e nelle schede, 24 nella barra di navigazione, 18 nei chip; colore del ruolo del contenuto (§9.1).
 - **Restano le icone del gioco** dove dicono una cosa del gioco: classi, oggetti, ricette, istanze.
@@ -634,24 +635,38 @@ Non provato nel client vero.
   `google/material-design-icons`, commit `10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7` (2026-10-23). `tools/make_icons.py`
   lo scarica in `tools/.cache/` (non versionata), ne controlla lo SHA-256 e disegna i glifi con peso 400, grado 0,
   dimensione ottica 24. Il font non si distribuisce.
-- **Atlante**: `Media/symbols.tga`, 512 × 512, celle di 48 px, 10 per riga: 63 glifi vuoti (dal 2026-11-29 anche quelli degli avvisi, §9.12), poi 25 pieni (le nove
-  destinazioni di §9.11, le icone delle schede, il cuore, il punto e i tre ruoli). Il testo di Apache 2.0 è in
+- **Atlante**: `Media/symbols.tga`, 512 × 512, celle di 48 px, 10 per riga: 62 glifi vuoti (dal 2026-11-29 anche quelli degli avvisi, §9.12), poi 28 pieni (le nove
+  destinazioni di §9.11, le icone delle schede, il cuore, il punto, i tre ruoli e le icone delle pagine di Gruppi). Il testo di Apache 2.0 è in
   `Media/symbols-LICENSE.txt`.
 - **Nomi**: `UI/Assets.lua` ripete le liste dello strumento (`tools/check_addon.py` le confronta). `IconCoords(nome,
   filled)` accetta i nomi di Accord (`cross`, `bell`, `hammer` → `construction`…) e quelli di Material Symbols; un'icona
   senza variante piena risponde con quella vuota. I nove nomi della mappa di §9.11 **sono confermati**: esistono tutti.
 - **Ruoli**: `role_tank` (`shield`), `role_damage` (`swords`), `role_healer` (`medical_services`: `healing`, i cerotti
-  incrociati, a 14–16 px si confonde con le spade), vuoti e pieni. Il **roster** (M13.8, proprietario, 2026-11-27) li usa
+  incrociati, a 14–16 px si confonde con le spade), **sempre pieni** (`IconCoords` risponde con la cella piena anche se
+  chiesta vuota; il nome `heal` porta allo stesso glifo e `health_and_safety` è uscito dall'atlante). Il **roster** (M13.8, proprietario, 2026-11-27) li usa
   al posto del quadratino prima del nome: icona piena (proprietario, 2026-11-28) da 14 nel colore della classe (più scuro nel tema chiaro). Il ruolo
   è la **prima parola di ruolo** della nota pubblica, parola intera, maiuscole o minuscole: `tank` → tank; `heal`,
   `healer`, `healing`, `cura`, `curatore`, `guaritore` → guaritore; `dps`, `dd`, `melee`, `ranged`, `caster`, `damage` →
   danni. Senza, vale il ruolo di MS1 della dichiarazione del personaggio per la season corrente (solo con Accord come
   fonte, [Q55](SPEC-10-risks-open-questions.md)); senza nessuno dei due resta il quadratino. La riga del roster e la
   scheda del membro dicono il ruolo e da dove viene; la stessa icona (16) sta accanto al nome nella scheda (2026-11-28).
+- **Dove si vedono i ruoli** (2026-11-29). Le funzioni sono in `UI/Assets.lua` (`RoleIcon`, `RoleText`, `RoleLabel`):
+  accettano i nomi dei dati (`tank`, `healer`, `damage`, `melee`, `ranged`; `t`/`h`/`d` del cercagruppi; `TANK`/`HEALER`/
+  `DAMAGER` di FDCP) e `melee`/`ranged` hanno le spade. **Roster** (riga, scheda e tooltip): nel **colore della classe**.
+  Altrove l'icona sta prima della parola, nel colore del testo (`text-1`): cercagruppi (ruoli cercati, candidati, scelta
+  del ruolo, campi del modulo), Season (conteggi, dichiarazioni, menu), Eventi (nomi con ruolo, conteggi, schieramento,
+  menu), Raid (colonna Ruolo), *Cosa condivido*. Le tabelle ordinano per la parola. Restano solo parole i testi che escono
+  dall'interfaccia (chat, esportazioni, testo di reclutamento), gli avvisi e le etichette dell'obiettivo di composizione
+  della Season (non c'è posto per l'icona). Mentori, Prove, Disponibilità e Missioni non mostrano ruoli.
+- **Un'icona che l'atlante non ha** lascia la texture vuota (`Assets.SetIcon`), senza errori; `tools/check_addon.py`
+  fallisce se il codice nomina un'altra immagine di un ruolo.
+- **Gruppi**: le schede delle sue pagine non hanno icone (§9.11: l'icona è sulla barra); piene sono le icone **dentro** le
+  pagine. La barra di navigazione resta com'è (piena solo la destinazione attiva).
 - **Stato attivo**: la scheda della vista scelta ha l'icona piena. Interruttori e chip non hanno un'icona propria oltre
-  alla spunta, che è uguale nelle due varianti; fanno eccezione i chip con un'icona (`opts.icon` di `Widgets.Chip`:
-  *Fits my level* e i tre ruoli del cercagruppi, proprietario, 2026-11-29), che la mostrano piena quando sono accesi, al
-  posto della spunta, e non cambiano larghezza.
+  alla spunta, che è uguale nelle due varianti. Fanno eccezione i chip con un'icona (`opts.icon` di `Widgets.Chip`:
+  *Fits my level* e i tre ruoli del cercagruppi, proprietario, 2026-11-29), che la mostrano al posto della spunta e non
+  cambiano larghezza: piena quando il chip è acceso, ma quelli del cercagruppi, che sta in Gruppi, l'hanno piena anche da
+  spenti (`opts.filled` per *Fits my level*; le icone dei ruoli lo sono sempre).
 - **Misure**: 20 punti in schede e pulsanti (anche il cuore dei like e la croce sulla finestra della gilda), 18 nei chip
   e nei menu, 14 le icone dentro un testo, 12 la freccia dell'ordinamento.
 

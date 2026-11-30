@@ -131,7 +131,7 @@ end
 
 local function texts(lines)
 	local out = {}
-	for _, l in ipairs(lines or V().Lines(V().Model())) do out[#out + 1] = l.text end
+	for _, l in ipairs(lines or V().Lines(V().Model())) do out[#out + 1] = (l.text:gsub("|T.-|t ", "")) end   -- the words only
 	return out
 end
 local function all() return table.concat(texts(), "\n") end

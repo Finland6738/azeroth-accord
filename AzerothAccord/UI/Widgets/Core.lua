@@ -51,7 +51,7 @@ end
 local function newIcon(parent, name, size, token, layer)
 	local t = parent:CreateTexture(nil, layer or "ARTWORK")
 	t:SetTexture(Assets.textures.icons.path)
-	if name then t:SetTexCoord(Assets.IconCoords(name)) end
+	if name then Assets.SetIcon(t, name) end
 	t:SetSize(size, size)
 	if token then Theme.Tint(t, token) end
 	return t
@@ -234,7 +234,7 @@ function Widgets.IconButton(parent, opts)
 	b.over = Widgets.TrackState(b, Widgets.StateLayer(b, ink, { shape = "circle", layer = "BACKGROUND" }))
 	b.icon = newIcon(b, opts.icon, 20, ink, "OVERLAY")
 	b.icon:SetPoint("CENTER", b, "CENTER", 0, 0)
-	function b:SetIcon(name) self.icon:SetTexCoord(Assets.IconCoords(name)) end
+	function b:SetIcon(name) Assets.SetIcon(self.icon, name) end
 	local setEnabled = b.SetEnabled
 	function b:SetEnabled(enabled)
 		enabled = enabled and true or false
@@ -538,7 +538,7 @@ function Widgets.Tabs(parent, tabs, onSelect, opts)
 			Widgets.SetStateColor(b.over, ink)
 			if b.icon then
 				-- the chosen view's icon is the filled one (docs/specs/ui-style.md §9.10)
-				b.icon:SetTexCoord(Assets.IconCoords(b.iconName, id == bar.active))
+				Assets.SetIcon(b.icon, b.iconName, id == bar.active)
 				Theme.Tint(b.icon, ink)
 			end
 		end
@@ -753,8 +753,9 @@ end
 -- disabled, the label is at 38 % and the container or outline at 12 % of text-1.
 -- With an icon (opts.icon) the chip has it at the left in both states (18, 8 from the edge, 8 from the label, 16 after
 -- the label): selected, the icon is the filled one (§9.10) on the tonal fill, no check is drawn and the width stays.
--- opts: text, icon (a name of UI/Assets.lua), onClick(chip), onResize(chip) (also settable as chip.onResize), height,
--- font (a Theme font id or role). :SetSelected(bool), :IsSelected(), :SetLabel(text), :SetEnabled(bool).
+-- With opts.filled the icon is the filled one in both states (the Groups pages; a role's icon always is).
+-- opts: text, icon (a name of UI/Assets.lua), filled, onClick(chip), onResize(chip) (also settable as chip.onResize),
+-- height, font (a Theme font id or role). :SetSelected(bool), :IsSelected(), :SetLabel(text), :SetEnabled(bool).
 function Widgets.Chip(parent, opts)
 	opts = opts or {}
 	local c = CreateFrame("Button", nil, parent)
@@ -800,7 +801,7 @@ function Widgets.Chip(parent, opts)
 		self.check:SetShown(on and not self.icon)
 		self.check:SetAlpha(off and Theme.STATE.disabledContent or 1)
 		if self.icon then
-			self.icon:SetTexCoord(Assets.IconCoords(self.iconName, on))
+			Assets.SetIcon(self.icon, self.iconName, opts.filled or on)
 			Theme.Tint(self.icon, ink)
 			self.icon:SetAlpha(off and Theme.STATE.disabledContent or 1)
 		end

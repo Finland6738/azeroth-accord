@@ -47,7 +47,7 @@ WEIGHT, GRADE, OPTICAL_SIZE = 400, 0, 24
 
 # Material Symbols names, in the order of the cells.
 GLYPHS = [
-    "chevron_right", "check", "close", "south_east", "skull", "shield", "health_and_safety", "swords", "star",
+    "chevron_right", "check", "close", "south_east", "skull", "shield", "swords", "star",
     "settings", "arrow_upward", "arrow_downward", "lock", "visibility", "fiber_manual_record", "add",
     "info", "warning", "search", "filter_alt", "content_copy", "delete", "edit", "calendar_month", "schedule", "person",
     "group", "crown", "paid", "refresh", "download", "upload",
@@ -56,7 +56,7 @@ GLYPHS = [
     # the destinations of the navigation rail (ui-style section 9.11, M13.7); swords and settings are above
     # (construction is also the Professions icon)
     "home", "groups", "group_add", "construction", "account_balance", "celebration", "shield_person",
-    # the healer role (tank is shield, damage is swords)
+    # the healer role (tank is shield, damage is swords), and the name "heal"
     "medical_services",
     # the Roster's column chooser
     "view_column",
@@ -74,18 +74,20 @@ GLYPHS = [
     "handyman", "gavel", "storefront", "ballot", "grid_view", "quiz", "redeem",
 ]
 # Also drawn filled (ui-style section 9.10: the chosen view, the switch that is on, the chosen filter): the rail's
-# destinations, the icons of the view tabs, the heart, the dot and the three roles.
+# destinations, the icons of the view tabs, the heart, the dot, the three roles and the icons of the Groups pages
+# (the kinds of a group, the marks of a quest).
 FILLED = [
     "home", "groups", "swords", "group_add", "construction", "account_balance", "celebration", "shield_person",
     "settings",
     "notifications", "group", "favorite", "paid", "flag", "calendar_month", "schedule", "skull",
     "menu_book", "diamond", "crown", "star", "fiber_manual_record",
     "shield", "medical_services", "person_check",
+    "shopping_bag", "info", "refresh",
 ]
 # What the code calls an icon -> the glyph that draws it (mirrored in UI/Assets.lua). A glyph's own name works too.
 NAMES = {
     "chevron": "chevron_right", "check": "check", "cross": "close", "dashed": "south_east", "skull": "skull",
-    "shield": "shield", "heal": "health_and_safety", "sword": "swords", "star": "star", "gear": "settings",
+    "shield": "shield", "heal": "medical_services", "sword": "swords", "star": "star", "gear": "settings",
     "arrow_up": "arrow_upward", "arrow_down": "arrow_downward", "lock": "lock", "eye": "visibility",
     "dot": "fiber_manual_record", "plus": "add", "info": "info", "warn": "warning", "search": "search",
     "filter": "filter_alt", "copy": "content_copy", "trash": "delete", "edit": "edit", "calendar": "calendar_month",

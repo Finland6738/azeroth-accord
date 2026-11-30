@@ -10,7 +10,7 @@ L'icona **Gruppi** della barra di navigazione ha le pagine **Cercagruppi** (l'el
 
 ## Trovare un gruppo
 
-Ogni riga mostra il tipo, l'attività, i livelli, i ruoli ancora cercati (scudo: tank, borsa del medico: healer, spade: DPS), i presenti sui posti, il capo, da quando è pubblicato, il tempo che resta e lo stato. I più recenti sono in cima. Passa il mouse su una riga per la nota e il ritrovo.
+Ogni riga mostra il tipo, l'attività, i livelli, i ruoli ancora cercati (con le stesse tre icone del [[roster|Guild-Roster-it]]: uno scudo per il **tank**, una borsa medica per il **guaritore**, spade incrociate per i **danni**; le stesse stanno prima del nome di un ruolo), i presenti sui posti, il capo, da quando è pubblicato, il tempo che resta e lo stato. I più recenti sono in cima. Passa il mouse su una riga per la nota e il ritrovo.
 
 Filtri:
 

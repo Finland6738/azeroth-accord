@@ -10,9 +10,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- **Icons of the Groups pages are filled** (owner, 2026-11-29): the kind of a group and the roles in the group finder, and the marks of a quest. The rail and the page tabs are as before (a tab has no icon; only the active destination of the rail is filled). **The game must be restarted** (the icon atlas changed). **Not checked in the real game.**
+- **One set of role icons in the whole addon**: the Roster's shield (tank), medical bag (healer) and crossed swords (damage), always filled. The group finder no longer uses another healer picture, and the icon now also stands before the role's name in the group finder (needed roles, role choice, form), Season, Events, Raid, *What I share* and the Roster's tooltip: in the class colour on the Roster, in the text colour elsewhere. Chat texts and exports stay words. An icon missing from the atlas leaves an empty space, never an error. **Not checked in the real game.**
 - Group finder: **simpler filters with icons** (owner, 2026-11-29). **Not checked in the real game.**
   - The type chips are *All*, *Dungeon*, *Raid*, *Quest* and *PvP*. *Elite*, *Farming*, *Professions*, *Help* and *Other* have no chip any more: groups of those types can still be posted (and come from older versions) and show under *All*. A saved filter that held one of them becomes *All*.
-  - *Fits my level* has an icon, filled when it is on.
+  - *Fits my level* has an icon (filled on and off, like the icons of the Groups pages).
   - The roles are three buttons with their icons, **Tank**, Healer and Damage, each with a tooltip, for every class: before, only the roles of the character's class were offered, so Tank was missing on a healer or damage class, and a role saved on another character filtered the list without a button to switch it off. The role icons of the list and of the applicants are now the same ones.
   - In a narrow window the second row of filters wraps.
   - The icon atlas has one more glyph: restart the game after updating, not only `/reload`.

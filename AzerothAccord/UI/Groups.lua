@@ -179,7 +179,7 @@ local function buildList(f, self)
 		model().SetActivity(id)
 		self:Redraw()
 	end })
-	f.fits = Widgets.Chip(f, { text = L["GRP_FITS"], icon = model().FITS_ICON, onClick = function()
+	f.fits = Widgets.Chip(f, { text = L["GRP_FITS"], icon = model().FITS_ICON, filled = true, onClick = function()
 		model().SetFits(not model().Filter().fits)
 		self:Redraw()
 	end })
@@ -314,6 +314,9 @@ local function buildForm(f, self)
 	local function box(key, labelKey, x, row, width, letters, labelWidth)
 		local fs = label(labelKey, x, row)
 		fs:SetWidth(labelWidth - 6)
+		if ns.Assets.RoleIcon(key) then   -- a role's field has its icon (ui-style §9.10), in the theme's colour
+			Theme.Call(fs, function(region) region:SetText(ns.Assets.RoleLabel(key, L[labelKey])) end)
+		end
 		f.boxes[key] = place(Widgets.EditBox(f, { width = width, dense = true, maxLetters = letters }), x + labelWidth, row)
 		return f.boxes[key]
 	end
@@ -659,6 +662,7 @@ if ns.addon then
 		ns.Bus:On("GROUPS_CHANGED", function() View:Changed() end)
 		ns.Bus:On("APPLICANTS_CHANGED", function() View:Changed() end)
 		ns.Bus:On("ROSTER_UPDATED", function() View:Changed() end)
+		ns.Bus:On("THEME_CHANGED", function() View:Changed() end)   -- the role icons in the texts take the new colour
 		ns.Bus:On("GUILD_CHANGED", function()
 			View.selected, View.role, View.status = nil, nil, {}
 			local form = View.frame and View.frame.holders.form

@@ -62,6 +62,14 @@ local function paintCell(fs, color, entry)
 	end
 end
 
+-- The colour of a role icon: the class colour of the game; on the light theme a darker shade, so a white class still shows.
+local function roleColor(classFile, themeId)
+	local r, g, b = classColor(classFile)
+	local theme = ns.Theme.themes[themeId or ns.Theme.Current()]
+	local k = (theme and not theme.dark) and 0.7 or 1
+	return r * k, g * k, b * k
+end
+
 ---------------------------------------------------------------------------------------------------------------------
 -- Toolbar
 ---------------------------------------------------------------------------------------------------------------------
@@ -203,7 +211,12 @@ local function rowTip(row)
 	local d = row.data
 	if not d then return nil end
 	local lines = { d.entry.name or "?" }
-	lines[#lines + 1] = Model.RoleLine(d.entry, View.season)
+	local roleLine = Model.RoleLine(d.entry, View.season)
+	if roleLine then
+		local picture = ns.Assets.IconText(ns.Assets.RoleIcon(Model.Role(d.entry, View.season)), 14, true,
+			roleColor(d.entry.classFile))
+		lines[#lines + 1] = picture .. " " .. roleLine
+	end
 	if d.kind == "group" then lines[#lines + 1] = L["ROW_TIP_GROUP"]:format(d.count) end
 	if d.entry.notInGuild and d.entry.altGuild then   -- the cell is narrow: the whole line, and where it comes from (M7.3)
 		lines[#lines + 1] = ns.Provenance.AltGuildText(d.entry.altGuild)
@@ -259,12 +272,9 @@ local function fillProfessionButtons(self, row, data)
 	end
 end
 
--- The role icon in the class colour of the game; on the light theme a darker shade, so a white class still shows.
 local function paintRoleIcon(icon, themeId)
-	local r, g, b = classColor(icon.classFile)
-	local theme = ns.Theme.themes[themeId or ns.Theme.Current()]
-	local k = (theme and not theme.dark) and 0.7 or 1
-	icon:SetVertexColor(r * k, g * k, b * k, 1)
+	local r, g, b = roleColor(icon.classFile, themeId)
+	icon:SetVertexColor(r, g, b, 1)
 end
 
 View.PaintRoleIcon = paintRoleIcon   -- the member card draws the same icon
@@ -358,7 +368,7 @@ local function rowUpdate(row, data)
 	row.role:SetPoint("LEFT", row, "LEFT", at - 2, 0)
 	if role then
 		Widgets.ClearClassMark(row.mark)
-		row.role:SetTexCoord(ns.Assets.IconCoords("role_" .. role, true))   -- filled (owner, 2026-11-28)
+		ns.Assets.SetIcon(row.role, ns.Assets.RoleIcon(role))   -- filled (owner, 2026-11-28)
 		row.role.classFile = e.classFile
 		paintRoleIcon(row.role)
 		row.role:Show()

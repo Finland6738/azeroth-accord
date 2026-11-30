@@ -627,16 +627,16 @@ describe("assets table", function()
 		local l, r, t, b = A.IconCoords("check")
 		near(l, s, 1e-9); near(r, 2 * s, 1e-9); near(t, 0, 1e-9); near(b, s, 1e-9)
 		-- the eleventh glyph starts the second row
-		l, r, t = A.IconCoords("arrow_up")
+		l, r, t = A.IconCoords("arrow_down")
 		near(l, 0, 1e-9); near(t, s, 1e-9)
 		isNil(A.IconCoords("nothing"))
 		isNil(A.IconCoords("nothing", true))
 		isNil(A.IconCoords(nil))
 	end)
 
-	it("holds 63 outlined and 25 filled distinct glyphs that fit the atlas, filled after outlined", function()
+	it("holds 62 outlined and 28 filled distinct glyphs that fit the atlas, filled after outlined", function()
 		local A = AzerothAccord.Assets
-		eq(#A.glyphs, 63); eq(#A.filledGlyphs, 25)
+		eq(#A.glyphs, 62); eq(#A.filledGlyphs, 28)
 		local outlined = {}
 		for _, g in ipairs(A.glyphs) do falsy(outlined[g], "duplicate " .. g); outlined[g] = true end
 		local seen = {}
@@ -659,10 +659,10 @@ describe("assets table", function()
 		end
 		for _, g in ipairs(A.glyphs) do cell(g) end
 		for _, g in ipairs(A.filledGlyphs) do cell(g, true) end
-		eq(n, 88)
+		eq(n, 90)
 		local s = 48 / 512
-		local l, _, t = A.IconCoords("home", true)   -- the first filled one: cell 64
-		near(l, 3 * s, 1e-9); near(t, 6 * s, 1e-9)
+		local l, _, t = A.IconCoords("home", true)   -- the first filled one: cell 63
+		near(l, 2 * s, 1e-9); near(t, 6 * s, 1e-9)
 	end)
 
 	it("every name the code used before keeps working and points at a glyph of the atlas", function()
@@ -699,14 +699,16 @@ describe("assets table", function()
 		deepEq({ A.IconCoords("cross", true) }, { A.IconCoords("cross") })
 	end)
 
-	it("has the three roles, outlined and filled: tank, damage and healer", function()
+	it("has the three roles, always the filled cell: tank, damage and healer", function()
 		local A = AzerothAccord.Assets
 		for name, glyph in pairs({ role_tank = "shield", role_damage = "swords", role_healer = "medical_services" }) do
 			eq(A.iconNames[name], glyph, name)
 			local l, _, t = A.IconCoords(name)
 			local fl, _, ft = A.IconCoords(name, true)
+			local ol, _, ot = A.IconCoords(glyph)   -- the glyph's own name still answers the outlined cell
 			notNil(l, name); notNil(fl, name)
-			truthy(l ~= fl or t ~= ft, name .. " has a filled variant")
+			eq(l, fl, name); eq(t, ft, name)
+			truthy(l ~= ol or t ~= ot, name .. " has a filled variant")
 		end
 	end)
 

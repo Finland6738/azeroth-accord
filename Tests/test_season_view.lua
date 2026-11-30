@@ -53,9 +53,12 @@ local function declarations()
 	declare(OFF, "Officer", { class = "PALADIN", unsure = true })
 end
 
+-- the words of a line, without the icons before its roles (Tests/test_role_icons.lua looks at those)
+local function words(s) return (s:gsub("|T.-|t ", "")) end
+
 local function text()
 	local out = {}
-	for _, l in ipairs(V().Lines(V().Model())) do out[#out + 1] = l.text end
+	for _, l in ipairs(V().Lines(V().Model())) do out[#out + 1] = words(l.text) end
 	return table.concat(out, "\n")
 end
 

@@ -179,7 +179,9 @@ local function memberLine(e)
 	local who = {}
 	local className = e.class and ns.Roster and ns.Roster.ClassName(e.class)
 	if className then who[#who + 1] = className end
-	if e.role then who[#who + 1] = code("ROLE", e.role) end
+	local role = e.role and code("ROLE", e.role)
+	local pictured = role and ns.Assets.RoleLabel(e.role, role)   -- the role's icon before it (ui-style §9.10)
+	if role then who[#who + 1] = pictured end
 	if #who > 0 then parts[#parts + 1] = concat(who, " ") end
 	if e.ms1 then parts[#parts + 1] = L["RAID_MS1"]:format(spec(e.ms1)) end
 	if e.ms2 then parts[#parts + 1] = L["RAID_MS2"]:format(spec(e.ms2)) end
@@ -189,7 +191,8 @@ local function memberLine(e)
 	elseif e.status == "INACTIVE" then status = L["RAID_INACTIVE"] end
 	if status ~= "" then parts[#parts + 1] = status end
 	return { text = concat(parts, View.SEP), member = e.name, table = "raid.pool",
-		cells = { name = short(e.name), class = className or "", role = e.role and code("ROLE", e.role) or "",
+		keys = { role = role },
+		cells = { name = short(e.name), class = className or "", role = pictured or "",
 			ms1 = e.ms1 and spec(e.ms1) or "", ms2 = e.ms2 and spec(e.ms2) or "", os = e.os and spec(e.os) or "", status = status } }
 end
 View.MemberLine = memberLine
@@ -569,7 +572,7 @@ if ns.addon then
 			if ns.MemberCard and ns.MemberCard.Refresh then ns.MemberCard:Refresh() end
 		end
 		for _, event in ipairs({ "SOURCES_CHANGED", "INTEGRATIONS_CHANGED", "FDCP_CHANGED", "ROLE_CHANGED", "CENSUS_CHANGED",
-			"HANDBOOK_CHANGED" }) do
+			"HANDBOOK_CHANGED", "THEME_CHANGED" }) do
 			ns.Bus:On(event, changed)
 		end
 	end

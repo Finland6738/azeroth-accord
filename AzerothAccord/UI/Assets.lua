@@ -49,7 +49,7 @@ Assets.logos = {
 -- tools/make_icons.py, whose lists these three mirror (tools/check_addon.py compares them).
 -- Glyphs in the order of the cells, 10 per row: the outlined ones first...
 Assets.glyphs = {
-	"chevron_right", "check", "close", "south_east", "skull", "shield", "health_and_safety", "swords", "star",
+	"chevron_right", "check", "close", "south_east", "skull", "shield", "swords", "star",
 	"settings", "arrow_upward", "arrow_downward", "lock", "visibility", "fiber_manual_record", "add", "info",
 	"warning", "search", "filter_alt", "content_copy", "delete", "edit", "calendar_month", "schedule", "person",
 	"group", "crown", "paid", "refresh", "download", "upload", "notifications", "flag", "remove", "diamond",
@@ -62,11 +62,12 @@ Assets.glyphs = {
 Assets.filledGlyphs = {
 	"home", "groups", "swords", "group_add", "construction", "account_balance", "celebration", "shield_person",
 	"settings", "notifications", "group", "favorite", "paid", "flag", "calendar_month", "schedule", "skull",
-	"menu_book", "diamond", "crown", "star", "fiber_manual_record", "shield", "medical_services", "person_check" }
+	"menu_book", "diamond", "crown", "star", "fiber_manual_record", "shield", "medical_services", "person_check",
+	"shopping_bag", "info", "refresh" }
 -- Accord's name of an icon -> the glyph that draws it. A glyph's own name works too ("home", "groups").
 Assets.iconNames = {
 	chevron = "chevron_right", check = "check", cross = "close", dashed = "south_east", skull = "skull",
-	shield = "shield", heal = "health_and_safety", sword = "swords", star = "star", gear = "settings",
+	shield = "shield", heal = "medical_services", sword = "swords", star = "star", gear = "settings",
 	arrow_up = "arrow_upward", arrow_down = "arrow_downward", lock = "lock", eye = "visibility",
 	dot = "fiber_manual_record", plus = "add", info = "info", warn = "warning", search = "search",
 	filter = "filter_alt", copy = "content_copy", trash = "delete", edit = "edit", calendar = "calendar_month",
@@ -75,6 +76,16 @@ Assets.iconNames = {
 	gem = "diamond", bag = "shopping_bag", book = "menu_book", link = "link", arrow_left = "arrow_back",
 	heart = "favorite", hammer = "construction", role_tank = "shield", role_damage = "swords",
 	role_healer = "medical_services", columns = "view_column" }
+
+-- The one set of role pictures of the addon (ui-style.md §9.10, owner, 2026-11-29): the Roster's three icons of the
+-- atlas, always filled. Every place that shows a role asks here (Assets.RoleIcon, RoleText, RoleLabel); no other
+-- picture, letter or texture of the game stands for a role.
+Assets.roleIcons = { tank = "role_tank", healer = "role_healer", damage = "role_damage" }
+-- the ways the data names a role: the Roster's, the season's (melee, ranged), the group finder's letters, FDCP's codes
+local ROLE_OF = { tank = "tank", t = "tank", healer = "healer", h = "healer", damage = "damage", d = "damage",
+	damager = "damage", dps = "damage", melee = "damage", ranged = "damage" }
+local ALWAYS_FILLED = {}
+for _, name in pairs(Assets.roleIcons) do ALWAYS_FILLED[name] = true end
 
 -- Fonts (docs/third-party.md). Orbitron ships whole (it declares a Reserved Font Name): it is used for the title only, in
 -- capitals, and has no middle dot or arrow. `fallback` is the game font used when SetFont fails or the player chose the
@@ -118,25 +129,69 @@ local outlinedCell, filledCell = {}, {}
 for i, glyph in ipairs(Assets.glyphs) do outlinedCell[glyph] = i end
 for i, glyph in ipairs(Assets.filledGlyphs) do filledCell[glyph] = #Assets.glyphs + i end
 
--- An icon as an inline texture escape for a text ("|T...|t"), `size` points high (default 14); "" for an unknown name.
-function Assets.IconText(name, size)
-	local l, r, t, b = Assets.IconCoords(name)
-	if not l then return "" end
-	local sheet = Assets.textures.icons
-	size = size or 14
-	return ("|T%s:%d:%d:0:0:%d:%d:%d:%d:%d:%d|t"):format(sheet.path, size, size, sheet.w, sheet.h,
-		l * sheet.w, r * sheet.w, t * sheet.h, b * sheet.h)
-end
-
 -- Texture coordinates of an icon in the atlas: left, right, top, bottom; nil for an unknown name. `filled` asks for the
--- filled variant; an icon that has none answers with the outlined one.
+-- filled variant; an icon that has none answers with the outlined one. A role icon (role_...) is always the filled one.
 function Assets.IconCoords(name, filled)
 	local glyph = Assets.iconNames[name] or name
-	local i = (filled and filledCell[glyph]) or outlinedCell[glyph]
+	local i = ((filled or ALWAYS_FILLED[name]) and filledCell[glyph]) or outlinedCell[glyph]
 	if not i then return nil end
 	local sheet = Assets.textures.icons
 	local per = math.floor(sheet.w / sheet.cell)
 	local col, row = (i - 1) % per, math.floor((i - 1) / per)
 	local s = sheet.cell / sheet.w
 	return col * s, (col + 1) * s, row * s, (row + 1) * s
+end
+
+-- Shows an icon of the atlas on a texture that holds the atlas. An icon the atlas does not have leaves it empty, never
+-- an error (SetTexCoord without numbers is one). Returns true when the icon exists.
+function Assets.SetIcon(texture, name, filled)
+	local l, r, t, b = Assets.IconCoords(name, filled)
+	if not l then
+		texture:SetTexCoord(0, 0, 0, 0)
+		return false
+	end
+	texture:SetTexCoord(l, r, t, b)
+	return true
+end
+
+-- An icon as an inline texture escape for a text ("|T...|t"), `size` points high (default 14); "" for an unknown name.
+-- `filled` as in IconCoords; `red`, `green`, `blue` (0..1) tint it, without them it is white like the atlas.
+function Assets.IconText(name, size, filled, red, green, blue)
+	local l, r, t, b = Assets.IconCoords(name, filled)
+	if not l then return "" end
+	local sheet = Assets.textures.icons
+	size = size or 14
+	local tint = ""
+	if red then
+		local function byte(v) return math.floor(v * 255 + 0.5) end
+		tint = (":%d:%d:%d"):format(byte(red), byte(green), byte(blue))
+	end
+	return ("|T%s:%d:%d:0:0:%d:%d:%d:%d:%d:%d%s|t"):format(sheet.path, size, size, sheet.w, sheet.h,
+		l * sheet.w, r * sheet.w, t * sheet.h, b * sheet.h, tint)
+end
+
+-- An icon inside a text in the colour of the text on a surface (text-1 of the current theme).
+function Assets.SurfaceIconText(name, size)
+	if not ns.Theme then return Assets.IconText(name, size, true) end
+	local r, g, b = ns.Theme.Color("text-1")
+	return Assets.IconText(name, size, true, r, g, b)
+end
+
+-- The icon name of a role, however it is named ("tank", "h", "ranged", "DAMAGER"...); nil for anything else.
+function Assets.RoleIcon(role)
+	local known = type(role) == "string" and ROLE_OF[role:lower()]
+	return known and Assets.roleIcons[known] or nil
+end
+
+-- The role's icon inside a text, on-surface; "" for an unknown role.
+function Assets.RoleText(role, size)
+	local name = Assets.RoleIcon(role)
+	return name and Assets.SurfaceIconText(name, size) or ""
+end
+
+-- `text` with the role's icon before it; `text` alone for an unknown role.
+function Assets.RoleLabel(role, text, size)
+	local picture = Assets.RoleText(role, size)
+	if picture == "" then return text end
+	return picture .. " " .. text
 end

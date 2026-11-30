@@ -113,7 +113,7 @@ local function drawTitle(f, cell, data, row)
 	local used = 0
 	for i, mark in ipairs(marks) do
 		local m = row.marks[i]
-		m.icon:SetTexCoord(ns.Assets.IconCoords(mark.icon))
+		ns.Assets.SetIcon(m.icon, mark.icon, true)   -- filled on the Groups pages (ui-style §9.10)
 		m.text:SetText(mark.text or "")
 		m.width = View.MARK_SIZE + (mark.text and (m.text:GetStringWidth() + 2) or 0)
 		used = used + m.width + 6

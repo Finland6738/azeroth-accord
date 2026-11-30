@@ -371,7 +371,7 @@ builders.raidev = function(guid)
 			local e = C:Event(key)
 			local f = not e and C.LocalIdOf(key) and ns.Store:Get(C.SET, C.LocalIdOf(key))
 			local title = (e and e.title) or (f and f.title) or (ns.EventsView and ns.EventsView.WhenText(rec.at)) or "?"
-			local what = L["SEASON_ROLE_" .. tostring(rec.role):upper()] or tostring(rec.role)
+			local what = ns.Assets.RoleLabel(rec.role, L["SEASON_ROLE_" .. tostring(rec.role):upper()] or tostring(rec.role))
 			if kind == "A" and ns.EventsView then what = ns.EventsView.AnswerText(rec.answer) .. ", " .. what end
 			lines[#lines + 1] = L["SHARE_EVENTS_LINE"]:format(title, what)
 		elseif kind == "H" and type(rec.s) == "table" then

@@ -10,7 +10,7 @@ The **Groups** icon of the rail has the pages **Group finder** (the list), **Pos
 
 ## Finding a group
 
-Each row shows the type, the activity, the levels, the roles still needed (shield: tank, medical bag: healer, swords: damage), the players already there out of the size, the leader, when it was posted, the time left and its state. The newest come first. Hover a row for the note and the meeting point.
+Each row shows the type, the activity, the levels, the roles still needed (with the same three icons as on the [[roster|Guild-Roster]]: a shield for a **tank**, a medical bag for a **healer**, crossed swords for **damage**; the same stand before a role's name), the players already there out of the size, the leader, when it was posted, the time left and its state. The newest come first. Hover a row for the note and the meeting point.
 
 Filters:
 

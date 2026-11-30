@@ -346,9 +346,11 @@ end)
 describe("the Season view", function()
 	before_boot(setup(1))
 
+	-- the words of a line, without the icons before its roles (Tests/test_role_icons.lua looks at those)
+	local function words(s) return (s:gsub("|T.-|t ", "")) end
 	local function lines()
 		local out = {}
-		for _, l in ipairs(A().SeasonView.Lines(A().SeasonView.Model())) do out[#out + 1] = l.text end
+		for _, l in ipairs(A().SeasonView.Lines(A().SeasonView.Model())) do out[#out + 1] = words(l.text) end
 		return table.concat(out, "\n")
 	end
 
@@ -395,7 +397,7 @@ describe("the Season view", function()
 		for _, r in ipairs(A().ShareModel.Describe()) do if r.id == "season" then row = r end end
 		notNil(row)
 		eq(row.records, 1)
-		eq(row.lines[1], "Naxx: MS1 Protection (tank)")
+		eq(words(row.lines[1]), "Naxx: MS1 Protection (tank)")
 	end)
 end)
 

@@ -353,7 +353,7 @@ function Card:Layout()
 	f.role:SetPoint("TOPLEFT", f, "TOPLEFT", pad - 2, -18)
 	if d.role and ns.RosterView then
 		Widgets.ClearClassMark(f.mark)
-		f.role:SetTexCoord(ns.Assets.IconCoords("role_" .. d.role, true))
+		ns.Assets.SetIcon(f.role, ns.Assets.RoleIcon(d.role))
 		f.role.classFile = d.classFile
 		ns.RosterView.PaintRoleIcon(f.role)
 		f.role:Show()

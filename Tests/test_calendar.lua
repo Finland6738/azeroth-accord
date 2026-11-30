@@ -55,9 +55,12 @@ local function declare()
 	truthy(Se():Declare({ ms1 = { spec = "PROTECTION", role = "tank" }, ms2 = { spec = "FURY", role = "melee" } }))
 end
 
+-- the words of a line, without the icons before its roles (Tests/test_role_icons.lua looks at those)
+local function words(s) return (s:gsub("|T.-|t ", "")) end
+
 local function text(k)
 	local out = {}
-	for _, l in ipairs(V().Lines(V().Model(k))) do out[#out + 1] = l.text end
+	for _, l in ipairs(V().Lines(V().Model(k))) do out[#out + 1] = words(l.text) end
 	return table.concat(out, "\n")
 end
 
