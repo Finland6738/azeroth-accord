@@ -21,6 +21,7 @@ The first card sets how Azeroth Accord looks. The choice is saved **per account*
 | Theme | **Nebula** (dark, violet and orange), **Aurora** (light, blue and teal), **Accord** (dark, green and gold, the colours of the logo) | Nebula |
 | Neon effects | on / off: the glows of the dark themes; off gives flat colours, a little lighter for the computer | on |
 | Animations | on / off: fades, slides and the press of the buttons; off makes every change immediate | on |
+| Names in the side bar | on / off: the name under each icon of the bar at the left; off shows icons only, and the name under the mouse | on |
 | Open Accord inside the guild window | on / off: off, the Accord tab of the guild window opens the larger Accord window in its place; on, Accord opens inside the guild window, which is smaller | off |
 | Font | **Accord's fonts** (Orbitron, Outfit, JetBrains Mono) or the **game font** | Accord's fonts |
 

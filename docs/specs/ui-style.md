@@ -642,10 +642,14 @@ Non provato nel client vero.
   lo scarica in `tools/.cache/` (non versionata), ne controlla lo SHA-256 e disegna i glifi con peso 400, grado 0,
   dimensione ottica 24. Il font non si distribuisce.
 - **Atlante**: `Media/symbols.tga`, 1024 × 512 (dal 2026-11-30; era 512 × 512 e aveva 10 posti liberi), celle di 48 px,
-  21 per riga (210 posti): 109 glifi vuoti (dal 2026-11-29 anche quelli degli avvisi, §9.12; dal 2026-11-30 quelli di
-  pulsanti, schede, filtri, stati e card), poi 61 pieni (le nove
+  21 per riga (210 posti): 112 glifi vuoti (dal 2026-11-29 anche quelli degli avvisi, §9.12; dal 2026-11-30 quelli di
+  pulsanti, schede, filtri, stati, card e cercagruppi), poi 64 pieni (le nove
   destinazioni di §9.11, le icone delle schede, il cuore, il punto, i tre ruoli e le icone delle pagine di Gruppi). Il testo di Apache 2.0 è in
   `Media/symbols-LICENSE.txt`.
+- **Icone dei gruppi** (proprietario, 2026-11-30): `group_eye` il cercagruppi (barra, avvisi), `group_add` pubblica un
+  gruppo, `group` un gruppo in elenco (vuota) e un gruppo **pieno** (piena), `group_remove` chiudere un gruppo e un
+  gruppo uscito dall'elenco, `person_check` invitare o accettare in gruppo, `person_cancel` rifiutare una richiesta,
+  `person_add` aggiungere un amico (e i contatti BattleTag e Discord nella scheda del membro).
 - **Nomi**: `UI/Assets.lua` ripete le liste dello strumento (`tools/check_addon.py` le confronta). `IconCoords(nome,
   filled)` accetta i nomi di Accord (`cross`, `bell`, `hammer` → `construction`…) e quelli di Material Symbols; un'icona
   senza variante piena risponde con quella vuota. I nove nomi della mappa di §9.11 **sono confermati**: esistono tutti.
@@ -682,7 +686,7 @@ Non provato nel client vero.
 
 ### 9.11 Navigazione: due livelli (proprietario, 2026-11-27)
 
-- **Livello 1, le viste**: una **barra di navigazione verticale** a sinistra (la *navigation rail* di M3), **solo icone** di 24 su elementi alti 56, con il nome della vista in un tooltip al passaggio del mouse. La destinazione attiva ha l'icona piena nel colore `accent-text` (quello della scheda attiva) e **nessuno sfondo**; uno sfondo compare solo sotto il mouse, su qualsiasi voce, e sparisce quando il mouse esce (proprietario, 2026-11-27: sostituisce l'indicatore a pillola di M3). Le voci hanno i badge di M3. La barra contiene tutte le viste, quindi non c'è più "Altro".
+- **Livello 1, le viste**: una **barra di navigazione verticale** a sinistra (la *navigation rail* di M3), icone di 24 su elementi alti 56 **con il nome sotto l'icona** (proprietario, 2026-11-30: sostituisce "solo icone"; *Impostazioni → Aspetto → Nomi nella barra laterale*, acceso di default, lo toglie, e allora il nome è nel tooltip). La destinazione attiva ha l'icona piena nel colore `accent-text` (quello della scheda attiva) e **nessuno sfondo**; uno sfondo compare solo sotto il mouse, su qualsiasi voce, e sparisce quando il mouse esce (proprietario, 2026-11-27: sostituisce l'indicatore a pillola di M3). Le voci hanno i badge di M3. La barra contiene tutte le viste, quindi non c'è più "Altro".
 - **Livello 2, le pagine di una vista**: **una sola** riga di schede in cima al contenuto, uguale in tutte le viste (schede primarie di §9.6), con il **nome della vista** a sinistra della riga, così si sa sempre dove si è. Una vista con una sola pagina mostra solo il nome.
 - **Nessun terzo livello di navigazione.** Le sotto-categorie diventano **filtri** (chip nella barra degli strumenti) o un **menu** "Categoria". Il selettore segmentato serve solo per **scelte**, non per navigare.
 - Vale nella finestra di Accord e nel pannello dentro la finestra della gilda.
@@ -694,7 +698,7 @@ Non provato nel client vero.
 | 1 | **Home** (`home`) | Centro azioni; lista di benvenuto (M12.4); bacheca degli annunci e storico del MOTD (M14) |
 | 2 | **Gilda** (`groups`) | Roster; Reputazione (like, indice sociale, mappa dei gruppi); Mentori; Addon della gilda |
 | 3 | **Raid** (`swords`) | Season; Eventi; Raid e loot (FDCP); Disponibilità |
-| 4 | **Gruppi** (`group_add`) | Cercagruppi (M18 sostituisce quello di M9); Quest (M16, [SPEC-20 §2.3](SPEC-20-guild-quests.md#23-la-vista)); Raduni |
+| 4 | **Gruppi** (`group_eye`, proprietario, 2026-11-30; prima `group_add`) | Cercagruppi (M18 sostituisce quello di M9); Quest (M16, [SPEC-20 §2.3](SPEC-20-guild-quests.md#23-la-vista)); Raduni |
 | 5 | **Professioni** (`construction`) | Ricette e "chi crea"; Ordini; Lista della spesa; Livellamento (M17, [SPEC-21 §2.3](SPEC-21-professions-assistant.md#23-la-vista)) |
 | 6 | **Economia** (`account_balance`) | Banca (le sue modalità in un menu "Mostra", non in schede); Mercato (compro/vendo, desideri, domanda); Obiettivi di gilda |
 | 7 | **Community** (`celebration`) | Manuale; Sondaggi e kudos (M14); build di gilda, storia della gilda, bingo, quiz, Secret Santa, avvistamenti (M15, [SPEC-19 §2.4](SPEC-19-community.md#24-le-viste)) |
@@ -766,9 +770,9 @@ alla regola di §9.6 sulla snackbar, che resta per le conferme dentro la finestr
   intorno. A sinistra un cerchio di 40 in `toast-accent` con l'**icona del modulo** (24); in alto il nome del modulo (Label
   medium, `toast-accent`) e la **croce**; sotto il testo (Body large); in basso a destra **View** (testo) e, per un tipo
   con un'azione, il suo pulsante pieno (alto 32). Lo strato di stato di §9.2 sul riquadro.
-- **Icone** (Material Symbols, §9.10): gruppi `group`, banca `account_balance`, ordini `handyman`, aste `gavel`, bacheca
+- **Icone** (Material Symbols, §9.10): gruppi `group_eye` (dal 2026-11-30), banca `account_balance`, ordini `handyman`, aste `gavel`, bacheca
   `storefront`, annunci `campaign`, sondaggi `ballot`, kudos e like `favorite`, obiettivi `flag`, manuale `menu_book`,
-  prove `group_add`, ufficiali `shield_person`, raduni `swords`, rari `skull`, storia della gilda `crown`, bingo
+  prove `hourglass_top` (`group_add` è "pubblica un gruppo"), ufficiali `shield_person`, raduni `location_on` (le spade sono Raid e il ruolo danni), rari `skull`, storia della gilda `crown`, bingo
   `grid_view`, quiz `quiz`, Secret Santa `redeem`, build `account_tree`, riepilogo `history`, versione nuova `download`;
   il riquadro di somma, di prova e un modulo senza icona `notifications`. Se l'atlante non si carica il cerchio resta vuoto.
 - **Arrivo.** Dissolvenza (320 ms) e bagliore che **pulsa** per 2,4 s, poi fermo a 0,45. Con *Animazioni: spente* il

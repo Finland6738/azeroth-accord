@@ -80,7 +80,33 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- The list
 ---------------------------------------------------------------------------------------------------------------------
-local function listColumns()
+View.MARK = 18             -- the icon of a group before its kind
+
+-- The owner's icons (2026-11-30): a listed group, a full one (filled), one that left the list.
+function View.GroupIcon(status)
+	if status == "open" then return "group", false end
+	if status == "full" then return "group", true end
+	return "group_remove", true
+end
+
+local function renderKind(f, cell, row, frame)
+	cell:SetText(model().KindText(row.rec.kind))
+	Theme.Text(cell, row.status == "open" and "text-1" or "text-3")
+	local pos = f.table and f.table.pos and f.table.pos[1]
+	if not pos then return end
+	cell:ClearAllPoints()
+	cell:SetWidth(math.max(pos.w - View.MARK - 6, 1))
+	cell:SetPoint("LEFT", frame, "LEFT", pos.x + View.MARK + 4, 0)
+	local mark = frame.groupMark
+	if not mark then return end
+	local name, filled = View.GroupIcon(row.status)
+	ns.Assets.SetIcon(mark, name, filled)
+	Theme.Tint(mark, row.status == "open" and "text-2" or "text-3")
+	mark:ClearAllPoints()
+	mark:SetPoint("LEFT", frame, "LEFT", pos.x, 0)
+	mark:Show()
+end
+local function listColumns(f)
 	local function col(id, key, opts)
 		opts.id, opts.title, opts.sortable = id, key and L[key] or "", key ~= nil
 		opts.text = opts.text or function(row) return model().Text(row, id) end
@@ -88,7 +114,8 @@ local function listColumns()
 		return opts
 	end
 	return {
-		col("kind", "GRP_COL_KIND", { width = 96, value = function(row) return model().KindText(row.rec.kind) end }),
+		col("kind", "GRP_COL_KIND", { width = 96 + View.MARK, value = function(row) return model().KindText(row.rec.kind) end,
+			render = function(cell, row, frame) renderKind(f, cell, row, frame) end }),
 		col("activity", "GRP_COL_ACTIVITY", { flex = 3 }),
 		col("levels", "GRP_COL_LEVELS", { width = 56, mono = true, value = function(row) return row.rec.min end }),
 		-- by how many players the group still needs
@@ -196,10 +223,11 @@ local function buildList(f, self)
 		f.roles[i] = chip
 	end
 	f.detail = buildDetail(f, self)
-	f.table = Widgets.DataTable(f, listColumns(), { emptyText = L["GRP_EMPTY"], memory = "groups.list",
+	f.table = Widgets.DataTable(f, listColumns(f), { emptyText = L["GRP_EMPTY"], memory = "groups.list",
 		onRowClick = function(row) self:Choose(row.id) end,
 		isSelected = function(data) return data.id == self.selected end,
 		rowSetup = function(row)
+			row.groupMark = Widgets.Icon(row, "group", View.MARK, "text-2", "ARTWORK")
 			Widgets.Tooltip.Attach(row, function(r) return r.data and model().TipLines(r.data) or nil end, "LEFT")
 		end })
 	placeList(f)
@@ -359,7 +387,7 @@ local function buildForm(f, self)
 	for i, s in ipairs(model().DURATIONS) do durations[i] = { id = s, text = model().LeftText(s) } end
 	f.duration = place(Widgets.Segmented(f, durations, function(s) f.chosenDuration = s end), 90, 6)
 
-	f.post = place(Widgets.Button(f, { text = L["GRP_POST"], style = "filled", dense = true, width = 210, onClick = function()
+	f.post = place(Widgets.Button(f, { text = L["GRP_POST"], style = "filled", dense = true, width = 210, icon = "group_add", onClick = function()
 		local ok, text, ask = model().Submit(formValues(f), f.armed)
 		if ask then
 			f.armed = true
@@ -377,7 +405,7 @@ local function buildForm(f, self)
 		self:Redraw()
 	end })
 	f.update:SetPoint("LEFT", f.post, "RIGHT", 8, 0)
-	f.close = Widgets.Button(f, { text = L["GRP_CLOSE"], style = "outlined", dense = true, width = 110, onClick = function()
+	f.close = Widgets.Button(f, { text = L["GRP_CLOSE"], style = "outlined", dense = true, width = 150, icon = "group_remove", onClick = function()
 		say(self, "form", model().Close())
 		self:Redraw()
 	end })
@@ -444,13 +472,13 @@ local function applicantColumns()
 		col("comment", "GRP_COL_COMMENT", { flex = 3, token = function() return "text-2" end }),
 		col("age", "GRP_COL_AGE", { width = 72, mono = true, token = function() return "text-3" end,
 			value = function(a) return -a.at end }),
-		col("buttons", nil, { width = 176, text = function() return "" end }),
+		col("buttons", nil, { width = 232, text = function() return "" end }),
 	}
 end
 
 local function applicantRow(self, row)
-	local function button(key, style, x, action)
-		local b = Widgets.Button(row, { text = L[key], style = style, height = Widgets.HEIGHT.small, width = 80, onClick = function()
+	local function button(key, style, x, action, icon)
+		local b = Widgets.Button(row, { text = L[key], style = style, height = Widgets.HEIGHT.small, width = 108, icon = icon, onClick = function()
 			if not row.data then return end
 			say(self, "mine", model()[action](row.data.applicant))
 			self:Redraw()
@@ -458,8 +486,9 @@ local function applicantRow(self, row)
 		b:SetPoint("RIGHT", row, "RIGHT", x, 0)
 		return b
 	end
-	row.decline = button("GRP_DECLINE", "text", -8, "Decline")
-	row.accept = button("GRP_ACCEPT", "tonal", -92, "Accept")
+	-- accepting invites to the group (owner's icons, 2026-11-30)
+	row.decline = button("GRP_DECLINE", "text", -8, "Decline", "person_cancel")
+	row.accept = button("GRP_ACCEPT", "tonal", -120, "Accept", "person_check")
 end
 
 local function buildMine(f, self)
@@ -469,7 +498,7 @@ local function buildMine(f, self)
 	f.info = oneLine(Widgets.Text(f, "Small", "text-2", "LEFT"))
 	f.info:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -26)
 	f.info:SetPoint("RIGHT", f, "RIGHT", -150, 0)
-	f.close = Widgets.Button(f, { text = L["GRP_CLOSE"], style = "outlined", dense = true, width = 140, onClick = function()
+	f.close = Widgets.Button(f, { text = L["GRP_CLOSE"], style = "outlined", dense = true, width = 160, icon = "group_remove", onClick = function()
 		say(self, "mine", model().Close())
 		self:Redraw()
 	end })

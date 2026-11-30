@@ -26,6 +26,7 @@ Panel.INNER = 12           -- padding inside a character's row
 Panel.LINE_GAP = 4
 Panel.ROW_GAP = 8
 Panel.BUTTON_WIDTH = 96
+Panel.INVITE_WIDTH = 112      -- with its icon
 Panel.FOOTER = 60          -- the room of "Find a group" at the bottom
 Panel.WHEEL = 36
 Panel.TICK = 30            -- the ages move on while the panel shows
@@ -203,7 +204,7 @@ local function characterRow(f, i)
 	r.part = text("Small", "text-3")
 	r.prov = Widgets.Provenance(r)
 	r.invite = Widgets.Button(r, { text = L["NEW_INVITE"], style = "tonal", height = Widgets.HEIGHT.small,
-		width = Panel.BUTTON_WIDTH, onClick = function() Panel:Invite(r.guid) end })
+		width = Panel.INVITE_WIDTH, icon = "person_check", onClick = function() Panel:Invite(r.guid) end })
 	r.whisper = Widgets.Button(r, { text = L["NEW_WHISPER"], style = "text", height = Widgets.HEIGHT.small,
 		width = Panel.BUTTON_WIDTH, onClick = function() Panel:Whisper(r.guid) end })
 	f.rows[i] = r

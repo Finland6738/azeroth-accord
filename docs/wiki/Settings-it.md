@@ -21,6 +21,7 @@ La prima card decide come appare Azeroth Accord. La scelta è salvata **per acco
 | Tema | **Nebula** (scuro, viola e arancione), **Aurora** (chiaro, blu e verde acqua), **Accord** (scuro, verde e oro, i colori del logo) | Nebula |
 | Effetti neon | sì / no: i bagliori dei temi scuri; spenti danno colori piatti, un po' più leggeri per il computer | sì |
 | Animazioni | sì / no: dissolvenze, scorrimenti e la pressione dei pulsanti; spente rendono ogni cambiamento immediato | sì |
+| Nomi nella barra laterale | sì / no: il nome sotto ogni icona della barra a sinistra; no mostra solo le icone, e il nome sotto il mouse | sì |
 | Apri Accord dentro la finestra della gilda | sì / no: no, la scheda Accord della finestra della gilda apre al suo posto la finestra di Accord, più grande; sì, Accord si apre dentro la finestra della gilda, che è più piccola | no |
 | Carattere | **Caratteri di Accord** (Orbitron, Outfit, JetBrains Mono) o **Carattere del gioco** | Caratteri di Accord |
 

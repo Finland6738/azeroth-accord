@@ -550,9 +550,21 @@ describe("the rail and the pages (SPEC-04 §2, ui-style.md §9.11, M13.7)", func
 		eq(content.tabs:Active(), "reputation")
 	end)
 
-	it("every rail icon has its name in a tooltip, at the right of the rail", function()
+	it("every rail icon has its name under it, and without names in a tooltip at the right of the rail", function()
 		Mock.Slash("/accord")
 		for _, id in ipairs(rail().order) do
+			local it = item(id)
+			truthy(it.text:IsShown(), id)
+			eq(it.text:GetText(), A().Shell.Destination(id).label, id)
+			eq((it.icon:GetPoint(1)), "TOP", id .. ": the icon over the name")
+			Mock.RunScript(it, "OnEnter")
+			falsy(A().Widgets.Tooltip.IsShown(), "the name is already there")
+			Mock.RunScript(it, "OnLeave")
+		end
+		truthy(A().SettingsModel.SetLook("railLabels", false))
+		for _, id in ipairs(rail().order) do
+			falsy(item(id).text:IsShown(), id)
+			eq((item(id).icon:GetPoint(1)), "CENTER", id)
 			local it = item(id)
 			Mock.RunScript(it, "OnEnter")
 			truthy(A().Widgets.Tooltip.IsShown(), id)

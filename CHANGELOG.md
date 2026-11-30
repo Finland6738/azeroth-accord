@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- **Names in the side bar and the group icons** (owner, 2026-11-30). Each icon of the bar at the left now has its name under it (*Settings → Appearance → Names in the side bar*, on by default). The owner's icons for the groups: the finder's eye for **Groups** and its notices, a group before each listing (filled when it is full, struck when it left the list), **Post** and **Close group** with their icons, **Accept** and **Invite** with a person and a check, **Decline** with a person and a cross. Rallies' notices use a map pin and trials' an hourglass. **The game must be restarted** (the icon atlas changed). **Not checked in the real game.**
 - **Member card: real buttons** (usability audit, 2026-11-30). Under the badges a row with **Whisper** (opens the chat box with the whisper started) and **Invite** for another member of the guild (before, the card could do neither, except whispering a mentor), then **Like** (click, then *Confirm*) and **Add friend**. The other commands (*Make this my main*, the absence, the officers' note, trials, *Show all*) are buttons with icons instead of lines in square brackets. Lines you can click have an icon before them (a chevron, or *add friend* for a BattleTag or Discord name, which a click copies) and are at least 32 points high. **Not checked in the real game.**
 
 ## [0.17.0] - 2026-11-30

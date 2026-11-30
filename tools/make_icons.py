@@ -81,6 +81,8 @@ GLYPHS = [
     "volunteer_activism", "person_off", "pending_actions", "timeline", "hourglass_top", "tune", "sensors",
     "switch_account", "inventory_2", "error", "check_circle", "palette", "contacts", "database", "backup",
     "forum", "format_size", "expand_more",
+    # the group finder, the owner's choice (2026-11-30): the finder, a group removed, a request refused
+    "group_eye", "group_remove", "person_cancel",
 ]
 # Also drawn filled (ui-style section 9.10: the chosen view, the switch that is on, the chosen filter): the rail's
 # destinations, the icons of the view tabs, the heart, the dot, the three roles and the icons of the Groups pages
@@ -98,6 +100,7 @@ FILLED = [
     "storefront", "account_tree", "ballot", "volunteer_activism", "grid_view", "quiz", "redeem", "visibility",
     "person_off", "pending_actions", "timeline", "hourglass_top", "tune", "share", "sensors", "switch_account",
     "inventory_2", "person",
+    "group_eye", "group_remove", "person_cancel",
 ]
 # What the code calls an icon -> the glyph that draws it (mirrored in UI/Assets.lua). A glyph's own name works too.
 NAMES = {

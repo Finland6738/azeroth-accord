@@ -23,7 +23,7 @@ Apri la finestra della gilda (tasto predefinito `J`). Sotto le quattro schede de
 
 Il pannello ha **due livelli di navigazione**, uguali nella finestra della gilda e nella finestra autonoma *(dalla `v0.13.0`)*:
 
-- **La barra di navigazione** lungo il lato sinistro: un'icona per ogni luogo dell'addon. Passa il mouse su un'icona per il suo nome; cliccala per andarci. Quella aperta ha l'icona piena e nel colore d'accento del tema (arancione in Nebula, blu in Aurora, oro in Accord); una forma arrotondata tenue compare solo dietro l'icona sotto il mouse. Un'icona porta un piccolo numero rosso quando lì qualcosa aspetta (le richieste alla banca su *Economia*, le cose da fare su *Home*). **Impostazioni** è in fondo. Gli ufficiali e il Gran Maestro hanno anche **Ufficiali**; i membri non vedono quell'icona.
+- **La barra di navigazione** lungo il lato sinistro: un'icona per ogni luogo dell'addon, con il nome sotto (*Impostazioni → Aspetto → Nomi nella barra laterale* toglie i nomi, e allora il nome compare sotto il mouse). Clicca un'icona per andarci. Quella aperta ha l'icona piena e nel colore d'accento del tema (arancione in Nebula, blu in Aurora, oro in Accord); una forma arrotondata tenue compare solo dietro l'icona sotto il mouse. Un'icona porta un piccolo numero rosso quando lì qualcosa aspetta (le richieste alla banca su *Economia*, le cose da fare su *Home*). **Impostazioni** è in fondo. Gli ufficiali e il Gran Maestro hanno anche **Ufficiali**; i membri non vedono quell'icona.
 - **Una sola riga di schede** in cima a ogni luogo: prima il suo nome, poi una scheda per pagina; la pagina aperta è luminosa, con una breve linea sotto che scivola sulla scheda che clicchi. Un luogo con una sola pagina mostra solo il nome. Dentro una pagina non c'è mai una seconda riga di schede: ciò che vedi si sceglie con i filtri o con un menu **Mostra** (per esempio Schede, Oggetti, Richieste… della Banca).
 - L'ultima pagina aperta è ricordata per ogni personaggio, e la barra apre ogni luogo sulla pagina dove l'hai lasciato.
 
@@ -32,7 +32,7 @@ Il pannello ha **due livelli di navigazione**, uguali nella finestra della gilda
 | Casa | **Home** | [[Centro azioni|Action-Center-it]], Avvisi, [[Annunci|Announcements-it]], [[Storico del MOTD|MOTD-History-it]] (le ultime due dalla `v0.14.0`) |
 | Gilda | **Gilda** | [[Roster|Guild-Roster-it]], [[Reputazione|Likes-and-Social-Index-it]], Mentori, [[Addon della gilda|Guild-Addons-it]] |
 | Spade | **Raid** | [[Season|Season-Roster-it]], [[Eventi|Events-it]], [[Raid|Raid-and-Loot-Addons-it]], [[Disponibilità|Availability-it]] |
-| Aggiungi gruppo | **Gruppi** | [[Cercagruppi, Pubblica un gruppo, Il mio gruppo|Groups-it]], [[Missioni|Quests-it]], Raduni (Missioni dalla `v0.16.0`) |
+| Occhio sul gruppo | **Gruppi** | [[Cercagruppi, Pubblica un gruppo, Il mio gruppo|Groups-it]], [[Missioni|Quests-it]], Raduni (Missioni dalla `v0.16.0`) |
 | Attrezzi | **Professioni** | [[Ricette|Professions-and-Recipes-it]], Ordini, Lista della spesa (queste due dalla `v0.13.0`), Livellamento (dalla `v0.17.0`) |
 | Banca | **Economia** | [[Banca|Guild-Bank-it]], Mercato, Obiettivi (le ultime due dalla `v0.13.0`) |
 | Festa | **Community** | [[Manuale|Guild-Handbook-it]], [[Build|Guild-Builds-it]], [[Sondaggi|Polls-it]], [[Kudos|Kudos-it]], [[Storia|Guild-Legacy-it]], [[Bingo|Bingo-and-Bounties-it]], [[Quiz|Quiz-and-Secret-Santa-it]], [[Secret Santa|Quiz-and-Secret-Santa-it]], [[Avvistamenti|Rare-Sightings-it]] (Sondaggi e Kudos dalla `v0.14.0`; Build e da Storia ad Avvistamenti dalla `v0.15.0`) |

@@ -99,13 +99,13 @@ local function columns(f)
 		{ id = "zone", title = L["COL_ZONE"], flex = 1.2, text = function(s) return s.zone or "?" end, token = muted },
 		{ id = "together", title = L["NEW_COL_TOGETHER"], flex = 1, value = function(s) return s.minutes or 0 end,
 			text = function(s) return Suggest.MinutesText(s.minutes) end, token = muted },
-		{ id = "actions", title = "", width = 200, sortable = false, text = function() return "" end },
+		{ id = "actions", title = "", width = 220, sortable = false, text = function() return "" end },
 	}
 end
 
 local function rowSetup(row)
 	row.mark = Widgets.ClassMark(row, 8)
-	row.invite = Widgets.Button(row, { text = L["NEW_INVITE"], style = "tonal", width = 90, height = Widgets.HEIGHT.small,
+	row.invite = Widgets.Button(row, { text = L["NEW_INVITE"], style = "tonal", width = 108, height = Widgets.HEIGHT.small, icon = "person_check",
 		onClick = function(b) Suggest:Invite(b:GetParent().data.guid) end })
 	row.invite:SetFrameLevel((row:GetFrameLevel() or 1) + 2)
 	row.invite:SetPoint("RIGHT", row, "RIGHT", -4, 0)

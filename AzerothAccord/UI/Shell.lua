@@ -4,9 +4,11 @@
 -- the standalone window (UI/Window.lua). The host draws what is around it (the window: its panel and title bar; the
 -- guild window: a fill of the theme over Blizzard's content area). Navigation has two levels (ui-style §9.11, M13.7):
 --   * level 1, the navigation rail at the left: one icon per destination of Shell.DESTINATIONS (Home, Guild, Raid,
---     Groups, Professions, Economy, Community, Officers, and Settings at the bottom), 24 pt icons on 56 pt items, the name
---     in a tooltip; the active one has its icon filled and in accent-text, with nothing behind it (a background shows
---     only under the mouse); a destination carries the sum of its views' badges. A destination without a visible view has no icon (Officers for a member);
+--     Groups, Professions, Economy, Community, Officers, and Settings at the bottom), 24 pt icons on 56 pt items with
+--     the name under the icon (Settings -> "Names in the rail" turns the names off; then the name is a tooltip only);
+--     the active one has its icon filled and in accent-text, with nothing behind it (a background shows only under the
+--     mouse); a destination carries the sum of its views' badges. A destination without a visible view has no icon
+--     (Officers for a member);
 --   * level 2, one row at the top of the content: the destination's name, then one tab (ns.Widgets.Tabs) per page of it.
 --     A page is a registered view (Roster, Bank...) or, for a view that has pages of its own (`pages`), one of them
 --     (Officers: Inactive, Queue, Timeline...). A destination with one page shows only its name;
@@ -40,6 +42,7 @@ Shell.RAIL_ITEM = 56      -- the height of one of its items
 Shell.RAIL_ICON = 24
 Shell.RAIL_TOP = 8        -- above its first item and under its last (Settings)
 Shell.RAIL_STATE = { 56, 32 }  -- the state layer of an item (hover, press), a pill behind the icon
+Shell.RAIL_ICON_TOP = 8        -- above the icon of an item that shows its name under it
 Shell.TITLE_GAP = 24      -- between the destination's name and its first tab
 
 -- The destinations of the rail (owner, 2026-11-27, ui-style §9.11): id, Material Symbols icon, name, order. A new
@@ -48,7 +51,7 @@ Shell.DESTINATIONS = {
 	{ id = "home", icon = "home", label = L["NAV_HOME"] },
 	{ id = "guild", icon = "groups", label = L["NAV_GUILD"] },
 	{ id = "raid", icon = "swords", label = L["NAV_RAID"] },
-	{ id = "groups", icon = "group_add", label = L["NAV_GROUPS"] },
+	{ id = "groups", icon = "group_eye", label = L["NAV_GROUPS"] },
 	{ id = "professions", icon = "construction", label = L["NAV_PROFESSIONS"] },
 	{ id = "economy", icon = "account_balance", label = L["NAV_ECONOMY"] },
 	{ id = "community", icon = "celebration", label = L["NAV_COMMUNITY"] },
@@ -271,8 +274,13 @@ local function buildBar(content)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
--- The navigation rail (ui-style §9.11; M3 navigation rail, icons only)
+-- The navigation rail (ui-style §9.11; M3 navigation rail, icons and their names)
 ---------------------------------------------------------------------------------------------------------------------
+-- true while the rail writes the name under each icon (Settings -> Appearance, on by default).
+function Shell.RailLabels()
+	return not (ns.Config and ns.Config.db and ns.Config:Get("account.settings.railLabels") == false)
+end
+
 local function newRailItem(rail, dest)
 	local item = CreateFrame("Button", nil, rail)
 	item:SetSize(Shell.RAIL, Shell.RAIL_ITEM)
@@ -285,11 +293,33 @@ local function newRailItem(rail, dest)
 	item.over = Widgets.TrackState(item, Widgets.StateLayer(item, "text-2", { shape = "full", anchor = hit, layer = "BORDER" }))
 	item.icon = Widgets.Icon(item, dest.icon, Shell.RAIL_ICON, "text-2", "ARTWORK")
 	item.icon:SetPoint("CENTER", item, "CENTER", 0, 0)
+	item.text = Theme.NewText(item, "label-medium", "text-2")
+	item.text:SetPoint("BOTTOMLEFT", item, "BOTTOMLEFT", 2, 4)
+	item.text:SetPoint("BOTTOMRIGHT", item, "BOTTOMRIGHT", -2, 4)
+	item.text:SetJustifyH("CENTER")
+	if item.text.SetWordWrap then item.text:SetWordWrap(false) end
+	item.text:SetText(item.name)
+	-- with the name the icon sits at the top of the item and the state layer behind it; without, both in the middle
+	function item:SetLabelled(on)
+		on = on and true or false
+		self.labelled = on
+		self.text:SetShown(on)
+		hit:ClearAllPoints()
+		self.icon:ClearAllPoints()
+		if on then
+			self.icon:SetPoint("TOP", self, "TOP", 0, -Shell.RAIL_ICON_TOP)
+			hit:SetPoint("CENTER", self.icon, "CENTER", 0, 0)
+		else
+			self.icon:SetPoint("CENTER", self, "CENTER", 0, 0)
+			hit:SetPoint("CENTER", self, "CENTER", 0, 0)
+		end
+	end
 	function item:SetActive(on)
 		on = on and true or false
 		self.active = on
 		ns.Assets.SetIcon(self.icon, self.iconName, on)
 		Theme.Tint(self.icon, on and "accent-text" or "text-2")
+		Theme.Text(self.text, on and "accent-text" or "text-2")
 		Widgets.SetStateColor(self.over, on and "accent-text" or "text-2")
 	end
 	-- an item hidden under the mouse (the window closes) gets no OnLeave: it comes back without the layer
@@ -312,8 +342,12 @@ local function newRailItem(rail, dest)
 		end
 		self.badge:Show()
 	end
-	if Widgets.Tooltip then Widgets.Tooltip.Attach(item, function(self) return self.name end, "RIGHT") end
+	-- the tooltip names an item that shows no name
+	if Widgets.Tooltip then
+		Widgets.Tooltip.Attach(item, function(self) return not self.labelled and self.name or nil end, "RIGHT")
+	end
 	item:SetScript("OnClick", function(self) Shell:SelectDest(self.id, true) end)
+	item:SetLabelled(Shell.RailLabels())
 	item:SetActive(false)
 	return item
 end
@@ -340,6 +374,7 @@ local function layoutRail(content, list)
 	rail.order = {}
 	for _, d in ipairs(Shell.DESTINATIONS) do
 		local item = rail.items[d.id]
+		item:SetLabelled(Shell.RailLabels())
 		item:ClearAllPoints()
 		item:SetShown(shown[d.id] ~= nil)
 		if shown[d.id] then
@@ -822,6 +857,7 @@ if ns.addon then
 		ns.Bus:On("SYNC_RECEIVED", update)
 		ns.Bus:On("SYNC_HELLO", update)
 		ns.Bus:On("DEMO_CHANGED", function() Shell:Refresh() end)
+		ns.Bus:On("SETTINGS_CHANGED", function(key) if key == "railLabels" then Shell:Refresh() end end)
 		ns.Bus:On("ROLE_CHANGED", function() Shell:Refresh() end)   -- a view may be for officers only
 		ns.Bus:On("COMMUNITY_CHANGED", function() Shell:Refresh() end)   -- a community feature switched on or off (M15)
 		ns.Bus:On("GUILD_CHANGED", function(key)
