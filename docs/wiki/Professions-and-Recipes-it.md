@@ -6,11 +6,12 @@
 
 ## Le ricette della gilda
 
-La vista **Professioni** (`/accord professions`, o l'icona **Professioni** della barra di navigazione, pagina **Ricette**) si apre sulle **ricette della gilda**: scegli una professione nell'elenco sopra la tabella e vedi **tutte le ricette di quella professione**, imparate da qualcuno della gilda o no. Ogni riga ha l'icona e il nome della ricetta (nella lingua del tuo gioco) e **quanti personaggi della gilda possono crearla** ("2 possono crearlo", o "ancora nessuno"). Le ricette sono ordinate per nome. WoW Forever non dice agli addon il livello di abilità che una ricetta richiede, quindi la vista non lo mostra.
+La vista **Professioni** (`/accord professions`, o l'icona **Professioni** della barra di navigazione, pagina **Ricette**) si apre sulle **ricette della gilda**: scegli una professione nel menu a sinistra della pagina e vedi **tutte le ricette di quella professione**, imparate da qualcuno della gilda o no. Ogni riga ha l'icona e il nome della ricetta (nella lingua del tuo gioco) e **quanti personaggi della gilda possono crearla** ("2 possono crearlo", o "ancora nessuno"). Le ricette sono ordinate per nome. WoW Forever non dice agli addon il livello di abilità che una ricetta richiede, quindi la vista non lo mostra.
 
+- **Il menu a sinistra** elenca le professioni con l'icona del gioco e il numero di ricette dell'elenco completo. Le professioni di cui non è ancora condiviso nulla sono spente, in fondo, sotto una linea. Nella finestra della gilda e in una finestra stretta il menu mostra solo le icone (passa il mouse su una per nome e numero), e in una finestra bassa scorre con la rotella o con la sua barra. Titolo, fonte dell'elenco, **Lista della spesa** (solo icona quando è stretta), filtro e tabella stanno nella pagina accanto.
 - **Clicca una ricetta** per vedere **chi può crearla**, subito sotto: prima i personaggi online, gli alt di uno stesso giocatore insieme, con **Chiedi di crearlo** accanto a ognuno (fino alla `v0.12.0` solo accanto a chi è online). Un altro clic la chiude.
 - **Clicca la professione di un membro** nella tabella del Roster o nella scheda del membro: questo elenco si apre su quella professione. Per ora un clic su un personaggio sotto una ricetta non apre nulla (l'elenco del singolo membro è spento, vedi sotto).
-- Il secondo elenco sopra la tabella parte su *Qualcuno può crearla*: all'inizio vedi solo le ricette che qualcuno della gilda sa creare. Scegli *Tutte le ricette* per vedere tutta la professione, oppure *Nessuno può ancora crearla*, o le ricette che conosci o non conosci. Ogni professione che scegli riparte da *Qualcuno può crearla*, e un clic sulla scheda **Ricette** riporta sempre a questo elenco con il menu delle professioni. La casella di ricerca filtra per nome.
+- L'elenco sopra la tabella parte su *Qualcuno può crearla*: all'inizio vedi solo le ricette che qualcuno della gilda sa creare. Scegli *Tutte le ricette* per vedere tutta la professione, oppure *Nessuno può ancora crearla*, o le ricette che conosci o non conosci. Ogni professione che scegli riparte da *Qualcuno può crearla*, e un clic sulla scheda **Ricette** riporta sempre a questo elenco con il menu delle professioni. La casella di ricerca filtra per nome.
 - Passa il mouse su una ricetta per vedere il suggerimento del gioco, subito accanto al nome.
 - La riga sotto il titolo dice chi ha condiviso l'elenco completo e quanto è vecchio.
 
@@ -44,7 +45,7 @@ Le tue ricette si condividono quando apri la finestra della professione con l'ad
 
 ## Chi può creare
 
-Apri la vista **Professioni** (`/accord professions`, o la pagina **Ricette** dell'icona **Professioni**), scegli la professione e **clicca una ricetta**: sotto compaiono i personaggi che possono crearla, **prima i membri online**, con i personaggi di un giocatore insieme. La casella di ricerca a destra delle schede filtra le ricette per nome. Clicca un membro per vedere tutte le sue ricette. La ricerca copre i membri **di cui l'elenco delle ricette è noto**; se non compare nessuno, apri le ricette di qualche membro (l'addon le chiede).
+Apri la vista **Professioni** (`/accord professions`, o la pagina **Ricette** dell'icona **Professioni**), scegli la professione nel menu a sinistra e **clicca una ricetta**: sotto compaiono i personaggi che possono crearla, **prima i membri online**, con i personaggi di un giocatore insieme. La casella di ricerca a destra delle schede filtra le ricette per nome. Clicca un membro per vedere tutte le sue ricette. La ricerca copre i membri **di cui l'elenco delle ricette è noto**; se non compare nessuno, apri le ricette di qualche membro (l'addon le chiede).
 
 ## Chiedi di crearlo
 

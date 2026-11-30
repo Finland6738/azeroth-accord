@@ -746,7 +746,7 @@ Non provato nel client vero.
 
 - **Livello 1, le viste**: una **barra di navigazione verticale** a sinistra (la *navigation rail* di M3), icone di 24 su elementi alti 56 **con il nome sotto l'icona** (proprietario, 2026-11-30: sostituisce "solo icone"; *Impostazioni → Aspetto → Nomi nella barra laterale*, acceso di default, lo toglie, e allora il nome è nel tooltip). La destinazione attiva ha l'icona piena nel colore `accent-text` (quello della scheda attiva) e **nessuno sfondo**; uno sfondo compare solo sotto il mouse, su qualsiasi voce, e sparisce quando il mouse esce (proprietario, 2026-11-27: sostituisce l'indicatore a pillola di M3). Le voci hanno i badge di M3. La barra contiene tutte le viste, quindi non c'è più "Altro".
 - **Livello 2, le pagine di una vista**: **una sola** riga di schede in cima al contenuto, uguale in tutte le viste (schede primarie di §9.6), con il **nome della vista** a sinistra della riga, così si sa sempre dove si è. Una vista con una sola pagina mostra solo il nome. Ogni scheda ha la sua **icona** (proprietario, 2026-11-30; `Shell.PAGE_ICONS`, le stesse degli avvisi dove il modulo ne ha una), piena sulla pagina aperta; quando la riga non basta si toglie prima lo spazio tra le schede, poi **le icone**, e solo allora le ultime schede vanno dietro *Altro*.
-- **Nessun terzo livello di navigazione.** Le sotto-categorie diventano **filtri** (chip nella barra degli strumenti) o un **menu** "Categoria". Il selettore segmentato serve solo per **scelte**, non per navigare. **Eccezione** (proprietario, 2026-11-30): la **Banca** di gilda ha le sue modalità in un **menu laterale** a sinistra della pagina (sotto).
+- **Nessun terzo livello di navigazione.** Le sotto-categorie diventano **filtri** (chip nella barra degli strumenti) o un **menu** "Categoria". Il selettore segmentato serve solo per **scelte**, non per navigare. **Eccezioni** (proprietario, 2026-11-30): la **Banca** di gilda ha le sue modalità, e le **Ricette** della gilda le professioni, in un **menu laterale** a sinistra della pagina (sotto).
 - Vale nella finestra di Accord e nel pannello dentro la finestra della gilda.
 
 **La mappa delle destinazioni** (proprietario, 2026-11-27). Le 15 viste di oggi e quelle delle milestone future stanno in **8 icone** più le Impostazioni; i nomi delle icone sono quelli di Material Symbols (tranne `dragon`) e si confermano nel passo delle icone (M13.6). Il proprietario ha aggiunto la **nona**, *Personale*, il 2026-11-28 (M19, [SPEC-23 §2](SPEC-23-personal.md#2-la-destinazione-e-le-sue-pagine)):
@@ -810,8 +810,17 @@ una vista con pagine proprie le dà alla shell (`pages`, `showPage`, `page`, `pa
   card della modalità sta accanto, a 12. Nel **pannello dentro la finestra della gilda** e in una pagina **più stretta
   di 700** il menu è largo **56** e mostra solo le icone, con il nome nel tooltip e il badge sull'angolo dell'icona. In
   una pagina bassa si stringono prima gli spazi e poi le righe: le sette modalità stanno nella finestra minima
-  (720 × 460). Nella card stretta il modulo delle richieste accorcia le sue caselle. Vale **solo per la Banca**: Mercato
-  e Reputazione tengono il menu *Mostra* finché il proprietario non chiede altro.
+  (720 × 460). Nella card stretta il modulo delle richieste accorcia le sue caselle. Mercato e Reputazione tengono il
+  menu *Mostra* finché il proprietario non chiede altro.
+- **Menu delle professioni** (proprietario, 2026-11-30, su un mockup con dati inventati): nelle **Ricette** della gilda
+  lo stesso `Widgets.SideMenu` prende il posto del menu a tendina della professione. Largo **224**, ogni riga ha
+  l'**icona del gioco** (§9.10; 22 punti, senza la sua cornice), il nome e a destra il numero di ricette del catalogo; le
+  professioni di cui non è condiviso nulla sono **spente** (icona grigia, testo `text-3`), in fondo, sotto una linea. Nel
+  pannello della finestra della gilda e sotto i 700 il menu mostra solo le icone, con nome e numero nel tooltip, e anche
+  *Shopping list* è solo icona. In una pagina bassa si stringono prima gli spazi, poi le righe fino a **32**, poi il menu
+  **scorre** (rotella e barra trascinabile, quella di `Widgets.ChoiceList`; largo **64** quando è stretto) e la
+  professione scelta viene portata in vista (`opts.scroll`). Accanto, a 12, una card `surface-1` con titolo e fonte in
+  alto a sinistra, *Shopping list* in alto a destra, il filtro con il conteggio e la tabella.
 - **Una sola pagina**: la riga mostra solo il nome della destinazione (Community, Economia con la sola Banca).
 - **Ultima pagina**: `char.ui.lastView` è un id di vista o `vista:pagina` (`officers:queue`, `settings:info`); gli id di
   prima di M13.7 restano validi (`events` apre Raid → Eventi). `/accord <vista>` funziona come prima.

@@ -370,6 +370,10 @@ local function visible()
 	return out
 end
 
+local function menuRow(line)
+	for _, b in ipairs(V().frame.menu.buttons) do if b.id == line then return b end end
+end
+
 describe("the Professions view opens on the guild's recipes", function()
 	before_boot(function(M) guild() M.features = { memberRecipes = true } end)   -- the member list is switched off by default
 
@@ -416,8 +420,11 @@ describe("the Professions view opens on the guild's recipes", function()
 		setup()
 		eq(V().mode, "catalogue")
 		eq(V().frame.head.title:GetText(), "Guild recipes - Alchemy")
-		truthy(V().frame.bar.profession:IsShown())
-		eq(V().frame.bar.profession.label:GetText(), "Alchemy (4 recipes)")
+		truthy(V().frame.menu:IsShown()); truthy(V().frame.card:IsShown())
+		eq(V().frame.menu.active, ALCHEMY)
+		local item = menuRow(ALCHEMY)
+		eq(item.label:GetText(), "Alchemy"); eq(item.note:GetText(), "4"); eq(item.tip, "Alchemy (4 recipes)")
+		falsy(item.dim)
 		eq(said(V().frame.bar.count), "4 of 4 recipes, 2 can be crafted in the guild")
 		local rows = visible()
 		eq(#rows, 4)
@@ -478,13 +485,42 @@ describe("the Professions view opens on the guild's recipes", function()
 		eq(V().mode, "recipes")
 		Shell().content.rail.items.professions:Click()   -- one page with econ off: no tabs, the rail (M13.7)
 		eq(V().mode, "catalogue"); eq(V().cat.filter, "crafted")
-		truthy(V().frame.bar.profession:IsShown())
+		truthy(V().frame.menu:IsShown())
 		eq(said(V().frame.bar.count), "2 of 4 recipes, 2 can be crafted in the guild")
 		V():SetProfession(MINING)
 		eq(V().cat.filter, "crafted", "a profession picked starts on what can be crafted")
 	end)
 
-	it("the profession select switches the profession, and the search box filters", function()
+	it("a click in the side menu switches the profession; the other modes have no menu", function()
+		Mock.tradeskill.own = { { name = "Mining", skillLine = MINING, rank = 1, maxRank = 75, recipes = {} } }
+		setup()
+		V():SetProfession(ALCHEMY)
+		local menu = V().frame.menu
+		local mining = menuRow(MINING)
+		truthy(mining.dim, "nothing is shared for Mining"); truthy(mining.divider)
+		eq(menu.ids[#menu.ids], MINING, "it comes last")
+		mining:Click()
+		eq(V().cat.skillLine, MINING); eq(menu.active, MINING)
+		eq(V().frame.head.title:GetText(), "Guild recipes - Mining")
+		V():SetMode("craft")
+		falsy(menu:IsShown()); falsy(V().frame.card:IsShown())
+		V():SetMode("catalogue")
+		truthy(menu:IsShown())
+	end)
+
+	it("a narrow page shows the menu and the shopping button as icons only", function()
+		setup()
+		local f = V().frame
+		f:SetWidth(900)
+		V():Redraw()
+		falsy(f.menu.narrow); falsy(f.head.shop.iconOnly == true)
+		f:SetWidth(600)
+		V():Redraw()
+		truthy(f.menu.narrow); falsy(menuRow(ALCHEMY).label:IsShown())
+		if f.head.shop:IsShown() then truthy(f.head.shop.iconOnly) end
+	end)
+
+	it("the profession menu switches the profession, and the search box filters", function()
 		setup()
 		Mock.TypeInto(Shell().content.bar.search, "elixir")
 		eq(#visible(), 1)

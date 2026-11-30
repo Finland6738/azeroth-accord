@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (professions menu)
+
+- **Professions > Recipes: a menu of the professions at the left** (owner, 2026-11-30, approved on a mockup) takes the place of the profession drop-down: the game's icon, the name and the number of recipes; the professions with nothing shared are greyed at the bottom. Title, source, **Shopping list** (top right), filter and table sit in a card beside it. In the guild window and in a narrow window the menu and the Shopping list button are icons only; in a low window the menu scrolls. The side menu of the Bank (`Widgets.SideMenu`) now also takes game pictures, counts, greyed rows and scrolling. **Not checked in the real game.**
+
 ### Fixed (side bar divider)
 
 - **A line above Settings in the side bar** (owner, 2026-11-30) separates it from the guild's destinations. In a low window (the smallest one, 720 x 460, or the guild window) the icons no longer overlap Settings: they sit closer, and the names hide (they stay in the tooltip) when there is no room for them. **Not checked in the real game.**

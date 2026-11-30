@@ -6,11 +6,12 @@
 
 ## Guild recipes
 
-The **Professions** view (`/accord professions`, or the **Professions** icon of the rail, page **Recipes**) opens on the **guild's recipes**: pick a profession in the list above the table and you see **every recipe of that profession**, learned by somebody in the guild or not. Each line has the recipe's icon and name (in your game's language) and **how many guild characters can craft it** ("2 can craft it", or "nobody yet"). Recipes are sorted by name. WoW Forever does not tell addons the skill level a recipe needs, so the view does not show it.
+The **Professions** view (`/accord professions`, or the **Professions** icon of the rail, page **Recipes**) opens on the **guild's recipes**: pick a profession in the menu at the left of the page and you see **every recipe of that profession**, learned by somebody in the guild or not. Each line has the recipe's icon and name (in your game's language) and **how many guild characters can craft it** ("2 can craft it", or "nobody yet"). Recipes are sorted by name. WoW Forever does not tell addons the skill level a recipe needs, so the view does not show it.
 
+- **The menu at the left** lists the professions with the game's icon and the number of recipes of the full list. The professions about which nothing is shared yet are greyed, at the bottom, under a line. In the guild window and in a narrow window the menu shows only the icons (point at one for its name and number), and in a low window it scrolls with the mouse wheel or its bar. The title, the source of the list, **Shopping list** (an icon alone when narrow), the filter and the table are in the page beside it.
 - **Click a recipe** to see **who can craft it**, right under it: online characters first, the alts of one player together, with **Request craft** next to them (up to `v0.12.0` only next to the ones who are online). Click it again to close it.
 - **Click a member's profession** in the Roster table or on the member card: this list opens on that profession. For now a click on a character under a recipe opens nothing (the member's own list is switched off, see below).
-- The second list above the table starts on *Somebody can craft it*: at first you see only the recipes somebody in the guild can craft. Choose *All recipes* to see the whole profession, or *Nobody can craft it yet*, or the recipes you know or do not know. Every profession you pick starts again on *Somebody can craft it*, and a click on the **Recipes** tab always brings back this list with the profession menu. The search box filters by name.
+- The list above the table starts on *Somebody can craft it*: at first you see only the recipes somebody in the guild can craft. Choose *All recipes* to see the whole profession, or *Nobody can craft it yet*, or the recipes you know or do not know. Every profession you pick starts again on *Somebody can craft it*, and a click on the **Recipes** tab always brings back this list with the menu of the professions. The search box filters by name.
 - Hover a recipe to see the game's tooltip, right next to its name.
 - The line under the title says who shared the full list and how old it is.
 
@@ -44,7 +45,7 @@ Your own recipes are shared when you open your profession window with the addon:
 
 ## Who can craft
 
-Open the **Professions** view (`/accord professions`, or the **Recipes** page of the **Professions** icon), pick the profession and **click a recipe**: the characters who can craft it appear right under it, **online members first**, with the characters of one player together. The search box at the right of the tabs filters the recipes by name. Click a member to see all their recipes. The search covers the members **whose recipe list is known**; if nobody shows, open a few members' recipes (the addon asks for them).
+Open the **Professions** view (`/accord professions`, or the **Recipes** page of the **Professions** icon), pick the profession in the menu at the left and **click a recipe**: the characters who can craft it appear right under it, **online members first**, with the characters of one player together. The search box at the right of the tabs filters the recipes by name. Click a member to see all their recipes. The search covers the members **whose recipe list is known**; if nobody shows, open a few members' recipes (the addon asks for them).
 
 ## Request craft
 

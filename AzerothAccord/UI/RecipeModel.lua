@@ -19,6 +19,7 @@
 --
 --   local c = Model.Catalogue.new()
 --   Model.Professions()  -> { { skillLine, name, recipes (in the catalogue, or nil), lists (characters with a list) } }
+--   Model.ProfessionMenu(list) -> the items of a Widgets.SideMenu of those professions
 --   c:SetProfession(171); c:SetSearch("potion"); c:SetFilter("nobody"); c:Toggle(recipeId)
 --   c:Describe()         -> { skillLine, profession, status = "catalogue" | "lists" | "none" | "pick", total, shown, crafted,
 --                             sourceText, provenance, message }
@@ -350,6 +351,26 @@ function Model.Professions()
 		return a.skillLine < b.skillLine
 	end)
 	return order
+end
+
+-- The items of a side menu of professions (Widgets.SideMenu), from entries like those of Model.Professions: the game's
+-- picture, the name and the number of recipes of the catalogue. The professions with nothing shared (no catalogue and
+-- no member's list) come last, under a line, greyed; both groups keep the order they came in.
+function Model.ProfessionMenu(list)
+	local out, empty = {}, {}
+	local C = compat()
+	for _, p in ipairs(list or Model.Professions()) do
+		local item = { id = p.skillLine, text = p.name, texture = C and C.TradeSkill.ProfessionIcon(p.skillLine) or nil,
+			note = p.recipes and tostring(p.recipes) or nil, tip = p.recipes and L["CAT_PROF_N"]:format(p.name, p.recipes) or p.name }
+		if p.recipes or (p.lists or 0) > 0 then out[#out + 1] = item
+		else
+			item.dim = true
+			empty[#empty + 1] = item
+		end
+	end
+	if empty[1] and out[1] then empty[1].divider = true end
+	for _, item in ipairs(empty) do out[#out + 1] = item end
+	return out
 end
 
 local Cat = {}

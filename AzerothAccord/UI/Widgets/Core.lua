@@ -1145,6 +1145,71 @@ end
 -- dragged and a click on its track jumps there; the wheel moves one row, and a new list keeps its place).
 -- :SetChoices(list), :Select(id), :Selected(), :Clear(), :Count(), :Scroll(delta), :Reveal(id).
 local SCROLL_HIT, SCROLL_WIDTH, SCROLL_MIN = 16, 6, 24   -- the bar answers on 16 points and draws 6
+
+-- The draggable scrollbar of a list of rows (ChoiceList, SideMenu). range() answers the rows there are, the rows that
+-- show and how many are scrolled past; set(offset) scrolls. The caller anchors the bar, gives it its height and calls
+-- :Paint(height) after every change: the bar hides while all the rows show.
+local function scrollBar(parent, range, set)
+	local bar = CreateFrame("Button", nil, parent)
+	bar:SetWidth(SCROLL_HIT)
+	bar.track = Theme.Slice(bar, "rr_fill_4", "border-subtle", "BACKGROUND")
+	bar.track:SetWidth(SCROLL_WIDTH)
+	bar.track:SetPoint("TOP", bar, "TOP", 0, 0)
+	bar.track:SetPoint("BOTTOM", bar, "BOTTOM", 0, 0)
+	bar.thumb = Theme.Slice(bar, "rr_fill_4", "outline", "ARTWORK")
+	bar.thumb:SetWidth(SCROLL_WIDTH)
+	-- the thumb: its height and how far it is from the top of the track
+	local function thumb()
+		local total, shown, offset = range()
+		local h = bar:GetHeight() or 0
+		total = max(total, 1)
+		local size = min(max(h * shown / total, SCROLL_MIN), h)
+		return size, (h - size) * offset / max(total - shown, 1), h
+	end
+	function bar:Paint(height)
+		if height then self:SetHeight(height) end
+		local total, shown = range()
+		self:SetShown(total > shown)
+		if total <= shown then return end
+		local size, top = thumb()
+		self.thumb:ClearAllPoints()
+		self.thumb:SetPoint("TOP", self, "TOP", 0, -top)
+		self.thumb:SetHeight(size)
+	end
+	-- how far the pointer is under the top of the bar, in the bar's own units
+	local function pointer()
+		local _, y = GetCursorPosition()
+		local top = bar:GetTop()
+		if not (y and top) then return nil end
+		return top - y / (bar:GetEffectiveScale() or 1)
+	end
+	local grab
+	local function drag()
+		local at = pointer()
+		if not (at and grab) then return end
+		local size, _, h = thumb()
+		local total, shown, offset = range()
+		local part = min(max((at - grab) / max(h - size, 1), 0), 1)
+		local to = floor(part * max(total - shown, 0) + 0.5)
+		if to ~= offset then set(to) end
+	end
+	local function stop()
+		grab = nil
+		bar:SetScript("OnUpdate", nil)
+	end
+	bar:SetScript("OnMouseDown", function(_, button)
+		local at = pointer()
+		if not at or (button and button ~= "LeftButton") then return end
+		local size, top = thumb()
+		-- on the thumb it is held where it was grabbed; on the track its middle jumps under the pointer
+		grab = (at >= top and at <= top + size) and at - top or size / 2
+		drag()
+		bar:SetScript("OnUpdate", drag)
+	end)
+	bar:SetScript("OnMouseUp", stop)
+	bar:SetScript("OnHide", stop)
+	return bar
+end
 function Widgets.ChoiceList(parent, opts)
 	opts = opts or {}
 	local rows, rowH = opts.rows or 6, opts.rowHeight or 32
@@ -1244,23 +1309,13 @@ function Widgets.ChoiceList(parent, opts)
 	local step = opts.scrollbar and 1 or 2
 	f:SetScript("OnMouseWheel", function(self, delta) self:Scroll(-delta * step) end)
 	if opts.scrollbar then
-		local bar = CreateFrame("Button", nil, f)
+		local bar = scrollBar(f, function() return #f.choices, rows, f.offset end, function(offset)
+			f.offset = offset
+			paint()
+		end)
 		f.scrollbar = bar
-		bar:SetWidth(SCROLL_HIT)
 		bar:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -4)
 		bar:SetHeight(rows * rowH)
-		bar.track = Theme.Slice(bar, "rr_fill_4", "border-subtle", "BACKGROUND")
-		bar.track:SetWidth(SCROLL_WIDTH)
-		bar.track:SetPoint("TOP", bar, "TOP", 0, 0)
-		bar.track:SetPoint("BOTTOM", bar, "BOTTOM", 0, 0)
-		bar.thumb = Theme.Slice(bar, "rr_fill_4", "outline", "ARTWORK")
-		bar.thumb:SetWidth(SCROLL_WIDTH)
-		-- the thumb: its height and how far it is from the top of the track
-		local function thumb()
-			local total, h = max(#f.choices, 1), rows * rowH
-			local size = min(max(h * rows / total, SCROLL_MIN), h)
-			return size, (h - size) * f.offset / max(total - rows, 1), h
-		end
 		local shown
 		paintBar = function()
 			local over = #f.choices > rows
@@ -1272,44 +1327,8 @@ function Widgets.ChoiceList(parent, opts)
 					b:SetPoint("TOPRIGHT", f, "TOPRIGHT", over and -SCROLL_HIT or 0, -4 - (i - 1) * rowH)
 				end
 			end
-			bar:SetShown(over)
-			if not over then return end
-			local size, top = thumb()
-			bar.thumb:ClearAllPoints()
-			bar.thumb:SetPoint("TOP", bar, "TOP", 0, -top)
-			bar.thumb:SetHeight(size)
+			bar:Paint(rows * rowH)
 		end
-		-- how far the pointer is under the top of the bar, in the bar's own units
-		local function pointer()
-			local _, y = GetCursorPosition()
-			local top = bar:GetTop()
-			if not (y and top) then return nil end
-			return top - y / (bar:GetEffectiveScale() or 1)
-		end
-		local grab
-		local function drag()
-			local at = pointer()
-			if not (at and grab) then return end
-			local size, _, h = thumb()
-			local part = min(max((at - grab) / max(h - size, 1), 0), 1)
-			local offset = floor(part * max(#f.choices - rows, 0) + 0.5)
-			if offset ~= f.offset then f.offset = offset paint() end
-		end
-		local function stop()
-			grab = nil
-			bar:SetScript("OnUpdate", nil)
-		end
-		bar:SetScript("OnMouseDown", function(_, button)
-			local at = pointer()
-			if not at or (button and button ~= "LeftButton") then return end
-			local size, top = thumb()
-			-- on the thumb it is held where it was grabbed; on the track its middle jumps under the pointer
-			grab = (at >= top and at <= top + size) and at - top or size / 2
-			drag()
-			bar:SetScript("OnUpdate", drag)
-		end)
-		bar:SetScript("OnMouseUp", stop)
-		bar:SetScript("OnHide", stop)
 		paintBar()
 	end
 	return f
@@ -1417,68 +1436,165 @@ function Widgets.ModeMenu(parent, onSelect, opts)
 	return bar
 end
 
--- The side menu of a view's modes (ui-style §9.11, owner, 2026-11-30: the guild Bank only): a surface-1 panel at the left
+-- The side menu of a view's modes (ui-style §9.11, owner, 2026-11-30: the guild Bank and the professions of the guild's
+-- recipes): a surface-1 panel at the left
 -- of the page, the full height the caller anchors, one row per mode with its icon and name; the open one has a pill of
 -- secondary-container and the filled icon, a mode with things waiting a red count badge. The same calls as a ModeMenu:
 -- :SetItems({ { id, text, icon, badge } }, activeId) (badge: a number; none or 0 shows nothing), :Select(id) (silent);
 -- `.active` the selected id, `.ids` the ids in order, `.buttons[i]` the rows in order. onSelect(id) after a click on
 -- another row. :SetNarrow(bool): icons only, the name in a tooltip, the badge on the icon's corner. The rows are
--- SIDE_ROW high and SIDE_GAP apart; in a low panel the gaps shrink first, then the rows. opts: width (188).
+-- SIDE_ROW high and SIDE_GAP apart; in a low panel the gaps shrink first, then the rows. opts: width (188), scroll.
+-- An item may also have: `texture` (a picture of the game, a path or a file id, in place of `icon`), `note` (a short
+-- text at the right of the name, as a count), `dim` (there is nothing behind it yet: greyed, still clickable), `divider`
+-- (a line above it) and `tip` (the lines of the narrow tooltip; the name without it).
+-- With opts.scroll the rows stop shrinking at SIDE_MIN_ROW: the wheel scrolls the rest and a bar at the right says so
+-- (`.offset` rows are scrolled past, `.scrollbar`); a newly chosen row is brought into view.
 Widgets.SIDE_WIDTH, Widgets.SIDE_NARROW = 188, 56
 Widgets.SIDE_ROW, Widgets.SIDE_GAP, Widgets.SIDE_PAD = 40, 6, 8
+Widgets.SIDE_MIN_ROW, Widgets.SIDE_SCROLL_GAP, Widgets.SIDE_DIVIDER = 32, 2, 9
+Widgets.SIDE_ART, Widgets.SIDE_NARROW_SCROLL = 22, 64
 function Widgets.SideMenu(parent, onSelect, opts)
 	opts = opts or {}
 	local wide = opts.width or Widgets.SIDE_WIDTH
 	local menu = CreateFrame("Frame", nil, parent)
 	menu.parts = Theme.Panel(menu, { radius = "medium", fill = "surface-1", border = false })
 	menu.ids, menu.buttons, menu.count, menu.narrow = {}, {}, 0, false
+	menu.offset, menu.shown, menu.overflow = 0, 0, false
 	menu:SetWidth(wide)
+
+	local function dividers(self)
+		local n = 0
+		for i = 1, self.count do if self.buttons[i].divider then n = n + 1 end end
+		return n * Widgets.SIDE_DIVIDER
+	end
 
 	-- the height of a row and the gap between two, for the height the menu has (unknown: the full ones)
 	function menu:Metrics()
 		local n, h, pad = self.count, self:GetHeight() or 0, Widgets.SIDE_PAD
 		local row, gap = Widgets.SIDE_ROW, Widgets.SIDE_GAP
 		if h <= 0 or n < 1 then return row, gap end
-		local room = h - 2 * pad
+		local room = h - 2 * pad - dividers(self)
 		if n > 1 then gap = max(0, min(gap, floor((room - n * row) / (n - 1)))) end
-		if n * row > room then row = max(1, floor(room / n)) end
+		if n * row > room then
+			local least = opts.scroll and Widgets.SIDE_MIN_ROW or 1
+			row = max(least, floor(room / n))
+			if opts.scroll and n * row > room then gap = Widgets.SIDE_SCROLL_GAP end
+		end
 		return row, gap
 	end
 
 	local function paint(b)
 		local on = b.id == menu.active
-		local ink = on and "on-secondary-container" or "text-2"
+		local ink = on and "on-secondary-container" or b.dim and "text-3" or "text-2"
 		b.active = on
 		b.pill:SetShown(on)
-		Assets.SetIcon(b.icon, b.iconName, on)
-		Theme.Tint(b.icon, ink)
+		if b.texture then
+			b.art:SetTexture(b.texture)
+			b.art:SetTexCoord(0.07, 0.93, 0.07, 0.93)   -- without the frame drawn into the game's icons
+			if b.art.SetDesaturated then b.art:SetDesaturated(b.dim == true) end
+			b.art:SetAlpha(b.dim and not on and 0.5 or 1)
+		else
+			Assets.SetIcon(b.icon, b.iconName, on)
+			Theme.Tint(b.icon, ink)
+		end
+		b.icon:SetShown(not b.texture)
+		if b.art then b.art:SetShown(b.texture ~= nil) end
 		Theme.Text(b.label, ink)
+		if b.note then Theme.Text(b.note, on and "on-secondary-container" or "text-3") end
 		Widgets.SetStateColor(b.over, ink)
+	end
+
+	-- puts row `b` at `y` under the top, its right edge `right` points inside the menu
+	local function place(self, b, y, row, right)
+		b:ClearAllPoints()
+		b:SetPoint("TOPLEFT", self, "TOPLEFT", Widgets.SIDE_PAD, y)
+		b:SetPoint("TOPRIGHT", self, "TOPRIGHT", -right, y)
+		b:SetHeight(row)
+		for _, picture in ipairs({ b.icon, b.art }) do
+			picture:ClearAllPoints()
+			local size = picture == b.art and Widgets.SIDE_ART or 20
+			if self.narrow then picture:SetPoint("CENTER", b, "CENTER", 0, 0)
+			else picture:SetPoint("LEFT", b, "LEFT", 24 - size / 2, 0) end
+		end
+		b.label:SetShown(not self.narrow)
+		local room = 8   -- what the name leaves free at the right
+		if b.note then
+			local noted = not self.narrow and (b.note:GetText() or "") ~= ""
+			b.note:SetShown(noted)
+			if noted then room = 10 + (b.note:GetStringWidth() or 0) + 6 end
+		end
+		if b.badge then
+			b.badge:ClearAllPoints()
+			if self.narrow then b.badge:SetPoint("BOTTOMLEFT", b.icon, "TOPRIGHT", -8, -8)
+			else b.badge:SetPoint("RIGHT", b, "RIGHT", -10, 0) end
+			if b.badge:IsShown() then room = 50 end
+		end
+		b.label:SetPoint("RIGHT", b, "RIGHT", -room, 0)
+	end
+
+	-- how many rows from the last one fit in `room`
+	local function fromEnd(self, room, row, gap)
+		local used, n = 0, 0
+		for i = self.count, 1, -1 do
+			used = used + row + (n > 0 and gap or 0) + (self.buttons[i].divider and Widgets.SIDE_DIVIDER or 0)
+			if used > room then break end
+			n = n + 1
+		end
+		return max(n, 1)
 	end
 
 	function menu:Layout()
 		local row, gap = self:Metrics()
-		local y = -Widgets.SIDE_PAD
-		for i = 1, self.count do
-			local b = self.buttons[i]
-			b:ClearAllPoints()
-			b:SetPoint("TOPLEFT", self, "TOPLEFT", Widgets.SIDE_PAD, y)
-			b:SetPoint("TOPRIGHT", self, "TOPRIGHT", -Widgets.SIDE_PAD, y)
-			b:SetHeight(row)
-			y = y - row - gap
-			b.icon:ClearAllPoints()
-			if self.narrow then b.icon:SetPoint("CENTER", b, "CENTER", 0, 0)
-			else b.icon:SetPoint("LEFT", b, "LEFT", 14, 0) end
-			b.label:SetShown(not self.narrow)
-			if b.badge then
-				b.badge:ClearAllPoints()
-				if self.narrow then b.badge:SetPoint("BOTTOMLEFT", b.icon, "TOPRIGHT", -8, -8)
-				else b.badge:SetPoint("RIGHT", b, "RIGHT", -10, 0) end
-				b.label:SetPoint("RIGHT", b, "RIGHT", b.badge:IsShown() and -50 or -8, 0)
-			else
-				b.label:SetPoint("RIGHT", b, "RIGHT", -8, 0)
+		local n, h, pad = self.count, self:GetHeight() or 0, Widgets.SIDE_PAD
+		local room = h - 2 * pad
+		local over = opts.scroll == true and h > 0 and n * row + max(n - 1, 0) * gap + dividers(self) > room
+		self.overflow = over
+		local width = self.narrow and (over and Widgets.SIDE_NARROW_SCROLL or Widgets.SIDE_NARROW) or wide
+		if self:GetWidth() ~= width then self:SetWidth(width) end
+		local last = over and n - fromEnd(self, room, row, gap) or 0   -- the furthest it scrolls
+		if over and self.active ~= self.revealed then
+			for i = 1, n do
+				if self.buttons[i].id == self.active then
+					if i <= self.offset then self.offset = i - 1
+					else
+						-- down the least that shows it whole
+						local used, first = 0, i
+						for j = i, 1, -1 do
+							used = used + row + (j < i and gap or 0) + (self.buttons[j].divider and Widgets.SIDE_DIVIDER or 0)
+							if used > room then break end
+							first = j
+						end
+						if self.offset < first - 1 then self.offset = first - 1 end
+					end
+					self.revealed = self.active
+				end
 			end
 		end
+		self.offset, self.last = min(max(self.offset, 0), last), last
+		local y, shown, full = -pad, 0, false
+		for i = 1, n do
+			local b = self.buttons[i]
+			local lead = b.divider and Widgets.SIDE_DIVIDER or 0
+			local fits = i > self.offset and not full and (not over or -y - pad + lead + row <= room)
+			if i > self.offset and not fits then full = true end
+			b:SetShown(fits)
+			if fits then
+				y = y - lead
+				place(self, b, y, row, over and SCROLL_HIT or pad)
+				y = y - row - gap
+				shown = shown + 1
+			end
+		end
+		self.shown = shown
+		if self.scrollbar then
+			self.scrollbar:Paint(max(room, 0))
+		end
+	end
+
+	function menu:Scroll(delta)
+		if not self.overflow then return end
+		self.offset = self.offset + delta   -- Layout keeps it inside the list
+		self:Layout()
 	end
 
 	local function newRow()
@@ -1487,6 +1603,9 @@ function Widgets.SideMenu(parent, onSelect, opts)
 		b.pill:SetAllPoints(b)
 		b.over = Widgets.TrackState(b, Widgets.StateLayer(b, "text-2", { shape = 18, layer = "BORDER" }))
 		b.icon = newIcon(b, nil, 20, "text-2", "ARTWORK")
+		b.art = b:CreateTexture(nil, "ARTWORK")
+		b.art:SetSize(Widgets.SIDE_ART, Widgets.SIDE_ART)
+		b.art:Hide()
 		b.label = Theme.NewText(b, "label-large", "text-2")
 		b.label:SetPoint("LEFT", b, "LEFT", 46, 0)
 		b.label:SetJustifyH("LEFT")
@@ -1498,7 +1617,7 @@ function Widgets.SideMenu(parent, onSelect, opts)
 		end)
 		-- the tooltip names a row that shows no name
 		if Widgets.Tooltip then
-			Widgets.Tooltip.Attach(b, function(self) return menu.narrow and self.text or nil end, "RIGHT")
+			Widgets.Tooltip.Attach(b, function(self) return menu.narrow and (self.tip or self.text) or nil end, "RIGHT")
 		end
 		return b
 	end
@@ -1517,8 +1636,24 @@ function Widgets.SideMenu(parent, onSelect, opts)
 				self.buttons[i] = b
 			end
 			b.id, b.text, b.iconName = item.id, item.text, item.icon
+			b.texture, b.dim, b.tip = item.texture, item.dim == true, item.tip
 			self.ids[i] = item.id
 			b.label:SetText(item.text or "")
+			if item.note and not b.note then
+				b.note = Theme.NewText(b, "label-medium", "text-3")
+				b.note:SetPoint("RIGHT", b, "RIGHT", -10, 0)
+				b.note:SetJustifyH("RIGHT")
+			end
+			if b.note then b.note:SetText(item.note or "") end
+			b.divider = item.divider == true
+			if b.divider and not b.line then
+				b.line = b:CreateTexture(nil, "ARTWORK")
+				Theme.Fill(b.line, "border")
+				b.line:SetHeight(1)
+				b.line:SetPoint("BOTTOMLEFT", b, "TOPLEFT", 6, floor(Widgets.SIDE_DIVIDER / 2))
+				b.line:SetPoint("BOTTOMRIGHT", b, "TOPRIGHT", -6, floor(Widgets.SIDE_DIVIDER / 2))
+			end
+			if b.line then b.line:SetShown(b.divider) end
 			local n = item.badge or 0
 			if n > 0 then
 				local text = n > 99 and "99+" or tostring(n)
@@ -1542,11 +1677,27 @@ function Widgets.SideMenu(parent, onSelect, opts)
 		narrow = narrow and true or false
 		if narrow == self.narrow then return end
 		self.narrow = narrow
-		self:SetWidth(narrow and Widgets.SIDE_NARROW or wide)
 		self:Layout()
 	end
 
-	menu:SetScript("OnSizeChanged", function(self) self:Layout() end)
+	if opts.scroll then
+		menu.scrollbar = scrollBar(menu, function() return menu.count, menu.count - (menu.last or 0), menu.offset end,
+			function(offset)
+				menu.offset = offset
+				menu:Layout()
+			end)
+		menu.scrollbar:SetPoint("TOPRIGHT", menu, "TOPRIGHT", 0, -Widgets.SIDE_PAD)
+		menu.scrollbar:Hide()
+		menu:EnableMouseWheel(true)
+		menu:SetScript("OnMouseWheel", function(self, delta) self:Scroll(-delta) end)
+	end
+
+	-- another height: the chosen row is brought into view again
+	menu:SetScript("OnSizeChanged", function(self)
+		local h = self:GetHeight()
+		if h ~= self.tall then self.tall, self.revealed = h, nil end
+		self:Layout()
+	end)
 	return menu
 end
 

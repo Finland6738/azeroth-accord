@@ -1060,6 +1060,23 @@ function TradeSkill.ProfessionName(skillLine)
 	return info and str(info.professionName) or nil
 end
 
+-- The game's own picture of a profession (ui-style section 9.10): what C_TradeSkillUI.GetTradeSkillTexture answers
+-- (in the dump; [verify] that it answers without an open window), else the icon file the game has had for the skill
+-- line since its first release, else the question mark.
+local PROFESSION_ICONS = {
+	[129] = "Spell_Holy_SealOfSacrifice", [164] = "Trade_BlackSmithing", [165] = "INV_Misc_ArmorKit_17", [171] = "Trade_Alchemy",
+	[182] = "Spell_Nature_NatureTouchGrow", [185] = "INV_Misc_Food_15", [186] = "Trade_Mining", [197] = "Trade_Tailoring",
+	[202] = "Trade_Engineering", [333] = "Trade_Engraving", [356] = "Trade_Fishing", [393] = "INV_Misc_Pelt_Wolf_01",
+	[633] = "Spell_Nature_MoonKey", [755] = "INV_Misc_Gem_01", [773] = "INV_Inscription_Tradeskill01",
+}
+function TradeSkill.ProfessionIcon(skillLine)
+	if num(skillLine) then
+		local v = first("C_TradeSkillUI.GetTradeSkillTexture", skillLine)
+		if num(v) and v > 0 then return v end
+	end
+	return "Interface\\Icons\\" .. (PROFESSION_ICONS[skillLine] or "INV_Misc_QuestionMark")
+end
+
 -- The skill level a recipe needs, from the GetRecipeInfo table `info`, or nil. TradeSkillRecipeInfo has no fields in the
 -- dump [verify S4], so the names a client may use are tried in order; RecipeScan reports the fields it saw
 -- (/accord debug) so the right one can be confirmed in game.

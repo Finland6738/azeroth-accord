@@ -1,6 +1,8 @@
 -- Professions view (SPEC-06 PRO-02..PRO-04, §2.4). Lua 5.1.
 -- Three modes in one view:
---   catalogue the guild's recipes of one profession (the default, SPEC-06 §2.4): a Select picks the profession; the rows are
+--   catalogue the guild's recipes of one profession (the default, SPEC-06 §2.4): a side menu at the left picks the
+--             profession (Widgets.SideMenu, owner, 2026-11-30; icons only in the guild window and in a narrow page), and
+--             the page beside it has the title, the source, the Shopping list button, the filter and the table. The rows are
 --             EVERY recipe of it (Data/RecipeCatalogue.lua, plus whatever a member's list has), with the required skill
 --             level and how many guild characters can craft it (UI/RecipeModel.lua, Model.Catalogue). A click on a recipe
 --             opens the characters who can craft it under it (with Request craft, PRO-05); a click on a character opens
@@ -39,6 +41,11 @@ View.POOL = 24
 View.ICON = 20
 View.ALL = "all"                 -- the id of "All recipes" in the category select
 View.REFRESH_DELAY = 0.4       -- lists, names and the roster change in bursts; a redraw waits for the burst to end
+View.MENU_WIDTH = 224          -- the menu of the professions: "Leatherworking" and its count
+View.MENU_GAP = 12             -- between the menu and the card of the catalogue
+View.CARD_PAD = 12             -- the space between the card and what it holds
+View.NARROW_WIDTH = 700        -- a page narrower than this shows the menu and the shopping button as icons only
+View.CAT_HEADER_HEIGHT = 60    -- the catalogue's title and source line
 
 View.mode = "catalogue"        -- "catalogue", "craft" or "recipes"
 View.cameFrom = "roster"       -- where Back goes from the recipe list: "roster", "catalogue" or "craft"
@@ -251,20 +258,26 @@ local function categoryChoices(self)
 	return out
 end
 
--- The professions of the Select: "<name> (<n> recipes)" when the catalogue is known.
-local function professionChoices()
-	local out = {}
-	for _, p in ipairs(Model.Professions()) do
-		out[#out + 1] = { id = p.skillLine, text = p.recipes and L["CAT_PROF_N"]:format(p.name, p.recipes) or p.name }
-	end
-	return out
-end
-
 local function build(self, f)
-	local head = CreateFrame("Frame", nil, f)
+	local menu = Widgets.SideMenu(f, function(id) View:SetProfession(id) end, { width = View.MENU_WIDTH, scroll = true })
+	menu:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
+	menu:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, 0)
+	menu:Hide()
+	f.menu = menu
+	-- the catalogue sits in a card beside the menu, as the guild Bank's modes do; the other modes use the whole page
+	f.card = CreateFrame("Frame", nil, f)
+	f.card:SetPoint("TOPLEFT", menu, "TOPRIGHT", View.MENU_GAP, 0)
+	f.card:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
+	f.card.parts = Theme.Panel(f.card, { radius = "medium", fill = "surface-1", border = false })
+	f.card:Hide()
+	f.body = CreateFrame("Frame", nil, f)
+	f.body:SetFrameLevel((f.card:GetFrameLevel() or 1) + 1)
+	f.body:SetAllPoints(f)
+	local page = f.body
+	local head = CreateFrame("Frame", nil, page)
 	head:SetHeight(View.HEADER_HEIGHT)
-	head:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
-	head:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
+	head:SetPoint("TOPLEFT", page, "TOPLEFT", 0, 0)
+	head:SetPoint("TOPRIGHT", page, "TOPRIGHT", 0, 0)
 	head.back = Widgets.Button(head, { icon = ns.Assets.ActionIcon("RV_BACK"), text = L["RV_BACK"], style = "text", dense = true, onClick = function() View:Back() end })
 	head.back:SetPoint("TOPLEFT", head, "TOPLEFT", 0, 0)
 	-- "Guild recipes" in the craft search; "All members" in a member's list: the guild's recipes of that profession
@@ -273,9 +286,9 @@ local function build(self, f)
 	end })
 	head.cat:SetPoint("TOPLEFT", head, "TOPLEFT", 0, 0)
 	head.cat:Hide()
-	-- the shopping list (M13.4), at the left in the catalogue
+	-- the shopping list (M13.4), at the top right of the catalogue
 	head.shop = Widgets.Button(head, { icon = ns.Assets.ActionIcon("SHOP_TITLE"), text = L["SHOP_TITLE"], style = "tonal", dense = true, onClick = function() View:SetMode("shopping") end })
-	head.shop:SetPoint("TOPLEFT", head, "TOPLEFT", 0, 0)
+	head.shop:SetPoint("TOPRIGHT", head, "TOPRIGHT", 0, 0)
 	head.shop:Hide()
 	Widgets.Tooltip.Attach(head.shop, { L["SHOP_TITLE"], L["SHOP_OPEN_TIP"] }, "BOTTOM")
 	Widgets.Tooltip.Attach(head.cat, function()
@@ -294,15 +307,10 @@ local function build(self, f)
 	head.source:SetPoint("RIGHT", head.prov, "LEFT", -8, 0)
 	f.head = head
 
-	local bar = CreateFrame("Frame", nil, f)
+	local bar = CreateFrame("Frame", nil, page)
 	bar:SetHeight(View.TOOLBAR_HEIGHT)
 	bar:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, 0)
 	bar:SetPoint("TOPRIGHT", head, "BOTTOMRIGHT", 0, 0)
-	bar.profession = Widgets.Select(bar, { width = 300, placeholder = L["CAT_PROFESSION"], onSelect = function(id)
-		View:SetProfession(id)
-	end })
-	bar.profession:SetPoint("LEFT", bar, "LEFT", 0, 0)
-	bar.profession:Hide()
 	bar.category = Widgets.Select(bar, { width = 260, placeholder = L["RV_CATEGORY"], onSelect = function(id)
 		local key = id ~= View.ALL and id or nil
 		if View.mode == "catalogue" then View.cat:SetFilter(key) else View.model:SetCategory(key) end
@@ -328,7 +336,8 @@ local function build(self, f)
 			render = function(cell, d) View.RenderNote(cell, d) end },
 		{ id = "action", title = "", width = 148, sortable = false, render = function(cell) cell:SetText("") end },
 	}
-	local t = Widgets.DataTable(f, columns, {
+	f.columns = columns
+	local t = Widgets.DataTable(page, columns, {
 		rowHeight = View.ROW_HEIGHT, pool = View.POOL, maxPool = 80, memory = "professions.recipes",
 		-- the crafters stay under their recipe, an account's alts under its first character
 		level = function(d) return d.kind == "member" and 1 + (d.depth or 0) or 0 end,
@@ -337,7 +346,7 @@ local function build(self, f)
 		rowUpdate = function(row, d) View.UpdateRow(row, d) end,
 	})
 	t:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -4)
-	t:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
+	t:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", 0, 0)
 	f.table = t
 	f.message = t.empty   -- the message in place of the rows
 end
@@ -445,7 +454,49 @@ function View:Build(f)
 	self.frame = f
 	build(self, f)
 	f:SetScript("OnShow", function() View:Redraw() end)
+	f:SetScript("OnSizeChanged", function() View:Layout() end)
 	self:Redraw()
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- Layout
+---------------------------------------------------------------------------------------------------------------------
+-- true in the panel inside the guild window and in a narrow page.
+function View:IsNarrow()
+	local width = self.frame and self.frame:GetWidth() or 0
+	local content = ns.Shell and ns.Shell.content
+	return (content and content.mode == "tab") or (width > 0 and width < View.NARROW_WIDTH)
+end
+
+-- The menu of the professions and the card belong to the catalogue; the other modes use the whole page. A narrow page
+-- shows the menu and the shopping button as icons only and gives the recipe's name more of the table.
+function View:Layout()
+	local f = self.frame
+	if not f then return end
+	local catalogue = self.mode == "catalogue"
+	local narrow = self:IsNarrow() and true or false
+	f.menu:SetShown(catalogue)
+	f.card:SetShown(catalogue)
+	f.menu:SetNarrow(narrow)
+	f.head.shop:SetIconOnly(catalogue and narrow)
+	f.body:ClearAllPoints()
+	if catalogue then
+		f.body:SetPoint("TOPLEFT", f.card, "TOPLEFT", View.CARD_PAD, -View.CARD_PAD)
+		f.body:SetPoint("BOTTOMRIGHT", f.card, "BOTTOMRIGHT", -View.CARD_PAD, View.CARD_PAD)
+	else
+		f.body:SetAllPoints(f)
+	end
+	f.head:SetHeight(catalogue and View.CAT_HEADER_HEIGHT or View.HEADER_HEIGHT)
+	f.head.prov:ClearAllPoints()
+	f.head.prov:SetPoint("TOPRIGHT", f.head, "TOPRIGHT", 0, catalogue and -38 or -48)
+	f.bar.category:SetWidth(catalogue and narrow and 220 or 260)
+	local tight = catalogue and narrow
+	local name, detail = tight and 2 or 1.4, tight and 1 or 1.6
+	if f.columns[1].flex ~= name then
+		f.columns[1].flex, f.columns[2].flex = name, detail
+		f.table:Layout()
+		f.table:Refresh()
+	end
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -606,7 +657,6 @@ local function redrawCraft(self)
 	f.head.source:SetPoint("TOPLEFT", f.head.cat, "BOTTOMLEFT", 2, -8)
 	f.head.source:SetPoint("RIGHT", f.head, "RIGHT", 0, 0)
 	f.head.source:SetText(L["CR_HINT"])
-	f.bar.profession:Hide()
 	f.bar.category:Hide()
 	f.bar.online:Show()
 	f.bar.online:SetSelected(c.onlineOnly)
@@ -634,7 +684,6 @@ local function redrawRecipes(self)
 	f.head.cat:ClearAllPoints()
 	f.head.cat:SetPoint("LEFT", f.head.back, "RIGHT", 8, 0)
 	f.head.cat:SetShown(model.skillLine ~= nil)
-	f.bar.profession:Hide()
 	f.bar.category:ClearAllPoints()
 	f.bar.category:SetPoint("LEFT", f.bar, "LEFT", 0, 0)
 	f.head.title:ClearAllPoints()
@@ -681,25 +730,26 @@ local function redrawCatalogue(self)
 	f.head.cat:Hide()
 	f.head.shop:SetShown(View.ShoppingOn())
 	f.bar.online:Hide()
+	f.menu:SetItems(Model.ProfessionMenu(), cat.skillLine)
 	local d = cat:Describe()
 	f.head.title:ClearAllPoints()
-	if View.ShoppingOn() then f.head.title:SetPoint("LEFT", f.head.shop, "RIGHT", 16, 0)
-	else f.head.title:SetPoint("TOPLEFT", f.head, "TOPLEFT", 0, -8) end
-	f.head.title:SetPoint("RIGHT", f.head, "RIGHT", 0, 0)
+	f.head.title:SetPoint("TOPLEFT", f.head, "TOPLEFT", 0, -4)
+	if View.ShoppingOn() then f.head.title:SetPoint("TOPRIGHT", f.head.shop, "TOPLEFT", -12, -4)
+	else f.head.title:SetPoint("TOPRIGHT", f.head, "TOPRIGHT", 0, -4) end
 	f.head.title:SetText(d.skillLine and L["CAT_TITLE_OF"]:format(d.profession) or L["CAT_TITLE"])
 	Theme.Text(f.head.title, "text-1")
 	f.head.source:ClearAllPoints()
-	f.head.source:SetPoint("TOPLEFT", f.head, "TOPLEFT", 2, -(Widgets.HEIGHT.dense + 8))
+	f.head.source:SetPoint("TOPLEFT", f.head, "TOPLEFT", 2, -(Widgets.HEIGHT.dense + 6))
 	f.head.source:SetText(d.sourceText or "")
 	f.head.prov:SetSource(d.provenance)
 	f.head.source:SetPoint("RIGHT", f.head.prov, "LEFT", -8, 0)
-	local profs = f.bar.profession
-	profs:Show()
-	profs:SetChoices(professionChoices())
-	if d.skillLine then profs:Select(d.skillLine, true) end
 	local sel = f.bar.category
 	sel:ClearAllPoints()
-	sel:SetPoint("LEFT", profs, "RIGHT", 8, 0)
+	sel:SetPoint("LEFT", f.bar, "LEFT", 0, 0)
+	f.bar.count:ClearAllPoints()
+	f.bar.count:SetPoint("RIGHT", f.bar, "RIGHT", -8, 0)
+	f.bar.count:SetPoint("LEFT", sel, "RIGHT", 8, 0)
+	if f.bar.count.SetWordWrap then f.bar.count:SetWordWrap(false) end
 	local hasRows = d.status == "catalogue" or d.status == "lists"
 	sel:SetShown(hasRows)
 	if hasRows then
@@ -721,7 +771,12 @@ function View:Redraw()
 	if self.mode == "recipes" and not self.model.guid then self.mode = "catalogue" end
 	-- the open orders of each recipe, said next to it in the catalogue (SPEC-17 §8)
 	self.orders = ordering() and self.mode == "catalogue" and ns.Orders:OpenByRecipe() or nil
-	if self.mode ~= "catalogue" then f.head.shop:Hide() end
+	if self.mode ~= "catalogue" then
+		f.head.shop:Hide()
+		f.bar.count:ClearAllPoints()
+		f.bar.count:SetPoint("RIGHT", f.bar, "RIGHT", -8, 0)
+	end
+	self:Layout()   -- before the rows: they place their names inside the columns
 	if self.mode == "craft" then redrawCraft(self)
 	elseif self.mode == "catalogue" then redrawCatalogue(self)
 	else redrawRecipes(self) end
@@ -756,7 +811,7 @@ if ns.Shell then
 		label = L["VIEW_PROFESSIONS"], pageLabel = L["PAGE_RECIPES"], order = 20, search = true,
 		build = function(f) View:Build(f) end,
 		onSearch = function(text) View:SetSearch(text) end,
-		-- a click on the Professions tab always shows the guild's recipes with the profession menu (owner, 2026-11-27)
+		-- a click on the Professions tab always shows the guild's recipes with the menu of the professions (owner, 2026-11-27)
 		onTabClick = function() View:ToCatalogue() end,
 	})
 end
