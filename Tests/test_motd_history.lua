@@ -342,7 +342,7 @@ describe("the MOTD history page", function()
 		contains(f.empty:GetText(), "No guild message recorded yet.")
 		falsy(f.table:IsShown())
 		falsy(f.hide:IsShown())
-		contains(f.note:GetText(), "does not say who wrote")
+		contains(said(f.note), "does not say who wrote")
 		eq(#Mock.errors, 0)
 	end)
 

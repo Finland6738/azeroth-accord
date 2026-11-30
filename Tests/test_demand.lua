@@ -235,7 +235,7 @@ describe("the demand (SPEC-17 §4.1)", function()
 		local rows = {}
 		for _, r in ipairs(f.table:VisibleRows()) do rows[#rows + 1] = r.cells[1]:GetText() .. " " .. r.cells[2]:GetText() .. " " .. r.cells[3]:GetText() end
 		deepEq(rows, { "Empty Vial 2 1 order", "Peacebloom 2 1 order" })
-		contains(f.note:GetText(), "Materials unknown for 1 order")
+		contains(said(f.note), "Materials unknown for 1 order")
 		contains(DV().Tip(DV().rows[1])[2].text, "2 × Minor Healing Potion for Ann (crafter Bob): 2")
 		A().MarketView:SetSearch("peace")
 		eq(#DV().rows, 1)

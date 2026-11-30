@@ -189,7 +189,7 @@ describe("every view opens in demo mode with no guild and no network", function(
 		eq(strip.text:GetText(), "Demo: invented guild. Nothing is sent or saved.")
 		eq(strip.exit:GetLabel(), "Exit demo")
 		eq(A().Shell.StatusText(), "Demo")
-		eq(A().Shell.content.status:GetText(), "Demo")
+		eq(said(A().Shell.content.status), "Demo")
 		strip.exit:GetScript("OnClick")(strip.exit)
 		falsy(A().Demo:IsActive())
 		falsy(strip:IsShown())

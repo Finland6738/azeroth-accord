@@ -339,7 +339,7 @@ describe("officers, the page and the notice", function()
 		V():Open()
 		V():SetFilter("prof")
 		eq(#V().rows, 1)
-		contains(V().frame.status:GetText(), "Recorded since")
+		contains(said(V().frame.status), "Recorded since")
 	end)
 
 	it("tells once about a first and an officer's entry, never about a level or an old one", function()

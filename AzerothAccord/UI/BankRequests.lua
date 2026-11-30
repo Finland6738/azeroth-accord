@@ -552,8 +552,7 @@ function mode.build(f)
 		closePicker(f)
 		local ok, text = Mode.Submit({ kind = Mode.kind, item = f.item:GetText(), picked = Mode.picked, amount = f.amount:GetText(),
 			tip = f.gift:GetText(), reason = f.reason:GetText() })
-		f.status:SetText(text or "")
-		Theme.Text(f.status, ok and "ok" or "err")
+		Widgets.Say(f.status, text or "", ok and "ok" or "err")
 		if ok then
 			Mode.picked = nil
 			f.item:SetText("") f.amount:SetText("") f.gift:SetText("") f.reason:SetText("")
@@ -593,8 +592,7 @@ function mode.refresh(f)
 		f.amount:SetText(fill.amount)
 		f.gift:SetText("")
 		f.reason:SetText(fill.reason)
-		f.status:SetText(L["BANKREQ_PREFILLED"])
-		Theme.Text(f.status, "text-2")
+		Widgets.Say(f.status, L["BANKREQ_PREFILLED"], "text-2")
 	end
 	f.kinds:Select(Mode.kind)
 	f.tip:SetText(L["BANKREQ_TIP_" .. Mode.kind:upper()])

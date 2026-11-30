@@ -666,7 +666,7 @@ describe("the Polls page", function()
 		local texts = { V().ClosesText(r), V().YouText(r), V().MineText(r) or "" }
 		for _, line in ipairs(V().TipLines(r)) do texts[#texts + 1] = type(line) == "table" and line.text or line end
 		local d = V().frame.detail
-		texts[#texts + 1] = d.q:GetText(); texts[#texts + 1] = d.info:GetText(); texts[#texts + 1] = d.status:GetText()
+		texts[#texts + 1] = d.q:GetText(); texts[#texts + 1] = d.info:GetText(); texts[#texts + 1] = said(d.status)
 		for _, t in ipairs(d.totals) do texts[#texts + 1] = t.label:GetText() or "" texts[#texts + 1] = t.figure:GetText() or "" end
 		local all = table.concat(texts, " | ")
 		falsy(all:find("Bob", 1, true)); falsy(all:find("Cat", 1, true)); falsy(all:find("Player-", 1, true))

@@ -16,8 +16,7 @@ Box.WIDTH, Box.HEIGHT = 640, 480
 local function B() return ns.Backup end
 
 local function say(fs, msg, token)
-	fs:SetText(msg or "")
-	Theme.Text(fs, token or "text-2")
+	Widgets.Say(fs, msg, token or "text-2")
 end
 
 local function build()

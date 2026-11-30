@@ -230,7 +230,7 @@ describe("an Italian client", function()
 		local f = A.SettingsView.frame
 		f.discordEdit:SetText("http://bad")
 		f.save:Click()
-		matches(f.status:GetText(), "^Nome utente Discord non valido")
+		matches(said(f.status), "^Nome utente Discord non valido")
 		eq(#Mock.errors, 0)
 	end)
 

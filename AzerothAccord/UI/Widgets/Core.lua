@@ -1187,6 +1187,19 @@ end
 
 -- --- Small helpers for the views (M6.14) ------------------------------------------------------------------------------
 
+-- The picture of a status line, by its tone (usability pass, 2026-11-30): done, careful and wrong are not told by the
+-- colour alone.
+Widgets.TONE_ICONS = { ok = "check_circle", warn = "warning", err = "error" }
+
+-- A status line: `text` (nil: none) in the colour `token`; a done, a warning and an error start with their picture.
+function Widgets.Say(fs, text, token)
+	text = text or ""
+	local icon = text ~= "" and Widgets.TONE_ICONS[token]
+	if icon then text = Assets.IconText(icon, 14, true, Theme.Color(token)) .. " " .. text end
+	fs:SetText(text)
+	Theme.Text(fs, token)
+end
+
 -- A FontString in font `id` (a Theme font id) and colour `token`, justified `justify` ("LEFT" | "CENTER" | "RIGHT").
 function Widgets.Text(parent, id, token, justify, layer)
 	local fs = Theme.NewText(parent, id or "Body", token or "text-1", layer)

@@ -113,7 +113,7 @@ describe("the tracker follows the profession window", function()
 		eq(m.need, 2 * d.craftsLeft)
 		eq(m.bags, 20)
 		eq(m.owned, A().Inventory:Count(CLOTH, { alts = true, mail = true }).owned)
-		matches(f.rows[1].count:GetText(), "^bags 20 · %d+ / %d+$")
+		matches(said(f.rows[1].count), "^bags 20 · %d+ / %d+$")
 		matches(f.possible:GetText(), "^Possible now: %d+$")
 		if route.steps[2] then truthy(d.nextStep, "the next step") matches(f.nextStep:GetText(), "^Next: ") end
 		eq(#Mock.errors, 0)
@@ -136,7 +136,7 @@ describe("the tracker follows the profession window", function()
 			"not the step that ended")
 		if not drawn.recipe then
 			eq(drawn.state, "train", "the rank to learn at 75")
-			matches(f.message:GetText(), "^Train ")
+			matches(said(f.message), "^Train ")
 			falsy(f.create:IsEnabled(), "nothing to craft")
 		end
 		if drawn.recipe then
@@ -289,7 +289,7 @@ describe("Create (SPEC-21 §7.3)", function()
 		Mock.world.casting = nil
 		eq(#Mock.tradeskill.crafts, 0)
 		eq(#Mock.tradeskill.selected, 0)
-		matches(f.status:GetText(), "^Wait for the craft")
+		matches(said(f.status), "^Wait for the craft")
 		eq(#Mock.errors, 0)
 	end)
 

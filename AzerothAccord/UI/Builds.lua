@@ -48,8 +48,7 @@ local function contextName(ctx) return L["BUILDS_CTX_" .. ctx:upper()] end
 local function nameOf(guid) return ns.Handbook and ns.Handbook.NameOf(guid) or "?" end
 
 local function say(fs, text, token)
-	fs:SetText(text or "")
-	Theme.Text(fs, token or "text-3")
+	Widgets.Say(fs, text, token or "text-3")
 end
 
 ---------------------------------------------------------------------------------------------------------------------

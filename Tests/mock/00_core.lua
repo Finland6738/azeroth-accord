@@ -278,3 +278,9 @@ function print(...)
 	for i = 1, select("#", ...) do parts[i] = tostring(parts[i]) end
 	W.output[#W.output + 1] = table.concat(parts, " ")
 end
+
+-- The words of a status line, without the picture of its tone that Widgets.Say puts before them (ui-style §9.10).
+function said(fs)
+	local text = fs:GetText()
+	return text and (text:gsub("^|T.-|t ", ""))
+end

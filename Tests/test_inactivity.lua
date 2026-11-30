@@ -334,7 +334,7 @@ describe("who sees what (SPEC-10 Q13)", function()
 		local f = A().SettingsView.frame
 		f.absenceEdit:SetText(Ab().DayText(today(8)))
 		truthy(A().SettingsView:SaveAbsence(f))
-		contains(f.absenceStatus:GetText(), "next login")
+		contains(said(f.absenceStatus), "next login")
 		contains(f.absenceCurrent:GetText(), "Away until")
 		truthy(A().SettingsView:SaveAbsence(f, 0))
 		eq(f.absenceCurrent:GetText(), "No absence declared.")

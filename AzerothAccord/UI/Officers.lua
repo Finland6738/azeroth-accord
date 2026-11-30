@@ -166,8 +166,7 @@ end
 -- Dialogs
 ---------------------------------------------------------------------------------------------------------------------
 local function say(fs, text, token)
-	fs:SetText(text or "")
-	Theme.Text(fs, token or "text-2")
+	Widgets.Say(fs, text, token or "text-2")
 end
 
 local function dialogText(card, font, token, anchor, gap, width)

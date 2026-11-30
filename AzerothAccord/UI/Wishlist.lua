@@ -265,8 +265,7 @@ function mode.refresh(f)
 		View.noteShown = note or ""
 		f.note:SetText(View.noteShown)
 	end
-	f.status:SetText(View.status or L["WISH_HINT"])
-	Theme.Text(f.status, View.status and View.statusToken or "text-3")
+	Widgets.Say(f.status, View.status or L["WISH_HINT"], View.status and View.statusToken or "text-3")
 end
 
 if ns.MarketView then

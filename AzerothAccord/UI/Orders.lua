@@ -46,8 +46,7 @@ local function escape(text) return ns.Contacts and ns.Contacts.Escape(text) or (
 local function ago(t) return ns.Provenance.AgeText(max(0, now() - (t or now()))) end
 
 local function say(fs, text, token)
-	fs:SetText(text or "")
-	Theme.Text(fs, token or "text-3")
+	Widgets.Say(fs, text, token or "text-3")
 end
 
 ---------------------------------------------------------------------------------------------------------------------

@@ -1370,6 +1370,20 @@ describe("skeleton, class mark and thin bar", function()
 		falsy(t.emptyIcon:IsShown(), "no sentence, no picture")
 	end)
 
+	it("a status line of a tone starts with its picture, a plain one does not", function()
+		local fs = CreateFrame("Frame"):CreateFontString()
+		for token, icon in pairs(Widgets().TONE_ICONS) do
+			Widgets().Say(fs, "Words", token)
+			eq(said(fs), "Words", token)
+			truthy(fs:GetText():find("^|T") ~= nil, token)
+			notNil(AzerothAccord.Assets.IconCoords(icon), icon)
+		end
+		Widgets().Say(fs, "Words", "text-3")
+		eq(fs:GetText(), "Words")
+		Widgets().Say(fs, nil, "err")
+		eq(fs:GetText(), "")
+	end)
+
 	it("a search field has a magnifier, and a cross that empties it while there is text", function()
 		local got = {}
 		local f = Widgets().EditBox(CreateFrame("Frame"), { width = 200, search = true, clearLabel = "Clear",

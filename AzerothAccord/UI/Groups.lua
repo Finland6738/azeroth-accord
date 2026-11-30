@@ -42,8 +42,7 @@ local function say(self, page, ok, text)
 end
 
 local function showStatus(fs, status)
-	fs:SetText(status and status.text or "")
-	Theme.Text(fs, status and status.token or "text-3")
+	Widgets.Say(fs, status and status.text, status and status.token or "text-3")
 end
 
 -- The kind chips, placed left to right and wrapping at the width of `bar`; each one is on or off by itself. Returns the

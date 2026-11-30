@@ -203,7 +203,7 @@ describe("the counts from Accord", function()
 		f.counts.tank:SetText("30")
 		local ok, why = V():SetTarget()
 		falsy(ok); eq(why, "content")
-		contains(f.message:GetText(), "whole numbers")
+		contains(said(f.message), "whole numbers")
 		eq(#Mock.errors, 0)
 	end)
 

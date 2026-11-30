@@ -147,7 +147,7 @@ describe("the view", function()
 		Mock.Slash("/accord bank")
 		Mock.Advance(1)
 		local f = V().modes.tabs.frame
-		contains(f.message:GetText(), "No bank data yet")
+		contains(said(f.message), "No bank data yet")
 		truthy(f.message:IsShown())
 	end)
 
@@ -161,9 +161,9 @@ describe("the view", function()
 		contains(f.info:GetText(), "This tab: seen 2 h ago by Bob, 3 item(s)")
 		local slots = f.grid.slots
 		eq(#slots, 98)
-		eq(slots[1].count:GetText(), "20"); eq(slots[1].icon:GetTexture(), 132889); truthy(slots[1].icon:IsShown())
-		eq(slots[5].count:GetText(), "3")
-		eq(slots[98].count:GetText(), "", "one item shows no count"); truthy(slots[98].icon:IsShown())
+		eq(said(slots[1].count), "20"); eq(slots[1].icon:GetTexture(), 132889); truthy(slots[1].icon:IsShown())
+		eq(said(slots[5].count), "3")
+		eq(said(slots[98].count), "", "one item shows no count"); truthy(slots[98].icon:IsShown())
 		falsy(slots[2].icon:IsShown())
 	end)
 
@@ -172,7 +172,7 @@ describe("the view", function()
 		local f = V().modes.tabs.frame
 		f.bar.buttons[2]:Click()
 		eq(f.bar.buttons[2].label:GetText(), "Cloth"); truthy(f.bar.buttons[2]:IsSelected()); falsy(f.bar.buttons[1]:IsSelected())
-		eq(f.grid.slots[3].count:GetText(), "40"); falsy(f.grid.slots[1].icon:IsShown())
+		eq(said(f.grid.slots[3].count), "40"); falsy(f.grid.slots[1].icon:IsShown())
 		f.bar.buttons[1]:Click()
 		local seen
 		GameTooltip.SetHyperlink = function(_, link) seen = link end

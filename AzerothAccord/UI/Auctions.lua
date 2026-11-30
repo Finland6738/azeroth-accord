@@ -34,8 +34,7 @@ local function escape(text) return ns.Contacts and ns.Contacts.Escape(text) or (
 local function redraw() if ns.MarketView then ns.MarketView:Redraw() end end
 
 local function say(fs, text, token)
-	fs:SetText(text or "")
-	Theme.Text(fs, token or "text-3")
+	Widgets.Say(fs, text, token or "text-3")
 end
 
 ---------------------------------------------------------------------------------------------------------------------

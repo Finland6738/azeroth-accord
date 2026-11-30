@@ -54,8 +54,7 @@ function Editor.Reason(reason, over)
 end
 
 local function say(fs, text, token)
-	fs:SetText(text or "")
-	Theme.Text(fs, token or "text-3")
+	Widgets.Say(fs, text, token or "text-3")
 end
 
 local function button(parent, key, style, onClick, width)

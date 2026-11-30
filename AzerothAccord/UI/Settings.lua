@@ -140,8 +140,7 @@ local function hourRow(parent, label, onSelect)
 end
 
 local function say(fs, msg, token)
-	fs:SetText(msg or "")
-	Theme.Text(fs, token or "text-2")
+	Widgets.Say(fs, msg, token or "text-2")
 end
 
 ---------------------------------------------------------------------------------------------------------------------

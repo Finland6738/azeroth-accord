@@ -525,8 +525,7 @@ function Tracker:Draw()
 	f.open:ClearAllPoints()
 	f.open:SetPoint("LEFT", f.add, "RIGHT", 0, 0)
 	y = y + f.add:GetHeight() + 2
-	f.status:SetText(state.status or "")
-	Theme.Text(f.status, state.statusToken or "text-3")
+	Widgets.Say(f.status, state.status or "", state.statusToken or "text-3")
 	if state.status then y = stack(f, f.status, y, max(14, f.status:GetStringHeight() or 14)) else f.status:Hide() end
 	Theme.Tint(f.pin.icon, self:Keep() and "accent-text" or "text-2")
 	f:SetHeight(y + Tracker.PAD - 4)

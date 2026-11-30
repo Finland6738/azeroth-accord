@@ -44,7 +44,7 @@ local function type_(text) Mock.TypeInto(Shell().content.bar.search, text) end
 local function rows()
 	local out = {}
 	for _, row in ipairs(V().frame.table.rows) do
-		if row:IsShown() then out[#out + 1] = { name = row.name:GetText(), detail = row.detail:IsShown() and row.detail:GetText() or nil, note = row.note:GetText(), row = row } end
+		if row:IsShown() then out[#out + 1] = { name = row.name:GetText(), detail = row.detail:IsShown() and said(row.detail) or nil, note = said(row.note), row = row } end
 	end
 	return out
 end
@@ -75,7 +75,7 @@ describe("the search", function()
 		open()
 		type_("minor healing")
 		deepEq(texts(), { "Minor Healing Potion [3 can craft it]", "Bob [Online]", "Cid [Online]", "Ann" })
-		eq(V().frame.bar.count:GetText(), "1 recipe(s)")
+		eq(said(V().frame.bar.count), "1 recipe(s)")
 		falsy(V().frame.message:IsShown())
 		eq(rows()[1].row.icon:GetTexture(), 1000 + 2330)
 	end)
@@ -101,9 +101,9 @@ describe("the search", function()
 		put(BOB, ALCHEMY, { 3447 })
 		open()
 		type_("h")
-		eq(V().frame.message:GetText():sub(1, 25), "Type the name of an item ")
+		eq(said(V().frame.message):sub(1, 25), "Type the name of an item ")
 		type_("elixir")
-		eq(V().frame.message:GetText(), "Nobody in the guild is known to craft \"elixir\". Only members whose recipe list is known are searched: open a member's recipes to ask for theirs.")
+		eq(said(V().frame.message), "Nobody in the guild is known to craft \"elixir\". Only members whose recipe list is known are searched: open a member's recipes to ask for theirs.")
 		eq(#rows(), 0)
 	end)
 
@@ -142,7 +142,7 @@ describe("the search", function()
 		end
 		put(BOB, ALCHEMY, ids)
 		open(); type_("test potion")
-		eq(V().frame.bar.count:GetText(), "Showing 40 of 60 recipes: type more of the name")
+		eq(said(V().frame.bar.count), "Showing 40 of 60 recipes: type more of the name")
 		local shown = #rows()
 		truthy(shown > 0 and shown < 40)
 		V():Scroll(30)

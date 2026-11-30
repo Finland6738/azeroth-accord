@@ -752,8 +752,7 @@ function View:Draw()
 		showRoute(f, false)
 		local model = ns.GatheringView and ns.GatheringView.Model(line)
 		f.message:SetShown(false)
-		f.status:SetText(L["GATH_HINT"])
-		Theme.Text(f.status, "text-3")
+		Widgets.Say(f.status, L["GATH_HINT"], "text-3")
 		self:Layout()
 		if model and f.gather then
 			f.gather:Show()
@@ -830,8 +829,7 @@ function View:Draw()
 	f.add:SetEnabled(missing)
 	f.addAll:SetEnabled(remaining)
 	local hint = route.stale and L["LVL_UPDATING"] or L["LVL_HINT"]
-	f.status:SetText(View.status or hint)
-	Theme.Text(f.status, View.status and View.statusToken or "text-3")
+	Widgets.Say(f.status, View.status or hint, View.status and View.statusToken or "text-3")
 end
 
 -- Draws again; a route computed at once while drawing asks for one more pass instead of drawing inside itself.

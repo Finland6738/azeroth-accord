@@ -38,8 +38,7 @@ local function ago(t) return ns.Provenance.AgeText(max(0, now() - (t or now())))
 local function money(copper) return ns.BankView.MoneyText(copper) end
 
 local function say(fs, text, token)
-	fs:SetText(text or "")
-	Theme.Text(fs, token or "text-3")
+	Widgets.Say(fs, text, token or "text-3")
 end
 
 ---------------------------------------------------------------------------------------------------------------------

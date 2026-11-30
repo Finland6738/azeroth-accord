@@ -17,8 +17,7 @@ Box.WIDTH, Box.HEIGHT = 640, 520
 Box.NAMES_SHOWN = 6       -- unmatched names written in the preview; the rest are counted
 
 local function say(f, text, token)
-	f.status:SetText(text or "")
-	Theme.Text(f.status, token or "text-2")
+	Widgets.Say(f.status, text or "", token or "text-2")
 end
 
 -- Why a text or an import was refused, in the language of the interface.

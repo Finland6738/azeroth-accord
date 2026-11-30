@@ -80,11 +80,9 @@ local function draw(self)
 	f.scroll:SetVerticalScroll(0)
 	-- the rows left out are said here, never inside the exported text
 	if info.left > 0 then
-		f.status:SetText(L["EXPORT_LEFT_OUT"]:format(info.left))
-		Theme.Text(f.status, "warn")
+		Widgets.Say(f.status, L["EXPORT_LEFT_OUT"]:format(info.left), "warn")
 	else
-		f.status:SetText(L["EXPORT_ROWS"]:format(info.rows))
-		Theme.Text(f.status, "text-3")
+		Widgets.Say(f.status, L["EXPORT_ROWS"]:format(info.rows), "text-3")
 	end
 	self:SelectAll()
 	return text

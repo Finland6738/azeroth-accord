@@ -624,8 +624,7 @@ function View:Refresh()
 	for _, r in ipairs(result.rows) do last[r.item] = r.missing end
 	View.lastMissing = last
 	f.summary:SetText(View.SummaryText(result))
-	f.status:SetText(View.status or L["SHOP_HINT"])
-	Theme.Text(f.status, View.status and View.statusToken or "text-3")
+	Widgets.Say(f.status, View.status or L["SHOP_HINT"], View.status and View.statusToken or "text-3")
 	local missing = result.missingRows > 0
 	f.askGuild:SetEnabled(missing and ns.GuildKey ~= nil and ns.GuildKey:Current() ~= nil)
 	f.askBank:SetEnabled(missing and ns.GuildKey ~= nil and ns.GuildKey:Current() ~= nil)

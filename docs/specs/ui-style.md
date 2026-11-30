@@ -662,6 +662,9 @@ Non provato nel client vero.
   nel cercagruppi, *Ricette della gilda* negli Ordini). Una tabella più bassa di 120 mostra solo la frase.
 - **Titoli delle card** (2026-11-30): ogni card delle Impostazioni (anche della pagina Comunità) e ogni sezione della
   scheda del membro ha la sua icona in `accent-text` prima del titolo (`Card.SECTION_ICONS`).
+- **Messaggi di esito** (2026-11-30): una riga di stato che dice fatto, attenzione o errore comincia con la sua icona
+  (`check_circle`, `warning`, `error`) nel colore del tono, così non lo dice il solo colore (`Widgets.Say`; nei test
+  `said(testo)` rilegge le parole senza l'icona).
 - **Icone dei pulsanti** (2026-11-30): la stessa azione ha la stessa icona ovunque, dalla tabella `Assets.ACTIONS` di
   `UI/Assets.lua` (chiave del testo → icona; `Assets.ActionIcon`): nuovo `add`, modifica `edit`, elimina `delete`,
   salva `save`, indietro `arrow_back`, esporta `file_export`, importa `upload_file`, sussurra `chat`, condividi

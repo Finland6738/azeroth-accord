@@ -503,7 +503,7 @@ describe("the craft requests of M3 (the migration, SPEC-17 §3.6)", function()
 		V().frame.earlier.lines[2].make:Click()
 		local d = V().dialog
 		truthy(d:IsShown())
-		eq(d.crafter:Selected(), BOB); eq(d.recipeId, POTION); eq(d.count:GetText(), "1")
+		eq(d.crafter:Selected(), BOB); eq(d.recipeId, POTION); eq(said(d.count), "1")
 		d.cancel:Click()
 		eq(#O():Earlier(), 2, "closing the window keeps the request")
 		V().frame.earlier.lines[2].make:Click()
@@ -705,7 +705,7 @@ describe("Request craft with the switch on", function()
 		d.count:SetText("0")
 		d.ok:Click()
 		truthy(d:IsShown())
-		eq(d.status:GetText(), "How many: from 1 to 200.")
+		eq(said(d.status), "How many: from 1 to 200.")
 		eq(S():Count("orders"), 0)
 	end)
 
@@ -718,7 +718,7 @@ describe("Request craft with the switch on", function()
 		local found = false
 		for _, r in ipairs(R().frame.table.rows) do
 			if r:IsShown() and r.data and r.data.id == POTION then
-				contains(r.detail:GetText(), "2 open orders")
+				contains(said(r.detail), "2 open orders")
 				found = true
 			end
 		end
