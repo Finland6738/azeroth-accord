@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Documentation
 
+- **SPEC-22: the group finder's icons** (owner, 2026-11-30), in a new §7.10 of the views. `group_eye` is the finder, `group_add` is Create group, `group` outlined is a listed group and filled a full one, `group_remove` is Delist, `person_check` is Accept (which invites) and `person_cancel` is Decline. Every icon keeps its text. A new open question, Q104 in SPEC-10, records two readings applied as proposed: outlined or filled `group`, and `person_check` also on *Fits my level*. `person_add` belongs to the contacts, not to the finder ([docs/specs/SPEC-22-group-finder.md](docs/specs/SPEC-22-group-finder.md)).
 - **M18.1: SPEC-22 Guild group finder** ([docs/specs/SPEC-22-group-finder.md](docs/specs/SPEC-22-group-finder.md), in Italian). It specifies the finder that is as simple as the game's *Looking For Group*. The tab is split in two: the list on the left, *Create group* or your group and its requests on the right.
   - The size is chosen on its own, with the roles templates (5 = 1/1/3, 10 = 2/2/6, 20 = 2/4/14, 40 = 4/8/28). Flex has no role rules.
   - A listing gains three optional fields: the leader's role, Flex and the playstyle. An older Accord ignores them and still shows the listing. A Flex listing splits its free slots between the roles, so an older client can still request.

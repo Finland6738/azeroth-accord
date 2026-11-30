@@ -331,6 +331,26 @@ Con l'icona, una riga di testo e, dove c'è, l'azione (lo schema delle pagine vu
 - **Avvisi**: un avviso resta nella cronologia dopo il toast, il toast si ferma sotto il mouse ([ui-style §9.12](ui-style.md#912-avvisi-sullo-schermo-proprietario-2026-11-29)), e il messaggio di un avviso si legge intero nella cronologia.
 - **Movimento**: nessuna animazione oltre a quelle del tema.
 
+### 7.10 Le icone (proprietario, 2026-11-30)
+
+Il proprietario ha scelto queste icone il 2026-11-30, tutte di **Material Symbols Rounded**, come ogni icona di Accord ([ui-style §9.10](ui-style.md#910-icone-material-symbols-proprietario-2026-11-27)). Sono già tutte nell'atlante: `group_eye`, `group_remove` e `person_cancel` sono arrivate con il giro di usabilità, le altre c'erano già (`tools/make_icons.py`, vuote e piene).
+
+| Dove | Icona | Note |
+|---|---|---|
+| il cercagruppi (*LFG*): la destinazione Gruppi sulla barra laterale, i suoi avvisi e i suoi toast | `group_eye` | già così dal 2026-11-30 ([ui-style §9.11](ui-style.md#911-navigazione-due-livelli-proprietario-2026-11-27), riga 4; prima `group_add`) |
+| *Create group* (§7.6): il titolo della metà destra e il pulsante *Create* | `group_add` | anche *Ask the leader to list it* (§5) |
+| una riga dell'elenco con un gruppo pubblicato e aperto (§7.4), e il riepilogo del proprio gruppo (§7.7) | `group` **vuota** | |
+| un gruppo **pieno** (`full`), nell'elenco e nel riepilogo | `group` **piena** | |
+| *Delist* (§3.8), cioè togliere il proprio gruppo dall'elenco | `group_remove` | |
+| *Accept*, che **invita** (§4.5) | `person_check` | |
+| *Decline* (§4.5) | `person_cancel` | |
+
+- **Mai solo l'icona** (§7.9): ogni pulsante ha il testo accanto all'icona, e una riga piena dice anche *Full* a parole. La differenza tra un gruppo aperto e uno pieno non è affidata solo al riempimento dell'icona.
+- **Due punti da confermare** ([SPEC-10](SPEC-10-risks-open-questions.md) Q104):
+  - le due voci `group` (un gruppo pubblicato e un gruppo pieno) hanno lo stesso nome nella lista del proprietario: qui si leggono come vuota = pubblicato e piena = pieno;
+  - `person_check` è anche l'icona del chip *Fits my level* (§7.3, decisione del 2026-11-29). Proposta: si tengono tutte e due, perché il chip e il pulsante *Accept* stanno in parti diverse della scheda e hanno ognuno il suo testo.
+- `person_add` (aggiungere un amico dai contatti Battle.net o Discord) non è del cercagruppi: appartiene ai contatti di [SPEC-05](SPEC-05-roster-alts-contacts.md).
+
 ## 8. Gli avvisi
 
 I tipi del modulo `groups` di `Notify` ([SPEC-13 §3.2](SPEC-13-action-center-notices.md#32-moduli-tipi-e-interruttori), §6.10), con i toast di [SPEC-13 §3.7](SPEC-13-action-center-notices.md#37-i-toast-accesi-per-chi-già-gioca-schema-5) e di [ui-style §9.12](ui-style.md#912-avvisi-sullo-schermo-proprietario-2026-11-29):
@@ -401,6 +421,7 @@ In [SPEC-10](SPEC-10-risks-open-questions.md), con la risposta proposta, applica
 - **Q100** chi crea senza guidare e il capo che cambia;
 - **Q101** i modelli dei ruoli esatti;
 - **Q102** il limite della dimensione e il posto della nota;
-- **Q103** i dettagli della vista (ruoli che la classe non fa, durata, *Edit* che cambia l'attività).
+- **Q103** i dettagli della vista (ruoli che la classe non fa, durata, *Edit* che cambia l'attività);
+- **Q104** le icone: `group` vuota e piena, `person_check` in due posti.
 
 Rischi nuovi: **R41** (il limite di 384 B taglia già la nota di M9) e **R42** (i ruoli del gruppo del gioco su Forever).
