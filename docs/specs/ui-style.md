@@ -698,7 +698,7 @@ Non provato nel client vero.
   `share`, apri il gioco o un altro addon e *Stacca* `open_in_new`, e così via. Annulla, Chiudi, Avanti e Conferma non
   ne hanno; un pulsante in una riga stretta di un elenco resta di solo testo. Un pulsante con icona e larghezza fissa
   si allarga se il contenuto non ci sta.
-- **Icone dei gruppi** (proprietario, 2026-11-30): `group_eye` il cercagruppi (barra, avvisi), `group_add` pubblica un
+- **Icone dei gruppi** (proprietario, 2026-11-30): `group` la destinazione Gruppi sulla barra (proprietario, 2026-11-30: `group_eye` era uguale a quella del cercagruppi), `group_eye` il cercagruppi (avvisi e *Trova un gruppo*), `group_add` pubblica un
   gruppo, `group` un gruppo in elenco (vuota) e un gruppo **pieno** (piena), `group_remove` chiudere un gruppo e un
   gruppo uscito dall'elenco, `person_check` invitare o accettare in gruppo, `person_cancel` rifiutare una richiesta,
   `person_add` aggiungere un amico (e i contatti BattleTag e Discord nella scheda del membro).
@@ -750,7 +750,7 @@ Non provato nel client vero.
 | 1 | **Home** (`home`) | Centro azioni; lista di benvenuto (M12.4); bacheca degli annunci e storico del MOTD (M14) |
 | 2 | **Gilda** (`groups`) | Roster; Reputazione (like, indice sociale, mappa dei gruppi); Mentori; Addon della gilda |
 | 3 | **Raid** (`swords`) | Season; Eventi; Raid e loot (FDCP); Disponibilità |
-| 4 | **Gruppi** (`group_eye`, proprietario, 2026-11-30; prima `group_add`) | Cercagruppi (M18 sostituisce quello di M9); Quest (M16, [SPEC-20 §2.3](SPEC-20-guild-quests.md#23-la-vista)); Raduni |
+| 4 | **Gruppi** (`group`, proprietario, 2026-11-30; prima `group_eye`, e prima ancora `group_add`) | Cercagruppi (M18 sostituisce quello di M9); Quest (M16, [SPEC-20 §2.3](SPEC-20-guild-quests.md#23-la-vista)); Raduni |
 | 5 | **Professioni** (`construction`) | Ricette e "chi crea"; Ordini; Lista della spesa; Livellamento (M17, [SPEC-21 §2.3](SPEC-21-professions-assistant.md#23-la-vista)) |
 | 6 | **Economia** (`account_balance`) | Banca (le sue modalità in un menu "Mostra", non in schede); Mercato (compro/vendo, desideri, domanda); Obiettivi di gilda |
 | 7 | **Community** (`celebration`) | Manuale; Sondaggi e kudos (M14); build di gilda, storia della gilda, bingo, quiz, Secret Santa, avvistamenti (M15, [SPEC-19 §2.4](SPEC-19-community.md#24-le-viste)) |

@@ -376,7 +376,7 @@ Il proprietario ha scelto queste icone il 2026-11-30, tutte di **Material Symbol
 
 | Dove | Icona | Note |
 |---|---|---|
-| il cercagruppi (*LFG*): la destinazione Gruppi sulla barra laterale, i suoi avvisi e i suoi toast | `group_eye` | già così dal 2026-11-30 ([ui-style §9.11](ui-style.md#911-navigazione-due-livelli-proprietario-2026-11-27), riga 4; prima `group_add`) |
+| il cercagruppi (*LFG*): i suoi avvisi e i suoi toast | `group_eye` | dal 2026-11-30 la destinazione Gruppi sulla barra laterale ha `group`, per non ripetere l'icona del cercagruppi ([ui-style §9.11](ui-style.md#911-navigazione-due-livelli-proprietario-2026-11-27), riga 4) |
 | *Create group* (§7.6): il titolo della metà destra e il pulsante *Create* | `group_add` | anche *Ask the leader to list it* (§5) |
 | una riga dell'elenco con un gruppo pubblicato e aperto (§7.4), e il riepilogo del proprio gruppo (§7.7) | `group` **vuota** | |
 | un gruppo **pieno** (`full`), nell'elenco e nel riepilogo | `group` **piena** | |

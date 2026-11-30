@@ -701,7 +701,7 @@ describe("assets table", function()
 
 	it("has the destinations of the navigation rail outlined and filled; an icon without a filled cell stays outlined", function()
 		local A = AzerothAccord.Assets
-		for _, n in ipairs({ "home", "groups", "swords", "group_eye", "construction", "account_balance", "celebration",
+		for _, n in ipairs({ "home", "groups", "swords", "group", "construction", "account_balance", "celebration",
 				"shield_person", "settings" }) do
 			local l, _, t = A.IconCoords(n)
 			local fl, _, ft = A.IconCoords(n, true)

@@ -51,7 +51,7 @@ Shell.DESTINATIONS = {
 	{ id = "home", icon = "home", label = L["NAV_HOME"] },
 	{ id = "guild", icon = "groups", label = L["NAV_GUILD"] },
 	{ id = "raid", icon = "swords", label = L["NAV_RAID"] },
-	{ id = "groups", icon = "group_eye", label = L["NAV_GROUPS"] },
+	{ id = "groups", icon = "group", label = L["NAV_GROUPS"] },
 	{ id = "professions", icon = "construction", label = L["NAV_PROFESSIONS"] },
 	{ id = "economy", icon = "account_balance", label = L["NAV_ECONOMY"] },
 	{ id = "community", icon = "celebration", label = L["NAV_COMMUNITY"] },
