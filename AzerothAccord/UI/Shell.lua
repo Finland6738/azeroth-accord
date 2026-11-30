@@ -888,15 +888,22 @@ function Shell:PopOut()
 	if ns.Window then ns.Window:Open() end
 end
 
--- Pop in: from the standalone window back into the guild window. Only while the guild window is open on the guild (the
--- Accord tab shows): the addon never opens Blizzard's window itself (ADR 0003).
+-- Guild window (it was "Pop in"; owner, 2026-11-30: always there): from the standalone window back to the game's guild
+-- window, opened by this click if it is closed, out of combat only (ADR 0003). With the setting that keeps Accord inside
+-- the guild window, the panel goes back there.
 function Shell:CanPopIn()
-	return ns.GuildTab ~= nil and type(ns.GuildTab.CanHost) == "function" and ns.GuildTab:CanHost() == true
+	return ns.GuildTab ~= nil and inGuild() == true
 end
 
 function Shell:PopIn()
 	if not self:CanPopIn() then return false end
-	return ns.GuildTab:ShowPanel()
+	if not ns.GuildTab:OpenGameWindow() then
+		if ns.addon then ns.addon:Print(L["OPS_OPEN_GUILD_NO"]) end
+		return false
+	end
+	if ns.Window then ns.Window:Close() end
+	if ns.GuildTab.UsesPanel() and ns.GuildTab:CanHost() then ns.GuildTab:ShowPanel() end
+	return true
 end
 
 -- The AddOn Compartment tooltip (Core/Init.lua adds the title).
@@ -928,7 +935,10 @@ if ns.addon then
 		ns.Bus:On("SYNC_HELLO", update)
 		ns.Bus:On("DEMO_CHANGED", function() Shell:Refresh() end)
 		ns.Bus:On("SETTINGS_CHANGED", function(key) if key == "railLabels" then Shell:Refresh() end end)
-		ns.Bus:On("ROLE_CHANGED", function() Shell:Refresh() end)   -- a view may be for officers only
+		ns.Bus:On("ROLE_CHANGED", function()   -- a view may be for officers only, the guild window's button for members
+				Shell:Refresh()
+				if ns.Window then ns.Window:UpdatePopIn() end
+			end)
 		ns.Bus:On("COMMUNITY_CHANGED", function() Shell:Refresh() end)   -- a community feature switched on or off (M15)
 		ns.Bus:On("GUILD_CHANGED", function(key)
 			if not key then

@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - **Roster: the Columns and export buttons stay in place** (owner, 2026-11-30). With little room, for example with the member card open, the two buttons fell onto a second line under *Online*. Now the three filter lists shrink first, then the member count moves down; only a very narrow panel wraps the controls, the *Profession* list together with its buttons. **Not checked in the real game.**
 
+### Changed
+
+- **The *Guild window* button is always there** (owner, 2026-11-30). The title bar's *Pop in* showed only while the game's guild window was open, so it seemed to be gone. Renamed *Guild window*, it shows to every character in a guild: a click opens the game's guild window if it is closed (not in combat) and closes the Accord window; with *Open Accord inside the guild window* on, the panel goes back into it (ADR 0003, update). **Not checked in the real game.**
+
 ## [0.18.0] - 2026-11-30
 
 ### Documentation

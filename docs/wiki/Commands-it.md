@@ -52,7 +52,7 @@ Altri modi per aprire la finestra:
 
 - il **Compartimento AddOn** (il pulsante dell'elenco degli addon accanto alla minimappa): clic su *Azeroth Accord* (ha il logo dell'addon, come la finestra);
 - un **tasto assegnato**: *Opzioni → Assegnazione tasti → AddOn → Azeroth Accord*, "Apri o chiudi Azeroth Accord";
-- la **scheda Accord** della finestra della gilda, poi **Stacca** per la finestra più grande; **Riaggancia**, nella barra del titolo di quella finestra, rimette il pannello nella finestra della gilda mentre è aperta.
+- la **scheda Accord** della finestra della gilda, poi **Stacca** per la finestra più grande; **Finestra gilda**, nella barra del titolo di quella finestra, ti riporta alla finestra della gilda del gioco.
 
 `/accord <vista>` apre la finestra sulla scheda di quella vista (o cambia scheda, se il pannello è già aperto nella finestra della gilda). Esc chiude la finestra.
 

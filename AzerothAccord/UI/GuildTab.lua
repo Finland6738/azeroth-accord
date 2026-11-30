@@ -140,7 +140,7 @@ local function minimized(cf)
 	return ok and type(modes) == "table" and modes.MINIMIZED ~= nil and mode == modes.MINIMIZED
 end
 
--- The standalone window offers Pop in only while the guild window can take the panel (UI/Window.lua).
+-- The standalone window's "Guild window" button is checked again when the guild window changes (UI/Window.lua).
 local function updatePopIn()
 	if ns.Window and ns.Window.UpdatePopIn then ns.Window:UpdatePopIn() end
 end
@@ -195,6 +195,17 @@ function GuildTab:OpenWindow()
 	if cf and type(_G.HideUIPanel) == "function" then pcall(_G.HideUIPanel, cf) end
 	ns.Window:Open()
 	return true
+end
+
+-- The game's guild window, open: as it is, or opened now (never from combat). False when it cannot be opened. Only a
+-- click of the player asks for it (ADR 0003).
+function GuildTab:OpenGameWindow()
+	local cf = frame()
+	if cf then
+		local ok, shown = call(cf, "IsShown")
+		if ok and shown then return true end
+	end
+	return ns.Compat ~= nil and ns.Compat.Guild.ToggleWindow()
 end
 
 function GuildTab:ShowPanel()

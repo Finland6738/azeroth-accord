@@ -97,7 +97,7 @@ The panel comes in three themes, chosen in **Settings → Appearance** (see [[Se
 
 `/accord`, the AddOn Compartment entry, a key binding or **Pop out** open the same panel in a window of its own, in the colours of the theme:
 
-- the **title bar** at the top: the round Accord logo, **AZEROTH ACCORD**, the sync state under it, **Pop in**, **Send feedback** (the bug icon, [below](#send-feedback)) and the close button. **Pop in** shows while the guild window is open on your guild: it puts the panel back into the guild window and closes this one. (The addon never opens the game's guild window by itself.)
+- the **title bar** at the top: the round Accord logo, **AZEROTH ACCORD**, the sync state under it, **Guild window**, **Send feedback** (the bug icon, [below](#send-feedback)) and the close button. **Guild window** is there for every character in a guild: it opens the game's guild window if it is closed (not in combat) and closes this one; with *Open Accord inside the guild window* on, the panel goes back into it. (The addon never opens the game's guild window without your click.)
 - under it, the same **rail**, **row of tabs** and **Search** box as in the guild window;
 - drag the title bar to move the window, and the small mark in the bottom-right corner to resize it. It opens at 1380 × 720 (smaller on a smaller screen) and cannot be made smaller than 720 × 460; it remembers its place and size for each character. It always stays entirely on the screen and never grows larger than it: pushed against an edge it stops, and follows the pointer back at once. `/accord resetwindow` puts it back to its default size in the middle of the screen. Esc closes it.
 

@@ -23,6 +23,10 @@ In the real WoW Forever client the Accord tab covered the fourth Blizzard tab. F
 
 The owner's next screenshot showed the panel too small for the roster table, which spilled past the window's right edge, and a Blizzard box showing through on the left. Resizing Blizzard's window is ruled out by decision 2, so **the Accord tab now opens the larger Accord window** (decision 3) where the guild window was, and closes the guild window with Blizzard's own `HideUIPanel`. The panel inside the guild window stays behind a setting (*Open Accord inside the guild window*, off by default). It now covers the list of communities too, and clips what does not fit.
 
+## Update (2026-11-30)
+
+The owner could not find the title bar's *Pop in*, which showed only while the guild window was open, and asked for it to be **always there**. It is now the **Guild window** button, shown to every character in a guild: **a click** on it opens the game's guild window when it is closed (`ToggleGuildFrame`, as the officers' action queue already does; never in combat) and closes the Accord window; with *Open Accord inside the guild window* on, the panel goes back into it. The addon still never opens the window by itself, never calls `SetDisplayMode` and replaces no Blizzard function. **Not verified in the real client**, including that opening the window this way spreads no taint: if it does, the button goes back to showing only while the window is open.
+
 ## Alternatives considered
 
 - **Replacing a Blizzard tab or the display mode.** Taint risk in a window that hosts protected actions.

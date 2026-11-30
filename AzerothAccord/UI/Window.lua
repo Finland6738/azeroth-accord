@@ -258,7 +258,7 @@ local function buildTitleBar(f)
 	-- Send feedback (the bug icon), left of the close button
 	bar.feedback = ns.Feedback.Button(bar)
 	bar.feedback:SetPoint("RIGHT", bar.close, "LEFT", -4, 0)
-	-- Pop in, left of the feedback button, only while the guild window can take the panel (Window:UpdatePopIn)
+	-- Guild window, left of the feedback button, for a character in a guild (Window:UpdatePopIn)
 	bar.popIn = Widgets.Button(bar, { icon = ns.Assets.ActionIcon("POP_IN"), text = L["POP_IN"], style = "text", dense = true, onClick = function() ns.Shell:PopIn() end })
 	bar.popIn:SetPoint("RIGHT", bar.feedback, "LEFT", -8, 0)
 	bar.popIn:Hide()
@@ -376,7 +376,7 @@ end
 
 function Window:IsShown() return self.frame ~= nil and self.frame:IsShown() end
 
--- Pop in shows while the guild window is open on the guild (UI/GuildTab.lua calls this when that changes).
+-- The "Guild window" button shows for every character in a guild (Shell:CanPopIn).
 function Window:UpdatePopIn()
 	local f = self.frame
 	if not f then return end
