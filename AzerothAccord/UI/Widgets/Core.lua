@@ -1,5 +1,5 @@
 -- Widget kit, part 1: Button (filled, tonal, outlined, text) and IconButton, Card, Badge, Divider, Tabs, Segmented, Chip
--- (the filter chip), TitleBar, Dialog, SideSheet, EditBox and ChoiceList. The rest of the kit is in Controls.lua,
+-- (the filter chip), TitleBar, Dialog, SideSheet, EditBox, ChoiceList, ModeMenu, SideMenu and ChipRow. The rest of the kit is in Controls.lua,
 -- DataTable.lua, ThinBar.lua and Tooltip.lua. Lua 5.1.
 -- Adapted from Finland Dragon Credit Points (UI/Widgets.lua), same owner, GPL-3.0 (ADR 0021). The look is FDCP's (colours and
 -- fonts); the measurements, colour roles, states and shapes are those of docs/specs/ui-style.md §9.6 (Material 3, ADR 0027,
@@ -147,7 +147,9 @@ Widgets.BUTTON_KINDS = BUTTON_KINDS
 -- opts: text, style ("filled" | "tonal" | "outlined" | "text"; default tonal: a view or a dialog has at most one filled
 -- button), icon (an icon name of UI/Assets.lua, 20 points before the label), width (without it the button fits its
 -- text; with an icon it is at least wide enough for the icon and the label), height (40; 36 with `dense`, the toolbars and the lines of a form;
--- Widgets.HEIGHT), onClick. Full shape, label large. Padding 24 (16 before an icon; 12
+-- Widgets.HEIGHT), compact (a button in a row of a list: 8 at each side, the icon 16 and 4 before the label), onClick.
+-- :SetIconName(name) changes the icon of a button made with one; :SetIconOnly(bool) leaves the icon alone in a square
+-- button (the caller gives it a tooltip with the label). Full shape, label large. Padding 24 (16 before an icon; 12
 -- at each side of a text button), icon and label 8 apart. Hover lays a state layer in the label's colour at 8 % and
 -- pressed 10 % (faded in 120 ms), a press shrinks the button to 0.97 (Motion.Press). Disabled: the content at 38 %, the
 -- fill and ring at 12 % of text-1, no glow and no layer. :SetLabel(text), :GetLabel(), :SetEnabled(bool).
@@ -177,20 +179,39 @@ function Widgets.Button(parent, opts)
 	b.over = Widgets.StateLayer(b, style.ink, { shape = radius })
 	b.label = Theme.NewText(b, "label-large", style.ink)
 	local lead, trail, extra = style.pad, style.pad, 0
+	local size, gap = opts.compact and 16 or 20, opts.compact and 4 or 8
+	if opts.compact then lead, trail = 8, 8 end
 	if opts.icon then
-		lead, extra = min(style.pad, 16), 20 + 8
-		b.icon = newIcon(b, opts.icon, 20, style.ink, "OVERLAY")
-		b.icon:SetPoint("RIGHT", b.label, "LEFT", -8, 0)
+		lead, extra = min(lead, 16), size + gap
+		b.icon = newIcon(b, opts.icon, size, style.ink, "OVERLAY")
+		b.icon:SetPoint("RIGHT", b.label, "LEFT", -gap, 0)
 	end
 	b.label:SetPoint("CENTER", b, "CENTER", (extra + lead - trail) / 2, 0)
 	b.fit = opts.width == nil
 	local function fitted() return max(64, lead + extra + b.label:GetStringWidth() + trail) end
+	local function size_()
+		if b.iconOnly then b:SetWidth(height)
+		elseif b.fit then b:SetWidth(fitted())
+		elseif b.icon then b:SetWidth(max(opts.width, fitted())) end
+	end
 	function b:SetLabel(text)
 		self.label:SetText(text or "")
-		if self.fit then self:SetWidth(fitted())
-		elseif self.icon then self:SetWidth(max(opts.width, fitted())) end
+		size_()
 	end
 	function b:GetLabel() return self.label:GetText() end
+	-- the width the button takes with its label shown
+	function b:LabelledWidth() return self.fit and fitted() or max(opts.width, self.icon and fitted() or 0) end
+	function b:SetIconName(name) if self.icon then Assets.SetIcon(self.icon, name) end end
+	function b:SetIconOnly(on)
+		if not self.icon then return end
+		self.iconOnly = on and true or false
+		self.label:SetShown(not self.iconOnly)
+		self.icon:ClearAllPoints()
+		if self.iconOnly then self.icon:SetPoint("CENTER", self, "CENTER", 0, 0)
+		else self.icon:SetPoint("RIGHT", self.label, "LEFT", -gap, 0) end
+		if not self.iconOnly and not self.fit then self:SetWidth(opts.width) end
+		size_()
+	end
 	b:SetLabel(opts.text)
 	local function paint(self) Widgets.SetState(self.over, Widgets.StateOf(self)) end
 	b:SetScript("OnEnter", function(self) self.hot = true; paint(self) end)
@@ -1394,6 +1415,139 @@ function Widgets.ModeMenu(parent, onSelect, opts)
 	end
 	measure()
 	return bar
+end
+
+-- The side menu of a view's modes (ui-style §9.11, owner, 2026-11-30: the guild Bank only): a surface-1 panel at the left
+-- of the page, the full height the caller anchors, one row per mode with its icon and name; the open one has a pill of
+-- secondary-container and the filled icon, a mode with things waiting a red count badge. The same calls as a ModeMenu:
+-- :SetItems({ { id, text, icon, badge } }, activeId) (badge: a number; none or 0 shows nothing), :Select(id) (silent);
+-- `.active` the selected id, `.ids` the ids in order, `.buttons[i]` the rows in order. onSelect(id) after a click on
+-- another row. :SetNarrow(bool): icons only, the name in a tooltip, the badge on the icon's corner. The rows are
+-- SIDE_ROW high and SIDE_GAP apart; in a low panel the gaps shrink first, then the rows. opts: width (188).
+Widgets.SIDE_WIDTH, Widgets.SIDE_NARROW = 188, 56
+Widgets.SIDE_ROW, Widgets.SIDE_GAP, Widgets.SIDE_PAD = 40, 6, 8
+function Widgets.SideMenu(parent, onSelect, opts)
+	opts = opts or {}
+	local wide = opts.width or Widgets.SIDE_WIDTH
+	local menu = CreateFrame("Frame", nil, parent)
+	menu.parts = Theme.Panel(menu, { radius = "medium", fill = "surface-1", border = false })
+	menu.ids, menu.buttons, menu.count, menu.narrow = {}, {}, 0, false
+	menu:SetWidth(wide)
+
+	-- the height of a row and the gap between two, for the height the menu has (unknown: the full ones)
+	function menu:Metrics()
+		local n, h, pad = self.count, self:GetHeight() or 0, Widgets.SIDE_PAD
+		local row, gap = Widgets.SIDE_ROW, Widgets.SIDE_GAP
+		if h <= 0 or n < 1 then return row, gap end
+		local room = h - 2 * pad
+		if n > 1 then gap = max(0, min(gap, floor((room - n * row) / (n - 1)))) end
+		if n * row > room then row = max(1, floor(room / n)) end
+		return row, gap
+	end
+
+	local function paint(b)
+		local on = b.id == menu.active
+		local ink = on and "on-secondary-container" or "text-2"
+		b.active = on
+		b.pill:SetShown(on)
+		Assets.SetIcon(b.icon, b.iconName, on)
+		Theme.Tint(b.icon, ink)
+		Theme.Text(b.label, ink)
+		Widgets.SetStateColor(b.over, ink)
+	end
+
+	function menu:Layout()
+		local row, gap = self:Metrics()
+		local y = -Widgets.SIDE_PAD
+		for i = 1, self.count do
+			local b = self.buttons[i]
+			b:ClearAllPoints()
+			b:SetPoint("TOPLEFT", self, "TOPLEFT", Widgets.SIDE_PAD, y)
+			b:SetPoint("TOPRIGHT", self, "TOPRIGHT", -Widgets.SIDE_PAD, y)
+			b:SetHeight(row)
+			y = y - row - gap
+			b.icon:ClearAllPoints()
+			if self.narrow then b.icon:SetPoint("CENTER", b, "CENTER", 0, 0)
+			else b.icon:SetPoint("LEFT", b, "LEFT", 14, 0) end
+			b.label:SetShown(not self.narrow)
+			if b.badge then
+				b.badge:ClearAllPoints()
+				if self.narrow then b.badge:SetPoint("BOTTOMLEFT", b.icon, "TOPRIGHT", -8, -8)
+				else b.badge:SetPoint("RIGHT", b, "RIGHT", -10, 0) end
+				b.label:SetPoint("RIGHT", b, "RIGHT", b.badge:IsShown() and -50 or -8, 0)
+			else
+				b.label:SetPoint("RIGHT", b, "RIGHT", -8, 0)
+			end
+		end
+	end
+
+	local function newRow()
+		local b = CreateFrame("Button", nil, menu)
+		b.pill = Theme.Slice(b, "rr_fill_18", "secondary-container", "BACKGROUND")
+		b.pill:SetAllPoints(b)
+		b.over = Widgets.TrackState(b, Widgets.StateLayer(b, "text-2", { shape = 18, layer = "BORDER" }))
+		b.icon = newIcon(b, nil, 20, "text-2", "ARTWORK")
+		b.label = Theme.NewText(b, "label-large", "text-2")
+		b.label:SetPoint("LEFT", b, "LEFT", 46, 0)
+		b.label:SetJustifyH("LEFT")
+		if b.label.SetWordWrap then b.label:SetWordWrap(false) end
+		b:SetScript("OnClick", function(self)
+			if self.id == menu.active then return end
+			menu:Select(self.id)
+			if onSelect then onSelect(self.id) end
+		end)
+		-- the tooltip names a row that shows no name
+		if Widgets.Tooltip then
+			Widgets.Tooltip.Attach(b, function(self) return menu.narrow and self.text or nil end, "RIGHT")
+		end
+		return b
+	end
+
+	function menu:Select(id)
+		self.active = id
+		for i = 1, self.count do paint(self.buttons[i]) end
+	end
+
+	function menu:SetItems(items, active)
+		self.ids, self.count = {}, #items
+		for i, item in ipairs(items) do
+			local b = self.buttons[i]
+			if not b then
+				b = newRow()
+				self.buttons[i] = b
+			end
+			b.id, b.text, b.iconName = item.id, item.text, item.icon
+			self.ids[i] = item.id
+			b.label:SetText(item.text or "")
+			local n = item.badge or 0
+			if n > 0 then
+				local text = n > 99 and "99+" or tostring(n)
+				if b.badge then b.badge:SetBadge(text)
+				else
+					b.badge = Widgets.Badge(b, text)
+					b.badge:SetFrameLevel((b:GetFrameLevel() or 1) + 2)
+				end
+				b.badge:Show()
+			elseif b.badge then
+				b.badge:Hide()
+			end
+			b:Show()
+		end
+		for i = #items + 1, #self.buttons do self.buttons[i]:Hide() end
+		self:Select(active)
+		self:Layout()
+	end
+
+	function menu:SetNarrow(narrow)
+		narrow = narrow and true or false
+		if narrow == self.narrow then return end
+		self.narrow = narrow
+		self:SetWidth(narrow and Widgets.SIDE_NARROW or wide)
+		self:Layout()
+	end
+
+	menu:SetScript("OnSizeChanged", function(self) self:Layout() end)
+	return menu
 end
 
 -- A row of chips of which one is selected: the modes of a view, the tabs of the bank, a period. onSelect(id) after a

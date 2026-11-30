@@ -302,37 +302,54 @@ function Mode.TooltipLines(d)
 	return lines
 end
 
--- The three buttons of a row (cancel and the officer's moves), `width` wide, at its right end.
-local function addButtons(row, width)
+local BUTTON_TEXT = { cancel = "BANKREQ_CANCEL", approved = "BANKREQ_APPROVE", rejected = "BANKREQ_REJECT", fulfilled = "BANKREQ_FULFILL" }
+local BUTTON_GAP = 4
+
+-- The three buttons of a row (cancel and the officer's moves), each with the icon of its action, at the row's right end.
+local function addButtons(row)
 	row.buttons = {}
 	for n = 1, 3 do
-		local b = Widgets.Button(row, { style = "tonal", width = width, height = Widgets.HEIGHT.small, onClick = function(self)
-			local d = self:GetParent().data
-			if not (d and self.action) then return end
-			local ok, why = Mode.Act(d.id, self.action, Mode.noteText and Mode.noteText() or nil)
-			if not ok then print_(L["BANKREQ_ERR_ACT"]:format(tostring(why))) end
-			View:Redraw()
-		end })
+		local b = Widgets.Button(row, { style = "tonal", compact = true, icon = "check", height = Widgets.HEIGHT.small,
+			onClick = function(self)
+				local d = self:GetParent().data
+				if not (d and self.action) then return end
+				local ok, why = Mode.Act(d.id, self.action, Mode.noteText and Mode.noteText() or nil)
+				if not ok then print_(L["BANKREQ_ERR_ACT"]:format(tostring(why))) end
+				View:Redraw()
+			end })
 		b:SetFrameLevel((row:GetFrameLevel() or 1) + 2)
-		b:SetPoint("RIGHT", row, "RIGHT", -(4 + (3 - n) * (width + 4)), 0)
+		-- a button without its label names itself under the mouse
+		Widgets.Tooltip.Attach(b, function(self) return self.iconOnly and self:GetLabel() or nil end, "TOP")
 		row.buttons[n] = b
 	end
 end
 
-local BUTTON_TEXT = { cancel = "BANKREQ_CANCEL", approved = "BANKREQ_APPROVE", rejected = "BANKREQ_REJECT", fulfilled = "BANKREQ_FULFILL" }
-
-local function fillButtons(row, d)
+-- The buttons of a row's request, from the right; when their labels do not fit in the column (`room` wide), icons only.
+local function fillButtons(row, d, room)
 	local actions = {}
 	if d.canCancel then actions[#actions + 1] = "cancel" end
 	for _, m in ipairs(d.moves) do actions[#actions + 1] = m end
+	local need = 0
 	for n, b in ipairs(row.buttons) do
 		local action = actions[n]
 		b.action = action
 		if action then
+			b:SetIconName(ns.Assets.ActionIcon(BUTTON_TEXT[action]))
 			b:SetLabel(L[BUTTON_TEXT[action]])
+			need = need + b:LabelledWidth() + BUTTON_GAP
 			b:Show()
 		else
 			b:Hide()
+		end
+	end
+	local x = -BUTTON_GAP
+	for n = #row.buttons, 1, -1 do
+		local b = row.buttons[n]
+		if b.action then
+			b:SetIconOnly(need > room)
+			b:ClearAllPoints()
+			b:SetPoint("RIGHT", row, "RIGHT", x, 0)
+			x = x - b:GetWidth() - BUTTON_GAP
 		end
 	end
 end
@@ -401,14 +418,17 @@ local function inboxColumns()
 end
 
 -- A mode's table of requests: the buttons and the tooltip on each row, the one the Action Center opened selected.
-local function buildTable(f, columns, memory, sort, buttonWidth, top)
+local function buildTable(f, columns, memory, sort, top)
 	f.table = Widgets.DataTable(f, columns, { rowHeight = View.ROW_HEIGHT, pool = 12, maxPool = 60, memory = memory,
 		sort = sort, isSelected = function(d) return Mode.focus == d.id end,
 		rowSetup = function(row)
-			addButtons(row, buttonWidth)
+			addButtons(row)
 			Widgets.Tooltip.Attach(row, function(self) return Mode.TooltipLines(self.data) end, "RIGHT")
 		end,
-		rowUpdate = fillButtons })
+		rowUpdate = function(row, d)
+			local at = f.table and f.table.pos and f.table.pos[#columns]   -- the column of the buttons, the last one
+			fillButtons(row, d, at and at.w > 0 and at.w or columns[#columns].width)
+		end })
 	f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -top)
 	f.table:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
 	f.table:SetScript("OnHide", function() Mode.focus = nil end)
@@ -504,6 +524,23 @@ local function buildPicker(f)
 	f:HookScript("OnHide", function() closePicker(f) end)
 end
 
+-- The widths of the form's boxes (item, quantity, tip, reason), and the narrower ones for a card they do not fit in
+-- (a small window, with the Bank's menu beside the page): the reason then takes what is left.
+local FIELD_WIDTHS = { item = 200, amount = 70, gift = 64, reason = 170 }
+local NARROW_WIDTHS = { item = 150, amount = 60, gift = 56 }
+function Mode.FieldWidths(card, send, withdraw)
+	local full = FIELD_WIDTHS
+	local function used(w) return 16 + w.item + 10 + w.amount + 10 + (withdraw and w.gift + 10 or 0) + 10 + send + 16 end
+	if card <= 0 or used(full) + full.reason <= card then return full end
+	local w = NARROW_WIDTHS
+	return { item = w.item, amount = w.amount, gift = w.gift, reason = max(80, min(full.reason, floor(card - used(w)))) }
+end
+
+local function fitFields(f)
+	local w = Mode.FieldWidths(f.card:GetWidth() or 0, f.send:GetWidth() or 0, Mode.kind == "withdraw")
+	for key, width in pairs(w) do f[key]:SetWidth(width) end
+end
+
 -- The form is a card: the kind (chips) and its hint, the fields with their captions (the tip box for a withdrawal only),
 -- Send, and the line of the bank under the item box; under the card the two filter chips and the list.
 function mode.build(f)
@@ -579,7 +616,8 @@ function mode.build(f)
 	f.status = Widgets.Text(f, "Small", "text-2", "LEFT")
 	f.status:SetPoint("LEFT", f.closed, "RIGHT", 16, 0)
 	f.status:SetPoint("RIGHT", f, "RIGHT", -4, 0)
-	buildTable(f, requestColumns(), "bank.requests", { id = "date", desc = true }, 80, Mode.FORM_HEIGHT)
+	buildTable(f, requestColumns(), "bank.requests", { id = "date", desc = true }, Mode.FORM_HEIGHT)
+	f:SetScript("OnSizeChanged", function() fitFields(f) end)
 	Mode.noteText = function() return f.reason:GetText() end
 end
 
@@ -604,6 +642,7 @@ function mode.refresh(f)
 	f.giftLabel:SetShown(withdraw)
 	f.reason:ClearAllPoints()
 	f.reason:SetPoint("LEFT", withdraw and f.gift or f.amount, "RIGHT", 10, 0)
+	fitFields(f)
 	if f.picker:IsShown() then openPicker(f) end
 	updateBankLine(f)
 	f.mine:SetSelected(Mode.onlyMine)
@@ -666,7 +705,7 @@ function inbox.build(f)
 	f.explain:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -2)
 	f.explain:SetPoint("RIGHT", f, "RIGHT", -4, 0)
 	f.explain:SetText(L["BANKREQ_INBOX_EXPLAIN"])
-	buildTable(f, inboxColumns(), "bank.inbox", { id = "date" }, 76, Mode.INBOX_TOP)
+	buildTable(f, inboxColumns(), "bank.inbox", { id = "date" }, Mode.INBOX_TOP)
 	Mode.noteText = Mode.noteText or function() return "" end
 end
 
@@ -678,11 +717,12 @@ end
 
 local function isOfficer() return ns.Role ~= nil and ns.Role:IsOfficer() end
 View.AddMode("inbox", {
-	label = L["BANK_MODE_INBOX"], order = 22, build = inbox.build, refresh = inbox.refresh, search = true,
+	label = L["BANK_MODE_INBOX"], icon = "inbox", order = 22, build = inbox.build, refresh = inbox.refresh, search = true,
 	available = isOfficer,
+	badge = function() return ns.BankInbox and ns.BankInbox.PendingCount() or 0 end,
 })
 
-View.AddMode("requests", { label = L["BANK_MODE_REQUESTS"], order = 25, build = mode.build, refresh = mode.refresh, search = true })
+View.AddMode("requests", { label = L["BANK_MODE_REQUESTS"], icon = "assignment", order = 25, build = mode.build, refresh = mode.refresh, search = true })
 
 if ns.addon then
 	ns.addon.BankRequestsView = Mode

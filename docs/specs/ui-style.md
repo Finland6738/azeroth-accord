@@ -658,9 +658,9 @@ Non provato nel client vero.
   lo scarica in `tools/.cache/` (non versionata), ne controlla lo SHA-256 e disegna i glifi con peso 400, grado 0,
   dimensione ottica 24. Il font non si distribuisce.
 - **Atlante**: `Media/symbols.tga`, 1024 × 512 (dal 2026-11-30; era 512 × 512 e aveva 10 posti liberi), celle di 48 px,
-  21 per riga (210 posti): 121 glifi vuoti (dal 2026-11-29 anche quelli degli avvisi, §9.12; dal 2026-11-30 quelli di
-  pulsanti, schede, filtri, stati, card, del cercagruppi, l'insetto `bug_report` del feedback e la campana barrata `notifications_off` degli avvisi e i badge dei like, [SPEC-07](SPEC-07-reputation-social.md)), poi 68 pieni (le nove
-  destinazioni di §9.11, le icone delle schede, il cuore, il punto, i tre ruoli e le icone delle pagine di Gruppi). Il testo di Apache 2.0 è in
+  21 per riga (210 posti): 126 glifi vuoti (dal 2026-11-29 anche quelli degli avvisi, §9.12; dal 2026-11-30 quelli di
+  pulsanti, schede, filtri, stati, card, del cercagruppi, l'insetto `bug_report` del feedback e la campana barrata `notifications_off` degli avvisi e i badge dei like, [SPEC-07](SPEC-07-reputation-social.md), e dal menu laterale della Banca `inbox`, `assignment` e `receipt_long`, e `cancel` dei pulsanti delle richieste), poi 72 pieni (le nove
+  destinazioni di §9.11, le icone delle schede, il cuore, il punto, i tre ruoli, le icone delle pagine di Gruppi e quelle del menu della Banca). Il testo di Apache 2.0 è in
   `Media/symbols-LICENSE.txt`.
 - **Ricerca, filtri e Stacca** (2026-11-30): la casella di ricerca ha la lente `search` a sinistra e, quando c'è
   testo, la croce che la svuota (`opts.search` di `Widgets.EditBox`); i filtri a chip hanno la loro icona (`sensors`
@@ -699,7 +699,10 @@ Non provato nel client vero.
   `share`, apri il gioco o un altro addon e *Stacca* `open_in_new`, e così via. Annulla, Chiudi, Avanti e Conferma non
   ne hanno; la lista della spesa ha le icone del carrello (proprietario, 2026-11-30): aggiungere `add_shopping_cart`
   (anche *Aggiungi alla lista* in una riga delle ricette), togliere `remove_shopping_cart`, svuotare
-  `shopping_cart_off`; un pulsante in una riga stretta di un elenco resta di solo testo. Un pulsante con icona e larghezza fissa
+  `shopping_cart_off`; un pulsante in una riga stretta di un elenco resta di solo testo, **tranne** quelli delle richieste
+  alla banca (proprietario, 2026-11-30): *Approva* `check`, *Rifiuta* `close`, *Consegnata* `done_all`, *Annulla*
+  `cancel`, in un pulsante compatto (icona 16); quando le etichette non stanno nella colonna restano le sole icone, con
+  il nome nel tooltip. Un pulsante con icona e larghezza fissa
   si allarga se il contenuto non ci sta.
 - **Icone dei gruppi** (proprietario, 2026-11-30): `group` la destinazione Gruppi sulla barra (proprietario, 2026-11-30: `group_eye` era uguale a quella del cercagruppi), `group_eye` il cercagruppi (avvisi e *Trova un gruppo*), `group_add` pubblica un
   gruppo, `group` un gruppo in elenco (vuota) e un gruppo **pieno** (piena), `group_remove` chiudere un gruppo e un
@@ -743,7 +746,7 @@ Non provato nel client vero.
 
 - **Livello 1, le viste**: una **barra di navigazione verticale** a sinistra (la *navigation rail* di M3), icone di 24 su elementi alti 56 **con il nome sotto l'icona** (proprietario, 2026-11-30: sostituisce "solo icone"; *Impostazioni → Aspetto → Nomi nella barra laterale*, acceso di default, lo toglie, e allora il nome è nel tooltip). La destinazione attiva ha l'icona piena nel colore `accent-text` (quello della scheda attiva) e **nessuno sfondo**; uno sfondo compare solo sotto il mouse, su qualsiasi voce, e sparisce quando il mouse esce (proprietario, 2026-11-27: sostituisce l'indicatore a pillola di M3). Le voci hanno i badge di M3. La barra contiene tutte le viste, quindi non c'è più "Altro".
 - **Livello 2, le pagine di una vista**: **una sola** riga di schede in cima al contenuto, uguale in tutte le viste (schede primarie di §9.6), con il **nome della vista** a sinistra della riga, così si sa sempre dove si è. Una vista con una sola pagina mostra solo il nome. Ogni scheda ha la sua **icona** (proprietario, 2026-11-30; `Shell.PAGE_ICONS`, le stesse degli avvisi dove il modulo ne ha una), piena sulla pagina aperta; quando la riga non basta si toglie prima lo spazio tra le schede, poi **le icone**, e solo allora le ultime schede vanno dietro *Altro*.
-- **Nessun terzo livello di navigazione.** Le sotto-categorie diventano **filtri** (chip nella barra degli strumenti) o un **menu** "Categoria". Il selettore segmentato serve solo per **scelte**, non per navigare.
+- **Nessun terzo livello di navigazione.** Le sotto-categorie diventano **filtri** (chip nella barra degli strumenti) o un **menu** "Categoria". Il selettore segmentato serve solo per **scelte**, non per navigare. **Eccezione** (proprietario, 2026-11-30): la **Banca** di gilda ha le sue modalità in un **menu laterale** a sinistra della pagina (sotto).
 - Vale nella finestra di Accord e nel pannello dentro la finestra della gilda.
 
 **La mappa delle destinazioni** (proprietario, 2026-11-27). Le 15 viste di oggi e quelle delle milestone future stanno in **8 icone** più le Impostazioni; i nomi delle icone sono quelli di Material Symbols (tranne `dragon`) e si confermano nel passo delle icone (M13.6). Il proprietario ha aggiunto la **nona**, *Personale*, il 2026-11-28 (M19, [SPEC-23 §2](SPEC-23-personal.md#2-la-destinazione-e-le-sue-pagine)):
@@ -755,7 +758,7 @@ Non provato nel client vero.
 | 3 | **Raid** (`dragon`, nostro disegno, §9.10; proprietario, 2026-11-30, prima `swords`) | Season; Eventi; Raid e loot (FDCP); Disponibilità |
 | 4 | **Gruppi** (`group`, proprietario, 2026-11-30; prima `group_eye`, e prima ancora `group_add`) | Cercagruppi (M18 sostituisce quello di M9); Quest (M16, [SPEC-20 §2.3](SPEC-20-guild-quests.md#23-la-vista)); Raduni |
 | 5 | **Professioni** (`construction`) | Ricette e "chi crea"; Ordini; Lista della spesa; Livellamento (M17, [SPEC-21 §2.3](SPEC-21-professions-assistant.md#23-la-vista)) |
-| 6 | **Economia** (`account_balance`) | Banca (le sue modalità in un menu "Mostra", non in schede); Mercato (compro/vendo, desideri, domanda); Obiettivi di gilda |
+| 6 | **Economia** (`account_balance`) | Banca (le sue modalità in un menu laterale dal 2026-11-30, prima in un menu "Mostra"; non in schede); Mercato (compro/vendo, desideri, domanda); Obiettivi di gilda |
 | 7 | **Community** (`celebration`) | Manuale; Sondaggi e kudos (M14); build di gilda, storia della gilda, bingo, quiz, Secret Santa, avvistamenti (M15, [SPEC-19 §2.4](SPEC-19-community.md#24-le-viste)) |
 | 8 | **Personale** (`person`, proprietario, 2026-11-28; icona e posto proposti, [SPEC-10](SPEC-10-risks-open-questions.md) Q105) | I miei personaggi (M19.2); Cerca (M19.3); Tempi (M19.4); Progressi (M19.5): tutti i personaggi dell'account WoW, solo su questo computer |
 | 9 | **Ufficiali** (`shield_person`), solo per chi può | Strumenti degli ufficiali; Reclutamento e prove; coda delle azioni manuali |
@@ -793,11 +796,22 @@ una vista con pagine proprie le dà alla shell (`pages`, `showPage`, `page`, `pa
   Reputazione, gli Ordini il Mercato e la Lista della spesa la vista Professioni: ora sono viste a sé. Gli Avvisi restano
   una pagina di Home (la mappa non li nomina; stanno con il Centro azioni da M9.3). La pagina *Impostazioni* si chiama
   **Generali**, per non ripetere il nome della destinazione.
-- **Nessun terzo livello**: i modi di Banca, Reputazione e Mercato sono un menu **Mostra** (`Widgets.ModeMenu`, una
+- **Nessun terzo livello**: i modi di Reputazione e Mercato (e fino al 2026-11-30 quelli della Banca) sono un menu **Mostra** (`Widgets.ModeMenu`, una
   `Widgets.Select` con la sua etichetta, con le stesse chiamate di `Widgets.ChipRow`). Restano chip i filtri veri (le
   schede della banca del gioco, Per me / I miei / Tutti degli Ordini, i temi dei Mentori, le tre liste delle Prove). Restano
   segmentati le scelte (Gilda / Le mie della Disponibilità, la fonte della Season, le durate). La finestra delle
   impostazioni del gioco, che non ha la riga della shell, tiene il suo selettore di pagine.
+- **Menu laterale della Banca** (proprietario, 2026-11-30, su un mockup con dati inventati; `Widgets.SideMenu`, con le
+  stesse chiamate di `Widgets.ModeMenu`): al posto del menu *Mostra*, a sinistra della pagina un pannello `surface-1` di
+  raggio 12, largo **188** e alto quanto la pagina, con le modalità in righe alte **40**, a 6 l'una dall'altra, icona 20
+  e nome: *Schede* `grid_view`, *Oggetti* `inventory_2`, *In arrivo* `inbox` (solo ufficiali), *Richieste*
+  `assignment`, *Registro* `receipt_long`, *Donazioni* `volunteer_activism`, *Denaro* `paid`. La modalità aperta ha una
+  pillola `secondary-container` e l'icona piena; quante cose aspettano è un badge `err` sulla sua riga (*In arrivo*). La
+  card della modalità sta accanto, a 12. Nel **pannello dentro la finestra della gilda** e in una pagina **più stretta
+  di 700** il menu è largo **56** e mostra solo le icone, con il nome nel tooltip e il badge sull'angolo dell'icona. In
+  una pagina bassa si stringono prima gli spazi e poi le righe: le sette modalità stanno nella finestra minima
+  (720 × 460). Nella card stretta il modulo delle richieste accorcia le sue caselle. Vale **solo per la Banca**: Mercato
+  e Reputazione tengono il menu *Mostra* finché il proprietario non chiede altro.
 - **Una sola pagina**: la riga mostra solo il nome della destinazione (Community, Economia con la sola Banca).
 - **Ultima pagina**: `char.ui.lastView` è un id di vista o `vista:pagina` (`officers:queue`, `settings:info`); gli id di
   prima di M13.7 restano validi (`events` apre Raid → Eventi). `/accord <vista>` funziona come prima.

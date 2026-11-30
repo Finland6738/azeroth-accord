@@ -282,6 +282,10 @@ describe("the inbox mode", function()
 		contains(said(rows[1].cells.detail), "Looks delivered: Bob - Linen Cloth x20, 1 h ago")
 		eq(rows[1].buttons[1]:GetLabel(), "Reject"); eq(rows[1].buttons[2]:GetLabel(), "Fulfilled")
 		eq(rows[2].buttons[1]:GetLabel(), "Approve")
+		local function cell(b) return { b.icon._texCoord[1], b.icon._texCoord[3] } end
+		local function icon(name) local l, _, top = A().Assets.IconCoords(name) return { l, top } end
+		deepEq(cell(rows[1].buttons[1]), icon("cross")); deepEq(cell(rows[1].buttons[2]), icon("done_all"))
+		deepEq(cell(rows[2].buttons[1]), icon("check"))
 		rows[1].buttons[2]:Click()
 		eq(S():Get("bankreq", BOB .. ":2").status, "fulfilled")
 		eq(#shown(f.table.rows), 1)
@@ -444,5 +448,22 @@ describe("the proposal: a deposit of gold that looks like the payment of a tip",
 		local found = false
 		for _, line in ipairs(lines) do if type(line) == "table" and line.text:find("Looks paid", 1, true) then found = true end end
 		truthy(found)
+	end)
+end)
+
+describe("the Inbox in the Bank's menu", function()
+	before_boot(function() guild(1) names() end)
+
+	it("carries the count of the waiting requests as a red badge on its row; the other rows have none", function()
+		A().Role:Refresh(); three()
+		Mock.Slash("/accord bank")
+		Mock.Advance(1)
+		local menu = V().frame.menu
+		deepEq(menu.ids, { "tabs", "items", "inbox", "requests", "log", "donations", "money" })
+		local row = menu.buttons[3]
+		eq(row.iconName, "inbox")
+		truthy(row.badge:IsShown()); eq(row.badge.label:GetText(), tostring(Inbox().PendingCount()))
+		eq(row.badge.tone, "err")
+		isNil(menu.buttons[4].badge)
 	end)
 end)

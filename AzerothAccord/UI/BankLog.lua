@@ -120,7 +120,7 @@ local logMode = listMode({
 	rows = function() return Mode.LogRows({ search = View.search }) end,
 	empty = function() return View.search ~= "" and L["BANK_NO_MATCH"] or L["BANKLOG_EMPTY"] end,
 })
-View.AddMode("log", { label = L["BANK_MODE_LOG"], order = 30, build = logMode.build, refresh = logMode.refresh, search = true })
+View.AddMode("log", { label = L["BANK_MODE_LOG"], icon = "receipt_long", order = 30, build = logMode.build, refresh = logMode.refresh, search = true })
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Donations
@@ -175,7 +175,7 @@ local donationMode = listMode({
 	empty = function() return L["BANKLOG_NO_DONATIONS"] end,
 })
 View.AddMode("donations", {
-	label = L["BANK_MODE_DONATIONS"], order = 40, build = donationMode.build, refresh = donationMode.refresh,
+	label = L["BANK_MODE_DONATIONS"], icon = "volunteer_activism", order = 40, build = donationMode.build, refresh = donationMode.refresh,
 	available = function() return ns.BankLog ~= nil and ns.BankLog.DonationsVisible() end,
 })
 
@@ -281,7 +281,7 @@ local moneyMode = listMode({
 	empty = function() return L["BANKLOG_NO_MONEY"] end,
 })
 
-View.AddMode("money", { label = L["BANK_MODE_MONEY"], order = 50, build = moneyMode.build, refresh = moneyMode.refresh })
+View.AddMode("money", { label = L["BANK_MODE_MONEY"], icon = "paid", order = 50, build = moneyMode.build, refresh = moneyMode.refresh })
 
 if ns.addon then
 	ns.addon.BankLogView = Mode

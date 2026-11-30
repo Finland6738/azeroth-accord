@@ -244,6 +244,34 @@ describe("the view", function()
 		eq(#shown(V().modes.tabs.frame.bar.buttons), 3)
 	end)
 
+	it("has its modes in a menu at the left, each with its icon, and the card beside it", function()
+		open()
+		local f = V().frame
+		deepEq(f.menu.ids, { "tabs", "items", "requests", "log", "donations", "money" })
+		local icons = {}
+		for i = 1, f.menu.count do icons[i] = f.menu.buttons[i].iconName end
+		deepEq(icons, { "grid_view", "inventory_2", "assignment", "receipt_long", "volunteer_activism", "paid" })
+		eq(f.menu.active, "tabs"); eq(f.menu:GetWidth(), 188)
+		f.menu.buttons[2]:Click()
+		eq(V().mode, "items"); eq(f.menu.active, "items")
+		V():SetMode("log")
+		eq(f.menu.active, "log")
+		local _, rel, at = f.card:GetPoint(1)
+		eq(rel, f.menu); eq(at, "TOPRIGHT")
+	end)
+
+	it("shows the menu as icons only in a narrow page and in the guild window", function()
+		open()
+		local f = V().frame
+		f:SetWidth(608); V():Layout()
+		eq(f.menu:GetWidth(), 56)
+		f:SetWidth(1200); V():Layout()
+		eq(f.menu:GetWidth(), 188)
+		AzerothAccord.Shell.content.mode = "tab"
+		V():Redraw()
+		eq(f.menu:GetWidth(), 56)
+	end)
+
 	it("an officer sees the restricted tabs too", function()
 		Mock.guild.Set{ name = "Accord", myRank = 1, members = { { name = "Bob", rank = 3, guid = BOB } } }
 		A().Role:Refresh()

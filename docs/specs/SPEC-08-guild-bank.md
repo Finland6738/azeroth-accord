@@ -54,7 +54,7 @@ Non esiste una lettura a distanza: la vista è fresca quanto l'ultima visita di 
 
 ## 7. Vista Bank (`UI/Bank.lua`, M5.3)
 
-- Modalità con un pulsante ciascuna (le prossime tappe ne aggiungono con `View.AddMode`): **Tabs** e **Items**. `/accord bank` apre la vista.
+- Modalità in un **menu laterale** a sinistra della pagina, con icona e nome (proprietario, 2026-11-30, [ui-style §9.11](ui-style.md#911-navigazione-due-livelli-proprietario-2026-11-27); le prossime tappe ne aggiungono con `View.AddMode`): **Tabs** e **Items**. `/accord bank` apre la vista.
 - **Tabs**: un pulsante per scheda (solo quelle che il grado può vedere, §6), il denaro della gilda con la sua età, l'età della scheda e chi l'ha letta ("seen 2 h ago by Bob", BANK-03) e la scheda come nel gioco: 14 colonne da 7 caselle (la casella *n* sta nella colonna ⌈*n*/7⌉), con icona, quantità e il tooltip dell'oggetto al passaggio del mouse (l'oggetto è `item:<id>` più incanto, gemme e suffisso della variante).
 - **Items**: una riga per oggetto su tutte le schede visibili, con il totale e le schede in cui sta ("Consumables x20, Cloth x40"); la casella di ricerca del pannello filtra per nome, numero dell'oggetto o nome della scheda (una ricerca scritta in *Tabs* porta all'elenco). Il nome di un oggetto che il client non ha ancora caricato si chiede una volta (`C_Item.RequestLoadItemDataByID`) e la riga si completa a `GET_ITEM_INFO_RECEIVED`; finché manca la riga dice "item N (loading...)" ed è in fondo.
 - Senza dati la vista dice che il gioco mostra la banca solo alla cassaforte e che le schede che il grado non vede restano nascoste (Q4).

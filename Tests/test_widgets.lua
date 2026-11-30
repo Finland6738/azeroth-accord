@@ -100,6 +100,11 @@ local function builders()
 			r:SetItems({ { id = "a", text = "QZ1" }, { id = "b", text = "QZ2" } }, "a")
 			return r
 		end },
+		{ "SideMenu", true, function(p)
+			local m = Widgets().SideMenu(p)
+			m:SetItems({ { id = "a", text = "QZ1", icon = "inbox" }, { id = "b", text = "QZ2", icon = "paid" } }, "a")
+			return m
+		end },
 		{ "Card", false, function(p) return Widgets().Card(p, { hover = true, shadow = true }) end },
 		{ "Badge", true, function(p) return Widgets().Badge(p, "QZ1", "ok") end },
 		{ "Tabs", true, function(p)
@@ -153,7 +158,7 @@ describe("the kit", function()
 		isNil(AzerothAccord.Skin, "UI/Skin.lua is gone")
 		for _, name in ipairs({ "Button", "Card", "Badge", "Tabs", "Segmented", "Chip", "TitleBar", "Dialog", "EditBox",
 			"ChoiceList", "Switch", "Slider", "Select", "Snackbar", "Skeleton", "ClassMark", "PaintClassMark", "ThinBar",
-			"DataTable", "Text", "RowHover", "PaintName", "ChipRow", "ModeMenu" }) do
+			"DataTable", "Text", "RowHover", "PaintName", "ChipRow", "ModeMenu", "SideMenu" }) do
 			eq(type(Widgets()[name]), "function", name)
 		end
 		eq(type(Widgets().Tooltip.Show), "function")
@@ -591,6 +596,65 @@ describe("filter chip (ui-style §9.6)", function()
 		eq(x(b), 50 + 8); eq(row.width, 50 + 8 + 68)
 		row:SetItems({ { id = "z", text = "QZ3" } }, "z")
 		falsy(b:IsShown()); eq(row.width, 68)
+	end)
+
+	it("a side menu lists the modes with icon and name, the open one in a pill, with the calls of a Show menu", function()
+		local picked = {}
+		local menu = Widgets().SideMenu(CreateFrame("Frame"), function(id) picked[#picked + 1] = id end)
+		eq(menu:GetWidth(), 188)
+		menu:SetItems({ { id = "a", text = "QZ1", icon = "grid_view" }, { id = "b", text = "QZ2", icon = "inbox", badge = 2 } }, "a")
+		deepEq(menu.ids, { "a", "b" }); eq(menu.active, "a")
+		local a, b = menu.buttons[1], menu.buttons[2]
+		eq(a:GetHeight(), 40)
+		truthy(a.pill:IsShown()); falsy(b.pill:IsShown())
+		inks(a.label, "on-secondary-container"); inks(b.label, "text-2")
+		local l, _, t = AzerothAccord.Assets.IconCoords("grid_view", true)
+		near(a.icon._texCoord[1], l, 1e-6, "the open mode's icon is filled"); near(a.icon._texCoord[3], t, 1e-6)
+		isNil(a.badge); truthy(b.badge:IsShown()); eq(b.badge.label:GetText(), "2")
+		isNil(picked[1], "SetItems chooses without calling back")
+		b:Click(); b:Click()
+		deepEq(picked, { "b" }); eq(menu.active, "b")
+		menu:Select("a")
+		eq(menu.active, "a"); eq(#picked, 1, "Select from the view is silent")
+		menu:SetItems({ { id = "b", text = "QZ2", icon = "inbox", badge = 0 } }, "b")
+		falsy(b:IsShown()); falsy(menu.buttons[1].badge and menu.buttons[1].badge:IsShown())
+	end)
+
+	it("a narrow side menu shows icons only, with the name in a tooltip, and fits a low page", function()
+		local menu = Widgets().SideMenu(CreateFrame("Frame"))
+		local items = {}
+		for i = 1, 7 do items[i] = { id = i, text = "QZ" .. i, icon = "paid" } end
+		menu:SetItems(items, 1)
+		menu:SetNarrow(true)
+		eq(menu:GetWidth(), 56)
+		falsy(menu.buttons[1].label:IsShown())
+		Mock.RunScript(menu.buttons[2], "OnEnter")
+		eq(Widgets().Tooltip.Owner(), menu.buttons[2])
+		Mock.RunScript(menu.buttons[2], "OnLeave")
+		menu:SetNarrow(false)
+		truthy(menu.buttons[1].label:IsShown())
+		Mock.RunScript(menu.buttons[2], "OnEnter")
+		ne(Widgets().Tooltip.Owner(), menu.buttons[2], "a row with its name needs no tooltip")
+		-- full: 40 high, 6 apart; the minimum window's page (328): the gaps shrink; the demo strip too (284): the rows
+		for _, case in ipairs({ { 500, 40, 6 }, { 328, 40, 5 }, { 284, 38, 0 } }) do
+			menu:SetHeight(case[1])
+			local row, gap = menu:Metrics()
+			eq(row, case[2], "row at " .. case[1]); eq(gap, case[3], "gap at " .. case[1])
+			truthy(2 * 8 + 7 * row + 6 * gap <= case[1], "fits in " .. case[1])
+		end
+	end)
+
+	it("a compact button of a row has a small icon and can show it alone", function()
+		local b = Widgets().Button(CreateFrame("Frame"), { text = "QZ1", icon = "check", compact = true, height = 32 })
+		eq(b.icon:GetWidth(), 16)
+		local wide = b:GetWidth()
+		eq(wide, b:LabelledWidth())
+		b:SetIconOnly(true)
+		eq(b:GetWidth(), 32); falsy(b.label:IsShown()); eq(b:GetLabel(), "QZ1")
+		b:SetIconOnly(false)
+		eq(b:GetWidth(), wide); truthy(b.label:IsShown())
+		b:SetIconName("cancel")
+		near(b.icon._texCoord[1], (AzerothAccord.Assets.IconCoords("cancel")), 1e-6)
 	end)
 
 	it("a Show menu holds the modes of a view in one menu (M13.7: no third row), with the calls of a chip row", function()

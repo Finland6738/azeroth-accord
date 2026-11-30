@@ -1,7 +1,13 @@
 """Every case of the interface as a design preview, part 2: Reputation (likes, social index, group map, someone new), the guild
 bank, Settings, Info and diagnostics, the standalone window and the Italian interface, in the new look. Registered after the scenes
 of part 1 (tools/mockup_scenes.py). The data is invented; every text is read from the addon's locale tables."""
+import base64
 import math
+import os
+import struct
+import zlib
+
+import make_icons
 
 from mockup_lib import *  # noqa: F401,F403
 import mockup_lib as lib
@@ -127,16 +133,68 @@ ITEMS = [("Linen Cloth", 1), ("Wool Cloth", 1), ("Silk Cloth", 2), ("Mageweave C
          ("Major Mana Potion", 3), ("Elixir of the Mongoose", 3), ("Flask of the Titans", 4), ("Black Lotus", 4), ("Arcane Crystal", 3), ("Righteous Orb", 3), ("Large Brilliant Shard", 3)]
 
 
-def bank_modes(on, badge_n=None, officer=True):
-    labels = [T("BANK_MODE_TABS"), T("BANK_MODE_ITEMS"), T("BANK_MODE_LOG"), T("BANK_MODE_DONATIONS"), T("BANK_MODE_MONEY"),
-              T("BANK_MODE_REQUESTS")] + ([T("BANK_MODE_INBOX") + (f" ({badge_n})" if badge_n else "")] if officer else [])
-    return mode_bar(labels, on)
+# the modes of the Bank in the order of the menu: (id, text key, icon of the atlas)
+BANK_MODES = [("tabs", "BANK_MODE_TABS", "grid_view"), ("items", "BANK_MODE_ITEMS", "inventory_2"), ("inbox", "BANK_MODE_INBOX", "inbox"),
+              ("requests", "BANK_MODE_REQUESTS", "assignment"), ("log", "BANK_MODE_LOG", "receipt_long"),
+              ("donations", "BANK_MODE_DONATIONS", "volunteer_activism"), ("money", "BANK_MODE_MONEY", "paid")]
+
+
+def symbol(glyph, filled=False, size=20):
+    """An icon of the addon's own atlas (Media/symbols.tga) in the colour of the text around it. Standard library only:
+    tools/check_docs.py builds the scenes without Pillow."""
+    index = len(make_icons.GLYPHS) + make_icons.FILLED.index(glyph) if filled else make_icons.GLYPHS.index(glyph)
+    col, row, cell = index % make_icons.PER_ROW, index // make_icons.PER_ROW, make_icons.CELL
+    with open(os.path.join(make_icons.MEDIA, make_icons.ATLAS_NAME), "rb") as f:
+        data = f.read()
+    # an uncompressed 32-bit TGA: an 18-byte header, then BGRA rows, from the bottom unless bit 5 of the descriptor is set
+    width, height, top_down = struct.unpack_from("<H", data, 12)[0], struct.unpack_from("<H", data, 14)[0], data[17] & 0x20
+    lines = b""
+    for y in range(row * cell, (row + 1) * cell):
+        at = 18 + data[0] + ((y if top_down else height - 1 - y) * width + col * cell) * 4
+        px = bytearray(data[at:at + cell * 4])
+        px[0::4], px[2::4] = px[2::4], px[0::4]
+        lines += b"\0" + bytes(px)
+
+    def chunk(kind, body):
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+
+    png = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", cell, cell, 8, 6, 0, 0, 0))
+           + chunk(b"IDAT", zlib.compress(lines)) + chunk(b"IEND", b""))
+    url = "data:image/png;base64," + base64.b64encode(png).decode("ascii")
+    mask = f"url({url}) center/contain no-repeat"
+    return f'<span style="flex:none;display:inline-block;width:{size}px;height:{size}px;background:currentColor;-webkit-mask:{mask};mask:{mask}"></span>'
+
+
+# the icons of a request row's buttons (Assets.ACTIONS)
+REQ_ICONS = {"BANKREQ_CANCEL": "cancel", "BANKREQ_APPROVE": "check", "BANKREQ_REJECT": "close", "BANKREQ_FULFILL": "done_all"}
+
+
+def req_button(key):
+    return (f'<span class="btn tonal sm" style="padding:0 8px;gap:4px;display:inline-flex;align-items:center;vertical-align:middle">'
+            f'{symbol(REQ_ICONS[key], size=16)}{esc(T(key))}</span>')
+
+
+def bank_menu(on, badge_n=None, officer=True):
+    """The side menu of the Bank's modes (Widgets.SideMenu, ui-style §9.11): 188 wide, rows of 40, the open one in a pill."""
+    rows = ""
+    for mode, key, icon in BANK_MODES:
+        if mode == "inbox" and not officer:
+            continue
+        sel = mode == on
+        paint = "background:var(--secondary-container);color:var(--on-secondary-container)" if sel else "color:var(--text-2)"
+        count = (f'<span style="margin-left:auto;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--err);color:var(--on-error);'
+                 f'font:500 11px/16px var(--body);text-align:center">{badge_n}</span>') if mode == "inbox" and badge_n else ""
+        rows += (f'<div style="display:flex;align-items:center;gap:12px;height:40px;margin-bottom:6px;padding:0 10px 0 14px;border-radius:20px;'
+                 f'font:500 14px/1 var(--body);{paint}">{symbol(icon, sel)}<span>{esc(T(key))}</span>{count}</div>')
+    return f'<div class="card" style="position:absolute;left:0;top:0;bottom:0;width:188px;padding:8px;box-sizing:border-box">{rows}</div>'
 
 
 def bank_frame(on, inner, badge_n=None, **kw):
-    # every mode sits in one card under the chips
-    body = f'<div class="card" style="position:absolute;left:0;right:0;top:44px;bottom:0;padding:14px;overflow:hidden">{inner}</div>'
-    return full("bank", f'<div class="rel">{bank_modes(on, badge_n)}{body}</div>', badge=badge_n, **kw)
+    # every mode sits in one card beside the menu
+    body = f'<div class="card" style="position:absolute;left:200px;right:0;top:0;bottom:0;padding:14px;overflow:hidden">{inner}</div>'
+    # the standalone window: inside the guild window the menu shows its icons only
+    wide = "<style>.win { left: 20px; top: 20px; width: 1160px; height: 680px; }</style>"   # the window is 1380 wide by default
+    return wide + standalone("bank", f'<div class="rel">{bank_menu(on, badge_n)}{body}</div>', badge=badge_n, **kw)
 
 
 QUALITY_COLOR = {1: "#ffffff", 2: "#1eff00", 3: "#4a9bff", 4: "#c46bff"}
@@ -166,7 +224,7 @@ def bank_tabs_body(tabs_lang=None):
 
 @scene("bank-tabs", "Bank, Tabs: the tab as the game draws it (14 x 7 slots), the guild money, and who read it and when")
 def s_bank_tabs():
-    return bank_frame(0, bank_tabs_body(), badge_n=3)
+    return bank_frame("tabs", bank_tabs_body(), badge_n=3)
 
 
 @scene("bank-items-accord", "Bank, Items in the Accord theme: every item once with its total and where it is", theme="accord")
@@ -187,7 +245,7 @@ def bank_items_body():
 
 @scene("bank-items", "Bank, Items: every item once with its total and where it is; the search box filters by name or tab")
 def s_bank_items():
-    return bank_frame(1, bank_items_body(), badge_n=3, search_text="")
+    return bank_frame("items", bank_items_body(), badge_n=3, search_text="")
 
 
 LOG = [("Brynn", "MAGE", "deposit", "Greater Healing Potion", 20, 1, "12 min"), ("Fenwick", "ROGUE", "withdraw", "Thorium Bar", 15, 2, "40 min"),
@@ -207,7 +265,7 @@ def s_bank_log():
         rows += (f'<tr><td style="width:80px" class="muted mono small">{esc(when)}</td><td style="width:140px" class="muted">{esc(tabname)}</td>'
                  f'<td style="width:160px">{badge(c)}{name(n, c)}</td><td style="width:130px" class="{KIND_COLOR[kind]}">{esc(T("BANKLOG_KIND_" + kind.upper()))}</td><td>{what}</td></tr>')
     body = f'<div style="position:relative"><table class="tbl"><tbody>{rows}</tbody></table>{scrollbar(0, 150)}</div>'
-    return bank_frame(2, body, badge_n=3, search_text="")
+    return bank_frame("log", body, badge_n=3, search_text="")
 
 
 @scene("bank-donations", "Bank, Donations: deposits per player over 30 days, 365 days or all time, by gold or by items")
@@ -223,7 +281,7 @@ def s_bank_donations():
     bar = tools(chip(T("BANKLOG_D30"), "sel", True), chip(T("BANKLOG_D365"), "", True), chip(T("BANKLOG_ALL"), "", True))
     head = (f'<table class="tbl"><thead><tr><th style="width:46px">#</th><th style="width:170px">{esc(T("BANKLOG_COL_WHO"))}</th><th style="width:200px" class="sorted">{esc(T("BANKLOG_COL_GOLD"))}</th>'
             f'<th style="width:230px">{esc(T("BANKLOG_COL_DEPOSITS"))}</th><th></th></tr></thead></table>')
-    return bank_frame(3, f'{bar}{head}<table class="tbl"><tbody>{rows}</tbody></table>', badge_n=3)
+    return bank_frame("donations", f'{bar}{head}<table class="tbl"><tbody>{rows}</tbody></table>', badge_n=3)
 
 
 @scene("bank-money", "Bank, Money: the guild's money over the last 30 days, from the money records that reached this client")
@@ -235,7 +293,7 @@ def s_bank_money():
              f'<div style="display:flex;align-items:flex-end;height:310px;padding:8px 8px 0;margin-top:8px;background:var(--surface-2);border-radius:12px;box-shadow:inset 0 -1px 0 var(--border)">{bars}</div>'
              f'<div style="display:flex;justify-content:space-between;margin-top:10px" class="small"><span class="muted">{esc(T("BANKLOG_LOW", ""))}{coins(lo)}</span><span class="muted">{esc(T("BANKLOG_HIGH", ""))}{coins(hi)}</span></div>')
     body = f'{tools(chip("30", "sel", True), chip("90", "", True))}{card(inner, "width:716px;padding:20px 24px")}'
-    return bank_frame(4, body, badge_n=3)
+    return bank_frame("money", body, badge_n=3)
 
 
 # the tips of the requests, in copper, by requester (a withdrawal of an item only)
@@ -266,11 +324,11 @@ def req_rows(officer, me="Fenwick"):
     for n, c, kind, what, st, note, when in (REQS_IT if lib.LANG[0] == "itIT" else REQS):
         acts = ""
         if st == "open" and n == me and not officer:
-            acts = btn(T("BANKREQ_CANCEL"), small=True)
+            acts = req_button("BANKREQ_CANCEL")
         if officer and st == "open":
-            acts = btn(T("BANKREQ_APPROVE"), small=True) + " " + btn(T("BANKREQ_REJECT"), small=True)
+            acts = req_button("BANKREQ_APPROVE") + " " + req_button("BANKREQ_REJECT")
         if officer and st == "approved":
-            acts = btn(T("BANKREQ_FULFILL"), small=True)
+            acts = req_button("BANKREQ_FULFILL")
         nt = f'<span class="muted small"> - {esc(T("BANKREQ_NOTE", note))}</span>' if note else ""
         if n in GIFTS:
             nt = f'<span class="muted small"> - {esc(T("BANKREQ_GIFT_SHORT", money(GIFTS[n])))}</span>' + nt
@@ -298,21 +356,22 @@ def requests_body(officer=False, fields=(("Thorium Bar", 168), ("20", 56), ("2",
 
 @scene("bank-requests", "Bank, Requests: ask for an item or gold, or offer one; the guild sees it, officers decide")
 def s_bank_requests():
-    return bank_frame(5, requests_body(), badge_n=3)
+    return bank_frame("requests", requests_body(), badge_n=3)
 
 
 @scene("bank-requests-aurora", "Bank, Requests in the light theme Aurora, with the buttons officers see", theme="aurora")
 def s_bank_requests_aurora():
-    return bank_frame(5, requests_body(True), badge_n=3)
+    return bank_frame("requests", requests_body(True), badge_n=3)
 
 
 @scene("bank-inbox", "Bank, Inbox (officers): what waits for a decision, the counters, and a chat line per new request")
 def s_bank_inbox():
     head = "".join(f'<th class="{kind}" style="{style}">{esc(T(key))}</th>' for key, kind, style in (
-        ("BANKREQ_COL_DATE", "sorted asc", "width:130px;text-align:left"), ("BANKREQ_COL_WHO", "", "width:110px;text-align:left"),
-        ("BANKREQ_COL_ITEM", "", "text-align:left"), ("BANKREQ_COL_COUNT", "", "width:50px;text-align:right"),
-        ("BANKREQ_COL_GIFT", "", "width:70px;text-align:right"), ("BANKREQ_COL_STATUS", "", "width:80px;text-align:left"),
+        ("BANKREQ_COL_DATE", "sorted asc", "width:124px;text-align:left"), ("BANKREQ_COL_WHO", "", "width:92px;text-align:left"),
+        ("BANKREQ_COL_ITEM", "", "width:134px;text-align:left"), ("BANKREQ_COL_COUNT", "", "width:44px;text-align:right"),
+        ("BANKREQ_COL_GIFT", "", "width:42px;text-align:right"), ("BANKREQ_COL_STATUS", "", "width:80px;text-align:left"),
         ("BANKREQ_COL_DETAIL", "", "text-align:left")))
+    head += '<th style="width:200px"></th>'   # the buttons
     rows = ""
     waiting = [r for r in REQS if r[4] in ("open", "approved")]
     for n, c, kind, what, st, note, when in reversed(waiting):
@@ -322,18 +381,18 @@ def s_bank_inbox():
         if st == "approved":
             cls = "green"
             looks = esc(T("BANKREQ_LOOKS_DONE", "Cora", what, T("AGO_MINUTES", 35))) + "&nbsp;&nbsp; " + esc(T("BANKREQ_LOOKS_PAID", "Cora", money(GIFTS["Cora"]), T("AGO_MINUTES", 20)))
-        acts = (btn(T("BANKREQ_APPROVE"), small=True) + " " + btn(T("BANKREQ_REJECT"), small=True)) if st == "open" else btn(T("BANKREQ_FULFILL"), small=True)
+        acts = (req_button("BANKREQ_APPROVE") + " " + req_button("BANKREQ_REJECT")) if st == "open" else req_button("BANKREQ_FULFILL")
         gift = money(GIFTS[n]) if n in GIFTS else "-"
         rows += (f'<tr><td class="muted mono small">{esc(DATES[n])}</td><td>{badge(c)}{name(n, c)}</td><td>{esc(item)}</td>'
                  f'<td class="mono" style="text-align:right">{esc(qty)}</td><td class="mono gold" style="text-align:right">{esc(gift)}</td>'
                  f'<td class="{STATUS_COLOR[st]} small">{esc(T("BANKREQ_STATUS_" + st.upper()))}</td><td class="{cls} small">{looks}</td>'
-                 f'<td style="width:200px;text-align:right">{acts}</td></tr>')
+                 f'<td style="text-align:right;white-space:nowrap">{acts}</td></tr>')
     chat = ('<div style="position:absolute;left:46px;bottom:74px;width:520px;padding:8px 10px;background:rgba(0,0,0,.62);border-radius:4px;font:13px/1.5 \'Segoe UI\',Arial,sans-serif;color:#fff;z-index:40">'
             f'<div><span style="color:#d4af37">{esc(T("ADDON_TITLE"))}</span> {esc(T("BANKNOTE_NEW", "Fenwick", "Thorium Bar x20"))}</div>'
             f'<div><span style="color:#d4af37">{esc(T("ADDON_TITLE"))}</span> {esc(T("BANKNOTE_NEW", "Lyra", "Runecloth x200"))}</div></div>')
     body = (f'<div class="muted small" style="margin:0 0 8px 2px">{esc(T("BANKREQ_INBOX_EXPLAIN"))}</div>'
-            f'<table class="tbl"><thead><tr class="small muted">{head}<th></th></tr></thead><tbody>{rows}</tbody></table>')
-    return bank_frame(6, body, badge_n=3) + chat
+            f'<style>.tbl td, .tbl th {{ padding-left: 5px !important; padding-right: 5px !important }}</style><table class="tbl"><thead><tr class="small muted">{head}<th></th></tr></thead><tbody>{rows}</tbody></table>')
+    return bank_frame("inbox", body, badge_n=3) + chat
 
 
 # =====================================================================================================================
@@ -481,7 +540,7 @@ def s_it_roster():
 @scene("it-bank-requests", "Interfaccia italiana: le richieste alla banca, con i pulsanti degli ufficiali", lang="itIT")
 def s_it_bank():
     with it_guild():
-        return bank_frame(5, requests_body(True, (("Barra di torio", 160), ("20", 56), ("2", 52), ("Per salire in Ingegneria", 172))), badge_n=3)
+        return bank_frame("requests", requests_body(True, (("Barra di torio", 160), ("20", 56), ("2", 52), ("Per salire in Ingegneria", 172))), badge_n=3)
 
 
 @scene("it-settings", "Interfaccia italiana: la pagina Impostazioni con la scheda Aspetto", lang="itIT")

@@ -114,6 +114,10 @@ GLYPHS = [
     "dragon",
     # the playstyle Relaxed of Create group (owner, 2026-11-30); Learning and Competitive are school and emoji_events
     "local_cafe",
+    # the Bank's side menu (owner, 2026-11-30): the officers' inbox, the requests and the log
+    "inbox", "assignment", "receipt_long",
+    # cancelling a bank request
+    "cancel",
 ]
 # Also drawn filled (ui-style section 9.10: the chosen view, the switch that is on, the chosen filter): the rail's
 # destinations, the icons of the view tabs, the heart, the dot, the three roles and the icons of the Groups pages
@@ -137,6 +141,8 @@ FILLED = [
     # the raids
     "dragon",
     "local_cafe",
+    # the Bank's side menu
+    "inbox", "assignment", "receipt_long",
 ]
 # What the code calls an icon -> the glyph that draws it (mirrored in UI/Assets.lua). A glyph's own name works too.
 NAMES = {

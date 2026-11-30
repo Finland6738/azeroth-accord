@@ -20,7 +20,7 @@
 
 ![Bank, Items: every item once with its total and where it is](../specs/mockups/previews/bank-items.webp)
 
-Open it with the **Bank** tab of the panel or `/accord bank`. The modes (Tabs, Items, Inbox for officers, Requests, Log, Donations, Money) are in the **Show** menu at the top of the view *(from `v0.13.0`; before, a row of chips)*. The Bank is a page of the **Economy** icon of the rail.
+Open it with the **Bank** tab of the panel or `/accord bank`. The modes (Tabs, Items, Inbox for officers, Requests, Log, Donations, Money) are in a **menu at the left** of the page, each with its icon; the open one is highlighted, and *Inbox* carries a red count of the requests that wait. In the panel inside the guild window and in a narrow window the menu shows the icons only: point at one for its name *(new; before, a **Show** menu at the top of the view)*. The Bank is a page of the **Economy** icon of the rail.
 
 - **Tabs**: one chip per tab you may see, the guild's money and how old it is, and the tab laid out like in the game (14 columns of 7 slots). Under the tab chips you read *seen 2 h ago by Bob*: the age of the contents and the guildmate whose addon read them. Hover an item for its tooltip.
 - **Items**: one row per item over all the tabs you may see, with the total and where it is. The search box of the panel filters by item name, item number or tab name.
@@ -46,6 +46,7 @@ Open it with the **Bank** tab of the panel or `/accord bank`. The modes (Tabs, I
 
 In the **Requests** mode of the Bank view you can:
 
+- The buttons of a request's row (*Cancel*, *Approve*, *Reject*, *Fulfilled*) have an icon; in a narrow window only the icons show, and pointing at one says its name.
 - **Withdraw**: ask for an item from the bank, or for gold; **Deposit**: offer an item; **Donation**: promise items or gold. Add how many (or how many gold pieces) and a reason, then press *Send request*. You can have five open requests at once. The chips *Only mine* and *Show closed ones too* under the form filter the list.
 - Every guildmate sees every request. You can **cancel** your own while it is still open.
 - **Officers** answer with *Approve*, *Reject* (the reason box becomes the reason of the rejection) and *Fulfilled*. Hover over a row to read its history. Only officers can change a request's status: the other addons ignore anything else.

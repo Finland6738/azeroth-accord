@@ -20,7 +20,7 @@
 
 ![Banca, Oggetti: ogni oggetto una volta con il suo totale e dove si trova](../specs/mockups/previews/bank-items.webp)
 
-Aprila con la scheda **Banca** del pannello o con `/accord bank`. Le modalità (Schede, Oggetti, In arrivo per gli ufficiali, Richieste, Registro, Donazioni, Denaro) sono nel menu **Mostra** in alto nella vista *(dalla `v0.13.0`; prima, una fila di pulsanti)*. La Banca è una pagina dell'icona **Economia** della barra di navigazione.
+Aprila con la scheda **Banca** del pannello o con `/accord bank`. Le modalità (Schede, Oggetti, In arrivo per gli ufficiali, Richieste, Registro, Donazioni, Denaro) sono in un **menu a sinistra** della pagina, ognuna con la sua icona; quella aperta è evidenziata e *In arrivo* porta il numero in rosso delle richieste che aspettano. Nel pannello dentro la finestra della gilda e in una finestra stretta il menu mostra solo le icone: passaci sopra per il nome *(novità; prima, un menu **Mostra** in alto nella vista)*. La Banca è una pagina dell'icona **Economia** della barra di navigazione.
 
 - **Schede**: un pulsante per ogni scheda che puoi vedere, il denaro della gilda e quanto è vecchio, e la scheda disposta come nel gioco (14 colonne di 7 slot). Sotto i pulsanti delle schede leggi *vista 2 h fa da Bob*: l'età del contenuto e il compagno il cui addon l'ha letto. Passa il mouse su un oggetto per il suo suggerimento.
 - **Oggetti**: una riga per oggetto su tutte le schede che puoi vedere, con il totale e dove si trova. La casella di ricerca del pannello filtra per nome dell'oggetto, numero dell'oggetto o nome della scheda.
@@ -46,6 +46,7 @@ Aprila con la scheda **Banca** del pannello o con `/accord bank`. Le modalità (
 
 Nella modalità **Richieste** della vista Banca puoi:
 
+- I pulsanti sulla riga di una richiesta (*Annulla*, *Approva*, *Rifiuta*, *Consegnata*) hanno un'icona; in una finestra stretta si vedono solo le icone, e passandoci sopra si legge il nome.
 - **Prelievo**: chiedere un oggetto dalla banca, o dell'oro; **Deposito**: offrire un oggetto; **Donazione**: promettere oggetti o oro. Aggiungi quanti (o quante monete d'oro) e un motivo, poi premi *Invia richiesta*. Puoi avere cinque richieste aperte alla volta. I chip *Solo le mie* e *Mostra anche le chiuse* sotto il modulo filtrano l'elenco.
 - Ogni compagno vede ogni richiesta. Puoi **annullare** la tua finché è ancora aperta.
 - Gli **ufficiali** rispondono con *Approva*, *Rifiuta* (la casella del motivo diventa il motivo del rifiuto) e *Consegnata*. Passa il mouse su una riga per leggere la sua storia. Solo gli ufficiali possono cambiare lo stato di una richiesta: gli altri addon ignorano qualsiasi altra cosa.

@@ -71,7 +71,8 @@ Assets.glyphs = {
 	"notifications_off",
 	"kid_star", "military_tech", "workspace_premium", "heart_broken",
 	"add_shopping_cart", "remove_shopping_cart", "shopping_cart_off",
-	"dragon", "local_cafe" }
+	"dragon", "local_cafe",
+	"inbox", "assignment", "receipt_long", "cancel" }
 -- ...then the filled ones, for the icons that show an active state (ui-style.md §9.10).
 Assets.filledGlyphs = {
 	"home", "groups", "swords", "group_add", "construction", "account_balance", "celebration", "shield_person",
@@ -85,7 +86,8 @@ Assets.filledGlyphs = {
 	"person",
 	"group_eye", "group_remove", "person_cancel",
 	"kid_star", "military_tech", "workspace_premium",
-	"dragon", "local_cafe" }
+	"dragon", "local_cafe",
+	"inbox", "assignment", "receipt_long" }
 -- Accord's name of an icon -> the glyph that draws it. A glyph's own name works too ("home", "groups").
 Assets.iconNames = {
 	chevron = "chevron_right", check = "check", cross = "close", dashed = "south_east", skull = "skull",
@@ -206,8 +208,10 @@ Assets.ACTIONS = {
 	{ "open_in_new", "EVENTS_OPEN_GAME FDCP_OPEN POP_OUT OPS_OPEN_GUILD TRK_OPEN" },
 	{ "close_fullscreen", "POP_IN" },
 	{ "how_to_vote", "POLL_VOTE" },
-	{ "check", "OPS_MARK_DONE SANTA_MARK TRI_PASSED SEASON_SAVE" },
-	{ "done_all", "NOTICE_MARK_ALL NEWS_MARK_ALL HANDBOOK_MARK_ALL" },
+	{ "check", "OPS_MARK_DONE SANTA_MARK TRI_PASSED SEASON_SAVE BANKREQ_APPROVE" },
+	-- the buttons of a bank request's row (owner, 2026-11-30)
+	{ "cancel", "BANKREQ_CANCEL" },
+	{ "done_all", "NOTICE_MARK_ALL NEWS_MARK_ALL HANDBOOK_MARK_ALL BANKREQ_FULFILL" },
 	{ "delete_sweep", "NOTICE_CLEAR" },
 	-- the shopping list: add to it, take out of it, empty it (owner, 2026-11-30)
 	{ "add_shopping_cart", "SHOP_ADD_TO_LIST SHOP_ADD LVL_ADD_STEP LVL_ADD_ROUTE" },
@@ -236,7 +240,7 @@ Assets.ACTIONS = {
 	{ "calendar", "LINEUP_WRITE RH_PUSH" },
 	{ "book", "RAID_LOOT_PAGE CAT_BUTTON" },
 	{ "shopping_cart", "SHOP_TITLE" },
-	{ "cross", "DEMO_EXIT" },
+	{ "cross", "DEMO_EXIT BANKREQ_REJECT" },
 	{ "school", "MEN_OFFER" },
 	{ "star", "SET_MAIN_CHOOSE" },
 	{ "bell", "SET_TOAST_SAMPLE" },

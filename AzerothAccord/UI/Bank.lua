@@ -1,8 +1,10 @@
 -- Bank view (SPEC-08 BANK-04, SPEC-04 §2). Lua 5.1.
 --
 -- The view shows the guild bank as the guild's addons last saw it (Data/Bank.lua: the newest snapshot of each tab that this
--- character's rank may see). It has modes, chosen in the "Show" menu of its toolbar (Widgets.ModeMenu, M13.7); a mode is { label, order, available() -> bool,
--- build(frame), refresh(frame) } and later steps add theirs with View.AddMode (logs, donations, requests).
+-- character's rank may see). It has modes, chosen in a menu at the left of the page
+-- (Widgets.SideMenu, owner, 2026-11-30; icons only in the guild window and in a narrow page); a mode is { label, icon, order,
+-- available() -> bool, badge() -> number, build(frame), refresh(frame) } and later steps add theirs with View.AddMode
+-- (logs, donations, requests).
 --
 -- Tabs    a chip per tab (only the tabs this rank may see), the guild money, how old the tab is and who read it ("seen
 --         2 h ago by Bob"), and the tab as the game draws it: 14 columns of 7 slots, an icon and a count, the item tooltip
@@ -24,7 +26,8 @@ local type, ipairs, pairs, tostring, floor, max, min = type, ipairs, pairs, tost
 local concat, sort = table.concat, table.sort
 
 View.ROW_HEIGHT = 36
-View.TOOLBAR_HEIGHT = 40
+View.MENU_GAP = 12             -- between the menu of the modes and the card
+View.NARROW_WIDTH = 700        -- a page narrower than this shows the menu as icons only
 View.REFRESH_DELAY = 0.4
 View.COLUMNS, View.ROWS, View.CELL = 14, 7, 34
 View.MAX_REQUESTS_PER_REFRESH = 20     -- item names asked for in one redraw
@@ -305,7 +308,7 @@ function tabs.refresh(f)
 	return #current.items
 end
 
-View.AddMode("tabs", { label = L["BANK_MODE_TABS"], order = 10, build = tabs.build, refresh = tabs.refresh })
+View.AddMode("tabs", { label = L["BANK_MODE_TABS"], icon = "grid_view", order = 10, build = tabs.build, refresh = tabs.refresh })
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Items mode
@@ -369,27 +372,38 @@ function items.refresh(f)
 	return #rows
 end
 
-View.AddMode("items", { label = L["BANK_MODE_ITEMS"], order = 20, build = items.build, refresh = items.refresh, search = true })
+View.AddMode("items", { label = L["BANK_MODE_ITEMS"], icon = "inventory_2", order = 20, build = items.build, refresh = items.refresh, search = true })
 
 ---------------------------------------------------------------------------------------------------------------------
 -- The view
 ---------------------------------------------------------------------------------------------------------------------
 function View:Build(f)
 	self.frame = f
-	local bar = Widgets.ModeMenu(f, function(id) View:SetMode(id) end, { label = L["NAV_SHOW"] })
-	bar:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
-	f.bar = bar
-	-- every mode sits in one card of its own colour under the chips, with room around it (owner, 2026-11-27: the page
+	local menu = Widgets.SideMenu(f, function(id) View:SetMode(id) end)
+	menu:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
+	menu:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, 0)
+	f.menu = menu
+	-- every mode sits in one card of its own colour beside the menu, with room around it (owner, 2026-11-27: the page
 	-- read as one mass of text); the modes fill the card's inside, View.CARD_PAD from its edge
 	f.card = CreateFrame("Frame", nil, f)
-	f.card:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -View.TOOLBAR_HEIGHT)
+	f.card:SetPoint("TOPLEFT", menu, "TOPRIGHT", View.MENU_GAP, 0)
 	f.card:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
 	f.card.parts = Theme.Panel(f.card, { radius = "medium", fill = "surface-1", border = false })
 	f.body = CreateFrame("Frame", nil, f.card)
 	f.body:SetPoint("TOPLEFT", f.card, "TOPLEFT", View.CARD_PAD, -View.CARD_PAD)
 	f.body:SetPoint("BOTTOMRIGHT", f.card, "BOTTOMRIGHT", -View.CARD_PAD, View.CARD_PAD)
 	f:SetScript("OnShow", function() View:Redraw() end)
+	f:SetScript("OnSizeChanged", function() View:Layout() end)
 	self:Redraw()
+end
+
+-- The menu shows icons only in the panel inside the guild window and in a narrow page.
+function View:Layout()
+	local f = self.frame
+	if not f then return end
+	local width = f:GetWidth() or 0
+	local content = ns.Shell and ns.Shell.content
+	f.menu:SetNarrow((content and content.mode == "tab") or (width > 0 and width < View.NARROW_WIDTH))
 end
 
 function View:Redraw()
@@ -402,8 +416,9 @@ function View:Redraw()
 		self.mode = current and current.id or "tabs"
 	end
 	local items = {}
-	for i, m in ipairs(list) do items[i] = { id = m.id, text = m.label } end
-	f.bar:SetItems(items, self.mode)
+	for i, m in ipairs(list) do items[i] = { id = m.id, text = m.label, icon = m.icon, badge = m.badge and m.badge() or nil } end
+	self:Layout()
+	f.menu:SetItems(items, self.mode)
 	for id, m in pairs(self.modes) do
 		if m.frame and id ~= self.mode then m.frame:Hide() end
 	end
