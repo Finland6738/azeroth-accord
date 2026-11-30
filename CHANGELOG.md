@@ -30,6 +30,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- **Search, filters and Pop out** (usability audit, 2026-11-30): the search box has a magnifier and a cross that empties it; the filters *Online*, *By account*, *Only mine*, *Show closed ones too*, *Only what I can help with* and *Online only* have an icon (filled when on); *Pop out* in the guild window is an icon with a tooltip, leaving the room to the tabs. **Not checked in the real game.**
 - **Icons on the page tabs** (owner, 2026-11-30): every page's tab has an icon, filled on the open page. When the row is too narrow the tabs first move closer, then drop their icons, and only then go behind *More*. **Not checked in the real game.**
 - **Sharing and features can no longer be switched off by a player** (owner, 2026-11-30, [ADR 0031](docs/adr/0031-no-player-switches-for-features-and-sharing.md)). **Not checked in the real game.**
   - ***What I share* only shows**: it has no switch any more. The switches are gone also from the contacts card of Settings.

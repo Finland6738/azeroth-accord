@@ -194,7 +194,12 @@ Assets.ACTIONS = {
 	{ "done_all", "NOTICE_MARK_ALL NEWS_MARK_ALL HANDBOOK_MARK_ALL" },
 	{ "delete_sweep", "NOTICE_CLEAR" },
 	{ "playlist_add", "LVL_ADD_STEP LVL_ADD_ROUTE" },
-	{ "handyman", "ORD_MAKE ORD_PLACE" },
+	{ "handyman", "ORD_MAKE ORD_PLACE BRD_HELP" },
+	-- the filter chips: with an icon a chip shows no check, the filled icon and the fill say it is on
+	{ "sensors", "FILTER_ONLINE CR_ONLINE_ONLY" },
+	{ "switch_account", "FILTER_GROUPED" },
+	{ "person", "BANKREQ_ONLY_MINE" },
+	{ "inventory_2", "BANKREQ_SHOW_CLOSED ORD_SHOW_CLOSED" },
 	{ "location_on", "RALLY_CALL" },
 	{ "campaign", "SHOP_ASK_GUILD RECRUIT_BUTTON" },
 	{ "account_balance", "SHOP_ASK_BANK" },

@@ -88,11 +88,11 @@ local function buildToolbar(self, f)
 	local model = self:Model()
 	-- a selected chip grows by its check: the toolbar places its controls again
 	local function resized() View:LayoutToolbar() end
-	bar.online = Widgets.Chip(bar, { text = L["FILTER_ONLINE"], onResize = resized, onClick = function(chip)
+	bar.online = Widgets.Chip(bar, { text = L["FILTER_ONLINE"], icon = ns.Assets.ActionIcon("FILTER_ONLINE"), onResize = resized, onClick = function(chip)
 		model:SetFilter("online", not chip:IsSelected())
 		View:Changed()
 	end })
-	bar.grouped = Widgets.Chip(bar, { text = L["FILTER_GROUPED"], onResize = resized, onClick = function(chip)
+	bar.grouped = Widgets.Chip(bar, { text = L["FILTER_GROUPED"], icon = ns.Assets.ActionIcon("FILTER_GROUPED"), onResize = resized, onClick = function(chip)
 		model:SetGrouped(not chip:IsSelected())
 		View:Changed()
 	end })

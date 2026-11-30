@@ -414,7 +414,7 @@ function mode.build(f)
 	end)
 	f.filter:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
 	f.filter:SetWidth(300)
-	f.closed = Widgets.Chip(f, { text = L["ORD_SHOW_CLOSED"], onClick = function()
+	f.closed = Widgets.Chip(f, { text = L["ORD_SHOW_CLOSED"], icon = ns.Assets.ActionIcon("ORD_SHOW_CLOSED"), onClick = function()
 		View.closed = not View.closed
 		redraw()
 	end })

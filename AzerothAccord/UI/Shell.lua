@@ -284,9 +284,11 @@ local function buildBar(content)
 	bar.line:SetHeight(Theme.Px(1))
 	-- the search box: the Widgets field is `searchField`; `search` is its edit box, where the views and the tests type
 	bar.searchField = Widgets.EditBox(bar, { width = Shell.SEARCH_WIDTH.window, dense = true, placeholder = L["SEARCH_PLACEHOLDER"],
+		search = true, clearLabel = L["SEARCH_CLEAR"],
 		onChange = function(text, user) if user then Shell:OnSearch(text or "") end end })
 	bar.search = bar.searchField.edit
-	bar.popOut = Widgets.Button(bar, { icon = ns.Assets.ActionIcon("POP_OUT"), text = L["POP_OUT"], style = "outlined", dense = true, onClick = function() Shell:PopOut() end })
+	-- an icon alone (usability pass, 2026-11-30): it leaves the narrow row to the tabs; the name is in the tooltip
+	bar.popOut = Widgets.IconButton(bar, { icon = ns.Assets.ActionIcon("POP_OUT"), dense = true, onClick = function() Shell:PopOut() end })
 	-- the guild window has no title bar: Send feedback ends the row there (in the window it is in the title bar)
 	bar.feedback = ns.Feedback.Button(bar)
 	bar.feedback:SetPoint("RIGHT", bar, "RIGHT", 0, 0)

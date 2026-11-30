@@ -991,6 +991,8 @@ end
 -- placeholder (text-3, shown while the field is empty and not focused), onChange(text, user) after every edit,
 -- onEnter(text). :GetText(), :SetText(text), :Clear(), :SetPlaceholder(text), :SetFocus(), :ClearFocus(),
 -- :SetEnabled(bool) (the text at 38 %, the outline at 12 % of text-1). The edit box itself is `.edit`.
+-- opts.search: a search field: a magnifier at the left and, while there is text, a cross (opts.clearLabel in its
+-- tooltip) that empties it and calls onChange("", true).
 function Widgets.EditBox(parent, opts)
 	opts = opts or {}
 	local f = CreateFrame("Frame", nil, parent)
@@ -1004,20 +1006,22 @@ function Widgets.EditBox(parent, opts)
 	f.focusRing:Hide()
 	f.enabled = true
 	local e = CreateFrame("EditBox", nil, f)
-	e:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -2)
-	e:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -12, 2)
+	local left, right = opts.search and 34 or 12, opts.search and 34 or 12
+	e:SetPoint("TOPLEFT", f, "TOPLEFT", left, -2)
+	e:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -right, 2)
 	e:SetAutoFocus(false)
 	if Theme.fontObjects.Body then e:SetFontObject(Theme.fontObjects.Body) end
 	if opts.maxLetters then e:SetMaxLetters(opts.maxLetters) end
 	Theme.Text(e, "text-1")
 	f.placeholder = Theme.NewText(f, "Body", "text-3")
-	f.placeholder:SetPoint("LEFT", f, "LEFT", 12, 0)
-	f.placeholder:SetPoint("RIGHT", f, "RIGHT", -12, 0)
+	f.placeholder:SetPoint("LEFT", f, "LEFT", left, 0)
+	f.placeholder:SetPoint("RIGHT", f, "RIGHT", -right, 0)
 	f.placeholder:SetJustifyH("LEFT")
 	f.placeholder:SetText(opts.placeholder or "")
 	local function hint()
 		local empty = (e:GetText() or "") == "" and not f.focused
 		f.placeholder:SetShown(empty and (f.placeholder:GetText() or "") ~= "")
+		if f.cross then f.cross:SetShown((e:GetText() or "") ~= "" and f.enabled) end
 	end
 	local function paint()
 		local on = f.focused == true and f.enabled
@@ -1040,6 +1044,18 @@ function Widgets.EditBox(parent, opts)
 		if opts.onChange then opts.onChange(self:GetText(), user) end
 	end)
 	f.edit = e
+	if opts.search then
+		f.glass = newIcon(f, "search", 18, "text-2", "OVERLAY")
+		f.glass:SetPoint("LEFT", f, "LEFT", 10, 0)
+		f.cross = Widgets.IconButton(f, { icon = "cross", size = Widgets.HEIGHT.small, tooltip = opts.clearLabel, onClick = function()
+			e:SetText("")
+			hint()
+			if opts.onChange then opts.onChange("", true) end
+		end })
+		f.cross:SetPoint("RIGHT", f, "RIGHT", -2, 0)
+		f.cross:SetFrameLevel((e:GetFrameLevel() or 1) + 2)
+		f.cross:Hide()
+	end
 	function f:GetText() return self.edit:GetText() end
 	function f:SetText(text) self.edit:SetText(text or ""); hint() end
 	function f:Clear() self.edit:SetText(""); hint() end

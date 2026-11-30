@@ -653,6 +653,10 @@ Non provato nel client vero.
   pulsanti, schede, filtri, stati, card, del cercagruppi e l'insetto `bug_report` del feedback), poi 64 pieni (le nove
   destinazioni di §9.11, le icone delle schede, il cuore, il punto, i tre ruoli e le icone delle pagine di Gruppi). Il testo di Apache 2.0 è in
   `Media/symbols-LICENSE.txt`.
+- **Ricerca, filtri e Stacca** (2026-11-30): la casella di ricerca ha la lente `search` a sinistra e, quando c'è
+  testo, la croce che la svuota (`opts.search` di `Widgets.EditBox`); i filtri a chip hanno la loro icona (`sensors`
+  in linea, `switch_account` per account, `person` solo le mie, `inventory_2` anche le chiuse, `handyman` posso
+  aiutare), piena quando il chip è acceso, senza spunta; *Stacca* è solo icona (`open_in_new`) con il tooltip.
 - **Icone dei pulsanti** (2026-11-30): la stessa azione ha la stessa icona ovunque, dalla tabella `Assets.ACTIONS` di
   `UI/Assets.lua` (chiave del testo → icona; `Assets.ActionIcon`): nuovo `add`, modifica `edit`, elimina `delete`,
   salva `save`, indietro `arrow_back`, esporta `file_export`, importa `upload_file`, sussurra `chat`, condividi

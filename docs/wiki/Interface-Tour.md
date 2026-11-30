@@ -39,7 +39,7 @@ The panel has **two levels of navigation**, the same in the guild window and in 
 | Shield | **Officers** (officers only) | Inactive, Queue, Timeline, Trials ([[Guild Roster|Guild-Roster]]) |
 | Gear, at the bottom | **Settings** | [[General|Settings]], What I share, [[Info|About]] |
 
-- At the right of the row: a **Search** box, while the open page can search (what you type goes to that page), and, in the guild window, **Pop out**, which moves the panel into its own, larger window. If the row is too narrow for every tab, the last ones are behind **More**.
+- At the right of the row: a **Search** box, while the open page can search (what you type goes to that page; the cross empties it), and, in the guild window, the **Pop out** icon, which moves the panel into its own, larger window. If the row is too narrow for every tab, the last ones are behind **More**.
 - In the guild window a thin line at the bottom shows the **sync state**, for example *3 guildmate(s) with Accord online · updated 2 min ago* (the standalone window shows it under its title).
 - If a page ever fails to draw, it shows a short message instead and the others keep working; clicking its tab again tries again.
 - **New in `v0.9.0`:** the [[Action Center|Action-Center]], [[Groups|Groups]] and [[Guild addons|Guild-Addons]] views.
@@ -74,7 +74,7 @@ The controls look and behave the same in every view (the rules of Google's Mater
 
 - **Icons on the buttons**: the same action has the same icon everywhere (a plus for *new*, a pencil for *edit*, a bin for *delete*, a speech bubble for *Whisper*, a box with an arrow for *open*…). *Cancel*, *Close*, *Next* and *Confirm* have none.
 - **Buttons**: the one **filled** button, in the theme's accent, is the main action of a view or of a window (for example *Save* or *Send request*); the others are softly filled, outlined or plain text.
-- **Filters** are rounded boxes you can switch on and off: a filter that is on is filled and shows a **check mark** (*Online*, *By account*, the tabs of the guild bank).
+- **Filters** are rounded boxes you can switch on and off: a filter that is on is filled and shows a **check mark**, or, when it has an icon of its own, the filled icon (*Online*, *By account*, the tabs of the guild bank).
 - A choice between a few things (the theme, the font) is a row of joined buttons, the chosen one filled with a check mark. They choose; they never move you to another page.
 - The **selected row** of a list (the member whose card is open, the group or the handbook page you chose) is filled with the same soft colour.
 - A pointer over a control shades it lightly; a control that cannot be used now is faded.

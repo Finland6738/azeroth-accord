@@ -39,7 +39,7 @@ Il pannello ha **due livelli di navigazione**, uguali nella finestra della gilda
 | Scudo | **Ufficiali** (solo ufficiali) | Inattivi, Coda, Cronologia, Prove ([[Roster di gilda|Guild-Roster-it]]) |
 | Ingranaggio, in fondo | **Impostazioni** | [[Generali|Settings-it]], Cosa condivido, [[Info|About-it]] |
 
-- A destra della riga: una casella **Cerca**, mentre la pagina aperta può cercare (ciò che scrivi va a quella pagina) e, nella finestra della gilda, **Stacca**, che sposta il pannello in una finestra sua, più grande. Se la riga è troppo stretta per tutte le schede, le ultime sono dietro **Altro**.
+- A destra della riga: una casella **Cerca**, mentre la pagina aperta può cercare (ciò che scrivi va a quella pagina; la croce la svuota) e, nella finestra della gilda, l'icona **Stacca**, che sposta il pannello in una finestra sua, più grande. Se la riga è troppo stretta per tutte le schede, le ultime sono dietro **Altro**.
 - Nella finestra della gilda una linea sottile in basso mostra lo **stato della sincronizzazione**, per esempio *3 compagni di gilda con Accord online · aggiornato 2 min fa* (la finestra autonoma lo mostra sotto il titolo).
 - Se una pagina non riesce a disegnarsi, mostra invece un breve messaggio e le altre continuano a funzionare; cliccare di nuovo la sua scheda riprova.
 - **Novità della `v0.9.0`:** le viste [[Centro azioni|Action-Center-it]], [[Gruppi|Groups-it]] e [[Addon della gilda|Guild-Addons-it]].
@@ -74,7 +74,7 @@ I controlli hanno lo stesso aspetto e lo stesso comportamento in ogni vista (le 
 
 - **Icone sui pulsanti**: la stessa azione ha la stessa icona ovunque (un più per *nuovo*, una matita per *modifica*, un cestino per *elimina*, un fumetto per *Sussurra*, un riquadro con la freccia per *apri*…). *Annulla*, *Chiudi*, *Avanti* e *Conferma* non ne hanno.
 - **Pulsanti**: l'unico pulsante **pieno**, nel colore d'accento del tema, è l'azione principale di una vista o di una finestra (per esempio *Salva* o *Invia richiesta*); gli altri sono tenuemente pieni, contornati o di solo testo.
-- I **filtri** sono riquadri arrotondati da accendere e spegnere: un filtro acceso è pieno e mostra una **spunta** (*Online*, *Per account*, le schede della banca di gilda).
+- I **filtri** sono riquadri arrotondati da accendere e spegnere: un filtro acceso è pieno e mostra una **spunta** oppure, se ha un'icona sua, l'icona piena (*Online*, *Per account*; le schede della banca di gilda hanno la spunta).
 - Una scelta tra poche voci (il tema, il font) è una fila di pulsanti uniti, quello scelto pieno e con la spunta. Servono a scegliere, mai a spostarti in un'altra pagina.
 - La **riga scelta** di un elenco (il membro di cui è aperta la scheda, il gruppo o la pagina del manuale scelti) è riempita dello stesso colore tenue.
 - Il puntatore sopra un controllo lo ombreggia leggermente; un controllo che ora non si può usare è sbiadito.

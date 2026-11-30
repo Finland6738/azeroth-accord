@@ -418,7 +418,7 @@ function mode.build(f)
 		if View.side == "auctions" and auctionsOn() then ns.AuctionView:OpenNew() else View:OpenNew() end
 	end })
 	f.new:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
-	f.help = Widgets.Chip(f, { text = L["BRD_HELP"], onClick = function()
+	f.help = Widgets.Chip(f, { text = L["BRD_HELP"], icon = ns.Assets.ActionIcon("BRD_HELP"), onClick = function()
 		View.help = not View.help
 		redraw()
 	end })

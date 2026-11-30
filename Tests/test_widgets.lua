@@ -1351,6 +1351,19 @@ describe("skeleton, class mark and thin bar", function()
 		near(sk:GetAlpha(), 0.675, 1e-9)
 	end)
 
+	it("a search field has a magnifier, and a cross that empties it while there is text", function()
+		local got = {}
+		local f = Widgets().EditBox(CreateFrame("Frame"), { width = 200, search = true, clearLabel = "Clear",
+			onChange = function(text, user) got[#got + 1] = text .. "/" .. tostring(user) end })
+		truthy(f.glass:IsShown()); falsy(f.cross:IsShown())
+		f:SetText("abc")
+		truthy(f.cross:IsShown())
+		f.cross:Click()
+		eq(f:GetText(), ""); falsy(f.cross:IsShown())
+		eq(got[#got], "/true", "the view hears it as typed by the player")
+		isNil(Widgets().EditBox(CreateFrame("Frame")).glass)
+	end)
+
 	it("the class mark is hidden until painted, then the colour of the class with a glow of the same colour", function()
 		local f = CreateFrame("Frame")
 		local m = Widgets().ClassMark(f)
