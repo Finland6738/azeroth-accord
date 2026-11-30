@@ -535,9 +535,15 @@ function Card:Layout()
 				local click = ln.guid ~= nil or ln.onClick ~= nil
 				local lead = click and (Card.ICON + 6) or 0
 				local room = text - lead
-				it.prov:SetSource(ln.prov)
+				-- what comes straight from the game is the usual case and has no label (owner, 2026-11-30): its source is
+				-- in the tooltip of the line
+				local prov = ln.prov
+				if prov and prov.source == "native" then
+					it.tip, prov = it.tip or ns.Provenance.TipLines(prov), nil
+				end
+				it.prov:SetSource(prov)
 				local dim = it.prov:IsDim()
-				it.text:SetWidth(ln.prov and max(60, room - (it.prov:GetWidth() or 0) - 8) or room)
+				it.text:SetWidth(prov and max(60, room - (it.prov:GetWidth() or 0) - 8) or room)
 				it.text:SetText(ln.text)
 				if ln.classFile and not dim then Theme.ClassText(it.text, classColor(ln.classFile))
 				else Theme.Text(it.text, dim and "text-3" or lineToken(ln)) end
@@ -567,7 +573,7 @@ function Card:Layout()
 				it:ClearAllPoints()
 				it:SetPoint("TOPLEFT", f.content, "TOPLEFT", pad + Card.INNER, -(ly - (self.scroll or 0)))
 				it:SetSize(text, height)
-				local live = click or ln.tip ~= nil
+				local live = click or it.tip ~= nil
 				it:EnableMouse(live)
 				if not live then it.hot, it.pressed = false, false Widgets.SetState(it.hover, nil) end   -- a reused line
 				it:Show()

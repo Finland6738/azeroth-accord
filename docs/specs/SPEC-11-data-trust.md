@@ -47,6 +47,8 @@ Un solo widget per tutte le viste: `Widgets.Provenance(parent)` con `SetSource(i
 | `own` | `you` / `tu` | `Read from your own character, <età>.` |
 | `note` | `note` / `nota` | `Declared in <membro>'s public note. Accord cannot check it.` |
 
+**Scheda del membro** (proprietario, 2026-11-30): una riga con fonte `native` **non mostra l'etichetta** `game`, che è il caso normale; la provenienza è nel tooltip della riga. Le altre etichette restano. Le altre viste non cambiano.
+
 Il **nome dell'autore** nel tooltip è, nell'ordine: il nome nel roster (`Store:MemberByGUID`), il nome che l'autore dà a se stesso nel proprio record `accounts`, altrimenti `a former guild member` / `un ex membro della gilda`. Mai il GUID. Il nome passa per la stessa pulizia dei contatti (il carattere `|` raddoppiato, [SPEC-05 §4](SPEC-05-roster-alts-contacts.md#4-contatti)).
 
 Dove compare (criterio di M7.2): celle delle professioni nella tabella del Roster (solo nel tooltip della cella, per non allargare la colonna), scheda del membro (ogni professione, ogni contatto, ogni alt, la versione dell'addon), intestazione dell'elenco ricette, totale dei like (fonte `shared`, età della voce più recente del libro che riguarda l'account) e foto della banca (per scheda, accanto al nome di chi l'ha letta).

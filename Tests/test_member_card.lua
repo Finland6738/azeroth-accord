@@ -91,6 +91,22 @@ describe("the content", function()
 		eq(text(desc("Player-1-0000A001"), "professions")[1], "Mining 200/300")
 	end)
 
+	it("a line read from the game has no source label: the line's tooltip says it (owner, 2026-11-30)", function()
+		setup()
+		local function lineOf(guid)
+			Card():ShowGUID(guid)
+			for _, it in ipairs(Card().frame.items) do
+				if it:IsShown() and (it.text:GetText() or ""):find(guid == ANN and "Alchemy" or "Blacksmithing", 1, true) then return it end
+			end
+		end
+		truthy(A().Shell:OpenView("roster"))
+		local ann = lineOf(ANN)
+		falsy(ann.prov:IsShown())
+		deepEq(ann.tip, { "From the game, read now." })
+		local bob = lineOf(BOB)
+		truthy(bob.prov:IsShown(), "a shared value keeps its age")
+	end)
+
 	it("says so when the member has the addon but nothing was shared yet", function()
 		setup()
 		A().Store:Records("accounts")[ANN] = { id = ANN, author = ANN, rev = 1, time = GetServerTime(), token = "T", chars = { { guid = ANN } } }
