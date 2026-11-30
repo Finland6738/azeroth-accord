@@ -404,7 +404,7 @@ describe("officers, the page and the notice", function()
 		local wire = A().Codec:Encode("BHELLO", msg)
 		T.log(("legacy: a BHELLO with every summary and rs is %d B"):format(#wire))
 		truthy(msg.lgb ~= nil)
-		truthy(#wire <= 660, "BHELLO " .. #wire)
+		truthy(#wire <= 720, "BHELLO " .. #wire)   -- 720 B since the summary of the Builds kit (SPEC-10 Q117)
 	end)
 end)
 

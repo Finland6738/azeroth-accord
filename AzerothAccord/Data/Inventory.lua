@@ -2,7 +2,8 @@
 -- SPEC-17 §5.4, §5.5; ECO-05; SPEC-10 Q44). THE MODULE M17 REUSES (the professions assistant). Lua 5.1.
 --
 -- Config.db.account.inventory[realm key][GUID] = { name, faction, bags = { [item] = n }, bank = { [item] = n },
---     mail = { { i = item, n, x = server time the message expires } }, bagsAt, bankAt, mailAt, mailPartial }
+--     mail = { { i = item, n, x = server time the message expires } }, worn = { [slot] = item }, bagsAt, bankAt, mailAt,
+--     wornAt, mailPartial }
 -- Config.db.account.inventory["*"] = { bank = { [item] = n }, bankAt }: the account bank (Accountbanktab), when the client
 --     has one [verify], counted once for every character.
 -- Never a record, never sent, never in the backup or a summary; "Delete guild data" (M6.1) leaves it (it belongs to no guild).
@@ -17,17 +18,21 @@
 --          (and its time) and tries again after BANK_SETTLE.
 --   mail   with the mailbox open (MAIL_SHOW, MAIL_INBOX_UPDATE): the attachments of every message except cash on delivery;
 --          `mailPartial` when the game holds more messages than it shows. READ_MAIL = false switches the part off.
+--   worn   what the character wears (M18.10, SPEC-24 §8.3, Q120): GetInventoryItemID of the slots 1-19 at login and
+--          WORN_DELAY seconds after PLAYER_EQUIPMENT_CHANGED (a burst gathered); item IDs only. For the "you have it" of
+--          the gear sets (Data/BuildKit.lua): never added to `owned` (an item worn is no material of a recipe).
 --   No read in combat lockdown: it waits for PLAYER_REGEN_ENABLED.
 --
 --   Inventory:Count(item, opts) -> { owned, bags, bank, mail, account, alts = { [GUID] = n }, others = { [GUID] = n },
---       guildBank, guildBankAt, ages = { bags, bank, mail } }
+--       guildBank, guildBankAt, ages = { bags, bank, mail }, worn (worn by the connected character),
+--       wornBy = { [GUID] = n } (worn by another character of the account) }
 --       opts = { alts = true, mail = true, guildBank = false } (nil = those defaults). owned = bags + bank + mail of the
 --       character + account bank + the alts that count (the same realm and faction: the ones mail can reach); the other
 --       alts are in `others` and never in owned; the guild bank (Accord's snapshot, M5) only in its own field.
 --   Inventory:CountMany(items, opts) -> { [item] = Count }
 --   Inventory:Characters() -> { { guid, name, realm, faction, counts (same realm and faction), own, bagsAt, bankAt,
 --       mailAt, mailPartial } }, the connected character first
---   Inventory:ReadBags(), :ReadBank(), :ReadMail()   (the event handlers call them; the tests too)
+--   Inventory:ReadBags(), :ReadBank(), :ReadMail(), :ReadWorn()   (the event handlers call them; the tests too)
 --   Inventory:PartAt(guid, part), :Forget(guid)   for the Personal registry (Data/Characters.lua parts bags, bank, mail)
 -- Switch: Core/Features.lua "econ" (off: nothing is read). Bus: INVENTORY_CHANGED(guid) when a part of a character changed.
 local ADDON_NAME, ns = ...
@@ -41,17 +46,19 @@ local type, pairs, ipairs, next = type, pairs, ipairs, next
 Inv.READ_MAIL = true       -- the one switch of the mail part (SPEC-17 §5.4: off when M13.11 finds it unreliable)
 Inv.DELAY = 0.5            -- seconds BAG_UPDATE_DELAYED bursts are gathered
 Inv.BANK_SETTLE = 2        -- seconds after the bank opened (or a read found it not loaded) for the read again
+Inv.WORN_DELAY = 2         -- seconds PLAYER_EQUIPMENT_CHANGED bursts are gathered (SPEC-24 §8.3)
 Inv.ACCOUNT_KEY = "*"
 -- Enum.PlayerInteractionType when the client has no Enum [verify]: Banker 8, MailInfo 17, AccountBanker 68.
 Inv.BANKER, Inv.MAILBOX, Inv.ACCOUNT_BANKER = 8, 17, 68
 Inv.EVENTS = { "PLAYER_ENTERING_WORLD", "BAG_UPDATE_DELAYED", "PLAYER_LOGOUT", "PLAYER_REGEN_ENABLED",
 	"BANKFRAME_OPENED", "BANKFRAME_CLOSED", "PLAYERBANKSLOTS_CHANGED", "MAIL_SHOW", "MAIL_CLOSED", "MAIL_INBOX_UPDATE",
 	"PLAYER_INTERACTION_MANAGER_FRAME_SHOW", "PLAYER_INTERACTION_MANAGER_FRAME_HIDE",
-	"BANK_TABS_CHANGED", "PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED" }
+	"BANK_TABS_CHANGED", "PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED", "PLAYER_EQUIPMENT_CHANGED" }
 
 local state
 local function resetState()
-	state = { bankOpen = false, mailOpen = false, pending = {}, timer = false, reads = { bags = 0, bank = 0, mail = 0 },
+	state = { bankOpen = false, mailOpen = false, pending = {}, timer = false, wornTimer = false,
+		reads = { bags = 0, bank = 0, mail = 0, worn = 0 },
 		bankUnloaded = 0, settle = false, epoch = ((state and state.epoch) or 0) + 1 }
 	Inv.state = state
 end
@@ -199,6 +206,36 @@ function Inv:ReadMail()
 	return true
 end
 
+-- What the character wears, item IDs only (SPEC-24 §8.3).
+function Inv:ReadWorn()
+	if not ready() then
+		if Inv.Enabled() then state.pending.worn = true end
+		return false
+	end
+	local e, guid = mine(true)
+	if not e then return false end
+	local worn = compat().Container.Worn()
+	local changed = not same(e.worn, worn)
+	e.worn, e.wornAt = worn, now()
+	state.reads.worn = state.reads.worn + 1
+	if changed then emit("INVENTORY_CHANGED", guid) end
+	return true
+end
+
+-- Gathers a burst of PLAYER_EQUIPMENT_CHANGED: one read WORN_DELAY seconds after the first.
+local function wornLater()
+	if state.wornTimer then return end
+	state.wornTimer = true
+	local epoch = state.epoch
+	local function fire()
+		if epoch ~= state.epoch then return end
+		state.wornTimer = false
+		Inv:ReadWorn()
+	end
+	if not compat().After(Inv.WORN_DELAY, fire) then fire() end
+end
+Inv.WornLater = wornLater
+
 -- One read of the bank BANK_SETTLE seconds from now while it stays open (one at a time).
 function Inv.SettleBank()
 	if state.settle then return end
@@ -240,6 +277,9 @@ function Inv:OnEvent(event, arg)
 	if not Inv.Enabled() then return end
 	if event == "PLAYER_ENTERING_WORLD" or event == "BAG_UPDATE_DELAYED" then
 		later()
+		if event == "PLAYER_ENTERING_WORLD" then wornLater() end
+	elseif event == "PLAYER_EQUIPMENT_CHANGED" then
+		wornLater()
 	elseif event == "PLAYER_LOGOUT" then
 		self:ReadBags()
 		if state.bankOpen then self:ReadBank() end
@@ -249,6 +289,7 @@ function Inv:OnEvent(event, arg)
 		if p.bags then self:ReadBags() end
 		if p.bank then self:ReadBank() end
 		if p.mail then self:ReadMail() end
+		if p.worn then self:ReadWorn() end
 	elseif event == "BANKFRAME_OPENED" or (event == "PLAYER_INTERACTION_MANAGER_FRAME_SHOW" and interaction(arg) == "bank") then
 		state.bankOpen = true
 		if self:ReadBank() then Inv.SettleBank() end
@@ -316,9 +357,13 @@ function Inv:Characters()
 end
 
 local function countWith(chars, acc, guildItems, item, o, t)
-	local out = { owned = 0, bags = 0, bank = 0, mail = 0, account = 0, alts = {}, others = {}, ages = {} }
+	local out = { owned = 0, bags = 0, bank = 0, mail = 0, account = 0, alts = {}, others = {}, ages = {}, worn = 0,
+		wornBy = {} }
 	for _, c in ipairs(chars) do
 		local e = c.entry
+		local worn = 0
+		for _, id in pairs(type(e.worn) == "table" and e.worn or {}) do if id == item then worn = worn + 1 end end
+		if c.own then out.worn = worn elseif worn > 0 then out.wornBy[c.guid] = worn end
 		local mail = o.mail and mailOf(e, item, t) or 0
 		local n = partOf(e, "bags", item) + partOf(e, "bank", item) + mail
 		if c.own then
@@ -435,6 +480,7 @@ if ns.addon then
 			if Inv.Enabled() then
 				if ns.addon.AddDebugSection then ns.addon:AddDebugSection("Inventory", function() return Inv:DebugLines() end) end
 				later()
+				wornLater()
 			end
 		end)
 	end

@@ -8,6 +8,9 @@
 --   Mock.items.info = { [itemID] = { name = "Linen Cloth", quality = 1, icon = 132889 } }
 --   Mock.items.cached = { [itemID] = true }   -- ids whose names are already loaded
 --   Mock.items.requests                       -- the ids asked for with RequestLoadItemDataByID, in order
+--   Mock.items.info[id].equipLoc               -- "INVTYPE_HEAD"...: C_Item.GetItemInfoInstant's itemEquipLoc (M18.10)
+--   ChatEdit_InsertLink(link)                  -- the game's: no chat box open, so it inserts nothing (false); the
+--                                                 links it was given are in Mock.items.inserted
 local Mock, H = ...
 local W = Mock.world
 
@@ -32,6 +35,19 @@ function C_Item.GetItemInfo(id)
 	local info = items.info[id]
 	if not info or not items.cached[id] then return nil end
 	return info.name, link(id, info), info.quality or 1, 1, 1, "Miscellaneous", "Junk", 20, "", info.icon or 134400
+end
+
+-- itemID, itemType, itemSubType, itemEquipLoc, icon, classID, subClassID: known at once, as in the client
+function C_Item.GetItemInfoInstant(id)
+	local info = items.info[id]
+	if not info then return nil end
+	return id, "Armor", "Misc", info.equipLoc or "", info.icon or 134400, 4, 0
+end
+
+items.inserted = {}
+function ChatEdit_InsertLink(link)
+	items.inserted[#items.inserted + 1] = link
+	return false
 end
 
 function C_Item.GetItemIconByID(id)

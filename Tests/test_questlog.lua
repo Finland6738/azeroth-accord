@@ -486,7 +486,7 @@ describe("the summary `qs` (SPEC-20 §11.2, Q82)", function()
 		for k, v in pairs(msg) do if k ~= "qsb" then without[k] = v end end
 		local before = #A().Codec:Encode("BHELLO", without)
 		T.log(("quests: a BHELLO of 1000 authors with every summary is %d B, %d B without qsb"):format(#wire, before))
-		truthy(#wire <= 660, "BHELLO " .. #wire)
+		truthy(#wire <= 720, "BHELLO " .. #wire)   -- 720 B since the summary of the Builds kit (SPEC-10 Q117)
 	end)
 end)
 

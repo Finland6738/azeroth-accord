@@ -201,7 +201,16 @@ for _, name in ipairs({ "CommitConfig", "LoadConfig", "ImportLoadout", "SaveConf
 	"SetStarterBuildActive", "SwitchToSpecializationByIndex", "SwitchToSpecializationByName" }) do
 	forbid("C_ClassTalents", name)
 end
-for _, name in ipairs({ "LearnTalent", "LearnTalents" }) do
+-- SPEC-24 BKT-01: nothing of Accord ever equips, moves or uses an item (the gear sets of M18.10)
+C_Item = C_Item or {}
+C_Container = C_Container or {}
+C_EquipmentSet = C_EquipmentSet or {}
+forbid("C_Item", "EquipItemByName")
+forbid("C_Container", "PickupContainerItem")
+forbid("C_Container", "UseContainerItem")
+for _, name in ipairs({ "UseEquipmentSet", "CreateEquipmentSet", "SaveEquipmentSet" }) do forbid("C_EquipmentSet", name) end
+for _, name in ipairs({ "LearnTalent", "LearnTalents", "EquipItemByName", "EquipItem", "PickupInventoryItem", "PickupItem",
+	"PickupContainerItem", "UseContainerItem", "UseItemByName", "AutoEquipCursorItem" }) do
 	_G[name] = function()
 		tr.forbidden[#tr.forbidden + 1] = name
 		error(name .. " was called", 0)

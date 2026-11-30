@@ -77,6 +77,11 @@
 -- like that of M14: an entry per author (the key of "^" .. GUID) in `au` of HELLO (sent even empty), in `aub` of BHELLO
 -- (AU_BLOCKS blocks) and in `au` of DIGEST, only while the switch `auctions` is on. The set came after v0.14.0, so it
 -- never joins `ec`: a v0.14 client computes `ec` without it.
+-- The summaries asked for (Sync.OWN entries with `asked`, the gear sets, stat priorities and guides of the Builds
+-- destination, SPEC-24 §7.6, ADR 0034): exchanged like the other summaries of Sync.OWN, but their records are delivered
+-- like the handbook's pages: never pushed by WHISPER; a client that is behind asks with a REQ { s = <set>, g = 1 } after
+-- HB_REQ_DELAY and not before HB_REQ_AFTER from the start, and the answer goes once on GUILD for every client waiting
+-- for the same author (HB_SERVED). A local change still goes out on GUILD after the batch like any other.
 -- A REC of a set with `aloneOver` carries one record alone when it is bigger than that (a long page); `bulk` sets go as
 -- BULK. A client without the set ignores the fields: its summaries do not change.
 --
@@ -155,7 +160,8 @@ local function resetState()
 		present = {},          -- sender name -> { guid, at, officer }
 		push = {},             -- target name -> { authors = { [guid] = true }, timer }
 		req = {},              -- target name -> { keys = { [key] = true }, theirs = summary, timer }
-		hbreq = {},            -- target name -> the same, for the handbook (asked with REQ s = "handbook", g = 1)
+		hbreq = {},            -- "<set>|<target name>" -> the same, for the handbook and the summaries asked for (REQ
+		                       -- s = "handbook" or the set of an `asked` summary, g = 1)
 		served = {},           -- handbook author key -> when this client last answered for it on GUILD
 		startedAt = nil,       -- when the HELLO cycle started (HB_REQ_AFTER)
 		dirty = {},            -- set -> { [id] = true }: local changes waiting for the batch
@@ -181,7 +187,7 @@ local function resetState()
 		stats = { hellosSent = 0, hellosHeard = 0, pushes = 0, requests = 0, answers = 0, recSent = 0, recReceived = 0,
 			accepted = 0, refused = 0, asks = 0, asksAnswered = 0, asksLimited = 0,
 			bhellosSent = 0, bhellosHeard = 0, digestsSent = 0, digestsHeard = 0, flood = 0, oversized = 0, quarantined = 0,
-			hbRequests = 0, hbAnswers = 0, hbServedSkipped = 0 },
+			hbRequests = 0, hbAnswers = 0, hbServedSkipped = 0, bkRequests = 0, bkAnswers = 0 },
 	}
 	Sync.state = state
 end
@@ -268,9 +274,16 @@ Sync.OWN = {
 	-- no record carries no `pn`, so a guild that pins nothing pays nothing; who lacks the record asks for it when it hears
 	-- the HELLO of who holds it. A BHELLO always carries `pnb`: only it brings the DIGEST of what is missing.
 	{ kind = "pins", field = "pn", bfield = "pnb", prefix = "/", blocks = 1, sparse = true },
+	-- the gear sets, stat priorities and guides of the Builds destination (M18.10, SPEC-24 §12.2): few authors (the
+	-- officers), so one block. `asked`: its records are never pushed, a client that is behind asks for them with
+	-- REQ { s = "buildkit", g = 1 } and the answer goes once on GUILD, like the handbook's (SPEC-24 §7.6)
+	{ kind = "buildkit", field = "bk", bfield = "bkb", prefix = "[", blocks = 1, asked = true, set = "buildkit" },
 }
-local ownByKind, ownByField = {}, {}
-for _, k in ipairs(Sync.OWN) do ownByKind[k.kind], ownByField[k.field] = k, k end
+local ownByKind, ownByField, askedBySet = {}, {}, {}
+for _, k in ipairs(Sync.OWN) do
+	ownByKind[k.kind], ownByField[k.field] = k, k
+	if k.asked then askedBySet[k.set] = k end
+end
 
 -- The name of an author's group of a summary of M15.
 function Sync.OwnName(kind, guid) return ownByKind[kind].prefix .. tostring(guid) end
@@ -877,21 +890,24 @@ end
 
 -- The handbook's pages are asked for, never pushed (SPEC-15 §3.6): REQ { s = "handbook", g = 1 } by WHISPER to `sender`
 -- after HB_REQ_DELAY (and not before HB_REQ_AFTER from the start), for the keys still behind then; the answer goes on GUILD.
-local function scheduleHandbookReq(sender, theirs, wanted)
+-- The summaries of Sync.OWN with `asked` (the Builds destination's set, SPEC-24 §7.6) the same, with s = their set:
+-- `set` is "handbook" or that set, `tag` the `extra` of its groups.
+local function scheduleGuildReq(set, tag, sender, theirs, wanted)
 	if not next(wanted) then return end
-	local entry = state.hbreq[sender]
+	local at = set .. "|" .. sender
+	local entry = state.hbreq[at]
 	if not entry then
 		entry = { keys = {}, theirs = {} }
-		state.hbreq[sender] = entry
+		state.hbreq[at] = entry
 		local wait = between(Sync.HB_REQ_DELAY)
 		if state.startedAt and Sync.HB_REQ_AFTER > 0 then
 			wait = max(wait, Sync.HB_REQ_AFTER - (now() - state.startedAt))
 		end
 		entry.timer = after(wait, function()
-			state.hbreq[sender] = nil
-			if not speaksHandbook() then return end
+			state.hbreq[at] = nil
+			if not store().IsActive(set) then return end
 			local byKey = {}
-			for _, g in pairs(Sync:Groups()) do if g.extra == HB then byKey[g.key] = g end end
+			for _, g in pairs(Sync:Groups()) do if g.extra == tag then byKey[g.key] = g end end
 			local list = {}
 			for key in pairs(entry.keys) do
 				local mine, other = byKey[key], entry.theirs[key]
@@ -899,8 +915,9 @@ local function scheduleHandbookReq(sender, theirs, wanted)
 			end
 			if #list == 0 then return end
 			sort(list)
-			send("WHISPER", { t = "REQ", s = "handbook", g = 1, a = list }, { target = sender })
-			state.stats.hbRequests = state.stats.hbRequests + 1
+			send("WHISPER", { t = "REQ", s = set, g = 1, a = list }, { target = sender })
+			if set == "handbook" then state.stats.hbRequests = state.stats.hbRequests + 1
+			else state.stats.bkRequests = state.stats.bkRequests + 1 end
 		end)
 	end
 	for key in pairs(wanted) do
@@ -908,6 +925,7 @@ local function scheduleHandbookReq(sender, theirs, wanted)
 		entry.theirs[key] = theirs[key]
 	end
 end
+local function scheduleHandbookReq(sender, theirs, wanted) scheduleGuildReq("handbook", HB, sender, theirs, wanted) end
 
 -- The keys of `theirs` (key -> { d, t }) that this client is behind on and `member` may deliver (the same author, its
 -- account, or `member` is an officer), compared with `groups` (this client's summary, or the part a DIGEST covers).
@@ -1013,11 +1031,15 @@ local function onHello(msg, sender)
 	-- the auctions' summary, likewise apart
 	local auctions = speaksAuction() and Sync.DecodeSummary(msg.au) or nil
 	for key, entry in pairs(auctions or {}) do theirs[key] = entry end
-	-- the summaries of M15, each apart
-	local own = {}
+	-- the summaries of M15, each apart; those asked for (`asked`) only to see what this client is behind on
+	local own, askedFor = {}, {}
 	for _, k in ipairs(Sync.OWN) do
-		own[k.field] = speaks(k.kind) and Sync.DecodeSummary(msg[k.field]) or nil
-		for key, entry in pairs(own[k.field] or {}) do theirs[key] = entry end
+		local decoded = speaks(k.kind) and Sync.DecodeSummary(msg[k.field]) or nil
+		if k.asked then askedFor[k] = decoded
+		else
+			own[k.field] = decoded
+			for key, entry in pairs(decoded or {}) do theirs[key] = entry end
+		end
 	end
 	-- the handbook's summary: only to see what this client is behind on (nothing of it is pushed)
 	local pages = speaksHandbook() and Sync.DecodeSummary(msg.hb) or nil
@@ -1056,6 +1078,7 @@ local function onHello(msg, sender)
 	-- ask for what the sender has newer and may deliver
 	scheduleReq(sender, theirs, behindOn(theirs, member, groups))
 	if pages then scheduleHandbookReq(sender, pages, behindOn(pages, member, groups)) end
+	for k, part in pairs(askedFor) do scheduleGuildReq(k.set, k.field, sender, part, behindOn(part, member, groups)) end
 end
 
 -- A BHELLO (SPEC-11 §6.4): when blocks differ, the designated officer answers with every author of those blocks, a
@@ -1211,11 +1234,12 @@ local function onDigest(msg, sender)
 	if speaksMentor() and type(msg.mn) == "table" and not read(msg.mn, mnBlocks, Sync.MN_BLOCKS) then return end
 	if speaksBulletin() and type(msg.bt) == "table" and not read(msg.bt, btBlocks, Sync.BT_BLOCKS) then return end
 	if speaksAuction() and type(msg.au) == "table" and not read(msg.au, auBlocks, Sync.AU_BLOCKS) then return end
-	local ownBlocks, anyOwn = {}, false
+	local ownBlocks, anyOwn, theirsAsked = {}, false, {}
 	for _, k in ipairs(Sync.OWN) do
 		if speaks(k.kind) and type(msg[k.field]) == "table" then
 			ownBlocks[k.field] = {}
-			if not read(msg[k.field], ownBlocks[k.field], k.blocks) then return end
+			if k.asked then theirsAsked[k.field] = {} end
+			if not read(msg[k.field], ownBlocks[k.field], k.blocks, theirsAsked[k.field]) then return end
 			if next(ownBlocks[k.field]) then anyOwn = true end
 		end
 	end
@@ -1227,7 +1251,7 @@ local function onDigest(msg, sender)
 	state.stats.digestsHeard = state.stats.digestsHeard + 1
 	local S, me = store(), myGUID()
 	local ownOnly = msg.o ~= nil
-	local groups, part, partHb = Sync:Groups(), {}, {}
+	local groups, part, partHb, partAsked = Sync:Groups(), {}, {}, {}
 	for name, g in pairs(groups) do
 		local listed
 		if g.extra == HB then listed = hbBlocks[partOf(g.key, Sync.HB_BLOCKS)]
@@ -1241,7 +1265,11 @@ local function onDigest(msg, sender)
 		elseif g.extra then listed = extraBlocks[partOf(g.key, Sync.EXTRA_BLOCKS)]
 		else listed = blocks[Sync.BlockOf(g.key)] end
 		if listed and (not ownOnly or (me and S:SameAccount(me, g.author))) then
-			if g.extra == HB then partHb[name] = g else part[name] = g end
+			if g.extra == HB then partHb[name] = g
+			elseif theirsAsked[g.extra] then
+				partAsked[g.extra] = partAsked[g.extra] or {}
+				partAsked[g.extra][name] = g
+			else part[name] = g end
 		end
 	end
 	-- push what this client is ahead in and may deliver: its own account always, everything when it is an officer
@@ -1253,6 +1281,12 @@ local function onDigest(msg, sender)
 	scheduleReq(sender, theirs, behindOn(theirs, member, part))
 	-- the handbook: asked for, never pushed; a block this client has and the other lacks shows only in its own BHELLO
 	if next(hbBlocks) then scheduleHandbookReq(sender, theirsHb, behindOn(theirsHb, member, partHb)) end
+	for field, theirsPart in pairs(theirsAsked) do
+		if next(ownBlocks[field]) then
+			local k = ownByField[field]
+			scheduleGuildReq(k.set, field, sender, theirsPart, behindOn(theirsPart, member, partAsked[field] or {}))
+		end
+	end
 end
 
 -- An officer's OHELLO: the restricted records (bank tabs read by an officer) are pushed to an officer who lacks them. Only
@@ -1320,17 +1354,17 @@ local function withinAskRate(sender)
 	return w.count <= Sync.ASK_RATE[1]
 end
 
--- A request for handbook pages (SPEC-15 §3.6): answered on GUILD, once per author within HB_SERVED seconds, by the
--- author's account or an officer.
-local function onHandbookReq(msg, sender)
+-- A request for handbook pages (SPEC-15 §3.6), or for the records of a summary asked for (SPEC-24 §7.6): answered on
+-- GUILD, once per author within HB_SERVED seconds, by the author's account or an officer.
+local function onGuildReq(msg, sender, set, tag)
 	local S, me = store(), myGUID()
-	if not S.IsActive("handbook") then return end
-	if not within("hbreq", sender, Sync.REQ_ALL_RATE) then
+	if not S.IsActive(set) then return end
+	if not within(set == "handbook" and "hbreq" or "bkreq", sender, Sync.REQ_ALL_RATE) then
 		state.stats.flood = state.stats.flood + 1
 		return
 	end
 	local byKey = {}
-	for _, g in pairs(Sync:Groups()) do if g.extra == HB then byKey[g.key] = g end end
+	for _, g in pairs(Sync:Groups()) do if g.extra == tag then byKey[g.key] = g end end
 	local officer, t, count = iAmOfficer(), now(), 0
 	for i, key in ipairs(msg.a) do
 		if i > 50 then break end
@@ -1345,14 +1379,19 @@ local function onHandbookReq(msg, sender)
 			end
 		end
 	end
-	if count > 0 then state.stats.hbAnswers = state.stats.hbAnswers + 1 end
+	if count > 0 then
+		if set == "handbook" then state.stats.hbAnswers = state.stats.hbAnswers + 1
+		else state.stats.bkAnswers = state.stats.bkAnswers + 1 end
+	end
 end
 
 local function onReq(msg, sender)
 	if type(msg.a) ~= "table" then return end
 	local member = touch(sender)
 	if not member then return end
-	if msg.s == "handbook" and msg.g ~= nil then return onHandbookReq(msg, sender) end
+	if msg.s == "handbook" and msg.g ~= nil then return onGuildReq(msg, sender, "handbook", HB) end
+	local asked = msg.g ~= nil and askedBySet[msg.s]
+	if asked then return onGuildReq(msg, sender, asked.set, asked.field) end
 	local S, me = store(), myGUID()
 	local single = msg.s ~= "*" and S.SETS[msg.s] and msg.s or nil
 	if single and not withinAskRate(sender) then
@@ -1623,6 +1662,7 @@ function Sync:DebugLines()
 			s.quarantined),
 		("  handbook: requests %d, answers on GUILD %d, repeated requests skipped %d"):format(s.hbRequests, s.hbAnswers,
 			s.hbServedSkipped),
+		("  builds kit: requests %d, answers on GUILD %d"):format(s.bkRequests, s.bkAnswers),
 	}
 end
 

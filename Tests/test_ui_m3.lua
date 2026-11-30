@@ -220,6 +220,13 @@ describe("the Builds destination follows ui-style §9 (M18.8, SPEC-24 §13)", fu
 					edit:Hide()
 				end
 			end
+			-- the officers' editor of a gear set (M18.10)
+			local gear = A().GearEditor:Open()
+			if gear then
+				Mock.Advance(1)
+				check(gear, theme .. "/gear editor", seen)
+				gear:Hide()
+			end
 		end
 		truthy(seen.buttons > 5 and seen.chips > 10, "the pages were walked")
 		eq(#Mock.errors, 0)

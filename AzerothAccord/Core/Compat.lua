@@ -1516,6 +1516,16 @@ function Item.Icon(itemID)
 	return v
 end
 
+-- Where the client says an item is worn (C_Item.GetItemInfoInstant's itemEquipLoc, "INVTYPE_HEAD"...), or nil: the editor
+-- of the gear sets warns when an item does not go in its slot (SPEC-24 §7.2).
+function Item.EquipLoc(itemID)
+	if not num(itemID) then return nil end
+	local v = all("C_Item.GetItemInfoInstant", itemID)
+	if not v then v = all("GetItemInfoInstant", itemID) end
+	local loc = v and str(v[4])
+	return loc
+end
+
 -- Asks the client to load an item; GET_ITEM_INFO_RECEIVED comes when it has.
 function Item.Request(itemID)
 	if not num(itemID) then return MISSING end
@@ -1537,6 +1547,18 @@ Container.BANK_TABS = { 6, 7, 8, 9, 10, 11, 12, 13, 14 }
 Container.BANK = -2
 Container.ACCOUNT_TABS = { 15, 16, 17, 18, 19, 20, 21, 22, 23 }
 Container.ACCOUNT = -3
+
+-- The items the character wears: { [slot] = itemID } over the game's equipment slots 1-19 (GetInventoryItemID, read
+-- only; SPEC-24 §8.3). Accord never equips or moves an item (BKT-01).
+Container.WORN_SLOTS = 19
+function Container.Worn()
+	local out = {}
+	for slot = 1, Container.WORN_SLOTS do
+		local id = num((first("GetInventoryItemID", "player", slot)))
+		if id then out[slot] = id end
+	end
+	return out
+end
 
 -- How many slots a bag has (0 when the client has no such bag).
 function Container.Slots(bag)

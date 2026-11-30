@@ -12,6 +12,8 @@
 --   Mock.containers.OpenBank() / CloseBank(), Mock.containers.Changed() (BAG_UPDATE_DELAYED)
 --   Mock.mail.messages = { { cod = 0, daysLeft = 30, items = { { itemID, count } } } }, Mock.mail.total (nil = #messages)
 --   Mock.mail.Open() / Close() / Update()
+--   Mock.containers.worn = { [slot] = itemID }: what GetInventoryItemID("player", slot) gives (M18.10);
+--   Mock.containers.Equip(slot, itemID) changes it and fires PLAYER_EQUIPMENT_CHANGED
 local Mock, H = ...
 local W = Mock.world
 
@@ -39,6 +41,16 @@ function C_Container.GetContainerItemInfo(bag, slot)
 	return { iconFileID = 134400, stackCount = it.count, isLocked = false, isReadable = false, hasLoot = false,
 		hyperlink = ("|Hitem:%d|h[x]|h"):format(it.itemID), isFiltered = false, hasNoValue = false, itemID = it.itemID,
 		isBound = it.bound == true, itemName = "x" }
+end
+
+cont.worn = cont.worn or {}
+function GetInventoryItemID(unit, slot)
+	if unit ~= "player" then return nil end
+	return cont.worn[slot]
+end
+function cont.Equip(slot, itemID)
+	cont.worn[slot] = itemID
+	Mock.Fire("PLAYER_EQUIPMENT_CHANGED", slot, itemID ~= nil)
 end
 
 function cont.OpenBank() Mock.Fire("BANKFRAME_OPENED") end

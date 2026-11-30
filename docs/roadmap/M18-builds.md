@@ -108,7 +108,7 @@ It grows out of the guild builds of M15.6–M15.7 ([SPEC-19 §8](../specs/SPEC-1
   - traffic measured in the simulator, with the first exchange and the `BHELLO` of 1000 authors (limit 640 B);
   - a `v0.18` client ignores the set and keeps its summaries.
 - Done when:
-  - [ ] An officer's gear set reaches a member with the game's tooltips and the right "you have it" marks; a `v0.18` client receives nothing of the new set; the traffic stays within SPEC-09 §7.
+  - [x] An officer's gear set reaches a member with the game's tooltips and the right "you have it" marks; a `v0.18` client receives nothing of the new set; the traffic stays within SPEC-09 §7. (`Tests/test_buildkit.lua`, `Tests/test_inventory.lua`; the BHELLO of 1000 authors is 661 B with `bkb`, within the 720 B of Q117; typical use (27 sets): 9.8 B/min of kit messages, busiest client 2279 B/min, within the caps; the worst case of 81 full sets goes over them (130 B/min, busiest 4732 B/min) and is asked of the owner in SPEC-10 Q115; not checked in the real game, M18.14)
 
 ## M18.11 — Stats
 - Branch: `step/m18-11-stats`

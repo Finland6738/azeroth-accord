@@ -409,6 +409,7 @@ function Widget:AddDoubleLine(l, r) self:AddLine(l .. " " .. r) end
 function Widget:NumLines() return self._lines and #self._lines or 0 end
 function Widget:SetHyperlink() end
 function Widget:SetSpellByID(id) self._spell = id end
+function Widget:SetItemByID(id) self._item = id end
 function Widget:IsOwned(owner) return self._owner == owner end
 
 -- Chat frames: AddMessage keeps the line, like print().

@@ -220,7 +220,7 @@ describe("the destination, a member (the criterion of M18.8)", function()
 		-- the other pages show the same choice and say what is coming
 		local gear = openPage("gear")
 		eq(gear.chrome.menu.active, "MAGE")
-		eq(gear.empty:GetText(), W()["BK_SOON_GEAR"])
+		eq(gear.empty:GetText(), W()["BK_GEAR_EMPTY"])
 		for _, id in ipairs({ "build", "stats", "guides" }) do
 			local page = openPage(id)
 			eq(page.chrome.menu.active, "MAGE", id)

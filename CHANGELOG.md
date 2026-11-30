@@ -11,6 +11,18 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Added
 
 - **Requester ranks in the guild bank** (owner, 2026-11-30): officers see, before the name in *Requests* and *Inbox*, an icon for how much the player has taken from the bank (withdrawals fulfilled in the last 90 days, all characters): *New*, *Occasional*, *Regular*, *Frequent*, *Greeder*; the figures are in its tooltip. The names are now in the class colour. **The game must be restarted** after updating (the icon atlas changed). **Not checked in the real game.**
+### Added (M18.10: equipment, switched off)
+
+- **Gear sets on the Equipment page** ([SPEC-24 §7.2, §8](docs/specs/SPEC-24-builds.md)), still behind the switch `buildkit`, **off** until M18.14, so **nothing changes in the game yet**.
+  - The officers write one gear set per class, spec and content: a title, a note, and for each slot an item, up to two alternatives and a short note (where to get it). Records hold item numbers only.
+  - The page shows the slots in two columns like the character window, the weapons under them. Each item has the game's icon, its name in the quality colour and the game's tooltip; *Loading…* until the game has the item. *Shift+click* puts the item's link in the chat.
+  - **"You have it"**: a mark on the items your character wears or keeps in the bags, the bank, the mail or the account bank, and another mark (another shape) for an item only another character of your account has; *You have 2 of 4* at the top. It is computed on this computer only and never sent.
+  - The officers' editor takes an item number, a pasted link, or *Shift+click* on an item's link while a field has the focus; it warns when the game says an item goes in another slot. *Save over it*, *Cancel* and *Remove* with *Confirm*. Members have no edit buttons, and a member's or a forged record is refused.
+  - The inventory of M13.4 also reads what each character wears (item numbers only, at login and after equipment changes, never in combat); a worn item does not count as a material of the shopping list.
+- **The new data set `buildkit`** ([ADR 0034](docs/adr/0034-builds-destination-talent-builds-stay-kit-in-one-new-set.md)) has its own summary (`bk`, `bkb`) and travels like the handbook: asked for by who is behind and answered once on `GUILD`, never pushed by whisper. A `v0.18` client ignores it, keeps the same summaries and still receives the talent builds.
+  - Traffic measured in the simulator: the `BHELLO` of 1000 authors is **661 B** with `bkb` (649 B without), so its limit goes from 660 to **720 B** (SPEC-10 Q117); the first exchange of 50 clients with the typical use (27 gear sets) adds 9.8 B/min per client (busiest client 2279 B/min), within the caps of SPEC-09 §7. **The worst case (81 full gear sets) goes over them** (130 B/min, busiest client 4732 B/min): the owner decides (SPEC-10 Q115).
+- **Not checked in the real game** (M18.14): the slot names from the game's strings, item tooltips and loading, *Shift+click* into the editor, and "you have it" with worn, bank, mail and alt items.
+
 ### Added (M18.9: talent editor and Wowhead import, switched off)
 
 - **Officers edit a build on the trees** ([SPEC-24 §5.2](docs/specs/SPEC-24-builds.md)), still behind the switch `buildkit`, **off** until M18.14, so **nothing changes in the game yet**.

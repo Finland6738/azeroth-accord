@@ -226,6 +226,8 @@ Uno spazio senza oggetto non è nell'elenco. Un oggetto due volte nello stesso s
 
 **Stima** (`Config.EstimateSize`): 17 spazi pieni con due alternative e la nota piena circa **1,9 KB** con titolo e nota al massimo; un set tipico (17 spazi, poche alternative, note brevi) circa 1 KB. Limite del tipo **2048 B**, misurato in M18.10.
 
+*Realizzazione (M18.10)*: `Data/BuildKit.lua`. **Misure** (`Tests/test_buildkit.lua`): il set più pieno (17 spazi, due alternative ciascuno, note di 32 byte, titolo e nota al massimo) è **1704 B**, un set tipico (17 spazi, un'alternativa ogni quattro, una nota ogni tre) **589 B**; il limite di 2048 B resta. Le righe di `g` si scrivono nell'ordine della finestra del personaggio (§8.1), così due ufficiali che scrivono lo stesso set scrivono lo stesso testo. Un numero con zeri davanti, un segno o una nota vuota dopo `:` si rifiutano. Gli id `P:` e `G:` si rifiutano (`owner`) finché M18.11 e M18.12 non li aggiungono: l'interruttore è spento ovunque fino a M18.14, quindi nessun client ne scrive. L'editor controlla lo spazio con `C_Item.GetItemInfoInstant` (`Compat.Item.EquipLoc`, nel dump) e avvisa senza rifiutare.
+
 ### 7.3 La priorità delle statistiche
 
 | Campo | Valori | Note |
@@ -278,6 +280,8 @@ Il caso peggiore dell'insieme è grande: 81 set da 2 KB, 81 priorità da 1 KB e 
 
 M18.10 misura il primo scambio nel simulatore (§12.3); se i numeri dicessero che il whisper basta, si resta comunque su `GUILD` (meno traffico per la gilda).
 
+*Realizzazione (M18.10)*: in `Net/Sync.lua` il riepilogo è una voce di `Sync.OWN` con `asked = true` (`bk`, `bkb`, `[`): si scambia come gli altri di `Sync.OWN` ma i suoi record non si spingono mai; chi è indietro chiede con `REQ { s = "buildkit", g = 1 }` dopo `HB_REQ_DELAY` e non prima di `HB_REQ_AFTER` dall'avvio, e chi può consegnare (l'account dell'autore o un ufficiale) risponde su `GUILD` una volta al minuto per autore (`HB_SERVED`), con il codice del manuale reso generale. Una modifica locale parte su `GUILD` dopo il lotto, come ogni altra. `/accord debug` conta le richieste e le risposte (*builds kit*). La richiesta su misura di una pagina (`Sync:RequestSet`) non serve ancora: la pagina mostra ciò che il riepilogo ha portato.
+
 ## 8. La pagina *Equipment* (M18.10)
 
 ### 8.1 Che cosa mostra
@@ -291,9 +295,13 @@ Accanto alla lista delle classi, una card con il titolo e la nota del set, l'aut
 
 Uno spazio vuoto mostra la casella del gioco vuota e "—". In alto, **"You have 9 of 17"** (gli spazi con l'oggetto principale o un'alternativa posseduti). Senza set per la scelta: "No gear set for this choice yet." e, per gli ufficiali, *New gear set*.
 
+*Realizzazione (M18.10)*: `UI/Gear.lua` (`ns.GearView`). "You have 9 of 17" conta sugli spazi **scritti** nel set ("Ne hai 2 su 4" per un set di quattro spazi). Il bordo della casella è nel colore della qualità del gioco (`ITEM_QUALITY_COLORS`, che non cambia con il tema); finché il client non ha l'oggetto il bordo è `border-subtle` e il nome "Loading…" in `text-3`, e `GET_ITEM_INFO_RECEIVED` ridisegna la pagina. La nota dell'ufficiale sta accanto al nome dello spazio ("Collo · Onyxia"). Il segno "you have it" è `check_circle` in `ok` (l'atlante non ha `check_circle` pieno); un oggetto che ha solo un altro personaggio dell'account ha `switch_account` in `text-3`, così i due si distinguono per la forma e non solo per il colore. Le piccole icone delle alternative (24 punti) rispondono su 32 punti, l'area minima di §9.5 di ui-style. Sotto una card larga 520 punti gli spazi vanno in una colonna. La pagina non ha un pulsante pieno: gli ufficiali hanno *Edit* (contornato) o *New gear set* (tonale); l'azione principale è *Save* dell'editor. Sotto gli spazi: "Shift+click an item to put its link in the chat. Accord never equips an item: you change your gear in the game.".
+
 ### 8.2 L'editor (ufficiali)
 
 *New gear set* / *Edit* apre lo stesso schema in modifica: in ogni spazio un campo dove l'ufficiale mette un oggetto con **Shift+clic sul suo link** (borse, chat, bottino, finestra del personaggio: il gancio di `HandleModifiedItemClick` / `ChatEdit_InsertLink` **[verificare]**, attivo solo mentre un campo dell'editor ha il fuoco; si tiene solo il numero letto da `item:(%d+)`) oppure scrivendo il **numero**; due campi per le alternative e la nota di 32 byte. *Clear* svuota uno spazio. Titolo, nota, *Save*, *Cancel*, *Remove*, i conflitti di BKT-13. Classe, spec e contenuto sono quelli scelti nella pagina.
+
+*Realizzazione (M18.10)*: una finestra (`AzerothAccordGearEditor`, 820 × 720, `ns.GearEditor`) con titolo e nota in alto e una riga di 40 punti per spazio, nell'ordine della pagina: il nome dello spazio, il segno di avviso, l'oggetto, due alternative, la nota e *Clear* (pulsante icona). Il gancio è `hooksecurefunc("ChatEdit_InsertLink", …)`, messo alla prima apertura; un link incollato in un campo diventa il suo numero quando il campo perde il fuoco. Un'alternativa senza oggetto o un campo che non è un numero dice "A field does not hold an item number…". *Save over it* salva sopra la revisione arrivata nel frattempo; *Cancel* e *Remove* chiedono *Confirm*; nessuna apertura in combattimento; con il ruolo perso la finestra si chiude.
 
 ### 8.3 "You have it": solo su questo computer
 
@@ -304,6 +312,8 @@ Si calcola con `Inventory:Count(item, { alts = true, mail = true })` di M13.4 (b
 - l'età della lettura (borse, banca, posta) è nel tooltip quando supera un giorno, come in M19.
 
 Nulla di questo entra in un record, in un riepilogo o in un messaggio (BKT-07); `/accord debug` dice solo quanti oggetti dei set sono stati controllati.
+
+*Realizzazione (M18.10)*: `Data/Inventory.lua` legge `worn` con `Compat.Container.Worn()` (`GetInventoryItemID("player", 1–19)`) all'accesso e `Inventory.WORN_DELAY` (2 s) dopo il primo `PLAYER_EQUIPMENT_CHANGED`, mai in combattimento (aspetta `PLAYER_REGEN_ENABLED`); dipende, come il resto dell'inventario, dall'interruttore `econ`. `Inventory:Count` dà `worn` (il personaggio connesso) e `wornBy` (gli altri personaggi), **mai** dentro `owned`: un oggetto indossato non è un materiale della lista della spesa. `BuildKit:Have(item)` dà dove lo ha il personaggio connesso (indossato, borse, banca, posta, banca dell'account), l'età della lettura oltre un giorno e i nomi degli altri personaggi che lo hanno (il nome senza reame, nel tooltip "Ce l'ha un altro personaggio: …").
 
 ## 9. La pagina *Stats* (M18.11)
 
@@ -376,6 +386,8 @@ Come gli altri di `Sync.OWN`: il campo si manda **anche vuoto** se il client è 
 
 **Il `BHELLO`.** Con tutti i riepiloghi il `BHELLO` di 1000 autori misurava **637 B** sul limite di **640 B** (M16.2, [SPEC-20 §11.2](SPEC-20-guild-quests.md#112-il-riepilogo-qs)); con gli addon fissati (`pnb`, [ADR 0033](../adr/0033-pinned-addons-one-officer-record-requests-by-hand.md)) il limite è salito a **660 B** e il `BHELLO` misura circa **650 B** ([SPEC-11 §6.5](SPEC-11-data-trust.md#65-la-prova-dei-1000-accessi)); `bkb` aggiunge da 7 a 12 B, e si supera. Q75 (i blocchi vuoti non mandati) non abbassa il caso peggiore. Proposta (Q117, applicata): il limite passa a **720 B**, sempre tre pezzi di AceComm (3 × 255 B), come Q75 e Q82 avevano già previsto; nessun riepilogo esistente cambia forma. M18.10 misura e scrive il numero qui e in [SPEC-11 §6.5](SPEC-11-data-trust.md#65-la-prova-dei-1000-accessi).
 
+*Misura (M18.10)*: il `BHELLO` di 1000 autori con tutti i riepiloghi, `rs` e 10 autori in ogni riepilogo di `Sync.OWN` misura **661 B** con `bkb` e **649 B** senza: 12 B in più, 1 B oltre i 660 B di prima, dentro i **720 B**. I test che misuravano il `BHELLO` con tutti i riepiloghi di `Sync.OWN` (`test_community`, `test_legacy`, `test_bingo`, `test_quiz`, `test_questlog`) controllano ora i 720 B; il carattere `[` era libero.
+
 ### 12.3 Stima e misure
 
 Per la gilda di 50 client di [SPEC-02 §4](SPEC-02-network-protocol.md#4-sincronizzazione):
@@ -389,6 +401,8 @@ Per la gilda di 50 client di [SPEC-02 §4](SPEC-02-network-protocol.md#4-sincron
 | Riepilogo `bk` | `HELLO`, `DIGEST`, `BHELLO` | 11 B per ufficiale con record nel `HELLO`; circa 7 B nel `BHELLO` |
 
 **Misure di M18.10–M18.12** (`Tests/test_buildkit.lua`, lo scenario di M10.8 del simulatore: 50 client, 45 minuti, accessi e uscite): un ufficiale scrive l'uso tipico e poi il caso peggiore mentre metà gilda è offline; si misurano la media per client, il client più carico (l'ufficiale che risponde) e il `BHELLO` di 1000 autori. Limiti: quelli di [SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10) (450 B/min di media a gilda in movimento, 2 KB/min il più carico; per il primo scambio i tetti accettati con SPEC-10 Q26 e Q39). Il test controlla anche che un client senza `buildkit` (o un `v0.18.0` finto) non riceva né mandi nulla dell'insieme oltre ai `REC` su `GUILD`, che ignora. I numeri misurati sostituiscono le stime qui.
+
+*Misure di M18.10* (`Tests/test_buildkit.lua`, lo scenario di SPEC-15 §3.7: 50 client, 45 minuti, metà gilda mai entrata, le mappe della disponibilità; i set scritti da un ufficiale nei giorni prima, quindi arrivano solo su richiesta; gli ingressi e le uscite con un generatore proprio, perché quello del simulatore estrae anche la latenza e un messaggio in più cambierebbe chi entra ed esce): senza il kit la media è **549 B/min** e il client più carico **2046 B/min**. Con l'**uso tipico** (27 set, uno per spec in *Raid*, circa 590 B ciascuno) i messaggi del kit sono **9,8 B/min** per client (35 `REC`, 8 `REQ`), la media **558 B/min** e il client più carico **2279 B/min**: dentro la stima e il tetto di 2560 B/min (la media senza il kit è già a 549 dei 550 accettati con Q26). Il **caso peggiore** (81 set pieni di un solo ufficiale, circa 1,7 KB ciascuno) **non ci sta**: **130 B/min** di messaggi del kit (588 `REC` per 13 `REQ`: ogni ondata di arrivi riceve tutto), media **687 B/min**, client più carico (l'ufficiale che risponde) **4732 B/min**. Le priorità e le guide (M18.11, M18.12) si misurano nei loro passi. La scelta sul caso peggiore è del proprietario (SPEC-10 Q115).
 
 ### 12.4 Che cosa non si manda mai
 

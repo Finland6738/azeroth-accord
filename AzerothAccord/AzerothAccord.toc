@@ -104,6 +104,7 @@ Data\TalentCode.lua
 Data\TalentShape.lua
 Data\Builds.lua
 Data\WowheadLink.lua
+Data\BuildKit.lua
 Data\Digest.lua
 Data\GroupActivities.lua
 Data\Groups.lua
@@ -206,6 +207,7 @@ UI\Builds.lua
 UI\BuildsShell.lua
 UI\TalentEditor.lua
 UI\TalentsPage.lua
+UI\Gear.lua
 UI\LootPage.lua
 UI\SettingsModel.lua
 UI\Settings.lua

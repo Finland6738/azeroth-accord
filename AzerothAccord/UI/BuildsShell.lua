@@ -2,7 +2,7 @@
 -- Lua 5.1.
 --
 -- The destination `build` (Shell.DESTINATIONS) has five pages, each a view of the shell: Builds (`build`), Talent trees
--- (`talents`, UI/TalentsPage.lua), Equipment (`gear`), Stats (`stats`) and Guides (`guides`). The pages that have no
+-- (`talents`, UI/TalentsPage.lua), Equipment (`gear`, UI/Gear.lua), Stats (`stats`) and Guides (`guides`). The pages that have no
 -- step yet say what is coming. All of them share one choice, kept for the session (never saved): the class, the content
 -- and the spec. Every page draws the same chrome with BuildsShell.Chrome:
 --   * the class list at the left (Widgets.SideMenu, 188 wide): one row per class in the order of Specs.ORDER, with the
@@ -44,7 +44,7 @@ BS.CLASS_FILE = "Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes" 
 BS.PAGES = {
 	{ id = "build", icon = "build", label = "VIEW_BK_BUILDS", order = 57.1, soon = "BK_SOON_BUILDS" },
 	{ id = "talents", icon = "park", label = "VIEW_BK_TALENTS", order = 57.2 },
-	{ id = "gear", icon = "apparel", label = "VIEW_BK_GEAR", order = 57.3, soon = "BK_SOON_GEAR" },
+	{ id = "gear", icon = "apparel", label = "VIEW_BK_GEAR", order = 57.3 },   -- UI/Gear.lua (M18.10)
 	{ id = "stats", icon = "analytics", label = "VIEW_BK_STATS", order = 57.4, soon = "BK_SOON_STATS" },
 	{ id = "guides", icon = "school", label = "VIEW_BK_GUIDES", order = 57.5, soon = "BK_SOON_GUIDES" },
 }
@@ -363,6 +363,7 @@ if ns.addon then
 		local function changed() BS:Changed() end
 		ns.Bus:On("BUILDS_PICK_CHANGED", changed)
 		ns.Bus:On("BUILDS_CHANGED", changed)
+		ns.Bus:On("BUILDKIT_CHANGED", changed)
 		ns.Bus:On("GUILD_CHANGED", function()
 			BS:Reset()
 			changed()

@@ -330,6 +330,8 @@ Nei giri misurati: 2000 `BHELLO` e 132 `DIGEST` (Windows), 2175 e 152 (Linux) in
 
 **Con gli addon fissati il limite è 660 B** ([ADR 0033](../adr/0033-pinned-addons-one-officer-record-requests-by-hand.md), 2026-11-30; sempre 3 pezzi): il riepilogo `pnb` porta il `BHELLO` di 1000 autori con tutti i riepiloghi a circa 650 B.
 
+**Con il riepilogo della destinazione Build il limite è 720 B** ([ADR 0034](../adr/0034-builds-destination-talent-builds-stay-kit-in-one-new-set.md), [SPEC-10 Q117](SPEC-10-risks-open-questions.md), applicata in attesa della risposta; sempre 3 pezzi): con `bkb` il `BHELLO` di 1000 autori con tutti i riepiloghi misura **661 B**, 649 B senza (M18.10, `Tests/test_buildkit.lua`).
+
 **Margine stretto sulla convergenza**: su Linux l'ultima scrittura si ripara 20 s prima del limite. È il caso previsto da [SPEC-02 §4](SPEC-02-network-protocol.md#4-sincronizzazione): un messaggio perso (1%) aspetta il `BHELLO` successivo di chi lo ha (15–20 minuti), e con i blocchi la riparazione passa dall'ufficiale designato, quindi a volte servono due periodi parziali. Il test non è cambiato; se un passo futuro lo fa fallire su questo punto, la scelta tra alzare il limite (con una nota in [SPEC-10](SPEC-10-risks-open-questions.md)) e accorciare la riparazione spetta al proprietario ([SPEC-10 R9](SPEC-10-risks-open-questions.md)).
 
 Se lo scenario non sta nei limiti, M7.7 cambia i parametri di questa sezione (soglia, blocchi, ritardi) e lo scrive qui; un limite si alza solo con una nota in [SPEC-10](SPEC-10-risks-open-questions.md).

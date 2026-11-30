@@ -258,6 +258,51 @@ describe("only on this computer (ECO-05)", function()
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
+-- The worn part (M18.10, SPEC-24 §8.3, Q120): for the "you have it" of the gear sets, item IDs only, never `owned`.
+describe("the worn part", function()
+	local HELM, SWORD = 90001, 90005
+	before_boot(function(M)
+		setup()(M)
+		M.containers.worn = { [1] = HELM }
+	end)
+
+	it("is read at login and after a burst of equipment changes, never in combat, never owned", function()
+		Mock.Advance(3)
+		local e = A().Config.db.account.inventory[A().Compat.Player.RealmKey()][ME]
+		deepEq(e.worn, { [1] = HELM })
+		truthy(e.wornAt)
+		eq(I():Count(HELM).worn, 1)
+		eq(I():Count(HELM).owned, 0, "an item worn is no material")
+		local reads = I().state.reads.worn
+		Mock.containers.Equip(16, SWORD)
+		Mock.containers.Equip(1, nil)
+		Mock.Advance(1)
+		eq(I().state.reads.worn, reads, "gathered: not read yet")
+		Mock.Advance(2)
+		eq(I().state.reads.worn, reads + 1, "one read for the burst")
+		deepEq(e.worn, { [16] = SWORD })
+		-- in combat it waits
+		local lockdown = InCombatLockdown
+		InCombatLockdown = function() return true end
+		Mock.containers.Equip(16, nil)
+		Mock.Advance(3)
+		deepEq(e.worn, { [16] = SWORD })
+		InCombatLockdown = lockdown or function() return false end
+		Mock.Fire("PLAYER_REGEN_ENABLED")
+		deepEq(e.worn, {})
+	end)
+
+	it("counts another character's worn item apart, and sends nothing", function()
+		Mock.Advance(3)
+		local inv = A().Config.db.account.inventory[A().Compat.Player.RealmKey()]
+		inv[ALT] = { name = "Alt", faction = "Horde", worn = { [16] = SWORD } }
+		local c = I():Count(SWORD)
+		eq(c.worn, 0); eq(c.wornBy[ALT], 1); eq(c.owned, 0)
+		eq(#Mock.chat.sent, 0)
+	end)
+end)
+
+---------------------------------------------------------------------------------------------------------------------
 describe("the switch econ off", function()
 	before_boot(setup({ econ = false }))
 

@@ -85,6 +85,12 @@
 -- summary of its own (`summary = "quests"`). No age limit while the character is in the guild; it goes when a complete
 -- roster no longer lists it (Data/QuestLog.lua). Data/QuestLog.lua.
 --
+-- The builds kit (`buildkit`, SPEC-24 §7, ADR 0034): the gear sets (M18.10), stat priorities (M18.11) and guides (M18.12)
+-- of the Builds destination, one set behind the switch `buildkit` and the guild's builds, written and passed on only by
+-- officers (NET-12, `authorAny`), at most BuildKit.WRITES_PER_HOUR revisions of an author an hour (`rate`), with a summary
+-- of its own (`summary = "buildkit"`) whose records are asked for and answered on GUILD, never pushed (Net/Sync.lua).
+-- A removed gear set stays a `del` record for ever (`keepDeleted`). Data/BuildKit.lua.
+--
 -- Retention (SPEC-01 §4, SPEC-03): co-play 90 days, bank snapshots 90 days, bank logs 365 days, closed bank requests and deletions 60 days.
 -- The observed roster timeline has no age limit (SPEC-12 TL-07, the owner's answer to SPEC-10 Q14): only its size limits.
 -- A closed craft order and the crafter's part of it go 30 days after it closed (SPEC-17 §3.4).
@@ -623,6 +629,19 @@ Store.SETS = {
 		rate = function(rec) return ns.Builds ~= nil and ns.Builds.Within(rec) end,                      -- BLD-04
 		expires = function(rec, t) return ns.Builds ~= nil and ns.Builds.Expired(rec, t) end,          -- 30 days removed
 	},
+	buildkit = {   -- the Builds destination (Data/BuildKit.lua, M18.10, SPEC-24 §7): "S:<CLS>:<SPEC>:<ctx>" a gear set
+		feature = "buildkit",                      -- Core/Features.lua: with the switch off, neither written, accepted nor sent
+		active = function() return ns.Builds ~= nil and ns.Builds.Enabled() end,   -- the guild's switch of the builds
+		maxBytes = 4096,                           -- the largest kind (a guide, M18.12); BuildKit.Owner checks each kind's
+		summary = "buildkit",                      -- a summary kind of its own, asked for, never pushed (SPEC-24 §12.2)
+		keepDeleted = true,                        -- a removed gear set stays a `del` record: it does not come back (BKT-12)
+		aloneOver = 1024,                          -- a record bigger than this travels alone in its REC (§7.6)
+		bulk = true,                               -- its REC go as BULK
+		authority = function() return true end,    -- written and passed on only by officers (NET-12, BKT-09)
+		authorAny = true,                          -- any officer edits any record; it stays valid after its author was demoted
+		owner = function(rec) if not ns.BuildKit then return false end return ns.BuildKit.Owner(rec) end,   -- BKT-10
+		rate = function(rec) return ns.BuildKit ~= nil and ns.BuildKit.Within(rec) end,                    -- BKT-14
+	},
 	quests = {     -- the quest logs (Data/QuestLog.lua, M16.2, SPEC-20 §4): id = character GUID, { q, zn, lc, t, part } or { del }
 		feature = "quests",                        -- Core/Features.lua: with the switch off, neither written, accepted nor sent
 		maxBytes = 6144,                           -- Config.EstimateSize: a full log of 35 quests with headers (measured, §4.2)
@@ -641,7 +660,7 @@ Store.SETS = {
 		group = function() return "ocfg" end,
 	},
 }
-Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "addonpins", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community", "legacy", "bingo", "quiz", "santa", "builds", "quests" }
+Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "addonpins", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community", "legacy", "bingo", "quiz", "santa", "builds", "quests", "buildkit" }
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Storage
