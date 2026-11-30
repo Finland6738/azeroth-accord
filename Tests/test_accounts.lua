@@ -250,6 +250,29 @@ describe("ACC-04: renamed and stale characters", function()
 		eq(cfg().chars.TestRealm[ALT].level, 25)
 	end)
 
+	it("keeps a Forever full name when the client answers with the first name only (fix of M19.1)", function()
+		A():RegisterSelf()
+		A():Register{ guid = ALT, name = "Altone Wintermane", classID = 5, level = 20 }
+		Mock.playerInfo[ALT] = { name = "Altone", level = 21 }
+		A():Prune()
+		eq(cfg().chars.TestRealm[ALT].name, "Altone Wintermane", "GetPlayerInfoByGUID gives no surname on Forever")
+		eq(cfg().chars.TestRealm[ALT].level, 21)
+		Mock.playerInfo[ALT] = { name = "Newname" }
+		A():Prune()
+		eq(cfg().chars.TestRealm[ALT].name, "Newname", "another first name is a rename")
+		falsy(A().Renamed("Bob Stone", "bob")); truthy(A().Renamed("Bob Stone", "Rob")); falsy(A().Renamed("Bob", nil))
+	end)
+
+	it("forgets a character on request (Personal, SPEC-23 §3.6), never the logged-in one", function()
+		twoAlts()
+		A():SetMain(ALT)
+		truthy(A():Forget(ALT))
+		isNil(cfg().chars.TestRealm[ALT])
+		isNil(cfg().mains.TestRealm, "it was the main")
+		falsy(A():Forget(ME)); notNil(cfg().chars.TestRealm[ME])
+		falsy(A():Forget(ALT), "already gone")
+	end)
+
 	it("drops a character the client has not answered for in 30 days, once the API has proved it can answer", function()
 		twoAlts()
 		Mock.playerInfo[ALT] = { name = "Altone" }

@@ -745,7 +745,7 @@ Non provato nel client vero.
 - **Nessun terzo livello di navigazione.** Le sotto-categorie diventano **filtri** (chip nella barra degli strumenti) o un **menu** "Categoria". Il selettore segmentato serve solo per **scelte**, non per navigare.
 - Vale nella finestra di Accord e nel pannello dentro la finestra della gilda.
 
-**La mappa delle destinazioni** (proprietario, 2026-11-27). Le 15 viste di oggi e quelle delle milestone future stanno in **8 icone** più le Impostazioni; i nomi delle icone sono quelli di Material Symbols e si confermano nel passo delle icone (M13.6):
+**La mappa delle destinazioni** (proprietario, 2026-11-27). Le 15 viste di oggi e quelle delle milestone future stanno in **8 icone** più le Impostazioni; i nomi delle icone sono quelli di Material Symbols e si confermano nel passo delle icone (M13.6). Il proprietario ha aggiunto la **nona**, *Personale*, il 2026-11-28 (M19, [SPEC-23 §2](SPEC-23-personal.md#2-la-destinazione-e-le-sue-pagine)):
 
 | # | Destinazione (icona) | Pagine |
 |---|---|---|
@@ -756,12 +756,13 @@ Non provato nel client vero.
 | 5 | **Professioni** (`construction`) | Ricette e "chi crea"; Ordini; Lista della spesa; Livellamento (M17, [SPEC-21 §2.3](SPEC-21-professions-assistant.md#23-la-vista)) |
 | 6 | **Economia** (`account_balance`) | Banca (le sue modalità in un menu "Mostra", non in schede); Mercato (compro/vendo, desideri, domanda); Obiettivi di gilda |
 | 7 | **Community** (`celebration`) | Manuale; Sondaggi e kudos (M14); build di gilda, storia della gilda, bingo, quiz, Secret Santa, avvistamenti (M15, [SPEC-19 §2.4](SPEC-19-community.md#24-le-viste)) |
-| 8 | **Ufficiali** (`shield_person`), solo per chi può | Strumenti degli ufficiali; Reclutamento e prove; coda delle azioni manuali |
+| 8 | **Personale** (`person`, proprietario, 2026-11-28; icona e posto proposti, [SPEC-10](SPEC-10-risks-open-questions.md) Q105) | I miei personaggi (M19.2); Cerca (M19.3); Tempi (M19.4); Progressi (M19.5): tutti i personaggi dell'account WoW, solo su questo computer |
+| 9 | **Ufficiali** (`shield_person`), solo per chi può | Strumenti degli ufficiali; Reclutamento e prove; coda delle azioni manuali |
 | in fondo | **Impostazioni** (`settings`) | Impostazioni; Cosa condivido; Info e crediti |
 
-Un membro vede 7 icone più le Impostazioni. Una milestone nuova aggiunge **pagine** a una destinazione, non icone: una destinazione nuova si aggiunge solo con il consenso del proprietario.
+Un membro vede 8 icone più le Impostazioni (7 fino a M19, finché l'interruttore `personal` è spento). Una milestone nuova aggiunge **pagine** a una destinazione, non icone: una destinazione nuova si aggiunge solo con il consenso del proprietario.
 
-**Realizzazione (M13.7).** `UI/Shell.lua`: `Shell.DESTINATIONS` (le nove della mappa, nell'ordine) e `Shell.VIEW_DEST` (la
+**Realizzazione (M13.7).** `UI/Shell.lua`: `Shell.DESTINATIONS` (le nove della mappa, nell'ordine; *Personale* si aggiunge in M19.2 con la sua prima pagina, dietro l'interruttore `personal`) e `Shell.VIEW_DEST` (la
 destinazione di ogni vista; una vista può dire la sua con `dest`). Le viste si registrano come prima (`Shell:RegisterView`);
 una vista con pagine proprie le dà alla shell (`pages`, `showPage`, `page`, `pageBadge`) e ogni pagina è una scheda della riga.
 

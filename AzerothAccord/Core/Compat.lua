@@ -631,6 +631,14 @@ function Player.ClassFile()
 	return values and str(values[2]) or nil
 end
 
+-- The race of the character: its English file name ("Orc", "NightElf") and the race id, nil when unknown (UnitRace,
+-- Player-Character in the dump). The Personal registry keeps it (SPEC-23 §3).
+function Player.Race()
+	local values = all("UnitRace", "player")
+	if not values then return nil end
+	return str(values[2]), num(values[3])
+end
+
 -- The roles the player saved in the game's Group Finder, as a set of "t", "h", "d" (C_LFGListRoles.GetSavedRoles, in
 -- the Forever dump; the fields of its LFGRoles answer are not documented there: tank, healer, dps [verify]). nil when
 -- the client does not say or nothing is saved. SPEC-13 §6.10.

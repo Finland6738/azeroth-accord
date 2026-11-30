@@ -52,6 +52,43 @@ describe("the bags, the bank and an alt (the criterion of M13.4)", function()
 		eq(owned(LINEN), 35, "the bank stays as last read while closed")
 	end)
 
+	it("a bank that is not loaded when it opens keeps the last read and is read again (fix of M19.1)", function()
+		Mock.Advance(2)
+		Mock.containers.OpenBank()
+		eq(I():Count(LINEN).bank, 20)
+		local at = I():Count(LINEN).ages.bank
+		Mock.containers.CloseBank()
+		Mock.Advance(60)
+		local tab = Mock.containers.bags[6]
+		Mock.containers.bags[6] = nil                       -- the game has not loaded the bank yet
+		Mock.containers.OpenBank()
+		eq(I():Count(LINEN).bank, 20, "the empty read did not wipe the bank")
+		eq(I():Count(LINEN).ages.bank, at, "nor did it change its time")
+		eq(I().state.bankUnloaded, 1)
+		tab[2] = { itemID = LINEN, count = 5 }
+		Mock.containers.bags[6] = tab                       -- loaded a moment later, with no event
+		Mock.Advance(I().BANK_SETTLE + 0.1)
+		eq(I():Count(LINEN).bank, 25, "read again BANK_SETTLE seconds later")
+		truthy(I():Count(LINEN).ages.bank > at)
+	end)
+
+	it("reads the bank again when a tab changes without BAG_UPDATE, and when it closes", function()
+		Mock.Advance(2)
+		Mock.containers.OpenBank()
+		Mock.Advance(I().BANK_SETTLE + 0.1)
+		Mock.containers.Set(7, { { LINEN, 4 } })            -- a new tab, no BAG_UPDATE_DELAYED
+		Mock.Fire("BANK_TABS_CHANGED", 0)
+		Mock.Advance(1)
+		eq(I():Count(LINEN).bank, 24)
+		Mock.containers.Set(7, { { LINEN, 6 } })
+		Mock.containers.CloseBank()
+		eq(I():Count(LINEN).bank, 26, "the read at the close")
+		Mock.containers.Set(7, {})
+		Mock.Fire("BANK_TABS_CHANGED", 0)
+		Mock.Advance(1)
+		eq(I():Count(LINEN).bank, 26, "closed: not read")
+	end)
+
 	it("the bank's single container when no tab has slots", function()
 		Mock.containers.bags[6] = nil
 		Mock.containers.Set(-2, { { WOOL, 7 } })

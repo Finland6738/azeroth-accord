@@ -37,7 +37,7 @@ The owner asked for it on 2026-11-28, after an analysis of Altoholic, DataStore,
     - personal data apart from the guild data, possibly in a SavedVariables file of its own;
   - the two fixes of point 4, and ui-style §9.11 for the 9th destination.
 - Done when:
-  - [ ] The spec is linked from the spec index; a headless-login test fills the registry for two characters of two factions without any view.
+  - [x] The spec is linked from the spec index; a headless-login test fills the registry for two characters of two factions without any view.
 
 ## M19.2 — My characters
 - Branch: `step/m19-2-characters`

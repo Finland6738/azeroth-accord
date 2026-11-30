@@ -257,6 +257,16 @@ function Accounts:SetMain(guid)
 	return true
 end
 
+-- Whether the name the client gives by GUID (GetPlayerInfoByGUID) is a rename of the saved one. On WoW Forever it gives
+-- the first name only, without the surname (fix of M19.1, SPEC-23 §3.2): "Altone" is still "Altone Wintermane", and
+-- only another first name is a rename. Then the saved name has no surname until the character logs in again.
+function Accounts.Renamed(saved, given)
+	if type(given) ~= "string" or given == "" or given == saved then return false end
+	if type(saved) ~= "string" then return true end
+	local first = saved:match("^([^ ]+) ") or saved
+	return first:lower() ~= given:lower()
+end
+
 -- ACC-04: renamed characters follow their new name; a character the client no longer answers for, during STALE_DAYS,
 -- is dropped. Without proof that the API answers for characters other than the logged-in one (state.proved) nothing is
 -- ever dropped: an alt that is simply not played must stay. Returns the number dropped.
@@ -283,7 +293,7 @@ function Accounts:Prune()
 					local info = answers[guid]
 					if info then
 						e.answered = t
-						if info.name and info.name ~= e.name then e.name = info.name state.dirtyOwn = true end
+						if Accounts.Renamed(e.name, info.name) then e.name = info.name state.dirtyOwn = true end
 						if info.level then e.level = info.level end
 					elseif state.proved and t - (e.answered or e.seen or t) > Accounts.STALE_DAYS * DAY then
 						list[guid] = nil
@@ -296,6 +306,26 @@ function Accounts:Prune()
 	end
 	state.pruned = state.pruned + removed
 	return removed
+end
+
+-- Drops a character from the account's list (Personal: Characters:Delete, SPEC-23 §3.6, Q106), on every realm; never
+-- the logged-in one. The own record goes out again without it at the next publication. Returns true when it was listed.
+function Accounts:Forget(guid)
+	local db, C = accountDB(), compat()
+	if not db or type(db.chars) ~= "table" or ns.Config:IsReadOnly("account") then return false end
+	if C and guid == C.Player.GUID() then return false end
+	local found = false
+	for _, list in pairs(db.chars) do
+		if type(list) == "table" and list[guid] ~= nil then list[guid] = nil found = true end
+	end
+	if type(db.mains) == "table" then
+		for realm, chosen in pairs(db.mains) do if chosen == guid then db.mains[realm] = nil end end
+	end
+	if found then
+		state.dirtyOwn = true
+		state.dirty = true
+	end
+	return found
 end
 
 -- The guild of a character outside this guild, as the record says it (SPEC-11 §2.1-2.2): its name, "" for no guild, nil when

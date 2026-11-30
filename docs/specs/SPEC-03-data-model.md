@@ -13,6 +13,7 @@ Un record **per personaggio**: `id` = GUID del personaggio, scritto solo da lui 
 | `main` | GUID | scelto dal giocatore; predefinito: livello più alto, poi il personaggio aggiunto per primo |
 | `addonVersion` | stringa | per la diagnostica |
 | `profs` | lista di `{id, r, m, n}` | dal 2026-11-28: le professioni primarie del personaggio (al massimo 2) con il **livello** del pannello Abilità del gioco (`C_SkillInfo`): `id` = linea di abilità, `r` = livello, `m` = massimo, `n` = nome nella lingua di chi scrive (al massimo 32 caratteri). Letto a ogni pubblicazione, quindi arriva alla gilda senza aprire nessuna finestra; chi legge scarta una voce che non è un livello (1-1000) e pulisce il nome come ogni testo altrui. I client precedenti lo ignorano. Rientra nei 3600 B stimati insieme a `chars` |
+| `il` | intero 1–1000 | da M19.6 (pianificato, [SPEC-23 §6.1](SPEC-23-personal.md#61-il-campo-il-del-record-accounts)): il livello medio degli oggetti indossati, sempre acceso; i client precedenti lo ignorano |
 
 Autore valido: il personaggio stesso (`id` = `author`), che deve comparire in `chars`. Due personaggi sono dello **stesso account** solo se il record di ciascuno elenca l'altro (elenco reciproco, [SPEC-02 §6](SPEC-02-network-protocol.md#6-fiducia-e-integrità)): il `token` viaggia in chiaro e si potrebbe copiare, quindi serve solo a raggruppare, mai a provare.
 
@@ -161,3 +162,7 @@ Da M16, in [SPEC-20](SPEC-20-guild-quests.md), dietro l'interruttore `quests`, c
 ## 18. Assistente delle professioni (solo locale)
 
 Da M17, in [SPEC-21](SPEC-21-professions-assistant.md), dietro l'interruttore `professions`: **nessun insieme della gilda**. Sul computer del giocatore, per account, `account.prof` tiene le soglie osservate delle ricette (`obs`), gli allenatori visti (`trainers`), il livello dei nodi e delle casse visti (`nodes`), il registro delle abilità di Forever (`skillLog`), la build in cui *Create* è bloccata (`craftBlocked`) e il posto del tracker (`tracker`); per personaggio `char.levelling` le ricette imparate, le opzioni e la professione scelta nella pagina ([§2.5](SPEC-21-professions-assistant.md#25-dati-locali)). Le tabelle generate sono in `Data/ProfTables.lua`, con la licenza accanto. Nulla di questo entra nel backup né viaggia.
+
+## 19. Personale (solo locale, tranne `il`)
+
+Da M19, in [SPEC-23](SPEC-23-personal.md), dietro l'interruttore `personal`: **nessun insieme della gilda**. Il registro dei personaggi dell'account sta nel file a parte `AzerothAccordPersonalDB` (`chars[<GUID>]` con reame, fazione, classe, razza, livello, gilda o `""`, `seen`, `added`, `hidden` e le parti dei moduli, ognuna con il suo `at`; `hidden.guilds`, `hidden.realms`), mai mandato e fuori dal backup ([§3](SPEC-23-personal.md#3-il-registro-dei-personaggi-m191)). L'inventario di M13.4 resta in `account.inventory` fino a M19.3. Viaggia solo il campo `il` del record `accounts` (§1) e, su richiesta accettata, l'equipaggiamento di un compagno in whisper (`GEAR`, [§6.2](SPEC-23-personal.md#62-lequipaggiamento-di-un-compagno-su-richiesta)).

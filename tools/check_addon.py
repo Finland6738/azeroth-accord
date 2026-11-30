@@ -27,7 +27,8 @@ TOC = os.path.join(ADDON, "AzerothAccord.toc")
 INTERFACE = "16001"
 REQUIRED_TOC_KEYS = ("Title", "Author", "Version", "SavedVariables", "SavedVariablesPerCharacter",
                      "AddonCompartmentFunc")
-SAVED = {"SavedVariables": "AzerothAccordDB", "SavedVariablesPerCharacter": "AzerothAccordCharDB"}
+# AzerothAccordPersonalDB: the Personal section's own file (M19.1, SPEC-23 §3.1)
+SAVED = {"SavedVariables": "AzerothAccordDB, AzerothAccordPersonalDB", "SavedVariablesPerCharacter": "AzerothAccordCharDB"}
 LUA_DIRS = ("Core", "Data", "Net", "UI")
 
 

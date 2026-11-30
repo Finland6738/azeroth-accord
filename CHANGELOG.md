@@ -6,10 +6,22 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Documentation
 
+- **M19.1: SPEC-23 Personal** ([docs/specs/SPEC-23-personal.md](docs/specs/SPEC-23-personal.md), in Italian) and [ADR 0032](docs/adr/0032-personal-section-own-file-never-sent-except-item-level.md). It specifies the Personal section of M19: every character of the WoW account, on every realm and both factions, in the guild or not, gathered in the background while each one plays.
+  - A ninth destination of the rail, *Personal* (`person`, between Community and Officers), with the pages My characters, Search, Timers and Progress (ui-style §9.11).
+  - What each part reads, when and from which events, and the age every part shows ("never read" when a character never opened its bank, mailbox or profession window).
+  - Nothing is sent, except the average item level in the character's own `accounts` record (`il`, always on) and a guildmate's full equipment on request, after that player accepts each time.
+  - DataStore, Altoholic, BagSync and SavedInstances are inspiration only: Accord never reads them and copies nothing of them.
+  - SPEC-10 gains R43–R44 and Q105–Q110, each applied as proposed: the icon and place of the destination, deleting a character also from the guild's list of the account, the own file outside the backup, the `il` field and its pace, the equipment on request, when a part is old.
 - **`v1.0.0` moves to the end, after M22** (owner, 2026-11-30). M19 to M22 are released as `v0.19.0` to `v0.22.0` (first planned as `v1.1.0` to `v1.4.0`); M22's last step runs the full release check with CI green, and then `v1.0.0` ([ADR 0020](docs/adr/0020-one-version-per-milestone.md), update of 2026-11-30).
+
+### Added
+
+- **M19.1: the registry of the account's characters** (`Data/Characters.lua`, behind the switch `personal`, off until M19.7). One entry per GUID with realm, faction, class, race, level, guild or none and last seen, filled at login, level-up, change of guild and logout, with no window open. It lives in a new SavedVariables file of its own, `AzerothAccordPersonalDB`, apart from the guild data, and is never sent or backed up. Each Personal module registers its parts with their own time (the inventory of M13.4: bags, bank, mail). Broken entries are cleaned at login; a character, a guild or a realm can be hidden or deleted (never the logged-in character). **Not checked in the real game.**
 
 ### Fixed
 
+- **The bank read again when the game had not loaded it yet** (M19.1). Opening the bank read it at once; when the game had not loaded it, that read could look empty. Now a read that finds no bank container keeps the last count and its time, and the bank is read again 2 seconds after it opens, when a bank tab changes without a bag update (`BANK_TABS_CHANGED`, `PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED`) and when it closes. **Not checked in the real game.**
+- **Alt names keep their surname** (M19.1). On WoW Forever `GetPlayerInfoByGUID` gives the first name only, and the account's list took that for a rename, so an alt's "Name Surname" became "Name" at every login. Now only another first name is a rename. **Not checked in the real game.**
 - **Roster: the Columns and export buttons stay in place** (owner, 2026-11-30). With little room, for example with the member card open, the two buttons fell onto a second line under *Online*. Now the three filter lists shrink first, then the member count moves down; only a very narrow panel wraps the controls, the *Profession* list together with its buttons. **Not checked in the real game.**
 
 ### Changed

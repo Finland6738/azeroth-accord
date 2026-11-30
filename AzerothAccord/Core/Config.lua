@@ -3,6 +3,8 @@
 --
 --   AzerothAccordDB      (account)   = { schemaVersion, token, chars[realm][guid], mains[realm], guilds[guildKey], settings }
 --   AzerothAccordCharDB  (character) = { schemaVersion, ui, outbox, groups }
+--   AzerothAccordPersonalDB (account, M19.1) = { schemaVersion, chars[guid], hidden, seeded }: the Personal section's own
+--                        file (SPEC-23 §3), kept apart from the guild data, never sent, never in the backup (Data/Characters.lua)
 --
 -- Load() runs on ADDON_LOADED (from Init's OnInitialize): defaults are merged without overwriting anything, old data
 -- is migrated step by step, bad values are reset and listed in Config.issues. Data from a NEWER schema is never
@@ -33,7 +35,9 @@ Config.DEV = false
 --@debug@
 Config.DEV = true
 --@end-debug@
-Config.VARIABLES = { account = "AzerothAccordDB", char = "AzerothAccordCharDB" }
+Config.VARIABLES = { account = "AzerothAccordDB", char = "AzerothAccordCharDB", personal = "AzerothAccordPersonalDB" }
+-- The scopes in the order they load (M19.1 added `personal`, SPEC-23 §3.1).
+Config.SCOPES = { "account", "char", "personal" }
 
 -- The account settings that were switches of a sharing until the owner removed them (2026-11-30, ADR 0031): the data is
 -- always shared. A value saved by an older version stays in the file, nothing reads it, and a backup that carries one is
@@ -100,6 +104,11 @@ Config.defaults = {
 		outbox = {},         -- messages waiting at logout, sent again at the next login (Net/Transport.lua, SPEC-02 §5)
 		groups = { next = 0, apps = {}, mine = {} },   -- the group finder (SPEC-13 §6.5): ids, applications; Data/Groups.lua
 	},
+	personal = {   -- the Personal section (M19, SPEC-23 §3): Data/Characters.lua
+		schemaVersion = Config.SCHEMA_VERSION,
+		chars = {},          -- [guid] = { name, realm, faction, classID, classFile, race, level, guild, guildAt, seen, added, hidden, parts }
+		hidden = { guilds = {}, realms = {} },   -- [guild key] = true, [realm key] = true: hidden from the Personal pages
+	},
 }
 
 -- Rules by path (scope first). type: boolean | number | string | table | timestamp. number: min, max, integer.
@@ -148,6 +157,12 @@ Config.rules = {
 		end
 		return true
 	end },
+	["personal.schemaVersion"] = { type = "number", min = 0, integer = true },
+	["personal.chars"] = { type = "table" },
+	["personal.hidden"] = { type = "table" },
+	["personal.hidden.guilds"] = { type = "table" },
+	["personal.hidden.realms"] = { type = "table" },
+	["personal.seeded"] = { type = "boolean", optional = true },
 	["char.schemaVersion"] = { type = "number", min = 0, integer = true },
 	["char.ui"] = { type = "table" },
 	["char.ui.lastView"] = { type = "string", enum = Config.VIEWS, page = true },
@@ -467,6 +482,23 @@ local function sanitizeMaps(db)
 	end
 end
 
+-- personal.chars is { [guid] = table } and hidden.guilds / hidden.realms are { [string] = true }: anything else goes. The
+-- entries themselves are checked by Data/Characters.lua (Characters:Clean), which knows their fields.
+local function sanitizePersonal(db)
+	for guid, entry in pairs(db.chars or {}) do
+		if type(guid) ~= "string" or type(entry) ~= "table" then
+			db.chars[guid] = nil
+			issue("personal.chars: dropped a malformed character entry")
+		end
+	end
+	for _, key in ipairs({ "guilds", "realms" }) do
+		local map = type(db.hidden) == "table" and db.hidden[key]
+		for k, v in pairs(type(map) == "table" and map or {}) do
+			if type(k) ~= "string" or v ~= true then map[k] = nil end
+		end
+	end
+end
+
 local function sortedRulePaths(scope)
 	local paths, prefix = {}, scope .. "."
 	for path in pairs(Config.rules) do
@@ -506,6 +538,7 @@ function Config.Sanitize(scope, db)
 		end
 	end
 	if scope == "account" then sanitizeMaps(db) end
+	if scope == "personal" then sanitizePersonal(db) end
 	return #Config.issues - before
 end
 
@@ -590,10 +623,10 @@ local function loadScope(scope)
 	Config.db[scope] = work
 end
 
--- Loads both variables. Safe to call again (tests, /reload): the second run changes nothing.
+-- Loads the three variables. Safe to call again (tests, /reload): the second run changes nothing.
 function Config:Load()
 	Config.issues = {}
-	for _, scope in ipairs({ "account", "char" }) do loadScope(scope) end
+	for _, scope in ipairs(Config.SCOPES) do loadScope(scope) end
 	self.loaded = true
 	if ns.Bus then ns.Bus:Emit("CONFIG_LOADED") end
 	return #Config.issues == 0
@@ -666,7 +699,7 @@ local function kb(bytes) return ("%.1f KB"):format(bytes / 1024) end
 
 function Config:DebugLines()
 	local lines = {}
-	for _, scope in ipairs({ "account", "char" }) do
+	for _, scope in ipairs(Config.SCOPES) do
 		local db = Config.db[scope]
 		lines[#lines + 1] = ("%s: schema found %s, current %d, about %s%s"):format(Config.VARIABLES[scope],
 			tostring(Config.loadedVersion[scope]), Config.SCHEMA_VERSION, kb(db and Config.EstimateSize(db) or 0),

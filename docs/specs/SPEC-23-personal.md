@@ -1,0 +1,228 @@
+# SPEC-23: Personale
+
+Specifica della milestone M19 ([roadmap](../roadmap/M19-personal.md)): una destinazione **Personale** nella barra di navigazione dove il giocatore vede e gestisce **tutti i personaggi del suo account WoW**, su ogni reame, Alleanza e Orda, nella gilda o no: che cosa possiede, che cosa sa fare e che cosa gli resta da fare, senza rientrare con ognuno. Accord lo raccoglie in sottofondo mentre ogni personaggio gioca, e per questo non ha mai bisogno della sua finestra aperta.
+
+**Le decisioni del proprietario del 2026-11-28** (dopo l'analisi di Altoholic, DataStore, BagSync, TradeSkillMaster e SavedInstances):
+
+1. **Una sezione Personale**, la nona destinazione della barra ([ui-style §9.11](ui-style.md#911-navigazione-due-livelli-proprietario-2026-11-27)). Tutto ciò che contiene resta su questo computer e non si manda mai, tranne il livello degli oggetti (punto 2).
+2. **Il livello degli oggetti, sempre condiviso.** Il livello medio degli oggetti di ogni personaggio va nel suo record `accounts`, sempre acceso, per la scheda del membro, la composizione della season (M10) e il cercagruppi (M18). L'**equipaggiamento completo** di un compagno si manda solo su richiesta e solo dopo che l'altro accetta.
+3. **Un account WoW solo.** I personaggi restano raggruppati per account come già fa il roster (elenco reciproco, note `main:` / `alt:`). Non c'è codice per collegare un secondo account.
+4. **Dopo M18**, con due correzioni dentro M19.1: la banca riletta alla chiusura e quando una scheda della banca cambia senza `BAG_UPDATE`; nulla si affida al cognome da `GetPlayerInfoByGUID`.
+
+Quegli addon sono **solo ispirazione**: Accord non ne copia codice né dati e non li legge mai (sono "tutti i diritti riservati", e Accord non passa mai attraverso altri addon, [SPEC-19](SPEC-19-community.md) COM-09). M19 esce come `v0.19.0`; `v1.0.0` viene dopo M22 ([ADR 0020](../adr/0020-one-version-per-milestone.md), aggiornamento del 2026-11-30). La decisione dell'architettura è in [ADR 0032](../adr/0032-personal-section-own-file-never-sent-except-item-level.md).
+
+**Criterio di uscita** (M19.7, nel gioco), su un personaggio che non ha mai aperto Accord:
+
+- la pagina Personale elenca ogni personaggio dell'account, con oro, livello, professioni e l'età di ogni parte;
+- il tooltip di un oggetto dice quanti ne tiene ogni personaggio, e dove;
+- un lockout di raid di un altro personaggio mostra l'ora del suo reset.
+
+Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione italiana in `itIT.lua`, [ADR 0015](../adr/0015-interface-and-documentation-languages.md)). **M19.1** scrive questa specifica, il **registro dei personaggi** (`Data/Characters.lua`, §3) dietro l'interruttore `personal` spento, e le due correzioni del punto 4 (§3.4), che valgono subito.
+
+## 1. Principi
+
+| # | Regola | Che cosa vuol dire qui |
+|---|---|---|
+| PER-01 | **Solo su questo computer** | Nulla della sezione entra in un record, in un riepilogo, in un messaggio, nel backup personale (M7.5) o in un'esportazione. L'unica eccezione è il campo `il` del record `accounts` (§6) e l'equipaggiamento mandato su richiesta accettata (§6.2). |
+| PER-02 | **Nessuna finestra** | Ogni parte si legge dagli eventi del gioco mentre il personaggio gioca; nessuna lettura aspetta che si apra la finestra di Accord. Le parti che il gioco dà solo con una sua finestra aperta (banca, posta, professioni) si leggono quando il giocatore apre **quella del gioco**. |
+| PER-03 | **Ogni parte ha la sua età** | Ogni parte di ogni personaggio porta l'ora della sua ultima lettura; la vista scrive "banca vista 3 giorni fa" o "mai letta", così il giocatore sa con quale personaggio rientrare (§5). |
+| PER-04 | **Per GUID, mai per nome** | La chiave è il GUID: un nome cambia, e su Forever `GetPlayerInfoByGUID` dà il nome senza il cognome (§3.2). |
+| PER-05 | **Nessun altro addon** | Accord non legge DataStore, Altoholic, BagSync, TSM, SavedInstances né i loro file; non ne copia codice né tabelle. |
+| PER-06 | **Un account WoW** | La sezione mostra i personaggi del file di questo account WoW (le SavedVariables di account sono già per account WoW). Il raggruppamento con la gilda resta quello del roster ([SPEC-05](SPEC-05-roster-alts-contacts.md)). |
+| PER-07 | **Nulla si sposta** | Accord non sposta mai oro né oggetti, non manda posta e non usa la banca (come [SPEC-17](SPEC-17-guild-economy.md) ECO-01). |
+| PER-08 | **La demo non tocca nulla** | In modalità demo la sezione non legge e non scrive; da M19.2 mostra personaggi inventati. |
+
+## 2. La destinazione e le sue pagine
+
+**Personale** (`Personal`) è la **nona destinazione** della barra (icona Material Symbols `person`, proposta: [SPEC-10](SPEC-10-risks-open-questions.md) Q105), tra Community e Ufficiali. Un membro vede quindi 8 icone più le Impostazioni. La destinazione compare con la sua prima pagina (M19.2) e solo con l'interruttore acceso; fino ad allora la barra resta com'è.
+
+| Pagina | Passo | Contenuto |
+|---|---|---|
+| **My characters** (*I miei personaggi*) | M19.2 | una riga per personaggio: livello, classe, fazione, reame, gilda, oro, posti liberi nelle borse, livelli delle professioni e ricette lette, riposo, ultimo accesso; l'oro totale dell'account; colonne ordinabili ([ui-style §9.9](ui-style.md#99-tabelle-sempre-ordinabili-proprietario-2026-11-27)); menu della riga *Hide* / *Delete*, e *Show hidden* nella barra degli strumenti |
+| **Search** (*Cerca*) | M19.3 | ricerca negli zaini, nelle banche e nella posta di ogni personaggio e nella foto della banca di gilda (M5) |
+| **Timers** (*Tempi*) | M19.4 | tempi di recupero delle professioni, posta che sta per tornare o sparire, istanze salvate con i boss uccisi, tempo ai reset giornaliero e settimanale |
+| **Progress** (*Progressi*) | M19.5 | griglia delle reputazioni per personaggio, valute, diario delle missioni |
+
+Fuori dalla destinazione: il **tooltip degli oggetti** (M19.3, "quanti ne ha ogni personaggio, e dove"; per un materiale che manca, "Shopping list: N more needed" di M13.4) e il **livello degli oggetti** sulla scheda del membro e nel roster (M19.6). *What I share* elenca il livello degli oggetti (M19.6).
+
+Nessun terzo livello ([ui-style §9.11](ui-style.md#911-navigazione-due-livelli-proprietario-2026-11-27)): i filtri per reame, fazione e gilda sono chip o un menu *Show*, non schede.
+
+## 3. Il registro dei personaggi (M19.1)
+
+### 3.1 Il file `AzerothAccordPersonalDB`
+
+I dati personali stanno in un **file SavedVariables tutto loro**, `AzerothAccordPersonalDB`, di account, accanto a `AzerothAccordDB` (`## SavedVariables: AzerothAccordDB, AzerothAccordPersonalDB`; [SPEC-01 §4](SPEC-01-platform-architecture.md#4-savedvariables)). È l'ambito `personal` di `Core/Config.lua`, con il suo `schemaVersion` e le stesse regole degli altri due: valori non validi riportati al predefinito, versione più nuova aperta in sola lettura ([ADR 0011](../adr/0011-embedded-ace3-savedvariables-and-schema-versions.md)). Perché a parte (Q107):
+
+- la sua crescita (zaini, banche, posta di tutti i personaggi) non pesa sui dati della gilda, e `/accord debug` mostra le dimensioni dei tre file;
+- *Delete guild data* (M6.1) non lo tocca: non appartiene a nessuna gilda;
+- il backup personale e le esportazioni non lo portano (PER-01).
+
+```
+AzerothAccordPersonalDB = {
+  schemaVersion,
+  seeded = true,                          -- la semina (§3.7) è già stata fatta
+  chars = { [GUID] = voce },              -- §3.2
+  hidden = { guilds = { [chiave di gilda] = true }, realms = { [chiave del reame] = true } },
+}
+```
+
+L'inventario di M13.4 (`AzerothAccordDB.inventory`, [SPEC-17 §5.4](SPEC-17-guild-economy.md)) **resta dov'è** in M19.1: il registro ne legge le età e lo cancella con il personaggio attraverso le parti (§3.3). M19.3 lo sposta una volta nel file personale (Q107).
+
+### 3.2 La voce di un personaggio
+
+| Campo | Tipo | Note |
+|---|---|---|
+| chiave | GUID | `Player-<server>-<hex>`; mai il nome (PER-04) |
+| `name` | stringa | `Nome Cognome` su Forever (`Compat.Player.FullName`), come il personaggio stesso lo ha letto al suo ultimo accesso; al più 48 byte |
+| `realm` | stringa | `Compat.Player.RealmKey()`: `Forever` su Forever, che non ha reami |
+| `faction` | `Alliance` \| `Horde` | assente per una voce seminata (§3.7) finché il personaggio non rientra |
+| `classID`, `classFile` | numero, stringa | da `UnitClass` |
+| `race` | stringa | il nome inglese del file della razza (`UnitRace`, 2° valore) |
+| `level` | numero 1–1000 | da `UnitLevel`, o dall'argomento di `PLAYER_LEVEL_UP` |
+| `guild` | chiave di gilda \| `""` | `""` = nessuna gilda; assente = non ancora nota (il nome della gilda arriva tardi su Forever, correzione del 2026-11-28) |
+| `guildAt` | ora del server | quando la gilda è stata letta |
+| `seen` | ora del server | l'ultimo accesso con Accord (accesso, livello, cambio di gilda, uscita) |
+| `added` | ora del server | quando il personaggio è entrato nel registro |
+| `hidden` | `true` | nascosto dalle pagine (§3.6) |
+| `parts` | `{ [parte] = { at, … } }` | le parti che un modulo tiene nel registro, ciascuna con il suo `at` (§3.3) |
+
+Solo il personaggio collegato scrive la **sua** voce: un addon non vede nessun altro. Gli altri restano come li ha lasciati il loro ultimo accesso.
+
+**Il cognome e `GetPlayerInfoByGUID` (correzione 2).** Su Forever `GetPlayerInfoByGUID` risponde con il nome **senza cognome**. Il registro non lo chiede mai. La lista dell'account di `Data/Accounts.lua` lo chiedeva per seguire i cambi di nome (ACC-04) e così riduceva `Altone Wintermane` ad `Altone` a ogni accesso: da M19.1 un nome dato per GUID è un cambio di nome **solo se il nome proprio è diverso** (`Accounts.Renamed`); allora il nome salvato resta senza cognome finché quel personaggio non rientra.
+
+### 3.3 Quando si legge, e le parti dei moduli
+
+| Evento | Che cosa si legge |
+|---|---|
+| `PLAYER_ENTERING_WORLD`, dopo 3 s | la semina (una volta), la pulizia, poi la voce del personaggio collegato |
+| poi dopo altri 10, 30 e 90 s | la gilda, finché il suo nome manca |
+| `PLAYER_LEVEL_UP` | il livello (dall'argomento dell'evento: `UnitLevel` può essere ancora quello vecchio) |
+| `PLAYER_GUILD_UPDATE`, `GUILD_CHANGED` del bus | la gilda |
+| `PLAYER_LOGOUT` | `seen`, e tutto il resto della voce |
+
+Nulla di questo apre o aspetta una finestra (PER-02); il test `Tests/test_characters.lua` riempie il registro per due personaggi di due fazioni in un accesso senza alcuna vista.
+
+**Le parti.** Ogni modulo della sezione dichiara al registro che cosa legge e che cosa mostra: `Characters:RegisterPart(nome, { reads, shows, at, forget })`. Un modulo che tiene i suoi dati nel registro usa `SetPart(guid, nome, dati)` (che segna `at`) e `Part(guid, nome)`; un modulo con una tabella sua dà `at(guid)` (l'ora della sua ultima lettura) e `forget(guid)` (per cancellare). `Characters:Ages(guid)` dà l'età di ogni parte, `nil` per "mai letta". In M19.1 l'inventario di M13.4 registra `bags`, `bank` e `mail`.
+
+### 3.4 La banca (correzione 1)
+
+Il gioco **non ha sempre la banca caricata quando si apre**, e una scheda comprata o cambiata non sempre manda `BAG_UPDATE`. Da M19.1 `Data/Inventory.lua`:
+
+- legge la banca all'apertura e **di nuovo 2 s dopo** (`BANK_SETTLE`), finché resta aperta;
+- se nessun contenitore della banca ha posti (le schede 6–14 e il contenitore −2), la lettura **tiene l'ultima** e la sua ora, e riprova dopo 2 s (`/accord debug` conta queste letture);
+- legge di nuovo su `BANK_TABS_CHANGED` e `PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED` (nel dump, sistema `Bank`) mentre è aperta, oltre a `PLAYERBANKSLOTS_CHANGED` e `BAG_UPDATE_DELAYED` come prima;
+- legge alla chiusura, come prima, con la stessa protezione.
+
+[verificare] che una banca non caricata risponda davvero con zero posti e non con posti vuoti: in quel caso la lettura dopo 2 s e quella alla chiusura la correggono (R44).
+
+### 3.5 La pulizia delle voci rotte
+
+All'accesso `Characters:Clean()` toglie: una chiave che non è un GUID, una voce che non è una tabella o senza un nome valido; e dentro una voce buona, i campi che non sono del tipo scritto dal registro (una fazione sconosciuta, un livello fuori da 1–1000, una parte che non è una tabella o con un `at` che non è un numero). Un'ora nel futuro torna all'ora attuale. `Core/Config.lua` toglie già all'avvio ciò che non è una tabella al primo livello. Nessuna di queste pulizie tocca `AzerothAccordDB`.
+
+### 3.6 Nascondere ed eliminare
+
+- **Nascondere** un personaggio, una gilda (per chiave) o un reame: resta nel file, sparisce dalle pagine e dal tooltip, torna con *Show hidden*. Solo su questo computer: la gilda continua a vedere i personaggi dell'account come prima.
+- **Eliminare** un personaggio (per uno cancellato nel gioco): via dal registro, via dalle parti dei moduli (`forget`), e via dalla lista dell'account che la gilda vede (`Accounts:Forget`, anche se era il main scelto; Q106). Eliminare una gilda o un reame elimina i suoi personaggi. **Mai il personaggio collegato**, che rientrerebbe subito.
+- Ogni eliminazione chiede conferma nella vista (M19.2) e non si annulla; un personaggio eliminato che rientra nel gioco torna nel registro.
+
+### 3.7 La semina
+
+Al primo accesso con l'interruttore acceso il registro si riempie **una volta** di ciò che Accord sapeva già: la lista dell'account (`AzerothAccordDB.chars`: nome, classe, livello, gilda, ultimo accesso) e l'inventario di M13.4 (nome, fazione). Una voce seminata non ha razza e spesso non ha fazione finché il personaggio non rientra; la vista lo dice (§5). Un personaggio eliminato dopo la semina non torna con le semine successive (`seeded`).
+
+## 4. Che cosa si legge, quando e da quali eventi
+
+Ogni riga è una parte del registro, del suo passo. Le API sono tutte nel dump di Forever salvo dove è scritto; "[verificare]" = il comportamento su Forever non è stato osservato.
+
+| Parte | Passo | Da dove | Quando |
+|---|---|---|---|
+| voce (§3.2) | M19.1 | `UnitGUID`, `UnitFullName`, `UnitFactionGroup`, `UnitClass`, `UnitRace`, `UnitLevel`, la chiave di gilda | §3.3 |
+| `money` | M19.2 | `GetMoney` | accesso, `PLAYER_MONEY`, uscita |
+| `slots` | M19.2 | `C_Container.GetContainerNumFreeSlots` delle borse 0–5 | con la lettura delle borse di M13.4 |
+| `profs` | M19.2 | i livelli del pannello Abilità (`C_SkillInfo`, come il campo `profs` di `accounts`) e le ricette lette da `Data/RecipeScan.lua` | accesso, `SKILL_LINES_CHANGED`; le ricette con la finestra delle professioni del gioco |
+| `rest` | M19.2 | `GetXPExhaustion`, `IsResting` [verificare] | accesso, `PLAYER_UPDATE_RESTING`, `PLAYER_XP_UPDATE`, uscita |
+| `bags`, `bank`, `mail` | M13.4 (M19.3 li sposta) | `Data/Inventory.lua` | borse all'accesso e dopo `BAG_UPDATE_DELAYED`; banca e posta con la loro finestra del gioco (§3.4) |
+| `cooldowns` | M19.4 | `C_Spell.GetSpellCooldown` degli incantesimi delle ricette con un tempo di recupero [verificare] | finestra delle professioni, `SPELL_UPDATE_COOLDOWN`, uscita |
+| `mail` (scadenze) | M19.4 | il campo `x` della posta di M13.4 (giorni restanti) | con la posta |
+| `saved` | M19.4 | `RequestRaidInfo` → `UPDATE_INSTANCE_INFO` → `GetNumSavedInstances`, `GetSavedInstanceInfo`, `GetSavedInstanceEncounterInfo` | accesso, `BOSS_KILL`, uscita |
+| reset | M19.4 | `GetQuestResetTime`, `C_DateAndTime.GetSecondsUntilWeeklyReset` | calcolati alla lettura, non salvati per personaggio |
+| `reps` | M19.5 | `C_Reputation.GetNumFactions`, `GetFactionDataByIndex` | accesso, `UPDATE_FACTION` (al più ogni 30 s) |
+| `currencies` | M19.5 | `C_CurrencyInfo.GetCurrencyListSize`, `GetCurrencyListInfo` | accesso, `CURRENCY_DISPLAY_UPDATE` |
+| `quests` | M19.5 | la lettura del diario di M16 (`Data/QuestLog.lua`) | `QUEST_LOG_UPDATE`; per un personaggio nella gilda la stessa dei suoi record `quests` |
+| `il` | M19.6 | `GetAverageItemLevel` (2° valore, quello indossato) | qualche secondo dopo l'accesso (i link dell'equipaggiamento non sono pronti all'accesso), `PLAYER_EQUIPMENT_CHANGED`, `PLAYER_AVG_ITEM_LEVEL_UPDATE` |
+
+Il livello delle professioni rispetta l'ordine di `GetProfessions` su Forever: prima professione, seconda, primo soccorso, pesca, cucina ([SPEC-21](SPEC-21-professions-assistant.md)). Nessuna lettura avviene in combattimento: aspetta `PLAYER_REGEN_ENABLED`, come l'inventario.
+
+## 5. L'età di ogni parte
+
+- Ogni parte ha il suo `at` (ora del server); la voce ha `seen`.
+- La vista scrive l'età come le etichette di provenienza di M7 ([SPEC-11](SPEC-11-data-trust.md)): "adesso", "5 min fa", "3 giorni fa"; una parte mai letta dice **"never read"** e, dove serve, che cosa fare ("open the bank with this character").
+- Una parte più vecchia di **7 giorni** ha il colore di avviso; una mai letta il colore secondario (Q110).
+- Il tooltip di un oggetto (M19.3) mette l'età accanto a ogni personaggio quando supera un giorno.
+
+## 6. Il livello degli oggetti (M19.6)
+
+### 6.1 Il campo `il` del record `accounts`
+
+| Campo | Tipo | Note |
+|---|---|---|
+| `il` | intero 1–1000 | il livello medio degli oggetti **indossati**, arrotondato per difetto; assente finché non è letto. I client precedenti lo ignorano; chi legge scarta un valore fuori intervallo |
+
+- **Sempre acceso**, senza interruttore del giocatore ([ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md)): è nel record che il personaggio pubblica già.
+- Letto **10 s dopo l'accesso** e dopo un cambio dell'equipaggiamento; una pubblicazione nuova solo quando il valore cambia, e al più una ogni 10 minuti per un cambio di equipaggiamento (Q108).
+- Mostrato sulla scheda del membro e nel roster; letto dalla composizione della season (M10) e dal cercagruppi (M18).
+- È l'unico dato della sezione che viaggia (PER-01); *What I share* lo elenca.
+
+### 6.2 L'equipaggiamento di un compagno, su richiesta
+
+- Dalla scheda del membro, *Ask for equipment* manda un whisper `GEAR` (`k = ask`) al personaggio, se è in linea con Accord.
+- L'altro giocatore riceve un avviso e **accetta o rifiuta con un clic**, ogni volta: nessun "sempre" (Q109).
+- Se accetta, risponde `GEAR` `k = data` con gli oggetti indossati (slot, oggetto, incantamento), al più 19 voci; altrimenti `k = no`.
+- Chi chiede tiene la risposta **solo in memoria** finché la finestra resta aperta; al più una richiesta ogni 10 minuti per destinatario.
+
+## 7. Che cosa non si manda mai
+
+Tutto il registro e le sue parti: nomi, reami, fazioni, razze, livelli, gilde, oro, borse, banche, posta, professioni lette qui, tempi di recupero, lockout, reputazioni, valute, diari (oltre a ciò che i record `quests` di M16 già condividono nella gilda), e le scelte di nascondere ed eliminare. Né in un insieme, né in un riepilogo, né in un messaggio, né nel backup, né in un'esportazione. Fanno eccezione solo `il` (§6.1) e l'equipaggiamento accettato (§6.2). Nessun insieme nuovo, quindi **nessun tipo di riepilogo nuovo** ([SPEC-02 §4](SPEC-02-network-protocol.md#4-sincronizzazione)).
+
+## 8. Traffico
+
+- M19.1–M19.5 non mandano nulla: il traffico non cambia.
+- `il` aggiunge circa 8 B a ogni pubblicazione del record `accounts`, più una pubblicazione per un cambio di equipaggiamento al più ogni 10 minuti. Stima: **meno di 5 B/min** di media per client (un record `accounts` tipico di 400 B ripubblicato circa una volta ogni due ore di gioco per un cambio di equipaggiamento). **M19.6 lo misura** nel simulatore e scrive il numero qui e in [SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10).
+- `GEAR` va solo in whisper, su richiesta e accettazione, al più una volta ogni 10 minuti per coppia: fuori dal regime.
+- Il limite di 450 B/min di media non sale.
+
+## 9. Che cosa permette il gioco
+
+- Un addon vede **solo il personaggio collegato**: ogni personaggio deve entrare una volta con Accord acceso, e aprire una volta la banca, la posta e le finestre delle professioni per quelle parti (la vista lo dice con le età, §5).
+- I personaggi hanno un cognome e nessun reame; `GetPlayerInfoByGUID` non dà il cognome (§3.2).
+- La banca non è sempre caricata all'apertura (§3.4).
+- I link dell'equipaggiamento non sono pronti all'accesso (§6.1).
+- `GetProfessions` dà prima professione, seconda, primo soccorso, pesca, cucina (§4).
+- Il nome della gilda arriva tardi dopo l'accesso (correzione del 2026-11-28): il registro lo rilegge (§3.3).
+
+## 10. Interruttore, file, diagnostica
+
+- **Interruttore `personal`** in `Core/Features.lua`, spento fino a M19.7; non richiede altri interruttori. Spento: nulla si legge, si scrive, si mostra o si manda. Le due correzioni di §3.2 e §3.4 non dipendono dall'interruttore.
+- **File**: `Data/Characters.lua` (registro), `Core/Config.lua` (ambito `personal`), `Core/Compat.lua` (`Player.Race`), `Data/Inventory.lua` (le parti e la banca), `Data/Accounts.lua` (`Renamed`, `Forget`).
+- **`/accord debug`**, sezione *Characters*: solo conteggi (personaggi, nascosti, per fazione, parti registrate, letture, pulizie), mai nomi o GUID ([SPEC-09 §6](SPEC-09-quality-release.md)); la sezione *Saved data* mostra le dimensioni dei tre file.
+
+## 11. Test per passo
+
+| Passo | Test |
+|---|---|
+| M19.1 | `Tests/test_characters.lua`: un accesso senza vista riempie il registro per due personaggi di due fazioni, uno fuori dalla gilda; il file a parte dopo `/reload`; livello, gilda e uscita; nessun invio; la gilda che arriva tardi; le parti e le età; la semina una volta; pulizia, nascondere, eliminare; interruttore e demo. `Tests/test_accounts.lua`: il cognome tenuto, `Forget`. `Tests/test_inventory.lua`: la banca non caricata, le schede cambiate, la chiusura |
+| M19.2 | una riga per un personaggio dell'altra fazione e per uno fuori dalla gilda, con l'oro, e il totale che li somma |
+| M19.3 | un oggetto tenuto da due personaggi nel tooltip con i due posti; la ricerca lo trova anche nella banca di gilda |
+| M19.4 | un lockout di un personaggio non collegato con i boss e il reset; un tempo di recupero che finisce manda un avviso solo |
+| M19.5 | due personaggi affiancati per una fazione; una valuta di ognuno con il totale |
+| M19.6 | un altro client vede `il` senza chiedere; l'equipaggiamento arriva solo dopo l'accettazione; misura del traffico |
+
+## 12. Che cosa resta da verificare nel client
+
+- Che `UnitRace` e `UnitFactionGroup` rispondano già 3 s dopo `PLAYER_ENTERING_WORLD`.
+- Che una banca non caricata dia zero posti (§3.4, R44) e che `BANK_TABS_CHANGED` arrivi su Forever.
+- Che il file `AzerothAccordPersonalDB` sia scritto dal client come gli altri due (una riga nuova della TOC).
+- I [verificare] di §4, nei loro passi.
+
+## 13. Domande aperte
+
+In [SPEC-10](SPEC-10-risks-open-questions.md), ognuna con una proposta già applicata in attesa della risposta: **Q105** (posto e icona della destinazione), **Q106** (eliminare un personaggio lo toglie anche dalla lista della gilda), **Q107** (il file a parte, fuori dal backup; l'inventario spostato in M19.3), **Q108** (il campo `il` e il suo ritmo), **Q109** (l'equipaggiamento su richiesta), **Q110** (quando una parte è vecchia). Rischi: **R43** (la dimensione del file personale), **R44** (la banca non caricata).

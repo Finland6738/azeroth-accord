@@ -10,7 +10,11 @@
 --   bags   the bags 0-5 (Enum.BagIndex Backpack..ReagentBag): at login, BAG_UPDATE_DELAYED (after DELAY seconds, the
 --          burst gathered) and PLAYER_LOGOUT
 --   bank   with the bank open (BANKFRAME_OPENED, or the interaction manager's Banker): the character bank tabs 6-14, else
---          the single container -2 [verify]; read again on PLAYERBANKSLOTS_CHANGED and BAG_UPDATE_DELAYED while it is open
+--          the single container -2 [verify]; read again on PLAYERBANKSLOTS_CHANGED and BAG_UPDATE_DELAYED while it is open,
+--          BANK_SETTLE seconds after it opened, on BANK_TABS_CHANGED and PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED (a tab
+--          bought or changed without a BAG_UPDATE) and when it closes (fix of M19.1, SPEC-23 §3.4). The game does not
+--          always have the bank loaded when it opens: a read that finds no bank container with slots keeps the last read
+--          (and its time) and tries again after BANK_SETTLE.
 --   mail   with the mailbox open (MAIL_SHOW, MAIL_INBOX_UPDATE): the attachments of every message except cash on delivery;
 --          `mailPartial` when the game holds more messages than it shows. READ_MAIL = false switches the part off.
 --   No read in combat lockdown: it waits for PLAYER_REGEN_ENABLED.
@@ -24,6 +28,7 @@
 --   Inventory:Characters() -> { { guid, name, realm, faction, counts (same realm and faction), own, bagsAt, bankAt,
 --       mailAt, mailPartial } }, the connected character first
 --   Inventory:ReadBags(), :ReadBank(), :ReadMail()   (the event handlers call them; the tests too)
+--   Inventory:PartAt(guid, part), :Forget(guid)   for the Personal registry (Data/Characters.lua parts bags, bank, mail)
 -- Switch: Core/Features.lua "econ" (off: nothing is read). Bus: INVENTORY_CHANGED(guid) when a part of a character changed.
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -35,17 +40,19 @@ local type, pairs, ipairs, next = type, pairs, ipairs, next
 
 Inv.READ_MAIL = true       -- the one switch of the mail part (SPEC-17 §5.4: off when M13.11 finds it unreliable)
 Inv.DELAY = 0.5            -- seconds BAG_UPDATE_DELAYED bursts are gathered
+Inv.BANK_SETTLE = 2        -- seconds after the bank opened (or a read found it not loaded) for the read again
 Inv.ACCOUNT_KEY = "*"
 -- Enum.PlayerInteractionType when the client has no Enum [verify]: Banker 8, MailInfo 17, AccountBanker 68.
 Inv.BANKER, Inv.MAILBOX, Inv.ACCOUNT_BANKER = 8, 17, 68
 Inv.EVENTS = { "PLAYER_ENTERING_WORLD", "BAG_UPDATE_DELAYED", "PLAYER_LOGOUT", "PLAYER_REGEN_ENABLED",
 	"BANKFRAME_OPENED", "BANKFRAME_CLOSED", "PLAYERBANKSLOTS_CHANGED", "MAIL_SHOW", "MAIL_CLOSED", "MAIL_INBOX_UPDATE",
-	"PLAYER_INTERACTION_MANAGER_FRAME_SHOW", "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" }
+	"PLAYER_INTERACTION_MANAGER_FRAME_SHOW", "PLAYER_INTERACTION_MANAGER_FRAME_HIDE",
+	"BANK_TABS_CHANGED", "PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED" }
 
 local state
 local function resetState()
 	state = { bankOpen = false, mailOpen = false, pending = {}, timer = false, reads = { bags = 0, bank = 0, mail = 0 },
-		epoch = ((state and state.epoch) or 0) + 1 }
+		bankUnloaded = 0, settle = false, epoch = ((state and state.epoch) or 0) + 1 }
 	Inv.state = state
 end
 resetState()
@@ -141,7 +148,13 @@ function Inv:ReadBank()
 	if not e then return false end
 	local C = compat().Container
 	local counts, used = C.Count(C.BANK_TABS)
-	if used == 0 then counts = C.Count({ C.BANK }) end
+	if used == 0 then counts, used = C.Count({ C.BANK }) end
+	if used == 0 then
+		-- no bank container has slots: the game has not loaded the bank yet. Keep the last read; try again soon.
+		state.bankUnloaded = state.bankUnloaded + 1
+		Inv.SettleBank()
+		return false
+	end
 	local changed = not same(e.bank, counts)
 	e.bank, e.bankAt = counts, now()
 	local shared, sharedUsed = C.Count(C.ACCOUNT_TABS)
@@ -186,6 +199,19 @@ function Inv:ReadMail()
 	return true
 end
 
+-- One read of the bank BANK_SETTLE seconds from now while it stays open (one at a time).
+function Inv.SettleBank()
+	if state.settle then return end
+	state.settle = true
+	local epoch = state.epoch
+	local function fire()
+		if epoch ~= state.epoch then return end
+		state.settle = false
+		if state.bankOpen then Inv:ReadBank() end
+	end
+	if not compat().After(Inv.BANK_SETTLE, fire) then state.settle = false end
+end
+
 -- Gathers a burst of BAG_UPDATE_DELAYED: one read DELAY seconds after the last.
 local function later()
 	if state.timer then return end
@@ -225,12 +251,14 @@ function Inv:OnEvent(event, arg)
 		if p.mail then self:ReadMail() end
 	elseif event == "BANKFRAME_OPENED" or (event == "PLAYER_INTERACTION_MANAGER_FRAME_SHOW" and interaction(arg) == "bank") then
 		state.bankOpen = true
-		self:ReadBank()
+		if self:ReadBank() then Inv.SettleBank() end
 	elseif event == "BANKFRAME_CLOSED" or (event == "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" and interaction(arg) == "bank") then
 		if state.bankOpen then self:ReadBank() end
 		state.bankOpen = false
 	elseif event == "PLAYERBANKSLOTS_CHANGED" then
 		self:ReadBank()
+	elseif event == "BANK_TABS_CHANGED" or event == "PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED" then
+		if state.bankOpen then later() end
 	elseif event == "MAIL_SHOW" or (event == "PLAYER_INTERACTION_MANAGER_FRAME_SHOW" and interaction(arg) == "mail") then
 		state.mailOpen = true
 		self:ReadMail()
@@ -345,6 +373,33 @@ end
 
 function Inv:Reset() resetState() end
 
+---------------------------------------------------------------------------------------------------------------------
+-- The Personal registry (M19.1, SPEC-23 §3.3): the parts bags, bank and mail stay in this module's table; the registry
+-- asks their time and deletes them with the character
+---------------------------------------------------------------------------------------------------------------------
+local PART_AT = { bags = "bagsAt", bank = "bankAt", mail = "mailAt" }
+
+-- The entry of `guid` on any realm key, or nil.
+local function entryOf(guid)
+	for key, list in pairs(root(false) or {}) do
+		if key ~= Inv.ACCOUNT_KEY and type(list) == "table" and type(list[guid]) == "table" then return list[guid] end
+	end
+	return nil
+end
+
+function Inv:PartAt(guid, part)
+	local e, field = entryOf(guid), PART_AT[part]
+	return e and field and type(e[field]) == "number" and e[field] or nil
+end
+
+function Inv:Forget(guid)
+	local found = false
+	for key, list in pairs(root(false) or {}) do
+		if key ~= Inv.ACCOUNT_KEY and type(list) == "table" and list[guid] ~= nil then list[guid] = nil found = true end
+	end
+	return found
+end
+
 -- Counts only (SPEC-09 §6): never names, GUIDs or items.
 function Inv:DebugLines()
 	local chars, parts, partial = 0, 0, 0
@@ -356,6 +411,17 @@ function Inv:DebugLines()
 	return { ("Inventory: %d character(s), %d part(s) read, %d partial mailbox(es), account bank %s; reads %d/%d/%d; mail %s"):format(
 		chars, parts, partial, account() and "read" or "not read", state.reads.bags, state.reads.bank, state.reads.mail,
 		Inv.READ_MAIL and "on" or "off") }
+end
+
+if ns.Characters then
+	local SHOWS = { bags = "M19.2 My characters, M19.3 search and tooltips", bank = "M19.3 search and tooltips",
+		mail = "M19.3 search and tooltips, M19.4 mail about to return" }
+	local READS = { bags = "login, BAG_UPDATE_DELAYED, logout", bank = "bank open, its changes, close",
+		mail = "mailbox open, MAIL_INBOX_UPDATE" }
+	for _, part in ipairs({ "bags", "bank", "mail" }) do
+		ns.Characters:RegisterPart(part, { reads = READS[part], shows = SHOWS[part],
+			at = function(guid) return Inv:PartAt(guid, part) end, forget = function(guid) Inv:Forget(guid) end })
+	end
 end
 
 if ns.addon then

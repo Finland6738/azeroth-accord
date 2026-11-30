@@ -4,7 +4,7 @@
 ## Notes-itIT: La vita di gilda su WoW Forever: una scheda Accord nella finestra della gilda. Solo client, dati condivisi solo nella gilda.
 ## Author: Finland6738
 ## Version: @project-version@
-## SavedVariables: AzerothAccordDB
+## SavedVariables: AzerothAccordDB, AzerothAccordPersonalDB
 ## SavedVariablesPerCharacter: AzerothAccordCharDB
 ## OptionalDeps: FinlandDragonCreditPoints
 ## AddonCompartmentFunc: AzerothAccord_OnAddonCompartmentClick
@@ -39,6 +39,7 @@ Data\Actions.lua
 Data\Notify.lua
 Data\Roster.lua
 Data\Accounts.lua
+Data\Characters.lua
 Data\Updates.lua
 Data\Contacts.lua
 Data\CoPlay.lua
