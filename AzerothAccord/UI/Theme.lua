@@ -149,6 +149,37 @@ function Theme.GameColor(name)
 	return spec[2], spec[3], spec[4]
 end
 
+-- --- colours of the game on a light surface ----------------------------------------------------------------------------
+
+-- The relative luminance of WCAG 2.x.
+local function linear(c)
+	if c <= 0.03928 then return c / 12.92 end
+	return ((c + 0.055) / 1.055) ^ 2.4
+end
+local function luminance(r, g, b) return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b) end
+
+Theme.TEXT_CONTRAST = 4.5
+local NEAR_WHITE = 0.9     -- a colour with no channel under this is white to the eye: it has no hue to keep
+
+-- A colour of the game (item quality) as it can be read as text in theme `themeId` (default: the current one). A dark
+-- theme draws it as it is. On a light theme the colour is darkened, keeping its hue, until it has TEXT_CONTRAST on the
+-- darkest surface a row can have (secondary-container, the chosen row), and white (a common item) is text-1: the game's
+-- colours are made for its dark frames (white on the white surface is invisible, green is 1.3:1). Returns r, g, b.
+function Theme.Readable(r, g, b, themeId)
+	local theme = Theme.themes[themeId or current] or Theme.themes[Theme.DEFAULT]
+	if theme.dark then return r, g, b end
+	if r >= NEAR_WHITE and g >= NEAR_WHITE and b >= NEAR_WHITE then
+		local c = theme["text-1"]
+		return c[1], c[2], c[3]
+	end
+	local s = theme["secondary-container"]
+	local limit = (luminance(s[1], s[2], s[3]) + 0.05) / Theme.TEXT_CONTRAST - 0.05
+	local k = 1
+	while k > 0 and luminance(r * k, g * k, b * k) > limit do k = k - 0.02 end
+	k = math.max(k, 0)
+	return r * k, g * k, b * k
+end
+
 -- --- the registry of tinted regions -----------------------------------------------------------------------------------
 
 -- region -> list of { kind, token, extra }. Weak keys: a destroyed or collected region drops out by itself.
@@ -169,7 +200,9 @@ local function applyOne(region, entry)
 		local r, g, b, a = Theme.Color(entry.token)
 		region:SetTextColor(r, g, b, a or 1)
 	elseif kind == "rgb" then
-		region:SetTextColor(entry.r, entry.g, entry.b, 1)   -- a colour of the game (item quality), not of a theme
+		-- a colour of the game (item quality), not of a theme: darkened on a light one so that it can be read
+		local r, g, b = Theme.Readable(entry.r, entry.g, entry.b)
+		region:SetTextColor(r, g, b, 1)
 	elseif kind == "class" then
 		if Theme.IsDark() then
 			region:SetTextColor(entry.r, entry.g, entry.b, 1)   -- the class colour on a dark surface
@@ -213,7 +246,8 @@ function Theme.Ink(region, token) return add(region, { kind = "ink", token = tok
 function Theme.Fill(region, token, alpha) return add(region, { kind = "color", token = token, alpha = alpha }) end
 -- A FontString (or font object) coloured with `token`.
 function Theme.Text(region, token) return add(region, { kind = "text", token = token }) end
--- A FontString in a colour of the game (r, g, b in 0..1): the item quality, the class of a player. It survives Apply.
+-- A FontString in a colour of the game (r, g, b in 0..1): the item quality. It survives Apply, and on a light theme it
+-- is the readable shade of Theme.Readable.
 function Theme.TextRGB(region, r, g, b) return add(region, { kind = "rgb", r = r, g = g, b = b }) end
 -- A player's name: the class colour on the dark themes, text-1 on the light one (the square next to it carries the colour).
 function Theme.ClassText(region, r, g, b) return add(region, { kind = "class", r = r, g = g, b = b }) end

@@ -70,7 +70,7 @@ The controls look and behave the same in every view (the rules of Google's Mater
 
 ## The themes
 
-The panel comes in three themes, chosen in **Settings → Appearance** (see [[Settings|Settings]]): **Nebula**, the dark default, **Aurora**, a light one, and **Accord**, dark with the green and gold of the logo. They change colours only: every view looks the same in all three, and the choice shows at once.
+The panel comes in three themes, chosen in **Settings → Appearance** (see [[Settings|Settings]]): **Nebula**, the dark default, **Aurora**, a light one, and **Accord**, dark with the green and gold of the logo. They change colours only: every view looks the same in all three, and the choice shows at once. On Aurora the item quality colours are darker so that they can be read on white, and a common item is written in the normal text colour.
 
 ![The Roster in the light theme Aurora](../specs/mockups/previews/roster-aurora.webp)
 

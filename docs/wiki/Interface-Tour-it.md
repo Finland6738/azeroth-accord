@@ -70,7 +70,7 @@ I controlli hanno lo stesso aspetto e lo stesso comportamento in ogni vista (le 
 
 ## I temi
 
-Il pannello ha tre temi, scelti in **Impostazioni → Aspetto** (vedi [[Impostazioni|Settings-it]]): **Nebula**, quello scuro predefinito, **Aurora**, uno chiaro, e **Accord**, scuro con il verde e l'oro del logo. Cambiano solo i colori: ogni vista ha lo stesso aspetto nei tre temi, e la scelta si vede subito.
+Il pannello ha tre temi, scelti in **Impostazioni → Aspetto** (vedi [[Impostazioni|Settings-it]]): **Nebula**, quello scuro predefinito, **Aurora**, uno chiaro, e **Accord**, scuro con il verde e l'oro del logo. Cambiano solo i colori: ogni vista ha lo stesso aspetto nei tre temi, e la scelta si vede subito. In Aurora i colori di qualità degli oggetti sono più scuri per leggersi sul bianco, e un oggetto comune è scritto nel colore normale del testo.
 
 ![Il Roster nel tema chiaro Aurora](../specs/mockups/previews/roster-aurora.webp)
 

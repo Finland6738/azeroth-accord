@@ -725,12 +725,37 @@ describe("text colours", function()
 		local fs = CreateFrame("Frame"):CreateFontString()
 		Th().Text(fs, "text-1")
 		Th().TextRGB(fs, 0.2, 0.4, 0.6)
-		Th().Apply("aurora")
+		Th().Apply("accord")
 		local r, g, b = fs:GetTextColor()
 		near(r, 0.2, 1e-6); near(g, 0.4, 1e-6); near(b, 0.6, 1e-6)
+		Th().Apply("aurora")
 		Th().Text(fs, "text-3")
 		Th().Apply("nebula")
 		near((fs:GetTextColor()), 0x9A / 255, 1e-6)    -- the token won: one colour per text
+	end)
+
+	it("an item quality is the game's colour on the dark themes and a readable shade on the light one", function()
+		-- poor, common, uncommon, rare, epic, legendary, artifact, heirloom, and the yellow of a quest item
+		local qualities = { { 0.62, 0.62, 0.62 }, { 1, 1, 1 }, { 0.12, 1, 0 }, { 0, 0.44, 0.87 }, { 0.64, 0.21, 0.93 },
+			{ 1, 0.5, 0 }, { 0.9, 0.8, 0.5 }, { 0, 0.8, 1 }, { 1, 1, 0 } }
+		for _, q in ipairs(qualities) do
+			for _, id in ipairs({ "nebula", "accord" }) do
+				deepEq({ Th().Readable(q[1], q[2], q[3], id) }, q, id)
+			end
+			local shade = { Th().Readable(q[1], q[2], q[3], "aurora") }
+			for _, surface in ipairs({ "bg", "surface-1", "surface-2", "surface-3", "secondary-container" }) do
+				truthy(contrast(shade, color("aurora", surface)) >= 4.5, q[1] .. "," .. q[2] .. "," .. q[3] .. " on " .. surface)
+			end
+		end
+		deepEq({ Th().Readable(1, 1, 1, "aurora") }, { (unpack or table.unpack)(color("aurora", "text-1"), 1, 3) })
+		local r, g, b = Th().Readable(0.12, 1, 0, "aurora")
+		truthy(g > r and g > b, "the hue stays: an uncommon item is still green")
+		local fs = CreateFrame("Frame"):CreateFontString()
+		Th().TextRGB(fs, 1, 1, 1)
+		Th().Apply("aurora")
+		near((fs:GetTextColor()), 0x0B / 255, 1e-6)
+		Th().Apply("nebula")
+		near((fs:GetTextColor()), 1, 1e-6)
 	end)
 
 	it("a class name is class-coloured on the dark themes and text-1 on the light one", function()

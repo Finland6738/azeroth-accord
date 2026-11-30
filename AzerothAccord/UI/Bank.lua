@@ -84,7 +84,8 @@ function View.ItemInfo(itemID)
 	return { icon = C.Item.Icon(itemID) }
 end
 
--- An item name in the colour of its quality (the game's colour, Theme.TextRGB), text-1 when the quality is unknown.
+-- An item name in the colour of its quality (the game's colour, Theme.TextRGB: darker on the light theme, where a common
+-- item is text-1), text-1 when the quality is unknown.
 function View.PaintQuality(fs, quality)
 	local c = ITEM_QUALITY_COLORS and quality and ITEM_QUALITY_COLORS[quality]
 	if c then Theme.TextRGB(fs, c.r, c.g, c.b) else Theme.Text(fs, "text-1") end

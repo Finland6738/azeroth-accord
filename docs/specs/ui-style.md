@@ -221,7 +221,10 @@ e il kit si chiama **`ns.Widgets`** (`AzerothAccord.Widgets` nei test; nei file 
 - **Colori**: `tools/check_addon.py` ha `check_ui_colours` (come FDCP): nessun colore esadecimale, codice `|c`, numero dato
   a un `Set…Color`/`SetColorTexture`/`SetGradient`/`CreateColor` o riga di tooltip colorata con numeri fuori da
   `UI/Theme.lua`; `-- theme-ok` esenta una riga. I colori del tooltip del gioco (bianco, grigio, oro) vengono da
-  `Theme.GameColor`; il colore di classe da `Widgets.PaintName` (`Theme.ClassText`), quello di qualità da `Theme.TextRGB`.
+  `Theme.GameColor`; il colore di classe da `Widgets.PaintName` (`Theme.ClassText`), quello di qualità da `Theme.TextRGB`. Sui temi chiari
+  `Theme.TextRGB` scrive la tinta leggibile di `Theme.Readable` (2026-11-30): il colore del gioco scurito, a parità di
+  tonalità, fino a 4,5:1 sulla superficie più scura di una riga (`secondary-container`); il bianco di un oggetto comune
+  diventa `text-1` (sul bianco era 1,0:1, il verde 1,3:1). Sui temi scuri il colore del gioco resta com'è.
 - **Testi**: `Tests/test_ui_texts.lua` controlla che nessun file di `UI/` dia a un widget una parola propria e che un
   client italiano mostri, in ogni vista, modalità, scheda e finestra, solo pezzi di stringhe italiane e i dati della
   gilda (nomi, oggetti, gradi, zone, classi del gioco, nomi degli insiemi di dati salvati).
