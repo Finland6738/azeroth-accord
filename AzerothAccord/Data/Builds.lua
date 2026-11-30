@@ -19,7 +19,8 @@
 --                                       "context", "code" / "damaged" / "format", "mismatch" (the code's class is not
 --                                       `cls`), "trees" (does not fit the trees it claims), "limit", "missing", "locked",
 --                                       "changed" (another officer saved meanwhile: the third value is that author),
---                                       "rate" (PER_HOUR revisions of this client in the last hour: peers would refuse more)
+--                                       "rate" (PER_HOUR revisions of this client in the last hour: peers would refuse more);
+--                                       with the switch buildkit on a new `dungeon` build is "context" (SPEC-24 §4.1)
 --   Builds:Remove(id)                   officers; the record, or nil and why
 --   Builds:Get(id), Builds:List({ cls, spec, ctx }), Builds:Count(filter), Builds.Read(code)
 --   Builds:Notices()                    a notice per new build of the character's class (module "builds", kind "new")
@@ -279,6 +280,8 @@ function Builds:Save(id, spec, baseRev)
 	if not f then return nil, bad end
 	local t = floor(now())
 	if id == nil then
+		-- no new Dungeons build once the Builds destination is on (SPEC-24 §4.1, Q112); receivers still accept them
+		if f.ctx == "dungeon" and ns.Features and ns.Features.On("buildkit") then return nil, "context" end
 		if full(f.cls, f.spec, f.ctx) then return nil, "limit" end
 		local n = t                -- two in one second take the next number; `created` stays the time it was written
 		while store():Get(Builds.SET, Builds.Id(n)) do n = n + 1 end

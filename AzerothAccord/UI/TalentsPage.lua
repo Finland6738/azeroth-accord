@@ -3,8 +3,8 @@
 -- Beside the class list and under the chips of UI/BuildsShell.lua, one card:
 --   * at the top the build's title, its spec, content, author and the day of the last edit; a build menu when the spec
 --     has more than one build in that content (the latest first); "Copy code" (the one filled button: the copy box of
---     M15.7) and "Open a code" (a text button); officers also "New build" and "Edit" (the window of M15.7 until the
---     editor of M18.9);
+--     M15.7) and "Open a code" (a text button); officers also "New build" and "Edit", which open the trees in edit mode
+--     (UI/TalentEditor.lua, M18.9);
 --   * the three trees drawn like the game's window (UI/TalentTree.lua, game style): the client's background art, icons,
 --     ranks "n/m", the prerequisite arrows, the game's tooltip with "In this build: rank n/m". When three trees do not
 --     fit even at the smallest cells (the narrow guild panel) one tree shows at a time, chosen with three chips, and a
@@ -89,19 +89,15 @@ function View:OpenCode()
 	return ns.BuildsView and ns.BuildsView:OpenCode() or nil
 end
 
--- The window of M15.7 (M18.9 gives the page its own editor), on the choice of this page.
+-- The editor of the trees (M18.9, SPEC-24 §5.2), on the choice of this page.
 function View:OpenNew()
-	local BV = ns.BuildsView
-	if not BV then return nil end
-	local p = BS():Pick()
-	BV.cls, BV.ctx, BV.spec, BV.pickedClass, BV.pickedSpec = p.cls, p.ctx, p.spec, true, true
-	return BV:OpenNew()
+	return ns.TalentEditor and ns.TalentEditor:OpenNew() or nil
 end
 
 function View:OpenEdit()
 	local rec = self:Current()
-	if not (rec and ns.BuildsView) then return nil end
-	return ns.BuildsView:OpenEdit(rec.id)
+	if not (rec and ns.TalentEditor) then return nil end
+	return ns.TalentEditor:OpenEdit(rec.id)
 end
 
 ---------------------------------------------------------------------------------------------------------------------

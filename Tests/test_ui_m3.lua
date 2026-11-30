@@ -205,6 +205,21 @@ describe("the Builds destination follows ui-style §9 (M18.8, SPEC-24 §13)", fu
 				A().TalentsView:Choose(rec.id)
 				check(f, theme .. "/talents " .. rec.id, seen)
 			end
+			-- the officers' editor of the trees (M18.9), New and Edit with Questing's level
+			local ed = A().TalentEditor:OpenNew()
+			if ed then
+				Mock.Advance(1)
+				check(ed, theme .. "/editor new", seen)
+				A().TalentEditor:SetContext("level")
+				check(ed, theme .. "/editor questing", seen)
+				ed:Hide()
+				local rec = (A().TalentsView.list or {})[1]
+				local edit = rec and A().TalentEditor:OpenEdit(rec.id)
+				if edit then
+					check(edit, theme .. "/editor edit", seen)
+					edit:Hide()
+				end
+			end
 		end
 		truthy(seen.buttons > 5 and seen.chips > 10, "the pages were walked")
 		eq(#Mock.errors, 0)

@@ -103,6 +103,7 @@ Data\Santa.lua
 Data\TalentCode.lua
 Data\TalentShape.lua
 Data\Builds.lua
+Data\WowheadLink.lua
 Data\Digest.lua
 Data\GroupActivities.lua
 Data\Groups.lua
@@ -203,6 +204,7 @@ UI\Santa.lua
 UI\TalentTree.lua
 UI\Builds.lua
 UI\BuildsShell.lua
+UI\TalentEditor.lua
 UI\TalentsPage.lua
 UI\LootPage.lua
 UI\SettingsModel.lua

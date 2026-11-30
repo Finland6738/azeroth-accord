@@ -19,6 +19,10 @@
 --                                                  prerequisite is not at its highest rank)
 --   TalentCode.Points(build)                       "21/30/0"
 --   TalentCode.Level(build)                        the level the points need (0 for no points)
+--   TalentCode.CanAdd(trees, shape, t, pos, available), TalentCode.CanRemove(trees, shape, t, pos)
+--   TalentCode.Add(trees, shape, t, pos, available, all), TalentCode.Remove(trees, shape, t, pos, all)
+--                                                  the editor's clicks under the game's rules (M18.9, SPEC-24 §5.2)
+--   TalentCode.Spent(trees)                        the ranks of the three trees
 -- No switch of its own: Data/Builds.lua and the view use it. No local data. Never changes a talent (SPEC-19 §8.6).
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -173,6 +177,90 @@ function TalentCode.Warnings(build, shape)
 		end
 	end
 	return out
+end
+
+-- The editor's clicks (M18.9, SPEC-24 §5.2): the game's rules applied while ranks are added or removed. `trees` are the
+-- ranks by position of the three trees (changed in place by Add and Remove), `shape` the client's trees.
+local function spentIn(ranks, tree, belowRow)
+	local n = 0
+	for pos, rank in pairs(ranks) do
+		local talent = tree[pos]
+		if talent and (belowRow == nil or talent.row < belowRow) then n = n + rank end
+	end
+	return n
+end
+
+local function spentAll(trees)
+	local n = 0
+	for t = 1, TalentCode.TREES do
+		for _, rank in pairs(trees[t] or {}) do n = n + rank end
+	end
+	return n
+end
+TalentCode.Spent = spentAll
+
+-- true when one more rank may go on talent `pos` of tree `t`; false and why: "max" (at its highest rank), "points" (no
+-- point left of `available`), "row" (fewer points in the rows above than its row needs), "req" (its prerequisite is
+-- not at its highest rank), "position".
+function TalentCode.CanAdd(trees, shape, t, pos, available)
+	local tree = shape and shape.trees[t]
+	local talent = tree and tree[pos]
+	if not talent then return false, "position" end
+	local ranks = trees[t] or {}
+	if (ranks[pos] or 0) >= talent.max then return false, "max" end
+	if spentAll(trees) >= (available or TalentCode.MAX_POINTS) then return false, "points" end
+	if spentIn(ranks, tree, talent.row) < (talent.row - 1) * TalentCode.ROW_POINTS then return false, "row" end
+	local req = talent.req or 0
+	if req > 0 and (ranks[req] or 0) < (tree[req] and tree[req].max or 0) then return false, "req" end
+	return true
+end
+
+-- true when one rank may come off talent `pos` of tree `t`; false and why: "zero" (no rank), "needed" (a chosen talent
+-- needs it as its prerequisite), "row" (a chosen talent further down would lose the points its row needs).
+function TalentCode.CanRemove(trees, shape, t, pos)
+	local tree = shape and shape.trees[t]
+	local talent = tree and tree[pos]
+	if not talent then return false, "position" end
+	local ranks = trees[t] or {}
+	if (ranks[pos] or 0) <= 0 then return false, "zero" end
+	for other, rank in pairs(ranks) do
+		local o = tree[other]
+		if rank > 0 and o and o.req == pos then return false, "needed" end
+	end
+	for other, rank in pairs(ranks) do
+		local o = tree[other]
+		if rank > 0 and o and o.row > talent.row
+			and spentIn(ranks, tree, o.row) - 1 < (o.row - 1) * TalentCode.ROW_POINTS then
+			return false, "row"
+		end
+	end
+	return true
+end
+
+-- One click: adds (or removes) a rank, or with `all` as many as the rules allow. Returns the ranks changed (0: none) and,
+-- when none changed, why.
+function TalentCode.Add(trees, shape, t, pos, available, all)
+	local n, why = 0, nil
+	repeat
+		local ok, bad = TalentCode.CanAdd(trees, shape, t, pos, available)
+		if not ok then why = bad break end
+		trees[t] = trees[t] or {}
+		trees[t][pos] = (trees[t][pos] or 0) + 1
+		n = n + 1
+	until not all
+	return n, n == 0 and why or nil
+end
+
+function TalentCode.Remove(trees, shape, t, pos, all)
+	local n, why = 0, nil
+	repeat
+		local ok, bad = TalentCode.CanRemove(trees, shape, t, pos)
+		if not ok then why = bad break end
+		trees[t][pos] = trees[t][pos] - 1
+		if trees[t][pos] == 0 then trees[t][pos] = nil end
+		n = n + 1
+	until not all
+	return n, n == 0 and why or nil
 end
 
 function TalentCode.Points(build)

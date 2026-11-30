@@ -11,6 +11,17 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Added
 
 - **Requester ranks in the guild bank** (owner, 2026-11-30): officers see, before the name in *Requests* and *Inbox*, an icon for how much the player has taken from the bank (withdrawals fulfilled in the last 90 days, all characters): *New*, *Occasional*, *Regular*, *Frequent*, *Greeder*; the figures are in its tooltip. The names are now in the class colour. **The game must be restarted** after updating (the icon atlas changed). **Not checked in the real game.**
+### Added (M18.9: talent editor and Wowhead import, switched off)
+
+- **Officers edit a build on the trees** ([SPEC-24 §5.2](docs/specs/SPEC-24-builds.md)), still behind the switch `buildkit`, **off** until M18.14, so **nothing changes in the game yet**.
+  - On *Talent trees*, *New build* and *Edit* open the three trees drawn like the game's window in edit mode: a click adds a rank, a right click removes one, with Shift all of them.
+  - The game's rules apply while clicking: 5 points per row in the same tree before the next row, the required talent at its highest rank, at most *Available* points, and no rank off a talent that another one or a lower row needs. A refused click says why for two seconds.
+  - Title, note, content (*Raid*, *PvP*, *Questing*; fixed in *Edit*) and spec; for *Questing* a level from 10 to 60 that only sets *Available* and is never saved. *Use my talents*, pasting an Accord code (with *Save anyway* over the game's rules), *Save over it*, *Cancel* and *Remove* with *Confirm*.
+  - With the switch on, no new *Dungeons* build can be written; old ones stay readable and editable.
+- **Import from Wowhead** ([SPEC-24 §6](docs/specs/SPEC-24-builds.md#6-importare-un-link-del-calcolatore-di-wowhead-m189)): an officer pastes a link of the site's talent calculator for WoW Forever; Accord reads its class and ranks as text into its own code and says what it did not read (the order of the points, the site's settings). A damaged link, an unknown class, more talents than the game's tree, a rank over the maximum or more than 51 points say why. The link is never opened, kept or shared: the field empties after reading.
+  - **The reading of the link is still the hypothesis of SPEC-24 §6.1**: the owner's example druid link reads to 36/0/15, but the ranks the site shows for it, and a second class's link, are not confirmed yet (SPEC-10 Q113).
+- **Not checked in the real game** (M18.14).
+
 ### Added (M18.8: the Builds destination and the talent trees, switched off)
 
 - **The Builds destination** ([SPEC-24 §2, §5.1](docs/specs/SPEC-24-builds.md)) is in the code behind the new switch `buildkit`, **off** until M18.14, so **nothing changes in the game yet**: the M15 *Builds* page stays in Community exactly as it is.

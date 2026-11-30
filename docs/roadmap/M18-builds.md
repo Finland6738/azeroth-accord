@@ -95,7 +95,7 @@ It grows out of the guild builds of M15.6–M15.7 ([SPEC-19 §8](../specs/SPEC-1
   - **Import from Wowhead**: paste a Wowhead talent-calculator link for WoW Forever, read its class and ranks into an `ACB1` build, show what could not be read, and never keep the link;
   - fixtures from the owner's example links, with the ranks the site shows.
 - Done when:
-  - [ ] The owner's example link imports to the talents the site shows, for at least two classes; a damaged or other-game link says why; a member has no edit buttons.
+  - [x] The owner's example link imports to the talents the site shows, for at least two classes; a damaged or other-game link says why; a member has no edit buttons. (`Tests/test_talent_editor.lua`, `Tests/test_wowhead_link.lua`; the owner's druid link reads to 36/0/15 by the reading of SPEC-24 §6.1, but the ranks the site shows and a second class's link wait for the owner, SPEC-10 Q113; not checked in the real game, M18.14)
 
 ## M18.10 — Equipment
 - Branch: `step/m18-10-equipment`

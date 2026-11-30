@@ -14,7 +14,8 @@
 -- at run time (Data/TalentShape.lua TalentShape.Art), never shipped. `frame.trees` holds the drawn number of trees:
 -- one at a time (opts.only = 1..3) when three do not fit.
 --
---   Tree.New(parent, opts)     the frame; the caller anchors it. opts.game: the game style
+--   Tree.New(parent, opts)     the frame; the caller anchors it. opts.game: the game style; opts.onCell(tree, position,
+--                              "add" | "remove", shift): the editor of M18.9 (SPEC-24 §5.2), cells take clicks
 --   frame:Set(read, width)     draws `read` (Data/Builds.lua Builds.Read) `width` points wide and returns the height,
 --                              or hides itself and returns 0 when the code cannot be drawn (read.fits is not "ok")
 --   frame.cells[tree][position]   the cell: .rank, .max, .spell, .chosen, .icon, .neutral, .label
@@ -70,10 +71,13 @@ local function showTip(cell)
 		GameTooltip:SetOwner(cell, "ANCHOR_RIGHT")
 		GameTooltip:SetSpellByID(cell.spell)
 		GameTooltip:AddLine(rank)
+		if cell.owner and cell.owner.onCell then GameTooltip:AddLine(L["BK_EDIT_TIP"]) end
 		GameTooltip:Show()
 		cell.gameTip = true
 	else
-		Widgets.Tooltip.Show(cell, { rank }, "RIGHT")
+		local lines = { rank }
+		if cell.owner and cell.owner.onCell then lines[2] = L["BK_EDIT_TIP"] end
+		Widgets.Tooltip.Show(cell, lines, "RIGHT")
 	end
 end
 
@@ -117,6 +121,18 @@ local function newCell(f)
 	c:SetScript("OnEnter", showTip)
 	c:SetScript("OnLeave", hideTip)
 	c:SetScript("OnHide", function(self) if self.gameTip or Widgets.Tooltip.Owner() == self then hideTip(self) end end)
+	c.owner = f
+	-- the editor (M18.9): a click adds a rank, a right click removes one, with Shift all of them; a state layer shows
+	-- which cell the click goes to. Read only, a cell has no click at all.
+	if f.onCell then
+		c.state = Widgets.StateLayer(c, "text-1", { shape = 4, layer = "OVERLAY", anchor = c })
+		Widgets.TrackState(c, c.state)
+		c:SetScript("OnMouseUp", function(self, button)
+			if self.tree and self.pos then
+				f.onCell(self.tree, self.pos, button == "RightButton" and "remove" or "add", ns.Compat.ShiftDown())
+			end
+		end)
+	end
 	return c
 end
 
@@ -443,6 +459,7 @@ local function drawGame(f, read, width)
 				f.cells[t][pos] = c
 			end
 			c:SetFrameLevel((f:GetFrameLevel() or 1) + 4)
+			c.tree, c.pos = t, pos
 			local px, py = corner(talent)
 			c:ClearAllPoints()
 			c:SetPoint("TOPLEFT", f, "TOPLEFT", px, -py)
@@ -499,6 +516,7 @@ function Tree.New(parent, opts)
 	f:SetSize(100, 1)
 	f.cells, f.heads, f.lines = {}, {}, {}
 	f.game, f.panels, f.headsArrow = opts.game == true, {}, {}
+	f.onCell = opts.onCell   -- the editor: onCell(tree, position, "add" | "remove", all)
 	function f:SetOnly(t) self.only = t end
 	function f:Set(read, width)
 		if not (read and read.fits == "ok" and read.shape) then

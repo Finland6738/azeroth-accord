@@ -169,6 +169,15 @@ function BS:SetSpec(spec)
 	return true
 end
 
+-- The whole choice at once (the editor of M18.9 shows the build it saved): false for a class or spec not known.
+function BS:SetAll(cls, ctx, spec)
+	if not (ns.Specs.Known(cls) and knownSpec(cls, spec)) then return false end
+	local p = self:Pick()
+	p.cls, p.ctx, p.spec = cls, ctx, spec
+	chose(self)
+	return true
+end
+
 -- A new guild, a new session of the choice.
 function BS:Reset()
 	self.pick = { cls = nil, ctx = nil, spec = nil, picked = false, mine = nil }

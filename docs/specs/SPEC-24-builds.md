@@ -72,6 +72,8 @@ Uguali in tutte e cinque le pagine, così cambiare pagina non cambia la scelta:
 | `UI/Builds.lua` (cambiato) | la pagina di M15, nascosta con l'interruttore acceso; il suo editor finché M18.9 non dà alla pagina nuova il suo | M18.8, M18.9 |
 | `Data/TalentShape.lua` (cambiato) | la forma delle altre classi attraverso la configurazione di visione (§3.2) | M18.8 |
 | `Data/WowheadLink.lua` | la lettura di un link del calcolatore (§6) | M18.9 |
+| `UI/TalentEditor.lua` | l'editor degli ufficiali sugli alberi (§5.2), con *Import from Wowhead* | M18.9 |
+| `Data/TalentCode.lua` (cambiato) | le regole del gioco per i clic dell'editor (`CanAdd`, `CanRemove`, `Add`, `Remove`) | M18.9 |
 | `Data/BuildKit.lua` | l'insieme `buildkit`: set, priorità, guide (§7) | M18.10–M18.12 |
 | `UI/Gear.lua`, `UI/Stats.lua`, `UI/Guides.lua` | le pagine *Equipment*, *Stats*, *Guides* e i loro editor | M18.10–M18.12 |
 | `UI/BuildsOverview.lua` | la pagina *Builds* (§11) | M18.13 |
@@ -133,7 +135,7 @@ Le build restano **record dell'insieme `builds`** di [SPEC-19 §8.1](SPEC-19-com
 | `level` | *Questing* | sì | il contesto di livellamento di M15, rinominato nell'interfaccia |
 | `dungeon` | *Dungeons* | **no** | decisione 2 del proprietario: le build già scritte restano (il `ctx` non cambia, BLD-03, e un client `v0.18` rifiuterebbe un valore nuovo), si leggono sotto il chip *Dungeons*, che compare solo finché la classe scelta ne ha almeno una; un ufficiale le può modificare (titolo, nota, codice) o togliere, non crearne (Q112) |
 
-L'editor (M18.9) offre solo *Raid*, *PvP* e *Questing*. `Builds:Save` rifiuta una build **nuova** con `dungeon` (`ctx`); chi riceve la accetta ancora (un client `v0.18` può scriverla), così lo stato converge.
+L'editor (M18.9) offre solo *Raid*, *PvP* e *Questing*. `Builds:Save` rifiuta una build **nuova** con `dungeon` (`ctx`); chi riceve la accetta ancora (un client `v0.18` può scriverla), così lo stato converge. *Realizzazione (M18.9)*: il rifiuto vale solo con l'interruttore `buildkit` acceso, così con l'interruttore spento la pagina di M15 resta com'è (§2.1); il motivo è `context`.
 
 ### 4.2 Il livello di una build di Questing
 
@@ -169,6 +171,8 @@ Per gli ufficiali, *New* (tonale) e *Edit* aprono gli stessi alberi in **modific
 
 Nessun pulsante applica, salva o carica talenti nel gioco (BKT-01).
 
+*Realizzazione (M18.9)*: l'editor è una finestra (`UI/TalentEditor.lua`, `AzerothAccordTalentEditor`, 980 × 720) sopra la pagina, con la classe scelta nella lista a sinistra; gli alberi sono quelli della pagina (`TalentTree.New(…, { game = true, onCell })`): in modifica ogni casella ha uno strato di stato e il tooltip del gioco aggiunge "Click: add a rank. Right-click: remove one. With Shift: all of them."; in sola lettura le caselle non hanno clic. Sopra gli alberi titolo, contenuto, spec e, per *Questing*, il livello; sotto la barra dei quattro conteggi, la riga del perché (due secondi), gli avvisi di un codice incollato, la nota, il campo del codice (segue i clic) con *Use my talents* e, accanto, *Import from Wowhead*. Le regole sono in `Data/TalentCode.lua` (`CanAdd`, `CanRemove`, `Add`, `Remove`); togliere un grado si rifiuta anche quando un talento più in basso perderebbe i punti della sua riga (come nel gioco). Il livello di una build di *Questing* in *Edit* parte da punti + 9. Una build nuova prende la classe di un codice o di un link incollato; in *Edit* un codice o un link di un'altra classe si rifiuta. Dopo *Save* la pagina mostra la build salvata. La finestra di M15.7 resta solo per la pagina di M15 (interruttore spento).
+
 ## 6. Importare un link del calcolatore di Wowhead (M18.9)
 
 Decisione 4 del proprietario: un ufficiale incolla un link del calcolatore dei talenti di Wowhead per WoW Forever e Accord ne fa una build. Esempio dato dal proprietario: `https://www.wowhead.com/forever/talent-calc/druid/vgakgd5532220115001351--550311_t0/0BACDEhFjKpRsQ2BDeAf`.
@@ -190,6 +194,8 @@ Il link **non si salva** (né nel record, né nei dati locali, né nella cronolo
 ### 6.3 Le prove
 
 M18.9 chiede al proprietario almeno **due link di due classi** con i gradi che il sito mostra (talento per talento), e ne fa le fixture di `Tests/test_wowhead_link.lua`: il link importa ai gradi del sito (il criterio di M18.9); un link rovinato, di un'altra classe o di un altro gioco del sito (per esempio senza `forever`, se la forma non ci sta) dice perché. Se gli esempi mostrano che l'ordine delle cifre non è quello di riga e colonna, M18.9 corregge §6.1 con l'ordine vero e lo scrive qui. Il **codice di esportazione del gioco** non fa parte di questa milestone (SPEC-10 Q114).
+
+*Stato (M18.9)*: la lettura di §6.1 è in `Data/WowheadLink.lua` (`Read`, `Import`) ed è ancora **l'ipotesi**: l'unico link d'esempio del proprietario (il druido qui sopra) si legge a 36/0/15 (`5532220115001351`, nulla, `550311`), ma i gradi che il sito mostra per quel link non sono ancora stati confermati e manca il link di una seconda classe. Le fixture di `Tests/test_wowhead_link.lua` hanno il link del druido e un link di guerriero scritto a mano nella stessa forma; quando il proprietario dà i gradi del sito e un secondo link, si aggiungono lì (tabella `LINKS`) e, se l'ordine non torna, si corregge §6.1 (SPEC-10 Q113). Un testo di più di 512 byte non è un link. Una query (`?…`) o un frammento (`#…`) contano come parti non lette. I messaggi sono quelli di §6.1, più "More than 51 points" con il numero.
 
 ## 7. L'insieme `buildkit` (M18.10–M18.12)
 
@@ -409,7 +415,7 @@ I testi che le pagine non hanno ancora (le schede nuove, la barra dei punti, gli
 | Passo | File | Casi |
 |---|---|---|
 | M18.8 | `Tests/test_builds_destination.lua` (nuovo), `Tests/test_talent_shape.lua`, `Tests/test_ui_m3.lua`, `Tests/test_features.lua` | un membro vede la build da raid della sua classe con i quattro conteggi e ne copia il codice (criterio); la configurazione di visione solo per un'altra classe, fuori dal combattimento, una volta, mai con la finestra dei talenti aperta, e nessun'altra chiamata di SPEC-19 §8.6 (criterio: le funzioni finte fanno fallire il test); il chip *Dungeons* solo con una build `dungeon`; la scelta comune alle cinque pagine; con l'interruttore spento la pagina di M15 è uguale (criterio) |
-| M18.9 | `Tests/test_builds.lua`, `Tests/test_wowhead_link.lua` | le regole del gioco nell'editor (righe, prerequisiti, togliere un grado richiesto); il livello di *Questing* non salvato; i link d'esempio del proprietario ai gradi del sito per almeno due classi (criterio); un link rovinato, di un'altra classe o di un altro gioco dice perché; il link non resta in nessun dato; un membro non ha i pulsanti di modifica (criterio) |
+| M18.9 | `Tests/test_talent_editor.lua` (nuovo, al posto di `Tests/test_builds.lua`), `Tests/test_wowhead_link.lua` (nuovo), `Tests/test_ui_m3.lua` | le regole del gioco nell'editor (righe, prerequisiti, togliere un grado richiesto); il livello di *Questing* non salvato; i link d'esempio del proprietario ai gradi del sito per almeno due classi (criterio); un link rovinato, di un'altra classe o di un altro gioco dice perché; il link non resta in nessun dato; un membro non ha i pulsanti di modifica (criterio) |
 | M18.10 | `Tests/test_buildkit.lua`, `Tests/test_inventory.lua` | forma e limiti del set; un membro non scrive (anche falsificato); i conflitti; "you have it" dall'inventario finto e dalla parte indossata, mai mandato; nessuna chiamata di BKT-01; un `v0.18` finto non riceve nulla di `buildkit` e i suoi riepiloghi non cambiano (criterio); il primo scambio e il `BHELLO` di 1000 autori (§12.3) |
 | M18.11 | `Tests/test_buildkit.lua` | forma della priorità (chiavi, relazioni, note); una chiave sconosciuta mostrata e non rifiutata; ordine e relazioni uguali su un altro client (criterio) |
 | M18.12 | `Tests/test_buildkit.lua` | forma della guida; un indirizzo rifiutato nell'editor e alla ricezione (criterio); i limiti per classe, per gilda e del totale; i 30 giorni di una guida tolta; un membro non scrive (criterio) |
