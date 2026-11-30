@@ -21,7 +21,9 @@ local ipairs, tostring, tonumber, floor, max, min, date = ipairs, tostring, tonu
 
 View.ROW_HEIGHT = 32
 View.TOOLBAR_HEIGHT = 40
-View.DETAIL_HEIGHT = 236     -- the question, six choices or totals, the buttons, the status line
+View.DETAIL_HEIGHT = 236     -- the question, the totals of six choices, the buttons, the status line
+View.CHOICE = 32             -- a choice to click (ui-style §9.5: at least 32); the detail grows to hold them
+View.AROUND = 118            -- what lies over and under the choices: the question, the status and the buttons
 View.LINE = 22               -- one choice of the totals
 View.WIDTH, View.HEIGHT = 460, 560
 View.REFRESH_DELAY = 0.4
@@ -259,7 +261,7 @@ local function buildDetail(f)
 	d.info:SetPoint("RIGHT", d, "RIGHT", -4, 0)
 	d.info:SetWordWrap(false)
 	-- the radio list of the choices
-	d.choices = Widgets.ChoiceList(d, { rows = 6, rowHeight = 22, width = 300, onSelect = function(i) View:Choose(i) end })
+	d.choices = Widgets.ChoiceList(d, { rows = 6, rowHeight = View.CHOICE, width = 300, onSelect = function(i) View:Choose(i) end })
 	d.choices:SetPoint("TOPLEFT", d, "TOPLEFT", 0, -50)
 	-- the totals: a label, a thin bar and the figures per choice
 	d.totals = {}
@@ -299,6 +301,12 @@ local function drawDetail(f, row)
 	local showChoices = row ~= nil and row.canVote
 	d.choices:SetShown(showChoices)
 	d.vote:SetShown(showChoices)
+	-- the choices of a poll that can be answered are as high as they are many: the detail makes room, the table gives it
+	local choices = showChoices and (math.min(6, #row.options) * View.CHOICE + 8) or 0
+	local height = math.max(View.DETAIL_HEIGHT, showChoices and (choices + View.AROUND) or 0)
+	if showChoices then d.choices:SetHeight(choices) end
+	d:SetHeight(height)
+	if f.table then f.table:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, height + 4) end
 	for _, t in ipairs(d.totals) do t.label:Hide() t.bar:Hide() t.figure:Hide() t.mark:Hide() end
 	d.hidden:Hide()
 	if not row then

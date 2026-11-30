@@ -27,6 +27,8 @@ View.DEFAULT_WIDTH = 888        -- the width assumed before the frame has a size
 View.COUNT_WIDTH = 130          -- room kept for the count at the right of the first toolbar line
 View.INDENT = 14                -- an alt of an account is drawn this far in
 View.ROLE_ICON = 14          -- the role icon before a name (ui-style §9.10: 14 inside a text)
+View.EXPANDER = 32           -- the click area of a group's chevron (ui-style §9.5: at least 32)
+View.SLOT = 28               -- its room before the name in a grouped table
 View.ALL = "*"                  -- the id of "all" in the filter selects
 
 View.model = nil                -- the RosterModel in use (one per session)
@@ -280,7 +282,7 @@ View.PaintRoleIcon = paintRoleIcon   -- the member card draws the same icon
 -- How far the name is pushed right: the +/- slot (when grouped) and the indent of an alt, then the mark (the role icon,
 -- or the class square of a member without a role).
 local function nameOffset(self, data)
-	local slot = self:Model().grouped and 18 or 0
+	local slot = self:Model().grouped and View.SLOT or 0
 	return slot + (data.depth or 0) * View.INDENT
 end
 
@@ -325,10 +327,11 @@ local function rowSetup(row)
 	row.role:Hide()
 	Theme.Call(row.role, paintRoleIcon)
 	row.expander = CreateFrame("Button", nil, row)
-	row.expander:SetSize(18, View.ROW_HEIGHT)
+	row.expander:SetSize(View.EXPANDER, View.ROW_HEIGHT)
 	row.expander:SetFrameLevel((row:GetFrameLevel() or 1) + 2)
-	row.expander.label = Theme.NewText(row.expander, "BodyMedium", "accent-text")
-	row.expander.label:SetAllPoints(row.expander)
+	row.expander.over = Widgets.TrackState(row.expander, Widgets.StateLayer(row.expander, "accent-text", { shape = "circle", layer = "BACKGROUND" }))
+	row.expander.icon = Widgets.Icon(row.expander, "chevron_right", 18, "accent-text", "OVERLAY")
+	row.expander.icon:SetPoint("CENTER", row.expander, "CENTER", 0, 0)
 	row.expander:SetScript("OnClick", function(btn)
 		local data = btn:GetParent().data
 		if data and data.group then
@@ -350,15 +353,15 @@ local function rowUpdate(row, data)
 	-- the +/- button of a group (account) row; every row of a grouped table leaves its slot
 	if data.kind == "group" then
 		row.expander:ClearAllPoints()
-		row.expander:SetPoint("LEFT", row, "LEFT", pos1.x + indent - 2, 0)
-		row.expander.label:SetText(data.expanded and "-" or "+")
+		row.expander:SetPoint("LEFT", row, "LEFT", pos1.x + indent - 7, 0)
+		ns.Assets.SetIcon(row.expander.icon, data.expanded and "expand_more" or "chevron_right")
 		row.expander:SetShown(data.count > 0)
 	else
 		row.expander:Hide()
 	end
 	-- before the name, in the class colour of the game: the icon of the member's role (the public note, else the season
 	-- declaration), else the square of the class
-	local at = pos1.x + indent + (grouped and 18 or 0)
+	local at = pos1.x + indent + (grouped and View.SLOT or 0)
 	local role = Model.Role(e, self.season)
 	row.mark:ClearAllPoints()
 	row.mark:SetPoint("LEFT", row, "LEFT", at, 0)

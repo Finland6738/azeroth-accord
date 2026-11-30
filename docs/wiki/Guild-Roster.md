@@ -39,7 +39,7 @@ From `v0.13.0` the card also has a **Market** section with that player's open [[
 
 ## Characters of the same account
 
-On your own characters the card offers **Make this my main**. The card lists **all the characters of the same Battle.net account on the realm**, also those outside the guild, for every member who uses the addon. *By account* in the table, on by default, shows one row per player with the alts underneath (click **+** to show them). Each character appears once. Your own characters are always one account on your screen; other members see a new alt of yours joined to your main once your main has logged in again with Accord (until then the main's list does not name the new alt).
+On your own characters the card offers **Make this my main**. The card lists **all the characters of the same Battle.net account on the realm**, also those outside the guild, for every member who uses the addon. *By account* in the table, on by default, shows one row per player with the alts underneath (click the **chevron** before the name to show them). Each character appears once. Your own characters are always one account on your screen; other members see a new alt of yours joined to your main once your main has logged in again with Accord (until then the main's list does not name the new alt).
 
 A character that is not in the guild appears too. The main is the one the player chose, otherwise the highest-level character.
 

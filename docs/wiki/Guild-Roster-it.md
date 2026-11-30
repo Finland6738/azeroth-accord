@@ -38,7 +38,7 @@ Dalla `v0.13.0` la scheda ha anche una sezione **Mercato** con gli [[ordini di c
 
 ## Personaggi dello stesso account
 
-Sui tuoi personaggi la scheda offre **Rendi questo il mio main**. La scheda elenca **tutti i personaggi dello stesso account Battle.net nel reame**, anche quelli fuori dalla gilda, per ogni membro che usa l'addon. *Per account* nella tabella, acceso di default, mostra una riga per giocatore con gli alt sotto (clicca **+** per mostrarli). Ogni personaggio compare una volta sola. I tuoi personaggi sono sempre un solo account sul tuo schermo; gli altri membri vedono un tuo nuovo alt unito al tuo main quando il main è rientrato con Accord (fino ad allora la lista del main non nomina il nuovo alt).
+Sui tuoi personaggi la scheda offre **Rendi questo il mio main**. La scheda elenca **tutti i personaggi dello stesso account Battle.net nel reame**, anche quelli fuori dalla gilda, per ogni membro che usa l'addon. *Per account* nella tabella, acceso di default, mostra una riga per giocatore con gli alt sotto (clicca la **freccia** prima del nome per mostrarli). Ogni personaggio compare una volta sola. I tuoi personaggi sono sempre un solo account sul tuo schermo; gli altri membri vedono un tuo nuovo alt unito al tuo main quando il main è rientrato con Accord (fino ad allora la lista del main non nomina il nuovo alt).
 
 Un personaggio che non è in gilda compare lo stesso. Il main è quello scelto dal giocatore, altrimenti il personaggio di livello più alto.
 

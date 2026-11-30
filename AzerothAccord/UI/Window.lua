@@ -269,13 +269,14 @@ end
 -- The resize grip in the bottom-right corner: the kit's "dashed" icon tinted text-3, the accent under the mouse.
 local function buildGrip(f)
 	local grip = CreateFrame("Button", nil, f)
-	grip:SetSize(14, 14)
-	grip:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -3, 3)
+	grip:SetSize(24, 24)   -- the area that answers the pointer; the mark in its corner stays 14
+	grip:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -1, 1)
 	grip:SetFrameLevel((f:GetFrameLevel() or 1) + 30)   -- over the views in the body
 	grip.icon = grip:CreateTexture(nil, "OVERLAY")
 	grip.icon:SetTexture(ns.Assets.textures.icons.path)
 	grip.icon:SetTexCoord(ns.Assets.IconCoords("dashed"))
-	grip.icon:SetAllPoints(grip)
+	grip.icon:SetSize(14, 14)
+	grip.icon:SetPoint("BOTTOMRIGHT", grip, "BOTTOMRIGHT", -2, 2)
 	Theme.Tint(grip.icon, "text-3", 0.6)
 	grip:SetScript("OnEnter", function(self) Theme.Tint(self.icon, "accent-text") end)
 	grip:SetScript("OnLeave", function(self) Theme.Tint(self.icon, "text-3", 0.6) end)

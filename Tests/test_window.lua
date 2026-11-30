@@ -33,6 +33,17 @@ local function startDrag(f, x, y)
 end
 local function stopDrag(f) Mock.RunScript(f.titleBar, "OnDragStop") end
 
+describe("the targets of the window (usability pass, 2026-11-30)", function()
+	before_boot(function(M) guild() M.SetScreen(SW, SH, 1) end)
+
+	it("the resize grip answers on at least 24 points around its mark", function()
+		Mock.Slash("/accord")
+		local grip = Win().frame.grip
+		truthy(grip:GetWidth() >= 24 and grip:GetHeight() >= 24)
+		eq(grip.icon:GetWidth(), 14)
+	end)
+end)
+
 describe("the size of the interface (usability pass, 2026-11-30)", function()
 	before_boot(function(M) guild() M.SetScreen(SW, SH, 1) end)
 

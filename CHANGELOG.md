@@ -30,6 +30,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- **Larger targets** (usability audit, 2026-11-30): the grouped Roster opens a player with a chevron in a 32-point area instead of a small "+"; the window's resize corner answers on a larger area; the choices of a poll are 32 high and the page makes room for them. **Not checked in the real game.**
 - **Interface size** (usability audit, 2026-11-30): *Settings → Appearance* has a size from 80% to 130% that draws the whole Accord window larger or smaller, text and icons with it. **Not checked in the real game.**
 - **Icons on the messages** (usability audit, 2026-11-30): a status line that says done, careful or wrong starts with its icon (a circle with a check, a triangle, a circle with `!`), so it is not told by the colour alone. **Not checked in the real game.**
 - **Icons on the card titles** (usability audit, 2026-11-30): every card of Settings and every section of the member card has its picture before the title. **Not checked in the real game.**

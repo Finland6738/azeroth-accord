@@ -257,13 +257,14 @@ describe("the grouped view", function()
 		local bob
 		for _, r in ipairs(rows) do if r:IsShown() and r.data.kind == "group" then bob = r end end
 		notNil(bob)
-		eq(bob.expander.label:GetText(), "+")
+		deepEq(bob.expander.icon._texCoord, { AzerothAccord.Assets.IconCoords("chevron_right") })
 		truthy(bob.expander:IsShown())
+		truthy(bob.expander:GetWidth() >= 32 and bob.expander:GetHeight() >= 32, "a target of at least 32")
 		bob.expander:Click()
 		local texts = {}
 		for _, r in ipairs(rows) do if r:IsShown() then texts[#texts + 1] = r.cells[1]:GetText() end end
 		deepEq({ texts[1], texts[2] }, { "Bob", "Bobalt" })
-		eq(bob.expander.label:GetText(), "-")
+		deepEq(bob.expander.icon._texCoord, { AzerothAccord.Assets.IconCoords("expand_more") })
 	end)
 
 	it("follows the data: a new accounts record changes the rows without reopening", function()
