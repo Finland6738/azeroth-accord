@@ -653,9 +653,9 @@ describe("assets table", function()
 		isNil(A.IconCoords(nil))
 	end)
 
-	it("holds 126 outlined and 72 filled distinct glyphs that fit the atlas, filled after outlined", function()
+	it("holds 127 outlined and 75 filled distinct glyphs that fit the atlas, filled after outlined", function()
 		local A = AzerothAccord.Assets
-		eq(#A.glyphs, 126); eq(#A.filledGlyphs, 72)
+		eq(#A.glyphs, 127); eq(#A.filledGlyphs, 75)
 		local outlined = {}
 		for _, g in ipairs(A.glyphs) do falsy(outlined[g], "duplicate " .. g); outlined[g] = true end
 		local seen = {}
@@ -678,9 +678,9 @@ describe("assets table", function()
 		end
 		for _, g in ipairs(A.glyphs) do cell(g) end
 		for _, g in ipairs(A.filledGlyphs) do cell(g, true) end
-		eq(n, 198)
-		local l, _, t = A.IconCoords("home", true)   -- the first filled one: cell 127
-		near(l, 0 * 48 / 1024, 1e-9); near(t, 6 * 48 / 512, 1e-9)
+		eq(n, 202)
+		local l, _, t = A.IconCoords("home", true)   -- the first filled one: cell 128
+		near(l, 1 * 48 / 1024, 1e-9); near(t, 6 * 48 / 512, 1e-9)
 	end)
 
 	it("every name the code used before keeps working and points at a glyph of the atlas", function()

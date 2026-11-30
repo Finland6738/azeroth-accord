@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (Reputation side menu and Likes table)
+
+- **The Reputation's modes are a menu at the left of the page** (owner, 2026-11-30), as in the guild Bank, in place of the *Show* menu: Likes, Social, Groups (officers) and Someone new, each with an icon, icons only inside the guild window and in a narrow page.
+- **Likes badges are all filled and in the player's class colour** (darker on the light theme): the shape alone tells the level. This replaces the colour per level.
+- **Likes columns**: *Level* and *Rank* are gone; *BattleTag* and *Discord* show what the player shares (empty when not). A narrow page also leaves *Last online* out.
+- The icon picture changed: **restart the game** (`/reload` is not enough). **Not checked in the real game.**
+
 ### Changed (professions menu)
 
 - **Professions > Recipes: a menu of the professions at the left** (owner, 2026-11-30, approved on a mockup) takes the place of the profession drop-down: the game's icon, the name and the number of recipes; the professions with nothing shared are greyed at the bottom. Title, source, **Shopping list** (top right), filter and table sit in a card beside it. In the guild window and in a narrow window the menu and the Shopping list button are icons only; in a low window the menu scrolls. The side menu of the Bank (`Widgets.SideMenu`) now also takes game pictures, counts, greyed rows and scrolling. **Not checked in the real game.**

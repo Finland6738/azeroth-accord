@@ -68,7 +68,7 @@ function mode.build(f)
 	f.canvas:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
 	f.canvas:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
 	f.canvas:SetHeight(220)
-	f.canvas.parts = Theme.Panel(f.canvas, { radius = "medium", fill = "surface-1", border = false, highlight = true })
+	f.canvas.parts = Theme.Panel(f.canvas, { radius = "medium", fill = "surface-2", border = false, highlight = true })
 	f.canvas.dots, f.canvas.labels = {}, {}
 	f.list = Widgets.Sheet(f, { rowHeight = View.ROW_HEIGHT, defaultRows = 16,
 		paint = function(fs, l)
@@ -159,7 +159,7 @@ function View:Scroll(delta)
 end
 
 if ns.ReputationView then
-	ns.ReputationView.AddMode("groups", { label = L["REP_MODE_GROUPS"], order = 30, build = mode.build, refresh = mode.refresh,
+	ns.ReputationView.AddMode("groups", { label = L["REP_MODE_GROUPS"], icon = "hub", order = 30, build = mode.build, refresh = mode.refresh,
 		available = function() return ns.Social ~= nil and ns.Social:CanSeeOthers() end })
 end
 

@@ -49,20 +49,20 @@ Da M14 ([SPEC-18](SPEC-18-board-polls-kudos.md)) lo stesso notaio conta anche i 
 
 - **Scheda del membro**: una sezione *Likes* con il totale dell'account ("uguale su tutti i personaggi") e, se si può votare, il pulsante **Like** nella riga in alto della scheda; il primo clic chiede conferma (il pulsante dice *Confirm* e sotto compare "un like non si può ritirare"), il secondo entro 8 s dà il like. Poi la riga dice "in attesa di un ufficiale" (LIKE-05) o "hai dato il like": in entrambi i casi il pulsante non c'è, qualunque personaggio dell'account abbia votato e qualunque personaggio del destinatario si guardi (la memoria è nei dati salvati dell'account su questo computer; da un altro computer il pulsante può ricomparire e la ricevuta `dup` lo toglie); sui propri personaggi non c'è nessuna azione (LIKE-02).
 - **Colonna Likes** del roster, ora tra le colonne predefinite: il totale dell'account; verde con un cuore se il giocatore gli ha dato il like, grigio con un orologio se il like aspetta un ufficiale (dal 2026-11-30; anche nel tooltip della riga).
-- **Vista Reputation** (LIKE-08), per tutti: una riga per account con almeno un personaggio nella gilda (il main se è nella gilda, altrimenti il personaggio di livello più alto). Colonne (proprietario, 2026-11-30): un **cuore** senza sfondo (vuoto: like non dato, un clic lo dà, con conferma; pieno: dato; orologio: in attesa; nessuno sul proprio account), il **badge** e il **nome** nel colore della classe (con *+n* per gli altri personaggi e *(tu)* sul proprio account), livello e grado di quel personaggio, ultimo accesso dell'account, totale dei like. Si ordina dalle intestazioni; la casella di ricerca del pannello filtra per qualunque personaggio dell'account; un clic sulla riga apre la scheda del membro nel Roster. Nessuna riga dice chi ha votato (LIKE-04).
-- **Badge dei like** (proprietario, 2026-11-30): la quota = like ricevuti / **giocatori della gilda con almeno un personaggio nei primi cinque gradi** (Guild Master e i quattro sotto: indice di grado 0–4), al massimo 100%. Cambia solo l'icona e il suo colore, non il colore del nome:
+- **Vista Reputation** (LIKE-08), per tutti: una riga per account con almeno un personaggio nella gilda (il main se è nella gilda, altrimenti il personaggio di livello più alto). Colonne (proprietario, 2026-11-30): un **cuore** senza sfondo (vuoto: like non dato, un clic lo dà, con conferma; pieno: dato; orologio: in attesa; nessuno sul proprio account), il **badge** e il **nome** nel colore della classe (con *+n* per gli altri personaggi e *(tu)* sul proprio account), il **BattleTag** e il nome **Discord** condivisi dall'account ([SPEC-05 §4](SPEC-05-roster-alts-contacts.md#4-contatti); vuoti se non condivisi, i propri letti dal gioco e dalle impostazioni), ultimo accesso dell'account (non nella pagina stretta), totale dei like. Livello e grado non ci sono più (proprietario, 2026-11-30). Si ordina dalle intestazioni; la casella di ricerca del pannello filtra per qualunque personaggio dell'account; un clic sulla riga apre la scheda del membro nel Roster. Nessuna riga dice chi ha votato (LIKE-04).
+- **Badge dei like** (proprietario, 2026-11-30): la quota = like ricevuti / **giocatori della gilda con almeno un personaggio nei primi cinque gradi** (Guild Master e i quattro sotto: indice di grado 0–4), al massimo 100%. Cambia solo l'**icona**: tutti i badge sono **pieni** e nel **colore della classe** del giocatore, come il nome (proprietario, 2026-11-30; sostituisce il colore per livello dello stesso giorno):
 
-  | Quota | Icona | Colore |
-  |---|---|---|
-  | nessun like | `heart_broken` | marrone |
-  | fino al 10% | `kid_star` | bianco |
-  | oltre 10 e fino al 25% | `military_tech` | verde |
-  | oltre 25 e fino al 50% | `workspace_premium` | blu |
-  | oltre 50 e fino al 75% | `emoji_events` | viola |
-  | oltre il 75% | `crown` | arancione |
+  | Quota | Icona |
+  |---|---|
+  | nessun like | `heart_broken` |
+  | fino al 10% | `kid_star` |
+  | oltre 10 e fino al 25% | `military_tech` |
+  | oltre 25 e fino al 50% | `workspace_premium` |
+  | oltre 50 e fino al 75% | `emoji_events` |
+  | oltre il 75% | `crown` |
 
-  Il tooltip del badge dice la quota e il numero dei giocatori. Nel tema chiaro i colori si scuriscono (`Theme.Readable`). La colonna dei personaggi e quella del posto non ci sono più.
-- Un rifiuto del notaio (`self`, `target`, `conflict`) si dice in chat. La vista ha **modalità** (pulsanti in alto) a cui i passi successivi aggiungono l'indice sociale, la mappa dei gruppi e i compagni suggeriti; una modalità riservata agli ufficiali non ha il pulsante per gli altri.
+  Il tooltip del badge dice la quota e il numero dei giocatori. Nel tema chiaro il colore si scurisce come quello delle icone dei ruoli (`RosterView.PaintRoleIcon`). La colonna dei personaggi e quella del posto non ci sono più.
+- Un rifiuto del notaio (`self`, `target`, `conflict`) si dice in chat. La vista ha **modalità** in un **menu laterale** a sinistra della pagina, come la Banca (`Widgets.SideMenu`, proprietario, 2026-11-30; [ui-style §9.11](ui-style.md#911-navigazione-due-livelli-proprietario-2026-11-27)): *Like* `favorite`, *Sociale* `forum`, *Gruppi* `hub` (solo ufficiali), *Qualcuno di nuovo* `person_search`; la modalità aperta sta in una card accanto. Nel pannello dentro la finestra della gilda e in una pagina più stretta di 700 il menu mostra solo le icone. Una modalità riservata agli ufficiali non ha la riga per gli altri.
 - **Aspetto (M6.14, [`ui-style.md`](ui-style.md) §3).** Le modalità sono una fila di chip (`Widgets.ChipRow`), nascosta quando ce n'è una sola. I like: righe da 28 pt con il posto (mono), il quadratino e il nome nel colore di classe, il totale in `accent-text` e il pulsante **Like** secondario (il tooltip è quello dell'addon); l'intestazione ha lo stile della `DataTable` con la colonna ordinata in `accent-text`. L'indice sociale sta in una card (titoli H2, righe attenuate `text-3`, le righe di un giocatore si illuminano al passaggio del mouse). La mappa dei gruppi è una card; ogni gruppo ha un colore del tema (`Theme.SERIES`), i punti sono cerchi. *Someone new*: righe da 30 pt con il quadratino di classe, *Whisper* secondario e *Invite* primario. Nessun colore scritto nei file.
 
 ## 3. Indice sociale

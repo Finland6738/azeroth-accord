@@ -114,7 +114,7 @@ describe("the rows", function()
 		for _, row in ipairs(V().LikeRows()) do
 			for k in pairs(row) do
 				truthy(k == "key" or k == "guid" or k == "name" or k == "classFile" or k == "level" or k == "online" or k == "chars"
-					or k == "names" or k == "total" or k == "state" or k == "place" or k == "isMain" or k == "rank" or k == "rankIndex"
+					or k == "names" or k == "total" or k == "state" or k == "place" or k == "isMain" or k == "battleTag" or k == "discord"
 					or k == "hours" or k == "top" or k == "players" or k == "badge" or k == "percent", k)
 			end
 		end
@@ -131,13 +131,14 @@ describe("the view", function()
 		Mock.Advance(1)
 	end
 
-	it("opens with /accord reputation: a heart, a badge, the name, level, rank, last online and the total", function()
+	it("opens with /accord reputation: a heart, a badge, the name, the contacts, last online and the total", function()
 		open()
 		truthy(V().frame:IsVisible())
 		local rows = shownRows()
 		eq(#rows, 5)
 		eq(rows[1].cells.name:GetText(), "Bob  +1"); eq(rows[1].cells.likes:GetText(), "2")
-		eq(rows[1].cells.level:GetText(), "60"); eq(rows[1].cells.lastOnline:GetText(), "Online")
+		isNil(rows[1].cells.level); isNil(rows[1].cells.rank); eq(rows[1].cells.lastOnline:GetText(), "Online")
+		eq(rows[1].cells.battleTag:GetText(), ""); eq(rows[1].cells.discord:GetText(), "")
 		isNil(rows[1].cells.chars); isNil(rows[1].cells.place)
 		truthy(rows[1].like:IsShown())
 		deepEq(rows[1].like.icon._texCoord, { A().Assets.IconCoords("favorite") }, "outlined: not given yet")
@@ -145,10 +146,18 @@ describe("the view", function()
 		deepEq(rows[1].badge._texCoord, { A().Assets.IconCoords("workspace_premium", true) })
 		local none = rowOf("Officer")
 		truthy(none.badge:IsShown())
-		deepEq(none.badge._texCoord, { A().Assets.IconCoords("heart_broken") }, "no likes yet")
-		local c = V().BADGE_COLORS.heart_broken
-		near((none.badge:GetVertexColor()), c[1], 1e-6)
-		near((rows[1].badge:GetVertexColor()), V().BADGE_COLORS.workspace_premium[1], 1e-6)
+		deepEq(none.badge._texCoord, { A().Assets.IconCoords("heart_broken", true) }, "no likes yet")
+		-- the badge is in the class colour: a priest's and a mage's
+		RAID_CLASS_COLORS = { PRIEST = { r = 1, g = 1, b = 1 }, MAGE = { r = 0.25, g = 0.78, b = 0.92 } }
+		V():Redraw()
+		rows = shownRows()
+		none = rowOf("Officer")
+		for _, row in ipairs({ none, rows[1] }) do
+			local c = RAID_CLASS_COLORS[row.data.classFile]
+			local r, g, b = row.badge:GetVertexColor()
+			near(r, c.r, 1e-6); near(g, c.g, 1e-6); near(b, c.b, 1e-6)
+		end
+		RAID_CLASS_COLORS = nil
 		falsy(rows[1].cells.name:CanWordWrap(), "a long name is cut, never wrapped")
 		local mine = rowOf("Testchar")
 		falsy(mine.like:IsShown())
@@ -197,6 +206,37 @@ describe("the view", function()
 		eq(shownRows()[1].cells.name:GetText(), "Dan")
 	end)
 
+	it("shows the shared BattleTag and Discord name of an account, escaped; the own ones from the game", function()
+		world()
+		S():Records("contacts")[BOBALT] = { id = BOBALT, author = BOBALT, rev = 1, time = GetServerTime(), battleTag = "Bob#1234",
+			discord = "bob.mage" }
+		A().Config:Set("account.settings.discord", "me.here")
+		local by = {}
+		for _, r in ipairs(V().LikeRows()) do by[r.name] = r end
+		eq(by.Bob.battleTag, "Bob#1234"); eq(by.Bob.discord, "bob.mage")
+		isNil(by.Cat.battleTag); isNil(by.Cat.discord)
+		eq(by.Testchar.discord, "me.here")
+		eq(by.Testchar.battleTag, A().Contacts:OwnBattleTag())
+		Mock.Slash("/accord reputation")
+		Mock.Advance(1)
+		eq(rowOf("Bob").cells.battleTag:GetText(), "Bob#1234"); eq(rowOf("Bob").cells.discord:GetText(), "bob.mage")
+	end)
+
+	it("a narrow page shows the menu as icons only and leaves last online out", function()
+		open()
+		local f = V().frame
+		f:SetWidth(600)
+		V():Layout()
+		eq(f.menu:GetWidth(), 56)
+		isNil(rowOf("Bob").cells.lastOnline)
+		eq(rowOf("Bob").cells.likes:GetText(), "2")
+		eq(rowOf("Bob").cells.name:GetText(), "Bob  +1")
+		f:SetWidth(900)
+		V():Layout()
+		eq(f.menu:GetWidth(), 188)
+		eq(rowOf("Bob").cells.lastOnline:GetText(), "Online")
+	end)
+
 	it("a click on a row opens the member card in the roster", function()
 		open()
 		rowOf("Cat"):Click()
@@ -211,11 +251,16 @@ describe("the view", function()
 		contains(table.concat(Mock.PlainOutput(), " "), "Your like for Dan was not recorded")
 	end)
 
-	it("has its modes in a Show menu: Likes, Social, Someone new (Groups only for officers; Mentors is a page of Guild)", function()
+	it("has its modes in a menu at the left, each with its icon (Groups only for officers; Mentors is a page of Guild)", function()
 		open()
-		eq(V().frame.bar.label:GetText(), "Show")
-		deepEq(V().frame.bar.ids, { "likes", "social", "new" })
-		V().frame.bar.select:Select("social")
+		local menu = V().frame.menu
+		deepEq(menu.ids, { "likes", "social", "new" })
+		local icons = {}
+		for i = 1, menu.count do icons[i] = menu.buttons[i].iconName end
+		deepEq(icons, { "favorite", "forum", "person_search" })
+		local _, rel, at = V().frame.card:GetPoint(1)
+		eq(rel, menu); eq(at, "TOPRIGHT")
+		menu.buttons[2]:Click()
 		eq(V().mode, "social")
 		eq(AzerothAccord.Shell.content.tabs:Active(), "reputation", "one row of tabs: the Guild pages")
 	end)

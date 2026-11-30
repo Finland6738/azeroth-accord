@@ -185,7 +185,7 @@ describe("the Groups mode", function()
 			isNil(G():Current())
 			Mock.Slash("/accord reputation")
 			falsy(A().ReputationView:SetMode("groups"))
-			for _, id in ipairs(A().ReputationView.frame.bar.ids) do ne(id, "groups") end
+			for _, id in ipairs(A().ReputationView.frame.menu.ids) do ne(id, "groups") end
 		end)
 	end)
 end)

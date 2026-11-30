@@ -123,7 +123,7 @@ function mode.build(f)
 	f.explain:SetText(L["NEW_EXPLAIN"]:format(Suggest.LEVEL_GAP, Suggest.NEW_MINUTES))
 	f.table = Widgets.DataTable(f, columns(f), { rowHeight = Suggest.ROW_HEIGHT, pool = Suggest.LIMIT, maxPool = 30,
 		memory = "reputation.new", sort = { id = "together" }, emptyIcon = "person_search", emptyText = L["NEW_NONE"], rowSetup = rowSetup })
-	f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -40)
+	f.table:SetPoint("TOPLEFT", f.explain, "BOTTOMLEFT", -4, -8)
 	f.table:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
 end
 
@@ -134,7 +134,7 @@ function mode.refresh(f)
 end
 
 if ns.ReputationView then
-	ns.ReputationView.AddMode("new", { label = L["REP_MODE_NEW"], order = 40, build = mode.build, refresh = mode.refresh })
+	ns.ReputationView.AddMode("new", { label = L["REP_MODE_NEW"], icon = "person_search", order = 40, build = mode.build, refresh = mode.refresh })
 end
 
 if ns.addon then ns.addon.Suggest = Suggest end

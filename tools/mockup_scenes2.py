@@ -22,42 +22,52 @@ def mode_bar(labels, on, extra=""):
 # =====================================================================================================================
 # Reputation
 # =====================================================================================================================
-def rep_modes(on, officer=True):
-    labels = [T("REP_MODE_LIKES"), T("REP_MODE_SOCIAL")] + ([T("REP_MODE_GROUPS")] if officer else []) + [T("REP_MODE_NEW")]
-    return mode_bar(labels, on)
+REP_MODES = [("likes", "REP_MODE_LIKES", "favorite"), ("social", "REP_MODE_SOCIAL", "forum"), ("groups", "REP_MODE_GROUPS", "hub"),
+             ("new", "REP_MODE_NEW", "person_search")]
+# the badge of a number of likes (View.BADGES), here out of 40 players
+REP_BADGES = ((0, "heart_broken"), (4, "kid_star"), (10, "military_tech"), (20, "workspace_premium"), (30, "emoji_events"), (10 ** 6, "crown"))
 
 
-def likes_rows(people, kinds, limit=22):
-    rows = ""
-    for i, m in enumerate(people[:limit]):
-        n, c = m[0], m[2]
-        kind = kinds.get(n, ("btn", None, None))
-        if kind[0] == "btn":
-            act = heart()
-        elif kind[0] == "confirm":
-            act = btn(T("REP_CONFIRM"), small=True, extra='style="width:100px"')
-        else:
-            act = f'<span class="{kind[2]}">{esc(T(kind[1]))}</span>'
-        chars = f'<span class="muted small">{esc(T("REP_CHARS", 3))}</span>' if n in ("Brynn", "Aldric", "Dunstan") else ""
-        rows += (f'<tr><td style="width:46px" class="muted">{i + 1}</td><td style="width:170px">{badge(c)}{name(n, c)}</td>'
-                 f'<td style="width:110px">{chars}</td><td style="width:80px;color:var(--accent-text)" class="mono">{m[9]}</td><td>{act}</td></tr>')
-    return rows
+def rep_frame(on, inner, **kw):
+    # the side menu of the modes (Widgets.SideMenu, as in the Bank) and the card of the open one
+    menu = side_menu([(m, key, icon) for m, key, icon in REP_MODES], on)
+    body = f'<div class="card" style="position:absolute;left:200px;right:0;top:0;bottom:0;padding:14px;overflow:hidden">{inner}</div>'
+    wide = "<style>.win { left: 20px; top: 20px; width: 1160px; height: 680px; }</style>"
+    return wide + standalone("reputation", f'<div class="rel">{menu}{body}</div>', **kw)
 
 
-LIKE_STATES = {"Aldric": ("state", "REP_LIKED", "green"), "Cora": ("state", "REP_PENDING", "grey"), "Lyra": ("confirm", None, None), "Fenwick": ("state", "REP_YOU", "grey")}
+def tinted(glyph, filled, color):
+    return f'<span style="color:{color};display:inline-block;vertical-align:middle">{symbol(glyph, filled)}</span>'
 
 
 def likes_body(limit=22, scroll=True):
-    people = sorted([m for m in MEMBERS if m[9] > 0], key=lambda m: -m[9])
-    head = (f'<table class="tbl"><thead><tr><th style="width:46px"></th><th style="width:170px" class="sorted">{esc(T("REP_COL_NAME"))}</th><th style="width:110px"></th>'
-            f'<th style="width:80px" class="sorted">{esc(T("REP_COL_LIKES"))}</th><th></th></tr></thead></table>')
-    return (f'<div class="rel">{rep_modes(0)}<div class="muted small" style="margin:0 0 8px 2px">{esc(T("REP_LIKES_EXPLAIN"))}</div>'
-            f'<div style="position:relative">{head}<table class="tbl tall"><tbody>{likes_rows(people, LIKE_STATES, limit)}</tbody></table>{scrollbar(70, 90) if scroll else ""}</div></div>')
+    people = sorted([m for m in MEMBERS if m[9] > 0], key=lambda m: -m[9])[:limit - 2] + [m for m in MEMBERS if m[9] == 0][:2]
+    hearts = {"Aldric": tinted("favorite", True, "var(--accent-text)"), "Cora": tinted("schedule", False, "var(--text-3)"),
+              "Lyra": tinted("check", False, "var(--accent-text)"), "Fenwick": ""}
+    rows = ""
+    for i, m in enumerate(people):
+        n, c, likes = m[0], m[2], m[9]
+        icon = next(g for top, g in REP_BADGES if likes <= top)
+        extra = ' <span class="muted">+2</span>' if n in ("Brynn", "Aldric", "Dunstan") else ""
+        you = f' <span class="muted">{esc(T("REP_NAME_YOU", "").strip())}</span>' if n == "Fenwick" else ""
+        tag = "" if i % 4 == 3 else f"{n}#{1000 + (i * 977) % 9000}"
+        discord = "" if i % 3 == 1 else f"{n.lower()}.{c.lower()[:3]}"
+        online = m[5]
+        last = f'<span class="green">{esc(T("ONLINE"))}</span>' if online else f'<span class="muted">{esc(T("AGO_HOURS", 1 + i % 20))}</span>'
+        rows += (f'<tr><td style="width:46px">{hearts.get(n, tinted("favorite", False, "var(--text-2)"))}</td>'
+                 f'<td style="width:230px"><span style="display:inline-block;width:26px;vertical-align:middle">{tinted(icon, True, color_of(c))}</span>{name(n, c)}{extra}{you}</td>'
+                 f'<td style="width:170px;color:var(--text-2)">{esc(tag)}</td><td style="width:150px;color:var(--text-2)">{esc(discord)}</td>'
+                 f'<td style="width:110px">{last}</td><td class="mono" style="text-align:right;color:var(--accent-text)">{likes}</td></tr>')
+    cols = [(46, "", ""), (230, "REP_COL_NAME", ""), (170, "REP_COL_BATTLETAG", ""), (150, "REP_COL_DISCORD", ""), (110, "COL_LAST_ONLINE", ""),
+            (0, "REP_COL_LIKES", "sorted")]
+    head = "".join(f'<th class="{k}" style="{f"width:{w}px;text-align:left" if w else "text-align:right"}">{esc(T(key)) if key else ""}</th>' for w, key, k in cols)
+    return (f'<div class="muted small" style="margin:0 0 8px 2px">{esc(T("REP_LIKES_EXPLAIN"))}</div>'
+            f'<div style="position:relative"><table class="tbl tall"><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table>{scrollbar(70, 90) if scroll else ""}</div>')
 
 
-@scene("reputation-likes", "Reputation: likes, one row per player; Like (a second click confirms), pending, liked and you")
+@scene("reputation-likes", "Reputation: the modes in a menu at the left; likes with a badge in the class colour, the shared contacts, and the heart")
 def s_likes():
-    return full("reputation", likes_body(), search_text="", peers=9)
+    return rep_frame("likes", likes_body(13), search_text="", peers=9)
 
 
 @scene("reputation-social-index", "Reputation, Social: your own index, what it measures, and (officers) every player's index")
@@ -66,8 +76,8 @@ def s_social():
                f'<div class="bar" style="margin:6px 0 10px"><i style="width:68%"></i></div>'
                f'<div class="small" style="color:var(--text-2)">{esc(T("SOC_EFFECTIVE", 6.4, 38))}<br>{esc(T("SOC_DISTINCT", 17))}<br><span class="muted">{esc(T("SOC_MINUTES", T("SOC_HOURS", 14.2)))}</span></div>'
                f'<div class="small" style="margin-top:10px;color:var(--text-2)">{esc(T("SOC_TOP"))}<br>' + "".join(f'<span class="muted">{esc(T("SOC_TOP_LINE", n, p))}</span><br>' for n, p in (("Brynn", 24), ("Dunstan", 18), ("Lyra", 14), ("Fenwick", 11), ("Cora", 9))) + '</div>',
-               "width:340px;padding:18px 22px")
-    explain = card(f'<h2>{esc(T("SOC_TIP_TITLE"))}</h2><div class="small muted">{esc(T("SOC_TIP_1"))}<br><br>{esc(T("SOC_TIP_2"))}<br><br>{esc(T("SOC_TIP_3"))}</div>', "width:340px;margin-top:12px;padding:18px 22px")
+               "width:300px;padding:4px 6px;border:none;background:none;box-shadow:none")
+    explain = card(f'<h2>{esc(T("SOC_TIP_TITLE"))}</h2><div class="small muted">{esc(T("SOC_TIP_1"))}<br><br>{esc(T("SOC_TIP_2"))}<br><br>{esc(T("SOC_TIP_3"))}</div>', "width:300px;margin-top:12px;padding:4px 6px;border:none;background:none;box-shadow:none")
     people = [("Lyra", "MAGE", 91, 9.8, 29), ("Brynn", "MAGE", 84, 8.6, 25), ("Dunstan", "PALADIN", 77, 7.5, 22), ("Fenwick", "ROGUE", 68, 6.4, 17), ("Aldric", "WARRIOR", 61, 5.8, 21),
               ("Cora", "PRIEST", 55, 5.1, 14), ("Hollis", "SHAMAN", 49, 4.4, 12), ("Ulric", "WARRIOR", 44, 3.9, 11), ("Zephyr", "DRUID", 38, 3.2, 9), ("Orrin", "PALADIN", 30, 2.6, 8),
               ("Wren", "HUNTER", 24, 2.0, 7), ("Quill", "WARLOCK", 0, 0, 0)]
@@ -76,9 +86,9 @@ def s_social():
         txt = T("SOC_LIST_ROW", idx, eff, part) if idx else T("SOC_LIST_LOW", T("SOC_HOURS", 3.4))
         rows += (f'<div style="height:28px;line-height:28px;border-top:1px solid var(--border-subtle);{"color:var(--text-3)" if not idx else ""}">{badge(c)}{name(n, c)}'
                  f'<span style="float:right" class="small muted">{esc(txt)}</span></div>')
-    lst = card(f'<h2>{esc(T("SOC_LIST_TITLE"))}</h2><div class="muted small" style="margin-bottom:8px">{esc(T("SOC_LIST_NOTE"))}</div>{rows}', "width:560px;padding:18px 22px")
-    body = f'<div class="rel">{rep_modes(1)}<div style="display:flex;gap:16px;align-items:flex-start"><div>{own}{explain}</div>{lst}</div></div>'
-    return full("reputation", body, peers=9)
+    lst = card(f'<h2>{esc(T("SOC_LIST_TITLE"))}</h2><div class="muted small" style="margin-bottom:8px">{esc(T("SOC_LIST_NOTE"))}</div>{rows}', "flex:1;min-width:0;padding:4px 6px;border:none;background:none;box-shadow:none")
+    body = f'<div style="display:flex;gap:16px;align-items:flex-start"><div>{own}{explain}</div>{lst}</div>'
+    return rep_frame("social", body, peers=9)
 
 
 @scene("reputation-group-map", "Reputation, Groups (officers): how mixed the guild is, and its communities as circles of players")
@@ -95,15 +105,15 @@ def s_groups():
         dots += f'<circle cx="{gx}" cy="{gy}" r="{rad + 10}" fill="{col}" fill-opacity=".08" stroke="{col}" stroke-opacity=".55" stroke-dasharray="3 4"/>'
     for (a, b) in ((0, 1), (0, 2), (1, 3), (2, 3), (1, 2)):
         links += f'<line x1="{centers[a][0]}" y1="{centers[a][1]}" x2="{centers[b][0]}" y2="{centers[b][1]}" stroke="var(--border-strong)" stroke-width="2"/>'
-    canvas = f'<svg width="950" height="256" style="background:var(--surface-2);border-radius:12px;display:block">{links}{dots}</svg>'
+    canvas = f'<svg width="100%" height="256" viewBox="0 0 800 256" style="background:var(--surface-2);border-radius:12px;display:block">{links}{dots}</svg>'
     lines = [(T("MAP_MIXING_MEDIUM", 0.41), "head"), (T("MAP_SUMMARY", 26, 4, T("SOC_HOURS", 211.3)), "muted"),
              (T("MAP_GROUP", 1, 9, "Aldric, Brynn, Dunstan, Lyra, Fenwick, Cora" + T("MAP_MORE", 3)), ""), (T("MAP_GROUP_TIME", T("SOC_HOURS", 74.5), T("SOC_HOURS", 21.1)), "muted"),
              (T("MAP_GROUP", 2, 7, "Hollis, Ulric, Wren, Zephyr, Orrin, Quill" + T("MAP_MORE", 1)), ""), (T("MAP_GROUP_TIME", T("SOC_HOURS", 38.0), T("SOC_HOURS", 17.2)), "muted"),
              (T("MAP_GROUP", 3, 5, "Elowen, Garrick, Isolde, Sable, Vesper"), ""), (T("MAP_GROUP_TIME", T("SOC_HOURS", 12.6), T("SOC_HOURS", 9.8)), "muted"),
              (T("MAP_GROUP", 4, 5, "Joren, Kestrel, Maren, Nyx, Rowan"), ""), (T("MAP_GROUP_TIME", T("SOC_HOURS", 9.1), T("SOC_HOURS", 14.0)), "muted")]
     rows = "".join(f'<div class="{"gold" if k == "head" else "muted" if k == "muted" else ""} {"small" if k == "muted" else ""}" style="height:20px;line-height:20px;{"font-weight:600;font-size:14px;" if k == "head" else ""}">{esc(t)}</div>' for t, k in lines)
-    body = f'<div class="rel">{rep_modes(2)}{card(canvas + f"<div style=margin-top:12px>{rows}</div>", "padding:16px 20px")}</div>'
-    return full("reputation", body, peers=9)
+    body = f"{canvas}<div style=margin-top:12px>{rows}</div>"
+    return rep_frame("groups", body, peers=9)
 
 
 @scene("reputation-someone-new", "Reputation, Someone new: guildmates online you have played with least; Whisper and Invite are your clicks")
@@ -119,9 +129,9 @@ def s_new():
                  f'<td style="width:206px;text-align:right">{btn(T("NEW_WHISPER"), "outlined", small=True, extra="style=width:90px")} {btn(T("NEW_INVITE"), small=True, extra="style=width:90px")}</td></tr>')
     head = (f'<th style="text-align:left">{esc(T("COL_NAME"))}</th><th style="text-align:right">{esc(T("COL_LEVEL"))}</th>'
             f'<th style="text-align:left">{esc(T("COL_ZONE"))}</th><th class="sorted asc" style="text-align:left">{esc(T("NEW_COL_TOGETHER"))}</th><th></th>')
-    body = (f'<div class="rel">{rep_modes(3)}<div class="muted small" style="margin:0 0 8px 2px">{esc(T("NEW_EXPLAIN", 5, 30))}</div>'
-            f'<table class="tbl tall"><thead><tr class="small muted">{head}</tr></thead><tbody>{rows}</tbody></table></div>')
-    return full("reputation", body, peers=9)
+    body = (f'<div class="muted small" style="margin:0 0 8px 2px">{esc(T("NEW_EXPLAIN", 5, 30))}</div>'
+            f'<table class="tbl tall"><thead><tr class="small muted">{head}</tr></thead><tbody>{rows}</tbody></table>')
+    return rep_frame("new", body, peers=9)
 
 
 # =====================================================================================================================
@@ -174,12 +184,10 @@ def req_button(key):
             f'{symbol(REQ_ICONS[key], size=16)}{esc(T(key))}</span>')
 
 
-def bank_menu(on, badge_n=None, officer=True):
-    """The side menu of the Bank's modes (Widgets.SideMenu, ui-style §9.11): 188 wide, rows of 40, the open one in a pill."""
+def side_menu(modes, on, badge_n=None):
+    """The side menu of a view's modes (Widgets.SideMenu, ui-style §9.11): 188 wide, rows of 40, the open one in a pill."""
     rows = ""
-    for mode, key, icon in BANK_MODES:
-        if mode == "inbox" and not officer:
-            continue
+    for mode, key, icon in modes:
         sel = mode == on
         paint = "background:var(--secondary-container);color:var(--on-secondary-container)" if sel else "color:var(--text-2)"
         count = (f'<span style="margin-left:auto;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--err);color:var(--on-error);'
@@ -187,6 +195,10 @@ def bank_menu(on, badge_n=None, officer=True):
         rows += (f'<div style="display:flex;align-items:center;gap:12px;height:40px;margin-bottom:6px;padding:0 10px 0 14px;border-radius:20px;'
                  f'font:500 14px/1 var(--body);{paint}">{symbol(icon, sel)}<span>{esc(T(key))}</span>{count}</div>')
     return f'<div class="card" style="position:absolute;left:0;top:0;bottom:0;width:188px;padding:8px;box-sizing:border-box">{rows}</div>'
+
+
+def bank_menu(on, badge_n=None, officer=True):
+    return side_menu([m for m in BANK_MODES if officer or m[0] != "inbox"], on, badge_n)
 
 
 def bank_frame(on, inner, badge_n=None, **kw):
@@ -513,7 +525,7 @@ def s_diag():
 
 @scene("window-standalone", "The standalone window (/accord, Pop out): the same panel in a window you can move and resize, with its title bar")
 def s_window():
-    return standalone("reputation", likes_body(14), peers=9)
+    return rep_frame("likes", likes_body(14), peers=9)
 
 
 # =====================================================================================================================

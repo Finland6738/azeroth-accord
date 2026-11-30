@@ -135,12 +135,11 @@ local function playerTable()
 end
 
 function mode.build(f)
-	f.card = Widgets.Card(f, {})
-	f.card:SetAllPoints(f)
-	f.sheet = Widgets.Sheet(f.card, { rowHeight = UI.ROW_HEIGHT, defaultRows = 20, paint = paintLine,
+	-- no card of its own: the view's card holds the mode
+	f.sheet = Widgets.Sheet(f, { rowHeight = UI.ROW_HEIGHT, defaultRows = 20, paint = paintLine,
 		tables = { social = playerTable() } })
-	f.sheet:SetPoint("TOPLEFT", f.card, "TOPLEFT", 20, -16)
-	f.sheet:SetPoint("BOTTOMRIGHT", f.card, "BOTTOMRIGHT", -20, 12)
+	f.sheet:SetPoint("TOPLEFT", f, "TOPLEFT", 6, -2)
+	f.sheet:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -6, 0)
 	UI.frame = f
 end
 
@@ -185,7 +184,7 @@ function UI:Scroll(delta)
 end
 
 if ns.ReputationView then
-	ns.ReputationView.AddMode("social", { label = L["REP_MODE_SOCIAL"], order = 20, build = mode.build, refresh = mode.refresh,
+	ns.ReputationView.AddMode("social", { label = L["REP_MODE_SOCIAL"], icon = "forum", order = 20, build = mode.build, refresh = mode.refresh,
 		available = function() return ns.Social ~= nil end })
 end
 if ns.MemberCard then ns.MemberCard.AddSection("social", 6, UI.CardSection) end

@@ -1,18 +1,21 @@
 -- Reputation view (SPEC-07 LIKE-04, LIKE-08; SPEC-04 §2). Lua 5.1.
 --
--- The view has modes, chosen in the "Show" menu of its toolbar (Widgets.ModeMenu, M13.7); a mode is { label, order, available() -> bool, build(frame),
--- refresh(frame) } and later steps add theirs with View.AddMode (the social index, the group map, suggested teammates).
--- A mode that is not available (for example a part reserved to officers, SPEC-10 Q3) is not in the menu.
+-- The view has modes in the vertical side menu at the left (Widgets.SideMenu, owner, 2026-11-30, as in the guild Bank;
+-- icons only in the guild window and in a narrow page), the open one in a card beside it; a mode is { label, icon, order,
+-- available() -> bool, build(frame), refresh(frame), layout?(frame, narrow) } and later steps add theirs with
+-- View.AddMode (the social index, the group map, suggested teammates). A mode that is not available (for example a part
+-- reserved to officers, SPEC-10 Q3) is not in the menu.
 --
 -- Likes (LIKE-08): a table with one row per account of the guild, by likes until a header sorts it (ui-style §9.9),
 -- visible to every member. The total of
 -- an account is the same on every one of its characters and never says who gave it (LIKE-04). A row shows (owner,
 -- 2026-11-30) a heart with what the player did (outlined: not given, a click gives it, confirmed by a second click
 -- within LIKE_CONFIRM seconds, since a like cannot be taken back; filled: given; a clock: waiting for an officer,
--- LIKE-05; none on the player's own account), a badge by the share of likes in the colour of its level (View.BadgeFor;
--- a broken heart without likes), the account's main (or its character in the guild with the highest level) with "+n"
--- for its other characters, that character's level and rank, when the account was last online and the total. A click
--- on a row opens the member card in the Roster view. The panel's search box filters by any character name.
+-- LIKE-05; none on the player's own account), a filled badge by the share of likes in the colour of the class
+-- (View.BadgeFor; a broken heart without likes), the account's main (or its character in the guild with the highest
+-- level) with "+n" for its other characters, the BattleTag and the Discord name the player shares (SPEC-05 §4; empty
+-- when not), when the account was last online (not in the narrow page) and the total. A click on a row opens the member
+-- card in the Roster view. The panel's search box filters by any character name.
 --
 -- View.LikeRows(opts) is a plain function of the roster, the account groups and the ledger (tested offline); the frames
 -- only draw what it returns. The member card gets a Likes section from here too (LIKE-01, LIKE-04).
@@ -26,7 +29,9 @@ local L, Widgets, Theme = ns.L, ns.Widgets, ns.Theme
 local type, ipairs, pairs, tostring, floor, max, min = type, ipairs, pairs, tostring, math.floor, math.max, math.min
 
 View.ROW_HEIGHT = 36
-View.TOOLBAR_HEIGHT = 40
+View.MENU_GAP = 12             -- between the menu of the modes and the card
+View.CARD_PAD = 14             -- the space between the mode's card and what it holds
+View.NARROW_WIDTH = 700        -- a page narrower than this shows the menu as icons only and fewer columns
 View.MARK = 16                 -- the room of the class mark before a name
 View.REFRESH_DELAY = 0.4
 View.LIKE_CONFIRM = 8          -- seconds a first click on [Like] waits for the second one
@@ -38,17 +43,8 @@ View.TOP_RANKS = 5
 View.BADGES = { { 10, "kid_star" }, { 25, "military_tech" }, { 50, "workspace_premium" }, { 75, "emoji_events" },
 	{ 100, "crown" } }
 View.NO_BADGE = "heart_broken"   -- without likes
--- The colour of each level (owner, 2026-11-30), on a light theme darkened until it can be seen (Theme.Readable).
-View.BADGE_COLORS = {
-	heart_broken = { 0.72, 0.50, 0.31 },       -- brown
-	kid_star = { 1, 1, 1 },                    -- white
-	military_tech = { 0.20, 0.82, 0.38 },      -- green
-	workspace_premium = { 0.28, 0.60, 1 },     -- blue
-	emoji_events = { 0.72, 0.48, 0.98 },       -- purple
-	crown = { 1, 0.56, 0.10 },                 -- orange
-}
 
-View.modes = {}                -- id -> { id, label, order, available, build, refresh, frame }
+View.modes = {}                -- id -> { id, label, icon, order, available, build, refresh, layout, frame }
 View.mode = "likes"
 View.sort = { key = "likes", desc = true }   -- the order of LikeRows
 View.search = ""
@@ -107,8 +103,23 @@ function View.BadgeFor(total, players)
 	end
 end
 
+-- The BattleTag and the Discord name of the account of `guid`, safe to show; nil for what is not shared. The player's
+-- own account reads them from the game and the settings when no record says them.
+function View.ContactsOf(guid, own)
+	local K = ns.Contacts
+	if not K then return nil, nil end
+	local c = K:Of(guid)
+	local tag, discord = c and c.battleTag, c and c.discord
+	if own then
+		tag = K:OwnBattleTag() or tag
+		if not (c and c.discordSource == "native") then discord = K:OwnDiscord() or discord end
+	end
+	return K.Escape(tag), K.Escape(discord)
+end
+
 -- One row per account with at least one character in the guild:
---   { key, guid (the character shown), name, classFile, level, rank, rankIndex (of that character), online, hours (the
+--   { key, guid (the character shown), name, classFile, level (of that character), battleTag, discord (escaped, nil when
+--     not shared), online, hours (the
 --     fewest since a character was online), chars (in the guild), names (every name, for the search), total, state
 --     ("can" | "given" | "pending" | "self" | "nobody"), place (1-based by likes, ties share it), top (has a character
 --     in the top ranks), players (the accounts with `top`), badge, percent }
@@ -140,13 +151,13 @@ function View.LikeRows(opts)
 			local isMain = main ~= nil and main.guid == e.guid and not main.hint and #chars > 1
 			if not row.guid or isMain or (not row.isMain and (e.level or 0) > (row.level or 0)) then
 				row.guid, row.name, row.classFile, row.level, row.isMain = e.guid, e.short or e.name or "?", e.classFile, e.level, isMain
-				row.rank, row.rankIndex = e.rankName, e.rankIndex
 			end
 		end
 	end
 	local players = 0
 	for _, row in ipairs(list) do if row.top then players = players + 1 end end
 	for _, row in ipairs(list) do
+		row.battleTag, row.discord = View.ContactsOf(row.guid, row.state == "self")
 		row.players = players
 		row.badge, row.percent = View.BadgeFor(row.total, players)
 	end
@@ -261,9 +272,9 @@ function View.LikeName(d)
 	return text
 end
 
+-- The badge in the class colour, on a light theme darkened until it can be seen (as the role icons of the Roster).
 local function paintBadge(icon, themeId)
-	local c = icon.badge and View.BADGE_COLORS[icon.badge]
-	if c then icon:SetVertexColor(Theme.Readable(c[1], c[2], c[3], themeId, Theme.MARK_CONTRAST)) end
+	if icon.badge and ns.RosterView then ns.RosterView.PaintRoleIcon(icon, themeId) end
 end
 
 -- The badge before the name, instead of the class square.
@@ -274,8 +285,8 @@ local function renderLikeName(t, column, cell, d, row)
 	row.badge:SetShown(pos ~= nil)
 	row.badgeHit:SetShown(pos ~= nil)
 	if not pos then return end
-	ns.Assets.SetIcon(row.badge, d.badge, d.badge ~= View.NO_BADGE)
-	row.badge.badge = d.badge
+	ns.Assets.SetIcon(row.badge, d.badge, true)
+	row.badge.badge, row.badge.classFile = d.badge, d.classFile
 	paintBadge(row.badge)
 	row.badge:ClearAllPoints()
 	row.badge:SetPoint("LEFT", row, "LEFT", pos.x, 0)
@@ -283,23 +294,28 @@ local function renderLikeName(t, column, cell, d, row)
 	row.badgeHit:SetPoint("LEFT", row, "LEFT", pos.x, 0)
 end
 
-local function likeColumns(f)
-	return {
+local function likeColumns(f, narrow)
+	local function contact(id, title)
+		return { id = id, title = L[title], flex = 1, value = function(d) return d[id] and lower(d[id]) or nil end,
+			text = function(d) return d[id] or "" end, token = function() return "text-2" end }
+	end
+	local columns = {
 		{ id = "action", title = "", width = 32, sortable = false, text = function() return "" end },
-		{ id = "name", title = L["REP_COL_NAME"], flex = 1.5, value = function(d) return d.name end,
+		{ id = "name", title = L["REP_COL_NAME"], flex = 1.4, value = function(d) return d.name end,
 			render = function(cell, d, row) renderLikeName(f.table, 2, cell, d, row) end },
-		{ id = "level", title = L["COL_LEVEL"], width = 60, value = function(d) return d.level end,
-			text = function(d) return d.level and tostring(d.level) or "" end },
-		{ id = "rank", title = L["COL_RANK"], flex = 0.8, value = function(d) return d.rankIndex end,
-			text = function(d) return d.rank or "" end },
-		{ id = "lastOnline", title = L["COL_LAST_ONLINE"], width = 110,
+		contact("battleTag", "REP_COL_BATTLETAG"),
+		contact("discord", "REP_COL_DISCORD"),
+	}
+	if not narrow then
+		columns[#columns + 1] = { id = "lastOnline", title = L["COL_LAST_ONLINE"], width = 110,
 			value = function(d) if d.online then return -1 end return d.hours end,
 			text = function(d) return d.online and L["ONLINE"] or ns.RosterModel.LastOnlineText(d.hours) end,
-			token = function(d) return d.online and "ok" or "text-3" end },
-		{ id = "likes", title = L["REP_COL_LIKES"], width = 80, align = "RIGHT", mono = true,
-			value = function(d) return d.total end, text = function(d) return tostring(d.total) end,
-			token = function() return "accent-text" end },
-	}
+			token = function(d) return d.online and "ok" or "text-3" end }
+	end
+	columns[#columns + 1] = { id = "likes", title = L["REP_COL_LIKES"], width = 80, align = "RIGHT", mono = true,
+		value = function(d) return d.total end, text = function(d) return tostring(d.total) end,
+		token = function() return "accent-text" end }
+	return columns
 end
 
 -- The heart by state: { icon, filled, colour token, the tooltip's key }; armed it is a check.
@@ -353,11 +369,20 @@ function likes.build(f)
 	f.explain:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -2)
 	f.explain:SetPoint("RIGHT", f, "RIGHT", -4, 0)
 	f.explain:SetText(L["REP_LIKES_EXPLAIN"])
-	f.table = Widgets.DataTable(f, likeColumns(f), { rowHeight = View.ROW_HEIGHT, pool = 14, maxPool = 60,
+	f.narrow = View.frame ~= nil and View.frame.narrow == true
+	f.table = Widgets.DataTable(f, likeColumns(f, f.narrow), { rowHeight = View.ROW_HEIGHT, pool = 14, maxPool = 60,
 		memory = "reputation.likes", sort = { id = "likes", desc = true }, rowSetup = likeSetup, rowUpdate = likeUpdate,
 		onRowClick = function(d) View:OpenCard(d) end })
-	f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -36)
+	f.table:SetPoint("TOPLEFT", f.explain, "BOTTOMLEFT", -4, -8)
 	f.table:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
+end
+
+-- The narrow page leaves "last online" out.
+function likes.layout(f, narrow)
+	if f.narrow == narrow then return end
+	f.narrow = narrow
+	f.table:SetColumns(likeColumns(f, narrow))
+	f.table:SetData(f.table.data, true)
 end
 
 function likes.refresh(f)
@@ -368,7 +393,8 @@ function likes.refresh(f)
 	return #rows
 end
 
-View.AddMode("likes", { label = L["REP_MODE_LIKES"], order = 10, build = likes.build, refresh = likes.refresh, search = true })
+View.AddMode("likes", { label = L["REP_MODE_LIKES"], icon = "favorite", order = 10, build = likes.build,
+	refresh = likes.refresh, layout = likes.layout, search = true })
 
 ---------------------------------------------------------------------------------------------------------------------
 -- The view
@@ -381,14 +407,33 @@ end
 
 function View:Build(f)
 	self.frame = f
-	local bar = Widgets.ModeMenu(f, function(id) View:SetMode(id) end, { label = L["NAV_SHOW"] })
-	bar:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
-	f.bar = bar
-	f.body = CreateFrame("Frame", nil, f)
-	f.body:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -View.TOOLBAR_HEIGHT)
-	f.body:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
+	local menu = Widgets.SideMenu(f, function(id) View:SetMode(id) end)
+	menu:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
+	menu:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, 0)
+	f.menu = menu
+	f.card = CreateFrame("Frame", nil, f)
+	f.card:SetPoint("TOPLEFT", menu, "TOPRIGHT", View.MENU_GAP, 0)
+	f.card:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
+	f.card.parts = Theme.Panel(f.card, { radius = "medium", fill = "surface-1", border = false })
+	f.body = CreateFrame("Frame", nil, f.card)
+	f.body:SetPoint("TOPLEFT", f.card, "TOPLEFT", View.CARD_PAD, -View.CARD_PAD)
+	f.body:SetPoint("BOTTOMRIGHT", f.card, "BOTTOMRIGHT", -View.CARD_PAD, View.CARD_PAD)
 	f:SetScript("OnShow", function() View:Redraw() end)
+	f:SetScript("OnSizeChanged", function() View:Layout() end)
 	self:Redraw()
+end
+
+-- In the panel inside the guild window and in a narrow page the menu shows icons only and a mode may show less.
+function View:Layout()
+	local f = self.frame
+	if not f then return end
+	local width = f:GetWidth() or 0
+	local content = ns.Shell and ns.Shell.content
+	f.narrow = (content ~= nil and content.mode == "tab") or (width > 0 and width < View.NARROW_WIDTH)
+	f.menu:SetNarrow(f.narrow)
+	for _, m in pairs(self.modes) do
+		if m.frame and m.layout then m.layout(m.frame, f.narrow) end
+	end
 end
 
 function View:Redraw()
@@ -401,12 +446,9 @@ function View:Redraw()
 		self.mode = current and current.id or "likes"
 	end
 	local items = {}
-	for i, m in ipairs(list) do items[i] = { id = m.id, text = m.label } end
-	f.bar:SetItems(items, self.mode)
-	f.bar:SetShown(#list > 1)
-	f.body:ClearAllPoints()
-	f.body:SetPoint("TOPLEFT", f, "TOPLEFT", 0, #list > 1 and -View.TOOLBAR_HEIGHT or 0)
-	f.body:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
+	for i, m in ipairs(list) do items[i] = { id = m.id, text = m.label, icon = m.icon } end
+	self:Layout()
+	f.menu:SetItems(items, self.mode)
 	for id, m in pairs(self.modes) do
 		if m.frame and id ~= self.mode then m.frame:Hide() end
 	end
@@ -507,6 +549,7 @@ if ns.addon then
 		end)
 		ns.Bus:On("ROSTER_UPDATED", changed)
 		ns.Bus:On("ACCOUNTS_UPDATED", changed)
+			ns.Bus:On("STORE_CHANGED", function(collection) if collection == "contacts" then changed() end end)
 		ns.Bus:On("GUILD_CHANGED", function()
 			View.search, View.armed = "", nil
 			View:ResetScroll()
