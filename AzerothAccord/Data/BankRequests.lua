@@ -224,6 +224,61 @@ function Req:Get(id)
 	return nil
 end
 
+---------------------------------------------------------------------------------------------------------------------
+-- The requesters' ranks (BANK-28)
+---------------------------------------------------------------------------------------------------------------------
+Req.RANK_DAYS = 90
+-- { from this many fulfilled withdrawals in the last RANK_DAYS days, id }, lowest first.
+Req.RANKS = { { 0, "new" }, { 1, "occasional" }, { 3, "regular" }, { 6, "frequent" }, { 10, "greeder" } }
+
+function Req.RankOf(received)
+	local id = Req.RANKS[1][2]
+	for _, r in ipairs(Req.RANKS) do if (received or 0) >= r[1] then id = r[2] end end
+	return id
+end
+
+-- The key under which the requests of a player's characters are counted together (the donations use the same one).
+function Req.AccountOf(guid)
+	return ns.Accounts and ns.Accounts:AccountKey(guid) or guid
+end
+
+local function fulfilledAt(rec)
+	for i = #(rec.history or {}), 1, -1 do
+		if rec.history[i].s == "fulfilled" then return rec.history[i].t end
+	end
+	return rec.time
+end
+
+-- Account key -> { asked, rejected (withdrawals opened in the last RANK_DAYS days), received (fulfilled in those days),
+-- last (when the newest of these was fulfilled) }. Deposits and donations give to the bank and are not counted. A player
+-- without a row asked and received nothing.
+function Req:Standings()
+	local out = {}
+	local cutoff = (ns.Compat and ns.Compat.ServerTime() or 0) - Req.RANK_DAYS * 86400
+	for _, rec in pairs(ns.Store and ns.Store:Records("bankreq") or {}) do
+		if type(rec) == "table" and rec.del ~= true and rec.kind == "withdraw" and type(rec.requester) == "string" then
+			local done = rec.status == "fulfilled" and fulfilledAt(rec) or nil
+			if done and done < cutoff then done = nil end
+			local recent = (rec.created or 0) >= cutoff
+			if recent or done then
+				local key = Req.AccountOf(rec.requester)
+				local s = out[key]
+				if not s then
+					s = { asked = 0, received = 0, rejected = 0 }
+					out[key] = s
+				end
+				if recent then s.asked = s.asked + 1 end
+				if recent and rec.status == "rejected" then s.rejected = s.rejected + 1 end
+				if done then
+					s.received = s.received + 1
+					if not s.last or done > s.last then s.last = done end
+				end
+			end
+		end
+	end
+	return out
+end
+
 -- How many requests are open (waiting for an officer).
 function Req:OpenCount()
 	local n = 0

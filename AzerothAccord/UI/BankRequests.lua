@@ -163,6 +163,105 @@ function Mode.ParseTip(text)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
+-- The requesters' ranks (BANK-28): an icon before the name, for officers
+---------------------------------------------------------------------------------------------------------------------
+Mode.BADGE_ROOM, Mode.BADGE_SIZE = 24, 18
+-- rank -> { icon (always filled), colour }: from the new player to the one who takes the most (owner, 2026-11-30)
+Mode.RANKS = {
+	new = { "eco", { 0.49, 0.91, 0.71 } },
+	occasional = { "back_hand", { 0.85, 0.82, 0.88 } },
+	regular = { "redeem", { 0.35, 0.65, 1 } },
+	frequent = { "savings", { 1, 0.70, 0.28 } },
+	greeder = { "money_bag", { 1, 0.39, 0.43 } },
+}
+
+-- Gives each row its requester's `classFile` and, for an officer, `standing` = { rank, asked, received, rejected, last,
+-- donated = the player's row of the donations of the same days, nil when it gave nothing or the list is not shown }.
+local function addStandings(rows)
+	local Req = ns.BankRequests
+	local officer = ns.Role ~= nil and ns.Role:IsOfficer()
+	local standings = officer and Req:Standings() or {}
+	local donated = {}
+	local Log = ns.BankLog
+	if officer and Log and Log.DonationsVisible() then
+		for _, d in ipairs(Log:Donations({ window = "d90" })) do donated[d.key] = d end
+	end
+	for _, r in ipairs(rows) do
+		local e = ns.Roster and ns.Roster:ByGUID(r.requester)
+		r.classFile = e and e.classFile or nil
+		if officer then
+			local key = Req.AccountOf(r.requester)
+			local s = standings[key] or { asked = 0, received = 0, rejected = 0 }
+			r.standing = { rank = Req.RankOf(s.received), asked = s.asked, received = s.received, rejected = s.rejected,
+				last = s.last, donated = donated[key] }
+		end
+	end
+	return rows
+end
+
+-- What the icon says under the mouse.
+function Mode.RankLines(d)
+	local s = type(d) == "table" and d.standing
+	if not s then return nil end
+	local lines = { L["BANKRANK_TITLE"]:format(d.name or "?", L["BANKRANK_" .. s.rank:upper()]),
+		{ text = L["BANKRANK_PERIOD"]:format(ns.BankRequests.RANK_DAYS), token = "text-3" },
+		L["BANKRANK_COUNTS"]:format(s.asked, s.received, s.rejected) }
+	local g = s.donated
+	if g then
+		lines[#lines + 1] = L["BANKRANK_DONATED"]:format(g.deposits, g.items, View.MoneyText(g.gold))
+	elseif ns.BankLog and ns.BankLog.DonationsVisible() then
+		lines[#lines + 1] = L["BANKRANK_NO_DONATION"]
+	end
+	if s.last then
+		lines[#lines + 1] = L["BANKRANK_LAST"]:format(ns.Shell and ns.Shell.Ago(max(0, now() - s.last)) or "")
+	end
+	return lines
+end
+
+local function paintRank(icon, themeId)
+	local def = icon.rank and Mode.RANKS[icon.rank]
+	if not def then return end
+	local c = def[2]
+	local r, g, b = Theme.Readable(c[1], c[2], c[3], themeId, Theme.MARK_CONTRAST)
+	icon:SetVertexColor(r, g, b, 1)
+end
+
+local function addBadge(row)
+	row.rank = row:CreateTexture(nil, "ARTWORK")
+	row.rank:SetTexture(ns.Assets.textures.icons.path)
+	row.rank:SetSize(Mode.BADGE_SIZE, Mode.BADGE_SIZE)
+	Theme.Call(row.rank, paintRank)
+	row.rankHit = CreateFrame("Frame", nil, row)
+	row.rankHit:SetSize(Mode.BADGE_SIZE, View.ROW_HEIGHT)
+	row.rankHit:SetFrameLevel((row:GetFrameLevel() or 1) + 2)
+	row.rankHit:EnableMouse(true)
+	Widgets.Tooltip.Attach(row.rankHit, function(hit) return Mode.RankLines(hit:GetParent().data) end, "RIGHT")
+end
+
+-- The requester's cell: the rank's icon (officers), then the name in the class colour; `pos` is the column's place.
+local function renderName(pos, cell, d, row)
+	cell:SetText(d.name or "?")
+	Widgets.PaintName(cell, d.classFile)
+	local def = d.standing and Mode.RANKS[d.standing.rank]
+	local shown = pos ~= nil and def ~= nil
+	row.rank:SetShown(shown)
+	row.rankHit:SetShown(shown)
+	if not pos then return end
+	local room = shown and Mode.BADGE_ROOM or 0
+	cell:ClearAllPoints()
+	cell:SetWidth(max(pos.w - room - 8, 1))
+	cell:SetPoint("LEFT", row, "LEFT", pos.x + room, 0)
+	if not shown then return end
+	row.rank.rank = d.standing.rank
+	ns.Assets.SetIcon(row.rank, def[1], true)
+	paintRank(row.rank)
+	row.rank:ClearAllPoints()
+	row.rank:SetPoint("LEFT", row, "LEFT", pos.x, 0)
+	row.rankHit:ClearAllPoints()
+	row.rankHit:SetPoint("LEFT", row, "LEFT", pos.x, 0)
+end
+
+---------------------------------------------------------------------------------------------------------------------
 -- Rows and actions
 ---------------------------------------------------------------------------------------------------------------------
 local function describe(r)
@@ -192,7 +291,7 @@ function Mode.Rows(opts)
 		r.paid = paid[r.id]
 		if matches(r, query) then out[#out + 1] = r end
 	end
-	return out
+	return addStandings(out)
 end
 
 -- Opens a request from the text of the form: spec = { kind, item, picked, amount, tip, reason } (strings as typed; picked is
@@ -384,12 +483,18 @@ local function buttonsColumn(width)
 	return { id = "actions", title = "", width = width, sortable = false, text = function() return "" end }
 end
 
+-- The requester's column: its cell is drawn by the table's rowUpdate (renderName), with the badge before the name.
+local function nameColumn()
+	return { id = "name", title = L["BANKREQ_COL_WHO"], flex = 1, text = function(d) return d.name or "?" end,
+		render = function(cell, d) cell:SetText(d.name or "?") end }
+end
+
 local function requestColumns()
 	return {
 		{ id = "date", title = L["BANKREQ_COL_WHEN"], width = 80, text = field("ago"), value = created,
 			token = function() return "text-3" end },
 		statusColumn(88),
-		{ id = "name", title = L["BANKREQ_COL_WHO"], flex = 1, text = function(d) return d.name or "?" end },
+		nameColumn(),
 		{ id = "kind", title = L["BANKREQ_COL_KIND"], width = 76, text = field("kindText"),
 			token = function() return "text-3" end },
 		{ id = "what", title = L["BANKREQ_COL_ITEM"], flex = 1.5, text = field("what"),
@@ -403,7 +508,7 @@ local function inboxColumns()
 	return {
 		{ id = "date", title = L["BANKREQ_COL_DATE"], width = 120, mono = true, text = field("dateText"), value = created,
 			token = function() return "text-3" end },
-		{ id = "name", title = L["BANKREQ_COL_WHO"], flex = 1, text = function(d) return d.name or "?" end },
+		nameColumn(),
 		{ id = "what", title = L["BANKREQ_COL_ITEM"], flex = 1.3, text = field("itemText"),
 			token = function() return "accent-text" end },
 		{ id = "count", title = L["BANKREQ_COL_COUNT"], width = 44, align = "RIGHT", mono = true, text = field("countText"),
@@ -423,9 +528,14 @@ local function buildTable(f, columns, memory, sort, top)
 		sort = sort, isSelected = function(d) return Mode.focus == d.id end,
 		rowSetup = function(row)
 			addButtons(row)
+			addBadge(row)
 			Widgets.Tooltip.Attach(row, function(self) return Mode.TooltipLines(self.data) end, "RIGHT")
 		end,
 		rowUpdate = function(row, d)
+			-- the badge goes where the table put the name's column (the cell's render runs before this)
+			for i, c in ipairs(columns) do
+				if c.id == "name" then renderName(f.table.pos and f.table.pos[i], row.cells[i], d, row) end
+			end
 			local at = f.table and f.table.pos and f.table.pos[#columns]   -- the column of the buttons, the last one
 			fillButtons(row, d, at and at.w > 0 and at.w or columns[#columns].width)
 		end })
@@ -695,7 +805,7 @@ function Mode.InboxRows(opts)
 		r.giftText = r.tipText or "-"
 		if matches(r, query) then out[#out + 1] = r end
 	end
-	return out
+	return addStandings(out)
 end
 
 local inbox = {}

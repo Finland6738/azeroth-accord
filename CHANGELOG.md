@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **Requester ranks in the guild bank** (owner, 2026-11-30): officers see, before the name in *Requests* and *Inbox*, an icon for how much the player has taken from the bank (withdrawals fulfilled in the last 90 days, all characters): *New*, *Occasional*, *Regular*, *Frequent*, *Greeder*; the figures are in its tooltip. The names are now in the class colour. **The game must be restarted** after updating (the icon atlas changed). **Not checked in the real game.**
 ### Documentation (M18.7: Builds specification)
 
 - **The Builds destination is specified** ([SPEC-24](docs/specs/SPEC-24-builds.md), [ADR 0034](docs/adr/0034-builds-destination-talent-builds-stay-kit-in-one-new-set.md)). The new switch `buildkit` stays off until M18.14, so **nothing changes in the game yet**.

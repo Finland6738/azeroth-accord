@@ -46,6 +46,7 @@ Open it with the **Bank** tab of the panel or `/accord bank`. The modes (Tabs, I
 
 In the **Requests** mode of the Bank view you can:
 
+- **Requester ranks** (officers only): an icon before the name says how much that player has taken from the bank, counting the **withdrawals fulfilled in the last 90 days** by all their characters: a leaf *New* (none), a hand *Occasional* (1–2), a gift *Regular* (3–5), a piggy bank *Frequent* (6–9), a money bag *Greeder* (10 or more). Point at the icon for the requests asked, fulfilled and rejected, what the player deposited in the same days and the last delivery. Items taken from the vault without a request in the addon are not counted.
 - The buttons of a request's row (*Cancel*, *Approve*, *Reject*, *Fulfilled*) have an icon; in a narrow window only the icons show, and pointing at one says its name.
 - **Withdraw**: ask for an item from the bank, or for gold; **Deposit**: offer an item; **Donation**: promise items or gold. Add how many (or how many gold pieces) and a reason, then press *Send request*. You can have five open requests at once. The chips *Only mine* and *Show closed ones too* under the form filter the list.
 - Every guildmate sees every request. You can **cancel** your own while it is still open.

@@ -73,7 +73,8 @@ Assets.glyphs = {
 	"add_shopping_cart", "remove_shopping_cart", "shopping_cart_off",
 	"dragon", "local_cafe",
 	"inbox", "assignment", "receipt_long", "cancel",
-	"hub" }
+	"hub",
+	"eco", "back_hand", "savings", "money_bag" }
 -- ...then the filled ones, for the icons that show an active state (ui-style.md §9.10).
 Assets.filledGlyphs = {
 	"home", "groups", "swords", "group_add", "construction", "account_balance", "celebration", "shield_person",
@@ -89,7 +90,8 @@ Assets.filledGlyphs = {
 	"kid_star", "military_tech", "workspace_premium",
 	"dragon", "local_cafe",
 	"inbox", "assignment", "receipt_long",
-	"forum", "hub", "heart_broken" }
+	"forum", "hub", "heart_broken",
+	"eco", "back_hand", "savings", "money_bag" }
 -- Accord's name of an icon -> the glyph that draws it. A glyph's own name works too ("home", "groups").
 Assets.iconNames = {
 	chevron = "chevron_right", check = "check", cross = "close", dashed = "south_east", skull = "skull",

@@ -120,6 +120,8 @@ GLYPHS = [
     "cancel",
     # the Reputation's side menu (owner, 2026-11-30): the groups; likes, social and someone new are above
     "hub",
+    # the ranks of the bank's requesters (owner, 2026-11-30)
+    "eco", "back_hand", "savings", "money_bag",
 ]
 # Also drawn filled (ui-style section 9.10: the chosen view, the switch that is on, the chosen filter): the rail's
 # destinations, the icons of the view tabs, the heart, the dot, the three roles and the icons of the Groups pages
@@ -147,6 +149,8 @@ FILLED = [
     "inbox", "assignment", "receipt_long",
     # the Reputation's side menu, and the broken heart: every badge of the likes is filled
     "forum", "hub", "heart_broken",
+    # the ranks of the bank's requesters (owner, 2026-11-30)
+    "eco", "back_hand", "savings", "money_bag",
 ]
 # What the code calls an icon -> the glyph that draws it (mirrored in UI/Assets.lua). A glyph's own name works too.
 NAMES = {

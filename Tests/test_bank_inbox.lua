@@ -467,3 +467,66 @@ describe("the Inbox in the Bank's menu", function()
 		isNil(menu.buttons[4].badge)
 	end)
 end)
+
+describe("the requesters' ranks (BANK-28)", function()
+	before_boot(function() guild(1) names() end)
+
+	local DAY = 24 * HOUR
+	local function done(n, daysAgo)
+		local t = GetServerTime() - daysAgo * DAY
+		return arrive(BOB, n, "fulfilled", { history = { { s = "open", by = BOB, t = t - HOUR }, { s = "fulfilled", by = OFF, t = t } } }, daysAgo * DAY + HOUR)
+	end
+
+	it("goes from new to greeder with the withdrawals fulfilled", function()
+		local Req = A().BankRequests
+		local expected = { [0] = "new", "occasional", "occasional", "regular", "regular", "regular", "frequent", "frequent",
+			"frequent", "frequent", "greeder", "greeder" }
+		for n = 0, 11 do eq(Req.RankOf(n), expected[n], "with " .. n) end
+	end)
+
+	it("counts the withdrawals of an account's characters in the last 90 days; deposits and donations are not taken", function()
+		account(BOB, { BOB, BOBALT }, "bobtoken")
+		account(BOBALT, { BOBALT, BOB }, "bobtoken")
+		done(1, 1); done(2, 10); done(3, 200)
+		arrive(BOB, 4, "rejected", nil, DAY)
+		arrive(BOBALT, 1, "open", nil, DAY)
+		arrive(BOB, 5, "fulfilled", { kind = "donation" }, DAY)
+		local Req = A().BankRequests
+		local s = Req:Standings()[Req.AccountOf(BOB)]
+		eq(Req.AccountOf(BOBALT), Req.AccountOf(BOB))
+		eq(s.asked, 4); eq(s.received, 2); eq(s.rejected, 1)
+		eq(s.last, GetServerTime() - DAY)
+	end)
+
+	it("an officer sees the rank's icon before the name, with the figures under the mouse", function()
+		A().Role:Refresh()
+		done(1, 1); done(2, 2); done(3, 3)
+		arrive(BOB, 4, "open", nil, HOUR)
+		Mock.Slash("/accord bank")
+		V():SetMode("inbox")
+		local row = V().modes.inbox.frame.table.rows[1]
+		eq(row.data.standing.rank, "regular")
+		truthy(row.rank:IsShown())
+		local l, _, top = A().Assets.IconCoords("redeem", true)
+		near(row.rank._texCoord[1], l, 1e-6); near(row.rank._texCoord[3], top, 1e-6)
+		local lines = A().BankRequestsView.RankLines(row.data)
+		contains(lines[1], "Regular")
+		contains(lines[3], "4 asked, 3 fulfilled, 0 rejected")
+		contains(table.concat({ lines[4], lines[5] }, " "), "Last fulfilled")
+		Mock.RunScript(row.rankHit, "OnEnter")
+		eq(A().Widgets.Tooltip.Owner(), row.rankHit)
+	end)
+
+	it("a member sees no rank", function()
+		guild(3)
+		A().Role:Refresh()
+		done(1, 1)
+		arrive(BOB, 2, "open", nil, HOUR)
+		Mock.Slash("/accord bank")
+		V():SetMode("requests")
+		local row = V().modes.requests.frame.table.rows[1]
+		isNil(row.data.standing)
+		falsy(row.rank:IsShown()); falsy(row.rankHit:IsShown())
+		isNil(A().BankRequestsView.RankLines(row.data))
+	end)
+end)

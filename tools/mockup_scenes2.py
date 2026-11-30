@@ -331,6 +331,21 @@ REQS_IT = [("Fenwick", "ROGUE", "withdraw", "Barra di torio x20", "open", "Per s
            ("Ulric", "WARRIOR", "withdraw", "Loto nero x1", "cancelled", "", "3 g")]
 
 
+# the ranks of the requesters (BANK-28) as the previews show them: name -> (icon, colour)
+RANK_OF = {"Lyra": ("eco", "#7de8b5"), "Cora": ("back_hand", "#d8d0e0"), "Wren": ("redeem", "#5aa6ff"),
+           "Hollis": ("savings", "#ffb347"), "Fenwick": ("money_bag", "#ff636e"), "Zephyr": ("back_hand", "#d8d0e0"),
+           "Ulric": ("eco", "#7de8b5")}
+
+
+def requester(n, c, officer):
+    """The requester's cell: officers see the rank's icon before the name."""
+    if not officer:
+        return name(n, c)
+    icon, colour = RANK_OF[n]
+    return (f'<span style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle;color:{colour}">'
+            f'{symbol(icon, True, 18)}{name(n, c)}</span>')
+
+
 def req_rows(officer, me="Fenwick"):
     rows = ""
     for n, c, kind, what, st, note, when in (REQS_IT if lib.LANG[0] == "itIT" else REQS):
@@ -344,7 +359,7 @@ def req_rows(officer, me="Fenwick"):
         nt = f'<span class="muted small"> - {esc(T("BANKREQ_NOTE", note))}</span>' if note else ""
         if n in GIFTS:
             nt = f'<span class="muted small"> - {esc(T("BANKREQ_GIFT_SHORT", money(GIFTS[n])))}</span>' + nt
-        rows += (f'<tr><td style="width:150px">{badge(c)}{name(n, c)}</td><td style="width:100px" class="muted">{esc(T("BANKREQ_KIND_" + kind.upper()))}</td>'
+        rows += (f'<tr><td style="width:150px">{requester(n, c, officer)}</td><td style="width:100px" class="muted">{esc(T("BANKREQ_KIND_" + kind.upper()))}</td>'
                  f'<td style="width:300px">{esc(what)}{nt}</td><td style="width:100px" class="{STATUS_COLOR[st]}">{esc(T("BANKREQ_STATUS_" + st.upper()))}</td>'
                  f'<td class="muted small" style="width:56px">{esc(when)}</td><td style="text-align:right">{acts}</td></tr>')
     return rows
@@ -395,7 +410,7 @@ def s_bank_inbox():
             looks = esc(T("BANKREQ_LOOKS_DONE", "Cora", what, T("AGO_MINUTES", 35))) + "&nbsp;&nbsp; " + esc(T("BANKREQ_LOOKS_PAID", "Cora", money(GIFTS["Cora"]), T("AGO_MINUTES", 20)))
         acts = (req_button("BANKREQ_APPROVE") + " " + req_button("BANKREQ_REJECT")) if st == "open" else req_button("BANKREQ_FULFILL")
         gift = money(GIFTS[n]) if n in GIFTS else "-"
-        rows += (f'<tr><td class="muted mono small">{esc(DATES[n])}</td><td>{badge(c)}{name(n, c)}</td><td>{esc(item)}</td>'
+        rows += (f'<tr><td class="muted mono small">{esc(DATES[n])}</td><td>{requester(n, c, True)}</td><td>{esc(item)}</td>'
                  f'<td class="mono" style="text-align:right">{esc(qty)}</td><td class="mono gold" style="text-align:right">{esc(gift)}</td>'
                  f'<td class="{STATUS_COLOR[st]} small">{esc(T("BANKREQ_STATUS_" + st.upper()))}</td><td class="{cls} small">{looks}</td>'
                  f'<td style="text-align:right;white-space:nowrap">{acts}</td></tr>')

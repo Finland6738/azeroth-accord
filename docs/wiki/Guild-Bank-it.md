@@ -46,6 +46,7 @@ Aprila con la scheda **Banca** del pannello o con `/accord bank`. Le modalità (
 
 Nella modalità **Richieste** della vista Banca puoi:
 
+- **Ranghi dei richiedenti** (solo per gli ufficiali): un'icona prima del nome dice quanto quel giocatore ha preso dalla banca, contando i **prelievi consegnati negli ultimi 90 giorni** a tutti i suoi personaggi: una foglia *Nuovo* (nessuno), una mano *Occasionale* (1–2), un pacco regalo *Abituale* (3–5), un salvadanaio *Frequente* (6–9), un sacco di monete *Greeder* (10 o più). Passa sull'icona per le richieste chieste, consegnate e rifiutate, quanto il giocatore ha depositato negli stessi giorni e l'ultima consegna. Gli oggetti presi alla banca senza una richiesta nell'addon non sono contati.
 - I pulsanti sulla riga di una richiesta (*Annulla*, *Approva*, *Rifiuta*, *Consegnata*) hanno un'icona; in una finestra stretta si vedono solo le icone, e passandoci sopra si legge il nome.
 - **Prelievo**: chiedere un oggetto dalla banca, o dell'oro; **Deposito**: offrire un oggetto; **Donazione**: promettere oggetti o oro. Aggiungi quanti (o quante monete d'oro) e un motivo, poi premi *Invia richiesta*. Puoi avere cinque richieste aperte alla volta. I chip *Solo le mie* e *Mostra anche le chiuse* sotto il modulo filtrano l'elenco.
 - Ogni compagno vede ogni richiesta. Puoi **annullare** la tua finché è ancora aperta.
