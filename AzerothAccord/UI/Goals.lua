@@ -322,7 +322,7 @@ function View.build(f)
 	f.new:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
 	buildBar(f)
 	f.table = Widgets.DataTable(f, columns(), { rowHeight = View.ROW_HEIGHT, pool = 10, maxPool = 40, memory = "economy.goals",
-		emptyText = L["GOAL_EMPTY"], rowSetup = setupRow, rowUpdate = updateRow,
+		emptyIcon = "flag", emptyText = L["GOAL_EMPTY"], rowSetup = setupRow, rowUpdate = updateRow,
 		isSelected = function(d) return d.id == View.selected end,
 		onRowClick = function(d) View:Select(d.id) end })
 	f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -View.TOOLBAR_HEIGHT)

@@ -382,7 +382,7 @@ local function buildInactive(f, self)
 	f.away:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -View.FILTER_HEIGHT)
 	f.unknown = toggle("unknown", L["INA_SHOW_UNKNOWN"])
 	f.unknown:SetPoint("LEFT", f.away, "RIGHT", 6, 0)
-	f.table = Widgets.DataTable(f, inactiveColumns(), { emptyText = L["INA_EMPTY"], onRowClick = rowMenu,
+	f.table = Widgets.DataTable(f, inactiveColumns(), { emptyIcon = "check_circle", emptyText = L["INA_EMPTY"], onRowClick = rowMenu,
 		memory = "officers.inactive",
 		rowSetup = function(row)
 			Widgets.Tooltip.Attach(row, function(r) return r.data and View.InactiveTip(r.data) or nil end, "LEFT")
@@ -447,7 +447,7 @@ local function buildTimeline(f, self)
 	f.export = Widgets.Button(f, { icon = ns.Assets.ActionIcon("EXPORT_BUTTON"), text = L["EXPORT_BUTTON"], style = "tonal", dense = true,
 		onClick = function() self:OpenExport("timeline") end })
 	f.export:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -View.FILTER_HEIGHT)
-	f.table = Widgets.DataTable(f, timelineColumns(), { emptyText = L["TLP_EMPTY"], memory = "officers.timeline",
+	f.table = Widgets.DataTable(f, timelineColumns(), { emptyIcon = "timeline", emptyText = L["TLP_EMPTY"], memory = "officers.timeline",
 		rowSetup = function(row)
 			Widgets.Tooltip.Attach(row, function(r)
 				return r.data and ns.TimelineCard and ns.TimelineCard.TipOf(r.data.ev) or nil

@@ -225,7 +225,7 @@ function View.build(f)
 	f.card:SetPoint("RIGHT", f, "RIGHT", 0, 0)
 	f.card:SetHeight(View.CARD_HEIGHT)
 	f.table = Widgets.DataTable(f, columns(), { rowHeight = View.ROW_HEIGHT, pool = 6, maxPool = 20,
-		memory = "community.quiz", sort = { id = "date", desc = true }, emptyText = L["QUIZ_NO_RESULTS"],
+		memory = "community.quiz", sort = { id = "date", desc = true }, emptyIcon = "quiz", emptyText = L["QUIZ_NO_RESULTS"],
 		isSelected = function(d) return d.id == View.selected end,
 		onRowClick = function(d) View:Select(d.id) end })
 	f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -View.TOOLBAR_HEIGHT - View.CARD_HEIGHT - View.GAP)

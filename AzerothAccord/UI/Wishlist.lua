@@ -227,7 +227,7 @@ function mode.build(f)
 	f.status:SetWordWrap(false)
 	label(f, "WISH_MINE", 60)
 	f.own = Widgets.DataTable(f, ownColumns(), { rowHeight = View.ROW_HEIGHT, pool = 6, maxPool = 30, memory = "market.wishes",
-		emptyText = L["WISH_MINE_EMPTY"],
+		emptyIcon = "star", emptyText = L["WISH_MINE_EMPTY"],
 		rowSetup = setup("WISH_REMOVE", "text", function(d) View:Remove(d.item) end),
 		rowUpdate = function(row, d) setIcon(row, d, "own") end })
 	f.own:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -78)
@@ -240,7 +240,7 @@ function mode.build(f)
 	label(f, "WISH_GUILD", y + 44)
 	f.guild = Widgets.DataTable(f, guildColumns(), { rowHeight = View.ROW_HEIGHT, pool = 14, maxPool = 60,
 		memory = "market.guildwishes",
-		emptyText = L["WISH_GUILD_EMPTY"],
+		emptyIcon = "star", emptyText = L["WISH_GUILD_EMPTY"],
 		rowSetup = setup("WISH_HAVE", "tonal", function(d) View:Offer(d) end, View.Tip),
 		rowUpdate = function(row, d)
 			setIcon(row, d, "guild")

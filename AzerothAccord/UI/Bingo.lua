@@ -366,7 +366,7 @@ local function buildBounties(f)
 	b:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
 	f.bounties = b
 	f.table = Widgets.DataTable(b, columns(), { rowHeight = View.ROW_HEIGHT, pool = 6, maxPool = 20,
-		memory = "community.bounties", emptyText = L["BINGO_NO_BOUNTIES"],
+		memory = "community.bounties", emptyIcon = "grid_view", emptyText = L["BINGO_NO_BOUNTIES"],
 		isSelected = function(d) return d.id == View.selected end,
 		onRowClick = function(d) View:Select(d.id) end })
 	f.table:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)

@@ -335,7 +335,7 @@ function View.Build(f, top)
 	part.warning.text:SetText(L["AUC_WARNING"])
 	buildBar(part)
 	part.table = Widgets.DataTable(part, columns(), { rowHeight = View.ROW_HEIGHT, pool = 20, maxPool = 60,
-		memory = "market.auctions", emptyText = L["AUC_EMPTY"], rowSetup = setupRow, rowUpdate = updateRow,
+		memory = "market.auctions", emptyIcon = "gavel", emptyText = L["AUC_EMPTY"], rowSetup = setupRow, rowUpdate = updateRow,
 		isSelected = function(d) return d.id == View.selected end,
 		onRowClick = function(d) View:Select(d.id) end })
 	part:Hide()

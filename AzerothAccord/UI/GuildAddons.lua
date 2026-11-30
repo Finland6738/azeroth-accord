@@ -209,7 +209,7 @@ function View:Build(f)
 	f.sentence:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -2)
 	f.sentence:SetPoint("RIGHT", f, "RIGHT", 0, 0)
 	f.detail = buildDetail(f)
-	f.table = Widgets.DataTable(f, columns(), { emptyText = L["ADDONS_EMPTY"], memory = "addons.list",
+	f.table = Widgets.DataTable(f, columns(), { emptyIcon = "extension", emptyText = L["ADDONS_EMPTY"], memory = "addons.list",
 		sort = { id = "users", desc = true },
 		onRowClick = function(row) View:Choose(row.folder) end,
 		-- the add-on whose users are shown below; the player's own ones have their name in accent-text

@@ -222,7 +222,7 @@ local function buildInbox(f, self)
 		self.filter = id
 		self:Redraw()
 	end)
-	f.table = Widgets.DataTable(f, columns(), { emptyText = L["ACT_EMPTY"], rowHeight = 36, memory = "actions.inbox",
+	f.table = Widgets.DataTable(f, columns(), { emptyIcon = "check_circle", emptyText = L["ACT_EMPTY"], rowHeight = 36, memory = "actions.inbox",
 		onRowClick = function(r) ns.Actions:Open(r) end,
 		rowSetup = function(row) setupRow(self, row) end, rowUpdate = updateRow })
 	placeInbox(f, 0)
@@ -316,7 +316,7 @@ local function buildNotices(f, self)
 		self:Redraw()
 	end })
 	f.markAll:SetPoint("RIGHT", f.clear, "LEFT", -8, 0)
-	f.table = Widgets.DataTable(f, noticeColumns(), { emptyText = L["NOTICE_EMPTY"], memory = "actions.notices",
+	f.table = Widgets.DataTable(f, noticeColumns(), { emptyIcon = "notifications", emptyText = L["NOTICE_EMPTY"], memory = "actions.notices",
 		onRowClick = function(e) ns.Notify:Open(e) self:Redraw() end,
 		rowSetup = function(row)
 			row.mark = Widgets.Icon(row, "notifications", View.MARK_SIZE, "text-3")   -- the module's picture

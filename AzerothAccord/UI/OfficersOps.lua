@@ -108,7 +108,7 @@ local function buildQueue(f, self)
 	f.help:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
 	f.help:SetWordWrap(true)
 	f.help:SetText(L["OPS_QUEUE_HELP"])
-	f.table = Widgets.DataTable(f, queueColumns(), { emptyText = L["OPS_QUEUE_EMPTY"], memory = "officers.queue",
+	f.table = Widgets.DataTable(f, queueColumns(), { emptyIcon = "pending_actions", emptyText = L["OPS_QUEUE_EMPTY"], memory = "officers.queue",
 		onRowClick = function(e) self:OpenEntry(e.n) end })
 	f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -View.FILTER_HEIGHT)
 	f.table:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 20)

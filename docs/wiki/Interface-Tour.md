@@ -72,6 +72,7 @@ The game cannot open a web page: click an address (it is selected), press **Ctrl
 
 The controls look and behave the same in every view (the rules of Google's Material 3, drawn with Accord's themes):
 
+- **Empty pages** show the picture of their module with a sentence in the middle, and, where there is an obvious next step, its button (*Post a group*, *Guild recipes*).
 - **Icons on the buttons**: the same action has the same icon everywhere (a plus for *new*, a pencil for *edit*, a bin for *delete*, a speech bubble for *Whisper*, a box with an arrow for *open*…). *Cancel*, *Close*, *Next* and *Confirm* have none.
 - **Buttons**: the one **filled** button, in the theme's accent, is the main action of a view or of a window (for example *Save* or *Send request*); the others are softly filled, outlined or plain text.
 - **Filters** are rounded boxes you can switch on and off: a filter that is on is filled and shows a **check mark**, or, when it has an icon of its own, the filled icon (*Online*, *By account*, the tabs of the guild bank).

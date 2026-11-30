@@ -615,7 +615,7 @@ function View:Build(f)
 	end
 	-- the steps
 	f.steps = Widgets.DataTable(f, stepColumns(), { rowHeight = View.ROW_HEIGHT, pool = 6, maxPool = 40,
-		emptyText = L["LVL_NO_STEPS"], rowSetup = stepSetup, rowUpdate = stepUpdate,
+		emptyIcon = "trending_up", emptyText = L["LVL_NO_STEPS"], rowSetup = stepSetup, rowUpdate = stepUpdate,
 		isSelected = function(d) return d.index == View.openIndex end,
 		onRowClick = function(d) View:Select(d.index) end })
 	-- the open step

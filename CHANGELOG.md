@@ -30,6 +30,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- **Empty pages that help** (usability audit, 2026-11-30): an empty list shows the picture of its module and its sentence in the middle instead of a grey line in the corner, and the group finder and the orders add the button of the next step. **Not checked in the real game.**
 - **Action Center and Notices with icons** (usability audit, 2026-11-30): each row has the icon of its module; in the Action Center the urgency is a shape and a colour (a red circle with `!` for urgent, a triangle for soon) instead of a small coloured dot, and in Notices an unread one has a filled icon in the accent colour. **Not checked in the real game.**
 - **Search, filters and Pop out** (usability audit, 2026-11-30): the search box has a magnifier and a cross that empties it; the filters *Online*, *By account*, *Only mine*, *Show closed ones too*, *Only what I can help with* and *Online only* have an icon (filled when on); *Pop out* in the guild window is an icon with a tooltip, leaving the room to the tabs. **Not checked in the real game.**
 - **Icons on the page tabs** (owner, 2026-11-30): every page's tab has an icon, filled on the open page. When the row is too narrow the tabs first move closer, then drop their icons, and only then go behind *More*. **Not checked in the real game.**

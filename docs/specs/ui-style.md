@@ -657,6 +657,9 @@ Non provato nel client vero.
   testo, la croce che la svuota (`opts.search` di `Widgets.EditBox`); i filtri a chip hanno la loro icona (`sensors`
   in linea, `switch_account` per account, `person` solo le mie, `inventory_2` anche le chiuse, `handyman` posso
   aiutare), piena quando il chip è acceso, senza spunta; *Stacca* è solo icona (`open_in_new`) con il tooltip.
+- **Pagine vuote** (2026-11-30): una tabella vuota mostra al centro l'icona del modulo (32, `text-3`), la frase e, dove
+  c'è un passo ovvio, un pulsante tonale (`emptyIcon` ed `emptyAction` di `Widgets.DataTable`: *Pubblica un gruppo*
+  nel cercagruppi, *Ricette della gilda* negli Ordini). Una tabella più bassa di 120 mostra solo la frase.
 - **Icone dei pulsanti** (2026-11-30): la stessa azione ha la stessa icona ovunque, dalla tabella `Assets.ACTIONS` di
   `UI/Assets.lua` (chiave del testo → icona; `Assets.ActionIcon`): nuovo `add`, modifica `edit`, elimina `delete`,
   salva `save`, indietro `arrow_back`, esporta `file_export`, importa `upload_file`, sussurra `chat`, condividi

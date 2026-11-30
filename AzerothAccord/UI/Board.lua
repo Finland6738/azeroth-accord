@@ -436,7 +436,7 @@ function mode.build(f)
 	f.warning.text:SetText(L["BRD_WARNING"])
 	buildBar(f)
 	f.table = Widgets.DataTable(f, columns(), { rowHeight = View.ROW_HEIGHT, pool = 20, maxPool = 60, memory = "market.board",
-		emptyText = L["BRD_EMPTY"], rowSetup = setupRow, rowUpdate = updateRow,
+		emptyIcon = "storefront", emptyText = L["BRD_EMPTY"], rowSetup = setupRow, rowUpdate = updateRow,
 		isSelected = function(d) return d.id == View.selected end,
 		onRowClick = function(d) View:Select(d.id) end })
 	if ns.AuctionView then f.auctions = ns.AuctionView.Build(f, View.TOOLBAR_HEIGHT) end

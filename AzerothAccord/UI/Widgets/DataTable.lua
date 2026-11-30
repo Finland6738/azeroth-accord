@@ -123,6 +123,9 @@ local function sortTree(list, col, descending, level)
 	return out
 end
 
+-- The empty state of a table with `emptyIcon`: the sizes, and the lowest list that shows the picture and the button.
+Widgets.EMPTY = { icon = 32, top = 24, gap = 12, tall = 120 }
+
 function Widgets.DataTable(parent, columns, opts)
 	opts = opts or {}
 	local rowH, headH = opts.rowHeight or 32, opts.headerHeight or 32
@@ -148,6 +151,33 @@ function Widgets.DataTable(parent, columns, opts)
 	t.empty:SetPoint("TOPLEFT", t.list, "TOPLEFT", 12, -12)
 	t.empty:SetPoint("TOPRIGHT", t.list, "TOPRIGHT", -12, -12)   -- a long message wraps
 	t.empty:SetText(opts.emptyText or "")
+	-- an empty page that helps (usability pass, 2026-11-30): the module's picture over the sentence, both in the middle,
+	-- and the button of the next step. A table too low for them keeps the sentence alone, as before.
+	if opts.emptyIcon then
+		t.emptyIcon = Widgets.Icon(t.list, opts.emptyIcon, Widgets.EMPTY.icon, "text-3")
+		t.emptyIcon:SetPoint("TOP", t.list, "TOP", 0, -Widgets.EMPTY.top)
+		t.emptyIcon:Hide()
+	end
+	if opts.emptyAction then
+		local a = opts.emptyAction
+		t.emptyButton = Widgets.Button(t.list, { text = a.text, icon = a.icon, style = "tonal", dense = true, onClick = a.onClick })
+		t.emptyButton:SetPoint("TOP", t.empty, "BOTTOM", 0, -Widgets.EMPTY.gap)
+		t.emptyButton:Hide()
+	end
+	local function paintEmpty(shown)
+		t.empty:SetShown(shown)
+		local said = shown and (t.empty:GetText() or "") ~= ""
+		local height = t.list:GetHeight() or 0
+		local tall = height <= 0 or height >= Widgets.EMPTY.tall   -- 0: not laid out yet
+		local picture = said and tall and t.emptyIcon ~= nil
+		if t.emptyIcon then t.emptyIcon:SetShown(picture) end
+		if t.emptyButton then t.emptyButton:SetShown(said and tall) end
+		local y = picture and (Widgets.EMPTY.top + Widgets.EMPTY.icon + Widgets.EMPTY.gap) or Widgets.EMPTY.gap
+		t.empty:ClearAllPoints()
+		t.empty:SetPoint("TOPLEFT", t.list, "TOPLEFT", Widgets.EMPTY.gap, -y)
+		t.empty:SetPoint("TOPRIGHT", t.list, "TOPRIGHT", -Widgets.EMPTY.gap, -y)
+		t.empty:SetJustifyH(picture and "CENTER" or "LEFT")
+	end
 
 	-- a thin scroll indicator on the right edge (it shows where the window is in a long list; the wheel scrolls)
 	t.scroll = CreateFrame("Frame", nil, t.list)
@@ -480,7 +510,7 @@ function Widgets.DataTable(parent, columns, opts)
 				r:Hide()
 			end
 		end
-		self.empty:SetShown(#self.sorted == 0)
+		paintEmpty(#self.sorted == 0)
 		paintScroll(#self.sorted, cap)
 		if opts.onRefresh then opts.onRefresh(self) end
 	end
@@ -491,7 +521,10 @@ function Widgets.DataTable(parent, columns, opts)
 		return out
 	end
 
-	function t:SetEmptyText(text) self.empty:SetText(text or "") end
+	function t:SetEmptyText(text)
+		self.empty:SetText(text or "")
+		if self.sorted and #self.sorted == 0 then paintEmpty(true) end
+	end
 
 	-- Which rows are selected: a record (compared as a value), a function of the record, or nil for none.
 	function t:SetSelected(value)

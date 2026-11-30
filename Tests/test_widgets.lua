@@ -1351,6 +1351,25 @@ describe("skeleton, class mark and thin bar", function()
 		near(sk:GetAlpha(), 0.675, 1e-9)
 	end)
 
+	it("an empty table with a picture centres it over the sentence, with the button of the next step", function()
+		local done = 0
+		local t = Widgets().DataTable(CreateFrame("Frame"), { { id = "a", title = "A", flex = 1 } },
+			{ emptyText = "Nothing here.", emptyIcon = "flag", emptyAction = { text = "Do it", onClick = function() done = done + 1 end } })
+		t.list:SetHeight(300)
+		t:SetData({})
+		truthy(t.emptyIcon:IsShown()); truthy(t.emptyButton:IsShown()); truthy(t.empty:IsShown())
+		t.emptyButton:Click()
+		eq(done, 1)
+		t:SetData({ { a = "x" } })
+		falsy(t.emptyIcon:IsShown()); falsy(t.emptyButton:IsShown()); falsy(t.empty:IsShown())
+		t.list:SetHeight(60)
+		t:SetData({})
+		falsy(t.emptyIcon:IsShown(), "too low: the sentence alone"); truthy(t.empty:IsShown())
+		t.list:SetHeight(300)
+		t:SetEmptyText("")
+		falsy(t.emptyIcon:IsShown(), "no sentence, no picture")
+	end)
+
 	it("a search field has a magnifier, and a cross that empties it while there is text", function()
 		local got = {}
 		local f = Widgets().EditBox(CreateFrame("Frame"), { width = 200, search = true, clearLabel = "Clear",

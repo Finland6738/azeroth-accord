@@ -104,7 +104,7 @@ function mode.build(f)
 	f.note:SetPoint("RIGHT", f, "RIGHT", -4, 0)
 	f.note:SetWordWrap(false)
 	f.table = Widgets.DataTable(f, columns(), { rowHeight = View.ROW_HEIGHT, pool = 20, maxPool = 60,
-		emptyText = L["DEMAND_EMPTY"], memory = "market.demand", sort = { id = "item" },
+		emptyIcon = "shopping_cart", emptyText = L["DEMAND_EMPTY"], memory = "market.demand", sort = { id = "item" },
 		rowSetup = function(row)
 			row.icon = row:CreateTexture(nil, "ARTWORK")
 			row.icon:SetSize(View.ICON, View.ICON)

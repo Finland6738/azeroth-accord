@@ -428,7 +428,9 @@ function mode.build(f)
 	f.earlier:Hide()
 	buildBar(f)
 	f.table = Widgets.DataTable(f, columns(), { rowHeight = View.ROW_HEIGHT, pool = 20, maxPool = 60, memory = "orders",
-		emptyText = L["ORD_EMPTY"], rowSetup = setupRow, rowUpdate = updateRow,
+		emptyIcon = "handyman", emptyText = L["ORD_EMPTY"],
+		emptyAction = { text = L["CAT_BUTTON"], icon = "menu_book",
+			onClick = function() if ns.RecipeView then ns.RecipeView:OpenCatalogue() end end }, rowSetup = setupRow, rowUpdate = updateRow,
 		isSelected = function(d) return d.id == View.selected end,
 		onRowClick = function(d) View:Select(d.id) end })
 end

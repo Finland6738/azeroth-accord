@@ -125,7 +125,7 @@ local function buildPage(f, officers)
 	f.tabs:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -officers.FILTER_HEIGHT)
 	f.tabs:SetPoint("RIGHT", f, "RIGHT", 0, 0)
 	f.shownTab = View.tab
-	f.table = Widgets.DataTable(f, columns(View.tab), { emptyText = L["TRI_EMPTY_OPEN"], memory = "officers.trials",
+	f.table = Widgets.DataTable(f, columns(View.tab), { emptyIcon = "hourglass_top", emptyText = L["TRI_EMPTY_OPEN"], memory = "officers.trials",
 		onRowClick = function(row) View:Open(row.id) end })
 	f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -2 * officers.FILTER_HEIGHT)
 	f.table:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 20)

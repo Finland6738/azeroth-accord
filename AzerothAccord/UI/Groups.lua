@@ -223,7 +223,8 @@ local function buildList(f, self)
 		f.roles[i] = chip
 	end
 	f.detail = buildDetail(f, self)
-	f.table = Widgets.DataTable(f, listColumns(f), { emptyText = L["GRP_EMPTY"], memory = "groups.list",
+	f.table = Widgets.DataTable(f, listColumns(f), { emptyIcon = "group_eye", emptyText = L["GRP_EMPTY"],
+		emptyAction = { text = L["GRP_PAGE_FORM"], icon = "group_add", onClick = function() self:ShowPage("form") end }, memory = "groups.list",
 		onRowClick = function(row) self:Choose(row.id) end,
 		isSelected = function(data) return data.id == self.selected end,
 		rowSetup = function(row)
@@ -512,7 +513,7 @@ local function buildMine(f, self)
 	end })
 	f.game:SetPoint("RIGHT", f.close, "LEFT", -8, 0)
 	Widgets.Tooltip.Attach(f.game, function() local b = model().GameButton() return b and b.tip or nil end, "LEFT")
-	f.table = Widgets.DataTable(f, applicantColumns(), { emptyText = L["GRP_NO_APPLICANTS"], rowHeight = 36,
+	f.table = Widgets.DataTable(f, applicantColumns(), { emptyIcon = "person_add", emptyText = L["GRP_NO_APPLICANTS"], rowHeight = 36,
 		memory = "groups.applicants",
 		rowSetup = function(row)
 			applicantRow(self, row)
