@@ -681,6 +681,9 @@ Non provato nel client vero.
 - **Strumenti ufficiali negli Eventi** (2026-11-30): le righe degli ufficiali (nuovo evento, Raid-Helper, nomi da
   abbinare, schieramento) stanno sotto il pulsante *Strumenti ufficiali* (`shield_person`), che le apre e le chiude
   (`expand_more` / `chevron_right`); aperte di norma, la scelta è del personaggio (`char.ui.eventsTools`).
+- **Aiuto sulle pagine** (2026-11-30): in cima a ogni pagina, a sinistra della ricerca, il pulsante `help` dice a
+  parole a cosa serve la pagina, sotto il mouse e al clic (`Shell.PAGE_HELP`; una pagina nuova aggiunge la sua frase,
+  e un test lo controlla).
 - **Icone dei pulsanti** (2026-11-30): la stessa azione ha la stessa icona ovunque, dalla tabella `Assets.ACTIONS` di
   `UI/Assets.lua` (chiave del testo → icona; `Assets.ActionIcon`): nuovo `add`, modifica `edit`, elimina `delete`,
   salva `save`, indietro `arrow_back`, esporta `file_export`, importa `upload_file`, sussurra `chat`, condividi

@@ -30,6 +30,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- **Help on every page** (usability audit, 2026-11-30): a **?** beside the search box says in a sentence what the open page is for, under the mouse and on a click. **Not checked in the real game.**
 - **Events: officer tools in one place** (usability audit, 2026-11-30): the officers' rows of *Raid → Events* open and close under an *Officer tools* button (open at first, remembered for the character). **Not checked in the real game.**
 - **One Italian word for one thing** (usability audit, 2026-11-30): *Nuova inserzione* in the market (the announcements of Home stay *annunci*); the guild's firsts are *Primati*, the officers' history *Registro roster*, the message history *Storico MOTD*; *Community*, *Rimuovi*, *Healer*, *Raid* and *Segna tutto come letto* everywhere. English is unchanged.
 - **Contrast** (usability audit, 2026-11-30): the outlines of fields, filters, outlined and segmented buttons and switched-off switches are now clearly visible in all three themes (at least 3:1, from about 1.4:1), and the green and amber status labels of the light theme are darker so that they read (4.5:1). **Not checked in the real game.**

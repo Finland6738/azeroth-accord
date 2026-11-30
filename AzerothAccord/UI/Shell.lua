@@ -74,6 +74,25 @@ Shell.VIEW_DEST = {
 }
 Shell.DEFAULT_DEST = "community"
 
+-- What each page is for, by the key of its tab: the locale key of the sentence the help button shows.
+Shell.PAGE_HELP = {
+	["actions:inbox"] = "PAGEHELP_ACTIONS", ["actions:notices"] = "PAGEHELP_NOTICES", news = "PAGEHELP_NEWS",
+	motd = "PAGEHELP_MOTD", roster = "PAGEHELP_ROSTER", reputation = "PAGEHELP_REPUTATION",
+	mentors = "PAGEHELP_MENTORS", addons = "PAGEHELP_ADDONS", season = "PAGEHELP_SEASON",
+	events = "PAGEHELP_EVENTS", raid = "PAGEHELP_RAID", availability = "PAGEHELP_AVAILABILITY",
+	["groups:list"] = "PAGEHELP_GROUPS_LIST", ["groups:form"] = "PAGEHELP_GROUPS_FORM",
+	["groups:mine"] = "PAGEHELP_GROUPS_MINE", quests = "PAGEHELP_QUESTS", rallies = "PAGEHELP_RALLIES",
+	professions = "PAGEHELP_PROFESSIONS", orders = "PAGEHELP_ORDERS", shopping = "PAGEHELP_SHOPPING",
+	levelling = "PAGEHELP_LEVELLING", bank = "PAGEHELP_BANK", market = "PAGEHELP_MARKET", goals = "PAGEHELP_GOALS",
+	handbook = "PAGEHELP_HANDBOOK", builds = "PAGEHELP_BUILDS", polls = "PAGEHELP_POLLS", kudos = "PAGEHELP_KUDOS",
+	legacy = "PAGEHELP_LEGACY", bingo = "PAGEHELP_BINGO", quiz = "PAGEHELP_QUIZ", santa = "PAGEHELP_SANTA",
+	rares = "PAGEHELP_RARES", ["officers:inactive"] = "PAGEHELP_OFF_INACTIVE",
+	["officers:queue"] = "PAGEHELP_OFF_QUEUE", ["officers:timeline"] = "PAGEHELP_OFF_TIMELINE",
+	["officers:trials"] = "PAGEHELP_OFF_TRIALS", ["settings:settings"] = "PAGEHELP_SET_GENERAL",
+	["settings:share"] = "PAGEHELP_SET_SHARE", ["settings:community"] = "PAGEHELP_SET_COMMUNITY",
+	["settings:info"] = "PAGEHELP_SET_INFO",
+}
+
 -- The icon of each page's tab, by its key ("view", or "view:page"): the same picture as the module's notices where it
 -- has one (UI/Toast.lua). The tabs drop their icons before they go behind More (Widgets.Tabs). A page without an
 -- entry has no icon.
@@ -294,6 +313,13 @@ local function buildBar(content)
 	bar.feedback:SetPoint("RIGHT", bar, "RIGHT", 0, 0)
 	bar.popOut:SetPoint("RIGHT", bar.feedback, "LEFT", -8, 0)
 	if Widgets.Tooltip then Widgets.Tooltip.Attach(bar.popOut, { L["POP_OUT"], L["POP_OUT_TIP"] }, "BOTTOM") end
+	-- "what is this page": its sentence under the mouse, and on a click
+	bar.help = Widgets.IconButton(bar, { icon = "help", dense = true, onClick = function(b)
+		local lines = Shell:HelpLines()
+		if lines and Widgets.Tooltip then Widgets.Tooltip.Show(b, lines, "BOTTOM") end
+	end })
+	bar.help:SetPoint("RIGHT", bar.searchField, "LEFT", -4, 0)
+	if Widgets.Tooltip then Widgets.Tooltip.Attach(bar.help, function() return Shell:HelpLines() end, "BOTTOM") end
 	content.bar = bar
 end
 
@@ -540,6 +566,7 @@ local function buildTabs(content, list)
 	local level = (tabs:GetFrameLevel() or 1) + 2
 	content.bar.searchField:SetFrameLevel(level)
 	content.bar.popOut:SetFrameLevel(level)
+	content.bar.help:SetFrameLevel(level)
 	content.bar.feedback:SetFrameLevel(level)
 	return tabs
 end
@@ -574,7 +601,7 @@ end
 -- tabs do not move from one page to the next) and, in the guild window, Pop out and Send feedback.
 function Shell.TabReserve(content)
 	local tab = content.mode == "tab"
-	local reserve = Shell.SEARCH_WIDTH[tab and "tab" or "window"] + 8
+	local reserve = Shell.SEARCH_WIDTH[tab and "tab" or "window"] + 8 + (content.bar.help:GetWidth() or 0) + 4
 	if tab then
 		reserve = reserve + (content.bar.popOut:GetWidth() or 0) + 8 + (content.bar.feedback:GetWidth() or 0) + 8
 	end
@@ -748,12 +775,27 @@ function Shell:PageShown(id, page)
 	return true
 end
 
+-- The title and the sentence of the page that is open (nil when it has none): the content of the help button.
+function Shell:HelpLines()
+	local view = self.selected and self.views[self.selected]
+	if not view then return nil end
+	local key = self:KeyOf(self.selected)
+	local help = Shell.PAGE_HELP[key]
+	if not help then return nil end
+	local title = L["PAGEHELP_BUTTON"]
+	for _, p in ipairs(self:PageList(Shell.DestOf(view))) do
+		if p.key == key then title = p.text end
+	end
+	return { title, L[help] }
+end
+
 -- The search box shows while the selected view can search; what is typed goes to that view.
 function Shell:UpdateSearch()
 	local content = self.content
 	if not content then return end
 	local view = self.selected and self.views[self.selected]
 	content.bar.searchField:SetShown(view ~= nil and view.search == true)
+	content.bar.help:SetShown(self:HelpLines() ~= nil)
 end
 
 function Shell:OnSearch(text)

@@ -39,6 +39,7 @@ The panel has **two levels of navigation**, the same in the guild window and in 
 | Shield | **Officers** (officers only) | Inactive, Queue, Timeline, Trials ([[Guild Roster|Guild-Roster]]) |
 | Gear, at the bottom | **Settings** | [[General|Settings]], What I share, [[Info|About]] |
 
+- The **?** icon at the right of the row says in a sentence what the open page is for (hover or click).
 - At the right of the row: a **Search** box, while the open page can search (what you type goes to that page; the cross empties it), and, in the guild window, the **Pop out** icon, which moves the panel into its own, larger window. If the row is too narrow for every tab, the last ones are behind **More**.
 - In the guild window a thin line at the bottom shows the **sync state**, for example *3 guildmate(s) with Accord online · updated 2 min ago* (the standalone window shows it under its title).
 - If a page ever fails to draw, it shows a short message instead and the others keep working; clicking its tab again tries again.

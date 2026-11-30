@@ -36,6 +36,8 @@ local function changedFields(before, now)
 	return changed
 end
 
+local function L() return LibStub("AceLocale-3.0"):GetLocale("AzerothAccord", true) end
+
 describe("GT-01: the tab in the guild window", function()
 	before_boot(function(M) guild() end)
 
@@ -891,6 +893,32 @@ describe("the icons of the page tabs (usability pass, 2026-11-30)", function()
 		truthy(active.icon:IsShown())
 		deepEq(active.icon._texCoord, { Assets.IconCoords("list", true) })
 		deepEq(tabs.buttons.reputation.icon._texCoord, { Assets.IconCoords("favorite") })
+	end)
+
+	it("every page has a sentence behind the help button", function()
+		local Shell = AzerothAccord.Shell
+		Mock.Slash("/accord roster")
+		local checked = 0
+		for _, d in ipairs(Shell:DestList()) do
+			for _, p in ipairs(Shell:PageList(d.id)) do
+				local help = Shell.PAGE_HELP[p.key]
+				notNil(help, p.key .. " has no help")
+				truthy(L()[help] ~= nil and L()[help] ~= help, p.key)
+				checked = checked + 1
+			end
+		end
+		truthy(checked > 10)
+		local button = Shell.content.bar.help
+		truthy(button:IsShown())
+		Mock.RunScript(button, "OnEnter")
+		local lines = AzerothAccord.Widgets.Tooltip.Lines()
+		eq(lines[1], "Roster")
+		eq(lines[2], L()["PAGEHELP_ROSTER"])
+		Mock.RunScript(button, "OnLeave")
+		button:Click()
+		truthy(AzerothAccord.Widgets.Tooltip.IsShown(), "a click shows it too")
+		Shell:Select("settings:info")
+		eq(Shell:HelpLines()[2], L()["PAGEHELP_SET_INFO"])
 	end)
 
 	it("drops the icons before a tab goes behind More", function()

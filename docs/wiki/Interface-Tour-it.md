@@ -39,6 +39,7 @@ Il pannello ha **due livelli di navigazione**, uguali nella finestra della gilda
 | Scudo | **Ufficiali** (solo ufficiali) | Inattivi, Coda, Registro roster, Prove ([[Roster di gilda|Guild-Roster-it]]) |
 | Ingranaggio, in fondo | **Impostazioni** | [[Generali|Settings-it]], Cosa condivido, [[Info|About-it]] |
 
+- L'icona **?** a destra della riga dice in una frase a cosa serve la pagina aperta (passaci sopra o cliccala).
 - A destra della riga: una casella **Cerca**, mentre la pagina aperta può cercare (ciò che scrivi va a quella pagina; la croce la svuota) e, nella finestra della gilda, l'icona **Stacca**, che sposta il pannello in una finestra sua, più grande. Se la riga è troppo stretta per tutte le schede, le ultime sono dietro **Altro**.
 - Nella finestra della gilda una linea sottile in basso mostra lo **stato della sincronizzazione**, per esempio *3 compagni di gilda con Accord online · aggiornato 2 min fa* (la finestra autonoma lo mostra sotto il titolo).
 - Se una pagina non riesce a disegnarsi, mostra invece un breve messaggio e le altre continuano a funzionare; cliccare di nuovo la sua scheda riprova.
