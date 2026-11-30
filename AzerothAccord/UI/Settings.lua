@@ -614,7 +614,7 @@ local function buildNotices(f, page)
 		for _, k in ipairs(def.kinds) do
 			if k.option then
 				option(M.OPTION[k.option])
-			elseif k.level ~= "quiet" and k.off then
+			elseif k.level ~= "quiet" and k.off and M.KindShown(k) then
 				local row = card:Add(switchRow(card, L[k.off], nil, function(on) M.SetKind(module, k.id, on) end), 6)
 				f.noticeKinds[module .. "." .. k.id] = { row = row, module = module, kind = k.id }
 			end

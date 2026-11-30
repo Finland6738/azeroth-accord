@@ -14,11 +14,15 @@
 --                     --   optIn  true: its muted entries do not count in the login digest (switched off = not wanted)
 --                     --   action { label, seconds, valid(entry), run(entry) }: a button of the toast (UI/Toast.lua),
 --                     --          shown while valid says true; the toast then stays `seconds`
+--                     --   viewLabel function() -> locale key of the toast's button that opens the notice, or nil (View)
+--                     --   feature a switch of Core/Features.lua; off, the kind has no switch in the Settings card
 --            outputs, -- optional: the outputs the module has, of OUTPUTS (default: all three)
 --            open,    -- optional: function(entry), opens the view of an entry; the default opens entry.view
 --            session, -- optional: seconds; the entries are never kept in the saved variables (dropped at logout and at
 --                     the next load) and go after that long (the rare sightings, SPEC-19 §3.4)
---            check }  -- optional: function(), called every TICK seconds and at the start (notices nothing announces)
+--            check,   -- optional: function(), called every TICK seconds and at the start (notices nothing announces)
+--            mute }   -- optional: { on = function() -> bool, done = locale key }: while `on` says true, a notice carries a
+--                     button that switches its kind off (Notify:Mute); `done` is what the box that follows says
 --   n    = { key,     -- identity of the notice: an unread entry with the same key is updated, not repeated (NTF-07)
 --            text,    -- locale key; args: at most ARGS strings or numbers, so the history reads in today's language
 --            args, level (default: the kind's), view, page,
@@ -155,6 +159,39 @@ function Notify:Wanted(module, kind)
 	end
 	local off = settings(module).off
 	return not (type(off) == "table" and off[kind] == true)
+end
+
+-- Whether a notice can be switched off from itself: its module offers it, and its kind has a switch that is on.
+function Notify:CanMute(entry)
+	local def = type(entry) == "table" and self.modules_[entry.module]
+	local k = def and def.byKind[entry.kind]
+	if not (def and def.mute and k and k.off and k.level ~= "quiet" and not entry.muted) then return false end
+	local ok, yes = pcall(def.mute.on)
+	return ok and yes == true and self:Wanted(entry.module, entry.kind)
+end
+
+-- The notices of a kind that still wait, in the queue or in the window of the login, become muted: they do not come
+-- out, the history keeps them.
+local function silence(module, kind)
+	local function mark(e) if e.module == module and e.kind == kind then e.muted = true return true end end
+	for i = #state.pending, 1, -1 do
+		if mark(state.pending[i].entry) then remove(state.pending, i) end
+	end
+	local w = state.window
+	if not w then return end
+	for _, g in ipairs(w.order) do mark(g.entry) end
+	w.groups[module .. "." .. kind] = nil
+end
+
+-- Switches the kind of `entry` off (the switch of the Settings card) and says so in a short box on screen.
+function Notify:Mute(entry)
+	if not (self:CanMute(entry) and ns.SettingsModel) then return false end
+	local module, kind = entry.module, entry.kind
+	if not ns.SettingsModel.SetKind(module, kind, false) then return false end
+	silence(module, kind)
+	if ns.Toast then ns.Toast:Muted(entry, self.modules_[entry.module].mute.done) end
+	emit("NOTICES_CHANGED")
+	return true
 end
 
 local function anyOutput(module)

@@ -94,6 +94,11 @@ function Model.NoticeModules()
 	return out
 end
 
+-- Whether a kind of notice has its switch in the card: not one of a feature that is switched off.
+function Model.KindShown(kind)
+	return kind.feature == nil or (ns.Features ~= nil and ns.Features.On(kind.feature))
+end
+
 function Model.GetOutput(module, output)
 	return ns.Config ~= nil and ns.Config:Get("account.settings.notify." .. module .. "." .. output) == true
 end

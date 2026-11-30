@@ -649,8 +649,8 @@ Non provato nel client vero.
   lo scarica in `tools/.cache/` (non versionata), ne controlla lo SHA-256 e disegna i glifi con peso 400, grado 0,
   dimensione ottica 24. Il font non si distribuisce.
 - **Atlante**: `Media/symbols.tga`, 1024 × 512 (dal 2026-11-30; era 512 × 512 e aveva 10 posti liberi), celle di 48 px,
-  21 per riga (210 posti): 113 glifi vuoti (dal 2026-11-29 anche quelli degli avvisi, §9.12; dal 2026-11-30 quelli di
-  pulsanti, schede, filtri, stati, card, del cercagruppi e l'insetto `bug_report` del feedback), poi 64 pieni (le nove
+  21 per riga (210 posti): 114 glifi vuoti (dal 2026-11-29 anche quelli degli avvisi, §9.12; dal 2026-11-30 quelli di
+  pulsanti, schede, filtri, stati, card, del cercagruppi, l'insetto `bug_report` del feedback e la campana barrata `notifications_off` degli avvisi), poi 64 pieni (le nove
   destinazioni di §9.11, le icone delle schede, il cuore, il punto, i tre ruoli e le icone delle pagine di Gruppi). Il testo di Apache 2.0 è in
   `Media/symbols-LICENSE.txt`.
 - **Ricerca, filtri e Stacca** (2026-11-30): la casella di ricerca ha la lente `search` a sinistra e, quando c'è
@@ -812,7 +812,7 @@ alla regola di §9.6 sulla snackbar, che resta per le conferme dentro la finestr
 
 - **Forma.** Largo 360, alto almeno 72, raggio 16, anello di 2 (`rr_ring2_16`), ombra, bagliore (`glow_s`) di 22 punti
   intorno. A sinistra un cerchio di 40 in `toast-accent` con l'**icona del modulo** (24); in alto il nome del modulo (Label
-  medium, `toast-accent`) e la **croce**; sotto il testo (Body large); in basso a destra **View** (testo) e, per un tipo
+  medium, `toast-accent`) e la **croce** (con accanto, dove il modulo lo offre, la campana barrata che spegne quel tipo di avviso, M18.5); sotto il testo (Body large); in basso a destra **View** (testo) e, per un tipo
   con un'azione, il suo pulsante pieno (alto 32). Lo strato di stato di §9.2 sul riquadro.
 - **Icone** (Material Symbols, §9.10): gruppi `group_eye` (dal 2026-11-30), banca `account_balance`, ordini `handyman`, aste `gavel`, bacheca
   `storefront`, annunci `campaign`, sondaggi `ballot`, kudos e like `favorite`, obiettivi `flag`, manuale `menu_book`,

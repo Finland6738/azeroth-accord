@@ -1,7 +1,8 @@
 -- Toast: the on-screen boxes of the notices (SPEC-13 §3.4, M9.3; docs/specs/ui-style.md §9.12). Lua 5.1.
 -- Boxes of the addon in a stack at the bottom left of the screen, above the chat: a dark surface with an orange 2 point
 -- ring and a glow that pulses when the box arrives (still with "Animations: off"), the icon of the module in an orange
--- circle, the module's name, the text, a close button, View and the button of a kind with an action. At most VISIBLE are
+-- circle, the module's name, the text, a close button, View and the button of a kind with an action, and, for a module
+-- that offers it (Notify:CanMute), the button that switches the kind off. At most VISIBLE are
 -- on screen, the newest farthest from the anchor; at most QUEUE wait; the ones beyond are summed up in one "N more
 -- notices" box, which opens the Notices page. Each stays SECONDS and its time stops while the mouse is on it. A click
 -- opens its view (and marks it read), a right click or the cross closes it.
@@ -11,6 +12,8 @@
 --   Toast:Push(entry)      shows an entry of Data/Notify.lua, or queues it
 --   Toast:Open([box])      opens what a box is about (without one, the oldest on screen)
 --   Toast:Act([box])       runs the button of the box (a kind with an action) and closes it
+--   Toast:Muted(entry, key) the kind of `entry` was switched off: its box and those waiting go, and a short box says
+--                          the text of `key`
 --   Toast:Close([box])     closes the box and shows what waits; while notices are held (SPEC-13 §4) the ones waiting
 --                          stay until Toast:Resume()
 --   Toast:Resume()         shows the waiting ones there is room for
@@ -253,6 +256,10 @@ local function build()
 	f.close = Widgets.IconButton(f, { icon = "cross", dense = true, ink = "toast-text", tooltip = L["WINDOW_CLOSE"],
 		onClick = function() Toast:Close(f) end })
 	f.close:SetPoint("TOPRIGHT", f, "TOPRIGHT", -4, -4)
+	f.mute = Widgets.IconButton(f, { icon = "notifications_off", dense = true, ink = "toast-text", tooltip = L["NOTICE_MUTE"],
+		onClick = function() if f.item then ns.Notify:Mute(f.item) end end })
+	f.mute:SetPoint("RIGHT", f.close, "LEFT", 0, 0)
+	f.mute:Hide()
 
 	-- the button of a notice that has an action (the rare sightings' Share), and View for what has a page
 	f.action = Widgets.Button(f, { text = "", style = "notice", height = Widgets.HEIGHT.small,
@@ -303,6 +310,8 @@ local function show(item)
 	f.title:SetText(def and L[def.label] or L["ADDON_TITLE"])
 	if item.sample then
 		f.text:SetText(L["NOTICE_TOAST_SAMPLE"])
+	elseif item.hint then
+		f.text:SetText(L[item.hint])
 	elseif item.more then
 		f.text:SetText(L["NOTICE_TOAST_MORE"]:format(item.more))
 	else
@@ -310,12 +319,17 @@ local function show(item)
 	end
 	setIcon(f, Toast.ICONS[item.module] or Toast.FALLBACK_ICON)
 
-	local plain = not (item.more or item.sample)
+	local plain = not (item.more or item.sample or item.hint)
+	local mutable = plain and ns.Notify:CanMute(item)
+	f.mute:SetShown(mutable)
+	f.title:SetWidth(Toast.WIDTH - (Toast.PAD * 2 + Toast.BADGE) - (mutable and 72 or 40))
 	local action = plain and ns.Notify:Action(item) or nil
 	local opens = item.more ~= nil or (plain and (item.view ~= nil or (def ~= nil and def.open ~= nil)))
 	f.action:SetShown(action ~= nil)
 	if action then f.action:SetLabel(L[action.label]) end
 	f.view:SetShown(opens)
+	local k = plain and def and def.byKind[item.kind]
+	f.view:SetLabel(L[k and k.viewLabel and k.viewLabel() or "NOTICE_TOAST_VIEW"])
 	f.view:ClearAllPoints()
 	if action then
 		f.view:SetPoint("RIGHT", f.action, "LEFT", -4, 0)
@@ -354,7 +368,7 @@ local function drop(box)
 	-- a box hidden under the mouse may get no OnLeave: the next one starts with no state layer
 	box.hot, box.pressed = false, false
 	Widgets.SetState(box.over, nil)
-	for _, button in ipairs({ box.close, box.action, box.view }) do
+	for _, button in ipairs({ box.close, box.mute, box.action, box.view }) do
 		button.hot, button.pressed = false, false
 		Widgets.SetState(button.over, nil)
 	end
@@ -389,7 +403,7 @@ end
 -- What a click on a box opens.
 function Toast:Open(box)
 	local item = box and box.item or (not box and self.current)
-	if not item or item.sample then return false end
+	if not item or item.sample or item.hint then return false end
 	if not item.more then return ns.Notify:Open(item) end
 	if ns.ActionsView and ns.Shell and ns.Shell:OpenView("actions") then return ns.ActionsView:ShowPage("notices") end
 	return false
@@ -399,13 +413,34 @@ end
 function Toast:Act(box)
 	box = box or self.shown[1]
 	local item = box and box.item
-	if not item or item.more or item.sample then return false end
+	if not item or item.more or item.sample or item.hint then return false end
 	local ok = ns.Notify:RunAction(item)
 	self:Close(box)
 	return ok
 end
 
 function Toast:Resume() fill() end
+
+function Toast:Muted(entry, key)
+	local function same(item) return item.module == entry.module and item.kind == entry.kind end
+	for i = #self.queue, 1, -1 do
+		if same(self.queue[i]) then remove(self.queue, i) end
+	end
+	for i = #self.shown, 1, -1 do
+		local box = self.shown[i]
+		if same(box.item) then
+			remove(self.shown, i)
+			drop(box)
+		end
+	end
+	-- the answer to the click comes first, also while the notices are held
+	local hint = { hint = key, module = entry.module }
+	if #self.shown < Toast.VISIBLE then show(hint) else table.insert(self.queue, 1, hint) end
+	self.current = self.shown[1] and self.shown[1].item or nil
+	self.frame = self.shown[1] or self.frame
+	fill()
+	layout()
+end
 
 function Toast:Close(box)
 	box = box or self.shown[1]

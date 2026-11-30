@@ -605,8 +605,11 @@ describe("the notice of a new listing", function()
 		local found
 		for _, def in ipairs(A().SettingsModel.NoticeModules()) do if def.id == "groups" then found = def end end
 		notNil(found)
-		eq(#found.kinds, 4)
-		eq(found.kinds[4].id, "game")
+		local shownKinds = {}
+		for _, k in ipairs(found.kinds) do
+			if A().SettingsModel.KindShown(k) then shownKinds[#shownKinds + 1] = k.id end
+		end
+		deepEq(shownKinds, { "applicant", "answer", "match", "game" }, "M18.5's two wait for the switch `groupfinder`")
 		truthy(Shell():OpenView("settings"))
 		eq(#Mock.errors, 0)
 	end)
@@ -1458,6 +1461,268 @@ describe("your group and its requests", function()
 		View().side = "find"
 		View():Redraw()
 		eq(f.sides.buttons[2].label:GetText(), "My group (1)")
+		eq(#Mock.errors, 0)
+	end)
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- M18.5: the notices (SPEC-22 §8). The window stays closed: nothing may depend on it.
+---------------------------------------------------------------------------------------------------------------------
+local function noisy(Mk) on(Mk) Mk.features = { groups = true, groupfinder = true, actions = true } end
+
+local function T() return AzerothAccord.Toast end
+
+local function notices(kind)
+	local out = {}
+	for _, e in ipairs(N():Entries()) do if e.kind == kind then out[#out + 1] = e end end
+	return out
+end
+
+local function past() Mock.Advance(400) end   -- the window of the login groups the notices (NTF-05)
+
+local function boxes()
+	local out = {}
+	for i, box in ipairs(T().shown) do out[i] = box.text:GetText() end
+	return out
+end
+
+local function listedByMe()
+	Mock.guild.members[2].level, Mock.guild.members[3].level = 20, 20   -- Ann and Boss inside the levels of the Deadmines
+	Mock.Fire("GUILD_ROSTER_UPDATE")
+	Mock.Advance(1)
+	local rec = G():Post({ kind = "dungeon", act = DEADMINES, role = "t" })
+	truthy(rec)
+	return rec.id
+end
+
+local function requests(sender, id, role, message)
+	hear({ t = "GAPP", g = id, k = "apply", r = role or "d", c = message, l = 20, a = 1 }, sender)
+end
+
+-- The player asks to join Ann's listing; returns it.
+local function asked()
+	local rec = finderListing(ANN, "Ann")
+	truthy(G():Apply(rec.id, "d", "hi"))
+	return rec
+end
+
+describe("the leader's notice of a request (M18.5)", function()
+	before_boot(noisy)
+
+	it("says who, the role and the message, with Open, and opens the requests, the window closed until then", function()
+		past()
+		local id = listedByMe()
+		requests("Bob", id, "d", "can stay two hours")
+		isNil(View().frame, "no window")
+		Mock.Advance(5)
+		local e = notices("applicant")[1]
+		eq(N().Text(e), 'Bob wants to join as damage: "can stay two hours"')
+		local box = T().frame
+		eq(box.text:GetText(), N().Text(e))
+		eq(box.view:GetLabel(), "Open")
+		truthy(box.mute:IsShown())
+		click(box.view)
+		eq(Shell().selected, "groups"); eq(View().side, "mine")
+		eq(#Mock.errors, 0)
+	end)
+
+	it("without a message it is the sentence alone", function()
+		past()
+		requests("Ann", listedByMe(), "h")
+		eq(N().Text(notices("applicant")[1]), "Ann wants to join as healer")
+	end)
+
+	it("is muted from the box: the waiting ones of the kind do not come out, the next ones are muted", function()
+		past()
+		local id = listedByMe()
+		requests("Bob", id, "d")
+		Mock.Advance(5)
+		requests("Ann", id, "h")   -- still waiting for its burst
+		click(T().frame.mute)
+		eq(A().SettingsModel.GetKind("groups", "applicant"), false)
+		deepEq(boxes(), { "Group notices of this kind are off. Settings can turn them on again." })
+		local hint = T().frame
+		falsy(hint.mute:IsShown()); falsy(hint.view:IsShown())
+		Mock.Advance(T().SECONDS + 5)
+		eq(#T().shown, 0, "Ann's did not come out")
+		requests("Boss", id, "d")
+		Mock.Advance(5)
+		eq(#T().shown, 0)
+		truthy(notices("applicant")[1].muted, "it stays in the history as muted")
+		eq(#notices("applicant"), 3)
+		eq(#Mock.errors, 0)
+	end)
+
+	it("is muted from its row of the Notices page too, and comes back from Settings", function()
+		past()
+		local id = listedByMe()
+		requests("Bob", id, "d")
+		Mock.Advance(5)
+		truthy(Shell():OpenView("actions"))
+		truthy(A().ActionsView:ShowPage("notices"))
+		local f = A().ActionsView.frame.holders.notices
+		local row = f.table:VisibleRows()[1]
+		truthy(row.mute:IsShown())
+		click(row.mute)
+		eq(A().SettingsModel.GetKind("groups", "applicant"), false)
+		falsy(f.table:VisibleRows()[1].mute:IsShown())
+		truthy(A().SettingsModel.SetKind("groups", "applicant", true))
+		truthy(N():CanMute(notices("applicant")[1]))
+		eq(#Mock.errors, 0)
+	end)
+
+	it("has a switch in Settings for every kind, the proposal and the lead included", function()
+		Mock.Slash("/accord settings")
+		local kinds = A().SettingsView.frame.noticeKinds
+		for _, k in ipairs({ "applicant", "answer", "match", "game", "proposal", "leader" }) do
+			notNil(kinds and kinds["groups." .. k], k)
+		end
+	end)
+end)
+
+describe("the candidate's notice of the answer (M18.5)", function()
+	before_boot(noisy)
+
+	local function answered(msg)
+		past()
+		local rec = asked()
+		msg.t, msg.g = "GAPP", rec.id
+		hear(msg, "Ann")
+		local e = notices("answer")[1]
+		return e and N().Text(e)
+	end
+
+	it("carries the leader's message when accepted", function()
+		truthy(A().SettingsModel.SetKind("groups", "match", false))   -- the listing itself is not what is looked at
+		eq(answered({ k = "accept", m = "meet at the gate" }),
+			'Ann accepted you: "meet at the gate". Watch for the invitation.')
+		isNil(View().frame, "no window")
+		Mock.Advance(5)
+		eq(#T().shown, 1)
+		truthy(T().frame.mute:IsShown())
+	end)
+
+	it("carries it when declined", function()
+		eq(answered({ k = "decline", m = "we need |cff00ff00 more" }), 'Ann declined: "we need cff00ff00 more"')
+	end)
+
+	it("says the sentence of M9 without a message", function()
+		eq(answered({ k = "accept" }), "Ann accepted you: watch for the invitation")
+	end)
+
+	it("says why the leader's client declined", function()
+		eq(answered({ k = "decline", w = "level" }), "Ann's group: your level is outside the group's range.")
+	end)
+
+	it("says that no slot is left for the role, and nothing for a listing that filled", function()
+		eq(answered({ k = "full", w = "role" }), "Ann's group: no free slot for your role any more.")
+		local other = asked()
+		hear({ t = "GAPP", g = other.id, k = "full" }, "Ann")
+		eq(#notices("answer"), 1)
+	end)
+end)
+
+describe("New group for you (M18.5)", function()
+	before_boot(noisy)
+
+	local function again(rec, change)
+		local copy = {}
+		for k, v in pairs(rec) do copy[k] = v end
+		for k, v in pairs(change) do copy[k] = v end
+		copy.rev, copy.time = rec.rev + 1, rec.time + 1
+		eq(S():Receive("groups", { copy }, "Ann", "GUILD"), 1)
+		return copy
+	end
+
+	it("comes for a new group with a slot for the level and the roles, and never for a change", function()
+		past()
+		local rec = finderListing(ANN, "Ann")
+		eq(#notices("match"), 1)
+		eq(N().Text(notices("match")[1]), "New group for you: The Deadmines (Ann)")
+		past()
+		N():MarkAllRead()
+		again(rec, { note = "now with a note", need = { d = 2 }, have = 3 })
+		Mock.Advance(5)
+		eq(#notices("match"), 1)
+	end)
+
+	it("stays quiet about a group that only fits after a change", function()
+		past()
+		local rec = finderListing(ANN, "Ann", { min = 30, max = 40 })
+		past()
+		again(rec, { min = 15, max = 25 })
+		eq(#notices("match"), 0)
+	end)
+
+	it("takes any role in Flex, and only the roles that are on among the class's", function()
+		past()
+		finderListing(ANN, "Ann", { fx = true, size = 10, need = { d = 1 } })
+		eq(#notices("match"), 1)
+		G():SetFilter({ kinds = {}, fits = true, roles = { h = true }, chosen = true })
+		past()
+		finderListing(ANN, "Ann", { need = { d = 2 } })
+		eq(#notices("match"), 1, "healer only: no slot")
+		G():SetFilter({ kinds = {}, fits = true, roles = {}, chosen = true })
+		past()
+		finderListing(ANN, "Ann", { need = { d = 2 } })
+		eq(#notices("match"), 2, "every toggle off: the class's roles")
+	end)
+
+	it("stops once muted", function()
+		past()
+		finderListing(ANN, "Ann")
+		Mock.Advance(5)
+		click(T().frame.mute)
+		past()
+		finderListing(ANN, "Ann")
+		Mock.Advance(5)
+		eq(#T().shown, 0)
+		truthy(notices("match")[1].muted)
+	end)
+end)
+
+describe("the proposal and the lost lead (M18.5)", function()
+	before_boot(noisy)
+
+	it("tells the leader what a member proposes", function()
+		past()
+		Mock.group.Set{ members = { { name = "Bob", guid = BOB, class = "MAGE", level = 20 } } }
+		hear({ t = "GPRO", k = "ask", f = { kind = "quest", act = "Hogger" }, r = "d" }, "Bob")
+		local e = notices("proposal")[1]
+		eq(N().Text(e), "Bob proposes to list your group: Hogger")
+		Mock.Advance(5)
+		click(T().frame.view)
+		eq(Shell().selected, "groups"); eq(View().side, "mine")
+		eq(#Mock.errors, 0)
+	end)
+
+	it("tells the old leader that the listing closed", function()
+		past()
+		listedByMe()
+		Mock.group.notLeader = true
+		Mock.group.Set{ members = { { name = "Bob", guid = BOB, class = "MAGE", level = 20, leader = true } } }
+		Mock.Fire("PARTY_LEADER_CHANGED")
+		Mock.Advance(1)
+		eq(N().Text(notices("leader")[1]), "You no longer lead the group: your listing is closed.")
+		Mock.group.notLeader = nil
+		eq(#Mock.errors, 0)
+	end)
+end)
+
+describe("the notices with the switch `groupfinder` off (M18.5)", function()
+	before_boot(both)
+
+	it("stay those of M9: no message, View, no mute button, no new switches", function()
+		past()
+		truthy((M().Submit(form())))
+		requests("Bob", M().Own().id, "d", "ready")
+		Mock.Advance(5)
+		eq(N().Text(notices("applicant")[1]), "Bob wants to join as damage")
+		eq(T().frame.view:GetLabel(), "View")
+		falsy(T().frame.mute:IsShown())
+		Mock.Slash("/accord settings")
+		isNil(A().SettingsView.frame.noticeKinds["groups.proposal"])
+		isNil(A().SettingsView.frame.noticeKinds["groups.leader"])
 		eq(#Mock.errors, 0)
 	end)
 end)

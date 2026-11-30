@@ -410,6 +410,14 @@ I tipi del modulo `groups` di `Notify` ([SPEC-13 §3.2](SPEC-13-action-center-no
   - in Settings, la sezione degli avvisi ha un interruttore per ogni tipo della tabella, come oggi.
   Un tipo spento resta nella cronologia come *muted* (NTF-01); `groups.match` spento non conta nel riepilogo all'accesso (`optIn`, come oggi).
 
+*In M18.5* (tutto dietro `groupfinder`; da spento gli avvisi sono quelli di M9):
+
+- **Testi**: `applicant` senza messaggio resta la frase di M9. `answer` senza messaggio e senza `w` pure; il motivo è *Ann's group: your level is outside the group's range.* (e simili per `role` e `wait`). Anche un `full` con `w = "role"` avvisa il candidato (*Ann's group: no free slot for your role any more.*); un `full` senza `w` (annuncio pieno o chiuso) no. Ogni risposta è un avviso suo (la chiave ha l'ora).
+- ***New group for you*** legge i posti come l'elenco (Flex: ogni ruolo). I chip dei tipi salvati e il limite di uno ogni 5 minuti valgono come in M9. Se i ruoli accesi sono solo ruoli che la classe non fa (scelti dal giocatore), non avvisa. Un *Edit* che cambia l'attività pubblica un annuncio nuovo (§3.8), che quindi può avvisare.
+- **Zittire**: il pulsante c'è per ogni tipo del modulo `groups`, sul toast e nella colonna *muted* della riga di *Notices* (icona `notifications_off`, nuova nell'atlante: serve riavviare il gioco). Gli avvisi dello stesso tipo ancora in attesa, anche trattenuti o raggruppati dopo l'accesso, diventano *muted* e i loro riquadri spariscono. In Settings gli interruttori di `proposal` e `leader` si vedono solo con `groupfinder` acceso.
+- **Finestra chiusa**: gli avvisi nascono in `Data/Groups.lua` e non dipendono dalla vista; *Open* e il clic aprono la finestra sulla metà destra.
+- Dopo l'accesso vale la finestra di NTF-05 ([SPEC-13 §3.5](SPEC-13-action-center-notices.md#35-contro-le-inondazioni)): nei primi minuti anche una richiesta esce raggruppata alla fine della finestra.
+
 ## 9. Che cosa permette il gioco su Forever
 
 | Che cosa | Dump di Forever 1.60.1 | Uso in M18 |
@@ -442,7 +450,7 @@ Nel budget di [SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-cond
 | M18.2 | `Tests/test_groups.lua`: dimensione da istanza e da scelta; i modelli e il calcolo di §3.3 (capo solo, gruppo con un ruolo in più, membri senza ruolo); Flex e la sua divisione per M9; `ValidRecord` con `lr`, `fx`, `ps` (e valori sbagliati); il limite di §3.6 e `NoteRoom`; `GAPP` con `m`, `w`, `a` e un client di M9 simulato che li ignora; i controlli di §4.3 e l'attesa del capo; `GPRO`; l'interruttore spento scrive record di M9; il simulatore del traffico |
 | M18.3 | `Tests/test_groups_view.lua`: la pagina divisa, la riga dei ruoli che filtra e imposta il ruolo, i chip, *Fits my level*, la riga di un gruppo fisso, di un 40 e di un Flex, *Request to join* spento con il motivo |
 | M18.4 | *Create group* per una spedizione, un'incursione da 40 e un Flex; *I lead* spento in un gruppo non guidato; il riepilogo e le richieste; *Accept* che invita solo nel clic (mock dell'hardware); *Decline* con il messaggio; un candidato senza `a` |
-| M18.5 | `Tests/test_notify.lua` e `Tests/test_groups.lua`: nessun avviso per un cambio; zittire dal toast; il messaggio nel testo dell'avviso; `groups.proposal`, `groups.leader` |
+| M18.5 | `Tests/test_groups_view.lua`: nessun avviso per un cambio; zittire dal toast e da *Notices*; il messaggio nel testo dell'avviso; `groups.proposal`, `groups.leader`; la finestra chiusa; l'interruttore spento |
 
 ## 12. Che cosa resta da verificare nel client
 

@@ -149,7 +149,8 @@ The look follows the Material 3 rules of [ui-style §9](../specs/ui-style.md#9-l
   - **"New group for you":** on by default (done early, owner 2026-11-28). It fires only when a new group fits the player's level and roles, never on a change.
   - Each notice can be muted from the notice itself and from Settings.
 - Done when:
-  - [ ] A change to an existing group sends no notice; muting stops the next ones; the answer's message shows in the player's notice.
+  - [x] A change to an existing group sends no notice; muting stops the next ones; the answer's message shows in the player's notice.
+  - Checked by the offline tests only; the real client waits for M18.6.
 
 ## M18.6 — In-game check, `v0.18.0` and `v1.0.0`
 - Branch: `step/m18-6-release`

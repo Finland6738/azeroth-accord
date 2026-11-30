@@ -19,6 +19,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- **M18.5: the group finder's notices** (SPEC-22 §8), behind the switch `groupfinder`, still **off**: nothing changes in the game yet.
+  - **A request** tells the leader who, the role and the message; the box's button **Open** shows the requests.
+  - **An answer** tells the player *accepted* or *declined* with the leader's message, or why the leader's client refused it by itself (level, role, wait, no free slot).
+  - **New group for you** counts the free places as the new finder does (any role in Flex) and the roles switched on at the top; only for a new group, never for a change.
+  - Two new notices: a member **proposes** to list your group, and your listing **closed because you lost the lead**.
+  - **Stop these notices**: a button on each box and on each row of the *Notices* page switches that kind off; the ones still waiting do not come out. Settings has a switch for every kind.
+  - The notices need no open Accord window. **The game must be restarted** after updating (the icon atlas changed). **Not checked in the real game**; the full test suite was not run.
 - **M18.4: Create group, and your group's requests** (SPEC-22 §7), behind the switch `groupfinder`, still **off**: nothing changes in the game yet.
   - **Create group** on one screen in the right half: activity (category, then instance with its levels, or your own words), your role, *I lead*, the automatic size (changeable to 5, 10, 20, 40 or **Flex**) with the roles it will look for, the levels, an optional playstyle and note, and the private listing in the game's Group Finder. A button that is off says why. A low window moves the form block by block.
   - **Your listed group** shrinks to a summary (activity, players, places by role, *Edit*, *Delist*) and the **join requests** take the rest, the newest first, with role, level, class and message.

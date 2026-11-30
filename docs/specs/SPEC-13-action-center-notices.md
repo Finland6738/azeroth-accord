@@ -137,6 +137,7 @@ Un modulo pubblica con `Notify:Post(module, kind, n)`, `n = { key, level, text, 
 | `groups.answer` (M9.7) | `alert` | candidato: accettato o rifiutato | chat, toast | `notify.groups.off.answer` |
 | `groups.match` (M9.7) | `normal` | chiunque: un annuncio nuovo che va bene per lui (§6.10) | chat, toast | `notify.groups.off.match` |
 | `groups.game` (M9.8) | `alert` | capo: c'è da togliere l'annuncio nel gioco (§7.2) | chat, toast | nessuno |
+| `groups.proposal`, `.leader` (M18.5, interruttore `groupfinder`) | `alert`, `normal` | il capo: una proposta; l'annuncio chiuso perché non guida più ([SPEC-22 §8](SPEC-22-group-finder.md#8-gli-avvisi)) | chat, toast | `notify.groups.off.<tipo>` |
 | `rally.called` (M10.9, interruttore `season`) | `alert` | tutti tranne chi chiama: un raduno nuovo ([SPEC-14 §9](SPEC-14-calendar-raids-season.md#9-raduni-pvp-e-nel-mondo-m109)) | chat | `notify.rally.off.called` |
 | `orders.new`, `.state`, `.delivered` (M13.2) | `normal` | gli ordini di crafting ([SPEC-17 §3.7](SPEC-17-guild-economy.md#37-centro-azioni-e-avvisi)) | chat, toast | `notify.orders.off.<tipo>` |
 | `board.want`, `.confirm`, `.expired` | `normal` | la bacheca compro/vendo ([SPEC-17 §6.4](SPEC-17-guild-economy.md#64-gli-avvisi-della-bacheca)) | chat, toast | `notify.board.off.<tipo>` |
@@ -171,6 +172,7 @@ Da M15.4 il modulo `bingo` (interruttore `community`) ha i tipi `done` (un compa
 
 - **Chat**: una riga nel riquadro di chat predefinito, preceduta da `Accord:` nel colore dell'addon. Gli avvisi che arrivano entro 3 s escono insieme: al massimo **3 righe** più `and N more — /accord inbox` (le costanti `NOTICE_WAIT` e `MAX_LINES` di `BankInbox` passano a `Notify`).
 - **Toast**: riquadri dell'addon (`UI/Toast.lua`, aspetto in [ui-style §9.12](ui-style.md#912-avvisi-sullo-schermo-proprietario-2026-11-29); proprietario, 2026-11-29, prima erano in alto al centro e uno alla volta): **in basso a sinistra** sopra la chat, o dove il giocatore li ha trascinati (`account.settings.toastPos`, *Reset position* in Settings); al massimo **3** in pila senza sovrapporsi, 6 s ciascuno, con il tempo fermo sotto il mouse; l'icona del modulo, il suo nome, il testo, *View*, il pulsante del tipo con un'azione e la croce; il clic apre la vista, il clic destro o la croce lo chiudono; in coda al massimo 3, oltre si riassumono in `N more notices`. Il rilascio dopo la quiete dà sempre un solo toast (QUI-03). **Mai** le cornici o i sistemi di avviso del gioco (`AlertFrame`, `RaidNotice_AddMessage`): niente taint.
+- **Zittire dall'avviso** (M18.5): un modulo che lo offre (`mute = { on, done }`, oggi `groups` con `groupfinder` acceso) ha sul toast e sulla riga di *Notices* un pulsante (`notifications_off`, *Stop these notices*) che spegne il tipo; un tipo può dare un altro testo al pulsante che apre (`viewLabel`).
 - **Suono**: `Compat.Sound.Play(kind)` con un solo suono del gioco per livello (`PlaySound` con un id di `SOUNDKIT`, in `Compat` **[verificare]** quali id esistono su Forever), al massimo uno ogni 10 s.
 
 ### 3.5 Contro le inondazioni

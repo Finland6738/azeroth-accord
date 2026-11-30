@@ -322,12 +322,21 @@ local function buildNotices(f, self)
 			row.mark = Widgets.Icon(row, "notifications", View.MARK_SIZE, "text-3")   -- the module's picture
 			row.mark:SetPoint("LEFT", row, "LEFT", 6, 0)
 			Widgets.Tooltip.Attach(row, function(r) return r.data and noticeTip(r.data) or nil end, "LEFT")
+			-- switches the kind of this notice off, where its module offers it (Notify:CanMute)
+			row.mute = Widgets.IconButton(row, { icon = "notifications_off", dense = true, tooltip = L["NOTICE_MUTE"],
+				onClick = function()
+					if row.data and ns.Notify:Mute(row.data) then self:Redraw() end
+				end })
+			row.mute:Hide()
 		end,
 		rowUpdate = function(row, e)
 			-- unread: the filled picture in the accent (the text says it too, in its colour); read: outlined and dim
 			ns.Assets.SetIcon(row.mark, View.ModuleIcon(e.module), not e.read)
 			Theme.Tint(row.mark, e.read and "text-3" or "accent")
 			row.mark:Show()
+			row.mute:ClearAllPoints()
+			row.mute:SetPoint("LEFT", row.cells.muted, "LEFT", 0, 0)
+			row.mute:SetShown(ns.Notify:CanMute(e))
 		end })
 	f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -View.FILTER_HEIGHT)
 	f.table:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)

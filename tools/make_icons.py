@@ -85,6 +85,8 @@ GLYPHS = [
     "group_eye", "group_remove", "person_cancel",
     # the feedback button of the window and of the panel (owner, 2026-11-30)
     "bug_report",
+    # the button of a notice that switches its kind off (SPEC-22 section 8)
+    "notifications_off",
 ]
 # Also drawn filled (ui-style section 9.10: the chosen view, the switch that is on, the chosen filter): the rail's
 # destinations, the icons of the view tabs, the heart, the dot, the three roles and the icons of the Groups pages

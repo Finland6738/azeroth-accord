@@ -298,7 +298,9 @@ function Groups.LevelFits(rec, level)
 end
 
 -- A listing the notice `groups.match` is about: open, of another account, of a kind of the saved filters, for the
--- player's level, and needing a role the player can take (the saved roles of the filters, among the class's).
+-- player's level, and needing a role the player can take (the saved roles of the filters, among the class's). M18: a
+-- free slot (any role in Flex); with every toggle off, or none chosen yet that the class has, the class's roles count; a
+-- player who chose only roles the class cannot take hears of nothing (SPEC-22 §8).
 function Groups:IsMatch(rec)
 	if not rec or self:Status(rec) ~= "open" or store():SameAccount(ownGUID(), rec.author) then return false end
 	local f = self:Filter()
@@ -308,8 +310,14 @@ function Groups:IsMatch(rec)
 	for _, r in ipairs(Groups.ClassRoles()) do
 		if f.roles[r] then chosen = true end
 	end
+	local finder = Groups.FinderOn()
+	if finder and f.chosen and next(f.roles) ~= nil then chosen = true end
 	for _, r in ipairs(Groups.ClassRoles()) do
-		if (not chosen or f.roles[r]) and (rec.need[r] or 0) > 0 then return true end
+		if (not chosen or f.roles[r]) then
+			if finder then
+				if Groups.HasSlot(rec, r) then return true end
+			elseif (rec.need[r] or 0) > 0 then return true end
+		end
 	end
 	return false
 end
@@ -1148,7 +1156,7 @@ function Groups:OnGroupRoster()
 	for id, rec in pairs(store():Records("groups")) do
 		if type(rec) == "table" and rec.author == me and rec.status == "open" then
 			if not leads then
-				self:Close(id, "leader")
+				if self:Close(id, "leader") then self:NoticeLeader(id) end
 			elseif size >= rec.size then
 				markFull(id, current(id) or fieldsOf(rec))
 			elseif finder and ROLE[rec.lr] then
@@ -1401,6 +1409,7 @@ function Groups:OnPropose(msg, sender, dist)
 	end
 	g.proposal = { from = member.name, guid = member.guid, at = serverTime(), f = f, r = msg.r }
 	emit("PROPOSAL_CHANGED")
+	Groups:NoticeProposal()
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -1546,19 +1555,59 @@ function Groups:NoticeApplicant(id, name)
 	local apps = appsOf(id)
 	local a = apps and apps[name]
 	if not (N and a) then return end
-	N:Post("groups", "applicant", { key = "applicant#" .. id .. "#" .. name .. "#" .. a.at, text = Groups.ApplicantKey(a.r),
-		args = { Groups.ShortName(a.guid, name) }, view = "groups", page = "mine", char = ownGUID(), still = function()
+	-- M18 (SPEC-22 §8): the message of the request goes with the notice (cleaned when it was received)
+	local text, args = Groups.ApplicantKey(a.r), { Groups.ShortName(a.guid, name) }
+	if Groups.FinderOn() and a.c then text, args[2] = text .. "_MSG", a.c end
+	N:Post("groups", "applicant", { key = "applicant#" .. id .. "#" .. name .. "#" .. a.at, text = text,
+		args = args, view = "groups", page = "mine", char = ownGUID(), still = function()
 			local held = appsOf(id)
 			return held ~= nil and held[name] ~= nil
 		end })
 end
 
+-- The text of an automatic answer of the leader's client, by its `w` (SPEC-22 §4.3): state and w.
+local WHY_TEXT = { declined = { level = "GRP_NOTICE_WHY_LEVEL", role = "GRP_NOTICE_WHY_ROLE", wait = "GRP_NOTICE_WHY_WAIT" },
+	closed = { role = "GRP_NOTICE_WHY_SLOT" } }
+
+-- The candidate's notice of an answer: accepted or declined. M18 (SPEC-22 §8): with the leader's message, or the reason
+-- of an automatic answer, also a `full` that says there is no slot for the role any more.
 function Groups:NoticeAnswer(id, m)
 	local N = centre()
-	if not N or (m.state ~= "accepted" and m.state ~= "declined") then return end
-	N:Post("groups", "answer", { key = "answer#" .. id .. "#" .. m.state, view = "groups", page = "list", char = ownGUID(),
-		text = m.state == "accepted" and "GRP_NOTICE_ACCEPTED" or "GRP_NOTICE_DECLINED",
-		args = { Groups.ShortName(m.author, m.leader) } })
+	if not N then return end
+	local finder = Groups.FinderOn()
+	local why = finder and m.why and WHY_TEXT[m.state] and WHY_TEXT[m.state][m.why] or nil
+	if m.state ~= "accepted" and m.state ~= "declined" and not why then return end
+	local key, args = "answer#" .. id .. "#" .. m.state, { Groups.ShortName(m.author, m.leader) }
+	local text = m.state == "accepted" and "GRP_NOTICE_ACCEPTED" or "GRP_NOTICE_DECLINED"
+	if why then
+		text = why
+	elseif finder and m.msg then
+		text, args[2] = text .. "_MSG", m.msg
+	end
+	if finder then key = key .. "#" .. m.at end   -- a later answer to the same listing is a notice of its own
+	N:Post("groups", "answer", { key = key, view = "groups", page = "list", char = ownGUID(), text = text, args = args })
+end
+
+-- SPEC-22 §8, M18: the leader of the game's group hears what a member proposes to list (§5).
+function Groups:NoticeProposal()
+	local N = centre()
+	local p = N and self:Proposal()
+	if not p or p.sent then return end
+	local guid = p.guid
+	N:Post("groups", "proposal", { key = "proposal#" .. guid .. "#" .. p.at, text = "GRP_NOTICE_PROPOSAL",
+		args = { Groups.ShortName(guid, p.from), Groups.ActivityName(p.f) }, view = "groups", page = "mine", char = ownGUID(),
+		still = function()
+			local held = Groups:Proposal()
+			return held ~= nil and not held.sent and held.guid == guid
+		end })
+end
+
+-- SPEC-22 §3.8 and §8, M18: the game gave the lead to another, so the own listing `id` closed.
+function Groups:NoticeLeader(id)
+	local N = centre()
+	if not (N and Groups.FinderOn()) then return end
+	N:Post("groups", "leader", { key = "leader#" .. id, text = "GRP_NOTICE_LEADER", view = "groups", page = "mine",
+		char = ownGUID() })
 end
 
 -- The listings already looked at for `groups.match`, per guild. The first look only remembers (NTF-04).
@@ -1597,7 +1646,8 @@ function Groups:NoticeMatch(id)
 	local t = compat().Now()
 	if state.matchedAt and t - state.matchedAt < Groups.MATCH_EVERY then return end
 	state.matchedAt = t
-	ns.Notify:Post("groups", "match", { key = "match#" .. id, text = "GRP_NOTICE_MATCH", view = "groups", page = "list",
+	ns.Notify:Post("groups", "match", { key = "match#" .. id, view = "groups", page = "list",
+		text = Groups.FinderOn() and "GRP_NOTICE_NEW_FOR_YOU" or "GRP_NOTICE_MATCH",
 		args = { Groups.ActivityName(rec), Groups.ShortName(rec.author) }, char = ownGUID(), still = function()
 			local held = Groups:Get(id)
 			return held ~= nil and Groups:IsOpen(held)
@@ -1634,13 +1684,21 @@ end
 
 if ns.Notify then
 	ns.Notify:Register("groups", { label = "ACT_PROVIDER_GROUPS", order = 20, feature = "groups", open = openNotice,
-		check = function() Groups:NoticeCheck() end, kinds = {
-			{ id = "applicant", level = "alert", off = "SET_NOTICE_GROUPS_APPLICANT", group = "GRP_NOTICE_APPLICANT_MANY" },
+		check = function() Groups:NoticeCheck() end,
+		-- M18: every notice carries the button that switches its kind off (SPEC-22 §8)
+		mute = { on = function() return Groups.FinderOn() end, done = "GRP_NOTICE_MUTED_NOW" }, kinds = {
+			{ id = "applicant", level = "alert", off = "SET_NOTICE_GROUPS_APPLICANT", group = "GRP_NOTICE_APPLICANT_MANY",
+				-- the toast's button that opens the requests is *Open* with the finder on
+				viewLabel = function() return Groups.FinderOn() and "GRP_NOTICE_OPEN" or nil end },
 			{ id = "answer", level = "alert", off = "SET_NOTICE_GROUPS_ANSWER", group = "GRP_NOTICE_ANSWER_MANY" },
 			-- optIn: switched off by the player, its muted entries do not count in the login digest
 			{ id = "match", level = "normal", off = "SET_NOTICE_GROUPS_MATCH", group = "GRP_NOTICE_MATCH_MANY", optIn = true },
 			-- M9.8 (Data/GameFinder.lua): the game's listing is public, or outlived the guild listing; Remove is one click away
 			{ id = "game", level = "alert", off = "SET_NOTICE_GROUPS_GAME", group = "GRP_NOTICE_GAME_MANY" },
+			{ id = "proposal", level = "alert", off = "SET_NOTICE_GROUPS_PROPOSAL", group = "GRP_NOTICE_PROPOSAL_MANY",
+				feature = "groupfinder" },
+			{ id = "leader", level = "normal", off = "SET_NOTICE_GROUPS_LEADER", group = "GRP_NOTICE_LEADER_MANY",
+				feature = "groupfinder" },
 		} })
 end
 
