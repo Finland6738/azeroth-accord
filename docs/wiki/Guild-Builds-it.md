@@ -21,7 +21,7 @@ Se il tuo gioco non dà gli alberi di una classe, la scheda lo dice, mostra comu
 ### Per gli ufficiali
 
 - **Nuova build**: scegli classe, spec e contesto, scrivi un titolo (fino a 40 byte) e una nota (fino a 300 byte, 6 righe) e incolla un codice, oppure clicca **Usa i miei talenti** per prendere i tuoi (in sola lettura). Gli alberi seguono ciò che incolli. Se il codice rompe una regola del gioco (punti insufficienti nelle righe sopra, o talento precedente mancante) la finestra dice quale talento e chiede **Salva lo stesso**.
-- **Modifica** e **Togli** sono sulla scheda di una build. La classe e il contesto di una build non cambiano. *Togli* chiede di cliccare **Conferma**; *Annulla* fa lo stesso se hai cambiato qualcosa. Se un altro ufficiale ha salvato la build mentre la modificavi, ti viene detto e chiesto prima di salvare sopra.
+- **Modifica** e **Rimuovi** sono sulla scheda di una build. La classe e il contesto di una build non cambiano. *Rimuovi* chiede di cliccare **Conferma**; *Annulla* fa lo stesso se hai cambiato qualcosa. Se un altro ufficiale ha salvato la build mentre la modificavi, ti viene detto e chiesto prima di salvare sopra.
 
 Un avviso dice quando c'è una nuova build per la tua classe; il suo interruttore è in [[Impostazioni|Settings-it]].
 
@@ -52,4 +52,4 @@ Per una segnalazione sugli alberi, scrivi `/accord debug talents`: mostra gli al
 
 ## Spegnerle
 
-Dalla `v0.15.0` le build per te sono sempre accese; solo gli ufficiali possono spegnerle, per tutta la gilda, in **Impostazioni**, pagina **Comunità**.
+Dalla `v0.15.0` le build per te sono sempre accese; solo gli ufficiali possono spegnerle, per tutta la gilda, in **Impostazioni**, pagina **Community**.

@@ -68,7 +68,7 @@ I filtri in alto mostrano **Tutto** o un solo tipo: *Gruppi*, *Banca*, *Creazion
 
 La seconda pagina del Centro azioni, **Avvisi**, è la cronologia di ciò che l'addon ti ha detto, dal più recente. Il nome della pagina mostra quanti non ne hai **letti**: *Avvisi (3)*.
 
-- Un avviso è letto quando ci fai **clic** (si apre anche la vista a cui si riferisce) o con **Segna tutti come letti**. Nessuno si segna letto da solo.
+- Un avviso è letto quando ci fai **clic** (si apre anche la vista a cui si riferisce) o con **Segna tutto come letto**. Nessuno si segna letto da solo.
 - I filtri mostrano **Tutto** o solo i **Non letti**. **Svuota** cancella la cronologia: clic, poi di nuovo clic entro 8 secondi.
 - La cronologia tiene al massimo 200 avvisi e 30 giorni, sul tuo computer, una per gilda. Mostra gli avvisi di questo personaggio e quelli per tutto il tuo account.
 - *muto* segna un avviso che hai spento: non è comparso in chat né sullo schermo, ma resta qui.
@@ -135,7 +135,7 @@ Un addon non può collegarsi a internet, quindi Accord capisce dalla gilda che e
 Un avviso **aspetta** invece di comparire in chat, sullo schermo o con un suono:
 
 - mentre sei **in combattimento**, sempre;
-- mentre sei in una **spedizione, incursione, campo di battaglia, arena o scenario**: l'interruttore *Anche in spedizioni, incursioni e campi di battaglia*, acceso di predefinito, che vale anche con le ore di quiete spente;
+- mentre sei in una **spedizione, raid, campo di battaglia, arena o scenario**: l'interruttore *Anche in spedizioni, raid e campi di battaglia*, acceso di predefinito, che vale anche con le ore di quiete spente;
 - nelle tue **ore di quiete**: l'interruttore *Ore di quiete*, **spento di predefinito**, con *Dalle* e *Alle* (23:00 e 8:00 se non li cambi), secondo l'ora del tuo computer. *Dalle* 23:00 *Alle* 8:00 vuol dire dalle 23:00 alle 7:59.
 
 Si impostano nelle [[Impostazioni|Settings-it]], card **Notifiche**. La cronologia della pagina **Avvisi** ha subito ogni avviso, anche mentre aspetta.

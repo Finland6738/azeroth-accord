@@ -48,7 +48,7 @@ Gli ufficiali vedono anche:
 
 - **Iscritti non assegnati**: chi si è iscritto o ha detto forse nel calendario del gioco, e le iscrizioni abbinate di un [[evento di Raid-Helper|Raid-Helper-it]]. Un *Rifiuta* dato nel gioco vale più di Discord.
 - **MS2 per un ruolo scoperto**: quando il raid è sotto l'obiettivo in un ruolo, i giocatori che hanno dichiarato quel ruolo come MS2.
-- una riga per **scegliere un giocatore** e premere **Nel raid**, **In panchina** o **Togli**. Scegli la riga che dice *come ... (MS2)* per metterlo con la sua MS2. Un giocatore conta una volta sola, con qualunque personaggio: mettere un altro suo personaggio sostituisce il primo. Chi poi cambia risposta è segnato *non più iscritto*.
+- una riga per **scegliere un giocatore** e premere **Nel raid**, **In panchina** o **Rimuovi**. Scegli la riga che dice *come ... (MS2)* per metterlo con la sua MS2. Un giocatore conta una volta sola, con qualunque personaggio: mettere un altro suo personaggio sostituisce il primo. Chi poi cambia risposta è segnato *non più iscritto*.
 
 Un evento che è solo su Discord non ha composizione: prima portalo nel calendario del gioco.
 

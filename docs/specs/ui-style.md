@@ -671,6 +671,9 @@ Non provato nel client vero.
 - **Bersagli** (2026-11-30): il segno di un gruppo nel Roster per account è un'icona (`chevron_right`, aperto
   `expand_more`) in un'area di 32 × 32 (era il carattere "+"/"−" largo 18); la maniglia di ridimensionamento risponde su
   24 × 24 con il segno di 14; le scelte di un sondaggio sono alte 32 (erano 22) e il dettaglio cresce con loro.
+- **Parole dell'interfaccia in italiano** (proprietario, 2026-11-30): *inserzione* nel Mercato e *annuncio* in Home;
+  *Primati* (Legacy), *Registro roster* (Timeline degli ufficiali), *Storico MOTD*; *Community*, *Rimuovi*, *Healer*,
+  *Raid*, *Segna tutto come letto*.
 - **Contrasto** (proprietario, 2026-11-30; cambia i valori ereditati da FDCP, §4): il token nuovo `outline` per il
   bordo dei controlli (Nebula `#6D637D`, Aurora `#748493`, Accord `#65867F`: almeno 3:1 su `bg` e `surface-1…3`;
   prima 1,3–1,5:1), e in Aurora `ok` `#176A46` e `warn` `#835300` (le etichette di stato erano a 3,8:1 e 4,0:1, ora

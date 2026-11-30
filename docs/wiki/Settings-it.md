@@ -64,7 +64,7 @@ Dalla `v0.15.0` il **riquadro sullo schermo** è acceso di base per gli avvisi d
 
 Dalla `v0.14.0` ci sono interruttori anche per **Nuovi annunci** ([[Annunci|Announcements-it]]), **Sondaggi nuovi** e **Risultati dei sondaggi che hai votato** ([[Sondaggi|Polls-it]]) e **Motivi dei like** ([[Kudos|Kudos-it]]).
 
-Dalla `v0.15.0` la pagina **Comunità** delle Impostazioni dice che cosa manda ogni funzione della comunità e ha le poche cose che scegli tu: *Condividi e ricevi gli avvistamenti dei rari* (spento di base) e *Condividi i rari senza chiedere* ([[Avvistamenti dei rari|Rare-Sightings-it]]), e *Condividi il mio bingo con la gilda* (spento, [[Bingo e taglie|Bingo-and-Bounties-it]]). La [[storia della gilda|Guild-Legacy-it]], il bingo e le taglie, i [[quiz e il Secret Santa|Quiz-and-Secret-Santa-it]] e le [[build di gilda|Guild-Builds-it]] per te sono sempre accesi: solo gli ufficiali possono spegnere una funzione, per tutta la gilda, nella stessa pagina. Gli avvisi hanno gli interruttori **Chiedimi di condividere un raro che vedo**, **Rari visti dai compagni di gilda**, **Nuovi primati e voci della gilda**, **Compagni di gilda che fanno bingo**, **Nuove taglie**, **Taglie che hai vinto**, **Comincia un quiz**, **Si apre un Secret Santa**, **L'estrazione è fatta** e **Nuove build per la mia classe**.
+Dalla `v0.15.0` la pagina **Community** delle Impostazioni dice che cosa manda ogni funzione della comunità e ha le poche cose che scegli tu: *Condividi e ricevi gli avvistamenti dei rari* (spento di base) e *Condividi i rari senza chiedere* ([[Avvistamenti dei rari|Rare-Sightings-it]]), e *Condividi il mio bingo con la gilda* (spento, [[Bingo e taglie|Bingo-and-Bounties-it]]). La [[storia della gilda|Guild-Legacy-it]], il bingo e le taglie, i [[quiz e il Secret Santa|Quiz-and-Secret-Santa-it]] e le [[build di gilda|Guild-Builds-it]] per te sono sempre accesi: solo gli ufficiali possono spegnere una funzione, per tutta la gilda, nella stessa pagina. Gli avvisi hanno gli interruttori **Chiedimi di condividere un raro che vedo**, **Rari visti dai compagni di gilda**, **Nuovi primati e voci della gilda**, **Compagni di gilda che fanno bingo**, **Nuove taglie**, **Taglie che hai vinto**, **Comincia un quiz**, **Si apre un Secret Santa**, **L'estrazione è fatta** e **Nuove build per la mia classe**.
 
 ## Colonne del roster
 
@@ -106,14 +106,14 @@ Ogni card dice **chi lo riceve**, **quando parte** e **cosa contiene adesso**, c
 | Aste e offerte *(dalla `v0.15.0`)* | le tue [[aste e offerte|Professions-and-Recipes-it]]; a tutta la gilda |
 | Obiettivi di gilda *(dalla `v0.13.0`)* | solo ufficiali: gli [[obiettivi|Guild-Bank-it]] che hai scritto; li vede tutta la gilda |
 | Avvistamenti dei rari *(dalla `v0.15.0`)* | solo se li hai accesi: la creatura, il nome della zona e l'ora, ai compagni che l'hanno fatto anche loro, in whisper ([[Avvistamenti dei rari|Rare-Sightings-it]]) |
-| Storia della gilda *(dalla `v0.15.0`)* | i primati della gilda a cui hai partecipato, con il tuo nome, a tutta la gilda ([[Storia della gilda|Guild-Legacy-it]]) |
+| Primati di gilda *(dalla `v0.15.0`)* | i primati della gilda a cui hai partecipato, con il tuo nome, a tutta la gilda ([[Primati di gilda|Guild-Legacy-it]]) |
 | Bingo *(dalla `v0.15.0`)* | un bingo o la scheda piena, solo con la condivisione accesa, e le tue richieste sulle taglie, a tutta la gilda ([[Bingo e taglie|Bingo-and-Bounties-it]]) |
 | Taglie *(dalla `v0.15.0`)* | solo ufficiali: le schede, le taglie e i vincitori che hai scritto; li vede tutta la gilda |
 | Risposte ai quiz *(dalla `v0.15.0`)* | la tua risposta, solo all'ufficiale che conduce il quiz, in whisper ([[Quiz e Secret Santa|Quiz-and-Secret-Santa-it]]) |
 | Risultati dei quiz *(dalla `v0.15.0`)* | solo ufficiali: i risultati dei quiz che hai condotto; li vede tutta la gilda |
 | Secret Santa *(dalla `v0.15.0`)* | che ti sei iscritto e il tuo desiderio, a tutta la gilda; la tua chiave solo all'organizzatore, in whisper ([[Quiz e Secret Santa|Quiz-and-Secret-Santa-it]]) |
 | Build di gilda *(dalla `v0.15.0`)* | solo gli ufficiali: le [[build|Guild-Builds-it]] che hai scritto; le vede tutta la gilda |
-| Storico del MOTD *(dalla `v0.14.0`)* | i [[messaggi della gilda|MOTD-History-it]] che questo personaggio ha registrato; a tutta la gilda |
+| Storico MOTD *(dalla `v0.14.0`)* | i [[messaggi della gilda|MOTD-History-it]] che questo personaggio ha registrato; a tutta la gilda |
 | Voti dei sondaggi *(dalla `v0.14.0`)* | la tua scelta va a un ufficiale, che la pubblica senza il tuo nome ([[Sondaggi|Polls-it]]) |
 | Motivi dei like; Kudos ricevuti *(dalla `v0.14.0`)* | alla persona a cui metti il like, tramite un ufficiale; quelli ricevuti restano **solo su questo computer** ([[Kudos|Kudos-it]]) |
 | Annunci; Sondaggi *(dalla `v0.14.0`)* | per chi può pubblicare e per gli ufficiali: gli [[annunci|Announcements-it]] e i [[sondaggi|Polls-it]] che hai scritto; li vede tutta la gilda |
@@ -125,7 +125,7 @@ Gli altri tuoi personaggi non sono elencati come pubblicati da questo: ognuno pu
 
 La pagina mostra soltanto: qui non si spegne nulla, e ciò che l'addon condivide non ha interruttori altrove. Il tempo giocato insieme, l'elenco dei tuoi addon, quando giochi di solito e il diario delle missioni sono **sempre attivi**, come ricette, foto della banca, personaggi, BattleTag e Discord ([[Privacy e dati|Privacy-and-Data-it]]). Se in una versione precedente ne avevi spento uno, dopo l'aggiornamento è di nuovo attivo, e ciò che era stato ritirato riparte.
 
-Alcune cose partono ancora solo se le scegli **tu**: gli avvistamenti dei rari e i risultati del bingo (Impostazioni, **Comunità**) e l'offerta da mentore (la pagina **Mentori**).
+Alcune cose partono ancora solo se le scegli **tu**: gli avvistamenti dei rari e i risultati del bingo (Impostazioni, **Community**) e l'offerta da mentore (la pagina **Mentori**).
 
 ## Backup e ripristino
 

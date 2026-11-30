@@ -53,4 +53,4 @@ Aprile con l'icona **Community** e la scheda **Quiz** o **Secret Santa**, o con 
 
 ## Spegnerlo
 
-I quiz e il Secret Santa per te sono sempre accesi (a un Secret Santa partecipi solo premendo **Iscriviti**). Solo gli ufficiali possono spegnerli, per tutta la gilda, in **Impostazioni**, pagina **Comunità**.
+I quiz e il Secret Santa per te sono sempre accesi (a un Secret Santa partecipi solo premendo **Iscriviti**). Solo gli ufficiali possono spegnerli, per tutta la gilda, in **Impostazioni**, pagina **Community**.

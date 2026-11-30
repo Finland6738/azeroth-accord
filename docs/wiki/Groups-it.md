@@ -14,7 +14,7 @@ Ogni riga mostra il tipo, l'attività, i livelli, i ruoli ancora cercati (con le
 
 Filtri:
 
-- i chip del **tipo**: *Tutti*, oppure *Spedizione, Incursione, Missione, PvP*, anche più d'uno. I gruppi degli altri tipi (*Élite, Farming, Professioni, Aiuto, Altro*) si vedono con *Tutti*;
+- i chip del **tipo**: *Tutti*, oppure *Spedizione, Raid, Missione, PvP*, anche più d'uno. I gruppi degli altri tipi (*Élite, Farming, Professioni, Aiuto, Altro*) si vedono con *Tutti*;
 - **Ogni destinazione** o una di quelle in elenco;
 - **Adatti al mio livello** (persona con la spunta), acceso all'inizio;
 - i pulsanti **Tank**, **Healer** e **DPS** (scudo, borsa del medico, spade): scegline uno o più per vedere solo i gruppi che li cercano ancora. Ci sono tutti e tre, qualunque sia la tua classe;
@@ -34,7 +34,7 @@ La candidatura va **in sussurro solo al capo**: nessun altro sa che ti sei candi
 
 Nella pagina **Pubblica un gruppo** scegli:
 
-- il **tipo**; per una spedizione o un'incursione l'istanza (prima quelle per il tuo livello), per gli altri poche parole (una missione, una zona, un campo di battaglia...). Un gruppo di **Aiuto** dice solo la zona, già scritta con quella in cui sei;
+- il **tipo**; per una spedizione o un raid l'istanza (prima quelle per il tuo livello), per gli altri poche parole (una missione, una zona, un campo di battaglia...). Un gruppo di **Aiuto** dice solo la zona, già scritta con quella in cui sei;
 - i **livelli**, i **posti**, quanti sono **già nel gruppo** (vuoto: il gruppo attuale) e quanti **tank, healer e DPS** cerchi ancora, non più dei posti liberi;
 - una **nota** (80 caratteri) e un **ritrovo** in parole (40): l'addon non condivide mai la tua posizione;
 - per quanto il gruppo resta in elenco: 30 minuti, 1, **2** o 4 ore.
@@ -47,15 +47,15 @@ Un gruppo si chiude anche da solo quando non cerca più nessuno o il gruppo è p
 
 La pagina **Il mio gruppo** elenca chi si è candidato, con classe, livello, ruolo, commento e da quanto tempo; il numero delle candidature compare sulla scheda. **Accetta** invita il giocatore nel tuo gruppo e toglie uno dal ruolo che ha scelto; **Rifiuta** gli dice di no. L'addon non accetta mai nessuno da solo e non invita mai senza il tuo clic.
 
-- Può invitare solo il capo del gruppo o dell'incursione.
-- Con 5 giocatori in un gruppo e più posti nell'annuncio compare *Trasforma prima il gruppo in incursione*: l'addon non lo trasforma mai al posto tuo.
+- Può invitare solo il capo del gruppo o del raid.
+- Con 5 giocatori in un gruppo e più posti nell'annuncio compare *Trasforma prima il gruppo in raid*: l'addon non lo trasforma mai al posto tuo.
 
 ## Anche nel Group Finder del gioco
 
-Se il gioco permette di mettere un gruppo **in privato**, **Il mio gruppo** ha un pulsante **Anche nel cercagruppi del gioco** accanto a *Chiudi il gruppo*. Un tuo clic mette lo stesso gruppo per una spedizione o un'incursione nel Group Finder del gioco come **gruppo privato**: lì lo vede la tua gilda, e anche **i tuoi amici fuori dalla gilda** (lo dice il suggerimento del pulsante). L'addon:
+Se il gioco permette di mettere un gruppo **in privato**, **Il mio gruppo** ha un pulsante **Anche nel cercagruppi del gioco** accanto a *Chiudi il gruppo*. Un tuo clic mette lo stesso gruppo per una spedizione o un raid nel Group Finder del gioco come **gruppo privato**: lì lo vede la tua gilda, e anche **i tuoi amici fuori dalla gilda** (lo dice il suggerimento del pulsante). L'addon:
 
 - non mette mai un gruppo **in pubblico**, non scrive né titolo né commento e non mette niente senza il tuo clic;
-- offre il pulsante solo al capo (o a chi è da solo), fuori dal combattimento, per una spedizione o un'incursione che il Group Finder del gioco conosce;
+- offre il pulsante solo al capo (o a chi è da solo), fuori dal combattimento, per una spedizione o un raid che il Group Finder del gioco conosce;
 - lo toglie nello stesso clic che chiude il gruppo della gilda (*Chiudi il gruppo*, un nuovo annuncio che lo sostituisce, un *Accetta* che lo riempie). Quando il gruppo della gilda si chiude da solo, un avviso ti chiede di toglierlo e il pulsante diventa **Togli dal cercagruppi del gioco**;
 - se il gioco mostra il gruppo come pubblico, ti chiede di toglierlo e non offre più il pulsante su quella versione del gioco.
 

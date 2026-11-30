@@ -49,4 +49,4 @@ Schede e risultati durano cinque settimane; una taglia con i suoi vincitori 30 g
 
 ## Spegnerlo
 
-Il bingo e le taglie per te sono sempre accesi. **Impostazioni**, pagina **Comunità**, ha *Condividi il mio bingo con la gilda* (spento finché non dici di sì). Solo gli ufficiali possono spegnere la funzione, per tutta la gilda, lì.
+Il bingo e le taglie per te sono sempre accesi. **Impostazioni**, pagina **Community**, ha *Condividi il mio bingo con la gilda* (spento finché non dici di sì). Solo gli ufficiali possono spegnere la funzione, per tutta la gilda, lì.

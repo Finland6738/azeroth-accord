@@ -55,7 +55,7 @@ local SAME = {
 	ADDONS_COL_NAME = true,   -- "Addon" in Italian too
 	ADDON_TITLE = true, WINDOW_TITLE = true, VIEW_ROSTER = true, COL_ADDON = true, ONLINE = true, FILTER_ONLINE = true, CARD_MAIN = true, CARD_ALT = true,
 	CONTACT_BT_SHORT = true, CONTACT_DISCORD_SHORT = true, CARD_BATTLETAG = true, CARD_DISCORD = true, SET_DATA_PART = true,
-	RV_TITLE = true, REP_LIKE = true, CARD_ACT_LIKE = true, SET_LOOK_SCALE_VALUE = true, SOC_HOURS = true, SOC_TOP_LINE = true, NEW_MINUTES = true, BANK_TAB_COUNT = true,
+	RV_TITLE = true, REP_LIKE = true, CARD_ACT_LIKE = true, SET_LOOK_SCALE_VALUE = true, GRP_KIND_RAID = true, SEASON_FIELD_HEALER = true, SET_PAGE_COMMUNITY = true, SOC_HOURS = true, SOC_TOP_LINE = true, NEW_MINUTES = true, BANK_TAB_COUNT = true,
 	THEME_NEBULA = true, THEME_AURORA = true, THEME_ACCORD = true,
 	ABOUT_TAB = true, ABOUT_LINK_REPO = true, DEMO_STATUS = true, SET_BACKUP_TITLE = true,
 	COL_OPS_ACCOUNT = true, OPS_GROUP = true,
@@ -208,8 +208,8 @@ describe("an Italian client", function()
 		eq(#Mock.errors, 0)
 		local labels = {}
 		for _, v in ipairs(A.Shell:ViewList()) do labels[#labels + 1] = v.label end
-		deepEq(labels, { "Centro azioni", "Annunci", "Storico del MOTD", "Roster", "Professioni", "Ordini", "Lista della spesa", "Livellamento", "Reputazione", "Mentori", "Banca",
-			"Gruppi", "Missioni", "Mercato", "Obiettivi", "Season", "Eventi", "Raduni", "Raid", "Disponibilità", "Manuale", "Build", "Sondaggi", "Kudos", "Storia", "Bingo", "Quiz", "Secret Santa", "Addon della gilda",
+		deepEq(labels, { "Centro azioni", "Annunci", "Storico MOTD", "Roster", "Professioni", "Ordini", "Lista della spesa", "Livellamento", "Reputazione", "Mentori", "Banca",
+			"Gruppi", "Missioni", "Mercato", "Obiettivi", "Season", "Eventi", "Raduni", "Raid", "Disponibilità", "Manuale", "Build", "Sondaggi", "Kudos", "Primati", "Bingo", "Quiz", "Secret Santa", "Addon della gilda",
 			"Ufficiali", "Impostazioni" })
 		-- the rail (M13.7): the destinations' names in Italian
 		local names = {}

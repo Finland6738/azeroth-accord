@@ -1,4 +1,4 @@
-# Storia della gilda
+# Primati di gilda
 
 *English: [[Guild legacy|Guild-Legacy]]*
 
@@ -18,9 +18,9 @@ La cronologia dei primati e dei traguardi della gilda: alcuni si registrano da s
 
 La stessa cosa vista da molti è **una voce sola**; se in due l'hanno scritta, su ogni computer resta la più vecchia. Si registra da quando la funzione è accesa: quello che è successo prima lo aggiungono gli ufficiali. Per un boss o un traguardo l'addon aspetta fino a un minuto prima di scrivere, e durante un incontro non scrive nulla.
 
-## La pagina Storia
+## La pagina Primati
 
-Si apre con l'icona **Community** e la scheda **Storia**, o con `/accord legacy`. Ogni scheda ha il titolo, il giorno, i nomi di chi c'era (un nome attenuato è di chi non è più nel roster; dopo otto "e altri 23") e il testo dell'ufficiale. Le chip mostrano *Tutte*, *Raid*, *Livelli*, *Professioni*, *Traguardi* o *Ufficiali*; **Ordina per** mette prima le più recenti o le più vecchie; la ricerca guarda titoli, testi e nomi. Un avviso ti dice di un nuovo boss, una professione, un traguardo o una voce degli ufficiali; il suo interruttore è in [[Impostazioni|Settings-it]] e valgono le ore di quiete.
+Si apre con l'icona **Community** e la scheda **Primati**, o con `/accord legacy`. Ogni scheda ha il titolo, il giorno, i nomi di chi c'era (un nome attenuato è di chi non è più nel roster; dopo otto "e altri 23") e il testo dell'ufficiale. Le chip mostrano *Tutte*, *Raid*, *Livelli*, *Professioni*, *Traguardi* o *Ufficiali*; **Ordina per** mette prima le più recenti o le più vecchie; la ricerca guarda titoli, testi e nomi. Un avviso ti dice di un nuovo boss, una professione, un traguardo o una voce degli ufficiali; il suo interruttore è in [[Impostazioni|Settings-it]] e valgono le ore di quiete.
 
 ## Per gli ufficiali
 
@@ -32,4 +32,4 @@ La storia tiene al massimo **500** voci, comprese le nascoste. Non scade.
 
 ## Spegnerla
 
-La storia della gilda per te è sempre accesa: non hai un interruttore. Solo gli ufficiali possono spegnerla, per tutta la gilda, in **Impostazioni**, pagina **Comunità**.
+I primati di gilda per te sono sempre accesi: non hai un interruttore. Solo gli ufficiali possono spegnerli, per tutta la gilda, in **Impostazioni**, pagina **Community**.

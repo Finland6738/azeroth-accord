@@ -9,12 +9,12 @@ Scrivili nella casella della chat. `/acc` funziona ovunque funzioni `/accord`.
 | `/accord` | Apre o chiude la finestra di Accord (devi essere in una gilda) |
 | `/accord inbox` | Apre il **Centro azioni**, l'elenco di ciò che ti aspetta (vedi [[Centro azioni|Action-Center-it]]) *(M9.2, dalla `v0.9.0`)* |
 | `/accord news` | Apre la pagina **Annunci** di Home (vedi [[Annunci|Announcements-it]]) *(M14.2, dalla `v0.14.0`)* |
-| `/accord motd` | Apre la pagina **Storico del MOTD** di Home (vedi [[Storico del MOTD|MOTD-History-it]]) *(M14.3, dalla `v0.14.0`)* |
+| `/accord motd` | Apre la pagina **Storico MOTD** di Home (vedi [[Storico MOTD|MOTD-History-it]]) *(M14.3, dalla `v0.14.0`)* |
 | `/accord polls` | Apre la pagina **Sondaggi** di Community (vedi [[Sondaggi|Polls-it]]) *(M14.4, dalla `v0.14.0`)* |
 | `/accord kudos` | Apre la pagina **Kudos** di Community, i motivi arrivati con i tuoi like (vedi [[Kudos|Kudos-it]]) *(M14.5, dalla `v0.14.0`)* |
 | `/accord rares` | Apre la pagina **Avvistamenti** di Community; `/accord rares share` manda il tuo bersaglio, o il raro in attesa (vedi [[Avvistamenti dei rari|Rare-Sightings-it]]) *(M15.2, dalla `v0.15.0`)* |
 | `/accord builds` | Apre la pagina **Build** di Community: le build dei talenti della gilda (vedi [[Build di gilda|Guild-Builds-it]]) *(M15.7, dalla `v0.15.0`)* |
-| `/accord legacy` | Apre la pagina **Storia** di Community: i primati della gilda (vedi [[Storia della gilda|Guild-Legacy-it]]) *(M15.3, dalla `v0.15.0`)* |
+| `/accord legacy` | Apre la pagina **Primati** di Community: i primati della gilda (vedi [[Primati di gilda|Guild-Legacy-it]]) *(M15.3, dalla `v0.15.0`)* |
 | `/accord bingo` | Apre la pagina **Bingo** di Community: la scheda della settimana e le taglie (vedi [[Bingo e taglie|Bingo-and-Bounties-it]]) *(M15.4, dalla `v0.15.0`)* |
 | `/accord quiz` | Apre la pagina **Quiz** di Community: il quiz in corso e i risultati (vedi [[Quiz e Secret Santa|Quiz-and-Secret-Santa-it]]) *(M15.5, dalla `v0.15.0`)* |
 | `/accord santa` | Apre la pagina **Secret Santa** di Community (vedi [[Quiz e Secret Santa|Quiz-and-Secret-Santa-it]]) *(M15.5, dalla `v0.15.0`)* |

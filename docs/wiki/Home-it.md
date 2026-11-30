@@ -30,10 +30,10 @@
 | Ordinare una creazione, fare la lista della spesa, comprare o vendere (dalla `v0.13.0`) | [[Professioni e ricette|Professions-and-Recipes-it]] |
 | Portare una professione a 300 e sapere dove raccogliere (dalla `v0.17.0`) | [[Professioni e ricette|Professions-and-Recipes-it]] |
 | Seguire gli obiettivi della gilda (dalla `v0.13.0`) | [[Banca di gilda|Guild-Bank-it]] |
-| Leggere gli annunci della gilda e i messaggi del giorno passati (dalla `v0.14.0`) | [[Annunci|Announcements-it]], [[Storico del MOTD|MOTD-History-it]] |
+| Leggere gli annunci della gilda e i messaggi del giorno passati (dalla `v0.14.0`) | [[Annunci|Announcements-it]], [[Storico MOTD|MOTD-History-it]] |
 | Votare un sondaggio, o aggiungere un motivo a un like (dalla `v0.14.0`) | [[Sondaggi|Polls-it]], [[Kudos|Kudos-it]] |
 | Sapere dei rari che vedono i compagni (dalla `v0.15.0`) | [[Avvistamenti dei rari|Rare-Sightings-it]] |
-| Leggere i primati e i traguardi della gilda (dalla `v0.15.0`) | [[Storia della gilda|Guild-Legacy-it]] |
+| Leggere i primati e i traguardi della gilda (dalla `v0.15.0`) | [[Primati di gilda|Guild-Legacy-it]] |
 | Completare la scheda settimanale del bingo e le taglie (dalla `v0.15.0`) | [[Bingo e taglie|Bingo-and-Bounties-it]] |
 | Giocare a un quiz della gilda o partecipare a un Secret Santa (dalla `v0.15.0`) | [[Quiz e Secret Santa|Quiz-and-Secret-Santa-it]] |
 | Guardare e copiare le build dei talenti degli ufficiali (dalla `v0.15.0`) | [[Build di gilda|Guild-Builds-it]] |

@@ -8,7 +8,7 @@ Quando vedi una creatura rara, Accord può avvisare i compagni di gilda che vogl
 
 ## Come si accende
 
-**Impostazioni**, pagina **Comunità**: *Condividi e ricevi gli avvistamenti dei rari*. Nella stessa pagina gli ufficiali possono spegnere la funzione per tutta la gilda; allora è spenta per tutti.
+**Impostazioni**, pagina **Community**: *Condividi e ricevi gli avvistamenti dei rari*. Nella stessa pagina gli ufficiali possono spegnere la funzione per tutta la gilda; allora è spenta per tutti.
 
 ## Che cosa succede
 

@@ -58,9 +58,9 @@ La scheda mostra il **BattleTag** e il nome **Discord** dei membri che usano l'a
 
 Il tuo BattleTag è letto dal gioco. Scrivi il tuo **nome Discord** (solo il nome utente, fino a 32 caratteri, senza link) in [[Impostazioni|Settings-it]] (`/accord settings`); si usa quando il gioco non lo mostra già. Entrambi sono sempre condivisi con la tua gilda.
 
-## Cronologia (solo ufficiali)
+## Registro roster (solo ufficiali)
 
-Gli ufficiali e il Guild Master vedono nella scheda del membro un riquadro **Cronologia**: ciò che gli addon degli ufficiali hanno osservato cambiare nel roster per i personaggi di quel giocatore, dal più recente. Elenca le **ultime dieci** variazioni di **ogni personaggio del giocatore in gilda**, con un link **Mostra tutto (n)** che apre la pagina **Cronologia** della scheda **Ufficiali** su quel giocatore, e la riga *Membro dal <data>* dall'ingresso più vecchio che Accord ha visto (*Membro dal: sconosciuto* se non ne ha visto nessuno: la prima volta che l'addon di un ufficiale legge il roster fa solo una fotografia, quindi chi è già in gilda non "entra").
+Gli ufficiali e il Guild Master vedono nella scheda del membro un riquadro **Registro roster**: ciò che gli addon degli ufficiali hanno osservato cambiare nel roster per i personaggi di quel giocatore, dal più recente. Elenca le **ultime dieci** variazioni di **ogni personaggio del giocatore in gilda**, con un link **Mostra tutto (n)** che apre la pagina **Cronologia** della scheda **Ufficiali** su quel giocatore, e la riga *Membro dal <data>* dall'ingresso più vecchio che Accord ha visto (*Membro dal: sconosciuto* se non ne ha visto nessuno: la prima volta che l'addon di un ufficiale legge il roster fa solo una fotografia, quindi chi è già in gilda non "entra").
 
 Una riga è l'ora e ciò che è successo: *è entrato nella gilda*, *è uscito dalla gilda* (il gioco non dice se il membro se n'è andato o è stato espulso), *grado Membro → Veterano*, *livello 20 → 27* e *nota pubblica: "vecchia" → "nuova"*. Le ore sono **UTC**. Passa il mouse su una riga per vedere chi l'ha osservata (tu, il nome di un compagno, o *un ex ufficiale*; mai un codice tecnico) e l'intervallo esatto: un addon vede un cambiamento solo quando legge il roster, quindi la riga dice *tra il <data> e il <data>* quando dall'ultima lettura è passato più di un giorno. I livelli guadagnati da un personaggio in un giorno sono una riga sola.
 
@@ -87,7 +87,7 @@ Gli ufficiali e il Maestro di gilda vedono nella scheda del membro un riquadro *
 
 Gli ufficiali e il Guild Master possono seguire un nuovo membro **in prova**. Il membro non vede nulla della prova in Accord; se la gilda ha un grado per le prove, lo mostra già il gioco.
 
-- **Inizia una prova**: dalla pagina **Prove** della scheda Ufficiali (una quarta pagina, dopo *Cronologia*) o dalla scheda del membro. Scegli il membro, la durata (**14 giorni** di base, da 1 a 60) e il primo giorno (oggi di base; al massimo 30 giorni fa o 14 avanti).
+- **Inizia una prova**: dalla pagina **Prove** della scheda Ufficiali (una quarta pagina, dopo *Registro roster*) o dalla scheda del membro. Scegli il membro, la durata (**14 giorni** di base, da 1 a 60) e il primo giorno (oggi di base; al massimo 30 giorni fa o 14 avanti).
 - **La pagina** elenca le prove aperte (nome, grado, inizio, fine, giorni che mancano, numero di note; *2 prove aperte* quando due ufficiali ne hanno iniziata una ciascuno) e, con **Chiuse (90 giorni)**, quelle chiuse da poco. Le più vecchie restano nella scheda del membro.
 - **Clicca una prova** per vederla: **Proroga** di qualche giorno (la fine si sposta al massimo a 120 giorni dall'inizio), oppure chiudila con **Superata**, **Non superata** o **Annulla la prova**. Ogni chiusura chiede un secondo clic (**Conferma**). Una prova chiusa non si riapre: iniziane una nuova da un altro giorno.
 - **Superata** può aggiungere una **promozione alla tua coda** (l'interruttore sotto i pulsanti, spento all'inizio): il grado subito sopra il suo che tu puoi dare. Accord non promuove nessuno: lo fai tu nel gioco, e la coda lo spunta.
@@ -98,7 +98,7 @@ Gli ufficiali e il Guild Master possono seguire un nuovo membro **in prova**. Il
 
 ## Le pagine degli Ufficiali (solo ufficiali)
 
-Gli ufficiali e il Guild Master hanno un'icona in più nella barra di navigazione, **Ufficiali**, con le pagine **Inattivi**, **Coda** e **Cronologia** (e **Prove**). I membri non vedono l'icona. La riga in alto a destra dice se il **canale degli ufficiali** funziona; la casella di ricerca del pannello filtra per nome.
+Gli ufficiali e il Guild Master hanno un'icona in più nella barra di navigazione, **Ufficiali**, con le pagine **Inattivi**, **Coda** e **Registro roster** (e **Prove**). I membri non vedono l'icona. La riga in alto a destra dice se il **canale degli ufficiali** funziona; la casella di ricerca del pannello filtra per nome.
 
 ### Account inattivi
 
@@ -129,7 +129,7 @@ La pagina **Coda** elenca ciò che resta da fare, dalla voce più vecchia; la sc
 
 I comandi, i permessi e il limite di 31 caratteri non sono ancora stati verificati nel gioco.
 
-### Cronologia
+### Registro roster
 
 Tutti i cambiamenti osservati della gilda, con filtri per tipo (entrati, usciti, grado, livello, nota pubblica) e per periodo (7, 30, 90 o 365 giorni; all'inizio 30). Aperta con **Mostra tutto** da una scheda mostra solo quel giocatore; clicca **Solo <nome>** per rivedere tutti.
 
@@ -147,7 +147,7 @@ Gli ufficiali e il Guild Master possono copiare fuori dal gioco ciò che una pag
 |---|---|
 | Roster (una riga per personaggio in gilda) | `name`, `realm`, `main`, `class`, `level`, `rank`, `last_seen_date`, `days_inactive`, `account_days_inactive`, `tier`, `away_until`, `public_note`, `has_addon` |
 | Account inattivi (una riga per giocatore) | `main`, `realm`, `characters`, `highest_rank`, `days_inactive`, `tier`, `last_seen_date`, `last_seen_character`, `last_seen_source`, `grouped_by_note`, `away_until` |
-| Cronologia (una riga per cambiamento) | `date_utc`, `since_utc`, `event`, `name`, `realm`, `from`, `to`, `observers` |
+| Registro roster (una riga per cambiamento) | `date_utc`, `since_utc`, `event`, `name`, `realm`, `from`, `to`, `observers` |
 
 `class` è il codice inglese della classe usato dal gioco (per esempio `MAGE`); `main` è vuoto per un principale o per chi ha un solo personaggio; `tier` va da 0 (attivo) a 4 ed è vuoto se non si sa; `last_seen_source` è `game`, `shared` o `you`; `event` è `join`, `leave`, `rank`, `level` o `note`; `realm` è vuoto per il tuo reame.
 

@@ -10,7 +10,7 @@ La pagina **Annunci** è una bacheca per la gilda: notizie che restano leggibili
 
 Ogni annuncio è una card con il titolo, l'autore, la data, quando scade e il testo. Quelli fissati (al massimo tre) stanno in cima.
 
-- **Nuovo** segna un annuncio che non hai letto; **Aggiornato** uno cambiato da quando l'hai letto. Una card che resta sullo schermo per due secondi conta come letta; **Segna tutti come letti** li segna tutti. La scheda e l'icona Home contano quelli non letti.
+- **Nuovo** segna un annuncio che non hai letto; **Aggiornato** uno cambiato da quando l'hai letto. Una card che resta sullo schermo per due secondi conta come letta; **Segna tutto come letto** li segna tutti. La scheda e l'icona Home contano quelli non letti.
 - La prima volta, gli annunci più vecchi di una settimana contano come letti.
 - **Ordina per** ordina le card per i più recenti, per quelli in scadenza o per autore; un secondo clic inverte l'ordine. La casella di ricerca guarda titoli, testi e autori.
 - Un annuncio **sparisce da solo** il giorno dopo la scadenza. Se ne mostrano al massimo 30.
@@ -24,7 +24,7 @@ Scrivono il **Guild Master e gli ufficiali**. Gli ufficiali possono far scrivere
 
 - Sulla tua card, **Modifica** lo cambia (non può mai durare più di 60 giorni da quando l'hai scritto) e **Ritira** lo toglie al secondo clic, **Conferma**. Si modifica e si ritira dal personaggio che l'ha scritto.
 - Puoi avere 10 annunci aperti e fare 20 modifiche all'ora.
-- Gli ufficiali possono **togliere** (**Togli**) l'annuncio di chiunque, con un motivo facoltativo che vedono solo l'autore e gli ufficiali. Nessuno può cambiare il testo di un altro.
+- Gli ufficiali possono **rimuovere** (**Rimuovi**) l'annuncio di chiunque, con un motivo facoltativo che vedono solo l'autore e gli ufficiali. Nessuno può cambiare il testo di un altro.
 
 ## Cosa viene condiviso
 

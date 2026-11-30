@@ -80,7 +80,7 @@ Il percorso della pagina **Livellamento**, ciò che Accord ha visto dei colori d
 
 ## La storia della gilda
 
-Dalla `v0.15.0`, accesa finché gli ufficiali non la spengono per la gilda: quando un boss di raid o del mondo cade per mano di un gruppo di gilda, quando il primo personaggio del tuo account arriva al livello massimo, quando sei il primo al massimo di una professione o ottieni un traguardo del gioco che la gilda non ha ancora, una voce con che cosa è successo, il giorno e **i nomi dei personaggi di gilda presenti** va a tutta la gilda. Mai dove eri. Gli ufficiali aggiungono e nascondono voci ([[Storia della gilda|Guild-Legacy-it]]).
+Dalla `v0.15.0`, accesa finché gli ufficiali non la spengono per la gilda: quando un boss di raid o del mondo cade per mano di un gruppo di gilda, quando il primo personaggio del tuo account arriva al livello massimo, quando sei il primo al massimo di una professione o ottieni un traguardo del gioco che la gilda non ha ancora, una voce con che cosa è successo, il giorno e **i nomi dei personaggi di gilda presenti** va a tutta la gilda. Mai dove eri. Gli ufficiali aggiungono e nascondono voci ([[Primati di gilda|Guild-Legacy-it]]).
 
 ## Bingo e taglie
 
@@ -114,7 +114,7 @@ Un **sondaggio** aperto da un ufficiale (domanda, scelte, chiusura) si manda all
 
 > **Novità della `v0.14.0`**. Niente di questo è stato verificato nel gioco vero.
 
-Quando il tuo addon vede un nuovo messaggio della gilda (il gioco lo mostra a ogni membro), può registrarlo: il **testo**, **quando** è stato visto e il **tuo personaggio** come quello che lo ha registrato, mandati alla tua gilda, dove li legge chiunque abbia Accord. Per ogni cambio si scrive una voce sola. Le voci si cancellano dopo 180 giorni; gli ufficiali possono nasconderne una a tutti. Accord non cambia mai il messaggio della gilda e non sa chi lo ha scritto. Quale messaggio il tuo computer ha visto per ultimo, e quando, resta sul tuo computer. Vedi [[Storico del MOTD|MOTD-History-it]].
+Quando il tuo addon vede un nuovo messaggio della gilda (il gioco lo mostra a ogni membro), può registrarlo: il **testo**, **quando** è stato visto e il **tuo personaggio** come quello che lo ha registrato, mandati alla tua gilda, dove li legge chiunque abbia Accord. Per ogni cambio si scrive una voce sola. Le voci si cancellano dopo 180 giorni; gli ufficiali possono nasconderne una a tutti. Accord non cambia mai il messaggio della gilda e non sa chi lo ha scritto. Quale messaggio il tuo computer ha visto per ultimo, e quando, resta sul tuo computer. Vedi [[Storico MOTD|MOTD-History-it]].
 
 ## Gli annunci
 
