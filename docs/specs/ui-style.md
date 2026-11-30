@@ -641,7 +641,9 @@ Non provato nel client vero.
   `google/material-design-icons`, commit `10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7` (2026-10-23). `tools/make_icons.py`
   lo scarica in `tools/.cache/` (non versionata), ne controlla lo SHA-256 e disegna i glifi con peso 400, grado 0,
   dimensione ottica 24. Il font non si distribuisce.
-- **Atlante**: `Media/symbols.tga`, 512 × 512, celle di 48 px, 10 per riga: 62 glifi vuoti (dal 2026-11-29 anche quelli degli avvisi, §9.12), poi 28 pieni (le nove
+- **Atlante**: `Media/symbols.tga`, 1024 × 512 (dal 2026-11-30; era 512 × 512 e aveva 10 posti liberi), celle di 48 px,
+  21 per riga (210 posti): 109 glifi vuoti (dal 2026-11-29 anche quelli degli avvisi, §9.12; dal 2026-11-30 quelli di
+  pulsanti, schede, filtri, stati e card), poi 61 pieni (le nove
   destinazioni di §9.11, le icone delle schede, il cuore, il punto, i tre ruoli e le icone delle pagine di Gruppi). Il testo di Apache 2.0 è in
   `Media/symbols-LICENSE.txt`.
 - **Nomi**: `UI/Assets.lua` ripete le liste dello strumento (`tools/check_addon.py` le confronta). `IconCoords(nome,

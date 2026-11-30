@@ -618,25 +618,25 @@ describe("assets table", function()
 		eq(A.NebulaLogo(Th().IsDark()), A.logos.nebula_light)
 	end)
 
-	it("icon coordinates follow the atlas: ten cells of 48 in a row of 512", function()
+	it("icon coordinates follow the atlas: 21 cells of 48 in a row of 1024, 10 rows in 512", function()
 		local A = AzerothAccord.Assets
 		truthy(A.textures.icons.path:find("symbols.tga", 1, true))
-		eq(A.textures.icons.w, 512); eq(A.textures.icons.h, 512); eq(A.textures.icons.cell, 48)
-		local s = 48 / 512
-		deepEq({ A.IconCoords("chevron") }, { 0, s, 0, s })
+		eq(A.textures.icons.w, 1024); eq(A.textures.icons.h, 512); eq(A.textures.icons.cell, 48)
+		local sx, sy = 48 / 1024, 48 / 512
+		deepEq({ A.IconCoords("chevron") }, { 0, sx, 0, sy })
 		local l, r, t, b = A.IconCoords("check")
-		near(l, s, 1e-9); near(r, 2 * s, 1e-9); near(t, 0, 1e-9); near(b, s, 1e-9)
-		-- the eleventh glyph starts the second row
-		l, r, t = A.IconCoords("arrow_down")
-		near(l, 0, 1e-9); near(t, s, 1e-9)
+		near(l, sx, 1e-9); near(r, 2 * sx, 1e-9); near(t, 0, 1e-9); near(b, sy, 1e-9)
+		-- the 22nd glyph starts the second row
+		l, r, t = A.IconCoords(A.glyphs[22])
+		near(l, 0, 1e-9); near(t, sy, 1e-9)
 		isNil(A.IconCoords("nothing"))
 		isNil(A.IconCoords("nothing", true))
 		isNil(A.IconCoords(nil))
 	end)
 
-	it("holds 62 outlined and 28 filled distinct glyphs that fit the atlas, filled after outlined", function()
+	it("holds 109 outlined and 61 filled distinct glyphs that fit the atlas, filled after outlined", function()
 		local A = AzerothAccord.Assets
-		eq(#A.glyphs, 62); eq(#A.filledGlyphs, 28)
+		eq(#A.glyphs, 109); eq(#A.filledGlyphs, 61)
 		local outlined = {}
 		for _, g in ipairs(A.glyphs) do falsy(outlined[g], "duplicate " .. g); outlined[g] = true end
 		local seen = {}
@@ -645,8 +645,8 @@ describe("assets table", function()
 			truthy(outlined[g], g .. " has an outlined cell too")
 		end
 		local per = math.floor(A.textures.icons.w / A.textures.icons.cell)
-		eq(per, 10)
-		truthy(#A.glyphs + #A.filledGlyphs <= per * per)
+		eq(per, 21)
+		truthy(#A.glyphs + #A.filledGlyphs <= per * math.floor(A.textures.icons.h / A.textures.icons.cell))
 		-- every icon has its own cell
 		local cells, n = {}, 0
 		local function cell(name, filled)
@@ -659,10 +659,9 @@ describe("assets table", function()
 		end
 		for _, g in ipairs(A.glyphs) do cell(g) end
 		for _, g in ipairs(A.filledGlyphs) do cell(g, true) end
-		eq(n, 90)
-		local s = 48 / 512
-		local l, _, t = A.IconCoords("home", true)   -- the first filled one: cell 63
-		near(l, 2 * s, 1e-9); near(t, 6 * s, 1e-9)
+		eq(n, 170)
+		local l, _, t = A.IconCoords("home", true)   -- the first filled one: cell 110
+		near(l, 4 * 48 / 1024, 1e-9); near(t, 5 * 48 / 512, 1e-9)
 	end)
 
 	it("every name the code used before keeps working and points at a glyph of the atlas", function()
@@ -714,8 +713,8 @@ describe("assets table", function()
 
 	it("writes an icon inside a text with the pixels of its cell, 14 high unless told", function()
 		local A = AzerothAccord.Assets
-		eq(A.IconText("check"), "|T" .. A.textures.icons.path .. ":14:14:0:0:512:512:48:96:0:48|t")
-		contains(A.IconText("home", 20), ":20:20:0:0:512:512:")
+		eq(A.IconText("check"), "|T" .. A.textures.icons.path .. ":14:14:0:0:1024:512:48:96:0:48|t")
+		contains(A.IconText("home", 20), ":20:20:0:0:1024:512:")
 		eq(A.IconText("nothing"), "")
 	end)
 end)

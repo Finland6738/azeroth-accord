@@ -33,7 +33,7 @@ Assets.textures = {
 	pill        = { path = "Interface\\AddOns\\AzerothAccord\\Media\\pill.tga",        w = 64,  h = 32,  slice = 16 },
 	circle      = { path = "Interface\\AddOns\\AzerothAccord\\Media\\circle.tga",      w = 64,  h = 64 },
 	blob_radial = { path = "Interface\\AddOns\\AzerothAccord\\Media\\blob_radial.tga", w = 128, h = 128 },
-	icons       = { path = "Interface\\AddOns\\AzerothAccord\\Media\\symbols.tga",     w = 512, h = 512, cell = 48 },
+	icons       = { path = "Interface\\AddOns\\AzerothAccord\\Media\\symbols.tga",     w = 1024, h = 512, cell = 48 },
 }
 
 -- The addon's logo (the AddOn Compartment icon is the TOC's `## IconTexture`, logo_64) and the logos of the Italian
@@ -47,7 +47,7 @@ Assets.logos = {
 
 -- The icons: Google's Material Symbols Rounded (Apache 2.0, docs/third-party.md), in one atlas built by
 -- tools/make_icons.py, whose lists these three mirror (tools/check_addon.py compares them).
--- Glyphs in the order of the cells, 10 per row: the outlined ones first...
+-- Glyphs in the order of the cells, 21 per row: the outlined ones first...
 Assets.glyphs = {
 	"chevron_right", "check", "close", "south_east", "skull", "shield", "swords", "star",
 	"settings", "arrow_upward", "arrow_downward", "lock", "visibility", "fiber_manual_record", "add", "info",
@@ -57,13 +57,25 @@ Assets.glyphs = {
 	"account_balance", "celebration", "shield_person", "medical_services", "view_column",
 	"push_pin", "campaign",
 	"history", "how_to_vote", "account_tree", "person_check",
-	"handyman", "gavel", "storefront", "ballot", "grid_view", "quiz", "redeem" }
+	"handyman", "gavel", "storefront", "ballot", "grid_view", "quiz", "redeem",
+	"person_search", "location_on", "calendar_add_on", "save", "file_export", "upload_file", "select_all",
+	"share", "chat", "person_add", "event_available", "help", "event_busy", "done_all", "playlist_add",
+	"delete_sweep", "manage_search", "open_in_new", "close_fullscreen", "checklist", "list", "school",
+	"extension", "emoji_events", "add_circle", "explore", "list_alt", "shopping_cart", "trending_up",
+	"volunteer_activism", "person_off", "pending_actions", "timeline", "hourglass_top", "tune", "sensors",
+	"switch_account", "inventory_2", "error", "check_circle", "palette", "contacts", "database", "backup",
+	"forum", "format_size", "expand_more" }
 -- ...then the filled ones, for the icons that show an active state (ui-style.md §9.10).
 Assets.filledGlyphs = {
 	"home", "groups", "swords", "group_add", "construction", "account_balance", "celebration", "shield_person",
 	"settings", "notifications", "group", "favorite", "paid", "flag", "calendar_month", "schedule", "skull",
 	"menu_book", "diamond", "crown", "star", "fiber_manual_record", "shield", "medical_services", "person_check",
-	"shopping_bag", "info", "refresh" }
+	"shopping_bag", "info", "refresh",
+	"person_search", "location_on", "campaign", "history", "checklist", "list", "school", "extension",
+	"emoji_events", "add_circle", "explore", "list_alt", "handyman", "shopping_cart", "trending_up", "storefront",
+	"account_tree", "ballot", "volunteer_activism", "grid_view", "quiz", "redeem", "visibility", "person_off",
+	"pending_actions", "timeline", "hourglass_top", "tune", "share", "sensors", "switch_account", "inventory_2",
+	"person" }
 -- Accord's name of an icon -> the glyph that draws it. A glyph's own name works too ("home", "groups").
 Assets.iconNames = {
 	chevron = "chevron_right", check = "check", cross = "close", dashed = "south_east", skull = "skull",
@@ -138,8 +150,8 @@ function Assets.IconCoords(name, filled)
 	local sheet = Assets.textures.icons
 	local per = math.floor(sheet.w / sheet.cell)
 	local col, row = (i - 1) % per, math.floor((i - 1) / per)
-	local s = sheet.cell / sheet.w
-	return col * s, (col + 1) * s, row * s, (row + 1) * s
+	local sx, sy = sheet.cell / sheet.w, sheet.cell / sheet.h   -- the atlas is wider than it is high
+	return col * sx, (col + 1) * sx, row * sy, (row + 1) * sy
 end
 
 -- Shows an icon of the atlas on a texture that holds the atlas. An icon the atlas does not have leaves it empty, never

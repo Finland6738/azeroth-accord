@@ -6,7 +6,7 @@ tools/.cache/material-symbols/<commit>/ (git-ignored, never part of the addon) a
 the recorded one. The font is not shipped: only the glyphs the addon uses, rendered into the atlas.
 
 Output, both committed and shipped:
-  AzerothAccord/Media/symbols.tga          512x512, 32-bit uncompressed TGA, 48 px cells, 10 per row. White glyphs on a
+  AzerothAccord/Media/symbols.tga          1024x512, 32-bit uncompressed TGA, 48 px cells, 21 per row. White glyphs on a
                                            transparent ground: the theme tints them. The outlined cells come first
                                            (FILL 0), then the filled ones (FILL 1) of the icons that show an active state.
   AzerothAccord/Media/symbols-LICENSE.txt  the Apache 2.0 text of the source, which travels with the pictures
@@ -41,8 +41,8 @@ SOURCES = {
     "LICENSE": ("LICENSE", "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd"),
 }
 
-CELL, ATLAS, SUPERSAMPLE = 48, 512, 4
-PER_ROW = ATLAS // CELL
+CELL, ATLAS_WIDTH, ATLAS_HEIGHT, SUPERSAMPLE = 48, 1024, 512, 4
+PER_ROW, ROWS = ATLAS_WIDTH // CELL, ATLAS_HEIGHT // CELL
 WEIGHT, GRADE, OPTICAL_SIZE = 400, 0, 24
 
 # Material Symbols names, in the order of the cells.
@@ -72,6 +72,15 @@ GLYPHS = [
     "person_check",
     # the on-screen notices (ui-style section 9.12): craft orders, auctions, the board, polls, bingo, quiz, Secret Santa
     "handyman", "gavel", "storefront", "ballot", "grid_view", "quiz", "redeem",
+    # the usability and accessibility pass (2026-11-30): the rail and the rallies, the buttons, the page tabs, the
+    # filter chips, the states, the card titles and the size setting
+    "person_search", "location_on", "calendar_add_on", "save", "file_export", "upload_file", "select_all",
+    "share", "chat", "person_add", "event_available", "help", "event_busy", "done_all", "playlist_add",
+    "delete_sweep", "manage_search", "open_in_new", "close_fullscreen", "checklist", "list", "school",
+    "extension", "emoji_events", "add_circle", "explore", "list_alt", "shopping_cart", "trending_up",
+    "volunteer_activism", "person_off", "pending_actions", "timeline", "hourglass_top", "tune", "sensors",
+    "switch_account", "inventory_2", "error", "check_circle", "palette", "contacts", "database", "backup",
+    "forum", "format_size", "expand_more",
 ]
 # Also drawn filled (ui-style section 9.10: the chosen view, the switch that is on, the chosen filter): the rail's
 # destinations, the icons of the view tabs, the heart, the dot, the three roles and the icons of the Groups pages
@@ -83,6 +92,12 @@ FILLED = [
     "menu_book", "diamond", "crown", "star", "fiber_manual_record",
     "shield", "medical_services", "person_check",
     "shopping_bag", "info", "refresh",
+    # the usability and accessibility pass (2026-11-30): the rail, the page tabs and the filter chips
+    "person_search", "location_on", "campaign", "history", "checklist", "list", "school", "extension",
+    "emoji_events", "add_circle", "explore", "list_alt", "handyman", "shopping_cart", "trending_up",
+    "storefront", "account_tree", "ballot", "volunteer_activism", "grid_view", "quiz", "redeem", "visibility",
+    "person_off", "pending_actions", "timeline", "hourglass_top", "tune", "share", "sensors", "switch_account",
+    "inventory_2", "person",
 ]
 # What the code calls an icon -> the glyph that draws it (mirrored in UI/Assets.lua). A glyph's own name works too.
 NAMES = {
@@ -163,13 +178,13 @@ def build(font_path, points):
     from PIL import Image
 
     todo = cells()
-    if len(todo) > PER_ROW * PER_ROW:
-        raise SystemExit(f"{len(todo)} cells do not fit a {ATLAS}x{ATLAS} atlas of {CELL} px cells")
+    if len(todo) > PER_ROW * ROWS:
+        raise SystemExit(f"{len(todo)} cells do not fit a {ATLAS_WIDTH}x{ATLAS_HEIGHT} atlas of {CELL} px cells")
     missing = [g for g, _ in todo if g not in points]
     if missing:
         raise SystemExit(f"unknown Material Symbols names: {missing}")
     fonts = {filled: load_font(font_path, CELL * SUPERSAMPLE, filled) for filled in (False, True)}
-    sheet = Image.new("L", (ATLAS, ATLAS), 0)
+    sheet = Image.new("L", (ATLAS_WIDTH, ATLAS_HEIGHT), 0)
     for i, (glyph, filled) in enumerate(todo):
         mask = draw_glyph(fonts[filled], chr(points[glyph]))
         if not mask.getbbox():
