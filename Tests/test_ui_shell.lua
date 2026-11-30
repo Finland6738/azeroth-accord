@@ -600,6 +600,29 @@ describe("the rail and the pages (SPEC-04 §2, ui-style.md §9.11, M13.7)", func
 		end
 	end)
 
+	it("a divider separates the guild's destinations from Settings, and a short rail overlaps nothing", function()
+		local S = A().Shell
+		Mock.Slash("/accord")
+		local line = rail().divider
+		truthy(line:IsShown())
+		local _, _, _, x, y = line:GetPoint(1)
+		eq(x, S.RAIL_INSET)
+		eq(y, S.RAIL_TOP + S.RAIL_ITEM + 4, "just above Settings")
+		local n = #rail().order
+		for _, height in ipairs({ 600, 408, 340 }) do
+			rail():SetHeight(height)
+			Mock.RunScript(rail(), "OnSizeChanged")
+			local h = item("settings"):GetHeight()
+			eq(h, S.RailItemHeight(height, n))
+			local _, _, _, _, at = line:GetPoint(1)
+			truthy(at >= S.RAIL_TOP + h, height .. ": above Settings")
+			truthy(S.RAIL_TOP + (n - 1) * h < height - at, height .. ": under the last destination")
+			eq(item("home").text:IsShown(), h >= S.RAIL_NAMED_MIN, height .. ": names only while they fit")
+		end
+		truthy(A().SettingsModel.SetLook("railLabels", false))
+		truthy(line:IsShown(), "without the names too")
+	end)
+
 	it("a background shows only under the mouse, on the clicked item too, after a change of destination and of theme", function()
 		local Th, STATE = A().Theme, A().Theme.STATE
 		local function clean(where)   -- a recolour must not raise a layer's opacity (the white pill, 2026-11-27)

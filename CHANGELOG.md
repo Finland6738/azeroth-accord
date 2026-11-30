@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (side bar divider)
+
+- **A line above Settings in the side bar** (owner, 2026-11-30) separates it from the guild's destinations. In a low window (the smallest one, 720 x 460, or the guild window) the icons no longer overlap Settings: they sit closer, and the names hide (they stay in the tooltip) when there is no room for them. **Not checked in the real game.**
+
 ### Documentation (raid icon)
 
 - **The design previews show the dragon** for *Raid* in the side bar, drawn from the polygons of `tools/make_icons.py`; the previews, the annotated pages and the comparison sheet are made again ([mockups](docs/specs/mockups/README.md)).

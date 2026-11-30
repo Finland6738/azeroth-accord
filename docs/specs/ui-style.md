@@ -775,6 +775,11 @@ una vista con pagine proprie le dà alla shell (`pages`, `showPage`, `page`, `pa
   tooltip semplice a destra con il nome; badge `err` in alto a destra dell'icona con la **somma** dei conteggi delle viste
   della destinazione. Una destinazione senza viste visibili non ha l'icona (Ufficiali per un membro; Economia resta per la
   Banca). Impostazioni sta in fondo. Un clic apre la pagina della destinazione vista per ultima, altrimenti la prima.
+- **Divisore** (proprietario, 2026-11-30): sopra Impostazioni una linea da 1 punto (§9.6) separa le destinazioni di gilda.
+  È in `border` (`border-subtle`, a 8%, è troppo tenue per una linea così corta), rientrata di 16 dai bordi della barra,
+  in una fascia di 9. **Barra bassa** (finestra al minimo, finestra della gilda): gli elementi si abbassano in parti
+  uguali perché non si sovrappongano; sotto 56 icona e nome stanno più vicini, e sotto 42 restano le sole icone, con il
+  nome nel tooltip.
 - **Riga**: il nome della destinazione in Title large, poi le schede primarie di §9.6 (con la loro icona dal 2026-11-30),
   la ricerca e *Stacca* a destra. Le pagine con un conteggio hanno il badge sulla loro scheda (Il mio gruppo, Coda,
   Centro azioni, Avvisi: il conteggio non è più nel nome). *Adattamento*: se la riga non ha spazio per tutte le schede

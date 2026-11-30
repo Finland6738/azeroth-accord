@@ -43,6 +43,9 @@ Shell.RAIL_ICON = 24
 Shell.RAIL_TOP = 8        -- above its first item and under its last (Settings)
 Shell.RAIL_STATE = { 56, 32 }  -- the state layer of an item (hover, press), a pill behind the icon
 Shell.RAIL_ICON_TOP = 8        -- above the icon of an item that shows its name under it
+Shell.RAIL_GAP = 9             -- between the guild's destinations and Settings: the divider and 4 above and under it
+Shell.RAIL_INSET = 16          -- of the divider from the rail's edges
+Shell.RAIL_NAMED_MIN = 42      -- the lowest item that still holds the icon and its name
 Shell.TITLE_GAP = 24      -- between the destination's name and its first tab
 
 -- The destinations of the rail (owner, 2026-11-27, ui-style §9.11): id, icon of the atlas, name, order. A new
@@ -344,21 +347,28 @@ local function newRailItem(rail, dest)
 	item.icon = Widgets.Icon(item, dest.icon, Shell.RAIL_ICON, "text-2", "ARTWORK")
 	item.icon:SetPoint("CENTER", item, "CENTER", 0, 0)
 	item.text = Theme.NewText(item, "label-medium", "text-2")
-	item.text:SetPoint("BOTTOMLEFT", item, "BOTTOMLEFT", 2, 4)
-	item.text:SetPoint("BOTTOMRIGHT", item, "BOTTOMRIGHT", -2, 4)
 	item.text:SetJustifyH("CENTER")
 	if item.text.SetWordWrap then item.text:SetWordWrap(false) end
 	item.text:SetText(item.name)
 	-- with the name the icon sits at the top of the item and the state layer behind it; without, both in the middle
-	function item:SetLabelled(on)
+	-- an item lower than RAIL_ITEM (a short rail) draws the icon and the name closer, the state layer in its middle
+	function item:SetLabelled(on, height)
 		on = on and true or false
+		height = height or Shell.RAIL_ITEM
+		local short = height < Shell.RAIL_ITEM
+		self:SetHeight(height)
+		hit:SetHeight(math.min(Shell.RAIL_STATE[2], height))
+		self.text:ClearAllPoints()
+		self.text:SetPoint("BOTTOMLEFT", self, "BOTTOMLEFT", 2, short and 1 or 4)
+		self.text:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", -2, short and 1 or 4)
 		self.labelled = on
 		self.text:SetShown(on)
 		hit:ClearAllPoints()
 		self.icon:ClearAllPoints()
 		if on then
-			self.icon:SetPoint("TOP", self, "TOP", 0, -Shell.RAIL_ICON_TOP)
-			hit:SetPoint("CENTER", self.icon, "CENTER", 0, 0)
+			local top = math.max(1, math.min(Shell.RAIL_ICON_TOP, height - 48))
+			self.icon:SetPoint("TOP", self, "TOP", 0, -top)
+			hit:SetPoint("CENTER", short and self or self.icon, "CENTER", 0, 0)
 		else
 			self.icon:SetPoint("CENTER", self, "CENTER", 0, 0)
 			hit:SetPoint("CENTER", self, "CENTER", 0, 0)
@@ -410,33 +420,55 @@ local function buildRail(content)
 	rail.line:SetPoint("TOPRIGHT", rail, "TOPRIGHT", 0, 0)
 	rail.line:SetPoint("BOTTOMRIGHT", rail, "BOTTOMRIGHT", 0, 0)
 	rail.line:SetWidth(Theme.Px(1))
+	-- between the guild's destinations and Settings (ui-style §9.6, §9.11)
+	rail.divider = rail:CreateTexture(nil, "BORDER")
+	Theme.Fill(rail.divider, "border")
+	rail.divider:SetHeight(Theme.Px(1))
+	rail.divider:Hide()
 	rail.items = {}
 	for _, d in ipairs(Shell.DESTINATIONS) do rail.items[d.id] = newRailItem(rail, d) end
 	content.rail = rail
 end
 
--- Shows the icons of the destinations that have a visible view: from the top, Settings at the bottom.
+-- The height of the rail's items when `n` of them share a rail `height` tall: RAIL_ITEM, less when they do not fit
+-- (the smallest window, the guild window). A height not known yet (0) leaves them whole.
+function Shell.RailItemHeight(height, n)
+	if not height or height <= 0 or n <= 0 then return Shell.RAIL_ITEM end
+	return math.min(Shell.RAIL_ITEM, floor((height - 2 * Shell.RAIL_TOP - Shell.RAIL_GAP) / n))
+end
+
+-- Shows the icons of the destinations that have a visible view: from the top, a divider and Settings at the bottom.
 local function layoutRail(content, list)
 	local rail = content.rail
 	local shown = {}
 	for _, d in ipairs(list) do shown[d.id] = d end
-	local y = -Shell.RAIL_TOP
+	local height = Shell.RailItemHeight(rail:GetHeight(), #list)
+	-- too low for the names: icons alone, the name in the tooltip
+	local named = Shell.RailLabels() and height >= Shell.RAIL_NAMED_MIN
+	local y, above, bottom = -Shell.RAIL_TOP, false, false
 	rail.order = {}
 	for _, d in ipairs(Shell.DESTINATIONS) do
 		local item = rail.items[d.id]
-		item:SetLabelled(Shell.RailLabels())
+		item:SetLabelled(named, height)
 		item:ClearAllPoints()
 		item:SetShown(shown[d.id] ~= nil)
 		if shown[d.id] then
 			if d.bottom then
 				item:SetPoint("BOTTOMLEFT", rail, "BOTTOMLEFT", 0, Shell.RAIL_TOP)
+				bottom = true
 			else
 				item:SetPoint("TOPLEFT", rail, "TOPLEFT", 0, y)
-				y = y - Shell.RAIL_ITEM
+				y = y - height
+				above = true
 			end
 			rail.order[#rail.order + 1] = d.id
 		end
 	end
+	local line = Shell.RAIL_TOP + height + floor(Shell.RAIL_GAP / 2)
+	rail.divider:ClearAllPoints()
+	rail.divider:SetPoint("BOTTOMLEFT", rail, "BOTTOMLEFT", Shell.RAIL_INSET, line)
+	rail.divider:SetPoint("BOTTOMRIGHT", rail, "BOTTOMRIGHT", -Shell.RAIL_INSET, line)
+	rail.divider:SetShown(above and bottom)
 end
 
 -- The strip of demo mode, over the row of pages: the warning colour, what the mode does and the way out.
@@ -529,6 +561,8 @@ function Shell:Content()
 	buildFooter(content)
 	buildBody(content)
 	content.tabsCache = {}
+	-- a resized window gives the rail another height
+	content.rail:SetScript("OnSizeChanged", function() layoutRail(content, Shell:DestList()) end)
 	content:SetScript("OnShow", function() Shell:StartStatus() Shell:Refresh() end)
 	content:SetScript("OnHide", function() Shell:StopStatus() end)
 	self.content = content
