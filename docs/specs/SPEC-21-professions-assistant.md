@@ -59,7 +59,7 @@ Registrata come le altre (`Shell:RegisterView`), nella destinazione **Profession
 |---|---|---|---|
 | `levelling` | *Levelling* / *Livellamento*, dopo la lista della spesa | `/accord level` (`/accord level <professione>` apre la pagina su quella professione) | con `professions` acceso |
 
-Una pagina sola per tutte le professioni: la professione si sceglie con un **menu** nella barra degli strumenti (nessun terzo livello di navigazione, ui-style §9.11). Per le professioni di raccolta, la pesca e le abilità di Forever la stessa pagina mostra le fasce invece del percorso (§8).
+Una pagina sola per tutte le professioni: la professione si sceglie in un **menu laterale** a sinistra della pagina (proprietario, 2026-11-30; eccezione di ui-style §9.11). Per le professioni di raccolta, la pesca e le abilità di Forever la stessa pagina mostra le fasce invece del percorso (§8).
 
 ### 2.4 Eventi del Bus
 
@@ -238,7 +238,7 @@ Il file è di 31,5 KB e si decodifica solo quando un modulo chiede una tabella, 
 | Secondaria | Fishing | il livello minimo delle zone, le zone adatte, i pesci (§4.6) |
 | Abilità di Forever e Lockpicking | Lockpicking, Camping, Merchant's Favor | la progressione (§4.6, §4.7) |
 
-Le professioni del personaggio connesso vengono da `C_SkillInfo` (§3.1) in background, all'accesso e a `SKILL_LINES_CHANGED` (PRF-07); il menu della pagina mostra prima le sue, poi le altre (per prepararsi a una professione nuova, con i dati del catalogo della gilda). Gli alt dell'account: il loro livello dalla loro ultima lettura (`accounts.profs`, PR #210), in sola lettura (Q98).
+Le professioni del personaggio connesso vengono da `C_SkillInfo` (§3.1) in background, all'accesso e a `SKILL_LINES_CHANGED` (PRF-07); il menu della pagina mostra prima le sue con il livello, poi sotto una riga, spente, le altre (per prepararsi a una professione nuova, con i dati del catalogo della gilda). Gli alt dell'account: il loro livello dalla loro ultima lettura (`accounts.profs`, PR #210), in sola lettura (Q98).
 
 **Enchanting** crea su un oggetto: il percorso c'è, ma *Create* sceglie solo la ricetta (§7.3), perché `CraftEnchant` vuole un bersaglio. Che su Forever Enchanting usi la stessa finestra (`C_TradeSkillUI`) delle altre è **[verificare]** (R39).
 
@@ -293,7 +293,7 @@ Tutto secondo [ui-style §9](ui-style.md#9-le-regole-di-material-3-adr-0027) (Ma
 
 ### 7.1 La pagina *Levelling* (M17.4)
 
-- **Barra degli strumenti**: il menu della professione (§5); il selettore segmentato *Cheapest* / *Fewest crafts* (una scelta, non una navigazione); i chip *Count alts* e *Count mail* (accesi), *Include trainer recipes* (acceso), *Break down intermediate materials*, *Fishing + Cooking* (solo per Cooking).
+- **Menu laterale** (proprietario, 2026-11-30): le professioni di §5 con l'immagine del gioco, il nome e il livello. A destra, in una card, il titolo *Levelling - <professione>* e la **barra degli strumenti**: il selettore segmentato *Cheapest* / *Fewest crafts* (una scelta, non una navigazione); i chip *Count alts* e *Count mail* (accesi), *Include trainer recipes* (acceso), *Break down intermediate materials*, *Fishing + Cooking* (solo per Cooking).
 - **Intestazione**: la professione, `87 / 150` con una barra, il rango; il riepilogo del percorso ("To 300: 14 steps, ≈ 410 crafts, ≈ 38g at auction prices, oldest price 3 h ago"); le righe d'avviso: ricette senza materiali noti, soglie stimate, prezzi mancanti.
 - **I tratti**, in ordine (un percorso non si ordina: è un elenco, non una tabella di §9.9): l'intervallo `87–110`, l'icona e il nome della ricetta nel colore che ha all'inizio del tratto (con la parola: *orange*, *yellow*…), `≈ 23 crafts`, il costo, la provenienza se da imparare (*Trainer, 50s*), lo stato (*done*, *current*, *next*). Il tratto attuale è aperto: i suoi materiali con la **barra posseduti/necessari** (`Widgets.ThinBar`, `ok` quando è piena), `12 / 40` in mono, *Missing 28*, la colonna *Guild bank* (attenuata con l'età) e il prezzo, come la lista della spesa (SPEC-17 §5.6). Gli altri tratti si aprono con un clic.
 - **Missing to the shopping list** (§7.4): tonale, nel tratto e in fondo per tutto il percorso. La pagina non ha un pulsante pieno.
@@ -307,6 +307,7 @@ Tutto secondo [ui-style §9](ui-style.md#9-le-regole-di-material-3-adr-0027) (Ma
 - *Other recipes*: le ricette viste nella finestra, non imparate, non d'allenatore, insegnate da un oggetto, con le soglie nell'intervallo del tratto; si dice solo il tipo di provenienza (*Vendor*, *Drop*, *World drop*, *Quest*). **I luoghi** dei mercanti (§4.3) si dicono da M17.6, con i nomi delle zone.
 - Una professione **non imparata** ha un percorso di anteprima dal livello 1 con il primo rango (`route.preview`): solo le ricette d'allenatore viste su questo computer.
 - La demo (§10) mette Leatherworking 87 con soglie, materiali e ricette inventati; `Compat.Skill` è nell'overlay.
+- **Pagina piccola** (proprietario, 2026-11-30; misure in [ui-style §9.11](ui-style.md#911-navigazione-due-livelli-proprietario-2026-11-27)): menu di sole icone; i chip dietro *Options*; intestazione e riepilogo di una riga ciascuno (avvisi e alt nel tooltip); senza le colonne *Source* e *State* (nel tooltip della riga; il tratto attuale ha l'intervallo nel colore d'accento) e senza *estimated*; materiali senza barra e prezzo (nel tooltip); pulsanti *Add missing* e *Whole route*. Alla finestra minima si vedono tre tratti e due materiali.
 - Le icone sono quelle già nell'atlante (`menu_book` per un rango da imparare) e quelle del gioco per ricette e oggetti: nessuna nuova. I colori sono i token `prof-*`, con i valori dei `quest-*`.
 
 ### 7.2 Il tracker (M17.5)

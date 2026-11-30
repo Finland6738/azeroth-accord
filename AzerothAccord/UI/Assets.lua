@@ -236,7 +236,7 @@ Assets.ACTIONS = {
 	{ "refresh", "TIERS_RESET COLUMNS_RESET SET_TOAST_RESET GRP_UPDATE" },
 	{ "eye", "HANDBOOK_PREVIEW OPS_REVIEW" },
 	{ "history", "HANDBOOK_REVISIONS" },
-	{ "tune", "INA_TIERS" },
+	{ "tune", "INA_TIERS LVL_OPTIONS" },
 	{ "users", "HANDBOOK_WRITERS NEWS_WRITERS" },
 	{ "minus", "LINEUP_REMOVE" },
 	{ "calendar", "LINEUP_WRITE RH_PUSH" },

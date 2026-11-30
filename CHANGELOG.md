@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (Levelling professions menu)
+
+- **Professions > Levelling: a menu of the professions at the left** (owner, 2026-11-30, approved on a mockup), as on Recipes, takes the place of the drop-down: the game's icon, the name and your level (`47/75`); under a line, greyed but clickable, the professions you have not learned. Title, choices, tables and buttons sit in a card beside it.
+- **Small pages**: in the guild window and in a narrow window the menu is icons only. In a small window the chips go behind an **Options** button, the summary and the warnings become one line, the route drops *Source* and *State* (in the row's tooltip), the materials drop the bar and the price (in the tooltip) and the buttons read **Add missing** and **Whole route**.
+- **Not checked in the real game**, nor are the sizes of the smallest window.
+
 ### Changed (Reputation side menu and Likes table)
 
 - **The Reputation's modes are a menu at the left of the page** (owner, 2026-11-30), as in the guild Bank, in place of the *Show* menu: Likes, Social, Groups (officers) and Someone new, each with an icon, icons only inside the guild window and in a narrow page.

@@ -114,7 +114,9 @@ Nothing of the list or of your counts leaves your computer until you press one o
 
 > **New in `v0.17.0`**. Nothing of it has been checked in the real game.
 
-**Professions**, page **Levelling** (`/accord level`, or `/accord level tailoring` for one profession), shows how to take a crafting profession to 300. Pick the profession in the menu: yours come first with their level, the others after.
+**Professions**, page **Levelling** (`/accord level`, or `/accord level tailoring` for one profession), shows how to take a crafting profession to 300. Pick the profession in the **menu at the left**: yours come first with their level, the ones you have not learned below a line, greyed.
+
+In the guild window and in a narrow window the menu shows icons only (point at one for its name and level). In a small window the chips are behind the **Options** button, the summary is one line (point at it for the warnings and your alts), the tables leave a few columns to the tooltip of the row, and the buttons read **Add missing** and **Whole route**.
 
 - The **route** is a list of steps in order: the skill range, the recipe in the colour it has at the start of the step (with the word; *estimated* until the game has shown all its colours), about how many crafts, the cost, and *Trainer* with the price when you still have to learn it. Between two ranks a step says to train the next one. The **current step** is open and moves on by itself when your skill rises; click another step to look at it.
 - Each material of the open step has a bar of **owned / needed**, what is **missing**, the **guild bank**'s count in its own column and Accord's [auction price](#shopping-list). *Owned* is what the shopping list counts: your bags, bank and mail, and your alts. The guild bank is never added to it. Point at a row to see where things are, and whether earlier steps use some of them first.

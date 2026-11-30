@@ -446,6 +446,22 @@ function Widgets.DataTable(parent, columns, opts)
 		self:Layout()
 	end
 
+	-- Other heights of the rows and of the header (a page's low layout).
+	function t:SetMetrics(rowHeight, headerHeight)
+		if rowHeight == rowH and headerHeight == headH then return end
+		rowH, headH = rowHeight, headerHeight
+		self.rowH, self.headH = rowH, headH
+		self.head:SetHeight(headH)
+		for _, b in ipairs(self.heads) do b:SetHeight(headH) end
+		for i, r in ipairs(self.rows) do
+			r:SetHeight(rowH)
+			r:ClearAllPoints()
+			r:SetPoint("TOPLEFT", self.list, "TOPLEFT", 0, -(i - 1) * rowH)
+			r:SetPoint("TOPRIGHT", self.list, "TOPRIGHT", 0, -(i - 1) * rowH)
+		end
+		self:Refresh()
+	end
+
 	function t:GetSort() return self.sortId, self.sortDesc end
 	function t:GetData() return self.sorted end
 

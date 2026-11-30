@@ -322,7 +322,7 @@ describe("Camping and Merchant's Favor", function()
 		eq(A().ProfSkills.Named(CAMPING), "camping")
 		eq(A().ProfSkills.Named(FAVOR), "favor")
 		local seen = {}
-		for _, c in ipairs(V():Choices()) do seen[c.id] = c.text end
+		for _, c in ipairs(V():Choices()) do seen[c.id] = c.tip end
 		matches(seen[CAMPING], "Camping 12/75")
 		matches(seen[FAVOR], "Merchant's Favor 3/75")
 		local f = openPage(CAMPING)

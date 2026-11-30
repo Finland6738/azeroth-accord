@@ -1,8 +1,10 @@
 -- LevellingView: the "Levelling" page of the Professions destination (M17.4; SPEC-21 §7.1, §7.4; ui-style §9, ADR 0027).
 -- Lua 5.1.
--- At the top the profession (a menu: the character's own first, with their level, then the others), the segmented choice
--- Cheapest / Fewest crafts and the chips Count alts, Count mail, Include trainer recipes, Break down intermediate
--- materials (the shopping list's switch) and, for Cooking, Fishing + Cooking. Under them the profession's level with a
+-- At the left a side menu of the professions (Widgets.SideMenu, owner, 2026-11-30, as on Recipes): the character's own
+-- with their level, then under a line the ones not learned, greyed; icons only in the guild window and in a narrow page.
+-- In the card beside it the title, the segmented choice Cheapest / Fewest crafts and the chips Count alts, Count mail,
+-- Include trainer recipes, Break down intermediate materials (the shopping list's switch) and, for Cooking,
+-- Fishing + Cooking. Under them the profession's level with a
 -- ThinBar and its rank, one line that sums the route up and one with its warnings. Then the route of Data/ProfRoute.lua
 -- as its list of steps in order (a route is not sorted: its columns have no click), the current step open: its
 -- materials, one row each with a ThinBar owned/needed, "12 / 40" in mono, "Missing 28", the guild bank's column (dimmed
@@ -14,7 +16,10 @@
 -- Gathering, Fishing, Lockpicking and the Forever skills show their parts instead of the route (M17.6, UI/Gathering.lua);
 -- the same zone names say where the vendors of the other recipes are. No link and no address anywhere (PRF-01).
 --   View:Line(), View:SetLine(line), View:Open(line), View.Command(input)      /accord level [profession]
---   View:Choices() -> { { id, text } }           the profession menu
+--   View:Choices() -> the items of the profession menu (Widgets.SideMenu)
+--   View:Shape() -> narrow, slim, compact        what the page's size asks: icons only in the menu; fewer columns and
+--                                                shorter words; the low layout (one header row, Options, both buttons below)
+--   View:OptionItems() -> the checks of the Options menu (the chips of the low layout)
 --   View.StepRows(route, rank) -> rows, current  View.MaterialRows(route, index, current, opts)
 --   View.SummaryText(route), View.Warnings(route), View.OtherRecipes(line, step)     plain data, tested offline
 --   View:Select(index)                           opens a step (the current one again: the page follows it)
@@ -34,9 +39,17 @@ local sort, concat = table.sort, table.concat
 View.ROW_HEIGHT = 32
 View.ICON = 20
 View.SYMBOL = 18
-View.CHIPS_TOP = 88
+View.CHIPS_TOP = 52
 View.DETAIL_HEAD = 40
 View.FOOTER = 48
+View.MENU_WIDTH = 240      -- the menu of the professions: "Leatherworking" and its level
+View.MENU_GAP = 12         -- between the menu and the card
+View.CARD_PAD = 12         -- the space between the card and what it holds
+View.NARROW_WIDTH = 700    -- a page narrower than this shows the menu as icons only, as on Recipes
+View.SLIM_WIDTH = 600      -- a card narrower than this drops columns and shortens words
+View.COMPACT_HEIGHT = 500  -- a card lower than this (or a slim one) takes the compact layout
+-- the compact layout: it fits a card of 316 points (the smallest window, 720 x 460)
+View.COMPACT = { pad = 6, row = 28, head = 28, top = 52, detail = 32, footer = 32, gather = 24 }
 View.MATS_MAX = 8          -- rows of materials before the table scrolls
 View.STEPS_MIN = 3         -- rows of steps always left
 View.ALTS = 3              -- alts named in the header
@@ -97,19 +110,77 @@ function View:SetLine(line)
 	return true
 end
 
--- The menu: the own professions with their level first, then the others (to prepare for a new one).
+-- The menu: the own professions with their level first, then under a line the others, greyed (to prepare for a new
+-- one). The game's picture of the profession; the tooltip of the narrow menu says the name and the level.
 function View:Choices()
 	local out, own = {}, {}
+	local function item(line)
+		local name = escape(View.ProfessionName(line))
+		local it = { id = line, text = name, texture = ns.Compat.TradeSkill.ProfessionIcon(line) }
+		out[#out + 1] = it
+		return it, name
+	end
 	for _, s in ipairs(PS():Lines()) do
 		own[s.skillLine] = true
-		out[#out + 1] = { id = s.skillLine, text = L["LVL_CHOICE_OWN"]:format(escape(View.ProfessionName(s.skillLine)), s.rank, s.maxRank) }
+		local it, name = item(s.skillLine)
+		it.note = L["LVL_MENU_LEVEL"]:format(s.rank, s.maxRank)
+		it.tip = L["LVL_CHOICE_OWN"]:format(name, s.rank, s.maxRank)
 	end
+	local mine = #out
 	for _, line in ipairs(PS().ORDER) do
 		if not own[line] then
-			out[#out + 1] = { id = line, text = L["LVL_CHOICE_OTHER"]:format(escape(View.ProfessionName(line))), token = "text-3" }
+			local it, name = item(line)
+			it.dim, it.tip = true, L["LVL_CHOICE_OTHER"]:format(name)
+		end
+	end
+	if mine > 0 and out[mine + 1] then out[mine + 1].divider = true end
+	return out
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- The options (the chips; in the compact layout a menu behind the Options button)
+---------------------------------------------------------------------------------------------------------------------
+local OPTIONS = { { "alts", "SHOP_COUNT_ALTS", "SHOP_COUNT_ALTS_TIP" }, { "mail", "SHOP_COUNT_MAIL", "SHOP_COUNT_MAIL_TIP" },
+	{ "trainer", "LVL_TRAINER", "LVL_TRAINER_TIP" }, { "breakdown", "SHOP_BREAKDOWN", "LVL_BREAKDOWN_TIP" },
+	{ "fishing", "LVL_FISHING", "LVL_FISHING_TIP" } }
+
+-- Whether the option `key` has a meaning for the profession shown.
+function View:OptionShown(key)
+	local line = self:Line()
+	if PS().Kind(line) ~= "craft" then return false end
+	if key == "mail" then return ns.Inventory == nil or ns.Inventory.READ_MAIL == true end
+	if key == "fishing" then return line == PS().COOKING end
+	return true
+end
+
+function View:Toggle(key)
+	local on = not R():Options()[key]
+	if key == "breakdown" then ns.Shopping:SetBreakdown(on) else R():SetOption(key, on) end
+	self:Refresh()
+end
+
+function View:OptionItems()
+	local opts, out = R():Options(), {}
+	for _, o in ipairs(OPTIONS) do
+		local key = o[1]
+		if self:OptionShown(key) then
+			out[#out + 1] = { id = key, text = L[o[2]], checked = opts[key] == true, keepOpen = true,
+				onClick = function() View:Toggle(key) end }
 		end
 	end
 	return out
+end
+
+function View:ShowOptions()
+	local items = self:OptionItems()
+	self.optionMenu = items
+	return Widgets.Menu.Show(self.frame.options, items, 280)
+end
+
+local function closeOptions()
+	local M = Widgets.Menu
+	if View.optionMenu and M.IsOpen() and M.frame.items == View.optionMenu then M.Hide() end
+	View.optionMenu = nil
 end
 
 -- The professions of the account's other characters at this line, from their last published record (read only, Q98):
@@ -459,21 +530,32 @@ end
 local function token(colour) return colour == "grey" and "prof-gray" or ("prof-" .. tostring(colour)) end
 View.ColourToken = token
 
-local function stepColumns()
+local function stepColumns(slim)
 	local function fixed(id, key, width, field, extra)
 		local c = { width = width, sortable = false, text = function(r) return r[field] end }
 		for k, v in pairs(extra or {}) do c[k] = v end
 		return col(id, key, c)
 	end
 	local function colour(r) return r.colour and token(r.colour) or "text-2" end
-	return {
-		fixed("range", "LVL_COL_SKILL", 90, "range", { mono = true }),
-		col("recipe", "RV_COL_RECIPE", { flex = 2, sortable = false, value = function(r) return r.name end,
-			render = function(cell, r, row)
-				cell:SetText(escape(r.name))
-				Theme.Text(cell, r.recipe and colour(r) or "text-1")
-				placeAfterIcon(View.frame.steps, cell, row, 2)
-			end }),
+	-- the current step keeps a mark while another one is open
+	local range = fixed("range", "LVL_COL_SKILL", slim and 64 or 90, "range", { mono = true,
+		token = function(r) return r.state == "current" and "accent-text" or "text-1" end })
+	local recipe = col("recipe", "RV_COL_RECIPE", { flex = 2, sortable = false, value = function(r) return r.name end,
+		render = function(cell, r, row)
+			cell:SetText(escape(r.name))
+			Theme.Text(cell, r.recipe and colour(r) or "text-1")
+			placeAfterIcon(View.frame.steps, cell, row, 2)
+		end })
+	if slim then
+		-- the source, the state and "estimated" are in the row's tooltip
+		return { range, recipe,
+			col("colour", "LVL_COL_COLOUR", { width = 72, sortable = false, token = colour,
+				text = function(r) return r.colour and colourWord(r.colour) or "" end }),
+			fixed("crafts", "LVL_COL_CRAFTS", 64, "craftsText", { mono = true, align = "RIGHT" }),
+			fixed("cost", "LVL_COL_COST", 64, "costText", { align = "RIGHT" }),
+		}
+	end
+	return { range, recipe,
 		fixed("colour", "LVL_COL_COLOUR", 130, "colourText", { token = colour }),
 		fixed("crafts", "LVL_COL_CRAFTS", 90, "craftsText", { mono = true, align = "RIGHT" }),
 		fixed("cost", "LVL_COL_COST", 100, "costText", { align = "RIGHT" }),
@@ -484,9 +566,9 @@ local function stepColumns()
 	}
 end
 
-local function materialColumns()
+local function materialColumns(slim)
 	local S = function() return ns.ShoppingView end
-	return {
+	local columns = {
 		col("item", "ORD_COL_ITEM", { flex = 2, value = function(r) return r.name end, render = function(cell, r, row)
 			cell:SetText(escape(r.name))
 			local info = ns.Compat.Item.Info(r.item)
@@ -495,11 +577,11 @@ local function materialColumns()
 			placeAfterIcon(View.frame.mats, cell, row, 1)
 		end }),
 		col("bar", nil, { width = 120, render = function(cell) cell:SetText("") end }),
-		col("count", "SHOP_COL_OWNED", { width = 90, mono = true, align = "RIGHT",
+		col("count", "SHOP_COL_OWNED", { width = slim and 72 or 90, mono = true, align = "RIGHT",
 			text = function(r) return S().CountText(r) end, value = function(r) return r.owned end }),
-		col("missing", "SHOP_COL_MISSING", { width = 150, text = function(r) return S().MissingText(r) end,
+		col("missing", "SHOP_COL_MISSING", { width = slim and 96 or 150, text = function(r) return S().MissingText(r) end,
 			value = function(r) return r.missing end, token = function(r) return r.missing > 0 and "err" or "ok" end }),
-		col("bank", "SHOP_COL_BANK", { width = 90, text = function(r) return S().BankText(r) end,
+		col("bank", "SHOP_COL_BANK", { width = slim and 72 or 90, text = function(r) return S().BankText(r) end,
 			value = function(r) return r.guildBank end, token = function(r)
 				local old = r.guildBankAt and now() - r.guildBankAt > (ns.Provenance.DIM_DAYS.bank or 7) * 86400
 				return old and "text-3" or "text-2"
@@ -509,6 +591,11 @@ local function materialColumns()
 				return (r.priceAge and r.priceAge > ns.Prices.STALE) and "text-3" or "text-2"
 			end }),
 	}
+	if slim then   -- the bar and the price are in the row's tooltip
+		table.remove(columns, 6)
+		table.remove(columns, 2)
+	end
+	return columns
 end
 
 local function setIcon(row, texture, t, column)
@@ -526,9 +613,23 @@ local function stepSetup(row)
 	row.symbol = Widgets.Icon(row, "book", View.SYMBOL, "text-2", "ARTWORK")   -- a rank to learn
 	row:HookScript("OnEnter", function(self)
 		local d = self.data
-		if d and d.step.estimated then Widgets.Tooltip.Show(self, { escape(d.name), L["LVL_TIP_ESTIMATED"] }, "BOTTOM") end
+		local tip = d and View.StepTip(d, View.slim)
+		if tip then Widgets.Tooltip.Show(self, tip, "BOTTOM") end
 	end)
 	row:HookScript("OnLeave", function() Widgets.Tooltip.Hide() end)
+end
+
+-- The tooltip of a step: why it is estimated; in a slim table also what has no column. nil: nothing to say.
+function View.StepTip(d, slim)
+	local out = { escape(d.name) }
+	local function add(text) if text and text ~= "" then out[#out + 1] = { text = text, token = "text-2" } end end
+	if slim then
+		add(d.colourText)
+		add(d.source)
+		add(d.stateText)
+	end
+	if d.step.estimated then out[#out + 1] = L["LVL_TIP_ESTIMATED"] end
+	return #out > 1 and out or nil
 end
 
 local function stepUpdate(row, d)
@@ -551,6 +652,8 @@ end
 local function materialUpdate(row, r)
 	local t = View.frame.mats
 	setIcon(row, ns.Compat.Item.Icon(r.item), t, 1)
+	row.bar:SetShown(not View.slim)
+	if View.slim then return end
 	local pos = t.pos and t.pos[2]
 	row.bar:ClearAllPoints()
 	row.bar:SetPoint("LEFT", row, "LEFT", (pos and pos.x or 0) + 8, 0)
@@ -562,153 +665,300 @@ end
 
 function View:Build(f)
 	self.frame = f
-	f.title = Theme.NewText(f, "H1", "text-1")
+	self.slim, self.compact, self.drawnSlim = false, false, false
+	f.menu = Widgets.SideMenu(f, function(line) View:SetLine(line) end, { width = View.MENU_WIDTH, scroll = true })
+	f.menu:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
+	f.menu:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, 0)
+	f.card = CreateFrame("Frame", nil, f)
+	f.card:SetPoint("TOPLEFT", f.menu, "TOPRIGHT", View.MENU_GAP, 0)
+	f.card:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
+	f.card.parts = Theme.Panel(f.card, { radius = "medium", fill = "surface-1", border = false })
+	f.body = CreateFrame("Frame", nil, f.card)
+	local body = f.body
+	f.title = Theme.NewText(body, "H1", "text-1")
 	f.title:SetJustifyH("LEFT")
-	f.title:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -10)
-	f.title:SetText(L["LVL_TITLE"])
-	f.private = Widgets.Text(f, "Small", "text-3", "RIGHT")
-	f.private:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -10)
+	if f.title.SetWordWrap then f.title:SetWordWrap(false) end
+	f.private = Widgets.Text(body, "Small", "text-3", "LEFT")
 	f.private:SetText(L["LVL_PRIVATE"])
-	-- the toolbar: the profession, the criterion, the chips
-	f.profession = Widgets.Select(f, { width = 240, onSelect = function(line) View:SetLine(line) end })
-	f.profession:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -48)
-	f.criterion = Widgets.Segmented(f, { { id = "cheapest", text = L["LVL_CHEAPEST"] }, { id = "fewest", text = L["LVL_FEWEST"] } },
+	-- the criterion, the chips and, in the compact layout, the button that holds them
+	f.criterion = Widgets.Segmented(body, { { id = "cheapest", text = L["LVL_CHEAPEST"] }, { id = "fewest", text = L["LVL_FEWEST"] } },
 		function(id) if R():Options().criterion ~= id then R():SetOption("criterion", id) View:Refresh() end end)
-	f.criterion:SetPoint("LEFT", f.profession, "RIGHT", 12, 0)
 	f.chips = {}
-	local function chip(key, text, tip)
-		local c = Widgets.Chip(f, { text = text, onClick = function(ch)
-			local on = not ch:IsSelected()
-			if key == "breakdown" then ns.Shopping:SetBreakdown(on) else R():SetOption(key, on) end
-			View:Refresh()
-		end, onResize = function() View:Layout() end })
-		Widgets.Tooltip.Attach(c, { text, tip }, "BOTTOM")
+	for _, o in ipairs(OPTIONS) do
+		local key = o[1]
+		local c = Widgets.Chip(body, { text = L[o[2]], onClick = function() View:Toggle(key) end,
+			onResize = function() View:Layout() end })
+		Widgets.Tooltip.Attach(c, { L[o[2]], L[o[3]] }, "BOTTOM")
+		c.key = key
 		f.chips[#f.chips + 1] = c
 		f[key] = c
-		return c
 	end
-	chip("alts", L["SHOP_COUNT_ALTS"], L["SHOP_COUNT_ALTS_TIP"])
-	chip("mail", L["SHOP_COUNT_MAIL"], L["SHOP_COUNT_MAIL_TIP"])
-	chip("trainer", L["LVL_TRAINER"], L["LVL_TRAINER_TIP"])
-	chip("breakdown", L["SHOP_BREAKDOWN"], L["LVL_BREAKDOWN_TIP"])
-	chip("fishing", L["LVL_FISHING"], L["LVL_FISHING_TIP"])
+	f.options = Widgets.Button(body, { icon = ns.Assets.ActionIcon("LVL_OPTIONS"), text = L["LVL_OPTIONS"], style = "tonal",
+		height = Widgets.HEIGHT.small, onClick = function() View:ShowOptions() end })
+	Widgets.Tooltip.Attach(f.options, { L["LVL_OPTIONS"] }, "BOTTOM")
 	-- the header
-	f.name = Theme.NewText(f, "BodyMedium", "text-1")
+	f.name = Theme.NewText(body, "BodyMedium", "text-1")
 	f.name:SetJustifyH("LEFT")
-	f.bar = Widgets.ThinBar(f, { width = 200 })
-	f.level = Widgets.Text(f, "Mono", "text-2", "LEFT")
-	f.alt = Widgets.Text(f, "Small", "text-3", "RIGHT")
+	if f.name.SetWordWrap then f.name:SetWordWrap(false) end
+	f.bar = Widgets.ThinBar(body, { width = 200 })
+	f.level = Widgets.Text(body, "Mono", "text-2", "LEFT")
+	f.alt = Widgets.Text(body, "Small", "text-3", "RIGHT")
 	f.alt:SetWordWrap(false)
-	f.summary = Widgets.Text(f, "Small", "text-2", "LEFT")
+	f.warnIcon = Widgets.Icon(body, "warning", 16, "warn", "ARTWORK")
+	f.summary = Widgets.Text(body, "Small", "text-2", "LEFT")
 	f.summary:SetWordWrap(false)
-	f.notes = Widgets.Text(f, "Small", "warn", "LEFT")
+	f.notes = Widgets.Text(body, "Small", "warn", "LEFT")
 	f.notes:SetWordWrap(false)
-	f.notesHit = CreateFrame("Frame", nil, f)
+	f.notesHit = CreateFrame("Frame", nil, body)
 	f.notesHit:SetAllPoints(f.notes)
 	f.notesHit:EnableMouse(true)
-	Widgets.Tooltip.Attach(f.notesHit, function() return View.warnings or {} end, "BOTTOM")
-	f.message = Widgets.Text(f, "Body", "text-3", "LEFT")
+	Widgets.Tooltip.Attach(f.notesHit, function() return View:NotesTip() end, "BOTTOM")
+	f.message = Widgets.Text(body, "Body", "text-3", "LEFT")
 	-- the parts of the skills without a route (M17.6)
 	if ns.GatheringView then
-		f.gather = ns.GatheringView.New(f)
+		f.gather = ns.GatheringView.New(body)
 		f.gather:Hide()
 	end
 	-- the steps
-	f.steps = Widgets.DataTable(f, stepColumns(), { rowHeight = View.ROW_HEIGHT, pool = 6, maxPool = 40,
+	f.steps = Widgets.DataTable(body, stepColumns(false), { rowHeight = View.ROW_HEIGHT, pool = 6, maxPool = 40,
 		emptyIcon = "trending_up", emptyText = L["LVL_NO_STEPS"], rowSetup = stepSetup, rowUpdate = stepUpdate,
 		isSelected = function(d) return d.index == View.openIndex end,
 		onRowClick = function(d) View:Select(d.index) end })
 	-- the open step
-	f.stepTitle = Widgets.Text(f, "BodyMedium", "text-1", "LEFT")
+	f.stepTitle = Widgets.Text(body, "BodyMedium", "text-1", "LEFT")
 	f.stepTitle:SetWordWrap(false)
-	f.add = Widgets.Button(f, { icon = ns.Assets.ActionIcon("LVL_ADD_STEP"), text = L["LVL_ADD_STEP"], style = "tonal", dense = true, width = 230,
+	f.add = Widgets.Button(body, { icon = ns.Assets.ActionIcon("LVL_ADD_STEP"), text = L["LVL_ADD_STEP"], style = "tonal", dense = true,
 		onClick = function() View:AddStep() end })
 	Widgets.Tooltip.Attach(f.add, { L["LVL_ADD_STEP"], L["LVL_ADD_TIP"] }, "TOP")
-	f.other = Widgets.Button(f, { text = L["LVL_OTHER"]:format(0), style = "text", dense = true, width = 170,
+	f.other = Widgets.Button(body, { text = L["LVL_OTHER"]:format(0), style = "text", dense = true,
 		onClick = function() View:ShowOther() end })
-	f.other:SetPoint("RIGHT", f.add, "LEFT", -8, 0)
-	f.mats = Widgets.DataTable(f, materialColumns(), { rowHeight = View.ROW_HEIGHT, pool = View.MATS_MAX, maxPool = 20,
+	f.mats = Widgets.DataTable(body, materialColumns(false), { rowHeight = View.ROW_HEIGHT, pool = View.MATS_MAX, maxPool = 20,
 		emptyText = L["LVL_NO_MATERIALS"], rowSetup = materialSetup, rowUpdate = materialUpdate, memory = "levelling.materials" })
 	-- the footer
-	f.addAll = Widgets.Button(f, { icon = ns.Assets.ActionIcon("LVL_ADD_ROUTE"), text = L["LVL_ADD_ROUTE"], style = "tonal", dense = true, width = 250,
+	f.addAll = Widgets.Button(body, { icon = ns.Assets.ActionIcon("LVL_ADD_ROUTE"), text = L["LVL_ADD_ROUTE"], style = "tonal", dense = true,
 		onClick = function() View:AddRoute() end })
-	f.addAll:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 8)
 	Widgets.Tooltip.Attach(f.addAll, { L["LVL_ADD_ROUTE"], L["LVL_ADD_TIP"] }, "TOP")
-	f.status = Widgets.Text(f, "Small", "text-3", "LEFT")
-	f.status:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 4, 16)
-	f.status:SetPoint("RIGHT", f.addAll, "LEFT", -12, 0)
+	f.status = Widgets.Text(body, "Small", "text-3", "LEFT")
 	f.status:SetWordWrap(false)
-	f:HookScript("OnSizeChanged", function() View:Layout() end)
+	f:HookScript("OnSizeChanged", function() View:Resized() end)
+	f:HookScript("OnHide", closeOptions)
 end
 
--- Places everything under the toolbar: the chips may take two lines, the materials as many rows as they have (up to
--- MATS_MAX), the steps the rest.
+-- The warnings under the mouse; in the compact layout the whole summary too, and what has no room there.
+function View:NotesTip()
+	local out = {}
+	if not self.compact then return self.warnings or out end
+	local f = self.frame
+	local summary = f.summary:GetText()
+	if summary and summary ~= "" then out[#out + 1] = summary end
+	for _, w in ipairs(self.warnings or {}) do out[#out + 1] = { text = w, token = "warn" } end
+	local alts = f.alt:GetText()
+	if alts and alts ~= "" then out[#out + 1] = { text = alts, token = "text-3" } end
+	out[#out + 1] = { text = L["LVL_PRIVATE"], token = "text-3" }
+	return out
+end
+
+local function pageSize(f)
+	local width = (f:GetWidth() or 0) > 100 and f:GetWidth() or 900
+	local height = (f:GetHeight() or 0) > 100 and f:GetHeight() or 600
+	return width, height
+end
+
+-- The width of the card's inside, its height before the padding, from the page's size.
+local function cardSize(narrow)
+	local width, height = pageSize(View.frame)
+	local menu = narrow and Widgets.SIDE_NARROW_SCROLL or View.MENU_WIDTH
+	return width - menu - View.MENU_GAP, height
+end
+
+function View:Shape()
+	local width = pageSize(self.frame)
+	local content = ns.Shell and ns.Shell.content
+	local narrow = (content ~= nil and content.mode == "tab") or width < View.NARROW_WIDTH
+	local cw, ch = cardSize(narrow)
+	local slim = cw - 2 * View.CARD_PAD < View.SLIM_WIDTH
+	local compact = slim or ch - 2 * View.CARD_PAD < View.COMPACT_HEIGHT
+	return narrow, slim, compact
+end
+
+-- Gives the menu, the tables and the buttons the shape of the page's size.
+function View:ApplyShape()
+	local f = self.frame
+	local narrow, slim, compact = self:Shape()
+	self.narrow, self.slim, self.compact = narrow, slim, compact
+	f.menu:SetNarrow(narrow)
+	if slim ~= self.drawnSlim then
+		self.drawnSlim = slim
+		f.steps:SetColumns(stepColumns(slim))
+		f.mats:SetColumns(materialColumns(slim))
+	end
+	local row = compact and View.COMPACT.row or View.ROW_HEIGHT
+	f.steps:SetMetrics(row, compact and View.COMPACT.head or 32)
+	f.mats:SetMetrics(row, compact and View.COMPACT.head or 32)
+	f.add:SetLabel(L[slim and "LVL_ADD_STEP_SHORT" or "LVL_ADD_STEP"])
+	f.addAll:SetLabel(L[slim and "LVL_ADD_ROUTE_SHORT" or "LVL_ADD_ROUTE"])
+	local height = compact and Widgets.HEIGHT.small or Widgets.HEIGHT.dense
+	f.add:SetHeight(height)
+	f.addAll:SetHeight(height)
+	f.other:SetHeight(height)
+	if not compact then closeOptions() end
+end
+
+-- Another size: another shape asks for a new drawing, else the places are enough.
+function View:Resized()
+	local f = self.frame
+	if not f then return end
+	local narrow, slim, compact = self:Shape()
+	if (narrow ~= self.narrow or slim ~= self.slim or compact ~= self.compact) and f:IsVisible() then self:Refresh()
+	else self:Layout() end
+end
+
+local function put(region, point, to, relative, x, y)
+	region:ClearAllPoints()
+	region:SetPoint(point, to, relative, x, y)
+end
+
+-- The compact header: the name, the level and a short bar at the left, Options and the criterion at the right. Options
+-- keeps only its icon, and the bar goes, when there is no room.
+local function compactHeader(f, width)
+	local body, craft = f.body, f.criterion:IsShown()
+	local name = f.name:GetStringWidth() or 0
+	local level = f.level:GetStringWidth() or 0
+	local right = 0
+	if craft then
+		right = (f.criterion:GetWidth() or 0) + 8
+		local labelled = f.options:LabelledWidth()
+		local icon = width - right - labelled - 16 < name + level + 8
+		f.options:SetIconOnly(icon)
+		right = right + (icon and Widgets.HEIGHT.small or labelled) + 8
+		put(f.options, "TOPRIGHT", body, "TOPRIGHT", 0, 0)
+		put(f.criterion, "RIGHT", f.options, "LEFT", -8, 0)
+	end
+	local room = width - right - 4
+	f.name:SetWidth(max(min(name + 1, room - level - 8), 1))
+	put(f.name, "LEFT", body, "TOPLEFT", 4, -16)
+	put(f.level, "LEFT", f.name, "RIGHT", 8, 0)
+	local bar = min(room - name - level - 24, 120)
+	f.bar:SetShown(bar >= 32)
+	f.bar:SetWidth(max(bar, 32))
+	put(f.bar, "LEFT", f.level, "RIGHT", 8, 0)
+end
+
+-- Places the card's content. Wide and tall: title, chips (they may take two lines), level, summary and warnings, then
+-- the materials as many rows as they have (up to MATS_MAX) and the steps the rest. Compact: one header row and one
+-- line of summary, and both buttons at the bottom.
 function View:Layout()
 	local f = self.frame
 	if not f then return end
-	local width = (f:GetWidth() or 0) > 100 and f:GetWidth() or 900
-	local height = (f:GetHeight() or 0) > 100 and f:GetHeight() or 600
-	local shown = {}
-	for _, c in ipairs(f.chips) do if c:IsShown() then shown[#shown + 1] = c end end
-	local y = View.CHIPS_TOP   -- a skill without a route has no chips: its header moves up
-	if #shown > 0 then y = y + Widgets.Flow(f, shown, width, 32, 8, 0, View.CHIPS_TOP) + 12 end
-	f.name:ClearAllPoints()
-	f.name:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -y)
-	f.bar:ClearAllPoints()
-	f.bar:SetPoint("LEFT", f.name, "RIGHT", 12, 0)
-	f.level:ClearAllPoints()
-	f.level:SetPoint("LEFT", f.bar, "RIGHT", 12, 0)
-	-- two corners at the same height: a "RIGHT" point of the page would stretch a text down to its middle
-	local function line(region, at)
-		region:ClearAllPoints()
-		region:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -at)
-		region:SetPoint("TOPRIGHT", f, "TOPRIGHT", -4, -at)
+	local compact, C, body = self.compact, View.COMPACT, f.body
+	local pad = compact and C.pad or View.CARD_PAD
+	local cw, ch = cardSize(self.narrow)
+	local width, height = cw - 2 * pad, ch - 2 * pad
+	put(body, "TOPLEFT", f.card, "TOPLEFT", pad, -pad)
+	body:SetPoint("BOTTOMRIGHT", f.card, "BOTTOMRIGHT", -pad, pad)
+	-- two corners at the same height: a "RIGHT" point of the card would stretch a text down to its middle
+	local function line(region, at, left)
+		put(region, "TOPLEFT", body, "TOPLEFT", left or 4, -at)
+		region:SetPoint("TOPRIGHT", body, "TOPRIGHT", -4, -at)
 	end
-	f.alt:ClearAllPoints()
-	f.alt:SetPoint("TOPRIGHT", f, "TOPRIGHT", -4, -y)
-	line(f.summary, y + 24)
-	line(f.notes, y + 44)
-	line(f.message, y + 76)
+	f.title:SetShown(not compact)
+	f.private:SetShown(not compact)
+	f.name:SetShown(compact)
+	f.alt:SetShown(not compact)
+	local top, gatherTop
+	if compact then
+		compactHeader(f, width)
+		line(f.summary, 36, f.warnIcon:IsShown() and 24 or 4)
+		put(f.warnIcon, "TOPLEFT", body, "TOPLEFT", 4, -35)
+		f.notesHit:ClearAllPoints()
+		f.notesHit:SetAllPoints(f.summary)
+		line(f.message, 48)
+		top, gatherTop = C.top, 36
+	else
+		f.bar:SetShown(true)
+		f.bar:SetWidth(200)
+		put(f.title, "TOPLEFT", body, "TOPLEFT", 4, -2)
+		put(f.criterion, "TOPRIGHT", body, "TOPRIGHT", 0, 0)
+		f.title:SetPoint("RIGHT", f.criterion, "LEFT", -12, 0)
+		put(f.private, "TOPLEFT", body, "TOPLEFT", 4, -30)
+		local shown = {}
+		for _, c in ipairs(f.chips) do if c:IsShown() then shown[#shown + 1] = c end end
+		local y = View.CHIPS_TOP   -- a skill without a route has no chips: its header moves up
+		if #shown > 0 then y = y + Widgets.Flow(body, shown, width, 32, 8, 0, View.CHIPS_TOP) + 12 end
+		put(f.level, "TOPLEFT", body, "TOPLEFT", 4, -y)
+		put(f.bar, "LEFT", f.level, "RIGHT", 16, 0)
+		put(f.alt, "TOPRIGHT", body, "TOPRIGHT", -4, -y)
+		line(f.summary, y + 24)
+		line(f.notes, y + 44)
+		f.notesHit:ClearAllPoints()
+		f.notesHit:SetAllPoints(f.notes)
+		line(f.message, y + 76)
+		top, gatherTop = y + 68, y + 28
+	end
 	if f.gather then
-		f.gather:ClearAllPoints()
-		f.gather:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -(y + 28))
-		f.gather:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, View.GATHER_FOOTER)
+		put(f.gather, "TOPLEFT", body, "TOPLEFT", 0, -gatherTop)
+		f.gather:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", 0, compact and C.gather or View.GATHER_FOOTER)
 	end
-	local top = y + 68
-	local head = 34
+	local rowH = compact and C.row or View.ROW_HEIGHT
+	local head = (compact and C.head or 32) + 2
+	local detailHead = compact and C.detail or View.DETAIL_HEAD
+	local footer = compact and C.footer or View.FOOTER
 	local rows = max(2, min(self.materialCount or 4, View.MATS_MAX))
-	local room = height - top - View.DETAIL_HEAD - View.FOOTER
-	local stepsMin = head + View.STEPS_MIN * View.ROW_HEIGHT
-	local matsH = min(head + rows * View.ROW_HEIGHT + 2, max(room - stepsMin, head + 2 * View.ROW_HEIGHT))
-	local stepsH = max(room - matsH, stepsMin)
-	f.steps:ClearAllPoints()
-	f.steps:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -top)
-	f.steps:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -top)
+	local room = height - top - detailHead - footer
+	local stepsMin = head + View.STEPS_MIN * rowH
+	local matsH = min(head + rows * rowH, max(room - stepsMin, head + 2 * rowH))
+	local least = head + rowH
+	if room - matsH < least then matsH = max(least, room - least) end   -- lower still: one row each at the least
+	local stepsH = max(room - matsH, least)
+	put(f.steps, "TOPLEFT", body, "TOPLEFT", 0, -top)
+	f.steps:SetPoint("TOPRIGHT", body, "TOPRIGHT", 0, -top)
 	f.steps:SetHeight(stepsH)
 	local detail = top + stepsH + 4
-	f.add:ClearAllPoints()
-	f.add:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -detail)
+	put(f.addAll, "BOTTOMRIGHT", body, "BOTTOMRIGHT", 0, compact and 0 or 8)
 	f.stepTitle:ClearAllPoints()
-	f.stepTitle:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -(detail + 8))
-	f.stepTitle:SetPoint("RIGHT", f.other, "LEFT", -12, 0)
-	f.mats:ClearAllPoints()
-	f.mats:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -(detail + View.DETAIL_HEAD - 4))
-	f.mats:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, View.FOOTER)
+	if compact then
+		put(f.add, "RIGHT", f.addAll, "LEFT", -8, 0)
+		put(f.other, "RIGHT", body, "TOPRIGHT", 0, -(detail + 12))
+		f.stepTitle:SetPoint("LEFT", body, "TOPLEFT", 4, -(detail + 12))
+		f.stepTitle:SetPoint("RIGHT", f.other:IsShown() and f.other or body, f.other:IsShown() and "LEFT" or "TOPRIGHT",
+			-8, f.other:IsShown() and 0 or -(detail + 12))
+	else
+		put(f.add, "TOPRIGHT", body, "TOPRIGHT", 0, -detail)
+		put(f.other, "RIGHT", f.add, "LEFT", -8, 0)
+		f.stepTitle:SetPoint("TOPLEFT", body, "TOPLEFT", 4, -(detail + 8))
+		f.stepTitle:SetPoint("RIGHT", f.other, "LEFT", -12, 0)
+	end
+	put(f.mats, "TOPLEFT", body, "TOPLEFT", 0, -(detail + detailHead - 4))
+	f.mats:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", 0, footer)
+	f.status:ClearAllPoints()
+	local craft = f.steps:IsShown()
+	f.status:SetPoint("BOTTOMLEFT", body, "BOTTOMLEFT", 4, compact and (craft and 10 or 4) or 16)
+	if craft then
+		f.status:SetPoint("RIGHT", compact and f.add:IsShown() and f.add or f.addAll, "LEFT", -12, 0)
+	else
+		f.status:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", -4, compact and 4 or 16)
+	end
 end
 
-local ROUTE_PARTS = { "summary", "notes", "notesHit", "steps", "stepTitle", "add", "other", "mats", "addAll" }
+local ROUTE_PARTS = { "summary", "notes", "notesHit", "warnIcon", "steps", "stepTitle", "add", "other", "mats", "addAll" }
 
 local function showRoute(f, on)
 	for _, key in ipairs(ROUTE_PARTS) do f[key]:SetShown(on) end
+	f.notes:SetShown(on and not View.compact)
+	f.warnIcon:SetShown(on and View.compact and #(View.warnings or {}) > 0)
 	f.message:SetShown(not on)
 	if f.gather then f.gather:Hide() end
 end
 
 local function drawHeader(f, line, skill)
-	f.name:SetText(escape(View.ProfessionName(line)))
+	local name = escape(View.ProfessionName(line))
+	f.name:SetText(name)
+	f.title:SetText(L["LVL_TITLE_OF"]:format(name))
 	if skill then
 		f.bar:SetFraction(skill.maxRank > 0 and skill.rank / skill.maxRank or 0)
-		if skill.kind == "forever" then   -- no Apprentice ... Artisan: the numbers only
+		if View.slim then
+			f.level:SetText(L["LVL_MENU_LEVEL"]:format(skill.rank, skill.maxRank))
+		elseif skill.kind == "forever" then   -- no Apprentice ... Artisan: the numbers only
 			f.level:SetText(L["LVL_LEVEL_PLAIN"]:format(skill.rank, skill.maxRank))
 		else
 			f.level:SetText(L["LVL_LEVEL"]:format(skill.rank, skill.maxRank, View.RankName(skill.maxRank)))
@@ -731,21 +981,17 @@ function View:Draw()
 	local opts = R():Options()
 	local skill = PS():Get(line)
 	local kind = PS().Kind(line)
-	f.profession:SetChoices(self:Choices())
-	f.profession:Select(line, true)
+	self:ApplyShape()
+	f.menu:SetItems(self:Choices(), line)
 	f.criterion:Select(opts.criterion)
-	f.alts:SetSelected(opts.alts)
-	f.mail:SetSelected(opts.mail)
-	f.mail:SetShown(ns.Inventory == nil or ns.Inventory.READ_MAIL)
-	f.trainer:SetSelected(opts.trainer)
-	f.breakdown:SetSelected(opts.breakdown)
-	f.fishing:SetSelected(opts.fishing)
-	f.fishing:SetShown(line == PS().COOKING)
+	for _, c in ipairs(f.chips) do
+		c:SetSelected(opts[c.key])
+		c:SetShown(not self.compact and self:OptionShown(c.key))
+	end
 	local craft = kind == "craft"
 	f.criterion:SetShown(craft)
-	for _, c in ipairs(f.chips) do
-		if not craft then c:Hide() elseif c ~= f.mail and c ~= f.fishing then c:Show() end
-	end
+	f.options:SetShown(craft and self.compact)
+	if not craft then closeOptions() end
 	drawHeader(f, line, skill)
 	if not craft then
 		self.rows, self.openIndex, self.materialCount = {}, nil, nil
@@ -784,6 +1030,7 @@ function View:Draw()
 		self:Layout()
 		return
 	end
+	View.warnings = View.Warnings(route)
 	showRoute(f, true)
 	local rows, current = View.StepRows(route, skill and skill.rank or nil)
 	self.rows = rows
@@ -798,7 +1045,6 @@ function View:Draw()
 	self.materialRows = mats
 	self.materialCount = #mats
 	f.summary:SetText(View.SummaryText(route))
-	View.warnings = View.Warnings(route)
 	f.notes:SetText(concat(View.warnings, " · "))
 	self:Layout()
 	f.steps:SetData(rows, true)
@@ -828,8 +1074,10 @@ function View:Draw()
 	f.add:SetShown(row ~= nil and row.recipe ~= nil)
 	f.add:SetEnabled(missing)
 	f.addAll:SetEnabled(remaining)
-	local hint = route.stale and L["LVL_UPDATING"] or L["LVL_HINT"]
+	-- the compact footer has no room for the hint
+	local hint = route.stale and L["LVL_UPDATING"] or (not self.compact and L["LVL_HINT"] or "")
 	Widgets.Say(f.status, View.status or hint, View.status and View.statusToken or "text-3")
+	self:Layout()   -- the step's buttons are known now
 end
 
 -- Draws again; a route computed at once while drawing asks for one more pass instead of drawing inside itself.

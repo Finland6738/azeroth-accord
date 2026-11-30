@@ -114,7 +114,9 @@ Nulla della lista o dei tuoi conteggi lascia il tuo computer finché non premi u
 
 > **Novità della `v0.17.0`**. Nulla è stato verificato nel gioco vero.
 
-**Professioni**, pagina **Livellamento** (`/accord level`, oppure `/accord level sartoria` per una professione, con il nome nella lingua del gioco), mostra come portare una professione di creazione a 300. Scegli la professione nel menu: prima le tue con il livello, poi le altre.
+**Professioni**, pagina **Livellamento** (`/accord level`, oppure `/accord level sartoria` per una professione, con il nome nella lingua del gioco), mostra come portare una professione di creazione a 300. Scegli la professione nel **menu a sinistra**: prima le tue con il livello, sotto una riga, spente, quelle non imparate.
+
+Nella finestra della gilda e in una finestra stretta il menu mostra solo le icone (il puntatore su una dice nome e livello). In una finestra piccola i filtri stanno dietro il pulsante **Opzioni**, il riepilogo è una riga sola (il puntatore dice avvisi e alt), le tabelle lasciano alcune colonne al tooltip della riga e i pulsanti diventano **Mancanti** e **Tutto**.
 
 - Il **percorso** è un elenco di tratti in ordine: l'intervallo di livello, la ricetta nel colore che ha all'inizio del tratto (con la parola; *stimata* finché il gioco non ne ha mostrato tutti i colori), circa quante creazioni, il costo e *Allenatore* con il prezzo se devi ancora impararla. Tra due gradi un tratto dice di imparare il successivo. Il **tratto attuale** è aperto e passa avanti da solo quando il livello sale; clicca un altro tratto per guardarlo.
 - Ogni materiale del tratto aperto ha la barra **posseduti / necessari**, quanti ne **mancano**, il conteggio della **banca di gilda** in una colonna a parte e il [prezzo d'asta](#la-lista-della-spesa) di Accord. *Posseduti* è ciò che conta la lista della spesa: borse, banca e posta tue, e gli alt. La banca di gilda non si somma mai. Il puntatore su una riga dice dove sono le cose e se i tratti prima ne usano una parte.
