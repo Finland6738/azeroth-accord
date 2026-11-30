@@ -121,3 +121,4 @@ After an analysis of OneForAll (a WoW Forever addon), the owner decided:
   - [ ] The in-game checks pass and the owner tags `v0.17.0`.
 
   Done in code (2026-11-30): [the M17 checklist](../checklists/M17.md), which also covers the fixes shipped since `v0.16.0`; the switch `professions` is on in `Core/Features.lua`; README and wiki describe M17 as part of `v0.17.0`. The in-game checks are the owner's; they are not run. Still not done by any step: reading the trainer window (SPEC-21 §4.4).
+  - *Released (2026-11-30):* `v0.17.0` was tagged before the in-game checks, under the owner's standing approval for milestone tags (ADR 0020 update of 2026-11-25), and without waiting for the full tests and CI (ADR 0012 point 9). This box stays open until the checks pass.

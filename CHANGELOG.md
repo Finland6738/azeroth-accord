@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-11-30
+
 ### Documentation
 
 - **M18 Group finder simplified** (owner, 2026-11-30), after the game's *Looking For Group*. One tab split in two: the active groups on the left, *Create group* (or your listed group and its requests) on the right. A player requests to join with a role and an optional message. The leader gets a notice, then accepts and invites on their click, or declines; either answer can carry a message, which reaches the player in a notice. Creating asks for the activity, your role and whether you lead. The size follows on its own (5 for a dungeon, the raid's own size, otherwise 5, 10, 20, 40 or Flex), with a roles template; Flex has no role rules. The level range per role, the recommended classes and the three-step form are dropped. M18 now has six steps ([docs/roadmap/M18-group-finder.md](docs/roadmap/M18-group-finder.md)).
