@@ -4,7 +4,7 @@
 -- pool refilled while the list scrolls, so a guild of 1000 members never creates 1000 frames, and the model (not the table)
 -- sorts, because the grouped view orders whole accounts.
 --   toolbar    chips Online, By account (grouped, on by default); selects Class / Rank / Profession; the column chooser
---              (Widgets.Menu); the count. On a narrow panel the toolbar wraps to a second line.
+--              (Widgets.Menu); the count. On a narrow panel the lists shrink, then the count moves down.
 --   header     one clickable title per visible column: sorts, a second click reverses (the sorted one in accent with an arrow)
 --   rows       a class mark and the class-coloured name, one cell per column; in the grouped view the main leads its
 --              account with a +/- button that shows the alts
@@ -73,11 +73,11 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Toolbar
 ---------------------------------------------------------------------------------------------------------------------
-local FILTERS = {   -- the three selects: kind, the label of "all"
-	{ kind = "class", all = "FILTER_ALL_CLASSES", title = "COL_CLASS", width = 140 },
-	{ kind = "rank", all = "FILTER_ALL_RANKS", title = "COL_RANK", width = 150 },
+local FILTERS = {   -- the three selects: kind, the label of "all", their width and how narrow a short toolbar makes them
+	{ kind = "class", all = "FILTER_ALL_CLASSES", title = "COL_CLASS", width = 140, min = 120 },
+	{ kind = "rank", all = "FILTER_ALL_RANKS", title = "COL_RANK", width = 150, min = 120 },
 	-- wide enough for "All professions" on one line (owner, 2026-11-27: it wrapped at 128)
-	{ kind = "profession", all = "FILTER_ALL_PROFESSIONS", title = "FILTER_PROFESSION", width = 180 },
+	{ kind = "profession", all = "FILTER_ALL_PROFESSIONS", title = "FILTER_PROFESSION", width = 180, min = 160 },
 }
 
 local function exportAllowed() return ns.Export ~= nil and ns.Export.Allowed() end
@@ -129,29 +129,66 @@ function View:OpenExport()
 	return ns.ExportBox:Open("roster", self:Model():Entries())
 end
 
--- Puts the controls in line and wraps them to a second line when they do not fit beside the count; the table starts under
--- the last line.
+-- Puts the controls in line (owner, 2026-11-30: Columns and Export stay beside the professions list). When the line is
+-- short, first the three lists shrink, then the count moves to a second line. Only where even the shrunk controls are
+-- wider than the toolbar do they wrap, the professions list and the two buttons together. The table starts under the
+-- last line.
+local GAP = 8
 function View:LayoutToolbar()
 	local f = self.frame
 	if not (f and f.toolbar and self.toolbarItems) then return end
 	local bar = f.toolbar
 	local width = bar:GetWidth() or 0
 	if width < 100 then width = View.DEFAULT_WIDTH - (self.inset or 0) end
-	local limit = width - View.COUNT_WIDTH
-	local x, line = 0, 0
+	local items = {}
 	for _, item in ipairs(self.toolbarItems) do
-		if item ~= bar.export or item:IsShown() then   -- a member has no export button: it takes no room
-			local w = item:GetWidth() or 0
-			if x > 0 and x + w > limit and line == 0 then x, line = 0, 1 elseif x + w > width and x > 0 then x, line = 0, line + 1 end
-			item:ClearAllPoints()
-			-- by the middle of its line: the controls are not all of one height
-			item:SetPoint("LEFT", bar, "TOPLEFT", x, -(line + 0.5) * View.TOOLBAR_LINE)
-			x = x + w + 8
+		-- a member has no export button: it takes no room
+		if item ~= bar.export or item:IsShown() then items[#items + 1] = item end
+	end
+	local spare = 0   -- how much the lists can give up
+	for _, fl in ipairs(FILTERS) do
+		bar[fl.kind]:SetWidth(fl.width)
+		spare = spare + fl.width - fl.min
+	end
+	local natural = -GAP
+	for _, item in ipairs(items) do natural = natural + (item:GetWidth() or 0) + GAP end
+	local room   -- of the first line, when the controls stay on it
+	if natural - spare <= width - View.COUNT_WIDTH then room = width - View.COUNT_WIDTH
+	elseif natural - spare <= width then room = width end
+	if room and natural > room then
+		for _, fl in ipairs(FILTERS) do
+			bar[fl.kind]:SetWidth(fl.width - (natural - room) * (fl.width - fl.min) / spare)
 		end
 	end
-	local h = (line + 1) * View.TOOLBAR_LINE
-	bar:SetHeight(h)
-	self.toolbarLines = line + 1
+	local used = { [0] = 0 }   -- line -> where its last control ends
+	local x, line = 0, 0
+	for _, item in ipairs(items) do
+		local w = item:GetWidth() or 0
+		if not room and x > 0 then
+			local unit = w
+			if item == bar.profession then   -- with its buttons
+				unit = w + GAP + bar.columns:GetWidth()
+				if bar.export:IsShown() then unit = unit + GAP + bar.export:GetWidth() end
+			end
+			if item ~= bar.columns and item ~= bar.export and x + unit > width then x, line = 0, line + 1 end
+		end
+		item:ClearAllPoints()
+		-- by the middle of its line: the controls are not all of one height
+		item:SetPoint("LEFT", bar, "TOPLEFT", x, -(line + 0.5) * View.TOOLBAR_LINE)
+		used[line] = x + w
+		x = x + w + GAP
+	end
+	-- the count: at the right of the first line, else of the last one, else on a line of its own
+	local at = 0
+	if used[0] > width - View.COUNT_WIDTH then
+		at = line
+		if used[line] > width - View.COUNT_WIDTH then at = line + 1 end
+	end
+	bar.count:ClearAllPoints()
+	bar.count:SetPoint("TOPRIGHT", bar, "TOPRIGHT", -GAP, -(at * View.TOOLBAR_LINE + 13))
+	self.countLine = at
+	self.toolbarLines = max(line, at) + 1
+	bar:SetHeight(self.toolbarLines * View.TOOLBAR_LINE)
 end
 
 function View:ShowColumnMenu(anchor)

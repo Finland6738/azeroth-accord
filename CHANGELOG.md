@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- **Roster: the Columns and export buttons stay in place** (owner, 2026-11-30). With little room, for example with the member card open, the two buttons fell onto a second line under *Online*. Now the three filter lists shrink first, then the member count moves down; only a very narrow panel wraps the controls, the *Profession* list together with its buttons. **Not checked in the real game.**
+
 ## [0.18.0] - 2026-11-30
 
 ### Documentation

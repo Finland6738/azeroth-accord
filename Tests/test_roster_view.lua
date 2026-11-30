@@ -359,6 +359,47 @@ describe("the look (M6.13)", function()
 		truthy(near3(V().frame.toolbar.online.label, r, g, b), "a selected chip has the ink of the tonal fill (ui-style §9.6)")
 	end)
 
+	local function at(width)
+		local bar = V().frame.toolbar
+		bar:SetWidth(width)
+		V():LayoutToolbar()
+		local natural = -8
+		for _, item in ipairs(V().toolbarItems) do
+			if item ~= bar.export or item:IsShown() then natural = natural + item:GetWidth() + 8 end
+		end
+		return bar, natural
+	end
+
+	local function lineOf(item)
+		local _, _, _, _, y = item:GetPoint(1)
+		return -y / V().TOOLBAR_LINE - 0.5
+	end
+
+	it("a short toolbar shrinks the lists, then moves the count down: the buttons stay beside the professions", function()
+		open(10)
+		local bar, full = at(2000)
+		eq(bar.profession:GetWidth(), 180)
+		eq(V().countLine, 0)
+		at(full + V().COUNT_WIDTH - 35)   -- the lists give up what is missing
+		eq(V().toolbarLines, 1)
+		truthy(bar.class:GetWidth() < 140 and bar.rank:GetWidth() < 150 and bar.profession:GetWidth() < 180)
+		eq(bar.class:GetWidth() + bar.rank:GetWidth() + bar.profession:GetWidth(), 470 - 35)
+		at(full)   -- no room left for the count
+		eq(V().countLine, 1)
+		eq(V().toolbarLines, 2)
+		eq(bar.profession:GetWidth(), 180, "the lists are whole again")
+		eq(lineOf(bar.columns), 0); eq(lineOf(bar.profession), 0)
+		at(full - 70)
+		eq(lineOf(bar.columns), 0)
+		eq(bar.class:GetWidth(), 120); eq(bar.profession:GetWidth(), 160)
+		at(full - 71)   -- too narrow even so: they wrap together
+		truthy(lineOf(bar.profession) > 0)
+		eq(lineOf(bar.columns), lineOf(bar.profession))
+		at(2000)
+		eq(V().toolbarLines, 1)
+		eq(bar.profession:GetWidth(), 180)
+	end)
+
 	it("the toolbar wraps to a second line in a narrow panel and the table starts under it", function()
 		open(10)
 		V().frame.toolbar:SetWidth(2000)
