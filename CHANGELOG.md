@@ -19,6 +19,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- **M18.4: Create group, and your group's requests** (SPEC-22 §7), behind the switch `groupfinder`, still **off**: nothing changes in the game yet.
+  - **Create group** on one screen in the right half: activity (category, then instance with its levels, or your own words), your role, *I lead*, the automatic size (changeable to 5, 10, 20, 40 or **Flex**) with the roles it will look for, the levels, an optional playstyle and note, and the private listing in the game's Group Finder. A button that is off says why. A low window moves the form block by block.
+  - **Your listed group** shrinks to a summary (activity, players, places by role, *Edit*, *Delist*) and the **join requests** take the rest, the newest first, with role, level, class and message.
+  - **Accept** and **Decline** open a box for an optional message; the invitation goes out **only on your click** (Enter does not invite). A click with Shift answers at once. An older Accord is answered without a message.
+  - *Edit* changes the same listing and moves free places between the roles; another activity replaces it, after a warning.
+  - A member who does not lead proposes the group to an Accord leader; the leader sees *Review* and *Dismiss*.
+  - In a narrow window the two halves are the tabs *Find* and *My group*, with the number of requests. The empty list offers *Create group*.
+  - **Not checked in the real game**; the full test suite was not run.
 - **M18.3: the split page and the group list** (SPEC-22 §7), behind the switch `groupfinder`, still **off**: nothing changes in the game yet.
   - One page split in two: the list on the left; the right half is kept for *Create group* and your group's requests (M18.4), and is not drawn in a narrow window.
   - The **role buttons** (Tank, Healer, Damage) filter the list and set the role of a request; until you choose, they follow the game's Group Finder, else your class. The chips All, Dungeon, Raid, Quest and PvP, and *Fits my level*.

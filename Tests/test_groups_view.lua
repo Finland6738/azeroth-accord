@@ -954,7 +954,8 @@ describe("the split page of the M18 finder", function()
 		eq(M().Empty({}).text, "Asking the guild for open groups...")
 		Mock.Advance(M().ASKING + 1)
 		eq(f.table.empty:GetText(), "No guild groups right now.")
-		falsy(f.table.emptyButton:IsShown())
+		truthy(f.table.emptyButton:IsShown())
+		eq(f.table.emptyButton:GetLabel(), "Create group")
 		finderListing(ANN, "Ann", { min = 40, max = 50 })
 		View():Redraw()
 		eq(f.table.empty:GetText(), "No groups for your level. Switch off Fits my level to see all.")
@@ -978,6 +979,485 @@ describe("the split page of the M18 finder", function()
 		sized(1250, 300)
 		truthy(View():ShowListing(wanted.id))
 		eq(View().selected, wanted.id)
+		eq(#Mock.errors, 0)
+	end)
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- M18.4: Create group, and your group's requests (SPEC-22 §3.8, §4.5, §5, §7.6, §7.7)
+---------------------------------------------------------------------------------------------------------------------
+-- The right half of a page `width` x `height`.
+local function half(width, height)
+	local f = sized(width or 1250, height or 900)
+	return f.panel, f
+end
+
+local function chipOf(block, id)
+	for _, c in ipairs(block.chips) do
+		if c:IsShown() and c.id == id then return c end
+	end
+	return nil
+end
+
+local function pick(p, block, id) click(chipOf(p.create[block], id)) end
+
+local function own() return M().Own() end
+
+-- A request heard from `sender` on the player's own listing; `old`: from an Accord that reads no answer message.
+local function ask(sender, role, message, old)
+	hear({ t = "GAPP", g = own().id, k = "apply", r = role, c = message, l = 20, a = not old and 1 or nil }, sender)
+end
+
+-- What the game's invite got and every GAPP answer sent.
+local function answers()
+	local sent = sentGroups()
+	return function() return Mock.group.invites, sent end
+end
+
+local function card(p, name)
+	for _, c in ipairs(p.mine.cards) do
+		if c:IsShown() and c.data and c.data.name == name then return c end
+	end
+	return nil
+end
+
+describe("Create group on the right half", function()
+	before_boot(split)
+
+	it("creates a dungeon group of 5 whose roles follow on their own", function()
+		local p = half()
+		truthy(p.create:IsShown()); falsy(p.mine:IsShown())
+		eq(p.create.title:GetText(), "Create group")
+		pick(p, "role", "h")
+		eq(p.create.size.looking:GetText(), "Looking for 1 tank, 3 damage")
+		truthy(p.create.leads.switch:IsOn()); falsy(p.create.leads.switch:IsEnabled())
+		eq(p.create.submit:GetLabel(), "Create"); truthy(p.create.submit:IsEnabled())
+		Mock.TypeInto(p.create.note.box.edit, "quests too")
+		click(p.create.submit)
+		local rec = own()
+		eq(rec.size, 5); eq(rec.lr, "h"); eq(rec.note, "quests too"); isNil(rec.fx)
+		deepEq(rec.need, { t = 1, d = 3 })
+		truthy(p.mine:IsShown()); falsy(p.create:IsShown())
+		eq(p.status:GetText():find("Group posted", 1, true) ~= nil, true)
+		eq(p.mine.head:GetText(), "Join requests (0)")
+		eq(p.mine.empty:GetText(), "No requests yet. Members who ask to join will appear here.")
+		eq(p.mine.summary.line:GetText(), "1/5 players")
+		contains(p.mine.summary.words:GetText(), "Healer 1/1")
+		eq(#Mock.errors, 0)
+	end)
+
+	it("creates a raid of 40 and shows its places by role with numbers", function()
+		A().Compat.Player.Level = function() return 60 end
+		local p = half()
+		pick(p, "category", "raid")
+		p.create.activity.instance:Select(MOLTEN)
+		pick(p, "role", "t")
+		eq(p.create.size.looking:GetText(), "Looking for 3 tank, 8 healer, 28 damage")
+		truthy(chipOf(p.create.size, 40)); isNil(chipOf(p.create.size, 5), "an instance offers its own size or Flex")
+		truthy((View():SubmitForm()))
+		local rec = own()
+		eq(rec.size, 40); eq(rec.act, MOLTEN); eq(rec.min, 60)
+		local words = p.mine.summary.words:GetText()
+		contains(words, "Tank 1/4"); contains(words, "Healer 0/8"); contains(words, "Damage 0/28")
+		for _, icon in ipairs(p.mine.summary.slots) do falsy(icon:IsShown()) end
+		eq(#Mock.errors, 0)
+	end)
+
+	it("creates a Flex group, of any size from 2 to 40", function()
+		local p = half()
+		pick(p, "category", "pvp")
+		falsy(p.create.submit:IsEnabled()); contains(p.create.hint:GetText(), "Say what the group is for.")
+		Mock.TypeInto(p.create.activity.typed.edit, "Warsong Gulch")
+		truthy(p.create.submit:IsEnabled())
+		pick(p, "size", "flex")
+		truthy(p.create.size.count:IsShown())
+		for _ = 1, 5 do click(p.create.size.more) end
+		eq(p.create.size.looking:GetText(), "Any role, up to 10 players")
+		for _ = 1, 20 do click(p.create.size.less) end
+		falsy(p.create.size.less:IsEnabled())
+		for _ = 1, 8 do click(p.create.size.more) end
+		pick(p, "style", "r")
+		click(p.create.submit)
+		local rec = own()
+		truthy(rec.fx); eq(rec.size, 10); eq(rec.ps, "r"); eq(rec.act, "Warsong Gulch")
+		eq(p.mine.summary.line:GetText(), "1/10 players - Flex - Relaxed")
+		eq(p.mine.summary.words:GetText(), "Any role")
+		eq(#Mock.errors, 0)
+	end)
+
+	it("offers the detailed kinds under Other and keeps the levels inside the instance's", function()
+		local p = half()
+		pick(p, "category", "other")
+		truthy(p.create.activity.kind:IsShown())
+		p.create.activity.kind:Select("farm")
+		eq(View().form.kind, "farm")
+		pick(p, "category", "dungeon")
+		p.create.activity.instance:Select(DEADMINES)
+		eq(p.create.band.min:GetText(), "15"); eq(p.create.band.max:GetText(), "23")
+		Mock.TypeInto(p.create.band.min.edit, "10")
+		falsy(p.create.submit:IsEnabled()); contains(p.create.hint:GetText(), "within 15-23")
+		Mock.TypeInto(p.create.band.min.edit, "18")
+		truthy(p.create.submit:IsEnabled())
+		click(p.create.submit)
+		eq(own().min, 18); eq(own().max, 23)
+		eq(#Mock.errors, 0)
+	end)
+
+	it("writes no note longer than the room the listing leaves", function()
+		local p = half()
+		local note = p.create.note
+		truthy(note.room > 0 and note.room <= 80)
+		Mock.TypeInto(note.box.edit, string.rep("à", 60))
+		truthy(#View().form.note <= note.room)
+		eq(#View().form.note % 2, 0, "never cut inside a character")
+		click(p.create.submit)
+		eq(own().note, View().form and View().form.note or own().note)
+		truthy(own())
+		eq(#Mock.errors, 0)
+	end)
+
+	it("moves block by block in a low window, with the wheel or the button, and cuts no menu", function()
+		local p = half(1250, 460)
+		p.create.view:SetHeight(180)
+		View():Redraw()
+		truthy(p.create.more:IsShown()); truthy(p.create.category:IsShown()); falsy(p.create.note:IsShown())
+		eq(p.create.more:GetLabel(), "More below")
+		for _ = 1, 12 do
+			if p.create.more:GetLabel() == "More below" then click(p.create.more) end
+		end
+		truthy(p.create.note:IsShown()); falsy(p.create.category:IsShown())
+		eq(p.create.more:GetLabel(), "Back to top")
+		click(p.create.more)
+		truthy(p.create.category:IsShown())
+		Mock.RunScript(p.create.view, "OnMouseWheel", -1)
+		falsy(p.create.category:IsShown())
+		eq(#Mock.errors, 0)
+	end)
+
+	it("takes the activity of the Quests page, and of the empty list's button", function()
+		local p, f = half()
+		truthy(View():Compose("quest", "Hogger"))
+		eq(View().form.kind, "quest"); eq(p.create.activity.typed:GetText(), "Hogger")
+		eq(View().side, "mine")
+		Mock.Advance(M().ASKING + 1)
+		View():Redraw()
+		click(f.table.emptyButton)
+		truthy(p.create.activity.typed.edit:HasFocus())
+		eq(#Mock.errors, 0)
+	end)
+
+	it("makes the halves two tabs in a narrow window", function()
+		local p, f = half(608, 600)
+		truthy(f.sides:IsShown()); falsy(f.right:IsShown()); truthy(f.left:IsShown())
+		click(f.sides.buttons[2])
+		truthy(f.right:IsShown()); falsy(f.left:IsShown()); truthy(p.create:IsShown())
+		click(f.sides.buttons[1])
+		truthy(f.left:IsShown()); falsy(f.right:IsShown())
+		truthy(View():ShowMine())
+		truthy(f.right:IsShown())
+		eq(#Mock.errors, 0)
+	end)
+
+	it("lists privately in the game's finder only when asked", function()
+		local listed = {}
+		A().GameFinder.Capable = function() return true end
+		A().GameFinder.List = function(_, id) listed[#listed + 1] = id return true end
+		A().Compat.LFG.ActivityFor = function() return 1 end
+		local p = half()
+		truthy(p.create.game:IsShown()); falsy(p.create.game.switch:IsOn())
+		click(p.create.game.switch)
+		click(p.create.submit)
+		deepEq(listed, { own().id })
+		eq(#Mock.errors, 0)
+	end)
+end)
+
+describe("a member who does not lead", function()
+	before_boot(split)
+
+	local function inGroup()
+		Mock.group.notLeader = true
+		Mock.group.Set{ members = { { name = "Bob", guid = BOB, class = "MAGE", level = 20, leader = true } } }
+	end
+
+	it("has I lead off, and Create off without an Accord leader", function()
+		inGroup()
+		local p = half()
+		falsy(p.create.leads.switch:IsOn()); falsy(p.create.leads.switch:IsEnabled())
+		eq(p.create.leads.note:GetText(), "Only the group leader can lead the listing.")
+		eq(p.create.submit:GetLabel(), "Ask the leader to list it")
+		falsy(p.create.submit:IsEnabled())
+		contains(p.create.hint:GetText(), "does not use Accord")
+		Mock.group.notLeader = nil
+		eq(#Mock.errors, 0)
+	end)
+
+	it("proposes the group to an Accord leader", function()
+		inGroup()
+		G().LeaderWithAccord = function() return { name = "Bob", guid = BOB, online = true } end
+		local p = half()
+		truthy(p.create.submit:IsEnabled())
+		click(p.create.submit)
+		isNil(own())
+		truthy(p.banner:IsShown()); contains(p.banner.text:GetText(), "You proposed")
+		truthy(p.banner.withdraw:IsShown())
+		click(p.banner.withdraw)
+		falsy(p.banner:IsShown())
+		Mock.group.notLeader = nil
+		eq(#Mock.errors, 0)
+	end)
+end)
+
+describe("a proposal the leader holds", function()
+	before_boot(split)
+
+	it("opens the form filled in on Review, and Dismiss drops it", function()
+		Mock.group.Set{ members = { { name = "Bob", guid = BOB, class = "MAGE", level = 20 } } }
+		local function propose()
+			A().Bus:Emit("NET_MESSAGE", { t = "GPRO", k = "ask", f = { kind = "quest", act = "Hogger" }, r = "d" }, "Bob", "WHISPER")
+		end
+		propose()
+		local p = half()
+		truthy(p.banner:IsShown()); contains(p.banner.text:GetText(), "Bob proposes: Hogger")
+		click(p.banner.review)
+		eq(p.create.activity.typed:GetText(), "Hogger")
+		isNil(own(), "nothing is listed without the leader's click")
+		click(p.create.submit)
+		truthy(own()); falsy(p.banner:IsShown())
+		propose()
+		View():Redraw()
+		click(p.banner.dismiss)
+		falsy(p.banner:IsShown())
+		eq(#Mock.errors, 0)
+	end)
+end)
+
+describe("your group and its requests", function()
+	before_boot(split)
+
+	local function listed()
+		Mock.guild.members[2].level, Mock.guild.members[3].level = 20, 20   -- all inside the levels of the Deadmines
+		Mock.Fire("GUILD_ROSTER_UPDATE")
+		Mock.Advance(2)
+		local p, f = half()
+		pick(p, "role", "h")
+		click(p.create.submit)
+		truthy(own())
+		return p, f
+	end
+
+	it("shows the requests the newest first, with role, level, class and message", function()
+		local p = listed()
+		ask("Bob", "d", "two hours")
+		Mock.Advance(5)
+		ask("Ann", "d")
+		View():Redraw()
+		eq(p.mine.head:GetText(), "Join requests (2)")
+		eq(p.mine.cards[1].data.name, "Ann"); eq(p.mine.cards[2].data.name, "Bob")
+		local c = card(p, "Bob")
+		contains(c.role:GetText(), "Damage - level 20 Mage"); eq(c.message:GetText(), "two hours")
+		falsy(card(p, "Ann").message:IsShown())
+		eq(c.accept:GetLabel(), "Accept"); eq(c.decline:GetLabel(), "Decline")
+		eq(#Mock.errors, 0)
+	end)
+
+	it("invites only on the leader's click on Send, never by Enter, and puts the player in the slot", function()
+		local p = listed()
+		local get = answers()
+		ask("Bob", "d", "hi")
+		View():Redraw()
+		click(card(p, "Bob").accept)
+		local invites, sent = get()
+		eq(#invites, 0); eq(#sent, 0)
+		local box = p.mine.answer
+		truthy(box:IsShown()); truthy(box.message.edit:HasFocus())
+		Mock.TypeInto(box.message.edit, "at the gate")
+		enter(box.message.edit)
+		eq(#invites, 0, "Enter never invites")
+		contains(p.status:GetText(), "Click Send to invite.")
+		Mock.Advance(2)
+		eq(#invites, 0, "nothing invites by itself")
+		eq(box.message:GetText(), "at the gate", "kept over redraws")
+		click(box.send)
+		Mock.Advance(1)
+		deepEq(invites, { "Bob" })
+		eq(sent[1].msg.k, "accept"); eq(sent[1].msg.m, "at the gate")
+		falsy(box:IsShown())
+		contains(p.mine.summary.words:GetText(), "Damage 1/3")
+		eq(p.mine.summary.line:GetText(), "2/5 players")
+		local lines = {}
+		for _, l in ipairs(p.mine.summary.tip) do lines[#lines + 1] = type(l) == "table" and l.text or l end
+		contains(table.concat(lines, "\n"), "Bob (Mage 20) - Damage - invited")
+		eq(#Mock.errors, 0)
+	end)
+
+	it("declines with the leader's message, by Enter too; Esc closes the box", function()
+		local p = listed()
+		local get = answers()
+		ask("Bob", "d")
+		View():Redraw()
+		click(card(p, "Bob").decline)
+		escape(p.mine.answer.message.edit)
+		falsy(p.mine.answer:IsShown()); eq(M().ApplicantCount(), 1)
+		click(card(p, "Bob").decline)
+		Mock.TypeInto(p.mine.answer.message.edit, "full tonight")
+		enter(p.mine.answer.message.edit)
+		Mock.Advance(1)
+		local invites, sent = get()
+		eq(#invites, 0); eq(sent[1].msg.k, "decline"); eq(sent[1].msg.m, "full tonight")
+		eq(M().ApplicantCount(), 0)
+		eq(#Mock.errors, 0)
+	end)
+
+	it("says an older Accord gets no message, and answers it without one", function()
+		local p = listed()
+		local get = answers()
+		ask("Bob", "d", nil, true)
+		View():Redraw()
+		click(card(p, "Bob").accept)
+		local box = p.mine.answer
+		falsy(box.message.enabled)
+		contains(box.hint:GetText(), "older")
+		click(box.send)
+		Mock.Advance(1)
+		local invites, sent = get()
+		deepEq(invites, { "Bob" }); isNil(sent[1].msg.m)
+		eq(#Mock.errors, 0)
+	end)
+
+	it("answers at once on a click with Shift", function()
+		local p = listed()
+		local get = answers()
+		ask("Bob", "d")
+		View():Redraw()
+		Mock.world.shift = true
+		click(card(p, "Bob").accept)
+		Mock.world.shift = false
+		Mock.Advance(1)
+		local invites, sent = get()
+		deepEq(invites, { "Bob" }); eq(sent[1].msg.k, "accept")
+		eq(#Mock.errors, 0)
+	end)
+
+	it("edits the same listing, moving a free place between the roles", function()
+		local p = listed()
+		ask("Bob", "d")
+		local id = own().id
+		click(p.mine.summary.edit)
+		truthy(p.create:IsShown()); eq(p.create.title:GetText(), "Edit group")
+		eq(p.create.submit:GetLabel(), "Save"); truthy(p.create.cancel:IsShown())
+		View():ScrollForm(0)
+		local slots = p.create.slots
+		click(slots.rows[3].less)
+		falsy(p.create.submit:IsEnabled()); contains(p.create.hint:GetText(), "Places left to give a role: 1")
+		click(slots.rows[1].more)
+		truthy(p.create.submit:IsEnabled())
+		Mock.Advance(G().REWRITE_GAP + 1)
+		click(p.create.submit)
+		Mock.Advance(G().REWRITE_GAP + 1)
+		eq(own().id, id); deepEq(own().need, { t = 2, d = 2 })
+		eq(M().ApplicantCount(), 1, "the requests waiting stay")
+		truthy(p.mine:IsShown())
+		eq(#Mock.errors, 0)
+	end)
+
+	it("warns before another activity closes the listing, and Cancel keeps it", function()
+		local p = listed()
+		ask("Bob", "d")
+		local id = own().id
+		click(p.mine.summary.edit)
+		pick(p, "category", "quest")
+		Mock.TypeInto(p.create.activity.typed.edit, "Hogger")
+		eq(p.create.submit:GetLabel(), "Replace my group")
+		contains(p.create.hint:GetText(), "Requests waiting: 1.")
+		click(p.create.cancel)
+		eq(own().id, id); truthy(p.mine:IsShown())
+		eq(#Mock.errors, 0)
+	end)
+
+	it("delists, and shows a full group with the filled picture until the leader creates another", function()
+		local p = listed()
+		click(p.mine.summary.delist)
+		isNil(own()); truthy(p.create:IsShown()); falsy(p.create.cancel:IsShown())
+		pick(p, "category", "quest")
+		Mock.TypeInto(p.create.activity.typed.edit, "Hogger")
+		pick(p, "size", "flex")
+		for _ = 1, 3 do click(p.create.size.less) end
+		click(p.create.submit)
+		ask("Bob", "d")
+		View():Redraw()
+		click(card(p, "Bob").accept)
+		click(p.mine.answer.send)
+		Mock.Advance(1)
+		isNil(own())
+		truthy(p.mine:IsShown(), "the full group stays in sight")
+		contains(p.mine.summary.line:GetText(), "2/2 players")
+		contains(p.mine.summary.line:GetText(), "Full")
+		deepEq(p.mine.summary.mark._texCoord, { A().Assets.IconCoords("group", true) })
+		falsy(p.mine.summary.edit:IsShown()); truthy(p.mine.summary.again:IsShown())
+		click(p.mine.summary.again)
+		truthy(p.create:IsShown())
+		eq(#Mock.errors, 0)
+	end)
+
+	it("keeps the open box in sight in a low window and says where the list is", function()
+		local p = listed()
+		ask("Bob", "d", "one"); Mock.Advance(2); ask("Ann", "d", "two"); Mock.Advance(2); ask("Boss", "d", "three")
+		p.mine:GetParent():GetParent():GetParent():SetSize(1250, 360)
+		View():Redraw()
+		eq(p.mine.position:GetText(), "1-1 of 3")
+		Mock.RunScript(p.mine.list, "OnMouseWheel", -1)
+		eq(p.mine.position:GetText(), "2-2 of 3")
+		View().requestTop = 1
+		View():AnswerRequest("Bob", false)
+		truthy(card(p, "Bob"), "the request being answered shows")
+		eq(#Mock.errors, 0)
+	end)
+
+	it("keeps to one filled button and the control heights", function()
+		local p, f = half()
+		local function filled(frame, n)
+			if not frame:IsShown() then return n end
+			local W = A().Widgets
+			if frame.kind and W.BUTTON_KINDS[frame.kind] and frame.label then
+				truthy(frame:GetHeight() >= W.HEIGHT.small, tostring(frame:GetLabel()))
+				if frame.kind == "filled" then n = n + 1 end
+			end
+			for _, child in ipairs({ frame:GetChildren() }) do n = filled(child, n) end
+			return n
+		end
+		eq(filled(f, 0), 1, "Create")
+		click(p.create.submit)
+		ask("Bob", "d")
+		View():Redraw()
+		click(card(p, "Bob").accept)
+		eq(filled(f, 0), 0, "the summary and an open box")
+		click(p.mine.summary.edit)
+		eq(filled(f, 0), 1, "Save")
+		eq(#Mock.errors, 0)
+	end)
+
+	it("gives the whole height to an open answer box in a low window", function()
+		local p, f = listed()
+		ask("Bob", "d", "a message")
+		f:SetSize(1250, 320)
+		View():Redraw()
+		truthy(p.mine.summary:IsShown())
+		for _, icon in ipairs(p.mine.summary.slots) do falsy(icon:IsShown(), "compact") end
+		click(card(p, "Bob").accept)
+		falsy(p.mine.summary:IsShown()); truthy(p.mine.answer:IsShown())
+		escape(p.mine.answer.message.edit)
+		truthy(p.mine.summary:IsShown())
+		eq(#Mock.errors, 0)
+	end)
+
+	it("counts the requests on the narrow window's tab", function()
+		local p, f = listed()
+		ask("Bob", "d")
+		f:SetSize(608, 600)
+		View().side = "find"
+		View():Redraw()
+		eq(f.sides.buttons[2].label:GetText(), "My group (1)")
 		eq(#Mock.errors, 0)
 	end)
 end)

@@ -1,10 +1,12 @@
--- GroupsFinder: the split page of the M18 finder (SPEC-22 §7.1-§7.5, §7.8, M18.3), behind the switch `groupfinder`.
+-- GroupsFinder: the split page of the M18 finder (SPEC-22 §7.1-§7.5, §7.8, M18.3, M18.4), behind the switch
+-- `groupfinder`.
 -- Lua 5.1. It adds View.finderPage to UI/Groups.lua, which shows it in place of M9's three pages while the switch is on.
 --
 -- Left: the role toggles (they filter the list and set the role of a request), the filters, one dense row per group
 -- (activity and levels, leader, role slots, age, Request to join) and, under a row, the request box (role, message,
--- Send; Enter sends, Esc closes). Right: the side panel of Create group and of the player's own group, empty until
--- M18.4. A window too narrow for a panel of View.MIN_RIGHT hides it and gives the list the whole width.
+-- Send; Enter sends, Esc closes). Right: the side panel of Create group and of the player's own group with its requests
+-- (UI/GroupsCreate.lua). A window too narrow for a panel of View.MIN_RIGHT makes the two halves two tabs of the page,
+-- *Find* and *My group*, with the number of requests waiting.
 -- The frames only draw: what they show and do is UI/GroupsModel.lua.
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -19,6 +21,7 @@ View.RIGHT_SHARE = 0.4     -- the side panel takes about 40 % of the page...
 View.MIN_RIGHT = 280       -- ...never less than this, else it is not drawn
 View.MIN_LEFT = 480        -- the list keeps at least this next to it
 View.PANEL_GAP = 12
+View.SIDE_TABS = 40        -- the row of Find / My group in a narrow window
 View.FINDER_ROW = 44       -- two lines of text and a button of 32
 View.AGE_FROM = 580        -- a table this wide has the age in a column of its own; narrower, after the leader's name
 View.COL_SLOTS = 152
@@ -253,7 +256,7 @@ local function buildBox(left, self)
 	box.message:SetPoint("RIGHT", box, "RIGHT", -68, 0)
 	box.counter:SetPoint("LEFT", box.message, "RIGHT", 8, 0)
 	box.message.edit:HookScript("OnEscapePressed", function() self:CloseBox() end)
-	box.send = Widgets.Button(box, { text = L["GRPF_SEND"], style = "filled", height = Widgets.HEIGHT.small, width = 110,
+	box.send = Widgets.Button(box, { text = L["GRPF_SEND"], style = "tonal", height = Widgets.HEIGHT.small, width = 110,
 		onClick = function() self:SendRequest() end })
 	box.send:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -12, 8)
 	box.cancel = Widgets.Button(box, { text = L["GRPF_CANCEL"], style = "outlined", height = Widgets.HEIGHT.small, width = 110,
@@ -368,16 +371,33 @@ function View.Split(width)
 end
 
 local function place(f, self)
-	local width = f:GetWidth() or 0
+	local width, height = f:GetWidth() or 0, f:GetHeight() or 0
 	if width < 100 then width = 1100 end
 	local left, right = View.Split(width)
+	local narrow = right == 0
+	local side = narrow and (self.side or "find") or nil
 	f.leftWidth = left
+	f.sides:SetShown(narrow)
+	if narrow then
+		local n = model().ApplicantCount()
+		f.sides:SetItems({ { id = "find", text = L["GRPC_TAB_FIND"] },
+			{ id = "mine", text = n > 0 and L["GRPC_TAB_MINE_N"]:format(n) or L["GRPC_TAB_MINE"] } }, side)
+	end
+	local under = narrow and View.SIDE_TABS or 0
 	f.left:ClearAllPoints()
-	f.left:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
+	f.left:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -under)
 	f.left:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, 0)
 	f.left:SetWidth(left)
-	f.right:SetShown(right > 0)
-	if right > 0 then f.right:SetWidth(right) end
+	f.left:SetShown(side ~= "mine")
+	f.right:ClearAllPoints()
+	f.right:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -under)
+	f.right:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
+	f.right:SetShown(not narrow or side == "mine")
+	if narrow then right = width end
+	f.right:SetWidth(right)
+	if f.right:IsShown() then
+		self:RefreshPanel(f.panel, right, height > 0 and height - under or 0)
+	end
 
 	local used = Widgets.Flow(f.left, f.roles, left, View.CHIP_HEIGHT, 8, 0, 0)
 	local row = {}
@@ -407,10 +427,15 @@ end
 
 local function build(f, self)
 	f.left = CreateFrame("Frame", nil, f)
-	-- the side panel (M18.4: Create group, or the player's group and its requests)
+	-- the side panel: Create group, or the player's group and its requests (UI/GroupsCreate.lua)
 	f.right = Widgets.Card(f, { fill = "surface-2" })
-	f.right:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
-	f.right:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
+	f.panel = self:BuildPanel(f.right)
+	f.sides = Widgets.ChipRow(f, function(id)
+		self.side = id
+		self:Redraw()
+	end)
+	f.sides:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
+	f.sides:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
 	f.roles = {}
 	for i, choice in ipairs(model().RoleChoices()) do
 		local chip = Widgets.Chip(f.left, { text = choice.text, icon = choice.icon, onClick = function()
@@ -441,13 +466,16 @@ local function build(f, self)
 	Widgets.Tooltip.Attach(f.fits, function() return model().FitsTip() end)
 	f.table = Widgets.DataTable(f.left, finderColumns(true), { rowHeight = View.FINDER_ROW, memory = "groups.finder", pool = 12,
 		emptyIcon = "group_eye", emptyText = L["GRPF_EMPTY"],
-		emptyAction = { text = L["GRPF_SHOW_ALL"], onClick = function() showAll(self) end },
+		-- one button, two next steps: switch the filters off, or create a group
+		emptyAction = { text = L["GRPC_TITLE"], icon = "group_add", onClick = function()
+			if f.canShowAll then showAll(self) else self:StartCreate() end
+		end },
 		isSelected = function(data) return data.id == self.selected end,
 		rowSetup = function(row) rowSetup(self, row) end,
 		rowUpdate = function(row, data) rowUpdate(self, f, row, data) end,
 		onRefresh = function(t)
-			-- only the filters can be switched off from the empty page
-			if not f.canShowAll then t.emptyButton:Hide() end
+			-- Show all while the filters hide the groups, Create group while the guild has none
+			if not (f.canShowAll or f.canCreate) then t.emptyButton:Hide() end
 			if f.ask then placeBox(f, self) end
 		end })
 	f.wide = true
@@ -456,7 +484,11 @@ local function build(f, self)
 	f.status:SetPoint("RIGHT", f.left, "RIGHT", 0, 0)
 	f.ask = buildBox(f.left, self)
 	f:SetScript("OnSizeChanged", function() if f.table then self:Redraw() end end)
-	f:SetScript("OnHide", function() self.asking = nil f.ask:Hide() end)
+	f:SetScript("OnHide", function()
+		self.asking, self.answer = nil, nil
+		f.ask:Hide()
+		f.panel.mine.answer:Hide()
+	end)
 end
 
 local function refresh(f, self)
@@ -470,6 +502,10 @@ local function refresh(f, self)
 	self.shown = model().Rows()
 	local empty = model().Empty(self.shown)
 	f.canShowAll = empty ~= nil and empty.showAll == true
+	f.canCreate = empty ~= nil and empty.create == true
+	local button = f.table.emptyButton
+	button:SetLabel(f.canShowAll and L["GRPF_SHOW_ALL"] or L["GRPC_TITLE"])
+	ns.Assets.SetIcon(button.icon, f.canShowAll and "filter" or "group_add")
 	if empty then f.table:SetEmptyText(empty.text) end
 	f.table:SetData(self.shown, true)
 	if self.reveal then

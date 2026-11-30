@@ -47,7 +47,7 @@ Tutto M18 è dietro un interruttore nuovo, **`groupfinder`**, in [`Core/Features
 | `Data/Groups.lua` | dimensione automatica, modelli dei ruoli, Flex, `lr`, `ps`, i controlli della richiesta sul client del capo, i messaggi delle risposte, l'attesa dopo un rifiuto, `GPRO` (M18.2); gli avvisi (M18.5) |
 | `Data/GroupActivities.lua` | le categorie della vista (*Dungeon*, *Raid*, *Quest*, *PvP*, *Other*) e la dimensione di ogni istanza, come oggi |
 | `Core/Compat.lua` | `Compat.Group.Roles()`: il ruolo di ogni membro del gruppo del gioco (`UnitGroupRolesAssigned`, nel dump) e il suo capo (`UnitIsGroupLeader`) |
-| `UI/Groups.lua`, `UI/GroupsFinder.lua`, `UI/GroupsModel.lua` | la scheda divisa in due (M18.3 in `GroupsFinder.lua`, che sostituisce le tre pagine di M9 solo con l'interruttore acceso; M18.4); il modello resta quello che si prova senza cornici |
+| `UI/Groups.lua`, `UI/GroupsFinder.lua`, `UI/GroupsModel.lua` | la scheda divisa in due (M18.3 in `GroupsFinder.lua`, che sostituisce le tre pagine di M9 solo con l'interruttore acceso; M18.4 in `UI/GroupsCreate.lua`, con il suo modello `UI/GroupsCreateModel.lua`); il modello resta quello che si prova senza cornici |
 | `Locales/enUS.lua`, `Locales/itIT.lua` | i testi nuovi |
 
 ### 2.3 Dati locali
@@ -216,6 +216,8 @@ Le risposte automatiche di 1, 2 e 4 non contano tra le richieste in attesa e non
 - ***Decline*** (con il messaggio facoltativo): `GAPP decline` con `m`; `char.groups.declined[id][nome]` = adesso.
 - Il messaggio si scrive in una casella sotto la richiesta, che si apre con il pulsante (*Accept…* e *Decline…* aprono la casella, *Send* risponde; un clic diretto con Maiusc risponde senza messaggio). L'invito parte **solo** dal clic su *Send* o dal clic con Maiusc: sempre un clic del capo.
 
+*In M18.4*: nella casella di *Accept* il tasto Invio **non** invita (dice *Click Send to invite.*); in quella di *Decline* Invio manda, come *Send*. Esc chiude le due. La casella è una alla volta, il testo resta mentre arrivano altre richieste.
+
 ## 5. Chi crea senza guidare
 
 Decisione 4.3 del proprietario, con la risposta proposta della roadmap ([SPEC-10](SPEC-10-risks-open-questions.md) Q100): **si può solo in un gruppo il cui capo ha Accord, e allora è il capo a ricevere le richieste.**
@@ -252,6 +254,8 @@ Una scheda sola, *Groups* nella destinazione **Gruppi** ([ui-style §9.11](ui-st
 - **Finestra stretta** (sotto la larghezza in cui la metà destra scende sotto i 280 px): la metà destra diventa una seconda scheda della pagina (*Find* / *My group*), con il numero delle richieste in attesa sul nome, come le schede di M9.
 
 *In M18.3*: la metà destra c'è ma è vuota (la riempie M18.4). Ha il 40% della pagina, mai così tanto da lasciare all'elenco meno di 480 punti; quando le resterebbero meno di 280 (pagina sotto i 772 punti) non si disegna e l'elenco prende tutta la larghezza. La seconda scheda *Find* / *My group* arriva con M18.4, quando ha qualcosa da mostrare. `ShowMine`, `Compose` (pagina Missioni) e le pagine `form` e `mine` portano alla pagina unica; l'attività scritta da `Compose` resta in attesa del modulo di M18.4.
+
+*In M18.4*: la metà destra è piena, e in una finestra stretta una riga di due chip, *Find* e *My group* (con il numero delle richieste), sceglie quale metà si vede. La pagina vuota senza gruppi offre *Create group*.
 
 ### 7.2 I ruoli in alto
 
@@ -309,6 +313,8 @@ Su una schermata sola, dall'alto:
 
 Con *Edit* (§3.8) la stessa schermata torna compilata, con ***Save*** e ***Cancel***, e in più i posti per ruolo: tre contatori con la somma uguale ai posti liberi (*1 slot left to place*).
 
+*In M18.4*: un solo ruolo, tra quelli della classe. *I lead* è un interruttore sempre bloccato, che dice che cosa succede (acceso da soli o da capo, spento altrimenti): non c'è nulla da scegliere. Quando la finestra è bassa il modulo **non** usa una cornice a scorrimento (taglierebbe i menu): la rotella o il pulsante *More below* / *Back to top* lo spostano un blocco alla volta, e il pulsante *Create* resta fermo in basso con il motivo scritto sopra quando è spento. Cambiare l'attività in *Edit* trasforma *Save* in *Replace my group*, con l'avviso e il numero delle richieste che si chiudono. La proposta di §5 è una fascia sopra la metà destra (*Review*, *Dismiss*; per chi l'ha mandata *Withdraw*, poi *OK* dopo il rifiuto). *Compose* della pagina Missioni compila il modulo anche sopra un gruppo pubblicato, con *Cancel* per tornare.
+
 ### 7.7 Il proprio gruppo e le richieste
 
 Quando il gruppo del giocatore è pubblicato, la parte di creazione si riduce a **un blocco** in alto:
@@ -318,6 +324,8 @@ Quando il gruppo del giocatore è pubblicato, la parte di creazione si riduce a 
 - ***Edit*** e ***Delist***, più il pulsante dell'annuncio privato del gioco (M9.8).
 
 Sotto, lo spazio che resta è delle **richieste**, la più recente in alto. Ognuna mostra il nome nel colore della classe, l'icona e il nome del ruolo, il livello, la classe, il messaggio e l'età, con ***Accept*** e ***Decline*** (§4.5). Il numero delle richieste in attesa sta anche sul nome della destinazione, come in M9, e nel Centro azioni (fornitore `groups`, una riga per richiesta).
+
+*In M18.4*: la richiesta è una card con nome, ruolo con icona, livello e classe, il messaggio su al massimo due righe (intero nel tooltip), l'età e i due pulsanti; la rotella scorre l'elenco, e quando non ci stanno tutte un conteggio (*1-2 of 5*) dice dove si è. Sotto i 360 punti di altezza il riepilogo è **compatto** (senza le icone dei posti e senza la nota, che va nel tooltip) e, se la casella di risposta non ci sta, prende il suo posto finché è aperta. Il posto di chi è accettato si vede subito, anche mentre la riscrittura dell'annuncio aspetta i 10 secondi di M9 (`Groups:Pending`). Il tooltip del riepilogo elenca il capo, i membri del gruppo del gioco e chi è invitato e non è ancora entrato, con classe, livello e ruolo. Un gruppo pieno resta in vista (icona `group` piena, *Create another*) finché il capo non ne crea un altro o l'annuncio esce dall'elenco.
 
 ### 7.8 Le pagine vuote
 
@@ -352,6 +360,15 @@ Con l'icona, una riga di testo e, dove c'è, l'azione (lo schema delle pagine vu
 - **tastiera**: Invio ed Esc nella casella; chiusa la vista, il fuoco si lascia;
 - **pagine vuote**: le quattro di §7.8;
 - **finestre piccole**: alla larghezza minima (circa 608 punti di pagina) l'elenco ha tutta la pagina, i filtri vanno a capo e la casella, che galleggia, può coprirli.
+
+**Revisione di M18.4** (sulla metà destra, dal codice e nei test; non nel gioco):
+
+- **contrasto**: testi in `text-1` e `text-2` su `surface-1`, `surface-2` e `surface-3`, avvisi in `warn`: token dei temi controllati da `Tests/test_theme.lua`; `text-3` solo nell'icona della pagina vuota;
+- **bersagli**: chip, pulsanti, icone più e meno e interruttori alti almeno 32; un solo pulsante pieno (*Create* o *Save*): il *Send* di *Request to join* è diventato tonale;
+- **mai solo il colore o l'icona**: i ruoli hanno icona e nome, i posti i numeri, i pulsanti a sola icona un tooltip;
+- **motivi**: un *Create* spento dice sempre perché, in parole, sopra il pulsante;
+- **tastiera**: Invio ed Esc nelle caselle (Invio non invita), il fuoco sul messaggio all'apertura. **Non** c'è un ordine di Tab tra i campi del modulo né l'uso senza mouse di chip e pulsanti, come nel resto di Accord;
+- **finestre piccole**: alla larghezza minima del pannello (256 punti utili) le righe vanno a capo; sotto la soglia della metà destra le due metà sono le schede *Find* e *My group* con il numero delle richieste. Che i testi italiani più lunghi ci stiano **[verificare]** nel gioco.
 
 ### 7.10 Le icone (proprietario, 2026-11-30)
 

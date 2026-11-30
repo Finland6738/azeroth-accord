@@ -680,6 +680,16 @@ local function current(id)
 	return rec and fieldsOf(rec) or nil
 end
 
+-- Own listing `id` as the leader sees it: the record with what still waits for REWRITE_GAP (an accepted player holds its
+-- slot at once, SPEC-22 §7.7), or the record itself. nil for a listing of someone else.
+function Groups:Pending(id)
+	local rec = Groups.Enabled() and own(id) or nil
+	if not (rec and state.pending[id]) then return rec end
+	local out = store().Copy(state.pending[id])
+	out.id, out.author, out.rev, out.time = id, rec.author, rec.rev, rec.time
+	return out
+end
+
 -- A write of have/need/texts: at most one per REWRITE_GAP seconds; a change inside the gap waits and merges.
 local function rewrite(id, fields)
 	local last = state.writes[id]

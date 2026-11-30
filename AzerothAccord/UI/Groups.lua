@@ -6,7 +6,8 @@
 -- only draw: what they show and do is UI/GroupsModel.lua, over Data/Groups.lua. Opening the view asks the guild for the
 -- open listings (GASK, at most once every 10 minutes). The tab is there only while the switch `groups` is on.
 -- With the switch `groupfinder` on (M18, SPEC-22) the three pages give way to one split page, UI/GroupsFinder.lua
--- (View.finderPage): "form" and "mine" then lead to it.
+-- (View.finderPage): "form" and "mine" then lead to it, and to its half of *Create group* and the player's own group
+-- (View.side, which a narrow window shows as a tab of its own).
 --   View:ShowPage(id)      "list" | "form" | "mine"
 --   View:ShowListing(id)   opens the view on the list with that listing chosen
 --   View:ShowMine()        opens the view on the leader's applicants
@@ -586,7 +587,13 @@ local function pageFor(id)
 	return #pages == 1 and pages[1].id or id
 end
 
+-- On the split page "form" and "mine" are its right half.
+local function sideOf(self, id)
+	if (id == "form" or id == "mine") and not pageOf(id) then self.side = "mine" end
+end
+
 function View:ShowPage(id)
+	sideOf(self, id)
 	id = pageFor(id)
 	local def = pageOf(id)
 	if not def then return false end
@@ -650,10 +657,12 @@ end
 
 function View:Search(text)
 	model().SetSearch(text)
+	self.side = "find"
 	if self.pageId ~= "list" then self:ShowPage("list") else self:Redraw() end
 end
 
 function View:Open(page)
+	sideOf(self, page)
 	page = pageFor(page)
 	self.pageId = page
 	self.status = {}
@@ -667,7 +676,7 @@ function View:ShowListing(id)
 		-- the filters must not hide the listing a notice is about
 		model().ResetSession()
 		self.selected, self.role = id, nil
-		self.reveal = id   -- the split page of M18 scrolls to it
+		self.reveal, self.side = id, "find"   -- the split page of M18 scrolls to it
 	end
 	return self:Open("list")
 end
@@ -703,7 +712,10 @@ if ns.Shell then
 			return list
 		end,
 		page = function() return pageFor(View.pageId) end, showPage = function(id) View:ShowPage(id) end,
-		pageBadge = function(id) return id == "mine" and enabled() and model().ApplicantCount() or 0 end })
+		pageBadge = function(id)
+			local mine = id == "mine" or (ns.Groups.FinderOn() and id == "list")
+			return mine and enabled() and model().ApplicantCount() or 0
+		end })
 end
 
 if ns.addon then
@@ -716,6 +728,7 @@ if ns.addon then
 		ns.Bus:On("GUILD_CHANGED", function()
 			View.selected, View.role, View.status = nil, nil, {}
 			View.asking, View.reveal, View.draft = nil, nil, nil
+			if View.ResetPanel then View:ResetPanel() end
 			local form = View.frame and View.frame.holders.form
 			if form then form.loaded = false end
 		end)

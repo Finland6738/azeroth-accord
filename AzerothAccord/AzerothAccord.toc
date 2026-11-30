@@ -184,6 +184,8 @@ UI\Toast.lua
 UI\GroupsModel.lua
 UI\Groups.lua
 UI\GroupsFinder.lua
+UI\GroupsCreateModel.lua
+UI\GroupsCreate.lua
 UI\Quests.lua
 UI\QuestHolders.lua
 UI\GuildAddons.lua

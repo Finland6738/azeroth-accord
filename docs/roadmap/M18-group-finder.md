@@ -133,11 +133,12 @@ The look follows the Material 3 rules of [ui-style §9](../specs/ui-style.md#9-l
   - **The invite** goes out on the leader's click only.
   - **Raids of 20 and 40** stay readable: slots grouped by role, with counts.
 - Done when:
-  - [ ] A dungeon group, a 40-player raid and a Flex group can be created.
-  - [ ] An accepted player appears in their slot.
-  - [ ] Accept invites only on the leader's click.
-  - [ ] A declined player receives the leader's message.
-  - [ ] With a listed group, the create part is a one-block summary and the requests fill the rest of the right half.
+  - [x] A dungeon group, a 40-player raid and a Flex group can be created.
+  - [x] An accepted player appears in their slot.
+  - [x] Accept invites only on the leader's click.
+  - [x] A declined player receives the leader's message.
+  - [x] With a listed group, the create part is a one-block summary and the requests fill the rest of the right half.
+  - Checked by the offline tests only; the real client waits for M18.6.
 
 ## M18.5 — Notices
 - Branch: `step/m18-5-notices`
