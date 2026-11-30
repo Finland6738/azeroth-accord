@@ -24,6 +24,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed (tests)
 
+- `test_locales` lists `MAP_PARTNER` (the group graph's tooltip line "name: hours", the same in English and Italian) among the strings identical on purpose; it failed on main after the group graph (PR #311).
 - `test_locales` lists the three strings that are the same in English and Italian on purpose (*BattleTag*, *Discord*, the level figures of the Levelling menu).
 
 ### Added
