@@ -665,6 +665,9 @@ Non provato nel client vero.
 - **Messaggi di esito** (2026-11-30): una riga di stato che dice fatto, attenzione o errore comincia con la sua icona
   (`check_circle`, `warning`, `error`) nel colore del tono, così non lo dice il solo colore (`Widgets.Say`; nei test
   `said(testo)` rilegge le parole senza l'icona).
+- **Dimensione dell'interfaccia** (2026-11-30): *Impostazioni → Aspetto*, un menu da 80 % a 130 % (a passi di 10) che
+  scala la finestra di Accord intera (`Window.Scale`, `account.settings.windowScale`); resta sullo schermo e il pannello
+  nella finestra della gilda non cambia. È un menu e non un cursore perché il cursore si muoverebbe sotto il puntatore.
 - **Icone dei pulsanti** (2026-11-30): la stessa azione ha la stessa icona ovunque, dalla tabella `Assets.ACTIONS` di
   `UI/Assets.lua` (chiave del testo → icona; `Assets.ActionIcon`): nuovo `add`, modifica `edit`, elimina `delete`,
   salva `save`, indietro `arrow_back`, esporta `file_export`, importa `upload_file`, sussurra `chat`, condividi

@@ -25,6 +25,16 @@ Window.TITLE_BAR = 52
 
 local function config() return ns.Config end
 
+-- The sizes of the interface the player can choose, in percent (Settings -> Appearance; usability pass, 2026-11-30):
+-- the whole Accord window is drawn that much larger or smaller, text and icons with it. The panel inside the guild
+-- window keeps the guild window's scale.
+Window.SCALES = { 80, 90, 100, 110, 120, 130 }
+
+function Window.Scale()
+	local v = config() and config().db and tonumber(config():Get("account.settings.windowScale"))
+	return min(130, max(80, v or 100)) / 100
+end
+
 -- Where the window is (fix of 2026-11-29: in game it "stuck" to the screen edges). Every place is the window's centre,
 -- as offsets from the centre of UIParent in UIParent's units ({ point = "CENTER", relPoint = "CENTER", x, y, v }), and
 -- the window is always entirely on the screen and never larger than it. A place saved before POS_VERSION (the anchor the
@@ -162,6 +172,7 @@ local function saveSize(f)
 end
 
 local function place(f)
+	if f.SetScale then f:SetScale(Window.Scale()) end
 	local pos = config() and config():Get("char.ui.windowPos")
 	local size = config() and config():Get("char.ui.windowSize")
 	if size and size.v ~= Window.SIZE_VERSION then size = nil end   -- saved with the old, smaller default
@@ -371,6 +382,21 @@ function Window:UpdatePopIn()
 	f.titleBar.popIn:SetShown(ns.Shell ~= nil and ns.Shell:CanPopIn())
 end
 
+-- A new size of the interface: the window grows or shrinks with its content, stays on the screen and keeps that size.
+function Window:ApplyScale()
+	local f = self.frame
+	if not (f and f.SetScale) then return end
+	local sw, sh = Window.Screen()
+	local x, y = centerNow(f, sw or 0, sh or 0)
+	f:SetScale(Window.Scale())
+	if x then setCenter(f, x, y) end
+	if fit(f) then
+		savePosition(f)
+		saveSize(f)
+	end
+	self:NotifyMoved()
+end
+
 -- Back to the default size in the middle of the screen (and forget the saved place): /accord resetwindow.
 function Window:ResetPosition()
 	if config() then
@@ -399,4 +425,7 @@ function Window:PlaceTopLeft(left, top)
 	setCenter(f, x, y)
 end
 
-if ns.addon then ns.addon.Window = Window end
+if ns.addon then
+	ns.addon.Window = Window
+	if ns.Bus then ns.Bus:On("SETTINGS_CHANGED", function(key) if key == "windowScale" then Window:ApplyScale() end end) end
+end

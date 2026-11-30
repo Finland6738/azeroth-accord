@@ -630,6 +630,12 @@ end
 -- over the window's right edge, on the screen, instead of hanging off it (fix 2026-11-29). Also the Quests page's panel.
 function Card.PlaceDetached(f, win)
 	local right, screen = win:GetRight(), UIParent and UIParent:GetWidth()
+	-- the window may have a size of its own (Window.Scale): the screen in the window's units
+	local own = win.GetEffectiveScale and win:GetEffectiveScale()
+	local ui = UIParent and UIParent.GetEffectiveScale and UIParent:GetEffectiveScale()
+	if type(own) == "number" and type(ui) == "number" and own > 0 and ui > 0 and type(screen) == "number" then
+		screen = screen * ui / own
+	end
 	local room = Card.DETACHED_WIDTH
 	if type(right) == "number" and type(screen) == "number" and screen > 0 then room = screen - right - Card.GAP end
 	local side = room >= Card.WIDTH and "right" or nil

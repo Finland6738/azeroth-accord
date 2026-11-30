@@ -33,6 +33,28 @@ local function startDrag(f, x, y)
 end
 local function stopDrag(f) Mock.RunScript(f.titleBar, "OnDragStop") end
 
+describe("the size of the interface (usability pass, 2026-11-30)", function()
+	before_boot(function(M) guild() M.SetScreen(SW, SH, 1) end)
+
+	it("draws the window at the chosen size, on the screen, and keeps it across a reopen", function()
+		Mock.Slash("/accord")
+		local f = Win().frame
+		eq(f:GetScale(), 1)
+		truthy(A().SettingsModel.SetLook("windowScale", 120))
+		eq(f:GetScale(), 1.2)
+		onScreen(f, "at 120%")
+		Win():Close()
+		Mock.Slash("/accord")
+		eq(f:GetScale(), 1.2)
+		onScreen(f, "reopened")
+		truthy(A().SettingsModel.SetLook("windowScale", 80))
+		eq(f:GetScale(), 0.8)
+		onScreen(f, "at 80%")
+		falsy(A().SettingsModel.SetLook("windowScale", 300), "not one of the sizes")
+		eq(f:GetScale(), 0.8)
+	end)
+end)
+
 describe("the Accord window near the screen edges (fix 2026-11-29)", function()
 	before_boot(function(M) guild() M.SetScreen(SW, SH, 1) end)
 

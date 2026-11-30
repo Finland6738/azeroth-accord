@@ -152,10 +152,11 @@ Model.LOOK = {
 	effects = { path = "account.settings.effects" },
 	animations = { path = "account.settings.animations" },
 	guildPanel = { path = "account.settings.guildPanel" },   -- the Accord tab opens the panel in the guild window (UI/GuildTab.lua)
+	windowScale = { path = "account.settings.windowScale", values = { 80, 90, 100, 110, 120, 130 } },   -- UI/Window.lua
 	railLabels = { path = "account.settings.railLabels" },   -- the names under the icons of the rail (UI/Shell.lua)
 	font = { path = "account.settings.font", values = ns.Config and ns.Config.FONT_SOURCES or { "addon", "game" } },
 }
-Model.LOOK_ORDER = { "theme", "effects", "animations", "railLabels", "guildPanel", "font" }
+Model.LOOK_ORDER = { "theme", "windowScale", "effects", "animations", "railLabels", "guildPanel", "font" }
 
 local function allowed(spec, value)
 	if not spec.values then return type(value) == "boolean" end

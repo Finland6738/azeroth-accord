@@ -154,6 +154,7 @@ local function refreshLook(f)
 	f.animations:SetChecked(M.GetLook("animations"))
 	f.guildPanel:SetChecked(M.GetLook("guildPanel"))
 	f.railLabels:SetChecked(M.GetLook("railLabels"))
+	f.windowScale.select:Select(M.GetLook("windowScale"), true)
 end
 
 local function refreshContacts(f)
@@ -509,6 +510,16 @@ local function buildLook(f, page)
 	f.theme = card:Add(segmentRow(card, L["SET_LOOK_THEME"], themes, function(id)
 		if id ~= M.GetLook("theme") then View:SetLook(f, "theme", id) end
 	end), 14)
+	-- a menu, not a slider: the slider would move under the pointer while the window it is in changes size
+	local sizes = {}
+	for i, v in ipairs(M.LOOK.windowScale.values) do sizes[i] = { id = v, text = L["SET_LOOK_SCALE_VALUE"]:format(v) } end
+	f.windowScale = card:Add(hourRow(card, L["SET_LOOK_SCALE"], function(v)
+		if v ~= M.GetLook("windowScale") then View:SetLook(f, "windowScale", v) end
+	end), 8)
+	f.windowScale.select:SetChoices(sizes)
+	f.windowScale.icon = Widgets.Icon(f.windowScale, "format_size", 18, "text-2")
+	f.windowScale.icon:SetPoint("RIGHT", f.windowScale.select, "LEFT", -8, 0)
+	Widgets.Tooltip.Attach(f.windowScale.select, { L["SET_LOOK_SCALE"], L["SET_LOOK_SCALE_TIP"] }, "LEFT")
 	f.effects = card:Add(switchRow(card, L["SET_LOOK_EFFECTS"], { L["SET_LOOK_EFFECTS"], L["SET_LOOK_EFFECTS_TIP"] },
 		function(on) View:SetLook(f, "effects", on) end), 8)
 	f.animations = card:Add(switchRow(card, L["SET_LOOK_ANIMATIONS"], { L["SET_LOOK_ANIMATIONS"], L["SET_LOOK_ANIMATIONS_TIP"] },
