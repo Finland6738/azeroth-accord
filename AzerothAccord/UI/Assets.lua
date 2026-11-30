@@ -45,8 +45,9 @@ Assets.logos = {
 	nebula_light = { path = "Interface\\AddOns\\AzerothAccord\\Media\\nebula_light_256.tga", w = 256, h = 256 },
 }
 
--- The icons: Google's Material Symbols Rounded (Apache 2.0, docs/third-party.md), in one atlas built by
--- tools/make_icons.py, whose lists these three mirror (tools/check_addon.py compares them).
+-- The icons: Google's Material Symbols Rounded (Apache 2.0, docs/third-party.md) and "dragon", our own drawing
+-- (GPL-3.0), in one atlas built by tools/make_icons.py, whose lists these three mirror (tools/check_addon.py compares
+-- them).
 -- Glyphs in the order of the cells, 21 per row: the outlined ones first...
 Assets.glyphs = {
 	"chevron_right", "check", "close", "south_east", "skull", "shield", "swords", "star",
@@ -69,7 +70,8 @@ Assets.glyphs = {
 	"bug_report",
 	"notifications_off",
 	"kid_star", "military_tech", "workspace_premium", "heart_broken",
-	"add_shopping_cart", "remove_shopping_cart", "shopping_cart_off" }
+	"add_shopping_cart", "remove_shopping_cart", "shopping_cart_off",
+	"dragon" }
 -- ...then the filled ones, for the icons that show an active state (ui-style.md §9.10).
 Assets.filledGlyphs = {
 	"home", "groups", "swords", "group_add", "construction", "account_balance", "celebration", "shield_person",
@@ -82,7 +84,8 @@ Assets.filledGlyphs = {
 	"pending_actions", "timeline", "hourglass_top", "tune", "share", "sensors", "switch_account", "inventory_2",
 	"person",
 	"group_eye", "group_remove", "person_cancel",
-	"kid_star", "military_tech", "workspace_premium" }
+	"kid_star", "military_tech", "workspace_premium",
+	"dragon" }
 -- Accord's name of an icon -> the glyph that draws it. A glyph's own name works too ("home", "groups").
 Assets.iconNames = {
 	chevron = "chevron_right", check = "check", cross = "close", dashed = "south_east", skull = "skull",

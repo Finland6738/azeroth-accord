@@ -31,7 +31,7 @@ The panel has **two levels of navigation**, the same in the guild window and in 
 |---|---|---|
 | Home | **Home** | [[Action Center|Action-Center]], Notices, [[Announcements|Announcements]], [[MOTD history|MOTD-History]] (the last two from `v0.14.0`) |
 | Guild | **Guild** | [[Roster|Guild-Roster]], [[Reputation|Likes-and-Social-Index]], Mentors, [[Guild addons|Guild-Addons]] |
-| Swords | **Raid** | [[Season|Season-Roster]], [[Events|Events]], [[Raid|Raid-and-Loot-Addons]], [[Availability|Availability]] |
+| Dragon head | **Raid** | [[Season|Season-Roster]], [[Events|Events]], [[Raid|Raid-and-Loot-Addons]], [[Availability|Availability]] |
 | Group eye | **Groups** | [[Group finder|Groups]] (from `v0.18.0` one page: the groups and *Create group*), [[Quests|Quests]], Rallies (Quests from `v0.16.0`) |
 | Construction | **Professions** | [[Recipes|Professions-and-Recipes]], Orders, Shopping list (these two from `v0.13.0`), Levelling (from `v0.17.0`) |
 | Bank building | **Economy** | [[Bank|Guild-Bank]], Market, Goals (the last two from `v0.13.0`) |

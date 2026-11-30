@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (raid icon)
+
+- **A dragon for the raids** (owner, 2026-11-30). The *Raid* destination of the side bar, the tab of the *Raid* page and the boss kills of *Legacy* show a dragon's head instead of the crossed swords, which now mean only the damage role (and a PvP group). Material Symbols has no dragon, so it is our own drawing ([ui-style §9.10](docs/specs/ui-style.md)). The icon picture changed: **restart the game** (`/reload` is not enough). **Not checked in the real game.**
+
 ### Documentation
 
 - **M19.1: SPEC-23 Personal** ([docs/specs/SPEC-23-personal.md](docs/specs/SPEC-23-personal.md), in Italian) and [ADR 0032](docs/adr/0032-personal-section-own-file-never-sent-except-item-level.md). It specifies the Personal section of M19: every character of the WoW account, on every realm and both factions, in the guild or not, gathered in the background while each one plays.

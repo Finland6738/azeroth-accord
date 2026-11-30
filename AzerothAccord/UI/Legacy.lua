@@ -28,8 +28,8 @@ View.WHEEL_STEP = 40
 View.NAMES_SHOWN = 8
 View.DIALOG_WIDTH, View.DIALOG_HEIGHT = 480, 560
 View.REFRESH_DELAY = 0.4
--- the icon of each kind (Material Symbols already in the atlas)
-View.ICONS = { boss = "swords", max = "star", prof = "construction", ach = "crown", officer = "flag" }
+-- the icon of each kind (names of the atlas)
+View.ICONS = { boss = "dragon", max = "star", prof = "construction", ach = "crown", officer = "flag" }
 
 View.search = ""
 View.filter = "all"

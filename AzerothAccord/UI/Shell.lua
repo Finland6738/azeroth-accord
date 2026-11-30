@@ -45,12 +45,12 @@ Shell.RAIL_STATE = { 56, 32 }  -- the state layer of an item (hover, press), a p
 Shell.RAIL_ICON_TOP = 8        -- above the icon of an item that shows its name under it
 Shell.TITLE_GAP = 24      -- between the destination's name and its first tab
 
--- The destinations of the rail (owner, 2026-11-27, ui-style §9.11): id, Material Symbols icon, name, order. A new
+-- The destinations of the rail (owner, 2026-11-27, ui-style §9.11): id, icon of the atlas, name, order. A new
 -- milestone adds pages to one of them, never an icon (a new destination needs the owner's consent).
 Shell.DESTINATIONS = {
 	{ id = "home", icon = "home", label = L["NAV_HOME"] },
 	{ id = "guild", icon = "groups", label = L["NAV_GUILD"] },
-	{ id = "raid", icon = "swords", label = L["NAV_RAID"] },
+	{ id = "raid", icon = "dragon", label = L["NAV_RAID"] },
 	{ id = "groups", icon = "group", label = L["NAV_GROUPS"] },
 	{ id = "professions", icon = "construction", label = L["NAV_PROFESSIONS"] },
 	{ id = "economy", icon = "account_balance", label = L["NAV_ECONOMY"] },
@@ -99,7 +99,7 @@ Shell.PAGE_HELP = {
 Shell.PAGE_ICONS = {
 	["actions:inbox"] = "checklist", ["actions:notices"] = "notifications", news = "campaign", motd = "history",
 	roster = "list", reputation = "favorite", mentors = "school", addons = "extension",
-	season = "emoji_events", events = "calendar_month", raid = "swords", availability = "schedule",
+	season = "emoji_events", events = "calendar_month", raid = "dragon", availability = "schedule",
 	["groups:list"] = "group_eye", ["groups:form"] = "group_add", ["groups:mine"] = "group", quests = "explore",
 	rallies = "location_on",
 	professions = "list_alt", orders = "handyman", shopping = "shopping_cart", levelling = "trending_up",

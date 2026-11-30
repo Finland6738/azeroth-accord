@@ -921,6 +921,16 @@ describe("the icons of the page tabs (usability pass, 2026-11-30)", function()
 		deepEq(tabs.buttons.reputation.icon._texCoord, { Assets.IconCoords("favorite") })
 	end)
 
+	it("shows the dragon for the raids and keeps the swords for the damage role (owner, 2026-11-30)", function()
+		local Shell = AzerothAccord.Shell
+		for _, d in ipairs(Shell.DESTINATIONS) do
+			if d.id == "raid" then eq(d.icon, "dragon") end
+		end
+		eq(Shell.PAGE_ICONS.raid, "dragon")
+		eq(AzerothAccord.LegacyView.ICONS.boss, "dragon")
+		eq(AzerothAccord.Assets.iconNames.role_damage, "swords")
+	end)
+
 	it("every page has a sentence behind the help button", function()
 		local Shell = AzerothAccord.Shell
 		Mock.Slash("/accord roster")

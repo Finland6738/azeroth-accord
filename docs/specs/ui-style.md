@@ -647,6 +647,7 @@ Non provato nel client vero.
 - **Un solo insieme di icone dei ruoli** (proprietario, 2026-11-29): `shield` (tank), `medical_services` (guaritore) e `swords` (danni), quelle del roster, piene. Ogni posto che mostra un ruolo usa queste; nessun'altra immagine, lettera, texture o atlante del gioco sta per un ruolo. **Una eccezione** (M18.3, [SPEC-22 §7.4](SPEC-22-group-finder.md#74-lelenco)): nel cercagruppi un **posto libero** è la stessa icona **vuota** (`Assets.SetSlotIcon`), così occupato e libero differiscono per la forma e non solo per il colore.
 - Le icone si costruiscono con uno strumento in `tools/` in **un solo atlante** che contiene solo le icone usate, con i nomi di Material Symbols (`groups`, `inventory_2`, `menu_book`…). Il foglio di icone disegnato da Accord (`Media/icons.tga`) va via.
 - Misure: 20 punti nei pulsanti e nelle schede, 24 nella barra di navigazione, 18 nei chip; colore del ruolo del contenuto (§9.1).
+- **Un'eccezione a Material Symbols: il drago** (proprietario, 2026-11-30). I raid hanno `dragon`, la testa di un drago di profilo **disegnata da noi** (Material Symbols non ne ha), con la licenza GPL-3 del resto dell'addon: poligoni sulla griglia di 24 unità in `OWN_GLYPHS` di `tools/make_icons.py`, supercampionati come gli altri glifi; piena è la sagoma con l'occhio vuoto, vuota è un tratto di 1,6 unità lungo il bordo interno con l'occhio pieno. Sta per i raid: la destinazione *Raid*, la scheda *Raid e loot* e i boss uccisi della *Legacy*. Le spade restano il ruolo danni (e il tipo PvP di un gruppo).
 - **Restano le icone del gioco** dove dicono una cosa del gioco: classi, oggetti, ricette, istanze.
 - Un'icona sola, senza testo, ha **sempre un tooltip** con il suo nome.
 
@@ -657,8 +658,8 @@ Non provato nel client vero.
   lo scarica in `tools/.cache/` (non versionata), ne controlla lo SHA-256 e disegna i glifi con peso 400, grado 0,
   dimensione ottica 24. Il font non si distribuisce.
 - **Atlante**: `Media/symbols.tga`, 1024 × 512 (dal 2026-11-30; era 512 × 512 e aveva 10 posti liberi), celle di 48 px,
-  21 per riga (210 posti): 120 glifi vuoti (dal 2026-11-29 anche quelli degli avvisi, §9.12; dal 2026-11-30 quelli di
-  pulsanti, schede, filtri, stati, card, del cercagruppi, l'insetto `bug_report` del feedback e la campana barrata `notifications_off` degli avvisi e i badge dei like, [SPEC-07](SPEC-07-reputation-social.md)), poi 67 pieni (le nove
+  21 per riga (210 posti): 121 glifi vuoti (dal 2026-11-29 anche quelli degli avvisi, §9.12; dal 2026-11-30 quelli di
+  pulsanti, schede, filtri, stati, card, del cercagruppi, l'insetto `bug_report` del feedback e la campana barrata `notifications_off` degli avvisi e i badge dei like, [SPEC-07](SPEC-07-reputation-social.md)), poi 68 pieni (le nove
   destinazioni di §9.11, le icone delle schede, il cuore, il punto, i tre ruoli e le icone delle pagine di Gruppi). Il testo di Apache 2.0 è in
   `Media/symbols-LICENSE.txt`.
 - **Ricerca, filtri e Stacca** (2026-11-30): la casella di ricerca ha la lente `search` a sinistra e, quando c'è
@@ -745,13 +746,13 @@ Non provato nel client vero.
 - **Nessun terzo livello di navigazione.** Le sotto-categorie diventano **filtri** (chip nella barra degli strumenti) o un **menu** "Categoria". Il selettore segmentato serve solo per **scelte**, non per navigare.
 - Vale nella finestra di Accord e nel pannello dentro la finestra della gilda.
 
-**La mappa delle destinazioni** (proprietario, 2026-11-27). Le 15 viste di oggi e quelle delle milestone future stanno in **8 icone** più le Impostazioni; i nomi delle icone sono quelli di Material Symbols e si confermano nel passo delle icone (M13.6). Il proprietario ha aggiunto la **nona**, *Personale*, il 2026-11-28 (M19, [SPEC-23 §2](SPEC-23-personal.md#2-la-destinazione-e-le-sue-pagine)):
+**La mappa delle destinazioni** (proprietario, 2026-11-27). Le 15 viste di oggi e quelle delle milestone future stanno in **8 icone** più le Impostazioni; i nomi delle icone sono quelli di Material Symbols (tranne `dragon`) e si confermano nel passo delle icone (M13.6). Il proprietario ha aggiunto la **nona**, *Personale*, il 2026-11-28 (M19, [SPEC-23 §2](SPEC-23-personal.md#2-la-destinazione-e-le-sue-pagine)):
 
 | # | Destinazione (icona) | Pagine |
 |---|---|---|
 | 1 | **Home** (`home`) | Centro azioni; lista di benvenuto (M12.4); bacheca degli annunci e storico del MOTD (M14) |
 | 2 | **Gilda** (`groups`) | Roster; Reputazione (like, indice sociale, mappa dei gruppi); Mentori; Addon della gilda |
-| 3 | **Raid** (`swords`) | Season; Eventi; Raid e loot (FDCP); Disponibilità |
+| 3 | **Raid** (`dragon`, nostro disegno, §9.10; proprietario, 2026-11-30, prima `swords`) | Season; Eventi; Raid e loot (FDCP); Disponibilità |
 | 4 | **Gruppi** (`group`, proprietario, 2026-11-30; prima `group_eye`, e prima ancora `group_add`) | Cercagruppi (M18 sostituisce quello di M9); Quest (M16, [SPEC-20 §2.3](SPEC-20-guild-quests.md#23-la-vista)); Raduni |
 | 5 | **Professioni** (`construction`) | Ricette e "chi crea"; Ordini; Lista della spesa; Livellamento (M17, [SPEC-21 §2.3](SPEC-21-professions-assistant.md#23-la-vista)) |
 | 6 | **Economia** (`account_balance`) | Banca (le sue modalità in un menu "Mostra", non in schede); Mercato (compro/vendo, desideri, domanda); Obiettivi di gilda |
@@ -827,7 +828,7 @@ alla regola di §9.6 sulla snackbar, che resta per le conferme dentro la finestr
   con un'azione, il suo pulsante pieno (alto 32). Lo strato di stato di §9.2 sul riquadro.
 - **Icone** (Material Symbols, §9.10): gruppi `group_eye` (dal 2026-11-30), banca `account_balance`, ordini `handyman`, aste `gavel`, bacheca
   `storefront`, annunci `campaign`, sondaggi `ballot`, kudos e like `favorite`, obiettivi `flag`, manuale `menu_book`,
-  prove `hourglass_top` (`group_add` è "pubblica un gruppo"), ufficiali `shield_person`, raduni `location_on` (le spade sono Raid e il ruolo danni), rari `skull`, storia della gilda `crown`, bingo
+  prove `hourglass_top` (`group_add` è "pubblica un gruppo"), ufficiali `shield_person`, raduni `location_on` (il drago è Raid, le spade sono il ruolo danni), rari `skull`, storia della gilda `crown`, bingo
   `grid_view`, quiz `quiz`, Secret Santa `redeem`, build `account_tree`, riepilogo `history`, versione nuova `download`;
   il riquadro di somma, di prova e un modulo senza icona `notifications`. Se l'atlante non si carica il cerchio resta vuoto.
 - **Arrivo.** Dissolvenza (320 ms) e bagliore che **pulsa** per 2,4 s, poi fermo a 0,45. Con *Animazioni: spente* il

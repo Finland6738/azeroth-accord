@@ -1,4 +1,5 @@
-"""Builds the icon atlas of AzerothAccord/Media/ from Google's Material Symbols Rounded (M13.6, ui-style section 9.10).
+"""Builds the icon atlas of AzerothAccord/Media/ from Google's Material Symbols Rounded (M13.6, ui-style section 9.10)
+and from the few glyphs of our own (OWN_GLYPHS), where Material Symbols has none.
 
 Source: the official repository github.com/google/material-design-icons, licence Apache 2.0, at the one commit named
 below (COMMIT). The tool downloads the variable font, its list of code points and the licence text into
@@ -14,6 +15,9 @@ Output, both committed and shipped:
 The lists below are the one place to add an icon: add its Material Symbols name to GLYPHS (and to FILLED when it shows
 an active state), run the tool and mirror the lists in AzerothAccord/UI/Assets.lua. tools/check_addon.py compares the
 two; it imports this file, so the top level needs nothing outside the standard library.
+
+Our own glyphs (OWN_GLYPHS, GPL-3.0 as the rest of the addon; the owner's exception of 2026-11-30) are polygons on the
+24-unit grid of the symbols. Their names go in GLYPHS and FILLED like any other.
 
 Rendering: weight 400, grade 0, optical size 24 (the size the addon shows them at), drawn at 4x and reduced.
 
@@ -45,7 +49,22 @@ CELL, ATLAS_WIDTH, ATLAS_HEIGHT, SUPERSAMPLE = 48, 1024, 512, 4
 PER_ROW, ROWS = ATLAS_WIDTH // CELL, ATLAS_HEIGHT // CELL
 WEIGHT, GRADE, OPTICAL_SIZE = 400, 0, 24
 
-# Material Symbols names, in the order of the cells.
+GRID = 24                 # the units of a glyph's square, as in Material Symbols
+OUTLINE = 1.6             # the stroke of an outlined glyph of our own, in grid units (inside the shape)
+
+# Our own glyphs: "shape" is the silhouette, "holes" are cut out of the filled one and stay solid in the outlined one.
+OWN_GLYPHS = {
+    # a dragon's head in profile, facing right: it stands for raids (owner, 2026-11-30)
+    "dragon": {
+        "shape": [(3.0, 21.5), (4.6, 16.2), (3.2, 13.8), (5.6, 13.2), (4.4, 10.2), (7.0, 10.0), (2.4, 3.2), (8.2, 6.2),
+                  (9.0, 2.0), (11.6, 6.4), (14.4, 6.6), (17.2, 8.6), (21.6, 10.0), (22.2, 12.2), (20.2, 13.2),
+                  (19.0, 12.4), (18.0, 13.8), (16.8, 12.6), (14.2, 13.2), (16.6, 15.6), (20.6, 15.2), (19.0, 17.8),
+                  (14.6, 18.2), (11.8, 17.4), (11.0, 21.5)],
+        "holes": [[(11.2, 9.0), (14.4, 9.4), (12.4, 10.8)]],
+    },
+}
+
+# Material Symbols names and the names of OWN_GLYPHS, in the order of the cells.
 GLYPHS = [
     "chevron_right", "check", "close", "south_east", "skull", "shield", "swords", "star",
     "settings", "arrow_upward", "arrow_downward", "lock", "visibility", "fiber_manual_record", "add",
@@ -91,6 +110,8 @@ GLYPHS = [
     "kid_star", "military_tech", "workspace_premium", "heart_broken",
     # the shopping list (owner, 2026-11-30): add to it, take out of it, empty it
     "add_shopping_cart", "remove_shopping_cart", "shopping_cart_off",
+    # the raids: the rail's destination, the loot page and the boss kills of the Legacy (our own drawing)
+    "dragon",
 ]
 # Also drawn filled (ui-style section 9.10: the chosen view, the switch that is on, the chosen filter): the rail's
 # destinations, the icons of the view tabs, the heart, the dot, the three roles and the icons of the Groups pages
@@ -111,6 +132,8 @@ FILLED = [
     "group_eye", "group_remove", "person_cancel",
     # the badges of the likes
     "kid_star", "military_tech", "workspace_premium",
+    # the raids
+    "dragon",
 ]
 # What the code calls an icon -> the glyph that draws it (mirrored in UI/Assets.lua). A glyph's own name works too.
 NAMES = {
@@ -187,19 +210,50 @@ def draw_glyph(font, char):
     return mask.resize((CELL, CELL), Image.LANCZOS)
 
 
+def draw_own(glyph, filled):
+    """One cell of a glyph of OWN_GLYPHS: the silhouette with its holes, or a stroke along its inside edge."""
+    from PIL import Image, ImageChops, ImageDraw
+
+    side = CELL * SUPERSAMPLE
+    scale = side / GRID
+
+    def scaled(polygon):
+        return [(x * scale, y * scale) for x, y in polygon]
+
+    shape = scaled(OWN_GLYPHS[glyph]["shape"])
+    holes = [scaled(h) for h in OWN_GLYPHS[glyph]["holes"]]
+    mask = Image.new("L", (side, side), 0)
+    ImageDraw.Draw(mask).polygon(shape, fill=255)
+    if not filled:
+        # twice the stroke centred on the edge, with round joints, and of it only what lies inside the shape
+        stroke = Image.new("L", (side, side), 0)
+        pen = ImageDraw.Draw(stroke)
+        r = OUTLINE * scale
+        pen.line(shape + shape[:1], fill=255, width=round(2 * r))
+        for x, y in shape:
+            pen.ellipse((x - r, y - r, x + r, y + r), fill=255)
+        mask = ImageChops.multiply(mask, stroke)
+    for hole in holes:
+        ImageDraw.Draw(mask).polygon(hole, fill=0 if filled else 255)
+    return mask.resize((CELL, CELL), Image.LANCZOS)
+
+
 def build(font_path, points):
     from PIL import Image
 
     todo = cells()
     if len(todo) > PER_ROW * ROWS:
         raise SystemExit(f"{len(todo)} cells do not fit a {ATLAS_WIDTH}x{ATLAS_HEIGHT} atlas of {CELL} px cells")
-    missing = [g for g, _ in todo if g not in points]
+    missing = [g for g, _ in todo if g not in points and g not in OWN_GLYPHS]
     if missing:
         raise SystemExit(f"unknown Material Symbols names: {missing}")
     fonts = {filled: load_font(font_path, CELL * SUPERSAMPLE, filled) for filled in (False, True)}
     sheet = Image.new("L", (ATLAS_WIDTH, ATLAS_HEIGHT), 0)
     for i, (glyph, filled) in enumerate(todo):
-        mask = draw_glyph(fonts[filled], chr(points[glyph]))
+        if glyph in OWN_GLYPHS:
+            mask = draw_own(glyph, filled)
+        else:
+            mask = draw_glyph(fonts[filled], chr(points[glyph]))
         if not mask.getbbox():
             raise SystemExit(f"{glyph}: nothing was drawn")
         sheet.paste(mask, ((i % PER_ROW) * CELL, (i // PER_ROW) * CELL))

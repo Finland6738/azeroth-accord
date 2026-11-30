@@ -31,7 +31,7 @@ Il pannello ha **due livelli di navigazione**, uguali nella finestra della gilda
 |---|---|---|
 | Casa | **Home** | [[Centro azioni|Action-Center-it]], Avvisi, [[Annunci|Announcements-it]], [[Storico MOTD|MOTD-History-it]] (le ultime due dalla `v0.14.0`) |
 | Gilda | **Gilda** | [[Roster|Guild-Roster-it]], [[Reputazione|Likes-and-Social-Index-it]], Mentori, [[Addon della gilda|Guild-Addons-it]] |
-| Spade | **Raid** | [[Season|Season-Roster-it]], [[Eventi|Events-it]], [[Raid|Raid-and-Loot-Addons-it]], [[Disponibilità|Availability-it]] |
+| Testa di drago | **Raid** | [[Season|Season-Roster-it]], [[Eventi|Events-it]], [[Raid|Raid-and-Loot-Addons-it]], [[Disponibilità|Availability-it]] |
 | Occhio sul gruppo | **Gruppi** | [[Cercagruppi|Groups-it]] (dalla `v0.18.0` una pagina sola: i gruppi e *Crea gruppo*), [[Missioni|Quests-it]], Raduni (Missioni dalla `v0.16.0`) |
 | Attrezzi | **Professioni** | [[Ricette|Professions-and-Recipes-it]], Ordini, Lista della spesa (queste due dalla `v0.13.0`), Livellamento (dalla `v0.17.0`) |
 | Banca | **Economia** | [[Banca|Guild-Bank-it]], Mercato, Obiettivi (le ultime due dalla `v0.13.0`) |
