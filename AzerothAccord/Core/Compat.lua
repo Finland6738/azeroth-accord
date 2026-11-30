@@ -526,6 +526,32 @@ function Club.SendBattleTagFriendRequest(clubId, memberId)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
+-- Friends (SPEC-05 §4): true, false, or nil when the client does not say (missing, failing or secret). The game gives
+-- no date of a friendship.
+---------------------------------------------------------------------------------------------------------------------
+local Friends = {}
+Compat.Friends = Friends
+
+-- Is the account of this character a Battle.net friend (BattleTag or Real ID)? [verify: offline characters]
+function Friends.BattleNet(guid)
+	if type(guid) ~= "string" then return nil end
+	local info = first("C_BattleNet.GetAccountInfoByGUID", guid)
+	if type(info) ~= "table" or IsSecret(info) then return nil end
+	local friend, tag = Readable(info.isFriend), Readable(info.isBattleTagFriend)
+	if friend == true or tag == true then return true end
+	if friend == false and tag == false then return false end
+	return nil
+end
+
+-- Is this character on the player's friend list?
+function Friends.Character(guid)
+	if type(guid) ~= "string" then return nil end
+	local v = first("C_FriendList.IsFriend", guid)
+	if type(v) == "boolean" then return v end
+	return nil
+end
+
+---------------------------------------------------------------------------------------------------------------------
 -- Player
 ---------------------------------------------------------------------------------------------------------------------
 local Player = {}
@@ -2257,6 +2283,8 @@ local CAPS = {
 	{ "club.GetMemberInfo", "club", "C_Club.GetMemberInfo", note = "[verify S2] profession and Discord fields" },
 	{ "club.GetClubInfo", "club", "C_Club.GetClubInfo" },
 	{ "club.SendBattleTagFriendRequest", "club", "C_Club.SendBattleTagFriendRequest", note = "[verify S8]" },
+	{ "friends.GetAccountInfoByGUID", "friends", "C_BattleNet.GetAccountInfoByGUID", note = "[verify] offline characters" },
+	{ "friends.IsFriend", "friends", "C_FriendList.IsFriend" },
 	{ "player.UnitGUID", "player", "UnitGUID", call = true, args = { "player" } },
 	{ "player.UnitFactionGroup", "player", "UnitFactionGroup", call = true, args = { "player" } },
 	{ "player.UnitClass", "player", "UnitClass", call = true, args = { "player" } },

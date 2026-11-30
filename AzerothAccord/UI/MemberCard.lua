@@ -205,7 +205,8 @@ local function accountSection(e)
 	return { id = "account", title = L["CARD_ACCOUNT"], lines = lines, count = others > 0 and others or nil }
 end
 
--- Contacts (SPEC-05 §4): the BattleTag and Discord name a click copies, and the friend request button.
+-- Contacts (SPEC-05 §4): the BattleTag and Discord name a click copies, whether they are already a friend, and the
+-- friend request button.
 local function contactsSection(e)
 	local C = ns.Contacts
 	if not C or e.notInGuild then return nil end
@@ -225,6 +226,8 @@ local function contactsSection(e)
 		lines[#lines].icon = "person_add"   -- the name to add as a friend: a click copies it (owner, 2026-11-30)
 	end
 	if #lines == 0 then lines[1] = line(e.hasAddon and L["CARD_NO_CONTACTS"] or L["CARD_NO_CONTACTS_ADDON"], true) end
+	local friend = C:Friendship(e.guid)
+	if friend then lines[#lines + 1] = line(L[friend == "bnet" and "CARD_FRIEND_BNET" or "CARD_FRIEND_CHARACTER"]) end
 	if C:CanSendFriendRequest(e) then
 		local add = line(L["CARD_ADD_FRIEND"], false, nil, function() C:SendFriendRequest(e) end, true)
 		add.top, add.label, add.icon = "friend", L["CARD_ACT_FRIEND"], "person_add"

@@ -1,6 +1,7 @@
 -- Mock client, part 6b: the guild seen through C_Club (Accord, M1.3).
 --
--- Imitates: C_Club.GetGuildClubId, GetClubMembers, GetMemberInfo, GetClubInfo, SendBattleTagFriendRequest.
+-- Imitates: C_Club.GetGuildClubId, GetClubMembers, GetMemberInfo, GetClubInfo, SendBattleTagFriendRequest; for the
+-- friend lists, C_BattleNet.GetAccountInfoByGUID and C_FriendList.IsFriend.
 -- Dump files: ../WoW-Addons/docs/api/Guild-Social-Chat/C_Club.md; the fields of ClubMemberInfo (profession1ID/Name/Rank,
 -- profession2..., discordInfo, guid, bnetAccountId, lastOnline*, guildRankOrder) are in the dump; DiscordChatInfo's
 -- fields are not, so the mock gives { username = ... } [verify S2].
@@ -74,3 +75,16 @@ end
 function C_Club.SendBattleTagFriendRequest(clubId, memberId)
 	club.friendRequests[#club.friendRequests + 1] = memberId
 end
+
+-- The friend lists by character GUID: C_BattleNet.GetAccountInfoByGUID answers only for Battle.net friends listed in
+-- Mock.club.bnetFriends (nil for everybody else), C_FriendList.IsFriend for Mock.club.charFriends.
+club.bnetFriends, club.charFriends = {}, {}
+
+C_BattleNet = C_BattleNet or {}
+function C_BattleNet.GetAccountInfoByGUID(guid)
+	if not club.bnetFriends[guid] then return nil end
+	return { isFriend = true, isBattleTagFriend = true }
+end
+
+C_FriendList = C_FriendList or {}
+function C_FriendList.IsFriend(guid) return club.charFriends[guid] == true end

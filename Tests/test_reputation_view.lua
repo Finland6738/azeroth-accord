@@ -253,6 +253,20 @@ describe("the member card and the roster column", function()
 		eq(#lines(ME), 1)
 	end)
 
+	it("hides the Like button of the card once given, to any character, from any of the player's own", function()
+		world()
+		Mock.Slash("/accord roster")
+		Mock.Advance(2)
+		A().MemberCard:ShowGUID(BOBALT)
+		local like = Card().frame.actions.like
+		truthy(like:IsShown())
+		-- kept in the account-wide saved data (AzerothAccordDB), so every character of this computer sees it
+		A().GuildKey:Data().likes = { given = { [BOB] = GetServerTime() }, queue = {} }
+		eq(A().Config.db.account.guilds[A().GuildKey:Current()].likes.given[BOB] ~= nil, true)
+		A().Bus:Emit("LIKES_UPDATED")
+		falsy(like:IsShown())
+	end)
+
 	it("the Likes column shows the total, green when liked, grey while pending", function()
 		world()
 		local M = A().RosterModel

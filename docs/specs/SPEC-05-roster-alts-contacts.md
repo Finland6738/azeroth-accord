@@ -78,6 +78,7 @@ Realizzazione (`Data/Accounts.lua`, M2.2):
 - CON-02: Discord dal campo nativo `discordInfo` se il server lo riempie **[verificare]** S2, altrimenti scritto dal giocatore nelle impostazioni (solo nome utente).
 - CON-03: un clic sul contatto apre una casella con il testo già selezionato da copiare.
 - CON-04: pulsante **Add BattleTag friend** con `C_Club.SendBattleTagFriendRequest(guildClubId, memberId)`, che funziona anche senza addon dall'altra parte **[verificare]** S8.
+- CON-05 (proprietario, 2026-11-30): per chi è già amico Battle.net il pulsante non c'è e la sezione *Contacts* lo dice; chi è solo amico di personaggio è segnalato e il pulsante resta; nessuna data di amicizia.
 
 Realizzazione (`Data/Contacts.lua`, `UI/CopyBox.lua`, `UI/Settings.lua`, M2.5):
 
@@ -88,4 +89,5 @@ Realizzazione (`Data/Contacts.lua`, `UI/CopyBox.lua`, `UI/Settings.lua`, M2.5):
 - **Nulla di ricevuto si mostra com'è**: BattleTag e nome Discord degli altri passano per una validazione (forma del BattleTag, regole del nome Discord) e il carattere `|` si raddoppia, perché non possa aprire una sequenza di colore o di link nel testo del gioco; un valore non valido si ignora.
 - **CON-03**: nella scheda un clic sul BattleTag o sul Discord apre la casella di copia (`CopyBox`): una riga con il testo già selezionato, di sola lettura, Esc la chiude.
 - **CON-04**: il pulsante *Add friend* (nella riga in alto della scheda) compare per un membro della gilda che non è il giocatore (serve il suo `memberId` del club) quando `C_Club.SendBattleTagFriendRequest` esiste **[verificare]** S8; il clic chiama `SendBattleTagFriendRequest(club della gilda, memberId)` e scrive l'esito in chat (se il gioco rifiuta la chiamata lo dice). Funziona anche senza addon dall'altra parte.
+- **CON-05** (`Contacts:Friendship(guid)`): `"bnet"` se `C_BattleNet.GetAccountInfoByGUID` dà `isFriend` o `isBattleTagFriend` per il personaggio o per un altro del suo account (non quelli solo ipotizzati da una nota) **[verificare]** se risponde per personaggi non in linea; altrimenti `"character"` se `C_FriendList.IsFriend` è vero per il personaggio della scheda; altrimenti niente. La sezione scrive *You are already Battle.net friends* (e il pulsante *Add friend* non c'è) o *On your character friend list* (il pulsante resta). API mancante, in errore o valore segreto: come se non fossero amici. Il gioco non dà la data di un'amicizia e l'addon non ne mostra né ne salva una (scelta del proprietario, 2026-11-30): si chiede ogni volta, nulla di nuovo nei dati salvati. Con `FRIENDLIST_UPDATE` e `BN_FRIEND_LIST_SIZE_CHANGED` la scheda aperta si ridisegna.
 - La colonna *Contacts* della tabella mostra "BT" e "DC".

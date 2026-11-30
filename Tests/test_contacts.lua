@@ -227,6 +227,36 @@ describe("Add BattleTag friend (CON-04)", function()
 		contains(table.concat(Mock.PlainOutput(), "\n"), "cannot be sent")
 	end)
 
+	it("is not offered for a Battle.net friend, whichever of the account's characters the game knows", function()
+		bobAccount()
+		isNil(C():Friendship(BOB))
+		Mock.club.bnetFriends[BOBALT] = true
+		eq(C():Friendship(BOB), "bnet")
+		falsy(C():CanSendFriendRequest(entry("Bob")))
+		falsy(C():CanSendFriendRequest(entry("Bobalt")))
+		truthy(C():CanSendFriendRequest(entry("Mallory")))
+	end)
+
+	it("stays offered for a character friend", function()
+		Mock.club.charFriends[BOB] = true
+		eq(C():Friendship(BOB), "character")
+		truthy(C():CanSendFriendRequest(entry("Bob")))
+		isNil(C():Friendship(ME))
+	end)
+
+	it("stays offered when the game does not say", function()
+		for _, answer in ipairs({ function() return nil end, function() error("bad") end,
+			function() return {} end }) do
+			C_BattleNet.GetAccountInfoByGUID, C_FriendList.IsFriend = answer, answer
+			isNil(C():Friendship(BOB))
+			truthy(C():CanSendFriendRequest(entry("Bob")))
+		end
+		C_BattleNet, C_FriendList = nil, nil
+		isNil(C():Friendship(BOB))
+		truthy(C():CanSendFriendRequest(entry("Bob")))
+		Mock.ClearErrors()
+	end)
+
 	it("reports a call the game refuses", function()
 		C_Club.SendBattleTagFriendRequest = function() error("ADDON_ACTION_FORBIDDEN") end
 		Mock.ClearOutput()
@@ -298,6 +328,21 @@ describe("the card, the copy box and the settings", function()
 		eq(#Mock.club.friendRequests, 1)
 		openCard("Testchar")
 		falsy(add:IsShown(), "not for yourself")
+	end)
+
+	it("says who is already a friend, and hides Add friend for a Battle.net friend as soon as the list changes", function()
+		openCard("Bobalt")
+		local add = A().MemberCard.frame.actions.friend
+		truthy(add:IsShown())
+		Mock.club.charFriends[BOBALT] = true
+		Mock.Fire("FRIENDLIST_UPDATE")
+		notNil(itemWith("On your character friend list."))
+		truthy(add:IsShown())
+		Mock.club.bnetFriends[BOBALT] = true
+		Mock.Fire("BN_FRIEND_LIST_SIZE_CHANGED")
+		notNil(itemWith("You are already Battle.net friends."))
+		falsy(itemWith("On your character friend list."))
+		falsy(add:IsShown())
 	end)
 
 	it("says why a member has no contacts", function()

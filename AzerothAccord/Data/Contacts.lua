@@ -8,7 +8,8 @@
 -- contacts of an account are the newest records of its characters (Contacts:Of). What other clients publish is data, not
 -- text to trust: every value is validated and escaped (`|` would start a colour or link escape in the game's text) before
 -- it is shown. The native Discord name wins over a shared one (ADR 0010).
--- "Add BattleTag friend" (CON-04) is the player's own click, answered by C_Club.SendBattleTagFriendRequest.
+-- "Add BattleTag friend" (CON-04) is the player's own click, answered by C_Club.SendBattleTagFriendRequest; it is not
+-- offered for a Battle.net friend (CON-05, asked of the game each time, nothing saved).
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local Contacts = {}
@@ -23,6 +24,8 @@ Contacts.BATTLETAG_MAX = 40
 Contacts.PUBLISH_DELAY = 10     -- seconds after login; the BattleTag may need a retry (the Battle.net service starts late)
 Contacts.RETRY_DELAY = 70
 Contacts.EVENTS = { "BN_CONNECTED", "BN_INFO_CHANGED" }
+-- the friend lists changed: the open member card says so at once
+Contacts.FRIEND_EVENTS = { "FRIENDLIST_UPDATE", "BN_FRIEND_LIST_SIZE_CHANGED" }
 
 local state = { stats = { published = 0, skipped = 0, friendRequests = 0, friendFailed = 0 } }
 Contacts.state = state
@@ -193,10 +196,27 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Add BattleTag friend (CON-04)
 ---------------------------------------------------------------------------------------------------------------------
--- true when the button can be offered for this roster entry: a guild member (club id known) who is not the player.
+-- "bnet" when the account of `guid` is a Battle.net friend (asked for each of its characters: the game may know only
+-- some), else "character" when this character is on the friend list, else nil (also when the game does not say, or for
+-- the player's own character). A character a note only hints at is not asked.
+function Contacts:Friendship(guid)
+	local C = compat()
+	if not C or type(guid) ~= "string" or guid == C.Player.GUID() then return nil end
+	if C.Friends.BattleNet(guid) then return "bnet" end
+	local group = ns.Accounts and ns.Accounts:GroupOf(guid)
+	for _, m in ipairs(group and group.members or {}) do
+		if m.guid ~= guid and not m.hint and C.Friends.BattleNet(m.guid) then return "bnet" end
+	end
+	if C.Friends.Character(guid) then return "character" end
+	return nil
+end
+
+-- true when the button can be offered for this roster entry: a guild member (club id known) who is not the player and
+-- not already a Battle.net friend.
 function Contacts:CanSendFriendRequest(entry)
 	local C = compat()
 	if not (C and type(entry) == "table") or entry.isSelf or entry.notInGuild or entry.clubMemberId == nil then return false end
+	if self:Friendship(entry.guid) == "bnet" then return false end
 	return C.Guild.ClubId() ~= nil and C:State("club.SendBattleTagFriendRequest") == C.AVAILABLE
 end
 
@@ -255,6 +275,11 @@ if ns.addon then
 	for _, event in ipairs(Contacts.EVENTS) do
 		pcall(Contacts.RegisterEvent, Contacts, event, function()
 			if Contacts.AUTO then schedule(2, function() Contacts:Publish() end) end
+		end)
+	end
+	for _, event in ipairs(Contacts.FRIEND_EVENTS) do
+		pcall(Contacts.RegisterEvent, Contacts, event, function()
+			if ns.MemberCard then ns.MemberCard:Refresh() end
 		end)
 	end
 	if ns.Bus then
