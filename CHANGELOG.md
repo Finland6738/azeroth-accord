@@ -19,6 +19,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- **M18.3: the split page and the group list** (SPEC-22 §7), behind the switch `groupfinder`, still **off**: nothing changes in the game yet.
+  - One page split in two: the list on the left; the right half is kept for *Create group* and your group's requests (M18.4), and is not drawn in a narrow window.
+  - The **role buttons** (Tank, Healer, Damage) filter the list and set the role of a request; until you choose, they follow the game's Group Finder, else your class. The chips All, Dungeon, Raid, Quest and PvP, and *Fits my level*.
+  - One dense row per group: activity and level band, leader in their class colour, playstyle, age, and the places as filled or empty role icons (numbers for 20 and 40, a count for Flex).
+  - **Request to join** opens a small box under the row: the role and an optional message; Enter sends, Esc closes. It is off, with the reason in its tooltip, outside the level band, with no free place for your class, on your own account's group, with the leader offline, for 10 minutes after a decline and with 3 requests waiting.
+  - The empty page says why it is empty and offers *Show all* when the filters hide the groups.
 - **M18.2: the new group finder's data** (SPEC-22), behind the new switch `groupfinder`, **off** until M18.6: nothing changes in the game yet.
   - **The size is automatic**: a dungeon gets 5 (the upper Blackrock Spire 10), a raid its own size from the game, anything else 5; the leader may pick 10, 20, 40 or **Flex** (2 up to the instance's size). The roles wanted follow on their own from the templates (5 = 1/1/3, 10 = 2/2/6, 20 = 2/4/14, 40 = 4/8/28) less the leader's role and the party already there, read from the game's group roles. The leader can move a slot between roles. Flex takes any role.
   - A listing carries the **leader's role** and, optionally, Flex and the playstyle. Only the leader of the game's group lists; a member who does not lead can **propose** the listing to an Accord leader, who lists it with their own click.

@@ -137,6 +137,7 @@ Config.rules = {
 	["account.avail"] = { type = "table", optional = true },   -- the minutes online per hour of the week (Data/Availability.lua)
 	["account.settings.groupFilter"] = { type = "table", validate = function(v)
 		if v.fits ~= nil and type(v.fits) ~= "boolean" then return false end
+		if v.chosen ~= nil and type(v.chosen) ~= "boolean" then return false end   -- M18: the player chose the roles
 		for _, key in ipairs({ "kinds", "roles" }) do
 			if v[key] ~= nil then
 				if type(v[key]) ~= "table" then return false end

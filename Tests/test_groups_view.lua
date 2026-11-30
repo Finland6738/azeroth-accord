@@ -669,3 +669,315 @@ describe("the demo", function()
 		eq(#Mock.errors, 0)
 	end)
 end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- M18.3: the split page and the group list (SPEC-22 §7.1-§7.5, §7.8), the switch `groupfinder`
+---------------------------------------------------------------------------------------------------------------------
+-- The finder of M18 on, the player a paladin of level 20.
+local function split(Mk) on(Mk) Mk.features = { groups = true, groupfinder = true, actions = false } end
+
+local function sentGroups()
+	local out, T_ = {}, A().Transport
+	local original = T_.Send
+	T_.Send = function(self, dist, msg, opts)
+		if msg.t == "GAPP" then out[#out + 1] = { dist = dist, msg = msg, target = opts and opts.target } end
+		return original(self, dist, msg, opts)
+	end
+	return out
+end
+
+local function page()
+	open()
+	return View().frame.holders.list
+end
+
+-- A page of a window `width` wide.
+local function sized(width, height)
+	local f = page()
+	f:SetSize(width, height or 600)
+	f.table:SetSize(View().Split(width), (height or 600) - 100)
+	f.table.list:SetSize(View().Split(width), (height or 600) - 134)
+	View():Redraw()
+	return f
+end
+
+local function rowFor(f, id)
+	for _, r in ipairs(f.table:VisibleRows()) do
+		if r.data.id == id then return r end
+	end
+	return nil
+end
+
+local function shown(f) return ids(View().shown) end
+
+-- An M18 listing: its leader's role `lr` written.
+local function finderListing(author, name, fields)
+	local f = { lr = "t", need = { h = 1, d = 3 } }
+	for k, v in pairs(fields or {}) do f[k] = v end
+	return listing(author, name, f)
+end
+
+local function escape(edit) Mock.RunScript(edit, "OnEscapePressed") end
+local function enter(edit) Mock.RunScript(edit, "OnEnterPressed") end
+
+describe("the split page of the M18 finder", function()
+	before_boot(split)
+
+	it("is one page: the list on the left and a side panel, hidden in a narrow window", function()
+		local f = page()
+		deepEq(Shell().views.groups.pages(), { { id = "list", label = "Group finder" } })
+		isNil(Shell().views.groups.failed)
+		local left, right = View().Split(1250)
+		eq(right, 500); eq(left, 1250 - 500 - View().PANEL_GAP)
+		left, right = View().Split(800)
+		eq(left, View().MIN_LEFT); truthy(right >= View().MIN_RIGHT)
+		left, right = View().Split(608)
+		eq(left, 608); eq(right, 0, "too narrow: the list takes the page")
+		f = sized(1250)
+		truthy(f.right:IsShown()); truthy(f.wide); eq(#f.table.columns, 4, "the age has its column")
+		f = sized(608)
+		falsy(f.right:IsShown()); truthy(f.wide); eq(f.leftWidth, 608)
+		f = sized(800)
+		truthy(f.right:IsShown()); falsy(f.wide); eq(#f.table.columns, 3, "the age goes after the leader's name")
+		contains(Shell():HelpLines()[2], "The role buttons filter the list")
+		truthy(View():ShowMine()); eq(View().pageId, "list")
+		truthy(View():ShowPage("form")); eq(View().pageId, "list")
+		truthy(View():Compose("quest", "Hogger")); eq(View().pageId, "list")
+		eq(#Mock.errors, 0)
+	end)
+
+	it("toggles the roles of the game's Group Finder, else the class's, until the player chooses", function()
+		deepEq(G():Filter().roles, { t = true, h = true, d = true }, "a paladin")
+		C_LFGListRoles = { GetSavedRoles = function() return { tank = false, healer = true, dps = false } end }
+		deepEq(G():Filter().roles, { h = true })
+		M().ToggleKind("quest")
+		deepEq(A().Config:Get("account.settings.groupFilter").roles, {}, "the defaults are not saved")
+		M().ToggleRole("h")
+		local saved = A().Config:Get("account.settings.groupFilter")
+		truthy(saved.chosen); deepEq(saved.roles, {})
+		deepEq(G():Filter().roles, {}, "all off is a choice")
+		C_LFGListRoles = nil
+	end)
+
+	it("filters by the role toggles: a free place for one of them, any role in Flex", function()
+		local healer = finderListing(BOB, "Bob", { need = { h = 1 }, have = 4, created = GetServerTime() - 30 })
+		local flex = finderListing(ANN, "Ann", { fx = true, need = { d = 3 }, have = 2, min = 1, max = 60,
+			created = GetServerTime() - 20 })
+		local full = finderListing(OFF, "Boss", { status = "full", have = 5, need = {}, created = GetServerTime() - 10 })
+		local f = page()
+		for _, chip in ipairs(f.roles) do click(chip) end   -- the three of the paladin: all off
+		deepEq(shown(), { full.id, flex.id, healer.id }, "no role: the full one shows too, grey")
+		click(f.roles[1])   -- tank
+		deepEq(shown(), { flex.id })
+		click(f.roles[2])   -- tank and healer
+		deepEq(shown(), { flex.id, healer.id })
+		eq(f.roles[1].icon:IsShown(), true)
+		contains(M().RoleChoices()[1].tip[2], "ask to join")
+	end)
+
+	it("keeps the chips and Fits my level", function()
+		local dungeon = finderListing(BOB, "Bob")
+		local raid = finderListing(ANN, "Ann", { kind = "raid", act = MOLTEN, size = 40, min = 60, max = 60, have = 1,
+			need = { t = 3, h = 8, d = 28 } })
+		local f = page()
+		deepEq(shown(), { dungeon.id })
+		click(f.fits)
+		deepEq(shown(), { raid.id, dungeon.id })
+		click(f.kinds[3])   -- Raid
+		deepEq(shown(), { raid.id })
+		click(f.kinds[1])
+		eq(#shown(), 2)
+	end)
+
+	it("draws the places: pictures for 5, numbers for 40, the count for Flex, a picture without role for M9", function()
+		local five = M().Slots({ size = 5, have = 3, lr = "h", need = { d = 2 } })
+		eq(five.kind, "icons"); eq(five.count, "3/5")
+		local taken, free = 0, 0
+		for _, g in ipairs(five.groups) do taken, free = taken + g.taken, free + g.free end
+		eq(taken, 3); eq(free, 2)
+		eq(five.groups[1].role, "t"); eq(five.groups[2].role, "h"); eq(five.groups[2].taken, 1)
+		-- two tanks and a healer: the places taken still add up to the players there
+		local two = M().Slots({ size = 5, have = 3, lr = "t", need = { d = 2 } })
+		taken = 0
+		for _, g in ipairs(two.groups) do taken = taken + g.taken end
+		eq(taken, 3)
+		eq(M().Slots({ size = 40, have = 10, lr = "t", need = { t = 3, h = 6, d = 21 } }).kind, "counts")
+		eq(M().Slots({ size = 10, have = 4, fx = true, need = { d = 6 } }).kind, "flex")
+		eq(M().Slots({ size = 15, have = 4, need = { d = 6 } }).kind, "need")
+		local old = M().Slots({ size = 5, have = 1, need = { t = 1, h = 1, d = 2 } })
+		eq(old.kind, "icons"); isNil(old.groups[1].role); eq(old.groups[1].taken, 1)
+		contains(M().SlotsWords({ size = 5, have = 1, need = { t = 1 } }), "Role unknown: 1")
+		contains(M().SlotsWords({ size = 5, have = 3, lr = "h", need = { d = 2 } }), "Healer 1/1")
+
+		local a = finderListing(BOB, "Bob", { lr = "h", have = 3, need = { d = 2 }, ps = "l" })
+		local b = finderListing(ANN, "Ann", { kind = "raid", act = MOLTEN, size = 40, min = 1, max = 60, have = 10,
+			need = { t = 3, h = 6, d = 21 } })
+		local c = finderListing(OFF, "Boss", { fx = true, size = 10, have = 4, need = { t = 2, h = 2, d = 2 } })
+		local f = sized(1250)
+		local row = rowFor(f, a.id)
+		local pictures = {}
+		for _, icon in ipairs(row.slots) do
+			if icon:IsShown() then pictures[#pictures + 1] = icon end
+		end
+		eq(#pictures, 5)
+		truthy(pictures[1].taken ~= nil)
+		for _, icon in ipairs(pictures) do
+			local name = A().Assets.RoleIcon(icon.role)
+			local glyph = icon.taken and name or A().Assets.iconNames[name]
+			deepEq(icon._texCoord, { A().Assets.IconCoords(glyph, icon.taken) }, "filled when taken, outlined when free")
+		end
+		eq(row.slotSub:GetText(), "3/5")
+		contains(row.title:GetText(), "(15-25)")
+		eq(row.leader:GetText(), "Bob")
+		truthy(row.style:IsShown()); eq(row.style.label:GetText(), "Learning")
+		row = rowFor(f, b.id)
+		contains(row.slotText:GetText(), "1/4"); eq(row.slotSub:GetText(), "10/40")
+		row = rowFor(f, c.id)
+		eq(row.slotText:GetText(), "4/10"); eq(row.slotSub:GetText(), "Any role")
+		eq(#Mock.errors, 0)
+	end)
+
+	it("says Full in words, with the filled picture of a group", function()
+		local full = finderListing(OFF, "Boss", { status = "full", have = 5, need = {} })
+		M().ShowAll()
+		local f = sized(800)
+		local row = rowFor(f, full.id)
+		eq(row.slotSub:GetText(), "5/5 - Full")
+		deepEq(row.mark._texCoord, { A().Assets.IconCoords("group", true) })
+		falsy(row.request:IsShown())
+		contains(row.meta:GetText(), "Full")
+	end)
+
+	it("sends a request with the role of the toggles and a message, by Enter; Esc closes the box", function()
+		local rec = finderListing(BOB, "Bob", { need = { t = 1, h = 1, d = 2 }, lr = "d" })
+		local sent = sentGroups()
+		local f = sized(1250)
+		click(f.roles[1])   -- tank off: healer and damage stay on
+		local row = rowFor(f, rec.id)
+		truthy(row.request:IsShown()); truthy(row.request:IsEnabled()); isNil(row.reason)
+		click(row.request)
+		local box = f.ask
+		truthy(box:IsShown())
+		eq(box.role, "h", "preset from the toggles")
+		truthy(box.message.edit:HasFocus())
+		escape(box.message.edit)
+		falsy(box:IsShown()); isNil(View().asking); falsy(box.message.edit:HasFocus())
+		eq(#sent, 0)
+		click(rowFor(f, rec.id).request)
+		click(box.chips[3])   -- damage instead
+		eq(box.role, "d")
+		Mock.TypeInto(box.message.edit, "two hours | free")
+		View():Redraw()
+		eq(box.message:GetText(), "two hours | free", "a redraw keeps what was typed")
+		eq(box.counter:GetText(), "16/60")
+		enter(box.message.edit)
+		Mock.Advance(1)
+		falsy(box:IsShown())
+		eq(#sent, 1)
+		eq(sent[1].dist, "WHISPER"); eq(sent[1].target, "Bob")
+		eq(sent[1].msg.k, "apply"); eq(sent[1].msg.r, "d"); eq(sent[1].msg.c, "two hours free"); eq(sent[1].msg.a, 1)
+		eq(said(f.status), "Request sent to the leader.")
+		row = rowFor(f, rec.id)
+		falsy(row.request:IsShown()); truthy(row.withdraw:IsShown())
+		contains(row.meta:GetText(), "Requested as Damage, waiting")
+		click(row.withdraw)
+		eq(said(f.status), "Request withdrawn.")
+		truthy(rowFor(f, rec.id).request:IsShown())
+		eq(#Mock.errors, 0)
+	end)
+
+	it("offers only the free roles the class takes, every one in Flex", function()
+		local rec = finderListing(BOB, "Bob", { lr = "t", need = { h = 1, d = 3 } })
+		deepEq(M().RequestChoice(rec.id).roles, { "h", "d" })
+		local flex = finderListing(ANN, "Ann", { fx = true, min = 1, max = 60, need = { d = 1 }, have = 4 })
+		deepEq(M().RequestChoice(flex.id).roles, { "t", "h", "d" })
+		A().Compat.Player.ClassFile = function() return "MAGE" end
+		deepEq(M().RequestChoice(flex.id).roles, { "d" })
+	end)
+
+	it("switches Request to join off outside the band, without a place, offline, after a decline and past three", function()
+		local high = finderListing(ANN, "Ann", { min = 40, max = 50 })
+		local tank = finderListing(BOB, "Bob", { need = { t = 1 }, have = 4, lr = "h" })
+		M().SetFits(false); M().ShowAll()
+		local function action(rec)
+			for _, row in ipairs(M().Rows()) do
+				if row.id == rec.id then return M().RowAction(row) end
+			end
+		end
+		local a = action(high)
+		eq(a.action, "request"); falsy(a.enabled); eq(a.reason, "Your level is outside 40-50.")
+		local f = sized(1250)
+		local row = rowFor(f, high.id)
+		falsy(row.request:IsEnabled()); eq(row.reason, "Your level is outside 40-50.")
+		Mock.RunScript(row.request, "OnEnter")
+		deepEq(A().Widgets.Tooltip.Lines(), { "Your level is outside 40-50." })
+		eq(View():Ask(high.id), false); falsy(f.ask:IsShown())
+		A().Compat.Player.ClassFile = function() return "MAGE" end
+		eq(action(tank).reason, "No free place for your roles.")
+		A().Compat.Player.ClassFile = function() return "PALADIN" end
+		truthy(action(tank).enabled)
+
+		truthy((M().Request(tank.id, "t")))
+		hear({ t = "GAPP", g = tank.id, k = "decline", m = "next time" }, "Bob")
+		a = action(tank)
+		falsy(a.enabled); eq(a.reason, "You can ask again in 10 min."); eq(a.line, "Declined: ask again in 10 min")
+		local tip = {}
+		for _, line in ipairs(M().FinderTip(M().Rows()[1].id == tank.id and M().Rows()[1] or M().Rows()[2])) do
+			tip[#tip + 1] = type(line) == "table" and line.text or line
+		end
+		contains(table.concat(tip, "\n"), "Leader's message: next time")
+		Mock.Advance(G().DECLINE_WAIT + 1)
+		truthy(action(tank).enabled)
+
+		G().Waiting = function() return G().MAX_MINE end
+		eq(action(tank).reason, "You already have 3 requests waiting.")
+		G().Waiting = function() return 0 end
+		Mock.guild.members[1].online = false
+		Mock.Fire("GUILD_ROSTER_UPDATE")
+		eq(action(tank).reason, "The leader is not online.")
+		eq(#Mock.errors, 0)
+	end)
+
+	it("closes the box when its listing takes no request any more", function()
+		local rec = finderListing(BOB, "Bob")
+		local f = sized(1250)
+		click(rowFor(f, rec.id).request)
+		truthy(f.ask:IsShown())
+		Mock.guild.members[1].online = false
+		Mock.Fire("GUILD_ROSTER_UPDATE")
+		View():Redraw()
+		falsy(f.ask:IsShown()); isNil(View().asking)
+	end)
+
+	it("says why the list is empty, and offers Show all only for the filters", function()
+		local f = page()
+		eq(M().Empty({}).text, "Asking the guild for open groups...")
+		Mock.Advance(M().ASKING + 1)
+		eq(f.table.empty:GetText(), "No guild groups right now.")
+		falsy(f.table.emptyButton:IsShown())
+		finderListing(ANN, "Ann", { min = 40, max = 50 })
+		View():Redraw()
+		eq(f.table.empty:GetText(), "No groups for your level. Switch off Fits my level to see all.")
+		falsy(f.table.emptyButton:IsShown())
+		finderListing(BOB, "Bob")
+		click(f.kinds[3])   -- Raid
+		eq(f.table.empty:GetText(), "No groups match your filters.")
+		truthy(f.table.emptyButton:IsShown())
+		click(f.table.emptyButton)
+		eq(#View().shown, 1)
+		truthy(G():Filter().fits, "Fits my level stays")
+		eq(#Mock.errors, 0)
+	end)
+
+	it("scrolls to the listing a notice is about", function()
+		local wanted = finderListing(BOB, "Bob", { created = GetServerTime() - 100 })
+		for i = 1, 20 do
+			finderListing(ANN, "Ann", { act = "Q" .. i, kind = "quest", min = 1, max = 60, created = GetServerTime() - i })
+			Mock.guild.members[2].online = true
+		end
+		sized(1250, 300)
+		truthy(View():ShowListing(wanted.id))
+		eq(View().selected, wanted.id)
+		eq(#Mock.errors, 0)
+	end)
+end)

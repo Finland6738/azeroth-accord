@@ -86,6 +86,7 @@ local SAME = {
 	-- M17.6: names, numbers and punctuation only ("in" is the same word)
 	LVL_LEVEL_PLAIN = true, LVL_SRC_AT = true, GATH_AT_MOST = true, GATH_PERCENT = true, GATH_MORE = true, GATH_IN = true,
 	GATH_ENTRY = true, GATH_BAND_PART = true, GATH_RISE = true,
+	GRPF_SLOT = true, GRPF_COUNT = true, GRPF_MEMBER = true,   -- M18.3: names and numbers only
 }
 
 describe("the two locale tables", function()

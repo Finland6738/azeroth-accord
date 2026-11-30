@@ -5,6 +5,9 @@
 --   Post        Model.ActivityList(kind), Defaults(kind, act), Values(rec), ReadForm(values), Submit(values, confirmed),
 --               Update(values), Close()
 --   My group    Model.Own(), ApplicantRows(), ApplicantText, ApplicantCount(), Accept(name), Decline(name)
+--   M18 finder  (switch `groupfinder`, SPEC-22 §7) Slots(rec), SlotsWords(rec), RowAction(row, t), Blocked(row, t),
+--               RequestChoice(id), Request(id, role, message), Cancel(id), Meta(row, t, withAge), FinderTip(row, t),
+--               Empty(rows), ShowAll()
 --   Game finder Model.GameButton(), GameList(), GameRemove() (M9.8, Data/GameFinder.lua): only from the leader's click
 -- Every action answers `true, text` or `false, text`: the text is what the view says under its buttons. Nothing here
 -- sends or writes by itself: Data/Groups.lua does, and checks everything again.
@@ -16,7 +19,7 @@ ns.modules.GroupsModel = Model
 
 local L = ns.L
 local type, ipairs, pairs, tostring, tonumber, next = type, ipairs, pairs, tostring, tonumber, next
-local floor, max, min = math.floor, math.max, math.min
+local floor, ceil, max, min = math.floor, math.ceil, math.max, math.min
 local sort, concat = table.sort, table.concat
 
 Model.KIND_ICON = { dungeon = "skull", raid = "crown", quest = "book", elite = "star", pvp = "sword", farm = "bag",
@@ -118,7 +121,12 @@ function Model.ToggleKind(kind)
 end
 
 function Model.SetFits(on) return save(function(f) f.fits = on and true or false end) end
-function Model.ToggleRole(role) return save(function(f) f.roles[role] = (not f.roles[role]) or nil end) end
+function Model.ToggleRole(role)
+	return save(function(f)
+		f.chosen = true
+		f.roles[role] = (not f.roles[role]) or nil
+	end)
+end
 function Model.SetActivity(id) Model.session.act = id or "" end
 function Model.SetSearch(text) Model.session.search = lower(text) end
 
@@ -140,8 +148,9 @@ function Model.RoleChoices()
 	local f = G():Filter()
 	local out = {}
 	for _, r in ipairs(G().ROLES) do
+		local tip = (G().FinderOn() and "GRPF_ROLE_TIP_" or "GRP_ROLE_TIP_") .. r:upper()
 		out[#out + 1] = { id = r, text = Model.RoleText(r), icon = ns.Assets.RoleIcon(r), on = f.roles[r] == true,
-			tip = { Model.RoleText(r), L["GRP_ROLE_TIP_" .. r:upper()] } }
+			tip = { Model.RoleText(r), L[tip] } }
 	end
 	return out
 end
@@ -181,16 +190,21 @@ local function describe(rec, status)
 end
 
 -- Whether a row passes the filters (`level`: the player's). The role filter keeps the listings that still need one of
--- the roles chosen; the search looks at the activity, the leader, the note and the meeting point.
+-- the roles chosen; the search looks at the activity, the leader, the note and the meeting point. With the M18 finder
+-- (SPEC-22 §7.2) the roles keep the open listings with a free slot for one of them (Flex: any role while there is
+-- room), and the player's own listing and the ones asked to join pass the level and the roles.
 function Model.Matches(row, f, level)
 	local rec = row.rec
 	if next(f.kinds) and not f.kinds[rec.kind] then return false end
 	if f.act and f.act ~= "" and activityID(rec) ~= f.act then return false end
-	if f.fits and level and not row.mine and not G().LevelFits(rec, level) then return false end
-	if next(f.roles) then
+	local finder = G().FinderOn()
+	local kept = row.mine or (finder and row.app ~= nil)
+	if f.fits and level and not kept and not G().LevelFits(rec, level) then return false end
+	if next(f.roles) and not (finder and kept) then
+		if finder and row.status ~= "open" then return false end
 		local wanted = false
 		for r in pairs(f.roles) do
-			if (rec.need[r] or 0) > 0 then wanted = true end
+			if finder and G().HasSlot(rec, r) or not finder and (rec.need[r] or 0) > 0 then wanted = true end
 		end
 		if not wanted then return false end
 	end
@@ -298,6 +312,254 @@ function Model.Withdraw(id)
 	local ok, why = G():Withdraw(id)
 	if ok then return true, L["GRP_WITHDRAWN"] end
 	return false, Model.ErrorText(why)
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- The M18 finder: the list of the split page (SPEC-22 §7.3-§7.5, §7.8)
+---------------------------------------------------------------------------------------------------------------------
+Model.ASKING = 5   -- seconds the empty list says it is asking the guild (GASK)
+
+function Model.StyleText(ps) return ps and L["GRPF_STYLE_" .. tostring(ps):upper()] or nil end
+
+-- The places taken of each role in a listing of a template size written by M18: the template less what is wanted,
+-- made to add up to `have` (the leader's role holds at least the leader).
+local function taken(rec)
+	local tpl, out, sum = G().TEMPLATES[rec.size], {}, 0
+	for _, r in ipairs(G().ROLES) do
+		out[r] = max(0, (tpl[r] or 0) - (rec.need[r] or 0))
+		if r == rec.lr then out[r] = max(out[r], 1) end
+		sum = sum + out[r]
+	end
+	for _, r in ipairs({ "d", "h", "t" }) do
+		local cut = min(sum - rec.have, out[r] - (r == rec.lr and 1 or 0))
+		if cut > 0 then out[r], sum = out[r] - cut, sum - cut end
+	end
+	if sum < rec.have then out.d = out.d + rec.have - sum end
+	return out
+end
+
+-- The places of a listing: { kind, count = "2/5", groups = { { role?, taken, free } } }. kind "icons" (5 and 10: a
+-- picture per place), "counts" (20 and 40: a picture and a number per role), "need" (a listing of M9 whose places are
+-- not known by role at 20 or 40, or whose size has no template: the roles wanted), "flex" (the count only). A listing of
+-- M9 (no `lr`) shows the places taken without a role (a group without `role`).
+function Model.Slots(rec)
+	local out = { count = rec.have .. "/" .. rec.size, groups = {} }
+	if rec.fx then
+		out.kind = "flex"
+		return out
+	end
+	local template = G().TEMPLATES[rec.size] ~= nil
+	local known = template and rec.lr ~= nil
+	if known then
+		out.kind = rec.size >= 20 and "counts" or "icons"
+	else
+		out.kind = (template and rec.size < 20) and "icons" or "need"
+		if out.kind == "icons" then out.groups[1] = { taken = rec.have, free = 0 } end
+	end
+	local by = known and taken(rec) or {}
+	for _, r in ipairs(G().ROLES) do
+		local n, free = by[r] or 0, rec.need[r] or 0
+		if n + free > 0 then out.groups[#out.groups + 1] = { role = r, taken = n, free = free } end
+	end
+	return out
+end
+
+-- The same in words, for the tooltip.
+function Model.SlotsWords(rec)
+	local s = Model.Slots(rec)
+	if s.kind == "flex" then return s.count .. " - " .. L["GRPF_ANY_ROLE"] end
+	local parts = { s.count }
+	for _, g in ipairs(s.groups) do
+		if not g.role then
+			parts[#parts + 1] = L["GRPF_UNKNOWN_ROLE"]:format(g.taken)
+		elseif rec.lr and s.kind ~= "need" then
+			parts[#parts + 1] = L["GRPF_SLOT"]:format(Model.RoleText(g.role), g.taken, g.taken + g.free)
+		elseif g.free > 0 then
+			parts[#parts + 1] = L["GRPF_WANTED"]:format(Model.RoleText(g.role), g.free)
+		end
+	end
+	return concat(parts, ", ")
+end
+
+-- The roles the player may ask this listing for: the class can take them and there is a free slot.
+function Model.RequestRoles(rec)
+	local out = {}
+	local class = compat().Player.ClassFile()
+	for _, r in ipairs(G().ROLES) do
+		if G().CanTake(class, r) and G().HasSlot(rec, r) then out[#out + 1] = r end
+	end
+	return out
+end
+
+-- The whole minutes before the player may ask a listing that declined it again; nil when it may.
+function Model.WaitMinutes(app, t)
+	if not app or app.state ~= "declined" then return nil end
+	local left = G().DECLINE_WAIT - ((t or now()) - (app.at or 0))
+	if left <= 0 then return nil end
+	return ceil(left / 60)
+end
+
+-- Why Request to join is off on this row, as a sentence; nil when it is on (SPEC-22 §7.5).
+function Model.Blocked(row, t)
+	local rec = row.rec
+	if ns.Store:SameAccount(compat().Player.GUID(), rec.author) then return L["GRP_ERR_OWN"] end
+	if row.status == "offline" then return L["GRP_ERR_OFFLINE"] end
+	if not G().LevelFits(rec, compat().Player.Level()) then return L["GRPF_OUT_OF_BAND"]:format(Model.LevelsText(rec)) end
+	if #Model.RequestRoles(rec) == 0 then return L["GRPF_NO_SLOT"] end
+	local minutes = Model.WaitMinutes(row.app, t)
+	if minutes then return L["GRPF_WAIT"]:format(minutes) end
+	if G():Waiting() >= G().MAX_MINE then return L["GRPF_ERR_LIMIT"] end
+	return nil
+end
+
+-- What a row offers and says: { action = "request" | "withdraw" | nil, enabled, reason (why it is off), line (the
+-- state in words, "" when there is nothing to say), token (its colour), tag (the word in place of a button) }.
+function Model.RowAction(row, t)
+	local app, rec = row.app, row.rec
+	if app and app.state == "waiting" then
+		return { action = "withdraw", enabled = true, token = "accent-text",
+			line = L["GRPF_STATE_WAITING"]:format(Model.RoleText(app.r)) }
+	end
+	if app and app.state == "accepted" then
+		return { tag = L["GRPF_ACCEPTED_SHORT"], line = L["GRP_APP_ACCEPTED"], token = "accent-text" }
+	end
+	local out = { line = "", token = "text-2" }
+	if row.mine then
+		out.line, out.token = L["GRP_YOURS"], "accent-text"
+	elseif app and app.state == "declined" then
+		local minutes = Model.WaitMinutes(app, t)
+		out.line = minutes and L["GRPF_STATE_WAIT"]:format(minutes) or L["GRP_APP_DECLINED"]
+		out.token = "warn"
+	elseif app then
+		out.line = L["GRP_APP_CLOSED"]
+	end
+	local offline = row.status == "offline" and rec.status == "open"
+	if out.line == "" and row.status ~= "open" then out.line = L["GRP_STATUS_" .. row.status:upper()] end
+	if row.status ~= "open" and not offline then return out end
+	out.action = "request"
+	out.reason = Model.Blocked(row, t)
+	out.enabled = out.reason == nil
+	return out
+end
+
+-- The line after the leader's name: the age (when the table has no column for it) and the state.
+function Model.Meta(row, t, withAge)
+	local parts = {}
+	if withAge then parts[#parts + 1] = Model.Text(row, "age", t) end
+	local line = Model.RowAction(row, t).line
+	if line ~= "" then parts[#parts + 1] = line end
+	return concat(parts, " - ")
+end
+
+-- The box of Request to join: { id, title, roles = { role }, preselect }, or nil when the listing takes no request.
+-- Preselected: the first role toggled on top that is offered, else the usual preference, else the first offered.
+function Model.RequestChoice(id)
+	local rec = id and G():Get(id)
+	if not rec then return nil end
+	local row = describe(rec, G():Status(rec))
+	local action = Model.RowAction(row)
+	if action.action ~= "request" or not action.enabled then return nil, action.reason end
+	local roles = Model.RequestRoles(rec)
+	local offered = {}
+	for _, r in ipairs(roles) do offered[r] = true end
+	local on, pick = G():Filter().roles, nil
+	for _, r in ipairs(roles) do
+		if on[r] and not pick then pick = r end
+	end
+	local usual = G().PreferredRole(rec)
+	if not pick and usual and offered[usual] then pick = usual end
+	return { id = id, title = L["GRPF_ASK_TITLE"]:format(escape(row.name)), roles = roles,
+		preselect = pick or roles[1] }
+end
+
+local REQUEST_ERRORS = { level = "mylevel" }
+
+function Model.Request(id, role, message)
+	if not role then return false, L["GRP_PICK_ROLE"] end
+	local ok, why = G():Apply(id, role, message)
+	if ok then return true, L["GRPF_REQUESTED"] end
+	if why == "limit" then return false, L["GRPF_ERR_LIMIT"] end
+	return false, Model.ErrorText(REQUEST_ERRORS[why] or why)
+end
+
+function Model.Cancel(id)
+	local ok, why = G():Withdraw(id)
+	if ok then return true, L["GRPF_WITHDRAWN"] end
+	return false, Model.ErrorText(why)
+end
+
+local function className(file)
+	for _, c in ipairs(file and compat().Classes() or {}) do
+		if c.file == file then return c.name or "" end
+	end
+	return ""
+end
+
+local function who(entry, name)
+	if not entry then return name end
+	return L["GRPF_MEMBER"]:format(name, className(entry.classFile), entry.level or 0)
+end
+
+-- The other members of the leader's group, when this client is in it (a listing carries no member list).
+local function members(rec)
+	local list = compat().Group.Roles and compat().Group.Roles() or {}
+	local there = rec.author == compat().Player.GUID()
+	for _, m in ipairs(list) do
+		if m.guid == rec.author then there = true end
+	end
+	if not there then return {} end
+	local out = {}
+	for _, m in ipairs(list) do
+		local entry = ns.Roster and m.guid and ns.Roster:ByGUID(m.guid)
+		out[#out + 1] = who(entry, escape(G().ShortName(m.guid, m.name)))
+	end
+	return out
+end
+
+-- The lines of a row's tooltip in the finder: everything the row cuts or does not show.
+function Model.FinderTip(row, t)
+	local rec = row.rec
+	local tip = { escape(row.name), { text = Model.KindText(rec.kind) .. " - " .. Model.LevelsText(rec), token = "text-3" },
+		Model.SlotsWords(rec) }
+	if rec.ps then tip[#tip + 1] = Model.StyleText(rec.ps) end
+	if rec.note then tip[#tip + 1] = escape(rec.note) end
+	if rec.meet then tip[#tip + 1] = L["GRP_MEET_LINE"]:format(escape(rec.meet)) end
+	local entry = ns.Roster and ns.Roster:ByGUID(rec.author)
+	tip[#tip + 1] = { text = L["GRP_LED_BY"]:format(who(entry, escape(row.leader)), Model.Text(row, "age", t)), token = "text-3" }
+	local others = members(rec)
+	if #others > 0 then
+		tip[#tip + 1] = { text = L["GRPF_MEMBERS"], token = "text-3" }
+		for _, line in ipairs(others) do tip[#tip + 1] = line end
+	end
+	local action = Model.RowAction(row, t)
+	if action.line ~= "" then tip[#tip + 1] = { text = action.line, token = "accent-text" } end
+	if row.app and row.app.msg then tip[#tip + 1] = L["GRPF_ANSWER"]:format(escape(row.app.msg)) end
+	return tip
+end
+
+-- Why the list is empty (SPEC-22 §7.8): nil with rows, else { text, showAll (offer to switch the filters off), asking }.
+function Model.Empty(rows)
+	if #rows > 0 then return nil end
+	if #G():List() == 0 then
+		local asked = G().state.askedAt
+		if asked and compat().Now() - asked < Model.ASKING then return { text = L["GRPF_ASKING"], asking = true } end
+		return { text = L["GRPF_EMPTY"] }
+	end
+	local f, level = Model.Filter(), compat().Player.Level()
+	if f.fits then
+		local bare, mine = { kinds = {}, roles = {}, fits = true }, false
+		for _, e in ipairs(G():List()) do
+			if Model.Matches(describe(e.rec, e.status), bare, level) then mine = true end
+		end
+		if not mine then return { text = L["GRPF_NO_LEVEL"] } end
+	end
+	return { text = L["GRPF_NO_MATCH"], showAll = true }
+end
+
+-- Show all: the kinds, the roles, the activity and the search go; Fits my level stays as it is.
+function Model.ShowAll()
+	Model.ResetSession()
+	return save(function(f) f.kinds, f.roles, f.chosen = {}, {}, true end)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -475,14 +737,6 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- The leader's applicants
 ---------------------------------------------------------------------------------------------------------------------
--- The client's name of a class ("Mage"), or "".
-local function className(file)
-	for _, c in ipairs(file and compat().Classes() or {}) do
-		if c.file == file then return c.name or "" end
-	end
-	return ""
-end
-
 function Model.ApplicantRows()
 	local own = Model.Own()
 	if not own then return {} end

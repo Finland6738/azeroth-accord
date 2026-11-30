@@ -5,6 +5,8 @@
 -- the button that also lists the group privately in the game's own Group Finder or removes it). The frames
 -- only draw: what they show and do is UI/GroupsModel.lua, over Data/Groups.lua. Opening the view asks the guild for the
 -- open listings (GASK, at most once every 10 minutes). The tab is there only while the switch `groups` is on.
+-- With the switch `groupfinder` on (M18, SPEC-22) the three pages give way to one split page, UI/GroupsFinder.lua
+-- (View.finderPage): "form" and "mine" then lead to it.
 --   View:ShowPage(id)      "list" | "form" | "mine"
 --   View:ShowListing(id)   opens the view on the list with that listing chosen
 --   View:ShowMine()        opens the view on the leader's applicants
@@ -564,14 +566,28 @@ View.pages = {
 	{ id = "mine", label = "GRP_PAGE_MINE", build = buildMine, refresh = refreshMine },
 }
 
+-- The pages on show: M9's three, or the split page of the M18 finder.
+local function pagesNow()
+	if ns.Groups and ns.Groups.FinderOn() and View.finderPage then return { View.finderPage } end
+	return View.pages
+end
+
 local function pageOf(id)
-	for _, p in ipairs(View.pages) do
+	for _, p in ipairs(pagesNow()) do
 		if p.id == id then return p end
 	end
 	return nil
 end
 
+-- `id`, or the split page for a page the M18 finder does not have.
+local function pageFor(id)
+	if pageOf(id) then return id end
+	local pages = pagesNow()
+	return #pages == 1 and pages[1].id or id
+end
+
 function View:ShowPage(id)
+	id = pageFor(id)
 	local def = pageOf(id)
 	if not def then return false end
 	local left = self.pageId ~= id
@@ -616,7 +632,10 @@ end
 
 local function opened(f)
 	watch(f, true)
-	ns.Groups:Ask()   -- the listings posted while this client was away (SPEC-13 §6.7)
+	-- the listings posted while this client was away (SPEC-13 §6.7); the split page says it is asking for a moment
+	if ns.Groups:Ask() and ns.Groups.FinderOn() then
+		ns.Compat.After(ns.GroupsModel.ASKING + 0.1, function() View:Redraw() end)
+	end
 	View:Redraw()
 end
 
@@ -635,6 +654,7 @@ function View:Search(text)
 end
 
 function View:Open(page)
+	page = pageFor(page)
 	self.pageId = page
 	self.status = {}
 	if not (ns.Shell and ns.Shell:OpenView("groups")) then return false end
@@ -647,6 +667,7 @@ function View:ShowListing(id)
 		-- the filters must not hide the listing a notice is about
 		model().ResetSession()
 		self.selected, self.role = id, nil
+		self.reveal = id   -- the split page of M18 scrolls to it
 	end
 	return self:Open("list")
 end
@@ -678,10 +699,10 @@ if ns.Shell then
 		-- the three pages are tabs of the Groups destination (M13.7); the applicants waiting are on "My groups"
 		pages = function()
 			local list = {}
-			for i, p in ipairs(View.pages) do list[i] = { id = p.id, label = L[p.label] } end
+			for i, p in ipairs(pagesNow()) do list[i] = { id = p.id, label = L[p.label] } end
 			return list
 		end,
-		page = function() return View.pageId end, showPage = function(id) View:ShowPage(id) end,
+		page = function() return pageFor(View.pageId) end, showPage = function(id) View:ShowPage(id) end,
 		pageBadge = function(id) return id == "mine" and enabled() and model().ApplicantCount() or 0 end })
 end
 
@@ -694,6 +715,7 @@ if ns.addon then
 		ns.Bus:On("THEME_CHANGED", function() View:Changed() end)   -- the role icons in the texts take the new colour
 		ns.Bus:On("GUILD_CHANGED", function()
 			View.selected, View.role, View.status = nil, nil, {}
+			View.asking, View.reveal, View.draft = nil, nil, nil
 			local form = View.frame and View.frame.holders.form
 			if form then form.loaded = false end
 		end)

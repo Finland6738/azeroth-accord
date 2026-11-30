@@ -114,7 +114,7 @@ The look follows the Material 3 rules of [ui-style §9](../specs/ui-style.md#9-l
   - **One dense row per active group:** the activity and its band, the leader in their class colour, the size, the role slots as filled or empty icons (a count for Flex), the age, and **Request to join**.
   - **Request to join** asks for the role (preset from the toggles) and an optional message. It is switched off outside the band or with no free slot for the player's roles.
 - Done when:
-  - [ ] *Fits my level* and the role toggles show only groups with a free slot for the player's level and roles; a request reaches the leader with its role and message.
+  - [x] *Fits my level* and the role toggles show only groups with a free slot for the player's level and roles; a request reaches the leader with its role and message.
 
 ## M18.4 — Create group, and your group's requests
 - Branch: `step/m18-4-create`

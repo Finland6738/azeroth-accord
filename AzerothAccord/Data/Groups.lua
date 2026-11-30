@@ -249,17 +249,37 @@ local function chipKinds(t)
 	return out
 end
 
+-- The roles toggled on before the player chose any (M18, SPEC-22 §7.2): the ones saved in the game's Group Finder,
+-- else the class's.
+function Groups.DefaultRoles()
+	local saved = compat().Player.SavedRoles()
+	if saved then return set(saved) end
+	local out = {}
+	for _, r in ipairs(Groups.ClassRoles()) do out[r] = true end
+	return out
+end
+
 -- The saved filters, a copy: { kinds = { [kind] = true }, fits = bool, roles = { [role] = true } }; empty = all.
+-- With the M18 finder on, until the player chose the roles (`chosen`) they are Groups.DefaultRoles().
 function Groups:Filter()
 	local saved = ns.Config and ns.Config:Get("account.settings.groupFilter")
 	saved = type(saved) == "table" and saved or {}
-	return { kinds = chipKinds(saved.kinds), fits = saved.fits ~= false, roles = set(saved.roles) }
+	local f = { kinds = chipKinds(saved.kinds), fits = saved.fits ~= false, roles = set(saved.roles) }
+	if Groups.FinderOn() then
+		f.chosen = saved.chosen == true or next(f.roles) ~= nil
+		if not f.chosen then f.roles = Groups.DefaultRoles() end
+	end
+	return f
 end
 
 function Groups:SetFilter(filter)
 	if not ns.Config then return false end
-	return ns.Config:Set("account.settings.groupFilter",
-		{ kinds = chipKinds(filter.kinds), fits = filter.fits ~= false, roles = set(filter.roles) })
+	local out = { kinds = chipKinds(filter.kinds), fits = filter.fits ~= false, roles = set(filter.roles) }
+	if Groups.FinderOn() then
+		-- the default roles are not saved: they follow the character until the player chooses
+		if filter.chosen then out.chosen = true else out.roles = {} end
+	end
+	return ns.Config:Set("account.settings.groupFilter", out)
 end
 
 -- Once, when the saved data is loaded: a filter saved with a kind that lost its chip is rewritten as All. Returns true
@@ -1151,6 +1171,13 @@ local function waitingMine(g, except)
 		if id ~= except and m.state == "waiting" then n = n + 1 end
 	end
 	return n
+end
+
+-- How many applications of this character wait for an answer (at most MAX_MINE).
+function Groups:Waiting()
+	if not Groups.Enabled() then return 0 end
+	local g = db()
+	return g and waitingMine(g) or 0
 end
 
 -- A free slot for `role` in a listing: Flex any role while there is room (SPEC-22 §3.4), else need[role] > 0.

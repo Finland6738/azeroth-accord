@@ -47,7 +47,7 @@ Tutto M18 è dietro un interruttore nuovo, **`groupfinder`**, in [`Core/Features
 | `Data/Groups.lua` | dimensione automatica, modelli dei ruoli, Flex, `lr`, `ps`, i controlli della richiesta sul client del capo, i messaggi delle risposte, l'attesa dopo un rifiuto, `GPRO` (M18.2); gli avvisi (M18.5) |
 | `Data/GroupActivities.lua` | le categorie della vista (*Dungeon*, *Raid*, *Quest*, *PvP*, *Other*) e la dimensione di ogni istanza, come oggi |
 | `Core/Compat.lua` | `Compat.Group.Roles()`: il ruolo di ogni membro del gruppo del gioco (`UnitGroupRolesAssigned`, nel dump) e il suo capo (`UnitIsGroupLeader`) |
-| `UI/Groups.lua`, `UI/GroupsModel.lua` | la scheda divisa in due (M18.3, M18.4); il modello resta quello che si prova senza cornici |
+| `UI/Groups.lua`, `UI/GroupsFinder.lua`, `UI/GroupsModel.lua` | la scheda divisa in due (M18.3 in `GroupsFinder.lua`, che sostituisce le tre pagine di M9 solo con l'interruttore acceso; M18.4); il modello resta quello che si prova senza cornici |
 | `Locales/enUS.lua`, `Locales/itIT.lua` | i testi nuovi |
 
 ### 2.3 Dati locali
@@ -58,7 +58,7 @@ Tutto M18 è dietro un interruttore nuovo, **`groupfinder`**, in [`Core/Features
 | `char.groups.roles[nome] = { r, at, joined }` | il capo: il ruolo con cui un candidato accettato è entrato, per i modelli (§3.3) finché resta nel gruppo. *In M18.2*: chi è accettato ma non è ancora nel gruppo del gioco tiene il suo posto per `Groups.INVITE_WAIT` (**300 s**), poi il posto torna libero; chi è entrato (`joined`) e poi esce si dimentica |
 | `char.groups.shifts[id] = { t, h, d }` | il capo: i posti spostati tra i ruoli (§3.3), come differenza dal modello; si cancella con l'annuncio o con un cambio di dimensione |
 | `char.groups.proposal` | il capo: la proposta di §5 che aspetta, al massimo una; chi la manda: quella mandata, per ritirarla |
-| `account.settings.groupFilter.roles` | i ruoli scelti nella riga in alto (§7.2), come oggi (nessun passo di schema) |
+| `account.settings.groupFilter.roles` | i ruoli scelti nella riga in alto (§7.2), come oggi (nessun passo di schema). *In M18.3*: la chiave facoltativa `chosen` dice che il giocatore li ha scelti (anche «nessuno»); finché manca e la lista è vuota valgono i predefiniti di §7.2, che non si salvano |
 
 Nessuno di questi va nel backup né viaggia, come `char.groups.apps` e `char.groups.mine` di M9.
 
@@ -251,6 +251,8 @@ Una scheda sola, *Groups* nella destinazione **Gruppi** ([ui-style §9.11](ui-st
   - con il proprio gruppo pubblicato: il **riepilogo** compatto in alto e le **richieste** sotto (§7.7).
 - **Finestra stretta** (sotto la larghezza in cui la metà destra scende sotto i 280 px): la metà destra diventa una seconda scheda della pagina (*Find* / *My group*), con il numero delle richieste in attesa sul nome, come le schede di M9.
 
+*In M18.3*: la metà destra c'è ma è vuota (la riempie M18.4). Ha il 40% della pagina, mai così tanto da lasciare all'elenco meno di 480 punti; quando le resterebbero meno di 280 (pagina sotto i 772 punti) non si disegna e l'elenco prende tutta la larghezza. La seconda scheda *Find* / *My group* arriva con M18.4, quando ha qualcosa da mostrare. `ShowMine`, `Compose` (pagina Missioni) e le pagine `form` e `mine` portano alla pagina unica; l'attività scritta da `Compose` resta in attesa del modulo di M18.4.
+
 ### 7.2 I ruoli in alto
 
 Tre interruttori a icona, **Tank**, **Healer** e **Damage** (`role_tank`, `role_healer`, `role_damage`, pieni da accesi), ognuno con il suo tooltip, come la riga dei ruoli del *Looking For Group* del gioco. Una riga sola fa due cose (decisione 7 del proprietario):
@@ -277,6 +279,8 @@ Una riga densa per gruppo attivo, il più recente in alto:
 
 Il tooltip della riga ha la nota, il punto d'incontro di un annuncio di M9 e i membri già presenti con classe e livello quando il capo li ha nel gruppo. I chiusi restano grigi 10 minuti, come in M9.
 
+*In M18.3*: la riga è una riga di `Widgets.DataTable` alta 44, su due righe di testo: sopra l'attività con la fascia, sotto il capo, lo stile, l'età e lo stato. Le colonne ordinabili sono l'attività, i posti (per posti liberi) e l'età; l'età ha la sua colonna quando la tabella è larga almeno 580 punti, altrimenti sta sotto, dopo il capo. Con i ruoli accesi restano solo gli annunci aperti con un posto per uno di loro, **più** il proprio e quelli a cui si è chiesto di unirsi (così la risposta resta visibile; *Fits my level* non li toglie). Un posto libero è l'icona del ruolo **vuota**, l'unica eccezione ai ruoli sempre pieni ([ui-style §9.10](ui-style.md#910-icone-material-symbols-proprietario-2026-11-27)). I posti occupati per ruolo sono il modello meno i ruoli cercati, aggiustati perché sommino a `have`. Un annuncio di M9 da 20 o 40, o di una dimensione senza modello, mostra i numeri dei ruoli cercati. L'annuncio non porta l'elenco dei membri: il tooltip li mostra solo quando il proprio client è in quel gruppo del gioco; il capo vi ha classe e livello.
+
 ### 7.5 *Request to join*
 
 Il clic apre, sotto la riga, una piccola casella:
@@ -286,6 +290,8 @@ Il clic apre, sotto la riga, una piccola casella:
 - ***Send***; Esc chiude.
 
 Il pulsante è **spento**, con il motivo nel tooltip, quando: il livello è fuori dalla fascia (*Your level is outside 13–18.*); non c'è posto per nessun ruolo che la classe fa (*No free slot for your roles.*); è il gruppo del proprio account; il capo è offline; l'attesa dopo un rifiuto non è finita (*You can ask again in 6 min.*); ci sono già 3 richieste in attesa (M9).
+
+*In M18.3*: la casella è una card che galleggia sotto la riga (sopra, vicino al fondo), con anche *Cancel*; il fuoco va sul messaggio, così Invio manda ed Esc chiude. Se la riga esce dallo schermo o non accetta più richieste, la casella si chiude (e dice perché).
 
 ### 7.6 *Create group*
 
@@ -325,6 +331,8 @@ Con l'icona, una riga di testo e, dove c'è, l'azione (lo schema delle pagine vu
 | richieste del proprio gruppo | *No requests yet. Members who ask to join will appear here.* | — |
 | prima della risposta di `GASK` | *Asking the guild for open groups…* (al massimo 5 s) | — |
 
+*In M18.3*: l'azione *Create group* della pagina vuota arriva con M18.4, che mette il modulo a destra. *Show all* svuota anche l'attività scelta e la ricerca.
+
 ### 7.9 Accessibilità (revisione di M18.1)
 
 - **Mai solo il colore**: il capo e i candidati hanno il nome scritto oltre al colore della classe; un posto occupato e uno libero differiscono per la **forma** (icona piena e vuota) oltre al colore, e i numeri sono anche scritti (*2/5*); lo stato della richiesta è una frase.
@@ -335,6 +343,15 @@ Con l'icona, una riga di testo e, dove c'è, l'azione (lo schema delle pagine vu
 - **Testo**: le righe seguono la dimensione del testo scelta in Settings; i nomi lunghi si tagliano con i puntini e si leggono interi nel tooltip.
 - **Avvisi**: un avviso resta nella cronologia dopo il toast, il toast si ferma sotto il mouse ([ui-style §9.12](ui-style.md#912-avvisi-sullo-schermo-proprietario-2026-11-29)), e il messaggio di un avviso si legge intero nella cronologia.
 - **Movimento**: nessuna animazione oltre a quelle del tema.
+
+**Revisione di M18.3** (sull'elenco, nei test; non nel gioco):
+
+- **contrasto**: i testi usano `text-1` e `text-2` (grigi `text-3` solo nei chiusi) e `on-secondary-container` sulla riga scelta, dove il pulsante tonale ha un anello per staccarsi dallo sfondo; i token sono quelli che `Tests/test_theme.lua` controlla nei tre temi;
+- **bersagli**: chip, pulsanti di riga e della casella alti 32, righe da 44 (12 punti tra due pulsanti);
+- **tooltip**: la riga (posti a parole, stile, nota, messaggio del capo), i tre ruoli, *Fits my level*, e il motivo su un *Request to join* spento, che risponde al mouse anche da spento;
+- **tastiera**: Invio ed Esc nella casella; chiusa la vista, il fuoco si lascia;
+- **pagine vuote**: le quattro di §7.8;
+- **finestre piccole**: alla larghezza minima (circa 608 punti di pagina) l'elenco ha tutta la pagina, i filtri vanno a capo e la casella, che galleggia, può coprirli.
 
 ### 7.10 Le icone (proprietario, 2026-11-30)
 

@@ -157,6 +157,15 @@ function Assets.IconCoords(name, filled)
 	return col * sx, (col + 1) * sx, row * sy, (row + 1) * sy
 end
 
+-- A role's place in a group of the group finder (SPEC-22 §7.4): filled when taken, outlined when free. The one place
+-- where a role's picture is outlined: the shape tells the two apart, not the colour alone.
+function Assets.SetSlotIcon(texture, role, taken)
+	local name = Assets.RoleIcon(role)
+	if not name then return false end
+	if taken then return Assets.SetIcon(texture, name, true) end
+	return Assets.SetIcon(texture, Assets.iconNames[name], false)
+end
+
 -- Shows an icon of the atlas on a texture that holds the atlas. An icon the atlas does not have leaves it empty, never
 -- an error (SetTexCoord without numbers is one). Returns true when the icon exists.
 function Assets.SetIcon(texture, name, filled)
