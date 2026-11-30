@@ -89,6 +89,7 @@ local SAME = {
 	GRPF_SLOT = true, GRPF_COUNT = true, GRPF_MEMBER = true,   -- M18.3: names and numbers only
 	BANKRANK_TITLE = true, BANKRANK_GREEDER = true,   -- a name and a rank; the owner's word
 	GRPC_FLEX = true, GRPC_N_T = true, GRPC_N_H = true, ADDONS_ONLINE = true, ADDONS_OFFLINE = true,   -- M18.4: "Flex", "tank", "healer" in Italian too
+	REP_COL_BATTLETAG = true, REP_COL_DISCORD = true, LVL_MENU_LEVEL = true,   -- the services' names; numbers only
 }
 
 describe("the two locale tables", function()

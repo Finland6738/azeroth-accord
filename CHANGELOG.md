@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (tests)
+
+- `test_locales` lists the three strings that are the same in English and Italian on purpose (*BattleTag*, *Discord*, the level figures of the Levelling menu).
+
 ### Added
 
 - **Requester ranks in the guild bank** (owner, 2026-11-30): officers see, before the name in *Requests* and *Inbox*, an icon for how much the player has taken from the bank (withdrawals fulfilled in the last 90 days, all characters): *New*, *Occasional*, *Regular*, *Frequent*, *Greeder*; the figures are in its tooltip. The names are now in the class colour. **The game must be restarted** after updating (the icon atlas changed). **Not checked in the real game.**
