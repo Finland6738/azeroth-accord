@@ -266,7 +266,7 @@ describe("the view", function()
 	end)
 end)
 
-describe("the member card and the roster column", function()
+describe("the member card and the roster tooltip", function()
 	-- M4's two clicks, as above
 	before_boot(function(M) guild() M.features = { bulletin = false } end)
 
@@ -312,26 +312,23 @@ describe("the member card and the roster column", function()
 		falsy(like:IsShown())
 	end)
 
-	it("the Likes column shows the total, green when liked, grey while pending", function()
+	it("the Roster has no Likes column; its row's tooltip still says a given or a pending like", function()
 		world()
-		local M = A().RosterModel
-		eq(A().RosterView.LIKE_MARKS.given[1], "favorite"); eq(A().RosterView.LIKE_MARKS.pending[1], "schedule")
-		local text, color = M.Cell("likes", A().Roster:ByGUID(BOBALT))
-		eq(text, "2"); isNil(color)
+		isNil(A().RosterModel.COLUMN.likes)
 		A().GuildKey:Data().likes = { given = { [CAT] = 1 }, queue = { [DAN] = { at = 1, n = "x" } } }
-		eq(select(2, M.Cell("likes", A().Roster:ByGUID(CAT))), "green")
-		eq(select(2, M.Cell("likes", A().Roster:ByGUID(DAN))), "grey")
-		eq(M.SortValue("likes", A().Roster:ByGUID(BOB)), 2)
 		Mock.Slash("/accord roster")
 		Mock.Advance(2)
-		local V, seen = A().RosterView, {}
-		local at
-		for i, col in ipairs(V.frame.table.columns) do if col.id == "likes" then at = i end end
-		for _, row in ipairs(V.frame.table.rows) do
-			if row:IsShown() then seen[row.data.entry.guid] = row.cells[at]:GetText() end
+		local T, seen = A().Widgets.Tooltip, {}
+		local show = T.Show
+		for _, row in ipairs(A().RosterView.frame.table.rows) do
+			if row:IsShown() then
+				T.Show = function(_, lines) seen[row.data.entry.guid] = table.concat(lines, " / ") end
+				Mock.RunScript(row, "OnEnter")
+			end
 		end
-		truthy(seen[CAT]:find("|T") ~= nil, "a heart beside the given like")
-		truthy(seen[DAN]:find("|T") ~= nil, "a clock beside the pending one")
-		eq(seen[BOB]:find("|T"), nil)
+		T.Show = show
+		truthy(seen[CAT]:find("You liked this player.", 1, true))
+		truthy(seen[DAN]:find("Your like is waiting", 1, true))
+		falsy(seen[BOB]:find("like", 1, true))
 	end)
 end)

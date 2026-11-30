@@ -10,7 +10,7 @@
 
 ## Come appare
 
-![La scheda Accord nella finestra di gilda: il roster con professioni, like e chi usa l'addon](docs/specs/mockups/previews/it-roster.webp)
+![La scheda Accord nella finestra di gilda: il roster con professioni e chi usa l'addon](docs/specs/mockups/previews/it-roster.webp)
 
 | | |
 |---|---|

@@ -89,14 +89,14 @@ def prof(p, muted=False):
 
 
 def roster_cols():
-    return [(T("COL_NAME"), 126), (T("COL_LEVEL"), 44), (T("COL_CLASS"), 84), (T("COL_RANK"), 104), (T("COL_ZONE"), 124), (T("COL_LAST_ONLINE"), 96),
-            (T("COL_PROF1"), 156), (T("COL_PROF2"), 156), (T("COL_LIKES"), 52), (T("COL_ADDON"), 64)]
+    return [(T("COL_NAME"), 116), (T("COL_LEVEL"), 40), (T("COL_CLASS"), 86), (T("COL_RANK"), 112), (T("COL_ZONE"), 118), (T("COL_LAST_ONLINE"), 96),
+            (T("COL_PROF1"), 164), (T("COL_PROF2"), 164), (T("COL_ADDON"), 56)]
 
 
 def roster_row(m, i=0, prefix=""):
-    n, lv, c, rk, z, on, h, p1, p2, likes, ver = m
+    n, lv, c, rk, z, on, h, p1, p2, _, ver = m   # the likes are the Reputation view's
     return [prefix + badge(c) + name(n, c), str(lv), f'<span class="cn" style="color:{color_of(c)}">{esc(class_name(c))}</span>', esc(ranks()[rk]), esc(zone_of(z)),
-            last_online(on, h), prof(p1, i % 3 == 2), prof(p2, i % 3 == 2), str(likes) if likes else "", f'<span class="green">{esc(ver)}</span>' if ver else ""]
+            last_online(on, h), prof(p1, i % 3 == 2), prof(p2, i % 3 == 2), f'<span class="green">{esc(ver)}</span>' if ver else ""]
 
 
 def roster_toolbar(online=False, grouped=True, count=None, shown=None, compact=False):
@@ -120,7 +120,7 @@ def s_accord_tab():
     return full("roster", roster_body(rows, sort=0, sel=(3,)), peers=9, ago=1, search_text="")
 
 
-@scene("roster-table", "Roster: sortable columns, filters, class squares, professions, likes and who runs the addon")
+@scene("roster-table", "Roster: sortable columns, filters, class squares, professions and who runs the addon")
 def s_roster_sorted():
     ms = sorted(MEMBERS, key=lambda m: -m[1])
     rows = [roster_row(m, i) for i, m in enumerate(ms)]

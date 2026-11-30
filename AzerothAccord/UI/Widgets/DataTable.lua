@@ -12,8 +12,8 @@
 -- then descending, with the arrow. Rows without a sort key (nil or "") go last in both directions; ties keep the order
 -- the caller gave. With opts.memory the choice is remembered per character (char.ui.tableSort[memory]).
 --
--- columns: { { id, title (translated), width? (fixed, in points), flex? (share of the free width), align? "LEFT" | "RIGHT" |
---   "CENTER", sortable? (default true), mono? (numbers), text = function(data) -> string, token? = function(data) -> token,
+-- columns: { { id, title (translated), width? (fixed, in points), flex? (share of the free width), grow? (a fixed column
+--   that takes this share of the room left over, in a table with no flexible column), align? "LEFT" | "RIGHT" | "CENTER", sortable? (default true), mono? (numbers), text = function(data) -> string, token? = function(data) -> token,
 --   value? = function(data) -> sort key (default: the text), render? = function(cell, data, row) (custom cell) } }
 -- opts: { rowHeight (32), headerHeight (32), pool (rows made, 40), maxPool (100), emptyText, onRowClick(data, row),
 --   rowSetup(row) (a row is created), rowUpdate(row, data) (a row is filled),
@@ -198,9 +198,15 @@ function Widgets.DataTable(parent, columns, opts)
 	local FLEX_MIN, MIN_SHRINK = 60, 0.45
 	local function widths()
 		local total = (t:GetWidth() or 0) > 50 and t:GetWidth() or 800
-		local fixed, flex, flexCount = 0, 0, 0
+		local fixed, flex, flexCount, grow = 0, 0, 0, 0
 		for _, c in ipairs(columns) do
-			if c.width then fixed = fixed + c.width else flex = flex + (c.flex or 1) flexCount = flexCount + 1 end
+			if c.width then
+				fixed = fixed + c.width
+				grow = grow + (c.grow or 0)
+			else
+				flex = flex + (c.flex or 1)
+				flexCount = flexCount + 1
+			end
 		end
 		local avail = max(total - 16, 0)
 		local k = 1
@@ -208,9 +214,11 @@ function Widgets.DataTable(parent, columns, opts)
 			k = max(MIN_SHRINK, (avail - flexCount * FLEX_MIN) / fixed)
 		end
 		local free = max(avail - floor(fixed * k), flexCount * FLEX_MIN)
+		local spare = (flexCount == 0 and grow > 0) and max(avail - fixed, 0) or 0
 		local out, x = {}, 8
 		for i, c in ipairs(columns) do
-			local w = c.width and floor(c.width * k) or (flex > 0 and max(FLEX_MIN, floor(free * (c.flex or 1) / flex)) or 0)
+			local w = c.width and floor(c.width * k) + (spare > 0 and floor(spare * (c.grow or 0) / grow) or 0)
+				or (flex > 0 and max(FLEX_MIN, floor(free * (c.flex or 1) / flex)) or 0)
 			out[i] = { x = x, w = w }
 			x = x + w
 		end

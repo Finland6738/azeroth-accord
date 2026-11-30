@@ -21,7 +21,7 @@
 - Dopo, il cuore diventa un orologio (ancora nessun ufficiale con l'addon online) e più tardi un cuore pieno. Passa il mouse per leggerlo. La tua riga non ha il cuore.
 - I **badge** mostrano i like di un giocatore rispetto al numero di giocatori della gilda con un personaggio in uno dei **primi cinque gradi** (il Maestro di gilda e i quattro sotto). Cuore spezzato: ancora nessun like; stella: fino al 10%; medaglia: fino al 25%; coccarda: fino al 50%; trofeo: fino al 75%; corona: oltre il 75%. La forma dice il livello; il colore è quello della classe del giocatore (più scuro nel tema chiaro). Passa il mouse su un badge per leggere la quota.
 - *(dalla `v0.14.0`)* Il cuore apre una finestra di conferma al posto del secondo clic, dove puoi aggiungere un breve motivo, firmato o no, che legge solo quel giocatore: vedi [[Kudos|Kudos-it]].
-- La colonna **Like** del Roster mostra il totale di ogni giocatore: verde con un cuore quando gli hai dato un like, grigio con un orologio finché il tuo like è in attesa (lo dice anche il suggerimento della riga).
+- Nel Roster il suggerimento di una riga dice se hai dato il like al giocatore o se il tuo like è in attesa (i totali sono qui e nella scheda del membro; il Roster non ha una colonna Like).
 - Se l'addon di un ufficiale rifiuta un like (è uno dei tuoi personaggi, o il giocatore ha lasciato la gilda), la chat dice perché.
 
 ### Come i like restano anonimi
@@ -41,7 +41,7 @@ Come si conta, con precisione: per gli ultimi 30 giorni, i minuti con il **gioca
 
 **Dove vederlo.** La tua scheda (clicca la tua riga nel Roster) e la modalità **Sociale** della vista Reputazione mostrano il tuo indice, i tuoi compagni effettivi sui giocatori attivi, con quanti compagni di gilda diversi hai giocato, il tuo tempo con compagni di gilda e i cinque con cui hai giocato di più, con la loro quota. Passa il mouse sull'indice per una breve spiegazione. Sotto le 5 ore dice *dati insufficienti*.
 
-**Chi lo vede.** Ogni membro vede il **proprio** indice. Gli ufficiali e il Maestro di gilda vedono quello di **tutti**: sulle schede, nella colonna **Sociale** del Roster e in un elenco nella vista Reputazione. Se tutti i membri debbano vedere l'indice di tutti è ancora una questione aperta per il capogilda; fino ad allora vale questa regola.
+**Chi lo vede.** Ogni membro vede il **proprio** indice. Gli ufficiali e il Maestro di gilda vedono quello di **tutti**: sulle schede e in un elenco nella vista Reputazione. Se tutti i membri debbano vedere l'indice di tutti è ancora una questione aperta per il capogilda; fino ad allora vale questa regola.
 
 ![Reputazione, Sociale: il tuo indice con il suo dettaglio e cosa misura, e per gli ufficiali l'indice di ogni giocatore](../specs/mockups/previews/reputation-social-index.webp)
 

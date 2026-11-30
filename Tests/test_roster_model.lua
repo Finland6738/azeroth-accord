@@ -53,23 +53,21 @@ end
 describe("columns", function()
 	before_boot(function() mockGuild() end)
 
-	it("shows the default columns, never the social index before its module exists (M4)", function()
+	it("shows the default columns: no Likes, BattleTag, Contacts or Social (owner, 2026-11-30)", function()
 		local m = M().new()
 		local ids = {}
 		for _, c in ipairs(m:VisibleColumns()) do ids[#ids + 1] = c.id end
-		deepEq(ids, { "name", "level", "class", "rank", "zone", "lastOnline", "prof1", "prof2", "likes", "battleTag", "addon" })
-		truthy(M().ColumnAvailable("likes")); falsy(M().ColumnAvailable("social")); truthy(M().ColumnAvailable("battleTag"))
-		falsy(M().ColumnAvailable("contacts"), "Contacts and Social left the Roster (owner, 2026-11-27)")
-		falsy(M().ColumnAvailable("nope"))
+		deepEq(ids, { "name", "level", "class", "rank", "zone", "lastOnline", "prof1", "prof2", "addon" })
+		for _, id in ipairs({ "likes", "battleTag", "contacts", "social", "nope" }) do isNil(M().COLUMN[id], id) end
 	end)
 
-	it("a column appears once its module exists", function()
-		M().enabled = { likes = true }   -- what ns.Likes being there does (M4)
-		truthy(M().ColumnAvailable("likes"))
-		local m = M().new()
-		m:SetColumns({ "name", "likes" })
-		truthy(m:HasColumn("likes"))
-		M().enabled = nil
+	it("the widths fill the table of a default window, the room of the names and the professions", function()
+		local total = 0
+		for _, c in ipairs(M().COLUMNS) do total = total + c.width end
+		-- the table is the window less the rail and the two paddings; the cells start and end 8 inside it
+		local room = A().Window.WIDTH - A().Shell.RAIL - 2 * A().Shell.PAD - 16
+		truthy(total <= room and total > room - 20, total .. " of " .. room)
+		truthy(M().COLUMN.name.width >= 250 and M().COLUMN.prof1.width >= 210 and M().COLUMN.prof2.width >= 210)
 	end)
 
 	it("the name column cannot be hidden; the others toggle; the order stays the table's", function()
@@ -98,16 +96,16 @@ describe("columns", function()
 		eq(again.sort.key, "level"); eq(again.sort.desc, true); eq(again.grouped, true)
 	end)
 
-	it("a column choice saved before the BattleTag column gets it in place of Contacts / Social (2026-11-27)", function()
-		A().Config:Set("char.ui.columns", { "name", "level", "zone", "contacts", "addon" })
-		local m = M().new()
-		m:Load()
-		truthy(m:HasColumn("battleTag"))
-		falsy(m:HasColumn("contacts"))
-		A().Config:Set("char.ui.columns", { "name", "level" })
-		local n = M().new()
-		n:Load()
-		falsy(n:HasColumn("battleTag"), "a newer choice without it stays as the player made it")
+	it("a saved choice or sort of a column that left is dropped; the sort goes back to the default", function()
+		A().Config:Set("char.ui.columns", { "name", "level", "zone", "contacts", "likes", "battleTag", "addon" })
+		for _, key in ipairs({ "likes", "battleTag" }) do
+			A().Config:Set("char.ui.sort", { key = key, desc = true })
+			local m = M().new()
+			m:Load()
+			deepEq(m.columns, { "name", "level", "zone", "addon" })
+			eq(m.sort.key, "name"); eq(m.sort.desc, false)
+			falsy(m:SetSort(key))
+		end
 	end)
 
 	it("the Addon column says yes for a development build (@project-version@)", function()

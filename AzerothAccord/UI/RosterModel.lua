@@ -62,46 +62,28 @@ function Model.RoleLine(entry, season)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
--- Columns (SPEC-05 §1). `available` is false until the module that fills the column exists: contacts come with M2.5,
--- likes and the social index with M4.
+-- Columns (SPEC-05 §1). `grow`: the column's share of the room a wide table has left over (UI/Widgets/DataTable.lua).
 ---------------------------------------------------------------------------------------------------------------------
+-- The widths add up to what the table of a window of the default size holds (1252). The Likes and BattleTag columns left
+-- the table (owner, 2026-11-30) and their room went to the names (a Forever "Name Surname", behind the mark and the
+-- chevron) and to the professions with their ranks.
 Model.COLUMNS = {
-	{ id = "name", label = "COL_NAME", width = 170, always = true },
+	{ id = "name", label = "COL_NAME", width = 250, grow = 1, always = true },
 	{ id = "level", label = "COL_LEVEL", width = 40 },
-	-- widths tuned on the owner's screenshot (2026-11-27): rank and zone were cut, class and likes had room to spare
+	-- widths tuned on the owner's screenshot (2026-11-27): rank and zone were cut
 	{ id = "class", label = "COL_CLASS", width = 80 },
 	{ id = "rank", label = "COL_RANK", width = 115 },
 	{ id = "zone", label = "COL_ZONE", width = 175 },
 	{ id = "lastOnline", label = "COL_LAST_ONLINE", width = 95 },
-	{ id = "prof1", label = "COL_PROF1", width = 165 },
-	{ id = "prof2", label = "COL_PROF2", width = 165 },
-	{ id = "likes", label = "COL_LIKES", width = 45, available = function() return ns.Likes ~= nil end },
-	-- the BattleTag of the member's account, as its own client shares it (owner, 2026-11-27: it replaces the Contacts and
-	-- Social columns; the social index stays on the Reputation view and the member card)
-	{ id = "battleTag", label = "COL_BATTLETAG", width = 140, available = function() return ns.Contacts ~= nil end },
+	{ id = "prof1", label = "COL_PROF1", width = 212, grow = 1 },
+	{ id = "prof2", label = "COL_PROF2", width = 212, grow = 1 },
 	{ id = "addon", label = "COL_ADDON", width = 70 },
 }
-Model.DEFAULT_COLUMNS = { "name", "level", "class", "rank", "zone", "lastOnline", "prof1", "prof2", "likes", "battleTag", "addon" }
+Model.DEFAULT_COLUMNS = { "name", "level", "class", "rank", "zone", "lastOnline", "prof1", "prof2", "addon" }
 
 local byId = {}
 for _, c in ipairs(Model.COLUMNS) do byId[c.id] = c end
 Model.COLUMN = byId
-
-Model.enabled = nil   -- tests: { [id] = true } makes a column available without its module
-
-function Model.ColumnAvailable(id)
-	local c = byId[id]
-	if not c then return false end
-	if Model.enabled and Model.enabled[id] then return true end
-	return c.available == nil or c.available() == true
-end
-
--- The ids of the columns that exist now, in table order.
-function Model.AvailableColumns()
-	local out = {}
-	for _, c in ipairs(Model.COLUMNS) do if Model.ColumnAvailable(c.id) then out[#out + 1] = c end end
-	return out
-end
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Cell values
@@ -175,14 +157,6 @@ function Model.Cell(id, e)
 		-- the version the member runs ("0.16.0"); "yes" when it is not known (a development build says "@project-version@")
 		if e.hasAddon then return Model.VersionText(e.addonVersion) or L["YES"], "green" end
 		return "", "muted"
-	elseif id == "battleTag" then
-		return Model.BattleTagOf(e) or "", nil
-	elseif id == "likes" then
-		-- the total of the account; green when this player liked it, grey while the like waits for an officer
-		local x = ns.Likes
-		if not (x and x.Total and e.guid) or e.notInGuild then return "" end
-		local state = x:StateOf(e.guid)
-		return tostring(x:Total(e.guid)), state == "given" and "green" or (state == "pending" and "grey" or nil)
 	elseif id == "social" then
 		-- the index; a dash when the member has group play but under 5 hours (SOC-04)
 		local x = ns.Social
@@ -193,15 +167,6 @@ function Model.Cell(id, e)
 		return tostring(s.index)
 	end
 	return ""
-end
-
--- The BattleTag of a member's account: the player's own from the game, another's from the contacts its client shares.
-function Model.BattleTagOf(e)
-	local C = ns.Contacts
-	if not (C and e and e.guid) then return nil end
-	if e.isSelf and C.OwnBattleTag then return C:OwnBattleTag() end
-	local c = C.Of and C:Of(e.guid)
-	return c and c.battleTag or nil
 end
 
 -- Sort values: a number or a lower-case string, nil when the member has nothing for this column (nil sorts last).
@@ -225,11 +190,6 @@ local function sortValue(id, e)
 		-- by version; a member with the addon but no known version before the versions, one without it last
 		if not e.hasAddon then return nil end
 		return Model.VersionNumber(e.addonVersion) or 0
-	elseif id == "battleTag" then
-		return lower(Model.BattleTagOf(e))
-	elseif id == "likes" then
-		local x = ns.Likes
-		return x and x.Total and x:Total(e.guid) or nil
 	elseif id == "social" then
 		local x = ns.Social
 		return x and x.Index and x:Index(e.guid) or nil
@@ -334,14 +294,14 @@ function Model:ExpandAll(on)
 	self:Invalidate()
 end
 
--- Shown columns: ids in table order. The name column is always there; unknown and unavailable ids are dropped.
+-- Shown columns: ids in table order. The name column is always there; unknown ids (a column that has left) are dropped.
 function Model:SetColumns(ids)
 	local want = {}
 	for _, id in ipairs(ids or {}) do want[id] = true end
 	want.name = true
 	local out = {}
 	for _, c in ipairs(Model.COLUMNS) do
-		if want[c.id] and Model.ColumnAvailable(c.id) then out[#out + 1] = c.id end
+		if want[c.id] then out[#out + 1] = c.id end
 	end
 	self.columns = out
 	self:Invalidate()
@@ -364,11 +324,11 @@ function Model:HasColumn(id)
 	return false
 end
 
--- The visible columns as definitions, in order (columns whose module is not there yet never appear).
+-- The visible columns as definitions, in order.
 function Model:VisibleColumns()
 	local out = {}
 	for _, id in ipairs(self.columns) do
-		if Model.ColumnAvailable(id) then out[#out + 1] = byId[id] end
+		out[#out + 1] = byId[id]
 	end
 	return out
 end
@@ -602,16 +562,6 @@ function Model:Load()
 	if not C then return end
 	local cols = C:Get("char.ui.columns")
 	if type(cols) == "table" and #cols > 0 then
-		-- a choice saved before the BattleTag column (2026-11-27) still names Contacts or Social, which it replaced
-		local had, old = false, false
-		for _, id in ipairs(cols) do
-			if id == "battleTag" then had = true elseif id == "contacts" or id == "social" then old = true end
-		end
-		if old and not had then
-			local copy = { unpack(cols) }
-			copy[#copy + 1] = "battleTag"
-			cols = copy
-		end
 		self:SetColumns(cols)
 	end
 	local sort = C:Get("char.ui.sort")

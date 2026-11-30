@@ -223,7 +223,7 @@ function Model.ColumnChoices()
 	if not (RM and view and view.Model) then return {} end
 	local model = view:Model()
 	local out = {}
-	for _, c in ipairs(RM.AvailableColumns()) do
+	for _, c in ipairs(RM.COLUMNS) do
 		out[#out + 1] = { id = c.id, label = c.label, on = model:HasColumn(c.id), always = c.always == true }
 	end
 	return out

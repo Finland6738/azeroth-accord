@@ -10,7 +10,7 @@
 
 ## What it looks like
 
-![The Accord tab in the guild window: the guild roster with professions, likes and who runs the addon](docs/specs/mockups/previews/accord-tab-roster.webp)
+![The Accord tab in the guild window: the guild roster with professions and who runs the addon](docs/specs/mockups/previews/accord-tab-roster.webp)
 
 | | |
 |---|---|

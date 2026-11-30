@@ -22,7 +22,6 @@ View.ROW_HEIGHT = 32
 View.HEADER_HEIGHT = 32
 View.TOOLBAR_LINE = 40          -- one line of the toolbar (controls are 32 or 36 high)
 View.POOL = 24                  -- row frames made up front (the table grows them when the window gets taller)
-View.NAME_WIDTH = 160           -- the name column carries the class mark and, grouped, the +/- button
 View.DEFAULT_WIDTH = 888        -- the width assumed before the frame has a size
 View.COUNT_WIDTH = 130          -- room kept for the count at the right of the first toolbar line
 View.INDENT = 14                -- an alt of an account is drawn this far in
@@ -194,7 +193,7 @@ end
 function View:ShowColumnMenu(anchor)
 	local model = self:Model()
 	local items = {}
-	for _, c in ipairs(Model.AvailableColumns()) do
+	for _, c in ipairs(Model.COLUMNS) do
 		if not c.always then
 			items[#items + 1] = { text = L[c.label], checked = model:HasColumn(c.id), keepOpen = true,
 				onClick = function() model:ToggleColumn(c.id) model:Save() View:Changed(true) end }
@@ -243,14 +242,13 @@ function View:StopWatch()
 	if ns.Roster then ns.Roster:Unwatch() end
 end
 
--- The player's own like to this member, as a picture beside the number and a line of the tooltip (usability pass,
--- 2026-11-30: the colour of the number alone said it): { icon, colour token, locale key } by state.
-View.LIKE_MARKS = { given = { "favorite", "ok", "CARD_LIKE_GIVEN" }, pending = { "schedule", "text-3", "CARD_LIKE_PENDING" } }
+-- The player's own like to this member, as a line of the row's tooltip: the locale key by state.
+View.LIKE_LINES = { given = "CARD_LIKE_GIVEN", pending = "CARD_LIKE_PENDING" }
 
-local function likeMark(entry)
+local function likeLine(entry)
 	local likes = ns.Likes
 	if not (likes and likes.StateOf and entry.guid) or entry.notInGuild then return nil end
-	return View.LIKE_MARKS[likes:StateOf(entry.guid)]
+	return View.LIKE_LINES[likes:StateOf(entry.guid)]
 end
 
 -- The tooltip of a row: the name, how many alts a group row hides, and the click.
@@ -265,8 +263,8 @@ local function rowTip(row)
 		lines[#lines + 1] = picture .. " " .. roleLine
 	end
 	if d.kind == "group" then lines[#lines + 1] = L["ROW_TIP_GROUP"]:format(d.count) end
-	local mark = likeMark(d.entry)
-	if mark then lines[#lines + 1] = L[mark[3]] end
+	local like = likeLine(d.entry)
+	if like then lines[#lines + 1] = L[like] end
 	if d.entry.notInGuild and d.entry.altGuild then   -- the cell is narrow: the whole line, and where it comes from (M7.3)
 		lines[#lines + 1] = ns.Provenance.AltGuildText(d.entry.altGuild)
 		for _, tip in ipairs(ns.Provenance.TipLines(ns.Provenance.AltGuildInfo(d.entry.altGuild))) do lines[#lines + 1] = tip end
@@ -340,8 +338,6 @@ local function renderCell(self, index, id)
 	return function(cell, data, row)
 		local e = data.entry
 		local text, color = Model.Cell(id, e)
-		local mark = id == "likes" and text ~= "" and likeMark(e) or nil
-		if mark then text = text .. " " .. ns.Assets.IconText(mark[1], 12, true, Theme.Color(mark[2])) end
 		cell:SetText(text or "")
 		paintCell(cell, color, e)
 		-- on the selected row the plain texts are on-secondary-container; the name keeps the class colour
@@ -359,12 +355,12 @@ local function renderCell(self, index, id)
 	end
 end
 
-local NUMERIC = { level = true, likes = true, social = true, addon = false }
+local NUMERIC = { level = true }
 
 local function tableColumns(self)
 	local out = {}
 	for i, col in ipairs(self:Model():VisibleColumns()) do
-		out[i] = { id = col.id, title = L[col.label], width = col.id == "name" and View.NAME_WIDTH or col.width,
+		out[i] = { id = col.id, title = L[col.label], width = col.width, grow = col.grow,
 			mono = NUMERIC[col.id] or nil, render = renderCell(self, i, col.id) }
 	end
 	return out

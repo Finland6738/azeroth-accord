@@ -549,7 +549,7 @@ def settings_cards():
     notify = scard(f'<h2>{esc(T("SET_NOTIFY_TITLE"))}</h2><div style="margin-top:8px">{srow(T("SET_NOTIFY_OFFICER"), switch(True))}<div style="margin-top:6px">{srow(T("SET_NOTIFY_DECISION"), switch(True))}</div></div>'
                    f'<div class="small muted" style="margin-top:6px">{esc(T("SET_NOTIFY_NOTE"))}</div>')
     cols = [("COL_NAME", True, True), ("COL_LEVEL", True, False), ("COL_CLASS", True, False), ("COL_RANK", True, False), ("COL_ZONE", False, False), ("COL_LAST_ONLINE", True, False),
-            ("COL_PROF1", True, False), ("COL_PROF2", True, False), ("COL_LIKES", True, False), ("COL_CONTACTS", False, False), ("COL_ADDON", True, False)]
+            ("COL_PROF1", True, False), ("COL_PROF2", True, False), ("COL_ADDON", True, False)]
     chips = "".join(chip(T(k), ("sel " if on else "") + ("lock" if always else ""), small=True) for k, on, always in cols)
     columns = scard(f'<h2>{esc(T("SET_COLUMNS_TITLE"))}</h2><div style="margin-top:8px;color:var(--text-2)">{esc(T("SET_COLUMNS_TEXT"))}</div>'
                     f'<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">{chips}</div><div style="margin-top:10px">{btn(T("COLUMNS_RESET"), "text")}</div>')

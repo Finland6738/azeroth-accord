@@ -22,7 +22,7 @@
 - After that the heart becomes a clock (no officer with the addon online yet) and later a full heart. Hover it to read which. Your own row has no heart.
 - **Badges** show a player's likes against the number of players of the guild with a character in one of its **top five ranks** (the Guild Master and the four below). A broken heart: no likes yet; a star: up to 10%; a medal: up to 25%; a rosette: up to 50%; a trophy: up to 75%; a crown: above 75%. The shape tells the level; the colour is the player's class colour (darker on the light theme). Hover a badge to read the share.
 - *(from `v0.14.0`)* The heart opens a confirmation window instead of the second click, where you can add a short note, signed or not, that only that player reads: see [[Kudos|Kudos]].
-- The **Likes** column of the Roster shows each player's total: green with a heart when you liked them, grey with a clock while your like is pending (the row's tooltip says it too).
+- In the Roster, the tooltip of a row says whether you liked the player or your like is waiting (the totals are here and on the member card; the Roster has no Likes column).
 - If an officer's addon refuses a like (it is one of your own characters, or the player left the guild), the chat says why.
 
 ### How likes stay anonymous
@@ -42,7 +42,7 @@ How it is counted, precisely: for the last 30 days, the minutes with each guildm
 
 **Where to see it.** Your own card (click your row in the Roster) and the **Social** mode of the Reputation view show your index, your effective partners out of the active players, how many different guildmates you played with, your time with guildmates and the five you played with most, with their share. Hover the index for a short explanation. Under 5 hours it says *not enough data*.
 
-**Who sees it.** Every member sees **their own** index. Officers and the Guild Master see **everyone's**: on the cards, in the **Social** column of the Roster and in a list in the Reputation view. Whether all members should see everyone's index is still an open question for the guild leader; until then this is the rule.
+**Who sees it.** Every member sees **their own** index. Officers and the Guild Master see **everyone's**: on the cards and in a list in the Reputation view. Whether all members should see everyone's index is still an open question for the guild leader; until then this is the rule.
 
 ![Reputation, Social: your own index with its breakdown and what it measures, and for officers every player's index](../specs/mockups/previews/reputation-social-index.webp)
 

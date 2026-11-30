@@ -51,7 +51,7 @@ describe("the view", function()
 		for _, b in ipairs(V().frame.table.heads) do if b:IsShown() then titles[#titles + 1] = b.label:GetText() end end
 		eq(titles[1], "NAME")
 		eq(titles[2], "LVL")
-		eq(#titles, 11)
+		eq(#titles, 9)
 		local id, desc = V().frame.table:GetSort()
 		eq(id, "name"); eq(desc, false)
 		truthy(V().frame.table.heads[1].arrow:IsShown(), "the sorted column has its arrow")
@@ -176,7 +176,7 @@ describe("headers and the toolbar", function()
 		falsy(V():Model():HasColumn("zone"))
 		local titles = 0
 		for _, b in ipairs(V().frame.table.heads) do if b:IsShown() then titles = titles + 1 end end
-		eq(titles, 10)
+		eq(titles, 8)
 		deepEq(A().Config:Get("char.ui.columns")[1], "name")
 		menu().rows[#items]:Click()   -- default columns
 		truthy(V():Model():HasColumn("zone"))
@@ -339,6 +339,29 @@ describe("the look (M6.13)", function()
 		A().Theme.Apply("accord")
 		r, g, b = A().Theme.Color("ok", "accord")
 		truthy(near3(online, r, g, b), "the colour of the new theme")
+	end)
+
+	it("a wider table gives its spare room to the names and the professions; a narrow one shrinks every column", function()
+		open(10)
+		local t = V().frame.table
+		local function widths(width)
+			t:SetWidth(width)
+			t:Layout()
+			local out = {}
+			for i, col in ipairs(t.columns) do out[col.id] = t.pos[i].w end
+			return out, t.pos[#t.columns].x + t.pos[#t.columns].w
+		end
+		local at = widths(1268)   -- the table of a window of the default size
+		eq(t.shrink, 1)
+		truthy(at.name >= 250 and at.prof1 >= 212 and at.prof2 >= 212)
+		eq(at.zone, 175)
+		local wide, last = widths(1568)
+		truthy(wide.name > at.name + 90 and wide.prof1 > at.prof1 + 90 and wide.prof2 > at.prof2 + 90)
+		eq(wide.zone, 175); eq(wide.level, 40)
+		truthy(last <= 1568)
+		local narrow, edge = widths(608)   -- the narrowest window
+		truthy(t.shrink < 1 and narrow.name >= 110 and narrow.prof1 >= 95)
+		truthy(edge <= 608)
 	end)
 
 	it("the sorted column's title and the chips follow the theme and the model", function()
