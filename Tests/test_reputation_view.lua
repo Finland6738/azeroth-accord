@@ -222,11 +222,23 @@ describe("the member card and the roster column", function()
 	it("the Likes column shows the total, green when liked, grey while pending", function()
 		world()
 		local M = A().RosterModel
+		eq(A().RosterView.LIKE_MARKS.given[1], "favorite"); eq(A().RosterView.LIKE_MARKS.pending[1], "schedule")
 		local text, color = M.Cell("likes", A().Roster:ByGUID(BOBALT))
 		eq(text, "2"); isNil(color)
 		A().GuildKey:Data().likes = { given = { [CAT] = 1 }, queue = { [DAN] = { at = 1, n = "x" } } }
 		eq(select(2, M.Cell("likes", A().Roster:ByGUID(CAT))), "green")
 		eq(select(2, M.Cell("likes", A().Roster:ByGUID(DAN))), "grey")
 		eq(M.SortValue("likes", A().Roster:ByGUID(BOB)), 2)
+		Mock.Slash("/accord roster")
+		Mock.Advance(2)
+		local V, seen = A().RosterView, {}
+		local at
+		for i, col in ipairs(V.frame.table.columns) do if col.id == "likes" then at = i end end
+		for _, row in ipairs(V.frame.table.rows) do
+			if row:IsShown() then seen[row.data.entry.guid] = row.cells[at]:GetText() end
+		end
+		truthy(seen[CAT]:find("|T") ~= nil, "a heart beside the given like")
+		truthy(seen[DAN]:find("|T") ~= nil, "a clock beside the pending one")
+		eq(seen[BOB]:find("|T"), nil)
 	end)
 end)

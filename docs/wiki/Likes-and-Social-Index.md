@@ -20,7 +20,7 @@
 - In the **Reputation** view (`/accord reputation`), mode **Likes** (the modes are in the **Show** menu at the top of the view): every player of the guild, one row per player with all their characters together, sorted by likes. Click **Like** twice on a row. It is a table: click a column title to sort by name, number of characters or likes; the search box finds a player by any of their characters; clicking a row opens their card.
 - After that the row says *pending* (no officer with the addon online yet) or *liked*. Your own characters say *you*.
 - *(from `v0.14.0`)* The heart opens a confirmation window instead of the second click, where you can add a short note, signed or not, that only that player reads: see [[Kudos|Kudos]].
-- The **Likes** column of the Roster shows each player's total: green when you liked them, grey while your like is pending.
+- The **Likes** column of the Roster shows each player's total: green with a heart when you liked them, grey with a clock while your like is pending (the row's tooltip says it too).
 - If an officer's addon refuses a like (it is one of your own characters, or the player left the guild), the chat says why.
 
 ### How likes stay anonymous

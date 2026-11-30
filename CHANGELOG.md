@@ -30,6 +30,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- **Your likes in the Roster** (usability audit, 2026-11-30): in the *Likes* column a heart beside the number says you have given yours, a clock that it is waiting for an officer, and the row's tooltip says it in words; before, the colour of the number alone did. **Not checked in the real game.**
 - **Larger targets** (usability audit, 2026-11-30): the grouped Roster opens a player with a chevron in a 32-point area instead of a small "+"; the window's resize corner answers on a larger area; the choices of a poll are 32 high and the page makes room for them. **Not checked in the real game.**
 - **Interface size** (usability audit, 2026-11-30): *Settings → Appearance* has a size from 80% to 130% that draws the whole Accord window larger or smaller, text and icons with it. **Not checked in the real game.**
 - **Icons on the messages** (usability audit, 2026-11-30): a status line that says done, careful or wrong starts with its icon (a circle with a check, a triangle, a circle with `!`), so it is not told by the colour alone. **Not checked in the real game.**

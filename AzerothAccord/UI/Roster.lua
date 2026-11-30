@@ -206,6 +206,16 @@ function View:StopWatch()
 	if ns.Roster then ns.Roster:Unwatch() end
 end
 
+-- The player's own like to this member, as a picture beside the number and a line of the tooltip (usability pass,
+-- 2026-11-30: the colour of the number alone said it): { icon, colour token, locale key } by state.
+View.LIKE_MARKS = { given = { "favorite", "ok", "CARD_LIKE_GIVEN" }, pending = { "schedule", "text-3", "CARD_LIKE_PENDING" } }
+
+local function likeMark(entry)
+	local likes = ns.Likes
+	if not (likes and likes.StateOf and entry.guid) or entry.notInGuild then return nil end
+	return View.LIKE_MARKS[likes:StateOf(entry.guid)]
+end
+
 -- The tooltip of a row: the name, how many alts a group row hides, and the click.
 local function rowTip(row)
 	local d = row.data
@@ -218,6 +228,8 @@ local function rowTip(row)
 		lines[#lines + 1] = picture .. " " .. roleLine
 	end
 	if d.kind == "group" then lines[#lines + 1] = L["ROW_TIP_GROUP"]:format(d.count) end
+	local mark = likeMark(d.entry)
+	if mark then lines[#lines + 1] = L[mark[3]] end
 	if d.entry.notInGuild and d.entry.altGuild then   -- the cell is narrow: the whole line, and where it comes from (M7.3)
 		lines[#lines + 1] = ns.Provenance.AltGuildText(d.entry.altGuild)
 		for _, tip in ipairs(ns.Provenance.TipLines(ns.Provenance.AltGuildInfo(d.entry.altGuild))) do lines[#lines + 1] = tip end
@@ -291,6 +303,8 @@ local function renderCell(self, index, id)
 	return function(cell, data, row)
 		local e = data.entry
 		local text, color = Model.Cell(id, e)
+		local mark = id == "likes" and text ~= "" and likeMark(e) or nil
+		if mark then text = text .. " " .. ns.Assets.IconText(mark[1], 12, true, Theme.Color(mark[2])) end
 		cell:SetText(text or "")
 		paintCell(cell, color, e)
 		-- on the selected row the plain texts are on-secondary-container; the name keeps the class colour
