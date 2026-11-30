@@ -2,7 +2,7 @@
 
 **Goal:** the guild group finder of M9 becomes as simple as the game's own *Looking For Group*, for guild members only. It sits in **one tab split in two**:
 - **On the left, the active groups.** Each row shows the activity, the leader, the role slots filled or empty, and **Request to join**.
-- **On the right, Create group.** You choose the activity, your role and whether you lead; the size and the roles wanted follow on their own. Once your group is listed, the right half shows your group and its requests.
+- **On the right, Create group.** You choose the activity, your role and whether you lead; the size and the roles wanted follow on their own. Once your group is listed, the create part shrinks to a short summary of your group, and the space it frees shows the **join requests**.
 
 When a player asks to join, the leader gets a notice. The leader accepts and invites, or declines, and can add a message to either answer. The player gets a notice with the answer and the message.
 
@@ -31,7 +31,8 @@ These replace the earlier per-role design of 2026-11-27. Its level range per rol
 
 1. **One tab split in two.**
    - **Left:** the list of active groups.
-   - **Right:** *Create group*. While the player's own group is listed, the right half shows that group instead: its slots, its requests with Accept and Decline, and *Delist*.
+   - **Right:** *Create group*.
+   - **Once the player's group is listed** (owner, 2026-11-30), the create part **shrinks** to a compact summary of the group: the activity, the size, the slots filled or empty, *Edit* and *Delist*. The space it frees shows the **join requests**, with Accept and Decline, newest first.
 2. **Like the game's finder.** The owner's screenshots of the game's *Looking For Group* are the model:
    - the player's roles as icon toggles on top;
    - a category, then the activities with their level band;
@@ -126,10 +127,9 @@ The look follows the Material 3 rules of [ui-style §9](../specs/ui-style.md#9-l
     - the size, set on its own and changeable to 5, 10, 20, 40 or Flex, with the roles it will look for;
     - the optional note;
     - "also list in the game's finder (private)" (M9.8).
-  - **The right half when the player's group is listed:**
-    - its slots by role, with members (class, level);
-    - its **requests**, each with the role, level, class and message, and **Accept** and **Decline**, each with an optional message;
-    - *Delist*.
+  - **The right half when the player's group is listed:** the create part shrinks, and the requests take the space.
+    - **On top, a compact summary** of the group: the activity, the size, its slots by role as filled or empty icons (members' class and level in the tooltip), *Edit* (which opens the create part again, filled in) and *Delist*.
+    - **Below, the join requests**, newest first. Each shows the role, level, class and message, with **Accept** and **Decline**, each with an optional message. An empty state says that no request has come yet.
   - **The invite** goes out on the leader's click only.
   - **Raids of 20 and 40** stay readable: slots grouped by role, with counts.
 - Done when:
@@ -137,6 +137,7 @@ The look follows the Material 3 rules of [ui-style §9](../specs/ui-style.md#9-l
   - [ ] An accepted player appears in their slot.
   - [ ] Accept invites only on the leader's click.
   - [ ] A declined player receives the leader's message.
+  - [ ] With a listed group, the create part is a one-block summary and the requests fill the rest of the right half.
 
 ## M18.5 — Notices
 - Branch: `step/m18-5-notices`

@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Documentation
+
+- **M18: the requests take the space once your group is listed** (owner, 2026-11-30). In the group finder's right half, the create part shrinks to a compact summary of your group (activity, size, slots, *Edit*, *Delist*), and the join requests fill the rest, newest first, with Accept and Decline ([docs/roadmap/M18-group-finder.md](docs/roadmap/M18-group-finder.md)).
+
 ## [0.17.0] - 2026-11-30
 
 ### Documentation
