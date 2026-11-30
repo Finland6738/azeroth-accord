@@ -19,6 +19,14 @@
 --                list joins one of them. This client's own characters (its account-wide list, which proves them) are
 --                one group whatever their records say: a record published before an alt existed lists it one-sidedly
 --                until that character logs in again (fix of 2026-11-29).
+--                One player per BattleTag (fix of 2026-11-30): characters whose own `contacts` record carries the same
+--                BattleTag are one account too, joined in the same union-find, so a character on an old client whose
+--                record does not list a newer alt (or two game accounts of one Battle.net account) is not a second
+--                player. Nothing new is sent: the BattleTag is already shared (Data/Contacts.lua). A character without
+--                a BattleTag groups by the mutual listing only; after a change of BattleTag the characters that did not
+--                log in since keep the old one, so they are apart until they publish again. The BattleTag is what the
+--                player's own client says, like the list: a modified client could claim another player's BattleTag and
+--                join that account (it gains nothing: one account gives one like and gets one row).
 --
 -- Alts outside the guild (SPEC-11 §2, M7.3): the local `chars` entry keeps `guild` (a guild key, or "" for no guild) with
 --   `guildAt` (when it was read), `guildSince` (since when it reads the same; local only) and `seen`; the record lists, for characters outside the guild only, `guild` (the NAME,
@@ -570,7 +578,7 @@ function Accounts.AltGuildOf(guid, guids, recs)
 	local best
 	for _, id in ipairs(guids) do
 		local rec = recs[id]
-		for _, c in ipairs(rec.chars) do
+		for _, c in ipairs(rec and rec.chars or {}) do
 			if type(c) == "table" and c.guid == guid and c.inGuild ~= true then
 				local seen = type(c.seen) == "number" and c.seen >= 0 and c.seen < 2 ^ 40 and c.seen or nil
 				local name = Accounts.SafeGuildName(c.guild)
@@ -585,6 +593,23 @@ function Accounts.AltGuildOf(guid, guids, recs)
 	return best
 end
 
+-- The BattleTag of each character that may join a group by it (fix of 2026-11-30): its own `contacts` record (the Store
+-- accepts it only from the character or a mutually listed alt), with a BattleTag that validates, for a character holding
+-- an account record or in the guild roster. Compared as published: the game gives one spelling per Battle.net account.
+-- { [guid] = battleTag }.
+function Accounts.BattleTags(recs, rosterOf)
+	local S, C = ns.Store, ns.Contacts
+	local out = {}
+	if not (S and C) then return out end
+	for id, rec in pairs(S:Records("contacts") or {}) do
+		if type(rec) == "table" and rec.id == id and rec.del ~= true and isGUID(id) and (recs[id] or rosterOf(id)) then
+			local tag = C.ValidateBattleTag(rec.battleTag)
+			if tag then out[id] = tag end
+		end
+	end
+	return out
+end
+
 -- Rebuilds the groups from the store and the roster.
 function Accounts:Rebuild()
 	local S, R = ns.Store, ns.Roster
@@ -592,6 +617,7 @@ function Accounts:Rebuild()
 	for id, rec in pairs(S and S:Records("accounts") or {}) do
 		if type(rec) == "table" and rec.id == id and rec.author == id and type(rec.chars) == "table" and rec.del ~= true then recs[id] = rec end
 	end
+	local rosterOf = function(guid) return R and R:ByGUID(guid) or nil end
 	local parent = {}
 	for guid in pairs(recs) do parent[guid] = guid end
 	local function union(x, y)
@@ -618,9 +644,17 @@ function Accounts:Rebuild()
 			if ownAny then union(ownAny, guid) else ownAny = guid end
 		end
 	end
-	local rosterOf = function(guid) return R and R:ByGUID(guid) or nil end
+	-- one player per BattleTag (fix of 2026-11-30): characters whose own `contacts` record carries the same BattleTag are
+	-- one account, whatever their `accounts` records say (an old record that does not list a newer alt, two game accounts
+	-- of one Battle.net account). Only characters with an account record or in the guild roster count; a guild member
+	-- whose account record is not held joins by its BattleTag alone.
+	local firstOf = {}
+	for guid, tag in pairs(Accounts.BattleTags(recs, rosterOf)) do
+		if not parent[guid] then parent[guid] = guid end
+		if firstOf[tag] then union(firstOf[tag], guid) else firstOf[tag] = guid end
+	end
 	local comps = {}
-	for guid in pairs(recs) do
+	for guid in pairs(parent) do
 		local root = find(parent, guid)
 		local comp = comps[root]
 		if not comp then comp = { id = root, guids = {} } comps[root] = comp end
@@ -635,10 +669,13 @@ function Accounts:Rebuild()
 		local g = { id = root, members = {}, byGUID = {}, conflict = false, guids = comp.guids }
 		for _, guid in ipairs(comp.guids) do
 			local rec = recs[guid]
-			local m = memberFrom(guid, entryFor(rec, guid), rosterOf(guid), false)
+			local m = memberFrom(guid, rec and entryFor(rec, guid), rosterOf(guid), false)
 			g.members[#g.members + 1], g.byGUID[guid] = m, m
-			if not g.token then g.token = rec.token elseif g.token ~= rec.token then g.conflict = true end
-			if not g.newest or (rec.time or 0) > (g.newest.time or 0) then g.newest = rec end
+			if rec then
+				-- two tokens in one group: a new computer, or two game accounts joined by their BattleTag
+				if not g.token then g.token = rec.token elseif g.token ~= rec.token then g.conflict = true end
+				if not g.newest or (rec.time or 0) > (g.newest.time or 0) then g.newest = rec end
+			end
 			if own[guid] then ownGroup = g end
 		end
 		ordered[#ordered + 1] = g
@@ -652,7 +689,7 @@ function Accounts:Rebuild()
 	for _, g in ipairs(ordered) do
 		for _, guid in ipairs(g.guids) do
 			local rec = recs[guid]
-			for _, c in ipairs(rec.chars) do
+			for _, c in ipairs(rec and rec.chars or {}) do
 				local cg = type(c) == "table" and c.guid or nil
 				if cg and isGUID(cg) and not recs[cg] and not rosterOf(cg) and validEntry(c) then
 					local list = claims[cg]
@@ -887,7 +924,7 @@ if ns.addon then
 		end
 	end)
 	if ns.Bus then
-		ns.Bus:On("STORE_CHANGED", function(set) if set == "accounts" then Accounts:MarkDirty() end end)
+		ns.Bus:On("STORE_CHANGED", function(set) if set == "accounts" or set == "contacts" then Accounts:MarkDirty() end end)
 		ns.Bus:On("ROSTER_UPDATED", function()
 			Accounts:MarkDirty()
 			-- somebody joined or left the guild: the "in guild" flags of the own list may have changed

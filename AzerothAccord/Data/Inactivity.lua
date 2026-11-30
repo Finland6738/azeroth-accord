@@ -280,7 +280,7 @@ if ns.addon then
 			ns.Bus:On(event, stale)
 		end
 		ns.Bus:On("STORE_CHANGED", function(set)
-			if set == "absence" or set == "ocfg" or set == "accounts" then stale() end
+			if set == "absence" or set == "ocfg" or set == "accounts" or set == "contacts" then stale() end
 		end)
 		ns.Bus:On("SETTINGS_CHANGED", function(key) if key == "clear" then stale() end end)
 	end

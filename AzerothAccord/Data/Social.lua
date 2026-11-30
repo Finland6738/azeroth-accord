@@ -330,7 +330,7 @@ if ns.addon then
 	ns.addon.Social = Social
 	if ns.addon.AddDebugSection then ns.addon:AddDebugSection("Social", function() return Social:DebugLines() end) end
 	if ns.Bus then
-		ns.Bus:On("STORE_CHANGED", function(set) if set == "coplay" or set == "accounts" then state.stale = true end end)
+		ns.Bus:On("STORE_CHANGED", function(set) if set == "coplay" or set == "accounts" or set == "contacts" then state.stale = true end end)
 		ns.Bus:On("ROLE_CHANGED", function() emit("SOCIAL_UPDATED") end)   -- what this player may see changed
 		ns.Bus:On("GUILD_CHANGED", function(key)
 			resetState()

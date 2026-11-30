@@ -26,8 +26,8 @@
 --             never replaces one it holds. The author does not have to be an officer still: an entry stays valid after
 --             its notary left the guild or was demoted (LIKE-07).
 --   Totals    the total of an account = the number of DISTINCT pseudonyms among the entries whose target is one of its
---             characters (proved ones: hints from public notes are left out). Linking alts later merges their likes
---             without counting a voter twice. A member without the addon receives likes on the character (LIKE-09).
+--             characters (proved ones: hints from public notes are left out; characters with the same BattleTag are
+--             one account, Data/Accounts.lua). Linking alts later merges their likes without counting a voter twice. A member without the addon receives likes on the character (LIKE-09).
 -- Bus: LIKES_UPDATED() when totals or the own queue changed; LIKE_RESULT(targetGUID, result, entryId) when a receipt
 -- arrived (entryId: the id of the new ledger entry with "ok", for the note of a kudos, Data/Kudos.lua; else nil).
 local ADDON_NAME, ns = ...
@@ -512,7 +512,7 @@ if ns.addon then
 		end)
 		ns.Bus:On("STORE_CHANGED", function(set)
 			if set == "likes" then Likes:Invalidate() emit("LIKES_UPDATED") Likes:Notice()
-			elseif set == "accounts" then state.totals = {} end   -- alts linked: totals merge
+			elseif set == "accounts" or set == "contacts" then state.totals = {} end   -- alts linked: totals merge
 		end)
 		ns.Bus:On("ACCOUNTS_UPDATED", function() state.totals = {} end)
 		ns.Bus:On("ROSTER_UPDATED", function() state.totals = {} end)

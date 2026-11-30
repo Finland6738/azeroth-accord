@@ -7,6 +7,7 @@
 ## Like
 
 - Puoi dare **un like a ogni altro giocatore**: il like va dal tuo account al suo, e il totale si vede su tutti i suoi personaggi.
+- I personaggi con lo **stesso BattleTag** sono un solo giocatore, anche su due account di gioco o se uno di loro ha ancora un Accord vecchio: una riga, un totale, un like. Chi ha un Accord vecchio può vedere ancora due righe finché non aggiorna, ma il secondo like non conta.
 - Non puoi dare un like a te stesso o ai tuoi alt, e un like **non si può ritirare**.
 - I like sono **anonimi**: tutti vedono solo i totali.
 - Il tuo like è consegnato all'addon di un ufficiale online, che lo registra per la gilda. Se nessun ufficiale è online aspetta e compare come *in attesa*.

@@ -396,7 +396,7 @@ if ns.addon then
 	if ns.Bus then
 		ns.Bus:On("GUILD_CHANGED", function() Roster:Reset() end)
 		ns.Bus:On("STORE_CHANGED", function(set)
-			if set == "recipes" or set == "accounts" then Roster:MarkDirty() end
+			if set == "recipes" or set == "accounts" or set == "contacts" then Roster:MarkDirty() end
 		end)
 	end
 	if ns.OnEnable then ns.OnEnable(function() Roster:StartBackground() end) end

@@ -432,3 +432,134 @@ describe("likes in the network simulator", function()
 		truthy(sim:client(4):addon().Store.stats.reasons.authority >= 1)
 	end)
 end)
+
+describe("one account per BattleTag (fix of 2026-11-30)", function()
+	-- Ember (a client like v0.16) and Lyra (a client like v0.12: its old `accounts` record does not list Ember, and Ember's
+	-- does not list Lyra) share one BattleTag: they are one player, for the groups, the totals, the button and the notary.
+	local EMB, LYR = "Player-1-00000E10", "Player-1-00000E11"
+	local TAG = "Embertest#1111"
+
+	local function guildBT(myRank)
+		Mock.guild.Set{ name = "Accord", myRank = myRank, members = {
+			{ name = "Officer", level = 60, rank = 1, guid = OFF }, { name = "Bob", level = 60, rank = 3, guid = BOB },
+			{ name = "Bobalt", level = 20, rank = 4, guid = BOBALT }, { name = "Cat", level = 60, rank = 3, guid = CAT },
+			{ name = "Ember", level = 60, rank = 3, guid = EMB }, { name = "Lyra", level = 45, rank = 4, guid = LYR },
+		} }
+	end
+
+	-- a `contacts` record as the character itself publishes it
+	local function contacts(guid, tag, token)
+		local old = S():Get("contacts", guid)
+		S():Records("contacts")[guid] = { id = guid, author = guid, rev = (old and old.rev or 0) + 1, time = GetServerTime(),
+			account = token, battleTag = tag }
+		A().Bus:Emit("STORE_CHANGED", "contacts", guid, "remote")
+	end
+
+	local function split()
+		world()
+		account(EMB, { EMB }, "EMBTOKEN")
+		account(LYR, { LYR }, "LYRTOKEN")
+	end
+
+	local function merged()
+		split()
+		contacts(EMB, TAG, "EMBTOKEN")
+		contacts(LYR, TAG, "LYRTOKEN")
+	end
+
+	describe("as a member", function()
+		before_boot(function() guildBT(3) end)
+
+		it("two characters with the same BattleTag are one account, whatever their account records say", function()
+			split()
+			ne(A().Accounts:AccountKey(EMB), A().Accounts:AccountKey(LYR), "without BattleTags they stay apart")
+			contacts(EMB, TAG, "EMBTOKEN")
+			contacts(LYR, TAG, "LYRTOKEN")
+			eq(A().Accounts:GroupOf(EMB), A().Accounts:GroupOf(LYR))
+			eq(A().Accounts:AccountKey(EMB), EMB); eq(A().Accounts:AccountKey(LYR), EMB)
+			eq(#A().Accounts:ProvedChars(LYR), 2)
+		end)
+
+		it("the same key whatever the order the records arrived in", function()
+			world()
+			contacts(LYR, TAG, "LYRTOKEN")
+			account(LYR, { LYR }, "LYRTOKEN")
+			contacts(EMB, TAG, "EMBTOKEN")
+			account(EMB, { EMB }, "EMBTOKEN")
+			eq(A().Accounts:AccountKey(LYR), EMB)
+			eq(A().Accounts:AccountKey(EMB), EMB)
+		end)
+
+		it("joins the alts the records link, and a character whose account record is missing", function()
+			world()
+			account(EMB, { EMB }, "EMBTOKEN")
+			contacts(EMB, TAG, "EMBTOKEN")
+			contacts(BOBALT, TAG, "BOBTOKEN")   -- Bob's account (mutual listing) shares the BattleTag
+			eq(A().Accounts:AccountKey(BOB), BOB)
+			eq(A().Accounts:AccountKey(EMB), BOB, "Bob, Bobalt and Ember are one player")
+			contacts(LYR, TAG, "LYRTOKEN")       -- no accounts record held for Lyra, but it is in the guild
+			eq(A().Accounts:AccountKey(LYR), BOB)
+		end)
+
+		it("no BattleTag, another BattleTag, or an invalid one: no merge; a changed BattleTag splits until the other logs in", function()
+			split()
+			contacts(EMB, TAG, "EMBTOKEN")
+			contacts(LYR, nil, "LYRTOKEN")
+			ne(A().Accounts:AccountKey(LYR), EMB)
+			contacts(LYR, "Other#2222", "LYRTOKEN")
+			ne(A().Accounts:AccountKey(LYR), EMB)
+			contacts(LYR, "Embertest #1111", "LYRTOKEN")
+			ne(A().Accounts:AccountKey(LYR), EMB)
+			contacts(LYR, TAG, "LYRTOKEN")
+			eq(A().Accounts:AccountKey(LYR), EMB)
+			contacts(EMB, "Newname#3333", "EMBTOKEN")   -- the player changed the BattleTag; Lyra did not log in since
+			ne(A().Accounts:AccountKey(LYR), EMB)
+		end)
+
+		it("existing likes to both characters count once per giver", function()
+			split()
+			put(entry(P1, EMB)); put(entry(P1, LYR)); put(entry(P2, LYR))
+			eq(L():Total(EMB), 1); eq(L():Total(LYR), 2)
+			contacts(EMB, TAG, "EMBTOKEN"); contacts(LYR, TAG, "LYRTOKEN")
+			eq(L():Total(EMB), 2); eq(L():Total(LYR), 2)
+		end)
+
+		it("a giver who liked one character cannot like the other", function()
+			merged()
+			present({ { "Officer", OFF, true } })
+			local sent = capture()
+			truthy(L():Give(LYR))
+			eq(L():StateOf(EMB), "pending")
+			L():OnMessage({ t = "LEDGER", g = LYR, n = sent[#sent].msg.n, r = "ok", e = entry(P1, LYR) }, "Officer", "WHISPER")
+			eq(L():StateOf(EMB), "given")
+			eq(select(2, L():Give(EMB)), "given")
+		end)
+
+		it("one row in the Likes table", function()
+			merged()
+			local rows, n = AzerothAccord.ReputationView.LikeRows({}), 0
+			for _, row in ipairs(rows) do
+				for _, name in ipairs(row.names) do if name == "Ember" or name == "Lyra" then n = n + 1 row.hit = true end end
+			end
+			eq(n, 2)
+			local hit = 0
+			for _, row in ipairs(rows) do if row.hit then hit = hit + 1 end end
+			eq(hit, 1)
+		end)
+	end)
+
+	describe("as the notary", function()
+		before_boot(function() guildBT(1) end)
+
+		it("refuses a second like to the other character, from the other character, and between the two", function()
+			merged()
+			truthy(A().Notary:AddSalt(salt(7), 1000))
+			eq(L():Notarize(BOB, EMB), "ok")
+			eq(L():Notarize(BOB, LYR), "dup")
+			eq(L():Notarize(EMB, CAT), "ok")
+			eq(L():Notarize(LYR, CAT), "dup", "another account token, the same player")
+			eq(L():Notarize(LYR, EMB), "self")
+			eq(L():Total(LYR), 1); eq(L():Total(CAT), 1)
+		end)
+	end)
+end)

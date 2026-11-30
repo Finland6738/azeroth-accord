@@ -7,6 +7,7 @@
 ## Likes
 
 - You can give **one like to each other player**: the like goes from your account to theirs, and the total shows on all their characters.
+- Characters with the **same BattleTag** are one player, even on two game accounts or when one of them still runs an old Accord: one row, one total, one like. Players on an old Accord may still see two rows until they update, but the second like does not count.
 - You cannot like yourself or your own alts, and a like **cannot be taken back**.
 - Likes are **anonymous**: everyone sees only the totals.
 - Your like is delivered to an online officer's addon, which records it for the guild. If no officer is online it waits and shows as *pending*.
