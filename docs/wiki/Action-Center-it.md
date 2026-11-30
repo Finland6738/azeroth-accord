@@ -52,11 +52,11 @@ Se sei appena entrato in gilda, in cima al Centro azioni compare la carta **Benv
 
 ## Ordine e colori
 
-Ogni riga ha un pallino colorato per l'urgenza:
+Ogni riga ha l'icona del modulo da cui arriva, e prima un segno per l'urgenza:
 
-- **Adesso** (rosso): qualcuno ti aspetta ora, o la cosa scade entro un giorno, per esempio un candidato al tuo [[gruppo|Groups-it]];
-- **Da fare** (colore del tema): tocca a te;
-- **Promemoria** (grigio): aspetti gli altri, o è solo da ricordare.
+- **Adesso** (un cerchio rosso con `!`): qualcuno ti aspetta ora, o la cosa scade entro un giorno, per esempio un candidato al tuo [[gruppo|Groups-it]];
+- **Da fare** (un triangolo nel colore del tema): tocca a te;
+- **Promemoria** (nessun segno): aspetti gli altri, o è solo da ricordare.
 
 Prima le più urgenti; a parità, ciò che aspetta da più tempo. Il numero sulla scheda conta le righe **Adesso** e **Da fare**, e il tooltip dell'addon nel Compartimento AddOn dice *Centro azioni: N da fare*.
 

@@ -24,7 +24,17 @@ local type, ipairs, tostring = type, ipairs, tostring
 
 View.PAGER_HEIGHT = 44
 View.FILTER_HEIGHT = 44
-View.MARK_SIZE = 8
+View.MARK_SIZE = 16          -- the icons of a row: its urgency and its module
+-- The urgency of a row as a shape and a colour (usability pass, 2026-11-30: a dot said it with the colour alone).
+View.URGENCY_ICON = { [2] = "warning", [3] = "error" }
+-- The modules of the Action Center that the notices have no picture for (UI/Toast.lua has the rest).
+View.MODULE_ICONS = { welcome = "checklist", events = "calendar_month", craft = "handyman", recipes = "menu_book" }
+
+-- The icon of a module of the Action Center or of the notices.
+function View.ModuleIcon(id)
+	local toast = ns.Toast
+	return View.MODULE_ICONS[id] or (toast and (toast.ICONS[id] or toast.FALLBACK_ICON)) or "notifications"
+end
 View.DIGEST_HEAD = 44          -- the card of the login digest: its title line, each line under it, the gap to the chips
 View.DIGEST_LINE = 32
 View.DIGEST_GAP = 12
@@ -106,7 +116,7 @@ local function columns()
 	end
 	return {
 		-- the mark and the Done button are drawn by rowSetup and rowUpdate: their cells stay empty
-		col("mark", nil, { width = 20, text = function() return "" end }),
+		col("mark", nil, { width = 48, text = function() return "" end }),
 		col("title", "ACT_COL_WHAT", { flex = 3 }),
 		col("detail", "ACT_COL_DETAIL", { flex = 2, token = function() return "text-3" end }),
 		col("who", "ACT_COL_WHO", { flex = 1 }),
@@ -117,10 +127,10 @@ local function columns()
 end
 
 local function setupRow(self, row)
-	row.mark = row:CreateTexture(nil, "ARTWORK")
-	row.mark:SetSize(View.MARK_SIZE, View.MARK_SIZE)
-	row.mark:SetPoint("LEFT", row, "LEFT", 10, 0)
-	row.mark:SetTexture(ns.Assets.textures.circle.path)
+	row.mark = Widgets.Icon(row, "error", View.MARK_SIZE, "err")   -- the urgency, when there is one
+	row.mark:SetPoint("LEFT", row, "LEFT", 6, 0)
+	row.module = Widgets.Icon(row, "notifications", View.MARK_SIZE, "text-2")
+	row.module:SetPoint("LEFT", row, "LEFT", 28, 0)
 	row.done = Widgets.Button(row, { text = L["ACT_DONE"], style = "tonal", height = Widgets.HEIGHT.small, width = 68, onClick = function()
 		if row.data then ns.Actions:Dismiss(row.data) end
 		self:Redraw()
@@ -131,7 +141,13 @@ local function setupRow(self, row)
 end
 
 local function updateRow(row, data)
-	Theme.Tint(row.mark, View.URGENCY_TOKEN[data.urgency] or "text-3")
+	local urgent = View.URGENCY_ICON[data.urgency]
+	row.mark:SetShown(urgent ~= nil)
+	if urgent then
+		ns.Assets.SetIcon(row.mark, urgent, true)
+		Theme.Tint(row.mark, View.URGENCY_TOKEN[data.urgency])
+	end
+	ns.Assets.SetIcon(row.module, View.ModuleIcon(data.provider))
 	row.done:SetShown(data.dismiss ~= nil)
 end
 
@@ -253,7 +269,7 @@ local function noticeColumns()
 	end
 	local function third() return "text-3" end
 	return {
-		col("mark", nil, { width = 20, text = function() return "" end }),
+		col("mark", nil, { width = 28, text = function() return "" end }),
 		col("module", "NOTICE_COL_MODULE", { flex = 1, token = third }),
 		col("text", "NOTICE_COL_TEXT", { flex = 4, token = function(e) return e.read and "text-3" or "text-1" end }),
 		col("muted", nil, { width = 60, token = third }),
@@ -303,15 +319,15 @@ local function buildNotices(f, self)
 	f.table = Widgets.DataTable(f, noticeColumns(), { emptyText = L["NOTICE_EMPTY"], memory = "actions.notices",
 		onRowClick = function(e) ns.Notify:Open(e) self:Redraw() end,
 		rowSetup = function(row)
-			row.mark = row:CreateTexture(nil, "ARTWORK")
-			row.mark:SetSize(View.MARK_SIZE, View.MARK_SIZE)
-			row.mark:SetPoint("LEFT", row, "LEFT", 10, 0)
-			row.mark:SetTexture(ns.Assets.textures.circle.path)
+			row.mark = Widgets.Icon(row, "notifications", View.MARK_SIZE, "text-3")   -- the module's picture
+			row.mark:SetPoint("LEFT", row, "LEFT", 6, 0)
 			Widgets.Tooltip.Attach(row, function(r) return r.data and noticeTip(r.data) or nil end, "LEFT")
 		end,
 		rowUpdate = function(row, e)
-			Theme.Tint(row.mark, "accent")
-			row.mark:SetShown(not e.read)
+			-- unread: the filled picture in the accent (the text says it too, in its colour); read: outlined and dim
+			ns.Assets.SetIcon(row.mark, View.ModuleIcon(e.module), not e.read)
+			Theme.Tint(row.mark, e.read and "text-3" or "accent")
+			row.mark:Show()
 		end })
 	f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -View.FILTER_HEIGHT)
 	f.table:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)

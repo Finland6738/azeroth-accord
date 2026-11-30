@@ -487,6 +487,21 @@ describe("the view", function()
 		eq(page.table:VisibleRows()[1].data.provider, "craft")
 	end)
 
+	it("draws the module's icon on a row and the urgency as an icon of its own (usability pass, 2026-11-30)", function()
+		request(BOB, 1, "open")
+		settle()
+		local page = open()
+		local row = page.table:VisibleRows()[1]
+		local Assets = A().Assets
+		eq(View().ModuleIcon("bank"), "account_balance")
+		eq(View().ModuleIcon("welcome"), "checklist")
+		eq(View().ModuleIcon("nobody"), "notifications")
+		deepEq(row.module._texCoord, { Assets.IconCoords("account_balance") })
+		local urgent = View().URGENCY_ICON[row.data.urgency]
+		eq(row.mark:IsShown(), urgent ~= nil)
+		if urgent then deepEq(row.mark._texCoord, { Assets.IconCoords(urgent, true) }) end
+	end)
+
 	it("draws the mark of the urgency and Done only on a reminder, which Done closes", function()
 		recipes(BOB)
 		ask(BOB)

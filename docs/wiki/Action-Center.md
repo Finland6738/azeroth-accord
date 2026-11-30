@@ -52,11 +52,11 @@ If you have just joined the guild, a **Welcome** card appears on top of the Acti
 
 ## Order and colours
 
-Each line has a coloured dot for its urgency:
+Each line has the icon of the module it comes from, and before it a mark for its urgency:
 
-- **Now** (red): somebody is waiting for you right now, or it expires within a day, such as an applicant to your [[group|Groups]];
-- **To do** (accent colour): it is your turn;
-- **Reminder** (grey): you are waiting for others, or it is just worth remembering.
+- **Now** (a red circle with `!`): somebody is waiting for you right now, or it expires within a day, such as an applicant to your [[group|Groups]];
+- **To do** (a triangle in the accent colour): it is your turn;
+- **Reminder** (no mark): you are waiting for others, or it is just worth remembering.
 
 The most urgent come first; among equals, what has been waiting longest. The number on the tab counts the lines that are **Now** or **To do**, and the tooltip of the addon in the AddOn Compartment says *Action Center: N to do*.
 
