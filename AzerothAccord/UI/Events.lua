@@ -781,6 +781,12 @@ function View:Build(f)
 	end })
 	f.write:SetPoint("LEFT", f.takeOut, "RIGHT", 8, 0)
 	f.message = Widgets.Text(f, "Small", "text-3", "LEFT")
+	-- the officers' rows (a new event, Raid-Helper, names to match, the line-up) open and close under one button, so that
+	-- the page of whoever only answers starts higher (usability pass, 2026-11-30); the choice is remembered
+	f.tools = Widgets.Button(f, { text = L["EVENTS_TOOLS"], icon = "shield_person", style = "text", dense = true,
+		onClick = function() View:ToggleTools() end })
+	f.tools.chevron = Widgets.Icon(f.tools, "expand_more", 18, "accent-text", "OVERLAY")
+	f.tools.chevron:SetPoint("LEFT", f.tools, "RIGHT", 0, 0)
 
 	f.list = Widgets.Sheet(f, { rowHeight = View.ROW_HEIGHT, wheelStep = View.WHEEL_STEP, tables = tables(),
 		paint = function(fs, l) ns.RaidView.PaintLine(fs, l) end,
@@ -791,6 +797,16 @@ function View:Build(f)
 		View:Redraw()
 	end)
 	if ns.Calendar.Enabled() then ns.Calendar:Start() end   -- the shell builds the view on screen: no OnShow comes first
+	self:Redraw()
+end
+
+-- true while the officers' rows show (they do until the player closes them).
+function View.ToolsOpen()
+	return not (ns.Config and ns.Config.db and ns.Config:Get("char.ui.eventsTools") == false)
+end
+
+function View:ToggleTools()
+	if ns.Config then ns.Config:Set("char.ui.eventsTools", not View.ToolsOpen()) end
 	self:Redraw()
 end
 
@@ -825,16 +841,26 @@ function View:Redraw()
 		end
 		y = y - 44
 	end
-	f.create:SetShown(m.canCreate)
-	if m.canCreate then
+	local unmatched = m.officer and m.rh and m.rh.unmatched or nil
+	local tools = m.canCreate or m.officer == true or m.editor == true
+	local open = tools and View.ToolsOpen()
+	f.tools:SetShown(tools)
+	if tools then
+		f.tools:ClearAllPoints()
+		f.tools:SetPoint("TOPLEFT", f, "TOPLEFT", 0, y)
+		ns.Assets.SetIcon(f.tools.chevron, open and "expand_more" or "chevron_right")
+		y = y - 44
+	end
+	f.create:SetShown(open and m.canCreate)
+	if open and m.canCreate then
 		f.create:ClearAllPoints()
 		f.create:SetPoint("TOPLEFT", f, "TOPLEFT", 0, y)
 		f.create:SetPoint("RIGHT", f, "RIGHT", 0, 0)
 		y = y - 44
 	end
 	-- officers: import a Raid-Helper event, put it into the game calendar, export the event back to Discord
-	f.rhRow:SetShown(m.officer == true)
-	if m.officer then
+	f.rhRow:SetShown(open and m.officer == true)
+	if open and m.officer then
 		f.rhRow:ClearAllPoints()
 		f.rhRow:SetPoint("TOPLEFT", f, "TOPLEFT", 0, y)
 		f.rhRow:SetPoint("RIGHT", f, "RIGHT", 0, 0)
@@ -855,9 +881,8 @@ function View:Redraw()
 		end
 		y = y - 44
 	end
-	local unmatched = m.officer and m.rh and m.rh.unmatched or nil
-	f.matchRow:SetShown(unmatched ~= nil and #unmatched > 0)
-	if unmatched and #unmatched > 0 then
+	f.matchRow:SetShown(open and unmatched ~= nil and #unmatched > 0)
+	if open and unmatched and #unmatched > 0 then
 		f.matchRow:ClearAllPoints()
 		f.matchRow:SetPoint("TOPLEFT", f, "TOPLEFT", 0, y)
 		f.matchRow:SetPoint("RIGHT", f, "RIGHT", 0, 0)
@@ -866,8 +891,8 @@ function View:Redraw()
 		f.unmatched:SetChoices(names)
 		y = y - 44
 	end
-	f.placeRow:SetShown(m.editor == true)
-	if m.editor then
+	f.placeRow:SetShown(open and m.editor == true)
+	if open and m.editor then
 		f.placeRow:ClearAllPoints()
 		f.placeRow:SetPoint("TOPLEFT", f, "TOPLEFT", 0, y)
 		f.placeRow:SetPoint("RIGHT", f, "RIGHT", 0, 0)

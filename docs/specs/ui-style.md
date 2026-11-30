@@ -678,6 +678,9 @@ Non provato nel client vero.
   bordo dei controlli (Nebula `#6D637D`, Aurora `#748493`, Accord `#65867F`: almeno 3:1 su `bg` e `surface-1…3`;
   prima 1,3–1,5:1), e in Aurora `ok` `#176A46` e `warn` `#835300` (le etichette di stato erano a 3,8:1 e 4,0:1, ora
   almeno 4,5:1). `Tests/test_theme.lua` li controlla.
+- **Strumenti ufficiali negli Eventi** (2026-11-30): le righe degli ufficiali (nuovo evento, Raid-Helper, nomi da
+  abbinare, schieramento) stanno sotto il pulsante *Strumenti ufficiali* (`shield_person`), che le apre e le chiude
+  (`expand_more` / `chevron_right`); aperte di norma, la scelta è del personaggio (`char.ui.eventsTools`).
 - **Icone dei pulsanti** (2026-11-30): la stessa azione ha la stessa icona ovunque, dalla tabella `Assets.ACTIONS` di
   `UI/Assets.lua` (chiave del testo → icona; `Assets.ActionIcon`): nuovo `add`, modifica `edit`, elimina `delete`,
   salva `save`, indietro `arrow_back`, esporta `file_export`, importa `upload_file`, sussurra `chat`, condividi

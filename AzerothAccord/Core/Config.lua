@@ -160,6 +160,7 @@ Config.rules = {
 		return true
 	end },
 	["char.ui.byAccount"] = { type = "boolean" },   -- "grouped" until 2026-11-28, off by default
+	["char.ui.eventsTools"] = { type = "boolean", optional = true },   -- nil: the officers' rows of Events are open
 	["char.ui.windowPos"] = posRule(),
 	["char.ui.windowSize"] = sizeRule(),
 	["char.outbox"] = { type = "table" },

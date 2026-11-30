@@ -30,6 +30,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- **Events: officer tools in one place** (usability audit, 2026-11-30): the officers' rows of *Raid → Events* open and close under an *Officer tools* button (open at first, remembered for the character). **Not checked in the real game.**
 - **One Italian word for one thing** (usability audit, 2026-11-30): *Nuova inserzione* in the market (the announcements of Home stay *annunci*); the guild's firsts are *Primati*, the officers' history *Registro roster*, the message history *Storico MOTD*; *Community*, *Rimuovi*, *Healer*, *Raid* and *Segna tutto come letto* everywhere. English is unchanged.
 - **Contrast** (usability audit, 2026-11-30): the outlines of fields, filters, outlined and segmented buttons and switched-off switches are now clearly visible in all three themes (at least 3:1, from about 1.4:1), and the green and amber status labels of the light theme are darker so that they read (4.5:1). **Not checked in the real game.**
 - **Your likes in the Roster** (usability audit, 2026-11-30): in the *Likes* column a heart beside the number says you have given yours, a clock that it is waiting for an officer, and the row's tooltip says it in words; before, the colour of the number alone did. **Not checked in the real game.**

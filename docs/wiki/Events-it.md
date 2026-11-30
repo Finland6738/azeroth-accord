@@ -10,6 +10,7 @@ Il calendario del gioco è il terreno comune della gilda per gli eventi. Accord 
 
 Aprila con la sua scheda o con `/accord events`. Anche i [**Raduni**](#raduni-pvp-e-nel-mondo) sono descritti in questa pagina; dalla `v0.13.0` sono una pagina dell'icona **Gruppi** della barra di navigazione.
 
+- **Strumenti ufficiali**: le righe degli ufficiali (nuovo evento, Raid-Helper, nomi da abbinare, composizione) si aprono e si chiudono con questo pulsante; sono aperte di norma e la scelta è ricordata per il personaggio.
 - **La scelta dell'evento**: gli eventi della gilda nel calendario del gioco da 7 giorni fa a 14 giorni avanti, **chiunque li abbia creati** (un ufficiale, la finestra del gioco, un altro addon). Sceglierne uno legge dal calendario le risposte di tutti.
 - **La tua risposta**: scegli il tuo **ruolo** e premi **Iscriviti**, **Forse** o **Rifiuta**. Accord scrive la risposta nel calendario del gioco e ti dice quando è salvata. Anche una risposta data nella finestra del calendario del gioco compare in Accord.
 - **Le risposte**: chi si è iscritto, chi ha detto forse e chi ha rifiutato, con il ruolo che ognuno ha scelto in Accord, e i ruoli iscritti finora (tank, healer, melee, ranged).

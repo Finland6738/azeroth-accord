@@ -10,6 +10,7 @@ The game calendar is the guild's shared ground for events. Accord **does not kee
 
 Open it with its tab or `/accord events`. The [**Rallies**](#pvp-and-world-rallies) are described on this page too; from `v0.13.0` they are a page of the **Groups** icon of the rail.
 
+- **Officer tools**: the officers' rows (a new event, Raid-Helper, the names to match, the line-up) open and close under this button; they are open at first and the choice is remembered for the character.
 - **The event picker**: the guild's events of the game calendar from 7 days ago to 14 days ahead, **whoever created them** (an officer, the game's own window, another addon). Choosing one reads everybody's answers from the calendar.
 - **Your answer**: choose your **role** and press **Sign up**, **Tentative** or **Decline**. Accord writes the answer into the game calendar and says when it is saved. An answer you give in the game's calendar window shows in Accord too.
 - **The answers**: who signed up, who is tentative and who declined, with the role each one chose in Accord, and the roles signed up so far (tank, healer, melee, ranged).
