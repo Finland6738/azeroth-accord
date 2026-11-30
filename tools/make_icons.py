@@ -112,6 +112,8 @@ GLYPHS = [
     "add_shopping_cart", "remove_shopping_cart", "shopping_cart_off",
     # the raids: the rail's destination, the loot page and the boss kills of the Legacy (our own drawing)
     "dragon",
+    # the playstyle Relaxed of Create group (owner, 2026-11-30); Learning and Competitive are school and emoji_events
+    "local_cafe",
 ]
 # Also drawn filled (ui-style section 9.10: the chosen view, the switch that is on, the chosen filter): the rail's
 # destinations, the icons of the view tabs, the heart, the dot, the three roles and the icons of the Groups pages
@@ -134,6 +136,7 @@ FILLED = [
     "kid_star", "military_tech", "workspace_premium",
     # the raids
     "dragon",
+    "local_cafe",
 ]
 # What the code calls an icon -> the glyph that draws it (mirrored in UI/Assets.lua). A glyph's own name works too.
 NAMES = {

@@ -732,53 +732,20 @@ describe("an older client between M18 clients (SPEC-22 §4.2)", function()
 	end)
 end)
 
-describe("the proposal to the leader (SPEC-22 §5, GPRO)", function()
+describe("a member who does not lead (SPEC-22 §5)", function()
 	before_boot(finder)
 
-	it("sends the form to an Accord leader of the game's group, and never lists by itself", function()
+	it("cannot list, and the leader's proposal of an older Accord is ignored", function()
 		Mock.group.Set{ members = { { name = "Ann", guid = ANN, leader = true, class = "PRIEST" } } }
 		Mock.group.notLeader = true
+		local sent = capture()
 		eq(select(2, create()), "leader", "only the leader lists")
-		eq(select(2, create({ leads = false })), "noaccord", "Ann has no Accord record")
-		S():Records("accounts")[ANN] = { id = ANN, author = ANN, rev = 1 }
-		local sent = capture()
-		truthy(create({ leads = false, note = "chapel" }))
 		Mock.Advance(1)
-		local p = ofType(sent, "GPRO")[1]
-		eq(p.target, "Ann"); eq(p.msg.k, "ask"); eq(p.msg.r, "h"); eq(p.msg.f.act, SM); eq(p.msg.f.note, "chapel")
-		eq(G():Proposal().to, "Ann")
-		eq(S():Count("groups"), 0, "nothing listed")
-		hear({ t = "GPRO", k = "no" }, "Ann")
-		eq(G():Proposal().answer, "no")
-		truthy(G():WithdrawProposal())
-		isNil(G():Proposal())
+		eq(#sent, 0, "nothing is sent")
+		eq(S():Count("groups"), 0)
 		Mock.group.notLeader = nil
-	end)
-
-	it("takes a proposal only from a member of its game group, at most three in ten minutes, and dismisses it", function()
-		local function propose(sender) hear({ t = "GPRO", k = "ask", f = { kind = "dungeon", act = SM }, r = "d" }, sender) end
-		propose("Bob")
-		isNil(G():Proposal(), "alone: nobody to lead")
-		Mock.group.Set{ members = { { name = "Bob", guid = BOB, class = "MAGE" } } }
-		propose("Ann")
-		isNil(G():Proposal(), "Ann is not in the group")
-		propose("Bob")
-		eq(G():Proposal().from, "Bob")
-		hear({ t = "GPRO", k = "cancel" }, "Bob")
-		isNil(G():Proposal())
-		propose("Bob"); propose("Bob")
-		G().DB().proposal = nil
-		propose("Bob")
-		isNil(G():Proposal(), "the fourth in ten minutes is ignored")
-		Mock.Advance(G().PROPOSE_RATE[2] + 1)
-		propose("Bob")
-		local sent = capture()
-		truthy(G():DismissProposal())
-		Mock.Advance(1)
-		eq(ofType(sent, "GPRO")[1].msg.k, "no"); eq(ofType(sent, "GPRO")[1].target, "Bob")
-		propose("Bob")
-		truthy(create(), "the leader lists it with its own click")
-		isNil(G():Proposal(), "the proposal is used up")
+		hear({ t = "GPRO", k = "ask", f = { kind = "dungeon", act = SM }, r = "d" }, "Ann")
+		eq(#Mock.errors, 0)
 	end)
 end)
 

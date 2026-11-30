@@ -63,12 +63,11 @@ L'addon del capo controlla di nuovo ogni richiesta (livello, ruolo, posto libero
 
 ## Creare un gruppo
 
-Nella metà destra, su una schermata sola:
+Nella metà destra, tutto su una schermata:
 
-1. **Destinazione**: una categoria (*Spedizione, Raid, Missione, PvP, Altro*), poi l'istanza con la sua fascia di livello (prima quelle per il tuo livello) oppure, per le altre, poche parole (una missione, una zona, un campo di battaglia...).
-2. **Il tuo ruolo**: uno di quelli che la tua classe può fare.
-3. **Guido io**: ricevi tu le richieste e mandi tu gli inviti. È acceso quando sei da solo o guidi il tuo gruppo.
-4. **Posti**: si scelgono da soli. Una spedizione ha **5** posti, un raid i suoi (**10**, **20** o **40**), tutto il resto 5; puoi scegliere 5, 10, 20, 40 o **Flex**. I ruoli cercati seguono da soli, da questi modelli, meno il tuo ruolo e il gruppo che è già con te:
+1. **Destinazione**: scegli la categoria dal menu con le icone (*Spedizione, Raid, Missione, PvP, Altro*), poi l'istanza con la sua fascia di livello (prima quelle per il tuo livello) oppure, per le altre, scrivi poche parole (una missione, una zona, un campo di battaglia...). Con *Altro* un secondo menu sceglie il tipo.
+2. **Il tuo ruolo**: tre pulsanti tondi. Quelli che la tua classe non può fare sono grigi.
+3. **Posti**: si scelgono da soli, in pulsanti tondi. Una spedizione ha **5** posti, un raid i suoi (**10**, **20** o **40**), tutto il resto 5; puoi scegliere 5, 10, 20, 40 o **Flex**. I ruoli cercati seguono da soli, da questi modelli, meno il tuo ruolo e il gruppo che è già con te:
 
    | Posti | Tank | Healer | DPS |
    |---|---|---|---|
@@ -78,16 +77,16 @@ Nella metà destra, su una schermata sola:
    | 40 | 4 | 8 | 28 |
 
    Per esempio, un healer che crea un gruppo da 5 per una spedizione cerca *1 tank, 3 DPS* senza scegliere niente. **Flex** va da 2 giocatori fino ai posti dell'istanza e **non ha regole sui ruoli**: chiunque può chiedere.
-5. **Livelli**: la fascia della destinazione, che puoi restringere.
-6. **Stile di gioco**, facoltativo.
-7. **Nota**, facoltativa. Un contatore mostra il posto che resta (un annuncio deve restare piccolo perché l'addon di ogni membro possa leggerlo).
-8. **Pubblica anche in privato nel Group Finder del gioco** (sotto).
+4. **Livelli**: la fascia della destinazione, che puoi restringere.
+5. **Stile di gioco**, facoltativo: *Rilassato*, *Per imparare* o *Competitivo*, ognuno con la sua icona. Un secondo clic toglie la scelta.
+6. **Nota**, facoltativa. Un contatore mostra il posto che resta (un annuncio deve restare piccolo perché l'addon di ogni membro possa leggerlo).
+7. **Pubblica anche in privato nel Group Finder del gioco** (sotto).
 
-Premi **Crea**. Hai un solo gruppo pubblicato per personaggio. In una finestra bassa il modulo si sposta un blocco alla volta (la rotella del mouse, o *Altro sotto* / *Torna su*); il pulsante **Crea** resta in fondo e dice perché quando è spento.
+Premi **Crea**. Hai un solo gruppo pubblicato per personaggio. Il modulo sta sempre tutto sullo schermo: in una finestra piccola diventa **compatto**, senza i titoli (passa il mouse per leggerli), con lo stile come soli pulsanti con le icone e il Group Finder del gioco come pulsante con l'occhio accanto a **Crea**.
 
 ### Quando non guidi tu
 
-In un gruppo che non guidi, *Guido io* è spento. Se il tuo capo usa Accord, il pulsante diventa **Chiedi al capo di pubblicarlo**: il capo riceve un avviso e vede la tua proposta con **Rivedi** e **Scarta**, e pubblica il gruppo con il suo clic. Se il capo non usa Accord, solo lui può pubblicare il gruppo.
+In un gruppo che non guidi, **Crea** è spento: solo il capo del gruppo può pubblicarlo.
 
 ## Il tuo gruppo e le sue richieste
 
@@ -125,7 +124,6 @@ Arrivano come un riquadro a schermo in basso a sinistra e una riga in chat, e re
 | Una richiesta | il capo | *Bob vuole unirsi come healer: "posso stare due ore"*, con **Apri**, che mostra le richieste |
 | La risposta | chi ha chiesto | *Ann ti ha accettato: "ci vediamo al cancello"*, oppure *Ann ha rifiutato: "ci servono più DPS"*, oppure il motivo dato dall'addon del capo (livello, ruolo, attesa, nessun posto libero) |
 | **Nuovo gruppo per te** | tutti, **acceso di base** | *Nuovo gruppo per te: The Deadmines (Ann)*: solo per un gruppo **nuovo** adatto al tuo livello e con un posto libero per uno dei tuoi ruoli, mai quando un gruppo cambia, al massimo una volta ogni 5 minuti |
-| Una proposta | il capo del gruppo | *Ann propone di pubblicare il tuo gruppo: The Deadmines* |
 | La guida persa | il vecchio capo | *Non guidi più il gruppo: il tuo annuncio è chiuso.* |
 | Il Group Finder del gioco | il capo | un promemoria per togliere l'annuncio privato di un gruppo che si è chiuso |
 

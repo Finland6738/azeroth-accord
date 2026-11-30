@@ -149,7 +149,8 @@ Widgets.MENU_ROWS = 5   -- the rows of a drop-down menu
 -- 1 point and 2 points of accent while it is open; 32 high (it sits in toolbars and forms: the dense size). The menu is
 -- as wide as the field, at least 112, with rows of 32, and no taller than its choices. It shows at most
 -- Widgets.MENU_ROWS choices (owner, 2026-11-30); with more, a scrollbar says so, and it opens on the chosen one.
--- choices = { { id, text, classFile? } } (a class is written in its colour, in the field too). opts: width, height (32),
+-- choices = { { id, text, classFile?, icon? } } (a class is written in its colour, in the field too; an icon is drawn
+-- before the name, there too). opts: width, height (32),
 -- choices, value, onSelect(id), placeholder.
 -- :SetChoices(list), :Select(id, silent), :Selected(), :Open(), :Close(), :IsOpen(), :SetEnabled(bool).
 function Widgets.Select(parent, opts)
@@ -169,6 +170,9 @@ function Widgets.Select(parent, opts)
 	sel.label:SetPoint("RIGHT", sel, "RIGHT", -34, 0)
 	sel.label:SetJustifyH("LEFT")
 	if sel.label.SetWordWrap then sel.label:SetWordWrap(false) end   -- one line: a long choice is cut
+	sel.icon = Widgets.Icon(sel, "chevron", 18, "text-1", "OVERLAY")
+	sel.icon:SetPoint("LEFT", sel, "LEFT", 12, 0)
+	sel.icon:Hide()
 	sel.arrow = Widgets.Icon(sel, "chevron", 18, "text-2", "OVERLAY")
 	sel.arrow:SetPoint("RIGHT", sel, "RIGHT", -8, 0)
 	Motion.Rotate(sel.arrow, -math.pi / 2, 0)   -- the chevron of the atlas points right: down while closed
@@ -205,6 +209,10 @@ function Widgets.Select(parent, opts)
 	end
 	local function paint()
 		local text = sel.value ~= nil and textOf(sel.value) or nil
+		local icon = text and choiceOf(sel.value).icon
+		sel.icon:SetShown(icon ~= nil)
+		if icon then Assets.SetIcon(sel.icon, icon, true) end
+		sel.label:SetPoint("LEFT", sel, "LEFT", icon and 38 or 12, 0)
 		sel.label:SetText(text or opts.placeholder or "")
 		local classFile = text and choiceOf(sel.value).classFile
 		if classFile then Widgets.PaintName(sel.label, classFile)
@@ -256,6 +264,7 @@ function Widgets.Select(parent, opts)
 		setEnabled(self, enabled and true or false)
 		if not enabled then self.hot = false; self:Close() end
 		self.label:SetAlpha(enabled and 1 or Theme.STATE.disabledContent)
+		self.icon:SetAlpha(enabled and 1 or Theme.STATE.disabledContent)
 		self.arrow:SetAlpha(enabled and 1 or Theme.STATE.disabledContent)
 		outline()
 	end

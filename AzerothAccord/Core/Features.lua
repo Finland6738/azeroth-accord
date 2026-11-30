@@ -74,8 +74,8 @@
 --          is shown, read, written or sent, and the tables are not decoded. On since M17.7.
 --   groupfinder the M18 guild group finder (docs/roadmap/M18-group-finder.md, SPEC-22): the automatic size and the roles
 --          templates, Flex, the leader's role and the playstyle of a listing (`lr`, `fx`, `ps`), the leader's checks of a
---          request, the messages of the answers (GAPP `m`, `w`, `a`), the wait after a decline on the leader's client, the
---          proposal to the leader (GPRO) and the steps that follow (the split tab, Create group, the notices). It needs
+--          request, the messages of the answers (GAPP `m`, `w`, `a`), the wait after a decline on the leader's client
+--          and the steps that follow (the split tab, Create group, the notices). It needs
 --          `groups` (Features.REQUIRES). Off: the finder is M9's in everything, and Groups:Post writes M9 records; the new
 --          fields of a listing and of a GAPP are read anyway. On since M18.6.
 --   personal the M19 Personal section (docs/roadmap/M19-personal.md, SPEC-23): the registry of the account's characters

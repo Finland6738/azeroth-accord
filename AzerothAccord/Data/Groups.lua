@@ -47,7 +47,7 @@
 -- Switch: Features.On("groups") (Core/Features.lua), on since M9.10. Off: the set takes and sends nothing (Store), GAPP and
 -- GASK are ignored, nothing is sent, no event is registered. Demo mode sends nothing.
 -- Bus: GROUPS_CHANGED(id) a listing changed (nil: several); APPLICANTS_CHANGED(id) the applications of a listing changed on
--- the leader's or the candidate's client; PROPOSAL_CHANGED() the proposal of SPEC-22 §5 came, went or was answered.
+-- the leader's or the candidate's client.
 --
 -- M18 (SPEC-22), behind the switch `groupfinder` (Groups.FinderOn). Off, everything above is M9's as it was. Always, also
 -- off, a client READS the new fields: `lr`, `fx`, `ps` of a listing (the owner rule checks them), `fx` when applying,
@@ -60,17 +60,13 @@
 --          no role rules: `need` is only the split M9 clients read (Groups.FlexNeed). Keys at zero are not written, there
 --          is no `meet`, the listing lasts 4 hours, the note gets the room the 384 bytes leave (Groups.NoteRoom) and a
 --          close or a full writes `need` empty, so the record never outgrows the limit an M9 client applies.
--- Leader   only the game group's leader lists (`spec.leads`; a member who does not lead sends GPRO to an Accord leader
---          instead). The leader's client checks a request again (§4.3: the band from the roster, a role the class can
+-- Leader   only the game group's leader lists (SPEC-22 §5). The leader's client checks a request again (§4.3: the band from the roster, a role the class can
 --          take, a free slot, the wait after its own decline) and answers by itself with GAPP decline/full and w = level |
 --          role | wait. Accept and Decline carry an optional message m (MAX_ANSWER bytes) for a candidate that sent a = 1.
 --          The listing closes (leader) when the game gives the lead to someone else; it is counted again at every change of
 --          the game's group.
--- GPRO     (WHISPER, NORMAL) k = ask (f = the form, r = the sender's role) | cancel (member -> leader) | no (leader ->
---          member). The leader takes one only from a roster member in its game group, at most PROPOSE_RATE per sender,
---          and keeps the newest (char.groups.proposal); nothing is listed without the leader's click.
 -- char.groups also holds roles[name] = { r, at, joined } (who joined from an accepted request, for the templates),
---          declined[id][name] = when the leader declined, shifts[id] = { t, h, d } the slots the leader moved, proposal.
+--          declined[id][name] = when the leader declined, shifts[id] = { t, h, d } the slots the leader moved.
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local Groups = {}
@@ -121,8 +117,6 @@ Groups.MAX_ANSWER = 60           -- bytes of the message of an answer
 Groups.MAX_BYTES = 384           -- the limit of a record of `groups` (Net/Store.lua), the same on every client
 Groups.NOTE_KEY = 12             -- what the field `note` costs besides its text (Config.EstimateSize)
 Groups.INVITE_WAIT = 300         -- seconds an accepted player who has not joined yet still holds its slot
-Groups.PROPOSE_RATE = { 3, 600 } -- GPRO taken per sender per window of seconds
-Groups.PROPOSAL_KEPT = 3600      -- a proposal is forgotten after this long
 
 local KIND, ROLE = {}, { t = true, h = true, d = true }
 for _, k in ipairs(Groups.KINDS) do KIND[k] = true end
@@ -135,7 +129,6 @@ local ANSWER_WHY = { level = true, wait = true, role = true }
 if ns.Codec then
 	ns.Codec:RegisterType("GAPP", { g = "string", k = "string" })
 	ns.Codec:RegisterType("GASK", {})
-	ns.Codec:RegisterType("GPRO", { k = "string" })
 end
 
 local function compat() return ns.Compat end
@@ -416,7 +409,7 @@ local function db()
 	local key = ns.GuildKey and ns.GuildKey:Current()
 	if key and g.guild ~= key then
 		g.guild, g.apps, g.mine = key, {}, {}
-		g.roles, g.declined, g.shifts, g.proposal = {}, {}, {}, nil
+		g.roles, g.declined, g.shifts = {}, {}, {}
 	end
 	return g
 end
@@ -903,27 +896,8 @@ function Groups.NoteRoom(spec)
 	return f and noteRoom(f, id, me) or 0
 end
 
--- The leader of the player's game group, from Compat.Group.Roles: { name, guid } or nil.
-local function groupLeader()
-	for _, m in ipairs(compat().Group.Roles and compat().Group.Roles() or {}) do
-		if m.leader then return m end
-	end
-	return nil
-end
-
--- §5: whether the leader of the player's game group uses Accord (in the roster, online, with an `accounts` record).
--- Returns the roster entry of the leader, or nil.
-function Groups:LeaderWithAccord()
-	local m = groupLeader()
-	local entry = m and m.guid and store():MemberByGUID(m.guid)
-	if not (entry and entry.online and store():Get("accounts", m.guid)) then return nil end
-	return entry
-end
-
--- SPEC-22: the M18 post. spec.leads = false sends the proposal of §5 to the game group's leader instead (Groups:Propose).
--- A player in a game group who does not lead cannot list ("leader").
+-- SPEC-22: the M18 post. A player in a game group who does not lead cannot list ("leader").
 postFinder = function(self, spec)
-	if type(spec) == "table" and spec.leads == false then return self:Propose(spec) end
 	if not compat().Group.Leads() then return false, "leader" end
 	local id = nextId(ownGUID())
 	local f, why = finderFields(spec, id)
@@ -933,10 +907,6 @@ postFinder = function(self, spec)
 	local g = db()
 	if g then
 		g.shifts[rec.id] = nil
-		if g.proposal and not g.proposal.sent then   -- the proposal the leader reviewed is listed now
-			g.proposal = nil
-			emit("PROPOSAL_CHANGED")
-		end
 	end
 	return rec
 end
@@ -1267,153 +1237,6 @@ function Groups:Mine(id)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
--- GPRO: the member who does not lead proposes the listing to the leader (SPEC-22 §5)
----------------------------------------------------------------------------------------------------------------------
--- The form of a proposal, cleaned (the same rules on both sides): { kind, act, size, fx, min, max, note, ps }, or nil.
-local function proposalForm(spec)
-	if type(spec) ~= "table" or not KIND[spec.kind] then return nil end
-	local f = { kind = spec.kind }
-	if INSTANCE[spec.kind] then
-		if not int(spec.act, 1, ns.GroupActivities and ns.GroupActivities.MAX_MAP or 1000000) then return nil end
-		f.act = spec.act
-	else
-		f.act = Groups.CleanText(spec.act, Groups.MAX_ACT)
-		if f.act == "" then return nil end
-	end
-	local top = maxLevel()
-	if spec.size ~= nil then
-		if not int(spec.size, Groups.MIN_SIZE, Groups.MAX_SIZE) then return nil end
-		f.size = spec.size
-	end
-	f.fx = spec.fx == true or nil
-	if spec.min ~= nil then if not int(spec.min, 1, top) then return nil end f.min = spec.min end
-	if spec.max ~= nil then if not int(spec.max, 1, top) then return nil end f.max = spec.max end
-	local note = Groups.CleanText(spec.note, Groups.MAX_NOTE)
-	f.note = note ~= "" and note or nil
-	f.ps = STYLE[spec.ps] and spec.ps or nil
-	return f
-end
-
--- The proposal this character holds: as the leader { from, guid, at, f, r } (one, the newest), as the member who sent
--- it { to, guid, at, f, r, sent = true, answer = "no" when the leader dismissed it }; nil when none.
-function Groups:Proposal()
-	if not Groups.FinderOn() then return nil end
-	local g = db()
-	local p = g and g.proposal
-	if type(p) == "table" and serverTime() - (tonumber(p.at) or 0) > Groups.PROPOSAL_KEPT then
-		g.proposal, p = nil, nil
-	end
-	return p
-end
-
--- Sends the form to the leader of the player's game group, who uses Accord. spec as for Groups:Post, with the sender's
--- role. Returns true, or false and a reason ("off", "leads" (the player leads: it lists by itself), "noaccord", "act",
--- "role", or a Transport reason).
-function Groups:Propose(spec)
-	if not (Groups.FinderOn() and ready()) then return false, "off" end
-	if compat().Group.Leads() then return false, "leads" end
-	local leader = self:LeaderWithAccord()
-	if not leader then return false, "noaccord" end
-	local f = proposalForm(spec)
-	if not f then return false, "act" end
-	local role = spec.role
-	if not ROLE[role] then return false, "role" end
-	local ok, why = send("WHISPER", { t = "GPRO", k = "ask", f = f, r = role },
-		{ target = leader.name, key = "GPRO|" .. lower(leader.name) })
-	if not ok then return false, why end
-	local g = db()
-	if g then
-		g.proposal = { to = leader.name, guid = leader.guid, at = serverTime(), f = f, r = role, sent = true }
-		emit("PROPOSAL_CHANGED")
-	end
-	return true
-end
-
--- The member withdraws the proposal it sent.
-function Groups:WithdrawProposal()
-	local p = self:Proposal()
-	if not (p and p.sent) then return false, "missing" end
-	db().proposal = nil
-	if not p.answer then
-		send("WHISPER", { t = "GPRO", k = "cancel" }, { target = p.to, key = "GPRO|" .. lower(p.to) })
-	end
-	emit("PROPOSAL_CHANGED")
-	return true
-end
-
--- The leader dismisses the proposal it holds: the member hears `no`.
-function Groups:DismissProposal()
-	local p = self:Proposal()
-	if not (p and not p.sent) then return false, "missing" end
-	db().proposal = nil
-	send("WHISPER", { t = "GPRO", k = "no" }, { target = p.from, key = "GPRO|" .. lower(p.from) })
-	emit("PROPOSAL_CHANGED")
-	return true
-end
-
--- Whether a roster member is in the player's game group.
-local function inMyGroup(entry)
-	for _, m in ipairs(compat().Group.Roles and compat().Group.Roles() or {}) do
-		if (m.guid and m.guid == entry.guid) or (rosterName(m) == entry.name) then return true end
-	end
-	return false
-end
-
-local proposeRate = {}
-
-function Groups:OnPropose(msg, sender, dist)
-	if dist ~= "WHISPER" or not (Groups.FinderOn() and ready()) then return end
-	local member = store():Member(sender)
-	if not (member and type(member.guid) == "string") then
-		state.stats.ignored = state.stats.ignored + 1
-		return
-	end
-	local g = db()
-	if not g then return end
-	if msg.k == "no" then   -- the leader's answer to what this character proposed
-		local p = g.proposal
-		if p and p.sent and p.guid == member.guid then
-			p.answer = "no"
-			emit("PROPOSAL_CHANGED")
-		end
-		return
-	end
-	if msg.k == "cancel" then
-		local p = g.proposal
-		if p and not p.sent and p.guid == member.guid then
-			g.proposal = nil
-			emit("PROPOSAL_CHANGED")
-		end
-		return
-	end
-	if msg.k ~= "ask" then
-		state.stats.ignored = state.stats.ignored + 1
-		return
-	end
-	-- the leader takes one only from a member of its game group, PROPOSE_RATE per sender
-	if not compat().Group.Leads() or compat().Group.Size() <= 1 or not inMyGroup(member) then return end
-	local key, t = lower(sender), compat().Now()
-	local w = proposeRate[key]
-	if not w or t - w.start >= Groups.PROPOSE_RATE[2] then
-		w = { start = t, count = 0 }
-		proposeRate[key] = w
-	end
-	w.count = w.count + 1
-	if w.count > Groups.PROPOSE_RATE[1] then
-		state.stats.ignored = state.stats.ignored + 1
-		return
-	end
-	local f = proposalForm(msg.f)
-	if not (f and ROLE[msg.r]) then
-		state.stats.ignored = state.stats.ignored + 1
-		return
-	end
-	g.proposal = { from = member.name, guid = member.guid, at = serverTime(), f = f, r = msg.r }
-	emit("PROPOSAL_CHANGED")
-	Groups:NoticeProposal()
-end
-
----------------------------------------------------------------------------------------------------------------------
 -- Receiving GAPP
 ---------------------------------------------------------------------------------------------------------------------
 local function withinApplyRate(sender)
@@ -1589,20 +1412,6 @@ function Groups:NoticeAnswer(id, m)
 	N:Post("groups", "answer", { key = key, view = "groups", page = "list", char = ownGUID(), text = text, args = args })
 end
 
--- SPEC-22 §8, M18: the leader of the game's group hears what a member proposes to list (§5).
-function Groups:NoticeProposal()
-	local N = centre()
-	local p = N and self:Proposal()
-	if not p or p.sent then return end
-	local guid = p.guid
-	N:Post("groups", "proposal", { key = "proposal#" .. guid .. "#" .. p.at, text = "GRP_NOTICE_PROPOSAL",
-		args = { Groups.ShortName(guid, p.from), Groups.ActivityName(p.f) }, view = "groups", page = "mine", char = ownGUID(),
-		still = function()
-			local held = Groups:Proposal()
-			return held ~= nil and not held.sent and held.guid == guid
-		end })
-end
-
 -- SPEC-22 §3.8 and §8, M18: the game gave the lead to another, so the own listing `id` closed.
 function Groups:NoticeLeader(id)
 	local N = centre()
@@ -1696,8 +1505,6 @@ if ns.Notify then
 			{ id = "match", level = "normal", off = "SET_NOTICE_GROUPS_MATCH", group = "GRP_NOTICE_MATCH_MANY", optIn = true },
 			-- M9.8 (Data/GameFinder.lua): the game's listing is public, or outlived the guild listing; Remove is one click away
 			{ id = "game", level = "alert", off = "SET_NOTICE_GROUPS_GAME", group = "GRP_NOTICE_GAME_MANY" },
-			{ id = "proposal", level = "alert", off = "SET_NOTICE_GROUPS_PROPOSAL", group = "GRP_NOTICE_PROPOSAL_MANY",
-				feature = "groupfinder" },
 			{ id = "leader", level = "normal", off = "SET_NOTICE_GROUPS_LEADER", group = "GRP_NOTICE_LEADER_MANY",
 				feature = "groupfinder" },
 		} })
@@ -1909,8 +1716,7 @@ if ns.addon then
 		ns.Bus:On("NET_MESSAGE", function(msg, sender, dist)
 			if type(msg) ~= "table" or not Groups.Enabled() then return end
 			if msg.t == "GAPP" then Groups:OnApp(msg, sender, dist)
-			elseif msg.t == "GASK" then Groups:OnAsk(msg, sender, dist)
-			elseif msg.t == "GPRO" then Groups:OnPropose(msg, sender, dist) end
+			elseif msg.t == "GASK" then Groups:OnAsk(msg, sender, dist) end
 		end)
 		ns.Bus:On("STORE_CHANGED", function(set, id, origin) Groups:OnStoreChanged(set, id, origin) end)
 		ns.Bus:On("GUILD_CHANGED", function(key) Groups:OnGuildChanged(key) end)

@@ -1,10 +1,9 @@
 -- GroupsCreateModel: what the right half of the M18 finder shows and does, without a frame (SPEC-22 §3.8, §4.5, §5,
 -- §7.6, §7.7; M18.4). Lua 5.1, tested offline. It adds to ns.GroupsModel:
 --
---   The form    Model.NewForm(draft), EditForm(rec), FormFromProposal(p), SetCategory, SetKind, SetAct, SetRole, SetSize,
+--   The form    Model.NewForm(draft), EditForm(rec), SetCategory, SetKind, SetAct, SetRole, SetSize,
 --               StepFlex, SetLevel, ToggleStyle, MoveSlot, Spec(form), FormInfo(form), SubmitForm(form), CutBytes
 --   My group    Model.OwnListing(dismissed), Summary(rec), Requests(rec), Answer(name, accept, message), Delist()
---   Proposal    Model.ProposalInfo(), DismissProposal(), WithdrawProposal()
 -- A form is a plain table the view keeps: { category, kind, act, role, size (nil: the automatic one), fx, min, max (texts),
 -- ps, note, game, editing (the listing's id), need (the slots the leader moved) }.
 -- As in UI/GroupsModel.lua nothing here writes by itself: Data/Groups.lua does, and checks everything again. SubmitForm, Answer
@@ -27,8 +26,9 @@ local function instance(kind) return kind == "dungeon" or kind == "raid" end
 local function activities() return ns.GroupActivities end
 local function gameClose() if ns.GameFinder then ns.GameFinder:CloseWith() end end
 
-local ERRORS = { leader = true, role = true, size = true, style = true, have = true, level = true, act = true,
-	noaccord = true, leads = true }
+local ERRORS = { leader = true, role = true, size = true, style = true, have = true, level = true, act = true }
+
+Model.STYLE_ICON = { r = "local_cafe", l = "school", c = "emoji_events" }
 
 local function errorText(why)
 	if ERRORS[why] then return L["GRPC_ERR_" .. why:upper()] end
@@ -148,17 +148,6 @@ function Model.EditForm(rec)
 	return form
 end
 
--- The form *Review* opens: what a member proposed (SPEC-22 §5). The role is the leader's own to choose.
-function Model.FormFromProposal(p)
-	local f = p.f
-	local form = Model.NewForm({ kind = f.kind, act = f.act })
-	if f.size or f.fx then form.size, form.fx = f.size, f.fx == true end
-	if f.min then form.min = tostring(f.min) end
-	if f.max then form.max = tostring(f.max) end
-	form.ps, form.note = f.ps, f.note or ""
-	return form
-end
-
 -- The size the form stands for: size, flex, the largest allowed, whether the activity is Flex only; nil for an instance
 -- the table does not know.
 local function effective(form)
@@ -252,7 +241,7 @@ function Model.Spec(form)
 	if not size then return nil, "act" end
 	local lo, hi = level(form, "min"), level(form, "max")
 	if lo == false or hi == false then return nil, "level" end
-	return { kind = form.kind, act = form.act, role = form.role, leads = compat().Group.Leads(),
+	return { kind = form.kind, act = form.act, role = form.role,
 		size = form.size and size or nil, fx = fx or nil, min = lo, max = hi, note = form.note, ps = form.ps }
 end
 
@@ -260,7 +249,6 @@ end
 local function noteRoom(form)
 	local spec = Model.Spec(form)
 	if not spec then return G().MAX_NOTE end
-	spec.leads = nil
 	if not instance(spec.kind) and G().CleanText(spec.act, G().MAX_ACT) == "" then spec.act = "?" end
 	spec.min, spec.max = nil, nil
 	local room = G().NoteRoom(spec)
@@ -287,11 +275,21 @@ local function gameVisible(form)
 	return GF ~= nil and instance(form.kind) and GF:Capable() == true and compat().LFG.ActivityFor(form.act) ~= nil
 end
 
+-- What a fixed size still looks for, in role pictures with numbers (the compact form).
+local function pictures(need)
+	local out = {}
+	for _, r in ipairs(G().ROLES) do
+		if (need[r] or 0) > 0 then out[#out + 1] = ns.Assets.RoleLabel(r, tostring(need[r]), 14) end
+	end
+	return concat(out, " ")
+end
+
 -- Everything the form shows:
---   title, categories, kinds (Other only), activities (instances) or text (a typed activity), roles, leads = { on, tip },
---   sizes = { { id, text, on } }, flex = { n, canLess, canMore } | nil, looking (a sentence), min, max, band = { lo, hi },
---   styles, room (of the note), game = { on } | nil, slots = { rows = { { role, text, n, canLess, canMore } }, left } | nil,
---   button = { text, enabled }, hint = { text, token } | nil (why the button is off, or what it will do), cancel (offer it)
+--   title, categories, kinds (Other only), activities (instances) or text (a typed activity), roles (all three:
+--   { id, text, icon, on, enabled (the class can take it), tip }), sizes = { { id, text, on } }, flex = { n, canLess,
+--   canMore } | nil, looking (a sentence) and pictures (the same in role pictures), min, max, band = { lo, hi }, styles,
+--   room (of the note), game = { on } | nil, slots = { rows = { { role, text, n, canLess, canMore } }, left } | nil,
+--   button = { text, short (the compact form's), enabled }, hint = { text, token } | nil (why the button is off, or what it will do), cancel (offer it)
 function Model.FormInfo(form)
 	local rec = edited(form)
 	if form.editing and not rec then form.editing = nil end   -- closed or full meanwhile: a new listing
@@ -302,11 +300,14 @@ function Model.FormInfo(form)
 
 	info.categories = {}
 	for i, c in ipairs(activities().CATEGORIES) do
-		info.categories[i] = { id = c, text = c == "other" and L["GRPC_CAT_OTHER"] or Model.KindText(c), on = form.category == c }
+		info.categories[i] = { id = c, text = c == "other" and L["GRPC_CAT_OTHER"] or Model.KindText(c),
+			icon = Model.KIND_ICON[c], on = form.category == c }
 	end
 	if form.category == "other" then
 		info.kinds = {}
-		for i, k in ipairs(activities().KindsOf("other")) do info.kinds[i] = { id = k, text = Model.KindText(k) } end
+		for i, k in ipairs(activities().KindsOf("other")) do
+			info.kinds[i] = { id = k, text = Model.KindText(k), icon = Model.KIND_ICON[k] }
+		end
 	end
 	if instance(form.kind) then
 		info.activities = Model.ActivityList(form.kind)
@@ -316,12 +317,11 @@ function Model.FormInfo(form)
 
 	local can = canTake()
 	info.roles = {}
-	for _, choice in ipairs(Model.RoleChoices()) do
-		if can[choice.id] then
-			info.roles[#info.roles + 1] = { id = choice.id, text = choice.text, icon = choice.icon, on = form.role == choice.id }
-		end
+	for i, choice in ipairs(Model.RoleChoices()) do
+		local able = can[choice.id] == true
+		info.roles[i] = { id = choice.id, text = choice.text, icon = choice.icon, on = able and form.role == choice.id,
+			enabled = able, tip = { choice.text, (not able) and L["GRPC_ROLE_CANNOT"] or nil } }
 	end
-	info.leads = { on = leads, tip = L[leads and "GRPC_LEADS_TIP" or "GRPC_LEADS_NOT_TIP"] }
 
 	local size, fx, top, onlyFlex = effective(form)
 	info.sizes = {}
@@ -341,11 +341,15 @@ function Model.FormInfo(form)
 	info.band = { lo = lo, hi = hi }
 	info.min, info.max = form.min or "", form.max or ""
 	info.styles = {}
-	for i, ps in ipairs(G().STYLES) do info.styles[i] = { id = ps, text = Model.StyleText(ps), on = form.ps == ps } end
+	for i, ps in ipairs(G().STYLES) do
+		local name = Model.StyleText(ps)
+		info.styles[i] = { id = ps, text = name, icon = Model.STYLE_ICON[ps], on = form.ps == ps, tip = { name } }
+	end
 	info.room = noteRoom(form)
 	if gameVisible(form) and leads then info.game = { on = form.game == true } end
 
 	local have, left = 1, 0
+	info.pictures = ""
 	if size then
 		if rec and not replace then
 			local need, free = slotsOf(form, rec)
@@ -359,22 +363,24 @@ function Model.FormInfo(form)
 					info.slots.rows[i] = { role = r, text = Model.RoleText(r), n = need[r], canLess = need[r] > 0, canMore = left > 0 }
 				end
 				info.looking = wanted(need) ~= "" and L["GRPC_LOOKING"]:format(wanted(need)) or ""
+				info.pictures = pictures(need)
 			end
 		else
 			local need, there = G().NeedFor(size, G():Present(form.role))
 			have = there
 			info.looking = wanted(need) ~= "" and L["GRPC_LOOKING"]:format(wanted(need)) or ""
+			info.pictures = pictures(need)
 		end
 		if fx then info.looking = L["GRPC_LOOKING_FLEX"]:format(size) end
 		if have >= size then info.looking = L["GRPC_ERR_HAVE"] end
 	end
 
-	local text = rec and (replace and "GRPC_REPLACE" or "GRPC_SAVE")
-		or (leads and (own and "GRPC_REPLACE" or "GRPC_CREATE") or "GRPC_ASK_LEADER")
-	info.button = { text = L[text], enabled = true, save = text == "GRPC_SAVE" }
+	local text = rec and (replace and "GRPC_REPLACE" or "GRPC_SAVE") or (own and "GRPC_REPLACE" or "GRPC_CREATE")
+	info.button = { text = L[text], short = L[text == "GRPC_REPLACE" and "GRPC_REPLACE_SHORT" or text], enabled = true,
+		save = text == "GRPC_SAVE" }
 	local lmin, lmax = level(form, "min"), level(form, "max")
 	local why
-	if not leads and not rec and not G():LeaderWithAccord() then why = errorText("noaccord")
+	if not leads and not rec then why = errorText("leader")
 	elseif not size or (not instance(form.kind) and form.kind ~= "help" and G().CleanText(form.act, G().MAX_ACT) == "") then
 		why = errorText("act")
 	elseif not (form.role and can[form.role]) then why = errorText("role")
@@ -398,8 +404,8 @@ local function listInGame(rec, text)
 	return text .. " " .. L[ok and "GRP_GAME_LISTED" or "GRPC_GAME_FAILED"]
 end
 
--- The click on Create, Save, Replace or Ask the leader. Returns true, text and what happened ("posted", "saved",
--- "proposed"), or false and a reason in words.
+-- The click on Create, Save or Replace. Returns true, text and what happened ("posted", "saved"), or false and a
+-- reason in words.
 function Model.SubmitForm(form)
 	local info = Model.FormInfo(form)
 	if not info.button.enabled then return false, info.hint.text end
@@ -416,11 +422,9 @@ function Model.SubmitForm(form)
 	end
 	local spec, bad = Model.Spec(form)
 	if not spec then return false, errorText(bad) end
-	if rec then spec.leads = true end
 	local posted, why = G():Post(spec)
 	gameClose()
 	if not posted then return false, errorText(why) end
-	if spec.leads == false then return true, L["GRPC_PROPOSED"], "proposed" end
 	local text = L["GRP_POSTED"]
 	if form.game and gameVisible(form) then text = listInGame(posted, text) end
 	return true, text, "posted"
@@ -553,25 +557,3 @@ function Model.Delist()
 	local ok, text = Model.Close()
 	return ok, ok and L["GRPC_DELISTED"] or text
 end
-
----------------------------------------------------------------------------------------------------------------------
--- The proposal of a member who does not lead (SPEC-22 §5)
----------------------------------------------------------------------------------------------------------------------
--- The band over the right half: nil, or { text, held (the leader's: Review and Dismiss), done (answered: OK) }.
-function Model.ProposalInfo()
-	local p = G():Proposal()
-	if not p then return nil end
-	local f = p.f
-	local what = escape(G().ActivityName(f))
-	if p.sent then
-		local name = escape(G().ShortName(p.guid, p.to))
-		if p.answer then return { text = L["GRPC_PROPOSAL_NO"]:format(name), done = true, p = p } end
-		return { text = L["GRPC_PROPOSAL_SENT"]:format(what, name), p = p }
-	end
-	local size = f.size or G().AutoSize(f.kind, f.act)
-	local players = f.fx and L["GRPC_FLEX"] or L["GRPC_N_PLAYERS"]:format(size or 5)
-	return { text = L["GRPC_PROPOSAL_HELD"]:format(escape(G().ShortName(p.guid, p.from)), what, players), held = true, p = p }
-end
-
-function Model.DismissProposal() return G():DismissProposal() end
-function Model.WithdrawProposal() return G():WithdrawProposal() end

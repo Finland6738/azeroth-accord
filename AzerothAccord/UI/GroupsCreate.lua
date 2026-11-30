@@ -1,12 +1,13 @@
 -- GroupsCreate: the right half of the M18 finder (SPEC-22 §3.8, §4.5, §5, §7.6, §7.7; M18.4), behind the switch
 -- `groupfinder`. Lua 5.1. UI/GroupsFinder.lua builds the page and places the half; this file fills it.
 --
--- Two states. No group listed: *Create group* on one screen (category, activity, role, I lead, size, levels, playstyle,
--- note, the private listing in the game's finder). A group listed: a compact summary (activity, size, places by role,
--- Edit, Delist) and, in the rest of the half, the join requests, the newest first, each with Accept and Decline and an
--- optional message. *Edit* brings the first screen back, filled in. Over both, the band of a proposal (§5).
--- A low window does not clip the form: the mouse wheel (or the button *More below*) moves it block by block, so a menu is
--- never cut by a scroll frame.
+-- Two states. No group listed: *Create group* on one screen (category, activity, role, size, levels, playstyle, note,
+-- the private listing in the game's finder). A group listed: a compact summary (activity, size, places by role, Edit,
+-- Delist) and, in the rest of the half, the join requests, the newest first, each with Accept and Decline and an optional
+-- message. *Edit* brings the first screen back, filled in.
+-- The form never scrolls. Where it does not fit with the names of its blocks it loses the title, then it turns compact:
+-- no names (the tooltips keep them), role and levels on one row, round playstyle buttons, the game's finder as a round
+-- button beside Create (owner, 2026-11-30).
 -- The frames only draw: what they show and do is UI/GroupsCreateModel.lua. The invitation goes out only from the click on
 -- Send (or a click with Shift) of Accept (GRP-07, SPEC-22 §4.5): Enter in that box does not invite.
 local ADDON_NAME, ns = ...
@@ -15,15 +16,19 @@ ns = ns or {}
 local View = ns.GroupsView
 if not View then return end
 local L, Widgets, Theme = ns.L, ns.Widgets, ns.Theme
-local ipairs = ipairs
-local max, min = math.max, math.min
+local ipairs, pairs, tostring = ipairs, pairs, tostring
+local floor, max, min = math.floor, math.max, math.min
 local concat = table.concat
 
 View.PANEL_PAD = 12
 View.LABEL = 18            -- the line of a block's name
-View.BLOCK_GAP = 10
-View.TITLE_ROW = 32        -- the title of the form, with More below at its right
-View.HINT = 28             -- two lines of hint over the buttons
+View.BLOCK_GAP = 10        -- between two blocks with their names, at most...
+View.MIN_GAP = 6           -- ...and at least
+View.COMPACT_GAP = 6       -- between two rows of the compact form, at most...
+View.COMPACT_MIN_GAP = 2   -- ...and at least
+View.TITLE_ROW = 32        -- the title of the form
+View.ROUND = 36            -- a round button of the form; Widgets.HEIGHT.small in the compact one
+View.ONE_ROW = 440         -- a compact form at least this wide has the activity beside the category
 View.SELECT_WIDTH = 256    -- the narrowest side panel less its padding
 View.CARD_BASE = 88        -- a request: name, role, buttons
 View.CARD_MESSAGE = 30     -- two lines of its message
@@ -67,7 +72,8 @@ local function explains(button, lines)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
--- The form's blocks: each fills itself from the info of the form and answers its height (0: not shown)
+-- The form's blocks: each fills itself from the info of the form for `width`, with its name or compact, and answers its
+-- height (0: not shown)
 ---------------------------------------------------------------------------------------------------------------------
 local function newBlock(parent, label)
 	local b = CreateFrame("Frame", nil, parent)
@@ -80,26 +86,60 @@ local function newBlock(parent, label)
 	return b
 end
 
--- Chips for `items` ({ id, text, icon?, on }) in `block`, from `y` down; onClick(id). Returns the height they take.
-local function chips(block, items, width, y, onClick)
-	block.chips = block.chips or {}
-	block.click = onClick
+-- Shows the block's name and answers where its content starts.
+local function head(b, compact)
+	if not b.label then return 0 end
+	b.label:SetShown(not compact)
+	return compact and 0 or View.LABEL
+end
+
+-- Chips for `items` ({ id, text, icon?, on, enabled?, tip? }) in `block`; onClick(id). `opts`: round, size. Labelled
+-- chips and round ones live in their own pool, so a block can change shape. Returns the chips shown.
+local function chips(block, items, opts, onClick)
+	local key = opts.round and ("round" .. opts.size) or "chips"
+	block.pools = block.pools or {}
+	local pool = block.pools[key] or {}
+	block.pools[key] = pool
+	for name, other in pairs(block.pools) do
+		if name ~= key then for _, c in ipairs(other) do c:Hide() end end
+	end
+	block.chips, block.click = pool, onClick
 	local shown = {}
 	for i, item in ipairs(items) do
-		local c = block.chips[i]
+		local c = pool[i]
 		if not c or c.iconName ~= item.icon then
 			if c then c:Hide() end
-			c = Widgets.Chip(block, { icon = item.icon, filled = item.icon ~= nil, onClick = function(chip) block.click(chip.id) end })
-			block.chips[i] = c
+			c = Widgets.Chip(block, { icon = item.icon, filled = item.icon ~= nil, round = opts.round, height = opts.size,
+				onClick = function(chip) block.click(chip.id) end })
+			if item.tip then explains(c, function(chip) return chip.tip end) end
+			pool[i] = c
 		end
-		c.id = item.id
+		c.id, c.tip = item.id, item.tip
 		c:SetLabel(item.text)
+		c:SetEnabled(item.enabled ~= false)
 		c:SetSelected(item.on)
 		c:Show()
 		shown[i] = c
 	end
-	for i = #items + 1, #block.chips do block.chips[i]:Hide() end
-	return Widgets.Flow(block, shown, width, CHIP, 8, 0, y)
+	for i = #items + 1, #pool do pool[i]:Hide() end
+	return shown
+end
+
+-- Places `list` in a row from (x, y) with `gap` between them; returns the width they take.
+local function inRow(block, list, x, y, gap)
+	local used = 0
+	for _, c in ipairs(list) do
+		at(c, block, x + used, y)
+		used = used + (c:GetWidth() or 0) + gap
+	end
+	return max(used - gap, 0)
+end
+
+local function chosenText(items)
+	for _, item in ipairs(items) do
+		if item.on then return item.text end
+	end
+	return ""
 end
 
 -- The choices of a Select, set only when they change (a redraw would send an open menu back to its top).
@@ -126,6 +166,8 @@ local function change(self, fn, ...)
 	self:Redraw()
 end
 
+local function gameTip() return { L["GRPC_GAME"], L["GRP_GAME_TIP_PRIVATE"], L["GRP_GAME_TIP_FRIENDS"] } end
+
 local function buildBlocks(create, self)
 	local M = model()
 	local body = create.view
@@ -138,30 +180,42 @@ local function buildBlocks(create, self)
 		return b
 	end
 
-	add("category", "GRPC_ACTIVITY", function(b, info, width)
-		return View.LABEL + chips(b, info.categories, width, View.LABEL, function(id) change(self, M.SetCategory, id) end)
+	local category = add("category", "GRPC_ACTIVITY", function(b, info, width, compact)
+		local y = head(b, compact)
+		setChoices(b.select, info.categories, self.form.category)
+		b.select:SetWidth(min(width, View.SELECT_WIDTH))
+		at(b.select, b, 0, y)
+		return y + CHIP
 	end)
+	category.select = Widgets.Select(category, { width = View.SELECT_WIDTH,
+		onSelect = function(id) change(self, M.SetCategory, id) end })
 
-	local act = add("activity", nil, function(b, info)
-		local y = 0
+	-- the detailed kind (Other) and the instance, or the typed activity
+	local act = add("activity", nil, function(b, info, width, compact)
+		local x, y = 0, 0
+		local wide = min(width, View.SELECT_WIDTH)
 		b.kind:SetShown(info.kinds ~= nil)
 		if info.kinds then
 			setChoices(b.kind, info.kinds, self.form.kind)
-			at(b.kind, b, 0, y)
-			y = y + CHIP + 8
+			b.kind:SetWidth(compact and 128 or wide)
+			at(b.kind, b, 0, 0)
+			if compact then x = 136 else y = CHIP + 8 end
 		end
 		b.instance:SetShown(info.activities ~= nil)
 		b.typed:SetShown(info.text ~= nil)
 		if info.activities then
 			setChoices(b.instance, info.activities, self.form.act)
-			at(b.instance, b, 0, y)
+			b.instance:SetWidth(compact and min(width - x, View.SELECT_WIDTH) or wide)
+			at(b.instance, b, x, y)
 			return y + CHIP
 		end
+		local h = compact and CHIP or Widgets.HEIGHT.dense
 		b.typed:SetPlaceholder(info.text.placeholder)
 		setText(b.typed, info.text.value)
-		at(b.typed, b, 0, y)
+		b.typed:SetHeight(h)
+		at(b.typed, b, x, y)
 		b.typed:SetPoint("RIGHT", b, "RIGHT", 0, 0)
-		return y + Widgets.HEIGHT.dense
+		return y + h
 	end)
 	act.kind = Widgets.Select(act, { width = View.SELECT_WIDTH, onSelect = function(id) change(self, M.SetKind, id) end })
 	act.instance = Widgets.Select(act, { width = View.SELECT_WIDTH,
@@ -173,45 +227,67 @@ local function buildBlocks(create, self)
 		end
 	end })
 
-	add("role", "GRPC_ROLE", function(b, info, width)
-		return View.LABEL + chips(b, info.roles, width, View.LABEL, function(id) change(self, M.SetRole, id) end)
+	-- the three roles, those the class cannot take disabled; the chosen one's name beside them where there is room
+	local role = add("role", "GRPC_ROLE", function(b, info, width, compact)
+		local y = head(b, compact)
+		local size = compact and CHIP or View.ROUND
+		local list = chips(b, info.roles, { round = true, size = size }, function(id) change(self, M.SetRole, id) end)
+		local used = inRow(b, list, 0, y, compact and 4 or 8)
+		b.chosen:SetShown(not compact)
+		b.chosen:SetText(chosenText(info.roles))
+		at(b.chosen, b, used + 12, y + (size - 14) / 2, width - used - 12)
+		return y + size
 	end)
+	role.chosen = text(role, "BodyMedium", "text-1")
 
-	local leads = add("leads", nil, function(b, info, width)
-		b.switch:SetOn(info.leads.on, true)
-		b.switch:SetEnabled(false)   -- it follows the game's group: it tells, it is not a choice
-		b.tip = info.leads.tip
-		b.note:SetText(info.leads.tip)
-		at(b.name, b, 48, 0, width - 48)
-		at(b.note, b, 48, 18, width - 48)
-		return 48
-	end)
-	leads.switch = Widgets.Switch(leads, {})
-	at(leads.switch, leads, 0, 0)
-	explains(leads.switch, function() return { L["GRPC_LEADS"], leads.tip } end)
-	leads.name = text(leads, "BodyMedium", "text-1")
-	leads.name:SetText(L["GRPC_LEADS"])
-	leads.note = text(leads, "Small", "text-2", 2)
-
-	local size = add("size", "GRPC_SIZE", function(b, info, width)
-		local y = View.LABEL
-		y = y + chips(b, info.sizes, width, y, function(id) change(self, M.SetSize, id) end) + 6
+	local size = add("size", "GRPC_SIZE", function(b, info, width, compact)
+		local y = head(b, compact)
+		local h = compact and CHIP or View.ROUND
+		local list = chips(b, info.sizes, { round = true, size = h }, function(id) change(self, M.SetSize, id) end)
+		local used = inRow(b, list, 0, y, compact and 4 or 8)
 		local flex = info.flex
 		b.less:SetShown(flex ~= nil)
 		b.more:SetShown(flex ~= nil)
 		b.count:SetShown(flex ~= nil)
+		b.tip = info.looking ~= "" and info.looking or nil
+		local step = compact and 24 or CHIP
+		b.less:SetSize(step, step)
+		b.more:SetSize(step, step)
+		if flex then
+			b.less:SetEnabled(flex.canLess)
+			b.more:SetEnabled(flex.canMore)
+		end
+		if compact then
+			-- beside the sizes: the Flex counter, or what the group looks for (in pictures where the words do not fit)
+			local x = used + 8
+			local room = width - x
+			b.looking:SetShown(flex == nil)
+			if flex then
+				at(b.less, b, x, y + 4)
+				b.count:SetText(tostring(flex.n))
+				at(b.count, b, x + step, y + 9, 24)
+				at(b.more, b, x + step + 24, y + 4)
+			else
+				local words = room >= 160
+				b.looking:SetText(words and info.looking or info.pictures)
+				at(b.looking, b, x, y + (words and 2 or 9), room)
+				b.looking:SetHeight(words and 30 or 16)
+			end
+			return y + h
+		end
+		y = y + h + 6
 		if flex then
 			at(b.less, b, 0, y)
 			b.count:SetText(L["GRPC_N_PLAYERS"]:format(flex.n))
 			at(b.count, b, 40, y + 8, 96)
 			at(b.more, b, 140, y)
-			b.less:SetEnabled(flex.canLess)
-			b.more:SetEnabled(flex.canMore)
 			y = y + CHIP + 6
 		end
+		b.looking:Show()
 		b.looking:SetText(info.looking or "")
 		at(b.looking, b, 0, y, width)
-		return y + 30
+		b.looking:SetHeight(16)
+		return y + 16
 	end)
 	size.less = Widgets.IconButton(size, { icon = "minus", dense = true, tooltip = L["GRPC_FEWER"],
 		onClick = function() change(self, M.StepFlex, -1) end })
@@ -220,80 +296,125 @@ local function buildBlocks(create, self)
 	size.count = text(size, "BodyMedium", "text-1")
 	size.count:SetJustifyH("CENTER")
 	size.looking = text(size, "Small", "text-1", 2)
+	size:EnableMouse(true)
+	Widgets.Tooltip.Attach(size, function(b) return b.tip and { b.tip } or nil end, "LEFT")
 
-	local slots = add("slots", "GRPC_SLOTS", function(b, info, width)
+	-- the free places by role of an edit: three cells in a row
+	local slots = add("slots", "GRPC_SLOTS", function(b, info, width, compact)
 		if not info.slots then return 0 end
-		local y = View.LABEL
+		local y = head(b, compact)
+		local step = compact and 22 or 28
+		local count = compact and 18 or 22
+		local gap = compact and 4 or 8
+		local cell = floor((width - 2 * gap) / 3)
+		local named = cell >= 150
+		local lead = named and 76 or (compact and 16 or 20)
+		cell = min(cell, lead + 2 * step + count + 16)
 		for i, row in ipairs(info.slots.rows) do
 			local line = b.rows[i]
+			local x = (i - 1) * (cell + gap)
 			line.role = row.role
-			line.name:SetText(ns.Assets.RoleLabel(row.role, row.text, 14))
-			at(line.name, b, 0, y + 8, 96)
-			at(line.less, b, 100, y)
+			line.name:SetText(ns.Assets.RoleLabel(row.role, named and row.text or "", 14))
+			at(line.name, b, x, y + (step - 14) / 2, lead)
+			line.less:SetSize(step, step)
+			line.more:SetSize(step, step)
+			at(line.less, b, x + lead, y)
 			line.count:SetText(tostring(row.n))
-			at(line.count, b, 136, y + 8, 32)
-			at(line.more, b, 172, y)
+			at(line.count, b, x + lead + step, y + (step - 14) / 2, count)
+			at(line.more, b, x + lead + step + count, y)
 			line.less:SetEnabled(row.canLess)
 			line.more:SetEnabled(row.canMore)
-			y = y + CHIP + 4
 		end
+		y = y + step
+		b.left:SetShown(not compact)
+		if compact then return y end
 		b.left:SetText(info.slots.left == 0 and L["GRPC_SLOTS_PLACED"] or L["GRPC_SLOTS_LEFT"]:format(info.slots.left))
-		at(b.left, b, 0, y, width)
-		return y + 16
+		at(b.left, b, 0, y + 2, width)
+		return y + 18
 	end)
 	slots.rows = {}
-	for i, role in ipairs(ns.Groups.ROLES) do
+	for i, r in ipairs(ns.Groups.ROLES) do
 		local line = {}
+		local name = M.RoleText(r)
 		line.name = text(slots, "BodyMedium", "text-1")
-		line.less = Widgets.IconButton(slots, { icon = "minus", dense = true, tooltip = L["GRPC_SLOT_LESS"],
-			onClick = function() change(self, M.MoveSlot, role, -1) end })
+		line.less = Widgets.IconButton(slots, { icon = "minus", dense = true, tooltip = name .. ": " .. L["GRPC_SLOT_LESS"],
+			onClick = function() change(self, M.MoveSlot, r, -1) end })
 		line.count = text(slots, "BodyMedium", "text-1")
 		line.count:SetJustifyH("CENTER")
-		line.more = Widgets.IconButton(slots, { icon = "plus", dense = true, tooltip = L["GRPC_SLOT_MORE"],
-			onClick = function() change(self, M.MoveSlot, role, 1) end })
+		line.more = Widgets.IconButton(slots, { icon = "plus", dense = true, tooltip = name .. ": " .. L["GRPC_SLOT_MORE"],
+			onClick = function() change(self, M.MoveSlot, r, 1) end })
 		slots.rows[i] = line
 	end
 	slots.left = text(slots, "Small", "text-2")
 
-	local band = add("band", "GRPC_LEVELS", function(b, info)
+	local band = add("band", "GRPC_LEVELS", function(b, info, width, compact)
+		local y = head(b, compact)
+		local box, h = compact and 48 or 56, compact and CHIP or Widgets.HEIGHT.dense
 		setText(b.min, info.min)
 		setText(b.max, info.max)
-		at(b.min, b, 0, View.LABEL)
-		at(b.dash, b, 64, View.LABEL + 10, 16)
-		at(b.max, b, 84, View.LABEL)
-		b.range:SetText(L["GRPC_BAND_RANGE"]:format(info.band.lo, info.band.hi))
-		at(b.range, b, 148, View.LABEL + 10, 100)
-		return View.LABEL + Widgets.HEIGHT.dense
+		b.min:SetSize(box, h)
+		b.max:SetSize(box, h)
+		at(b.min, b, 0, y)
+		at(b.dash, b, box + (compact and 4 or 8), y + (h - 14) / 2, compact and 6 or 16)
+		at(b.max, b, box + (compact and 12 or 28), y)
+		b.tip = L["GRPC_BAND_RANGE"]:format(info.band.lo, info.band.hi)
+		b.range:SetShown(not compact)
+		b.range:SetText(b.tip)
+		at(b.range, b, 2 * box + 36, y + (h - 14) / 2, 100)
+		return y + h
 	end)
 	local function levelBox(key)
-		return Widgets.EditBox(band, { width = 56, dense = true, maxLetters = 3, onChange = function(value, user)
+		local box = Widgets.EditBox(band, { width = 56, dense = true, maxLetters = 3, onChange = function(value, user)
 			if user and self.form then
 				M.SetLevel(self.form, key, value)
 				self:Redraw()
 			end
 		end })
+		Widgets.Tooltip.Attach(box.edit, function() return { L["GRPC_LEVELS"], band.tip } end, "LEFT")
+		return box
 	end
 	band.min, band.max = levelBox("min"), levelBox("max")
 	band.dash = text(band, "BodyMedium", "text-2")
 	band.dash:SetText("-")
 	band.range = text(band, "Small", "text-2")
 
-	add("style", "GRPC_STYLE", function(b, info, width)
-		return View.LABEL + chips(b, info.styles, width, View.LABEL, function(id) change(self, M.ToggleStyle, id) end)
+	-- icon and name; where the three do not fit a row, round buttons and the chosen name
+	local style = add("style", "GRPC_STYLE", function(b, info, width, compact)
+		local y = head(b, compact)
+		local function toggle(id) change(self, M.ToggleStyle, id) end
+		local list = chips(b, info.styles, {}, toggle)
+		local need = -8
+		for _, c in ipairs(list) do need = need + (c:GetWidth() or 0) + 8 end
+		if need <= width then
+			b.chosen:Hide()
+			inRow(b, list, 0, y, 8)
+			return y + CHIP
+		end
+		local h = compact and CHIP or View.ROUND
+		local used = inRow(b, chips(b, info.styles, { round = true, size = h }, toggle), 0, y, compact and 4 or 8)
+		b.chosen:Show()
+		b.chosen:SetText(chosenText(info.styles))
+		at(b.chosen, b, used + 12, y + (h - 14) / 2, width - used - 12)
+		return y + h
 	end)
+	style.chosen = text(style, "BodyMedium", "text-1")
 
-	local note = add("note", "GRPC_NOTE", function(b, info)
+	local note = add("note", "GRPC_NOTE", function(b, info, width, compact)
+		local y = head(b, compact)
+		local h = compact and CHIP or Widgets.HEIGHT.dense
 		b.room = info.room
+		b.box:SetPlaceholder(compact and L["GRPC_NOTE"] or "")
 		setText(b.box, self.form.note or "")
-		at(b.box, b, 0, View.LABEL)
-		b.box:SetPoint("RIGHT", b, "RIGHT", -56, 0)
+		b.box:SetHeight(h)
+		at(b.box, b, 0, y)
+		b.box:SetPoint("RIGHT", b, "RIGHT", -48, 0)
 		b.count()
-		return View.LABEL + Widgets.HEIGHT.dense
+		return y + h
 	end)
 	note.room = ns.Groups.MAX_NOTE
 	note.counter = text(note, "Small", "text-2")
 	note.counter:SetJustifyH("RIGHT")
-	note.counter:SetWidth(48)
+	note.counter:SetWidth(44)
 	function note.count()
 		local length = #(self.form and self.form.note or "")
 		note.counter:SetText(L["GRPF_COUNT"]:format(length, note.room))
@@ -306,10 +427,11 @@ local function buildBlocks(create, self)
 		if cut ~= value then note.box:SetText(cut) end
 		note.count()
 	end })
-	note.counter:SetPoint("LEFT", note.box, "RIGHT", 8, 0)
+	note.counter:SetPoint("LEFT", note.box, "RIGHT", 4, 0)
 
-	local game = add("game", nil, function(b, info, width)
-		if not info.game then return 0 end
+	-- the compact form has it as a round button beside Create (create.gameToggle)
+	local game = add("game", nil, function(b, info, width, compact)
+		if compact or not info.game then return 0 end
 		b.switch:SetOn(info.game.on, true)
 		b.name:SetText(L["GRPC_GAME"])
 		at(b.name, b, 48, 1, width - 48)
@@ -320,57 +442,8 @@ local function buildBlocks(create, self)
 	end })
 	at(game.switch, game, 0, 0)
 	game.name = text(game, "Small", "text-1", 2)
-	explains(game.switch, function() return { L["GRPC_GAME"], L["GRP_GAME_TIP_PRIVATE"], L["GRP_GAME_TIP_FRIENDS"] } end)
+	explains(game.switch, gameTip)
 	return blocks
-end
-
--- Places the blocks from the one the form is scrolled to, as many as the viewport holds (all of them while it has no
--- height yet). The others hide.
-local function placeBlocks(create, self, info, width)
-	local body = create.view
-	local list = {}
-	for _, b in ipairs(create.blocks) do
-		b:SetWidth(width)
-		local height = b.fill(b, info, width) or 0
-		b.height = height
-		if height > 0 then
-			b:SetHeight(height)
-			list[#list + 1] = b
-		else
-			b:Hide()
-		end
-	end
-	local room = body:GetHeight() or 0
-	-- the first block from which the rest fits: the form scrolls no further
-	local last, sum = #list, 0
-	while last >= 1 do
-		sum = sum + list[last].height + (sum > 0 and View.BLOCK_GAP or 0)
-		if room > 0 and sum > room then break end
-		last = last - 1
-	end
-	create.lastTop = min(last + 1, #list)
-	self.formTop = max(1, min(self.formTop or 1, max(create.lastTop, 1)))
-	local y, full = 0, false
-	for i, b in ipairs(list) do
-		local fits = i >= self.formTop and not full and (room <= 0 or i == self.formTop or y + b.height <= room)
-		if i >= self.formTop and not fits then full = true end
-		b:SetShown(fits)
-		if fits then
-			at(b, body, 0, y, width)
-			y = y + b.height + View.BLOCK_GAP
-		end
-	end
-	create.more:SetShown(create.lastTop > 1)
-	create.more:SetLabel(self.formTop < create.lastTop and L["GRPC_MORE_BELOW"] or L["GRPC_BACK_TOP"])
-end
-
--- The wheel, or the button: `step` blocks down (negative: up).
-function View:ScrollForm(step)
-	local p = panelNow(self)
-	if not p then return end
-	local last = p.create.lastTop or 1
-	self.formTop = max(1, min((self.formTop or 1) + step, last))
-	self:Redraw()
 end
 
 local function buildCreate(p, self)
@@ -379,39 +452,143 @@ local function buildCreate(p, self)
 	at(c.icon, c, 0, 4)
 	c.title = text(c, "H2", "text-1")
 	at(c.title, c, 28, 5)
-	c.more = Widgets.Button(c, { text = L["GRPC_MORE_BELOW"], style = "text", height = CHIP, onClick = function()
-		local last = c.lastTop or 1
-		self:ScrollForm((self.formTop or 1) < last and 1 or -last)
-	end })
-	c.more:SetPoint("TOPRIGHT", c, "TOPRIGHT", 0, 0)
-	c.title:SetPoint("RIGHT", c.more, "LEFT", -4, 0)
+	c.title:SetPoint("RIGHT", c, "RIGHT", 0, 0)
 	c.view = CreateFrame("Frame", nil, c)
-	c.view:SetPoint("TOPLEFT", c, "TOPLEFT", 0, -(View.TITLE_ROW + 6))
-	c.view:EnableMouseWheel(true)
-	c.view:SetScript("OnMouseWheel", function(_, delta) self:ScrollForm(-delta) end)
 	c.blocks = buildBlocks(c, self)
 	c.hint = text(c, "Small", "text-2", 2)
-	c.submit = Widgets.Button(c, { text = L["GRPC_CREATE"], style = "filled", icon = "group_add", height = CHIP, width = 150,
+	c.submit = Widgets.Button(c, { text = L["GRPC_CREATE"], style = "filled", icon = "group_add", height = CHIP,
 		onClick = function() self:SubmitForm() end })
-	c.cancel = Widgets.Button(c, { text = L["GRPF_CANCEL"], style = "outlined", height = CHIP, width = 90,
+	c.cancel = Widgets.Button(c, { text = L["GRPF_CANCEL"], style = "outlined", height = CHIP, width = 80,
 		onClick = function() self:CancelForm() end })
+	c.gameToggle = Widgets.Chip(c, { icon = "group_eye", round = true, height = CHIP, onClick = function(chip)
+		if not self.form then return end
+		self.form.game = not chip:IsSelected()
+		self:Redraw()
+	end })
+	explains(c.gameToggle, gameTip)
 	c.foot = CreateFrame("Frame", nil, c)
 	c.foot:SetPoint("BOTTOMLEFT", c, "BOTTOMLEFT", 0, 0)
 	c.foot:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", 0, 0)
 	return c
 end
 
--- The hint and the buttons at the bottom; the viewport of the blocks takes what is left of `room`.
-local function placeFoot(c, width, room)
-	local row = { c.submit }
-	if c.cancel:IsShown() then row[2] = c.cancel end
-	local buttons = Widgets.Flow(c.foot, row, width, CHIP, 8, 0, View.HINT + 6)
-	local height = View.HINT + 6 + buttons
+-- The height of the hint's lines for `width`: 0 without one, else one line or two.
+local function hintHeight(fs, width)
+	if (fs:GetText() or "") == "" then return 0 end
+	local get = fs.GetUnboundedStringWidth or fs.GetStringWidth
+	return (get(fs) or 0) <= width and 16 or 30
+end
+
+-- The hint and the buttons at the bottom; returns their height.
+local function placeFoot(c, info, width, compact)
+	local row = {}
+	local toggle = compact and info.game ~= nil
+	c.gameToggle:SetShown(toggle)
+	if toggle then
+		c.gameToggle:SetSelected(info.game.on)
+		row[1] = c.gameToggle
+	end
+	-- compact: the short label, and no picture where the three buttons would not share the row
+	c.submit:SetLabel(compact and info.button.short or info.button.text)
+	local fitted = (c.submit.label:GetStringWidth() or 0) + 68
+	local left = width - (toggle and CHIP + 8 or 0) - (c.cancel:IsShown() and (c.cancel:GetWidth() or 0) + 8 or 0)
+	local pictured = not compact or fitted <= left
+	c.submit.icon:SetShown(pictured)
+	c.submit.label:ClearAllPoints()
+	c.submit.label:SetPoint("CENTER", c.submit, "CENTER", pictured and 14 or 0, 0)
+	if not compact then
+		c.submit:SetWidth(max(150, fitted))
+	else
+		c.submit:SetWidth(pictured and fitted or min(fitted - 28, left))
+	end
+	row[#row + 1] = c.submit
+	if c.cancel:IsShown() then row[#row + 1] = c.cancel end
+	local hint = hintHeight(c.hint, width)
+	local top = hint > 0 and hint + 4 or 0
+	local height = top + Widgets.Flow(c.foot, row, width, CHIP, 8, 0, top)
 	c.foot:SetHeight(height)
+	c.hint:SetShown(hint > 0)
 	at(c.hint, c.foot, 0, 0, width)
-	c.hint:SetHeight(View.HINT)
-	c.view:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", 0, height + 6)
-	if room > 0 then c.view:SetHeight(max(room - View.TITLE_ROW - 12 - height, 1)) end
+	c.hint:SetHeight(max(hint, 1))
+	return height
+end
+
+-- Fills every block for this shape; returns the rows ({ { block, x, width }, ..., height }) and the height they take.
+local function fillRows(c, info, width, compact)
+	local rows, total = {}, 0
+	local function row(...)
+		local parts, height = { ... }, 0
+		for _, part in ipairs(parts) do
+			local b = part[1]
+			b:SetWidth(part[3])
+			local h = b.fill(b, info, part[3], compact) or 0
+			if h > 0 then
+				b:SetHeight(h)
+				b:Show()
+			else
+				b:Hide()
+			end
+			height = max(height, h)
+		end
+		if height > 0 then
+			rows[#rows + 1] = { parts = parts, height = height }
+			total = total + height
+		end
+	end
+	if not compact then
+		for _, b in ipairs(c.blocks) do row({ b, 0, width }) end
+		return rows, total
+	end
+	if width >= View.ONE_ROW then
+		local first = floor(width * 0.4)
+		row({ c.category, 0, first }, { c.activity, first + 8, width - first - 8 })
+	else
+		row({ c.category, 0, width })
+		row({ c.activity, 0, width })
+	end
+	local levels = 108
+	row({ c.role, 0, width - levels - 8 }, { c.band, width - levels, levels })
+	for _, b in ipairs({ c.size, c.slots, c.style, c.note, c.game }) do row({ b, 0, width }) end
+	return rows, total
+end
+
+local SHAPES = { { title = true }, { title = false }, { title = false, compact = true } }
+
+-- Lays the form out in the first shape that fits `room`: with the title and the blocks' names, without the title, then
+-- compact. Without a height yet (room 0), the first.
+local function placeForm(c, info, width, room)
+	local shape, rows, top, gap, foot
+	for i, s in ipairs(SHAPES) do
+		local compact = s.compact == true
+		local most = compact and View.COMPACT_GAP or View.BLOCK_GAP
+		local least = compact and View.COMPACT_MIN_GAP or View.MIN_GAP
+		local total
+		shape = s
+		rows, total = fillRows(c, info, width, compact)
+		foot = placeFoot(c, info, width, compact)
+		top = s.title and View.TITLE_ROW + 6 or 0
+		-- what is left for the gaps: one between two rows and one over the foot
+		gap = room > 0 and min(most, floor((room - top - total - foot) / max(#rows, 1))) or most
+		if i == #SHAPES or gap >= least then
+			gap = max(gap, least)
+			break
+		end
+	end
+	c.compact = shape.compact == true
+	c.icon:SetShown(shape.title)
+	c.title:SetShown(shape.title)
+	c.view:ClearAllPoints()
+	c.view:SetPoint("TOPLEFT", c, "TOPLEFT", 0, -top)
+	c.view:SetPoint("TOPRIGHT", c, "TOPRIGHT", 0, -top)
+	local y = 0
+	for _, row in ipairs(rows) do
+		for _, part in ipairs(row.parts) do
+			if part[1]:IsShown() then at(part[1], c.view, part[2], y, part[3]) end
+		end
+		y = y + row.height + gap
+	end
+	c.view:SetHeight(max(y - gap, 1))
+	c.used = top + y + foot   -- what the form takes of its half
 end
 
 local function refreshCreate(c, self, width, room)
@@ -419,12 +596,16 @@ local function refreshCreate(c, self, width, room)
 	self.formInfo = info
 	ns.Assets.SetIcon(c.icon, "group_add", true)
 	c.title:SetText(info.title)
-	c.submit:SetLabel(info.button.text)
 	c.submit:SetEnabled(info.button.enabled)
 	c.cancel:SetShown(info.cancel)
-	Widgets.Say(c.hint, info.hint and info.hint.text, info.hint and info.hint.token or "text-2")
-	placeFoot(c, width, room)
-	placeBlocks(c, self, info, width)
+	-- what a click answered takes the hint's place until the form changes
+	local status = self.status.panel
+	if status then
+		Widgets.Say(c.hint, status.text, status.token or "text-2")
+	else
+		Widgets.Say(c.hint, info.hint and info.hint.text, info.hint and info.hint.token or "text-2")
+	end
+	placeForm(c, info, width, room)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -755,55 +936,13 @@ local function refreshMine(m, self, rec, width, height)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
--- The band of a proposal, and the half as a whole
+-- The half as a whole
 ---------------------------------------------------------------------------------------------------------------------
-local function buildBanner(p, self)
-	local b = Widgets.Card(p, { fill = "surface-3" })
-	b.text = text(b, "Small", "text-1", 2)
-	local function button(key, style, onClick)
-		return Widgets.Button(b, { text = L[key], style = style, height = CHIP, width = 110, onClick = onClick })
-	end
-	b.review = button("GRPC_REVIEW", "tonal", function() self:ReviewProposal() end)
-	b.dismiss = button("GRPC_DISMISS", "text", function()
-		model().DismissProposal()
-		self:Redraw()
-	end)
-	b.withdraw = button("GRP_WITHDRAW", "outlined", function()
-		model().WithdrawProposal()
-		self:Redraw()
-	end)
-	b.ok = button("GRPC_OK", "outlined", function()
-		model().WithdrawProposal()
-		self:Redraw()
-	end)
-	return b
-end
-
-local function drawBanner(b, info, width)
-	b:SetShown(info ~= nil)
-	if not info then return 0 end
-	b:SetWidth(width)
-	b.text:SetText(info.text)
-	at(b.text, b, 10, 8, width - 20)
-	b.text:SetHeight(30)
-	b.review:SetShown(info.held == true)
-	b.dismiss:SetShown(info.held == true)
-	b.withdraw:SetShown(not info.held and not info.done)
-	b.ok:SetShown(info.done == true)
-	local row = {}
-	if info.held then row = { b.review, b.dismiss } elseif info.done then row = { b.ok } else row = { b.withdraw } end
-	local height = 44 + Widgets.Flow(b, row, width - 20, CHIP, 8, 10, 42) + 8
-	b:SetHeight(height)
-	return height + 10
-end
-
 -- Builds the right half inside `right`.
 function View:BuildPanel(right)
 	local p = CreateFrame("Frame", nil, right)
 	p:SetPoint("TOPLEFT", right, "TOPLEFT", View.PANEL_PAD, -View.PANEL_PAD)
 	p:SetPoint("BOTTOMRIGHT", right, "BOTTOMRIGHT", -View.PANEL_PAD, View.PANEL_PAD)
-	p.banner = buildBanner(p, self)
-	p.banner:SetPoint("TOPLEFT", p, "TOPLEFT", 0, 0)
 	p.create = buildCreate(p, self)
 	p.mine = buildMine(p, self)
 	p.status = text(p, "Small", "text-2")
@@ -831,22 +970,23 @@ function View:RefreshPanel(p, width, height)
 	end
 	if self.draft then
 		-- a listing asked by another page (Compose): it takes the half, also over an own listing
-		self.form, self.composing, self.draft, self.formTop = M.NewForm(self.draft), true, nil, 1
+		self.form, self.composing, self.draft = M.NewForm(self.draft), true, nil
 	end
 	local own = M.OwnListing(self.dismissed)
 	local editing = self.form and (self.form.editing or self.composing)
 	local creating = (editing or not own) and true or false
-	if creating and not self.form then self.form, self.formTop = M.NewForm(), 1 end
+	if creating and not self.form then self.form = M.NewForm() end
 	if not creating then self.form = nil end
 
-	local top = drawBanner(p.banner, M.ProposalInfo(), inner)
-	local status = self.status.panel
+	-- over the form, what a click answered is in its hint; under the summary, at the bottom
+	local status
+	if not creating then status = self.status.panel end
 	Widgets.Say(p.status, status and status.text, status and status.token or "text-2")
 	local bottom = status and 22 or 0
-	local room = height > 0 and max(height - 2 * View.PANEL_PAD - top - bottom, 1) or 0
+	local room = height > 0 and max(height - 2 * View.PANEL_PAD - bottom, 1) or 0
 	for _, part in ipairs({ p.create, p.mine }) do
 		part:ClearAllPoints()
-		part:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -top)
+		part:SetPoint("TOPLEFT", p, "TOPLEFT", 0, 0)
 		part:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", 0, bottom)
 		part:SetWidth(inner)
 		if room > 0 then part:SetHeight(room) end
@@ -864,12 +1004,12 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- The clicks
 ---------------------------------------------------------------------------------------------------------------------
--- Create, Save, Replace or Ask the leader.
+-- Create, Save or Replace.
 function View:SubmitForm()
 	if not self.form then return false end
-	local ok, line, what = model().SubmitForm(self.form)
+	local ok, line = model().SubmitForm(self.form)
 	say(self, ok, line)
-	if ok and what ~= "proposed" then
+	if ok then
 		self.form, self.composing, self.dismissed, self.requestTop = nil, false, nil, 1
 	end
 	self:Redraw()
@@ -877,7 +1017,7 @@ function View:SubmitForm()
 end
 
 function View:CancelForm()
-	self.form, self.composing, self.status.panel, self.formTop = nil, false, nil, 1
+	self.form, self.composing, self.status.panel = nil, false, nil
 	self:Redraw()
 end
 
@@ -885,7 +1025,7 @@ end
 function View:EditOwn()
 	local rec = model().Own()
 	if not rec then return false end
-	self.form, self.composing, self.status.panel, self.formTop, self.answer = model().EditForm(rec), false, nil, 1, nil
+	self.form, self.composing, self.status.panel, self.answer = model().EditForm(rec), false, nil, nil
 	self:Redraw()
 	return true
 end
@@ -894,18 +1034,8 @@ end
 function View:NewGroup()
 	local rec = model().OwnListing(self.dismissed)
 	self.dismissed = rec and rec.id or nil
-	self.form, self.composing, self.status.panel, self.formTop = nil, false, nil, 1
+	self.form, self.composing, self.status.panel = nil, false, nil
 	self:Redraw()
-end
-
--- *Review* of a member's proposal: the form comes filled in; only the leader's click on Create lists it.
-function View:ReviewProposal()
-	local info = model().ProposalInfo()
-	if not (info and info.held) then return false end
-	self.form, self.composing, self.formTop = model().FormFromProposal(info.p), true, 1
-	self.status.panel = nil
-	self:Redraw()
-	return true
 end
 
 -- Accept or Decline of a request: opens its box; a click with Shift answers at once, without a message. Runs in the click.
@@ -949,8 +1079,6 @@ function View:StartCreate()
 	self:Redraw()
 	local p = panelNow(self)
 	if not (p and p.create:IsShown()) then return false end
-	self.formTop = 1
-	self:Redraw()
 	local act = p.create.activity
 	if act.instance:IsShown() then act.instance:Open() elseif act.typed:IsShown() then act.typed:SetFocus() end
 	return true
@@ -959,7 +1087,5 @@ end
 -- Everything of the right half goes with the guild.
 function View:ResetPanel()
 	self.form, self.composing, self.dismissed, self.answer, self.side = nil, false, nil, nil, nil
-	self.formTop, self.requestTop, self.requests = 1, 1, nil
+	self.requestTop, self.requests = 1, nil
 end
-
-if ns.addon and ns.Bus then ns.Bus:On("PROPOSAL_CHANGED", function() View:Changed() end) end

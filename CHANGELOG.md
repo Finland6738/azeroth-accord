@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Removed
+
+- **Groups: proposing a listing to your party leader** (owner, 2026-11-30), with the *I lead* switch, the **Ask the leader to list it** button, the *A member proposes to list my group* notice and its band. In a party you do not lead, **Create** is off and says that only the group leader can list it. A proposal sent by `v0.18.0` to a newer Accord is ignored. **Not checked in the real game.**
+
 ### Changed (raid icon)
 
 - **A dragon for the raids** (owner, 2026-11-30). The *Raid* destination of the side bar, the tab of the *Raid* page and the boss kills of *Legacy* show a dragon's head instead of the crossed swords, which now mean only the damage role (and a PvP group). Material Symbols has no dragon, so it is our own drawing ([ui-style §9.10](docs/specs/ui-style.md)). The icon picture changed: **restart the game** (`/reload` is not enough). **Not checked in the real game.**
@@ -30,6 +34,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- **Groups: a new Create group form** (owner, 2026-11-30). A menu with icons replaces the activity buttons; **your role** is chosen among three round buttons, those your class cannot take greyed with the reason; the size buttons are round; the playstyles have icons. The whole form, note included, is always on screen: *More below* is gone, and in a small window the form turns compact. **The game must be restarted** after updating (the icon atlas changed). **Not checked in the real game.**
 - **Settings use the whole window, and smaller switches** (owner, 2026-11-30). The pages of *Settings* (*General*, *What I share*, *Community*, *Info*) lay their cards out in **up to three columns** that fill the width (*Info* up to two), and in one column as wide as the page inside the guild window and in the game's settings window. Every **switch** of the addon is smaller, 40 × 20 instead of 52 × 32, and its track is one whole pill, so it keeps round ends ([ui-style §9.6 and §9.13](docs/specs/ui-style.md)). **Not checked in the real game.**
 - **Member card: friends** (owner, 2026-11-30). For a player who is already your Battle.net friend the *Contacts* box says so and the **Add friend** button is gone; a player only on your character friend list is marked as such and keeps the button. No date of friendship: the game gives none. The **Like** button was already hidden once the like is given or while it waits; this is now covered by a test. **Not checked in the real game.**
 - **Cart icons for the shopping list** (owner, 2026-11-30): a cart with a **+** on *Add to list* in the recipes, *Add* and the two *to the shopping list* buttons of the levelling page; a cart with a **-** on *Remove*; a crossed-out cart on *Clear list*. **The game must be restarted** after updating (the icon atlas changed). **Not checked in the real game.**

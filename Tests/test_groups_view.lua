@@ -1025,7 +1025,11 @@ local function chipOf(block, id)
 	return nil
 end
 
-local function pick(p, block, id) click(chipOf(p.create[block], id)) end
+-- a choice of the form: the activity's menu, else a button of the block
+local function pick(p, block, id)
+	if block == "category" then return p.create.category.select:Select(id) end
+	click(chipOf(p.create[block], id))
+end
 
 local function own() return M().Own() end
 
@@ -1056,7 +1060,6 @@ describe("Create group on the right half", function()
 		eq(p.create.title:GetText(), "Create group")
 		pick(p, "role", "h")
 		eq(p.create.size.looking:GetText(), "Looking for 1 tank, 3 damage")
-		truthy(p.create.leads.switch:IsOn()); falsy(p.create.leads.switch:IsEnabled())
 		eq(p.create.submit:GetLabel(), "Create"); truthy(p.create.submit:IsEnabled())
 		Mock.TypeInto(p.create.note.box.edit, "quests too")
 		click(p.create.submit)
@@ -1142,21 +1145,60 @@ describe("Create group on the right half", function()
 		eq(#Mock.errors, 0)
 	end)
 
-	it("moves block by block in a low window, with the wheel or the button, and cuts no menu", function()
-		local p = half(1250, 460)
-		p.create.view:SetHeight(180)
-		View():Redraw()
-		truthy(p.create.more:IsShown()); truthy(p.create.category:IsShown()); falsy(p.create.note:IsShown())
-		eq(p.create.more:GetLabel(), "More below")
-		for _ = 1, 12 do
-			if p.create.more:GetLabel() == "More below" then click(p.create.more) end
+	it("offers the three roles, those the class cannot take disabled with the reason", function()
+		A().Compat.Player.ClassFile = function() return "PRIEST" end
+		local p = half()
+		local tank, healer, damage = chipOf(p.create.role, "t"), chipOf(p.create.role, "h"), chipOf(p.create.role, "d")
+		truthy(tank and healer and damage)
+		falsy(tank:IsEnabled()); truthy(healer:IsEnabled()); truthy(damage:IsEnabled())
+		deepEq(tank.tip, { "Tank", "Your class cannot take this role." })
+		click(tank)
+		falsy(View().form.role == "t")
+		click(healer)
+		truthy(healer:IsSelected()); eq(p.create.role.chosen:GetText(), "Healer")
+		eq(#Mock.errors, 0)
+	end)
+
+	it("has icons on the activity menu and the playstyles, round sizes", function()
+		local p = half()
+		eq(p.create.category.select.icon:IsShown(), true)
+		for _, c in ipairs(p.create.category.select.choices) do truthy(c.icon, c.id) end
+		local info = View().formInfo
+		eq(info.styles[1].icon, "local_cafe"); eq(info.styles[2].icon, "school"); eq(info.styles[3].icon, "emoji_events")
+		local five = chipOf(p.create.size, 5)
+		truthy(five.round); eq(five:GetWidth(), five:GetHeight())
+		eq(#Mock.errors, 0)
+	end)
+
+	it("keeps the whole form in sight: full where it fits, compact in a low half, never a scroll", function()
+		local p = half(1250, 900)
+		View():RefreshPanel(p, 500, 612)
+		falsy(p.create.compact); truthy(p.create.note:IsShown()); truthy(p.create.note.label:IsShown())
+		isNil(p.create.more)
+		for _, size in ipairs({ { 280, 328 }, { 608, 288 } }) do   -- the narrowest side panel, the lowest narrow tab
+			View():RefreshPanel(p, size[1], size[2])
+			truthy(p.create.compact); falsy(p.create.title:IsShown()); falsy(p.create.note.label:IsShown())
+			for _, name in ipairs({ "category", "activity", "role", "size", "band", "style", "note" }) do
+				truthy(p.create[name]:IsShown(), name)
+			end
+			truthy(p.create.used <= size[2] - 2 * View().PANEL_PAD,
+				("%d of %d"):format(p.create.used, size[2] - 2 * View().PANEL_PAD))
 		end
-		truthy(p.create.note:IsShown()); falsy(p.create.category:IsShown())
-		eq(p.create.more:GetLabel(), "Back to top")
-		click(p.create.more)
-		truthy(p.create.category:IsShown())
-		Mock.RunScript(p.create.view, "OnMouseWheel", -1)
-		falsy(p.create.category:IsShown())
+		eq(#Mock.errors, 0)
+	end)
+
+	it("fits an edit with its places by role in the narrowest side panel", function()
+		local p = half()
+		click(p.create.submit)
+		truthy(View():EditOwn())
+		View():RefreshPanel(p, 280, 328)
+		truthy(p.create.slots:IsShown())
+		truthy(p.create.used <= 328 - 2 * View().PANEL_PAD, tostring(p.create.used))
+		pick(p, "category", "quest")
+		Mock.TypeInto(p.create.activity.typed.edit, "Hogger")
+		View():RefreshPanel(p, 280, 328)
+		eq(p.create.submit:GetLabel(), "Replace", "the short label of the compact form")
+		truthy(p.create.used <= 328 - 2 * View().PANEL_PAD, tostring(p.create.used))
 		eq(#Mock.errors, 0)
 	end)
 
@@ -1190,7 +1232,16 @@ describe("Create group on the right half", function()
 		A().GameFinder.List = function(_, id) listed[#listed + 1] = id return true end
 		A().Compat.LFG.ActivityFor = function() return 1 end
 		local p = half()
-		truthy(p.create.game:IsShown()); falsy(p.create.game.switch:IsOn())
+		truthy(p.create.game:IsShown()); falsy(p.create.game.switch:IsOn()); falsy(p.create.gameToggle:IsShown())
+		View():RefreshPanel(p, 280, 328)
+		falsy(p.create.game:IsShown()); truthy(p.create.gameToggle:IsShown())
+		click(p.create.gameToggle)
+		truthy(View().form.game)
+		View():RefreshPanel(p, 280, 328)   -- the click drew the page again at its own size
+		truthy(p.create.gameToggle:IsSelected())
+		click(p.create.gameToggle)
+		falsy(View().form.game)
+		View():RefreshPanel(p, 500, 612)
 		click(p.create.game.switch)
 		click(p.create.submit)
 		deepEq(listed, { own().id })
@@ -1201,59 +1252,16 @@ end)
 describe("a member who does not lead", function()
 	before_boot(split)
 
-	local function inGroup()
+	it("has Create off, with the reason", function()
 		Mock.group.notLeader = true
 		Mock.group.Set{ members = { { name = "Bob", guid = BOB, class = "MAGE", level = 20, leader = true } } }
-	end
-
-	it("has I lead off, and Create off without an Accord leader", function()
-		inGroup()
 		local p = half()
-		falsy(p.create.leads.switch:IsOn()); falsy(p.create.leads.switch:IsEnabled())
-		eq(p.create.leads.note:GetText(), "Only the group leader can lead the listing.")
-		eq(p.create.submit:GetLabel(), "Ask the leader to list it")
+		isNil(p.create.leads); isNil(p.banner)
+		eq(p.create.submit:GetLabel(), "Create")
 		falsy(p.create.submit:IsEnabled())
-		contains(p.create.hint:GetText(), "does not use Accord")
+		contains(p.create.hint:GetText(), "Only the group leader can list it.")
+		falsy((View():SubmitForm())); isNil(own())
 		Mock.group.notLeader = nil
-		eq(#Mock.errors, 0)
-	end)
-
-	it("proposes the group to an Accord leader", function()
-		inGroup()
-		G().LeaderWithAccord = function() return { name = "Bob", guid = BOB, online = true } end
-		local p = half()
-		truthy(p.create.submit:IsEnabled())
-		click(p.create.submit)
-		isNil(own())
-		truthy(p.banner:IsShown()); contains(p.banner.text:GetText(), "You proposed")
-		truthy(p.banner.withdraw:IsShown())
-		click(p.banner.withdraw)
-		falsy(p.banner:IsShown())
-		Mock.group.notLeader = nil
-		eq(#Mock.errors, 0)
-	end)
-end)
-
-describe("a proposal the leader holds", function()
-	before_boot(split)
-
-	it("opens the form filled in on Review, and Dismiss drops it", function()
-		Mock.group.Set{ members = { { name = "Bob", guid = BOB, class = "MAGE", level = 20 } } }
-		local function propose()
-			A().Bus:Emit("NET_MESSAGE", { t = "GPRO", k = "ask", f = { kind = "quest", act = "Hogger" }, r = "d" }, "Bob", "WHISPER")
-		end
-		propose()
-		local p = half()
-		truthy(p.banner:IsShown()); contains(p.banner.text:GetText(), "Bob proposes: Hogger")
-		click(p.banner.review)
-		eq(p.create.activity.typed:GetText(), "Hogger")
-		isNil(own(), "nothing is listed without the leader's click")
-		click(p.create.submit)
-		truthy(own()); falsy(p.banner:IsShown())
-		propose()
-		View():Redraw()
-		click(p.banner.dismiss)
-		falsy(p.banner:IsShown())
 		eq(#Mock.errors, 0)
 	end)
 end)
@@ -1372,7 +1380,6 @@ describe("your group and its requests", function()
 		click(p.mine.summary.edit)
 		truthy(p.create:IsShown()); eq(p.create.title:GetText(), "Edit group")
 		eq(p.create.submit:GetLabel(), "Save"); truthy(p.create.cancel:IsShown())
-		View():ScrollForm(0)
 		local slots = p.create.slots
 		click(slots.rows[3].less)
 		falsy(p.create.submit:IsEnabled()); contains(p.create.hint:GetText(), "Places left to give a role: 1")
@@ -1594,12 +1601,13 @@ describe("the leader's notice of a request (M18.5)", function()
 		eq(#Mock.errors, 0)
 	end)
 
-	it("has a switch in Settings for every kind, the proposal and the lead included", function()
+	it("has a switch in Settings for every kind, the lost lead included", function()
 		Mock.Slash("/accord settings")
 		local kinds = A().SettingsView.frame.noticeKinds
-		for _, k in ipairs({ "applicant", "answer", "match", "game", "proposal", "leader" }) do
+		for _, k in ipairs({ "applicant", "answer", "match", "game", "leader" }) do
 			notNil(kinds and kinds["groups." .. k], k)
 		end
+		isNil(kinds["groups.proposal"])
 	end)
 end)
 
@@ -1704,20 +1712,8 @@ describe("New group for you (M18.5)", function()
 	end)
 end)
 
-describe("the proposal and the lost lead (M18.5)", function()
+describe("the lost lead (M18.5)", function()
 	before_boot(noisy)
-
-	it("tells the leader what a member proposes", function()
-		past()
-		Mock.group.Set{ members = { { name = "Bob", guid = BOB, class = "MAGE", level = 20 } } }
-		hear({ t = "GPRO", k = "ask", f = { kind = "quest", act = "Hogger" }, r = "d" }, "Bob")
-		local e = notices("proposal")[1]
-		eq(N().Text(e), "Bob proposes to list your group: Hogger")
-		Mock.Advance(5)
-		click(T().frame.view)
-		eq(Shell().selected, "groups"); eq(View().side, "mine")
-		eq(#Mock.errors, 0)
-	end)
 
 	it("tells the old leader that the listing closed", function()
 		past()
@@ -1744,7 +1740,6 @@ describe("the notices with the switch `groupfinder` off (M18.5)", function()
 		eq(T().frame.view:GetLabel(), "View")
 		falsy(T().frame.mute:IsShown())
 		Mock.Slash("/accord settings")
-		isNil(A().SettingsView.frame.noticeKinds["groups.proposal"])
 		isNil(A().SettingsView.frame.noticeKinds["groups.leader"])
 		eq(#Mock.errors, 0)
 	end)

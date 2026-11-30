@@ -137,7 +137,7 @@ Un modulo pubblica con `Notify:Post(module, kind, n)`, `n = { key, level, text, 
 | `groups.answer` (M9.7) | `alert` | candidato: accettato o rifiutato | chat, toast | `notify.groups.off.answer` |
 | `groups.match` (M9.7) | `normal` | chiunque: un annuncio nuovo che va bene per lui (§6.10) | chat, toast | `notify.groups.off.match` |
 | `groups.game` (M9.8) | `alert` | capo: c'è da togliere l'annuncio nel gioco (§7.2) | chat, toast | nessuno |
-| `groups.proposal`, `.leader` (M18.5, interruttore `groupfinder`) | `alert`, `normal` | il capo: una proposta; l'annuncio chiuso perché non guida più ([SPEC-22 §8](SPEC-22-group-finder.md#8-gli-avvisi)) | chat, toast | `notify.groups.off.<tipo>` |
+| `groups.leader` (M18.5, interruttore `groupfinder`) | `normal` | l'annuncio chiuso perché non guida più ([SPEC-22 §8](SPEC-22-group-finder.md#8-gli-avvisi)); `groups.proposal` è tolto dal 2026-11-30 | chat, toast | `notify.groups.off.leader` |
 | `rally.called` (M10.9, interruttore `season`) | `alert` | tutti tranne chi chiama: un raduno nuovo ([SPEC-14 §9](SPEC-14-calendar-raids-season.md#9-raduni-pvp-e-nel-mondo-m109)) | chat | `notify.rally.off.called` |
 | `orders.new`, `.state`, `.delivered` (M13.2) | `normal` | gli ordini di crafting ([SPEC-17 §3.7](SPEC-17-guild-economy.md#37-centro-azioni-e-avvisi)) | chat, toast | `notify.orders.off.<tipo>` |
 | `board.want`, `.confirm`, `.expired` | `normal` | la bacheca compro/vendo ([SPEC-17 §6.4](SPEC-17-guild-economy.md#64-gli-avvisi-della-bacheca)) | chat, toast | `notify.board.off.<tipo>` |

@@ -763,18 +763,23 @@ end
 -- With an icon (opts.icon) the chip has it at the left in both states (18, 8 from the edge, 8 from the label, 16 after
 -- the label): selected, the icon is the filled one (§9.10) on the tonal fill, no check is drawn and the width stays.
 -- With opts.filled the icon is the filled one in both states (the Groups pages; a role's icon always is).
--- opts: text, icon (a name of UI/Assets.lua), filled, onClick(chip), onResize(chip) (also settable as chip.onResize),
+-- With opts.round the chip is a circle as wide as it is high, with only the icon in its middle, or only the text without
+-- one (the caller gives an icon chip its name in a tooltip); no check, the width never changes.
+-- opts: round, text, icon (a name of UI/Assets.lua), filled, onClick(chip), onResize(chip) (also settable as chip.onResize),
 -- height, font (a Theme font id or role). :SetSelected(bool), :IsSelected(), :SetLabel(text), :SetEnabled(bool).
 function Widgets.Chip(parent, opts)
 	opts = opts or {}
 	local c = CreateFrame("Button", nil, parent)
 	c:SetHeight(opts.height or 32)
 	c.onResize = opts.onResize
-	c.fill = Theme.Slice(c, "rr_fill_8", "secondary-container", "BACKGROUND")
+	local radius = opts.round and Widgets.FullRadius(opts.height or 32) or 8
+	c.round = opts.round == true
+	if c.round then c:SetWidth(opts.height or 32) end
+	c.fill = Theme.Slice(c, "rr_fill_" .. radius, "secondary-container", "BACKGROUND")
 	c.fill:SetAllPoints(c)
-	c.ring = Theme.Slice(c, "rr_ring_8", "outline", "BORDER")
+	c.ring = Theme.Slice(c, "rr_ring_" .. radius, "outline", "BORDER")
 	c.ring:SetAllPoints(c)
-	c.over = Widgets.StateLayer(c, "text-2", { shape = "small", fade = false })
+	c.over = Widgets.StateLayer(c, "text-2", { shape = c.round and "circle" or "small", fade = false })
 	c.check = newIcon(c, "check", 18, "on-secondary-container", "OVERLAY")
 	c.check:SetPoint("LEFT", c, "LEFT", 8, 0)
 	if opts.icon then
@@ -783,7 +788,16 @@ function Widgets.Chip(parent, opts)
 		c.icon:SetPoint("LEFT", c, "LEFT", 8, 0)
 	end
 	c.label = Theme.NewText(c, opts.font or "label-large", "text-2")
+	if c.round then
+		if c.icon then
+			c.icon:ClearAllPoints()
+			c.icon:SetPoint("CENTER", c, "CENTER", 0, 0)
+			c.label:Hide()
+		end
+		c.label:SetPoint("CENTER", c, "CENTER", 0, 0)
+	end
 	function c:Fit()
+		if self.round then return end
 		local lead = (self.icon or self.selected) and (8 + 18 + 8) or 16
 		self.label:ClearAllPoints()
 		self.label:SetPoint("LEFT", self, "LEFT", lead, 0)
@@ -807,7 +821,7 @@ function Widgets.Chip(parent, opts)
 		end
 		self.fill:SetShown(on)
 		self.ring:SetShown(not on)
-		self.check:SetShown(on and not self.icon)
+		self.check:SetShown(on and not self.icon and not self.round)
 		self.check:SetAlpha(off and Theme.STATE.disabledContent or 1)
 		if self.icon then
 			Assets.SetIcon(self.icon, self.iconName, opts.filled or on)
@@ -1141,6 +1155,9 @@ function Widgets.ChoiceList(parent, opts)
 		b.label:SetPoint("LEFT", b, "LEFT", 12, 0)
 		b.label:SetPoint("RIGHT", b, "RIGHT", -12, 0)
 		b.label:SetJustifyH("LEFT")
+		b.icon = newIcon(b, "check", 18, "text-1", "ARTWORK")
+		b.icon:SetPoint("LEFT", b, "LEFT", 12, 0)
+		b.icon:Hide()
 		b:SetScript("OnClick", function(self) if self.choice then f:Select(self.choice.id) end end)
 		b:Hide()
 		f.rows[i] = b
@@ -1155,6 +1172,12 @@ function Widgets.ChoiceList(parent, opts)
 				if c.classFile then Widgets.PaintName(b.label, c.classFile)
 				else Theme.Text(b.label, on and "on-secondary-container" or c.token or "text-1") end
 				b.mark:SetShown(on)
+				b.icon:SetShown(c.icon ~= nil)
+				if c.icon then
+					Assets.SetIcon(b.icon, c.icon, true)
+					Theme.Tint(b.icon, on and "on-secondary-container" or "text-1")
+				end
+				b.label:SetPoint("LEFT", b, "LEFT", c.icon and 40 or 12, 0)
 				Widgets.SetStateColor(b.over, on and "on-secondary-container" or "text-1")
 				b:Show()
 			else

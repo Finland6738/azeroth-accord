@@ -63,12 +63,11 @@ The leader's addon checks every request again (level, role, free place, the wait
 
 ## Creating a group
 
-On the right half, on one screen:
+On the right half, all on one screen:
 
-1. **Activity**: a category (*Dungeon, Raid, Quest, PvP, Other*), then the instance with its level band (those for your level first), or for the others a few words (a quest, a zone, a battleground...).
-2. **Your role**: one of those your class can take.
-3. **I lead**: you receive the requests and send the invitations. It is on when you are alone or lead your party.
-4. **Size**: chosen by itself. A dungeon gets **5**, a raid its own size (**10**, **20** or **40**), anything else 5; you may pick 5, 10, 20, 40 or **Flex**. The roles it looks for follow by themselves, from these templates, less your own role and the party already with you:
+1. **Activity**: choose the category from the menu with icons (*Dungeon, Raid, Quest, PvP, Other*), then the instance with its level band (those for your level first), or for the others type a few words (a quest, a zone, a battleground...). With *Other* a second menu chooses the kind.
+2. **Your role**: three round buttons. Those your class cannot take are grey.
+3. **Size**: chosen by itself, in round buttons. A dungeon gets **5**, a raid its own size (**10**, **20** or **40**), anything else 5; you may pick 5, 10, 20, 40 or **Flex**. The roles it looks for follow by themselves, from these templates, less your own role and the party already with you:
 
    | Size | Tanks | Healers | Damage |
    |---|---|---|---|
@@ -78,16 +77,16 @@ On the right half, on one screen:
    | 40 | 4 | 8 | 28 |
 
    For example, a healer who creates a 5-player dungeon group looks for *1 tank, 3 damage* without choosing anything. **Flex** goes from 2 players up to the instance's size and has **no role rules**: any role may ask.
-5. **Levels**: the activity's band, which you can narrow.
-6. **Playstyle**, optional.
-7. **Note**, optional. A counter shows the room left (a listing has to stay small so that every member's addon can read it).
-8. **Also list privately in the game's Group Finder** (below).
+4. **Levels**: the activity's band, which you can narrow.
+5. **Playstyle**, optional: *Relaxed*, *Learning* or *Competitive*, each with its icon. A second click takes the choice away.
+6. **Note**, optional. A counter shows the room left (a listing has to stay small so that every member's addon can read it).
+7. **Also list privately in the game's Group Finder** (below).
 
-Press **Create**. You have one listed group per character. In a low window the form moves block by block (the mouse wheel, or *More below* / *Back to top*); the **Create** button stays at the bottom and says why when it is switched off.
+Press **Create**. You have one listed group per character. The form is always whole on screen: in a small window it turns **compact**, without the titles (hover to read them), with the playstyle as icon buttons and the game's Group Finder as an eye button beside **Create**.
 
 ### When you do not lead
 
-In a party you do not lead, *I lead* is off. If your leader uses Accord, the button becomes **Ask the leader to list it**: the leader gets a notice and sees your proposal with **Review** and **Dismiss**, and lists the group with their own click. If the leader does not use Accord, only they can list the group.
+In a party you do not lead, **Create** is off: only the group leader can list the group.
 
 ## Your group and its requests
 
@@ -125,7 +124,6 @@ These come as an on-screen box at the bottom left and a chat line, and stay in t
 | A request | the leader | *Bob wants to join as healer: "can stay two hours"*, with **Open**, which shows the requests |
 | The answer | the player who asked | *Ann accepted you: "meet at the gate"*, or *Ann declined: "we need more damage"*, or the reason the leader's addon gave (level, role, wait, no free place) |
 | **New group for you** | everyone, **on by default** | *New group for you: The Deadmines (Ann)*: only for a **new** group that fits your level and has a free place for one of your roles, never when a group changes, at most once every 5 minutes |
-| A proposal | the party leader | *Ann proposes to list your group: The Deadmines* |
 | The lead lost | the old leader | *You no longer lead the group: your listing is closed.* |
 | The game's finder | the leader | a reminder to remove the private listing of a group that closed |
 
