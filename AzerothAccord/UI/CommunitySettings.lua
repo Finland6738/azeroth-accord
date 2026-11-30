@@ -31,6 +31,8 @@ Page.PLAYER = {
 Page.TITLES = { rares = "SET_COMMUNITY_RARES", legacy = "SET_COMMUNITY_LEGACY",
 	bingo = "SET_COMMUNITY_BINGO", quiz = "SET_COMMUNITY_QUIZ", santa = "SET_COMMUNITY_SANTA",
 	builds = "SET_COMMUNITY_BUILDS" }
+Page.ICONS = { rares = "visibility", legacy = "crown", bingo = "grid_view", quiz = "quiz", santa = "redeem",
+	builds = "account_tree" }
 Page.ABOUT = { rares = "SET_COMMUNITY_RARES_ABOUT", legacy = "SET_COMMUNITY_LEGACY_ABOUT",
 	bingo = "SET_COMMUNITY_BINGO_ABOUT", quiz = "SET_COMMUNITY_QUIZ_ABOUT", santa = "SET_COMMUNITY_SANTA_ABOUT",
 	builds = "SET_COMMUNITY_BUILDS_ABOUT" }
@@ -79,7 +81,7 @@ function Page.Build(holder, f)
 	end)
 	for _, feature in ipairs(C().AVAILABLE) do
 		local card = S.StackCard(page)
-		S.CardTitle(card, L[Page.TITLES[feature]])
+		S.CardTitle(card, L[Page.TITLES[feature]], Page.ICONS[feature])
 		local about = card:Add(S.CardText(card, "Small", "text-2"), 8)
 		about:SetText(L[Page.ABOUT[feature]])
 		for _, row in ipairs(Page.PLAYER[feature] or {}) do
@@ -93,7 +95,7 @@ function Page.Build(holder, f)
 		w.cards[#w.cards + 1] = card
 	end
 	local guild = S.StackCard(page)
-	S.CardTitle(guild, L["SET_COMMUNITY_GUILD"])
+	S.CardTitle(guild, L["SET_COMMUNITY_GUILD"], "shield_person")
 	local about = guild:Add(S.CardText(guild, "Small", "text-2"), 8)
 	about:SetText(L["SET_COMMUNITY_GUILD_ABOUT"])
 	for _, feature in ipairs(C().AVAILABLE) do

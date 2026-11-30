@@ -43,7 +43,11 @@ Card.SECTION_GAP = 12
 Card.BADGES = 28           -- the room of the badges' row under the header
 Card.WHEEL = 36            -- pixels per wheel notch
 Card.BUTTON = Widgets.HEIGHT.small   -- a command's button, and the smallest height of a line that can be clicked
-Card.ICON = 16             -- the icon before a line that can be clicked
+Card.ICON = 16             -- the icon before a line that can be clicked, and before a section's heading
+-- The picture of each section's heading, by its id; a section without one has "info".
+Card.SECTION_ICONS = { details = "info", professions = "construction", account = "group", contacts = "contacts",
+	likes = "favorite", social = "forum", onotes = "menu_book", trial = "hourglass_top", absence = "event_busy",
+	mentors = "school", market = "storefront", timeline = "timeline", fdcp = "paid" }
 
 Card.extra = {}            -- later steps: { { id, order, fn(entry) -> section | nil } }
 
@@ -359,7 +363,9 @@ local function section(f, i)
 	s:SetFrameLevel((f.content:GetFrameLevel() or 1) + 1)
 	s.heading = Theme.NewText(s, "label-medium", "accent-text")
 	s.heading:SetJustifyH("LEFT")
-	s.heading:SetPoint("TOPLEFT", s, "TOPLEFT", Card.INNER, -Card.INNER)
+	s.heading:SetPoint("TOPLEFT", s, "TOPLEFT", Card.INNER + Card.ICON + 6, -Card.INNER)
+	s.icon = Widgets.Icon(s, "info", Card.ICON, "accent-text")
+	s.icon:SetPoint("RIGHT", s.heading, "LEFT", -6, 0)
 	s.count = Widgets.Badge(s, "", "neutral")
 	s.count:SetPoint("TOPRIGHT", s, "TOPRIGHT", -Card.INNER, -Card.INNER + 2)
 	s.count:Hide()
@@ -504,6 +510,7 @@ function Card:Layout()
 		card:SetPoint("TOPLEFT", f.content, "TOPLEFT", pad, -(y - (self.scroll or 0)))
 		card:SetWidth(inner)
 		card.heading:SetText((sec.title or ""):upper())
+		ns.Assets.SetIcon(card.icon, Card.SECTION_ICONS[sec.id] or "info")
 		if sec.count then card.count:SetBadge(tostring(sec.count), "neutral") card.count:Show() else card.count:Hide() end
 		local top = y
 		local ly = y + Card.INNER + 20

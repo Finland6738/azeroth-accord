@@ -279,6 +279,10 @@ describe("the frame", function()
 		local heads = {}
 		for _, sec in ipairs(Card().frame.sections) do if sec:IsShown() then heads[#heads + 1] = sec.heading:GetText() end end
 		eq(heads[1], "DETAILS")
+		for i, sec in ipairs(Card().description.sections) do
+			local want = Card().SECTION_ICONS[sec.id] or "info"
+			deepEq(Card().frame.sections[i].icon._texCoord, { A().Assets.IconCoords(want) }, sec.id .. " has its picture")
+		end
 		eq(heads[2], "PROFESSIONS")
 		eq(texts[1], "Zone: Stormwind")
 		contains(table.concat(texts, "|"), "Blacksmithing 75/300")

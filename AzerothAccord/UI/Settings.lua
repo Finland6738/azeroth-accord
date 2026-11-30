@@ -83,10 +83,16 @@ local function text(parent, font, token, width)
 	return fs
 end
 
-local function title(card, label)
+-- The title of a card, with its picture before it (usability pass, 2026-11-30).
+local TITLE_ICON, TITLE_GAP = 20, 8
+local function title(card, label, icon)
 	local fs = text(card, "H2", "text-1")
 	fs:SetText(label)
-	return card:Add(fs, 0)
+	if not icon then return card:Add(fs, 0) end
+	fs:SetWidth(INNER - TITLE_ICON - TITLE_GAP)
+	card.icon = Widgets.Icon(card, icon, TITLE_ICON, "accent-text")
+	card.icon:SetPoint("RIGHT", fs, "LEFT", -TITLE_GAP, 0)
+	return card:Add(fs, 0, TITLE_ICON + TITLE_GAP)
 end
 
 -- A line with a label at the left and a Widgets.Switch at the right; a click anywhere on it flips the switch.
@@ -496,7 +502,7 @@ end
 local function buildLook(f, page)
 	local M = Model()
 	local card = stackCard(page)
-	f.lookTitle = title(card, L["SET_LOOK_TITLE"])
+	f.lookTitle = title(card, L["SET_LOOK_TITLE"], "palette")
 	f.lookText = card:Add(text(card, "Small", "text-3"), 6)
 	f.lookText:SetText(L["SET_LOOK_TEXT"])
 	local themes = {}
@@ -524,7 +530,7 @@ end
 
 local function buildContacts(f, page)
 	local card = stackCard(page)
-	f.title = title(card, L["SET_CONTACTS"])
+	f.title = title(card, L["SET_CONTACTS"], "contacts")
 	f.explain = card:Add(text(card, "Body", "text-2"), 8)
 	f.explain:SetText(L["SET_CONTACTS_TEXT"])
 	f.battleTag = card:Add(text(card, "BodyMedium", "text-1"), 14)
@@ -545,7 +551,7 @@ end
 
 local function buildMain(f, page)
 	local card = stackCard(page)
-	f.mainTitle = title(card, L["SET_MAIN_TITLE"])
+	f.mainTitle = title(card, L["SET_MAIN_TITLE"], "star")
 	f.mainText = card:Add(text(card, "Body", "text-2"), 8)
 	f.mainText:SetText(L["SET_MAIN_TEXT"])
 	f.main = card:Add(text(card, "BodyMedium", "text-1"), 12)
@@ -558,7 +564,7 @@ end
 local function buildAbsence(f, page)
 	local card = stackCard(page)
 	f.absenceCard = card
-	f.absenceTitle = title(card, L["ABS_TITLE"])
+	f.absenceTitle = title(card, L["ABS_TITLE"], "event_busy")
 	f.absenceText = card:Add(text(card, "Body", "text-2"), 8)
 	f.absenceText:SetText(L["SET_ABSENCE_TEXT"])
 	f.absenceCurrent = card:Add(text(card, "BodyMedium", "text-1"), 12)
@@ -578,7 +584,7 @@ end
 local function buildNotices(f, page)
 	local card = stackCard(page)
 	local M = Model()
-	f.noticeTitle = title(card, L["SET_NOTIFY_TITLE"])
+	f.noticeTitle = title(card, L["SET_NOTIFY_TITLE"], "notifications")
 	f.noticeOutputs, f.noticeHeads, f.noticeKinds = {}, {}, {}
 	local function option(o)
 		if f.checks[o.key] then return end
@@ -634,7 +640,7 @@ end
 
 local function buildColumns(f, page)
 	local card = stackCard(page)
-	f.columnsTitle = title(card, L["SET_COLUMNS_TITLE"])
+	f.columnsTitle = title(card, L["SET_COLUMNS_TITLE"], "view_column")
 	f.columnsText = card:Add(text(card, "Body", "text-2"), 8)
 	f.columnsText:SetText(L["SET_COLUMNS_TEXT"])
 	f.columnsAnchor = f.columnsText
@@ -649,7 +655,7 @@ end
 
 local function buildData(f, page)
 	local card = stackCard(page)
-	f.dataTitle = title(card, L["SET_DATA_TITLE"])
+	f.dataTitle = title(card, L["SET_DATA_TITLE"], "database")
 	f.dataText = card:Add(text(card, "Body", "text-2"), 8)
 	f.dataText:SetText(L["SET_DATA_TEXT"])
 	for i = 1, View.MAX_SIZE_LINES do
@@ -669,7 +675,7 @@ end
 
 local function buildBackup(f, page)
 	local card = stackCard(page)
-	f.backupTitle = title(card, L["SET_BACKUP_TITLE"])
+	f.backupTitle = title(card, L["SET_BACKUP_TITLE"], "backup")
 	f.backupText = card:Add(text(card, "Body", "text-2"), 8)
 	f.backupText:SetText(L["SET_BACKUP_TEXT"])
 	f.backupWarning = card:Add(text(card, "Small", "warn"), 8)
