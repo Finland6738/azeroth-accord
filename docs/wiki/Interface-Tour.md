@@ -53,6 +53,15 @@ The panel has **two levels of navigation**, the same in the guild window and in 
 - **From `v0.14.0`**: the **Announcements** and **MOTD history** pages of Home ([[Announcements|Announcements]], [[MOTD History|MOTD-History]]) and the **Polls** and **Kudos** pages of Community ([[Polls|Polls]], [[Kudos|Kudos]]).
 - **The views of the first release, `v0.8.0`**: **Roster**, **Professions**, **Reputation**, **Bank**, **Settings** (officers also have **Officers**, with the inactive players, the queue of actions to do by hand and the roster timeline: see [[Guild Roster|Guild-Roster]]). The **Roster** view comes with the roster version, and the **Settings** view (see [[Settings|Settings]]; the same page is in the game's settings window) with the release version; see [[Guild Roster|Guild-Roster]]. The **Professions** view (a member's recipe list, opened from the roster) comes with the professions version; see [[Professions and Recipes|Professions-and-Recipes]]. The **Reputation** view (likes, one row per player sorted by likes, with the Like button; your social index; the group map for officers; *Someone new* to play with) comes with the reputation version; see [[Likes and Social Index|Likes-and-Social-Index]]. The **Bank** view (the guild bank tab by tab, its money, a searchable list of items) comes with the bank version (officers also see the number of waiting requests on the tab); see [[Guild Bank|Guild-Bank]].
 
+## Send feedback
+
+*(after `v0.17.0`)* The **bug icon**, with the tooltip *Send feedback*, is in the title bar of the standalone window, left of the close button; inside the guild window it is at the right end of the row of tabs. It opens a small window that says why your feedback matters and gives the two ways to send it:
+
+1. **GitHub Issues**, the main and faster way: `https://github.com/Finland6738/azeroth-accord/issues`
+2. a **comment on CurseForge**: `https://www.curseforge.com/wow/addons/azeroth-accord/comments`
+
+The game cannot open a web page: click an address (it is selected), press **Ctrl+C** and paste it into your browser. For a bug, add the report of `/accord debug` ([[Reporting bugs and feedback|Reporting-Bugs-and-Feedback]]). **Esc** or *Close* closes the window. Not checked in the real game.
+
 ## Sorting the lists
 
 - **Every list with columns is a table**: click a column title to sort it, click it again to reverse. The sorted title is in the accent colour with an arrow. Rows with nothing in that column go last; columns that hold buttons have no sort.
@@ -85,7 +94,7 @@ The panel comes in three themes, chosen in **Settings → Appearance** (see [[Se
 
 `/accord`, the AddOn Compartment entry, a key binding or **Pop out** open the same panel in a window of its own, in the colours of the theme:
 
-- the **title bar** at the top: the round Accord logo, **AZEROTH ACCORD**, the sync state under it, **Pop in** and the close button. **Pop in** shows while the guild window is open on your guild: it puts the panel back into the guild window and closes this one. (The addon never opens the game's guild window by itself.)
+- the **title bar** at the top: the round Accord logo, **AZEROTH ACCORD**, the sync state under it, **Pop in**, **Send feedback** (the bug icon, [below](#send-feedback)) and the close button. **Pop in** shows while the guild window is open on your guild: it puts the panel back into the guild window and closes this one. (The addon never opens the game's guild window by itself.)
 - under it, the same **rail**, **row of tabs** and **Search** box as in the guild window;
 - drag the title bar to move the window, and the small mark in the bottom-right corner to resize it. It opens at 1380 × 720 (smaller on a smaller screen) and cannot be made smaller than 720 × 460; it remembers its place and size for each character. It always stays entirely on the screen and never grows larger than it: pushed against an edge it stops, and follows the pointer back at once. `/accord resetwindow` puts it back to its default size in the middle of the screen. Esc closes it.
 

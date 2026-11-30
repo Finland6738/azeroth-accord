@@ -4,6 +4,8 @@
 
 Open an issue in the repository with the *Bug report* form, or share ideas and questions in the Feedback discussions. Test results from the real game have their own form, *In-game test report*.
 
+In game, the **bug icon** (*Send feedback*, [[Interface tour|Interface-Tour]]) shows the two addresses to copy: [GitHub Issues](https://github.com/Finland6738/azeroth-accord/issues), the main and faster way, or the [comments on CurseForge](https://www.curseforge.com/wow/addons/azeroth-accord/comments).
+
 ## The report
 
 ![The /accord debug report in its box, already selected](../specs/mockups/previews/diagnostics-box.webp)
@@ -34,6 +36,6 @@ Paste the report whole: a report with the first lines cut off cannot be matched 
 
 ## Where to send what
 
-- Something does not work: *Bug report* issue.
+- Something does not work: *Bug report* issue (faster), or a comment on CurseForge if you have no GitHub account.
 - It works but could be better, or you have a question: Feedback discussion.
 - You ran a check of the in-game checklist: *In-game test report* issue, with the check id (for example `M3 step 4`) and, best, the report.

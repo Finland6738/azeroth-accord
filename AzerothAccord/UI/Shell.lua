@@ -268,7 +268,10 @@ local function buildBar(content)
 		onChange = function(text, user) if user then Shell:OnSearch(text or "") end end })
 	bar.search = bar.searchField.edit
 	bar.popOut = Widgets.Button(bar, { text = L["POP_OUT"], style = "outlined", dense = true, onClick = function() Shell:PopOut() end })
-	bar.popOut:SetPoint("RIGHT", bar, "RIGHT", 0, 0)
+	-- the guild window has no title bar: Send feedback ends the row there (in the window it is in the title bar)
+	bar.feedback = ns.Feedback.Button(bar)
+	bar.feedback:SetPoint("RIGHT", bar, "RIGHT", 0, 0)
+	bar.popOut:SetPoint("RIGHT", bar.feedback, "LEFT", -8, 0)
 	if Widgets.Tooltip then Widgets.Tooltip.Attach(bar.popOut, { L["POP_OUT"], L["POP_OUT_TIP"] }, "BOTTOM") end
 	content.bar = bar
 end
@@ -516,15 +519,17 @@ local function buildTabs(content, list)
 	local level = (tabs:GetFrameLevel() or 1) + 2
 	content.bar.searchField:SetFrameLevel(level)
 	content.bar.popOut:SetFrameLevel(level)
+	content.bar.feedback:SetFrameLevel(level)
 	return tabs
 end
 
--- What depends on the host: Pop out and the footer only in the guild window, the width of the search box, the rail, the
--- body.
+-- What depends on the host: Pop out, Send feedback and the footer only in the guild window, the width of the search
+-- box, the rail, the body.
 local function layout(content, mode)
 	layoutDemo(content)
 	local bar, tab = content.bar, mode == "tab"
 	bar.popOut:SetShown(tab)
+	bar.feedback:SetShown(tab)
 	local field = bar.searchField
 	field:SetWidth(Shell.SEARCH_WIDTH[tab and "tab" or "window"])
 	field:ClearAllPoints()
@@ -545,11 +550,13 @@ local function layout(content, mode)
 end
 
 -- The room the tabs leave at the right of the row: the search box (also while the selected view has none, so that the
--- tabs do not move from one page to the next) and, in the guild window, Pop out.
+-- tabs do not move from one page to the next) and, in the guild window, Pop out and Send feedback.
 function Shell.TabReserve(content)
 	local tab = content.mode == "tab"
 	local reserve = Shell.SEARCH_WIDTH[tab and "tab" or "window"] + 8
-	if tab then reserve = reserve + (content.bar.popOut:GetWidth() or 0) + 8 end
+	if tab then
+		reserve = reserve + (content.bar.popOut:GetWidth() or 0) + 8 + (content.bar.feedback:GetWidth() or 0) + 8
+	end
 	return reserve
 end
 

@@ -17,6 +17,10 @@ All notable changes to this project are documented here. The format follows [Kee
   - New open questions Q99–Q103 and risks R41–R42 in SPEC-10, each applied as proposed while waiting. No code changes.
 - **M18: the requests take the space once your group is listed** (owner, 2026-11-30). In the group finder's right half, the create part shrinks to a compact summary of your group (activity, size, slots, *Edit*, *Delist*), and the join requests fill the rest, newest first, with Accept and Decline ([docs/roadmap/M18-group-finder.md](docs/roadmap/M18-group-finder.md)).
 
+### Added
+
+- **Send feedback button** (owner, 2026-11-30): a **bug icon** in the title bar of the Accord window and, inside the guild window, at the right end of the row of tabs. It opens a window that says why feedback matters, thanks who sends it and gives the two ways, each address in a box to copy (Ctrl+C): **GitHub Issues**, the main and faster one, and the **comments on CurseForge**; it also points to `/accord debug`. Esc closes it. **The game must be restarted** after updating (the icon atlas changed). **Not checked in the real game.**
+
 ### Changed
 
 - **Names in the side bar and the group icons** (owner, 2026-11-30). Each icon of the bar at the left now has its name under it (*Settings → Appearance → Names in the side bar*, on by default). The owner's icons for the groups: the finder's eye for **Groups** and its notices, a group before each listing (filled when it is full, struck when it left the list), **Post** and **Close group** with their icons, **Accept** and **Invite** with a person and a check, **Decline** with a person and a cross. Rallies' notices use a map pin and trials' an hourglass. **The game must be restarted** (the icon atlas changed). **Not checked in the real game.**

@@ -37,6 +37,18 @@ function Box.Area(parent, width)
 	return field, scroll, edit
 end
 
+-- A read-only field with a web address (the game cannot open a page): selects the address on focus and puts it back when
+-- the player types in it. The Info page (UI/About.lua) and the feedback window (UI/Feedback.lua). The caller places it.
+function Box.Link(parent, url, width)
+	local box = Widgets.EditBox(parent, { width = width, maxLetters = math.max(64, #url) })
+	box:SetText(url)
+	box.edit:HookScript("OnTextChanged", function(self, userInput)
+		if userInput and self:GetText() ~= url then self:SetText(url); self:HighlightText() end
+	end)
+	box.edit:HookScript("OnEditFocusGained", function(self) self:HighlightText() end)
+	return box
+end
+
 -- A Widgets.Dialog (a veil over the screen and a centred card, Esc closes it): the title, the hint, one read-only field with
 -- its text selected, and a Close button.
 local function build()

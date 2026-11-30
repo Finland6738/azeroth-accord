@@ -53,6 +53,15 @@ Il pannello ha **due livelli di navigazione**, uguali nella finestra della gilda
 - **Dalla `v0.14.0`**: le pagine **Annunci** e **Storico del MOTD** di Home ([[Annunci|Announcements-it]], [[Storico del MOTD|MOTD-History-it]]) e le pagine **Sondaggi** e **Kudos** di Community ([[Sondaggi|Polls-it]], [[Kudos|Kudos-it]]).
 - **Le viste del primo rilascio, `v0.8.0`**: **Roster**, **Professioni**, **Reputazione**, **Banca**, **Impostazioni**. La vista **Roster** arriva con la versione del roster e la vista **Impostazioni** (vedi [[Impostazioni|Settings-it]]; la stessa pagina è nella finestra delle impostazioni del gioco) con la versione di rilascio; vedi [[Roster di gilda|Guild-Roster-it]]. La vista **Professioni** (l'elenco delle ricette di un membro, aperto dal roster) arriva con la versione delle professioni; vedi [[Professioni e ricette|Professions-and-Recipes-it]]. La vista **Reputazione** (i like, una riga per giocatore ordinata per like, con il pulsante Like; il tuo indice sociale; la mappa dei gruppi per gli ufficiali; *Qualcuno di nuovo* con cui giocare) arriva con la versione della reputazione; vedi [[Like e indice sociale|Likes-and-Social-Index-it]]. La vista **Banca** (la banca di gilda scheda per scheda, il suo denaro, un elenco di oggetti con ricerca) arriva con la versione della banca (gli ufficiali vedono sulla scheda anche il numero di richieste in attesa); vedi [[Banca di gilda|Guild-Bank-it]]. Gli ufficiali hanno anche la scheda **Ufficiali**, con i giocatori inattivi e la cronologia del roster (vedi [[Roster di gilda|Guild-Roster-it]]).
 
+## Inviare un feedback
+
+*(dopo `v0.17.0`)* L'**icona con l'insetto**, con il suggerimento *Invia un feedback*, è nella barra del titolo della finestra autonoma, a sinistra del pulsante di chiusura; dentro la finestra della gilda è in fondo a destra nella riga di schede. Apre una piccola finestra che dice perché il tuo feedback conta e i due modi per inviarlo:
+
+1. **GitHub Issues**, il canale principale e più rapido: `https://github.com/Finland6738/azeroth-accord/issues`
+2. un **commento su CurseForge**: `https://www.curseforge.com/wow/addons/azeroth-accord/comments`
+
+Il gioco non può aprire pagine web: clicca un indirizzo (si seleziona), premi **Ctrl+C** e incollalo nel browser. Per un bug, aggiungi il rapporto di `/accord debug` ([[Segnalare bug e dare feedback|Reporting-Bugs-and-Feedback-it]]). **Esc** o *Chiudi* chiudono la finestra. Non provato nel gioco vero.
+
 ## Ordinare gli elenchi
 
 - **Ogni elenco a colonne è una tabella**: clicca il titolo di una colonna per ordinarla, cliccalo di nuovo per invertire. Il titolo ordinato è nel colore d'accento, con una freccia. Le righe senza nulla in quella colonna vanno in fondo; le colonne con i pulsanti non si ordinano.
@@ -85,7 +94,7 @@ Il pannello ha tre temi, scelti in **Impostazioni → Aspetto** (vedi [[Impostaz
 
 `/accord`, la voce del Compartimento AddOn, un tasto assegnato o **Stacca** aprono lo stesso pannello in una finestra propria, nei colori del tema:
 
-- la **barra del titolo** in alto: il logo tondo di Accord, **AZEROTH ACCORD**, sotto lo stato della sincronizzazione, **Riaggancia** e il pulsante di chiusura. **Riaggancia** si vede mentre la finestra della gilda è aperta sulla tua gilda: rimette il pannello nella finestra della gilda e chiude questa. (L'addon non apre mai da solo la finestra della gilda del gioco.)
+- la **barra del titolo** in alto: il logo tondo di Accord, **AZEROTH ACCORD**, sotto lo stato della sincronizzazione, **Riaggancia**, **Invia un feedback** (l'icona con l'insetto, [sotto](#inviare-un-feedback)) e il pulsante di chiusura. **Riaggancia** si vede mentre la finestra della gilda è aperta sulla tua gilda: rimette il pannello nella finestra della gilda e chiude questa. (L'addon non apre mai da solo la finestra della gilda del gioco.)
 - sotto, la stessa **barra di navigazione**, la stessa **riga di schede** e la stessa casella **Cerca** della finestra della gilda;
 - trascina la barra del titolo per spostare la finestra e il segno nell'angolo in basso a destra per ridimensionarla. Si apre a 1380 × 720 (meno su uno schermo più piccolo) e non si può rimpicciolire sotto 720 × 460; ricorda posizione e dimensione per ogni personaggio. Resta sempre tutta sullo schermo e non diventa mai più grande di esso: spinta contro un bordo si ferma, e torna indietro subito con il puntatore. `/accord resetwindow` la riporta alla dimensione predefinita al centro dello schermo. Esc la chiude.
 

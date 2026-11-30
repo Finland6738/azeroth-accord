@@ -65,7 +65,8 @@ Assets.glyphs = {
 	"volunteer_activism", "person_off", "pending_actions", "timeline", "hourglass_top", "tune", "sensors",
 	"switch_account", "inventory_2", "error", "check_circle", "palette", "contacts", "database", "backup",
 	"forum", "format_size", "expand_more",
-	"group_eye", "group_remove", "person_cancel" }
+	"group_eye", "group_remove", "person_cancel",
+	"bug_report" }
 -- ...then the filled ones, for the icons that show an active state (ui-style.md §9.10).
 Assets.filledGlyphs = {
 	"home", "groups", "swords", "group_add", "construction", "account_balance", "celebration", "shield_person",

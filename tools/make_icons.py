@@ -83,6 +83,8 @@ GLYPHS = [
     "forum", "format_size", "expand_more",
     # the group finder, the owner's choice (2026-11-30): the finder, a group removed, a request refused
     "group_eye", "group_remove", "person_cancel",
+    # the feedback button of the window and of the panel (owner, 2026-11-30)
+    "bug_report",
 ]
 # Also drawn filled (ui-style section 9.10: the chosen view, the switch that is on, the chosen filter): the rail's
 # destinations, the icons of the view tabs, the heart, the dot, the three roles and the icons of the Groups pages

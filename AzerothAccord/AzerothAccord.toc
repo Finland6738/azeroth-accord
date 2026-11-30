@@ -139,6 +139,7 @@ UI\DiagnosticsBox.lua
 UI\RosterModel.lua
 UI\Roster.lua
 UI\CopyBox.lua
+UI\Feedback.lua
 UI\BackupBox.lua
 UI\ExportBox.lua
 UI\MemberCard.lua

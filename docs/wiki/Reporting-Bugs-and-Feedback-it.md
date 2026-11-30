@@ -4,6 +4,8 @@
 
 Apri una segnalazione (*issue*) nel repository con il modulo *Bug report*, oppure condividi idee e domande nelle discussioni Feedback. I risultati delle prove nel gioco vero hanno un modulo proprio, *In-game test report*. I moduli sono in inglese.
 
+Nel gioco, l'**icona con l'insetto** (*Invia un feedback*, [[Giro dell'interfaccia|Interface-Tour-it]]) mostra i due indirizzi da copiare: [GitHub Issues](https://github.com/Finland6738/azeroth-accord/issues), il canale principale e più rapido, oppure i [commenti su CurseForge](https://www.curseforge.com/wow/addons/azeroth-accord/comments).
+
 ## Il rapporto
 
 ![Il rapporto di /accord debug nella sua casella, già selezionato](../specs/mockups/previews/diagnostics-box.webp)
@@ -34,6 +36,6 @@ Incolla il rapporto intero: un rapporto con le prime righe tagliate non si può 
 
 ## Cosa mandare dove
 
-- Qualcosa non funziona: una issue *Bug report*.
+- Qualcosa non funziona: una issue *Bug report* (più rapida), oppure un commento su CurseForge se non hai un account GitHub.
 - Funziona ma potrebbe essere meglio, o hai una domanda: una discussione Feedback.
 - Hai fatto una prova della checklist nel gioco: una issue *In-game test report*, con l'id della prova (per esempio `M3 step 4`) e, meglio ancora, il rapporto.

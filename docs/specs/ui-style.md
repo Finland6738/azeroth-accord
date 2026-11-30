@@ -87,7 +87,7 @@ i badge (richieste della banca) stanno sul titolo della scheda.
 
 | | Finestra autonoma | Dentro la finestra Gilda |
 |---|---|---|
-| Cornice | finestra propria come FDCP §6: **barra del titolo di 52 pt** (logo, "AZEROTH ACCORD" in Orbitron, stato della sincronizzazione, Pop in, chiudi), raggio 12, ombra, mobile, Esc | la finestra Gilda **vestita del tema** finché la linguetta Accord è aperta (M6.18, sotto): cornice tematica con raggio 12 e ombra, il nome della gilda al posto del titolo, la croce del tema, le linguette come tessere; il pannello riempie l'area dei contenuti di `CommunitiesFrame` |
+| Cornice | finestra propria come FDCP §6: **barra del titolo di 52 pt** (logo, "AZEROTH ACCORD" in Orbitron, stato della sincronizzazione, Pop in, feedback, chiudi), raggio 12, ombra, mobile, Esc | la finestra Gilda **vestita del tema** finché la linguetta Accord è aperta (M6.18, sotto): cornice tematica con raggio 12 e ombra, il nome della gilda al posto del titolo, la croce del tema, le linguette come tessere; il pannello riempie l'area dei contenuti di `CommunitiesFrame` |
 | Schede | barra delle schede da 48 pt sotto il titolo, con l'indicatore da 3 pt (§9.6) | la stessa barra delle schede, in cima al pannello |
 | Ricerca globale | a destra della barra delle schede | uguale |
 | Dimensione | 1380 × 720 predefinita dal 2026-11-27 (era 920 × 600, troppo stretta per il Roster nel gioco), mai più larga né più alta dello schermo e sempre tutta dentro (2026-11-29: si sposta di quanto si sposta il puntatore, si ferma sul bordo e torna subito indietro; posizione salvata dal centro); minimo 720 × 460, ridimensionabile (confermata in M6.12; era 640 × 400 in SPEC-04 §3) | quella dell'area di Blizzard, senza ridimensionare |
@@ -166,6 +166,13 @@ Chip, TitleBar, Dialog, EditBox, ChoiceList; `Controls.lua`: Switch, Slider, Sel
   (la linguetta Accord è visibile): rimette il pannello nella finestra Gilda e chiude la finestra autonoma. L'addon non
   apre mai la finestra di Blizzard (ADR 0003). Anche un clic sulla linguetta chiude la finestra autonoma: il pannello non
   resta mai in due posti, né la finestra aperta e vuota.
+- **Feedback** (proprietario, 2026-11-30). Un pulsante icona denso con `bug_report` e il tooltip *Send feedback*: nella
+  finestra autonoma a sinistra della chiusura (Pop in alla sua sinistra); nella finestra Gilda, che non ha barra del
+  titolo, in fondo alla riga delle schede, a destra di Pop out. Non sta sulla barra di navigazione, che ha solo
+  destinazioni (§9.11). Apre un dialog largo 480 (`UI/Feedback.lua`): perché i feedback contano, il grazie, GitHub
+  Issues (canale principale e più rapido) e i commenti di CurseForge, ognuno in una casella da copiare
+  (`CopyBox.Link`, la stessa della pagina Info), il suggerimento Ctrl+C, `/accord debug`; Esc e *Chiudi* lo chiudono.
+  I due indirizzi sono chiesti dal proprietario; non provato nel client vero.
 - **Ricerca.** Un `EditBox` del kit (segnaposto *Search*), 200 pt nella finestra e 150 pt nella finestra Gilda; visibile
   solo mentre la vista aperta ha `search = true` (Settings non ce l'ha). Pop out (secondario) le sta a destra, solo nella
   finestra Gilda.
@@ -642,8 +649,8 @@ Non provato nel client vero.
   lo scarica in `tools/.cache/` (non versionata), ne controlla lo SHA-256 e disegna i glifi con peso 400, grado 0,
   dimensione ottica 24. Il font non si distribuisce.
 - **Atlante**: `Media/symbols.tga`, 1024 × 512 (dal 2026-11-30; era 512 × 512 e aveva 10 posti liberi), celle di 48 px,
-  21 per riga (210 posti): 112 glifi vuoti (dal 2026-11-29 anche quelli degli avvisi, §9.12; dal 2026-11-30 quelli di
-  pulsanti, schede, filtri, stati, card e cercagruppi), poi 64 pieni (le nove
+  21 per riga (210 posti): 113 glifi vuoti (dal 2026-11-29 anche quelli degli avvisi, §9.12; dal 2026-11-30 quelli di
+  pulsanti, schede, filtri, stati, card, del cercagruppi e l'insetto `bug_report` del feedback), poi 64 pieni (le nove
   destinazioni di §9.11, le icone delle schede, il cuore, il punto, i tre ruoli e le icone delle pagine di Gruppi). Il testo di Apache 2.0 è in
   `Media/symbols-LICENSE.txt`.
 - **Icone dei gruppi** (proprietario, 2026-11-30): `group_eye` il cercagruppi (barra, avvisi), `group_add` pubblica un

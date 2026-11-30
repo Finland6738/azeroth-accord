@@ -123,17 +123,6 @@ local function text(parent, font, token, str, width)
 	return fs
 end
 
--- A copy box: shows `url`, selects it on focus, and puts it back when the player types in it.
-local function copyBox(parent, url)
-	local box = Widgets.EditBox(parent, { width = INNER })
-	box:SetText(url)
-	box.edit:HookScript("OnTextChanged", function(self, user)
-		if user and self:GetText() ~= url then self:SetText(url); self:HighlightText() end
-	end)
-	box.edit:HookScript("OnEditFocusGained", function(self) self:HighlightText() end)
-	return box
-end
-
 -- A picture beside two texts: the logo of the addon, or the logo of the guild.
 local function logoRow(card, size)
 	local row = CreateFrame("Frame", nil, card)
@@ -198,7 +187,7 @@ function About.Build(holder, f)
 	info.labels = {}
 	for _, link in ipairs(About.LINKS) do
 		info.labels[link.id] = c3:Add(text(c3, "Small", "text-2", L["ABOUT_LINK_" .. link.id:upper()]), 14)
-		info.links[link.id] = c3:Add(copyBox(c3, link.url), 4)
+		info.links[link.id] = c3:Add(ns.CopyBox.Link(c3, link.url, INNER), 4)
 	end
 
 	-- 4. the licence and the notices
