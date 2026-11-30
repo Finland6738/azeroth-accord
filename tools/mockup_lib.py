@@ -18,6 +18,8 @@ Orbitron: SIL OFL 1.1, AzerothAccord/Media/Fonts/); nothing is loaded from the n
 import os
 import re
 
+import make_icons
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOCALE_DIR = os.path.join(ROOT, "AzerothAccord", "Locale")
 _LINE = re.compile(r'^L\["([A-Z0-9_]+)"\] = "((?:[^"\\]|\\.)*)"\s*$', re.M)
@@ -484,7 +486,8 @@ def guild_window(inner, active="accord", badge=None, title=None, sub=None):
 
 
 # The destinations of the rail and their pages (UI/Shell.lua, ui-style §9.11) with the switches as they ship (econ off).
-# Generic line icons of our own (the addon draws Material Symbols; these previews keep original art, ADR 0019).
+# Generic line icons of our own (the addon draws Material Symbols; these previews keep original art, ADR 0019). Raid
+# is the addon's own dragon, from the polygons of tools/make_icons.py.
 DESTS = [("home", "NAV_HOME"), ("guild", "NAV_GUILD"), ("raid", "NAV_RAID"), ("groups", "NAV_GROUPS"), ("professions", "NAV_PROFESSIONS"),
          ("economy", "NAV_ECONOMY"), ("community", "NAV_COMMUNITY"), ("officers", "NAV_OFFICERS"), ("settings", "NAV_SETTINGS")]
 DEST_PAGES = {
@@ -498,11 +501,19 @@ DEST_PAGES = {
     "officers": [("inactive", "OFF_PAGE_INACTIVE"), ("queue", "OFF_PAGE_QUEUE"), ("timeline", "OFF_PAGE_TIMELINE"), ("trials", "OFF_PAGE_TRIALS")],
     "settings": [("settings", "SET_PAGE_GENERAL"), ("share", "SHARE_TAB"), ("info", "ABOUT_TAB")],
 }
+
+
+def _polygon(points):
+    return "M" + "L".join(f"{x:g} {y:g}" for x, y in points) + "z"
+
+
+_DRAGON = make_icons.OWN_GLYPHS["dragon"]
 _RAIL_SVG = {
     "home": '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
     "guild": '<circle cx="9" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17" cy="9" r="2.4" fill="none" stroke="currentColor" stroke-width="1.6"/>'
              '<path d="M3 19c0-3.3 2.7-5 6-5s6 1.7 6 5M15 14.5c3 0 6 1.3 6 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
-    "raid": '<path d="M5 4l10 10M4 5l1-1M19 4L9 14M20 5l-1-1M7 15l-3 3 2 2 3-3M17 15l3 3-2 2-3-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+    "raid": f'<path d="{_polygon(_DRAGON["shape"])}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'
+            f'<path d="{_polygon(_DRAGON["holes"][0])}" fill="currentColor"/>',
     "groups": '<circle cx="10" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 20c0-3.6 3-5.5 7-5.5s7 1.9 7 5.5M19 7v6M16 10h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
     "professions": '<path d="M14 6l4 4-9 9-4-4zM14 6l2-2 4 4-2 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
     "economy": '<path d="M3 9l9-5 9 5zM5 10v8M10 10v8M14 10v8M19 10v8M3 20h18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>',

@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Documentation (raid icon)
+
+- **The design previews show the dragon** for *Raid* in the side bar, drawn from the polygons of `tools/make_icons.py`; the previews, the annotated pages and the comparison sheet are made again ([mockups](docs/specs/mockups/README.md)).
+
 ### Removed
 
 - **Groups: proposing a listing to your party leader** (owner, 2026-11-30), with the *I lead* switch, the **Ask the leader to list it** button, the *A member proposes to list my group* notice and its band. In a party you do not lead, **Create** is off and says that only the group leader can list it. A proposal sent by `v0.18.0` to a newer Accord is ignored. **Not checked in the real game.**
