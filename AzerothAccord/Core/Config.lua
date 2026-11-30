@@ -90,6 +90,7 @@ Config.defaults = {
 				santa = { chat = true, toast = true, sound = false, off = {} },     -- the Secret Santa (M15.5)
 				builds = { chat = true, toast = false, sound = false, off = {} },   -- a new guild build (M15.7)
 				update = { chat = true, toast = true, sound = false, off = {} },    -- a newer Accord (Data/Updates.lua)
+				addons = { chat = true, toast = true, sound = false, off = {} },    -- a request to install a pinned addon
 			},
 			quiet = { on = false, from = 23, to = 8, instances = true },   -- quiet hours, local time (SPEC-13 §4)
 			theme = "nebula", effects = true, animations = true, font = "addon",   -- the look (M6.10), UI/Theme.lua

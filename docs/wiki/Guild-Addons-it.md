@@ -42,6 +42,23 @@ Clicca il titolo di una colonna per ordinare (all'inizio: i più usati in cima; 
 
 Clicca una riga per vedere chi lo usa. Un ufficiale vede tutti i membri che l'hanno, con i personaggi che lo caricano e la versione; chiunque altro vede solo la propria voce.
 
+## Addon fissati
+
+Gli ufficiali e il Guild Master possono **fissare** gli addon che tutti dovrebbero avere: un clic sulla **stella** a sinistra di una riga (un secondo clic la toglie). Al massimo **20**, e solo addon già in elenco. Gli addon fissati:
+
+- stanno **in cima** alla tabella, con qualunque ordine, con la stella piena;
+- restano in tabella anche quando nessuno li usa più;
+- dicono **Non ce l'hai** accanto al nome quando nessuno dei tuoi elenchi condivisi li ha e questo personaggio non li ha caricati.
+
+Non succede nient'altro da solo: fissare non manda avvisi.
+
+### Chi non ce l'ha (ufficiali)
+
+Clicca un addon fissato: il riquadro sotto ha due schede, **Ce l'ha** e **Manca**. *Manca* elenca chi condivide un elenco senza quell'addon, prima quelli online (con il personaggio con cui giocano), poi gli offline con da quanto non si vedono. Chi non ha Accord non si conosce, quindi non compare. Per un giocatore online:
+
+- **Avvisa** gli mostra un riquadro di Accord: *Boss ti chiede di installare …*. **Avvisa tutti gli online** lo fa per tutti quelli online in elenco. Un giocatore lo riceve al massimo **una volta al giorno** per addon, e può spegnere questi avvisi;
+- **Sussurra** apre la tua casella di chat con la frase già scritta: **sei tu** a premere Invio per mandarla.
+
 ## Sempre condiviso
 
 **Non c'è un interruttore**: l'elenco di ogni personaggio con Accord è condiviso con la gilda. Se in una versione precedente avevi spento la condivisione, dopo l'aggiornamento il tuo elenco riparte. Un membro che usa una versione precedente e l'ha spenta non conta.

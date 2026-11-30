@@ -1032,6 +1032,9 @@ function DemoData.Build(now)
 			end
 		end
 		D.addons = lists
+		-- the addons an officer pinned for the guild (SPEC-13 §8.8), one of them nobody uses any more
+		D.addonpins = { pins = { id = "pins", author = members[1].guid, rev = 1, time = now - 3 * DAY,
+			l = { { "DBM-Core", "Deadly Boss Mods" }, { "Details", "Details! Damage Meter" }, { "Questie" } } } }
 	end
 
 	-- The quest logs (SPEC-20 §10), outside D.sets: Core/Demo.lua puts them in place only while the switch `quests` is

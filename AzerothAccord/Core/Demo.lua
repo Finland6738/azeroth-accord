@@ -150,6 +150,7 @@ local function fill(data, account, char)
 	char.outbox = {}
 	if data.addons and ns.Features and ns.Features.On("census") then   -- the addon census (SPEC-13 §8)
 		data.sets.addons = data.addons
+		data.sets.addonpins = data.addonpins
 	end
 	if data.recruit and ns.Features and ns.Features.On("recruit") then   -- the recruitment text (SPEC-16 §3)
 		for set, records in pairs(data.recruit) do

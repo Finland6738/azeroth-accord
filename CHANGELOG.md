@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (pinned addons)
+
+- **Guild addons: pinned addons** (owner, 2026-11-30, [ADR 0033](docs/adr/0033-pinned-addons-one-officer-record-requests-by-hand.md)). Officers and the Guild Master pin up to 20 addons everybody should have with the star of a row; they stay on top, and a row says **You don't have it** to who lacks one. Under a pinned addon officers see **Has it** and **Missing**, with **Notify** (a notice of Accord, once a day per player and addon), **Notify all online** and **Whisper**, which only writes the message in the chat box. Older versions ignore the list. **Not checked in the real game.**
+
 ### Changed (Levelling professions menu)
 
 - **Professions > Levelling: a menu of the professions at the left** (owner, 2026-11-30, approved on a mockup), as on Recipes, takes the place of the drop-down: the game's icon, the name and your level (`47/75`); under a line, greyed but clickable, the professions you have not learned. Title, choices, tables and buttons sit in a card beside it.

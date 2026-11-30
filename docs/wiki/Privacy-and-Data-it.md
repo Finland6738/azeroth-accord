@@ -134,6 +134,8 @@ Un **obiettivo di gilda** (che cosa si raccoglie, il traguardo, le date, il tito
 
 Accord condivide con la tua gilda l'**elenco degli addon che questo personaggio ha caricati** (nome della cartella, versione e titolo; mai gli addon di Blizzard, le loro impostazioni o dei file), perché la scheda [[Addon della gilda|Guild-Addons-it]] li possa contare. Conteggi e versioni li vedono tutti; **chi** usa un addon Accord lo mostra solo agli ufficiali e al Guild Master, e a te la tua voce. È una regola dell'interfaccia: gli elenchi arrivano a tutta la gilda. Un elenco si tiene 60 giorni. È sempre condiviso, senza interruttore.
 
+Gli **addon fissati** (cartella e titolo) sono un elenco scritto dagli ufficiali; lo riceve tutta la gilda, con il personaggio che l'ha cambiato per ultimo. Quando un ufficiale preme **Avvisa** viaggia solo il nome della cartella, in un sussurro a quel giocatore; quando è stato mandato e ricevuto resta sui due computer. Accord non manda mai un sussurro del gioco: **Sussurra** lo scrive soltanto nella tua casella di chat. Vedi [[Addon della gilda|Guild-Addons-it]].
+
 ## Roster della season
 
 > Dalla `v0.10.0`.

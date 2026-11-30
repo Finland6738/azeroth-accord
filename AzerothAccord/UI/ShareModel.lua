@@ -172,10 +172,18 @@ builders.officer = function(guid)
 	local ledger = 0
 	for _, r in ipairs(own("likes", guid)) do ledger = ledger + 1 end
 	local lines = { L["SHARE_OFFICER_LEDGER"]:format(ledger) }
-	if not (ns.Store and ns.Store.IsActive("guildcfg")) then return lines, {} end
+	local records = {}
+	if ns.Store and ns.Store.IsActive("addonpins") then   -- the pinned addons this officer changed last
+		for _, r in ipairs(own("addonpins", guid)) do
+			lines[#lines + 1] = L["SHARE_OFFICER_PINS"]:format(#r.l)
+			records[#records + 1] = r
+		end
+	end
+	if not (ns.Store and ns.Store.IsActive("guildcfg")) then return lines, records end
 	local cfg = own("guildcfg", guid)
 	lines[#lines + 1] = L["SHARE_OFFICER_CFG"]:format(#cfg)
-	return lines, cfg
+	for _, r in ipairs(cfg) do records[#records + 1] = r end
+	return lines, records
 end
 
 -- The officer tools (SPEC-12 §7): the roster changes this character observed, by month, and where they stay.

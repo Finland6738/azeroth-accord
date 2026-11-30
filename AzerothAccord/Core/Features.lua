@@ -21,6 +21,7 @@
 --          character publishes), the "Guild addons" view, `/accord addons` and its row
 --          in "What I share". Off: the list is not read, and nothing of it is written, accepted, sent or shown.
 --          On since M9.10.
+--          The officers' pinned addons (`addonpins`, SPEC-13 §8.8) and their requests (APIN) are behind it too.
 --   recruit the M12 features (docs/roadmap/M12-recruitment.md, SPEC-16): the recruitment text (M12.2: its button in the
 --          Season view, its window and `/accord recruit`) and the steps that follow (trials, M12.3; the welcome checklist
 --          and `/accord welcome`, M12.4; the mentors, M12.5: the data set `mentor`, the Mentors mode of Reputation,

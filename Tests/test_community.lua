@@ -195,7 +195,7 @@ describe("the summary of the community switches (SPEC-19 §10.2)", function()
 		for _, k in ipairs(Sy.OWN) do msg[k.bfield] = Sy:EncodeBlocks(groups, k.field) end
 		local wire = A().Codec:Encode("BHELLO", msg)
 		T.log(("community: a BHELLO with every summary and rs is %d B"):format(#wire))
-		truthy(#wire <= 640, "BHELLO " .. #wire)
+		truthy(#wire <= 660, "BHELLO " .. #wire)
 	end)
 end)
 

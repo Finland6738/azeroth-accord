@@ -42,6 +42,23 @@ Click a column title to sort by it (to begin with: most used first; the *Version
 
 Click a row to see who uses it. An officer sees every member who does, with the characters that have it and the version; anybody else sees only their own entry.
 
+## Pinned addons
+
+Officers and the Guild Master can **pin** the addons everybody should have: click the **star** at the left of a row (a second click unpins it). At most **20**, and only addons already in the list. Pinned addons:
+
+- stay **on top** of the table, however you sort it, with a filled star;
+- stay in the table even when nobody uses them any more;
+- say **You don't have it** next to the name when none of your shared lists has them and this character has not loaded them.
+
+Nothing else happens by itself: pinning sends no notice.
+
+### Who lacks one (officers)
+
+Click a pinned addon: the card below has two tabs, **Has it** and **Missing**. *Missing* lists who shares a list without that addon, those online first (with the character they are on), then the offline ones with how long ago they were seen. Members without Accord are not known, so they are not listed. For a player who is online:
+
+- **Notify** shows them a box of Accord: *Boss asks you to install …*. **Notify all online** does it for everybody online in the list. A player gets it at most **once a day** for an addon, and can switch these notices off;
+- **Whisper** opens your chat box with the sentence already written; **you** press Enter to send it.
+
 ## Always shared
 
 There is **no switch**: the list of every character with Accord is shared with the guild. If you had switched sharing off in an earlier version, your list is sent again after the update. A member who runs an earlier version and switched it off is not counted.

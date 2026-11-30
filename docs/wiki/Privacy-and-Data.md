@@ -134,6 +134,8 @@ A **guild goal** (what is collected, the target, the dates, the title and the no
 
 Accord shares with your guild the **list of the addons this character has loaded** (folder name, version and title; never Blizzard's own addons, their settings or any file), so that the [[Guild addons|Guild-Addons]] tab can count them. Everybody sees the counts and the versions; **who** uses an addon Accord shows only to officers and the Guild Master, and to you your own entry. That is a rule of the interface: the lists reach the whole guild. A list is kept for 60 days. It is always shared, there is no switch.
 
+The **pinned addons** (their folder and title) are a list the officers write; the whole guild receives it, with the character that changed it last. When an officer presses **Notify**, only the folder name travels, in a whisper to that player; when it was sent and received stays on the two computers. Accord never sends a whisper of the game: **Whisper** only writes it in your chat box. See [[Guild addons|Guild-Addons]].
+
 ## Season roster
 
 > From `v0.10.0`.

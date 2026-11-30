@@ -138,6 +138,7 @@ Un modulo pubblica con `Notify:Post(module, kind, n)`, `n = { key, level, text, 
 | `groups.match` (M9.7) | `normal` | chiunque: un annuncio nuovo che va bene per lui (§6.10) | chat, toast | `notify.groups.off.match` |
 | `groups.game` (M9.8) | `alert` | capo: c'è da togliere l'annuncio nel gioco (§7.2) | chat, toast | nessuno |
 | `groups.leader` (M18.5, interruttore `groupfinder`) | `normal` | l'annuncio chiuso perché non guida più ([SPEC-22 §8](SPEC-22-group-finder.md#8-gli-avvisi)); `groups.proposal` è tolto dal 2026-11-30 | chat, toast | `notify.groups.off.leader` |
+| `addons.pin` (interruttore `census`, §8.8) | `alert` | un ufficiale chiede di installare un addon fissato | chat, toast | `notify.addons.off.pin` |
 | `rally.called` (M10.9, interruttore `season`) | `alert` | tutti tranne chi chiama: un raduno nuovo ([SPEC-14 §9](SPEC-14-calendar-raids-season.md#9-raduni-pvp-e-nel-mondo-m109)) | chat | `notify.rally.off.called` |
 | `orders.new`, `.state`, `.delivered` (M13.2) | `normal` | gli ordini di crafting ([SPEC-17 §3.7](SPEC-17-guild-economy.md#37-centro-azioni-e-avvisi)) | chat, toast | `notify.orders.off.<tipo>` |
 | `board.want`, `.confirm`, `.expired` | `normal` | la bacheca compro/vendo ([SPEC-17 §6.4](SPEC-17-guild-economy.md#64-gli-avvisi-della-bacheca)) | chat, toast | `notify.board.off.<tipo>` |
@@ -514,6 +515,19 @@ Vista `addons` (*Guild addons* / *Addon della gilda*, ordine 70): una tabella co
 - **Vista**: la frase del denominatore, la tabella (colonna *Versions* ordinata per numero di versioni, poi per la più usata) e sotto la riga scelta chi usa l'addon (per un membro solo la propria voce).
 - **Test**: `Tests/test_addons_census.lua`, con il mock di `C_AddOns` per indice. Nel simulatore: gli elenchi arrivano a tutti e a chi entra dopo (dagli autori e, per chi è offline, dall'ufficiale designato), anche con i blocchi; un client senza il censimento non riceve nulla di più, non chiede nulla e non rifiuta nulla; **50 client con 60–110 addon ciascuno** (record di circa 5–6 KB stimati) restano nel budget di [SPEC-02 §4](SPEC-02-network-protocol.md#4-sincronizzazione). I numeri misurati sono in SPEC-02 §4.
 - **Costo da tenere presente**: la prima volta chi entra riceve l'elenco di tutti (circa 1–2 KB compressi per personaggio), dagli autori online e dall'ufficiale designato; poi viaggiano solo gli elenchi cambiati.
+
+### 8.8 Gli addon fissati (proprietario, 2026-11-30, [ADR 0033](../adr/0033-pinned-addons-one-officer-record-requests-by-hand.md))
+
+Gli ufficiali segnano gli addon che **tutti dovrebbero avere**.
+
+- **Dati**: l'insieme `addonpins` (`feature = "census"`), un solo record `pins`: `{ l = { { cartella, titolo? }, … } }`, in ordine di cartella, **al massimo 20**, 3072 byte (se i titoli non entrano restano le sole cartelle). Lo scrivono e lo ritrasmettono solo ufficiali e Guild Master (NET-12, `authorAny`); un elenco vuoto toglie tutto; vince la `rev` più alta (di due modifiche nello stesso momento una si perde). Riepilogo a parte `pins` (`pn`/`pnb`, [SPEC-02 §4](SPEC-02-network-protocol.md#4-sincronizzazione)); un client di prima ignora insieme e campi.
+- **PIN-01** Si fissa solo un addon **già nell'elenco**, con la stella della sua riga (piena = fissato). Nessun nome scritto a mano.
+- **PIN-02** I fissati stanno **in cima** con qualunque ordine; un fissato che nessuno condivide ha comunque la sua riga (0 membri). Una riga fissata che l'account non ha (né caricata su questo personaggio né nel proprio record) dice *You don't have it*. La frase sopra la tabella conta i fissati. Nessun avviso automatico.
+- **PIN-03** Sotto un addon fissato un ufficiale ha due schede, *Has it* e *Missing*: i mancanti sono `Census:Without` (solo chi condivide un elenco), prima gli online, con il personaggio con cui sono online o da quanto non si vedono. Per un membro la vista resta quella di §8.6.
+- **PIN-04** *Notify* (e *Notify all online*) manda `APIN { f = cartella }` in `WHISPER` al personaggio online: **una volta ogni 24 ore** per account e addon. Chi riceve mostra l'avviso `addons.pin` (*Boss asks you to install Details!*, livello `alert`, si può zittire) solo se il mittente è un ufficiale del proprio roster, l'addon è fissato, non è caricato e non ne è arrivato un altro per quell'addon nelle ultime 24 ore. Il messaggio non porta testi. Un client di prima non conosce `APIN` e lo ignora.
+- **PIN-05** *Whisper* apre la casella di chat con la frase già scritta (*Our guild asks everyone to have the addon X. Could you install it?*): **la invia l'ufficiale**.
+- **Locale**: `GuildKey:Data().addonPins = { sent, got }` (quando si è chiesto e ricevuto), mai inviato.
+- **File**: `Data/AddonPins.lua`, `UI/GuildAddons.lua`. **Test**: `Tests/test_addon_pins.lua`. **[verificare]** nel client: `Compat.Chat.OpenWhisper` con un nome con lo spazio.
 
 ## 9. Test per passo
 

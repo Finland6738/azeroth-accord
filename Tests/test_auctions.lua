@@ -563,7 +563,7 @@ describe("the summary of the auctions (SPEC-17 §9.6)", function()
 			btb = Sy:EncodeBlocks(groups, "bt"), aub = Sy:EncodeBlocks(groups, "au"), n = 1000, av = "0.15.0", j = 1 }
 		local wire = A().Codec:Encode("BHELLO", msg)
 		T.log(("auctions: a BHELLO with every summary is %d B"):format(#wire))
-		truthy(#wire <= 640, "BHELLO " .. #wire)
+		truthy(#wire <= 660, "BHELLO " .. #wire)
 	end)
 end)
 

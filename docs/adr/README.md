@@ -40,3 +40,4 @@ They record *why* the project is built a certain way. A decision that changes is
 | [0030](0030-community-opt-in-sets-with-own-summaries-builds-as-shared-codes.md) | Community features opt in, one summary kind per set; guild builds with Accord's own code, trees from the client or CC BY data, never applied | accepted (player switches of the community features removed on 2026-11-30, ADR 0031) |
 | [0031](0031-no-player-switches-for-features-and-sharing.md) | No player switches for features and sharing; what is sent by choice stays a choice | accepted |
 | [0032](0032-personal-section-own-file-never-sent-except-item-level.md) | Personal section: the account's characters in their own file, never sent except the item level | accepted |
+| [0033](0033-pinned-addons-one-officer-record-requests-by-hand.md) | Pinned guild addons: one record written by officers, a summary of its own, requests and whispers only on an officer's click | accepted |

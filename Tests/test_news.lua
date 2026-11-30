@@ -643,7 +643,7 @@ describe("the summary of M14 (SPEC-18 §9.2)", function()
 			btb = Sy:EncodeBlocks(groups, "bt"), n = 1000, av = "0.14.0", j = 1 }
 		local wire = A().Codec:Encode("BHELLO", msg)
 		T.log(("news: a BHELLO with every summary is %d B"):format(#wire))
-		truthy(#wire <= 640, "BHELLO " .. #wire)
+		truthy(#wire <= 660, "BHELLO " .. #wire)
 	end)
 end)
 

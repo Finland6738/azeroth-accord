@@ -46,7 +46,7 @@ Toast.GLOW = 0.45          -- the glow's opacity once the pulse is over
 
 -- The icon of each module of the notices (names of the atlas, UI/Assets.lua).
 Toast.ICONS = {
-	auctions = "gavel", bank = "account_balance", bingo = "grid_view", board = "storefront", builds = "account_tree",
+	addons = "extension", auctions = "gavel", bank = "account_balance", bingo = "grid_view", board = "storefront", builds = "account_tree",
 	digest = "history", goals = "flag", groups = "group_eye", handbook = "menu_book", kudos = "favorite", legacy = "crown",
 	likes = "favorite", news = "campaign", officer = "shield_person", orders = "handyman", polls = "ballot",
 	quiz = "quiz", rally = "location_on", rares = "skull", santa = "redeem", trials = "hourglass_top", update = "download",

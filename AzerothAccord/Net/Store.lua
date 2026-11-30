@@ -34,6 +34,9 @@
 -- summarised apart from the older sets (`summary = "extra"`, Net/Sync.lua), so that a client which does not know the set
 -- compares the same summaries as before.
 --
+-- The pinned addons (`addonpins`, SPEC-13 §8.8, ADR 0033): one record, the list of the addons everyone should have,
+-- written and passed on only by officers (NET-12, `authorAny`), summarised apart (`summary = "pins"`).
+--
 -- Short-lived sets (`volatile`, SPEC-13 GRP-03): the group finder's listings travel only first hand (`firstHandOnly`: no
 --                    relay, not even by an officer) and are left out of every summary.
 --
@@ -386,6 +389,14 @@ Store.SETS = {
 		owner = function(rec, s) return ns.Census ~= nil and ns.Census.ValidRecord(rec, s) end,
 		expires = function(rec, t) return ns.Census ~= nil and ns.Census.Expired(rec, t) end,
 	},
+	addonpins = {  -- the addons the officers pin for the guild (Data/AddonPins.lua, SPEC-13 §8.8): "pins", { l = { { folder, title } } }
+		feature = "census",
+		maxBytes = 3072,
+		summary = "pins",                          -- a summary kind of its own: released clients compare the same
+		authority = function() return true end,    -- written and passed on only by officers (NET-12)
+		authorAny = true,                          -- the list stays valid after its officer was demoted
+		owner = function(rec) return ns.AddonPins ~= nil and ns.AddonPins.ValidRecord(rec) end,
+	},
 	season = {     -- the season roster (Data/Season.lua, M10.3, SPEC-14 §4): "S:<n>" a season (officers), "E:<n>:<GUID>" a declaration
 		feature = "season",                       -- Core/Features.lua: with the switch off, neither written, accepted nor sent
 		maxBytes = 512,
@@ -630,7 +641,7 @@ Store.SETS = {
 		group = function() return "ocfg" end,
 	},
 }
-Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community", "legacy", "bingo", "quiz", "santa", "builds", "quests" }
+Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "addonpins", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community", "legacy", "bingo", "quiz", "santa", "builds", "quests" }
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Storage

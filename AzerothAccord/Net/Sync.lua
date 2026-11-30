@@ -264,6 +264,10 @@ Sync.OWN = {
 	-- four blocks (a change in a large guild asks for the DIGEST of a quarter of the authors, not of all of them); six
 	-- made the BHELLO of 1000 authors 645 B, over its 640 B, four keep it at 639 B (SPEC-20 §11.2, Q82)
 	{ kind = "quests", field = "qs", bfield = "qsb", prefix = ">", blocks = 4 },
+	-- the pinned addons (SPEC-13 §8.8): one record, so one author and one block. `sparse`: a HELLO of a client that holds
+	-- no record carries no `pn`, so a guild that pins nothing pays nothing; who lacks the record asks for it when it hears
+	-- the HELLO of who holds it. A BHELLO always carries `pnb`: only it brings the DIGEST of what is missing.
+	{ kind = "pins", field = "pn", bfield = "pnb", prefix = "/", blocks = 1, sparse = true },
 }
 local ownByKind, ownByField = {}, {}
 for _, k in ipairs(Sync.OWN) do ownByKind[k.kind], ownByField[k.field] = k, k end
@@ -776,7 +780,10 @@ function Sync:SendHello()
 			mn = mn and self:EncodeSummary(groups, MN) or nil, bt = bt and self:EncodeSummary(groups, BT) or nil,
 			au = au and self:EncodeSummary(groups, AU) or nil, av = av, j = j, rs = rs }
 		for _, k in ipairs(Sync.OWN) do
-			if speaks(k.kind) then msg[k.field] = self:EncodeSummary(groups, k.field) end
+			if speaks(k.kind) then
+				local s = self:EncodeSummary(groups, k.field)
+				if not (k.sparse and s == "") then msg[k.field] = s end
+			end
 		end
 		ok = send("GUILD", msg, { key = "HELLO" })
 	end
