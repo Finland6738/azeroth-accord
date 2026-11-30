@@ -115,7 +115,7 @@ After an analysis of OneForAll (a WoW Forever addon), the owner decided:
   - `docs/checklists/M17.md`, and the switch `professions` turned on;
   - the wiki and both READMEs up to date.
 
-  The full release check, the full tests and `v1.0.0` moved to M18.7 (2026-11-27).
+  The full release check, the full tests and `v1.0.0` moved to M18.7 (2026-11-27), then to M18.6 (2026-11-30).
 - Done when:
   - [x] The checklist exists.
   - [ ] The in-game checks pass and the owner tags `v0.17.0`.

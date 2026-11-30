@@ -22,7 +22,7 @@ One file per milestone; each file lists the **development steps** of that milest
 | **M15** | [M15-community.md](M15-community.md) | Opt-in community features and guild builds | 8 | final check |
 | **M16** | [M16-quests.md](M16-quests.md) | Guild quests: the quests in every guild character's log, who has each one | 6 | final check |
 | **M17** | [M17-professions.md](M17-professions.md) | Professions assistant: a 1–300 route computed by Accord, owned/needed materials, a tracker with Create; gathering and Forever skills | 7 | final check |
-| **M18** | [M18-group-finder.md](M18-group-finder.md) | Guild group finder like the game's: groups list and detail, role slots with level ranges and recommended classes, three-step create; v1.0.0 | 7 | final check and full release check |
+| **M18** | [M18-group-finder.md](M18-group-finder.md) | Guild group finder, simple like the game's: groups on the left, Create group on the right, request and answer with messages and notices, automatic size (5/10/20/40/Flex); v1.0.0 | 6 | final check and full release check |
 | **M19** | [M19-personal.md](M19-personal.md) | Personal: all the account's characters in one place, search and item tooltips, cooldowns, mail, lockouts and resets, reputations, currencies, quests; item level shared; v1.1.0 | 7 | final check |
 | **M20** | [M20-guild-discovery.md](M20-guild-discovery.md) | Guild discovery for players without a guild: right-click a player, the guild's public profile, Discover and Discovered guilds; v1.2.0 | 6 | final check |
 | **M21** | [M21-guild-applications.md](M21-guild-applications.md) | Guild applications: one with a message per player and guild, the officers' table with Whisper, Invite, Reply; v1.3.0 | 4 | final check |
