@@ -348,9 +348,9 @@ local function label(f, text, x, y)
 end
 
 local function pair(f, x, y, optional, key)
-	local spec = Widgets.Select(f, { width = 120, rows = 4, onSelect = function() View:SpecPicked(key) end })
+	local spec = Widgets.Select(f, { width = 120, onSelect = function() View:SpecPicked(key) end })
 	spec:SetPoint("TOPLEFT", f, "TOPLEFT", x, y - 2)
-	local role = Widgets.Select(f, { width = 90, rows = 4 })
+	local role = Widgets.Select(f, { width = 90 })
 	role:SetPoint("LEFT", spec, "RIGHT", 6, 0)
 	spec.optional = optional
 	return spec, role
@@ -366,7 +366,7 @@ function View:Build(f)
 			if not ok then View:Redraw() end
 		end)
 	f.sourceSeg:SetPoint("TOPLEFT", f, "TOPLEFT", 130, 0)
-	f.picker = Widgets.Select(f, { width = 180, rows = 5, onSelect = function(id)
+	f.picker = Widgets.Select(f, { width = 180, onSelect = function(id)
 		if View.painting then return end
 		View.chosen = tonumber(id)
 		View:Redraw()
@@ -401,7 +401,7 @@ function View:Build(f)
 	f.target = CreateFrame("Frame", nil, f)
 	f.target:SetHeight(36)
 	label(f.target, L["SEASON_TARGET"], 0, 0)
-	f.size = Widgets.Select(f.target, { width = 120, rows = 4 })
+	f.size = Widgets.Select(f.target, { width = 120 })
 	f.size:SetPoint("TOPLEFT", f.target, "TOPLEFT", 70, -2)
 	local sizes = {}
 	for _, n in ipairs(ns.Composition.SIZES) do sizes[#sizes + 1] = { id = tostring(n), text = L["SEASON_TARGET_SIZE"]:format(n) } end

@@ -570,7 +570,7 @@ function View:Build(f)
 	f.private:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -10)
 	f.private:SetText(L["LVL_PRIVATE"])
 	-- the toolbar: the profession, the criterion, the chips
-	f.profession = Widgets.Select(f, { width = 240, rows = 13, onSelect = function(line) View:SetLine(line) end })
+	f.profession = Widgets.Select(f, { width = 240, onSelect = function(line) View:SetLine(line) end })
 	f.profession:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -48)
 	f.criterion = Widgets.Segmented(f, { { id = "cheapest", text = L["LVL_CHEAPEST"] }, { id = "fewest", text = L["LVL_FEWEST"] } },
 		function(id) if R():Options().criterion ~= id then R():SetOption("criterion", id) View:Refresh() end end)

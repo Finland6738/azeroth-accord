@@ -301,7 +301,7 @@ local function buildBar(f)
 	f.note = Widgets.EditBox(bar, { width = 360, dense = true, maxLetters = B().NOTE_MAX, placeholder = L["ORD_NOTE_HINT"] })
 	f.note:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", 0, 48)
 	-- the author's choice among who answered
-	bar.who = Widgets.Select(bar, { width = 200, rows = 6, placeholder = L["BRD_WHO"],
+	bar.who = Widgets.Select(bar, { width = 200, placeholder = L["BRD_WHO"],
 		onSelect = function(id)
 			View.who, View.armed, View.error = id, nil, nil
 			redraw()

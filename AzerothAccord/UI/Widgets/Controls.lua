@@ -133,15 +133,19 @@ end
 
 -- --- Select (a dropdown without UIDropDownMenu) -------------------------------------------------------------------------
 
+Widgets.MENU_ROWS = 5   -- the rows of a drop-down menu
+
 -- A field that shows the chosen text; a click opens a menu below it (a ChoiceList on the DIALOG strata) and a click
 -- outside closes it. The field looks like a text field (docs/specs/ui-style.md §9.6): radius 4, surface-2, an outline of
 -- 1 point and 2 points of accent while it is open; 32 high (it sits in toolbars and forms: the dense size). The menu is
--- as wide as the field, at least 112, with rows of 32, and no taller than its choices.
--- choices = { { id, text, token? } }. opts: width, height (32), rows (6), choices, value, onSelect(id), placeholder.
+-- as wide as the field, at least 112, with rows of 32, and no taller than its choices. It shows at most
+-- Widgets.MENU_ROWS choices (owner, 2026-11-30); with more, a scrollbar says so, and it opens on the chosen one.
+-- choices = { { id, text, classFile? } } (a class is written in its colour, in the field too). opts: width, height (32),
+-- choices, value, onSelect(id), placeholder.
 -- :SetChoices(list), :Select(id, silent), :Selected(), :Open(), :Close(), :IsOpen(), :SetEnabled(bool).
 function Widgets.Select(parent, opts)
 	opts = opts or {}
-	local width, rows = opts.width or 200, opts.rows or 6
+	local width, rows = opts.width or 200, Widgets.MENU_ROWS
 	local sel = CreateFrame("Button", nil, parent)
 	sel:SetSize(width, opts.height or 32)
 	sel.fill = Theme.Slice(sel, "rr_fill_4", "surface-2", "BACKGROUND")
@@ -175,11 +179,15 @@ function Widgets.Select(parent, opts)
 	sel.catcher:SetFrameLevel(sel.popup:GetFrameLevel() - 1)
 	sel.catcher:SetScript("OnClick", function() sel:Close() end)
 	sel.list = Widgets.ChoiceList(sel.popup, { rows = rows, width = menuWidth, menu = true,
-		onSelect = function(id) sel:Select(id) end })
+		scrollbar = true, onSelect = function(id) sel:Select(id) end })
 	sel.list:SetPoint("TOPLEFT", sel.popup, "TOPLEFT", 0, 0)
 
+	local function choiceOf(id)
+		for _, c in ipairs(sel.choices) do if c.id == id then return c end end
+	end
 	local function textOf(id)
-		for _, c in ipairs(sel.choices) do if c.id == id then return c.text end end
+		local c = choiceOf(id)
+		return c and c.text
 	end
 	local function size()
 		local h = max(1, min(rows, #sel.choices)) * sel.list.rowH + 8
@@ -189,7 +197,9 @@ function Widgets.Select(parent, opts)
 	local function paint()
 		local text = sel.value ~= nil and textOf(sel.value) or nil
 		sel.label:SetText(text or opts.placeholder or "")
-		Theme.Text(sel.label, text and "text-1" or "text-3")
+		local classFile = text and choiceOf(sel.value).classFile
+		if classFile then Widgets.PaintName(sel.label, classFile)
+		else Theme.Text(sel.label, text and "text-1" or "text-3") end
 	end
 	local function outline()
 		local off, open = not sel:IsEnabled(), sel.popup:IsShown()
@@ -220,6 +230,7 @@ function Widgets.Select(parent, opts)
 	function sel:IsOpen() return self.popup:IsShown() end
 	function sel:Open()
 		if not self:IsEnabled() or #self.choices == 0 or self:IsOpen() then return end
+		self.list:Reveal(self.value)
 		self.popup:Show()
 		Motion.FadeIn(self.popup, Motion.BASE)
 		Motion.Rotate(self.arrow, math.pi / 2, Motion.BASE)   -- up while open

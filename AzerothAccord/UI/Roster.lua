@@ -100,7 +100,7 @@ local function buildToolbar(self, f)
 	end })
 	Widgets.Tooltip.Attach(bar.grouped, { L["FILTER_GROUPED"], L["FILTER_GROUPED_TIP"] }, "BOTTOM")
 	for _, fl in ipairs(FILTERS) do
-		bar[fl.kind] = Widgets.Select(bar, { width = fl.width or 128, rows = 8, placeholder = L[fl.title], onSelect = function(id)
+		bar[fl.kind] = Widgets.Select(bar, { width = fl.width or 128, placeholder = L[fl.title], onSelect = function(id)
 			model:SetFilter(fl.kind, id ~= View.ALL and id or nil)
 			View:Changed()
 		end })
@@ -181,7 +181,7 @@ local function syncToolbar(self)
 	for _, fl in ipairs(FILTERS) do
 		local sel = bar[fl.kind]
 		local choices = { { id = View.ALL, text = L[fl.all] } }
-		for _, c in ipairs(model:Choices(fl.kind)) do choices[#choices + 1] = { id = c.key, text = c.label } end
+		for _, c in ipairs(model:Choices(fl.kind)) do choices[#choices + 1] = { id = c.key, text = c.label, classFile = fl.kind == "class" and c.key or nil } end
 		sel:SetChoices(choices)
 		local want = model.filters[fl.kind]
 		if want == nil or not sel:Select(want, true) then sel:Select(View.ALL, true) end

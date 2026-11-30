@@ -567,6 +567,12 @@ misure, ruoli e stati di ogni componente. Dove una regola è stata adattata, e p
   pagina e moduli (§9.5). Ogni segmento tiene sempre il posto della spunta, così la scelta non sposta nulla.
 - **Campo dei menu a tendina** alto 32 (la tabella dice solo il menu): sta nelle barre degli strumenti. Il suo menu è
   largo quanto il campo, anche oltre 280, come fa M3 per un menu legato a un campo.
+- **Menu a tendina con la barra** (proprietario, 2026-11-30; `Widgets.Select`): il menu mostra al massimo **5 voci**
+  (`Widgets.MENU_ROWS`). Con più voci ha a destra una **barra di scorrimento** sempre visibile (binario
+  `border-subtle`, cursore `outline`, larga 6, risponde su 16): si trascina, un clic sul binario porta lì, la rotella
+  muove di una riga. Il menu si apre sulla voce scelta e non perde il posto se le voci cambiano mentre è aperto. Una
+  voce che è una **classe** è scritta nel colore della classe, anche nel campo chiuso (nel tema chiaro in `text-1`, come
+  i nomi). Usata nel filtro *Classe* del roster e nel dialogo delle build.
 - **Altezze nelle viste** (M12.8): tre misure, `Widgets.HEIGHT`: 40 nei dialog e nelle pagine, 36 (`dense`) nelle
   barre degli strumenti e nelle righe dei moduli (pulsanti e campi), 32 per un pulsante dentro la riga di un elenco.
   Chip, menu a tendina e segmentati restano a 32.

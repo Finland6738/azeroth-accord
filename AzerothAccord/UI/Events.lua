@@ -696,7 +696,7 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 function View:Build(f)
 	self.frame = f
-	f.picker = Widgets.Select(f, { width = 320, rows = 8, onSelect = function(id)
+	f.picker = Widgets.Select(f, { width = 320, onSelect = function(id)
 		if View.painting then return end
 		View:Choose(id)
 	end })
@@ -709,7 +709,7 @@ function View:Build(f)
 	-- the own answer
 	f.answer = CreateFrame("Frame", nil, f)
 	f.answer:SetHeight(36)
-	f.role = Widgets.Select(f.answer, { width = 120, rows = 4 })
+	f.role = Widgets.Select(f.answer, { width = 120 })
 	f.role:SetPoint("TOPLEFT", f.answer, "TOPLEFT", 0, -2)
 	Theme.Call(f.role, function(select_)   -- again on a theme change: the icons take its colour
 		local roles = {}
@@ -730,7 +730,7 @@ function View:Build(f)
 	f.title:SetPoint("TOPLEFT", f.create, "TOPLEFT", 0, 0)
 	f.when = Widgets.EditBox(f.create, { width = 140, dense = true, maxLetters = 16, placeholder = L["EVENTS_WHEN_HINT"] })
 	f.when:SetPoint("LEFT", f.title, "RIGHT", 8, 0)
-	f.size = Widgets.Select(f.create, { width = 110, rows = 4 })
+	f.size = Widgets.Select(f.create, { width = 110 })
 	f.size:SetPoint("LEFT", f.when, "RIGHT", 8, 0)
 	local sizes = {}
 	for _, n in ipairs({ 10, 20, 25, 40 }) do sizes[#sizes + 1] = { id = tostring(n), text = L["SEASON_TARGET_SIZE"]:format(n) } end
@@ -751,7 +751,7 @@ function View:Build(f)
 	f.export = Widgets.Button(f.rhRow, { icon = ns.Assets.ActionIcon("EXPORT_BUTTON"), text = L["EXPORT_BUTTON"], style = "tonal", dense = true, onClick = function() View:Export() end })
 	f.matchRow = CreateFrame("Frame", nil, f)
 	f.matchRow:SetHeight(36)
-	f.unmatched = Widgets.Select(f.matchRow, { width = 200, rows = 8, placeholder = L["RH_MATCH_NAME"] })
+	f.unmatched = Widgets.Select(f.matchRow, { width = 200, placeholder = L["RH_MATCH_NAME"] })
 	f.unmatched:SetPoint("TOPLEFT", f.matchRow, "TOPLEFT", 0, -2)
 	f.member = Widgets.EditBox(f.matchRow, { width = 180, dense = true, maxLetters = 64, placeholder = L["RH_MATCH_MEMBER"] })
 	f.member:SetPoint("LEFT", f.unmatched, "RIGHT", 8, 0)
@@ -762,7 +762,7 @@ function View:Build(f)
 	-- officers: the line-up and the bench (M10.7)
 	f.placeRow = CreateFrame("Frame", nil, f)
 	f.placeRow:SetHeight(36)
-	f.person = Widgets.Select(f.placeRow, { width = 240, rows = 10, placeholder = L["LINEUP_CHOOSE"] })
+	f.person = Widgets.Select(f.placeRow, { width = 240, placeholder = L["LINEUP_CHOOSE"] })
 	f.person:SetPoint("TOPLEFT", f.placeRow, "TOPLEFT", 0, -2)
 	f.toRaid = Widgets.Button(f.placeRow, { text = L["LINEUP_TO_RAID"], style = "tonal", dense = true, onClick = function()
 		View:Place(f.person:Selected(), "raid")

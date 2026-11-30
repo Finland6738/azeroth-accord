@@ -237,7 +237,7 @@ function View:Build(f)
 	f.message:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -168)
 	f.message:SetPoint("RIGHT", f, "RIGHT", 0, 0)
 
-	f.picker = Widgets.Select(f, { width = 360, rows = 8, onSelect = function(id)
+	f.picker = Widgets.Select(f, { width = 360, onSelect = function(id)
 		if View.painting then return end
 		View:Choose(id)
 	end })

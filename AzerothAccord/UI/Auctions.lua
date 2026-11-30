@@ -398,7 +398,7 @@ local function buildNew()
 		return e
 	end
 	label("AUC_FROM_BAGS", 24, 60)
-	d.item = Widgets.Select(card, { width = w - 48, rows = 8, placeholder = L["AUC_PICK_ITEM"],
+	d.item = Widgets.Select(card, { width = w - 48, placeholder = L["AUC_PICK_ITEM"],
 		onSelect = function() end })
 	d.item:SetPoint("TOPLEFT", card, "TOPLEFT", 24, -78)
 	label("ORD_COUNT", 24, 124)

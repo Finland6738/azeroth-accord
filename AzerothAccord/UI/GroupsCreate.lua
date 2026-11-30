@@ -163,8 +163,8 @@ local function buildBlocks(create, self)
 		b.typed:SetPoint("RIGHT", b, "RIGHT", 0, 0)
 		return y + Widgets.HEIGHT.dense
 	end)
-	act.kind = Widgets.Select(act, { width = View.SELECT_WIDTH, rows = 5, onSelect = function(id) change(self, M.SetKind, id) end })
-	act.instance = Widgets.Select(act, { width = View.SELECT_WIDTH, rows = 8,
+	act.kind = Widgets.Select(act, { width = View.SELECT_WIDTH, onSelect = function(id) change(self, M.SetKind, id) end })
+	act.instance = Widgets.Select(act, { width = View.SELECT_WIDTH,
 		onSelect = function(id) change(self, M.SetAct, id) end })
 	act.typed = Widgets.EditBox(act, { dense = true, maxLetters = ns.Groups.MAX_ACT, onChange = function(value, user)
 		if user and self.form then

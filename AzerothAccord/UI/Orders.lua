@@ -534,7 +534,7 @@ local function buildNew()
 		return text and { escape(O().RecipeName(d.recipeId)), { text = text, token = "text-2" } } or nil
 	end, "BOTTOM")
 	label("ORD_CRAFTER", 24, 90)
-	d.crafter = Widgets.Select(card, { width = w - 48, rows = 8, placeholder = L["ORD_CRAFTER"],
+	d.crafter = Widgets.Select(card, { width = w - 48, placeholder = L["ORD_CRAFTER"],
 		onSelect = function() paintCrafter(d) end })
 	d.crafter:SetPoint("TOPLEFT", card, "TOPLEFT", 24, -108)
 	d.offline = Widgets.Text(card, "Small", "text-3", "LEFT")

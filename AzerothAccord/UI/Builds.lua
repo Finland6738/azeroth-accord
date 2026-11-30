@@ -563,7 +563,7 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 local function classChoices()
 	local out = {}
-	for _, cls in ipairs(ns.Specs.ORDER) do out[#out + 1] = { id = cls, text = className(cls) } end
+	for _, cls in ipairs(ns.Specs.ORDER) do out[#out + 1] = { id = cls, text = className(cls), classFile = cls } end
 	return out
 end
 
@@ -662,25 +662,25 @@ local function buildDialog()
 		fs:SetText(text)
 		return fs
 	end
-	local function select(x, y, rows, onSelect)
-		local s = Widgets.Select(card, { width = 168, rows = rows, onSelect = onSelect })
+	local function select(x, y, onSelect)
+		local s = Widgets.Select(card, { width = 168, onSelect = onSelect })
 		s:SetPoint("TOPLEFT", card, "TOPLEFT", x, -y)
 		return s
 	end
 	label(L["BUILDS_FIELD_CLASS"], 24, 60)
-	d.class = select(24, 78, 9, function(cls)
+	d.class = select(24, 78, function(cls)
 		setClass(d, cls)
 		d.specTouched = false
 		View:CodeChanged()
 	end)
 	d.class:SetChoices(classChoices())
 	label(L["BUILDS_FIELD_SPEC"], 208, 60)
-	d.spec = select(208, 78, 3, function(spec)
+	d.spec = select(208, 78, function(spec)
 		d.specId, d.specTouched = spec, true
 		View:FieldsChanged()
 	end)
 	label(L["BUILDS_FIELD_CONTEXT"], 24, 120)
-	d.context = select(24, 138, 4, function(ctx)
+	d.context = select(24, 138, function(ctx)
 		d.ctx = ctx
 		View:FieldsChanged()
 	end)

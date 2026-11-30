@@ -1257,6 +1257,88 @@ describe("select", function()
 		eq(s.popup:GetFrameStrata(), "DIALOG")
 	end)
 
+	local function long(n)
+		local choices = {}
+		for i = 1, n do choices[i] = { id = i, text = "Row " .. i } end
+		local s = Widgets().Select(CreateFrame("Frame"), { width = 160 })
+		s:SetChoices(choices)
+		return s, choices
+	end
+
+	it("shows at most five choices and a scrollbar only when there are more", function()
+		local s = long(5)
+		eq(#s.list.rows, 5)
+		eq(s.popup:GetHeight(), 5 * 32 + 8)
+		falsy(s.list.scrollbar:IsShown())
+		s = long(11)
+		eq(s.popup:GetHeight(), 5 * 32 + 8)
+		truthy(s.list.scrollbar:IsShown())
+		shows(s.list.scrollbar.thumb, "outline")
+		eq(s.list.scrollbar.thumb:GetWidth(), 6)
+		near(s.list.scrollbar.thumb:GetHeight(), 160 * 5 / 11, 1e-6)
+		local _, _, _, x = s.list.rows[1]:GetPoint(2)
+		eq(x, -16, "the rows end before the bar")
+		Mock.RunScript(s.list, "OnMouseWheel", -1)
+		eq(s.list.rows[1].label:GetText(), "Row 2", "one row for each step of the wheel")
+		local _, _, _, _, y = s.list.scrollbar.thumb:GetPoint(1)
+		near(y, -(160 - 160 * 5 / 11) / 6, 1e-6)
+		s:SetChoices({ { id = 1, text = "Only" } })
+		falsy(s.list.scrollbar:IsShown())
+		_, _, _, x = s.list.rows[1]:GetPoint(2)
+		eq(x, 0)
+	end)
+
+	it("opens on the chosen choice and keeps its place when the choices are given again", function()
+		local s, choices = long(11)
+		s:Select(9, true)
+		s:Open()
+		eq(s.list.rows[5].label:GetText(), "Row 9")
+		s:SetChoices(choices)
+		eq(s.list.rows[5].label:GetText(), "Row 9")
+		s:Close()
+		s:Select(1, true)
+		s:Open()
+		eq(s.list.rows[1].label:GetText(), "Row 1")
+	end)
+
+	it("the scrollbar is dragged, and a click on its track jumps there", function()
+		Mock.SetScreen(1000, 800, 1)
+		local s = long(11)
+		s:Open()
+		local bar = s.list.scrollbar
+		bar:ClearAllPoints()   -- the mock knows the place of a frame anchored to the screen only
+		bar:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 100, -100)
+		bar:SetSize(16, 160)
+		Mock.MoveCursor(108, 700 - 10)   -- on the thumb, 10 under its top
+		Mock.RunScript(bar, "OnMouseDown", "LeftButton")
+		eq(s.list.offset, 0, "grabbing the thumb moves nothing")
+		Mock.MoveCursor(108, 700 - 500)
+		eq(s.list.offset, 6, "dragged past the end")
+		Mock.RunScript(bar, "OnMouseUp", "LeftButton")
+		Mock.MoveCursor(108, 700)
+		eq(s.list.offset, 6, "let go")
+		Mock.RunScript(bar, "OnMouseDown", "LeftButton")   -- on the track above the thumb
+		eq(s.list.offset, 0)
+		Mock.RunScript(bar, "OnMouseUp", "LeftButton")
+		truthy(s:IsOpen())
+	end)
+
+	it("a class is written in its colour, in the menu and in the field", function()
+		RAID_CLASS_COLORS = { DRUID = { r = 1, g = 0.49, b = 0.04 } }
+		local s = Widgets().Select(CreateFrame("Frame"), { choices = { { id = "*", text = "All classes" },
+			{ id = "DRUID", text = "Druid", classFile = "DRUID" } } })
+		local c = RAID_CLASS_COLORS.DRUID
+		near((s.list.rows[2].label:GetTextColor()), c.r, 1e-6)
+		near((s.list.rows[1].label:GetTextColor()), token1("text-1"), 1e-6)
+		s:Select("DRUID", true)
+		near((s.label:GetTextColor()), c.r, 1e-6)
+		near((s.list.rows[2].label:GetTextColor()), c.r, 1e-6)
+		s:Select("*", true)
+		near((s.label:GetTextColor()), token1("text-1"), 1e-6)
+		Th().Apply("aurora")
+		near((s.list.rows[2].label:GetTextColor()), token1("text-1", "aurora"), 1e-6)
+	end)
+
 	it("hiding the field closes the list", function()
 		local s = make()
 		s:Open()

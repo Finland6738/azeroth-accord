@@ -204,7 +204,7 @@ local function buildList(f, self)
 		bar.width = width
 		if f.table then self:Redraw() end
 	end)
-	f.activity = Widgets.Select(f, { width = 220, rows = 8, onSelect = function(id)
+	f.activity = Widgets.Select(f, { width = 220, onSelect = function(id)
 		model().SetActivity(id)
 		self:Redraw()
 	end })
@@ -356,7 +356,7 @@ local function buildForm(f, self)
 	for i, kind in ipairs(G.KINDS) do kinds[i] = { id = kind, text = model().KindText(kind) } end
 
 	label("GRP_FIELD_KIND", 0, 1)
-	f.kind = place(Widgets.Select(f, { width = 150, rows = 9, choices = kinds, onSelect = function(kind)
+	f.kind = place(Widgets.Select(f, { width = 150, choices = kinds, onSelect = function(kind)
 		self.status.form = nil
 		local v, old = model().Defaults(kind), formValues(f)
 		v.note, v.meet, v.duration = old.note, old.meet, old.duration or v.duration
@@ -364,7 +364,7 @@ local function buildForm(f, self)
 		self:Redraw()
 	end }), 90, 1)
 	label("GRP_FIELD_ACTIVITY", 256, 1)
-	f.instance = place(Widgets.Select(f, { width = 270, rows = 8, onSelect = function(id)
+	f.instance = place(Widgets.Select(f, { width = 270, onSelect = function(id)
 		local v, old = model().Defaults(f.kind:Selected(), id), formValues(f)
 		f.boxes.min:SetText(v.min)
 		f.boxes.max:SetText(v.max)

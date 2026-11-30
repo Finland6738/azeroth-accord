@@ -455,7 +455,7 @@ local function build(f, self)
 		chip.id = item.id
 		f.kinds[i] = chip
 	end
-	f.activity = Widgets.Select(f.left, { width = 200, rows = 8, onSelect = function(id)
+	f.activity = Widgets.Select(f.left, { width = 200, onSelect = function(id)
 		model().SetActivity(id)
 		self:Redraw()
 	end })

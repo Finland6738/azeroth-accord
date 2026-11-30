@@ -197,7 +197,7 @@ local function buildStart()
 	local card = d.card
 	d:SetTitle("")
 	d.title:SetText(L["TRI_START_TITLE"])
-	d.member = Widgets.Select(card, { width = w - 48, rows = 8, placeholder = L["TRI_MEMBER"] })
+	d.member = Widgets.Select(card, { width = w - 48, placeholder = L["TRI_MEMBER"] })
 	d.member:SetPoint("TOPLEFT", d.title, "BOTTOMLEFT", 0, -18)
 	d.lengthLabel = Widgets.Text(card, "Small", "text-2", "LEFT")
 	d.lengthLabel:SetPoint("TOPLEFT", d.member, "BOTTOMLEFT", 0, -16)

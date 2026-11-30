@@ -22,7 +22,7 @@ if ns.addon then ns.addon.Widgets = Widgets end   -- also reachable from tests
 local Theme = ns.Theme
 local Assets = ns.Assets
 local Motion = ns.Motion
-local max, min, ipairs, pairs = math.max, math.min, ipairs, pairs
+local max, min, floor, ipairs, pairs = math.max, math.min, math.floor, ipairs, pairs
 
 -- Registers `name` in UISpecialFrames once: Esc closes the frame.
 local function closeOnEscape(name)
@@ -1104,8 +1104,12 @@ end
 -- A list of single-choice rows (a radio list: no UIDropDownMenu, which taints, docs/specs/ui-style.md §3) drawn as a
 -- menu of Material 3 (§9.6): surface-2, radius 4, rows of 32 (the dense menu) with 12 points each side; the chosen row
 -- is secondary-container, the one under the mouse has a state layer. choices = { { id, text, token? } }; `rows` rows
--- show at once and the mouse wheel scrolls the rest. opts: rows (6), rowHeight (32), width, onSelect(id), menu (a popup:
--- a shadow instead of the outline). :SetChoices(list), :Select(id), :Selected(), :Clear(), :Count(), :Scroll(delta).
+-- show at once and the mouse wheel scrolls the rest. A choice with a `classFile` has its text in the class colour of the
+-- game (Widgets.PaintName). opts: rows (6), rowHeight (32), width, onSelect(id), menu (a popup: a shadow instead of the
+-- outline), scrollbar (owner, 2026-11-30: while there are more choices than rows, a bar at the right says so; it can be
+-- dragged and a click on its track jumps there; the wheel moves one row, and a new list keeps its place).
+-- :SetChoices(list), :Select(id), :Selected(), :Clear(), :Count(), :Scroll(delta), :Reveal(id).
+local SCROLL_HIT, SCROLL_WIDTH, SCROLL_MIN = 16, 6, 24   -- the bar answers on 16 points and draws 6
 function Widgets.ChoiceList(parent, opts)
 	opts = opts or {}
 	local rows, rowH = opts.rows or 6, opts.rowHeight or 32
@@ -1122,6 +1126,7 @@ function Widgets.ChoiceList(parent, opts)
 	f.choices, f.offset, f.rowH, f.rowsShown = {}, 0, rowH, rows
 	f:EnableMouseWheel(true)
 	f.rows = {}
+	local paintBar   -- set below, with the scrollbar
 	for i = 1, rows do
 		local b = CreateFrame("Button", nil, f)
 		b:SetHeight(rowH)
@@ -1147,7 +1152,8 @@ function Widgets.ChoiceList(parent, opts)
 			if c then
 				local on = f.selected ~= nil and c.id == f.selected
 				b.label:SetText(c.text or "")
-				Theme.Text(b.label, on and "on-secondary-container" or c.token or "text-1")
+				if c.classFile then Widgets.PaintName(b.label, c.classFile)
+				else Theme.Text(b.label, on and "on-secondary-container" or c.token or "text-1") end
 				b.mark:SetShown(on)
 				Widgets.SetStateColor(b.over, on and "on-secondary-container" or "text-1")
 				b:Show()
@@ -1155,6 +1161,7 @@ function Widgets.ChoiceList(parent, opts)
 				b:Hide()
 			end
 		end
+		if paintBar then paintBar() end
 	end
 	local function has(id)
 		for _, c in ipairs(f.choices) do if c.id == id then return true end end
@@ -1162,7 +1169,7 @@ function Widgets.ChoiceList(parent, opts)
 	end
 	function f:SetChoices(list)
 		self.choices = list or {}
-		self.offset = 0
+		self.offset = opts.scrollbar and min(self.offset, max(#self.choices - rows, 0)) or 0
 		if self.selected ~= nil and not has(self.selected) then self.selected = nil end
 		paint()
 	end
@@ -1181,7 +1188,86 @@ function Widgets.ChoiceList(parent, opts)
 		self.offset = min(max(self.offset + delta, 0), max(#self.choices - rows, 0))
 		paint()
 	end
-	f:SetScript("OnMouseWheel", function(self, delta) self:Scroll(-delta * 2) end)
+	-- scrolls the least that shows the choice `id`; to the top without one
+	function f:Reveal(id)
+		local at
+		for i, c in ipairs(self.choices) do if c.id == id then at = i break end end
+		if not at then self.offset = 0
+		elseif at <= self.offset then self.offset = at - 1
+		elseif at > self.offset + rows then self.offset = at - rows end
+		paint()
+	end
+	local step = opts.scrollbar and 1 or 2
+	f:SetScript("OnMouseWheel", function(self, delta) self:Scroll(-delta * step) end)
+	if opts.scrollbar then
+		local bar = CreateFrame("Button", nil, f)
+		f.scrollbar = bar
+		bar:SetWidth(SCROLL_HIT)
+		bar:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -4)
+		bar:SetHeight(rows * rowH)
+		bar.track = Theme.Slice(bar, "rr_fill_4", "border-subtle", "BACKGROUND")
+		bar.track:SetWidth(SCROLL_WIDTH)
+		bar.track:SetPoint("TOP", bar, "TOP", 0, 0)
+		bar.track:SetPoint("BOTTOM", bar, "BOTTOM", 0, 0)
+		bar.thumb = Theme.Slice(bar, "rr_fill_4", "outline", "ARTWORK")
+		bar.thumb:SetWidth(SCROLL_WIDTH)
+		-- the thumb: its height and how far it is from the top of the track
+		local function thumb()
+			local total, h = max(#f.choices, 1), rows * rowH
+			local size = min(max(h * rows / total, SCROLL_MIN), h)
+			return size, (h - size) * f.offset / max(total - rows, 1), h
+		end
+		local shown
+		paintBar = function()
+			local over = #f.choices > rows
+			if over ~= shown then   -- the rows end before the bar
+				shown = over
+				for i, b in ipairs(f.rows) do
+					b:ClearAllPoints()
+					b:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -4 - (i - 1) * rowH)
+					b:SetPoint("TOPRIGHT", f, "TOPRIGHT", over and -SCROLL_HIT or 0, -4 - (i - 1) * rowH)
+				end
+			end
+			bar:SetShown(over)
+			if not over then return end
+			local size, top = thumb()
+			bar.thumb:ClearAllPoints()
+			bar.thumb:SetPoint("TOP", bar, "TOP", 0, -top)
+			bar.thumb:SetHeight(size)
+		end
+		-- how far the pointer is under the top of the bar, in the bar's own units
+		local function pointer()
+			local _, y = GetCursorPosition()
+			local top = bar:GetTop()
+			if not (y and top) then return nil end
+			return top - y / (bar:GetEffectiveScale() or 1)
+		end
+		local grab
+		local function drag()
+			local at = pointer()
+			if not (at and grab) then return end
+			local size, _, h = thumb()
+			local part = min(max((at - grab) / max(h - size, 1), 0), 1)
+			local offset = floor(part * max(#f.choices - rows, 0) + 0.5)
+			if offset ~= f.offset then f.offset = offset paint() end
+		end
+		local function stop()
+			grab = nil
+			bar:SetScript("OnUpdate", nil)
+		end
+		bar:SetScript("OnMouseDown", function(_, button)
+			local at = pointer()
+			if not at or (button and button ~= "LeftButton") then return end
+			local size, top = thumb()
+			-- on the thumb it is held where it was grabbed; on the track its middle jumps under the pointer
+			grab = (at >= top and at <= top + size) and at - top or size / 2
+			drag()
+			bar:SetScript("OnUpdate", drag)
+		end)
+		bar:SetScript("OnMouseUp", stop)
+		bar:SetScript("OnHide", stop)
+		paintBar()
+	end
 	return f
 end
 
