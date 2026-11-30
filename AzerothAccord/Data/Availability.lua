@@ -387,6 +387,21 @@ function Availability:Map()
 	return out
 end
 
+-- The colours of the map are shares of the guild's players with a character in one of its first TOP_RANKS ranks (the
+-- Guild Master and the four below; owner, 2026-11-30). One player per account.
+Availability.TOP_RANKS = 5
+
+function Availability:TopPlayers()
+	local seen, n = {}, 0
+	for _, e in ipairs(ns.Roster and ns.Roster:Members() or {}) do
+		if type(e.guid) == "string" and not e.notInGuild and e.rankIndex and e.rankIndex < Availability.TOP_RANKS then
+			local key = accountOf(e.guid)
+			if not seen[key] then seen[key], n = true, n + 1 end
+		end
+	end
+	return n
+end
+
 -- true when this character may see who is online in a cell (not only its own account).
 function Availability.CanSeeNames()
 	local who = Availability.NAMES_VISIBLE_TO

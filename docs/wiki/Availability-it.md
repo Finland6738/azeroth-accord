@@ -27,7 +27,7 @@ Il conteggio parte quando installi la versione con questa vista: nelle prime set
 
 Si apre dalla sua scheda o con `/accord availability`.
 
-- **Gilda**: una riga per giorno (da lunedì), una colonna per ora. Ogni casella dice quanti membri sono **di solito online** in quell'ora (fino a metà delle settimane, o più), tra quelli che condividono; più è scura, più sono. I membri si contano per account, quindi gli alt sono una persona sola.
+- **Gilda**: una riga per giorno (da lunedì), una colonna per ora. Ogni casella dice quanti membri sono **di solito online** in quell'ora (fino a metà delle settimane, o più), tra quelli che condividono. Il colore è quel numero come quota dei giocatori della gilda con un personaggio nei **primi cinque gradi** (il Maestro di gilda e i quattro sotto): **verde** fino al 25%, **giallo** fino al 50%, **arancione** fino al 75%, **rosso** oltre; la legenda è accanto al selettore, e passando il mouse su una casella si legge la quota. Contano solo i membri che condividono, quindi i colori restano bassi finché pochi hanno Accord. I membri si contano per account, quindi gli alt sono una persona sola.
 - **La mia**: la tua mappa, con i quattro livelli in quattro tonalità (la più chiara è "mai").
 - **Clicca una casella** per leggerla sotto la griglia: giorno e ora, il tuo livello, il conteggio e la frequenza.
 

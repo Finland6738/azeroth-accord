@@ -387,12 +387,27 @@ describe("the guild's map", function()
 		eq(#AV():Who(200), 0)
 	end)
 
+	it("colours a cell by its share of the players in the top five ranks (owner, 2026-11-30)", function()
+		local function shade(n, players)
+			return (V().Cell({ mode = "guild", players = players, map = { cells = { [0] = { n = n } }, max = n } }, 0))
+		end
+		eq(shade(0, 40), 0)
+		for _, c in ipairs({ { 1, 1 }, { 10, 1 }, { 11, 2 }, { 20, 2 }, { 21, 3 }, { 30, 3 }, { 31, 4 }, { 40, 4 }, { 55, 4 } }) do
+			eq(shade(c[1], 40), c[2], c[1] .. " of 40")
+		end
+		guild()
+		local n = AV():TopPlayers()
+		truthy(n > 0)
+		eq(V().Model(92).players, n)
+	end)
+
 	it("shows the grid and follows a click, in both modes", function()
 		guild()
 		truthy(A().Shell:OpenView("availability"))
 		local f = V().frame
-		eq(f.grid.cells[92].shade, 4); eq(f.grid.cells[92].label:GetText(), "2")
-		eq(f.grid.cells[93].shade, 2); eq(f.grid.cells[0].shade, 0)
+		eq(f.grid.cells[92].shade, 2); eq(f.grid.cells[92].label:GetText(), "2")   -- 2 of the top ranks' players
+		eq(f.grid.cells[93].shade, 1); eq(f.grid.cells[0].shade, 0)
+		near(f.grid.cells[93].back._texture[1], V().BANDS[1][2], 1e-6)
 		f.grid.cells[93]:Click()
 		eq(V().model.cell, 93)
 		contains(V().shown[1].text, "Thursday 21:00-22:00")

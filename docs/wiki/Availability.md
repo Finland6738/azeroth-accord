@@ -27,7 +27,7 @@ The count starts when the version with this view is installed: in the first week
 
 Open it with its tab or `/accord availability`.
 
-- **Guild**: one row per day (Monday first), one column per hour. Each cell holds how many members are **usually online** then (up to half of the weeks, or more), out of those who share; the darker, the more. Members are counted per account, so alts are one person.
+- **Guild**: one row per day (Monday first), one column per hour. Each cell holds how many members are **usually online** then (up to half of the weeks, or more), out of those who share. Its colour is that number as a share of the guild's players with a character in its **top five ranks** (the Guild Master and the four below): **green** up to 25%, **yellow** up to 50%, **orange** up to 75%, **red** above; the legend is beside the switch, and hovering a cell reads the share. Only members who share are counted, so the colours stay low while few run Accord. Members are counted per account, so alts are one person.
 - **Mine**: your own map, with its four levels as four shades (the lightest is "never").
 - **Click a cell** to see it under the grid: the day and hour, your own level, the count and how often.
 
