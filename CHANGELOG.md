@@ -16,6 +16,16 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Added
 
 - **Requester ranks in the guild bank** (owner, 2026-11-30): officers see, before the name in *Requests* and *Inbox*, an icon for how much the player has taken from the bank (withdrawals fulfilled in the last 90 days, all characters): *New*, *Occasional*, *Regular*, *Frequent*, *Greeder*; the figures are in its tooltip. The names are now in the class colour. **The game must be restarted** after updating (the icon atlas changed). **Not checked in the real game.**
+### Added (M18.11: stats, switched off)
+
+- **Stat priorities on the Stats page** ([SPEC-24 §7.3, §9](docs/specs/SPEC-24-builds.md)), still behind the switch `buildkit`, **off** until M18.14, so **nothing changes in the game yet**.
+  - The officers write one stat priority per class, spec and content, in the same data set as the gear sets: a note and up to 12 stats in order, each with how it compares with the next one (`>`, `≥` or `=`) and a short note ("up to 9%"). Records hold fixed stat keys only (24 keys, SPEC-10 Q119); a key a newer version adds shows as the key and is not refused.
+  - The stat names come from the game's own strings, so each player reads them in their game's language; Accord's own word when the game has none.
+  - The page shows a row per stat with its rank, name and note; stats tied by `=` share a band and a rank; between bands the relation is drawn large with its words ("more important than the next"), never by colour alone.
+  - The officers' editor: *Add stat* (a menu of the stats not used yet), *Move up*, *Move down*, *Remove*, the relation menu and the note on each row; *Save over it*, *Cancel* and *Remove* with *Confirm*. Members have no edit buttons, and a member's or a forged record is refused.
+  - Traffic measured in the simulator, first exchange of 50 clients: the typical use (27 gear sets and 27 priorities) is 18.8 B/min per client of the kit's own messages, 579 B/min on average (549 without the kit), busiest client 2134 B/min, within the first-exchange caps of SPEC-09 §7 (SPEC-10 Q39). **The worst case (81 full gear sets and 81 full priorities) still goes over them** (91 B/min, busiest client 4384 B/min): the owner decides (SPEC-10 Q115). A full priority is 794 B (limit 1024).
+- **Not checked in the real game** (M18.14): the game's global strings of the stat names (none is in the API dump).
+
 ### Added (M18.10: equipment, switched off)
 
 - **Gear sets on the Equipment page** ([SPEC-24 §7.2, §8](docs/specs/SPEC-24-builds.md)), still behind the switch `buildkit`, **off** until M18.14, so **nothing changes in the game yet**.

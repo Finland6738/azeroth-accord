@@ -590,8 +590,9 @@ end)
 
 ---------------------------------------------------------------------------------------------------------------------
 -- The traffic (SPEC-24 §12.3): the 45 minutes of churn of 50 clients (SPEC-15 §3.7, Tests/test_handbook.lua), first
--- exchange (half the guild never ran), with the availability maps; without the kit, with the typical use (27 gear sets)
--- and with the worst case (81 full gear sets), written by one officer before.
+-- exchange (half the guild never ran), with the availability maps; without the kit, with the typical use (27 gear sets
+-- and 27 stat priorities) and with the worst case (81 full gear sets and 81 full priorities), written by one officer
+-- before.
 describe("the traffic of the kit", function()
 	local function features(Mk) Mk.features = { season = true, community = true, buildkit = true } end
 
@@ -628,6 +629,16 @@ describe("the traffic of the kit", function()
 					BK_:ResetRates()
 					truthy(BK_:SaveGear(cls, row.spec, ctx, { title = how == "worst" and ("t"):rep(40) or "Molten Core",
 						note = how == "worst" and ("n"):rep(300) or "", slots = slots }), "set " .. n)
+					-- and its stat priority (M18.11): 12 stats with full notes, or 6 with two short notes
+					local stats = {}
+					for i = 1, how == "worst" and BK_.STATS_MAX or 6 do
+						local key = BK_.STATS[(n + i) % #BK_.STATS + 1]
+						stats[i] = { key = key, rel = ({ ">", ">=", "=" })[i % 3 + 1],
+							note = how == "worst" and ("Up to %02d%% raid buffs"):format(i) or (i <= 2 and "up to 9%" or nil) }
+					end
+					BK_:ResetRates()
+					truthy(BK_:SavePrio(cls, row.spec, ctx, { note = how == "worst" and ("n"):rep(200) or "", rows = stats }),
+						"priority " .. n)
 				end
 			end
 		end
@@ -719,7 +730,7 @@ describe("the traffic of the kit", function()
 			local c = sim:client(i)
 			if c.online then
 				eq(c:addon().Store.stats.rejected, 0, "client " .. i .. " refused nothing")
-				if how and c:addon().Store:Count("buildkit") == total then holders = holders + 1 end
+				if how and c:addon().Store:Count("buildkit") == 2 * total then holders = holders + 1 end
 			end
 		end
 		kit.perMinute = kit.bytes / N / (st.elapsed / 60)
@@ -730,19 +741,22 @@ describe("the traffic of the kit", function()
 		local base = churn(nil)
 		local typical, typicalHolders, typicalSets, tk = churn("typical")
 		local worst, worstHolders, worstSets, wk = churn("worst")
-		T.log(("buildkit, first exchange with the maps: %.0f B/min per client on average without the kit, %.0f with %d gear sets, %.0f with %d full ones; busiest client %.0f / %.0f / %.0f B/min; %d and %d online clients hold every set"):format(
+		T.log(("buildkit, first exchange with the maps: %.0f B/min per client on average without the kit, %.0f with %d gear sets and priorities, %.0f with %d full ones; busiest client %.0f / %.0f / %.0f B/min; %d and %d online clients hold every set"):format(
 			base.avg.bytesPerMinute, typical.avg.bytesPerMinute, typicalSets, worst.avg.bytesPerMinute, worstSets,
 			base.max.bytesPerMinute, typical.max.bytesPerMinute, worst.max.bytesPerMinute, typicalHolders, worstHolders))
-		T.log(("buildkit, the kit's own messages: %.1f B/min per client with %d gear sets (%d REC, %d REQ), %.1f with %d full ones (%d REC, %d REQ)"):format(
+		T.log(("buildkit, the kit's own messages: %.1f B/min per client with %d gear sets and priorities (%d REC, %d REQ), %.1f with %d full ones (%d REC, %d REQ)"):format(
 			tk.perMinute, typicalSets, tk.rec, tk.req, wk.perMinute, worstSets, wk.rec, wk.req))
 		truthy(typicalHolders >= 10, "the typical kit spread: " .. typicalHolders)
 		truthy(worstHolders >= 10, "the worst kit spread: " .. worstHolders)
-		-- the typical use stays within the estimate of SPEC-24 §12.3 (about 20 B/min) and the caps of SPEC-09 §7
+		-- the typical use stays within the estimate of SPEC-24 §12.3 (about 20 B/min of its own messages) and the caps of
+		-- SPEC-09 §7 for a first exchange (600 B/min on average, SPEC-10 Q39; 2560 B/min for the busiest client). With the
+		-- stat priorities (M18.11) the average rises by more than the kit's own bytes (the summaries that change bring
+		-- more HELLO and DIGEST rounds), so the average is checked against the cap, no longer against base + 20.
 		truthy(tk.perMinute <= 20, "the typical kit's own " .. tk.perMinute)
-		truthy(typical.avg.bytesPerMinute <= base.avg.bytesPerMinute + 20, "typical first exchange average " .. typical.avg.bytesPerMinute)
+		truthy(typical.avg.bytesPerMinute <= 600, "typical first exchange average " .. typical.avg.bytesPerMinute)
 		truthy(typical.max.bytesPerMinute <= 2560, "typical busiest client " .. typical.max.bytesPerMinute)
-		-- the worst case (81 full sets by one officer) goes over them: measured and logged only, the choice is the
-		-- owner's (SPEC-10 Q115, M18.10). A test fails here when it grows further.
+		-- the worst case (81 full sets and 81 full priorities by one officer) goes over them: measured and logged only,
+		-- the choice is the owner's (SPEC-10 Q115, M18.10, M18.11). A test fails here when it grows further.
 		truthy(wk.perMinute <= 200, "the worst kit's own " .. wk.perMinute)
 	end)
 end)

@@ -227,6 +227,15 @@ describe("the Builds destination follows ui-style §9 (M18.8, SPEC-24 §13)", fu
 				check(gear, theme .. "/gear editor", seen)
 				gear:Hide()
 			end
+			-- the officers' editor of a stat priority (M18.11), with a few rows
+			local stats = A().StatsEditor:Open()
+			if stats then
+				A().StatsEditor:Add("STR")
+				A().StatsEditor:Add("HIT")
+				Mock.Advance(1)
+				check(stats, theme .. "/stats editor", seen)
+				stats:Hide()
+			end
 		end
 		truthy(seen.buttons > 5 and seen.chips > 10, "the pages were walked")
 		eq(#Mock.errors, 0)

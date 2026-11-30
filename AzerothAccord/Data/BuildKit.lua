@@ -6,16 +6,21 @@
 -- (BKT-09, NET-12 `authorAny`): any officer edits any record.
 --   S:<CLS>:<SPEC>:<ctx>   a gear set, one per class, spec and content (ctx raid | pvp | level, never dungeon):
 --                          { title, note, g = { "<slot>:<item>[,<alt>[,<alt>]][:<note>]", ... } } or { del = true }
--- Records hold item IDs only (BKT-03): names, qualities, icons and tooltips come from the client when shown. The kinds
--- of M18.11 (P:) and M18.12 (G:) are refused until their steps (`owner`).
+--   P:<CLS>:<SPEC>:<ctx>   a stat priority (M18.11), one per class, spec and content:
+--                          { note, s = { "<key>[<rel>][:<note>]", ... } } or { del = true }; <rel> (">", ">=", "=") is the
+--                          relation with the next stat, missing on the last only (SPEC-24 §7.3)
+-- Records hold item IDs and stat keys only (BKT-03): names, qualities, icons and tooltips come from the client when
+-- shown, the stat names from the client's global strings (BuildKit.StatName). The guides of M18.12 (G:) are refused
+-- until their step (`owner`).
 -- "You have it" (§8.3, BKT-07) is computed here from the inventory of M13.4 and its worn part, on this computer only:
 -- it never enters a record, a summary or a message.
 -- Accord never equips, moves or uses an item (BKT-01): nothing here or in UI/Gear.lua calls the game's equip calls.
 --
 --   BuildKit.Enabled()                      the switch `buildkit` and the guild's builds
---   BuildKit.GearId(cls, spec, ctx), BuildKit.Parse(id) -> kind, cls, spec, ctx
+--   BuildKit.GearId(cls, spec, ctx), BuildKit.PrioId(cls, spec, ctx), BuildKit.Parse(id) -> kind, cls, spec, ctx
 --   BuildKit.ParseSlot(text) -> { slot, item, alts, note } | nil, BuildKit.SlotText(entry)
---   BuildKit.Owner(rec), BuildKit.Within(rec), BuildKit.ValidGear(rec)
+--   BuildKit.ParseStat(text) -> { key, rel, note } | nil, BuildKit.StatText(entry)
+--   BuildKit.Owner(rec), BuildKit.Within(rec), BuildKit.ValidGear(rec), BuildKit.ValidPrio(rec)
 --   BuildKit:CanWrite()                     true for an officer
 --   BuildKit:Gear(cls, spec, ctx)           { rec, slots = { [slot] = entry } } of a live gear set, or nil
 --   BuildKit:GearCount(filter)              live gear sets matching { cls, spec, ctx }
@@ -25,10 +30,18 @@
 --                                           "twice" (an item twice in one slot), "slotnote", "empty", "size", "changed"
 --                                           (another officer saved meanwhile: the third value is that author)
 --   BuildKit:RemoveGear(cls, spec, ctx, baseRev)    officers; the record, or nil and why ("missing")
+--   BuildKit:Prio(cls, spec, ctx)           { rec, rows = { { key, rel, note } } } of a live stat priority, or nil
+--   BuildKit:PrioRecord(cls, spec, ctx), BuildKit:PrioCount(filter)
+--   BuildKit:SavePrio(cls, spec, ctx, f, baseRev)   officers; f = { note, rows = { { key, rel, note } } } in order (the
+--                                           last row's relation is dropped); nil and why: the reasons of SaveGear and
+--                                           "stat" (a key not in BuildKit.STATS), "twice", "relation", "statnote",
+--                                           "many" (more than STATS_MAX)
+--   BuildKit:RemovePrio(cls, spec, ctx, baseRev)
+--   BuildKit.StatName(key)                  the client's name of a stat, else Accord's, else the key itself (§9.1)
 --   BuildKit.FitsSlot(item, slot)           false when the client says the item goes elsewhere, else true
 --   BuildKit:Have(item) -> { mine = "equipped" | "bags" | "bank" | "mail" | "account" | nil, on = { names }, age }
 --   BuildKit:HaveCount(gear) -> n, total    slots whose item or an alternative the connected character has
--- Switch: Core/Features.lua "buildkit" (needs "community") and the guild's builds. No local data of its own in M18.10.
+-- Switch: Core/Features.lua "buildkit" (needs "community") and the guild's builds. No local data of its own (M18.10, M18.11).
 -- Bus: BUILDKIT_CHANGED(id).
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -51,6 +64,33 @@ BK.ALTS = 2                        -- alternatives per slot
 BK.ITEM_MAX = 9999999
 BK.GEAR_BYTES = 2048               -- the limit of a gear set (SPEC-24 §7.2, measured in Tests/test_buildkit.lua)
 BK.WRITES_PER_HOUR = 30            -- revisions of one author (BKT-14), as the handbook
+BK.PRIO_NOTE_MAX = 200             -- the note of a stat priority (SPEC-24 §7.3)
+BK.PRIO_LINES_MAX = 4
+BK.STATS_MAX = 12                  -- stats in one priority
+BK.STAT_NOTE_MAX = 20              -- the short note of a row ("up to 9%", "cap 315")
+BK.STAT_KEY_MAX = 12               -- a key a newer client may add: up to 12 capitals or digits
+BK.PRIO_BYTES = 1024               -- the limit of a stat priority (SPEC-24 §7.3, measured in Tests/test_buildkit.lua)
+-- The relation of a stat with the next one: more important, a little more important, as important (SPEC-24 §7.3).
+BK.RELATIONS = { ">", ">=", "=" }
+-- The fixed keys of the stats (SPEC-24 §9.1, SPEC-10 Q119), in the order of the menu of the editor.
+BK.STATS = { "STR", "AGI", "STA", "INT", "SPI", "AP", "RAP", "CRIT", "HIT", "HASTE", "WSKILL", "DPS", "SP", "HEAL",
+	"SCRIT", "SHIT", "MP5", "ARMOR", "DEF", "DODGE", "PARRY", "BLOCK", "BLOCKV", "RES" }
+-- The game's global strings that name each stat, the first the client has wins (read at run time, BKT-02) [verify]:
+-- none is in the API dump, which lists functions only. Accord's own word (BK_STAT_<key>) when none is there.
+BK.STAT_GLOBALS = {
+	STR = { "SPELL_STAT1_NAME", "ITEM_MOD_STRENGTH_SHORT" }, AGI = { "SPELL_STAT2_NAME", "ITEM_MOD_AGILITY_SHORT" },
+	STA = { "SPELL_STAT3_NAME", "ITEM_MOD_STAMINA_SHORT" }, INT = { "SPELL_STAT4_NAME", "ITEM_MOD_INTELLECT_SHORT" },
+	SPI = { "SPELL_STAT5_NAME", "ITEM_MOD_SPIRIT_SHORT" }, AP = { "ITEM_MOD_ATTACK_POWER_SHORT", "ATTACK_POWER" },
+	RAP = { "ITEM_MOD_RANGED_ATTACK_POWER_SHORT", "RANGED_ATTACK_POWER" },
+	CRIT = { "ITEM_MOD_CRIT_RATING_SHORT", "STAT_CRITICAL_STRIKE" }, HIT = { "ITEM_MOD_HIT_RATING_SHORT" },
+	HASTE = { "ITEM_MOD_HASTE_RATING_SHORT", "STAT_HASTE" }, WSKILL = { "WEAPON_SKILL" },
+	DPS = { "ITEM_MOD_DAMAGE_PER_SECOND_SHORT" }, SP = { "ITEM_MOD_SPELL_DAMAGE_DONE_SHORT", "ITEM_MOD_SPELL_POWER_SHORT" },
+	HEAL = { "ITEM_MOD_SPELL_HEALING_DONE_SHORT" }, SCRIT = { "ITEM_MOD_CRIT_SPELL_RATING_SHORT" },
+	SHIT = { "ITEM_MOD_HIT_SPELL_RATING_SHORT" }, MP5 = { "ITEM_MOD_MANA_REGENERATION_SHORT" }, ARMOR = { "ARMOR" },
+	DEF = { "DEFENSE", "ITEM_MOD_DEFENSE_SKILL_RATING_SHORT" }, DODGE = { "STAT_DODGE", "DODGE" },
+	PARRY = { "STAT_PARRY", "PARRY" }, BLOCK = { "STAT_BLOCK", "BLOCK" }, BLOCKV = { "ITEM_MOD_BLOCK_VALUE_SHORT" },
+	RES = { "RESISTANCE_LABEL" },
+}
 -- The game's equipment slots a gear set may fill (never 4 shirt nor 19 tabard), in the order of the character window:
 -- the left column, the right column, then the weapons (SPEC-24 §8.1).
 BK.SLOTS = { 1, 2, 3, 15, 5, 9, 10, 6, 7, 8, 11, 12, 13, 14, 16, 17, 18 }
@@ -70,10 +110,13 @@ BK.EQUIP_LOC = { INVTYPE_HEAD = { 1 }, INVTYPE_NECK = { 2 }, INVTYPE_SHOULDER = 
 	INVTYPE_SHIELD = { 17 }, INVTYPE_HOLDABLE = { 17 }, INVTYPE_RANGED = { 18 }, INVTYPE_RANGEDRIGHT = { 18 },
 	INVTYPE_THROWN = { 18 }, INVTYPE_RELIC = { 18 } }
 
-local SLOT, CONTEXT = {}, {}
+local SLOT, CONTEXT, STAT, RELATION = {}, {}, {}, {}
 for _, s in ipairs(BK.SLOTS) do SLOT[s] = true end
+for _, k in ipairs(BK.STATS) do STAT[k] = true end
+for _, r in ipairs(BK.RELATIONS) do RELATION[r] = true end
 for _, c in ipairs(BK.CONTEXTS) do CONTEXT[c] = true end
 local GEAR_FIELDS = { id = true, author = true, rev = true, time = true, title = true, note = true, g = true, del = true }
+local PRIO_FIELDS = { id = true, author = true, rev = true, time = true, note = true, s = true, del = true }
 
 local function store() return ns.Store end
 local function compat() return ns.Compat end
@@ -99,12 +142,15 @@ local function specOf(cls, spec)
 end
 
 function BK.GearId(cls, spec, ctx) return "S:" .. tostring(cls) .. ":" .. tostring(spec) .. ":" .. tostring(ctx) end
+function BK.PrioId(cls, spec, ctx) return "P:" .. tostring(cls) .. ":" .. tostring(spec) .. ":" .. tostring(ctx) end
 
--- The kind ("gear"), class, spec and content of an id, or nil.
+local KINDS = { S = "gear", P = "prio" }
+
+-- The kind ("gear", "prio"), class, spec and content of an id, or nil.
 function BK.Parse(id)
 	if type(id) ~= "string" then return nil end
-	local cls, spec, ctx = id:match("^S:([%u_]+):([%u_]+):(%l+)$")   -- BEAST_MASTERY has an underscore
-	if cls and ns.Specs.Known(cls) and specOf(cls, spec) and CONTEXT[ctx] then return "gear", cls, spec, ctx end
+	local k, cls, spec, ctx = id:match("^(%u):([%u_]+):([%u_]+):(%l+)$")   -- BEAST_MASTERY has an underscore
+	if KINDS[k] and ns.Specs.Known(cls) and specOf(cls, spec) and CONTEXT[ctx] then return KINDS[k], cls, spec, ctx end
 	return nil
 end
 
@@ -153,6 +199,28 @@ function BK.SlotText(e)
 	return text
 end
 
+-- One row of a stat priority: "<key>[<rel>][:<note>]" -> { key, rel, note } (rel "" when none), or nil. A key this
+-- client does not know is read as it is (a newer client may add one, SPEC-24 §9.1).
+function BK.ParseStat(text)
+	if type(text) ~= "string" then return nil end
+	local key, rest = text:match("^(%u[%u%d]*)(.*)$")
+	if not key or #key > BK.STAT_KEY_MAX then return nil end
+	local rel = rest:match("^>=") or rest:match("^[>=]") or ""
+	rest = rest:sub(#rel + 1)
+	local note = ""
+	if rest ~= "" then
+		note = rest:match("^:(.+)$")
+		if not (note and cleanLine(note, BK.STAT_NOTE_MAX)) then return nil end
+	end
+	return { key = key, rel = rel, note = note }
+end
+
+function BK.StatText(e)
+	local text = e.key .. (e.rel or "")
+	if e.note and e.note ~= "" then text = text .. ":" .. e.note end
+	return text
+end
+
 local function lines(text)
 	local n = 1
 	for _ in text:gmatch("\n") do n = n + 1 end
@@ -187,10 +255,37 @@ function BK.ValidGear(rec)
 	return ns.Config.EstimateSize(rec) <= BK.GEAR_BYTES
 end
 
--- BKT-10: the shape of each kind; the kinds of the next steps are refused until then.
+function BK.ValidPrio(rec)
+	if type(rec) ~= "table" or BK.Parse(rec.id) ~= "prio" then return false end
+	for k in pairs(rec) do if not PRIO_FIELDS[k] then return false end end
+	if rec.del ~= nil then
+		return rec.del == true and rec.note == nil and rec.s == nil
+	end
+	local note = rec.note
+	if not (type(note) == "string" and #note <= BK.PRIO_NOTE_MAX and note == ns.News.CleanBody(note)
+		and lines(note) <= BK.PRIO_LINES_MAX) then
+		return false
+	end
+	if type(rec.s) ~= "table" or #rec.s < 1 or #rec.s > BK.STATS_MAX then return false end
+	local n, used = 0, {}
+	for _ in pairs(rec.s) do n = n + 1 end
+	if n ~= #rec.s then return false end
+	for i, text in ipairs(rec.s) do
+		local e = BK.ParseStat(text)
+		if not e or used[e.key] then return false end
+		-- a relation with the next stat on every row but the last, and none on the last
+		if (i < #rec.s) ~= (e.rel ~= "") then return false end
+		used[e.key] = true
+	end
+	return ns.Config.EstimateSize(rec) <= BK.PRIO_BYTES
+end
+
+-- BKT-10: the shape of each kind; the guides of M18.12 are refused until then.
 function BK.Owner(rec)
 	if type(rec) ~= "table" then return false end
-	if BK.Parse(rec.id) == "gear" then return BK.ValidGear(rec) end
+	local kind = BK.Parse(rec.id)
+	if kind == "gear" then return BK.ValidGear(rec) end
+	if kind == "prio" then return BK.ValidPrio(rec) end
 	return false
 end
 
@@ -245,20 +340,55 @@ function BK:GearRecord(cls, spec, ctx)
 	return held(BK.GearId(cls, spec, ctx))
 end
 
--- The live gear sets that match `filter` ({ cls, spec, ctx }, each optional).
-function BK:GearCount(filter)
+local function count(want, filter)
 	filter = type(filter) == "table" and filter or {}
 	local n = 0
 	if not BK.Enabled() then return 0 end
 	for id, rec in pairs(store():Records(BK.SET)) do
 		local kind, cls, spec, ctx = BK.Parse(id)
-		if kind == "gear" and not rec.del and BK.Owner(rec) and (filter.cls == nil or filter.cls == cls)
+		if kind == want and not rec.del and BK.Owner(rec) and (filter.cls == nil or filter.cls == cls)
 			and (filter.spec == nil or filter.spec == spec) and (filter.ctx == nil or filter.ctx == ctx) then
 			n = n + 1
 		end
 	end
 	return n
 end
+
+-- The live gear sets that match `filter` ({ cls, spec, ctx }, each optional).
+function BK:GearCount(filter) return count("gear", filter) end
+
+-- The live stat priority of a class, spec and content: { rec, rows = { { key, rel, note } } } in order, or nil.
+function BK:Prio(cls, spec, ctx)
+	if not BK.Enabled() then return nil end
+	local rec = held(BK.PrioId(cls, spec, ctx))
+	if not rec or rec.del then return nil end
+	local rows = {}
+	for i, text in ipairs(rec.s) do rows[i] = BK.ParseStat(text) end
+	return { rec = rec, rows = rows }
+end
+
+-- The record held for a stat priority, removed or not (the editor's base revision).
+function BK:PrioRecord(cls, spec, ctx)
+	if not BK.Enabled() then return nil end
+	return held(BK.PrioId(cls, spec, ctx))
+end
+
+-- The live stat priorities that match `filter` ({ cls, spec, ctx }, each optional).
+function BK:PrioCount(filter) return count("prio", filter) end
+
+-- The name of a stat: the client's global string (in the client's language), else Accord's word, else the key itself
+-- (a key a newer client added, SPEC-24 §9.1).
+function BK.StatName(key)
+	for _, g in ipairs(BK.STAT_GLOBALS[key] or {}) do
+		local v = _G[g]
+		-- a plain name only: never a format string of the game ("%d Armor") nor a coloured one
+		if type(v) == "string" and v ~= "" and #v <= 40 and not v:find("[%%|]") then return v end
+	end
+	if STAT[key] then return ns.L["BK_STAT_" .. key] end
+	return tostring(key)
+end
+
+function BK.KnownStat(key) return STAT[key] == true end
 
 -- The name of a slot: the game's global string, else Accord's.
 function BK.SlotName(slot)
@@ -302,11 +432,11 @@ local function put(id, f)
 	return rec, why
 end
 
-local function choice(cls, spec, ctx)
+local function choice(cls, spec, ctx, idOf)
 	if not ns.Specs.Known(cls) then return nil, "class" end
 	if not specOf(cls, spec) then return nil, "spec" end
 	if not CONTEXT[ctx] then return nil, "context" end
-	return BK.GearId(cls, spec, ctx)
+	return (idOf or BK.GearId)(cls, spec, ctx)
 end
 
 -- The fields of a gear set as an officer typed them, cleaned; nil and why.
@@ -373,6 +503,58 @@ function BK:RemoveGear(cls, spec, ctx, baseRev)
 	return put(id, { del = true })
 end
 
+-- The fields of a stat priority as an officer wrote them, cleaned; nil and why.
+local function prioFields(f)
+	f = type(f) == "table" and f or {}
+	local note = ns.News.CleanBody(f.note or "")
+	if #note > BK.PRIO_NOTE_MAX then return nil, "note" end
+	if lines(note) > BK.PRIO_LINES_MAX then return nil, "lines" end
+	local rows = type(f.rows) == "table" and f.rows or {}
+	if #rows == 0 then return nil, "empty" end
+	if #rows > BK.STATS_MAX then return nil, "many" end
+	local s, used = {}, {}
+	for i, r in ipairs(rows) do
+		local key = type(r) == "table" and r.key or nil
+		if not STAT[key] then return nil, "stat" end
+		if used[key] then return nil, "twice" end
+		used[key] = true
+		local rel = ""
+		if i < #rows then
+			rel = r.rel
+			if not RELATION[rel] then return nil, "relation" end
+		end
+		local statNote = ns.News.CleanLine(r.note or "")
+		if #statNote > BK.STAT_NOTE_MAX then return nil, "statnote" end
+		s[i] = BK.StatText({ key = key, rel = rel, note = statNote })
+	end
+	return { note = note, s = s }
+end
+
+function BK:SavePrio(cls, spec, ctx, f, baseRev)
+	local ok, why = mayWrite()
+	if not ok then return nil, why end
+	local id, bad = choice(cls, spec, ctx, BK.PrioId)
+	if not id then return nil, bad end
+	local fields, badField = prioFields(f)
+	if not fields then return nil, badField end
+	local rec = store():Get(BK.SET, id)
+	if rec and baseRev ~= false and rec.rev ~= baseRev then return nil, "changed", rec.author end
+	local out, whyPut = put(id, fields)
+	if not out then return nil, whyPut == "owner" and "size" or whyPut end
+	return out
+end
+
+function BK:RemovePrio(cls, spec, ctx, baseRev)
+	local ok, why = mayWrite()
+	if not ok then return nil, why end
+	local id, bad = choice(cls, spec, ctx, BK.PrioId)
+	if not id then return nil, bad end
+	local rec = held(id)
+	if not rec or rec.del then return nil, "missing" end
+	if baseRev ~= nil and baseRev ~= false and rec.rev ~= baseRev then return nil, "changed", rec.author end
+	return put(id, { del = true })
+end
+
 ---------------------------------------------------------------------------------------------------------------------
 -- "You have it" (SPEC-24 §8.3, BKT-07): on this computer only
 ---------------------------------------------------------------------------------------------------------------------
@@ -430,15 +612,19 @@ end
 -- Diagnostics: counts only, never a name, a title or an item (SPEC-09 §6)
 ---------------------------------------------------------------------------------------------------------------------
 function BK:DebugLines()
-	local live, removed = 0, 0
-	for _, rec in pairs(store():Records(BK.SET)) do
-		if type(rec) == "table" and rec.del then removed = removed + 1 else live = live + 1 end
+	local live, removed = { gear = 0, prio = 0 }, { gear = 0, prio = 0 }
+	for id, rec in pairs(store():Records(BK.SET)) do
+		local kind = BK.Parse(id)
+		if kind and type(rec) == "table" then
+			if rec.del then removed[kind] = removed[kind] + 1 else live[kind] = live[kind] + 1 end
+		end
 	end
 	local reasons = {}
 	for why, n in pairs(store().stats.bySet[BK.SET] or {}) do reasons[#reasons + 1] = why .. " " .. n end
 	sort(reasons)
-	return { ("Builds kit: %s; gear sets %d live, %d removed; refused: %s; items checked for \"you have it\": %d"):format(
-		BK.Enabled() and "on" or "off", live, removed, #reasons > 0 and concat(reasons, ", ") or "none", checked) }
+	return { ("Builds kit: %s; gear sets %d live, %d removed; stat priorities %d live, %d removed; refused: %s; items checked for \"you have it\": %d"):format(
+		BK.Enabled() and "on" or "off", live.gear, removed.gear, live.prio, removed.prio,
+		#reasons > 0 and concat(reasons, ", ") or "none", checked) }
 end
 
 if ns.addon then

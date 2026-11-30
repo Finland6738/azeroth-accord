@@ -208,6 +208,7 @@ UI\BuildsShell.lua
 UI\TalentEditor.lua
 UI\TalentsPage.lua
 UI\Gear.lua
+UI\Stats.lua
 UI\LootPage.lua
 UI\SettingsModel.lua
 UI\Settings.lua

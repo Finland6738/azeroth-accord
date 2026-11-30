@@ -118,7 +118,7 @@ It grows out of the guild builds of M15.6–M15.7 ([SPEC-19 §8](../specs/SPEC-1
   - on each row a short limit or note ("up to 9%");
   - the **Stats** page, and the officers' editor (move up, move down, add, remove).
 - Done when:
-  - [ ] A priority written by an officer shows in the same order with the same relations on another client, with the stat names in that client's language.
+  - [x] A priority written by an officer shows in the same order with the same relations on another client, with the stat names in that client's language. (`Tests/test_stats.lua`, `Tests/test_buildkit.lua`; a full priority is 794 B of 1024; typical use (27 sets and 27 priorities): 18.8 B/min of kit messages, average 579 B/min, busiest 2134 B/min, within the first-exchange caps; the worst case of 81 full sets and 81 full priorities stays over them (91 B/min, busiest 4384 B/min), SPEC-10 Q115; the game's stat strings are not in the API dump and not checked in the real game, M18.14)
 
 ## M18.12 — Guides
 - Branch: `step/m18-12-guides`

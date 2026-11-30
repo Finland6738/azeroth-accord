@@ -89,7 +89,7 @@
 -- of the Builds destination, one set behind the switch `buildkit` and the guild's builds, written and passed on only by
 -- officers (NET-12, `authorAny`), at most BuildKit.WRITES_PER_HOUR revisions of an author an hour (`rate`), with a summary
 -- of its own (`summary = "buildkit"`) whose records are asked for and answered on GUILD, never pushed (Net/Sync.lua).
--- A removed gear set stays a `del` record for ever (`keepDeleted`). Data/BuildKit.lua.
+-- A removed gear set or stat priority stays a `del` record for ever (`keepDeleted`). Data/BuildKit.lua.
 --
 -- Retention (SPEC-01 §4, SPEC-03): co-play 90 days, bank snapshots 90 days, bank logs 365 days, closed bank requests and deletions 60 days.
 -- The observed roster timeline has no age limit (SPEC-12 TL-07, the owner's answer to SPEC-10 Q14): only its size limits.
@@ -629,12 +629,13 @@ Store.SETS = {
 		rate = function(rec) return ns.Builds ~= nil and ns.Builds.Within(rec) end,                      -- BLD-04
 		expires = function(rec, t) return ns.Builds ~= nil and ns.Builds.Expired(rec, t) end,          -- 30 days removed
 	},
-	buildkit = {   -- the Builds destination (Data/BuildKit.lua, M18.10, SPEC-24 §7): "S:<CLS>:<SPEC>:<ctx>" a gear set
+	buildkit = {   -- the Builds destination (Data/BuildKit.lua, M18.10, SPEC-24 §7): "S:<CLS>:<SPEC>:<ctx>" a gear set,
+	               -- "P:<CLS>:<SPEC>:<ctx>" a stat priority (M18.11)
 		feature = "buildkit",                      -- Core/Features.lua: with the switch off, neither written, accepted nor sent
 		active = function() return ns.Builds ~= nil and ns.Builds.Enabled() end,   -- the guild's switch of the builds
 		maxBytes = 4096,                           -- the largest kind (a guide, M18.12); BuildKit.Owner checks each kind's
 		summary = "buildkit",                      -- a summary kind of its own, asked for, never pushed (SPEC-24 §12.2)
-		keepDeleted = true,                        -- a removed gear set stays a `del` record: it does not come back (BKT-12)
+		keepDeleted = true,                        -- a removed set or priority stays a `del` record: it does not come back (BKT-12)
 		aloneOver = 1024,                          -- a record bigger than this travels alone in its REC (§7.6)
 		bulk = true,                               -- its REC go as BULK
 		authority = function() return true end,    -- written and passed on only by officers (NET-12, BKT-09)
