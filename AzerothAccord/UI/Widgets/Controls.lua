@@ -10,26 +10,34 @@ local max, min, floor = math.max, math.min, math.floor
 
 -- --- Switch -----------------------------------------------------------------------------------------------------------
 
--- The switch of Material 3 (docs/specs/ui-style.md §9.6): a track of 52 x 32 with the full shape. Off: the track is
--- raised with an outline of 2 points (border-strong) and the handle (text-2) is 16 across; on: the track is accent and
--- the handle (on-accent) 24. The handle's centre slides from 16 to 36 points in 200 ms; a state layer of 40 around it
--- shows the mouse. Disabled: the handle at 38 %, the track and outline at 12 % of text-1. opts: on (bool), onChange(on)
+-- The switch (docs/specs/ui-style.md §9.6; made smaller on 2026-11-30, owner): a track of 40 x 20 with the full shape in
+-- a click area of 40 x 32. The track is the `pill` texture drawn whole, never 9-sliced, so its ends stay round at every
+-- scale. Off: a raised track inside an outline of 2 points and a handle (text-2) of 12; on: the track is accent and the
+-- handle (on-accent) 14. The handle's centre slides from 10 to 30 points in 200 ms; a state layer of 28 around it shows
+-- the mouse. Disabled: the handle at 38 %, the track at 12 % of text-1, no outline. opts: on (bool), onChange(on)
 -- after a click or :SetOn(v) without `silent`. :IsOn(), :SetOn(v, silent), :SetEnabled(bool).
-local SWITCH = { off = { size = 16, centre = 16 }, on = { size = 24, centre = 36 } }
+local SWITCH = { width = 40, height = 20, ring = 2, off = { size = 12, centre = 10 }, on = { size = 14, centre = 30 } }
 function Widgets.Switch(parent, opts)
 	opts = opts or {}
 	local b = CreateFrame("CheckButton", nil, parent)
-	b:SetSize(52, 32)
-	b.track = Theme.Slice(b, "rr_fill_16", "raised", "BACKGROUND")
-	b.track:SetAllPoints(b)
-	b.ring = Theme.Slice(b, "rr_ring2_16", "outline", "BORDER")
-	b.ring:SetAllPoints(b)
+	b:SetSize(SWITCH.width, Widgets.HEIGHT.small)
+	local function pill(layer)
+		local t = b:CreateTexture(nil, layer)
+		t:SetTexture(Assets.textures.pill.path)
+		t:SetSize(SWITCH.width, SWITCH.height)
+		t:SetPoint("CENTER", b, "CENTER", 0, 0)
+		return Theme.Crisp(t)
+	end
+	b.ring = pill("BACKGROUND")   -- the outline of the switch that is off: what the smaller track leaves around itself
+	Theme.Tint(b.ring, "outline")
+	b.track = pill("BORDER")
+	Theme.Tint(b.track, "raised")
 	b.thumb = b:CreateTexture(nil, "ARTWORK", nil, 1)
 	b.thumb:SetTexture(Assets.textures.circle.path)
 	Theme.Tint(b.thumb, "text-2")
 	b.over = Widgets.StateLayer(b, "text-1", { shape = "circle", layer = "ARTWORK" })
 	b.over:ClearAllPoints()
-	b.over:SetSize(40, 40)
+	b.over:SetSize(28, 28)
 	b.over:SetPoint("CENTER", b.thumb, "CENTER", 0, 0)
 	Widgets.TrackState(b, b.over)
 	b.on = false
@@ -42,14 +50,15 @@ function Widgets.Switch(parent, opts)
 	end
 	local function paint()
 		local off = not b:IsEnabled()
+		local outlined = not b.on and not off
+		local inset = outlined and 2 * SWITCH.ring or 0
+		b.track:SetSize(SWITCH.width - inset, SWITCH.height - inset)
 		if off then
 			Theme.Tint(b.track, "text-1", Theme.STATE.disabledContainer)
-			Theme.Tint(b.ring, "text-1", Theme.STATE.disabledContainer)
 		else
 			Theme.Tint(b.track, b.on and "accent" or "raised")
-			Theme.Tint(b.ring, "outline")
 		end
-		b.ring:SetShown(not b.on)
+		b.ring:SetShown(outlined)
 		Theme.Tint(b.thumb, b.on and "on-accent" or "text-2")
 		b.thumb:SetAlpha(off and Theme.STATE.disabledContent or 1)
 		Widgets.SetStateColor(b.over, b.on and "accent" or "text-1")

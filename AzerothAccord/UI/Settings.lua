@@ -2,8 +2,8 @@
 -- animations, font), the contacts the player shares with the guild (M2.5, SPEC-05 CON-01, CON-02), the main character,
 -- the declared absence (M8.3, SPEC-12 §3.4), the notices, the Roster columns, the sizes of the saved data with "Clear guild data", and the personal backup (M7.5,
 -- SPEC-11 §4.3: Export and Import open UI/BackupBox.lua). Lua 5.1.
--- UI/SettingsModel.lua holds the options and the actions; this file only draws them, as a column of Widgets.Cards on a page that
--- scrolls. One builder, Settings.Build(parent), serves both places: the Settings view of the panel (a view of the Shell)
+-- UI/SettingsModel.lua holds the options and the actions; this file only draws them, as Widgets.Cards in one to three
+-- columns that fill the width of a page that scrolls (View.Grid, ui-style §9.13). One builder, Settings.Build(parent), serves both places: the Settings view of the panel (a view of the Shell)
 -- and the canvas panel in the game's Settings window (registered at login when the client has
 -- Settings.RegisterCanvasLayoutCategory), so they always show the same.
 --
@@ -18,6 +18,8 @@
 --   View.AddPage(id, def)         another page beside "Settings" (M6.15: Info): def = { label, order, build(frame, f) },
 --                                 added while the files load, before any page is built; the selector (Widgets.Segmented)
 --                                 appears once there are two pages
+--   View.Grid(page, cards, width, most), View.PageWidth(scroll), View.ScrollPage(holder)   the parts the pages of
+--                                 Settings lay their cards out with (UI/SharePanel.lua, UI/CommunitySettings.lua, UI/About.lua)
 --   View.frame                    the frame of the Settings view of the panel (nil until it is shown once)
 --   View.RegisterPanel()          adds the panel to the game's Settings window (once); false when the client has none
 local ADDON_NAME, ns = ...
@@ -29,9 +31,11 @@ ns.modules.SettingsView = View
 local L, Widgets, Theme = ns.L, ns.Widgets, ns.Theme
 local ipairs, type, pairs, max, min, floor, ceil = ipairs, type, pairs, math.max, math.min, math.floor, math.ceil
 
-View.PAGE_WIDTH = 520
+View.PAGE_WIDTH = 520           -- the width of a page that does not have one yet
+View.MIN_COLUMN = 420           -- no column of cards is narrower, as long as there are two or more
+View.MAX_COLUMNS = 3
 View.CARD_PAD = 24              -- inside a card
-View.CARD_GAP = 16              -- between cards
+View.CARD_GAP = 16              -- between cards, in both directions
 View.PAGER_HEIGHT = 44          -- the page selector, when there is one
 View.WHEEL_STEP = 40
 View.CONFIRM_SECONDS = 8        -- how long "Click again to clear" waits
@@ -49,12 +53,19 @@ local INNER = View.PAGE_WIDTH - 2 * View.CARD_PAD   -- the width of a card's con
 
 -- A card whose items stack from the top: card:Add(region, gap, x) places the region `gap` points under the previous one;
 -- card:Layout() places them (hidden ones take no room) and sets the card's height from what it holds.
+-- card:SetCardWidth(w) widens it: every item with a `fitWidth(region, width)` follows.
 local function stackCard(page)
 	local c = Widgets.Card(page, { width = View.PAGE_WIDTH, height = 100 })
 	c.items = {}
 	function c:Add(region, gap, x)
 		self.items[#self.items + 1] = { region = region, gap = gap or 8, x = x or 0 }
 		return region
+	end
+	function c:SetCardWidth(w)
+		self:SetWidth(w)
+		for _, it in ipairs(self.items) do
+			if it.region.fitWidth then it.region.fitWidth(it.region, w - 2 * View.CARD_PAD - it.x) end
+		end
 	end
 	function c:Layout()
 		local y, first = View.CARD_PAD - 4, true
@@ -76,11 +87,31 @@ local function stackCard(page)
 	return c
 end
 
-local function text(parent, font, token, width)
+local function setWidth(region, width) region:SetWidth(width) end
+
+local function text(parent, font, token)
 	local fs = Widgets.Text(parent, font or "Body", token or "text-1", "LEFT")
-	fs:SetWidth(width or INNER)
+	fs:SetWidth(INNER)
 	fs:SetWordWrap(true)
+	fs.fitWidth = setWidth
 	return fs
+end
+
+-- A line of controls that wraps onto a new line when the card is narrow; it hides with its last shown control.
+local function controlRow(card, ...)
+	local row = CreateFrame("Frame", nil, card)
+	row:SetSize(INNER, Widgets.HEIGHT.button)
+	row.controls = { ... }
+	for _, c in ipairs(row.controls) do c:SetParent(row) end
+	function row.fitWidth(self, width)
+		self:SetWidth(width)
+		local shown = {}
+		for _, c in ipairs(self.controls) do if c:IsShown() then shown[#shown + 1] = c end end
+		self:SetHeight(max(1, Widgets.Flow(self, shown, width, Widgets.HEIGHT.button)))
+		self:SetShown(#shown > 0)
+	end
+	row.fitWidth(row, INNER)
+	return row
 end
 
 -- The title of a card, with its picture before it (usability pass, 2026-11-30).
@@ -108,6 +139,7 @@ local function switchRow(parent, label, tip, onChange)
 	row.label:SetText(label)
 	if tip then Widgets.Tooltip.Attach(row, tip, "RIGHT") end
 	row:SetScript("OnClick", function(self) self.switch:Click() end)
+	row.fitWidth = setWidth
 	function row:GetChecked() return self.switch:IsOn() end
 	function row:SetChecked(v) self.switch:SetOn(v, true) end
 	return row
@@ -123,6 +155,25 @@ local function segmentRow(parent, label, items, onSelect)
 	row.label:SetPoint("LEFT", row, "LEFT", 0, 0)
 	row.label:SetPoint("RIGHT", row.seg, "LEFT", -12, 0)
 	row.label:SetText(label)
+	-- in a card too narrow for both, the segments go under the label
+	function row.fitWidth(self, width)
+		self:SetWidth(width)
+		-- the width of the whole word: the anchored label may be cut
+		local measure = self.label.GetUnboundedStringWidth or self.label.GetStringWidth
+		local stacked = (measure(self.label) or 0) + 12 + (self.seg:GetWidth() or 0) > width
+		self.stacked = stacked
+		self.label:ClearAllPoints()
+		self.seg:ClearAllPoints()
+		if stacked then
+			self.label:SetPoint("TOPLEFT", self, "TOPLEFT", 0, 0)
+			self.seg:SetPoint("BOTTOMLEFT", self, "BOTTOMLEFT", 0, 0)
+		else
+			self.seg:SetPoint("RIGHT", self, "RIGHT", 0, 0)
+			self.label:SetPoint("LEFT", self, "LEFT", 0, 0)
+			self.label:SetPoint("RIGHT", self.seg, "LEFT", -12, 0)
+		end
+		self:SetHeight(stacked and 54 or 32)
+	end
 	return row
 end
 
@@ -136,6 +187,7 @@ local function hourRow(parent, label, onSelect)
 	row.label:SetPoint("LEFT", row, "LEFT", 0, 0)
 	row.label:SetPoint("RIGHT", row.select, "LEFT", -12, 0)
 	row.label:SetText(label)
+	row.fitWidth = setWidth
 	return row
 end
 
@@ -258,8 +310,8 @@ local function refreshColumns(f)
 		shown[i] = chip
 	end
 	for i = #choices + 1, #f.columnChecks do f.columnChecks[i]:Hide() end
-	-- the chips flow in the card: a chosen one is wider by its check
-	f.columnsBox:SetHeight(max(1, Widgets.Flow(f.columnsBox, shown, INNER)))
+	-- the chips flow in the card (its fitWidth): a chosen one is wider by its check
+	f.columnsShown = shown
 	f.columnsBox:SetShown(#choices > 0)
 	f.columnsReset:SetShown(#choices > 0)
 	f.columnsNone:SetShown(#choices == 0)
@@ -321,19 +373,78 @@ local function refreshBackup(f)
 	f.backupNote:SetShown((f.backupNote:GetText() or "") ~= "")
 end
 
--- The cards take the height of what they show now, one under the other; the page is as tall as the column.
-local function layout(f)
-	local y = 0
-	for _, card in ipairs(f.cards) do
-		card:Layout()
-		card:ClearAllPoints()
-		card:SetPoint("TOPLEFT", f.page, "TOPLEFT", 0, -y)
-		y = y + card:GetHeight() + View.CARD_GAP
+-- How many columns of cards fit in `width` (at most `most`, View.MAX_COLUMNS), and how wide each one is.
+function View.Columns(width, most)
+	local n = max(1, min(most or View.MAX_COLUMNS, floor((width + View.CARD_GAP) / (View.MIN_COLUMN + View.CARD_GAP))))
+	return n, floor((width - View.CARD_GAP * (n - 1)) / n)
+end
+
+-- The shown cards in their order, each one in the column that is shortest so far (the leftmost of equals), from `top`
+-- points under the top of `page`. Every card is as wide as a column and as tall as what it shows now; card.top is where
+-- it starts. Returns the height of the page down to the end of the longest column.
+function View.Grid(page, cards, width, most, top)
+	top = top or 0
+	local n, w = View.Columns(width, most)
+	local ends = {}
+	for i = 1, n do ends[i] = top end
+	page:SetWidth(width)
+	for _, card in ipairs(cards) do
+		if card:IsShown() then
+			card:SetCardWidth(w)
+			local h = card:Layout()
+			local col = 1
+			for i = 2, n do if ends[i] < ends[col] then col = i end end
+			card.top = ends[col]
+			card:ClearAllPoints()
+			card:SetPoint("TOPLEFT", page, "TOPLEFT", (col - 1) * (w + View.CARD_GAP), -card.top)
+			ends[col] = card.top + h + View.CARD_GAP
+		end
 	end
-	f.pageHeight = max(1, y - View.CARD_GAP + 8)
-	f.page:SetHeight(f.pageHeight)
-	local range = max(0, f.pageHeight - (f.scroll:GetHeight() or 0))
-	if (f.scroll:GetVerticalScroll() or 0) > range then f.scroll:SetVerticalScroll(range) end
+	local height = top
+	for i = 1, n do height = max(height, ends[i] - View.CARD_GAP) end
+	return height
+end
+
+-- The width the cards of a page have: the scroll's, once the client has given it one.
+function View.PageWidth(scroll)
+	local w = scroll:GetWidth() or 0
+	return w > 0 and w or View.PAGE_WIDTH
+end
+
+-- A page that scrolls with the wheel and fills `holder`: returns the scroll and the page. state[key] is the height of
+-- the page; onWidth() runs when the page changes size, to lay the cards out again.
+function View.ScrollPage(holder, state, key, onWidth)
+	local scroll = CreateFrame("ScrollFrame", nil, holder)
+	scroll:SetAllPoints(holder)
+	local page = CreateFrame("Frame", nil, scroll)
+	page:SetSize(View.PAGE_WIDTH, 100)
+	scroll:SetScrollChild(page)
+	scroll:EnableMouseWheel(true)
+	scroll:SetScript("OnMouseWheel", function(self, delta)
+		local range = max(0, (state[key] or 0) - (self:GetHeight() or 0))
+		local v = (self:GetVerticalScroll() or 0) - delta * View.WHEEL_STEP
+		self:SetVerticalScroll(min(range, max(0, v)))
+	end)
+	scroll:SetScript("OnSizeChanged", function() onWidth() end)
+	return scroll, page
+end
+
+-- Sets the height of a page and keeps the scroll inside it.
+function View.SetPageHeight(scroll, page, height)
+	page:SetHeight(max(1, height))
+	local range = max(0, height - (scroll:GetHeight() or 0))
+	if (scroll:GetVerticalScroll() or 0) > range then scroll:SetVerticalScroll(range) end
+end
+
+local function layout(f)
+	f.pageHeight = max(1, View.Grid(f.page, f.cards, View.PageWidth(f.scroll)) + 8)
+	View.SetPageHeight(f.scroll, f.page, f.pageHeight)
+end
+
+-- Scrolls the page of frame `f` to `card` (laid out by refresh).
+local function scrollTo(f, card)
+	local range = max(0, (f.pageHeight or 0) - (f.scroll:GetHeight() or 0))
+	f.scroll:SetVerticalScroll(min(range, card.top or 0))
 end
 
 local function refresh(f)
@@ -355,13 +466,7 @@ function View:ShowAbsence()
 	if not f then return true end
 	self:ShowPage(f, "settings")
 	refresh(f)
-	local y = 0
-	for _, card in ipairs(f.cards) do
-		if card == f.absenceCard then break end
-		y = y + card:GetHeight() + View.CARD_GAP
-	end
-	local range = max(0, f.pageHeight - (f.scroll:GetHeight() or 0))
-	f.scroll:SetVerticalScroll(min(range, y))
+	scrollTo(f, f.absenceCard)
 	return true
 end
 
@@ -462,13 +567,7 @@ function View:ShowBackup()
 	if not f then return false end
 	self:ShowPage(f, "settings")
 	refresh(f)
-	local y = 0
-	for _, card in ipairs(f.cards) do
-		if card == f.backupCard then break end
-		y = y + card:GetHeight() + View.CARD_GAP
-	end
-	local range = max(0, (f.pageHeight or 0) - (f.scroll:GetHeight() or 0))
-	f.scroll:SetVerticalScroll(min(range, y))
+	scrollTo(f, f.backupCard)
 	return true
 end
 
@@ -479,14 +578,7 @@ function View:ShowCard(which)
 	if not f then return true end
 	self:ShowPage(f, "settings")
 	refresh(f)
-	local target = which == "main" and f.mainCard or f.contactsCard
-	local y = 0
-	for _, card in ipairs(f.cards) do
-		if card == target then break end
-		y = y + card:GetHeight() + View.CARD_GAP
-	end
-	local range = max(0, (f.pageHeight or 0) - (f.scroll:GetHeight() or 0))
-	f.scroll:SetVerticalScroll(min(range, y))
+	scrollTo(f, which == "main" and f.mainCard or f.contactsCard)
 	return true
 end
 
@@ -568,6 +660,8 @@ local function buildMain(f, page)
 	f.mainChoose = card:Add(Widgets.Button(card, { icon = ns.Assets.ActionIcon("SET_MAIN_CHOOSE"), text = L["SET_MAIN_CHOOSE"], style = "tonal", onClick = function(b) View:ChooseMain(f, b) end }), 8)
 	f.mainStatus = Widgets.Text(card, "Small", "text-2", "LEFT")
 	f.mainStatus:SetPoint("LEFT", f.mainChoose, "RIGHT", 12, 0)
+	f.mainStatus:SetPoint("RIGHT", card, "RIGHT", -View.CARD_PAD, 0)
+	f.mainStatus:SetWordWrap(true)
 	return card
 end
 
@@ -578,13 +672,12 @@ local function buildAbsence(f, page)
 	f.absenceText = card:Add(text(card, "Body", "text-2"), 8)
 	f.absenceText:SetText(L["SET_ABSENCE_TEXT"])
 	f.absenceCurrent = card:Add(text(card, "BodyMedium", "text-1"), 12)
-	f.absenceBox = card:Add(Widgets.EditBox(card, { width = 160, maxLetters = 10, placeholder = L["ABS_DATE_HINT"],
-		onEnter = function() View:SaveAbsence(f) end }), 8)
+	f.absenceBox = Widgets.EditBox(card, { width = 160, maxLetters = 10, placeholder = L["ABS_DATE_HINT"],
+		onEnter = function() View:SaveAbsence(f) end })
 	f.absenceEdit = f.absenceBox.edit
 	f.absenceSave = Widgets.Button(card, { icon = ns.Assets.ActionIcon("ABS_SAVE"), text = L["ABS_SAVE"], style = "tonal", onClick = function() View:SaveAbsence(f) end })
-	f.absenceSave:SetPoint("LEFT", f.absenceBox, "RIGHT", 10, 0)
 	f.absenceClear = Widgets.Button(card, { text = L["ABS_CLEAR"], style = "text", onClick = function() View:SaveAbsence(f, 0) end })
-	f.absenceClear:SetPoint("LEFT", f.absenceSave, "RIGHT", 8, 0)
+	f.absenceRow = card:Add(controlRow(card, f.absenceBox, f.absenceSave, f.absenceClear), 8)
 	f.absenceStatus = card:Add(text(card, "Small", "text-2"), 8)
 	return card
 end
@@ -638,11 +731,11 @@ local function buildNotices(f, page)
 	hour("from", "SET_QUIET_FROM")
 	hour("to", "SET_QUIET_TO")
 	toggle("instances", "SET_QUIET_INSTANCES")
-	f.toastSample = card:Add(Widgets.Button(card, { icon = ns.Assets.ActionIcon("SET_TOAST_SAMPLE"), text = L["SET_TOAST_SAMPLE"], style = "tonal", width = 220,
-		onClick = function() if ns.Toast then ns.Toast:ShowSample() end end }), 14)
+	f.toastSample = Widgets.Button(card, { icon = ns.Assets.ActionIcon("SET_TOAST_SAMPLE"), text = L["SET_TOAST_SAMPLE"], style = "tonal", width = 220,
+		onClick = function() if ns.Toast then ns.Toast:ShowSample() end end })
 	f.toastReset = Widgets.Button(card, { icon = ns.Assets.ActionIcon("SET_TOAST_RESET"), text = L["SET_TOAST_RESET"], style = "text", width = 180,
 		onClick = function() if ns.Toast then ns.Toast:ResetPosition() end end })
-	f.toastReset:SetPoint("LEFT", f.toastSample, "RIGHT", 12, 0)
+	f.toastRow = card:Add(controlRow(card, f.toastSample, f.toastReset), 14)
 	f.noticeNote = card:Add(text(card, "Small", "text-3"), 8)
 	f.noticeNote:SetText(L["SET_NOTIFY_NOTE"])
 	return card
@@ -658,6 +751,10 @@ local function buildColumns(f, page)
 	f.columnsNone:SetText(L["SET_COLUMNS_NONE"])
 	f.columnsBox = card:Add(CreateFrame("Frame", nil, card), 12)
 	f.columnsBox:SetSize(INNER, Widgets.HEIGHT.small)
+	function f.columnsBox.fitWidth(box, width)
+		box:SetWidth(width)
+		box:SetHeight(max(1, Widgets.Flow(box, f.columnsShown or {}, width)))
+	end
 	f.columnsReset = card:Add(Widgets.Button(card, { icon = ns.Assets.ActionIcon("COLUMNS_RESET"), text = L["COLUMNS_RESET"], style = "text",
 		onClick = function() Model().ResetColumns() View:Refresh() end }), 10)
 	return card
@@ -702,17 +799,7 @@ end
 -- The Settings page: the cards on a page that scrolls with the wheel.
 local function buildSettingsPage(holder, f)
 	f.checks, f.columnChecks, f.sizes = {}, {}, {}
-	local scroll = CreateFrame("ScrollFrame", nil, holder)
-	scroll:SetAllPoints(holder)
-	local page = CreateFrame("Frame", nil, scroll)
-	page:SetSize(View.PAGE_WIDTH, 100)
-	scroll:SetScrollChild(page)
-	scroll:EnableMouseWheel(true)
-	scroll:SetScript("OnMouseWheel", function(self, delta)
-		local range = max(0, (f.pageHeight or 0) - (self:GetHeight() or 0))
-		local v = (self:GetVerticalScroll() or 0) - delta * View.WHEEL_STEP
-		self:SetVerticalScroll(min(range, max(0, v)))
-	end)
+	local scroll, page = View.ScrollPage(holder, f, "pageHeight", function() if f.cards then layout(f) end end)
 	f.scroll, f.page = scroll, page
 	f.cards = { buildLook(f, page), buildContacts(f, page), buildMain(f, page), buildAbsence(f, page), buildNotices(f, page), buildColumns(f, page),
 		buildData(f, page), buildBackup(f, page) }

@@ -11,7 +11,7 @@ ns.CommunitySettings, ns.modules = Page, ns.modules or {}
 ns.modules.CommunitySettings = Page
 
 local L, Widgets = ns.L, ns.Widgets
-local ipairs, max, min = ipairs, math.max, math.min
+local ipairs = ipairs
 
 Page.PAGE_ID = "community"
 
@@ -37,6 +37,12 @@ Page.ABOUT = { rares = "SET_COMMUNITY_RARES_ABOUT", legacy = "SET_COMMUNITY_LEGA
 	bingo = "SET_COMMUNITY_BINGO_ABOUT", quiz = "SET_COMMUNITY_QUIZ_ABOUT", santa = "SET_COMMUNITY_SANTA_ABOUT",
 	builds = "SET_COMMUNITY_BUILDS_ABOUT" }
 
+local function layout(w)
+	local S = ns.SettingsView
+	w.height = S.Grid(w.page, w.cards, S.PageWidth(w.scroll)) + 8
+	S.SetPageHeight(w.scroll, w.page, w.height)
+end
+
 function Page.Refresh(f)
 	local w = f.communityWidgets
 	if not (w and C() and C().Enabled()) then return end
@@ -51,34 +57,15 @@ function Page.Refresh(f)
 		w.guild[feature]:SetChecked(guildOn)
 	end
 	w.guildCard:SetShown(officer())
-	local y = 0
-	for _, card in ipairs(w.cards) do
-		if card:IsShown() then
-			local h = card:Layout()
-			card:ClearAllPoints()
-			card:SetPoint("TOPLEFT", w.page, "TOPLEFT", 0, -y)
-			y = y + h + ns.SettingsView.CARD_GAP
-		end
-	end
-	w.height = y
-	w.page:SetHeight(max(y, 1))
+	layout(w)
 end
 
 function Page.Build(holder, f)
 	local S = ns.SettingsView
-	local scroll = CreateFrame("ScrollFrame", nil, holder)
-	scroll:SetAllPoints(holder)
-	local page = CreateFrame("Frame", nil, scroll)
-	page:SetSize(S.PAGE_WIDTH, 100)
-	scroll:SetScrollChild(page)
-	scroll:EnableMouseWheel(true)
-	local w = { page = page, me = {}, guild = {}, guildOff = {}, cards = {} }
+	local w = { me = {}, guild = {}, guildOff = {}, cards = {} }
 	f.communityWidgets = w
-	scroll:SetScript("OnMouseWheel", function(self, delta)
-		local range = max(0, (w.height or 0) - (self:GetHeight() or 0))
-		local v = (self:GetVerticalScroll() or 0) - delta * S.WHEEL_STEP
-		self:SetVerticalScroll(min(range, max(0, v)))
-	end)
+	local scroll, page = S.ScrollPage(holder, w, "height", function() if w.guildCard then layout(w) end end)
+	w.scroll, w.page = scroll, page
 	for _, feature in ipairs(C().AVAILABLE) do
 		local card = S.StackCard(page)
 		S.CardTitle(card, L[Page.TITLES[feature]], Page.ICONS[feature])

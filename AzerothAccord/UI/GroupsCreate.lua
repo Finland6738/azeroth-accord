@@ -182,8 +182,8 @@ local function buildBlocks(create, self)
 		b.switch:SetEnabled(false)   -- it follows the game's group: it tells, it is not a choice
 		b.tip = info.leads.tip
 		b.note:SetText(info.leads.tip)
-		at(b.name, b, 60, 0, width - 60)
-		at(b.note, b, 60, 18, width - 60)
+		at(b.name, b, 48, 0, width - 48)
+		at(b.note, b, 48, 18, width - 48)
 		return 48
 	end)
 	leads.switch = Widgets.Switch(leads, {})
@@ -312,7 +312,7 @@ local function buildBlocks(create, self)
 		if not info.game then return 0 end
 		b.switch:SetOn(info.game.on, true)
 		b.name:SetText(L["GRPC_GAME"])
-		at(b.name, b, 60, 1, width - 60)
+		at(b.name, b, 48, 1, width - 48)
 		return CHIP
 	end)
 	game.switch = Widgets.Switch(game, { onChange = function(on)

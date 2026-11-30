@@ -219,8 +219,8 @@ e il kit si chiama **`ns.Widgets`** (`AzerothAccord.Widgets` nei test; nei file 
   `text-3`). Le caselle della banca sono quadrati arrotondati `surface-2` con il bordo `accent` al passaggio del mouse;
   il grafico del denaro è una card con barre `accent`; il modulo delle richieste è una card con tre `Widgets.EditBox` e
   i due filtri sono chip. Il tooltip di una richiesta è quello dell'addon; quello degli oggetti resta quello del gioco.
-- **Settings**: una colonna di card che prende l'altezza di ciò che mostra (`stackCard`), con la nuova card **Aspetto**
-  in cima: tema (un `Widgets.Segmented` Nebula / Aurora / Accord), effetti neon e animazioni (`Widgets.Switch`), font
+- **Settings**: card che prendono l'altezza di ciò che mostrano (`stackCard`), in colonne (§9.13), con la nuova card **Aspetto**
+  per prima: tema (un `Widgets.Segmented` Nebula / Aurora / Accord), effetti neon e animazioni (`Widgets.Switch`), font
   (Segmented: font di Accord / font del gioco). Ogni modifica passa da `SettingsModel.SetLook(chiave, valore)`:
   `Config:Set` (che emette `CONFIG_CHANGED`, così `Theme` ridipinge subito) e poi `SETTINGS_CHANGED(chiave)`. Le notifiche
   sono interruttori, le colonne del Roster chip; il menu del main è `Widgets.Menu`. `SettingsView.AddPage(id, def)`
@@ -553,7 +553,7 @@ l'azione principale.
 | **Tooltip semplice** | alto almeno 24, padding 8 | `inverse-surface` / `inverse-on-surface`, raggio 4, Body small | il nome di un'icona o un breve aiuto |
 | **Tooltip ricco** | padding 16, spazio 8 | `surface-3`, raggio 12, titolo e testo | spiegazioni con più righe |
 | **Badge** | piccolo: punto di 6; grande: alto 16, largo fino a 34, padding 4 | `err` / `on-error`, forma piena | cose da fare (richieste della banca, conteggi) |
-| **Interruttore** | binario 52 × 32, maniglia 16 spenta, 24 accesa | acceso: binario `accent`, maniglia `on-accent`; spento: binario `raised`, bordo 2 `border-strong` | impostazioni sì/no |
+| **Interruttore** | binario 40 × 20 in un'area di clic 40 × 32; maniglia 12 spenta, 14 accesa (proprietario, 2026-11-30) | acceso: binario `accent`, maniglia `on-accent`; spento: binario `raised`, bordo 2 `outline`; il binario è la texture `pill` intera, **mai a 9 sezioni** | impostazioni sì/no |
 | **Barra di avanzamento** (ThinBar) | binario 4 | `accent` su `surface-3` | caricamenti, timer |
 | **Snackbar** | raggio 4 | `inverse-surface` / `inverse-on-surface` | conferme brevi |
 | **Avviso sullo schermo** (toast) | largo 360, alto almeno 72, raggio 16 | `toast-surface` con anello di 2 in `toast-accent` (§9.12) | gli avvisi del centro notifiche |
@@ -839,6 +839,27 @@ alla regola di §9.6 sulla snackbar, che resta per le conferme dentro la finestr
 - **Pila.** Al massimo **3** insieme, a 12 l'uno dall'altro, il più nuovo più lontano dall'angolo; 3 in attesa, oltre si
   sommano. 6 s ciascuno (l'azione ha la sua durata); il tempo **si ferma sotto il mouse** e, finché il mouse è su un
   riquadro, quelli sullo schermo non si spostano.
+
+Non provato nel client vero.
+
+### 9.13 Pagine delle Impostazioni a tutta larghezza (proprietario, 2026-11-30)
+
+Con una colonna larga 520 la finestra restava vuota per più di metà. Le quattro pagine (**Generali**, **Cosa condivido**,
+**Community**, **Info**) mettono le card in **colonne che riempiono la larghezza** (`View.Grid` in `UI/Settings.lua`):
+
+| Larghezza della pagina | Colonne |
+|---|---|
+| da 1292 punti | 3 |
+| da 856 a 1291 | 2 |
+| meno (pannello nella finestra della gilda, finestra Impostazioni del gioco) | 1, larga quanto la pagina |
+
+- Nessuna colonna è più stretta di 420 se sono due o più; tra le card 16 punti in entrambe le direzioni. **Info** ha
+  quattro card e si ferma a 2 colonne.
+- Le card restano nell'ordine di prima e ognuna va nella **colonna più corta** (a parità, quella più a sinistra). La
+  disposizione si rifà quando la pagina cambia misura.
+- Il contenuto segue la card: testi, righe, chip, campi dei link. Un'etichetta con un controllo segmentato che non ci
+  stanno affiancati vanno **una sopra l'altro**; i pulsanti di *Assenza* e degli avvisi di prova vanno a capo.
+- In *Cosa condivido* il testo introduttivo occupa tutta la larghezza, sopra le colonne.
 
 Non provato nel client vero.
 

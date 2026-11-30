@@ -17,7 +17,7 @@ ns.modules.About = About
 if ns.addon then ns.addon.About = About end   -- also reachable from tests
 
 local L, Widgets, Theme, Assets = ns.L, ns.Widgets, ns.Theme, ns.Assets
-local ipairs, max, min = ipairs, math.max, math.min
+local ipairs, max = ipairs, math.max
 
 About.AUTHOR = "Finland"
 About.GUILD = "NEBULA"
@@ -35,9 +35,9 @@ About.LINKS = {
 	{ id = "kofi", url = "https://ko-fi.com/finland6738" },
 }
 
-local PAD, GAP, WIDTH = 24, 16, 520
-local INNER = WIDTH - 2 * PAD
+local INNER = 472   -- the width of a card's content before the page has one
 local LOGO, BADGE = 72, 64
+local COLUMNS = 2   -- at most: four cards
 
 local function version()
 	local v = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON_NAME, "Version")
@@ -87,39 +87,14 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- The page
 ---------------------------------------------------------------------------------------------------------------------
--- A card whose items stack from the top (the same as the Settings page's).
-local function stackCard(page)
-	local c = Widgets.Card(page, { width = WIDTH, height = 100 })
-	c.items = {}
-	function c:Add(region, gap, x)
-		self.items[#self.items + 1] = { region = region, gap = gap or 8, x = x or 0 }
-		return region
-	end
-	function c:Layout()
-		local y, first = PAD - 4, true
-		for _, it in ipairs(self.items) do
-			local r = it.region
-			if r:IsShown() then
-				if not first then y = y + it.gap end
-				first = false
-				r:ClearAllPoints()
-				r:SetPoint("TOPLEFT", self, "TOPLEFT", PAD + it.x, -y)
-				local h
-				if r.GetObjectType and r:GetObjectType() == "FontString" then h = r:GetStringHeight() else h = r:GetHeight() end
-				y = y + (h or 0)
-			end
-		end
-		self:SetHeight(y + PAD - 4)
-		return self:GetHeight()
-	end
-	return c
-end
+local function setWidth(region, width) region:SetWidth(width) end
 
 local function text(parent, font, token, str, width)
 	local fs = Widgets.Text(parent, font, token, "LEFT")
 	fs:SetWidth(width or INNER)
 	fs:SetWordWrap(true)
 	fs:SetText(str or "")
+	fs.fitWidth = setWidth
 	return fs
 end
 
@@ -130,23 +105,22 @@ local function logoRow(card, size)
 	row.logo = row:CreateTexture(nil, "ARTWORK")
 	row.logo:SetSize(size, size)
 	row.logo:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
+	row.fitWidth = setWidth
 	return row
 end
 
 function About.Build(holder, f)
 	local t = About.Lines()
-	local scroll = CreateFrame("ScrollFrame", nil, holder)
-	scroll:SetAllPoints(holder)
-	local page = CreateFrame("Frame", nil, scroll)
-	page:SetSize(WIDTH, 100)
-	scroll:SetScrollChild(page)
-	scroll:EnableMouseWheel(true)
-	local info = { scroll = scroll, page = page, links = {}, cards = {} }
+	local S = ns.SettingsView
+	local info = { links = {}, cards = {} }
 	f.info = info
-	scroll:SetScript("OnMouseWheel", function(self, delta)
-		local range = max(0, (info.height or 0) - (self:GetHeight() or 0))
-		self:SetVerticalScroll(min(range, max(0, (self:GetVerticalScroll() or 0) - delta * 40)))
-	end)
+	local function layout()
+		info.height = S.Grid(info.page, info.cards, S.PageWidth(info.scroll), COLUMNS)
+		S.SetPageHeight(info.scroll, info.page, info.height)
+	end
+	local scroll, page = S.ScrollPage(holder, info, "height", function() if info.cards[4] then layout() end end)
+	info.scroll, info.page = scroll, page
+	local stackCard = S.StackCard
 
 	-- 1. the addon: logo, name, version, what it does
 	local c1 = stackCard(page)
@@ -174,6 +148,13 @@ function About.Build(holder, f)
 	row.guild:SetPoint("TOPLEFT", row.logo, "TOPRIGHT", 16, -4)
 	row.permission = text(row, "Small", "text-3", t.permission, INNER - BADGE - 16)
 	row.permission:SetPoint("TOPLEFT", row.guild, "BOTTOMLEFT", 0, -6)
+	-- the two texts beside the badge: the row grows when they are taller than it
+	function row.fitWidth(self, width)
+		self:SetWidth(width)
+		self.guild:SetWidth(width - BADGE - 16)
+		self.permission:SetWidth(width - BADGE - 16)
+		self:SetHeight(max(BADGE, 4 + self.guild:GetStringHeight() + 6 + self.permission:GetStringHeight()))
+	end
 	c2:Add(row, 12)
 	info.nebula, info.guild, info.permission = row.logo, row.guild, row.permission
 	info.icons = c2:Add(text(c2, "Body", "text-2", t.icons), 12)
@@ -187,7 +168,9 @@ function About.Build(holder, f)
 	info.labels = {}
 	for _, link in ipairs(About.LINKS) do
 		info.labels[link.id] = c3:Add(text(c3, "Small", "text-2", L["ABOUT_LINK_" .. link.id:upper()]), 14)
-		info.links[link.id] = c3:Add(ns.CopyBox.Link(c3, link.url, INNER), 4)
+		local box = ns.CopyBox.Link(c3, link.url, INNER)
+		box.fitWidth = setWidth
+		info.links[link.id] = c3:Add(box, 4)
 	end
 
 	-- 4. the licence and the notices
@@ -197,15 +180,9 @@ function About.Build(holder, f)
 	info.third = c4:Add(text(c4, "Body", "text-2", t.third), 8)
 	info.disclaimer = c4:Add(text(c4, "Small", "text-3", t.disclaimer), 12)
 
-	local y = 0
-	for i, c in ipairs({ c1, c2, c3, c4 }) do
-		c:Layout()
-		c:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -y)
-		y = y + c:GetHeight() + GAP
-		info.cards[i] = c
-	end
-	info.height = y - GAP
-	page:SetHeight(info.height)
+	for i, c in ipairs({ c1, c2, c3, c4 }) do info.cards[i] = c end
+	holder:SetScript("OnShow", layout)
+	layout()
 	return info
 end
 

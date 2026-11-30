@@ -4,13 +4,13 @@
 
 Aprile con `/accord settings`, o dall'icona **Impostazioni** in fondo alla barra di navigazione del pannello (le sue pagine: **Generali**, **Cosa condivido**, **Info**). La stessa pagina è anche nella finestra delle impostazioni del gioco, sotto *Opzioni → AddOn → Azeroth Accord*. Una modifica fatta in un posto si vede subito nell'altro, e ogni modifica è salvata appena la fai.
 
-La pagina scorre con la rotella del mouse.
+Le card riempiono la larghezza della finestra: **tre colonne** in una finestra larga, due in una più stretta, una dentro la finestra della gilda e nella finestra delle impostazioni del gioco (*Info* ne ha al massimo due). La pagina scorre con la rotella del mouse.
 
 ![La pagina Impostazioni: la card Aspetto, poi i contatti e il personaggio principale](../specs/mockups/previews/settings.webp)
 
 ![La parte bassa della pagina: avvisi, colonne del Roster, le dimensioni dei dati salvati e Cancella i dati della gilda](../specs/mockups/previews/settings-saved-data.webp)
 
-*Anteprime di progetto, non screenshot: sono disegnate dal layout e dai testi dell'addon (qui in inglese), con personaggi e oggetti inventati, perché l'addon non è ancora stato provato nel gioco ([tutte le anteprime](https://github.com/Finland6738/azeroth-accord/blob/main/docs/specs/mockups/previews/README.md), anche in italiano).*
+*Anteprime di progetto, non screenshot (mostrano ancora la colonna unica e gli interruttori più grandi usati fino alla `v0.18.0`): sono disegnate dal layout e dai testi dell'addon (qui in inglese), con personaggi e oggetti inventati, perché l'addon non è ancora stato provato nel gioco ([tutte le anteprime](https://github.com/Finland6738/azeroth-accord/blob/main/docs/specs/mockups/previews/README.md), anche in italiano).*
 
 ## Aspetto
 

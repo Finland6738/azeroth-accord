@@ -9,7 +9,7 @@ file belongs to a theme. All files are 32-bit uncompressed TGA with power-of-two
                                    scale of docs/specs/ui-style.md section 9.3 (M12.6)
   rr_ring_4/8/12/16/18/28  64x64  1 px ring of the same shape, 9-slice
   rr_fill_20, rr_ring_20    64x64  the full shape of a 40 pt control (ui-style.md section 9.6, M12.7)
-  rr_ring2_4, rr_ring2_16   64x64  2 px rings: the focused field, the outline of the switch that is off (M12.7)
+  rr_ring2_4, rr_ring2_16   64x64  2 px rings: the focused field (M12.7), the on-screen notice
   shadow            128x128  blurred rounded rectangle for the soft shadow under windows and cards, 9-slice
   glow_s, glow_l    128x128  blurred rounded rectangle for the neon / amber glow (ADD blend), 9-slice
   pill              64x32    pill (half-circle ends), 9-slice on the left and right

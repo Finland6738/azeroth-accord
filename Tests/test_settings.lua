@@ -163,6 +163,63 @@ describe("the Settings view", function()
 	end)
 end)
 
+describe("the cards fill the width in columns", function()
+	before_boot(function() guild(3) end)
+
+	local function V() return A().SettingsView end
+	-- the left edges of the cards of a page laid out `width` points wide, and how wide they are
+	local function columns(f, width)
+		f.scroll:SetSize(width, 600)
+		Mock.RunScript(f.scroll, "OnSizeChanged", width, 600)
+		local lefts, n = {}, 0
+		for _, card in ipairs(f.cards) do
+			local _, _, _, x = card:GetPoint(1)
+			if not lefts[x] then lefts[x], n = true, n + 1 end
+		end
+		return n, f.cards[1]:GetWidth()
+	end
+
+	it("three, two or one column by the width, never more than three", function()
+		local f = open()
+		local n, w = columns(f, 1428)
+		eq(n, 3); eq(w, 465)
+		n, w = columns(f, 1100)
+		eq(n, 2); eq(w, 542)
+		n, w = columns(f, 700)
+		eq(n, 1); eq(w, 700)
+		n = columns(f, 2400)
+		eq(n, 3)
+		eq(f.page:GetWidth(), 2400)
+	end)
+
+	it("each card goes under the shortest column and the page ends with the longest one", function()
+		local f = open()
+		columns(f, 1428)
+		eq(f.cards[1].top, 0); eq(f.cards[2].top, 0); eq(f.cards[3].top, 0)
+		local longest = 0
+		for _, card in ipairs(f.cards) do longest = math.max(longest, card.top + card:GetHeight()) end
+		eq(f.pageHeight, longest + 8)
+		eq(f.effects:GetWidth(), f.cards[1]:GetWidth() - 2 * V().CARD_PAD, "the rows follow the card")
+	end)
+
+	it("a label and segments that do not fit side by side are stacked", function()
+		local f = open()
+		columns(f, 1428)
+		falsy(f.theme.stacked)
+		columns(f, 200)
+		truthy(f.theme.stacked); eq(f.theme:GetHeight(), 54)
+	end)
+
+	it("a card further down is reached from any column", function()
+		open()
+		local f = V().frame
+		columns(f, 1428)
+		f.scroll:SetSize(1428, 100)
+		truthy(V():ShowBackup())
+		eq(f.scroll:GetVerticalScroll(), math.min(f.backupCard.top, f.pageHeight - 100))
+	end)
+end)
+
 describe("the Appearance card (M6.14)", function()
 	before_boot(function() guild(3) end)
 

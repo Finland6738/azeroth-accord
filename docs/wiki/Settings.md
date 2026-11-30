@@ -4,13 +4,13 @@
 
 Open it with `/accord settings`, or from the **Settings** icon at the bottom of the rail of the panel (its pages: **General**, **What I share**, **Info**). The same page is also in the game's own settings window, under *Options → AddOns → Azeroth Accord*. A change made in one place shows in the other at once, and every change is saved as you make it.
 
-The page scrolls with the mouse wheel.
+The cards fill the width of the window: **three columns** in a wide window, two in a narrower one, one inside the guild window and in the game's settings window (*Info* has at most two). The page scrolls with the mouse wheel.
 
 ![The Settings page: the Appearance card, then contacts and the main character](../specs/mockups/previews/settings.webp)
 
 ![The lower part of the page: notifications, Roster columns, the saved data sizes and Clear guild data](../specs/mockups/previews/settings-saved-data.webp)
 
-*Design previews, not screenshots: drawn from the addon's own layout and texts with invented characters and items, because the addon has not been run in the game yet ([all previews](https://github.com/Finland6738/azeroth-accord/blob/main/docs/specs/mockups/previews/README.md)).*
+*Design previews, not screenshots (they still show the single column and the larger switches used up to `v0.18.0`): drawn from the addon's own layout and texts with invented characters and items, because the addon has not been run in the game yet ([all previews](https://github.com/Finland6738/azeroth-accord/blob/main/docs/specs/mockups/previews/README.md)).*
 
 ## Appearance
 
