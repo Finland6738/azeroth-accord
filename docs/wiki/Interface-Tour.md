@@ -35,7 +35,9 @@ The panel has **two levels of navigation**, the same in the guild window and in 
 | Group eye | **Groups** | [[Group finder|Groups]] (from `v0.18.0` one page: the groups and *Create group*), [[Quests|Quests]], Rallies (Quests from `v0.16.0`) |
 | Construction | **Professions** | [[Recipes|Professions-and-Recipes]], Orders, Shopping list (these two from `v0.13.0`), Levelling (from `v0.17.0`) |
 | Bank building | **Economy** | [[Bank|Guild-Bank]], Market, Goals (the last two from `v0.13.0`) |
-| Celebration | **Community** | [[Handbook|Guild-Handbook]], [[Builds|Guild-Builds]], [[Polls|Polls]], [[Kudos|Kudos]], [[Legacy|Guild-Legacy]], [[Bingo|Bingo-and-Bounties]], [[Quiz|Quiz-and-Secret-Santa]], [[Secret Santa|Quiz-and-Secret-Santa]], [[Sightings|Rare-Sightings]] (Polls and Kudos from `v0.14.0`; Builds and Legacy to Sightings from `v0.15.0`) |
+| Celebration | **Community** | [[Handbook|Guild-Handbook]], [[Polls|Polls]], [[Kudos|Kudos]], [[Legacy|Guild-Legacy]], [[Bingo|Bingo-and-Bounties]], [[Quiz|Quiz-and-Secret-Santa]], [[Secret Santa|Quiz-and-Secret-Santa]], [[Sightings|Rare-Sightings]] (Polls and Kudos from `v0.14.0`; Legacy to Sightings from `v0.15.0`) |
+| Wrench | **Builds** | [[Builds, Talent trees, Equipment, Stats, Guides|Guild-Builds]] (from `v0.18.1`; until then *Builds* was a page of Community) |
+| Person | **Personal** | [[My characters, Search, Timers, Progress|Personal]] (from `v0.19.0`) |
 | Shield | **Officers** (officers only) | Inactive, Queue, Timeline, Trials ([[Guild Roster|Guild-Roster]]) |
 | Gear, at the bottom | **Settings** | [[General|Settings]], What I share, [[Info|About]] |
 
@@ -51,6 +53,8 @@ The panel has **two levels of navigation**, the same in the guild window and in 
 - **From `v0.15.0`**: the **Builds**, **Legacy**, **Bingo**, **Quiz**, **Secret Santa** and **Sightings** pages of Community, and a **Community** page in [[Settings|Settings]]. *Secret Santa* shows while an event is open (always for officers), *Sightings* only after you switch the rare sightings on; pages that do not fit the narrow panel are behind **More**.
 - **From `v0.16.0`**: the [[Quests|Quests]] page of Groups.
 - **From `v0.17.0`**: the **Levelling** page of Professions and the tracker beside the profession window ([[Professions and Recipes|Professions-and-Recipes]]).
+- **From `v0.18.1`**: the **Builds** destination, with five pages ([[Guild builds|Guild-Builds]]).
+- **From `v0.19.0`**: the **Personal** destination, with all the characters of your account ([[Personal|Personal]]); the item tooltips list who holds an item.
 - **From `v0.14.0`**: the **Announcements** and **MOTD history** pages of Home ([[Announcements|Announcements]], [[MOTD History|MOTD-History]]) and the **Polls** and **Kudos** pages of Community ([[Polls|Polls]], [[Kudos|Kudos]]).
 - **The views of the first release, `v0.8.0`**: **Roster**, **Professions**, **Reputation**, **Bank**, **Settings** (officers also have **Officers**, with the inactive players, the queue of actions to do by hand and the roster timeline: see [[Guild Roster|Guild-Roster]]). The **Roster** view comes with the roster version, and the **Settings** view (see [[Settings|Settings]]; the same page is in the game's settings window) with the release version; see [[Guild Roster|Guild-Roster]]. The **Professions** view (a member's recipe list, opened from the roster) comes with the professions version; see [[Professions and Recipes|Professions-and-Recipes]]. The **Reputation** view (likes, one row per player sorted by likes, with the Like button; your social index; the group map for officers; *Someone new* to play with) comes with the reputation version; see [[Likes and Social Index|Likes-and-Social-Index]]. The **Bank** view (the guild bank tab by tab, its money, a searchable list of items) comes with the bank version (officers also see the number of waiting requests on the tab); see [[Guild Bank|Guild-Bank]].
 

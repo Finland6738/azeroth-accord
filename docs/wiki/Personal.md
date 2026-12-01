@@ -1,0 +1,78 @@
+# Personal
+
+*Italiano: [[Personale|Personal-it]]*
+
+> **New in `v0.19.0`**. Nothing on it has been checked in the real game.
+
+**Personal** shows all the characters of your WoW account in one place: on every realm, Alliance and Horde, in the guild or not. It tells you what each one owns, knows and still has to do, without logging in on each of them again. Open it with the **Personal** icon of the rail (a person, after Builds). It has four pages: **My characters**, **Search**, **Timers** and **Progress**.
+
+Everything on these pages **stays on your computer** and is never sent, with one exception: your **average item level** (see [below](#item-level-and-equipment)).
+
+## How Accord learns about your characters
+
+The game only lets an addon see the character you are playing. So:
+
+- **log in once with each character** while Accord is on: Accord reads it in the background, at login, while you play and at logout. You never need to open Accord's window for that;
+- open the **bank**, the **mailbox** and the **profession windows** of each character once: the game gives those only while its own window is open.
+
+Every value shows its **age**. A part read more than **7 days** ago has the warning colour; a part never read says *Never read* and the tooltip says what to do (*Open the bank with this character*). The characters Accord already knew from earlier versions appear at once; until they log in again their faction and race show as *?*.
+
+The Accord panel opens only from a character in a guild. Characters outside the guild are listed too: you see them from a character of the guild.
+
+## My characters
+
+One row per character:
+
+| Column | What it says |
+|---|---|
+| **Character** | the name in the class colour; *(you)* for the one you play, *(hidden)* for a hidden one |
+| **Level**, **Faction**, **Realm**, **Guild** | as the game gave them at the last login; *No guild* when it has none |
+| **Gold** | the gold of the last read |
+| **Bags** | free slots / all slots of the bags |
+| **Professions** | each profession with its level, and in brackets the number of recipes read from its window |
+| **Rested** | the rested experience in % of a level; *~* when Accord estimates it from the time since the last login, *(inn)* when it was resting |
+| **Last seen** | when it last played; *Logged in* for yourself |
+
+Above the table: the **total gold** of the account. Every column sorts. Hover a row for the age of each part.
+
+**Hide and delete.** Click a row to select it: **Hide** takes it off the pages and the tooltips (the chip **Show hidden** brings it back), **Delete** removes it and everything Accord kept of it (click **Confirm**). Delete is for a character you deleted in the game: it also leaves the list of your account that the guild sees. The character you are playing can never be deleted.
+
+## Search and item tooltips
+
+**Search** finds an item by a part of its name, its number or its link in the **bags, banks and mail of all your characters** and in the **guild bank** as last seen. One row per item with the total, where each character holds it (*Bags*, *Bank*, *Mail*) and what the guild bank shows. Type in the search box at the top.
+
+**Every item tooltip** of the game also lists the characters that hold it, with their places (*Aria 27 (Bags 20, Bank 7)*) and the age of an old read, the account bank, the total and the guild bank. For a material your [[shopping list|Professions-and-Recipes]] still misses it adds *Shopping list: N more needed*. Hidden characters are left out.
+
+## Timers
+
+At the top, the time to the **daily** and **weekly** resets. Then one row for each:
+
+- **profession cooldown** (a transmutation, Mooncloth…), with the time left or *Ready*: Accord learns a cooldown when the profession window is opened once, then follows it from the spell;
+- **saved instance** (lockout), with the bosses killed and the reset; the tooltip lists the bosses;
+- **mail about to return or be deleted** within 7 days.
+
+When a cooldown is ready you get **one notice** (module **Personal** in *Settings → Notifications*), never twice for the same cooldown.
+
+## Progress
+
+Three modes, your characters side by side (up to 10 columns, the one you play first):
+
+- **Reputations**: one row per faction, each character's standing in a colour; the tooltip gives the reputation within the standing and the age.
+- **Currencies**: one row per currency, each character's quantity and the total (a currency shared by the whole account is counted once).
+- **Quests**: every quest in each character's log, with level, zone and state (*Daily*, *Ready to turn in*, *Failed*).
+
+Accord never opens a header you closed in the game's windows: what is under it keeps its last value.
+
+## Item level and equipment
+
+Your **average item level** (of what you wear) is the one thing of this section the guild sees. It goes with the record of your characters that Accord already shares, read 10 seconds after login and after you change equipment, at most once every 10 minutes. There is no switch for it.
+
+- The **member card** has an **Equipment** section with the item level; the [[roster|Guild-Roster]] has an **iLvl** column (after Level); an [[event|Events]]'s line-up shows each person's item level and the raid's average; the [[group finder|Groups]]'s requests show the applicant's.
+- **Ask for equipment** on the card of a guildmate online with Accord asks to see what they wear. They get a notice with **Share**, every time: closing it, or no answer within 2 minutes, declines. Only after *Share* do their items (slot, item, enchanted or not) come, kept only while the card is open. One request per guildmate every 10 minutes.
+- *Settings → What I share* lists your item level.
+
+## Privacy
+
+The section keeps its data in a file of its own, `AzerothAccordPersonalDB`, next to `AzerothAccordDB` in your account's saved variables. It is not in your personal backup or in any export, and *Clear guild data* does not touch it. See [[Privacy and Data|Privacy-and-Data]].
+
+Accord never moves gold or items, never sends mail and never reads other addons.

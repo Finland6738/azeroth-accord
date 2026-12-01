@@ -51,7 +51,8 @@ describe("the view", function()
 		for _, b in ipairs(V().frame.table.heads) do if b:IsShown() then titles[#titles + 1] = b.label:GetText() end end
 		eq(titles[1], "NAME")
 		eq(titles[2], "LVL")
-		eq(#titles, 9)
+		eq(titles[3], "ILVL")   -- the item level after the level (M19.6, on since M19.7)
+		eq(#titles, 10)
 		local id, desc = V().frame.table:GetSort()
 		eq(id, "name"); eq(desc, false)
 		truthy(V().frame.table.heads[1].arrow:IsShown(), "the sorted column has its arrow")
@@ -65,8 +66,8 @@ describe("the view", function()
 		for _, r in ipairs(V().frame.table.rows) do if r:IsShown() and r.cells[1]:GetText() == "M0005" then row = r end end
 		notNil(row)
 		eq(row.cells[2]:GetText(), "6")
-		eq(row.cells[3]:GetText(), "Warrior")
-		eq(row.cells[6]:GetText(), "Online")
+		eq(row.cells[4]:GetText(), "Warrior")
+		eq(row.cells[7]:GetText(), "Online")
 	end)
 
 	it("asks for a fresh roster when shown and watches while visible", function()
@@ -176,7 +177,7 @@ describe("headers and the toolbar", function()
 		falsy(V():Model():HasColumn("zone"))
 		local titles = 0
 		for _, b in ipairs(V().frame.table.heads) do if b:IsShown() then titles = titles + 1 end end
-		eq(titles, 8)
+		eq(titles, 9)
 		deepEq(A().Config:Get("char.ui.columns")[1], "name")
 		menu().rows[#items]:Click()   -- default columns
 		truthy(V():Model():HasColumn("zone"))
@@ -331,7 +332,7 @@ describe("the look (M6.13)", function()
 		open(10)
 		local online
 		for _, r in ipairs(V().frame.table.rows) do
-			if r:IsShown() and r.cells[1]:GetText() == "M0005" then online = r.cells[6] end   -- Last online: Online
+			if r:IsShown() and r.cells[1]:GetText() == "M0005" then online = r.cells[7] end   -- Last online: Online
 		end
 		eq(online:GetText(), "Online")
 		local r, g, b = A().Theme.Color("ok")
@@ -353,14 +354,15 @@ describe("the look (M6.13)", function()
 		end
 		local at = widths(1268)   -- the table of a window of the default size
 		eq(t.shrink, 1)
-		truthy(at.name >= 250 and at.prof1 >= 212 and at.prof2 >= 212)
+		-- the item level column (M19.6, on since M19.7) takes its 50 points from the names (SPEC-10 Q139)
+		truthy(at.name >= 200 and at.ilvl == 50 and at.prof1 >= 212 and at.prof2 >= 212)
 		eq(at.zone, 175)
 		local wide, last = widths(1568)
 		truthy(wide.name > at.name + 90 and wide.prof1 > at.prof1 + 90 and wide.prof2 > at.prof2 + 90)
 		eq(wide.zone, 175); eq(wide.level, 40)
 		truthy(last <= 1568)
 		local narrow, edge = widths(608)   -- the narrowest window
-		truthy(t.shrink < 1 and narrow.name >= 110 and narrow.prof1 >= 95)
+		truthy(t.shrink < 1 and narrow.name >= 90 and narrow.prof1 >= 95, t.shrink .. " " .. narrow.name .. " " .. narrow.prof1)   -- 90: less the item level (Q139)
 		truthy(edge <= 608)
 	end)
 

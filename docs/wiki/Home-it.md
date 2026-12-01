@@ -37,6 +37,7 @@
 | Completare la scheda settimanale del bingo e le taglie (dalla `v0.15.0`) | [[Bingo e taglie|Bingo-and-Bounties-it]] |
 | Giocare a un quiz della gilda o partecipare a un Secret Santa (dalla `v0.15.0`) | [[Quiz e Secret Santa|Quiz-and-Secret-Santa-it]] |
 | Guardare e copiare le build dei talenti degli ufficiali (dalla `v0.15.0`) | [[Build di gilda|Guild-Builds-it]] |
+| Vedere tutti i tuoi personaggi, trovare un oggetto su ognuno, seguire tempi di recupero e lockout (dalla `v0.19.0`) | [[Personale|Personal-it]] |
 | Vedere quando gioca di solito la gilda (dalla `v0.10.0`) | [[Disponibilità|Availability-it]] |
 | Vedere chi gioca quale personaggio e come raggiungerlo | [[Roster di gilda|Guild-Roster-it]] |
 | Trovare chi può creare un oggetto | [[Professioni e ricette|Professions-and-Recipes-it]] |

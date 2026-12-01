@@ -78,6 +78,8 @@ Dalla `v0.14.0` ci sono interruttori anche per **Nuovi annunci** ([[Annunci|Anno
 
 Dalla `v0.15.0` la pagina **Community** delle Impostazioni dice che cosa manda ogni funzione della comunità e ha le poche cose che scegli tu: *Condividi e ricevi gli avvistamenti dei rari* (spento di base) e *Condividi i rari senza chiedere* ([[Avvistamenti dei rari|Rare-Sightings-it]]), e *Condividi il mio bingo con la gilda* (spento, [[Bingo e taglie|Bingo-and-Bounties-it]]). La [[storia della gilda|Guild-Legacy-it]], il bingo e le taglie, i [[quiz e il Secret Santa|Quiz-and-Secret-Santa-it]] e le [[build di gilda|Guild-Builds-it]] per te sono sempre accesi: solo gli ufficiali possono spegnere una funzione, per tutta la gilda, nella stessa pagina. Gli avvisi hanno gli interruttori **Chiedimi di condividere un raro che vedo**, **Rari visti dai compagni di gilda**, **Nuovi primati e voci della gilda**, **Compagni di gilda che fanno bingo**, **Nuove taglie**, **Taglie che hai vinto**, **Comincia un quiz**, **Si apre un Secret Santa**, **L'estrazione è fatta** e **Nuove build per la mia classe**.
 
+Dalla `v0.19.0` il modulo **Personale** ha un interruttore per **Un tempo di recupero di una professione di un mio personaggio è finito** ([[Personale|Personal-it]]). Le **Richieste di equipaggiamento** dei compagni non hanno interruttore: ognuna ti chiede, con **Condividi**, e chiuderla è un rifiuto.
+
 ## Colonne del roster
 
 Clicca i chip delle colonne che la tabella del Roster mostra (un chip pieno è mostrato); la colonna del nome c'è sempre. *Colonne predefinite* le rimette a posto. La scelta è salvata **per personaggio**.
@@ -98,7 +100,7 @@ Ogni card dice **chi lo riceve**, **quando parte** e **cosa contiene adesso**, c
 
 | Card | Cosa mostra |
 |---|---|
-| I tuoi personaggi | i primi quattro caratteri del codice dell'account (mai il codice intero), ogni personaggio con reame, classe, livello e *In questa gilda*, *Other guild: X* o *No guild* più il giorno dell'ultimo accesso, il tuo main e la versione dell'addon |
+| I tuoi personaggi | i primi quattro caratteri del codice dell'account (mai il codice intero), ogni personaggio con reame, classe, livello e *In questa gilda*, *Other guild: X* o *No guild* più il giorno dell'ultimo accesso, il tuo main e la versione dell'addon; dalla `v0.19.0` anche il tuo **livello medio degli oggetti**, e che il tuo equipaggiamento completo va solo a un compagno che lo chiede e solo quando fai clic su Condividi ([[Personale|Personal-it]]). Le altre pagine di [[Personale|Personal-it]] non sono elencate: non si mandano mai |
 | Contatti | il tuo BattleTag e il nome Discord; sempre condivisi, senza interruttore |
 | Ricette | ogni professione: nome, grado e numero di ricette |
 | Tempo giocato insieme | gli ultimi 7 giorni: quante coppie e quanti minuti per giorno. Le coppie nominano i tuoi compagni, non solo te |

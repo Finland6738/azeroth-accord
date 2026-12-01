@@ -92,7 +92,7 @@ In un gruppo che non guidi, **Crea** è spento: solo il capo del gruppo può pub
 
 Quando il tuo gruppo è pubblicato, la metà destra mostra in alto un **riepilogo**: la destinazione, i giocatori, i posti per ruolo come icone piene o vuote (classe e livello dei membri nel suggerimento), **Modifica** e **Ritira annuncio**.
 
-Sotto, le **richieste di unirsi**, la più recente in alto: il nome nel colore della classe, il ruolo, il livello, la classe, il messaggio e da quanto tempo. Il numero delle richieste compare anche sulla pagina e nel [[Centro azioni|Action-Center-it]].
+Sotto, le **richieste di unirsi**, la più recente in alto: il nome nel colore della classe, il ruolo, il livello, la classe, dalla `v0.19.0` il **livello degli oggetti** ([[Personale|Personal-it]]), il messaggio e da quanto tempo. Il numero delle richieste compare anche sulla pagina e nel [[Centro azioni|Action-Center-it]].
 
 - **Accetta** apre una casella per un messaggio facoltativo; **Invia** segna la richiesta come accettata e **invita il giocatore** nel tuo gruppo. L'invito parte solo con quel clic (Invio non invita). Un clic con **Maiusc** invita subito, senza la casella.
 - **Rifiuta** apre la stessa casella; **Invia** rifiuta, con il tuo messaggio se l'hai scritto. Maiusc-clic rifiuta subito.

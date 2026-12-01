@@ -78,6 +78,14 @@ La tua **lista della spesa** e i **conteggi** di borse, banca e posta (e quelli 
 
 Il percorso della pagina **Livellamento**, ciò che Accord ha visto dei colori delle tue ricette, i nodi di raccolta e le casse chiuse che ha visto (nomi dei nodi, livelli e cosa hanno dato), ciò che hai fatto subito prima che salissero Camping o Merchant's Favor (incantesimo, tipo di finestra, zona, ora), le scelte della pagina e il posto del tracker restano **solo su questo computer**: non se ne manda nulla. Solo i due pulsanti della lista della spesa, *Chiedi alla gilda* e *Chiedi alla banca*, fanno uscire i materiali mancanti, come sopra.
 
+## I tuoi personaggi (Personale)
+
+> Novità della `v0.19.0`. Nulla è stato verificato nel gioco vero.
+
+Le pagine di [[Personale|Personal-it]] (oro, borse, banche, posta, professioni, riposo, tempi di recupero, lockout, reputazioni, valute e diari delle missioni di tutti i personaggi del tuo account WoW, di entrambe le fazioni e di qualunque gilda) restano **solo su questo computer**, in un file di variabili salvate tutto loro, `AzerothAccordPersonalDB`. Non se ne manda nulla, non è nel backup personale né in un'esportazione, e *Cancella i dati della gilda* non lo tocca. Nascondere o eliminare lì un personaggio vale solo su questo computer; eliminarlo lo toglie anche dalla lista dei tuoi personaggi che vede la gilda.
+
+L'unica eccezione è il tuo **livello medio degli oggetti**: va alla gilda con la lista dei tuoi personaggi, sempre (non c'è interruttore), e *Cosa condivido* lo mostra. Il tuo **equipaggiamento completo** (slot, oggetto, incantato o no) va solo a un compagno che lo chiede, e solo quando fai clic su **Condividi** in quella richiesta; lui lo tiene solo finché la sua scheda del membro è aperta.
+
 ## La storia della gilda
 
 Dalla `v0.15.0`, accesa finché gli ufficiali non la spengono per la gilda: quando un boss di raid o del mondo cade per mano di un gruppo di gilda, quando il primo personaggio del tuo account arriva al livello massimo, quando sei il primo al massimo di una professione o ottieni un traguardo del gioco che la gilda non ha ancora, una voce con che cosa è successo, il giorno e **i nomi dei personaggi di gilda presenti** va a tutta la gilda. Mai dove eri. Gli ufficiali aggiungono e nascondono voci ([[Primati di gilda|Guild-Legacy-it]]).

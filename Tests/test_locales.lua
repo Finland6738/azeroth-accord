@@ -212,7 +212,7 @@ describe("an Italian client", function()
 		eq(GetLocale(), "itIT")
 		for _, view in ipairs({ "actions", "roster", "professions", "reputation", "bank", "groups", "season", "events",
 			"availability", "raid", "handbook", "addons", "settings", "orders", "shopping", "levelling", "market", "goals", "news", "motd", "polls", "kudos",
-			"builds", "legacy", "bingo", "quiz", "santa", "quests" }) do
+			"builds", "legacy", "bingo", "quiz", "santa", "quests", "characters", "search", "timers", "progress" }) do
 			truthy(A.Shell:OpenView(view), view)
 			Mock.Advance(2)
 		end
@@ -222,12 +222,12 @@ describe("an Italian client", function()
 		deepEq(labels, { "Centro azioni", "Annunci", "Storico MOTD", "Roster", "Professioni", "Ordini", "Lista della spesa", "Livellamento", "Reputazione", "Mentori", "Banca",
 			"Gruppi", "Missioni", "Mercato", "Obiettivi", "Season", "Eventi", "Raduni", "Raid", "Disponibilità", "Manuale", "Sondaggi", "Kudos",
 			"Build", "Alberi dei talenti", "Equipaggiamento", "Statistiche", "Guide", "Primati", "Bingo", "Quiz", "Secret Santa", "Addon della gilda",
-			"Ufficiali", "Impostazioni" })
+			"I miei personaggi", "Cerca", "Tempi", "Progressi", "Ufficiali", "Impostazioni" })   -- the Personal pages (M19.7)
 		-- the rail (M13.7): the destinations' names in Italian
 		local names = {}
 		for i, id in ipairs(A.Shell.content.rail.order) do names[i] = A.Shell.content.rail.items[id].name end
-		deepEq(names, { "Home", "Gilda", "Raid", "Gruppi", "Professioni", "Economia", "Community", "Build", "Ufficiali",
-			"Impostazioni" })
+		deepEq(names, { "Home", "Gilda", "Raid", "Gruppi", "Professioni", "Economia", "Community", "Build", "Personale",
+			"Ufficiali", "Impostazioni" })
 		A.Shell:OpenView("settings")
 		eq(A.SettingsView.frame.title:GetText(), "Contatti condivisi con la gilda")
 		eq(A.SettingsView.frame.mainTitle:GetText(), "Personaggio principale")

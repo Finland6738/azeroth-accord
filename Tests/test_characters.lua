@@ -225,7 +225,7 @@ end)
 
 ---------------------------------------------------------------------------------------------------------------------
 describe("the switch and the demo", function()
-	before_boot(setup({ econ = true }))
+	before_boot(setup({ econ = true, personal = false }))   -- shipped on since M19.7
 
 	it("off: nothing is read or written", function()
 		Mock.Advance(5)

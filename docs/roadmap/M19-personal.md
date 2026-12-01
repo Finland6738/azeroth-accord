@@ -93,5 +93,5 @@ The owner asked for it on 2026-11-28, after an analysis of Altoholic, DataStore,
   - the switch of M19 turned on;
   - the wiki and both READMEs up to date.
 - Done when:
-  - [ ] The checklist exists.
+  - [x] The checklist exists ([docs/checklists/M19.md](../checklists/M19.md); the switch `personal` is on since M19.7).
   - [ ] The in-game checks pass and the owner tags `v0.19.0`.

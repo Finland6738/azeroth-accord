@@ -14,6 +14,8 @@ Clicca un titolo per ordinare, cliccalo di nuovo per invertire. Prima di ogni no
 
 **Da dove viene il ruolo.** Accord legge la **nota pubblica** del membro da sinistra e prende la **prima parola di ruolo** che trova, come parola intera, maiuscole o minuscole: *tank*; *heal*, *healer*, *healing*, *cura*, *curatore*, *guaritore*; *dps*, *dd*, *melee*, *ranged*, *caster*, *damage*. Quindi *Tank / alt di Mario* è un tank e *dps, a volte heal* è danni. Senza una parola di ruolo nella nota, usa il ruolo dell'MS1 nella dichiarazione del membro per la season corrente (vedi [[Roster della season|Season-Roster-it]]), quando il roster della season della gilda è quello di Accord. Passa il mouse su una riga, o apri la scheda del membro, per leggere il ruolo e da dove viene. **Per account** raggruppa la tabella per giocatore: il main in testa, un clic su + mostra gli alt.
 
+**Liv. ogg.** *(dalla `v0.19.0`)*, dopo il livello, è il **livello medio degli oggetti** di ogni membro, condiviso dal suo addon (vuoto finché non entra con la `v0.19.0` o successiva). È una delle colonne predefinite; una scelta di colonne salvata prima la riceve una volta, e *Colonne* la nasconde.
+
 ![Il Roster raggruppato per account: il main di Brynn con due alt mostrati sotto](../specs/mockups/previews/roster-grouped.webp)
 
 ## Da dove viene un valore
@@ -29,6 +31,8 @@ Clicca una riga per aprire la **scheda del membro**. Nella finestra di Accord si
 ![La scheda del membro con note numerate](../specs/mockups/img/02-member-card.webp)
 
 *Anteprime di progetto, non screenshot: sono disegnate dal layout e dai testi dell'addon (qui in inglese), con personaggi e oggetti inventati, perché l'addon non è ancora stato provato nel gioco ([tutte le anteprime](https://github.com/Finland6738/azeroth-accord/blob/main/docs/specs/mockups/previews/README.md), anche in italiano).*
+
+Dalla `v0.19.0` la scheda ha una sezione **Equipaggiamento** con il **livello medio degli oggetti** del membro e da dove viene, e **Chiedi l'equipaggiamento**: il membro riceve un avviso con **Condividi**, e solo se lo clicca la scheda elenca ciò che indossa (slot, oggetto, incantato o no), finché resta aperta. Vedi [[Personale|Personal-it]].
 
 Dalla `v0.13.0` la scheda ha anche una sezione **Mercato** con gli [[ordini di crafting|Professions-and-Recipes-it]] aperti di quel giocatore (come compratore e come artigiano; un clic apre l'ordine), i suoi desideri e i suoi annunci in bacheca.
 

@@ -767,7 +767,7 @@ Non provato nel client vero.
 | 10 | **Ufficiali** (`shield_person`), solo per chi può | Strumenti degli ufficiali; Reclutamento e prove; coda delle azioni manuali |
 | in fondo | **Impostazioni** (`settings`) | Impostazioni; Cosa condivido; Info e crediti |
 
-Un membro vede 9 icone più le Impostazioni (7 finché gli interruttori `buildkit` e `personal` sono spenti; *Build* sta tra Community e Personale). Una milestone nuova aggiunge **pagine** a una destinazione, non icone: una destinazione nuova si aggiunge solo con il consenso del proprietario.
+Un membro vede 9 icone più le Impostazioni (gli interruttori `buildkit` e `personal` sono accesi da M18.14 e M19.7; *Build* sta tra Community e Personale). Una milestone nuova aggiunge **pagine** a una destinazione, non icone: una destinazione nuova si aggiunge solo con il consenso del proprietario.
 
 **Realizzazione (M13.7).** `UI/Shell.lua`: `Shell.DESTINATIONS` (le nove della mappa, nell'ordine; *Personale* si aggiunge in M19.2 con la sua prima pagina, dietro l'interruttore `personal`) e `Shell.VIEW_DEST` (la
 destinazione di ogni vista; una vista può dire la sua con `dest`). Le viste si registrano come prima (`Shell:RegisterView`);

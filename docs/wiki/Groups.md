@@ -92,7 +92,7 @@ In a party you do not lead, **Create** is off: only the group leader can list th
 
 Once your group is listed, the right half shows on top a **summary** of it: the activity, the players, the places by role as filled or empty icons (the members' class and level in the tooltip), **Edit** and **Delist**.
 
-Below it, the **join requests**, newest first: the name in its class colour, the role, the level, the class, the message and how long ago. The number of requests also shows on the page and in the [[Action Center|Action-Center]].
+Below it, the **join requests**, newest first: the name in its class colour, the role, the level, the class, from `v0.19.0` the **item level** ([[Personal|Personal]]), the message and how long ago. The number of requests also shows on the page and in the [[Action Center|Action-Center]].
 
 - **Accept** opens a box for an optional message; **Send** marks the request accepted and **invites the player** to your party. The invitation goes out only on that click (Enter does not invite). A click with **Shift** invites at once, without the box.
 - **Decline** opens the same box; **Send** declines, with your message if you wrote one. Shift-click declines at once.

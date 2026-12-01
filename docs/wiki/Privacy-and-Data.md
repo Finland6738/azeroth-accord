@@ -78,6 +78,14 @@ Your **shopping list** and the **counts** of your bags, bank and mail (and those
 
 The route of the **Levelling** page, what Accord has seen of your recipes' colours, the gathering nodes and locked boxes it has seen (node names, levels and what they gave), what you did just before Camping or Merchant's Favor rose (spell, window kind, zone, time), the choices of the page and the place of the tracker stay **on this computer only**: nothing of them is sent. Only the shopping list's two buttons, *Ask the guild* and *Ask the bank*, let missing materials out, as above.
 
+## Your characters (Personal)
+
+> New in `v0.19.0`. Nothing of it has been checked in the real game.
+
+The [[Personal|Personal]] pages (gold, bags, banks, mail, professions, rested state, cooldowns, lockouts, reputations, currencies and quest logs of all the characters of your WoW account, on both factions and in any guild) stay **on this computer only**, in a saved-variables file of their own, `AzerothAccordPersonalDB`. Nothing of it is sent, it is not in your personal backup or in an export, and *Clear guild data* leaves it. Hiding or deleting a character there is only on this computer; deleting also takes it off the list of your characters that the guild sees.
+
+The one exception is your **average item level**: it goes to your guild with the list of your characters, always (there is no switch), and *What I share* shows it. Your **full equipment** (slot, item, enchanted or not) goes only to a guildmate who asks, and only when you click **Share** on that request; they keep it only while their member card is open.
+
 ## Guild legacy
 
 From `v0.15.0`, on unless the officers switch it off for the guild: when a raid or world boss falls to a guild group, when your first character of the account reaches the level cap, when you are the first at the top of a profession or earn a game achievement the guild does not have yet, an entry with what happened, the day and **the names of the guild characters who were there** goes to the whole guild. Never where you were. Officers add and hide entries ([[Guild legacy|Guild-Legacy]]).

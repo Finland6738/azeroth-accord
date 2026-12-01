@@ -78,6 +78,8 @@ From `v0.14.0` there are switches also for **New announcements** ([[Announcement
 
 From `v0.15.0` the **Community** page of Settings says what each community feature sends and holds the few things you choose: *Share and receive rare sightings* (off by default) and *Share rares without asking* ([[Rare sightings|Rare-Sightings]]), and *Share my bingo with the guild* (off, [[Bingo and bounties|Bingo-and-Bounties]]). The [[guild legacy|Guild-Legacy]], the bingo and the bounties, the [[quizzes and the Secret Santa|Quiz-and-Secret-Santa]] and the [[guild builds|Guild-Builds]] are always on for you: only the officers can switch a feature off, for the whole guild, on the same page. The notices have switches for **Ask me to share a rare I see**, **Rares seen by guildmates**, **New guild firsts and entries**, **Guildmates who make a bingo**, **New bounties**, **Bounties you won**, **A quiz starts**, **A Secret Santa opens**, **The draw is done** and **New builds for my class**.
 
+From `v0.19.0` the module **Personal** has a switch for **A profession cooldown of one of my characters is ready** ([[Personal|Personal]]). The **Equipment requests** of guildmates have no switch: each one asks you, with **Share**, and closing it declines.
+
 ## Roster columns
 
 Click the chips of the columns the Roster table shows (a filled chip is shown); the name column is always there. *Default columns* puts them back. The choice is saved **per character**.
@@ -98,7 +100,7 @@ Every card says **who receives** the data, **when it goes out** and **what it co
 
 | Card | What it shows |
 |---|---|
-| Your characters | the first four characters of your account code (never the whole code), each character with realm, class, level and *In this guild*, *Other guild: X* or *No guild* plus the day it was last seen, your main and the addon version |
+| Your characters | the first four characters of your account code (never the whole code), each character with realm, class, level and *In this guild*, *Other guild: X* or *No guild* plus the day it was last seen, your main and the addon version; from `v0.19.0` also your **average item level**, and that your full equipment goes only to a guildmate who asks and only when you click Share ([[Personal|Personal]]). The other [[Personal|Personal]] pages are not listed: they are never sent |
 | Contacts | your BattleTag and Discord name; always shared, there is no switch |
 | Recipes | each profession: name, rank and the number of recipes |
 | Time played together | the last 7 days: how many pairs and minutes per day. The pairs name your guildmates, not only you |

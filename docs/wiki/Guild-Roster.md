@@ -14,6 +14,8 @@ Click a title to sort, click it again to reverse. Before every name there is a *
 
 **Where the role comes from.** Accord reads the member's **public note** from the left and takes the **first role word** it finds, as a whole word in any case: *tank*; *heal*, *healer*, *healing*, *cura*, *curatore*, *guaritore*; *dps*, *dd*, *melee*, *ranged*, *caster*, *damage*. So *Tank / alt of Mario* is a tank and *dps, sometimes heal* is damage. Without a role word in the note, it uses the role of MS1 in the member's declaration for the current season (see [[Season roster|Season-Roster]]), when the guild's season roster is Accord's. Hover a row, or open the member card, to read the role and where it comes from. **By account** groups the table by player: the main leads, a click on + shows the alts.
 
+**iLvl** *(from `v0.19.0`)*, after the level, is each member's **average item level**, shared by their own addon (empty until they log in with `v0.19.0` or later). It is one of the default columns; a choice of columns saved before gets it once, and *Columns* hides it.
+
 ![The Roster grouped by account: Brynn's main with two alts shown under it](../specs/mockups/previews/roster-grouped.webp)
 
 ## Where a value comes from
@@ -30,6 +32,8 @@ Click a row to open the **member card**. In the Accord window it opens as a **de
 ![The member card with numbered notes](../specs/mockups/img/02-member-card.webp)
 
 *Design previews, not screenshots: drawn from the addon's own layout and texts with invented characters and items, because the addon has not been run in the game yet ([all previews](https://github.com/Finland6738/azeroth-accord/blob/main/docs/specs/mockups/previews/README.md)).*
+
+From `v0.19.0` the card has an **Equipment** section with the member's **average item level** and where it comes from, and **Ask for equipment**: the member gets a notice with **Share**, and only if they click it does the card list what they wear (slot, item, enchanted or not), for as long as it stays open. See [[Personal|Personal]].
 
 From `v0.13.0` the card also has a **Market** section with that player's open [[craft orders|Professions-and-Recipes]] (as buyer and as crafter; a click opens the order), wishes and board posts.
 

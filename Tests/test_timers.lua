@@ -229,7 +229,7 @@ end)
 
 ---------------------------------------------------------------------------------------------------------------------
 describe("the switch and the demo", function()
-	before_boot(setup({ econ = true }))
+	before_boot(setup({ econ = true, personal = false }))   -- shipped on since M19.7
 
 	it("off: nothing is read, no page, no notice", function()
 		Mock.timers.saved = { { name = "Molten Core", reset = DAY, bosses = { { "Lucifron", true } } } }

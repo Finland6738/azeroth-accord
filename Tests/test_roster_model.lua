@@ -57,7 +57,7 @@ describe("columns", function()
 		local m = M().new()
 		local ids = {}
 		for _, c in ipairs(m:VisibleColumns()) do ids[#ids + 1] = c.id end
-		deepEq(ids, { "name", "level", "class", "rank", "zone", "lastOnline", "prof1", "prof2", "addon" })
+		deepEq(ids, { "name", "level", "ilvl", "class", "rank", "zone", "lastOnline", "prof1", "prof2", "addon" })   -- iLvl since M19.7
 		for _, id in ipairs({ "likes", "battleTag", "contacts", "social", "nope" }) do isNil(M().COLUMN[id], id) end
 	end)
 
@@ -79,7 +79,7 @@ describe("columns", function()
 		truthy(m:ToggleColumn("zone"))
 		local ids = {}
 		for _, c in ipairs(m:VisibleColumns()) do ids[#ids + 1] = c.id end
-		eq(ids[5], "zone")
+		eq(ids[6], "zone")   -- after the item level (M19.7)
 		m:SetColumns({ "level" })
 		deepEq(m.columns, { "name", "level" })
 		m:SetColumns({ "social", "bogus", "class" })
@@ -103,7 +103,7 @@ describe("columns", function()
 			A().Config:Set("char.ui.sort", { key = key, desc = true })
 			local m = M().new()
 			m:Load()
-			deepEq(m.columns, { "name", "level", "zone", "addon" })
+			deepEq(m.columns, { "name", "level", "ilvl", "zone", "addon" })   -- the item level added once (M19.6)
 			eq(m.sort.key, "name"); eq(m.sort.desc, false)
 			falsy(m:SetSort(key))
 		end

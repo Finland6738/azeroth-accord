@@ -117,7 +117,7 @@ Shell.PAGE_ICONS = {
 	handbook = "menu_book", builds = "account_tree", polls = "ballot", kudos = "volunteer_activism", legacy = "crown",
 	bingo = "grid_view", quiz = "quiz", santa = "redeem", rares = "visibility",
 	build = "build", talents = "park", gear = "apparel", stats = "analytics", guides = "school",
-	characters = "person", search = "search", timers = "schedule", progress = "trending_up",
+	characters = "person", search = "inventory_2", timers = "schedule", progress = "trending_up",
 	["officers:inactive"] = "person_off", ["officers:queue"] = "pending_actions", ["officers:timeline"] = "timeline",
 	["officers:trials"] = "hourglass_top",
 	["settings:settings"] = "tune", ["settings:share"] = "share", ["settings:community"] = "celebration",

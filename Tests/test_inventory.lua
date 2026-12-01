@@ -304,7 +304,7 @@ end)
 
 ---------------------------------------------------------------------------------------------------------------------
 describe("the switch econ off", function()
-	before_boot(setup({ econ = false }))
+	before_boot(setup({ econ = false, personal = false }))   -- personal reads the bags too (M19.3), shipped on since M19.7
 
 	it("reads nothing", function()
 		Mock.Advance(2)

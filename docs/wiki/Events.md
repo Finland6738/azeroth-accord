@@ -43,7 +43,7 @@ Officers can paste the export of a Raid-Helper event: it shows here with the cal
 
 ## Raid and bench
 
-Officers and the Guild Master make the **line-up** of an event of the game calendar (or of one kept only in Accord) in the same view. Everybody who has Accord sees it when they choose the event: **your place** (in the raid, on the bench, or not placed), the raid and the bench with each role, and the raid's roles against the target composition (see [[Season roster|Season-Roster]]).
+Officers and the Guild Master make the **line-up** of an event of the game calendar (or of one kept only in Accord) in the same view. Everybody who has Accord sees it when they choose the event: **your place** (in the raid, on the bench, or not placed), the raid and the bench with each role, and the raid's roles against the target composition (see [[Season roster|Season-Roster]]). From `v0.19.0` each person has their **item level** beside the name (`[iLvl 123]`) and the line-up says the raid's average, over the players whose item level is known ([[Personal|Personal]]).
 
 Officers also see:
 

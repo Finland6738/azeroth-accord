@@ -362,7 +362,7 @@ local function tick(on)
 end
 
 if ns.Shell then
-	ns.Shell:RegisterView("characters", { label = L["VIEW_MYCH"], order = 90, dest = "personal", search = true,
+	ns.Shell:RegisterView("characters", { label = L["VIEW_MYCH"], order = 75, dest = "personal", search = true,
 		visible = function() return M() ~= nil and M().Enabled() end,
 		build = function(f)
 			View.build(f)

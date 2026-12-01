@@ -43,7 +43,7 @@ Gli ufficiali possono incollare l'esportazione di un evento di Raid-Helper: comp
 
 ## Raid e panchina
 
-Gli ufficiali e il Guild Master fanno la **composizione** di un evento del calendario del gioco (o di uno tenuto solo in Accord) nella stessa vista. Chiunque abbia Accord la vede scegliendo l'evento: **il proprio posto** (nel raid, in panchina o non assegnato), il raid e la panchina con i ruoli, e i ruoli del raid rispetto alla composizione obiettivo (vedi [[Roster della season|Season-Roster-it]]).
+Gli ufficiali e il Guild Master fanno la **composizione** di un evento del calendario del gioco (o di uno tenuto solo in Accord) nella stessa vista. Chiunque abbia Accord la vede scegliendo l'evento: **il proprio posto** (nel raid, in panchina o non assegnato), il raid e la panchina con i ruoli, e i ruoli del raid rispetto alla composizione obiettivo (vedi [[Roster della season|Season-Roster-it]]). Dalla `v0.19.0` ogni persona ha il suo **livello degli oggetti** accanto al nome (`[Liv. ogg. 123]`) e la composizione dice la media del raid, su chi ha il livello noto ([[Personale|Personal-it]]).
 
 Gli ufficiali vedono anche:
 

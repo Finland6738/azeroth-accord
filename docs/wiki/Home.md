@@ -37,6 +37,7 @@
 | Fill the weekly bingo card and take on bounties (from `v0.15.0`) | [[Bingo and bounties|Bingo-and-Bounties]] |
 | Play a guild quiz, or join a Secret Santa (from `v0.15.0`) | [[Quiz and Secret Santa|Quiz-and-Secret-Santa]] |
 | Look at the officers' talent builds and copy them (from `v0.15.0`) | [[Guild builds|Guild-Builds]] |
+| See all your characters, find an item on any of them, follow cooldowns and lockouts (from `v0.19.0`) | [[Personal|Personal]] |
 | See when the guild usually plays (from `v0.10.0`) | [[Availability|Availability]] |
 | See who plays which character and how to reach them | [[Guild Roster|Guild-Roster]] |
 | Find someone who can craft an item | [[Professions and Recipes|Professions-and-Recipes]] |

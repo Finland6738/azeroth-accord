@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (M19.7: the Personal section switched on)
+
+- **The Personal section is on** ([SPEC-23](docs/specs/SPEC-23-personal.md), [ADR 0032](docs/adr/0032-personal-section-own-file-never-sent-except-item-level.md)): the switch `personal` of M19.1–M19.6 is now on, so everything listed under M19.2 to M19.6 below is in the game with this version.
+  - The rail has **Personal** after Builds, before Officers, with four pages: *My characters*, *Search*, *Timers* and *Progress*. Every item tooltip lists the characters of your account that hold the item. Your average item level goes to the guild, on the member card, in the roster's **iLvl** column, in an event's line-up and in the group finder's requests.
+  - The Personal data stays on this computer, in the new saved-variables file `AzerothAccordPersonalDB`; the bags, bank and mail counts move there once from `AzerothAccordDB`.
+  - The *Search* page's tab has the `inventory_2` icon (the atlas has no filled `search`), the four pages come before Officers in the list of views, the notices of the module *Personal* have the `person` icon and those of the Builds kit the `build` icon (it had none) ([SPEC-10 Q140](docs/specs/SPEC-10-risks-open-questions.md)).
+- **In-game checklist** [docs/checklists/M19.md](docs/checklists/M19.md): upgrade, the four pages and the exit criterion, bank and mail, tooltips, timers, progress, item level and equipment on request, a mixed guild with `v0.18.1`, nothing sent, look and taint. Not run yet.
+- Traffic with the switch on ([SPEC-23 §8](docs/specs/SPEC-23-personal.md#8-traffico)): the simulator keeps 456 B/min on average in the churn (limit 500) and 5.6 KB per login (limit 8 KB); the item level adds 16.4 B/min per client with a gear change every 20 minutes.
+- **Documentation:** a new wiki page [Personal](docs/wiki/Personal.md) ([Italian](docs/wiki/Personal-it.md)); the roster's iLvl column and the card's Equipment section ([Guild roster](docs/wiki/Guild-Roster.md)), the Personal data and the item level in [Privacy and data](docs/wiki/Privacy-and-Data.md), the notices and *What I share* in [Settings](docs/wiki/Settings.md), the line-up in [Events](docs/wiki/Events.md), the requests in [Groups](docs/wiki/Groups.md); the [Interface tour](docs/wiki/Interface-Tour.md) lists the Builds and Personal destinations.
+
 ### Added (M19.6: Item level and equipment, switched off)
 
 - **The average item level is shared with the guild** ([SPEC-23 §6](docs/specs/SPEC-23-personal.md)), behind the switch `personal`, off until M19.7. It is the one part of the Personal section that travels: the item level of what each character wears goes in the `accounts` record it already publishes, read 10 s after login (the equipment is not ready at login) and after a change of equipment, published at most once every 10 minutes for a change. There is no switch for it.
