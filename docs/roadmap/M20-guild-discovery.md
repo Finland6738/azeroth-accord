@@ -87,7 +87,7 @@ The owner asked for it on 2026-11-30 and answered the design questions the same 
   - for the members of a guild, the same panel in read only on the guild's own profile (*This is what players outside the guild see*, *Not published*; SPEC-10 Q159);
   - an accessibility review.
 - Done when:
-  - [ ] A discovered guild stays listed after a reload; the panel never offers to whisper a member.
+  - [x] A discovered guild stays listed after a reload; the panel never offers to whisper a member. Done in M20.5: the guild-less home with its reduced rail (`UI/Shell.lua`: *Guilds*, *Personal*, *Settings*; the usual rail back on joining a guild), *Discover* (`UI/Discover.lua`, `UI/ProfilePanel.lua`, `UI/DiscoverModel.lua`: the profile with the requirements checked against the character and *They are looking for your class*, the target button, no whisper and no member's name), *Discovered guilds* (`UI/DiscoveredGuilds.lua`, `Data/Discovered.lua`: the persistent list in `AzerothAccordPersonalDB.discovered`, at most 100, Guild Finder's filters, sortable columns, *Remove* at the second click), the members' read-only *Public profile*, the accessibility review in SPEC-25 §11, all behind the switch `discovery` (off); `Tests/test_guildless_home.lua`; SPEC-10 Q173–Q180 applied as proposed.
 
 ## M20.6 — In-game check and `v0.20.0`
 - Branch: `step/m20-6-release`

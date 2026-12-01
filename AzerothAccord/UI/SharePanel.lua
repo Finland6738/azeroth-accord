@@ -94,7 +94,7 @@ local function refreshVisible()
 end
 
 if ns.SettingsView then
-	ns.SettingsView.AddPage(Panel.PAGE_ID, { label = L["SHARE_TAB"], order = 15, build = Panel.Build })
+	ns.SettingsView.AddPage(Panel.PAGE_ID, { label = L["SHARE_TAB"], order = 15, build = Panel.Build, guildless = true })
 end
 if ns.Bus then
 	ns.Bus:On("SETTINGS_CHANGED", refreshVisible)

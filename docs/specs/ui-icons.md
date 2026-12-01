@@ -57,7 +57,7 @@ direttamente, o che è nell'atlante senza uso.
 | `add_shopping_cart` | Aggiungi alla lista della spesa | `action.LVL_ADD_ROUTE`, `action.LVL_ADD_STEP`, `action.SHOP_ADD`, `action.SHOP_ADD_TO_LIST` |
 | `analytics` | Statistiche delle build | `page.stats` |
 | `apparel` | Equipaggiamento | `card.gear`, `notice.gear`, `page.gear` |
-| `arrow_back` | Indietro | `action.CARD_BACK`, `action.HANDBOOK_BACK`, `action.OPS_BACK`, `action.RV_BACK` |
+| `arrow_back` | Indietro | `action.CARD_BACK`, `action.DISC_BACK_LATEST`, `action.HANDBOOK_BACK`, `action.OPS_BACK`, `action.RV_BACK` |
 | `arrow_downward` | Freccia giù: ordine decrescente, scendi | — |
 | `arrow_upward` | Freccia su: ordine crescente, sali | — |
 | `assignment` | Richiesta assegnata, compito; le quest del diario nei Progressi | `action.BANKREQ_ASK`, `progress.quests` |
@@ -83,7 +83,7 @@ direttamente, o che è nell'atlante senza uso.
 | `content_copy` | Copia | — |
 | `crown` | Primati (Legacy), raro élite | `community.legacy`, `legacy.ach`, `notice.legacy`, `page.legacy`, `rares.rareelite` |
 | `database` | Dati salvati (Impostazioni) | — |
-| `delete` | Elimina un contenuto (annunci, build, pagine, quiz…) | `action.BUILDS_REMOVE`, `action.HANDBOOK_DELETE`, `action.KUDOS_DELETE`, `action.KUDOS_DELETE_ALL`, `action.MYCH_DELETE`, `action.NEWS_REMOVE`, `action.ONT_DELETE`, `action.QUIZ_DELETE`, `action.SET_CLEAR` |
+| `delete` | Elimina un contenuto (annunci, build, pagine, quiz…) | `action.BUILDS_REMOVE`, `action.DISC_REMOVE`, `action.HANDBOOK_DELETE`, `action.KUDOS_DELETE_ALL`, `action.KUDOS_DELETE`, `action.MYCH_DELETE`, `action.NEWS_REMOVE`, `action.ONT_DELETE`, `action.QUIZ_DELETE`, `action.SET_CLEAR` |
 | `delete_sweep` | Svuota tutti gli avvisi | `action.NOTICE_CLEAR` |
 | `diamond` | Gemma (nell'atlante, oggi senza uso nelle tabelle) | — |
 | `done_all` | Segna tutto come letto, consegnata | `action.BANKREQ_FULFILL`, `action.HANDBOOK_MARK_ALL`, `action.NEWS_MARK_ALL`, `action.NOTICE_MARK_ALL` |
@@ -111,7 +111,7 @@ direttamente, o che è nell'atlante senza uso.
 | `group_add` | Pubblica un gruppo, recluta | `page.groups:form`, `profile.recruitment` |
 | `group_eye` | Cercagruppi, trova un gruppo | `action.QUESTS_FIND_GROUP`, `notice.groups`, `page.groups:list` |
 | `group_remove` | Chiudi un gruppo, gruppo uscito | — |
-| `groups` | Gilda | `nav.guild` |
+| `groups` | Gilda; senza gilda, la destinazione Guilds (le gilde scoperte, Q173) | `nav.guild`, `nav.guilds` |
 | `handyman` | Ordini di creazione, posso aiutare | `action.BRD_HELP`, `action.ORD_MAKE`, `action.ORD_PLACE`, `home.craft`, `notice.orders`, `page.orders` |
 | `heart_broken` | Like tolto | — |
 | `help` | Aiuto, forse | `action.EVENTS_TENTATIVE` |
@@ -125,7 +125,7 @@ direttamente, o che è nell'atlante senza uso.
 | `inventory_2` | Archivio, anche le chiuse; ricerca negli oggetti | `action.BANKREQ_SHOW_CLOSED`, `action.ORD_SHOW_CLOSED`, `page.search` |
 | `kid_star` | Badge dei like | — |
 | `link` | Collegamento | — |
-| `list` | Elenco, roster | `page.roster` |
+| `list` | Elenco, roster, gilde scoperte | `page.discovered`, `page.roster` |
 | `list_alt` | Catalogo delle ricette | `page.professions` |
 | `local_cafe` | Gruppo rilassato | `groupstyle.r` |
 | `location_on` | Raduni, luogo | `action.RALLY_CALL`, `notice.rally`, `page.rallies` |
@@ -147,12 +147,12 @@ direttamente, o che è nell'atlante senza uso.
 | `person_cancel` | Rifiuta una richiesta di gruppo | — |
 | `person_check` | Invita, accetta, adatto a me | `group.fits` |
 | `person_off` | Togli o nascondi una persona (mentori, schieramento, personaggi), inattivi | `action.LINEUP_REMOVE`, `action.MEN_REMOVE`, `action.MYCH_HIDE`, `page.officers:inactive` |
-| `person_search` | Suggerisci una persona | — |
+| `person_search` | Cerca una persona: suggerisci, scopri la gilda di un giocatore (Discover) | `action.DISC_ASK_TARGET`, `page.discover` |
 | `push_pin` | Fissa in cima | — |
 | `quiz` | Quiz | `community.quiz`, `notice.quiz`, `page.quiz` |
 | `receipt_long` | Registro della banca | — |
 | `redeem` | Secret Santa, regali | `community.santa`, `notice.santa`, `page.santa` |
-| `refresh` | Aggiorna, ripristina, giornaliera | `action.COLUMNS_RESET`, `action.GRP_UPDATE`, `action.SET_TOAST_RESET`, `action.TIERS_RESET`, `quests.daily` |
+| `refresh` | Aggiorna, ripristina, giornaliera | `action.COLUMNS_RESET`, `action.DISC_F_RESET`, `action.GRP_UPDATE`, `action.SET_TOAST_RESET`, `action.TIERS_RESET`, `quests.daily` |
 | `remove` | Meno (nell'atlante, oggi senza uso nelle tabelle) | — |
 | `remove_shopping_cart` | Togli dalla lista della spesa | `action.SHOP_REMOVE` |
 | `save` | Salva | `action.ABS_SAVE`, `action.BINGO_SAVE_CARD`, `action.BUILDS_SAVE`, `action.HANDBOOK_SAVE`, `action.LEGACY_SAVE`, `action.MEN_SAVE`, `action.QUIZ_SAVE`, `action.SANTA_SAVE`, `action.SEASON_SAVE_NOTE`, `action.SET_SAVE` |
@@ -184,7 +184,7 @@ direttamente, o che è nell'atlante senza uso.
 | `visibility` | Mostra, anteprima; avvistamenti dei rari, ovunque | `action.HANDBOOK_PREVIEW`, `action.MYCH_SHOW`, `action.MYCH_SHOW_HIDDEN`, `action.OPS_REVIEW`, `community.rares`, `notice.rares`, `page.rares`, `rares.rare` |
 | `volunteer_activism` | Kudos, ovunque (il cuore `favorite` resta ai like) | `notice.kudos`, `page.kudos` |
 | `warning` | Attenzione, urgenza media | `cue.warn`, `tone.warn`, `urgency.2` |
-| `workspace_premium` | Profilo pubblico della gilda | `page.officers:profile` |
+| `workspace_premium` | Profilo pubblico della gilda (editor degli ufficiali, vista dei membri) | `page.officers:profile`, `page.profile` |
 
 ## 4. Eccezioni
 

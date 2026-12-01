@@ -131,6 +131,7 @@ Data\Emblems.lua
 Data\ProfileEnums.lua
 Data\GuildProfile.lua
 Data\GuildStats.lua
+Data\Discovered.lua
 Net\Discovery.lua
 Data\Export.lua
 Data\Demo.lua
@@ -199,6 +200,10 @@ UI\Emblem.lua
 UI\EmblemDesigner.lua
 UI\ProfileEditor.lua
 UI\DiscoveryMenu.lua
+UI\DiscoverModel.lua
+UI\ProfilePanel.lua
+UI\Discover.lua
+UI\DiscoveredGuilds.lua
 UI\Actions.lua
 UI\News.lua
 UI\MotdHistory.lua

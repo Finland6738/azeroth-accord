@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (M20.5: the guild-less home, behind the switch `discovery`)
+
+- **Without a guild**, `/accord`, the minimap button and the AddOn Compartment open the window with a **reduced rail**: *Guilds* (*Discover*, *Discovered guilds*), *Personal* and *Settings* (only the look, *What I share* and *Info*). No notices and no main-character prompt without a guild. Joining a guild brings the usual rail back; leaving one with the window open shows this home instead of closing it.
+- **Discover**: the guild's public profile from the latest request, ported from Guild Finder's guild page and redrawn in Accord's style (`UI/Discover.lua`, `UI/ProfilePanel.lua`, `UI/DiscoverModel.lua`): the requirements checked against the character (✓ or ✗ with the word and the character's value), *They are looking for your class*, the age of the answer, the Discord link in a read-only field for Ctrl+C. A request opens the page; it shows *Asking…*, *no answer* with the game's information, or *uses Accord but has not published a profile*. A button asks the player you target. **No whisper button and no member's name**, anywhere.
+- **Discovered guilds**: every guild you discovered, kept on this computer in `AzerothAccordPersonalDB.discovered` (at most 100, never sent, never in a backup or export, never the name of the player asked), with sortable columns, Guild Finder's filters (recruiting, my class, requirements met, new player friendly, role, language, commitment, activity, day, play time) and *Remove* at the second click (`UI/DiscoveredGuilds.lua`, `Data/Discovered.lua`). The answers of `Net/Discovery.lua` now go there instead of memory.
+- **Public profile** for the members: the last page of the Guild destination shows the guild's own profile exactly as an outsider receives it, or *Not published*.
+- SPEC-10 Q173–Q180 (applied as proposed); the accessibility review in SPEC-25 §11; `Tests/test_guildless_home.lua`.
+
 ### Added (roadmap: Personal extra)
 
 - **[docs/roadmap/M19-personal-extra.md](docs/roadmap/M19-personal-extra.md)**: the owner's Personal proposals of 2026-12-01 as steps M19.8–M19.15, after M20 and before M21, released as `v0.19.1`. The steps cover play partners with their graph, a private blacklist with a required reason, gold and time played over time, a character diary, and a personal to-do list with reminders. SPEC-10 gets Q170–Q172 with proposed defaults.

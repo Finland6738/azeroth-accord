@@ -3,7 +3,7 @@
 --
 --   AzerothAccordDB      (account)   = { schemaVersion, token, chars[realm][guid], mains[realm], guilds[guildKey], settings }
 --   AzerothAccordCharDB  (character) = { schemaVersion, ui, outbox, groups }
---   AzerothAccordPersonalDB (account, M19.1) = { schemaVersion, chars[guid], hidden, seeded }: the Personal section's own
+--   AzerothAccordPersonalDB (account, M19.1) = { schemaVersion, chars[guid], hidden, seeded, inventory, discovered }: the Personal section's own
 --                        file (SPEC-23 §3), kept apart from the guild data, never sent, never in the backup (Data/Characters.lua)
 --
 -- Load() runs on ADDON_LOADED (from Init's OnInitialize): defaults are merged without overwriting anything, old data
@@ -57,7 +57,8 @@ Config.VIEWS = { "actions", "roster", "professions", "reputation", "bank", "mark
 	"handbook", "addons", "settings", "officers", "mentors", "orders", "shopping", "rallies",
 	"goals", "news", "motd", "polls", "kudos", "rares", "legacy", "bingo", "quiz", "santa", "builds", "quests", "levelling",
 	"build", "talents", "gear", "stats", "guides",   -- the Builds destination (M18.8, SPEC-24 §2.2)
-	"characters", "search", "timers", "progress" }   -- the Personal destination (M19.2-M19.5, SPEC-23 §2)
+	"characters", "search", "timers", "progress",   -- the Personal destination (M19.2-M19.5, SPEC-23 §2)
+	"discover", "discovered", "profile" }   -- the guild-less home and the members' public profile (M20.5, SPEC-25 §9)
 
 -- The personal look of the panel (docs/specs/ui-style.md §2), saved per account: UI/Theme.lua reads them.
 Config.THEMES = { "nebula", "aurora", "accord" }
@@ -173,6 +174,7 @@ Config.rules = {
 	["personal.hidden.realms"] = { type = "table" },
 	["personal.seeded"] = { type = "boolean", optional = true },
 	["personal.inventory"] = { type = "table", optional = true },   -- moved from account.inventory in M19.3 (Data/Inventory.lua, Q107)
+	["personal.discovered"] = { type = "table", optional = true },  -- the guilds discovered without a guild (M20.5, Data/Discovered.lua, Q147)
 	["char.schemaVersion"] = { type = "number", min = 0, integer = true },
 	["char.ui"] = { type = "table" },
 	["char.ui.lastView"] = { type = "string", enum = Config.VIEWS, page = true },

@@ -24,7 +24,8 @@
 -- guild's name and faction from the game, the parts switched on, the statistics when Members is on and enough are active;
 -- never a name of a member, a note or another set (SPEC-25 §6.5).
 -- Nothing of a request is saved: the limits are in memory (with the names asked, never written, never in /accord debug).
--- The copies received are kept in memory (Discovery:Held); M20.5 keeps them in AzerothAccordPersonalDB.discovered.
+-- The copies received are kept on this computer in AzerothAccordPersonalDB.discovered (Data/Discovered.lua, M20.5, Q147),
+-- without the name of the player asked; Discovery:Held reads them.
 -- Switch: Features.On("discovery"). Off: no request leaves, none is answered, whatever arrives is dropped.
 -- Bus: DISCOVERY_UPDATED(request) a request changed (asked, answered, no answer, the game's information read).
 local ADDON_NAME, ns = ...
@@ -49,7 +50,6 @@ D.ANSWER_TTL = 20            -- answerer: an answer that has not left within 20 
 D.INSPECT_EVERY = 10         -- at most one inspect of Accord every 10 s (Q153)
 D.INSPECT_WAIT = 5           -- seconds INSPECT_READY may take
 D.NAME_MAX = 48              -- characters of a guild name in an answer (the game allows 24)
-D.HELD_MAX = 100             -- copies kept in memory (as the list of M20.5)
 D.FACTIONS = { Horde = true, Alliance = true }
 
 local state, stats
@@ -60,8 +60,6 @@ local function resetState()
 		asks = {},       -- times of this player's requests (ASK_LIMIT)
 		answered = {},   -- form key of a sender -> when it was answered (ANSWER_EVERY)
 		dataLog = {}, allLog = {},   -- times of the answers sent (DATA_LIMIT, ALL_LIMIT)
-		held = {},       -- guild id -> { g, f, realm, p, h, at, st, got, confirmed }
-		heldCount = 0,
 		inspect = nil,   -- { at, guid, unit, request, done }
 		inspectAt = nil, -- when Accord last started an inspect
 		seq = 0,
@@ -161,26 +159,13 @@ function D.GuildId(name, faction)
 	return lower(compat().Player.RealmKey()) .. "|" .. tostring(faction or "?") .. "|" .. lower(name)
 end
 
--- The copy held for a guild (in memory in M20.4), or nil.
+-- The copy held for a guild (Data/Discovered.lua: the list of Discovered guilds), or nil.
 function D:Held(name, faction)
-	local id = D.GuildId(name, faction or compat().Player.Faction())
-	return id and state.held[id] or nil
+	return ns.Discovered and ns.Discovered:Find(name, faction) or nil
 end
 
 local function hold(entry)
-	local id = D.GuildId(entry.g, entry.f)
-	if not state.held[id] then
-		if state.heldCount >= D.HELD_MAX then   -- the oldest copy leaves
-			local oldestId, oldestAt
-			for k, e in pairs(state.held) do
-				if not oldestAt or e.got < oldestAt then oldestId, oldestAt = k, e.got end
-			end
-			if oldestId then state.held[oldestId] = nil state.heldCount = state.heldCount - 1 end
-		end
-		state.heldCount = state.heldCount + 1
-	end
-	state.held[id] = entry
-	return entry
+	return ns.Discovered and ns.Discovered:Put(entry) or nil
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -369,6 +354,7 @@ local function onAnswer(msg, sender)
 		local at = type(msg.at) == "number" and msg.at == floor(msg.at) and msg.at >= 0 and msg.at or p.upd
 		local entry = hold({ g = g, f = f, p = p, h = ns.GuildProfile.Print(p), at = at, st = st, got = serverNow(),
 			confirmed = request.gameGuild ~= nil })
+		if not entry then return dropIn("shape") end
 		request.status, request.guildName, request.held, request.answeredAt = "data", g, entry, entry.got
 		count(stats.answersIn, "data")
 		say(L("DISC_GOT"):format(g))
@@ -376,8 +362,8 @@ local function onAnswer(msg, sender)
 	elseif msg.k == "same" then
 		local held = request.gameGuild and D:Held(request.gameGuild)
 		if not (held and isPrint(msg.h) and msg.h == held.h and held.h == request.heldPrint) then return dropIn("same") end
-		held.got = serverNow()
-		held.st = ns.GuildStats and ns.GuildStats.ForAnswer(msg.st) or nil
+		held = hold({ g = held.g, f = held.f, p = held.p, at = held.at, st = msg.st, got = serverNow(),
+			confirmed = held.confirmed }) or held
 		request.status, request.guildName, request.held, request.answeredAt = "data", held.g, held, held.got
 		count(stats.answersIn, "same")
 		say(L("DISC_GOT"):format(held.g))
@@ -455,11 +441,10 @@ function D.Command(input)
 	return D:Ask({ unit = "target" })
 end
 
--- A change of guild: the requests and the answerer's counters start again (the copies held stay: they are the player's).
+-- A change of guild: the requests and the answerer's counters start again (the copies held stay: they are the player's,
+-- in Data/Discovered.lua).
 function D:Reset()
-	local held, count_ = state.held, state.heldCount
 	resetState()
-	state.held, state.heldCount = held, count_
 end
 
 function D:ResetAll()
@@ -484,7 +469,7 @@ function D:DebugLines()
 		("  asked %d (refused: %s), no answer %d, answers in: %s, dropped: %s"):format(s.asks, countsText(s.refused),
 			s.noAnswer, countsText(s.answersIn), countsText(s.dropped)),
 		("  requests heard %d, answered: %s, ignored: %s; inspects %d; copies held %d"):format(s.heard, countsText(s.sent),
-			countsText(s.ignored), s.inspects, state.heldCount),
+			countsText(s.ignored), s.inspects, ns.Discovered and ns.Discovered:Count() or 0),
 	}
 end
 

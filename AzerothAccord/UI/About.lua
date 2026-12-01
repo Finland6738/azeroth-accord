@@ -218,5 +218,5 @@ function About.Command(input)
 end
 
 if ns.SettingsView then
-	ns.SettingsView.AddPage(About.PAGE_ID, { label = L["ABOUT_TAB"], order = 20, build = About.Build })
+	ns.SettingsView.AddPage(About.PAGE_ID, { label = L["ABOUT_TAB"], order = 20, build = About.Build, guildless = true })
 end

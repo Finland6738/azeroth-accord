@@ -348,7 +348,7 @@ function View.refresh(f)
 end
 
 if ns.Shell then
-	ns.Shell:RegisterView("progress", { label = L["VIEW_PRG"], order = 78, dest = "personal", search = true,
+	ns.Shell:RegisterView("progress", { label = L["VIEW_PRG"], order = 78, dest = "personal", search = true, guildless = true,
 		visible = function() return P() ~= nil and P().Enabled() end,
 		build = function(f)
 			View.build(f)

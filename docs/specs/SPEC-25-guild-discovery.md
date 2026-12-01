@@ -17,7 +17,7 @@ Guild Finder (`azeroth-guild-finder`) è dello stesso proprietario e ha la stess
 
 **Criterio di uscita** (M20.6, nel gioco): un personaggio senza gilda fa clic destro su un membro di una gilda che usa Accord. Si apre un pannello laterale con il profilo che gli ufficiali hanno scelto, e nient'altro della gilda. La gilda compare poi in *Discovered guilds*. Il clic destro su un giocatore la cui gilda non ha Accord mostra ciò che dà il gioco e dice che dalla gilda non è arrivata nessuna risposta di Accord.
 
-Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione italiana in `itIT.lua`, [ADR 0015](../adr/0015-interface-and-documentation-languages.md)). Le scelte ancora aperte sono in [SPEC-10](SPEC-10-risks-open-questions.md) (Q141–Q164, e Q127 per la destinazione Personale senza gilda), ciascuna con una proposta che si applica in attesa della risposta.
+Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione italiana in `itIT.lua`, [ADR 0015](../adr/0015-interface-and-documentation-languages.md)). Le scelte ancora aperte sono in [SPEC-10](SPEC-10-risks-open-questions.md) (Q141–Q180, e Q127 per la destinazione Personale senza gilda), ciascuna con una proposta che si applica in attesa della risposta.
 
 ## 1. Principi
 
@@ -45,9 +45,9 @@ Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione ita
 | `UI/ProfileEditor.lua`, `UI/ProfileEditorModel.lua` | le pagine del profilo pubblico nella destinazione Ufficiali, l'elenco di controllo e l'anteprima dal vivo (da `UI/Editor*.lua`) (fatto in M20.3) | M20.3 |
 | `UI/Emblem.lua`, `UI/EmblemDesigner.lua` | lo stemma disegnato e il suo editor, nello stile di Accord; le texture `Media/emblem_*` (fatto in M20.3) | M20.3 |
 | `Net/Discovery.lua` | il messaggio `GPROF`: richiesta, risposta, limiti, attesa; la lettura di ciò che dà il gioco (§7) (fatto in M20.4) | M20.4 |
-| `UI/DiscoveryMenu.lua` | la voce *Discover guild* nei menu delle unità e i ripieghi (§8) (fatto in M20.4; il pulsante della scheda *Discover* arriva con la scheda in M20.5) | M20.4 |
-| `Data/Discovered.lua` | l'elenco delle gilde scoperte nel file personale (§9.3) | M20.5 |
-| `UI/Discover.lua`, `UI/DiscoveredGuilds.lua` (+ modelli puri) | la casa senza gilda: il pannello del profilo (da `UI/GuildPage*.lua`) e l'elenco con i filtri (da `UI/FilterModel.lua`) | M20.5 |
+| `UI/DiscoveryMenu.lua` | la voce *Discover guild* nei menu delle unità e i ripieghi (§8) (fatto in M20.4; il pulsante della scheda *Discover* in M20.5) | M20.4 |
+| `Data/Discovered.lua` | l'elenco delle gilde scoperte nel file personale (§9.3) (fatto in M20.5) | M20.5 |
+| `UI/Discover.lua`, `UI/DiscoveredGuilds.lua`, `UI/DiscoverModel.lua`, `UI/ProfilePanel.lua` | la casa senza gilda: il pannello del profilo (da `UI/GuildPage*.lua`), l'elenco con i filtri (da `UI/FilterModel.lua`), il modello puro e la pagina *Public profile* dei membri (fatto in M20.5) | M20.5 |
 
 ## 3. Il profilo pubblico
 
@@ -204,6 +204,7 @@ Dalla chat, senza un'unità, il gioco non dà la gilda per nome: il pannello lo 
   1. `/accord guild <nome>` (o `/accord guild` con un giocatore come bersaglio) chiede il profilo a quel giocatore;
   2. nella scheda *Discover*, con un giocatore come bersaglio, il pulsante **Discover <nome>'s guild**, aggiornato a `PLAYER_TARGET_CHANGED`.
 - **Fatto in M20.4** (`UI/DiscoveryMenu.lua`): il gancio su `MENU_UNIT_PLAYER`, `MENU_UNIT_TARGET`, `MENU_UNIT_PARTY`, `MENU_UNIT_RAID_PLAYER`, `MENU_UNIT_FRIEND` e `MENU_UNIT_ENEMY_PLAYER` all'avvio, o all'`ADDON_LOADED` di `Blizzard_Menu` se `Menu` non c'è ancora; senza `Menu.ModifyMenu` non tocca nessun menu e `/accord debug` lo dice. La voce aggiunge un divisore e un pulsante che chiama solo `Discovery:Ask`. Con un'unità vale solo un altro giocatore (`UnitIsPlayer`, mai il giocatore stesso né una creatura) della propria fazione; il nome è quello intero di `UnitFullName` (nome e cognome o reame uniti dal trattino); dalla chat il nome viene da `chatTarget` o da `name` e `server` del contesto. Un'unità per cui il gioco non dà una gilda mostra la voce lo stesso (Q165). Il ripiego 1 è `/accord guild` (con l'interruttore spento il comando non esiste); il ripiego 2 arriva con la scheda in M20.5.
+- **Fatto in M20.5** (`UI/Discover.lua`): il ripiego 2, il pulsante *Discover <nome>'s guild* sopra il pannello, aggiornato a `PLAYER_TARGET_CHANGED`, visibile con un giocatore della propria fazione come bersaglio; il suo tooltip dice perché non può chiedere; un giocatore chiesto da meno di 10 minuti mostra la copia tenuta (Q174).
 
 ## 9. La casa senza gilda
 
@@ -219,6 +220,8 @@ Senza gilda, Accord oggi non apre il pannello (`Shell:OpenView` stampa *You are 
 
 Il centro notifiche e il riepilogo all'accesso restano della gilda (la cronologia è per gilda, Q132): senza gilda non ci sono avvisi. Entrare in una gilda riporta la barra di sempre al prossimo `GUILD_CHANGED`; uscirne porta questa.
 
+**Fatto in M20.5** (`UI/Shell.lua`, Q173, Q175): `Shell.Guildless()` è vero senza gilda con `discovery` acceso; allora si mostrano solo le viste con `guildless = true` (*Discover*, *Discovered guilds*, le quattro pagine di Personale, le Impostazioni) e la barra è *Guilds* (icona `groups`), *Personal*, *Settings*. La riga di stato dice *No guild: discover one*; non si chiede il personaggio principale; uscire da una gilda con la finestra aperta mostra questa casa invece di chiudere la finestra. Le Impostazioni tengono la card dell'aspetto, *What I share* e *Info*.
+
 ### 9.2 La scheda Discover
 
 Il pannello della **pagina della gilda** di Guild Finder (`UI/GuildPage*.lua`), rifatto nello stile di Accord in una colonna sola che si legge in una finestra piccola:
@@ -233,12 +236,15 @@ Il pannello della **pagina della gilda** di Guild Finder (`UI/GuildPage*.lua`), 
 
 Stati: nessuna richiesta ancora (*Right-click a player and choose Discover guild*, con i ripieghi di §8); in attesa (*Asking <nome>…*, con il tempo); `none` (*<Gilda> uses Accord but has not published a profile*); nessuna risposta (§7); limite di §6.3 (la copia tenuta e *You can ask again in 6 min*).
 
+**Fatto in M20.5** (`UI/Discover.lua`, `UI/ProfilePanel.lua`, `UI/DiscoverModel.lua`; Q174, Q178, Q180): il pannello è una colonna sola che scorre, disegnata da `ProfileEditorModel.Card` della risposta e da `DiscoverModel.Lines` (le righe dell'anteprima degli ufficiali più quelle di chi guarda: *Received …*, *They are looking for your class: Mage · Ranged DPS*, ✓ o ✗ con la parola e il valore del personaggio, *Guild name as given by this player's Accord* quando il gioco non ha confermato il nome). Il link Discord sta in un campo di sola lettura che si seleziona per Ctrl+C. Una richiesta nuova apre la pagina; un clic su una riga di *Discovered guilds* la apre sulla copia tenuta, con *Latest request* per tornare. La stessa colonna, senza i controlli di chi guarda, è la pagina **Public profile** della destinazione Gilda per i membri (Q159, Q180): *This is what players outside the guild see*, oppure *Not published*.
+
 ### 9.3 La scheda Discovered guilds
 
 - **Una riga per gilda scoperta**: stemma, nome, fazione, impegno, attività, reclutamento, requisiti soddisfatti o no, scoperta (data), aggiornata (età). Colonne ordinabili ([ui-style §9.9](ui-style.md#99-tabelle-sempre-ordinabili-proprietario-2026-11-27)); un clic apre il profilo tenuto in *Discover*; *Remove* toglie la riga (il secondo clic conferma).
 - **Filtri** dal modello di Guild Finder (`UI/FilterModel.lua`): *Recruiting only*, *Looking for my class*, ruolo, *Requirements met*, *New player friendly*, lingua, impegno, attività, giorni, fascia oraria; tutti spenti di predefinito (l'elenco è corto e fatto da chi guarda); *Reset*.
 - **Dove sta**: nel file personale `AzerothAccordPersonalDB` (`discovered`), per tutto l'account e per reame e fazione, perché non appartiene a nessuna gilda e *Delete guild data* non deve toglierlo; al più **100 gilde** (la più vecchia esce); una gilda non aggiornata da 30 giorni ha l'età nel colore di avviso. Non entra nel backup personale né in un'esportazione e non si manda mai (DIS-08, Q147).
 - Si tiene solo la risposta filtrata, la sua impronta e le date; **non** il nome del giocatore chiesto.
+- **Fatto in M20.5** (`Data/Discovered.lua`, `UI/DiscoveredGuilds.lua`; Q176, Q177): `AzerothAccordPersonalDB.discovered[id]` con l'id di `Discovery.GuildId` (reame, fazione, nome) = `{ g, f, r, p, h, at, st, got, found, confirmed }`; ogni voce letta dal file si rifà sicura; `Net/Discovery.lua` vi tiene le risposte (al posto della copia in memoria di M20.4, Q168). L'elenco mostra le gilde del reame del personaggio; i filtri sono a chip (*Recruiting only*, *Looking for my class*, *Requirements met*, *New player friendly*) e a menu (ruolo, lingua, impegno, attività, giorno, *dalle*, *alle*), con *Reset filters* e il numero delle gilde mostrate; l'ordine delle colonne si ricorda.
 
 ## 10. Traffico
 
@@ -268,6 +274,17 @@ Ogni pagina nuova (editor del profilo, *Discover*, *Discovered guilds*) ha nella
 - *Schermi piccoli*: sotto i 700 punti di larghezza l'anteprima va dietro il pulsante *Preview*; sotto i 620 il menu mostra solo le icone (il nome nel tooltip); il modulo e l'anteprima scorrono.
 - *Stati vuoti*: un profilo nuovo dice *Not published yet*, ogni voce mancante ha *Go to …*, lo stemma che manca dice che si vedrà l'iniziale; il tabarro che il gioco non ha ancora mandato o che non c'è si dice.
 - Da provare nel gioco (M20.6): le scale dell'interfaccia 0,64 e 1,15, i tre temi, 1024 × 768.
+
+**Revisione di M20.5 (*Discover*, *Discovered guilds*, *Public profile* dei membri)**, fuori dal gioco:
+
+- *Contrasto*: solo i token del tema (`text-1`/`text-2`/`text-3` sul contenitore `surface-1`, `ok`/`warn`/`err` per gli stati); nessun testo su uno stemma. Nella modalità *Normal* della visione dei colori nulla cambia: le icone dei segni sono quelle di sempre e i segni dei modi rosso-verde e blu-giallo vengono da `Theme`.
+- *Mai solo il colore*: ogni requisito ha l'icona (✓ `check`, ✗ `close`) e la parola (*met*, *not met*), anche nella colonna *Requirements*; lo stato del reclutamento è scritto; la classe cercata ha l'icona e la frase; un'età vecchia (oltre 30 giorni) ha anche il tooltip che lo dice; il nome non confermato ha l'icona di avviso e la frase.
+- *Misura dei caratteri*: nessun testo sotto `Small`; le righe lunghe del pannello vanno a capo e la colonna scorre con la rotella.
+- *Tastiera*: `Esc` chiude la finestra; il campo Discord prende il fuoco, seleziona il link per Ctrl+C e `Esc` lo lascia; ogni azione ha anche un comando (`/accord guild`, `/accord`).
+- *Tooltip*: il pulsante del bersaglio (che cosa fa, e perché non può chiedere), ogni chip e ogni menu dei filtri, *Remove* (il secondo clic conferma), ogni riga della lista (fazione, impegno, l'età vecchia, il clic che apre il profilo), le righe del pannello con un significato in più (lingue, impegno, giocatori unici, nome non confermato), il campo Discord.
+- *Schermi piccoli*: il pannello è una colonna sola che scorre; i filtri vanno a capo in più righe; la tabella scorre e accorcia le colonne flessibili (il testo tagliato si legge nel tooltip della riga).
+- *Stati vuoti*: *Discover* senza richieste dice come chiedere e i ripieghi; in attesa i secondi; *none*, nessuna risposta e il limite dicono perché e che fare; *Discovered guilds* vuoto dice come scoprire una gilda; con i filtri che nascondono tutto, *No guild matches the filters* e *Reset filters*; la pagina dei membri dice *Not published* e chi può pubblicarlo.
+- Da provare nel gioco (M20.6): le scale dell'interfaccia 0,64 e 1,15, i tre temi, 1024 × 768, il fuoco del campo Discord.
 
 ## 12. Inventario di Guild Finder
 
@@ -305,7 +322,7 @@ Ogni pagina nuova (editor del profilo, *Discover*, *Discovered guilds*) ha nella
 
 ## 13. Demo e prove
 
-- **Modalità demo** ([SPEC-11 §3](SPEC-11-data-trust.md)): la casa senza gilda mostra tre gilde scoperte inventate (una che recluta la classe del personaggio, una chiusa, una senza statistiche) e nessuna richiesta parte; la sezione *Public profile* degli ufficiali mostra un profilo inventato.
+- **Modalità demo** ([SPEC-11 §3](SPEC-11-data-trust.md)): la casa senza gilda mostra tre gilde scoperte inventate (una che recluta la classe del personaggio, una chiusa, una senza statistiche) e nessuna richiesta parte; la sezione *Public profile* degli ufficiali mostra un profilo inventato. **M20.5 (Q179)**: la demo è una gilda inventata, quindi la casa senza gilda non ha demo e le tre gilde inventate non si fanno; la pagina *Public profile* dei membri mostra nella demo il profilo inventato.
 - **Test offline**: il filtro delle parti (ogni parte spenta assente, ogni campo sconosciuto assente), i limiti dei due lati, la risposta non chiesta scartata, il mittente fuori dal roster accettato solo per `GPROF`, l'anteprima uguale alla risposta, il calcolo delle statistiche senza nomi.
 
 ## 14. Da verificare nel gioco

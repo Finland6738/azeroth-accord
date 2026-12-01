@@ -17,6 +17,10 @@
 --   * the body: the selected view, or a welcome text while no view exists;
 --   * in the guild window only, a line under the body with the sync state (the window has it in its title bar).
 -- There is no third row: what a view shows inside a page is chosen with filter chips or a "Show" menu.
+-- Without a guild (M20.5; SPEC-25 §9.1; SPEC-10 Q127, Q154), with the switch `discovery` on, the panel opens in the
+-- standalone window with a reduced rail: Guilds (Discover, Discovered guilds), Personal and Settings (Shell.Guildless).
+-- Only a view that says `guildless = true` shows there; the views of the guild never do. Joining a guild brings the
+-- usual rail back at the next GUILD_CHANGED; leaving one brings this one.
 -- Every colour is a token of UI/Theme.lua, so Theme.Apply repaints the shell without /reload. The views draw with
 -- the widget kit: each gets a plain frame that fills the body.
 -- The panel holds no protected action, so it opens and closes in combat too (GT-06).
@@ -54,6 +58,8 @@ Shell.TITLE_GAP = 24      -- between the destination's name and its first tab
 -- The destinations of the rail (owner, 2026-11-27, ui-style §9.11): id, icon of the atlas, name, order. A new
 -- milestone adds pages to one of them, never an icon (a new destination needs the owner's consent).
 Shell.DESTINATIONS = {   -- in the owner's order (2026-12-01)
+	-- only without a guild (M20.5, Q154): the guilds discovered; the icon of the guild, filled when chosen (Q173)
+	{ id = "guilds", icon = "groups", label = L["NAV_GUILDS"] },
 	{ id = "home", icon = "home", label = L["NAV_HOME"] },
 	-- the ninth, the owner's (2026-11-28; SPEC-23 §2, Q105), behind the switch `personal`: this account's characters (M19)
 	{ id = "personal", icon = "person", label = L["NAV_PERSONAL"] },
@@ -72,7 +78,8 @@ Shell.DESTINATIONS = {   -- in the owner's order (2026-12-01)
 -- The destination of each view of the map; a view may say its own (`dest`). One that says nothing goes to Community.
 Shell.VIEW_DEST = {
 	actions = "home", news = "home", motd = "home",
-	roster = "guild", reputation = "guild", mentors = "guild", addons = "guild",
+	roster = "guild", reputation = "guild", mentors = "guild", addons = "guild", profile = "guild",
+	discover = "guilds", discovered = "guilds",
 	season = "raid", events = "raid", raid = "raid", availability = "raid",
 	groups = "groups", quests = "groups", rallies = "groups",
 	professions = "professions", orders = "professions", shopping = "professions", levelling = "professions",
@@ -105,6 +112,7 @@ Shell.PAGE_HELP = {
 	["settings:settings"] = "PAGEHELP_SET_GENERAL",
 	["settings:share"] = "PAGEHELP_SET_SHARE", ["settings:community"] = "PAGEHELP_SET_COMMUNITY",
 	["settings:info"] = "PAGEHELP_SET_INFO",
+	discover = "PAGEHELP_DISCOVER", discovered = "PAGEHELP_DISCOVERED", profile = "PAGEHELP_GPROFILE",
 }
 
 -- The icon of each page's tab, by its key ("view", or "view:page"): the same picture as the module's notices where it
@@ -126,6 +134,7 @@ Shell.PAGE_ICONS = {
 	["officers:trials"] = "hourglass_top", ["officers:profile"] = "workspace_premium",
 	["settings:settings"] = "tune", ["settings:share"] = "share", ["settings:community"] = "celebration",
 	["settings:info"] = "info",
+	discover = "person_search", discovered = "list", profile = "workspace_premium",
 }
 
 -- Keys of before that open a page which moved (SPEC-24 §2.1): used when the old view does not show and the new one does.
@@ -194,9 +203,19 @@ function Shell:UpdateBadges()
 	end
 end
 
--- true when the view may show now.
+local function inGuild()
+	return ns.Role and ns.Role:InGuild()
+end
+
+-- true while the panel is the guild-less home (SPEC-25 §9.1): no guild, and the switch `discovery` on.
+function Shell.Guildless()
+	return not inGuild() and ns.Features ~= nil and ns.Features.On("discovery") == true
+end
+
+-- true when the view may show now. Without a guild only the views that say `guildless` may.
 function Shell.Visible(view)
 	if not view then return false end
+	if view.guildless ~= true and Shell.Guildless() then return false end
 	if type(view.visible) ~= "function" then return true end
 	local ok, yes = pcall(view.visible)
 	return ok and yes == true
@@ -298,6 +317,7 @@ function Shell.Ago(seconds) return ns.Provenance.AgeText(seconds) end   -- one s
 
 function Shell.StatusText()
 	if ns.Demo and ns.Demo:IsActive() then return L["DEMO_STATUS"] end   -- the sync state means nothing in the demo
+	if Shell.Guildless() then return L["GUILDLESS_STATUS"] end            -- no guild, nothing to sync
 	local status = ns.Sync and ns.Sync.Status and ns.Sync:Status() or { peers = 0 }
 	local peers = L["STATUS_PEERS"]:format(status.peers or 0)
 	if not status.lastReceived then return peers .. " · " .. L["STATUS_NEVER"] end
@@ -912,7 +932,8 @@ function Shell:Attach(host)
 	content:SetFrameLevel((host.frame:GetFrameLevel() or 1) + 1)
 	content:Show()
 	self:Refresh()
-	if ns.MainPrompt then ns.MainPrompt:MaybeShow(content) end   -- a main never chosen is asked for here
+	-- a main never chosen is asked for here (a choice of the guild's members: not without a guild)
+	if ns.MainPrompt and not Shell.Guildless() then ns.MainPrompt:MaybeShow(content) end
 end
 
 -- The host went away (its frame was hidden): the content hides with it.
@@ -926,13 +947,10 @@ function Shell:IsShown()
 	return self.content ~= nil and self.content:IsVisible() == true
 end
 
-local function inGuild()
-	return ns.Role and ns.Role:InGuild()
-end
-
--- /accord, the key binding and the AddOn Compartment: open or close the standalone window (SPEC-04 §3).
+-- /accord, the key binding and the AddOn Compartment: open or close the standalone window (SPEC-04 §3); without a guild
+-- the guild-less home when the switch `discovery` is on (SPEC-25 §9.1).
 function Shell:Toggle()
-	if not inGuild() then
+	if not (inGuild() or Shell.Guildless()) then
 		if ns.addon then ns.addon:Print(L["NOT_IN_GUILD"]) end
 		return false
 	end
@@ -943,7 +961,7 @@ end
 -- /accord roster|professions|reputation|bank|settings: open that view where the panel is, or in the standalone window.
 -- `key` is a view id or "id:page".
 function Shell:OpenView(key)
-	if not inGuild() then
+	if not (inGuild() or Shell.Guildless()) then
 		if ns.addon then ns.addon:Print(L["NOT_IN_GUILD"]) end
 		return false
 	end
@@ -1019,9 +1037,13 @@ if ns.addon then
 		ns.Bus:On("COMMUNITY_CHANGED", function() Shell:Refresh() end)   -- a community feature switched on or off (M15)
 		ns.Bus:On("GUILD_CHANGED", function(key)
 			if not key then
-				if ns.Window then ns.Window:Close() end
 				if ns.GuildTab then ns.GuildTab:HidePanel() end
+				-- out of the guild: the window closes, or shows the guild-less home with its reduced rail (SPEC-25 §9.1)
+				if not Shell.Guildless() and ns.Window then ns.Window:Close() end
 			end
+			Shell:Refresh()   -- in a guild again: the usual rail
+			if ns.Window and ns.Window.UpdatePopIn then ns.Window:UpdatePopIn() end
 		end)
+		ns.Bus:On("FEATURE_CHANGED", function(id) if id == "discovery" then Shell:Refresh() end end)
 	end
 end

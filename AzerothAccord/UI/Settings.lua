@@ -45,6 +45,8 @@ View.instances = {}             -- every page built (the panel's view, the game'
 View.pages = {}                 -- { id, label, order, build } in order
 
 local function Model() return ns.SettingsModel end
+-- true while the panel is the guild-less home (SPEC-25 §9.1): only the look and the pages for it show
+local function guildless() return ns.Shell ~= nil and ns.Shell.Guildless ~= nil and ns.Shell.Guildless() end
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Small parts
@@ -457,6 +459,10 @@ local function refresh(f)
 	refreshColumns(f)
 	refreshData(f)
 	refreshBackup(f)
+	-- without a guild only the look stays (SPEC-25 §9.1, Q154): contacts, main, absence, notices, columns, data and backup
+	-- belong to a guild
+	local none = guildless()
+	for _, card in ipairs(f.cards or {}) do card:SetShown(not none or card == f.lookCard) end
 	layout(f)
 end
 
@@ -819,21 +825,25 @@ end
 -- The parts a page of another file builds its cards with (UI/CommunitySettings.lua).
 View.StackCard, View.CardTitle, View.CardText, View.SwitchRow = stackCard, title, text, switchRow
 
-View.pages[1] = { id = "settings", label = L["SET_PAGE_GENERAL"], order = 10, build = buildSettingsPage }
+View.pages[1] = { id = "settings", label = L["SET_PAGE_GENERAL"], order = 10, build = buildSettingsPage, guildless = true }
 
 -- Another page beside Settings (M6.15: Info). def = { label, order, build(frame, f) }: build draws into `frame` (the area
 -- under the selector) and may keep fields on `f` (the outer frame). Pages are added while the files load; one with
--- `visible()` shows only while it says true (a page of a feature that has a switch).
+-- `visible()` shows only while it says true (a page of a feature that has a switch). Without a guild (the guild-less
+-- home, SPEC-25 §9.1) only a page with `guildless = true` shows.
 function View.AddPage(id, def)
 	if type(id) ~= "string" or type(def) ~= "table" or type(def.build) ~= "function" then return false end
 	for _, p in ipairs(View.pages) do if p.id == id then return false end end
 	View.pages[#View.pages + 1] = { id = id, label = def.label or id, order = def.order or 100, build = def.build,
-		visible = def.visible }
+		visible = def.visible, guildless = def.guildless }
 	table.sort(View.pages, function(a, b) return a.order < b.order end)
 	return true
 end
 
-local function there(p) return p.visible == nil or p.visible() == true end
+local function there(p)
+	if guildless() and not p.guildless then return false end
+	return p.visible == nil or p.visible() == true
+end
 
 -- The pages that show now.
 function View.Pages()
@@ -889,7 +899,7 @@ end
 -- The view of the panel and the panel of the game's Settings window
 ---------------------------------------------------------------------------------------------------------------------
 if ns.Shell then
-	ns.Shell:RegisterView("settings", { label = L["VIEW_SETTINGS"], order = 90,
+	ns.Shell:RegisterView("settings", { label = L["VIEW_SETTINGS"], order = 90, guildless = true,
 		build = function(f) View.frame = View.Build(f, { pager = false }) end,
 		pages = function()
 			local list = {}
