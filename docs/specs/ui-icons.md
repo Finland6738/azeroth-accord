@@ -80,7 +80,7 @@ direttamente, o che è nell'atlante senza uso.
 | `cancel` | Annulla una richiesta (della banca) | `action.BANKREQ_CANCEL` |
 | `celebration` | Community | `nav.community`, `page.settings:community` |
 | `chat` | Sussurra, scrivi a qualcuno | `action.NEW_WHISPER` |
-| `check` | Fatto, approva, conferma una scelta; spunta | `action.BANKREQ_APPROVE`, `action.OPS_MARK_DONE`, `action.SANTA_MARK`, `action.SEASON_SAVE`, `action.TRI_PASSED`, `cue.ok` |
+| `check` | Fatto, approva, conferma una scelta; spunta; la luce *Cleared* di Security, verificato o lecito (M21.5) | `action.BANKREQ_APPROVE`, `action.OPS_MARK_DONE`, `action.SANTA_MARK`, `action.SEASON_SAVE`, `action.TRI_PASSED`, `cue.ok` |
 | `check_circle` | Esito riuscito (messaggi di stato) | `tone.ok` |
 | `checklist` | Lista di cose da fare, requisiti, benvenuto; il *To-do* di Personal (M19.14) | `home.welcome`, `page.actions:inbox`, `page.todo`, `profile.requirements`, `todo.tasks` |
 | `chevron_right` | Apri, espandi (chiuso); avanti in un elenco | — |
@@ -90,8 +90,9 @@ direttamente, o che è nell'atlante senza uso.
 | `contacts` | Contatti del membro | `card.contacts` |
 | `content_copy` | Copia | — |
 | `crown` | Primati (Legacy), raro élite | `community.legacy`, `legacy.ach`, `notice.legacy`, `page.legacy`, `rares.rareelite` |
+| `dangerous` | La luce *Meschino* di Security: ottagono con la croce (M21.5) | — |
 | `database` | Dati salvati (Impostazioni) | — |
-| `delete` | Elimina un contenuto (annunci, build, pagine, quiz…) | `action.BUILDS_REMOVE`, `action.DISC_REMOVE`, `action.HANDBOOK_DELETE`, `action.KUDOS_DELETE`, `action.KUDOS_DELETE_ALL`, `action.MYCH_DELETE`, `action.NEWS_REMOVE`, `action.ONT_DELETE`, `action.QUIZ_DELETE`, `action.SET_CLEAR`, `action.TODO_REMOVE` |
+| `delete` | Elimina un contenuto (annunci, build, pagine, quiz…) | `action.BUILDS_REMOVE`, `action.DISC_REMOVE`, `action.HANDBOOK_DELETE`, `action.KUDOS_DELETE`, `action.KUDOS_DELETE_ALL`, `action.MYCH_DELETE`, `action.NEWS_REMOVE`, `action.ONT_DELETE`, `action.QUIZ_DELETE`, `action.SEC_CLEAR_LABEL`, `action.SET_CLEAR`, `action.TODO_REMOVE` |
 | `delete_sweep` | Svuota tutti gli avvisi | `action.NOTICE_CLEAR` |
 | `diamond` | Gemma; un oggetto epico nel *Diary* di Personal (M19.13) | `diary.epic` |
 | `done_all` | Segna tutto come letto, consegnata | `action.BANKREQ_FULFILL`, `action.HANDBOOK_MARK_ALL`, `action.NEWS_MARK_ALL`, `action.NOTICE_MARK_ALL` |
@@ -107,7 +108,7 @@ direttamente, o che è nell'atlante senza uso.
 | `explore` | Quest della gilda; il contenuto Questing delle Build | `buildctx.level`, `page.quests` |
 | `extension` | Addon della gilda | `notice.addons`, `page.addons` |
 | `favorite` | Like, cuore, reputazione | `action.KUDOS_LIKE`, `card.likes`, `notice.likes`, `page.reputation`, `repmode.likes` |
-| `fiber_manual_record` | Punto, indicatore di stato | — |
+| `fiber_manual_record` | Punto, indicatore di stato; la luce verde di Security, attività consueta: cerchio pieno (M21.5) | — |
 | `file_export` | Esporta | `action.EXPORT_BUTTON`, `action.SET_BACKUP_EXPORT` |
 | `filter_alt` | Filtri | — |
 | `flag` | Obiettivi, traguardi; tipo di gruppo "altro" | `action.GOAL_CREATE`, `groupkind.other`, `notice.goals`, `page.goals` |
@@ -158,16 +159,19 @@ direttamente, o che è nell'atlante senza uso.
 | `person_search` | Cerca una persona: suggerisci, scopri la gilda di un giocatore (Discover) | `action.DISC_ASK_TARGET`, `page.discover`, `repmode.new` |
 | `push_pin` | Fissa in cima | — |
 | `quiz` | Quiz | `community.quiz`, `notice.quiz`, `page.quiz` |
+| `radio_button_unchecked` | La luce grigia di Security, dati insufficienti: cerchio vuoto (M21.5) | — |
 | `receipt_long` | Registro della banca | `bankmode.log` |
 | `redeem` | Secret Santa, regali | `community.santa`, `notice.santa`, `page.santa` |
 | `refresh` | Aggiorna, ripristina, giornaliera | `action.COLUMNS_RESET`, `action.DISC_F_RESET`, `action.GRP_UPDATE`, `action.SET_TOAST_RESET`, `action.TIERS_RESET`, `quests.daily` |
 | `remove` | Meno (nell'atlante, oggi senza uso nelle tabelle) | — |
 | `remove_shopping_cart` | Togli dalla lista della spesa | `action.SHOP_REMOVE` |
-| `save` | Salva | `action.ABS_SAVE`, `action.BINGO_SAVE_CARD`, `action.BL_SAVE`, `action.BUILDS_SAVE`, `action.HANDBOOK_SAVE`, `action.LEGACY_SAVE`, `action.MEN_SAVE`, `action.QUIZ_SAVE`, `action.SANTA_SAVE`, `action.SEASON_SAVE_NOTE`, `action.SET_SAVE`, `action.TODO_SAVE` |
+| `report` | La luce rossa di Security, attività insolita: ottagono (M21.5) | — |
+| `save` | Salva | `action.ABS_SAVE`, `action.BINGO_SAVE_CARD`, `action.BL_SAVE`, `action.BUILDS_SAVE`, `action.HANDBOOK_SAVE`, `action.LEGACY_SAVE`, `action.MEN_SAVE`, `action.QUIZ_SAVE`, `action.SANTA_SAVE`, `action.SEASON_SAVE_NOTE`, `action.SEC_SAVE_LABEL`, `action.SET_SAVE`, `action.TODO_SAVE` |
 | `savings` | Rango della banca: salvadanaio (BANK-28) | — |
 | `schedule` | Orari, tempi, disponibilità | `page.availability`, `page.timers`, `overtime.played` |
 | `school` | Mentori, guide, imparare | `action.MEN_OFFER`, `card.mentors`, `groupstyle.l`, `notice.mentors`, `page.guides`, `page.mentors` |
 | `search` | Cerca | — |
+| `security` | Sicurezza della gilda: la pagina Security degli ufficiali e la sua sezione nella scheda del membro (M21.5) | `card.security`, `page.officers:security` |
 | `select_all` | Seleziona tutto | `action.BACKUP_SELECT`, `action.DIAG_SELECT` |
 | `send_money` | Donazioni alla banca (proprietario, 2026-12-01) | `bankmode.donations` |
 | `sensors` | Filtro: in linea | `action.CR_ONLINE_ONLY`, `action.FILTER_ONLINE` |
@@ -193,7 +197,7 @@ direttamente, o che è nell'atlante senza uso.
 | `view_column` | Colonne | — |
 | `visibility` | Mostra, anteprima; avvistamenti dei rari, ovunque | `action.HANDBOOK_PREVIEW`, `action.MYCH_SHOW`, `action.MYCH_SHOW_HIDDEN`, `action.OPS_REVIEW`, `community.rares`, `notice.rares`, `page.rares`, `rares.rare` |
 | `volunteer_activism` | Kudos, ovunque (il cuore `favorite` resta ai like; le Donazioni della banca hanno `send_money`) | `notice.kudos`, `page.kudos` |
-| `warning` | Attenzione, urgenza media | `cue.warn`, `tone.warn`, `urgency.2` |
+| `warning` | Attenzione, urgenza media; la luce gialla di Security, da guardare: triangolo (M21.5) | `cue.warn`, `tone.warn`, `urgency.2` |
 | `workspace_premium` | Profilo pubblico della gilda (editor degli ufficiali, vista dei membri) | `page.officers:profile`, `page.profile` |
 
 ## 4. Eccezioni

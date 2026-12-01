@@ -138,7 +138,8 @@ The owner asked for it on 2026-12-01, with a written proposal, and answered the 
   - where the label is set (the page, the member card, or both) and whether it asks for a reason;
   - what the page shows before enough weeks are observed.
 - Done when:
-  - [ ] Only an officer sees the page and the column; the tooltip gives the facts of the mock spy alt as in decision 4; a label set by one officer reaches another officer's page.
+  - [x] Only an officer sees the page and the column; the tooltip gives the facts of the mock spy alt as in decision 4; a label set by one officer reaches another officer's page.
+- Done (M21.5): `UI/SecurityModel.lua` and `UI/Security.lua`, behind the switch `security` (off), tested in `Tests/test_security_view.lua`. The **Security** page of the Officers tab (a sortable table with the light, the word and the score, the main facts, the label and the coverage; filters by light and by label; the empty state before 10 hours of officer time), the **column** *Security* of the roster (an officer chooses it; the picture and the score, the facts in the tooltip), the **section** of the member card and the **label dialog**, for officers only. Four new icons in the atlas: `security` (page and card), `report` (red), `dangerous` (*Malicious*) and `radio_button_unchecked` (grey); the green is `fiber_manual_record`, the yellow `warning`, *Cleared* `check`. The accessibility review and the open questions are settled in [SPEC-10](../specs/SPEC-10-risks-open-questions.md) Q221 and Q222.
 
 ## M21.6 — Transparency, in-game check and `v0.21.0`
 - Branch: `step/m21-6-release`

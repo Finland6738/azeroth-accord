@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (M21.5: guild security, the Security page, the roster column, the labels and the tooltip)
+
+- **M21.5: the views of the guild security** ([SPEC-26](docs/specs/SPEC-26-guild-security.md) §8), in the new `UI/SecurityModel.lua` and `UI/Security.lua`, still behind the switch `security`, **off** until M21.6: nothing of it shows in the game yet. Only an officer sees any of it.
+  - A **Security** page in the Officers tab: a sortable table with the character, the account, the light with its word and score, the main facts, the label and how long the character was observed; filters by light and by label, *Show cleared* and *Former members*; before the guild has about 10 hours of officer time online it says *Accord is still observing*. The narrow columns leave first on a small window.
+  - A **Security column** in the roster for officers (chosen from the column chooser): the picture of the light and the score, with the facts in its tooltip. The light is never a colour alone: a filled circle, a triangle, an octagon, an empty circle, a tick and a crossed octagon, always with the word and the score on the page and the card.
+  - **Labels** (*Suspected*, *Verified*, *Legitimate*, *Malicious*, the last one with a required reason) set from the page's menu or from the new *Security* section of the member card, by an officer only; they reach the other officers.
+  - Four new icons (`security`, `report`, `dangerous`, `radio_button_unchecked`) in the atlas and in [ui-icons](docs/specs/ui-icons.md). The accessibility review and the open questions are in [SPEC-10](docs/specs/SPEC-10-risks-open-questions.md) Q221 and Q222, applied as proposed. New `Tests/test_security_view.lua`. **Not checked in the real game.**
+
 ### Added (M21.4: guild security, score and officer sync)
 
 - **M21.4: the score of the guild security and its sharing among officers** ([SPEC-26](docs/specs/SPEC-26-guild-security.md) §5–§7), in the new `Data/SecurityScore.lua`, still behind the switch `security`, **off** until M21.6: nothing of it runs in the game yet, and the page comes with M21.5.

@@ -131,6 +131,8 @@ GLYPHS = [
     "block",
     # the Personal page Over time (M19.11, SPEC-10 Q181)
     "show_chart",
+    # the Security page and its lights (M21.5, SPEC-26 section 5.3): the page, red (octagon), malicious, not enough data
+    "security", "report", "dangerous", "radio_button_unchecked",
 ]
 # Also drawn filled (ui-style section 9.10: the chosen view, the switch that is on, the chosen filter): the rail's
 # destinations, the icons of the view tabs, the heart, the dot, the three roles and the icons of the Groups pages
@@ -168,6 +170,8 @@ FILLED = [
     "block",
     # the Personal page Over time (M19.11, SPEC-10 Q181)
     "show_chart",
+    # the Security page
+    "security",
 ]
 # What the code calls an icon -> the glyph that draws it (mirrored in UI/Assets.lua). A glyph's own name works too.
 NAMES = {

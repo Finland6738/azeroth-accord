@@ -223,7 +223,7 @@ Pesi e soglie stanno in un punto solo (`SecurityScore.WEIGHTS`, `SecurityScore.L
 
 - **SEC-17 Caso neutro.** La luce è grigia, **senza numero**, quando nella finestra: il personaggio ha meno di **3 sessioni** osservate (complete o tagliate) **o** meno di **30 minuti** osservati, **oppure** la copertura della gilda è sotto le **10 ore**. Il tooltip dice perché (`Seen online 1 time in the last 4 weeks.` / `Officers observed 6 h in the last 4 weeks.`) e il punteggio di lungo periodo, se c'è.
 - Un personaggio **mai visto in linea** nella finestra ha la luce grigia con `Not seen online` / `Non visto online`: l'inattività è di M8, e la pagina rimanda alla pagina *Inactive*.
-- **La parola accompagna sempre la luce**, e la forma cambia con la luce (decisione 11): la luce non si legge mai dal solo colore, anche nei modi per i colori ([ui-style](ui-style.md)). Le icone si scelgono in M21.5 in [ui-icons](ui-icons.md).
+- **La parola accompagna sempre la luce**, e la forma cambia con la luce (decisione 11): la luce non si legge mai dal solo colore, anche nei modi per i colori ([ui-style](ui-style.md)). Le icone scelte in M21.5 ([ui-icons](ui-icons.md), Q222): `fiber_manual_record` (verde), `warning` (giallo), `report` (rosso), `radio_button_unchecked` (grigio), `check` (*Cleared*), `dangerous` (*Malicious*); la pagina e la scheda hanno `security`.
 - **Nessuna parola** dice *spy*, *spia*, *suspect* o *sospetto*: *Suspected* è solo un'etichetta messa da un ufficiale (§7), mai un risultato del calcolo.
 
 ### 5.4 I fatti

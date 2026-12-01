@@ -106,6 +106,7 @@ local SAME = {
 	PLAYED_AXIS = true, PLAYED_HM = true, PLAYED_M = true,   -- M19.12: units that are the same
 	DIARY_BOSS_UNKNOWN = true, DIARY_TIP_WHEN = true,   -- M19.13: "boss 672" (the word is the same), "date (age)": placeholders only
 	TODO_ACCOUNT = true,   -- M19.14: "Account" in Italian too
+	SEC_COL_MAIN = true, SEC_ROW_MINUTES = true,   -- M21.5: "Account", "35 min" in Italian too
 	SEC_FACT_HEAD = true, SEC_DURATION = true,   -- M21.4: "<word> · 74/100", "2m 30s": placeholders and units only
 	GOLDT_DATE = true, GOLDT_TIP_LINE = true, GOLDT_TIP_CHANGE = true,   -- M19.11: "1 dic", "name: gold": placeholders only
 }

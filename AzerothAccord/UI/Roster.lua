@@ -319,6 +319,40 @@ local function fillProfessionButtons(self, row, data)
 	end
 end
 
+-- The invisible button over the Security cell of an officer's roster (M21.5): the tooltip of the facts (SPEC-26 §8.2).
+function View.SecurityTip(data)
+	local M = ns.SecurityModel
+	local e = data and data.entry
+	if not (M and e and e.guid and not e.notInGuild) then return nil end
+	return M.Tip(e.guid, e.short or e.name)
+end
+
+local function fillSecurityButton(self, row, data)
+	local t, used = self.frame.table, false
+	for i, col in ipairs(t.columns) do
+		if col.id == "security" and t.pos and data.kind ~= "group" and data.entry and data.entry.guid then
+			local b = row.secButton
+			if not b then
+				b = CreateFrame("Button", nil, row)
+				b:SetHeight(View.ROW_HEIGHT)
+				b:SetFrameLevel((row:GetFrameLevel() or 1) + 2)
+				b:SetScript("OnClick", function(btn)
+					local d = btn:GetParent().data
+					if d then View:Select(d) end
+				end)
+				Widgets.Tooltip.Attach(b, function(btn) return View.SecurityTip(btn:GetParent().data) end, "RIGHT")
+				row.secButton = b
+			end
+			b:ClearAllPoints()
+			b:SetPoint("LEFT", row, "LEFT", t.pos[i].x, 0)
+			b:SetWidth(max(t.pos[i].w - 4, 1))
+			b:Show()
+			used = true
+		end
+	end
+	if not used and row.secButton then row.secButton:Hide() end
+end
+
 local function paintRoleIcon(icon, themeId)
 	local r, g, b = roleColor(icon.classFile, themeId)
 	icon:SetVertexColor(r, g, b, 1)
@@ -425,6 +459,7 @@ local function rowUpdate(row, data)
 		if e.classFile then Widgets.PaintClassMark(row.mark, classColor(e.classFile)) else Widgets.ClearClassMark(row.mark) end
 	end
 	fillProfessionButtons(self, row, data)
+	fillSecurityButton(self, row, data)
 end
 
 function View:Build(f)

@@ -205,6 +205,8 @@ UI\Officers.lua
 UI\OfficersOps.lua
 UI\OfficerNotes.lua
 UI\Trials.lua
+UI\SecurityModel.lua
+UI\Security.lua
 UI\Mentors.lua
 UI\ProfileEditorModel.lua
 UI\Emblem.lua

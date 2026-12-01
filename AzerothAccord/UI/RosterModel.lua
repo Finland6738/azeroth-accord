@@ -81,12 +81,17 @@ Model.COLUMNS = {
 	{ id = "prof1", label = "COL_PROF1", width = 212, grow = 1 },
 	{ id = "prof2", label = "COL_PROF2", width = 212, grow = 1 },
 	{ id = "addon", label = "COL_ADDON", width = 70 },
+	-- the light and the score of the guild security (M21.5, SPEC-26 §8.2): only for an officer, only while the switch
+	-- `security` is on; shown, it takes its room from the names, like the item level
+	{ id = "security", label = "COL_SECURITY", width = 74, feature = "security", officer = true, fromName = true },
 }
 Model.DEFAULT_COLUMNS = { "name", "level", "ilvl", "class", "rank", "zone", "lastOnline", "prof1", "prof2", "addon" }
 
 -- Whether a column can be shown now: a column with `feature` only while that switch is on.
 function Model.ColumnOn(c)
-	return type(c) == "table" and (c.feature == nil or (ns.Features ~= nil and ns.Features.On(c.feature)))
+	if type(c) ~= "table" then return false end
+	if c.officer and not (ns.SecurityModel and ns.SecurityModel.Allowed()) then return false end   -- officers only (SEC-02)
+	return c.feature == nil or (ns.Features ~= nil and ns.Features.On(c.feature))
 end
 
 local byId = {}
@@ -167,6 +172,10 @@ function Model.Cell(id, e)
 		-- the version the member runs ("0.16.0"); "yes" when it is not known (a development build says "@project-version@")
 		if e.hasAddon then return Model.VersionText(e.addonVersion) or L["YES"], "green" end
 		return "", "muted"
+	elseif id == "security" then
+		-- the light and the score of an officer's view (M21.5); nothing for anyone else
+		if ns.SecurityModel then return ns.SecurityModel.Cell(e) end
+		return ""
 	elseif id == "social" then
 		-- the index; a dash when the member has group play but under 5 hours (SOC-04)
 		local x = ns.Social
@@ -201,6 +210,8 @@ local function sortValue(id, e)
 		-- by version; a member with the addon but no known version before the versions, one without it last
 		if not e.hasAddon then return nil end
 		return Model.VersionNumber(e.addonVersion) or 0
+	elseif id == "security" then
+		return ns.SecurityModel and ns.SecurityModel.Sort(e) or nil
 	elseif id == "social" then
 		local x = ns.Social
 		return x and x.Index and x:Index(e.guid) or nil
