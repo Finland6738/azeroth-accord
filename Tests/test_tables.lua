@@ -288,3 +288,24 @@ describe("every table of every view", function()
 		T.log("tables walked: " .. n)
 	end)
 end)
+
+describe("a table that gets more columns", function()
+	-- Found in game (Personal > Progress, 2026-12-01): SetColumns with more columns, then Layout asks the table's width,
+	-- the client lays the window out and fires OnSizeChanged at once; the pool grew and the new rows were placed with
+	-- the positions of the old, shorter set of columns ("attempt to index local 'pos'").
+	it("grows its pool while it measures itself without placing cells on old positions", function()
+		local t = W().DataTable(UIParent, { columns()[1] }, { pool = 2 })
+		t:SetSize(400, 300)
+		local getWidth = t.GetWidth
+		t.GetWidth = function(self)
+			t.GetWidth = nil
+			t.list.GetHeight = function() return 20 * 30 end
+			t:GetScript("OnSizeChanged")(t)
+			return getWidth(self)
+		end
+		t:SetColumns(columns())
+		truthy(#t.rows > 2, "the pool grew")
+		t:SetData(data)
+		for _, r in ipairs(t.rows) do eq(#r.cells, 3) end
+	end)
+end)

@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (a Lua error when a table changes its columns)
+
+- **Personal > Progress** (and any table that changes its columns) no longer stops with `DataTable.lua:231: attempt to index local 'pos'`. When a table got more columns, measuring its width could make the game resize the window at once, and the new rows were placed with the positions of the old columns. Now those rows wait for the new positions.
+
 ### Fixed (UI: Kudos empty page)
 
 - **Community > Kudos**: with no notes, the heart no longer sits on top of the sentence. It uses the table's own empty state: the heart above, the sentence centred under it.

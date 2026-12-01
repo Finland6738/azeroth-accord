@@ -349,7 +349,11 @@ function Widgets.DataTable(parent, columns, opts)
 			self.cutTip = nil
 		end)
 		r:SetScript("OnClick", function(self) if opts.onRowClick and self.data then opts.onRowClick(self.data, self) end end)
-		if t.pos then for ci, fs in ipairs(r.cells) do if columns[ci] then place(fs, r, columns[ci], t.pos[ci]) end end end
+		-- the positions may belong to the old set of columns: SetColumns asks the width, and the client can fire
+		-- OnSizeChanged (and grow the pool) before Layout has the new positions; Layout places these cells then
+		if t.pos then
+			for ci, fs in ipairs(r.cells) do if columns[ci] and t.pos[ci] then place(fs, r, columns[ci], t.pos[ci]) end end
+		end
 		if opts.rowSetup then opts.rowSetup(r) end
 		r:Hide()
 		return r
@@ -449,6 +453,7 @@ function Widgets.DataTable(parent, columns, opts)
 		for i, c in ipairs(columns) do setHead(self.heads[i] or makeHead(i), c) end
 		for i = #columns + 1, #self.heads do self.heads[i]:Hide() end
 		for _, r in ipairs(self.rows) do t.ensureCells(r) end
+		self.pos = nil   -- the old positions do not fit the new columns (Layout makes them again)
 		if self.sortId and not self:SetSortMark(self.sortId, self.sortDesc) then self.sortId = nil end
 		if not self.sortId and not opts.onSort then restore() end
 		self:Layout()
