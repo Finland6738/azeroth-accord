@@ -40,6 +40,8 @@
 | `quests` | `QuestsView.ICONS` | i segni delle quest |
 | `rares` | `RaresView.ICONS` | i tipi di avvistamento |
 | `role` | `Assets.roleIcons` | i tre ruoli |
+| `bankmode` | `BankView.modes` | il menu laterale della Banca |
+| `repmode` | `ReputationView.modes` | il menu laterale della Reputazione |
 | `action` | `Assets.ACTIONS` | i pulsanti, per chiave del testo |
 
 ## 3. Le icone dell'atlante
@@ -60,7 +62,7 @@ direttamente, o che è nell'atlante senza uso.
 | `arrow_back` | Indietro | `action.CARD_BACK`, `action.DISC_BACK_LATEST`, `action.HANDBOOK_BACK`, `action.OPS_BACK`, `action.RV_BACK` |
 | `arrow_downward` | Freccia giù: ordine decrescente, scendi | — |
 | `arrow_upward` | Freccia su: ordine crescente, sali | — |
-| `assignment` | Richiesta assegnata, compito; le quest del diario nei Progressi | `action.BANKREQ_ASK`, `progress.quests` |
+| `assignment` | Richiesta assegnata, compito; le quest del diario nei Progressi | `action.BANKREQ_ASK`, `bankmode.requests`, `progress.quests` |
 | `back_hand` | Rango della banca: mano tesa (BANK-28) | — |
 | `backup` | Copia di sicurezza (Backup) | — |
 | `ballot` | Sondaggi | `notice.polls`, `page.polls` |
@@ -98,15 +100,15 @@ direttamente, o che è nell'atlante senza uso.
 | `expand_more` | Aperto, comprimi (espanso) | — |
 | `explore` | Quest della gilda; il contenuto Questing delle Build | `buildctx.level`, `page.quests` |
 | `extension` | Addon della gilda | `notice.addons`, `page.addons` |
-| `favorite` | Like, cuore, reputazione | `action.KUDOS_LIKE`, `card.likes`, `notice.likes`, `page.reputation` |
+| `favorite` | Like, cuore, reputazione | `action.KUDOS_LIKE`, `card.likes`, `notice.likes`, `page.reputation`, `repmode.likes` |
 | `fiber_manual_record` | Punto, indicatore di stato | — |
 | `file_export` | Esporta | `action.EXPORT_BUTTON`, `action.SET_BACKUP_EXPORT` |
 | `filter_alt` | Filtri | — |
 | `flag` | Obiettivi, traguardi; tipo di gruppo "altro" | `action.GOAL_CREATE`, `groupkind.other`, `notice.goals`, `page.goals` |
 | `format_size` | Dimensione dell'interfaccia | — |
-| `forum` | Social, contatti, messaggi | `card.social`, `profile.contact` |
+| `forum` | Social, contatti, messaggi | `card.social`, `profile.contact`, `repmode.social` |
 | `gavel` | Aste | `action.AUC_START_BUTTON`, `notice.auctions` |
-| `grid_view` | Bingo | `community.bingo`, `notice.bingo`, `page.bingo` |
+| `grid_view` | Bingo | `bankmode.tabs`, `community.bingo`, `notice.bingo`, `page.bingo` |
 | `group` | Destinazione Gruppi, un gruppo, persone | `action.HANDBOOK_WRITERS`, `action.NEWS_WRITERS`, `card.account`, `nav.groups`, `page.groups:mine`, `quests.group` |
 | `group_add` | Pubblica un gruppo, recluta | `page.groups:form`, `profile.recruitment` |
 | `group_eye` | Cercagruppi, trova un gruppo | `action.QUESTS_FIND_GROUP`, `notice.groups`, `page.groups:list` |
@@ -119,8 +121,8 @@ direttamente, o che è nell'atlante senza uso.
 | `home` | Home | `nav.home` |
 | `hourglass_top` | Prove (trial), in attesa | `card.trial`, `notice.trials`, `page.officers:trials` |
 | `how_to_vote` | Vota | `action.POLL_VOTE` |
-| `hub` | Mappa dei gruppi | — |
-| `inbox` | Posta in arrivo della banca | `action.BANKREQ_GO_INBOX` |
+| `hub` | Mappa dei gruppi | `repmode.groups` |
+| `inbox` | Posta in arrivo della banca | `action.BANKREQ_GO_INBOX`, `bankmode.inbox` |
 | `info` | Informazioni, dettagli | `card.details`, `groupkind.help`, `page.settings:info`, `profile.about` |
 | `inventory_2` | Archivio, anche le chiuse; ricerca negli oggetti | `action.BANKREQ_SHOW_CLOSED`, `action.ORD_SHOW_CLOSED`, `page.search` |
 | `kid_star` | Badge dei like | — |
@@ -138,7 +140,7 @@ direttamente, o che è nell'atlante senza uso.
 | `notifications` | Avvisi | `action.SET_TOAST_SAMPLE`, `notice.other`, `page.actions:notices` |
 | `notifications_off` | Silenzia gli avvisi | — |
 | `open_in_new` | Apri altrove, Stacca | `action.EVENTS_OPEN_GAME`, `action.FDCP_OPEN`, `action.OPS_OPEN_GUILD`, `action.POP_OUT`, `action.TRK_OPEN` |
-| `paid` | Monete, valute, punti FDCP | `card.fdcp`, `progress.currencies` |
+| `paid` | Monete, valute, punti FDCP | `bankmode.money`, `card.fdcp`, `progress.currencies` |
 | `palette` | Colori, tema | — |
 | `park` | Alberi dei talenti | `page.talents` |
 | `pending_actions` | Coda delle azioni degli ufficiali | `page.officers:queue` |
@@ -147,10 +149,10 @@ direttamente, o che è nell'atlante senza uso.
 | `person_cancel` | Rifiuta una richiesta di gruppo | — |
 | `person_check` | Invita, accetta, adatto a me | `group.fits` |
 | `person_off` | Togli o nascondi una persona (mentori, schieramento, personaggi), inattivi | `action.LINEUP_REMOVE`, `action.MEN_REMOVE`, `action.MYCH_HIDE`, `page.officers:inactive` |
-| `person_search` | Cerca una persona: suggerisci, scopri la gilda di un giocatore (Discover) | `action.DISC_ASK_TARGET`, `page.discover` |
+| `person_search` | Cerca una persona: suggerisci, scopri la gilda di un giocatore (Discover) | `action.DISC_ASK_TARGET`, `page.discover`, `repmode.new` |
 | `push_pin` | Fissa in cima | — |
 | `quiz` | Quiz | `community.quiz`, `notice.quiz`, `page.quiz` |
-| `receipt_long` | Registro della banca | — |
+| `receipt_long` | Registro della banca | `bankmode.log` |
 | `redeem` | Secret Santa, regali | `community.santa`, `notice.santa`, `page.santa` |
 | `refresh` | Aggiorna, ripristina, giornaliera | `action.COLUMNS_RESET`, `action.DISC_F_RESET`, `action.GRP_UPDATE`, `action.SET_TOAST_RESET`, `action.TIERS_RESET`, `quests.daily` |
 | `remove` | Meno (nell'atlante, oggi senza uso nelle tabelle) | — |
@@ -161,6 +163,7 @@ direttamente, o che è nell'atlante senza uso.
 | `school` | Mentori, guide, imparare | `action.MEN_OFFER`, `card.mentors`, `groupstyle.l`, `notice.mentors`, `page.guides`, `page.mentors` |
 | `search` | Cerca | — |
 | `select_all` | Seleziona tutto | `action.BACKUP_SELECT`, `action.DIAG_SELECT` |
+| `send_money` | Donazioni alla banca (proprietario, 2026-12-01) | `bankmode.donations` |
 | `sensors` | Filtro: in linea | `action.CR_ONLINE_ONLY`, `action.FILTER_ONLINE` |
 | `settings` | Impostazioni | `nav.settings` |
 | `share` | Condividi | `action.BINGO_ASK_YES`, `action.RARES_SHARE`, `action.RARES_SHARE_TARGET`, `page.settings:share` |
@@ -182,7 +185,7 @@ direttamente, o che è nell'atlante senza uso.
 | `upload_file` | Importa | `action.BK_IMPORT`, `action.RH_BOX_IMPORT`, `action.RH_IMPORT_BUTTON`, `action.SET_BACKUP_IMPORT` |
 | `view_column` | Colonne | — |
 | `visibility` | Mostra, anteprima; avvistamenti dei rari, ovunque | `action.HANDBOOK_PREVIEW`, `action.MYCH_SHOW`, `action.MYCH_SHOW_HIDDEN`, `action.OPS_REVIEW`, `community.rares`, `notice.rares`, `page.rares`, `rares.rare` |
-| `volunteer_activism` | Kudos, ovunque (il cuore `favorite` resta ai like) | `notice.kudos`, `page.kudos` |
+| `volunteer_activism` | Kudos, ovunque (il cuore `favorite` resta ai like; le Donazioni della banca hanno `send_money`) | `notice.kudos`, `page.kudos` |
 | `warning` | Attenzione, urgenza media | `cue.warn`, `tone.warn`, `urgency.2` |
 | `workspace_premium` | Profilo pubblico della gilda (editor degli ufficiali, vista dei membri) | `page.officers:profile`, `page.profile` |
 
@@ -193,7 +196,9 @@ lista che ne ha di nuovo una sola.
 
 ### 4.1 Volute
 
-- `groups`: la destinazione Gruppi è `group`, gli avvisi del cercagruppi `group_eye` (proprietario, 2026-11-30, §9.10).
+- `groups`: la destinazione Gruppi è `group`, gli avvisi del cercagruppi `group_eye` (proprietario, 2026-11-30, §9.10), la
+  mappa dei gruppi nel menu della Reputazione `hub`.
+- `inbox`: la lista delle cose da fare in Home è `checklist`, la posta in arrivo della Banca `inbox`.
 - `ok`: la riga di stato riuscita ha `check_circle`, il segno della modalità colore `check`.
 - `err`: la riga di stato e l'urgenza alta hanno `error`, il segno della modalità colore la croce `close`.
 - `professions`: la destinazione e la sezione del membro sono `construction`, la pagina del catalogo delle ricette

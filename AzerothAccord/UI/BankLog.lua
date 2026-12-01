@@ -175,7 +175,7 @@ local donationMode = listMode({
 	empty = function() return L["BANKLOG_NO_DONATIONS"] end,
 })
 View.AddMode("donations", {
-	label = L["BANK_MODE_DONATIONS"], icon = "volunteer_activism", order = 40, build = donationMode.build, refresh = donationMode.refresh,
+	label = L["BANK_MODE_DONATIONS"], icon = "send_money", order = 40, build = donationMode.build, refresh = donationMode.refresh,
 	available = function() return ns.BankLog ~= nil and ns.BankLog.DonationsVisible() end,
 })
 

@@ -812,7 +812,7 @@ una vista con pagine proprie le dà alla shell (`pages`, `showPage`, `page`, `pa
   stesse chiamate di `Widgets.ModeMenu`): al posto del menu *Mostra*, a sinistra della pagina un pannello `surface-1` di
   raggio 12, largo **188** e alto quanto la pagina, con le modalità in righe alte **40**, a 6 l'una dall'altra, icona 20
   e nome: *Schede* `grid_view`, *Oggetti* `inventory_2`, *In arrivo* `inbox` (solo ufficiali), *Richieste*
-  `assignment`, *Registro* `receipt_long`, *Donazioni* `volunteer_activism`, *Denaro* `paid`. La modalità aperta ha una
+  `assignment`, *Registro* `receipt_long`, *Donazioni* `send_money` (proprietario, 2026-12-01; prima `volunteer_activism`, che è dei kudos), *Denaro* `paid`. La modalità aperta ha una
   pillola `secondary-container` e l'icona piena; quante cose aspettano è un badge `err` sulla sua riga (*In arrivo*). La
   card della modalità sta accanto, a 12. Nel **pannello dentro la finestra della gilda** e in una pagina **più stretta
   di 700** il menu è largo **56** e mostra solo le icone, con il nome nel tooltip e il badge sull'angolo dell'icona. In

@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (the bank's Donations icon)
+
+- **Economy > Bank > Donations** has the *send money* icon (`send_money`, new in the atlas), as the owner chose (2026-12-01). The hand with the heart stays for kudos only. The icon rule ([ui-icons.md](docs/specs/ui-icons.md)) and its test now also cover the side menus of the Bank and of Reputation.
+
 ### Added (M20.5: the guild-less home, behind the switch `discovery`)
 
 - **Without a guild**, `/accord`, the minimap button and the AddOn Compartment open the window with a **reduced rail**: *Guilds* (*Discover*, *Discovered guilds*), *Personal* and *Settings* (only the look, *What I share* and *Info*). No notices and no main-character prompt without a guild. Joining a guild brings the usual rail back; leaving one with the window open shows this home instead of closing it.
