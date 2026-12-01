@@ -1,0 +1,62 @@
+# Guild discovery
+
+> **New in `v0.20.0`**. Nothing on these pages has been checked in the real game.
+
+**Guild discovery** lets a player **without a guild** find out about a guild that uses Accord: they right-click a member, and a side panel shows the **public profile** that the guild's officers wrote. It is the one thing Accord shows to people **outside** a guild, so it is built to give away as little as possible.
+
+- **Only on request.** Nothing is broadcast and there is no list of all guilds. The profile travels only as the answer to a request, in a private addon whisper between the two players.
+- **Only what the officers chose.** The profile has parts (Identity, About, Activity, Recruitment, Requirements, Contact, Members); the officers switch each one on or off, and only the parts switched on are ever sent.
+- **Never a member.** No member's name, rank, note, zone, level or login time is in an answer, and the panel has no *Whisper* button to a member.
+
+## If you have no guild
+
+Accord now opens for a character **without a guild**: `/accord`, the minimap button and the addons compartment open the window with a short rail: **Guilds**, **Personal** and **Settings**.
+
+### Discover a guild
+
+1. **Right-click a player** of your faction (in the world, on the target frame, in a party or raid frame, on a name in the chat) and choose **Discover guild**.
+2. The window opens on **Discover** with *Asking …*; the answer takes a few seconds, up to 15.
+3. The panel shows the guild's profile in one column: the **emblem**, name, subtitle, faction, languages and commitment, *Listed since* and *Updated*, how old your answer is, **Looking for** (classes, roles, recruiting), **About**, **Activity** (days and hours in **your** time zone), **Requirements** and, when the officers switched them on, **Members** (how many were active in the last 7 days, as numbers) and **Contact** (a Discord invite you can select and copy with Ctrl+C).
+4. **Requirements** are checked against your character: the level and the item level, each with a ✓ or ✗ and the word *met* or *not met*; what your client does not know shows no sign. When the guild looks for your class and role, the panel says **They are looking for your class**.
+
+If the menu has no *Discover guild* entry, use **`/accord guild Name-Realm`** (or `/accord guild` with the player targeted), or the **Discover *Name*'s guild** button in the panel while you target a player.
+
+You can ask the same player **once every 10 minutes** (before that you see the copy you kept) and about six players in 10 minutes. You cannot ask a player of the other faction: a whisper does not reach them.
+
+### When there is no answer
+
+If nothing arrives in 15 seconds the panel says *No answer from this player's Accord*. That does **not** mean the guild has no Accord: the player may not have it, or may be busy, and another member may have it. Under it Accord shows what the game itself says about the player: the guild's name and, when the game lets Accord inspect the player, the number of members. From the chat, without a target, the game gives no guild: target the player.
+
+A guild that uses Accord but has not published a profile answers *uses Accord but has not published a profile*.
+
+### Discovered guilds
+
+Every guild you ask about stays in **Discovered guilds**, a table on your computer: emblem, name, faction, commitment, activities, recruiting, whether you meet the requirements, when you discovered it and how old your copy is. Click a column to sort, click a row to read the profile in **Discover**, and use **Remove** (click twice) to take a guild out. It keeps up to 100 guilds, shows the ones of your realm, and marks a copy older than 30 days. **Filters** narrow the list: *Recruiting only*, *Looking for my class*, *Requirements met*, *New player friendly*, and menus for role, language, commitment, activity, day and play time.
+
+The list is kept in your personal file, **not** in the guild's data, and it is never sent or exported.
+
+Joining a guild brings the usual rail back; leaving one shows this home again.
+
+## If you are an officer
+
+Officers and the Guild Master write the profile in **Officers → Public profile**. A step by step editor has **Identity** (with the **emblem**: taken from the guild tabard, or designed), **About**, **Activity**, **Recruitment**, **Requirements**, **Contact** and **Publish**, and a **preview** beside it, built from the very answer an outsider receives.
+
+- **Publish** writes the profile for everyone; it needs a complete profile (subtitle, a description of at least 30 characters, language, commitment, activity, recruitment). **Save changes** updates it, **Discard changes** drops the draft, and **Take back** (click twice) stops showing it while keeping the text for the next publication.
+- Each **part has a switch** in the Publish step. *Identity* is always on. **Contact** and **Members** start **off**: you decide. *Members* shows only numbers (never names) and only when at least 5 characters were active in the last 7 days.
+- Your draft is kept on your computer until you publish or discard it. If another officer saved meanwhile, Accord says who, and offers **Save over theirs**.
+- At most 20 revisions an hour per officer.
+- Until you publish, an outsider's request is answered *uses Accord but has not published a profile*.
+
+## If you are a member
+
+**Guild → Public profile** (the last tab) shows what players outside the guild see, read only, with *This is what players outside the guild see*; or *Not published*. Members never edit it. You do not need to do anything: your Accord answers a request about the guild, from its copy of the officers' profile, and nothing else.
+
+## What leaves the guild
+
+Only the officers' public profile, only when a player outside asks, only in a whisper, with the parts the officers switched on. Details: [Privacy and Data](Privacy-and-Data#guild-discovery). If you prefer, the officers can take the profile back at any time.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `/accord guild Name-Realm` | Asks that player for their guild's public profile (also with the player targeted) |

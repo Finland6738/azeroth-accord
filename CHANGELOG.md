@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-01
+
+### Changed (M20.6: guild discovery switched on, in-game check and release `v0.20.0`)
+
+- **Guild discovery is on** ([SPEC-25](docs/specs/SPEC-25-guild-discovery.md), [ADR 0035](docs/adr/0035-public-guild-profile-only-on-request-only-by-whisper.md)): the switch `discovery` of M20.1–M20.5 is now on, so everything listed under M20.2 to M20.5 below is in the game with this version.
+  - A player **without a guild** right-clicks a player of their faction (*Discover guild*), or types `/accord guild Name`, and a side panel shows the guild's **public profile**, with the requirements checked against the character; the guilds asked about stay in **Discovered guilds**. Without a guild `/accord` opens a short rail: *Guilds*, *Personal*, *Settings*.
+  - Officers write the profile in *Officers → Public profile* with a live preview and choose each part; members read it in *Guild → Public profile*. It leaves the guild only as the answer to a request, in a whisper, with the parts the officers switched on and never a member's name.
+  - For a member who never uses it nothing changes but that read-only page and one `gprofile` record, synced only when the officers publish a profile; the sync simulator keeps its numbers.
+  - **Housing** (Q157) stays out of the editor's activities and the tabard colours stay provisional until the in-game check ([SPEC-10 Q202](docs/specs/SPEC-10-risks-open-questions.md), applied as proposed).
+- **In-game checklist** [docs/checklists/M20.md](docs/checklists/M20.md): the officers' editor and preview, the right-click entry, the `GPROF` request and answer and the fallback for a player without Accord, the guild-less home, the members' page, nothing sent, the look; the things to verify (`Menu.ModifyMenu`, `GetInspectGuildInfo`, the tabard API, Housing) are marked **[verify]**. Not run yet.
+- **Not checked in the real game.** Released as `v0.20.0` under the owner's standing approval for milestone tags (ADR 0020), before the in-game check; the full test suite and CI were not run (ADR 0012 point 9).
+- **Documentation:** a new wiki page [Guild discovery](docs/wiki/Guild-Discovery.md); [Home](docs/wiki/Home.md), the [sidebar](docs/wiki/_Sidebar.md), the [Interface tour](docs/wiki/Interface-Tour.md), [Commands](docs/wiki/Commands.md) and [Privacy and data](docs/wiki/Privacy-and-Data.md) list it; both READMEs.
+- Tests that assumed the switch off now turn it off themselves (`test_features`, `test_discovery`, `test_guild_profile`, `test_profile_editor`, `test_ui_shell`).
+
 ## [0.19.1] - 2026-12-01
 
 ### Added (M19.15: in-game check and release `v0.19.1`)

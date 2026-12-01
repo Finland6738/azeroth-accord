@@ -13,7 +13,7 @@ Specifica della milestone M20 ([roadmap](../roadmap/M20-guild-discovery.md)): un
 
 Guild Finder (`azeroth-guild-finder`) è dello stesso proprietario e ha la stessa licenza (GPL-3.0): i suoi moduli si portano come copie adattate, con l'origine scritta in testa al file ([ADR 0018](../adr/0018-reuse-azeroth-guild-finder-foundations.md)). L'inventario di ciò che si porta e di ciò che no è al §12. M20 esce come `v0.20.0` ([ADR 0020](../adr/0020-one-version-per-milestone.md)).
 
-**Interruttore.** Tutto M20 sta dietro l'interruttore `discovery` di `AzerothAccord/Core/Features.lua`, spento fino a M20.6. Spento: nessuna voce nel menu, nessuna risposta a `GPROF`, nessuna pagina nuova, e il record `gprofile` non si scrive né si sincronizza.
+**Interruttore.** Tutto M20 sta dietro l'interruttore `discovery` di `AzerothAccord/Core/Features.lua`, **acceso da M20.6**. Spento (come nei test e come fino a `v0.19.1`): nessuna voce nel menu, nessuna risposta a `GPROF`, nessuna pagina nuova, e il record `gprofile` non si scrive né si sincronizza.
 
 **Criterio di uscita** (M20.6, nel gioco): un personaggio senza gilda fa clic destro su un membro di una gilda che usa Accord. Si apre un pannello laterale con il profilo che gli ufficiali hanno scelto, e nient'altro della gilda. La gilda compare poi in *Discovered guilds*. Il clic destro su un giocatore la cui gilda non ha Accord mostra ciò che dà il gioco e dice che dalla gilda non è arrivata nessuna risposta di Accord.
 

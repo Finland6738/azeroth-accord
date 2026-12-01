@@ -18,6 +18,7 @@
 - [[Quiz and Secret Santa|Quiz-and-Secret-Santa]]
 - [[Guild builds|Guild-Builds]]
 - [[Personal|Personal]]
+- [[Guild discovery|Guild-Discovery]]
 - [[Groups|Groups]]
 - [[Quests|Quests]]
 - [[Guild addons|Guild-Addons]]

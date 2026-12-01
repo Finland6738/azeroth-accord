@@ -474,8 +474,8 @@ describe("answering (SPEC-25 §6.2, §6.3, §6.5)", function()
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
-describe("the switch `discovery` off", function()
-	before_boot(outsider({ personal = false }))
+describe("the switch `discovery` turned off", function()
+	before_boot(outsider({ personal = false, discovery = false }))
 
 	it("no entry, no command, no request, no answer", function()
 		eq(Mock.menu.Hooked("MENU_UNIT_TARGET"), 0)

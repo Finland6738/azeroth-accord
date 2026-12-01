@@ -402,9 +402,9 @@ describe("the editor for a member (DIS-05, Q141)", function()
 end)
 
 describe("the editor with the switch discovery off", function()
-	before_boot(setup(1, {}))
+	before_boot(setup(1, { discovery = false }))
 
-	it("is hidden with the switch discovery off (the released default until M20.6)", function()
+	it("is hidden with the switch discovery turned off", function()
 		falsy(Ed().Visible())
 		for _, p in ipairs(A().OfficersView.pages) do
 			if p.id == "profile" then falsy(p.visible()) end

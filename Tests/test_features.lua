@@ -3,8 +3,8 @@
 -- over from a development build. The shipped code has every milestone's switch on (M9 since M9.10, M10 since M10.10,
 -- "raid" since M11.8, "recruit" since M12.9, "econ" since M13.11,
 -- "bulletin" since M14.6, "community" since M15.8, "quests" since M16.6, "professions" since M17.7, "groupfinder" since M18.6, "buildkit" since M18.14,
--- "personal" since M19.7): their features are
--- there, and each switch still hides its own when a test turns it off. "discovery" (M20) stays off until M20.6.
+-- "personal" since M19.7, "discovery" since M20.6): their features are
+-- there, and each switch still hides its own when a test turns it off.
 local function A() return AzerothAccord end
 
 local FOLDER, GLOBAL = "FinlandDragonCreditPoints", "FinlandDragonCreditPointsAPI"
@@ -682,20 +682,21 @@ describe("the switch of M19, as shipped (M19.7)", function()
 	end)
 end)
 
-describe("the switch of M20, as shipped until M20.6 (M20.2)", function()
+describe("the switch of M20, as shipped (M20.6)", function()
 	before_boot(withFDCP)
 
-	it("is off, needs no other switch, and keeps the public profile out of the sync", function()
-		eq(A().Features.discovery, false)
-		falsy(A().Features.On("discovery"))
+	it("is on, needs no other switch, and each part goes quiet when it is turned off", function()
+		eq(A().Features.discovery, true)
+		truthy(A().Features.On("discovery"))
 		isNil(A().Features.REQUIRES.discovery)
+		truthy(A().Store.IsActive("gprofile"))
+		truthy(A().GuildProfile:CanWrite())
+		A().Features.discovery = false
+		falsy(A().Features.On("discovery"))
 		falsy(A().Store.IsActive("gprofile"))
 		falsy(A().GuildProfile:CanWrite())
 		eq(select(2, A().GuildProfile:Save({ sub = "x" })), "off")
 		A().Features.discovery = true
-		truthy(A().Store.IsActive("gprofile"))
-		truthy(A().GuildProfile:CanWrite())
-		A().Features.discovery = false
 		eq(#Mock.errors, 0)
 	end)
 end)

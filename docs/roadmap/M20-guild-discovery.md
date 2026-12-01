@@ -96,5 +96,5 @@ The owner asked for it on 2026-11-30 and answered the design questions the same 
   - `docs/checklists/M20.md`, and the switch `discovery` turned on;
   - the wiki and both READMEs up to date.
 - Done when:
-  - [ ] The checklist exists.
-  - [ ] The in-game checks pass and the owner tags `v0.20.0`.
+  - [x] The checklist exists. Done in M20.6: [docs/checklists/M20.md](../checklists/M20.md) (the officers' editor and preview, the right-click entry, the `GPROF` request and answer and the fallback without Accord, the guild-less home, the members' page, nothing sent), with the questions marked **[verify]** (`Menu.ModifyMenu`, `GetInspectGuildInfo`, the tabard API, Housing Q157); the switch `discovery` is on.
+  - [ ] The in-game checks pass and the owner tags `v0.20.0`. The release is prepared (changelog `0.20.0`, 2026-12-01); the in-game check is the owner's.

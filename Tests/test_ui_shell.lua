@@ -335,7 +335,7 @@ describe("the standalone window (SPEC-04 §3, ui-style.md §3)", function()
 	end)
 
 	it("says so without a guild and opens nothing", function()
-		T.boot(function(M) M.guild.Leave() end)
+		T.boot(function(M) M.features = { discovery = false }; M.guild.Leave() end)   -- with discovery on it opens the guild-less home (M20.5)
 		Mock.Slash("/accord")
 		falsy(Win():IsShown())
 		contains(text(), "You are not in a guild.")
@@ -346,8 +346,10 @@ describe("the standalone window (SPEC-04 §3, ui-style.md §3)", function()
 		local n = 0
 		for _, name in ipairs(UISpecialFrames) do if name == "AzerothAccordWindow" then n = n + 1 end end
 		eq(n, 1, "Esc closes it (registered once)")
+		A().Features.discovery = false   -- with it on, leaving the guild shows the guild-less home (M20.5)
 		Mock.guild.Leave()
 		falsy(Win():IsShown())
+		A().Features.discovery = true
 	end)
 
 	it("moves by its title bar, resizes from the grip within its bounds and remembers where it was and how big", function()
@@ -685,7 +687,7 @@ describe("the rail and the pages (SPEC-04 §2, ui-style.md §9.11, M13.7)", func
 	-- The map of ui-style §9.11 with the switches as they ship (all on).
 	local MAP = {
 		home = { "actions:inbox", "actions:notices", "news", "motd" },
-		guild = { "roster", "reputation", "mentors", "addons" },
+		guild = { "roster", "reputation", "mentors", "addons", "profile" },   -- Public profile (M20.5, on since M20.6)
 		raid = { "season", "events", "raid", "availability" },
 		groups = { "groups:list", "quests", "rallies" },   -- the M18 finder is one page (M18.6)
 		professions = { "professions", "orders", "shopping", "levelling" },
@@ -1038,7 +1040,7 @@ describe("more pages than the row has room for (M9.10; the Guild destination, M1
 
 	it("shows every page of the destination when there is room, and no More tab", function()
 		local tabs = open(2000)
-		deepEq(tabs.order, { "roster", "reputation", "mentors", "addons" })
+		deepEq(tabs.order, { "roster", "reputation", "mentors", "addons", "profile" })
 		deepEq(onBar(tabs), tabs.order)
 		isNil(tabs.more)
 	end)
@@ -1053,7 +1055,7 @@ describe("more pages than the row has room for (M9.10; the Guild destination, M1
 	end)
 
 	it("every view without room opens from the menu and takes its place on the bar", function()
-		local tabs = open(400)
+		local tabs = open(440)
 		local hidden = {}
 		for i, id in ipairs(tabs.overflow) do hidden[i] = id end
 		for _, id in ipairs(hidden) do
@@ -1069,7 +1071,7 @@ describe("more pages than the row has room for (M9.10; the Guild destination, M1
 			eq(tabs:Active(), id)
 			truthy(tabs.buttons[id]:IsShown(), id .. " is on the bar while open")
 			truthy(Shell().views[id].frame:IsVisible(), id)
-			truthy(rightEnd(tabs) <= 400 - Shell().TabReserve(Shell().content), id)
+			truthy(rightEnd(tabs) <= 440 - Shell().TabReserve(Shell().content), id)
 		end
 		eq(#Mock.errors, 0)
 	end)
@@ -1077,7 +1079,7 @@ describe("more pages than the row has room for (M9.10; the Guild destination, M1
 	it("adds up the counts of the tabs behind More", function()
 		local tabs = open(400)
 		local last, before = tabs.order[#tabs.order], tabs.overflow[#tabs.overflow - 1]
-		eq(last, "addons")
+		eq(last, "profile")
 		tabs:SetBadge(last, "2")
 		tabs:SetBadge(before, "3")
 		eq(tabs.more.badge.label:GetText(), "5")

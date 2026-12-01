@@ -180,6 +180,14 @@ The pages of the [[guild handbook|Guild-Handbook]], written by officers and the 
 
 Apart from that list (new in `v0.9.0`), from `v0.10.0` Accord looks for the raid and loot addons it knows **only on your own computer**, reads Finland Dragon Credit Points through its public interface when the officers chose it as the source of the season roster or (from `v0.11.0`) as the loot addon, and shares with the guild only those choices: see *[[Raid and loot addons|Raid-and-Loot-Addons]]*. It never writes another addon's data or reads its saved files.
 
+## Guild discovery
+
+> New in `v0.20.0`. Nothing of it has been checked in the real game.
+
+This is the one thing that **leaves the guild**, and only in a narrow way ([[Guild discovery|Guild-Discovery]]). The officers write a **public profile** of the guild (subtitle, languages, what the guild is looking for, requirements, and, if they switch them on, a Discord invite and a few numbers about the last 7 days). It is synced inside the guild like any record. A player **outside** the guild gets it only if they **ask** one member, with a private addon whisper, and the member's Accord answers with the parts the officers switched on and nothing else: **no member's name, rank, note, zone, level or login time**, no other data of the guild, no answer to a channel. A player cannot ask you to forward anything, and Accord never asks a stranger for anything but this.
+
+What the player outside keeps stays **on their own computer** (the *Discovered guilds* list), is never sent and is not in a backup or an export. Nobody can read who asked: the request is not saved or passed to the guild.
+
 ## What stays on your computer
 
 The addon keeps its data in the game's own saved-variables files (`AzerothAccord.lua` in your WTF folder): an **account code** (random, created once, used so that guildmates can tell your characters belong together and so that an officer can record your likes anonymously), the list of players **you** liked and the likes still waiting (only on your computer, never shared), your characters, from `v0.9.0` the reminders of the craft requests you wrote in the [[Action Center|Action-Center]] (the member, the recipe and the time; never sent, never in your backup), the state of the [[welcome checklist|Action-Center]] of a new member *(from `v0.12.0`; never sent, officers do not see it)*, and one separate section for **each guild** you have been in, so the data of two guilds is never mixed. If you leave a guild, its section stays untouched until you come back. `/accord debug` shows how much space the data takes, never the data itself.

@@ -344,8 +344,8 @@ describe("the record `gprofile`: a member (DIS-05, Q141)", function()
 	end)
 end)
 
-describe("with the switch discovery off (the released default until M20.6)", function()
-	before_boot(setup(1, {}))
+describe("with the switch discovery turned off", function()
+	before_boot(setup(1, { discovery = false }))
 
 	it("writes, accepts and sends nothing of the profile", function()
 		eq(A().Features.discovery, false)
