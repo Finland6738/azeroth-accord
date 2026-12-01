@@ -53,6 +53,32 @@ function Specs.Of(classFile)
 	return out
 end
 
+-- The builds' own specs beside the three trees (owner, 2026-12-01): a way to play one tree, for the Builds destination
+-- only (talent builds, gear, stats, guides). { key, tree (the index of the tree it uses), roles }. Never in the raid
+-- roster, the groups or anything that reads Specs.Of.
+Specs.BUILD_EXTRA = {
+	DRUID = { { "GUARDIAN", 2, { "tank" } } },
+	PRIEST = { { "SMITER", 2, { "ranged", "healer" } } },
+	PALADIN = { { "SHOCKADIN", 1, { "melee", "healer" } } },
+}
+
+-- The specs of the Builds destination: the trees (`tree` = their index), then the class's BUILD_EXTRA.
+-- { { spec, roles, tree, extra }, ... }
+function Specs.BuildOf(classFile)
+	local out = {}
+	for t, row in ipairs(Specs.Of(classFile)) do out[#out + 1] = { spec = row.spec, roles = row.roles, tree = t } end
+	for _, row in ipairs(type(classFile) == "string" and Specs.BUILD_EXTRA[classFile] or {}) do
+		out[#out + 1] = { spec = row[1], tree = row[2], roles = row[3], extra = true }
+	end
+	return out
+end
+
+-- The tree a build spec uses (1..3), or nil.
+function Specs.BuildTree(classFile, spec)
+	for _, row in ipairs(Specs.BuildOf(classFile)) do if row.spec == spec then return row.tree end end
+	return nil
+end
+
 -- The roles a tree of a class allows (the first the default), or nil.
 function Specs.Roles(classFile, spec)
 	local row = find(classFile, spec)

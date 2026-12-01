@@ -17,9 +17,10 @@ Open it with the **Builds** icon of the rail (a wrench, after Community), or wit
 
 All five share one choice, kept until you log out:
 
-- **the class list** at the left, with the game's class icons and the number of builds of each class; classes with nothing written are dimmed but you can still open them. In the narrow panel of the guild window it is a menu;
-- **the content chips**: *Raid*, *PvP*, *Questing*, and *Dungeons* only while the class has an older dungeon build;
-- **the spec chips**, with the game's spec icons (the Guides page also has *All specs*).
+- **the class list** at the left, with the game's class icons in colour, each name in its class colour and the number of builds of each class. The class you choose opens its **specs** under it, with their icons (the Guides page also has *All specs* first). In the narrow panel of the guild window it is a menu, and the specs are chips;
+- **the content chips**, each with an icon: *Raid*, *PvP*, *Questing*, and *Dungeons* only while the class has an older dungeon build.
+
+Besides the three talent trees, three classes have a spec of their own for builds: **Guardian** (Druid, a bear tank on the Feral tree), **Smiter** (Priest, Holy tree) and **Shockadin** (Paladin, Holy tree). Guildmates on `v0.19` or older do not receive builds written for them.
 
 At the start you see **your class**, *Raid* and **your spec** (the tree with the most points) when it has something there.
 

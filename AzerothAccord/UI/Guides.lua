@@ -528,7 +528,7 @@ end
 
 local function specChoices(cls)
 	local out = { { id = BK().ALL_SPECS, text = L["BK_ALL_SPECS"] } }
-	for _, row in ipairs(ns.Specs.Of(cls)) do out[#out + 1] = { id = row.spec, text = ns.Specs.Name(row.spec) } end
+	for _, row in ipairs(ns.Specs.BuildOf(cls)) do out[#out + 1] = { id = row.spec, text = ns.Specs.Name(row.spec) } end
 	return out
 end
 

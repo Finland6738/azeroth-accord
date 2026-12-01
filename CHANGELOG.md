@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (UI: Builds class menu, new build specs)
+
+- **Builds**: the class menu shows every class with its icon in colour and its name in the class colour. The chosen class opens its specs under it, so the spec chips are gone (they stay only in the narrow guild-window panel). *Raid*, *PvP*, *Questing* and *Dungeons* have an icon before the name.
+- **New build specs**: *Guardian* (Druid, Feral tree), *Smiter* (Priest, Holy tree) and *Shockadin* (Paladin, Holy tree), for talent builds, gear, stats and guides only (`Specs.BUILD_EXTRA`). Feral now has the cat form icon. Clients up to `v0.19.x` refuse builds written for the new specs.
+
 ### Added (roadmap: M21 guild security; applications to M22, languages to M23)
 
 - **[M21 — Guild security](docs/roadmap/M21-guild-security.md)**, planned (owner, 2026-12-01): an alt and spy detector for the GM and officers. Accord observes sessions, levels per online hour, zones, group time and account links, the **count** of guild chat messages (never the text), alternation with a member and the time online during guild raids without being in the raid; it shows a 0–100 score with a green, yellow or red light and the facts in a tooltip, on a Security page of the Officers destination and in a roster column, with the owner's manual labels. Only officers' clients observe, only compact weekly aggregates are kept, members are told what officers see, and nothing is automatic (ADR 0023). Six steps, M21.1 to M21.6, behind a new switch `security`; it ships as `v0.21.0`.

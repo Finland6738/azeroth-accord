@@ -100,8 +100,8 @@ function View.Cards()
 	local p = BS():Pick()
 	local out, mine = {}, nil
 	local own = ns.Compat and ns.Compat.Player.ClassFile() == p.cls and p.mine or nil
-	for t, row in ipairs(ns.Specs.Of(p.cls)) do
-		local card = { spec = row.spec, t = t, mine = row.spec == own, rows = {
+	for _, row in ipairs(ns.Specs.BuildOf(p.cls)) do
+		local card = { spec = row.spec, t = row.tree, mine = row.spec == own, rows = {
 			talents = talentsRow(p.cls, row.spec, p.ctx), gear = gearRow(p.cls, row.spec, p.ctx),
 			stats = statsRow(p.cls, row.spec, p.ctx), guides = guidesRow(p.cls, row.spec, p.ctx) } }
 		if card.mine then mine = card else out[#out + 1] = card end
@@ -188,7 +188,7 @@ local function cardHeight() return View.PAD + View.HEAD + #View.PAGES * View.ROW
 
 local function fill(card, d, width)
 	local p = BS():Pick()
-	local icon = BS().SpecIcon(p.cls, d.t)
+	local icon = BS().SpecIcon(p.cls, d.t, d.spec)
 	card.icon:SetTexture(icon)
 	card.icon:SetShown(icon ~= nil)
 	card.fallback:SetShown(icon == nil)

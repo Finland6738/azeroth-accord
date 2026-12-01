@@ -113,7 +113,7 @@ describe("the overview (SPEC-24 §11, the criterion of M18.13)", function()
 		accept("buildkit", prio())
 		accept("buildkit", guide())
 		local f = overview()
-		eq(#O().cards, 3)
+		eq(#O().cards, #A().Specs.BuildOf(BS():Pick().cls), "one card per build spec")
 		eq(f.chrome.menu.active, "WARRIOR")
 		falsy(f.chrome.spec:IsShown(), "every spec has its card: no spec chips")
 		local card, d = cardOf(f, "FURY")
@@ -263,9 +263,12 @@ describe("the demo (SPEC-24 §13, the criterion of M18.13)", function()
 		Mock.Advance(2)
 		truthy(A().Demo:IsActive())
 		local f = overview()
-		eq(#O().cards, 3)
+		eq(#O().cards, #A().Specs.BuildOf(AzerothAccord.BuildsShell:Pick().cls), "one card per build spec")
 		for _, d in ipairs(O().cards) do
-			for _, page in ipairs(O().PAGES) do falsy(d.rows[page.id].empty, d.spec .. " " .. page.id) end
+			local extra = A().Specs.BuildTree(BS():Pick().cls, d.spec) and not A().Specs.Roles(BS():Pick().cls, d.spec)
+			for _, page in ipairs(O().PAGES) do
+				if not extra then falsy(d.rows[page.id].empty, d.spec .. " " .. page.id) end   -- the demo fills the trees
+			end
 		end
 		-- "you have it": two slots, for the play
 		local d = O().cards[1]

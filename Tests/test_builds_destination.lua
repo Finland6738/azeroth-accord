@@ -122,12 +122,12 @@ describe("the destination, a member (the criterion of M18.8)", function()
 		eq(Sh():Resolve("community:builds"), "talents")
 		A().Config:Set("char.ui.lastView", "builds")
 		eq(Sh():DefaultKey(), "talents")
-		-- the rail: after Community, before Officers; a first click opens the Builds overview (M18.13)
+		-- the rail: after Economy, before Raid (owner, 2026-12-01); a first click opens the Builds overview (M18.13)
 		local order = {}
 		for _, d in ipairs(Sh():DestList()) do order[#order + 1] = d.id end
 		local at = {}
 		for i, id in ipairs(order) do at[id] = i end
-		eq(at.build, at.community + 1)
+		eq(at.build, at.economy + 1)
 		Sh().destLast.build = nil
 		truthy(Sh():SelectDest("build"))
 		eq(Sh().selected, "build")
@@ -152,9 +152,9 @@ describe("the destination, a member (the criterion of M18.8)", function()
 		eq(p.cls, "WARRIOR")
 		eq(p.ctx, "raid")
 		eq(p.spec, "ARMS", "the first spec that has a build")
-		eq(f.chrome.menu.active, "WARRIOR")
+		eq(f.chrome.menu.active, "spec:ARMS", "the class opens its specs in the menu")
 		eq(f.chrome.context.active, "raid")
-		eq(f.chrome.spec.active, "ARMS")
+		falsy(f.chrome.spec:IsShown(), "no spec chips beside the menu")
 		eq(f.title:GetText(), "Raid Arms")
 		falsy(f.menu:IsShown(), "one build: no menu")
 		-- the four counts: level 60, 51 available, 13 spent, 38 remaining
@@ -214,27 +214,27 @@ describe("the destination, a member (the criterion of M18.8)", function()
 		eq(f.title:GetText(), "Raid Fury")
 		truthy(BS():SetClass("MAGE"))
 		Mock.Advance(1)
-		eq(f.chrome.menu.active, "MAGE")
+		truthy(tostring(f.chrome.menu.active):find("^spec:"), "the class's spec is chosen in the menu")
 		truthy(f.empty:IsShown())
 		eq(f.empty:GetText(), W()["BUILDS_EMPTY"])
 		-- the other pages show the same choice and say what is coming
 		local gear = openPage("gear")
-		eq(gear.chrome.menu.active, "MAGE")
+		truthy(tostring(gear.chrome.menu.active):find("^spec:"))
 		eq(gear.empty:GetText(), W()["BK_GEAR_EMPTY"])
 		local overview = openPage("build")
 		eq(overview.chrome.menu.active, "MAGE")
 		eq(#overview.cards, 3, "one card per spec")
 		for _, id in ipairs({ "stats", "guides" }) do
 			local page = openPage(id)
-			eq(page.chrome.menu.active, "MAGE", id)
+			truthy(tostring(page.chrome.menu.active):find("^spec:"), id)
 			truthy(page.empty:IsShown(), id)
 		end
 		-- the class list: the client's name colour, the count, the classes without builds dim
 		local rows = {}
 		for _, b in ipairs(gear.chrome.menu.buttons) do rows[b.id] = b end
 		eq(rows.WARRIOR.note:GetText(), "2")
-		truthy(rows.ROGUE.dim)
-		falsy(rows.WARRIOR.dim)
+		falsy(rows.ROGUE.dim, "every class in its colour, with or without builds")
+		truthy(rows.ROGUE.rgb or not RAID_CLASS_COLORS)
 		eq(#Mock.errors, 0)
 	end)
 
@@ -408,6 +408,43 @@ describe("the destination, an officer", function()
 		local e = must(V():OpenEdit())
 		eq(e.titleBox:GetText(), "Raid Arms")
 		e:Close()
+		eq(#Mock.errors, 0)
+	end)
+end)
+
+describe("the class menu and the builds' own specs (owner, 2026-12-01)", function()
+	before_boot(function(M) M.features = { buildkit = true } M.guild.Set{ name = "Accord", myRank = 1, members = {
+		{ name = "Me", guid = "Player-1-0000A001", rank = 1, level = 60, class = "WARRIOR", online = true } } } end)
+
+	it("opens the chosen class's specs under it, with Guardian, Smiter and Shockadin, and Raid has its icon", function()
+		local S = AzerothAccord.Specs
+		local function keys(cls)
+			local out = {}
+			for _, row in ipairs(S.BuildOf(cls)) do out[#out + 1] = row.spec end
+			return out
+		end
+		deepEq(keys("DRUID"), { "BALANCE", "FERAL", "RESTORATION", "GUARDIAN" })
+		deepEq(keys("PRIEST"), { "DISCIPLINE", "HOLY", "SHADOW", "SMITER" })
+		deepEq(keys("PALADIN"), { "HOLY", "PROTECTION", "RETRIBUTION", "SHOCKADIN" })
+		eq(#S.Of("DRUID"), 3, "the raid roster and the groups keep the three trees")
+		eq(S.BuildTree("DRUID", "GUARDIAN"), 2)
+		local BS = AzerothAccord.BuildsShell
+		truthy(BS:SetClass("DRUID"))
+		truthy(BS:SetSpec("GUARDIAN"))
+		local items, active = BS.MenuItems(true)
+		eq(active, "spec:GUARDIAN")
+		local ids = {}
+		for _, it in ipairs(items) do ids[#ids + 1] = it.id end
+		local at
+		for i, id in ipairs(ids) do if id == "DRUID" then at = i end end
+		deepEq({ ids[at + 1], ids[at + 2], ids[at + 3], ids[at + 4] },
+			{ "spec:BALANCE", "spec:FERAL", "spec:RESTORATION", "spec:GUARDIAN" })
+		truthy(items[at + 4].texture:find("Ability_Racial_BearForm", 1, true))
+		eq(BS.CONTEXT_ICONS.raid, "dragon")
+		BS.MenuSelect("PRIEST")
+		eq(BS:Pick().cls, "PRIEST")
+		BS.MenuSelect("spec:SMITER")
+		eq(BS:Pick().spec, "SMITER")
 		eq(#Mock.errors, 0)
 	end)
 end)

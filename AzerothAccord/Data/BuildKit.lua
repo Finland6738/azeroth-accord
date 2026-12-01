@@ -170,7 +170,7 @@ end
 -- Ids and the text of a slot
 ---------------------------------------------------------------------------------------------------------------------
 local function specOf(cls, spec)
-	for _, row in ipairs(ns.Specs.Of(cls)) do
+	for _, row in ipairs(ns.Specs.BuildOf(cls)) do   -- the trees and the builds' own specs
 		if row.spec == spec then return true end
 	end
 	return false

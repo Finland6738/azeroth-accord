@@ -113,7 +113,7 @@ end
 -- The spec of a class to show in a content: `prefer` while it has a build there, else the first that has one, else
 -- `prefer` or the first spec.
 local function specFor(cls, ctx, prefer)
-	local specs = ns.Specs.Of(cls)
+	local specs = ns.Specs.BuildOf(cls)
 	if prefer and count({ cls = cls, ctx = ctx, spec = prefer }) > 0 then return prefer end
 	for _, row in ipairs(specs) do
 		if count({ cls = cls, ctx = ctx, spec = row.spec }) > 0 then return row.spec end
@@ -122,7 +122,7 @@ local function specFor(cls, ctx, prefer)
 end
 
 local function knownSpec(cls, spec)
-	for _, row in ipairs(ns.Specs.Of(cls)) do if row.spec == spec then return true end end
+	for _, row in ipairs(ns.Specs.BuildOf(cls)) do if row.spec == spec then return true end end
 	return false
 end
 
@@ -226,11 +226,15 @@ BS.SPEC_ICONS = {
 	SHAMAN = { "Spell_Nature_Lightning", "Spell_Nature_LightningShield", "Spell_Nature_MagicImmunity" },
 	MAGE = { "Spell_Holy_MagicalSentry", "Spell_Fire_FireBolt02", "Spell_Frost_FrostBolt02" },
 	WARLOCK = { "Spell_Shadow_DeathCoil", "Spell_Shadow_Metamorphosis", "Spell_Shadow_RainOfFire" },
-	DRUID = { "Spell_Nature_StarFall", "Ability_Racial_BearForm", "Spell_Nature_HealingTouch" },
+	DRUID = { "Spell_Nature_StarFall", "Ability_Druid_CatForm", "Spell_Nature_HealingTouch" },
 }
+-- The builds' own specs (Specs.BUILD_EXTRA): the icon the owner chose for each (2026-12-01) [verify in game].
+BS.EXTRA_ICONS = { GUARDIAN = "Ability_Racial_BearForm", SMITER = "Spell_Holy_HolySmite", SHOCKADIN = "Spell_Holy_SearingLight" }
 
--- The icon of the tree `t` (1..3) of a class: the table's, else the client's, else nil (Accord's own icon).
-function BS.SpecIcon(cls, t)
+-- The icon of the tree `t` (1..3) of a class, or of the build spec `spec` when it is one of the builds' own: the
+-- table's, else the client's, else nil (Accord's own icon).
+function BS.SpecIcon(cls, t, spec)
+	if spec and BS.EXTRA_ICONS[spec] then return "Interface\\Icons\\" .. BS.EXTRA_ICONS[spec] end
 	local list = type(cls) == "string" and BS.SPEC_ICONS[cls] or nil
 	local file = list and type(t) == "number" and list[t] or nil
 	if file then return "Interface\\Icons\\" .. file end
@@ -251,24 +255,58 @@ function BS.ClassItems()
 		local art = BS.ClassArt(cls)
 		out[#out + 1] = { id = cls, text = className(cls), icon = "person", atlas = art and art.atlas,
 			texture = art and art.texture, coords = art and art.coords, note = n > 0 and tostring(n) or "",
-			dim = n == 0, rgb = classRGB(cls), tip = { className(cls), L["BK_CLASS_COUNT"]:format(n) } }
+			rgb = classRGB(cls), tip = { className(cls), L["BK_CLASS_COUNT"]:format(n) } }
 	end
 	return out
 end
 
+-- The icon before each content's name (owner, 2026-12-01).
+BS.CONTEXT_ICONS = { raid = "dragon", pvp = "swords", level = "explore", dungeon = "skull" }
+
 local function contextItems(cls)
 	local out = {}
-	for _, ctx in ipairs(BS.Contexts(cls)) do out[#out + 1] = { id = ctx, text = BS.ContextName(ctx) } end
+	for _, ctx in ipairs(BS.Contexts(cls)) do
+		out[#out + 1] = { id = ctx, text = BS.ContextName(ctx), icon = BS.CONTEXT_ICONS[ctx] }
+	end
 	return out
 end
 
 local function specItems(cls, all)
 	local out = {}
 	if all then out[1] = { id = BS.ALL_SPECS, text = L["BK_ALL_SPECS"] } end
-	for t, row in ipairs(ns.Specs.Of(cls)) do
-		out[#out + 1] = { id = row.spec, text = ns.Specs.Name(row.spec), texture = BS.SpecIcon(cls, t) }
+	for _, row in ipairs(ns.Specs.BuildOf(cls)) do
+		out[#out + 1] = { id = row.spec, text = ns.Specs.Name(row.spec), texture = BS.SpecIcon(cls, row.tree, row.spec) }
 	end
 	return out
+end
+
+BS.SPEC_PREFIX = "spec:"   -- the id of a spec's row in the class menu
+BS.SPEC_INDENT = 16
+
+-- The class menu (owner, 2026-12-01): the classes in their colour with their coloured icon; the chosen class opens
+-- its specs under it (with "All specs" first on the Guides page), so the page has no spec chips. `specs` false: the
+-- classes only (the overview). Returns the items and the active id.
+function BS.MenuItems(specs, all)
+	local p = BS:Pick()
+	local out = {}
+	for _, item in ipairs(BS.ClassItems()) do
+		out[#out + 1] = item
+		if specs and item.id == p.cls then
+			for _, s in ipairs(specItems(p.cls, all)) do
+				out[#out + 1] = { id = BS.SPEC_PREFIX .. s.id, text = s.text, texture = s.texture,
+					indent = BS.SPEC_INDENT, tip = { s.text } }
+			end
+		end
+	end
+	if not specs then return out, p.cls end
+	return out, BS.SPEC_PREFIX .. ((all and p.all) and BS.ALL_SPECS or p.spec)
+end
+
+-- A click in the class menu: a class, or a spec of the open class.
+function BS.MenuSelect(id)
+	local spec = type(id) == "string" and id:sub(1, #BS.SPEC_PREFIX) == BS.SPEC_PREFIX and id:sub(#BS.SPEC_PREFIX + 1)
+	if spec then return BS:SetSpec(spec) end
+	return BS:SetClass(id)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -290,7 +328,7 @@ end
 function BS.Chrome(f, opts)
 	opts = opts or {}
 	local c = { frame = f, specs = opts.specs ~= false, allSpecs = opts.allSpecs == true }
-	c.menu = Widgets.SideMenu(f, function(cls) BS:SetClass(cls) end, { width = BS.MENU_WIDTH, scroll = true })
+	c.menu = Widgets.SideMenu(f, BS.MenuSelect, { width = BS.MENU_WIDTH, scroll = true })
 	c.select = Widgets.Select(f, { width = BS.SELECT_WIDTH, onSelect = function(cls) BS:SetClass(cls) end })
 	c.context = Widgets.ChipRow(f, function(ctx) BS:SetContext(ctx) end)
 	c.spec = Widgets.ChipRow(f, function(spec) BS:SetSpec(spec) end)
@@ -319,7 +357,7 @@ function BS.Chrome(f, opts)
 			self.menu:ClearAllPoints()
 			self.menu:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
 			self.menu:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, 0)
-			self.menu:SetItems(BS.ClassItems(), p.cls)
+			self.menu:SetItems(BS.MenuItems(self.specs, self.allSpecs))
 			x = (self.menu:GetWidth() or BS.MENU_WIDTH) + BS.GAP
 		end
 		local room = width - x
@@ -334,7 +372,8 @@ function BS.Chrome(f, opts)
 			y = y + h + BS.ROW_GAP
 		end
 		row(self.context, contextItems(p.cls), p.ctx)
-		if self.specs then
+		self.spec:SetShown(self.specs and narrow)
+		if self.specs and narrow then   -- the menu is hidden: the specs stay chips
 			row(self.spec, specItems(p.cls, self.allSpecs), (self.allSpecs and p.all) and BS.ALL_SPECS or p.spec)
 		end
 		return x, y, room, max(1, height - y)

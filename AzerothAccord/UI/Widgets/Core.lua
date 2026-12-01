@@ -1463,7 +1463,8 @@ end
 -- `.active` the selected id, `.ids` the ids in order, `.buttons[i]` the rows in order. onSelect(id) after a click on
 -- another row. :SetNarrow(bool): icons only, the name in a tooltip, the badge on the icon's corner. The rows are
 -- SIDE_ROW high and SIDE_GAP apart; in a low panel the gaps shrink first, then the rows. opts: width (188), scroll.
--- An item may also have: `texture` (a picture of the game, a path or a file id, in place of `icon`), `note` (a short
+-- An item may also have `indent` (points the icon and the name move right: a row under another, as the specs of a
+-- class in Builds), `texture` (a picture of the game, a path or a file id, in place of `icon`), `note` (a short
 -- text at the right of the name, as a count), `dim` (there is nothing behind it yet: greyed, still clickable), `divider`
 -- (a line above it) and `tip` (the lines of the narrow tooltip; the name without it). A picture of the game may also be
 -- an `atlas` name (in place of `texture`), or a `texture` with its own `coords` ({ left, right, top, bottom }); `rgb`
@@ -1543,8 +1544,9 @@ function Widgets.SideMenu(parent, onSelect, opts)
 			picture:ClearAllPoints()
 			local size = picture == b.art and Widgets.SIDE_ART or 20
 			if self.narrow then picture:SetPoint("CENTER", b, "CENTER", 0, 0)
-			else picture:SetPoint("LEFT", b, "LEFT", 24 - size / 2, 0) end
+			else picture:SetPoint("LEFT", b, "LEFT", 24 - size / 2 + (b.indent or 0), 0) end
 		end
+		b.label:SetPoint("LEFT", b, "LEFT", 46 + (b.indent or 0), 0)
 		b.label:SetShown(not self.narrow)
 		local room = 8   -- what the name leaves free at the right
 		if b.note then
@@ -1667,6 +1669,7 @@ function Widgets.SideMenu(parent, onSelect, opts)
 			b.id, b.text, b.iconName = item.id, item.text, item.icon
 			b.texture, b.dim, b.tip = item.texture, item.dim == true, item.tip
 			b.atlas, b.coords, b.rgb = item.atlas, item.coords, item.rgb
+			b.indent = item.indent or 0
 			self.ids[i] = item.id
 			b.label:SetText(item.text or "")
 			if item.note and not b.note then
@@ -1732,7 +1735,7 @@ function Widgets.SideMenu(parent, onSelect, opts)
 end
 
 -- A row of chips of which one is selected: the modes of a view, the tabs of the bank, a period. onSelect(id) after a
--- click. :SetItems({ { id, text } }, activeId) makes, labels, places and selects the chips (the extra ones hide);
+-- click. :SetItems({ { id, text, icon } }, activeId) (icon: a name of UI/Assets.lua, given to a chip when it is made) makes, labels, places and selects the chips (the extra ones hide);
 -- :Select(id) marks one (the selected chip grows by its check, so the row is placed again); `.buttons[i]` are the chips
 -- in order (`.id` each), `.active` the selected id, `.width` the row's width. opts: height (32), gap (8). An item may have
 -- a `texture` (a picture of the game, at the left in place of the check).
@@ -1760,7 +1763,7 @@ function Widgets.ChipRow(parent, onSelect, opts)
 		for i, item in ipairs(items) do
 			local c = self.buttons[i]
 			if not c then
-				c = Widgets.Chip(self, { height = opts.height or 32, onClick = function(chip)
+				c = Widgets.Chip(self, { height = opts.height or 32, icon = item.icon, onClick = function(chip)
 					bar:Select(chip.id)
 					if onSelect then onSelect(chip.id) end
 				end })

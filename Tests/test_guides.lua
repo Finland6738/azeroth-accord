@@ -268,8 +268,10 @@ describe("the Guides page (SPEC-24 §10.2)", function()
 		eq(f.rows[1].sub:GetText(), W()["BK_ALL_SPECS"] .. " · " .. W()["BK_ALL_CONTENT"])
 		-- the chip All specs: every guide of the class in the content
 		local chips = {}
-		for _, chip in ipairs(f.chrome.spec.buttons) do if chip:IsShown() then chips[#chips + 1] = chip.id end end
-		eq(chips[1], "ALL")
+		for _, id in ipairs(f.chrome.menu.ids) do
+			if id:find("^spec:") then chips[#chips + 1] = id:sub(6) end
+		end
+		eq(chips[1], "ALL", "All specs is the first spec of the class in the menu")
 		truthy(BS():SetSpec("ALL"))
 		titles = {}
 		for _, rec in ipairs(V().list) do titles[#titles + 1] = rec.title end

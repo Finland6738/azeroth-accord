@@ -438,7 +438,7 @@ function View.refresh(f)
 	for _, cls in ipairs(ns.Specs.ORDER) do items[#items + 1] = { id = cls, text = className(cls) } end
 	y = chips(f, f.classes, items, View.cls, y, width)
 	items = { { id = "all", text = L["BUILDS_ALL_SPECS"] } }
-	for _, row in ipairs(ns.Specs.Of(View.cls)) do items[#items + 1] = { id = row.spec, text = ns.Specs.Name(row.spec) } end
+	for _, row in ipairs(ns.Specs.BuildOf(View.cls)) do items[#items + 1] = { id = row.spec, text = ns.Specs.Name(row.spec) } end
 	y = chips(f, f.specs, items, View.spec, y, width)
 
 	local list = rowsNow()
@@ -573,7 +573,7 @@ end
 
 local function specChoices(cls)
 	local out = {}
-	for _, row in ipairs(ns.Specs.Of(cls)) do out[#out + 1] = { id = row.spec, text = ns.Specs.Name(row.spec) } end
+	for _, row in ipairs(ns.Specs.BuildOf(cls)) do out[#out + 1] = { id = row.spec, text = ns.Specs.Name(row.spec) } end
 	return out
 end
 

@@ -36,6 +36,7 @@
 | `legacy` | `LegacyView.ICONS` | i tipi di voce dei Primati |
 | `profile` | `ProfileEditorModel.ICONS` | le parti del profilo pubblico |
 | `progress` | `ProgressView.MODE_ICON` | le modalità dei Progressi |
+| `buildctx` | `BuildsShell.CONTEXT_ICONS` | i contenuti delle Build (Raid, PvP, Questing, Dungeons) |
 | `quests` | `QuestsView.ICONS` | i segni delle quest |
 | `rares` | `RaresView.ICONS` | i tipi di avvistamento |
 | `role` | `Assets.roleIcons` | i tre ruoli |
@@ -87,7 +88,7 @@ direttamente, o che è nell'atlante senza uso.
 | `diamond` | Gemma (nell'atlante, oggi senza uso nelle tabelle) | — |
 | `done_all` | Segna tutto come letto, consegnata | `action.BANKREQ_FULFILL`, `action.HANDBOOK_MARK_ALL`, `action.NEWS_MARK_ALL`, `action.NOTICE_MARK_ALL` |
 | `download` | Aggiornamento disponibile | `notice.update` |
-| `dragon` | Raid, ovunque (disegno nostro) | `groupkind.raid`, `legacy.boss`, `nav.raid`, `page.raid` |
+| `dragon` | Raid, ovunque (disegno nostro) | `buildctx.raid`, `groupkind.raid`, `legacy.boss`, `nav.raid`, `page.raid` |
 | `eco` | Rango della banca: germoglio (BANK-28) | — |
 | `edit` | Modifica | `action.BUILDS_EDIT`, `action.GOAL_EDIT`, `action.HANDBOOK_EDIT`, `action.LEGACY_EDIT`, `action.LOOT_CHANGE`, `action.MEN_EDIT`, `action.NEWS_EDIT`, `action.RALLY_CHANGE`, `action.SANTA_EDIT`, `action.TRI_NOTE_WRITE` |
 | `emoji_events` | Season, competitivo | `groupstyle.c`, `page.season` |
@@ -95,7 +96,7 @@ direttamente, o che è nell'atlante senza uso.
 | `event_available` | Iscriviti, ci sarò | `action.EVENTS_SIGN_UP`, `action.RALLY_COMING` |
 | `event_busy` | Non ci sarò, assenza | `action.EVENTS_DECLINE`, `action.RALLY_NOT_COMING`, `card.absence` |
 | `expand_more` | Aperto, comprimi (espanso) | — |
-| `explore` | Quest della gilda | `page.quests` |
+| `explore` | Quest della gilda; il contenuto Questing delle Build | `buildctx.level`, `page.quests` |
 | `extension` | Addon della gilda | `notice.addons`, `page.addons` |
 | `favorite` | Like, cuore, reputazione | `action.KUDOS_LIKE`, `card.likes`, `notice.likes`, `page.reputation` |
 | `fiber_manual_record` | Punto, indicatore di stato | — |
@@ -168,12 +169,12 @@ direttamente, o che è nell'atlante senza uso.
 | `shopping_bag` | Farm nei tipi di gruppo | `groupkind.farm` |
 | `shopping_cart` | Lista della spesa | `action.SHOP_TITLE`, `page.shopping` |
 | `shopping_cart_off` | Svuota la lista della spesa | `action.SHOP_CLEAR` |
-| `skull` | Dungeon, boss del mondo | `groupkind.dungeon`, `rares.worldboss` |
+| `skull` | Dungeon, boss del mondo | `buildctx.dungeon`, `groupkind.dungeon`, `rares.worldboss` |
 | `south_east` | Maniglia di ridimensionamento | — |
 | `star` | Élite, ovunque; preferito, principale | `action.SET_MAIN_CHOOSE`, `groupkind.elite`, `legacy.max`, `quests.elite`, `rares.elite` |
 | `storefront` | Mercato, bacheca | `card.market`, `notice.board`, `page.market` |
 | `switch_account` | Filtro: per account | `action.FILTER_GROUPED` |
-| `swords` | Ruolo danni (sempre pieno); PvP | `groupkind.pvp`, `role.damage` |
+| `swords` | Ruolo danni (sempre pieno); PvP | `buildctx.pvp`, `groupkind.pvp`, `role.damage` |
 | `timeline` | Registro roster (Timeline) | `card.timeline`, `page.officers:timeline` |
 | `trending_up` | Livellamento, progressi | `page.levelling`, `page.progress` |
 | `tune` | Opzioni, regolazioni | `action.INA_TIERS`, `action.LVL_OPTIONS`, `page.settings:settings` |
