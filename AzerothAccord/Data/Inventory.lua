@@ -1,10 +1,13 @@
 -- Inventory: what the characters of this account own, read from the game and kept on this computer only (M13.4;
 -- SPEC-17 §5.4, §5.5; ECO-05; SPEC-10 Q44). THE MODULE M17 REUSES (the professions assistant). Lua 5.1.
 --
--- Config.db.account.inventory[realm key][GUID] = { name, faction, bags = { [item] = n }, bank = { [item] = n },
+-- AzerothAccordPersonalDB.inventory (Config.db.personal.inventory, the Personal file of M19.1; moved there from
+-- Config.db.account.inventory once, at the first read, in M19.3: SPEC-23 §3.1, Q107. The demo keeps its invented one in
+-- the copy of the account table, as before; a Personal file from a newer Accord, read-only, leaves it in the account file)
+--   [realm key][GUID] = { name, faction, bags = { [item] = n }, bank = { [item] = n },
 --     mail = { { i = item, n, x = server time the message expires } }, worn = { [slot] = item }, bagsAt, bankAt, mailAt,
 --     wornAt, mailPartial }
--- Config.db.account.inventory["*"] = { bank = { [item] = n }, bankAt }: the account bank (Accountbanktab), when the client
+-- inventory["*"] = { bank = { [item] = n }, bankAt }: the account bank (Accountbanktab), when the client
 --     has one [verify], counted once for every character.
 -- Never a record, never sent, never in the backup or a summary; "Delete guild data" (M6.1) leaves it (it belongs to no guild).
 --
@@ -34,7 +37,9 @@
 --       mailAt, mailPartial } }, the connected character first
 --   Inventory:ReadBags(), :ReadBank(), :ReadMail(), :ReadWorn()   (the event handlers call them; the tests too)
 --   Inventory:PartAt(guid, part), :Forget(guid)   for the Personal registry (Data/Characters.lua parts bags, bank, mail)
--- Switch: Core/Features.lua "econ" (off: nothing is read). Bus: INVENTORY_CHANGED(guid) when a part of a character changed.
+--   Inventory.Root(create) the saved table (personal file, or the demo's copy), for the modules that walk it
+-- Switches: Core/Features.lua "econ" (M13.4) or "personal" (M19.3: the search and the item tooltips); both off: nothing
+-- is read. Bus: INVENTORY_CHANGED(guid) when a part of a character changed.
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local Inv = {}
@@ -68,20 +73,57 @@ local function compat() return ns.Compat end
 local function now() return compat().ServerTime() end
 local function emit(event, ...) if ns.Bus then ns.Bus:Emit(event, ...) end end
 
-function Inv.Enabled() return ns.Features ~= nil and ns.Features.On("econ") end
+function Inv.Enabled() return ns.Features ~= nil and (ns.Features.On("econ") or ns.Features.On("personal")) end
 
 ---------------------------------------------------------------------------------------------------------------------
 -- The saved table
 ---------------------------------------------------------------------------------------------------------------------
-local function root(create)
-	local account = ns.Config and ns.Config.db.account
-	if not account then return nil end
-	if type(account.inventory) ~= "table" then
-		if not create then return nil end
-		account.inventory = {}
+local function demo() return ns.Demo ~= nil and ns.Demo:IsActive() end
+
+-- Moves the M13.4 table of the account file into the personal file (Q107): every realm and character the personal one
+-- does not have yet, then the account's is dropped. Returns how many entries moved.
+local function migrate(account, personal)
+	local old, moved = account.inventory, 0
+	if type(old) ~= "table" then return 0 end
+	if type(personal.inventory) ~= "table" then personal.inventory = {} end
+	local new = personal.inventory
+	for key, list in pairs(old) do
+		if type(list) == "table" then
+			if type(new[key]) ~= "table" then new[key] = {} end
+			if key == Inv.ACCOUNT_KEY then
+				for k, v in pairs(list) do if new[key][k] == nil then new[key][k] = v end end
+				moved = moved + 1
+			else
+				for guid, e in pairs(list) do
+					if new[key][guid] == nil and type(e) == "table" then new[key][guid] = e moved = moved + 1 end
+				end
+			end
+		end
 	end
-	return account.inventory
+	account.inventory = nil
+	state.migrated = (state.migrated or 0) + moved
+	return moved
 end
+
+-- The saved table: the personal file (M19.3), the account file's copy in the demo, or the account file when the personal
+-- file is read-only (from a newer Accord).
+local function root(create)
+	local db = ns.Config and ns.Config.db
+	local account = db and db.account
+	if not account then return nil end
+	local personal = db.personal
+	local home = account
+	if not demo() and type(personal) == "table" and not (ns.Config.IsReadOnly and ns.Config:IsReadOnly("personal")) then
+		if account.inventory ~= nil then migrate(account, personal) end
+		home = personal
+	end
+	if type(home.inventory) ~= "table" then
+		if not create then return nil end
+		home.inventory = {}
+	end
+	return home.inventory
+end
+Inv.Root = root
 
 local function realmKey() return compat().Player.RealmKey() end
 
@@ -126,7 +168,7 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 local function ready()
 	if not Inv.Enabled() then return false end
-	if ns.Demo ~= nil and ns.Demo:IsActive() then return false end   -- the demo shows invented counts (SPEC-17 §11)
+	if demo() then return false end   -- the demo shows invented counts (SPEC-17 §11)
 	if compat().InCombat() then return false end
 	return true
 end
@@ -453,9 +495,9 @@ function Inv:DebugLines()
 		for _, at in ipairs({ c.bagsAt or false, c.bankAt or false, c.mailAt or false }) do if at then parts = parts + 1 end end
 		if c.mailPartial then partial = partial + 1 end
 	end
-	return { ("Inventory: %d character(s), %d part(s) read, %d partial mailbox(es), account bank %s; reads %d/%d/%d; mail %s"):format(
+	return { ("Inventory: %d character(s), %d part(s) read, %d partial mailbox(es), account bank %s; reads %d/%d/%d; mail %s; moved to the personal file %d"):format(
 		chars, parts, partial, account() and "read" or "not read", state.reads.bags, state.reads.bank, state.reads.mail,
-		Inv.READ_MAIL and "on" or "off") }
+		Inv.READ_MAIL and "on" or "off", state.migrated or 0) }
 end
 
 if ns.Characters then

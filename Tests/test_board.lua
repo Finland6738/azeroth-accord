@@ -439,7 +439,7 @@ describe("the deal (SPEC-17 §6.2)", function()
 		truthy(accept(post(BOB, 2, { kind = "wtb", item = COPPER })))
 		truthy(accept(post(BOB, 3, { kind = "wts", item = SILK })))
 		truthy(accept(post(BOB, 4, { kind = "wts", item = COPPER })))
-		A().Config.db.account.inventory = { [A().Compat.Player.RealmKey()] = { [ME] = { name = "Testchar",
+		A().Config.db.personal.inventory = { [A().Compat.Player.RealmKey()] = { [ME] = { name = "Testchar",
 			faction = A().Compat.Player.Faction(), bags = { [LINEN] = 3 } } } }
 		truthy(A().Wishlist:Add(SILK, 1))
 		local seen = {}

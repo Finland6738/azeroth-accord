@@ -57,7 +57,7 @@ Config.VIEWS = { "actions", "roster", "professions", "reputation", "bank", "mark
 	"handbook", "addons", "settings", "officers", "mentors", "orders", "shopping", "rallies",
 	"goals", "news", "motd", "polls", "kudos", "rares", "legacy", "bingo", "quiz", "santa", "builds", "quests", "levelling",
 	"build", "talents", "gear", "stats", "guides",   -- the Builds destination (M18.8, SPEC-24 §2.2)
-	"characters" }   -- the Personal destination (M19.2, SPEC-23 §2)
+	"characters", "search" }   -- the Personal destination (M19.2, M19.3, SPEC-23 §2)
 
 -- The personal look of the panel (docs/specs/ui-style.md §2), saved per account: UI/Theme.lua reads them.
 Config.THEMES = { "nebula", "aurora", "accord" }
@@ -170,6 +170,7 @@ Config.rules = {
 	["personal.hidden.guilds"] = { type = "table" },
 	["personal.hidden.realms"] = { type = "table" },
 	["personal.seeded"] = { type = "boolean", optional = true },
+	["personal.inventory"] = { type = "table", optional = true },   -- moved from account.inventory in M19.3 (Data/Inventory.lua, Q107)
 	["char.schemaVersion"] = { type = "number", min = 0, integer = true },
 	["char.ui"] = { type = "table" },
 	["char.ui.lastView"] = { type = "string", enum = Config.VIEWS, page = true },

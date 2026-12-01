@@ -1281,7 +1281,8 @@ end
 
 ---------------------------------------------------------------------------------------------------------------------
 -- What gathering and the Forever skills are learned from (M17.6, SPEC-21 §4.5-§4.7): tooltips, the loot window, the
--- client's own requirement sentences. All read only; nothing of the game's tooltip is hooked or changed.
+-- client's own requirement sentences. All read only. The one hook on the game's tooltips is Tooltip.OnItem (M19.3): it
+-- adds Accord's lines after the game's, and changes nothing the game wrote.
 ---------------------------------------------------------------------------------------------------------------------
 local Tooltip = {}
 Compat.Tooltip = Tooltip
@@ -1320,6 +1321,50 @@ end
 function Tooltip.Item(itemID)
 	if not num(itemID) then return {} end
 	return linesOf((first("C_TooltipInfo.GetItemByID", itemID)))
+end
+
+-- The item id of a link ("|Hitem:2589:...|h") or of a tooltip showing an item (GameTooltip:GetItem), else nil.
+function Tooltip.ItemID(link)
+	local text = str(Readable(link))
+	local id = text and tonumber(text:match("item:(%d+)"))
+	return id
+end
+
+local function itemOfTip(tip, data)
+	local d = type(data) == "table" and not IsSecret(data) and Readable(data) or nil
+	local id = type(d) == "table" and num(Readable(d.id)) or nil
+	if id then return id end
+	if type(tip) == "table" and type(tip.GetItem) == "function" then
+		local ok, _, link = pcall(tip.GetItem, tip)
+		if ok then return Tooltip.ItemID(link) end
+	end
+	return nil
+end
+
+-- Calls fn(tooltip, itemID) after the game filled a tooltip showing an item (M19.3, SPEC-23 §2.2): through
+-- TooltipDataProcessor.AddTooltipPostCall for the item type when the client has it, else the OnTooltipSetItem script of
+-- GameTooltip, ItemRefTooltip and the shopping tooltips [verify which one Forever has]. Returns "processor", "script" or
+-- nil (no tooltip to hook). A failing fn never breaks the game's tooltip.
+function Tooltip.OnItem(fn)
+	if type(fn) ~= "function" then return nil end
+	local function call(tip, data)
+		local id = itemOfTip(tip, data)
+		if id then pcall(fn, tip, id) end
+	end
+	local proc = rawget(_G, "TooltipDataProcessor")
+	local enum = type(Enum) == "table" and type(Enum.TooltipDataType) == "table" and Enum.TooltipDataType.Item
+	if type(proc) == "table" and type(proc.AddTooltipPostCall) == "function" and enum ~= nil then
+		if pcall(proc.AddTooltipPostCall, enum, call) then return "processor" end
+	end
+	local hooked = 0
+	for _, name in ipairs({ "GameTooltip", "ItemRefTooltip", "ShoppingTooltip1", "ShoppingTooltip2" }) do
+		local tip = rawget(_G, name)
+		if type(tip) == "table" and type(tip.HookScript) == "function"
+			and (type(tip.HasScript) ~= "function" or tip:HasScript("OnTooltipSetItem")) then
+			if pcall(tip.HookScript, tip, "OnTooltipSetItem", function(self) call(self) end) then hooked = hooked + 1 end
+		end
+	end
+	return hooked > 0 and "script" or nil
 end
 
 -- The client's sentences "this needs <skill> at <level>", by global string name [verify which of them Forever uses];

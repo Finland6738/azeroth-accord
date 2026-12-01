@@ -266,7 +266,8 @@ function Chars:Seed()
 			end
 		end
 	end
-	for realm, list in pairs(type(account.inventory) == "table" and account.inventory or {}) do
+	local inventory = ns.Inventory and ns.Inventory.Root and ns.Inventory.Root(false) or account.inventory
+	for realm, list in pairs(type(inventory) == "table" and inventory or {}) do
 		if realm ~= "*" and type(list) == "table" then
 			for guid, inv in pairs(list) do
 				local e = type(inv) == "table" and type(inv.name) == "string" and inv.name ~= "" and entry(guid, realm)

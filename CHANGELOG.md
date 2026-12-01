@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (M19.3: Search and item tooltips, switched off)
+
+- **Search**, the second page of the **Personal** destination ([SPEC-23 §2.2](docs/specs/SPEC-23-personal.md)), behind the switch `personal`, off until M19.7. The search box finds an item by a part of its name, its id or its link in the bags, banks and mail of every character of this WoW account, on both factions, and in the guild bank snapshot: one row per item with the total, where each character holds it and what the guild bank shows. Every column sorts.
+- **Item tooltips** ([SPEC-23 §2.3](docs/specs/SPEC-23-personal.md)): every game tooltip showing an item lists the characters that hold it, with their places ("Aria 27 (Bags 20, Bank 7)") and the age of an old read, the account bank, the total, the guild bank on its own line, and "Shopping list: N more needed" for a material your shopping list still misses. Hidden characters are left out.
+- Nothing of it reads the game or needs a window: it uses the bags, bank and mail each character read in the background. Nothing is sent.
+
+### Changed (M19.3)
+
+- **The inventory moved to the personal file** ([SPEC-10 Q107, Q130](docs/specs/SPEC-10-risks-open-questions.md)): the counts of bags, banks and mail move once from `AzerothAccordDB` to `AzerothAccordPersonalDB` at the first read; nothing is lost and nothing changes in what the shopping list, the professions assistant or the builds count. They are read when the economy or the Personal switch is on.
+
 ### Added (M19.2: My characters, switched off)
 
 - **My characters**, the first page of the new **Personal** destination of the rail (`person`, before Officers; [SPEC-23 §2](docs/specs/SPEC-23-personal.md)). Behind the switch `personal`, off until M19.7: nothing of it shows, is read or is written yet.

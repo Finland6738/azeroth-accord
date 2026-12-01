@@ -55,7 +55,7 @@ The owner asked for it on 2026-11-28, after an analysis of Altoholic, DataStore,
   - item tooltips with how many each character holds and where;
   - "Shopping list: N more needed" for a missing material (M13.4).
 - Done when:
-  - [ ] An item held by two characters shows both in its tooltip with their places; the search finds it on the guild bank too.
+  - [x] An item held by two characters shows both in its tooltip with their places; the search finds it on the guild bank too.
 
 ## M19.4 — Cooldowns, mail and lockouts
 - Branch: `step/m19-4-timers`

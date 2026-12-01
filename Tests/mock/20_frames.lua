@@ -425,6 +425,11 @@ function Widget:NumLines() return self._lines and #self._lines or 0 end
 function Widget:SetHyperlink() end
 function Widget:SetSpellByID(id) self._spell = id end
 function Widget:SetItemByID(id) self._item = id end
+-- GameTooltip:GetItem(): name, link of the item shown (M19.3); the OnTooltipSetItem hooks run with Mock.ShowItemTooltip.
+function Widget:GetItem()
+	if not self._item then return nil end
+	return "item", ("|cffffffff|Hitem:%d::::::::60:::::|h[item]|h|r"):format(self._item)
+end
 function Widget:IsOwned(owner) return self._owner == owner end
 
 -- Chat frames: AddMessage keeps the line, like print().
@@ -465,6 +470,15 @@ Minimap = CreateFrame("Minimap", "Minimap", UIParent)
 Minimap:SetSize(140, 140)
 GameTooltip = CreateFrame("GameTooltip", "GameTooltip", UIParent)
 GameTooltip:Hide()
+-- Shows an item in GameTooltip as the client does: the game's lines (none here), then the OnTooltipSetItem hooks (an
+-- addon's lines, M19.3). Returns the lines.
+function Mock.ShowItemTooltip(id)
+	GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+	GameTooltip:SetItemByID(id)
+	for _, fn in ipairs(GameTooltip._hooks.OnTooltipSetItem or {}) do fn(GameTooltip) end
+	GameTooltip:Show()
+	return GameTooltip._lines
+end
 DEFAULT_CHAT_FRAME = CreateFrame("ScrollingMessageFrame", "ChatFrame1", UIParent)
 ChatFrame1 = DEFAULT_CHAT_FRAME
 function GetNumChatWindows() return 1 end

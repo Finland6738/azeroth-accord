@@ -334,7 +334,7 @@ function Seen:ScanInventory()
 		for _, m in ipairs(type(e.mail) == "table" and e.mail or {}) do add(m.i) end
 	end
 	for _, c in ipairs(Inv:Characters()) do part(c.entry) end
-	local root = ns.Config and ns.Config.db.account.inventory
+	local root = Inv.Root and Inv.Root(false)
 	local account = type(root) == "table" and root[Inv.ACCOUNT_KEY]
 	if type(account) == "table" then part(account) end
 	return n

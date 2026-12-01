@@ -225,7 +225,7 @@ describe("while playing (SPEC-17 §5.5)", function()
 		Mock.Advance(2)
 		Mock.containers.Set(0, { { LINEN, 2 } })
 		Mock.Reload()
-		eq(A().Config.db.account.inventory[A().Compat.Player.RealmKey()][ME].bags[LINEN], 7)
+		eq(A().Config.db.personal.inventory[A().Compat.Player.RealmKey()][ME].bags[LINEN], 7)
 	end)
 end)
 
@@ -268,7 +268,7 @@ describe("the worn part", function()
 
 	it("is read at login and after a burst of equipment changes, never in combat, never owned", function()
 		Mock.Advance(3)
-		local e = A().Config.db.account.inventory[A().Compat.Player.RealmKey()][ME]
+		local e = A().Config.db.personal.inventory[A().Compat.Player.RealmKey()][ME]
 		deepEq(e.worn, { [1] = HELM })
 		truthy(e.wornAt)
 		eq(I():Count(HELM).worn, 1)
@@ -294,7 +294,7 @@ describe("the worn part", function()
 
 	it("counts another character's worn item apart, and sends nothing", function()
 		Mock.Advance(3)
-		local inv = A().Config.db.account.inventory[A().Compat.Player.RealmKey()]
+		local inv = A().Config.db.personal.inventory[A().Compat.Player.RealmKey()]
 		inv[ALT] = { name = "Alt", faction = "Horde", worn = { [16] = SWORD } }
 		local c = I():Count(SWORD)
 		eq(c.worn, 0); eq(c.wornBy[ALT], 1); eq(c.owned, 0)
@@ -310,7 +310,38 @@ describe("the switch econ off", function()
 		Mock.Advance(2)
 		Mock.containers.OpenBank()
 		Mock.mail.Open()
-		isNil(A().Config.db.account.inventory)
+		isNil(A().Config.db.account.inventory); isNil(A().Config.db.personal.inventory)
 		eq(I():Count(LINEN).owned, 0)
+	end)
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- M19.3 (SPEC-23 §3.1, Q107): the table moves once from the account file to the personal file, and the switch
+-- "personal" alone reads the parts in the background (the search and the item tooltips).
+describe("the personal file (M19.3)", function()
+	before_boot(setup({ econ = true }))
+
+	it("moves the account file's inventory once, keeping what the personal file already has", function()
+		Mock.Advance(2)
+		local db = A().Config.db
+		local realm = A().Compat.Player.RealmKey()
+		db.account.inventory = { [realm] = { [ME] = { name = "Old", bags = { [LINEN] = 99 } },
+			[ALT] = { name = "Alt", faction = A().Compat.Player.Faction(), bags = { [LINEN] = 4 }, bagsAt = 1 } },
+			["*"] = { bank = { [WOOL] = 2 }, bankAt = 1 } }
+		eq(owned(LINEN), 15 + 4, "the personal file's own read wins, the alt moved")
+		isNil(db.account.inventory, "gone from the account file")
+		eq(db.personal.inventory[realm][ALT].bags[LINEN], 4)
+		eq(db.personal.inventory["*"].bank[WOOL], 2)
+		matches(table.concat(I():DebugLines(), "\n"), "moved to the personal file 2")
+	end)
+end)
+
+describe("the switch personal alone", function()
+	before_boot(setup({ econ = false, personal = true }))
+
+	it("reads the bags in the background, into the personal file", function()
+		Mock.Advance(2)
+		eq(A().Config.db.personal.inventory[A().Compat.Player.RealmKey()][ME].bags[LINEN], 15)
+		isNil(A().Config.db.account.inventory)
 	end)
 end)

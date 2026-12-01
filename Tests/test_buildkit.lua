@@ -253,7 +253,7 @@ describe("\"you have it\" (SPEC-24 §8.3, BKT-07)", function()
 		eq(K():Have(BOOTS).mine, "mail")
 		Mock.mail.Close()
 		-- another character of the account: "On <name>", never "you have it"
-		local inv = A().Config.db.account.inventory
+		local inv = A().Inventory.Root(true)
 		local realm = A().Compat.Player.RealmKey()
 		inv[realm][ALT] = { name = "Altchar-Test Realm", faction = "Horde", bags = { [CLOAK] = 1 }, worn = { [16] = SWORD } }
 		local cloak = K():Have(CLOAK)

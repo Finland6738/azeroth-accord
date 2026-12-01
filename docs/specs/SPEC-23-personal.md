@@ -39,7 +39,7 @@ Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione ita
 | Pagina | Passo | Contenuto |
 |---|---|---|
 | **My characters** (*I miei personaggi*) | M19.2 | una riga per personaggio: livello, classe, fazione, reame, gilda, oro, posti liberi nelle borse, livelli delle professioni e ricette lette, riposo, ultimo accesso; l'oro totale dell'account; colonne ordinabili ([ui-style §9.9](ui-style.md#99-tabelle-sempre-ordinabili-proprietario-2026-11-27)); un clic seleziona la riga e mostra *Hide* (o *Show*) e *Delete* (il secondo clic conferma; mai il personaggio collegato), e il chip *Show hidden* nella barra degli strumenti (§2.1) |
-| **Search** (*Cerca*) | M19.3 | ricerca negli zaini, nelle banche e nella posta di ogni personaggio e nella foto della banca di gilda (M5) |
+| **Search** (*Cerca*) | M19.3 | ricerca negli zaini, nelle banche e nella posta di ogni personaggio e nella foto della banca di gilda (M5) (§2.2) |
 | **Timers** (*Tempi*) | M19.4 | tempi di recupero delle professioni, posta che sta per tornare o sparire, istanze salvate con i boss uccisi, tempo ai reset giornaliero e settimanale |
 | **Progress** (*Progressi*) | M19.5 | griglia delle reputazioni per personaggio, valute, diario delle missioni |
 
@@ -66,7 +66,31 @@ Vista `characters` (`UI/MyCharacters.lua`), dati da `Data/MyCharacters.lua`.
 - La ricerca della barra filtra per nome, gilda e reame. Il **pannello** si apre, come sempre, solo da un personaggio in una gilda (`Shell:OpenView`): i personaggi fuori dalla gilda si vedono da un personaggio della gilda (per i giocatori senza gilda: M20).
 - In modalità demo la pagina mostra quattro personaggi inventati (due fazioni, uno senza gilda, uno con l'oro letto 40 giorni fa) senza *Hide* né *Delete* (PER-08).
 
-Fuori dalla destinazione: il **tooltip degli oggetti** (M19.3, "quanti ne ha ogni personaggio, e dove"; per un materiale che manca, "Shopping list: N more needed" di M13.4) e il **livello degli oggetti** sulla scheda del membro e nel roster (M19.6). *What I share* elenca il livello degli oggetti (M19.6).
+Fuori dalla destinazione: il **tooltip degli oggetti** (M19.3, §2.3) e il **livello degli oggetti** sulla scheda del membro e nel roster (M19.6). *What I share* elenca il livello degli oggetti (M19.6).
+
+### 2.2 La pagina Search (M19.3)
+
+Vista `search` (`UI/ItemSearch.lua`), dati da `Data/ItemSearch.lua`, che legge solo ciò che `Data/Inventory.lua` tiene nel file personale (§3.1) e la foto della banca di gilda di M5 (`BankRequests:BankItems`): nulla del gioco, nessuna finestra da aprire (PER-02).
+
+- **La casella di ricerca della barra** cerca una parte del nome (maiuscole indifferenti), il numero dell'oggetto o il suo link; senza testo la pagina dice che cosa scrivere e non elenca nulla; al più 200 righe, poi "N more not shown" (Q129).
+- **Una riga per oggetto**: *Item* (icona e nome), *Total* (personaggi e banca dell'account), *Where* ("Aria 27 · Grom 5 · +2", i personaggi per quantità, poi la banca dell'account), *Guild bank* (quanti ne mostra la foto). Ogni colonna si ordina. Il tooltip della riga è quello degli oggetti (§2.3).
+- Ogni reame e fazione; **mai un personaggio nascosto** (§3.6); la banca di gilda trova anche un oggetto che nessun personaggio tiene.
+- Un oggetto il cui nome il client non ha ancora caricato si chiede al gioco (`C_Item.RequestLoadItemDataByID`) e la pagina riprova dopo 1 s ("N item names still loading").
+
+### 2.3 Il tooltip degli oggetti (M19.3)
+
+Ogni tooltip del gioco che mostra un oggetto riceve, dopo le righe del gioco, quelle di Accord (`Compat.Tooltip.OnItem`: `TooltipDataProcessor.AddTooltipPostCall` per il tipo oggetto se il client lo ha, altrimenti lo script `OnTooltipSetItem` di `GameTooltip`, `ItemRefTooltip` e dei tooltip di confronto [verificare quale su Forever]). Solo con l'interruttore `personal` acceso (Q128):
+
+| Riga | Esempio |
+|---|---|
+| un personaggio che lo tiene (nome nel colore della classe), il collegato per primo, poi per quantità | `Aria` — `27 (Bags 20, Bank 7)`; `Grom` — `5 (Bags 3, Mail 2) · 3 days ago` (l'età della lettura più vecchia fra le parti che lo tengono, dopo un giorno, §5) |
+| oltre 8 personaggi | `+3 more characters` |
+| la banca dell'account | `Account bank` — `40` |
+| il totale, con almeno due righe | `Total` — `72` (personaggi e banca dell'account) |
+| la banca di gilda, fuori dal totale | `Guild bank` — `40 · 2 days ago` |
+| un materiale che manca alla lista della spesa (M13.4) | `Shopping list: 6 more needed` |
+
+Le righe si tengono 10 s per oggetto e si rifanno quando cambiano l'inventario, il registro, la lista della spesa o la foto della banca. Nessuna riga per un oggetto che nessuno tiene.
 
 Nessun terzo livello ([ui-style §9.11](ui-style.md#911-navigazione-due-livelli-proprietario-2026-11-27)): i filtri per reame, fazione e gilda sono chip o un menu *Show*, non schede.
 
@@ -85,11 +109,12 @@ AzerothAccordPersonalDB = {
   schemaVersion,
   seeded = true,                          -- la semina (§3.7) è già stata fatta
   chars = { [GUID] = voce },              -- §3.2
+  inventory = { [reame][GUID] = { bags, bank, mail, worn, bagsAt, ... }, ["*"] = { bank, bankAt } },   -- M13.4, qui da M19.3
   hidden = { guilds = { [chiave di gilda] = true }, realms = { [chiave del reame] = true } },
 }
 ```
 
-L'inventario di M13.4 (`AzerothAccordDB.inventory`, [SPEC-17 §5.4](SPEC-17-guild-economy.md)) **resta dov'è** in M19.1: il registro ne legge le età e lo cancella con il personaggio attraverso le parti (§3.3). M19.3 lo sposta una volta nel file personale (Q107).
+L'inventario di M13.4 ([SPEC-17 §5.4](SPEC-17-guild-economy.md)) è rimasto in `AzerothAccordDB.inventory` fino a M19.3, che lo **sposta una volta** nel file personale, `AzerothAccordPersonalDB.inventory`, alla prima lettura: ogni reame e personaggio che il file personale non ha ancora passa lì, quello che ha già vince, poi la tabella del file di account si toglie (Q107, Q130). La demo tiene il suo inventario inventato nella copia del file di account; un file personale in sola lettura lascia l'inventario dov'era. Il registro ne legge le età e lo cancella con il personaggio attraverso le parti (§3.3). Da M19.3 l'inventario si legge con `econ` **oppure** `personal` acceso.
 
 ### 3.2 La voce di un personaggio
 
@@ -164,7 +189,7 @@ Ogni riga è una parte del registro, del suo passo. Le API sono tutte nel dump d
 | `profs` | M19.2 | i livelli del pannello Abilità (`C_SkillInfo`, come il campo `profs` di `accounts`, altrimenti `GetProfessions`): primarie e secondarie, al più cinque (`Compat.TradeSkill.OwnSkills`); una lettura vuota non sostituisce una buona | accesso, `SKILL_LINES_CHANGED` (dopo 2 s), uscita |
 | `recipes` | M19.2 | quante ricette imparate mostra la finestra delle professioni del gioco, letta da `Data/RecipeScan.lua`: `{ [linea] = { n, at } }`, ogni professione con la sua ora; una lettura dall'elenco filtrato non abbassa il numero | con quella finestra |
 | `rest` | M19.2 | `GetXPExhaustion`, `UnitXPMax`, `IsResting` [verificare]: `{ xp, max, resting, level }` | accesso, `PLAYER_UPDATE_RESTING`, `PLAYER_XP_UPDATE`, `UPDATE_EXHAUSTION`, `PLAYER_LEVEL_UP`, uscita |
-| `bags`, `bank`, `mail` | M13.4 (M19.3 li sposta) | `Data/Inventory.lua` | borse all'accesso e dopo `BAG_UPDATE_DELAYED`; banca e posta con la loro finestra del gioco (§3.4) |
+| `bags`, `bank`, `mail` | M13.4 (nel file personale da M19.3) | `Data/Inventory.lua`, nella sua tabella `inventory` del file personale, ogni parte con il suo `bagsAt` / `bankAt` / `mailAt` | borse all'accesso e dopo `BAG_UPDATE_DELAYED`; banca e posta con la loro finestra del gioco (§3.4); con `econ` o `personal` acceso |
 | `cooldowns` | M19.4 | `C_Spell.GetSpellCooldown` degli incantesimi delle ricette con un tempo di recupero [verificare] | finestra delle professioni, `SPELL_UPDATE_COOLDOWN`, uscita |
 | `mail` (scadenze) | M19.4 | il campo `x` della posta di M13.4 (giorni restanti) | con la posta |
 | `saved` | M19.4 | `RequestRaidInfo` → `UPDATE_INSTANCE_INFO` → `GetNumSavedInstances`, `GetSavedInstanceInfo`, `GetSavedInstanceEncounterInfo` | accesso, `BOSS_KILL`, uscita |
@@ -181,7 +206,7 @@ Il livello delle professioni rispetta l'ordine di `GetProfessions` su Forever: p
 - Ogni parte ha il suo `at` (ora del server); la voce ha `seen`.
 - La vista scrive l'età come le etichette di provenienza di M7 ([SPEC-11](SPEC-11-data-trust.md)): "adesso", "5 min fa", "3 giorni fa"; una parte mai letta dice **"never read"** e, dove serve, che cosa fare ("open the bank with this character").
 - Una parte più vecchia di **7 giorni** ha il colore di avviso; una mai letta il colore secondario (Q110).
-- Il tooltip di un oggetto (M19.3) mette l'età accanto a ogni personaggio quando supera un giorno.
+- Il tooltip di un oggetto (M19.3, §2.3) mette l'età accanto a ogni personaggio quando supera un giorno.
 
 ## 6. Il livello degli oggetti (M19.6)
 
@@ -226,8 +251,8 @@ Tutto il registro e le sue parti: nomi, reami, fazioni, razze, livelli, gilde, o
 ## 10. Interruttore, file, diagnostica
 
 - **Interruttore `personal`** in `Core/Features.lua`, spento fino a M19.7; non richiede altri interruttori. Spento: nulla si legge, si scrive, si mostra o si manda. Le due correzioni di §3.2 e §3.4 non dipendono dall'interruttore.
-- **File**: `Data/Characters.lua` (registro), `Data/MyCharacters.lua` (le parti di M19.2 e le righe della pagina), `UI/MyCharacters.lua` (la pagina), `Core/Config.lua` (ambito `personal`), `Core/Compat.lua` (`Player.Race`), `Data/Inventory.lua` (le parti e la banca), `Data/Accounts.lua` (`Renamed`, `Forget`).
-- **`/accord debug`**, sezioni *Characters* e *My characters* (le letture per parte e quelle in attesa della fine del combattimento): solo conteggi (personaggi, nascosti, per fazione, parti registrate, letture, pulizie), mai nomi o GUID ([SPEC-09 §6](SPEC-09-quality-release.md)); la sezione *Saved data* mostra le dimensioni dei tre file.
+- **File**: `Data/Characters.lua` (registro), `Data/MyCharacters.lua` (le parti di M19.2 e le righe della pagina), `UI/MyCharacters.lua` (la pagina), `Core/Config.lua` (ambito `personal`), `Core/Compat.lua` (`Player.Race`), `Data/Inventory.lua` (le parti e la banca; da M19.3 la sua tabella nel file personale, `Inventory.Root`), `Data/Accounts.lua` (`Renamed`, `Forget`), `Data/ItemSearch.lua` e `UI/ItemSearch.lua` (la ricerca e il tooltip, M19.3), `Core/Compat.lua` (`Tooltip.OnItem`, `Tooltip.ItemID`, M19.3).
+- **`/accord debug`**, sezioni *Characters*, *My characters*, *Inventory* (anche quante voci sono passate nel file personale) e *Item search* (ricerche, tooltip con righe, il gancio usato) (le letture per parte e quelle in attesa della fine del combattimento): solo conteggi (personaggi, nascosti, per fazione, parti registrate, letture, pulizie), mai nomi o GUID ([SPEC-09 §6](SPEC-09-quality-release.md)); la sezione *Saved data* mostra le dimensioni dei tre file.
 
 ## 11. Test per passo
 
@@ -235,7 +260,7 @@ Tutto il registro e le sue parti: nomi, reami, fazioni, razze, livelli, gilde, o
 |---|---|
 | M19.1 | `Tests/test_characters.lua`: un accesso senza vista riempie il registro per due personaggi di due fazioni, uno fuori dalla gilda; il file a parte dopo `/reload`; livello, gilda e uscita; nessun invio; la gilda che arriva tardi; le parti e le età; la semina una volta; pulizia, nascondere, eliminare; interruttore e demo. `Tests/test_accounts.lua`: il cognome tenuto, `Forget`. `Tests/test_inventory.lua`: la banca non caricata, le schede cambiate, la chiusura |
 | M19.2 | `Tests/test_my_characters.lua`: una riga per un personaggio dell'altra fazione e per uno fuori dalla gilda, con l'oro, e il totale che li somma; oro, posti nelle borse, professioni, ricette e riposo letti all'accesso e dagli eventi senza alcuna vista, mai in combattimento, solo nel file personale e mai mandati; le età e i loro colori; il riposo stimato; ogni colonna ordinabile; nascondere, *Show hidden*, eliminare con il secondo clic e mai il personaggio collegato; la ricerca; interruttore spento e demo |
-| M19.3 | un oggetto tenuto da due personaggi nel tooltip con i due posti; la ricerca lo trova anche nella banca di gilda |
+| M19.3 | `Tests/test_item_search.lua`: un oggetto tenuto da due personaggi di due fazioni nel tooltip del gioco con i due posti e il totale; la ricerca lo trova negli zaini, nella banca e nella posta e anche nella banca di gilda, per nome, numero e link; le parti lette senza alcuna vista, ognuna con la sua ora; l'età dopo un giorno; un personaggio nascosto escluso; "Shopping list: N more needed"; la pagina; interruttore spento; nulla si manda. `Tests/test_inventory.lua`: lo spostamento nel file personale una volta, e `personal` da solo che legge |
 | M19.4 | un lockout di un personaggio non collegato con i boss e il reset; un tempo di recupero che finisce manda un avviso solo |
 | M19.5 | due personaggi affiancati per una fazione; una valuta di ognuno con il totale |
 | M19.6 | un altro client vede `il` senza chiedere; l'equipaggiamento arriva solo dopo l'accettazione; misura del traffico |
@@ -245,8 +270,9 @@ Tutto il registro e le sue parti: nomi, reami, fazioni, razze, livelli, gilde, o
 - Che `UnitRace` e `UnitFactionGroup` rispondano già 3 s dopo `PLAYER_ENTERING_WORLD`.
 - Che una banca non caricata dia zero posti (§3.4, R44) e che `BANK_TABS_CHANGED` arrivi su Forever.
 - Che il file `AzerothAccordPersonalDB` sia scritto dal client come gli altri due (una riga nuova della TOC).
+- Per M19.3: quale gancio dei tooltip ha Forever (`TooltipDataProcessor` o `OnTooltipSetItem`), che le righe compaiano nei tooltip di borse, banca, posta, link della chat e banca di gilda, e che il tooltip si ridimensioni.
 - I [verificare] di §4, nei loro passi; per M19.2: che `PLAYER_MONEY`, `UPDATE_EXHAUSTION` e `SKILL_LINES_CHANGED` arrivino su Forever, che `GetXPExhaustion` e `IsResting` rispondano come nel dump, e il ritmo del riposo fuori dal gioco (§2.1).
 
 ## 13. Domande aperte
 
-In [SPEC-10](SPEC-10-risks-open-questions.md), ognuna con una proposta già applicata in attesa della risposta: **Q105** (posto e icona della destinazione), **Q106** (eliminare un personaggio lo toglie anche dalla lista della gilda), **Q107** (il file a parte, fuori dal backup; l'inventario spostato in M19.3), **Q108** (il campo `il` e il suo ritmo), **Q109** (l'equipaggiamento su richiesta), **Q110** (quando una parte è vecchia); da M19.2 **Q124** (il posto accanto a Build), **Q125** (*Hide* / *Delete* con la selezione), **Q126** (il riposo stimato), **Q127** (la pagina senza gilda). Rischi: **R43** (la dimensione del file personale), **R44** (la banca non caricata).
+In [SPEC-10](SPEC-10-risks-open-questions.md), ognuna con una proposta già applicata in attesa della risposta: **Q105** (posto e icona della destinazione), **Q106** (eliminare un personaggio lo toglie anche dalla lista della gilda), **Q107** (il file a parte, fuori dal backup; l'inventario spostato in M19.3), **Q108** (il campo `il` e il suo ritmo), **Q109** (l'equipaggiamento su richiesta), **Q110** (quando una parte è vecchia); da M19.2 **Q124** (il posto accanto a Build), **Q125** (*Hide* / *Delete* con la selezione), **Q126** (il riposo stimato), **Q127** (la pagina senza gilda); da M19.3 **Q128** (che cosa dice il tooltip), **Q129** (come cerca la pagina Search), **Q130** (lo spostamento dell'inventario). Rischi: **R43** (la dimensione del file personale), **R44** (la banca non caricata).

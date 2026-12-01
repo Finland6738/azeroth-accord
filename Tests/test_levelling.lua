@@ -51,7 +51,7 @@ local function ready()
 	Mock.containers.OpenBank()
 	Mock.containers.CloseBank()
 	local C = A().Compat.Player
-	A().Config.db.account.inventory[C.RealmKey()][ALT] = { name = "Altchar", faction = C.Faction(),
+	A().Inventory.Root(true)[C.RealmKey()][ALT] = { name = "Altchar", faction = C.Faction(),
 		bags = { [CLOTH] = 11, [SILK] = 3 }, bagsAt = GetServerTime() - 3600 }
 	Mock.mail.messages = { { items = { { DYE, 4 } } } }
 	Mock.mail.Open()

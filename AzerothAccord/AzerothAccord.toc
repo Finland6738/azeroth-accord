@@ -80,6 +80,7 @@ Data\Prices.lua
 Data\Orders.lua
 Data\Wishlist.lua
 Data\Shopping.lua
+Data\ItemSearch.lua
 Data\ProfTables.lua
 Data\ProfData.lua
 Data\ProfSkills.lua
@@ -215,6 +216,7 @@ UI\Guides.lua
 UI\BuildsOverview.lua
 UI\LootPage.lua
 UI\MyCharacters.lua
+UI\ItemSearch.lua
 UI\SettingsModel.lua
 UI\Settings.lua
 UI\MainPrompt.lua
