@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (UI: room for player names in tables)
+
+- **Every table**: a column of player names is now at least as wide as an icon, two spaces and 30 characters, so names are no longer cut. The rule lives in `Widgets.DataTable` (`Widgets.NameWidth`, `Widgets.PERSON_IDS`, or `person = true` on a column).
+
 ### Changed (UI: Builds class menu, new build specs)
 
 - **Builds**: the class menu shows every class with its icon in colour and its name in the class colour. The chosen class opens its specs under it, so the spec chips are gone (they stay only in the narrow guild-window panel). *Raid*, *PvP*, *Questing* and *Dungeons* have an icon before the name.

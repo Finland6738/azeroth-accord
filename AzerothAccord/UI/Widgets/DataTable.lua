@@ -14,7 +14,9 @@
 --
 -- columns: { { id, title (translated), width? (fixed, in points), flex? (share of the free width), grow? (a fixed column
 --   that takes this share of the room left over, in a table with no flexible column), align? "LEFT" | "RIGHT" | "CENTER", sortable? (default true), mono? (numbers), text = function(data) -> string, token? = function(data) -> token,
---   value? = function(data) -> sort key (default: the text), render? = function(cell, data, row) (custom cell) } }
+--   value? = function(data) -> sort key (default: the text), render? = function(cell, data, row) (custom cell),
+--   person? (a column of player names: at least Widgets.NameWidth(), true by default for the ids of Widgets.PERSON_IDS;
+--   false turns it off) } }
 -- opts: { rowHeight (32), headerHeight (32), pool (rows made, 40), maxPool (100), emptyText, onRowClick(data, row),
 --   rowSetup(row) (a row is created), rowUpdate(row, data) (a row is filled),
 --   sort = { id, desc } (the first order and its arrow), memory = "view.table" (the remembered sort),
@@ -123,6 +125,33 @@ local function sortTree(list, col, descending, level)
 	return out
 end
 
+-- A column of player names is at least as wide as an icon, two spaces and 30 characters of the body font (owner,
+-- 2026-12-01). The ids that are such a column unless they say `person = false`:
+Widgets.PERSON_IDS = { name = true, who = true, author = true, by = true, from = true, player = true, member = true,
+	requester = true, mentor = true, crafter = true, buyer = true, seller = true, leader = true, holder = true,
+	newcomer = true, bidder = true, winner = true }
+Widgets.NAME_CHARS, Widgets.NAME_ICON = 30, 16
+local nameWidth
+function Widgets.NameWidth()
+	if nameWidth then return nameWidth end
+	local w
+	local probe = UIParent and UIParent.CreateFontString and Theme.NewText(UIParent, "Body", "text-1") or nil
+	if probe then
+		probe:SetText(("Abcdefghij"):rep(Widgets.NAME_CHARS / 10))
+		local text = probe:GetStringWidth() or 0
+		probe:SetText("  ")
+		local gap = probe:GetStringWidth() or 0
+		probe:Hide()
+		if text > 0 then w = Widgets.NAME_ICON + gap + text end
+	end
+	nameWidth = math.ceil(w or (Widgets.NAME_ICON + 8 + Widgets.NAME_CHARS * 7)) + 8   -- 8: the cell's own padding
+	return nameWidth
+end
+local function isPerson(c)
+	if c.person ~= nil then return c.person == true end
+	return Widgets.PERSON_IDS[c.id] == true
+end
+
 -- The empty state of a table with `emptyIcon`: the sizes, and the lowest list that shows the picture and the button.
 Widgets.EMPTY = { icon = 32, top = 24, gap = 12, tall = 120 }
 
@@ -198,27 +227,54 @@ function Widgets.DataTable(parent, columns, opts)
 	local FLEX_MIN, MIN_SHRINK = 60, 0.45
 	local function widths()
 		local total = (t:GetWidth() or 0) > 50 and t:GetWidth() or 800
-		local fixed, flex, flexCount, grow = 0, 0, 0, 0
+		local NAME = Widgets.NameWidth()
+		local fixed, flex, flexCount, grow, held = 0, 0, 0, 0, 0
 		for _, c in ipairs(columns) do
-			if c.width then
+			if c.width and isPerson(c) then
+				held = held + max(c.width, NAME)   -- a fixed name column never shrinks under NAME
+				grow = grow + (c.grow or 0)
+			elseif c.width then
 				fixed = fixed + c.width
 				grow = grow + (c.grow or 0)
 			else
 				flex = flex + (c.flex or 1)
 				flexCount = flexCount + 1
+				if isPerson(c) then held = held + NAME - FLEX_MIN end   -- the fixed ones shrink first to make room for it
 			end
 		end
-		local avail = max(total - 16, 0)
+		local avail = max(total - 16 - held, 0)
 		local k = 1
 		if fixed > 0 and fixed + flexCount * FLEX_MIN > avail then
 			k = max(MIN_SHRINK, (avail - flexCount * FLEX_MIN) / fixed)
 		end
+		for _, c in ipairs(columns) do
+			if not c.width and isPerson(c) then avail = avail + NAME - FLEX_MIN end   -- given back to the flexible pool
+		end
 		local free = max(avail - floor(fixed * k), flexCount * FLEX_MIN)
+		-- a flexible name column whose share is under NAME takes NAME; the others share what is left
+		local pinned, pool = {}, flex
+		for _ = 1, #columns do
+			local changed = false
+			for i, c in ipairs(columns) do
+				if not c.width and isPerson(c) and not pinned[i] and pool > 0 and free * (c.flex or 1) / pool < NAME then
+					pinned[i], free, pool, changed = true, max(free - NAME, 0), pool - (c.flex or 1), true
+				end
+			end
+			if not changed then break end
+		end
 		local spare = (flexCount == 0 and grow > 0) and max(avail - fixed, 0) or 0
 		local out, x = {}, 8
 		for i, c in ipairs(columns) do
-			local w = c.width and floor(c.width * k) + (spare > 0 and floor(spare * (c.grow or 0) / grow) or 0)
-				or (flex > 0 and max(FLEX_MIN, floor(free * (c.flex or 1) / flex)) or 0)
+			local w
+			if c.width and isPerson(c) then
+				w = max(c.width, NAME) + (spare > 0 and floor(spare * (c.grow or 0) / grow) or 0)
+			elseif c.width then
+				w = floor(c.width * k) + (spare > 0 and floor(spare * (c.grow or 0) / grow) or 0)
+			elseif pinned[i] then
+				w = NAME
+			else
+				w = pool > 0 and max(FLEX_MIN, floor(free * (c.flex or 1) / pool)) or FLEX_MIN
+			end
 			out[i] = { x = x, w = w }
 			x = x + w
 		end

@@ -615,6 +615,8 @@ Nulla di questo è provato nel client vero.
 
 ### 9.9 Tabelle sempre ordinabili (proprietario, 2026-11-27)
 
+**Colonna dei nomi** (proprietario, 2026-12-01): una colonna con i nomi dei giocatori è larga almeno quanto un'icona, due spazi e 30 caratteri del font Body (`Widgets.NameWidth()`). `Widgets.DataTable` la riconosce dall'id (`Widgets.PERSON_IDS`: `name`, `who`, `author`, `by`, `from`…) o da `person = true`; `person = false` la esclude. Una colonna fissa di nomi non si restringe sotto quella misura; una flessibile la prende prima che le altre si dividano il resto.
+
 - **Ogni elenco a colonne** è una `Widgets.DataTable` con l'**intestazione**. Il clic su una colonna ordina **crescente**, un secondo clic **decrescente**, e la colonna ordinata ha la freccia e il colore `accent-text`. Nessun elenco a colonne fatto a mano.
 - Una colonna che non ha senso ordinare (un pulsante, un'icona d'azione) non ha clic, e la sua intestazione resta vuota o porta il nome senza freccia.
 - **Gli elenchi a card senza colonne** (pagine del manuale, annunci della bacheca) hanno un menu **"Ordina per"** con lo stesso comportamento: la voce scelta e poi crescente o decrescente.
