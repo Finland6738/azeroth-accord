@@ -2,7 +2,7 @@
 
 > **New in `v0.19.0`**. Nothing on it has been checked in the real game.
 
-**Personal** shows all the characters of your WoW account in one place: on every realm, Alliance and Horde, in the guild or not. It tells you what each one owns, knows and still has to do, without logging in on each of them again. Open it with the **Personal** icon of the rail (a person, under Home). It has nine pages: **My characters**, **Search**, **Timers**, **Progress**, **Over time**, **Diary**, **Played with**, **To-do** and **Blacklist** (the last five new after `v0.19.0`, for `v0.19.1`).
+**Personal** shows all the characters of your WoW account in one place: on every realm, Alliance and Horde, in the guild or not. It tells you what each one owns, knows and still has to do, without logging in on each of them again. Open it with the **Personal** icon of the rail (a person, under Home). It has nine pages: **My characters**, **Search**, **Timers**, **Progress**, **Over time**, **Diary**, **Played with**, **To-do** and **Blacklist** (the last five new in `v0.19.1`).
 
 Everything on these pages **stays on your computer** and is never sent, with one exception: your **average item level** (see [below](#item-level-and-equipment)).
 
@@ -63,7 +63,7 @@ Accord never opens a header you closed in the game's windows: what is under it k
 
 ## Over time
 
-> New after `v0.19.0`, for `v0.19.1`. Not checked in the real game yet.
+> New in `v0.19.1`. Not checked in the real game yet.
 
 **Over time** shows how your account changes over the weeks. It has two modes in the menu at the left, **Gold** and **Time played**.
 
@@ -87,7 +87,7 @@ Accord asks the game for the time played **once at each login**, about 20 second
 
 ## Diary
 
-> New after `v0.19.0`, for `v0.19.1`. Not checked in the real game yet.
+> New in `v0.19.1`. Not checked in the real game yet.
 
 **Diary** is a time line of each of your characters. It writes an entry when a character:
 
@@ -107,7 +107,7 @@ At most **300 entries per character**: the oldest go. Deleting a character on *M
 
 ## Played with
 
-> New after `v0.19.0`, for `v0.19.1`. Not checked in the real game yet.
+> New in `v0.19.1`. Not checked in the real game yet.
 
 **Played with** shows the guildmates your characters played with. It reads the time together that the guild already records when guildmates are in a party or raid (the same data as the [[social index|Likes-and-Social-Index]]): nothing new is collected and nothing is sent. Only guildmates count: Accord never records strangers met in groups. All your characters add up, and a guildmate's alts are one row (when their characters list each other).
 
@@ -121,7 +121,7 @@ The guild keeps the time together for 90 days. Before it goes, Accord adds each 
 
 ## To-do
 
-*(M19.14, for `v0.19.1`.)* Two modes in the menu at the left.
+*(M19.14, new in `v0.19.1`.)* Two modes in the menu at the left.
 
 ### Tasks
 
@@ -146,7 +146,7 @@ Without a guild the notices are chat lines that only you see. Nothing here is ev
 
 ## Blacklist
 
-> New after `v0.19.0`, for `v0.19.1`. Not checked in the real game yet.
+> New in `v0.19.1`. Not checked in the real game yet.
 
 **Blacklist** is your private list of players you want to be warned about, each with **your reason**. It is one list for your whole WoW account: every character sees the same list. **Only you see it**: it is never sent, it is not in your backup or in an export, and nobody else ever sees a mark of it.
 

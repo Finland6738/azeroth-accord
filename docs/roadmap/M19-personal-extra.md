@@ -116,4 +116,6 @@ The owner asked for the side menu of *Progress*, the play partners with their gr
   - a checklist in `docs/checklists/M19-extra.md`;
   - the wiki and both READMEs up to date.
 - Done when:
-  - [ ] The checklist exists and the owner tags `v0.19.1`.
+  - [x] The checklist exists ([docs/checklists/M19-extra.md](../checklists/M19-extra.md)) and the release is prepared (changelog promoted, version lines in the READMEs, the wiki and the roadmap); the coordinator tags `v0.19.1` after the pull request is on `main`.
+  - *Switches:* every page of the extra is behind the switch `personal`, which has been on since M19.7; nothing had to be switched on. The switch `discovery` (M20.1–M20.5 code in this release) stays off.
+  - *Released (2026-12-01):* `v0.19.1` is tagged before the in-game checks, under the owner's standing approval for milestone tags (ADR 0020 update of 2026-11-25). The test files of each step passed; the full suite and CI were not run (ADR 0012 point 9). Nothing was checked in the real client.

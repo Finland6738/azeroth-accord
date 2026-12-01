@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.19.1] - 2026-12-01
+
+### Added (M19.15: in-game check and release `v0.19.1`)
+
+- **Release `v0.19.1`: the Personal extra.** Five more pages of *Personal*, all kept on this computer and never sent: **Over time** (gold and time played), **Diary**, **Played with**, **To-do** (with reminders) and **Blacklist**. They are the steps M19.9 to M19.14 listed below. All of them are behind the switch `personal`, on since `v0.19.0`: nothing had to be switched on.
+- **`v0.19.1` also carries the code of M20.1–M20.5** (guild discovery) with the switch `discovery` **off**: nothing of it is visible in the game until M20.6.
+- **In-game checklist** [docs/checklists/M19-extra.md](docs/checklists/M19-extra.md): the blacklist (the right-click menu, the member card, the four notices, nothing sent), gold over time, time played with no chat line, the diary, played with and its graph, the to-do list and reminders, the look and taint, and the [verify] items of SPEC-23 §2.6–§2.11. Not run yet.
+- **Not checked in the real game.** Released under the owner's standing approval for milestone tags (ADR 0020), before the in-game check; the full test suite and CI were not run (ADR 0012 point 9).
+
 ### Added (M19.14: To-do and reminders)
 
 - **Personal > To-do > Tasks**: a personal to-do list with **tick boxes**, one for the whole account, so a task ticked on one character is ticked on all. A task is for one character or the whole account, with an optional date that gives **one notice on that day**. At most 200 tasks of 120 bytes; a ticked one stays 30 days (**Show done**).
