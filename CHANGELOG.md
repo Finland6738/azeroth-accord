@@ -16,6 +16,10 @@ All notable changes to this project are documented here. The format follows [Kee
   - SPEC-10 gains R47–R49 and Q141–Q154, each applied as proposed, and Q127 gets its proposed answer: the Personal destination opens without a guild.
 - The roadmap planned the spec as SPEC-23, but that number went to Personal (and SPEC-24 to Builds): the M20 and M21 roadmaps now point to SPEC-25.
 
+### Changed (M21 roadmap: withdrawal and blocking)
+
+- **The M21 roadmap gains two owner's decisions** ([docs/roadmap/M21-guild-applications.md](docs/roadmap/M21-guild-applications.md)): a player applies to a guild only once and can **withdraw** the application, after which a new one to that guild waits **one week**; the GM and officers can **block** a player who spams applications, from the applications table, with a list of blocked players and Unblock. M21.1 to M21.3 carry them; the details (decline, expiry, what a blocked player sees, profile requests) become SPEC-10 questions in M21.1.
+
 ## [0.19.0] - 2026-12-01
 
 ### Changed (M19.7: the Personal section switched on)
