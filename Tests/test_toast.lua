@@ -234,7 +234,7 @@ describe("the look of a notice", function()
 	it("draws the module's icon, its name, the text, View and the close button", function()
 		late()
 		local expected = { groups = "group_eye", bank = "account_balance", orders = "handyman", auctions = "gavel",
-			board = "storefront", news = "campaign", polls = "ballot", kudos = "favorite" }
+			board = "storefront", news = "campaign", polls = "ballot", kudos = "volunteer_activism" }
 		for module, icon in pairs(expected) do
 			Toast():Reset()
 			Toast():Push(entry(1, { module = module, view = "bank" }))

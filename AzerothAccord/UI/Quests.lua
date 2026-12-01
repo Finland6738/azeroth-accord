@@ -29,7 +29,7 @@ View.LEVEL_DELAY = 1        -- after PLAYER_LEVEL_UP the game may still give the
 View.CHIPS = { byZone = "QUESTS_BY_ZONE", online = "QUESTS_ONLINE", mine = "QUESTS_MINE", group = "QUESTS_GROUP",
 	suited = "QUESTS_SUITED", hideGray = "QUESTS_HIDE_GRAY" }
 -- the marks after a title (Material Symbols already in the atlas)
-View.ICONS = { elite = "crown", group = "group", daily = "refresh" }
+View.ICONS = { elite = "star", group = "group", daily = "refresh" }
 
 View.selected = nil         -- the quest id the panel shows
 View.panel = nil

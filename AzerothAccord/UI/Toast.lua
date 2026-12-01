@@ -48,9 +48,9 @@ Toast.GLOW = 0.45          -- the glow's opacity once the pulse is over
 Toast.ICONS = {
 	addons = "extension", auctions = "gavel", bank = "account_balance", bingo = "grid_view", board = "storefront", builds = "account_tree",
 	buildkit = "build", personal = "person",
-	digest = "history", gear = "apparel", goals = "flag", groups = "group_eye", handbook = "menu_book", kudos = "favorite", legacy = "crown",
-	likes = "favorite", news = "campaign", officer = "shield_person", orders = "handyman", polls = "ballot",
-	quiz = "quiz", rally = "location_on", rares = "skull", santa = "redeem", trials = "hourglass_top", update = "download",
+	digest = "history", gear = "apparel", goals = "flag", groups = "group_eye", handbook = "menu_book", kudos = "volunteer_activism", legacy = "crown",
+	likes = "favorite", mentors = "school", news = "campaign", officer = "shield_person", orders = "handyman", polls = "ballot",
+	quiz = "quiz", rally = "location_on", rares = "visibility", santa = "redeem", trials = "hourglass_top", update = "download",
 }
 Toast.FALLBACK_ICON = "notifications"
 

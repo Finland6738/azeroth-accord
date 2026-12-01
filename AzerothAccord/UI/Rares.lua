@@ -23,7 +23,7 @@ View.WAIT_HEIGHT = 40       -- the line of a sighting waiting for Share
 View.FOOT_HEIGHT = 40
 View.AGE_TICK = 30          -- seconds between two redraws of the ages while the page shows
 -- the icon of each classification (Material Symbols, already in the atlas)
-View.ICONS = { rare = "star", rareelite = "crown", worldboss = "skull", elite = "shield" }
+View.ICONS = { rare = "visibility", rareelite = "crown", worldboss = "skull", elite = "star" }
 
 View.search = ""
 

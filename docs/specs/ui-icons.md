@@ -77,17 +77,17 @@ direttamente, o che è nell'atlante senza uso.
 | `chevron_right` | Apri, espandi (chiuso); avanti in un elenco | — |
 | `close` | Chiudi, rifiuta, esci; croce dell'errore nella modalità colore | `action.BANKREQ_REJECT`, `action.DEMO_EXIT`, `cue.err` |
 | `close_fullscreen` | Rimetti nella finestra (contrario di Stacca) | `action.POP_IN` |
-| `construction` | Professioni | `card.professions`, `legacy.prof`, `nav.professions` |
+| `construction` | Professioni, ovunque | `card.professions`, `groupkind.prof`, `legacy.prof`, `nav.professions` |
 | `contacts` | Contatti del membro | `card.contacts` |
 | `content_copy` | Copia | — |
-| `crown` | Primati (Legacy), élite, raid nei tipi di gruppo | `community.legacy`, `groupkind.raid`, `legacy.ach`, `notice.legacy`, `page.legacy`, `quests.elite`, `rares.rareelite` |
+| `crown` | Primati (Legacy), raro élite | `community.legacy`, `legacy.ach`, `notice.legacy`, `page.legacy`, `rares.rareelite` |
 | `database` | Dati salvati (Impostazioni) | — |
-| `delete` | Elimina, rimuovi per sempre | `action.BUILDS_REMOVE`, `action.HANDBOOK_DELETE`, `action.KUDOS_DELETE`, `action.KUDOS_DELETE_ALL`, `action.MYCH_DELETE`, `action.NEWS_REMOVE`, `action.ONT_DELETE`, `action.QUIZ_DELETE`, `action.SET_CLEAR` |
+| `delete` | Elimina un contenuto (annunci, build, pagine, quiz…) | `action.BUILDS_REMOVE`, `action.HANDBOOK_DELETE`, `action.KUDOS_DELETE`, `action.KUDOS_DELETE_ALL`, `action.MYCH_DELETE`, `action.NEWS_REMOVE`, `action.ONT_DELETE`, `action.QUIZ_DELETE`, `action.SET_CLEAR` |
 | `delete_sweep` | Svuota tutti gli avvisi | `action.NOTICE_CLEAR` |
-| `diamond` | Gemma, professioni nei tipi di gruppo | `groupkind.prof` |
+| `diamond` | Gemma (nell'atlante, oggi senza uso nelle tabelle) | — |
 | `done_all` | Segna tutto come letto, consegnata | `action.BANKREQ_FULFILL`, `action.HANDBOOK_MARK_ALL`, `action.NEWS_MARK_ALL`, `action.NOTICE_MARK_ALL` |
 | `download` | Aggiornamento disponibile | `notice.update` |
-| `dragon` | Raid (disegno nostro) | `legacy.boss`, `nav.raid`, `page.raid` |
+| `dragon` | Raid, ovunque (disegno nostro) | `groupkind.raid`, `legacy.boss`, `nav.raid`, `page.raid` |
 | `eco` | Rango della banca: germoglio (BANK-28) | — |
 | `edit` | Modifica | `action.BUILDS_EDIT`, `action.GOAL_EDIT`, `action.HANDBOOK_EDIT`, `action.LEGACY_EDIT`, `action.LOOT_CHANGE`, `action.MEN_EDIT`, `action.NEWS_EDIT`, `action.RALLY_CHANGE`, `action.SANTA_EDIT`, `action.TRI_NOTE_WRITE` |
 | `emoji_events` | Season, competitivo | `groupstyle.c`, `page.season` |
@@ -97,11 +97,11 @@ direttamente, o che è nell'atlante senza uso.
 | `expand_more` | Aperto, comprimi (espanso) | — |
 | `explore` | Quest della gilda | `page.quests` |
 | `extension` | Addon della gilda | `notice.addons`, `page.addons` |
-| `favorite` | Like, cuore, reputazione | `action.KUDOS_LIKE`, `card.likes`, `notice.kudos`, `notice.likes`, `page.reputation` |
+| `favorite` | Like, cuore, reputazione | `action.KUDOS_LIKE`, `card.likes`, `notice.likes`, `page.reputation` |
 | `fiber_manual_record` | Punto, indicatore di stato | — |
 | `file_export` | Esporta | `action.EXPORT_BUTTON`, `action.SET_BACKUP_EXPORT` |
 | `filter_alt` | Filtri | — |
-| `flag` | Obiettivi, traguardi | `action.GOAL_CREATE`, `groupkind.other`, `legacy.officer`, `notice.goals`, `page.goals` |
+| `flag` | Obiettivi, traguardi; tipo di gruppo "altro" | `action.GOAL_CREATE`, `groupkind.other`, `notice.goals`, `page.goals` |
 | `format_size` | Dimensione dell'interfaccia | — |
 | `forum` | Social, contatti, messaggi | `card.social`, `profile.contact` |
 | `gavel` | Aste | `action.AUC_START_BUTTON`, `notice.auctions` |
@@ -145,32 +145,32 @@ direttamente, o che è nell'atlante senza uso.
 | `person_add` | Aggiungi un amico o un contatto | — |
 | `person_cancel` | Rifiuta una richiesta di gruppo | — |
 | `person_check` | Invita, accetta, adatto a me | `group.fits` |
-| `person_off` | Nascondi, togli una persona, inattivi | `action.MEN_REMOVE`, `action.MYCH_HIDE`, `page.officers:inactive` |
+| `person_off` | Togli o nascondi una persona (mentori, schieramento, personaggi), inattivi | `action.LINEUP_REMOVE`, `action.MEN_REMOVE`, `action.MYCH_HIDE`, `page.officers:inactive` |
 | `person_search` | Suggerisci una persona | — |
 | `push_pin` | Fissa in cima | — |
 | `quiz` | Quiz | `community.quiz`, `notice.quiz`, `page.quiz` |
 | `receipt_long` | Registro della banca | — |
 | `redeem` | Secret Santa, regali | `community.santa`, `notice.santa`, `page.santa` |
 | `refresh` | Aggiorna, ripristina, giornaliera | `action.COLUMNS_RESET`, `action.GRP_UPDATE`, `action.SET_TOAST_RESET`, `action.TIERS_RESET`, `quests.daily` |
-| `remove` | Togli (meno) | `action.LINEUP_REMOVE` |
+| `remove` | Meno (nell'atlante, oggi senza uso nelle tabelle) | — |
 | `remove_shopping_cart` | Togli dalla lista della spesa | `action.SHOP_REMOVE` |
 | `save` | Salva | `action.ABS_SAVE`, `action.BINGO_SAVE_CARD`, `action.BUILDS_SAVE`, `action.HANDBOOK_SAVE`, `action.LEGACY_SAVE`, `action.MEN_SAVE`, `action.QUIZ_SAVE`, `action.SANTA_SAVE`, `action.SEASON_SAVE_NOTE`, `action.SET_SAVE` |
 | `savings` | Rango della banca: salvadanaio (BANK-28) | — |
 | `schedule` | Orari, tempi, disponibilità | `page.availability`, `page.timers` |
-| `school` | Mentori, guide, imparare | `action.MEN_OFFER`, `card.mentors`, `groupstyle.l`, `page.guides`, `page.mentors` |
+| `school` | Mentori, guide, imparare | `action.MEN_OFFER`, `card.mentors`, `groupstyle.l`, `notice.mentors`, `page.guides`, `page.mentors` |
 | `search` | Cerca | — |
 | `select_all` | Seleziona tutto | `action.BACKUP_SELECT`, `action.DIAG_SELECT` |
 | `sensors` | Filtro: in linea | `action.CR_ONLINE_ONLY`, `action.FILTER_ONLINE` |
 | `settings` | Impostazioni | `nav.settings` |
 | `share` | Condividi | `action.BINGO_ASK_YES`, `action.RARES_SHARE`, `action.RARES_SHARE_TARGET`, `page.settings:share` |
-| `shield` | Ruolo tank (sempre pieno); identità; élite | `profile.identity`, `rares.elite`, `role.tank` |
-| `shield_person` | Ufficiali | `nav.officers`, `notice.officer` |
+| `shield` | Ruolo tank (sempre pieno); identità del profilo | `profile.identity`, `role.tank` |
+| `shield_person` | Ufficiali, ovunque | `legacy.officer`, `nav.officers`, `notice.officer` |
 | `shopping_bag` | Farm nei tipi di gruppo | `groupkind.farm` |
 | `shopping_cart` | Lista della spesa | `action.SHOP_TITLE`, `page.shopping` |
 | `shopping_cart_off` | Svuota la lista della spesa | `action.SHOP_CLEAR` |
-| `skull` | Dungeon, boss del mondo, rari | `groupkind.dungeon`, `notice.rares`, `rares.worldboss` |
+| `skull` | Dungeon, boss del mondo | `groupkind.dungeon`, `rares.worldboss` |
 | `south_east` | Maniglia di ridimensionamento | — |
-| `star` | Preferito, principale, raro | `action.SET_MAIN_CHOOSE`, `groupkind.elite`, `legacy.max`, `rares.rare` |
+| `star` | Élite, ovunque; preferito, principale | `action.SET_MAIN_CHOOSE`, `groupkind.elite`, `legacy.max`, `quests.elite`, `rares.elite` |
 | `storefront` | Mercato, bacheca | `card.market`, `notice.board`, `page.market` |
 | `switch_account` | Filtro: per account | `action.FILTER_GROUPED` |
 | `swords` | Ruolo danni (sempre pieno); PvP | `groupkind.pvp`, `role.damage` |
@@ -180,8 +180,8 @@ direttamente, o che è nell'atlante senza uso.
 | `upload` | Carica (nell'atlante, oggi senza uso) | — |
 | `upload_file` | Importa | `action.BK_IMPORT`, `action.RH_BOX_IMPORT`, `action.RH_IMPORT_BUTTON`, `action.SET_BACKUP_IMPORT` |
 | `view_column` | Colonne | — |
-| `visibility` | Mostra, anteprima, avvistamenti dei rari | `action.HANDBOOK_PREVIEW`, `action.MYCH_SHOW`, `action.MYCH_SHOW_HIDDEN`, `action.OPS_REVIEW`, `community.rares`, `page.rares` |
-| `volunteer_activism` | Kudos | `page.kudos` |
+| `visibility` | Mostra, anteprima; avvistamenti dei rari, ovunque | `action.HANDBOOK_PREVIEW`, `action.MYCH_SHOW`, `action.MYCH_SHOW_HIDDEN`, `action.OPS_REVIEW`, `community.rares`, `notice.rares`, `page.rares`, `rares.rare` |
+| `volunteer_activism` | Kudos, ovunque (il cuore `favorite` resta ai like) | `notice.kudos`, `page.kudos` |
 | `warning` | Attenzione, urgenza media | `cue.warn`, `tone.warn`, `urgency.2` |
 | `workspace_premium` | Profilo pubblico della gilda | `page.officers:profile` |
 
@@ -202,17 +202,12 @@ lista che ne ha di nuovo una sola.
 - `add`: *Add* nella lista della spesa ha il carrello (`add_shopping_cart`, proprietario, 2026-11-30), altrove `add`.
 - `update`: l'avviso di una versione nuova è `download`, *Update* di un gruppo `refresh`.
 - `other`: l'avviso senza modulo è `notifications`, il tipo di gruppo "altro" `flag`.
+- `remove`: *Remove* ha tre icone per tre cose (proprietario, 2026-12-01): `delete` per un contenuto, `person_off` per
+  una persona, `remove_shopping_cart` nella lista della spesa.
 
 ### 4.2 Da decidere (proprietario)
 
-Nomi che oggi hanno icone diverse senza un motivo scritto. Il proprietario sceglie l'icona; il PR che la applica toglie
-il nome da qui.
-
-- `rares`: la pagina e la card Community hanno `visibility`, gli avvisi `skull`.
-- `kudos`: la pagina ha `volunteer_activism`, gli avvisi `favorite` (il cuore dei like).
-- `remove`: *Remove* ha quattro icone: `delete` (annunci, build), `remove` (schieramento), `person_off` (mentori),
-  `remove_shopping_cart` (lista della spesa).
-- `raid`: la destinazione e la pagina sono `dragon`, il tipo di gruppo raid `crown`.
-- `elite`: `shield` negli avvistamenti, `crown` nelle quest, `star` nei tipi di gruppo.
-- `prof`: le professioni sono `construction` nei Primati e `diamond` nei tipi di gruppo.
-- `officer`: gli avvisi degli ufficiali sono `shield_person`, le voci degli ufficiali nei Primati `flag`.
+Nessuno. Le scelte del 2026-12-01 (proprietario): `raid` → `dragon`, `elite` → `star`, `rares` → `visibility` (il
+tipo di avvistamento "raro" compreso; `skull` resta a dungeon e boss del mondo), `officer` → `shield_person`, `prof` →
+`construction`, `kudos` → `volunteer_activism`, *Remove* come in §4.1. Un nome nuovo con due icone senza motivo va qui
+finché il proprietario non sceglie.

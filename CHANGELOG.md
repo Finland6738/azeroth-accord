@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (one name, one icon: the owner's choices)
+
+- The names that had two or more icons now have one, as the owner chose (2026-12-01, [ui-icons §4](docs/specs/ui-icons.md)):
+  - **Raid** is the dragon everywhere: the *raid* kind of a group had the crown.
+  - **Elite** is the star everywhere: the guild quests had the crown, the rare sightings the shield (the shield stays the tank's).
+  - **Rares** are the eye (`visibility`) everywhere: the notices had the skull, which stays for dungeons and world bosses. The *rare* kind of a sighting has the eye too, since the star is now elite.
+  - **Officers** are `shield_person` everywhere: the officers' entries of the guild history had the flag.
+  - **Professions** are `construction` everywhere: the *professions* kind of a group had the gem.
+  - **Kudos** have the hand with the heart (`volunteer_activism`) in the notices too; the plain heart stays for likes.
+  - **Remove**: `delete` for content, `person_off` for a person (the season line-up's *Remove* had the minus), the cart for the shopping list.
+- The mentors' notices get the mentors' icon (`school`). Before, they had none.
+
 ### Added (M20.4: the discovery request, switched off)
 
 - **M20.4: asking a player for their guild's public profile** ([SPEC-25 §6–§8](docs/specs/SPEC-25-guild-discovery.md#6-la-richiesta-gprof)). Still behind the switch `discovery` (off): nobody sees it in this version.

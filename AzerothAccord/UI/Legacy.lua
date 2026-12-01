@@ -29,7 +29,7 @@ View.NAMES_SHOWN = 8
 View.DIALOG_WIDTH, View.DIALOG_HEIGHT = 480, 560
 View.REFRESH_DELAY = 0.4
 -- the icon of each kind (names of the atlas)
-View.ICONS = { boss = "dragon", max = "star", prof = "construction", ach = "crown", officer = "flag" }
+View.ICONS = { boss = "dragon", max = "star", prof = "construction", ach = "crown", officer = "shield_person" }
 
 View.search = ""
 View.filter = "all"

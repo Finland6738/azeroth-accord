@@ -140,7 +140,7 @@ describe("one row per quest (SPEC-20 §8.1)", function()
 		eq(r.count, 3)
 		local marks = V().Marks(r)
 		eq(#marks, 3)
-		eq(marks[1].icon, "crown"); eq(marks[2].text, "5"); eq(marks[3].icon, "refresh")
+		eq(marks[1].icon, "star"); eq(marks[2].text, "5"); eq(marks[3].icon, "refresh")
 		for _, m in ipairs(marks) do notNil(A().Assets.IconCoords(m.icon), m.icon) end
 	end)
 

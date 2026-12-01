@@ -22,8 +22,8 @@ local type, ipairs, pairs, tostring, tonumber, next = type, ipairs, pairs, tostr
 local floor, ceil, max, min = math.floor, math.ceil, math.max, math.min
 local sort, concat = table.sort, table.concat
 
-Model.KIND_ICON = { dungeon = "skull", raid = "crown", quest = "book", elite = "star", pvp = "sword", farm = "bag",
-	prof = "gem", help = "info", other = "flag" }
+Model.KIND_ICON = { dungeon = "skull", raid = "dragon", quest = "book", elite = "star", pvp = "sword", farm = "bag",
+	prof = "construction", help = "info", other = "flag" }
 Model.FITS_ICON = "person_check"
 Model.DURATIONS = { 1800, 3600, 7200, 14400 }
 

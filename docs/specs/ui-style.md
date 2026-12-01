@@ -864,10 +864,10 @@ alla regola di §9.6 sulla snackbar, che resta per le conferme dentro la finestr
   medium, `toast-accent`) e la **croce** (con accanto, dove il modulo lo offre, la campana barrata che spegne quel tipo di avviso, M18.5); sotto il testo (Body large); in basso a destra **View** (testo) e, per un tipo
   con un'azione, il suo pulsante pieno (alto 32). Lo strato di stato di §9.2 sul riquadro.
 - **Icone** (Material Symbols, §9.10): gruppi `group_eye` (dal 2026-11-30), banca `account_balance`, ordini `handyman`, aste `gavel`, bacheca
-  `storefront`, annunci `campaign`, sondaggi `ballot`, kudos e like `favorite`, obiettivi `flag`, manuale `menu_book`,
-  prove `hourglass_top` (`group_add` è "pubblica un gruppo"), ufficiali `shield_person`, raduni `location_on` (il drago è Raid, le spade sono il ruolo danni), rari `skull`, storia della gilda `crown`, bingo
+  `storefront`, annunci `campaign`, sondaggi `ballot`, like `favorite`, kudos `volunteer_activism` (2026-12-01), mentori `school`, obiettivi `flag`, manuale `menu_book`,
+  prove `hourglass_top` (`group_add` è "pubblica un gruppo"), ufficiali `shield_person`, raduni `location_on` (il drago è Raid, le spade sono il ruolo danni), rari `visibility` (2026-12-01), storia della gilda `crown`, bingo
   `grid_view`, quiz `quiz`, Secret Santa `redeem`, build `account_tree`, riepilogo `history`, versione nuova `download`;
-  il riquadro di somma, di prova e un modulo senza icona `notifications`. Se l'atlante non si carica il cerchio resta vuoto.
+  il riquadro di somma, di prova e un modulo senza icona `notifications`. Se l'atlante non si carica il cerchio resta vuoto. Ogni icona segue [ui-icons.md](ui-icons.md).
 - **Arrivo.** Dissolvenza (320 ms) e bagliore che **pulsa** per 2,4 s, poi fermo a 0,45. Con *Animazioni: spente* il
   riquadro compare e basta; con *Effetti neon: spenti* niente bagliore né ombra, resta l'anello.
 - **Posto.** In basso a sinistra, a 32 dal bordo e **300** dal fondo, sopra la chat predefinita; se la chat in
