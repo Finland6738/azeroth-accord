@@ -22,9 +22,8 @@ The owner asked for the side menu of *Progress*, the play partners with their gr
   - strings are in English and Italian, and the wiki is updated in English.
 - Each step updates SPEC-23, the CHANGELOG and the wiki page *Personal*.
 
-## Owner's choices still open (SPEC-10 Q170–Q172)
+## Owner's choices (SPEC-10 Q170–Q172, confirmed 2026-12-01)
 
-These are proposed defaults, used until the owner says otherwise:
 1. **Blacklist alerts** (Q170): on, as notices of their own kind (*Settings → Notices* can turn them off), not a separate switch ([ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md)).
 2. **Blacklist scope** (Q171): one list for the whole account, not one per character.
 3. **Play partners** (Q172): only guildmates, from the time-played-together data the guild already collects. Strangers met in groups are left out, because Accord does not record them.

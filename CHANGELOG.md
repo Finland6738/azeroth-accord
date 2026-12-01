@@ -14,7 +14,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added (roadmap: Personal extra)
 
-- **[docs/roadmap/M19-personal-extra.md](docs/roadmap/M19-personal-extra.md)**: the owner's Personal proposals of 2026-12-01 as steps M19.8–M19.15, after M20 and before M21, released as `v0.19.1`. The steps cover play partners with their graph, a private blacklist with a required reason, gold and time played over time, a character diary, and a personal to-do list with reminders. SPEC-10 gets Q170–Q172 with proposed defaults.
+- **[docs/roadmap/M19-personal-extra.md](docs/roadmap/M19-personal-extra.md)**: the owner's Personal proposals of 2026-12-01 as steps M19.8–M19.15, after M20 and before M21, released as `v0.19.1`. The steps cover play partners with their graph, a private blacklist with a required reason, gold and time played over time, a character diary, and a personal to-do list with reminders. SPEC-10 gets Q170–Q172, which the owner confirmed: blacklist notices on, one list per account, partners from guild co-play only.
 
 ### Changed (UI: the side bar shows icons only)
 
