@@ -156,4 +156,4 @@ It grows out of the guild builds of M15.6–M15.7 ([SPEC-19 §8](../specs/SPEC-1
   - the switch turned on;
   - the release asked of the owner (proposal `v0.18.1`).
 - Done when:
-  - [ ] The checklist is written and linked; the switch is on; the destination shows for a member.
+  - [x] The checklist is written and linked; the switch is on; the destination shows for a member. ([docs/checklists/M18-builds.md](../checklists/M18-builds.md), linked from the READMEs, `ROADMAP.md` and the wiki page *Guild builds*; `buildkit = true` in `Core/Features.lua`; `Tests/test_features.lua` "the switch of the Builds destination, as shipped" and `Tests/test_ui_shell.lua` see *Builds* in the rail of a member after Community; the M15 tests pin the switch off; **the checklist is not run yet**: nothing is checked in the real game, and the release is asked of the owner, proposal `v0.18.1`)

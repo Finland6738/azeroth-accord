@@ -37,6 +37,8 @@ Tutto ciò che questa specifica aggiunge è dietro un interruttore nuovo, **`bui
 - **Spento**: la destinazione **Build** non si vede e la pagina *Builds* di M15 resta in Community **esattamente come oggi** (stessi filtri, stessa tabella, stessa scheda laterale); `/accord builds` apre quella pagina; l'insieme `buildkit` (§7) non si scrive, non si accetta e non si manda (`feature = "buildkit"` nella definizione di `Net/Store.lua`) e il suo riepilogo non parte (§12.2).
 - **Acceso**: la pagina delle build **esce da Community** e la destinazione Build compare nella barra; `/accord builds` apre *Talent trees*; gli id di `Config.VIEWS` di prima (`builds`, `community:builds`) restano validi e aprono la pagina nuova.
 
+*Realizzazione (M18.14)*: `buildkit = true` in `Core/Features.lua`. I test della pagina di M15 (`Tests/test_builds.lua`, la parte di Community di `Tests/test_ui_m3.lua`, la regola R29 di `Tests/test_talent_shape.lua`) e i client `v0.18` finti dei test fra client (`released` in `Tests/test_buildkit.lua`, `Tests/test_stats.lua`, `Tests/test_guides.lua`) tengono l'interruttore spento di proposito; `Tests/test_ui_shell.lua` e `Tests/test_locales.lua` vedono la destinazione nella barra di un membro, dopo Community.
+
 L'interruttore della gilda di M15 (`builds` nel record `G` dell'insieme `community`, [SPEC-19 §2.2](SPEC-19-community.md#22-gli-interruttori-della-gilda-e-del-giocatore)) vale per **tutta** la destinazione: spento dalla gilda, la destinazione non si vede e il client esce sia da `builds` sia da `buildkit`. Un client `v0.18` legge lo stesso nome e non conosce `buildkit`: per lui spegne solo `builds`, come oggi.
 
 ### 2.2 La destinazione e le sue cinque pagine
@@ -469,7 +471,7 @@ I testi che le pagine non hanno ancora (le schede nuove, la barra dei punti, gli
 
 ## 16. Cosa resta da verificare nel client
 
-Nella prova di M18.14 (`docs/checklists/M18-builds.md`):
+Nella prova di M18.14 ([`docs/checklists/M18-builds.md`](../checklists/M18-builds.md), scritta in M18.14, non ancora fatta):
 
 - gli alberi della propria classe e delle altre (con la configurazione di visione, R29), il loro sfondo, le icone, i tooltip e le frecce; che i talenti, le configurazioni e la finestra dei talenti del gioco siano come prima (R46);
 - i quattro conteggi; l'editor e le sue regole; l'importazione di un link di Wowhead;

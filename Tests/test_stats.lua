@@ -294,7 +294,7 @@ end)
 ---------------------------------------------------------------------------------------------------------------------
 -- Between clients: the criterion
 local function kitOn(Mk) Mk.features = { community = true, buildkit = true } end
-local function released(Mk) Mk.features = { community = true } end   -- a v0.18 client: no kit
+local function released(Mk) Mk.features = { community = true, buildkit = false } end   -- a v0.18 client: no kit
 
 describe("a stat priority between clients", function()
 	it("shows on another client in the same order with the same relations, named in that client's language", function()

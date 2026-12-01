@@ -379,7 +379,7 @@ end)
 ---------------------------------------------------------------------------------------------------------------------
 -- Between clients: the criterion
 local function kitOn(Mk) Mk.features = { community = true, buildkit = true } end
-local function released(Mk) Mk.features = { community = true } end   -- a v0.18 client: no kit
+local function released(Mk) Mk.features = { community = true, buildkit = false } end   -- a v0.18 client: no kit
 
 describe("a guide between clients", function()
 	it("reaches a member and reads the same; a link is refused; a member cannot write one; a v0.18 client gets nothing", function()

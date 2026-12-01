@@ -86,7 +86,7 @@
 --          that follow (the talent editor and the Wowhead import, the data set `buildkit` with the gear sets, the stat
 --          priorities and the guides). It needs `community` (Features.REQUIRES): the talent builds stay in the set
 --          `builds` of M15. Off: the M15 Builds page stays in Community exactly as it is, and nothing of it is shown,
---          read, written or sent. Until M18.14.
+--          read, written or sent. On since M18.14.
 --   personal the M19 Personal section (docs/roadmap/M19-personal.md, SPEC-23): the registry of the account's characters
 --          (M19.1, Data/Characters.lua: one entry per GUID in AzerothAccordPersonalDB, filled at login, level-up, change of
 --          guild and logout, with the parts the Personal modules register) and the steps that follow (the Personal destination
@@ -100,7 +100,7 @@ local ipairs = ipairs
 ns = ns or {}
 local Features = { season = true, raid = true, actions = true, groups = true, census = true, recruit = true, econ = true,
 	bulletin = true, auctions = true, community = true, quests = true, professions = true,
-	groupfinder = true, buildkit = false, personal = false, memberRecipes = false }
+	groupfinder = true, buildkit = true, personal = false, memberRecipes = false }
 ns.Features, ns.modules = Features, ns.modules or {}
 ns.modules.Features = Features
 

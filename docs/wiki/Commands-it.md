@@ -13,7 +13,7 @@ Scrivili nella casella della chat. `/acc` funziona ovunque funzioni `/accord`.
 | `/accord polls` | Apre la pagina **Sondaggi** di Community (vedi [[Sondaggi|Polls-it]]) *(M14.4, dalla `v0.14.0`)* |
 | `/accord kudos` | Apre la pagina **Kudos** di Community, i motivi arrivati con i tuoi like (vedi [[Kudos|Kudos-it]]) *(M14.5, dalla `v0.14.0`)* |
 | `/accord rares` | Apre la pagina **Avvistamenti** di Community; `/accord rares share` manda il tuo bersaglio, o il raro in attesa (vedi [[Avvistamenti dei rari|Rare-Sightings-it]]) *(M15.2, dalla `v0.15.0`)* |
-| `/accord builds` | Apre la pagina **Build** di Community: le build dei talenti della gilda (vedi [[Build di gilda|Guild-Builds-it]]) *(M15.7, dalla `v0.15.0`)* |
+| `/accord builds` | Apre **Alberi dei talenti** nella destinazione **Build**: le build dei talenti, i set di equipaggiamento, le priorità delle statistiche e le guide della gilda (vedi [[Build di gilda|Guild-Builds-it]]); fino alla `v0.18.0`, la pagina **Build** di Community *(M15.7, dalla `v0.15.0`; la destinazione dalla prossima versione, M18.14)* |
 | `/accord legacy` | Apre la pagina **Primati** di Community: i primati della gilda (vedi [[Primati di gilda|Guild-Legacy-it]]) *(M15.3, dalla `v0.15.0`)* |
 | `/accord bingo` | Apre la pagina **Bingo** di Community: la scheda della settimana e le taglie (vedi [[Bingo e taglie|Bingo-and-Bounties-it]]) *(M15.4, dalla `v0.15.0`)* |
 | `/accord quiz` | Apre la pagina **Quiz** di Community: il quiz in corso e i risultati (vedi [[Quiz e Secret Santa|Quiz-and-Secret-Santa-it]]) *(M15.5, dalla `v0.15.0`)* |

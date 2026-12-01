@@ -2,7 +2,7 @@
 
 *Italiano: [[Build di gilda|Guild-Builds-it]]*
 
-> **New in `v0.15.0`**, and a destination of its own, **Builds**, from the next version: it is written but still switched off until it is checked in the game. Until then the builds are a page of **Community**, as described at the end. Nothing of it has been checked in the real game, and the pictures below are design previews, not screenshots.
+> **New in `v0.15.0`**, and a destination of its own, **Builds**, from the next version (switched on in M18.14, the release is not out yet): before it the builds were a page of **Community**, as described at the end. Nothing of it has been checked in the real game yet (the [in-game check](https://github.com/Finland6738/azeroth-accord/blob/main/docs/checklists/M18-builds.md) is open), and the pictures below are design previews, not screenshots.
 
 Officers keep the guild's advice for every class and spec, for each content (**Raid**, **PvP**, **Questing**):
 
@@ -105,9 +105,9 @@ For a bug report about the trees, type `/accord debug talents`: it shows the tre
 
 `/accord demo` fills every page with an invented guild: a build for every spec of your class and of one other class, a gear set, a stat priority and two guides per spec, and a dungeon build to show its chip. Nothing is sent or saved, and *you have it* marks two slots for show.
 
-## Until the destination is switched on
+## On an older Accord
 
-The builds are a page of **Community** (`/accord builds`): three rows of chips (context, class, spec), a sortable list of the builds with their points, and a sheet with the three trees, **Copy code**, **Open a code**, and for officers **New build**, **Edit** and **Remove**. A notice tells you of a new build for your class.
+Up to `v0.18.0` the builds are a page of **Community** (`/accord builds`): three rows of chips (context, class, spec), a sortable list of the builds with their points, and a sheet with the three trees, **Copy code**, **Open a code**, and for officers **New build**, **Edit** and **Remove**. A notice tells you of a new build for your class. A guildmate still on such a version keeps receiving and writing the talent builds (a *Dungeons* build written there shows under its chip), and nothing of the gear sets, stat priorities or guides.
 
 ## Switching it off
 

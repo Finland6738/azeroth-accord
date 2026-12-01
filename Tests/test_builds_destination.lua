@@ -74,7 +74,7 @@ end
 
 ---------------------------------------------------------------------------------------------------------------------
 describe("with the switch buildkit off (the criterion: the M15 page is unchanged)", function()
-	before_boot(setup(3, { community = true }))
+	before_boot(setup(3, { community = true, buildkit = false }))
 
 	it("keeps the Builds page in Community and shows no destination", function()
 		local t = now()

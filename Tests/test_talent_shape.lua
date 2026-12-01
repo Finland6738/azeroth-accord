@@ -119,7 +119,8 @@ end)
 
 describe("another class (R29)", function()
 	before_boot(function(M)
-		M.features = { community = true }
+		M.features = { community = true, buildkit = false }   -- M15's rule; the view configuration of M18.8 is tested
+		                                                      -- in test_builds_destination
 		M.traits.Set("WARRIOR", WARRIOR)
 		M.traits.Set("MAGE", WARRIOR, { other = true })
 		M.traits.Set("ROGUE", WARRIOR)

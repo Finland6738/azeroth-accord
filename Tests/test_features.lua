@@ -2,7 +2,7 @@
 -- callback is registered and nothing of it is written or sent, even with FDCP loaded and a guild choice of FDCP left
 -- over from a development build. The shipped code has every milestone's switch on (M9 since M9.10, M10 since M10.10,
 -- "raid" since M11.8, "recruit" since M12.9, "econ" since M13.11,
--- "bulletin" since M14.6, "community" since M15.8, "quests" since M16.6, "professions" since M17.7, "groupfinder" since M18.6): their features are
+-- "bulletin" since M14.6, "community" since M15.8, "quests" since M16.6, "professions" since M17.7, "groupfinder" since M18.6, "buildkit" since M18.14): their features are
 -- there, and each switch still hides its own when a test turns it off.
 local function A() return AzerothAccord end
 
@@ -520,6 +520,7 @@ describe("the switch of M15, as shipped (M15.8)", function()
 
 	local SETS = { "community", "legacy", "bingo", "quiz", "santa", "builds" }
 	local COMMANDS = { "builds", "legacy", "bingo", "quiz", "santa" }
+	local OPENS = { builds = "talents" }   -- /accord builds opens the Builds destination's Talent trees (M18.14)
 
 	it("is on", function()
 		eq(A().Features.community, true)
@@ -534,9 +535,10 @@ describe("the switch of M15, as shipped (M15.8)", function()
 		for _, command in ipairs(COMMANDS) do
 			contains(help, "/accord " .. command)
 			Mock.Slash("/accord " .. command)
-			eq(A().Shell.selected, command)
-			truthy(A().Shell.views[command].frame:IsVisible(), command)
-			isNil(A().Shell.views[command].failed, command)
+			local view = OPENS[command] or command
+			eq(A().Shell.selected, view)
+			truthy(A().Shell.views[view].frame:IsVisible(), command)
+			isNil(A().Shell.views[view].failed, command)
 		end
 		-- the sightings are the player's choice, off until switched on
 		Mock.Slash("/accord rares")
@@ -627,17 +629,29 @@ describe("the switch of M18, as shipped (M18.6)", function()
 	end)
 end)
 
-describe("the switch of the Builds destination, as shipped (M18.8)", function()
+describe("the switch of the Builds destination, as shipped (M18.14)", function()
 	before_boot(withFDCP)
 
-	it("is off until M18.14 and needs community", function()
-		eq(A().Features.buildkit, false)
-		falsy(A().Features.On("buildkit"))
-		deepEq(A().Features.REQUIRES.buildkit, { "community" })
-		A().Features.buildkit = true
+	it("is on, and needs community", function()
+		eq(A().Features.buildkit, true)
 		truthy(A().Features.On("buildkit"))
+		deepEq(A().Features.REQUIRES.buildkit, { "community" })
 		A().Features.community = false
 		falsy(A().Features.On("buildkit"), "nothing of it without community")
-		A().Features.community, A().Features.buildkit = true, false
+		A().Features.community = true
+		A().Features.buildkit = false
+		falsy(A().Features.On("buildkit"))
+		A().Features.buildkit = true
+	end)
+
+	it("puts Builds in the rail after Community and opens Talent trees from /accord builds", function()
+		local order = {}
+		for i, d in ipairs(A().Shell:DestList()) do order[d.id] = i end
+		eq(order.build, order.community + 1)
+		Mock.Slash("/accord builds")
+		Mock.Advance(2)
+		eq(A().Shell.selected, "talents")
+		eq(A().Shell.content.dest, "build")
+		eq(#Mock.errors, 0)
 	end)
 end)

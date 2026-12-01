@@ -2,7 +2,7 @@
 
 *English: [[Guild builds|Guild-Builds]]*
 
-> **Novità della `v0.15.0`**, e una destinazione tutta sua, **Build**, dalla prossima versione: è scritta ma resta spenta finché non è verificata nel gioco. Fino ad allora le build sono una pagina di **Community**, come descritto in fondo. Nulla è stato verificato nel gioco vero, e le immagini qui sotto sono anteprime di progetto, non screenshot.
+> **Novità della `v0.15.0`**, e una destinazione tutta sua, **Build**, dalla prossima versione (accesa in M18.14, la versione non è ancora uscita): prima le build erano una pagina di **Community**, come descritto in fondo. Nulla è stato ancora verificato nel gioco vero (la [prova nel gioco](https://github.com/Finland6738/azeroth-accord/blob/main/docs/checklists/M18-builds.md) è aperta), e le immagini qui sotto sono anteprime di progetto, non screenshot.
 
 Gli ufficiali tengono i consigli della gilda per ogni classe e spec, per ogni contenuto (**Raid**, **PvP**, **Questing**):
 
@@ -105,9 +105,9 @@ Per segnalare un problema sugli alberi, scrivi `/accord debug talents`: mostra g
 
 `/accord demo` riempie ogni pagina con una gilda inventata: una build per ogni spec della tua classe e di un'altra classe, un set, una priorità delle statistiche e due guide per spec, e una build per i dungeon per mostrarne il chip. Nulla si manda o si salva, e *ce l'hai* segna due posti per finta.
 
-## Finché la destinazione è spenta
+## Con un Accord più vecchio
 
-Le build sono una pagina di **Community** (`/accord builds`): tre righe di chip (contesto, classe, spec), un elenco ordinabile delle build con i loro punti, e una scheda con i tre alberi, **Copia il codice**, **Apri un codice**, e per gli ufficiali **Nuova build**, **Modifica** e **Rimuovi**. Un avviso ti dice di una nuova build per la tua classe.
+Fino alla `v0.18.0` le build sono una pagina di **Community** (`/accord builds`): tre righe di chip (contesto, classe, spec), un elenco ordinabile delle build con i loro punti, e una scheda con i tre alberi, **Copia il codice**, **Apri un codice**, e per gli ufficiali **Nuova build**, **Modifica** e **Rimuovi**. Un avviso ti dice di una nuova build per la tua classe. Un compagno di gilda ancora su una di queste versioni continua a ricevere e scrivere le build dei talenti (una build *Dungeons* scritta lì si vede sotto il suo chip), e nulla dei set, delle priorità delle statistiche o delle guide.
 
 ## Spegnerle
 

@@ -13,7 +13,7 @@ Type them in the chat box. `/acc` works everywhere `/accord` does.
 | `/accord polls` | Opens the **Polls** page of Community (see [[Polls|Polls]]) *(M14.4, from `v0.14.0`)* |
 | `/accord kudos` | Opens the **Kudos** page of Community, the notes that came with your likes (see [[Kudos|Kudos]]) *(M14.5, from `v0.14.0`)* |
 | `/accord rares` | Opens the **Sightings** page of Community; `/accord rares share` sends your target, or the rare that waits (see [[Rare sightings|Rare-Sightings]]) *(M15.2, from `v0.15.0`)* |
-| `/accord builds` | Opens the **Builds** page of Community: the guild's talent builds (see [[Guild builds|Guild-Builds]]) *(M15.7, from `v0.15.0`)* |
+| `/accord builds` | Opens **Talent trees** in the **Builds** destination: the guild's talent builds, gear sets, stat priorities and guides (see [[Guild builds|Guild-Builds]]); up to `v0.18.0`, the **Builds** page of Community *(M15.7, from `v0.15.0`; the destination from the next version, M18.14)* |
 | `/accord legacy` | Opens the **Legacy** page of Community: the guild's firsts (see [[Guild legacy|Guild-Legacy]]) *(M15.3, from `v0.15.0`)* |
 | `/accord bingo` | Opens the **Bingo** page of Community: the weekly card and the bounties (see [[Bingo and bounties|Bingo-and-Bounties]]) *(M15.4, from `v0.15.0`)* |
 | `/accord quiz` | Opens the **Quiz** page of Community: the quiz running now and the results (see [[Quiz and Secret Santa|Quiz-and-Secret-Santa]]) *(M15.5, from `v0.15.0`)* |

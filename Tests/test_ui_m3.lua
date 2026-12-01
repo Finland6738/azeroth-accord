@@ -39,7 +39,8 @@ describe("every view follows ui-style §9", function()
 	before_boot(function(M)
 		M.features = { season = true, raid = true, actions = true, groups = true, census = true, recruit = true, econ = true,
 			bulletin = true, community = true,
-			quests = true, professions = true }
+			quests = true, professions = true,
+			buildkit = false }   -- the M15 builds page of Community; the Builds destination has its own test below
 	end)
 
 	local function demo()

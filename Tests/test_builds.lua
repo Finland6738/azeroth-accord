@@ -2,6 +2,7 @@
 -- also against a forged client (the criterion of M15.6); the officers write, edit and remove as the handbook pages; the
 -- shape of a record; a code that does not fit its trees, a code of other trees; the limits; two officers editing the same
 -- build; the rate; the sizes; the summary `bd` of its own; the switches; 100 builds received by a new client.
+-- The page of M15.7 is the one with the switch `buildkit` off (M18.14 turns it on): these tests pin it off.
 local function A() return AzerothAccord end
 local function S() return AzerothAccord.Store end
 local function B() return AzerothAccord.Builds end
@@ -22,7 +23,7 @@ local TREES = {
 
 local function setup(myRank, features)
 	return function(M)
-		M.features = features or { community = true }
+		M.features = features or { community = true, buildkit = false }   -- the M15 page: the destination of M18 off
 		M.traits.Set("WARRIOR", TREES)
 		M.guild.Set{ name = "Accord", myRank = myRank or 3, members = {
 			{ name = "Officer", rank = 1, guid = OFF, level = 60, class = "PRIEST", online = true },
@@ -321,7 +322,7 @@ describe("the guild builds between clients", function()
 		local offline = {}
 		for i = 2, N - 1 do offline[#offline + 1] = i end
 		local sim = Sim.new{ clients = N, officers = { 1 }, offline = offline, latency = { 0.05, 0.5 }, seed = 159,
-			setup = function(M, i) M.features = { community = i ~= N } end }
+			setup = function(M, i) M.features = { community = i ~= N, buildkit = false } end }
 		sim:setStep(0.5)
 		sim:advance(60)
 		local first = sim:client(1):addon()

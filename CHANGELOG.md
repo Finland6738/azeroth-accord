@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (M18.14: the Builds destination switched on)
+
+- **The Builds destination is on** ([SPEC-24](docs/specs/SPEC-24-builds.md), [ADR 0034](docs/adr/0034-builds-destination-talent-builds-stay-kit-in-one-new-set.md)): the switch `buildkit` of M18.8–M18.13 is now on, so everything listed under M18.8 to M18.13 below is in the game with this version.
+  - The rail has **Builds** after Community, with five pages: *Builds*, *Talent trees*, *Equipment*, *Stats* and *Guides*. **Community no longer has a Builds page**; `/accord builds` and the old page ids open *Talent trees*. The talent builds already written stay where they were, under the same class, spec and content; the old *Dungeons* builds show under their own chip.
+  - A guildmate still on `v0.15`–`v0.18` keeps seeing and writing the talent builds in Community, and receives nothing of the gear sets, stat priorities and guides. The guild switch *Builds* (officers, *Settings → Community*) hides the whole destination.
+  - **The game must be restarted** after updating (the icon atlas changed since `v0.18.0`).
+- **The in-game check of the Builds destination** ([docs/checklists/M18-builds.md](docs/checklists/M18-builds.md)): the own and other classes' trees, their art, icons, tooltips and arrows, and that the character's talents and the game's talent window stay as they were after the other classes are drawn (R46); the four counts; the editor and the Wowhead import of two classes (SPEC-10 Q113); item tooltips and "you have it"; the stat and slot names in the client's language; guides on demand; a `v0.18.0` client in the guild; that no talent or item is ever changed; and every fix since `v0.18.0` listed below. **Not run yet.**
+- The worst case of the new set's traffic (81 full gear sets, 81 full priorities, 40 guides) stays over the caps of SPEC-09 §7 and waits for the owner's answer ([SPEC-10 Q115](docs/specs/SPEC-10-risks-open-questions.md)); the typical use is within them.
+- Tests: the tests of the M15 Builds page, M15's rule for other classes' trees and the `v0.18` clients of the simulator keep the switch off on purpose; the rail tests (English and Italian) see the new destination.
+- **Not checked in the real game.** The release (proposed `v0.18.1`) is the owner's decision.
+
 ### Changed (Guild Bank)
 
 - **Requests are made from the items** (owner, 2026-12-01). *Items* is now the **Requests** page: every item of the bank with a **Request** button on its row, which opens a **side panel** with that item loaded (it can be changed); **New request** above the list opens it empty, for gold or an item the bank does not hold. The panel keeps *Withdraw*, *Deposit*, *Donation* and the tip, confirms what was sent and closes with its cross or Esc. The old form page is gone.

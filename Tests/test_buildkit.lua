@@ -83,7 +83,7 @@ end
 
 ---------------------------------------------------------------------------------------------------------------------
 describe("with the switch buildkit off", function()
-	before_boot(setup(1, { econ = true, community = true }))
+	before_boot(setup(1, { econ = true, community = true, buildkit = false }))
 
 	it("takes, writes, shows and sends nothing of the set", function()
 		falsy(K().Enabled())
@@ -509,7 +509,7 @@ end)
 ---------------------------------------------------------------------------------------------------------------------
 -- Between clients: the criterion
 local function kitOn(Mk) Mk.features = { community = true, buildkit = true } end
-local function released(Mk) Mk.features = { community = true } end   -- a v0.18 client: the builds of M15, no kit
+local function released(Mk) Mk.features = { community = true, buildkit = false } end   -- a v0.18 client: the builds of M15, no kit
 
 local function watchKit(sim)
 	local seen = {}
