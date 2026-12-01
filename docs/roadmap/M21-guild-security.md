@@ -70,7 +70,8 @@ The owner asked for it on 2026-12-01, with a written proposal, and answered the 
   - what an officer who loses the officer rank keeps (as SPEC-12 §1.6);
   - how a character that leaves the guild, or comes back, is handled.
 - Done when:
-  - [ ] SPEC-26 and the ADR are linked from their indexes; `tools/check_docs.py` passes.
+  - [x] SPEC-26 and the ADR are linked from their indexes; `tools/check_docs.py` passes.
+- Done (M21.1): [SPEC-26](../specs/SPEC-26-guild-security.md) and [ADR 0037](../adr/0037-guild-security-officers-observe-compact-aggregates-never-chat-text.md). Every open question above has a proposed answer in [SPEC-10](../specs/SPEC-10-risks-open-questions.md), applied while the owner's answer is pending: Q203 (page *Security*; labels *Suspected*, *Verified*, *Legitimate*, *Malicious*, the last one confirmed hostile, light stays red, reason required), Q204 (lights *Usual activity*, *Worth a look*, *Unusual activity*, grey *Not enough data* with no number), Q205 (weights and thresholds 0–39 / 40–64 / 65–100), Q206 (8 weeks, then lifetime totals; half-life 8 weeks; 1 KB per character; UTC ISO week), Q207 (system lines [verify], cut sessions), Q208 (per character and week the most observed copy wins, at most 3 copies), Q209 (a demoted officer keeps nothing), Q210 (leaving, returning, renaming), Q211–Q216 (level bands, zone classes, alternation, guild raid, who is observed and no notices, label details). New risks R52–R55. The proposals for M21.2–M21.4 (zone sampling, week cut, alternation window, raid definition, weights) are starting values that those steps confirm.
 
 ## M21.2 — Observation and compact aggregates
 - Branch: `step/m21-2-observe`

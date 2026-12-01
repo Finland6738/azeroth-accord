@@ -4,6 +4,26 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (M21.1: specification of guild security)
+
+- **M21.1: SPEC-26 Guild security** ([docs/specs/SPEC-26-guild-security.md](docs/specs/SPEC-26-guild-security.md), in Italian) and [ADR 0037](docs/adr/0037-guild-security-officers-observe-compact-aggregates-never-chat-text.md). It specifies M21: an alt and spy detector for officers. Nothing is in the game yet: everything comes behind a new switch `security`, off until M21.6.
+  - **Observe and suggest, never act.** Officers see facts and a 0–100 score with a light; Accord never kicks, changes ranks or queues anything by itself.
+  - **Only officers' clients observe.** A member's client stores nothing of it and refuses its records. Of guild chat only the number of messages per sender is counted, **never the text**.
+  - **The signals:**
+    - sessions, from the roster read every 60 s and, where Forever gives them, the online/offline system lines and the guild club's presence (both to verify in game);
+    - levels per online hour, by level band (our own estimate);
+    - zone classes built from the client's own names (capital, starting zone, open world, instance);
+    - group time read from the social index, and the link to an Accord account;
+    - alternation with a member;
+    - minutes online during a guild raid, inside and outside the raid group.
+  - **Coverage is always shown.** Sessions whose start or end no officer saw are "cut" and never count as short. With too little observed, the light is grey (*Not enough data*) with no number.
+  - **A compact index.** An open session lives only while the character is online. Weekly aggregates are kept for 8 weeks, then folded into lifetime totals kept forever, with a long-term score that decays with a half-life of 8 weeks. The budget is 1 KB per character per copy; at most 3 officers' copies are kept per week, and per character the most observed copy wins.
+  - **Score and wording.** Weights 35/15/25/15/10 raise the score (sessions, levels, zones, chat silence, raid absence). Group time, a declared alt, alternation and raid minutes lower it. The lights are green 0–39 (*Usual activity*), yellow 40–64 (*Worth a look*) and red 65–100 (*Unusual activity*). No computed text says *spy*, and every tooltip ends with "A hint, not proof".
+  - **Labels**, set by officers only: *Suspected*, *Verified*, *Legitimate*, *Malicious*. *Verified* and *Legitimate* clear the signal. *Malicious* (confirmed hostile) keeps the light red, needs a reason and is shown to every officer.
+  - **Sync.** Two officer-only sets, `secwatch` and `seclabel`, with a summary kind of their own (`sc` in `OHELLO`), only on `OFFICER` once proven, deleted by a demoted officer.
+  - **Views and transparency.** A *Security* page in *Officers*, a roster column and a member card section, with accessibility rules. The transparency text for the privacy panel and the wiki is written in both languages.
+  - **SPEC-10** gains R52–R55 and Q203–Q216, each applied as proposed. SPEC-00, SPEC-02 and SPEC-12 point to SPEC-26.
+
 ## [0.20.0] - 2026-12-01
 
 ### Changed (M20.6: guild discovery switched on, in-game check and release `v0.20.0`)
