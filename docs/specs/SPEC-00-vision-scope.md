@@ -11,13 +11,13 @@ La finestra della Gilda di WoW Forever è scarna: un elenco di nomi, gradi e not
 3. Il roster mostra i **contatti** Battle.net e Discord di chi usa l'addon.
 4. La gilda vede la **banca** anche lontano dal forziere, con richieste di prelievo e deposito e lo storico delle donazioni.
 5. I membri si danno **like** (apprezzamento) e il GM vede un **indice sociale** che dice chi gioca con tanti compagni diversi e se si formano gruppetti.
-6. Tutto resta **dentro la gilda**: nessun server esterno, nessun dato fuori dal gioco ([ADR 0001](../adr/0001-client-only-addon-guild-only-data.md)).
+6. Tutto resta **dentro la gilda**: nessun server esterno, nessun dato fuori dal gioco ([ADR 0001](../adr/0001-client-only-addon-guild-only-data.md)). Da M20 c'è una sola eccezione stretta: il profilo pubblico che gli ufficiali scelgono, mandato in whisper a chi lo chiede ([ADR 0035](../adr/0035-public-guild-profile-only-on-request-only-by-whisper.md)).
 
 ## 3. Cosa resta fuori (sempre)
 
 - Nessun server esterno, nessun collegamento a internet, nessuna telemetria.
 - Nessuna azione automatica sulla banca o sui gradi: l'addon mostra, propone e registra; prelievi, depositi, inviti e promozioni restano azioni del giocatore nel gioco.
-- Nessun dato condiviso fuori dalla propria gilda.
+- Nessun dato condiviso fuori dalla propria gilda, tranne le parti del profilo pubblico che gli ufficiali accendono, solo su richiesta e solo in whisper (M20, [ADR 0035](../adr/0035-public-guild-profile-only-on-request-only-by-whisper.md)); mai un canale pubblico né un catalogo delle gilde.
 
 ## 4. Ambito per versione
 
@@ -51,6 +51,7 @@ La finestra della Gilda di WoW Forever è scarna: un elenco di nomi, gradi e not
 | Assistente delle professioni | un percorso 1–300 calcolato da Accord con dati aperti, i materiali come posseduti/necessari (borse, banca, alt, posta; banca di gilda a parte), una finestrella con Crea; raccolta e abilità di Forever; nessun rimando a siti esterni (proprietario, 2026-11-27; [SPEC-21](SPEC-21-professions-assistant.md)) | M17 |
 | Cercagruppi di gilda | semplice come il *Looking For Group* del gioco: una scheda divisa in due, i gruppi attivi a sinistra e *Create group* (o il proprio gruppo con le richieste) a destra; dimensione automatica (5, 10, 20, 40 o Flex) con i modelli dei ruoli; richiesta con un ruolo e un messaggio, risposta del capo con un messaggio, avvisi nei due sensi; nessun livello per ruolo né classe consigliata (proprietario, 2026-11-30; [SPEC-22](SPEC-22-group-finder.md)) | M18 |
 | Personale | tutti i personaggi dell'account WoW in una destinazione, su ogni reame e fazione: oro, livelli, professioni, borse, banche, posta, tempi di recupero, lockout e reset, reputazioni, valute e missioni, con l'età di ogni dato; tooltip degli oggetti con chi li tiene; tutto solo su questo computer, tranne il livello degli oggetti sempre condiviso (proprietario, 2026-11-28; [SPEC-23](SPEC-23-personal.md)) | M19 |
+| Scoperta delle gilde | per chi non ha gilda: clic destro su un giocatore per vedere il profilo pubblico della sua gilda, scelto dagli ufficiali, in whisper e solo su richiesta; schede *Discover* e *Discovered guilds*; annuncio, editor e stemmi di Guild Finder rifatti nello stile di Accord; nessun whisper ai membri dal profilo (proprietario, 2026-11-30; [SPEC-25](SPEC-25-guild-discovery.md)) | M20 |
 
 Ogni milestone rilascia `v0.<milestone>.0`; le correzioni alzano l'ultimo numero; `v1.0.0` arriva quando tutte le milestone sono finite ([ADR 0020](../adr/0020-one-version-per-milestone.md)). Idee non pianificate e cosa resta fuori: [docs/roadmap/V2-backlog.md](../roadmap/V2-backlog.md).
 

@@ -25,7 +25,7 @@ All of it is restyled in Accord's look ([ui-style §9](../specs/ui-style.md#9-le
 
 ## M21.1 — Application data and delivery
 - Branch: `step/m21-1-data`
-- Spec: SPEC-23 (its applications part, written here)
+- Spec: SPEC-25 (its applications part, written here)
 - Scope:
   - **The application.** It holds the character, class, level, roles and the message (required, with a length limit). It may add the language and the play times, as in Guild Finder.
   - **One application per player per guild:** the account is checked too; a new one is allowed only after a decline or an expiry.
@@ -39,7 +39,7 @@ All of it is restyled in Accord's look ([ui-style §9](../specs/ui-style.md#9-le
 
 ## M21.2 — Apply: the player's side
 - Branch: `step/m21-2-apply`
-- Spec: SPEC-23; ui-style §9
+- Spec: SPEC-25; ui-style §9
 - Scope:
   - **Apply**, from the Discover panel: a short form with the message and the details, a confirmation, and a clear limit of one application per guild;
   - **My applications** in the guild-less home, with each status;
@@ -49,7 +49,7 @@ All of it is restyled in Accord's look ([ui-style §9](../specs/ui-style.md#9-le
 
 ## M21.3 — The officers' applications table
 - Branch: `step/m21-3-table`
-- Spec: SPEC-23; ui-style §9
+- Spec: SPEC-25; ui-style §9
 - Scope:
   - **The table.** It sits in the Officers destination: one row per application with who, class, level, roles, the message, the date and the status. It is sortable, with filters by status.
   - **The buttons:**

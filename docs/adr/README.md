@@ -8,7 +8,7 @@ They record *why* the project is built a certain way. A decision that changes is
 
 | No. | Decision | Status |
 |---|---|---|
-| [0001](0001-client-only-addon-guild-only-data.md) | A client-only addon; data stays inside the guild | accepted |
+| [0001](0001-client-only-addon-guild-only-data.md) | A client-only addon; data stays inside the guild | accepted (narrow exception in M20.1: the public guild profile, ADR 0035) |
 | [0002](0002-wow-forever-target-and-api-dump.md) | Target WoW Forever (Interface 16001) and use the API dump as a reference | accepted |
 | [0003](0003-accord-tab-in-the-guild-window.md) | An Accord tab in Blizzard's guild window, with a standalone window as fallback | accepted (to verify in M0) |
 | [0004](0004-guild-addon-channels-and-versioned-protocol.md) | Guild and officer addon channels, a versioned protocol | accepted |
@@ -42,3 +42,4 @@ They record *why* the project is built a certain way. A decision that changes is
 | [0032](0032-personal-section-own-file-never-sent-except-item-level.md) | Personal section: the account's characters in their own file, never sent except the item level | accepted |
 | [0033](0033-pinned-addons-one-officer-record-requests-by-hand.md) | Pinned guild addons: one record written by officers, a summary of its own, requests and whispers only on an officer's click | accepted |
 | [0034](0034-builds-destination-talent-builds-stay-kit-in-one-new-set.md) | Builds destination: talent builds stay in their set, gear, stats and guides in one new set delivered like the handbook | accepted |
+| [0035](0035-public-guild-profile-only-on-request-only-by-whisper.md) | Public guild profile: only the public tabs leave the guild, only on request, only by whisper | accepted |

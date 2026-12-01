@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (M20.1: specification of guild discovery)
+
+- **M20.1: SPEC-25 Guild discovery** ([docs/specs/SPEC-25-guild-discovery.md](docs/specs/SPEC-25-guild-discovery.md), in Italian) and [ADR 0035](docs/adr/0035-public-guild-profile-only-on-request-only-by-whisper.md). It specifies M20: a player without a guild right-clicks a member of a guild and sees that guild's **public profile**, chosen by its GM and officers. Nothing is in the game yet: everything comes behind the switch `discovery`.
+  - **A narrow exception to "data stays inside the guild"** (ADR 0001 is updated to point to it). Only the public parts that the officers switch on leave the guild: identity, about, activity, recruitment, requirements, and optionally the Discord code and the 7-day member statistics. They are sent only on request and only by addon whisper, with no public channel and no catalog of guilds. No member names, notes or other data ever go out.
+  - The profile is a new set `gprofile`, written only by the GM and officers and synced inside the guild with a summary kind of its own. The request is a new whisper message `GPROF`, answered only by the player asked, with rate limits on both sides.
+  - When no answer comes, the panel shows what the game gives (the guild name and, through an inspection, the member count). It says that no Accord answered, not that the guild has no Accord.
+  - The right-click entry uses `Menu.ModifyMenu`, which is not in the API dump of WoW Forever, so it is to be verified in game. `/accord guild <name>` and a button while a player is targeted are always there as fallbacks.
+  - Without a guild, Accord opens with *Guilds* (*Discover*, *Discovered guilds*), *Personal* and Settings. The discovered guilds stay in the personal file and are never sent.
+  - An inventory of Azeroth Guild Finder's modules to port (listing and validation, editor steps, emblems and tabard parts, statistics without the anonymous tokens, the guild page, the filters) and not to port (the hidden channel, the catalog and its sync, the seed, the backgrounds), plus the accessibility rules for the new views.
+  - SPEC-10 gains R47–R49 and Q141–Q154, each applied as proposed, and Q127 gets its proposed answer: the Personal destination opens without a guild.
+- The roadmap planned the spec as SPEC-23, but that number went to Personal (and SPEC-24 to Builds): the M20 and M21 roadmaps now point to SPEC-25.
+
 ## [0.19.0] - 2026-12-01
 
 ### Changed (M19.7: the Personal section switched on)

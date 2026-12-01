@@ -1,0 +1,290 @@
+# SPEC-25: Scoperta delle gilde
+
+Specifica della milestone M20 ([roadmap](../roadmap/M20-guild-discovery.md)): un giocatore **senza gilda** scopre una gilda da un giocatore che ne fa parte. Fa clic destro su quel giocatore e, se la sua gilda usa Accord, un pannello laterale mostra il **profilo pubblico** della gilda, che il GM e gli ufficiali scelgono in Accord. Il giocatore tiene l'elenco delle gilde che ha scoperto. Le **candidature** seguono in M21 ([roadmap](../roadmap/M21-guild-applications.md)) e avranno la loro parte in questa specifica (M21.1).
+
+**Le decisioni del proprietario del 2026-11-30:**
+
+1. **La regola della riservatezza resta.** "Nessun dato esce dalla gilda" ([ADR 0001](../adr/0001-client-only-addon-guild-only-data.md), [SPEC-00 §3](SPEC-00-vision-scope.md#3-cosa-resta-fuori-sempre)) vale per tutto ciò che Accord ha oggi. M20 aggiunge **nuove schede di informazioni pubbliche**, prese da Guild Finder; è pubblico solo ciò che esse contengono. Roster, note, banca, like e ogni altro insieme restano privati. L'eccezione, stretta, è in [ADR 0035](../adr/0035-public-guild-profile-only-on-request-only-by-whisper.md).
+2. **Solo su richiesta.** Nessun canale pubblico e nessun catalogo condiviso di tutte le gilde: il profilo si chiede con il clic destro su un giocatore e viaggia in whisper di addon tra i due client. Il catalogo di Guild Finder sul canale nascosto non si porta (§12.2); il canale pubblico di OneForAll è stato rifiutato dal server e poi spento quando lo usavano in molti.
+3. **Due schede per chi non ha gilda:** *Discover*, la gilda del giocatore chiesto; *Discovered guilds*, le gilde chieste prima, tenute su questo computer.
+4. **Nessun whisper diretto dal profilo.** Chi cerca una gilda non può sussurrare ai membri dal profilo. Il contatto passa dalla candidatura di M21, e rispondono gli ufficiali.
+5. **Prendere tutto ciò che serve dai sorgenti di Guild Finder**, rifare la grafica nello stile di Accord e lasciare il vecchio repository come storia.
+6. **Prima di tutto facile da usare.** Ogni vista nuova ha una revisione di accessibilità: contrasto, misura dei caratteri, tastiera, tooltip, schermi piccoli, stati vuoti chiari (§11).
+
+Guild Finder (`azeroth-guild-finder`) è dello stesso proprietario e ha la stessa licenza (GPL-3.0): i suoi moduli si portano come copie adattate, con l'origine scritta in testa al file ([ADR 0018](../adr/0018-reuse-azeroth-guild-finder-foundations.md)). L'inventario di ciò che si porta e di ciò che no è al §12. M20 esce come `v0.20.0` ([ADR 0020](../adr/0020-one-version-per-milestone.md)).
+
+**Interruttore.** Tutto M20 sta dietro l'interruttore `discovery` di `AzerothAccord/Core/Features.lua`, spento fino a M20.6. Spento: nessuna voce nel menu, nessuna risposta a `GPROF`, nessuna pagina nuova, e il record `gprofile` non si scrive né si sincronizza.
+
+**Criterio di uscita** (M20.6, nel gioco): un personaggio senza gilda fa clic destro su un membro di una gilda che usa Accord. Si apre un pannello laterale con il profilo che gli ufficiali hanno scelto, e nient'altro della gilda. La gilda compare poi in *Discovered guilds*. Il clic destro su un giocatore la cui gilda non ha Accord mostra ciò che dà il gioco e dice che dalla gilda non è arrivata nessuna risposta di Accord.
+
+Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione italiana in `itIT.lua`, [ADR 0015](../adr/0015-interface-and-documentation-languages.md)). Le scelte ancora aperte sono in [SPEC-10](SPEC-10-risks-open-questions.md) (Q141–Q154, e Q127 per la destinazione Personale senza gilda), ciascuna con una proposta che si applica in attesa della risposta.
+
+## 1. Principi
+
+| # | Regola | Che cosa vuol dire qui |
+|---|---|---|
+| DIS-01 | **Solo le schede pubbliche escono** | Una risposta porta solo le parti del profilo accese dagli ufficiali (§3), costruite da un elenco chiuso di campi. Nessun altro insieme, nessun nome di membro, nessuna nota, nessun dato del roster (§6.5). |
+| DIS-02 | **Solo su richiesta** | Il profilo parte solo come risposta a un `GPROF` arrivato in whisper; mai su un canale pubblico, mai senza una domanda, mai a più persone insieme. |
+| DIS-03 | **Solo in whisper** | Richiesta e risposta sono whisper di addon tra due client. Nessun canale nuovo, nessun catalogo, nessun inoltro a terzi. |
+| DIS-04 | **Spento finché gli ufficiali non pubblicano** | Una gilda non ha profilo finché un ufficiale non lo pubblica; ogni parte ha il suo interruttore (§3.2). Senza profilo la risposta è `none`. |
+| DIS-05 | **Scrivono il GM e gli ufficiali** | Il record `gprofile` si accetta solo da un ufficiale secondo il roster di chi lo riceve (NET-12), come il manuale (§4). |
+| DIS-06 | **Nessun whisper ai membri** | Il pannello non offre mai *Whisper* né i nomi dei membri; il contatto è la candidatura di M21 (decisione 4). |
+| DIS-07 | **Limiti a ogni lato** | Chi chiede e chi risponde hanno limiti per mittente e per destinatario (§6.3); una risposta non chiesta si scarta. |
+| DIS-08 | **Ciò che si scopre resta qui** | *Discovered guilds* resta su questo computer e non si manda mai (§9.3). |
+| DIS-09 | **Onesto quando non sa** | Senza risposta il pannello mostra ciò che dà il gioco e dice che non è arrivata nessuna risposta, non che la gilda non usa Accord (§7). |
+| DIS-10 | **Accessibile** | Ogni vista nuova segue §11 e la revisione di accessibilità è nella PR del suo passo. |
+
+## 2. Moduli e passi
+
+| File | Contenuto | Passo |
+|---|---|---|
+| `Data/GuildProfile.lua` | l'insieme `gprofile`: campi, limiti, validazione (da `Data/Listing.lua` e `Data/Enums.lua` di Guild Finder), parti accese, la risposta filtrata, l'impronta | M20.2 |
+| `Data/GuildStats.lua` | le statistiche dei 7 giorni dal roster e dagli account di Accord (da `Data/Stats.lua`, senza i token, §3.4) | M20.2 |
+| `Data/Emblems.lua`, `Data/TabardParts.lua` | lo stemma: regole, catalogo dei pezzi del tabarro, strati | M20.2 |
+| `UI/ProfileEditor.lua` (+ un modello puro) | le pagine del profilo pubblico nella destinazione Ufficiali, l'elenco di controllo e l'anteprima dal vivo (da `UI/Editor*.lua`) | M20.3 |
+| `UI/Emblem.lua`, `UI/EmblemDesigner.lua` | lo stemma disegnato e il suo editor, nello stile di Accord | M20.3 |
+| `Net/Discovery.lua` | il messaggio `GPROF`: richiesta, risposta, limiti, attesa; la lettura di ciò che dà il gioco (§7) | M20.4 |
+| `UI/DiscoveryMenu.lua` | la voce *Discover guild* nei menu delle unità e i ripieghi (§8) | M20.4 |
+| `Data/Discovered.lua` | l'elenco delle gilde scoperte nel file personale (§9.3) | M20.5 |
+| `UI/Discover.lua`, `UI/DiscoveredGuilds.lua` (+ modelli puri) | la casa senza gilda: il pannello del profilo (da `UI/GuildPage*.lua`) e l'elenco con i filtri (da `UI/FilterModel.lua`) | M20.5 |
+
+## 3. Il profilo pubblico
+
+### 3.1 Parti e campi
+
+Il profilo è **un record** per gilda, diviso in **parti**. I campi vengono dall'annuncio di Guild Finder (riassunto e dettaglio uniti in un solo record) con gli stessi nomi brevi, così la validazione si porta quasi intatta. Il **nome della gilda** e la **fazione** non sono nel record: vengono dal gioco, sul client di chi risponde, e il pannello di chi chiede li confronta con ciò che dà il gioco quando ha un'unità (§6.4).
+
+| Parte | Campi | Limiti (da Guild Finder) | Predefinita |
+|---|---|---|---|
+| **Identity** | `sub` sottotitolo; `emb` stemma (§3.5) | `sub` ≤ 60 caratteri | accesa (è il minimo di un profilo) |
+| **About** | `desc` descrizione; `lang1` lingua principale; `lang` lingue (maschera) | `desc` ≤ 500 caratteri, ≤ 12 righe; lingue dell'elenco chiuso | accesa |
+| **Activity** | `pace` impegno (Casual, Softcore, Hardcore); `tags` 1–3 attività in ordine; `days` giorni (7 bit); `t0`, `t1` fascia oraria in minuti UTC (`t0 == t1` = tutto il giorno) | elenchi chiusi di `Data/Enums.lua` | accesa |
+| **Recruitment** | `rec` stato (0 chiuso, 1 aperto, 2 solo alcune classi o ruoli); `want` classi e ruoli cercati `{ [classID] = maschera }` (0 = ogni classe); `newb` aperta ai nuovi giocatori | `want` ≤ 30 voci; combinazioni classe-ruolo possibili (Q151) | accesa |
+| **Requirements** | `minL` livello minimo; `minI` livello medio degli oggetti minimo (0 = nessuno); `note` | `minL` 1–livello massimo; `minI` 0–999; `note` ≤ 120 caratteri | accesa |
+| **Contact** | `disc` il solo codice d'invito di Discord | `^[A-Za-z0-9-]{2,32}$`; il prefisso `https://discord.gg/` sta nel codice di Accord, mai nei dati (regole dell'ADR 0023 di Guild Finder) | **spenta** |
+| **Members** | le statistiche dei 7 giorni (§3.4), calcolate da chi risponde | solo numeri | **spenta** (Q146) |
+
+Campi di servizio: `pub` (maschera delle parti accese, §3.2), `on` (profilo pubblicato o no), `first` (prima pubblicazione: *Listed since*), `upd` (ultima modifica del contenuto), `v` (versione del formato, 1). Il campo `apps` (candidature aperte) è **riservato a M21**.
+
+**Lingua**: i testi (`sub`, `desc`, `note`) restano come li scrivono gli ufficiali, in una lingua sola e senza traduzione; le voci degli elenchi chiusi (lingue, attività, impegno, ruoli, classi) viaggiano come numeri e si mostrano nella lingua dell'interfaccia di chi guarda (Q149).
+
+**Non si portano** i campi `cont` (personaggi da contattare: decisione 4 e DIS-06), `own` (proprietario dell'annuncio, inutile con la fiducia di Accord), `bg` (sfondo illustrato, Q148), `test` (annunci di prova del catalogo) e `srev`/`st` nel record (le statistiche si calcolano alla risposta, §3.4).
+
+### 3.2 Gli interruttori delle parti
+
+- Un interruttore **generale** *Public profile* (`on`), spento finché un ufficiale non pubblica (DIS-04, Q142). Spento: la risposta è `none` anche se il record ha i campi.
+- Un interruttore **per parte** (`pub`), con le predefinite della tabella. *Identity* non si spegne: un profilo acceso mostra sempre almeno il nome e il sottotitolo o lo stemma.
+- Una parte spenta **non entra mai nella risposta**: la risposta si costruisce copiando solo i campi delle parti accese da un elenco chiuso (`GuildProfile.Public(record)`), mai togliendo campi da una copia del record. Un campo nuovo aggiunto al record in futuro non esce finché non è nell'elenco (DIS-01). Il test di M20.2 lo prova con un record che ha ogni campo e ogni parte spenta.
+- Spegnere il profilo non cancella i campi: l'editor li tiene per la prossima pubblicazione.
+
+### 3.3 Dimensione e validazione
+
+- **Validazione** come Guild Finder (`Listing.Sanitize*`, SPEC-03 §6 di quel progetto): solo i campi noti, tipi controllati, numeri riportati nei limiti, testi senza caratteri di controllo (tranne `\n` in `desc`), `|` sempre raddoppiato (nessun colore, link o texture), lunghezze in caratteri UTF-8, idempotente. Si applica al salvataggio, alla ricezione nella gilda e alla ricezione della risposta fuori dalla gilda.
+- **Dimensione**: il record `gprofile` al più **2048 B** stimati con `Config.EstimateSize` (una descrizione di 500 caratteri accentati e ogni campo al massimo ci stanno); oltre, il salvataggio risponde `size`. La risposta `data` (§6.1), con le statistiche, resta sotto **2,5 KB** prima della compressione: 10–12 pezzi da 255 byte nel caso peggiore, 4–6 di norma (Deflate oltre 120 byte).
+
+### 3.4 Le statistiche dei 7 giorni (parte Members)
+
+Da `Data/Stats.lua` di Guild Finder, ma **senza i token anonimi** `GTOK`: Accord sa già quali personaggi sono dello stesso account dall'elenco reciproco del record `accounts` ([ADR 0006](../adr/0006-account-token-and-always-shared-character-list.md)).
+
+| Campo | Significato | Fonte |
+|---|---|---|
+| `m` | membri totali | `GetNumGuildMembers()` |
+| `a7` | personaggi attivi: online ora o usciti da meno di 7 giorni | il roster (`GetGuildRosterLastOnline`) |
+| `u7lo`, `u7hi` | giocatori unici attivi, come intervallo | gli account di Accord tra i personaggi attivi: ogni account conta una volta; i personaggi attivi senza Accord contano da 1 (in basso) a ciascuno (in alto) |
+| `max` | personaggi attivi al livello massimo | il roster e il livello massimo del client |
+| `cls` | distribuzione delle classi tra gli attivi `{ [classID] = n }` | il roster |
+
+- Si calcolano **sul client che risponde**, dal suo roster, al più una volta all'ora (la copia resta in memoria), e viaggiano solo nella risposta: il record `gprofile` non le porta e non cambia ogni giorno (Q146).
+- Solo numeri: mai un nome, un GUID, un'ora d'accesso o un account. Con meno di **5 personaggi attivi** la parte non esce (in una gilda piccola i numeri direbbero chi gioca), e il pannello dice *Not enough active members to show statistics*.
+
+### 3.5 Lo stemma
+
+Il motore di Guild Finder (`Data/Emblems.lua`, `Data/TabardParts.lua`, `UI/Emblem.lua`, SPEC-08 §2 di quel progetto): lo stemma è fatto con i **pezzi del tabarro del gioco** (sfondo, bordo, emblema, ognuno con il suo colore), indicati per **indice del catalogo**, mai copiati nell'addon.
+
+- `emb = { t = 1 (dal tabarro) o 2 (disegnato), e, b, g = indici 0–1023, ec, bc, gc = colori 0–0xFFFFFF }`, meno di 48 byte.
+- **Dal tabarro** (preferito): `C_GuildInfo.GetGuildTabardInfo("player")` (nel dump, con l'unità facoltativa) al momento della modifica; niente cambia da solo quando il tabarro cambia, l'editor lo propone.
+- **Disegnato**: l'editor dello stemma, rifatto nello stile di Accord.
+- **Ripieghi**: un pezzo che il client di chi guarda non carica diventa il bordo disegnato dall'addon o l'iniziale della gilda; uno stemma non valido diventa lo stemma predefinito. Le texture dei bordi e dei simboli di Guild Finder (`Media/emblem_*`, nostre, GPL-3.0) si portano; la cornice metallica in stile Albion no: lo scudo di Accord è il contenitore di [ui-style §9.3](ui-style.md#93-forme) con i colori del tema.
+
+## 4. Chi lo scrive
+
+- **Il GM e gli ufficiali** (`Store`: autorità NET-12 come `guildcfg` e le pagine del manuale; un record di un altro autore si rifiuta con `authority`). Non si sceglie un grado di scrittori come nel manuale: il profilo è la faccia pubblica della gilda (Q141).
+- **Dove**: una sezione *Public profile* nella destinazione Ufficiali, con le pagine dell'editor di Guild Finder (*Identity*, *About*, *Activity*, *Recruitment*, *Requirements*, *Contact*) e una pagina *Publish* con gli interruttori delle parti (§3.2) e l'**elenco di controllo** (sottotitolo, descrizione di almeno 30 caratteri, lingua principale, impegno, da 1 a 3 attività, "Looking for" o reclutamento chiuso, codice Discord valido se c'è). *Publish* è attivo solo con ogni voce obbligatoria a posto; in modifica diventa *Save changes*, attivo solo se qualcosa è cambiato.
+- **La bozza** resta sul computer dell'ufficiale (`AzerothAccordCharDB`, per gilda) e non si manda; solo *Publish* e *Save changes* scrivono il record.
+- **L'anteprima dal vivo** mostra **esattamente** ciò che vedrebbe un giocatore fuori dalla gilda: è il pannello di §9.2 disegnato dalla risposta filtrata (`GuildProfile.Public`), non dal record. Il criterio di M20.3 è che anteprima e risposta di un client di prova coincidano campo per campo.
+- Un membro vede il profilo pubblicato in sola lettura (con la scritta *This is what players outside the guild see*), anche spento (*Not published*).
+
+## 5. L'insieme `gprofile` nella gilda
+
+- **Un record** per gilda, id `profile`, autore = l'ufficiale che lo ha salvato per ultimo; vince la `rev` più alta come ogni insieme.
+- Si sincronizza **solo dentro la gilda**, come gli altri insiemi, con un **tipo di voci per autore suo** in `Sync.OWN` (proposta: `kind = "gprofile"`, campo `gp`, `gpb` nel `BHELLO`, prefisso `]`, 1 blocco, `sparse = true` come gli addon fissati: una gilda che non pubblica nulla non paga nulla). Mai in `c`, `ec`, `bt` né in un altro riepilogo; mai `"extra"`.
+- Ogni membro con Accord ha così la copia che serve per rispondere (§6.2). Un client che non conosce l'insieme (fino alla `v0.19`) lo ignora.
+
+## 6. La richiesta `GPROF`
+
+### 6.1 Il messaggio
+
+Un tipo nuovo di [SPEC-02 §2](SPEC-02-network-protocol.md#2-formato), solo `WHISPER`:
+
+| `k` | Da → a | Campi |
+|---|---|---|
+| `ask` | chi cerca → il giocatore chiesto | `h` = impronta del profilo già tenuto per quella gilda (facoltativa), `n` = nome della gilda che il gioco ha dato per l'unità (facoltativo) |
+| `data` | il giocatore chiesto → chi cerca | `g` = nome della gilda (dal gioco), `f` = fazione, `p` = il profilo filtrato (§3.2), `st` = statistiche se la parte è accesa, `h` = impronta di `p`, `at` = `upd` |
+| `same` | il giocatore chiesto → chi cerca | `h`, `st` (il profilo tenuto è ancora quello: il pannello aggiorna solo l'età e le statistiche) |
+| `none` | il giocatore chiesto → chi cerca | `g` (la gilda usa Accord ma non ha un profilo pubblicato) |
+
+La richiesta non porta nulla di chi chiede: il nome del mittente lo dà il server.
+
+### 6.2 Chi risponde
+
+- **Il giocatore chiesto, e solo lui**, se ha Accord con `discovery` acceso, è in una gilda, non è in modalità demo e ha finito il primo scambio di sincronizzazione (altrimenti risponderebbe `none` per un record che non ha ancora). Nessun inoltro a un altro membro: chi cerca non conosce altri nomi, e un inoltro porterebbe il suo nome dentro la gilda (Q144).
+- Risponde con `data`, `same` o `none`; con il record ma senza `on` risponde `none`.
+- La risposta parte dalla coda di `Transport` con priorità `NORMAL`; una risposta che non è partita entro **20 s** si scarta (chi chiede ha smesso di aspettare). In combattimento e nel silenzio dei boss aspetta come ogni whisper.
+
+### 6.3 Limiti
+
+| Lato | Regola |
+|---|---|
+| Chi chiede | lo stesso giocatore al più una volta ogni **10 minuti** (prima si mostra la copia tenuta, con la sua età); al più **6 richieste ogni 10 minuti** in tutto; aspetta la risposta **15 s**; accetta una risposta solo dal nome a cui ha chiesto e solo entro **30 s** dalla richiesta; una risposta non chiesta si scarta. |
+| Chi risponde | allo stesso mittente al più **una risposta ogni 10 minuti** (le altre richieste si ignorano in silenzio); al più **20 risposte `data` all'ora** e **40 risposte in tutto all'ora**, poi ignora in silenzio fino all'ora seguente; la quarantena dei mittenti che inondano di `Transport` ([SPEC-11 §6.3](SPEC-11-data-trust.md)) vale anche per chi non è nella gilda. |
+
+Il silenzio non dice nulla a chi abusa; chi chiede onestamente vede la copia tenuta o il caso di §7. Il debug (`/accord debug`, Discovery) conta richieste, risposte e rifiuti per motivo, mai i nomi (Q145).
+
+### 6.4 Trasporto e fiducia fuori dalla gilda
+
+Oggi ogni messaggio porta la chiave della gilda e aspetta finché la gilda non è nota, e un mittente che non è nel roster si scarta ([SPEC-02 §5–§6](SPEC-02-network-protocol.md#6-fiducia-e-integrità)). Per `GPROF` soltanto:
+
+- **In uscita**, la richiesta di chi non ha gilda parte **senza chiave di gilda** (non aspetta una gilda e si scarta se il personaggio entra in una gilda mentre aspetta); la risposta porta la chiave della gilda di chi risponde come ogni messaggio.
+- **La grafia del destinatario** è quella che dà il menu (`Nome-Cognome` dal link della chat, il nome e il reame dell'unità) o quella scritta in `/accord guild`; per la risposta, il mittente che il gioco ha dato. Mai un nome tagliato. Il filtro delle righe "not found" e l'attesa di [SPEC-02 §1.1](SPEC-02-network-protocol.md#11-destinatari-dei-whisper) valgono come per gli altri whisper.
+- **In entrata**, `GPROF` è l'**unico tipo** accettato da un mittente fuori dal roster: `ask` da chiunque (con i limiti di §6.3), `data`/`same`/`none` solo come risposta a una propria richiesta. Ogni altro tipo da fuori dal roster si scarta come oggi.
+- **Ciò che non si può provare**: chi cerca non ha un roster, quindi non può controllare che il profilo l'abbia scritto un ufficiale; vede ciò che dice il client del giocatore chiesto. Quando ha un'unità, il nome della gilda della risposta si confronta con `GetGuildInfo(unità)` e una risposta di un'altra gilda si scarta; dalla chat (nessuna unità) il pannello scrive *Guild name as given by this player's Accord* finché un'unità non lo conferma (Q150).
+- Nessuna richiesta tra fazioni diverse: un whisper non le attraversa; la voce del menu non compare per un giocatore dell'altra fazione (Q152).
+
+### 6.5 Che cosa non si manda mai
+
+- nessun nome, GUID, grado, nota, zona, livello o ora d'accesso di un membro, nemmeno di chi risponde (il suo nome chi cerca lo sa già);
+- nessun record di un altro insieme (roster esteso, account, contatti, professioni, like, co-play, banca, eventi, manuale, missioni, gruppi, build…);
+- nessuna parte spenta del profilo e nessun campo fuori dall'elenco chiuso di `GuildProfile.Public`;
+- nulla di chi chiede entra in un record della gilda: la richiesta non si salva e si dimentica dopo i limiti di §6.3 (in memoria). M21 deciderà come una candidatura entra nella gilda.
+
+## 7. Senza Accord: ciò che dà il gioco
+
+Quando non arriva nessuna risposta entro 15 s, il pannello mostra ciò che il gioco sa del giocatore chiesto:
+
+- **il nome della gilda** con `GetGuildInfo(unità)` (nel dump), subito, quando c'è un'unità;
+- **i membri** (e i punti delle imprese, se maggiori di zero) con `GetInspectGuildInfo(unità)` (nel dump, `PaperDollInfo`: `achievementPoints`, `numMembers`, `guildName`, `realmName`), che chiede un'**ispezione**: solo se `CanInspect(unità)`, fuori dal combattimento, con la finestra d'ispezione del gioco chiusa e al più una ogni 10 s (Q153); `NotifyInspect(unità)`, poi `INSPECT_READY` con il GUID dell'unità entro 5 s, poi `ClearInspectPlayer()` solo se l'ispezione l'ha avviata Accord [verificare su Forever che `GetInspectGuildInfo` risponda per un giocatore di un'altra gilda];
+- **lo stemma della gilda** con `C_GuildInfo.GetGuildTabardInfo(unità)`, se il gioco lo dà per un'unità diversa da `player` [verificare];
+- la frase: *No answer from this player's Accord. They may not use Accord, or may be busy: ask again later or ask another member.* Il pannello non afferma che la gilda non usa Accord (DIS-09): un altro membro potrebbe averlo (Q144).
+
+Dalla chat, senza un'unità, il gioco non dà la gilda per nome: il pannello lo dice (*Target this player to see their guild*). Accord non usa `/who` (`C_FriendList.SendWho`) per cercarla.
+
+## 8. La voce del menu
+
+- **Dove**: *Discover guild* nei menu del clic destro su un giocatore: nel mondo e sul bersaglio, nel gruppo e nell'incursione, sul nome nella chat. Il gancio è **`Menu.ModifyMenu`** con i tag dei menu delle unità (proposta: `MENU_UNIT_PLAYER`, `MENU_UNIT_TARGET`, `MENU_UNIT_PARTY`, `MENU_UNIT_RAID_PLAYER`, `MENU_UNIT_FRIEND`, `MENU_UNIT_ENEMY_PLAYER` per la fazione propria) e i dati del contesto (`unit`, `name`, `server`).
+- **[verificare su Forever]**: il dump non ha la tabella `Menu` (nessun `Menu.ModifyMenu`, nessun tag `MENU_UNIT_*`); ha però `UnitPopup_OpenMenu` e `DisplayUnitPopupTooltip`, che nel client moderno appartengono al sistema di menu dove vive `Menu`, caricato da un addon di Blizzard dopo l'esportazione del dump. M20.4 controlla `Menu and Menu.ModifyMenu` all'avvio e dopo `ADDON_LOADED` di `Blizzard_Menu`; i nomi dei tag si leggono nel gioco ([SPEC-10 R47](SPEC-10-risks-open-questions.md)).
+- **Quando compare**: solo se il personaggio **non ha gilda** (Q143), il bersaglio è un altro giocatore della propria fazione e `discovery` è acceso. La voce chiama solo una funzione di Accord: nessun pulsante protetto, nessun cambio ai menu del gioco (niente `UIDropDownMenu_AddButton` né sostituzioni di `UnitPopup_*`, che rischiano taint).
+- **Ripieghi**, sempre presenti anche quando il menu funziona:
+  1. `/accord guild <nome>` (o `/accord guild` con un giocatore come bersaglio) chiede il profilo a quel giocatore;
+  2. nella scheda *Discover*, con un giocatore come bersaglio, il pulsante **Discover <nome>'s guild**, aggiornato a `PLAYER_TARGET_CHANGED`.
+
+## 9. La casa senza gilda
+
+### 9.1 La navigazione
+
+Senza gilda, Accord oggi non apre il pannello (`Shell:OpenView` stampa *You are not in a guild*). Da M20.5, con `discovery` acceso, `/accord`, il pulsante della minimappa e lo scomparto degli addon aprono la **finestra autonoma** con una barra ridotta (Q127, Q154):
+
+| Destinazione | Pagine | Note |
+|---|---|---|
+| **Guilds** (*Gilde*) | *Discover*, *Discovered guilds* (M21 aggiunge *My applications*) | icona scelta in M20.5 tra quelle dell'atlante con la variante piena |
+| **Personal** | le quattro pagine di [SPEC-23](SPEC-23-personal.md) | i dati sono già solo su questo computer (Q127) |
+| Impostazioni | aspetto, lingua, visione dei colori, *What I share* | le impostazioni della gilda non ci sono |
+
+Il centro notifiche e il riepilogo all'accesso restano della gilda (la cronologia è per gilda, Q132): senza gilda non ci sono avvisi. Entrare in una gilda riporta la barra di sempre al prossimo `GUILD_CHANGED`; uscirne porta questa.
+
+### 9.2 La scheda Discover
+
+Il pannello della **pagina della gilda** di Guild Finder (`UI/GuildPage*.lua`), rifatto nello stile di Accord in una colonna sola che si legge in una finestra piccola:
+
+1. stemma (96 px), nome, sottotitolo, fazione, lingue, impegno; *Listed since* e *Updated*; l'età della risposta ("asked 3 minutes ago");
+2. **Looking for**: classi con le icone dei ruoli, stato del reclutamento, e "They are looking for your class: Mage · Ranged DPS" quando classe e ruolo combaciano;
+3. **About** e **Activity** (giorni e fascia oraria **nel fuso di chi guarda**, UTC in piccolo; *All day*);
+4. **Requirements** con ✓ o ✗ per il personaggio collegato (livello, livello degli oggetti da [SPEC-23 §6.1](SPEC-23-personal.md#61-il-campo-il-del-record-accounts), nota); un dato che manca non mette né ✓ né ✗;
+5. **Members** (se accesa): attivi in 7 giorni, giocatori unici come intervallo con la spiegazione nel tooltip, al livello massimo, la barra delle classi;
+6. **Contact** (se accesa): il link Discord in un campo di sola lettura che al clic seleziona tutto (*Press Ctrl+C to copy*); nessun nome, nessun *Whisper* (DIS-06);
+7. in M21, il pulsante *Apply*.
+
+Stati: nessuna richiesta ancora (*Right-click a player and choose Discover guild*, con i ripieghi di §8); in attesa (*Asking <nome>…*, con il tempo); `none` (*<Gilda> uses Accord but has not published a profile*); nessuna risposta (§7); limite di §6.3 (la copia tenuta e *You can ask again in 6 min*).
+
+### 9.3 La scheda Discovered guilds
+
+- **Una riga per gilda scoperta**: stemma, nome, fazione, impegno, attività, reclutamento, requisiti soddisfatti o no, scoperta (data), aggiornata (età). Colonne ordinabili ([ui-style §9.9](ui-style.md#99-tabelle-sempre-ordinabili-proprietario-2026-11-27)); un clic apre il profilo tenuto in *Discover*; *Remove* toglie la riga (il secondo clic conferma).
+- **Filtri** dal modello di Guild Finder (`UI/FilterModel.lua`): *Recruiting only*, *Looking for my class*, ruolo, *Requirements met*, *New player friendly*, lingua, impegno, attività, giorni, fascia oraria; tutti spenti di predefinito (l'elenco è corto e fatto da chi guarda); *Reset*.
+- **Dove sta**: nel file personale `AzerothAccordPersonalDB` (`discovered`), per tutto l'account e per reame e fazione, perché non appartiene a nessuna gilda e *Delete guild data* non deve toglierlo; al più **100 gilde** (la più vecchia esce); una gilda non aggiornata da 30 giorni ha l'età nel colore di avviso. Non entra nel backup personale né in un'esportazione e non si manda mai (DIS-08, Q147).
+- Si tiene solo la risposta filtrata, la sua impronta e le date; **non** il nome del giocatore chiesto.
+
+## 10. Traffico
+
+- **Nella gilda**: un record `gprofile` (≤ 2 KB) su `GUILD` a ogni pubblicazione o modifica, poi come ogni insieme; il riepilogo `gp` costa 11 byte per autore solo nelle gilde che pubblicano (`sparse`). Il budget di [SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10) non cambia; M20.2 lo misura nel simulatore.
+- **Fuori dalla gilda**: una richiesta è di circa 40 B; una risposta `data` di 1–2,5 KB (4–12 pezzi), `same` e `none` di circa 30 B. Nel caso peggiore un giocatore molto chiesto manda 20 risposte `data` all'ora: circa 50 KB/ora, 0,8 KB/min, sotto il limite del client più carico (2 KB/min) e solo per lui; chi chiede manda al più 6 richieste ogni 10 minuti.
+- Nessun messaggio periodico: senza richieste M20 non aggiunge traffico fuori dalla gilda.
+
+## 11. Accessibilità delle viste nuove
+
+Ogni pagina nuova (editor del profilo, *Discover*, *Discovered guilds*) ha nella PR del suo passo una revisione con queste regole:
+
+- **Contrasto** di [ui-style §4.2](ui-style.md#42-contrasto) in tutti e tre i temi; testo su stemmi e immagini solo con il suo contenitore.
+- **Mai solo il colore** ([ui-style §10.3](ui-style.md#103-mai-solo-il-colore)): ✓ e ✗ dei requisiti con l'icona e la parola, lo stato del reclutamento con il testo, la barra delle classi con il numero nel tooltip; nei modi rosso-verde e blu-giallo i segni di §10.
+- **Misura dei caratteri**: mai sotto la scala più piccola di [ui-style §9.4](ui-style.md#94-tipografia); il pannello si legge alle scale dell'interfaccia del gioco tra 0,64 e 1,15.
+- **Tastiera**: `Esc` chiude, `Invio` nella casella della ricerca e nei campi dell'editor conferma, `Tab` passa al campo seguente dell'editor; ogni azione ha anche un comando (`/accord guild`).
+- **Tooltip** su ogni icona (classi, ruoli, attività, lingue scritte come `EN`, `IT`…), sull'impegno (la spiegazione) e sulle statistiche stimate.
+- **Schermi piccoli**: il pannello e l'elenco funzionano a 1024 × 768 con la finestra più piccola; il testo lungo va a capo e la colonna scorre.
+- **Stati vuoti chiari**: ogni vista vuota dice perché e qual è il passo seguente (§9.2, §9.3).
+
+## 12. Inventario di Guild Finder
+
+### 12.1 Che cosa si porta
+
+| Modulo di Guild Finder | Che cosa si prende | Dove va in Accord | Passo |
+|---|---|---|---|
+| `Data/Listing.lua` | modello dell'annuncio e validazione (`CleanText`, campi, limiti, Discord) | `Data/GuildProfile.lua`, un record solo invece di riassunto e dettaglio | M20.2 |
+| `Data/Enums.lua` | lingue, attività, impegno, ruoli, combinazioni classe-ruolo | `Data/GuildProfile.lua` (o un `Data/ProfileEnums.lua`) | M20.2 |
+| `Core/Normalize.lua` | `Utf8Len`, `Utf8Sub`, la normalizzazione per ordinare e cercare, dove Accord non l'ha già | `Core/` di Accord | M20.2 |
+| `Data/Stats.lua` | calcolo degli attivi, del livello massimo e delle classi; l'intervallo dei giocatori unici | `Data/GuildStats.lua`, con gli account di Accord al posto dei `GTOK` | M20.2 |
+| `Data/Emblems.lua`, `Data/TabardParts.lua` | regole, strati e catalogo dello stemma | gli stessi nomi in `Data/` | M20.2 |
+| `UI/EditorModel.lua`, `UI/EditorSteps.lua`, `UI/Editor.lua` | i passi dell'editor, l'elenco di controllo, la bozza, l'anteprima | `UI/ProfileEditor.lua` e il suo modello, nella destinazione Ufficiali | M20.3 |
+| `UI/Emblem.lua`, `UI/EmblemDesigner.lua`, `Media/emblem_*` | lo stemma disegnato e il suo editor; bordi e simboli nostri | `UI/` e `Media/` di Accord, nello stile di Accord | M20.3 |
+| `UI/GuildPageModel.lua`, `UI/GuildPage.lua` | la pagina della gilda: "Looking for", requisiti per chi guarda, giorni e ore nel suo fuso, membri | `UI/Discover.lua` e il suo modello, senza contatti né *Whisper* | M20.5 |
+| `UI/FilterModel.lua`, `UI/FilterPanel.lua`, `UI/BrowseModel.lua` (`Requirements`, `WantsClass`, `ToLocal`) | i filtri e i confronti | `UI/DiscoveredGuilds.lua` e il suo modello | M20.5 |
+| `Locale/enUS.lua` | i testi delle parti portate | `Locale/enUS.lua` e `itIT.lua` di Accord | M20.2–M20.5 |
+| `tools/probe` (`Checks_Tabard.lua`) | il modo di leggere i pezzi del tabarro nel gioco | la lista dei controlli di M20.6 | M20.6 |
+| `Data/Applications.lua`, `Data/Inbox.lua`, `Data/Decisions.lua`, `Net/Delivery.lua`, `Net/InboxSync.lua`, `UI/Apply*.lua`, `UI/Applications*.lua`, `UI/MyApplication.lua` | candidature, consegna ritardata, copie degli ufficiali, casi di chiusura | M21 | M21 |
+
+### 12.2 Che cosa non si porta
+
+| Modulo | Perché |
+|---|---|
+| `Net/Channel.lua` | il canale nascosto pubblico: contro la decisione 2 e ADR 0035 |
+| `Data/Catalog.lua`, `Net/Sync.lua` | il catalogo di tutte le gilde e la sua sincronizzazione sul canale: nessun catalogo (decisione 2) |
+| `Data/Seed.lua` | annunci finti per il catalogo; la demo di Accord inventa le sue gilde scoperte (§13) |
+| `Net/Ping.lua` | il controllo del canale |
+| `Data/OwnListing.lua` | la copia della gilda solo dal GM e la pubblicazione `ANN`/`GLIST`: al suo posto l'insieme `gprofile` e la sincronizzazione di Accord |
+| `UI/Browse.lua` | la lista del catalogo; resta solo il modello delle righe e dei filtri (§12.1) |
+| `Data/Assets.lua`, la galleria degli sfondi (`bg`) | le illustrazioni del client vanno provate una per una nel gioco; il pannello di Accord non ha un banner (Q148) |
+| `Core/*` (Compat, Config, Bus, Init, Diagnostics, Role), `Net/Codec.lua`, `Net/Transport.lua`, `UI/Widgets/*`, `UI/Skin.lua`, `UI/Nav.lua`, `UI/Main.lua`, `UI/Notify*.lua`, `UI/Settings*.lua`, `UI/Entry.lua`, `UI/MyGuild*.lua`, `UI/Gallery.lua`, `UI/DiagnosticsBox.lua` | Accord li ha già da M1 (ADR 0018) o li ha sostituiti con la sua barra, i suoi avvisi e lo stile di Material 3 |
+| la cornice in stile Albion e la pergamena | lo stile è quello di Accord ([ui-style §9](ui-style.md#9-le-regole-di-material-3-adr-0027)) |
+| i token `GTOK` e l'opzione *Share anonymous alt count* | gli account di Accord li sostituiscono (§3.4) e ADR 0031 non vuole interruttori nuovi del giocatore |
+
+## 13. Demo e prove
+
+- **Modalità demo** ([SPEC-11 §3](SPEC-11-data-trust.md)): la casa senza gilda mostra tre gilde scoperte inventate (una che recluta la classe del personaggio, una chiusa, una senza statistiche) e nessuna richiesta parte; la sezione *Public profile* degli ufficiali mostra un profilo inventato.
+- **Test offline**: il filtro delle parti (ogni parte spenta assente, ogni campo sconosciuto assente), i limiti dei due lati, la risposta non chiesta scartata, il mittente fuori dal roster accettato solo per `GPROF`, l'anteprima uguale alla risposta, il calcolo delle statistiche senza nomi.
+
+## 14. Da verificare nel gioco
+
+| Che cosa | Perché | Passo |
+|---|---|---|
+| `Menu.ModifyMenu` e i tag `MENU_UNIT_*` | il dump non ha la tabella `Menu` (§8, R47) | M20.4, M20.6 |
+| `GetInspectGuildInfo` per un giocatore di un'altra gilda, e l'ispezione senza la finestra del gioco | nel dump, mai provata (§7) | M20.4 |
+| `C_GuildInfo.GetGuildTabardInfo(unità)` per un'unità diversa da `player` | l'argomento è nel dump, il comportamento no (§7) | M20.4 |
+| un whisper di addon a un giocatore fuori dalla gilda, con la sua grafia dalla chat e dall'unità | Q77, §6.4 | M20.4 |
+| `GetGuildTabardInfo("player")` e i pezzi del tabarro | il catalogo di Guild Finder era provvisorio (§3.5) | M20.3 |

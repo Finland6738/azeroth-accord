@@ -22,7 +22,7 @@ The owner asked for it on 2026-11-30 and answered the design questions the same 
 ## M20.1 — Specification
 - Branch: `step/m20-1-spec`
 - Scope:
-  - write a new SPEC-23 ("Scoperta delle gilde"), in Italian, covering:
+  - write a new SPEC-25 ("Scoperta delle gilde"), in Italian (first planned as SPEC-23, a number that went to Personal; SPEC-24 is Builds), covering:
     - the public profile: its fields, each one switched on or off by the officers, and its size;
     - who writes it (GM and officers, as the handbook);
     - the request (`GPROF`) and its answer by whisper, with rate limits per sender and per target;
@@ -43,11 +43,11 @@ The owner asked for it on 2026-11-30 and answered the design questions the same 
   - and those not to port (channel, catalog, catalog sync, seed);
   - new SPEC-10 questions for what is still open, each with a proposed answer.
 - Done when:
-  - [ ] SPEC-23 and the ADR are linked from their indexes; `tools/check_docs.py` passes.
+  - [x] SPEC-25 and the ADR are linked from their indexes; `tools/check_docs.py` passes. Done in M20.1: [SPEC-25](../specs/SPEC-25-guild-discovery.md), [ADR 0035](../adr/0035-public-guild-profile-only-on-request-only-by-whisper.md), SPEC-10 R47–R49 and Q141–Q154 (each applied as proposed), Q127 answered as proposed (Personal opens without a guild).
 
 ## M20.2 — Public profile data
 - Branch: `step/m20-2-profile-data`
-- Spec: SPEC-23
+- Spec: SPEC-25
 - Scope:
   - the `gprofile` set, written by the GM and officers (authority as the handbook) and synced **inside the guild** with a summary kind of its own (never `"extra"`);
   - the fields ported from Guild Finder's listing: description, language, commitment, activities, schedule, classes and roles wanted, requirements, Discord, emblem;
@@ -58,7 +58,7 @@ The owner asked for it on 2026-11-30 and answered the design questions the same 
 
 ## M20.3 — Profile editor for officers
 - Branch: `step/m20-3-profile-editor`
-- Spec: SPEC-23; ui-style §9
+- Spec: SPEC-25; ui-style §9
 - Scope:
   - in Accord's Officers destination, the public-profile pages ported from Guild Finder's editor and restyled;
   - the emblem from the tabard, or designed;
@@ -69,9 +69,9 @@ The owner asked for it on 2026-11-30 and answered the design questions the same 
 
 ## M20.4 — The discovery request
 - Branch: `step/m20-4-request`
-- Spec: SPEC-23
+- Spec: SPEC-25
 - Scope:
-  - the right-click entry *Discover guild* on player menus (game world, chat, target), with the fallbacks of SPEC-23;
+  - the right-click entry *Discover guild* on player menus (game world, chat, target), with the fallbacks of SPEC-25;
   - the `GPROF` whisper request and its answer from any online member running Accord, with rate limits;
   - a target without Accord: the game's guild information and "this guild does not use Accord";
   - no member names or private data in any answer.
@@ -80,7 +80,7 @@ The owner asked for it on 2026-11-30 and answered the design questions the same 
 
 ## M20.5 — Guild-less home: Discover and Discovered guilds
 - Branch: `step/m20-5-guildless-home`
-- Spec: SPEC-23; ui-style §9
+- Spec: SPEC-25; ui-style §9
 - Scope:
   - Accord without a guild: a home with the two tabs **Discover** (the side panel of the last request, ported from Guild Finder's guild page, with requirements checked against the character) and **Discovered guilds** (a sortable list kept on this computer, with filters from Guild Finder's filter model);
   - no whisper buttons to guild members;

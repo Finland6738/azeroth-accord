@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-18 ([SPEC-01](../specs/SPEC-01-platform-architecture.md))
+- Update 2026-12-01 ([ADR 0035](0035-public-guild-profile-only-on-request-only-by-whisper.md), M20.1): one narrow exception. A guild's public profile, chosen by its officers, is sent by addon whisper to a player outside the guild who asks for it, and only its switched-on public parts. Everything else stays inside the guild.
 
 ## Context
 
