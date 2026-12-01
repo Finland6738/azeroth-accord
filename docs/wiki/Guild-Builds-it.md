@@ -2,7 +2,7 @@
 
 *English: [[Guild builds|Guild-Builds]]*
 
-> **Novità della `v0.15.0`**, e una destinazione tutta sua, **Build**, dalla prossima versione (accesa in M18.14, la versione non è ancora uscita): prima le build erano una pagina di **Community**, come descritto in fondo. Nulla è stato ancora verificato nel gioco vero (la [prova nel gioco](https://github.com/Finland6738/azeroth-accord/blob/main/docs/checklists/M18-builds.md) è aperta), e le immagini qui sotto sono anteprime di progetto, non screenshot.
+> **Novità della `v0.15.0`**, e una destinazione tutta sua, **Build**, dalla `v0.18.1`: prima le build erano una pagina di **Community**, come descritto in fondo. Nulla è stato ancora verificato nel gioco vero (la [prova nel gioco](https://github.com/Finland6738/azeroth-accord/blob/main/docs/checklists/M18-builds.md) è aperta), e le immagini qui sotto sono anteprime di progetto, non screenshot.
 
 Gli ufficiali tengono i consigli della gilda per ogni classe e spec, per ogni contenuto (**Raid**, **PvP**, **Questing**):
 
