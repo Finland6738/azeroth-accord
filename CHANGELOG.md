@@ -23,6 +23,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Changed (M21 roadmap: withdrawal and blocking)
 
 - **The M21 roadmap gains two owner's decisions** ([docs/roadmap/M21-guild-applications.md](docs/roadmap/M21-guild-applications.md)): a player applies to a guild only once and can **withdraw** the application, after which a new one to that guild waits **one week**; the GM and officers can **block** a player who spams applications, from the applications table, with a list of blocked players and Unblock. M21.1 to M21.3 carry them; the details (decline, expiry, what a blocked player sees, profile requests) become SPEC-10 questions in M21.1.
+- **The owner's answers on those details** (decisions 7–10): after a decline or an expiry a player can never apply to that guild again; a blocked player only gets a notice that they were not accepted; the block stops only applications, not the guild's public profile; the block does not expire, and after Unblock the player can apply again under the same rules.
 
 ## [0.19.0] - 2026-12-01
 

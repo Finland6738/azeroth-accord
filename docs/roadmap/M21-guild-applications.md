@@ -11,7 +11,7 @@ All of it is restyled in Accord's look ([ui-style §9](../specs/ui-style.md#9-le
 
 **Switched off until complete.** It ships behind a new switch `applications` in `AzerothAccord/Core/Features.lua`, which the last step turns on. That switch needs `discovery`.
 
-**Exit criterion:** in game, a player without a guild applies with a message to a discovered guild. An officer online, or one who logs in hours later, sees the application in the table. From there the officer whispers the player, invites them, or sends the ready-made reply. A second application from the same player to the same guild is refused. A player who withdraws can apply again only after a week, and a player the officers block can no longer apply.
+**Exit criterion:** in game, a player without a guild applies with a message to a discovered guild. An officer online, or one who logs in hours later, sees the application in the table. From there the officer whispers the player, invites them, or sends the ready-made reply. A second application from the same player to the same guild is refused. A player who withdraws can apply again only after a week, a player declined (or whose application expired) can never apply to that guild again, and a player the officers block is told only that they were not accepted.
 
 ## Owner's decisions (2026-11-30)
 
@@ -27,6 +27,10 @@ All of it is restyled in Accord's look ([ui-style §9](../specs/ui-style.md#9-le
 
 5. **One application per guild, and it can be withdrawn.** A player applies to the same guild only once. They can **withdraw** the application; after a withdrawal they can apply to that guild again only **one week** later.
 6. **Blocking.** The GM and officers can **block** a player who spams applications. A blocked player can no longer apply to that guild.
+7. **After a decline or an expiry** the player can **never** apply to that guild again.
+8. **What a blocked player sees:** a notice in their Accord menu that they were **not accepted**.
+9. **The block stops only applications.** A blocked player still gets the guild's public profile when they ask for it (`GPROF`, SPEC-25 §6).
+10. **The block does not expire.** It lasts until an officer removes it; after **Unblock** the player can apply again under decisions 5 and 7.
 
 ## M21.1 — Application data and delivery
 - Branch: `step/m21-1-data`
@@ -35,8 +39,11 @@ All of it is restyled in Accord's look ([ui-style §9](../specs/ui-style.md#9-le
   - **The application.** It holds the character, class, level, roles and the message (required, with a length limit). It may add the language and the play times, as in Guild Finder.
   - **One application per player per guild** (owner's decision 5): the account is checked too, on the applicant's side and on the officers' side.
     - **Withdrawal:** the applicant withdraws a pending application; the officers' copy turns *withdrawn*. A new application to that guild is refused for **7 days** from the withdrawal, and the form says on which day it opens again.
-    - After a decline or an expiry: whether a new application is allowed, and after how long, is a new SPEC-10 question with a proposed answer.
-  - **Blocking** (owner's decision 6): a list of blocked players, written only by the GM and officers and synced among the officers. An application from a blocked character (and from the account, when known) is dropped and never reaches the table. To decide in M21.1 with proposed answers in SPEC-10: whether the applicant is told, whether the block also stops the answers to their profile requests (`GPROF`, SPEC-25 §6), and whether it expires.
+    - **After a decline or an expiry** (owner's decision 7): a new application to that guild is always refused, and the form says so.
+  - **Blocking** (owner's decision 6): a list of blocked players, written only by the GM and officers and synced among the officers. An application from a blocked character (and from the account, when known) never reaches the table: the officer's client that receives it answers *not accepted*, and a pending application of a player being blocked closes the same way. The applicant gets a notice in their Accord menu that they were not accepted (decision 8). The block:
+    - does not stop the answers to their profile requests (`GPROF`, SPEC-25 §6; decision 9);
+    - has no expiry: it lasts until **Unblock** (decision 10);
+    - does not count as a decline: after Unblock the player can apply again once, with the 7 days after a withdrawal and no new application after a decline or an expiry.
   - **Delivery.** It goes by whisper to an online GM or officer, and is delivered again hours later if none is online (ported from Guild Finder's `Net/Delivery.lua`).
   - **Officers' copies.** They stay in sync over officer chat (from Guild Finder's `Net/InboxSync.lua`), with a summary kind of their own.
   - **Lifecycle.** Statuses, the applicant withdrawing, and expiry.
@@ -44,7 +51,8 @@ All of it is restyled in Accord's look ([ui-style §9](../specs/ui-style.md#9-le
   - New SPEC-10 questions with proposed answers.
 - Done when:
   - [ ] A second application of the same player to the same guild is refused; an application sent while no officer is online reaches the first one who logs in.
-  - [ ] After a withdrawal a new application to that guild is refused for 7 days; an application from a blocked player never reaches the table.
+  - [ ] After a withdrawal a new application to that guild is refused for 7 days; after a decline or an expiry it is always refused.
+  - [ ] An application from a blocked player never reaches the table, and the player gets a *not accepted* notice; after Unblock they can apply again; a blocked player still gets the public profile.
 
 ## M21.2 — Apply: the player's side
 - Branch: `step/m21-2-apply`
