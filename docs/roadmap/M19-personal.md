@@ -95,3 +95,4 @@ The owner asked for it on 2026-11-28, after an analysis of Altoholic, DataStore,
 - Done when:
   - [x] The checklist exists ([docs/checklists/M19.md](../checklists/M19.md); the switch `personal` is on since M19.7).
   - [ ] The in-game checks pass and the owner tags `v0.19.0`.
+  - *Released (2026-12-01):* `v0.19.0` was tagged before the in-game checks, under the owner's standing approval for milestone tags (ADR 0020 update of 2026-11-25). The test files the switch touches and the traffic simulator passed (M19.7, PR #327); the full suite and CI were not run (ADR 0012 point 9). `v1.0.0` comes after M22.

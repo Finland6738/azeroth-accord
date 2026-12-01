@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-01
+
 ### Changed (M19.7: the Personal section switched on)
 
 - **The Personal section is on** ([SPEC-23](docs/specs/SPEC-23-personal.md), [ADR 0032](docs/adr/0032-personal-section-own-file-never-sent-except-item-level.md)): the switch `personal` of M19.1–M19.6 is now on, so everything listed under M19.2 to M19.6 below is in the game with this version.
@@ -11,6 +13,7 @@ All notable changes to this project are documented here. The format follows [Kee
   - The Personal data stays on this computer, in the new saved-variables file `AzerothAccordPersonalDB`; the bags, bank and mail counts move there once from `AzerothAccordDB`.
   - The *Search* page's tab has the `inventory_2` icon (the atlas has no filled `search`), the four pages come before Officers in the list of views, the notices of the module *Personal* have the `person` icon and those of the Builds kit the `build` icon (it had none) ([SPEC-10 Q140](docs/specs/SPEC-10-risks-open-questions.md)).
 - **In-game checklist** [docs/checklists/M19.md](docs/checklists/M19.md): upgrade, the four pages and the exit criterion, bank and mail, tooltips, timers, progress, item level and equipment on request, a mixed guild with `v0.18.1`, nothing sent, look and taint. Not run yet.
+- **Not checked in the real game.** Released as `v0.19.0` under the owner's standing approval for milestone tags (ADR 0020), before the in-game check.
 - Traffic with the switch on ([SPEC-23 §8](docs/specs/SPEC-23-personal.md#8-traffico)): the simulator keeps 456 B/min on average in the churn (limit 500) and 5.6 KB per login (limit 8 KB); the item level adds 16.4 B/min per client with a gear change every 20 minutes.
 - **Documentation:** a new wiki page [Personal](docs/wiki/Personal.md) ([Italian](docs/wiki/Personal-it.md)); the roster's iLvl column and the card's Equipment section ([Guild roster](docs/wiki/Guild-Roster.md)), the Personal data and the item level in [Privacy and data](docs/wiki/Privacy-and-Data.md), the notices and *What I share* in [Settings](docs/wiki/Settings.md), the line-up in [Events](docs/wiki/Events.md), the requests in [Groups](docs/wiki/Groups.md); the [Interface tour](docs/wiki/Interface-Tour.md) lists the Builds and Personal destinations.
 
