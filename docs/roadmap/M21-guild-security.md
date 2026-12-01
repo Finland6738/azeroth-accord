@@ -150,5 +150,6 @@ The owner asked for it on 2026-12-01, with a written proposal, and answered the 
 - Open questions to settle here:
   - whether the member sees the transparency notice once (for example in the login digest) or only in the privacy panel.
 - Done when:
-  - [ ] The checklist exists; the privacy panel and the wiki say what the officers see.
+  - [x] The checklist exists ([docs/checklists/M21.md](../checklists/M21.md)); the privacy panel (the rows *What officers observe* for everybody and *Guild security* for officers) and the wiki ([Privacy and data](../wiki/Privacy-and-Data.md), [Guild security](../wiki/Guild-Security.md)) say what the officers see. The switch `security` is on. The member's notice is in the panel and the wiki only (SPEC-10 Q223, proposed).
   - [ ] The in-game checks pass and the owner tags `v0.21.0`.
+  - *Released (2026-12-01):* `v0.21.0` is tagged before the in-game checks, under the owner's standing approval for milestone tags (ADR 0020 update of 2026-11-25). The test files the switch touches and the traffic simulator passed (M21.6); the full suite and CI were not run (ADR 0012 point 9).

@@ -181,6 +181,10 @@ function H.boot(opts)
 	if addonObject and addonObject.Social then addonObject.Social.AUTO = H.autoSocial == true end
 	if addonObject and addonObject.Partners then addonObject.Partners.AUTO = H.autoSocial == true end   -- Played with (M19.9) reads like the index
 	if addonObject and addonObject.Timeline then addonObject.Timeline.AUTO = H.autoTimeline == true end
+	if addonObject and addonObject.Security then   -- on since M21.6: the tests that need the observation start it by hand
+		addonObject.Security.AUTO = H.autoSecurity == true
+		if not H.autoSecurity and addonObject.Security.Stop then addonObject.Security:Stop() end
+	end
 	if addonObject and addonObject.Absence then addonObject.Absence.AUTO = H.autoAbsence == true end
 
 	-- The feature switches (Core/Features.lua) a test turns on: a setup writes Mock.features = { raid = true }, and it holds

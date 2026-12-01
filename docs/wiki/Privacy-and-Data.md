@@ -188,6 +188,14 @@ This is the one thing that **leaves the guild**, and only in a narrow way ([[Gui
 
 What the player outside keeps stays **on their own computer** (the *Discovered guilds* list), is never sent and is not in a backup or an export. Nobody can read who asked: the request is not saved or passed to the guild.
 
+## What officers observe
+
+> New in `v0.21.0`. Nothing of it has been checked in the real game.
+
+When an officer with Accord is online, **that officer's addon notes**, for the characters of the guild: when they come online and go offline, the kind of zone they are in (capital, starting zone, instance, open world), their level, and **how many messages they write in guild chat, never the text**. It also uses your group time with guildmates and your declared alts. From these, officers get a hint about unusual activity (a light and a score), which stays with them and is **never shown to members**. Accord never kicks anyone or changes ranks: officers decide by hand ([[Guild security|Guild-Security]]).
+
+Your own addon stores, receives and sends **nothing** of it, so there is no switch to turn off. The officers keep only weekly totals, on the officer channel (and only on the officer's computer until that channel is proven), never in an export or a backup. *Settings → What I share* lists it for everybody as **What officers observe**, and officers see their own row *Guild security* too. The notice is there, and in this page; it is not repeated at every login.
+
 ## What stays on your computer
 
 The addon keeps its data in the game's own saved-variables files (`AzerothAccord.lua` in your WTF folder): an **account code** (random, created once, used so that guildmates can tell your characters belong together and so that an officer can record your likes anonymously), the list of players **you** liked and the likes still waiting (only on your computer, never shared), your characters, from `v0.9.0` the reminders of the craft requests you wrote in the [[Action Center|Action-Center]] (the member, the recipe and the time; never sent, never in your backup), the state of the [[welcome checklist|Action-Center]] of a new member *(from `v0.12.0`; never sent, officers do not see it)*, and one separate section for **each guild** you have been in, so the data of two guilds is never mixed. If you leave a guild, its section stays untouched until you come back. `/accord debug` shows how much space the data takes, never the data itself.

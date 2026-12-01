@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-01
+
+### Changed (M21.6: guild security switched on, transparency, release prep)
+
+- **Guild security is on** ([SPEC-26](docs/specs/SPEC-26-guild-security.md), [ADR 0037](docs/adr/0037-guild-security-officers-observe-compact-aggregates-never-chat-text.md)): the switch `security` of M21.2 to M21.5 is now on, so everything listed under M21.2 to M21.5 below is in the game with this version. Only an officer's client observes; a member's client stores and receives nothing of it.
+- **Transparency** (SEC-08): *Settings → What I share* has a row **What officers observe** for everybody (sessions, zones, levels and the number of guild chat messages, never the text; the score stays with the officers) and, for officers, a row **Guild security** (the labels they wrote). The wiki says the same in [Privacy and data](docs/wiki/Privacy-and-Data.md), and the new page [Guild security](docs/wiki/Guild-Security.md) explains the Security page and the labels to officers, in neutral words. The member is told in the panel, the wiki and these notes, not at every login (new open question [SPEC-10](docs/specs/SPEC-10-risks-open-questions.md) Q223, applied as proposed).
+- **In-game checklist** [docs/checklists/M21.md](docs/checklists/M21.md): upgrade, sessions (the system lines, the club presence), zones and the instance text, cross signals, the `OFFICER` channel, labels, the page and the column, a large guild, look and taint. Not run yet.
+- **Not checked in the real game.** Released as `v0.21.0` under the owner's standing approval for milestone tags (ADR 0020), before the in-game check.
+- Tests: the switch test now expects the switch on; the test of the open sessions across a `/reload` lets the pause come before the reload, because the module now starts by itself; the test harness and the network simulator keep the observation off unless a test asks for it (`Sim.new` option `security`), and `Security` no longer restarts on a role, guild or demo change while `AUTO` is off (it did, which made the officers of the simulator observe and changed its traffic); the Italian view list of `test_locales` has *Profilo pubblico* (it failed on `main` since M20).
+
 ### Added (M21.5: guild security, the Security page, the roster column, the labels and the tooltip)
 
 - **M21.5: the views of the guild security** ([SPEC-26](docs/specs/SPEC-26-guild-security.md) §8), in the new `UI/SecurityModel.lua` and `UI/Security.lua`, still behind the switch `security`, **off** until M21.6: nothing of it shows in the game yet. Only an officer sees any of it.

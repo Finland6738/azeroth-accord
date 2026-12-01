@@ -234,7 +234,7 @@ describe("an Italian client", function()
 		deepEq(labels, { "Centro azioni", "Annunci", "Storico MOTD", "Roster", "Professioni", "Ordini", "Lista della spesa", "Livellamento", "Reputazione", "Mentori", "Banca",
 			"Gruppi", "Missioni", "Mercato", "Obiettivi", "Season", "Eventi", "Raduni", "Raid", "Disponibilità", "Manuale", "Sondaggi", "Kudos",
 			"Build", "Alberi dei talenti", "Equipaggiamento", "Statistiche", "Guide", "Primati", "Bingo", "Quiz", "Secret Santa", "Addon della gilda",
-			"I miei personaggi", "Cerca", "Tempi", "Progressi", "Nel tempo", "Diario", "Giocato con", "Da fare", "Lista nera", "Ufficiali", "Impostazioni" })   -- the Personal pages (M19.7, M19.9-M19.14)
+			"I miei personaggi", "Cerca", "Tempi", "Progressi", "Nel tempo", "Diario", "Giocato con", "Da fare", "Lista nera", "Ufficiali", "Profilo pubblico", "Impostazioni" })   -- the Personal pages (M19.7, M19.9-M19.14)
 		-- the rail (M13.7): the destinations' names in Italian
 		local names = {}
 		for i, id in ipairs(A.Shell.content.rail.order) do names[i] = A.Shell.content.rail.items[id].name end

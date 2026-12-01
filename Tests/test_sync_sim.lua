@@ -14,7 +14,10 @@ end
 local function fingerprint(c)
 	local S, lines = c:addon().Store, {}
 	for _, set in ipairs(S.SET_ORDER) do
-		for id, rec in pairs(S:Records(set)) do lines[#lines + 1] = set .. "|" .. id .. "|" .. rec.rev end
+		-- the guild security sets are the officers' alone (SEC-02), and the officers observe now that the switch is on
+		if set ~= "secwatch" and set ~= "seclabel" then
+			for id, rec in pairs(S:Records(set)) do lines[#lines + 1] = set .. "|" .. id .. "|" .. rec.rev end
+		end
 	end
 	table.sort(lines)
 	return table.concat(lines, "\n")

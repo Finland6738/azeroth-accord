@@ -14,7 +14,7 @@ Specifica della milestone M21 ([roadmap](../roadmap/M21-guild-security.md)): il 
 - **nessun filtro di fiducia**: Accord non nasconde i suoi dati ai gradi nuovi o non verificati;
 - prima di tutto facile da usare, con una revisione di accessibilità per ogni vista nuova.
 
-**Interruttore.** Tutto M21 sta dietro l'interruttore nuovo `security` di `AzerothAccord/Core/Features.lua`, **spento** fino a M21.6. Spento: il modulo non parte, nulla si osserva né si salva, gli insiemi `secwatch` e `seclabel` non si scrivono né si sincronizzano, la pagina e la colonna non ci sono. M21 esce come `v0.21.0` ([ADR 0020](../adr/0020-one-version-per-milestone.md)).
+**Interruttore.** Tutto M21 sta dietro l'interruttore nuovo `security` di `AzerothAccord/Core/Features.lua`, **acceso** da M21.6 (fino a M21.5 era spento). Spento: il modulo non parte, nulla si osserva né si salva, gli insiemi `secwatch` e `seclabel` non si scrivono né si sincronizzano, la pagina e la colonna non ci sono. M21 esce come `v0.21.0` ([ADR 0020](../adr/0020-one-version-per-milestone.md)).
 
 **Criterio di uscita** (M21.6, nel gioco): un ufficiale apre la pagina *Security* e vede, per ogni personaggio della gilda, un punteggio 0–100 con la sua luce e i fatti che lo spiegano. Un personaggio che entra molte volte alla settimana per due minuti, non sale di livello e non lascia mai la capitale è rosso. Un membro che fa raid, gioca in gruppo con la gilda e scrive in chat è verde. Un alt dichiarato da un membro con Accord mostra il collegamento. Un personaggio segnato *Verificato* o *Lecito* da un ufficiale non dà più il segnale. Il client di un membro non salva nulla di questi dati, e il membro può leggere in Accord e nel wiki che cosa vedono gli ufficiali.
 
@@ -353,7 +353,7 @@ Il pannello "Cosa condivido" (M7.6) e il wiki ([Privacy and data](../wiki/Privac
 
 - Nel pannello la voce è **per tutti**, anche per chi non è ufficiale, perché parla dei suoi dati (a chi: `officers`; contenuto: la frase qui sopra; nessun interruttore: il membro non salva nulla, quindi non ha nulla da spegnere).
 - Per un ufficiale il pannello aggiunge `Security` (gli aggregati osservati da questo personaggio, per settimana; le etichette scritte), a chi: `officers, on the officer channel`, e finché il canale non è provato `only on this computer`.
-- Se il membro vede l'avviso una volta (per esempio nel riepilogo all'accesso) o solo nel pannello lo decide M21.6.
+- **Deciso in M21.6 (Q223, proposta in attesa della risposta)**: il membro vede l'avviso **solo nel pannello e nel wiki** (più il testo del rilascio), mai nel riepilogo all'accesso né una volta sola: non c'è nulla da salvare per ricordarlo (SEC-02) e Q215 non vuole righe di sicurezza nel riepilogo. Le voci del pannello sono `secobs` (*What officers observe*, per tutti, con l'interruttore `security` acceso, nessun record) e `security` (*Guild security*, solo ufficiali, le etichette scritte da questo personaggio).
 
 ## 10. Traffico e spazio
 
