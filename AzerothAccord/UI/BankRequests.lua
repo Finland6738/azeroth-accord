@@ -476,13 +476,13 @@ end
 
 -- The requester's column: its cell is drawn by the table's rowUpdate (renderName), with the badge before the name.
 local function nameColumn()
-	return { id = "name", title = L["BANKREQ_COL_WHO"], flex = 1, text = function(d) return d.name or "?" end,
+	return { id = "name", title = L["BANKREQ_COL_WHO"], flex = 1.6, text = function(d) return d.name or "?" end,
 		render = function(cell, d) cell:SetText(d.name or "?") end }
 end
 
 local function inboxColumns()
 	return {
-		{ id = "date", title = L["BANKREQ_COL_DATE"], width = 120, mono = true, text = field("dateText"), value = created,
+		{ id = "date", title = L["BANKREQ_COL_DATE"], width = 150, mono = true, text = field("dateText"), value = created,
 			token = function() return "text-3" end },
 		nameColumn(),
 		{ id = "what", title = L["BANKREQ_COL_ITEM"], flex = 1.3, text = field("itemText"),
@@ -492,7 +492,7 @@ local function inboxColumns()
 		{ id = "gift", title = L["BANKREQ_COL_GIFT"], width = 64, align = "RIGHT", mono = true, text = field("giftText"),
 			value = function(d) return d.tip end, token = function() return "accent-text" end },
 		statusColumn(80),
-		{ id = "detail", title = L["BANKREQ_COL_DETAIL"], flex = 1.6, text = function(d) return (Mode.DetailText(d)) end,
+		{ id = "detail", title = L["BANKREQ_COL_DETAIL"], flex = 1.2, text = function(d) return (Mode.DetailText(d)) end,
 			token = function(d) return select(2, Mode.DetailText(d)) and "accent-text" or "text-3" end },
 		buttonsColumn(244),
 	}

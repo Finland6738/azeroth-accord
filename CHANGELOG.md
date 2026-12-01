@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (UI: bank request columns)
+
+- **Economy > Bank > Inbox**: the *Date and time* column is wider, so the full timestamp shows, and *Requester* gets more of the free space, so names are no longer cut.
+
 ### Added (M20.1: specification of guild discovery)
 
 - **M20.1: SPEC-25 Guild discovery** ([docs/specs/SPEC-25-guild-discovery.md](docs/specs/SPEC-25-guild-discovery.md), in Italian) and [ADR 0035](docs/adr/0035-public-guild-profile-only-on-request-only-by-whisper.md). It specifies M20: a player without a guild right-clicks a member of a guild and sees that guild's **public profile**, chosen by its GM and officers. Nothing is in the game yet: everything comes behind the switch `discovery`.
