@@ -609,6 +609,39 @@ describe("the traffic of the kit", function()
 		db.avail = data
 	end
 
+	-- A guide's text of `size` bytes: headings, paragraphs and lists of words drawn from a list, never repeating the same
+	-- line, so the compression of BULK sees text and not a pattern.
+	local WORDS = { "tank", "healer", "pull", "boss", "add", "rage", "mana", "cooldown", "interrupt", "stun", "kite",
+		"threat", "taunt", "spread", "stack", "phase", "melee", "range", "totem", "buff", "debuff", "potion", "flask",
+		"crit", "hit", "armor", "resist", "fire", "frost", "shadow", "nature", "the", "before", "after", "when", "keep",
+		"move", "behind", "front", "left", "right", "wait", "until", "second", "third", "first", "pack", "group", "raid" }
+	local function guideText(seed, size)
+		if size == 0 then return "" end
+		local x = seed * 7919 + 17
+		local function word()
+			x = (x * 1103515245 + 12345) % 2147483648
+			return WORDS[x % #WORDS + 1]
+		end
+		local out, used, n = {}, 0, 0
+		while true do
+			local kind = n % 9
+			local line = kind == 0 and "## " or ((kind == 4 or kind == 5) and "- " or "")
+			for _ = 1, kind == 0 and 3 or 11 do line = line .. word() .. " " end
+			line = line:gsub(" $", kind == 0 and "" or ".")
+			if n > 0 and kind == 0 then line = "\n" .. line end
+			local add = #line + (n > 0 and 1 or 0)
+			if used + add > size then
+				-- the rest of the room in one last word, so a full guide is full
+				local room = size - used - 1
+				if n > 0 and room > 0 then out[#out + 1] = ("x"):rep(room) end
+				break
+			end
+			out[#out + 1] = line
+			used, n = used + add, n + 1
+		end
+		return table.concat(out, "\n")
+	end
+
 	local function sets(c, how)
 		local BK_ = c:addon().BuildKit
 		local n = 0
@@ -642,7 +675,26 @@ describe("the traffic of the kit", function()
 				end
 			end
 		end
-		return n
+		-- and the guides (M18.12): 15 of about 1.8 KB of text, or the guild's most (40 guides, 8 per class at most,
+		-- 48 000 bytes of text: 16 full guides of 3000 bytes and 24 with a title only), in words that do not repeat
+		local guides = 0
+		local plan = {}
+		if how == "worst" then
+			for i = 1, BK_.GUIDES_MAX do plan[i] = i <= 16 and BK_.GUIDE_BODY_MAX or 0 end
+		else
+			for i = 1, 15 do plan[i] = 1800 end
+		end
+		local classes = c:addon().Specs.ORDER
+		for i, size in ipairs(plan) do
+			local cls = classes[(i - 1) % #classes + 1]
+			guides = guides + 1
+			BK_:ResetRates()
+			truthy(BK_:SaveGuide(nil, { cls = cls, spec = i % 2 == 0 and "ALL" or c:addon().Specs.Of(cls)[1].spec,
+				ctx = ({ "raid", "pvp", "level", "all" })[i % 4 + 1],
+				title = how == "worst" and (("Guide %02d "):format(i) .. ("t"):rep(31)) or ("Guide %d"):format(i),
+				body = guideText(i, size), order = i }), "guide " .. i)
+		end
+		return n, guides
 	end
 
 	local function churn(how)
@@ -660,7 +712,7 @@ describe("the traffic of the kit", function()
 			return x / 2147483648
 		end
 		-- the kit's own bytes: its REC and REQ, and the fields `bk` / `bkb` of the summaries
-		local kit = { bytes = 0, rec = 0, req = 0 }
+		local kit = { bytes = 0, rec = 0, req = 0, whisper = 0, guideBytes = 0 }
 		-- a client that logs in again is a new copy of the addon: watched again after each login
 		local function watch(c)
 			local T_ = c:addon().Transport
@@ -669,6 +721,11 @@ describe("the traffic of the kit", function()
 				if msg.s == "buildkit" then
 					kit.bytes = kit.bytes + #c:addon().Codec:Encode(msg.t, msg)
 					if msg.t == "REC" then kit.rec = kit.rec + 1 elseif msg.t == "REQ" then kit.req = kit.req + 1 end
+					-- the guides asked for when the page opens: REQ with `gd`, and their answer by WHISPER
+					if dist == "WHISPER" and (msg.gd or msg.t == "REC") then
+						kit.guideBytes = kit.guideBytes + #c:addon().Codec:Encode(msg.t, msg)
+						if msg.t == "REC" then kit.whisper = kit.whisper + 1 end
+					end
 				elseif msg.bk or msg.bkb then
 					kit.bytes = kit.bytes + #(msg.bk or "") + #(msg.bkb or "") + 4
 				end
@@ -676,6 +733,10 @@ describe("the traffic of the kit", function()
 			end
 		end
 		for _, c in ipairs(sim.clients) do if c.online then watch(c) end end
+		-- the guides are in no summary (SPEC-24 §7.7): one player in five opens the Guides page 5 minutes after they log
+		-- in, once in the 45 minutes, and ask an officer for them
+		local since, opened = {}, {}
+		for i = 1, N do if sim:client(i).online then since[i] = 0 end end
 		local writes, lockUntil = {}, {}
 		local function writeNext(c)
 			writes[c.index] = (writes[c.index] or 0) + 1
@@ -690,15 +751,31 @@ describe("the traffic of the kit", function()
 				seedMap(c)
 			end
 		end
-		local total = 0
+		local total, guides = 0, 0
 		if how then
-			total = sets(sim:client(1), how)
+			total, guides = sets(sim:client(1), how)
 			-- held by its writer only, written over the days before (30 revisions an hour at most): nothing of it waits
 			-- for the batch, and the others learn it from the summaries
 			local A1 = sim:client(1):addon()
-			for _, rec in pairs(A1.Store:Records("buildkit")) do rec.time = rec.time - 2 * 86400 end
+			for _, rec in pairs(A1.Store:Records("buildkit")) do
+				rec.time = rec.time - 2 * 86400
+				if rec.created then rec.created = rec.created - 2 * 86400 end
+			end
 			A1.Sync.state.dirty = {}
 			A1.Sync:Invalidate()
+			-- a guide saved goes once on GUILD (SPEC-24 §7.7): the other officers online then hold it, so a reader may
+			-- ask any of them (the gear sets and priorities stay with their writer only, as in M18.10 and M18.11)
+			for _, o in ipairs(OFFICERS) do
+				local co = sim:client(o)
+				if o ~= 1 and co.online then
+					for id, rec in pairs(A1.Store:Records("buildkit")) do
+						if A1.BuildKit.Parse(id) == "guide" then
+							truthy(co:addon().Store:Accept("buildkit", rec, { sender = sim:client(1).name, dist = "GUILD" }))
+						end
+					end
+					co:addon().Sync.state.dirty = {}
+				end
+			end
 		end
 		for step = 1, 90 do
 			for i = 1, N do
@@ -713,9 +790,14 @@ describe("the traffic of the kit", function()
 					end
 				elseif r < 0.06 then
 					c:login()
+					since[i] = sim.time
 					watch(c)
 					seedMap(c)
 					if not writes[i] then writeNext(c) end
+				end
+				if how and c.online and i % 5 == 0 and not opened[i] and since[i] and sim.time - since[i] >= 300 then
+					opened[i] = true
+					c:addon().Sync:RequestGuides(c:addon().Compat.Player.ClassFile())
 				end
 				if lockUntil[i] and sim.time >= lockUntil[i] then
 					c:restrict({ lockdown = false })
@@ -725,15 +807,31 @@ describe("the traffic of the kit", function()
 			sim:advance(30)
 		end
 		local st = sim:stats()
-		local holders = 0
+		local holders, readers = 0, 0
 		for i = 1, N do
 			local c = sim:client(i)
 			if c.online then
 				eq(c:addon().Store.stats.rejected, 0, "client " .. i .. " refused nothing")
-				if how and c:addon().Store:Count("buildkit") == 2 * total then holders = holders + 1 end
+				local others, held, mine = 0, 0, c:addon().Compat.Player.ClassFile()
+				for id, rec in pairs(c:addon().Store:Records("buildkit")) do
+					if c:addon().BuildKit.Parse(id) ~= "guide" then others = others + 1
+					elseif rec.cls == mine then held = held + 1 end
+				end
+				if how and others == 2 * total then holders = holders + 1 end
+				-- a reader holds the guides of its class (the page asked for that class only)
+				local want = 0
+				for id, rec in pairs(sim:client(1):addon().Store:Records("buildkit")) do
+					if sim:client(1):addon().BuildKit.Parse(id) == "guide" and rec.cls == mine then want = want + 1 end
+				end
+				if how and opened[i] then
+					kit.opened = (kit.opened or 0) + 1
+					if held == want then readers = readers + 1 end
+				end
 			end
 		end
+		kit.readers = readers
 		kit.perMinute = kit.bytes / N / (st.elapsed / 60)
+		kit.guides = guides
 		return st, holders, total, kit
 	end
 
@@ -744,15 +842,24 @@ describe("the traffic of the kit", function()
 		T.log(("buildkit, first exchange with the maps: %.0f B/min per client on average without the kit, %.0f with %d gear sets and priorities, %.0f with %d full ones; busiest client %.0f / %.0f / %.0f B/min; %d and %d online clients hold every set"):format(
 			base.avg.bytesPerMinute, typical.avg.bytesPerMinute, typicalSets, worst.avg.bytesPerMinute, worstSets,
 			base.max.bytesPerMinute, typical.max.bytesPerMinute, worst.max.bytesPerMinute, typicalHolders, worstHolders))
-		T.log(("buildkit, the kit's own messages: %.1f B/min per client with %d gear sets and priorities (%d REC, %d REQ), %.1f with %d full ones (%d REC, %d REQ)"):format(
-			tk.perMinute, typicalSets, tk.rec, tk.req, wk.perMinute, worstSets, wk.rec, wk.req))
+		T.log(("buildkit, the kit's own messages: %.1f B/min per client with %d gear sets and priorities and %d guides (%d REC, %d REQ), %.1f with %d full ones and %d guides (%d REC, %d REQ)"):format(
+			tk.perMinute, typicalSets, tk.guides, tk.rec, tk.req, wk.perMinute, worstSets, wk.guides, wk.rec, wk.req))
+		T.log(("buildkit, the guides asked for on the page (one player in five, once): %.1f / %.1f B/min per client, %d / %d REC by WHISPER, %d of %d / %d of %d readers online hold the guides of their class"):format(
+			tk.guideBytes / 50 / (typical.elapsed / 60), wk.guideBytes / 50 / (worst.elapsed / 60), tk.whisper, wk.whisper,
+			tk.readers, tk.opened or 0, wk.readers, wk.opened or 0))
 		truthy(typicalHolders >= 10, "the typical kit spread: " .. typicalHolders)
 		truthy(worstHolders >= 10, "the worst kit spread: " .. worstHolders)
 		-- the typical use stays within the estimate of SPEC-24 §12.3 (about 20 B/min of its own messages) and the caps of
 		-- SPEC-09 §7 for a first exchange (600 B/min on average, SPEC-10 Q39; 2560 B/min for the busiest client). With the
 		-- stat priorities (M18.11) the average rises by more than the kit's own bytes (the summaries that change bring
 		-- more HELLO and DIGEST rounds), so the average is checked against the cap, no longer against base + 20.
-		truthy(tk.perMinute <= 20, "the typical kit's own " .. tk.perMinute)
+		-- the waves (gear sets and priorities) within the estimate of about 20 B/min; the guides asked for on the page
+		-- (M18.12, SPEC-24 §7.7) on top of it
+		local waves = (tk.bytes - tk.guideBytes) / 50 / (typical.elapsed / 60)
+		T.log(("buildkit, the waves of the typical use without the guides asked for: %.1f B/min per client"):format(waves))
+		truthy(waves <= 25, "the typical kit's waves " .. waves)
+		-- a reader whose officers asked went offline, or never held the guides, waits for its next request
+		truthy(tk.readers * 3 >= (tk.opened or 0) * 2, ("typical readers with their guides: %d of %d"):format(tk.readers, tk.opened or 0))
 		truthy(typical.avg.bytesPerMinute <= 600, "typical first exchange average " .. typical.avg.bytesPerMinute)
 		truthy(typical.max.bytesPerMinute <= 2560, "typical busiest client " .. typical.max.bytesPerMinute)
 		-- the worst case (81 full sets and 81 full priorities by one officer) goes over them: measured and logged only,

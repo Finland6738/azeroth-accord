@@ -127,7 +127,7 @@ It grows out of the guild builds of M15.6–M15.7 ([SPEC-19 §8](../specs/SPEC-1
   - the size and the number per guild from M18.7;
   - the **Guides** page: the list on the left, the reader on the right, and the officers' editor of the handbook (conflicts, *Save over it*).
 - Done when:
-  - [ ] An officer's guide reaches a member and reads the same; a link pasted in the text is refused; a member cannot write one.
+  - [x] An officer's guide reaches a member and reads the same; a link pasted in the text is refused; a member cannot write one. (`Tests/test_guides.lua`, `Tests/test_buildkit.lua`; guides are delivered **on demand** (SPEC-24 §7.7, SPEC-10 Q123): with them in the GUILD waves the typical first exchange went over the caps (avg 627 B/min, busiest 4245); on demand, the typical use (27 sets, 27 priorities, 15 guides, one player in five opening Guides) is 28.1 B/min of kit messages (18.6 waves, 9.5 guides), avg 594, busiest 2544, within the caps; the worst case (81 + 81 + 40 guides) stays over them (164.6 B/min, busiest 5381, Q115); a full guide is 3244 B of 4096; not checked in the real game, M18.14)
 
 ## M18.13 — The Builds page, notices, demo and wiki
 - Branch: `step/m18-13-overview`

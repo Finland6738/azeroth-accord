@@ -2,21 +2,24 @@
 -- Lua 5.1.
 --
 -- The destination `build` (Shell.DESTINATIONS) has five pages, each a view of the shell: Builds (`build`), Talent trees
--- (`talents`, UI/TalentsPage.lua), Equipment (`gear`, UI/Gear.lua), Stats (`stats`, UI/Stats.lua) and Guides (`guides`). The pages that have no
+-- (`talents`, UI/TalentsPage.lua), Equipment (`gear`, UI/Gear.lua), Stats (`stats`, UI/Stats.lua) and Guides (`guides`,
+-- UI/Guides.lua). The pages that have no
 -- step yet say what is coming. All of them share one choice, kept for the session (never saved): the class, the content
 -- and the spec. Every page draws the same chrome with BuildsShell.Chrome:
 --   * the class list at the left (Widgets.SideMenu, 188 wide): one row per class in the order of Specs.ORDER, with the
 --     client's class icon and the name in the class colour, the number of builds at the right; the classes with nothing
 --     written are dim but clickable. In the narrow guild panel and under 700 points it is a menu (Widgets.Select);
 --   * the content chips: Raid, PvP, Questing, and Dungeons only while the class chosen has a `dungeon` build (Q112);
---   * the spec chips, with the client's spec icon.
+--   * the spec chips, with the client's spec icon; on the Guides page also "All specs" (opts.allSpecs, SPEC-24 §2.3):
+--     its choice (`pick.all`) is kept beside the spec, which the other pages go on showing.
 -- At the start: the character's class, Raid, and the character's spec (the tree with the most points) while it has a
 -- build there, else the first spec that has one. Until the player chooses, the default follows the data that arrives.
 -- Everything shows only with the switch `buildkit` on and the guild's builds on (Builds.Enabled).
 --
 --   BuildsShell.On()                  the destination shows
 --   BuildsShell:Pick()                the choice now: cls, ctx, spec (defaults applied)
---   BuildsShell:SetClass(cls), :SetContext(ctx), :SetSpec(spec)   a choice of the player (BUILDS_PICK_CHANGED)
+--   BuildsShell:SetClass(cls), :SetContext(ctx), :SetSpec(spec)   a choice of the player (BUILDS_PICK_CHANGED);
+--                                     :SetSpec("ALL") chooses All specs (pick.all), another spec clears it
 --   BuildsShell.Contexts(cls)         the content chips of a class: { "raid", "pvp", "level" [, "dungeon"] }
 --   BuildsShell.ClassItems()          the rows of the class list
 --   BuildsShell.ClassArt(cls)         the client's class icon: { atlas } or { texture, coords }, or nil
@@ -46,7 +49,7 @@ BS.PAGES = {
 	{ id = "talents", icon = "park", label = "VIEW_BK_TALENTS", order = 57.2 },
 	{ id = "gear", icon = "apparel", label = "VIEW_BK_GEAR", order = 57.3 },   -- UI/Gear.lua (M18.10)
 	{ id = "stats", icon = "analytics", label = "VIEW_BK_STATS", order = 57.4 },   -- UI/Stats.lua (M18.11)
-	{ id = "guides", icon = "school", label = "VIEW_BK_GUIDES", order = 57.5, soon = "BK_SOON_GUIDES" },
+	{ id = "guides", icon = "school", label = "VIEW_BK_GUIDES", order = 57.5 },   -- UI/Guides.lua (M18.12)
 }
 
 local function B() return ns.Builds end
@@ -67,7 +70,8 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- The choice
 ---------------------------------------------------------------------------------------------------------------------
-BS.pick = { cls = nil, ctx = nil, spec = nil, picked = false, mine = nil }
+BS.pick = { cls = nil, ctx = nil, spec = nil, picked = false, mine = nil, all = false }
+BS.ALL_SPECS = "ALL"
 
 local function ownClass()
 	local cls = ns.Compat and ns.Compat.Player.ClassFile() or nil
@@ -163,8 +167,13 @@ end
 
 function BS:SetSpec(spec)
 	local p = self:Pick()
+	if spec == BS.ALL_SPECS then
+		p.all = true
+		chose(self)
+		return true
+	end
 	if not knownSpec(p.cls, spec) then return false end
-	p.spec = spec
+	p.spec, p.all = spec, false
 	chose(self)
 	return true
 end
@@ -180,7 +189,7 @@ end
 
 -- A new guild, a new session of the choice.
 function BS:Reset()
-	self.pick = { cls = nil, ctx = nil, spec = nil, picked = false, mine = nil }
+	self.pick = { cls = nil, ctx = nil, spec = nil, picked = false, mine = nil, all = false }
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -234,8 +243,9 @@ local function contextItems(cls)
 	return out
 end
 
-local function specItems(cls)
+local function specItems(cls, all)
 	local out = {}
+	if all then out[1] = { id = BS.ALL_SPECS, text = L["BK_ALL_SPECS"] } end
 	for t, row in ipairs(ns.Specs.Of(cls)) do
 		out[#out + 1] = { id = row.spec, text = ns.Specs.Name(row.spec), texture = BS.SpecIcon(cls, t) }
 	end
@@ -260,7 +270,7 @@ end
 
 function BS.Chrome(f, opts)
 	opts = opts or {}
-	local c = { frame = f, specs = opts.specs ~= false }
+	local c = { frame = f, specs = opts.specs ~= false, allSpecs = opts.allSpecs == true }
 	c.menu = Widgets.SideMenu(f, function(cls) BS:SetClass(cls) end, { width = BS.MENU_WIDTH, scroll = true })
 	c.select = Widgets.Select(f, { width = BS.SELECT_WIDTH, onSelect = function(cls) BS:SetClass(cls) end })
 	c.context = Widgets.ChipRow(f, function(ctx) BS:SetContext(ctx) end)
@@ -305,7 +315,9 @@ function BS.Chrome(f, opts)
 			y = y + h + BS.ROW_GAP
 		end
 		row(self.context, contextItems(p.cls), p.ctx)
-		if self.specs then row(self.spec, specItems(p.cls), p.spec) end
+		if self.specs then
+			row(self.spec, specItems(p.cls, self.allSpecs), (self.allSpecs and p.all) and BS.ALL_SPECS or p.spec)
+		end
 		return x, y, room, max(1, height - y)
 	end
 

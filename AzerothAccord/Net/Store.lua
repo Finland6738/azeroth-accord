@@ -89,7 +89,8 @@
 -- of the Builds destination, one set behind the switch `buildkit` and the guild's builds, written and passed on only by
 -- officers (NET-12, `authorAny`), at most BuildKit.WRITES_PER_HOUR revisions of an author an hour (`rate`), with a summary
 -- of its own (`summary = "buildkit"`) whose records are asked for and answered on GUILD, never pushed (Net/Sync.lua).
--- A removed gear set or stat priority stays a `del` record for ever (`keepDeleted`). Data/BuildKit.lua.
+-- A removed gear set or stat priority stays a `del` record for ever (`keepDeleted`); a removed guide 30 days (`expires`).
+-- Data/BuildKit.lua.
 --
 -- Retention (SPEC-01 §4, SPEC-03): co-play 90 days, bank snapshots 90 days, bank logs 365 days, closed bank requests and deletions 60 days.
 -- The observed roster timeline has no age limit (SPEC-12 TL-07, the owner's answer to SPEC-10 Q14): only its size limits.
@@ -630,7 +631,7 @@ Store.SETS = {
 		expires = function(rec, t) return ns.Builds ~= nil and ns.Builds.Expired(rec, t) end,          -- 30 days removed
 	},
 	buildkit = {   -- the Builds destination (Data/BuildKit.lua, M18.10, SPEC-24 §7): "S:<CLS>:<SPEC>:<ctx>" a gear set,
-	               -- "P:<CLS>:<SPEC>:<ctx>" a stat priority (M18.11)
+	               -- "P:<CLS>:<SPEC>:<ctx>" a stat priority (M18.11), "G:<n>" a guide (M18.12)
 		feature = "buildkit",                      -- Core/Features.lua: with the switch off, neither written, accepted nor sent
 		active = function() return ns.Builds ~= nil and ns.Builds.Enabled() end,   -- the guild's switch of the builds
 		maxBytes = 4096,                           -- the largest kind (a guide, M18.12); BuildKit.Owner checks each kind's
@@ -642,6 +643,8 @@ Store.SETS = {
 		authorAny = true,                          -- any officer edits any record; it stays valid after its author was demoted
 		owner = function(rec) if not ns.BuildKit then return false end return ns.BuildKit.Owner(rec) end,   -- BKT-10
 		rate = function(rec) return ns.BuildKit ~= nil and ns.BuildKit.Within(rec) end,                    -- BKT-14
+		transition = function(held, rec) return ns.BuildKit.Transition(held, rec) end,                     -- BKT-11
+		expires = function(rec, t) return ns.BuildKit ~= nil and ns.BuildKit.Expired(rec, t) end,       -- a guide: 30 days removed
 	},
 	quests = {     -- the quest logs (Data/QuestLog.lua, M16.2, SPEC-20 §4): id = character GUID, { q, zn, lc, t, part } or { del }
 		feature = "quests",                        -- Core/Features.lua: with the switch off, neither written, accepted nor sent

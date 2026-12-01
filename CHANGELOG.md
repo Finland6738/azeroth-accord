@@ -30,6 +30,15 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Added
 
 - **Requester ranks in the guild bank** (owner, 2026-11-30): officers see, before the name in *Requests* and *Inbox*, an icon for how much the player has taken from the bank (withdrawals fulfilled in the last 90 days, all characters): *New*, *Occasional*, *Regular*, *Frequent*, *Greeder*; the figures are in its tooltip. The names are now in the class colour. **The game must be restarted** after updating (the icon atlas changed). **Not checked in the real game.**
+### Added (M18.12: guides, switched off)
+
+- **Guides on the Guides page** ([SPEC-24 §7.4, §7.7, §10](docs/specs/SPEC-24-builds.md)), still behind the switch `buildkit`, **off** until M18.14, so **nothing changes in the game yet**.
+  - The officers write guides in Accord, in the handbook's format (headings, paragraphs, lists): a title, a class, a spec or *All specs*, a content or *All content*, and an order. Guides cannot contain links: a web address in the title or the text turns *Save* off and says why, and a guide with one is refused on receipt (SPEC-10 Q118). A pasted item link becomes its name in brackets.
+  - Limits: 3000 bytes of text, 40 guides per guild, 8 per class, 48 000 bytes of text in all. Guides received over the limits are kept but not shown, and the officers are told. Class, content and creation date never change; a removed guide is forgotten after 30 days.
+  - The page lists the class's guides for the chips (with *All specs*) and shows the chosen one with nothing to click. Officers have *New guide*, *Edit* and *Remove*; the editor has *Preview*, byte counts, and *Save over it* when another officer saved meanwhile. Members have no edit buttons, and a member's or a forged guide is refused.
+  - **Guides are delivered on demand** (SPEC-24 §7.7, SPEC-10 Q123): they are in no summary. Opening the page asks one officer online, by whisper, for the guides of the class shown; the officer answers to that player only. A saved guide still goes once to the guild. With guides in the guild-wide answers the typical first exchange went over the traffic caps (627 B/min average, busiest client 4245); on demand it is 594 B/min on average and 2544 for the busiest client, within the caps of SPEC-09 §7. The worst case (81 gear sets, 81 priorities, 40 guides) still goes over them (Q115). Raising the caps instead is the owner's choice.
+- **Not checked in the real game** (M18.14).
+
 ### Added (M18.11: stats, switched off)
 
 - **Stat priorities on the Stats page** ([SPEC-24 §7.3, §9](docs/specs/SPEC-24-builds.md)), still behind the switch `buildkit`, **off** until M18.14, so **nothing changes in the game yet**.

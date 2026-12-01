@@ -9,9 +9,15 @@
 --   P:<CLS>:<SPEC>:<ctx>   a stat priority (M18.11), one per class, spec and content:
 --                          { note, s = { "<key>[<rel>][:<note>]", ... } } or { del = true }; <rel> (">", ">=", "=") is the
 --                          relation with the next stat, missing on the last only (SPEC-24 §7.3)
+--   G:<n>                  a guide (M18.12), n the second it was created (two in one second take the next number):
+--                          { cls, spec (a spec key or ALL), ctx (raid | pvp | level | all), title, body, order, created }
+--                          or { del = true }; the body is the handbook's text (Data/HandbookText.lua) without links or
+--                          web addresses (SPEC-24 §10.1, Q118); cls, ctx and created never change (BKT-11); a removed
+--                          guide is forgotten after 30 days (BKT-12)
+--                          Guides are in no summary: a client asks an officer for the guides of the class the Guides
+--                          page shows (Sync:RequestGuides, by WHISPER; SPEC-24 §7.7); a guide saved goes once on GUILD
 -- Records hold item IDs and stat keys only (BKT-03): names, qualities, icons and tooltips come from the client when
--- shown, the stat names from the client's global strings (BuildKit.StatName). The guides of M18.12 (G:) are refused
--- until their step (`owner`).
+-- shown, the stat names from the client's global strings (BuildKit.StatName). A guide holds the officers' own text.
 -- "You have it" (§8.3, BKT-07) is computed here from the inventory of M13.4 and its worn part, on this computer only:
 -- it never enters a record, a summary or a message.
 -- Accord never equips, moves or uses an item (BKT-01): nothing here or in UI/Gear.lua calls the game's equip calls.
@@ -37,11 +43,24 @@
 --                                           "stat" (a key not in BuildKit.STATS), "twice", "relation", "statnote",
 --                                           "many" (more than STATS_MAX)
 --   BuildKit:RemovePrio(cls, spec, ctx, baseRev)
+--   BuildKit.HasAddress(text)               true when a text holds a web address (Q118)
+--   BuildKit.ValidGuide(rec), BuildKit.Transition(held, rec), BuildKit.Expired(rec, t)
+--   BuildKit:Guide(id)                      the live guide record, or nil
+--   BuildKit:Guides(filter)                 the live guides shown for { cls, spec, ctx } (spec and ctx also match ALL /
+--                                           all; spec ALL in the filter: every spec), sorted by order, title, id; the
+--                                           guides over the guild's limits are left out (BKT-14)
+--   BuildKit:GuideCount(filter), BuildKit:GuidesOver()   live guides; those over the limits (kept, not shown)
+--   BuildKit:CheckGuide(id, f) -> { title, body, total, reason }   what stops a save before it is tried: reason nil,
+--                                           "title_empty", "title", "body", "address", "limit", "total"
+--   BuildKit:SaveGuide(id, f, baseRev)      officers; id nil for a new guide; f = { cls, spec, ctx, title, body, order };
+--                                           nil and why: the reasons of SaveGear, CheckGuide's, "order", "locked"
+--                                           (class or content of a guide changed), "missing"
+--   BuildKit:RemoveGuide(id, baseRev)
 --   BuildKit.StatName(key)                  the client's name of a stat, else Accord's, else the key itself (§9.1)
 --   BuildKit.FitsSlot(item, slot)           false when the client says the item goes elsewhere, else true
 --   BuildKit:Have(item) -> { mine = "equipped" | "bags" | "bank" | "mail" | "account" | nil, on = { names }, age }
 --   BuildKit:HaveCount(gear) -> n, total    slots whose item or an alternative the connected character has
--- Switch: Core/Features.lua "buildkit" (needs "community") and the guild's builds. No local data of its own (M18.10, M18.11).
+-- Switch: Core/Features.lua "buildkit" (needs "community") and the guild's builds. No local data of its own (M18.10-M18.12).
 -- Bus: BUILDKIT_CHANGED(id).
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -70,6 +89,18 @@ BK.STATS_MAX = 12                  -- stats in one priority
 BK.STAT_NOTE_MAX = 20              -- the short note of a row ("up to 9%", "cap 315")
 BK.STAT_KEY_MAX = 12               -- a key a newer client may add: up to 12 capitals or digits
 BK.PRIO_BYTES = 1024               -- the limit of a stat priority (SPEC-24 §7.3, measured in Tests/test_buildkit.lua)
+BK.GUIDE_TITLE_MAX = 40            -- a guide (SPEC-24 §7.4, §7.5): its title, body and order
+BK.GUIDE_BODY_MAX = 3000
+BK.ORDER_MAX = 99
+BK.GUIDE_BYTES = 4096              -- the limit of a guide record: the set's maxBytes (SPEC-24 §7.4)
+BK.GUIDES_MAX = 40                 -- live guides of the guild
+BK.GUIDES_PER_CLASS = 8            -- live guides of one class
+BK.GUIDES_TOTAL = 48000            -- bytes of every live guide's body together
+BK.GUIDE_KEEP_REMOVED = 30 * DAY   -- a removed guide is forgotten after this (BKT-12)
+BK.ALL_SPECS = "ALL"               -- a guide for every spec of its class
+BK.GUIDE_CONTEXTS = { "raid", "pvp", "level", "all" }   -- "all": every content
+-- The endings of a word that make it a web address (SPEC-24 §10.1, SPEC-10 Q118).
+BK.ADDRESS_ENDINGS = { "com", "net", "org", "gg", "io", "eu" }
 -- The relation of a stat with the next one: more important, a little more important, as important (SPEC-24 §7.3).
 BK.RELATIONS = { ">", ">=", "=" }
 -- The fixed keys of the stats (SPEC-24 §9.1, SPEC-10 Q119), in the order of the menu of the editor.
@@ -117,6 +148,10 @@ for _, r in ipairs(BK.RELATIONS) do RELATION[r] = true end
 for _, c in ipairs(BK.CONTEXTS) do CONTEXT[c] = true end
 local GEAR_FIELDS = { id = true, author = true, rev = true, time = true, title = true, note = true, g = true, del = true }
 local PRIO_FIELDS = { id = true, author = true, rev = true, time = true, note = true, s = true, del = true }
+local GUIDE_FIELDS = { id = true, author = true, rev = true, time = true, cls = true, spec = true, ctx = true,
+	title = true, body = true, order = true, created = true, del = true }
+local GUIDE_CONTEXT = {}
+for _, c in ipairs(BK.GUIDE_CONTEXTS) do GUIDE_CONTEXT[c] = true end
 
 local function store() return ns.Store end
 local function compat() return ns.Compat end
@@ -143,12 +178,16 @@ end
 
 function BK.GearId(cls, spec, ctx) return "S:" .. tostring(cls) .. ":" .. tostring(spec) .. ":" .. tostring(ctx) end
 function BK.PrioId(cls, spec, ctx) return "P:" .. tostring(cls) .. ":" .. tostring(spec) .. ":" .. tostring(ctx) end
+function BK.GuideId(n) return "G:" .. tostring(n) end
 
 local KINDS = { S = "gear", P = "prio" }
 
--- The kind ("gear", "prio"), class, spec and content of an id, or nil.
+-- The kind ("gear", "prio", "guide"), and for a gear set or a priority its class, spec and content, or nil. A guide's id
+-- holds only its number: its class, spec and content are fields.
 function BK.Parse(id)
 	if type(id) ~= "string" then return nil end
+	local n = id:match("^G:([1-9]%d*)$")
+	if n and #n <= 12 then return "guide" end
 	local k, cls, spec, ctx = id:match("^(%u):([%u_]+):([%u_]+):(%l+)$")   -- BEAST_MASTERY has an underscore
 	if KINDS[k] and ns.Specs.Known(cls) and specOf(cls, spec) and CONTEXT[ctx] then return KINDS[k], cls, spec, ctx end
 	return nil
@@ -280,13 +319,81 @@ function BK.ValidPrio(rec)
 	return ns.Config.EstimateSize(rec) <= BK.PRIO_BYTES
 end
 
--- BKT-10: the shape of each kind; the guides of M18.12 are refused until then.
+-- True when `text` holds a web address (SPEC-24 §10.1, SPEC-10 Q118): "://", "www.", a word of the form
+-- "name.domain/…", or a word that ends in .com, .net, .org, .gg, .io or .eu. "[[…]]" is no address: it stays text.
+function BK.HasAddress(text)
+	if type(text) ~= "string" then return false end
+	local s = text:gsub("%u", function(c) return string.char(c:byte() + 32) end)
+	if s:find("://", 1, true) or s:find("www.", 1, true) then return true end
+	if s:find("[%w%-_]%.%a[%w%-]*/") then return true end
+	s = " " .. s .. " "
+	for _, ending in ipairs(BK.ADDRESS_ENDINGS) do
+		if s:find("[%w%-_]%." .. ending .. "[^%w%-_]") then return true end
+	end
+	return false
+end
+
+local function int(v, lo, hi) return type(v) == "number" and v == floor(v) and v >= lo and v <= hi end
+
+-- A guide's text as it may be saved and shown (the handbook's cleaning, SPEC-15 §4.4).
+local function guideText(v, title)
+	local T, H = ns.HandbookText, ns.Handbook
+	return type(v) == "string" and T ~= nil and H ~= nil and H.IsClean(v, not title) and v == T.Clean(v, title)
+end
+
+function BK.ValidGuide(rec)
+	if type(rec) ~= "table" or BK.Parse(rec.id) ~= "guide" then return false end
+	for k in pairs(rec) do if not GUIDE_FIELDS[k] then return false end end
+	if rec.del ~= nil then
+		-- removed: no other field (BKT-12)
+		for k in pairs(GUIDE_FIELDS) do
+			if rec[k] ~= nil and k ~= "id" and k ~= "author" and k ~= "rev" and k ~= "time" and k ~= "del" then
+				return false
+			end
+		end
+		return rec.del == true
+	end
+	if not (ns.Specs.Known(rec.cls) and (rec.spec == BK.ALL_SPECS or specOf(rec.cls, rec.spec))
+		and GUIDE_CONTEXT[rec.ctx]) then
+		return false
+	end
+	local title, body = rec.title, rec.body
+	if not (guideText(title, true) and title ~= "" and #title <= BK.GUIDE_TITLE_MAX) then return false end
+	if not (guideText(body) and #body <= BK.GUIDE_BODY_MAX) then return false end
+	if BK.HasAddress(title) or BK.HasAddress(body) then return false end   -- no links (decision 3, §10.1)
+	if not int(rec.order, 1, BK.ORDER_MAX) then return false end
+	if not (int(rec.created, 1, 1e12) and type(rec.time) == "number" and rec.created <= rec.time) then return false end
+	return ns.Config.EstimateSize(rec) <= BK.GUIDE_BYTES
+end
+
+-- BKT-10: the shape of each kind.
 function BK.Owner(rec)
 	if type(rec) ~= "table" then return false end
 	local kind = BK.Parse(rec.id)
 	if kind == "gear" then return BK.ValidGear(rec) end
 	if kind == "prio" then return BK.ValidPrio(rec) end
+	if kind == "guide" then return BK.ValidGuide(rec) end
 	return false
+end
+
+-- BKT-11: a guide's class, content and creation never change, and a removed guide never comes back. Gear sets and
+-- priorities have their class, spec and content in the id.
+function BK.Transition(held, rec)
+	if type(held) ~= "table" or BK.Parse(rec.id) ~= "guide" then return true end
+	if held.del then
+		-- an older revision is merely older (Store.Compare), not refused
+		if rec.del or ns.Store.Compare(rec, held) <= 0 then return true end
+		return false, "locked"
+	end
+	if rec.del then return true end
+	if held.cls ~= rec.cls or held.ctx ~= rec.ctx or held.created ~= rec.created then return false, "locked" end
+	return true
+end
+
+-- BKT-12: a removed guide is forgotten after GUIDE_KEEP_REMOVED; a removed set or priority stays.
+function BK.Expired(rec, t)
+	return type(rec) == "table" and rec.del == true and BK.Parse(rec.id) == "guide" and type(rec.time) == "number"
+		and t >= rec.time + BK.GUIDE_KEEP_REMOVED
 end
 
 local rates = {}   -- author GUID -> times of its revisions of the last hour (in memory, per session)
@@ -556,6 +663,142 @@ function BK:RemovePrio(cls, spec, ctx, baseRev)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
+-- Guides (M18.12, SPEC-24 §7.4, §10)
+---------------------------------------------------------------------------------------------------------------------
+local function guideLess(a, b)
+	if a.order ~= b.order then return a.order < b.order end
+	if a.title ~= b.title then return a.title < b.title end
+	return a.id < b.id
+end
+
+-- Every live guide held, sorted by order, title and id, each marked `over` when it is past a limit of the guild
+-- (BKT-14): the guild's count, the class's count, or the bytes of every body together. A receiver keeps such a guide
+-- (the state converges) but the page does not show it.
+local function liveGuides()
+	local list = {}
+	for id, rec in pairs(store():Records(BK.SET)) do
+		if BK.Parse(id) == "guide" and not rec.del and BK.Owner(rec) then list[#list + 1] = rec end
+	end
+	sort(list, guideLess)
+	local n, bytes, perClass, out = 0, 0, {}, {}
+	for i, rec in ipairs(list) do
+		local c = (perClass[rec.cls] or 0) + 1
+		local over = n + 1 > BK.GUIDES_MAX or c > BK.GUIDES_PER_CLASS or bytes + #rec.body > BK.GUIDES_TOTAL
+		if not over then
+			n, bytes, perClass[rec.cls] = n + 1, bytes + #rec.body, c
+		end
+		out[i] = { rec = rec, over = over }
+	end
+	return out, n, bytes, perClass
+end
+
+-- The live guide `id`, or nil.
+function BK:Guide(id)
+	if not BK.Enabled() or BK.Parse(id) ~= "guide" then return nil end
+	local rec = held(id)
+	if not rec or rec.del then return nil end
+	return rec
+end
+
+local function matches(rec, filter)
+	if filter.cls ~= nil and rec.cls ~= filter.cls then return false end
+	if filter.spec ~= nil and filter.spec ~= BK.ALL_SPECS and rec.spec ~= filter.spec and rec.spec ~= BK.ALL_SPECS then
+		return false
+	end
+	if filter.ctx ~= nil and rec.ctx ~= filter.ctx and rec.ctx ~= "all" then return false end
+	return true
+end
+
+-- The live guides shown for `filter` ({ cls, spec, ctx }, each optional): the chosen spec and the guides for every spec
+-- (spec ALL: every guide of the class), the chosen content and the guides for every content. Sorted by order, title.
+function BK:Guides(filter)
+	filter = type(filter) == "table" and filter or {}
+	local out = {}
+	if not BK.Enabled() then return out end
+	for _, g in ipairs((liveGuides())) do
+		if not g.over and matches(g.rec, filter) then out[#out + 1] = g.rec end
+	end
+	return out
+end
+
+function BK:GuideCount(filter) return #self:Guides(filter) end
+
+-- The live guides held past the guild's limits (kept, not shown): their number.
+function BK:GuidesOver()
+	if not BK.Enabled() then return 0 end
+	local n = 0
+	for _, g in ipairs((liveGuides())) do if g.over then n = n + 1 end end
+	return n
+end
+
+-- What stops a save of the guide `id` (nil: a new one) with this cleaned title and body, and its class: { title, body,
+-- total (the bytes of every body the save would leave), reason }. reason nil, "title_empty", "title", "body",
+-- "address", "limit" (40 guides, or 8 of the class), "total".
+function BK:CheckGuide(id, f)
+	f = type(f) == "table" and f or {}
+	local title, body = f.title or "", f.body or ""
+	local out = { title = #title, body = #body, total = #body }
+	local list = liveGuides()
+	local n, perClass = 0, 0
+	for _, g in ipairs(list) do
+		if g.rec.id ~= id and not g.over then
+			n = n + 1
+			out.total = out.total + #g.rec.body
+			if g.rec.cls == f.cls then perClass = perClass + 1 end
+		end
+	end
+	if title == "" then out.reason = "title_empty"
+	elseif #title > BK.GUIDE_TITLE_MAX then out.reason = "title"
+	elseif #body > BK.GUIDE_BODY_MAX then out.reason = "body"
+	elseif BK.HasAddress(title) or BK.HasAddress(body) then out.reason = "address"
+	elseif n + 1 > BK.GUIDES_MAX or perClass + 1 > BK.GUIDES_PER_CLASS then out.reason = "limit"
+	elseif out.total > BK.GUIDES_TOTAL then out.reason = "total" end
+	return out
+end
+
+function BK:SaveGuide(id, f, baseRev)
+	local ok, why = mayWrite()
+	if not ok then return nil, why end
+	f = type(f) == "table" and f or {}
+	if not ns.Specs.Known(f.cls) then return nil, "class" end
+	if not (f.spec == BK.ALL_SPECS or specOf(f.cls, f.spec)) then return nil, "spec" end
+	if not GUIDE_CONTEXT[f.ctx] then return nil, "context" end
+	local order = tonumber(f.order) or 50
+	if not int(order, 1, BK.ORDER_MAX) then return nil, "order" end
+	local T = ns.HandbookText
+	local title, body = T.Clean(f.title or "", true), T.Clean(f.body or "")
+	local t = floor(now())
+	local fields = { cls = f.cls, spec = f.spec, ctx = f.ctx, title = title, body = body, order = order }
+	if id == nil then
+		local n = t                -- two in one second take the next number; `created` stays the time it was written
+		while store():Get(BK.SET, BK.GuideId(n)) do n = n + 1 end
+		id = BK.GuideId(n)
+		fields.created = t
+	else
+		local rec = held(id)
+		if BK.Parse(id) ~= "guide" or not rec or rec.del then return nil, "missing" end
+		if rec.cls ~= f.cls or rec.ctx ~= f.ctx then return nil, "locked" end
+		-- an officer who saves over a revision that arrived while editing knows it (BKT-13)
+		if baseRev ~= false and rec.rev ~= baseRev then return nil, "changed", rec.author end
+		fields.created = rec.created
+	end
+	local check = self:CheckGuide(id, { cls = f.cls, title = title, body = body })
+	if check.reason then return nil, check.reason end
+	local out, whyPut = put(id, fields)
+	if not out then return nil, whyPut == "owner" and "size" or whyPut end
+	return out
+end
+
+function BK:RemoveGuide(id, baseRev)
+	local ok, why = mayWrite()
+	if not ok then return nil, why end
+	local rec = BK.Parse(id) == "guide" and held(id) or nil
+	if not rec or rec.del then return nil, "missing" end
+	if baseRev ~= nil and baseRev ~= false and rec.rev ~= baseRev then return nil, "changed", rec.author end
+	return put(id, { del = true })
+end
+
+---------------------------------------------------------------------------------------------------------------------
 -- "You have it" (SPEC-24 §8.3, BKT-07): on this computer only
 ---------------------------------------------------------------------------------------------------------------------
 local checked = 0   -- the items of the gear sets checked this session (/accord debug: a count only)
@@ -612,7 +855,7 @@ end
 -- Diagnostics: counts only, never a name, a title or an item (SPEC-09 §6)
 ---------------------------------------------------------------------------------------------------------------------
 function BK:DebugLines()
-	local live, removed = { gear = 0, prio = 0 }, { gear = 0, prio = 0 }
+	local live, removed = { gear = 0, prio = 0, guide = 0 }, { gear = 0, prio = 0, guide = 0 }
 	for id, rec in pairs(store():Records(BK.SET)) do
 		local kind = BK.Parse(id)
 		if kind and type(rec) == "table" then
@@ -622,9 +865,9 @@ function BK:DebugLines()
 	local reasons = {}
 	for why, n in pairs(store().stats.bySet[BK.SET] or {}) do reasons[#reasons + 1] = why .. " " .. n end
 	sort(reasons)
-	return { ("Builds kit: %s; gear sets %d live, %d removed; stat priorities %d live, %d removed; refused: %s; items checked for \"you have it\": %d"):format(
-		BK.Enabled() and "on" or "off", live.gear, removed.gear, live.prio, removed.prio,
-		#reasons > 0 and concat(reasons, ", ") or "none", checked) }
+	return { ("Builds kit: %s; gear sets %d live, %d removed; stat priorities %d live, %d removed; guides %d live, %d removed, %d over the limits; refused: %s; items checked for \"you have it\": %d"):format(
+		BK.Enabled() and "on" or "off", live.gear, removed.gear, live.prio, removed.prio, live.guide, removed.guide,
+		BK:GuidesOver(), #reasons > 0 and concat(reasons, ", ") or "none", checked) }
 end
 
 if ns.addon then

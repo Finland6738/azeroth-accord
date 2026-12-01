@@ -82,6 +82,9 @@
 -- like the handbook's pages: never pushed by WHISPER; a client that is behind asks with a REQ { s = <set>, g = 1 } after
 -- HB_REQ_DELAY and not before HB_REQ_AFTER from the start, and the answer goes once on GUILD for every client waiting
 -- for the same author (HB_SERVED). A local change still goes out on GUILD after the batch like any other.
+-- The guides of that set (M18.12, SPEC-24 §7.7) are in no summary: a client asks for them when the Guides page opens
+-- (Sync:RequestGuides: REQ { s = "buildkit", gc = the class shown, gd = its guides held } by WHISPER to an officer online)
+-- and the officer answers by WHISPER with what the asker lacks of that class; a guide saved still goes once on GUILD.
 -- A REC of a set with `aloneOver` carries one record alone when it is bigger than that (a long page); `bulk` sets go as
 -- BULK. A client without the set ignores the fields: its summaries do not change.
 --
@@ -117,6 +120,11 @@ Sync.REC_BYTES = 2500               -- estimated size of the records in one REC 
 Sync.ENTRY = 11                     -- bytes per author in a summary
 Sync.ASK_COOLDOWN = 300             -- seconds before the same set of the same author is asked for again
 Sync.ASK_OFFICERS = 2               -- officers asked when the author's account is not online
+Sync.GUIDES_COOLDOWN = 300          -- seconds before this client asks for the guides again (SPEC-24 §7.7, M18.12)
+Sync.GUIDES_RATE = { 3, 300 }       -- guide requests answered per sender per 300 seconds
+Sync.GUIDES_HAVE = 120              -- guides a request may list as held
+Sync.GUIDES_WAIT = 10               -- seconds before the next officer is asked when the one asked sent nothing
+Sync.GUIDES_TRIES = 5               -- officers asked one after the other at most
 Sync.ASK_RATE = { 20, 60 }          -- answers to set requests: at most 20 per sender per 60 seconds
 Sync.REQ_ALL_RATE = { 10, 60 }      -- requests of every set ("*") handled per sender per 60 seconds
 Sync.HELLO_EVERY = 60               -- seconds: one HELLO or BHELLO per sender is handled in this time
@@ -187,7 +195,8 @@ local function resetState()
 		stats = { hellosSent = 0, hellosHeard = 0, pushes = 0, requests = 0, answers = 0, recSent = 0, recReceived = 0,
 			accepted = 0, refused = 0, asks = 0, asksAnswered = 0, asksLimited = 0,
 			bhellosSent = 0, bhellosHeard = 0, digestsSent = 0, digestsHeard = 0, flood = 0, oversized = 0, quarantined = 0,
-			hbRequests = 0, hbAnswers = 0, hbServedSkipped = 0, bkRequests = 0, bkAnswers = 0 },
+			hbRequests = 0, hbAnswers = 0, hbServedSkipped = 0, bkRequests = 0, bkAnswers = 0,
+			bkGuideRequests = 0, bkGuideAsks = 0, bkGuideAnswers = 0 },
 	}
 	Sync.state = state
 end
@@ -353,6 +362,9 @@ end
 local function place(groups, set, id, rec)
 	local author = type(rec) == "table" and rec.author
 	if type(author) ~= "string" or not store().IsActive(set) or store().IsVolatile(set) then return nil end   -- GRP-03
+	-- the guides of the Builds kit are in no summary: they are asked for when a player opens the Guides page
+	-- (Sync:RequestGuides, SPEC-24 §7.7), so the waves of the first exchange carry the gear sets and priorities only
+	if set == "buildkit" and ns.BuildKit and ns.BuildKit.Parse(id) == "guide" then return nil end
 	local class, key = classOf(set, rec)
 	local kind = class == false and store().SummaryKind(set)
 	local extra = nil
@@ -1396,7 +1408,45 @@ local function onGuildReq(msg, sender, set, tag)
 	end
 end
 
+-- A request for the guides of one class of the Builds kit (SPEC-24 §7.7): `gc` the class, `gd` the guides of it the asker
+-- holds as "<n>:<rev>"; an officer answers by WHISPER with the guides of that class it holds that the asker lacks or
+-- holds older, and the removals of the guides the asker listed.
+local function onGuideReq(msg, sender)
+	local S, BK = store(), ns.BuildKit
+	if not (BK and S.IsActive("buildkit") and iAmOfficer()) then return end
+	if type(msg.gd) ~= "table" or not (ns.Specs and ns.Specs.Known(msg.gc)) then return end
+	if not within("bkguide", sender, Sync.GUIDES_RATE) then
+		state.stats.flood = state.stats.flood + 1
+		return
+	end
+	local have = {}
+	for i, v in ipairs(msg.gd) do
+		if i > Sync.GUIDES_HAVE then break end
+		if type(v) == "string" then
+			local n, rev = v:match("^(%d+):(%d+)$")
+			if n then have["G:" .. n] = tonumber(rev) end
+		end
+	end
+	local entries = {}
+	for id, rec in pairs(S:Records("buildkit")) do
+		-- the class asked for; a removal goes only to who holds the guide
+		local wanted = rec.del and have[id] ~= nil or (not rec.del and rec.cls == msg.gc)
+		if wanted and BK.Parse(id) == "guide" and BK.Owner(rec) and not (have[id] and have[id] >= (rec.rev or 0)) then
+			entries[#entries + 1] = { "buildkit", rec }
+		end
+	end
+	state.stats.bkGuideAsks = state.stats.bkGuideAsks + 1
+	if #entries > 0 then
+		sendRecords(entries, "WHISPER", sender, "GUIDES|" .. lowerName(sender))
+		state.stats.bkGuideAnswers = state.stats.bkGuideAnswers + 1
+	end
+end
+
 local function onReq(msg, sender)
+	if msg.s == "buildkit" and msg.gd ~= nil then
+		if touch(sender) then onGuideReq(msg, sender) end
+		return
+	end
 	if type(msg.a) ~= "table" then return end
 	local member = touch(sender)
 	if not member then return end
@@ -1455,6 +1505,9 @@ local function onRec(msg, sender, dist)
 		state.stats.officerGuild = (state.stats.officerGuild or 0) + 1
 		return
 	end
+	-- the officer asked for the guides answered: nobody else is asked (Sync:RequestGuides)
+	local chain = state.guideChain
+	if chain and msg.s == "buildkit" and dist == "WHISPER" and chain.target == lowerName(sender) then state.guideChain = nil end
 	local accepted, refused = S:Receive(msg.s, msg.r, sender, dist)
 	state.stats.recReceived = state.stats.recReceived + 1
 	state.stats.accepted = state.stats.accepted + accepted
@@ -1611,6 +1664,62 @@ function Sync:RequestSet(set, author)
 	return "sent", sentTo
 end
 
+-- Asks for the guides of class `cls` because the Guides page shows it (SPEC-24 §7.7): REQ { s = "buildkit", gc = cls,
+-- gd } by WHISPER to an officer online, listing the guides of the class held; the answer comes by WHISPER to this client only. One
+-- officer at a time, the next after GUIDES_WAIT seconds without an answer (at most GUIDES_TRIES). Returns "sent" and the
+-- name asked first, "recent" (the class within GUIDES_COOLDOWN, unless `force`), "nobody" (no other
+-- officer online), "off", "guild" or "blocked".
+function Sync:RequestGuides(cls, force)
+	if not (ns.GuildKey and ns.GuildKey:Current()) then return "guild" end
+	local S, BK = store(), ns.BuildKit
+	if not (BK and S.IsActive("buildkit")) then return "off" end
+	if not (ns.Specs and ns.Specs.Known(cls)) then return "invalid" end
+	local t = now()
+	state.guidesAsked = state.guidesAsked or {}
+	local last = state.guidesAsked[cls]
+	if not force and last and t - last < Sync.GUIDES_COOLDOWN then return "recent" end
+	local me = myGUID()
+	local officers = {}
+	for name, p in pairs(presentPeers()) do
+		-- in a random order: a request made again may reach an officer that holds more
+		if p.officer and p.guid ~= me then officers[#officers + 1] = { name = name, rank = random() } end
+	end
+	if #officers == 0 then return "nobody" end
+	sort(officers, function(a, b) return a.rank < b.rank end)
+	-- the guides of the class held, removals included: the officer sends only what is missing or older
+	local held = {}
+	for id, rec in pairs(S:Records("buildkit")) do
+		local n = BK.Parse(id) == "guide" and id:match("^G:(%d+)$")
+		if n and (rec.del or rec.cls == cls) and #held < Sync.GUIDES_HAVE then
+			held[#held + 1] = n .. ":" .. tostring(rec.rev or 0)
+		end
+	end
+	sort(held)
+	-- one officer at a time: the next one only when the one asked sent nothing within GUIDES_WAIT (it may not hold the
+	-- guides, or have nothing newer), so a reader is never answered twice
+	local chain = { officers = officers, at = 0 }
+	state.guideChain = chain
+	local function ask()
+		if state.guideChain ~= chain then return nil end
+		chain.at = chain.at + 1
+		local o = chain.officers[chain.at]
+		if not o or chain.at > Sync.GUIDES_TRIES then
+			state.guideChain = nil
+			return nil
+		end
+		chain.target = lowerName(o.name)
+		local ok = send("WHISPER", { t = "REQ", s = "buildkit", gd = held, gc = cls },
+			{ target = o.name, key = "GUIDES|" .. cls .. "|" .. o.name })
+		after(Sync.GUIDES_WAIT, ask)
+		return ok and o.name or nil
+	end
+	local sentTo = ask()
+	if not sentTo then return "blocked" end
+	state.guidesAsked[cls] = t
+	state.stats.bkGuideRequests = state.stats.bkGuideRequests + 1
+	return "sent", sentTo
+end
+
 -- The guildmates with the addon heard recently and still online in the roster: name -> { guid, officer, bulletin }
 -- (`bulletin`: its last HELLO carried the summary of M14). A copy, for the modules that pick one of them (the notary of
 -- the likes and of the polls, Data/Notary.lua).
@@ -1673,7 +1782,8 @@ function Sync:DebugLines()
 			s.quarantined),
 		("  handbook: requests %d, answers on GUILD %d, repeated requests skipped %d"):format(s.hbRequests, s.hbAnswers,
 			s.hbServedSkipped),
-		("  builds kit: requests %d, answers on GUILD %d"):format(s.bkRequests, s.bkAnswers),
+		("  builds kit: requests %d, answers on GUILD %d; guides asked %d, requests heard %d, answered by WHISPER %d"):format(
+			s.bkRequests, s.bkAnswers, s.bkGuideRequests, s.bkGuideAsks, s.bkGuideAnswers),
 	}
 end
 

@@ -236,6 +236,17 @@ describe("the Builds destination follows ui-style §9 (M18.8, SPEC-24 §13)", fu
 				check(stats, theme .. "/stats editor", seen)
 				stats:Hide()
 			end
+			-- the officers' editor of a guide (M18.12), writing and in Preview
+			local guide = A().GuideEditor:Open()
+			if guide then
+				A().GuideEditor:SetTitle("Opening")
+				A().GuideEditor:SetBody("# Opening\n- first\n1. second")
+				Mock.Advance(1)
+				check(guide, theme .. "/guide editor", seen)
+				A().GuideEditor:TogglePreview()
+				check(guide, theme .. "/guide editor preview", seen)
+				guide:Hide()
+			end
 		end
 		truthy(seen.buttons > 5 and seen.chips > 10, "the pages were walked")
 		eq(#Mock.errors, 0)
