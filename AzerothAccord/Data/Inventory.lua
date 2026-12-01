@@ -183,6 +183,7 @@ function Inv:ReadBags()
 	local counts = compat().Container.Count(compat().Container.BAGS)
 	local changed = not same(e.bags, counts)
 	e.bags, e.bagsAt = counts, now()
+	if ns.Diary then ns.Diary:Items(guid, "bags", counts) end   -- the epic items of the diary (M19.13)
 	state.reads.bags = state.reads.bags + 1
 	if changed then emit("INVENTORY_CHANGED", guid) end
 	return true
@@ -206,6 +207,7 @@ function Inv:ReadBank()
 	end
 	local changed = not same(e.bank, counts)
 	e.bank, e.bankAt = counts, now()
+	if ns.Diary then ns.Diary:Items(guid, "bank", counts) end
 	local shared, sharedUsed = C.Count(C.ACCOUNT_TABS)
 	if sharedUsed == 0 then shared, sharedUsed = C.Count({ C.ACCOUNT }) end
 	if sharedUsed > 0 then
@@ -259,6 +261,7 @@ function Inv:ReadWorn()
 	local worn = compat().Container.Worn()
 	local changed = not same(e.worn, worn)
 	e.worn, e.wornAt = worn, now()
+	if ns.Diary then ns.Diary:Items(guid, "worn", worn, true) end
 	state.reads.worn = state.reads.worn + 1
 	if changed then emit("INVENTORY_CHANGED", guid) end
 	return true

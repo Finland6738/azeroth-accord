@@ -2,7 +2,7 @@
 
 > **New in `v0.19.0`**. Nothing on it has been checked in the real game.
 
-**Personal** shows all the characters of your WoW account in one place: on every realm, Alliance and Horde, in the guild or not. It tells you what each one owns, knows and still has to do, without logging in on each of them again. Open it with the **Personal** icon of the rail (a person, under Home). It has seven pages: **My characters**, **Search**, **Timers**, **Progress**, **Over time**, **Played with** and **Blacklist** (the last three new after `v0.19.0`, for `v0.19.1`).
+**Personal** shows all the characters of your WoW account in one place: on every realm, Alliance and Horde, in the guild or not. It tells you what each one owns, knows and still has to do, without logging in on each of them again. Open it with the **Personal** icon of the rail (a person, under Home). It has eight pages: **My characters**, **Search**, **Timers**, **Progress**, **Over time**, **Diary**, **Played with** and **Blacklist** (the last four new after `v0.19.0`, for `v0.19.1`).
 
 Everything on these pages **stays on your computer** and is never sent, with one exception: your **average item level** (see [below](#item-level-and-equipment)).
 
@@ -84,6 +84,26 @@ Accord keeps **one value per character and day** (the last of the day) for **a y
 - The table: **Character**, **Total played**, **This week** and the **4-week average** (this week and the three before, counting only the weeks since Accord first read the character). **Show hidden** counts the hidden characters too.
 
 Accord asks the game for the time played **once at each login**, about 20 seconds after it and never in combat, and **nothing is printed in the chat**. Your own `/played` prints as usual (except in the few seconds Accord is waiting for its answer). A `~` before a total means it is an **estimate** made when you logged the character out; the next login corrects it. The history begins with the first read: the hours played before it count in the total, not in any week. One total per character and day, kept **a year**, on your computer only; deleting a character deletes it.
+
+## Diary
+
+> New after `v0.19.0`, for `v0.19.1`. Not checked in the real game yet.
+
+**Diary** is a time line of each of your characters. It writes an entry when a character:
+
+- **reaches a level**;
+- kills a **raid boss for the first time** (the raid's name in brackets; a boss Accord missed in the moment is caught from the character's raid lockouts);
+- gets an **epic item** (or better) it never had before: moving it between bags and bank, or taking it off, is not a new entry;
+- has a **profession at its maximum** (300);
+- reaches **Exalted** with a faction.
+
+The diary asks the game for **nothing new**: it is written from what Accord already reads while you play (the level, the bags, the bank, what you wear, the profession levels, the reputations and the lockouts). It **does not make up the past**: it starts at each character's first login with this version, and what the character already had then is not an entry. The line above the table says when the diary starts.
+
+- The menu at the left: **All characters**, then each of your characters. A hidden character is not shown.
+- The chips above the table filter by kind: **All**, **Levels**, **Raid bosses**, **Epic items**, **Professions**, **Exalted**. The search box filters by text.
+- Each row has the icon of its kind, the entry, the **Character** and **When** (*3 d ago*); hover it for the date and time. Every column sorts.
+
+At most **300 entries per character**: the oldest go. Deleting a character on *My characters* deletes its diary. It stays on your computer and is never sent.
 
 ## Played with
 

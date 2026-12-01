@@ -95,7 +95,7 @@ The owner asked for the side menu of *Progress*, the play partners with their gr
 
   Filters by kind, and the age of each entry.
 - Done when:
-  - [ ] A level and an epic item read by two different modules show in one diary, in order.
+  - [x] A level and an epic item read by two different modules show in one diary, in order. (`Tests/test_diary.lua`; SPEC-10 Q200, applied as proposed.)
 
 ## M19.14 — To-do and reminders
 - Branch: `step/m19-14-todo`

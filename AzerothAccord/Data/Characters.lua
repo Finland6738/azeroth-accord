@@ -151,6 +151,7 @@ function Chars:SetPart(guid, name, data)
 	if type(e.parts) ~= "table" then e.parts = {} end
 	data.at = now()
 	e.parts[name] = data
+	if ns.Diary then ns.Diary:Part(guid, name, data) end   -- the diary follows profs, reps and saved (M19.13)
 	emit("CHARACTERS_CHANGED", guid)
 	return true
 end
@@ -225,6 +226,7 @@ function Chars:RecordSelf(levelNow)
 	if type(race) == "string" then e.race = race end
 	local level = tonumber(levelNow) or C.Player.Level()
 	if level and level >= 1 and level <= Chars.LEVEL_MAX then e.level = level end
+	if ns.Diary and e.level then ns.Diary:Level(guid, e.level) end   -- a level reached (M19.13)
 	local guild = guildOf(C)
 	if guild ~= nil then e.guild, e.guildAt = guild, t end
 	e.seen = t

@@ -104,6 +104,7 @@ local SAME = {
 	GPROF_LANG_SHORT_IT = true, GPROF_LANG_SHORT_PT = true, GPROF_LANG_SHORT_RU = true, GPROF_LANG_SHORT_PL = true,   -- codes,
 	GPROF_ROLE_TANK = true, GPROF_ROLE_HEALER = true,   -- and "Tank", "Healer" in Italian too
 	PLAYED_AXIS = true, PLAYED_HM = true, PLAYED_M = true,   -- M19.12: units that are the same
+	DIARY_BOSS_UNKNOWN = true, DIARY_TIP_WHEN = true,   -- M19.13: "boss 672" (the word is the same), "date (age)": placeholders only
 	GOLDT_DATE = true, GOLDT_TIP_LINE = true, GOLDT_TIP_CHANGE = true,   -- M19.11: "1 dic", "name: gold": placeholders only
 }
 
@@ -220,7 +221,7 @@ describe("an Italian client", function()
 		eq(GetLocale(), "itIT")
 		for _, view in ipairs({ "actions", "roster", "professions", "reputation", "bank", "groups", "season", "events",
 			"availability", "raid", "handbook", "addons", "settings", "orders", "shopping", "levelling", "market", "goals", "news", "motd", "polls", "kudos",
-			"builds", "legacy", "bingo", "quiz", "santa", "quests", "characters", "search", "timers", "progress", "overtime", "partners", "blacklist" }) do
+			"builds", "legacy", "bingo", "quiz", "santa", "quests", "characters", "search", "timers", "progress", "overtime", "diary", "partners", "blacklist" }) do
 			truthy(A.Shell:OpenView(view), view)
 			Mock.Advance(2)
 		end
@@ -230,7 +231,7 @@ describe("an Italian client", function()
 		deepEq(labels, { "Centro azioni", "Annunci", "Storico MOTD", "Roster", "Professioni", "Ordini", "Lista della spesa", "Livellamento", "Reputazione", "Mentori", "Banca",
 			"Gruppi", "Missioni", "Mercato", "Obiettivi", "Season", "Eventi", "Raduni", "Raid", "Disponibilità", "Manuale", "Sondaggi", "Kudos",
 			"Build", "Alberi dei talenti", "Equipaggiamento", "Statistiche", "Guide", "Primati", "Bingo", "Quiz", "Secret Santa", "Addon della gilda",
-			"I miei personaggi", "Cerca", "Tempi", "Progressi", "Nel tempo", "Giocato con", "Lista nera", "Ufficiali", "Impostazioni" })   -- the Personal pages (M19.7, M19.9-M19.11)
+			"I miei personaggi", "Cerca", "Tempi", "Progressi", "Nel tempo", "Diario", "Giocato con", "Lista nera", "Ufficiali", "Impostazioni" })   -- the Personal pages (M19.7, M19.9-M19.13)
 		-- the rail (M13.7): the destinations' names in Italian
 		local names = {}
 		for i, id in ipairs(A.Shell.content.rail.order) do names[i] = A.Shell.content.rail.items[id].name end

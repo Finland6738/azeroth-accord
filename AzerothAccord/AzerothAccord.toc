@@ -44,6 +44,7 @@ Data\Characters.lua
 Data\MyCharacters.lua
 Data\GoldHistory.lua
 Data\Played.lua
+Data\Diary.lua
 Data\Timers.lua
 Data\Progress.lua
 Data\ItemLevel.lua
@@ -246,6 +247,7 @@ UI\ItemSearch.lua
 UI\Timers.lua
 UI\Progress.lua
 UI\OverTime.lua
+UI\Diary.lua
 UI\Partners.lua
 UI\Blacklist.lua
 UI\SettingsModel.lua

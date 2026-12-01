@@ -239,7 +239,7 @@ local function soon(part, fn)
 	end)
 end
 
-function Timers:OnEvent(event)
+function Timers:OnEvent(event, ...)
 	if not Timers.Enabled() then return end
 	if event == "PLAYER_ENTERING_WORLD" then
 		local epoch = state.epoch
@@ -253,6 +253,7 @@ function Timers:OnEvent(event)
 	elseif event == "UPDATE_INSTANCE_INFO" then
 		self:ReadSaved()
 	elseif event == "BOSS_KILL" then
+		if ns.Diary then ns.Diary:BossKill(...) end   -- a first kill for the diary (M19.13)
 		soon("saved", function() Timers:AskSaved() end)
 	elseif event == "SPELL_UPDATE_COOLDOWN" then
 		soon("cooldowns", function() Timers:ReadCooldowns() end)
@@ -413,7 +414,7 @@ if ns.addon then
 	ns.addon.Timers = Timers
 	LibStub("AceEvent-3.0"):Embed(Timers)
 	for _, event in ipairs(Timers.EVENTS) do
-		pcall(Timers.RegisterEvent, Timers, event, function(ev, arg) Timers:OnEvent(ev, arg) end)
+		pcall(Timers.RegisterEvent, Timers, event, function(ev, ...) Timers:OnEvent(ev, ...) end)
 	end
 	if ns.OnEnable then
 		ns.OnEnable(function()

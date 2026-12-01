@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (M19.13: Character diary)
+
+- **Personal > Diary**: a time line of each character of the account, from the newest entry: a **level** reached, the **first kill of each raid boss** (with the raid's name), an **epic item** (or better) the character never had before, a **profession at its maximum** (300) and a faction at **Exalted**. A side menu with *All characters* and each character, chips by kind (*All*, *Levels*, *Raid bosses*, *Epic items*, *Professions*, *Exalted*), the search, and the **age** of each entry (the date and time in the tooltip). Hidden characters are left out.
+- It asks the game for **nothing new**: the modules that already read a thing hand it over (the registry's level, the bags, bank and worn items of the inventory, the parts `profs`, `reps` and `saved`, and the `BOSS_KILL` Timers already hears). **No invented past** (Q189): the first read of each source after this version is only the baseline; the page says when the diary starts. Moving an item between bags and bank is no new entry; a boss the moment missed is caught from the lockouts.
+- At most 300 entries per character, in `AzerothAccordPersonalDB.diary`; deleting a character deletes its diary. **Nothing is sent**; `/accord debug` section *Diary* (counts only).
+- `Data/Diary.lua`, `UI/Diary.lua`, `Compat.Item.Quality`, `Compat.InstanceInfo`; the kinds' icons in `docs/specs/ui-icons.md` (prefix `diary`). `Tests/test_diary.lua`. SPEC-10 Q200 (applied as proposed). Not checked in the real game.
+
 ### Added (M19.12: Time played)
 
 - **Personal > Over time > Time played**: the hours each character played **per week**, as a chart with a line for the **total** and one per character, the **account total** of all time, and a table with each character's total, this week and the average of the last 4 weeks.

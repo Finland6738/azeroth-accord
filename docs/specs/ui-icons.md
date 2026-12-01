@@ -38,6 +38,7 @@
 | `progress` | `ProgressView.MODE_ICON` | le modalità dei Progressi |
 | `partners` | `PartnersView.MODE_ICON` | le modalità di *Played with* (M19.9) |
 | `overtime` | `OverTimeView.MODE_ICON` | le modalità di *Over time* (M19.11) |
+| `diary` | `DiaryView.KIND_ICON` | i tipi di voce del *Diary* (M19.13) |
 | `buildctx` | `BuildsShell.CONTEXT_ICONS` | i contenuti delle Build (Raid, PvP, Questing, Dungeons) |
 | `quests` | `QuestsView.ICONS` | i segni delle quest |
 | `rares` | `RaresView.ICONS` | i tipi di avvistamento |
@@ -83,17 +84,17 @@ direttamente, o che è nell'atlante senza uso.
 | `chevron_right` | Apri, espandi (chiuso); avanti in un elenco | — |
 | `close` | Chiudi, rifiuta, esci; croce dell'errore nella modalità colore | `action.BANKREQ_REJECT`, `action.DEMO_EXIT`, `cue.err` |
 | `close_fullscreen` | Rimetti nella finestra (contrario di Stacca) | `action.POP_IN` |
-| `construction` | Professioni, ovunque | `card.professions`, `groupkind.prof`, `legacy.prof`, `nav.professions` |
+| `construction` | Professioni, ovunque | `card.professions`, `diary.profmax`, `groupkind.prof`, `legacy.prof`, `nav.professions` |
 | `contacts` | Contatti del membro | `card.contacts` |
 | `content_copy` | Copia | — |
 | `crown` | Primati (Legacy), raro élite | `community.legacy`, `legacy.ach`, `notice.legacy`, `page.legacy`, `rares.rareelite` |
 | `database` | Dati salvati (Impostazioni) | — |
 | `delete` | Elimina un contenuto (annunci, build, pagine, quiz…) | `action.BUILDS_REMOVE`, `action.DISC_REMOVE`, `action.HANDBOOK_DELETE`, `action.KUDOS_DELETE_ALL`, `action.KUDOS_DELETE`, `action.MYCH_DELETE`, `action.NEWS_REMOVE`, `action.ONT_DELETE`, `action.QUIZ_DELETE`, `action.SET_CLEAR` |
 | `delete_sweep` | Svuota tutti gli avvisi | `action.NOTICE_CLEAR` |
-| `diamond` | Gemma (nell'atlante, oggi senza uso nelle tabelle) | — |
+| `diamond` | Gemma; un oggetto epico nel *Diary* di Personal (M19.13) | `diary.epic` |
 | `done_all` | Segna tutto come letto, consegnata | `action.BANKREQ_FULFILL`, `action.HANDBOOK_MARK_ALL`, `action.NEWS_MARK_ALL`, `action.NOTICE_MARK_ALL` |
 | `download` | Aggiornamento disponibile | `notice.update` |
-| `dragon` | Raid, ovunque (disegno nostro) | `buildctx.raid`, `groupkind.raid`, `legacy.boss`, `nav.raid`, `page.raid` |
+| `dragon` | Raid, ovunque (disegno nostro) | `buildctx.raid`, `diary.boss`, `groupkind.raid`, `legacy.boss`, `nav.raid`, `page.raid` |
 | `eco` | Rango della banca: germoglio (BANK-28) | — |
 | `edit` | Modifica | `action.BL_EDIT`, `action.BUILDS_EDIT`, `action.GOAL_EDIT`, `action.HANDBOOK_EDIT`, `action.LEGACY_EDIT`, `action.LOOT_CHANGE`, `action.MEN_EDIT`, `action.NEWS_EDIT`, `action.RALLY_CHANGE`, `action.SANTA_EDIT`, `action.TRI_NOTE_WRITE` |
 | `emoji_events` | Season, competitivo | `groupstyle.c`, `page.season` |
@@ -120,7 +121,7 @@ direttamente, o che è nell'atlante senza uso.
 | `handyman` | Ordini di creazione, posso aiutare | `action.BRD_HELP`, `action.ORD_MAKE`, `action.ORD_PLACE`, `home.craft`, `notice.orders`, `page.orders` |
 | `heart_broken` | Like tolto | — |
 | `help` | Aiuto, forse | `action.EVENTS_TENTATIVE` |
-| `history` | Storico, revisioni, riepilogo | `action.HANDBOOK_REVISIONS`, `notice.digest`, `page.motd` |
+| `history` | Storico, revisioni, riepilogo; il *Diary* dei personaggi (M19.13) | `action.HANDBOOK_REVISIONS`, `notice.digest`, `page.diary`, `page.motd` |
 | `home` | Home | `nav.home` |
 | `hourglass_top` | Prove (trial), in attesa | `card.trial`, `notice.trials`, `page.officers:trials` |
 | `how_to_vote` | Vota | `action.POLL_VOTE` |
@@ -138,7 +139,7 @@ direttamente, o che è nell'atlante senza uso.
 | `manage_search` | Scansiona i prezzi | `action.SHOP_SCAN` |
 | `medical_services` | Ruolo guaritore (sempre pieno) | `role.healer` |
 | `menu_book` | Manuale, catalogo, pagine da leggere | `action.CAT_BUTTON`, `action.RAID_LOOT_PAGE`, `card.onotes`, `groupkind.quest`, `home.recipes`, `notice.handbook`, `page.handbook` |
-| `military_tech` | Reputazioni dei Progressi; badge | `progress.reps` |
+| `military_tech` | Reputazioni dei Progressi e Osannato nel *Diary*; badge | `diary.exalted`, `progress.reps` |
 | `money_bag` | Rango della banca: sacco di monete (BANK-28) | — |
 | `notifications` | Avvisi | `action.SET_TOAST_SAMPLE`, `notice.other`, `page.actions:notices` |
 | `notifications_off` | Silenzia gli avvisi | — |
@@ -183,7 +184,7 @@ direttamente, o che è nell'atlante senza uso.
 | `switch_account` | Filtro: per account | `action.FILTER_GROUPED` |
 | `swords` | Ruolo danni (sempre pieno); PvP | `buildctx.pvp`, `groupkind.pvp`, `role.damage` |
 | `timeline` | Registro roster (Timeline) | `card.timeline`, `page.officers:timeline` |
-| `trending_up` | Livellamento, progressi | `page.levelling`, `page.progress` |
+| `trending_up` | Livellamento, progressi; un livello raggiunto nel *Diary* | `diary.levelup`, `page.levelling`, `page.progress` |
 | `tune` | Opzioni, regolazioni | `action.INA_TIERS`, `action.LVL_OPTIONS`, `page.settings:settings` |
 | `upload` | Carica (nell'atlante, oggi senza uso) | — |
 | `upload_file` | Importa | `action.BK_IMPORT`, `action.RH_BOX_IMPORT`, `action.RH_IMPORT_BUTTON`, `action.SET_BACKUP_IMPORT` |

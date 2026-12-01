@@ -967,6 +967,13 @@ function Compat.InInstance()
 	return values[1] and true or false, str(values[2])
 end
 
+-- GetInstanceInfo (system Instance): { name, kind, difficulty } of the instance the player is in, nil outside (M19.13).
+function Compat.InstanceInfo()
+	local v = all("GetInstanceInfo")
+	if not v or not str(v[1]) then return nil end
+	return { name = v[1], kind = str(v[2]), difficulty = str(v[4]) }
+end
+
 ---------------------------------------------------------------------------------------------------------------------
 -- Trade skills (SPEC-06): the guild recipe directory [verify S3] and the own recipes [verify S4]
 ---------------------------------------------------------------------------------------------------------------------
@@ -1762,6 +1769,15 @@ function Item.EquipLoc(itemID)
 	if not v then v = all("GetItemInfoInstant", itemID) end
 	local loc = v and str(v[4])
 	return loc
+end
+
+-- The quality of an item (Enum.ItemQuality: 4 epic), nil while the client has not loaded it (M19.13, the diary).
+function Item.Quality(itemID)
+	if not num(itemID) then return nil end
+	local q = num((first("C_Item.GetItemQualityByID", itemID)))
+	if q then return q end
+	local info = Item.Info(itemID)
+	return info and info.quality or nil
 end
 
 -- Asks the client to load an item; GET_ITEM_INFO_RECEIVED comes when it has.

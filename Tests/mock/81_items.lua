@@ -8,6 +8,7 @@
 --   Mock.items.info = { [itemID] = { name = "Linen Cloth", quality = 1, icon = 132889 } }
 --   Mock.items.cached = { [itemID] = true }   -- ids whose names are already loaded
 --   Mock.items.requests                       -- the ids asked for with RequestLoadItemDataByID, in order
+--   C_Item.GetItemQualityByID(id)              -- the quality of a loaded item, else nil (M19.13)
 --   Mock.items.info[id].equipLoc               -- "INVTYPE_HEAD"...: C_Item.GetItemInfoInstant's itemEquipLoc (M18.10)
 --   ChatEdit_InsertLink(link)                  -- the game's: no chat box open, so it inserts nothing (false); the
 --                                                 links it was given are in Mock.items.inserted
@@ -48,6 +49,13 @@ items.inserted = {}
 function ChatEdit_InsertLink(link)
 	items.inserted[#items.inserted + 1] = link
 	return false
+end
+
+-- The quality of an item, only once the client has loaded it (as GetItemInfo): the diary of M19.13 asks for the rest.
+function C_Item.GetItemQualityByID(id)
+	local info = items.info[id]
+	if not info or not items.cached[id] then return nil end
+	return info.quality or 1
 end
 
 function C_Item.GetItemIconByID(id)

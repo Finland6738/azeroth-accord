@@ -128,3 +128,8 @@ function UnitClass(unit)
 end
 
 function IsInInstance() return W.inInstance == true, W.inInstance and (W.instanceType or "party") or "none" end
+-- name, instanceType, difficultyID, difficultyName (M19.13): Mock.world.instanceName, .difficultyName
+function GetInstanceInfo()
+	if not W.inInstance then return "Elwynn Forest", "none", 0, "" end
+	return W.instanceName or "Instance", W.instanceType or "party", 1, W.difficultyName or "Normal"
+end
