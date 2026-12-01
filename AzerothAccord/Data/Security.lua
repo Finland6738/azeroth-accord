@@ -27,7 +27,9 @@
 --   officer.secOpen  = { at = time of the last complete read, s = { [GUID] = { b = start, c = 1 when cut, z = class, k = index } } }
 -- A weekly row is a string of base-36 numbers in the order of Security.FIELDS (SPEC-26 §4.2), a lifetime row in the order
 -- of Security.LIFE (§4.4). The week in progress and the 7 before stay as weekly rows (LIVE); an older week folds into the
--- lifetime totals and is deleted. M21.4 turns these tables into the records of the set `secwatch` and shares them.
+-- lifetime totals and is deleted. M21.4 (Data/SecurityScore.lua) writes these weeks as the records of the set `secwatch`
+-- and shares them; with it the fold goes, merged with the other observers' copies, into the shared lifetime records
+-- (`life:<n>`), and `life` and `upto` here are only the fallback without the shared sets.
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local Security = {}
@@ -340,8 +342,8 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Fold (SPEC-26 §4.4)
 ---------------------------------------------------------------------------------------------------------------------
--- Adds one weekly row to a lifetime row.
-function Security.FoldRow(life, r, code)
+-- Adds one weekly row (of character `guid`) to a lifetime row.
+function Security.FoldRow(life, r, code, guid)
 	life.n = life.n + 1
 	if life.fw == 0 or code < life.fw then life.fw = code end
 	if code > life.lw then life.lw = code end
@@ -350,7 +352,7 @@ function Security.FoldRow(life, r, code)
 	life.sh, life.lg = life.sh + r.h1 + r.h2, life.lg + r.h4 + r.h5
 	for _, f in ipairs({ "m", "zc", "zn", "zw", "zi", "g", "ro", "ri" }) do life[f] = life[f] + r[f] end
 	life.lv = max(life.lv, r.l0, r.l1)
-	local score = Security.WeekScore and Security.WeekScore(r, code)   -- M21.4 (SecurityScore) gives it
+	local score = Security.WeekScore and Security.WeekScore(r, code, guid)   -- M21.4 (SecurityScore) gives it
 	if type(score) == "number" then
 		life.L = floor((Security.DECAY[1] * life.L / 10 + Security.DECAY[2] * score) * 10 + 0.5)
 	end
@@ -363,6 +365,10 @@ function Security:Roll(t)
 	local sec = self:Data()
 	if not sec then return 0 end
 	flush(sec)
+	-- M21.4: the old weeks fold, merged with the other observers' copies, into the shared lifetime records (SEC-20)
+	local SS = ns.SecurityScore
+	local shared = SS ~= nil and SS:Shares()
+	if shared then state.stats.folded = state.stats.folded + SS:Fold(t) end
 	local current = Security.WeekIndex(t)
 	local old = {}
 	for code in pairs(sec.w) do
@@ -371,9 +377,9 @@ function Security:Roll(t)
 	if #old == 0 then return 0 end
 	sort(old)
 	for _, code in ipairs(old) do
-		if not (sec.upto and code <= sec.upto) then
+		if not shared and not (sec.upto and code <= sec.upto) then
 			for guid, s in pairs(sec.w[code].r or {}) do
-				local life = Security.FoldRow(Security.Decode(sec.life[guid], Security.LIFE), Security.Decode(s, Security.FIELDS), code)
+				local life = Security.FoldRow(Security.Decode(sec.life[guid], Security.LIFE), Security.Decode(s, Security.FIELDS), code, guid)
 				local X = cross()
 				if X then X:Fold(guid, code, life) end   -- the group minutes of the week, once (SPEC-26 §3.8)
 				sec.life[guid] = Security.Encode(life, Security.LIFE)
@@ -512,6 +518,8 @@ function Security:Observe(rows, t, complete)
 	if X then X:OnOnline(onlineSet) end   -- two characters online together are not one game account
 	open.at = t
 	flush(sec)
+	local SS = ns.SecurityScore
+	if SS then SS:AfterRead(t) end   -- the week in progress goes to the set `secwatch` (at most once an hour, M21.4)
 	return "read", online
 end
 
@@ -679,7 +687,24 @@ local function entrySize(key, value)
 	return E(key) + E(value) + 4
 end
 
--- The bytes of everything kept of one character in this copy: its live weekly rows and its lifetime row.
+-- The lifetime row of `guid` (decoded, zeros when none): the shared record of M21.4 when the sets are on, else this copy.
+function Security:Life(guid)
+	local SS = ns.SecurityScore
+	if SS and SS:Shares() then return (SS:LifeRow(guid)) end
+	local sec = self:Peek()
+	return Security.Decode(sec and type(sec.life) == "table" and sec.life[guid], Security.LIFE)
+end
+
+-- The last week folded into the lifetime row of `guid`, or nil.
+function Security:Upto(guid)
+	local SS = ns.SecurityScore
+	if SS and SS:Shares() then return SS:Upto(guid) end
+	local sec = self:Peek()
+	return sec and sec.upto or nil
+end
+
+-- The bytes of everything kept of one character in this copy: its live weekly rows, its lifetime row, its alternation
+-- candidates and its label (SEC-16).
 function Security:CharBytes(guid)
 	local sec = self:Peek()
 	if not sec then return 0 end
@@ -688,8 +713,11 @@ function Security:CharBytes(guid)
 		local s = type(w.r) == "table" and w.r[guid]
 		if s then total = total + entrySize(guid, s) end
 	end
-	local life = sec.life and sec.life[guid]
+	local SS = ns.SecurityScore
+	local life
+	if SS and SS:Shares() then life = select(3, SS:LifeRow(guid)) else life = sec.life and sec.life[guid] end
 	if life then total = total + entrySize(guid, life) end
+	if SS then total = total + SS:LabelBytes(guid) end
 	local X = cross()
 	if X then total = total + X:Bytes(guid) end   -- the alternation candidates (SPEC-26 §3.8)
 	return total
@@ -723,6 +751,8 @@ function Security:DebugLines()
 	}
 	local X = cross()
 	if X then for _, line in ipairs(X:DebugLines()) do lines[#lines + 1] = line end end
+	local SS = ns.SecurityScore
+	if SS then for _, line in ipairs(SS:DebugLines()) do lines[#lines + 1] = line end end
 	return lines
 end
 

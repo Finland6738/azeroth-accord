@@ -97,6 +97,10 @@
 -- own (`summary = "gprofile"`). It is synced inside the guild like every set; what leaves the guild is only its public
 -- copy (GuildProfile.Public), from M20.4. Data/GuildProfile.lua.
 --
+-- The guild security (`secwatch`, `seclabel`, SPEC-26 §6, ADR 0037): officer tools (OFF-01..OFF-09) with a summary of their
+-- own (`summary = "sc"`, the field `sc` of OHELLO, never `m`: SEC-21). The weekly observations keep at most 3 observers per
+-- week (`admit`, SEC-24); the lifetime totals take `rev` = the last week folded (`revision`, SEC-20). Data/SecurityScore.lua.
+--
 -- Retention (SPEC-01 §4, SPEC-03): co-play 90 days, bank snapshots 90 days, bank logs 365 days, closed bank requests and deletions 60 days.
 -- The observed roster timeline has no age limit (SPEC-12 TL-07, the owner's answer to SPEC-10 Q14): only its size limits.
 -- A closed craft order and the crafter's part of it go 30 days after it closed (SPEC-17 §3.4).
@@ -670,6 +674,34 @@ Store.SETS = {
 		quietWait = true,                          -- a record that arrives before the roster is read waits (QREC-03)
 		rate = function(rec) return ns.QuestLog ~= nil and ns.QuestLog.Within(rec) end,                -- QREC-05
 	},
+	secwatch = {   -- the guild security (Data/SecurityScore.lua, M21.4, SPEC-26 §6): "w:<observer GUID>:<YYYYWW>:<p>" one part of
+	               -- a week seen by one observer { o, wk, p, cov, r = { [GUID] = row }, a = { [GUID] = candidates } },
+	               -- "life:<n>" the lifetime totals of the characters of group n { n, upto, r = { [GUID] = row } }
+		feature = "security",                      -- Core/Features.lua: with the switch off, neither written, accepted nor sent
+		maxBytes = 8192,
+		officerTool = true,                        -- OFF-01..OFF-09: officers only, on OFFICER once the channel is proven
+		summary = "sc",                            -- the summary `sc` of OHELLO, never `m` nor a summary of the members (SEC-21)
+		restricted = function() return true end,
+		authority = function() return true end,
+		authorAny = true,                          -- an observation stays valid after its observer was demoted
+		owner = function(rec) return ns.SecurityScore ~= nil and ns.SecurityScore.ValidWatch(rec) end,
+		group = function(rec) return ns.SecurityScore.WatchGroup(rec) end,   -- "secwatch:<YYYYWW>" | "seclife:<n>" (§6.2)
+		revision = function(rec) return ns.SecurityScore and ns.SecurityScore.Revision(rec) end,   -- SEC-20: rev = upto
+		admit = function(rec, records) return ns.SecurityScore == nil or ns.SecurityScore.Admit(rec, records) end,   -- SEC-24
+		expires = function(rec, t) return ns.SecurityScore ~= nil and ns.SecurityScore.WatchExpired(rec, t) end,
+	},
+	seclabel = {   -- the labels of the guild security (Data/SecurityScore.lua, M21.4, SPEC-26 §7): id = character GUID, { l, r }
+		feature = "security",
+		maxBytes = 512,
+		officerTool = true,
+		summary = "sc",
+		restricted = function() return true end,
+		authority = function() return true end,
+		authorAny = true,                          -- a label stays valid after its officer was demoted
+		owner = function(rec) return ns.SecurityScore ~= nil and ns.SecurityScore.ValidLabel(rec) end,
+		group = function(rec) return ns.SecurityScore.LabelGroup(rec) end,   -- "seclabel:<n>", n = Hash.Fast(GUID) % 8
+		expires = function(rec, t) return ns.SecurityScore ~= nil and ns.SecurityScore.LabelExpired(rec, t) end,
+	},
 	ocfg = {       -- the officers' choices (Data/Inactivity.lua, M8.3): id = "tiers", { tiers = { n1, n2, n3, n4 } }
 		maxBytes = 256,
 		officerTool = true,
@@ -680,7 +712,7 @@ Store.SETS = {
 		group = function() return "ocfg" end,
 	},
 }
-Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "addonpins", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community", "legacy", "bingo", "quiz", "santa", "builds", "quests", "buildkit", "gprofile" }
+Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "addonpins", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community", "legacy", "bingo", "quiz", "santa", "builds", "quests", "buildkit", "gprofile", "secwatch", "seclabel" }
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Storage
@@ -752,6 +784,11 @@ function Store:Put(set, id, fields)
 	local rec = copy(fields or {})
 	rec.id, rec.author, rec.time = id, author, now()
 	rec.rev = (old and old.rev or 0) + 1
+	-- a set whose revision says what the record holds (the lifetime totals of M21: `rev` = the last week folded, SEC-20)
+	if def.revision then
+		local r = def.revision(rec, old)
+		if type(r) == "number" and r >= 1 and r <= Store.MAX_REV and r == floor(r) then rec.rev = r end
+	end
 	-- a set whose records must not say when they were written (the ballots: the time of their poll, SPEC-18 §5.3)
 	if def.stamp then rec.time = def.stamp(rec, self) or rec.time end
 	if ns.Config and ns.Config.EstimateSize(rec) > def.maxBytes then return nil, "size" end
@@ -892,6 +929,12 @@ function Store:Accept(set, rec, ctx)
 	end
 	if def.expires and def.expires(rec, now()) then return reject("expired", set) end
 	if def.rate and not def.rate(rec) then return reject("rate", set) end
+	-- a set that keeps only some copies (the weeks of M21: the 3 observers with the most coverage, SEC-24): a copy that
+	-- does not make it is not newer for this client, never an error of its sender
+	if def.admit and not def.admit(rec, records) then
+		stats.unchanged = stats.unchanged + 1
+		return false, "older"
+	end
 	if def.replaced and held then def.replaced(held, rec, "remote") end
 	records[rec.id] = copy(rec)
 	stats.accepted = stats.accepted + 1

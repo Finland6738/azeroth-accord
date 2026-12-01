@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (M21.4: guild security, score and officer sync)
+
+- **M21.4: the score of the guild security and its sharing among officers** ([SPEC-26](docs/specs/SPEC-26-guild-security.md) §5–§7), in the new `Data/SecurityScore.lua`, still behind the switch `security`, **off** until M21.6: nothing of it runs in the game yet, and the page comes with M21.5.
+  - **Score 0–100** over the last 4 weeks with three lights and a word, never *spy*: *Usual activity* (green, 0–39), *Worth a look* (yellow, 40–64), *Unusual activity* (red, 65–100), and a grey *Not enough data* without a number when too little was observed. The **facts** of the tooltip (logins, average session, levels per online hour, zones, group time, guild chat count, raid time, the probable alt partner, the account link, the coverage) end with *A hint, not proof: check before acting.*
+  - The proposed weights were checked against five mock profiles and kept: a spy alt is red (74), a casual player (31) and a raider (0) are green, a bank alt of a member with Accord is green (30), an undeclared alt is yellow (60) and shows its partner.
+  - **Labels** *Suspected*, *Verified*, *Legitimate* and *Malicious*, set by an officer only, each with who and when. *Verified* and *Legitimate* take the character out of the signal (*Cleared*); *Malicious* keeps the light red and needs a reason (at most 120 bytes).
+  - **Officer sync**: the sets `secwatch` (the weekly observations and the lifetime totals) and `seclabel` travel only among officers on the officer channel once it is proven, with their own summary `sc`; otherwise they stay on the officer's computer. When several officers observed the same week, the copy with the most observed minutes wins for each character, never a sum. A member's client receives and keeps nothing; a demoted officer's client deletes everything.
+  - Measured in the network simulator: five officers sharing a week of 150 characters send 56 B/min each for this, under the 100 B/min budget. New open question [SPEC-10](docs/specs/SPEC-10-risks-open-questions.md) Q220, applied as proposed.
+
 ### Added (M21.3: guild security, cross signals)
 
 - **M21.3: the cross signals of the guild security** ([SPEC-26](docs/specs/SPEC-26-guild-security.md) §3.8), in the new `Data/SecurityCross.lua`, still behind the switch `security`, **off** until M21.6: nothing of it runs in the game yet. Only an officer's client counts and saves; a member's client keeps nothing.

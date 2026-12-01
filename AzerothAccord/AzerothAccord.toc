@@ -84,6 +84,7 @@ Data\OfficerOps.lua
 Data\SecurityZones.lua
 Data\Security.lua
 Data\SecurityCross.lua
+Data\SecurityScore.lua
 Data\Trials.lua
 Data\Onboarding.lua
 Data\Mentors.lua

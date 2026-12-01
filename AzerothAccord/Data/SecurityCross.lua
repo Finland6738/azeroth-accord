@@ -80,6 +80,7 @@ function Cross.Ymd(d) return tonumber(date("!%Y%m%d", d * DAY)) end
 local PREFIX = "Player-"
 local function keyOf(guid) return guid:sub(1, #PREFIX) == PREFIX and guid:sub(#PREFIX + 1) or ("=" .. guid) end
 local function guidOf(key) return key:sub(1, 1) == "=" and key:sub(2) or (PREFIX .. key) end
+Cross.GuidOf = guidOf
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Account (SPEC-26 §3.8, ADR 0006)
@@ -327,11 +328,15 @@ end
 -- The candidates of `guid` in the score window that holds `t`: a list of { guid, count, days, together, sameAccount,
 -- total }, the most alternations first.
 function Cross:Candidates(guid, t)
-	t = t or compat().ServerTime()
-	local first = Cross.WindowStart(t)
 	local S = sec()
 	local data = S and S:Peek()
-	local list = state.alt[guid] or Cross.DecodeAlt(data and type(data.alt) == "table" and data.alt[guid])
+	return self:CandidatesOf(guid, state.alt[guid] or Cross.DecodeAlt(data and type(data.alt) == "table" and data.alt[guid]), t)
+end
+
+-- The same for a decoded list of candidates (Cross.DecodeAlt), mine or of another observer's copy (M21.4).
+function Cross:CandidatesOf(guid, list, t)
+	t = t or compat().ServerTime()
+	local first = Cross.WindowStart(t)
 	local out = {}
 	for _, c in ipairs(list) do
 		local count, seen, days = 0, {}, 0

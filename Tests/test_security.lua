@@ -371,9 +371,10 @@ describe("Q206: the week, the fold and the byte budget", function()
 		local weeks = 0
 		for _ in pairs(sec.w) do weeks = weeks + 1 end
 		truthy(weeks <= 8, "at most 8 live weeks, held " .. weeks)
-		eq(sec.upto, Sec().WeekOf(MONDAY + 43 * 7 * DAY), "weeks 0..43 folded")
-		local life = Sec().Decode(sec.life[SPY], Sec().LIFE)
-		eq(life.n, 44); eq(life.fw, WEEK); eq(life.lw, sec.upto)
+		-- M21.4: the fold goes into the shared lifetime records (`secwatch` "life:<n>", SEC-20)
+		eq(Sec():Upto(SPY), Sec().WeekOf(MONDAY + 43 * 7 * DAY), "weeks 0..43 folded")
+		local life = Sec():Life(SPY)
+		eq(life.n, 44); eq(life.fw, WEEK); eq(life.lw, Sec():Upto(SPY))
 		eq(life.s, 44 * 2 * 5, "every complete session"); eq(life.c, 0); eq(life.sh, 44 * 2 * 2); eq(life.lg, 44 * 2 * 2)
 		eq(life.g, 44 * 2 * 5); eq(life.lv, 44)
 		truthy(worst <= Sec().BUDGET, "bytes per character: " .. worst)

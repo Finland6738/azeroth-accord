@@ -263,10 +263,10 @@ describe("SPEC-26 §3.8: group time and the account", function()
 		read({})
 		local sec = Sec():Peek()
 		isNil(sec.w[WEEK], "the week is folded")
-		eq(Sec().Decode(sec.life[CAT], Sec().LIFE).gm, 90)
+		eq(Sec():Life(CAT).gm, 90)   -- M21.4: the shared lifetime record
 		Mock.StepClock(60) read({})
 		Sec():Roll(GetServerTime())
-		eq(Sec().Decode(sec.life[CAT], Sec().LIFE).gm, 90, "folded once")
+		eq(Sec():Life(CAT).gm, 90, "folded once")
 	end)
 
 	it("tells a note link from a proved one", function()

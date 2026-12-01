@@ -371,3 +371,99 @@ describe("the officer tools in the traffic budget (SPEC-12 §1.5, M8.2)", functi
 		truthy(written <= 60, "the first writer wins: " .. written .. " events written for 30 changes")
 	end)
 end)
+
+describe("the guild security in the traffic budget (SPEC-26 §10, M21.4)", function()
+	it("five officers who share a week of 150 characters stay under 100 B/min each, on OFFICER only; a member gets nothing", function()
+		-- Every officer observes the same 150 active characters for six hours and writes its week as it grows; the week in
+		-- progress goes out at most once an hour (every observer's copy of it is kept: SEC-24 trims a closed week, Q220), and
+		-- officer 1 sets five labels. Nothing of M21 may leave on GUILD or reach the member (client 6), whose switch is on too.
+		local sim = Sim.new{ clients = 6, officers = { 1, 2, 3, 4, 5 }, latency = { 0.05, 0.5 }, seed = 25 }
+		sim:setStep(1)
+		local leaked, m21 = 0, {}
+		for i = 1, 6 do
+			m21[i] = 0
+			local c = sim:client(i)
+			local tr = c:addon().Transport
+			local original = tr.wire
+			tr.wire = function(prio, txt, dist, target, done)
+				local m = c:addon().Codec:Decode(txt)
+				if m and m.t == "REC" and (m.s == "secwatch" or m.s == "seclabel") then
+					m21[i] = m21[i] + #txt
+					if dist == "GUILD" or (dist == "WHISPER" and tostring(target):find(Sim.nameOf(6), 1, true)) then leaked = leaked + 1 end
+				elseif m and m.t == "OHELLO" and m.sc then
+					m21[i] = m21[i] + #m.sc   -- the summary `sc` (before the codec's compression: an upper bound)
+				end
+				return original(prio, txt, dist, target, done)
+			end
+			c:addon().Features.security = true
+			c:addon().Security.AUTO = false
+		end
+		sim:advance(120)
+		for i = 1, 5 do truthy(sim:client(i):addon().Security:Start(), "officer " .. i .. " observes") end
+		falsy(sim:client(6):addon().Security:Start(), "the member does not")
+		sim:resetStats()
+		for i = 1, 6 do m21[i] = 0 end
+		local CHARS, code = 150, nil
+		local function observe(i, hours)
+			local a = sim:client(i):addon()
+			local Sec = a.Security
+			local data = Sec:Data()
+			local t = sim:client(i).E.GetServerTime()
+			code = Sec.WeekOf(t)
+			local w = data.w[code]
+			if not w then w = { cov = 0, r = {} } data.w[code] = w end
+			w.cov = math.floor(60 * hours) + i   -- every officer online the whole time; the later ones a minute more
+			for k = 1, CHARS do
+				local h = math.floor(hours * (1 + k % 3))
+				w.r[Sim.guidOf(200 + k)] = Sec.Encode({ c = k % 2, h2 = k % 4 == 0 and h or 0, h3 = h, h4 = math.floor(h / 2),
+					m = 20 * h + k % 11, zc = 5 * h, zw = 15 * h + k % 11, g = (k % 5) * h, l0 = 20 + k % 40, l1 = 20 + k % 40 + h % 2,
+					zt = k % 13, zq = 5 * h }, Sec.FIELDS)
+			end
+			a.SecurityScore:AfterRead(t)
+		end
+		local minutes = 6 * 60
+		for minute = 1, minutes do
+			sim:advance(60)
+			if minute % 10 == 0 then for i = 1, 5 do observe(i, minute / 60) end end
+			if minute == 120 then
+				local SS = sim:client(1):addon().SecurityScore
+				for k = 1, 5 do truthy(SS:SetLabel(Sim.guidOf(200 + k), k == 5 and "malicious" or "suspected", k == 5 and "Mock reason" or nil)) end
+			end
+		end
+		sim:advance(900)
+		local st = sim:stats()
+		local worst, total, own = 0, 0, 0
+		for i = 1, 5 do
+			worst = math.max(worst, st.perClient[i].bytesPerMinute)
+			total = total + m21[i]
+		end
+		local elapsed = (minutes * 60 + 900) / 60
+		local perOfficer = total / 5 / elapsed
+		local held = {}
+		for i = 1, 6 do
+			local S = sim:client(i):addon().Store
+			local observers = {}
+			for _, rec in pairs(S:Records("secwatch")) do
+				if rec.wk == code then observers[#observers + 1] = rec.author end
+			end
+			table.sort(observers)
+			held[i] = ("%d/%d"):format(#observers, S:Count("seclabel"))
+		end
+		T.log(("guild security: %.0f B/min per officer on average for M21, busiest client %.0f B/min in all; held (weeks/labels) %s"):format(
+			perOfficer, worst, table.concat(held, " ")))
+		eq(leaked, 0, "no REC of M21 on GUILD or to the member")
+		eq(sim:client(6):addon().Store:Count("secwatch"), 0, "the member holds no observation")
+		eq(sim:client(6):addon().Store:Count("seclabel"), 0, "nor a label")
+		truthy(perOfficer < 100, "the average per officer stays under 100 B/min: " .. perOfficer)
+		truthy(worst < 2048, "the busiest client under the 2 KB/min of SPEC-02 §4: " .. worst)
+		for i = 1, 5 do
+			local S = sim:client(i):addon().Store
+			local observers = {}
+			for _, rec in pairs(S:Records("secwatch")) do if rec.wk == code then observers[rec.author] = true end end
+			for j = 1, 5 do truthy(observers[Sim.guidOf(j)], "officer " .. i .. " holds the week of officer " .. j) end
+			eq(held[i], held[1], "officer " .. i .. " holds what officer 1 holds")
+			eq(S:Count("seclabel"), 5, "officer " .. i .. " has the five labels")
+			eq(sim:client(i):addon().SecurityScore:Label(Sim.guidOf(205)).label, "malicious")
+		end
+	end)
+end)

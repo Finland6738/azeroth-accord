@@ -25,7 +25,7 @@ Officer.VISIBLE_TO = { timeline = "officers", inactivity = "officers", absences 
 	trials = "officers" }   -- trials (M12.3): the owner's answer to SPEC-10 Q35
 
 -- The data sets of the officer tools, in the order they were added (a step of M8 appends its own).
-Officer.SETS = { "timeline", "absence", "onotes", "ocfg", "trials" }
+Officer.SETS = { "timeline", "absence", "onotes", "ocfg", "trials", "secwatch", "seclabel" }   -- M21.4: Q209
 
 -- set -> function(rec, id) -> true for a record that survives the purge (M8.3: the account's own `:self` absence).
 Officer.KEEP = {}
