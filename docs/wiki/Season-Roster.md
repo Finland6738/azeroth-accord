@@ -1,7 +1,5 @@
 # Season roster
 
-*Italiano: [[Roster della season|Season-Roster-it]]*
-
 > **From `v0.10.0`**: no earlier version has it. Nothing on this page has been checked in the real game. What follows describes how it should work.
 
 The season roster is **not a sign-up and not an attendance register**. It says what each raider plays for the whole season, because loot follows the declared spec:

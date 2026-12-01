@@ -1,7 +1,5 @@
 # MOTD History
 
-*Italiano: [[Storico del MOTD|MOTD-History-it]]*
-
 > **New in `v0.14.0`**. Nothing of it has been checked in the real game.
 
 The **MOTD history** page keeps the past messages of the day of your guild, so you can read the ones you missed. Open it with the **Home** icon of the Accord panel and the **MOTD history** tab, or with `/accord motd`. Accord only reads the guild message: it never changes it.

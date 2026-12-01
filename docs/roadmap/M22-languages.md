@@ -24,7 +24,7 @@ So a new language is one more file with no code change. The work is in four othe
 
 1. **English is the default.** Any key missing in a language shows the English text, as today.
 2. **After M21.** Until M22, new strings are written in English and Italian only, as today. From M22 on, every step writes its keys in all nine languages.
-3. **Only the addon.** The wiki and both READMEs stay in English and Italian ([ADR 0015](../adr/0015-interface-and-documentation-languages.md) rule 2). The wiki gets one bilingual page saying which languages the addon has and how to report a wrong translation.
+3. **Only the addon.** Both READMEs stay in English and Italian, and the wiki stays in English only ([ADR 0015](../adr/0015-interface-and-documentation-languages.md) rule 2, amended 2026-12-01). The wiki gets one page saying which languages the addon has and how to report a wrong translation.
 4. **The game's language, plus a choice.** By default Accord uses the client's language. *Settings → Language* offers *Automatic (the game's)* and the nine languages. A language whose letters the client's fonts cannot draw is not offered: Russian, Korean and Chinese are the ones at risk [verify on Forever].
 5. **One variant per language:**
    - **Chinese** is Simplified (`zhCN`), also used by a `zhTW` client;
@@ -49,7 +49,7 @@ So a new language is one more file with no code change. The work is in four othe
     - **Longer texts.** German and Russian run about 30% longer than English. Accord's boxes must wrap or shorten with a tooltip, never overflow.
     - **How translations are made:**
       - a first translation of every key;
-      - a glossary per language that uses the client's own terms (the names of the game's interface, as the Italian wiki does);
+      - a glossary per language that uses the client's own terms (the names of the game's interface, as `Locale/itIT.lua` does);
       - a way for native speakers to report a wrong translation (an issue template).
   - new SPEC-10 questions for what is still open, each with a proposed answer.
 - Done when:
@@ -113,7 +113,7 @@ So a new language is one more file with no code change. The work is in four othe
 - Branch: `step/m22-7-release`
 - Scope:
   - `docs/checklists/M22.md`. It is checked with a client in each language where possible, and otherwise on an English client through *Settings → Language*;
-  - the wiki page *Languages* (EN + IT): the nine languages, the setting, and how to report a wrong translation;
+  - the wiki page *Languages* (English only): the nine languages, the setting, and how to report a wrong translation;
   - the issue template for translations;
   - both READMEs list the nine languages;
   - `CLAUDE.md`: from now on every step writes its keys in all nine tables;

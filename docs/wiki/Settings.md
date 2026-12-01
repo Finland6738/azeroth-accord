@@ -1,7 +1,5 @@
 # Settings
 
-*Italiano: [[Impostazioni|Settings-it]]*
-
 Open it with `/accord settings`, or from the **Settings** icon at the bottom of the rail of the panel (its pages: **General**, **What I share**, **Info**). The same page is also in the game's own settings window, under *Options → AddOns → Azeroth Accord*. A change made in one place shows in the other at once, and every change is saved as you make it.
 
 The cards fill the width of the window: **three columns** in a wide window, two in a narrower one, one inside the guild window and in the game's settings window (*Info* has at most two). The page scrolls with the mouse wheel.

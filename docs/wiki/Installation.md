@@ -1,7 +1,5 @@
 # Installation
 
-*Italiano: [[Installazione|Installation-it]]*
-
 > **Test version.** The first release is `v0.8.0`. It has been tested offline only: the in-game checks are not done yet, so expect problems and [report them](Reporting-Bugs-and-Feedback).
 
 1. Download the zip of the latest release from the repository's *Releases* page.

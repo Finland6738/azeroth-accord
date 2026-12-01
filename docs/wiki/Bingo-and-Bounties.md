@@ -1,7 +1,5 @@
 # Bingo and bounties
 
-*Italiano: [[Bingo e taglie|Bingo-and-Bounties-it]]*
-
 > **New in `v0.15.0`**. Nothing of it has been checked in the real game.
 
 A weekly card of goals that ticks itself while you play, and tasks set by the officers. **Rewards are recognition only**: nothing is staked, and Accord never moves gold or items.

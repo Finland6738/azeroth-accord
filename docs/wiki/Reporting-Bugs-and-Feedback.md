@@ -1,7 +1,5 @@
 # Reporting bugs and feedback
 
-*Italiano: [[Segnalare bug e dare feedback|Reporting-Bugs-and-Feedback-it]]*
-
 Open an issue in the repository with the *Bug report* form, or share ideas and questions in the Feedback discussions. Test results from the real game have their own form, *In-game test report*.
 
 In game, the **bug icon** (*Send feedback*, [[Interface tour|Interface-Tour]]) shows the two addresses to copy: [GitHub Issues](https://github.com/Finland6738/azeroth-accord/issues), the main and faster way, or the [comments on CurseForge](https://www.curseforge.com/wow/addons/azeroth-accord/comments).

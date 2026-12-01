@@ -1,7 +1,5 @@
 # Azeroth Accord
 
-*Italiano: [[Italiano|Home-it]]*
-
 ![Azeroth Accord logo](../../assets/logo-source.webp)
 
 **A richer guild window for World of Warcraft: Forever.** Azeroth Accord adds an **Accord** tab to the game's guild window: an extended roster with professions and recipes, the characters of each account, contacts, likes, a social index and the guild bank with requests.

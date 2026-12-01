@@ -1,7 +1,5 @@
 # Groups
 
-*Italiano: [[Gruppi|Groups-it]]*
-
 > **New in `v0.18.0`**: the group finder is now as simple as the game's own *Looking For Group*. Nothing on this page has been checked in the real game; in particular the invitation sent by the addon, also inside an instance.
 
 The **Groups** tab is a group finder **for your guild only**: a leader lists a group, guild members ask to join with a role, the leader accepts and invites them. Open it with the **Groups** icon of the rail (the finder's eye) or with `/accord groups`. Nobody outside the guild sees a group, and only members who use the addon take part.

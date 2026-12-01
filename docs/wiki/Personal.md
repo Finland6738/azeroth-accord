@@ -1,7 +1,5 @@
 # Personal
 
-*Italiano: [[Personale|Personal-it]]*
-
 > **New in `v0.19.0`**. Nothing on it has been checked in the real game.
 
 **Personal** shows all the characters of your WoW account in one place: on every realm, Alliance and Horde, in the guild or not. It tells you what each one owns, knows and still has to do, without logging in on each of them again. Open it with the **Personal** icon of the rail (a person, after Builds). It has four pages: **My characters**, **Search**, **Timers** and **Progress**.

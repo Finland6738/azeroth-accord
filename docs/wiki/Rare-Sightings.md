@@ -1,7 +1,5 @@
 # Rare Sightings
 
-*Italiano: [[Avvistamenti dei rari|Rare-Sightings-it]]*
-
 > **New in `v0.15.0`**. Nothing of it has been checked in the real game.
 
 When you see a rare creature, Accord can tell the guildmates who want to know. It is **opt-in**: off, you send and receive nothing.

@@ -1,7 +1,5 @@
 # Guild legacy
 
-*Italiano: [[Storia della gilda|Guild-Legacy-it]]*
-
 > **New in `v0.15.0`**. Nothing of it has been checked in the real game.
 
 A timeline of the guild's firsts and achievements: some are recorded by themselves, the officers write the others.

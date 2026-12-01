@@ -1,4 +1,4 @@
-**[[Home|Home]]** · **[[Italiano|Home-it]]**
+**[[Home|Home]]**
 
 **Getting started**
 - [[Installation|Installation]]
@@ -38,38 +38,3 @@
 - [[About and credits|About]]
 - [[Reporting Bugs and Feedback|Reporting-Bugs-and-Feedback]]
 
----
-
-**Italiano**
-- [[Installazione|Installation-it]]
-- [[Giro dell'interfaccia|Interface-Tour-it]]
-- [[Comandi|Commands-it]]
-- [[Impostazioni|Settings-it]]
-- [[Centro azioni|Action-Center-it]]
-- [[Annunci|Announcements-it]]
-- [[Storico MOTD|MOTD-History-it]]
-- [[Sondaggi|Polls-it]]
-- [[Kudos|Kudos-it]]
-- [[Avvistamenti dei rari|Rare-Sightings-it]]
-- [[Primati di gilda|Guild-Legacy-it]]
-- [[Bingo e taglie|Bingo-and-Bounties-it]]
-- [[Quiz e Secret Santa|Quiz-and-Secret-Santa-it]]
-- [[Build di gilda|Guild-Builds-it]]
-- [[Personale|Personal-it]]
-- [[Gruppi|Groups-it]]
-- [[Missioni|Quests-it]]
-- [[Addon della gilda|Guild-Addons-it]]
-- [[Roster di gilda|Guild-Roster-it]]
-- [[Professioni e ricette|Professions-and-Recipes-it]]
-- [[Like e indice sociale|Likes-and-Social-Index-it]]
-- [[Banca di gilda|Guild-Bank-it]]
-- [[Roster della season|Season-Roster-it]]
-- [[Eventi|Events-it]]
-- [[Eventi di Raid-Helper|Raid-Helper-it]]
-- [[Disponibilità|Availability-it]]
-- [[Addon di raid e di loot|Raid-and-Loot-Addons-it]]
-- [[Manuale di gilda|Guild-Handbook-it]]
-- [[Privacy e dati|Privacy-and-Data-it]]
-- [[Domande frequenti|FAQ-it]]
-- [[Informazioni e crediti|About-it]]
-- [[Segnalare bug e dare feedback|Reporting-Bugs-and-Feedback-it]]

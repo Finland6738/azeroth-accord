@@ -16,6 +16,10 @@ All notable changes to this project are documented here. The format follows [Kee
   - SPEC-10 gains R47–R49 and Q141–Q154, each applied as proposed, and Q127 gets its proposed answer: the Personal destination opens without a guild.
 - The roadmap planned the spec as SPEC-23, but that number went to Personal (and SPEC-24 to Builds): the M20 and M21 roadmaps now point to SPEC-25.
 
+### Changed (the wiki in English only)
+
+- **The user manual is in English only** (owner's decision of 2026-12-01, [ADR 0015](docs/adr/0015-interface-and-documentation-languages.md) amended): the 33 Italian pages `docs/wiki/<Page>-it.md` are removed, with the language line under each title, the Italian half of the sidebar and the Italian sentence of the footer. The links of `README.it.md`, the roadmap and this changelog point to the English pages. `tools/check_docs.py` drops the twin check and fails instead on a `-it` page in `docs/wiki/`. The `Wiki sync` workflow removes the Italian pages from the GitHub wiki at its next run. Unchanged: the addon in English and Italian, `README.it.md`, the specification in Italian; `CLAUDE.md` and the M22 roadmap say so.
+
 ### Changed (M21 roadmap: withdrawal and blocking)
 
 - **The M21 roadmap gains two owner's decisions** ([docs/roadmap/M21-guild-applications.md](docs/roadmap/M21-guild-applications.md)): a player applies to a guild only once and can **withdraw** the application, after which a new one to that guild waits **one week**; the GM and officers can **block** a player who spams applications, from the applications table, with a list of blocked players and Unblock. M21.1 to M21.3 carry them; the details (decline, expiry, what a blocked player sees, profile requests) become SPEC-10 questions in M21.1.
@@ -31,7 +35,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - **In-game checklist** [docs/checklists/M19.md](docs/checklists/M19.md): upgrade, the four pages and the exit criterion, bank and mail, tooltips, timers, progress, item level and equipment on request, a mixed guild with `v0.18.1`, nothing sent, look and taint. Not run yet.
 - **Not checked in the real game.** Released as `v0.19.0` under the owner's standing approval for milestone tags (ADR 0020), before the in-game check.
 - Traffic with the switch on ([SPEC-23 §8](docs/specs/SPEC-23-personal.md#8-traffico)): the simulator keeps 456 B/min on average in the churn (limit 500) and 5.6 KB per login (limit 8 KB); the item level adds 16.4 B/min per client with a gear change every 20 minutes.
-- **Documentation:** a new wiki page [Personal](docs/wiki/Personal.md) ([Italian](docs/wiki/Personal-it.md)); the roster's iLvl column and the card's Equipment section ([Guild roster](docs/wiki/Guild-Roster.md)), the Personal data and the item level in [Privacy and data](docs/wiki/Privacy-and-Data.md), the notices and *What I share* in [Settings](docs/wiki/Settings.md), the line-up in [Events](docs/wiki/Events.md), the requests in [Groups](docs/wiki/Groups.md); the [Interface tour](docs/wiki/Interface-Tour.md) lists the Builds and Personal destinations.
+- **Documentation:** a new wiki page [Personal](docs/wiki/Personal.md); the roster's iLvl column and the card's Equipment section ([Guild roster](docs/wiki/Guild-Roster.md)), the Personal data and the item level in [Privacy and data](docs/wiki/Privacy-and-Data.md), the notices and *What I share* in [Settings](docs/wiki/Settings.md), the line-up in [Events](docs/wiki/Events.md), the requests in [Groups](docs/wiki/Groups.md); the [Interface tour](docs/wiki/Interface-Tour.md) lists the Builds and Personal destinations.
 
 ### Added (M19.6: Item level and equipment, switched off)
 

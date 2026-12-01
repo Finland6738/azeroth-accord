@@ -1,7 +1,5 @@
 # Action Center
 
-*Italiano: [[Centro azioni|Action-Center-it]]*
-
 > **New in `v0.9.0`**. Nothing on this page has been checked in the real game.
 
 The **Action Center** is one list of the things that **wait for you**: you do not have to look through every view to find them. Open it with the **Home** icon, the first one of the rail of the Accord panel (it is the first page of Home), or with `/accord inbox`.

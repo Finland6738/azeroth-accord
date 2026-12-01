@@ -1,7 +1,5 @@
 # Guild builds
 
-*Italiano: [[Build di gilda|Guild-Builds-it]]*
-
 > **New in `v0.15.0`**, and a destination of its own, **Builds**, from `v0.18.1`: before it the builds were a page of **Community**, as described at the end. Nothing of it has been checked in the real game yet (the [in-game check](https://github.com/Finland6738/azeroth-accord/blob/main/docs/checklists/M18-builds.md) is open), and the pictures below are design previews, not screenshots.
 
 Officers keep the guild's advice for every class and spec, for each content (**Raid**, **PvP**, **Questing**):
