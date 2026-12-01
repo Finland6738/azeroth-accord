@@ -1,4 +1,4 @@
-# M21 — Guild applications
+# M22 — Guild applications
 
 **Goal:** a player without a guild sends an **application** to a guild they discovered (M20). The application is a request with a message, sent to the guild's Accord. GM and officers see every application in a **table** in Accord, and from there they whisper the player, invite them, or send a ready-made reply.
 
@@ -7,7 +7,7 @@ The owner asked for it on 2026-11-30, after the M20 design. It reuses Azeroth Gu
 - the officers' inbox kept in sync over officer chat;
 - the closing cases.
 
-All of it is restyled in Accord's look ([ui-style §9](../specs/ui-style.md#9-le-regole-di-material-3-adr-0027)). M21 comes after M20, so it ships as `v0.21.0`.
+All of it is restyled in Accord's look ([ui-style §9](../specs/ui-style.md#9-le-regole-di-material-3-adr-0027)). It was planned as M21; on 2026-12-01 the owner put guild security right after M20 as [M21](M21-guild-security.md), so applications became M22 and ship as `v0.22.0`.
 
 **Switched off until complete.** It ships behind a new switch `applications` in `AzerothAccord/Core/Features.lua`, which the last step turns on. That switch needs `discovery`.
 
@@ -16,7 +16,7 @@ All of it is restyled in Accord's look ([ui-style §9](../specs/ui-style.md#9-le
 ## Owner's decisions (2026-11-30)
 
 1. **Applications only.** The player looking for a guild contacts it only through an application. The profile never offers to whisper the guild's members (M20).
-2. **One application per player** for a guild, and it always carries a **message**. Its structure is designed in M21.1.
+2. **One application per player** for a guild, and it always carries a **message**. Its structure is designed in M22.1.
 3. **The officers' table** in Accord lists every application: who sent it, the message, the other details, the date and the status. Each row has three buttons:
    - **Whisper player**;
    - **Invite to guild**;
@@ -32,8 +32,8 @@ All of it is restyled in Accord's look ([ui-style §9](../specs/ui-style.md#9-le
 9. **The block stops only applications.** A blocked player still gets the guild's public profile when they ask for it (`GPROF`, SPEC-25 §6).
 10. **The block does not expire.** It lasts until an officer removes it; after **Unblock** the player can apply again under decisions 5 and 7.
 
-## M21.1 — Application data and delivery
-- Branch: `step/m21-1-data`
+## M22.1 — Application data and delivery
+- Branch: `step/m22-1-data`
 - Spec: SPEC-25 (its applications part, written here)
 - Scope:
   - **The application.** It holds the character, class, level, roles and the message (required, with a length limit). It may add the language and the play times, as in Guild Finder.
@@ -54,8 +54,8 @@ All of it is restyled in Accord's look ([ui-style §9](../specs/ui-style.md#9-le
   - [ ] After a withdrawal a new application to that guild is refused for 7 days; after a decline or an expiry it is always refused.
   - [ ] An application from a blocked player never reaches the table, and the player gets a *not accepted* notice; after Unblock they can apply again; a blocked player still gets the public profile.
 
-## M21.2 — Apply: the player's side
-- Branch: `step/m21-2-apply`
+## M22.2 — Apply: the player's side
+- Branch: `step/m22-2-apply`
 - Spec: SPEC-25; ui-style §9
 - Scope:
   - **Apply**, from the Discover panel: a short form with the message and the details, a confirmation, and a clear limit of one application per guild;
@@ -64,8 +64,8 @@ All of it is restyled in Accord's look ([ui-style §9](../specs/ui-style.md#9-le
 - Done when:
   - [ ] The form cannot send without a message; the status follows the officers' answer; after Withdraw the guild's Apply button stays off for 7 days, with the date shown.
 
-## M21.3 — The officers' applications table
-- Branch: `step/m21-3-table`
+## M22.3 — The officers' applications table
+- Branch: `step/m22-3-table`
 - Spec: SPEC-25; ui-style §9
 - Scope:
   - **The table.** It sits in the Officers destination: one row per application with who, class, level, roles, the message, the date and the status. It is sortable, with filters by status.
@@ -81,11 +81,11 @@ All of it is restyled in Accord's look ([ui-style §9](../specs/ui-style.md#9-le
   - [ ] Whisper, Invite and Reply act only on an officer's click; a new application raises one toast for the officers online.
   - [ ] Block and Unblock reach every officer's table; only the GM and officers can use them.
 
-## M21.4 — In-game check and `v0.21.0`
-- Branch: `step/m21-4-release`
+## M22.4 — In-game check and `v0.22.0`
+- Branch: `step/m22-4-release`
 - Scope:
-  - `docs/checklists/M21.md`, and the switch `applications` turned on;
+  - `docs/checklists/M22.md`, and the switch `applications` turned on;
   - the wiki and both READMEs up to date.
 - Done when:
   - [ ] The checklist exists.
-  - [ ] The in-game checks pass and the owner tags `v0.21.0`.
+  - [ ] The in-game checks pass and the owner tags `v0.22.0`.

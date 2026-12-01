@@ -1,8 +1,8 @@
-# M22 — Nine interface languages
+# M23 — Nine interface languages
 
 **Goal:** Accord's interface speaks **nine languages**: English (the default), Italian, French, German, Spanish, Portuguese, Russian, Korean and Chinese. Accord follows the game client's language and can be set to another one in Settings.
 
-The owner asked for it on 2026-11-30 and answered the design questions the same day (below). M22 comes after M21, so it ships as `v0.22.0`. It is the last planned milestone: its last step also runs the full release check, with the full tests and CI green, and then the owner tags `v1.0.0` (owner, 2026-11-30: "la v1 la facciamo alla fine dopo tutte le milestone").
+The owner asked for it on 2026-11-30 and answered the design questions the same day (below). It was planned as M22; on 2026-12-01 the owner put guild security in as [M21](M21-guild-security.md), so applications became [M22](M22-guild-applications.md) and the languages M23, which ships as `v0.23.0`. It is the last planned milestone: its last step also runs the full release check, with the full tests and CI green, and then the owner tags `v1.0.0` (owner, 2026-11-30: "la v1 la facciamo alla fine dopo tutte le milestone").
 
 **What exists today ([ADR 0015](../adr/0015-interface-and-documentation-languages.md)):**
 - every visible string is an AceLocale key;
@@ -23,7 +23,7 @@ So a new language is one more file with no code change. The work is in four othe
 ## Owner's decisions (2026-11-30)
 
 1. **English is the default.** Any key missing in a language shows the English text, as today.
-2. **After M21.** Until M22, new strings are written in English and Italian only, as today. From M22 on, every step writes its keys in all nine languages.
+2. **After the applications** (M22, M21 before the renumbering of 2026-12-01). Until M23, new strings are written in English and Italian only, as today. From M23 on, every step writes its keys in all nine languages.
 3. **Only the addon.** Both READMEs stay in English and Italian, and the wiki stays in English only ([ADR 0015](../adr/0015-interface-and-documentation-languages.md) rule 2, amended 2026-12-01). The wiki gets one page saying which languages the addon has and how to report a wrong translation.
 4. **The game's language, plus a choice.** By default Accord uses the client's language. *Settings → Language* offers *Automatic (the game's)* and the nine languages. A language whose letters the client's fonts cannot draw is not offered: Russian, Korean and Chinese are the ones at risk [verify on Forever].
 5. **One variant per language:**
@@ -31,8 +31,8 @@ So a new language is one more file with no code change. The work is in four othe
    - **Spanish** is one table (`esES`), also used by `esMX`;
    - **Portuguese** is Brazilian (`ptBR`), also used by a `ptPT` client.
 
-## M22.1 — Specification
-- Branch: `step/m22-1-spec`
+## M23.1 — Specification
+- Branch: `step/m23-1-spec`
 - Scope:
   - a new ADR that extends ADR 0015 from two languages to nine, with the owner's decisions above;
   - a new section of SPEC-01 (or a SPEC of its own, in Italian) covering:
@@ -55,9 +55,9 @@ So a new language is one more file with no code change. The work is in four othe
 - Done when:
   - [ ] The ADR and the spec are linked from their indexes; `tools/check_docs.py` passes.
 
-## M22.2 — Language setting, fonts and checks for nine tables
-- Branch: `step/m22-2-framework`
-- Spec: the M22.1 spec
+## M23.2 — Language setting, fonts and checks for nine tables
+- Branch: `step/m23-2-framework`
+- Spec: the M23.1 spec
 - Scope:
   - **The language setting** in *Settings → General*: *Automatic* and the nine languages, each written in its own language. It uses AceLocale's per-locale tables. A language whose script the client cannot draw is not listed.
   - **Mapping the client locales**, as in decision 5.
@@ -74,24 +74,24 @@ So a new language is one more file with no code change. The work is in four othe
 - Done when:
   - [ ] On a mock English client, choosing Italian in Settings shows Italian after a reload. The tests fail on a key missing from any table.
 
-## M22.3 — French and German
-- Branch: `step/m22-3-fr-de`
+## M23.3 — French and German
+- Branch: `step/m23-3-fr-de`
 - Scope:
   - `Locale/frFR.lua` and `Locale/deDE.lua`, complete, with their glossaries;
   - every view drawn under each locale, with the width check clean.
 - Done when:
   - [ ] `tools/locale_status.py` shows both at 100%; `Tests/test_locales.lua` passes.
 
-## M22.4 — Spanish and Portuguese
-- Branch: `step/m22-4-es-pt`
+## M23.4 — Spanish and Portuguese
+- Branch: `step/m23-4-es-pt`
 - Scope:
   - `Locale/esES.lua` (also for `esMX`) and `Locale/ptBR.lua` (also for `ptPT`), complete, with their glossaries;
-  - the same checks as M22.3.
+  - the same checks as M23.3.
 - Done when:
   - [ ] Both are at 100% and the tests pass.
 
-## M22.5 — Russian
-- Branch: `step/m22-5-ru`
+## M23.5 — Russian
+- Branch: `step/m23-5-ru`
 - Scope:
   - `Locale/ruRU.lua`, complete, with its glossary;
   - the Cyrillic font fallback checked under a `ruRU` mock client;
@@ -99,8 +99,8 @@ So a new language is one more file with no code change. The work is in four othe
 - Done when:
   - [ ] Russian is at 100%; no view overflows under `ruRU`.
 
-## M22.6 — Korean and Chinese
-- Branch: `step/m22-6-ko-zh`
+## M23.6 — Korean and Chinese
+- Branch: `step/m23-6-ko-zh`
 - Scope:
   - `Locale/koKR.lua` and `Locale/zhCN.lua` (also for `zhTW`), complete, with their glossaries;
   - the game-font fallback for both scripts;
@@ -109,10 +109,10 @@ So a new language is one more file with no code change. The work is in four othe
 - Done when:
   - [ ] Both are at 100%; Chinese text wraps inside its boxes in the tests.
 
-## M22.7 — In-game check, `v0.22.0` and `v1.0.0`
-- Branch: `step/m22-7-release`
+## M23.7 — In-game check, `v0.23.0` and `v1.0.0`
+- Branch: `step/m23-7-release`
 - Scope:
-  - `docs/checklists/M22.md`. It is checked with a client in each language where possible, and otherwise on an English client through *Settings → Language*;
+  - `docs/checklists/M23.md`. It is checked with a client in each language where possible, and otherwise on an English client through *Settings → Language*;
   - the wiki page *Languages* (English only): the nine languages, the setting, and how to report a wrong translation;
   - the issue template for translations;
   - both READMEs list the nine languages;
@@ -120,5 +120,5 @@ So a new language is one more file with no code change. The work is in four othe
   - the full release check of `docs/checklists/release.md`, run again over everything, and the full test suite and CI green, including the traffic limits of the simulator that were red at `v0.18.0` (the M18 checklist lists them): reduce the traffic, or the owner raises a limit.
 - Done when:
   - [ ] The checklist exists.
-  - [ ] The in-game checks pass and the owner tags `v0.22.0`.
+  - [ ] The in-game checks pass and the owner tags `v0.23.0`.
   - [ ] The full release check passes, CI is green, and the owner tags `v1.0.0`.

@@ -328,7 +328,7 @@ describe("the record `gprofile`: a member (DIS-05, Q141)", function()
 		eq(S():Receive("gprofile", { full({ desc = string.rep("x", 501) }) }, "Boss", "GUILD"), 0, "too long")
 		eq(S():Receive("gprofile", { full() }, "Boss", "GUILD"), 1)
 		eq(GP():Get().sub, "Friendly raiders"); truthy(GP():IsPublished())
-		eq(S():Receive("gprofile", { full({ rev = 2, apps = true }) }, "Boss", "GUILD"), 1, "`apps` is known already (M21)")
+		eq(S():Receive("gprofile", { full({ rev = 2, apps = true }) }, "Boss", "GUILD"), 1, "`apps` is known already (M22)")
 		eq(#Mock.errors, 0)
 	end)
 

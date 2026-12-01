@@ -34,7 +34,7 @@ La finestra della Gilda di WoW Forever è scarna: un elenco di nomi, gradi e not
 | Banca | foto per scheda, ricerca, registri, donazioni, richieste di prelievo/deposito/donazione con approvazione degli ufficiali | M5 |
 | Rilascio | impostazioni, inglese e italiano, pacchetto, wiki (anche in italiano fino al 2026-12-01, poi solo in inglese: ADR 0015), l'aspetto di Finland Dragon Credit Points, la pagina Informazioni con i crediti | M6 |
 
-### Seconda parte: M7–M22 (da `v0.7.0` a `v0.22.0`, poi `v1.0.0`)
+### Seconda parte: M7–M23 (da `v0.7.0` a `v0.23.0`, poi `v1.0.0`)
 
 | Area | Contenuto | Milestone |
 |---|---|---|
@@ -52,6 +52,9 @@ La finestra della Gilda di WoW Forever è scarna: un elenco di nomi, gradi e not
 | Cercagruppi di gilda | semplice come il *Looking For Group* del gioco: una scheda divisa in due, i gruppi attivi a sinistra e *Create group* (o il proprio gruppo con le richieste) a destra; dimensione automatica (5, 10, 20, 40 o Flex) con i modelli dei ruoli; richiesta con un ruolo e un messaggio, risposta del capo con un messaggio, avvisi nei due sensi; nessun livello per ruolo né classe consigliata (proprietario, 2026-11-30; [SPEC-22](SPEC-22-group-finder.md)) | M18 |
 | Personale | tutti i personaggi dell'account WoW in una destinazione, su ogni reame e fazione: oro, livelli, professioni, borse, banche, posta, tempi di recupero, lockout e reset, reputazioni, valute e missioni, con l'età di ogni dato; tooltip degli oggetti con chi li tiene; tutto solo su questo computer, tranne il livello degli oggetti sempre condiviso (proprietario, 2026-11-28; [SPEC-23](SPEC-23-personal.md)) | M19 |
 | Scoperta delle gilde | per chi non ha gilda: clic destro su un giocatore per vedere il profilo pubblico della sua gilda, scelto dagli ufficiali, in whisper e solo su richiesta; schede *Discover* e *Discovered guilds*; annuncio, editor e stemmi di Guild Finder rifatti nello stile di Accord; nessun whisper ai membri dal profilo (proprietario, 2026-11-30; [SPEC-25](SPEC-25-guild-discovery.md)) | M20 |
+| Sicurezza della gilda | per gli ufficiali, un rilevatore di alt e spie: un'analisi passiva di sessioni, livelli per ora online, zone, tempo in gruppo e account, numero dei messaggi in chat di gilda (mai il testo), alternanza con un membro, presenza durante i raid; un punteggio 0–100 con una luce verde/gialla/rossa e i fatti in un tooltip; etichette manuali; solo aggregati compatti; osserva e suggerisce, non agisce mai (proprietario, 2026-12-01; [roadmap](../roadmap/M21-guild-security.md)) | M21 |
+| Candidature | una candidatura con un messaggio per giocatore e gilda, consegnata a un ufficiale online; la tabella degli ufficiali con *Whisper*, *Invite* e una risposta pronta (proprietario, 2026-11-30; [roadmap](../roadmap/M22-guild-applications.md)) | M22 |
+| Lingue | l'interfaccia in nove lingue, l'inglese come base; la lingua del gioco o una scelta nelle Impostazioni (proprietario, 2026-11-30; [roadmap](../roadmap/M23-languages.md)) | M23 |
 
 Ogni milestone rilascia `v0.<milestone>.0`; le correzioni alzano l'ultimo numero; `v1.0.0` arriva quando tutte le milestone sono finite ([ADR 0020](../adr/0020-one-version-per-milestone.md)). Idee non pianificate e cosa resta fuori: [docs/roadmap/V2-backlog.md](../roadmap/V2-backlog.md).
 

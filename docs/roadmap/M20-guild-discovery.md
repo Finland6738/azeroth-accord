@@ -2,7 +2,7 @@
 
 **Goal:** a player without a guild can **discover** a guild from a player who belongs to it. They right-click that player, and if the player's guild uses Accord, a side panel shows the guild's **public profile**. The GM and officers choose, in Accord, what the profile shows. The player keeps a list of the guilds they discovered.
 
-The owner asked for it on 2026-11-30 and answered the design questions the same day (below). It reuses the owner's earlier addon **Azeroth Guild Finder** (`../azeroth-guild-finder`, GPL-3.0, same owner, [ADR 0018](../adr/0018-reuse-azeroth-guild-finder-foundations.md)): its listing, editor, emblems, statistics and guild page are taken over and restyled in Accord's look ([ui-style §9](../specs/ui-style.md#9-le-regole-di-material-3-adr-0027)). The old repository stays as history. M20 comes after M19, so it ships as `v0.20.0`. The applications follow in [M21](M21-guild-applications.md).
+The owner asked for it on 2026-11-30 and answered the design questions the same day (below). It reuses the owner's earlier addon **Azeroth Guild Finder** (`../azeroth-guild-finder`, GPL-3.0, same owner, [ADR 0018](../adr/0018-reuse-azeroth-guild-finder-foundations.md)): its listing, editor, emblems, statistics and guild page are taken over and restyled in Accord's look ([ui-style §9](../specs/ui-style.md#9-le-regole-di-material-3-adr-0027)). The old repository stays as history. M20 comes after M19, so it ships as `v0.20.0`. Guild security follows in [M21](M21-guild-security.md), and the applications in [M22](M22-guild-applications.md) (renumbered 2026-12-01).
 
 **Switched off until complete.** Everything of M20 ships behind a new switch `discovery` in `AzerothAccord/Core/Features.lua`, which the last step turns on.
 
@@ -15,7 +15,7 @@ The owner asked for it on 2026-11-30 and answered the design questions the same 
 3. **Two tabs for the player without a guild:**
    - **Discover**, the guild of the player they asked about;
    - **Discovered guilds**, the guilds they asked about before, kept on their computer.
-4. **No direct whisper from the profile.** The player looking for a guild cannot whisper the guild's members from the profile. Contact goes through the application of M21, and the officers answer.
+4. **No direct whisper from the profile.** The player looking for a guild cannot whisper the guild's members from the profile. Contact goes through the application of M22 (M21 before the renumbering of 2026-12-01), and the officers answer.
 5. **Take everything useful from Guild Finder's sources**, rewrite the graphics in Accord's style, and leave the old repository as history.
 6. **User friendly first.** Each new view gets an accessibility review: contrast, font size, keyboard, tooltips, small screens, clear empty states.
 

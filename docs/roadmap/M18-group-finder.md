@@ -11,7 +11,7 @@ The owner asked for it on 2026-11-27 and simplified it on 2026-11-30, after the 
 - the instances and their sizes of `Data/GroupActivities.lua`;
 - the private listing in the game's finder of M9.8.
 
-`v1.0.0` was planned after M18; on 2026-11-30 the owner moved it to the end, after M22 ([ADR 0020](../adr/0020-one-version-per-milestone.md), update of 2026-11-30).
+`v1.0.0` was planned after M18; on 2026-11-30 the owner moved it to the end, after M22 (M23 since the renumbering of 2026-12-01; [ADR 0020](../adr/0020-one-version-per-milestone.md), update of 2026-11-30).
 
 **Switched off until complete.** The new finder ships behind a new switch `groupfinder` in `AzerothAccord/Core/Features.lua`. The M9 finder stays as it is until the last step turns the new one on.
 
@@ -162,5 +162,5 @@ The look follows the Material 3 rules of [ui-style §9](../specs/ui-style.md#9-l
 - Done when:
   - [x] The checklist exists ([docs/checklists/M18.md](../checklists/M18.md)); the switch `groupfinder` is on.
   - [ ] The in-game checks pass and the owner tags `v0.18.0`.
-  - The full release check and `v1.0.0` moved to M22.7 (owner, 2026-11-30).
-  - *Released (2026-11-30):* `v0.18.0` was tagged before the in-game checks, under the owner's standing approval for milestone tags (ADR 0020 update of 2026-11-25). The full suite and CI ran again in M18.6; four traffic limits of the simulator (and two CI-only reds) are still red, as before M18.6, and are listed in [the M18 checklist](../checklists/M18.md). `v1.0.0` comes after M22 (owner, 2026-11-30).
+  - The full release check and `v1.0.0` moved to M22.7 (owner, 2026-11-30), then to M23.7 (2026-12-01).
+  - *Released (2026-11-30):* `v0.18.0` was tagged before the in-game checks, under the owner's standing approval for milestone tags (ADR 0020 update of 2026-11-25). The full suite and CI ran again in M18.6; four traffic limits of the simulator (and two CI-only reds) are still red, as before M18.6, and are listed in [the M18 checklist](../checklists/M18.md). `v1.0.0` comes after M23 (owner, 2026-11-30; renumbered 2026-12-01).

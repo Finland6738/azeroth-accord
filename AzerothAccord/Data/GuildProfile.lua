@@ -18,7 +18,7 @@
 --   members        64  the 7-day statistics (Data/GuildStats.lua), computed by who answers, never in the record   off
 -- Service fields: on (published, false until an officer publishes), pub (the mask of the parts switched on), first (the
 -- first publication: "Listed since", kept for ever), upd (the last change of the content), v (the format, 1). `apps` is
--- reserved for M21: known already, so a client of this version accepts the records of M21, but never public here.
+-- reserved for M22 (applications): known already, so a client of this version accepts M22's records, never public here.
 -- A field this version does not know makes the record invalid, like every set; the public answer is COPIED from the
 -- closed list of the parts switched on (GuildProfile.Public), never a copy of the record with fields taken out (DIS-01).
 --

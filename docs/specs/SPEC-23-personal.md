@@ -9,7 +9,7 @@ Specifica della milestone M19 ([roadmap](../roadmap/M19-personal.md)): una desti
 3. **Un account WoW solo.** I personaggi restano raggruppati per account come già fa il roster (elenco reciproco, note `main:` / `alt:`). Non c'è codice per collegare un secondo account.
 4. **Dopo M18**, con due correzioni dentro M19.1: la banca riletta alla chiusura e quando una scheda della banca cambia senza `BAG_UPDATE`; nulla si affida al cognome da `GetPlayerInfoByGUID`.
 
-Quegli addon sono **solo ispirazione**: Accord non ne copia codice né dati e non li legge mai (sono "tutti i diritti riservati", e Accord non passa mai attraverso altri addon, [SPEC-19](SPEC-19-community.md) COM-09). M19 esce come `v0.19.0`; `v1.0.0` viene dopo M22 ([ADR 0020](../adr/0020-one-version-per-milestone.md), aggiornamento del 2026-11-30). La decisione dell'architettura è in [ADR 0032](../adr/0032-personal-section-own-file-never-sent-except-item-level.md).
+Quegli addon sono **solo ispirazione**: Accord non ne copia codice né dati e non li legge mai (sono "tutti i diritti riservati", e Accord non passa mai attraverso altri addon, [SPEC-19](SPEC-19-community.md) COM-09). M19 esce come `v0.19.0`; `v1.0.0` viene dopo M23 ([ADR 0020](../adr/0020-one-version-per-milestone.md), aggiornamento del 2026-11-30). La decisione dell'architettura è in [ADR 0032](../adr/0032-personal-section-own-file-never-sent-except-item-level.md).
 
 **Criterio di uscita** (M19.7, nel gioco), su un personaggio che non ha mai aperto Accord:
 

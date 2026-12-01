@@ -1,13 +1,13 @@
 # SPEC-25: Scoperta delle gilde
 
-Specifica della milestone M20 ([roadmap](../roadmap/M20-guild-discovery.md)): un giocatore **senza gilda** scopre una gilda da un giocatore che ne fa parte. Fa clic destro su quel giocatore e, se la sua gilda usa Accord, un pannello laterale mostra il **profilo pubblico** della gilda, che il GM e gli ufficiali scelgono in Accord. Il giocatore tiene l'elenco delle gilde che ha scoperto. Le **candidature** seguono in M21 ([roadmap](../roadmap/M21-guild-applications.md)) e avranno la loro parte in questa specifica (M21.1).
+Specifica della milestone M20 ([roadmap](../roadmap/M20-guild-discovery.md)): un giocatore **senza gilda** scopre una gilda da un giocatore che ne fa parte. Fa clic destro su quel giocatore e, se la sua gilda usa Accord, un pannello laterale mostra il **profilo pubblico** della gilda, che il GM e gli ufficiali scelgono in Accord. Il giocatore tiene l'elenco delle gilde che ha scoperto. Le **candidature** seguono in M22 ([roadmap](../roadmap/M22-guild-applications.md)) e avranno la loro parte in questa specifica (M22.1).
 
 **Le decisioni del proprietario del 2026-11-30:**
 
 1. **La regola della riservatezza resta.** "Nessun dato esce dalla gilda" ([ADR 0001](../adr/0001-client-only-addon-guild-only-data.md), [SPEC-00 §3](SPEC-00-vision-scope.md#3-cosa-resta-fuori-sempre)) vale per tutto ciò che Accord ha oggi. M20 aggiunge **nuove schede di informazioni pubbliche**, prese da Guild Finder; è pubblico solo ciò che esse contengono. Roster, note, banca, like e ogni altro insieme restano privati. L'eccezione, stretta, è in [ADR 0035](../adr/0035-public-guild-profile-only-on-request-only-by-whisper.md).
 2. **Solo su richiesta.** Nessun canale pubblico e nessun catalogo condiviso di tutte le gilde: il profilo si chiede con il clic destro su un giocatore e viaggia in whisper di addon tra i due client. Il catalogo di Guild Finder sul canale nascosto non si porta (§12.2); il canale pubblico di OneForAll è stato rifiutato dal server e poi spento quando lo usavano in molti.
 3. **Due schede per chi non ha gilda:** *Discover*, la gilda del giocatore chiesto; *Discovered guilds*, le gilde chieste prima, tenute su questo computer.
-4. **Nessun whisper diretto dal profilo.** Chi cerca una gilda non può sussurrare ai membri dal profilo. Il contatto passa dalla candidatura di M21, e rispondono gli ufficiali.
+4. **Nessun whisper diretto dal profilo.** Chi cerca una gilda non può sussurrare ai membri dal profilo. Il contatto passa dalla candidatura di M22, e rispondono gli ufficiali.
 5. **Prendere tutto ciò che serve dai sorgenti di Guild Finder**, rifare la grafica nello stile di Accord e lasciare il vecchio repository come storia.
 6. **Prima di tutto facile da usare.** Ogni vista nuova ha una revisione di accessibilità: contrasto, misura dei caratteri, tastiera, tooltip, schermi piccoli, stati vuoti chiari (§11).
 
@@ -28,7 +28,7 @@ Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione ita
 | DIS-03 | **Solo in whisper** | Richiesta e risposta sono whisper di addon tra due client. Nessun canale nuovo, nessun catalogo, nessun inoltro a terzi. |
 | DIS-04 | **Spento finché gli ufficiali non pubblicano** | Una gilda non ha profilo finché un ufficiale non lo pubblica; ogni parte ha il suo interruttore (§3.2). Senza profilo la risposta è `none`. |
 | DIS-05 | **Scrivono il GM e gli ufficiali** | Il record `gprofile` si accetta solo da un ufficiale secondo il roster di chi lo riceve (NET-12), come il manuale (§4). |
-| DIS-06 | **Nessun whisper ai membri** | Il pannello non offre mai *Whisper* né i nomi dei membri; il contatto è la candidatura di M21 (decisione 4). |
+| DIS-06 | **Nessun whisper ai membri** | Il pannello non offre mai *Whisper* né i nomi dei membri; il contatto è la candidatura di M22 (decisione 4). |
 | DIS-07 | **Limiti a ogni lato** | Chi chiede e chi risponde hanno limiti per mittente e per destinatario (§6.3); una risposta non chiesta si scarta. |
 | DIS-08 | **Ciò che si scopre resta qui** | *Discovered guilds* resta su questo computer e non si manda mai (§9.3). |
 | DIS-09 | **Onesto quando non sa** | Senza risposta il pannello mostra ciò che dà il gioco e dice che non è arrivata nessuna risposta, non che la gilda non usa Accord (§7). |
@@ -65,7 +65,7 @@ Il profilo è **un record** per gilda, diviso in **parti**. I campi vengono dall
 | **Contact** | `disc` il solo codice d'invito di Discord | `^[A-Za-z0-9-]{2,32}$`; il prefisso `https://discord.gg/` sta nel codice di Accord, mai nei dati (regole dell'ADR 0023 di Guild Finder) | **spenta** |
 | **Members** | le statistiche dei 7 giorni (§3.4), calcolate da chi risponde | solo numeri | **spenta** (Q146) |
 
-Campi di servizio: `pub` (maschera delle parti accese, §3.2), `on` (profilo pubblicato o no), `first` (prima pubblicazione: *Listed since*; resta per sempre, anche dopo un ritiro e una nuova pubblicazione, Q156), `upd` (ultima modifica del **contenuto**: pubblicare, ritirare o accendere una parte non la cambia, Q156), `v` (versione del formato, 1). Il campo `apps` (candidature aperte) è **riservato a M21**: questa versione lo conosce già (un booleano), così un client di M20 accetta i record di M21, ma non lo mette mai nella risposta. Ogni altro campo sconosciuto rende il record non valido, come negli altri insiemi.
+Campi di servizio: `pub` (maschera delle parti accese, §3.2), `on` (profilo pubblicato o no), `first` (prima pubblicazione: *Listed since*; resta per sempre, anche dopo un ritiro e una nuova pubblicazione, Q156), `upd` (ultima modifica del **contenuto**: pubblicare, ritirare o accendere una parte non la cambia, Q156), `v` (versione del formato, 1). Il campo `apps` (candidature aperte) è **riservato a M22**: questa versione lo conosce già (un booleano), così un client di M20 accetta i record di M22, ma non lo mette mai nella risposta. Ogni altro campo sconosciuto rende il record non valido, come negli altri insiemi.
 
 Le **attività** sono le tredici di Guild Finder con gli stessi numeri; *Housing* (13) resta valida in un profilo ma l'editor non la offre finché la lista dei controlli di M20.6 non conferma che su Forever c'è (Q157).
 
@@ -180,7 +180,7 @@ Oggi ogni messaggio porta la chiave della gilda e aspetta finché la gilda non �
 - nessun nome, GUID, grado, nota, zona, livello o ora d'accesso di un membro, nemmeno di chi risponde (il suo nome chi cerca lo sa già);
 - nessun record di un altro insieme (roster esteso, account, contatti, professioni, like, co-play, banca, eventi, manuale, missioni, gruppi, build…);
 - nessuna parte spenta del profilo e nessun campo fuori dall'elenco chiuso di `GuildProfile.Public`;
-- nulla di chi chiede entra in un record della gilda: la richiesta non si salva e si dimentica dopo i limiti di §6.3 (in memoria). M21 deciderà come una candidatura entra nella gilda.
+- nulla di chi chiede entra in un record della gilda: la richiesta non si salva e si dimentica dopo i limiti di §6.3 (in memoria). M22 deciderà come una candidatura entra nella gilda.
 
 ## 7. Senza Accord: ciò che dà il gioco
 
@@ -213,7 +213,7 @@ Senza gilda, Accord oggi non apre il pannello (`Shell:OpenView` stampa *You are 
 
 | Destinazione | Pagine | Note |
 |---|---|---|
-| **Guilds** (*Gilde*) | *Discover*, *Discovered guilds* (M21 aggiunge *My applications*) | icona scelta in M20.5 tra quelle dell'atlante con la variante piena |
+| **Guilds** (*Gilde*) | *Discover*, *Discovered guilds* (M22 aggiunge *My applications*) | icona scelta in M20.5 tra quelle dell'atlante con la variante piena |
 | **Personal** | le quattro pagine di [SPEC-23](SPEC-23-personal.md) | i dati sono già solo su questo computer (Q127) |
 | Impostazioni | aspetto, lingua, visione dei colori, *What I share* | le impostazioni della gilda non ci sono |
 
@@ -229,7 +229,7 @@ Il pannello della **pagina della gilda** di Guild Finder (`UI/GuildPage*.lua`), 
 4. **Requirements** con ✓ o ✗ per il personaggio collegato (livello, livello degli oggetti da [SPEC-23 §6.1](SPEC-23-personal.md#61-il-campo-il-del-record-accounts), nota); un dato che manca non mette né ✓ né ✗;
 5. **Members** (se accesa): attivi in 7 giorni, giocatori unici come intervallo con la spiegazione nel tooltip, al livello massimo, la barra delle classi;
 6. **Contact** (se accesa): il link Discord in un campo di sola lettura che al clic seleziona tutto (*Press Ctrl+C to copy*); nessun nome, nessun *Whisper* (DIS-06);
-7. in M21, il pulsante *Apply*.
+7. in M22, il pulsante *Apply*.
 
 Stati: nessuna richiesta ancora (*Right-click a player and choose Discover guild*, con i ripieghi di §8); in attesa (*Asking <nome>…*, con il tempo); `none` (*<Gilda> uses Accord but has not published a profile*); nessuna risposta (§7); limite di §6.3 (la copia tenuta e *You can ask again in 6 min*).
 
@@ -286,7 +286,7 @@ Ogni pagina nuova (editor del profilo, *Discover*, *Discovered guilds*) ha nella
 | `UI/FilterModel.lua`, `UI/FilterPanel.lua`, `UI/BrowseModel.lua` (`Requirements`, `WantsClass`, `ToLocal`) | i filtri e i confronti | `UI/DiscoveredGuilds.lua` e il suo modello | M20.5 |
 | `Locale/enUS.lua` | i testi delle parti portate | `Locale/enUS.lua` e `itIT.lua` di Accord | M20.2–M20.5 |
 | `tools/probe` (`Checks_Tabard.lua`) | il modo di leggere i pezzi del tabarro nel gioco | la lista dei controlli di M20.6 | M20.6 |
-| `Data/Applications.lua`, `Data/Inbox.lua`, `Data/Decisions.lua`, `Net/Delivery.lua`, `Net/InboxSync.lua`, `UI/Apply*.lua`, `UI/Applications*.lua`, `UI/MyApplication.lua` | candidature, consegna ritardata, copie degli ufficiali, casi di chiusura | M21 | M21 |
+| `Data/Applications.lua`, `Data/Inbox.lua`, `Data/Decisions.lua`, `Net/Delivery.lua`, `Net/InboxSync.lua`, `UI/Apply*.lua`, `UI/Applications*.lua`, `UI/MyApplication.lua` | candidature, consegna ritardata, copie degli ufficiali, casi di chiusura | M22 | M22 |
 
 ### 12.2 Che cosa non si porta
 

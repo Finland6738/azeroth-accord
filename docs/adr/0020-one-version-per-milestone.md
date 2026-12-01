@@ -46,3 +46,9 @@ After M18 the owner added M19 (personal), M20 (guild discovery), M21 (guild appl
 - M19 is `v0.19.0`, M20 `v0.20.0`, M21 `v0.21.0` and M22 `v0.22.0`.
 - M22's last step (M22.7) runs the full release check again over everything, with the full tests and CI green, and the owner then tags `v1.0.0`.
 - The traffic limits of the simulator that were red at `v0.18.0` ([M18 checklist](../checklists/M18.md)) must be green by then, by reducing the traffic or by the owner raising a limit.
+
+## Update (2026-12-01): guild security as M21, `v1.0.0` after M23
+
+The owner added **guild security** (an alt and spy detector for officers, [M21](../roadmap/M21-guild-security.md)) right after M20. The milestones after it moved by one, and point 3 now reads "up to M23":
+- M21 (guild security) is `v0.21.0`, M22 (guild applications, [M22](../roadmap/M22-guild-applications.md)) `v0.22.0` and M23 (nine interface languages, [M23](../roadmap/M23-languages.md)) `v0.23.0`.
+- M23's last step (M23.7) runs the full release check again over everything, with the full tests and CI green, and the owner then tags `v1.0.0`. The rest of the update of 2026-11-30 is unchanged.

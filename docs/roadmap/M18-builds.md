@@ -36,7 +36,7 @@ It grows out of the guild builds of M15.6–M15.7 ([SPEC-19 §8](../specs/SPEC-1
   - class icons, item names, qualities, icons and tooltips (`C_Item.GetItemInfo`, `C_Item.RequestLoadItemDataByID`, `GameTooltip:SetItemByID`);
   - stat names (the client's own global strings).
   
-  So everything follows the client's language (M22).
+  So everything follows the client's language (M23).
 - **Item records hold IDs only**, never names or links.
 - **No copied guides, lists or priorities from websites or other addons.** The officers write their own (COM-09: other addons are inspiration only, never read or used).
 - **Traffic within [SPEC-09 §7](../specs/SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10).** Talent builds stay in the `builds` set, so `v0.15`–`v0.18` clients keep seeing them. Gear sets, stat priorities and guides go into **one new set** with a summary of its own, under the guild switch `builds`. It is one set, not three, because the `BHELLO` of 1000 authors was already 617 B of 640 in M15.6. They are delivered like the handbook pages (one `GUILD` answer for everyone waiting for the same author) if the first exchange exceeds the caps.
