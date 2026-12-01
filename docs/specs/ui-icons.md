@@ -1,0 +1,218 @@
+# Icone: un nome, un'icona
+
+> Regola del proprietario (2026-12-01): **la stessa parola ha la stessa icona in tutto l'addon.** Questo file è il
+> riferimento di tutte le icone dell'atlante, con il loro significato e ogni posto del codice che le sceglie. Completa
+> [ui-style §9.10](ui-style.md#910-icone-material-symbols-proprietario-2026-11-27) (da dove vengono le icone, misure,
+> pieno e vuoto) e [§9.11](ui-style.md#911-navigazione-due-livelli-proprietario-2026-11-27) (le destinazioni).
+> `Tests/test_icon_rules.lua` legge questo file e fallisce quando il codice e il file non dicono la stessa cosa.
+
+## 1. La regola
+
+- **Un nome, un'icona.** Un nome è la chiave di una tabella di icone (`rares`, `kudos`, `raid`…) o il testo inglese di un
+  pulsante (*Remove*, *Add*…). Se lo stesso nome compare in due posti, ha la stessa icona. Le sole eccezioni sono quelle
+  di §4, ognuna con il suo motivo.
+- **Un'icona, un significato.** Prima di usare un'icona per una cosa nuova si guarda §3: se l'icona dice già un'altra
+  cosa, se ne sceglie un'altra; se la cosa ha già un'icona, si usa quella.
+- Le icone di un pulsante vengono dalla tabella `Assets.ACTIONS` (chiave del testo → icona); quelle di pagine, avvisi,
+  card e filtri dalle tabelle elencate in §2. Un'icona scelta fuori da queste tabelle (un `icon = "…"` in una vista) segue
+  lo stesso significato di §3.
+- Si aggiunge o si cambia un'icona **nello stesso PR** in tre posti: l'atlante (`tools/make_icons.py` e le liste di
+  `UI/Assets.lua`), la tabella del codice e la riga di §3 (più §4 se nasce un'eccezione voluta).
+
+## 2. Le tabelle del codice
+
+| Prefisso | Tabella | Cosa sceglie |
+|---|---|---|
+| `nav` | `Shell.DESTINATIONS` | le destinazioni della barra |
+| `page` | `Shell.PAGE_ICONS` | le schede delle pagine (`vista` o `vista:pagina`) |
+| `notice` | `Toast.ICONS`, `Toast.FALLBACK_ICON` (`notice.other`) | gli avvisi dei moduli |
+| `card` | `MemberCard.SECTION_ICONS` | le sezioni della scheda del membro |
+| `home` | `ActionsView.MODULE_ICONS` | i moduli del Centro azioni |
+| `urgency` | `ActionsView.URGENCY_ICON` | l'urgenza di un'azione (2 media, 3 alta) |
+| `tone` | `Widgets.TONE_ICONS` | l'esito di una riga di stato |
+| `cue` | `Theme.CUE_ICONS` | i segni delle modalità colore (non nella modalità Normale) |
+| `community` | `CommunitySettings.ICONS` | le card della pagina Community delle Impostazioni |
+| `groupkind`, `groupstyle`, `group` | `GroupsModel.KIND_ICON`, `STYLE_ICON`, `FITS_ICON` | tipo e stile di un gruppo, "adatto a me" |
+| `legacy` | `LegacyView.ICONS` | i tipi di voce dei Primati |
+| `profile` | `ProfileEditorModel.ICONS` | le parti del profilo pubblico |
+| `progress` | `ProgressView.MODE_ICON` | le modalità dei Progressi |
+| `quests` | `QuestsView.ICONS` | i segni delle quest |
+| `rares` | `RaresView.ICONS` | i tipi di avvistamento |
+| `role` | `Assets.roleIcons` | i tre ruoli |
+| `action` | `Assets.ACTIONS` | i pulsanti, per chiave del testo |
+
+## 3. Le icone dell'atlante
+
+Una riga per icona di `Media/symbols.tga`, con il nome di Material Symbols (o `dragon`, disegno nostro). L'ultima
+colonna elenca ogni posto delle tabelle di §2 che la sceglie; `—` vuol dire che la usano solo le viste o i widget
+direttamente, o che è nell'atlante senza uso.
+
+| Icona | Significato | Dove (tabelle di §2) |
+|---|---|---|
+| `account_balance` | Economia e banca della gilda | `action.SHOP_ASK_BANK`, `nav.economy`, `notice.bank`, `page.bank` |
+| `account_tree` | Build di talenti della gilda (alberi salvati) | `action.BUILDS_USE_MINE`, `community.builds`, `notice.builds`, `page.builds` |
+| `add` | Nuovo, aggiungi (un elemento nuovo in una lista) | `action.BANKREQ_NEW`, `action.BINGO_NEW`, `action.BRD_NEW`, `action.GOAL_NEW`, `action.HANDBOOK_NEW`, `action.LEGACY_NEW`, `action.NEWS_NEW`, `action.POLL_ADD_OPTION`, `action.POLL_NEW`, `action.SANTA_NEW`, `action.TRI_START`, `action.WISH_ADD` |
+| `add_circle` | Aggiungi, variante in cerchio (nell'atlante, oggi senza uso) | — |
+| `add_shopping_cart` | Aggiungi alla lista della spesa | `action.LVL_ADD_ROUTE`, `action.LVL_ADD_STEP`, `action.SHOP_ADD`, `action.SHOP_ADD_TO_LIST` |
+| `analytics` | Statistiche delle build | `page.stats` |
+| `apparel` | Equipaggiamento | `card.gear`, `notice.gear`, `page.gear` |
+| `arrow_back` | Indietro | `action.CARD_BACK`, `action.HANDBOOK_BACK`, `action.OPS_BACK`, `action.RV_BACK` |
+| `arrow_downward` | Freccia giù: ordine decrescente, scendi | — |
+| `arrow_upward` | Freccia su: ordine crescente, sali | — |
+| `assignment` | Richiesta assegnata, compito; le quest del diario nei Progressi | `action.BANKREQ_ASK`, `progress.quests` |
+| `back_hand` | Rango della banca: mano tesa (BANK-28) | — |
+| `backup` | Copia di sicurezza (Backup) | — |
+| `ballot` | Sondaggi | `notice.polls`, `page.polls` |
+| `bug_report` | Segnala un problema (Feedback) | — |
+| `build` | Destinazione Build e kit delle build | `nav.build`, `notice.buildkit`, `page.build` |
+| `calendar_add_on` | Crea un evento | `action.EVENTS_CREATE` |
+| `calendar_month` | Calendario, eventi, date | `action.LINEUP_WRITE`, `action.RH_PUSH`, `home.events`, `page.events`, `profile.activity` |
+| `campaign` | Annunci, chiedere a tutta la gilda, pubblicare | `action.RECRUIT_BUTTON`, `action.SHOP_ASK_GUILD`, `notice.news`, `page.news`, `profile.publish` |
+| `cancel` | Annulla una richiesta (della banca) | `action.BANKREQ_CANCEL` |
+| `celebration` | Community | `nav.community`, `page.settings:community` |
+| `chat` | Sussurra, scrivi a qualcuno | `action.NEW_WHISPER` |
+| `check` | Fatto, approva, conferma una scelta; spunta | `action.BANKREQ_APPROVE`, `action.OPS_MARK_DONE`, `action.SANTA_MARK`, `action.SEASON_SAVE`, `action.TRI_PASSED`, `cue.ok` |
+| `check_circle` | Esito riuscito (messaggi di stato) | `tone.ok` |
+| `checklist` | Lista di cose da fare, requisiti, benvenuto | `home.welcome`, `page.actions:inbox`, `profile.requirements` |
+| `chevron_right` | Apri, espandi (chiuso); avanti in un elenco | — |
+| `close` | Chiudi, rifiuta, esci; croce dell'errore nella modalità colore | `action.BANKREQ_REJECT`, `action.DEMO_EXIT`, `cue.err` |
+| `close_fullscreen` | Rimetti nella finestra (contrario di Stacca) | `action.POP_IN` |
+| `construction` | Professioni | `card.professions`, `legacy.prof`, `nav.professions` |
+| `contacts` | Contatti del membro | `card.contacts` |
+| `content_copy` | Copia | — |
+| `crown` | Primati (Legacy), élite, raid nei tipi di gruppo | `community.legacy`, `groupkind.raid`, `legacy.ach`, `notice.legacy`, `page.legacy`, `quests.elite`, `rares.rareelite` |
+| `database` | Dati salvati (Impostazioni) | — |
+| `delete` | Elimina, rimuovi per sempre | `action.BUILDS_REMOVE`, `action.HANDBOOK_DELETE`, `action.KUDOS_DELETE`, `action.KUDOS_DELETE_ALL`, `action.MYCH_DELETE`, `action.NEWS_REMOVE`, `action.ONT_DELETE`, `action.QUIZ_DELETE`, `action.SET_CLEAR` |
+| `delete_sweep` | Svuota tutti gli avvisi | `action.NOTICE_CLEAR` |
+| `diamond` | Gemma, professioni nei tipi di gruppo | `groupkind.prof` |
+| `done_all` | Segna tutto come letto, consegnata | `action.BANKREQ_FULFILL`, `action.HANDBOOK_MARK_ALL`, `action.NEWS_MARK_ALL`, `action.NOTICE_MARK_ALL` |
+| `download` | Aggiornamento disponibile | `notice.update` |
+| `dragon` | Raid (disegno nostro) | `legacy.boss`, `nav.raid`, `page.raid` |
+| `eco` | Rango della banca: germoglio (BANK-28) | — |
+| `edit` | Modifica | `action.BUILDS_EDIT`, `action.GOAL_EDIT`, `action.HANDBOOK_EDIT`, `action.LEGACY_EDIT`, `action.LOOT_CHANGE`, `action.MEN_EDIT`, `action.NEWS_EDIT`, `action.RALLY_CHANGE`, `action.SANTA_EDIT`, `action.TRI_NOTE_WRITE` |
+| `emoji_events` | Season, competitivo | `groupstyle.c`, `page.season` |
+| `error` | Errore, urgenza alta | `tone.err`, `urgency.3` |
+| `event_available` | Iscriviti, ci sarò | `action.EVENTS_SIGN_UP`, `action.RALLY_COMING` |
+| `event_busy` | Non ci sarò, assenza | `action.EVENTS_DECLINE`, `action.RALLY_NOT_COMING`, `card.absence` |
+| `expand_more` | Aperto, comprimi (espanso) | — |
+| `explore` | Quest della gilda | `page.quests` |
+| `extension` | Addon della gilda | `notice.addons`, `page.addons` |
+| `favorite` | Like, cuore, reputazione | `action.KUDOS_LIKE`, `card.likes`, `notice.kudos`, `notice.likes`, `page.reputation` |
+| `fiber_manual_record` | Punto, indicatore di stato | — |
+| `file_export` | Esporta | `action.EXPORT_BUTTON`, `action.SET_BACKUP_EXPORT` |
+| `filter_alt` | Filtri | — |
+| `flag` | Obiettivi, traguardi | `action.GOAL_CREATE`, `groupkind.other`, `legacy.officer`, `notice.goals`, `page.goals` |
+| `format_size` | Dimensione dell'interfaccia | — |
+| `forum` | Social, contatti, messaggi | `card.social`, `profile.contact` |
+| `gavel` | Aste | `action.AUC_START_BUTTON`, `notice.auctions` |
+| `grid_view` | Bingo | `community.bingo`, `notice.bingo`, `page.bingo` |
+| `group` | Destinazione Gruppi, un gruppo, persone | `action.HANDBOOK_WRITERS`, `action.NEWS_WRITERS`, `card.account`, `nav.groups`, `page.groups:mine`, `quests.group` |
+| `group_add` | Pubblica un gruppo, recluta | `page.groups:form`, `profile.recruitment` |
+| `group_eye` | Cercagruppi, trova un gruppo | `action.QUESTS_FIND_GROUP`, `notice.groups`, `page.groups:list` |
+| `group_remove` | Chiudi un gruppo, gruppo uscito | — |
+| `groups` | Gilda | `nav.guild` |
+| `handyman` | Ordini di creazione, posso aiutare | `action.BRD_HELP`, `action.ORD_MAKE`, `action.ORD_PLACE`, `home.craft`, `notice.orders`, `page.orders` |
+| `heart_broken` | Like tolto | — |
+| `help` | Aiuto, forse | `action.EVENTS_TENTATIVE` |
+| `history` | Storico, revisioni, riepilogo | `action.HANDBOOK_REVISIONS`, `notice.digest`, `page.motd` |
+| `home` | Home | `nav.home` |
+| `hourglass_top` | Prove (trial), in attesa | `card.trial`, `notice.trials`, `page.officers:trials` |
+| `how_to_vote` | Vota | `action.POLL_VOTE` |
+| `hub` | Mappa dei gruppi | — |
+| `inbox` | Posta in arrivo della banca | `action.BANKREQ_GO_INBOX` |
+| `info` | Informazioni, dettagli | `card.details`, `groupkind.help`, `page.settings:info`, `profile.about` |
+| `inventory_2` | Archivio, anche le chiuse; ricerca negli oggetti | `action.BANKREQ_SHOW_CLOSED`, `action.ORD_SHOW_CLOSED`, `page.search` |
+| `kid_star` | Badge dei like | — |
+| `link` | Collegamento | — |
+| `list` | Elenco, roster | `page.roster` |
+| `list_alt` | Catalogo delle ricette | `page.professions` |
+| `local_cafe` | Gruppo rilassato | `groupstyle.r` |
+| `location_on` | Raduni, luogo | `action.RALLY_CALL`, `notice.rally`, `page.rallies` |
+| `lock` | Bloccato (nell'atlante, oggi senza uso) | — |
+| `manage_search` | Scansiona i prezzi | `action.SHOP_SCAN` |
+| `medical_services` | Ruolo guaritore (sempre pieno) | `role.healer` |
+| `menu_book` | Manuale, catalogo, pagine da leggere | `action.CAT_BUTTON`, `action.RAID_LOOT_PAGE`, `card.onotes`, `groupkind.quest`, `home.recipes`, `notice.handbook`, `page.handbook` |
+| `military_tech` | Reputazioni dei Progressi; badge | `progress.reps` |
+| `money_bag` | Rango della banca: sacco di monete (BANK-28) | — |
+| `notifications` | Avvisi | `action.SET_TOAST_SAMPLE`, `notice.other`, `page.actions:notices` |
+| `notifications_off` | Silenzia gli avvisi | — |
+| `open_in_new` | Apri altrove, Stacca | `action.EVENTS_OPEN_GAME`, `action.FDCP_OPEN`, `action.OPS_OPEN_GUILD`, `action.POP_OUT`, `action.TRK_OPEN` |
+| `paid` | Monete, valute, punti FDCP | `card.fdcp`, `progress.currencies` |
+| `palette` | Colori, tema | — |
+| `park` | Alberi dei talenti | `page.talents` |
+| `pending_actions` | Coda delle azioni degli ufficiali | `page.officers:queue` |
+| `person` | Personale, io, solo le mie | `action.BANKREQ_ONLY_MINE`, `nav.personal`, `notice.personal`, `page.characters` |
+| `person_add` | Aggiungi un amico o un contatto | — |
+| `person_cancel` | Rifiuta una richiesta di gruppo | — |
+| `person_check` | Invita, accetta, adatto a me | `group.fits` |
+| `person_off` | Nascondi, togli una persona, inattivi | `action.MEN_REMOVE`, `action.MYCH_HIDE`, `page.officers:inactive` |
+| `person_search` | Suggerisci una persona | — |
+| `push_pin` | Fissa in cima | — |
+| `quiz` | Quiz | `community.quiz`, `notice.quiz`, `page.quiz` |
+| `receipt_long` | Registro della banca | — |
+| `redeem` | Secret Santa, regali | `community.santa`, `notice.santa`, `page.santa` |
+| `refresh` | Aggiorna, ripristina, giornaliera | `action.COLUMNS_RESET`, `action.GRP_UPDATE`, `action.SET_TOAST_RESET`, `action.TIERS_RESET`, `quests.daily` |
+| `remove` | Togli (meno) | `action.LINEUP_REMOVE` |
+| `remove_shopping_cart` | Togli dalla lista della spesa | `action.SHOP_REMOVE` |
+| `save` | Salva | `action.ABS_SAVE`, `action.BINGO_SAVE_CARD`, `action.BUILDS_SAVE`, `action.HANDBOOK_SAVE`, `action.LEGACY_SAVE`, `action.MEN_SAVE`, `action.QUIZ_SAVE`, `action.SANTA_SAVE`, `action.SEASON_SAVE_NOTE`, `action.SET_SAVE` |
+| `savings` | Rango della banca: salvadanaio (BANK-28) | — |
+| `schedule` | Orari, tempi, disponibilità | `page.availability`, `page.timers` |
+| `school` | Mentori, guide, imparare | `action.MEN_OFFER`, `card.mentors`, `groupstyle.l`, `page.guides`, `page.mentors` |
+| `search` | Cerca | — |
+| `select_all` | Seleziona tutto | `action.BACKUP_SELECT`, `action.DIAG_SELECT` |
+| `sensors` | Filtro: in linea | `action.CR_ONLINE_ONLY`, `action.FILTER_ONLINE` |
+| `settings` | Impostazioni | `nav.settings` |
+| `share` | Condividi | `action.BINGO_ASK_YES`, `action.RARES_SHARE`, `action.RARES_SHARE_TARGET`, `page.settings:share` |
+| `shield` | Ruolo tank (sempre pieno); identità; élite | `profile.identity`, `rares.elite`, `role.tank` |
+| `shield_person` | Ufficiali | `nav.officers`, `notice.officer` |
+| `shopping_bag` | Farm nei tipi di gruppo | `groupkind.farm` |
+| `shopping_cart` | Lista della spesa | `action.SHOP_TITLE`, `page.shopping` |
+| `shopping_cart_off` | Svuota la lista della spesa | `action.SHOP_CLEAR` |
+| `skull` | Dungeon, boss del mondo, rari | `groupkind.dungeon`, `notice.rares`, `rares.worldboss` |
+| `south_east` | Maniglia di ridimensionamento | — |
+| `star` | Preferito, principale, raro | `action.SET_MAIN_CHOOSE`, `groupkind.elite`, `legacy.max`, `rares.rare` |
+| `storefront` | Mercato, bacheca | `card.market`, `notice.board`, `page.market` |
+| `switch_account` | Filtro: per account | `action.FILTER_GROUPED` |
+| `swords` | Ruolo danni (sempre pieno); PvP | `groupkind.pvp`, `role.damage` |
+| `timeline` | Registro roster (Timeline) | `card.timeline`, `page.officers:timeline` |
+| `trending_up` | Livellamento, progressi | `page.levelling`, `page.progress` |
+| `tune` | Opzioni, regolazioni | `action.INA_TIERS`, `action.LVL_OPTIONS`, `page.settings:settings` |
+| `upload` | Carica (nell'atlante, oggi senza uso) | — |
+| `upload_file` | Importa | `action.BK_IMPORT`, `action.RH_BOX_IMPORT`, `action.RH_IMPORT_BUTTON`, `action.SET_BACKUP_IMPORT` |
+| `view_column` | Colonne | — |
+| `visibility` | Mostra, anteprima, avvistamenti dei rari | `action.HANDBOOK_PREVIEW`, `action.MYCH_SHOW`, `action.MYCH_SHOW_HIDDEN`, `action.OPS_REVIEW`, `community.rares`, `page.rares` |
+| `volunteer_activism` | Kudos | `page.kudos` |
+| `warning` | Attenzione, urgenza media | `cue.warn`, `tone.warn`, `urgency.2` |
+| `workspace_premium` | Profilo pubblico della gilda | `page.officers:profile` |
+
+## 4. Eccezioni
+
+Un nome di questa lista ha più di un'icona. Il test fallisce per ogni altro nome con due icone, e per un nome di questa
+lista che ne ha di nuovo una sola.
+
+### 4.1 Volute
+
+- `groups`: la destinazione Gruppi è `group`, gli avvisi del cercagruppi `group_eye` (proprietario, 2026-11-30, §9.10).
+- `ok`: la riga di stato riuscita ha `check_circle`, il segno della modalità colore `check`.
+- `err`: la riga di stato e l'urgenza alta hanno `error`, il segno della modalità colore la croce `close`.
+- `professions`: la destinazione e la sezione del membro sono `construction`, la pagina del catalogo delle ricette
+  `list_alt`.
+- `settings`: la destinazione è `settings`, la sua pagina di regolazioni `tune`.
+- `quests`: le quest della gilda sono `explore`, le quest del diario nei Progressi `assignment`.
+- `add`: *Add* nella lista della spesa ha il carrello (`add_shopping_cart`, proprietario, 2026-11-30), altrove `add`.
+- `update`: l'avviso di una versione nuova è `download`, *Update* di un gruppo `refresh`.
+- `other`: l'avviso senza modulo è `notifications`, il tipo di gruppo "altro" `flag`.
+
+### 4.2 Da decidere (proprietario)
+
+Nomi che oggi hanno icone diverse senza un motivo scritto. Il proprietario sceglie l'icona; il PR che la applica toglie
+il nome da qui.
+
+- `rares`: la pagina e la card Community hanno `visibility`, gli avvisi `skull`.
+- `kudos`: la pagina ha `volunteer_activism`, gli avvisi `favorite` (il cuore dei like).
+- `remove`: *Remove* ha quattro icone: `delete` (annunci, build), `remove` (schieramento), `person_off` (mentori),
+  `remove_shopping_cart` (lista della spesa).
+- `raid`: la destinazione e la pagina sono `dragon`, il tipo di gruppo raid `crown`.
+- `elite`: `shield` negli avvistamenti, `crown` nelle quest, `star` nei tipi di gruppo.
+- `prof`: le professioni sono `construction` nei Primati e `diamond` nei tipi di gruppo.
+- `officer`: gli avvisi degli ufficiali sono `shield_person`, le voci degli ufficiali nei Primati `flag`.

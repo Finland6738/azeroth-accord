@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (the rule of the icons)
+
+- **[docs/specs/ui-icons.md](docs/specs/ui-icons.md)**: the rule *one name, one icon* (owner, 2026-12-01). It lists every icon of the atlas with what it means and every place of the code's icon tables that picks it (rail, pages, notices, member card, buttons, filters, groups, roles…), the exceptions that are wanted and seven names that have two or more icons today and wait for the owner's choice (`rares`, `kudos`, `remove`, `raid`, `elite`, `prof`, `officer`).
+- **`Tests/test_icon_rules.lua`** reads the document and fails when an icon of the atlas has no row, when the code and the document disagree, or when one name (a key, or the English label of a button) is drawn with two icons that the document does not list. The harness gets `Mock.ReadDoc`.
+- `CLAUDE.md` points every session to the rule.
+
 ### Changed (UI: Personal > Progress side menu)
 
 - **Personal > Progress**: *Reputations*, *Currencies* and *Quests* are now a side menu with icons, like the Bank, and the open one sits in a card beside it. In the guild window and a narrow page the menu shows the icons only.

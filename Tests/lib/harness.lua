@@ -143,6 +143,10 @@ function H.boot(opts)
 		if source:sub(1, 3) == "98791" then source = source:sub(4) end
 		return source
 	end
+	-- The text of a file of the repository's docs/ ("specs/ui-icons.md"), for the checks of a rule a document holds.
+	function Mock.ReadDoc(name)
+		return cfg.readfile((cfg.harnessPath:gsub("Tests[/\\]lib[/\\]harness%.lua$", "docs/" .. name)))
+	end
 	-- The text of a file in Tests/fixtures/ ("TalentTrees-sample.lua"): test files have no `io`. A missing file fails.
 	function Mock.ReadFixture(name)
 		return cfg.readfile((cfg.harnessPath:gsub("lib([/\\])harness%.lua$", "fixtures%1" .. name)))
