@@ -1440,6 +1440,36 @@ local function matchFormat(text, key)
 	return s, d
 end
 
+-- The %s and %d of `text` read with the client's global format `key` (for example ERR_FRIEND_OFFLINE_S), in order, as a
+-- list; nil when the client has no such string or the text is not that sentence. Never an English text written here.
+function Compat.FormatCaptures(text, key)
+	text = Readable(text)
+	if type(text) ~= "string" or text == "" then return nil end
+	local format = str(_G[key])
+	local p = format and patternOf(format)
+	if not p then return nil end
+	local found = { text:match(p.pattern) }
+	if #found == 0 then return nil end
+	return found
+end
+
+-- true when the client has the global format string `key`.
+function Compat.HasFormat(key)
+	local format = str(_G[key])
+	return format ~= nil and patternOf(format) ~= false
+end
+
+-- The client's own name of a map (C_Map.GetMapInfo(uiMapID).name), or nil when the client does not answer.
+function Compat.MapName(uiMapID)
+	local info = readableCopy((first("C_Map.GetMapInfo", uiMapID)))
+	return info and str(info.name) or nil
+end
+
+-- The client's own name of an instance or zone map (GetRealZoneText(mapID)), or nil.
+function Compat.MapZoneText(mapID)
+	return str((first("GetRealZoneText", mapID)))
+end
+
 -- skill name, level of a line or an error message that says a skill level is needed, in the client's language; the
 -- level is nil when the sentence names only the skill. nil when the text is no such sentence.
 function Tooltip.Requirement(text)

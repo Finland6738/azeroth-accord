@@ -81,6 +81,8 @@ Data\Absence.lua
 Data\OfficerNotes.lua
 Data\Inactivity.lua
 Data\OfficerOps.lua
+Data\SecurityZones.lua
+Data\Security.lua
 Data\Trials.lua
 Data\Onboarding.lua
 Data\Mentors.lua

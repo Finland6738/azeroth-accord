@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (M21.2: guild security, observation and compact aggregates)
+
+- **M21.2: the observation of the guild security** ([SPEC-26](docs/specs/SPEC-26-guild-security.md) §3, §4), behind the new switch `security`, **off** until M21.6: nothing of it runs in the game yet.
+  - **Only an officer's client observes.** The module starts only with the switch on, on an officer's character, outside the demo. A member's client registers no event for it and saves nothing; a demoted officer's client stops and deletes the data (OFF-10).
+  - **Sessions** from the roster read every 60 s and, where the client gives them, the system lines "came online" / "went offline" (read with the client's own sentences, never an English text) and the guild club's presence. A session whose start or end was not seen is *cut*: it counts, but never as a short one. Open sessions survive a `/reload`.
+  - **Zones** sampled at each read into four classes built from the client's own map names (capital, starting zone, open world, instance); only the minutes per class and the index of the most frequent known zone are kept, never a zone name.
+  - **Levels**: the level at the first and the last read of the week, and the levels per online hour by band (our own estimate), off at the maximum level.
+  - **Guild chat**: one more in the sender's count for each message. The text is never read, compared or saved, and a test proves it.
+  - **Weekly aggregates** as compact base-36 rows with the observer's **coverage**; after 8 weeks a week folds into lifetime totals kept forever. One character after a mock year weighs 574 B, under the 1024 B budget.
+  - **SPEC-10** gains Q217 (interval, sessions from system lines, ISO week in UTC, combat) and Q218 (where the aggregates stay until M21.4, the most frequent zone), each applied as proposed.
+
 ### Added (M21.1: specification of guild security)
 
 - **M21.1: SPEC-26 Guild security** ([docs/specs/SPEC-26-guild-security.md](docs/specs/SPEC-26-guild-security.md), in Italian) and [ADR 0037](docs/adr/0037-guild-security-officers-observe-compact-aggregates-never-chat-text.md). It specifies M21: an alt and spy detector for officers. Nothing is in the game yet: everything comes behind a new switch `security`, off until M21.6.

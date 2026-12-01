@@ -49,7 +49,7 @@ Il modulo si avvia al primo `ROLE_CHANGED` verso ufficiale o all'accesso di un u
 
 - Osserva ogni client di un **ufficiale** (o del GM) connesso, con l'interruttore acceso, fuori dalla demo: un **osservatore**. Più ufficiali online osservano le stesse cose: le loro copie si uniscono (§6.3).
 - Si osservano **tutti** i personaggi del roster, compresi gli ufficiali e il GM (Q215). Un personaggio dello stesso account dell'osservatore si osserva come gli altri.
-- L'osservatore legge il roster da sé, senza dipendere da una vista aperta (come la cronologia, TL-01): chiede `C_GuildInfo.GuildRoster()` ogni **60 s** (`Security.POLL`, sempre entro il limite di 15 s di ROS-03) e legge a ogni `GUILD_ROSTER_UPDATE`, con 2 s di attesa e al più una lettura ogni 20 s. Una lettura incompleta (TL-01) non cambia nulla. Il costo della lettura di 1000 righe ogni minuto si misura in M21.2, che può allungare l'intervallo (domanda aperta di M21.2).
+- L'osservatore legge il roster da sé, senza dipendere da una vista aperta (come la cronologia, TL-01): chiede `C_GuildInfo.GuildRoster()` ogni **60 s** (`Security.POLL`, sempre entro il limite di 15 s di ROS-03) e legge a ogni `GUILD_ROSTER_UPDATE`, con 2 s di attesa e al più una lettura ogni 20 s. Una lettura incompleta (TL-01) non cambia nulla. Il costo della lettura di 1000 righe con 300 in linea è circa 5 ms nelle prove di M21.2 (da verificare nel gioco): l'intervallo resta 60 s, e l'osservazione non si ferma in combattimento (Q217).
 
 ### 3.2 Le fonti
 
@@ -105,7 +105,8 @@ Quattro classi, costruite all'avvio dai **nomi che dà il client** (così funzio
 - Il confronto è sul testo intero del nome, dopo aver tolto gli spazi agli estremi. Un nome del roster mai visto si classifica al primo incontro e si ricorda per la sessione.
 - **Le istanze contano come gioco vero** (decisione 5.3). Se il roster dice la zona fuori dall'istanza invece del suo nome ([verificare]), quei minuti finiscono nel mondo aperto: il segnale delle zone sottostima, mai sovrastima.
 - **Zona nota più frequente**: per ogni personaggio e settimana si tiene l'indice (1–12) della capitale o zona iniziale con più minuti, `0` se nessuna; il tooltip la nomina con il nome del client (`always in Orgrimmar`). Nessun altro nome di zona si salva (SEC-04).
-- **Campionamento**: a ogni lettura completa, per ogni personaggio in linea, i minuti trascorsi dalla lettura precedente (al più 3) vanno alla classe della sua zona. L'intervallo esatto si decide in M21.2.
+- **Campionamento**: a ogni lettura completa (ogni 60 s, Q217), per ogni personaggio in linea, i minuti trascorsi dalla lettura precedente o dall'inizio della sessione (al più 3) vanno alla classe della sua zona; i minuti tra l'ultima lettura e la fine della sessione vanno all'ultima classe letta.
+- **Zona nota più frequente**, calcolo: un voto di maggioranza sui minuti (`zt` con il peso `zq`, Q218), esatto quando una zona ha più della metà dei minuti in capitale e in zona iniziale.
 
 ### 3.6 Le fasce dei livelli
 
@@ -121,7 +122,7 @@ Il segnale dei **livelli fermi** si misura **per ora in linea**, non per giorno 
 | 50 – massimo − 1 | 4,5 |
 | livello massimo (`GetMaxPlayerLevel`, ripiego 60) | segnale spento; il suo peso va alle zone (§5.1) |
 
-Livelli attesi nella finestra `E = H / h` (`H` = ore in linea osservate, `h` della fascia del livello all'inizio della finestra); livelli guadagnati `G` = livello alla fine meno livello all'inizio. Il segnale è `max(0, 1 − G / E)` solo con `E ≥ 1` (abbastanza ore per aspettarsi almeno un livello), altrimenti 0. Le fasce si tarano in M21.4 con i profili di prova (§5.5) e restano in un punto solo (`SecurityScore.BANDS`, Q211).
+Livelli attesi nella finestra `E = H / h` (`H` = ore in linea osservate, `h` della fascia del livello all'inizio della finestra); livelli guadagnati `G` = livello alla fine meno livello all'inizio. Il segnale è `max(0, 1 − G / E)` solo con `E ≥ 1` (abbastanza ore per aspettarsi almeno un livello), altrimenti 0. Le fasce si tarano in M21.4 con i profili di prova (§5.5) e restano in un punto solo (`Security.BANDS`, M21.2, con `Security.Stagnation` e `Security.LevelsPerHour`; Q211).
 
 ### 3.7 La chat di gilda
 
@@ -156,13 +157,14 @@ Per ogni settimana l'osservatore tiene un **record suo** (insieme `secwatch`, §
 | `g` | messaggi in chat di gilda |
 | `l0`, `l1` | livello alla prima e all'ultima lettura della settimana |
 | `ro`, `ri` | minuti in linea durante un raid di gilda fuori dal gruppo e dentro |
+| `zq` | il peso del voto di `zt` (minuti, Q218) |
 | `p` | fino a 3 compagni di alternanza: GUID, numero di alternanze, giorni della settimana (7 bit), segno *insieme* |
 
-Una riga si scrive come una stringa di numeri in base 36 separati da virgole, nell'ordine della tabella (circa 35 byte), con il GUID come chiave; i compagni in un campo a parte. Una sessione che passa la mezzanotte della fine della settimana si divide tra le due settimane (i minuti), e conta come sessione nella settimana del suo inizio.
+Una riga si scrive come una stringa di numeri in base 36 separati da virgole, nell'ordine della tabella (`Security.FIELDS`; uno zero è vuoto e gli zeri in fondo si omettono: circa 35 byte), con il GUID come chiave; i compagni in un campo a parte. I totali di sempre (§4.4) sono una riga dello stesso tipo nell'ordine di `Security.LIFE`. Fino a M21.4 le righe stanno solo nei dati dell'ufficiale (`officer.sec`, Q218). Una sessione che passa la mezzanotte della fine della settimana si divide tra le due settimane (i minuti), e conta come sessione nella settimana del suo inizio.
 
 ### 4.3 La settimana
 
-Una settimana va dal **lunedì alle 00:00 UTC** alla domenica alle 23:59 UTC e si scrive `AAAASS` (settimana ISO). È la stessa per ogni ufficiale, in ogni fuso orario, e non dipende da una funzione del client: così le copie di più ufficiali si uniscono per la stessa chiave. Il reset settimanale del gioco (`C_DateAndTime.GetSecondsUntilWeeklyReset`, nel dump) cambia con la regione e il server; M21.2 può sceglierlo se il gioco lo dà sempre (domanda aperta di M21.2, proposta in Q206).
+Una settimana va dal **lunedì alle 00:00 UTC** alla domenica alle 23:59 UTC e si scrive `AAAASS` (settimana ISO). È la stessa per ogni ufficiale, in ogni fuso orario, e non dipende da una funzione del client: così le copie di più ufficiali si uniscono per la stessa chiave. Il reset settimanale del gioco (`C_DateAndTime.GetSecondsUntilWeeklyReset`, nel dump) cambia con la regione e il server; M21.2 ha tenuto la settimana ISO in UTC (Q217): il reset del gioco cambia con la regione.
 
 ### 4.4 La piega nei totali di sempre e il decadimento
 
@@ -174,7 +176,7 @@ Una settimana va dal **lunedì alle 00:00 UTC** alla domenica alle 23:59 UTC e s
 
 ### 4.5 Il budget di byte
 
-- **SEC-16 Budget per personaggio**: al più **1024 B** per una copia di tutto ciò che si tiene di un personaggio: le 8 righe settimanali, la riga dei totali di sempre e l'etichetta, misurati con `Config.EstimateSize`. Stima: una riga settimanale circa 60 B (75 con un compagno), la riga di sempre circa 80 B, un'etichetta con motivo al più 200 B: circa 760 B nel caso pieno. Il test di M21.2 simula un anno di settimane e controlla che un personaggio stia sotto il budget (le settimane oltre le 8 sono piegate).
+- **SEC-16 Budget per personaggio**: al più **1024 B** per una copia di tutto ciò che si tiene di un personaggio: le 8 righe settimanali, la riga dei totali di sempre e l'etichetta, misurati con `Config.EstimateSize`. Stima: una riga settimanale circa 60 B (75 con un compagno), la riga di sempre circa 80 B, un'etichetta con motivo al più 200 B: circa 760 B nel caso pieno. Il test di M21.2 simula un anno di settimane e controlla che un personaggio stia sotto il budget (le settimane oltre le 8 sono piegate). **Misura di M21.2**: dopo un anno di settimane simulate (due giorni a settimana con cinque accessi di ogni durata, zone di ogni classe, chat) un personaggio pesa **574 B**; il caso peggiore (ogni campo grande come una settimana intera di minuti) è circa 90 B per riga e **838 B** con 8 settimane e i totali di sempre, senza etichetta.
 - **Copie**: per ogni settimana si tengono al più **3 copie** di osservatori diversi (§6.3), quindi un personaggio pesa al più circa 2,2 KB in tutto.
 - **Una gilda**: 300 personaggi attivi a settimana, 3 copie, 8 settimane: circa 450 KB di aggregati, più circa 25 KB di totali di sempre per 300 personaggi (che crescono solo con i personaggi nuovi, non con il tempo). Solo i client degli ufficiali li tengono. La misura va in [SPEC-10 R6](SPEC-10-risks-open-questions.md#1-rischi) con M21.4.
 - **Una parte** di record `secwatch` sta sotto gli 8192 B stimati come gli altri insiemi degli ufficiali: un record settimanale ha al più **8 parti** (circa 1000 personaggi attivi); oltre, i personaggi con meno minuti si lasciano fuori e si contano (`dropped`, `/accord debug`).
@@ -352,7 +354,7 @@ Il pannello "Cosa condivido" (M7.6) e il wiki ([Privacy and data](../wiki/Privac
 
 ## 10. Traffico e spazio
 
-- **Spazio** (§4.5): budget di 1024 B per personaggio per copia, al più 3 copie per settimana, totali di sempre che crescono solo con i personaggi nuovi. Una sessione aperta vive solo in memoria (e in `secOpen` per un `/reload`).
+- **Spazio** (§4.5): budget di 1024 B per personaggio per copia, al più 3 copie per settimana, totali di sempre che crescono solo con i personaggi nuovi. Una sessione aperta vive solo mentre il personaggio è in linea, in `secOpen` (che sopravvive a un `/reload`).
 - **Traffico** (misurato in M21.4 in `Tests/test_sync_sim.lua`, scenario di SPEC-12 §1.5 con 5 ufficiali): **budget** di **100 B/min in media per ufficiale** per gli insiemi di M21, oltre ai 150 B/min degli strumenti di M8; il client più carico resta entro i 2 KB/min di SPEC-02 §4; nessun record di M21 su `GUILD` o in whisper a un membro (il simulatore lo controlla su ogni messaggio); un membro non riceve nulla. Stima: un record settimanale di 150 personaggi attivi è circa 10 KB prima della compressione del codec, mandato al più una volta all'ora: circa 170 B/min prima della compressione, intorno a 60–80 B/min dopo. Se la misura supera il budget, la settimana in corso si manda ogni 2 ore.
 - **Un ufficiale nuovo** riceve le 8 settimane (al più 3 copie l'una), i 16 record di sempre e le etichette, a pezzi, con il limite di trasferimento di SPEC-12 §1.5 se serve.
 

@@ -89,7 +89,8 @@ The owner asked for it on 2026-12-01, with a written proposal, and answered the 
   - whether a session the roster missed but the system message gave is counted the same way;
   - how a week is cut (the game's weekly reset or the officer's local week).
 - Done when:
-  - [ ] A mock week of logins, zones, levels and chat gives the expected aggregates; no chat text is in the saved data; a member's client stores nothing; a character's data stay under the byte budget after a year of mock weeks.
+  - [x] A mock week of logins, zones, levels and chat gives the expected aggregates; no chat text is in the saved data; a member's client stores nothing; a character's data stay under the byte budget after a year of mock weeks.
+- Done (M21.2): `Data/Security.lua` and `Data/SecurityZones.lua`, behind the switch `security` (off), tested in `Tests/test_security.lua`. The open questions are settled in [SPEC-10](../specs/SPEC-10-risks-open-questions.md) Q217 (the roster every 60 s, about 5 ms for 1000 rows in the tests; a session only the system lines saw counts like any other; the ISO week in UTC; no pause in combat) and Q218 (the aggregates stay in the officer's own data until M21.4 makes them `secwatch` records; the most frequent known zone by a majority vote). One character after a mock year: 574 B; worst case 838 B, under the 1024 B budget.
 
 ## M21.3 — Cross signals: group time, account, alternation, raid time
 - Branch: `step/m21-3-cross-signals`
