@@ -5,7 +5,8 @@
 -- of every message, the queue saved at logout and restored at login, and the own-echo check of OFFICER.
 --
 --   Transport:Send(dist, msg, opts)   dist = GUILD | OFFICER | WHISPER, msg = { t = "REC", ... fields ... },
---                                     opts = { target, prio = ALERT|NORMAL|BULK, key, ttl, rateGroup, onSent, onFail }
+--                                     opts = { target, prio = ALERT|NORMAL|BULK, key, ttl, rateGroup, onSent, onFail,
+--                                              guildless }
 --   Receive: AceComm (prefix AzAccord) -> Transport:OnReceive -> Codec:Decode -> Bus NET_MESSAGE(msg, sender, dist).
 --
 -- Rules (all numbers are fields of Transport and are read on every use):
@@ -17,7 +18,9 @@
 --   * SPEC-14 §10: during a boss encounter only ALERT messages go, the others wait (switch "season", M10.5);
 --   * a throttle result retries after RETRY_DELAY seconds, at most MAX_RETRIES times;
 --   * every message carries the guild key it was written for: it waits while the guild is not known yet and is dropped
---     if the character is in another guild by then (a message of one guild never reaches another);
+--     if the character is in another guild by then (a message of one guild never reaches another); a message sent with
+--     opts.guildless (the GPROF request of a character without a guild, SPEC-25 §6.4) carries none, does not wait for
+--     a guild and is dropped if the character joins one while it waits;
 --   * at logout the waiting messages are saved in AzerothAccordCharDB.outbox and queued again at the next login
 --     (without their callbacks), so nothing is lost while the game is closed (SPEC-02 §5);
 --   * receiving (SPEC-11 §6.3): a sender that makes this client decode more than FLOOD[1] bytes in FLOOD[2] seconds is in
@@ -646,7 +649,8 @@ function Transport:Send(dist, msg, opts)
 		size = #payload, prio = prio, rank = RANK[prio], key = type(opts.key) == "string" and opts.key or nil,
 		bornAt = now(), bornServer = serverNow(), ttl = tonumber(opts.ttl) or (prio == "BULK" and Transport.BULK_TTL or nil),
 		rateGroup = (type(opts.rateGroup) == "string" or type(opts.rateGroup) == "number") and opts.rateGroup or nil,
-		attempts = 0, notBefore = 0, onSent = opts.onSent, onFail = opts.onFail, guild = guildKey(),
+		attempts = 0, notBefore = 0, onSent = opts.onSent, onFail = opts.onFail,
+		guild = opts.guildless ~= true and guildKey() or nil, guildless = opts.guildless == true or nil,
 		officerOnly = opts.officerOnly == true or nil,
 	})
 end
@@ -676,11 +680,12 @@ local function expire(t)
 	for _, item in ipairs(doomed or {}) do drop(item, "expired") end
 end
 
--- Messages written for another guild are dropped; nil when the current guild is not known yet (they wait).
+-- Messages written for another guild are dropped; nil when the current guild is not known yet (they wait). A guildless
+-- message is dropped once the character is in a guild.
 local function guildCheck(current)
 	local doomed
 	for _, item in ipairs(state.queue) do
-		if item.guild and current and item.guild ~= current then
+		if (item.guild and current and item.guild ~= current) or (item.guildless and current) then
 			doomed = doomed or {}
 			doomed[#doomed + 1] = item
 		end
@@ -840,8 +845,9 @@ function Transport:SaveQueue()
 		local ttlLeft = item.ttl and (item.ttl - (t - item.bornAt)) or nil
 		-- the officer tools' messages are never kept in the saved variables: the next session's sync repairs (OFF-05); nor
 		-- a note of a kudos (SPEC-18 BUL-03: only its target keeps it; the sender's queue tries again) or a rare sighting
-		-- (SPEC-19 §3.4: never saved)
-		if not item.officerOnly and item.t ~= "KUDOS" and item.t ~= "RARE" and (ttlLeft == nil or ttlLeft > 0) then
+		-- (SPEC-19 §3.4: never saved), nor a GPROF request or answer (SPEC-25 §6.5: forgotten after its wait)
+		if not item.officerOnly and item.t ~= "KUDOS" and item.t ~= "RARE" and item.t ~= "GPROF"
+			and (ttlLeft == nil or ttlLeft > 0) then
 			box[#box + 1] = { dist = item.dist, target = item.target, t = item.t, payload = item.payload, prio = item.prio,
 				key = item.key, guild = item.guild, saved = server, born = item.bornServer, ttl = ttlLeft and math.floor(ttlLeft) or nil }
 		end

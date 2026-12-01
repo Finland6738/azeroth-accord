@@ -44,8 +44,8 @@ Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione ita
 | `Data/Emblems.lua`, `Data/TabardParts.lua` | lo stemma: regole, catalogo dei pezzi del tabarro, strati (portati in M20.2; le texture `emblem_*` che gli strati nominano arrivano con il disegno in M20.3) | M20.2 |
 | `UI/ProfileEditor.lua`, `UI/ProfileEditorModel.lua` | le pagine del profilo pubblico nella destinazione Ufficiali, l'elenco di controllo e l'anteprima dal vivo (da `UI/Editor*.lua`) (fatto in M20.3) | M20.3 |
 | `UI/Emblem.lua`, `UI/EmblemDesigner.lua` | lo stemma disegnato e il suo editor, nello stile di Accord; le texture `Media/emblem_*` (fatto in M20.3) | M20.3 |
-| `Net/Discovery.lua` | il messaggio `GPROF`: richiesta, risposta, limiti, attesa; la lettura di ciò che dà il gioco (§7) | M20.4 |
-| `UI/DiscoveryMenu.lua` | la voce *Discover guild* nei menu delle unità e i ripieghi (§8) | M20.4 |
+| `Net/Discovery.lua` | il messaggio `GPROF`: richiesta, risposta, limiti, attesa; la lettura di ciò che dà il gioco (§7) (fatto in M20.4) | M20.4 |
+| `UI/DiscoveryMenu.lua` | la voce *Discover guild* nei menu delle unità e i ripieghi (§8) (fatto in M20.4; il pulsante della scheda *Discover* arriva con la scheda in M20.5) | M20.4 |
 | `Data/Discovered.lua` | l'elenco delle gilde scoperte nel file personale (§9.3) | M20.5 |
 | `UI/Discover.lua`, `UI/DiscoveredGuilds.lua` (+ modelli puri) | la casa senza gilda: il pannello del profilo (da `UI/GuildPage*.lua`) e l'elenco con i filtri (da `UI/FilterModel.lua`) | M20.5 |
 
@@ -164,6 +164,17 @@ Oggi ogni messaggio porta la chiave della gilda e aspetta finché la gilda non �
 - **Ciò che non si può provare**: chi cerca non ha un roster, quindi non può controllare che il profilo l'abbia scritto un ufficiale; vede ciò che dice il client del giocatore chiesto. Quando ha un'unità, il nome della gilda della risposta si confronta con `GetGuildInfo(unità)` e una risposta di un'altra gilda si scarta; dalla chat (nessuna unità) il pannello scrive *Guild name as given by this player's Accord* finché un'unità non lo conferma (Q150).
 - Nessuna richiesta tra fazioni diverse: un whisper non le attraversa; la voce del menu non compare per un giocatore dell'altra fazione (Q152).
 
+### 6.6 Fatto in M20.4
+
+`Net/Discovery.lua` (`ns.Discovery`), dietro l'interruttore `discovery` (spento):
+
+- **Chi chiede**: `Discovery:Ask({ unit = … } | { name, server } | nome)` controlla l'interruttore, la modalità demo, la gilda (Q143), il giocatore stesso, la fazione dell'unità (Q152) e i limiti di §6.3, poi manda `ask` con `n` (la gilda che il gioco dà per l'unità) e `h` (l'impronta della copia tenuta di quella gilda) con `Transport` e l'opzione `guildless`: il messaggio non porta la chiave della gilda, non aspetta una gilda e si scarta se il personaggio entra in una gilda mentre aspetta. Dopo 15 s senza risposta la richiesta diventa *no answer* (§7). Una risposta conta solo dal nome chiesto (stessa grafia, "Nome Cognome" e "Nome-Cognome" sono uno, il reame del giocatore da un solo lato) ed entro 30 s; poi si rifà sicura: `GuildProfile.Sanitize` e l'elenco chiuso dei campi pubblici (`Discovery.CleanProfile`: mai `on`, `pub`, `apps`, l'autore o un campo sconosciuto), `GuildStats.ForAnswer` per le statistiche, l'impronta ricalcolata, il nome della gilda come testo semplice (al più 48 caratteri), la fazione uguale alla propria. Con un'unità il nome della gilda deve essere quello del gioco, altrimenti la risposta si scarta (Q150); senza unità la copia resta *non confermata* e la riga in chat lo dice. `same` vale solo per l'impronta mandata.
+- **Chi risponde**: solo con `discovery` acceso, in una gilda, fuori dalla demo, e con il record già qui oppure 30 s dopo il proprio primo `HELLO` della sessione (`Sync:Settled`, Q169); da quel momento risponde `data` (con `g`, `f`, `p`, `st`, `h`, `at` di `GuildProfile.Answer`), `same` (stessa impronta) o `none`. Le statistiche si calcolano solo quando la parte Members è accesa. La risposta parte con priorità `NORMAL` e una durata di 20 s; i limiti di §6.3 sono contati per mittente (la grafia, in memoria) e per ora.
+- **Ciò che arriva da fuori dal roster**: `GPROF` è l'unico tipo che un modulo accetta da un mittente che non è nel roster (gli altri moduli controllano il roster come prima); la quarantena di `Transport` per chi inonda il decodificatore vale per tutti i mittenti.
+- **Mai salvato**: `Transport:SaveQueue` non tiene i messaggi `GPROF`; i limiti e le richieste restano in memoria; le copie ricevute restano in memoria (al più 100) finché M20.5 non le mette in `AzerothAccordPersonalDB.discovered` (Q168).
+- **Ciò che si vede in M20.4** (con l'interruttore acceso, cioè solo nei test fino a M20.6): righe in chat per *Asking…*, il profilo ricevuto, `none`, nessuna risposta con ciò che dà il gioco e i limiti; il pannello arriva in M20.5 dal Bus `DISCOVERY_UPDATED` (Q167).
+- `/accord debug`, sezione *Discovery*: richieste, rifiuti, risposte e scarti per motivo, ispezioni e copie tenute; mai un nome o una gilda.
+
 ### 6.5 Che cosa non si manda mai
 
 - nessun nome, GUID, grado, nota, zona, livello o ora d'accesso di un membro, nemmeno di chi risponde (il suo nome chi cerca lo sa già);
@@ -176,11 +187,13 @@ Oggi ogni messaggio porta la chiave della gilda e aspetta finché la gilda non �
 Quando non arriva nessuna risposta entro 15 s, il pannello mostra ciò che il gioco sa del giocatore chiesto:
 
 - **il nome della gilda** con `GetGuildInfo(unità)` (nel dump), subito, quando c'è un'unità;
-- **i membri** (e i punti delle imprese, se maggiori di zero) con `GetInspectGuildInfo(unità)` (nel dump, `PaperDollInfo`: `achievementPoints`, `numMembers`, `guildName`, `realmName`), che chiede un'**ispezione**: solo se `CanInspect(unità)`, fuori dal combattimento, con la finestra d'ispezione del gioco chiusa e al più una ogni 10 s (Q153); `NotifyInspect(unità)`, poi `INSPECT_READY` con il GUID dell'unità entro 5 s, poi `ClearInspectPlayer()` solo se l'ispezione l'ha avviata Accord [verificare su Forever che `GetInspectGuildInfo` risponda per un giocatore di un'altra gilda];
+- **i membri** (e i punti delle imprese, se maggiori di zero) con `C_PaperDollInfo.GetInspectGuildInfo(unità)` (nel dump è nel sistema `PaperDollInfo`, non una funzione globale: `achievementPoints`, `numMembers`, `guildName`, `realmName`; il globale `GetInspectGuildInfo` dei client più vecchi resta come ripiego), che chiede un'**ispezione**: solo se `CanInspect(unità)`, fuori dal combattimento, con la finestra d'ispezione del gioco chiusa e al più una ogni 10 s (Q153); `NotifyInspect(unità)`, poi `INSPECT_READY` con il GUID dell'unità entro 5 s, poi `ClearInspectPlayer()` solo se l'ispezione l'ha avviata Accord [verificare su Forever che `GetInspectGuildInfo` risponda per un giocatore di un'altra gilda];
 - **lo stemma della gilda** con `C_GuildInfo.GetGuildTabardInfo(unità)`, se il gioco lo dà per un'unità diversa da `player` [verificare];
 - la frase: *No answer from this player's Accord. They may not use Accord, or may be busy: ask again later or ask another member.* Il pannello non afferma che la gilda non usa Accord (DIS-09): un altro membro potrebbe averlo (Q144).
 
 Dalla chat, senza un'unità, il gioco non dà la gilda per nome: il pannello lo dice (*Target this player to see their guild*). Accord non usa `/who` (`C_FriendList.SendWho`) per cercarla.
+
+**Fatto in M20.4** (Q166): il nome della gilda e l'ispezione si leggono **al momento della richiesta**, mentre l'unità indica ancora il giocatore chiesto (dopo 15 s il bersaglio può essere cambiato), e si mostrano solo se la risposta non arriva. L'ispezione segue Q153: `CanInspect`, fuori dal combattimento, con `InspectFrame` chiuso, una ogni 10 s; `INSPECT_READY` vale solo con il GUID dell'unità chiesta e solo se l'unità indica ancora quel GUID; senza `INSPECT_READY` entro 5 s l'ispezione si chiude; `ClearInspectPlayer` solo per l'ispezione avviata da Accord. Lo stemma senza Accord resta per il pannello di M20.5 (`Compat.Guild.TabardInfo(unità)`).
 
 ## 8. La voce del menu
 
@@ -190,6 +203,7 @@ Dalla chat, senza un'unità, il gioco non dà la gilda per nome: il pannello lo 
 - **Ripieghi**, sempre presenti anche quando il menu funziona:
   1. `/accord guild <nome>` (o `/accord guild` con un giocatore come bersaglio) chiede il profilo a quel giocatore;
   2. nella scheda *Discover*, con un giocatore come bersaglio, il pulsante **Discover <nome>'s guild**, aggiornato a `PLAYER_TARGET_CHANGED`.
+- **Fatto in M20.4** (`UI/DiscoveryMenu.lua`): il gancio su `MENU_UNIT_PLAYER`, `MENU_UNIT_TARGET`, `MENU_UNIT_PARTY`, `MENU_UNIT_RAID_PLAYER`, `MENU_UNIT_FRIEND` e `MENU_UNIT_ENEMY_PLAYER` all'avvio, o all'`ADDON_LOADED` di `Blizzard_Menu` se `Menu` non c'è ancora; senza `Menu.ModifyMenu` non tocca nessun menu e `/accord debug` lo dice. La voce aggiunge un divisore e un pulsante che chiama solo `Discovery:Ask`. Con un'unità vale solo un altro giocatore (`UnitIsPlayer`, mai il giocatore stesso né una creatura) della propria fazione; il nome è quello intero di `UnitFullName` (nome e cognome o reame uniti dal trattino); dalla chat il nome viene da `chatTarget` o da `name` e `server` del contesto. Un'unità per cui il gioco non dà una gilda mostra la voce lo stesso (Q165). Il ripiego 1 è `/accord guild` (con l'interruttore spento il comando non esiste); il ripiego 2 arriva con la scheda in M20.5.
 
 ## 9. La casa senza gilda
 
@@ -298,8 +312,8 @@ Ogni pagina nuova (editor del profilo, *Discover*, *Discovered guilds*) ha nella
 
 | Che cosa | Perché | Passo |
 |---|---|---|
-| `Menu.ModifyMenu` e i tag `MENU_UNIT_*` | il dump non ha la tabella `Menu` (§8, R47) | M20.4, M20.6 |
-| `GetInspectGuildInfo` per un giocatore di un'altra gilda, e l'ispezione senza la finestra del gioco | nel dump, mai provata (§7) | M20.4 |
+| `Menu.ModifyMenu` e i tag `MENU_UNIT_*`, e i campi `unit`, `name`, `server`, `chatTarget` del contesto | il dump non ha la tabella `Menu` (§8, R47); M20.4 segue l'API del client moderno e la prova solo fuori dal gioco | M20.4, M20.6 |
+| `C_PaperDollInfo.GetInspectGuildInfo` per un giocatore di un'altra gilda, e l'ispezione senza la finestra del gioco | nel dump, mai provata (§7); M20.4 la prova solo fuori dal gioco | M20.4, M20.6 |
 | `C_GuildInfo.GetGuildTabardInfo(unità)` per un'unità diversa da `player` | l'argomento è nel dump, il comportamento no (§7) | M20.4 |
-| un whisper di addon a un giocatore fuori dalla gilda, con la sua grafia dalla chat e dall'unità | Q77, §6.4 | M20.4 |
+| un whisper di addon a un giocatore fuori dalla gilda, con la sua grafia dalla chat e dall'unità (`UnitFullName` di un altro giocatore su Forever) | Q77, §6.4; M20.4 la prova solo con il simulatore | M20.4, M20.6 |
 | `GetGuildTabardInfo("player")` e i pezzi del tabarro (i nomi dei campi di `GuildTabardInfo`, che il dump non ha, il foglio degli emblemi, i colori) | il catalogo di Guild Finder era provvisorio (§3.5); M20.3 legge il tabarro con `Compat.Guild.TabardInfo` e lascia `TabardParts.PROVISIONAL` (Q163) | M20.3, M20.6 |

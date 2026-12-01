@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (M20.4: the discovery request, switched off)
+
+- **M20.4: asking a player for their guild's public profile** ([SPEC-25 §6–§8](docs/specs/SPEC-25-guild-discovery.md#6-la-richiesta-gprof)). Still behind the switch `discovery` (off): nobody sees it in this version.
+  - A character **without a guild** gets **Discover guild** when they right-click another player of their faction (in the world, on the target, in the party or raid, on a name in the chat), and the command `/accord guild Name` (or `/accord guild` with a player targeted) as a fallback. The entry uses the game's own menu system and only calls Accord; if the game has no such menu, nothing is changed and the command still works.
+  - The request travels **by whisper** to the player clicked, and only that player answers, from their own copy of the profile: the parts the officers switched on, the guild's name and faction, the 7-day numbers when *Members* is on. Never a member's name, a note or any other guild data.
+  - **Limits**: you ask the same player once in 10 minutes and at most 6 players in 10 minutes; a member answers the same player once in 10 minutes, at most 20 profiles and 40 answers an hour, then stays silent. An answer nobody asked for, from another player, too late, or from another guild than the one the game shows for that player is dropped.
+  - **No answer in 15 s**: Accord says that no answer came from this player's Accord (not that the guild does not use Accord) and shows what the game knows: the guild's name and, with an inspect when the game allows it, the number of members.
+  - SPEC-10 Q165–Q169 (a player the game shows without a guild, when the game's information is read, where the outcome shows before M20.5, the copies kept in memory, when a member may answer), each applied as proposed.
+
 ### Added (the rule of the icons)
 
 - **[docs/specs/ui-icons.md](docs/specs/ui-icons.md)**: the rule *one name, one icon* (owner, 2026-12-01). It lists every icon of the atlas with what it means and every place of the code's icon tables that picks it (rail, pages, notices, member card, buttons, filters, groups, roles…), the exceptions that are wanted and seven names that have two or more icons today and wait for the owner's choice (`rares`, `kudos`, `remove`, `raid`, `elite`, `prof`, `officer`).

@@ -2055,6 +2055,81 @@ function Chat.OpenWhisper(name, text)
 	return state == AVAILABLE
 end
 
+---------------------------------------------------------------------------------------------------------------------
+-- Other players' units and the inspect (the discovery of M20.4, SPEC-25 §6.4, §7, §8)
+---------------------------------------------------------------------------------------------------------------------
+local Unit = {}
+Compat.Unit = Unit
+
+-- What the game says of a unit token that is another PLAYER, or nil (no unit, not a player, the player themself, or a
+-- name the client hides): { unit, guid, name, faction, guild }. `name` is the whole spelling a whisper needs: the two
+-- results of UnitFullName joined with a hyphen (on WoW Forever the second is the SURNAME, elsewhere the realm, which a
+-- unit of the player's realm leaves out), never a first name cut from a full name. `guild` is GetGuildInfo(unit) (in the
+-- dump), nil when the game gives none.
+function Unit.Player(unit)
+	if type(unit) ~= "string" or unit == "" or not (first("UnitExists", unit)) or not (first("UnitIsPlayer", unit)) then
+		return nil
+	end
+	if (first("UnitIsUnit", unit, "player")) then return nil end
+	local full = readable("UnitFullName", unit)
+	local name = full and str(full[1]) or nil
+	if name and full and str(full[2]) then name = name .. "-" .. full[2] end
+	if not name then
+		local values = readable("UnitName", unit)
+		name = values and str(values[1]) or nil
+		if name and values and str(values[2]) then name = name .. "-" .. values[2] end
+	end
+	if not name or not Compat.PlainName(name) then return nil end
+	local faction = first("UnitFactionGroup", unit)
+	if faction ~= "Horde" and faction ~= "Alliance" then faction = nil end
+	return { unit = unit, guid = str((first("UnitGUID", unit))), name = name, faction = faction,
+		guild = str((first("GetGuildInfo", unit))) }
+end
+
+-- The guild of an inspected unit: C_PaperDollInfo.GetInspectGuildInfo (in the dump, PaperDollInfo; the global of older
+-- clients as a fallback) -> { points, members, name, realm }, nil when the game gives nothing [verify on Forever for a
+-- player of another guild, SPEC-25 §14].
+function Unit.InspectGuild(unit)
+	for _, path in ipairs({ "C_PaperDollInfo.GetInspectGuildInfo", "GetInspectGuildInfo" }) do
+		local values, _, state = all(path, unit)
+		if state == AVAILABLE and values then
+			local members = num(values[2])
+			if members or str(values[3]) then
+				return { points = num(values[1]), members = members, name = str(values[3]), realm = str(values[4]) }
+			end
+			return nil
+		end
+	end
+	return nil
+end
+
+function Unit.IsSelf(unit) return type(unit) == "string" and (first("UnitIsUnit", unit, "player")) and true or false end
+function Unit.CanInspect(unit) return (first("CanInspect", unit)) and true or false end
+function Unit.NotifyInspect(unit) local _, state = first("NotifyInspect", unit) return state == AVAILABLE end
+function Unit.ClearInspect() local _, state = first("ClearInspectPlayer") return state == AVAILABLE end
+-- true while the game's own inspect window is open (Blizzard_InspectUI): Accord then starts no inspect of its own.
+function Unit.InspectOpen()
+	local frame = Resolve("InspectFrame")
+	if type(frame) ~= "table" or type(frame.IsShown) ~= "function" then return false end
+	local ok, shown = pcall(frame.IsShown, frame)
+	return ok and shown and true or false
+end
+
+-- The modern menu system (Blizzard_Menu): Menu.ModifyMenu(tag, fn(owner, rootDescription, contextData)). The dump has no
+-- `Menu` table (SPEC-25 §8, R47): an addon of Blizzard loads it, so it is looked up on every call [verify on Forever].
+local Menus = {}
+Compat.Menu = Menus
+function Menus.Available()
+	local fn = Resolve("Menu.ModifyMenu")
+	return type(fn) == "function"
+end
+-- Adds `fn` to the menu `tag`; true when the game took it.
+function Menus.Modify(tag, fn)
+	local modify = Resolve("Menu.ModifyMenu")
+	if type(modify) ~= "function" or type(tag) ~= "string" or type(fn) ~= "function" then return false end
+	return (pcall(modify, tag, fn)) and true or false
+end
+
 -- true while the player is in combat lockdown (UI changes are blocked); false when the function is missing.
 function Compat.InCombat()
 	return (first("InCombatLockdown")) and true or false
@@ -2606,6 +2681,9 @@ local CAPS = {
 	{ "guild.ToggleGuildFrame", "guild", "ToggleGuildFrame", note = "[verify]" },
 	{ "guild.GetMOTD", "guild", "C_GuildInfo.GetMOTD", call = true, note = "[verify]" },
 	{ "guild.GetGuildRosterMOTD", "guild", "GetGuildRosterMOTD", call = true, note = "[verify] the fallback" },
+	{ "guild.GetInspectGuildInfo", "guild", "C_PaperDollInfo.GetInspectGuildInfo",
+		note = "[verify] another guild's player, SPEC-25 §7 (M20.4)" },
+	{ "player.MenuModifyMenu", "player", "Menu.ModifyMenu", note = "[verify] not in the dump; Blizzard_Menu (SPEC-25 §8, M20.4)" },
 	{ "guild.GetGuildTabardInfo", "guild", "C_GuildInfo.GetGuildTabardInfo", call = true, args = { "player" },
 		note = "[verify] the fields of GuildTabardInfo (M20.3 emblem)" },
 	{ "club.GetGuildClubId", "club", "C_Club.GetGuildClubId", call = true },

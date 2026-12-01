@@ -180,6 +180,7 @@ local function resetState()
 		heard = {},            -- lower-case sender -> when its last HELLO or BHELLO was handled
 		waiting = {},          -- lower-case sender -> { msg, sender, handler }: its latest HELLO or BHELLO, held to the minute's end
 		joined = false,        -- true after the first HELLO of this session went out (it carries `j`)
+		joinedAt = nil,        -- when it went out (Sync:Settled, the answer to a GPROF of M20.4)
 		greeted = {},          -- lower-case sender -> when its presence reply was scheduled
 		versions = {},         -- sender name -> the `av` of its last HELLO or BHELLO
 		bulletin = {},         -- sender name -> true: its last HELLO or BHELLO carried the summary of M14 (`bt`, `btb`)
@@ -825,6 +826,7 @@ function Sync:SendHello()
 		ok = send("GUILD", msg, { key = "HELLO" })
 	end
 	if ok then
+		if not state.joined then state.joinedAt = now() end
 		state.joined = true
 		state.stats.hellosSent = state.stats.hellosSent + 1
 		emit("SYNC_HELLO", true)
@@ -1752,6 +1754,13 @@ function Sync:SendToOfficers(set, records)
 	local n = min(Sync.ASK_OFFICERS, #officers)
 	for i = 1, n do sendRecords(entries, "WHISPER", officers[i].name, "OWN|" .. officers[i].name) end
 	return n
+end
+
+-- true once the first exchange of this session is over: the first HELLO went out SETTLE seconds ago, so the records the
+-- others pushed back have arrived (SPEC-25 §6.2: before that a GPROF would be answered `none` for a record not here yet).
+Sync.SETTLE = 30
+function Sync:Settled()
+	return state.joined == true and state.joinedAt ~= nil and now() - state.joinedAt >= Sync.SETTLE
 end
 
 -- For the top bar of the panel: how many guildmates with the addon are online, when records last arrived.

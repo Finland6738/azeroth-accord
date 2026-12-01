@@ -1,0 +1,509 @@
+-- Discovery: the request GPROF for a guild's public profile and its answer, between a player without a guild and the
+-- player they asked (M20.4; SPEC-25 §6-§7, DIS-01-DIS-03, DIS-07, DIS-09; ADR 0035; SPEC-10 Q143-Q146, Q150, Q152, Q153,
+-- Q165-Q169). Lua 5.1.
+--
+-- The one exception to "nothing leaves the guild" (ADR 0035): only the parts of the profile the officers switched on,
+-- only as the answer to a request, only by whisper, only to the player who asked.
+--
+--   asker (no guild)                              the player asked (in a guild with Accord)
+--   ask   { h = held fingerprint, n = guild }  ->
+--                                              <- data { g, f, p, st, h, at } | same { h, st } | none { g }
+--
+-- Asking (Discovery:Ask): only a character without a guild (Q143), never the player themself, never a player of the other
+-- faction (Q152); the same player at most once every ASK_EVERY seconds (the copy held is shown instead), at most
+-- ASK_LIMIT requests in all; the request leaves without a guild key (Transport opts.guildless) and is dropped if the
+-- character joins a guild meanwhile. It waits WAIT seconds; then the game's information is shown (§7): the guild's name
+-- of the unit at once, its members with an inspect (Q153). An answer counts only from the name asked and within ACCEPT
+-- seconds; with a unit its guild name must be the one the game gives for that unit, else it is dropped (Q150). Anything
+-- else that arrives is dropped. The answer is made safe again here: the closed list of the public fields
+-- (Discovery.CleanProfile), the closed list of the statistics (GuildStats.ForAnswer), the fingerprint computed again.
+-- Answering (Discovery:OnMessage, k = "ask"): only the player asked, from their own copy of the record (no relay, Q144),
+-- in a guild, not in demo mode, and only once the first sync exchange is over or the record is here (Sync:Settled); one
+-- answer per sender every ANSWER_EVERY seconds, at most DATA_LIMIT `data` and ALL_LIMIT answers an hour, then silence
+-- (Q145). An answer that has not left within ANSWER_TTL seconds is dropped. It carries GuildProfile.Answer only: the
+-- guild's name and faction from the game, the parts switched on, the statistics when Members is on and enough are active;
+-- never a name of a member, a note or another set (SPEC-25 §6.5).
+-- Nothing of a request is saved: the limits are in memory (with the names asked, never written, never in /accord debug).
+-- The copies received are kept in memory (Discovery:Held); M20.5 keeps them in AzerothAccordPersonalDB.discovered.
+-- Switch: Features.On("discovery"). Off: no request leaves, none is answered, whatever arrives is dropped.
+-- Bus: DISCOVERY_UPDATED(request) a request changed (asked, answered, no answer, the game's information read).
+local ADDON_NAME, ns = ...
+ns = ns or {}
+local D = {}
+ns.Discovery, ns.modules = D, ns.modules or {}
+ns.modules.Discovery = D
+
+local type, pairs, ipairs, tostring, next = type, pairs, ipairs, tostring, next
+local floor, ceil, max = math.floor, math.ceil, math.max
+local lower, gsub, format = string.lower, string.gsub, string.format
+
+D.TYPE = "GPROF"
+D.ASK_EVERY = 600            -- asker: the same player at most once in 10 minutes (SPEC-25 §6.3)
+D.ASK_LIMIT = { 6, 600 }     -- asker: at most 6 requests in 10 minutes
+D.WAIT = 15                  -- asker: seconds before "no answer" (Q144)
+D.ACCEPT = 30                -- asker: an answer counts only within 30 s of the request
+D.ANSWER_EVERY = 600         -- answerer: one answer per sender in 10 minutes, the others ignored in silence
+D.DATA_LIMIT = { 20, 3600 }  -- answerer: at most 20 `data` an hour
+D.ALL_LIMIT = { 40, 3600 }   -- answerer: at most 40 answers an hour
+D.ANSWER_TTL = 20            -- answerer: an answer that has not left within 20 s is dropped
+D.INSPECT_EVERY = 10         -- at most one inspect of Accord every 10 s (Q153)
+D.INSPECT_WAIT = 5           -- seconds INSPECT_READY may take
+D.NAME_MAX = 48              -- characters of a guild name in an answer (the game allows 24)
+D.HELD_MAX = 100             -- copies kept in memory (as the list of M20.5)
+D.FACTIONS = { Horde = true, Alliance = true }
+
+local state, stats
+local function resetState()
+	state = {
+		requests = {},   -- form key of the name asked -> the request (the latest one per player)
+		current = nil,   -- the latest request (the Discover panel of M20.5)
+		asks = {},       -- times of this player's requests (ASK_LIMIT)
+		answered = {},   -- form key of a sender -> when it was answered (ANSWER_EVERY)
+		dataLog = {}, allLog = {},   -- times of the answers sent (DATA_LIMIT, ALL_LIMIT)
+		held = {},       -- guild id -> { g, f, realm, p, h, at, st, got, confirmed }
+		heldCount = 0,
+		inspect = nil,   -- { at, guid, unit, request, done }
+		inspectAt = nil, -- when Accord last started an inspect
+		seq = 0,
+	}
+end
+local function resetStats()
+	stats = { asks = 0, refused = {}, answersIn = {}, dropped = {}, heard = 0, ignored = {}, sent = {}, inspects = 0,
+		noAnswer = 0 }
+end
+resetState()
+resetStats()
+D.state = function() return state end
+
+local function compat() return ns.Compat end
+local function now() return compat().Now() end
+local function serverNow() return compat().ServerTime() end
+local function L(key) return ns.L and ns.L[key] or key end
+local function say(text) if ns.addon and text then ns.addon:Print(text) end end
+local function emit(event, ...) if ns.Bus then ns.Bus:Emit(event, ...) end end
+local function demo() return ns.Demo ~= nil and ns.Demo:IsActive() end
+local function inGuild() return ns.GuildKey ~= nil and ns.GuildKey:Current() ~= nil end
+local function count(t, key) t[key] = (t[key] or 0) + 1 end
+
+function D.Enabled() return ns.Features ~= nil and ns.Features.On("discovery") end
+
+-- "Name Surname", "Name-Surname" and the case are one spelling (as in Net/Transport.lua).
+local function formKey(name) return type(name) == "string" and (lower(name):gsub(" ", "-")) or nil end
+D.FormKey = formKey
+
+-- true when a sender the game gave is the name asked: the same spelling, or the same name with the player's realm on
+-- one side only.
+function D.SameName(asked, sender)
+	local a, b = formKey(asked), formKey(sender)
+	if not a or not b then return false end
+	if a == b then return true end
+	local realm = compat().Player.Realm()
+	if not realm then return false end
+	realm = lower(realm)
+	return a .. "-" .. realm == b or b .. "-" .. realm == a
+end
+
+-- Keeps the times of `log` that are inside the window; returns how many are left.
+local function prune(log, window, t)
+	local keep = {}
+	for _, at in ipairs(log) do if t - at < window then keep[#keep + 1] = at end end
+	for i = #log, 1, -1 do log[i] = nil end
+	for i, at in ipairs(keep) do log[i] = at end
+	return #log
+end
+
+-- The seconds until the oldest entry of a full log leaves the window.
+local function leftOf(log, window, t)
+	local oldest = log[1]
+	return oldest and max(0, window - (t - oldest)) or 0
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- What a received answer may hold
+---------------------------------------------------------------------------------------------------------------------
+local PUBLIC
+local function publicFields()
+	if not PUBLIC then
+		PUBLIC = {}
+		for _, part in ipairs(ns.GuildProfile.PARTS) do
+			for _, f in ipairs(part.fields) do PUBLIC[f] = true end
+		end
+		for _, f in ipairs(ns.GuildProfile.PUBLIC_SERVICE) do PUBLIC[f] = true end
+	end
+	return PUBLIC
+end
+
+-- The public profile of an answer made safe: GuildProfile.Sanitize (Guild Finder's rules), then only the fields of the
+-- closed list of the parts and the public service fields; nil when it is not a table.
+function D.CleanProfile(p)
+	if type(p) ~= "table" then return nil end
+	local clean = ns.GuildProfile.Sanitize(p)
+	local out = {}
+	for f in pairs(publicFields()) do
+		if clean[f] ~= nil then out[f] = clean[f] end
+	end
+	return out
+end
+
+-- A guild's name from an answer: plain text, at most NAME_MAX characters; nil otherwise.
+function D.CleanName(g)
+	if type(g) ~= "string" then return nil end
+	local clean = ns.GuildProfile.CleanText(g, D.NAME_MAX)
+	if type(clean) ~= "string" or clean == "" or clean ~= g then return nil end
+	return clean
+end
+
+local function isPrint(h) return type(h) == "string" and h:match("^%x%x%x%x%x%x%x%x$") ~= nil end
+
+-- The identity of a guild seen from outside (Q150): realm, faction and name.
+function D.GuildId(name, faction)
+	if type(name) ~= "string" then return nil end
+	return lower(compat().Player.RealmKey()) .. "|" .. tostring(faction or "?") .. "|" .. lower(name)
+end
+
+-- The copy held for a guild (in memory in M20.4), or nil.
+function D:Held(name, faction)
+	local id = D.GuildId(name, faction or compat().Player.Faction())
+	return id and state.held[id] or nil
+end
+
+local function hold(entry)
+	local id = D.GuildId(entry.g, entry.f)
+	if not state.held[id] then
+		if state.heldCount >= D.HELD_MAX then   -- the oldest copy leaves
+			local oldestId, oldestAt
+			for k, e in pairs(state.held) do
+				if not oldestAt or e.got < oldestAt then oldestId, oldestAt = k, e.got end
+			end
+			if oldestId then state.held[oldestId] = nil state.heldCount = state.heldCount - 1 end
+		end
+		state.heldCount = state.heldCount + 1
+	end
+	state.held[id] = entry
+	return entry
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- Asking
+---------------------------------------------------------------------------------------------------------------------
+-- The target of a request: { name, unit?, guid?, faction?, guild? } from a unit token or a name; nil plus a reason.
+function D.Target(spec)
+	local C = compat()
+	if type(spec) == "string" then spec = { name = spec } end
+	if type(spec) ~= "table" then return nil, "target" end
+	if spec.unit then
+		local u = C.Unit.Player(spec.unit)
+		if not u then return nil, C.Unit.IsSelf(spec.unit) and "self" or "target" end
+		return u
+	end
+	local name = spec.name
+	if type(name) == "string" and type(spec.server) == "string" and spec.server ~= "" and not name:find("-", 1, true) then
+		name = name .. "-" .. spec.server
+	end
+	if type(name) ~= "string" then return nil, "target" end
+	name = (gsub(gsub(name, "^%s+", ""), "%s+$", ""))
+	if name == "" or not C.PlainName(name) then return nil, "target" end
+	if ns.Transport and ns.Transport.IsSelf(name) then return nil, "self" end
+	return { name = name }
+end
+
+-- Whether this player may ask `target` (a table of D.Target) now: true, or false plus a reason ("off", "demo", "guild",
+-- "faction", "wait", "busy") and, for "wait" and "busy", the seconds left.
+function D:CanAsk(target)
+	if not D.Enabled() then return false, "off" end
+	if demo() then return false, "demo" end
+	if inGuild() then return false, "guild" end
+	local mine = compat().Player.Faction()
+	if target and target.faction and mine and target.faction ~= mine then return false, "faction" end
+	local t = now()
+	local r = target and state.requests[formKey(target.name)]
+	if r and t - r.at < D.ASK_EVERY then return false, "wait", D.ASK_EVERY - (t - r.at) end
+	if prune(state.asks, D.ASK_LIMIT[2], t) >= D.ASK_LIMIT[1] then
+		return false, "busy", leftOf(state.asks, D.ASK_LIMIT[2], t)
+	end
+	return true
+end
+
+local function finishInspect(request)
+	local i = state.inspect
+	if not i or i.done or (request and i.request ~= request) then return end
+	i.done = true
+	compat().Unit.ClearInspect()   -- only an inspect Accord started gets here
+end
+
+-- The game's information about the unit asked (§7): the guild's name now, the members after an inspect.
+local function readGame(request, u)
+	request.game = { guild = u.guild }
+	local C = compat()
+	local t = now()
+	if state.inspectAt and t - state.inspectAt < D.INSPECT_EVERY then count(stats.refused, "inspectWait") return end
+	if C.InCombat() then count(stats.refused, "inspectCombat") return end
+	if C.Unit.InspectOpen() then count(stats.refused, "inspectWindow") return end
+	if not (u.guid and C.Unit.CanInspect(u.unit)) then count(stats.refused, "inspectNo") return end
+	if not C.Unit.NotifyInspect(u.unit) then return end
+	state.inspectAt = t
+	state.inspect = { at = t, guid = u.guid, unit = u.unit, request = request }
+	stats.inspects = stats.inspects + 1
+	local i = state.inspect
+	C.After(D.INSPECT_WAIT, function()
+		if state.inspect == i and not i.done then finishInspect(request) end
+	end)
+end
+
+function D:OnInspectReady(guid)
+	local i = state.inspect
+	if not i or i.done or guid ~= i.guid then return end
+	local C = compat()
+	local u = C.Unit.Player(i.unit)
+	if u and u.guid == guid then
+		local info = C.Unit.InspectGuild(i.unit)
+		local game = i.request.game or {}
+		i.request.game = game
+		if info then
+			game.members = info.members
+			game.points = info.points and info.points > 0 and info.points or nil
+			game.guild = game.guild or info.name
+		end
+		emit("DISCOVERY_UPDATED", i.request)
+	end
+	finishInspect(i.request)
+end
+
+local function gameLine(request)
+	local g = request.game
+	if not (g and g.guild) then
+		return request.unit and L("DISC_GAME_NO_GUILD") or L("DISC_TARGET_TO_SEE")
+	end
+	if g.members then return L("DISC_GAME_MEMBERS"):format(g.guild, g.members) end
+	return L("DISC_GAME_GUILD"):format(g.guild)
+end
+D.GameLine = gameLine
+
+local function sendAsk(request, heldPrint)
+	return ns.Transport:Send("WHISPER", { t = D.TYPE, k = "ask", h = heldPrint, n = request.gameGuild },
+		{ target = request.name, guildless = true, ttl = D.WAIT, key = D.TYPE .. "|ask|" .. request.key })
+end
+
+-- Asks the player `spec` ({ unit = token } or { name = "Name-Surname" [, server] } or a name) for their guild's public
+-- profile. Returns the request, or false plus a reason of D.Target / CanAsk / the transport and the seconds left. Tells
+-- the player in the chat what happened.
+function D:Ask(spec, quiet)
+	local target, why = D.Target(spec)
+	if not target then
+		if not quiet then say(L(why == "self" and "DISC_SELF" or "DISC_NO_TARGET")) end
+		return false, why
+	end
+	local ok, reason, left = self:CanAsk(target)
+	if not ok then
+		count(stats.refused, reason)
+		if not quiet then
+			if reason == "wait" then say(L("DISC_WAIT"):format(target.name, max(1, ceil(left / 60))))
+			elseif reason == "busy" then say(L("DISC_BUSY"):format(max(1, ceil(left / 60))))
+			elseif reason == "guild" then say(L("DISC_IN_GUILD"))
+			elseif reason == "faction" then say(L("DISC_FACTION"))
+			elseif reason == "demo" then say(L("DISC_DEMO")) end
+		end
+		return false, reason, left
+	end
+	local key = formKey(target.name)
+	state.seq = state.seq + 1
+	local request = { id = state.seq, name = target.name, key = key, at = now(), asked = serverNow(), unit = target.unit,
+		guid = target.guid, gameGuild = target.guild, status = "asking" }
+	local held = target.guild and self:Held(target.guild)
+	request.heldPrint = held and held.h or nil
+	local item, err = sendAsk(request, request.heldPrint)
+	if not item then
+		count(stats.refused, "send")
+		return false, err
+	end
+	state.requests[key], state.current = request, request
+	state.asks[#state.asks + 1] = request.at
+	stats.asks = stats.asks + 1
+	if target.unit then readGame(request, target) end
+	if not quiet then say(L("DISC_ASKING"):format(target.name)) end
+	emit("DISCOVERY_UPDATED", request)
+	compat().After(D.WAIT, function()
+		if request.status == "asking" and state.requests[key] == request then
+			request.status = "noanswer"
+			stats.noAnswer = stats.noAnswer + 1
+			if not quiet then
+				say(L("DISC_NO_ANSWER"))
+				say(gameLine(request))
+			end
+			emit("DISCOVERY_UPDATED", request)
+		end
+	end)
+	return request
+end
+
+-- The latest request (for the Discover panel of M20.5), or nil.
+function D:Current() return state.current end
+function D:Request(name) return state.requests[formKey(name)] end
+
+local function dropIn(reason) count(stats.dropped, reason) return false, reason end
+
+-- An answer from `sender`: only to a request of this player, from the name asked, within ACCEPT seconds.
+local function onAnswer(msg, sender)
+	local request
+	for _, r in pairs(state.requests) do
+		if D.SameName(r.name, sender) then request = r break end
+	end
+	if not request then return dropIn("unasked") end
+	if not (request.status == "asking" or request.status == "noanswer") then return dropIn("again") end
+	if now() - request.at > D.ACCEPT then return dropIn("late") end
+	local mine = compat().Player.Faction()
+	if msg.k == "none" then
+		local g = D.CleanName(msg.g)
+		if request.gameGuild and g and lower(g) ~= lower(request.gameGuild) then return dropIn("guild") end
+		request.status, request.guildName, request.answeredAt = "none", g or request.gameGuild, serverNow()
+		count(stats.answersIn, "none")
+		if request.guildName then say(L("DISC_NONE"):format(request.guildName)) else say(L("DISC_NONE_UNNAMED")) end
+	elseif msg.k == "data" then
+		local g, f = D.CleanName(msg.g), msg.f
+		if not g then return dropIn("shape") end
+		if not D.FACTIONS[f] or (mine and f ~= mine) then return dropIn("faction") end
+		if request.gameGuild and lower(g) ~= lower(request.gameGuild) then return dropIn("guild") end
+		local p = D.CleanProfile(msg.p)
+		if not p then return dropIn("shape") end
+		local st = ns.GuildStats and ns.GuildStats.ForAnswer(msg.st) or nil
+		local at = type(msg.at) == "number" and msg.at == floor(msg.at) and msg.at >= 0 and msg.at or p.upd
+		local entry = hold({ g = g, f = f, p = p, h = ns.GuildProfile.Print(p), at = at, st = st, got = serverNow(),
+			confirmed = request.gameGuild ~= nil })
+		request.status, request.guildName, request.held, request.answeredAt = "data", g, entry, entry.got
+		count(stats.answersIn, "data")
+		say(L("DISC_GOT"):format(g))
+		if not entry.confirmed then say(L("DISC_UNCONFIRMED")) end
+	elseif msg.k == "same" then
+		local held = request.gameGuild and D:Held(request.gameGuild)
+		if not (held and isPrint(msg.h) and msg.h == held.h and held.h == request.heldPrint) then return dropIn("same") end
+		held.got = serverNow()
+		held.st = ns.GuildStats and ns.GuildStats.ForAnswer(msg.st) or nil
+		request.status, request.guildName, request.held, request.answeredAt = "data", held.g, held, held.got
+		count(stats.answersIn, "same")
+		say(L("DISC_GOT"):format(held.g))
+	else
+		return dropIn("kind")
+	end
+	finishInspect(request)
+	emit("DISCOVERY_UPDATED", request)
+	return true
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- Answering
+---------------------------------------------------------------------------------------------------------------------
+local function ignore(reason) count(stats.ignored, reason) return false, reason end
+
+-- An ask from `sender` (anyone, inside or outside the roster): the answer from this player's own copy of the record.
+local function onAsk(msg, sender)
+	stats.heard = stats.heard + 1
+	if demo() then return ignore("demo") end
+	if not inGuild() then return ignore("guildless") end
+	local GP = ns.GuildProfile
+	local rec = GP:Get()
+	if not rec and not (ns.Sync and ns.Sync.Settled and ns.Sync:Settled()) then return ignore("sync") end
+	local t, key = now(), formKey(sender)
+	local last = state.answered[key]
+	if last and t - last < D.ANSWER_EVERY then return ignore("sender") end
+	if prune(state.allLog, D.ALL_LIMIT[2], t) >= D.ALL_LIMIT[1] then return ignore("hour") end
+	local stats7
+	if rec and GP.PartOn(rec, "members") and ns.GuildStats then stats7 = ns.GuildStats:Current() end
+	local answer = rec and GP.Answer(rec, stats7) or nil
+	local C = compat()
+	local g = C.Guild.GuildName()
+	local out
+	if not answer then
+		out = { k = "none", g = g }
+	elseif isPrint(msg.h) and msg.h == answer.h then
+		out = { k = "same", h = answer.h, st = answer.st }
+	else
+		if prune(state.dataLog, D.DATA_LIMIT[2], t) >= D.DATA_LIMIT[1] then return ignore("hour") end
+		out = { k = "data", g = g, f = C.Player.Faction(), p = answer.p, st = answer.st, h = answer.h, at = answer.at }
+	end
+	out.t = D.TYPE
+	local item = ns.Transport:Send("WHISPER", out, { target = sender, prio = "NORMAL", ttl = D.ANSWER_TTL,
+		key = D.TYPE .. "|answer|" .. key })
+	if not item then return ignore("send") end
+	state.answered[key] = t
+	state.allLog[#state.allLog + 1] = t
+	if out.k == "data" then state.dataLog[#state.dataLog + 1] = t end
+	count(stats.sent, out.k)
+	return true, out.k
+end
+
+function D:OnMessage(msg, sender, dist)
+	if type(msg) ~= "table" or msg.t ~= D.TYPE then return false end
+	if dist ~= "WHISPER" then return dropIn("dist") end
+	if not D.Enabled() then return dropIn("off") end
+	if ns.Transport and ns.Transport.IsSelf(sender) then return dropIn("self") end
+	if msg.k == "ask" then return onAsk(msg, sender) end
+	if msg.k == "data" or msg.k == "same" or msg.k == "none" then return onAnswer(msg, sender) end
+	return dropIn("kind")
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- /accord guild [name]
+---------------------------------------------------------------------------------------------------------------------
+-- `/accord guild <name>` asks that player; `/accord guild` alone asks the player targeted.
+function D.Command(input)
+	local rest = type(input) == "string" and input:match("^%s*%S+%s+(.-)%s*$") or nil
+	if rest and rest ~= "" then return D:Ask({ name = rest }) end
+	if not compat().Unit.Player("target") then
+		say(L("DISC_NO_TARGET"))
+		return false, "target"
+	end
+	return D:Ask({ unit = "target" })
+end
+
+-- A change of guild: the requests and the answerer's counters start again (the copies held stay: they are the player's).
+function D:Reset()
+	local held, count_ = state.held, state.heldCount
+	resetState()
+	state.held, state.heldCount = held, count_
+end
+
+function D:ResetAll()
+	resetState()
+	resetStats()
+end
+
+local function countsText(t)
+	local keys = {}
+	for k in pairs(t) do keys[#keys + 1] = k end
+	table.sort(keys)
+	local parts = {}
+	for _, k in ipairs(keys) do parts[#parts + 1] = k .. " " .. t[k] end
+	return #parts > 0 and table.concat(parts, ", ") or "-"
+end
+
+-- Counts only: never a name, a guild or a GUID (SPEC-25 §6.3, SPEC-09 §6).
+function D:DebugLines()
+	local s = stats
+	return {
+		("Discovery: %s; menu %s"):format(D.Enabled() and "on" or "off", ns.DiscoveryMenu and ns.DiscoveryMenu.Status() or "-"),
+		("  asked %d (refused: %s), no answer %d, answers in: %s, dropped: %s"):format(s.asks, countsText(s.refused),
+			s.noAnswer, countsText(s.answersIn), countsText(s.dropped)),
+		("  requests heard %d, answered: %s, ignored: %s; inspects %d; copies held %d"):format(s.heard, countsText(s.sent),
+			countsText(s.ignored), s.inspects, state.heldCount),
+	}
+end
+
+if ns.Codec then ns.Codec:RegisterType(D.TYPE, { k = "string" }) end
+
+if ns.addon then
+	ns.addon.Discovery = D
+	if ns.Bus then
+		ns.Bus:On("NET_MESSAGE", function(msg, sender, dist)
+			if type(msg) == "table" and msg.t == D.TYPE then D:OnMessage(msg, sender, dist) end
+		end)
+		ns.Bus:On("GUILD_CHANGED", function() D:Reset() end)
+	end
+	LibStub("AceEvent-3.0"):Embed(D)
+	if ns.OnEnable then
+		ns.OnEnable(function()
+			if not D.Enabled() then return end
+			D:RegisterEvent("INSPECT_READY", function(_, guid) D:OnInspectReady(guid) end)
+			if ns.addon.AddDebugSection then ns.addon:AddDebugSection("Discovery", function() return D:DebugLines() end) end
+		end)
+	end
+end

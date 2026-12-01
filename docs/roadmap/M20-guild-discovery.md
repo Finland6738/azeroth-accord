@@ -76,7 +76,7 @@ The owner asked for it on 2026-11-30 and answered the design questions the same 
   - a target without Accord: the game's guild information and "this guild does not use Accord";
   - no member names or private data in any answer.
 - Done when:
-  - [ ] An outsider receives only the public parts; a flood of requests is refused; a target without Accord shows the game's information.
+  - [x] An outsider receives only the public parts; a flood of requests is refused; a target without Accord shows the game's information. Done in M20.4: `Net/Discovery.lua` (the request `GPROF`, its answer from the player asked, the limits of both sides, the answer made safe again, the game's information with the inspect), `UI/DiscoveryMenu.lua` (*Discover guild* through `Menu.ModifyMenu`, hooked again when `Blizzard_Menu` loads, and `/accord guild`), the guildless request in `Net/Transport.lua`, `Sync:Settled`, `Compat.Unit` and `Compat.Menu`, all behind the switch `discovery` (off); `Tests/test_discovery.lua` with a mock of the other players, the inspect and the menus (`Tests/mock/89_players.lua`) and a three-client simulation; SPEC-10 Q165–Q169 applied as proposed.
 
 ## M20.5 — Guild-less home: Discover and Discovered guilds
 - Branch: `step/m20-5-guildless-home`

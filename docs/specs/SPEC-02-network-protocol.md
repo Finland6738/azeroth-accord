@@ -115,6 +115,7 @@ La coda di `Transport` rispetta ChatThrottleLib e un intervallo minimo per distr
 - `HELLO`: al massimo uno ogni 5 minuti anche a livello di coda (NET-04).
 - Un rifiuto per limite di velocità si riprova dopo 5 s, al massimo 3 volte; un rifiuto per lockdown del client è un'attesa, non un tentativo.
 - Ogni messaggio porta la chiave della gilda per cui è stato scritto: aspetta finché la gilda non è nota e si scarta se nel frattempo il personaggio è in un'altra gilda. Un messaggio salvato si scarta anche se la sua durata è scaduta a gioco chiuso o se è più vecchio di un giorno.
+- Da M20.4 la richiesta `GPROF` di chi non ha gilda parte con l'opzione `guildless`: senza chiave di gilda, senza aspettare una gilda, e si scarta se il personaggio entra in una gilda mentre aspetta ([SPEC-25 §6.4](SPEC-25-guild-discovery.md#64-trasporto-e-fiducia-fuori-dalla-gilda)). I messaggi `GPROF` non si salvano mai nella coda di fine sessione.
 - Il client rimanda a chi scrive i suoi messaggi `GUILD` e `OFFICER`: l'eco si scarta; un'eco `OFFICER` (o un messaggio `OFFICER` di un altro) prova che il canale degli ufficiali porta i messaggi degli addon (capacità `officerAddonChannel`, S5).
 
 ## 6. Fiducia e integrità
