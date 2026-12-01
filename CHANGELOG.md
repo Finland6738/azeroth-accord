@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Documentation
+
+- **The Italian wiki page *Build di gilda* names the pages as the Italian game shows them** (owner, 2026-12-01): *Alberi dei talenti*, *Equipaggiamento*, *Statistiche* and *Guide* instead of the English *Talent trees*, *Equipment*, *Stats* and *Guides*, and *Spedizioni* for the old dungeon builds' chip.
+
 ## [0.18.1] - 2026-12-01
 
 ### Changed (M18.14: the Builds destination switched on)
