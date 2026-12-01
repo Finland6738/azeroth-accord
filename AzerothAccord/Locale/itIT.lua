@@ -4835,3 +4835,6 @@ L["DISC_ROW_TIP"] = "Fai clic per leggere il profilo."
 L["DISC_LIST_EMPTY"] = "Nessuna gilda scoperta per ora. Fai clic destro su un giocatore e scegli Scopri la gilda: la gilda resta poi in questo elenco."
 L["DISC_LIST_NO_MATCH"] = "Nessuna gilda corrisponde ai filtri."
 L["DISC_LIST_COUNT"] = "%d di %d gilde"
+
+-- M21.3: guild security, the alternation suggestion (SPEC-26 §3.8)
+L["SEC_PROBABLY_ALT"] = "Probabilmente un alt di %s"

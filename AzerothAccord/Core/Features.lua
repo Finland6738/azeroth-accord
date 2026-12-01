@@ -100,8 +100,10 @@
 --          accepted, sent or answered. On since M20.6.
 --   security the M21 guild security for officers (docs/roadmap/M21-guild-security.md, SPEC-26, ADR 0037): the observation
 --          on an officer's client (M21.2, Data/Security.lua and Data/SecurityZones.lua: sessions, zone classes, levels, the
---          count of guild chat messages, never their text, the weekly aggregates and their fold, in the officer's own data)
---          and the steps that follow (the cross signals, the score, the officer-only sets, the Security page). It turns on
+--          count of guild chat messages, never their text, the weekly aggregates and their fold, in the officer's own data),
+--          the cross signals (M21.3, Data/SecurityCross.lua: group time read from the co-play records, the account link,
+--          the alternation candidates, the minutes during a guild raid) and the steps that follow (the score, the
+--          officer-only sets, the Security page). It turns on
 --          no other switch. Off: the module does not start, nothing is observed, saved, shown or sent.
 --   memberRecipes  one member's own recipe list in the Professions view (SPEC-06 §2.1). Off since 2026-11-27 (owner): a
 --          click on a member's profession shows the guild's recipes of that profession instead, and a crafter's row

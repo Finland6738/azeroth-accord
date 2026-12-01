@@ -69,6 +69,7 @@ local ZONE_FIELD = { c = "zc", n = "zn", w = "zw", i = "zi" }
 local function compat() return ns.Compat end
 local function now() return compat().ServerTime() end
 local function zones() return ns.SecurityZones end
+local function cross() return ns.SecurityCross end
 
 local state
 local function resetState()
@@ -310,6 +311,10 @@ local function close(sec, open, guid, e, cut)
 		local secs = min(e - max(tp, s.b), Security.CUT)
 		if secs > 0 then addMinutes(sec, e, guid, secs / 60, s.z, s.k) end
 	end
+	if not cut then
+		local X = cross()
+		if X then X:OnEnd(guid, e) end   -- an end seen: the alternation looks for a start near it (SPEC-26 §3.8)
+	end
 	local r = rowOf(sec, sessionWeek(s.b, e), guid)
 	if cut or s.c == 1 then
 		r.c = r.c + 1
@@ -328,6 +333,8 @@ local function between(sec, guid, b, e)
 	r[key] = r[key] + 1
 	addMinutes(sec, e, guid, min(e - b, Security.CUT) / 60, "w", 0)   -- no zone was read: open world (§3.5)
 	state.stats.closed = state.stats.closed + 1
+	local X = cross()
+	if X then X:OnStart(guid, b) X:OnEnd(guid, e) end
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -366,8 +373,10 @@ function Security:Roll(t)
 	for _, code in ipairs(old) do
 		if not (sec.upto and code <= sec.upto) then
 			for guid, s in pairs(sec.w[code].r or {}) do
-				local life = Security.Decode(sec.life[guid], Security.LIFE)
-				sec.life[guid] = Security.Encode(Security.FoldRow(life, Security.Decode(s, Security.FIELDS), code), Security.LIFE)
+				local life = Security.FoldRow(Security.Decode(sec.life[guid], Security.LIFE), Security.Decode(s, Security.FIELDS), code)
+				local X = cross()
+				if X then X:Fold(guid, code, life) end   -- the group minutes of the week, once (SPEC-26 §3.8)
+				sec.life[guid] = Security.Encode(life, Security.LIFE)
 			end
 			sec.upto = code
 			state.stats.folded = state.stats.folded + 1
@@ -434,8 +443,11 @@ function Security:Observe(rows, t, complete)
 	local w = weekOf(sec, code)
 	if gap and gap > 0 then w.cov = (w.cov or 0) + min(gap, CUT) / 60 end
 	indexNames(rows)
-	local Z = zones()
-	local online = 0
+	local Z, X = zones(), cross()
+	local online, onlineSet = 0, {}
+	-- a guild raid of the observer (SPEC-26 §3.8, Q214): the online minutes of this read go to `ri` or `ro`
+	local raid, raidComplete
+	if X then raid, raidComplete = X:GuildRaid(function(name) return self:GuidOfName(name) end) end
 	for _, row in ipairs(rows) do
 		local guid = row.guid
 		if type(guid) == "string" then
@@ -453,13 +465,21 @@ function Security:Observe(rows, t, complete)
 					s = { b = b, c = cut }
 					open.s[guid] = s
 					state.stats.opened = state.stats.opened + 1
+					if not cut and X then X:OnStart(guid, b) end   -- a start seen: the alternation (SPEC-26 §3.8)
 				elseif gap and gap > CUT then
 					s.c = 1   -- unseen time inside the session: it may hide a logout and a login (SEC-12)
 				end
 				state.evOn[guid], state.offAt[guid] = nil, nil
 				local from = tp and max(tp, s.b) or t
 				local secs = min(t - from, CUT)
-				if secs > 0 then addMinutes(sec, t, guid, secs / 60, class, index) end
+				if secs > 0 then
+					addMinutes(sec, t, guid, secs / 60, class, index)
+					if raid and (raid[guid] or raidComplete) then   -- an unreadable raid slot credits no `ro`: never invent an absence
+						local r = rowOf(sec, Security.WeekOf(t), guid)
+						if raid[guid] then r.ri = r.ri + secs / 60 else r.ro = r.ro + secs / 60 end
+					end
+				end
+				onlineSet[guid] = true
 				s.z, s.k = class, index > 0 and index or nil
 				local level = tonumber(row.level)
 				if level and level >= 1 then
@@ -489,6 +509,7 @@ function Security:Observe(rows, t, complete)
 		end
 	end
 	for guid, off in pairs(state.offAt) do if t - off > CUT then state.offAt[guid] = nil end end
+	if X then X:OnOnline(onlineSet) end   -- two characters online together are not one game account
 	open.at = t
 	flush(sec)
 	return "read", online
@@ -644,6 +665,8 @@ function Security:Stop()
 	local stats = state.stats
 	resetState()
 	state.stats = stats
+	local X = cross()
+	if X then X:Reset() end
 end
 
 function Security:IsRunning() return state.running == true end
@@ -667,6 +690,8 @@ function Security:CharBytes(guid)
 	end
 	local life = sec.life and sec.life[guid]
 	if life then total = total + entrySize(guid, life) end
+	local X = cross()
+	if X then total = total + X:Bytes(guid) end   -- the alternation candidates (SPEC-26 §3.8)
 	return total
 end
 
@@ -686,7 +711,7 @@ function Security:DebugLines()
 	for _ in pairs(open and open.s or {}) do opened = opened + 1 end
 	local C, Z = compat(), zones()
 	local size = sec and ns.Config.EstimateSize(sec) or 0
-	return {
+	local lines = {
 		("Security: %s%s"):format(state.running and "observing" or "not observing", ok and "" or (" (" .. tostring(why) .. ")")),
 		("  sources: roster %d read(s) (%d incomplete), system lines %s (%d), club presence %d"):format(s.reads, s.incomplete,
 			(C.HasFormat(Security.ONLINE_FORMAT) and C.HasFormat(Security.OFFLINE_FORMAT)) and "available" or "missing",
@@ -696,6 +721,9 @@ function Security:DebugLines()
 		("  data: %d week(s), %d weekly row(s), %d lifetime row(s), %d week(s) folded, about %.1f KB; zone ids missing %d"):format(
 			weeks, rows, lives, s.folded, size / 1024, Z and Z.stats.missing or 0),
 	}
+	local X = cross()
+	if X then for _, line in ipairs(X:DebugLines()) do lines[#lines + 1] = line end end
+	return lines
 end
 
 if ns.addon then

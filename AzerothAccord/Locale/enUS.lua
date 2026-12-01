@@ -4846,3 +4846,6 @@ L["DISC_ROW_TIP"] = "Click to read the profile."
 L["DISC_LIST_EMPTY"] = "No guild discovered yet. Right-click a player and choose Discover guild: the guild then stays in this list."
 L["DISC_LIST_NO_MATCH"] = "No guild matches the filters."
 L["DISC_LIST_COUNT"] = "%d of %d guilds"
+
+-- M21.3: guild security, the alternation suggestion (SPEC-26 §3.8)
+L["SEC_PROBABLY_ALT"] = "Probably an alt of %s"

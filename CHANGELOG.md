@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (M21.3: guild security, cross signals)
+
+- **M21.3: the cross signals of the guild security** ([SPEC-26](docs/specs/SPEC-26-guild-security.md) §3.8), in the new `Data/SecurityCross.lua`, still behind the switch `security`, **off** until M21.6: nothing of it runs in the game yet. Only an officer's client counts and saves; a member's client keeps nothing.
+  - **Group time**: the minutes a character played in a group with characters of other accounts, read from the existing co-play records (the maximum over the observers), never recorded a second time; only the fold of an old week adds them once to the lifetime totals.
+  - **Account link**: a character in one proved account with another guild character is a declared alt; a link from a public note alone is weaker.
+  - **Alternation**: when one character logs out and another logs in within 120 seconds, the pair gets a count. At least 3 alternations on at least 2 days give the officers the suggestion *Probably an alt of <Name>*. A pair seen online together, or already in one proved account, is discarded. At most 3 candidates per character.
+  - **Raid time**: while an officer is in a guild raid (10 guild members, or half of a smaller group), the online minutes of every guild character go to *inside the raid* or *online, not in the raid*. A raid slot that cannot be read credits no absence.
+  - One character with three full candidates weighs at most 988 B, under the 1024 B budget. New open question [SPEC-10](docs/specs/SPEC-10-risks-open-questions.md) Q219, applied as proposed.
+
 ### Added (M21.2: guild security, observation and compact aggregates)
 
 - **M21.2: the observation of the guild security** ([SPEC-26](docs/specs/SPEC-26-guild-security.md) §3, §4), behind the new switch `security`, **off** until M21.6: nothing of it runs in the game yet.

@@ -106,7 +106,8 @@ The owner asked for it on 2026-12-01, with a written proposal, and answered the 
   - which events count as a guild raid: Accord's events, the game calendar's guild events, a raid group made mostly of members;
   - what is known of the raid group when no officer is in it.
 - Done when:
-  - [ ] Two mock characters of one player that alternate are suggested as linked; two players who happen to log in one after the other once are not; a character online during a mock guild raid and not in it is counted.
+  - [x] Two mock characters of one player that alternate are suggested as linked; two players who happen to log in one after the other once are not; a character online during a mock guild raid and not in it is counted.
+- Done (M21.3): `Data/SecurityCross.lua`, hooked into `Data/Security.lua`, behind the switch `security` (off), tested in `Tests/test_security_cross.lua`. The open questions are settled in [SPEC-10](../specs/SPEC-10-risks-open-questions.md) Q213 (confirmed: 120 s, 3 candidates, 3 alternations on 2 days) and Q219 (only seen starts and ends count, 30 s of skew; the candidates per character, not per week; the calendar does not widen a guild raid, nothing is known without an officer in the raid, an unreadable raid slot credits no absence; the group time per character, read from the co-play records and folded once). Worst case of one character with three full candidates: 988 B, under the 1024 B budget.
 
 ## M21.4 — Score and officer sync
 - Branch: `step/m21-4-score-sync`
