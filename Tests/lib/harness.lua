@@ -179,6 +179,7 @@ function H.boot(opts)
 	if addonObject and addonObject.Polls then addonObject.Polls.AUTO = H.autoLikes == true end   -- the votes of the polls too
 	if addonObject and addonObject.Kudos then addonObject.Kudos.AUTO = H.autoLikes == true end   -- and the notes of the likes
 	if addonObject and addonObject.Social then addonObject.Social.AUTO = H.autoSocial == true end
+	if addonObject and addonObject.Partners then addonObject.Partners.AUTO = H.autoSocial == true end   -- Played with (M19.9) reads like the index
 	if addonObject and addonObject.Timeline then addonObject.Timeline.AUTO = H.autoTimeline == true end
 	if addonObject and addonObject.Absence then addonObject.Absence.AUTO = H.autoAbsence == true end
 

@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (M19.9: Played with)
+
+- **Personal > Played with**: the guildmates the characters of this account played with, from the guild's co-play records that every client already holds (the maximum over the observers, as the social index). A guildmate's alts are one row; a pair of two of this account's characters does not count. Three modes in a side menu:
+  - *Partners*: one row per guildmate (their main), with hours together, days, last time and which of your characters played with them. Every column sorts, the search filters by name or by your character, the tooltip gives the hours of each character on both sides, and a click opens the member card;
+  - *Graph*: you at the centre, up to 40 guildmates around (most hours first), the line as thick as the time together and shorter for more time. It is drawn by the group map's own canvas, now reusable (`UI/GroupMap.lua` `Graph`, `View.NewGraph`), with a node pinned at the centre and a length per line (`Data/GroupMap.lua`);
+  - *Statistics*: hours with guildmates in 30 and 90 days, guildmates played with, likes given and received (numbers only, never who), kudos received, the hours of the week you play, and your social index.
+- Co-play records last 90 days: each day older than 80 days is added **once** to a compact sum in `AzerothAccordPersonalDB.partners` (per guild, at most 500 guildmates). The page adds that sum to the days still in the records, and with sums from more than one guild a *Guild* menu shows the others. `Data/Partners.lua`, `UI/Partners.lua`; `/accord debug` section *Partners* (counts only).
+- **Nothing new is sent**: no message and no record; `Tests/test_partners.lua` checks it. SPEC-10 Q193–Q194 (applied as proposed).
+- `Tests/test_locales.lua` lists the spec names *Shockadin* and *Smiter* (same in Italian) as intended, which the Builds fix of 2026-12-01 had left failing.
+
 ### Added (M19.8: Personal extra specification)
 
 - **[SPEC-23 §2.6–§2.11](docs/specs/SPEC-23-personal.md)** (Italian): the six new Personal pages of the extra, each with what it reads and when, where it is kept and for how long, and what is never sent:

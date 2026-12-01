@@ -92,11 +92,17 @@ function View.Fade(zoom)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
--- Frames
+-- Frames: the graph canvas, reusable (M19.9: the graph of Played with, SPEC-23 §2.6, is another instance)
 ---------------------------------------------------------------------------------------------------------------------
+-- A Graph draws one drawing ({ graph, layout } of Data/GroupMap.lua) on a canvas. The group map is the instance `View`
+-- itself; View.NewGraph(parent, opts) makes another. opts (all optional): nameOf(key) -> name, tooltip(g, i) -> lines,
+-- onClick(node), token(node, i) -> the dot's colour token, thickness(edge) -> the line's width (1 by default),
+-- empty = the text without a drawing, height = the canvas height.
+local Graph = {}
+Graph.__index = Graph
+View.Graph = Graph
+
 local mode = {}
-local view = { scale = 1, fit = 1, x = 0, y = 0 }   -- world -> canvas: canvas = (x + wx * scale, y - wy * scale)
-View.view = view
 
 local function cursorOnCanvas(canvas)
 	local cx, cy = GetCursorPosition()
@@ -106,13 +112,23 @@ local function cursorOnCanvas(canvas)
 	return cx / s - mx, cy / s - my
 end
 
-function mode.build(f)
-	View.frame = f
-	local canvas = CreateFrame("Frame", nil, f)
-	f.canvas = canvas
-	canvas:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
-	canvas:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
-	canvas:SetHeight(View.CANVAS_HEIGHT)
+function Graph:Name(key)
+	local fn = self.opts and self.opts.nameOf
+	if fn then return fn(key) end
+	return nameOf(key)
+end
+
+-- The canvas on `parent` (its top, full width): world, controls, the runner. Sets self.frame = { canvas } unless the
+-- instance already has its frame (the group map's mode frame).
+function Graph:BuildCanvas(parent)
+	local graph = self
+	self.frame = self.frame or {}
+	local canvas = CreateFrame("Frame", nil, parent)
+	self.frame.canvas = canvas
+	canvas.owner = self
+	canvas:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
+	canvas:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, 0)
+	canvas:SetHeight(self.opts and self.opts.height or View.CANVAS_HEIGHT)
 	canvas.parts = Theme.Panel(canvas, { radius = "medium", fill = "graph-bg", border = false })
 	canvas:SetClipsChildren(true)
 	canvas:EnableMouse(true)
@@ -121,25 +137,25 @@ function mode.build(f)
 	canvas.world:SetSize(1, 1)
 	canvas.world:SetPoint("CENTER", canvas, "CENTER", 0, 0)
 	canvas.nodes, canvas.lines = {}, {}
-	canvas:SetScript("OnMouseWheel", function(self, delta)
-		local mx, my = cursorOnCanvas(self)
-		View:ZoomAt(delta > 0 and View.ZOOM_STEP or 1 / View.ZOOM_STEP, mx, my)
+	canvas:SetScript("OnMouseWheel", function(c, delta)
+		local mx, my = cursorOnCanvas(c)
+		graph:ZoomAt(delta > 0 and View.ZOOM_STEP or 1 / View.ZOOM_STEP, mx, my)
 	end)
 	-- a drag moves the view: one SetPoint per frame while the button is held, nothing else
-	canvas:SetScript("OnMouseDown", function(self, button)
+	canvas:SetScript("OnMouseDown", function(c, button)
 		if button ~= "LeftButton" then return end
-		local mx, my = cursorOnCanvas(self)
-		View.drag = { mx = mx, my = my, x = view.x, y = view.y }
-		self:SetScript("OnUpdate", function(c)
-			local d = View.drag
-			if not d then c:SetScript("OnUpdate", nil) return end
-			local nx, ny = cursorOnCanvas(c)
-			View:Pan(d.x + nx - d.mx, d.y + ny - d.my)
+		local mx, my = cursorOnCanvas(c)
+		graph.drag = { mx = mx, my = my, x = graph.view.x, y = graph.view.y }
+		c:SetScript("OnUpdate", function(cc)
+			local d = graph.drag
+			if not d then cc:SetScript("OnUpdate", nil) return end
+			local nx, ny = cursorOnCanvas(cc)
+			graph:Pan(d.x + nx - d.mx, d.y + ny - d.my)
 		end)
 	end)
-	canvas:SetScript("OnMouseUp", function(self) View.drag = nil self:SetScript("OnUpdate", nil) end)
-	canvas:SetScript("OnHide", function(self) View.drag = nil self:SetScript("OnUpdate", nil) end)
-	canvas:SetScript("OnSizeChanged", function() if View.ready then View:Fit() end end)
+	canvas:SetScript("OnMouseUp", function(c) graph.drag = nil c:SetScript("OnUpdate", nil) end)
+	canvas:SetScript("OnHide", function(c) graph.drag = nil c:SetScript("OnUpdate", nil) end)
+	canvas:SetScript("OnSizeChanged", function() if graph.ready then graph:Fit() end end)
 
 	canvas.status = Widgets.Text(canvas, "Body", "graph-text", "CENTER")
 	canvas.status:SetPoint("CENTER", canvas, "CENTER", 0, 0)
@@ -147,18 +163,32 @@ function mode.build(f)
 	canvas.hint:SetPoint("BOTTOMLEFT", canvas, "BOTTOMLEFT", 12, 10)
 	canvas.hint:SetText(L["MAP_HINT"])
 	canvas.fitButton = Widgets.Button(canvas, { text = L["MAP_FIT"], style = "text", dense = true,
-		onClick = function() View:Fit() end })
+		onClick = function() graph:Fit() end })
 	canvas.fitButton:SetPoint("BOTTOMRIGHT", canvas, "BOTTOMRIGHT", -6, 4)
 	canvas.zoomIn = Widgets.IconButton(canvas, { icon = "plus", dense = true, ink = "graph-text-hi", tooltip = L["MAP_ZOOM_IN"],
-		onClick = function() View:ZoomAt(1.4, 0, 0) end })
+		onClick = function() graph:ZoomAt(1.4, 0, 0) end })
 	canvas.zoomIn:SetPoint("RIGHT", canvas.fitButton, "LEFT", -2, 0)
 	canvas.zoomOut = Widgets.IconButton(canvas, { icon = "minus", dense = true, ink = "graph-text-hi", tooltip = L["MAP_ZOOM_OUT"],
-		onClick = function() View:ZoomAt(1 / 1.4, 0, 0) end })
+		onClick = function() graph:ZoomAt(1 / 1.4, 0, 0) end })
 	canvas.zoomOut:SetPoint("RIGHT", canvas.zoomIn, "LEFT", -2, 0)
 	for _, b in ipairs({ canvas.fitButton, canvas.zoomIn, canvas.zoomOut }) do b:SetFrameLevel(canvas:GetFrameLevel() + 20) end
 
-	-- the runner: an OnUpdate only while a layout is being computed (once per social result)
+	-- the runner: an OnUpdate only while a layout is being computed (once per drawing)
 	canvas.runner = CreateFrame("Frame", nil, canvas)
+	return canvas
+end
+
+-- Another graph on `parent`: its own canvas, view and drawing.
+function View.NewGraph(parent, opts)
+	local g = setmetatable({ view = { scale = 1, fit = 1, x = 0, y = 0 }, opts = opts or {} }, Graph)
+	g:BuildCanvas(parent)
+	return g
+end
+
+function mode.build(f)
+	View.frame = f
+	View:BuildCanvas(f)
+	local canvas = f.canvas
 
 	f.list = Widgets.Sheet(f, { rowHeight = View.ROW_HEIGHT, defaultRows = 16,
 		paint = function(fs, l)
@@ -191,10 +221,17 @@ local function nodeButton(canvas, i)
 	b.dot:SetPoint("CENTER", b, "CENTER", 0, 0)
 	b.label = Widgets.Text(b, "Small", "graph-text", "CENTER", "OVERLAY")
 	b.label:SetPoint("TOP", b.dot, "BOTTOM", 0, -2)
-	b:SetScript("OnEnter", function(self) View:Hover(self.index) end)
-	b:SetScript("OnLeave", function() View:Hover(nil) end)
+	b:SetScript("OnEnter", function(self) canvas.owner:Hover(self.index) end)
+	b:SetScript("OnLeave", function() canvas.owner:Hover(nil) end)
 	b:SetScript("OnClick", function(self)
-		if self.key and ns.ReputationView then ns.ReputationView:OpenCard({ guid = self.key }) end
+		local owner = canvas.owner
+		local d = owner.drawing
+		local node = d and d.graph.nodes[self.index]
+		if owner.opts and owner.opts.onClick then
+			if node then owner.opts.onClick(node) end
+		elseif self.key and ns.ReputationView then
+			ns.ReputationView:OpenCard({ guid = self.key })
+		end
 	end)
 	canvas.nodes[i] = b
 	return b
@@ -211,12 +248,12 @@ local function lineAt(canvas, k)
 end
 
 -- Makes the frames of the finished drawing: a dot per node, a line per edge.
-function View:Build()
+function Graph:Build()
 	local canvas, d = self.frame.canvas, self.drawing
 	local g = d.graph
 	for i, node in ipairs(g.nodes) do
 		local b = nodeButton(canvas, i)
-		b.index, b.key, b.name = i, node.key, (nameOf(node.key))
+		b.index, b.key, b.name = i, node.key, node.name or (self:Name(node.key))
 		b.label:SetText(b.name)
 		b:Show()
 	end
@@ -236,8 +273,8 @@ function View:Build()
 end
 
 -- Places the dots for the current scale (and the names' fade).
-function View:Place()
-	local canvas, d = self.frame.canvas, self.drawing
+function Graph:Place()
+	local canvas, d, view = self.frame.canvas, self.drawing, self.view
 	if not (self.ready and d) then return end
 	local s, x, y = view.scale, d.layout.x, d.layout.y
 	for i, node in ipairs(d.graph.nodes) do
@@ -252,7 +289,8 @@ function View:Place()
 	self:PaintNames()
 end
 
-function View:Pan(x, y)
+function Graph:Pan(x, y)
+	local view = self.view
 	view.x, view.y = x, y
 	local canvas = self.frame and self.frame.canvas
 	if canvas then
@@ -262,13 +300,13 @@ function View:Pan(x, y)
 end
 
 -- The whole graph in the canvas.
-function View:Fit()
-	local canvas, d = self.frame and self.frame.canvas, self.drawing
+function Graph:Fit()
+	local canvas, d, view = self.frame and self.frame.canvas, self.drawing, self.view
 	if not (canvas and d and d.layout.done) then return end
 	local b = d.layout.bounds
 	local w, h = canvas:GetWidth() or 0, canvas:GetHeight() or 0
 	if w < 50 then w = 600 end
-	if h < 50 then h = View.CANVAS_HEIGHT end
+	if h < 50 then h = (self.opts and self.opts.height) or View.CANVAS_HEIGHT end
 	local bw, bh = max(1, b[3] - b[1]), max(1, b[4] - b[2])
 	local s = min((w - 2 * View.PAD) / bw, (h - 2 * View.PAD) / bh)
 	if s <= 0 then s = 0.01 end
@@ -278,8 +316,9 @@ function View:Fit()
 end
 
 -- Zooms by `factor` towards the point (mx, my) of the canvas (from its centre, y up).
-function View:ZoomAt(factor, mx, my)
+function Graph:ZoomAt(factor, mx, my)
 	if not self.ready then return end
+	local view = self.view
 	local s = max(view.fit * View.ZOOM_MIN, min(view.fit * View.ZOOM_MAX, view.scale * factor))
 	local k = s / view.scale
 	view.scale = s
@@ -296,14 +335,16 @@ local function neighbours(g, i)
 end
 
 -- The names: shown with the fade of the zoom; on a hover the player's own always, its partners' with the fade.
-function View:PaintNames()
+function Graph:PaintNames()
 	local canvas, d = self.frame.canvas, self.drawing
 	if not (self.ready and d) then return end
 	local fade, hover, near = self.fade or 0, self.hover, self.near
+	local always = self.opts and self.opts.alwaysNamed
 	for i in ipairs(d.graph.nodes) do
 		local label = canvas.nodes[i].label
 		local a = fade
-		if hover then a = (i == hover) and 1 or (near[i] and fade or fade * View.DIM) end
+		if always and always[i] then a = 1 end
+		if hover then a = (i == hover or (always and always[i])) and 1 or (near[i] and fade or fade * View.DIM) end
 		label:SetFontObject(Theme.Font(i == hover and "Body" or "Small"))
 		Theme.Text(label, i == hover and "graph-text-hi" or "graph-text")
 		label:SetAlpha(a)
@@ -312,30 +353,33 @@ function View:PaintNames()
 end
 
 -- The colours of the dots and lines for the hover state (none: everything in its colour).
-function View:Paint()
+function Graph:Paint()
 	local canvas, d = self.frame.canvas, self.drawing
 	if not (self.ready and d) then return end
 	local g, hover, near = d.graph, self.hover, self.near
+	local opts = self.opts or {}
 	for i, node in ipairs(g.nodes) do
 		local b = canvas.nodes[i]
-		Theme.Tint(b.dot, i == hover and "graph-accent" or tokenOf(node.community))
+		local token = opts.token and opts.token(node, i) or tokenOf(node.community)
+		Theme.Tint(b.dot, i == hover and "graph-accent" or token)
 		b.dot:SetAlpha((not hover or near[i]) and 1 or View.DIM)
 	end
 	for k, e in ipairs(g.edges) do
 		local l = canvas.lines[k]
+		local width = opts.thickness and opts.thickness(e) or 1
 		if hover and (e.a == hover or e.b == hover) then
 			Theme.Fill(l, "graph-accent")
-			l:SetThickness(1.5)
+			l:SetThickness(width + 0.5)
 		else
 			Theme.Fill(l, "graph-line", hover and View.DIM_LINE or nil)
-			l:SetThickness(1)
+			l:SetThickness(width)
 		end
 	end
 	self:PaintNames()
 end
 
 -- The pointer on dot i (nil: off): it and its partners stay, the rest dims; the tooltip in the corner away from it.
-function View:Hover(i)
+function Graph:Hover(i)
 	local d = self.drawing
 	if not (self.ready and d) then return end
 	self.hover = i
@@ -344,9 +388,10 @@ function View:Hover(i)
 	if not i then Widgets.Tooltip.Hide() return end
 	local canvas = self.frame.canvas
 	local b = canvas.nodes[i]
-	local left = (view.x + d.layout.x[i] * view.scale) < 0
+	local left = (self.view.x + d.layout.x[i] * self.view.scale) < 0
 	local corner = left and "TOPRIGHT" or "TOPLEFT"
-	Widgets.Tooltip.Show(b, View.NodeTooltip(d.graph, i), { corner, canvas, corner, left and -8 or 8, -8 })
+	local lines = self.opts and self.opts.tooltip and self.opts.tooltip(d.graph, i) or View.NodeTooltip(d.graph, i)
+	Widgets.Tooltip.Show(b, lines, { corner, canvas, corner, left and -8 or 8, -8 })
 end
 
 -- Advances the layout for at most STEP_MS; true when it is finished.
@@ -360,12 +405,9 @@ local function runLayout(layout)
 	return layout.done
 end
 
-function View:Draw(f, map)
-	local canvas = f.canvas
-	local lines = View.Lines(map)
-	self.shown = lines
-	f.list:SetLines(lines)
-	local d = map and ns.GroupMap.Drawing(map) or nil
+-- Shows drawing `d` (nil: none): the layout runs (over several frames when it is large), then the dots appear.
+function Graph:SetDrawing(d)
+	local canvas = self.frame.canvas
 	if d ~= self.drawing then
 		self.drawing, self.ready, self.hover, self.near = d, false, nil, nil
 		Widgets.Tooltip.Hide()
@@ -374,7 +416,7 @@ function View:Draw(f, map)
 		for _, b in ipairs(canvas.nodes) do b:Hide() end
 		for _, l in ipairs(canvas.lines) do l:Hide() end
 		self.dotsShown, self.linesShown, self.ready = 0, 0, false
-		canvas.status:SetText(L["MAP_EMPTY"])
+		canvas.status:SetText((self.opts and self.opts.empty) or L["MAP_EMPTY"])
 		canvas.status:Show()
 		canvas.runner:SetScript("OnUpdate", nil)
 		return
@@ -385,7 +427,7 @@ function View:Draw(f, map)
 		self:Build()
 		return
 	end
-	-- a large guild: the layout goes on over the next frames, then the graph appears
+	-- a large graph: the layout goes on over the next frames, then the graph appears
 	canvas.status:SetText(L["MAP_COMPUTING"])
 	canvas.status:Show()
 	canvas.runner:SetScript("OnUpdate", function(runner)
@@ -396,6 +438,18 @@ function View:Draw(f, map)
 			self:Build()
 		end
 	end)
+end
+
+-- The group map is the first instance: View has the Graph methods and its own view.
+View.view = { scale = 1, fit = 1, x = 0, y = 0 }   -- world -> canvas: canvas = (x + wx * scale, y - wy * scale)
+View.opts = {}
+setmetatable(View, Graph)
+
+function View:Draw(f, map)
+	local lines = View.Lines(map)
+	self.shown = lines
+	f.list:SetLines(lines)
+	self:SetDrawing(map and ns.GroupMap.Drawing(map) or nil)
 end
 
 function mode.refresh(f)

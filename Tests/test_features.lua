@@ -669,13 +669,13 @@ describe("the switch of M19, as shipped (M19.7)", function()
 		A().Features.personal = true
 	end)
 
-	it("puts Personal in the rail after Home (owner, 2026-12-01), with its four pages", function()
+	it("puts Personal in the rail after Home (owner, 2026-12-01), with its pages", function()
 		local order = {}
 		for i, d in ipairs(A().Shell:DestList()) do order[d.id] = i end
 		eq(order.personal, order.home + 1)
 		local keys = {}
 		for _, p in ipairs(A().Shell:PageList("personal")) do keys[#keys + 1] = p.key end
-		deepEq(keys, { "characters", "search", "timers", "progress" })
+		deepEq(keys, { "characters", "search", "timers", "progress", "partners" })   -- Played with since M19.9
 		truthy(A().Shell:OpenView("characters"))
 		eq(A().Shell.content.dest, "personal")
 		eq(#Mock.errors, 0)

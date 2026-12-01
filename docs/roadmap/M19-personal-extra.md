@@ -47,7 +47,7 @@ The owner asked for the side menu of *Progress*, the play partners with their gr
   - the graph with the player at the centre: the guildmates around, the line as thick as the time together, a click opens their member card. It is built from the code of the group map, not copied from another addon;
   - the other statistics the addon already shows for the guild, for this account only: likes given and received, kudos, the time of day the characters play.
 - Done when:
-  - [ ] Two characters of the account with different partners show one list and one graph that add them up; nothing new is sent (traffic test).
+  - [x] Two characters of the account with different partners show one list and one graph that add them up; nothing new is sent (traffic test). (`Tests/test_partners.lua`; SPEC-10 Q193–Q194, applied as proposed.)
 
 ## M19.10 — Blacklist
 - Branch: `step/m19-10-blacklist`

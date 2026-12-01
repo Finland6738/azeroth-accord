@@ -52,6 +52,7 @@ Data\Notary.lua
 Data\Likes.lua
 Data\Social.lua
 Data\GroupMap.lua
+Data\Partners.lua
 Data\Recipes.lua
 Data\RecipeCatalogue.lua
 Data\RecipeScan.lua
@@ -240,6 +241,7 @@ UI\MyCharacters.lua
 UI\ItemSearch.lua
 UI\Timers.lua
 UI\Progress.lua
+UI\Partners.lua
 UI\SettingsModel.lua
 UI\Settings.lua
 UI\MainPrompt.lua

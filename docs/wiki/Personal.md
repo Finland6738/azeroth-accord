@@ -2,7 +2,7 @@
 
 > **New in `v0.19.0`**. Nothing on it has been checked in the real game.
 
-**Personal** shows all the characters of your WoW account in one place: on every realm, Alliance and Horde, in the guild or not. It tells you what each one owns, knows and still has to do, without logging in on each of them again. Open it with the **Personal** icon of the rail (a person, under Home). It has four pages: **My characters**, **Search**, **Timers** and **Progress**.
+**Personal** shows all the characters of your WoW account in one place: on every realm, Alliance and Horde, in the guild or not. It tells you what each one owns, knows and still has to do, without logging in on each of them again. Open it with the **Personal** icon of the rail (a person, under Home). It has five pages: **My characters**, **Search**, **Timers**, **Progress** and **Played with** (new after `v0.19.0`, for `v0.19.1`).
 
 Everything on these pages **stays on your computer** and is never sent, with one exception: your **average item level** (see [below](#item-level-and-equipment)).
 
@@ -60,6 +60,20 @@ Three modes in the menu at the left, your characters side by side (up to 10 colu
 - **Quests**: every quest in each character's log, with level, zone and state (*Daily*, *Ready to turn in*, *Failed*).
 
 Accord never opens a header you closed in the game's windows: what is under it keeps its last value.
+
+## Played with
+
+> New after `v0.19.0`, for `v0.19.1`. Not checked in the real game yet.
+
+**Played with** shows the guildmates your characters played with. It reads the time together that the guild already records when guildmates are in a party or raid (the same data as the [[social index|Likes-and-Social-Index]]): nothing new is collected and nothing is sent. Only guildmates count: Accord never records strangers met in groups. All your characters add up, and a guildmate's alts are one row (when their characters list each other).
+
+Three modes in the menu at the left:
+
+- **Partners**: one row per guildmate, named by their main: **Hours** together, **Days** with at least a minute together, **Last time**, and **With**, which of your characters played with them. Every column sorts, and the search box filters by their name or by one of your characters. Hover a row for the hours of each of their characters and each of yours; click it to open their member card.
+- **Graph**: you at the centre and up to 40 guildmates around you (the ones with most hours; the others stay in the list). The more time together, the thicker the line and the nearer the dot. It works like the [[group map|Likes-and-Social-Index]]: wheel to zoom, drag to move, **Fit** to see all, the pointer on a dot for its hours, a click for the member card.
+- **Statistics**: your time with guildmates in the last 30 and 90 days (counted per guildmate: an hour with four guildmates is four hours), how many guildmates you played with, the likes you gave and received (only the numbers: who gave a like is never shown), the kudos you received, the hours of the week you usually play, and your social index.
+
+The guild keeps the time together for 90 days. Before it goes, Accord adds each day once to a short sum on your computer, so the list keeps your older hours. If you played in more than one guild, a **Guild** menu above the page shows the sums of the others.
 
 ## Item level and equipment
 

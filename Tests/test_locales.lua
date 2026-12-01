@@ -60,6 +60,8 @@ local SAME = {
 	ISRCH_WHERE = true, ISRCH_MORE_SHORT = true,   -- Search (M19.3): numbers only
 	TMR_HOURS = true, TMR_MINUTES = true,   -- Timers (M19.4): numbers only
 	PRG_TIP_REP_TOP = true, PRG_TIP_QTY = true,   -- Progress (M19.5): names and numbers only
+	PTN_TIP_CHAR = true,   -- Played with (M19.9): "name: hours", no words
+	SPEC_SHOCKADIN = true, SPEC_SMITER = true,   -- the Builds' class menu (fix of 2026-12-01): players' names of specs, the same in Italian
 	ADDON_TITLE = true, WINDOW_TITLE = true, VIEW_ROSTER = true, COL_ADDON = true, ONLINE = true, FILTER_ONLINE = true, CARD_MAIN = true, CARD_ALT = true,
 	CONTACT_BT_SHORT = true, CONTACT_DISCORD_SHORT = true, CARD_BATTLETAG = true, CARD_DISCORD = true, SET_DATA_PART = true,
 	RV_TITLE = true, REP_LIKE = true, CARD_ACT_LIKE = true, SET_LOOK_SCALE_VALUE = true, GRP_KIND_RAID = true, SEASON_FIELD_HEALER = true, SET_PAGE_COMMUNITY = true, SOC_HOURS = true, SOC_TOP_LINE = true, NEW_MINUTES = true, BANK_TAB_COUNT = true,
@@ -216,7 +218,7 @@ describe("an Italian client", function()
 		eq(GetLocale(), "itIT")
 		for _, view in ipairs({ "actions", "roster", "professions", "reputation", "bank", "groups", "season", "events",
 			"availability", "raid", "handbook", "addons", "settings", "orders", "shopping", "levelling", "market", "goals", "news", "motd", "polls", "kudos",
-			"builds", "legacy", "bingo", "quiz", "santa", "quests", "characters", "search", "timers", "progress" }) do
+			"builds", "legacy", "bingo", "quiz", "santa", "quests", "characters", "search", "timers", "progress", "partners" }) do
 			truthy(A.Shell:OpenView(view), view)
 			Mock.Advance(2)
 		end
@@ -226,7 +228,7 @@ describe("an Italian client", function()
 		deepEq(labels, { "Centro azioni", "Annunci", "Storico MOTD", "Roster", "Professioni", "Ordini", "Lista della spesa", "Livellamento", "Reputazione", "Mentori", "Banca",
 			"Gruppi", "Missioni", "Mercato", "Obiettivi", "Season", "Eventi", "Raduni", "Raid", "Disponibilità", "Manuale", "Sondaggi", "Kudos",
 			"Build", "Alberi dei talenti", "Equipaggiamento", "Statistiche", "Guide", "Primati", "Bingo", "Quiz", "Secret Santa", "Addon della gilda",
-			"I miei personaggi", "Cerca", "Tempi", "Progressi", "Ufficiali", "Impostazioni" })   -- the Personal pages (M19.7)
+			"I miei personaggi", "Cerca", "Tempi", "Progressi", "Giocato con", "Ufficiali", "Impostazioni" })   -- the Personal pages (M19.7, M19.9)
 		-- the rail (M13.7): the destinations' names in Italian
 		local names = {}
 		for i, id in ipairs(A.Shell.content.rail.order) do names[i] = A.Shell.content.rail.items[id].name end

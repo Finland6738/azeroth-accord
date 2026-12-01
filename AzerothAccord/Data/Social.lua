@@ -71,6 +71,12 @@ function Social.AddDays(day, offset)
 	return y2 * 10000 + m2 * 100 + d2
 end
 
+-- How many days from `a` to `b` (both YYYYMMDD): 0 for the same day, 1 for the next one (Played with, M19.9).
+function Social.DaysBetween(a, b)
+	local function n(day) return daysFromCivil(floor(day / 10000), floor(day / 100) % 100, day % 100) end
+	return n(b) - n(a)
+end
+
 -- The first day of the window that ends with `today` (both included).
 function Social.CutoffDay(today)
 	return Social.AddDays(today, -(Social.WINDOW_DAYS - 1))

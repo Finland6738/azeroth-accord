@@ -36,6 +36,7 @@
 | `legacy` | `LegacyView.ICONS` | i tipi di voce dei Primati |
 | `profile` | `ProfileEditorModel.ICONS` | le parti del profilo pubblico |
 | `progress` | `ProgressView.MODE_ICON` | le modalità dei Progressi |
+| `partners` | `PartnersView.MODE_ICON` | le modalità di *Played with* (M19.9) |
 | `buildctx` | `BuildsShell.CONTEXT_ICONS` | i contenuti delle Build (Raid, PvP, Questing, Dungeons) |
 | `quests` | `QuestsView.ICONS` | i segni delle quest |
 | `rares` | `RaresView.ICONS` | i tipi di avvistamento |
@@ -57,7 +58,7 @@ direttamente, o che è nell'atlante senza uso.
 | `add` | Nuovo, aggiungi (un elemento nuovo in una lista) | `action.BANKREQ_NEW`, `action.BINGO_NEW`, `action.BRD_NEW`, `action.GOAL_NEW`, `action.HANDBOOK_NEW`, `action.LEGACY_NEW`, `action.NEWS_NEW`, `action.POLL_ADD_OPTION`, `action.POLL_NEW`, `action.SANTA_NEW`, `action.TRI_START`, `action.WISH_ADD` |
 | `add_circle` | Aggiungi, variante in cerchio (nell'atlante, oggi senza uso) | — |
 | `add_shopping_cart` | Aggiungi alla lista della spesa | `action.LVL_ADD_ROUTE`, `action.LVL_ADD_STEP`, `action.SHOP_ADD`, `action.SHOP_ADD_TO_LIST` |
-| `analytics` | Statistiche delle build | `page.stats` |
+| `analytics` | Statistiche (delle build, di *Played with*) | `page.stats`, `partners.stats` |
 | `apparel` | Equipaggiamento | `card.gear`, `notice.gear`, `page.gear` |
 | `arrow_back` | Indietro | `action.CARD_BACK`, `action.DISC_BACK_LATEST`, `action.HANDBOOK_BACK`, `action.OPS_BACK`, `action.RV_BACK` |
 | `arrow_downward` | Freccia giù: ordine decrescente, scendi | — |
@@ -121,13 +122,13 @@ direttamente, o che è nell'atlante senza uso.
 | `home` | Home | `nav.home` |
 | `hourglass_top` | Prove (trial), in attesa | `card.trial`, `notice.trials`, `page.officers:trials` |
 | `how_to_vote` | Vota | `action.POLL_VOTE` |
-| `hub` | Mappa dei gruppi | `repmode.groups` |
+| `hub` | Mappa dei gruppi; il grafo e la pagina *Played with* | `page.partners`, `partners.graph`, `repmode.groups` |
 | `inbox` | Posta in arrivo della banca | `action.BANKREQ_GO_INBOX`, `bankmode.inbox` |
 | `info` | Informazioni, dettagli | `card.details`, `groupkind.help`, `page.settings:info`, `profile.about` |
 | `inventory_2` | Archivio, anche le chiuse; ricerca negli oggetti | `action.BANKREQ_SHOW_CLOSED`, `action.ORD_SHOW_CLOSED`, `page.search` |
 | `kid_star` | Badge dei like | — |
 | `link` | Collegamento | — |
-| `list` | Elenco, roster, gilde scoperte | `page.discovered`, `page.roster` |
+| `list` | Elenco, roster, gilde scoperte | `page.discovered`, `page.roster`, `partners.guildmates` |
 | `list_alt` | Catalogo delle ricette | `page.professions` |
 | `local_cafe` | Gruppo rilassato | `groupstyle.r` |
 | `location_on` | Raduni, luogo | `action.RALLY_CALL`, `notice.rally`, `page.rallies` |

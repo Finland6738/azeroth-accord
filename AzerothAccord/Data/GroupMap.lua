@@ -15,7 +15,9 @@
 --                distance 250), d3-style, then a collision pass so that no two dots touch. Deterministic (a phyllotaxis
 --                start, a fixed number of ticks, sorted inputs): the picture is the same at every opening and on every
 --                client. It runs in steps (StepLayout), so a large guild spreads it over a few frames; it is computed once
---                per social result and kept with the map.
+--                per social result and kept with the map. Two options serve the graph of Played with (M19.9, SPEC-23
+--                §2.6): `g.pinned` (a node held at the centre, which the collision pass never moves) and an edge's own
+--                `distance` (else FORCES.distance).
 -- Computed on demand from the last social result, once per result. SOC-12 / SPEC-10 Q3: the view shows it only to those
 -- who may see the others' index (officers and the Guild Master until the owner answers Q3).
 local ADDON_NAME, ns = ...
@@ -202,10 +204,15 @@ function GroupMap.NewLayout(g)
 		local r, a = 10 * sqrt(0.5 + (i - 1)), (i - 1) * GOLDEN
 		s.x[i], s.y[i], s.vx[i], s.vy[i] = r * cos(a), r * sin(a), 0, 0
 	end
+	local pin = g.pinned
+	if pin and pin >= 1 and pin <= n then
+		s.pin = pin
+		s.x[pin], s.y[pin] = 0, 0
+	end
 	local F = GroupMap.FORCES
 	for k, e in ipairs(g.edges) do
 		local da, db = g.nodes[e.a].degree, g.nodes[e.b].degree
-		s.links[k] = { a = e.a, b = e.b, k = F.link / min(da, db), bias = da / (da + db) }
+		s.links[k] = { a = e.a, b = e.b, k = F.link / min(da, db), bias = da / (da + db), distance = e.distance or F.distance }
 	end
 	if n == 0 then s.done, s.bounds = true, { 0, 0, 0, 0 } end
 	return s
@@ -239,7 +246,7 @@ function GroupMap.StepLayout(s, steps)
 				local dx, dy = x[b] + vx[b] - x[a] - vx[a], y[b] + vy[b] - y[a] - vy[a]
 				local d = sqrt(dx * dx + dy * dy)
 				if d < 1e-6 then d = 1e-6 end
-				local f = (d - F.distance) / d * alpha * l.k
+				local f = (d - l.distance) / d * alpha * l.k
 				dx, dy = dx * f, dy * f
 				vx[b], vy[b] = vx[b] - dx * l.bias, vy[b] - dy * l.bias
 				vx[a], vy[a] = vx[a] + dx * (1 - l.bias), vy[a] + dy * (1 - l.bias)
@@ -265,6 +272,8 @@ function GroupMap.StepLayout(s, steps)
 				vy[i] = (vy[i] - y[i] * c * 1.6) * 0.6
 				x[i], y[i] = x[i] + vx[i], y[i] + vy[i]
 			end
+			local pin = s.pin
+			if pin then x[pin], y[pin], vx[pin], vy[pin] = 0, 0, 0, 0 end
 		else
 			-- collision: two dots keep GAP world units between their edges
 			s.round = s.round + 1
@@ -277,7 +286,10 @@ function GroupMap.StepLayout(s, steps)
 					if d < need then
 						if d < 1e-6 then dx, dy, d = 1e-6, 0, 1e-6 end
 						local p = (need - d) / d / 2
-						x[i], y[i], x[j], y[j] = x[i] - dx * p, y[i] - dy * p, x[j] + dx * p, y[j] + dy * p
+						-- a pinned node stays: the other one moves the whole way
+						local pi_, pj = p, p
+						if i == s.pin then pi_, pj = 0, 2 * p elseif j == s.pin then pi_, pj = 2 * p, 0 end
+						x[i], y[i], x[j], y[j] = x[i] - dx * pi_, y[i] - dy * pi_, x[j] + dx * pj, y[j] + dy * pj
 						moved = true
 					end
 				end
