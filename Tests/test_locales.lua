@@ -103,6 +103,7 @@ local SAME = {
 	GPROF_LANG_SHORT_EN = true, GPROF_LANG_SHORT_DE = true, GPROF_LANG_SHORT_FR = true, GPROF_LANG_SHORT_ES = true,   -- M20.2:
 	GPROF_LANG_SHORT_IT = true, GPROF_LANG_SHORT_PT = true, GPROF_LANG_SHORT_RU = true, GPROF_LANG_SHORT_PL = true,   -- codes,
 	GPROF_ROLE_TANK = true, GPROF_ROLE_HEALER = true,   -- and "Tank", "Healer" in Italian too
+	PLAYED_AXIS = true, PLAYED_HM = true, PLAYED_M = true,   -- M19.12: units that are the same
 	GOLDT_DATE = true, GOLDT_TIP_LINE = true, GOLDT_TIP_CHANGE = true,   -- M19.11: "1 dic", "name: gold": placeholders only
 }
 

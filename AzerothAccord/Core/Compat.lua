@@ -2180,6 +2180,41 @@ function Compat.ServerDay()
 	return tonumber(date("!%Y%m%d", Compat.ServerTime()))
 end
 
+---------------------------------------------------------------------------------------------------------------------
+-- Time played (M19.12; SPEC-23 §2.9, SPEC-10 Q188)
+---------------------------------------------------------------------------------------------------------------------
+Compat.Played = { EVENT = "TIME_PLAYED_MSG", WINDOWS = 10 }
+
+-- Asks the game for the time played; the answer comes as TIME_PLAYED_MSG. false when the function is missing.
+function Compat.Played.Request()
+	local _, state = first("RequestTimePlayed")
+	return state == AVAILABLE
+end
+
+-- Takes TIME_PLAYED_MSG away from the chat windows that listen to it, so the answer prints nothing, and returns the
+-- function that gives it back (safe to call twice). The game's own print function is never replaced (taint).
+-- [verify in game: that ChatFrame1..NUM_CHAT_WINDOWS are registered for the event]
+function Compat.Played.Mute()
+	local muted = {}
+	local n = Resolve("NUM_CHAT_WINDOWS")
+	if type(n) ~= "number" then n = Compat.Played.WINDOWS end
+	for i = 1, n do
+		local frame = Resolve("ChatFrame" .. i)
+		if type(frame) == "table" then
+			local ok, listens = pcall(function() return frame:IsEventRegistered(Compat.Played.EVENT) end)
+			if ok and listens and pcall(function() frame:UnregisterEvent(Compat.Played.EVENT) end) then
+				muted[#muted + 1] = frame
+			end
+		end
+	end
+	return function()
+		for _, frame in ipairs(muted) do
+			pcall(function() frame:RegisterEvent(Compat.Played.EVENT) end)
+		end
+		muted = {}
+	end
+end
+
 -- The hour (0-23) of the player's computer, for the quiet hours (SPEC-13 §4); nil when date() gives no table.
 function Compat.LocalHour()
 	local t = date("*t")
@@ -2733,6 +2768,7 @@ local CAPS = {
 	{ "bank.GetGuildBankItemInfo", "bank", "GetGuildBankItemInfo" },
 	{ "bank.GetGuildBankTransaction", "bank", "GetGuildBankTransaction", note = "[verify S9] time format" },
 	{ "bank.GetGuildBankMoneyTransaction", "bank", "GetGuildBankMoneyTransaction", note = "[verify S9]" },
+	{ "played.RequestTimePlayed", "played", "RequestTimePlayed", note = "[verify] its chat line is muted (SPEC-10 R51)" },
 	{ "chat.InChatMessagingLockdown", "chat", "C_ChatInfo.InChatMessagingLockdown", call = true, restrictedWhenTrue = true },
 	{ "chat.AreOutgoingAddonChatMessagesRestricted", "chat", "C_ChatInfo.AreOutgoingAddonChatMessagesRestricted", call = true, restrictedWhenTrue = true },
 	{ "chat.SendAddonMessage", "chat", "C_ChatInfo.SendAddonMessage" },

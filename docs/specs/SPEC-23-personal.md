@@ -267,12 +267,14 @@ Modo *Time played* (icona `schedule`) della stessa vista, dati da `Data/Played.l
 3. un `/played` scritto dal giocatore fuori da quei 10 s si stampa come sempre, e Accord ne prende il valore.
 
 ```
-AzerothAccordPersonalDB.played = { [GUID] = { t, at, est, d = { [AAAAMMGG] = secondi } } }
+AzerothAccordPersonalDB.played = { [GUID] = { t, at, est, b, d = { [AAAAMMGG] = secondi } } }
 ```
 
 `t` = il totale in secondi, `at` = l'ora della lettura; **all'uscita** il totale diventa `t + (ora − at)` con `est = true` (una stima, che la lettura dell'accesso dopo corregge). `d` tiene il totale alla fine di ogni giorno con un accesso, **un anno** come l'oro.
 
 **La vista**: le ore per personaggio e per settimana (la differenza fra l'ultimo totale della settimana e l'ultimo prima), il totale dell'account e il tempo di sempre di ogni personaggio; lo stesso grafico a linee (§2.8) e una tabella: personaggio, totale (*~* se stimato), questa settimana, media delle ultime 4. Una settimana senza accesso vale 0. Nascondere ed eliminare come l'oro.
+
+**Realizzazione (M19.12)** ([Q199](SPEC-10-risks-open-questions.md), applicata come proposta): `Data/Played.lua` (lettura, stima, settimane), `Compat.Played` (richiesta e finestre della chat), il modo *Time played* in `UI/OverTime.lua`. `b` è il totale da cui si conta la prima settimana (il primo letto; quando i giorni vecchi escono, il più nuovo di loro). L'eliminazione di un personaggio passa dal `forget` della parte `money`. `Tests/test_played.lua`.
 
 ### 2.10 La pagina Diary (M19.13)
 
@@ -343,7 +345,7 @@ AzerothAccordPersonalDB = {
   partners = { [chiave di gilda] = { upto, p } },          -- M19.9, §2.6
   blacklist = { n, list },                                -- M19.10, §2.7
   gold = { [GUID] = { [AAAAMMGG] = rame } },              -- M19.11, §2.8
-  played = { [GUID] = { t, at, est, d } },                -- M19.12, §2.9
+  played = { [GUID] = { t, at, est, b, d } },                -- M19.12, §2.9
   diary = { [GUID] = { list, bosses, items } },           -- M19.13, §2.10
   todo = { n, list },                                     -- M19.14, §2.11
 }

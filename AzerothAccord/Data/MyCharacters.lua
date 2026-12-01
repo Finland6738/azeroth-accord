@@ -325,8 +325,11 @@ if ns.Characters then
 		recipes = { reads = "the game's profession window" },
 		rest = { reads = "login, PLAYER_UPDATE_RESTING, PLAYER_XP_UPDATE, UPDATE_EXHAUSTION, logout" },
 	}
-	-- a deleted character loses its gold history too (M19.11, SPEC-23 §3.6)
-	DEF.money.forget = function(guid) if ns.GoldHistory then ns.GoldHistory:Forget(guid) end end
+	-- a deleted character loses its gold and time-played histories too (M19.11, M19.12, SPEC-23 §3.6)
+	DEF.money.forget = function(guid)
+		if ns.GoldHistory then ns.GoldHistory:Forget(guid) end
+		if ns.Played then ns.Played:Forget(guid) end
+	end
 	for _, part in ipairs(My.PARTS) do
 		ns.Characters:RegisterPart(part, { reads = DEF[part].reads, shows = "M19.2 My characters", forget = DEF[part].forget })
 	end

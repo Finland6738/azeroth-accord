@@ -176,6 +176,7 @@ Config.rules = {
 	["personal.inventory"] = { type = "table", optional = true },   -- moved from account.inventory in M19.3 (Data/Inventory.lua, Q107)
 	["personal.discovered"] = { type = "table", optional = true },  -- the guilds discovered without a guild (M20.5, Data/Discovered.lua, Q147)
 	["personal.gold"] = { type = "table", optional = true },        -- the daily gold per character (M19.11, Data/GoldHistory.lua)
+	["personal.played"] = { type = "table", optional = true },      -- the time played per character (M19.12, Data/Played.lua)
 	["char.schemaVersion"] = { type = "number", min = 0, integer = true },
 	["char.ui"] = { type = "table" },
 	["char.ui.lastView"] = { type = "string", enum = Config.VIEWS, page = true },

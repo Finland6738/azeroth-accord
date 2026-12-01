@@ -162,7 +162,7 @@ direttamente, o che è nell'atlante senza uso.
 | `remove_shopping_cart` | Togli dalla lista della spesa | `action.SHOP_REMOVE` |
 | `save` | Salva | `action.ABS_SAVE`, `action.BINGO_SAVE_CARD`, `action.BL_SAVE`, `action.BUILDS_SAVE`, `action.HANDBOOK_SAVE`, `action.LEGACY_SAVE`, `action.MEN_SAVE`, `action.QUIZ_SAVE`, `action.SANTA_SAVE`, `action.SEASON_SAVE_NOTE`, `action.SET_SAVE` |
 | `savings` | Rango della banca: salvadanaio (BANK-28) | — |
-| `schedule` | Orari, tempi, disponibilità | `page.availability`, `page.timers` |
+| `schedule` | Orari, tempi, disponibilità | `page.availability`, `page.timers`, `overtime.played` |
 | `school` | Mentori, guide, imparare | `action.MEN_OFFER`, `card.mentors`, `groupstyle.l`, `notice.mentors`, `page.guides`, `page.mentors` |
 | `search` | Cerca | — |
 | `select_all` | Seleziona tutto | `action.BACKUP_SELECT`, `action.DIAG_SELECT` |

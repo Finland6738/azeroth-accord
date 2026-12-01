@@ -43,6 +43,7 @@ Data\Accounts.lua
 Data\Characters.lua
 Data\MyCharacters.lua
 Data\GoldHistory.lua
+Data\Played.lua
 Data\Timers.lua
 Data\Progress.lua
 Data\ItemLevel.lua

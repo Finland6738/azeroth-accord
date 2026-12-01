@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (M19.12: Time played)
+
+- **Personal > Over time > Time played**: the hours each character played **per week**, as a chart with a line for the **total** and one per character, the **account total** of all time, and a table with each character's total, this week and the average of the last 4 weeks.
+- The time played is asked **once per login**, 20 s after it and never in combat, with `TIME_PLAYED_MSG` taken from the chat windows until the answer or for at most 10 s, so **nothing prints in the chat**. A logout stores an estimate (`~`) that the next login corrects. Kept a year in `AzerothAccordPersonalDB.played`; nothing is sent.
+- `Data/Played.lua`, a second mode in `UI/OverTime.lua`, `Compat.Played`; `Tests/test_played.lua`. SPEC-10 Q199 (applied as proposed). Not checked in the real game.
+
+### Fixed
+
+- `Tests/test_theme.lua` counts the fifteen guild emblem textures, which it had left out and failed on.
+
 ### Added (M19.11: Gold over time)
 
 - **Personal > Over time > Gold**: the account's gold **by week** (Monday to Sunday) or **by month**, as a chart with a line for the **total** and one for each character (the ten richest; the others share *Others*). Each week or month shows the value at its end, and **a day without a login keeps the last value**; a line starts at the character's first read. The tooltip of a point gives the total and every character with the change from the week or month before. Under the chart, a sortable table: character, gold today, the change in 7 and 30 days. Hidden characters do not count unless **Show hidden** is on.

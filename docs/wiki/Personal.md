@@ -65,7 +65,9 @@ Accord never opens a header you closed in the game's windows: what is under it k
 
 > New after `v0.19.0`, for `v0.19.1`. Not checked in the real game yet.
 
-**Over time** shows how your account changes over the weeks. For now it has one mode in the menu at the left, **Gold**.
+**Over time** shows how your account changes over the weeks. It has two modes in the menu at the left, **Gold** and **Time played**.
+
+### Gold
 
 - The chart has a thick line for the **Total** of your account and one line for each character, named in the legend. With more than ten characters, the ten richest have their own line and the rest share **Others**; the total always counts them all.
 - **By week** (Monday to Sunday) or **By month**: each point is the value at the end of that week or month, and the last one is today's. A line starts at the first day Accord read that character.
@@ -74,6 +76,14 @@ Accord never opens a header you closed in the game's windows: what is under it k
 - **Show hidden** counts the characters you hid on *My characters* too.
 
 Accord keeps **one value per character and day** (the last of the day) for **a year**. A day when a character does not log in **keeps its last value**: nothing is estimated. The history begins with this version; each character starts from the last time Accord read its gold. Deleting a character on *My characters* deletes its history. It stays on your computer and is never sent.
+
+### Time played
+
+- Above the chart, the **Account total**: the time played of all your characters together.
+- The chart shows **hours per week** (Monday to Sunday): a line for the **Total**, one for each character (ten at most; the rest share **Others**). A week without a login counts as 0. Hover a week for the hours of each character.
+- The table: **Character**, **Total played**, **This week** and the **4-week average** (this week and the three before, counting only the weeks since Accord first read the character). **Show hidden** counts the hidden characters too.
+
+Accord asks the game for the time played **once at each login**, about 20 seconds after it and never in combat, and **nothing is printed in the chat**. Your own `/played` prints as usual (except in the few seconds Accord is waiting for its answer). A `~` before a total means it is an **estimate** made when you logged the character out; the next login corrects it. The history begins with the first read: the hours played before it count in the total, not in any week. One total per character and day, kept **a year**, on your computer only; deleting a character deletes it.
 
 ## Played with
 

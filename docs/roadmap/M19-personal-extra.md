@@ -82,7 +82,7 @@ The owner asked for the side menu of *Progress*, the play partners with their gr
   - each character's time played, read at login without printing in the chat ([verify]: `RequestTimePlayed` and `TIME_PLAYED_MSG`, the chat line hidden);
   - hours per character and per week, the total of the account.
 - Done when:
-  - [ ] The time played of two characters adds up per week, and the request prints nothing in the chat.
+  - [x] The time played of two characters adds up per week, and the request prints nothing in the chat. (`Tests/test_played.lua`; SPEC-10 Q199, applied as proposed.)
 
 ## M19.13 — Character diary
 - Branch: `step/m19-13-diary`

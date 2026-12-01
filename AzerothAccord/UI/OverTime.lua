@@ -4,9 +4,13 @@
 --          Gold.LINES richest; the others share "Others"), with the tooltip of each week or month: the total and every
 --          character, with the change from the one before. Under the chart, a sortable table: character, gold today,
 --          the change in 7 and 30 days. Hidden characters do not count unless "Show hidden" is on.
--- (Time played joins it in M19.12.) Everything here stays on this computer (SPEC-23 PER-01).
+--   Time played (M19.12; SPEC-23 §2.9)  hours per week: a line of the account's total and one per character, the
+--          account's total of all time above the chart, and a table: character, total played ("~" an estimate), this
+--          week, the average of the last 4 weeks.
+-- Everything here stays on this computer (SPEC-23 PER-01).
 --   View.AxisText(copper), .DeltaText(copper|nil), .DateText(day), .PeriodTitle(day, mode), .Label(day, mode)
 --   View.ChartData(chart, mode), .TipLines(chart, i, mode)
+--   View.Duration(seconds|nil), .PlayedData(chart), .PlayedTip(chart, i)
 --   View:SetMode(id), :SetPeriod(id), :ShowHidden(on), :Rows(), :Open()
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -20,9 +24,9 @@ local type, ipairs, tostring, floor, max, abs, lower = type, ipairs, tostring, m
 View.ROW_HEIGHT = 32
 View.BAR_HEIGHT = 40
 View.FOOT_HEIGHT = 24
-View.MODES = { "gold" }
-View.MODE_LABEL = { gold = "GOLDT_MODE_GOLD" }
-View.MODE_ICON = { gold = "paid" }
+View.MODES = { "gold", "played" }
+View.MODE_LABEL = { gold = "GOLDT_MODE_GOLD", played = "PLAYED_MODE" }
+View.MODE_ICON = { gold = "paid", played = "schedule" }
 View.PERIODS = { "week", "month" }
 View.PERIOD_LABEL = { week = "GOLDT_WEEK", month = "GOLDT_MONTH" }
 View.MENU_GAP = 12
@@ -40,6 +44,7 @@ View.period = "week"
 View.showHidden = false
 
 local function G() return ns.GoldHistory end
+local function P() return ns.Played end
 local function escape(text) return ns.Contacts and ns.Contacts.Escape(text) or (tostring(text or ""):gsub("|", "||")) end
 local function money(copper) return ns.BankView and ns.BankView.MoneyText(copper) or tostring(copper) end
 local function today() return ns.Compat.ServerDay() end
@@ -156,6 +161,65 @@ function View.TipLines(chart, i, mode)
 	return out
 end
 
+-- A length of time: "12 d 4 h", "5 h 20 min", "12 min", "-" when unknown.
+function View.Duration(seconds)
+	if type(seconds) ~= "number" then return "-" end
+	local minutes = floor(max(0, seconds) / 60)
+	if minutes >= 24 * 60 then return L["PLAYED_DH"]:format(floor(minutes / 1440), floor(minutes / 60) % 24) end
+	if minutes >= 60 then return L["PLAYED_HM"]:format(floor(minutes / 60), minutes % 60) end
+	return L["PLAYED_M"]:format(minutes)
+end
+
+local function hoursAxis(value) return L["PLAYED_AXIS"]:format(tostring(value)) end
+
+-- The chart of Played.Chart as the widget draws it, in hours: the total first, then the characters, then "Others".
+function View.PlayedData(chart)
+	local labels, x = {}, {}
+	for i, day in ipairs(chart.start) do
+		labels[i] = View.DateText(day)
+		x[i] = ns.Social.DaysBetween(chart.start[1], day)
+	end
+	local function hours(values)
+		local out = {}
+		for i, v in pairs(values) do out[i] = v / 3600 end
+		return out
+	end
+	local series = {}
+	if #x > 0 then
+		series[1] = { id = "total", name = L["GOLDT_TOTAL"], token = View.TOTAL_TOKEN, width = 2.5, values = hours(chart.total) }
+		for i, l in ipairs(chart.lines) do
+			series[#series + 1] = { id = l.guid, name = escape(l.row.name or "?"),
+				token = View.PALETTE[(i - 1) % #View.PALETTE + 1], width = 1.5, values = hours(l.values) }
+		end
+		if chart.others then
+			series[#series + 1] = { id = "others", name = L["GOLDT_OTHERS"]:format(chart.others.n),
+				token = View.OTHERS_TOKEN, width = 1.5, values = hours(chart.others.values) }
+		end
+	end
+	return { x = x, labels = labels, series = series }
+end
+
+-- A week's tooltip: the total, then the characters known by then, the most played first.
+function View.PlayedTip(chart, i)
+	local start = chart.start[i]
+	if not start then return nil end
+	local out = { L["PLAYED_TIP_TITLE"]:format(View.DateText(start)),
+		{ text = L["GOLDT_TIP_LINE"]:format(L["GOLDT_TOTAL"], View.Duration(chart.total[i] or 0)), token = "text-1" } }
+	local lines = {}
+	for _, r in ipairs(chart.all) do
+		local v = P().WeekValue(r, chart.x[i])
+		if v then lines[#lines + 1] = { name = charName(r), v = v, guid = r.guid } end
+	end
+	table.sort(lines, function(a, b) if a.v ~= b.v then return a.v > b.v end return a.guid < b.guid end)
+	for k = 1, math.min(#lines, View.TIP_CHARS) do
+		out[#out + 1] = { text = L["GOLDT_TIP_LINE"]:format(lines[k].name, View.Duration(lines[k].v)), token = "text-2" }
+	end
+	if #lines > View.TIP_CHARS then
+		out[#out + 1] = { text = L["GOLDT_TIP_MORE"]:format(#lines - View.TIP_CHARS), token = "text-3" }
+	end
+	return out
+end
+
 ---------------------------------------------------------------------------------------------------------------------
 -- Steps
 ---------------------------------------------------------------------------------------------------------------------
@@ -188,8 +252,9 @@ function View:ShowHidden(on)
 end
 
 function View:Rows()
-	if not (G() and (G().Enabled() or demo())) then return {} end
-	return G():Rows({ hidden = self.showHidden })
+	local source = self.mode == "played" and P() or G()
+	if not (source and (source.Enabled() or demo())) then return {} end
+	return source:Rows({ hidden = self.showHidden })
 end
 
 function View:Open()
@@ -231,6 +296,28 @@ local function columns()
 	}
 end
 
+local function duration(id, key, opts)
+	return col(id, L[key], { width = opts or 150, align = "RIGHT", mono = true,
+		text = function(r) return View.Duration(r[id]) end, value = function(r) return r[id] end,
+		token = function() return "text-2" end })
+end
+
+local function playedColumns()
+	local total = duration("t", "PLAYED_COL_TOTAL")
+	total.text = function(r) return (r.est and "~" or "") .. View.Duration(r.t) end
+	total.token = function() return "text-1" end
+	return {
+		col("name", L["GOLDT_COL_NAME"], { flex = 1, text = charName, value = function(r) return lower(r.name or "~") end,
+			render = function(cell, r)
+				cell:SetText(charName(r))
+				Widgets.PaintName(cell, r.classFile)
+			end }),
+		total,
+		duration("week", "PLAYED_COL_WEEK"),
+		duration("avg", "PLAYED_COL_AVG"),
+	}
+end
+
 -- The modes in a side menu, the open one in a card beside it (as Progress).
 function View.build(f)
 	View.frame = f
@@ -251,8 +338,17 @@ function View.build(f)
 	f.hidden = Widgets.Chip(body, { text = L["MYCH_SHOW_HIDDEN"], icon = ns.Assets.ActionIcon("MYCH_SHOW_HIDDEN"),
 		onClick = function() View:ShowHidden(not View.showHidden) end })
 	f.hidden:SetPoint("TOPRIGHT", body, "TOPRIGHT", 0, 0)
-	f.chart = Widgets.LineChart(body, { yText = View.AxisText,
-		tooltip = function(i) return View.chart and View.TipLines(View.chart, i, View.period) end })
+	f.account = Widgets.Text(body, "Body", "text-1", "LEFT")
+	f.account:SetPoint("TOPLEFT", body, "TOPLEFT", 4, -8)
+	f.account:SetPoint("RIGHT", f.hidden, "LEFT", -8, 0)
+	f.account:SetWordWrap(false)
+	f.chart = Widgets.LineChart(body, {
+		yText = function(v) return (View.mode == "played" and hoursAxis or View.AxisText)(v) end,
+		tooltip = function(i)
+			if not View.chart then return nil end
+			if View.mode == "played" then return View.PlayedTip(View.chart, i) end
+			return View.TipLines(View.chart, i, View.period)
+		end })
 	f.chart:SetPoint("TOPLEFT", body, "TOPLEFT", 0, -View.BAR_HEIGHT)
 	f.chart:SetPoint("TOPRIGHT", body, "TOPRIGHT", 0, -View.BAR_HEIGHT)
 	f.chart:SetHeight(View.CHART_MIN)
@@ -260,6 +356,10 @@ function View.build(f)
 		memory = "personal.overtime.gold", sort = { id = "now", desc = true } })
 	f.table:SetPoint("TOPLEFT", f.chart, "BOTTOMLEFT", 0, -View.GAP)
 	f.table:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", 0, View.FOOT_HEIGHT)
+	f.playedTable = Widgets.DataTable(body, playedColumns(), { rowHeight = View.ROW_HEIGHT, pool = 6, maxPool = 40,
+		memory = "personal.overtime.played", sort = { id = "t", desc = true } })
+	f.playedTable:SetPoint("TOPLEFT", f.chart, "BOTTOMLEFT", 0, -View.GAP)
+	f.playedTable:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", 0, View.FOOT_HEIGHT)
 	f.foot = Widgets.Text(body, "Body", "text-3", "LEFT")
 	f.foot:SetPoint("BOTTOMLEFT", body, "BOTTOMLEFT", 4, 4)
 	f.foot:SetPoint("RIGHT", body, "RIGHT", -4, 0)
@@ -297,17 +397,30 @@ function View.refresh(f)
 	f.periods:SetItems(periods, View.period)
 	f.hidden:SetSelected(View.showHidden)
 	View.Layout(f)
+	local played = View.mode == "played"
 	local rows = View:Rows()
 	View.rows = rows
 	local empty = #rows == 0
-	View.chart = (not empty) and G().Chart(rows, View.period, today()) or nil
+	View.chart = nil
+	if not empty then
+		if played then View.chart = P().Chart(rows, today())
+		else View.chart = G().Chart(rows, View.period, today()) end
+	end
+	f.periods:SetShown(not played)
+	f.account:SetShown(played and not empty)
 	f.chart:SetShown(not empty)
-	f.table:SetShown(not empty)
+	f.table:SetShown(not empty and not played)
+	f.playedTable:SetShown(not empty and played)
 	f.empty:SetShown(empty)
 	f.emptyIcon:SetShown(empty)
 	if empty then
-		f.empty:SetText(L["GOLDT_EMPTY"])
+		f.empty:SetText(L[played and "PLAYED_EMPTY" or "GOLDT_EMPTY"])
 		f.foot:SetText("")
+	elseif played then
+		f.account:SetText(L["PLAYED_ACCOUNT"]:format(View.Duration(P().Total(rows))))
+		f.chart:SetData(View.PlayedData(View.chart))
+		f.playedTable:SetData(rows, true)
+		f.foot:SetText(L["PLAYED_NOTE"])
 	else
 		f.chart:SetData(View.ChartData(View.chart, View.period))
 		f.table:SetData(rows, true)
@@ -330,6 +443,7 @@ if ns.addon then
 	ns.addon.OverTimeView = View
 	if ns.Bus then
 		ns.Bus:On("GOLD_HISTORY_CHANGED", function() View:Changed() end)
+		ns.Bus:On("PLAYED_CHANGED", function() View:Changed() end)
 		ns.Bus:On("CHARACTERS_CHANGED", function() View:Changed() end)
 	end
 end
