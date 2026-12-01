@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (UI: order of the side bar)
+
+- **The rail** now lists Home, Personal, Guild, Groups, Professions, Economy, Builds, Raid, Community and Officers, with Settings at the bottom (the owner's order).
+
 ### Added (M20.3: the officers' editor of the public profile, switched off)
 
 - **M20.3: the editor of the guild's public profile** ([SPEC-25 §4](docs/specs/SPEC-25-guild-discovery.md#4-chi-lo-scrive)), a new page *Public profile* in the Officers destination. Still behind the switch `discovery` (off): nobody sees it in this version.

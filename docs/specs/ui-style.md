@@ -781,6 +781,8 @@ una vista con pagine proprie le dà alla shell (`pages`, `showPage`, `page`, `pa
   tooltip semplice a destra con il nome; badge `err` in alto a destra dell'icona con la **somma** dei conteggi delle viste
   della destinazione. Una destinazione senza viste visibili non ha l'icona (Ufficiali per un membro; Economia resta per la
   Banca). Impostazioni sta in fondo. Un clic apre la pagina della destinazione vista per ultima, altrimenti la prima.
+- **Ordine delle destinazioni** (proprietario, 2026-12-01; `Shell.DESTINATIONS`): Home, Personale, Gilda, Gruppi, Professioni,
+  Economia, Build, Raid, Community, Ufficiali; Impostazioni in fondo.
 - **Divisore** (proprietario, 2026-11-30): sopra Impostazioni una linea da 1 punto (§9.6) separa le destinazioni di gilda.
   È in `border` (`border-subtle`, a 8%, è troppo tenue per una linea così corta), rientrata di 16 dai bordi della barra,
   in una fascia di 9. **Barra bassa** (finestra al minimo, finestra della gilda): gli elementi si abbassano in parti

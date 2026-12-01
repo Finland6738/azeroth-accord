@@ -687,11 +687,11 @@ describe("the rail and the pages (SPEC-04 §2, ui-style.md §9.11, M13.7)", func
 
 	it("the destinations and their pages are those of the map, and every page opens from the rail and its tab", function()
 		Mock.Slash("/accord")
-		deepEq(rail().order, { "home", "guild", "raid", "groups", "professions", "economy", "community", "build", "personal",
+		deepEq(rail().order, { "home", "personal", "guild", "groups", "professions", "economy", "build", "raid", "community",
 			"settings" }, "a member sees 9 icons and Settings")
 		local names = {}
 		for i, id in ipairs(rail().order) do names[i] = item(id).name end
-		deepEq(names, { "Home", "Guild", "Raid", "Groups", "Professions", "Economy", "Community", "Builds", "Personal", "Settings" })
+		deepEq(names, { "Home", "Personal", "Guild", "Groups", "Professions", "Economy", "Builds", "Raid", "Community", "Settings" })
 		for _, dest in ipairs(rail().order) do
 			deepEq(keys(Shell():PageList(dest)), MAP[dest], dest)
 			item(dest):Click()
@@ -765,7 +765,7 @@ describe("the rail and the pages (SPEC-04 §2, ui-style.md §9.11, M13.7)", func
 		T.boot(function(M) Mock.guild.Set{ name = "Accord", myRank = 0 } end)
 		Mock.Slash("/accord")
 		truthy(item("officers"):IsShown())
-		deepEq(rail().order, { "home", "guild", "raid", "groups", "professions", "economy", "community", "build", "personal",
+		deepEq(rail().order, { "home", "personal", "guild", "groups", "professions", "economy", "build", "raid", "community",
 			"officers", "settings" })
 		item("officers"):Click()
 		local tabs = Shell().content.tabs

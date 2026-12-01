@@ -3,8 +3,8 @@
 -- One content frame, shown in one host at a time: the panel of the Accord tab in the guild window (UI/GuildTab.lua) or
 -- the standalone window (UI/Window.lua). The host draws what is around it (the window: its panel and title bar; the
 -- guild window: a fill of the theme over Blizzard's content area). Navigation has two levels (ui-style §9.11, M13.7):
---   * level 1, the navigation rail at the left: one icon per destination of Shell.DESTINATIONS (Home, Guild, Raid,
---     Groups, Professions, Economy, Community, Builds, Personal, Officers, and Settings at the bottom), 24 pt icons on 56 pt items with
+--   * level 1, the navigation rail at the left: one icon per destination of Shell.DESTINATIONS (Home, Personal, Guild,
+--     Groups, Professions, Economy, Builds, Raid, Community, Officers, and Settings at the bottom), 24 pt icons on 56 pt items with
 --     the name under the icon (Settings -> "Names in the rail" turns the names off; then the name is a tooltip only);
 --     the active one has its icon filled and in accent-text, with nothing behind it (a background shows only under the
 --     mouse); a destination carries the sum of its views' badges. A destination without a visible view has no icon
@@ -50,18 +50,18 @@ Shell.TITLE_GAP = 24      -- between the destination's name and its first tab
 
 -- The destinations of the rail (owner, 2026-11-27, ui-style §9.11): id, icon of the atlas, name, order. A new
 -- milestone adds pages to one of them, never an icon (a new destination needs the owner's consent).
-Shell.DESTINATIONS = {
+Shell.DESTINATIONS = {   -- in the owner's order (2026-12-01)
 	{ id = "home", icon = "home", label = L["NAV_HOME"] },
+	-- the ninth, the owner's (2026-11-28; SPEC-23 §2, Q105), behind the switch `personal`: this account's characters (M19)
+	{ id = "personal", icon = "person", label = L["NAV_PERSONAL"] },
 	{ id = "guild", icon = "groups", label = L["NAV_GUILD"] },
-	{ id = "raid", icon = "dragon", label = L["NAV_RAID"] },
 	{ id = "groups", icon = "group", label = L["NAV_GROUPS"] },
 	{ id = "professions", icon = "construction", label = L["NAV_PROFESSIONS"] },
 	{ id = "economy", icon = "account_balance", label = L["NAV_ECONOMY"] },
-	{ id = "community", icon = "celebration", label = L["NAV_COMMUNITY"] },
 	-- the tenth, the owner's (2026-11-30; SPEC-24 §2.2), behind the switch `buildkit`; opens on the Builds overview (M18.13)
 	{ id = "build", icon = "build", label = L["NAV_BUILD"], start = "build" },
-	-- the ninth, the owner's (2026-11-28; SPEC-23 §2, Q105), behind the switch `personal`: this account's characters (M19)
-	{ id = "personal", icon = "person", label = L["NAV_PERSONAL"] },
+	{ id = "raid", icon = "dragon", label = L["NAV_RAID"] },
+	{ id = "community", icon = "celebration", label = L["NAV_COMMUNITY"] },
 	{ id = "officers", icon = "shield_person", label = L["NAV_OFFICERS"] },
 	{ id = "settings", icon = "settings", label = L["NAV_SETTINGS"], bottom = true },
 }
