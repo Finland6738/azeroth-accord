@@ -48,7 +48,8 @@ function View.TopicsText(topics)
 	return table.concat(out, ", ")
 end
 
-local ERRORS = { account = "MEN_ERR_ACCOUNT", note = "MEN_ERR_NOTE", rate = "MEN_ERR_RATE", guild = "NOT_IN_GUILD" }
+local ERRORS = { account = "MEN_ERR_ACCOUNT", note = "MEN_ERR_NOTE", rate = "MEN_ERR_RATE", guild = "NOT_IN_GUILD",
+	notopic = "MEN_ERR_NOTOPIC", reason = "MEN_ERR_REASON" }
 
 function View.ErrorText(why)
 	if why == "note" then return L["MEN_ERR_NOTE"]:format(M().NOTE_MAX) end
@@ -137,10 +138,10 @@ local function result(ok, why)
 	return false, why
 end
 
--- One click: on the list, with no topic and no note yet (Edit adds them).
+-- Opens the dialog to join: at least one topic must be chosen before Save lists this character (owner, 2026-12-01).
 function View:Offer()
-	local rec, why = M():Join()
-	return result(rec ~= nil, why)
+	if M():Own() then return self:OpenDialog() end
+	return self:OpenDialog(true)
 end
 
 function View:Leave()
@@ -196,18 +197,20 @@ local function buildDialog()
 	return d
 end
 
--- The dialog of the account's offer (only while it is on the list). Returns it, or nil.
-function View:OpenDialog()
+-- The dialog of the account's offer: to change it while it is on the list, or, `joining`, to offer this character.
+-- Returns it, or nil.
+function View:OpenDialog(joining)
 	local rec = M() and M():Own()
-	if not rec then return nil end
+	if not (rec or joining) then return nil end
 	if not self.dialog then self.dialog = buildDialog() end
 	local d = self.dialog
+	d.joining = rec == nil
 	d.topics = {}
-	for _, id in ipairs(rec.topics or {}) do d.topics[id] = true end
+	for _, id in ipairs(rec and rec.topics or {}) do d.topics[id] = true end
 	for id, chip in pairs(d.chips) do chip:SetSelected(d.topics[id] == true) end
-	d.note:SetText(rec.note or "")
+	d.note:SetText(rec and rec.note or "")
 	byteCount(d)
-	say(d.status, L["MEN_PAIRS_NOTE"])
+	say(d.status, L["MEN_TOPICS_NEEDED"] .. " " .. L["MEN_PAIRS_NOTE"])
 	d:Open()
 	return d
 end
@@ -225,11 +228,66 @@ function View:Save(note)
 	if not d then return false, "none" end
 	local topics = {}
 	for _, id in ipairs(M().TOPICS) do if d.topics[id] then topics[#topics + 1] = id end end
-	local rec, why = M():Edit(topics, note or d.note:GetText())
+	local text = note or d.note:GetText()
+	local rec, why
+	if d.joining then rec, why = M():Join(topics, text) else rec, why = M():Edit(topics, text) end
 	if not rec then
 		say(d.status, View.ErrorText(why), "err")
 		return false, why
 	end
+	d:Close()
+	return result(true)
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- Officers: take an offer off the list, with a message to the player
+---------------------------------------------------------------------------------------------------------------------
+local function buildRemove()
+	local D = Widgets.DIALOG
+	local w = 420
+	local d = Widgets.Dialog(UIParent, "AzerothAccordMentorRemoveDialog", { width = w, height = 240 })
+	d:SetTitle(L["MEN_REMOVE_TITLE"])
+	d.body = Widgets.Text(d.card, "Small", "text-2", "LEFT")
+	d.body:SetPoint("TOPLEFT", d.card, "TOPLEFT", D.pad, -64)
+	d.body:SetPoint("TOPRIGHT", d.card, "TOPRIGHT", -D.pad, -64)
+	d.body:SetWordWrap(true)
+	d.label = Widgets.Text(d.card, "Small", "text-2", "LEFT")
+	d.label:SetPoint("TOPLEFT", d.card, "TOPLEFT", D.pad, -108)
+	d.label:SetText(L["MEN_REMOVE_REASON"])
+	d.reason = Widgets.EditBox(d.card, { width = w - 2 * D.pad, dense = true, maxLetters = M().REASON_MAX,
+		onEnter = function() View:Remove() end })
+	d.reason:SetPoint("TOPLEFT", d.label, "BOTTOMLEFT", 0, -4)
+	d.status = Widgets.Text(d.card, "Small", "err", "LEFT")
+	d.status:SetPoint("TOPLEFT", d.reason, "BOTTOMLEFT", 0, -6)
+	d.cancel = Widgets.Button(d.card, { text = L["COPY_CLOSE"], style = "text", dense = true, onClick = function() d:Close() end })
+	d.ok = Widgets.Button(d.card, { text = L["MEN_REMOVE"], icon = ns.Assets.ActionIcon("MEN_REMOVE"), style = "filled",
+		dense = true, onClick = function() View:Remove() end })
+	d:SetActions({ d.cancel, d.ok })
+	return d
+end
+
+-- An officer pressed Remove on a mentor's row: asks for the message to the player first. Returns the dialog, or nil.
+function View:AskRemove(m)
+	if not (type(m) == "table" and M().CanRemove(m.guid)) then return nil end
+	if not self.remove then self.remove = buildRemove() end
+	local d = self.remove
+	d.guid = m.guid
+	d.body:SetText(L["MEN_REMOVE_BODY"]:format(escape(m.name)))
+	d.reason:SetText("")
+	d.status:SetText("")
+	d:Open()
+	return d
+end
+
+function View:Remove(reason)
+	local d = self.remove
+	if not (d and d.guid) then return false, "none" end
+	local rec, why = M():Remove(d.guid, reason or d.reason:GetText())
+	if not rec then
+		say(d.status, View.ErrorText(why), "err")
+		return false, why
+	end
+	d.guid = nil
 	d:Close()
 	return result(true)
 end
@@ -273,19 +331,26 @@ local function listColumns(f)
 		{ id = "online", title = L["MEN_COL_STATUS"], width = 80, value = function(m) return m.online and 0 or 1 end,
 			text = function(m) return L[m.online and "MEN_ONLINE" or "MEN_OFFLINE"] end,
 			token = function(m) return m.online and "ok" or "text-3" end },
-		{ id = "whisper", title = "", width = 124, sortable = false, text = function() return "" end },
+		{ id = "whisper", title = "", width = 212, sortable = false, text = function() return "" end },
 	}
 end
 
 local function rowSetup(row)
 	row.mark = Widgets.ClassMark(row, 8)
+	row.remove = Widgets.Button(row, { text = L["MEN_REMOVE"], style = "outlined", width = 84, height = Widgets.HEIGHT.small,
+		onClick = function(b) View:AskRemove(b:GetParent().data) end })
+	row.remove:SetFrameLevel((row:GetFrameLevel() or 1) + 2)
+	row.remove:SetPoint("RIGHT", row, "RIGHT", -4, 0)
 	row.whisper = Widgets.Button(row, { icon = ns.Assets.ActionIcon("NEW_WHISPER"), text = L["NEW_WHISPER"], style = "tonal", width = 90, height = Widgets.HEIGHT.small,
 		onClick = function(b) View:Whisper(b:GetParent().data.guid) end })
 	row.whisper:SetFrameLevel((row:GetFrameLevel() or 1) + 2)
-	row.whisper:SetPoint("RIGHT", row, "RIGHT", -4, 0)
+	row.whisper:SetPoint("RIGHT", row.remove, "LEFT", -8, 0)
 end
 
-local function rowUpdate(row, m) row.whisper:SetShown(not m.own) end
+local function rowUpdate(row, m)
+	row.whisper:SetShown(not m.own)
+	row.remove:SetShown(M().CanRemove(m.guid))
+end
 
 function mode.build(f)
 	View.frame = f
@@ -478,7 +543,7 @@ if ns.addon then
 			if ns.MemberCard then ns.MemberCard:Refresh() end
 			View:Redraw()
 			if ns.OfficersView then ns.OfficersView:Changed() end
-			if View.dialog and View.dialog:IsShown() and not M():Own() then View.dialog:Close() end
+			if View.dialog and View.dialog:IsShown() and not View.dialog.joining and not M():Own() then View.dialog:Close() end
 		end)
 		ns.Bus:On("SOCIAL_UPDATED", function()
 			if M() and M().CanSeePairs() and ns.OfficersView then ns.OfficersView:Changed() end
@@ -487,6 +552,7 @@ if ns.addon then
 			View.topic, View.error = nil, nil
 			if View.frame and View.frame.table then View.frame.table.offset = 0 end
 			if View.dialog then View.dialog:Close() end
+			if View.remove then View.remove.guid = nil View.remove:Close() end
 		end)
 	end
 end

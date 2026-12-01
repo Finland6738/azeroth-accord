@@ -241,7 +241,7 @@ Assets.ACTIONS = {
 	{ "group_eye", "QUESTS_FIND_GROUP" },
 	{ "refresh", "TIERS_RESET COLUMNS_RESET SET_TOAST_RESET GRP_UPDATE" },
 	{ "eye", "HANDBOOK_PREVIEW OPS_REVIEW MYCH_SHOW MYCH_SHOW_HIDDEN" },
-	{ "person_off", "MYCH_HIDE" },
+	{ "person_off", "MYCH_HIDE MEN_REMOVE" },
 	{ "history", "HANDBOOK_REVISIONS" },
 	{ "tune", "INA_TIERS LVL_OPTIONS" },
 	{ "users", "HANDBOOK_WRITERS NEWS_WRITERS" },

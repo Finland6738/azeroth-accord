@@ -70,9 +70,10 @@ The **Someone new** mode of the Reputation view suggests guildmates who are **on
 
 The **Mentors** page of **Guild** (a mode of the Reputation view before `v0.13.0`) lists the members who offer to help new members; **everybody** sees it.
 
-- **Nobody is listed without asking.** The offer is off: **Offer to mentor new members** puts you on the list with one click, on this page. One offer per account, on the character you want to be reached on.
+- **Nobody is listed without asking.** The offer is off: **Offer to mentor new members** opens a short form: choose **at least one topic** (and a note if you like), then **Save** puts you on the list. One offer per account, on the character you want to be reached on.
 - **Edit** chooses your topics (raids, dungeons, PvP, professions, levelling, addons) and a short note (80 bytes).
 - **Leave the mentor list** takes you off at any time, with one click; the leaving reaches the others like the offer did.
+- **Officers and the Guild Master** see **Remove** on the other mentors' rows. It asks for a message to the player (up to 120 bytes) and takes the offer off the list for everybody; the player gets a notice with the officer's name and the message. The player can offer again later.
 - The list shows the character, the main, the topics, the note and who is online; filter by topic or search by name. **Whisper** only opens your chat box.
 
 **Suggested mentors** are for officers and the Guild Master only: for each new member (on trial, or joined in the last 30 days) up to three of the members who offered, from the time played together, shared teammates, the group map and usual online hours ([[Guild Roster|Guild-Roster]], *Trials*). Nothing about a pair is saved or sent, and neither the mentor nor the new member is told. The time played together reaches every member's addon: showing the pairs to officers only is a rule of the interface.

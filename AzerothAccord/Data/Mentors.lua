@@ -3,7 +3,10 @@
 --
 -- The set `mentor` is an ordinary set of the guild (GUILD, summary per author), one record per account that offers:
 --   M:<GUID>   <GUID> = the character the mentor wants to be reached on. Either { on = true, topics = { up to 6 of
---              TOPICS } or nil, note = up to NOTE_MAX bytes or nil } or, once the mentor left, { off = true }.
+--              TOPICS } or nil, note = up to NOTE_MAX bytes or nil } or, once the mentor left, { off = true }, or, once an
+--              officer took the offer off the list, { off = true, removed = true, reason = up to REASON_MAX bytes }.
+-- Since 2026-12-01 Join and Edit need at least one topic ("notopic"); an older offer without topics is still accepted.
+-- A removal is written by an officer (NET-12 `authority`, `authorAny`): the player gets a notice with the reason.
 -- MEN-01 only the own offer (its author is that character or one of its account; an officer may relay it, not write it),
 -- MEN-02 the shape, MEN-03 one per account (Join refuses "account"; the interface shows the oldest), MEN-04 at most
 -- WRITES_PER_HOUR revisions of one author an hour are taken ("rate"); a leaving is never refused for it.
@@ -19,7 +22,9 @@
 --   Mentors:Own()                      this account's offer that is listed, or nil
 --   Mentors:Join(topics, note)         offers this character; Mentors:Edit(topics, note) changes the account's offer;
 --                                      Mentors:Leave() takes every offer of the account back
---   Mentors:Newcomers(t)               officers: the new members (an open trial, or a join in the last NEW_DAYS days),
+--   Mentors.CanRemove(guid)            true when this character is an officer and the offer of `guid` is not its own
+--   Mentors:Remove(guid, reason)       officers: takes the offer of `guid` off the list with a reason (required)
+--   Mentors:Newcomers(t)              officers: the new members (an open trial, or a join in the last NEW_DAYS days),
 --                                      the oldest first: { account, guid, name, since, joined, trial }
 --   Mentors:Pairs(t)                   officers: { computing, mentors = how many offer, rows = { newcomer + mentors =
 --                                      { { account, guid, name, online, first, together, shared, sameGroup, hours } } } }
@@ -40,6 +45,7 @@ local DAY, HOUR = 86400, 3600
 Mentors.SET = "mentor"
 Mentors.TOPICS = { "raids", "dungeons", "pvp", "professions", "leveling", "addons" }
 Mentors.NOTE_MAX = 80                 -- bytes
+Mentors.REASON_MAX = 120              -- bytes, the reason of a removal by an officer
 Mentors.OFF_DAYS = 60                 -- a leaving is kept this long
 Mentors.WRITES_PER_HOUR = 10          -- MEN-04
 Mentors.NEW_DAYS = 30                 -- a join this recent makes a new member
@@ -96,10 +102,24 @@ end
 
 local FIELDS = { id = true, author = true, rev = true, time = true }
 
+local function validReason(text)
+	return type(text) == "string" and text ~= "" and #text <= Mentors.REASON_MAX and not text:find("[%c|]")
+end
+
+-- A removal by an officer: the officer rule itself is the set's `authority` (Net/Store.lua).
+function Mentors.IsRemoval(rec) return type(rec) == "table" and rec.removed == true end
+
 function Mentors.ValidRecord(rec, s)
 	s = s or store()
 	local guid = type(rec) == "table" and Mentors.CharOf(rec.id)
-	if not (guid and s:SameAccount(guid, rec.author)) then return false end
+	if not guid then return false end
+	if rec.removed ~= nil then
+		for k in pairs(rec) do
+			if not (FIELDS[k] or k == "off" or k == "removed" or k == "reason") then return false end
+		end
+		return rec.removed == true and rec.off == true and validReason(rec.reason)
+	end
+	if not s:SameAccount(guid, rec.author) then return false end
 	local off = rec.off ~= nil
 	for k in pairs(rec) do
 		if not (FIELDS[k] or (off and k == "off") or (not off and (k == "on" or k == "topics" or k == "note"))) then return false end
@@ -272,6 +292,7 @@ end
 local function write(id, topics, note)
 	local list, why = cleanTopics(topics)
 	if not list then return nil, why end
+	if #list == 0 then return nil, "notopic" end
 	note = Mentors.CleanNote(note)
 	if #note > Mentors.NOTE_MAX then return nil, "note" end
 	local t = now()
@@ -283,9 +304,9 @@ local function write(id, topics, note)
 	return rec, reason
 end
 
--- Offers this character as a mentor (the click of SPEC-10 Q37). Returns the record, or nil and "off" | "guild" |
--- "player" | "account" (another character of the account is on the list) | "topics" | "note" | "rate" | a reason of
--- Store:Put.
+-- Offers this character as a mentor (the click of SPEC-10 Q37), with at least one topic. Returns the record, or nil and
+-- "off" | "guild" | "player" | "account" (another character of the account is on the list) | "topics" | "notopic" |
+-- "note" | "rate" | a reason of Store:Put.
 function Mentors:Join(topics, note)
 	local ok, why = ready()
 	if not ok then return nil, why end
@@ -315,6 +336,47 @@ function Mentors:Leave()
 	end
 	if n == 0 then return false, failed or "none" end
 	return true, n
+end
+
+-- true when this character may take the offer of `guid` off the list: an officer, and not an offer of its own account.
+function Mentors.CanRemove(guid)
+	if not (Mentors.Enabled() and ns.Role and ns.Role:IsOfficer() == true and type(guid) == "string") then return false end
+	return me() ~= nil and not store():SameAccount(me(), guid) and accountOf(guid) ~= accountOf(me())
+end
+
+-- Officers: takes the offer of `guid` off the list; the player gets a notice with `reason`. Returns the record, or nil
+-- and "off" | "guild" | "player" | "officer" | "none" | "reason" | a reason of Store:Put.
+function Mentors:Remove(guid, reason)
+	local ok, why = ready()
+	if not ok then return nil, why end
+	if not Mentors.CanRemove(guid) then return nil, "officer" end
+	local held = store():Get(Mentors.SET, Mentors.IdOf(guid))
+	if not (held and held.on == true) then return nil, "none" end
+	reason = Mentors.CleanNote(reason)
+	if reason == "" or #reason > Mentors.REASON_MAX then return nil, "reason" end
+	return store():Put(Mentors.SET, held.id, { off = true, removed = true, reason = reason })
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- The notice of a removal (to the player whose offer an officer took off)
+---------------------------------------------------------------------------------------------------------------------
+-- Posts the notice when a removal of an offer of this account arrives. Returns true when posted.
+function Mentors:Removed(id)
+	local rec = store():Get(Mentors.SET, id)
+	local guid = Mentors.CharOf(id)
+	if not (Mentors.IsRemoval(rec) and guid and me()) then return false end
+	if not (store():SameAccount(me(), guid) or accountOf(guid) == accountOf(me())) then return false end
+	local e = ns.Roster and ns.Roster:ByGUID(rec.author)
+	local who = e and (e.short or e.name) or "?"
+	if not (ns.Notify and ns.Notify.Post) then return false end
+	ns.Notify:Post("mentors", "removed", { key = "removed:" .. id .. ":" .. tostring(rec.rev), text = "MEN_NOTICE_REMOVED",
+		args = { who, rec.reason }, view = "mentors" })
+	return true
+end
+
+if ns.Notify and ns.Notify.Register then
+	ns.Notify:Register("mentors", { label = "NOTICE_MODULE_MENTORS", order = 33, feature = "recruit",
+		kinds = { { id = "removed", level = "alert", off = "SET_NOTICE_MENTOR_REMOVED", group = "MEN_NOTICE_REMOVED_MANY" } } })
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -466,7 +528,11 @@ end
 if ns.addon then
 	ns.addon.Mentors = Mentors
 	if ns.Bus then
-		ns.Bus:On("STORE_CHANGED", function(set) if set == Mentors.SET then emit("MENTORS_CHANGED") end end)
+		ns.Bus:On("STORE_CHANGED", function(set, id, source)
+			if set ~= Mentors.SET then return end
+			emit("MENTORS_CHANGED")
+			if source == "remote" then Mentors:Removed(id) end
+		end)
 		ns.Bus:On("GUILD_CHANGED", function()
 			Mentors:ResetRates()
 			emit("MENTORS_CHANGED")

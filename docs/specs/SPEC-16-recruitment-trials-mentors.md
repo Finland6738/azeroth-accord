@@ -206,8 +206,9 @@ Un insieme sincronizzato su `GUILD` come gli altri, un record per account che si
 |---|---|---|
 | id | `M:<GUID>` | il personaggio con cui il mentore vuole essere contattato |
 | `on` | `true` | l'offerta è valida |
-| `off` | `true` | il mentore ha lasciato l'elenco: nessun altro campo |
-| `topics` | da 0 a 6 tra `raids`, `dungeons`, `pvp`, `professions`, `leveling`, `addons` | gli argomenti su cui aiuta |
+| `off` | `true` | il mentore ha lasciato l'elenco: nessun altro campo (salvo una rimozione) |
+| `removed`, `reason` | `true`, 1–120 byte | dal 2026-12-01: un ufficiale ha tolto l'offerta, con un messaggio al giocatore (con `off`) |
+| `topics` | da 1 a 6 (dal 2026-12-01; un'offerta più vecchia senza argomenti si accetta ancora) tra `raids`, `dungeons`, `pvp`, `professions`, `leveling`, `addons` | gli argomenti su cui aiuta |
 | `note` | 0–80 byte | testo libero, senza `|`, a capo né caratteri di controllo |
 
 Esattamente uno tra `on` e `off`. `maxBytes = 384` (la stima di un record con tutti gli argomenti e la nota più lunga supera i 256 byte previsti in M12.1). L'insieme ha un **riepilogo a parte tutto suo** (`summary = "mentor"`: `mn` del `HELLO` e del `DIGEST`, `mnb` del `BHELLO`, [SPEC-02 §4](SPEC-02-network-protocol.md#4-sincronizzazione)): un'offerta nuova o cambiata non fa richiedere gli altri dati del suo autore, e un client che non conosce l'insieme (fino alla `v0.11.0`) vede gli stessi riepiloghi di prima. Nella `v0.12.0` stava nel riepilogo a parte del censimento degli addon (`c`), che un client della `v0.11.0` calcola senza le offerte: i due si riparavano a vicenda per sempre (corretto dopo la `v0.12.0`). Un record `off` scade 60 giorni dopo il suo `time` (come una nota estesa cancellata); un record `on` non scade, ma conta solo se il personaggio è nel roster.
@@ -217,11 +218,12 @@ Esattamente uno tra `on` e `off`. `maxBytes = 384` (la stima di un record con tu
 - **MEN-01 Solo la propria offerta.** Un record `M:<GUID>` si accetta solo se l'autore è `GUID` o un personaggio dello stesso account con l'elenco reciproco (NET-10), o se lo ritrasmette un ufficiale (NET-11) con il contenuto dell'autore; nessuno, ufficiali compresi, mette un altro nell'elenco (`owner`), come SEA-01.
 - **MEN-02 Forma.** Campi e limiti sopra; un argomento sconosciuto, una nota con `|` o un record con altri campi si rifiutano (`owner`).
 - **MEN-03 Uno per account.** `Mentors:Join` rifiuta (`account`) l'offerta di un secondo personaggio dell'account (prima si lascia quella vecchia); se arrivano offerte vive di due personaggi dello stesso account, la vista mostra quella con il `time` più vecchio (a parità il GUID minore), senza rifiutare l'altra, come SEA-05.
+- **MEN-05 Rimozione da parte di un ufficiale (2026-12-01).** Un record `{ off, removed, reason }` su `M:<GUID>` si accetta da qualunque autore che sia ufficiale (NET-12, `authority`, `authorAny`), con un messaggio di 1–120 byte senza `|` né caratteri di controllo. Toglie l'offerta dall'elenco di tutti; il client del giocatore, quando la riceve, pubblica l'avviso `mentors.removed` (Data/Notify.lua) con il nome dell'ufficiale e il messaggio. Il giocatore può offrirsi di nuovo. Un client fino alla `v0.19.x` rifiuta il record (`owner`) e continua a mostrare l'offerta finché non si aggiorna.
 - **MEN-04 Ritmo.** Al massimo 10 revisioni all'ora per autore si accettano da chi riceve (`rate`): entrare e uscire di continuo non inonda la gilda. Un `off` che segue un'offerta valida tenuta da chi riceve si accetta sempre (si esce quando si vuole); anche il client dell'autore rifiuta di entrare o modificare oltre il limite, mai di uscire.
 
 ### 6.2 Entrare e uscire
 
-- **Solo dal clic** (RC-04): *Offer to mentor new members* nella pagina *Mentors* (la riga di *What I share*, §8, la mostra soltanto dal 2026-11-30, [ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md)). Nessun record esiste prima del clic: l'offerta è **spenta di predefinito** (SPEC-10 Q37).
+- **Solo dal clic** (RC-04): *Offer to mentor new members* nella pagina *Mentors* apre il dialogo dell'offerta; *Save* mette nell'elenco solo con **almeno un argomento** scelto (`notopic`, dal 2026-12-01; prima bastava il clic) (la riga di *What I share*, §8, la mostra soltanto dal 2026-11-30, [ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md)). Nessun record esiste prima del clic: l'offerta è **spenta di predefinito** (SPEC-10 Q37).
 - **Lasciare** (*Leave the mentor list*) scrive subito `off` (una revisione nuova, così arriva a tutti) e l'account sparisce dall'elenco e dalle coppie di ogni client al suo arrivo; chi riceve un `off` toglie le coppie già mostrate al prossimo ridisegno. Si può tornare quando si vuole (un `on` nuovo). È il criterio di M12.5.
 - **Chi esce dalla gilda** non compare più (non è nel roster); il suo record resta finché non scade o non lo cambia.
 

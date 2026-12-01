@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (Mentors: a topic is required, officers can remove a mentor)
+
+- **Guild > Mentors**: **Offer to mentor new members** now opens the offer form, and **Save** needs at least one topic (`Mentors:Join` and `Mentors:Edit` refuse none with `notopic`). An older offer without topics is still shown.
+- **Officers and the Guild Master** get **Remove** on the other mentors' rows: it asks for a message (up to 120 bytes) and takes the offer off the list for everybody. The player gets a notice (`mentors.removed`, switchable in Settings) with the officer's name and the message, and can offer again later. The removal is a new kind of record of the set `mentor` that needs an officer (SPEC-16 MEN-05); clients up to `v0.19.x` refuse it and keep showing the offer until they update.
+
 ### Added (M20.2: the public profile's data, switched off)
 
 - **M20.2: the guild's public profile, as data** ([SPEC-25 §3–§5](docs/specs/SPEC-25-guild-discovery.md)). Nothing is visible and nothing leaves the guild yet: everything is behind the new switch `discovery`, off until M20.6.

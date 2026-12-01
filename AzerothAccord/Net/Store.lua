@@ -458,6 +458,8 @@ Store.SETS = {
 		maxBytes = 384,
 		summary = "mentor",                        -- a summary of its own: a client without the set compares the same (SPEC-16 §7)
 		owner = function(rec, s) return ns.Mentors ~= nil and ns.Mentors.ValidRecord(rec, s) end,    -- MEN-01, MEN-02
+		authority = function(rec) return ns.Mentors ~= nil and ns.Mentors.IsRemoval(rec) end,       -- a removal: officers
+		authorAny = true,                          -- a removal stays valid after its officer was demoted
 		rate = function(rec) return ns.Mentors ~= nil and ns.Mentors.Within(rec) end,               -- MEN-04
 		expires = function(rec, t) return ns.Mentors ~= nil and ns.Mentors.Expired(rec, t) end,     -- an `off` after 60 days
 	},
