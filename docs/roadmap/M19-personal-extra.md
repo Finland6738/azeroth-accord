@@ -9,7 +9,7 @@
 
 The owner asked for the side menu of *Progress*, the play partners with their graph and the blacklist with a required reason on 2026-12-01. They then asked to write the other proposals of that day into the roadmap too. The menu of *Progress* is already done (PR #342); the rest is planned here.
 
-**When:** after M20 (guild discovery), before M21; the owner may move it. Released as `v0.19.1`, like the Builds extra of M18 ([ADR 0020](../adr/0020-one-version-per-milestone.md)).
+**When:** after M20.5 and **before M20.6** (the owner's order of 2026-12-01): the Personal extra and its release `v0.19.1` come first, then the work goes back to [M20.6](M20-guild-discovery.md) and `v0.20.0`, then M21. Released as `v0.19.1`, like the Builds extra of M18 ([ADR 0020](../adr/0020-one-version-per-milestone.md)). `v0.19.1` already contains the code of M20.1–M20.5 with the switch `discovery` off, so none of guild discovery shows in it.
 
 ## Rules for every step
 
@@ -36,7 +36,7 @@ The owner asked for the side menu of *Progress*, the play partners with their gr
   - what is never sent;
   - Q170–Q172.
 - Done when:
-  - [ ] SPEC-23 has the new pages, and the ADR index and SPEC-10 are up to date.
+  - [x] SPEC-23 has the new pages, and the ADR index and SPEC-10 are up to date (SPEC-23 §2.6–§2.11, [ADR 0036](../adr/0036-personal-extra-blacklist-and-histories-stay-on-this-computer.md), SPEC-10 Q181–Q192 and R50–R51, all applied as proposed).
 
 ## M19.9 — Play partners
 - Branch: `step/m19-9-partners`

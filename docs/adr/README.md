@@ -43,3 +43,4 @@ They record *why* the project is built a certain way. A decision that changes is
 | [0033](0033-pinned-addons-one-officer-record-requests-by-hand.md) | Pinned guild addons: one record written by officers, a summary of its own, requests and whispers only on an officer's click | accepted |
 | [0034](0034-builds-destination-talent-builds-stay-kit-in-one-new-set.md) | Builds destination: talent builds stay in their set, gear, stats and guides in one new set delivered like the handbook | accepted |
 | [0035](0035-public-guild-profile-only-on-request-only-by-whisper.md) | Public guild profile: only the public tabs leave the guild, only on request, only by whisper | accepted |
+| [0036](0036-personal-extra-blacklist-and-histories-stay-on-this-computer.md) | Personal extra: the blacklist and the personal histories stay on this computer; the blacklist observes and tells, never acts | accepted |

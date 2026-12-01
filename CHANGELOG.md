@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (M19.8: Personal extra specification)
+
+- **[SPEC-23 §2.6–§2.11](docs/specs/SPEC-23-personal.md)** (Italian): the six new Personal pages of the extra, each with what it reads and when, where it is kept and for how long, and what is never sent:
+  - *Played with* reads the guild's co-play records and keeps a compact local sum past their 90 days; the list, the graph from the group-map code, and statistics of this account only (likes never say who gave them);
+  - *Blacklist* is one private list per account with a required reason (1–120 bytes), added from the page, the right-click menu or the member card. Its notices of kind `blacklist` come when a listed player joins the group, whispers, asks to join a group or is in the roster. It never touches the game's ignore list and never acts by itself;
+  - *Over time* shows gold per day for a year and time played from one hidden `RequestTimePlayed` per login;
+  - *Diary* records levels, first raid boss kills, new epic items, professions at the maximum and Exalted, with no invented past;
+  - *To-do* has tasks shared by the account's characters and four reminders (bags, idle characters, mail, lockouts), each a notice kind of its own.
+- **[ADR 0036](docs/adr/0036-personal-extra-blacklist-and-histories-stay-on-this-computer.md)**: the blacklist and the personal histories stay on this computer; nothing new is sent.
+- SPEC-10 **Q181–Q192** (applied as proposed) and **R50–R51**; SPEC-00 and the spec index list the extra. The APIs it relies on were checked against the Forever dump: `RequestTimePlayed`, `TIME_PLAYED_MSG`, `CHAT_MSG_WHISPER` (with `guid`), `GROUP_ROSTER_UPDATE`, `BOSS_KILL`, `C_Item.GetItemQualityByID`, `CreateLine`. `Menu.ModifyMenu` and `NUM_CHAT_WINDOWS` are not in the dump, and are marked [verificare].
+- SPEC-23 §2.5 now says that the Progress modes are in a side menu (the fix of 2026-12-01).
+
+### Changed (roadmap: the order of the Personal extra)
+
+- By the owner's order of 2026-12-01, the Personal extra (M19.8–M19.15) and `v0.19.1` come **before M20.6**; after `v0.19.1` the work goes back to M20.6 and `v0.20.0`. `v0.19.1` already carries the M20.1–M20.5 code with the switch `discovery` off. `ROADMAP.md`, the roadmap index (and its order chart), the M19 extra file and the M20 file say so.
+
 ### Changed (the bank's Donations icon)
 
 - **Economy > Bank > Donations** has the *send money* icon (`send_money`, new in the atlas), as the owner chose (2026-12-01). The hand with the heart stays for kudos only. The icon rule ([ui-icons.md](docs/specs/ui-icons.md)) and its test now also cover the side menus of the Bank and of Reputation.
