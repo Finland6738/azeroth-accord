@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (UI: Kudos empty page)
+
+- **Community > Kudos**: with no notes, the heart no longer sits on top of the sentence. It uses the table's own empty state: the heart above, the sentence centred under it.
+
 ### Changed (Mentors: a topic is required, officers can remove a mentor)
 
 - **Guild > Mentors**: **Offer to mentor new members** now opens the offer form, and **Save** needs at least one topic (`Mentors:Join` and `Mentors:Edit` refuse none with `notopic`). An older offer without topics is still shown.

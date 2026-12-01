@@ -159,17 +159,11 @@ function View.build(f)
 	f.status:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 4, 4)
 	f.status:SetPoint("RIGHT", f, "RIGHT", -4, 0)
 	f.table = Widgets.DataTable(f, columns(), { rowHeight = View.ROW_HEIGHT, pool = 10, maxPool = 40, memory = "community.kudos",
-		sort = { id = "date", desc = true }, emptyText = L["KUDOS_EMPTY"],
+		sort = { id = "date", desc = true }, emptyText = L["KUDOS_EMPTY"], emptyIcon = "heart",   -- the table centres the text under it
 		isSelected = function(d) return d.e == View.selected end,
 		onRowClick = function(d) View:Select(d.e) end })
 	f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -View.TOOLBAR_HEIGHT)
 	f.table:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 24)
-	f.emptyIcon = f:CreateTexture(nil, "ARTWORK")
-	f.emptyIcon:SetSize(32, 32)
-	f.emptyIcon:SetTexture(ns.Assets.textures.icons.path)
-	f.emptyIcon:SetTexCoord(ns.Assets.IconCoords("heart"))
-	f.emptyIcon:SetPoint("TOP", f, "TOP", 0, -View.TOOLBAR_HEIGHT - 48)
-	Theme.Tint(f.emptyIcon, "text-3")
 end
 
 function View.refresh(f)
@@ -180,7 +174,6 @@ function View.refresh(f)
 	if not selected then View.selected = nil if View.armed == "delete" then View.armed = nil end end
 	f.table:SetEmptyText(L[View.search ~= "" and "KUDOS_NO_MATCH" or "KUDOS_EMPTY"])
 	f.table:SetData(list, true)
-	f.emptyIcon:SetShown(#list == 0)
 	f.delete:SetShown(selected ~= nil)
 	f.delete:SetLabel(L[View.armed == "delete" and "KUDOS_CONFIRM" or "KUDOS_DELETE"])
 	f.deleteAll:SetShown(#list > 0)
