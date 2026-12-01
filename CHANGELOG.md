@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (UI: spec icons in Builds)
+
+- **Builds**: every spec card and spec chip shows the icon of its talent tree, as the game's talent frame does, for every class. Before, only the player's own spec had an icon (and not always the right one); the others showed Accord's wrench.
+
 ### Fixed (a Lua error when a table changes its columns)
 
 - **Personal > Progress** (and any table that changes its columns) no longer stops with `DataTable.lua:231: attempt to index local 'pos'`. When a table got more columns, measuring its width could make the game resize the window at once, and the new rows were placed with the positions of the old columns. Now those rows wait for the new positions.

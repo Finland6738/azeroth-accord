@@ -95,6 +95,17 @@ end
 describe("the overview (SPEC-24 §11, the criterion of M18.13)", function()
 	before_boot(setup(3))
 
+	it("has the game's icon of every tree of every class, not only the player's (owner, 2026-12-01)", function()
+		for _, cls in ipairs(A().Specs.ORDER) do
+			for t = 1, 3 do
+				local icon = BS().SpecIcon(cls, t)
+				eq(type(icon), "string", cls .. " " .. t)
+				truthy(icon:find("^Interface\\Icons\\"), cls .. " " .. t)
+			end
+		end
+		eq(BS().SpecIcon("HUNTER", 1), "Interface\\Icons\\Ability_Hunter_BeastTaming")
+	end)
+
 	it("shows one card per spec, and each row of a card opens its page on that spec", function()
 		accept("builds", build())
 		accept("builds", build({ id = "T:" .. (now() - 7), title = "Older", created = now() - 900, edited = now() - 900 }))

@@ -214,8 +214,26 @@ function BS.ClassArt(cls)
 	return nil
 end
 
--- The spec icon of the client, or nil.
+-- The icon of each talent tree, as the game's talent frame shows it, in the tree order of Data/Specs.lua: the same for
+-- every class, not only the player's (the client gives only its own, and not always the right one: owner, 2026-12-01).
+-- Files of the game's Interface\Icons [verify in game].
+BS.SPEC_ICONS = {
+	WARRIOR = { "Ability_Rogue_Eviscerate", "Ability_Warrior_InnerRage", "INV_Shield_06" },
+	PALADIN = { "Spell_Holy_HolyBolt", "Spell_Holy_DevotionAura", "Spell_Holy_AuraOfLight" },
+	HUNTER = { "Ability_Hunter_BeastTaming", "Ability_Marksmanship", "Ability_Hunter_SwiftStrike" },
+	ROGUE = { "Ability_Rogue_Eviscerate", "Ability_BackStab", "Ability_Stealth" },
+	PRIEST = { "Spell_Holy_WordFortitude", "Spell_Holy_HolyBolt", "Spell_Shadow_ShadowWordPain" },
+	SHAMAN = { "Spell_Nature_Lightning", "Spell_Nature_LightningShield", "Spell_Nature_MagicImmunity" },
+	MAGE = { "Spell_Holy_MagicalSentry", "Spell_Fire_FireBolt02", "Spell_Frost_FrostBolt02" },
+	WARLOCK = { "Spell_Shadow_DeathCoil", "Spell_Shadow_Metamorphosis", "Spell_Shadow_RainOfFire" },
+	DRUID = { "Spell_Nature_StarFall", "Ability_Racial_BearForm", "Spell_Nature_HealingTouch" },
+}
+
+-- The icon of the tree `t` (1..3) of a class: the table's, else the client's, else nil (Accord's own icon).
 function BS.SpecIcon(cls, t)
+	local list = type(cls) == "string" and BS.SPEC_ICONS[cls] or nil
+	local file = list and type(t) == "number" and list[t] or nil
+	if file then return "Interface\\Icons\\" .. file end
 	local info = ns.TalentShape and ns.TalentShape.SpecInfo and ns.TalentShape.SpecInfo(cls, t) or nil
 	return info and info.icon or nil
 end
