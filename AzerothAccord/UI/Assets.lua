@@ -76,7 +76,8 @@ Assets.glyphs = {
 	"hub",
 	"eco", "back_hand", "savings", "money_bag",
 	"build", "park", "apparel", "analytics",
-	"send_money" }
+	"send_money",
+	"block" }
 -- ...then the filled ones, for the icons that show an active state (ui-style.md §9.10).
 Assets.filledGlyphs = {
 	"home", "groups", "swords", "group_add", "construction", "account_balance", "celebration", "shield_person",
@@ -95,7 +96,8 @@ Assets.filledGlyphs = {
 	"forum", "hub", "heart_broken",
 	"eco", "back_hand", "savings", "money_bag",
 	"build", "park", "apparel", "analytics",
-	"send_money" }
+	"send_money",
+	"block" }
 -- Accord's name of an icon -> the glyph that draws it. A glyph's own name works too ("home", "groups").
 Assets.iconNames = {
 	chevron = "chevron_right", check = "check", cross = "close", dashed = "south_east", skull = "skull",
@@ -223,11 +225,11 @@ end
 -- button, by the locale key of its label. A button of a narrow list row keeps its text only. Cancel, Close, Next and
 -- Confirm have none.
 Assets.ACTIONS = {
-	{ "plus", "BANKREQ_NEW NEWS_NEW BRD_NEW BINGO_NEW GOAL_NEW POLL_NEW POLL_ADD_OPTION LEGACY_NEW SANTA_NEW HANDBOOK_NEW TRI_START WISH_ADD" },
+	{ "plus", "BANKREQ_NEW NEWS_NEW BRD_NEW BINGO_NEW GOAL_NEW POLL_NEW POLL_ADD_OPTION LEGACY_NEW SANTA_NEW HANDBOOK_NEW TRI_START WISH_ADD BL_NEW" },
 	{ "calendar_add_on", "EVENTS_CREATE" },
-	{ "edit", "NEWS_EDIT GOAL_EDIT BUILDS_EDIT LEGACY_EDIT SANTA_EDIT HANDBOOK_EDIT MEN_EDIT TRI_NOTE_WRITE RALLY_CHANGE LOOT_CHANGE" },
+	{ "edit", "NEWS_EDIT GOAL_EDIT BUILDS_EDIT LEGACY_EDIT SANTA_EDIT HANDBOOK_EDIT MEN_EDIT TRI_NOTE_WRITE RALLY_CHANGE LOOT_CHANGE BL_EDIT" },
 	{ "trash", "NEWS_REMOVE BUILDS_REMOVE KUDOS_DELETE KUDOS_DELETE_ALL QUIZ_DELETE HANDBOOK_DELETE ONT_DELETE SET_CLEAR MYCH_DELETE DISC_REMOVE" },
-	{ "save", "ABS_SAVE BINGO_SAVE_CARD BUILDS_SAVE HANDBOOK_SAVE LEGACY_SAVE MEN_SAVE QUIZ_SAVE SANTA_SAVE SET_SAVE SEASON_SAVE_NOTE" },
+	{ "save", "ABS_SAVE BINGO_SAVE_CARD BUILDS_SAVE HANDBOOK_SAVE LEGACY_SAVE MEN_SAVE QUIZ_SAVE SANTA_SAVE SET_SAVE SEASON_SAVE_NOTE BL_SAVE" },
 	{ "arrow_left", "CARD_BACK RV_BACK HANDBOOK_BACK OPS_BACK DISC_BACK_LATEST" },
 	{ "file_export", "EXPORT_BUTTON SET_BACKUP_EXPORT" },
 	{ "upload_file", "RH_IMPORT_BUTTON SET_BACKUP_IMPORT RH_BOX_IMPORT BK_IMPORT" },
@@ -268,7 +270,9 @@ Assets.ACTIONS = {
 	{ "refresh", "TIERS_RESET COLUMNS_RESET SET_TOAST_RESET GRP_UPDATE DISC_F_RESET" },
 	{ "person_search", "DISC_ASK_TARGET" },
 	{ "eye", "HANDBOOK_PREVIEW OPS_REVIEW MYCH_SHOW MYCH_SHOW_HIDDEN" },
-	{ "person_off", "MYCH_HIDE MEN_REMOVE LINEUP_REMOVE" },
+	{ "person_off", "MYCH_HIDE MEN_REMOVE LINEUP_REMOVE BL_REMOVE" },
+	-- the private blacklist (M19.10): the menu of a player and the member card
+	{ "block", "BL_ADD" },
 	{ "history", "HANDBOOK_REVISIONS" },
 	{ "tune", "INA_TIERS LVL_OPTIONS" },
 	{ "users", "HANDBOOK_WRITERS NEWS_WRITERS" },

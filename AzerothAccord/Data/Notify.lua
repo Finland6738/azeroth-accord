@@ -79,6 +79,7 @@ Notify.INSTANCES = { party = true, raid = true, pvp = true, arena = true, scenar
 Notify.PREFIX = "|cffd4af37Accord:|r "
 
 Notify.modules_ = {}          -- id -> def
+Notify.extraKinds_ = {}       -- id -> { kind, ... } added before the module (Notify:AddKind)
 Notify.errorCount = 0
 
 local state
@@ -115,7 +116,30 @@ function Notify:Register(id, def)
 	if type(id) ~= "string" or id == "" or type(def) ~= "table" or type(def.kinds) ~= "table" then return false end
 	def.id, def.order, def.byKind = id, def.order or 100, {}
 	for _, k in ipairs(def.kinds) do def.byKind[k.id] = k end
+	-- kinds another file added before the module was registered (Notify:AddKind)
+	for _, k in ipairs(self.extraKinds_[id] or {}) do
+		if not def.byKind[k.id] then
+			def.kinds[#def.kinds + 1] = k
+			def.byKind[k.id] = k
+		end
+	end
 	self.modules_[id] = def
+	return true
+end
+
+-- Adds a kind to a module that another file registers (the blacklist of M19.10 in the module "personal" of
+-- Data/Timers.lua), whichever of the two loads first. A kind may carry its own `session` (seconds: its entries are never
+-- saved, as a module's `session`) and `open` (function(entry), before the module's).
+function Notify:AddKind(id, kind)
+	if type(id) ~= "string" or type(kind) ~= "table" or type(kind.id) ~= "string" then return false end
+	local def = self.modules_[id]
+	if def then
+		if not def.byKind[kind.id] then def.kinds[#def.kinds + 1] = kind end
+		def.byKind[kind.id] = kind
+		return true
+	end
+	self.extraKinds_[id] = self.extraKinds_[id] or {}
+	table.insert(self.extraKinds_[id], kind)
 	return true
 end
 
@@ -241,6 +265,14 @@ function Notify:Seen(module)
 end
 
 -- NTF-03: the entries older than DAYS go, then the oldest above MAX. Returns how many went.
+-- The `session` of an entry: its kind's, else its module's; nil for an entry that is saved.
+function Notify.SessionOf(entry)
+	local def = type(entry) == "table" and Notify.modules_[entry.module]
+	if not def then return nil end
+	local k = def.byKind and def.byKind[entry.kind]
+	return (k and k.session) or def.session
+end
+
 local function prune(b)
 	local list, limit, gone = b.list, serverTime() - Notify.DAYS * 86400, 0
 	for i = #list, 1, -1 do
@@ -249,11 +281,11 @@ local function prune(b)
 			gone = gone + 1
 		end
 	end
-	-- the entries of a module that keeps them only a while (`session`)
+	-- the entries of a module (or a kind) that keeps them only a while (`session`)
 	local t = serverTime()
 	for i = #list, 1, -1 do
-		local def = Notify.modules_[list[i].module]
-		if def and def.session and (list[i].time or 0) < t - def.session then
+		local session = Notify.SessionOf(list[i])
+		if session and (list[i].time or 0) < t - session then
 			remove(list, i)
 			gone = gone + 1
 		end
@@ -369,8 +401,10 @@ function Notify:Open(entry)
 	if type(entry) ~= "table" then return false end
 	self:MarkRead(entry)
 	local def = self.modules_[entry.module]
-	if def and def.open then
-		local ok = pcall(def.open, entry)
+	local k = def and def.byKind[entry.kind]
+	local open = (k and k.open) or (def and def.open)
+	if open then
+		local ok = pcall(open, entry)
 		if not ok then Notify.errorCount = Notify.errorCount + 1 end
 		return ok
 	end
@@ -732,10 +766,26 @@ function Notify:Drop(module)
 	if not b then return 0 end
 	for i = #b.list, 1, -1 do
 		local e = b.list[i]
-		local def = e and self.modules_[e.module]
 		local go
-		if module then go = e.module == module else go = def ~= nil and def.session ~= nil end
+		if module then go = e.module == module else go = Notify.SessionOf(e) ~= nil end
 		if go then
+			e.read = true   -- one still waiting in the queue does not come out
+			remove(b.list, i)
+			gone = gone + 1
+		end
+	end
+	if gone > 0 then emit("NOTICES_CHANGED") end
+	return gone
+end
+
+-- Removes the entries of `module` whose key starts with `prefix` (a blacklist entry removed takes its notices with it).
+-- Returns how many went.
+function Notify:Forget(module, prefix)
+	local b, gone = book(false), 0
+	if not (b and type(prefix) == "string") then return 0 end
+	for i = #b.list, 1, -1 do
+		local e = b.list[i]
+		if e.module == module and type(e.key) == "string" and e.key:sub(1, #prefix) == prefix then
 			e.read = true   -- one still waiting in the queue does not come out
 			remove(b.list, i)
 			gone = gone + 1

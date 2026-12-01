@@ -522,7 +522,8 @@ function Model.Summary(rec)
 end
 
 -- The waiting requests of `rec`, the newest first: { name (the key), short, classFile, who ("60 Priest", with " - item
--- level 123" when known, M19.6), il?, role, message, age, canMessage }.
+-- level 123" when known, M19.6), il?, black? ({ why, maybe } for a player on the private blacklist, M19.10), role,
+-- message, age, canMessage }.
 function Model.Requests(rec)
 	local out = {}
 	if not rec then return out end
@@ -533,8 +534,10 @@ function Model.Requests(rec)
 		local il = ns.ItemLevel and a.guid and ns.ItemLevel:Of(a.guid) or nil
 		local whoText = L["GRPC_WHO"]:format(lvl or 0, className(e and e.classFile))
 		if il then whoText = whoText .. " - " .. L["GRPC_WHO_IL"]:format(il) end
+		-- the mark of the player's private blacklist (M19.10, SPEC-23 §2.7): only on this screen, it changes nothing
+		local black = ns.BlacklistView and ns.BlacklistView.RequestMark(a.name, a.guid) or nil
 		table.insert(out, 1, { id = rec.id, name = a.name, short = escape(G().ShortName(a.guid, a.name)),
-			classFile = e and e.classFile, role = a.r, il = il,
+			classFile = e and e.classFile, role = a.r, il = il, black = black,
 			who = whoText,
 			message = a.c and escape(a.c) or nil, age = ns.Provenance.AgeText(max(0, now() - a.at)),
 			canMessage = G():CanMessage(rec.id, a.name) })

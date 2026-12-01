@@ -300,6 +300,12 @@ function Card.Describe(e)
 		if ok and type(section) == "table" and type(section.lines) == "table" then d.sections[#d.sections + 1] = section end
 	end
 	d.actions = actionsOf(e, d.sections)
+	-- a section that holds only commands of the top row draws no card of its own (the blacklist's Add, M19.10)
+	for i = #d.sections, 1, -1 do
+		local only = #d.sections[i].lines > 0
+		for _, ln in ipairs(d.sections[i].lines) do if not ln.top then only = false end end
+		if only then table.remove(d.sections, i) end
+	end
 	return d
 end
 

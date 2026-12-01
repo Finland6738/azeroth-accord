@@ -53,6 +53,7 @@ Data\Likes.lua
 Data\Social.lua
 Data\GroupMap.lua
 Data\Partners.lua
+Data\Blacklist.lua
 Data\Recipes.lua
 Data\RecipeCatalogue.lua
 Data\RecipeScan.lua
@@ -242,6 +243,7 @@ UI\ItemSearch.lua
 UI\Timers.lua
 UI\Progress.lua
 UI\Partners.lua
+UI\Blacklist.lua
 UI\SettingsModel.lua
 UI\Settings.lua
 UI\MainPrompt.lua

@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (M19.10: Blacklist)
+
+- **Personal > Blacklist**: a private list of players you want to be warned about, one for the whole WoW account, with a **required reason** (1–120 bytes) and the date. Add a player from the page (**Add**, with **Use target**), from the game's **right-click menu** of a player (*Add to blacklist*, with `Menu.ModifyMenu` like *Discover guild* of M20.4, for every other player), from the **member card** (*Add to blacklist* in the row of buttons) or with `/accord blacklist Name`. Click a row for **Edit** (the reason, never empty) and **Remove** (a second click confirms). Every column sorts; the search filters by name and reason. At most 500 players.
+- **Notices** (kind *Blacklist* of the *Personal* module, switchable in *Settings → Notices*) when a listed player joins your group, whispers you, asks to join one of your groups in the group finder, or is in the guild roster: at most one per player and kind every 30 minutes, the roster once a day and never in the first 60 seconds after login; without a guild a chat line of Accord. A player is known by GUID once seen, before that by name; a first-name-only match says *maybe*. The member card and a group finder request of a listed player show the page's mark with the reason in the tooltip; the roster never does.
+- **Private**: the list lives only in `AzerothAccordPersonalDB`; it is never sent, never in a record, the personal backup, an export or `/accord debug` (counts only). Its notices live only in the session and are never saved in `AzerothAccordDB` (`Notify:AddKind` gives a kind its own `session` and `open`). Accord never touches the game's ignore list, never hides a whisper and never declines anything. `Data/Blacklist.lua`, `UI/Blacklist.lua`, `GROUP_REQUEST_HEARD` from `Data/Groups.lua`; the new icon `block` in the atlas. `Tests/test_blacklist.lua` (19 tests, traffic included). SPEC-10 Q195–Q197 (applied as proposed).
+
 ### Added (M19.9: Played with)
 
 - **Personal > Played with**: the guildmates the characters of this account played with, from the guild's co-play records that every client already holds (the maximum over the observers, as the social index). A guildmate's alts are one row; a pair of two of this account's characters does not count. Three modes in a side menu:

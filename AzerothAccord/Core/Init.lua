@@ -78,6 +78,8 @@ ACC.commands = {
 	{ name = "welcome", feature = "recruit", help = L["HELP_WELCOME"],
 		handler = function() if ns.OnboardingView then ns.OnboardingView.Command() end end },
 	{ name = "addons", feature = "census", help = L["HELP_ADDONS"], handler = viewCommand("addons") },
+	{ name = "blacklist", feature = "personal", help = L["HELP_BLACKLIST"],
+		handler = function(self, input) if ns.Blacklist then ns.Blacklist.Command(input) end end },
 	{ name = "guild", feature = "discovery", help = L["HELP_GUILD"],
 		handler = function(self, input) if ns.Discovery then ns.Discovery.Command(input) end end },
 	{ name = "settings", help = L["HELP_SETTINGS"], handler = viewCommand("settings") },

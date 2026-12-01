@@ -27,6 +27,9 @@ local function outsider(features)
 	end
 end
 
+-- The menus without the blacklist's own entry (M19.10, checked in test_blacklist), for the tests that count entries.
+local MENU_ONLY = { discovery = true, personal = false }
+
 -- A member (rank 3) of the guild "Accord" with Accord.
 local function member(features)
 	return function(Mk)
@@ -118,7 +121,7 @@ end
 
 ---------------------------------------------------------------------------------------------------------------------
 describe("the menu entry Discover guild (SPEC-25 §8)", function()
-	before_boot(outsider())
+	before_boot(outsider(MENU_ONLY))
 
 	it("shows on another player of the same faction for a character without a guild, and asks", function()
 		eq(Mock.menu.Hooked("MENU_UNIT_TARGET"), 1)
@@ -160,7 +163,7 @@ describe("the menu entry Discover guild (SPEC-25 §8)", function()
 end)
 
 describe("the menu when Blizzard_Menu loads late (R47)", function()
-	before_boot(function(Mk) outsider()(Mk) Mk.menu.Remove() end)
+	before_boot(function(Mk) outsider(MENU_ONLY)(Mk) Mk.menu.Remove() end)
 
 	it("is hooked at ADDON_LOADED, and the fallback works before", function()
 		falsy(A().DiscoveryMenu.state.hooked > 0)
@@ -173,7 +176,7 @@ describe("the menu when Blizzard_Menu loads late (R47)", function()
 end)
 
 describe("a character in a guild (Q143)", function()
-	before_boot(member())
+	before_boot(member(MENU_ONLY))
 
 	it("sees no entry and cannot ask", function()
 		Mock.players.Set("target", { name = "Zed", second = "Far", guid = "Player-1-00000F01", faction = "Horde", guild = "Other" })
@@ -472,7 +475,7 @@ end)
 
 ---------------------------------------------------------------------------------------------------------------------
 describe("the switch `discovery` off", function()
-	before_boot(outsider({}))
+	before_boot(outsider({ personal = false }))
 
 	it("no entry, no command, no request, no answer", function()
 		eq(Mock.menu.Hooked("MENU_UNIT_TARGET"), 0)

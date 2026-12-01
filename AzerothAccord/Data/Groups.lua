@@ -47,7 +47,7 @@
 -- Switch: Features.On("groups") (Core/Features.lua), on since M9.10. Off: the set takes and sends nothing (Store), GAPP and
 -- GASK are ignored, nothing is sent, no event is registered. Demo mode sends nothing.
 -- Bus: GROUPS_CHANGED(id) a listing changed (nil: several); APPLICANTS_CHANGED(id) the applications of a listing changed on
--- the leader's or the candidate's client.
+-- the leader's or the candidate's client; GROUP_REQUEST_HEARD(id, name, guid) a request reached the leader (M19.10).
 --
 -- M18 (SPEC-22), behind the switch `groupfinder` (Groups.FinderOn). Off, everything above is M9's as it was. Always, also
 -- off, a client READS the new fields: `lr`, `fx`, `ps` of a listing (the owner rule checks them), `fx` when applying,
@@ -1287,6 +1287,8 @@ local function onApply(msg, sender, member)
 		return
 	end
 	if not ROLE[msg.r] then return end
+	-- the player's private blacklist looks at who asked (M19.10, Data/Blacklist.lua): it tells, it never answers
+	emit("GROUP_REQUEST_HEARD", msg.g, name, member.guid)
 	if Groups.FinderOn() then
 		local k, w = Groups:CheckRequest(rec, msg, member)
 		if k then

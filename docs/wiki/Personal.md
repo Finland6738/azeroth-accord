@@ -2,7 +2,7 @@
 
 > **New in `v0.19.0`**. Nothing on it has been checked in the real game.
 
-**Personal** shows all the characters of your WoW account in one place: on every realm, Alliance and Horde, in the guild or not. It tells you what each one owns, knows and still has to do, without logging in on each of them again. Open it with the **Personal** icon of the rail (a person, under Home). It has five pages: **My characters**, **Search**, **Timers**, **Progress** and **Played with** (new after `v0.19.0`, for `v0.19.1`).
+**Personal** shows all the characters of your WoW account in one place: on every realm, Alliance and Horde, in the guild or not. It tells you what each one owns, knows and still has to do, without logging in on each of them again. Open it with the **Personal** icon of the rail (a person, under Home). It has six pages: **My characters**, **Search**, **Timers**, **Progress**, **Played with** and **Blacklist** (the last two new after `v0.19.0`, for `v0.19.1`).
 
 Everything on these pages **stays on your computer** and is never sent, with one exception: your **average item level** (see [below](#item-level-and-equipment)).
 
@@ -74,6 +74,35 @@ Three modes in the menu at the left:
 - **Statistics**: your time with guildmates in the last 30 and 90 days (counted per guildmate: an hour with four guildmates is four hours), how many guildmates you played with, the likes you gave and received (only the numbers: who gave a like is never shown), the kudos you received, the hours of the week you usually play, and your social index.
 
 The guild keeps the time together for 90 days. Before it goes, Accord adds each day once to a short sum on your computer, so the list keeps your older hours. If you played in more than one guild, a **Guild** menu above the page shows the sums of the others.
+
+## Blacklist
+
+> New after `v0.19.0`, for `v0.19.1`. Not checked in the real game yet.
+
+**Blacklist** is your private list of players you want to be warned about, each with **your reason**. It is one list for your whole WoW account: every character sees the same list. **Only you see it**: it is never sent, it is not in your backup or in an export, and nobody else ever sees a mark of it.
+
+**Add a player** in three ways:
+
+- on the page: **Add**, then the name (or **Use target** for the player you have targeted) and the reason, then **Save**;
+- **right-click** a player (in the world, in the party or raid frames, or a name in the chat) and choose **Add to blacklist**: the page opens with the name filled in;
+- the **member card** of a guildmate: **Add to blacklist** in the row of buttons.
+
+`/accord blacklist Name` also opens the form with that name. The **reason is required** (up to 120 bytes): without one Accord refuses to save. The list holds up to 500 players.
+
+The table shows the **Player**, the **Reason** (whole in the tooltip), the date it was **Added** and the **Last notice**. Every column sorts; the search box filters by name or reason. Click a row for **Edit** (a new reason, never empty) and **Remove** (click **Confirm**).
+
+**Notices.** Accord tells you when a player on your list:
+
+- joins your group;
+- whispers you;
+- asks to join one of your groups in the [[group finder|Groups]];
+- is in your guild's roster (once a day).
+
+At most one notice per player and kind every 30 minutes. They are notices of the **Personal** module, kind *Blacklist*: you can switch them off in *Settings → Notices*. They stay in the notice list only until you log out. Without a guild they are a line in the chat. A request of the group finder and the member card of a listed player show the page's mark, with your reason in the tooltip; the roster never shows anything.
+
+Accord **never acts** for you: it does not put anyone on the game's ignore list, it does not hide whispers and it does not decline invitations or requests.
+
+**Who is who.** Accord knows a player by their character (GUID) once it has seen them; before that by name. When the game gives only the first name (Forever's names have a surname) and it matches, the notice says *maybe: same first name*.
 
 ## Item level and equipment
 

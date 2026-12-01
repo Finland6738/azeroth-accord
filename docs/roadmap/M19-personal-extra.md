@@ -65,7 +65,7 @@ The owner asked for the side menu of *Progress*, the play partners with their gr
     - shows in the guild roster.
   - Kept in the personal file only, never sent, never shown to anyone else; the game's ignore list is not touched.
 - Done when:
-  - [ ] Adding without a reason is refused; a whisper from a listed name gives one notice; the list is in no message and no backup sent to the guild.
+  - [x] Adding without a reason is refused; a whisper from a listed name gives one notice; the list is in no message and no backup sent to the guild. (`Tests/test_blacklist.lua`; SPEC-10 Q195–Q197, applied as proposed.)
 
 ## M19.11 — Gold over time
 - Branch: `step/m19-11-gold`

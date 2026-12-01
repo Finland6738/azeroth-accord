@@ -692,7 +692,7 @@ describe("the rail and the pages (SPEC-04 §2, ui-style.md §9.11, M13.7)", func
 		economy = { "bank", "market", "goals" },
 		community = { "handbook", "polls", "kudos", "legacy", "bingo", "quiz" },   -- the builds left it (M18.14)
 		build = { "build", "talents", "gear", "stats", "guides" },                 -- the Builds destination (M18.8, on since M18.14)
-		personal = { "characters", "search", "timers", "progress", "partners" },  -- the Personal destination (M19.2, on since M19.7; Played with M19.9)
+		personal = { "characters", "search", "timers", "progress", "partners", "blacklist" },  -- the Personal destination (M19.2, on since M19.7; Played with M19.9, Blacklist M19.10)
 		settings = { "settings:settings", "settings:share", "settings:community", "settings:info" },
 	}
 

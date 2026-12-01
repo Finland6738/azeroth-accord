@@ -55,7 +55,7 @@ direttamente, o che è nell'atlante senza uso.
 |---|---|---|
 | `account_balance` | Economia e banca della gilda | `action.SHOP_ASK_BANK`, `nav.economy`, `notice.bank`, `page.bank` |
 | `account_tree` | Build di talenti della gilda (alberi salvati) | `action.BUILDS_USE_MINE`, `community.builds`, `notice.builds`, `page.builds` |
-| `add` | Nuovo, aggiungi (un elemento nuovo in una lista) | `action.BANKREQ_NEW`, `action.BINGO_NEW`, `action.BRD_NEW`, `action.GOAL_NEW`, `action.HANDBOOK_NEW`, `action.LEGACY_NEW`, `action.NEWS_NEW`, `action.POLL_ADD_OPTION`, `action.POLL_NEW`, `action.SANTA_NEW`, `action.TRI_START`, `action.WISH_ADD` |
+| `add` | Nuovo, aggiungi (un elemento nuovo in una lista) | `action.BANKREQ_NEW`, `action.BINGO_NEW`, `action.BL_NEW`, `action.BRD_NEW`, `action.GOAL_NEW`, `action.HANDBOOK_NEW`, `action.LEGACY_NEW`, `action.NEWS_NEW`, `action.POLL_ADD_OPTION`, `action.POLL_NEW`, `action.SANTA_NEW`, `action.TRI_START`, `action.WISH_ADD` |
 | `add_circle` | Aggiungi, variante in cerchio (nell'atlante, oggi senza uso) | — |
 | `add_shopping_cart` | Aggiungi alla lista della spesa | `action.LVL_ADD_ROUTE`, `action.LVL_ADD_STEP`, `action.SHOP_ADD`, `action.SHOP_ADD_TO_LIST` |
 | `analytics` | Statistiche (delle build, di *Played with*) | `page.stats`, `partners.stats` |
@@ -67,6 +67,7 @@ direttamente, o che è nell'atlante senza uso.
 | `back_hand` | Rango della banca: mano tesa (BANK-28) | — |
 | `backup` | Copia di sicurezza (Backup) | — |
 | `ballot` | Sondaggi | `notice.polls`, `page.polls` |
+| `block` | La lista nera privata di Personal (M19.10): la pagina, la voce del menu e della scheda, il segno su una richiesta | `action.BL_ADD`, `card.blacklist`, `page.blacklist` |
 | `bug_report` | Segnala un problema (Feedback) | — |
 | `build` | Destinazione Build e kit delle build | `nav.build`, `notice.buildkit`, `page.build` |
 | `calendar_add_on` | Crea un evento | `action.EVENTS_CREATE` |
@@ -93,7 +94,7 @@ direttamente, o che è nell'atlante senza uso.
 | `download` | Aggiornamento disponibile | `notice.update` |
 | `dragon` | Raid, ovunque (disegno nostro) | `buildctx.raid`, `groupkind.raid`, `legacy.boss`, `nav.raid`, `page.raid` |
 | `eco` | Rango della banca: germoglio (BANK-28) | — |
-| `edit` | Modifica | `action.BUILDS_EDIT`, `action.GOAL_EDIT`, `action.HANDBOOK_EDIT`, `action.LEGACY_EDIT`, `action.LOOT_CHANGE`, `action.MEN_EDIT`, `action.NEWS_EDIT`, `action.RALLY_CHANGE`, `action.SANTA_EDIT`, `action.TRI_NOTE_WRITE` |
+| `edit` | Modifica | `action.BL_EDIT`, `action.BUILDS_EDIT`, `action.GOAL_EDIT`, `action.HANDBOOK_EDIT`, `action.LEGACY_EDIT`, `action.LOOT_CHANGE`, `action.MEN_EDIT`, `action.NEWS_EDIT`, `action.RALLY_CHANGE`, `action.SANTA_EDIT`, `action.TRI_NOTE_WRITE` |
 | `emoji_events` | Season, competitivo | `groupstyle.c`, `page.season` |
 | `error` | Errore, urgenza alta | `tone.err`, `urgency.3` |
 | `event_available` | Iscriviti, ci sarò | `action.EVENTS_SIGN_UP`, `action.RALLY_COMING` |
@@ -149,7 +150,7 @@ direttamente, o che è nell'atlante senza uso.
 | `person_add` | Aggiungi un amico o un contatto | — |
 | `person_cancel` | Rifiuta una richiesta di gruppo | — |
 | `person_check` | Invita, accetta, adatto a me | `group.fits` |
-| `person_off` | Togli o nascondi una persona (mentori, schieramento, personaggi), inattivi | `action.LINEUP_REMOVE`, `action.MEN_REMOVE`, `action.MYCH_HIDE`, `page.officers:inactive` |
+| `person_off` | Togli o nascondi una persona (mentori, schieramento, personaggi), inattivi | `action.BL_REMOVE`, `action.LINEUP_REMOVE`, `action.MEN_REMOVE`, `action.MYCH_HIDE`, `page.officers:inactive` |
 | `person_search` | Cerca una persona: suggerisci, scopri la gilda di un giocatore (Discover) | `action.DISC_ASK_TARGET`, `page.discover`, `repmode.new` |
 | `push_pin` | Fissa in cima | — |
 | `quiz` | Quiz | `community.quiz`, `notice.quiz`, `page.quiz` |
@@ -158,7 +159,7 @@ direttamente, o che è nell'atlante senza uso.
 | `refresh` | Aggiorna, ripristina, giornaliera | `action.COLUMNS_RESET`, `action.DISC_F_RESET`, `action.GRP_UPDATE`, `action.SET_TOAST_RESET`, `action.TIERS_RESET`, `quests.daily` |
 | `remove` | Meno (nell'atlante, oggi senza uso nelle tabelle) | — |
 | `remove_shopping_cart` | Togli dalla lista della spesa | `action.SHOP_REMOVE` |
-| `save` | Salva | `action.ABS_SAVE`, `action.BINGO_SAVE_CARD`, `action.BUILDS_SAVE`, `action.HANDBOOK_SAVE`, `action.LEGACY_SAVE`, `action.MEN_SAVE`, `action.QUIZ_SAVE`, `action.SANTA_SAVE`, `action.SEASON_SAVE_NOTE`, `action.SET_SAVE` |
+| `save` | Salva | `action.ABS_SAVE`, `action.BINGO_SAVE_CARD`, `action.BL_SAVE`, `action.BUILDS_SAVE`, `action.HANDBOOK_SAVE`, `action.LEGACY_SAVE`, `action.MEN_SAVE`, `action.QUIZ_SAVE`, `action.SANTA_SAVE`, `action.SEASON_SAVE_NOTE`, `action.SET_SAVE` |
 | `savings` | Rango della banca: salvadanaio (BANK-28) | — |
 | `schedule` | Orari, tempi, disponibilità | `page.availability`, `page.timers` |
 | `school` | Mentori, guide, imparare | `action.MEN_OFFER`, `card.mentors`, `groupstyle.l`, `notice.mentors`, `page.guides`, `page.mentors` |

@@ -725,10 +725,23 @@ local function newCard(list, self)
 	end)
 	explains(c.accept, function() return { L["GRPC_ACCEPT_TIP"] } end)
 	explains(c.decline, function() return { L["GRPC_DECLINE_TIP"] } end)
+	-- the mark of the player's private blacklist (M19.10): the page's icon after the name, the reason in the tooltip
+	c.mark = c:CreateTexture(nil, "ARTWORK")
+	c.mark:SetSize(14, 14)
+	c.mark:SetTexture(ns.Assets.textures.icons.path)
+	c.mark:SetTexCoord(ns.Assets.IconCoords("block"))
+	Theme.Tint(c.mark, "warn")
+	c.mark:Hide()
 	Widgets.Tooltip.Attach(c, function()
 		local r = c.data
 		if not r then return nil end
-		return { r.short, r.who, r.message }
+		local lines = { r.short, r.who }
+		if r.message then lines[#lines + 1] = r.message end
+		if r.black then
+			lines[#lines + 1] = { text = L[r.black.maybe and "BL_CARD_MAYBE" or "BL_CARD_LISTED"], token = "warn" }
+			lines[#lines + 1] = { text = r.black.why, token = "text-2" }
+		end
+		return lines
 	end, "LEFT")
 	return c
 end
@@ -777,7 +790,12 @@ local function drawCard(c, self, r, width, m)
 	c.data = r
 	c.name:SetText(r.short)
 	Widgets.PaintName(c.name, r.classFile)   -- the name is always written, the colour only adds to it
-	at(c.name, c, 10, 8, inner - 70)
+	at(c.name, c, 10, 8, inner - 70 - (r.black and 20 or 0))
+	c.mark:SetShown(r.black ~= nil)
+	if r.black then
+		c.mark:ClearAllPoints()
+		c.mark:SetPoint("LEFT", c.name, "LEFT", math.min(c.name:GetStringWidth() or 0, inner - 90) + 6, 0)
+	end
 	c.age:SetText(r.age)
 	at(c.age, c, width - 74, 9, 64)
 	c.role:SetText(ns.Assets.RoleLabel(r.role, model().RoleText(r.role), 14) .. " - " .. r.who)

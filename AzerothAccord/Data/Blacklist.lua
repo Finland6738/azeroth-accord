@@ -1,0 +1,419 @@
+-- Blacklist: the player's private blacklist (M19.10; SPEC-23 §2.7; SPEC-10 Q170, Q171, Q184–Q186, Q192, Q195–Q197).
+-- Lua 5.1. Accord's own code: no other addon is read or copied (SPEC-19 COM-09).
+--
+-- One list for the whole WoW account (Q171), in the Personal file only (ADR 0036):
+--   AzerothAccordPersonalDB.blacklist = { n = last number, list = { [number] = {
+--     name,   "Name" or "Name Surname" (Forever), 2-48 bytes
+--     realm,  Compat.Player.RealmKey ("Forever" on Forever)
+--     guid,   when known: from the menu, the member card, the group, or learned from the first sure match (Q184)
+--     why,    the reason, REQUIRED: 1-120 bytes once trimmed (an entry without one is refused)
+--     at, upd the server time it was added and last changed
+--     by,     the GUID of this account's character that added it
+--     seen    { [kind] = server time of the last notice of that kind } (the rhythm of Q185) } } }
+-- At most MAX entries (Q192). Never sent, never in a record, a summary, the personal backup, an export, What I share or
+-- /accord debug (only the count). Accord never touches the game's ignore list, never hides a whisper, never declines an
+-- invitation or a request: it observes and tells, the player decides (ADR 0036 point 2).
+--
+-- Who is who (Q184, Q196): by GUID when the entry and the event both have one, and then only by GUID; else by name and
+-- realm without capitals ("Name-Surname" of a Forever link is "Name Surname"); a name the event gives without the
+-- surname (or an entry written without one) matches the first name only, as "maybe". The first SURE match by name with a
+-- GUID writes that GUID into the entry; a "maybe" never does. Battle.net whispers are not looked at.
+-- Notices (Q170, Q185, Q195): kind `blacklist` of the module "personal" (Data/Notify.lua, level alert, switchable in
+-- Settings → Notices), at most one per entry and kind every EVERY seconds; the roster at most once a day per entry and
+-- not in the first ROSTER_WAIT seconds after the login. The notices of this kind live only in the session (Q195): they
+-- are never written into AzerothAccordDB. Without a guild (no notice history) a chat line of Accord only (Q186).
+--
+--   Blacklist.Enabled()                  the switch `personal`
+--   Blacklist.Parse(text)                -> name, realm (or nil): the spelling kept for a typed or given name
+--   Blacklist.CleanWhy(text)             -> the reason trimmed, without control characters
+--   Blacklist:Add({ name, guid?, why })  -> entry | nil, reason ("off", "demo", "readonly", "name", "why", "long",
+--                                           "full", "exists", "self")
+--   Blacklist:Edit(id, why), :Remove(id) -> true | nil, reason
+--   Blacklist:List()                     -> { entry with `id` }, the newest first (the demo: two invented entries)
+--   Blacklist:Get(id), :Count()
+--   Blacklist:Match({ guid, name })      -> entry, maybe (nil when nobody of the list)
+--   Blacklist:Seen(kind, { guid, name }) -> entry, posted: the notice of `kind` (group | whisper | request | roster)
+--   Blacklist.Command(input)             /accord blacklist [name]: opens the page with the form (the name filled in)
+-- Bus: BLACKLIST_CHANGED() the list changed.
+local ADDON_NAME, ns = ...
+ns = ns or {}
+local B = {}
+ns.Blacklist, ns.modules = B, ns.modules or {}
+ns.modules.Blacklist = B
+
+local type, pairs, ipairs, tostring, next = type, pairs, ipairs, tostring, next
+local lower, gsub, sort = string.lower, string.gsub, table.sort
+
+B.MODULE, B.KIND = "personal", "blacklist"
+B.NAME_MIN, B.NAME_MAX = 2, 48       -- bytes (Q192)
+B.WHY_MAX = 120                      -- bytes (Q192)
+B.MAX = 500                          -- entries (Q192)
+B.EVERY = 30 * 60                    -- seconds between two notices of one entry and kind (Q185)
+B.ROSTER_EVERY = 86400               -- the roster: once a day per entry (Q185)
+B.ROSTER_WAIT = 60                   -- seconds after the login before the roster gives a notice (Q185, NTF-05)
+B.SESSION = 86400                    -- the notices of this kind stay in the history only for the session (Q195)
+B.KINDS = { "group", "whisper", "request", "roster" }
+B.EVENTS = { "CHAT_MSG_WHISPER", "GROUP_ROSTER_UPDATE" }
+
+local state
+local function resetState()
+	state = { loginAt = nil, group = {}, notices = 0, matches = 0, learned = 0, refused = 0, chat = 0 }
+	B.state = state
+end
+resetState()
+
+local function compat() return ns.Compat end
+local function emit(event, ...) if ns.Bus then ns.Bus:Emit(event, ...) end end
+local function demo() return ns.Demo ~= nil and ns.Demo:IsActive() end
+local function now() return compat().ServerTime() end
+local function clock() return compat().Now() end
+local function L(key) return ns.L and ns.L[key] or key end
+local function escape(text) return (tostring(text or ""):gsub("|", "||")) end
+local function trim(s) return (gsub(gsub(s, "^%s+", ""), "%s+$", "")) end
+
+function B.Enabled() return ns.Characters ~= nil and ns.Characters.Enabled() end
+
+---------------------------------------------------------------------------------------------------------------------
+-- The file
+---------------------------------------------------------------------------------------------------------------------
+local function root(write)
+	if not B.Enabled() or demo() then return nil end
+	local Config = ns.Config
+	local personal = Config and Config.db and Config.db.personal
+	if type(personal) ~= "table" then return nil end
+	if write and Config.IsReadOnly and Config:IsReadOnly("personal") then return nil end
+	local r = personal.blacklist
+	if type(r) ~= "table" or type(r.list) ~= "table" then
+		if not write then return nil end
+		r = { n = 0, list = {} }
+		personal.blacklist = r
+	end
+	if type(r.n) ~= "number" then r.n = 0 end
+	return r
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- Names
+---------------------------------------------------------------------------------------------------------------------
+-- The spelling kept for a name: "Name" or "Name Surname" (a Forever link's "Name-Surname" becomes "Name Surname"); on a
+-- client with realms "Name-Realm" splits into the name and the realm. nil for a name the addon would not keep.
+function B.Parse(text)
+	if type(text) ~= "string" then return nil end
+	text = trim(text)
+	if text == "" or not compat().PlainName(text) then return nil end
+	local C = compat()
+	local realm = C.Player.Realm()
+	local name
+	if realm then
+		local short, r = C.SplitName(text)
+		name, realm = short, r or realm
+	else
+		name, realm = (gsub(text, "%-", " ")), C.Player.RealmKey()
+	end
+	name = trim(gsub(name, "%s+", " "))
+	if #name < B.NAME_MIN or #name > B.NAME_MAX or not C.PlainName(name) then return nil end
+	return name, realm
+end
+
+-- The key of a name for comparing: lower case, the realm when the client has realms.
+local function keyOf(name, realm)
+	if not name then return nil end
+	return lower(name) .. "|" .. lower(realm or compat().Player.RealmKey())
+end
+
+local function firstName(name) return name and (name:match("^(%S+)") or name) end
+
+function B.CleanWhy(text)
+	if type(text) ~= "string" then return "" end
+	return trim((gsub(gsub(text, "%c", " "), "%s%s+", " ")))
+end
+
+local function isOwn(guid, name)
+	local C = compat()
+	if guid then
+		if guid == C.Player.GUID() then return true end
+		if ns.Partners and ns.Partners.Own()[guid] then return true end
+	end
+	if name then
+		local n = B.Parse(name)
+		local me = C.Player.FullName()
+		if n and me and lower(n) == lower(me) then return true end
+	end
+	return false
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- The list
+---------------------------------------------------------------------------------------------------------------------
+local DEMO = {
+	{ id = 1, name = "Grimtusk Bloodaxe", realm = "Forever", why = "Ninja-looted the chest in Scholomance and left.", at = 0 },
+	{ id = 2, name = "Lirael", realm = "Forever", why = "Asked for gold to 'hold' and never gave it back.", at = 0 },
+}
+
+function B:Count()
+	local r = root(false)
+	local n = 0
+	for _ in pairs(r and r.list or {}) do n = n + 1 end
+	return n
+end
+
+function B:Get(id)
+	if demo() then
+		for _, e in ipairs(DEMO) do if e.id == id then return e end end
+		return nil
+	end
+	local r = root(false)
+	local e = r and r.list[id]
+	if type(e) ~= "table" then return nil end
+	e.id = id
+	return e
+end
+
+-- Every entry with its `id`, the newest first.
+function B:List()
+	if demo() then
+		local t, out = now(), {}
+		for i, e in ipairs(DEMO) do
+			out[i] = { id = e.id, name = e.name, realm = e.realm, why = e.why, at = t - i * 3 * 86400, upd = t - i * 3 * 86400,
+				demo = true, seen = i == 1 and { whisper = t - 3600 } or {} }
+		end
+		return out
+	end
+	local out = {}
+	local r = root(false)
+	for id, e in pairs(r and r.list or {}) do
+		if type(e) == "table" then
+			e.id = id
+			out[#out + 1] = e
+		end
+	end
+	sort(out, function(a, b)
+		if (a.at or 0) ~= (b.at or 0) then return (a.at or 0) > (b.at or 0) end
+		return a.id > b.id
+	end)
+	return out
+end
+
+-- The entry of a person, and whether it is only a "maybe" (Q184, Q196): nil when nobody of the list.
+function B:Match(who)
+	if type(who) ~= "table" or demo() then return nil end
+	local r = root(false)
+	if not r then return nil end
+	local guid = type(who.guid) == "string" and who.guid ~= "" and who.guid or nil
+	local name, realm = B.Parse(who.name)
+	local key = keyOf(name, realm)
+	local first = name and not name:find(" ", 1, true) and lower(name) or nil
+	local maybe
+	for id, e in pairs(r.list) do
+		if type(e) == "table" and type(e.name) == "string" then
+			e.id = id
+			if e.guid and guid then
+				if e.guid == guid then return e, false end
+			elseif key and keyOf(e.name, e.realm) == key then
+				return e, false
+			elseif name and lower(e.realm or "") == lower(realm or "") and not e.guid then
+				-- one side has the first name only: "Bob" and "Bob Smith"
+				local efirst = firstName(e.name)
+				local eOnly = not e.name:find(" ", 1, true)
+				if (first and lower(efirst) == first) or (eOnly and lower(firstName(name)) == lower(e.name)) then
+					maybe = maybe or e
+				end
+			end
+		end
+	end
+	if maybe then return maybe, true end
+	return nil
+end
+
+function B:Add(spec)
+	if not B.Enabled() then return nil, "off" end
+	if demo() then return nil, "demo" end
+	spec = type(spec) == "table" and spec or {}
+	local name, realm = B.Parse(spec.name)
+	if not name then state.refused = state.refused + 1 return nil, "name" end
+	local why = B.CleanWhy(spec.why)
+	if why == "" then state.refused = state.refused + 1 return nil, "why" end
+	if #why > B.WHY_MAX then state.refused = state.refused + 1 return nil, "long" end
+	local guid = type(spec.guid) == "string" and spec.guid ~= "" and spec.guid or nil
+	if isOwn(guid, spec.name) then return nil, "self" end
+	local r = root(true)
+	if not r then return nil, "readonly" end
+	local old, maybe = self:Match({ guid = guid, name = spec.name })
+	if old and not maybe then return nil, "exists", old end
+	if self:Count() >= B.MAX then state.refused = state.refused + 1 return nil, "full" end
+	r.n = r.n + 1
+	local t = now()
+	local e = { name = name, realm = realm, guid = guid, why = why, at = t, upd = t, by = compat().Player.GUID(), seen = {} }
+	r.list[r.n] = e
+	e.id = r.n
+	emit("BLACKLIST_CHANGED")
+	return e
+end
+
+function B:Edit(id, why)
+	if demo() then return nil, "demo" end
+	local r = root(true)
+	local e = r and r.list[id]
+	if type(e) ~= "table" then return nil, "missing" end
+	why = B.CleanWhy(why)
+	if why == "" then return nil, "why" end
+	if #why > B.WHY_MAX then return nil, "long" end
+	e.why, e.upd = why, now()
+	emit("BLACKLIST_CHANGED")
+	return true
+end
+
+function B:Remove(id)
+	if demo() then return nil, "demo" end
+	local r = root(true)
+	if not (r and type(r.list[id]) == "table") then return nil, "missing" end
+	r.list[id] = nil
+	-- its notices still in the history of the session go with it
+	if ns.Notify and ns.Notify.Forget then ns.Notify:Forget(B.MODULE, "bl:" .. id .. ":") end
+	emit("BLACKLIST_CHANGED")
+	return true
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- Notices
+---------------------------------------------------------------------------------------------------------------------
+local TEXT = { group = "BL_NOTICE_GROUP", whisper = "BL_NOTICE_WHISPER", request = "BL_NOTICE_REQUEST", roster = "BL_NOTICE_ROSTER" }
+
+-- What a person of the list did, for `kind`: the notice, at the rhythm of Q185. Returns the entry and whether a notice
+-- went out (posted in the history, or a chat line without a guild).
+function B:Seen(kind, who)
+	if not (B.Enabled() and TEXT[kind]) or demo() then return nil end
+	local e, maybe = self:Match(who)
+	if not e then return nil end
+	state.matches = state.matches + 1
+	-- the first sure match with a GUID writes it into the entry (Q184)
+	if not maybe and not e.guid and type(who.guid) == "string" and who.guid ~= "" and root(true) then
+		e.guid = who.guid
+		state.learned = state.learned + 1
+	end
+	local t = now()
+	if kind == "roster" and state.loginAt and clock() - state.loginAt < B.ROSTER_WAIT then return e, false end
+	local every = kind == "roster" and B.ROSTER_EVERY or B.EVERY
+	if type(e.seen) ~= "table" then e.seen = {} end
+	local last = e.seen[kind]
+	if type(last) == "number" and t - last < every then return e, false end
+	if not root(true) then return e, false end
+	local N = ns.Notify
+	if N and not N:Wanted(B.MODULE, B.KIND) then return e, false end   -- switched off in the Settings
+	e.seen[kind] = t
+	local shown = escape(e.name) .. (maybe and (" " .. L("BL_MAYBE")) or "")
+	local why = escape(e.why)
+	local inGuild = ns.GuildKey ~= nil and ns.GuildKey:Current() ~= nil
+	if N and N.Enabled() and inGuild then
+		local posted = N:Post(B.MODULE, B.KIND, { key = ("bl:%d:%s"):format(e.id, kind), text = TEXT[kind],
+			args = { shown, why }, view = "blacklist", page = tostring(e.id) })
+		if posted then
+			state.notices = state.notices + 1
+			return e, true
+		end
+		return e, false
+	end
+	-- without a guild there is no notice history: a chat line of Accord only (Q186)
+	if ns.addon and ns.addon.Print then
+		ns.addon:Print(L(TEXT[kind]):format(shown, why))
+		state.chat = state.chat + 1
+		state.notices = state.notices + 1
+		return e, true
+	end
+	return e, false
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- Events
+---------------------------------------------------------------------------------------------------------------------
+-- CHAT_MSG_WHISPER(text, playerName, languageName, channelName, playerName2, specialFlags, zoneChannelID, channelIndex,
+-- channelBaseName, languageID, lineID, guid, ...) [verify on Forever what playerName carries].
+function B:OnWhisper(_, sender, ...)
+	if type(sender) ~= "string" or sender == "" then return nil end
+	local guid = select(10, ...)
+	return self:Seen("whisper", { name = sender, guid = type(guid) == "string" and guid or nil })
+end
+
+-- GROUP_ROSTER_UPDATE: who is in the group now and was not in the round before.
+function B:OnGroup()
+	if not B.Enabled() or demo() then return 0 end
+	local G = compat().Group
+	local now_, count = {}, 0
+	for _, m in ipairs(G.Members()) do
+		local id = m.guid or m.name
+		if type(id) == "string" then
+			now_[id] = true
+			if not state.group[id] then
+				local _, posted = self:Seen("group", { guid = m.guid, name = m.name })
+				if posted then count = count + 1 end
+			end
+		end
+	end
+	state.group = now_
+	return count
+end
+
+-- The guild roster was read again (Data/Roster.lua, ROSTER_UPDATED).
+function B:OnRoster()
+	if not B.Enabled() or demo() or not ns.Roster then return 0 end
+	if self:Count() == 0 then return 0 end
+	local count = 0
+	for _, m in ipairs(ns.Roster:Members()) do
+		if not m.isSelf then
+			local _, posted = self:Seen("roster", { guid = m.guid, name = m.name })
+			if posted then count = count + 1 end
+		end
+	end
+	return count
+end
+
+-- A request to one of the player's groups in the group finder (Data/Groups.lua, GROUP_REQUEST_HEARD).
+function B:OnRequest(name, guid)
+	return self:Seen("request", { name = name, guid = guid })
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- /accord blacklist [name]
+---------------------------------------------------------------------------------------------------------------------
+function B.Command(input)
+	local rest = type(input) == "string" and input:match("^%s*%S+%s+(.-)%s*$") or nil
+	local V = ns.BlacklistView
+	if not (B.Enabled() and V) then return false end
+	return V:OpenForm({ name = rest ~= "" and rest or nil })
+end
+
+-- Counts only (SPEC-09 §6, SPEC-23 §7): never a name, a GUID or a reason.
+function B:DebugLines()
+	return { ("Blacklist: %d entr(ies); %d match(es), %d notice(s) (%d as a chat line), %d GUID(s) learned, %d refused"):format(
+		self:Count(), state.matches, state.notices, state.chat, state.learned, state.refused) }
+end
+
+function B:Reset() resetState() end
+
+if ns.Notify then
+	ns.Notify:AddKind(B.MODULE, { id = B.KIND, level = "alert", off = "SET_NOTICE_PERS_BLACKLIST", group = "BL_NOTICE_MANY",
+		session = B.SESSION,
+		open = function(entry)
+			local V = ns.BlacklistView
+			if V then return V:Open(tonumber(entry.page)) end
+			return ns.Shell and ns.Shell:OpenView("blacklist")
+		end })
+end
+
+if ns.addon then
+	ns.addon.Blacklist = B
+	LibStub("AceEvent-3.0"):Embed(B)
+	if ns.Bus then
+		ns.Bus:On("ROSTER_UPDATED", function() B:OnRoster() end)
+		ns.Bus:On("GROUP_REQUEST_HEARD", function(_, name, guid) B:OnRequest(name, guid) end)   -- (listing id, name, GUID)
+	end
+	if ns.OnEnable then
+		ns.OnEnable(function()
+			state.loginAt = clock()
+			if not B.Enabled() then return end
+			B:RegisterEvent("CHAT_MSG_WHISPER", function(_, ...) B:OnWhisper(...) end)
+			B:RegisterEvent("GROUP_ROSTER_UPDATE", function() B:OnGroup() end)
+			if ns.addon.AddDebugSection then ns.addon:AddDebugSection("Blacklist", function() return B:DebugLines() end) end
+		end)
+	end
+end
