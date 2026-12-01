@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (M19.4: Cooldowns, mail and lockouts, switched off)
+
+- **Timers**, the third page of the **Personal** destination ([SPEC-23 §2.4](docs/specs/SPEC-23-personal.md)), behind the switch `personal`, off until M19.7: the time to the daily and weekly resets, then one row for every profession cooldown, saved instance and mail about to return or be deleted of every character of this WoW account, with the time left. The tooltip of a lockout lists its bosses, killed or not, and when it resets. Every column sorts.
+- **A notice when a profession cooldown is ready** ([SPEC-10 Q132](docs/specs/SPEC-10-risks-open-questions.md)): one per cooldown that ends, in the notification centre (module *Personal*, with its own switch), never twice.
+- Everything is read in the background while each character plays (the saved instances at login and after a boss kill, the cooldowns from the profession window and then from the spell itself), never needing Accord's window. It stays on this computer; nothing is sent.
+
 ### Added (M19.3: Search and item tooltips, switched off)
 
 - **Search**, the second page of the **Personal** destination ([SPEC-23 §2.2](docs/specs/SPEC-23-personal.md)), behind the switch `personal`, off until M19.7. The search box finds an item by a part of its name, its id or its link in the bags, banks and mail of every character of this WoW account, on both factions, and in the guild bank snapshot: one row per item with the total, where each character holds it and what the guild bank shows. Every column sorts.

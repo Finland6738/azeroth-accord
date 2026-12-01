@@ -123,7 +123,7 @@ end
 
 local PART_LABEL = { money = "MYCH_PART_MONEY", slots = "MYCH_PART_SLOTS", bags = "MYCH_PART_BAGS",
 	bank = "MYCH_PART_BANK", mail = "MYCH_PART_MAIL", profs = "MYCH_PART_PROFS", recipes = "MYCH_PART_RECIPES",
-	rest = "MYCH_PART_REST" }
+	rest = "MYCH_PART_REST", cooldowns = "MYCH_PART_COOLDOWNS", saved = "MYCH_PART_SAVED" }
 
 function View.TipLines(row)
 	local t = now()

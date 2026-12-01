@@ -41,6 +41,7 @@ Data\Roster.lua
 Data\Accounts.lua
 Data\Characters.lua
 Data\MyCharacters.lua
+Data\Timers.lua
 Data\Updates.lua
 Data\Contacts.lua
 Data\CoPlay.lua
@@ -217,6 +218,7 @@ UI\BuildsOverview.lua
 UI\LootPage.lua
 UI\MyCharacters.lua
 UI\ItemSearch.lua
+UI\Timers.lua
 UI\SettingsModel.lua
 UI\Settings.lua
 UI\MainPrompt.lua

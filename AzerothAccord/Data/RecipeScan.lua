@@ -239,6 +239,8 @@ function Scan:Run()
 	if ns.SkillThresholds then ns.SkillThresholds:Observe(read) end
 	-- the count of learned recipes, for My characters (M19.2, SPEC-23 §4): kept on this computer only
 	if ns.MyCharacters then ns.MyCharacters:RecipesRead(read) end
+	-- the cooldowns of its recipes, for Timers (M19.4, SPEC-23 §4): kept on this computer only
+	if ns.Timers then ns.Timers:CooldownsRead(read) end
 	local ok, why = self:Publish(read)
 	-- the materials of this profession's recipes, read while its window is open (SPEC-17 §5.2)
 	if ns.Reagents then ns.Reagents:Queue(read.all or read.ids) end

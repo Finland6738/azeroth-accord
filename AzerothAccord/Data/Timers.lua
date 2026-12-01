@@ -1,0 +1,425 @@
+-- Timers: the profession cooldowns, the saved instances and the mail about to go of every character of this account,
+-- and the time to the resets (M19.4; SPEC-23 §2, §4). Lua 5.1.
+-- Accord's own code: Altoholic, DataStore and SavedInstances were inspiration only, nothing of them is copied or read.
+--
+-- Two parts of Data/Characters.lua, each kept per GUID in AzerothAccordPersonalDB with its own `at` (SPEC-23 PER-03),
+-- read from the game's events while the character plays, never needing Accord's window (PER-02):
+--   cooldowns { list = { { s = spell, n = name, e = server time it ends, w = true once its notice went } } }
+--             the recipes with a cooldown: C_TradeSkillUI.GetRecipeCooldown for every learned recipe of a profession
+--             window the game shows (Data/RecipeScan.lua calls :CooldownsRead), then C_Spell.GetSpellCooldown of the
+--             ones already known at login, on SPELL_UPDATE_COOLDOWN (after DELAY.cooldowns) and at logout. A recipe
+--             stays in the list once seen with a cooldown: ended, it shows "Ready".
+--   saved     { list = { { n = instance, d = difficulty, r = server time of its reset, raid, x = extended, k = killed,
+--             t = bosses, b = { { n = boss, k = true }, ... } } } }
+--             RequestRaidInfo at login and DELAY.saved after BOSS_KILL; the answer UPDATE_INSTANCE_INFO is read with
+--             GetNumSavedInstances, GetSavedInstanceInfo, GetSavedInstanceEncounterInfo; again at logout.
+-- The mail about to go comes from the inventory's own mail part (Data/Inventory.lua, `x` of every attachment), and the
+-- resets (GetQuestResetTime, C_DateAndTime.GetSecondsUntilWeeklyReset) are read when shown, never saved.
+-- No read in combat: it waits for PLAYER_REGEN_ENABLED. Nothing here is ever sent, put in a record, the backup or an
+-- export (PER-01); the demo reads and writes nothing (its page shows invented rows, PER-08).
+--
+--   Timers:ReadSaved(), :ReadCooldowns()   the logged-in character (true when written)
+--   Timers:CooldownsRead(read)             a profession window was read (RecipeScan): the cooldowns of its recipes
+--   Timers:Rows(now)       -> { { kind = "cooldown" | "lockout" | "mail", guid, char, classFile, isSelf, name, detail,
+--                              ends, ready, bosses = { { name, killed } }, killed, total, count, at }, ... }
+--   Timers.Resets()        -> seconds to the daily reset, to the weekly reset (each nil when the game does not say)
+--   Timers:Notices(now)    -> how many cooldown notices it posted: one per cooldown that ended (Notify, module
+--                              "personal", kind "cooldown"), never twice for the same end
+-- Switch: Core/Features.lua "personal" (off: nothing is read, written, shown or told).
+local ADDON_NAME, ns = ...
+ns = ns or {}
+local Timers = {}
+ns.Timers, ns.modules = Timers, ns.modules or {}
+ns.modules.Timers = Timers
+
+local type, pairs, ipairs, floor, min, max, sort = type, pairs, ipairs, math.floor, math.min, math.max, table.sort
+
+Timers.PARTS = { "cooldowns", "saved" }
+Timers.EVENTS = { "PLAYER_ENTERING_WORLD", "UPDATE_INSTANCE_INFO", "BOSS_KILL", "SPELL_UPDATE_COOLDOWN",
+	"PLAYER_REGEN_ENABLED", "PLAYER_LOGOUT" }
+Timers.LOGIN_DELAY = 2      -- seconds after the registry's own login read (Characters.LOGIN_DELAY)
+Timers.DELAY = { cooldowns = 1, saved = 2 }   -- seconds a burst of events is gathered
+Timers.CD_MIN = 60          -- seconds: a shorter cooldown is no profession cooldown worth keeping
+Timers.SAME_END = 120       -- seconds: two reads of one cooldown whose ends differ less are the same cooldown
+Timers.COOLDOWNS_MAX = 20
+Timers.SAVED_MAX = 40
+Timers.BOSSES_MAX = 30
+Timers.NAME_MAX = 60
+Timers.MAIL_SOON = 7 * 86400   -- mail shows from this long before it returns or is deleted (Q131)
+Timers.MODULE = "personal"
+
+local state
+local function resetState()
+	state = { epoch = ((state and state.epoch) or 0) + 1, pending = {}, timers = {}, asked = false,
+		reads = { cooldowns = 0, saved = 0 }, notices = 0 }
+	Timers.state = state
+end
+resetState()
+
+local function compat() return ns.Compat end
+local function Chars() return ns.Characters end
+local function now() return compat() and compat().ServerTime() or time() end
+local function num(v) return type(v) == "number" and v == v and v or nil end
+local function cut(s) return type(s) == "string" and s ~= "" and s:sub(1, Timers.NAME_MAX) or nil end
+
+function Timers.Enabled() return Chars() ~= nil and Chars().Enabled() end
+
+local function demo() return ns.Demo ~= nil and ns.Demo:IsActive() end
+
+-- The logged-in character's GUID once its registry entry exists (the registry writes it first when it does not).
+local function mine()
+	local C, R = compat(), Chars()
+	if not (C and R and Timers.Enabled()) or demo() then return nil end
+	local guid = C.Player.GUID()
+	if not guid then return nil end
+	if not R:Get(guid) and not R:RecordSelf() then return nil end
+	return guid
+end
+
+local function ready(part)
+	if not Timers.Enabled() or demo() then return false end
+	if compat().InCombat() then
+		state.pending[part] = true
+		return false
+	end
+	return true
+end
+
+local function write(part, data)
+	local guid = mine()
+	if not guid then return false end
+	if not Chars():SetPart(guid, part, data) then return false end
+	state.reads[part] = state.reads[part] + 1
+	return true
+end
+
+local function writable()
+	local Config = ns.Config
+	return not (Config and Config.IsReadOnly and Config:IsReadOnly("personal"))
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- Cooldowns
+---------------------------------------------------------------------------------------------------------------------
+local function cooldownList(guid)
+	local p = guid and Chars():Part(guid, "cooldowns")
+	return p and type(p.list) == "table" and p.list or nil
+end
+
+-- A copy of the stored list, by spell.
+local function copyList(guid)
+	local out, by = {}, {}
+	for _, c in ipairs(cooldownList(guid) or {}) do
+		if type(c) == "table" and num(c.s) and num(c.e) then
+			local e = { s = c.s, n = c.n, e = c.e, w = c.w }
+			out[#out + 1] = e
+			by[c.s] = e
+		end
+	end
+	return out, by
+end
+
+-- One recipe read: `left` seconds of cooldown (0 = ready). A running cooldown with a new end loses its notice mark;
+-- a recipe never seen with a cooldown is added only while one runs.
+local function merge(list, by, spell, name, left, t)
+	local old = by[spell]
+	if left >= Timers.CD_MIN then
+		local ends = floor(t + left)
+		if old then
+			if math.abs(old.e - ends) > Timers.SAME_END then old.w = nil end
+			old.e, old.n = ends, name or old.n
+		elseif #list < Timers.COOLDOWNS_MAX then
+			local e = { s = spell, n = name, e = ends }
+			list[#list + 1] = e
+			by[spell] = e
+		end
+	elseif old and old.e > t then
+		old.e = t   -- ended earlier than read: ready now
+	end
+end
+
+local function spellName(id)
+	local info = compat().TradeSkill.RecipeInfo(id)
+	local name = info and cut(info.name)
+	if name then return name end
+	local s = compat().Spell.Info(id)
+	return s and cut(s.name) or nil
+end
+
+-- A profession window was read (Data/RecipeScan.lua): the cooldown of each learned recipe.
+function Timers:CooldownsRead(read)
+	if type(read) ~= "table" or type(read.ids) ~= "table" then return false end
+	if not ready("cooldowns") then return false end
+	local guid = mine()
+	if not guid then return false end
+	local C, t = compat(), now()
+	local list, by = copyList(guid)
+	local seen = 0
+	for _, id in ipairs(read.ids) do
+		if num(id) then
+			local left = C.TradeSkill.RecipeCooldown(id)
+			if left then
+				seen = seen + 1
+				if left >= Timers.CD_MIN or by[id] then merge(list, by, id, left >= Timers.CD_MIN and spellName(id) or nil, left, t) end
+			end
+		end
+	end
+	if seen == 0 and #list == 0 and cooldownList(guid) == nil then return false end   -- the call is missing: nothing known
+	return write("cooldowns", { list = list })
+end
+
+-- The recipes already known with a cooldown, read again from the spell's own cooldown (no window needed).
+function Timers:ReadCooldowns()
+	if not ready("cooldowns") then return false end
+	local guid = mine()
+	if not guid then return false end
+	local list, by = copyList(guid)
+	if #list == 0 then return false end
+	local C, t = compat(), now()
+	for _, c in ipairs(list) do
+		local left = C.Spell.CooldownLeft(c.s)
+		if left then merge(list, by, c.s, nil, left, t) end
+	end
+	return write("cooldowns", { list = list })
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- Saved instances
+---------------------------------------------------------------------------------------------------------------------
+-- Asks the server for the saved instances: the answer is UPDATE_INSTANCE_INFO.
+function Timers:AskSaved()
+	if not Timers.Enabled() or demo() then return false end
+	state.asked = compat().Instances.Request()
+	return state.asked
+end
+
+function Timers:ReadSaved()
+	if not ready("saved") then return false end
+	if not mine() then return false end
+	local I, t = compat().Instances, now()
+	local list = {}
+	for i = 1, min(I.Count(), Timers.SAVED_MAX * 2) do
+		local info = I.Info(i)
+		if info and (info.locked or info.extended) and info.reset and info.reset > 0 then
+			local bosses, killed = {}, 0
+			for j = 1, min(info.bosses or 0, Timers.BOSSES_MAX) do
+				local name, k = I.Boss(i, j)
+				if name then
+					bosses[#bosses + 1] = { n = cut(name), k = k or nil }
+					if k then killed = killed + 1 end
+				end
+			end
+			list[#list + 1] = { n = cut(info.name), d = cut(info.difficulty), r = floor(t + info.reset), raid = info.raid or nil,
+				x = info.extended or nil, k = #bosses > 0 and killed or info.killed, t = #bosses > 0 and #bosses or info.bosses,
+				b = bosses }
+			if #list == Timers.SAVED_MAX then break end
+		end
+	end
+	return write("saved", { list = list })
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- Events
+---------------------------------------------------------------------------------------------------------------------
+local function after(delay, fn)
+	local C = compat()
+	if not (C and C.After and C.After(delay, fn)) then fn() end
+end
+
+local READS = { cooldowns = "ReadCooldowns", saved = "ReadSaved" }
+
+local function soon(part, fn)
+	if state.timers[part] then return end
+	state.timers[part] = true
+	local epoch = state.epoch
+	after(Timers.DELAY[part] or 0, function()
+		if epoch ~= state.epoch then return end
+		state.timers[part] = nil
+		fn()
+	end)
+end
+
+function Timers:OnEvent(event)
+	if not Timers.Enabled() then return end
+	if event == "PLAYER_ENTERING_WORLD" then
+		local epoch = state.epoch
+		local delay = (Chars().LOGIN_DELAY or 3) + Timers.LOGIN_DELAY
+		after(delay, function()
+			if epoch ~= state.epoch then return end
+			Timers:ReadCooldowns()
+			Timers:AskSaved()
+			Timers:Notices()
+		end)
+	elseif event == "UPDATE_INSTANCE_INFO" then
+		self:ReadSaved()
+	elseif event == "BOSS_KILL" then
+		soon("saved", function() Timers:AskSaved() end)
+	elseif event == "SPELL_UPDATE_COOLDOWN" then
+		soon("cooldowns", function() Timers:ReadCooldowns() end)
+	elseif event == "PLAYER_REGEN_ENABLED" then
+		local pending = state.pending
+		state.pending = {}
+		for part in pairs(pending) do self[READS[part]](self) end
+	elseif event == "PLAYER_LOGOUT" then
+		self:ReadCooldowns()
+		self:ReadSaved()
+	end
+end
+
+function Timers:Reset() resetState() end
+
+---------------------------------------------------------------------------------------------------------------------
+-- The rows of the page
+---------------------------------------------------------------------------------------------------------------------
+function Timers.Resets()
+	local C = compat()
+	if not C then return nil, nil end
+	return C.Resets()
+end
+
+local function mailOf(row, t)
+	local inv = ns.Inventory and ns.Inventory.Root and ns.Inventory.Root(false)
+	local e = inv and row.realm and type(inv[row.realm]) == "table" and inv[row.realm][row.guid]
+	if type(e) ~= "table" or type(e.mail) ~= "table" then return nil end
+	local soonest, count = nil, 0
+	for _, m in ipairs(e.mail) do
+		local x = type(m) == "table" and num(m.x)
+		if x and x > t and x - t <= Timers.MAIL_SOON then
+			count = count + 1
+			if not soonest or x < soonest then soonest = x end
+		end
+	end
+	if not soonest then return nil end
+	return { kind = "mail", count = count, ends = soonest, at = e.mailAt }
+end
+
+local function charRows(row, R, t, out)
+	local function add(r)
+		r.guid, r.char, r.classFile, r.isSelf = row.guid, row.name, row.classFile, row.isSelf
+		r.ready = r.ends <= t
+		out[#out + 1] = r
+	end
+	local cds, cdAt = R:Part(row.guid, "cooldowns")
+	for _, c in ipairs(cds and type(cds.list) == "table" and cds.list or {}) do
+		if type(c) == "table" and num(c.e) then
+			add({ kind = "cooldown", name = c.n, spell = c.s, ends = c.e, at = cdAt })
+		end
+	end
+	local saved, savedAt = R:Part(row.guid, "saved")
+	for _, s in ipairs(saved and type(saved.list) == "table" and saved.list or {}) do
+		if type(s) == "table" and num(s.r) and s.r > t then   -- a lockout past its reset is gone
+			local bosses = {}
+			for _, b in ipairs(type(s.b) == "table" and s.b or {}) do
+				if type(b) == "table" then bosses[#bosses + 1] = { name = b.n, killed = b.k == true } end
+			end
+			add({ kind = "lockout", name = s.n, detail = s.d, ends = s.r, raid = s.raid == true, extended = s.x == true,
+				killed = num(s.k), total = num(s.t), bosses = bosses, at = savedAt })
+		end
+	end
+	local mail = mailOf(row, t)
+	if mail then add(mail) end
+end
+
+-- Invented rows for the demo (PER-08): a cooldown ready, one running, a raid lockout of another character, mail.
+local function demoRows(t)
+	local key = ns.GuildKey and ns.GuildKey:Current() or "Forever/Nebula"
+	local function boss(name, killed) return { name = name, killed = killed } end
+	local rows = {
+		{ kind = "cooldown", guid = "Player-0-00DE0001", char = "Aria Dawnsong", classFile = "PALADIN", isSelf = true,
+			name = "Transmute: Arcanite", ends = t - 3600, at = t },
+		{ kind = "cooldown", guid = "Player-0-00DE0003", char = "Lys Moonwhisper", classFile = "PRIEST",
+			name = "Mooncloth", ends = t + 2 * 86400 + 5 * 3600, at = t - 12 * 86400 },
+		{ kind = "lockout", guid = "Player-0-00DE0002", char = "Grom Ashfang", classFile = "WARRIOR", name = "Molten Core",
+			detail = "40 Player", raid = true, ends = t + 4 * 86400 + 7200, killed = 3, total = 10, at = t - 3 * 86400,
+			bosses = { boss("Lucifron", true), boss("Magmadar", true), boss("Gehennas", true), boss("Garr", false) } },
+		{ kind = "lockout", guid = "Player-0-00DE0001", char = "Aria Dawnsong", classFile = "PALADIN", isSelf = true,
+			name = "Onyxia's Lair", detail = "40 Player", raid = true, ends = t + 2 * 86400, killed = 1, total = 1, at = t,
+			bosses = { boss("Onyxia", true) } },
+		{ kind = "mail", guid = "Player-0-00DE0004", char = "Bankie Coinsworth", classFile = "MAGE", count = 3,
+			ends = t + 2 * 86400 - 600, at = t - 26 * 86400 },
+	}
+	for _, r in ipairs(rows) do
+		r.demo, r.ready, r.guild = true, r.ends <= t, key
+	end
+	return rows
+end
+
+function Timers:Rows(t)
+	t = t or now()
+	if demo() then return demoRows(t) end
+	local R = Chars()
+	if not (R and Timers.Enabled()) then return {} end
+	local out = {}
+	for _, row in ipairs(R:List()) do charRows(row, R, t, out) end
+	return out
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- The notice of a cooldown that ended (SPEC-23 §2.4)
+---------------------------------------------------------------------------------------------------------------------
+function Timers:Notices(t)
+	local N, R = ns.Notify, Chars()
+	if not (N and R and Timers.Enabled()) or demo() or not writable() then return 0 end
+	if not (N.Enabled() and ns.GuildKey and ns.GuildKey:Current()) then return 0 end
+	t = t or now()
+	local posted = 0
+	for _, row in ipairs(R:List()) do
+		for _, c in ipairs(cooldownList(row.guid) or {}) do
+			if type(c) == "table" and num(c.e) and num(c.s) and c.e <= t and not c.w then
+				local spell, guid, ends = c.s, row.guid, c.e
+				local entry = N:Post(Timers.MODULE, "cooldown", { key = ("cd:%s:%d"):format(guid, spell),
+					text = "TMR_NOTICE_COOLDOWN", args = { c.n or "?", row.name or "?" }, view = "timers",
+					still = function()
+						for _, x in ipairs(cooldownList(guid) or {}) do
+							if x.s == spell then return x.e <= now() and x.e == ends end
+						end
+						return false
+					end })
+				if entry then
+					c.w = true   -- the stored entry itself: its read time does not change
+					posted = posted + 1
+				end
+			end
+		end
+	end
+	state.notices = state.notices + posted
+	return posted
+end
+
+-- Counts only (SPEC-09 §6): never names, GUIDs or times.
+function Timers:DebugLines()
+	local r = state.reads
+	local waiting = 0
+	for _ in pairs(state.pending) do waiting = waiting + 1 end
+	return { ("Timers: reads cooldowns %d, saved %d; notices %d; raid info asked %s; waiting for combat %d"):format(
+		r.cooldowns, r.saved, state.notices, state.asked and "yes" or "no", waiting) }
+end
+
+if ns.Characters then
+	ns.Characters:RegisterPart("cooldowns", { reads = "the game's profession window, SPELL_UPDATE_COOLDOWN, login, logout",
+		shows = "M19.4 Timers" })
+	ns.Characters:RegisterPart("saved", { reads = "login, BOSS_KILL, UPDATE_INSTANCE_INFO, logout", shows = "M19.4 Timers" })
+end
+
+if ns.Notify then
+	ns.Notify:Register(Timers.MODULE, { label = "NOTICE_MODULE_PERSONAL", order = 64, feature = "personal",
+		check = function() Timers:Notices() end,   -- a cooldown ends by the clock alone
+		kinds = {
+			{ id = "cooldown", level = "normal", off = "SET_NOTICE_PERS_COOLDOWN", group = "TMR_NOTICE_COOLDOWN_MANY" },
+		} })
+end
+
+if ns.addon then
+	ns.addon.Timers = Timers
+	LibStub("AceEvent-3.0"):Embed(Timers)
+	for _, event in ipairs(Timers.EVENTS) do
+		pcall(Timers.RegisterEvent, Timers, event, function(ev, arg) Timers:OnEvent(ev, arg) end)
+	end
+	if ns.OnEnable then
+		ns.OnEnable(function()
+			if Timers.Enabled() and ns.addon.AddDebugSection then
+				ns.addon:AddDebugSection("Timers", function() return Timers:DebugLines() end)
+			end
+		end)
+	end
+end

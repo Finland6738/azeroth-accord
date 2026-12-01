@@ -65,7 +65,7 @@ The owner asked for it on 2026-11-28, after an analysis of Altoholic, DataStore,
   - **saved instances** per character, with the bosses killed (`GetSavedInstanceInfo`, `GetSavedInstanceEncounterInfo`, `RequestRaidInfo`);
   - the time to the daily and weekly **resets** (`GetQuestResetTime`, `C_DateAndTime.GetSecondsUntilWeeklyReset`).
 - Done when:
-  - [ ] A lockout of a character not logged in shows its bosses and its reset; a cooldown that ends sends one notice.
+  - [x] A lockout of a character not logged in shows its bosses and its reset; a cooldown that ends sends one notice.
 
 ## M19.5 — Reputations, currencies and quests
 - Branch: `step/m19-5-progress`

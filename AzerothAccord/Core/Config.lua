@@ -57,7 +57,7 @@ Config.VIEWS = { "actions", "roster", "professions", "reputation", "bank", "mark
 	"handbook", "addons", "settings", "officers", "mentors", "orders", "shopping", "rallies",
 	"goals", "news", "motd", "polls", "kudos", "rares", "legacy", "bingo", "quiz", "santa", "builds", "quests", "levelling",
 	"build", "talents", "gear", "stats", "guides",   -- the Builds destination (M18.8, SPEC-24 §2.2)
-	"characters", "search" }   -- the Personal destination (M19.2, M19.3, SPEC-23 §2)
+	"characters", "search", "timers" }   -- the Personal destination (M19.2-M19.4, SPEC-23 §2)
 
 -- The personal look of the panel (docs/specs/ui-style.md §2), saved per account: UI/Theme.lua reads them.
 Config.THEMES = { "nebula", "aurora", "accord" }
@@ -94,6 +94,7 @@ Config.defaults = {
 				santa = { chat = true, toast = true, sound = false, off = {} },     -- the Secret Santa (M15.5)
 				builds = { chat = true, toast = false, sound = false, off = {} },   -- a new guild build (M15.7)
 				buildkit = { chat = true, toast = true, sound = false, off = {} },  -- a set, priority, guide or build new or changed (M18.13)
+				personal = { chat = true, toast = true, sound = false, off = {} },  -- a profession cooldown ready (M19.4)
 				update = { chat = true, toast = true, sound = false, off = {} },    -- a newer Accord (Data/Updates.lua)
 				addons = { chat = true, toast = true, sound = false, off = {} },    -- a request to install a pinned addon
 			},

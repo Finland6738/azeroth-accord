@@ -1069,6 +1069,17 @@ function TradeSkill.RecipeIDs()
 	return nil
 end
 
+-- The seconds left on a recipe's cooldown (C_TradeSkillUI.GetRecipeCooldown, in the dump without a signature:
+-- cooldown, isDayCooldown, charges, maxCharges [verify]); 0 when it has none or it is ready, nil when the call is missing.
+-- Only with the profession window open (M19.4, SPEC-23 §4).
+function TradeSkill.RecipeCooldown(spellID)
+	if not num(spellID) then return nil end
+	local v = readable("C_TradeSkillUI.GetRecipeCooldown", spellID)
+	if not v then return nil end
+	local left = num(v[1])
+	return left and left > 0 and left or 0
+end
+
 -- Readable copy of GetRecipeInfo(spellID) or nil (fields: learned, name, ...).
 function TradeSkill.RecipeInfo(spellID)
 	return readableCopy((first("C_TradeSkillUI.GetRecipeInfo", spellID)))
@@ -1491,6 +1502,62 @@ function Spell.RequestData(id)
 	if not num(id) then return MISSING end
 	local _, state = first("C_Spell.RequestLoadSpellData", id)
 	return state
+end
+
+-- The seconds left on a spell's cooldown (M19.4, SPEC-23 §4): C_Spell.GetSpellCooldown gives startTime and duration
+-- in GetTime's clock (SpellCooldownInfo has no fields in the dump [verify]). 0 when it is ready or only the global
+-- cooldown (GCD_MAX seconds or less) runs; nil when the client does not know the spell.
+Spell.GCD_MAX = 1.5
+function Spell.CooldownLeft(id)
+	if not num(id) then return nil end
+	local info = readableCopy((first("C_Spell.GetSpellCooldown", id)))
+	if not info then return nil end
+	local start, duration = num(info.startTime), num(info.duration)
+	if not (start and duration) then return nil end
+	if start <= 0 or duration <= Spell.GCD_MAX then return 0 end
+	local left = start + duration - Compat.Now()
+	return left > 0 and left or 0
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- Saved instances and the resets (M19.4, SPEC-23 §4): read only. RequestRaidInfo asks the server; UPDATE_INSTANCE_INFO
+-- says the answer came. The functions are globals of the dump without a signature: the order of the values is the one
+-- of the game's own raid panel [verify].
+---------------------------------------------------------------------------------------------------------------------
+local Instances = {}
+Compat.Instances = Instances
+
+function Instances.Request()
+	local _, state = first("RequestRaidInfo")
+	return state == AVAILABLE
+end
+
+function Instances.Count() return num((first("GetNumSavedInstances"))) or 0 end
+
+-- { name, reset (seconds left), difficulty (name), locked, extended, raid, players, bosses, killed, id } of the
+-- saved instance at index i, or nil.
+function Instances.Info(i)
+	-- name, lockoutId, reset, difficultyId, locked, extended, instanceIDMostSig, isRaid, maxPlayers, difficultyName,
+	-- numEncounters, encounterProgress, extendDisabled, instanceId
+	local v = readable("GetSavedInstanceInfo", i)
+	if not v or not str(v[1]) then return nil end
+	return { name = v[1], reset = num(v[3]), difficulty = str(v[10]), locked = v[5] == true or v[5] == 1,
+		extended = v[6] == true or v[6] == 1, raid = v[8] == true or v[8] == 1, players = num(v[9]),
+		bosses = num(v[11]), killed = num(v[12]), id = num(v[14]) }
+end
+
+-- name, killed of the encounter j of the saved instance i, or nil.
+function Instances.Boss(i, j)
+	local v = readable("GetSavedInstanceEncounterInfo", i, j)   -- bossName, fileDataID, isKilled, ...
+	if not v or not str(v[1]) then return nil end
+	return v[1], v[3] == true or v[3] == 1
+end
+
+-- The seconds to the daily and to the weekly reset, each nil when the client does not say.
+function Compat.Resets()
+	local daily = num((first("C_DateAndTime.GetSecondsUntilDailyReset"))) or num((first("GetQuestResetTime")))
+	local weekly = num((first("C_DateAndTime.GetSecondsUntilWeeklyReset")))
+	return daily and daily > 0 and daily or nil, weekly and weekly > 0 and weekly or nil
 end
 
 ---------------------------------------------------------------------------------------------------------------------
