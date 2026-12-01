@@ -129,6 +129,30 @@ Assets.fonts = {
 	monoMedium   = { path = "Interface\\AddOns\\AzerothAccord\\Media\\Fonts\\JetBrainsMono-Medium.ttf",  fallback = "STANDARD" },
 }
 
+-- The pieces of the guild emblem drawn by the addon (SPEC-25 §3.5, M20.3): the shield, the six border styles and the eight
+-- symbols, copied from Azeroth Guild Finder (Media/, made by its tools/make_media.py), same owner, GPL-3.0 (ADR 0018). White
+-- shapes the renderer tints with the emblem's colours (UI/Emblem.lua); Data/TabardParts.lua names them by these keys.
+Assets.emblems = {
+	emblem_field        = { path = "Interface\\AddOns\\AzerothAccord\\Media\\emblem_field.tga",         w = 128, h = 128 },
+	emblem_border_0     = { path = "Interface\\AddOns\\AzerothAccord\\Media\\emblem_border_0.tga",      w = 128, h = 128 },
+	emblem_border_1     = { path = "Interface\\AddOns\\AzerothAccord\\Media\\emblem_border_1.tga",      w = 128, h = 128 },
+	emblem_border_2     = { path = "Interface\\AddOns\\AzerothAccord\\Media\\emblem_border_2.tga",      w = 128, h = 128 },
+	emblem_border_3     = { path = "Interface\\AddOns\\AzerothAccord\\Media\\emblem_border_3.tga",      w = 128, h = 128 },
+	emblem_border_4     = { path = "Interface\\AddOns\\AzerothAccord\\Media\\emblem_border_4.tga",      w = 128, h = 128 },
+	emblem_border_5     = { path = "Interface\\AddOns\\AzerothAccord\\Media\\emblem_border_5.tga",      w = 128, h = 128 },
+	emblem_sym_star     = { path = "Interface\\AddOns\\AzerothAccord\\Media\\emblem_sym_star.tga",      w = 64,  h = 64 },
+	emblem_sym_star8    = { path = "Interface\\AddOns\\AzerothAccord\\Media\\emblem_sym_star8.tga",     w = 64,  h = 64 },
+	emblem_sym_sun      = { path = "Interface\\AddOns\\AzerothAccord\\Media\\emblem_sym_sun.tga",       w = 64,  h = 64 },
+	emblem_sym_cross    = { path = "Interface\\AddOns\\AzerothAccord\\Media\\emblem_sym_cross.tga",     w = 64,  h = 64 },
+	emblem_sym_crescent = { path = "Interface\\AddOns\\AzerothAccord\\Media\\emblem_sym_crescent.tga",  w = 64,  h = 64 },
+	emblem_sym_sword    = { path = "Interface\\AddOns\\AzerothAccord\\Media\\emblem_sym_sword.tga",     w = 64,  h = 64 },
+	emblem_sym_crown    = { path = "Interface\\AddOns\\AzerothAccord\\Media\\emblem_sym_crown.tga",     w = 64,  h = 64 },
+	emblem_sym_tower    = { path = "Interface\\AddOns\\AzerothAccord\\Media\\emblem_sym_tower.tga",     w = 64,  h = 64 },
+}
+
+-- The path of an emblem piece by its key ("emblem_border_2"), or nil.
+function Assets.Media(key) local t = Assets.emblems[key] return t and t.path or nil end
+
 -- The logo that goes with a theme's credits: the NEBULA logo for a dark or a light surface.
 function Assets.NebulaLogo(dark)
 	return dark and Assets.logos.nebula_dark or Assets.logos.nebula_light
@@ -137,7 +161,7 @@ end
 -- Every file path of the tables, sorted: for the offline check and the probes.
 function Assets.AllPaths()
 	local out = {}
-	for _, group in ipairs({ Assets.textures, Assets.logos, Assets.fonts }) do
+	for _, group in ipairs({ Assets.textures, Assets.logos, Assets.emblems, Assets.fonts }) do
 		for _, t in pairs(group) do out[#out + 1] = t.path end
 	end
 	table.sort(out)
@@ -147,7 +171,7 @@ end
 -- Every texture file (textures and logos, not fonts): what the probes ask the client to load.
 function Assets.TexturePaths()
 	local out = {}
-	for _, group in ipairs({ Assets.textures, Assets.logos }) do
+	for _, group in ipairs({ Assets.textures, Assets.logos, Assets.emblems }) do
 		for _, t in pairs(group) do out[#out + 1] = t.path end
 	end
 	table.sort(out)

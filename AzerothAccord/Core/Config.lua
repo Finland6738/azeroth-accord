@@ -194,6 +194,14 @@ Config.rules = {
 	["char.groups"] = { type = "table" },
 	["char.recipeReminder"] = { type = "table", optional = true },   -- [skill line] = true: reminder closed (Data/RecipeScan.lua)
 	["char.levelling"] = { type = "table", optional = true },   -- the learned recipes, the route's options and the profession shown (M17)
+	-- the officer's draft of the public profile (M20.3, SPEC-25 §4, Q161): [guild key] = { f = fields, base = rev, at = time },
+	-- never sent; UI/ProfileEditor.lua
+	["char.gprofileDraft"] = { type = "table", optional = true, validate = function(v)
+		for key, d in pairs(v) do
+			if type(key) ~= "string" or type(d) ~= "table" or type(d.f) ~= "table" then return false end
+		end
+		return true
+	end },
 	-- the Quests page (M16.4, SPEC-20 §8.3): the search, the filter chips and the sort (Data/Quests.lua)
 	["char.questView"] = { type = "table", optional = true, validate = function(v)
 		for key, value in pairs(v) do

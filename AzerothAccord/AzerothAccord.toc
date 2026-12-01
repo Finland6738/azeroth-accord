@@ -193,6 +193,10 @@ UI\OfficersOps.lua
 UI\OfficerNotes.lua
 UI\Trials.lua
 UI\Mentors.lua
+UI\ProfileEditorModel.lua
+UI\Emblem.lua
+UI\EmblemDesigner.lua
+UI\ProfileEditor.lua
 UI\Actions.lua
 UI\News.lua
 UI\MotdHistory.lua

@@ -142,7 +142,8 @@ describe("the public profile's lists and texts, ported from Guild Finder", funct
 		local rnd = EM().Random(function(k) n = n + 1 return (n % k) + 1 end)
 		truthy(EM().Sanitize(rnd)); eq(rnd.t, 2)
 		local layers = EM().Layers(rnd, 96, "Accord")
-		truthy(#layers.layers >= 4); eq(layers.tier, 96)
+		eq(#layers.layers, 3, "field, border, emblem: no gloss and no metal frame (SPEC-25 §3.5)"); eq(layers.tier, 96)
+		for _, l in ipairs(layers.layers) do truthy(l.id ~= "gloss" and l.id ~= "frame") end
 		eq(EM().Initial("Ærø"), "Æ")
 		eq(#Mock.errors, 0)
 	end)

@@ -1,6 +1,6 @@
 -- Emblems: the rules of a guild emblem, without frames (SPEC-25 §3.5). Lua 5.1, pure: the tests run all of it.
 -- Adapted from Azeroth Guild Finder (Data/Emblems.lua, its SPEC-08 §2 and ADR 0007), same owner, GPL-3.0 (ADR 0018). The
--- textures the layers name (`emblem_*`) come with the drawing in M20.3; the field `g` stays reserved.
+-- textures the layers name (`emblem_*`) were ported in M20.3 (UI/Assets.lua); the field `g` stays reserved.
 --
 -- An emblem in a listing (`emb`, SPEC-03 §2) is a small table of numbers:
 --   { t = 1 | 2,            1 = copied from the guild tabard, 2 = designed in Accord (drawn the same way)
@@ -214,8 +214,8 @@ function Emblems.Layers(emb, size, name)
 		L[#L + 1] = initial
 	end
 
-	L[#L + 1] = { id = "gloss", media = "emblem_gloss", rect = full }
-	L[#L + 1] = { id = "frame", media = tier <= 64 and "emblem_frame_small" or "emblem_frame", rect = full }
+	-- no gloss and no metal frame (Guild Finder's Albion look, SPEC-25 §3.5): UI/Emblem.lua draws the shield's outline in the
+	-- theme's colours (ui-style §9.3)
 	return out
 end
 

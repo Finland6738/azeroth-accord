@@ -65,7 +65,7 @@ The owner asked for it on 2026-11-30 and answered the design questions the same 
   - a **live preview** of exactly what a player outside the guild will see;
   - an accessibility review of the pages.
 - Done when:
-  - [ ] The preview matches the answer a test outsider receives, field by field.
+  - [x] The preview matches the answer a test outsider receives, field by field. Done in M20.3: the page *Public profile* of the Officers destination (`UI/ProfileEditor.lua`, `UI/ProfileEditorModel.lua`), the emblem from the tabard or designed (`UI/Emblem.lua`, `UI/EmblemDesigner.lua`, `Media/emblem_*`), one revision per publication (`GuildProfile:Commit`), the draft on this computer, the accessibility review in SPEC-25 §11; `Tests/test_profile_editor.lua` compares the preview with the answer after CBOR and the receiver's validation; SPEC-10 Q159–Q164 applied as proposed.
 
 ## M20.4 — The discovery request
 - Branch: `step/m20-4-request`
@@ -84,6 +84,7 @@ The owner asked for it on 2026-11-30 and answered the design questions the same 
 - Scope:
   - Accord without a guild: a home with the two tabs **Discover** (the side panel of the last request, ported from Guild Finder's guild page, with requirements checked against the character) and **Discovered guilds** (a sortable list kept on this computer, with filters from Guild Finder's filter model);
   - no whisper buttons to guild members;
+  - for the members of a guild, the same panel in read only on the guild's own profile (*This is what players outside the guild see*, *Not published*; SPEC-10 Q159);
   - an accessibility review.
 - Done when:
   - [ ] A discovered guild stays listed after a reload; the panel never offers to whisper a member.

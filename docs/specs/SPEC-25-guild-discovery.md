@@ -17,7 +17,7 @@ Guild Finder (`azeroth-guild-finder`) è dello stesso proprietario e ha la stess
 
 **Criterio di uscita** (M20.6, nel gioco): un personaggio senza gilda fa clic destro su un membro di una gilda che usa Accord. Si apre un pannello laterale con il profilo che gli ufficiali hanno scelto, e nient'altro della gilda. La gilda compare poi in *Discovered guilds*. Il clic destro su un giocatore la cui gilda non ha Accord mostra ciò che dà il gioco e dice che dalla gilda non è arrivata nessuna risposta di Accord.
 
-Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione italiana in `itIT.lua`, [ADR 0015](../adr/0015-interface-and-documentation-languages.md)). Le scelte ancora aperte sono in [SPEC-10](SPEC-10-risks-open-questions.md) (Q141–Q158, e Q127 per la destinazione Personale senza gilda), ciascuna con una proposta che si applica in attesa della risposta.
+Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione italiana in `itIT.lua`, [ADR 0015](../adr/0015-interface-and-documentation-languages.md)). Le scelte ancora aperte sono in [SPEC-10](SPEC-10-risks-open-questions.md) (Q141–Q164, e Q127 per la destinazione Personale senza gilda), ciascuna con una proposta che si applica in attesa della risposta.
 
 ## 1. Principi
 
@@ -42,8 +42,8 @@ Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione ita
 | `Data/ProfileEnums.lua`, `Core/Normalize.lua` | gli elenchi chiusi (da `Data/Enums.lua`, gli stessi numeri, le etichette `GPROF_*` di Accord) e le lunghezze UTF-8 con le chiavi per ordinare (da `Core/Normalize.lua`, senza il suo hash: Accord ha `Core/Hash.lua`) (fatto in M20.2) | M20.2 |
 | `Data/GuildStats.lua` | le statistiche dei 7 giorni dal roster e dagli account di Accord (da `Data/Stats.lua`, senza i token, §3.4) (fatto in M20.2) | M20.2 |
 | `Data/Emblems.lua`, `Data/TabardParts.lua` | lo stemma: regole, catalogo dei pezzi del tabarro, strati (portati in M20.2; le texture `emblem_*` che gli strati nominano arrivano con il disegno in M20.3) | M20.2 |
-| `UI/ProfileEditor.lua` (+ un modello puro) | le pagine del profilo pubblico nella destinazione Ufficiali, l'elenco di controllo e l'anteprima dal vivo (da `UI/Editor*.lua`) | M20.3 |
-| `UI/Emblem.lua`, `UI/EmblemDesigner.lua` | lo stemma disegnato e il suo editor, nello stile di Accord | M20.3 |
+| `UI/ProfileEditor.lua`, `UI/ProfileEditorModel.lua` | le pagine del profilo pubblico nella destinazione Ufficiali, l'elenco di controllo e l'anteprima dal vivo (da `UI/Editor*.lua`) (fatto in M20.3) | M20.3 |
+| `UI/Emblem.lua`, `UI/EmblemDesigner.lua` | lo stemma disegnato e il suo editor, nello stile di Accord; le texture `Media/emblem_*` (fatto in M20.3) | M20.3 |
 | `Net/Discovery.lua` | il messaggio `GPROF`: richiesta, risposta, limiti, attesa; la lettura di ciò che dà il gioco (§7) | M20.4 |
 | `UI/DiscoveryMenu.lua` | la voce *Discover guild* nei menu delle unità e i ripieghi (§8) | M20.4 |
 | `Data/Discovered.lua` | l'elenco delle gilde scoperte nel file personale (§9.3) | M20.5 |
@@ -98,7 +98,7 @@ Da `Data/Stats.lua` di Guild Finder, ma **senza i token anonimi** `GTOK`: Accord
 | `cls` | distribuzione delle classi tra gli attivi `{ [classID] = n }` | il roster |
 
 - Si calcolano **sul client che risponde**, dal suo roster, al più una volta all'ora (la copia resta in memoria), e viaggiano solo nella risposta: il record `gprofile` non le porta e non cambia ogni giorno (Q146).
-- Solo numeri: mai un nome, un GUID, un'ora d'accesso o un account. Con meno di **5 personaggi attivi** la parte non esce (in una gilda piccola i numeri direbbero chi gioca), e il pannello dice *Not enough active members to show statistics*.
+- Solo numeri: mai un nome, un GUID, un'ora d'accesso o un account. Con meno di **5 personaggi attivi** la parte non esce (in una gilda piccola i numeri direbbero chi gioca): il pannello di chi chiede non mostra la sezione, e solo l'anteprima degli ufficiali lo dice (*Fewer than 5 members active in the last 7 days: the statistics are not sent*, Q160).
 
 ### 3.5 Lo stemma
 
@@ -106,16 +106,17 @@ Il motore di Guild Finder (`Data/Emblems.lua`, `Data/TabardParts.lua`, `UI/Emble
 
 - `emb = { t = 1 (dal tabarro) o 2 (disegnato), e, b, g = indici 0–1023, ec, bc, gc = colori 0–0xFFFFFF }`, meno di 48 byte.
 - **Dal tabarro** (preferito): `C_GuildInfo.GetGuildTabardInfo("player")` (nel dump, con l'unità facoltativa) al momento della modifica; niente cambia da solo quando il tabarro cambia, l'editor lo propone.
-- **Disegnato**: l'editor dello stemma, rifatto nello stile di Accord.
-- **Ripieghi**: un pezzo che il client di chi guarda non carica diventa il bordo disegnato dall'addon o l'iniziale della gilda; uno stemma non valido diventa lo stemma predefinito. Le texture dei bordi e dei simboli di Guild Finder (`Media/emblem_*`, nostre, GPL-3.0) si portano; la cornice metallica in stile Albion no: lo scudo di Accord è il contenitore di [ui-style §9.3](ui-style.md#93-forme) con i colori del tema.
+- **Disegnato**: l'editor dello stemma (`UI/EmblemDesigner.lua`), rifatto nello stile di Accord: sfondo, bordo (stile e colore), emblema (pagine di 16 pezzi e colore), *Random*, *Reset*; *Done* passa lo stemma alla bozza, *Cancel* ed `Esc` non cambiano nulla. Un profilo nuovo parte con lo stemma del tabarro se il gioco lo dà (Q163).
+- **Ripieghi**: un pezzo che il client di chi guarda non carica diventa il bordo disegnato dall'addon o l'iniziale della gilda; uno stemma non valido diventa lo stemma predefinito. Le texture dei bordi e dei simboli di Guild Finder (`Media/emblem_*`, nostre, GPL-3.0) si portano; la cornice metallica in stile Albion e il lucido no: lo scudo di Accord è il contenitore di [ui-style §9.3](ui-style.md#93-forme) con i colori del tema (un quadrato arrotondato `surface-2` con il bordo del tema, Q163).
 
 ## 4. Chi lo scrive
 
 - **Il GM e gli ufficiali** (`Store`: autorità NET-12 come `guildcfg` e le pagine del manuale; un record di un altro autore si rifiuta con `authority`). Non si sceglie un grado di scrittori come nel manuale: il profilo è la faccia pubblica della gilda (Q141). Al più **20 revisioni di un autore all'ora**, come le build di gilda: chi scrive lo sa prima di salvare (`rate`), chi riceve rifiuta le altre (Q155). Il controllo dell'elenco vale anche nei dati: *Publish* di un profilo incompleto risponde `incomplete`, e un profilo pubblicato non si salva incompleto (`GuildProfile.Missing`).
 - **Dove**: una sezione *Public profile* nella destinazione Ufficiali, con le pagine dell'editor di Guild Finder (*Identity*, *About*, *Activity*, *Recruitment*, *Requirements*, *Contact*) e una pagina *Publish* con gli interruttori delle parti (§3.2) e l'**elenco di controllo** (sottotitolo, descrizione di almeno 30 caratteri, lingua principale, impegno, da 1 a 3 attività, "Looking for" o reclutamento chiuso, codice Discord valido se c'è). *Publish* è attivo solo con ogni voce obbligatoria a posto; in modifica diventa *Save changes*, attivo solo se qualcosa è cambiato.
-- **La bozza** resta sul computer dell'ufficiale (`AzerothAccordCharDB`, per gilda) e non si manda; solo *Publish* e *Save changes* scrivono il record.
+- **La bozza** resta sul computer dell'ufficiale (`AzerothAccordCharDB.gprofileDraft`, per gilda, Q161) e non si manda; solo *Publish* e *Save changes* scrivono il record, con contenuto, parti e pubblicazione in **una revisione** (`GuildProfile:Commit`, Q162). Gli interruttori delle parti stanno nella bozza; *Take back* (al secondo clic) ritira il profilo e tiene i campi. Un salvataggio di un altro ufficiale nel frattempo si dice per nome: *Save over theirs* tiene la bozza, *Discard changes* mostra la sua versione.
 - **L'anteprima dal vivo** mostra **esattamente** ciò che vedrebbe un giocatore fuori dalla gilda: è il pannello di §9.2 disegnato dalla risposta filtrata (`GuildProfile.Public`), non dal record. Il criterio di M20.3 è che anteprima e risposta di un client di prova coincidano campo per campo.
-- Un membro vede il profilo pubblicato in sola lettura (con la scritta *This is what players outside the guild see*), anche spento (*Not published*).
+- Un membro vede il profilo pubblicato in sola lettura (con la scritta *This is what players outside the guild see*), anche spento (*Not published*): la destinazione Ufficiali è solo degli ufficiali, quindi questa vista arriva in M20.5 con il pannello di *Discover* (Q159).
+- **Fatto in M20.3**: la pagina *Public profile* della destinazione Ufficiali (`UI/ProfileEditor.lua`, il modello `UI/ProfileEditorModel.lua` portato da `UI/EditorModel.lua` di Guild Finder): un menu laterale con le sette pagine (*Identity*, *About*, *Activity*, *Recruitment*, *Requirements*, *Contact*, *Publish*) e il numero di ciò che manca in ciascuna, il modulo, e a destra l'anteprima (in una pagina stretta dietro il pulsante *Preview*). L'anteprima è `GuildProfile.Answer` del record che *Publish* scriverebbe: i test la confrontano campo per campo con la risposta che riceve un client di prova dopo il viaggio in CBOR e la validazione di chi riceve (`Tests/test_profile_editor.lua`). Nella modalità demo la pagina mostra un profilo inventato e non scrive nulla.
 
 ## 5. L'insieme `gprofile` nella gilda
 
@@ -233,7 +234,7 @@ Stati: nessuna richiesta ancora (*Right-click a player and choose Discover guild
 
 ## 11. Accessibilità delle viste nuove
 
-Ogni pagina nuova (editor del profilo, *Discover*, *Discovered guilds*) ha nella PR del suo passo una revisione con queste regole:
+Ogni pagina nuova (editor del profilo, *Discover*, *Discovered guilds*) ha nella PR del suo passo una revisione con queste regole (l'editor del profilo: revisione di M20.3 in fondo al paragrafo):
 
 - **Contrasto** di [ui-style §4.2](ui-style.md#42-contrasto) in tutti e tre i temi; testo su stemmi e immagini solo con il suo contenitore.
 - **Mai solo il colore** ([ui-style §10.3](ui-style.md#103-mai-solo-il-colore)): ✓ e ✗ dei requisiti con l'icona e la parola, lo stato del reclutamento con il testo, la barra delle classi con il numero nel tooltip; nei modi rosso-verde e blu-giallo i segni di §10.
@@ -242,6 +243,17 @@ Ogni pagina nuova (editor del profilo, *Discover*, *Discovered guilds*) ha nella
 - **Tooltip** su ogni icona (classi, ruoli, attività, lingue scritte come `EN`, `IT`…), sull'impegno (la spiegazione) e sulle statistiche stimate.
 - **Schermi piccoli**: il pannello e l'elenco funzionano a 1024 × 768 con la finestra più piccola; il testo lungo va a capo e la colonna scorre.
 - **Stati vuoti chiari**: ogni vista vuota dice perché e qual è il passo seguente (§9.2, §9.3).
+
+**Revisione di M20.3 (l'editor del profilo e lo stemma)**, fuori dal gioco:
+
+- *Contrasto*: solo i token del tema (testo `text-1`/`text-2`/`text-3`, stati `ok`/`warn`/`err`, contenitori `surface-1`/`surface-2`); i soli colori fuori dal tema sono quelli dello stemma, che sono dati del profilo, e nessun testo ci sta sopra (l'iniziale ha il contorno). Nella modalità *Normal* della visione dei colori nulla cambia: i segni dei modi rosso-verde e blu-giallo vengono da `Theme`.
+- *Mai solo il colore*: ogni voce dell'elenco di controllo ha l'icona e la parola (*done*, *to do*, *to fix*, *optional*); ogni pagina del menu ha il numero di ciò che manca; i ruoli hanno il nome sopra la colonna e la casella ha un tooltip (classe · ruolo · cercato o no, Q164); le caselle dei colori dello stemma dicono il colore nel tooltip.
+- *Misura dei caratteri*: nessun testo sotto `Small` (11 punti); i testi lunghi vanno a capo.
+- *Tastiera*: `Tab` passa al campo seguente della pagina (dall'ultimo torna al primo), `Invio` conferma il campo, `Esc` lascia il campo e chiude l'editor dello stemma senza cambiare nulla.
+- *Tooltip*: il pulsante principale dice perché non si può premere; gli interruttori delle parti dicono che cosa contengono; le righe dell'anteprima con un significato in più (lingue, impegno, giocatori unici) hanno il loro.
+- *Schermi piccoli*: sotto i 700 punti di larghezza l'anteprima va dietro il pulsante *Preview*; sotto i 620 il menu mostra solo le icone (il nome nel tooltip); il modulo e l'anteprima scorrono.
+- *Stati vuoti*: un profilo nuovo dice *Not published yet*, ogni voce mancante ha *Go to …*, lo stemma che manca dice che si vedrà l'iniziale; il tabarro che il gioco non ha ancora mandato o che non c'è si dice.
+- Da provare nel gioco (M20.6): le scale dell'interfaccia 0,64 e 1,15, i tre temi, 1024 × 768.
 
 ## 12. Inventario di Guild Finder
 
@@ -290,4 +302,4 @@ Ogni pagina nuova (editor del profilo, *Discover*, *Discovered guilds*) ha nella
 | `GetInspectGuildInfo` per un giocatore di un'altra gilda, e l'ispezione senza la finestra del gioco | nel dump, mai provata (§7) | M20.4 |
 | `C_GuildInfo.GetGuildTabardInfo(unità)` per un'unità diversa da `player` | l'argomento è nel dump, il comportamento no (§7) | M20.4 |
 | un whisper di addon a un giocatore fuori dalla gilda, con la sua grafia dalla chat e dall'unità | Q77, §6.4 | M20.4 |
-| `GetGuildTabardInfo("player")` e i pezzi del tabarro | il catalogo di Guild Finder era provvisorio (§3.5) | M20.3 |
+| `GetGuildTabardInfo("player")` e i pezzi del tabarro (i nomi dei campi di `GuildTabardInfo`, che il dump non ha, il foglio degli emblemi, i colori) | il catalogo di Guild Finder era provvisorio (§3.5); M20.3 legge il tabarro con `Compat.Guild.TabardInfo` e lascia `TabardParts.PROVISIONAL` (Q163) | M20.3, M20.6 |

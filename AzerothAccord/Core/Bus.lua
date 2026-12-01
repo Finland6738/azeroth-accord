@@ -96,6 +96,7 @@
 --   BUILDS_PICK_CHANGED()                             UI/BuildsShell.lua; the class, content or spec chosen, M18.8
 --   BUILDKIT_CHANGED(id)                              Data/BuildKit.lua; a gear set (stat priority, guide) changed, M18.10
 --   GPROFILE_CHANGED()                                Data/GuildProfile.lua; the guild's public profile changed, M20.2
+--   TABARD_UPDATED()                                  UI/Emblem.lua; the guild tabard may have changed (GUILDTABARD_UPDATE), M20.3
 --   LEGACY_CHANGED(id)                                Data/Legacy.lua; an entry of the guild legacy changed (nil: the list)
 --   RARE_SEEN(id)                                     Data/Rares.lua; a sighting is new or changed (nil: the list changed)
 --   MOTD_CHANGED(text)                                Data/MotdHistory.lua; the game shows a guild message different from

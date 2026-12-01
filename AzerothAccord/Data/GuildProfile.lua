@@ -31,6 +31,7 @@
 --   GuildProfile.Answer(rec, stats)          { p, h, at, st } for the answer of M20.4, or nil (the answer is `none`)
 --   GuildProfile.Print(p)                    the fingerprint of a public profile (8 hex characters)
 --   GuildProfile:CanWrite(), :Get(), :Save(fields, baseRev), :Publish(on), :SetPart(key, on)
+--   GuildProfile:Commit(fields, baseRev, { pub, on })   the editor's Publish and Save changes in one revision (M20.3)
 -- Switch: Features.On("discovery"), off until M20.6. Off: the record is neither written, accepted nor sent. Demo mode
 -- writes nothing.
 -- Bus: GPROFILE_CHANGED() the record changed (a local write or one received).
@@ -609,6 +610,35 @@ function GP:Save(fields, baseRev)
 	end
 	if held and same(contentOf(f), contentOf(held)) then return held, issues end
 	f.upd = floor(now())
+	local rec, bad = put(f)
+	if not rec then return nil, bad end
+	return rec, issues
+end
+
+-- The editor's Publish and Save changes (M20.3): the content, the parts switched on and `on` in ONE revision (one write
+-- against the 20 an hour of Q155), computed as ProfileEditorModel.Record computes the live preview. `opts`: pub (the mask
+-- of the parts; identity is added), on (true: publish or keep published; false: save without publishing; nil: as held).
+-- A first publication sets `first`; `upd` changes only with the content (Q156). Returns the record and the list of what
+-- was cleaned, or nil and why as Save.
+function GP:Commit(fields, baseRev, opts)
+	opts = type(opts) == "table" and opts or {}
+	local ok, why = mayWrite()
+	if not ok then return nil, why end
+	local held = store():Get(GP.SET, GP.ID)
+	if held and baseRev ~= nil and held.rev ~= baseRev then return nil, "changed", held.author end
+	local clean, issues = GP.Sanitize(contentOf(type(fields) == "table" and fields or {}))
+	local f = base(held)
+	for _, k in ipairs(GP.CONTENT) do f[k] = clean[k] end
+	if opts.pub ~= nil then f.pub = GP.Mask({ pub = opts.pub }) end
+	if opts.on ~= nil then f.on = opts.on == true end
+	if f.on then
+		local missing = GP.Missing(f)
+		if #missing > 0 then return nil, "incomplete", missing end
+		f.first = f.first or floor(now())
+	end
+	local changed = not (held and same(contentOf(f), contentOf(held)))
+	if held and not changed and f.pub == GP.Mask(held) and f.on == (held.on == true) then return held, issues end
+	if changed then f.upd = floor(now()) elseif f.on then f.upd = f.upd or f.first end
 	local rec, bad = put(f)
 	if not rec then return nil, bad end
 	return rec, issues

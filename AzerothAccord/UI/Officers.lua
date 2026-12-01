@@ -3,7 +3,8 @@
 --
 -- The tab shows only to officers (Officer.CanSee), with a page selector: "Inactive" (§3.5, M8.3), "Queue" (§4.2, M8.4,
 -- UI/OfficersOps.lua, which also holds the cleanup review), "Timeline" (§2.4) and "Trials" (SPEC-16 §4.5, M12.3,
--- UI/Trials.lua, only with the switch "recruit"). The search box of the panel filters both pages by name.
+-- UI/Trials.lua, only with the switch "recruit") and "Public profile" (SPEC-25 §4, M20.3, UI/ProfileEditor.lua, only with
+-- the switch "discovery"). The search box of the panel filters both pages by name.
 --   View.InactiveText(account, column)  the text of a cell of the Inactive page (plain, tested offline)
 --   View.InactiveTip(account)           the lines of the row's tooltip
 --   View.TimelineRows(filter, t)        the events of the Timeline page: filter = { kind, days (7|30|90|365), search, guids }

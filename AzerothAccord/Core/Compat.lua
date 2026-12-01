@@ -286,6 +286,15 @@ function Guild.Motd()
 	return nil
 end
 
+-- The guild tabard of `unit` ("player" by default) as the game gives it: C_GuildInfo.GetGuildTabardInfo (in the dump with
+-- an optional unit; GuildTabardInfo's fields are not, Data/Emblems.lua reads them [verify in M20.6, SPEC-25 §14]), nil
+-- when the client gives none (no guild, no tabard, or not loaded yet: GUILDTABARD_UPDATE). Read only (M20.3).
+function Guild.TabardInfo(unit)
+	local v, state = first("C_GuildInfo.GetGuildTabardInfo", unit or "player")
+	if state == AVAILABLE and type(v) == "table" then return v end
+	return nil
+end
+
 -- true / false as the client says whether this player may do `op` ("promote" | "demote" | "remove" | "note", with
 -- noteKind "public" | "officer"), nil when it does not tell. Only reads permissions [verify]: nothing is changed.
 local PERMISSIONS = {
@@ -2597,6 +2606,8 @@ local CAPS = {
 	{ "guild.ToggleGuildFrame", "guild", "ToggleGuildFrame", note = "[verify]" },
 	{ "guild.GetMOTD", "guild", "C_GuildInfo.GetMOTD", call = true, note = "[verify]" },
 	{ "guild.GetGuildRosterMOTD", "guild", "GetGuildRosterMOTD", call = true, note = "[verify] the fallback" },
+	{ "guild.GetGuildTabardInfo", "guild", "C_GuildInfo.GetGuildTabardInfo", call = true, args = { "player" },
+		note = "[verify] the fields of GuildTabardInfo (M20.3 emblem)" },
 	{ "club.GetGuildClubId", "club", "C_Club.GetGuildClubId", call = true },
 	{ "club.GetClubMembers", "club", "C_Club.GetClubMembers" },
 	{ "club.GetMemberInfo", "club", "C_Club.GetMemberInfo", note = "[verify S2] profession and Discord fields" },

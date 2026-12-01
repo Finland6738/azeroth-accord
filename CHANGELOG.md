@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (M20.3: the officers' editor of the public profile, switched off)
+
+- **M20.3: the editor of the guild's public profile** ([SPEC-25 §4](docs/specs/SPEC-25-guild-discovery.md#4-chi-lo-scrive)), a new page *Public profile* in the Officers destination. Still behind the switch `discovery` (off): nobody sees it in this version.
+  - Seven pages in a side menu, each with the count of what is still missing: Identity (the game's guild name, a subtitle, the emblem), About (description, main and other languages), Activity (commitment, 1 to 3 activities in order, days and a time window typed in your own time and stored as UTC), Recruitment (status and the class and role grid), Requirements (level, item level, note), Contact (the Discord invite: a pasted link becomes its code; never member names) and Publish (the switch of each part and the checklist).
+  - A **live preview** at the right shows what a player outside the guild will see. It is built from the same answer such a player receives, with only the parts switched on; a test checks the two match field by field, also after the answer travels as a message. In a narrow page the preview sits behind a *Preview* button.
+  - The draft stays on this computer (per character and guild) until *Publish*, *Save changes* or *Discard changes*. Publishing writes the content, the parts and the publication in one revision. If another officer saved meanwhile, Accord says who and offers *Save over theirs*. *Take back* asks a second click and keeps the profile for the next publication.
+  - **The emblem** is taken from the guild tabard (the default for a new profile when the game gives one) or designed in a new dialog: background, border style and colour, emblem pages, *Random*, *Reset*. Guild Finder's shield, borders and symbols are ported; its metal frame is not, the shield sits in Accord's own container.
+  - Ported from Azeroth Guild Finder (same owner, GPL-3.0, ADR 0018): the editor's model and pages, the emblem renderer and designer, the emblem textures. In the demo mode the page shows an invented profile and saves nothing.
+  - Accessibility review in SPEC-25 §11: icon and word on every checklist item, role names written over the grid, `Tab` between the fields, tooltips, small-window layout.
+  - SPEC-10 Q159–Q164 (members see the profile in M20.5, no Members section below five active members, the draft, one revision per publication, the emblem in Accord's container, the role icons), each applied as proposed.
+
 ### Fixed (UI: spec icons in Builds)
 
 - **Builds**: every spec card and spec chip shows the icon of its talent tree, as the game's talent frame does, for every class. Before, only the player's own spec had an icon (and not always the right one); the others showed Accord's wrench.

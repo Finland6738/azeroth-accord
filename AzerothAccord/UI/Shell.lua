@@ -98,7 +98,8 @@ Shell.PAGE_HELP = {
 	rares = "PAGEHELP_RARES", build = "PAGEHELP_BK_BUILDS", talents = "PAGEHELP_BK_TALENTS",
 	gear = "PAGEHELP_BK_GEAR", stats = "PAGEHELP_BK_STATS", guides = "PAGEHELP_BK_GUIDES", characters = "PAGEHELP_MYCH", search = "PAGEHELP_ITEMSEARCH", timers = "PAGEHELP_TIMERS", progress = "PAGEHELP_PROGRESS", ["officers:inactive"] = "PAGEHELP_OFF_INACTIVE",
 	["officers:queue"] = "PAGEHELP_OFF_QUEUE", ["officers:timeline"] = "PAGEHELP_OFF_TIMELINE",
-	["officers:trials"] = "PAGEHELP_OFF_TRIALS", ["settings:settings"] = "PAGEHELP_SET_GENERAL",
+	["officers:trials"] = "PAGEHELP_OFF_TRIALS", ["officers:profile"] = "PAGEHELP_OFF_PROFILE",
+	["settings:settings"] = "PAGEHELP_SET_GENERAL",
 	["settings:share"] = "PAGEHELP_SET_SHARE", ["settings:community"] = "PAGEHELP_SET_COMMUNITY",
 	["settings:info"] = "PAGEHELP_SET_INFO",
 }
@@ -119,7 +120,7 @@ Shell.PAGE_ICONS = {
 	build = "build", talents = "park", gear = "apparel", stats = "analytics", guides = "school",
 	characters = "person", search = "inventory_2", timers = "schedule", progress = "trending_up",
 	["officers:inactive"] = "person_off", ["officers:queue"] = "pending_actions", ["officers:timeline"] = "timeline",
-	["officers:trials"] = "hourglass_top",
+	["officers:trials"] = "hourglass_top", ["officers:profile"] = "workspace_premium",
 	["settings:settings"] = "tune", ["settings:share"] = "share", ["settings:community"] = "celebration",
 	["settings:info"] = "info",
 }
