@@ -54,7 +54,7 @@ The owner asked for it on 2026-11-30 and answered the design questions the same 
   - a public on/off for each part, and the 7-day statistics as an option;
   - validation as Guild Finder's (no formatting codes, size limits).
 - Done when:
-  - [ ] A member cannot write the profile; a switched-off part is never in the public answer.
+  - [x] A member cannot write the profile; a switched-off part is never in the public answer. Done in M20.2: `Data/GuildProfile.lua` (the set `gprofile`, its summary `gp`, Guild Finder's validation, the parts and the closed list of `GuildProfile.Public`), `Data/GuildStats.lua`, `Data/ProfileEnums.lua`, `Data/Emblems.lua`, `Data/TabardParts.lua`, `Core/Normalize.lua`, all behind the switch `discovery` (off); `Tests/test_guild_profile.lua`; SPEC-10 Q155–Q158 applied as proposed.
 
 ## M20.3 — Profile editor for officers
 - Branch: `step/m20-3-profile-editor`

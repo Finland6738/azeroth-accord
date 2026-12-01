@@ -763,6 +763,22 @@ end
 Model.Add("buildkit", { feature = "buildkit", officersOnly = true, build = builders.buildkit, title = "SHARE_BUILDKIT",
 	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_BUILDKIT" })
 
+-- the guild's public profile (M20.2, SPEC-25 §5): what an officer writes there, synced inside the guild; only its
+-- public parts leave the guild, on request (from M20.4)
+builders.gprofile = function()
+	local me = ns.Compat and ns.Compat.Player.GUID()
+	local rec = ns.Store and ns.Store:Get("gprofile", "profile")
+	local lines = { L["SHARE_GPROFILE_TEXT"] }
+	if rec and rec.author == me then
+		lines[2] = rec.on == true and L["SHARE_GPROFILE_PUBLISHED"] or L["SHARE_GPROFILE_NOT_PUBLISHED"]
+	else
+		lines[2] = L["SHARE_GPROFILE_NOT_YOURS"]
+	end
+	return lines, (rec and rec.author == me) and { rec } or {}
+end
+Model.Add("gprofile", { feature = "discovery", officersOnly = true, build = builders.gprofile, title = "SHARE_GPROFILE",
+	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_GPROFILE" })
+
 -- the quest log (M16.2, SPEC-20 §5): how many quests, the first ones with their level
 Model.QUESTS = 5
 builders.quests = function(guid)

@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (M20.2: the public profile's data, switched off)
+
+- **M20.2: the guild's public profile, as data** ([SPEC-25 §3–§5](docs/specs/SPEC-25-guild-discovery.md)). Nothing is visible and nothing leaves the guild yet: everything is behind the new switch `discovery`, off until M20.6.
+  - A new set `gprofile`: one record per guild, written only by the GM and officers, synced inside the guild with a summary kind of its own (`gp`, sent only by guilds that hold the record). A member cannot write it, and a record from a member is refused.
+  - The fields come from Azeroth Guild Finder's listing, with the same names and rules: subtitle, emblem, description, languages, commitment, activities, days and hours, recruitment with the classes and roles wanted, new-player friendly, minimum level and item level, a note, and the Discord invite code. Texts lose colour codes, links and control characters and are cut to Guild Finder's lengths.
+  - Each part (Identity, About, Activity, Recruitment, Requirements, Contact, Members) has its own public switch. Identity is always on; Contact and Members start off; the whole profile stays unpublished until an officer publishes a complete one. The public answer is copied only from the parts switched on, so a part switched off, a field the addon does not know, the author or the revision never go out.
+  - The 7-day member statistics are computed from the roster and Accord's own account lists (no anonymous tokens): numbers only, and nothing with fewer than five active characters.
+  - Ported from Guild Finder (same owner, GPL-3.0, ADR 0018): the listing model and its checks, the closed lists, the emblem rules and tabard catalogue, the UTF-8 helpers and the statistics.
+  - Measured: the largest record is about 2.1 KB and its answer about 2.4 KB; one save with its publication is 408 B on the guild channel; the BHELLO of 1000 authors is 669 B (limit 720 B).
+  - SPEC-10 Q155–Q158 (20 revisions an hour, `first` kept for ever, Housing waits for the in-game check, the record limit raised to 2560 B), each applied as proposed.
+
 ### Fixed (UI: bank request columns)
 
 - **Economy > Bank > Inbox**: the *Date and time* column is wider, so the full timestamp shows, and *Requester* gets more of the free space, so names are no longer cut.

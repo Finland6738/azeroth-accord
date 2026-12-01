@@ -92,6 +92,12 @@
 --          guild and logout, with the parts the Personal modules register) and the steps that follow (the Personal destination
 --          of the rail and its pages, the item tooltips, the timers, reputations and currencies, the item level). It turns
 --          on no other switch. Off: nothing of it is read, written, shown or sent. On since M19.7.
+--   discovery the M20 guild discovery for players without a guild (docs/roadmap/M20-guild-discovery.md, SPEC-25,
+--          ADR 0035): the public profile (M20.2: the data set `gprofile` written by the Guild Master and the officers, its
+--          summary `gp`, Data/GuildProfile.lua with the profile's lists, emblem and checks, Data/GuildStats.lua) and the
+--          steps that follow (the officers' editor, the request GPROF and its answer, the right-click entry, the home
+--          without a guild and its Discovered guilds). It turns on no other switch. Off: nothing of it is shown, written,
+--          accepted, sent or answered. Off until M20.6.
 --   memberRecipes  one member's own recipe list in the Professions view (SPEC-06 §2.1). Off since 2026-11-27 (owner): a
 --          click on a member's profession shows the guild's recipes of that profession instead, and a crafter's row
 --          opens nothing. The code and its tests stay (the tests switch it on).
@@ -100,7 +106,7 @@ local ipairs = ipairs
 ns = ns or {}
 local Features = { season = true, raid = true, actions = true, groups = true, census = true, recruit = true, econ = true,
 	bulletin = true, auctions = true, community = true, quests = true, professions = true,
-	groupfinder = true, buildkit = true, personal = true, memberRecipes = false }
+	groupfinder = true, buildkit = true, personal = true, discovery = false, memberRecipes = false }
 ns.Features, ns.modules = Features, ns.modules or {}
 ns.modules.Features = Features
 

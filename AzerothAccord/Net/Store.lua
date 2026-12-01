@@ -92,6 +92,11 @@
 -- A removed gear set or stat priority stays a `del` record for ever (`keepDeleted`); a removed guide 30 days (`expires`).
 -- Data/BuildKit.lua.
 --
+-- The public guild profile (`gprofile`, SPEC-25 §5, ADR 0035): one record, written and passed on only by officers (NET-12,
+-- `authorAny`, as `guildcfg`), at most GuildProfile.PER_HOUR revisions of an author an hour (`rate`), with a summary of its
+-- own (`summary = "gprofile"`). It is synced inside the guild like every set; what leaves the guild is only its public
+-- copy (GuildProfile.Public), from M20.4. Data/GuildProfile.lua.
+--
 -- Retention (SPEC-01 §4, SPEC-03): co-play 90 days, bank snapshots 90 days, bank logs 365 days, closed bank requests and deletions 60 days.
 -- The observed roster timeline has no age limit (SPEC-12 TL-07, the owner's answer to SPEC-10 Q14): only its size limits.
 -- A closed craft order and the crafter's part of it go 30 days after it closed (SPEC-17 §3.4).
@@ -646,6 +651,15 @@ Store.SETS = {
 		transition = function(held, rec) return ns.BuildKit.Transition(held, rec) end,                     -- BKT-11
 		expires = function(rec, t) return ns.BuildKit ~= nil and ns.BuildKit.Expired(rec, t) end,       -- a guide: 30 days removed
 	},
+	gprofile = {   -- the guild's public profile (Data/GuildProfile.lua, M20.2, SPEC-25 §3-§5): "profile", one record
+		feature = "discovery",                     -- Core/Features.lua: with the switch off, neither written, accepted nor sent
+		maxBytes = 2560,                           -- SPEC-25 §3.3 (GuildProfile.BYTES, Q158)
+		summary = "gprofile",                      -- a summary kind of its own: released clients compare the same (§5)
+		authority = function() return true end,    -- written and passed on only by officers (NET-12, DIS-05, Q141)
+		authorAny = true,                          -- the profile stays valid after its officer was demoted
+		owner = function(rec) return ns.GuildProfile ~= nil and ns.GuildProfile.ValidRecord(rec) end,
+		rate = function(rec) return ns.GuildProfile ~= nil and ns.GuildProfile.Within(rec) end,         -- Q155
+	},
 	quests = {     -- the quest logs (Data/QuestLog.lua, M16.2, SPEC-20 §4): id = character GUID, { q, zn, lc, t, part } or { del }
 		feature = "quests",                        -- Core/Features.lua: with the switch off, neither written, accepted nor sent
 		maxBytes = 6144,                           -- Config.EstimateSize: a full log of 35 quests with headers (measured, §4.2)
@@ -664,7 +678,7 @@ Store.SETS = {
 		group = function() return "ocfg" end,
 	},
 }
-Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "addonpins", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community", "legacy", "bingo", "quiz", "santa", "builds", "quests", "buildkit" }
+Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "addonpins", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community", "legacy", "bingo", "quiz", "santa", "builds", "quests", "buildkit", "gprofile" }
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Storage

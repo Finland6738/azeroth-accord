@@ -17,7 +17,7 @@ Guild Finder (`azeroth-guild-finder`) è dello stesso proprietario e ha la stess
 
 **Criterio di uscita** (M20.6, nel gioco): un personaggio senza gilda fa clic destro su un membro di una gilda che usa Accord. Si apre un pannello laterale con il profilo che gli ufficiali hanno scelto, e nient'altro della gilda. La gilda compare poi in *Discovered guilds*. Il clic destro su un giocatore la cui gilda non ha Accord mostra ciò che dà il gioco e dice che dalla gilda non è arrivata nessuna risposta di Accord.
 
-Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione italiana in `itIT.lua`, [ADR 0015](../adr/0015-interface-and-documentation-languages.md)). Le scelte ancora aperte sono in [SPEC-10](SPEC-10-risks-open-questions.md) (Q141–Q154, e Q127 per la destinazione Personale senza gilda), ciascuna con una proposta che si applica in attesa della risposta.
+Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione italiana in `itIT.lua`, [ADR 0015](../adr/0015-interface-and-documentation-languages.md)). Le scelte ancora aperte sono in [SPEC-10](SPEC-10-risks-open-questions.md) (Q141–Q158, e Q127 per la destinazione Personale senza gilda), ciascuna con una proposta che si applica in attesa della risposta.
 
 ## 1. Principi
 
@@ -38,9 +38,10 @@ Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione ita
 
 | File | Contenuto | Passo |
 |---|---|---|
-| `Data/GuildProfile.lua` | l'insieme `gprofile`: campi, limiti, validazione (da `Data/Listing.lua` e `Data/Enums.lua` di Guild Finder), parti accese, la risposta filtrata, l'impronta | M20.2 |
-| `Data/GuildStats.lua` | le statistiche dei 7 giorni dal roster e dagli account di Accord (da `Data/Stats.lua`, senza i token, §3.4) | M20.2 |
-| `Data/Emblems.lua`, `Data/TabardParts.lua` | lo stemma: regole, catalogo dei pezzi del tabarro, strati | M20.2 |
+| `Data/GuildProfile.lua` | l'insieme `gprofile`: campi, limiti, validazione (da `Data/Listing.lua` di Guild Finder), parti accese, l'elenco di controllo, la risposta filtrata, l'impronta (fatto in M20.2) | M20.2 |
+| `Data/ProfileEnums.lua`, `Core/Normalize.lua` | gli elenchi chiusi (da `Data/Enums.lua`, gli stessi numeri, le etichette `GPROF_*` di Accord) e le lunghezze UTF-8 con le chiavi per ordinare (da `Core/Normalize.lua`, senza il suo hash: Accord ha `Core/Hash.lua`) (fatto in M20.2) | M20.2 |
+| `Data/GuildStats.lua` | le statistiche dei 7 giorni dal roster e dagli account di Accord (da `Data/Stats.lua`, senza i token, §3.4) (fatto in M20.2) | M20.2 |
+| `Data/Emblems.lua`, `Data/TabardParts.lua` | lo stemma: regole, catalogo dei pezzi del tabarro, strati (portati in M20.2; le texture `emblem_*` che gli strati nominano arrivano con il disegno in M20.3) | M20.2 |
 | `UI/ProfileEditor.lua` (+ un modello puro) | le pagine del profilo pubblico nella destinazione Ufficiali, l'elenco di controllo e l'anteprima dal vivo (da `UI/Editor*.lua`) | M20.3 |
 | `UI/Emblem.lua`, `UI/EmblemDesigner.lua` | lo stemma disegnato e il suo editor, nello stile di Accord | M20.3 |
 | `Net/Discovery.lua` | il messaggio `GPROF`: richiesta, risposta, limiti, attesa; la lettura di ciò che dà il gioco (§7) | M20.4 |
@@ -64,7 +65,9 @@ Il profilo è **un record** per gilda, diviso in **parti**. I campi vengono dall
 | **Contact** | `disc` il solo codice d'invito di Discord | `^[A-Za-z0-9-]{2,32}$`; il prefisso `https://discord.gg/` sta nel codice di Accord, mai nei dati (regole dell'ADR 0023 di Guild Finder) | **spenta** |
 | **Members** | le statistiche dei 7 giorni (§3.4), calcolate da chi risponde | solo numeri | **spenta** (Q146) |
 
-Campi di servizio: `pub` (maschera delle parti accese, §3.2), `on` (profilo pubblicato o no), `first` (prima pubblicazione: *Listed since*), `upd` (ultima modifica del contenuto), `v` (versione del formato, 1). Il campo `apps` (candidature aperte) è **riservato a M21**.
+Campi di servizio: `pub` (maschera delle parti accese, §3.2), `on` (profilo pubblicato o no), `first` (prima pubblicazione: *Listed since*; resta per sempre, anche dopo un ritiro e una nuova pubblicazione, Q156), `upd` (ultima modifica del **contenuto**: pubblicare, ritirare o accendere una parte non la cambia, Q156), `v` (versione del formato, 1). Il campo `apps` (candidature aperte) è **riservato a M21**: questa versione lo conosce già (un booleano), così un client di M20 accetta i record di M21, ma non lo mette mai nella risposta. Ogni altro campo sconosciuto rende il record non valido, come negli altri insiemi.
+
+Le **attività** sono le tredici di Guild Finder con gli stessi numeri; *Housing* (13) resta valida in un profilo ma l'editor non la offre finché la lista dei controlli di M20.6 non conferma che su Forever c'è (Q157).
 
 **Lingua**: i testi (`sub`, `desc`, `note`) restano come li scrivono gli ufficiali, in una lingua sola e senza traduzione; le voci degli elenchi chiusi (lingue, attività, impegno, ruoli, classi) viaggiano come numeri e si mostrano nella lingua dell'interfaccia di chi guarda (Q149).
 
@@ -80,7 +83,7 @@ Campi di servizio: `pub` (maschera delle parti accese, §3.2), `on` (profilo pub
 ### 3.3 Dimensione e validazione
 
 - **Validazione** come Guild Finder (`Listing.Sanitize*`, SPEC-03 §6 di quel progetto): solo i campi noti, tipi controllati, numeri riportati nei limiti, testi senza caratteri di controllo (tranne `\n` in `desc`), `|` sempre raddoppiato (nessun colore, link o texture), lunghezze in caratteri UTF-8, idempotente. Si applica al salvataggio, alla ricezione nella gilda e alla ricezione della risposta fuori dalla gilda.
-- **Dimensione**: il record `gprofile` al più **2048 B** stimati con `Config.EstimateSize` (una descrizione di 500 caratteri accentati e ogni campo al massimo ci stanno); oltre, il salvataggio risponde `size`. La risposta `data` (§6.1), con le statistiche, resta sotto **2,5 KB** prima della compressione: 10–12 pezzi da 255 byte nel caso peggiore, 4–6 di norma (Deflate oltre 120 byte).
+- **Dimensione**: il record `gprofile` al più **2560 B** stimati con `Config.EstimateSize` (Q158: con ogni campo al massimo e una descrizione di 500 caratteri accentati M20.2 ha misurato **2147 B**, sopra i 2048 B scritti in M20.1); oltre, il salvataggio risponde `size` e chi riceve rifiuta il record. La risposta `data` (§6.1), con le statistiche, resta sotto **2,5 KB** prima della compressione (misurata in M20.2: circa **2,4 KB** nel caso peggiore, con `g`, `f` e il tipo del messaggio): 10–12 pezzi da 255 byte nel caso peggiore, 4–6 di norma (Deflate oltre 120 byte).
 
 ### 3.4 Le statistiche dei 7 giorni (parte Members)
 
@@ -108,7 +111,7 @@ Il motore di Guild Finder (`Data/Emblems.lua`, `Data/TabardParts.lua`, `UI/Emble
 
 ## 4. Chi lo scrive
 
-- **Il GM e gli ufficiali** (`Store`: autorità NET-12 come `guildcfg` e le pagine del manuale; un record di un altro autore si rifiuta con `authority`). Non si sceglie un grado di scrittori come nel manuale: il profilo è la faccia pubblica della gilda (Q141).
+- **Il GM e gli ufficiali** (`Store`: autorità NET-12 come `guildcfg` e le pagine del manuale; un record di un altro autore si rifiuta con `authority`). Non si sceglie un grado di scrittori come nel manuale: il profilo è la faccia pubblica della gilda (Q141). Al più **20 revisioni di un autore all'ora**, come le build di gilda: chi scrive lo sa prima di salvare (`rate`), chi riceve rifiuta le altre (Q155). Il controllo dell'elenco vale anche nei dati: *Publish* di un profilo incompleto risponde `incomplete`, e un profilo pubblicato non si salva incompleto (`GuildProfile.Missing`).
 - **Dove**: una sezione *Public profile* nella destinazione Ufficiali, con le pagine dell'editor di Guild Finder (*Identity*, *About*, *Activity*, *Recruitment*, *Requirements*, *Contact*) e una pagina *Publish* con gli interruttori delle parti (§3.2) e l'**elenco di controllo** (sottotitolo, descrizione di almeno 30 caratteri, lingua principale, impegno, da 1 a 3 attività, "Looking for" o reclutamento chiuso, codice Discord valido se c'è). *Publish* è attivo solo con ogni voce obbligatoria a posto; in modifica diventa *Save changes*, attivo solo se qualcosa è cambiato.
 - **La bozza** resta sul computer dell'ufficiale (`AzerothAccordCharDB`, per gilda) e non si manda; solo *Publish* e *Save changes* scrivono il record.
 - **L'anteprima dal vivo** mostra **esattamente** ciò che vedrebbe un giocatore fuori dalla gilda: è il pannello di §9.2 disegnato dalla risposta filtrata (`GuildProfile.Public`), non dal record. Il criterio di M20.3 è che anteprima e risposta di un client di prova coincidano campo per campo.
@@ -224,7 +227,7 @@ Stati: nessuna richiesta ancora (*Right-click a player and choose Discover guild
 
 ## 10. Traffico
 
-- **Nella gilda**: un record `gprofile` (≤ 2 KB) su `GUILD` a ogni pubblicazione o modifica, poi come ogni insieme; il riepilogo `gp` costa 11 byte per autore solo nelle gilde che pubblicano (`sparse`). Il budget di [SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10) non cambia; M20.2 lo misura nel simulatore.
+- **Nella gilda**: un record `gprofile` (≤ 2,5 KB, Q158) su `GUILD` a ogni pubblicazione o modifica, poi come ogni insieme; il riepilogo `gp` costa 11 byte per autore solo nelle gilde che pubblicano (`sparse`). Il budget di [SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10) non cambia. **Misura di M20.2** (`Tests/test_guild_profile.lua`): un salvataggio e una pubblicazione di un profilo completo vanno in un solo invio, **408 B in 2 messaggi** su `GUILD`; il `BHELLO` di 1000 autori con `gpb` 669 B (limite 720 B, Q117).
 - **Fuori dalla gilda**: una richiesta è di circa 40 B; una risposta `data` di 1–2,5 KB (4–12 pezzi), `same` e `none` di circa 30 B. Nel caso peggiore un giocatore molto chiesto manda 20 risposte `data` all'ora: circa 50 KB/ora, 0,8 KB/min, sotto il limite del client più carico (2 KB/min) e solo per lui; chi chiede manda al più 6 richieste ogni 10 minuti.
 - Nessun messaggio periodico: senza richieste M20 non aggiunge traffico fuori dalla gilda.
 

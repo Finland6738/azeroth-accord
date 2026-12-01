@@ -287,6 +287,9 @@ Sync.OWN = {
 	-- officers), so one block. `asked`: its records are never pushed, a client that is behind asks for them with
 	-- REQ { s = "buildkit", g = 1 } and the answer goes once on GUILD, like the handbook's (SPEC-24 §7.6)
 	{ kind = "buildkit", field = "bk", bfield = "bkb", prefix = "[", blocks = 1, asked = true, set = "buildkit" },
+	-- the guild's public profile (M20.2, SPEC-25 §5): one record, so one author and one block. `sparse` as the pinned
+	-- addons: a guild that publishes nothing pays nothing in its HELLO
+	{ kind = "gprofile", field = "gp", bfield = "gpb", prefix = "]", blocks = 1, sparse = true },
 }
 local ownByKind, ownByField, askedBySet = {}, {}, {}
 for _, k in ipairs(Sync.OWN) do

@@ -4,7 +4,7 @@
 -- "raid" since M11.8, "recruit" since M12.9, "econ" since M13.11,
 -- "bulletin" since M14.6, "community" since M15.8, "quests" since M16.6, "professions" since M17.7, "groupfinder" since M18.6, "buildkit" since M18.14,
 -- "personal" since M19.7): their features are
--- there, and each switch still hides its own when a test turns it off.
+-- there, and each switch still hides its own when a test turns it off. "discovery" (M20) stays off until M20.6.
 local function A() return AzerothAccord end
 
 local FOLDER, GLOBAL = "FinlandDragonCreditPoints", "FinlandDragonCreditPointsAPI"
@@ -678,6 +678,24 @@ describe("the switch of M19, as shipped (M19.7)", function()
 		deepEq(keys, { "characters", "search", "timers", "progress" })
 		truthy(A().Shell:OpenView("characters"))
 		eq(A().Shell.content.dest, "personal")
+		eq(#Mock.errors, 0)
+	end)
+end)
+
+describe("the switch of M20, as shipped until M20.6 (M20.2)", function()
+	before_boot(withFDCP)
+
+	it("is off, needs no other switch, and keeps the public profile out of the sync", function()
+		eq(A().Features.discovery, false)
+		falsy(A().Features.On("discovery"))
+		isNil(A().Features.REQUIRES.discovery)
+		falsy(A().Store.IsActive("gprofile"))
+		falsy(A().GuildProfile:CanWrite())
+		eq(select(2, A().GuildProfile:Save({ sub = "x" })), "off")
+		A().Features.discovery = true
+		truthy(A().Store.IsActive("gprofile"))
+		truthy(A().GuildProfile:CanWrite())
+		A().Features.discovery = false
 		eq(#Mock.errors, 0)
 	end)
 end)

@@ -29,6 +29,7 @@ Core\Config.lua
 Core\Bus.lua
 Core\Role.lua
 Core\Hash.lua
+Core\Normalize.lua
 Core\Diagnostics.lua
 Data\GuildKey.lua
 Net\Codec.lua
@@ -125,6 +126,11 @@ Data\HandbookText.lua
 Data\HandbookDefaults.lua
 Data\Loot.lua
 Data\Recruit.lua
+Data\TabardParts.lua
+Data\Emblems.lua
+Data\ProfileEnums.lua
+Data\GuildProfile.lua
+Data\GuildStats.lua
 Data\Export.lua
 Data\Demo.lua
 Core\Demo.lua
