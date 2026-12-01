@@ -102,7 +102,7 @@ Config.defaults = {
 			quiet = { on = false, from = 23, to = 8, instances = true },   -- quiet hours, local time (SPEC-13 §4)
 			theme = "nebula", effects = true, animations = true, font = "addon", vision = "normal",   -- the look (M6.10), UI/Theme.lua
 			windowScale = 100,      -- the size of the Accord window in percent (UI/Window.lua, owner 2026-11-30)
-			railLabels = true,      -- the name under each icon of the navigation rail (UI/Shell.lua, owner 2026-11-30)
+			railLabels = false,     -- the name under each icon of the rail (UI/Shell.lua, owner 2026-11-30); off by default since 2026-12-01 (owner: icons only, the name in a tooltip)
 			guildPanel = false,     -- the Accord tab opens the panel inside the guild window (true) or the Accord window (false, owner 2026-11-26)
 			groupFilter = { kinds = {}, fits = true, roles = {} } },   -- the saved filters of the Groups view (SPEC-13 §6.10)
 	},

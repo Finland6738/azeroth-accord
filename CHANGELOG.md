@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (UI: the side bar shows icons only)
+
+- **The rail** now shows icons only by default, 64 points wide instead of 80. The name shows in a tooltip on the theme's surface, in the icon's colour (orange while active). The background under the mouse is a circle. *Settings → Appearance → Names in the side bar* (now off by default) brings the names back.
+
 ### Changed (UI: room for player names in tables)
 
 - **Every table**: a column of player names is now at least as wide as an icon, two spaces and 30 characters, so names are no longer cut. The rule lives in `Widgets.DataTable` (`Widgets.NameWidth`, `Widgets.PERSON_IDS`, or `person = true` on a column).

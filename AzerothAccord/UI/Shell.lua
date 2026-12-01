@@ -5,7 +5,8 @@
 -- guild window: a fill of the theme over Blizzard's content area). Navigation has two levels (ui-style §9.11, M13.7):
 --   * level 1, the navigation rail at the left: one icon per destination of Shell.DESTINATIONS (Home, Personal, Guild,
 --     Groups, Professions, Economy, Builds, Raid, Community, Officers, and Settings at the bottom), 24 pt icons on 56 pt items with
---     the name under the icon (Settings -> "Names in the rail" turns the names off; then the name is a tooltip only);
+--     the name under the icon (Settings -> "Names in the rail", off by default since 2026-12-01: icons only, 64 wide, a round state
+--     layer, the name in a tooltip on the theme's surface in the icon's colour);
 --     the active one has its icon filled and in accent-text, with nothing behind it (a background shows only under the
 --     mouse); a destination carries the sum of its views' badges. A destination without a visible view has no icon
 --     (Officers for a member);
@@ -37,7 +38,9 @@ Shell.GAP = 12            -- between the tab bar and the body
 Shell.FOOTER = 24         -- the sync-state line of the guild window
 Shell.SEARCH_WIDTH = { window = 200, tab = 150 }
 Shell.STATUS_REFRESH = 30
-Shell.RAIL = 80           -- the width of the navigation rail (ui-style §9.11)
+Shell.RAIL = 80           -- the width of the navigation rail with the names (ui-style §9.11)
+Shell.RAIL_NARROW = 64    -- without the names (the default since 2026-12-01, owner): icons only
+Shell.RAIL_ROUND = 40     -- the state layer of an item without its name: a circle behind the icon (owner, 2026-12-01)
 Shell.RAIL_ITEM = 56      -- the height of one of its items
 Shell.RAIL_ICON = 24
 Shell.RAIL_TOP = 8        -- above its first item and under its last (Settings)
@@ -344,8 +347,11 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- true while the rail writes the name under each icon (Settings -> Appearance, on by default).
 function Shell.RailLabels()
-	return not (ns.Config and ns.Config.db and ns.Config:Get("account.settings.railLabels") == false)
+	return ns.Config ~= nil and ns.Config.db ~= nil and ns.Config:Get("account.settings.railLabels") == true
 end
+
+-- The width of the rail now: narrower without the names.
+function Shell.RailWidth() return Shell.RailLabels() and Shell.RAIL or Shell.RAIL_NARROW end
 
 local function newRailItem(rail, dest)
 	local item = CreateFrame("Button", nil, rail)
@@ -370,7 +376,11 @@ local function newRailItem(rail, dest)
 		height = height or Shell.RAIL_ITEM
 		local short = height < Shell.RAIL_ITEM
 		self:SetHeight(height)
-		hit:SetHeight(math.min(Shell.RAIL_STATE[2], height))
+		if on then hit:SetSize(Shell.RAIL_STATE[1], math.min(Shell.RAIL_STATE[2], height))
+		else
+			local d = math.min(Shell.RAIL_ROUND, height)
+			hit:SetSize(d, d)   -- a circle: the state layer's shape is "full"
+		end
 		self.text:ClearAllPoints()
 		self.text:SetPoint("BOTTOMLEFT", self, "BOTTOMLEFT", 2, short and 1 or 4)
 		self.text:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", -2, short and 1 or 4)
@@ -417,7 +427,11 @@ local function newRailItem(rail, dest)
 	end
 	-- the tooltip names an item that shows no name
 	if Widgets.Tooltip then
-		Widgets.Tooltip.Attach(item, function(self) return not self.labelled and self.name or nil end, "RIGHT")
+		-- on the theme's surface, the name in the colour of the icon: accent while active (owner, 2026-12-01)
+		Widgets.Tooltip.Attach(item, function(self)
+			if self.labelled then return nil end
+			return { { text = self.name, token = self.active and "accent-text" or "text-2" } }
+		end, "RIGHT")
 	end
 	item:SetScript("OnClick", function(self) Shell:SelectDest(self.id, true) end)
 	item:SetLabelled(Shell.RailLabels())
@@ -453,6 +467,8 @@ end
 -- Shows the icons of the destinations that have a visible view: from the top, a divider and Settings at the bottom.
 local function layoutRail(content, list)
 	local rail = content.rail
+	local width = Shell.RailWidth()
+	rail:SetWidth(width)
 	local shown = {}
 	for _, d in ipairs(list) do shown[d.id] = d end
 	local height = Shell.RailItemHeight(rail:GetHeight(), #list)
@@ -462,6 +478,7 @@ local function layoutRail(content, list)
 	rail.order = {}
 	for _, d in ipairs(Shell.DESTINATIONS) do
 		local item = rail.items[d.id]
+		item:SetWidth(width)
 		item:SetLabelled(named, height)
 		item:ClearAllPoints()
 		item:SetShown(shown[d.id] ~= nil)
@@ -509,7 +526,7 @@ local function buildStrip(content)
 end
 
 -- The left edge of what lies right of the rail.
-local function leftEdge() return Shell.RAIL + Shell.PAD end
+local function leftEdge() return Shell.RailWidth() + Shell.PAD end
 
 -- The strip shows while demo mode is on, and the row of pages moves down under it.
 local function layoutDemo(content)

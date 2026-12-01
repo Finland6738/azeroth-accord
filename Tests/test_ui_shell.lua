@@ -576,8 +576,19 @@ describe("the rail and the pages (SPEC-04 §2, ui-style.md §9.11, M13.7)", func
 		eq(content.tabs:Active(), "reputation")
 	end)
 
-	it("every rail icon has its name under it, and without names in a tooltip at the right of the rail", function()
+	it("the rail shows icons only, the name in a tooltip in the icon's colour; the setting puts the names under them", function()
 		Mock.Slash("/accord")
+		eq(rail():GetWidth(), A().Shell.RAIL_NARROW, "icons only by default (owner, 2026-12-01)")
+		for _, id in ipairs(rail().order) do
+			local it = item(id)
+			falsy(it.text:IsShown(), id)
+			Mock.RunScript(it, "OnEnter")
+			truthy(A().Widgets.Tooltip.IsShown(), id)
+			deepEq(A().Widgets.Tooltip.Lines(), { A().Shell.Destination(id).label }, id)
+			Mock.RunScript(it, "OnLeave")
+		end
+		truthy(A().SettingsModel.SetLook("railLabels", true))
+		eq(rail():GetWidth(), A().Shell.RAIL)
 		for _, id in ipairs(rail().order) do
 			local it = item(id)
 			truthy(it.text:IsShown(), id)
@@ -617,7 +628,7 @@ describe("the rail and the pages (SPEC-04 §2, ui-style.md §9.11, M13.7)", func
 			local _, _, _, _, at = line:GetPoint(1)
 			truthy(at >= S.RAIL_TOP + h, height .. ": above Settings")
 			truthy(S.RAIL_TOP + (n - 1) * h < height - at, height .. ": under the last destination")
-			eq(item("home").text:IsShown(), h >= S.RAIL_NAMED_MIN, height .. ": names only while they fit")
+			falsy(item("home").text:IsShown(), height .. ": no names by default")
 		end
 		truthy(A().SettingsModel.SetLook("railLabels", false))
 		truthy(line:IsShown(), "without the names too")
