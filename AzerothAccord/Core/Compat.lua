@@ -1561,6 +1561,59 @@ function Compat.Resets()
 end
 
 ---------------------------------------------------------------------------------------------------------------------
+-- Reputations and currencies of the logged-in character (M19.5, SPEC-23 §4): read only. C_Reputation.GetNumFactions /
+-- GetFactionDataByIndex (FactionData) and C_CurrencyInfo.GetCurrencyListSize / GetCurrencyListInfo (CurrencyInfo) are in
+-- the dump; how Forever fills them (collapsed headers, the legacy reputations) is [verify]. Accord never expands or
+-- collapses a header, never watches a faction and never changes a currency's flags.
+---------------------------------------------------------------------------------------------------------------------
+-- A copy of the named fields of a table the client gave (a field that cannot be read is left out), or nil.
+local function fieldsOf(info, names)
+	if type(info) ~= "table" or IsSecret(info) then return nil end
+	local out = {}
+	for _, k in ipairs(names) do
+		local ok, v = pcall(function() return info[k] end)
+		if ok and not IsSecret(v) then out[k] = v end
+	end
+	return out
+end
+
+local Reputation = {}
+Compat.Reputation = Reputation
+
+function Reputation.Available()
+	return type(Resolve("C_Reputation.GetNumFactions")) == "function"
+		and type(Resolve("C_Reputation.GetFactionDataByIndex")) == "function"
+end
+
+function Reputation.Count() return num((first("C_Reputation.GetNumFactions"))) or 0 end
+
+local FACTION_FIELDS = { "factionID", "name", "reaction", "currentReactionThreshold", "nextReactionThreshold",
+	"currentStanding", "isHeader", "isHeaderWithRep", "isChild", "isCollapsed", "atWarWith", "isAccountWide" }
+
+-- The fields Accord reads of the faction row at index i (FactionData), or nil.
+function Reputation.Info(i)
+	return fieldsOf(first("C_Reputation.GetFactionDataByIndex", i), FACTION_FIELDS)
+end
+
+local Currency = {}
+Compat.Currency = Currency
+
+function Currency.Available()
+	return type(Resolve("C_CurrencyInfo.GetCurrencyListSize")) == "function"
+		and type(Resolve("C_CurrencyInfo.GetCurrencyListInfo")) == "function"
+end
+
+function Currency.Count() return num((first("C_CurrencyInfo.GetCurrencyListSize"))) or 0 end
+
+local CURRENCY_FIELDS = { "name", "currencyID", "isHeader", "isHeaderExpanded", "quantity", "maxQuantity", "iconFileID",
+	"isAccountWide", "isTypeUnused" }
+
+-- The fields Accord reads of the currency row at index i (CurrencyInfo), or nil.
+function Currency.Info(i)
+	return fieldsOf(first("C_CurrencyInfo.GetCurrencyListInfo", i), CURRENCY_FIELDS)
+end
+
+---------------------------------------------------------------------------------------------------------------------
 -- Guild bank (SPEC-08): readable only while the vault is open [verify S9]
 ---------------------------------------------------------------------------------------------------------------------
 local Bank = {}

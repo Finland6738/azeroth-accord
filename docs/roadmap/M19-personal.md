@@ -74,7 +74,7 @@ The owner asked for it on 2026-11-28, after an analysis of Altoholic, DataStore,
   - currencies per character (`C_CurrencyInfo`);
   - each character's quest log, from the guild quests of M16 for the characters in the guild and from the same reading for the others.
 - Done when:
-  - [ ] Two characters' standing with one faction shows side by side; a currency of each is listed with its total.
+  - [x] Two characters' standing with one faction shows side by side; a currency of each is listed with its total (`Tests/test_progress.lua`).
 
 ## M19.6 — Item level and equipment
 - Branch: `step/m19-6-gear`

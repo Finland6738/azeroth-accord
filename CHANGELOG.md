@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (M19.5: Reputations, currencies and quests, switched off)
+
+- **Progress**, the fourth page of the **Personal** destination ([SPEC-23 §2.5](docs/specs/SPEC-23-personal.md)), behind the switch `personal`, off until M19.7, with three modes:
+  - **Reputations**: one row per faction and one column per character side by side, with its standing in a colour by standing; the row's tooltip gives each character's reputation within its standing and the age of the read.
+  - **Currencies**: one row per currency, one column per character with its quantity, and the total (an account-wide currency counted once).
+  - **Quests**: every quest in each character's log with its level, zone and state (daily, ready to turn in, failed), read the same way as the guild quests.
+- Everything is read in the background while each character plays (at login, after reputation, currency and quest log changes, at logout), never needing Accord's window. Accord never opens a header the player closed: what is under it keeps its last value. It stays on this computer; nothing is sent.
+
 ### Added (M19.4: Cooldowns, mail and lockouts, switched off)
 
 - **Timers**, the third page of the **Personal** destination ([SPEC-23 §2.4](docs/specs/SPEC-23-personal.md)), behind the switch `personal`, off until M19.7: the time to the daily and weekly resets, then one row for every profession cooldown, saved instance and mail about to return or be deleted of every character of this WoW account, with the time left. The tooltip of a lockout lists its bosses, killed or not, and when it resets. Every column sorts.
