@@ -12,8 +12,9 @@
 --                     --   option key of UI/SettingsModel.lua that switches the kind (the two M5 bank options)
 --                     --   off    locale key of the switch of a kind without `option` (account.settings.notify.<m>.off.<id>)
 --                     --   optIn  true: its muted entries do not count in the login digest (switched off = not wanted)
---                     --   action { label, seconds, valid(entry), run(entry) }: a button of the toast (UI/Toast.lua),
---                     --          shown while valid says true; the toast then stays `seconds`
+--                     --   action { label, seconds, valid(entry), run(entry), dismiss(entry)? }: a button of the toast
+--                     --          (UI/Toast.lua), shown while valid says true; the toast then stays `seconds`; dismiss
+--                     --          runs when the box closes without the button (Notify:Dismiss)
 --                     --   viewLabel function() -> locale key of the toast's button that opens the notice, or nil (View)
 --                     --   feature a switch of Core/Features.lua; off, the kind has no switch in the Settings card
 --            outputs, -- optional: the outputs the module has, of OUTPUTS (default: all three)
@@ -341,6 +342,16 @@ function Notify:Action(entry)
 	if not action then return nil end
 	local ok, yes = pcall(action.valid, entry)
 	return ok and yes and action or nil
+end
+
+-- The box of an entry closed without its button (the cross, a right click, the time ran out): the action's `dismiss`
+-- runs while the action is still offered (the equipment request of M19.6 is then declined, SPEC-23 §6.2).
+function Notify:Dismiss(entry)
+	local action = self:Action(entry)
+	if not (action and action.dismiss) then return false end
+	local ok = pcall(action.dismiss, entry)
+	if not ok then Notify.errorCount = Notify.errorCount + 1 end
+	return ok
 end
 
 -- Runs the button: the notice is read.

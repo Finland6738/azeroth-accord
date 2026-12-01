@@ -521,17 +521,21 @@ function Model.Summary(rec)
 		line = concat(line, " - "), note = rec.note and escape(rec.note) or nil, tip = memberLines(rec) }
 end
 
--- The waiting requests of `rec`, the newest first: { name (the key), short, classFile, who ("60 Priest"), role, message,
--- age, canMessage }.
+-- The waiting requests of `rec`, the newest first: { name (the key), short, classFile, who ("60 Priest", with " - item
+-- level 123" when known, M19.6), il?, role, message, age, canMessage }.
 function Model.Requests(rec)
 	local out = {}
 	if not rec then return out end
 	for _, a in ipairs(G():Applicants(rec.id)) do
 		local e = ns.Roster and a.guid and ns.Roster:ByGUID(a.guid)
 		local lvl = a.l or (e and e.level)
+		-- the applicant's average item level (M19.6, SPEC-23 §6.1), when the switch `personal` is on and it is known
+		local il = ns.ItemLevel and a.guid and ns.ItemLevel:Of(a.guid) or nil
+		local whoText = L["GRPC_WHO"]:format(lvl or 0, className(e and e.classFile))
+		if il then whoText = whoText .. " - " .. L["GRPC_WHO_IL"]:format(il) end
 		table.insert(out, 1, { id = rec.id, name = a.name, short = escape(G().ShortName(a.guid, a.name)),
-			classFile = e and e.classFile, role = a.r,
-			who = L["GRPC_WHO"]:format(lvl or 0, className(e and e.classFile)),
+			classFile = e and e.classFile, role = a.r, il = il,
+			who = whoText,
 			message = a.c and escape(a.c) or nil, age = ns.Provenance.AgeText(max(0, now() - a.at)),
 			canMessage = G():CanMessage(rec.id, a.name) })
 	end

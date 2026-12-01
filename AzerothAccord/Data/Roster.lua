@@ -235,6 +235,8 @@ function Roster:Build()
 			if acc then
 				e.hasAddon, e.addonVersion = true, type(acc.addonVersion) == "string" and acc.addonVersion or nil
 				e.addonTime, e.addonAuthor = acc.time, acc.author   -- for the provenance label (M7.2)
+				-- the average item level of the record (M19.6, SPEC-23 §6.1), while the switch `personal` is on
+				if ns.ItemLevel and ns.ItemLevel.Enabled() then e.itemLevel = ns.Accounts and ns.Accounts.ItemLevelOf(acc) or nil end
 			end
 		end
 		list[i] = e
@@ -252,6 +254,7 @@ function Roster:Build()
 		if #me.professions == 0 then me.professions = own else Roster.MergeRanks(me.professions, own, true) end
 	end
 	if me and me.hasAddon == nil then me.hasAddon = true end
+	if me and ns.ItemLevel then me.itemLevel = ns.ItemLevel:Of(myGUID) or me.itemLevel end   -- the own reading
 	if me and me.addonVersion == nil then   -- the own version before the own record is published (fix of 2026-11-29)
 		local v = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON_NAME, "Version") or nil
 		me.addonVersion = type(v) == "string" and v or nil

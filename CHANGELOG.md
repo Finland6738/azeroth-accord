@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (M19.6: Item level and equipment, switched off)
+
+- **The average item level is shared with the guild** ([SPEC-23 §6](docs/specs/SPEC-23-personal.md)), behind the switch `personal`, off until M19.7. It is the one part of the Personal section that travels: the item level of what each character wears goes in the `accounts` record it already publishes, read 10 s after login (the equipment is not ready at login) and after a change of equipment, published at most once every 10 minutes for a change. There is no switch for it.
+  - The member card has an **Equipment** section with the item level and where it comes from; the roster has an **iLvl** column (added once to a saved choice of columns); an event's line-up shows each person's item level and the raid's average; the group finder's requests show the applicant's item level.
+  - *What I share* lists it, and says that the full equipment goes only to a guildmate who asks and only when you click Share.
+- **A guildmate's full equipment, on request** ([SPEC-10 Q138](docs/specs/SPEC-10-risks-open-questions.md)): *Ask for equipment* on the card of a guildmate online with Accord sends a whisper; they get a notice with **Share**, every time (closing it, or no answer within 2 minutes, declines). Only after Share do their worn items (slot, item, enchanted or not) and item level come, kept only in memory while the card is open. One request per guildmate every 10 minutes.
+- Traffic: measured in the simulator, a gear change every 20 minutes per client adds 16.4 B/min per client (about 3 B/min at a normal pace); the limit does not change.
+
 ### Added (M19.5: Reputations, currencies and quests, switched off)
 
 - **Progress**, the fourth page of the **Personal** destination ([SPEC-23 §2.5](docs/specs/SPEC-23-personal.md)), behind the switch `personal`, off until M19.7, with three modes:

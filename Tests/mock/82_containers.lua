@@ -54,6 +54,12 @@ function GetInventoryItemID(unit, slot)
 	if unit ~= "player" then return nil end
 	return cont.worn[slot]
 end
+-- Mock.containers.enchants = { [slot] = enchantID }: the second number of GetInventoryItemLink's "item:" (M19.6)
+cont.enchants = cont.enchants or {}
+function GetInventoryItemLink(unit, slot)
+	if unit ~= "player" or not cont.worn[slot] then return nil end
+	return ("|cffa335ee|Hitem:%d:%s:::::::60:::::|h[x]|h|r"):format(cont.worn[slot], cont.enchants[slot] and tostring(cont.enchants[slot]) or "")
+end
 function cont.Equip(slot, itemID)
 	cont.worn[slot] = itemID
 	Mock.Fire("PLAYER_EQUIPMENT_CHANGED", slot, itemID ~= nil)

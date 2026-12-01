@@ -63,7 +63,8 @@ describe("columns", function()
 
 	it("the widths fill the table of a default window, the room of the names and the professions", function()
 		local total = 0
-		for _, c in ipairs(M().COLUMNS) do total = total + c.width end
+		-- the item level column (M19.6) takes its room from the names when it is shown
+		for _, c in ipairs(M().COLUMNS) do if not c.fromName then total = total + c.width end end
 		-- the table is the window less the rail and the two paddings; the cells start and end 8 inside it
 		local room = A().Window.WIDTH - A().Shell.RAIL - 2 * A().Shell.PAD - 16
 		truthy(total <= room and total > room - 20, total .. " of " .. room)

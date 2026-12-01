@@ -242,6 +242,7 @@ local function personText(p)
 	local name = short(p.name)
 	if p.role then name = L["EVENTS_NAME_ROLE"]:format(name, roleText(p.role)) end
 	if p.roleFrom == "ms2" then name = name .. " " .. L["LINEUP_MARK_MS2"] end
+	if p.il then name = name .. " " .. L["LINEUP_MARK_IL"]:format(p.il) end
 	if p.gone then name = name .. " " .. L["LINEUP_MARK_GONE"] end
 	return name
 end
@@ -297,6 +298,7 @@ local function lineupLines(out, m)
 	end
 	out[#out + 1] = { text = concat(parts, View.SEP), indent = true }
 	if l.unknown > 0 then add(L["RH_ROLE_UNKNOWN"]:format(l.unknown), "muted") end
+	if l.il then add(L["LINEUP_AVG_IL"]:format(l.il, l.ilKnown, #l.raid), "muted") end
 	nameLines(out, L["LINEUP_RAID"], people(l.raid))
 	nameLines(out, L["LINEUP_BENCH"], people(l.bench))
 	if not m.editor then return end

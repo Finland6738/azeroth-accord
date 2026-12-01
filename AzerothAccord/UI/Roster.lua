@@ -194,7 +194,7 @@ function View:ShowColumnMenu(anchor)
 	local model = self:Model()
 	local items = {}
 	for _, c in ipairs(Model.COLUMNS) do
-		if not c.always then
+		if not c.always and Model.ColumnOn(c) then
 			items[#items + 1] = { text = L[c.label], checked = model:HasColumn(c.id), keepOpen = true,
 				onClick = function() model:ToggleColumn(c.id) model:Save() View:Changed(true) end }
 		end

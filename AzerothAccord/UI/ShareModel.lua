@@ -82,6 +82,12 @@ builders.accounts = function(guid, at)
 	end
 	if mainName then lines[#lines + 1] = L["SHARE_MAIN"]:format(mainName) end
 	if rec.addonVersion then lines[#lines + 1] = L["SHARE_ADDON_VERSION"]:format(rec.addonVersion) end
+	-- the average item level (M19.6, SPEC-23 §6): always in the record; the equipment only when the player accepts
+	if ns.ItemLevel and ns.ItemLevel.Enabled() then
+		local il = ns.Accounts and ns.Accounts.ItemLevelOf(rec)
+		lines[#lines + 1] = il and L["SHARE_ITEM_LEVEL"]:format(il) or L["SHARE_ITEM_LEVEL_NOT_YET"]
+		lines[#lines + 1] = L["SHARE_GEAR_ON_REQUEST"]
+	end
 	lines[#lines + 1] = L["SHARE_OTHER_CHARS"]
 	return lines, { rec }
 end

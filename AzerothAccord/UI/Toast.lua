@@ -14,7 +14,7 @@
 --   Toast:Act([box])       runs the button of the box (a kind with an action) and closes it
 --   Toast:Muted(entry, key) the kind of `entry` was switched off: its box and those waiting go, and a short box says
 --                          the text of `key`
---   Toast:Close([box])     closes the box and shows what waits; while notices are held (SPEC-13 §4) the ones waiting
+--   Toast:Close([box, acted]) closes the box and shows what waits (without `acted`, the kind's dismiss runs); while notices are held (SPEC-13 §4) the ones waiting
 --                          stay until Toast:Resume()
 --   Toast:Resume()         shows the waiting ones there is room for
 --   Toast:Reset()          drops everything
@@ -47,7 +47,7 @@ Toast.GLOW = 0.45          -- the glow's opacity once the pulse is over
 -- The icon of each module of the notices (names of the atlas, UI/Assets.lua).
 Toast.ICONS = {
 	addons = "extension", auctions = "gavel", bank = "account_balance", bingo = "grid_view", board = "storefront", builds = "account_tree",
-	digest = "history", goals = "flag", groups = "group_eye", handbook = "menu_book", kudos = "favorite", legacy = "crown",
+	digest = "history", gear = "apparel", goals = "flag", groups = "group_eye", handbook = "menu_book", kudos = "favorite", legacy = "crown",
 	likes = "favorite", news = "campaign", officer = "shield_person", orders = "handyman", polls = "ballot",
 	quiz = "quiz", rally = "location_on", rares = "skull", santa = "redeem", trials = "hourglass_top", update = "download",
 }
@@ -415,7 +415,7 @@ function Toast:Act(box)
 	local item = box and box.item
 	if not item or item.more or item.sample or item.hint then return false end
 	local ok = ns.Notify:RunAction(item)
-	self:Close(box)
+	self:Close(box, true)
 	return ok
 end
 
@@ -442,10 +442,13 @@ function Toast:Muted(entry, key)
 	layout()
 end
 
-function Toast:Close(box)
+function Toast:Close(box, acted)
 	box = box or self.shown[1]
 	for i, other in ipairs(self.shown) do
 		if other == box then
+			-- closed without its button: a kind whose action has `dismiss` hears it (M19.6)
+			local item = box.item
+			if not acted and item and not (item.more or item.sample or item.hint) and ns.Notify.Dismiss then ns.Notify:Dismiss(item) end
 			remove(self.shown, i)
 			drop(box)
 			break

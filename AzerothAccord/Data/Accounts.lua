@@ -39,6 +39,11 @@
 --   without any window: the `recipes` records still need the profession window, and the guild data (the club) says 1 for
 --   everybody on WoW Forever. Old clients ignore the field; Accounts.ProfsOf reads it, checked like any text of others.
 --
+-- Item level (M19.6, SPEC-23 §6.1): the record also carries `il`, the average item level the character WEARS
+--   (Data/ItemLevel.lua reads it 10 s after login and after a change of equipment), a whole number 1-1000, while the
+--   switch `personal` is on. A change goes out at most once per IL_MIN; a first value after a publication without one
+--   goes out at once. Old clients ignore the field; Accounts.ItemLevelOf reads it and drops a value out of range.
+--
 -- Group: { id, members = { { guid, name, realm, classID, classFile, level, inGuild, claimed, hint, isMain,
 --                            altGuild = { guild = name | "" | nil, seen, author, time } }, ... },
 --          main = guid, mainSource = "chosen"|"default"|"hint", token, conflict, own = true for this client's account }.
@@ -67,6 +72,8 @@ Accounts.GUILD_NAME_MAX = 24    -- characters, as in the game (SPEC-11 §2.2); l
 Accounts.PROFS_MIN = 300        -- seconds between two publications caused by a skill-up (SKILL_LINES_CHANGED)
 Accounts.PROF_NAME_MAX = 32     -- characters of a profession's name in the record
 Accounts.PROF_RANK_MAX = 1000   -- a skill level above this is not one
+Accounts.IL_MIN = 600           -- seconds between two publications caused by a change of the item level (SPEC-23 §6.1)
+Accounts.IL_MAX = 1000          -- an item level above this is not one
 
 local function compat() return ns.Compat end
 local function now() return compat() and compat().ServerTime() or time() end
@@ -394,6 +401,13 @@ function Accounts.ProfsOf(rec)
 	return out
 end
 
+-- The item level of a record (`il`, SPEC-23 §6.1), or nil when it has none or a value that is not one.
+function Accounts.ItemLevelOf(rec)
+	local v = type(rec) == "table" and rec.il or nil
+	if type(v) ~= "number" or v ~= floor(v) or v < 1 or v > Accounts.IL_MAX then return nil end
+	return v
+end
+
 -- The fields of this character's own `accounts` record.
 function Accounts:BuildRecord()
 	local C, db = compat(), accountDB()
@@ -434,7 +448,8 @@ function Accounts:BuildRecord()
 	end
 	local chars = build()
 	local profs = Accounts.OwnProfs()
-	local room = Accounts.MAX_BYTES - (profs and ns.Config.EstimateSize(profs) or 0)
+	local il = ns.ItemLevel and ns.ItemLevel:ForRecord() or nil
+	local room = Accounts.MAX_BYTES - (profs and ns.Config.EstimateSize(profs) or 0) - (il and 8 or 0)
 	while #kept > 1 and ns.Config.EstimateSize(chars) > room do
 		table.remove(kept)
 		chars = build()
@@ -447,7 +462,7 @@ function Accounts:BuildRecord()
 	for _, c in ipairs(chars) do if c.guid == main then listed = true end end
 	local version = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON_NAME, "Version") or nil
 	return { token = token, chars = chars, main = listed and main or me, addonVersion = type(version) == "string" and version or nil,
-		profs = profs }
+		profs = profs, il = il }
 end
 
 local function sameChars(a, b)
@@ -482,7 +497,7 @@ function Accounts:Publish()
 	if not fields then return false, "record" end
 	local old = S:Get("accounts", me)
 	if old and old.token == fields.token and old.main == fields.main and old.addonVersion == fields.addonVersion
-		and sameChars(old.chars, fields.chars) and sameProfs(old.profs, fields.profs) then
+		and sameChars(old.chars, fields.chars) and sameProfs(old.profs, fields.profs) and old.il == fields.il then
 		state.stats.skipped = state.stats.skipped + 1
 		return false, "unchanged"
 	end
@@ -491,7 +506,27 @@ function Accounts:Publish()
 	state.stats.published = state.stats.published + 1
 	state.lastPublish, state.publishedOnce, state.dirtyOwn = now(), true, false
 	state.publishedProfs = fields.profs ~= nil
+	state.publishedIL = fields.il ~= nil
 	return true
+end
+
+-- The item level changed (Data/ItemLevel.lua, SPEC-23 §6.1): it goes out IL_MIN seconds after the last publication at
+-- the latest, with whatever the game says then; a first value after a publication without one goes out at once (2 s).
+-- One timer at a time.
+function Accounts:ItemLevelChanged()
+	if not (self.AUTO and ns.GuildKey and ns.GuildKey:Current()) or state.ilTimer then return false end
+	local wait = 2
+	if state.publishedIL and state.lastPublish then
+		wait = math.max(wait, Accounts.IL_MIN - (now() - state.lastPublish))
+	end
+	state.ilTimer = true
+	local C = compat()
+	local ok = C and C.After(wait, function()
+		state.ilTimer = false
+		if ns.GuildKey and ns.GuildKey:Current() then Accounts:Publish() end
+	end)
+	if not ok then state.ilTimer = false end
+	return ok and true or false
 end
 
 -- SKILL_LINES_CHANGED: a skill-up (or a profession learned or dropped). The levels go out PROFS_MIN seconds after the last

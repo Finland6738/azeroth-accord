@@ -95,6 +95,7 @@ Config.defaults = {
 				builds = { chat = true, toast = false, sound = false, off = {} },   -- a new guild build (M15.7)
 				buildkit = { chat = true, toast = true, sound = false, off = {} },  -- a set, priority, guide or build new or changed (M18.13)
 				personal = { chat = true, toast = true, sound = false, off = {} },  -- a profession cooldown ready (M19.4)
+				gear = { chat = true, toast = true, sound = false, off = {} },      -- a guildmate asks for the equipment (M19.6)
 				update = { chat = true, toast = true, sound = false, off = {} },    -- a newer Accord (Data/Updates.lua)
 				addons = { chat = true, toast = true, sound = false, off = {} },    -- a request to install a pinned addon
 			},
@@ -184,7 +185,8 @@ Config.rules = {
 		end
 		return true
 	end },
-	["char.ui.byAccount"] = { type = "boolean" },   -- "grouped" until 2026-11-28, off by default
+	["char.ui.byAccount"] = { type = "boolean" },
+	["char.ui.ilvlAdded"] = { type = "boolean", optional = true },   -- the item level column joined a saved choice (M19.6)   -- "grouped" until 2026-11-28, off by default
 	["char.ui.eventsTools"] = { type = "boolean", optional = true },   -- nil: the officers' rows of Events are open
 	["char.ui.windowPos"] = posRule(),
 	["char.ui.windowSize"] = sizeRule(),

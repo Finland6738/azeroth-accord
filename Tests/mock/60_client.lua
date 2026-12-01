@@ -75,7 +75,16 @@ function UnitFactionGroup(unit)
 end
 function UnitAffectingCombat() return false end
 function GetMaxPlayerLevel() return player.maxLevel end
-function GetAverageItemLevel() return 0, 0, 0 end
+-- The item level (M19.6): Mock.player.itemLevel = the average of what the character wears (nil = 0, as at login);
+-- Mock.SetItemLevel(v) changes it and fires PLAYER_AVG_ITEM_LEVEL_UPDATE.
+function GetAverageItemLevel()
+	local v = player.itemLevel or 0
+	return v + 3, v, v
+end
+function Mock.SetItemLevel(v)
+	player.itemLevel = v
+	Mock.Fire("PLAYER_AVG_ITEM_LEVEL_UPDATE")
+end
 -- The Personal section (M19.2): Mock.player.money (copper), restXP (nil = none), xpMax, resting (true in an inn).
 function GetMoney() return player.money or 0 end
 function GetXPExhaustion() return player.restXP end

@@ -702,7 +702,11 @@ function Card:Show(entry)
 	local v = ns.RosterView
 	if not (v and v.frame) or not entry then return false end
 	if not self.frame then self:Build(v.frame) end
-	if not self.entry or self.entry.guid ~= entry.guid then self.scroll = 0 end
+	if not self.entry or self.entry.guid ~= entry.guid then
+		self.scroll = 0
+		-- another member: what the card held only while it was open goes (the equipment of M19.6)
+		if self.entry and self.entry.guid and ns.Bus then ns.Bus:Emit("MEMBER_CARD_CLOSED", self.entry.guid) end
+	end
 	self.entry = entry
 	self.description = Card.Describe(entry)
 	self:Place()
@@ -722,7 +726,9 @@ end
 function Card:Close()
 	if not self.frame then return end
 	self.frame:Hide()
+	local guid = self.entry and self.entry.guid
 	self.entry, self.description = nil, nil
+	if guid and ns.Bus then ns.Bus:Emit("MEMBER_CARD_CLOSED", guid) end
 	if ns.RosterView then
 		ns.RosterView.selected = nil
 		ns.RosterView:Reflow()

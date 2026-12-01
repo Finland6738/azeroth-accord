@@ -84,7 +84,7 @@ The owner asked for it on 2026-11-28, after an analysis of Altoholic, DataStore,
   - a guildmate's full equipment on request, only after the other player accepts;
   - *What I share* lists the item level.
 - Done when:
-  - [ ] Another client sees the item level without asking; the equipment comes only after the accept.
+  - [x] Another client sees the item level without asking; the equipment comes only after the accept.
 
 ## M19.7 — In-game check and `v0.19.0`
 - Branch: `step/m19-7-release`

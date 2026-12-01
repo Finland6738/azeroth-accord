@@ -43,6 +43,7 @@ Data\Characters.lua
 Data\MyCharacters.lua
 Data\Timers.lua
 Data\Progress.lua
+Data\ItemLevel.lua
 Data\Updates.lua
 Data\Contacts.lua
 Data\CoPlay.lua
@@ -151,6 +152,7 @@ UI\Feedback.lua
 UI\BackupBox.lua
 UI\ExportBox.lua
 UI\MemberCard.lua
+UI\ItemLevel.lua
 UI\RecipeModel.lua
 UI\Professions.lua
 UI\Reputation.lua

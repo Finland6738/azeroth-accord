@@ -647,6 +647,17 @@ function Player.Money()
 	return nil
 end
 
+-- The average item level of what the character WEARS (the second value of GetAverageItemLevel, in the dump), rounded
+-- down; nil when the client does not say or gives a value outside 1-1000 (0 at login, before the equipment links are
+-- ready). The one Personal datum that is shared (SPEC-23 §6.1).
+Player.ITEM_LEVEL_MAX = 1000
+function Player.ItemLevel()
+	local values = all("GetAverageItemLevel")
+	local v = values and num(values[2])
+	if not v or v < 1 or v > Player.ITEM_LEVEL_MAX then return nil end
+	return math.floor(v)
+end
+
 -- The rested state: rested experience (GetXPExhaustion, nil = none), the experience the level needs (UnitXPMax) and
 -- whether the character rests now (IsResting: an inn or a city). { xp, max, resting }; max is nil when unknown.
 function Player.Rest()
@@ -1774,6 +1785,26 @@ function Container.Worn()
 	for slot = 1, Container.WORN_SLOTS do
 		local id = num((first("GetInventoryItemID", "player", slot)))
 		if id then out[slot] = id end
+	end
+	return out
+end
+
+-- The worn items with their enchantment, for a guildmate who asked and was accepted (SPEC-23 §6.2):
+-- { { s = slot, i = itemID, e = enchantID or nil }, ... } in slot order, from GetInventoryItemLink ("item:<id>:<enchant>")
+-- with GetInventoryItemID as the fallback. Read only.
+function Container.WornItems()
+	local out = {}
+	for slot = 1, Container.WORN_SLOTS do
+		local link = first("GetInventoryItemLink", "player", slot)
+		local id, enchant
+		if type(link) == "string" and not IsSecret(link) then
+			local a, b = link:match("item:(%d+):?(%-?%d*)")
+			id, enchant = tonumber(a), tonumber(b)
+		end
+		id = id or num((first("GetInventoryItemID", "player", slot)))
+		if id and id > 0 then
+			out[#out + 1] = { s = slot, i = math.floor(id), e = enchant and enchant > 0 and math.floor(enchant) or nil }
+		end
 	end
 	return out
 end

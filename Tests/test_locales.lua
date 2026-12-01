@@ -50,6 +50,7 @@ local SAME = {
 	TL_LINE = true, ONT_OTHER = true, TRI_NOTE_LINE = true, EXPORT_ROSTER = true, EXPORT_CSV = true, EXPORT_DISCORD = true,
 	RECRUIT_DISCORD = true, RECRUIT_TANK_ONE = true, RECRUIT_HEALER_ONE = true,   -- "Discord", "tank", "healer" in Italian too
 	MEN_TOPIC_PVP = true, MEN_MAIN = true, MEN_NEW_LINE = true,   -- M12.5
+	GEAR_ITEM_LINE = true,   -- "%s: %s", the slot and the item (M19.6)
 	SHOP_GUILD_ITEM = true, SHOP_TIMES = true, SHOP_PART = true, SHOP_PART_AGE = true, ORD_ITEM_OWNED = true,   -- M13.4: numbers only
 	ADDONS_COL_NAME = true,   -- "Addon" in Italian too
 	MAP_PARTNER = true,   -- the group graph's tooltip: "name: hours", no words

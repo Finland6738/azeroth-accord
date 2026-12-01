@@ -353,6 +353,7 @@ local function person(key, guid, rec, season, extra)
 		classFile = (member and member.classFile) or (extra and extra.classFile),
 		answer = extra and extra.answer, discord = extra and extra.discord }
 	p.ms2 = entry and entry.ms2 and entry.ms2.role or nil
+	p.il = ns.ItemLevel and ns.ItemLevel:Of(guid) or nil   -- the average item level (M19.6, SPEC-23 §6.1)
 	local as = rec and rec.as and rec.as[guid]
 	if as then
 		p.role, p.roleFrom = as, "ms2"
@@ -415,7 +416,9 @@ end
 -- { rec?, raid = { person }, bench = { person }, free = { person } (signed up, not placed), size = the target's or the
 --   addon event's, target?, roles = { raid = role -> n, bench = role -> n }, unknown = placed in the raid without a role,
 --   offers = { { person, role } } (MS2 of a role the raid is short of), read = the calendar's answers were read }.
--- A person: { guid, name, classFile, role?, roleFrom?, ms2?, answer?, discord?, place?, gone? = no longer signed up }.
+--   il? = the average item level of the raid's characters that have one, ilKnown = how many (M19.6).
+-- A person: { guid, name, classFile, role?, roleFrom?, ms2?, answer?, discord?, place?, gone? = no longer signed up,
+--   il? = the character's average item level (Data/ItemLevel.lua) }.
 function Composition:Model(event)
 	if not (event and event.key and ns.Features.On("season")) then return nil end
 	local rec, season = self:Lineup(event.key), declarations()
@@ -446,6 +449,10 @@ function Composition:Model(event)
 		end
 	end
 	sort(m.free, byRole)
+	-- the average item level of the raid, of the characters whose level is known (M19.6)
+	local raidGUIDs = {}
+	for i, p in ipairs(m.raid) do raidGUIDs[i] = p.guid end
+	if ns.ItemLevel then m.il, m.ilKnown = ns.ItemLevel:Average(raidGUIDs) end
 	if m.target then
 		for _, role in ipairs(Composition.ROLES) do
 			if m.roles.raid[role] < m.target[role] then
