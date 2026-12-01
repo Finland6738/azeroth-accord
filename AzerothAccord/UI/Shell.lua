@@ -58,9 +58,8 @@ Shell.DESTINATIONS = {
 	{ id = "professions", icon = "construction", label = L["NAV_PROFESSIONS"] },
 	{ id = "economy", icon = "account_balance", label = L["NAV_ECONOMY"] },
 	{ id = "community", icon = "celebration", label = L["NAV_COMMUNITY"] },
-	-- the tenth, the owner's (2026-11-30; SPEC-24 §2.2), behind the switch `buildkit`; opens on Talent trees until the
-	-- Builds overview (M18.13) has content
-	{ id = "build", icon = "build", label = L["NAV_BUILD"], start = "talents" },
+	-- the tenth, the owner's (2026-11-30; SPEC-24 §2.2), behind the switch `buildkit`; opens on the Builds overview (M18.13)
+	{ id = "build", icon = "build", label = L["NAV_BUILD"], start = "build" },
 	{ id = "officers", icon = "shield_person", label = L["NAV_OFFICERS"] },
 	{ id = "settings", icon = "settings", label = L["NAV_SETTINGS"], bottom = true },
 }

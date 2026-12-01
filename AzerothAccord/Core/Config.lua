@@ -92,6 +92,7 @@ Config.defaults = {
 				quiz = { chat = true, toast = true, sound = false, off = {} },      -- a quiz starts (M15.5)
 				santa = { chat = true, toast = true, sound = false, off = {} },     -- the Secret Santa (M15.5)
 				builds = { chat = true, toast = false, sound = false, off = {} },   -- a new guild build (M15.7)
+				buildkit = { chat = true, toast = true, sound = false, off = {} },  -- a set, priority, guide or build new or changed (M18.13)
 				update = { chat = true, toast = true, sound = false, off = {} },    -- a newer Accord (Data/Updates.lua)
 				addons = { chat = true, toast = true, sound = false, off = {} },    -- a request to install a pinned addon
 			},

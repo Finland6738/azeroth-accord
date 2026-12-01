@@ -122,7 +122,7 @@ describe("the destination, a member (the criterion of M18.8)", function()
 		eq(Sh():Resolve("community:builds"), "talents")
 		A().Config:Set("char.ui.lastView", "builds")
 		eq(Sh():DefaultKey(), "talents")
-		-- the rail: after Community, before Officers; a first click opens Talent trees
+		-- the rail: after Community, before Officers; a first click opens the Builds overview (M18.13)
 		local order = {}
 		for _, d in ipairs(Sh():DestList()) do order[#order + 1] = d.id end
 		local at = {}
@@ -130,7 +130,7 @@ describe("the destination, a member (the criterion of M18.8)", function()
 		eq(at.build, at.community + 1)
 		Sh().destLast.build = nil
 		truthy(Sh():SelectDest("build"))
-		eq(Sh().selected, "talents")
+		eq(Sh().selected, "build")
 		eq(Sh().PAGE_ICONS.talents, "park")
 		eq(Sh().PAGE_ICONS.gear, "apparel")
 		eq(Sh().PAGE_ICONS.stats, "analytics")
@@ -221,7 +221,10 @@ describe("the destination, a member (the criterion of M18.8)", function()
 		local gear = openPage("gear")
 		eq(gear.chrome.menu.active, "MAGE")
 		eq(gear.empty:GetText(), W()["BK_GEAR_EMPTY"])
-		for _, id in ipairs({ "build", "stats", "guides" }) do
+		local overview = openPage("build")
+		eq(overview.chrome.menu.active, "MAGE")
+		eq(#overview.cards, 3, "one card per spec")
+		for _, id in ipairs({ "stats", "guides" }) do
 			local page = openPage(id)
 			eq(page.chrome.menu.active, "MAGE", id)
 			truthy(page.empty:IsShown(), id)

@@ -1,7 +1,8 @@
 -- BuildsShell: the Builds destination of the rail and what its five pages share (M18.8; SPEC-24 §2; ui-style §9.11).
 -- Lua 5.1.
 --
--- The destination `build` (Shell.DESTINATIONS) has five pages, each a view of the shell: Builds (`build`), Talent trees
+-- The destination `build` (Shell.DESTINATIONS) has five pages, each a view of the shell: Builds (`build`,
+-- UI/BuildsOverview.lua), Talent trees
 -- (`talents`, UI/TalentsPage.lua), Equipment (`gear`, UI/Gear.lua), Stats (`stats`, UI/Stats.lua) and Guides (`guides`,
 -- UI/Guides.lua). The pages that have no
 -- step yet say what is coming. All of them share one choice, kept for the session (never saved): the class, the content
@@ -45,7 +46,7 @@ BS.CONTEXTS = { "raid", "pvp", "level" }   -- the contents offered (owner's deci
 BS.CLASS_FILE = "Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes"   -- [verify] with CLASS_ICON_TCOORDS
 
 BS.PAGES = {
-	{ id = "build", icon = "build", label = "VIEW_BK_BUILDS", order = 57.1, soon = "BK_SOON_BUILDS" },
+	{ id = "build", icon = "build", label = "VIEW_BK_BUILDS", order = 57.1 },   -- UI/BuildsOverview.lua (M18.13)
 	{ id = "talents", icon = "park", label = "VIEW_BK_TALENTS", order = 57.2 },
 	{ id = "gear", icon = "apparel", label = "VIEW_BK_GEAR", order = 57.3 },   -- UI/Gear.lua (M18.10)
 	{ id = "stats", icon = "analytics", label = "VIEW_BK_STATS", order = 57.4 },   -- UI/Stats.lua (M18.11)

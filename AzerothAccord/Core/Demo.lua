@@ -226,6 +226,11 @@ local function fill(data, account, char)
 	if data.builds and ns.Features and ns.Features.On("community") then   -- the guild builds (SPEC-19 §9)
 		data.sets.builds = data.builds
 	end
+	if data.buildkit and ns.Features and ns.Features.On("buildkit") then   -- the Builds destination (SPEC-24 §13)
+		data.sets.builds = data.sets.builds or {}
+		for id, rec in pairs(data.buildkitBuilds) do data.sets.builds[id] = rec end
+		data.sets.buildkit = data.buildkit
+	end
 	if data.bingo and ns.Bingo and ns.Features and ns.Features.On("community") then   -- bingo and bounties (SPEC-19 §9)
 		data.sets.bingo = data.bingo.records
 		guild.community = guild.community or { me = {} }

@@ -2,36 +2,87 @@
 
 *Italiano: [[Build di gilda|Guild-Builds-it]]*
 
-> **New in `v0.15.0`**. Nothing of it has been checked in the real game.
+> **New in `v0.15.0`**, and a destination of its own, **Builds**, from the next version: it is written but still switched off until it is checked in the game. Until then the builds are a page of **Community**, as described at the end. Nothing of it has been checked in the real game, and the pictures below are design previews, not screenshots.
 
-Officers keep a small library of talent builds for the guild: for each class and spec, one list per context (**raid**, **dungeon**, **levelling**, **PvP**), each build with a title and a note. Members look at them and copy them. **Accord never changes your talents**: you pick them yourself in the game.
+Officers keep the guild's advice for every class and spec, for each content (**Raid**, **PvP**, **Questing**):
 
-## The Builds page
+- the **talent build**, drawn like the game's own talent window;
+- a recommended **gear set**;
+- the **stat priority**;
+- **guides** written in Accord.
 
-Open it with the **Community** icon and the **Builds** tab, or with `/accord builds`.
+Members read them, copy the talent code and see which recommended items they already have. **Accord never changes your talents and never equips an item**: you do that yourself in the game.
 
-- **Filters.** Three rows of chips: the context, the class and the spec. At the start the page shows **your class** and the **Raid** context, and your own spec (the tree with the most points) when it has builds there, otherwise *All specs*.
-- **The list.** One row per build, with its note, spec, points (`21/30/0`), the level needed (in *Levelling*), the day it was changed and who wrote it. Click a column to sort by it.
-- **The build.** Click a row: a sheet opens beside the list (over it in a narrow window) with the note and the **three trees**, read only. Chosen talents are ringed and show their rank, such as `3/5`; the lines show which talent needs which. Hover a talent for the game's own tooltip.
+## The Builds destination
+
+Open it with the **Builds** icon of the rail (a wrench, after Community), or with `/accord builds`, which opens *Talent trees*. It has five pages, as tabs: **Builds**, **Talent trees**, **Equipment**, **Stats** and **Guides**.
+
+All five share one choice, kept until you log out:
+
+- **the class list** at the left, with the game's class icons and the number of builds of each class; classes with nothing written are dimmed but you can still open them. In the narrow panel of the guild window it is a menu;
+- **the content chips**: *Raid*, *PvP*, *Questing*, and *Dungeons* only while the class has an older dungeon build;
+- **the spec chips**, with the game's spec icons (the Guides page also has *All specs*).
+
+At the start you see **your class**, *Raid* and **your spec** (the tree with the most points) when it has something there.
+
+### Builds: the overview
+
+![The Builds overview](../specs/mockups/previews/builds-overview.webp)
+
+One card per spec of the class and content you chose, your own spec first (*Your spec*). Each card has four rows:
+
+- **Talent trees**: the points and the title of the latest build (`17/34/0 · Ember Halls`), and `+1` when there are more;
+- **Equipment**: *You have 9 of 17*, how many recommended items you have on this computer;
+- **Stats**: the first three stats with their relations (`Hit > Strength ≥ Critical strike`);
+- **Guides**: the titles of the guides your client has received.
+
+A spec with nothing in a row says so in words (*No build*, *No gear set*…). Click a row to open its page on that spec.
+
+### Talent trees
+
+![The Talent trees page](../specs/mockups/previews/builds-talent-trees.webp)
+
+The officers' build drawn like the game's talent window: the three trees side by side with the game's own background art and talent icons, each talent with its rank such as `5/5`, the arrows between talents, and the game's tooltip with *In this build: rank 5/5*. Under the trees a bar shows **Level**, **Available**, **Spent** and **Remaining** points. With more than one build for the spec, a menu chooses among them (the latest first).
+
 - **Copy code** opens a box with the code selected: press **Ctrl+C**.
-- **Open a code** (everybody) shows the trees of any Accord code you paste, without saving anything.
+- **Open a code** shows the trees of any Accord code you paste, without saving anything.
 
-When your game does not give the trees of a class, the sheet says so and still shows the note and lets you copy the code.
+When the panel is too narrow for three trees, one tree shows at a time with three chips to choose it.
 
-### For officers
+### Equipment
 
-- **New build**: choose the class, the spec and the context, write a title (up to 40 bytes) and a note (up to 300 bytes, 6 lines), and paste a code, or click **Use my talents** to take your own (read only). The trees follow what you paste. When the code breaks a rule of the game (not enough points in the rows above, or a missing prerequisite) the window says which talent, and asks **Save anyway**.
-- **Edit** and **Remove** are on the sheet of a build. The class and the context of a build do not change. *Remove* asks you to click **Confirm**; *Cancel* does the same when you changed something. If another officer saved the build while you were editing, you are told and asked before saving over it.
+![The Equipment page](../specs/mockups/previews/builds-equipment.webp)
 
-A notice tells you when there is a new build for your class; its switch is in [[Settings]].
+The recommended gear set slot by slot, in the order of the character window, with the game's item names, qualities and tooltips, the officers' short note of each slot and up to two alternatives. A mark shows the items you have: worn, in your bags, bank or mail, or on another of your characters (the tooltip says which). That mark is worked out **on your computer only** and never sent.
 
-## Who writes them
+### Stats
 
-Only the **officers** and the Guild Master, as the handbook pages: any officer can edit or remove any build. A member's client cannot write one, and the other clients refuse a build that does not come from an officer. There are at most 5 builds per class, spec and context and 100 for the guild. A removed build stays hidden for 30 days, so a computer that was offline does not bring it back.
+The stat priority in the officers' order, with the game's own stat names (in your client's language). Between two stats the relation is written as a symbol **and** in words: `>` *more important than the next*, `≥` *a little more important than the next*, `=` *as important as the next*.
+
+### Guides
+
+![The Guides page](../specs/mockups/previews/builds-guides.webp)
+
+The officers' guides of the class at the left (the chosen spec and those for all specs, the chosen content and those for all content), the reader at the right. Guides are texts written in Accord with headings, paragraphs and lists; they contain **no links** and no web addresses. Your client asks an officer who is online for the guides of the class when you open the page, so the first time a line says *asking*; if no officer is online, you see the guides you received before.
+
+### Notices
+
+A notice tells you when, in the last 7 days, an officer wrote a **new or changed** gear set, stat priority or guide for **your class**, or changed one of its talent builds (new talent builds have their own notice, as before). By default it comes as a chat line and a toast; you can change both, or switch it off, in [[Settings]], under the notices of *Builds pages*. Click it to open the page on that spec. It works whether the Accord window is open or not.
+
+## For officers
+
+Only the **officers** and the Guild Master write, as for the handbook pages: any officer can edit or remove anything. A member has no edit buttons, and the other clients refuse what does not come from an officer.
+
+- **Talent trees**: **New build** and **Edit** open the trees in edit mode: click a talent to add a rank, right-click to remove one, with **Shift** for all of them. The window follows the game's rules (points per row, prerequisites). You can also paste an Accord code, click **Use my talents**, or **Import from Wowhead**: paste a link of the Wowhead talent calculator for WoW Forever and Accord reads the class and the ranks from it. The link is never stored, shown or opened.
+- **Equipment**: type an item number in each slot, or Shift+click an item link; Accord warns when an item does not go in that slot.
+- **Stats**: add the stats in order, choose the relation with the next one, and add a short note to a row (*up to the cap*).
+- **Guides**: a title, the spec (or all specs), the content (or all content), an order and the text (`#` heading, `##` smaller heading, `-` list, `1.` numbered list). A text with a web address cannot be saved.
+
+*Remove* asks you to click **Confirm**; *Cancel* does the same when you changed something. If another officer saved the same thing while you were editing, you are told and asked before saving over it. In **What I share** (Settings), officers see a row *Gear sets, stat priorities and guides*: what you write in the Builds pages, never what you own.
 
 ## The build code
 
-A build is copied as a short code that **only Accord** reads and writes, for example:
+A talent build is copied as a short code that **only Accord** reads and writes, for example:
 
 ```
 ACB1.WARRIOR.3f9a.1342.25._.c4
@@ -44,12 +95,20 @@ ACB1.WARRIOR.3f9a.1342.25._.c4
 
 It is not the code of another addon or of a talent site, and Accord links no website.
 
-## Where the trees come from
+## Where the trees and the names come from
 
-Accord reads the shape of the trees (rows, columns, ranks, prerequisites) **from the game client**, read only. For a class the client does not describe, a table made from the talentsforever.com data (CC BY 4.0) can be added; it is not in the addon yet, and when it is, its credit is in [[About and credits|About]]. Without either, a build of that class shows its code and note only.
+Accord reads everything it shows of the game **from the game client**, read only: the shape of the trees, the talent names, icons and tooltips, the tree art, the class and spec icons, the item names and tooltips and the stat names. Nothing of the game is shipped with the addon, so everything follows your client's language. A build of a class whose trees your client does not give shows its code and note only.
 
 For a bug report about the trees, type `/accord debug talents`: it shows the trees as your client gives them (numbers only, no names) to copy.
 
+## Demo
+
+`/accord demo` fills every page with an invented guild: a build for every spec of your class and of one other class, a gear set, a stat priority and two guides per spec, and a dungeon build to show its chip. Nothing is sent or saved, and *you have it* marks two slots for show.
+
+## Until the destination is switched on
+
+The builds are a page of **Community** (`/accord builds`): three rows of chips (context, class, spec), a sortable list of the builds with their points, and a sheet with the three trees, **Copy code**, **Open a code**, and for officers **New build**, **Edit** and **Remove**. A notice tells you of a new build for your class.
+
 ## Switching it off
 
-From `v0.15.0` the builds are always on for you; only officers can switch them off, for the whole guild, in **Settings**, page **Community**.
+The builds are always on for you; only officers can switch them off, for the whole guild, in **Settings**, page **Community**. Switched off, the Builds destination does not show either.

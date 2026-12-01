@@ -746,6 +746,17 @@ end
 Model.Add("builds", { feature = "community", officersOnly = true, build = builders.builds, title = "SHARE_BUILDS",
 	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_BUILDS" })
 
+-- the gear sets, stat priorities and guides of the Builds pages (M18.13, SPEC-24 §13): what an officer writes there
+builders.buildkit = function()
+	local me, n = ns.Compat and ns.Compat.Player.GUID(), 0
+	for _, rec in pairs(ns.Store and ns.Store:Records("buildkit") or {}) do
+		if rec.author == me and not rec.del then n = n + 1 end
+	end
+	return { L["SHARE_BUILDKIT_TEXT"], L["SHARE_BUILDKIT_COUNT"]:format(n) }, {}
+end
+Model.Add("buildkit", { feature = "buildkit", officersOnly = true, build = builders.buildkit, title = "SHARE_BUILDKIT",
+	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_BUILDKIT" })
+
 -- the quest log (M16.2, SPEC-20 §5): how many quests, the first ones with their level
 Model.QUESTS = 5
 builders.quests = function(guid)

@@ -18,6 +18,8 @@
 --   recruit                      the records of M12, by set (switch "recruit"): the recruitment text, the trials, the mentors
 --   orders                       the records of the craft orders (M13.2, switch "econ")
 --   wish, reagents               the wishlists and the invented recipe materials (M13.3, switch "econ")
+--   buildkit, buildkitBuilds     the gear sets, stat priorities and guides of the Builds destination and its extra raid
+--                                builds (M18.13, switch "buildkit"); buildkitHave: the two items "you have" for the play
 --   saltBytes                    32 bytes for the notary's salt (the player is an officer, so the like button works)
 -- The same call twice with the same `now` gives the same data.
 local ADDON_NAME, ns = ...
@@ -803,12 +805,12 @@ function DemoData.Build(now)
 			end
 			return shape.print, trees
 		end
-		local function add(daysAgo, cls, main, ctx, title, note, points)
+		local function add(daysAgo, cls, main, ctx, title, note, points, into)
 			local n = floor(now - daysAgo * DAY)
 			local print_, trees = talents(cls, main, points)
 			local code = ns.TalentCode.Encode(cls, print_, trees)
 			if not code then return end
-			builds["T:" .. n] = { id = "T:" .. n, author = officer.guid, rev = 1, time = n, cls = cls,
+			;(into or builds)["T:" .. n] = { id = "T:" .. n, author = officer.guid, rev = 1, time = n, cls = cls,
 				spec = ns.Specs.Of(cls)[main].spec, ctx = ctx, title = title, note = note, code = code, created = n,
 				edited = n, state = "open" }
 		end
@@ -819,6 +821,61 @@ function DemoData.Build(now)
 		add(20, other(1), 2, "dungeon", "Five-player runs", "Bring your crowd control.", 41)
 		add(33, other(2), 3, "pvp", "Battlegrounds", "Survival first.", 51)
 		D.builds = builds
+
+		-- The Builds destination (SPEC-24 §13, M18.13): for the player's class and one other, a raid build for every spec,
+		-- a gear set, a stat priority and two guides per spec (the other class: one spec); Core/Demo.lua puts them in
+		-- place only while the switch `buildkit` is on. The items are numbers the client names (like the bank's); the
+		-- choice, the titles and the texts are invented. "You have it" marks two slots for the play (buildkitHave).
+		local extra, kit = {}, {}
+		local friend = other(0)
+		add(4, mine, 3, "raid", "Raid, third spec", "For the nights we are short of this role.", 51, extra)
+		add(6, friend, 1, "raid", "Raid, first spec", "", 51, extra)
+		add(7, friend, 2, "raid", "Raid, second spec", "", 51, extra)
+		D.buildkitBuilds = extra
+		local ITEMS = {   -- slot = { item, alternative }
+			[1] = { 16866 }, [2] = { 18814 }, [3] = { 16868 }, [15] = { 17102 }, [5] = { 16865 }, [9] = { 16861 },
+			[10] = { 16863 }, [6] = { 16864 }, [7] = { 16867 }, [8] = { 16862 }, [11] = { 17063, 18821 },
+			[12] = { 18821 }, [13] = { 11815 }, [14] = { 13965 }, [16] = { 18832 }, [17] = { 18832 }, [18] = { 17069 },
+		}
+		local SLOT_NOTES = { [11] = "Raid boss", [16] = "Crafted" }
+		local STATS = { { "HIT", ">", "up to the cap" }, { "STR", ">=" }, { "CRIT", "=" }, { "AP", ">" }, { "AGI", "" } }
+		local at = floor(now - 3 * DAY)
+		local function kitRec(id, daysAgo, fields)
+			fields.id, fields.author, fields.rev, fields.time = id, officer.guid, 1, floor(now - daysAgo * DAY)
+			kit[id] = fields
+		end
+		local guideN = at - 100   -- created before the revision's time
+		local function guide(cls, spec, title, body, order)
+			guideN = guideN + 1
+			kitRec("G:" .. guideN, 3, { cls = cls, spec = spec, ctx = "raid", title = title, body = body, order = order,
+				created = guideN })
+		end
+		for _, cls in ipairs({ mine, friend }) do
+			for t, row in ipairs(ns.Specs.Of(cls)) do
+				if cls == mine or t == 1 then
+					local g = {}
+					for _, slot in ipairs({ 1, 2, 3, 15, 5, 9, 10, 6, 7, 8, 11, 12, 13, 14, 16, 17, 18 }) do
+						local e = ITEMS[slot]
+						local line = slot .. ":" .. e[1] .. (e[2] and ("," .. e[2]) or "")
+						if SLOT_NOTES[slot] then line = line .. ":" .. SLOT_NOTES[slot] end
+						g[#g + 1] = line
+					end
+					kitRec("S:" .. cls .. ":" .. row.spec .. ":raid", 2 + t, { title = "First raid weeks",
+						note = "What we look for first. Ask an officer before you spend points.", g = g })
+					local rows = {}
+					for i, r in ipairs(STATS) do
+						rows[i] = r[1] .. (i < #STATS and r[2] or "") .. (r[3] and (":" .. r[3]) or "")
+					end
+					kitRec("P:" .. cls .. ":" .. row.spec .. ":raid", 3 + t, { note = "Hit first, then the rest.", s = rows })
+					guide(cls, row.spec, "Your first raid night",
+						"# Before the pull\nBring your consumables and repair.\n\n## During the fight\n- Stay with your group\n"
+						.. "- Watch the raid leader's marks\n\n1. Listen\n2. Help\n3. Ask", 1)
+				end
+			end
+			guide(cls, "ALL", "Raid etiquette", "Be on time. Say when you leave. Thank the healers.", 2)
+		end
+		D.buildkit = kit
+		D.buildkitHave = { [ITEMS[1][1]] = true, [ITEMS[2][1]] = true }
 	end
 
 	-- Bingo and bounties (SPEC-19 §9): one result, three bounties (one with a winner) and two claims. Core/Demo.lua

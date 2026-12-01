@@ -807,6 +807,12 @@ local checked = 0   -- the items of the gear sets checked this session (/accord 
 -- of the read of the part found when it is older than a day.
 function BK:Have(itemID)
 	local out = { on = {} }
+	-- demo mode (SPEC-24 §13): two slots marked for the play, nothing read
+	local play = demo() and ns.Demo.state and ns.Demo.state.data and ns.Demo.state.data.buildkitHave
+	if play then
+		if play[itemID] then out.mine = "bags" end
+		return out
+	end
 	local inv = ns.Inventory
 	if not (inv and inv.Enabled() and type(itemID) == "number") then return out end
 	checked = checked + 1
@@ -865,9 +871,130 @@ function BK:DebugLines()
 	local reasons = {}
 	for why, n in pairs(store().stats.bySet[BK.SET] or {}) do reasons[#reasons + 1] = why .. " " .. n end
 	sort(reasons)
-	return { ("Builds kit: %s; gear sets %d live, %d removed; stat priorities %d live, %d removed; guides %d live, %d removed, %d over the limits; refused: %s; items checked for \"you have it\": %d"):format(
+	return { ("Builds kit: %s; gear sets %d live, %d removed; stat priorities %d live, %d removed; guides %d live, %d removed, %d over the limits; refused: %s; items checked for \"you have it\": %d; notices this session: %d"):format(
 		BK.Enabled() and "on" or "off", live.gear, removed.gear, live.prio, removed.prio, live.guide, removed.guide,
-		BK:GuidesOver(), #reasons > 0 and concat(reasons, ", ") or "none", checked) }
+		BK:GuidesOver(), #reasons > 0 and concat(reasons, ", ") or "none", checked, BK.noticesPosted) }
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- Notices (SPEC-24 §11, M18.13): a gear set, a stat priority or a guide new or changed for the character's class, and a
+-- talent build of that class changed (the new ones are M15's `builds.new`), written by another in the last 7 days; one
+-- per revision of a record. Read from the Store: they come whether the window is open or not.
+---------------------------------------------------------------------------------------------------------------------
+BK.MODULE = "buildkit"
+BK.NOTICE_DAYS = 7
+BK.NOTICE_DELAY = 1                 -- seconds the changes are collected before the notices go out
+BK.noticesPosted = 0                -- this session (/accord debug)
+
+local NOTE = { gear = "BK_NOTE_GEAR", prio = "BK_NOTE_PRIO", guide = "BK_NOTE_GUIDE", build = "BK_NOTE_BUILD" }
+
+local function ctxName(ctx)
+	local L = ns.L
+	if ctx == "level" then return L["BK_CTX_QUESTING"] end
+	if ctx == "all" then return L["BK_ALL_CONTENT"] end
+	return L["BUILDS_CTX_" .. tostring(ctx):upper()] or tostring(ctx)
+end
+
+local function specName(spec)
+	if spec == BK.ALL_SPECS then return ns.L["BK_ALL_SPECS"] end
+	return ns.Specs.Name(spec)
+end
+
+-- What is news for `cls` now: { { id, kind, rev, new, spec, ctx, title } } sorted by id.
+function BK:News(cls)
+	local out = {}
+	if not BK.Enabled() then return out end
+	local t, mineGUID, since = now(), me(), now() - BK.NOTICE_DAYS * DAY
+	for id, rec in pairs(store():Records(BK.SET)) do
+		local kind, rcls, spec, ctx = BK.Parse(id)
+		if kind == "guide" and type(rec) == "table" then rcls, spec, ctx = rec.cls, rec.spec, rec.ctx end
+		if kind and rcls == cls and type(rec) == "table" and not rec.del and BK.Owner(rec) and rec.author ~= mineGUID
+			and type(rec.time) == "number" and rec.time > since and rec.time <= t + HOUR then
+			out[#out + 1] = { id = id, kind = kind, rev = rec.rev, new = (rec.rev or 1) <= 1, spec = spec, ctx = ctx,
+				title = rec.title }
+		end
+	end
+	local B = ns.Builds
+	if B then
+		for _, rec in ipairs(B:List({ cls = cls })) do
+			if rec.author ~= mineGUID and (rec.rev or 1) > 1 and (rec.edited or 0) > (rec.created or 0)
+				and (rec.edited or 0) > since then
+				out[#out + 1] = { id = rec.id, kind = "build", rev = rec.rev, new = false, spec = rec.spec, ctx = rec.ctx,
+					title = rec.title }
+			end
+		end
+	end
+	sort(out, function(a, b) return a.id < b.id end)
+	return out
+end
+
+-- Posts the notices of what is news and not told yet (the book keeps the revision told). Returns how many.
+function BK:Notices()
+	local N = ns.Notify
+	if not (BK.Enabled() and N and N.Enabled()) or demo() then return 0 end
+	local told = N:Seen(BK.MODULE)
+	if not told then return 0 end
+	local posted = 0
+	for _, e in ipairs(self:News(compat().Player.ClassFile())) do
+		if (told[e.id] or 0) < (e.rev or 1) then
+			told[e.id] = e.rev or 1
+			posted = posted + 1
+			local key = NOTE[e.kind] .. (e.new and "_NEW" or "_CHANGED")
+			local args
+			if e.kind == "prio" then args = { specName(e.spec), ctxName(e.ctx) }
+			elseif e.kind == "guide" or e.kind == "build" then args = { e.title or "" }
+			else args = { specName(e.spec), e.title or "" } end
+			N:Post(BK.MODULE, "changed", { key = e.id, text = key, args = args,
+				view = ({ gear = "gear", prio = "stats", guide = "guides", build = "talents" })[e.kind] })
+		end
+	end
+	BK.noticesPosted = BK.noticesPosted + posted
+	return posted
+end
+
+local noticeWaiting, noticeEpoch = false, 0
+
+function BK:Changed()
+	if noticeWaiting or not BK.Enabled() then return end
+	noticeWaiting = true
+	local started = noticeEpoch
+	local function post()
+		if started ~= noticeEpoch then return end
+		noticeWaiting = false
+		BK:Notices()
+	end
+	if not (compat() and compat().After(BK.NOTICE_DELAY, post)) then post() end
+end
+
+-- A notice opens its page on the record's class, content and spec (UI/BuildsShell.lua), or the page alone.
+function BK.OpenNotice(entry)
+	local id, BS = entry and entry.key, ns.BuildsShell
+	local kind, cls, spec, ctx = BK.Parse(id)
+	if kind == "guide" then
+		local rec = BK:Guide(id)
+		if rec then cls, spec, ctx = rec.cls, rec.spec, rec.ctx end
+	elseif not kind and ns.Builds then
+		local rec = ns.Builds:Get(id)
+		if rec then cls, spec, ctx = rec.cls, rec.spec, rec.ctx end
+	end
+	if BS and cls then
+		if spec == BK.ALL_SPECS then
+			BS:SetClass(cls)
+			BS:SetSpec(BK.ALL_SPECS)
+		else
+			BS:SetAll(cls, ctx ~= "all" and ctx or BS:Pick().ctx, spec)
+		end
+		if kind == "guide" and ns.GuidesView then ns.GuidesView.selected = id end
+		if not kind and ns.TalentsView then ns.TalentsView.chosen = id end
+	end
+	if entry and entry.view and ns.Shell then return ns.Shell:OpenView(entry.view) and true or false end
+	return false
+end
+
+if ns.Notify then
+	ns.Notify:Register(BK.MODULE, { label = "NOTICE_MODULE_BUILDKIT", order = 63.5, feature = "buildkit",
+		open = function(entry) BK.OpenNotice(entry) end,
+		kinds = { { id = "changed", level = "normal", off = "SET_NOTICE_BK_CHANGED", group = "BK_NOTICE_MANY" } } })
 end
 
 if ns.addon then
@@ -876,6 +1003,11 @@ if ns.addon then
 		ns.Bus:On("STORE_CHANGED", function(set, id)
 			if set == BK.SET and BK.Enabled() then emit("BUILDKIT_CHANGED", id) end
 		end)
+	end
+	if ns.Bus then
+		ns.Bus:On("BUILDKIT_CHANGED", function() BK:Changed() end)
+		ns.Bus:On("BUILDS_CHANGED", function(id) if id then BK:Changed() end end)
+		ns.Bus:On("GUILD_CHANGED", function() noticeWaiting, noticeEpoch = false, noticeEpoch + 1 end)
 	end
 	if ns.OnEnable then
 		ns.OnEnable(function()

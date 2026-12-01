@@ -36,6 +36,15 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Added
 
 - **Requester ranks in the guild bank** (owner, 2026-11-30): officers see, before the name in *Requests* and *Inbox*, an icon for how much the player has taken from the bank (withdrawals fulfilled in the last 90 days, all characters): *New*, *Occasional*, *Regular*, *Frequent*, *Greeder*; the figures are in its tooltip. The names are now in the class colour. **The game must be restarted** after updating (the icon atlas changed). **Not checked in the real game.**
+### Added (M18.13: the Builds page, notices, demo and wiki, switched off)
+
+- **The Builds overview** ([SPEC-24 §11](docs/specs/SPEC-24-builds.md)), still behind the switch `buildkit`, **off** until M18.14, so **nothing changes in the game yet**. The first page of the Builds destination (and where its rail icon now opens): for the class and content chosen, one card per spec, the player's own spec first, with four rows: the latest talent build's points and title (`17/34/0 · Ember Halls`, `+1` with more), *You have 9 of 17* of the gear set, the first three stats with their relations, and the titles of the guides this client holds. A spec without something says so in words. Each row opens its page on that spec (the criterion of M18.13). The cards go one under the other in a narrow room.
+- **Notices for the Builds pages**: a new or changed gear set, stat priority or guide for the player's class, and a changed talent build of that class (new ones keep M15's notice), written by another officer in the last 7 days, once per revision. A module of its own, *Builds pages*, with a chat line and a toast by default (`account.settings.notify.buildkit`); a click opens the page on that spec. Read from the stored records, so it works with the window closed.
+- **What I share**: officers see a row *Gear sets, stat priorities and guides* with what they wrote; **`/accord debug`** counts the notices of the session.
+- **Demo**: `/accord demo` fills every page: a raid build for every spec of the player's class and of one other class, a gear set, a stat priority and two guides per spec, the dungeon build that shows its chip; *you have it* marks two slots for show.
+- **Wiki**: *Guild builds* (English and Italian) rewritten for the destination, with two new design previews (`builds-overview`, `builds-guides`).
+- **Not checked in the real game** (M18.14).
+
 ### Added (M18.12: guides, switched off)
 
 - **Guides on the Guides page** ([SPEC-24 §7.4, §7.7, §10](docs/specs/SPEC-24-builds.md)), still behind the switch `buildkit`, **off** until M18.14, so **nothing changes in the game yet**.

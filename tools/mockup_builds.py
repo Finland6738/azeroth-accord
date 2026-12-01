@@ -228,3 +228,93 @@ def s_equipment():
                   '<div class="small">Trinket</div><div class="green small" style="margin-top:4px">Equip: Increases your attack power by 40.</div>'
                   '<div class="muted small" style="margin-top:6px">Not on any of your characters</div>', 240)
     return builds_window("gear", class_menu("WARRIOR") + card(body)) + tooltip
+
+
+# =====================================================================================================================
+# The overview (M18.13, SPEC-24 §11)
+# =====================================================================================================================
+# One card per spec of the warrior in Raid, the player's spec (Fury) first: (spec, build, points, more, have, slots,
+# stats, guides). The titles, items and guides are invented.
+OVERVIEW = [
+    ("FURY", "Ember Halls, first weeks", "17/34/0", 1, 9, 17, [("HIT", ">"), ("STR", "≥"), ("CRIT", "")], ["Your first raid night", "Raid etiquette"]),
+    ("ARMS", "Ashen Spire, cleave", "31/20/0", 0, 4, 15, [("STR", ">"), ("CRIT", "="), ("HIT", "")], ["Raid etiquette"]),
+    ("PROTECTION", None, None, 0, 0, 0, [], ["Holding the pull", "Raid etiquette"]),
+]
+STAT_WORDS = {"HIT": "Hit", "STR": "Strength", "CRIT": "Critical strike"}
+
+
+def overview_row(icon, page, value, empty):
+    colour = "var(--text-3)" if empty else "var(--text-1)"
+    return (f'<div style="display:flex;align-items:center;gap:12px;height:48px;margin:0 -8px 8px;padding:0 8px;border-radius:8px">'
+            f'<span style="color:var(--accent-text);display:flex">{symbol(icon)}</span>'
+            f'<div style="min-width:0;flex:1"><div class="small" style="color:var(--text-2)">{esc(page)}</div>'
+            f'<div style="font:400 14px/1.3 var(--body);color:{colour};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{value}</div></div>'
+            f'<span style="color:var(--text-3);display:flex">{symbol("chevron_right")}</span></div>')
+
+
+def overview_card(i, spec, build, points, more, have, slots, stats, guides):
+    a, b = lib._PALETTES[(i * 3 + 1) % len(lib._PALETTES)]
+    icon = f'<span style="flex:none;width:32px;height:32px;border-radius:6px;background:linear-gradient(135deg,{a},{b})"></span>'
+    badge = f'<span class="small" style="color:var(--text-3)">{esc(T("BK_OV_YOURS"))}</span>' if i == 0 else ""
+    head = (f'<div style="display:flex;align-items:center;gap:12px;height:40px;margin-bottom:16px">{icon}'
+            f'<span style="font:600 16px/1 var(--body);color:var(--text-1)">{esc(T("SPEC_" + spec))}</span>{badge}</div>')
+    talents = esc(T("BK_OV_NO_BUILD")) if not build else esc(T("BK_OV_BUILD", points, build)) + (f'  <span style="color:var(--text-2)">+{more}</span>' if more else "")
+    gear = esc(T("BK_OV_NO_GEAR")) if not slots else esc(T("BK_HAVE_COUNT", have, slots))
+    stat_text = esc(T("BK_OV_NO_STATS")) if not stats else esc(" ".join(f"{STAT_WORDS[k]} {r}".strip() for k, r in stats))
+    guide_text = esc(T("BK_OV_NO_GUIDES")) if not guides else esc(", ".join(guides))
+    rows = (overview_row("park", T("VIEW_BK_TALENTS"), talents, not build) + overview_row("apparel", T("VIEW_BK_GEAR"), gear, not slots)
+            + overview_row("analytics", T("VIEW_BK_STATS"), stat_text, not stats) + overview_row("school", T("VIEW_BK_GUIDES"), guide_text, not guides))
+    return f'<div class="card" style="flex:1;min-width:0;padding:16px">{head}{rows}</div>'
+
+
+@scene("builds-overview", "Builds, the overview: one card per spec of the class and content chosen, with its build, gear set, first stats and guides, each opening its page")
+def s_overview():
+    contents = "".join(chip(label, "sel" if key == "raid" else "") + " " for key, label in CONTENTS)
+    cards = "".join(overview_card(i, *row) for i, row in enumerate(OVERVIEW))
+    body = (f'<div style="position:absolute;left:200px;right:0;top:0;bottom:0">'
+            f'<div style="display:flex;align-items:center;gap:6px;margin-bottom:12px">{contents}</div>'
+            f'<div style="display:flex;gap:12px">{cards}</div></div>')
+    tooltip = tip(470, 300, f'<div style="font-size:14px">{esc(T("VIEW_BK_TALENTS"))}</div>'
+                  f'<div class="small">{esc(T("BK_OV_OPEN", T("VIEW_BK_TALENTS")))}</div>', 230)
+    return builds_window("build", class_menu("WARRIOR") + body) + tooltip
+
+
+# =====================================================================================================================
+# Guides (M18.12, SPEC-24 §10)
+# =====================================================================================================================
+GUIDE_LIST = [("Your first raid night", "FURY", "raid"), ("Cleaving the packs", "FURY", "raid"), ("Raid etiquette", None, "all")]
+
+
+@scene("builds-guides", "Builds, Guides: the officers' guides of the class at the left, the reader at the right, no links")
+def s_guides():
+    rows = ""
+    for k, (title, spec, ctx) in enumerate(GUIDE_LIST):
+        sel = k == 0
+        spec_name = T("BK_ALL_SPECS") if spec is None else T("SPEC_" + spec)
+        ctx_name = T("BK_ALL_CONTENT") if ctx == "all" else T("BUILDS_CTX_RAID")
+        paint = "background:var(--secondary-container);" if sel else ""
+        tcol = "var(--on-secondary-container)" if sel else "var(--text-1)"
+        rows += (f'<div style="height:48px;padding:6px 10px;box-sizing:border-box;border-radius:4px;margin-bottom:2px;{paint}">'
+                 f'<div style="font:500 14px/1.2 var(--body);color:{tcol}">{esc(title)}</div>'
+                 f'<div class="small" style="color:var(--text-2);margin-top:3px">{esc(spec_name)} · {esc(ctx_name)}</div></div>')
+    lst = (f'<div class="card" style="position:absolute;left:0;top:0;bottom:0;width:240px;padding:12px;box-sizing:border-box">'
+           f'<div style="margin-bottom:10px">{btn(T("BK_GUIDE_NEW"), "tonal", dense=True)}</div>{rows}</div>')
+    text = ('<div style="font:600 18px/1.3 var(--body);color:var(--text-1);margin:14px 0 6px">Before the pull</div>'
+            '<div style="color:var(--text-1);line-height:1.5">Bring your consumables and repair. Be at the meeting stone ten minutes early.</div>'
+            '<div style="font:600 15px/1.3 var(--body);color:var(--text-1);margin:14px 0 6px">During the fight</div>'
+            '<div style="color:var(--text-1);line-height:1.7">• Stay with your group<br>• Watch the raid leader\'s marks<br>• Say it in the raid chat when you die</div>'
+            '<div style="font:600 15px/1.3 var(--body);color:var(--text-1);margin:14px 0 6px">After</div>'
+            '<div style="color:var(--text-1);line-height:1.7">1. Listen<br>2. Help<br>3. Ask</div>')
+    head = (f'<div style="display:flex;align-items:center;gap:10px"><div><div style="font:600 16px/1.2 var(--body);color:var(--text-1)">Your first raid night</div>'
+            f'<div class="small" style="color:var(--text-2);margin-top:3px">{esc(T("SPEC_FURY"))} · {esc(T("BUILDS_CTX_RAID"))} · by '
+            f'{name("Aldric", "WARRIOR")} · 3 d</div></div><span class="grow"></span>{btn(T("BUILDS_EDIT"), "outlined", dense=True)}'
+            f'{btn(T("BUILDS_REMOVE"), "outlined", dense=True)}</div>')
+    reader = f'<div class="card" style="position:absolute;left:252px;right:0;top:0;bottom:0;padding:16px">{head}{text}</div>'
+    specs = "".join(chip(label, "sel" if key == "FURY" else "") + " " for key, label in
+                    [("ALL", T("BK_ALL_SPECS")), ("ARMS", T("SPEC_ARMS")), ("FURY", T("SPEC_FURY")), ("PROTECTION", T("SPEC_PROTECTION"))])
+    contents = "".join(chip(label, "sel" if key == "raid" else "") + " " for key, label in CONTENTS)
+    body = (f'<div style="position:absolute;left:200px;right:0;top:0;bottom:0">'
+            f'<div style="display:flex;align-items:center;gap:6px;margin-bottom:8px">{contents}</div>'
+            f'<div style="display:flex;align-items:center;gap:6px;margin-bottom:12px">{specs}</div>'
+            f'<div style="position:absolute;left:0;right:0;top:88px;bottom:0">{lst}{reader}</div></div>')
+    return builds_window("guides", class_menu("WARRIOR") + body)
