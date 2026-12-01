@@ -1,0 +1,313 @@
+-- My characters (M19.2; SPEC-23 §2, §4, §5): the page of the Personal destination with one row per character of the
+-- account. Its done-when: a character of the other faction and one outside the guild are listed with their gold, and the
+-- total adds them up. Also: gold, free bag slots, profession levels, the recipes read and the rested state collected in
+-- the background per GUID with their own time, never needing the window; the ages; sorting, hiding and deleting; the
+-- switch and the demo; nothing is sent.
+local function A() return AzerothAccord end
+local function R() return AzerothAccord.Characters end
+local function My() return AzerothAccord.MyCharacters end
+local function V() return AzerothAccord.MyCharactersView end
+
+local ME, HORDE = "Player-1-0000A001", "Player-1-0000B002"
+local KEY = "TestRealm/Accord"
+local DAY = 86400
+
+local function setup(features)
+	return function(M)
+		M.features = features or { personal = true }
+		M.player.faction, M.player.race, M.player.raceFile, M.player.raceId = "Alliance", "Human", "Human", 1
+		M.player.classFile, M.player.classId = "PALADIN", 2
+		M.player.name, M.player.level, M.player.maxLevel = "Aria", 42, 60
+		M.player.money, M.player.restXP, M.player.xpMax, M.player.resting = 123456, 5000, 10000, true
+		M.containers.Set(0, { { 2589, 20 }, { 2592, 5 } })
+		M.tradeskill.skillLines = true
+		M.tradeskill.own = { { name = "Alchemy", skillLine = 171, rank = 250, maxRank = 300, recipes = { 2330, 2332, 2334 } },
+			{ name = "Herbalism", skillLine = 182, rank = 275, maxRank = 300 } }
+		M.guild.Set{ name = "Accord", myRank = 3, members = {
+			{ name = "Aria", rank = 3, guid = ME, level = 42, class = "PALADIN", online = true },
+		} }
+	end
+end
+
+-- Logs out and in again with the Horde character of the same account, outside any guild, with its own gold.
+local function asHorde(copper)
+	Mock.Relog(3600, function()
+		Mock.player.guid, Mock.player.name, Mock.player.level = HORDE, "Grom", 17
+		Mock.player.faction, Mock.player.race, Mock.player.raceFile, Mock.player.raceId = "Horde", "Orc", "Orc", 2
+		Mock.player.classFile, Mock.player.classId = "WARRIOR", 1
+		Mock.player.money, Mock.player.restXP, Mock.player.resting = copper, nil, false
+		Mock.containers.bags = {}
+		Mock.containers.Set(0, { { 2589, 1 } })
+		Mock.tradeskill.own = {}
+		Mock.guild.Leave()
+	end)
+	Mock.Advance(5)
+end
+
+-- Back to the Alliance character in the guild: the panel opens only in a guild (Shell:OpenView), as it always did.
+local function asAria()
+	Mock.Relog(60, function()
+		Mock.player.guid, Mock.player.name, Mock.player.level = ME, "Aria", 42
+		Mock.player.faction, Mock.player.race, Mock.player.raceFile, Mock.player.raceId = "Alliance", "Human", "Human", 1
+		Mock.player.classFile, Mock.player.classId = "PALADIN", 2
+		Mock.player.money, Mock.player.restXP, Mock.player.resting = 123456, 5000, true
+		Mock.containers.bags = {}
+		Mock.containers.Set(0, { { 2589, 20 }, { 2592, 5 } })
+		Mock.guild.Set{ name = "Accord", myRank = 3, members = {
+			{ name = "Aria", rank = 3, guid = ME, level = 42, class = "PALADIN", online = true },
+		} }
+	end)
+	Mock.Advance(5)
+end
+
+local function byGUID(list)
+	local out = {}
+	for _, c in ipairs(list) do out[c.guid] = c end
+	return out
+end
+
+---------------------------------------------------------------------------------------------------------------------
+describe("the done-when of M19.2", function()
+	before_boot(setup())
+
+	it("lists a character of the other faction outside the guild with its gold, and the total adds them up", function()
+		Mock.Advance(5)
+		asHorde(98765)
+		local rows = byGUID(My():Rows())
+		local aria, grom = rows[ME], rows[HORDE]
+		notNil(aria, "the Alliance character in the guild")
+		notNil(grom, "the Horde character outside any guild")
+		eq(aria.faction, "Alliance"); eq(aria.guild, KEY); eq(aria.money, 123456)
+		eq(grom.faction, "Horde"); eq(grom.guild, ""); eq(grom.money, 98765)
+		local total = My().Total(My():Rows())
+		eq(total, 123456 + 98765)
+		-- the page shows them, with the total (opened from the character in the guild)
+		asAria()
+		truthy(V():Open())
+		Mock.Advance(1)
+		eq(#V().rows, 2)
+		local text = V().frame.total:GetText()
+		contains(text, "Total: 22g 22s 21c")
+		contains(text, "2 characters")
+		eq(V().GuildText(grom), "No guild")
+		eq(V().FactionText(grom), "Horde")
+		eq(#Mock.errors, 0)
+	end)
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+describe("the parts read in the background", function()
+	before_boot(setup())
+
+	it("reads gold, bag slots, professions and rest at login with no window open", function()
+		Mock.Advance(5)
+		isNil(A().Window.frame, "no window was ever built")
+		local p, at = R():Part(ME, "money")
+		eq(p.copper, 123456); truthy(at)
+		local slots = R():Part(ME, "slots")
+		eq(slots.total, 16); eq(slots.free, 14)
+		local profs = R():Part(ME, "profs")
+		eq(#profs.list, 2)
+		eq(profs.list[1].id, 171); eq(profs.list[1].r, 250); eq(profs.list[1].m, 300); truthy(profs.list[1].p)
+		local rest = R():Part(ME, "rest")
+		eq(rest.xp, 5000); eq(rest.max, 10000); truthy(rest.resting)
+	end)
+
+	it("follows PLAYER_MONEY, the bags, a skill-up and the rest", function()
+		Mock.Advance(5)
+		Mock.player.money = 200000
+		Mock.Fire("PLAYER_MONEY")
+		eq(R():Part(ME, "money").copper, 200000)
+		Mock.containers.Set(1, { { 1, 1 } })
+		Mock.containers.Changed()
+		Mock.Advance(1)
+		eq(R():Part(ME, "slots").total, 32)
+		Mock.tradeskill.own[1].rank = 251
+		Mock.Fire("SKILL_LINES_CHANGED")
+		Mock.Advance(3)
+		eq(R():Part(ME, "profs").list[1].r, 251)
+		Mock.player.restXP, Mock.player.resting = 8000, false
+		Mock.Fire("PLAYER_UPDATE_RESTING")
+		Mock.Advance(2)
+		eq(R():Part(ME, "rest").xp, 8000)
+		falsy(R():Part(ME, "rest").resting)
+	end)
+
+	it("counts the recipes the profession window shows, per profession with its own time", function()
+		Mock.Advance(5)
+		Mock.tradeskill.AddAllRecipeIDs()
+		Mock.tradeskill.open = 1
+		Mock.Fire("TRADE_SKILL_SHOW")
+		Mock.Advance(3)
+		local rec = R():Part(ME, "recipes")
+		notNil(rec, "read with the game's window")
+		eq(rec[171].n, 3); truthy(rec[171].at)
+		local row = byGUID(My():Rows())[ME]
+		eq(row.profs[1].recipes, 3)
+		contains(V().ProfsText(row), "Alchemy 250 (3)")
+	end)
+
+	it("waits for the end of combat", function()
+		Mock.Advance(5)
+		Mock.player.money = 5
+		Mock.world.inCombat = true
+		Mock.Fire("PLAYER_MONEY")
+		eq(R():Part(ME, "money").copper, 123456, "not in combat")
+		Mock.world.inCombat = false
+		Mock.Fire("PLAYER_REGEN_ENABLED")
+		eq(R():Part(ME, "money").copper, 5)
+	end)
+
+	it("keeps it in the personal file and sends nothing", function()
+		Mock.Advance(5)
+		Mock.chat.ClearSent()
+		Mock.player.money = 777
+		Mock.Fire("PLAYER_MONEY")
+		Mock.Fire("PLAYER_LOGOUT")
+		Mock.Advance(5)
+		eq(#Mock.chat.sent, 0)
+		Mock.Reload()
+		Mock.Advance(1)
+		falsy(Mock.savedText.AzerothAccordDB:find("copper", 1, true), "nothing of it in AzerothAccordDB")
+		truthy(Mock.savedText.AzerothAccordPersonalDB:find("copper", 1, true))
+	end)
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+describe("the page", function()
+	before_boot(setup())
+
+	it("shows the age of every value: old in the warning colour, never read in the secondary one", function()
+		Mock.Advance(5)
+		local t = A().Compat.ServerTime()
+		eq(V().AgeToken(t - 8 * DAY, t), "warn")
+		eq(V().AgeToken(nil, t), "text-3")
+		isNil(V().AgeToken(t - DAY, t))
+		asHorde(10)
+		Mock.Advance(10 * DAY)
+		local row = byGUID(My():Rows())[ME]
+		local tip = V().TipLines(row)
+		local found, bank
+		for _, line in ipairs(tip) do
+			if type(line) == "table" and line.text:find("^Gold: read") then found = line end
+			if type(line) == "table" and line.text:find("^Bank: never read") then bank = line end
+		end
+		notNil(found, "the gold's age")
+		eq(found.token, "warn", "older than 7 days")
+		notNil(bank)
+		contains(bank.text, "Open the bank with this character.")
+		eq(bank.token, "text-3")
+		eq(V().SeenText(row), "10 d ago")
+	end)
+
+	it("estimates the rest of a character not logged in", function()
+		Mock.Advance(5)
+		asHorde(10)
+		local row = byGUID(My():Rows())[ME]
+		local pct, estimated = My().RestNow(row)
+		eq(pct, 51, "an hour in an inn adds a little")
+		truthy(estimated, "an hour after the read: an estimate")
+		eq(My().RestNow(byGUID(My():Rows())[HORDE]), 0, "the logged-in one: as the game says")
+		Mock.Advance(8 * 3600)
+		pct, estimated = My().RestNow(byGUID(My():Rows())[ME])
+		eq(pct, 56); truthy(estimated)
+		contains(V().RestText(byGUID(My():Rows())[ME]), "~56%")
+		Mock.Advance(400 * 3600)
+		eq((My().RestNow(byGUID(My():Rows())[ME])), 150, "at most a level and a half")
+	end)
+
+	it("sorts every column", function()
+		Mock.Advance(5)
+		asHorde(10)
+		asAria()
+		truthy(V():Open())
+		Mock.Advance(1)
+		local tbl = V().frame.table
+		tbl:SortBy("gold", true)
+		eq(tbl:GetData()[1].guid, ME)
+		tbl:SortBy("gold", false)
+		eq(tbl:GetData()[1].guid, HORDE)
+		for _, id in ipairs({ "name", "level", "faction", "realm", "guild", "bags", "profs", "rest", "seen" }) do
+			tbl:SortBy(id, false)
+		end
+		eq(#Mock.errors, 0)
+	end)
+
+	it("hides a character, shows it with Show hidden, and deletes it on the second click", function()
+		Mock.Advance(5)
+		asHorde(10)
+		asAria()
+		truthy(V():Open())
+		Mock.Advance(1)
+		V():Select(HORDE)
+		truthy(V().frame.hide:IsShown())
+		truthy(V():PressHide())
+		eq(#V().rows, 1, "hidden")
+		eq(My().Total(V().rows), 123456, "the total leaves it out")
+		V():ShowHidden(true)
+		eq(#V().rows, 2)
+		V():Select(ME)
+		falsy(V().frame.delete:IsShown())
+		eq(select(2, V():PressDelete()), "self", "never the logged-in character")
+		V():Select(HORDE)
+		eq(V():PressDelete(), "armed")
+		contains(V().frame.note:GetText(), "Delete Grom")
+		truthy(V():PressDelete())
+		isNil(R():Get(HORDE))
+		eq(#V().rows, 1)
+		eq(#Mock.errors, 0)
+	end)
+
+	it("filters with the search box", function()
+		Mock.Advance(5)
+		asHorde(10)
+		asAria()
+		truthy(V():Open())
+		Mock.Advance(1)
+		V():SetSearch("grom")
+		eq(#V().rows, 1)
+		V():SetSearch("accord")
+		eq(V().rows[1].guid, ME, "by guild")
+		V():SetSearch("")
+	end)
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+describe("the switch and the demo", function()
+	before_boot(setup({ econ = true }))
+
+	it("off: nothing is read, no destination", function()
+		Mock.Advance(5)
+		falsy(My().Enabled())
+		eq(#My():Rows(), 0)
+		falsy(My():ReadMoney())
+		falsy(V():Open())
+		local shell = A().Shell
+		for _, d in ipairs(shell:DestList()) do
+			if d.id == "personal" then error("the Personal destination shows with the switch off") end
+		end
+	end)
+end)
+
+describe("in the demo", function()
+	before_boot(setup())
+
+	it("shows invented characters and writes nothing", function()
+		Mock.Advance(5)
+		local before = R():Part(ME, "money").copper
+		truthy(A().Demo:Enter())
+		Mock.player.money = 1
+		Mock.Fire("PLAYER_MONEY")
+		truthy(V():Open())
+		Mock.Advance(1)
+		eq(#V().rows, 4)
+		local factions = {}
+		for _, r in ipairs(V().rows) do factions[r.faction] = true end
+		truthy(factions.Horde); truthy(factions.Alliance)
+		V():Select(V().rows[1].guid)
+		falsy(V().frame.hide:IsShown(), "nothing to hide in the demo")
+		truthy(A().Demo:Exit())
+		eq(R():Part(ME, "money").copper, before)
+		eq(#Mock.errors, 0)
+	end)
+end)

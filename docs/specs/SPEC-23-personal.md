@@ -34,14 +34,37 @@ Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione ita
 
 ## 2. La destinazione e le sue pagine
 
-**Personale** (`Personal`) è la **nona destinazione** della barra (icona Material Symbols `person`, proposta: [SPEC-10](SPEC-10-risks-open-questions.md) Q105), tra Community e Ufficiali. Un membro vede quindi 8 icone più le Impostazioni. La destinazione compare con la sua prima pagina (M19.2) e solo con l'interruttore acceso; fino ad allora la barra resta com'è.
+**Personale** (`Personal`) è la **nona destinazione** della barra (icona Material Symbols `person`, proposta: [SPEC-10](SPEC-10-risks-open-questions.md) Q105), tra Community e Ufficiali (da M19.2 subito prima di Ufficiali, dopo la destinazione Build dell'extra di M18). Un membro vede quindi 8 icone più le Impostazioni. La destinazione compare con la sua prima pagina (M19.2) e solo con l'interruttore acceso; fino ad allora la barra resta com'è.
 
 | Pagina | Passo | Contenuto |
 |---|---|---|
-| **My characters** (*I miei personaggi*) | M19.2 | una riga per personaggio: livello, classe, fazione, reame, gilda, oro, posti liberi nelle borse, livelli delle professioni e ricette lette, riposo, ultimo accesso; l'oro totale dell'account; colonne ordinabili ([ui-style §9.9](ui-style.md#99-tabelle-sempre-ordinabili-proprietario-2026-11-27)); menu della riga *Hide* / *Delete*, e *Show hidden* nella barra degli strumenti |
+| **My characters** (*I miei personaggi*) | M19.2 | una riga per personaggio: livello, classe, fazione, reame, gilda, oro, posti liberi nelle borse, livelli delle professioni e ricette lette, riposo, ultimo accesso; l'oro totale dell'account; colonne ordinabili ([ui-style §9.9](ui-style.md#99-tabelle-sempre-ordinabili-proprietario-2026-11-27)); un clic seleziona la riga e mostra *Hide* (o *Show*) e *Delete* (il secondo clic conferma; mai il personaggio collegato), e il chip *Show hidden* nella barra degli strumenti (§2.1) |
 | **Search** (*Cerca*) | M19.3 | ricerca negli zaini, nelle banche e nella posta di ogni personaggio e nella foto della banca di gilda (M5) |
 | **Timers** (*Tempi*) | M19.4 | tempi di recupero delle professioni, posta che sta per tornare o sparire, istanze salvate con i boss uccisi, tempo ai reset giornaliero e settimanale |
 | **Progress** (*Progressi*) | M19.5 | griglia delle reputazioni per personaggio, valute, diario delle missioni |
+
+### 2.1 La pagina My characters (M19.2)
+
+Vista `characters` (`UI/MyCharacters.lua`), dati da `Data/MyCharacters.lua`.
+
+| Colonna | Che cosa | Ordina per |
+|---|---|---|
+| *Character* | il nome nel colore della classe, "(you)" per il personaggio collegato, "(hidden)" per uno nascosto | nome |
+| *Level* | `level` della voce | livello |
+| *Faction* | Alleanza o Orda; "?" per una voce seminata | fazione |
+| *Realm* | `realm` (su Forever sempre `Forever`) | reame |
+| *Guild* | il nome dalla chiave di gilda; *No guild* per `""`; "?" finché non è nota | nome (senza gilda in fondo) |
+| *Gold* | la parte `money` come la banca (`12g 34s 56c`) | rame |
+| *Bags* | la parte `slots`: posti liberi / tutti, borse 0–5 | posti liberi |
+| *Professions* | la parte `profs` ("Alchemy 250 (84) · Herbalism 300"): fra parentesi le ricette lette (parte `recipes`) | livello della prima |
+| *Rested* | la parte `rest` in % di un livello; "~" quando è una stima; "(inn)" se riposava; *Max level* al livello massimo | % |
+| *Last seen* | `seen`; *Logged in* per il personaggio collegato | ora |
+
+- Sopra la tabella: **l'oro totale** delle righe mostrate ("Total: 1234g 5s · 4 characters", più "gold never read for N" quando qualcuna non ha l'oro). Un personaggio nascosto non conta, finché *Show hidden* non lo mostra.
+- **L'età** (§5): una cella la cui parte ha più di 7 giorni ha il colore di avviso, una mai letta dice *Never read* nel colore secondario; il tooltip della riga dà la razza e la classe, poi ogni parte registrata con la sua età ("Bank: never read. Open the bank with this character.") e le ricette di ogni professione con la loro.
+- **Il riposo stimato**: per un personaggio non collegato la percentuale letta più il tempo passato da allora, al 5 % di un livello ogni 8 ore se riposava (locanda o città) e a un quarto di quel ritmo altrimenti, al più 150 % [verificare su Forever]; da un'ora dopo la lettura è segnata "~".
+- La ricerca della barra filtra per nome, gilda e reame. Il **pannello** si apre, come sempre, solo da un personaggio in una gilda (`Shell:OpenView`): i personaggi fuori dalla gilda si vedono da un personaggio della gilda (per i giocatori senza gilda: M20).
+- In modalità demo la pagina mostra quattro personaggi inventati (due fazioni, uno senza gilda, uno con l'oro letto 40 giorni fa) senza *Hide* né *Delete* (PER-08).
 
 Fuori dalla destinazione: il **tooltip degli oggetti** (M19.3, "quanti ne ha ogni personaggio, e dove"; per un materiale che manca, "Shopping list: N more needed" di M13.4) e il **livello degli oggetti** sulla scheda del membro e nel roster (M19.6). *What I share* elenca il livello degli oggetti (M19.6).
 
@@ -136,10 +159,11 @@ Ogni riga è una parte del registro, del suo passo. Le API sono tutte nel dump d
 | Parte | Passo | Da dove | Quando |
 |---|---|---|---|
 | voce (§3.2) | M19.1 | `UnitGUID`, `UnitFullName`, `UnitFactionGroup`, `UnitClass`, `UnitRace`, `UnitLevel`, la chiave di gilda | §3.3 |
-| `money` | M19.2 | `GetMoney` | accesso, `PLAYER_MONEY`, uscita |
-| `slots` | M19.2 | `C_Container.GetContainerNumFreeSlots` delle borse 0–5 | con la lettura delle borse di M13.4 |
-| `profs` | M19.2 | i livelli del pannello Abilità (`C_SkillInfo`, come il campo `profs` di `accounts`) e le ricette lette da `Data/RecipeScan.lua` | accesso, `SKILL_LINES_CHANGED`; le ricette con la finestra delle professioni del gioco |
-| `rest` | M19.2 | `GetXPExhaustion`, `IsResting` [verificare] | accesso, `PLAYER_UPDATE_RESTING`, `PLAYER_XP_UPDATE`, uscita |
+| `money` | M19.2 | `GetMoney` (`Compat.Player.Money`) | accesso, `PLAYER_MONEY`, uscita |
+| `slots` | M19.2 | `C_Container.GetContainerNumFreeSlots` e `GetContainerNumSlots` delle borse 0–5 (`Compat.Container.BagSpace`): `{ free, total }` | accesso, `BAG_UPDATE_DELAYED` (dopo 0,5 s), uscita; da sé, senza l'interruttore `econ` dell'inventario |
+| `profs` | M19.2 | i livelli del pannello Abilità (`C_SkillInfo`, come il campo `profs` di `accounts`, altrimenti `GetProfessions`): primarie e secondarie, al più cinque (`Compat.TradeSkill.OwnSkills`); una lettura vuota non sostituisce una buona | accesso, `SKILL_LINES_CHANGED` (dopo 2 s), uscita |
+| `recipes` | M19.2 | quante ricette imparate mostra la finestra delle professioni del gioco, letta da `Data/RecipeScan.lua`: `{ [linea] = { n, at } }`, ogni professione con la sua ora; una lettura dall'elenco filtrato non abbassa il numero | con quella finestra |
+| `rest` | M19.2 | `GetXPExhaustion`, `UnitXPMax`, `IsResting` [verificare]: `{ xp, max, resting, level }` | accesso, `PLAYER_UPDATE_RESTING`, `PLAYER_XP_UPDATE`, `UPDATE_EXHAUSTION`, `PLAYER_LEVEL_UP`, uscita |
 | `bags`, `bank`, `mail` | M13.4 (M19.3 li sposta) | `Data/Inventory.lua` | borse all'accesso e dopo `BAG_UPDATE_DELAYED`; banca e posta con la loro finestra del gioco (§3.4) |
 | `cooldowns` | M19.4 | `C_Spell.GetSpellCooldown` degli incantesimi delle ricette con un tempo di recupero [verificare] | finestra delle professioni, `SPELL_UPDATE_COOLDOWN`, uscita |
 | `mail` (scadenze) | M19.4 | il campo `x` della posta di M13.4 (giorni restanti) | con la posta |
@@ -202,15 +226,15 @@ Tutto il registro e le sue parti: nomi, reami, fazioni, razze, livelli, gilde, o
 ## 10. Interruttore, file, diagnostica
 
 - **Interruttore `personal`** in `Core/Features.lua`, spento fino a M19.7; non richiede altri interruttori. Spento: nulla si legge, si scrive, si mostra o si manda. Le due correzioni di §3.2 e §3.4 non dipendono dall'interruttore.
-- **File**: `Data/Characters.lua` (registro), `Core/Config.lua` (ambito `personal`), `Core/Compat.lua` (`Player.Race`), `Data/Inventory.lua` (le parti e la banca), `Data/Accounts.lua` (`Renamed`, `Forget`).
-- **`/accord debug`**, sezione *Characters*: solo conteggi (personaggi, nascosti, per fazione, parti registrate, letture, pulizie), mai nomi o GUID ([SPEC-09 §6](SPEC-09-quality-release.md)); la sezione *Saved data* mostra le dimensioni dei tre file.
+- **File**: `Data/Characters.lua` (registro), `Data/MyCharacters.lua` (le parti di M19.2 e le righe della pagina), `UI/MyCharacters.lua` (la pagina), `Core/Config.lua` (ambito `personal`), `Core/Compat.lua` (`Player.Race`), `Data/Inventory.lua` (le parti e la banca), `Data/Accounts.lua` (`Renamed`, `Forget`).
+- **`/accord debug`**, sezioni *Characters* e *My characters* (le letture per parte e quelle in attesa della fine del combattimento): solo conteggi (personaggi, nascosti, per fazione, parti registrate, letture, pulizie), mai nomi o GUID ([SPEC-09 §6](SPEC-09-quality-release.md)); la sezione *Saved data* mostra le dimensioni dei tre file.
 
 ## 11. Test per passo
 
 | Passo | Test |
 |---|---|
 | M19.1 | `Tests/test_characters.lua`: un accesso senza vista riempie il registro per due personaggi di due fazioni, uno fuori dalla gilda; il file a parte dopo `/reload`; livello, gilda e uscita; nessun invio; la gilda che arriva tardi; le parti e le età; la semina una volta; pulizia, nascondere, eliminare; interruttore e demo. `Tests/test_accounts.lua`: il cognome tenuto, `Forget`. `Tests/test_inventory.lua`: la banca non caricata, le schede cambiate, la chiusura |
-| M19.2 | una riga per un personaggio dell'altra fazione e per uno fuori dalla gilda, con l'oro, e il totale che li somma |
+| M19.2 | `Tests/test_my_characters.lua`: una riga per un personaggio dell'altra fazione e per uno fuori dalla gilda, con l'oro, e il totale che li somma; oro, posti nelle borse, professioni, ricette e riposo letti all'accesso e dagli eventi senza alcuna vista, mai in combattimento, solo nel file personale e mai mandati; le età e i loro colori; il riposo stimato; ogni colonna ordinabile; nascondere, *Show hidden*, eliminare con il secondo clic e mai il personaggio collegato; la ricerca; interruttore spento e demo |
 | M19.3 | un oggetto tenuto da due personaggi nel tooltip con i due posti; la ricerca lo trova anche nella banca di gilda |
 | M19.4 | un lockout di un personaggio non collegato con i boss e il reset; un tempo di recupero che finisce manda un avviso solo |
 | M19.5 | due personaggi affiancati per una fazione; una valuta di ognuno con il totale |
@@ -221,8 +245,8 @@ Tutto il registro e le sue parti: nomi, reami, fazioni, razze, livelli, gilde, o
 - Che `UnitRace` e `UnitFactionGroup` rispondano già 3 s dopo `PLAYER_ENTERING_WORLD`.
 - Che una banca non caricata dia zero posti (§3.4, R44) e che `BANK_TABS_CHANGED` arrivi su Forever.
 - Che il file `AzerothAccordPersonalDB` sia scritto dal client come gli altri due (una riga nuova della TOC).
-- I [verificare] di §4, nei loro passi.
+- I [verificare] di §4, nei loro passi; per M19.2: che `PLAYER_MONEY`, `UPDATE_EXHAUSTION` e `SKILL_LINES_CHANGED` arrivino su Forever, che `GetXPExhaustion` e `IsResting` rispondano come nel dump, e il ritmo del riposo fuori dal gioco (§2.1).
 
 ## 13. Domande aperte
 
-In [SPEC-10](SPEC-10-risks-open-questions.md), ognuna con una proposta già applicata in attesa della risposta: **Q105** (posto e icona della destinazione), **Q106** (eliminare un personaggio lo toglie anche dalla lista della gilda), **Q107** (il file a parte, fuori dal backup; l'inventario spostato in M19.3), **Q108** (il campo `il` e il suo ritmo), **Q109** (l'equipaggiamento su richiesta), **Q110** (quando una parte è vecchia). Rischi: **R43** (la dimensione del file personale), **R44** (la banca non caricata).
+In [SPEC-10](SPEC-10-risks-open-questions.md), ognuna con una proposta già applicata in attesa della risposta: **Q105** (posto e icona della destinazione), **Q106** (eliminare un personaggio lo toglie anche dalla lista della gilda), **Q107** (il file a parte, fuori dal backup; l'inventario spostato in M19.3), **Q108** (il campo `il` e il suo ritmo), **Q109** (l'equipaggiamento su richiesta), **Q110** (quando una parte è vecchia); da M19.2 **Q124** (il posto accanto a Build), **Q125** (*Hide* / *Delete* con la selezione), **Q126** (il riposo stimato), **Q127** (la pagina senza gilda). Rischi: **R43** (la dimensione del file personale), **R44** (la banca non caricata).

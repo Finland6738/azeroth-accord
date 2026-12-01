@@ -40,6 +40,7 @@ Data\Notify.lua
 Data\Roster.lua
 Data\Accounts.lua
 Data\Characters.lua
+Data\MyCharacters.lua
 Data\Updates.lua
 Data\Contacts.lua
 Data\CoPlay.lua
@@ -213,6 +214,7 @@ UI\Stats.lua
 UI\Guides.lua
 UI\BuildsOverview.lua
 UI\LootPage.lua
+UI\MyCharacters.lua
 UI\SettingsModel.lua
 UI\Settings.lua
 UI\MainPrompt.lua

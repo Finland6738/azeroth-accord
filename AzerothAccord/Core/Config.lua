@@ -56,7 +56,8 @@ Config.LIMITS = {
 Config.VIEWS = { "actions", "roster", "professions", "reputation", "bank", "market", "groups", "season", "events", "availability", "raid",
 	"handbook", "addons", "settings", "officers", "mentors", "orders", "shopping", "rallies",
 	"goals", "news", "motd", "polls", "kudos", "rares", "legacy", "bingo", "quiz", "santa", "builds", "quests", "levelling",
-	"build", "talents", "gear", "stats", "guides" }   -- the Builds destination (M18.8, SPEC-24 §2.2)
+	"build", "talents", "gear", "stats", "guides",   -- the Builds destination (M18.8, SPEC-24 §2.2)
+	"characters" }   -- the Personal destination (M19.2, SPEC-23 §2)
 
 -- The personal look of the panel (docs/specs/ui-style.md §2), saved per account: UI/Theme.lua reads them.
 Config.THEMES = { "nebula", "aurora", "accord" }

@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (M19.2: My characters, switched off)
+
+- **My characters**, the first page of the new **Personal** destination of the rail (`person`, before Officers; [SPEC-23 §2](docs/specs/SPEC-23-personal.md)). Behind the switch `personal`, off until M19.7: nothing of it shows, is read or is written yet.
+  - One row per character of this WoW account, on both factions and in any guild or none: level, class colour, faction, realm, guild, gold, free bag slots, profession levels with the number of recipes read, rested experience and last seen. The account's total gold above the table. Every column sorts.
+  - Every value shows its age: a part read more than 7 days ago has the warning colour, one never read says so, and the row's tooltip gives each part's age with what to do ("Open the bank with this character").
+  - A selected row can be hidden (Show hidden lists it again) or deleted with a second click, never the character you play.
+  - The rested experience of a character not logged in is estimated from the time since its last read (`~56%`).
+  - The demo shows four invented characters.
+- **Read in the background** (`Data/MyCharacters.lua`): gold (`PLAYER_MONEY`), free bag slots (`BAG_UPDATE_DELAYED`), every profession level, primary and secondary (`SKILL_LINES_CHANGED`), the recipes the game's profession window shows, and the rested state (`PLAYER_UPDATE_RESTING`, `PLAYER_XP_UPDATE`, `UPDATE_EXHAUSTION`), each per GUID with its own time, at login and logout too, never in combat and never needing a window. All of it stays in `AzerothAccordPersonalDB` and is never sent.
+
 ### Documentation
 
 - **The Italian wiki page *Build di gilda* names the pages as the Italian game shows them** (owner, 2026-12-01): *Alberi dei talenti*, *Equipaggiamento*, *Statistiche* and *Guide* instead of the English *Talent trees*, *Equipment*, *Stats* and *Guides*, and *Spedizioni* for the old dungeon builds' chip.

@@ -1,6 +1,6 @@
 -- Mock client, part 10c: bags, bank and the mailbox (Accord, M13.4; SPEC-17 §5.4).
 --
--- Imitates: C_Container.GetContainerNumSlots / GetContainerItemInfo (dump: system Container, ContainerItemInfo with
+-- Imitates: C_Container.GetContainerNumSlots / GetContainerNumFreeSlots / GetContainerItemInfo (dump: system Container, ContainerItemInfo with
 -- itemID and stackCount), the bank events BANKFRAME_OPENED / BANKFRAME_CLOSED / PLAYERBANKSLOTS_CHANGED, BAG_UPDATE_DELAYED,
 -- and the mailbox globals GetInboxNumItems, GetInboxHeaderInfo, GetInboxItem (api.json lists them, without a signature:
 -- the classic client's returns are used) with MAIL_SHOW / MAIL_INBOX_UPDATE / MAIL_CLOSED.
@@ -34,6 +34,12 @@ C_Container = {}
 function C_Container.GetContainerNumSlots(bag)
 	if cont.slots[bag] then return cont.slots[bag] end
 	return cont.bags[bag] and 16 or 0
+end
+-- The empty slots of a bag (M19.2): its slots minus the filled ones.
+function C_Container.GetContainerNumFreeSlots(bag)
+	local free = C_Container.GetContainerNumSlots(bag)
+	for slot in pairs(cont.bags[bag] or {}) do if slot <= free then free = free - 1 end end
+	return math.max(0, free), 0
 end
 function C_Container.GetContainerItemInfo(bag, slot)
 	local it = cont.bags[bag] and cont.bags[bag][slot]

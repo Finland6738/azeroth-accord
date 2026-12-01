@@ -639,6 +639,23 @@ function Player.Race()
 	return str(values[2]), num(values[3])
 end
 
+-- The character's money in copper (GetMoney, Unit in the dump), nil when the client does not say. Read for the Personal
+-- section only (SPEC-23 §4): never sent.
+function Player.Money()
+	local v = num((first("GetMoney")))
+	if v and v >= 0 then return math.floor(v) end
+	return nil
+end
+
+-- The rested state: rested experience (GetXPExhaustion, nil = none), the experience the level needs (UnitXPMax) and
+-- whether the character rests now (IsResting: an inn or a city). { xp, max, resting }; max is nil when unknown.
+function Player.Rest()
+	local xp = num((first("GetXPExhaustion"))) or 0
+	local max = num((first("UnitXPMax", "player")))
+	local resting = first("IsResting")
+	return { xp = xp >= 0 and math.floor(xp) or 0, max = max and max > 0 and math.floor(max) or nil, resting = resting == true or resting == 1 }
+end
+
 -- The roles the player saved in the game's Group Finder, as a set of "t", "h", "d" (C_LFGListRoles.GetSavedRoles, in
 -- the Forever dump; the fields of its LFGRoles answer are not documented there: tank, healer, dps [verify]). nil when
 -- the client does not say or nothing is saved. SPEC-13 §6.10.
@@ -995,6 +1012,42 @@ function TradeSkill.OwnProfessions()
 			local info = all("GetProfessionInfo", index)
 			if info and str(info[1]) then
 				out[#out + 1] = { index = index, name = info[1], rank = num(info[3]), maxRank = num(info[4]), skillLine = num(info[7]) }
+			end
+		end
+	end
+	return out
+end
+
+-- The secondary professions' skill lines: first aid, cooking, fishing.
+TradeSkill.SECONDARY_LINES = { [129] = true, [185] = true, [356] = true }
+
+-- Every own profession with its skill level, primary and secondary, in the order of the game's Skills panel (SPEC-23 §4):
+-- { { skillLine, name, rank, maxRank, primary = bool }, ... }, at most five. From C_SkillInfo, else GetProfessions.
+function TradeSkill.OwnSkills()
+	local out = {}
+	local count = first("C_SkillInfo.GetNumSkillLines")
+	if type(count) == "number" and count > 0 then
+		for i = 1, math.min(count, 200) do
+			local line = first("C_SkillInfo.GetSkillLineInfo", i)
+			local id = type(line) == "table" and not line.isHeader and num(line.skillID) or nil
+			if id and (TradeSkill.PRIMARY_LINES[id] or TradeSkill.SECONDARY_LINES[id]) and str(line.name) then
+				out[#out + 1] = { skillLine = id, name = line.name, rank = num(line.rank), maxRank = num(line.maxRank),
+					primary = TradeSkill.PRIMARY_LINES[id] == true }
+				if #out == 5 then break end
+			end
+		end
+		if #out > 0 then return out end
+	end
+	local indexes = all("GetProfessions")
+	if not indexes then return out end
+	for i = 1, 6 do
+		local index = indexes[i]
+		if type(index) == "number" then
+			local info = all("GetProfessionInfo", index)
+			local id = info and num(info[7])
+			if id and str(info[1]) then
+				out[#out + 1] = { skillLine = id, name = info[1], rank = num(info[3]), maxRank = num(info[4]),
+					primary = TradeSkill.PRIMARY_LINES[id] == true }
 			end
 		end
 	end
@@ -1585,6 +1638,29 @@ function Container.Item(bag, slot)
 		if id and n then return id, n end
 	end
 	return nil
+end
+
+-- How many slots of a bag are free (C_Container.GetContainerNumFreeSlots, else counted from its items); 0 for no bag.
+function Container.FreeSlots(bag)
+	local v = first("C_Container.GetContainerNumFreeSlots", bag)
+	if v == nil then v = first("GetContainerNumFreeSlots", bag) end
+	if num(v) then return math.max(0, math.floor(v)) end
+	local slots, free = Container.Slots(bag), 0
+	for slot = 1, slots do if not Container.Item(bag, slot) then free = free + 1 end end
+	return free
+end
+
+-- free, total slots of the bags 0-5 (SPEC-23 §4: the "bags" column of My characters).
+function Container.BagSpace()
+	local free, total = 0, 0
+	for _, bag in ipairs(Container.BAGS) do
+		local slots = Container.Slots(bag)
+		if slots > 0 then
+			total = total + slots
+			free = free + math.min(slots, Container.FreeSlots(bag))
+		end
+	end
+	return free, total
 end
 
 -- { [itemID] = n } of some bags, and how many of them had slots.

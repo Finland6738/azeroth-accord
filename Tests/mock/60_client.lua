@@ -4,13 +4,13 @@
 -- Imitates: Ambiguate, UnitName, UnitFullName, UnitGUID, UnitLevel, UnitClass, UnitRace, UnitFactionGroup, UnitIsUnit, GetRealmName,
 -- GetNormalizedRealmName, GetLocale, GetBuildInfo, WOW_PROJECT_ID / WOW_PROJECT_CAMELOT, IsLoggedIn, GetAddOnMetadata,
 -- C_AddOns.GetAddOnMetadata / IsAddOnLoaded / DoesAddOnExist / GetAddOnEnableState / GetNumAddOns / GetAddOnInfo,
--- GetMaxPlayerLevel, GetAverageItemLevel.
+-- GetMaxPlayerLevel, GetAverageItemLevel, GetMoney, GetXPExhaustion, UnitXPMax, IsResting.
 -- Dump files: ../WoW-Addons/docs/api/ (Player-Character, AddOns-Scripting); api.json "meta" gives the build
 -- (1.60.1, interface 16001). The numeric value of WOW_PROJECT_CAMELOT is not in the dump: use the constant, never a
 -- number. GetMaxPlayerLevel and GetAverageItemLevel are "to verify" in the spec.
 --
 -- Configure with Mock.player (kept across Mock.Reload): name, realm (display name, may contain spaces), faction
--- ("Horde" or "Alliance"), level, classFile ("WARRIOR"), locale, maxLevel, loggedIn.
+-- ("Horde" or "Alliance"), level, classFile ("WARRIOR"), locale, maxLevel, loggedIn, money, restXP, xpMax, resting.
 local Mock, H = ...
 local W = Mock.world
 
@@ -76,6 +76,11 @@ end
 function UnitAffectingCombat() return false end
 function GetMaxPlayerLevel() return player.maxLevel end
 function GetAverageItemLevel() return 0, 0, 0 end
+-- The Personal section (M19.2): Mock.player.money (copper), restXP (nil = none), xpMax, resting (true in an inn).
+function GetMoney() return player.money or 0 end
+function GetXPExhaustion() return player.restXP end
+function UnitXPMax(unit) if isPlayer(unit) then return player.xpMax or 10000 end end
+function IsResting() return player.resting == true end
 
 function IsLoggedIn() return player.loggedIn end
 

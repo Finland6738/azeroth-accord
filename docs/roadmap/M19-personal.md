@@ -46,7 +46,7 @@ The owner asked for it on 2026-11-28, after an analysis of Altoholic, DataStore,
   - the account's total gold;
   - sortable columns (ui-style §9.9).
 - Done when:
-  - [ ] A character of the other faction and one outside the guild are listed with their gold, and the total adds them up.
+  - [x] A character of the other faction and one outside the guild are listed with their gold, and the total adds them up (`Tests/test_my_characters.lua`; the page opens, like the whole panel, from a character in a guild).
 
 ## M19.3 — Search and item tooltips
 - Branch: `step/m19-3-search`

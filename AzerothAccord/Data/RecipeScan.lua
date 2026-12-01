@@ -237,6 +237,8 @@ function Scan:Run()
 	if C:Feature("ownRecipes") ~= "available" then C:SetFeature("ownRecipes", "available", "a profession window was read") end
 	-- the colours, grey thresholds and learned recipes of the open window, kept on this computer (M17.3, SPEC-21 §4.2)
 	if ns.SkillThresholds then ns.SkillThresholds:Observe(read) end
+	-- the count of learned recipes, for My characters (M19.2, SPEC-23 §4): kept on this computer only
+	if ns.MyCharacters then ns.MyCharacters:RecipesRead(read) end
 	local ok, why = self:Publish(read)
 	-- the materials of this profession's recipes, read while its window is open (SPEC-17 §5.2)
 	if ns.Reagents then ns.Reagents:Queue(read.all or read.ids) end

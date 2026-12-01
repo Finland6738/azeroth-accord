@@ -4,7 +4,7 @@
 -- the standalone window (UI/Window.lua). The host draws what is around it (the window: its panel and title bar; the
 -- guild window: a fill of the theme over Blizzard's content area). Navigation has two levels (ui-style §9.11, M13.7):
 --   * level 1, the navigation rail at the left: one icon per destination of Shell.DESTINATIONS (Home, Guild, Raid,
---     Groups, Professions, Economy, Community, Officers, and Settings at the bottom), 24 pt icons on 56 pt items with
+--     Groups, Professions, Economy, Community, Builds, Personal, Officers, and Settings at the bottom), 24 pt icons on 56 pt items with
 --     the name under the icon (Settings -> "Names in the rail" turns the names off; then the name is a tooltip only);
 --     the active one has its icon filled and in accent-text, with nothing behind it (a background shows only under the
 --     mouse); a destination carries the sum of its views' badges. A destination without a visible view has no icon
@@ -60,6 +60,8 @@ Shell.DESTINATIONS = {
 	{ id = "community", icon = "celebration", label = L["NAV_COMMUNITY"] },
 	-- the tenth, the owner's (2026-11-30; SPEC-24 §2.2), behind the switch `buildkit`; opens on the Builds overview (M18.13)
 	{ id = "build", icon = "build", label = L["NAV_BUILD"], start = "build" },
+	-- the ninth, the owner's (2026-11-28; SPEC-23 §2, Q105), behind the switch `personal`: this account's characters (M19)
+	{ id = "personal", icon = "person", label = L["NAV_PERSONAL"] },
 	{ id = "officers", icon = "shield_person", label = L["NAV_OFFICERS"] },
 	{ id = "settings", icon = "settings", label = L["NAV_SETTINGS"], bottom = true },
 }
@@ -75,6 +77,7 @@ Shell.VIEW_DEST = {
 	handbook = "community", polls = "community", kudos = "community", rares = "community", legacy = "community",
 	bingo = "community", quiz = "community", santa = "community", builds = "community",
 	build = "build", talents = "build", gear = "build", stats = "build", guides = "build",
+	characters = "personal",
 	officers = "officers",
 	settings = "settings",
 }
@@ -93,7 +96,7 @@ Shell.PAGE_HELP = {
 	handbook = "PAGEHELP_HANDBOOK", builds = "PAGEHELP_BUILDS", polls = "PAGEHELP_POLLS", kudos = "PAGEHELP_KUDOS",
 	legacy = "PAGEHELP_LEGACY", bingo = "PAGEHELP_BINGO", quiz = "PAGEHELP_QUIZ", santa = "PAGEHELP_SANTA",
 	rares = "PAGEHELP_RARES", build = "PAGEHELP_BK_BUILDS", talents = "PAGEHELP_BK_TALENTS",
-	gear = "PAGEHELP_BK_GEAR", stats = "PAGEHELP_BK_STATS", guides = "PAGEHELP_BK_GUIDES", ["officers:inactive"] = "PAGEHELP_OFF_INACTIVE",
+	gear = "PAGEHELP_BK_GEAR", stats = "PAGEHELP_BK_STATS", guides = "PAGEHELP_BK_GUIDES", characters = "PAGEHELP_MYCH", ["officers:inactive"] = "PAGEHELP_OFF_INACTIVE",
 	["officers:queue"] = "PAGEHELP_OFF_QUEUE", ["officers:timeline"] = "PAGEHELP_OFF_TIMELINE",
 	["officers:trials"] = "PAGEHELP_OFF_TRIALS", ["settings:settings"] = "PAGEHELP_SET_GENERAL",
 	["settings:share"] = "PAGEHELP_SET_SHARE", ["settings:community"] = "PAGEHELP_SET_COMMUNITY",
@@ -114,6 +117,7 @@ Shell.PAGE_ICONS = {
 	handbook = "menu_book", builds = "account_tree", polls = "ballot", kudos = "volunteer_activism", legacy = "crown",
 	bingo = "grid_view", quiz = "quiz", santa = "redeem", rares = "visibility",
 	build = "build", talents = "park", gear = "apparel", stats = "analytics", guides = "school",
+	characters = "person",
 	["officers:inactive"] = "person_off", ["officers:queue"] = "pending_actions", ["officers:timeline"] = "timeline",
 	["officers:trials"] = "hourglass_top",
 	["settings:settings"] = "tune", ["settings:share"] = "share", ["settings:community"] = "celebration",
