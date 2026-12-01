@@ -568,6 +568,8 @@ function View.RenderName(cell, d, row)
 	else
 		local diff = d.difficulty ~= nil and DIFFICULTY[d.difficulty]
 		Theme.Text(cell, diff or (d.resolved and "text-1" or "text-3"))
+		-- in a colour-vision mode the difficulty has its pips too (ui-style §10.3); normal: the name alone, as always
+		if diff then cell:SetText(Theme.WithCue(diff, d.name)) end
 	end
 	place(cell, row, 1, View.ICON + 8)
 end
@@ -826,6 +828,7 @@ if ns.addon then
 		end)
 		ns.Bus:On("RECIPE_NAMES_UPDATED", function() View:Changed() end)
 		ns.Bus:On("ROSTER_UPDATED", function() View:Changed() end)
+		ns.Bus:On("VISION_CHANGED", function() View:Changed() end)
 		ns.Bus:On("ORDERS_CHANGED", function() View:Changed() end)
 		ns.Bus:On("GUILD_CHANGED", function()
 			View.model = Model.new()

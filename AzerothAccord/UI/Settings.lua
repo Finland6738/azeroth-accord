@@ -178,10 +178,10 @@ local function segmentRow(parent, label, items, onSelect)
 end
 
 -- A line with a label at the left and a Widgets.Select of the 24 hours at the right.
-local function hourRow(parent, label, onSelect)
+local function hourRow(parent, label, onSelect, width)
 	local row = CreateFrame("Frame", nil, parent)
 	row:SetSize(INNER, 32)
-	row.select = Widgets.Select(row, { width = 110, onSelect = onSelect })
+	row.select = Widgets.Select(row, { width = width or 110, onSelect = onSelect })
 	row.select:SetPoint("RIGHT", row, "RIGHT", 0, 0)
 	row.label = Widgets.Text(row, "Body", "text-1", "LEFT")
 	row.label:SetPoint("LEFT", row, "LEFT", 0, 0)
@@ -207,6 +207,7 @@ local function refreshLook(f)
 	f.guildPanel:SetChecked(M.GetLook("guildPanel"))
 	f.railLabels:SetChecked(M.GetLook("railLabels"))
 	f.windowScale.select:Select(M.GetLook("windowScale"), true)
+	f.vision.select:Select(M.GetLook("vision"), true)
 end
 
 local function refreshContacts(f)
@@ -612,6 +613,14 @@ local function buildLook(f, page)
 	f.windowScale.icon = Widgets.Icon(f.windowScale, "format_size", 18, "text-2")
 	f.windowScale.icon:SetPoint("RIGHT", f.windowScale.select, "LEFT", -8, 0)
 	Widgets.Tooltip.Attach(f.windowScale.select, { L["SET_LOOK_SCALE"], L["SET_LOOK_SCALE_TIP"] }, "LEFT")
+	-- colour vision (ui-style §10, owner 2026-12-01): apart from the theme, a menu because the names are long
+	local visions = {}
+	for i, v in ipairs(M.LOOK.vision.values) do visions[i] = { id = v, text = L["SET_LOOK_VISION_" .. v:upper()] } end
+	f.vision = card:Add(hourRow(card, L["SET_LOOK_VISION"], function(v)
+		if v ~= M.GetLook("vision") then View:SetLook(f, "vision", v) end
+	end, 250), 8)
+	f.vision.select:SetChoices(visions)
+	Widgets.Tooltip.Attach(f.vision.select, { L["SET_LOOK_VISION"], L["SET_LOOK_VISION_TIP"] }, "LEFT")
 	f.effects = card:Add(switchRow(card, L["SET_LOOK_EFFECTS"], { L["SET_LOOK_EFFECTS"], L["SET_LOOK_EFFECTS_TIP"] },
 		function(on) View:SetLook(f, "effects", on) end), 8)
 	f.animations = card:Add(switchRow(card, L["SET_LOOK_ANIMATIONS"], { L["SET_LOOK_ANIMATIONS"], L["SET_LOOK_ANIMATIONS_TIP"] },

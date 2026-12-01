@@ -50,6 +50,7 @@ personaggio, e le impostazioni personali di Accord (notifiche, Discord) stanno g
 | `account.settings.effects` | booleano: bagliori e testo neon | `true` |
 | `account.settings.animations` | booleano: tutto il movimento di `Motion` | `true` |
 | `account.settings.font` | `addon` (Orbitron, Outfit, JetBrains Mono) o `game` (font del gioco) | `addon` |
+| `account.settings.vision` | `normal`, `rg` (rosso-verde), `by` (blu-giallo): la visione dei colori, §10 | `normal` |
 
 - Le chiavi entrano in `Config.SCHEMA` con tipo ed enumerazione (un valore sbagliato torna al predefinito), e in
   `Config` nasce una **migrazione di schema da 1 a 2** (M6.10): aggiunge i quattro valori agli account esistenti senza
@@ -943,3 +944,73 @@ Le regole §9.9–§9.11 (tabelle, icone, navigazione) si applicano nei passi M1
 
 Da questo momento ogni modifica grafica, anche una correzione, segue questa sezione. Una regola che il gioco non permette
 si annota qui, con il motivo.
+
+## 10. Visione dei colori (proprietario, 2026-12-01)
+
+Un'impostazione a parte dal tema, **Impostazioni → Aspetto → Visione dei colori**, salvata per account
+(`account.settings.vision`, §2) e applicata subito, senza `/reload`: `Theme.ApplyVision` ridipinge ogni regione
+registrata (`Theme.Apply`) ed emette `VISION_CHANGED(modalità)` perché le viste ridisegnino i segni nei loro testi.
+
+| Modalità | Per chi | Successo | Attenzione | Errore | Neutro |
+|---|---|---|---|---|---|
+| **Normale** (`normal`, predefinita) | tutti | il tema com'è | il tema com'è | il tema com'è | il tema com'è |
+| **Rosso-verde** (`rg`) | deuteranopia, protanopia | blu | ambra-giallo | vermiglione | grigio |
+| **Blu-giallo** (`by`) | tritanopia | verde acqua | rosa | rosso | grigio |
+
+### 10.1 Cosa cambia
+
+- **Solo i token che portano un significato** (`Theme.VISION_TOKENS`): `ok`, `warn`, `err`, i livelli delle missioni
+  `quest-gray…quest-red`, la difficoltà delle ricette `prof-gray…prof-orange` (gli stessi valori dei primi quattro
+  livelli, come nei temi) e i nove colori delle comunità del grafo `graph-1…graph-9`. Sfondi, testi, accento, bordi e
+  avvisi restano quelli del tema. Le sostituzioni stanno in `Theme.vision[tema][modalità]`; `Theme.Color(token, tema,
+  modalità)` le legge prima del tema.
+- **Normale è il tema esatto**: nessun colore e **nessun segno** in più (proprietario, 2026-12-01). I test lo
+  verificano token per token.
+- **I colori delle classi** vengono dal gioco e non cambiano; accanto c'è già il nome o l'icona della classe.
+
+### 10.2 Come sono stati scelti
+
+Le scale (livelli, ricette) e i nove colori del grafo sono ricavati dalle tinte del proprietario con una ricerca su
+una griglia OKLCH: per ogni tema e modalità i colori devono rispettare il contrasto WCAG (testo 4,5:1 sulle superfici,
+compresa la riga scelta `secondary-container`; i punti del grafo 3:1 su `graph-bg`; `on-error` 4,5:1 su `err`; sul
+tema chiaro anche il badge al 16 %) e restare il più lontani possibile fra loro (CIEDE2000) sia con la vista normale sia
+con la deficienza simulata (matrici di Machado, Oliveira e Fernandes 2009, gravità 1, in RGB lineare).
+
+| Gruppo | Distanza minima richiesta | Valori ottenuti |
+|---|---|---|
+| Stati (ok, attenzione, errore) | 10 | 12,3–38,1 |
+| Livelli delle missioni e ricette | 7 | 7,8–22,3 |
+| Comunità del grafo | 10 | 10,8–23,6 |
+
+Il caso più stretto è Aurora in rosso-verde: sul fondo chiaro il contrasto 4,5:1 lega i passi della scala a una banda
+stretta di chiarezza, e i toni sono più spenti (l'errore è un mattone, il livello rosso quasi marrone). Per questo le
+scale hanno sempre il loro secondo segno (§10.3).
+
+`tools/check_colour_vision.py` rilegge `Theme.vision` e rifà la simulazione (lo chiama `tools/check_docs.py`, quindi
+la CI); `Tests/test_theme.lua` controlla il contrasto in ogni tema × modalità.
+
+### 10.3 Mai solo il colore
+
+In una modalità per il daltonismo (`Theme.VisionOn()`) ogni colore che porta un significato ha un secondo segno;
+`Theme.Cue(token)` lo dà come testo («» in Normale), `Theme.WithCue(token, testo)` lo mette davanti al testo:
+
+- **stati**: un'icona di forma diversa nel colore dello stato: spunta (`ok`), triangolo (`warn`), croce (`err`);
+- **livello delle missioni**: da una a cinque tacche (banale → molto difficile), piene nel colore del livello, vuote
+  in `outline`;
+- **difficoltà delle ricette**: da zero a tre tacche (nessun punto → sicuro).
+
+Revisione delle viste (2026-12-01): dove lo stato si leggeva **solo** dal colore.
+
+| Vista | Prima | Ora, in una modalità per il daltonismo |
+|---|---|---|
+| Missioni, colonna Livello | il colore del livello | le tacche davanti al livello |
+| Missioni, scheda di chi ha la missione | il colore del livello | le tacche davanti al livello |
+| Professioni, catalogo delle ricette | il colore del nome | le tacche davanti al nome |
+
+Non cambiano, perché hanno già un testo o una forma: lo stato in linea del roster (la parola), la raccolta e il
+livellamento (la colonna con il nome del colore), le barre di avanzamento (la lunghezza), le spunte dell'accoglienza e
+dell'equipaggiamento (la forma), i messaggi di attenzione ed errore (il testo), il badge di conteggio (il numero), la
+mappa dei gruppi (le comunità sono raggruppate nello spazio e il suggerimento dice il numero della comunità).
+
+**Non verificato nel client**: le tacche e le icone sono texture dentro il testo (`|T…|t`) con la tinta; la loro
+dimensione e il loro allineamento si guardano in gioco.

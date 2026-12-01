@@ -233,7 +233,7 @@ local function drawRow(r, d, width)
 	end
 	r.level:ClearAllPoints()
 	r.level:SetPoint("TOPRIGHT", r, "TOPRIGHT", -pad, -y)
-	r.level:SetText(d.level and L["CARD_LEVEL"]:format(d.level) or "")
+	r.level:SetText(d.level and Theme.WithCue(d.levelToken, L["CARD_LEVEL"]:format(d.level)) or "")
 	Theme.Text(r.level, d.levelToken)
 	line(r.name, d.name, max(60, text - (r.level:GetStringWidth() or 0) - 8))
 	paintClass(r.name, d.classFile)

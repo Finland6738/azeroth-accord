@@ -133,6 +133,54 @@ do
 	a["border-subtle"], a.border, a["border-strong"] = lightBorders(11, 27, 43)
 end
 
+-- --- colour vision (docs/specs/ui-style.md §10, owner 2026-12-01) ------------------------------------------------------
+
+-- A setting apart from the theme, saved per account (account.settings.vision): "normal" leaves every colour as the theme
+-- has it; "rg" (red-green: deuteranopia, protanopia) and "by" (blue-yellow: tritanopia) replace only the tokens that carry
+-- a meaning, in every theme. The owner's palettes: red-green success blue, warning amber-yellow, error vermilion, neutral
+-- grey; blue-yellow success teal, warning pink, error red, neutral grey. The scales (quest level, recipe difficulty) and
+-- the nine graph colours were derived from those hues with a Machado 2009 simulation (tools/check_colour_vision.py keeps
+-- them apart for the deficiency; Tests/test_theme.lua keeps their WCAG contrast). Normal is exactly the theme: no colour
+-- and no cue changes (owner 2026-12-01).
+Theme.VISIONS = { "normal", "rg", "by" }
+Theme.VISION_DEFAULT = "normal"
+-- The tokens a mode may replace; nothing else ever changes.
+Theme.VISION_TOKENS = { "ok", "warn", "err", "quest-gray", "quest-green", "quest-yellow", "quest-orange", "quest-red",
+	"prof-gray", "prof-green", "prof-yellow", "prof-orange",
+	"graph-1", "graph-2", "graph-3", "graph-4", "graph-5", "graph-6", "graph-7", "graph-8", "graph-9" }
+
+-- One mode of one theme: the three states, the five quest steps (the recipe steps are the first four, as in the themes)
+-- and the nine graph colours.
+local function visionSet(ok, warn, err, quest, graph)
+	local v = { ok = hex(ok), warn = hex(warn), err = hex(err) }
+	for i, step in ipairs({ "gray", "green", "yellow", "orange", "red" }) do
+		v["quest-" .. step] = hex(quest[i])
+		if i <= 4 then v["prof-" .. step] = hex(quest[i]) end
+	end
+	for i, c in ipairs(graph) do v["graph-" .. i] = hex(c) end
+	return v
+end
+
+-- The graphs of Nebula and Accord share their canvas (graph-bg), so they share their colours.
+local GRAPH_DARK_RG = { "#1E74AF", "#ECA204", "#D4651C", "#1EE2D6", "#239382", "#5EA8F9", "#9ED79C", "#C2455E", "#E87DA7" }
+local GRAPH_DARK_BY = { "#279C94", "#E87DA7", "#D9353C", "#F1BE27", "#3367E6", "#39EA6C", "#797120", "#83CAFB", "#E67A2A" }
+
+-- theme -> mode -> token -> colour. tools/check_colour_vision.py reads these lines: keep one visionSet per line.
+Theme.vision = {
+	nebula = {
+		rg = visionSet("#0C7CF4", "#FBC837", "#C66D54", { "#9D9C8E", "#5E99FD", "#FBF51B", "#FEBB71", "#F67621" }, GRAPH_DARK_RG),
+		by = visionSet("#19EBBF", "#FAA7DE", "#FE330B", { "#9D9C8E", "#19EBBF", "#F2BCE3", "#FE6C8F", "#FB6F49" }, GRAPH_DARK_BY),
+	},
+	aurora = {
+		rg = visionSet("#065BB5", "#7D4D05", "#975D4E", { "#3F3E32", "#044CB6", "#676004", "#5F4307", "#804839" }, { "#1870AA", "#3A95B9", "#D26707", "#9E4454", "#209890", "#6178EF", "#AD3A00", "#EA4980", "#A72B7F" }),
+		by = visionSet("#146350", "#9F0F80", "#C82708", { "#423C31", "#045B48", "#AB0C94", "#642D39", "#B9050E" }, { "#2A9887", "#CF6BA1", "#DB173D", "#B48427", "#8685C9", "#52721A", "#79519A", "#AD5010", "#3A95B9" }),
+	},
+	accord = {
+		rg = visionSet("#3C91FD", "#FBC837", "#D67A62", { "#B8B9AA", "#4AB8FD", "#B8B40B", "#FECB74", "#F4967D" }, GRAPH_DARK_RG),
+		by = visionSet("#19EBBF", "#F44BC9", "#FF5F43", { "#B8B9AA", "#19EBBF", "#FCC6ED", "#FD8AA2", "#FE9072" }, GRAPH_DARK_BY),
+	},
+}
+
 Theme.ORDER = { "nebula", "aurora", "accord" }
 Theme.DEFAULT = "nebula"
 
@@ -141,12 +189,20 @@ function Theme.List() return Theme.ORDER end
 function Theme.Name(id) return Theme.themes[id] and Theme.themes[id].name or id end
 
 local current = Theme.DEFAULT
+local vision = Theme.VISION_DEFAULT
 function Theme.Current() return current end
 function Theme.IsDark() return Theme.themes[current].dark end
+function Theme.HasVision(id) return id == "normal" or Theme.vision.nebula[id] ~= nil end
+-- The colour-vision mode in use; VisionOn() is true for a deficiency mode (red-green or blue-yellow), never for normal.
+function Theme.Vision() return vision end
+function Theme.VisionOn() return vision ~= "normal" end
 
--- The colour of a token in the current theme (or of `themeId`): r, g, b, a. An unknown token is magenta, so a typo shows.
-function Theme.Color(token, themeId)
-	local c = (Theme.themes[themeId or current] or Theme.themes[Theme.DEFAULT])[token]
+-- The colour of a token in the current theme (or `themeId`) and colour-vision mode (or `visionId`): r, g, b, a. An
+-- unknown token is magenta, so a typo shows.
+function Theme.Color(token, themeId, visionId)
+	local id = Theme.themes[themeId or current] and (themeId or current) or Theme.DEFAULT
+	local override = Theme.vision[id] and Theme.vision[id][visionId or vision]
+	local c = (override and override[token]) or Theme.themes[id][token]
 	if not c then return 1, 0, 1, 1 end
 	return c[1], c[2], c[3], c[4]
 end
@@ -354,11 +410,72 @@ function Theme.Apply(id)
 	return true
 end
 
--- Reads the saved theme (account.settings.theme) and applies it; called when the saved data is loaded.
+-- Reads the saved theme (account.settings.theme) and colour vision (account.settings.vision) and applies them; called
+-- when the saved data is loaded.
 function Theme.Load()
 	local id = ns.Config and ns.Config.db and ns.Config:Get("account.settings.theme") or Theme.DEFAULT
 	if not Theme.themes[id] then id = Theme.DEFAULT end
+	local v = ns.Config and ns.Config.db and ns.Config:Get("account.settings.vision") or Theme.VISION_DEFAULT
+	vision = Theme.HasVision(v) and v or Theme.VISION_DEFAULT
 	return Theme.Apply(id)
+end
+
+-- Switches the colour-vision mode and repaints at once (no /reload); VISION_CHANGED(mode) tells the views to redraw their
+-- cues. Returns true when the mode exists. Saving is the Settings' (account.settings.vision); this only applies.
+function Theme.ApplyVision(id)
+	if not Theme.HasVision(id) then return false end
+	local changed = id ~= vision
+	vision = id
+	Theme.Apply()
+	if changed and ns.Bus then ns.Bus:Emit("VISION_CHANGED", vision) end
+	return true
+end
+
+-- --- the second cue: never colour alone (ui-style §10.3) ---------------------------------------------------------------
+
+-- The steps of the scales: how many pips of how many a token shows (the quest level from trivial to very hard, the
+-- recipe from no skill-up to a sure one).
+Theme.CUE_STEPS = {
+	["quest-gray"] = { 1, 5 }, ["quest-green"] = { 2, 5 }, ["quest-yellow"] = { 3, 5 }, ["quest-orange"] = { 4, 5 },
+	["quest-red"] = { 5, 5 },
+	["prof-gray"] = { 0, 3 }, ["prof-green"] = { 1, 3 }, ["prof-yellow"] = { 2, 3 }, ["prof-orange"] = { 3, 3 },
+}
+-- The shape of a state: a check, a triangle, a cross.
+Theme.CUE_ICONS = { ok = "check", warn = "warn", err = "cross" }
+
+local function byte(v) return math.floor(v * 255 + 0.5) end
+local function pip(size, r, g, b)
+	local c = Assets.textures.circle
+	return ("|T%s:%d:%d:0:0:%d:%d:0:%d:0:%d:%d:%d:%d|t"):format(c.path, size, size, c.w, c.h, c.w, c.h,
+		byte(r), byte(g), byte(b))
+end
+
+-- The second cue of a colour that carries a meaning, as a text to put next to it: "" in the normal mode and for a token
+-- without a meaning. In a deficiency mode a state token gives its icon (check, triangle, cross) in its colour and a scale
+-- token its pips (filled in the token's colour, the rest in outline). `size` in points (default 12 for an icon, 8 a pip).
+function Theme.Cue(token, size)
+	if not Theme.VisionOn() then return "" end
+	local icon = Theme.CUE_ICONS[token]
+	if icon then
+		local r, g, b = Theme.Color(token)
+		return Assets.IconText(icon, size or 12, true, r, g, b)
+	end
+	local step = Theme.CUE_STEPS[token]
+	if not step then return "" end
+	local r, g, b = Theme.Color(token)
+	local o1, o2, o3 = Theme.Color("outline")
+	local out = {}
+	for i = 1, step[2] do
+		if i <= step[1] then out[i] = pip(size or 8, r, g, b) else out[i] = pip(size or 8, o1, o2, o3) end
+	end
+	return table.concat(out)
+end
+
+-- `text` with its cue before it; with no cue (the normal mode) `text` exactly as it was.
+function Theme.WithCue(token, text, size)
+	local cue = Theme.Cue(token, size)
+	if cue == "" then return text end
+	return cue .. " " .. tostring(text)
 end
 
 -- Saves and applies a theme. Returns ok, reason ("bad value", or what Config:Set refused: "read-only"...).
@@ -556,6 +673,9 @@ if ns.Bus then
 	end)
 	ns.Bus:On("CONFIG_CHANGED", function(path)
 		if path == "account.settings.theme" then Theme.Load()
+		elseif path == "account.settings.vision" then
+			local v = ns.Config:Get("account.settings.vision")
+			Theme.ApplyVision(Theme.HasVision(v) and v or Theme.VISION_DEFAULT)
 		elseif path == "account.settings.effects" then Theme.Apply()
 		elseif path == "account.settings.font" then Theme.SetupFonts() end
 	end)

@@ -18,6 +18,9 @@ local function contrast(a, b)
 	return (la + 0.05) / (lb + 0.05)
 end
 local function color(id, token) local t = Th().themes[id]; return t[token] end
+-- The colour of a token in theme `id` and colour-vision mode `mode` (ui-style §10): the theme's, or the mode's override.
+local MODES = { "normal", "rg", "by" }
+local function colorM(id, token, mode) return { Th().Color(token, id, mode) } end
 local function groupOf(frame) return frame._animGroups and frame._animGroups[#frame._animGroups] end
 local function first(group) return group._anims[1] end
 local function output() return table.concat(Mock.PlainOutput(), "\n") end
@@ -91,9 +94,11 @@ describe("contrast", function()
 	it("the group graph reads on its canvas: dots and the hover violet 3:1, names 4.5:1, in every theme (ui-style §9.14)", function()
 		for id in pairs(Th().themes) do
 			local bg = color(id, "graph-bg")
-			for _, token in ipairs(Th().GRAPH) do
-				local ratio = contrast(color(id, token), bg)
-				truthy(ratio >= 3, ("%s %s on graph-bg = %.2f"):format(id, token, ratio))
+			for _, mode in ipairs(MODES) do
+				for _, token in ipairs(Th().GRAPH) do
+					local ratio = contrast(colorM(id, token, mode), bg)
+					truthy(ratio >= 3, ("%s/%s %s on graph-bg = %.2f"):format(id, mode, token, ratio))
+				end
 			end
 			truthy(contrast(color(id, "graph-accent"), bg) >= 3, id .. " graph-accent")
 			for _, text in ipairs({ "graph-text", "graph-text-hi" }) do
@@ -113,11 +118,13 @@ describe("contrast", function()
 	end)
 
 	it("a status badge reads on the light theme: its tone at 16 percent under its own text", function()
-		for _, tone in ipairs({ "ok", "warn" }) do
-			for _, s in ipairs({ "bg", "surface-1", "surface-2" }) do
-				local c, under = color("aurora", tone), color("aurora", s)
-				local fill = { c[1] * 0.16 + under[1] * 0.84, c[2] * 0.16 + under[2] * 0.84, c[3] * 0.16 + under[3] * 0.84 }
-				truthy(contrast(c, fill) >= 4.5, tone .. " on " .. s)
+		for _, mode in ipairs(MODES) do
+			for _, tone in ipairs({ "ok", "warn" }) do
+				for _, s in ipairs({ "bg", "surface-1", "surface-2" }) do
+					local c, under = colorM("aurora", tone, mode), color("aurora", s)
+					local fill = { c[1] * 0.16 + under[1] * 0.84, c[2] * 0.16 + under[2] * 0.84, c[3] * 0.16 + under[3] * 0.84 }
+					truthy(contrast(c, fill) >= 4.5, mode .. " " .. tone .. " on " .. s)
+				end
 			end
 		end
 	end)
@@ -151,11 +158,17 @@ describe("contrast", function()
 		end
 	end)
 
-	it("the state colours read on the window background", function()
+	it("the state colours read on the window background, in every colour-vision mode", function()
 		for id in pairs(Th().themes) do
-			for _, token in ipairs({ "ok", "warn", "err" }) do
-				local ratio = contrast(color(id, token), color(id, "surface-1"))
-				truthy(ratio >= 4.5, ("%s %s = %.2f"):format(id, token, ratio))
+			for _, mode in ipairs(MODES) do
+				for _, token in ipairs({ "ok", "warn", "err" }) do
+					for _, s in ipairs({ "bg", "surface-1", "surface-2" }) do
+						local ratio = contrast(colorM(id, token, mode), color(id, s))
+						truthy(ratio >= 4.5, ("%s/%s %s on %s = %.2f"):format(id, mode, token, s, ratio))
+					end
+				end
+				local ratio = contrast(color(id, "on-error"), colorM(id, "err", mode))
+				truthy(ratio >= 4.5, ("%s/%s on-error on err = %.2f"):format(id, mode, ratio))
 			end
 		end
 	end)
@@ -165,11 +178,13 @@ describe("contrast", function()
 	it("the quest level and recipe colours reach 4.5:1 on every surface and on the selected row (M16.4, M17.4)", function()
 		local on = { "bg", "surface-1", "surface-2", "surface-3", "raised", "secondary-container" }
 		for id in pairs(Th().themes) do
-			for _, token in ipairs({ "quest-gray", "quest-green", "quest-yellow", "quest-orange", "quest-red",
-				"prof-gray", "prof-green", "prof-yellow", "prof-orange" }) do
-				for _, s in ipairs(on) do
-					local ratio = pair(id, token, s)
-					truthy(ratio >= 4.5, ("%s %s on %s = %.2f"):format(id, token, s, ratio))
+			for _, mode in ipairs(MODES) do
+				for _, token in ipairs({ "quest-gray", "quest-green", "quest-yellow", "quest-orange", "quest-red",
+					"prof-gray", "prof-green", "prof-yellow", "prof-orange" }) do
+					for _, s in ipairs(on) do
+						local ratio = contrast(colorM(id, token, mode), color(id, s))
+						truthy(ratio >= 4.5, ("%s/%s %s on %s = %.2f"):format(id, mode, token, s, ratio))
+					end
 				end
 			end
 		end
@@ -184,10 +199,12 @@ describe("contrast", function()
 
 	it("the state colours read on the raised and secondary surfaces too (3:1 as a badge text on its tint)", function()
 		for id in pairs(Th().themes) do
-			for _, token in ipairs({ "ok", "warn", "err", "accent-text" }) do
-				for _, s in ipairs({ "surface-3", "raised" }) do
-					local ratio = pair(id, token, s)
-					truthy(ratio >= 3, ("%s %s on %s = %.2f"):format(id, token, s, ratio))
+			for _, mode in ipairs(MODES) do
+				for _, token in ipairs({ "ok", "warn", "err", "accent-text" }) do
+					for _, s in ipairs({ "surface-3", "raised" }) do
+						local ratio = contrast(colorM(id, token, mode), color(id, s))
+						truthy(ratio >= 3, ("%s/%s %s on %s = %.2f"):format(id, mode, token, s, ratio))
+					end
 				end
 			end
 		end
@@ -263,6 +280,96 @@ describe("contrast", function()
 		near(pair("accord", "on-accent", "accent"), 8.55, 0.01)
 		near(pair("accord", "accent", "bg"), 9.34, 0.01)
 		near(pair("accord", "err", "surface-1"), 5.86, 0.01)
+	end)
+end)
+
+describe("colour vision (ui-style §10)", function()
+	local function reset() Th().ApplyVision("normal") end
+
+	it("three modes, normal the default, the ones the settings accept", function()
+		deepEq(Th().VISIONS, { "normal", "rg", "by" })
+		deepEq(C().VISIONS, Th().VISIONS)
+		eq(Th().Vision(), "normal")
+		falsy(Th().VisionOn())
+		eq(C():Get("account.settings.vision"), "normal")
+	end)
+
+	it("every theme has both modes, and a mode replaces only the tokens that carry a meaning", function()
+		local allowed = {}
+		for _, t in ipairs(Th().VISION_TOKENS) do allowed[t] = true end
+		for id in pairs(Th().themes) do
+			for _, mode in ipairs({ "rg", "by" }) do
+				local set = Th().vision[id][mode]
+				truthy(set, id .. "/" .. mode)
+				for token in pairs(set) do truthy(allowed[token], id .. "/" .. mode .. " " .. token) end
+				for _, token in ipairs(Th().VISION_TOKENS) do truthy(set[token], id .. "/" .. mode .. " lacks " .. token) end
+			end
+		end
+	end)
+
+	it("normal is the theme exactly: every token, every theme", function()
+		for id, t in pairs(Th().themes) do
+			for _, token in ipairs(Th().TOKENS) do
+				local c = colorM(id, token, "normal")
+				for k = 1, 3 do eq(c[k], t[token][k], id .. " " .. token) end
+			end
+		end
+	end)
+
+	it("a mode changes the meaning tokens and nothing else", function()
+		local allowed = {}
+		for _, t in ipairs(Th().VISION_TOKENS) do allowed[t] = true end
+		for id, t in pairs(Th().themes) do
+			for _, token in ipairs(Th().TOKENS) do
+				if not allowed[token] then deepEq(colorM(id, token, "rg"), { t[token][1], t[token][2], t[token][3], t[token][4] }) end
+			end
+			truthy(colorM(id, "ok", "rg")[3] > colorM(id, "ok", "rg")[2], id .. ": red-green success is blue")
+		end
+	end)
+
+	it("applies live, without /reload: the regions repaint and VISION_CHANGED is told", function()
+		local f = CreateFrame("Frame")
+		local tex = f:CreateTexture()
+		Th().Tint(tex, "ok")
+		local told
+		AzerothAccord.Bus:On("VISION_CHANGED", function(mode) told = mode end)
+		local r0, g0, b0 = tex:GetVertexColor()
+		truthy(Th().ApplyVision("rg"))
+		eq(told, "rg")
+		local r, g, b = tex:GetVertexColor()
+		local want = Th().vision.nebula.rg.ok
+		near(r, want[1], 1e-6); near(g, want[2], 1e-6); near(b, want[3], 1e-6)
+		falsy(r == r0 and g == g0 and b == b0)
+		falsy(Th().ApplyVision("nope"))
+		reset()
+		r = tex:GetVertexColor()
+		near(r, r0, 1e-6)
+	end)
+
+	it("the setting is saved per account and applied by Config", function()
+		local S = AzerothAccord.SettingsModel
+		truthy(S.SetLook("vision", "by"))
+		eq(C():Get("account.settings.vision"), "by")
+		eq(Th().Vision(), "by")
+		eq(S.GetLook("vision"), "by")
+		falsy(S.SetLook("vision", "purple"))
+		truthy(S.SetLook("vision", "normal"))
+		eq(Th().Vision(), "normal")
+	end)
+
+	it("never colour alone, and in normal no cue at all (owner 2026-12-01)", function()
+		reset()
+		for _, token in ipairs({ "ok", "warn", "err", "quest-red", "prof-gray", "accent" }) do eq(Th().Cue(token), "") end
+		eq(Th().WithCue("quest-green", "Level 12"), "Level 12")
+		Th().ApplyVision("rg")
+		truthy(Th().Cue("ok"):find("|T", 1, true), "a state has its icon")
+		local _, pips = Th().Cue("quest-yellow"):gsub("|T", "")
+		eq(pips, 5)
+		_, pips = Th().Cue("prof-gray"):gsub("|T", "")
+		eq(pips, 3)
+		eq(Th().Cue("accent"), "")
+		truthy(Th().WithCue("quest-green", "Level 12"):find("Level 12$"))
+		reset()
 	end)
 end)
 

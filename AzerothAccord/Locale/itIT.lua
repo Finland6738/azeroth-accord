@@ -216,6 +216,12 @@ L["SET_LOOK_THEME"] = "Tema"
 L["THEME_NEBULA"] = "Nebula"
 L["THEME_AURORA"] = "Aurora"
 L["THEME_ACCORD"] = "Accord"
+-- Visione dei colori (ui-style §10, owner 2026-12-01)
+L["SET_LOOK_VISION"] = "Visione dei colori"
+L["SET_LOOK_VISION_TIP"] = "Cambia solo i colori che portano un significato (stati, livello delle missioni, difficoltà delle ricette, mappa dei gruppi) perché restino distinti con un daltonismo, e aggiunge accanto una forma o delle tacche. Normale lascia il tema com'è."
+L["SET_LOOK_VISION_NORMAL"] = "Normale"
+L["SET_LOOK_VISION_RG"] = "Rosso-verde (deuteranopia, protanopia)"
+L["SET_LOOK_VISION_BY"] = "Blu-giallo (tritanopia)"
 
 -- About and credits (M6.15)
 L["ABOUT_TAB"] = "Info"

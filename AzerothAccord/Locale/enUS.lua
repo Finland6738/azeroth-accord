@@ -223,6 +223,12 @@ L["SET_LOOK_THEME"] = "Theme"
 L["THEME_NEBULA"] = "Nebula"
 L["THEME_AURORA"] = "Aurora"
 L["THEME_ACCORD"] = "Accord"
+-- Colour vision (ui-style §10, owner 2026-12-01)
+L["SET_LOOK_VISION"] = "Colour vision"
+L["SET_LOOK_VISION_TIP"] = "Changes only the colours that carry a meaning (states, quest levels, recipe difficulty, the group map) so they stay apart for a colour vision deficiency, and adds a shape or pips next to them. Normal keeps the theme as it is."
+L["SET_LOOK_VISION_NORMAL"] = "Normal"
+L["SET_LOOK_VISION_RG"] = "Red-green (deuteranopia, protanopia)"
+L["SET_LOOK_VISION_BY"] = "Blue-yellow (tritanopia)"
 
 -- About and credits (M6.15)
 L["ABOUT_TAB"] = "Info"

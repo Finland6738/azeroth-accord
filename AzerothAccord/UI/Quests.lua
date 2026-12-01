@@ -143,7 +143,9 @@ local function columns(f)
 		col("quest", "QUESTS_COL_QUEST", { flex = 3, text = function(row) return row.header or row.title end,
 			value = key(function(row) return row.title end),
 			render = function(cell, data, row) drawTitle(f, cell, data, row) end }),
-		col("level", "QUESTS_COL_LEVEL", { width = 150, text = plain(View.LevelText),
+		-- the colour of the level, and in a colour-vision mode its pips too (ui-style §10.3): never the colour alone
+		col("level", "QUESTS_COL_LEVEL", { width = 150,
+			text = plain(function(row) return Theme.WithCue(View.ColourToken(row), View.LevelText(row)) end),
 			value = key(function(row) return row.level end),
 			token = function(row) return row.header and "text-3" or View.ColourToken(row) end }),
 		col("zone", "QUESTS_COL_ZONE", { flex = 2, text = plain(function(row) return row.zone or L["QUESTS_OTHER"] end),
@@ -383,6 +385,7 @@ if ns.addon then
 		ns.Bus:On("QUEST_TITLES_CHANGED", changed)
 		ns.Bus:On("ROSTER_UPDATED", changed)
 		ns.Bus:On("SETTINGS_CHANGED", changed)
+		ns.Bus:On("VISION_CHANGED", changed)
 		ns.Bus:On("GUILD_CHANGED", function()
 			View.selected = nil
 			changed()

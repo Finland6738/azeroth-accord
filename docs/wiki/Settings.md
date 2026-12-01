@@ -19,6 +19,7 @@ The first card sets how Azeroth Accord looks. The choice is saved **per account*
 | Option | Choices | Default |
 |---|---|---|
 | Theme | **Nebula** (dark, violet and orange), **Aurora** (light, blue and teal), **Accord** (dark, green and gold, the colours of the logo) | Nebula |
+| Colour vision | **Normal**, **Red-green (deuteranopia, protanopia)** or **Blue-yellow (tritanopia)**: see [Colour vision](#colour-vision) below | Normal |
 | Neon effects | on / off: the glows of the dark themes; off gives flat colours, a little lighter for the computer | on |
 | Animations | on / off: fades, slides and the press of the buttons; off makes every change immediate | on |
 | Interface size | 80% to 130%: draws the whole Accord window larger or smaller, with its text and icons; the panel inside the guild window keeps the game's size | 100% |
@@ -27,6 +28,17 @@ The first card sets how Azeroth Accord looks. The choice is saved **per account*
 | Font | **Accord's fonts** (Orbitron, Outfit, JetBrains Mono) or the **game font** | Accord's fonts |
 
 Hover a switch for a short explanation. A font the game has not loaded yet shows everywhere after `/reload` (the game reads new font files only then). Class colours and item colours are the game's own and do not change with the theme; on the light theme a player's name is dark and the mark next to it (the role icon, or the small square) carries the class colour.
+
+### Colour vision
+
+For a colour vision deficiency, this menu changes **only the colours that carry a meaning**, in every theme, so they stay apart: the states (done, warning, error), the level of a quest, the difficulty of a recipe and the communities of the group map. Backgrounds, texts and the theme's accent do not change, and **Normal** leaves the theme exactly as it is.
+
+| Mode | Success | Warning | Error | Neutral |
+|---|---|---|---|---|
+| Red-green (deuteranopia, protanopia) | blue | amber-yellow | vermilion | grey |
+| Blue-yellow (tritanopia) | teal | pink | red | grey |
+
+In these two modes a colour is never alone: the level of a quest (in the Quests list and in the card of who has a quest) and the difficulty of a recipe in the profession catalogue get small pips next to them, one to five for a quest (trivial to very hard), none to three for a recipe (no skill-up to a sure one). Every colour keeps the contrast of the theme (4.5:1 for text). Class colours are the game's and stay as they are, with the class name or icon next to them.
 
 ## Contacts shared with your guild
 

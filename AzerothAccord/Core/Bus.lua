@@ -9,6 +9,8 @@
 --                                                     look (UI/Theme.lua) repaints from it; SETTINGS_CHANGED below is the
 --                                                     one the settings page emits for an option the player changed.
 --   THEME_CHANGED(themeId)                            UI/Theme.lua; the theme was applied (every themed region is repainted).
+--   VISION_CHANGED(mode)                              UI/Theme.lua; the colour-vision mode changed ("normal", "rg", "by"):
+--                                                     a view redraws the cues it put in its texts (ui-style §10).
 --   FEATURE_CHANGED(id, state)                        Core/Compat.lua; a module learned whether a feature capability
 --                                                     works ("available", "missing", "unknown"), SPEC-01 §5.
 --   ROLE_CHANGED(role, guildKey, oldRole, oldGuildKey) Core/Role.lua; role is "none"|"member"|"officer"|"gm", emitted

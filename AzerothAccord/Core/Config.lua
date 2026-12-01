@@ -61,6 +61,8 @@ Config.VIEWS = { "actions", "roster", "professions", "reputation", "bank", "mark
 -- The personal look of the panel (docs/specs/ui-style.md §2), saved per account: UI/Theme.lua reads them.
 Config.THEMES = { "nebula", "aurora", "accord" }
 Config.FONT_SOURCES = { "addon", "game" }
+-- Colour vision (docs/specs/ui-style.md §10): the colours that carry a meaning for a red-green or a blue-yellow deficiency
+Config.VISIONS = { "normal", "rg", "by" }
 
 Config.defaults = {
 	account = {
@@ -94,7 +96,7 @@ Config.defaults = {
 				addons = { chat = true, toast = true, sound = false, off = {} },    -- a request to install a pinned addon
 			},
 			quiet = { on = false, from = 23, to = 8, instances = true },   -- quiet hours, local time (SPEC-13 §4)
-			theme = "nebula", effects = true, animations = true, font = "addon",   -- the look (M6.10), UI/Theme.lua
+			theme = "nebula", effects = true, animations = true, font = "addon", vision = "normal",   -- the look (M6.10), UI/Theme.lua
 			windowScale = 100,      -- the size of the Accord window in percent (UI/Window.lua, owner 2026-11-30)
 			railLabels = true,      -- the name under each icon of the navigation rail (UI/Shell.lua, owner 2026-11-30)
 			guildPanel = false,     -- the Accord tab opens the panel inside the guild window (true) or the Accord window (false, owner 2026-11-26)
@@ -137,6 +139,7 @@ Config.rules = {
 	["account.settings.windowScale"] = { type = "number", min = 80, max = 130, integer = true },
 	["account.settings.toastPos"] = posRule(),   -- nil until the player moves the on-screen notices (UI/Toast.lua)
 	["account.settings.font"] = { type = "string", enum = Config.FONT_SOURCES },
+	["account.settings.vision"] = { type = "string", enum = Config.VISIONS },
 	-- the newest version already told, and the own version when a newer protocol was told (Data/Updates.lua)
 	["account.versionTold"] = { type = "string", optional = true, maxLen = 20, pattern = "^%d+%.%d+%.%d+$" },
 	["account.protocolTold"] = { type = "string", optional = true, maxLen = 20, pattern = "^%d+%.%d+%.%d+$" },

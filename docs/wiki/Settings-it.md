@@ -19,6 +19,7 @@ La prima card decide come appare Azeroth Accord. La scelta è salvata **per acco
 | Opzione | Scelte | Predefinito |
 |---|---|---|
 | Tema | **Nebula** (scuro, viola e arancione), **Aurora** (chiaro, blu e verde acqua), **Accord** (scuro, verde e oro, i colori del logo) | Nebula |
+| Visione dei colori | **Normale**, **Rosso-verde (deuteranopia, protanopia)** o **Blu-giallo (tritanopia)**: vedi [Visione dei colori](#visione-dei-colori) qui sotto | Normale |
 | Effetti neon | sì / no: i bagliori dei temi scuri; spenti danno colori piatti, un po' più leggeri per il computer | sì |
 | Animazioni | sì / no: dissolvenze, scorrimenti e la pressione dei pulsanti; spente rendono ogni cambiamento immediato | sì |
 | Dimensione dell'interfaccia | da 80% a 130%: disegna tutta la finestra di Accord più grande o più piccola, con testi e icone; il pannello dentro la finestra della gilda resta alla misura del gioco | 100% |
@@ -27,6 +28,17 @@ La prima card decide come appare Azeroth Accord. La scelta è salvata **per acco
 | Carattere | **Caratteri di Accord** (Orbitron, Outfit, JetBrains Mono) o **Carattere del gioco** | Caratteri di Accord |
 
 Passa il mouse su un interruttore per una breve spiegazione. Un carattere che il gioco non ha ancora caricato si vede ovunque dopo `/reload` (il gioco legge i nuovi file di caratteri solo allora). I colori delle classi e degli oggetti sono quelli del gioco e non cambiano con il tema; nel tema chiaro il nome di un giocatore è scuro e il segno accanto (l'icona del ruolo, o il quadratino) porta il colore della classe.
+
+### Visione dei colori
+
+Per un daltonismo, questo menu cambia **solo i colori che portano un significato**, in ogni tema, perché restino distinti: gli stati (fatto, attenzione, errore), il livello di una missione, la difficoltà di una ricetta e le comunità della mappa dei gruppi. Sfondi, testi e accento del tema non cambiano, e **Normale** lascia il tema esattamente com'è.
+
+| Modalità | Successo | Attenzione | Errore | Neutro |
+|---|---|---|---|---|
+| Rosso-verde (deuteranopia, protanopia) | blu | ambra-giallo | vermiglione | grigio |
+| Blu-giallo (tritanopia) | verde acqua | rosa | rosso | grigio |
+
+In queste due modalità un colore non è mai da solo: il livello di una missione (nell'elenco delle Missioni e nella scheda di chi ha una missione) e la difficoltà di una ricetta nel catalogo delle professioni hanno accanto delle piccole tacche, da una a cinque per una missione (banale → molto difficile), da zero a tre per una ricetta (nessun punto → sicuro). Ogni colore mantiene il contrasto del tema (4,5:1 per il testo). I colori delle classi sono quelli del gioco e restano come sono, con accanto il nome o l'icona della classe.
 
 ## Contatti condivisi con la gilda
 
