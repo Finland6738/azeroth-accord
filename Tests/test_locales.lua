@@ -230,7 +230,7 @@ describe("an Italian client", function()
 		-- the rail (M13.7): the destinations' names in Italian
 		local names = {}
 		for i, id in ipairs(A.Shell.content.rail.order) do names[i] = A.Shell.content.rail.items[id].name end
-		deepEq(names, { "Home", "Gilda", "Raid", "Gruppi", "Professioni", "Economia", "Community", "Build", "Personale",
+		deepEq(names, { "Home", "Personale", "Gilda", "Gruppi", "Professioni", "Economia", "Build", "Raid", "Community",
 			"Ufficiali", "Impostazioni" })
 		A.Shell:OpenView("settings")
 		eq(A.SettingsView.frame.title:GetText(), "Contatti condivisi con la gilda")

@@ -645,10 +645,10 @@ describe("the switch of the Builds destination, as shipped (M18.14)", function()
 		A().Features.buildkit = true
 	end)
 
-	it("puts Builds in the rail after Community and opens Talent trees from /accord builds", function()
+	it("puts Builds in the rail after Economy and before Raid (owner, 2026-12-01), and opens Talent trees from /accord builds", function()
 		local order = {}
 		for i, d in ipairs(A().Shell:DestList()) do order[d.id] = i end
-		eq(order.build, order.community + 1)
+		eq(order.build, order.economy + 1)
 		Mock.Slash("/accord builds")
 		Mock.Advance(2)
 		eq(A().Shell.selected, "talents")
@@ -669,10 +669,10 @@ describe("the switch of M19, as shipped (M19.7)", function()
 		A().Features.personal = true
 	end)
 
-	it("puts Personal in the rail after Builds, before Officers, with its four pages", function()
+	it("puts Personal in the rail after Home (owner, 2026-12-01), with its four pages", function()
 		local order = {}
 		for i, d in ipairs(A().Shell:DestList()) do order[d.id] = i end
-		eq(order.personal, order.build + 1)
+		eq(order.personal, order.home + 1)
 		local keys = {}
 		for _, p in ipairs(A().Shell:PageList("personal")) do keys[#keys + 1] = p.key end
 		deepEq(keys, { "characters", "search", "timers", "progress" })
