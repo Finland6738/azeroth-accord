@@ -2,7 +2,7 @@
 
 > **New in `v0.19.0`**. Nothing on it has been checked in the real game.
 
-**Personal** shows all the characters of your WoW account in one place: on every realm, Alliance and Horde, in the guild or not. It tells you what each one owns, knows and still has to do, without logging in on each of them again. Open it with the **Personal** icon of the rail (a person, under Home). It has eight pages: **My characters**, **Search**, **Timers**, **Progress**, **Over time**, **Diary**, **Played with** and **Blacklist** (the last four new after `v0.19.0`, for `v0.19.1`).
+**Personal** shows all the characters of your WoW account in one place: on every realm, Alliance and Horde, in the guild or not. It tells you what each one owns, knows and still has to do, without logging in on each of them again. Open it with the **Personal** icon of the rail (a person, under Home). It has nine pages: **My characters**, **Search**, **Timers**, **Progress**, **Over time**, **Diary**, **Played with**, **To-do** and **Blacklist** (the last five new after `v0.19.0`, for `v0.19.1`).
 
 Everything on these pages **stays on your computer** and is never sent, with one exception: your **average item level** (see [below](#item-level-and-equipment)).
 
@@ -118,6 +118,31 @@ Three modes in the menu at the left:
 - **Statistics**: your time with guildmates in the last 30 and 90 days (counted per guildmate: an hour with four guildmates is four hours), how many guildmates you played with, the likes you gave and received (only the numbers: who gave a like is never shown), the kudos you received, the hours of the week you usually play, and your social index.
 
 The guild keeps the time together for 90 days. Before it goes, Accord adds each day once to a short sum on your computer, so the list keeps your older hours. If you played in more than one guild, a **Guild** menu above the page shows the sums of the others.
+
+## To-do
+
+*(M19.14, for `v0.19.1`.)* Two modes in the menu at the left.
+
+### Tasks
+
+Your own list. **Add** a task (up to 120 bytes), choose **Account** or one of your characters, and give it a date if you want (`YYYY-MM-DD`, today or later). **Tick the box** when it is done: the list is one for the whole account, so it shows ticked on every character. A ticked task stays **30 days**; the chip **Show done** lists it. Click a row to **Edit** or **Remove** it (a second click confirms). The list holds at most 200 tasks.
+
+On the day of its date a task gives **one notice**. If you do not log in that day there is no notice later: the date says *(past)*. A task of a hidden character stays in the list and gives no notice; deleting a character deletes its tasks.
+
+### Reminders
+
+What your characters need, from what Accord last read of each:
+
+| Reminder | When |
+|---|---|
+| **Full bags** | 4 free slots or fewer |
+| **Not logged in** | not for 30 days |
+| **Mail** | mail with items returns or is deleted within 3 days |
+| **Raid lockout** | a saved raid with a boss still alive resets within 24 hours |
+
+Each is also a notice of its own kind, said **once**: full bags again only after more than 4 slots were free (at most once a day), the others once for the same absence, mail or reset. Switch the notices off one by one in *Settings, Notices*; the page lists the reminders all the same. Hidden characters give none.
+
+Without a guild the notices are chat lines that only you see. Nothing here is ever sent.
 
 ## Blacklist
 

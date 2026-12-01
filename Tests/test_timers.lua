@@ -73,7 +73,7 @@ end
 local function notices()
 	local out = {}
 	for _, e in ipairs(A().Notify:Entries()) do
-		if e.module == "personal" then out[#out + 1] = A().Notify.Text(e) end
+		if e.module == "personal" and e.kind == "cooldown" then out[#out + 1] = A().Notify.Text(e) end
 	end
 	return out
 end

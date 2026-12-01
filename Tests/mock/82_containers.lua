@@ -37,8 +37,9 @@ function C_Container.GetContainerNumSlots(bag)
 end
 -- The empty slots of a bag (M19.2): its slots minus the filled ones.
 function C_Container.GetContainerNumFreeSlots(bag)
-	local free = C_Container.GetContainerNumSlots(bag)
-	for slot in pairs(cont.bags[bag] or {}) do if slot <= free then free = free - 1 end end
+	local slots = C_Container.GetContainerNumSlots(bag)
+	local free = slots
+	for slot in pairs(cont.bags[bag] or {}) do if slot <= slots then free = free - 1 end end
 	return math.max(0, free), 0
 end
 function C_Container.GetContainerItemInfo(bag, slot)

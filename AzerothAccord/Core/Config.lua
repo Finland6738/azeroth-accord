@@ -57,7 +57,8 @@ Config.VIEWS = { "actions", "roster", "professions", "reputation", "bank", "mark
 	"handbook", "addons", "settings", "officers", "mentors", "orders", "shopping", "rallies",
 	"goals", "news", "motd", "polls", "kudos", "rares", "legacy", "bingo", "quiz", "santa", "builds", "quests", "levelling",
 	"build", "talents", "gear", "stats", "guides",   -- the Builds destination (M18.8, SPEC-24 §2.2)
-	"characters", "search", "timers", "progress", "overtime", "diary",   -- the Personal destination (M19.2-M19.13, SPEC-23 §2)
+	"characters", "search", "timers", "progress", "overtime", "diary",
+	"todo",   -- the Personal destination (M19.2-M19.14, SPEC-23 §2)
 	"discover", "discovered", "profile" }   -- the guild-less home and the members' public profile (M20.5, SPEC-25 §9)
 
 -- The personal look of the panel (docs/specs/ui-style.md §2), saved per account: UI/Theme.lua reads them.
@@ -177,6 +178,7 @@ Config.rules = {
 	["personal.discovered"] = { type = "table", optional = true },  -- the guilds discovered without a guild (M20.5, Data/Discovered.lua, Q147)
 	["personal.gold"] = { type = "table", optional = true },        -- the daily gold per character (M19.11, Data/GoldHistory.lua)
 	["personal.played"] = { type = "table", optional = true },      -- the time played per character (M19.12, Data/Played.lua)
+	["personal.todo"] = { type = "table", optional = true },        -- the to-do list and what the reminders said (M19.14)
 	["char.schemaVersion"] = { type = "number", min = 0, integer = true },
 	["char.ui"] = { type = "table" },
 	["char.ui.lastView"] = { type = "string", enum = Config.VIEWS, page = true },

@@ -108,7 +108,7 @@ The owner asked for the side menu of *Progress*, the play partners with their gr
     - a lockout about to reset;
   - each reminder is a notice of its own kind.
 - Done when:
-  - [ ] A task ticked on one character shows ticked on another; a character with full bags gives one reminder.
+  - [x] A task ticked on one character shows ticked on another; a character with full bags gives one reminder. (`Tests/test_todo.lua`; SPEC-10 Q201, applied as proposed.)
 
 ## M19.15 — In-game check and `v0.19.1`
 - Branch: `step/m19-15-release`

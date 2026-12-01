@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (M19.14: To-do and reminders)
+
+- **Personal > To-do > Tasks**: a personal to-do list with **tick boxes**, one for the whole account, so a task ticked on one character is ticked on all. A task is for one character or the whole account, with an optional date that gives **one notice on that day**. At most 200 tasks of 120 bytes; a ticked one stays 30 days (**Show done**).
+- **Personal > To-do > Reminders**, built from what Accord already reads: **bags** with 4 free slots or fewer, a character **not logged in** for 30 days, **mail** that returns or is deleted within 3 days, a **raid lockout** with a boss alive that resets within a day. Hidden characters give none.
+- Each is a **notice of its own kind** (*Settings > Notices*), said **once per occurrence**; without a guild, a chat line only you see. **Nothing is sent**; `/accord debug` section *To-do* (counts only).
+- `Data/Todo.lua`, `UI/Todo.lua`; `Tests/test_todo.lua`. SPEC-10 Q201 (applied as proposed). Not checked in the real game.
+
+### Fixed
+
+- The test mock counted the free bag slots wrongly when more than half a bag was full.
+
 ### Added (M19.13: Character diary)
 
 - **Personal > Diary**: a time line of each character of the account, from the newest entry: a **level** reached, the **first kill of each raid boss** (with the raid's name), an **epic item** (or better) the character never had before, a **profession at its maximum** (300) and a faction at **Exalted**. A side menu with *All characters* and each character, chips by kind (*All*, *Levels*, *Raid bosses*, *Epic items*, *Professions*, *Exalted*), the search, and the **age** of each entry (the date and time in the tooltip). Hidden characters are left out.

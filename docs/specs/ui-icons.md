@@ -39,6 +39,8 @@
 | `partners` | `PartnersView.MODE_ICON` | le modalità di *Played with* (M19.9) |
 | `overtime` | `OverTimeView.MODE_ICON` | le modalità di *Over time* (M19.11) |
 | `diary` | `DiaryView.KIND_ICON` | i tipi di voce del *Diary* (M19.13) |
+| `todo` | `TodoView.MODE_ICON` | le modalità di *To-do* (M19.14) |
+| `reminder` | `TodoView.KIND_ICON` | i tipi di promemoria (M19.14) |
 | `buildctx` | `BuildsShell.CONTEXT_ICONS` | i contenuti delle Build (Raid, PvP, Questing, Dungeons) |
 | `quests` | `QuestsView.ICONS` | i segni delle quest |
 | `rares` | `RaresView.ICONS` | i tipi di avvistamento |
@@ -57,7 +59,7 @@ direttamente, o che è nell'atlante senza uso.
 |---|---|---|
 | `account_balance` | Economia e banca della gilda | `action.SHOP_ASK_BANK`, `nav.economy`, `notice.bank`, `page.bank` |
 | `account_tree` | Build di talenti della gilda (alberi salvati) | `action.BUILDS_USE_MINE`, `community.builds`, `notice.builds`, `page.builds` |
-| `add` | Nuovo, aggiungi (un elemento nuovo in una lista) | `action.BANKREQ_NEW`, `action.BINGO_NEW`, `action.BL_NEW`, `action.BRD_NEW`, `action.GOAL_NEW`, `action.HANDBOOK_NEW`, `action.LEGACY_NEW`, `action.NEWS_NEW`, `action.POLL_ADD_OPTION`, `action.POLL_NEW`, `action.SANTA_NEW`, `action.TRI_START`, `action.WISH_ADD` |
+| `add` | Nuovo, aggiungi (un elemento nuovo in una lista) | `action.BANKREQ_NEW`, `action.BINGO_NEW`, `action.BL_NEW`, `action.BRD_NEW`, `action.GOAL_NEW`, `action.HANDBOOK_NEW`, `action.LEGACY_NEW`, `action.NEWS_NEW`, `action.POLL_ADD_OPTION`, `action.POLL_NEW`, `action.SANTA_NEW`, `action.TODO_NEW`, `action.TRI_START`, `action.WISH_ADD` |
 | `add_circle` | Aggiungi, variante in cerchio (nell'atlante, oggi senza uso) | — |
 | `add_shopping_cart` | Aggiungi alla lista della spesa | `action.LVL_ADD_ROUTE`, `action.LVL_ADD_STEP`, `action.SHOP_ADD`, `action.SHOP_ADD_TO_LIST` |
 | `analytics` | Statistiche (delle build, di *Played with*) | `page.stats`, `partners.stats` |
@@ -80,7 +82,7 @@ direttamente, o che è nell'atlante senza uso.
 | `chat` | Sussurra, scrivi a qualcuno | `action.NEW_WHISPER` |
 | `check` | Fatto, approva, conferma una scelta; spunta | `action.BANKREQ_APPROVE`, `action.OPS_MARK_DONE`, `action.SANTA_MARK`, `action.SEASON_SAVE`, `action.TRI_PASSED`, `cue.ok` |
 | `check_circle` | Esito riuscito (messaggi di stato) | `tone.ok` |
-| `checklist` | Lista di cose da fare, requisiti, benvenuto | `home.welcome`, `page.actions:inbox`, `profile.requirements` |
+| `checklist` | Lista di cose da fare, requisiti, benvenuto; il *To-do* di Personal (M19.14) | `home.welcome`, `page.actions:inbox`, `page.todo`, `profile.requirements`, `todo.tasks` |
 | `chevron_right` | Apri, espandi (chiuso); avanti in un elenco | — |
 | `close` | Chiudi, rifiuta, esci; croce dell'errore nella modalità colore | `action.BANKREQ_REJECT`, `action.DEMO_EXIT`, `cue.err` |
 | `close_fullscreen` | Rimetti nella finestra (contrario di Stacca) | `action.POP_IN` |
@@ -89,18 +91,18 @@ direttamente, o che è nell'atlante senza uso.
 | `content_copy` | Copia | — |
 | `crown` | Primati (Legacy), raro élite | `community.legacy`, `legacy.ach`, `notice.legacy`, `page.legacy`, `rares.rareelite` |
 | `database` | Dati salvati (Impostazioni) | — |
-| `delete` | Elimina un contenuto (annunci, build, pagine, quiz…) | `action.BUILDS_REMOVE`, `action.DISC_REMOVE`, `action.HANDBOOK_DELETE`, `action.KUDOS_DELETE_ALL`, `action.KUDOS_DELETE`, `action.MYCH_DELETE`, `action.NEWS_REMOVE`, `action.ONT_DELETE`, `action.QUIZ_DELETE`, `action.SET_CLEAR` |
+| `delete` | Elimina un contenuto (annunci, build, pagine, quiz…) | `action.BUILDS_REMOVE`, `action.DISC_REMOVE`, `action.HANDBOOK_DELETE`, `action.KUDOS_DELETE`, `action.KUDOS_DELETE_ALL`, `action.MYCH_DELETE`, `action.NEWS_REMOVE`, `action.ONT_DELETE`, `action.QUIZ_DELETE`, `action.SET_CLEAR`, `action.TODO_REMOVE` |
 | `delete_sweep` | Svuota tutti gli avvisi | `action.NOTICE_CLEAR` |
 | `diamond` | Gemma; un oggetto epico nel *Diary* di Personal (M19.13) | `diary.epic` |
 | `done_all` | Segna tutto come letto, consegnata | `action.BANKREQ_FULFILL`, `action.HANDBOOK_MARK_ALL`, `action.NEWS_MARK_ALL`, `action.NOTICE_MARK_ALL` |
 | `download` | Aggiornamento disponibile | `notice.update` |
 | `dragon` | Raid, ovunque (disegno nostro) | `buildctx.raid`, `diary.boss`, `groupkind.raid`, `legacy.boss`, `nav.raid`, `page.raid` |
 | `eco` | Rango della banca: germoglio (BANK-28) | — |
-| `edit` | Modifica | `action.BL_EDIT`, `action.BUILDS_EDIT`, `action.GOAL_EDIT`, `action.HANDBOOK_EDIT`, `action.LEGACY_EDIT`, `action.LOOT_CHANGE`, `action.MEN_EDIT`, `action.NEWS_EDIT`, `action.RALLY_CHANGE`, `action.SANTA_EDIT`, `action.TRI_NOTE_WRITE` |
+| `edit` | Modifica | `action.BL_EDIT`, `action.BUILDS_EDIT`, `action.GOAL_EDIT`, `action.HANDBOOK_EDIT`, `action.LEGACY_EDIT`, `action.LOOT_CHANGE`, `action.MEN_EDIT`, `action.NEWS_EDIT`, `action.RALLY_CHANGE`, `action.SANTA_EDIT`, `action.TODO_EDIT`, `action.TRI_NOTE_WRITE` |
 | `emoji_events` | Season, competitivo | `groupstyle.c`, `page.season` |
 | `error` | Errore, urgenza alta | `tone.err`, `urgency.3` |
 | `event_available` | Iscriviti, ci sarò | `action.EVENTS_SIGN_UP`, `action.RALLY_COMING` |
-| `event_busy` | Non ci sarò, assenza | `action.EVENTS_DECLINE`, `action.RALLY_NOT_COMING`, `card.absence` |
+| `event_busy` | Non ci sarò, assenza; un personaggio che non entra da un pezzo | `action.EVENTS_DECLINE`, `action.RALLY_NOT_COMING`, `card.absence`, `reminder.idle` |
 | `expand_more` | Aperto, comprimi (espanso) | — |
 | `explore` | Quest della gilda; il contenuto Questing delle Build | `buildctx.level`, `page.quests` |
 | `extension` | Addon della gilda | `notice.addons`, `page.addons` |
@@ -126,22 +128,22 @@ direttamente, o che è nell'atlante senza uso.
 | `hourglass_top` | Prove (trial), in attesa | `card.trial`, `notice.trials`, `page.officers:trials` |
 | `how_to_vote` | Vota | `action.POLL_VOTE` |
 | `hub` | Mappa dei gruppi; il grafo e la pagina *Played with* | `page.partners`, `partners.graph`, `repmode.groups` |
-| `inbox` | Posta in arrivo della banca | `action.BANKREQ_GO_INBOX`, `bankmode.inbox` |
+| `inbox` | Posta in arrivo della banca; la posta in scadenza nei promemoria | `action.BANKREQ_GO_INBOX`, `bankmode.inbox`, `reminder.mail` |
 | `info` | Informazioni, dettagli | `card.details`, `groupkind.help`, `page.settings:info`, `profile.about` |
-| `inventory_2` | Archivio, anche le chiuse; ricerca negli oggetti | `action.BANKREQ_SHOW_CLOSED`, `action.ORD_SHOW_CLOSED`, `page.search` |
+| `inventory_2` | Archivio, anche le chiuse o le fatte; ricerca negli oggetti | `action.BANKREQ_SHOW_CLOSED`, `action.ORD_SHOW_CLOSED`, `action.TODO_SHOW_DONE`, `page.search` |
 | `kid_star` | Badge dei like | — |
 | `link` | Collegamento | — |
 | `list` | Elenco, roster, gilde scoperte | `page.discovered`, `page.roster`, `partners.guildmates` |
 | `list_alt` | Catalogo delle ricette | `page.professions` |
 | `local_cafe` | Gruppo rilassato | `groupstyle.r` |
 | `location_on` | Raduni, luogo | `action.RALLY_CALL`, `notice.rally`, `page.rallies` |
-| `lock` | Bloccato (nell'atlante, oggi senza uso) | — |
+| `lock` | Bloccato; un'incursione salvata nei promemoria (M19.14) | `reminder.lockout` |
 | `manage_search` | Scansiona i prezzi | `action.SHOP_SCAN` |
 | `medical_services` | Ruolo guaritore (sempre pieno) | `role.healer` |
 | `menu_book` | Manuale, catalogo, pagine da leggere | `action.CAT_BUTTON`, `action.RAID_LOOT_PAGE`, `card.onotes`, `groupkind.quest`, `home.recipes`, `notice.handbook`, `page.handbook` |
 | `military_tech` | Reputazioni dei Progressi e Osannato nel *Diary*; badge | `diary.exalted`, `progress.reps` |
 | `money_bag` | Rango della banca: sacco di monete (BANK-28) | — |
-| `notifications` | Avvisi | `action.SET_TOAST_SAMPLE`, `notice.other`, `page.actions:notices` |
+| `notifications` | Avvisi; i promemoria del *To-do* (M19.14) | `action.SET_TOAST_SAMPLE`, `notice.other`, `page.actions:notices`, `todo.reminders` |
 | `notifications_off` | Silenzia gli avvisi | — |
 | `open_in_new` | Apri altrove, Stacca | `action.EVENTS_OPEN_GAME`, `action.FDCP_OPEN`, `action.OPS_OPEN_GUILD`, `action.POP_OUT`, `action.TRK_OPEN` |
 | `paid` | Monete, valute, punti FDCP | `bankmode.money`, `card.fdcp`, `overtime.gold`, `progress.currencies` |
@@ -161,7 +163,7 @@ direttamente, o che è nell'atlante senza uso.
 | `refresh` | Aggiorna, ripristina, giornaliera | `action.COLUMNS_RESET`, `action.DISC_F_RESET`, `action.GRP_UPDATE`, `action.SET_TOAST_RESET`, `action.TIERS_RESET`, `quests.daily` |
 | `remove` | Meno (nell'atlante, oggi senza uso nelle tabelle) | — |
 | `remove_shopping_cart` | Togli dalla lista della spesa | `action.SHOP_REMOVE` |
-| `save` | Salva | `action.ABS_SAVE`, `action.BINGO_SAVE_CARD`, `action.BL_SAVE`, `action.BUILDS_SAVE`, `action.HANDBOOK_SAVE`, `action.LEGACY_SAVE`, `action.MEN_SAVE`, `action.QUIZ_SAVE`, `action.SANTA_SAVE`, `action.SEASON_SAVE_NOTE`, `action.SET_SAVE` |
+| `save` | Salva | `action.ABS_SAVE`, `action.BINGO_SAVE_CARD`, `action.BL_SAVE`, `action.BUILDS_SAVE`, `action.HANDBOOK_SAVE`, `action.LEGACY_SAVE`, `action.MEN_SAVE`, `action.QUIZ_SAVE`, `action.SANTA_SAVE`, `action.SEASON_SAVE_NOTE`, `action.SET_SAVE`, `action.TODO_SAVE` |
 | `savings` | Rango della banca: salvadanaio (BANK-28) | — |
 | `schedule` | Orari, tempi, disponibilità | `page.availability`, `page.timers`, `overtime.played` |
 | `school` | Mentori, guide, imparare | `action.MEN_OFFER`, `card.mentors`, `groupstyle.l`, `notice.mentors`, `page.guides`, `page.mentors` |
@@ -174,7 +176,7 @@ direttamente, o che è nell'atlante senza uso.
 | `shield` | Ruolo tank (sempre pieno); identità del profilo | `profile.identity`, `role.tank` |
 | `shield_person` | Ufficiali, ovunque | `legacy.officer`, `nav.officers`, `notice.officer` |
 | `show_chart` | Andamenti nel tempo: la pagina *Over time* di Personal (M19.11) | `page.overtime` |
-| `shopping_bag` | Farm nei tipi di gruppo | `groupkind.farm` |
+| `shopping_bag` | Farm nei tipi di gruppo; le borse quasi piene nei promemoria | `groupkind.farm`, `reminder.bags` |
 | `shopping_cart` | Lista della spesa | `action.SHOP_TITLE`, `page.shopping` |
 | `shopping_cart_off` | Svuota la lista della spesa | `action.SHOP_CLEAR` |
 | `skull` | Dungeon, boss del mondo | `buildctx.dungeon`, `groupkind.dungeon`, `rares.worldboss` |

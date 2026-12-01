@@ -308,10 +308,11 @@ Vista `todo` (`UI/Todo.lua`), dati da `Data/Todo.lua`. Due modi nel menu lateral
 **Tasks** (icona `checklist`): una lista personale di cose da fare.
 
 ```
-AzerothAccordPersonalDB.todo = { n, list = { [numero] = { t, c, due, done, at } } }
+AzerothAccordPersonalDB.todo = { n, list = { [numero] = { t, c, due, done, at, w } },
+  told = { [GUID] = { bags = { full, day }, idle = seen, mail = { fine, … }, lock = { [incursione] = reset } } } }
 ```
 
-`t` il testo (1–120 byte), `c` il GUID di un personaggio o assente (**tutto l'account**), `due` una data facoltativa (`AAAAMMGG`), `done` l'ora della spunta, `at` quando è stata scritta. Al più 200 voci; una voce spuntata resta **30 giorni**, poi esce (Q190). Il file è uno per account, quindi **una voce spuntata su un personaggio è spuntata su tutti**. La tabella: la spunta, il testo, il personaggio (o *Account*), la data (nel colore di avviso quando è oggi o passata); *Add*, *Edit*, *Remove* (`delete`, un contenuto) con il secondo clic; chip *Show done*. Il giorno della data, al primo giro del centro notifiche, un avviso del tipo `todo` (una volta per voce).
+`t` il testo (1–120 byte), `c` il GUID di un personaggio o assente (**tutto l'account**), `due` una data facoltativa (`AAAAMMGG`), `done` l'ora della spunta, `at` quando è stata scritta, `w` il giorno il cui avviso è uscito; `told` è ciò che i promemoria hanno già detto. Al più 200 voci; una voce spuntata resta **30 giorni**, poi esce (Q190). Il file è uno per account, quindi **una voce spuntata su un personaggio è spuntata su tutti**. La tabella: la spunta, il testo, il personaggio (o *Account*), la data (nel colore di avviso quando è oggi o passata); *Add*, *Edit*, *Remove* (`delete`, un contenuto) con il secondo clic; chip *Show done*. Il giorno della data, al primo giro del centro notifiche, un avviso del tipo `todo` (una volta per voce).
 
 **Reminders** (icona `notifications`): i **promemoria** che Accord costruisce dal registro, calcolati quando servono e mai scritti a mano (Q191):
 
@@ -325,6 +326,8 @@ AzerothAccordPersonalDB.todo = { n, list = { [numero] = { t, c, due, done, at } 
 Ogni promemoria è **un avviso di un suo tipo** del modulo *Personal* (`bags`, `idle`, `mail`, `lockout`, più `todo`), che *Settings → Notices* può spegnere uno per uno; ognuno **una volta** per la stessa cosa (la chiave dell'avviso: personaggio, tipo e la fine o il giorno, NTF-07), come l'avviso dei tempi di recupero (§2.4). Il modo *Reminders* li elenca tutti, anche quelli spenti negli avvisi. I personaggi nascosti non danno promemoria.
 
 **Senza gilda** (Q186): la cronologia degli avvisi è per gilda, quindi gli avvisi di §2.7 e §2.11 di un personaggio senza gilda escono solo come **una riga in chat di Accord** (locale, non stampata da nessun altro), senza cronologia; le pagine funzionano lo stesso.
+
+**Realizzazione (M19.14)** ([Q201](SPEC-10-risks-open-questions.md), applicata come proposta): `Data/Todo.lua` (le voci, i promemoria, gli avvisi) e `UI/Todo.lua` (vista `todo`, `order` 78,4, icona `checklist`; i modi nella tabella `TodoView.MODE_ICON`, prefisso `todo`; i promemoria in `TodoView.KIND_ICON`, prefisso `reminder`: `shopping_bag`, `event_busy`, `inbox`, `lock`). I tipi di avviso si aggiungono al modulo `personal` con `Notify:AddKind`; il controllo è di `Data/Todo.lua`, non del `check` del modulo, perché vale anche senza gilda. L'eliminazione di un personaggio passa dal `forget` della parte `money`. `/accord debug`, sezione *To-do* (solo numeri). `Tests/test_todo.lua`.
 
 ## 3. Il registro dei personaggi (M19.1)
 
@@ -350,7 +353,7 @@ AzerothAccordPersonalDB = {
   gold = { [GUID] = { [AAAAMMGG] = rame } },              -- M19.11, §2.8
   played = { [GUID] = { t, at, est, b, d } },                -- M19.12, §2.9
   diary = { [GUID] = { list, bosses, items } },           -- M19.13, §2.10
-  todo = { n, list },                                     -- M19.14, §2.11
+  todo = { n, list, told },                               -- M19.14, §2.11
 }
 ```
 
