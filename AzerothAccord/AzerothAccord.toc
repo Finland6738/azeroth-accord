@@ -143,6 +143,9 @@ Data\GuildProfile.lua
 Data\GuildStats.lua
 Data\Discovered.lua
 Net\Discovery.lua
+Data\Applications.lua
+Data\AppInbox.lua
+Net\AppDelivery.lua
 Data\Export.lua
 Data\Demo.lua
 Core\Demo.lua

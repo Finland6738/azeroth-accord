@@ -4934,3 +4934,12 @@ L["SHARE_SECURITY"] = "Sicurezza della gilda"
 L["SHARE_SECURITY_TEXT"] = "Ciò che l'addon di questo ufficiale registra dei personaggi (per settimana, mai il testo della chat) e le etichette scritte qui. I punteggi e i fatti restano agli ufficiali."
 L["SHARE_SECURITY_LABELS"] = "Etichette scritte da questo personaggio: %d"
 L["SHARE_WHEN_SECURITY"] = "parte quando un ufficiale mette un'etichetta o cambia la settimana"
+
+-- Candidature di gilda (M22.1, SPEC-25 §15)
+L["APP_RECEIVED"] = "La tua candidatura a %s è arrivata ai suoi ufficiali."
+L["APP_DECLINED"] = "La tua candidatura a %s è stata rifiutata."
+L["APP_NOT_ACCEPTED"] = "La tua candidatura a %s non è stata accettata."
+L["APP_REFUSED_DUP"] = "Hai già una candidatura a %s."
+L["APP_REFUSED_WAIT"] = "Hai ritirato una candidatura a %s: puoi candidarti di nuovo dal %s."
+L["APP_REFUSED_NEVER"] = "Non puoi più candidarti a %s."
+L["APP_REFUSED_CLOSED"] = "%s ora non accetta candidature."

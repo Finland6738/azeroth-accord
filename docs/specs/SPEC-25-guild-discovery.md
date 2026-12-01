@@ -1,6 +1,6 @@
 # SPEC-25: Scoperta delle gilde
 
-Specifica della milestone M20 ([roadmap](../roadmap/M20-guild-discovery.md)): un giocatore **senza gilda** scopre una gilda da un giocatore che ne fa parte. Fa clic destro su quel giocatore e, se la sua gilda usa Accord, un pannello laterale mostra il **profilo pubblico** della gilda, che il GM e gli ufficiali scelgono in Accord. Il giocatore tiene l'elenco delle gilde che ha scoperto. Le **candidature** seguono in M22 ([roadmap](../roadmap/M22-guild-applications.md)) e avranno la loro parte in questa specifica (M22.1).
+Specifica della milestone M20 ([roadmap](../roadmap/M20-guild-discovery.md)): un giocatore **senza gilda** scopre una gilda da un giocatore che ne fa parte. Fa clic destro su quel giocatore e, se la sua gilda usa Accord, un pannello laterale mostra il **profilo pubblico** della gilda, che il GM e gli ufficiali scelgono in Accord. Il giocatore tiene l'elenco delle gilde che ha scoperto. Le **candidature** seguono in M22 ([roadmap](../roadmap/M22-guild-applications.md)) e hanno la loro parte in questa specifica, al §15 (scritto in M22.1).
 
 **Le decisioni del proprietario del 2026-11-30:**
 
@@ -17,7 +17,7 @@ Guild Finder (`azeroth-guild-finder`) è dello stesso proprietario e ha la stess
 
 **Criterio di uscita** (M20.6, nel gioco): un personaggio senza gilda fa clic destro su un membro di una gilda che usa Accord. Si apre un pannello laterale con il profilo che gli ufficiali hanno scelto, e nient'altro della gilda. La gilda compare poi in *Discovered guilds*. Il clic destro su un giocatore la cui gilda non ha Accord mostra ciò che dà il gioco e dice che dalla gilda non è arrivata nessuna risposta di Accord.
 
-Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione italiana in `itIT.lua`, [ADR 0015](../adr/0015-interface-and-documentation-languages.md)). Le scelte ancora aperte sono in [SPEC-10](SPEC-10-risks-open-questions.md) (Q141–Q180, e Q127 per la destinazione Personale senza gilda), ciascuna con una proposta che si applica in attesa della risposta.
+Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione italiana in `itIT.lua`, [ADR 0015](../adr/0015-interface-and-documentation-languages.md)). Le scelte ancora aperte sono in [SPEC-10](SPEC-10-risks-open-questions.md) (Q141–Q180, e Q127 per la destinazione Personale senza gilda; le candidature di M22 Q224–Q229), ciascuna con una proposta che si applica in attesa della risposta.
 
 ## 1. Principi
 
@@ -47,6 +47,7 @@ Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione ita
 | `Net/Discovery.lua` | il messaggio `GPROF`: richiesta, risposta, limiti, attesa; la lettura di ciò che dà il gioco (§7) (fatto in M20.4) | M20.4 |
 | `UI/DiscoveryMenu.lua` | la voce *Discover guild* nei menu delle unità e i ripieghi (§8) (fatto in M20.4; il pulsante della scheda *Discover* in M20.5) | M20.4 |
 | `Data/Discovered.lua` | l'elenco delle gilde scoperte nel file personale (§9.3) (fatto in M20.5) | M20.5 |
+| `Data/Applications.lua`, `Data/AppInbox.lua`, `Net/AppDelivery.lua` | le candidature: regole e copie di chi si candida, le copie degli ufficiali e i bloccati (`gapp`, `gblock`), il messaggio `GAPPLY` (§15, fatto in M22.1) | M22.1 |
 | `UI/Discover.lua`, `UI/DiscoveredGuilds.lua`, `UI/DiscoverModel.lua`, `UI/ProfilePanel.lua` | la casa senza gilda: il pannello del profilo (da `UI/GuildPage*.lua`), l'elenco con i filtri (da `UI/FilterModel.lua`), il modello puro e la pagina *Public profile* dei membri (fatto in M20.5) | M20.5 |
 
 ## 3. Il profilo pubblico
@@ -160,7 +161,7 @@ Oggi ogni messaggio porta la chiave della gilda e aspetta finché la gilda non �
 
 - **In uscita**, la richiesta di chi non ha gilda parte **senza chiave di gilda** (non aspetta una gilda e si scarta se il personaggio entra in una gilda mentre aspetta); la risposta porta la chiave della gilda di chi risponde come ogni messaggio.
 - **La grafia del destinatario** è quella che dà il menu (`Nome-Cognome` dal link della chat, il nome e il reame dell'unità) o quella scritta in `/accord guild`; per la risposta, il mittente che il gioco ha dato. Mai un nome tagliato. Il filtro delle righe "not found" e l'attesa di [SPEC-02 §1.1](SPEC-02-network-protocol.md#11-destinatari-dei-whisper) valgono come per gli altri whisper.
-- **In entrata**, `GPROF` è l'**unico tipo** accettato da un mittente fuori dal roster: `ask` da chiunque (con i limiti di §6.3), `data`/`same`/`none` solo come risposta a una propria richiesta. Ogni altro tipo da fuori dal roster si scarta come oggi.
+- **In entrata**, `GPROF` è l'**unico tipo** accettato da un mittente fuori dal roster (da M22.1 anche `GAPPLY`, le candidature: §15.3, [ADR 0038](../adr/0038-guild-applications-through-a-discovered-member-to-the-officers.md)): `ask` da chiunque (con i limiti di §6.3), `data`/`same`/`none` solo come risposta a una propria richiesta. Ogni altro tipo da fuori dal roster si scarta come oggi.
 - **Ciò che non si può provare**: chi cerca non ha un roster, quindi non può controllare che il profilo l'abbia scritto un ufficiale; vede ciò che dice il client del giocatore chiesto. Quando ha un'unità, il nome della gilda della risposta si confronta con `GetGuildInfo(unità)` e una risposta di un'altra gilda si scarta; dalla chat (nessuna unità) il pannello scrive *Guild name as given by this player's Accord* finché un'unità non lo conferma (Q150).
 - Nessuna richiesta tra fazioni diverse: un whisper non le attraversa; la voce del menu non compare per un giocatore dell'altra fazione (Q152).
 
@@ -180,7 +181,7 @@ Oggi ogni messaggio porta la chiave della gilda e aspetta finché la gilda non �
 - nessun nome, GUID, grado, nota, zona, livello o ora d'accesso di un membro, nemmeno di chi risponde (il suo nome chi cerca lo sa già);
 - nessun record di un altro insieme (roster esteso, account, contatti, professioni, like, co-play, banca, eventi, manuale, missioni, gruppi, build…);
 - nessuna parte spenta del profilo e nessun campo fuori dall'elenco chiuso di `GuildProfile.Public`;
-- nulla di chi chiede entra in un record della gilda: la richiesta non si salva e si dimentica dopo i limiti di §6.3 (in memoria). M22 deciderà come una candidatura entra nella gilda.
+- nulla di chi chiede entra in un record della gilda: la richiesta non si salva e si dimentica dopo i limiti di §6.3 (in memoria). Come una candidatura entra nella gilda è al §15 (M22.1).
 
 ## 7. Senza Accord: ciò che dà il gioco
 
@@ -334,3 +335,100 @@ Ogni pagina nuova (editor del profilo, *Discover*, *Discovered guilds*) ha nella
 | `C_GuildInfo.GetGuildTabardInfo(unità)` per un'unità diversa da `player` | l'argomento è nel dump, il comportamento no (§7) | M20.4 |
 | un whisper di addon a un giocatore fuori dalla gilda, con la sua grafia dalla chat e dall'unità (`UnitFullName` di un altro giocatore su Forever) | Q77, §6.4; M20.4 la prova solo con il simulatore | M20.4, M20.6 |
 | `GetGuildTabardInfo("player")` e i pezzi del tabarro (i nomi dei campi di `GuildTabardInfo`, che il dump non ha, il foglio degli emblemi, i colori) | il catalogo di Guild Finder era provvisorio (§3.5); M20.3 legge il tabarro con `Compat.Guild.TabardInfo` e lascia `TabardParts.PROVISIONAL` (Q163) | M20.3, M20.6 |
+
+## 15. Le candidature (M22)
+
+Specifica di M22 ([roadmap](../roadmap/M22-guild-applications.md)), scritta in M22.1: un giocatore **senza gilda** manda una **candidatura** con un messaggio a una gilda che ha scoperto (§6–§9); il GM e gli ufficiali la vedono in una tabella (M22.3) e da lì sussurrano, invitano o rispondono. L'eccezione alla regola "nessun dato esce dalla gilda" e il nuovo messaggio accettato da fuori dal roster sono in [ADR 0038](../adr/0038-guild-applications-through-a-discovered-member-to-the-officers.md). Le decisioni del proprietario (2026-11-30 e 2026-12-01) sono nel file della roadmap: una candidatura per gilda, ritirabile con una settimana d'attesa, mai più dopo un rifiuto o una scadenza, il blocco degli ufficiali che non scade, il giocatore bloccato che sa solo di *non essere stato accettato* e che riceve ancora il profilo pubblico.
+
+**Interruttore.** Tutto M22 sta dietro l'interruttore `applications` di `Core/Features.lua`, che **richiede** `discovery` (`Features.REQUIRES`) ed è **spento fino a M22.4**. Spento: nessuna candidatura parte, nessun membro la tiene o la passa, nessun ufficiale la scrive o risponde, e gli insiemi `gapp` e `gblock` non si scrivono né si sincronizzano.
+
+### 15.1 Regole
+
+| # | Regola | Dove si controlla |
+|---|---|---|
+| APP-01 | Si candida solo un personaggio **senza gilda**. | chi si candida (`Applications:CanApply`) |
+| APP-02 | **Una candidatura per giocatore per gilda** (decisione 5): una aperta rifiuta la seconda. Il giocatore è il personaggio e, quando si sa, l'**account**: dalla parte di chi si candida le copie sono di tutto l'account (`AzerothAccordPersonalDB`), dalla parte degli ufficiali conta anche il **gettone dell'account per gilda** `ac` (Q227). | tutti e due i lati: `CanApply` (`applied`), `AppInbox:Receive` (`refused`, `dup`) |
+| APP-03 | Dopo un **ritiro**, una nuova candidatura a quella gilda solo **7 giorni** dopo; il modulo dice da quale giorno. | tutti e due i lati (`wait` con il giorno) |
+| APP-04 | Dopo un **rifiuto** o una **scadenza**, **mai più** a quella gilda (decisione 7). Non contano un rifiuto perché la gilda ha spento il profilo (`y = closed`) né una candidatura che non è mai arrivata alla gilda (`y = undelivered`). | tutti e due i lati (`never`) |
+| APP-05 | Il **messaggio è obbligatorio**: testo semplice, al più **300 caratteri** e **6 righe** (Q224), con le regole dei testi del profilo (`GuildProfile.CleanText`: niente colori, link o texture, ogni `\|` raddoppiato). | tutti e due i lati (`Applications.CleanFields`) |
+| APP-06 | Al più **5 candidature aperte** insieme, a gilde diverse (Q226). | chi si candida (`busy`) |
+| APP-07 | Una candidatura aperta **scade 30 giorni** dopo l'invio (Q224); la scadenza si calcola dal tempo d'invio su ogni client, senza scritture né messaggi. | `Applications.Effective` |
+| APP-08 | Un giocatore **bloccato** dagli ufficiali (per nome e, quando si sa, per gettone) riceve *not accepted*; la sua candidatura **non arriva mai alla tabella**. Il blocco **non è un rifiuto**: dopo *Unblock* valgono di nuovo APP-02–APP-04 (decisioni 6, 8, 10). | gli ufficiali (`AppInbox:Receive`, `AppInbox:Block`) |
+| APP-09 | Il blocco ferma **solo** le candidature: le risposte a `GPROF` (§6) non lo guardano mai (decisione 9). | `Net/Discovery.lua` non legge `gblock` |
+| APP-10 | Fuori dalla gilda esce soltanto lo **stato** di una candidatura del giocatore stesso, mandato a lui; nessun dato della gilda. Il nome dell'ufficiale che risponde è il mittente del suo whisper, come quando sussurrerà dalla tabella (Q225); nessun altro nome. | `Net/AppDelivery.lua` (§15.3) |
+| APP-11 | Scrivono e tengono le copie **solo il GM e gli ufficiali** (insiemi degli strumenti degli ufficiali, OFF-01–OFF-09). | `Store` (`officerTool`, `restricted`, `authority`) |
+| APP-12 | **Limiti** a ogni lato (§15.3); una risposta di stato si accetta solo per un id di questo account, da chi si è sussurrato o da un ufficiale. | `Net/AppDelivery.lua` |
+
+### 15.2 La candidatura
+
+Campi (gli stessi nomi brevi sui due lati e nel messaggio):
+
+| Campo | Significato | Limiti |
+|---|---|---|
+| (mittente) | il personaggio che si candida: il nome che il server dà al messaggio, mai un campo | — |
+| `c`, `lv` | classe e livello | `c` 1–255, `lv` 1–livello massimo |
+| `ro` | ruoli (maschera di [§3.1](#31-parti-e-campi): carro, guaritore, mischia, distanza) | solo quelli della classe; facoltativo |
+| `m` | il messaggio | obbligatorio, APP-05 |
+| `il` | livello medio degli oggetti | 1–999, facoltativo |
+| `lg` | lingua (l'elenco di §3.1) | facoltativo |
+| `dy`, `t0`, `t1` | giorni e fascia oraria di gioco, come il profilo (minuti UTC) | facoltativi |
+| `at` | invio (ora del server) | non nel futuro oltre 300 s |
+| `ac` | gettone dell'account per questa gilda (APP-02) | 8 cifre esadecimali |
+
+- **Gli stati**: `sent` (da chi si candida), `received` (nella tabella degli ufficiali), poi uno finale che non cambia più: `accepted`, `declined`, `withdrawn`, `expired` (calcolato, APP-07), `notaccepted` (blocco), `refused` (rifiutata subito dalla gilda con il motivo `dup`, `wait`, `never` o `closed`). Il motivo `y` dice anche `joined` (entrato nella gilda) e `closed` (profilo spento).
+- **Le copie di chi si candida** stanno in `AzerothAccordPersonalDB.applications` = `{ secret, list = { [id] = record } }`, per tutto l'account, mai in un backup, un'esportazione o un messaggio: il record ha in più l'id della gilda (`Discovery.GuildId`), il nome e la fazione della gilda, il personaggio, i nomi dei membri chiesti (`via`, al più 3, Q225) e degli ufficiali che hanno risposto (`ct`, al più 3), `q` (un membro la tiene per un ufficiale), `wd` (ritiro da consegnare) e `unseen` (l'avviso non ancora visto). Un record chiuso resta 30 giorni; un rifiuto e una scadenza restano **per sempre senza il messaggio** (APP-04); al più 100 record.
+- **Il gettone** `ac` è un hash del segreto dell'account (16 cifre esadecimali fatte una volta, mai mandate) e dell'id della gilda: una gilda vede che due candidature vengono dallo stesso account, due gilde non possono confrontare i loro gettoni (Q227).
+
+### 15.3 La consegna (`GAPPLY`)
+
+Un tipo nuovo di [SPEC-02 §2](SPEC-02-network-protocol.md#2-formato), solo `WHISPER`, portato da `Net/Delivery.lua` di Guild Finder:
+
+| `k` | Da → a | Campi |
+|---|---|---|
+| `a` | chi si candida → un membro della gilda | `id` (8 cifre esadecimali), `g` (nome della gilda), i campi di §15.2 |
+| `p` | chi si candida → un membro | `id`, `g`: le notizie di una candidatura ricevuta |
+| `w` | chi si candida → un membro | `id`, `g`: il ritiro |
+| `r` | un membro → un ufficiale online (dentro la gilda, `officerOnly`) | `id`, `who` (il mittente dato dal server), `x` (`a`, `p` o `w`), `a` (i campi) |
+| `rk` | l'ufficiale → il membro | `id`, `x`: l'ha presa |
+| `s` | un ufficiale o un membro → chi si candida | `id`, `s` (stato), `y` (motivo), `u` (fino a quando, per `wait`), `o = 1` da un ufficiale, `q = 1` da un membro che la tiene |
+
+- **A chi va.** Chi cerca non conosce gli ufficiali (nessun catalogo, nessun nome nel profilo: DIS-01, DIS-06). La candidatura va **al membro scoperto** (i giocatori chiesti con `GPROF` in questa sessione, `Discovery:AskedFor`, o quello indicato da M22.2), poi, dopo la prima risposta, agli **ufficiali che hanno risposto**. Il client del membro, se è un ufficiale, la tratta subito; altrimenti la passa a un **ufficiale online** del suo roster (`r`) e aspetta `rk` 10 s, poi il prossimo; senza nessuno la **tiene** (`GuildKey:Data().appRelay`, al più 20, per 30 giorni) e risponde `s = sent, q = 1`. Le passa al **primo ufficiale che sente** (un messaggio qualsiasi di un ufficiale, al più una volta ogni 10 s) o che trova online ogni 5 minuti. L'ufficiale risponde **direttamente** a chi si candida (`o = 1`) e diventa il suo contatto (Q225).
+- **Chi si candida** (i lavori di `Applications:Outbox`): `a` per una candidatura `sent`, `p` per una `received` al più una volta all'ora, `w` per un ritiro non confermato. Un bersaglio alla volta, 30 s d'attesa della risposta; un bersaglio muto aspetta 60 s, poi il doppio a ogni silenzio fino a **2 ore** ("consegnata di nuovo ore dopo"); una candidatura tenuta da un membro richiede dopo 3 ore. Al più 6 sussurri al minuto. I messaggi partono **senza chiave di gilda** (`Transport` `guildless`, come `GPROF`) e valgono il filtro delle righe "not found" e l'attesa di un nome irraggiungibile di [SPEC-02 §1.1](SPEC-02-network-protocol.md#11-destinatari-dei-whisper). `Transport:SaveQueue` non tiene mai un `GAPPLY`: all'accesso i lavori ripartono dai record.
+- **Chi riceve** `a`/`p`/`w` (chiunque, anche fuori dal roster: ADR 0038): solo con `applications` acceso, in una gilda, fuori dalla demo, per il **nome della propria gilda**, da chi non è nel roster; al più **6 messaggi per mittente ogni 10 minuti** e **60 all'ora** in tutto, poi silenzio; la quarantena di `Transport` vale come sempre. Un ufficiale prende `r` solo da un membro del suo roster e risponde allo stesso stato per la stessa candidatura al più una volta ogni 5 s.
+- **Chi si candida accetta** `s` solo per un id suo, da un bersaglio a cui ha sussurrato o da un ufficiale (`o`): l'id lo conosce solo la gilda.
+- **Profilo spento.** Un membro o un ufficiale la cui copia del profilo dice "non pubblicato" (o `apps = false`) risponde `refused`, `closed`; un client **senza** copia del profilo non rifiuta (Q228).
+
+### 15.4 Le copie degli ufficiali e i bloccati
+
+Due insiemi degli strumenti degli ufficiali in `Data/AppInbox.lua` (da `Data/Inbox.lua` e `Data/Decisions.lua` di Guild Finder):
+
+- **`gapp`**: un record per candidatura, id = l'id della candidatura, `{ who, ac, c, lv, ro, il, lg, dy, t0, t1, m, at, st, su, y }` con `st` in `received`, `accepted`, `declined`, `withdrawn`, `notaccepted`; una candidatura aperta oltre i 30 giorni conta come scaduta senza scrittura. Un record chiuso **non si riapre** e non cambia stato (`transition` "locked"): vince la prima decisione su ogni client. Tiene **per sempre** i rifiuti (tranne `closed`) e le candidature aperte o scadute (APP-04); le altre 60 giorni dopo l'ultimo cambio. Al più **200 aperte** per gilda (oltre: `refused`, `closed`).
+- **`gblock`**: id = `b:<nome>` (minuscole, lo spazio come trattino, senza il reame del giocatore), `{ who, ac }`; l'autore e l'ora del record dicono **chi ha bloccato e quando**. *Unblock* lo sostituisce con `{ del = true }`. Nessuna scadenza.
+- **Bloccare** (`AppInbox:Block`, solo GM e ufficiali) chiude come `notaccepted` (motivo interno `blocked`) ogni candidatura aperta di quel personaggio o di quel gettone e avvisa chi si candida; un altro ufficiale che riceve il blocco o una candidatura di un bloccato fa lo stesso con le copie che ha (`CloseBlocked`). A chi si candida arriva solo `notaccepted`, **mai** il motivo (decisione 8): la sua copia diventa `notaccepted` con l'avviso non visto (`unseen`) e una riga in chat *Your application to <gilda> was not accepted.*; M22.2 lo mostra nel menu di Accord.
+- **Le decisioni** (`AppInbox:Decide`, `declined` o `accepted`) e il ritiro (`AppInbox:Withdraw`) scrivono il record; la decisione presa da un ufficiale parte subito verso chi si candida (se è online), altrimenti alla sua prossima richiesta di notizie.
+
+### 15.5 Ciclo di vita e casi di chiusura
+
+```
+sent ──(un ufficiale la registra)──> received ──> accepted | declined
+  │                                     │
+  ├──> withdrawn (chi si candida)  <────┤
+  ├──> expired (30 giorni, calcolato) <─┤
+  ├──> notaccepted (blocco)        <────┘
+  └──> refused (dup | wait | never | closed)
+```
+
+- **Chi si candida entra nella gilda** → `accepted`, `joined`: dalla sua parte al `GUILD_CHANGED` verso la gilda della candidatura; dalla parte degli ufficiali quando il roster lo mostra (`AppInbox:Sweep`).
+- **Il profilo si spegne** → le candidature aperte diventano `declined`, `closed`, scritte dal client dell'ufficiale che l'ha spento; non contano per APP-04.
+- **Il ritiro** → `withdrawn` subito per chi si candida (con il ritiro da consegnare `wd`); la copia degli ufficiali segue alla consegna. Se intanto gli ufficiali avevano già deciso (rifiuto, accettazione, blocco), vince la loro decisione.
+
+### 15.6 Sincronizzazione e traffico
+
+- **Tra gli ufficiali** (da `Net/InboxSync.lua` di Guild Finder, rifatto con la sincronizzazione di Accord): `gapp` e `gblock` sono strumenti degli ufficiali con un **riepilogo tutto loro**, `ap`, nel campo `ap` di `OHELLO` (solo con l'interruttore acceso), mai in `m` né in `sc`: viaggiano su `OFFICER` o in whisper a un ufficiale, solo dopo che il canale degli ufficiali è provato (OFF-07–OFF-09), raggruppati per un hash dell'id (8 gruppi) e il gruppo `gblock`. Un ufficiale che arriva li riceve dal designato dopo il confronto di `ap`. Un membro non li riceve mai; un ufficiale degradato li cancella (Q209).
+- **Misura di M22.1** (`Tests/test_applications.lua`): un record `gapp` con 300 caratteri accentati e tutti i campi pesa **810 B** stimati (limite 1536 B). Nel simulatore (due ufficiali, un membro, chi si candida; un'ora con una candidatura, le notizie, un ritiro) chi si candida manda **288 B in 4 messaggi** e il client più carico 24 B/min, tutto il traffico della gilda compreso: ben sotto il limite di 2 KB/min.
+- Nessun messaggio periodico fuori dalla gilda senza una candidatura aperta.
+
+### 15.7 Fatto in M22.1 e da verificare
+
+- **Fatto** (interruttore spento): `Data/Applications.lua` (regole, copie di chi si candida, `Apply`, `Withdraw`, `CanApply`, il gettone, il caso `joined`), `Data/AppInbox.lua` (gli insiemi `gapp` e `gblock`, `Receive`, `Decide`, `Withdraw`, `Block`, `Unblock`, `Sweep`, `CloseBlocked`), `Net/AppDelivery.lua` (il messaggio `GAPPLY`, i lavori di chi si candida, il membro che tiene e passa, le risposte), la classe `app` di `Net/Sync.lua`, `/accord debug` (sezione *Applications*: solo conteggi, mai un nome o un id), le righe in chat in inglese e in italiano. Test: `Tests/test_applications.lua`.
+- **Da verificare nel gioco** (lista di M22.4): un whisper di addon tra chi non ha gilda e un membro, e la risposta diretta di un ufficiale; il canale `OFFICER` per `gapp` e `gblock`; il nome del mittente con e senza reame o cognome (il blocco per nome, Q229); il membro che tiene una candidatura e la passa al primo ufficiale che entra.

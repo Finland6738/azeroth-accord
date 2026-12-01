@@ -28,6 +28,9 @@
 --             The guild security's records (M21, SPEC-26 §6: `secwatch`, `seclabel`, Store summary "sc") are a fourth class
 --             with the same rules, summarised by group in the field `sc` of OHELLO (only while the sets are switched on), never
 --             in `m`: an OHELLO without `sc` never receives them.
+--             The officers' copies of the guild applications (M22, SPEC-25 §15: `gapp`, `gblock`, Store summary "ap") are a
+--             fifth class with the same rules, summarised by group in the field `ap` of OHELLO (only while the switch
+--             `applications` is on), never in `m` nor `sc`: an OHELLO without `ap` never receives them.
 --   BHELLO    (GUILD, SPEC-11 §6.4) a client that holds more than BLOCK_OVER authors sends, instead of the HELLO, the
 --             summary in BLOCKS blocks of 3 bytes (an author is in block BlockOf(key), a Fibonacci hash of its key; a
 --             block's digest is the sum modulo 2^24 of a hash of key, digest and time of each of its authors), when every
@@ -352,7 +355,9 @@ end
 -- The four classes of groups: false (what a member may hold, per author), true (the officers' bank tabs, per author),
 -- "officer" (the officer tools, per group name) and "sec" (the guild security of M21, per group name, in `sc` of OHELLO:
 -- a set a released client does not know never enters a summary it already compares, SPEC-26 SEC-21).
-local CLASSES = { false, true, "officer", "sec" }
+-- "app" (the officers' copies of the guild applications of M22, per group name, in `ap` of OHELLO, SPEC-25 §15.6).
+local CLASSES = { false, true, "officer", "sec", "app" }
+local OWN_CLASS = { sc = "sec", ap = "app" }   -- an officer tool's summary kind -> its class (and the OHELLO field)
 
 -- The class of a record and the key of its group in that class.
 local function classOf(set, rec)
@@ -360,7 +365,7 @@ local function classOf(set, rec)
 	if S.IsOfficerTool(set) then
 		local def = S.SETS[set]
 		local ok, name = pcall(def.group or function() return set end, rec)
-		return def.summary == "sc" and "sec" or "officer", ok and name or set
+		return OWN_CLASS[def.summary] or "officer", ok and name or set
 	end
 	return S.IsRestricted(set, rec), rec.author
 end
@@ -396,7 +401,7 @@ end
 -- Every group again from the whole store: at the first use, before every HELLO sent, after a change of many records.
 local function rebuildGroups()
 	local S = store()
-	local groups = { [false] = {}, [true] = {}, officer = {}, sec = {} }
+	local groups = { [false] = {}, [true] = {}, officer = {}, sec = {}, app = {} }
 	state.owner = {}
 	for _, set in ipairs(S.SET_ORDER) do
 		for id, rec in pairs(S:Records(set)) do place(groups, set, id, rec) end
@@ -410,7 +415,7 @@ end
 
 -- Only the groups of the records that changed (their old author and their new one) are computed again.
 local function updateGroups()
-	local groups, touched = state.groups, { [false] = {}, [true] = {}, officer = {}, sec = {} }
+	local groups, touched = state.groups, { [false] = {}, [true] = {}, officer = {}, sec = {}, app = {} }
 	local S = store()
 	for k, e in pairs(state.pending) do
 		local was = state.owner[k]
@@ -448,6 +453,7 @@ function Sync:Groups(class)
 	elseif state.pendingCount > 0 then updateGroups() end
 	if class == "officer" then return state.groups.officer end
 	if class == "sec" then return state.groups.sec end
+	if class == "app" then return state.groups.app end
 	return state.groups[class == true]
 end
 
@@ -842,7 +848,8 @@ function Sync:SendHello()
 	-- the guild security's records (M21) have a summary of their own, `sc`, only while this client has the sets switched on
 	if iAmOfficer() then
 		send("OFFICER", { t = "OHELLO", s = self:EncodeSummary(self:Groups(true)), m = self:EncodeSummary(self:Groups("officer")),
-			sc = speaks("sc") and self:EncodeSummary(self:Groups("sec")) or nil }, { key = "OHELLO" })
+			sc = speaks("sc") and self:EncodeSummary(self:Groups("sec")) or nil,
+			ap = speaks("ap") and self:EncodeSummary(self:Groups("app")) or nil }, { key = "OHELLO" })
 	end
 	return ok and true or false
 end
@@ -1368,11 +1375,22 @@ local function onOfficerHello(msg, sender)
 			end
 		end
 	end
-	if not next(pushAuthors) and not next(pushGroups) and not next(pushSec) then return end
+	-- the officers' copies of the applications (`ap`, SPEC-25 §15.6): the same again, by group
+	local pushApp = {}
+	local theirsAp = msg.ap ~= nil and speaks("ap") and Sync.DecodeSummary(msg.ap)
+	if theirsAp and proven() then
+		for name, g in pairs(Sync:Groups("app")) do
+			if ahead(g, theirsAp[g.key]) then
+				if isDesignated == nil then isDesignated = designated(target) end
+				if isDesignated then pushApp[name] = true end
+			end
+		end
+	end
+	if not next(pushAuthors) and not next(pushGroups) and not next(pushSec) and not next(pushApp) then return end
 	local key = "O|" .. sender
 	local entry = state.push[key]
 	if not entry then
-		entry = { authors = {}, groups = {}, sec = {} }
+		entry = { authors = {}, groups = {}, sec = {}, app = {} }
 		state.push[key] = entry
 		entry.timer = after(between(Sync.PUSH_DELAY), function()
 			state.push[key] = nil
@@ -1380,6 +1398,7 @@ local function onOfficerHello(msg, sender)
 			if proven() then
 				for _, e in ipairs(recordsOf(entry.groups, "officer")) do records[#records + 1] = e end
 				for _, e in ipairs(recordsOf(entry.sec, "sec")) do records[#records + 1] = e end
+				for _, e in ipairs(recordsOf(entry.app, "app")) do records[#records + 1] = e end
 			end
 			local n = sendRecords(records, "WHISPER", sender)
 			if n > 0 then state.stats.pushes = state.stats.pushes + 1 end
@@ -1388,6 +1407,7 @@ local function onOfficerHello(msg, sender)
 	for a in pairs(pushAuthors) do entry.authors[a] = true end
 	for name in pairs(pushGroups) do entry.groups[name] = true end
 	for name in pairs(pushSec) do entry.sec[name] = true end
+	for name in pairs(pushApp) do entry.app[name] = true end
 end
 
 -- true while `sender` has not used up its share of set requests (ASK_RATE).

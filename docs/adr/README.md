@@ -45,3 +45,4 @@ They record *why* the project is built a certain way. A decision that changes is
 | [0035](0035-public-guild-profile-only-on-request-only-by-whisper.md) | Public guild profile: only the public tabs leave the guild, only on request, only by whisper | accepted |
 | [0036](0036-personal-extra-blacklist-and-histories-stay-on-this-computer.md) | Personal extra: the blacklist and the personal histories stay on this computer; the blacklist observes and tells, never acts | accepted |
 | [0037](0037-guild-security-officers-observe-compact-aggregates-never-chat-text.md) | Guild security: only officers' clients observe members' behaviour, as compact aggregates, never the chat text, never acting; members are told | accepted |
+| [0038](0038-guild-applications-through-a-discovered-member-to-the-officers.md) | Guild applications: delivered through a discovered member to the officers, kept only by officers; only the applicant's own state leaves the guild | accepted |

@@ -105,6 +105,12 @@
 --          the alternation candidates, the minutes during a guild raid) and the steps that follow (the score, the
 --          officer-only sets, the Security page) and the notice to members (M21.6, row "What officers observe" of "What I share").
 --          It turns on no other switch. Off: the module does not start, nothing is observed, saved, shown or sent. On since M21.6.
+--   applications the M22 guild applications (docs/roadmap/M22-guild-applications.md, SPEC-25 §15, ADR 0038): the
+--          application and the applicant's copies (M22.1, Data/Applications.lua), the officers' copies and the blocked
+--          players (the sets `gapp` and `gblock` with their summary `ap`, Data/AppInbox.lua), the message GAPPLY and its
+--          delivery through a member to an online officer (Net/AppDelivery.lua), and the steps that follow (Apply and My
+--          applications, the officers' table). It needs `discovery` (Features.REQUIRES). Off: nothing of it is shown,
+--          written, accepted, sent, held or answered. Off until M22.4.
 --   memberRecipes  one member's own recipe list in the Professions view (SPEC-06 §2.1). Off since 2026-11-27 (owner): a
 --          click on a member's profession shows the guild's recipes of that profession instead, and a crafter's row
 --          opens nothing. The code and its tests stay (the tests switch it on).
@@ -113,7 +119,7 @@ local ipairs = ipairs
 ns = ns or {}
 local Features = { season = true, raid = true, actions = true, groups = true, census = true, recruit = true, econ = true,
 	bulletin = true, auctions = true, community = true, quests = true, professions = true,
-	groupfinder = true, buildkit = true, personal = true, discovery = true, security = true, memberRecipes = false }
+	groupfinder = true, buildkit = true, personal = true, discovery = true, security = true, applications = false, memberRecipes = false }
 ns.Features, ns.modules = Features, ns.modules or {}
 ns.modules.Features = Features
 
@@ -125,7 +131,7 @@ Features.IMPLIES = IMPLIES
 -- counts with the inventory, the prices and the shopping list of M13, the M18 finder is the M9 one made simple, the
 -- Builds destination holds the guild builds of M15.
 local REQUIRES = { auctions = { "econ" }, professions = { "econ" }, groupfinder = { "groups" },
-	buildkit = { "community" } }
+	buildkit = { "community" }, applications = { "discovery" } }
 Features.REQUIRES = REQUIRES
 
 -- True while the switch `name` is on (or a switch that implies it) and the switches it requires are; false for a name

@@ -101,6 +101,11 @@
 -- own (`summary = "sc"`, the field `sc` of OHELLO, never `m`: SEC-21). The weekly observations keep at most 3 observers per
 -- week (`admit`, SEC-24); the lifetime totals take `rev` = the last week folded (`revision`, SEC-20). Data/SecurityScore.lua.
 --
+-- The guild applications (`gapp`, `gblock`, SPEC-25 §15.4, ADR 0038): officer tools (OFF-01..OFF-09) with a summary of their
+-- own (`summary = "ap"`, the field `ap` of OHELLO): the officers' copies of the applications and the blocked players. A
+-- closed application never opens again (`transition` "locked"); a decline and an expiry stay for ever (APP-04).
+-- Data/AppInbox.lua.
+--
 -- Retention (SPEC-01 §4, SPEC-03): co-play 90 days, bank snapshots 90 days, bank logs 365 days, closed bank requests and deletions 60 days.
 -- The observed roster timeline has no age limit (SPEC-12 TL-07, the owner's answer to SPEC-10 Q14): only its size limits.
 -- A closed craft order and the crafter's part of it go 30 days after it closed (SPEC-17 §3.4).
@@ -702,6 +707,32 @@ Store.SETS = {
 		group = function(rec) return ns.SecurityScore.LabelGroup(rec) end,   -- "seclabel:<n>", n = Hash.Fast(GUID) % 8
 		expires = function(rec, t) return ns.SecurityScore ~= nil and ns.SecurityScore.LabelExpired(rec, t) end,
 	},
+	gapp = {       -- the officers' copies of the guild applications (Data/AppInbox.lua, M22.1, SPEC-25 §15.4): id = the
+	               -- application's id, { who, ac, c, lv, ro, il, lg, dy, t0, t1, m, at, st, su, y }
+		feature = "applications",                  -- Core/Features.lua: with the switch off, neither written, accepted nor sent
+		maxBytes = 1536,                           -- a message of 300 accented characters and every field (measured, §15.6)
+		officerTool = true,                        -- OFF-01..OFF-09: officers only, on OFFICER once the channel is proven
+		summary = "ap",                            -- the summary `ap` of OHELLO, never `m` nor `sc`
+		restricted = function() return true end,
+		authority = function() return true end,
+		authorAny = true,                          -- a decision stays valid after its officer was demoted
+		owner = function(rec) return ns.AppInbox ~= nil and ns.AppInbox.ValidRecord(rec) end,
+		group = function(rec) return ns.AppInbox.Group(rec) end,   -- "gapp:<n>", n = Hash.Fast(id) % 8
+		transition = function(held, rec) return ns.AppInbox.Transition(held, rec) end,   -- a closed one never opens: "locked"
+		expires = function(rec, t) return ns.AppInbox ~= nil and ns.AppInbox.Expired(rec, t) end,
+	},
+	gblock = {     -- the players the officers blocked (Data/AppInbox.lua, M22.1, SPEC-25 §15.4): id = "b:<form key>",
+	               -- { who, ac } or { del = true } after Unblock; no expiry until Unblock (owner's decision 10)
+		feature = "applications",
+		maxBytes = 256,
+		officerTool = true,
+		summary = "ap",
+		restricted = function() return true end,
+		authority = function() return true end,
+		authorAny = true,
+		owner = function(rec) return ns.AppInbox ~= nil and ns.AppInbox.ValidBlock(rec) end,
+		group = function() return "gblock" end,
+	},
 	ocfg = {       -- the officers' choices (Data/Inactivity.lua, M8.3): id = "tiers", { tiers = { n1, n2, n3, n4 } }
 		maxBytes = 256,
 		officerTool = true,
@@ -712,7 +743,7 @@ Store.SETS = {
 		group = function() return "ocfg" end,
 	},
 }
-Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "addonpins", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community", "legacy", "bingo", "quiz", "santa", "builds", "quests", "buildkit", "gprofile", "secwatch", "seclabel" }
+Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "addonpins", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community", "legacy", "bingo", "quiz", "santa", "builds", "quests", "buildkit", "gprofile", "secwatch", "seclabel", "gapp", "gblock" }
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Storage

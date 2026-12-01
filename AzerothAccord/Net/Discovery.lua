@@ -321,6 +321,22 @@ function D:Ask(spec, quiet)
 	return request
 end
 
+-- The names of the players asked in this session whose answer named guild `g` (data, same or none), newest first: the
+-- members an application to that guild goes to (M22.1, Q228). In memory only, like the requests.
+function D:AskedFor(g)
+	local out = {}
+	if type(g) ~= "string" then return out end
+	local list = {}
+	for _, r in pairs(state.requests) do
+		if r.guildName and lower(r.guildName) == lower(g) and (r.status == "data" or r.status == "none") then
+			list[#list + 1] = r
+		end
+	end
+	table.sort(list, function(a, b) return a.at > b.at end)
+	for _, r in ipairs(list) do out[#out + 1] = r.name end
+	return out
+end
+
 -- The latest request (for the Discover panel of M20.5), or nil.
 function D:Current() return state.current end
 function D:Request(name) return state.requests[formKey(name)] end

@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (M22.1: guild applications, data and delivery)
+
+- **M22.1: the data and the delivery of guild applications** ([SPEC-25 §15](docs/specs/SPEC-25-guild-discovery.md#15-le-candidature-m22), [ADR 0038](docs/adr/0038-guild-applications-through-a-discovered-member-to-the-officers.md)), behind the new switch `applications` (it needs `discovery`), **off** until M22.4: nothing of it shows or runs in the game yet. The views come with M22.2 (Apply, My applications) and M22.3 (the officers' table).
+  - **The application**: class, level, roles and a required message (at most 300 characters), optionally the item level, a language and the play times. A player without a guild applies once per guild; the account is checked too (by a token per guild that two guilds cannot match). After a withdrawal the same guild can be applied to again only 7 days later; after a decline or an expiry (30 days) never again. At most 5 open applications at once.
+  - **Delivery**: the application goes by whisper to the member the player discovered; that member's client passes it to an online officer, or keeps it and passes it to the first officer who logs in. The officer answers the applicant directly; a silent target is tried again up to two hours later.
+  - **The officers' copies** (`gapp`) and the **blocked players** (`gblock`) are kept only by the GM and the officers and stay in step over officer chat with a summary of their own (`ap`). A blocked player's application never reaches the table: the player is told only that they were not accepted, still gets the public profile, and can apply again after Unblock.
+  - **Closing cases**: joining the guild accepts the open application; switching the public profile off declines the open ones without barring the players.
+  - New `Tests/test_applications.lua` (17 tests). New open questions [SPEC-10](docs/specs/SPEC-10-risks-open-questions.md) Q224–Q229 and risk R56, applied as proposed. **Not checked in the real game.**
+
 ## [0.21.0] - 2026-12-01
 
 ### Changed (M21.6: guild security switched on, transparency, release prep)

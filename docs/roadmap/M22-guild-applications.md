@@ -50,9 +50,10 @@ All of it is restyled in Accord's look ([ui-style §9](../specs/ui-style.md#9-le
   - **Closing cases.** The applicant joins → accepted. The profile is switched off → pending applications are declined.
   - New SPEC-10 questions with proposed answers.
 - Done when:
-  - [ ] A second application of the same player to the same guild is refused; an application sent while no officer is online reaches the first one who logs in.
-  - [ ] After a withdrawal a new application to that guild is refused for 7 days; after a decline or an expiry it is always refused.
-  - [ ] An application from a blocked player never reaches the table, and the player gets a *not accepted* notice; after Unblock they can apply again; a blocked player still gets the public profile.
+  - [x] A second application of the same player to the same guild is refused; an application sent while no officer is online reaches the first one who logs in.
+  - [x] After a withdrawal a new application to that guild is refused for 7 days; after a decline or an expiry it is always refused.
+  - [x] An application from a blocked player never reaches the table, and the player gets a *not accepted* notice; after Unblock they can apply again; a blocked player still gets the public profile.
+- Done: SPEC-25 §15 and [ADR 0038](../adr/0038-guild-applications-through-a-discovered-member-to-the-officers.md); `Data/Applications.lua`, `Data/AppInbox.lua` (the officer sets `gapp` and `gblock`, summary `ap`), `Net/AppDelivery.lua` (the message `GAPPLY`: through the discovered member to an online officer, or held for the first officer who logs in); `Tests/test_applications.lua`. Open questions SPEC-10 Q224–Q229 and risk R56, applied as proposed. Switch `applications` off.
 
 ## M22.2 — Apply: the player's side
 - Branch: `step/m22-2-apply`

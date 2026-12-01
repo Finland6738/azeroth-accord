@@ -3,7 +3,7 @@
 --
 --   AzerothAccordDB      (account)   = { schemaVersion, token, chars[realm][guid], mains[realm], guilds[guildKey], settings }
 --   AzerothAccordCharDB  (character) = { schemaVersion, ui, outbox, groups }
---   AzerothAccordPersonalDB (account, M19.1) = { schemaVersion, chars[guid], hidden, seeded, inventory, discovered }: the Personal section's own
+--   AzerothAccordPersonalDB (account, M19.1) = { schemaVersion, chars[guid], hidden, seeded, inventory, discovered, applications }: the Personal section's own
 --                        file (SPEC-23 §3), kept apart from the guild data, never sent, never in the backup (Data/Characters.lua)
 --
 -- Load() runs on ADDON_LOADED (from Init's OnInitialize): defaults are merged without overwriting anything, old data
@@ -176,6 +176,7 @@ Config.rules = {
 	["personal.seeded"] = { type = "boolean", optional = true },
 	["personal.inventory"] = { type = "table", optional = true },   -- moved from account.inventory in M19.3 (Data/Inventory.lua, Q107)
 	["personal.discovered"] = { type = "table", optional = true },  -- the guilds discovered without a guild (M20.5, Data/Discovered.lua, Q147)
+	["personal.applications"] = { type = "table", optional = true },  -- the account's guild applications (M22.1, Data/Applications.lua)
 	["personal.gold"] = { type = "table", optional = true },        -- the daily gold per character (M19.11, Data/GoldHistory.lua)
 	["personal.played"] = { type = "table", optional = true },      -- the time played per character (M19.12, Data/Played.lua)
 	["personal.todo"] = { type = "table", optional = true },        -- the to-do list and what the reminders said (M19.14)

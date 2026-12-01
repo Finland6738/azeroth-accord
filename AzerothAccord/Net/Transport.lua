@@ -845,8 +845,9 @@ function Transport:SaveQueue()
 		local ttlLeft = item.ttl and (item.ttl - (t - item.bornAt)) or nil
 		-- the officer tools' messages are never kept in the saved variables: the next session's sync repairs (OFF-05); nor
 		-- a note of a kudos (SPEC-18 BUL-03: only its target keeps it; the sender's queue tries again) or a rare sighting
-		-- (SPEC-19 §3.4: never saved), nor a GPROF request or answer (SPEC-25 §6.5: forgotten after its wait)
-		if not item.officerOnly and item.t ~= "KUDOS" and item.t ~= "RARE" and item.t ~= "GPROF"
+		-- (SPEC-19 §3.4: never saved), nor a GPROF request or answer (SPEC-25 §6.5: forgotten after its wait), nor a
+		-- GAPPLY message (SPEC-25 §15.3: the applications and the members holding them send again from their own data)
+		if not item.officerOnly and item.t ~= "KUDOS" and item.t ~= "RARE" and item.t ~= "GPROF" and item.t ~= "GAPPLY"
 			and (ttlLeft == nil or ttlLeft > 0) then
 			box[#box + 1] = { dist = item.dist, target = item.target, t = item.t, payload = item.payload, prio = item.prio,
 				key = item.key, guild = item.guild, saved = server, born = item.bornServer, ttl = ttlLeft and math.floor(ttlLeft) or nil }

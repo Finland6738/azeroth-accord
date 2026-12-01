@@ -4945,3 +4945,12 @@ L["SHARE_SECURITY"] = "Guild security"
 L["SHARE_SECURITY_TEXT"] = "What this officer's addon notes of the characters (by week, never a chat text) and the labels written here. Scores and facts stay with the officers."
 L["SHARE_SECURITY_LABELS"] = "Labels written by this character: %d"
 L["SHARE_WHEN_SECURITY"] = "sent when an officer sets a label or the week changes"
+
+-- Guild applications (M22.1, SPEC-25 §15)
+L["APP_RECEIVED"] = "Your application to %s reached its officers."
+L["APP_DECLINED"] = "Your application to %s was declined."
+L["APP_NOT_ACCEPTED"] = "Your application to %s was not accepted."
+L["APP_REFUSED_DUP"] = "You already have an application to %s."
+L["APP_REFUSED_WAIT"] = "You withdrew an application to %s: you can apply again from %s."
+L["APP_REFUSED_NEVER"] = "You cannot apply to %s again."
+L["APP_REFUSED_CLOSED"] = "%s does not take applications now."
