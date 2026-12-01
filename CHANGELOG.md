@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (UI: Personal > Progress side menu)
+
+- **Personal > Progress**: *Reputations*, *Currencies* and *Quests* are now a side menu with icons, like the Bank, and the open one sits in a card beside it. In the guild window and a narrow page the menu shows the icons only.
+
 ### Changed (UI: order of the side bar)
 
 - **The rail** now lists Home, Personal, Guild, Groups, Professions, Economy, Builds, Raid, Community and Officers, with Settings at the bottom (the owner's order).

@@ -2,7 +2,7 @@
 
 > **New in `v0.19.0`**. Nothing on it has been checked in the real game.
 
-**Personal** shows all the characters of your WoW account in one place: on every realm, Alliance and Horde, in the guild or not. It tells you what each one owns, knows and still has to do, without logging in on each of them again. Open it with the **Personal** icon of the rail (a person, after Builds). It has four pages: **My characters**, **Search**, **Timers** and **Progress**.
+**Personal** shows all the characters of your WoW account in one place: on every realm, Alliance and Horde, in the guild or not. It tells you what each one owns, knows and still has to do, without logging in on each of them again. Open it with the **Personal** icon of the rail (a person, under Home). It has four pages: **My characters**, **Search**, **Timers** and **Progress**.
 
 Everything on these pages **stays on your computer** and is never sent, with one exception: your **average item level** (see [below](#item-level-and-equipment)).
 
@@ -53,7 +53,7 @@ When a cooldown is ready you get **one notice** (module **Personal** in *Setting
 
 ## Progress
 
-Three modes, your characters side by side (up to 10 columns, the one you play first):
+Three modes in the menu at the left, your characters side by side (up to 10 columns, the one you play first):
 
 - **Reputations**: one row per faction, each character's standing in a colour; the tooltip gives the reputation within the standing and the age.
 - **Currencies**: one row per currency, each character's quantity and the total (a currency shared by the whole account is counted once).

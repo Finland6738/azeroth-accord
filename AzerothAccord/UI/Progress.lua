@@ -21,10 +21,13 @@ local L, Widgets, Theme = ns.L, ns.Widgets, ns.Theme
 local type, ipairs, tostring, floor, max, lower = type, ipairs, tostring, math.floor, math.max, string.lower
 
 View.ROW_HEIGHT = 32
-View.TOOLBAR_HEIGHT = 48
 View.FOOT_HEIGHT = 24
 View.MODES = { "reps", "currencies", "quests" }
 View.MODE_LABEL = { reps = "PRG_MODE_REPS", currencies = "PRG_MODE_CURR", quests = "PRG_MODE_QUESTS" }
+View.MODE_ICON = { reps = "military_tech", currencies = "paid", quests = "assignment" }
+View.MENU_GAP = 12             -- between the side menu and the card (as the Bank)
+View.CARD_PAD = 14
+View.NARROW_WIDTH = 700        -- a narrower page shows the menu as icons only
 View.EMPTY = { reps = "PRG_EMPTY_REPS", currencies = "PRG_EMPTY_CURR", quests = "PRG_EMPTY_QUESTS" }
 View.NONE = "-"
 
@@ -276,35 +279,53 @@ local function setupRow(row)
 	row:HookScript("OnLeave", function() Widgets.Tooltip.Hide() end)
 end
 
+-- The modes in a side menu with their icons, the open one in a card beside it, as the Bank (owner, 2026-12-01).
 function View.build(f)
 	View.frame = f
-	local items = {}
-	for _, id in ipairs(View.MODES) do items[#items + 1] = { id = id, text = L[View.MODE_LABEL[id]] } end
-	f.modes = Widgets.Segmented(f, items, function(id) View:SetMode(id) end)
-	f.modes:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -8)
-	f.modes:Select(View.mode)
-	f.table = Widgets.DataTable(f, gridColumns("reps", {}), { rowHeight = View.ROW_HEIGHT, pool = 10, maxPool = 40,
+	f.modes = Widgets.SideMenu(f, function(id) View:SetMode(id) end)
+	f.modes:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
+	f.modes:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, 0)
+	f.card = CreateFrame("Frame", nil, f)
+	f.card:SetPoint("TOPLEFT", f.modes, "TOPRIGHT", View.MENU_GAP, 0)
+	f.card:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
+	f.card.parts = Theme.Panel(f.card, { radius = "medium", fill = "surface-1", border = false })
+	local body = CreateFrame("Frame", nil, f.card)
+	body:SetPoint("TOPLEFT", f.card, "TOPLEFT", View.CARD_PAD, -View.CARD_PAD)
+	body:SetPoint("BOTTOMRIGHT", f.card, "BOTTOMRIGHT", -View.CARD_PAD, View.CARD_PAD)
+	f.body = body
+	f.table = Widgets.DataTable(body, gridColumns("reps", {}), { rowHeight = View.ROW_HEIGHT, pool = 10, maxPool = 40,
 		rowSetup = setupRow })
-	f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -View.TOOLBAR_HEIGHT)
-	f.table:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, View.FOOT_HEIGHT)
-	f.foot = Widgets.Text(f, "Body", "text-3", "LEFT")
-	f.foot:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 4, 4)
-	f.foot:SetPoint("RIGHT", f, "RIGHT", -4, 0)
-	f.emptyIcon = f:CreateTexture(nil, "ARTWORK")
+	f.table:SetPoint("TOPLEFT", body, "TOPLEFT", 0, 0)
+	f.table:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", 0, View.FOOT_HEIGHT)
+	f.foot = Widgets.Text(body, "Body", "text-3", "LEFT")
+	f.foot:SetPoint("BOTTOMLEFT", body, "BOTTOMLEFT", 4, 4)
+	f.foot:SetPoint("RIGHT", body, "RIGHT", -4, 0)
+	f.emptyIcon = body:CreateTexture(nil, "ARTWORK")
 	f.emptyIcon:SetSize(32, 32)
 	f.emptyIcon:SetTexture(ns.Assets.textures.icons.path)
 	f.emptyIcon:SetTexCoord(ns.Assets.IconCoords("trending_up"))
-	f.emptyIcon:SetPoint("TOP", f, "TOP", 0, -View.TOOLBAR_HEIGHT - 48)
+	f.emptyIcon:SetPoint("TOP", body, "TOP", 0, -48)
 	Theme.Tint(f.emptyIcon, "text-3")
-	f.empty = Widgets.Text(f, "Body", "text-2", "CENTER")
+	f.empty = Widgets.Text(body, "Body", "text-2", "CENTER")
 	f.empty:SetPoint("TOP", f.emptyIcon, "BOTTOM", 0, -12)
-	f.empty:SetPoint("LEFT", f, "LEFT", 24, 0)
-	f.empty:SetPoint("RIGHT", f, "RIGHT", -24, 0)
+	f.empty:SetPoint("LEFT", body, "LEFT", 24, 0)
+	f.empty:SetPoint("RIGHT", body, "RIGHT", -24, 0)
+	f:HookScript("OnSizeChanged", function() View.Layout(f) end)
+end
+
+-- Icons only in the panel inside the guild window and in a narrow page.
+function View.Layout(f)
+	local width = f:GetWidth() or 0
+	local content = ns.Shell and ns.Shell.content
+	f.modes:SetNarrow((content and content.mode == "tab") or (width > 0 and width < View.NARROW_WIDTH))
 end
 
 function View.refresh(f)
 	local mode, list, more = View.mode, nil, 0
-	if f.modes:Active() ~= mode then f.modes:Select(mode) end
+	local items = {}
+	for i, id in ipairs(View.MODES) do items[i] = { id = id, text = L[View.MODE_LABEL[id]], icon = View.MODE_ICON[id] } end
+	f.modes:SetItems(items, mode)
+	View.Layout(f)
 	if mode == "quests" then
 		list = View:QuestRows()
 		View.grid = nil
