@@ -98,7 +98,7 @@ Accord somma i materiali che il gioco dà per quelle ricette, una riga per mater
 - **Solo i mancanti**, **Conta gli alt** e **Conta la posta** cambiano ciò che si vede e si conta. La posta si legge quando apri la cassetta; il contrassegno non conta, e gli oggetti spediti a un alt contano quando quell'alt apre la cassetta.
 - La lista **si aggiorna mentre raccogli e compri**.
 - **Chiedi alla gilda** mette i materiali mancanti nella tua [lista dei desideri](#la-lista-dei-desideri), dopo una finestra che mostra esattamente che cosa vedrà la gilda.
-- **Chiedi alla banca** elenca i materiali mancanti che la banca di gilda mostra; **Richiedi** apre il modulo delle richieste della banca già compilato con l'oggetto, la quantità che ti manca (non oltre quanto mostra la banca) e il motivo "Lista della spesa: ...". Lo controlli e premi *Invia richiesta*, una richiesta per volta.
+- **Chiedi alla banca** elenca i materiali mancanti che la banca di gilda mostra; **Richiedi** apre il pannello delle richieste della banca già compilato con l'oggetto, la quantità che ti manca (non oltre quanto mostra la banca) e il motivo "Lista della spesa: ...". Lo controlli e premi *Invia richiesta*, una richiesta per volta.
 
 I **prezzi d'asta** sono di Accord, senza nessun altro addon:
 

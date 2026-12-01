@@ -197,7 +197,7 @@ end
 -- button, by the locale key of its label. A button of a narrow list row keeps its text only. Cancel, Close, Next and
 -- Confirm have none.
 Assets.ACTIONS = {
-	{ "plus", "NEWS_NEW BRD_NEW BINGO_NEW GOAL_NEW POLL_NEW POLL_ADD_OPTION LEGACY_NEW SANTA_NEW HANDBOOK_NEW TRI_START WISH_ADD" },
+	{ "plus", "BANKREQ_NEW NEWS_NEW BRD_NEW BINGO_NEW GOAL_NEW POLL_NEW POLL_ADD_OPTION LEGACY_NEW SANTA_NEW HANDBOOK_NEW TRI_START WISH_ADD" },
 	{ "calendar_add_on", "EVENTS_CREATE" },
 	{ "edit", "NEWS_EDIT GOAL_EDIT BUILDS_EDIT LEGACY_EDIT SANTA_EDIT HANDBOOK_EDIT MEN_EDIT TRI_NOTE_WRITE RALLY_CHANGE LOOT_CHANGE" },
 	{ "trash", "NEWS_REMOVE BUILDS_REMOVE KUDOS_DELETE KUDOS_DELETE_ALL QUIZ_DELETE HANDBOOK_DELETE ONT_DELETE SET_CLEAR" },
@@ -217,6 +217,8 @@ Assets.ACTIONS = {
 	{ "check", "OPS_MARK_DONE SANTA_MARK TRI_PASSED SEASON_SAVE BANKREQ_APPROVE" },
 	-- the buttons of a bank request's row (owner, 2026-11-30)
 	{ "cancel", "BANKREQ_CANCEL" },
+	{ "assignment", "BANKREQ_ASK" },
+	{ "inbox", "BANKREQ_GO_INBOX" },
 	{ "done_all", "NOTICE_MARK_ALL NEWS_MARK_ALL HANDBOOK_MARK_ALL BANKREQ_FULFILL" },
 	{ "delete_sweep", "NOTICE_CLEAR" },
 	-- the shopping list: add to it, take out of it, empty it (owner, 2026-11-30)

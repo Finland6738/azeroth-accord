@@ -98,7 +98,7 @@ Accord adds up the materials the game gives for those recipes, one row per mater
 - **Missing only**, **Count alts** and **Count mail** change what is shown and counted. Mail is read when you open the mailbox; cash on delivery does not count, and items you mail to an alt count once that alt opens its mailbox.
 - The list **updates while you loot and buy**.
 - **Ask the guild** puts the missing materials in your [wishlist](#wishlist), after a window that shows exactly what the guild will see.
-- **Ask the bank** lists the missing materials the guild bank shows; **Request** opens the bank's request form already filled in with the item, the amount you miss (no more than the bank shows) and the reason "Shopping list: ...". You check it and press *Send request*, one request at a time.
+- **Ask the bank** lists the missing materials the guild bank shows; **Request** opens the bank's request panel already filled in with the item, the amount you miss (no more than the bank shows) and the reason "Shopping list: ...". You check it and press *Send request*, one request at a time.
 
 **Auction prices** are Accord's own, with no other addon:
 

@@ -181,10 +181,10 @@ describe("the view", function()
 		GameTooltip.SetHyperlink = nil
 	end)
 
-	it("the Items mode lists the items and the search box filters them", function()
+	it("the Requests page lists the items and the search box filters them", function()
 		open()
-		V():SetMode("items")
-		local f = V().modes.items.frame
+		V():SetMode("requests")
+		local f = V().modes.requests.frame
 		local rows = shown(f.table.rows)
 		eq(#rows, 3)
 		eq(rows[1].cells.item:GetText(), "Linen Cloth"); eq(rows[1].cells.total:GetText(), "60")
@@ -196,10 +196,10 @@ describe("the view", function()
 		truthy(f.table.empty:IsShown()); contains(f.table.empty:GetText(), "No item or tab matches")
 	end)
 
-	it("the Items headers sort both ways and the order is remembered for the character (ui-style 9.9)", function()
+	it("the headers of the items sort both ways and the order is remembered for the character (ui-style 9.9)", function()
 		open()
-		V():SetMode("items")
-		local t = V().modes.items.frame.table
+		V():SetMode("requests")
+		local t = V().modes.requests.frame.table
 		local function names()
 			local out = {}
 			for _, r in ipairs(shown(t.rows)) do out[#out + 1] = r.cells.item:GetText() end
@@ -216,15 +216,24 @@ describe("the view", function()
 	it("a search typed in the Tabs mode moves to the list", function()
 		open()
 		AzerothAccord.Shell:OnSearch("potion")
-		eq(V().mode, "items")
+		eq(V().mode, "requests")
+	end)
+
+	it("the old Items mode opens the Requests page", function()
+		open()
+		truthy(V():SetMode("items"))
+		eq(V().mode, "requests")
+		V().mode = "items"
+		V():Redraw()
+		eq(V().mode, "requests"); eq(V().frame.menu.active, "requests")
 	end)
 
 	it("an item name that arrives later fills its row in", function()
 		world()
 		Mock.items.cached[POTION] = nil
 		Mock.Slash("/accord bank")
-		V():SetMode("items")
-		local f = V().modes.items.frame
+		V():SetMode("requests")
+		local f = V().modes.requests.frame
 		local names = {}
 		for _, r in ipairs(shown(f.table.rows)) do names[#names + 1] = r.cells.item:GetText() end
 		contains(table.concat(names, "|"), "loading")
@@ -247,13 +256,13 @@ describe("the view", function()
 	it("has its modes in a menu at the left, each with its icon, and the card beside it", function()
 		open()
 		local f = V().frame
-		deepEq(f.menu.ids, { "tabs", "items", "requests", "log", "donations", "money" })
+		deepEq(f.menu.ids, { "tabs", "requests", "inbox", "log", "donations", "money" })
 		local icons = {}
 		for i = 1, f.menu.count do icons[i] = f.menu.buttons[i].iconName end
-		deepEq(icons, { "grid_view", "inventory_2", "assignment", "receipt_long", "volunteer_activism", "paid" })
+		deepEq(icons, { "grid_view", "assignment", "inbox", "receipt_long", "volunteer_activism", "paid" })
 		eq(f.menu.active, "tabs"); eq(f.menu:GetWidth(), 188)
 		f.menu.buttons[2]:Click()
-		eq(V().mode, "items"); eq(f.menu.active, "items")
+		eq(V().mode, "requests"); eq(f.menu.active, "requests")
 		V():SetMode("log")
 		eq(f.menu.active, "log")
 		local _, rel, at = f.card:GetPoint(1)

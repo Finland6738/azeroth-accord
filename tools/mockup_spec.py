@@ -64,7 +64,8 @@ def pages():
     out["02-member-card"] = _page(s1.s_member_card() + "".join([callout(1, 764, 148), callout(2, 764, 238), callout(3, 764, 366), callout(4, 764, 474), callout(5, 764, 582), callout(6, 764, 650)]) +
                                   legend(["The member: class square, name, level, class and badges (online, main, addon)", "Details", "Professions and the source of each (the game or the member's addon)",
                                           "Every character of the same account", "Contacts: a click copies; Add BattleTag friend", "A long card scrolls with the mouse wheel: likes (one per player, irreversible) and the social index come after"], left=True))
-    out["03-bank-requests"] = _page(s2.s_bank_requests() + "".join([callout(1, 262, 150), callout(2, 1136, 150), callout(3, 625, 322), callout(4, 760, 437), callout(5, 960, 437), callout(6, 84, 362)]) +
-                                    legend(["The menu of the Bank's modes: Tabs, Items, Inbox (officers, with the waiting count), Requests, Log, Donations, Money", "The form in a card: kind, item from the bank, how many, tip, reason, Send", "Filters: only mine, closed ones too",
-                                            "Every request of the guild, newest first", "Status: Open, Approved, Rejected, Fulfilled, Cancelled", "The count of requests waiting, on the Economy icon of the rail"]))
+    out["03-bank-requests"] = _page(s2.s_bank_requests() + "".join([callout(1, 262, 150), callout(2, 800, 138), callout(3, 800, 440), callout(4, 1150, 190), callout(5, 1150, 620), callout(6, 84, 362)]) +
+                                    legend(["The menu of the Bank's modes: Tabs, Requests, Inbox (with the officers' waiting count), Log, Donations, Money", "New request: the panel empty, for gold or an item the bank does not hold",
+                                            "Each item's row has its Request button (icon only while the panel is open here)", "The side panel: kind, the item of the row (it can be changed), how many, tip, reason",
+                                            "Send request; the request then appears in the Inbox", "The count of requests waiting, on the Economy icon of the rail"], left=True))
     return out

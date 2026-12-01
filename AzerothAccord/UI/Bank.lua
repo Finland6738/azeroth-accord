@@ -9,9 +9,11 @@
 -- Tabs    a chip per tab (only the tabs this rank may see), the guild money, how old the tab is and who read it ("seen
 --         2 h ago by Bob"), and the tab as the game draws it: 14 columns of 7 slots, an icon and a count, the item tooltip
 --         on hover.
--- Items   one row per item over every visible tab: its total, and the tabs and counts it is in; the panel's search box
---         filters by item name, item id or tab name. The name of an item the client has not loaded yet is asked for and
---         the row is filled in when it arrives (GET_ITEM_INFO_RECEIVED).
+-- Requests one row per item over every visible tab: its total, the tabs and counts it is in and a [Request] button that
+--         opens the side panel with that item (UI/BankRequestForm.lua); [New request] opens it empty (gold, or an item the
+--         bank does not hold). The panel's search box filters by item name, item id or tab name. The name of an item the
+--         client has not loaded yet is asked for and the row is filled in when it arrives (GET_ITEM_INFO_RECEIVED). The
+--         list of the requests is the Inbox mode (UI/BankRequests.lua).
 -- Every list of the modes is a Widgets.DataTable in the mode frame's `table` (docs/specs/ui-style.md §9.9, M13.8).
 --
 -- View.ItemRows, View.SlotGrid and the text helpers are plain functions (tested offline); the frames only draw them.
@@ -38,6 +40,9 @@ View.mode = "tabs"
 View.tab = nil                 -- the tab shown in the Tabs mode
 View.search = ""
 View.ICON = 20
+View.ASK_WIDTH = 128           -- the column of the [Request] button of an item's row
+View.REQUESTS_TOP = 48         -- the explanation and [New request] above the items
+View.ALIASES = { items = "requests" }   -- the Items mode became the Requests page (owner, 2026-12-01)
 
 local function lower(s) return type(s) == "string" and s:lower() or "" end
 local function now() return ns.Compat and ns.Compat.ServerTime() or 0 end
@@ -155,7 +160,7 @@ function View.ItemRows(opts)
 	return out
 end
 
--- "Tab 1 x20, Tab 2 x3" for the Items rows.
+-- "Tab 1 x20, Tab 2 x3" for the items' rows.
 function View.TabsText(row)
 	local parts = {}
 	for _, t in ipairs(row.tabs) do parts[#parts + 1] = L["BANK_TAB_COUNT"]:format(t.name or L["BANK_TAB_N"]:format(t.tab), t.count) end
@@ -197,6 +202,7 @@ function View:Table()
 end
 
 function View:SetMode(id)
+	id = self.ALIASES[id] or id
 	local m = self.modes[id]
 	if not m or (m.available and not m.available()) then return false end
 	self.mode = id
@@ -311,9 +317,11 @@ end
 View.AddMode("tabs", { label = L["BANK_MODE_TABS"], icon = "grid_view", order = 10, build = tabs.build, refresh = tabs.refresh })
 
 ---------------------------------------------------------------------------------------------------------------------
--- Items mode
+-- Requests mode: the items of the bank, each with its [Request] button
 ---------------------------------------------------------------------------------------------------------------------
-local items = {}
+local requests = {}
+
+local function form() return ns.BankRequestForm end
 
 local function itemColumns(f)
 	return {
@@ -328,21 +336,41 @@ local function itemColumns(f)
 					cell:SetPoint("LEFT", row, "LEFT", pos.x + View.ICON + 8, 0)
 				end
 			end },
-		{ id = "total", title = L["BANK_COL_TOTAL"], width = 80, align = "RIGHT", mono = true,
+		{ id = "total", title = L["BANK_COL_TOTAL"], width = 64, align = "RIGHT", mono = true,
 			value = function(d) return d.total end, text = function(d) return tostring(d.total) end,
 			token = function() return "accent-text" end },
 		{ id = "where", title = L["BANK_COL_WHERE"], flex = 3, text = View.TabsText, token = function() return "text-3" end },
+		{ id = "ask", title = "", width = View.ASK_WIDTH, sortable = false, text = function() return "" end },
 	}
 end
 
-function items.build(f)
+-- The button at the end of an item's row: its icon and its label, the icon alone when the column is too narrow.
+local function addAsk(row)
+	row.ask = Widgets.Button(row, { text = L["BANKREQ_ASK"], icon = ns.Assets.ActionIcon("BANKREQ_ASK"), style = "tonal",
+		compact = true, height = Widgets.HEIGHT.small, onClick = function(self)
+			local d = self:GetParent().data
+			if d and form() then form():Open({ item = d.itemID, name = d.name }) end
+		end })
+	row.ask:SetFrameLevel((row:GetFrameLevel() or 1) + 2)
+	Widgets.Tooltip.Attach(row.ask, function(self)
+		local d = self:GetParent().data
+		return d and L["BANKREQ_ASK_TIP"]:format(d.name or L["BANK_ITEM_LOADING"]:format(d.itemID)) or nil
+	end, "TOP")
+end
+
+function requests.build(f)
+	f.new = Widgets.Button(f, { text = L["BANKREQ_NEW"], icon = "plus", style = "tonal", dense = true,
+		onClick = function() if form() then form():Open() end end })
+	f.new:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
 	f.explain = Widgets.Text(f, "Small", "text-3", "LEFT")
 	f.explain:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -2)
-	f.explain:SetPoint("RIGHT", f, "RIGHT", -4, 0)
+	f.explain:SetPoint("RIGHT", f.new, "LEFT", -12, 0)
 	f.explain:SetText(L["BANK_ITEMS_EXPLAIN"])
 	f.table = Widgets.DataTable(f, itemColumns(f), { rowHeight = View.ROW_HEIGHT, pool = 14, maxPool = 60,
 		memory = "bank.items", sort = { id = "item" },
+		isSelected = function(d) return form() ~= nil and form():SelectedItem() == d.itemID end,
 		rowSetup = function(row)
+			addAsk(row)
 			row.icon = row:CreateTexture(nil, "ARTWORK")
 			row.icon:SetSize(View.ICON, View.ICON)
 			row:HookScript("OnEnter", function(self)
@@ -359,12 +387,17 @@ function items.build(f)
 			row.icon:ClearAllPoints()
 			row.icon:SetPoint("LEFT", row, "LEFT", pos and pos.x or 8, 0)
 			if d.icon then row.icon:SetTexture(d.icon) row.icon:Show() else row.icon:Hide() end
+			local at = f.table.pos and f.table.pos[4]
+			local room = at and at.w > 0 and at.w or View.ASK_WIDTH
+			row.ask:SetIconOnly(row.ask:LabelledWidth() + 4 > room)
+			row.ask:ClearAllPoints()
+			row.ask:SetPoint("RIGHT", row, "RIGHT", -4, 0)
 		end })
-	f.table:SetPoint("TOPLEFT", f.explain, "BOTTOMLEFT", -4, -8)
+	f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -View.REQUESTS_TOP)
 	f.table:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
 end
 
-function items.refresh(f)
+function requests.refresh(f)
 	local rows = View.ItemRows({ search = View.search })
 	f.table:SetEmptyText(View.search ~= "" and L["BANK_NO_MATCH"] or L["BANK_EMPTY"])
 	f.table:SetData(rows, true)
@@ -372,7 +405,8 @@ function items.refresh(f)
 	return #rows
 end
 
-View.AddMode("items", { label = L["BANK_MODE_ITEMS"], icon = "inventory_2", order = 20, build = items.build, refresh = items.refresh, search = true })
+View.AddMode("requests", { label = L["BANK_MODE_REQUESTS"], icon = "assignment", order = 20, build = requests.build,
+	refresh = requests.refresh, search = true })
 
 ---------------------------------------------------------------------------------------------------------------------
 -- The view
@@ -393,23 +427,32 @@ function View:Build(f)
 	f.body:SetPoint("TOPLEFT", f.card, "TOPLEFT", View.CARD_PAD, -View.CARD_PAD)
 	f.body:SetPoint("BOTTOMRIGHT", f.card, "BOTTOMRIGHT", -View.CARD_PAD, View.CARD_PAD)
 	f:SetScript("OnShow", function() View:Redraw() end)
-	f:SetScript("OnSizeChanged", function() View:Layout() end)
+	f:SetScript("OnSizeChanged", function()
+		local panel = ns.BankRequestForm
+		if panel then panel:Place() end
+		View:Layout()
+		if panel then panel:Refresh() end
+	end)
 	self:Redraw()
 end
 
--- The menu shows icons only in the panel inside the guild window and in a narrow page.
+-- The menu shows icons only in the panel inside the guild window and in a narrow page; the card leaves room at its right
+-- for the request panel when that stands inside the page.
 function View:Layout()
 	local f = self.frame
 	if not f then return end
 	local width = f:GetWidth() or 0
 	local content = ns.Shell and ns.Shell.content
 	f.menu:SetNarrow((content and content.mode == "tab") or (width > 0 and width < View.NARROW_WIDTH))
+	local inset = ns.BankRequestForm and ns.BankRequestForm:Inset() or 0
+	f.card:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -inset, 0)
 end
 
 function View:Redraw()
 	local f = self.frame
 	if not f then return end
 	local list = self:ModeList()
+	self.mode = self.ALIASES[self.mode] or self.mode
 	local current = self.modes[self.mode]
 	if not current or (current.available and not current.available()) then
 		current = list[1]
@@ -417,6 +460,10 @@ function View:Redraw()
 	end
 	local items = {}
 	for i, m in ipairs(list) do items[i] = { id = m.id, text = m.label, icon = m.icon, badge = m.badge and m.badge() or nil } end
+	local panel = ns.BankRequestForm
+	if panel then
+		if self.mode ~= "requests" then panel:Hide() else panel:Place() end
+	end
 	self:Layout()
 	f.menu:SetItems(items, self.mode)
 	for id, m in pairs(self.modes) do
@@ -431,6 +478,7 @@ function View:Redraw()
 		current.frame:Show()
 		if current.refresh then current.refresh(current.frame) end
 	end
+	if panel then panel:Refresh() end
 	self.drawn = (self.drawn or 0) + 1
 end
 
@@ -447,7 +495,7 @@ function View:SetSearch(text)
 	if text == self.search then return end
 	self.search = text
 	self:ResetScroll()
-	if text ~= "" and self.mode == "tabs" and self.modes.items then self.mode = "items" end   -- a search looks at the list
+	if text ~= "" and self.mode == "tabs" and self.modes.requests then self.mode = "requests" end   -- a search looks at the list
 	self:Redraw()
 end
 

@@ -13,7 +13,7 @@ Non salva nulla di suo e non decide niente al posto tuo. Ogni riga viene letta d
 | Riga | Chi la vede | Il clic apre | Sparisce quando |
 |---|---|---|---|
 | *Richiesta in banca: …* e *Da consegnare: …* | ufficiali e Guild Master | la casella **In arrivo** della [[Banca di gilda|Guild-Bank-it]], su quella richiesta | la richiesta è decisa, consegnata, annullata o scade |
-| *In attesa di un ufficiale: …* e *Approvata: …* | tu, per le tue richieste | le tue richieste nella vista Banca | la richiesta è chiusa |
+| *In attesa di un ufficiale: …* e *Approvata: …* | tu, per le tue richieste | la casella **In arrivo** della Banca, sulle tue richieste | la richiesta è chiusa |
 | *Hai chiesto a … di creare …* (fino alla `v0.12.0`) | tu, dopo **Chiedi di crearlo** | l'elenco delle ricette di quel membro | premi **Fatto**, o dopo 7 giorni |
 | *… ha ordinato 2 × …* *(dalla `v0.13.0`)* | l'artigiano di un [[ordine di crafting|Professions-and-Recipes-it]] | l'ordine in **Ordini** | l'artigiano accetta o rifiuta, o l'ordine si chiude |
 | *… ha pronto il tuo ordine: …* e *Conferma la consegna di …* *(dalla `v0.13.0`)* | il compratore quando è pronto; chi deve ancora confermare | l'ordine in **Ordini** | la consegna è confermata o l'ordine si chiude |

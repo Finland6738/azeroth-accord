@@ -7,7 +7,7 @@
 - Il gioco mostra la banca solo alla cassaforte. Ogni volta che un compagno con l'addon la apre, l'addon salva cosa contiene ogni scheda e lo condivide, quindi la vista **Banca** funziona ovunque. Ogni scheda mostra quanto è vecchio il suo contenuto.
 - Le schede che il tuo grado non può vedere nel gioco restano nascoste anche nell'addon.
 - **Registri e donazioni**: depositi e prelievi si raccolgono nel tempo; l'elenco delle donazioni mostra chi ha aiutato la gilda negli ultimi 30 giorni, nell'ultimo anno e in totale.
-- **Richieste**: scegli un oggetto dal contenuto della banca e di' quanti, con una mancia facoltativa in oro, chiedi dell'oro (*Prelievo*), offri un oggetto (*Deposito*) o prometti una *Donazione*. Gli ufficiali approvano o rifiutano e la segnano come consegnata; la consegna avviene nel gioco (posta, scambio o cassaforte).
+- **Richieste**: premi *Richiedi* su un oggetto della banca, o *Nuova richiesta* per dell'oro o qualcosa che la banca non ha: chiedilo (*Prelievo*, con una mancia facoltativa in oro), offri un oggetto (*Deposito*) o prometti una *Donazione*. Gli ufficiali approvano o rifiutano e la segnano come consegnata in **In arrivo**; la consegna avviene nel gioco (posta, scambio o cassaforte).
 
 ## Chi vede cosa
 
@@ -18,12 +18,12 @@
 
 ![Banca, Schede: la scheda come la disegna il gioco, il denaro della gilda e quanto è vecchia l'istantanea](../specs/mockups/previews/bank-tabs.webp)
 
-![Banca, Oggetti: ogni oggetto una volta con il suo totale e dove si trova](../specs/mockups/previews/bank-items.webp)
+![Banca, Richieste: ogni oggetto una volta con il totale e dove si trova, e il pulsante Richiedi di ogni riga](../specs/mockups/previews/bank-requests-accord.webp)
 
-Aprila con la scheda **Banca** del pannello o con `/accord bank`. Le modalità (Schede, Oggetti, In arrivo per gli ufficiali, Richieste, Registro, Donazioni, Denaro) sono in un **menu a sinistra** della pagina, ognuna con la sua icona; quella aperta è evidenziata e *In arrivo* porta il numero in rosso delle richieste che aspettano. Nel pannello dentro la finestra della gilda e in una finestra stretta il menu mostra solo le icone: passaci sopra per il nome *(novità; prima, un menu **Mostra** in alto nella vista)*. La Banca è una pagina dell'icona **Economia** della barra di navigazione.
+Aprila con la scheda **Banca** del pannello o con `/accord bank`. Le modalità (Schede, Richieste, In arrivo, Registro, Donazioni, Denaro) sono in un **menu a sinistra** della pagina, ognuna con la sua icona; quella aperta è evidenziata e *In arrivo* porta, per gli ufficiali, il numero in rosso delle richieste che aspettano. Nel pannello dentro la finestra della gilda e in una finestra stretta il menu mostra solo le icone: passaci sopra per il nome. La Banca è una pagina dell'icona **Economia** della barra di navigazione.
 
 - **Schede**: un pulsante per ogni scheda che puoi vedere, il denaro della gilda e quanto è vecchio, e la scheda disposta come nel gioco (14 colonne di 7 slot). Sotto i pulsanti delle schede leggi *vista 2 h fa da Bob*: l'età del contenuto e il compagno il cui addon l'ha letto. Passa il mouse su un oggetto per il suo suggerimento.
-- **Oggetti**: una riga per oggetto su tutte le schede che puoi vedere, con il totale e dove si trova. La casella di ricerca del pannello filtra per nome dell'oggetto, numero dell'oggetto o nome della scheda.
+- **Richieste** *(novità; prima, una pagina *Oggetti* e un'altra con un modulo e l'elenco)*: una riga per oggetto su tutte le schede che puoi vedere, con il totale, dove si trova e un pulsante **Richiedi**. La casella di ricerca del pannello filtra per nome dell'oggetto, numero dell'oggetto o nome della scheda.
 - Quando non c'è ancora nulla da mostrare, la vista lo dice: qualcuno deve aprire la cassaforte una volta.
 
 ## Registri, donazioni e denaro
@@ -40,17 +40,17 @@ Aprila con la scheda **Banca** del pannello o con `/accord bank`. Le modalità (
 
 ## Richieste
 
-![Banca, Richieste: il modulo e ogni richiesta della gilda con il suo stato](../specs/mockups/previews/bank-requests.webp)
+![Banca, Richieste: il pannello laterale di una richiesta, con l'oggetto della riga già scelto](../specs/mockups/previews/bank-requests.webp)
 
-![La vista Richieste con note numerate](../specs/mockups/img/03-bank-requests.webp)
+![La pagina Richieste con note numerate](../specs/mockups/img/03-bank-requests.webp)
 
-Nella modalità **Richieste** della vista Banca puoi:
+### Fare una richiesta
 
-- **Ranghi dei richiedenti** (solo per gli ufficiali): un'icona prima del nome dice quanto quel giocatore ha preso dalla banca, contando i **prelievi consegnati negli ultimi 90 giorni** a tutti i suoi personaggi: una foglia *Nuovo* (nessuno), una mano *Occasionale* (1–2), un pacco regalo *Abituale* (3–5), un salvadanaio *Frequente* (6–9), un sacco di monete *Greeder* (10 o più). Passa sull'icona per le richieste chieste, consegnate e rifiutate, quanto il giocatore ha depositato negli stessi giorni e l'ultima consegna. Gli oggetti presi alla banca senza una richiesta nell'addon non sono contati.
-- I pulsanti sulla riga di una richiesta (*Annulla*, *Approva*, *Rifiuta*, *Consegnata*) hanno un'icona; in una finestra stretta si vedono solo le icone, e passandoci sopra si legge il nome.
-- **Prelievo**: chiedere un oggetto dalla banca, o dell'oro; **Deposito**: offrire un oggetto; **Donazione**: promettere oggetti o oro. Aggiungi quanti (o quante monete d'oro) e un motivo, poi premi *Invia richiesta*. Puoi avere cinque richieste aperte alla volta. I chip *Solo le mie* e *Mostra anche le chiuse* sotto il modulo filtrano l'elenco.
-- Ogni compagno vede ogni richiesta. Puoi **annullare** la tua finché è ancora aperta.
-- Gli **ufficiali** rispondono con *Approva*, *Rifiuta* (la casella del motivo diventa il motivo del rifiuto) e *Consegnata*. Passa il mouse su una riga per leggere la sua storia. Solo gli ufficiali possono cambiare lo stato di una richiesta: gli altri addon ignorano qualsiasi altra cosa.
+- Premi **Richiedi** sulla riga di un oggetto (passa sul pulsante per il nome; in una finestra stretta si vede solo l'icona). Si apre un **pannello laterale** con quell'oggetto già scelto, che puoi ancora cambiare. Accanto alla finestra Accord sta fuori dalla finestra, come la scheda del membro; dentro la finestra della gilda sta a destra nella pagina, o sopra di essa se la pagina è stretta.
+- Premi **Nuova richiesta** sopra l'elenco per aprire il pannello vuoto: per dell'**oro**, o per un oggetto che in banca non c'è.
+
+- **Prelievo**: chiedere un oggetto dalla banca, o dell'oro; **Deposito**: offrire un oggetto; **Donazione**: promettere oggetti o oro. Aggiungi quanti (quante monete d'oro finché la casella dell'oggetto è vuota) e un motivo, poi premi *Invia richiesta*. Puoi avere cinque richieste aperte alla volta.
+- Il pannello conferma che la richiesta è partita: **Vai a In arrivo** la mostra lì, *Nuova richiesta* ne inizia un'altra. La croce o **Esc** chiudono il pannello (accanto alla finestra Accord, il primo Esc chiude solo il pannello).
 - L'addon non sposta mai oggetti o oro: dopo un'approvazione l'oggetto ti arriva per posta, scambio o alla cassaforte, come decidono gli ufficiali.
 
 ### Scegliere un oggetto dalla banca
@@ -68,16 +68,23 @@ Nella modalità **Richieste** della vista Banca puoi:
 - Una volta inviata la mancia non si cambia: annulla la richiesta e mandane una nuova.
 - Un compagno con una versione più vecchia dell'addon vede la richiesta senza la mancia.
 
-## Per gli ufficiali: la casella e gli avvisi
+## In arrivo
 
-![Banca, In arrivo: le richieste che aspettano un ufficiale, il contatore sulla scheda e una riga in chat per ogni nuova richiesta](../specs/mockups/previews/bank-inbox.webp)
+L'elenco delle richieste è in **In arrivo**, per ogni membro. Ogni compagno vede ogni richiesta, con il suo stato. Mostra quelle aperte e approvate; i chip **Mostra anche le chiuse** e **Solo le mie** lo cambiano. Ogni riga mostra **data e ora**, chi ha chiesto, l'oggetto, la quantità, la mancia, lo stato e il tipo con il motivo. Parte dalla più vecchia; clicca il titolo di una colonna per ordinarla, per esempio *Data e ora* per avere prima le più recenti o *Mancia* per la mancia più alta. Passa il mouse su una riga per leggere la sua storia. Puoi **annullare** la tua richiesta finché è ancora aperta.
+
+### Per gli ufficiali
+
+- Gli **ufficiali** rispondono con *Approva*, *Rifiuta* (una piccola finestra chiede il motivo, che puoi lasciare vuoto) e *Consegnata*. Solo gli ufficiali possono cambiare lo stato di una richiesta: gli altri addon ignorano qualsiasi altra cosa.
+- **Ranghi dei richiedenti** (solo per gli ufficiali): un'icona prima del nome, nel colore della classe del giocatore, dice quanto quel giocatore ha preso dalla banca (la forma dice il rango), contando i **prelievi consegnati negli ultimi 90 giorni** a tutti i suoi personaggi: una foglia *Nuovo* (nessuno), una mano *Occasionale* (1–2), un pacco regalo *Abituale* (3–5), un salvadanaio *Frequente* (6–9), un sacco di monete *Greeder* (10 o più). Passa sull'icona per le richieste chieste, consegnate e rifiutate, quanto il giocatore ha depositato negli stessi giorni e l'ultima consegna. Gli oggetti presi alla banca senza una richiesta nell'addon non sono contati.
+- I pulsanti sulla riga di una richiesta (*Annulla*, *Approva*, *Rifiuta*, *Consegnata*) hanno un'icona; in una finestra stretta si vedono solo le icone, e passandoci sopra si legge il nome.
+
+![Banca, In arrivo: le richieste con i pulsanti degli ufficiali, il contatore e una riga in chat per ogni nuova richiesta](../specs/mockups/previews/bank-inbox.webp)
 
 *Anteprime di progetto, non screenshot: sono disegnate dal layout e dai testi dell'addon (qui in inglese), con personaggi e oggetti inventati, perché l'addon non è ancora stato provato nel gioco ([tutte le anteprime](https://github.com/Finland6738/azeroth-accord/blob/main/docs/specs/mockups/previews/README.md), anche in italiano).*
 
 - Un distintivo rosso con un numero compare sulla scheda Accord della finestra della gilda (e sulla scheda Banca del pannello e sull'icona Economia della barra) quando ci sono richieste che aspettano te. I membri non lo vedono mai.
-- La modalità **In arrivo** elenca ciò che aspetta un ufficiale: le richieste aperte da approvare o rifiutare, quelle approvate da segnare come *Consegnata*. Ogni riga mostra **data e ora**, chi ha chiesto, l'oggetto, la quantità e la mancia. Parte dalla più vecchia; clicca il titolo di una colonna per ordinarla, per esempio *Data e ora* per avere prima le più recenti o *Mancia* per la mancia più alta. L'ultima colonna dice il motivo della richiesta, o che sembra consegnata o pagata.
 - Quando il registro della banca mostra il movimento corrispondente (chi ha chiesto ha tolto l'oggetto, o l'ha depositato, o l'oro), la riga dice *Sembra consegnata*; la segni comunque tu, perché la consegna resta manuale.
-- Quando il registro del denaro mostra un deposito d'oro di chi ha chiesto (un suo personaggio qualsiasi), dopo la richiesta, di almeno la mancia, la riga dice *Sembra pagata*. Un deposito vale per una sola mancia, dalla richiesta più vecchia; più depositi piccoli non si sommano. È solo un indizio: controlla tu. L'addon non registra nulla sul pagamento; dopo che segni la richiesta come consegnata, l'indizio è nel suo suggerimento in *Richieste* (*Mostra anche le chiuse*). Il registro della banca dà orari arrotondati, quindi un deposito vecchio letto tardi può non essere riconosciuto.
+- Quando il registro del denaro mostra un deposito d'oro di chi ha chiesto (un suo personaggio qualsiasi), dopo la richiesta, di almeno la mancia, la riga dice *Sembra pagata*. Un deposito vale per una sola mancia, dalla richiesta più vecchia; più depositi piccoli non si sommano. È solo un indizio: controlla tu. L'addon non registra nulla sul pagamento; dopo che segni la richiesta come consegnata, l'indizio è nel suo suggerimento in *In arrivo* (*Mostra anche le chiuse*). Il registro della banca dà orari arrotondati, quindi un deposito vecchio letto tardi può non essere riconosciuto.
 - Ricevi un avviso (una riga in chat e, dalla `v0.15.0`, un riquadro sullo schermo) quando arriva una nuova richiesta; chi ha chiesto ne riceve uno quando approvi, rifiuti o consegni. Gli avvisi non si ripetono mai dopo un ricaricamento, e la prima volta che l'addon gira non annuncia le richieste che esistono già. Dalla `v0.9.0` questi avvisi fanno parte degli avvisi del [[Centro azioni|Action-Center-it]].
 
 ## Gli obiettivi di gilda

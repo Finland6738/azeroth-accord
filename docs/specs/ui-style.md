@@ -637,8 +637,8 @@ Nulla di questo è provato nel client vero.
 - **Non sono tabelle**: i paragrafi di nomi separati da virgole (risposte, formazione, chi manca, disponibilità), le
   schede, il riepilogo all'accesso, la lista di benvenuto e le impostazioni (moduli, non elenchi). La griglia della
   disponibilità è un grafico.
-- La lista delle richieste in banca ha la colonna **Quando**; quella in arrivo non ha più i chip di ordinamento e sta su
-  una riga per richiesta.
+- La lista delle richieste in banca (*Inbox*, per tutti dal 2026-12-01) non ha chip di ordinamento e sta su una riga per
+  richiesta.
 
 Non provato nel client vero.
 

@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (Guild Bank)
+
+- **Requests are made from the items** (owner, 2026-12-01). *Items* is now the **Requests** page: every item of the bank with a **Request** button on its row, which opens a **side panel** with that item loaded (it can be changed); **New request** above the list opens it empty, for gold or an item the bank does not hold. The panel keeps *Withdraw*, *Deposit*, *Donation* and the tip, confirms what was sent and closes with its cross or Esc. The old form page is gone.
+- **The Inbox is for every member** and is the only list of the requests: the open and approved ones, with the chips *Only mine* and *Show closed ones too*. A member cancels their own open requests there; officers approve, reject (a small window asks for the reason) and mark them fulfilled. The red counters stay for officers only. The shopping list's *Ask the bank* opens the panel filled in; notices and the Action Center open the Inbox. **Not checked in the real game.**
+- **The requesters' rank icons are in the class colour** of the player, like the name (owner, 2026-12-01); before, each rank had its own colour. The shape alone says the rank.
+
 ### Added (accessibility)
 
 - **Colour vision** in *Settings → Appearance* (owner, 2026-12-01): **Normal** (the default), **Red-green (deuteranopia, protanopia)** or **Blue-yellow (tritanopia)**, saved per account and applied at once, without `/reload`, apart from the theme. A mode replaces only the colours that carry a meaning, in all three themes: the states (`ok`, `warn`, `err`), the quest level colours, the recipe difficulty colours and the nine community colours of the group map. Red-green: success blue, warning amber-yellow, error vermilion, neutral grey; blue-yellow: success teal, warning pink, error red, neutral grey; the scales and the graph colours are derived from those hues with a Machado simulation. Normal is the theme exactly, with no change at all. Every new colour keeps WCAG contrast (text 4.5:1, graph dots 3:1), checked by `test_theme` in every theme × mode ([ui-style §10](docs/specs/ui-style.md)).

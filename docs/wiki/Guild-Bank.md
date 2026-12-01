@@ -7,7 +7,7 @@
 - The game shows the bank only at the vault. Whenever a guildmate with the addon opens it, the addon saves what each tab holds and shares it, so the **Bank** view works anywhere. Each tab shows how old its contents are.
 - Tabs that your rank cannot see in the game stay hidden in the addon too.
 - **Logs and donations**: deposits and withdrawals are collected over time; the donations list shows who helped the guild in the last 30 days, the last year and in total.
-- **Requests**: pick an item from the bank contents and say how many, with an optional tip in gold, ask for gold (*Withdraw*), offer an item (*Deposit*) or pledge a *Donation*. Officers approve or reject it and mark it as fulfilled; handing the item over happens in the game (mail, trade or the vault).
+- **Requests**: press *Request* on an item of the bank, or *New request* for gold or something the bank does not hold: ask for it (*Withdraw*, with an optional tip in gold), offer an item (*Deposit*) or pledge a *Donation*. Officers approve or reject it and mark it as fulfilled in the **Inbox**; handing the item over happens in the game (mail, trade or the vault).
 
 ## Who sees what
 
@@ -18,12 +18,12 @@
 
 ![Bank, Tabs: the tab as the game draws it, the guild money and how old the snapshot is](../specs/mockups/previews/bank-tabs.webp)
 
-![Bank, Items: every item once with its total and where it is](../specs/mockups/previews/bank-items.webp)
+![Bank, Requests: every item once with its total and where it is, and the Request button of each row](../specs/mockups/previews/bank-requests-accord.webp)
 
-Open it with the **Bank** tab of the panel or `/accord bank`. The modes (Tabs, Items, Inbox for officers, Requests, Log, Donations, Money) are in a **menu at the left** of the page, each with its icon; the open one is highlighted, and *Inbox* carries a red count of the requests that wait. In the panel inside the guild window and in a narrow window the menu shows the icons only: point at one for its name *(new; before, a **Show** menu at the top of the view)*. The Bank is a page of the **Economy** icon of the rail.
+Open it with the **Bank** tab of the panel or `/accord bank`. The modes (Tabs, Requests, Inbox, Log, Donations, Money) are in a **menu at the left** of the page, each with its icon; the open one is highlighted, and *Inbox* carries, for officers, a red count of the requests that wait. In the panel inside the guild window and in a narrow window the menu shows the icons only: point at one for its name. The Bank is a page of the **Economy** icon of the rail.
 
 - **Tabs**: one chip per tab you may see, the guild's money and how old it is, and the tab laid out like in the game (14 columns of 7 slots). Under the tab chips you read *seen 2 h ago by Bob*: the age of the contents and the guildmate whose addon read them. Hover an item for its tooltip.
-- **Items**: one row per item over all the tabs you may see, with the total and where it is. The search box of the panel filters by item name, item number or tab name.
+- **Requests** *(new; before, a page called *Items* and another with a form and the list)*: one row per item over all the tabs you may see, with the total, where it is and a **Request** button. The search box of the panel filters by item name, item number or tab name.
 - With nothing to show yet, the view says so: somebody must open the vault once.
 
 ## Logs, donations and money
@@ -40,17 +40,17 @@ Open it with the **Bank** tab of the panel or `/accord bank`. The modes (Tabs, I
 
 ## Requests
 
-![Bank, Requests: the form and every request of the guild with its status](../specs/mockups/previews/bank-requests.webp)
+![Bank, Requests: the side panel of a request, with the item of the row loaded](../specs/mockups/previews/bank-requests.webp)
 
-![The Requests view with numbered notes](../specs/mockups/img/03-bank-requests.webp)
+![The Requests page with numbered notes](../specs/mockups/img/03-bank-requests.webp)
 
-In the **Requests** mode of the Bank view you can:
+### Making a request
 
-- **Requester ranks** (officers only): an icon before the name says how much that player has taken from the bank, counting the **withdrawals fulfilled in the last 90 days** by all their characters: a leaf *New* (none), a hand *Occasional* (1–2), a gift *Regular* (3–5), a piggy bank *Frequent* (6–9), a money bag *Greeder* (10 or more). Point at the icon for the requests asked, fulfilled and rejected, what the player deposited in the same days and the last delivery. Items taken from the vault without a request in the addon are not counted.
-- The buttons of a request's row (*Cancel*, *Approve*, *Reject*, *Fulfilled*) have an icon; in a narrow window only the icons show, and pointing at one says its name.
-- **Withdraw**: ask for an item from the bank, or for gold; **Deposit**: offer an item; **Donation**: promise items or gold. Add how many (or how many gold pieces) and a reason, then press *Send request*. You can have five open requests at once. The chips *Only mine* and *Show closed ones too* under the form filter the list.
-- Every guildmate sees every request. You can **cancel** your own while it is still open.
-- **Officers** answer with *Approve*, *Reject* (the reason box becomes the reason of the rejection) and *Fulfilled*. Hover over a row to read its history. Only officers can change a request's status: the other addons ignore anything else.
+- Press **Request** on the row of an item (point at the button for its name; in a narrow window only the icon shows). A **side panel** opens with that item loaded; you can still change it. Beside the Accord window it stands outside the window, like the member card; inside the guild window it stands at the right of the page, or over it when the page is narrow.
+- Press **New request** above the list to open the panel empty: for **gold**, or for an item that is not in the bank.
+
+- **Withdraw**: ask for an item from the bank, or for gold; **Deposit**: offer an item; **Donation**: promise items or gold. Add how many (how many gold pieces while the item box is empty) and a reason, then press *Send request*. You can have five open requests at once.
+- The panel confirms that the request was sent: **Go to Inbox** shows it there, *New request* starts another. The cross or **Esc** closes the panel (beside the Accord window, the first Esc closes only the panel).
 - The addon never moves items or gold: after an approval the item reaches you by mail, trade or at the vault, as the officers decide.
 
 ### Picking an item from the bank
@@ -68,16 +68,23 @@ In the **Requests** mode of the Bank view you can:
 - Once sent, the tip cannot be changed: cancel the request and send a new one.
 - A guildmate with an older version of the addon sees the request without the tip.
 
-## For officers: the inbox and the notices
+## The Inbox
 
-![Bank, Inbox: requests waiting for an officer, the counter on the tab, and one chat line per new request](../specs/mockups/previews/bank-inbox.webp)
+The list of the requests is in the **Inbox**, for every member. Every guildmate sees every request, with its status. It shows the open and approved ones; the chips **Show closed ones too** and **Only mine** change that. Each row shows the **date and time**, who asked, the item, the quantity, the tip, the status and the kind with the reason. It starts with the oldest; click a column title to sort by it, for example *Date and time* for the newest first or *Tip* for the highest tip. Hover over a row to read its history. You can **cancel** your own request while it is still open.
+
+### For officers
+
+- **Officers** answer with *Approve*, *Reject* (a small window asks for the reason, which you may leave empty) and *Fulfilled*. Only officers can change a request's status: the other addons ignore anything else.
+- **Requester ranks** (officers only): an icon before the name, in the colour of the player's class, says how much that player has taken from the bank (its shape says the rank), counting the **withdrawals fulfilled in the last 90 days** by all their characters: a leaf *New* (none), a hand *Occasional* (1–2), a gift *Regular* (3–5), a piggy bank *Frequent* (6–9), a money bag *Greeder* (10 or more). Point at the icon for the requests asked, fulfilled and rejected, what the player deposited in the same days and the last delivery. Items taken from the vault without a request in the addon are not counted.
+- The buttons of a request's row (*Cancel*, *Approve*, *Reject*, *Fulfilled*) have an icon; in a narrow window only the icons show, and pointing at one says its name.
+
+![Bank, Inbox: the requests with the officers' buttons, the counter and one chat line per new request](../specs/mockups/previews/bank-inbox.webp)
 
 *Design previews, not screenshots: drawn from the addon's own layout and texts with invented characters and items, because the addon has not been run in the game yet ([all previews](https://github.com/Finland6738/azeroth-accord/blob/main/docs/specs/mockups/previews/README.md)).*
 
 - A red badge with a number appears on the Accord tab of the guild window (and on the panel's Bank tab) when requests are waiting for you. Members never see it.
-- The **Inbox** mode lists what waits for an officer: open requests to approve or reject, approved ones to mark as *Fulfilled*. Each row shows the **date and time**, who asked, the item, the quantity and the tip. It starts with the oldest; click a column title to sort by it, for example *Date and time* for the newest first or *Tip* for the highest tip. The last column says why the request was made, or that it looks delivered or paid.
 - When the bank log shows the matching movement (the requester took the item out, or deposited it, or the gold), the row says *Looks delivered*; you still mark it yourself, because handing over stays manual.
-- When the money log shows a gold deposit by the requester (any of their characters) after the request, of at least the tip, the row says *Looks paid*. One deposit counts for one tip, the oldest request first; several small deposits are not added up. It is only a hint: check it yourself. The addon records nothing about the payment; after you mark the request as fulfilled, the hint is in its tooltip in *Requests* (*Show closed ones too*). The bank log gives rounded times, so an old deposit read late may not be recognised.
+- When the money log shows a gold deposit by the requester (any of their characters) after the request, of at least the tip, the row says *Looks paid*. One deposit counts for one tip, the oldest request first; several small deposits are not added up. It is only a hint: check it yourself. The addon records nothing about the payment; after you mark the request as fulfilled, the hint is in its tooltip in the *Inbox* (*Show closed ones too*). The bank log gives rounded times, so an old deposit read late may not be recognised.
 - You get one notice (a chat line and, from `v0.15.0`, a box on screen) when a new request arrives; the requester gets one when you approve, reject or fulfil it. Notices are never repeated after a reload, and the first time the addon runs it does not announce the requests that already exist. From `v0.9.0` these notices are part of the notices of the [[Action Center|Action-Center]].
 
 ## Guild goals

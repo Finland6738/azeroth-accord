@@ -1,24 +1,22 @@
--- Requests and Inbox modes of the Bank view (SPEC-08 BANK-20..BANK-27, SPEC-03 §7). Lua 5.1.
+-- Inbox mode of the Bank view and the plain functions of a request (SPEC-08 BANK-20..BANK-28, SPEC-03 §7). Lua 5.1.
 --
--- A form at the top opens a request: the kind (Withdraw, Deposit, Donation), the item, how many (or how much gold), an
--- optional tip in gold (withdrawals only) and a reason. For a withdrawal the item box picks from the bank as this
--- character sees it (BANK-25): a list under the box, filtered by what is typed, with the quantity the bank holds; the line
--- under the box says it with the age of the snapshot (the provenance label) and the quantity stops there. An item link or
--- an item number pasted into the box still works; the box empty means gold. Below the form every request of the guild is
--- listed, newest first, with its status; the requester sees [Cancel] on an open request of their own, and an officer sees
--- the moves the request allows ([Approve], [Reject], [Fulfilled]); the reason box also carries the officer's reason for a
--- rejection. The tooltip of a row shows the tip (to those who may see it) and the history (who moved it and when).
+-- Inbox lists every request of the guild, for every member: date and time, requester, item, quantity and tip, status,
+-- details. It shows the open and approved ones, oldest first until a header sorts the table (ui-style §9.9, M13.8); the
+-- chips show the closed ones too, or only the player's own. The requester sees [Cancel] on an open request of their own;
+-- an officer sees the moves the request allows ([Approve], [Reject], which asks for the reason, [Fulfilled]) and the
+-- "looks delivered" and "looks paid" proposals. The tooltip of a row gives the reason, the tip (to those who may see it)
+-- and the history. Handing the item over stays manual (BANK-24), and so does paying a tip (BANK-26): the addon never
+-- moves items or gold.
 --
--- The Inbox mode is the officers' list (BANK-27): date and time, requester, item, quantity and tip of the requests that
--- wait, oldest first until a header sorts the table (ui-style §9.9, M13.8), with the "looks delivered" and "looks paid"
--- proposals. Handing the item over stays manual (BANK-24), and so does paying a tip (BANK-26): the addon never moves
--- items or gold.
+-- A request is made in the side panel of the Requests page (UI/BankRequestForm.lua): the item picked from the bank as
+-- this character sees it (BANK-25), a link or a number, or nothing for gold.
 --
--- Mode.ShowRequest(id, "inbox" | "requests") opens the view on one request (the Action Center, SPEC-13 §2.3).
--- Mode.Prefill({ item, name, count, reason }) opens the form filled in (the shopping list's Ask the bank, SPEC-17 §5.8).
+-- Mode.ShowRequest(id, "inbox" | "requests") opens the Inbox on one request (the Action Center, SPEC-13 §2.3);
+-- "requests" keeps only the player's own. Mode.Prefill({ item, name, count, reason }) opens the panel filled in (the
+-- shopping list's Ask the bank, SPEC-17 §5.8).
 --
--- Mode.Choices, Mode.Resolve, Mode.BankLine, Mode.Submit, Mode.Rows, Mode.InboxRows and Mode.Act are plain functions
--- (tested offline); the frames only draw and call them.
+-- Mode.Choices, Mode.Resolve, Mode.BankLine, Mode.Submit, Mode.Rows and Mode.Act are plain functions (tested offline);
+-- the frames only draw and call them.
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local Mode = {}
@@ -33,13 +31,11 @@ local type, ipairs, pairs, select, tostring, tonumber, floor, max, min = type, i
 Mode.kind = "withdraw"
 Mode.onlyMine = false
 Mode.showClosed = false
-Mode.FORM_HEIGHT = 184
 Mode.picked = nil               -- { id, text }: the bank item chosen from the list, while the box still shows its text
-Mode.INBOX_TOP = 28             -- the explanation above the officers' list
+Mode.INBOX_TOP = 76             -- the explanation and the two chips above the list
 Mode.PICKER_ROWS = 7
-Mode.DATE_FORMAT = "%Y-%m-%d %H:%M"   -- the local date and time of a request in the officers' list
+Mode.DATE_FORMAT = "%Y-%m-%d %H:%M"   -- the local date and time of a request in the Inbox
 
-local OPEN_STATES = { open = true, approved = true }
 local function now() return ns.Compat and ns.Compat.ServerTime() or 0 end
 local function lower(s) return type(s) == "string" and s:lower() or "" end
 local function print_(msg) if ns.addon and msg then ns.addon:Print(msg) end end
@@ -166,14 +162,9 @@ end
 -- The requesters' ranks (BANK-28): an icon before the name, for officers
 ---------------------------------------------------------------------------------------------------------------------
 Mode.BADGE_ROOM, Mode.BADGE_SIZE = 24, 18
--- rank -> { icon (always filled), colour }: from the new player to the one who takes the most (owner, 2026-11-30)
-Mode.RANKS = {
-	new = { "eco", { 0.49, 0.91, 0.71 } },
-	occasional = { "back_hand", { 0.85, 0.82, 0.88 } },
-	regular = { "redeem", { 0.35, 0.65, 1 } },
-	frequent = { "savings", { 1, 0.70, 0.28 } },
-	greeder = { "money_bag", { 1, 0.39, 0.43 } },
-}
+-- rank -> icon (always filled): from the new player to the one who takes the most (owner, 2026-11-30). The shape says
+-- the rank; the colour is the requester's class, as the name's (owner, 2026-12-01).
+Mode.RANKS = { new = "eco", occasional = "back_hand", regular = "redeem", frequent = "savings", greeder = "money_bag" }
 
 -- Gives each row its requester's `classFile` and, for an officer, `standing` = { rank, asked, received, rejected, last,
 -- donated = the player's row of the donations of the same days, nil when it gave nothing or the list is not shown }.
@@ -218,12 +209,9 @@ function Mode.RankLines(d)
 	return lines
 end
 
+-- The class colour of the requester, as the roster's role icons paint it (readable on the light theme too).
 local function paintRank(icon, themeId)
-	local def = icon.rank and Mode.RANKS[icon.rank]
-	if not def then return end
-	local c = def[2]
-	local r, g, b = Theme.Readable(c[1], c[2], c[3], themeId, Theme.MARK_CONTRAST)
-	icon:SetVertexColor(r, g, b, 1)
+	if ns.RosterView then ns.RosterView.PaintRoleIcon(icon, themeId) end
 end
 
 local function addBadge(row)
@@ -242,8 +230,8 @@ end
 local function renderName(pos, cell, d, row)
 	cell:SetText(d.name or "?")
 	Widgets.PaintName(cell, d.classFile)
-	local def = d.standing and Mode.RANKS[d.standing.rank]
-	local shown = pos ~= nil and def ~= nil
+	local icon = d.standing and Mode.RANKS[d.standing.rank]
+	local shown = pos ~= nil and icon ~= nil
 	row.rank:SetShown(shown)
 	row.rankHit:SetShown(shown)
 	if not pos then return end
@@ -252,8 +240,8 @@ local function renderName(pos, cell, d, row)
 	cell:SetWidth(max(pos.w - room - 8, 1))
 	cell:SetPoint("LEFT", row, "LEFT", pos.x + room, 0)
 	if not shown then return end
-	row.rank.rank = d.standing.rank
-	ns.Assets.SetIcon(row.rank, def[1], true)
+	row.rank.classFile = d.classFile
+	ns.Assets.SetIcon(row.rank, icon, true)
 	paintRank(row.rank)
 	row.rank:ClearAllPoints()
 	row.rank:SetPoint("LEFT", row, "LEFT", pos.x, 0)
@@ -267,7 +255,6 @@ end
 local function describe(r)
 	r.what = Mode.WhatText(r)
 	r.kindText, r.statusText = Mode.KindText(r.kind), Mode.StatusText(r.status)
-	r.ago = ns.Shell and ns.Shell.Ago(max(0, now() - (r.created or 0))) or ""
 	r.tipText = r.tip and View.MoneyText(r.tip) or nil
 end
 
@@ -275,20 +262,27 @@ local function matches(r, query)
 	return query == "" or lower(r.name):find(query, 1, true) or lower(r.what):find(query, 1, true) or lower(r.reason):find(query, 1, true)
 end
 
--- The requests to list: open and approved ones, and the closed ones when showClosed; only this player's when onlyMine; the
--- panel search filters by requester name, item name or reason. Each row adds `what`, `kindText`, `statusText`, `ago`,
--- `tipText` (when the player may see a tip) and, for officers, `paid` (the deposit that looks like the tip's payment).
+-- The rows of the Inbox, sorted by opts.sort (BankInbox.Sort; oldest first by default): open and approved requests, the
+-- closed ones too with opts.showClosed, only this player's with opts.onlyMine; the panel search filters by requester
+-- name, item name or reason. Each row adds `what`, `kindText`, `statusText`, `tipText` (when the player may see a tip),
+-- the cells `dateText`, `itemText`, `countText` (empty for gold) and `giftText` ("-" without a tip) and, for officers,
+-- the proposals `suggestion` and `paid` and the requester's `standing`.
 function Mode.Rows(opts)
 	opts = opts or {}
-	local Req = ns.BankRequests
-	if not Req then return {} end
-	local status = (not opts.showClosed) and OPEN_STATES or nil
+	local Inbox = ns.BankInbox
+	if not Inbox then return {} end
 	local query = lower(opts.search)
-	local paid = ns.BankInbox and ns.BankInbox:Payments() or {}
 	local out = {}
-	for _, r in ipairs(Req:List({ status = status, own = opts.onlyMine })) do
+	for _, r in ipairs(Inbox:Rows({ sort = opts.sort, own = opts.onlyMine, showClosed = opts.showClosed })) do
 		describe(r)
-		r.paid = paid[r.id]
+		r.dateText = r.created and date(Mode.DATE_FORMAT, r.created) or ""
+		if r.itemID then
+			r.itemText = View.ItemInfo(r.itemID).name or L["BANK_ITEM_LOADING"]:format(r.itemID)
+			r.countText = tostring(r.count or 1)
+		else
+			r.itemText, r.countText = r.what, ""
+		end
+		r.giftText = r.tipText or "-"
 		if matches(r, query) then out[#out + 1] = r end
 	end
 	return addStandings(out)
@@ -296,7 +290,7 @@ end
 
 -- Opens a request from the text of the form: spec = { kind, item, picked, amount, tip, reason } (strings as typed; picked is
 -- Mode.picked). With an item `amount` is how many; without one it is gold (whole gold pieces). The tip (gold) counts for a
--- withdrawal only. Returns true, or false and the text to show.
+-- withdrawal only. Returns true, the text to show and the request's id, or false and the text to show.
 function Mode.Submit(spec)
 	local Req = ns.BankRequests
 	if not Req then return false, L["BANKREQ_ERR_GUILD"] end
@@ -322,11 +316,11 @@ function Mode.Submit(spec)
 		local text = L["BANKREQ_ERR_" .. tostring(why):upper()]
 		return false, text ~= "BANKREQ_ERR_" .. tostring(why):upper() and text or L["BANKREQ_ERR_OTHER"]:format(tostring(why))
 	end
-	if rec.tip then return true, L["BANKREQ_SENT_TIP"]:format(View.MoneyText(rec.tip)) end
-	return true, L["BANKREQ_SENT"]
+	if rec.tip then return true, L["BANKREQ_SENT_TIP"]:format(View.MoneyText(rec.tip)), rec.id end
+	return true, L["BANKREQ_SENT"], rec.id
 end
 
--- A button of a row: action = "cancel", "approved", "rejected" or "fulfilled" (`note` is the reason typed in the form for a
+-- A button of a row: action = "cancel", "approved", "rejected" or "fulfilled" (`note` is the officer's reason of a
 -- rejection). Returns true, or false and a reason.
 function Mode.Act(id, action, note)
 	local Req = ns.BankRequests
@@ -336,17 +330,16 @@ function Mode.Act(id, action, note)
 	return rec and true or false, why
 end
 
--- Opens the Bank view on one request (a row of the Action Center): `where` is "inbox" (the officers' list, only for
--- officers) or "requests" (the player's own requests). The search is cleared, the list scrolls to the request and its row
--- is marked until the list is left.
-function Mode.ShowRequest(id, where)
-	local officer = ns.Role ~= nil and ns.Role:IsOfficer()
-	if where ~= "inbox" or not officer then where = "requests" end
+local function clearSearch()
 	View.search = ""
 	local bar = ns.Shell and ns.Shell.content and ns.Shell.content.bar
 	if bar then bar.search:SetText("") end
-	if where == "requests" then Mode.onlyMine, Mode.showClosed = true, false end
-	View.mode = where
+end
+
+-- Opens the Inbox with the request `id` marked and scrolled to. Returns false when the Bank view did not open.
+function Mode.Reveal(id)
+	clearSearch()
+	View.mode = "inbox"
 	View:ResetScroll()
 	if not (ns.Shell and ns.Shell:OpenView("bank")) then return false end
 	Mode.focus = id
@@ -358,35 +351,33 @@ function Mode.ShowRequest(id, where)
 	return true
 end
 
--- Opens the request form prefilled (the shopping list's "Ask the bank", SPEC-17 §5.8): a withdrawal of `item`, `count`
+-- Opens the Bank view on one request (a row of the Action Center, a notice): `where` is "inbox" (an officer's: every
+-- request) or "requests" (the player's own requests only). A closed request switches the closed ones on.
+function Mode.ShowRequest(id, where)
+	local officer = ns.Role ~= nil and ns.Role:IsOfficer()
+	Mode.onlyMine = not (where == "inbox" and officer)
+	local held = id and ns.Store and ns.Store:Get("bankreq", id)
+	Mode.showClosed = held ~= nil and held.status ~= "open" and held.status ~= "approved"
+	return Mode.Reveal(id)
+end
+
+-- Opens the request panel prefilled (the shopping list's "Ask the bank", SPEC-17 §5.8): a withdrawal of `item`, `count`
 -- (the caller gives min(missing, available)) and `reason`; the player checks it and presses Send. spec = { item, name,
--- count, reason }. Returns true when the Bank view opened.
+-- count, reason }. Returns true when the panel opened.
 function Mode.Prefill(spec)
 	if type(spec) ~= "table" or type(spec.item) ~= "number" then return false end
-	Mode.kind = "withdraw"
-	Mode.picked = { id = spec.item, text = spec.name or tostring(spec.item) }
-	Mode.prefill = { item = Mode.picked.text, amount = spec.count and tostring(spec.count) or "",
-		reason = ns.BankRequests.CleanText(spec.reason or ""):sub(1, ns.BankRequests.MAX_REASON) }
-	View.search = ""
-	local bar = ns.Shell and ns.Shell.content and ns.Shell.content.bar
-	if bar then bar.search:SetText("") end
-	Mode.onlyMine, Mode.showClosed = true, false
+	clearSearch()
 	View.mode = "requests"
 	View:ResetScroll()
 	if not (ns.Shell and ns.Shell:OpenView("bank")) then return false end
-	View:Redraw()
-	return true
+	local Form = ns.BankRequestForm
+	return Form ~= nil and Form:Open({ item = spec.item, name = spec.name, count = spec.count, reason = spec.reason,
+		note = L["BANKREQ_PREFILLED"] })
 end
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Frames
 ---------------------------------------------------------------------------------------------------------------------
-local mode = {}
-
-local function editBox(parent, width, maxLetters)
-	return Widgets.EditBox(parent, { width = width, dense = true, maxLetters = maxLetters or 60 })
-end
-
 -- The lines of a row's tooltip: what, the reason, the tip and its payment hint, the history, the officer's note
 -- (Widgets.Tooltip content).
 function Mode.TooltipLines(d)
@@ -404,7 +395,16 @@ end
 local BUTTON_TEXT = { cancel = "BANKREQ_CANCEL", approved = "BANKREQ_APPROVE", rejected = "BANKREQ_REJECT", fulfilled = "BANKREQ_FULFILL" }
 local BUTTON_GAP = 4
 
+-- Mode.Act for a click: says in the chat why it was refused and draws the page again.
+function Mode.Press(id, action, note)
+	local ok, why = Mode.Act(id, action, note)
+	if not ok then print_(L["BANKREQ_ERR_ACT"]:format(tostring(why))) end
+	View:Redraw()
+	return ok, why
+end
+
 -- The three buttons of a row (cancel and the officer's moves), each with the icon of its action, at the row's right end.
+-- A rejection asks for its reason first.
 local function addButtons(row)
 	row.buttons = {}
 	for n = 1, 3 do
@@ -412,9 +412,8 @@ local function addButtons(row)
 			onClick = function(self)
 				local d = self:GetParent().data
 				if not (d and self.action) then return end
-				local ok, why = Mode.Act(d.id, self.action, Mode.noteText and Mode.noteText() or nil)
-				if not ok then print_(L["BANKREQ_ERR_ACT"]:format(tostring(why))) end
-				View:Redraw()
+				if self.action == "rejected" and ns.BankRequestForm then return ns.BankRequestForm:AskReason(d) end
+				Mode.Press(d.id, self.action)
 			end })
 		b:SetFrameLevel((row:GetFrameLevel() or 1) + 2)
 		-- a button without its label names itself under the mouse
@@ -454,17 +453,9 @@ local function fillButtons(row, d, room)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
--- The columns (both lists, ui-style §9.9)
+-- The columns (ui-style §9.9)
 ---------------------------------------------------------------------------------------------------------------------
--- The reason of a request, after the tip for those who may see it.
-function Mode.ReasonText(d)
-	local reason = d.reason or ""
-	if not d.tipText then return reason end
-	local tip = L["BANKREQ_GIFT_SHORT"]:format(d.tipText)
-	return reason ~= "" and (tip .. " - " .. reason) or tip
-end
-
--- The last column of the officers' list: the proposals, else the kind and the reason.
+-- The last column but one: the proposals, else the kind and the reason.
 function Mode.DetailText(d)
 	local hints = {}
 	if d.suggestion then hints[#hints + 1] = Mode.SuggestionText(d.suggestion) end
@@ -489,21 +480,6 @@ local function nameColumn()
 		render = function(cell, d) cell:SetText(d.name or "?") end }
 end
 
-local function requestColumns()
-	return {
-		{ id = "date", title = L["BANKREQ_COL_WHEN"], width = 80, text = field("ago"), value = created,
-			token = function() return "text-3" end },
-		statusColumn(88),
-		nameColumn(),
-		{ id = "kind", title = L["BANKREQ_COL_KIND"], width = 76, text = field("kindText"),
-			token = function() return "text-3" end },
-		{ id = "what", title = L["BANKREQ_COL_ITEM"], flex = 1.5, text = field("what"),
-			token = function() return "accent-text" end },
-		{ id = "reason", title = L["BANKREQ_REASON"], flex = 1.2, text = Mode.ReasonText, token = function() return "text-3" end },
-		buttonsColumn(256),
-	}
-end
-
 local function inboxColumns()
 	return {
 		{ id = "date", title = L["BANKREQ_COL_DATE"], width = 120, mono = true, text = field("dateText"), value = created,
@@ -522,7 +498,7 @@ local function inboxColumns()
 	}
 end
 
--- A mode's table of requests: the buttons and the tooltip on each row, the one the Action Center opened selected.
+-- The table of requests: the buttons and the tooltip on each row, the one the Action Center opened selected.
 local function buildTable(f, columns, memory, sort, top)
 	f.table = Widgets.DataTable(f, columns, { rowHeight = View.ROW_HEIGHT, pool = 12, maxPool = 60, memory = memory,
 		sort = sort, isSelected = function(d) return Mode.focus == d.id end,
@@ -551,219 +527,6 @@ local function drawRows(f, rows, emptyText)
 	return #rows
 end
 
-local function caption(parent, text)
-	local fs = Widgets.Text(parent, "Eyebrow", "text-3", "LEFT")
-	if text then fs:SetText(text) end
-	return fs
-end
-
-local function closePicker(f)
-	if f.picker then f.picker:Hide() end
-end
-
--- The line under the item box of a withdrawal: how many the bank holds, and how old that is.
-local function updateBankLine(f)
-	local withdraw = Mode.kind == "withdraw"
-	f.stock:SetShown(withdraw)
-	if not withdraw then
-		f.prov:SetSource(nil)
-		return
-	end
-	local line = Mode.BankLine(f.item:GetText(), Mode.picked)
-	f.stock:SetText(line.text)
-	f.prov:SetSource(line.info)
-end
-
--- The quantity box stops at what the bank holds.
-local function capAmount(f)
-	if Mode.kind ~= "withdraw" then return end
-	local capped = Mode.CappedAmount(f.item:GetText(), f.amount:GetText(), Mode.picked)
-	if capped then f.amount:SetText(capped) end
-end
-
--- The list under the item box: the bank items that match what is typed. Closed for a deposit or a donation, for a pasted
--- link, and when nothing matches.
-local function openPicker(f)
-	if Mode.kind ~= "withdraw" then return closePicker(f) end
-	local text = f.item:GetText() or ""
-	if Mode.picked and Mode.picked.text == text then text = "" end   -- a chosen item: the whole list again
-	if text:find("item:", 1, true) then return closePicker(f) end
-	local choices = Mode.Choices(text)
-	if #choices == 0 then return closePicker(f) end
-	local offset = f.picker:IsShown() and f.list.offset or 0
-	f.list:SetChoices(choices)
-	f.list:Scroll(offset)
-	f.picker:Show()
-end
-
-local function pick(f, id)
-	for _, c in ipairs(f.list.choices) do
-		if c.id == id then
-			local text = c.name or tostring(id)
-			Mode.picked = { id = id, text = text }
-			f.item:SetText(text)
-			break
-		end
-	end
-	f.list:Clear()
-	closePicker(f)
-	f.item:ClearFocus()
-	capAmount(f)
-	updateBankLine(f)
-end
-
-local function buildPicker(f)
-	local picker = CreateFrame("Frame", nil, f)
-	picker:SetFrameStrata("DIALOG")
-	picker:SetToplevel(true)
-	picker:SetSize(300, Mode.PICKER_ROWS * Widgets.HEIGHT.small + 8)
-	picker:SetPoint("TOPLEFT", f.item, "BOTTOMLEFT", 0, -2)
-	picker:Hide()
-	local catcher = CreateFrame("Button", nil, picker)   -- a click anywhere else closes the list
-	catcher:SetFrameStrata("DIALOG")
-	catcher:SetAllPoints(UIParent)
-	catcher:SetFrameLevel(max(picker:GetFrameLevel() - 1, 0))
-	catcher:SetScript("OnClick", function() closePicker(f) end)
-	f.picker, f.catcher = picker, catcher
-	f.list = Widgets.ChoiceList(picker, { rows = Mode.PICKER_ROWS, width = 300, menu = true, onSelect = function(id) pick(f, id) end })
-	f.list:SetPoint("TOPLEFT", picker, "TOPLEFT", 0, 0)
-	f.item.edit:HookScript("OnEditFocusGained", function() openPicker(f) end)
-	f.item.edit:HookScript("OnMouseDown", function() openPicker(f) end)
-	f.item.edit:HookScript("OnEscapePressed", function() closePicker(f) end)
-	f.item.edit:HookScript("OnEnterPressed", function() closePicker(f) end)
-	f:HookScript("OnHide", function() closePicker(f) end)
-end
-
--- The widths of the form's boxes (item, quantity, tip, reason), and the narrower ones for a card they do not fit in
--- (a small window, with the Bank's menu beside the page): the reason then takes what is left.
-local FIELD_WIDTHS = { item = 200, amount = 70, gift = 64, reason = 170 }
-local NARROW_WIDTHS = { item = 150, amount = 60, gift = 56 }
-function Mode.FieldWidths(card, send, withdraw)
-	local full = FIELD_WIDTHS
-	local function used(w) return 16 + w.item + 10 + w.amount + 10 + (withdraw and w.gift + 10 or 0) + 10 + send + 16 end
-	if card <= 0 or used(full) + full.reason <= card then return full end
-	local w = NARROW_WIDTHS
-	return { item = w.item, amount = w.amount, gift = w.gift, reason = max(80, min(full.reason, floor(card - used(w)))) }
-end
-
-local function fitFields(f)
-	local w = Mode.FieldWidths(f.card:GetWidth() or 0, f.send:GetWidth() or 0, Mode.kind == "withdraw")
-	for key, width in pairs(w) do f[key]:SetWidth(width) end
-end
-
--- The form is a card: the kind (chips) and its hint, the fields with their captions (the tip box for a withdrawal only),
--- Send, and the line of the bank under the item box; under the card the two filter chips and the list.
-function mode.build(f)
-	f.card = Widgets.Card(f, { height = Mode.FORM_HEIGHT - 44 })
-	f.card:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
-	f.card:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
-	local card = f.card
-	local kinds = ns.BankRequests and ns.BankRequests.KINDS or { "withdraw", "deposit", "donation" }
-	f.kinds = Widgets.ChipRow(card, function(kind) Mode.kind = kind closePicker(f) View:Redraw() end)
-	f.kinds:SetPoint("TOPLEFT", card, "TOPLEFT", 16, -12)
-	local items = {}
-	for i, kind in ipairs(kinds) do items[i] = { id = kind, text = Mode.KindText(kind) } end
-	f.kinds:SetItems(items, Mode.kind)
-	f.kinds:SetWidth(f.kinds.width)
-	f.kindButtons = f.kinds.buttons
-	for i, b in ipairs(f.kindButtons) do b.kind = kinds[i] end
-	f.tip = Widgets.Text(card, "Small", "text-3", "LEFT")
-	f.tip:SetPoint("LEFT", f.kinds, "RIGHT", 12, 0)
-	f.tip:SetPoint("RIGHT", card, "RIGHT", -16, 0)
-	f.itemLabel = caption(card)
-	f.itemLabel:SetPoint("TOPLEFT", card, "TOPLEFT", 16, -52)
-	f.item = Widgets.EditBox(card, { width = 200, dense = true, maxLetters = 120, onChange = function(_, user)
-		if not f.picker then return end   -- the form is still being built
-		if user then
-			Mode.picked = nil
-			openPicker(f)
-			capAmount(f)
-		end
-		updateBankLine(f)
-	end })
-	f.item:SetPoint("TOPLEFT", f.itemLabel, "BOTTOMLEFT", 0, -4)
-	f.amount = Widgets.EditBox(card, { width = 70, dense = true, maxLetters = 9, onChange = function(_, user)
-		if user then capAmount(f) end
-	end })
-	f.amount:SetPoint("LEFT", f.item, "RIGHT", 10, 0)
-	f.amountLabel = caption(card)
-	f.amountLabel:SetPoint("BOTTOMLEFT", f.amount, "TOPLEFT", 0, 4)
-	f.gift = editBox(card, 64, 6)
-	f.gift:SetPoint("LEFT", f.amount, "RIGHT", 10, 0)
-	f.giftLabel = caption(card, L["BANKREQ_GIFT"])
-	f.giftLabel:SetPoint("BOTTOMLEFT", f.gift, "TOPLEFT", 0, 4)
-	f.reason = editBox(card, 170, 120)
-	f.reasonLabel = caption(card, L["BANKREQ_REASON"])
-	f.reasonLabel:SetPoint("BOTTOMLEFT", f.reason, "TOPLEFT", 0, 4)
-	f.send = Widgets.Button(card, { text = L["BANKREQ_SEND"], style = "filled", dense = true, onClick = function()
-		closePicker(f)
-		local ok, text = Mode.Submit({ kind = Mode.kind, item = f.item:GetText(), picked = Mode.picked, amount = f.amount:GetText(),
-			tip = f.gift:GetText(), reason = f.reason:GetText() })
-		Widgets.Say(f.status, text or "", ok and "ok" or "err")
-		if ok then
-			Mode.picked = nil
-			f.item:SetText("") f.amount:SetText("") f.gift:SetText("") f.reason:SetText("")
-		end
-		View:Redraw()
-	end })
-	f.send:SetPoint("LEFT", f.reason, "RIGHT", 10, 0)
-	f.stock = Widgets.Text(card, "Small", "text-3", "LEFT")
-	f.stock:SetPoint("TOPLEFT", f.item, "BOTTOMLEFT", 0, -6)
-	f.prov = Widgets.Provenance(card)   -- who read the bank and how old the snapshot is (M7.2)
-	f.prov:SetPoint("LEFT", f.stock, "RIGHT", 10, 0)
-	buildPicker(f)
-	f.mine = Widgets.Chip(f, { text = L["BANKREQ_ONLY_MINE"], icon = ns.Assets.ActionIcon("BANKREQ_ONLY_MINE"), onClick = function(chip)
-		chip:SetSelected(not chip:IsSelected())
-		Mode.onlyMine = chip:IsSelected() View:ResetScroll() View:Redraw()
-	end })
-	f.mine:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -Mode.FORM_HEIGHT + 38)
-	f.closed = Widgets.Chip(f, { text = L["BANKREQ_SHOW_CLOSED"], icon = ns.Assets.ActionIcon("BANKREQ_SHOW_CLOSED"), onClick = function(chip)
-		chip:SetSelected(not chip:IsSelected())
-		Mode.showClosed = chip:IsSelected() View:ResetScroll() View:Redraw()
-	end })
-	f.closed:SetPoint("LEFT", f.mine, "RIGHT", 8, 0)
-	-- what Send answered, on the line of the filters
-	f.status = Widgets.Text(f, "Small", "text-2", "LEFT")
-	f.status:SetPoint("LEFT", f.closed, "RIGHT", 16, 0)
-	f.status:SetPoint("RIGHT", f, "RIGHT", -4, 0)
-	buildTable(f, requestColumns(), "bank.requests", { id = "date", desc = true }, Mode.FORM_HEIGHT)
-	f:SetScript("OnSizeChanged", function() fitFields(f) end)
-	Mode.noteText = function() return f.reason:GetText() end
-end
-
-function mode.refresh(f)
-	Mode.noteText = function() return f.reason:GetText() end
-	local fill = Mode.prefill
-	if fill then   -- Ask the bank of the shopping list (Mode.Prefill)
-		Mode.prefill = nil
-		f.item:SetText(fill.item)
-		f.amount:SetText(fill.amount)
-		f.gift:SetText("")
-		f.reason:SetText(fill.reason)
-		Widgets.Say(f.status, L["BANKREQ_PREFILLED"], "text-2")
-	end
-	f.kinds:Select(Mode.kind)
-	f.tip:SetText(L["BANKREQ_TIP_" .. Mode.kind:upper()])
-	local withdraw = Mode.kind == "withdraw"
-	f.itemLabel:SetText(L[withdraw and "BANKREQ_ITEM_BANK" or "BANKREQ_ITEM"])
-	f.item:SetPlaceholder(L[withdraw and "BANKREQ_ITEM_HINT_BANK" or "BANKREQ_ITEM_HINT"])
-	f.amountLabel:SetText(L["BANKREQ_AMOUNT_ITEM"])
-	f.gift:SetShown(withdraw)
-	f.giftLabel:SetShown(withdraw)
-	f.reason:ClearAllPoints()
-	f.reason:SetPoint("LEFT", withdraw and f.gift or f.amount, "RIGHT", 10, 0)
-	fitFields(f)
-	if f.picker:IsShown() then openPicker(f) end
-	updateBankLine(f)
-	f.mine:SetSelected(Mode.onlyMine)
-	f.closed:SetSelected(Mode.showClosed)
-	local rows = Mode.Rows({ search = View.search, onlyMine = Mode.onlyMine, showClosed = Mode.showClosed })
-	return drawRows(f, rows, View.search ~= "" and L["BANK_NO_MATCH"] or L["BANKREQ_EMPTY"])
-end
-
----------------------------------------------------------------------------------------------------------------------
--- The officers' list (BANK-23, BANK-24, BANK-27)
----------------------------------------------------------------------------------------------------------------------
 -- "Looks delivered: Bob took Linen Cloth x20, 3 h ago" for the log entry that matches a request.
 function Mode.SuggestionText(e)
 	local Log = ns.BankLog
@@ -784,55 +547,42 @@ function Mode.PaidText(e)
 	return L["BANKREQ_LOOKS_PAID"]:format(e.name, View.MoneyText(e.count), ago)
 end
 
--- The rows of the officers' list: what needs an officer, sorted by opts.sort (BankInbox.Sort; oldest first by default),
--- with the proposals; each gets what Mode.Rows adds and the cells `dateText`, `itemText`, `countText` (empty for gold) and
--- `giftText` ("-" without a tip).
-function Mode.InboxRows(opts)
-	opts = opts or {}
-	local Inbox = ns.BankInbox
-	if not Inbox then return {} end
-	local query = lower(opts.search)
-	local out = {}
-	for _, r in ipairs(Inbox:Rows({ sort = opts.sort })) do
-		describe(r)
-		r.dateText = r.created and date(Mode.DATE_FORMAT, r.created) or ""
-		if r.itemID then
-			r.itemText = View.ItemInfo(r.itemID).name or L["BANK_ITEM_LOADING"]:format(r.itemID)
-			r.countText = tostring(r.count or 1)
-		else
-			r.itemText, r.countText = r.what, ""
-		end
-		r.giftText = r.tipText or "-"
-		if matches(r, query) then out[#out + 1] = r end
-	end
-	return addStandings(out)
-end
-
 local inbox = {}
+
+local function filterChip(f, key, field_)
+	return Widgets.Chip(f, { text = L[key], icon = ns.Assets.ActionIcon(key), onClick = function(chip)
+		chip:SetSelected(not chip:IsSelected())
+		Mode[field_] = chip:IsSelected()
+		View:ResetScroll()
+		View:Redraw()
+	end })
+end
 
 function inbox.build(f)
 	f.explain = Widgets.Text(f, "Small", "text-3", "LEFT")
 	f.explain:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -2)
 	f.explain:SetPoint("RIGHT", f, "RIGHT", -4, 0)
-	f.explain:SetText(L["BANKREQ_INBOX_EXPLAIN"])
+	f.mine = filterChip(f, "BANKREQ_ONLY_MINE", "onlyMine")
+	f.mine:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -(Mode.INBOX_TOP - 40))
+	f.closed = filterChip(f, "BANKREQ_SHOW_CLOSED", "showClosed")
+	f.closed:SetPoint("LEFT", f.mine, "RIGHT", 8, 0)
 	buildTable(f, inboxColumns(), "bank.inbox", { id = "date" }, Mode.INBOX_TOP)
-	Mode.noteText = Mode.noteText or function() return "" end
-end
-
-function inbox.refresh(f)
-	Mode.noteText = function() return Mode.inboxNote or "" end
-	local rows = Mode.InboxRows({ search = View.search })
-	return drawRows(f, rows, View.search ~= "" and L["BANK_NO_MATCH"] or L["BANKREQ_INBOX_EMPTY"])
 end
 
 local function isOfficer() return ns.Role ~= nil and ns.Role:IsOfficer() end
+
+function inbox.refresh(f)
+	f.explain:SetText(L[isOfficer() and "BANKREQ_INBOX_EXPLAIN" or "BANKREQ_INBOX_EXPLAIN_MEMBER"])
+	f.mine:SetSelected(Mode.onlyMine)
+	f.closed:SetSelected(Mode.showClosed)
+	local rows = Mode.Rows({ search = View.search, onlyMine = Mode.onlyMine, showClosed = Mode.showClosed })
+	return drawRows(f, rows, View.search ~= "" and L["BANK_NO_MATCH"] or L["BANKREQ_INBOX_EMPTY"])
+end
+
 View.AddMode("inbox", {
 	label = L["BANK_MODE_INBOX"], icon = "inbox", order = 22, build = inbox.build, refresh = inbox.refresh, search = true,
-	available = isOfficer,
 	badge = function() return ns.BankInbox and ns.BankInbox.PendingCount() or 0 end,
 })
-
-View.AddMode("requests", { label = L["BANK_MODE_REQUESTS"], icon = "assignment", order = 25, build = mode.build, refresh = mode.refresh, search = true })
 
 if ns.addon then
 	ns.addon.BankRequestsView = Mode

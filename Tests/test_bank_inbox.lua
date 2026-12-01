@@ -258,12 +258,28 @@ describe("the inbox mode", function()
 		return out
 	end
 
-	it("has no button for a member", function()
+	it("is there for a member too, without proposals, counter or officer's buttons", function()
 		guild(3)
 		A().Role:Refresh()
+		arrive(BOB, 1, "open", nil, HOUR)
+		log(OFF, 1, { entry("withdraw", "Bob", LINEN, 20, GetServerTime() - 60) })
 		Mock.Slash("/accord bank")
-		for _, m in ipairs(V():ModeList()) do ne(m.id, "inbox") end
-		eq(#Inbox():Rows(), 0)
+		truthy(V():SetMode("inbox"))
+		eq(#Inbox():Rows(), 1)
+		isNil(Inbox():Rows()[1].suggestion)
+		local row = V().modes.inbox.frame.table.rows[1]
+		falsy(row.buttons[1]:IsShown())
+		eq(V().frame.menu.buttons[3].iconName, "inbox")
+		local badge = V().frame.menu.buttons[3].badge
+		falsy(badge and badge:IsShown())
+	end)
+
+	it("leaves the closed requests out until they are asked for, and can keep only the player's own", function()
+		A().Role:Refresh()
+		arrive(BOB, 1, "open"); arrive(BOB, 2, "rejected"); arrive(ME, 1, "fulfilled")
+		eq(#Inbox():Rows(), 1)
+		eq(#Inbox():Rows({ showClosed = true }), 3)
+		eq(#Inbox():Rows({ showClosed = true, own = true }), 1)
 	end)
 
 	it("lists what waits for an officer, oldest first, with the suggestion, and Fulfilled closes it", function()
@@ -295,7 +311,7 @@ describe("the inbox mode", function()
 		A().Role:Refresh()
 		Mock.Slash("/accord bank")
 		V():SetMode("inbox")
-		contains(V().modes.inbox.frame.table.empty:GetText(), "Nothing waits for you")
+		contains(V().modes.inbox.frame.table.empty:GetText(), "No open or approved request")
 	end)
 end)
 
@@ -443,8 +459,7 @@ describe("the proposal: a deposit of gold that looks like the payment of a tip",
 		local row = V().modes.inbox.frame.table.rows[1]
 		contains(said(row.cells.detail), "Looks paid: Bob deposited 1g, 1 h ago")
 		eq(S():Get("bankreq", id).status, "approved", "nothing is marked by itself")
-		V():SetMode("requests")
-		local lines = A().BankRequestsView.TooltipLines(V().modes.requests.frame.table.rows[1].data)
+		local lines = A().BankRequestsView.TooltipLines(row.data)
 		local found = false
 		for _, line in ipairs(lines) do if type(line) == "table" and line.text:find("Looks paid", 1, true) then found = true end end
 		truthy(found)
@@ -459,12 +474,12 @@ describe("the Inbox in the Bank's menu", function()
 		Mock.Slash("/accord bank")
 		Mock.Advance(1)
 		local menu = V().frame.menu
-		deepEq(menu.ids, { "tabs", "items", "inbox", "requests", "log", "donations", "money" })
+		deepEq(menu.ids, { "tabs", "requests", "inbox", "log", "donations", "money" })
 		local row = menu.buttons[3]
 		eq(row.iconName, "inbox")
 		truthy(row.badge:IsShown()); eq(row.badge.label:GetText(), tostring(Inbox().PendingCount()))
 		eq(row.badge.tone, "err")
-		isNil(menu.buttons[4].badge)
+		isNil(menu.buttons[2].badge)
 	end)
 end)
 
@@ -499,6 +514,7 @@ describe("the requesters' ranks (BANK-28)", function()
 	end)
 
 	it("an officer sees the rank's icon before the name, with the figures under the mouse", function()
+		RAID_CLASS_COLORS = { MAGE = { r = 0.25, g = 0.78, b = 0.92 } }
 		A().Role:Refresh()
 		done(1, 1); done(2, 2); done(3, 3)
 		arrive(BOB, 4, "open", nil, HOUR)
@@ -509,12 +525,17 @@ describe("the requesters' ranks (BANK-28)", function()
 		truthy(row.rank:IsShown())
 		local l, _, top = A().Assets.IconCoords("redeem", true)
 		near(row.rank._texCoord[1], l, 1e-6); near(row.rank._texCoord[3], top, 1e-6)
+		-- the colour of the requester's class (Bob is a mage), as the name's (owner, 2026-12-01)
+		eq(row.rank.classFile, "MAGE")
+		local r, g, b = row.cells.name:GetTextColor()
+		near(row.rank._vertex[1], r, 0.01); near(row.rank._vertex[2], g, 0.01); near(row.rank._vertex[3], b, 0.01)
 		local lines = A().BankRequestsView.RankLines(row.data)
 		contains(lines[1], "Regular")
 		contains(lines[3], "4 asked, 3 fulfilled, 0 rejected")
 		contains(table.concat({ lines[4], lines[5] }, " "), "Last fulfilled")
 		Mock.RunScript(row.rankHit, "OnEnter")
 		eq(A().Widgets.Tooltip.Owner(), row.rankHit)
+		RAID_CLASS_COLORS = nil
 	end)
 
 	it("a member sees no rank", function()
@@ -523,8 +544,8 @@ describe("the requesters' ranks (BANK-28)", function()
 		done(1, 1)
 		arrive(BOB, 2, "open", nil, HOUR)
 		Mock.Slash("/accord bank")
-		V():SetMode("requests")
-		local row = V().modes.requests.frame.table.rows[1]
+		V():SetMode("inbox")
+		local row = V().modes.inbox.frame.table.rows[1]
 		isNil(row.data.standing)
 		falsy(row.rank:IsShown()); falsy(row.rankHit:IsShown())
 		isNil(A().BankRequestsView.RankLines(row.data))

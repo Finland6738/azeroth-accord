@@ -85,6 +85,10 @@ describe("every view follows ui-style §9", function()
 		pages("actions", ids(A().ActionsView.pages), function(p) A().ActionsView:ShowPage(p) end)
 		pages("officers", ids(A().OfficersView.pages), function(p) A().OfficersView:ShowPage(p) end)
 		pages("bank", ids(A().BankView.modes), function(p) A().BankView:SetMode(p) end)
+		-- the request panel beside the items: Send is its one filled button
+		A().BankRequestForm:Open()
+		check(open("bank"), "bank/request panel", seen)
+		A().BankRequestForm:Close()
 		pages("market", ids(A().MarketView.modes), function(p) A().MarketView:SetMode(p) end)
 		-- every order selected in turn: the buttons of the bar under the table
 		for _, row in ipairs(A().Orders:List()) do
@@ -155,6 +159,7 @@ describe("every view follows ui-style §9", function()
 			bounty = function() return A().BingoView:OpenNew() end,
 			quizDecks = function() return A().QuizView:OpenDecks() end,
 			buildCode = function() return A().BuildsView:OpenCode() end,
+			bankReject = function() return A().BankRequestForm:AskReason({ id = "x", name = "Bob", what = "Linen Cloth x1" }) end,
 			buildNew = function() return A().BuildsView:OpenNew() end,
 			santaEdit = function() return A().SantaView:OpenEdit() or A().SantaView:OpenNew() end,
 			bountyClaims = function() return A().BingoView:OpenClaims(A().Bingo:Bounties()[1].id) end,

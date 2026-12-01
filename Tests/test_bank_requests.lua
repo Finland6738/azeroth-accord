@@ -273,119 +273,7 @@ describe("the requests in the network simulator", function()
 	end)
 end)
 
-describe("the Requests mode", function()
-	before_boot(function()
-		guild(3)
-		Mock.items.info[LINEN] = { name = "Linen Cloth", quality = 1, icon = 132889 }
-		Mock.items.cached[LINEN] = true
-	end)
-
-	local function shown(frames)
-		local out = {}
-		for _, f in ipairs(frames) do if f:IsShown() then out[#out + 1] = f end end
-		return out
-	end
-
-	local function open()
-		Mock.Slash("/accord bank")
-		V():SetMode("requests")
-		return V().modes.requests.frame
-	end
-
-	it("opens a request from the form, and lists it with its status", function()
-		local f = open()
-		contains(f.table.empty:GetText(), "No open requests")
-		f.item:SetText("|cffffffff|Hitem:2589::::::::60:::::|h[Linen Cloth]|h|r")
-		f.amount:SetText("20")
-		f.reason:SetText("for the raid")
-		f.send:Click()
-		eq(f.item:GetText(), "", "the form is cleared")
-		contains(said(f.status), "Request sent")
-		local rows = shown(f.table.rows)
-		eq(#rows, 1)
-		eq(said(rows[1].cells.status), "Open"); eq(rows[1].cells.name:GetText(), "Testchar")
-		eq(rows[1].cells.kind:GetText(), "Withdraw")
-		eq(rows[1].cells.what:GetText(), "Linen Cloth x20"); eq(rows[1].cells.reason:GetText(), "for the raid")
-		eq(rows[1].buttons[1]:GetLabel(), "Cancel"); falsy(rows[1].buttons[2]:IsShown())
-	end)
-
-	it("asks for gold in whole gold pieces and says what is wrong with the form", function()
-		local f = open()
-		f.amount:SetText("12")
-		f.send:Click()
-		eq(S():Get("bankreq", ME .. ":1").amount, 120000)
-		f.amount:SetText("")
-		f.send:Click()
-		contains(said(f.status), "Gold")
-		f.item:SetText("not an item")
-		f.send:Click()
-		contains(said(f.status), "item link or an item number")
-	end)
-
-	it("the kind buttons choose the kind", function()
-		local f = open()
-		f.kindButtons[2]:Click()
-		eq(RV().kind, "deposit")
-		eq(f.kindButtons[2].label:GetText(), "Deposit"); truthy(f.kindButtons[2]:IsSelected()); falsy(f.kindButtons[1]:IsSelected())
-		f.amount:SetText("5")
-		f.send:Click()
-		contains(said(f.status), "item link or an item number")
-		f.item:SetText("2589"); f.amount:SetText("3")
-		f.send:Click()
-		eq(S():Get("bankreq", ME .. ":1").kind, "deposit")
-	end)
-
-	it("Cancel cancels the player's own open request and hides it", function()
-		local f = open()
-		f.amount:SetText("5"); f.send:Click()
-		f.table.rows[1].buttons[1]:Click()
-		eq(S():Get("bankreq", ME .. ":1").status, "cancelled")
-		eq(#shown(f.table.rows), 0)
-		f.closed:Click()
-		eq(#shown(f.table.rows), 1)
-		eq(said(shown(f.table.rows)[1].cells.status), "Cancelled")
-	end)
-
-	it("a member sees the requests of others, but only the buttons of their own", function()
-		S():Records("bankreq")[BOB .. ":1"] = { id = BOB .. ":1", author = BOB, rev = 1, time = GetServerTime(), requester = BOB, kind = "donation",
-			status = "open", itemID = LINEN, count = 9, created = GetServerTime(), history = {} }
-		local f = open()
-		local rows = shown(f.table.rows)
-		eq(#rows, 1); eq(rows[1].cells.name:GetText(), "Bob"); falsy(rows[1].buttons[1]:IsShown())
-		f.mine:Click()
-		eq(#shown(f.table.rows), 0, "only mine")
-	end)
-
-	it("an officer sees Approve, Reject and Fulfilled, and the reason box is the reason of a rejection", function()
-		asOfficer()
-		S():Records("bankreq")[BOB .. ":1"] = { id = BOB .. ":1", author = BOB, rev = 1, time = GetServerTime(), requester = BOB, kind = "withdraw",
-			status = "open", itemID = LINEN, count = 9, created = GetServerTime(), history = { { s = "open", by = BOB, t = GetServerTime() } } }
-		local f = open()
-		local row = shown(f.table.rows)[1]
-		eq(row.buttons[1]:GetLabel(), "Approve"); eq(row.buttons[2]:GetLabel(), "Reject"); eq(row.buttons[3]:GetLabel(), "Fulfilled")
-		row.buttons[1]:Click()
-		eq(S():Get("bankreq", BOB .. ":1").status, "approved")
-		row = shown(f.table.rows)[1]
-		eq(said(row.cells.status), "Approved"); eq(row.buttons[1]:GetLabel(), "Reject"); eq(row.buttons[2]:GetLabel(), "Fulfilled")
-		f.reason:SetText("sorry, out of stock")
-		row.buttons[1]:Click()
-		eq(S():Get("bankreq", BOB .. ":1").status, "rejected")
-		eq(S():Get("bankreq", BOB .. ":1").note, "sorry, out of stock")
-	end)
-
-	it("the tooltip of a row gives the history", function()
-		asOfficer()
-		S():Records("bankreq")[BOB .. ":1"] = { id = BOB .. ":1", author = BOB, rev = 1, time = GetServerTime(), requester = BOB, kind = "withdraw",
-			status = "open", itemID = LINEN, count = 9, reason = "gear", created = GetServerTime(), history = { { s = "open", by = BOB, t = GetServerTime() - 7200 } } }
-		local f = open()
-		local row = shown(f.table.rows)[1]
-		A().Widgets.Tooltip.Show(row, A().BankRequestsView.TooltipLines(row.data), "RIGHT")
-		local lines = A().Widgets.Tooltip.Lines()
-		eq(lines[2], "gear"); eq(lines[3], "Open by Bob, 2 h ago")
-	end)
-end)
-
--- M8.7: the item picked from the bank contents, and the tip (SPEC-08 BANK-25..BANK-27) -------------------------------------
+-- Snapshots of the bank and requests of others (M8.7, SPEC-08 BANK-25..BANK-27) -------------------------------------
 local COPPER, SILK, GOLD = 2840, 4306, 10000
 
 -- A snapshot of a tab as `author` read it, `age` seconds ago; items = { { itemID, count }, ... }.
@@ -419,6 +307,223 @@ local function theirs(n, extra)
 	S():Records("bankreq")[rec.id] = rec
 	return rec
 end
+
+-- The side panel of the Requests page and the Inbox, which lists the requests for everybody.
+local function F() return AzerothAccord.BankRequestForm end
+local function shown(frames)
+	local out = {}
+	for _, f in ipairs(frames) do if f:IsShown() then out[#out + 1] = f end end
+	return out
+end
+local function openPage()
+	Mock.Slash("/accord bank")
+	V():SetMode("requests")
+	return V().modes.requests.frame
+end
+local function openForm()
+	openPage().new:Click()
+	return F().frame
+end
+local function openInbox()
+	Mock.Slash("/accord bank")
+	V():SetMode("inbox")
+	return V().modes.inbox.frame
+end
+
+describe("the request panel", function()
+	before_boot(function()
+		guild(3)
+		Mock.items.info[LINEN] = { name = "Linen Cloth", quality = 1, icon = 132889 }
+		Mock.items.cached[LINEN] = true
+	end)
+
+	it("sends a request, says so, and the Inbox lists it with its status", function()
+		local f = openForm()
+		f.item:SetText("|cffffffff|Hitem:2589::::::::60:::::|h[Linen Cloth]|h|r")
+		f.amount:SetText("20")
+		f.reason:SetText("for the raid")
+		f.send:Click()
+		eq(f.item:GetText(), "", "the fields are cleared")
+		truthy(f.done:IsShown()); contains(f.done:GetText(), "Request sent")
+		falsy(f.send:IsShown()); falsy(f.scroll:IsShown())
+		f.inbox:Click()
+		falsy(f:IsShown()); eq(V().mode, "inbox")
+		eq(A().BankRequestsView.focus, ME .. ":1")
+		local rows = shown(V().modes.inbox.frame.table.rows)
+		eq(#rows, 1)
+		eq(said(rows[1].cells.status), "Open"); eq(rows[1].cells.name:GetText(), "Testchar")
+		eq(rows[1].cells.what:GetText(), "Linen Cloth"); eq(rows[1].cells.count:GetText(), "20")
+		eq(rows[1].cells.detail:GetText(), "Withdraw - for the raid")
+		eq(rows[1].buttons[1]:GetLabel(), "Cancel"); falsy(rows[1].buttons[2]:IsShown())
+	end)
+
+	it("asks for gold while the item box is empty and says what is wrong", function()
+		local f = openForm()
+		eq(f.amountLabel:GetText(), "Gold")
+		f.amount:SetText("12")
+		f.send:Click()
+		eq(S():Get("bankreq", ME .. ":1").amount, 120000)
+		f.again:Click()
+		truthy(f.send:IsShown()); falsy(f.done:IsShown()); eq(f.amount:GetText(), "")
+		f.send:Click()
+		contains(said(f.status), "Gold")
+		f.item:SetText("not an item")
+		eq(f.amountLabel:GetText(), "How many")
+		f.send:Click()
+		contains(said(f.status), "item link or an item number")
+	end)
+
+	it("the kind buttons choose the kind", function()
+		local f = openForm()
+		f.kindButtons[2]:Click()
+		eq(RV().kind, "deposit")
+		eq(f.kindButtons[2].label:GetText(), "Deposit"); truthy(f.kindButtons[2]:IsSelected()); falsy(f.kindButtons[1]:IsSelected())
+		f.amount:SetText("5")
+		f.send:Click()
+		contains(said(f.status), "item link or an item number")
+		f.item:SetText("2589"); f.amount:SetText("3")
+		f.send:Click()
+		eq(S():Get("bankreq", ME .. ":1").kind, "deposit")
+		f.again:Click()
+		eq(RV().kind, "withdraw", "a new request starts as a withdrawal")
+	end)
+
+	it("the button of an item's row opens the panel with that item loaded, with a tooltip and an icon", function()
+		stocked(); itemNames()
+		local page = openPage()
+		local row = shown(page.table.rows)[1]
+		eq(row.ask:GetLabel(), "Request"); notNil(row.ask.icon)
+		Mock.RunScript(row.ask, "OnEnter")
+		eq(A().Widgets.Tooltip.Owner(), row.ask)
+		contains(table.concat(A().Widgets.Tooltip.Lines(), " "), "Ask the bank for " .. row.data.name)
+		isNil(F().frame, "nothing is built before the first click")
+		row.ask:Click()
+		local f = F().frame
+		truthy(f:IsShown()); eq(f.item:GetText(), row.data.name); eq(RV().picked.id, row.data.itemID)
+		eq(F():SelectedItem(), row.data.itemID); truthy(row.selection:IsShown())
+		f.amount:SetText("1"); f.send:Click()
+		eq(S():Get("bankreq", ME .. ":1").itemID, row.data.itemID)
+	end)
+
+	it("another row loads its item instead, and the item can still be changed in the panel", function()
+		stocked(); itemNames()
+		local page = openPage()
+		local rows = shown(page.table.rows)
+		rows[1].ask:Click()
+		local f = F().frame
+		f.reason:SetText("old")
+		rows[2].ask:Click()
+		eq(f.item:GetText(), rows[2].data.name); eq(f.reason:GetText(), "")
+		Mock.TypeInto(f.item.edit, "118")
+		f.amount:SetText("2"); f.send:Click()
+		eq(S():Get("bankreq", ME .. ":1").itemID, 118)
+	end)
+
+	it("Esc closes the panel alone: the Accord window leaves the Esc list while it is open", function()
+		openForm()
+		local function listed(name)
+			for _, n in ipairs(UISpecialFrames) do if n == name then return true end end
+			return false
+		end
+		truthy(listed(F().NAME)); falsy(listed(A().Window.NAME))
+		eq(_G[F().NAME], F().frame)
+		F().frame:Hide()   -- what CloseSpecialWindows does
+		Mock.Advance(1)
+		truthy(listed(A().Window.NAME)); falsy(F():IsShown())
+		eq(F():Inset(), 0)
+	end)
+
+	it("the cross and another page of the menu close it", function()
+		local f = openForm()
+		f.close:Click()
+		falsy(f:IsShown())
+		openForm()
+		V():SetMode("tabs")
+		falsy(f:IsShown())
+	end)
+
+	it("in the guild window it stands at the right of a wide page and over a narrow one", function()
+		A().MemberCard.DETACH = false
+		openPage()
+		V().frame:SetWidth(1000)
+		V().modes.requests.frame.new:Click()
+		falsy(F().narrow); eq(F():Inset(), A().MemberCard.WIDTH + F().GAP)
+		V().frame:SetWidth(600); V():Redraw()
+		truthy(F().narrow); eq(F():Inset(), 0)
+		A().MemberCard.DETACH = true
+	end)
+end)
+
+describe("the requests in the Inbox", function()
+	before_boot(function()
+		guild(3)
+		Mock.items.info[LINEN] = { name = "Linen Cloth", quality = 1, icon = 132889 }
+		Mock.items.cached[LINEN] = true
+	end)
+
+	local function theirsOpen(kind, extra)
+		local rec = { id = BOB .. ":1", author = BOB, rev = 1, time = GetServerTime(), requester = BOB, kind = kind or "withdraw",
+			status = "open", itemID = LINEN, count = 9, created = GetServerTime(), history = { { s = "open", by = BOB, t = GetServerTime() - 7200 } } }
+		for k, v in pairs(extra or {}) do rec[k] = v end
+		S():Records("bankreq")[rec.id] = rec
+	end
+
+	it("Cancel cancels the player's own open request and hides it", function()
+		local form = openForm()
+		form.amount:SetText("5"); form.send:Click()
+		local f = openInbox()
+		f.table.rows[1].buttons[1]:Click()
+		eq(S():Get("bankreq", ME .. ":1").status, "cancelled")
+		eq(#shown(f.table.rows), 0)
+		f.closed:Click()
+		eq(#shown(f.table.rows), 1)
+		eq(said(shown(f.table.rows)[1].cells.status), "Cancelled")
+	end)
+
+	it("a member sees the requests of others, but only the buttons of their own", function()
+		theirsOpen("donation")
+		local f = openInbox()
+		contains(f.explain:GetText(), "cancel your own")
+		local rows = shown(f.table.rows)
+		eq(#rows, 1); eq(rows[1].cells.name:GetText(), "Bob"); falsy(rows[1].buttons[1]:IsShown())
+		f.mine:Click()
+		eq(#shown(f.table.rows), 0, "only mine")
+		contains(f.table.empty:GetText(), "No open or approved request")
+	end)
+
+	it("an officer sees Approve, Reject and Fulfilled, and Reject asks for the reason", function()
+		asOfficer()
+		theirsOpen()
+		local f = openInbox()
+		local row = shown(f.table.rows)[1]
+		eq(row.buttons[1]:GetLabel(), "Approve"); eq(row.buttons[2]:GetLabel(), "Reject"); eq(row.buttons[3]:GetLabel(), "Fulfilled")
+		row.buttons[1]:Click()
+		eq(S():Get("bankreq", BOB .. ":1").status, "approved")
+		row = shown(f.table.rows)[1]
+		eq(said(row.cells.status), "Approved"); eq(row.buttons[1]:GetLabel(), "Reject"); eq(row.buttons[2]:GetLabel(), "Fulfilled")
+		row.buttons[1]:Click()
+		local d = F().reject
+		truthy(d:IsShown()); contains(d.body:GetText(), "Bob"); contains(d.body:GetText(), "Linen Cloth x9")
+		d.cancel:Click()
+		eq(S():Get("bankreq", BOB .. ":1").status, "approved", "nothing happens on Cancel")
+		row.buttons[1]:Click()
+		d.reason:SetText("sorry, out of stock")
+		d.ok:Click()
+		falsy(d:IsShown())
+		eq(S():Get("bankreq", BOB .. ":1").status, "rejected")
+		eq(S():Get("bankreq", BOB .. ":1").note, "sorry, out of stock")
+	end)
+
+	it("the tooltip of a row gives the history", function()
+		asOfficer()
+		theirsOpen("withdraw", { reason = "gear" })
+		local f = openInbox()
+		local row = shown(f.table.rows)[1]
+		A().Widgets.Tooltip.Show(row, A().BankRequestsView.TooltipLines(row.data), "RIGHT")
+		local lines = A().Widgets.Tooltip.Lines()
+		eq(lines[2], "gear"); eq(lines[3], "Open by Bob, 2 h ago")
+	end)
+end)
 
 describe("picking from the bank contents", function()
 	before_boot(function() guild(3) itemNames() end)
@@ -651,7 +756,8 @@ describe("the form picks from the bank", function()
 		stocked()
 		Mock.Slash("/accord bank")
 		V():SetMode("requests")
-		return V().modes.requests.frame
+		V().modes.requests.frame.new:Click()
+		return AzerothAccord.BankRequestForm.frame
 	end
 
 	local function shownRows(list)
@@ -678,8 +784,9 @@ describe("the form picks from the bank", function()
 		local rec = S():Get("bankreq", ME .. ":1")
 		eq(rec.itemID, LINEN); eq(rec.count, 35); eq(rec.tip, 5 * GOLD)
 		eq(f.item:GetText(), ""); eq(f.gift:GetText(), "")
-		local row = f.table.rows[1]
-		contains(row.cells.reason:GetText(), "tip 5g")
+		f.inbox:Click()
+		local row = V().modes.inbox.frame.table.rows[1]
+		eq(row.cells.gift:GetText(), "5g")
 		contains(A().BankRequestsView.TooltipLines(row.data)[2].text, "Tip: 5g")
 	end)
 

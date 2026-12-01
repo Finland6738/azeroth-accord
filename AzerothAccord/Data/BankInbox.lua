@@ -3,10 +3,10 @@
 --
 -- Counter     an officer's tab in the guild window, the Bank button of the panel and the compartment tooltip show how many
 --             requests are open (waiting for a decision): BankInbox.PendingCount(). Members see no counter.
--- Inbox       the officers' list of the requests that need an officer: open ones (to approve or reject) and approved ones
---             (to mark as fulfilled), oldest first, or newest first or highest tip first (BankInbox.Sort), each with the
---             movement of the bank that looks like its delivery (BankInbox:Suggest) and the deposit that looks like the
---             payment of its tip (BankInbox:Payments).
+-- Inbox       the list of the requests, for every member: the open and approved ones (or the closed ones too, or only the
+--             player's own), oldest first, or newest first or highest tip first (BankInbox.Sort). An officer also gets, next
+--             to a request, the movement of the bank that looks like its delivery (BankInbox:Suggest) and the deposit that
+--             looks like the payment of its tip (BankInbox:Payments).
 -- Notices     one chat line when a request arrives that an officer has not seen ("New bank request from Bob: Linen Cloth
 --             x20"), and one to the requester when an officer moves one of their requests ("Your bank request ... was
 --             approved by Boss"). What a character has been told is kept per guild in GuildKey:Data().bank.seen
@@ -68,14 +68,22 @@ function Inbox.Sort(rows, how)
 	return rows
 end
 
--- The requests that need an officer, sorted by opts.sort (Inbox.Sort): { request row..., suggestion = entry | nil,
--- paid = entry | nil }.
+-- The requests of the guild, sorted by opts.sort (Inbox.Sort): the open and approved ones, the closed ones too with
+-- opts.showClosed, only those of the player's account with opts.own. { request row..., suggestion = entry | nil (officers,
+-- open and approved), paid = entry | nil (officers) }.
+local WAITING = { open = true, approved = true }
+
 function Inbox:Rows(opts)
+	opts = opts or {}
 	local Req = ns.BankRequests
-	if not (Req and isOfficer()) then return {} end
-	local rows = Inbox.Sort(Req:List({ status = { open = true, approved = true } }), opts and opts.sort)
-	local paid = self:Payments()
-	for _, r in ipairs(rows) do r.suggestion, r.paid = self:Suggest(r), paid[r.id] end
+	if not Req then return {} end
+	local status = (not opts.showClosed) and WAITING or nil
+	local rows = Inbox.Sort(Req:List({ status = status, own = opts.own }), opts.sort)
+	local officer, paid = isOfficer(), self:Payments()
+	for _, r in ipairs(rows) do
+		if officer and WAITING[r.status] then r.suggestion = self:Suggest(r) end
+		r.paid = paid[r.id]
+	end
 	return rows
 end
 

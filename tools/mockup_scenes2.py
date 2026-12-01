@@ -236,8 +236,8 @@ ITEMS = [("Linen Cloth", 1), ("Wool Cloth", 1), ("Silk Cloth", 2), ("Mageweave C
 
 
 # the modes of the Bank in the order of the menu: (id, text key, icon of the atlas)
-BANK_MODES = [("tabs", "BANK_MODE_TABS", "grid_view"), ("items", "BANK_MODE_ITEMS", "inventory_2"), ("inbox", "BANK_MODE_INBOX", "inbox"),
-              ("requests", "BANK_MODE_REQUESTS", "assignment"), ("log", "BANK_MODE_LOG", "receipt_long"),
+BANK_MODES = [("tabs", "BANK_MODE_TABS", "grid_view"), ("requests", "BANK_MODE_REQUESTS", "assignment"), ("inbox", "BANK_MODE_INBOX", "inbox"),
+              ("log", "BANK_MODE_LOG", "receipt_long"),
               ("donations", "BANK_MODE_DONATIONS", "volunteer_activism"), ("money", "BANK_MODE_MONEY", "paid")]
 
 
@@ -289,8 +289,8 @@ def side_menu(modes, on, badge_n=None):
     return f'<div class="card" style="position:absolute;left:0;top:0;bottom:0;width:188px;padding:8px;box-sizing:border-box">{rows}</div>'
 
 
-def bank_menu(on, badge_n=None, officer=True):
-    return side_menu([m for m in BANK_MODES if officer or m[0] != "inbox"], on, badge_n)
+def bank_menu(on, badge_n=None):
+    return side_menu(BANK_MODES, on, badge_n)
 
 
 def bank_frame(on, inner, badge_n=None, **kw):
@@ -331,25 +331,52 @@ def s_bank_tabs():
     return bank_frame("tabs", bank_tabs_body(), badge_n=3)
 
 
-@scene("bank-items-accord", "Bank, Items in the Accord theme: every item once with its total and where it is", theme="accord")
-def s_bank_items_accord():
-    return s_bank_items()
+ITEMS_IT = ["Stoffa di lino", "Stoffa di lana", "Stoffa di seta", "Stoffa di magistrama", "Stoffa runica", "Cuoio leggero", "Barra di ferro", "Barra di mithril",
+            "Barra di torio", "Fiore di pace", "Bocciolo di fuoco", "Erbasole", "Fogliargenta montana", "Cuoio pesante", "Fiala di cristallo", "Pozione di cura superiore",
+            "Pozione di mana maggiore", "Elisir della mangusta", "Ampolla dei titani", "Loto nero", "Cristallo arcano", "Globo dei giusti", "Scheggia brillante grande"]
 
 
-def bank_items_body():
+def items_body(panel=False, chosen=8):
+    """The Requests page: every item of the bank with its Request button; with `panel`, the side panel open on one."""
+    names = ITEMS_IT if lib.LANG[0] == "itIT" else [n for n, _ in ITEMS]
     rows = ""
-    for i, (n, q) in enumerate(ITEMS):
+    for i, (_, q) in enumerate(ITEMS[:15]):
         total = 8 + (i * 37) % 260
-        where = ", ".join(f"{TABS[(i + k) % 4]} x{max(1, total // (k + 2))}" for k in range(1 + i % 3))
-        rows += (f'<tr class="{"hover" if i == 3 else ""}"><td style="width:34px">{pic(i + 1, q)}</td><td style="width:260px;color:{QUALITY_COLOR[q]}">{esc(n)}</td>'
-                 f'<td style="width:80px" class="mono">{total}</td><td class="muted">{esc(where)}</td></tr>')
-    return (f'<div class="muted small" style="margin:0 0 8px 2px">{esc(T("BANK_ITEMS_EXPLAIN"))}</div>'
+        where = ", ".join(f"{TABS[(i + k) % 4]} x{max(1, total // (k + 2))}" for k in range(1 + i % (1 if panel else 3)))
+        ask = f'{symbol("assignment", size=16)}' + ("" if panel else esc(T("BANKREQ_ASK")))
+        rows += (f'<tr class="{"sel" if panel and i == chosen else ""}" style="{"background:var(--secondary-container)" if panel and i == chosen else ""}">'
+                 f'<td style="width:30px">{pic(i + 1, q)}</td><td style="color:{QUALITY_COLOR[q]};white-space:nowrap">{esc(names[i])}</td>'
+                 f'<td style="width:56px" class="mono">{total}</td><td class="muted small" style="white-space:nowrap">{esc(where)}</td>'
+                 f'<td style="text-align:right"><span class="btn tonal sm" style="padding:0 8px;gap:4px;display:inline-flex;align-items:center">{ask}</span></td></tr>')
+    new = f'<span class="btn tonal sm" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap">{symbol("add", size=16)}{esc(T("BANKREQ_NEW"))}</span>'
+    page = (f'<div style="display:flex;gap:12px;align-items:center;margin:0 0 8px 2px"><span class="muted small" style="flex:1">{esc(T("BANK_ITEMS_EXPLAIN"))}</span>{new}</div>'
             f'<div style="position:relative"><table class="tbl"><tbody>{rows}</tbody></table>{scrollbar(0, 120)}</div>')
+    if not panel:
+        return page
+    return f'<div style="position:absolute;left:14px;right:326px;top:14px;bottom:14px;overflow:hidden">{page}</div>{request_panel(names[chosen])}'
 
 
-@scene("bank-items", "Bank, Items: every item once with its total and where it is; the search box filters by name or tab")
-def s_bank_items():
-    return bank_frame("items", bank_items_body(), badge_n=3, search_text="")
+def request_panel(item):
+    """The side panel of a request (Widgets.SideSheet): the item of the row loaded, Send at the foot."""
+    kinds = "".join(chip(T("BANKREQ_KIND_" + k), "sel" if k == "WITHDRAW" else "", small=True) + " " for k in ("WITHDRAW", "DEPOSIT", "DONATION"))
+
+    def field(label, value, width):
+        return f'<div style="margin-top:12px"><div class="small muted" style="margin-bottom:4px">{esc(label)}</div>{edit(value, width)}</div>'
+
+    reason = "Per salire in Ingegneria" if lib.LANG[0] == "itIT" else "Engineering skill-up"
+    return (f'<div class="card" style="position:absolute;right:0;top:0;bottom:0;width:314px;padding:16px;box-sizing:border-box;background:var(--surface-1);box-shadow:var(--shadow, 0 4px 18px rgba(0,0,0,.45))">'
+            f'<div style="display:flex;align-items:center"><span style="font:600 18px/1 var(--body);flex:1">{esc(T("BANKREQ_NEW"))}</span>{symbol("close", size=18)}</div>'
+            f'<div style="margin-top:14px;display:flex;gap:6px;flex-wrap:wrap">{kinds}</div><div class="muted small" style="margin-top:8px">{esc(T("BANKREQ_TIP_WITHDRAW"))}</div>'
+            f'{field(T("BANKREQ_ITEM_BANK"), item, 280)}'
+            f'<div class="small muted" style="margin-top:6px">{esc(T("BANKREQ_STOCK", 34))}<span class="mono" style="margin-left:12px">{esc(T("AGO_HOURS", 3))}</span></div>'
+            f'<div style="display:flex;gap:8px">{field(T("BANKREQ_AMOUNT_ITEM"), "20", 136)}{field(T("BANKREQ_GIFT"), "2", 136)}</div>'
+            f'{field(T("BANKREQ_REASON"), reason, 280)}'
+            f'<div style="position:absolute;left:16px;right:16px;bottom:16px">{btn(T("BANKREQ_SEND"), "filled", dense=True, extra="style=width:100%")}</div></div>')
+
+
+@scene("bank-requests-accord", "Bank, Requests in the Accord theme: every item once with its total, where it is and its Request button", theme="accord")
+def s_bank_requests_accord():
+    return bank_frame("requests", items_body(), badge_n=3, search_text="")
 
 
 LOG = [("Brynn", "MAGE", "deposit", "Greater Healing Potion", 20, 1, "12 min"), ("Fenwick", "ROGUE", "withdraw", "Thorium Bar", 15, 2, "40 min"),
@@ -417,73 +444,30 @@ REQS = [("Fenwick", "ROGUE", "withdraw", "Thorium Bar x20", "open", "Engineering
 STATUS_COLOR = {"open": "gold", "approved": "green", "fulfilled": "green", "rejected": "red", "cancelled": "muted"}
 
 
-REQS_IT = [("Fenwick", "ROGUE", "withdraw", "Barra di torio x20", "open", "Per salire in Ingegneria", "2 h"), ("Cora", "PRIEST", "withdraw", "Pozione di mana maggiore x10", "approved", "Serata raid", "5 h"),
-           ("Lyra", "MAGE", "donation", "Pezza di Runa x200", "open", "", "9 h"), ("Hollis", "SHAMAN", "deposit", "Cuoio pesante x60", "fulfilled", "", "1 g"),
-           ("Wren", "HUNTER", "withdraw", "500 monete d'oro", "rejected", "Non questa settimana", "1 g"), ("Zephyr", "DRUID", "withdraw", "Solargento x30", "fulfilled", "", "2 g"),
-           ("Ulric", "WARRIOR", "withdraw", "Loto nero x1", "cancelled", "", "3 g")]
-
-
-# the ranks of the requesters (BANK-28) as the previews show them: name -> (icon, colour)
-RANK_OF = {"Lyra": ("eco", "#7de8b5"), "Cora": ("back_hand", "#d8d0e0"), "Wren": ("redeem", "#5aa6ff"),
-           "Hollis": ("savings", "#ffb347"), "Fenwick": ("money_bag", "#ff636e"), "Zephyr": ("back_hand", "#d8d0e0"),
-           "Ulric": ("eco", "#7de8b5")}
+# the ranks of the requesters (BANK-28) as the previews show them: name -> icon, drawn in the class colour
+RANK_OF = {"Lyra": "eco", "Cora": "back_hand", "Wren": "redeem", "Hollis": "savings", "Fenwick": "money_bag", "Zephyr": "back_hand",
+           "Ulric": "eco"}
 
 
 def requester(n, c, officer):
     """The requester's cell: officers see the rank's icon before the name."""
     if not officer:
         return name(n, c)
-    icon, colour = RANK_OF[n]
-    return (f'<span style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle;color:{colour}">'
-            f'{symbol(icon, True, 18)}{name(n, c)}</span>')
+    return (f'<span style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle;color:{color_of(c)}">'
+            f'{symbol(RANK_OF[n], True, 18)}{name(n, c)}</span>')
 
 
-def req_rows(officer, me="Fenwick"):
-    rows = ""
-    for n, c, kind, what, st, note, when in (REQS_IT if lib.LANG[0] == "itIT" else REQS):
-        acts = ""
-        if st == "open" and n == me and not officer:
-            acts = req_button("BANKREQ_CANCEL")
-        if officer and st == "open":
-            acts = req_button("BANKREQ_APPROVE") + " " + req_button("BANKREQ_REJECT")
-        if officer and st == "approved":
-            acts = req_button("BANKREQ_FULFILL")
-        nt = f'<span class="muted small"> - {esc(T("BANKREQ_NOTE", note))}</span>' if note else ""
-        if n in GIFTS:
-            nt = f'<span class="muted small"> - {esc(T("BANKREQ_GIFT_SHORT", money(GIFTS[n])))}</span>' + nt
-        rows += (f'<tr><td style="width:150px">{requester(n, c, officer)}</td><td style="width:100px" class="muted">{esc(T("BANKREQ_KIND_" + kind.upper()))}</td>'
-                 f'<td style="width:300px">{esc(what)}{nt}</td><td style="width:100px" class="{STATUS_COLOR[st]}">{esc(T("BANKREQ_STATUS_" + st.upper()))}</td>'
-                 f'<td class="muted small" style="width:56px">{esc(when)}</td><td style="text-align:right">{acts}</td></tr>')
-    return rows
-
-
-def requests_body(officer=False, fields=(("Thorium Bar", 168), ("20", 56), ("2", 52), ("Engineering skill-up", 168))):
-    kinds = "".join(chip(T("BANKREQ_KIND_" + k), "sel" if k == "WITHDRAW" else "", small=True) + " " for k in ("WITHDRAW", "DEPOSIT", "DONATION"))
-    def field(label, value):
-        return (f'<div style="display:flex;flex-direction:column;gap:4px"><span class="small muted">{esc(label)}</span>'
-                f'{edit(value[0], value[1])}</div>')
-
-    form = card(f'<div style="display:flex;gap:8px;align-items:center">{kinds}<span class="muted small" style="margin-left:8px">{esc(T("BANKREQ_TIP_WITHDRAW"))}</span></div>'
-                f'<div style="display:flex;gap:10px;margin-top:10px;align-items:flex-end">{field(T("BANKREQ_ITEM_BANK"), fields[0])}'
-                f'{field(T("BANKREQ_AMOUNT_ITEM"), fields[1])}{field(T("BANKREQ_GIFT"), fields[2])}{field(T("BANKREQ_REASON"), fields[3])}'
-                f'{btn(T("BANKREQ_SEND"), "filled", dense=True)}</div>'
-                f'<div class="small muted" style="margin-top:6px">{esc(T("BANKREQ_STOCK", 34))}<span class="mono" style="margin-left:12px">{esc(T("AGO_HOURS", 3))}</span></div>',
-                "background:var(--surface-2);padding:12px 16px;margin-bottom:10px")
-    return (f'{form}<div style="display:flex;gap:8px;margin-bottom:8px">{chk(T("BANKREQ_ONLY_MINE"))}{chk(T("BANKREQ_SHOW_CLOSED"), True)}</div>'
-            f'<table class="tbl tall"><tbody>{req_rows(officer)}</tbody></table>')
-
-
-@scene("bank-requests", "Bank, Requests: ask for an item or gold, or offer one; the guild sees it, officers decide")
+@scene("bank-requests", "Bank, Requests: Request on an item's row opens the side panel with that item loaded")
 def s_bank_requests():
-    return bank_frame("requests", requests_body(), badge_n=3)
+    return bank_frame("requests", items_body(True), badge_n=3, search_text="")
 
 
-@scene("bank-requests-aurora", "Bank, Requests in the light theme Aurora, with the buttons officers see", theme="aurora")
+@scene("bank-requests-aurora", "Bank, Requests in the light theme Aurora, with the request panel open", theme="aurora")
 def s_bank_requests_aurora():
-    return bank_frame("requests", requests_body(True), badge_n=3)
+    return bank_frame("requests", items_body(True), badge_n=3, search_text="")
 
 
-@scene("bank-inbox", "Bank, Inbox (officers): what waits for a decision, the counters, and a chat line per new request")
+@scene("bank-inbox", "Bank, Inbox as an officer sees it: the requests, the buttons, the counters and a chat line per new request")
 def s_bank_inbox():
     head = "".join(f'<th class="{kind}" style="{style}">{esc(T(key))}</th>' for key, kind, style in (
         ("BANKREQ_COL_DATE", "sorted asc", "width:124px;text-align:left"), ("BANKREQ_COL_WHO", "", "width:92px;text-align:left"),
@@ -510,7 +494,8 @@ def s_bank_inbox():
             f'<div><span style="color:#d4af37">{esc(T("ADDON_TITLE"))}</span> {esc(T("BANKNOTE_NEW", "Fenwick", "Thorium Bar x20"))}</div>'
             f'<div><span style="color:#d4af37">{esc(T("ADDON_TITLE"))}</span> {esc(T("BANKNOTE_NEW", "Lyra", "Runecloth x200"))}</div></div>')
     body = (f'<div class="muted small" style="margin:0 0 8px 2px">{esc(T("BANKREQ_INBOX_EXPLAIN"))}</div>'
-            f'<style>.tbl td, .tbl th {{ padding-left: 5px !important; padding-right: 5px !important }}</style><table class="tbl"><thead><tr class="small muted">{head}<th></th></tr></thead><tbody>{rows}</tbody></table>')
+            f'<div style="display:flex;gap:8px;margin-bottom:10px">{chk(T("BANKREQ_ONLY_MINE"))}{chk(T("BANKREQ_SHOW_CLOSED"))}</div>'
+            f'<style>.tbl td, .tbl th {{ padding-left: 5px !important; padding-right: 5px !important }}</style><table class="tbl"><thead><tr class="small muted">{head}</tr></thead><tbody>{rows}</tbody></table>')
     return bank_frame("inbox", body, badge_n=3) + chat
 
 
@@ -656,10 +641,10 @@ def s_it_roster():
         return full("roster", body, peers=9, ago=1)
 
 
-@scene("it-bank-requests", "Interfaccia italiana: le richieste alla banca, con i pulsanti degli ufficiali", lang="itIT")
+@scene("it-bank-requests", "Interfaccia italiana: la pagina Richieste della banca con il pannello aperto su un oggetto", lang="itIT")
 def s_it_bank():
     with it_guild():
-        return bank_frame("requests", requests_body(True, (("Barra di torio", 160), ("20", 56), ("2", 52), ("Per salire in Ingegneria", 172))), badge_n=3)
+        return bank_frame("requests", items_body(True), badge_n=3, search_text="")
 
 
 @scene("it-settings", "Interfaccia italiana: la pagina Impostazioni con la scheda Aspetto", lang="itIT")

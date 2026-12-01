@@ -13,7 +13,7 @@ It keeps nothing of its own and decides nothing for you. Every line is read from
 | Line | Who sees it | A click opens | It goes away when |
 |---|---|---|---|
 | *Bank request: …* and *Deliver: …* | officers and the Guild Master | the **Inbox** of the [[Guild Bank|Guild-Bank]], on that request | the request is decided, delivered, cancelled or expires |
-| *Waiting for an officer: …* and *Approved: …* | you, for your own requests | your own requests in the Bank view | the request is closed |
+| *Waiting for an officer: …* and *Approved: …* | you, for your own requests | the **Inbox** of the Bank, on your own requests | the request is closed |
 | *You asked … to craft …* (up to `v0.12.0`) | you, after **Request craft** | that member's recipe list | you press **Done**, or after 7 days |
 | *… ordered 2 × …* *(from `v0.13.0`)* | the crafter of a [[craft order|Professions-and-Recipes]] | the order in **Orders** | the crafter accepts or declines, or the order closes |
 | *… has your … ready* and *Confirm the delivery of …* *(from `v0.13.0`)* | the buyer when it is ready; whoever still has to confirm | the order in **Orders** | the delivery is confirmed or the order closes |

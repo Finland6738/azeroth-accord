@@ -156,6 +156,7 @@ UI\Suggest.lua
 UI\Bank.lua
 UI\BankLog.lua
 UI\BankRequests.lua
+UI\BankRequestForm.lua
 UI\Market.lua
 UI\Orders.lua
 UI\Wishlist.lua

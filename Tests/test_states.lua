@@ -40,7 +40,7 @@ describe("a guild whose roster has not loaded yet", function()
 		contains(viewText("professions"), "Guild recipes")   -- Professions opens on the catalogue of the guild
 	end)
 
-	it("the Bank log, donations, money and requests each explain why they are empty", function()
+	it("the Bank log, donations, money and Inbox each explain why they are empty", function()
 		A().Shell:OpenView("bank")
 		local View = A().BankView
 		local function mode(name)
@@ -51,7 +51,7 @@ describe("a guild whose roster has not loaded yet", function()
 		contains(mode("log"), "No log yet")
 		contains(mode("donations"), "No deposits in this period yet.")
 		contains(mode("money"), "No money history yet")
-		contains(mode("requests"), "No open requests.")
+		contains(mode("inbox"), "No open or approved request.")
 	end)
 
 	it("every view and the report open without a Lua error", function()

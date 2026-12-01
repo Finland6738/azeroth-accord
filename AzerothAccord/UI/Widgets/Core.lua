@@ -1003,14 +1003,14 @@ Widgets.SIDE_SHEET = { width = 400, pad = 24, densePad = 16, header = 72 }
 
 -- The detail of one item beside a list (docs/specs/ui-style.md §9.6): surface-1, radius 16, a shadow, at most 400 wide,
 -- a header of 72 with the title (title large), a subtitle and a close icon button; padding 24 (16 dense).
--- opts: width (400), height, pad, indent (room before the title, for a mark), onClose, closeLabel (the close button's
+-- opts: name (a global name, for UISpecialFrames), width (400), height, pad, indent (room before the title, for a mark), onClose, closeLabel (the close button's
 -- tooltip, translated). Fields .title, .subtitle,
 -- .close, .pad, .header. :SetPad(pad) places the header again; :SetTitleEnd(points) is what the title leaves free at the
 -- right (the close button, or a caller's own button).
 function Widgets.SideSheet(parent, opts)
 	opts = opts or {}
 	local S = Widgets.SIDE_SHEET
-	local f = CreateFrame("Frame", nil, parent)
+	local f = CreateFrame("Frame", opts.name, parent)
 	f:SetSize(min(opts.width or S.width, S.width), opts.height or 200)
 	f.parts = Theme.Panel(f, { radius = "large", fill = "surface-1", border = false, shadow = true })
 	f.header, f.indent = S.header, opts.indent or 0
