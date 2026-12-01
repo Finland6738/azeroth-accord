@@ -99,7 +99,10 @@ function My:ReadMoney()
 	if not ready("money") then return false end
 	local copper = compat().Player.Money()
 	if not copper then return false end
-	return write("money", { copper = min(copper, My.MONEY_MAX) })
+	copper = min(copper, My.MONEY_MAX)
+	if not write("money", { copper = copper }) then return false end
+	if ns.GoldHistory then ns.GoldHistory:Record(compat().Player.GUID(), copper) end   -- the day's value (M19.11)
+	return true
 end
 
 function My:ReadSlots()
@@ -322,8 +325,10 @@ if ns.Characters then
 		recipes = { reads = "the game's profession window" },
 		rest = { reads = "login, PLAYER_UPDATE_RESTING, PLAYER_XP_UPDATE, UPDATE_EXHAUSTION, logout" },
 	}
+	-- a deleted character loses its gold history too (M19.11, SPEC-23 §3.6)
+	DEF.money.forget = function(guid) if ns.GoldHistory then ns.GoldHistory:Forget(guid) end end
 	for _, part in ipairs(My.PARTS) do
-		ns.Characters:RegisterPart(part, { reads = DEF[part].reads, shows = "M19.2 My characters" })
+		ns.Characters:RegisterPart(part, { reads = DEF[part].reads, shows = "M19.2 My characters", forget = DEF[part].forget })
 	end
 end
 

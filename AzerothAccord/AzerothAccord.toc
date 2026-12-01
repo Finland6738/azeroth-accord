@@ -42,6 +42,7 @@ Data\Roster.lua
 Data\Accounts.lua
 Data\Characters.lua
 Data\MyCharacters.lua
+Data\GoldHistory.lua
 Data\Timers.lua
 Data\Progress.lua
 Data\ItemLevel.lua
@@ -147,6 +148,7 @@ UI\Widgets\Controls.lua
 UI\Widgets\DataTable.lua
 UI\Widgets\Sheet.lua
 UI\Widgets\ThinBar.lua
+UI\Widgets\LineChart.lua
 UI\Widgets\Tooltip.lua
 UI\Widgets\Provenance.lua
 UI\Provenance.lua
@@ -242,6 +244,7 @@ UI\MyCharacters.lua
 UI\ItemSearch.lua
 UI\Timers.lua
 UI\Progress.lua
+UI\OverTime.lua
 UI\Partners.lua
 UI\Blacklist.lua
 UI\SettingsModel.lua

@@ -129,6 +129,8 @@ GLYPHS = [
     "send_money",
     # the Personal page Blacklist (M19.10, SPEC-10 Q181)
     "block",
+    # the Personal page Over time (M19.11, SPEC-10 Q181)
+    "show_chart",
 ]
 # Also drawn filled (ui-style section 9.10: the chosen view, the switch that is on, the chosen filter): the rail's
 # destinations, the icons of the view tabs, the heart, the dot, the three roles and the icons of the Groups pages
@@ -164,6 +166,8 @@ FILLED = [
     "send_money",
     # the Personal page Blacklist (M19.10, SPEC-10 Q181)
     "block",
+    # the Personal page Over time (M19.11, SPEC-10 Q181)
+    "show_chart",
 ]
 # What the code calls an icon -> the glyph that draws it (mirrored in UI/Assets.lua). A glyph's own name works too.
 NAMES = {

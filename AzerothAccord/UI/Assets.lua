@@ -77,7 +77,8 @@ Assets.glyphs = {
 	"eco", "back_hand", "savings", "money_bag",
 	"build", "park", "apparel", "analytics",
 	"send_money",
-	"block" }
+	"block",
+	"show_chart" }
 -- ...then the filled ones, for the icons that show an active state (ui-style.md §9.10).
 Assets.filledGlyphs = {
 	"home", "groups", "swords", "group_add", "construction", "account_balance", "celebration", "shield_person",
@@ -97,7 +98,8 @@ Assets.filledGlyphs = {
 	"eco", "back_hand", "savings", "money_bag",
 	"build", "park", "apparel", "analytics",
 	"send_money",
-	"block" }
+	"block",
+	"show_chart" }
 -- Accord's name of an icon -> the glyph that draws it. A glyph's own name works too ("home", "groups").
 Assets.iconNames = {
 	chevron = "chevron_right", check = "check", cross = "close", dashed = "south_east", skull = "skull",

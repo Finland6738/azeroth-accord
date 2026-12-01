@@ -2,7 +2,7 @@
 
 > **New in `v0.19.0`**. Nothing on it has been checked in the real game.
 
-**Personal** shows all the characters of your WoW account in one place: on every realm, Alliance and Horde, in the guild or not. It tells you what each one owns, knows and still has to do, without logging in on each of them again. Open it with the **Personal** icon of the rail (a person, under Home). It has six pages: **My characters**, **Search**, **Timers**, **Progress**, **Played with** and **Blacklist** (the last two new after `v0.19.0`, for `v0.19.1`).
+**Personal** shows all the characters of your WoW account in one place: on every realm, Alliance and Horde, in the guild or not. It tells you what each one owns, knows and still has to do, without logging in on each of them again. Open it with the **Personal** icon of the rail (a person, under Home). It has seven pages: **My characters**, **Search**, **Timers**, **Progress**, **Over time**, **Played with** and **Blacklist** (the last three new after `v0.19.0`, for `v0.19.1`).
 
 Everything on these pages **stays on your computer** and is never sent, with one exception: your **average item level** (see [below](#item-level-and-equipment)).
 
@@ -60,6 +60,20 @@ Three modes in the menu at the left, your characters side by side (up to 10 colu
 - **Quests**: every quest in each character's log, with level, zone and state (*Daily*, *Ready to turn in*, *Failed*).
 
 Accord never opens a header you closed in the game's windows: what is under it keeps its last value.
+
+## Over time
+
+> New after `v0.19.0`, for `v0.19.1`. Not checked in the real game yet.
+
+**Over time** shows how your account changes over the weeks. For now it has one mode in the menu at the left, **Gold**.
+
+- The chart has a thick line for the **Total** of your account and one line for each character, named in the legend. With more than ten characters, the ten richest have their own line and the rest share **Others**; the total always counts them all.
+- **By week** (Monday to Sunday) or **By month**: each point is the value at the end of that week or month, and the last one is today's. A line starts at the first day Accord read that character.
+- Hover the chart for a week or a month: the total and every character, with the change from the one before.
+- Under the chart, a table: **Character**, **Gold today**, and the change in **7 days** and **30 days** (*-* when Accord knew nothing that far back). Every column sorts.
+- **Show hidden** counts the characters you hid on *My characters* too.
+
+Accord keeps **one value per character and day** (the last of the day) for **a year**. A day when a character does not log in **keeps its last value**: nothing is estimated. The history begins with this version; each character starts from the last time Accord read its gold. Deleting a character on *My characters* deletes its history. It stays on your computer and is never sent.
 
 ## Played with
 

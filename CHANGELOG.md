@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (M19.11: Gold over time)
+
+- **Personal > Over time > Gold**: the account's gold **by week** (Monday to Sunday) or **by month**, as a chart with a line for the **total** and one for each character (the ten richest; the others share *Others*). Each week or month shows the value at its end, and **a day without a login keeps the last value**; a line starts at the character's first read. The tooltip of a point gives the total and every character with the change from the week or month before. Under the chart, a sortable table: character, gold today, the change in 7 and 30 days. Hidden characters do not count unless **Show hidden** is on.
+- One value per character and realm day (the last of the day), written whenever the registry reads the gold (M19.2), kept 366 days in `AzerothAccordPersonalDB.gold`; older days go at login, keeping the last value of a character away for longer on the first day. Characters read before this version start from their last read; deleting a character deletes its history. **Nothing is sent**; `/accord debug` section *Gold history* (counts only).
+- `Data/GoldHistory.lua`, `UI/OverTime.lua`, a new chart widget `UI/Widgets/LineChart.lua`, the new icon `show_chart` in the atlas; `Tests/test_gold_history.lua`. SPEC-10 Q198 (applied as proposed).
+
 ### Added (M19.10: Blacklist)
 
 - **Personal > Blacklist**: a private list of players you want to be warned about, one for the whole WoW account, with a **required reason** (1–120 bytes) and the date. Add a player from the page (**Add**, with **Use target**), from the game's **right-click menu** of a player (*Add to blacklist*, with `Menu.ModifyMenu` like *Discover guild* of M20.4, for every other player), from the **member card** (*Add to blacklist* in the row of buttons) or with `/accord blacklist Name`. Click a row for **Edit** (the reason, never empty) and **Remove** (a second click confirms). Every column sorts; the search filters by name and reason. At most 500 players.

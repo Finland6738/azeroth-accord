@@ -37,6 +37,7 @@
 | `profile` | `ProfileEditorModel.ICONS` | le parti del profilo pubblico |
 | `progress` | `ProgressView.MODE_ICON` | le modalità dei Progressi |
 | `partners` | `PartnersView.MODE_ICON` | le modalità di *Played with* (M19.9) |
+| `overtime` | `OverTimeView.MODE_ICON` | le modalità di *Over time* (M19.11) |
 | `buildctx` | `BuildsShell.CONTEXT_ICONS` | i contenuti delle Build (Raid, PvP, Questing, Dungeons) |
 | `quests` | `QuestsView.ICONS` | i segni delle quest |
 | `rares` | `RaresView.ICONS` | i tipi di avvistamento |
@@ -142,7 +143,7 @@ direttamente, o che è nell'atlante senza uso.
 | `notifications` | Avvisi | `action.SET_TOAST_SAMPLE`, `notice.other`, `page.actions:notices` |
 | `notifications_off` | Silenzia gli avvisi | — |
 | `open_in_new` | Apri altrove, Stacca | `action.EVENTS_OPEN_GAME`, `action.FDCP_OPEN`, `action.OPS_OPEN_GUILD`, `action.POP_OUT`, `action.TRK_OPEN` |
-| `paid` | Monete, valute, punti FDCP | `bankmode.money`, `card.fdcp`, `progress.currencies` |
+| `paid` | Monete, valute, punti FDCP | `bankmode.money`, `card.fdcp`, `overtime.gold`, `progress.currencies` |
 | `palette` | Colori, tema | — |
 | `park` | Alberi dei talenti | `page.talents` |
 | `pending_actions` | Coda delle azioni degli ufficiali | `page.officers:queue` |
@@ -171,6 +172,7 @@ direttamente, o che è nell'atlante senza uso.
 | `share` | Condividi | `action.BINGO_ASK_YES`, `action.RARES_SHARE`, `action.RARES_SHARE_TARGET`, `page.settings:share` |
 | `shield` | Ruolo tank (sempre pieno); identità del profilo | `profile.identity`, `role.tank` |
 | `shield_person` | Ufficiali, ovunque | `legacy.officer`, `nav.officers`, `notice.officer` |
+| `show_chart` | Andamenti nel tempo: la pagina *Over time* di Personal (M19.11) | `page.overtime` |
 | `shopping_bag` | Farm nei tipi di gruppo | `groupkind.farm` |
 | `shopping_cart` | Lista della spesa | `action.SHOP_TITLE`, `page.shopping` |
 | `shopping_cart_off` | Svuota la lista della spesa | `action.SHOP_CLEAR` |

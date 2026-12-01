@@ -57,7 +57,7 @@ Config.VIEWS = { "actions", "roster", "professions", "reputation", "bank", "mark
 	"handbook", "addons", "settings", "officers", "mentors", "orders", "shopping", "rallies",
 	"goals", "news", "motd", "polls", "kudos", "rares", "legacy", "bingo", "quiz", "santa", "builds", "quests", "levelling",
 	"build", "talents", "gear", "stats", "guides",   -- the Builds destination (M18.8, SPEC-24 §2.2)
-	"characters", "search", "timers", "progress",   -- the Personal destination (M19.2-M19.5, SPEC-23 §2)
+	"characters", "search", "timers", "progress", "overtime",   -- the Personal destination (M19.2-M19.11, SPEC-23 §2)
 	"discover", "discovered", "profile" }   -- the guild-less home and the members' public profile (M20.5, SPEC-25 §9)
 
 -- The personal look of the panel (docs/specs/ui-style.md §2), saved per account: UI/Theme.lua reads them.
@@ -175,6 +175,7 @@ Config.rules = {
 	["personal.seeded"] = { type = "boolean", optional = true },
 	["personal.inventory"] = { type = "table", optional = true },   -- moved from account.inventory in M19.3 (Data/Inventory.lua, Q107)
 	["personal.discovered"] = { type = "table", optional = true },  -- the guilds discovered without a guild (M20.5, Data/Discovered.lua, Q147)
+	["personal.gold"] = { type = "table", optional = true },        -- the daily gold per character (M19.11, Data/GoldHistory.lua)
 	["char.schemaVersion"] = { type = "number", min = 0, integer = true },
 	["char.ui"] = { type = "table" },
 	["char.ui.lastView"] = { type = "string", enum = Config.VIEWS, page = true },

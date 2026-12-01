@@ -324,7 +324,9 @@ describe("the page", function()
 		Mock.Advance(10)
 		local keys = {}
 		for _, p in ipairs(A().Shell:PageList("personal")) do keys[#keys + 1] = p.key end
-		eq(keys[#keys], "partners")
+		local at = {}
+		for i, k in ipairs(keys) do at[k] = i end
+		truthy(at.progress < at.partners, "Over time (M19.11) is between them, the Blacklist (M19.10) after")
 		eq(A().Shell.PAGE_ICONS.partners, "hub")
 	end)
 end)

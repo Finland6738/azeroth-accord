@@ -74,7 +74,7 @@ The owner asked for the side menu of *Progress*, the play partners with their gr
   - a chart of the account's gold by week and by month, with the total and each character;
   - kept a year.
 - Done when:
-  - [ ] Three days of gold for two characters draw one line each and the total; a day with no login keeps the last value.
+  - [x] Three days of gold for two characters draw one line each and the total; a day with no login keeps the last value. (`Tests/test_gold_history.lua`; SPEC-10 Q198, applied as proposed.)
 
 ## M19.12 — Time played
 - Branch: `step/m19-12-played`
