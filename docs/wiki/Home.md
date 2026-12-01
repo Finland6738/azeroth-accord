@@ -14,33 +14,33 @@
 
 | I want to… | Read |
 |---|---|
-| Install the addon | [[Installation|Installation]] |
-| Find my way around | [[Interface Tour|Interface-Tour]] |
-| See what waits for me (from `v0.9.0`) | [[Action Center|Action-Center]] |
-| Find or create a guild group (from `v0.9.0`; simple like the game's from `v0.18.0`) | [[Groups|Groups]] |
-| See the quests your guildmates have (from `v0.16.0`) | [[Quests|Quests]] |
-| See which addons the guild uses (from `v0.9.0`) | [[Guild addons|Guild-Addons]] |
-| Say what I play this season (from `v0.10.0`) | [[Season roster|Season-Roster]] |
-| Sign up to a guild event or call a rally (from `v0.10.0`) | [[Events|Events]] |
-| Bring a Discord event into the game (from `v0.10.0`) | [[Raid-Helper events|Raid-Helper]] |
-| Read or write the guild's rules, FAQ and loot page (from `v0.11.0`) | [[Guild handbook|Guild-Handbook]] |
-| Welcome and follow new members (from `v0.12.0`) | [[Action Center|Action-Center]], [[Guild Roster|Guild-Roster]], [[Likes and Social Index|Likes-and-Social-Index]] |
-| Order a craft, build a shopping list, buy or sell (from `v0.13.0`) | [[Professions and Recipes|Professions-and-Recipes]] |
-| Level a profession to 300 and find where to gather (from `v0.17.0`) | [[Professions and Recipes|Professions-and-Recipes]] |
-| Follow the guild's goals (from `v0.13.0`) | [[Guild Bank|Guild-Bank]] |
-| Read the guild's announcements and past messages of the day (from `v0.14.0`) | [[Announcements|Announcements]], [[MOTD History|MOTD-History]] |
-| Vote in a poll, or add a note to a like (from `v0.14.0`) | [[Polls|Polls]], [[Kudos|Kudos]] |
-| Hear about the rares guildmates see (from `v0.15.0`) | [[Rare sightings|Rare-Sightings]] |
-| Read the guild's firsts and achievements (from `v0.15.0`) | [[Guild legacy|Guild-Legacy]] |
-| Fill the weekly bingo card and take on bounties (from `v0.15.0`) | [[Bingo and bounties|Bingo-and-Bounties]] |
-| Play a guild quiz, or join a Secret Santa (from `v0.15.0`) | [[Quiz and Secret Santa|Quiz-and-Secret-Santa]] |
-| Look at the officers' talent builds and copy them (from `v0.15.0`) | [[Guild builds|Guild-Builds]] |
-| See all your characters, find an item on any of them, follow cooldowns and lockouts (from `v0.19.0`) | [[Personal|Personal]] |
-| See when the guild usually plays (from `v0.10.0`) | [[Availability|Availability]] |
-| See who plays which character and how to reach them | [[Guild Roster|Guild-Roster]] |
-| Find someone who can craft an item | [[Professions and Recipes|Professions-and-Recipes]] |
-| Understand likes and the social index | [[Likes and Social Index|Likes-and-Social-Index]] |
-| See the bank or ask for an item | [[Guild Bank|Guild-Bank]] |
-| Change my main, my Discord name or the notices | [[Settings|Settings]] |
-| Know what is shared | [[Privacy and Data|Privacy-and-Data]] |
-| See who made it and the links | [[About and credits|About]] |
+| Install the addon | [Installation](Installation) |
+| Find my way around | [Interface Tour](Interface-Tour) |
+| See what waits for me (from `v0.9.0`) | [Action Center](Action-Center) |
+| Find or create a guild group (from `v0.9.0`; simple like the game's from `v0.18.0`) | [Groups](Groups) |
+| See the quests your guildmates have (from `v0.16.0`) | [Quests](Quests) |
+| See which addons the guild uses (from `v0.9.0`) | [Guild addons](Guild-Addons) |
+| Say what I play this season (from `v0.10.0`) | [Season roster](Season-Roster) |
+| Sign up to a guild event or call a rally (from `v0.10.0`) | [Events](Events) |
+| Bring a Discord event into the game (from `v0.10.0`) | [Raid-Helper events](Raid-Helper) |
+| Read or write the guild's rules, FAQ and loot page (from `v0.11.0`) | [Guild handbook](Guild-Handbook) |
+| Welcome and follow new members (from `v0.12.0`) | [Action Center](Action-Center), [Guild Roster](Guild-Roster), [Likes and Social Index](Likes-and-Social-Index) |
+| Order a craft, build a shopping list, buy or sell (from `v0.13.0`) | [Professions and Recipes](Professions-and-Recipes) |
+| Level a profession to 300 and find where to gather (from `v0.17.0`) | [Professions and Recipes](Professions-and-Recipes) |
+| Follow the guild's goals (from `v0.13.0`) | [Guild Bank](Guild-Bank) |
+| Read the guild's announcements and past messages of the day (from `v0.14.0`) | [Announcements](Announcements), [MOTD History](MOTD-History) |
+| Vote in a poll, or add a note to a like (from `v0.14.0`) | [Polls](Polls), [Kudos](Kudos) |
+| Hear about the rares guildmates see (from `v0.15.0`) | [Rare sightings](Rare-Sightings) |
+| Read the guild's firsts and achievements (from `v0.15.0`) | [Guild legacy](Guild-Legacy) |
+| Fill the weekly bingo card and take on bounties (from `v0.15.0`) | [Bingo and bounties](Bingo-and-Bounties) |
+| Play a guild quiz, or join a Secret Santa (from `v0.15.0`) | [Quiz and Secret Santa](Quiz-and-Secret-Santa) |
+| Look at the officers' talent builds and copy them (from `v0.15.0`) | [Guild builds](Guild-Builds) |
+| See all your characters, find an item on any of them, follow cooldowns and lockouts (from `v0.19.0`) | [Personal](Personal) |
+| See when the guild usually plays (from `v0.10.0`) | [Availability](Availability) |
+| See who plays which character and how to reach them | [Guild Roster](Guild-Roster) |
+| Find someone who can craft an item | [Professions and Recipes](Professions-and-Recipes) |
+| Understand likes and the social index | [Likes and Social Index](Likes-and-Social-Index) |
+| See the bank or ask for an item | [Guild Bank](Guild-Bank) |
+| Change my main, my Discord name or the notices | [Settings](Settings) |
+| Know what is shared | [Privacy and Data](Privacy-and-Data) |
+| See who made it and the links | [About and credits](About) |

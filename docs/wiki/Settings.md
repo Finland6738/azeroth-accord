@@ -98,37 +98,37 @@ Every card says **who receives** the data, **when it goes out** and **what it co
 
 | Card | What it shows |
 |---|---|
-| Your characters | the first four characters of your account code (never the whole code), each character with realm, class, level and *In this guild*, *Other guild: X* or *No guild* plus the day it was last seen, your main and the addon version; from `v0.19.0` also your **average item level**, and that your full equipment goes only to a guildmate who asks and only when you click Share ([[Personal|Personal]]). The other [[Personal|Personal]] pages are not listed: they are never sent |
+| Your characters | the first four characters of your account code (never the whole code), each character with realm, class, level and *In this guild*, *Other guild: X* or *No guild* plus the day it was last seen, your main and the addon version; from `v0.19.0` also your **average item level**, and that your full equipment goes only to a guildmate who asks and only when you click Share ([Personal](Personal)). The other [Personal](Personal) pages are not listed: they are never sent |
 | Contacts | your BattleTag and Discord name; always shared, there is no switch |
 | Recipes | each profession: name, rank and the number of recipes |
 | Time played together | the last 7 days: how many pairs and minutes per day. The pairs name your guildmates, not only you |
-| Loaded addons *(from `v0.9.0`)* | how many addons your list holds and the first five, always shared; the list reaches the whole guild, and Accord shows who uses an addon only to officers ([[Guild addons|Guild-Addons]]) |
-| Quest log *(from `v0.16.0`)* | how many quests your log holds and the first five, always shared ([[Quests|Quests]]) |
-| When you usually play *(from `v0.10.0`)* | how many hours of the week your map holds and over how many weeks, always shared ([[Availability|Availability]]) |
-| Rallies and answers *(from `v0.10.0`)* | your open or just ended [[rallies|Events]] and your answers; removed 10 minutes after the rally ends |
+| Loaded addons *(from `v0.9.0`)* | how many addons your list holds and the first five, always shared; the list reaches the whole guild, and Accord shows who uses an addon only to officers ([Guild addons](Guild-Addons)) |
+| Quest log *(from `v0.16.0`)* | how many quests your log holds and the first five, always shared ([Quests](Quests)) |
+| When you usually play *(from `v0.10.0`)* | how many hours of the week your map holds and over how many weeks, always shared ([Availability](Availability)) |
+| Rallies and answers *(from `v0.10.0`)* | your open or just ended [rallies](Events) and your answers; removed 10 minutes after the rally ends |
 | Guild bank snapshots | the tabs you read (name, number of items), the money and the logs |
 | Your bank requests | your latest 5 requests and their status |
 | Likes | how many likes your account has given (kept only on this computer) |
 | Sync summary | the addon version and a fingerprint of the records you hold, never their content |
 | Absence | the return date you declared; to the officers only, no switch (*Clear* removes it) |
 | Officer data | officers only: the like-ledger entries and guild settings you wrote |
-| Craft orders, Wishlist, Buy and sell posts *(from `v0.13.0`)* | your [[orders and crafter steps, wishlist entries, posts and answers|Professions-and-Recipes]]; to the whole guild |
+| Craft orders, Wishlist, Buy and sell posts *(from `v0.13.0`)* | your [orders and crafter steps, wishlist entries, posts and answers](Professions-and-Recipes); to the whole guild |
 | Bags, bank and mail counts; Shopping list *(from `v0.13.0`)* | kept **only on this computer** |
 | Profession levelling *(from `v0.17.0`)* | your route, what Accord has seen of recipes, nodes and locked boxes, what raised your Forever skills, your choices and the tracker's place: **only on this computer**, never sent |
-| Auctions and bids *(from `v0.15.0`)* | your [[auctions and bids|Professions-and-Recipes]]; to the whole guild |
-| Rare sightings *(from `v0.15.0`)* | only if you switched it on: the creature, the zone name and the time, to the guildmates who also did, in whispers ([[Rare sightings|Rare-Sightings]]) |
-| Guild legacy *(from `v0.15.0`)* | the guild firsts you were part of, with your name, to the whole guild ([[Guild legacy|Guild-Legacy]]) |
-| Bingo *(from `v0.15.0`)* | a bingo or a full card, only with sharing on, and your claims of bounties, to the whole guild ([[Bingo and bounties|Bingo-and-Bounties]]) |
+| Auctions and bids *(from `v0.15.0`)* | your [auctions and bids](Professions-and-Recipes); to the whole guild |
+| Rare sightings *(from `v0.15.0`)* | only if you switched it on: the creature, the zone name and the time, to the guildmates who also did, in whispers ([Rare sightings](Rare-Sightings)) |
+| Guild legacy *(from `v0.15.0`)* | the guild firsts you were part of, with your name, to the whole guild ([Guild legacy](Guild-Legacy)) |
+| Bingo *(from `v0.15.0`)* | a bingo or a full card, only with sharing on, and your claims of bounties, to the whole guild ([Bingo and bounties](Bingo-and-Bounties)) |
 | Bounties *(from `v0.15.0`)* | officers only: the cards, bounties and winners you wrote; the whole guild sees them |
-| Quiz answers *(from `v0.15.0`)* | your answer, only to the officer who runs the quiz, in a whisper ([[Quiz and Secret Santa|Quiz-and-Secret-Santa]]) |
+| Quiz answers *(from `v0.15.0`)* | your answer, only to the officer who runs the quiz, in a whisper ([Quiz and Secret Santa](Quiz-and-Secret-Santa)) |
 | Quiz results *(from `v0.15.0`)* | officers only: the results of the quizzes you ran; the whole guild sees them |
-| Secret Santa *(from `v0.15.0`)* | that you joined and your wish, to the whole guild; your key only to the organizer, in a whisper ([[Quiz and Secret Santa|Quiz-and-Secret-Santa]]) |
-| Guild builds *(from `v0.15.0`)* | officers only: the [[builds|Guild-Builds]] you wrote; the whole guild sees them |
-| Guild goals *(from `v0.13.0`)* | officers only: the [[goals|Guild-Bank]] you wrote; the whole guild sees them |
-| MOTD history *(from `v0.14.0`)* | the [[guild messages|MOTD-History]] this character recorded; to the whole guild |
-| Poll votes *(from `v0.14.0`)* | your choice goes to one officer, who publishes it without your name ([[Polls|Polls]]) |
-| Notes with likes; Notes you received *(from `v0.14.0`)* | to the person you like, through one officer; the notes received stay **only on this computer** ([[Kudos|Kudos]]) |
-| Announcements; Polls *(from `v0.14.0`)* | for who can post and for officers: the [[announcements|Announcements]] and [[polls|Polls]] you wrote; the whole guild sees them |
+| Secret Santa *(from `v0.15.0`)* | that you joined and your wish, to the whole guild; your key only to the organizer, in a whisper ([Quiz and Secret Santa](Quiz-and-Secret-Santa)) |
+| Guild builds *(from `v0.15.0`)* | officers only: the [builds](Guild-Builds) you wrote; the whole guild sees them |
+| Guild goals *(from `v0.13.0`)* | officers only: the [goals](Guild-Bank) you wrote; the whole guild sees them |
+| MOTD history *(from `v0.14.0`)* | the [guild messages](MOTD-History) this character recorded; to the whole guild |
+| Poll votes *(from `v0.14.0`)* | your choice goes to one officer, who publishes it without your name ([Polls](Polls)) |
+| Notes with likes; Notes you received *(from `v0.14.0`)* | to the person you like, through one officer; the notes received stay **only on this computer** ([Kudos](Kudos)) |
+| Announcements; Polls *(from `v0.14.0`)* | for who can post and for officers: the [announcements](Announcements) and [polls](Polls) you wrote; the whole guild sees them |
 | Officer tools | officers only: the roster changes this character observed, the absences you set and the inactivity tiers you chose; to the officers only |
 
 Your other characters are not listed as published by this one: each publishes its own records when you log in with it.

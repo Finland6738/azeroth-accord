@@ -2,6 +2,7 @@
 
   1. Every relative link in a tracked Markdown file points to an existing file (anchors are not checked).
   2. Every page of docs/wiki/ is listed in docs/wiki/_Sidebar.md, and wiki links ([[Text|Page]] or (Page)) resolve.
+     In a table row a link is written [Text](Page): the | of [[Text|Page]] would split the cell on GitHub.
      The wiki is English only (ADR 0015, amended 2026-12-01): no page is an Italian twin <Page>-it.md.
   3. The ADR index (docs/adr/README.md) lists every ADR file, and every listed ADR exists.
   4. Privacy: no tracked text file contains an email address (except GitHub noreply addresses) or a personal path
@@ -86,6 +87,10 @@ def check_wiki(problems):
         for ref in refs:
             if ref.split("#")[0] not in pages:
                 problems.append(f"docs/wiki/{page}.md: link to a missing wiki page -> {ref}")
+        for n, line in enumerate(text.split("\n"), 1):
+            if line.lstrip().startswith("|") and re.search(r"\[\[[^\]|]*\|", line):
+                problems.append(f"docs/wiki/{page}.md: [[Text|Page]] in a table row splits the cell, use [Text](Page)"
+                                f" (line {n})")
 
 
 def check_english_only(problems):

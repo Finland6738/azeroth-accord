@@ -27,17 +27,17 @@ The panel has **two levels of navigation**, the same in the guild window and in 
 
 | Icon | Place | Pages |
 |---|---|---|
-| Home | **Home** | [[Action Center|Action-Center]], Notices, [[Announcements|Announcements]], [[MOTD history|MOTD-History]] (the last two from `v0.14.0`) |
-| Guild | **Guild** | [[Roster|Guild-Roster]], [[Reputation|Likes-and-Social-Index]], Mentors, [[Guild addons|Guild-Addons]] |
-| Dragon head | **Raid** | [[Season|Season-Roster]], [[Events|Events]], [[Raid|Raid-and-Loot-Addons]], [[Availability|Availability]] |
-| Group eye | **Groups** | [[Group finder|Groups]] (from `v0.18.0` one page: the groups and *Create group*), [[Quests|Quests]], Rallies (Quests from `v0.16.0`) |
-| Construction | **Professions** | [[Recipes|Professions-and-Recipes]], Orders, Shopping list (these two from `v0.13.0`), Levelling (from `v0.17.0`) |
-| Bank building | **Economy** | [[Bank|Guild-Bank]], Market, Goals (the last two from `v0.13.0`) |
-| Celebration | **Community** | [[Handbook|Guild-Handbook]], [[Polls|Polls]], [[Kudos|Kudos]], [[Legacy|Guild-Legacy]], [[Bingo|Bingo-and-Bounties]], [[Quiz|Quiz-and-Secret-Santa]], [[Secret Santa|Quiz-and-Secret-Santa]], [[Sightings|Rare-Sightings]] (Polls and Kudos from `v0.14.0`; Legacy to Sightings from `v0.15.0`) |
-| Wrench | **Builds** | [[Builds, Talent trees, Equipment, Stats, Guides|Guild-Builds]] (from `v0.18.1`; until then *Builds* was a page of Community) |
-| Person | **Personal** | [[My characters, Search, Timers, Progress|Personal]] (from `v0.19.0`) |
-| Shield | **Officers** (officers only) | Inactive, Queue, Timeline, Trials ([[Guild Roster|Guild-Roster]]) |
-| Gear, at the bottom | **Settings** | [[General|Settings]], What I share, [[Info|About]] |
+| Home | **Home** | [Action Center](Action-Center), Notices, [Announcements](Announcements), [MOTD history](MOTD-History) (the last two from `v0.14.0`) |
+| Guild | **Guild** | [Roster](Guild-Roster), [Reputation](Likes-and-Social-Index), Mentors, [Guild addons](Guild-Addons) |
+| Dragon head | **Raid** | [Season](Season-Roster), [Events](Events), [Raid](Raid-and-Loot-Addons), [Availability](Availability) |
+| Group eye | **Groups** | [Group finder](Groups) (from `v0.18.0` one page: the groups and *Create group*), [Quests](Quests), Rallies (Quests from `v0.16.0`) |
+| Construction | **Professions** | [Recipes](Professions-and-Recipes), Orders, Shopping list (these two from `v0.13.0`), Levelling (from `v0.17.0`) |
+| Bank building | **Economy** | [Bank](Guild-Bank), Market, Goals (the last two from `v0.13.0`) |
+| Celebration | **Community** | [Handbook](Guild-Handbook), [Polls](Polls), [Kudos](Kudos), [Legacy](Guild-Legacy), [Bingo](Bingo-and-Bounties), [Quiz](Quiz-and-Secret-Santa), [Secret Santa](Quiz-and-Secret-Santa), [Sightings](Rare-Sightings) (Polls and Kudos from `v0.14.0`; Legacy to Sightings from `v0.15.0`) |
+| Wrench | **Builds** | [Builds, Talent trees, Equipment, Stats, Guides](Guild-Builds) (from `v0.18.1`; until then *Builds* was a page of Community) |
+| Person | **Personal** | [My characters, Search, Timers, Progress](Personal) (from `v0.19.0`) |
+| Shield | **Officers** (officers only) | Inactive, Queue, Timeline, Trials ([Guild Roster](Guild-Roster)) |
+| Gear, at the bottom | **Settings** | [General](Settings), What I share, [Info](About) |
 
 - The **?** icon at the right of the row says in a sentence what the open page is for (hover or click).
 - At the right of the row: a **Search** box, while the open page can search (what you type goes to that page; the cross empties it), and, in the guild window, the **Pop out** icon, which moves the panel into its own, larger window. If the row is too narrow for every tab, the last ones are behind **More**.

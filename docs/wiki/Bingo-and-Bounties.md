@@ -18,8 +18,8 @@ Nine goals in a 3 x 3 square, new every **Monday at 00:00 UTC**, the same for th
 | Gain reputation 10 or 30 times | the chat line of a reputation going up |
 | Craft 5 or 20 items | casting one of your recipes (without a profession: quests instead) |
 | Deposit to the guild bank | your deposit in the bank log, once the log was read |
-| Give 1 or 3 likes | a [[like|Likes-and-Social-Index]] the guild accepted |
-| Join 1 or 3 guild groups | your application to a [[guild group|Groups]] accepted |
+| Give 1 or 3 likes | a [like](Likes-and-Social-Index) the guild accepted |
+| Join 1 or 3 guild groups | your application to a [guild group](Groups) accepted |
 
 A square a character cannot do shows another goal; the card stays the same for everybody. Each character has its own progress, counted only while the addon runs, and kept on that computer.
 

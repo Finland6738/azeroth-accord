@@ -10,20 +10,20 @@ It keeps nothing of its own and decides nothing for you. Every line is read from
 
 | Line | Who sees it | A click opens | It goes away when |
 |---|---|---|---|
-| *Bank request: …* and *Deliver: …* | officers and the Guild Master | the **Inbox** of the [[Guild Bank|Guild-Bank]], on that request | the request is decided, delivered, cancelled or expires |
+| *Bank request: …* and *Deliver: …* | officers and the Guild Master | the **Inbox** of the [Guild Bank](Guild-Bank), on that request | the request is decided, delivered, cancelled or expires |
 | *Waiting for an officer: …* and *Approved: …* | you, for your own requests | the **Inbox** of the Bank, on your own requests | the request is closed |
 | *You asked … to craft …* (up to `v0.12.0`) | you, after **Request craft** | that member's recipe list | you press **Done**, or after 7 days |
-| *… ordered 2 × …* *(from `v0.13.0`)* | the crafter of a [[craft order|Professions-and-Recipes]] | the order in **Orders** | the crafter accepts or declines, or the order closes |
+| *… ordered 2 × …* *(from `v0.13.0`)* | the crafter of a [craft order](Professions-and-Recipes) | the order in **Orders** | the crafter accepts or declines, or the order closes |
 | *… has your … ready* and *Confirm the delivery of …* *(from `v0.13.0`)* | the buyer when it is ready; whoever still has to confirm | the order in **Orders** | the delivery is confirmed or the order closes |
 | *Your order was declined: …* and *Your order expired: …* *(from `v0.13.0`)* | the buyer, once | the order in **Orders** | you press **Done** |
 | *Open your … window once* *(from `v0.15.0`)* | you, for each of your main professions whose recipes Accord has never read | the game's profession window, when the game allows it | you open that profession window once, or press **Done** |
-| *3 promotions to do in the game* (also demotions, removals and notes) | officers and the Guild Master | the **Queue** page of the [[Officers tab|Guild-Roster]] | nothing of that kind is left in the queue |
+| *3 promotions to do in the game* (also demotions, removals and notes) | officers and the Guild Master | the **Queue** page of the [Officers tab](Guild-Roster) | nothing of that kind is left in the queue |
 | *… is back (away until …)* | officers and the Guild Master, from the return day to three days after | the **Inactive** page | three days after the return |
-| *Your absence ends on …* | you, within three days of the end | the **Absence** card of [[Settings|Settings]] | after the return |
-| *… wants to join as …* | you, as the leader of a [[group|Groups]] | your group's requests, on the right half of the Groups page | you accept or decline, or the group closes |
-| *PvP rally: …* and *World rally: …* *(from `v0.10.0`)* | everybody, while the [[rally|Events]] is open | the **Rallies** page of Events | the rally ends or is closed |
-| *Vote: …* *(from `v0.14.0`)* | everybody who has not voted an open [[poll|Polls]] | the poll in **Polls** | you vote, or the poll closes |
-| *Trial of … ended on …: decide* and *… left the guild during the trial* *(from `v0.12.0`)* | officers and the Guild Master, from the end day | the **Trials** page of the [[Officers tab|Guild-Roster]], on that trial | an officer closes or extends the trial |
+| *Your absence ends on …* | you, within three days of the end | the **Absence** card of [Settings](Settings) | after the return |
+| *… wants to join as …* | you, as the leader of a [group](Groups) | your group's requests, on the right half of the Groups page | you accept or decline, or the group closes |
+| *PvP rally: …* and *World rally: …* *(from `v0.10.0`)* | everybody, while the [rally](Events) is open | the **Rallies** page of Events | the rally ends or is closed |
+| *Vote: …* *(from `v0.14.0`)* | everybody who has not voted an open [poll](Polls) | the poll in **Polls** | you vote, or the poll closes |
+| *Trial of … ended on …: decide* and *… left the guild during the trial* *(from `v0.12.0`)* | officers and the Guild Master, from the end day | the **Trials** page of the [Officers tab](Guild-Roster), on that trial | an officer closes or extends the trial |
 | *Welcome checklist: 2 of 4 done* *(from `v0.12.0`)* | you, as a new member | the [welcome checklist](#welcome-checklist), on top of the same page | every item is done, you press **Dismiss**, or 30 days after you joined |
 
 An officer who asks the bank for something sees the request twice: to decide it, and as their own reminder.
@@ -38,10 +38,10 @@ If you have just joined the guild, a **Welcome** card appears on top of the Acti
 
 | Item | Done when | Not listed when | A click opens |
 |---|---|---|---|
-| *Read the guild info and rules* | you have read both pages of the [[handbook|Guild-Handbook]] (or the one that exists) | the guild has written neither | the first page you have not read |
-| *Choose your main* | you picked your main, or your account has one character | | the **Main character** card of [[Settings|Settings]] |
+| *Read the guild info and rules* | you have read both pages of the [handbook](Guild-Handbook) (or the one that exists) | the guild has written neither | the first page you have not read |
+| *Choose your main* | you picked your main, or your account has one character | | the **Main character** card of [Settings](Settings) |
 | *Add your Discord name* | your Discord name is saved (or the game gives it) | | the **Contacts** card of Settings |
-| *Declare for the season* | your account is in the [[season roster|Season-Roster]], also as *Not sure yet* (with FDCP: one of your characters is in its pool) | no season is open, or FDCP is the source and is not loaded | the Season view, or FDCP |
+| *Declare for the season* | your account is in the [season roster](Season-Roster), also as *Not sure yet* (with FDCP: one of your characters is in its pool) | no season is open, or FDCP is the source and is not loaded | the Season view, or FDCP |
 
 - **Who gets it**: a character that joined **after** Accord already saw the guild. The addon knows this when it saw your character change guild, or when the game's guild log shows you joined in the last 14 days (not yet checked that the game offers that log to addons). Whoever was already in the guild when it started using Accord does not get it, and neither does an alt of an account already in the guild. The card can take a few minutes to appear, until your computer has received the guild's data.
 - **Dismiss** closes it for good on that character. It also goes away by itself 30 days after you joined, and from the next login once everything is done.
@@ -77,17 +77,17 @@ The second page of the Action Center, **Notices**, is the history of what the ad
 | *Your bank request (…) was approved / rejected / fulfilled* | you, for your own requests | a chat line and an on-screen box |
 | *… is back (away until …)* | officers and the Guild Master | here only |
 | *You received … likes* (the number, never who) | you | here only |
-| *… wants to join as …*, with the message *(from `v0.18.0`)* | the leader of a [[group|Groups]] | a chat line and an on-screen box with **Open** |
+| *… wants to join as …*, with the message *(from `v0.18.0`)* | the leader of a [group](Groups) | a chat line and an on-screen box with **Open** |
 | *… accepted you* / *… declined*, with the leader's message | the player who asked | a chat line and an on-screen box |
 | *New group for you: …* | you, for a new group that fits your level and roles | a chat line and an on-screen box |
 | *… proposes to list your group* and *You no longer lead the group* *(from `v0.18.0`)* | the party leader; the old leader | a chat line and an on-screen box |
 | *… calls a PvP rally at …* (or a world rally) *(from `v0.10.0`)* | everybody but the caller | a chat line |
 | *Trial of … ended on …: decide* *(from `v0.12.0`)* | officers and the Guild Master, once per trial on its end day | a chat line |
-| A new [[craft order|Professions-and-Recipes]] for you; a step on your order; an order delivered *(from `v0.13.0`)* | the crafter; the buyer; both | a chat line and an on-screen box |
-| A [[guild goal|Guild-Bank]] reached *(from `v0.13.0`)* | everybody, once per goal | a chat line |
-| A new [[announcement|Announcements]]; a new [[poll|Polls]] and the results of one you voted; a [[note that came with a like|Kudos]] *(from `v0.14.0`)* | everybody; everybody and who voted; the person liked | a chat line |
-| Somebody wants your [[board post|Professions-and-Recipes]]; the other side confirmed the deal; your post expired *(from `v0.15.0`)* | the author; the other side; the author | a chat line and an on-screen box |
-| A new bid on your [[auction|Professions-and-Recipes]]; somebody bid more than you; you won; your auction ended *(from `v0.15.0`)* | the seller; who was outbid; the winner; the seller | a chat line and an on-screen box |
+| A new [craft order](Professions-and-Recipes) for you; a step on your order; an order delivered *(from `v0.13.0`)* | the crafter; the buyer; both | a chat line and an on-screen box |
+| A [guild goal](Guild-Bank) reached *(from `v0.13.0`)* | everybody, once per goal | a chat line |
+| A new [announcement](Announcements); a new [poll](Polls) and the results of one you voted; a [note that came with a like](Kudos) *(from `v0.14.0`)* | everybody; everybody and who voted; the person liked | a chat line |
+| Somebody wants your [board post](Professions-and-Recipes); the other side confirmed the deal; your post expired *(from `v0.15.0`)* | the author; the other side; the author | a chat line and an on-screen box |
+| A new bid on your [auction](Professions-and-Recipes); somebody bid more than you; you won; your auction ended *(from `v0.15.0`)* | the seller; who was outbid; the winner; the seller | a chat line and an on-screen box |
 | *Azeroth Accord vX.Y.Z is available: update it from CurseForge* *(from `v0.15.0`)* | everybody, once per version | a chat line and an on-screen box |
 
 ### Chat, screen or sound

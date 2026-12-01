@@ -16,6 +16,10 @@ All notable changes to this project are documented here. The format follows [Kee
   - SPEC-10 gains R47–R49 and Q141–Q154, each applied as proposed, and Q127 gets its proposed answer: the Personal destination opens without a guild.
 - The roadmap planned the spec as SPEC-23, but that number went to Personal (and SPEC-24 to Builds): the M20 and M21 roadmaps now point to SPEC-25.
 
+### Fixed (wiki links in tables)
+
+- **The links in the wiki's tables work again**: GitHub read the `|` of a `[[Text|Page]]` link as a cell border, so the Home table (and those of Action Center, Commands, Settings, Interface Tour, Bingo and bounties) showed `[[Installation` and similar broken text. In table rows the 132 links are now `[Text](Page)`, and `tools/check_docs.py` fails on a `[[Text|Page]]` in a table row.
+
 ### Changed (the wiki in English only)
 
 - **The user manual is in English only** (owner's decision of 2026-12-01, [ADR 0015](docs/adr/0015-interface-and-documentation-languages.md) amended): the 33 Italian pages `docs/wiki/<Page>-it.md` are removed, with the language line under each title, the Italian half of the sidebar and the Italian sentence of the footer. The links of `README.it.md`, the roadmap and this changelog point to the English pages. `tools/check_docs.py` drops the twin check and fails instead on a `-it` page in `docs/wiki/`. The `Wiki sync` workflow removes the Italian pages from the GitHub wiki at its next run. Unchanged: the addon in English and Italian, `README.it.md`, the specification in Italian; `CLAUDE.md` and the M22 roadmap say so.
