@@ -251,7 +251,12 @@ local function taskColumns()
 			render = function(cell, r)   -- the cell is empty: the tick box of the row lies over it
 				cell:SetText("")
 				local row = cell:GetParent()
-				if row.tick then row.tick.mark:SetShown(r.done ~= nil) end
+				if row.tick then
+					local done = r.done ~= nil
+					row.tick.mark:SetShown(done)
+					row.tick.fill:SetShown(done)
+					row.tick.ring:SetShown(not done)
+				end
 			end }),
 		col("text", "TODO_COL_TASK", { flex = 1, text = function(r) return escape(r.t) end,
 			value = function(r) return lower(r.t or "") end, token = function(r) return r.done and "text-3" or "text-1" end }),
@@ -281,14 +286,18 @@ local function reminderColumns()
 	}
 end
 
--- A tick box at the start of every task row: a ring, with a check in it when the task is done.
+-- A tick box at the start of every task row: the flat box of a checkbox (ui-style §9.6): an outline, and when the task
+-- is done a fill in control-active with the check on it.
 local function taskRow(row)
 	local box = CreateFrame("Button", nil, row)
 	box:SetSize(18, 18)
 	box:SetPoint("LEFT", row, "LEFT", 14, 0)
-	box.ring = Theme.Slice(box, "rr_ring_4", "outline", "BORDER")
+	box.fill = Theme.Flat(box, "control-active")
+	box.fill:SetAllPoints(box)
+	box.fill:Hide()
+	box.ring = Theme.Outline(box, "text-3", { points = 2 })
 	box.ring:SetAllPoints(box)
-	box.mark = Widgets.Icon(box, "check", 16, "text-1", "OVERLAY")
+	box.mark = Widgets.Icon(box, "check", 16, "surface-1", "OVERLAY")
 	box.mark:SetPoint("CENTER", box, "CENTER", 0, 0)
 	box.mark:Hide()
 	box:SetScript("OnClick", function() if row.data then View:Tick(row.data.id) end end)

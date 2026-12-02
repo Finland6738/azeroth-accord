@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (flat control outlines, #436)
+
+- **Unchecked boxes and Select fields** no longer have half-missing or shadow-like sides at fractional UI scales ([ui-style §9.3](docs/specs/ui-style.md), [ADR 0042](docs/adr/0042-flat-form-controls-and-teal-active-colour.md)): check boxes, choice chips, text fields and areas, Selects and their menus, the to-do box, the picker tiles and the item and talent frames are flat rectangles with four solid edges of whole physical pixels. The unchecked box has a thicker, more contrasted outline; the Select menu has no shadow. Pill buttons and round chips keep their shape. No new media file: `/reload` is enough. Not checked in the real client.
+
+### Changed (active controls are teal, #437)
+
+- **Active form controls** (ticked boxes, chosen chips and segmented buttons, switches and sliders that are on, the open Select and its chosen line, the focus and the selected text of fields) are now **teal** in every theme, a colour that is no class's colour; the token `filter-on` became `control-active`. Tabs, filled buttons and menus keep the theme's accent.
+
 ### Changed (the guild logo converter moved)
 
 - **A sharper, scalable logo** ([SPEC-25 §3.8](docs/specs/SPEC-25-guild-discovery.md), [ADR 0041](docs/adr/0041-custom-guild-logo-web-converter-own-set-on-demand.md), SPEC-10 Q255): the code is now format 2 (`ACL2:`): square cells, a grid from 16 to 192 cells wide written in the code (up to **192 × 259**), up to **255 colours**, up to **15000 characters**, so it still fits one message and travels alone, apart from the rest of the sync. Accord draws at most one cell per physical pixel of the shield, snapped to the pixels, and at most 3000 textures (a coarser grid beyond); the lists draw a small grid. The converter, now called **Create guild emblem**, has a **Centered** fit and starts at the most detail and colours, taking colours away and then narrowing the grid when a code would be too long. The first format (`ACL1:`, 48 × 56) was never released and is no longer read; the editor shows the size in pixels and the colours. `GLOGO_BAD_TEXTURES` is gone.

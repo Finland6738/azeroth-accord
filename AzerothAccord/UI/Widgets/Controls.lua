@@ -12,8 +12,8 @@ local max, min, floor = math.max, math.min, math.floor
 
 -- The switch (docs/specs/ui-style.md §9.6; made smaller on 2026-11-30, owner): a track of 40 x 20 with the full shape in
 -- a click area of 40 x 32. The track is the `pill` texture drawn whole, never 9-sliced, so its ends stay round at every
--- scale. Off: a raised track inside an outline of 2 points and a handle (text-2) of 12; on: the track is accent and the
--- handle (on-accent) 14. The handle's centre slides from 10 to 30 points in 200 ms; a state layer of 28 around it shows
+-- scale. Off: a raised track inside an outline of 2 points and a handle (text-2) of 12; on: the track is control-active
+-- (#437) and the handle (surface-1) 14. The handle's centre slides from 10 to 30 points in 200 ms; a state layer of 28 around it shows
 -- the mouse. Disabled: the handle at 38 %, the track at 12 % of text-1, no outline. opts: on (bool), onChange(on)
 -- after a click or :SetOn(v) without `silent`. :IsOn(), :SetOn(v, silent), :SetEnabled(bool).
 local SWITCH = { width = 40, height = 20, ring = 2, off = { size = 12, centre = 10 }, on = { size = 14, centre = 30 } }
@@ -56,12 +56,12 @@ function Widgets.Switch(parent, opts)
 		if off then
 			Theme.Tint(b.track, "text-1", Theme.STATE.disabledContainer)
 		else
-			Theme.Tint(b.track, b.on and "accent" or "raised")
+			Theme.Tint(b.track, b.on and "control-active" or "raised")
 		end
 		b.ring:SetShown(outlined)
-		Theme.Tint(b.thumb, b.on and "on-accent" or "text-2")
+		Theme.Tint(b.thumb, b.on and (off and "text-1" or "surface-1") or "text-2")
 		b.thumb:SetAlpha(off and Theme.STATE.disabledContent or 1)
-		Widgets.SetStateColor(b.over, b.on and "accent" or "text-1")
+		Widgets.SetStateColor(b.over, b.on and "control-active" or "text-1")
 	end
 	function b:IsOn() return self.on end
 	function b:SetOn(v, silent)
@@ -93,7 +93,7 @@ end
 
 -- --- Slider -----------------------------------------------------------------------------------------------------------
 
--- A horizontal slider: a track of 4 points in surface-3, a flat accent fill and a round thumb. opts: min, max, step, value, width,
+-- A horizontal slider: a track of 4 points in surface-3, a flat control-active fill and a round thumb. opts: min, max, step, value, width,
 -- onChange(value, user). :Set(v) (silent), :GetValue(). The value is rounded to the step.
 function Widgets.Slider(parent, opts)
 	opts = opts or {}
@@ -110,7 +110,7 @@ function Widgets.Slider(parent, opts)
 	s.track:SetPoint("RIGHT", s, "RIGHT", 0, 0)
 	s.track:SetHeight(4)
 	s.fill = s:CreateTexture(nil, "ARTWORK")
-	Theme.Fill(s.fill, "accent")
+	Theme.Fill(s.fill, "control-active")
 	s.fill:SetPoint("LEFT", s, "LEFT", 0, 0)
 	s.fill:SetHeight(4)
 	s:SetThumbTexture(Assets.textures.circle.path)
@@ -146,13 +146,13 @@ Widgets.MENU_ROWS = 5   -- the rows of a drop-down menu
 Widgets.MENU_MIN, Widgets.MENU_MAX = 112, 280   -- the width of a drop-down menu
 
 -- A field that shows the chosen text; a click opens a menu below it and a click outside closes it (#387, 2026-12-02: one
--- look for every Select of the addon). The field (docs/specs/ui-style.md §9.6): radius 4, surface-2, an outline of 1
--- point (text-2 under the mouse) with a state layer of text-1 (hover 8 %, pressed 10 %), 2 points of accent and the
+-- look for every Select of the addon). The field (docs/specs/ui-style.md §9.6): a flat square box (#436), surface-2, an
+-- outline of 1 point (text-2 under the mouse) with a state layer of text-1 (hover 8 %, pressed 10 %), 2 points of control-active and the
 -- chevron turned up while it is open, at 38 % when disabled; 32 high (it sits in toolbars and forms: the dense size).
--- The menu is an ELEVATED ChoiceList (surface-3, a ring in `outline`, a shadow, radius 8: never the colour of the page
+-- The menu is a flat ChoiceList (surface-3 and an outline in `outline`, no shadow: never the colour of the page
 -- under it), a child of the screen on the FULLSCREEN_DIALOG strata over everything of the window (a dialog's controls
 -- too), 4 points under the field; as wide as the field, at least 112, wider for a longer choice up to 280; rows of 32 on
--- one line (a cut choice in a tooltip), the chosen one in secondary-container with a tick, and no taller than its
+-- one line (a cut choice in a tooltip), the chosen one washed in control-active with a tick, and no taller than its
 -- choices. It shows at most Widgets.MENU_ROWS choices (owner, 2026-11-30); with more, a scrollbar inside the ring says
 -- so, and it opens on the chosen one. Keys while it is open (out of combat): Up and Down move a row, Enter chooses it,
 -- Esc closes the menu ALONE (not the window); the other keys go on to the game.
@@ -169,12 +169,12 @@ function Widgets.Select(parent, opts)
 	local width, rows = opts.width or 200, Widgets.MENU_ROWS
 	local sel = CreateFrame("Button", nil, parent)
 	sel:SetSize(width, opts.height or 32)
-	sel.fill = Theme.Slice(sel, "rr_fill_4", "surface-2", "BACKGROUND")
+	sel.fill = Theme.Flat(sel, "surface-2")
 	sel.fill:SetAllPoints(sel)
-	sel.over = Widgets.StateLayer(sel, "text-1", { shape = "extra-small", fade = false })
-	sel.ring = Theme.Slice(sel, "rr_ring_4", "outline", "BORDER")
+	sel.over = Widgets.StateLayer(sel, "text-1", { fade = false })
+	sel.ring = Theme.Outline(sel, "outline")
 	sel.ring:SetAllPoints(sel)
-	sel.focusRing = Theme.Slice(sel, "rr_ring2_4", "accent", "BORDER")
+	sel.focusRing = Theme.Outline(sel, "control-active", { points = 2 })
 	sel.focusRing:SetAllPoints(sel)
 	sel.focusRing:Hide()
 	sel.label = Theme.NewText(sel, "Body", "text-1")

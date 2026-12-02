@@ -32,9 +32,10 @@ Theme.TOKENS = { "bg", "surface-1", "surface-2", "surface-3", "raised", "border-
 	"ok", "warn", "err", "highlight", "scrim", "grad-1", "grad-2", "grad-3", "grad-4",
 	-- the colour roles Accord adds for Material 3 (docs/specs/ui-style.md §9.1, M12.6)
 	"secondary-container", "on-secondary-container", "inverse-surface", "inverse-on-surface", "on-error",
-	-- an active filter (#390, owner 2026-12-02): the box and the label of a check-style toggle that is on; a calm colour
-	-- of its own, never the orange of the actions, 4.5:1 on every surface
-	"filter-on",
+	-- an active form control (#390, #437, owner 2026-12-02): a checked box, a selected chip or segment, a switch that is
+	-- on, the open Select and the focused field. A teal of each theme that is no class colour of the game, 4.5:1 on every
+	-- surface; what lies on it (a tick, a label) is surface-1
+	"control-active",
 	-- the colours of a quest's level (M16.4, SPEC-20 §7)
 	"quest-gray", "quest-green", "quest-yellow", "quest-orange", "quest-red",
 	-- the colours of a recipe's difficulty (M17.4, SPEC-21 §10), the same values as the quest levels
@@ -64,7 +65,7 @@ Theme.themes = {
 		-- M3 roles (§9.1): a muted plum tonal fill with a pale lilac on it, a light inverse surface, a dark ink on err
 		["secondary-container"] = hex("#3B2A52"), ["on-secondary-container"] = hex("#EBDDF8"),
 		["inverse-surface"] = hex("#E9E2F0"), ["inverse-on-surface"] = hex("#251B30"), ["on-error"] = hex("#3D0509"),
-		["filter-on"] = hex("#5EC4EE"),   -- a sky blue
+		["control-active"] = hex("#2EC4A6"),   -- the owner's teal (#437)
 		["quest-gray"] = hex("#A59BB4"), ["quest-green"] = hex("#4FD08F"), ["quest-yellow"] = hex("#F7E34F"),
 		["quest-orange"] = hex("#FF9A3D"), ["quest-red"] = hex("#FF737A"),
 		["prof-gray"] = hex("#A59BB4"), ["prof-green"] = hex("#4FD08F"), ["prof-yellow"] = hex("#F7E34F"),
@@ -91,7 +92,7 @@ Theme.themes = {
 		-- M3 roles (§9.1): a light blue tonal fill with a deep navy on it, a dark inverse surface, white on err
 		["secondary-container"] = hex("#C8DAF0"), ["on-secondary-container"] = hex("#0A2A4F"),
 		["inverse-surface"] = hex("#24303D"), ["inverse-on-surface"] = hex("#EEF3F7"), ["on-error"] = hex("#FFFFFF"),
-		["filter-on"] = hex("#00695F"),   -- a deep teal (the accent of Aurora is already blue)
+		["control-active"] = hex("#00695F"),   -- a deep teal for the light surfaces
 		["quest-gray"] = hex("#4F5D6B"), ["quest-green"] = hex("#146440"), ["quest-yellow"] = hex("#665800"),
 		["quest-orange"] = hex("#973B00"), ["quest-red"] = hex("#B01F26"),
 		["prof-gray"] = hex("#4F5D6B"), ["prof-green"] = hex("#146440"), ["prof-yellow"] = hex("#665800"),
@@ -120,7 +121,7 @@ Theme.themes = {
 		-- inverse surface, a dark ink on err
 		["secondary-container"] = hex("#3D4426"), ["on-secondary-container"] = hex("#F1E7BE"),
 		["inverse-surface"] = hex("#DDEBE3"), ["inverse-on-surface"] = hex("#10292A"), ["on-error"] = hex("#3D0702"),
-		["filter-on"] = hex("#7CC8F2"),   -- a light blue (the accent of Accord is gold)
+		["control-active"] = hex("#3DD9BA"),   -- a lighter teal: the surfaces of Accord are green themselves
 		["quest-gray"] = hex("#9DB8AD"), ["quest-green"] = hex("#62D694"), ["quest-yellow"] = hex("#F7E34F"),
 		["quest-orange"] = hex("#FF9A3D"), ["quest-red"] = hex("#FF9189"),
 		["prof-gray"] = hex("#9DB8AD"), ["prof-green"] = hex("#62D694"), ["prof-yellow"] = hex("#F7E34F"),
@@ -638,6 +639,126 @@ function Theme.SetScriptFont(fs, id, script)
 end
 
 -- --- shapes: 9-slice fills, rings, shadows and glows --------------------------------------------------------------------
+
+-- The opacities of control-active as a wash under a text: the chosen row of a Select and the selected text of a field.
+Theme.CONTROL_ROW_ALPHA, Theme.CONTROL_SELECTION_ALPHA = 0.24, 0.40
+
+-- The selected text of an edit box in control-active (#437); a client without SetHighlightColor keeps its own.
+function Theme.Highlight(edit)
+	if not edit.SetHighlightColor then return end
+	Theme.Call(edit, function(region, id)
+		local r, g, b = Theme.Color("control-active", id)
+		region:SetHighlightColor(r, g, b, Theme.CONTROL_SELECTION_ALPHA)
+	end)
+end
+
+-- --- flat boxes and outlines (ui-style §9.6, #436) --------------------------------------------------------------------
+
+-- A form control is a flat 2D box: a plain square fill and four solid edges, never a 9-slice ring (a soft 1 pt ring
+-- lands between pixels at a fractional UI scale: one side sharp, another half gone).
+
+-- A white square of the game: tinted by a token like the addon's own textures.
+local WHITE = "Interface\\Buttons\\WHITE8X8"
+
+-- A plain square texture in `token`.
+function Theme.Flat(parent, token, layer, alpha)
+	local tex = parent:CreateTexture(nil, layer or "BACKGROUND")
+	tex:SetTexture(WHITE)
+	tex._asset = "flat"
+	if token then Theme.Tint(tex, token, alpha) end
+	return tex
+end
+
+-- `points` as a whole number of physical pixels (at least one) at `frame`'s effective scale, in its units.
+function Theme.LineWidth(points, frame)
+	local pixel = Theme.PixelSize(frame)
+	return math.max(1, math.floor((points or 1) / pixel + 0.5)) * pixel
+end
+
+local outlines = setmetatable({}, { __mode = "k" })
+local EDGES = { "top", "bottom", "left", "right" }
+
+-- The methods of an outline: it is placed and shown like the one texture it replaces.
+local Outline = {}
+function Outline:Layout()
+	local t = Theme.LineWidth(self.points, self.box)
+	if t == self.thickness then return end
+	self.thickness = t
+	local box, top, bottom, left, right = self.box, self.top, self.bottom, self.left, self.right
+	for _, name in ipairs(EDGES) do self[name]:ClearAllPoints() end
+	top:SetPoint("TOPLEFT", box, "TOPLEFT", 0, 0)
+	top:SetPoint("TOPRIGHT", box, "TOPRIGHT", 0, 0)
+	top:SetHeight(t)
+	bottom:SetPoint("BOTTOMLEFT", box, "BOTTOMLEFT", 0, 0)
+	bottom:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", 0, 0)
+	bottom:SetHeight(t)
+	-- the sides stop short of the two lines: a translucent token is never drawn twice at a corner
+	left:SetPoint("TOPLEFT", box, "TOPLEFT", 0, -t)
+	left:SetPoint("BOTTOMLEFT", box, "BOTTOMLEFT", 0, t)
+	left:SetWidth(t)
+	right:SetPoint("TOPRIGHT", box, "TOPRIGHT", 0, -t)
+	right:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", 0, t)
+	right:SetWidth(t)
+end
+function Outline:SetVertexColor(r, g, b, a)
+	self._vertex = { r, g, b, a or 1 }
+	for _, name in ipairs(EDGES) do self[name]:SetVertexColor(r, g, b, a or 1) end
+end
+function Outline:SetAlpha(a)
+	self.alpha = a
+	for _, name in ipairs(EDGES) do self[name]:SetAlpha(a) end
+end
+function Outline:GetAlpha() return self.alpha end
+function Outline:SetShown(shown)
+	self.shown = shown and true or false
+	for _, name in ipairs(EDGES) do self[name]:SetShown(self.shown) end
+end
+function Outline:Show() self:SetShown(true) end
+function Outline:Hide() self:SetShown(false) end
+function Outline:IsShown() return self.shown end
+function Outline:SetAllPoints(region) self.box:SetAllPoints(region) end
+function Outline:SetPoint(...) self.box:SetPoint(...) end
+function Outline:GetPoint(i) return self.box:GetPoint(i) end
+function Outline:ClearAllPoints() self.box:ClearAllPoints() end
+function Outline:SetSize(w, h) self.box:SetSize(w, h) end
+function Outline:GetWidth() return self.box:GetWidth() end
+function Outline:GetHeight() return self.box:GetHeight() end
+
+-- A flat outline of `points` (default 1) in `token` on `parent`: four solid textures on `layer` (default "BORDER"), each
+-- a whole number of physical pixels, so the four sides are the same at any UI scale. The caller places it like a texture
+-- (SetAllPoints, SetPoint, SetSize). It measures again when it is shown, resized, or Theme.RefreshOutlines runs (a new
+-- scale). opts: points, layer, alpha.
+function Theme.Outline(parent, token, opts)
+	opts = opts or {}
+	local o = { points = opts.points or 1, shown = true, alpha = 1, _asset = "outline" }
+	for name, fn in pairs(Outline) do o[name] = fn end
+	o.box = CreateFrame("Frame", nil, parent)   -- carries the geometry and tells when to measure; draws nothing
+	for _, name in ipairs(EDGES) do
+		local tex = parent:CreateTexture(nil, opts.layer or "BORDER")
+		tex:SetTexture(WHITE)
+		Theme.Crisp(tex)
+		o[name] = tex
+	end
+	o.box:SetScript("OnShow", function() o:Layout() end)
+	o.box:SetScript("OnSizeChanged", function() o:Layout() end)
+	o:Layout()
+	outlines[o] = true
+	if token then Theme.Tint(o, token, opts.alpha) end
+	return o
+end
+
+-- A new UI scale, window scale or resolution: every outline measures its pixels again.
+function Theme.RefreshOutlines()
+	for o in pairs(outlines) do o:Layout() end
+end
+
+if CreateFrame then
+	local watch = CreateFrame("Frame")
+	watch:RegisterEvent("UI_SCALE_CHANGED")
+	watch:RegisterEvent("DISPLAY_SIZE_CHANGED")
+	watch:SetScript("OnEvent", Theme.RefreshOutlines)
+	Theme.scaleWatch = watch
+end
 
 local SLICE_STRETCHED = (Enum and Enum.UITextureSliceMode and Enum.UITextureSliceMode.Stretched) or 0
 

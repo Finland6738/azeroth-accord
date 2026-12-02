@@ -708,7 +708,7 @@ end
 
 -- items: { { id, text } }, 2 to 5 exclusive choices (docs/specs/ui-style.md §9.6): segments side by side in one
 -- outline of 1 point (border) with the full shape, a divider between two of them; the chosen one is filled with
--- secondary-container and shows a check before its label (both on-secondary-container), the others are text-1. At least
+-- control-active and shows a check before its label (both surface-1, #437), the others are text-1. At least
 -- 12 points each side of a label, the check 18 and 8 from it; a segment keeps the room of the check, so nothing moves
 -- when the choice changes. 32 high (the dense size: Accord's segmented buttons sit in toolbars, pagers and forms),
 -- 40 with opts.dense = false. :Select(id), :Active(), :Clear(), :SetEnabled(bool), :SetItemText(id, text).
@@ -731,14 +731,15 @@ function Widgets.Segmented(parent, items, onSelect, opts)
 		local off = seg.enabled == false
 		for id, b in pairs(seg.buttons) do
 			local on = id == seg.active
-			local ink = on and "on-secondary-container" or "text-1"
+			local ink = on and "surface-1" or "text-1"
 			for _, part in ipairs(b.selection) do
 				local paintPart = part == b.middle and Theme.Fill or Theme.Tint
-				if off then paintPart(part, "text-1", Theme.STATE.disabledContainer) else paintPart(part, "secondary-container") end
+				if off then paintPart(part, "text-1", Theme.STATE.disabledContainer) else paintPart(part, "control-active") end
 				part:SetShown(on)
 			end
-			Theme.Text(b.label, ink)
+			Theme.Text(b.label, off and "text-1" or ink)
 			b.label:SetAlpha(off and Theme.STATE.disabledContent or 1)
+			Theme.Tint(b.check, off and "text-1" or "surface-1")
 			b.label:ClearAllPoints()
 			b.label:SetPoint("CENTER", b, "CENTER", on and (CHECK + GAP) / 2 or 0, 0)
 			b.check:SetShown(on)
@@ -817,7 +818,7 @@ function Widgets.Segmented(parent, items, onSelect, opts)
 		end
 		b.label = Theme.NewText(b, "label-large", "text-1")
 		b.label:SetText(item.text or "")
-		b.check = newIcon(b, "check", CHECK, "on-secondary-container", "OVERLAY")
+		b.check = newIcon(b, "check", CHECK, "surface-1", "OVERLAY")
 		b.check:SetPoint("RIGHT", b.label, "LEFT", -GAP, 0)
 		b:SetScript("OnClick", function() seg:Select(item.id) end)
 		seg.buttons[item.id] = b
@@ -839,14 +840,14 @@ end
 -- --- Chip (filter) ----------------------------------------------------------------------------------------------------
 
 -- A filter of a page (#390, owner 2026-12-02; docs/specs/ui-style.md §9.6): a CHECK-STYLE toggle, no fill and no border.
--- A box of 18 at the left (8 from the edge): off, a ring of 4 in `outline`; on, filled in `filter-on` (a calm colour of
--- its own in every theme, never the orange of the actions) with a tick in `surface-1`. Then the icon, if any (18, 6
--- after the box; filled when on), and the label (label large): text-2 off, `filter-on` on. The box is always there, so
+-- A square box of 18 at the left (8 from the edge): off, a flat outline of 2 in `text-3` (text-2 under the mouse, #436);
+-- on, filled in `control-active` (the teal of the active controls, #437) with a tick in `surface-1`. Then the icon, if
+-- any (18, 6 after the box; filled when on), and the label (label large): text-2 off, `control-active` on. The box is always there, so
 -- the width never changes with the state (a row of filters does not move at each click). 32 high; hover is a state
 -- layer in the label's colour behind the whole toggle (8 %); disabled, the content is at 38 %.
--- opts.style = "chip" keeps the Material 3 filter chip, for a choice of one (Widgets.ChipRow) and a real tag: radius 8;
--- off, a border outline and the label in text-2, 16 points each side; selected, secondary-container, no outline, a check
--- of 18 at the left (8 from the edge, 8 from the label) and the label in on-secondary-container; the chip grows by the
+-- opts.style = "chip" keeps the filter chip, for a choice of one (Widgets.ChipRow) and a real tag: a flat square box
+-- (#436); off, an outline of 1 in `outline` and the label in text-2, 16 points each side; selected, control-active, no
+-- outline, a check of 18 at the left (8 from the edge, 8 from the label) and the label in surface-1; the chip grows by the
 -- check and calls onResize(chip). With an icon it has it at the left in both states (filled when selected, no check, the
 -- width stays). With opts.filled the icon is the filled one in both states (the Groups pages; a role's icon always is).
 -- With opts.round the chip is a circle as wide as it is high (always the chip style), with only the icon in its middle,
@@ -871,7 +872,9 @@ function Widgets.Chip(parent, opts)
 	local boxed = c.style == "check"
 	local K = Widgets.CHECK_CHIP
 	if c.round then c:SetWidth(opts.height or 32) end
-	c.fill = Theme.Slice(c, "rr_fill_" .. radius, "secondary-container", "BACKGROUND")
+	-- a round chip is a circle; every other one is a flat square box (#436)
+	if c.round then c.fill = Theme.Slice(c, "rr_fill_" .. radius, "control-active", "BACKGROUND")
+	else c.fill = Theme.Flat(c, "control-active") end
 	c.fill:SetAllPoints(c)
 	c.hue = opts.hue
 	if c.hue then
@@ -881,18 +884,19 @@ function Widgets.Chip(parent, opts)
 			region:SetVertexColor(c.hue[1], c.hue[2], c.hue[3], alpha)
 		end)
 	end
-	c.ring = Theme.Slice(c, "rr_ring_" .. radius, "outline", "BORDER")
+	if c.round then c.ring = Theme.Slice(c, "rr_ring_" .. radius, "outline", "BORDER")
+	else c.ring = Theme.Outline(c, "outline") end
 	c.ring:SetAllPoints(c)
-	c.over = Widgets.StateLayer(c, "text-2", { shape = c.round and "circle" or "small", fade = false })
-	c.check = newIcon(c, "check", 18, "on-secondary-container", "OVERLAY")
+	c.over = Widgets.StateLayer(c, "text-2", { shape = c.round and "circle" or nil, fade = false })
+	c.check = newIcon(c, "check", 18, "surface-1", "OVERLAY")
 	c.check:SetPoint("LEFT", c, "LEFT", 8, 0)
 	local iconAt = 8
 	if boxed then
 		c.fill:Hide(); c.ring:Hide(); c.check:Hide()
-		c.boxRing = Theme.Slice(c, "rr_ring_4", "outline", "ARTWORK")
+		c.boxRing = Theme.Outline(c, "text-3", { points = 2, layer = "ARTWORK" })
 		c.boxRing:SetSize(K.box, K.box)
 		c.boxRing:SetPoint("LEFT", c, "LEFT", K.edge, 0)
-		c.boxFill = Theme.Slice(c, "rr_fill_4", "filter-on", "ARTWORK")
+		c.boxFill = Theme.Flat(c, "control-active", "ARTWORK")
 		c.boxFill:SetSize(K.box, K.box)
 		c.boxFill:SetPoint("LEFT", c, "LEFT", K.edge, 0)
 		c.tick = newIcon(c, "check", K.tick, "surface-1", "OVERLAY")
@@ -943,22 +947,24 @@ function Widgets.Chip(parent, opts)
 		local content = off and Theme.STATE.disabledContent or 1
 		local ink
 		if boxed then
-			ink = on and "filter-on" or "text-2"
+			ink = on and "control-active" or "text-2"
+			if off then Theme.Tint(self.boxRing, "text-3") else Theme.Tint(self.boxRing, self.hot and "text-2" or "text-3") end
 			self.boxRing:SetShown(not on)
 			self.boxFill:SetShown(on)
 			self.tick:SetShown(on)
 			self.boxRing:SetAlpha(content); self.boxFill:SetAlpha(content); self.tick:SetAlpha(content)
 		else
-			ink = on and "on-secondary-container" or "text-2"
+			ink = on and (off and "text-1" or "surface-1") or "text-2"
 			if off then
 				Theme.Tint(self.fill, "text-1", Theme.STATE.disabledContainer)
 				Theme.Tint(self.ring, "text-1", Theme.STATE.disabledContainer)
 			else
-				Theme.Tint(self.fill, "secondary-container")
+				Theme.Tint(self.fill, "control-active")
 				Theme.Tint(self.ring, "outline")
 			end
 			self.fill:SetShown(on)
 			self.ring:SetShown(not on)
+			Theme.Tint(self.check, off and "text-1" or "surface-1")
 			self.check:SetShown(on and not self.icon and not self.picture and not self.round)
 			self.check:SetAlpha(content)
 		end
@@ -1176,8 +1182,8 @@ end
 
 -- --- EditBox ----------------------------------------------------------------------------------------------------------
 
--- A one-line text field (docs/specs/ui-style.md §9.6): 40 high (36 with `dense`), radius 4, surface-2 with an outline of 1 point (border;
--- border-strong under the mouse), 2 points of accent while it has the keyboard. opts: width, height, dense, maxLetters,
+-- A one-line text field (docs/specs/ui-style.md §9.6): 40 high (36 with `dense`), a flat square box (#436): surface-2 with
+-- an outline of 1 point (outline; text-2 under the mouse), 2 points of control-active while it has the keyboard. opts: width, height, dense, maxLetters,
 -- maxBytes (a limit in bytes, cut at a whole character: for a value the data checks with #text),
 -- placeholder (text-3, shown while the field is empty and not focused), onChange(text, user) after every edit,
 -- onEnter(text). :GetText(), :SetText(text), :Clear(), :SetPlaceholder(text), :SetFocus(), :ClearFocus(),
@@ -1188,11 +1194,11 @@ function Widgets.EditBox(parent, opts)
 	opts = opts or {}
 	local f = CreateFrame("Frame", nil, parent)
 	f:SetSize(opts.width or 120, opts.height or (opts.dense and Widgets.HEIGHT.dense or Widgets.HEIGHT.button))
-	f.fill = Theme.Slice(f, "rr_fill_4", "surface-2", "BACKGROUND")
+	f.fill = Theme.Flat(f, "surface-2")
 	f.fill:SetAllPoints(f)
-	f.ring = Theme.Slice(f, "rr_ring_4", "outline", "BORDER")
+	f.ring = Theme.Outline(f, "outline")
 	f.ring:SetAllPoints(f)
-	f.focusRing = Theme.Slice(f, "rr_ring2_4", "accent", "BORDER")
+	f.focusRing = Theme.Outline(f, "control-active", { points = 2 })
 	f.focusRing:SetAllPoints(f)
 	f.focusRing:Hide()
 	f.enabled = true
@@ -1205,6 +1211,7 @@ function Widgets.EditBox(parent, opts)
 	if opts.maxLetters then e:SetMaxLetters(opts.maxLetters) end
 	f.maxBytes = opts.maxBytes   -- a limit in bytes, like the checks of the data (UI-05): what is typed past it is cut
 	Theme.Text(e, "text-1")
+	Theme.Highlight(e)
 	f.placeholder = Theme.NewText(f, "Body", "text-3")
 	f.placeholder:SetPoint("LEFT", f, "LEFT", left, 0)
 	f.placeholder:SetPoint("RIGHT", f, "RIGHT", -right, 0)
@@ -1278,19 +1285,20 @@ function Widgets.EditBox(parent, opts)
 	return f
 end
 
--- The look of a text field around a box of more than one line (docs/specs/ui-style.md §9.6): radius 4, surface-2, an
--- outline of 1 point, 2 points of accent while the box has the keyboard. The caller anchors the frame, puts its scroll
+-- The look of a text field around a box of more than one line (docs/specs/ui-style.md §9.6): a flat box, surface-2, an
+-- outline of 1 point, 2 points of control-active while the box has the keyboard. The caller anchors the frame, puts its scroll
 -- frame and edit box inside and calls :Track(edit) once.
 function Widgets.TextArea(parent)
 	local f = CreateFrame("Frame", nil, parent)
-	f.fill = Theme.Slice(f, "rr_fill_4", "surface-2", "BACKGROUND")
+	f.fill = Theme.Flat(f, "surface-2")
 	f.fill:SetAllPoints(f)
-	f.ring = Theme.Slice(f, "rr_ring_4", "outline", "BORDER")
+	f.ring = Theme.Outline(f, "outline")
 	f.ring:SetAllPoints(f)
-	f.focusRing = Theme.Slice(f, "rr_ring2_4", "accent", "BORDER")
+	f.focusRing = Theme.Outline(f, "control-active", { points = 2 })
 	f.focusRing:SetAllPoints(f)
 	f.focusRing:Hide()
 	function f:Track(edit)
+		Theme.Highlight(edit)
 		local function paint(on)
 			self.focusRing:SetShown(on)
 			self.ring:SetShown(not on)
@@ -1304,12 +1312,12 @@ end
 -- --- ChoiceList -------------------------------------------------------------------------------------------------------
 
 -- A list of single-choice rows (a radio list: no UIDropDownMenu, which taints, docs/specs/ui-style.md §3) drawn as a
--- menu of Material 3 (§9.6): surface-2, radius 4, rows of 32 (the dense menu) with 12 points each side; the chosen row
--- is secondary-container, the one under the mouse has a state layer. choices = { { id, text, token? } }; `rows` rows
+-- flat menu (§9.6, #436): surface-2, an outline, rows of 32 (the dense menu) with 12 points each side; the chosen row
+-- is a wash of control-active, the one under the mouse has a state layer. choices = { { id, text, token? } }; `rows` rows
 -- show at once and the mouse wheel scrolls the rest. A choice with a `classFile` has its text in the class colour of the
--- game (Widgets.PaintName). opts: rows (6), rowHeight (32), width, onSelect(id), menu (a popup, #387: an ELEVATED menu,
--- surface-3 with a ring in `outline` and a shadow, radius 8, never the colour of the page under it; the chosen row has a
--- tick at its right; a row is one line, a long choice is cut with dots and shown whole in a tooltip), scrollbar (owner, 2026-11-30: while there are more choices than rows, a bar at the right says so; it can be
+-- game (Widgets.PaintName). opts: rows (6), rowHeight (32), width, onSelect(id), menu (a popup, #387: surface-3 with a
+-- flat outline in `outline`, never the colour of the page under it, no shadow (#436); the chosen row has a tick in
+-- control-active at its right; a row is one line, a long choice is cut with dots and shown whole in a tooltip), scrollbar (owner, 2026-11-30: while there are more choices than rows, a bar at the right says so; it can be
 -- dragged and a click on its track jumps there; the wheel moves one row, and a new list keeps its place).
 -- :SetChoices(list), :Select(id), :Selected(), :Clear(), :Count(), :Scroll(delta), :Reveal(id).
 local SCROLL_HIT, SCROLL_WIDTH, SCROLL_MIN = 16, 6, 24   -- the bar answers on 16 points and draws 6
@@ -1387,12 +1395,9 @@ function Widgets.ChoiceList(parent, opts)
 	local f = CreateFrame("Frame", nil, parent)
 	f:SetSize(opts.width or 240, rows * rowH + 8)
 	local menu = opts.menu == true
-	if menu then
-		f.shadow = Theme.Panel(f, { radius = "small", fill = false, border = false, shadow = true }).shadow
-	end
-	f.fill = Theme.Slice(f, menu and "rr_fill_8" or "rr_fill_4", menu and "surface-3" or "surface-2", "BACKGROUND")
+	f.fill = Theme.Flat(f, menu and "surface-3" or "surface-2")
 	f.fill:SetAllPoints(f)
-	f.ring = Theme.Slice(f, menu and "rr_ring_8" or "rr_ring_4", menu and "outline" or "border", "BORDER")
+	f.ring = Theme.Outline(f, "outline")
 	f.ring:SetAllPoints(f)
 	local inset = menu and 1 or 0   -- the rows stay inside the menu's ring
 	f.choices, f.offset, f.rowH, f.rowsShown = {}, 0, rowH, rows
@@ -1405,7 +1410,7 @@ function Widgets.ChoiceList(parent, opts)
 		b:SetPoint("TOPLEFT", f, "TOPLEFT", inset, -4 - (i - 1) * rowH)
 		b:SetPoint("TOPRIGHT", f, "TOPRIGHT", -inset, -4 - (i - 1) * rowH)
 		b.mark = b:CreateTexture(nil, "BACKGROUND")
-		Theme.Fill(b.mark, "secondary-container")
+		Theme.Fill(b.mark, "control-active", Theme.CONTROL_ROW_ALPHA)
 		b.mark:SetAllPoints(b)
 		b.mark:Hide()
 		b.over = Widgets.TrackState(b, Widgets.StateLayer(b, "text-1", { layer = "BORDER", fade = false }))
@@ -1417,7 +1422,7 @@ function Widgets.ChoiceList(parent, opts)
 			if b.label.SetWordWrap then b.label:SetWordWrap(false) end   -- one line in a row of 32
 			if b.label.SetMaxLines then b.label:SetMaxLines(1) end
 			b.label.tipsWhenCut = true
-			b.tick = newIcon(b, "check", 18, "on-secondary-container", "ARTWORK")
+			b.tick = newIcon(b, "check", 18, "control-active", "ARTWORK")
 			b.tick:SetPoint("RIGHT", b, "RIGHT", -12, 0)
 			b.tick:Hide()
 			b:HookScript("OnEnter", function(self)
@@ -1447,17 +1452,17 @@ function Widgets.ChoiceList(parent, opts)
 				b.label:SetText(c.text or "")
 				Theme.SetScriptFont(b.label, "Body", c.script)   -- a language name in its own script (LANG-34)
 				if c.classFile then Widgets.PaintName(b.label, c.classFile)
-				else Theme.Text(b.label, on and "on-secondary-container" or c.token or "text-1") end
+				else Theme.Text(b.label, c.token or "text-1") end
 				b.mark:SetShown(on)
 				if b.tick then b.tick:SetShown(on) end
 				Widgets.SetState(b.over, (f.cursor ~= nil and f.cursor == f.offset + i) and "hover" or Widgets.StateOf(b))
 				b.icon:SetShown(c.icon ~= nil)
 				if c.icon then
 					Assets.SetIcon(b.icon, c.icon, true)
-					Theme.Tint(b.icon, on and "on-secondary-container" or "text-1")
+					Theme.Tint(b.icon, "text-1")
 				end
 				b.label:SetPoint("LEFT", b, "LEFT", c.icon and 40 or 12, 0)
-				Widgets.SetStateColor(b.over, on and "on-secondary-container" or "text-1")
+				Widgets.SetStateColor(b.over, "text-1")
 				b:Show()
 			else
 				b:Hide()

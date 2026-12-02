@@ -404,11 +404,12 @@ colore *on-…* va sul suo contenitore, e la coppia rispetta 3:1 per gli element
 | on surface | `text-1` | testo e icone principali |
 | on surface variant | `text-2` | testo secondario, etichette inattive delle schede, icone |
 | *(aggiunto da Accord)* | `text-3` | metadati e testo attenuato (ore, conteggi), mai per testo che si deve leggere per agire |
-| outline | `outline` (2026-11-30) | bordo dei campi, dei chip, dei pulsanti contornati e segmentati e dell'interruttore spento: 3:1 sulle superfici (WCAG 1.4.11); al passaggio dei campi `text-2` |
+| outline | `outline` (2026-11-30) | bordo dei campi, dei menu, dei chip, dei pulsanti contornati e segmentati e dell'interruttore spento: 3:1 sulle superfici (WCAG 1.4.11); al passaggio dei campi `text-2` |
 | outline variant | `border` (divisori: `border-subtle`) | divisori, card contornate, finestra |
-| primary / on primary | `accent` / `on-accent` | pulsante pieno, indicatore della scheda, interruttore acceso, focus dei campi |
+| primary / on primary | `accent` / `on-accent` | pulsante pieno, indicatore della scheda |
+| *(aggiunto da Accord)* controllo attivo | **`control-active`** (#437) | casella spuntata, chip e segmento scelti, interruttore acceso, cursore, Select aperto e voce scelta, focus e testo selezionato dei campi |
 | primary come testo | `accent-text` | etichetta della scheda attiva, colonna ordinata, pulsanti di testo, link |
-| secondary container / on secondary container | **nuovi**: `secondary-container` / `on-secondary-container` | chip filtro selezionati, segmento selezionato, pulsante tonale, riga selezionata |
+| secondary container / on secondary container | **nuovi**: `secondary-container` / `on-secondary-container` | pulsante tonale, riga selezionata di una lista o di una tabella |
 | tertiary | `accent-2` | accenti di complemento (gradiente del titolo con gli effetti) |
 | error / on error | `err` / **nuovo** `on-error` | errori, badge da azione (richieste della banca) |
 | inverse surface / inverse on surface | **nuovi**: `inverse-surface` / `inverse-on-surface` | tooltip semplici, snackbar |
@@ -428,7 +429,7 @@ I valori scelti in M12.6 (`UI/Theme.lua`), con il contrasto calcolato da `Tests/
 | `inverse-surface` | `#E9E2F0` | `#24303D` | `#DDEBE3` |
 | `inverse-on-surface` | `#251B30` | `#EEF3F7` | `#10292A` |
 | `on-error` | `#3D0509` | `#FFFFFF` | `#3D0702` |
-| `filter-on` (filtro acceso, #390, 2026-12-02) | `#5EC4EE` (azzurro cielo) | `#00695F` (verde acqua scuro) | `#7CC8F2` (azzurro chiaro) |
+| `control-active` (controllo attivo, #437, 2026-12-02) | `#2EC4A6` (verde acqua, scelto dal proprietario) | `#00695F` (verde acqua scuro) | `#3DD9BA` (verde acqua chiaro) |
 
 | Regola | Minimo | Nebula | Aurora | Accord |
 |---|---|---|---|---|
@@ -441,11 +442,23 @@ I valori scelti in M12.6 (`UI/Theme.lua`), con il contrasto calcolato da `Tests/
 In grassetto il caso peggiore, che il test controlla. Sui temi scuri `inverse-surface` è chiaro e `on-error` è un
 inchiostro scuro (come in M3 scuro); su Aurora il contrario.
 
-**Il filtro acceso** (`filter-on`, #390, 2026-12-02): la casella e l'etichetta di un filtro acceso hanno un colore loro,
-calmo, **mai l'arancione** delle azioni (schede, pulsanti pieni, scelte): azzurro in Nebula e Accord, verde acqua in
-Aurora (il cui accento è già blu). Almeno 4,5:1 su `bg` e `surface-1…3`, la spunta (`surface-1`) almeno 4,5:1 sul
-colore (`Tests/test_theme.lua`). Non è un token dei modi di visione: in Normale e nei modi `rg` e `by` resta lo stesso,
-e lo stato non è mai detto dal solo colore (la casella piena con la spunta).
+**Il controllo attivo** (`control-active`, #437, proprietario, 2026-12-02; sostituisce `filter-on` di #390): ogni
+**controllo di un modulo** in uso ha un verde acqua del tema che **non è il colore di nessuna classe** (nell'addon nomi e
+righe sono dipinti nei colori di classe, quindi un controllo azzurro o arancione sembrava «del mago» o «del druido»):
+casella spuntata, chip e segmento scelti, interruttore acceso, cursore, Select aperto e la sua voce scelta, anello del
+focus e testo selezionato di campi e aree di testo, spunta delle cose da fare, tessera scelta nell'editor dello stemma e
+del banner. **`accent` resta com'è** per schede, pulsanti pieni e menu. Regole, controllate da `Tests/test_theme.lua` in
+ogni tema e modo di visione:
+
+- almeno 4,5:1 su `bg`, `surface-1…3` e `raised`; quello che sta sopra (spunta, etichetta, maniglia) è `surface-1`,
+  almeno 4,5:1 sul colore;
+- almeno **15** di distanza (CIEDE2000) da ogni colore di classe (Guerriero, Paladino, Cacciatore, Ladro, Sacerdote,
+  Sciamano, Mago, Stregone, Druido), anche nella versione scurita del tema chiaro;
+- la voce scelta di un menu è un velo di `control-active` al 24 % (il testo resta `text-1`, o del colore di classe), con
+  la spunta in `control-active`; il testo selezionato di un campo è lo stesso colore al 40 %.
+
+Non è un token dei modi di visione: in Normale e nei modi `rg` e `by` resta lo stesso, e lo stato non è mai detto dal
+solo colore (la spunta, la maniglia spostata).
 
 **I colori dei livelli delle missioni** (M16.4, [SPEC-20 §7](SPEC-20-guild-quests.md#7-livello-ideale-e-colori-m164)): cinque
 token in più, uguali nel significato nei tre temi, con almeno 4,5:1 su `bg`, `surface-1…3`, `raised` e
@@ -493,8 +506,9 @@ La scala di M3: **0, 4, 8, 12, 16, 28, piena**. Ai media si aggiungono le fette 
 | Raggio | Componenti |
 |---|---|
 | 0 | tabelle (righe), divisori, barre |
-| 4 | menu, tooltip semplici, campi di testo, snackbar, riga selezionata |
-| 8 | chip, intestazione delle tabelle, piccoli contenitori |
+| 0 (contorno piatto, #436) | caselle, chip di scelta, campi e aree di testo, Select e il suo menu |
+| 4 | tooltip semplici, snackbar, riga selezionata |
+| 8 | intestazione delle tabelle, piccoli contenitori |
 | 12 | card, finestra di Accord, tessere delle linguette nella finestra Gilda, tooltip ricchi |
 | 16 | side sheet (la scheda del membro) |
 | 28 | dialog |
@@ -505,6 +519,14 @@ Nel codice (M12.6): `Theme.SHAPES` dà i nomi di M3 (`none` 0, `extra-small` 4, 
 `full` → `pill`, senza anello); `Theme.Panel` accetta anche il nome della forma. Da M12.7 card e dialog sono a 12 e 28;
 i raggi 18 e 20 (`rr_fill_20`, `rr_ring_20`) disegnano la forma piena dei controlli alti 36 e 40 (`Widgets.FullRadius`:
 la `pill` è esatta solo a 32 e non ha l'anello).
+
+**Contorni piatti** (#436, 2026-12-02): un controllo di un modulo è un rettangolo **piatto**, senza anelli morbidi:
+riempimento quadrato pieno (`Theme.Flat`) e quattro lati pieni (`Theme.Outline`), ciascuno un numero intero di **pixel
+fisici** alla scala effettiva (almeno uno), senza l'aggancio del motore. Un anello a 9 sezioni di 1 punto cadeva fra due
+pixel alle scale frazionarie: un lato netto, un altro mezzo sparito. I contorni si rimisurano quando compaiono, cambiano
+misura o cambiano la scala dell'interfaccia, la risoluzione o la grandezza della finestra (`Theme.RefreshOutlines`).
+Restano ad anello solo le forme curve (pulsanti e segmentati a pillola, chip tondi) e i contenitori decorativi con raggio
+8 o più.
 
 ### 9.4 Tipografia
 
@@ -550,18 +572,18 @@ l'azione principale.
 | **Pulsante contornato** | come il pieno, bordo di 1 | bordo `border`, etichetta `text-2` | azioni alternative, "Annulla" |
 | **Pulsante di testo** | alto 40, padding 12 | etichetta `accent-text`, nessun contenitore | azioni minori nelle card e nei dialog |
 | **Pulsante icona** | 40 (32 denso), icona 20 | icona `text-2`, strato di stato rotondo | chiudi, mostra di più, cuore dei like |
-| **Filtro** (a casella, #390, 2026-12-02) | alto 32; casella 18 a 8 dal bordo, icona 18 a 6 dalla casella, etichetta a 8, 12 dopo | **nessun riempimento, nessun bordo**; spento: casella con anello di 4 in `outline`, etichetta `text-2`; acceso: casella piena `filter-on` con la spunta in `surface-1`, etichetta e icona (piena) `filter-on`; al passaggio uno strato di stato dietro tutto il filtro. La larghezza **non cambia** con lo stato | i filtri sì/no delle viste (Online, Solo main, Mostra anche i chiusi…) |
-| **Chip di scelta** | alto 32, padding 16 (8 con icona), icona 18, spazio 8 | spento: bordo `outline`, etichetta `text-2`; scelto: `secondary-container`, nessun bordo, **spunta** a sinistra, etichetta `on-secondary-container`; raggio 8. Con un'icona propria: l'icona resta a sinistra nei due stati, senza spunta; **piena** quando è scelto (nel cercagruppi piena anche da spento, §9.10) | una scelta fra più voci (`Widgets.ChipRow`: modi, periodi) e le vere etichette (`style = "chip"`); i chip tondi |
-| **Pulsanti segmentati** | alti 40 (32 densi), bordo 1, padding minimo 12, spazio 8 | segmento scelto `secondary-container` con spunta; forma piena | scelte esclusive da 2 a 5 voci (tema, font, modi di una vista) |
-| **Menu** (Select, #387) | largo da 112 a 280 (almeno quanto il campo), voce alta 32 su una riga, padding 12 | **in rilievo**: `surface-3`, anello di 1 in `outline`, ombra, raggio 8, 4 sotto il campo; voce scelta `secondary-container` con la spunta a destra | i menu a tendina (Tutte le classi…) |
-| **Campo di testo** | alto 40 (denso), raggio 4 | bordo `border`, al focus 2 punti `accent`; etichetta Body | ricerca, Discord, editor |
+| **Filtro** (a casella, #390, 2026-12-02) | alto 32; casella quadrata 18 a 8 dal bordo, icona 18 a 6 dalla casella, etichetta a 8, 12 dopo | **nessun riempimento, nessun bordo**; spento: casella con contorno piatto di 2 in `text-3` (più marcato di `outline`; al passaggio `text-2`), etichetta `text-2`; acceso: casella piena `control-active` con la spunta in `surface-1`, etichetta e icona (piena) `control-active`; al passaggio uno strato di stato dietro tutto il filtro. La larghezza **non cambia** con lo stato | i filtri sì/no delle viste (Online, Solo main, Mostra anche i chiusi…) |
+| **Chip di scelta** | alto 32, padding 16 (8 con icona), icona 18, spazio 8 | rettangolo piatto (#436; i tondi restano cerchi). Spento: contorno di 1 `outline`, etichetta `text-2`; scelto: `control-active`, nessun bordo, **spunta** a sinistra, etichetta `surface-1`. Con un'icona propria: l'icona resta a sinistra nei due stati, senza spunta; **piena** quando è scelto (nel cercagruppi piena anche da spento, §9.10) | una scelta fra più voci (`Widgets.ChipRow`: modi, periodi) e le vere etichette (`style = "chip"`); i chip tondi |
+| **Pulsanti segmentati** | alti 40 (32 densi), bordo 1, padding minimo 12, spazio 8 | segmento scelto `control-active` con spunta, testo `surface-1`; forma piena | scelte esclusive da 2 a 5 voci (tema, font, modi di una vista) |
+| **Menu** (Select, #387) | largo da 112 a 280 (almeno quanto il campo), voce alta 32 su una riga, padding 12 | **piatto** (#436): `surface-3`, contorno di 1 in `outline`, nessuna ombra, nessun raggio, 4 sotto il campo; voce scelta velata di `control-active` (24 %) con la spunta a destra in `control-active` | i menu a tendina (Tutte le classi…) |
+| **Campo di testo** | alto 40 (denso), rettangolo piatto | contorno di 1 `outline` (al passaggio `text-2`), al focus 2 punti `control-active`, testo selezionato in `control-active` al 40 %; etichetta Body | ricerca, Discord, editor |
 | **Card** | padding 16, raggio 12 | piena `surface-1`, contornata `bg` + bordo `border`; ombra solo se galleggia | gruppi di contenuto |
 | **Tabella** (DataTable) | righe da 32 a 36, intestazione 32 | intestazione `surface-2` raggio 8, testo Label medium `text-3`; riga al passaggio: strato 8 % di `text-1`; riga scelta `secondary-container` | elenchi lunghi (roster, banca, registri) |
 | **Side sheet** (scheda del membro) | largo fino a 400 (oggi 340), padding 24 (16 denso), intestazione 72 | `surface-1`, raggio 16, ombra | il dettaglio di un elemento accanto alla lista |
 | **Dialog** | largo da 280 a 560, padding 24, spazio 8 tra i pulsanti | `surface-3`, raggio 28, `scrim` dietro; titolo Title large | conferme, scelte che bloccano |
 | **Tooltip** (una forma sola, #391, 2026-12-02) | padding 12, largo fino a 280, alto almeno 32; 6 sotto il titolo, 4 tra le righe | `surface-3`, anello di 1 in `border`, ombra, raggio 8; titolo Body medio `text-1`, righe `text-1`, righe secondarie `text-2`; una riga di un tipo (`ok`, `warn`, `err`) ha l'icona del tipo (14) nel suo colore e il testo in `text-1` | ogni tooltip dell'addon, da una riga o da molte |
 | **Badge** | piccolo: punto di 6; grande: alto 16, largo fino a 34, padding 4 | `err` / `on-error`, forma piena | cose da fare (richieste della banca, conteggi) |
-| **Interruttore** | binario 40 × 20 in un'area di clic 40 × 32; maniglia 12 spenta, 14 accesa (proprietario, 2026-11-30) | acceso: binario `accent`, maniglia `on-accent`; spento: binario `raised`, bordo 2 `outline`; il binario è la texture `pill` intera, **mai a 9 sezioni** | impostazioni sì/no |
+| **Interruttore** | binario 40 × 20 in un'area di clic 40 × 32; maniglia 12 spenta, 14 accesa (proprietario, 2026-11-30) | acceso: binario `control-active`, maniglia `surface-1`; spento: binario `raised`, bordo 2 `outline`; il binario è la texture `pill` intera, **mai a 9 sezioni** | impostazioni sì/no |
 | **Barra di avanzamento** (ThinBar) | binario 4 | `accent` su `surface-3` | caricamenti, timer |
 | **Snackbar** | raggio 4 | `inverse-surface` / `inverse-on-surface` | conferme brevi |
 | **Avviso sullo schermo** (toast) | largo 360, alto almeno 72, raggio 16 | `toast-surface` con anello di 2 in `toast-accent` (§9.12) | gli avvisi del centro notifiche |
@@ -577,7 +599,7 @@ misure, ruoli e stati di ogni componente. Dove una regola è stata adattata, e p
   pagina e moduli (§9.5). Ogni segmento tiene sempre il posto della spunta, così la scelta non sposta nulla.
 - **Campo dei menu a tendina** alto 32 (la tabella dice solo il menu): sta nelle barre degli strumenti. Stati (#387,
   2026-12-02): al passaggio il bordo `text-2` e uno strato di stato di `text-1` (8 %, premuto 10 %), aperto 2 punti di
-  `accent` e la freccia in su, disattivato al 38 %. Il suo menu è largo quanto il campo, anche oltre 280, come fa M3 per
+  `control-active` e la freccia in su, disattivato al 38 %. Il suo menu è largo quanto il campo, anche oltre 280, come fa M3 per
   un menu legato a un campo; più largo, fino a 280, per una voce lunga. Il menu è figlio dello schermo sullo strato
   `FULLSCREEN_DIALOG`, sopra tutto (anche sui controlli di un dialog); con il menu aperto Su e Giù muovono una riga,
   Invio la sceglie ed **Esc chiude solo il menu**, non la finestra (fuori dal combattimento; gli altri tasti vanno al

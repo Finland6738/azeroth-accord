@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-02 (issues #390, #391, #387; the owner's requests of the pre-v1 pass)
 - Amends: [ADR 0027](0027-material-3-rules-adapted-to-accord.md)
+- Amended by: [ADR 0042](0042-flat-form-controls-and-teal-active-colour.md) (the box and menu outlines, `filter-on`)
 
 ## Context
 

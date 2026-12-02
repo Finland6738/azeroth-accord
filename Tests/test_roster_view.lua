@@ -389,7 +389,7 @@ describe("the look (M6.13)", function()
 		V().frame.toolbar.online:Click()
 		truthy(V().frame.toolbar.online:IsSelected())
 		A().Theme.Apply("aurora")
-		r, g, b = A().Theme.Color("filter-on", "aurora")
+		r, g, b = A().Theme.Color("control-active", "aurora")
 		truthy(near3(V().frame.toolbar.online.label, r, g, b), "a filter that is on has the colour of filters (#390)")
 	end)
 

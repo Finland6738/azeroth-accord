@@ -668,7 +668,7 @@ function Pages.identity.Tile(p, entry)
 		b.label:SetPoint("CENTER", b, "CENTER", 0, 0)
 		b.label:SetText(L["GPED_BANNER_DEFAULT"])
 	end
-	b.ring = Theme.Slice(b, "rr_ring2_4", "border", "OVERLAY")
+	b.ring = Theme.Outline(b, "border", { points = 2, layer = "OVERLAY" })
 	b.ring:SetAllPoints(b)
 	b:SetScript("OnClick", function(self) Pages.identity.PickBanner(self.index) end)
 	Widgets.Tooltip.Attach(b, function(self)
@@ -737,7 +737,7 @@ function Pages.identity.Fill(p, fields)
 	Pages.identity.FillLogo(p)
 	local chosen = ns.Banners.Index(fields.bg)
 	for _, tile in ipairs(p.tiles) do
-		Theme.Tint(tile.ring, tile.index == chosen and "accent" or "border")
+		Theme.Tint(tile.ring, tile.index == chosen and "control-active" or "border")
 		tile:SetEnabled(not Editor.readOnly)
 	end
 	return p.bottom

@@ -49,3 +49,4 @@ They record *why* the project is built a certain way. A decision that changes is
 | [0039](0039-nine-interface-languages-client-language-or-account-setting.md) | Nine interface languages: the client's language or an account setting, English as fallback, the game's fonts for other scripts (extends 0015) | accepted |
 | [0040](0040-check-style-filters-and-one-tooltip-form.md) | Check-style filters with a colour of their own, and one tooltip form (amends 0027) | accepted |
 | [0041](0041-custom-guild-logo-web-converter-own-set-on-demand.md) | Custom guild logo: a web converter on the project's Pages, a code of pixel colours, its own set and an on-demand transfer (extends 0035; amended 2026-12-02: the converter is on the author's site) | accepted |
+| [0042](0042-flat-form-controls-and-teal-active-colour.md) | Flat form controls and a teal active colour that is no class colour (amends 0027, 0040) | accepted |

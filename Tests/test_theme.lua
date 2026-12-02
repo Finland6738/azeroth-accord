@@ -249,18 +249,114 @@ describe("contrast", function()
 		near(worst("secondary-container", "surface-1"), 1.42, 0.01)
 	end)
 
-	it("an active filter has a colour of its own: 4.5:1 on every surface, the tick reads on it, never orange (#390)", function()
+	-- #437 (owner 2026-12-02): the active form controls are teal. Normal and the colour-vision modes share it.
+	local ON = { "bg", "surface-1", "surface-2", "surface-3" }
+	local function blend(top, alpha, base)
+		return { top[1] * alpha + base[1] * (1 - alpha), top[2] * alpha + base[2] * (1 - alpha), top[3] * alpha + base[3] * (1 - alpha) }
+	end
+
+	it("the active controls are teal: 4.5:1 on every surface, what lies on them reads, never the accent (#437)", function()
 		for id in pairs(Th().themes) do
-			for _, surface in ipairs({ "bg", "surface-1", "surface-2", "surface-3" }) do
-				local r = pair(id, "filter-on", surface)
-				truthy(r >= 4.5, ("%s filter-on on %s = %.2f"):format(id, surface, r))
+			for _, mode in ipairs(MODES) do
+				local teal = colorM(id, "control-active", mode)
+				for _, surface in ipairs({ "bg", "surface-1", "surface-2", "surface-3", "raised" }) do
+					local r = contrast(teal, color(id, surface))
+					truthy(r >= 4.5, ("%s/%s control-active on %s = %.2f"):format(id, mode, surface, r))
+				end
+				local r = contrast(color(id, "surface-1"), teal)
+				truthy(r >= 4.5, ("%s/%s the tick and the label on control-active = %.2f"):format(id, mode, r))
 			end
-			local r = pair(id, "surface-1", "filter-on")
-			truthy(r >= 4.5, ("%s the tick on filter-on = %.2f"):format(id, r))
-			local fr, fg, fb = Th().Color("filter-on", id)
-			truthy(fb > fr, id .. ": blue or teal, not orange")
+			local fr, fg, fb = Th().Color("control-active", id)
+			truthy(fg > fr and fb > fr and fg >= fb, id .. ": a teal")
 			local ar, ag, ab = Th().Color("accent", id)
 			truthy(math.abs(fr - ar) + math.abs(fg - ag) + math.abs(fb - ab) > 0.3, id .. ": not the accent")
+		end
+		local r, g, b = Th().Color("control-active", "nebula")
+		near(r, 0x2E / 255, 1e-6); near(g, 0xC4 / 255, 1e-6); near(b, 0xA6 / 255, 1e-6)   -- the owner's value
+	end)
+
+	it("the chosen row of a Select and the selected text of a field read on the teal wash (#437)", function()
+		for id in pairs(Th().themes) do
+			local teal = color(id, "control-active")
+			for _, surface in ipairs({ "surface-2", "surface-3" }) do
+				local row = blend(teal, Th().CONTROL_ROW_ALPHA, color(id, surface))
+				for _, ink in ipairs({ "text-1", "text-2" }) do
+					local r = contrast(color(id, ink), row)
+					truthy(r >= 4.5, ("%s %s on the chosen row over %s = %.2f"):format(id, ink, surface, r))
+				end
+				local r = contrast(teal, row)
+				truthy(r >= 3, ("%s the tick on the chosen row over %s = %.2f"):format(id, surface, r))
+			end
+			local r = contrast(color(id, "text-1"), blend(teal, Th().CONTROL_SELECTION_ALPHA, color(id, "surface-2")))
+			truthy(r >= 4.5, ("%s selected text = %.2f"):format(id, r))
+		end
+	end)
+
+	-- CIEDE2000, the distance of two colours as the eye sees them
+	local function lab(c)
+		local r, g, b = lin(c[1]), lin(c[2]), lin(c[3])
+		local function f(t) if t > 0.008856 then return t ^ (1 / 3) end return 7.787 * t + 16 / 116 end
+		local x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047)
+		local y = f(0.2126 * r + 0.7152 * g + 0.0722 * b)
+		local z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883)
+		return 116 * y - 16, 500 * (x - y), 200 * (y - z)
+	end
+	local function distance(first_, second)
+		local L1, a1, b1 = lab(first_)
+		local L2, a2, b2 = lab(second)
+		local atan2 = math.atan2 or math.atan
+		local function chroma(a, b) return math.sqrt(a * a + b * b) end
+		local cm = (chroma(a1, b1) + chroma(a2, b2)) / 2
+		local G = 0.5 * (1 - math.sqrt(cm ^ 7 / (cm ^ 7 + 25 ^ 7)))
+		a1, a2 = (1 + G) * a1, (1 + G) * a2
+		local c1, c2 = chroma(a1, b1), chroma(a2, b2)
+		local function hue(a, b) if a == 0 and b == 0 then return 0 end return math.deg(atan2(b, a)) % 360 end
+		local h1, h2 = hue(a1, b1), hue(a2, b2)
+		local dh = (c1 * c2 == 0) and 0 or h2 - h1
+		if dh > 180 then dh = dh - 360 elseif dh < -180 then dh = dh + 360 end
+		local dH = 2 * math.sqrt(c1 * c2) * math.sin(math.rad(dh / 2))
+		local lm, cp = (L1 + L2) / 2, (c1 + c2) / 2
+		local hm = h1 + h2
+		if c1 * c2 ~= 0 then
+			if math.abs(h1 - h2) <= 180 then hm = (h1 + h2) / 2
+			elseif h1 + h2 < 360 then hm = (h1 + h2 + 360) / 2
+			else hm = (h1 + h2 - 360) / 2 end
+		end
+		local T = 1 - 0.17 * math.cos(math.rad(hm - 30)) + 0.24 * math.cos(math.rad(2 * hm))
+			+ 0.32 * math.cos(math.rad(3 * hm + 6)) - 0.20 * math.cos(math.rad(4 * hm - 63))
+		local sl = 1 + 0.015 * (lm - 50) ^ 2 / math.sqrt(20 + (lm - 50) ^ 2)
+		local sc, sh = 1 + 0.045 * cp, 1 + 0.015 * cp * T
+		local rt = -2 * math.sqrt(cp ^ 7 / (cp ^ 7 + 25 ^ 7)) * math.sin(math.rad(60 * math.exp(-((hm - 275) / 25) ^ 2)))
+		local l, c, h = (L2 - L1) / sl, (c2 - c1) / sc, dH / sh
+		return math.sqrt(l * l + c * c + h * h + rt * c * h)
+	end
+
+	it("the distance formula is CIEDE2000 (white to black is 100)", function()
+		near(distance({ 1, 1, 1 }, { 0, 0, 0 }), 100, 0.05)
+		near(distance({ 0.2, 0.4, 0.6 }, { 0.2, 0.4, 0.6 }), 0, 1e-9)
+	end)
+
+	it("the teal is no class colour: at least 15 apart (CIEDE2000) from each, as the theme shows them (#437)", function()
+		local CLASSES = { Warrior = "C69B6D", Paladin = "F48CBA", Hunter = "AAD372", Rogue = "FFF468", Priest = "FFFFFF",
+			Shaman = "0070DD", Mage = "3FC7EB", Warlock = "8788EE", Druid = "FF7C0A" }
+		for id in pairs(Th().themes) do
+			local teal = color(id, "control-active")
+			for class, hex in pairs(CLASSES) do
+				local r, g, b = tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255
+				-- the game's colour, and on a light theme the darkened mark of the class too
+				for _, shown in ipairs({ { r, g, b }, { Th().Readable(r, g, b, id, Th().MARK_CONTRAST) } }) do
+					local d = distance(teal, shown)
+					truthy(d >= 15, ("%s control-active vs %s = %.1f"):format(id, class, d))
+				end
+			end
+		end
+	end)
+
+	it("the unchecked box's outline (text-3) stands out more than the outline of a field (#436)", function()
+		for id in pairs(Th().themes) do
+			for _, s in ipairs(ON) do
+				truthy(contrast(color(id, "text-3"), color(id, s)) > contrast(color(id, "outline"), color(id, s)), id .. " on " .. s)
+			end
 		end
 	end)
 
@@ -1212,5 +1308,56 @@ describe("button state textures of the mock", function()
 		eq(b:GetNormalTexture():GetTexture(), "Interface\\x")
 		b:SetHighlightTexture("Interface\\y")
 		eq(b:GetHighlightTexture():GetTexture(), "Interface\\y")
+	end)
+end)
+
+describe("flat outlines (#436)", function()
+	local function pixels(outline, n, what)
+		local want = n * Th().PixelSize(outline.box)
+		near(outline.top:GetHeight(), want, 1e-9, what .. " top"); near(outline.bottom:GetHeight(), want, 1e-9, what .. " bottom")
+		near(outline.left:GetWidth(), want, 1e-9, what .. " left"); near(outline.right:GetWidth(), want, 1e-9, what .. " right")
+	end
+
+	it("four solid edges, each a whole number of physical pixels at UI scales 0.64, 0.8 and 1.0", function()
+		for _, case in ipairs({ { 0.64, 1, 2 }, { 0.8, 1, 2 }, { 1.0, 1, 3 } }) do
+			local scale, thin, thick = case[1], case[2], case[3]
+			Mock.SetScreen(1366 / scale, 768 / scale, scale)
+			local f = CreateFrame("Frame", nil, UIParent)
+			local one, two = Th().Outline(f, "outline"), Th().Outline(f, "control-active", { points = 2 })
+			pixels(one, thin, "1 pt at " .. scale)
+			pixels(two, thick, "2 pt at " .. scale)
+			for _, edge in ipairs({ one.top, one.bottom, one.left, one.right }) do
+				falsy(edge:IsSnappingToPixelGrid()); eq(edge:GetTexture(), "Interface\\Buttons\\WHITE8X8")
+			end
+		end
+	end)
+
+	it("measures again after a new scale", function()
+		Mock.SetScreen(1366, 768, 1)
+		local o = Th().Outline(CreateFrame("Frame", nil, UIParent), "outline")
+		local before = o.top:GetHeight()
+		Mock.SetScreen(1366 / 0.5, 768 / 0.5, 0.5)
+		Th().RefreshOutlines()
+		truthy(o.top:GetHeight() > before, "a pixel is more units at a smaller scale")
+		pixels(o, 1, "after the change")
+	end)
+
+	it("is placed, shown, faded and tinted like one texture", function()
+		local f = CreateFrame("Frame", nil, UIParent)
+		local o = Th().Outline(f, "outline")
+		o:SetSize(18, 18); o:SetPoint("LEFT", f, "LEFT", 8, 0)
+		eq(o:GetWidth(), 18)
+		local _, _, _, x = o:GetPoint(1)
+		eq(x, 8)
+		o:Hide()
+		falsy(o:IsShown()); falsy(o.top:IsShown()); falsy(o.right:IsShown())
+		o:Show()
+		truthy(o.left:IsShown())
+		o:SetAlpha(0.38)
+		near(o.bottom:GetAlpha(), 0.38, 1e-9)
+		local r = Th().Color("outline", "aurora")
+		Th().Apply("aurora")
+		near(o.top._vertex[1], r, 1e-6, "follows the theme")
+		Th().Apply("nebula")
 	end)
 end)

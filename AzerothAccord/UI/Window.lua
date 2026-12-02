@@ -173,6 +173,7 @@ end
 
 local function place(f)
 	if f.SetScale then f:SetScale(Window.Scale()) end
+	ns.Theme.RefreshOutlines()   -- built at scale 1: measure again (#436)
 	local pos = config() and config():Get("char.ui.windowPos")
 	local size = config() and config():Get("char.ui.windowSize")
 	if size and size.v ~= Window.SIZE_VERSION then size = nil end   -- saved with the old, smaller default
@@ -393,6 +394,7 @@ function Window:ApplyScale()
 	local sw, sh = Window.Screen()
 	local x, y = centerNow(f, sw or 0, sh or 0)
 	f:SetScale(Window.Scale())
+	ns.Theme.RefreshOutlines()   -- the flat outlines are whole pixels of the new scale (#436)
 	if x then setCenter(f, x, y) end
 	if fit(f) then
 		savePosition(f)
