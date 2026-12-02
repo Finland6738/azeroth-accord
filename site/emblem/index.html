@@ -4,92 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
-<title>Guild logo converter · Azeroth Accord</title>
-<meta name="description" content="Turn an image into a logo code for the guild emblem of Azeroth Accord. Everything happens in your browser.">
-<link rel="stylesheet" href="style.css">
+<meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0; url=https://finland6738.github.io/en/tools/wow-guild-logo/">
+<link rel="canonical" href="https://finland6738.github.io/en/tools/wow-guild-logo/">
+<title>Azeroth Accord: guild logo converter</title>
+<style>
+	body { margin: 0; padding: 32px 16px; background: #0d0b14; color: #f1ecf7; font: 16px/1.5 system-ui, sans-serif; }
+	a { color: #b78cff; }
+</style>
 </head>
 <body>
-<header class="top">
-	<div class="wrap">
-		<p class="eyebrow">Azeroth Accord</p>
-		<h1>Guild logo converter</h1>
-		<p class="lead">Put your own image in your guild's emblem. Choose a picture, check the preview, copy the code and paste
-			it in Accord. The image never leaves your browser: nothing is uploaded, nothing is tracked.</p>
-	</div>
-</header>
-
-<main class="wrap grid">
-	<section class="card" aria-labelledby="step1">
-		<h2 id="step1"><span class="num">1</span> Choose an image</h2>
-		<div id="drop" class="drop" tabindex="0" role="button" aria-describedby="dropHelp">
-			<p><strong>Drop an image here</strong>, paste it, or <span class="link">click to choose a file</span>.</p>
-			<p id="dropHelp" class="small">PNG, JPG or WebP. A square image with a transparent background works best.</p>
-		</div>
-		<input id="file" type="file" accept="image/png,image/jpeg,image/webp" hidden>
-		<p id="fileName" class="small" aria-live="polite"></p>
-
-		<h2><span class="num">2</span> Fit it to the shield</h2>
-		<fieldset>
-			<legend>Fit</legend>
-			<label><input type="radio" name="fit" value="contain" checked> <span>Whole image</span>
-				<span class="small">the image fits inside the shield</span></label>
-			<label><input type="radio" name="fit" value="cover"> <span>Fill the shield</span>
-				<span class="small">the image covers the shield and its edges are cut</span></label>
-		</fieldset>
-		<fieldset>
-			<legend>Transparent areas become</legend>
-			<label><input type="radio" name="bg" value="black" checked> <span>Black</span></label>
-			<label><input type="radio" name="bg" value="white"> <span>White</span></label>
-		</fieldset>
-		<label class="range" for="colors">Colours: <output id="colorsOut" for="colors">32</output>
-			<input id="colors" type="range" min="2" max="32" value="32">
-		</label>
-		<p class="small">Fewer colours make a shorter code. The logo is 48 × 56 pixels with at most 32 colours.</p>
-	</section>
-
-	<section class="card" aria-labelledby="step3">
-		<h2 id="step3"><span class="num">3</span> Preview</h2>
-		<div class="previews">
-			<figure>
-				<canvas id="big" width="300" height="300" aria-label="The emblem on the guild page"></canvas>
-				<figcaption>Guild page</figcaption>
-			</figure>
-			<figure>
-				<canvas id="small" width="48" height="48" class="small-canvas" aria-label="The emblem in the lists"></canvas>
-				<figcaption>Lists (48 px)</figcaption>
-			</figure>
-		</div>
-		<p id="stats" class="small" aria-live="polite">Choose an image to see it in the shield.</p>
-
-		<h2><span class="num">4</span> Copy the code</h2>
-		<textarea id="code" rows="6" readonly spellcheck="false" aria-label="The logo code" placeholder="The code shows here."></textarea>
-		<div class="row">
-			<button id="copy" type="button" disabled>Copy code</button>
-			<span id="copied" class="small" aria-live="polite"></span>
-		</div>
-	</section>
-
-	<section class="card wide" aria-labelledby="how">
-		<h2 id="how">Use it in Accord</h2>
-		<ol>
-			<li>In the game, open Accord and go to <strong>Officers → Public profile → Identity</strong> (the guild master and
-				the officers can do this).</li>
-			<li>Under <strong>Custom logo</strong>, paste the code and press <strong>Save logo</strong>.</li>
-			<li>Members see the logo in the guild's public profile; players outside the guild see it when they discover your
-				guild. <strong>Remove logo</strong> brings the emblem back.</li>
-		</ol>
-		<p class="small">Each player can switch custom logos off in Accord's Settings (Appearance → Show custom guild logos).
-			A code holds only pixel colours: nothing in it can run. Only use an image you have the right to use.</p>
-	</section>
-</main>
-
-<footer class="wrap foot">
-	<p class="small">Part of <a href="https://github.com/Finland6738/azeroth-accord">Azeroth Accord</a>, a guild addon
-		for WoW Forever (GPL-3.0). The page works offline once loaded and uses no cookies.</p>
-</footer>
-
-<script src="logo-core.js"></script>
-<script src="app.js"></script>
+<p>The guild logo converter of Azeroth Accord has moved to <a href="https://finland6738.github.io/en/tools/wow-guild-logo/">its new page</a>.</p>
 </body>
 </html>

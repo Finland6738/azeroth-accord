@@ -1,6 +1,8 @@
 """The custom guild logo code (issue #401, SPEC-25 section 3.8): the reference encoder and decoder.
 
-The web converter (site/emblem/logo-core.js) and this script run the same algorithm, step by step, with the same numbers;
+The web converter (the tool wow-guild-logo of the author's site, repository Finland6738.github.io,
+src/scripts/guild-logo.ts; its `npm run logo:check` compares it with this script's fixtures) and this script run the
+same algorithm, step by step, with the same numbers;
 the addon only decodes (AzerothAccord/Data/GuildLogo.lua). The Lua tests decode codes this script wrote
 (Tests/fixtures/logo_codes.lua).
 
@@ -23,7 +25,8 @@ Usage (Python 3, no packages needed except Pillow to read an image file):
   python -X utf8 tools/logo_code.py encode <image> [--fit cover|contain] [--bg black|white] [--colors 32]
   python -X utf8 tools/logo_code.py decode <code | file with the code>
   python -X utf8 tools/logo_code.py fixtures      rewrites Tests/fixtures/logo_codes.lua from the built-in samples
-  python -X utf8 tools/logo_code.py site-assets   rewrites the shield pictures of site/emblem/ from Media/emblem_*.tga
+  python -X utf8 tools/logo_code.py site-assets <folder>   writes the converter's shield pictures (PNG) from
+                                                          Media/emblem_*.tga into <folder>
   python -X utf8 tools/logo_code.py mask          prints the shield rows measured on Media/emblem_field.tga
 """
 import base64
@@ -404,14 +407,13 @@ def load_image(path):
     return [tuple(raw[i:i + 4]) for i in range(0, len(raw), 4)], im.size[0], im.size[1]
 
 
-def site_assets():
+def site_assets(out):
     from PIL import Image
     media = os.path.join(ROOT, "AzerothAccord", "Media")
-    out = os.path.join(ROOT, "site", "emblem")
     os.makedirs(out, exist_ok=True)
     for name in ("emblem_frame", "emblem_gloss", "emblem_field"):
         Image.open(os.path.join(media, name + ".tga")).convert("RGBA").save(os.path.join(out, name + ".png"), optimize=True)
-        print("wrote site/emblem/%s.png" % name)
+        print("wrote %s.png" % name)
 
 
 def measure_mask():
@@ -461,7 +463,10 @@ def main(argv):
         write_fixtures()
         return 0
     if cmd == "site-assets":
-        site_assets()
+        if not rest:
+            print("site-assets needs the folder to write into")
+            return 2
+        site_assets(rest[0])
         return 0
     if cmd == "mask":
         measure_mask()

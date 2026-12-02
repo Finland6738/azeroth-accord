@@ -1,8 +1,8 @@
 -- GuildLogo: the guild's custom logo in the emblem shield (issue #401; SPEC-25 §3.8, ADR 0041; SPEC-10 Q255-Q259). Lua 5.1.
 -- An addon cannot read a file or decode an image, so the GM makes a text code with the web converter of the project's
--- site (site/emblem/, linked from the wiki, never from the addon) and pastes it here. The code holds only pixel colours:
+-- site (the author's site, linked from the wiki, never from the addon) and pastes it here. The code holds only pixel colours:
 -- no file, no script, nothing that runs. The same format is written by tools/logo_code.py (the reference) and
--- site/emblem/logo-core.js; this file only reads it, strictly.
+-- the converter's guild-logo.ts; this file only reads it, strictly.
 --
 --   The code    PREFIX .. Base64(zlib(payload)); at most MAX_CODE characters (spaces and line breaks are ignored).
 --   The payload version (1), width (48), height (56), n (1..32), n x (r, g, b), then (index, length 1..255) runs over

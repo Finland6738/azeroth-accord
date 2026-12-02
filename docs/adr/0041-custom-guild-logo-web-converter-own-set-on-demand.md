@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-02 (issue #401; the owner's design of 2026-12-02)
+- Amended: 2026-12-02 (the converter moved to the author's site, point 1)
 - Extends: [ADR 0035](0035-public-guild-profile-only-on-request-only-by-whisper.md) (one more thing leaves the guild, on request)
 
 ## Context
@@ -23,10 +24,16 @@ an unknown field of `gprofile` (Q230), or the traffic budget and the whisper rul
    JavaScript, no external script or font, no analytics, no cookie, no network request (a Content-Security-Policy
    forbids them): the image stays in the browser and the page works offline once loaded. Only the English wiki links to
    it; **the addon has no link** (it says "see the wiki"). The owner approved publishing this page on 2026-12-02.
+
+   *Amended the same day:* at the owner's request the converter is now the tool *WoW guild logo* of the author's own
+   site (repository `Finland6738.github.io`, `https://finland6738.github.io/en/tools/wow-guild-logo/`, specification
+   `docs/specs/wow-guild-logo.md` there), with the site's design and its nine languages. The image still never leaves
+   the browser and the tool sends nothing; the site has no analytics today, and any it adds would be the site's own
+   choice. `site/` here keeps only redirects from the old address, still published by the `Pages` workflow.
 2. **The code is only pixel colours**: 48 × 56 cells over the shield, at most 32 colours, the cells outside the shield
    empty, run-length encoded, with a version and an Adler-32, compressed with zlib and written in Base64 after the
    prefix `ACL1:` (at most 4000 characters, at most 640 one-colour rectangles to draw). The algorithm is the same in the
-   page (`site/emblem/logo-core.js`) and in the repository's reference encoder (`tools/logo_code.py`), whose codes the
+   site's tool (`src/scripts/guild-logo.ts`, checked by its `npm run logo:check`) and in this repository's reference encoder (`tools/logo_code.py`), whose codes the
    Lua tests decode. Accord validates a code strictly and draws it with pooled one-colour textures; anything invalid
    draws the normal emblem.
 3. **Its own set inside the guild**: `glogo`, one record, written and passed on only by officers (NET-12, as
@@ -51,5 +58,6 @@ an unknown field of `gprofile` (Q230), or the traffic budget and the whisper rul
 - Accord cannot judge what an image shows: the page asks to use only images one has the right to use, and every viewer
   can switch logos off (SPEC-10 Q259).
 - Older clients (up to 0.23) ignore the set, the fingerprint and the request, and keep showing the normal emblem (Q257).
-- The project now has a GitHub Pages site; anything published there goes through `site/` and the same privacy rules as
-  the repository (`tools/check_docs.py`).
+- The project has a GitHub Pages site that only redirects to the converter; anything published there goes through
+  `site/` and the same privacy rules as the repository (`tools/check_docs.py`). The converter itself follows the author's
+  site; a change of the code format starts here (`tools/logo_code.py`, new fixtures) and is then copied there.

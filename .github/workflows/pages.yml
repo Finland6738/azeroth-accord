@@ -1,8 +1,9 @@
 name: Pages
 
-# Publishes the folder site/ to the project's GitHub Pages: the guild logo converter (site/emblem/, issue #401, SPEC-25
-# §3.8, ADR 0041), approved by the owner on 2026-12-02. Only site/ is published, never docs/ (the specifications stay in
-# the repository). The page is static: no build, no external script, no analytics.
+# Publishes the folder site/ to the project's GitHub Pages. Since 2026-12-02 site/ holds only redirects: the guild logo
+# converter (issue #401, SPEC-25 §3.8, ADR 0041) moved to the author's site (Finland6738.github.io, tool wow-guild-logo),
+# and the old address finland6738.github.io/azeroth-accord/emblem/ sends there. Only site/ is published, never docs/.
+# The pages are static: no build, no external script, no analytics.
 on:
   push:
     branches: [main]

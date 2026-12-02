@@ -60,9 +60,9 @@ Officers and the Guild Master write the profile in **Officers → Public profile
 
 The Guild Master and the officers can put **their own image** in the emblem shield instead of the tabard. An addon cannot open image files, so the image becomes a text code first:
 
-1. Open the **[guild logo converter](https://finland6738.github.io/azeroth-accord/emblem/)**, the project's own page. Drop a PNG, JPG or WebP image there (a square image with a transparent background works best). The image never leaves your browser: nothing is uploaded or tracked, and the page works offline once loaded.
+1. Open the **[guild logo converter](https://finland6738.github.io/en/tools/wow-guild-logo/)** on the author's site (in nine languages). Drop, paste or choose a PNG, JPG or WebP image there (a square image with a transparent background works best). The image never leaves your browser: nothing is uploaded.
 2. Choose **Whole image** (the image fits inside the shield) or **Fill the shield** (it covers the shield and its edges are cut), whether **transparent areas become black or white**, and how many colours (up to 32; fewer colours make a shorter code). The preview shows the shield as Accord draws it, on the guild page and in the lists.
-3. Press **Copy code**. In Accord, open **Officers → Public profile → Identity**, paste the code under **Custom logo** and press **Save logo**. The status line says whether the code is valid, with its colours and textures, or what is wrong with it (cut short, changed, made by a newer converter, too detailed).
+3. Press **Copy**. In Accord, open **Officers → Public profile → Identity**, paste the code under **Custom logo** and press **Save logo**. The status line says whether the code is valid, with its colours and textures, or what is wrong with it (cut short, changed, made by a newer converter, too detailed).
 
 The logo is **48 × 56 pixels with at most 32 colours**. It is saved at once, apart from the profile's draft, and members get it with the guild's data. Players outside the guild get it with the public profile when they discover your guild, once the profile is published. **Remove logo** (click twice) brings the emblem back; to use the logo again, paste its code again. Use only an image you have the right to use.
 

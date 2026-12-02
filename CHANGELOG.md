@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (the guild logo converter moved)
+
+- **The guild logo converter** ([SPEC-25 §3.8](docs/specs/SPEC-25-guild-discovery.md), [ADR 0041](docs/adr/0041-custom-guild-logo-web-converter-own-set-on-demand.md)) is now the tool *WoW guild logo* of the author's site: **[https://finland6738.github.io/en/tools/wow-guild-logo/](https://finland6738.github.io/en/tools/wow-guild-logo/)**, in the site's nine languages, with the same algorithm (its `npm run logo:check` compares it with `tools/logo_code.py`'s fixtures). The old address `finland6738.github.io/azeroth-accord/emblem/` sends there; `site/` keeps only the redirects. `tools/logo_code.py site-assets` now takes the folder to write into. No change in the addon or in the code format.
+
 ### Fixed (review 2026-12-02: network bugs NET-01…NET-08)
 
 - **NET-01** (high): a client that restarted from lower revisions (saved data lost, a second computer) and wrote before the first exchange never converged with the guild: its records lost by `rev` everywhere while its summary looked newer, so nobody sent it the guild's versions. A receiver now notes a first-hand version that loses by `rev` but was written later; the designated officer (or the author's own account) sends that author's records back by whisper, and the author keeps its newer content with the received `rev` + 1 (`Store:Rebase`), which then wins everywhere. No wire change.
