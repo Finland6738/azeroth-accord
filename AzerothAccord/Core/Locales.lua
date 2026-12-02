@@ -18,6 +18,7 @@
 --   Locales.current          the table in use after Apply ("enUS" before)
 --   Locales.scripts          { latin = true, cyrillic = bool, hangul = bool, han = bool } after the probe
 --   Locales.ApplyScriptFont(target, script, size)  gives a font string or font object a game font that draws `script`
+--   Locales.NonSpaceWrap(code)  true for a table written without spaces between words (Chinese, LANG-62, M23.6)
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local Locales = {}
@@ -70,6 +71,13 @@ end
 function Locales.Script(code)
 	local lang = Locales.byCode[code or Locales.current]
 	return lang and lang.script or "latin"
+end
+
+-- LANG-62: a table whose script writes words without spaces (Chinese) breaks its lines between any two characters, so
+-- the multi-line texts of Accord call FontString:SetNonSpaceWrap(true) under it. Korean puts spaces between words.
+Locales.NO_SPACES = { han = true }
+function Locales.NonSpaceWrap(code)
+	return Locales.NO_SPACES[Locales.Script(code)] == true
 end
 
 function Locales.Name(code)

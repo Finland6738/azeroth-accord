@@ -106,14 +106,14 @@ local function crafters(id, opts)
 	for _, group in ipairs(order) do
 		sort(group.members, function(a, b)
 			if a.online ~= b.online then return a.online end
-			if lower(a.name) ~= lower(b.name) then return lower(a.name) < lower(b.name) end
+			local c = ns.Normalize.Collate(a.name, b.name) if c ~= 0 then return c < 0 end
 			return a.guid < b.guid
 		end)
 		group.name = group.members[1].name
 	end
 	sort(order, function(a, b)
 		if a.online ~= b.online then return a.online end
-		if lower(a.name) ~= lower(b.name) then return lower(a.name) < lower(b.name) end
+		local c = ns.Normalize.Collate(a.name, b.name) if c ~= 0 then return c < 0 end
 		return a.id < b.id
 	end)
 	-- never more than MAX_MEMBERS characters under one recipe

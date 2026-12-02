@@ -8,7 +8,7 @@
 local CODES = { "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN" }
 -- The tables whose width check fails the test instead of only reporting (LANG-61): a language joins when it is translated
 -- and its views are clean (M23.3-M23.6).
-local WIDTH_STRICT = { frFR = true, deDE = true, esES = true, ptBR = true, ruRU = true }
+local WIDTH_STRICT = { frFR = true, deDE = true, esES = true, ptBR = true, ruRU = true, koKR = true, zhCN = true }
 
 local function readSource(name)
 	local text = Mock.ReadSource("AzerothAccord/Locale/" .. name)
@@ -122,16 +122,11 @@ describe("the locale tables", function()
 		deepEq(problems, {})
 	end)
 
-	it("Italian, French, German, Spanish, Portuguese and Russian are complete; the other tables are empty until their step (M23.6)", function()
-		for _, code in ipairs({ "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU" }) do
+	it("every table is complete since M23.6: Italian, French, German, Spanish, Portuguese, Russian, Korean and Chinese", function()
+		for _, code in ipairs({ "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN" }) do
 			local tbl, m = loadLocale(code)
 			eq(m.complete, true, code)
 			eq(#keysOf(tbl) > 4000, true, code)
-		end
-		for _, code in ipairs({ "koKR", "zhCN" }) do
-			local tbl, m = loadLocale(code)
-			eq(m.complete, false, code)
-			eq(#keysOf(tbl), 0, code)
 		end
 	end)
 
@@ -190,8 +185,8 @@ describe("the client locales (SPEC-27 §2, §4.2)", function()
 		eq(Lc.Pick("itIT", "enUS"), "itIT")
 		eq(Lc.Pick("enUS", "itIT"), "enUS")
 		eq(Lc.Pick("xxYY", "itIT"), "itIT", "an unknown choice is Automatic")
-		Lc.meta.zhCN.complete = true
-		eq(Lc.Pick("auto", "zhTW"), "zhCN")
+		eq(Lc.Pick("auto", "zhTW"), "zhCN", "Chinese is complete since M23.6, and serves Traditional Chinese too")
+		eq(Lc.Pick("auto", "koKR"), "koKR")
 		Lc.scripts.han = false
 		eq(Lc.Pick("auto", "zhTW"), "enUS", "a script the client cannot draw is English")
 	end)
@@ -209,7 +204,8 @@ describe("the language setting on an English client", function()
 		eq(GetLocale(), "enUS")
 		local ids = {}
 		for i, c in ipairs(A.SettingsModel.LanguageChoices()) do ids[i] = c.id end
-		deepEq(ids, { "auto", "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU" })
+		deepEq(ids, { "auto", "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN" })
+		A.Locales.meta.koKR.complete = false   -- an incomplete table is not offered
 		local ok, why = A.SettingsModel.SetLanguage("koKR")
 		falsy(ok)
 		eq(why, "not offered")
@@ -444,6 +440,20 @@ describe("the language names in the Language menu (SPEC-27 LANG-34)", function()
 		local gameFont = Lc.GameFontObject(13)
 		truthy(gameFont ~= nil)
 		eq(row.label:GetFontObject(), gameFont, "Cyrillic: a game font object on an English client")
+		-- Korean and Chinese (M23.6): their rows come from Locales.LANGS like the Russian one
+		eq(byId.koKR.script, "hangul")
+		eq(byId.koKR.text, "한국어")
+		eq(byId.zhCN.script, "han")
+		eq(byId.zhCN.text, "简体中文")
+		for _, code in ipairs({ "koKR", "zhCN" }) do
+			select.list:Reveal(code)
+			local r
+			for _, b in ipairs(select.list.rows) do
+				if b.choice and b.choice.id == code then r = b end
+			end
+			truthy(r, code .. ": its row is in the menu")
+			eq(r.label:GetFontObject(), gameFont, code .. ": a game font object on an English client")
+		end
 		for _, b in ipairs(select.list.rows) do
 			if b.choice and b.choice.script == "latin" then
 				eq(b.label:GetFontObject(), A.Theme.Font("Body"), "Latin names keep Accord's face")
@@ -458,6 +468,131 @@ describe("the language names in the Language menu (SPEC-27 LANG-34)", function()
 		for _, lang in ipairs(Lc.LANGS) do scripts[lang.script] = true end
 		deepEq(scripts, { latin = true, cyrillic = true, hangul = true, han = true })
 		eq(type(AzerothAccord.Theme.SetScriptFont), "function")
+	end)
+end)
+
+-- Korean and Chinese clients (M23.6): Automatic picks their table, every face of Accord is the client's own font file
+-- (LANG-41), and under Chinese the texts that wrap break between two characters (LANG-62).
+for _, case in ipairs({
+	{ client = "koKR", table = "koKR", script = "hangul", guild = "길드", nonSpace = false },
+	{ client = "zhCN", table = "zhCN", script = "han", guild = "公会", nonSpace = true },
+	{ client = "zhTW", table = "zhCN", script = "han", guild = "公会", nonSpace = true },
+}) do
+	describe("a " .. case.client .. " client (M23.6)", function()
+		before_boot(function(M) M.player.locale = case.client end)
+
+		it("speaks " .. case.table .. " with Automatic and draws every face with the client's own font file", function()
+			local A = AzerothAccord
+			local Lc = A.Locales
+			eq(Lc.client, case.table)
+			eq(Lc.current, case.table, "Automatic follows the client once the table is complete")
+			eq(Lc.root.L["NAV_GUILD"], case.guild)
+			eq(A.Theme.fontScript, case.script)
+			for id, obj in pairs(A.Theme.fontObjects) do
+				eq(A.Theme.fontStatus[id], "game", id)
+				local p, sz = obj:GetFont()
+				eq(p, STANDARD_TEXT_FONT, id)
+				truthy(sz and sz > 0, id .. " keeps a size")
+			end
+			local fs = UIParent:CreateFontString(nil, "OVERLAY")
+			truthy(Lc.ApplyScriptFont(fs, case.script, 12))
+			eq(select(1, fs:GetFont()), STANDARD_TEXT_FONT)
+			contains(Lc.DebugLine(), "client=" .. case.table)
+		end)
+
+		it("breaks the lines of a wrapping text between characters only under Chinese (LANG-62)", function()
+			local A = AzerothAccord
+			eq(A.Locales.NonSpaceWrap(), case.nonSpace)
+			local fs = A.Theme.NewText(UIParent, "Body")
+			eq(fs._nonSpaceWrap == true, case.nonSpace)
+			-- the texts of the Settings page are drawn in the language, with no Lua error
+			A.Shell:OpenView("settings")
+			eq(A.SettingsView.frame.language.select:Selected(), "auto")
+			eq(#Mock.errors, 0)
+		end)
+	end)
+end
+
+describe("text without spaces and the game's order (SPEC-27 LANG-62, LANG-63, LANG-70; M23.6)", function()
+	local function N() return AzerothAccord.Normalize end
+	local function joined(lines)
+		local s = table.concat(lines, "")
+		return (s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+	end
+	local function widthOf(line)
+		local w = 0
+		for _, p in ipairs(N().Pieces(line)) do if p.kind == "char" then w = w + N().Columns(p.cp) end end
+		return w
+	end
+
+	it("cuts at whole characters and codes, never inside a UTF-8 sequence or a colour", function()
+		eq(N().Cut("中文中文", 7), "中文")
+		eq(N().Cut("中文中文", 6), "中文")
+		eq(N().Cut("中文中文", 100), "中文中文")
+		eq(N().Cut("한국어", 5), "한")
+		eq(N().Cut("中文中文", 9, "…"), "中文…")
+		eq(N().Cut("ab|cffff0000中文|r", 15), "ab|cffff0000|r", "an open colour is closed, the half code is not kept")
+		eq(N().Cut("ab|cffff0000中文|r", 17), "ab|cffff0000中|r")
+		eq(N().Cut("|TInterface\\Icons\\X:14|t abc", 5), "", "an icon is never cut in two")
+		local whole = "é中한x"
+		for n = 0, 12 do
+			local s = N().Cut(whole, n)
+			truthy(#s <= n, "within the limit " .. n)
+			eq(whole:sub(1, #s), s, "a start of the text")
+			local nextByte = whole:byte(#s + 1)
+			truthy(not nextByte or nextByte < 0x80 or nextByte >= 0xC0, "the cut is between two characters at " .. n)
+		end
+	end)
+
+	it("wraps Chinese between characters, Korean and English at the spaces, and keeps the colour on each line", function()
+		local zh = "我们公会每周打两次团队副本，欢迎新手加入！"
+		local lines = N().WrapLines(zh, 10)
+		truthy(#lines >= 4, "the Chinese text is broken without spaces")
+		eq(joined(lines), zh)
+		for _, line in ipairs(lines) do
+			truthy(widthOf(line) <= 10, line)
+			falsy(line:find("^，") or line:find("^！"), "no line starts with closing punctuation: " .. line)
+		end
+		deepEq(N().WrapLines("the quick brown fox", 10), { "the quick", "brown fox" })
+		deepEq(N().WrapLines("길드 은행에 입금", 6), { "길드", "은행에", "입금" })
+		deepEq(N().WrapLines("supercalifragilistic", 8), { "supercal", "ifragili", "stic" }, "a word wider than the line")
+		local colored = N().WrapLines("|cffff0000中文中文中文|r", 4)
+		deepEq(colored, { "|cffff0000中文|r", "|cffff0000中文|r", "|cffff0000中文|r" })
+		deepEq(N().WrapLines("一|n二", 10), { "一", "二" })
+		deepEq(N().WrapLines("", 10), { "" })
+	end)
+
+	it("the recruitment text keeps a Chinese description when it shortens it (LANG-62)", function()
+		local cut = AzerothAccord.Recruit.CutWords("我们公会每周打两次团队副本欢迎新手加入", 20)
+		truthy(cut ~= "", "a Chinese text is cut between characters, not dropped")
+		truthy(#cut <= 20)
+		matches(cut, "…$")
+		eq(AzerothAccord.Recruit.CutWords("Friendly raiders and levellers", 20), "Friendly raiders…", "English keeps whole words")
+	end)
+
+	it("orders texts with the game's strcmputf8i when the client has it, and by lower-case bytes when not", function()
+		local N_ = N()
+		local saved = rawget(_G, "strcmputf8i")
+		_G.strcmputf8i = nil
+		eq(N_.Collate("abc", "ABD") < 0, true)
+		eq(N_.Collate("Bob", "bob"), 0)
+		truthy(N_.Less("Bob", "bob"), "a tie is broken by the bytes, so the order is total")
+		-- a client order that puts Hangul before Latin (a stand-in: the real order is the client's [verify on Forever])
+		local calls = 0
+		_G.strcmputf8i = function(a, b)
+			calls = calls + 1
+			local ha, hb = a:byte(1) >= 0xEA, b:byte(1) >= 0xEA
+			if ha ~= hb then return ha and -1 or 1 end
+			if a:lower() == b:lower() then return 0 end
+			return a:lower() < b:lower() and -1 or 1
+		end
+		local list = { "Zed", "길드", "abe" }
+		table.sort(list, N_.Less)
+		deepEq(list, { "길드", "abe", "Zed" })
+		truthy(calls > 0, "the game's function was used")
+		local sorted = AzerothAccord.Widgets.Sorted({ { n = "Zed" }, { n = "길드" }, { n = "abe" } }, function(d) return d.n end)
+		eq(sorted[1].n, "길드", "the tables of Accord sort their texts the same way")
+		_G.strcmputf8i = saved
 	end)
 end)
 

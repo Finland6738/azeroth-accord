@@ -151,8 +151,8 @@ end
 local function before(a, b)
 	if a.count ~= b.count then return a.count > b.count end
 	if a.level ~= b.level then return a.level < b.level end
-	local x, y = lower(a.title), lower(b.title)
-	if x ~= y then return x < y end
+	local c = ns.Normalize.Collate(a.title, b.title)
+	if c ~= 0 then return c < 0 end
 	return a.id < b.id
 end
 
@@ -228,8 +228,8 @@ function Quests.SortHolders(holders, ownLevel)
 		if a.online ~= b.online then return a.online end
 		local x, y = gap(a), gap(b)
 		if x ~= y then return x < y end
-		local m, n = lower(a.short or a.name), lower(b.short or b.name)
-		if m ~= n then return m < n end
+		local c = ns.Normalize.Collate(a.short or a.name, b.short or b.name)
+		if c ~= 0 then return c < 0 end
 		return a.guid < b.guid
 	end)
 	return out
@@ -270,8 +270,8 @@ function Quests.Group(rows)
 		end
 	end
 	sort(zones, function(a, b)
-		local x, y = lower(a), lower(b)
-		if x ~= y then return x < y end
+		local c = ns.Normalize.Collate(a, b)
+		if c ~= 0 then return c < 0 end
 		return a < b
 	end)
 	local out = {}

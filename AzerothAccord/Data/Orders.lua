@@ -471,7 +471,7 @@ function Orders:CraftersOf(recipe, chosen)
 	if chosen then add(chosen) end
 	sort(out, function(a, b)
 		if a.online ~= b.online then return a.online end
-		if a.name:lower() ~= b.name:lower() then return a.name:lower() < b.name:lower() end
+		local c = ns.Normalize.Collate(a.name, b.name) if c ~= 0 then return c < 0 end
 		return a.guid < b.guid
 	end)
 	return out

@@ -409,6 +409,13 @@ local function compare(self, a, b, valueOf)
 		return vb == nil   -- a missing value sorts last whatever the direction
 	end
 	if va == vb then return nil end
+	if type(va) == "string" and type(vb) == "string" then
+		-- texts in the order of the game (names, classes, zones; SPEC-27 LANG-70)
+		local c = ns.Normalize.Collate(va, vb)
+		if c == 0 then return nil end
+		if desc then return c > 0 end
+		return c < 0
+	end
 	if desc then return va > vb end
 	return va < vb
 end
@@ -420,6 +427,8 @@ local function sortEntries(self, list, valueOf)
 		local r = compare(self, a, b, valueOf)
 		if r ~= nil then return r end
 		local na, nb = nameOf(a), nameOf(b)
+		local c = ns.Normalize.Collate(na, nb)
+		if c ~= 0 then return c < 0 end
 		if na ~= nb then return na < nb end
 		return tostring(a.guid) < tostring(b.guid)
 	end)
@@ -580,7 +589,7 @@ function Model:Choices(kind)
 	end
 	table.sort(out, function(a, b)
 		if a.order and b.order then return a.order < b.order end
-		return lower(a.label) < lower(b.label)
+		return ns.Normalize.Less(a.label, b.label)
 	end)
 	return out
 end

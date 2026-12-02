@@ -89,7 +89,7 @@ end
 
 local function oneLine(text, limit)
 	text = tostring(text or ""):gsub("%s+", " ")
-	if #text > limit then text = text:sub(1, limit - 1) .. "…" end
+	if #text > limit then text = ns.Normalize.Cut(text, limit - 1) .. "…" end   -- whole characters (LANG-63)
 	return text
 end
 

@@ -153,8 +153,9 @@ function View.ItemRows(opts)
 	local byTotal = opts.sort == "total"
 	sort(out, function(a, b)
 		if byTotal and a.total ~= b.total then return a.total > b.total end
-		local an, bn = lower(a.name or "~"), lower(b.name or "~")   -- names not loaded yet go last
-		if an ~= bn then return an < bn end
+		if (a.name == nil) ~= (b.name == nil) then return b.name == nil end   -- names not loaded yet go last
+		local c = ns.Normalize.Collate(a.name, b.name)
+		if c ~= 0 then return c < 0 end
 		return a.itemID < b.itemID
 	end)
 	return out

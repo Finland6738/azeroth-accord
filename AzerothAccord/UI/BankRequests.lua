@@ -83,8 +83,9 @@ function Mode.Choices(query)
 		end
 	end
 	table.sort(out, function(a, b)
-		local an, bn = lower(a.name or "~"), lower(b.name or "~")
-		if an ~= bn then return an < bn end
+		if (a.name == nil) ~= (b.name == nil) then return b.name == nil end   -- names not loaded yet go last
+		local c = ns.Normalize.Collate(a.name, b.name)
+		if c ~= 0 then return c < 0 end
 		return a.id < b.id
 	end)
 	return out

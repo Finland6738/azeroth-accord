@@ -293,7 +293,7 @@ function Model:Categories()
 			cats[#cats + 1] = meta.category
 		end
 	end
-	table.sort(cats, function(a, b) return lower(a) < lower(b) end)
+	table.sort(cats, ns.Normalize.Less)
 	for _, c in ipairs(cats) do out[#out + 1] = { key = "cat:" .. c, label = c } end
 	return out
 end
@@ -347,7 +347,7 @@ function Model.Professions()
 	end
 	for _, p in ipairs(order) do p.name = professionName(p.skillLine, p.fallback) end
 	table.sort(order, function(a, b)
-		if lower(a.name) ~= lower(b.name) then return lower(a.name) < lower(b.name) end
+		local c = ns.Normalize.Collate(a.name, b.name) if c ~= 0 then return c < 0 end
 		return a.skillLine < b.skillLine
 	end)
 	return order

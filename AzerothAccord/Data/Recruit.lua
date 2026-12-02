@@ -65,13 +65,20 @@ local function head(s, n)
 	return s:sub(1, max(0, n))
 end
 
--- `s` in at most `n` bytes: whole words and "…"; "" when not even the first word fits.
+-- `s` in at most `n` bytes: whole words and "…"; "" when not even the first word fits. Chinese has no spaces between
+-- its words: where the cut falls between two Han characters it stays there (SPEC-27 LANG-62, M23.6); it is never inside
+-- a UTF-8 character or a colour code (LANG-63).
 function Recruit.CutWords(s, n)
 	if #s <= n then return s end
 	local room = n - #ELLIPSIS
 	if room < 1 then return "" end
-	local cut = s:sub(1, room)
-	if s:sub(room + 1, room + 1) ~= " " then cut = cut:match("^(.*) ") or "" end
+	local N = ns.Normalize
+	local cut = N.Cut(s, room)
+	local nextPiece = N.Pieces(s:sub(#cut + 1, #cut + 4))[1]
+	local lastPieces = N.Pieces(cut:sub(-4))
+	local last = lastPieces[#lastPieces]
+	local hanBreak = (nextPiece and N.IsHan(nextPiece.cp)) or (last and N.IsHan(last.cp))
+	if s:sub(#cut + 1, #cut + 1) ~= " " and not hanBreak then cut = cut:match("^(.*) ") or "" end
 	cut = cut:gsub("[ ,;:]+$", "")
 	if cut == "" then return "" end
 	return cut .. ELLIPSIS

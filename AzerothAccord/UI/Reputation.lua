@@ -179,15 +179,16 @@ function View.LikeRows(opts)
 	local sort = opts.sort or View.sort
 	table.sort(out, function(a, b)
 		if sort.key == "name" then
-			if lower(a.name) ~= lower(b.name) then
-				if sort.desc then return lower(a.name) > lower(b.name) end
-				return lower(a.name) < lower(b.name)
+			local c = ns.Normalize.Collate(a.name, b.name)
+			if c ~= 0 then
+				if sort.desc then return c > 0 end
+				return c < 0
 			end
 		elseif a.total ~= b.total then
 			if sort.desc == false then return a.total < b.total end
 			return a.total > b.total
 		end
-		if lower(a.name) ~= lower(b.name) then return lower(a.name) < lower(b.name) end
+		local c = ns.Normalize.Collate(a.name, b.name) if c ~= 0 then return c < 0 end
 		return a.key < b.key
 	end)
 	return out

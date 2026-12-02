@@ -152,7 +152,7 @@ function Model.Rows(filter, t)
 		if ra ~= rb then return ra < rb end
 		local ka, kb = a.sortKey or 0, b.sortKey or 0
 		if ka ~= kb then return ka > kb end
-		return tostring(a.name):lower() < tostring(b.name):lower()
+		return ns.Normalize.Less(tostring(a.name), tostring(b.name))
 	end)
 	return out
 end

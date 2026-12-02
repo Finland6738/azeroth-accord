@@ -134,7 +134,7 @@ function mode.refresh(f)
 		if not needle or row.itemName:lower():find(needle, 1, true) then rows[#rows + 1] = row end
 	end
 	sort(rows, function(a, b)
-		if a.itemName:lower() ~= b.itemName:lower() then return a.itemName:lower() < b.itemName:lower() end
+		local ci = ns.Normalize.Collate(a.itemName, b.itemName) if ci ~= 0 then return ci < 0 end
 		return a.item < b.item
 	end)
 	View.demand, View.rows = demand, rows

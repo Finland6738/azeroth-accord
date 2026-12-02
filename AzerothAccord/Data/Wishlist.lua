@@ -337,10 +337,10 @@ function Wish:Guild(search, t)
 		end
 	end
 	sort(out, function(a, b)
-		if a.itemName:lower() ~= b.itemName:lower() then return a.itemName:lower() < b.itemName:lower() end
+		local ci = ns.Normalize.Collate(a.itemName, b.itemName) if ci ~= 0 then return ci < 0 end
 		if a.item ~= b.item then return a.item < b.item end
 		if a.online ~= b.online then return a.online end
-		if a.name:lower() ~= b.name:lower() then return a.name:lower() < b.name:lower() end
+		local c = ns.Normalize.Collate(a.name, b.name) if c ~= 0 then return c < 0 end
 		return a.guid < b.guid
 	end)
 	return out

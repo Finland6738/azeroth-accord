@@ -149,4 +149,187 @@ function N.Compare(a, b)
 	return (a or "") < (b or "")
 end
 
+---------------------------------------------------------------------------------------------------------------------
+-- The order of the game (SPEC-27 LANG-70, M23.6)
+---------------------------------------------------------------------------------------------------------------------
+
+-- Compares two texts as the game orders them: <0, 0 or >0. The game's strcmputf8i (a global of the API dump) knows the
+-- order of the client's language, so É, Ж, Hangul and Han sort as in the game's own lists [verify on Forever: the order
+-- it gives on each client]; a client without it compares the lower-case bytes, as every list of Accord did before.
+function N.Collate(a, b)
+	a, b = tostring(a or ""), tostring(b or "")
+	local cmp = _G.strcmputf8i
+	if type(cmp) == "function" then
+		local ok, r = pcall(cmp, a, b)
+		if ok and type(r) == "number" then return r end
+	end
+	local la, lb = lower(a), lower(b)
+	if la == lb then return 0 end
+	return la < lb and -1 or 1
+end
+
+-- Comparator for table.sort in the game's order, ties broken by the bytes so the order is total and repeatable.
+function N.Less(a, b)
+	local r = N.Collate(a, b)
+	if r ~= 0 then return r < 0 end
+	return tostring(a or "") < tostring(b or "")
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- Whole pieces of a text: characters and the game's codes (SPEC-27 LANG-62, LANG-63, M23.6)
+---------------------------------------------------------------------------------------------------------------------
+
+-- The piece of `s` that starts at byte i: a code of the game (|cAARRGGBB, |r, |n, |T...|t, |A...|a, a link |H...|h...|h,
+-- or a shown pipe ||) or one whole UTF-8 character. Returns its length in bytes and its kind: "color", "reset", "newline",
+-- "glyph" (an icon or a link: drawn, never cut), "char".
+local function pieceAt(s, i)
+	local b = byte(s, i)
+	if b == 124 then   -- "|"
+		local c = sub(s, i + 1, i + 1)
+		if c == "c" and find(s, "^%x%x%x%x%x%x%x%x", i + 2) then return 10, "color" end
+		if c == "r" then return 2, "reset" end
+		if c == "n" then return 2, "newline" end
+		if c == "|" then return 2, "char" end
+		if c == "T" or c == "A" then
+			local e = find(s, "|" .. lower(c), i + 2, true)
+			if e then return e + 2 - i, "glyph" end
+		elseif c == "H" then
+			local e = find(s, "|h", i + 2, true)
+			local e2 = e and find(s, "|h", e + 2, true)
+			if e2 then return e2 + 2 - i, "glyph" end
+		end
+		return 1, "char"
+	end
+	local n = b >= 0xF0 and 4 or b >= 0xE0 and 3 or b >= 0xC0 and 2 or 1
+	if i + n - 1 > #s then n = #s - i + 1 end
+	return n, "char"
+end
+
+-- The pieces of `s` in order: { text, kind, cp } (cp: the code point of a character).
+function N.Pieces(s)
+	local out, i = {}, 1
+	s = tostring(s or "")
+	while i <= #s do
+		local n, kind = pieceAt(s, i)
+		local text = sub(s, i, i + n - 1)
+		out[#out + 1] = { text = text, kind = kind, cp = kind == "char" and decode(text, 1) or nil }
+		i = i + n
+	end
+	return out
+end
+
+-- Han, kana and the full-width punctuation: text with no spaces between its words, broken between any two characters.
+-- Hangul is wide too, but Korean puts spaces between words and is broken at them, like English (LANG-62).
+local function isHan(cp)
+	return cp ~= nil and ((cp >= 0x2E80 and cp <= 0x303F) or (cp >= 0x3040 and cp <= 0x30FF) or (cp >= 0x3400 and cp <= 0x4DBF)
+		or (cp >= 0x4E00 and cp <= 0x9FFF) or (cp >= 0xF900 and cp <= 0xFAFF) or (cp >= 0xFF00 and cp <= 0xFF60))
+end
+local function isHangul(cp)
+	return cp ~= nil and ((cp >= 0x1100 and cp <= 0x11FF) or (cp >= 0x3130 and cp <= 0x318F) or (cp >= 0xAC00 and cp <= 0xD7A3))
+end
+N.IsHan = isHan
+
+-- The width of a character in columns: Han, kana, Hangul and the full-width forms take two, the rest one.
+function N.Columns(cp)
+	if cp == nil then return 0 end
+	return (isHan(cp) or isHangul(cp) or (cp >= 0xFFE0 and cp <= 0xFFE6)) and 2 or 1
+end
+
+-- Punctuation that never starts a line (closing marks) or never ends one (opening marks): the basic rule of Chinese and
+-- Japanese type, which a break between two Han characters must respect.
+local NO_START, NO_END = {}, {}
+for _, cp in ipairs({ 0x3001, 0x3002, 0xFF0C, 0xFF0E, 0xFF1A, 0xFF1B, 0xFF01, 0xFF1F, 0xFF09, 0x300D, 0x300F, 0x3011,
+	0x201D, 0x2019, 0x2026, 0x00B7, 0x30FB, 0x3009, 0x300B, 0x29 }) do NO_START[cp] = true end
+for _, cp in ipairs({ 0xFF08, 0x300C, 0x300E, 0x3010, 0x201C, 0x2018, 0x3008, 0x300A, 0x28 }) do NO_END[cp] = true end
+
+-- The longest start of `s` that is at most `maxBytes` bytes and ends on a whole piece: never inside a UTF-8 character,
+-- a colour code, an icon or a link (LANG-63). With `tail` (such as "…"), a text that is cut ends with it, inside the
+-- limit. A colour left open by the cut is closed with |r (two bytes more, so the cut leaves room for them).
+function N.Cut(s, maxBytes, tail)
+	s = tostring(s or "")
+	if #s <= maxBytes then return s end
+	tail = tail or ""
+	local room = maxBytes - #tail
+	local out, used, open, i = {}, 0, false, 1
+	while i <= #s do
+		local n, kind = pieceAt(s, i)
+		local extra = (kind == "color" or open) and 2 or 0   -- the |r that would close the colour
+		if used + n + extra > room then break end
+		out[#out + 1] = sub(s, i, i + n - 1)
+		used = used + n
+		if kind == "color" then open = true elseif kind == "reset" then open = false end
+		i = i + n
+	end
+	return concat(out) .. (open and "|r" or "") .. tail
+end
+
+-- Breaks `text` into lines of at most `width` columns (N.Columns, or `measure(piece)`): at the spaces when there are any,
+-- between two characters where one is Han (Chinese has no spaces, LANG-62), and between any two characters when a word
+-- alone is wider than the line. Never inside a UTF-8 character or a code; a colour open at the end of a line is closed
+-- there and opened again on the next one. The spaces at a break are dropped. Returns a list of lines (at least one).
+function N.WrapLines(text, width, measure)
+	measure = measure or function(p) return p.kind == "char" and N.Columns(p.cp) or 0 end
+	width = math.max(1, tonumber(width) or 1)
+	local pieces = N.Pieces(text)
+	local lines, line, lineW, color = {}, {}, 0, nil
+	local lastBreak   -- the index in `line` after which the line may break, and the colour open there
+	local function flush(upto)
+		local head = {}
+		for k = 1, upto do head[k] = line[k] end
+		local rest = {}
+		for k = upto + 1, #line do rest[#rest + 1] = line[k] end
+		while #head > 0 and head[#head].kind == "char" and head[#head].text == " " do head[#head] = nil end
+		while #rest > 0 and rest[1].kind == "char" and rest[1].text == " " do table.remove(rest, 1) end
+		local open
+		local parts = {}
+		for _, p in ipairs(head) do
+			parts[#parts + 1] = p.text
+			if p.kind == "color" then open = p.text elseif p.kind == "reset" then open = nil end
+		end
+		lines[#lines + 1] = concat(parts) .. (open and "|r" or "")
+		line, lineW, lastBreak = {}, 0, nil
+		if open then line[1] = { text = open, kind = "color" } end
+		for _, p in ipairs(rest) do
+			line[#line + 1] = p
+			lineW = lineW + measure(p)
+			if p.kind == "color" then open = p.text elseif p.kind == "reset" then open = nil end
+		end
+		color = open
+	end
+	local prevCp
+	for _, p in ipairs(pieces) do
+		if p.kind == "newline" or (p.kind == "char" and p.text == "\n") then
+			flush(#line)
+			prevCp = nil
+		else
+			local w = measure(p)
+			local cp = p.kind == "char" and p.cp or nil
+			-- a break may come before this piece: after a space, or between two characters where one is Han and the
+			-- punctuation rules allow it
+			if #line > 0 and cp then
+				if p.text == " " then
+					lastBreak = #line
+				elseif prevCp == 32 then
+					lastBreak = #line
+				elseif (isHan(cp) or isHan(prevCp)) and not NO_START[cp] and not NO_END[prevCp or -1] then
+					lastBreak = #line
+				end
+			end
+			if cp and p.text ~= " " and lineW + w > width and lineW > 0 then
+				if lastBreak and lastBreak > 0 then
+					flush(lastBreak)
+				else
+					flush(#line)   -- a word wider than the line: break between two characters
+				end
+			end
+			line[#line + 1] = p
+			lineW = lineW + w
+			if p.kind == "color" then color = p.text elseif p.kind == "reset" then color = nil end
+			if cp then prevCp = cp end
+		end
+	end
+	flush(#line)
+	return lines
+end
+
 if ns.addon then ns.addon.Normalize = N end

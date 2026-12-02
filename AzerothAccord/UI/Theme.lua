@@ -605,6 +605,9 @@ function Theme.NewText(parent, id, token, layer)
 	ensureFonts()
 	fs:SetFontObject(Theme.fontObjects[Theme.FontId(id)] or Theme.fontObjects.Body)
 	Theme.Text(fs, token or "text-1")
+	-- Chinese has no spaces between words: a text that wraps breaks between two characters (SPEC-27 LANG-62, M23.6). It
+	-- matters only where the text wraps (SetWordWrap); a one-line text still ends with the client's dots [verify on Forever]
+	if fs.SetNonSpaceWrap and ns.Locales and ns.Locales.NonSpaceWrap and ns.Locales.NonSpaceWrap() then fs:SetNonSpaceWrap(true) end
 	return fs
 end
 

@@ -71,8 +71,8 @@ local function allRows(summary)
 		end
 	end
 	sort(out, function(a, b)
-		local x, y = lower(a.name), lower(b.name)
-		if x ~= y then return x < y end
+		local c = ns.Normalize.Collate(a.name, b.name)
+		if c ~= 0 then return c < 0 end
 		return a.folder < b.folder
 	end)
 	return out

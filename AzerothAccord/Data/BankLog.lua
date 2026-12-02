@@ -307,7 +307,7 @@ function Log:Donations(opts)
 		if pa ~= pb then return pa > pb end
 		local sa, sb = byItems and a.gold or a.items, byItems and b.gold or b.items
 		if sa ~= sb then return sa > sb end
-		if a.name:lower() ~= b.name:lower() then return a.name:lower() < b.name:lower() end
+		local c = ns.Normalize.Collate(a.name, b.name) if c ~= 0 then return c < 0 end
 		return a.key < b.key
 	end)
 	for i, row in ipairs(list) do

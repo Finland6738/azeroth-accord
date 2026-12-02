@@ -187,7 +187,7 @@ local function members()
 	for _, e in ipairs(ns.Roster and ns.Roster:Members() or {}) do
 		if e.guid then out[#out + 1] = { id = e.guid, text = escape(e.short or e.name) } end
 	end
-	table.sort(out, function(a, b) return a.text:lower() < b.text:lower() end)
+	table.sort(out, function(a, b) return ns.Normalize.Less(a.text, b.text) end)
 	return out
 end
 

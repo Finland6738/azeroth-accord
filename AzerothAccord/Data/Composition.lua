@@ -226,7 +226,7 @@ function Composition.Missing(rows)
 			end
 		end
 	end
-	sort(out, function(a, b) return lower(a) < lower(b) end)
+	sort(out, ns.Normalize.Less)
 	return out
 end
 
@@ -409,7 +409,7 @@ local function byRole(a, b)
 		if b.role == role then y = i end
 	end
 	if x ~= y then return x < y end
-	return lower(a.name) < lower(b.name)
+	return ns.Normalize.Less(a.name, b.name)
 end
 
 -- The line-up of an event against the target:

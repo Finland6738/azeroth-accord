@@ -72,7 +72,16 @@ function Widgets.Sorted(list, value, descending)
 			if a.k == nil or b.k == nil then return b.k == nil end
 			local ta, tb = type(a.k), type(b.k)
 			local less
-			if ta ~= tb then less = ta == "number" else less = a.k < b.k end
+			if ta ~= tb then
+				less = ta == "number"
+			elseif ta == "string" then
+				-- texts in the order of the game (SPEC-27 LANG-70): Hangul, Han and accented letters as the client sorts them
+				local c = ns.Normalize.Collate(a.k, b.k)
+				if c == 0 then return a.i < b.i end
+				less = c < 0
+			else
+				less = a.k < b.k
+			end
 			if descending then return not less end
 			return less
 		end
