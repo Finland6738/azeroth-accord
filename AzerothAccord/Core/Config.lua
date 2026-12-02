@@ -59,7 +59,8 @@ Config.VIEWS = { "actions", "roster", "professions", "reputation", "bank", "mark
 	"build", "talents", "gear", "stats", "guides",   -- the Builds destination (M18.8, SPEC-24 §2.2)
 	"characters", "search", "timers", "progress", "overtime", "diary",
 	"todo",   -- the Personal destination (M19.2-M19.14, SPEC-23 §2)
-	"discover", "discovered", "profile" }   -- the guild-less home and the members' public profile (M20.5, SPEC-25 §9)
+	"discover", "discovered", "profile",   -- the guild-less home and the members' public profile (M20.5, SPEC-25 §9)
+	"applications" }   -- the player's own applications (M22.2, SPEC-25 §15.8)
 
 -- The personal look of the panel (docs/specs/ui-style.md §2), saved per account: UI/Theme.lua reads them.
 Config.THEMES = { "nebula", "aurora", "accord" }

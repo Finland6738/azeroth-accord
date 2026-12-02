@@ -221,8 +221,11 @@ UI\DiscoveryMenu.lua
 UI\DiscoverModel.lua
 UI\GuildPageModel.lua
 UI\GuildPage.lua
+UI\ApplyModel.lua
+UI\ApplyForm.lua
 UI\Discover.lua
 UI\DiscoveredGuilds.lua
+UI\MyApplications.lua
 UI\Actions.lua
 UI\News.lua
 UI\MotdHistory.lua

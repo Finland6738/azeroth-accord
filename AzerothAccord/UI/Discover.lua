@@ -158,6 +158,7 @@ function View:Redraw()
 	refreshButton(f)
 	local state = self:State()
 	self.drawn = state
+	if f.apply then f.apply:Update(state.entry or false) end   -- the Apply area in the page's slot (M22.2, UI/ApplyForm.lua)
 	f.panel:Draw({ notes = state.notes, view = state.view })
 	-- the countdown runs only while a request waits
 	local asking = state.panel.kind == "asking"
@@ -192,6 +193,7 @@ function View.build(f)
 	f.panel = ns.GuildPage.Create(f)
 	f.panel:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -View.TOOLBAR)
 	f.panel:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
+	f.apply = ns.ApplyForm and ns.ApplyForm.Hook(f.panel.applySlot, function() View:Redraw() end)   -- M22.2: Apply
 	f.events = CreateFrame("Frame", nil, f)
 	f.events:RegisterEvent("PLAYER_TARGET_CHANGED")
 	f.events:SetScript("OnEvent", function() View:Redraw() end)

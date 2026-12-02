@@ -1,0 +1,207 @@
+-- ApplyModel: what the player's side of the guild applications shows, without frames (M22.2; SPEC-25 §15.8; ADR 0038;
+-- SPEC-10 Q224-Q229, Q233). Lua 5.1. The data and the rules are Data/Applications.lua (M22.1); this file only reads them and
+-- says what the Apply area, the form and *My applications* draw, so the tests check it without a window.
+--
+--   Model.Button(guildSpec, now) -> { show, enabled, label, note, token, why, day, rec }
+--       the Apply button of a guild (a name or { g, f, gid }): hidden while the switch is off or in a guild; off, with the
+--       reason (and the day) in `note`, while Applications:CanApply refuses; on otherwise. A guild whose last answer was
+--       "not accepted" keeps the button on (a block is no decline, APP-08) and says so.
+--   Model.Check(text) -> clean message | nil, error text           the form's message (APP-05)
+--   Model.Count(text) -> "n/300"                                     the counter under the message
+--   Model.Details() -> text                                          what the application carries besides the message
+--   Model.RoleChoices() -> { { bit, text, on } }                     the roles the character's class can play
+--   Model.Status(rec, now) -> { st, text, detail, token, icon, open } a record as *My applications* shows it
+--   Model.Rows(now) -> { row }, newest first                         the rows of *My applications*
+--   Model.Unseen() -> n                                              the badge (the notices of APPLICATION_NOTICE)
+--   Model.ErrorText(why, info) -> text                               an Apply that was refused, in words
+local ADDON_NAME, ns = ...
+ns = ns or {}
+local Model = {}
+ns.ApplyModel, ns.modules = Model, ns.modules or {}
+ns.modules.ApplyModel = Model
+
+local type, ipairs, tostring = type, ipairs, tostring
+
+local function L(key) return ns.L and ns.L[key] or key end
+local function A() return ns.Applications end
+local function E() return ns.ProfileEnums end
+local function serverNow() return ns.Compat.ServerTime() end
+
+-- The icon and the colour of each state: never the colour alone (the icon and the word go with it).
+Model.STATE_LOOK = {
+	sent = { icon = "hourglass_top", token = "text-2" },
+	received = { icon = "hourglass_top", token = "text-1" },
+	accepted = { icon = "check", token = "ok" },
+	declined = { icon = "close", token = "err" },
+	notaccepted = { icon = "close", token = "err" },
+	refused = { icon = "close", token = "err" },
+	expired = { icon = "close", token = "text-3" },
+	withdrawn = { icon = "cancel", token = "text-3" },
+}
+
+function Model.Enabled() return A() ~= nil and A().Enabled() end
+
+-- The day a time falls on, as the form and the list write it.
+function Model.Day(t) return A() and A().DayText(t) or "?" end
+
+-- An Apply that was refused (Applications:Apply or CanApply), in words.
+function Model.ErrorText(why, info)
+	if why == "wait" then return L("APP_WHY_WAIT"):format(Model.Day(info)) end
+	if why == "applied" then
+		local st = type(info) == "table" and Model.Status(info, serverNow()) or nil
+		return L("APP_WHY_APPLIED"):format(Model.Day(type(info) == "table" and info.at or nil), st and st.text or "?")
+	end
+	if why == "busy" then return L("APP_WHY_BUSY"):format(A() and A().OPEN_MAX or 5) end
+	if why == "message" then return L("APP_ERR_MESSAGE") end
+	local key = "APP_WHY_" .. tostring(why):upper()
+	local text = L(key)
+	if text ~= key then return text end
+	return L("APP_ERR_FAILED"):format(tostring(why))
+end
+
+-- The Apply button of the guild `guildSpec`.
+function Model.Button(guildSpec, now)
+	local out = { show = false, enabled = false, label = L("APP_APPLY") }
+	local Ap = A()
+	if not (Ap and Ap.Enabled()) or type(guildSpec) == "nil" then return out end
+	local guild = Ap.Guild(guildSpec)
+	if not guild then return out end
+	now = now or serverNow()
+	local ok, why, info = Ap:CanApply(guild, now)
+	if not ok and (why == "off" or why == "guild") then return out end
+	out.show, out.why = true, why
+	if ok then
+		-- the application goes through a member asked this session (Q225): without one there is nobody to give it to
+		local D = ns.Discovery
+		local asked = D and D.AskedFor and D:AskedFor(guild.g) or {}
+		if #asked == 0 then
+			out.why, out.note, out.token = "contact", L("APP_WHY_CONTACT"), "warn"
+			return out
+		end
+		out.enabled = true
+		local recs = Ap:OfGuild(guild.gid)
+		local last = recs[#recs]
+		if last and Ap.Effective(last, now) == "notaccepted" then
+			out.note, out.token = L("APP_WHY_NOTACCEPTED"), "err"
+		else
+			out.note, out.token = L("APP_ONCE_SHORT"), "text-3"
+		end
+		return out
+	end
+	if why == "applied" then
+		out.label, out.rec = L("APP_APPLIED"), info
+		out.note, out.token = Model.ErrorText(why, info), "text-2"
+	elseif why == "wait" then
+		out.day = info
+		out.note, out.token = Model.ErrorText(why, info), "warn"
+	else
+		out.note, out.token = Model.ErrorText(why, info), why == "never" and "err" or "warn"
+	end
+	return out
+end
+
+-- The message of the form (APP-05): the clean text, or nil and why.
+function Model.Check(text)
+	local Ap = A()
+	local clean = Ap and Ap.CleanMessage(text)
+	if not clean then return nil, L("APP_ERR_MESSAGE") end
+	return clean
+end
+
+function Model.Count(text)
+	local n = type(text) == "string" and #text or 0
+	return L("APP_FORM_COUNT"):format(n, A() and A().MSG_MAX or 300)
+end
+
+-- What goes with the message, read from the character (never typed: Q224).
+function Model.Details()
+	local me = A() and A().ReadPlayer() or {}
+	local class = E() and E().ClassLabel(me.c) or nil
+	local text = L("APP_FORM_DETAILS"):format(me.who or "?", class or "?", me.lv or 0)
+	if type(me.il) == "number" then text = text .. " · " .. L("APP_FORM_ILVL"):format(me.il) end
+	return text
+end
+
+-- The roles the character's class can play, for the chips of the form; a class with one role has it chosen (Q233).
+function Model.RoleChoices()
+	local out = {}
+	local En = E()
+	if not En then return out end
+	local c = ns.Compat.Player.ClassID()
+	local valid = En.ValidRoles(c)
+	local list = En.RoleList(valid)
+	for _, bit in ipairs(list) do out[#out + 1] = { bit = bit, text = En.RoleLabel(bit), on = #list == 1 } end
+	return out
+end
+
+-- The languages of the form's menu: "Not said" first (Q233).
+function Model.LanguageChoices()
+	local out = { { id = 0, text = L("APP_FORM_LANG_NONE") } }
+	local En = E()
+	if not En then return out end
+	for i = 1, En.LANGUAGE_COUNT do out[#out + 1] = { id = i, text = En.LanguageLabel(i) } end
+	return out
+end
+
+-- A record as *My applications* shows it: the state now (expiry worked out), its word, a detail line, the look.
+function Model.Status(rec, now)
+	local Ap = A()
+	now = now or serverNow()
+	local st, why = Ap.Effective(rec, now)
+	local look = Model.STATE_LOOK[st] or { icon = "info", token = "text-2" }
+	local out = { st = st, why = why, icon = look.icon, token = look.token, open = Ap.IsOpen(st) }
+	local key = "APP_ST_" .. tostring(st):upper()
+	if st == "declined" and why == "closed" then key = "APP_ST_CLOSED" end
+	if st == "expired" and why == "undelivered" then key = "APP_ST_UNDELIVERED" end
+	if st == "refused" and (why == "closed" or why == "wait" or why == "never" or why == "dup") then
+		key = "APP_ST_REFUSED_" .. why:upper()
+	end
+	out.text = L(key)
+	-- the detail: what the player can do next with that guild
+	local objection, untilAt = Ap.Objection(rec, now)
+	if out.open then
+		out.detail = L("APP_DETAIL_EXPIRES"):format(Model.Day((rec.at or now) + Ap.EXPIRY))
+	elseif st == "refused" and why == "wait" then
+		out.detail = L("APP_DETAIL_WAIT"):format(Model.Day(rec.u))
+	elseif objection == "wait" then
+		out.detail = L("APP_DETAIL_WAIT"):format(Model.Day(untilAt))
+	elseif objection == "never" or (st == "refused" and why == "never") then
+		out.detail = L("APP_DETAIL_NEVER")
+	elseif st == "accepted" then
+		out.detail = L("APP_DETAIL_ACCEPTED")
+	elseif st ~= "refused" then
+		out.detail = L("APP_DETAIL_AGAIN")
+	end
+	return out
+end
+
+-- The rows of *My applications*, newest first.
+function Model.Rows(now)
+	local Ap = A()
+	local out = {}
+	if not Ap then return out end
+	now = now or serverNow()
+	local list = Ap:List()
+	for i = #list, 1, -1 do
+		local rec = list[i]
+		local s = Model.Status(rec, now)
+		out[#out + 1] = { id = rec.id, guild = rec.g, who = rec.who or "", at = rec.at, sentText = Model.Day(rec.at),
+			st = s.st, status = s.text, detail = s.detail or "", token = s.token, icon = s.icon, open = s.open,
+			canWithdraw = s.open, unseen = rec.unseen == true, message = rec.m, rank = s.open and 1 or 2 }
+	end
+	return out
+end
+
+function Model.Unseen()
+	local Ap = A()
+	if not (Ap and Ap.Enabled()) then return 0 end
+	return #Ap:Unseen()
+end
+
+-- The withdrawal's confirmation: the guild and the day a new application opens (now + WAIT).
+function Model.WithdrawText(rec, now)
+	now = now or serverNow()
+	return L("APP_WITHDRAW_TEXT"):format(rec and rec.g or "?", Model.Day(now + (A() and A().WAIT or 7 * 86400)))
+end
+
+if ns.addon then ns.addon.ApplyModel = Model end

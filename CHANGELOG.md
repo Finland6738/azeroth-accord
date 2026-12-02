@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (M22.2: guild applications, the player's side)
+
+- **M22.2: Apply and My applications** ([SPEC-25 §15.8](docs/specs/SPEC-25-guild-discovery.md#158-la-parte-di-chi-si-candida-m222)), still behind the switch `applications`, **off** until M22.4: nothing of it shows in the game yet.
+  - **Apply** on the guild's page in *Discover*, in the space under the tags: a short form with a required message (300 characters, with a counter), the roles of your class and a language (both optional), the details your character adds by itself, and a confirmation step before anything is sent. The form and the page say clearly that you can apply to a guild **only once**. The button is off, with the reason written under it: *Applied* while an application is open, the **day** it opens again during the 7 days after a withdrawal, and *You cannot apply to this guild again* after a decline or an expiry.
+  - **My applications**, a new page in the **Guilds** rail without a guild: each application with its status (an icon and a word, never the colour alone) and what comes next (when it expires, the day you can apply again, or never again). **Withdraw** asks first and names the day a new application to that guild opens. An answer you have not seen yet puts a number on the page and on the rail and *New* on the row; opening the page clears it. A player the officers blocked reads only **Not accepted**.
+  - An accessibility review (keyboard, never the colour alone, contrast, text size, small windows, empty states) in the spec. New `Tests/test_apply.lua`. New open question [SPEC-10](docs/specs/SPEC-10-risks-open-questions.md) Q233, applied as proposed. **Not checked in the real game.**
+
 ### Changed (M20.7: the guild page ported from Guild Finder)
 
 - **The public guild page is Azeroth Guild Finder's page in Accord's colours** ([SPEC-25 §9.2](docs/specs/SPEC-25-guild-discovery.md#92-la-scheda-discover); owner's decision of 2026-12-02). *Discover* and the members' *Public profile* now use Guild Finder's two pages. The left page has the large emblem in Guild Finder's metal frame, the name, the tags, Contact and *Listed since*. The right page has a banner with the *Looking for* card over it, then About, Activity, Members and Requirements. Only the colours changed: they follow the active theme. The buttons are Guild Finder's glossy pills. What the page shows and does is the same as before: no Whisper, no member's name, the Discord link only in a field to copy from.

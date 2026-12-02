@@ -64,10 +64,10 @@ direttamente, o che è nell'atlante senza uso.
 | `add_shopping_cart` | Aggiungi alla lista della spesa | `action.LVL_ADD_ROUTE`, `action.LVL_ADD_STEP`, `action.SHOP_ADD`, `action.SHOP_ADD_TO_LIST` |
 | `analytics` | Statistiche (delle build, di *Played with*) | `page.stats`, `partners.stats` |
 | `apparel` | Equipaggiamento | `card.gear`, `notice.gear`, `page.gear` |
-| `arrow_back` | Indietro | `action.CARD_BACK`, `action.DISC_BACK_LATEST`, `action.HANDBOOK_BACK`, `action.OPS_BACK`, `action.RV_BACK` |
+| `arrow_back` | Indietro | `action.APP_BACK`, `action.CARD_BACK`, `action.DISC_BACK_LATEST`, `action.HANDBOOK_BACK`, `action.OPS_BACK`, `action.RV_BACK` |
 | `arrow_downward` | Freccia giù: ordine decrescente, scendi | — |
 | `arrow_upward` | Freccia su: ordine crescente, sali | — |
-| `assignment` | Richiesta assegnata, compito; le quest del diario nei Progressi | `action.BANKREQ_ASK`, `bankmode.requests`, `progress.quests` |
+| `assignment` | Richiesta assegnata, compito; le quest del diario nei Progressi; la candidatura a una gilda: *Apply* e *My applications* (M22.2) | `action.APP_APPLY`, `action.BANKREQ_ASK`, `bankmode.requests`, `page.applications`, `progress.quests` |
 | `back_hand` | Rango della banca: mano tesa (BANK-28) | — |
 | `backup` | Copia di sicurezza (Backup) | — |
 | `ballot` | Sondaggi | `notice.polls`, `page.polls` |
@@ -77,10 +77,10 @@ direttamente, o che è nell'atlante senza uso.
 | `calendar_add_on` | Crea un evento | `action.EVENTS_CREATE` |
 | `calendar_month` | Calendario, eventi, date | `action.LINEUP_WRITE`, `action.RH_PUSH`, `home.events`, `page.events`, `profile.activity` |
 | `campaign` | Annunci, chiedere a tutta la gilda, pubblicare | `action.RECRUIT_BUTTON`, `action.SHOP_ASK_GUILD`, `notice.news`, `page.news`, `profile.publish` |
-| `cancel` | Annulla una richiesta (della banca) | `action.BANKREQ_CANCEL` |
+| `cancel` | Annulla una richiesta (della banca); ritira una candidatura, e lo stato *Withdrawn* (M22.2) | `action.APP_WITHDRAW`, `action.BANKREQ_CANCEL` |
 | `celebration` | Community | `nav.community`, `page.settings:community` |
 | `chat` | Sussurra, scrivi a qualcuno | `action.NEW_WHISPER` |
-| `check` | Fatto, approva, conferma una scelta; spunta; la luce *Cleared* di Security, verificato o lecito (M21.5) | `action.BANKREQ_APPROVE`, `action.OPS_MARK_DONE`, `action.SANTA_MARK`, `action.SEASON_SAVE`, `action.TRI_PASSED`, `cue.ok` |
+| `check` | Fatto, approva, conferma una scelta; spunta; la luce *Cleared* di Security, verificato o lecito (M21.5); manda la candidatura confermata (M22.2) | `action.APP_SEND`, `action.BANKREQ_APPROVE`, `action.OPS_MARK_DONE`, `action.SANTA_MARK`, `action.SEASON_SAVE`, `action.TRI_PASSED`, `cue.ok` |
 | `check_circle` | Esito riuscito (messaggi di stato) | `tone.ok` |
 | `checklist` | Lista di cose da fare, requisiti, benvenuto; il *To-do* di Personal (M19.14) | `home.welcome`, `page.actions:inbox`, `page.todo`, `profile.requirements`, `todo.tasks` |
 | `chevron_right` | Apri, espandi (chiuso); avanti in un elenco | — |

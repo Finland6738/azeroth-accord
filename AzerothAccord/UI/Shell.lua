@@ -79,7 +79,7 @@ Shell.DESTINATIONS = {   -- in the owner's order (2026-12-01)
 Shell.VIEW_DEST = {
 	actions = "home", news = "home", motd = "home",
 	roster = "guild", reputation = "guild", mentors = "guild", addons = "guild", profile = "guild",
-	discover = "guilds", discovered = "guilds",
+	discover = "guilds", discovered = "guilds", applications = "guilds",
 	season = "raid", events = "raid", raid = "raid", availability = "raid",
 	groups = "groups", quests = "groups", rallies = "groups",
 	professions = "professions", orders = "professions", shopping = "professions", levelling = "professions",
@@ -113,6 +113,7 @@ Shell.PAGE_HELP = {
 	["settings:share"] = "PAGEHELP_SET_SHARE", ["settings:community"] = "PAGEHELP_SET_COMMUNITY",
 	["settings:info"] = "PAGEHELP_SET_INFO",
 	discover = "PAGEHELP_DISCOVER", discovered = "PAGEHELP_DISCOVERED", profile = "PAGEHELP_GPROFILE",
+	applications = "PAGEHELP_APPLICATIONS",
 }
 
 -- The icon of each page's tab, by its key ("view", or "view:page"): the same picture as the module's notices where it
@@ -134,7 +135,7 @@ Shell.PAGE_ICONS = {
 	["officers:trials"] = "hourglass_top", ["officers:profile"] = "workspace_premium", ["officers:security"] = "security",
 	["settings:settings"] = "tune", ["settings:share"] = "share", ["settings:community"] = "celebration",
 	["settings:info"] = "info",
-	discover = "person_search", discovered = "list", profile = "workspace_premium",
+	discover = "person_search", discovered = "list", profile = "workspace_premium", applications = "assignment",
 }
 
 -- Keys of before that open a page which moved (SPEC-24 §2.1): used when the old view does not show and the new one does.

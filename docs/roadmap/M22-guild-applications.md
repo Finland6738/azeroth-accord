@@ -63,7 +63,8 @@ All of it is restyled in Accord's look ([ui-style §9](../specs/ui-style.md#9-le
   - **My applications** in the guild-less home, with each status and a **Withdraw** button (with a confirmation that says a new application waits a week);
   - an accessibility review.
 - Done when:
-  - [ ] The form cannot send without a message; the status follows the officers' answer; after Withdraw the guild's Apply button stays off for 7 days, with the date shown.
+  - [x] The form cannot send without a message; the status follows the officers' answer; after Withdraw the guild's Apply button stays off for 7 days, with the date shown.
+- Done: SPEC-25 §15.8; `UI/ApplyModel.lua` (what the button, the form and the list show, without frames), `UI/ApplyForm.lua` (the Apply area in the guild page's slot under the tags of M20.7, hooked with one call from `UI/Discover.lua`, and the two-step form: message, roles, language, then the confirmation), `UI/MyApplications.lua` (the page *My applications* in Guilds: status with icon and word, what comes next, Withdraw with a confirmation naming the day; the badge of unseen answers); a blocked player reads only *Not accepted*. Icons `assignment` (Apply, the page), `cancel` (Withdraw), `check` (Send application), `arrow_back` (Back). Accessibility review in SPEC-25 §15.8. `Tests/test_apply.lua`. Open question SPEC-10 Q233, applied as proposed. Switch `applications` off.
 
 ## M22.3 — The officers' applications table
 - Branch: `step/m22-3-table`
