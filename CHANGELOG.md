@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (owner's choice on #419)
+
+- **Profession tracker lock**: a lock beside the pin fixes the tracker's place (closed `lock` with a tonal disc: the header does not drag; open `lock_open`, the default: it moves as before), remembered per account (`account.prof.tracker.locked`). The pin keeps *Keep the tracker visible*. New icon `lock_open` in the atlas (a full game restart is needed) and the texts `TRK_LOCK`, `TRK_LOCK_ON`, `TRK_LOCK_OFF` in all nine tables. Not checked in the real game.
+
 ### Changed (owner's request, #412)
 
 - The **Groups** mode of the Reputation view (officers) is now **Bonds** (Italian *Affiatamento*, and the same meaning in the other seven languages). Only the label changes.

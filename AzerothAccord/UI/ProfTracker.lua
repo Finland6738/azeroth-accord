@@ -21,7 +21,9 @@
 -- for that client build (account.prof.craftBlocked), the button says Select. Enchanting (it wants a target) and a recipe
 -- that cannot be crafted now always select. Never a Lua error, never a frame of the game touched, nothing crafted by
 -- itself. Nothing is sent (PRF-06).
--- Place: account.prof.tracker = { point, relPoint, x, y, keep }; the first time beside the game's window (read only),
+-- Lock (owner, 2026-12-02, #419): a lock beside the pin fixes the place; while locked the header does not drag. The pin
+-- keeps its meaning (Keep the tracker visible).
+-- Place: account.prof.tracker = { point, relPoint, x, y, keep, locked }; the first time beside the game's window (read only),
 -- dragged by its header, kept inside the screen (clamped, and placed again when the screen or the UI scale changes).
 --   Tracker.Describe(line) -> the data drawn (plain, tested offline)   Tracker.CraftsLeft(step, rank, th)
 --   Tracker.Mode(d) -> "craft" | "select", why                         Tracker:Create(shift) -> ok, what, n
@@ -310,6 +312,26 @@ function Tracker:Keep()
 	return t ~= nil and t.keep == true
 end
 
+function Tracker:Locked()
+	local t = saved(false)
+	return t ~= nil and t.locked == true
+end
+
+-- The lock (#419): a locked tracker stays where it is; the header drags only when it is unlocked.
+function Tracker:SetLocked(on)
+	local t = saved(true)
+	if not t then return false end
+	t.locked = on and true or nil
+	local f = self.frame
+	if on and f and f.moving then
+		f.moving = false
+		f:StopMovingOrSizing()
+		savePosition(f)
+	end
+	self:Refresh()
+	return true
+end
+
 function Tracker:SetKeep(on)
 	local t = saved(true)
 	if not t then return false end
@@ -393,7 +415,7 @@ function Tracker:Build()
 	f.header:EnableMouse(true)
 	f.header:RegisterForDrag("LeftButton")
 	f.header:SetScript("OnDragStart", function()
-		if inCombat() then return end
+		if inCombat() or Tracker:Locked() then return end
 		f.moving = true
 		f:StartMoving()
 	end)
@@ -412,13 +434,20 @@ function Tracker:Build()
 	-- the pin on: a tonal disc behind it, so the state shows at a glance (#364)
 	f.pin.on = Theme.Slice(f.pin, "rr_fill_16", "secondary-container", "BACKGROUND")
 	f.pin.on:SetAllPoints(f.pin)
+	-- the lock (#419): fixes the place; open lock = it can be dragged by its header
+	f.lock = Widgets.IconButton(f, { icon = "lock_open", dense = true, onClick = function() Tracker:SetLocked(not Tracker:Locked()) end })
+	f.lock:SetPoint("RIGHT", f.pin, "LEFT", 0, 0)
+	Widgets.Tooltip.Attach(f.lock, function() return { L["TRK_LOCK"], Tracker:Locked() and L["TRK_LOCK_ON"] or L["TRK_LOCK_OFF"] } end, "BOTTOM")
+	f.lock.on = Theme.Slice(f.lock, "rr_fill_16", "secondary-container", "BACKGROUND")
+	f.lock.on:SetAllPoints(f.lock)
 	-- the header takes the drag: the two buttons sit above it, so it never takes their clicks (#364)
 	local level = (f.header:GetFrameLevel() or 1) + 2
 	f.close:SetFrameLevel(level)
 	f.pin:SetFrameLevel(level)
+	f.lock:SetFrameLevel(level)
 	f.title = Widgets.Text(f, "BodyMedium", "text-1", "LEFT")
 	f.title:SetPoint("TOPLEFT", f, "TOPLEFT", Tracker.PAD, -12)
-	f.title:SetPoint("RIGHT", f.pin, "LEFT", -4, 0)
+	f.title:SetPoint("RIGHT", f.lock, "LEFT", -4, 0)
 	f.title:SetWordWrap(false)
 	f.level = Widgets.Text(f, "MonoSmall", "text-2", "LEFT")
 	f.recipe = Widgets.Text(f, "Body", "text-1", "LEFT")
@@ -560,6 +589,10 @@ function Tracker:Draw()
 	if state.status then y = stack(f, f.status, y, max(14, f.status:GetStringHeight() or 14)) else f.status:Hide() end
 	Theme.Tint(f.pin.icon, self:Keep() and "on-secondary-container" or "text-2")
 	f.pin.on:SetShown(self:Keep())
+	local locked = self:Locked()
+	f.lock:SetIcon(locked and "lock" or "lock_open")
+	Theme.Tint(f.lock.icon, locked and "on-secondary-container" or "text-2")
+	f.lock.on:SetShown(locked)
 	f:SetHeight(y + Tracker.PAD - 4)
 end
 

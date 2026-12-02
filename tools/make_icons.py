@@ -137,6 +137,8 @@ GLYPHS = [
     "security", "report", "dangerous", "radio_button_unchecked",
     # the officers' Timeline (#376): a rank change and a public note change (joined, left and level reuse icons above)
     "swap_vert", "edit_note",
+    # the profession tracker's lock (#419): unlocked, it can be dragged (locked is `lock`, above)
+    "lock_open",
 ]
 # Also drawn filled (ui-style section 9.10: the chosen view, the switch that is on, the chosen filter): the rail's
 # destinations, the icons of the view tabs, the heart, the dot, the three roles and the icons of the Groups pages

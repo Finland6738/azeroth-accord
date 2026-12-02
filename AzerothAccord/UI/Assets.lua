@@ -85,7 +85,8 @@ Assets.glyphs = {
 	"block",
 	"show_chart",
 	"security", "report", "dangerous", "radio_button_unchecked",
-	"swap_vert", "edit_note" }
+	"swap_vert", "edit_note",
+	"lock_open" }
 -- ...then the filled ones, for the icons that show an active state (ui-style.md §9.10).
 Assets.filledGlyphs = {
 	"home", "groups", "swords", "group_add", "construction", "account_balance", "celebration", "shield_person",

@@ -141,7 +141,8 @@ direttamente, o che è nell'atlante senza uso.
 | `list_alt` | Catalogo delle ricette | `page.professions` |
 | `local_cafe` | Gruppo rilassato | `groupstyle.r` |
 | `location_on` | Raduni, luogo | `action.RALLY_CALL`, `notice.rally`, `page.rallies` |
-| `lock` | Bloccato; un'incursione salvata nei promemoria (M19.14) | `reminder.lockout` |
+| `lock` | Bloccato; un'incursione salvata nei promemoria (M19.14); il tracker delle professioni con il posto bloccato (#419) | `reminder.lockout` |
+| `lock_open` | Sbloccato: il tracker delle professioni si può spostare (#419) | — |
 | `manage_search` | Scansiona i prezzi | `action.SHOP_SCAN` |
 | `medical_services` | Ruolo guaritore (sempre pieno) | `role.healer` |
 | `menu_book` | Manuale, catalogo, pagine da leggere | `action.CAT_BUTTON`, `action.RAID_LOOT_PAGE`, `card.onotes`, `groupkind.quest`, `home.recipes`, `notice.handbook`, `page.handbook` |
