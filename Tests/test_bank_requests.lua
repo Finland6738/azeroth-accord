@@ -480,6 +480,20 @@ describe("the requests in the Inbox", function()
 		eq(said(shown(f.table.rows)[1].cells.status), "Cancelled")
 	end)
 
+	it("the Item column takes the free width before Requester and Details, and is never under 160 (#389)", function()
+		theirsOpen()
+		local f = openInbox()
+		local t = f.table
+		local function w(id) for i, c in ipairs(t.columns) do if c.id == id then return t.pos[i].w end end end
+		for _, width in ipairs({ 1000, 1300, 1700 }) do
+			t:SetWidth(width)
+			t:Layout()
+			truthy(w("what") >= 160, width .. ": " .. w("what"))
+			truthy(w("what") >= w("detail"), width .. ": more than Details")
+		end
+		truthy(w("what") > w("name"), "wide: the item first")
+	end)
+
 	it("a member sees the requests of others, but only the buttons of their own", function()
 		theirsOpen("donation")
 		local f = openInbox()

@@ -45,7 +45,8 @@ Shell.STATUS_REFRESH = 30
 Shell.RAIL = 80           -- the width of the navigation rail with the names (ui-style §9.11)
 Shell.RAIL_NARROW = 64    -- without the names (the default since 2026-12-01, owner): icons only
 Shell.RAIL_ROUND = 40     -- the state layer of an item without its name: a circle behind the icon (owner, 2026-12-01)
-Shell.RAIL_ITEM = 56      -- the height of one of its items
+Shell.RAIL_ITEM = 56      -- the height of one of its items with the names
+Shell.RAIL_ITEM_ICONS = 46 -- and without them: the circle of 40 and 6 apart, as the narrow side menu (#393, 2026-12-02)
 Shell.RAIL_ICON = 24
 Shell.RAIL_TOP = 8        -- above its first item and under its last (Settings)
 Shell.RAIL_STATE = { 56, 32 }  -- the state layer of an item (hover, press), a pill behind the icon
@@ -360,7 +361,8 @@ local function buildBar(content)
 		local lines = Shell:HelpLines()
 		if lines and Widgets.Tooltip then Widgets.Tooltip.Show(b, lines, "BOTTOM") end
 	end })
-	bar.help:SetPoint("RIGHT", bar.searchField, "LEFT", -4, 0)
+	-- at the end of the row on every page, with or without a search box (#381): layout() anchors it, and the search box
+	-- to its left
 	if Widgets.Tooltip then Widgets.Tooltip.Attach(bar.help, function() return Shell:HelpLines() end, "BOTTOM") end
 	content.bar = bar
 end
@@ -480,11 +482,14 @@ local function buildRail(content)
 	content.rail = rail
 end
 
--- The height of the rail's items when `n` of them share a rail `height` tall: RAIL_ITEM, less when they do not fit
--- (the smallest window, the guild window). A height not known yet (0) leaves them whole.
-function Shell.RailItemHeight(height, n)
-	if not height or height <= 0 or n <= 0 then return Shell.RAIL_ITEM end
-	return math.min(Shell.RAIL_ITEM, floor((height - 2 * Shell.RAIL_TOP - Shell.RAIL_GAP) / n))
+-- The height of the rail's items when `n` of them share a rail `height` tall: RAIL_ITEM with the names (`labelled`,
+-- by default the setting), RAIL_ITEM_ICONS with the icons alone (#393), less when they do not fit (the smallest window,
+-- the guild window). A height not known yet (0) leaves them whole.
+function Shell.RailItemHeight(height, n, labelled)
+	if labelled == nil then labelled = Shell.RailLabels() end
+	local whole = labelled and Shell.RAIL_ITEM or Shell.RAIL_ITEM_ICONS
+	if not height or height <= 0 or n <= 0 then return whole end
+	return math.min(whole, floor((height - 2 * Shell.RAIL_TOP - Shell.RAIL_GAP) / n))
 end
 
 -- Shows the icons of the destinations that have a visible view: from the top, a divider and Settings at the bottom.
@@ -669,9 +674,14 @@ local function layout(content, mode)
 	bar.language:SetShown(tab)
 	local field = bar.searchField
 	field:SetWidth(Shell.SEARCH_WIDTH[tab and "tab" or "window"])
+	-- the help button ends the row (#381): at the right edge in the window, left of Pop out in the guild window (whose
+	-- feedback and language buttons keep the end); the search box left of it. A hidden help button keeps its place, so
+	-- the search box never moves from one page to the next.
+	bar.help:ClearAllPoints()
+	if tab then bar.help:SetPoint("RIGHT", bar.popOut, "LEFT", -8, 0)
+	else bar.help:SetPoint("RIGHT", bar, "RIGHT", 0, 0) end
 	field:ClearAllPoints()
-	if tab then field:SetPoint("RIGHT", bar.popOut, "LEFT", -8, 0)
-	else field:SetPoint("RIGHT", bar, "RIGHT", 0, 0) end
+	field:SetPoint("RIGHT", bar.help, "LEFT", -4, 0)
 	content.footer:SetShown(tab)
 	local rail = content.rail
 	rail:ClearAllPoints()

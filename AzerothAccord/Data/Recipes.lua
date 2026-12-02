@@ -492,6 +492,30 @@ function Recipes.SpellData(id)
 	return nil
 end
 
+-- The icon of a recipe's row (#386): the icon of the item it makes (the spell of a trade skill has the profession's
+-- generic icon), else the spell's own, else nil while the client knows neither. The item comes from the materials
+-- cache (Data/Reagents.lua: `out`, never guessed); a recipe not cached yet is added to `wanted` (a list), so that the
+-- caller can ask for it once (Reagents:Queue) and draw the item's icon when REAGENTS_CHANGED comes.
+function Recipes.IconOf(id, wanted)
+	local Rg, C = ns.Reagents, compat()
+	local e = Rg and Rg.Get and Rg:Get(id)
+	local item = e and e.out
+	if item and C and C.Item and C.Item.Icon then
+		local icon = C.Item.Icon(item)
+		if icon then return icon end
+	elseif not e and wanted then
+		wanted[#wanted + 1] = id
+	end
+	local data = Recipes.SpellData(id)
+	return data and data.icon or nil
+end
+
+-- Asks the materials cache for the recipes IconOf put in `wanted` (nothing when the list is empty or "econ" is off).
+function Recipes.AskIcons(wanted)
+	if wanted and #wanted > 0 and ns.Reagents and ns.Reagents.Queue then return ns.Reagents:Queue(wanted) end
+	return 0
+end
+
 -- The name of a recipe, or nil while it is not known.
 function Recipes.NameOf(id)
 	local info = Recipes.SpellData(id)

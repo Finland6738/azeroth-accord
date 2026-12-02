@@ -428,6 +428,7 @@ I valori scelti in M12.6 (`UI/Theme.lua`), con il contrasto calcolato da `Tests/
 | `inverse-surface` | `#E9E2F0` | `#24303D` | `#DDEBE3` |
 | `inverse-on-surface` | `#251B30` | `#EEF3F7` | `#10292A` |
 | `on-error` | `#3D0509` | `#FFFFFF` | `#3D0702` |
+| `filter-on` (filtro acceso, #390, 2026-12-02) | `#5EC4EE` (azzurro cielo) | `#00695F` (verde acqua scuro) | `#7CC8F2` (azzurro chiaro) |
 
 | Regola | Minimo | Nebula | Aurora | Accord |
 |---|---|---|---|---|
@@ -439,6 +440,12 @@ I valori scelti in M12.6 (`UI/Theme.lua`), con il contrasto calcolato da `Tests/
 
 In grassetto il caso peggiore, che il test controlla. Sui temi scuri `inverse-surface` è chiaro e `on-error` è un
 inchiostro scuro (come in M3 scuro); su Aurora il contrario.
+
+**Il filtro acceso** (`filter-on`, #390, 2026-12-02): la casella e l'etichetta di un filtro acceso hanno un colore loro,
+calmo, **mai l'arancione** delle azioni (schede, pulsanti pieni, scelte): azzurro in Nebula e Accord, verde acqua in
+Aurora (il cui accento è già blu). Almeno 4,5:1 su `bg` e `surface-1…3`, la spunta (`surface-1`) almeno 4,5:1 sul
+colore (`Tests/test_theme.lua`). Non è un token dei modi di visione: in Normale e nei modi `rg` e `by` resta lo stesso,
+e lo stato non è mai detto dal solo colore (la casella piena con la spunta).
 
 **I colori dei livelli delle missioni** (M16.4, [SPEC-20 §7](SPEC-20-guild-quests.md#7-livello-ideale-e-colori-m164)): cinque
 token in più, uguali nel significato nei tre temi, con almeno 4,5:1 su `bg`, `surface-1…3`, `raised` e
@@ -543,16 +550,16 @@ l'azione principale.
 | **Pulsante contornato** | come il pieno, bordo di 1 | bordo `border`, etichetta `text-2` | azioni alternative, "Annulla" |
 | **Pulsante di testo** | alto 40, padding 12 | etichetta `accent-text`, nessun contenitore | azioni minori nelle card e nei dialog |
 | **Pulsante icona** | 40 (32 denso), icona 20 | icona `text-2`, strato di stato rotondo | chiudi, mostra di più, cuore dei like |
-| **Chip filtro** | alto 32, padding 16 (8 con icona), icona 18, spazio 8 | spento: bordo `border`, etichetta `text-2`; acceso: `secondary-container`, nessun bordo, **spunta** a sinistra, etichetta `on-secondary-container`; raggio 8. Con un'icona propria: l'icona resta a sinistra nei due stati, senza spunta; **piena** quando è acceso (nel cercagruppi piena anche da spento, §9.10) | i filtri delle viste (Online, Solo main, Per account…) |
+| **Filtro** (a casella, #390, 2026-12-02) | alto 32; casella 18 a 8 dal bordo, icona 18 a 6 dalla casella, etichetta a 8, 12 dopo | **nessun riempimento, nessun bordo**; spento: casella con anello di 4 in `outline`, etichetta `text-2`; acceso: casella piena `filter-on` con la spunta in `surface-1`, etichetta e icona (piena) `filter-on`; al passaggio uno strato di stato dietro tutto il filtro. La larghezza **non cambia** con lo stato | i filtri sì/no delle viste (Online, Solo main, Mostra anche i chiusi…) |
+| **Chip di scelta** | alto 32, padding 16 (8 con icona), icona 18, spazio 8 | spento: bordo `outline`, etichetta `text-2`; scelto: `secondary-container`, nessun bordo, **spunta** a sinistra, etichetta `on-secondary-container`; raggio 8. Con un'icona propria: l'icona resta a sinistra nei due stati, senza spunta; **piena** quando è scelto (nel cercagruppi piena anche da spento, §9.10) | una scelta fra più voci (`Widgets.ChipRow`: modi, periodi) e le vere etichette (`style = "chip"`); i chip tondi |
 | **Pulsanti segmentati** | alti 40 (32 densi), bordo 1, padding minimo 12, spazio 8 | segmento scelto `secondary-container` con spunta; forma piena | scelte esclusive da 2 a 5 voci (tema, font, modi di una vista) |
-| **Menu** (Select) | largo da 112 a 280, voce alta 48 (32 densa), padding 12 | `surface-2`, raggio 4, ombra | i menu a tendina (Tutte le classi…) |
+| **Menu** (Select, #387) | largo da 112 a 280 (almeno quanto il campo), voce alta 32 su una riga, padding 12 | **in rilievo**: `surface-3`, anello di 1 in `outline`, ombra, raggio 8, 4 sotto il campo; voce scelta `secondary-container` con la spunta a destra | i menu a tendina (Tutte le classi…) |
 | **Campo di testo** | alto 40 (denso), raggio 4 | bordo `border`, al focus 2 punti `accent`; etichetta Body | ricerca, Discord, editor |
 | **Card** | padding 16, raggio 12 | piena `surface-1`, contornata `bg` + bordo `border`; ombra solo se galleggia | gruppi di contenuto |
 | **Tabella** (DataTable) | righe da 32 a 36, intestazione 32 | intestazione `surface-2` raggio 8, testo Label medium `text-3`; riga al passaggio: strato 8 % di `text-1`; riga scelta `secondary-container` | elenchi lunghi (roster, banca, registri) |
 | **Side sheet** (scheda del membro) | largo fino a 400 (oggi 340), padding 24 (16 denso), intestazione 72 | `surface-1`, raggio 16, ombra | il dettaglio di un elemento accanto alla lista |
 | **Dialog** | largo da 280 a 560, padding 24, spazio 8 tra i pulsanti | `surface-3`, raggio 28, `scrim` dietro; titolo Title large | conferme, scelte che bloccano |
-| **Tooltip semplice** | alto almeno 24, padding 8 | `inverse-surface` / `inverse-on-surface`, raggio 4, Body small | il nome di un'icona o un breve aiuto |
-| **Tooltip ricco** | padding 16, spazio 8 | `surface-3`, raggio 12, titolo e testo | spiegazioni con più righe |
+| **Tooltip** (una forma sola, #391, 2026-12-02) | padding 12, largo fino a 280, alto almeno 32; 6 sotto il titolo, 4 tra le righe | `surface-3`, anello di 1 in `border`, ombra, raggio 8; titolo Body medio `text-1`, righe `text-1`, righe secondarie `text-2`; una riga di un tipo (`ok`, `warn`, `err`) ha l'icona del tipo (14) nel suo colore e il testo in `text-1` | ogni tooltip dell'addon, da una riga o da molte |
 | **Badge** | piccolo: punto di 6; grande: alto 16, largo fino a 34, padding 4 | `err` / `on-error`, forma piena | cose da fare (richieste della banca, conteggi) |
 | **Interruttore** | binario 40 × 20 in un'area di clic 40 × 32; maniglia 12 spenta, 14 accesa (proprietario, 2026-11-30) | acceso: binario `accent`, maniglia `on-accent`; spento: binario `raised`, bordo 2 `outline`; il binario è la texture `pill` intera, **mai a 9 sezioni** | impostazioni sì/no |
 | **Barra di avanzamento** (ThinBar) | binario 4 | `accent` su `surface-3` | caricamenti, timer |
@@ -568,8 +575,13 @@ misure, ruoli e stati di ogni componente. Dove una regola è stata adattata, e p
   ADR 0027).
 - **Pulsanti segmentati densi di norma** (32, 40 con `dense = false`): in Accord stanno solo in barre, selettori di
   pagina e moduli (§9.5). Ogni segmento tiene sempre il posto della spunta, così la scelta non sposta nulla.
-- **Campo dei menu a tendina** alto 32 (la tabella dice solo il menu): sta nelle barre degli strumenti. Il suo menu è
-  largo quanto il campo, anche oltre 280, come fa M3 per un menu legato a un campo.
+- **Campo dei menu a tendina** alto 32 (la tabella dice solo il menu): sta nelle barre degli strumenti. Stati (#387,
+  2026-12-02): al passaggio il bordo `text-2` e uno strato di stato di `text-1` (8 %, premuto 10 %), aperto 2 punti di
+  `accent` e la freccia in su, disattivato al 38 %. Il suo menu è largo quanto il campo, anche oltre 280, come fa M3 per
+  un menu legato a un campo; più largo, fino a 280, per una voce lunga. Il menu è figlio dello schermo sullo strato
+  `FULLSCREEN_DIALOG`, sopra tutto (anche sui controlli di un dialog); con il menu aperto Su e Giù muovono una riga,
+  Invio la sceglie ed **Esc chiude solo il menu**, non la finestra (fuori dal combattimento; gli altri tasti vanno al
+  gioco). Una voce sta su una riga: tagliata, si legge intera nel tooltip. Il filtro mentre si scrive è #382.
 - **Menu a tendina con la barra** (proprietario, 2026-11-30; `Widgets.Select`): il menu mostra al massimo **5 voci**
   (`Widgets.MENU_ROWS`). Con più voci ha a destra una **barra di scorrimento** sempre visibile (binario
   `border-subtle`, cursore `outline`, larga 6, risponde su 16): si trascina, un clic sul binario porta lì, la rotella
@@ -585,12 +597,24 @@ misure, ruoli e stati di ogni componente. Dove una regola è stata adattata, e p
 - **Dialog**: il minimo di 280 vale sempre; il massimo di 560 vale per conferme e scelte, non per le finestre con un
   testo lungo o una tabella (diagnostica, esportazione, copia di sicurezza, reclutamento, revisione), che sarebbero
   illeggibili.
-- **Tooltip**: semplice quando è una riga sola senza un colore proprio che sta in 280 punti, ricco negli altri casi; il
-  titolo del tooltip ricco resta in `accent-text` (proprietario, 2026-11-27).
+- **Tooltip** (#391, 2026-12-02; sostituisce le due forme di M12.7 e il titolo in `accent-text` del 2026-11-27): una
+  forma sola, scura e in rilievo in ogni tema (anche Aurora), così un suggerimento da una riga e uno da cinque hanno la
+  stessa forma e nessuno abbaglia. Il titolo è in `text-1` di peso medio, mai arancione (l'arancione dice "azione"); una
+  riga secondaria è `text-2`, mai `text-3`; i token d'accento si leggono come testo. Il significato non è mai solo nel
+  colore: una riga `ok`, `warn` o `err` ha l'icona del tipo (`check_circle`, `warning`, `error`, §9.10). I testi interi
+  delle celle tagliate di una tabella sono tutti uguali, senza titolo. Il `GameTooltip` del gioco serve solo per oggetti e
+  incantesimi, sempre attraverso `Tooltip.Item` e `Tooltip.Spell`, con le righe dell'addon nei colori del gioco
+  (`Theme.GameColor`); nessuna vista lo chiama da sé (`Tests/test_widgets.lua`), tranne il pulsante del menu degli addon
+  (`Core/Init.lua`), che quell'API richiede. Ritardo di comparsa ed Esc sul tooltip: non fatti (il tooltip si mostra
+  subito e sparisce quando il mouse esce).
 - **Card**: resta la riga di luce in cima dei temi scuri (è aspetto FDCP, §0); la card piena non ha più il bordo.
 - **Snackbar**: nessun segno colorato del tono (sui colori inversi non reggerebbe il contrasto). Il toast delle
   notifiche (`UI/Toast.lua`) ha seguito queste regole da M12.8 al 2026-11-29; ora ha le sue (§9.12).
-- **Chip**: scelto, il chip si allarga della spunta; chi li dispone per larghezza li ridispone (`onResize`).
+- **Filtri** (#390, proprietario, 2026-12-02; sostituisce il chip filtro di M12.7): `Widgets.Chip` è di norma un
+  filtro **a casella**, senza riempimento e senza bordo; la casella c'è sempre, così un clic non sposta la fila (prima il
+  chip scelto si allargava della spunta e la fila si ridisponeva). `style = "chip"` tiene il chip di M3 per le scelte fra
+  più voci (`Widgets.ChipRow`) e le vere etichette; il chip scelto si allarga della spunta e chi li dispone per
+  larghezza li ridispone (`onResize`). I chip tondi (solo icona) restano chip.
 
 **Stato (M12.8).** Le viste usano il kit secondo la tabella; `Tests/test_ui_m3.lua` apre ogni vista, pagina e i
 dialog principali della gilda inventata e controlla **al più un pulsante pieno** e le altezze. Le scelte:
@@ -614,6 +638,17 @@ dialog principali della gilda inventata e controlla **al più un pulsante pieno*
 Nulla di questo è provato nel client vero.
 
 ### 9.9 Tabelle sempre ordinabili (proprietario, 2026-11-27)
+
+**La corsia di scorrimento** (#388, #386, 2026-12-02): ogni tabella tiene a destra una corsia di 12 punti
+(`Widgets.TABLE_LANE`) dove sta l'indicatore di scorrimento (4 punti, al centro della corsia); righe e colonne finiscono
+prima, così un pulsante, un numero o un testo dell'ultima colonna non vanno mai sotto l'indicatore. La corsia c'è anche
+quando l'elenco non scorre (le colonne non si spostano quando comincia a scorrere); solo le tabelle senza indicatore
+(`noScrollbar`, dentro una pagina che scorre) non la tengono.
+
+**Larghezza minima di una colonna** (#389, 2026-12-02): una colonna flessibile con `minWidth` prende quella larghezza
+prima che le altre si dividano il resto; su una colonna di nomi sostituisce la misura dei 30 caratteri. La colonna
+*Oggetto* delle richieste della banca è almeno 160 e prende la parte più grande dello spazio libero (2,4 contro 1,4 del
+richiedente e 1,0 dei dettagli).
 
 **Colonna dei nomi** (proprietario, 2026-12-01): una colonna con i nomi dei giocatori è larga almeno quanto un'icona, due spazi e 30 caratteri del font Body (`Widgets.NameWidth()`). `Widgets.DataTable` la riconosce dall'id (`Widgets.PERSON_IDS`: `name`, `who`, `author`, `by`, `from`…) o da `person = true`; `person = false` la esclude. Una colonna fissa di nomi non si restringe sotto quella misura; una flessibile la prende prima che le altre si dividano il resto.
 
@@ -694,7 +729,9 @@ Non provato nel client vero.
 - **Strumenti ufficiali negli Eventi** (2026-11-30): le righe degli ufficiali (nuovo evento, Raid-Helper, nomi da
   abbinare, schieramento) stanno sotto il pulsante *Strumenti ufficiali* (`shield_person`), che le apre e le chiude
   (`expand_more` / `chevron_right`); aperte di norma, la scelta è del personaggio (`char.ui.eventsTools`).
-- **Aiuto sulle pagine** (2026-11-30): in cima a ogni pagina, a sinistra della ricerca, il pulsante `help` dice a
+- **Aiuto sulle pagine** (2026-11-30; **dal 2026-12-02**, #381, in fondo a destra della riga delle pagine, sempre nello
+  stesso posto con o senza la casella di ricerca, che sta alla sua sinistra; nella finestra Gilda a sinistra di Stacca,
+  lingua e Feedback): il pulsante `help` dice a
   parole a cosa serve la pagina, sotto il mouse e al clic (`Shell.PAGE_HELP`; una pagina nuova aggiunge la sua frase,
   e un test lo controlla).
 - **Icone dei pulsanti** (2026-11-30): la stessa azione ha la stessa icona ovunque, dalla tabella `Assets.ACTIONS` di
@@ -748,7 +785,7 @@ Non provato nel client vero.
 
 ### 9.11 Navigazione: due livelli (proprietario, 2026-11-27)
 
-- **Livello 1, le viste**: una **barra di navigazione verticale** a sinistra (la *navigation rail* di M3), icone di 24 su elementi alti 56 **con il nome sotto l'icona** (proprietario, 2026-11-30). **Dal 2026-12-01** (proprietario) di default **solo le icone**: la barra è larga 64, lo sfondo sotto il mouse è un **cerchio** di 40 e il nome è nel tooltip a destra, sulla superficie del tema, nel colore dell'icona (`accent-text` se attiva, altrimenti `text-2`); *Impostazioni → Aspetto → Nomi nella barra laterale* (spento di default) rimette i nomi sotto le icone e la larghezza di 80. La destinazione attiva ha l'icona piena nel colore `accent-text` (quello della scheda attiva) e **nessuno sfondo**; uno sfondo compare solo sotto il mouse, su qualsiasi voce, e sparisce quando il mouse esce (proprietario, 2026-11-27: sostituisce l'indicatore a pillola di M3). Le voci hanno i badge di M3. La barra contiene tutte le viste, quindi non c'è più "Altro".
+- **Livello 1, le viste**: una **barra di navigazione verticale** a sinistra (la *navigation rail* di M3), icone di 24 su elementi alti 56 **con il nome sotto l'icona** (proprietario, 2026-11-30); con le sole icone gli elementi sono alti **46** (`Shell.RAIL_ITEM_ICONS`, #393, 2026-12-02: il cerchio di 40 e 6 di spazio, come il menu laterale stretto). **Dal 2026-12-01** (proprietario) di default **solo le icone**: la barra è larga 64, lo sfondo sotto il mouse è un **cerchio** di 40 e il nome è nel tooltip a destra, sulla superficie del tema, nel colore dell'icona (`accent-text` se attiva, altrimenti `text-2`); *Impostazioni → Aspetto → Nomi nella barra laterale* (spento di default) rimette i nomi sotto le icone e la larghezza di 80. La destinazione attiva ha l'icona piena nel colore `accent-text` (quello della scheda attiva) e **nessuno sfondo**; uno sfondo compare solo sotto il mouse, su qualsiasi voce, e sparisce quando il mouse esce (proprietario, 2026-11-27: sostituisce l'indicatore a pillola di M3). Le voci hanno i badge di M3. La barra contiene tutte le viste, quindi non c'è più "Altro".
 - **Livello 2, le pagine di una vista**: **una sola** riga di schede in cima al contenuto, uguale in tutte le viste (schede primarie di §9.6), con il **nome della vista** a sinistra della riga, così si sa sempre dove si è. Una vista con una sola pagina mostra solo il nome. Ogni scheda ha la sua **icona** (proprietario, 2026-11-30; `Shell.PAGE_ICONS`, le stesse degli avvisi dove il modulo ne ha una), piena sulla pagina aperta; quando la riga non basta si toglie prima lo spazio tra le schede, poi **le icone**, e solo allora le ultime schede vanno dietro *Altro*.
 - **Nessun terzo livello di navigazione.** Le sotto-categorie diventano **filtri** (chip nella barra degli strumenti) o un **menu** "Categoria". Il selettore segmentato serve solo per **scelte**, non per navigare. **Eccezioni** (proprietario, 2026-11-30): la **Banca** di gilda e la **Reputazione** hanno le loro modalità, e le **Ricette** della gilda e il **Livellamento** le professioni, in un **menu laterale** a sinistra della pagina (sotto).
 - Vale nella finestra di Accord e nel pannello dentro la finestra della gilda.

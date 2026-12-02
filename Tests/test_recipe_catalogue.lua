@@ -434,6 +434,23 @@ describe("the Professions view opens on the guild's recipes", function()
 		falsy(rows[1].row.request:IsShown())
 	end)
 
+	it("a recipe's icon is the icon of the item it makes, else the spell's (#386)", function()
+		setup()
+		local R = AzerothAccord.Recipes
+		eq(R.IconOf(2330), 100000 + 2330, "no item known yet: the spell's icon")
+		local wanted = {}
+		R.IconOf(2330, wanted)
+		deepEq(wanted, { 2330 }, "and the recipe is asked for")
+		AzerothAccord.Config.db.account.reagents = { [2330] = { out = 118, made = 1, r = { { 2447, 1 } } } }
+		Mock.items.info[118] = { name = "Minor Healing Potion", quality = 1, icon = 134830 }
+		wanted = {}
+		eq(R.IconOf(2330, wanted), 134830, "the potion, not the profession's icon")
+		deepEq(wanted, {})
+		V():Changed()
+		V():Redraw()
+		eq(visible()[1].row.icon:GetTexture(), 134830)
+	end)
+
 	it("a click on a recipe opens who can craft it, with Request craft also for who is offline (an order)", function()
 		setup()
 		visible()[1].row:Click()
@@ -593,7 +610,9 @@ describe("with the member list switched off (owner, 2026-11-27: the default)", f
 		for _, r in ipairs(A().RosterView.frame.table.rows) do
 			if r:IsShown() and r.data and r.data.entry.guid == BOB then row = r end
 		end
-		row.profButtons[7]:Click()
+		local at   -- the column of the first profession (its place moves when columns are added, e.g. the item level)
+		for i, c in ipairs(A().RosterView.frame.table.columns) do if c.id == "prof1" then at = i end end
+		row.profButtons[at]:Click()
 		eq(Shell().selected, "professions")
 		eq(V().mode, "catalogue"); eq(V().cat.skillLine, ALCHEMY)
 	end)

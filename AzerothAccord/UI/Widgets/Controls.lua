@@ -143,12 +143,19 @@ end
 -- --- Select (a dropdown without UIDropDownMenu) -------------------------------------------------------------------------
 
 Widgets.MENU_ROWS = 5   -- the rows of a drop-down menu
+Widgets.MENU_MIN, Widgets.MENU_MAX = 112, 280   -- the width of a drop-down menu
 
--- A field that shows the chosen text; a click opens a menu below it (a ChoiceList on the DIALOG strata) and a click
--- outside closes it. The field looks like a text field (docs/specs/ui-style.md §9.6): radius 4, surface-2, an outline of
--- 1 point and 2 points of accent while it is open; 32 high (it sits in toolbars and forms: the dense size). The menu is
--- as wide as the field, at least 112, with rows of 32, and no taller than its choices. It shows at most
--- Widgets.MENU_ROWS choices (owner, 2026-11-30); with more, a scrollbar says so, and it opens on the chosen one.
+-- A field that shows the chosen text; a click opens a menu below it and a click outside closes it (#387, 2026-12-02: one
+-- look for every Select of the addon). The field (docs/specs/ui-style.md §9.6): radius 4, surface-2, an outline of 1
+-- point (text-2 under the mouse) with a state layer of text-1 (hover 8 %, pressed 10 %), 2 points of accent and the
+-- chevron turned up while it is open, at 38 % when disabled; 32 high (it sits in toolbars and forms: the dense size).
+-- The menu is an ELEVATED ChoiceList (surface-3, a ring in `outline`, a shadow, radius 8: never the colour of the page
+-- under it), a child of the screen on the FULLSCREEN_DIALOG strata over everything of the window (a dialog's controls
+-- too), 4 points under the field; as wide as the field, at least 112, wider for a longer choice up to 280; rows of 32 on
+-- one line (a cut choice in a tooltip), the chosen one in secondary-container with a tick, and no taller than its
+-- choices. It shows at most Widgets.MENU_ROWS choices (owner, 2026-11-30); with more, a scrollbar inside the ring says
+-- so, and it opens on the chosen one. Keys while it is open (out of combat): Up and Down move a row, Enter chooses it,
+-- Esc closes the menu ALONE (not the window); the other keys go on to the game.
 -- choices = { { id, text, classFile?, icon?, script? } } (a `script` draws the text with the game font of that script, LANG-34; a class is written in its colour, in the field too; an icon is drawn
 -- before the name, there too). opts: width, height (32),
 -- choices, value, onSelect(id), placeholder.
@@ -160,6 +167,7 @@ function Widgets.Select(parent, opts)
 	sel:SetSize(width, opts.height or 32)
 	sel.fill = Theme.Slice(sel, "rr_fill_4", "surface-2", "BACKGROUND")
 	sel.fill:SetAllPoints(sel)
+	sel.over = Widgets.StateLayer(sel, "text-1", { shape = "extra-small", fade = false })
 	sel.ring = Theme.Slice(sel, "rr_ring_4", "outline", "BORDER")
 	sel.ring:SetAllPoints(sel)
 	sel.focusRing = Theme.Slice(sel, "rr_ring2_4", "accent", "BORDER")
@@ -179,22 +187,36 @@ function Widgets.Select(parent, opts)
 	Motion.Rotate(sel.arrow, -math.pi / 2, 0)   -- the chevron of the atlas points right: down while closed
 	sel.choices = opts.choices or {}
 
-	-- the popup: a catcher over the screen (a click outside closes) and the menu under the field
-	local menuWidth = max(112, width)
-	sel.popup = CreateFrame("Frame", nil, sel)
-	sel.popup:SetFrameStrata("DIALOG")
+	-- the popup: a child of the screen on the top strata (a catcher under it: a click outside closes) and the menu under
+	-- the field
+	local menuWidth = max(Widgets.MENU_MIN, width)
+	sel.popup = CreateFrame("Frame", nil, UIParent)
+	sel.popup:SetFrameStrata("FULLSCREEN_DIALOG")
 	sel.popup:SetToplevel(true)
 	sel.popup:SetClampedToScreen(true)
 	sel.popup:SetPoint("TOPLEFT", sel, "BOTTOMLEFT", 0, -4)
 	sel.popup:Hide()
 	sel.catcher = CreateFrame("Button", nil, sel.popup)
-	sel.catcher:SetFrameStrata("DIALOG")
+	sel.catcher:SetFrameStrata("FULLSCREEN")
 	sel.catcher:SetAllPoints(UIParent)
-	sel.catcher:SetFrameLevel(sel.popup:GetFrameLevel() - 1)
 	sel.catcher:SetScript("OnClick", function() sel:Close() end)
 	sel.list = Widgets.ChoiceList(sel.popup, { rows = rows, width = menuWidth, menu = true,
 		scrollbar = true, onSelect = function(id) sel:Select(id) end })
 	sel.list:SetPoint("TOPLEFT", sel.popup, "TOPLEFT", 0, 0)
+	sel.list:SetPoint("TOPRIGHT", sel.popup, "TOPRIGHT", 0, 0)
+	-- the keys of the open menu; Esc closes the menu alone (UI-01). The keyboard is taken only while it is open and never
+	-- in combat (the game guards SetPropagateKeyboardInput there); then Esc does what it did before.
+	sel.popup:SetScript("OnKeyDown", function(self, key)
+		local mine = key == "ESCAPE" or key == "UP" or key == "DOWN" or key == "ENTER"
+		if self.SetPropagateKeyboardInput then self:SetPropagateKeyboardInput(not mine) end
+		if key == "ESCAPE" then sel:Close()
+		elseif key == "UP" then sel.list:MoveCursor(-1)
+		elseif key == "DOWN" then sel.list:MoveCursor(1)
+		elseif key == "ENTER" then
+			local id = sel.list:CursorChoice()
+			if id ~= nil then sel:Select(id) else sel:Close() end
+		end
+	end)
 
 	local function choiceOf(id)
 		for _, c in ipairs(sel.choices) do if c.id == id then return c end end
@@ -203,9 +225,20 @@ function Widgets.Select(parent, opts)
 		local c = choiceOf(id)
 		return c and c.text
 	end
+	-- as wide as the field, wider for a longer choice, up to MENU_MAX
 	local function size()
 		local h = max(1, min(rows, #sel.choices)) * sel.list.rowH + 8
+		local probe, longest, icon = sel.list.rows[1].label, 0, false
+		for _, c in ipairs(sel.choices) do
+			probe:SetText(c.text or "")
+			longest = max(longest, probe:GetStringWidth() or 0)
+			icon = icon or c.icon ~= nil
+		end
+		local need = longest + 12 + (icon and 28 or 0) + 12 + 18 + 8 + (#sel.choices > rows and 18 or 0)
+		menuWidth = min(Widgets.MENU_MAX, max(Widgets.MENU_MIN, width, math.ceil(need)))
+		menuWidth = max(menuWidth, max(Widgets.MENU_MIN, width))   -- never narrower than the field
 		sel.list:SetHeight(h)
+		sel.list:SetWidth(menuWidth)
 		sel.popup:SetSize(menuWidth, h)
 	end
 	local function paint()
@@ -226,9 +259,11 @@ function Widgets.Select(parent, opts)
 		sel.ring:SetShown(not open or off)
 		if off then Theme.Tint(sel.ring, "text-1", Theme.STATE.disabledContainer)
 		else Theme.Tint(sel.ring, sel.hot and "text-2" or "outline") end
+		Widgets.SetState(sel.over, Widgets.StateOf(sel))
 	end
 	function sel:SetChoices(list)
 		self.choices = list or {}
+		self.list.cursor = nil
 		self.list:SetChoices(self.choices)
 		size()
 		if self.value ~= nil and textOf(self.value) == nil then self.value = nil end
@@ -249,14 +284,19 @@ function Widgets.Select(parent, opts)
 	function sel:IsOpen() return self.popup:IsShown() end
 	function sel:Open()
 		if not self:IsEnabled() or #self.choices == 0 or self:IsOpen() then return end
+		self.list.cursor = nil
 		self.list:Reveal(self.value)
+		self.popup:SetFrameLevel(max((self:GetFrameLevel() or 1) + 10, 10))
 		self.popup:Show()
+		local fight = InCombatLockdown and InCombatLockdown()
+		if self.popup.EnableKeyboard then self.popup:EnableKeyboard(not fight) end
 		Motion.FadeIn(self.popup, Motion.BASE)
 		Motion.Rotate(self.arrow, math.pi / 2, Motion.BASE)   -- up while open
 		outline()
 	end
 	function sel:Close()
 		if not self.popup:IsShown() then return end
+		if self.popup.EnableKeyboard then self.popup:EnableKeyboard(false) end
 		self.popup:Hide()
 		Motion.Rotate(self.arrow, -math.pi / 2, Motion.BASE)
 		outline()
@@ -279,7 +319,9 @@ function Widgets.Select(parent, opts)
 	sel:SetScript("OnClick", function(self) if self:IsOpen() then self:Close() else self:Open() end end)
 	sel:SetScript("OnHide", function(self) self:Close() end)
 	sel:SetScript("OnEnter", function(self) self.hot = true; outline() end)
-	sel:SetScript("OnLeave", function(self) self.hot = false; outline() end)
+	sel:SetScript("OnLeave", function(self) self.hot, self.pressed = false, false; outline() end)
+	sel:SetScript("OnMouseDown", function(self) if self:IsEnabled() then self.pressed = true; outline() end end)
+	sel:SetScript("OnMouseUp", function(self) self.pressed = false; outline() end)
 	sel:SetChoices(sel.choices)
 	if opts.value ~= nil then sel:Select(opts.value, true) end
 	return sel

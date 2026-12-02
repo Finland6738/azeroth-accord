@@ -380,9 +380,7 @@ function View:ShowTooltip(row)
 		return
 	end
 	local link = ns.Recipes and ns.Recipes.LinkOf(d.id)
-	if link and GameTooltip and GameTooltip.SetHyperlink then
-		Widgets.Tooltip.Item(row, link, at)
-	else
+	if not (link and Widgets.Tooltip.Item(row, link, at)) then
 		local lines = { d.name }
 		if d.category then lines[2] = { text = d.category, token = "text-3" } end
 		Widgets.Tooltip.Show(row, lines, at)
@@ -827,6 +825,7 @@ if ns.addon then
 				or (m.guid == guid and (m.skillLine == line or m.skillLine == nil)) then View:Changed() end
 		end)
 		ns.Bus:On("RECIPE_NAMES_UPDATED", function() View:Changed() end)
+		ns.Bus:On("REAGENTS_CHANGED", function() View:Changed() end)   -- a recipe's made item: its icon (#386)
 		ns.Bus:On("ROSTER_UPDATED", function() View:Changed() end)
 		ns.Bus:On("VISION_CHANGED", function() View:Changed() end)
 		ns.Bus:On("ORDERS_CHANGED", function() View:Changed() end)

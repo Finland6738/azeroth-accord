@@ -16,13 +16,15 @@
 --   that takes this share of the room left over, in a table with no flexible column), align? "LEFT" | "RIGHT" | "CENTER", sortable? (default true), mono? (numbers), text = function(data) -> string, token? = function(data) -> token,
 --   value? = function(data) -> sort key (default: the text), render? = function(cell, data, row) (custom cell),
 --   person? (a column of player names: at least Widgets.NameWidth(), true by default for the ids of Widgets.PERSON_IDS;
---   false turns it off) } }
+--   false turns it off), minWidth? (a flexible column never narrower than this, in points: it takes its room before
+--   the other flexible columns share the rest, #389; on a person column it replaces Widgets.NameWidth()) } }
 -- opts: { rowHeight (32), headerHeight (32), pool (rows made, 40), maxPool (100), emptyText, onRowClick(data, row),
 --   rowSetup(row) (a row is created), rowUpdate(row, data) (a row is filled),
 --   sort = { id, desc } (the first order and its arrow), memory = "view.table" (the remembered sort),
 --   level(data) -> 0, 1, 2... (M13.8: a row belongs to the row before it of a lower level: a sort orders the rows of one
 --   level under their parent and keeps each with its own), prepare(sorted) (the rows in their order, before they are drawn), onSorted(id, desc) (after a
---   click on a header sorted the table), onWheel(delta) (the wheel goes to the caller, e.g. a sheet), noScrollbar,
+--   click on a header sorted the table), onWheel(delta) (the wheel goes to the caller, e.g. a sheet), noScrollbar (no
+--   scroll indicator, and no lane kept for it),
 --   isSelected(data) -> bool (M12.7: the selected rows; see :SetSelected),
 --   onRefresh(table) (M16.4: after the rows on screen were filled, also after a scroll),
 --   onSort(id) (M6.13: the CALLER sorts: a click on a header calls it instead of sorting, :SetData keeps the order it is
@@ -161,6 +163,10 @@ local function isPerson(c)
 	return Widgets.PERSON_IDS[c.id] == true
 end
 
+-- The lane at the right of the rows where the scroll indicator is drawn (#388, #386): always kept (a table that starts
+-- to scroll does not move its columns), so a button, a number or a text of the last column never goes under it.
+Widgets.TABLE_LANE, Widgets.TABLE_SCROLL = 12, 4   -- the lane, and the indicator's width in its middle
+
 -- The empty state of a table with `emptyIcon`: the sizes, and the lowest list that shows the picture and the button.
 Widgets.EMPTY = { icon = 32, top = 24, gap = 12, tall = 120 }
 
@@ -172,6 +178,8 @@ function Widgets.DataTable(parent, columns, opts)
 	t.offset, t.rowH, t.headH = 0, rowH, headH
 	t.sortId, t.sortDesc = nil, false
 	local selected = opts.isSelected
+	local lane = opts.noScrollbar and 0 or Widgets.TABLE_LANE
+	t.lane = lane
 
 	if t.SetClipsChildren then t:SetClipsChildren(true) end   -- a header or a cell never shows outside the table
 	t.head = CreateFrame("Frame", nil, t)
@@ -217,11 +225,13 @@ function Widgets.DataTable(parent, columns, opts)
 		t.empty:SetJustifyH(picture and "CENTER" or "LEFT")
 	end
 
-	-- a thin scroll indicator on the right edge (it shows where the window is in a long list; the wheel scrolls)
+	-- a thin scroll indicator in the middle of the lane at the right edge (it shows where the window is in a long list;
+	-- the wheel scrolls); the rows end where the lane starts
+	local inset = (Widgets.TABLE_LANE - Widgets.TABLE_SCROLL) / 2
 	t.scroll = CreateFrame("Frame", nil, t.list)
-	t.scroll:SetWidth(4)
-	t.scroll:SetPoint("TOPRIGHT", t.list, "TOPRIGHT", -2, -2)
-	t.scroll:SetPoint("BOTTOMRIGHT", t.list, "BOTTOMRIGHT", -2, 2)
+	t.scroll:SetWidth(Widgets.TABLE_SCROLL)
+	t.scroll:SetPoint("TOPRIGHT", t.list, "TOPRIGHT", -inset, -2)
+	t.scroll:SetPoint("BOTTOMRIGHT", t.list, "BOTTOMRIGHT", -inset, 2)
 	t.scroll.track = t.scroll:CreateTexture(nil, "BACKGROUND")
 	Theme.Fill(t.scroll.track, "border-subtle")
 	t.scroll.track:SetAllPoints(t.scroll)
@@ -234,8 +244,14 @@ function Widgets.DataTable(parent, columns, opts)
 	-- down to MIN_SHRINK of its width, each flexible one keeps FLEX_MIN, and the texts are cut with dots; what still does
 	-- not fit is clipped at the table's edge (never drawn outside the window).
 	local FLEX_MIN, MIN_SHRINK = 60, 0.45
+	-- the least width of a flexible column: its minWidth, else NameWidth() for a person column, else none (FLEX_MIN)
+	local function floorOf(c, NAME)
+		if c.minWidth then return max(c.minWidth, FLEX_MIN) end
+		if isPerson(c) then return NAME end
+		return nil
+	end
 	local function widths()
-		local total = (t:GetWidth() or 0) > 50 and t:GetWidth() or 800
+		local total = ((t:GetWidth() or 0) > 50 and t:GetWidth() or 800) - lane
 		local NAME = Widgets.NameWidth()
 		local fixed, flex, flexCount, grow, held = 0, 0, 0, 0, 0
 		for _, c in ipairs(columns) do
@@ -248,7 +264,8 @@ function Widgets.DataTable(parent, columns, opts)
 			else
 				flex = flex + (c.flex or 1)
 				flexCount = flexCount + 1
-				if isPerson(c) then held = held + NAME - FLEX_MIN end   -- the fixed ones shrink first to make room for it
+				local least = floorOf(c, NAME)
+				if least then held = held + least - FLEX_MIN end   -- the fixed ones shrink first to make room for it
 			end
 		end
 		local avail = max(total - 16 - held, 0)
@@ -257,16 +274,19 @@ function Widgets.DataTable(parent, columns, opts)
 			k = max(MIN_SHRINK, (avail - flexCount * FLEX_MIN) / fixed)
 		end
 		for _, c in ipairs(columns) do
-			if not c.width and isPerson(c) then avail = avail + NAME - FLEX_MIN end   -- given back to the flexible pool
+			local least = not c.width and floorOf(c, NAME)
+			if least then avail = avail + least - FLEX_MIN end   -- given back to the flexible pool
 		end
 		local free = max(avail - floor(fixed * k), flexCount * FLEX_MIN)
-		-- a flexible name column whose share is under NAME takes NAME; the others share what is left
+		-- a flexible column whose share is under its least width (a name: NAME; a minWidth) takes that width; the others
+		-- share what is left
 		local pinned, pool = {}, flex
 		for _ = 1, #columns do
 			local changed = false
 			for i, c in ipairs(columns) do
-				if not c.width and isPerson(c) and not pinned[i] and pool > 0 and free * (c.flex or 1) / pool < NAME then
-					pinned[i], free, pool, changed = true, max(free - NAME, 0), pool - (c.flex or 1), true
+				local least = not c.width and floorOf(c, NAME)
+				if least and not pinned[i] and pool > 0 and free * (c.flex or 1) / pool < least then
+					pinned[i], free, pool, changed = least, max(free - least, 0), pool - (c.flex or 1), true
 				end
 			end
 			if not changed then break end
@@ -280,7 +300,7 @@ function Widgets.DataTable(parent, columns, opts)
 			elseif c.width then
 				w = floor(c.width * k) + (spare > 0 and floor(spare * (c.grow or 0) / grow) or 0)
 			elseif pinned[i] then
-				w = NAME
+				w = pinned[i]
 			else
 				w = pool > 0 and max(FLEX_MIN, floor(free * (c.flex or 1) / pool)) or FLEX_MIN
 			end
@@ -388,7 +408,7 @@ function Widgets.DataTable(parent, columns, opts)
 		local r = CreateFrame("Button", nil, t.list)
 		r:SetHeight(rowH)
 		r:SetPoint("TOPLEFT", t.list, "TOPLEFT", 0, -(i - 1) * rowH)
-		r:SetPoint("TOPRIGHT", t.list, "TOPRIGHT", 0, -(i - 1) * rowH)
+		r:SetPoint("TOPRIGHT", t.list, "TOPRIGHT", -lane, -(i - 1) * rowH)   -- the lane of the scroll indicator stays free
 		-- the selected row: the tonal fill under everything else of the row
 		r.selection = Theme.Slice(r, "rr_fill_4", "secondary-container", "BACKGROUND")
 		r.selection:SetDrawLayer("BACKGROUND", -1)
@@ -405,6 +425,7 @@ function Widgets.DataTable(parent, columns, opts)
 			Widgets.SetState(self.hover, "hover")
 			local cut = t.CutTexts(self)
 			if #cut > 0 and Widgets.Tooltip then
+				cut.title = false   -- the whole texts, all alike: none of them is a title (#391)
 				Widgets.Tooltip.Show(self, cut)
 				self.cutTip = true
 			end
@@ -536,7 +557,7 @@ function Widgets.DataTable(parent, columns, opts)
 			r:SetHeight(rowH)
 			r:ClearAllPoints()
 			r:SetPoint("TOPLEFT", self.list, "TOPLEFT", 0, -(i - 1) * rowH)
-			r:SetPoint("TOPRIGHT", self.list, "TOPRIGHT", 0, -(i - 1) * rowH)
+			r:SetPoint("TOPRIGHT", self.list, "TOPRIGHT", -lane, -(i - 1) * rowH)
 		end
 		self:Refresh()
 	end

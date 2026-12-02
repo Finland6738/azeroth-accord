@@ -620,7 +620,7 @@ describe("the rail and the pages (SPEC-04 §2, ui-style.md §9.11, M13.7)", func
 		truthy(line:IsShown())
 		local _, _, _, x, y = line:GetPoint(1)
 		eq(x, S.RAIL_INSET)
-		eq(y, S.RAIL_TOP + S.RAIL_ITEM + 4, "just above Settings")
+		eq(y, S.RAIL_TOP + S.RAIL_ITEM_ICONS + 4, "just above Settings")
 		local n = #rail().order
 		for _, height in ipairs({ 600, 408, 340 }) do
 			rail():SetHeight(height)
@@ -968,6 +968,37 @@ describe("the icons of the page tabs (usability pass, 2026-11-30)", function()
 		eq(Shell.PAGE_ICONS.raid, "dragon")
 		eq(AzerothAccord.LegacyView.ICONS.boss, "dragon")
 		eq(AzerothAccord.Assets.iconNames.role_damage, "swords")
+	end)
+
+	it("icons alone sit closer than icons with their names (#393), and still hold the circle of 40", function()
+		local S = A().Shell
+		local function rail() return S.content.rail end
+		local function item(id) return rail().items[id] end
+		Mock.Slash("/accord")
+		eq(S.RAIL_ITEM_ICONS, 46)
+		truthy(S.RAIL_ITEM_ICONS >= S.RAIL_ROUND + 4, "the hover circle and a gap")
+		eq(S.RailItemHeight(0, 5, false), S.RAIL_ITEM_ICONS); eq(S.RailItemHeight(0, 5, true), S.RAIL_ITEM)
+		eq(S.RailItemHeight(2000, 5, false), S.RAIL_ITEM_ICONS); eq(S.RailItemHeight(2000, 5, true), S.RAIL_ITEM)
+		rail():SetHeight(2000)
+		Mock.RunScript(rail(), "OnSizeChanged")
+		eq(item("home"):GetHeight(), S.RAIL_ITEM_ICONS, "the default: no names")
+		truthy(A().SettingsModel.SetLook("railLabels", true))
+		eq(item("home"):GetHeight(), S.RAIL_ITEM, "with the names")
+		truthy(A().SettingsModel.SetLook("railLabels", false))
+		eq(item("home"):GetHeight(), S.RAIL_ITEM_ICONS)
+	end)
+
+	it("the help button ends the page bar, with the search box left of it, on pages with and without search (#381)", function()
+		local Shell = AzerothAccord.Shell
+		Mock.Slash("/accord roster")
+		local bar = Shell.content.bar
+		local point, rel, relPoint, x = bar.help:GetPoint(1)
+		eq(point, "RIGHT"); eq(rel, bar); eq(relPoint, "RIGHT"); eq(x, 0)
+		point, rel, relPoint = bar.searchField:GetPoint(1)
+		eq(point, "RIGHT"); eq(rel, bar.help); eq(relPoint, "LEFT")
+		Shell:Select("settings:info")
+		point, rel = bar.help:GetPoint(1)
+		eq(point, "RIGHT"); eq(rel, bar, "the same place without a search box")
 	end)
 
 	it("every page has a sentence behind the help button", function()

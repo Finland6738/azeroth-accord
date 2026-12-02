@@ -776,18 +776,23 @@ end
 
 -- --- Chip (filter) ----------------------------------------------------------------------------------------------------
 
--- The filter chip of Material 3 (docs/specs/ui-style.md §9.6): 32 high, radius 8. Off: a border outline, the label in
--- text-2, 16 points each side. Selected: secondary-container, no outline, a check of 18 at the left (8 from the edge, 8
--- from the label) and the label in on-secondary-container; the chip grows by the check and calls onResize(chip), so that a
--- caller that places chips by their width can place them again. Hover is a state layer in the label's colour (8 %);
--- disabled, the label is at 38 % and the container or outline at 12 % of text-1.
--- With an icon (opts.icon) the chip has it at the left in both states (18, 8 from the edge, 8 from the label, 16 after
--- the label): selected, the icon is the filled one (§9.10) on the tonal fill, no check is drawn and the width stays.
--- With opts.filled the icon is the filled one in both states (the Groups pages; a role's icon always is).
--- With opts.round the chip is a circle as wide as it is high, with only the icon in its middle, or only the text without
--- one (the caller gives an icon chip its name in a tooltip); no check, the width never changes.
--- opts: round, text, icon (a name of UI/Assets.lua), filled, onClick(chip), onResize(chip) (also settable as chip.onResize),
--- height, font (a Theme font id or role). :SetSelected(bool), :IsSelected(), :SetLabel(text), :SetEnabled(bool).
+-- A filter of a page (#390, owner 2026-12-02; docs/specs/ui-style.md §9.6): a CHECK-STYLE toggle, no fill and no border.
+-- A box of 18 at the left (8 from the edge): off, a ring of 4 in `outline`; on, filled in `filter-on` (a calm colour of
+-- its own in every theme, never the orange of the actions) with a tick in `surface-1`. Then the icon, if any (18, 6
+-- after the box; filled when on), and the label (label large): text-2 off, `filter-on` on. The box is always there, so
+-- the width never changes with the state (a row of filters does not move at each click). 32 high; hover is a state
+-- layer in the label's colour behind the whole toggle (8 %); disabled, the content is at 38 %.
+-- opts.style = "chip" keeps the Material 3 filter chip, for a choice of one (Widgets.ChipRow) and a real tag: radius 8;
+-- off, a border outline and the label in text-2, 16 points each side; selected, secondary-container, no outline, a check
+-- of 18 at the left (8 from the edge, 8 from the label) and the label in on-secondary-container; the chip grows by the
+-- check and calls onResize(chip). With an icon it has it at the left in both states (filled when selected, no check, the
+-- width stays). With opts.filled the icon is the filled one in both states (the Groups pages; a role's icon always is).
+-- With opts.round the chip is a circle as wide as it is high (always the chip style), with only the icon in its middle,
+-- or only the text without one (the caller gives an icon chip its name in a tooltip); no check, the width never changes.
+-- opts: style ("check" by default, "chip"), round, text, icon (a name of UI/Assets.lua), filled, onClick(chip), onResize(chip)
+-- (also settable as chip.onResize), height, font (a Theme font id or role). :SetSelected(bool), :IsSelected(),
+-- :SetLabel(text), :SetEnabled(bool), :SetPicture(texture). `.style` says which look it has.
+Widgets.CHECK_CHIP = { box = 18, edge = 8, gap = 6, label = 8, after = 12, tick = 14 }
 function Widgets.Chip(parent, opts)
 	opts = opts or {}
 	local c = CreateFrame("Button", nil, parent)
@@ -795,6 +800,9 @@ function Widgets.Chip(parent, opts)
 	c.onResize = opts.onResize
 	local radius = opts.round and Widgets.FullRadius(opts.height or 32) or 8
 	c.round = opts.round == true
+	c.style = (c.round or opts.style == "chip") and "chip" or "check"
+	local boxed = c.style == "check"
+	local K = Widgets.CHECK_CHIP
 	if c.round then c:SetWidth(opts.height or 32) end
 	c.fill = Theme.Slice(c, "rr_fill_" .. radius, "secondary-container", "BACKGROUND")
 	c.fill:SetAllPoints(c)
@@ -803,10 +811,23 @@ function Widgets.Chip(parent, opts)
 	c.over = Widgets.StateLayer(c, "text-2", { shape = c.round and "circle" or "small", fade = false })
 	c.check = newIcon(c, "check", 18, "on-secondary-container", "OVERLAY")
 	c.check:SetPoint("LEFT", c, "LEFT", 8, 0)
+	local iconAt = 8
+	if boxed then
+		c.fill:Hide(); c.ring:Hide(); c.check:Hide()
+		c.boxRing = Theme.Slice(c, "rr_ring_4", "outline", "ARTWORK")
+		c.boxRing:SetSize(K.box, K.box)
+		c.boxRing:SetPoint("LEFT", c, "LEFT", K.edge, 0)
+		c.boxFill = Theme.Slice(c, "rr_fill_4", "filter-on", "ARTWORK")
+		c.boxFill:SetSize(K.box, K.box)
+		c.boxFill:SetPoint("LEFT", c, "LEFT", K.edge, 0)
+		c.tick = newIcon(c, "check", K.tick, "surface-1", "OVERLAY")
+		c.tick:SetPoint("CENTER", c.boxFill, "CENTER", 0, 0)
+		iconAt = K.edge + K.box + K.gap
+	end
 	if opts.icon then
 		c.iconName = opts.icon
 		c.icon = newIcon(c, opts.icon, 18, "text-2", "OVERLAY")
-		c.icon:SetPoint("LEFT", c, "LEFT", 8, 0)
+		c.icon:SetPoint("LEFT", c, "LEFT", iconAt, 0)
 	end
 	c.label = Theme.NewText(c, opts.font or "label-large", "text-2")
 	if c.round then
@@ -817,12 +838,21 @@ function Widgets.Chip(parent, opts)
 		end
 		c.label:SetPoint("CENTER", c, "CENTER", 0, 0)
 	end
+	-- where the label starts
+	local function lead(self)
+		if boxed then
+			local x = K.edge + K.box + K.label
+			if self.icon or self.picture then x = K.edge + K.box + K.gap + 18 + K.label end
+			return x
+		end
+		return (self.icon or self.picture or self.selected) and (8 + 18 + 8) or 16
+	end
 	function c:Fit()
 		if self.round then return end
-		local lead = (self.icon or self.picture or self.selected) and (8 + 18 + 8) or 16
+		local x = lead(self)
 		self.label:ClearAllPoints()
-		self.label:SetPoint("LEFT", self, "LEFT", lead, 0)
-		local w = max(32, lead + self.label:GetStringWidth() + 16)
+		self.label:SetPoint("LEFT", self, "LEFT", x, 0)
+		local w = max(32, x + self.label:GetStringWidth() + (boxed and K.after or 16))
 		if w ~= self.fitted then
 			local had = self.fitted ~= nil
 			self.fitted = w
@@ -832,29 +862,39 @@ function Widgets.Chip(parent, opts)
 	end
 	function c:Paint()
 		local off, on = not self:IsEnabled(), self.selected == true
-		local ink = on and "on-secondary-container" or "text-2"
-		if off then
-			Theme.Tint(self.fill, "text-1", Theme.STATE.disabledContainer)
-			Theme.Tint(self.ring, "text-1", Theme.STATE.disabledContainer)
+		local content = off and Theme.STATE.disabledContent or 1
+		local ink
+		if boxed then
+			ink = on and "filter-on" or "text-2"
+			self.boxRing:SetShown(not on)
+			self.boxFill:SetShown(on)
+			self.tick:SetShown(on)
+			self.boxRing:SetAlpha(content); self.boxFill:SetAlpha(content); self.tick:SetAlpha(content)
 		else
-			Theme.Tint(self.fill, "secondary-container")
-			Theme.Tint(self.ring, "outline")
+			ink = on and "on-secondary-container" or "text-2"
+			if off then
+				Theme.Tint(self.fill, "text-1", Theme.STATE.disabledContainer)
+				Theme.Tint(self.ring, "text-1", Theme.STATE.disabledContainer)
+			else
+				Theme.Tint(self.fill, "secondary-container")
+				Theme.Tint(self.ring, "outline")
+			end
+			self.fill:SetShown(on)
+			self.ring:SetShown(not on)
+			self.check:SetShown(on and not self.icon and not self.picture and not self.round)
+			self.check:SetAlpha(content)
 		end
-		self.fill:SetShown(on)
-		self.ring:SetShown(not on)
-		self.check:SetShown(on and not self.icon and not self.picture and not self.round)
 		if self.art then
 			self.art:SetShown(self.picture ~= nil)
-			self.art:SetAlpha(off and Theme.STATE.disabledContent or 1)
+			self.art:SetAlpha(content)
 		end
-		self.check:SetAlpha(off and Theme.STATE.disabledContent or 1)
 		if self.icon then
 			Assets.SetIcon(self.icon, self.iconName, opts.filled or on)
 			Theme.Tint(self.icon, ink)
-			self.icon:SetAlpha(off and Theme.STATE.disabledContent or 1)
+			self.icon:SetAlpha(content)
 		end
 		Theme.Text(self.label, ink)
-		self.label:SetAlpha(off and Theme.STATE.disabledContent or 1)
+		self.label:SetAlpha(content)
 		Widgets.SetStateColor(self.over, ink)
 		Widgets.SetState(self.over, Widgets.StateOf(self))
 	end
@@ -862,12 +902,12 @@ function Widgets.Chip(parent, opts)
 		self.label:SetText(text or "")
 		self:Fit()
 	end
-	-- A picture of the game at the left in place of an icon (a spec's icon, M18.8): a file id or a path, nil for none.
+	-- A picture of the game in place of an icon (a spec's icon, M18.8): a file id or a path, nil for none.
 	function c:SetPicture(texture)
 		if texture and not self.art then
 			self.art = self:CreateTexture(nil, "OVERLAY")
 			self.art:SetSize(18, 18)
-			self.art:SetPoint("LEFT", self, "LEFT", 8, 0)
+			self.art:SetPoint("LEFT", self, "LEFT", iconAt, 0)
 		end
 		self.picture = texture
 		if self.art and texture then
@@ -1159,8 +1199,9 @@ end
 -- menu of Material 3 (§9.6): surface-2, radius 4, rows of 32 (the dense menu) with 12 points each side; the chosen row
 -- is secondary-container, the one under the mouse has a state layer. choices = { { id, text, token? } }; `rows` rows
 -- show at once and the mouse wheel scrolls the rest. A choice with a `classFile` has its text in the class colour of the
--- game (Widgets.PaintName). opts: rows (6), rowHeight (32), width, onSelect(id), menu (a popup: a shadow instead of the
--- outline), scrollbar (owner, 2026-11-30: while there are more choices than rows, a bar at the right says so; it can be
+-- game (Widgets.PaintName). opts: rows (6), rowHeight (32), width, onSelect(id), menu (a popup, #387: an ELEVATED menu,
+-- surface-3 with a ring in `outline` and a shadow, radius 8, never the colour of the page under it; the chosen row has a
+-- tick at its right; a row is one line, a long choice is cut with dots and shown whole in a tooltip), scrollbar (owner, 2026-11-30: while there are more choices than rows, a bar at the right says so; it can be
 -- dragged and a click on its track jumps there; the wheel moves one row, and a new list keeps its place).
 -- :SetChoices(list), :Select(id), :Selected(), :Clear(), :Count(), :Scroll(delta), :Reveal(id).
 local SCROLL_HIT, SCROLL_WIDTH, SCROLL_MIN = 16, 6, 24   -- the bar answers on 16 points and draws 6
@@ -1237,14 +1278,15 @@ function Widgets.ChoiceList(parent, opts)
 	local rows, rowH = opts.rows or 6, opts.rowHeight or 32
 	local f = CreateFrame("Frame", nil, parent)
 	f:SetSize(opts.width or 240, rows * rowH + 8)
-	if opts.menu then
-		f.shadow = Theme.Panel(f, { radius = "extra-small", fill = false, border = false, shadow = true }).shadow
+	local menu = opts.menu == true
+	if menu then
+		f.shadow = Theme.Panel(f, { radius = "small", fill = false, border = false, shadow = true }).shadow
 	end
-	f.fill = Theme.Slice(f, "rr_fill_4", "surface-2", "BACKGROUND")
+	f.fill = Theme.Slice(f, menu and "rr_fill_8" or "rr_fill_4", menu and "surface-3" or "surface-2", "BACKGROUND")
 	f.fill:SetAllPoints(f)
-	f.ring = Theme.Slice(f, "rr_ring_4", "border", "BORDER")
+	f.ring = Theme.Slice(f, menu and "rr_ring_8" or "rr_ring_4", menu and "outline" or "border", "BORDER")
 	f.ring:SetAllPoints(f)
-	f.ring:SetShown(not opts.menu)
+	local inset = menu and 1 or 0   -- the rows stay inside the menu's ring
 	f.choices, f.offset, f.rowH, f.rowsShown = {}, 0, rowH, rows
 	f:EnableMouseWheel(true)
 	f.rows = {}
@@ -1252,8 +1294,8 @@ function Widgets.ChoiceList(parent, opts)
 	for i = 1, rows do
 		local b = CreateFrame("Button", nil, f)
 		b:SetHeight(rowH)
-		b:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -4 - (i - 1) * rowH)
-		b:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -4 - (i - 1) * rowH)
+		b:SetPoint("TOPLEFT", f, "TOPLEFT", inset, -4 - (i - 1) * rowH)
+		b:SetPoint("TOPRIGHT", f, "TOPRIGHT", -inset, -4 - (i - 1) * rowH)
 		b.mark = b:CreateTexture(nil, "BACKGROUND")
 		Theme.Fill(b.mark, "secondary-container")
 		b.mark:SetAllPoints(b)
@@ -1261,8 +1303,26 @@ function Widgets.ChoiceList(parent, opts)
 		b.over = Widgets.TrackState(b, Widgets.StateLayer(b, "text-1", { layer = "BORDER", fade = false }))
 		b.label = Theme.NewText(b, "Body", "text-1")
 		b.label:SetPoint("LEFT", b, "LEFT", 12, 0)
-		b.label:SetPoint("RIGHT", b, "RIGHT", -12, 0)
+		b.label:SetPoint("RIGHT", b, "RIGHT", menu and -(12 + 18 + 8) or -12, 0)
 		b.label:SetJustifyH("LEFT")
+		if menu then
+			if b.label.SetWordWrap then b.label:SetWordWrap(false) end   -- one line in a row of 32
+			if b.label.SetMaxLines then b.label:SetMaxLines(1) end
+			b.label.tipsWhenCut = true
+			b.tick = newIcon(b, "check", 18, "on-secondary-container", "ARTWORK")
+			b.tick:SetPoint("RIGHT", b, "RIGHT", -12, 0)
+			b.tick:Hide()
+			b:HookScript("OnEnter", function(self)
+				if self.choice and Widgets.Tooltip and self.label.IsTruncated and self.label:IsTruncated() then
+					Widgets.Tooltip.Show(self, self.choice.text or "", "RIGHT")
+					self.cutTip = true
+				end
+			end)
+			b:HookScript("OnLeave", function(self)
+				if self.cutTip and Widgets.Tooltip then Widgets.Tooltip.Hide() end
+				self.cutTip = nil
+			end)
+		end
 		b.icon = newIcon(b, "check", 18, "text-1", "ARTWORK")
 		b.icon:SetPoint("LEFT", b, "LEFT", 12, 0)
 		b.icon:Hide()
@@ -1281,6 +1341,8 @@ function Widgets.ChoiceList(parent, opts)
 				if c.classFile then Widgets.PaintName(b.label, c.classFile)
 				else Theme.Text(b.label, on and "on-secondary-container" or c.token or "text-1") end
 				b.mark:SetShown(on)
+				if b.tick then b.tick:SetShown(on) end
+				Widgets.SetState(b.over, (f.cursor ~= nil and f.cursor == f.offset + i) and "hover" or Widgets.StateOf(b))
 				b.icon:SetShown(c.icon ~= nil)
 				if c.icon then
 					Assets.SetIcon(b.icon, c.icon, true)
@@ -1329,6 +1391,23 @@ function Widgets.ChoiceList(parent, opts)
 		elseif at > self.offset + rows then self.offset = at - rows end
 		paint()
 	end
+	-- The keyboard's row (#387: Up and Down move it, Enter chooses it): an index in the choices, shown as a hover.
+	function f:MoveCursor(delta)
+		local n = #self.choices
+		if n == 0 then return nil end
+		local at = self.cursor
+		if not at then
+			for i, c in ipairs(self.choices) do if c.id == self.selected then at = i break end end
+			at = at and at + delta or (delta > 0 and 1 or n)
+		else
+			at = at + delta
+		end
+		self.cursor = min(max(at, 1), n)
+		self:Reveal(self.choices[self.cursor].id)
+		return self.choices[self.cursor].id
+	end
+	function f:CursorChoice() return self.cursor and self.choices[self.cursor] and self.choices[self.cursor].id end
+	function f:ClearCursor() self.cursor = nil; paint() end
 	local step = opts.scrollbar and 1 or 2
 	f:SetScript("OnMouseWheel", function(self, delta) self:Scroll(-delta * step) end)
 	if opts.scrollbar then
@@ -1337,7 +1416,7 @@ function Widgets.ChoiceList(parent, opts)
 			paint()
 		end)
 		f.scrollbar = bar
-		bar:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -4)
+		bar:SetPoint("TOPRIGHT", f, "TOPRIGHT", -inset - (menu and 2 or 0), -4)   -- a margin inside the menu's ring
 		bar:SetHeight(rows * rowH)
 		local shown
 		paintBar = function()
@@ -1346,8 +1425,8 @@ function Widgets.ChoiceList(parent, opts)
 				shown = over
 				for i, b in ipairs(f.rows) do
 					b:ClearAllPoints()
-					b:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -4 - (i - 1) * rowH)
-					b:SetPoint("TOPRIGHT", f, "TOPRIGHT", over and -SCROLL_HIT or 0, -4 - (i - 1) * rowH)
+					b:SetPoint("TOPLEFT", f, "TOPLEFT", inset, -4 - (i - 1) * rowH)
+					b:SetPoint("TOPRIGHT", f, "TOPRIGHT", -inset - (over and SCROLL_HIT + (menu and 2 or 0) or 0), -4 - (i - 1) * rowH)
 				end
 			end
 			bar:Paint(rows * rowH)
@@ -1806,7 +1885,7 @@ function Widgets.ChipRow(parent, onSelect, opts)
 		for i, item in ipairs(items) do
 			local c = self.buttons[i]
 			if not c then
-				c = Widgets.Chip(self, { height = opts.height or 32, icon = item.icon, onClick = function(chip)
+				c = Widgets.Chip(self, { style = "chip", height = opts.height or 32, icon = item.icon, onClick = function(chip)
 					bar:Select(chip.id)
 					if onSelect then onSelect(chip.id) end
 				end })

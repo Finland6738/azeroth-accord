@@ -249,6 +249,30 @@ describe("contrast", function()
 		near(worst("secondary-container", "surface-1"), 1.42, 0.01)
 	end)
 
+	it("an active filter has a colour of its own: 4.5:1 on every surface, the tick reads on it, never orange (#390)", function()
+		for id in pairs(Th().themes) do
+			for _, surface in ipairs({ "bg", "surface-1", "surface-2", "surface-3" }) do
+				local r = pair(id, "filter-on", surface)
+				truthy(r >= 4.5, ("%s filter-on on %s = %.2f"):format(id, surface, r))
+			end
+			local r = pair(id, "surface-1", "filter-on")
+			truthy(r >= 4.5, ("%s the tick on filter-on = %.2f"):format(id, r))
+			local fr, fg, fb = Th().Color("filter-on", id)
+			truthy(fb > fr, id .. ": blue or teal, not orange")
+			local ar, ag, ab = Th().Color("accent", id)
+			truthy(math.abs(fr - ar) + math.abs(fg - ag) + math.abs(fb - ab) > 0.3, id .. ": not the accent")
+		end
+	end)
+
+	it("a tooltip's texts read on its surface, the secondary line too (#391)", function()
+		for id in pairs(Th().themes) do
+			for _, ink in ipairs({ "text-1", "text-2" }) do
+				local r = pair(id, ink, "surface-3")
+				truthy(r >= 4.5, ("%s %s on surface-3 = %.2f"):format(id, ink, r))
+			end
+		end
+	end)
+
 	it("the on-screen notice is dark in every theme, its texts read and its orange stands out (ui-style §9.12)", function()
 		for id in pairs(Th().themes) do
 			for _, p in ipairs({ { "toast-text", "toast-surface" }, { "toast-accent", "toast-surface" },

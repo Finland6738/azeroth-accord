@@ -353,9 +353,8 @@ describe("the look (M6.13)", function()
 			return out, t.pos[#t.columns].x + t.pos[#t.columns].w
 		end
 		local at = widths(1268)   -- the table of a window of the default size
-		-- since the names fit an icon and 30 characters (fix of 2026-12-01) the columns are about 16 points wider than this
-		-- table, so every column gives a little more than 1% of its width
-		truthy(t.shrink <= 1 and t.shrink > 0.98, t.shrink)   -- 1 since the item level column left (#411)
+		-- the item level column left (#411) and the scroll lane keeps 12 points (#388): the default table fits, or nearly
+		truthy(t.shrink <= 1 and t.shrink > 0.97, t.shrink)
 		truthy(at.name >= 200 and at.prof1 >= 208 and at.prof2 >= 208)
 		truthy(at.zone >= 172 and at.zone <= 175)
 		local wide, last = widths(1568)
@@ -385,8 +384,8 @@ describe("the look (M6.13)", function()
 		V().frame.toolbar.online:Click()
 		truthy(V().frame.toolbar.online:IsSelected())
 		A().Theme.Apply("aurora")
-		r, g, b = A().Theme.Color("on-secondary-container", "aurora")
-		truthy(near3(V().frame.toolbar.online.label, r, g, b), "a selected chip has the ink of the tonal fill (ui-style §9.6)")
+		r, g, b = A().Theme.Color("filter-on", "aurora")
+		truthy(near3(V().frame.toolbar.online.label, r, g, b), "a filter that is on has the colour of filters (#390)")
 	end)
 
 	local function at(width)

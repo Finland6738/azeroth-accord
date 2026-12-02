@@ -11,7 +11,7 @@
 --     until the client has the item: asked once, GET_ITEM_INFO_RECEIVED redraws), the slot's name and the officer's note,
 --     and at the right the alternatives as two small icons with their tooltips. "You have it": check_circle in `ok` on
 --     the icon (the atlas has no filled check_circle); held only by another character of the account: switch_account in
---     `text-3` and "Another character has it: <name>" in the tooltip. The tooltip is the game's (GameTooltip:SetItemByID) with where the item is. Shift+click puts the game's
+--     `text-3` and "Another character has it: <name>" in the tooltip. The tooltip is the game's (Widgets.Tooltip.Item) with where the item is. Shift+click puts the game's
 --     link of the item in the open chat (ChatEdit_InsertLink; the link is made by the game from the ID, never kept).
 --     A slot with no item: an empty box and "—".
 -- Accord never equips, moves or uses an item (BKT-01): no click here does more than show or link.
@@ -92,14 +92,9 @@ function View.HaveLines(have)
 	return out
 end
 
+-- The game's tooltip of the item with where it is, through the one wrapper (#391: no literal colour of its own).
 local function tooltip(owner, itemID, extra)
-	if not (GameTooltip and itemID) then return end
-	GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
-	if GameTooltip.SetItemByID then GameTooltip:SetItemByID(itemID) end
-	for _, line in ipairs(extra or {}) do
-		if GameTooltip.AddLine then GameTooltip:AddLine(line, 0.6, 0.85, 0.6, true) end
-	end
-	GameTooltip:Show()
+	if itemID then Widgets.Tooltip.Item(owner, itemID, "ANCHOR_RIGHT", extra) end
 end
 
 -- Shift+click: the game's link of the item into the open chat.
@@ -182,7 +177,7 @@ local function newAlt(row)
 	b:SetScript("OnEnter", function(self)
 		if self.data then tooltip(self, self.data.item, View.HaveLines(self.data.have)) end
 	end)
-	b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+	b:SetScript("OnLeave", function() Widgets.Tooltip.HideItem() end)
 	b:SetScript("OnClick", function(self)
 		if self.data and IsShiftKeyDown and IsShiftKeyDown() then linkToChat(self.data.item) end
 	end)
@@ -222,7 +217,7 @@ local function newRow(parent)
 		local d = self.data
 		if d and d.entry then tooltip(self, d.entry.item, View.HaveLines(d.have)) end
 	end)
-	row:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+	row:SetScript("OnLeave", function() Widgets.Tooltip.HideItem() end)
 	row:SetScript("OnClick", function(self)
 		local d = self.data
 		if d and d.entry and IsShiftKeyDown and IsShiftKeyDown() then linkToChat(d.entry.item) end

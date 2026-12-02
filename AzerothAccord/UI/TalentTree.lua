@@ -2,7 +2,7 @@
 --
 -- Three columns, one per tree, with its name and points: a cell per talent with the client's own icon (a neutral icon
 -- where the client has none), the rank "3/5" in every cell, the chosen talents ringed in the accent and the others dim,
--- and a line from a prerequisite to the talent that needs it. The tooltip is the game's own (GameTooltip, the talent's
+-- and a line from a prerequisite to the talent that needs it. The tooltip is the game's own (Widgets.Tooltip.Spell, the talent's
 -- spell) with the rank of the build under it. A click does nothing: Accord never buys, saves or loads a talent
 -- (SPEC-19 §8.6, COM-05).
 --
@@ -71,12 +71,9 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 local function showTip(cell)
 	local rank = L["TALENT_RANK"]:format(cell.rank, cell.max)
-	if cell.spell and GameTooltip and GameTooltip.SetSpellByID then
-		GameTooltip:SetOwner(cell, "ANCHOR_RIGHT")
-		GameTooltip:SetSpellByID(cell.spell)
-		GameTooltip:AddLine(rank)
-		if cell.owner and cell.owner.onCell then GameTooltip:AddLine(L["BK_EDIT_TIP"]) end
-		GameTooltip:Show()
+	local extra = { rank }
+	if cell.owner and cell.owner.onCell then extra[2] = L["BK_EDIT_TIP"] end
+	if cell.spell and Widgets.Tooltip.Spell(cell, cell.spell, "ANCHOR_RIGHT", extra) then
 		cell.gameTip = true
 	else
 		local lines = { rank }
@@ -88,7 +85,7 @@ end
 local function hideTip(cell)
 	if cell.gameTip then
 		cell.gameTip = nil
-		if GameTooltip then GameTooltip:Hide() end
+		Widgets.Tooltip.HideItem()
 	else
 		Widgets.Tooltip.Hide()
 	end

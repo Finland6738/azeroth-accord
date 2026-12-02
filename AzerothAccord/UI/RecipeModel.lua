@@ -244,6 +244,7 @@ function Model:Rows()
 	local R = ns.Recipes
 	local search = self.search
 	local cat
+	local wanted = {}   -- the recipes whose made item is not cached yet (#386: their icon)
 	self.pending = 0
 	if lookup then
 		local ids, mine
@@ -253,7 +254,7 @@ function Model:Rows()
 			local name = data and data.name or nil
 			if not name then self.pending = self.pending + 1 end
 			local meta = metaOf(self, id)
-			local row = { id = id, name = name or L["RV_RECIPE_ID"]:format(id), resolved = name ~= nil, icon = data and data.icon or nil,
+			local row = { id = id, name = name or L["RV_RECIPE_ID"]:format(id), resolved = name ~= nil, icon = R.IconOf(id, wanted),
 				category = meta and meta.category or nil, difficulty = meta and meta.difficulty or nil,
 				level = cat and cat.levels[id] or nil }
 			if mine then row.learned = mine[id] == true end
@@ -265,6 +266,7 @@ function Model:Rows()
 		end
 	end
 	sortRows(list, cat ~= nil and cat.hasLevels)
+	R.AskIcons(wanted)
 	self.rows = list
 	return list
 end
@@ -514,12 +516,13 @@ function Cat:Rows()
 	for id in pairs(known) do if not seen[id] then seen[id] = true ids[#ids + 1] = id end end
 	local own = self:OwnSet()
 	local R, search = ns.Recipes, self.search
+	local wanted = {}   -- the recipes whose made item is not cached yet (#386: their icon)
 	for _, id in ipairs(ids) do
 		local data = R.SpellData(id)
 		local name = data and data.name or nil
 		if not name then self.pending = self.pending + 1 end
 		local row = { kind = "cat", id = id, name = name or L["RV_RECIPE_ID"]:format(id), resolved = name ~= nil,
-			icon = data and data.icon or nil, level = cat and cat.levels[id] or nil, count = known[id] or 0,
+			icon = R.IconOf(id, wanted), level = cat and cat.levels[id] or nil, count = known[id] or 0,
 			expanded = self.expanded[id] == true, key = nil }
 		if own then row.known = own[id] == true end
 		row.key = lower(row.name)
@@ -530,6 +533,7 @@ function Cat:Rows()
 		end
 	end
 	sortRows(list, cat ~= nil and cat.hasLevels)
+	R.AskIcons(wanted)
 	self.shownRecipes = #list
 	for _, row in ipairs(list) do
 		out[#out + 1] = row

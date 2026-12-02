@@ -63,7 +63,7 @@ THEMES = {
         "highlight": "rgba(255,255,255,.06)", "scrim": "rgba(5,2,10,.72)",
         "secondary-container": "#3B2A52", "on-secondary-container": "#EBDDF8", "inverse-surface": "#E9E2F0",
         "toast-surface": "#251735", "toast-text": "#F8F2FC", "toast-accent": "#FC8C46", "toast-on-accent": "#1A0710",
-        "inverse-on-surface": "#251B30", "on-error": "#3D0509",
+        "inverse-on-surface": "#251B30", "on-error": "#3D0509", "filter-on": "#5EC4EE",
     },
     "aurora": {
         "bg": "#F5F8FA", "surface-1": "#FFFFFF", "surface-2": "#EAF0F4", "surface-3": "#E1E9EF", "raised": "#FFFFFF", "outline": "#748493",
@@ -75,7 +75,7 @@ THEMES = {
         "highlight": "rgba(255,255,255,.6)", "scrim": "rgba(11,27,43,.45)",
         "secondary-container": "#C8DAF0", "on-secondary-container": "#0A2A4F", "inverse-surface": "#24303D",
         "toast-surface": "#182636", "toast-text": "#F2F7FB", "toast-accent": "#FF9A3D", "toast-on-accent": "#1F0E00",
-        "inverse-on-surface": "#EEF3F7", "on-error": "#FFFFFF",
+        "inverse-on-surface": "#EEF3F7", "on-error": "#FFFFFF", "filter-on": "#00695F",
     },
     "accord": {
         "bg": "#04171A", "surface-1": "#0A2327", "surface-2": "#102E31", "surface-3": "#16393B", "raised": "#1D4546", "outline": "#65867F",
@@ -87,7 +87,7 @@ THEMES = {
         "highlight": "rgba(255,255,255,.06)", "scrim": "rgba(1,10,12,.72)",
         "secondary-container": "#3D4426", "on-secondary-container": "#F1E7BE", "inverse-surface": "#DDEBE3",
         "toast-surface": "#12373A", "toast-text": "#F1FAF4", "toast-accent": "#FF9A3D", "toast-on-accent": "#231000",
-        "inverse-on-surface": "#10292A", "on-error": "#3D0702",
+        "inverse-on-surface": "#10292A", "on-error": "#3D0702", "filter-on": "#7CC8F2",
     },
 }
 THEME_NAME = {"nebula": "Nebula", "aurora": "Aurora", "accord": "Accord"}

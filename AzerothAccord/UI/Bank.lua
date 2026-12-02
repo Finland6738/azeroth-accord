@@ -231,19 +231,12 @@ local function newSlot(grid, i)
 	b.icon:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -2, 2)
 	b.count = Widgets.Text(b, "MonoSmall", "text-1", "RIGHT", "OVERLAY")
 	b.count:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -3, 3)
+	-- the game's tooltip of the item, through the one wrapper (#391)
 	b:SetScript("OnEnter", function(self)
 		local d = self.data
-		if not (d and GameTooltip) then return end
-		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-		local link = View.Hyperlink(d.itemID, d.variant)
-		if not (link and pcall(GameTooltip.SetHyperlink, GameTooltip, link)) then
-			GameTooltip:SetText(tostring(d.itemID))
-		end
-		GameTooltip:Show()
+		if d then Widgets.Tooltip.Item(self, View.Hyperlink(d.itemID, d.variant) or d.itemID, "ANCHOR_RIGHT") end
 	end)
-	b:SetScript("OnLeave", function()
-		if GameTooltip then GameTooltip:Hide() end
-	end)
+	b:SetScript("OnLeave", function() Widgets.Tooltip.HideItem() end)
 	-- the hover of a slot: a state layer over the icon (hooked after the scripts above)
 	b.over = Widgets.TrackState(b, Widgets.StateLayer(b, "text-1", { shape = "small", layer = "OVERLAY", fade = false }))
 	grid.slots[i] = b
@@ -377,12 +370,9 @@ function requests.build(f)
 			row.icon:SetSize(View.ICON, View.ICON)
 			row:HookScript("OnEnter", function(self)
 				local d = self.data
-				if not (d and GameTooltip) then return end
-				GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-				if not pcall(GameTooltip.SetHyperlink, GameTooltip, View.Hyperlink(d.itemID)) then GameTooltip:SetText(tostring(d.itemID)) end
-				GameTooltip:Show()
+				if d then Widgets.Tooltip.Item(self, View.Hyperlink(d.itemID) or d.itemID, "ANCHOR_RIGHT") end
 			end)
-			row:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+			row:HookScript("OnLeave", function() Widgets.Tooltip.HideItem() end)
 		end,
 		rowUpdate = function(row, d)
 			local pos = f.table.pos and f.table.pos[1]

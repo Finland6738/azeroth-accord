@@ -215,7 +215,9 @@ lista che ne ha di nuovo una sola.
 - `groups`: la destinazione Gruppi è `group`, gli avvisi del cercagruppi `group_eye` (proprietario, 2026-11-30, §9.10), la
   mappa dei gruppi nel menu della Reputazione `hub`.
 - `inbox`: la lista delle cose da fare in Home è `checklist`, la posta in arrivo della Banca `inbox`.
-- `ok`: la riga di stato riuscita ha `check_circle`, il segno della modalità colore `check`.
+- `ok`: la riga di stato riuscita ha `check_circle`, il segno della modalità colore `check`. Una riga di tooltip `ok`,
+  `warn` o `err` ha l'icona della riga di stato (`check_circle`, `warning`, `error`; #391); la casella di un filtro acceso
+  ha la spunta `check` (#390).
 - `err`: la riga di stato e l'urgenza alta hanno `error`, il segno della modalità colore la croce `close`.
 - `professions`: la destinazione e la sezione del membro sono `construction`, la pagina del catalogo delle ricette
   `list_alt`.

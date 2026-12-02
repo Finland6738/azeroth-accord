@@ -44,6 +44,7 @@
   --toast-on-accent: #1A0710;
   --inverse-on-surface: #251B30;
   --on-error: #3D0509;
+  --filter-on: #5EC4EE;
   --grad: linear-gradient(120deg, #FC8C46, #EE4662 38%, #9A2A9A 72%, #702AA8);
   --stage: radial-gradient(circle at 25% 15%, #1A1030, #05030A 70%); --stage-bg: #05030A;
   --display: 'Orbitron', 'Bahnschrift', 'Segoe UI', sans-serif; --body: 'Outfit', 'Segoe UI', system-ui, sans-serif; --mono: 'JetBrains Mono', 'Cascadia Mono', 'Consolas', monospace;
@@ -84,6 +85,7 @@
   --toast-on-accent: #1F0E00;
   --inverse-on-surface: #EEF3F7;
   --on-error: #FFFFFF;
+  --filter-on: #00695F;
   --grad: linear-gradient(120deg, #0054B6, #007EA8 35%, #00A89A 65%, #70C446);
   --stage: radial-gradient(circle at 30% 20%, #DCE6EE, #B9C6D1); --stage-bg: #C9D3DB;
 }
@@ -123,6 +125,7 @@
   --toast-on-accent: #231000;
   --inverse-on-surface: #10292A;
   --on-error: #3D0702;
+  --filter-on: #7CC8F2;
   --grad: linear-gradient(120deg, #D9B54E, #9FE3A8 33%, #4FBF8E 66%, #1F7A64);
   --stage: radial-gradient(circle at 25% 15%, #0B3036, #020C0E 70%); --stage-bg: #020C0E;
 }
