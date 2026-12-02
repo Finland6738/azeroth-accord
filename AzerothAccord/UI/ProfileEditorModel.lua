@@ -852,7 +852,8 @@ function Model.Card(answer, opts)
 	opts = opts or {}
 	local p = type(answer) == "table" and answer.p or nil
 	if type(p) ~= "table" then return nil end
-	local card = { name = opts.name or "", faction = opts.faction, emb = p.emb, sub = p.sub, print = answer.h }
+	local card = { name = opts.name or "", faction = opts.faction, emb = p.emb, sub = p.sub, print = answer.h,
+		logo = type(opts.logo) == "string" and opts.logo or nil }   -- the custom logo's code (#401): drawn over `emb`
 	-- identity line: languages and commitment
 	if type(p.lang) == "number" and p.lang > 0 then
 		local langs, names, ids = {}, {}, E().LanguagesOf(p.lang, opts.locale)

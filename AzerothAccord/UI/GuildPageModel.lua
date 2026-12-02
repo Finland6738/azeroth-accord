@@ -8,7 +8,7 @@
 --
 --   Model.View(card, p, ctx)  -> view | nil (no card). ctx: viewer = "outsider" (default) | "member", player
 --                                (DiscoverModel.Player()), now, got (when the answer was received), unconfirmed, offset
---     view = { name, emb, sub, unconfirmed?, tags = { { id, text, kind, tip } }, contact? = { link }, footer, received?,
+--     view = { name, emb, logo? (the custom logo's code, #401), sub, unconfirmed?, tags = { { id, text, kind, tip } }, contact? = { link }, footer, received?,
 --              banner (Banners.Index(p.bg): nil = the default), looking?, about?, activity?, members?, requirements?,
 --              raids? (#399), numbers? (#400) }
 --   The badges of the activities have the colour of their kind and the icon of the glossary (#397: no numbers, the first
@@ -57,7 +57,7 @@ end
 -- The left page: the identity, the tags, the contact, the dates.
 local function left(view, card, p, ctx, outsider)
 	view.name = (card.name and card.name ~= "") and card.name or tr("GPED_GUILD_NAME_UNKNOWN")
-	view.emb, view.sub = card.emb, card.sub
+	view.emb, view.sub, view.logo = card.emb, card.sub, card.logo
 	if outsider and ctx.unconfirmed then view.unconfirmed = tr("DISC_UNCONFIRMED_LINE") end
 	local tags = {}
 	for _, i in ipairs(card.langIds or {}) do

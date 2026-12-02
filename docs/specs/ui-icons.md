@@ -97,7 +97,7 @@ direttamente, o che è nell'atlante senza uso.
 | `crown` | Primati (Legacy), raro élite | `community.legacy`, `legacy.ach`, `notice.legacy`, `page.legacy`, `rares.rareelite` |
 | `dangerous` | La luce *Meschino* di Security: ottagono con la croce (M21.5) | — |
 | `database` | Dati salvati (Impostazioni) | — |
-| `delete` | Elimina un contenuto (annunci, build, pagine, quiz…) | `action.BUILDS_REMOVE`, `action.DISC_REMOVE`, `action.HANDBOOK_DELETE`, `action.KUDOS_DELETE`, `action.KUDOS_DELETE_ALL`, `action.MYCH_DELETE`, `action.NEWS_REMOVE`, `action.ONT_DELETE`, `action.QUIZ_DELETE`, `action.SEC_CLEAR_LABEL`, `action.TODO_REMOVE` |
+| `delete` | Elimina un contenuto (annunci, build, pagine, quiz…) | `action.BUILDS_REMOVE`, `action.DISC_REMOVE`, `action.GPED_LOGO_REMOVE`, `action.HANDBOOK_DELETE`, `action.KUDOS_DELETE`, `action.KUDOS_DELETE_ALL`, `action.MYCH_DELETE`, `action.NEWS_REMOVE`, `action.ONT_DELETE`, `action.QUIZ_DELETE`, `action.SEC_CLEAR_LABEL`, `action.TODO_REMOVE` |
 | `delete_sweep` | Svuota tutti gli avvisi | `action.NOTICE_CLEAR` |
 | `diamond` | Gemma; un oggetto epico nel *Diary* di Personal (M19.13); il collezionismo tra le attività della gilda (#397) | `activity.collecting`, `diary.epic` |
 | `done_all` | Segna tutto come letto, consegnata | `action.BANKREQ_FULFILL`, `action.HANDBOOK_MARK_ALL`, `action.NEWS_MARK_ALL`, `action.NOTICE_MARK_ALL` |
@@ -173,7 +173,7 @@ direttamente, o che è nell'atlante senza uso.
 | `remove` | Meno (nell'atlante, oggi senza uso nelle tabelle) | — |
 | `remove_shopping_cart` | Togli dalla lista della spesa | `action.SHOP_REMOVE` |
 | `report` | La luce rossa di Security, attività insolita: ottagono (M21.5) | — |
-| `save` | Salva | `action.ABS_SAVE`, `action.BINGO_SAVE_CARD`, `action.BL_SAVE`, `action.BUILDS_SAVE`, `action.HANDBOOK_SAVE`, `action.LEGACY_SAVE`, `action.MEN_SAVE`, `action.QUIZ_SAVE`, `action.SANTA_SAVE`, `action.SEASON_SAVE_NOTE`, `action.SEC_SAVE_LABEL`, `action.SET_SAVE`, `action.TODO_SAVE` |
+| `save` | Salva | `action.ABS_SAVE`, `action.BINGO_SAVE_CARD`, `action.BL_SAVE`, `action.BUILDS_SAVE`, `action.GPED_LOGO_SAVE`, `action.HANDBOOK_SAVE`, `action.LEGACY_SAVE`, `action.MEN_SAVE`, `action.QUIZ_SAVE`, `action.SANTA_SAVE`, `action.SEASON_SAVE_NOTE`, `action.SEC_SAVE_LABEL`, `action.SET_SAVE`, `action.TODO_SAVE` |
 | `savings` | Rango della banca: salvadanaio (BANK-28) | — |
 | `schedule` | Orari, tempi, disponibilità | `page.availability`, `page.timers`, `overtime.played` |
 | `school` | Mentori, guide, imparare | `action.MEN_OFFER`, `card.mentors`, `groupstyle.l`, `notice.mentors`, `page.guides`, `page.mentors` |

@@ -225,6 +225,7 @@ local function refreshLook(f)
 	f.animations:SetChecked(M.GetLook("animations"))
 	f.guildPanel:SetChecked(M.GetLook("guildPanel"))
 	f.railLabels:SetChecked(M.GetLook("railLabels"))
+	f.logos:SetChecked(M.GetLook("logos"))
 	f.windowScale.select:Select(M.GetLook("windowScale"), true)
 	f.vision.select:Select(M.GetLook("vision"), true)
 end
@@ -662,6 +663,9 @@ local function buildLook(f, page)
 		function(on) View:SetLook(f, "railLabels", on) end), 8)
 	f.guildPanel = card:Add(switchRow(card, L["SET_LOOK_GUILD_PANEL"], { L["SET_LOOK_GUILD_PANEL"], L["SET_LOOK_GUILD_PANEL_TIP"] },
 		function(on) View:SetLook(f, "guildPanel", on) end), 8)
+	-- the guilds' custom logos (#401): off, every guild shows its standard emblem
+	f.logos = card:Add(switchRow(card, L["SET_LOOK_LOGOS"], { L["SET_LOOK_LOGOS"], L["SET_LOOK_LOGOS_TIP"] },
+		function(on) View:SetLook(f, "logos", on) end), 8)
 	f.font = card:Add(segmentRow(card, L["SET_LOOK_FONT"], { { id = "addon", text = L["SET_LOOK_FONT_ADDON"] },
 		{ id = "game", text = L["SET_LOOK_FONT_GAME"] } }, function(id)
 		if id ~= M.GetLook("font") then View:SetLook(f, "font", id) end

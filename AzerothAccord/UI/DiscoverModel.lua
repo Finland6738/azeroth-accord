@@ -381,7 +381,7 @@ end
 -- The rows of Discovered guilds
 ---------------------------------------------------------------------------------------------------------------------
 -- entries = Discovered:List(); ctx: player, now, offset, state (the filters). Each row: { id, name, faction, factionText,
--- emb, pace, paceText, acts, rec, recText, reqs (true | false | nil), reqsText, found, foundText, updated, updatedText,
+-- emb, logo (#401), pace, paceText, acts, rec, recText, reqs (true | false | nil), reqsText, found, foundText, updated, updatedText,
 -- stale, entry }; only the rows the filters keep.
 function Model.Rows(entries, ctx)
 	ctx = ctx or {}
@@ -393,7 +393,7 @@ function Model.Rows(entries, ctx)
 	for _, e in ipairs(entries or {}) do
 		local p = e.p or {}
 		if not keep or keep(p) then
-			local row = { id = e.id, name = e.g, faction = e.f, emb = p.emb, pace = p.pace, rec = p.rec, entry = e }
+			local row = { id = e.id, name = e.g, faction = e.f, emb = p.emb, logo = e.lc, pace = p.pace, rec = p.rec, entry = e }
 			row.factionText = e.f == "Horde" and tr("GPED_FACTION_HORDE") or tr("GPED_FACTION_ALLIANCE")
 			row.paceText = E().PaceLabel(p.pace) or ""
 			local acts = {}

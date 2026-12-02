@@ -18,7 +18,7 @@ Accord now opens for a character **without a guild**: `/accord`, the minimap but
 
 1. **Right-click a player** of your faction (in the world, on the target frame, in a party or raid frame, on a name in the chat) and choose **Discover guild**.
 2. The window opens on **Discover** with *Asking …*; the answer takes a few seconds, up to 15.
-3. The page shows the guild's profile on two pages, laid out like Azeroth Guild Finder's guild page, in Accord's colours. The left page has the large **emblem**, the name, the subtitle, the language, faction and commitment tags, **Contact**, *Listed since* and *Updated*, and how old your answer is. The right page has the guild's **banner** with the **Looking for** card over it, then **About**, **Activity**, **Requirements** and, when the officers switched them on, **Members**, **Raid progress**, **Activity numbers** and **Contact** (a Discord invite you can select and copy with Ctrl+C).
+3. The page shows the guild's profile on two pages, laid out like Azeroth Guild Finder's guild page, in Accord's colours. The left page has the large **emblem** (or the guild's custom logo, see below), the name, the subtitle, the language, faction and commitment tags, **Contact**, *Listed since* and *Updated*, and how old your answer is. The right page has the guild's **banner** with the **Looking for** card over it, then **About**, **Activity**, **Requirements** and, when the officers switched them on, **Members**, **Raid progress**, **Activity numbers** and **Contact** (a Discord invite you can select and copy with Ctrl+C).
    - **Looking for** starts with a badge: green **Recruiting**, yellow **Recruiting: selected classes only**, red **Not recruiting**, always with its icon and word. Each wanted class shows the icons of the specs the guild looks for, ringed in the role's colour (blue tank, green healer, red DPS); hover one for its name.
    - **Activity** shows the guild's activities as coloured badges with their icons: blue for PvE, red for PvP, gold for the economy, purple for social life. The first one is the most important and is a little larger. The commitment has its own colour; the days the guild plays are filled, the others only outlined. Days and hours are in **your** time zone.
    - **Members** shows how many characters were active in the last 7 days and a bar per class, in the class colours, with the class icon under it; hover a bar for the count and the share.
@@ -55,6 +55,18 @@ Officers and the Guild Master write the profile in **Officers → Public profile
 - Your draft is kept on your computer until you publish or discard it. If another officer saved meanwhile, Accord says who, and offers **Save over theirs**.
 - At most 20 revisions an hour per officer.
 - Until you publish, an outsider's request is answered *uses Accord but has not published a profile*.
+
+### A custom logo
+
+The Guild Master and the officers can put **their own image** in the emblem shield instead of the tabard. An addon cannot open image files, so the image becomes a text code first:
+
+1. Open the **[guild logo converter](https://finland6738.github.io/azeroth-accord/emblem/)**, the project's own page. Drop a PNG, JPG or WebP image there (a square image with a transparent background works best). The image never leaves your browser: nothing is uploaded or tracked, and the page works offline once loaded.
+2. Choose **Whole image** (the image fits inside the shield) or **Fill the shield** (it covers the shield and its edges are cut), whether **transparent areas become black or white**, and how many colours (up to 32; fewer colours make a shorter code). The preview shows the shield as Accord draws it, on the guild page and in the lists.
+3. Press **Copy code**. In Accord, open **Officers → Public profile → Identity**, paste the code under **Custom logo** and press **Save logo**. The status line says whether the code is valid, with its colours and textures, or what is wrong with it (cut short, changed, made by a newer converter, too detailed).
+
+The logo is **48 × 56 pixels with at most 32 colours**. It is saved at once, apart from the profile's draft, and members get it with the guild's data. Players outside the guild get it with the public profile when they discover your guild, once the profile is published. **Remove logo** (click twice) brings the emblem back; to use the logo again, paste its code again. Use only an image you have the right to use.
+
+A code holds only pixel colours: no file, no text, nothing that can run. Any player can switch custom logos off in **Settings → Appearance → Show custom guild logos**; they then see the guild's normal emblem. Older versions of Accord (up to 0.23) always show the normal emblem.
 
 ## If you are a member
 

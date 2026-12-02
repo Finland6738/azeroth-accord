@@ -2341,6 +2341,9 @@ Compat.CBOR = {
 Compat.Compress = {
 	Deflate = function(text) return encoding("CompressString", text, enum("CompressionMethod", "Deflate"), enum("CompressionLevel", "Default")) end,
 	Inflate = function(text) return encoding("DecompressString", text, enum("CompressionMethod", "Deflate")) end,
+	-- zlib (RFC 1950, with its header): the custom guild logo's code, written by the web converter (Data/GuildLogo.lua)
+	DeflateZlib = function(text) return encoding("CompressString", text, enum("CompressionMethod", "Zlib"), enum("CompressionLevel", "OptimizeForSize")) end,
+	InflateZlib = function(text) return encoding("DecompressString", text, enum("CompressionMethod", "Zlib")) end,
 }
 Compat.Base64 = {
 	Encode = function(text) return encoding("EncodeBase64", text) end,

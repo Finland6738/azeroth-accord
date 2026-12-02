@@ -48,6 +48,7 @@ Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione ita
 | `UI/DiscoveryMenu.lua` | la voce *Discover guild* nei menu delle unità e i ripieghi (§8) (fatto in M20.4; il pulsante della scheda *Discover* in M20.5) | M20.4 |
 | `Data/Discovered.lua` | l'elenco delle gilde scoperte nel file personale (§9.3) (fatto in M20.5) | M20.5 |
 | `Data/Applications.lua`, `Data/AppInbox.lua`, `Net/AppDelivery.lua` | le candidature: regole e copie di chi si candida, le copie degli ufficiali e i bloccati (`gapp`, `gblock`), il messaggio `GAPPLY` (§15, fatto in M22.1) | M22.1 |
+| `Data/GuildLogo.lua`, `site/emblem/`, `tools/logo_code.py` | il logo personalizzato (#401): il decodificatore rigoroso del codice, i rettangoli da disegnare, l'insieme `glogo`; il convertitore web su GitHub Pages e il codificatore di riferimento (§3.8, §5.1, §6.7, [ADR 0041](../adr/0041-custom-guild-logo-web-converter-own-set-on-demand.md)) | #401 |
 | `UI/Discover.lua`, `UI/DiscoveredGuilds.lua`, `UI/DiscoverModel.lua`, `UI/GuildPage.lua`, `UI/GuildPageModel.lua` | la casa senza gilda: la pagina della gilda (da `UI/GuildPage*.lua`; in M20.5 una colonna, da M20.7 la pagina di Guild Finder nei colori di Accord), l'elenco con i filtri (da `UI/FilterModel.lua`), il modello puro e la pagina *Public profile* dei membri (fatto in M20.5) | M20.5 |
 
 ## 3. Il profilo pubblico
@@ -119,6 +120,7 @@ Il motore di Guild Finder (`Data/Emblems.lua`, `Data/TabardParts.lua`, `UI/Emble
 - **Dal tabarro** (preferito): `C_GuildInfo.GetGuildTabardInfo("player")` (nel dump, con l'unità facoltativa) al momento della modifica; niente cambia da solo quando il tabarro cambia, l'editor lo propone.
 - **Disegnato**: l'editor dello stemma (`UI/EmblemDesigner.lua`), rifatto nello stile di Accord: sfondo, bordo (stile e colore), emblema (pagine di 16 pezzi e colore), *Random*, *Reset*; *Done* passa lo stemma alla bozza, *Cancel* ed `Esc` non cambiano nulla. Un profilo nuovo parte con lo stemma del tabarro se il gioco lo dà (Q163).
 - **Ripieghi**: un pezzo che il client di chi guarda non carica diventa il bordo disegnato dall'addon o l'iniziale della gilda; uno stemma non valido diventa lo stemma predefinito. Le texture dei bordi e dei simboli di Guild Finder (`Media/emblem_*`, nostre, GPL-3.0) si portano. Nelle liste, nell'editor e nell'anteprima lo scudo sta nel contenitore di [ui-style §9.3](ui-style.md#93-forme) con i colori del tema (Q163); sulla **pagina della gilda** (§9.2, M20.7) lo stemma grande (150) ha la cornice metallica e il lucido di Guild Finder (`emblem_frame`, `emblem_gloss`), come il proprietario l'ha approvato il 2026-12-02.
+- **Il logo personalizzato** (#401, §3.8), quando la gilda ne ha uno valido e chi guarda non ha spento i loghi, si disegna al posto dei pezzi del tabarro nello stesso scudo; altrimenti si vede lo stemma di sopra.
 
 ### 3.6 I progressi nei raid (parte Raids)
 
@@ -145,6 +147,31 @@ Issue #400 (proprietario, 2026-12-02: totali e ultima settimana, mai nascondere 
 - Chi risponde somma i record dei personaggi del roster (`GuildActivity:Current`, in memoria un'ora): `gs = { w = 5 somme degli ultimi 7 giorni, t = 5 totali, n = account che hanno contato, s = primo giorno }`. Chi riceve tiene solo interi entro i limiti.
 - La card **Activity numbers**: cinque riquadri con l'icona, il numero dei 7 giorni grande e il totale piccolo; sotto *From N members with Accord, counting since <giorno>*.
 
+### 3.8 Il logo personalizzato (#401)
+
+Decisione del proprietario del 2026-12-02 (sostituisce il catalogo di loghi della prima versione dell'issue; l'immagine di NEBULA era solo un esempio): il GM e gli ufficiali mettono **una loro immagine** nello scudo dello stemma. Un addon non legge file e non decodifica immagini, quindi l'immagine diventa un **codice di testo** fuori dal gioco ([ADR 0041](../adr/0041-custom-guild-logo-web-converter-own-set-on-demand.md)).
+
+**Il convertitore web** (`site/emblem/`, pubblicato da GitHub Pages con il workflow `Pages` all'indirizzo `https://finland6738.github.io/azeroth-accord/emblem/`; lo linka la wiki inglese, **mai l'addon**). HTML e JavaScript semplici, nessun CDN, nessuna analisi, nessun dato personale, nessuna richiesta di rete (una `Content-Security-Policy` lo vieta): l'immagine resta nel browser e la pagina funziona offline una volta caricata. Il GM trascina un'immagine (PNG, JPG, WebP, al più 4096 pixel per lato), sceglie **Whole image** (contenuta) o **Fill the shield** (coperta), se le zone trasparenti diventano **nere o bianche** e quanti colori (2–32), vede l'anteprima nello scudo come la disegna Accord (pagina della gilda e liste) e copia il codice.
+
+**L'algoritmo** (lo stesso in `site/emblem/logo-core.js` e in `tools/logo_code.py`, il riferimento; un controllo incrociato ha dato le stesse celle):
+
+| Passo | Regola |
+|---|---|
+| Griglia | **48 × 56 celle** sopra il riquadro dello scudo di `Media/emblem_field.tga` (x 21–107, y 8–124 su 128): una cella è un po' più alta che larga. La forma dello scudo è la tabella `INSET` (riga y: celle `INSET[y]`…`47 − INSET[y]`, misurata sulla texture); fuori, le celle sono **vuote** (indice 0) |
+| Campionamento | l'immagine si adatta al riquadro (coperta o contenuta, centrata); ogni cella è la media di 6 × 6 punti, ognuno il pixel più vicino sopra lo sfondo scelto (nero o bianco) |
+| Colori | **median cut** fino al numero scelto (al più **32**); ogni cella prende il colore più vicino; la tavolozza tiene solo i colori usati, nell'ordine in cui compaiono (lettura da sinistra a destra, dall'alto) |
+| Texture | Accord disegna **una texture di un colore per rettangolo**: le corse di un colore in una riga, unite con la stessa corsa nelle righe sotto. Al più **640** rettangoli; oltre, il convertitore semplifica (una cella isolata prende il colore delle vicine, poi un colore in meno alla volta) e lo dice |
+| Carico | versione (1), larghezza (48), altezza (56), n (1–32), n × (r, g, b), poi coppie (indice, lunghezza 1–255) sulle 2688 celle in ordine di lettura, poi l'**Adler-32** di tutto (4 byte, big-endian): al più 5480 byte |
+| Codice | `ACL1:` + Base64 di **zlib** (RFC 1950) del carico; al più **4000 caratteri**; spazi e a capo si ignorano |
+
+Misure (i test, `Tests/test_guild_logo.lua`): un logo tipico (il logo di NEBULA, la stella dei test) è **600–1000 caratteri** e 240–520 texture; una foto con 32 colori circa 1240 caratteri e 530 texture; le misure piccole (sotto 64 punti, le liste) usano la griglia 24 × 28 e circa un quarto delle texture.
+
+**In Accord** (`Data/GuildLogo.lua`): la validazione è rigorosa e rifiuta con un motivo ogni altra cosa: prefisso, alfabeto e lunghezza del Base64, zlib, misura del carico, Adler-32 (`checksum`), versione, 48 × 56, tavolozza 1–32, indici entro la tavolozza, corse che coprono esattamente le 2688 celle, nessuna cella piena fuori dallo scudo (`outside`), al più 640 rettangoli (`textures`). Il codice è **solo colori di pixel**: nessun file, nessun testo mostrato, niente che si esegua. `GuildLogo.Placed(logo, misura)` dà i rettangoli in pixel, uguali su ogni client (bordi arrotondati condivisi tra rettangoli vicini); `UI/Emblem.lua` li disegna con `SetColorTexture` da un **pool** della cornice (un nuovo disegno non crea texture), sopra il campo dello scudo tinto del colore più usato dal bordo del logo, e sotto il lucido e la cornice metallica sulla pagina della gilda. Un codice non valido, o nessun codice, disegna lo stemma di §3.5.
+
+**Nell'editor** (pagina *Identity*, sotto lo stemma): *Custom logo* con un'anteprima a 64, una casella dove incollare il codice, *Save logo*, *Remove logo* (al secondo clic), la riga di stato (valido con colori e texture, oppure il motivo del rifiuto) e la riga *To make a code, use the logo converter on the project's site: see the Guild Discovery page of the wiki* (nessun link nell'addon). Il logo **non è nella bozza**: *Save logo* scrive subito il suo record (§5.1); l'anteprima grande a destra mostra il logo salvato, cioè quello che riceve chi è fuori.
+
+**Chi guarda** (Q258): l'impostazione per ogni giocatore **Show custom guild logos** (*Settings → Appearance*, `account.settings.logos`, **accesa**). Spenta, ogni gilda mostra lo stemma normale, il client non chiede i loghi a chi è fuori dalla gilda (§6.7) e l'editor lo dice. La modalità colore *Normal* non cambia: il logo ha i suoi colori, come lo stemma.
+
 ## 4. Chi lo scrive
 
 - **Il GM e gli ufficiali** (`Store`: autorità NET-12 come `guildcfg` e le pagine del manuale; un record di un altro autore si rifiuta con `authority`). Non si sceglie un grado di scrittori come nel manuale: il profilo è la faccia pubblica della gilda (Q141). Al più **20 revisioni di un autore all'ora**, come le build di gilda: chi scrive lo sa prima di salvare (`rate`), chi riceve rifiuta le altre (Q155). Il controllo dell'elenco vale anche nei dati: *Publish* di un profilo incompleto risponde `incomplete`, e un profilo pubblicato non si salva incompleto (`GuildProfile.Missing`).
@@ -159,6 +186,12 @@ Issue #400 (proprietario, 2026-12-02: totali e ultima settimana, mai nascondere 
 - **Un record** per gilda, id `profile`, autore = l'ufficiale che lo ha salvato per ultimo; vince la `rev` più alta come ogni insieme.
 - Si sincronizza **solo dentro la gilda**, come gli altri insiemi, con un **tipo di voci per autore suo** in `Sync.OWN` (proposta: `kind = "gprofile"`, campo `gp`, `gpb` nel `BHELLO`, prefisso `]`, 1 blocco, `sparse = true` come gli addon fissati: una gilda che non pubblica nulla non paga nulla). Mai in `c`, `ec`, `bt` né in un altro riepilogo; mai `"extra"`.
 - Ogni membro con Accord ha così la copia che serve per rispondere (§6.2). Un client che non conosce l'insieme (fino alla `v0.19`) lo ignora.
+
+### 5.1 L'insieme `glogo` (#401)
+
+- **Un record** per gilda, id `logo`: `{ v = 1, c = codice }`, oppure `{ v = 1 }` quando un ufficiale toglie il logo. Lo scrivono e lo passano solo gli ufficiali (NET-12, `authorAny`, come `gprofile`), al più **10 revisioni di un autore all'ora**; chi riceve rifiuta un campo sconosciuto, un codice che non supera la validazione di §3.8 o non è già ripulito, e un record oltre **4352 B** (`Config.EstimateSize`).
+- **Mai dentro `gprofile`**: il codice (fino a 4000 caratteri) supera da solo i 2560 B del record del profilo (Q158), e un client fino a 0.23 rifiuterebbe il record con un campo che non conosce (Q230). Un **tipo di voci suo** in `Sync.OWN`: `kind = "glogo"`, campo `lo`, `lob` nel `BHELLO`, prefisso `{`, 1 blocco, `sparse` (una gilda senza logo non paga nulla); mai `"extra"`. Il record viaggia da solo nel suo `REC` oltre 1024 B, come `BULK`.
+- Misura: salvare il logo della stella (929 caratteri) ha mandato **1119 B** in 5 messaggi sul canale della gilda in una prova con tre client.
 
 ## 6. La richiesta `GPROF`
 
@@ -210,6 +243,21 @@ Oggi ogni messaggio porta la chiave della gilda e aspetta finché la gilda non �
 - **Mai salvato**: `Transport:SaveQueue` non tiene i messaggi `GPROF`; i limiti e le richieste restano in memoria; le copie ricevute restano in memoria (al più 100) finché M20.5 non le mette in `AzerothAccordPersonalDB.discovered` (Q168).
 - **Ciò che si vede in M20.4** (con l'interruttore acceso, cioè solo nei test fino a M20.6): righe in chat per *Asking…*, il profilo ricevuto, `none`, nessuna risposta con ciò che dà il gioco e i limiti; il pannello arriva in M20.5 dal Bus `DISCOVERY_UPDATED` (Q167).
 - `/accord debug`, sezione *Discovery*: richieste, rifiuti, risposte e scarti per motivo, ispezioni e copie tenute; mai un nome o una gilda.
+
+### 6.7 Il logo su richiesta (#401)
+
+Il logo non entra nella risposta `data`, che resta quella di §6.1 (fino a 3,3 KB, Q247). Viaggia a parte, solo quando serve:
+
+| `k` | Da → a | Campi |
+|---|---|---|
+| `data`, `same` | il giocatore chiesto → chi cerca | in più `lg` = l'impronta del logo (8 esadecimali, `Hash.Fast` del codice), solo se il profilo è pubblicato e la gilda ha un logo valido |
+| `lask` | chi cerca → il giocatore chiesto | `h` = l'impronta `lg` ricevuta; parte solo se chi cerca mostra i loghi (§3.8) e non tiene già quel logo |
+| `logo` | il giocatore chiesto → chi cerca | `h`, `c` = il codice |
+
+- **Chi risponde** manda `logo` solo a un mittente a cui ha risposto `data` o `same` **nell'ultimo minuto**, solo per l'impronta del logo che ha ora, al più **una volta ogni 10 minuti per mittente** e **20 all'ora** in tutto, poi silenzio (come Q145); la risposta ha una durata di 30 s. Senza profilo pubblicato non manda nulla.
+- **Chi cerca** accetta `logo` solo dal nome chiesto, solo per l'impronta chiesta, entro 30 s dalla domanda; rifà la validazione di §3.8 e ricalcola l'impronta, poi tiene il codice con la copia della gilda (`lc`, `lh` in *Discovered guilds*, al file personale; alla lettura del file si fanno solo i controlli leggeri, il disegno decodifica tutto). Una risposta senza `lg` vuol dire che la gilda non ha più un logo: la copia lo perde. Con la stessa impronta il logo tenuto resta e non si chiede di nuovo.
+- **Byte**: il logo della stella è **1012 B** codificati (4 pezzi da 255 B); una richiesta completa di chi è fuori, profilo e logo, ha mosso **1511 B** in 9 whisper nella prova a tre client (`Tests/test_guild_logo.lua`). Il caso peggiore, un codice di 4000 caratteri, sono circa 16 pezzi, sempre una volta per mittente ogni 10 minuti.
+- **Client vecchi** (Q257): fino a 0.23 chi cerca legge un elenco chiuso e ignora `lg`; chi risponde scarta `lask` come un tipo sconosciuto (`kind`), in silenzio. Il logo non cambia né il record `gprofile` né la sua impronta, quindi le risposte di un membro con una versione vecchia restano le stesse.
 
 ### 6.5 Che cosa non si manda mai
 
@@ -379,6 +427,8 @@ Ogni pagina nuova (editor del profilo, *Discover*, *Discovered guilds*) ha nella
 | `C_GuildInfo.GetGuildTabardInfo(unità)` per un'unità diversa da `player` | l'argomento è nel dump, il comportamento no (§7) | M20.4 |
 | un whisper di addon a un giocatore fuori dalla gilda, con la sua grafia dalla chat e dall'unità (`UnitFullName` di un altro giocatore su Forever) | Q77, §6.4; M20.4 la prova solo con il simulatore | M20.4, M20.6 |
 | `GetGuildTabardInfo("player")` e i pezzi del tabarro (i nomi dei campi di `GuildTabardInfo`, che il dump non ha, il foglio degli emblemi, i colori) | il catalogo di Guild Finder era provvisorio (§3.5); M20.3 legge il tabarro con `Compat.Guild.TabardInfo` e lascia `TabardParts.PROVISIONAL` (Q163) | M20.3, M20.6 |
+| il logo personalizzato: quante texture regge un logo di 640 rettangoli senza rallentare la pagina della gilda e la lista delle gilde scoperte, le giunture tra rettangoli vicini a ogni scala dell'interfaccia, `C_EncodingUtil.DecompressString` con `Enum.CompressionMethod.Zlib` sul codice del convertitore | nel dump, ma provato solo con lo zlib di Python nei test (§3.8) | #401 |
+| il whisper del logo (`lask`, `logo`) tra un giocatore senza gilda e un membro, fino a 16 pezzi | provato solo con il simulatore (§6.7) | #401 |
 
 ## 15. Le candidature (M22)
 

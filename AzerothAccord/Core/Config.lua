@@ -110,6 +110,7 @@ Config.defaults = {
 			theme = "nebula", effects = true, animations = true, font = "addon", vision = "normal",   -- the look (M6.10), UI/Theme.lua
 			language = "auto",      -- the interface language (SPEC-27 §4, M23.2): "auto" or a table code; Core/Locales.lua
 			windowScale = 100,      -- the size of the Accord window in percent (UI/Window.lua, owner 2026-11-30)
+			logos = true,           -- show the guilds' custom logos (Data/GuildLogo.lua, #401); off: the standard emblem
 			railLabels = false,     -- the name under each icon of the rail (UI/Shell.lua, owner 2026-11-30); off by default since 2026-12-01 (owner: icons only, the name in a tooltip)
 			guildPanel = false,     -- the Accord tab opens the panel inside the guild window (true) or the Accord window (false, owner 2026-11-26)
 			groupFilter = { kinds = {}, fits = true, roles = {} } },   -- the saved filters of the Groups view (SPEC-13 §6.10)
@@ -149,6 +150,7 @@ Config.rules = {
 	["account.settings.animations"] = { type = "boolean" },
 	["account.settings.guildPanel"] = { type = "boolean" },
 	["account.settings.railLabels"] = { type = "boolean" },
+	["account.settings.logos"] = { type = "boolean" },
 	["account.settings.windowScale"] = { type = "number", min = 80, max = 130, integer = true },
 	["account.settings.toastPos"] = posRule(),   -- nil until the player moves the on-screen notices (UI/Toast.lua)
 	["account.settings.font"] = { type = "string", enum = Config.FONT_SOURCES },

@@ -5,7 +5,7 @@
 --   [guild id] = { g = guild name, f = "Horde" | "Alliance", r = realm key, p = the public profile (the answer made safe),
 --                  h = its fingerprint, at = when the guild last changed it, st = the statistics or nil,
 --                  got = when it was last received, found = when it was first discovered, confirmed = the game gave the
---                  same guild name for the player asked }
+--                  same guild name for the player asked, lc = the custom logo's code or nil, lh = its fingerprint (#401) }
 --   The guild id is Discovery.GuildId: realm key, faction and the guild's name in lower case (Q150).
 -- For the whole account, apart from the guild data: "Delete guild data" does not touch it, it is never in the personal
 -- backup or an export, and it is never sent (DIS-08). Never the name of the player asked (Q147). At most MAX guilds: the
@@ -63,6 +63,9 @@ function Discovered.Clean(e, id)
 	out.got = isTime(e.got) and e.got or 0
 	out.found = isTime(e.found) and e.found or out.got
 	out.confirmed = e.confirmed == true
+	-- the custom logo (#401): the code as received (checked again in full when it is drawn) and its fingerprint
+	local lc = ns.GuildLogo and ns.GuildLogo.Plausible(e.lc)
+	if lc then out.lc, out.lh = lc, ns.GuildLogo.Print(lc) end
 	return out
 end
 

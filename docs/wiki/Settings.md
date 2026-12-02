@@ -24,6 +24,7 @@ The first card sets how Azeroth Accord looks. The choice is saved **per account*
 | Interface size | 80% to 130%: draws the whole Accord window larger or smaller, with its text and icons; the panel inside the guild window keeps the game's size | 100% |
 | Names in the side bar | off (default) / on: off shows icons only, with the name beside the icon under the mouse; on writes the name under each icon of the bar at the left (reset to off once, for everybody, in `v0.22.0`) | on |
 | Open Accord inside the guild window | on / off: off, the Accord tab of the guild window opens the larger Accord window in its place; on, Accord opens inside the guild window, which is smaller | off |
+| Show custom guild logos | on / off: on, a guild that made its own logo shows it in its emblem (see [Guild discovery](Guild-Discovery#a-custom-logo)); off, every guild shows its normal emblem and Accord does not ask other guilds for their logo | on |
 | Font | **Accord's fonts** (Orbitron, Outfit, JetBrains Mono) or the **game font** | Accord's fonts |
 
 Hover a switch for a short explanation. A font the game has not loaded yet shows everywhere after `/reload` (the game reads new font files only then). Class colours and item colours are the game's own and do not change with the theme; on the light theme a player's name is dark and the mark next to it (the role icon, or the small square) carries the class colour.

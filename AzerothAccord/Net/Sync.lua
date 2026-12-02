@@ -300,6 +300,9 @@ Sync.OWN = {
 	-- the activity numbers of the public profile (#400, SPEC-25 §3.7): one record per character with Accord, written at
 	-- most every half hour, so four blocks like the quest logs. `sparse`: a client that holds none pays nothing in HELLO
 	{ kind = "gstats", field = "gt", bfield = "gtb", prefix = ")", blocks = 4, sparse = true },
+	-- the guild's custom logo (#401, SPEC-25 §5.1): one record, so one author and one block; `sparse` as the profile: a
+	-- guild without a logo pays nothing in its HELLO. A client up to 0.23 does not know the fields and ignores them.
+	{ kind = "glogo", field = "lo", bfield = "lob", prefix = "{", blocks = 1, sparse = true },
 }
 local ownByKind, ownByField, askedBySet = {}, {}, {}
 for _, k in ipairs(Sync.OWN) do

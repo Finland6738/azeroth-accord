@@ -742,6 +742,17 @@ end
 Model.Add("gprofile", { feature = "discovery", officersOnly = true, build = builders.gprofile, title = "SHARE_GPROFILE",
 	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_GPROFILE" })
 
+-- the guild's custom logo (#401, SPEC-25 §3.8): the code an officer pasted, synced inside the guild; it leaves the guild
+-- only to a player who asks for the published profile (Net/Discovery.lua)
+builders.glogo = function()
+	local me = ns.Compat and ns.Compat.Player.GUID()
+	local rec = ns.Store and ns.Store:Get("glogo", "logo")
+	local mine = rec ~= nil and rec.author == me and rec.c ~= nil
+	return { L["SHARE_GLOGO_TEXT"], L[mine and "SHARE_GLOGO_YOURS" or "SHARE_GLOGO_NOT_YOURS"] }, mine and { rec } or {}
+end
+Model.Add("glogo", { feature = "discovery", officersOnly = true, build = builders.glogo, title = "SHARE_GLOGO",
+	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_GLOGO" })
+
 -- the quest log (M16.2, SPEC-20 §5): how many quests, the first ones with their level
 Model.QUESTS = 5
 builders.quests = function(guid)

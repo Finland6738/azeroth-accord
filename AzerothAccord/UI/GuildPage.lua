@@ -289,7 +289,7 @@ end
 local function drawLeft(page, view, width)
 	local items = {}   -- { frame, h, centred }
 	local function add(frame, h, centred) items[#items + 1] = { frame = frame, h = h, centred = centred } end
-	page.emblem:SetEmblem(view.emb, view.name)
+	page.emblem:SetEmblem(view.emb, view.name, view.logo)
 	add(page.emblem, Page.EMBLEM, true)
 	add(page.name, wrapped(page.name, view.name, width), true)
 	add(page.sub, wrapped(page.sub, view.sub, width), true)

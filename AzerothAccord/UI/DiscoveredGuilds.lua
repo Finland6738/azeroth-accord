@@ -180,7 +180,7 @@ local function rowUpdate(t, row, data)
 	local first = pos and pos[1]
 	row.emblem:ClearAllPoints()
 	row.emblem:SetPoint("LEFT", row, "LEFT", (first and first.x or 0) + 4, 0)
-	row.emblem:SetEmblem(data.emb, data.name)
+	row.emblem:SetEmblem(data.emb, data.name, data.logo)
 	local last = pos and pos[#pos]
 	row.remove:ClearAllPoints()
 	row.remove:SetPoint("RIGHT", row, "LEFT", last and (last.x + last.w - 4) or 0, 0)
@@ -281,5 +281,6 @@ if ns.addon then
 	if ns.Bus then
 		ns.Bus:On("DISCOVERED_CHANGED", function() View:Redraw() end)
 		ns.Bus:On("CHARACTERS_CHANGED", function() View:Redraw() end)
+		ns.Bus:On("SETTINGS_CHANGED", function(key) if key == "logos" then View:Redraw() end end)   -- #401
 	end
 end

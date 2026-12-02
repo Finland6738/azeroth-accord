@@ -59,7 +59,7 @@ local function add(list, line) if line then list[#list + 1] = line end end
 local function profileOf(entry, viewer)
 	local t = now()
 	local card = PM().Card({ p = entry.p, h = entry.h, at = entry.at, st = entry.st, rp = entry.rp, gs = entry.gs },
-		{ name = entry.g, faction = entry.f, now = t, offset = PM().LocalOffset() })
+		{ name = entry.g, faction = entry.f, now = t, offset = PM().LocalOffset(), logo = entry.lc })
 	local ctx = { player = M().Player(), now = t, got = entry.got,
 		unconfirmed = entry.confirmed == false and viewer ~= "member", viewer = viewer }
 	local lines = M().Lines(card, entry.p, ctx)
@@ -233,7 +233,8 @@ function Member:State()
 	end
 	add(notes, note("text", "Body", "text-2", L["GPV_TEXT"], 6))
 	local name = ns.Compat.Guild.GuildName()
-	local card = PM().Card(answer, { name = name, faction = PM().Faction(), now = t, offset = PM().LocalOffset() })
+	local card = PM().Card(answer, { name = name, faction = PM().Faction(), now = t, offset = PM().LocalOffset(),
+		logo = ns.GuildLogo and ns.GuildLogo:Get() or nil })
 	local lines = M().Lines(card, answer.p, { now = t, viewer = "member" })
 	local view = ns.GuildPageModel.View(card, answer.p, { now = t, viewer = "member" })
 	return { notes = notes, card = card, lines = lines, view = view, name = name, answer = answer }
@@ -287,6 +288,10 @@ if ns.addon then
 		end)
 		ns.Bus:On("DISCOVERED_CHANGED", function() View:Redraw() end)
 		ns.Bus:On("GPROFILE_CHANGED", function() Member:Redraw() end)
+		ns.Bus:On("GLOGO_CHANGED", function() Member:Redraw() end)   -- the custom logo (#401)
+		ns.Bus:On("SETTINGS_CHANGED", function(key)                  -- "Show custom guild logos"
+			if key == "logos" then View:Redraw() Member:Redraw() end
+		end)
 		ns.Bus:On("DEMO_CHANGED", function() Member:Redraw() end)
 		ns.Bus:On("GUILD_CHANGED", function()
 			View.opened, View.refused = nil, nil

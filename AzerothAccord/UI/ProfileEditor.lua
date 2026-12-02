@@ -512,6 +512,34 @@ function Pages.identity.Build(p)
 	p.embState:SetPoint("TOPLEFT", p.design, "BOTTOMLEFT", 0, -8)
 	p.embState:SetPoint("RIGHT", p, "RIGHT", 0, 0)
 	y = y + 96 + Editor.GAP
+	-- the custom logo (#401, SPEC-25 §3.8): a code made with the web converter of the project's site (the wiki says
+	-- where; no link in the addon), pasted here and saved apart from the draft, in its own record (Data/GuildLogo.lua)
+	y = label(p, "GPED_LOGO", y, "GPED_LOGO_HINT")
+	p.logoPreview = ns.Emblem.Create(p, Editor.LOGO_PREVIEW)
+	p.logoPreview:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -y)
+	p.logoBox = area(p, function(value) Pages.identity.OnLogoText(p, value) end)
+	p.logoBox:SetPoint("TOPLEFT", p.logoPreview, "TOPRIGHT", 16, 0)
+	p.logoBox:SetPoint("RIGHT", p, "RIGHT", 0, 0)
+	p.logoBox:SetHeight(Editor.LOGO_PREVIEW)
+	Widgets.Tooltip.Attach(p.logoBox.edit, { L["GPED_LOGO"], L["GPED_LOGO_PASTE_TIP"] })
+	y = y + Editor.LOGO_PREVIEW + 10
+	p.logoSave = Widgets.Button(p, { text = L["GPED_LOGO_SAVE"], icon = ns.Assets.ActionIcon("GPED_LOGO_SAVE"),
+		style = "tonal", dense = true, onClick = function() Pages.identity.SaveLogo(p) end })
+	p.logoSave:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -y)
+	p.logoRemove = Widgets.Button(p, { text = L["GPED_LOGO_REMOVE"], icon = ns.Assets.ActionIcon("GPED_LOGO_REMOVE"),
+		style = "text", dense = true, onClick = function() Pages.identity.RemoveLogo(p) end })
+	p.logoRemove:SetPoint("LEFT", p.logoSave, "RIGHT", 8, 0)
+	Widgets.Tooltip.Attach(p.logoRemove, { L["GPED_LOGO_REMOVE"], L["GPED_LOGO_REMOVE_TIP"] })
+	y = y + 36
+	p.logoState = text(p, "Small", "text-2", 3)
+	p.logoState:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -y)
+	p.logoState:SetPoint("RIGHT", p, "RIGHT", 0, 0)
+	y = y + 34
+	p.logoHow = text(p, "Small", "text-3", 3)
+	p.logoHow:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -y)
+	p.logoHow:SetPoint("RIGHT", p, "RIGHT", 0, 0)
+	p.logoHow:SetText(L["GPED_LOGO_HOW"])
+	y = y + 30 + Editor.GAP
 	-- the banner of the guild page (M20.7): Guild Finder's gallery, the Default tile first
 	y = label(p, "GPED_BANNER", y, "GPED_BANNER_HINT")
 	p.tiles = {}
@@ -530,6 +558,96 @@ function Pages.identity.Build(p)
 end
 
 Editor.TILE_W, Editor.TILE_H, Editor.TILES_PER_ROW = 96, 32, 3
+Editor.LOGO_PREVIEW = 64
+
+-- The custom logo (#401) ---------------------------------------------------------------------------------------------
+local function GL() return ns.GuildLogo end
+
+-- Whether this officer may save or remove the logo here (not in the demo, with the authority of the profile).
+function Pages.identity.CanLogo()
+	return not Editor.readOnly and GL() ~= nil and GL():CanWrite()
+end
+
+-- The text typed or pasted in the box (kept until it is saved; not part of the draft).
+function Pages.identity.OnLogoText(p, value)
+	Editor.logoText = value
+	Editor.logoArmed, Editor.logoSaid = nil, nil
+	Pages.identity.FillLogo(p)
+end
+
+-- Saves the pasted code: true, or false and why (the message is in the state line).
+function Pages.identity.SaveLogo(p)
+	if not Pages.identity.CanLogo() then return false, "authority" end
+	local rec, why, bad = GL():Save(Editor.logoText)
+	if rec then
+		Editor.logoText, Editor.logoArmed, Editor.logoSaid = nil, nil, { "GPED_LOGO_SAVED", "ok" }
+		p.logoBox:SetText("")
+	elseif why == "invalid" then
+		Editor.logoSaid = { GL().Reason(bad), "err" }
+	else
+		Editor.logoSaid = { why == "rate" and "GPED_LOGO_RATE" or "GPED_LOGO_FAILED", "err" }
+	end
+	Pages.identity.FillLogo(p)
+	return rec ~= nil, why
+end
+
+-- Removes the guild's logo, at the second click (the code is gone: the converter makes it again).
+function Pages.identity.RemoveLogo(p)
+	if not Pages.identity.CanLogo() then return false, "authority" end
+	if not Editor.logoArmed then
+		Editor.logoArmed = true
+		Pages.identity.FillLogo(p)
+		return false, "armed"
+	end
+	local rec, why = GL():Remove()
+	Editor.logoArmed = nil
+	Editor.logoSaid = rec and { "GPED_LOGO_REMOVED", "ok" } or { "GPED_LOGO_FAILED", "err" }
+	Pages.identity.FillLogo(p)
+	return rec ~= nil, why
+end
+
+-- The state of the logo block: { line, token, preview = code | nil, save = enabled, remove = enabled }.
+function Pages.identity.LogoState()
+	local Logo = GL()
+	if not Logo then return { line = "", token = "text-2" } end
+	local saved = Logo:Get()
+	local typed = Editor.logoText
+	local can = Pages.identity.CanLogo()
+	local out = { token = "text-2", preview = saved }
+	if typed and typed:match("%S") then
+		local logo, why = Logo.Decode(typed)
+		if logo then
+			out.preview = logo.code
+			out.save = can and logo.code ~= saved
+			out.line = (logo.code == saved and L["GPED_LOGO_SAME"] or L["GPED_LOGO_VALID"]):format(logo.n, #logo.rects)
+			out.token = "ok"
+		else
+			out.line, out.token = L[Logo.Reason(why)], "err"
+		end
+	elseif Editor.logoSaid then
+		out.line, out.token = L[Editor.logoSaid[1]], Editor.logoSaid[2]
+	elseif saved then
+		local logo = Logo.Decode(saved)
+		out.line = logo and L["GPED_LOGO_SET"]:format(logo.n, #logo.rects) or L["GPED_LOGO_NONE"]
+	else
+		out.line = L["GPED_LOGO_NONE"]
+	end
+	if out.preview and not Logo.Shown() then out.line = out.line .. " " .. L["GPED_LOGO_HIDDEN"] end
+	out.remove = can and saved ~= nil
+	return out
+end
+
+function Pages.identity.FillLogo(p)
+	local st = Pages.identity.LogoState()
+	p.logoPreview:SetEmblem(ns.Emblems.Sanitize(Editor:Fields().emb), ns.Compat.Guild.GuildName(), st.preview)
+	say(p.logoState, st.line, st.token)
+	p.logoSave:SetEnabled(st.save == true)
+	p.logoRemove:SetEnabled(st.remove == true)
+	p.logoRemove:SetLabel(Editor.logoArmed and L["GPED_LOGO_REMOVE_CONFIRM"] or L["GPED_LOGO_REMOVE"])
+	p.logoBox.edit:EnableKeyboard(Pages.identity.CanLogo())
+	if not Editor.logoText then p.logoBox:SetText("") end
+	return st
+end
 
 -- A tile of the banner gallery (Guild Finder's EditorSteps buildTile): the picture cropped to the tile, or "Default";
 -- the chosen one has the accent ring. A click writes `bg` (Default clears it).
@@ -616,6 +734,7 @@ function Pages.identity.Fill(p, fields)
 	p.sub:SetEnabled(not Editor.readOnly)
 	p.mode:SetEnabled(not Editor.readOnly)
 	p.design:SetEnabled(not Editor.readOnly)
+	Pages.identity.FillLogo(p)
 	local chosen = ns.Banners.Index(fields.bg)
 	for _, tile in ipairs(p.tiles) do
 		Theme.Tint(tile.ring, tile.index == chosen and "accent" or "border")
@@ -1253,7 +1372,8 @@ function Editor:DrawPreview()
 	self.previewLines = lines
 	local width = max(120, (pv.scroll:GetWidth() or Editor.PREVIEW_WIDTH))
 	pv.body:SetWidth(width)
-	pv.emblem:SetEmblem(card and card.emb, ns.Compat.Guild.GuildName())
+	-- the logo the guild shows now (#401): what an outsider gets, not the code still in the box
+	pv.emblem:SetEmblem(card and card.emb, ns.Compat.Guild.GuildName(), ns.GuildLogo and ns.GuildLogo:Get() or nil)
 	local banner = ns.Banners.Get(answer and answer.p and answer.p.bg)
 	self.previewBanner = banner and banner.key or "default"
 	if banner then
@@ -1443,10 +1563,13 @@ if ns.addon then
 			if Editor.frame and Editor.frame:IsVisible() then Editor:Redraw() end
 		end
 		ns.Bus:On("GPROFILE_CHANGED", changed)
+		ns.Bus:On("GLOGO_CHANGED", changed)   -- the custom logo (#401), saved here or by another officer
+		ns.Bus:On("SETTINGS_CHANGED", function(key) if key == "logos" then changed() end end)
 		ns.Bus:On("TABARD_UPDATED", changed)
 		ns.Bus:On("DEMO_CHANGED", function() Editor.fields = nil changed() end)
 		ns.Bus:On("GUILD_CHANGED", function()
 			Editor.fields, Editor.conflict, Editor.armed = nil, nil, nil
+			Editor.logoText, Editor.logoArmed, Editor.logoSaid = nil, nil, nil
 			if ns.EmblemDesigner then ns.EmblemDesigner:Close() end
 		end)
 		ns.Bus:On("ROLE_CHANGED", function()

@@ -97,6 +97,11 @@
 -- own (`summary = "gprofile"`). It is synced inside the guild like every set; what leaves the guild is only its public
 -- copy (GuildProfile.Public), from M20.4. Data/GuildProfile.lua.
 --
+-- The custom guild logo (`glogo`, SPEC-25 §3.8 and §5.1, ADR 0041): one record, the converter's code, written and passed
+-- on only by officers (NET-12, `authorAny`, as `gprofile`), at most GuildLogo.PER_HOUR revisions of an author an hour
+-- (`rate`), with a summary of its own (`summary = "glogo"`): never inside `gprofile` (its size, Q158) nor "extra".
+-- Data/GuildLogo.lua.
+--
 -- The guild security (`secwatch`, `seclabel`, SPEC-26 §6, ADR 0037): officer tools (OFF-01..OFF-09) with a summary of their
 -- own (`summary = "sc"`, the field `sc` of OHELLO, never `m`: SEC-21). The weekly observations keep at most 3 observers per
 -- week (`admit`, SEC-24); the lifetime totals take `rev` = the last week folded (`revision`, SEC-20). Data/SecurityScore.lua.
@@ -671,6 +676,18 @@ Store.SETS = {
 		owner = function(rec) return ns.GuildProfile ~= nil and ns.GuildProfile.ValidRecord(rec) end,
 		rate = function(rec) return ns.GuildProfile ~= nil and ns.GuildProfile.Within(rec) end,         -- Q155
 	},
+	glogo = {      -- the guild's custom logo (Data/GuildLogo.lua, issue #401, SPEC-25 §3.8, §5.1): "logo", one record
+	               -- { v, c = the converter's code } or { v } (no logo)
+		feature = "discovery",                     -- Core/Features.lua: with the switch off, neither written, accepted nor sent
+		maxBytes = 4352,                           -- GuildLogo.BYTES: a code of 4000 characters at most
+		summary = "glogo",                         -- a summary kind of its own, never `gprofile` nor "extra" (§5.1)
+		aloneOver = 1024,                          -- a record bigger than this travels alone in its REC
+		bulk = true,                               -- its REC go as BULK
+		authority = function() return true end,    -- written and passed on only by officers (NET-12, as gprofile)
+		authorAny = true,                          -- the logo stays valid after its officer was demoted
+		owner = function(rec) return ns.GuildLogo ~= nil and ns.GuildLogo.ValidRecord(rec) end,
+		rate = function(rec) return ns.GuildLogo ~= nil and ns.GuildLogo.Within(rec) end,
+	},
 	gstats = {     -- the activity numbers of the public profile (Data/GuildActivity.lua, #400, SPEC-25 §3.7): id = character
 	               -- GUID, { s, d, t = 5 totals, w = 7 days x 5 }, written only by that character
 		feature = "discovery",                     -- Core/Features.lua: with the switch off, neither written, accepted nor sent
@@ -751,7 +768,7 @@ Store.SETS = {
 		group = function() return "ocfg" end,
 	},
 }
-Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "addonpins", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community", "legacy", "bingo", "quiz", "santa", "builds", "quests", "buildkit", "gprofile", "gstats", "secwatch", "seclabel", "gapp", "gblock" }
+Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "addonpins", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community", "legacy", "bingo", "quiz", "santa", "builds", "quests", "buildkit", "gprofile", "glogo", "gstats", "secwatch", "seclabel", "gapp", "gblock" }
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Storage

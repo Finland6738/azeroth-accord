@@ -149,6 +149,7 @@ Data\Emblems.lua
 Data\Banners.lua
 Data\ProfileEnums.lua
 Data\GuildProfile.lua
+Data\GuildLogo.lua
 Data\GuildStats.lua
 Data\RaidProgress.lua
 Data\GuildActivity.lua

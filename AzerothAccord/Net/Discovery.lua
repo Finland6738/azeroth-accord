@@ -7,7 +7,9 @@
 --
 --   asker (no guild)                              the player asked (in a guild with Accord)
 --   ask   { h = held fingerprint, n = guild }  ->
---                                              <- data { g, f, p, st, rp, gs, h, at } | same { h, st, rp, gs } | none { g }
+--                                              <- data { g, f, p, st, rp, gs, h, at, lg } | same { h, st, rp, gs, lg } | none { g }
+--   lask  { h = the logo's fingerprint `lg` }  ->   (only after a data or same, only when the logo is not held yet)
+--                                              <- logo { h, c = the logo's code } (#401, SPEC-25 §6.7)
 --
 -- Asking (Discovery:Ask): only a character without a guild (Q143), never the player themself, never a player of the other
 -- faction (Q152); the same player at most once every ASK_EVERY seconds (the copy held is shown instead), at most
@@ -24,6 +26,11 @@
 -- (Q145). An answer that has not left within ANSWER_TTL seconds is dropped. It carries GuildProfile.Answer only: the
 -- guild's name and faction from the game, the parts switched on, the statistics when Members is on and enough are active;
 -- never a name of a member, a note or another set (SPEC-25 §6.5).
+-- The custom logo (#401, SPEC-25 §6.7) travels apart, on demand: a data or same answer carries only its fingerprint `lg`
+-- (when the profile is published and the guild has a logo); the asker that does not hold that logo, and shows logos
+-- (GuildLogo.Shown), asks for it with `lask`; the member answers `logo` only to a sender it answered within LOGO_AFTER
+-- seconds, once per sender every LOGO_EVERY seconds, at most LOGO_LIMIT an hour, then silence. The code is checked again
+-- (GuildLogo.Clean, the same fingerprint) before it is kept. A client up to 0.23 ignores `lg` and drops `lask`.
 -- Nothing of a request is saved: the limits are in memory (with the names asked, never written, never in /accord debug).
 -- The copies received are kept on this computer in AzerothAccordPersonalDB.discovered (Data/Discovered.lua, M20.5, Q147),
 -- without the name of the player asked; Discovery:Held reads them.
@@ -52,6 +59,10 @@ D.INSPECT_EVERY = 10         -- at most one inspect of Accord every 10 s (Q153)
 D.INSPECT_WAIT = 5           -- seconds INSPECT_READY may take
 D.NAME_MAX = 48              -- characters of a guild name in an answer (the game allows 24)
 D.FACTIONS = { Horde = true, Alliance = true }
+D.LOGO_AFTER = 60            -- answerer: a logo only to a sender answered (data or same) within the last minute
+D.LOGO_EVERY = 600           -- answerer: one logo per sender in 10 minutes
+D.LOGO_LIMIT = { 20, 3600 }  -- answerer: at most 20 logos an hour
+D.LOGO_TTL = 30              -- answerer: a logo that has not left within 30 s is dropped
 
 local state, stats
 local function resetState()
@@ -61,6 +72,7 @@ local function resetState()
 		asks = {},       -- times of this player's requests (ASK_LIMIT)
 		answered = {},   -- form key of a sender -> when it was answered (ANSWER_EVERY)
 		dataLog = {}, allLog = {},   -- times of the answers sent (DATA_LIMIT, ALL_LIMIT)
+		logoAnswered = {}, logoLog = {},   -- the logos sent: per sender (LOGO_EVERY), their times (LOGO_LIMIT)
 		inspect = nil,   -- { at, guid, unit, request, done }
 		inspectAt = nil, -- when Accord last started an inspect
 		seq = 0,
@@ -68,7 +80,7 @@ local function resetState()
 end
 local function resetStats()
 	stats = { asks = 0, refused = {}, answersIn = {}, dropped = {}, heard = 0, ignored = {}, sent = {}, inspects = 0,
-		noAnswer = 0 }
+		noAnswer = 0, logosAsked = 0, logosIn = 0 }
 end
 resetState()
 resetStats()
@@ -344,6 +356,49 @@ function D:Request(name) return state.requests[formKey(name)] end
 
 local function dropIn(reason) count(stats.dropped, reason) return false, reason end
 
+local function GL() return ns.GuildLogo end
+
+-- The logo of the copy held for g/f when it is still the one of fingerprint `lg`: lc, lh to carry into the new copy.
+local function keptLogo(g, f, lg)
+	if not (isPrint(lg) and GL()) then return nil end
+	local old = D:Held(g, f)
+	if old and old.lc and old.lh == lg then return old.lc, old.lh end
+	return nil
+end
+
+-- After a data or same answer: asks the same player for the logo `lg` when this player shows logos and does not hold it.
+local function wantLogo(request, entry, lg, sender)
+	if not (isPrint(lg) and entry and GL() and GL().Shown()) then return end
+	if entry.lh == lg then return end
+	local item = ns.Transport:Send("WHISPER", { t = D.TYPE, k = "lask", h = lg },
+		{ target = sender or request.name, guildless = true, ttl = D.WAIT, key = D.TYPE .. "|lask|" .. request.key })
+	if not item then count(stats.refused, "logoSend") return end
+	request.logoWant, request.logoAt = lg, now()
+	stats.logosAsked = stats.logosAsked + 1
+end
+
+-- The logo of a request asked with `lask`: only from the name asked, the fingerprint asked, within ACCEPT seconds.
+local function onLogo(msg, sender)
+	local request
+	for _, r in pairs(state.requests) do
+		if D.SameName(r.name, sender) then request = r break end
+	end
+	if not (request and request.logoWant and request.held) then return dropIn("logoUnasked") end
+	if msg.h ~= request.logoWant then return dropIn("logoPrint") end
+	if now() - (request.logoAt or 0) > D.ACCEPT then return dropIn("logoLate") end
+	local code = GL() and GL().Clean(msg.c)
+	if not code or GL().Print(code) ~= request.logoWant then return dropIn("logoShape") end
+	local copy = {}
+	for k, v in pairs(request.held) do copy[k] = v end
+	copy.lc, copy.lh = code, request.logoWant
+	local entry = hold(copy)
+	if not entry then return dropIn("logoShape") end
+	request.held, request.logoWant, request.logoAt = entry, nil, nil
+	stats.logosIn = stats.logosIn + 1
+	emit("DISCOVERY_UPDATED", request)
+	return true
+end
+
 -- An answer from `sender`: only to a request of this player, from the name asked, within ACCEPT seconds.
 local function onAnswer(msg, sender)
 	local request
@@ -369,9 +424,11 @@ local function onAnswer(msg, sender)
 		if not p then return dropIn("shape") end
 		local st = ns.GuildStats and ns.GuildStats.ForAnswer(msg.st) or nil
 		local at = type(msg.at) == "number" and msg.at == floor(msg.at) and msg.at >= 0 and msg.at or p.upd
+		local lc, lh = keptLogo(g, f, msg.lg)
 		local entry = hold({ g = g, f = f, p = p, h = ns.GuildProfile.Print(p), at = at, st = st, rp = msg.rp, gs = msg.gs,
-			got = serverNow(), confirmed = request.gameGuild ~= nil })
+			got = serverNow(), confirmed = request.gameGuild ~= nil, lc = lc, lh = lh })
 		if not entry then return dropIn("shape") end
+		wantLogo(request, entry, msg.lg, sender)
 		request.status, request.guildName, request.held, request.answeredAt = "data", g, entry, entry.got
 		count(stats.answersIn, "data")
 		say(L("DISC_GOT"):format(g))
@@ -379,8 +436,10 @@ local function onAnswer(msg, sender)
 	elseif msg.k == "same" then
 		local held = request.gameGuild and D:Held(request.gameGuild)
 		if not (held and isPrint(msg.h) and msg.h == held.h and held.h == request.heldPrint) then return dropIn("same") end
+		local lc, lh = keptLogo(held.g, held.f, msg.lg)
 		held = hold({ g = held.g, f = held.f, p = held.p, at = held.at, st = msg.st, rp = msg.rp, gs = msg.gs,
-			got = serverNow(), confirmed = held.confirmed }) or held
+			got = serverNow(), confirmed = held.confirmed, lc = lc, lh = lh }) or held
+		wantLogo(request, held, msg.lg, sender)
 		request.status, request.guildName, request.held, request.answeredAt = "data", held.g, held, held.got
 		count(stats.answersIn, "same")
 		say(L("DISC_GOT"):format(held.g))
@@ -414,17 +473,19 @@ local function onAsk(msg, sender)
 	if rec and GP.PartOn(rec, "raids") and ns.RaidProgress then extra.rp = ns.RaidProgress:Current() end
 	if rec and GP.PartOn(rec, "numbers") and ns.GuildActivity then extra.gs = ns.GuildActivity:Current() end
 	local answer = rec and GP.Answer(rec, stats7, extra) or nil
+	local code = answer and GL() and GL():Get()
+	local lg = code and GL().Print(code) or nil
 	local C = compat()
 	local g = C.Guild.GuildName()
 	local out
 	if not answer then
 		out = { k = "none", g = g }
 	elseif isPrint(msg.h) and msg.h == answer.h then
-		out = { k = "same", h = answer.h, st = answer.st, rp = answer.rp, gs = answer.gs }
+		out = { k = "same", h = answer.h, st = answer.st, rp = answer.rp, gs = answer.gs, lg = lg }
 	else
 		if prune(state.dataLog, D.DATA_LIMIT[2], t) >= D.DATA_LIMIT[1] then return ignore("hour") end
 		out = { k = "data", g = g, f = C.Player.Faction(), p = answer.p, st = answer.st, rp = answer.rp, gs = answer.gs,
-			h = answer.h, at = answer.at }
+			h = answer.h, at = answer.at, lg = lg }
 	end
 	out.t = D.TYPE
 	local item = ns.Transport:Send("WHISPER", out, { target = sender, prio = "NORMAL", ttl = D.ANSWER_TTL,
@@ -437,6 +498,30 @@ local function onAsk(msg, sender)
 	return true, out.k
 end
 
+-- A `lask` from `sender`: the logo, only to a sender answered within LOGO_AFTER seconds, only the logo asked for.
+local function onLogoAsk(msg, sender)
+	if demo() then return ignore("demo") end
+	if not inGuild() then return ignore("guildless") end
+	local t, key = now(), formKey(sender)
+	local answered = state.answered[key]
+	if not (answered and t - answered <= D.LOGO_AFTER) then return ignore("logoUnasked") end
+	local last = state.logoAnswered[key]
+	if last and t - last < D.LOGO_EVERY then return ignore("logoSender") end
+	if prune(state.logoLog, D.LOGO_LIMIT[2], t) >= D.LOGO_LIMIT[1] then return ignore("logoHour") end
+	local GP = ns.GuildProfile
+	local rec = GP:Get()
+	if not (rec and GP.Public(rec) and GL()) then return ignore("logoNone") end
+	local code = GL():Get()
+	if not (code and isPrint(msg.h) and GL().Print(code) == msg.h) then return ignore("logoNone") end
+	local item = ns.Transport:Send("WHISPER", { t = D.TYPE, k = "logo", h = msg.h, c = code },
+		{ target = sender, prio = "NORMAL", ttl = D.LOGO_TTL, key = D.TYPE .. "|logo|" .. key })
+	if not item then return ignore("send") end
+	state.logoAnswered[key] = t
+	state.logoLog[#state.logoLog + 1] = t
+	count(stats.sent, "logo")
+	return true, "logo"
+end
+
 function D:OnMessage(msg, sender, dist)
 	if type(msg) ~= "table" or msg.t ~= D.TYPE then return false end
 	if dist ~= "WHISPER" then return dropIn("dist") end
@@ -444,6 +529,8 @@ function D:OnMessage(msg, sender, dist)
 	if ns.Transport and ns.Transport.IsSelf(sender) then return dropIn("self") end
 	if msg.k == "ask" then return onAsk(msg, sender) end
 	if msg.k == "data" or msg.k == "same" or msg.k == "none" then return onAnswer(msg, sender) end
+	if msg.k == "lask" then return onLogoAsk(msg, sender) end
+	if msg.k == "logo" then return onLogo(msg, sender) end
 	return dropIn("kind")
 end
 
@@ -490,6 +577,7 @@ function D:DebugLines()
 			s.noAnswer, countsText(s.answersIn), countsText(s.dropped)),
 		("  requests heard %d, answered: %s, ignored: %s; inspects %d; copies held %d"):format(s.heard, countsText(s.sent),
 			countsText(s.ignored), s.inspects, ns.Discovered and ns.Discovered:Count() or 0),
+		("  logos asked %d, received %d"):format(s.logosAsked, s.logosIn),
 	}
 end
 
