@@ -345,7 +345,7 @@ Ogni vista nuova ha la sua revisione (decisione 11), con le regole di [ui-style]
 
 ## 9. Trasparenza
 
-Il pannello "Cosa condivido" (M7.6) e il wiki ([Privacy and data](../wiki/Privacy-and-Data.md)) lo dicono a **ogni membro**, in M21.6:
+Il pannello "Cosa condivido" (M7.6) lo dice (il wiki non ha più la pagina Privacy and data, tolta il 2026-12-02) a **ogni membro**, in M21.6:
 
 > **What officers observe.** When an officer with Accord is online, their Accord notes when your characters come online and go offline, the kind of zone they are in, their level, and how many messages they write in guild chat, **never the text**. It also uses your group time with guildmates and your declared alts. From these, officers get a hint about unusual activity, which stays with them and is never shown to members. Accord never kicks anyone or changes ranks: officers decide by hand.
 

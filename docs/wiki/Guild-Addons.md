@@ -63,4 +63,4 @@ There is **no switch**: the list of every character with Accord is shared with t
 
 ## See also
 
-[[Privacy and Data|Privacy-and-Data]] · [[Settings|Settings]] · [[Raid and Loot Addons|Raid-and-Loot-Addons]]
+[[Settings|Settings]] · [[Raid and Loot Addons|Raid-and-Loot-Addons]]

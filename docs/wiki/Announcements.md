@@ -26,4 +26,4 @@ The **Guild Master and the officers** can write. Officers can also let other ran
 
 ## What is shared
 
-Announcements, the chosen ranks and the removals go to your guild, to members who use Accord. What you have read stays on your computer. See [[Privacy and Data|Privacy-and-Data]].
+Announcements, the chosen ranks and the removals go to your guild, to members who use Accord. What you have read stays on your computer.

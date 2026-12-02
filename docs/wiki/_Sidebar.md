@@ -37,7 +37,6 @@
 - [[Guild handbook|Guild-Handbook]]
 
 **Reference**
-- [[Privacy and Data|Privacy-and-Data]]
 - [[FAQ|FAQ]]
 - [[About and credits|About]]
 - [[Reporting Bugs and Feedback|Reporting-Bugs-and-Feedback]]

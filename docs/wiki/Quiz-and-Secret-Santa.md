@@ -20,7 +20,7 @@ Members without Accord cannot play: reading their whispers in the chat would mea
 
 ### For officers
 
-- **Decks**: up to ten decks of up to thirty questions, **only on your computer** (and in your [[personal backup|Privacy-and-Data]]). The window shows a deck as text: the first line `QUIZ1|name`, then one line per question, `question|seconds|answer|another answer` (20 to 120 seconds, one to five answers). Copy the text to give the deck to another officer; paste one to import it.
+- **Decks**: up to ten decks of up to thirty questions, **only on your computer** (and in your personal backup). The window shows a deck as text: the first line `QUIZ1|name`, then one line per question, `question|seconds|answer|another answer` (20 to 120 seconds, one to five answers). Copy the text to give the deck to another officer; paste one to import it.
 - **Start quiz** asks the first question; **Next question** the following one (at most one every 20 seconds). While a question runs you see how many answered, how many are right and the other answers given: type one in the field and press **Accept this answer** to count it as right. **End question** closes it early; **End quiz** writes the result.
 - The answers stay in memory only and are forgotten when the quiz ends.
 

@@ -33,4 +33,3 @@ The game may hide a creature's classification from addons; then nothing is offer
 
 ## What is shared
 
-See [[Privacy and Data|Privacy-and-Data]].

@@ -58,7 +58,7 @@ Choose **Chat line** (one line of at most 255 bytes: the description is shortene
 - **Locked for the season.** For **30 minutes** after your first declaration you can correct a mistake. Then MS1, MS2 and OS stay locked until the next season. The **note** can always change (*Save note*). *Not sure yet* can become a real declaration **once**.
 - **One character per account.** Your account declares one character per season. If two of your characters' declarations reach the guild, everybody sees the older one.
 - **A new season starts empty.** Nothing is copied from the previous season. **Older seasons stay readable** in the season picker: the current season and the 3 before it are kept.
-- **Shared with the guild.** Seasons and declarations reach every member with Accord, like the other guild data, and your declaration is listed in *What I share* (see [[Privacy and Data|Privacy-and-Data]]).
+- **Shared with the guild.** Seasons and declarations reach every member with Accord, like the other guild data, and your declaration is listed in *What I share*.
 
 ## With FDCP as the source
 

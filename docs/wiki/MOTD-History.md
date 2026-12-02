@@ -26,4 +26,4 @@ A member with a modified addon could record a message the game never showed. Off
 
 ## What is shared
 
-The entries (the text, the time, the character that recorded it) and the officers' hidings go to your guild, to members who use Accord. See [[Privacy and Data|Privacy-and-Data]].
+The entries (the text, the time, the character that recorded it) and the officers' hidings go to your guild, to members who use Accord.

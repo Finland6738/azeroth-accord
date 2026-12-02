@@ -135,4 +135,4 @@ A member who has not updated yet still sees your group as a simple listing, with
 
 ## What is shared
 
-A group you list is sent to the guild and disappears 10 minutes after it ends; it is not kept in backups or exports. A request and its answer go only between the leader and the player who asked, and are kept on the two computers until the group closes. See [[Privacy and Data|Privacy-and-Data]].
+A group you list is sent to the guild and disappears 10 minutes after it ends; it is not kept in backups or exports. A request and its answer go only between the leader and the player who asked, and are kept on the two computers until the group closes.

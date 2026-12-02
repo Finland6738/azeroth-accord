@@ -58,7 +58,7 @@ In these two modes a colour is never alone: the level of a quest (in the Quests 
 - Your **BattleTag** is read from the game and shown here.
 - Type your **Discord name** (user name only, 2 to 32 characters, no spaces, no links) and press *Save*. It is used only when the game does not already show your Discord name to your guildmates.
 
-Both are **always shared with your guild**, so guildmates can reach you: there is no switch. Nothing leaves the guild. See [[Privacy and Data|Privacy-and-Data]].
+Both are **always shared with your guild**, so guildmates can reach you: there is no switch. Nothing leaves the guild.
 
 What your addon shares (also your addon list, when you usually play and your quest log) has **no switch**: it is always on, and *What I share* shows it.
 
@@ -146,7 +146,7 @@ Your other characters are not listed as published by this one: each publishes it
 
 ### No switches
 
-The page only shows: nothing here can be switched off, and nothing the addon shares has a switch elsewhere. Time played together, your addon list, when you usually play and your quest log are **always on**, like your recipes, bank snapshots, characters, BattleTag and Discord ([[Privacy and data|Privacy-and-Data]]). If an earlier version had one of them switched off, it is on again after the update, and what had been withdrawn is sent again.
+The page only shows: nothing here can be switched off, and nothing the addon shares has a switch elsewhere. Time played together, your addon list, when you usually play and your quest log are **always on**, like your recipes, bank snapshots, characters, BattleTag and Discord. If an earlier version had one of them switched off, it is on again after the update, and what had been withdrawn is sent again.
 
 A few things still go out only if **you** choose: rare sightings and your bingo results (Settings, **Community**) and the mentor offer (the **Mentors** page).
 

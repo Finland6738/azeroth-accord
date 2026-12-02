@@ -38,4 +38,4 @@ By the owner's decision of 2026-11-20, the guild of each listed character is sha
 ## Consequences
 
 - Positive: alts grouped without any typing, also across characters not in the guild.
-- Negative: only works for members with the addon; it is personal data, documented in the wiki page "Privacy and Data". From M7.3 it includes the guild of alts outside the guild and the day they were last seen.
+- Negative: only works for members with the addon; it is personal data, documented in the wiki. From M7.3 it includes the guild of alts outside the guild and the day they were last seen.

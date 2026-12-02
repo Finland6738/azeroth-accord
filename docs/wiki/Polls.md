@@ -30,4 +30,4 @@ The officer who receives your vote sees who you are and what you chose at that m
 
 ## What is shared
 
-Your vote goes to one officer in a whisper; the guild receives only the ballot, without your name. Your own choice stays on your computer. The polls themselves (question, choices, closing) go to the guild. See [[Privacy and Data|Privacy-and-Data]].
+Your vote goes to one officer in a whisper; the guild receives only the ballot, without your name. Your own choice stays on your computer. The polls themselves (question, choices, closing) go to the guild.

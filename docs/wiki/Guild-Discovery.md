@@ -55,7 +55,7 @@ Officers and the Guild Master write the profile in **Officers → Public profile
 
 ## What leaves the guild
 
-Only the officers' public profile, only when a player outside asks, only in a whisper, with the parts the officers switched on. Details: [Privacy and Data](Privacy-and-Data#guild-discovery). If you prefer, the officers can take the profile back at any time.
+Only the officers' public profile, only when a player outside asks, only in a whisper, with the parts the officers switched on. If you prefer, the officers can take the profile back at any time.
 
 ## Commands
 

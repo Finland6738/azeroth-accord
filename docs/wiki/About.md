@@ -2,7 +2,7 @@
 
 ![Azeroth Accord logo](../../assets/logo-source.webp)
 
-**Azeroth Accord** is a guild addon for World of Warcraft: Forever: one window with the roster, the professions, the reputations and the guild bank. It runs only in your client, and what it shares goes only to your own guild ([[Privacy and Data|Privacy-and-Data]]).
+**Azeroth Accord** is a guild addon for World of Warcraft: Forever: one window with the roster, the professions, the reputations and the guild bank. It runs only in your client, and what it shares goes only to your own guild.
 
 ## Credits
 

@@ -31,4 +31,4 @@ The officer who passes the note on sees it, and who sent it, at that moment. An 
 
 ## What is shared
 
-Your note goes in whispers to one officer and from them to the person you liked; nobody else receives it, and it is signed only if you choose. The notes you receive stay on your computer. See [[Privacy and Data|Privacy-and-Data]].
+Your note goes in whispers to one officer and from them to the person you liked; nobody else receives it, and it is signed only if you choose. The notes you receive stay on your computer.

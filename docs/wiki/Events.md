@@ -81,7 +81,7 @@ A **rally** is a quick call to the guild: "PvP at the crossroads in 15 minutes".
 ## What is shared
 
 - Your answer to a calendar event is **in the game calendar**, as if you had answered in the game.
-- Your **role** for an event, and your answers to events kept only in Accord, reach the whole guild like the other guild data, and are listed in *What I share* (see [[Privacy and Data|Privacy-and-Data]]). They are removed 2 days after the event.
+- Your **role** for an event, and your answers to events kept only in Accord, reach the whole guild like the other guild data, and are listed in *What I share*. They are removed 2 days after the event.
 - A **line-up** (who is in the raid and who is on the bench) is written by officers, reaches the guild and is removed 2 days after the event. It is a plan, not a record of who came.
 - A **rally** and your answers to rallies reach the whole guild, are listed in *What I share* and are removed 10 minutes after the rally ends. They hold no position.
 - Accord never answers for somebody else, and it records **no attendance**: nothing says who was at a raid.
