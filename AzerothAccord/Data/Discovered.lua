@@ -123,7 +123,9 @@ function Discovered:Count()
 end
 
 -- Keeps `entry` ({ g, f, p, h, at, st, got, confirmed }): the first discovery's date stays; the oldest entry leaves when
--- the list is full. Returns the entry kept, or nil when it is not valid.
+-- the list is full. An answer the game did not confirm (a request by name) never replaces a confirmed copy (review
+-- APP-02: it could name any guild); `confirmed` comes only from the request that brought the entry. Returns the entry
+-- kept (the confirmed copy, in that case), or nil when it is not valid.
 function Discovered:Put(entry)
 	local list = checked()
 	local clean = Discovered.Clean(entry)
@@ -131,8 +133,8 @@ function Discovered:Put(entry)
 	local id = Discovered.IdOf(clean)
 	local old = list[id]
 	if old then
+		if old.confirmed and not clean.confirmed then return old end
 		clean.found = old.found or clean.found
-		if not clean.confirmed and old.confirmed and old.g == clean.g then clean.confirmed = true end
 	else
 		local n, oldestId, oldestAt = 0, nil, nil
 		for k, e in pairs(list) do

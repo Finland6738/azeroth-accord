@@ -91,10 +91,11 @@ local function cut(text, limit)
 	return (ns.Timeline.Clean(ns.News.CleanLine(text or ""), limit):gsub(" $", ""))
 end
 
--- The form two answers are compared in.
+-- The form two answers are compared in: lower case also beyond ASCII ("Москва" is "москва", ECO-03), without the
+-- punctuation, the spaces made single.
 function Quiz.Normal(text)
 	if type(text) ~= "string" then return "" end
-	text = text:lower():gsub("[%.,;:!%?'\"]", ""):gsub("%s+", " ")
+	text = ns.Normalize.Lower(text):gsub("[%.,;:!%?'\"]", ""):gsub("%s+", " ")
 	return (text:gsub("^ ", ""):gsub(" $", ""))
 end
 

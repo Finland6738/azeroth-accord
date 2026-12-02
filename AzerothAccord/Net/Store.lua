@@ -515,7 +515,7 @@ Store.SETS = {
 		transition = function(held, rec) return ns.Auction.Transition(held, rec) end,                -- AUC-02, 03: "locked"
 		wait = function(rec, ctx) if ns.Auction then ns.Auction.Wait(rec, ctx) end end,                 -- AUC-04
 		quietWait = true,                          -- a bid before its auction is an honest client's
-		arrived = function(rec, ctx) if ns.Auction then ns.Auction.Arrived(rec, ctx) end end,         -- AUC-05
+		arrived = function(rec, ctx, held) if ns.Auction then ns.Auction.Arrived(rec, ctx, held) end end,         -- AUC-05
 		rate = function(rec) return ns.Auction ~= nil and ns.Auction.Within(rec) end,
 		expires = function(rec, t) return ns.Auction ~= nil and ns.Auction.Expired(rec, t) end,        -- 7 days after
 	},
@@ -995,7 +995,7 @@ function Store:Accept(set, rec, ctx)
 	records[rec.id] = copy(rec)
 	stats.accepted = stats.accepted + 1
 	-- a set that keeps how a record came (the auctions' skew rule, SPEC-17 §9.3: a bid heard first hand on GUILD)
-	if def.arrived then def.arrived(records[rec.id], ctx) end
+	if def.arrived then def.arrived(records[rec.id], ctx, held) end
 	emit("STORE_CHANGED", set, rec.id, "remote")
 	return true
 end

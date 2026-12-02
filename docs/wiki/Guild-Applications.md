@@ -30,7 +30,7 @@ A number on the **Guilds** icon of the rail and the word *New* show an answer yo
 
 ### Withdraw, and when you can apply again
 
-**Withdraw** (in *My applications*) asks you to confirm and tells you the date. After a withdrawal you can apply to that guild again **only after seven days**; the Apply button is off until then and says on which day it opens again. After a **decline** or an **expiry** you can **never** apply to that guild again, and the button says so.
+**Withdraw** (in *My applications*) asks you to confirm and tells you the date. After a withdrawal you can apply to that guild again **only after seven days**; the Apply button is off until then and says on which day it opens again. After a **decline** or an **expiry** you can **never** apply to that guild again, and the button says so. Only an officer's answer counts as a decline. An application that never reached an officer (it waited with a member for 30 days) does not count, and when you **join a guild**, your open applications to other guilds are withdrawn for you, with no seven-day wait and no "never": the guilds learn it the next time you are without a guild.
 
 ### If you are blocked
 

@@ -277,6 +277,21 @@ describe("asking (SPEC-25 §6.1, §6.3, §6.4)", function()
 		contains(output(), "Guild name as given by this player's Accord")
 	end)
 
+	-- review APP-02: a request by name has no confirmation of the game, so its answer can name any guild
+	it("never replaces a confirmed copy with an answer the game did not confirm (review APP-02)", function()
+		D():Ask({ unit = "target" })
+		deliver("Bob-Stone", dataAnswer())
+		truthy(D():Held("Accord").confirmed)
+		Mock.Advance(601)
+		D():Ask({ name = "Eve", server = "Dale" })
+		local p = dataAnswer().p
+		p.sub = "Fake recruiters"
+		deliver("Eve-Dale", dataAnswer({ p = p }))
+		local held = D():Held("Accord")
+		eq(held.p.sub, "Friendly raiders", "the confirmed copy stays")
+		truthy(held.confirmed)
+	end)
+
 	it("makes an answer safe: only the public fields, numbers only in the statistics", function()
 		D():Ask({ unit = "target" })
 		local p = dataAnswer().p

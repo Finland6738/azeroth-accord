@@ -21,7 +21,9 @@
 --           copies are for the whole account (AzerothAccordPersonalDB.applications)
 --   APP-03  after a withdrawal, a new application to that guild only WAIT days later ("wait", with the day)
 --   APP-04  after a decline or an expiry, never again ("never"); a decline because the profile was switched off
---           (`y` = "closed") and an application that never reached the guild (`y` = "undelivered") do not count
+--           (`y` = "closed"), an application that never reached an officer (`y` = "undelivered": still "sent" at the
+--           expiry, also when a member held it, APP-01 of the review) and one withdrawn because the player joined another
+--           guild (`y` = "joined", no 7-day wait either) do not count
 --   APP-05  the message is required (MSG_MAX characters, MSG_LINES lines, as GuildProfile.CleanText makes it)
 --   APP-06  at most OPEN_MAX open applications at once (Q226)
 --   APP-08  a blocked player is answered "notaccepted"; it is no decline: after Unblock, APP-02..APP-04 apply again
@@ -142,7 +144,9 @@ function A.CleanFields(raw, now)
 	local m = A.CleanMessage(raw.m)
 	if not m then return nil, "message" end
 	out.m = m
-	if not isInt(raw.at, 1) or (now and raw.at > now + A.SKEW) then return nil, "time" end
+	-- a time in the future, or one so old the application has expired already (review APP-03: it would stay in the
+	-- officers' table without counting as open)
+	if not isInt(raw.at, 1) or (now and (raw.at > now + A.SKEW or raw.at + A.EXPIRY <= now)) then return nil, "time" end
 	out.at = raw.at
 	out.ro = A.CleanRoles(out.c, raw.ro)
 	if isInt(raw.il, 1, 999) then out.il = raw.il end
@@ -165,12 +169,13 @@ function A.DayText(t)
 end
 
 -- The state of a record now, with the expiry worked out (APP-04): state, why. An open application past EXPIRY is
--- "expired"; one that never reached the guild ("sent", never held by a member) expires as "undelivered".
+-- "expired"; one that never reached an officer (still "sent": nobody, or only a member holding it, `q`) expires as
+-- "undelivered" (review APP-01: a member who held it and left the guild never passed it on).
 function A.Effective(rec, now)
 	if type(rec) ~= "table" then return nil end
 	local st = rec.st
 	if A.IsOpen(st) and type(now) == "number" and (rec.at or 0) + A.EXPIRY <= now then
-		if st == "sent" and not rec.q then return "expired", "undelivered" end
+		if st == "sent" then return "expired", "undelivered" end
 		return "expired", rec.y
 	end
 	return st, rec.y
@@ -193,6 +198,7 @@ function A.Objection(rec, now)
 	local st, why = A.Effective(rec, now)
 	if A.IsOpen(st) then return "dup" end
 	if st == "withdrawn" then
+		if why == "joined" then return nil end   -- withdrawn because the player joined another guild (review APP-01)
 		local untilAt = (rec.su or rec.at or 0) + A.WAIT
 		if untilAt > now then return "wait", untilAt end
 		return nil
@@ -487,6 +493,9 @@ function A:OnStatus(id, st, y, u, sender, officer)
 		end
 		rec.ct = ct
 	end
+	-- review APP-01: a final answer comes only from an officer (`o`). A member who holds or passed on the application
+	-- answers "sent", "received" or "refused" because the guild is closed; any other answer of theirs is not taken.
+	if not officer and not (st == "sent" or st == "received" or (st == "refused" and y == "closed")) then return false end
 	if rec.st == "withdrawn" and rec.wd then
 		-- the guild has the withdrawal, or closed the application meanwhile: a decline or an acceptance it took first wins
 		if A.IsFinal(st) then
@@ -524,7 +533,10 @@ function A:OnStatus(id, st, y, u, sender, officer)
 	return true
 end
 
--- The closing case of the applicant (SPEC-25 §15.5): the character joined the guild of an open application.
+-- The closing cases of the applicant (SPEC-25 §15.5): the character joined the guild of an open application, which
+-- becomes accepted; the open applications to the other guilds are withdrawn with the why "joined" (review APP-01): no
+-- 7-day wait and no "never" after their expiry. The withdrawal reaches those guilds the next time the player is without
+-- a guild (the outbox sends nothing from inside a guild), before any new application to them.
 function A:CheckJoined()
 	if not A.Enabled() then return 0 end
 	local G = compat().Guild
@@ -533,10 +545,15 @@ function A:CheckJoined()
 	local gid = ns.Discovery and ns.Discovery.GuildId(name, compat().Player.Faction())
 	local now, n = serverNow(), 0
 	for _, rec in pairs(list()) do
-		if rec.gid == gid and A.IsOpen((A.Effective(rec, now))) then
+		if A.IsOpen((A.Effective(rec, now))) then
 			local old = rec.st
-			if rec.st == "sent" then A.Transition(rec, "received", now) end
-			A.Transition(rec, "accepted", now, "joined")
+			if rec.gid == gid then
+				if rec.st == "sent" then A.Transition(rec, "received", now) end
+				A.Transition(rec, "accepted", now, "joined")
+			else
+				A.Transition(rec, "withdrawn", now, "joined")
+				rec.wd = true
+			end
 			changed(rec, old, false)
 			n = n + 1
 		end
@@ -549,10 +566,13 @@ function A:Outbox(now)
 	now = now or serverNow()
 	local out = {}
 	if not A.Enabled() or inGuild() then return out end
+	local withdrawing = {}   -- a guild with a withdrawal still to deliver gets it before a new application (APP-01)
+	for _, rec in pairs(list()) do if rec.wd then withdrawing[rec.gid] = true end end
 	for _, rec in ipairs(self:List()) do
 		local st = A.Effective(rec, now)
 		if rec.wd then out[#out + 1] = { kind = "w", rec = rec }
-		elseif st == "sent" then out[#out + 1] = { kind = "a", rec = rec }
+		elseif st == "sent" then
+			if not withdrawing[rec.gid] then out[#out + 1] = { kind = "a", rec = rec } end
 		elseif st == "received" then out[#out + 1] = { kind = "p", rec = rec } end
 	end
 	return out

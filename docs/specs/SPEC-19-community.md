@@ -257,7 +257,7 @@ Un **ufficiale** (`Quiz.HOSTS = "officers"`, SPEC-10 Q70) conduce un quiz dal vi
 4. **La fine della domanda.** Allo scadere del tempo (più 3 s per il ritardo dei messaggi) chi conduce manda su `GUILD` `k = "e"`: `z`, `i`, `a` = la risposta giusta (la prima accettata), `w` = quanti hanno risposto giusto, `f` = il nome del primo che ha risposto giusto.
 5. **I risultati.** *End quiz* scrive il record `R:` dell'insieme `quiz` (§6.2): così chi arriva dopo vede la classifica. Un quiz a cui non ha risposto nessuno non scrive nulla.
 
-**Giusta** è una risposta uguale a una di quelle accettate dopo la stessa pulizia: minuscole, spazi in testa e in fondo tolti, spazi multipli ridotti a uno, tolti `.,;:!?'"`. Un punto per risposta giusta; a pari punti vince chi ha risposto prima in tutto (la somma dei ritardi misurati da chi conduce). Le risposte sbagliate le vede solo chi conduce (nel suo pannello, per correggere una risposta accettata a mano: *Accept this answer* durante la domanda).
+**Giusta** è una risposta uguale a una di quelle accettate dopo la stessa pulizia: minuscole anche oltre l'ASCII (lettere accentate, greco e cirillico: `Normalize.Lower`, review ECO-03), spazi in testa e in fondo tolti, spazi multipli ridotti a uno, tolti `.,;:!?'"`. Un punto per risposta giusta; a pari punti vince chi ha risposto prima in tutto (la somma dei ritardi misurati da chi conduce). Le risposte sbagliate le vede solo chi conduce (nel suo pannello, per correggere una risposta accettata a mano: *Accept this answer* durante la domanda).
 
 ### 6.2 L'insieme `quiz`
 

@@ -156,7 +156,8 @@ local function message(kind, rec)
 		for _, f in ipairs(A().WIRE) do msg[f] = rec[f] end
 		return msg
 	end
-	return { k = kind, id = rec.id, g = rec.g }
+	-- a withdrawal because the player joined another guild says so (review APP-01): no 7-day wait on the guild's side
+	return { k = kind, id = rec.id, g = rec.g, y = kind == "w" and rec.y == "joined" and "joined" or nil }
 end
 
 local function sendJob(job, rec, target, f)
@@ -215,6 +216,8 @@ pump = function()
 		local go = not job.inflight
 		if go and job.kind == "p" and job.lastAckAt and t - job.lastAckAt < D.PING_GAP then go = false end
 		if go and job.kind == "a" and rec.q and job.lastAckAt and t - job.lastAckAt < D.QUEUED_GAP then go = false end
+		-- review APP-04: a withdrawal a member holds for an officer asks again after QUEUED_GAP too, not at once
+		if go and job.kind == "w" and job.queued and job.lastAckAt and t - job.lastAckAt < D.QUEUED_GAP then go = false end
 		if go then
 			local target, f = nextTarget(job, rec, t)
 			if target and sendJob(job, rec, target, f) then sent = sent + 1 end
@@ -248,6 +251,7 @@ local function onStatus(msg, sender)
 		if job.inflight and job.inflight.form == f then job.inflight = nil end
 		job.tried[f] = nil
 		job.lastAckAt = now()
+		job.queued = msg.s == "sent" and msg.q == 1 or nil
 	end
 	local u = Ap.IsInt(msg.u, 1) and msg.u or nil
 	Ap:OnStatus(msg.id, msg.s, msg.y, u, sender, officer)
@@ -286,7 +290,7 @@ local function handle(x, id, msg, who)
 		if form(rec.who) ~= form(who) then count(stats.dropped, "sender") return nil end
 		st, y = Ap.Effective(rec, serverNow())
 	else
-		st, y = I:Withdraw(id, who)
+		st, y = I:Withdraw(id, who, msg.y == "joined" and "joined" or nil)
 	end
 	if not st then count(stats.dropped, tostring(y or "store")) return nil end
 	answer(who, id, st, y, u, true)
@@ -324,7 +328,7 @@ local function onlineOfficers(skip)
 	return out
 end
 
-local forward
+local forward, armRelay
 
 local function finishItem(r, id, x)
 	r.items[itemKey(id, x)] = nil
@@ -352,7 +356,7 @@ forward = function(item, target)
 	state.gen = state.gen + 1
 	local gen = state.gen
 	fl.waiting, fl.gen = true, gen
-	local sent = send(officer, { k = "r", id = item.id, who = item.who, x = item.x, a = item.a },
+	local sent = send(officer, { k = "r", id = item.id, who = item.who, x = item.x, a = item.a, y = item.y },
 		{ prio = "NORMAL", officerOnly = true, key = D.TYPE .. "|r|" .. key })
 	if not sent then fl.waiting = false return false end
 	stats.relayed = stats.relayed + 1
@@ -363,9 +367,12 @@ forward = function(item, target)
 		stats.relayTimeouts = stats.relayTimeouts + 1
 		local r = relayData()
 		local held = r and r.items[key]
-		if held and not forward(held) and not held.told then
-			held.told = true
-			if held.x ~= "p" then answer(held.who, held.id, "sent", nil, nil, false, true) end
+		if held and not forward(held) then
+			if not held.told then
+				held.told = true
+				if held.x ~= "p" then answer(held.who, held.id, "sent", nil, nil, false, true) end
+			end
+			armRelay()   -- review APP-06: the periodic try, as when no officer was online at all
 		end
 	end)
 	return true
@@ -389,7 +396,7 @@ local function flush(target)
 end
 D.Flush = function(_, target) return flush(target) end
 
-local function armRelay()
+armRelay = function()
 	if state.relayArmed then return end
 	state.relayArmed = true
 	compat().After(D.RELAY_TICK, function()
@@ -415,6 +422,8 @@ local function relay(x, id, msg, who)
 		local app, why = A().CleanFields(msg, serverNow())
 		if not app then count(stats.dropped, "field:" .. tostring(why)) return false end
 		item.a = app
+	elseif x == "w" and msg.y == "joined" then
+		item.y = "joined"
 	end
 	local key = itemKey(id, x)
 	if not r.items[key] then
@@ -423,9 +432,12 @@ local function relay(x, id, msg, who)
 			n = n + 1
 			if not oldestAt or (it.at or 0) < oldestAt then oldestKey, oldestAt = k, it.at or 0 end
 		end
-		if n >= D.RELAY_MAX then
+		-- review APP-05: full, the oldest held item makes room (an applicant's client asks again after QUEUED_GAP, so
+		-- an honest application comes back; one sent once to fill the places does not)
+		if n >= D.RELAY_MAX and oldestKey then
 			count(stats.dropped, "full")
-			return false
+			r.items[oldestKey] = nil
+			state.relayInflight[oldestKey] = nil
 		end
 	end
 	r.items[key] = item

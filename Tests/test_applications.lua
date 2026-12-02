@@ -209,6 +209,71 @@ describe("the applicant (SPEC-25 §15.2, §15.3)", function()
 		truthy(#gapply(sent, "a") < 12, "with a growing wait")
 		eq(rec.st, "sent")
 	end)
+
+	-- review APP-01 (a): the member who held it left the guild and never passed it on
+	it("an application only a member held expires as undelivered, not as never (review APP-01)", function()
+		local rec = Ap():Apply("Accord", { m = "Hello", via = "Bob-Stone" })
+		deliver("Bob-Stone", { k = "s", id = rec.id, s = "sent", q = 1 })
+		truthy(rec.q)
+		Mock.StepClock(Ap().EXPIRY)
+		local st, why = Ap().Effective(rec, GetServerTime())
+		eq(st, "expired"); eq(why, "undelivered")
+		truthy(Ap():CanApply(Ap().Guild("Accord")), "the guild never had it")
+	end)
+
+	-- review APP-01 (b): joining a guild withdraws the applications to the others, without a wait or a "never"
+	it("joining a guild withdraws the other open applications as joined; they reach the guild before a new one", function()
+		local rec = Ap():Apply("Accord", { m = "Hello", via = "Bob-Stone" })
+		local other = Ap():Apply("Other Guild", { m = "Hello", via = "Ann-Dale" })
+		Mock.guild.Set{ name = "Other Guild", myRank = 4, members = MEMBERS }
+		Mock.Advance(2)
+		eq(other.st, "accepted"); eq(other.y, "joined")
+		eq(rec.st, "withdrawn"); eq(rec.y, "joined"); truthy(rec.wd)
+		Mock.StepClock(Ap().EXPIRY + DAY)
+		local sent = capture()
+		Mock.guild.Leave()
+		Mock.Advance(2)
+		truthy(Ap():CanApply(Ap().Guild("Accord")), "no 7-day wait, no never")
+		local again = Ap():Apply("Accord", { m = "Hello again", via = "Bob-Stone" })
+		notNil(again)
+		Mock.Advance(1)
+		local w = gapply(sent, "w")
+		local w = gapply(sent, "w")
+		eq(#w, 1); eq(w[1].msg.id, rec.id); eq(w[1].msg.y, "joined")
+		for _, e in ipairs(gapply(sent, "a")) do truthy(e.msg.id ~= again.id, "the new one waits for the withdrawal") end
+		deliver("Bob-Stone", { k = "s", id = rec.id, s = "withdrawn", o = 1 })
+		isNil(rec.wd)
+		Mock.Advance(61, 1)
+		eq(gapply(sent, "a")[1].msg.id, again.id, "then the new application leaves")
+	end)
+
+	-- review APP-01 (c): only an officer's answer is final
+	it("takes a final answer only from who answers as an officer (review APP-01)", function()
+		local rec = Ap():Apply("Accord", { m = "Hello", via = "Bob-Stone" })
+		deliver("Bob-Stone", { k = "s", id = rec.id, s = "declined" })
+		eq(rec.st, "sent", "a member cannot decline")
+		deliver("Bob-Stone", { k = "s", id = rec.id, s = "refused", y = "never" })
+		eq(rec.st, "sent", "nor say never")
+		truthy(Ap():CanApply(Ap().Guild("Other Guild")))
+		deliver("Bob-Stone", { k = "s", id = rec.id, s = "refused", y = "closed" })
+		eq(rec.st, "refused", "a member answers that the guild is closed")
+		isNil(Ap().Objection(rec, GetServerTime()))
+	end)
+
+	-- review APP-04: the member holds the withdrawal for an officer
+	it("a withdrawal a member holds asks again hours later, not at every answer (review APP-04)", function()
+		local rec = Ap():Apply("Accord", { m = "Hello", via = "Bob-Stone" })
+		deliver("Bob-Stone", { k = "s", id = rec.id, s = "sent", q = 1 })
+		local sent = capture()
+		truthy(Ap():Withdraw(rec.id))
+		Mock.Advance(1)
+		eq(#gapply(sent, "w"), 1)
+		deliver("Bob-Stone", { k = "s", id = rec.id, s = "sent", q = 1 })
+		Mock.Advance(1800, 60)
+		eq(#gapply(sent, "w"), 1, "held: no new whisper for QUEUED_GAP")
+		Mock.Advance(A().AppDelivery.QUEUED_GAP, 60)
+		truthy(#gapply(sent, "w") >= 2, "asked again after it")
+	end)
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -309,6 +374,52 @@ describe("the officer's table (SPEC-25 §15.4)", function()
 		local accepted = A().Store:Receive("gapp", { rec }, "Boss", "WHISPER")
 		eq(accepted, 0)
 	end)
+
+	-- review APP-03: a date in the past would be written and never counted as open
+	it("refuses an application dated before its expiry, and forgets one nobody answered (review APP-03)", function()
+		putProfile(A().Store)
+		local sent = capture()
+		deliver("Seeker-Far", app({ at = 1 }))
+		isNil(I():Get("0a0b0c0d"), "at = 1")
+		deliver("Other-Far", app({ id = "11111111", ac = "abcdef02", at = GetServerTime() - Ap().EXPIRY }))
+		isNil(I():Get("11111111"), "already expired")
+		eq(#gapply(sent, "s"), 0, "dropped, no answer")
+		deliver("Third-Far", app({ id = "22222222", ac = "abcdef03", at = GetServerTime() }))
+		eq(I():Get("22222222").st, "received")
+		Mock.StepClock(Ap().EXPIRY + I().FORGET - DAY)
+		A().Store:Prune()
+		notNil(I():Get("22222222"), "kept while it may still say never")
+		Mock.StepClock(2 * DAY)
+		A().Store:Prune()
+		isNil(I():Get("22222222"), "forgotten 60 days after its expiry")
+	end)
+
+	-- review APP-07: the officer who blocked closes it; the others wait, and their copy is closed by then
+	it("another officer's block closes the applications here only after a random wait (review APP-07)", function()
+		putProfile(A().Store)
+		deliver("Seeker-Far", app())
+		local sent = capture()
+		local t = GetServerTime()
+		local S = A().Store
+		truthy(S:Accept("gblock", { id = "b:seeker-far", author = "Player-1-00000C0C", rev = 1, time = t, who = "Seeker-Far" },
+			{ sender = "Boss", dist = "OFFICER" }))
+		Mock.Advance(2)
+		eq(I():Get("0a0b0c0d").st, "received", "not at once")
+		local held = I():Get("0a0b0c0d")
+		local closed = {}
+		for k, v in pairs(held) do closed[k] = v end
+		closed.author, closed.rev, closed.time, closed.st, closed.su, closed.y = "Player-1-00000C0C", held.rev + 1, t, "notaccepted", t, "blocked"
+		truthy(S:Accept("gapp", closed, { sender = "Boss", dist = "OFFICER" }))
+		Mock.Advance(I().CLOSE_WAIT[2] + 1, 1)
+		eq(I():Get("0a0b0c0d").author, "Player-1-00000C0C", "the blocker's copy, not a second close")
+		for _, e in ipairs(gapply(sent, "s")) do truthy(e.msg.s ~= "notaccepted", "no second whisper") end
+		-- without the blocker's copy, this officer closes it after the wait
+		deliver("Alt-Far", app({ id = "11111111", ac = "abcdef09" }))
+		truthy(S:Accept("gblock", { id = "b:alt-far", author = "Player-1-00000C0C", rev = 1, time = t, who = "Alt-Far" },
+			{ sender = "Boss", dist = "OFFICER" }))
+		Mock.Advance(I().CLOSE_WAIT[2] + 1, 1)
+		eq(I():Get("11111111").st, "notaccepted")
+	end)
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -332,6 +443,59 @@ describe("the switch `applications` off", function()
 		falsy(A().Features.On("applications"), "without discovery")
 		falsy(A().Store.IsActive("gapp"))
 		A().Features.discovery, A().Features.applications = true, false
+	end)
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+describe("a member holding applications (SPEC-25 §15.3)", function()
+	local function member(bossOnline)
+		return function(Mk)
+			Mk.features = FEATURES
+			Mk.player.name, Mk.player.guid = "Mira", "Player-1-0000A003"
+			Mk.guild.Set{ name = "Accord", myRank = 3, members = {
+				MEMBERS[1], { name = "Boss", class = "PALADIN", rank = 1, guid = "Player-1-00000C0C", online = bossOnline },
+				MEMBERS[3] } }
+		end
+	end
+
+	describe("no officer online", function()
+		before_boot(member(false))
+
+		-- review APP-05: the places full, the oldest makes room instead of the new one being dropped in silence
+		it("full, the oldest held item makes room for a new application (review APP-05)", function()
+			putProfile(A().Store)
+			local D = A().AppDelivery
+			for i = 1, D.RELAY_MAX do
+				deliver("Spam" .. i .. "-Far", app({ id = string.format("%08x", i), ac = string.format("%08x", 1000 + i),
+					at = GetServerTime() }))
+				Mock.StepClock(1)
+			end
+			local sent = capture()
+			deliver("Real-Far", app({ id = "0fedcba9", ac = "abcdef07", at = GetServerTime() }))
+			local items = D.RelayData().items
+			local n = 0
+			for _ in pairs(items) do n = n + 1 end
+			eq(n, D.RELAY_MAX)
+			notNil(items["0fedcba9#a"], "the new one is held")
+			isNil(items["00000001#a"], "the oldest made room")
+			eq(gapply(sent, "s")[1].msg.s, "sent", "and the applicant is told it is held")
+		end)
+	end)
+
+	describe("an officer online without Accord", function()
+		before_boot(member(true))
+
+		-- review APP-06: no `rk` from the officer online: held, and tried again every RELAY_TICK
+		it("after the officer's silence the held item is tried again periodically (review APP-06)", function()
+			putProfile(A().Store)
+			local sent = capture()
+			deliver("Seeker-Far", app())
+			eq(#gapply(sent, "r"), 1, "passed to the officer online")
+			Mock.Advance(A().AppDelivery.RELAY_TIMEOUT + 1, 1)
+			eq(gapply(sent, "s")[1].msg.s, "sent", "held, and the applicant told")
+			Mock.Advance(A().AppDelivery.RELAY_TICK + 1, 10)
+			truthy(#gapply(sent, "r") >= 2, "tried again without a message from an officer")
+		end)
 	end)
 end)
 

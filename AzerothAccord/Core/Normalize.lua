@@ -8,7 +8,7 @@ local N = {}
 ns.Normalize, ns.modules = N, ns.modules or {}
 ns.modules.Normalize = N
 
-local type = type
+local type, floor = type, math.floor
 local byte, char, sub, lower, find, concat = string.byte, string.char, string.sub, string.lower, string.find, table.concat
 N.MIN_QUERY = 3
 
@@ -65,6 +65,48 @@ local function decode(s, i)
 		cp = cp * 64 + (c - 0x80)
 	end
 	return cp, i + n + 1
+end
+
+-- The UTF-8 bytes of a code point.
+local function encode(cp)
+	if cp < 0x80 then return char(cp) end
+	if cp < 0x800 then return char(0xC0 + floor(cp / 64), 0x80 + cp % 64) end
+	if cp < 0x10000 then return char(0xE0 + floor(cp / 4096), 0x80 + floor(cp / 64) % 64, 0x80 + cp % 64) end
+	return char(0xF0 + floor(cp / 262144), 0x80 + floor(cp / 4096) % 64, 0x80 + floor(cp / 64) % 64, 0x80 + cp % 64)
+end
+
+-- The lower-case code point of an upper-case letter of Latin-1, Latin Extended-A, Greek or Cyrillic; nil for any other.
+local function lowerOf(cp)
+	if cp >= 0x41 and cp <= 0x5A then return cp + 32 end
+	if cp < 0xC0 then return nil end
+	if cp <= 0xDE then return cp ~= 0xD7 and cp + 32 or nil end
+	if cp >= 0x100 and cp <= 0x17F then
+		if cp == 0x130 then return 0x69 end                                   -- İ
+		if cp == 0x178 then return 0xFF end                                   -- Ÿ
+		if (cp >= 0x139 and cp <= 0x148) or (cp >= 0x179 and cp <= 0x17E) then return cp % 2 == 1 and cp + 1 or nil end
+		if cp == 0x138 or cp == 0x149 or cp == 0x17F then return nil end
+		return cp % 2 == 0 and cp + 1 or nil
+	end
+	if cp >= 0x391 and cp <= 0x3AB then return cp ~= 0x3A2 and cp + 32 or nil end   -- Greek
+	if cp >= 0x400 and cp <= 0x40F then return cp + 80 end                       -- Cyrillic Ѐ..Џ
+	if cp >= 0x410 and cp <= 0x42F then return cp + 32 end                       -- Cyrillic А..Я
+	return nil
+end
+
+-- string.lower for UTF-8 text (ECO-03): string.lower of Lua 5.1 works byte by byte and leaves É, Ü and every Cyrillic or
+-- Greek capital as it is. Letters outside Latin, Greek and Cyrillic, invalid bytes and the rest stay as they are.
+function N.Lower(s)
+	if type(s) ~= "string" then return "" end
+	if not find(s, "[\128-\255]") then return lower(s) end
+	local out, n, i, len = {}, 0, 1, #s
+	while i <= len do
+		local cp, nextI = decode(s, i)
+		local low = cp >= 0 and lowerOf(cp) or nil
+		n = n + 1
+		out[n] = low and encode(low) or sub(s, i, nextI - 1)
+		i = nextI
+	end
+	return concat(out)
 end
 
 ---------------------------------------------------------------------------------------------------------------------

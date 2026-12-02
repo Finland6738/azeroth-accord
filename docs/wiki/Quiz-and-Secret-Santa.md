@@ -11,7 +11,7 @@ An officer asks the questions live. Each question shows on the **Quiz** page (an
 - Write your answer and press **Answer**. It goes **only to the officer who runs the quiz**, in a whisper, never to the guild chat or to anybody else.
 - The officer's addon answers **Answer received**, without saying whether it is right. When the time is up, everybody sees the right answer, how many got it and who was first.
 - **One answer per question for your account**: a second one, also from another character of yours, is not counted. Answers that arrive after the time are too late.
-- An answer is right when it matches one the officer accepted, without caring about capitals, spaces and the marks `. , ; : ! ? ' "`.
+- An answer is right when it matches one the officer accepted, without caring about capitals (also accented, Greek and Cyrillic letters: *Москва* and *москва* are the same answer), spaces and the marks `. , ; : ! ? ' "`.
 - One point per right answer. On equal points, whoever answered sooner in all wins.
 
 When the officer ends the quiz, the result (the title, how many questions and players, and the ten best names with their points) stays on the page for 90 days. No record holds a question or anybody's answer, and a quiz nobody answered leaves no result.

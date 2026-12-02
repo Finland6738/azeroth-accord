@@ -156,6 +156,24 @@ describe("hosting (SPEC-19 §6.1)", function()
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
+describe("the answers' form (review ECO-03)", function()
+	before_boot(setup(3))
+
+	it("compares answers without case also beyond ASCII: accents, Cyrillic, Greek", function()
+		local N = Q().Normal
+		eq(N("Москва"), N("москва"))
+		eq(N("МОСКВА!"), "москва")
+		eq(N("Über"), N("über"))
+		eq(N("ÉTOILE"), "étoile")
+		eq(N("Ŀlŀ Ÿ"), N("ŀlŀ ÿ"))
+		eq(N("ΑΘΗΝΑ"), "αθηνα")
+		eq(N("  Stormwind,  City "), "stormwind city", "ASCII as before")
+		truthy(N("uber") ~= N("über"), "a different letter stays different")
+		eq(N("서울"), "서울", "letters without case stay as they are")
+	end)
+end)
+
+---------------------------------------------------------------------------------------------------------------------
 describe("playing (QUIZ-01, QUIZ-04)", function()
 	before_boot(setup(3))
 

@@ -24,7 +24,10 @@
 --            came in a whisper or from a relay (a catch-up after a login) keeps its `at`: a client that was away cannot tell
 --            a late copy from a late bid (SPEC-10 Q78);
 --   settle   for SETTLE seconds after `ends` the auction is "closing" and takes the bids still in flight; then every client
---            that held the auction by then freezes the winner it computed (GuildKey:Data().econ.auc.frozen);
+--            that held the auction open in this session (so it heard the whole settling, the catch-up of its login
+--            included) freezes the winner it computed (GuildKey:Data().econ.auc.frozen). A client that was away at the end
+--            (the seller, typically) computes the winner from the bids it holds after its catch-up, never from the bids it
+--            had when it logged out (ECO-01);
 --   seller   from the seller's Sold to <name> (or Not sold) record on, every client shows the seller's winner. The deal is
 --            closed with the two confirmations, as on the board: the auction sold to a character and that character's bid
 --            done; a revision that takes one back more than Board.LOCK_GRACE seconds after the deal closed is refused.
@@ -125,7 +128,6 @@ Auction.AuctionIdOf = auctionIdOf
 ---------------------------------------------------------------------------------------------------------------------
 -- Local data (GuildKey:Data().econ.auc: never sent)
 --   arrived[bid id] = { r = rev, t = server time }   when a bid was heard first hand on GUILD (the skew rule)
---   seen[auction id] = server time this client first held the auction
 --   frozen[auction id] = { w = winner GUID or false, p = amount }   the winner fixed at the end of the settling
 --   told[key] = true   the notices given (without the Action Center); done[key] = true   rows closed by hand
 ---------------------------------------------------------------------------------------------------------------------
@@ -229,12 +231,19 @@ function Auction.Transition(held, rec)
 end
 
 -- The store calls this for every record it took: a bid heard first hand on GUILD is the bidder's own live broadcast,
--- and its arrival is kept for the skew rule. Anything else (a whisper, a relay) keeps no arrival.
-function Auction.Arrived(rec, ctx)
+-- and its arrival is kept for the skew rule. Anything else (a whisper, a relay) keeps no arrival. `held` is the revision
+-- the store held before: a revision with the same `at` and amount is the winner's "Deal done" or "Take back", not a new
+-- click, and keeps the arrival of the bid as it was (ECO-02); a "done" revision is never a click either.
+function Auction.Arrived(rec, ctx, held)
 	local kind = Auction.Parse(type(rec) == "table" and rec.id or nil)
 	if kind ~= "B" then return end
 	local book = local_("arrived", true)
 	if not book then return end
+	if (type(held) == "table" and held.at == rec.at and held.amount == rec.amount) or rec.state == "done" then
+		local a = book[rec.id]
+		if a then a.r = rec.rev end
+		return
+	end
 	local member = ctx and ctx.member
 	if member == nil and ctx and ctx.sender then member = store():Member(ctx.sender) end
 	local live = ctx ~= nil and ctx.dist == "GUILD" and type(member) == "table" and type(member.guid) == "string"
@@ -381,15 +390,19 @@ local function itemName(item)
 	return info and info.name or tostring(item)
 end
 
--- The winner this client fixed at the end of the settling, when it held the auction by then.
+-- The auctions this session held while they were still open: auction id -> server time first held. In memory only, so
+-- empty after every login and /reload (ECO-01).
+local live = {}
+
+-- The winner this client fixed at the end of the settling, when this session held the auction open: it heard the whole
+-- settling. A client back after the end has no say here and computes the winner from the bids (ECO-01).
 local function frozenOf(a, best, t)
 	if t < a.ends + Auction.SETTLE then return nil end
 	local book = local_("frozen")
 	local held = book and book[a.id]
 	if held then return held end
-	local seen = local_("seen")
-	local first = seen and seen[a.id]
-	if not (first and first <= a.ends + Auction.SETTLE) then return nil end
+	local first = live[a.id]
+	if not (first and first <= a.ends) then return nil end
 	book = local_("frozen", true)
 	if not book then return nil end
 	held = { w = best and best.guid or false, p = best and best.amount or 0 }
@@ -430,7 +443,9 @@ function Auction:Row(a, t, bids)
 	if a.state == "withdrawn" then state = "withdrawn"
 	elseif a.state == "sold" then state = "sold"
 	elseif a.state == "unsold" then state = "unsold"
-	elseif t < a.ends then state = "open"
+	elseif t < a.ends then
+		state = "open"
+		live[a.id] = live[a.id] or t
 	elseif t < a.ends + Auction.SETTLE then state = "closing"
 	else state = "ended" end
 	-- after the settling the winner is fixed (the one frozen here), and the seller's record has the last word
@@ -866,11 +881,7 @@ local function onStoreChanged(set, id)
 	local kind = Auction.Parse(id)
 	if not kind then return emit("AUCTION_CHANGED", nil) end
 	local auctionId = kind == "B" and auctionIdOf(id) or id
-	if kind == "A" then
-		local seen = local_("seen", true)
-		if seen and not seen[id] then seen[id] = now() end
-		if #Auction.waiting > 0 then Auction.Retry(auctionId) end
-	end
+	if kind == "A" and #Auction.waiting > 0 then Auction.Retry(auctionId) end
 	emit("AUCTION_CHANGED", auctionId)
 	Auction:Notices(auctionId)
 end

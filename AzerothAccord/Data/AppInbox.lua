@@ -33,6 +33,7 @@ I.GROUPS = 8                 -- the groups of `gapp` in the summary `ap` (a hash
 I.MAX_OPEN = 200             -- open applications a guild holds; more are refused as "closed" (busy)
 I.FORGET = 60 * 86400        -- a withdrawn, accepted or not-accepted record, or a decline because the profile was
                              -- switched off, goes this long after its last change; a decline and an expiry stay (APP-04)
+I.CLOSE_WAIT = { 20, 90 }    -- seconds: another officer's block closes the applications held here after this wait
 I.STATES = { received = true, accepted = true, declined = true, withdrawn = true, notaccepted = true }
 I.FINAL = { accepted = true, declined = true, withdrawn = true, notaccepted = true }
 
@@ -87,12 +88,17 @@ function I.Transition(held, rec)
 	return true
 end
 
--- Retention: a decline (not because of the profile) and an open record (expired or not) stay for ever (APP-04); the
--- others FORGET seconds after their last change; an Unblock 60 days after it (Store's rule for deletions).
+-- Retention: a decline (not because of the profile) stays for ever (APP-04): only an officer writes one. An open record
+-- goes FORGET seconds after its expiry (review APP-03: applications nobody answered would grow the table for ever; the
+-- applicant's own copy still says "never", SPEC-10 Q260); the others FORGET seconds after their last change; an Unblock
+-- 60 days after it (Store's rule for deletions).
 function I.Expired(rec, t)
 	if type(rec) ~= "table" or rec.del then return false end
 	if rec.st == "declined" and rec.y ~= "closed" then return false end
-	if not I.FINAL[rec.st] then return false end
+	if not I.FINAL[rec.st] then
+		local Ap = A()
+		return type(rec.at) == "number" and Ap ~= nil and rec.at + Ap.EXPIRY + I.FORGET <= t
+	end
 	return (rec.su or rec.time or 0) + I.FORGET <= t
 end
 
@@ -213,19 +219,21 @@ function I:Receive(id, app, who)
 	return "received"
 end
 
--- A withdrawal of application `id` by `who`: the record becomes withdrawn (an unknown id: nothing to keep). Returns the
--- state to answer, or nil.
-function I:Withdraw(id, who)
+-- A withdrawal of application `id` by `who`: the record becomes withdrawn (an unknown id: nothing to keep). `why` =
+-- "joined": the player joined another guild (review APP-01): no 7-day wait, and it is taken also for an application that
+-- expired meanwhile, which then does not count as "never". Returns the state to answer, or nil.
+function I:Withdraw(id, who, why)
 	local Ap = A()
 	local rec = self:Get(id)
 	if not rec then return "withdrawn" end
 	if Ap.FormKey(rec.who) ~= Ap.FormKey(who) then return nil, "sender" end
 	local now = serverNow()
 	local st = Ap.Effective(rec, now)
-	if not Ap.IsOpen(st) then return st, rec.y end
+	local late = why == "joined" and st == "expired" and Ap.IsOpen(rec.st)
+	if not Ap.IsOpen(st) and not late then return st, rec.y end
 	if not isOfficer() then return st, rec.y end
 	local fields = copyOf(rec)
-	fields.st, fields.su, fields.y = "withdrawn", now, nil
+	fields.st, fields.su, fields.y = "withdrawn", now, why == "joined" and "joined" or nil
 	put(id, fields)
 	return "withdrawn"
 end
@@ -336,8 +344,16 @@ if ns.addon then
 		ns.Bus:On("STORE_CHANGED", function(set, id, origin)
 			if not I.Enabled() then return end
 			-- a block from another officer, or an application of a blocked player synced here: it closes "notaccepted"
+			-- after a random wait (review APP-07): the officer who blocked closes the applications at once, and their
+			-- closed records reach the others first, so the applicant is not whispered once by every officer online
 			if (set == I.BLOCKS or (set == I.SET and origin == "remote")) and isOfficer() then
-				compat().After(1, function() I:CloseBlocked() end)
+				if not I.closeArmed then
+					I.closeArmed = true
+					compat().After(I.CLOSE_WAIT[1] + math.random() * (I.CLOSE_WAIT[2] - I.CLOSE_WAIT[1]), function()
+						I.closeArmed = false
+						I:CloseBlocked()
+					end)
+				end
 				return
 			end
 			if set ~= "gprofile" or origin ~= "local" then return end
