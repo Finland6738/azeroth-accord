@@ -68,6 +68,10 @@ The officers' guides of the class at the left (the chosen spec and those for all
 
 A notice tells you when, in the last 7 days, an officer wrote a **new or changed** gear set, stat priority or guide for **your class**, or changed one of its talent builds (new talent builds have their own notice, as before). By default it comes as a chat line and a toast; you can change both, or switch it off, in [[Settings]], under the notices of *Builds pages*. Click it to open the page on that spec. It works whether the Accord window is open or not.
 
+## Searching the builds
+
+The search box at the right of the page bar works on all five pages, and the text stays when you change page. It finds a build by **class, spec, content, author, title, talent, equipment item, stat or guide title**; every word you type must be found. While you search, the class menu lists only the classes with a match (with the number of matches), the spec rows only the matching specs, and the *Builds* page says on each card **why** it matched (for example *Talent: …*, *Item: …*, *Author: …*). The cards are those of the class and content you have chosen. Talent and item names come from your game: one the game has not loaded yet is found a few seconds later.
+
 ## For officers
 
 Only the **officers** and the Guild Master write, as for the handbook pages: any officer can edit or remove anything. A member has no edit buttons, and the other clients refuse what does not come from an officer.

@@ -353,6 +353,10 @@ La stima dei 20 B/min non regge: ogni mappa nuova o cambiata fa richiedere tutto
 
 **Misurato in M10.9** (`Tests/test_rallies.lua`, 50 client, rete con 1% di perdite): in 45 minuti con 9 raduni (uno ogni 5 minuti, più di quanto ci si aspetti in una serata), 146 risposte, accessi e uscite, la media per client passa da **46 a 71 B/min** (+25) e il client più carico da 89 a 197 B/min; il confronto è con una gilda senza altre scritture, non con lo scenario di SPEC-02 §4. In una finestra di 60 s: 48 risposte costano circa 5,4 KB inviati in tutta la gilda (circa 115 byte l'una), l'apertura della pagina con quelle 48 risposte altrettanto, mentre la domanda dopo un accesso (rispondono solo i chiamanti) non si distingue dal traffico di una gilda ferma. Nello scenario di M10.8, con la sequenza casuale di accessi separata da quella della rete (seed 42), la domanda dopo l'accesso senza raduni non cambia le medie in modo misurabile (367 contro 367 e 554 contro 548 B/min); il simulatore la manda solo con l'opzione `rallies`, così i numeri di M10.8 restano quelli sopra. Il budget di SPEC-09 §7 e la condivisione della disponibilità non cambiano; i raduni si sommano al primo scambio di R17.
 
+## 11.1 Ricerca nella vista Raid (#421)
+
+La casella di ricerca della barra filtra le righe della vista *Raid* (nomi, classi, ruoli e spec del roster, formazione e panchina, addon e chi li ha): un titolo o un addon che corrisponde tiene tutto ciò che ha sotto; senza risultati una riga lo dice. La vista *Season* non ha ricerca.
+
 ## 12. Test per passo
 
 | Passo | File | Casi |

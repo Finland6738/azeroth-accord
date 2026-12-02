@@ -134,15 +134,11 @@ describe("where it shows", function()
 		eq(A().ItemLevel:Of(BOB), 131, "the data itself stays")
 	end)
 
-	it("What I share lists the item level and says the equipment goes only on request", function()
+	it("What I share no longer lists the characters (#417): the item level is still sent in the account record", function()
 		Mock.player.itemLevel = 120
 		Mock.Advance(11)
 		truthy(A().Accounts:Publish())
-		local rows = A().ShareModel.Describe()
-		local text = ""
-		for _, r in ipairs(rows) do if r.id == "accounts" then text = table.concat(r.lines, "\n") end end
-		contains(text, "Average item level: 120")
-		contains(text, "Full equipment: only to a guildmate who asks")
+		for _, r in ipairs(A().ShareModel.Describe()) do falsy(r.id == "accounts") end
 	end)
 
 	it("the line-up of M10 and the requests of M18 read it", function()

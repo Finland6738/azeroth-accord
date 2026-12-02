@@ -109,7 +109,6 @@ Every card says **who receives** the data, **when it goes out** and **what it co
 
 | Card | What it shows |
 |---|---|
-| Your characters | the first four characters of your account code (never the whole code), each character with realm, class, level and *In this guild*, *Other guild: X* or *No guild* plus the day it was last seen, your main and the addon version; from `v0.19.0` also your **average item level**, and that your full equipment goes only to a guildmate who asks and only when you click Share ([Personal](Personal)). The other [Personal](Personal) pages are not listed: they are never sent |
 | Contacts | your BattleTag and Discord name; always shared, there is no switch |
 | Recipes | each profession: name, rank and the number of recipes |
 | Time played together | the last 7 days: how many pairs and minutes per day. The pairs name your guildmates, not only you |

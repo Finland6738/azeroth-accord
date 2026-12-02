@@ -179,7 +179,6 @@ Your **average item level** (of what you wear) is the one thing of this section 
 
 - The **member card** has an **Equipment** section with the item level; the [[roster|Guild-Roster]] has an **iLvl** column (after Level); an [[event|Events]]'s line-up shows each person's item level and the raid's average; the [[group finder|Groups]]'s requests show the applicant's.
 - **Ask for equipment** on the card of a guildmate online with Accord asks to see what they wear. They get a notice with **Share**, every time: closing it, or no answer within 2 minutes, declines. Only after *Share* do their items (slot, item, enchanted or not) come, kept only while the card is open. One request per guildmate every 10 minutes.
-- *Settings → What I share* lists your item level.
 
 ## Privacy
 

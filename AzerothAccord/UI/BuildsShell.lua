@@ -27,6 +27,18 @@
 --   BuildsShell.Chrome(f, opts)       builds the shared chrome on a page; f.chrome:Layout() -> x, y, width, height of
 --                                     the room left for the page; opts.specs (false: no spec chips)
 --   BuildsShell.PAGES                 the five pages: id, icon, label key, order, the key of the empty text
+--   BuildsShell:SetSearch(text)       the search box of the page bar (#421), shared by the five pages and kept when the
+--                                     player changes page; BuildsShell.OnSearch is the handler the pages register
+--   BuildsShell.Index()               what each class, spec and content holds, as terms to search: class, spec and
+--                                     content names and, of the builds, talents (spells), the equipment's items, the
+--                                     stats, the guides' titles and the authors; built once and again only when the
+--                                     builds change (BUILDS_CHANGED, BUILDKIT_CHANGED, GUILD_CHANGED), not per key
+--   BuildsShell.Find(text)            { entries = { ["CLS:spec:ctx"] = { why = { "Talent: X", ... } } }, classes = { cls = n },
+--                                     specs = { ["CLS:spec"] = true }, total, text }, or nil while the text is empty;
+--                                     every word of the text must be found in the terms of the entry
+--   The class menu then lists the classes with a match (the number of matches at the right), the spec rows the specs
+--   with one in the content chosen (a tip says why), the overview the cards of those specs with the reason under the
+--   name, and a line over the page says when nothing matches.
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local BS = {}
@@ -194,6 +206,172 @@ function BS:Reset()
 end
 
 ---------------------------------------------------------------------------------------------------------------------
+-- The search (#421)
+---------------------------------------------------------------------------------------------------------------------
+BS.search = ""
+BS.WHY_MAX = 3              -- the reasons written under a match
+BS.REINDEX_AFTER = 5        -- seconds before names the client had not loaded yet are looked up again
+BS.ALL_CONTEXTS = { "raid", "pvp", "level", "dungeon" }
+
+local function lower(text) return tostring(text or ""):lower() end
+
+local function authorName(rec)
+	return rec and rec.author and ns.Handbook and ns.Handbook.NameOf and ns.Handbook.NameOf(rec.author) or nil
+end
+
+-- The names of the talents of a decoded build, from the client's spells; `pending` when the client has not loaded one.
+local function talentTerms(add, cls, rec)
+	local TC, TS, Spell = ns.TalentCode, ns.TalentShape, ns.Compat and ns.Compat.Spell
+	if not (TC and TS and Spell and type(rec.code) == "string") then return false end
+	local build = TC.Decode(rec.code)
+	local shape = build and TS.Of(cls)
+	if not (shape and shape.print == build.print) then return false end
+	local pending = false
+	for t, ranks in pairs(build.trees) do
+		for pos, rank in pairs(ranks) do
+			local talent = shape.trees[t] and shape.trees[t][pos]
+			if rank > 0 and talent and talent.spell then
+				local info = Spell.Info(talent.spell)
+				if info then add("BK_WHY_TALENT", info.name) else pending = true end
+			end
+		end
+	end
+	return pending
+end
+
+local function entryTerms(cls, spec, ctx)
+	local terms, pending = {}, false
+	local function add(key, text)
+		if type(text) == "string" and text ~= "" then terms[#terms + 1] = { key = key, text = text, low = lower(text) } end
+	end
+	local any = false
+	if B() then
+		for _, rec in ipairs(B():List({ cls = cls, spec = spec, ctx = ctx })) do
+			any = true
+			add("BK_WHY_TITLE", rec.title)
+			add("BK_WHY_AUTHOR", authorName(rec))
+			if talentTerms(add, cls, rec) then pending = true end
+		end
+	end
+	local BK = ns.BuildKit
+	if BK then
+		local gear = ctx ~= "dungeon" and BK:Gear(cls, spec, ctx) or nil
+		if gear then
+			any = true
+			add("BK_WHY_AUTHOR", authorName(gear.rec))
+			for _, e in pairs(gear.slots) do
+				for _, id in ipairs({ e.item, unpack(e.alts or {}) }) do
+					local info = ns.Compat and ns.Compat.Item.Info(id)
+					if info then add("BK_WHY_ITEM", info.name) else pending = true end
+				end
+			end
+		end
+		local prio = ctx ~= "dungeon" and BK:Prio(cls, spec, ctx) or nil
+		if prio then
+			any = true
+			add("BK_WHY_AUTHOR", authorName(prio))
+			for _, row in ipairs(prio.rows or {}) do add("BK_WHY_STAT", BK.StatName(row.key)) end
+		end
+		for _, g in ipairs(BK:Guides({ cls = cls, spec = spec, ctx = ctx })) do
+			any = true
+			add("BK_WHY_GUIDE", g.title)
+			add("BK_WHY_AUTHOR", authorName(g))
+		end
+	end
+	if not any then return nil end
+	-- the names that need no tag: the class, the spec and the content
+	add(nil, className(cls))
+	add(nil, ns.Specs.Name(spec))
+	add(nil, BS.ContextName(ctx))
+	return terms, pending
+end
+
+local function now() return ns.Compat and ns.Compat.Now and ns.Compat.Now() or (GetTime and GetTime()) or 0 end
+
+-- The index: { entries = { { cls, spec, ctx, terms } }, at, pending }.
+function BS.Index()
+	local held = BS.index
+	if held and not (held.pending and now() - held.at >= BS.REINDEX_AFTER) then return held end
+	local index = { entries = {}, at = now(), pending = false }
+	if ns.Specs then
+		for _, cls in ipairs(ns.Specs.ORDER) do
+			for _, row in ipairs(ns.Specs.BuildOf(cls)) do
+				for _, ctx in ipairs(BS.ALL_CONTEXTS) do
+					local terms, pending = entryTerms(cls, row.spec, ctx)
+					if terms then
+						index.entries[#index.entries + 1] = { cls = cls, spec = row.spec, ctx = ctx, terms = terms }
+						if pending then index.pending = true end
+					end
+				end
+			end
+		end
+	end
+	BS.index, BS.found = index, nil
+	return index
+end
+
+local function words(text)
+	local out = {}
+	for w in lower(text):gmatch("%S+") do out[#out + 1] = w end
+	return out
+end
+
+-- The matches of `text`: every word must be in one term of the entry; the tagged terms found are the reasons.
+function BS.Find(text)
+	local list = words(text)
+	if #list == 0 then return nil end
+	local index = BS.Index()
+	local key = table.concat(list, " ")
+	if BS.found and BS.found.text == key and BS.found.index == index then return BS.found end
+	local found = { text = key, index = index, entries = {}, classes = {}, specs = {}, total = 0 }
+	for _, e in ipairs(index.entries) do
+		local why, ok = {}, true
+		for _, w in ipairs(list) do
+			local hit
+			for _, term in ipairs(e.terms) do
+				if term.low:find(w, 1, true) then
+					hit = hit or term
+					if term.key then hit = term break end
+				end
+			end
+			if not hit then ok = false break end
+			if hit.key then
+				local line = L[hit.key]:format(hit.text)
+				local seen = false
+				for _, x in ipairs(why) do if x == line then seen = true end end
+				if not seen and #why < BS.WHY_MAX then why[#why + 1] = line end
+			end
+		end
+		if ok then
+			found.entries[e.cls .. ":" .. e.spec .. ":" .. e.ctx] = { why = why }
+			found.classes[e.cls] = (found.classes[e.cls] or 0) + 1
+			found.specs[e.cls .. ":" .. e.spec] = true
+			found.total = found.total + 1
+		end
+	end
+	BS.found = found
+	return found
+end
+
+-- The reasons a spec matches in the content chosen: { "Talent: X", ... } (empty while not searching).
+function BS.WhyOf(cls, spec, ctx)
+	local found = BS.Find(BS.search)
+	local hit = found and found.entries[cls .. ":" .. spec .. ":" .. ctx]
+	return hit and hit.why or {}
+end
+
+-- The text of the search box: the same for the five pages, kept when the player changes page.
+function BS:SetSearch(text)
+	text = type(text) == "string" and text:match("^%s*(.-)%s*$") or ""
+	if text == self.search then return end
+	self.search = text
+	emit("BUILDS_PICK_CHANGED")
+end
+function BS.OnSearch(text) BS:SetSearch(text) end
+
+local function changedIndex() BS.index, BS.found = nil, nil end
+
+---------------------------------------------------------------------------------------------------------------------
 -- The client's pictures (SPEC-24 §3.1): never shipped
 ---------------------------------------------------------------------------------------------------------------------
 local function atlasExists(name)
@@ -250,12 +428,16 @@ end
 
 function BS.ClassItems()
 	local out = {}
+	local found = BS.Find(BS.search)
+	if found and found.total == 0 then found = nil end   -- nothing matches: all the classes stay, a line says so
 	for _, cls in ipairs(ns.Specs.ORDER) do
-		local n = count({ cls = cls })
-		local art = BS.ClassArt(cls)
-		out[#out + 1] = { id = cls, text = className(cls), icon = "person", atlas = art and art.atlas,
-			texture = art and art.texture, coords = art and art.coords, note = n > 0 and tostring(n) or "",
-			rgb = classRGB(cls), tip = { className(cls), L["BK_CLASS_COUNT"]:format(n) } }
+		local n = found and (found.classes[cls] or 0) or count({ cls = cls })
+		if not found or n > 0 then
+			local art = BS.ClassArt(cls)
+			out[#out + 1] = { id = cls, text = className(cls), icon = "person", atlas = art and art.atlas,
+				texture = art and art.texture, coords = art and art.coords, note = n > 0 and tostring(n) or "",
+				rgb = classRGB(cls), tip = { className(cls), L["BK_CLASS_COUNT"]:format(n) } }
+		end
 	end
 	return out
 end
@@ -274,14 +456,27 @@ end
 local function specItems(cls, all)
 	local out = {}
 	if all then out[1] = { id = BS.ALL_SPECS, text = L["BK_ALL_SPECS"] } end
+	local found = BS.Find(BS.search)
+	if found and found.total == 0 then found = nil end
 	for _, row in ipairs(ns.Specs.BuildOf(cls)) do
-		out[#out + 1] = { id = row.spec, text = ns.Specs.Name(row.spec), texture = BS.SpecIcon(cls, row.tree, row.spec) }
+		if not found or found.specs[cls .. ":" .. row.spec] then
+			out[#out + 1] = { id = row.spec, text = ns.Specs.Name(row.spec), texture = BS.SpecIcon(cls, row.tree, row.spec) }
+		end
 	end
 	return out
 end
 
 BS.SPEC_PREFIX = "spec:"   -- the id of a spec's row in the class menu
 BS.SPEC_INDENT = 16
+
+-- The tooltip of a spec row: its name and, while searching, why it matches in the content chosen.
+function BS.SpecTip(cls, s)
+	local tip = { s.text }
+	if s.id ~= BS.ALL_SPECS then
+		for _, line in ipairs(BS.WhyOf(cls, s.id, BS:Pick().ctx)) do tip[#tip + 1] = line end
+	end
+	return tip
+end
 
 -- The class menu (owner, 2026-12-01): the classes in their colour with their coloured icon; the chosen class opens
 -- its specs under it (with "All specs" first on the Guides page), so the page has no spec chips. `specs` false: the
@@ -295,7 +490,7 @@ function BS.MenuItems(specs, all)
 			for _, s in ipairs(specItems(p.cls, all)) do
 				-- a compact child row (#372): lower, a small icon and a smaller name, under its class
 				out[#out + 1] = { id = BS.SPEC_PREFIX .. s.id, text = s.text, texture = s.texture,
-					indent = BS.SPEC_INDENT, compact = true, tip = { s.text } }
+					indent = BS.SPEC_INDENT, compact = true, tip = BS.SpecTip(p.cls, s) }
 			end
 		end
 	end
@@ -334,6 +529,8 @@ function BS.Chrome(f, opts)
 	c.context = Widgets.ChipRow(f, function(ctx) BS:SetContext(ctx) end)
 	c.spec = Widgets.ChipRow(f, function(spec) BS:SetSpec(spec) end)
 	if not c.specs then c.spec:Hide() end
+	c.none = Widgets.Text(f, "Body", "text-3", "LEFT")
+	c.none:SetWordWrap(false)
 
 	-- Places everything for the page's size and the choice now; returns the room left: x, y, width, height.
 	function c:Layout()
@@ -376,6 +573,17 @@ function BS.Chrome(f, opts)
 		self.spec:SetShown(self.specs and narrow)
 		if self.specs and narrow then   -- the menu is hidden: the specs stay chips
 			row(self.spec, specItems(p.cls, self.allSpecs), (self.allSpecs and p.all) and BS.ALL_SPECS or p.spec)
+		end
+		-- the search found nothing: a line over the page says so (the classes and the page stay)
+		local found = BS.Find(BS.search)
+		local nothing = found ~= nil and found.total == 0
+		self.none:SetShown(nothing)
+		if nothing then
+			self.none:ClearAllPoints()
+			self.none:SetPoint("TOPLEFT", f, "TOPLEFT", x, -y)
+			self.none:SetWidth(max(60, room))
+			self.none:SetText(L["BK_SEARCH_NONE"]:format(BS.search))
+			y = y + 24
 		end
 		return x, y, room, max(1, height - y)
 	end
@@ -423,7 +631,7 @@ if ns.Shell then
 	for _, page in ipairs(BS.PAGES) do
 		if page.soon then
 			ns.Shell:RegisterView(page.id, { label = L[page.label], order = page.order, dest = "build", visible = BS.On,
-				build = soonPage(page) })
+				search = true, onSearch = BS.OnSearch, build = soonPage(page) })
 		end
 	end
 end
@@ -433,9 +641,11 @@ if ns.addon then
 	if ns.Bus then
 		local function changed() BS:Changed() end
 		ns.Bus:On("BUILDS_PICK_CHANGED", changed)
-		ns.Bus:On("BUILDS_CHANGED", changed)
-		ns.Bus:On("BUILDKIT_CHANGED", changed)
+		ns.Bus:On("BUILDS_CHANGED", function() changedIndex() changed() end)
+		ns.Bus:On("BUILDKIT_CHANGED", function() changedIndex() changed() end)
 		ns.Bus:On("GUILD_CHANGED", function()
+			changedIndex()
+			BS.search = ""
 			BS:Reset()
 			changed()
 		end)

@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (owner's request, #421)
+
+- **Search in Raid and Builds**: the search box of the page bar now shows on the Raid page and on the five Builds pages. On Raid it filters the lines (members of the season roster by name, class, role and spec, the lineup, the addons and who has them); a heading or an addon that matches keeps what is under it. On Builds one search is shared by the five pages and kept when the page changes: it finds a build by its **class, spec, content, author, title, talent (spell), equipment item, stat or guide**, from an index built once and rebuilt only when the builds change; the class menu lists the classes with a match (with their number), the spec rows the matching specs, and the overview cards say **why** they match ("Talent: X", "Item: Y", "Stat: Z", "Author: A", "Guide: G"); a line says when nothing matches.
+
+### Removed (owner's request, #417)
+
+- **What I share**: the **Your characters** card, the **What officers observe** card (every member) and the **Guild security** card (officers) are gone from the page, the wiki and the specs (SPEC-26 SEC-08 now says the wiki tells members what officers observe). The account record is still sent; only the page stops listing it. The locale keys of the three cards are deleted from the nine tables.
+
 ### Changed (Groups pages, issues #382, #383, #384)
 
 - **Group finder (#382)**: the kinds are **check filters with their icons** (*Dungeon* `skull`, *Raid* `dragon`, *Quest* `menu_book`, *PvP* `swords`); several at once, **none ticked shows everything** (no *All* any more, owner) and the *All activities* menu is gone. The role buttons are round and drawn in **the game's role colours** (blue tank, green healer, red damage: dim off, lit on), always with their icon. **Create group**: the category and the activity sit side by side and grow with the panel (no fixed 256 points), the instance menu **filters as you type** (`Widgets.Select` option `filter`, backward compatible), and the leader may choose **several roles** (the listing's new optional field `la`, [SPEC-10](docs/specs/SPEC-10-risks-open-questions.md) Q250); a role the class cannot take says so in red.

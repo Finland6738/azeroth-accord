@@ -3,6 +3,7 @@
 -- unchanged. One block per table, KEY = true, in the order of SPEC-27 §2.
 return {
 itIT = {
+	BK_WHY_TITLE = true,   -- "Build: %s", "Talent: %s", "Item: %s": the same word (#421)
 	GPAGE_KIND_PVE = true, GPAGE_KIND_PVP = true, GPED_ROLE_DAMAGE = true, GPED_ROLE_HEALER = true, GPED_ROLE_TANK = true, GPROF_LANG_SHORT_BG = true, GPROF_LANG_SHORT_CS = true, GPROF_LANG_SHORT_DA = true, GPROF_LANG_SHORT_EL = true, GPROF_LANG_SHORT_FI = true, GPROF_LANG_SHORT_FIL = true, GPROF_LANG_SHORT_HR = true, GPROF_LANG_SHORT_ID = true, GPROF_LANG_SHORT_JA = true, GPROF_LANG_SHORT_MS = true, GPROF_LANG_SHORT_NL = true, GPROF_LANG_SHORT_NO = true, GPROF_LANG_SHORT_RO = true, GPROF_LANG_SHORT_SK = true, GPROF_LANG_SHORT_SL = true, GPROF_LANG_SHORT_SR = true, GPROF_LANG_SHORT_SV = true, GPROF_LANG_SHORT_TR = true, GPROF_LANG_SHORT_UK = true, GPROF_LANG_SHORT_VI = true,   -- #395 #397 #400 #406: language codes, names, PvE/PvP, roles the same as English
 	RALLY_HOURS = true,   -- "%d h", the rallies' whole hours (issue #384): numbers only
 	DIGEST_CHAT_LIKES_ONE = true, DIGEST_CHAT_LIKES = true,   -- "like" is the word in Italian too
@@ -132,6 +133,7 @@ frFR = {
 	VIEW_KUDOS = true, VIEW_QUIZ = true, VIEW_RAID = true, WINDOW_TITLE = true,
 },
 deDE = {
+	BK_WHY_TALENT = true, BK_WHY_TITLE = true,   -- "Build: %s", "Talent: %s", "Item: %s": the same word (#421)
 	GPAGE_KIND_PVE = true, GPAGE_KIND_PVP = true, GPED_ROLE_DAMAGE = true, GPED_ROLE_TANK = true, GPROF_LANG_FIL = true, GPROF_LANG_SHORT_BG = true, GPROF_LANG_SHORT_CS = true, GPROF_LANG_SHORT_DA = true, GPROF_LANG_SHORT_EL = true, GPROF_LANG_SHORT_FI = true, GPROF_LANG_SHORT_FIL = true, GPROF_LANG_SHORT_HR = true, GPROF_LANG_SHORT_ID = true, GPROF_LANG_SHORT_JA = true, GPROF_LANG_SHORT_MS = true, GPROF_LANG_SHORT_NL = true, GPROF_LANG_SHORT_NO = true, GPROF_LANG_SHORT_RO = true, GPROF_LANG_SHORT_SK = true, GPROF_LANG_SHORT_SL = true, GPROF_LANG_SHORT_SR = true, GPROF_LANG_SHORT_SV = true, GPROF_LANG_SHORT_TR = true, GPROF_LANG_SHORT_UK = true, GPROF_LANG_SHORT_VI = true,   -- #395 #397 #400 #406: language codes, names, PvE/PvP, roles the same as English
 	RALLY_AHEAD_IN = true,   -- "In %s": the same words in German (issue #384)
 	-- identical to English on purpose: names, loanwords, cognates and bare numbers (M23.3)
@@ -187,7 +189,7 @@ deDE = {
 	RV_TITLE = true, SEASON_COUNT = true, SEASON_FIELD_TANK = true, SEASON_MS1 = true, SEASON_MS2 = true,
 	SEASON_OS = true, SEASON_PICK = true, SEC_COL_MAIN = true, SEC_FACT_HEAD = true, SET_DATA_PART = true,
 	SET_LOOK_SCALE_VALUE = true, SET_LOOK_VISION_NORMAL = true, SET_PAGE_COMMUNITY = true, SHARE_BATTLETAG = true,
-	SHARE_BINGO = true, SHARE_DISCORD = true, SHARE_EVENTS_LINE = true, SHARE_LIKES = true, SHARE_MAIN = true,
+	SHARE_BINGO = true, SHARE_DISCORD = true, SHARE_EVENTS_LINE = true, SHARE_LIKES = true,
 	SHARE_QUESTS_ID = true, SHARE_SEASON_LINE = true, SHOP_BANK = true, SHOP_BANK_N = true, SHOP_GUILD_ITEM = true,
 	SHOP_PART = true, SHOP_PART_AGE = true, SHOP_TIMES = true, SOC_COL_INDEX = true, SOC_TOP_LINE = true,
 	SOURCE_ACCORD = true, SOURCE_FDCP = true, SPEC_FROST = true, SPEC_SHOCKADIN = true, SPEC_SMITER = true,
@@ -197,6 +199,7 @@ deDE = {
 	VIEW_QUIZ = true, VIEW_RAID = true, WINDOW_TITLE = true,
 },
 esES = {
+	BK_WHY_TITLE = true,   -- "Build: %s", "Talent: %s", "Item: %s": the same word (#421)
 	GPED_ROLE_DAMAGE = true, GPROF_LANG_FIL = true, GPROF_LANG_SHORT_BG = true, GPROF_LANG_SHORT_CS = true, GPROF_LANG_SHORT_DA = true, GPROF_LANG_SHORT_EL = true, GPROF_LANG_SHORT_FI = true, GPROF_LANG_SHORT_FIL = true, GPROF_LANG_SHORT_HR = true, GPROF_LANG_SHORT_ID = true, GPROF_LANG_SHORT_JA = true, GPROF_LANG_SHORT_MS = true, GPROF_LANG_SHORT_NL = true, GPROF_LANG_SHORT_NO = true, GPROF_LANG_SHORT_RO = true, GPROF_LANG_SHORT_SK = true, GPROF_LANG_SHORT_SL = true, GPROF_LANG_SHORT_SR = true, GPROF_LANG_SHORT_SV = true, GPROF_LANG_SHORT_TR = true, GPROF_LANG_SHORT_UK = true, GPROF_LANG_SHORT_VI = true,   -- #395 #397 #400 #406: language codes, names, PvE/PvP, roles the same as English
 	RALLY_HOURS = true,   -- "%d h", the rallies' whole hours (issue #384): numbers only
 	ONLINE = true,   -- the filter pill is narrow: "Online", as in many Spanish clients
@@ -236,6 +239,7 @@ esES = {
 	VIEW_BINGO = true, VIEW_BK_BUILDS = true, VIEW_BUILDS = true, VIEW_KUDOS = true, WINDOW_TITLE = true,
 },
 ptBR = {
+	BK_WHY_ITEM = true, BK_WHY_TITLE = true,   -- "Build: %s", "Talent: %s", "Item: %s": the same word (#421)
 	GPAGE_KIND_PVE = true, GPAGE_KIND_PVP = true, GPED_ROLE_DAMAGE = true, GPROF_LANG_FIL = true, GPROF_LANG_SHORT_BG = true, GPROF_LANG_SHORT_CS = true, GPROF_LANG_SHORT_DA = true, GPROF_LANG_SHORT_EL = true, GPROF_LANG_SHORT_FI = true, GPROF_LANG_SHORT_FIL = true, GPROF_LANG_SHORT_HR = true, GPROF_LANG_SHORT_ID = true, GPROF_LANG_SHORT_JA = true, GPROF_LANG_SHORT_MS = true, GPROF_LANG_SHORT_NL = true, GPROF_LANG_SHORT_NO = true, GPROF_LANG_SHORT_RO = true, GPROF_LANG_SHORT_SK = true, GPROF_LANG_SHORT_SL = true, GPROF_LANG_SHORT_SR = true, GPROF_LANG_SHORT_SV = true, GPROF_LANG_SHORT_TR = true, GPROF_LANG_SHORT_UK = true, GPROF_LANG_SHORT_VI = true,   -- #395 #397 #400 #406: language codes, names, PvE/PvP, roles the same as English
 	RALLY_HOURS = true,   -- "%d h", the rallies' whole hours (issue #384): numbers only
 	-- M23.4: names, loanwords (Addon, Online, Item, Elite, Backup), counters and bare placeholders, the same in Portuguese

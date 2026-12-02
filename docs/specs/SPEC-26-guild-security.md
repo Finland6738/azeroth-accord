@@ -29,7 +29,7 @@ Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione ita
 - **SEC-05 Un indizio, non una prova.** Il punteggio dice *quanto è insolita l'attività osservata*, non *chi è una spia*. I testi non usano mai *spy*, *spia*, *traitor*, *cheater* o simili; la parola più forte è *Unusual activity* / *Attività insolita* (§5.3). Ogni tooltip finisce con `A hint, not proof: check before acting.` / `Un indizio, non una prova: controlla prima di agire.`
 - **SEC-06 Copertura onesta.** Accord vede solo ciò che succede mentre almeno un ufficiale con Accord è online (§3.4). Con troppo poco osservato il punteggio non c'è (luce grigia, §5.3), e la copertura si mostra sempre accanto ai fatti.
 - **SEC-07 Nessun filtro di fiducia** (decisione 10). M21 non cambia ciò che un grado nuovo o in prova riceve dagli altri insiemi.
-- **SEC-08 Trasparenza** (decisione 9). Il pannello "Cosa condivido" e il wiki dicono a ogni membro che cosa osservano gli ufficiali (§9). Il punteggio, i fatti e le etichette restano solo degli ufficiali.
+- **SEC-08 Trasparenza** (decisione 9, cambiata il 2026-12-02, #417). Il wiki ([Guild security](../wiki/Guild-Security.md)) dice a ogni membro che cosa osservano gli ufficiali (§9); il pannello "What I share" non ha più la voce "What officers observe" né, per gli ufficiali, "Guild security". Il punteggio, i fatti e le etichette restano solo degli ufficiali.
 
 ## 2. Moduli e passi
 
@@ -345,15 +345,14 @@ Ogni vista nuova ha la sua revisione (decisione 11), con le regole di [ui-style]
 
 ## 9. Trasparenza
 
-Il pannello "Cosa condivido" (M7.6) lo dice (il wiki non ha più la pagina Privacy and data, tolta il 2026-12-02) a **ogni membro**, in M21.6:
+Il wiki ([Guild security](../wiki/Guild-Security.md)) lo dice a **ogni membro** (il pannello "What I share" non lo dice più: il proprietario ha tolto la voce `secobs` e, per gli ufficiali, `security` il 2026-12-02, #417; il wiki non ha più la pagina Privacy and data, tolta il 2026-12-02):
 
 > **What officers observe.** When an officer with Accord is online, their Accord notes when your characters come online and go offline, the kind of zone they are in, their level, and how many messages they write in guild chat, **never the text**. It also uses your group time with guildmates and your declared alts. From these, officers get a hint about unusual activity, which stays with them and is never shown to members. Accord never kicks anyone or changes ranks: officers decide by hand.
 
 > **Che cosa osservano gli ufficiali.** Quando un ufficiale con Accord è online, il suo Accord registra quando i tuoi personaggi entrano ed escono, il tipo di zona in cui sono, il loro livello e quanti messaggi scrivono nella chat di gilda, **mai il testo**. Usa anche il tempo in gruppo con i compagni di gilda e i tuoi alt dichiarati. Da questo gli ufficiali ricevono un indizio sull'attività insolita, che resta a loro e non si mostra mai ai membri. Accord non espelle nessuno e non cambia i gradi: decidono gli ufficiali, a mano.
 
-- Nel pannello la voce è **per tutti**, anche per chi non è ufficiale, perché parla dei suoi dati (a chi: `officers`; contenuto: la frase qui sopra; nessun interruttore: il membro non salva nulla, quindi non ha nulla da spegnere).
-- Per un ufficiale il pannello aggiunge `Security` (gli aggregati osservati da questo personaggio, per settimana; le etichette scritte), a chi: `officers, on the officer channel`, e finché il canale non è provato `only on this computer`.
-- **Deciso in M21.6 (Q223, proposta in attesa della risposta)**: il membro vede l'avviso **solo nel pannello e nel wiki** (più il testo del rilascio), mai nel riepilogo all'accesso né una volta sola: non c'è nulla da salvare per ricordarlo (SEC-02) e Q215 non vuole righe di sicurezza nel riepilogo. Le voci del pannello sono `secobs` (*What officers observe*, per tutti, con l'interruttore `security` acceso, nessun record) e `security` (*Guild security*, solo ufficiali, le etichette scritte da questo personaggio).
+- Il membro non salva né invia nulla di questo (SEC-02): non c'è nulla da spegnere e nessuna riga nel pannello.
+- L'avviso sta **solo nel wiki** (più il testo del rilascio), mai nel riepilogo all'accesso né una volta sola (Q215 non vuole righe di sicurezza nel riepilogo).
 
 ## 10. Traffico e spazio
 

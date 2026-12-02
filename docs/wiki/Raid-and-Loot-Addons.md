@@ -54,6 +54,8 @@ Open it with its tab or `/accord raid`.
 
 With **Accord** as the source of the season roster, the view points to the [[Season|Season-Roster]] view, where each raider declares.
 
+The search box of the page bar filters the lines of the *Raid* view: names, classes, roles and specs of the season roster, the lineup, the addons and who has them. A heading or an addon that matches keeps everything under it.
+
 ## On the member card
 
 With FDCP chosen for the loot, the member card has a **Loot (FDCP)** section: the member's credits and place in the loot queue, as FDCP shows them. An alt shows its main's credits. An inactive main has credits but no place.

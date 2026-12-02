@@ -794,7 +794,8 @@ function Ed:Remove()
 end
 
 if ns.Shell then
-	ns.Shell:RegisterView("guides", { label = L["VIEW_BK_GUIDES"], order = 57.5, dest = "build",
+	ns.Shell:RegisterView("guides", { label = L["VIEW_BK_GUIDES"], order = 57.5, dest = "build", search = true,
+		onSearch = function(text) BS().OnSearch(text) end,
 		visible = function() return BS() ~= nil and BS().On() end,
 		build = function(f)
 			View.build(f)

@@ -100,11 +100,15 @@ function View.Cards()
 	local p = BS():Pick()
 	local out, mine = {}, nil
 	local own = ns.Compat and ns.Compat.Player.ClassFile() == p.cls and p.mine or nil
+	local found = BS().Find(BS().search)   -- while searching only the specs that match in this content
 	for _, row in ipairs(ns.Specs.BuildOf(p.cls)) do
-		local card = { spec = row.spec, t = row.tree, mine = row.spec == own, rows = {
+		local hit = found and found.entries[p.cls .. ":" .. row.spec .. ":" .. p.ctx]
+		local card = not (found and not hit) and { spec = row.spec, t = row.tree, mine = row.spec == own, why = hit and hit.why or {}, rows = {
 			talents = talentsRow(p.cls, row.spec, p.ctx), gear = gearRow(p.cls, row.spec, p.ctx),
-			stats = statsRow(p.cls, row.spec, p.ctx), guides = guidesRow(p.cls, row.spec, p.ctx) } }
-		if card.mine then mine = card else out[#out + 1] = card end
+			stats = statsRow(p.cls, row.spec, p.ctx), guides = guidesRow(p.cls, row.spec, p.ctx) } } or nil
+		if card then
+			if card.mine then mine = card else out[#out + 1] = card end
+		end
 	end
 	if mine then table.insert(out, 1, mine) end
 	return out
@@ -156,6 +160,9 @@ local function newCard(parent)
 	card.name:SetPoint("LEFT", card.icon, "RIGHT", 12, 0)
 	card.badge = Widgets.Text(card, "label-medium", "text-3", "LEFT")
 	card.badge:SetPoint("LEFT", card.name, "RIGHT", 8, 0)
+	card.why = Widgets.Text(card, "Small", "accent", "LEFT")   -- why the search found this spec (#421)
+	card.why:SetWordWrap(false)
+	card.why:SetPoint("TOPLEFT", card, "TOPLEFT", View.PAD, -View.PAD - 38)
 	card.rows = {}
 	for i, page in ipairs(View.PAGES) do card.rows[i] = newRow(card, page) end
 	return card
@@ -194,6 +201,8 @@ local function fill(card, d, width)
 	card.fallback:SetShown(icon == nil)
 	card.name:SetText(ns.Specs.Name(d.spec))
 	card.badge:SetText(d.mine and L["BK_OV_YOURS"] or "")
+	card.why:SetWidth(max(40, width - 2 * View.PAD))
+	card.why:SetText(table.concat(d.why or {}, "  ·  "))
 	card.name:SetWidth(max(60, min(card.name:GetStringWidth() or 0, width - 2 * View.PAD - 44 - 80) + 2))
 	local y = View.PAD + View.HEAD
 	for i, page in ipairs(View.PAGES) do
@@ -251,7 +260,8 @@ function View.refresh(f)
 end
 
 if ns.Shell then
-	ns.Shell:RegisterView("build", { label = L["VIEW_BK_BUILDS"], order = 57.1, dest = "build",
+	ns.Shell:RegisterView("build", { label = L["VIEW_BK_BUILDS"], order = 57.1, dest = "build", search = true,
+		onSearch = function(text) BS().OnSearch(text) end,
 		visible = function() return BS() ~= nil and BS().On() end,
 		build = function(f)
 			View.build(f)

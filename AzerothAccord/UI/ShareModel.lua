@@ -51,46 +51,10 @@ local function summary(recs)
 	return rev, updated
 end
 
-local function className(classID)
-	local R = ns.Roster
-	local file = R and classID and R.ClassFile(classID)
-	return file and R.ClassName(file) or nil
-end
-
 ---------------------------------------------------------------------------------------------------------------------
 -- The data sets
 ---------------------------------------------------------------------------------------------------------------------
 local builders = {}
-
-builders.accounts = function(guid, at)
-	local rec = S():Get("accounts", guid)
-	if not rec then return {}, {} end
-	local lines = { L["SHARE_ACCOUNT_TOKEN"]:format(tostring(rec.token or ""):sub(1, 4) .. "…") }
-	local mainName
-	for _, c in ipairs(rec.chars or {}) do
-		local where
-		if c.inGuild then where = L["SHARE_IN_GUILD"]
-		else where = ns.Provenance.AltGuildText({ guild = c.guild, seen = c.seen }, at) end
-		local parts = { tostring(c.name or "?") }
-		if c.realm then parts[1] = parts[1] .. "-" .. c.realm end
-		local cls = className(c.classID)
-		if cls then parts[#parts + 1] = cls end
-		if c.level then parts[#parts + 1] = L["SHARE_LEVEL"]:format(c.level) end
-		parts[#parts + 1] = where
-		lines[#lines + 1] = concat(parts, " · ")
-		if c.guid == rec.main then mainName = c.name end
-	end
-	if mainName then lines[#lines + 1] = L["SHARE_MAIN"]:format(mainName) end
-	if rec.addonVersion then lines[#lines + 1] = L["SHARE_ADDON_VERSION"]:format(rec.addonVersion) end
-	-- the average item level (M19.6, SPEC-23 §6): always in the record; the equipment only when the player accepts
-	if ns.ItemLevel and ns.ItemLevel.Enabled() then
-		local il = ns.Accounts and ns.Accounts.ItemLevelOf(rec)
-		lines[#lines + 1] = il and L["SHARE_ITEM_LEVEL"]:format(il) or L["SHARE_ITEM_LEVEL_NOT_YET"]
-		lines[#lines + 1] = L["SHARE_GEAR_ON_REQUEST"]
-	end
-	lines[#lines + 1] = L["SHARE_OTHER_CHARS"]
-	return lines, { rec }
-end
 
 builders.contacts = function(guid)
 	local rec = S():Get("contacts", guid)
@@ -282,7 +246,6 @@ builders.addons = function(guid)
 	return lines, recs
 end
 
-define("accounts", { set = "accounts", build = builders.accounts, title = "SHARE_ACCOUNTS", to = "SHARE_TO_GUILD", when = "SHARE_WHEN_LOGIN" })
 define("contacts", { set = "contacts", build = builders.contacts, title = "SHARE_CONTACTS", to = "SHARE_TO_GUILD", when = "SHARE_WHEN_CHANGE", always = true })
 define("recipes", { set = "recipes", build = builders.recipes, title = "SHARE_RECIPES", to = "SHARE_TO_GUILD", when = "SHARE_WHEN_PROFESSION" })
 define("coplay", { set = "coplay", build = builders.coplay, title = "SHARE_COPLAY", to = "SHARE_TO_GUILD", when = "SHARE_WHEN_HOURLY", always = true })
@@ -778,24 +741,6 @@ builders.gprofile = function()
 end
 Model.Add("gprofile", { feature = "discovery", officersOnly = true, build = builders.gprofile, title = "SHARE_GPROFILE",
 	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_GPROFILE" })
-
--- what the officers observe of every member (M21.6, SPEC-26 §9, SEC-08): listed for everybody, because it is about the
--- member's own data; the member stores and sends nothing of it, so the row has no records
-Model.Add("secobs", { feature = "security", build = function() return { L["SHARE_SECOBS_TEXT"], L["SHARE_SECOBS_NEVER"] }, {} end,
-	title = "SHARE_SECOBS", to = "SHARE_TO_SECOBS", when = "SHARE_WHEN_SECOBS", always = true })
-
--- what an officer's addon holds of the guild security (M21.4): the labels written by this officer, never a score
-builders.security = function(guid)
-	local labels = {}
-	for _, r in ipairs(own("seclabel", guid)) do
-		if type(r.l) == "string" and r.l ~= "" and r.del ~= true then labels[#labels + 1] = r end
-	end
-	local lines = { L["SHARE_SECURITY_TEXT"], L["SHARE_SECURITY_LABELS"]:format(#labels) }
-	if not (ns.Officer and ns.Officer.ChannelProven()) then lines[#lines + 1] = L["SHARE_OTOOLS_LOCAL"] end
-	return lines, labels
-end
-Model.Add("security", { set = "seclabel", feature = "security", officersOnly = true, build = builders.security,
-	title = "SHARE_SECURITY", to = "SHARE_TO_OFFICER_CHANNEL", when = "SHARE_WHEN_SECURITY" })
 
 -- the quest log (M16.2, SPEC-20 §5): how many quests, the first ones with their level
 Model.QUESTS = 5

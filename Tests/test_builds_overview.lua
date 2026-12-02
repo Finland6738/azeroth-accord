@@ -170,6 +170,84 @@ describe("the overview (SPEC-24 §11, the criterion of M18.13)", function()
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
+describe("the search of the Builds pages (#421)", function()
+	before_boot(setup(3))
+
+	local function filled()
+		accept("builds", build())
+		accept("buildkit", gear())
+		accept("buildkit", prio())
+		accept("buildkit", guide())
+	end
+
+	it("is on the five pages of the destination", function()
+		for _, page in ipairs(BS().PAGES) do
+			local view = Sh().views[page.id]
+			truthy(view.search, page.id)
+			eq(type(view.onSearch), "function", page.id)
+		end
+	end)
+
+	it("finds a build by its stat, its title, its guide, its author and its class, and says why", function()
+		filled()
+		BS().index = nil
+		local function why(text)
+			local found = BS().Find(text)
+			local hit = found and found.entries["WARRIOR:FURY:raid"]
+			return hit and table.concat(hit.why, "|") or nil, found
+		end
+		contains(why(K().StatName("HIT")), W()["BK_WHY_STAT"]:format(K().StatName("HIT")))
+		contains(why("fury in the") or "", W()["BK_WHY_GUIDE"]:format("Fury in the raid"))
+		truthy(why("warrior fury"), "class and spec together")
+		local _, found = why("warrior")
+		eq(found.classes.WARRIOR, 1)
+		local nothing = BS().Find("zzzz")
+		eq(nothing.total, 0)
+		isNil(BS().Find("   "))
+	end)
+
+	it("lists only the classes, specs and cards that match, keeps the text across the pages and clears with the box", function()
+		filled()
+		local f = overview()
+		eq(#BS().ClassItems(), #A().Specs.ORDER)
+		BS():SetSearch(K().StatName("HIT"))
+		Mock.Advance(1)
+		local items = BS().ClassItems()
+		eq(#items, 1); eq(items[1].id, "WARRIOR"); eq(items[1].note, "1")
+		eq(#O().cards, 1); eq(O().cards[1].spec, "FURY")
+		truthy(f.cards[1].why:GetText():find(K().StatName("HIT"), 1, true), "the reason is written under the name")
+		falsy(f.chrome.none:IsShown())
+		-- the text stays when the page changes
+		truthy(Sh():OpenView("stats"))
+		Mock.Advance(1)
+		eq(BS().search, K().StatName("HIT"))
+		-- nothing matches: every class stays and a line says so
+		BS():SetSearch("zzzz")
+		truthy(Sh():OpenView("build"))
+		Mock.Advance(1)
+		eq(#BS().ClassItems(), #A().Specs.ORDER)
+		eq(#O().cards, 0)
+		truthy(Sh().views.build.frame.chrome.none:IsShown())
+		contains(Sh().views.build.frame.chrome.none:GetText(), "zzzz")
+		BS():SetSearch("")
+		Mock.Advance(1)
+		falsy(Sh().views.build.frame.chrome.none:IsShown())
+		eq(#O().cards, #A().Specs.BuildOf(BS():Pick().cls))
+		eq(#Mock.errors, 0)
+	end)
+
+	it("builds the index once and again only when the builds change", function()
+		filled()
+		local index = BS().Index()
+		eq(BS().Index(), index)
+		BS().Find("fury"); BS().Find("hit")
+		eq(BS().Index(), index, "a key typed does not rebuild it")
+		A().Bus:Emit("BUILDKIT_CHANGED")
+		truthy(BS().Index() ~= index)
+	end)
+end)
+
+---------------------------------------------------------------------------------------------------------------------
 describe("the notices (SPEC-24 §11)", function()
 	before_boot(setup(3))
 

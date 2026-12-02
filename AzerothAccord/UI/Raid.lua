@@ -383,6 +383,74 @@ function View.Lines(m)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
+-- The search (#421): the box of the page bar filters the lines of the list
+---------------------------------------------------------------------------------------------------------------------
+-- What a line says, for the search: its text and, for a table row, its cells (names, classes, roles, specs...).
+local function hay(l)
+	local parts = { l.text or "" }
+	for _, v in pairs(l.cells or {}) do parts[#parts + 1] = tostring(v) end
+	return concat(parts, " "):lower()
+end
+
+-- The lines that match `text` (a plain, case-less part of a line). A heading or a group that matches keeps everything
+-- under it; otherwise only the lines that match stay, under the heading and the group they belong to. Nothing
+-- matches: one muted line says so. An empty text gives the lines as they are.
+function View.Filter(lines, text)
+	text = type(text) == "string" and text:match("^%s*(.-)%s*$"):lower() or ""
+	if text == "" then return lines end
+	local function hit(l) return hay(l):find(text, 1, true) ~= nil end
+	local out = {}
+	local i, n = 1, #lines
+	while i <= n do
+		-- a section: a heading and the lines up to the next heading (the first lines may have no heading)
+		local j = i + 1
+		while j <= n and not lines[j].heading do j = j + 1 end
+		local head = lines[i].heading and lines[i] or nil
+		local kept = {}
+		if head and hit(head) then
+			for k = i + 1, j - 1 do kept[#kept + 1] = lines[k] end
+		else
+			local k = head and i + 1 or i
+			while k < j do
+				-- a group: a sub heading and the indented lines after it, or one line alone
+				local e = k + 1
+				if lines[k].sub then
+					while e < j and (lines[e].indent or lines[e].member) and not lines[e].sub do e = e + 1 end
+				end
+				if hit(lines[k]) then
+					for g = k, e - 1 do kept[#kept + 1] = lines[g] end
+				else
+					local first = true
+					for g = k, e - 1 do
+						if hit(lines[g]) then
+							if first and g > k then kept[#kept + 1] = lines[k] end
+							kept[#kept + 1] = lines[g]
+							first = false
+						end
+					end
+				end
+				k = e
+			end
+		end
+		if #kept > 0 then
+			if head then out[#out + 1] = head end
+			for _, l in ipairs(kept) do out[#out + 1] = l end
+		end
+		i = j
+	end
+	if #out == 0 then return { { text = L["RAID_NO_MATCH"]:format(text), muted = true } } end
+	return out
+end
+
+View.search = ""
+function View:SetSearch(text)
+	text = type(text) == "string" and text or ""
+	if text == self.search then return end
+	self.search = text
+	self:Redraw()
+end
+
+---------------------------------------------------------------------------------------------------------------------
 -- The tables of the lines (ui-style §9.9), also those of the Season view and the loot page
 ---------------------------------------------------------------------------------------------------------------------
 local function column(id, key, opts)
@@ -499,7 +567,7 @@ function View:Redraw()
 	f.list:SetShown(not self.lootShown)
 	if f.lootPane then f.lootPane:SetShown(self.lootShown == true) end
 	if self.lootShown then self:DrawLoot(f) end
-	local lines = View.Lines(m)
+	local lines = View.Filter(View.Lines(m), self.search)
 	self.shown = lines
 	f.list:SetLines(lines)
 end
@@ -558,7 +626,8 @@ end
 if ns.MemberCard then ns.MemberCard.AddSection("fdcp", 7, View.CardSection) end
 
 if ns.Shell then
-	ns.Shell:RegisterView("raid", { label = L["VIEW_RAID"], order = 50, visible = on, build = function(f) View:Build(f) end })
+	ns.Shell:RegisterView("raid", { label = L["VIEW_RAID"], order = 50, visible = on, search = true,
+		onSearch = function(text) View:SetSearch(text) end, build = function(f) View:Build(f) end })
 end
 
 if ns.addon then

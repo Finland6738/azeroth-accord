@@ -350,7 +350,8 @@ function View.refresh(f)
 end
 
 if ns.Shell then
-	ns.Shell:RegisterView("talents", { label = L["VIEW_BK_TALENTS"], order = 57.2, dest = "build",
+	ns.Shell:RegisterView("talents", { label = L["VIEW_BK_TALENTS"], order = 57.2, dest = "build", search = true,
+		onSearch = function(text) BS().OnSearch(text) end,
 		visible = function() return BS() ~= nil and BS().On() end,
 		build = function(f)
 			View.build(f)

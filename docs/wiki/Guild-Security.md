@@ -4,7 +4,7 @@
 
 **Guild security** is for **officers**. It gives each character in the guild a light and a score that say how **unusual** the activity Accord observed is, so that you know where to look first. It is a hint, **never proof**: Accord does nothing by itself. It never kicks anyone, changes a rank or a note, or writes to a player. The officers decide, by hand.
 
-A member sees nothing of it, except the notice in *Settings → What I share* ("What officers observe").
+A member sees nothing of it in the addon. This page is where the guild can read what the officers' addons observe (below).
 
 ## What Accord observes
 
