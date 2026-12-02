@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (tests)
+
+- Two tests brought in line with the owner's choices of 2026-12-01 (no change to the addon): the Bank view's Donations mode has the icon `send_money` ([ui-icons](docs/specs/ui-icons.md)), and the Roster's widths test accepts that the name column keeps an icon and 30 characters, so the default window shrinks the other columns by about 1% and the narrowest one clips at the table's edge.
+
 ### Added (M23.6: Korean and Chinese)
 
 - **M23.6: Korean and Simplified Chinese** (`Locale/koKR.lua`, `Locale/zhCN.lua`, [SPEC-27](docs/specs/SPEC-27-languages.md), [ADR 0039](docs/adr/0039-nine-interface-languages-client-language-or-account-setting.md)): all 4,959 keys in each, so *한국어* and *简体中文* are now offered in *Settings → General → Language* and used with *Automatic* on a Korean, Simplified Chinese or Traditional Chinese (`zhTW`) client. **These are first translations, written for Accord and made by a machine: native speakers are asked to read them and to report what is wrong or unnatural with the *Translation report* form.** The terms of the game follow the clients (*길드*, *공격대*, *전문 기술*, *관리자*; *公会*, *团队副本*, *专业技能*, *会阶*); tone, punctuation, units and every term are in the new glossaries [docs/translations/koKR.md](docs/translations/koKR.md) and [docs/translations/zhCN.md](docs/translations/zhCN.md).

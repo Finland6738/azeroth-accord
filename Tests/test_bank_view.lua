@@ -259,7 +259,7 @@ describe("the view", function()
 		deepEq(f.menu.ids, { "tabs", "requests", "inbox", "log", "donations", "money" })
 		local icons = {}
 		for i = 1, f.menu.count do icons[i] = f.menu.buttons[i].iconName end
-		deepEq(icons, { "grid_view", "assignment", "inbox", "receipt_long", "volunteer_activism", "paid" })
+		deepEq(icons, { "grid_view", "assignment", "inbox", "receipt_long", "send_money", "paid" })
 		eq(f.menu.active, "tabs"); eq(f.menu:GetWidth(), 188)
 		f.menu.buttons[2]:Click()
 		eq(V().mode, "requests"); eq(f.menu.active, "requests")

@@ -353,17 +353,23 @@ describe("the look (M6.13)", function()
 			return out, t.pos[#t.columns].x + t.pos[#t.columns].w
 		end
 		local at = widths(1268)   -- the table of a window of the default size
-		eq(t.shrink, 1)
+		-- since the names fit an icon and 30 characters (fix of 2026-12-01) the columns are about 16 points wider than this
+		-- table, so every column gives a little more than 1% of its width
+		truthy(t.shrink < 1 and t.shrink > 0.98, t.shrink)
 		-- the item level column (M19.6, on since M19.7) takes its 50 points from the names (SPEC-10 Q139)
-		truthy(at.name >= 200 and at.ilvl == 50 and at.prof1 >= 212 and at.prof2 >= 212)
-		eq(at.zone, 175)
+		truthy(at.name >= 200 and at.ilvl >= 49 and at.prof1 >= 208 and at.prof2 >= 208)
+		truthy(at.zone >= 172 and at.zone <= 175)
 		local wide, last = widths(1568)
 		truthy(wide.name > at.name + 90 and wide.prof1 > at.prof1 + 90 and wide.prof2 > at.prof2 + 90)
 		eq(wide.zone, 175); eq(wide.level, 40)
 		truthy(last <= 1568)
 		local narrow, edge = widths(608)   -- the narrowest window
 		truthy(t.shrink < 1 and narrow.name >= 90 and narrow.prof1 >= 95, t.shrink .. " " .. narrow.name .. " " .. narrow.prof1)   -- 90: less the item level (Q139)
-		truthy(edge <= 608)
+		-- the name column never shrinks under an icon and 30 characters (fix of 2026-12-01): the other columns stop at 45 %
+		-- of their width and what is left over is clipped at the table's edge (UI/Widgets/DataTable.lua)
+		eq(narrow.name, A().Widgets.NameWidth())
+		eq(t.shrink, 0.45)
+		truthy(edge > 608, "clipped at the edge, not squeezed further")
 	end)
 
 	it("the sorted column's title and the chips follow the theme and the model", function()
