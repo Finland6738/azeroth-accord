@@ -267,6 +267,7 @@ function tabs.build(f)
 	f.message = Widgets.Text(f, "Body", "text-3", "CENTER")
 	f.message:SetPoint("CENTER", f, "CENTER", 0, 0)
 	f.message:SetWidth(420)
+	f.message:SetWordWrap(true)   -- a long text (a translation, LANG-60) goes to the next line
 end
 
 -- The tab shown: the chosen one when it is still visible, else the first.

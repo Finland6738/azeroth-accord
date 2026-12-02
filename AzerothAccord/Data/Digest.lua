@@ -250,7 +250,7 @@ end
 -- Texts
 ---------------------------------------------------------------------------------------------------------------------
 local function counted(key, n)
-	return ns.L[n == 1 and (key .. "_ONE") or key]:format(n)
+	return ns.L[ns.Locales.PluralKey(n, key .. "_ONE", key)]:format(n)
 end
 
 local function bankText(line)

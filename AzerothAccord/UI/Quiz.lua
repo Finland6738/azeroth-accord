@@ -206,7 +206,8 @@ local function buildCard(f)
 	c.note = Widgets.Text(c, "Small", "text-3", "LEFT")
 	c.note:SetPoint("BOTTOMLEFT", c, "BOTTOMLEFT", P, 8)
 	c.note:SetPoint("RIGHT", c, "RIGHT", -P, 0)
-	c.note:SetWordWrap(false)
+	c.note:SetWordWrap(true)   -- LANG-60: a longer text wraps instead of leaving its box
+	if c.note.SetMaxLines then c.note:SetMaxLines(2) end
 	return c
 end
 

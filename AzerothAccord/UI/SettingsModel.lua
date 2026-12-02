@@ -202,7 +202,7 @@ function Model.LanguageChoices()
 	local list = { { id = "auto", text = L["SET_LANG_AUTO"] } }
 	if not Lc then return list end
 	for _, lang in ipairs(Lc.LANGS) do
-		if Lc.Offered(lang.code) then list[#list + 1] = { id = lang.code, text = lang.name } end
+		if Lc.Offered(lang.code) then list[#list + 1] = { id = lang.code, text = lang.name, script = lang.script } end   -- LANG-34
 	end
 	return list
 end

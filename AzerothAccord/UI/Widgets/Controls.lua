@@ -149,7 +149,7 @@ Widgets.MENU_ROWS = 5   -- the rows of a drop-down menu
 -- 1 point and 2 points of accent while it is open; 32 high (it sits in toolbars and forms: the dense size). The menu is
 -- as wide as the field, at least 112, with rows of 32, and no taller than its choices. It shows at most
 -- Widgets.MENU_ROWS choices (owner, 2026-11-30); with more, a scrollbar says so, and it opens on the chosen one.
--- choices = { { id, text, classFile?, icon? } } (a class is written in its colour, in the field too; an icon is drawn
+-- choices = { { id, text, classFile?, icon?, script? } } (a `script` draws the text with the game font of that script, LANG-34; a class is written in its colour, in the field too; an icon is drawn
 -- before the name, there too). opts: width, height (32),
 -- choices, value, onSelect(id), placeholder.
 -- :SetChoices(list), :Select(id, silent), :Selected(), :Open(), :Close(), :IsOpen(), :SetEnabled(bool).
@@ -214,6 +214,7 @@ function Widgets.Select(parent, opts)
 		if icon then Assets.SetIcon(sel.icon, icon, true) end
 		sel.label:SetPoint("LEFT", sel, "LEFT", icon and 38 or 12, 0)
 		sel.label:SetText(text or opts.placeholder or "")
+		Theme.SetScriptFont(sel.label, "Body", text and choiceOf(sel.value).script or nil)   -- LANG-34
 		local classFile = text and choiceOf(sel.value).classFile
 		if classFile then Widgets.PaintName(sel.label, classFile)
 		else Theme.Text(sel.label, text and "text-1" or "text-3") end

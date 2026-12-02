@@ -25,8 +25,8 @@ local function ago(t) return ns.Provenance.AgeText(max(0, ns.Compat.ServerTime()
 function View.FromText(row)
 	local parts = {}
 	local orders, goals = #row.orders, #row.goals
-	if orders > 0 then parts[#parts + 1] = L[orders == 1 and "DEMAND_ORDER_ONE" or "DEMAND_ORDER_N"]:format(orders) end
-	if goals > 0 then parts[#parts + 1] = L[goals == 1 and "DEMAND_GOAL_ONE" or "DEMAND_GOAL_N"]:format(goals) end
+	if orders > 0 then parts[#parts + 1] = L[ns.Locales.PluralKey(orders, "DEMAND_ORDER_ONE", "DEMAND_ORDER_N")]:format(orders) end
+	if goals > 0 then parts[#parts + 1] = L[ns.Locales.PluralKey(goals, "DEMAND_GOAL_ONE", "DEMAND_GOAL_N")]:format(goals) end
 	return table.concat(parts, ", ")
 end
 
@@ -38,7 +38,7 @@ end
 -- The line above the table: the orders whose materials are not known.
 function View.NoteText(demand)
 	local n = demand.unknown
-	if n > 0 then return L[n == 1 and "DEMAND_UNKNOWN_ONE" or "DEMAND_UNKNOWN_N"]:format(n), "warn" end
+	if n > 0 then return L[ns.Locales.PluralKey(n, "DEMAND_UNKNOWN_ONE", "DEMAND_UNKNOWN_N")]:format(n), "warn" end
 	return L["DEMAND_HINT"], "text-3"
 end
 

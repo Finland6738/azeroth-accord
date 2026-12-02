@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (M23.5: Russian)
+
+- **M23.5: Russian** (`Locale/ruRU.lua`, [SPEC-27](docs/specs/SPEC-27-languages.md), [ADR 0039](docs/adr/0039-nine-interface-languages-client-language-or-account-setting.md)): all 4,959 keys, so *Русский* is now offered in *Settings → General → Language* (and used with *Automatic* on a Russian client). **This is a first translation, written for Accord and made by a machine: native speakers are asked to read it and to report what is wrong or unnatural with the *Translation report* form.** The terms of the game follow the Russian client (*Гильдия*, *Банк гильдии*, *Рейд*, *Звание*, the standings from *Ненависть* to *Превознесение*); the choices of tone, quotes, abbreviations and every term are in the new glossary [docs/translations/ruRU.md](docs/translations/ruRU.md).
+  - **Plural forms** ([SPEC-27 LANG-65](docs/specs/SPEC-27-languages.md)): Russian has three (1, 21 · 2–4, 22–24 · 5–20). `Locales.PluralForm`, `Plural` and `PluralKey` pick one, and sixteen counted texts have a `_FEW` form (new members, likes, notices, recruitment roles, orders and goals in demand, poll days). The key checks accept a `_FEW` key when English has the matching `_ONE`; a count written after a colon (`Новых участников: %d`) needs no form.
+  - **The language names in the menu** ([LANG-34](docs/specs/SPEC-27-languages.md)): each name is drawn with the game's font of its own script (`Theme.SetScriptFont`), so *Русский* is readable even when Accord is in English. The script of a name comes from the one table `Locales.LANGS`: Korean and Chinese (M23.6) add only their rows.
+  - **Cyrillic fonts**: under a `ruRU` client every face of Accord is the client's own Cyrillic file at the size of its role; on another client the faces inherit a game font object; both are tested with the mock client.
+  - **Width** (Russian is the longest of the nine): `ruRU` is in `WIDTH_STRICT` and the width check is clean. The empty-bank message and the note of the quiz page now **wrap** instead of leaving their box (any language profits), and five Russian texts were shortened (the size of a raid, the recipe filter label, *no data yet*, *max level*).
+- **Not checked in the real game**: the game's Cyrillic fonts on an English Forever client and the script probe (SPEC-10 Q240); the real widths of the Russian texts, measured by an estimate in the tests.
+
 ### Added (M23.4: Spanish and Portuguese)
 
 - **M23.4: the interface in Spanish and Brazilian Portuguese** ([SPEC-27](docs/specs/SPEC-27-languages.md)): `Locale/esES.lua` (also for `esMX`) and `Locale/ptBR.lua` (also for `ptPT`), every one of the 4,959 keys at 100%, so both languages are now offered in *Settings → General → Language* and used with *Automatic* on a Spanish or Portuguese client.

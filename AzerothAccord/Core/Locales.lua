@@ -12,6 +12,7 @@
 --
 --   Locales.LANGS            the nine languages in the order of SPEC-27 §2: { code, name (in its own language), script }
 --   Locales.CLIENT_MAP       client locale -> table (zhTW -> zhCN, esMX -> esES, ptPT -> ptBR, enGB -> enUS; LANG-10)
+--   Locales.PluralForm(n) / Plural(n, one, few, many) / PluralKey(n, oneKey, manyKey)  the plural form of a count (LANG-65)
 --   Locales.Pick(choice, client)  the table to use: "auto" follows the client; an incomplete or undrawable one is English
 --   Locales.Offered(code)    true when the setting may offer the language (complete and drawable, LANG-32)
 --   Locales.current          the table in use after Apply ("enUS" before)
@@ -106,6 +107,46 @@ function Locales.Pick(choice, client)
 	end
 	if not Locales.Offered(code) then code = "enUS" end
 	return code
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- Plural forms (SPEC-27 LANG-65, M23.5)
+---------------------------------------------------------------------------------------------------------------------
+-- The languages with three forms. Russian: 1, 21, 31, ... take the first, 2-4, 22-24, ... the second, the rest the third
+-- (11-14 included). Every other table keeps the English rule: one for 1, the plain key for any other number.
+Locales.THREE_FORMS = { ruRU = true }
+
+function Locales.PluralForm(n, code)
+	n = abs(tonumber(n) or 0)
+	n = n - n % 1
+	if Locales.THREE_FORMS[code or Locales.current] then
+		local m10, m100 = n % 10, n % 100
+		if m10 == 1 and m100 ~= 11 then return "one" end
+		if m10 >= 2 and m10 <= 4 and (m100 < 12 or m100 > 14) then return "few" end
+		return "many"
+	end
+	return n == 1 and "one" or "many"
+end
+
+-- The text for a count: Plural(n, "1 tank", "2 tanks", "5 tanks") picks by the rule of the table in use.
+function Locales.Plural(n, one, few, many)
+	local form = Locales.PluralForm(n)
+	if form == "one" then return one end
+	if form == "few" then return few end
+	return many
+end
+
+-- The L key for a count. `oneKey` ends in _ONE (the first form), `manyKey` is the plain key; a table with three forms adds
+-- the _FEW key next to _ONE (the key checks allow it only there). Without that key the many form is used.
+function Locales.PluralKey(n, oneKey, manyKey)
+	local form = Locales.PluralForm(n)
+	if form == "one" then return oneKey end
+	if form == "few" then
+		local fewKey = oneKey:gsub("_ONE$", "_FEW")
+		local L = ns.L
+		if fewKey ~= oneKey and L and rawget(L, fewKey) ~= nil then return fewKey end
+	end
+	return manyKey
 end
 
 ---------------------------------------------------------------------------------------------------------------------

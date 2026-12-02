@@ -1274,6 +1274,7 @@ function Widgets.ChoiceList(parent, opts)
 			if c then
 				local on = f.selected ~= nil and c.id == f.selected
 				b.label:SetText(c.text or "")
+				Theme.SetScriptFont(b.label, "Body", c.script)   -- a language name in its own script (LANG-34)
 				if c.classFile then Widgets.PaintName(b.label, c.classFile)
 				else Theme.Text(b.label, on and "on-secondary-container" or c.token or "text-1") end
 				b.mark:SetShown(on)

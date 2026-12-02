@@ -322,6 +322,9 @@ def check_locale(problems):
             problems.append(f"Locale/{name}: no ns.Locales.Register(\"{code}\", {{ complete = ... }}, ...) line (SPEC-27 LANG-21)")
             continue
         for key in sorted(keys - have):
+            # `_FEW`: the plural form of a language with three (Russian), next to English `_ONE` (SPEC-27 LANG-65)
+            if key.endswith("_FEW") and key[:-4] + "_ONE" in have:
+                continue
             problems.append(f"Locale/{name}: L[\"{key}\"] is not an English key (typo?)")
         missing = sorted(have - keys)
         if complete and missing:

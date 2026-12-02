@@ -458,7 +458,7 @@ local function buildDialog()
 	label("POLL_FIELD_CLOSES", 24, 300)
 	local items = {}
 	for _, n in ipairs(View.DAY_CHOICES) do
-		items[#items + 1] = { id = n, text = L[n == 1 and "POLL_DAY_ONE" or "POLL_DAYS_CHOICE"]:format(n) }
+		items[#items + 1] = { id = n, text = L[ns.Locales.PluralKey(n, "POLL_DAY_ONE", "POLL_DAYS_CHOICE")]:format(n) }
 	end
 	items[#items + 1] = { id = "other", text = L["POLL_DAYS_OTHER"] }
 	d.closes = Widgets.Segmented(card, items, function(id) d.days:SetShown(id == "other") end)

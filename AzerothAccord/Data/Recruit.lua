@@ -226,7 +226,8 @@ end
 
 -- "2 tanks"
 function Recruit.RoleCount(role, n)
-	return ns.L["RECRUIT_" .. role:upper() .. (n == 1 and "_ONE" or "_MANY")]:format(n)
+	local base = "RECRUIT_" .. role:upper()
+	return ns.L[ns.Locales.PluralKey(n, base .. "_ONE", base .. "_MANY")]:format(n)
 end
 
 ---------------------------------------------------------------------------------------------------------------------

@@ -202,7 +202,7 @@ function Likes:Notice()
 	if before == nil or total <= before then return end
 	local old = N:Find("likes", "received")
 	local count = total - before + (old and old.args and tonumber(old.args[1]) or 0)
-	N:Post("likes", "received", { key = "received", text = count == 1 and "NOTICE_LIKES_ONE" or "NOTICE_LIKES",
+	N:Post("likes", "received", { key = "received", text = ns.Locales.PluralKey(count, "NOTICE_LIKES_ONE", "NOTICE_LIKES"),
 		args = { count }, view = "reputation" })
 end
 

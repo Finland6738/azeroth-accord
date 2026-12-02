@@ -41,9 +41,15 @@ def read_same():
     return out
 
 
+def plural_form_ok(key, en):
+    """True for a `_FEW` key (a plural form the table of a language with three forms adds, SPEC-27 LANG-65): English has
+    the matching `_ONE` key, whose form it complements. Core/Locales.lua Plural reads it for 2-4, 22-24, ..."""
+    return key.endswith("_FEW") and key[:-4] + "_ONE" in en
+
+
 def status(en, tbl, same):
     missing = sorted(k for k in en if k not in tbl)
-    extra = sorted(k for k in tbl if k not in en)
+    extra = sorted(k for k in tbl if k not in en and not plural_form_ok(k, en))
     unchanged = sorted(k for k, v in tbl.items() if k in en and v == en[k] and k not in same)
     present = len(en) - len(missing)
     return {"present": present, "missing": missing, "extra": extra, "unchanged": unchanged,

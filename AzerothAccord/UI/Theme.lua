@@ -608,6 +608,20 @@ function Theme.NewText(parent, id, token, layer)
 	return fs
 end
 
+-- Draws `fs` with the game font of `script` (the name of a language in the Language menu, SPEC-27 LANG-34): the name of
+-- Korean is read in Hangul even when Accord is in English. A Latin script, or a client that cannot set the font, gets the
+-- face of `id` back, so a row that is reused for another choice never keeps the font of the last one. Returns true when
+-- the game font of the script was set. The scripts come from Locales.LANGS (one row per language, M23.6 adds its own).
+function Theme.SetScriptFont(fs, id, script)
+	if script and script ~= "latin" and ns.Locales and ns.Locales.ApplyScriptFont then
+		local spec = Theme.fontSpecs[Theme.FontId(id)]
+		if ns.Locales.ApplyScriptFont(fs, script, spec and spec[2] or 13) then return true end
+	end
+	ensureFonts()
+	fs:SetFontObject(Theme.fontObjects[Theme.FontId(id)] or Theme.fontObjects.Body)
+	return false
+end
+
 -- --- shapes: 9-slice fills, rings, shadows and glows --------------------------------------------------------------------
 
 local SLICE_STRETCHED = (Enum and Enum.UITextureSliceMode and Enum.UITextureSliceMode.Stretched) or 0

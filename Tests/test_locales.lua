@@ -8,7 +8,7 @@
 local CODES = { "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN" }
 -- The tables whose width check fails the test instead of only reporting (LANG-61): a language joins when it is translated
 -- and its views are clean (M23.3-M23.6).
-local WIDTH_STRICT = { esES = true, ptBR = true }
+local WIDTH_STRICT = { esES = true, ptBR = true, ruRU = true }
 
 local function readSource(name)
 	local text = Mock.ReadSource("AzerothAccord/Locale/" .. name)
@@ -72,7 +72,9 @@ local function tableProblems(code, en, tbl, meta, same)
 	local out = {}
 	local missing = 0
 	for k in pairs(tbl) do
-		if en[k] == nil then out[#out + 1] = code .. ": " .. k .. " is not an English key" end
+		-- `_FEW`: the second plural form of a language with three (Russian), next to English `_ONE` (LANG-65)
+		local few = k:sub(-4) == "_FEW" and en[k:sub(1, -5) .. "_ONE"] ~= nil
+		if en[k] == nil and not few then out[#out + 1] = code .. ": " .. k .. " is not an English key" end
 	end
 	for k, v in pairs(en) do
 		local t = tbl[k]
@@ -120,15 +122,15 @@ describe("the locale tables", function()
 		deepEq(problems, {})
 	end)
 
-	it("Italian, Spanish and Portuguese are complete; the other tables are empty until their step (M23.3, M23.5, M23.6)", function()
+	it("Italian, Spanish, Portuguese and Russian are complete; the other tables are empty until their step (M23.3, M23.6)", function()
 		local _, meta = loadLocale("itIT")
 		eq(meta.complete, true)
-		for _, code in ipairs({ "esES", "ptBR" }) do
+		for _, code in ipairs({ "esES", "ptBR", "ruRU" }) do
 			local tbl, m = loadLocale(code)
 			eq(m.complete, true, code)
 			eq(#keysOf(tbl) > 4000, true, code)
 		end
-		for _, code in ipairs({ "frFR", "deDE", "ruRU", "koKR", "zhCN" }) do
+		for _, code in ipairs({ "frFR", "deDE", "koKR", "zhCN" }) do
 			local tbl, m = loadLocale(code)
 			eq(m.complete, false, code)
 			eq(#keysOf(tbl), 0, code)
@@ -209,7 +211,7 @@ describe("the language setting on an English client", function()
 		eq(GetLocale(), "enUS")
 		local ids = {}
 		for i, c in ipairs(A.SettingsModel.LanguageChoices()) do ids[i] = c.id end
-		deepEq(ids, { "auto", "enUS", "itIT", "esES", "ptBR" })
+		deepEq(ids, { "auto", "enUS", "itIT", "esES", "ptBR", "ruRU" })
 		local ok, why = A.SettingsModel.SetLanguage("frFR")
 		falsy(ok)
 		eq(why, "not offered")
@@ -341,8 +343,10 @@ describe("a client that draws every script", function()
 		local Lc = A.Locales
 		deepEq(Lc.scripts, { latin = true, cyrillic = true, hangul = true, han = true })
 		for _, code in ipairs({ "ruRU", "koKR", "zhCN" }) do
-			falsy(Lc.Offered(code), code .. " is empty")
-			Lc.meta[code].complete = true
+			if not Lc.meta[code].complete then
+				falsy(Lc.Offered(code), code .. " is empty")
+				Lc.meta[code].complete = true
+			end
 			truthy(Lc.Offered(code), code)
 		end
 		-- the fonts of a non-Latin language (SPEC-27 §5): every face a game font object on an English client
@@ -362,17 +366,100 @@ end)
 describe("a Russian client", function()
 	before_boot(function(M) M.player.locale = "ruRU" end)
 
-	it("uses the client's own font file for Cyrillic (the exact sizes), English until Russian is complete", function()
+	it("uses the client's own font file for Cyrillic (the exact sizes) and Russian text with Automatic", function()
 		local A = AzerothAccord
 		local Lc = A.Locales
-		eq(Lc.current, "enUS", "Russian is empty until M23.5")
+		eq(Lc.current, "ruRU", "Automatic follows the client once Russian is complete")
 		eq(Lc.client, "ruRU")
+		eq(Lc.root.L["NAV_GUILD"], "Гильдия")
 		local fs = UIParent:CreateFontString(nil, "OVERLAY")
 		truthy(Lc.ApplyScriptFont(fs, "cyrillic", 14))
 		local path, size = fs:GetFont()
 		eq(path, STANDARD_TEXT_FONT)
 		eq(size, 14)
 		contains(Lc.DebugLine(), "client=ruRU")
+		-- every face of Accord is the client's Cyrillic file, at the size of its role (LANG-41)
+		eq(A.Theme.fontScript, "cyrillic")
+		for id, obj in pairs(A.Theme.fontObjects) do
+			eq(A.Theme.fontStatus[id], "game", id)
+			local p, sz = obj:GetFont()
+			eq(p, STANDARD_TEXT_FONT, id)
+			truthy(sz and sz > 0, id .. " keeps a size")
+		end
+	end)
+end)
+
+describe("the Russian plural forms (SPEC-27 LANG-65)", function()
+	before_boot(function(M) M.player.locale = "ruRU" end)
+
+	it("pick one, few or many by the rule of the table in use", function()
+		local Lc = AzerothAccord.Locales
+		local function forms(list)
+			local out = {}
+			for i, n in ipairs(list) do out[i] = Lc.PluralForm(n) end
+			return table.concat(out, " ")
+		end
+		eq(forms({ 1, 21, 101, 2, 3, 4, 22, 24, 102 }), "one one one few few few few few few")
+		eq(forms({ 0, 5, 11, 12, 14, 15, 20, 25, 111, 112, 114 }), "many many many many many many many many many many many")
+		eq(Lc.Plural(21, "a", "b", "c"), "a")
+		eq(Lc.Plural(23, "a", "b", "c"), "b")
+		eq(Lc.Plural(13, "a", "b", "c"), "c")
+		Lc.current = "itIT"   -- any other table keeps the English rule: 1 is one, everything else many
+		eq(forms({ 1, 21, 2, 4 }), "one many many many")
+		Lc.current = "ruRU"
+	end)
+
+	it("choose the _FEW key where the table has it, and the many key where it does not", function()
+		local A = AzerothAccord
+		local Lc = A.Locales
+		local L = Lc.root.L
+		eq(Lc.PluralKey(1, "DIGEST_JOINED_ONE", "DIGEST_JOINED"), "DIGEST_JOINED_ONE")
+		eq(Lc.PluralKey(31, "DIGEST_JOINED_ONE", "DIGEST_JOINED"), "DIGEST_JOINED_ONE")
+		eq(Lc.PluralKey(3, "DIGEST_JOINED_ONE", "DIGEST_JOINED"), "DIGEST_JOINED_FEW")
+		eq(Lc.PluralKey(12, "DIGEST_JOINED_ONE", "DIGEST_JOINED"), "DIGEST_JOINED")
+		eq(L["DIGEST_JOINED_FEW"]:format(3), "3 новых участника")
+		eq(Lc.PluralKey(3, "ABSENT_ONE", "ABSENT"), "ABSENT", "no _FEW key: the many form")
+	end)
+end)
+
+describe("the language names in the Language menu (SPEC-27 LANG-34)", function()
+	it("are drawn with the game font of their script, whatever the language of Accord", function()
+		local A = AzerothAccord
+		local Lc = A.Locales
+		eq(Lc.current, "enUS")
+		local byId = {}
+		for _, c in ipairs(A.SettingsModel.LanguageChoices()) do byId[c.id] = c end
+		eq(byId.ruRU.script, "cyrillic")
+		eq(byId.ruRU.text, "Русский")
+		eq(byId.itIT.script, "latin")
+		eq(byId.auto.script, nil)
+		-- the menu paints a row with the font of its choice; a Latin row (reused) has Accord's face
+		A.Shell:OpenView("settings")
+		local select = A.SettingsView.frame.language.select
+		select:Open()
+		select.list:Reveal("ruRU")   -- the menu shows five rows: scroll to the Russian one
+		local row
+		for _, b in ipairs(select.list.rows) do
+			if b.choice and b.choice.id == "ruRU" then row = b end
+		end
+		truthy(row, "the Russian row is in the menu")
+		local gameFont = Lc.GameFontObject(13)
+		truthy(gameFont ~= nil)
+		eq(row.label:GetFontObject(), gameFont, "Cyrillic: a game font object on an English client")
+		for _, b in ipairs(select.list.rows) do
+			if b.choice and b.choice.script == "latin" then
+				eq(b.label:GetFontObject(), A.Theme.Font("Body"), "Latin names keep Accord's face")
+			end
+		end
+		eq(#Mock.errors, 0)
+	end)
+
+	it("takes one row per language from Locales.LANGS: each script is a name in a table, not a branch", function()
+		local Lc = AzerothAccord.Locales
+		local scripts = {}
+		for _, lang in ipairs(Lc.LANGS) do scripts[lang.script] = true end
+		deepEq(scripts, { latin = true, cyrillic = true, hangul = true, han = true })
+		eq(type(AzerothAccord.Theme.SetScriptFont), "function")
 	end)
 end)
 

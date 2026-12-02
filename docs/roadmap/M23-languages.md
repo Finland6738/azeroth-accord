@@ -101,7 +101,8 @@ So a new language is one more file with no code change. The work is in four othe
   - the Cyrillic font fallback checked under a `ruRU` mock client;
   - the width check: Russian is the longest of the nine.
 - Done when:
-  - [ ] Russian is at 100%; no view overflows under `ruRU`.
+  - [x] Russian is at 100%; no view overflows under `ruRU`.
+- Done (2026-12-02): `Locale/ruRU.lua` with all 4,959 keys (first translation, to be read by native speakers through the *Translation report* template) plus the `_FEW` form of 16 counted keys, and the glossary [docs/translations/ruRU.md](../translations/ruRU.md); `ruRU` is in `WIDTH_STRICT` and the width check is clean. **Plurals** (LANG-65): `Locales.PluralForm`, `Plural` and `PluralKey` (one 1/21/…, few 2–4/22–24/…, many the rest); the digest, the likes notice, the recruitment text, the demand line and the poll days use them; a count after a colon needs no form. **LANG-34**: the Language menu draws each name with the game font of its script (`Theme.SetScriptFont`, a `script` on the choice taken from `Locales.LANGS`: Korean and Chinese in M23.6 need no code). Shortened or wrapped to fit: the bank and quiz notes now wrap (a long text in any language), and five Russian texts are shorter. Not verified in the game: the game's Cyrillic fonts on an English Forever client (Q240).
 
 ## M23.6 — Korean and Chinese
 - Branch: `step/m23-6-ko-zh`
