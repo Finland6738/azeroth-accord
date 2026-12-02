@@ -615,6 +615,8 @@ misure, ruoli e stati di ogni componente. Dove una regola è stata adattata, e p
   chip scelto si allargava della spunta e la fila si ridisponeva). `style = "chip"` tiene il chip di M3 per le scelte fra
   più voci (`Widgets.ChipRow`) e le vere etichette; il chip scelto si allarga della spunta e chi li dispone per
   larghezza li ridispone (`onResize`). I chip tondi (solo icona) restano chip.
+- **Chip nel colore di un ruolo** (issue #382, `Widgets.Chip` con `hue = { r, g, b }`): sempre pieno in quel colore del gioco, attenuato da spento (28 %), pieno da acceso con l'icona bianca, quasi trasparente da disabilitato; nessun bordo. Solo per i ruoli (`Assets.ROLE_COLORS`, i colori dei pulsanti dei ruoli del gioco); l'icona resta il segno che non dipende dal colore.
+- **Menu che si filtra scrivendo** (issue #382, `Widgets.Select` con `filter`): un campo di ricerca in cima al menu prende la tastiera quando si apre; scrivere tiene le voci che contengono il testo (maiuscole e minuscole uguali, senza colori né icone), Invio prende la prima, Esc chiude. Per le liste lunghe (le istanze di *Create group*).
 
 **Stato (M12.8).** Le viste usano il kit secondo la tabella; `Tests/test_ui_m3.lua` apre ogni vista, pagina e i
 dialog principali della gilda inventata e controlla **al più un pulsante pieno** e le altezze. Le scelte:

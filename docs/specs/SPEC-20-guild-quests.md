@@ -259,6 +259,8 @@ Nella barra degli strumenti, come chip-filtro (ui-style §9: nessun terzo livell
 
 I filtri si combinano (tutti devono valere) e si ricordano per personaggio (`char.questView`). Il conteggio della riga resta quello di tutti i personaggi anche con *Online* acceso; il pannello segna gli online.
 
+**Dall'issue #383**: ogni filtro ha la sua icona prima del nome (*Group by zone* `location_on`, *Online* `sensors`, *I have it too* `person`, *Elite or group* `star`, *Suited to my level* `person_check`, *Hide gray* `filter_alt`; tabella `QuestsView.CHIP_ICONS`, prefisso `questchip` di [ui-icons](ui-icons.md)) e un tooltip che dice che cosa fa; tutti hanno lo stesso aspetto, quello del chip condiviso (`Widgets.Chip`, che l'issue #390 rende una spunta in tutto l'addon). In fondo alla stessa riga, a destra, l'interruttore ***Detailed*** / ***Table*** (§9.5).
+
 ### 8.4 La zona e la lingua del mittente
 
 L'intestazione del diario è un testo del client del **mittente**, nella sua lingua (`lc`): lo stesso posto può essere "Elwynn Forest" per uno e "Foresta di Elwynn" per un altro. Proposta (Q84): la zona di una riga è l'intestazione del **personaggio connesso**, se ha la missione; altrimenti l'intestazione più frequente tra i personaggi **con la stessa lingua del client** di chi guarda; altrimenti la più frequente in assoluto. Le zone si raggruppano per testo; due lingue possono quindi dare due gruppi per lo stesso posto, e la riga va comunque in uno solo.
@@ -298,6 +300,17 @@ In fondo al pannello, solo con `groups` acceso: apre il cercagruppi della gilda 
 ### 9.4 Come è fatto (M16.5)
 
 `UI/QuestHolders.lua` è il pannello, registrato con `QuestsView:SetPanel`; `Panel.Describe` è una funzione semplice (provata offline) e `Quests.SortHolders` dà l'ordine di §9.1. È un side sheet come la scheda del membro: una finestra accanto a quella di Accord (stesso posizionamento, `MemberCard.PlaceDetached`); nel pannello della finestra Gilda sta sotto i chip, a destra della tabella (che si stringe) se largo, altrimenti sopra con *Back*. Il segno dell'account è *main* o *alt*; il proprio personaggio dice *you* e non ha pulsanti. L'età usa `Widgets.Provenance` (per un online "now", cioè *just now*), e si ridisegna ogni 30 secondi. *Whisper* e *Invite* usano la grafia di `Transport.WhisperTarget` (altrimenti il nome del roster) e ricontrollano al clic: online, non in gruppo, non in combattimento, `CanInvite`; il risultato è scritto in fondo al pannello. *Find a group* usa `GroupsView:Compose("quest", titolo)`: il modulo di un annuncio nuovo (titolo tagliato a 40 byte), anche con un annuncio aperto, che resta com'è finché il giocatore non pubblica (e conferma la sostituzione). Non provato nel client vero.
+
+Dall'issue #383 *Find a group* passa anche la **fascia ideale** della missione (`Compose("quest", titolo, { min, max })`): il modulo *Create group* si apre con il tipo *Quest*, la missione come attività, quella fascia (stretta dentro quella dell'attività) e il ruolo del personaggio, e resta da premere *Create* ([SPEC-22 §7.6](SPEC-22-group-finder.md#76-create-group)).
+
+### 9.5 Le righe che si aprono (issue #383)
+
+Il proprietario (2026-12-02) vuole i personaggi **dentro la tabella**. Un interruttore nella riga dei filtri sceglie tra due modi, ricordato per personaggio (`char.questView.tableMode`, [SPEC-10](SPEC-10-risks-open-questions.md) Q253):
+
+- ***Detailed*** (il predefinito): un clic su una missione **apre la sua riga** e mostra sotto i personaggi che ce l'hanno, con il segno ▸ / ▾ prima del titolo; **una missione aperta alla volta** (fisarmonica): aprirne un'altra chiude la prima, un secondo clic la chiude. Una riga per personaggio, nell'ordine di §9.1: il nome nel colore della classe, il livello nel colore di §7, la classe, il segno dell'account, online e la zona, *Ready to turn in* o *Failed*, la nota di `part`, e a destra *Whisper* e *Invite* con le regole di §9.2. L'ultima riga ha *Find a group for this quest* (apre il modulo *Create group* già compilato, §9.4), la nota *Some quests are hidden in a collapsed header* se un personaggio ha `part`, e l'esito dell'ultimo clic. Nessun pannello a destra. Le righe sono alte 40 punti.
+- ***Table***: la tabella compatta di §8 con il pannello di §9.1–§9.4, come prima.
+
+*Come è fatto*: le righe sotto una missione sono righe di livello 2 della stessa `Widgets.DataTable` (le intestazioni di zona sono di livello 0, le missioni di livello 1): un ordinamento le tiene sotto la loro missione. Le disegna la riga stessa (`rowUpdate`); i dati vengono da `QuestHolders.Describe`, i clic da `QuestHolders:Whisper`, `:Invite` e `:FindGroup(riga)`. Non provato nel client vero.
 
 ## 10. Aspetto, diagnostica, demo, backup
 

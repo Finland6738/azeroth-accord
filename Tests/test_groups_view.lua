@@ -163,19 +163,20 @@ describe("the list and its filters", function()
 		deepEq(ids(M().Rows()), { dungeon.id })
 	end)
 
-	it("has a chip for All, Dungeon, Raid, Quest and PvP only", function()
+	it("has a filter for Dungeon, Raid, Quest and PvP only, and no All (issue #382: none ticked shows all)", function()
 		local function chips(list)
 			local out = {}
 			for i, c in ipairs(list) do out[i] = c.id end
 			return out
 		end
-		deepEq(chips(M().KindChips()), { "all", "dungeon", "raid", "quest", "pvp" })
+		deepEq(chips(M().KindChips()), { "dungeon", "raid", "quest", "pvp" })
+		for _, c in ipairs(M().KindChips()) do eq(c.icon, M().KIND_ICON[c.id]) end
 		local f = open().holders.list
 		local shown = {}
 		for _, c in ipairs(f.kinds.buttons) do
 			if c:IsShown() then shown[#shown + 1] = c.label:GetText() end
 		end
-		deepEq(shown, { "All", "Dungeon", "Raid", "Quest", "PvP" })
+		deepEq(shown, { "Dungeon", "Raid", "Quest", "PvP" })
 	end)
 
 	it("shows the listings of the kinds without a chip under All only", function()
@@ -635,7 +636,7 @@ describe("the saved filters", function()
 			-- the M18 finder (on as shipped) remembers that the player chose the roles (`chosen`)
 			deepEq(A().Config:Get("account.settings.groupFilter"), { kinds = {}, fits = false, roles = { t = true }, chosen = true },
 				kind)
-			truthy(M().KindChips()[1].on, "All is on")
+			for _, c in ipairs(M().KindChips()) do falsy(c.on, "nothing ticked: all") end
 			falsy(G():MigrateFilter(), "once")
 		end
 		M().ToggleKind("elite")
@@ -809,10 +810,14 @@ describe("the split page of the M18 finder", function()
 		deepEq(shown(), { dungeon.id })
 		click(f.fits)
 		deepEq(shown(), { raid.id, dungeon.id })
-		click(f.kinds[3])   -- Raid
+		click(f.kinds[2])   -- Raid
 		deepEq(shown(), { raid.id })
-		click(f.kinds[1])
+		click(f.kinds[1])   -- and Dungeon: both
 		eq(#shown(), 2)
+		click(f.kinds[1])
+		click(f.kinds[2])   -- none ticked: all
+		eq(#shown(), 2)
+		isNil(f.activity, "no menu of the activities any more")
 	end)
 
 	it("draws the places: pictures for 5, numbers for 40, the count for Flex, a picture without role for M9", function()
@@ -884,14 +889,16 @@ describe("the split page of the M18 finder", function()
 		click(row.request)
 		local box = f.ask
 		truthy(box:IsShown())
-		eq(box.role, "h", "preset from the toggles")
+		deepEq(box.roles, { h = true, d = true }, "preset from the toggles: both still on")
 		truthy(box.message.edit:HasFocus())
 		escape(box.message.edit)
 		falsy(box:IsShown()); isNil(View().asking); falsy(box.message.edit:HasFocus())
 		eq(#sent, 0)
 		click(rowFor(f, rec.id).request)
-		click(box.chips[3])   -- damage instead
-		eq(box.role, "d")
+		click(box.chips[2])   -- healer off: damage alone
+		deepEq(box.roles, { d = true })
+		click(box.chips[3])   -- the last one stays
+		deepEq(box.roles, { d = true })
 		Mock.TypeInto(box.message.edit, "two hours | free")
 		View():Redraw()
 		eq(box.message:GetText(), "two hours | free", "a redraw keeps what was typed")
@@ -987,7 +994,7 @@ describe("the split page of the M18 finder", function()
 		eq(f.table.empty:GetText(), "No groups for your level. Switch off Fits my level to see all.")
 		falsy(f.table.emptyButton:IsShown())
 		finderListing(BOB, "Bob")
-		click(f.kinds[3])   -- Raid
+		click(f.kinds[2])   -- Raid
 		eq(f.table.empty:GetText(), "No groups match your filters.")
 		truthy(f.table.emptyButton:IsShown())
 		click(f.table.emptyButton)
@@ -1058,7 +1065,10 @@ describe("Create group on the right half", function()
 		local p = half()
 		truthy(p.create:IsShown()); falsy(p.mine:IsShown())
 		eq(p.create.title:GetText(), "Create group")
-		pick(p, "role", "h")
+		pick(p, "role", "h")   -- issue #382: a second role; the leader counts in the first, the tank
+		eq(p.create.size.looking:GetText(), "Looking for 1 healer, 3 damage")
+		eq(p.create.role.chosen:GetText(), "Tank / Healer")
+		pick(p, "role", "t")   -- tank off: the healer alone
 		eq(p.create.size.looking:GetText(), "Looking for 1 tank, 3 damage")
 		eq(p.create.submit:GetLabel(), "Create"); truthy(p.create.submit:IsEnabled())
 		Mock.TypeInto(p.create.note.box.edit, "quests too")
@@ -1151,7 +1161,7 @@ describe("Create group on the right half", function()
 		local tank, healer, damage = chipOf(p.create.role, "t"), chipOf(p.create.role, "h"), chipOf(p.create.role, "d")
 		truthy(tank and healer and damage)
 		falsy(tank:IsEnabled()); truthy(healer:IsEnabled()); truthy(damage:IsEnabled())
-		deepEq(tank.tip, { "Tank", "Your class cannot take this role." })
+		deepEq(tank.tip, { "Tank", { text = "Your class cannot take this role.", token = "err" } })
 		click(tank)
 		falsy(View().form.role == "t")
 		click(healer)
@@ -1275,6 +1285,7 @@ describe("your group and its requests", function()
 		Mock.Advance(2)
 		local p, f = half()
 		pick(p, "role", "h")
+		pick(p, "role", "t")   -- issue #382: a click adds or takes away a role: the healer alone
 		click(p.create.submit)
 		truthy(own())
 		return p, f
@@ -1741,6 +1752,98 @@ describe("the notices with the switch `groupfinder` off (M18.5)", function()
 		falsy(T().frame.mute:IsShown())
 		Mock.Slash("/accord settings")
 		isNil(A().SettingsView.frame.noticeKinds["groups.leader"])
+		eq(#Mock.errors, 0)
+	end)
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- Issue #382: role colours, several roles, a typeable activity
+---------------------------------------------------------------------------------------------------------------------
+describe("several roles and the role colours (issue #382)", function()
+	before_boot(split)
+
+	it("draws the role buttons in the game's role colours, always with their icon", function()
+		local f = page()
+		for i, chip in ipairs(f.roles) do
+			local r, g, b = A().Assets.RoleColor(M().RoleChoices()[i].id)
+			deepEq(chip.hue, { r, g, b })
+			truthy(chip.icon:IsShown(), "the icon is the cue that needs no colour")
+			truthy(chip.fill:IsShown(), "filled in its colour, on or off")
+		end
+		local p = half()
+		for _, id in ipairs({ "t", "h", "d" }) do notNil(chipOf(p.create.role, id).hue, id) end
+	end)
+
+	it("asks for two roles at once: r the first, rs both, and says so on the row", function()
+		local rec = finderListing(BOB, "Bob", { need = { t = 1, h = 1, d = 2 }, lr = "d" })
+		local sent = sentGroups()
+		local f = sized(1250)
+		click(rowFor(f, rec.id).request)
+		local box = f.ask
+		deepEq(box.roles, { t = true, h = true, d = true }, "every role toggled on top and offered")
+		click(box.chips[3])   -- damage off
+		click(box.send)
+		Mock.Advance(1)
+		eq(sent[1].msg.r, "t"); eq(sent[1].msg.rs, "th")
+		contains(rowFor(f, rec.id).meta:GetText(), "Tank / Healer")
+		eq(#Mock.errors, 0)
+	end)
+
+	it("creates a group whose leader takes two roles, and edits it with both", function()
+		local p = half()
+		pick(p, "role", "h")
+		click(p.create.submit)
+		eq(own().lr, "t"); eq(own().la, "h")
+		click(p.mine.summary.edit)
+		deepEq(View().form.roles, { "t", "h" })
+		truthy(chipOf(p.create.role, "t"):IsSelected()); truthy(chipOf(p.create.role, "h"):IsSelected())
+		eq(#Mock.errors, 0)
+	end)
+
+	it("shows a request of several roles and asks Accept which one to take it as", function()
+		Mock.guild.members[2].level = 20   -- Ann inside the levels of the Deadmines
+		Mock.Fire("GUILD_ROSTER_UPDATE")
+		Mock.Advance(2)
+		local p = half()
+		click(p.create.submit)   -- the tank leads: a healer and three damage wanted
+		truthy(own())
+		local get = answers()
+		hear({ t = "GAPP", g = own().id, k = "apply", r = "h", rs = "hd", l = 20, a = 1 }, "Ann")
+		View():Redraw()
+		local c = card(p, "Ann")
+		contains(c.role:GetText(), "Healer"); contains(c.role:GetText(), "Damage")
+		click(c.accept)
+		local box = p.mine.answer
+		falsy(box.pick[1]:IsShown()); truthy(box.pick[2]:IsShown()); truthy(box.pick[3]:IsShown())
+		truthy(box.pick[2]:IsSelected(), "the first role of the request with a slot")
+		click(box.pick[3])
+		truthy(box.pick[3]:IsSelected()); falsy(box.pick[2]:IsSelected())
+		click(box.send)
+		Mock.Advance(1)
+		local invites, sent = get()
+		deepEq(invites, { "Ann" })
+		eq(sent[1].msg.k, "accept"); eq(sent[1].msg.r, "d")
+		eq(#Mock.errors, 0)
+	end)
+
+	it("filters the instances as the player types; Enter takes the first one", function()
+		local p = half()
+		local sel = p.create.activity.instance
+		local all = #sel.choices
+		sel:Open()
+		truthy(sel.find:IsShown()); truthy(sel.find.edit:HasFocus())
+		Mock.TypeInto(sel.find.edit, "zzzz")
+		eq(#sel.shown, 0)
+		local target
+		for _, c in ipairs(sel.choices) do if c.id ~= sel:Selected() then target = c end end
+		local word = target.text:gsub("|T.-|t", ""):match("(%a%a%a%a+)")
+		Mock.TypeInto(sel.find.edit, word:upper())
+		truthy(#sel.shown >= 1 and #sel.shown <= all)
+		local first = sel.shown[1].id
+		enter(sel.find.edit)
+		falsy(sel:IsOpen())
+		eq(View().form.act, first)
+		eq(#sel.list.choices or all, all, "closed, the menu has every choice again")
 		eq(#Mock.errors, 0)
 	end)
 end)

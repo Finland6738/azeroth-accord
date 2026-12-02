@@ -4,6 +4,7 @@
 return {
 itIT = {
 	GPAGE_KIND_PVE = true, GPAGE_KIND_PVP = true, GPED_ROLE_DAMAGE = true, GPED_ROLE_HEALER = true, GPED_ROLE_TANK = true, GPROF_LANG_SHORT_BG = true, GPROF_LANG_SHORT_CS = true, GPROF_LANG_SHORT_DA = true, GPROF_LANG_SHORT_EL = true, GPROF_LANG_SHORT_FI = true, GPROF_LANG_SHORT_FIL = true, GPROF_LANG_SHORT_HR = true, GPROF_LANG_SHORT_ID = true, GPROF_LANG_SHORT_JA = true, GPROF_LANG_SHORT_MS = true, GPROF_LANG_SHORT_NL = true, GPROF_LANG_SHORT_NO = true, GPROF_LANG_SHORT_RO = true, GPROF_LANG_SHORT_SK = true, GPROF_LANG_SHORT_SL = true, GPROF_LANG_SHORT_SR = true, GPROF_LANG_SHORT_SV = true, GPROF_LANG_SHORT_TR = true, GPROF_LANG_SHORT_UK = true, GPROF_LANG_SHORT_VI = true,   -- #395 #397 #400 #406: language codes, names, PvE/PvP, roles the same as English
+	RALLY_HOURS = true,   -- "%d h", the rallies' whole hours (issue #384): numbers only
 	DIGEST_CHAT_LIKES_ONE = true, DIGEST_CHAT_LIKES = true,   -- "like" is the word in Italian too
 	HANDBOOK_TPL_CHAT = true,   -- "chat" too
 	GPED_COUNT = true,   -- "12/60", a counter of the profile editor (M20.3)
@@ -72,6 +73,7 @@ itIT = {
 },
 frFR = {
 	GPED_ROLE_DAMAGE = true, GPED_ROLE_TANK = true, GPROF_LANG_FIL = true, GPROF_LANG_SHORT_BG = true, GPROF_LANG_SHORT_CS = true, GPROF_LANG_SHORT_DA = true, GPROF_LANG_SHORT_EL = true, GPROF_LANG_SHORT_FI = true, GPROF_LANG_SHORT_FIL = true, GPROF_LANG_SHORT_HR = true, GPROF_LANG_SHORT_ID = true, GPROF_LANG_SHORT_JA = true, GPROF_LANG_SHORT_MS = true, GPROF_LANG_SHORT_NL = true, GPROF_LANG_SHORT_NO = true, GPROF_LANG_SHORT_RO = true, GPROF_LANG_SHORT_SK = true, GPROF_LANG_SHORT_SL = true, GPROF_LANG_SHORT_SR = true, GPROF_LANG_SHORT_SV = true, GPROF_LANG_SHORT_TR = true, GPROF_LANG_SHORT_UK = true, GPROF_LANG_SHORT_VI = true,   -- #395 #397 #400 #406: language codes, names, PvE/PvP, roles the same as English
+	RALLY_HOURS = true,   -- "%d h", the rallies' whole hours (issue #384): numbers only
 	-- identical to English on purpose: names, loanwords, cognates and bare numbers (M23.3)
 	ABOUT_VERSION = true, ABS_TITLE = true, ADDONS_COL_NAME = true, ADDONS_COL_VERSION = true, ADDONS_COL_VERSIONS = true,
 	ADDON_TITLE = true, APPDESK_COL_DATE = true, APPDESK_COL_MESSAGE = true, AUC_BAG_LINE = true, AUC_BAR_INFO = true,
@@ -131,6 +133,7 @@ frFR = {
 },
 deDE = {
 	GPAGE_KIND_PVE = true, GPAGE_KIND_PVP = true, GPED_ROLE_DAMAGE = true, GPED_ROLE_TANK = true, GPROF_LANG_FIL = true, GPROF_LANG_SHORT_BG = true, GPROF_LANG_SHORT_CS = true, GPROF_LANG_SHORT_DA = true, GPROF_LANG_SHORT_EL = true, GPROF_LANG_SHORT_FI = true, GPROF_LANG_SHORT_FIL = true, GPROF_LANG_SHORT_HR = true, GPROF_LANG_SHORT_ID = true, GPROF_LANG_SHORT_JA = true, GPROF_LANG_SHORT_MS = true, GPROF_LANG_SHORT_NL = true, GPROF_LANG_SHORT_NO = true, GPROF_LANG_SHORT_RO = true, GPROF_LANG_SHORT_SK = true, GPROF_LANG_SHORT_SL = true, GPROF_LANG_SHORT_SR = true, GPROF_LANG_SHORT_SV = true, GPROF_LANG_SHORT_TR = true, GPROF_LANG_SHORT_UK = true, GPROF_LANG_SHORT_VI = true,   -- #395 #397 #400 #406: language codes, names, PvE/PvP, roles the same as English
+	RALLY_AHEAD_IN = true,   -- "In %s": the same words in German (issue #384)
 	-- identical to English on purpose: names, loanwords, cognates and bare numbers (M23.3)
 	ABOUT_LINKS = true, ABOUT_LINK_REPO = true, ABOUT_TAB = true, ABOUT_VERSION = true, ACT_COL_DETAIL = true,
 	ACT_PROVIDER_BANK = true, ACT_PROVIDER_EVENTS = true, ADDONS_COL_NAME = true, ADDONS_COL_VERSION = true,
@@ -195,6 +198,7 @@ deDE = {
 },
 esES = {
 	GPED_ROLE_DAMAGE = true, GPROF_LANG_FIL = true, GPROF_LANG_SHORT_BG = true, GPROF_LANG_SHORT_CS = true, GPROF_LANG_SHORT_DA = true, GPROF_LANG_SHORT_EL = true, GPROF_LANG_SHORT_FI = true, GPROF_LANG_SHORT_FIL = true, GPROF_LANG_SHORT_HR = true, GPROF_LANG_SHORT_ID = true, GPROF_LANG_SHORT_JA = true, GPROF_LANG_SHORT_MS = true, GPROF_LANG_SHORT_NL = true, GPROF_LANG_SHORT_NO = true, GPROF_LANG_SHORT_RO = true, GPROF_LANG_SHORT_SK = true, GPROF_LANG_SHORT_SL = true, GPROF_LANG_SHORT_SR = true, GPROF_LANG_SHORT_SV = true, GPROF_LANG_SHORT_TR = true, GPROF_LANG_SHORT_UK = true, GPROF_LANG_SHORT_VI = true,   -- #395 #397 #400 #406: language codes, names, PvE/PvP, roles the same as English
+	RALLY_HOURS = true,   -- "%d h", the rallies' whole hours (issue #384): numbers only
 	ONLINE = true,   -- the filter pill is narrow: "Online", as in many Spanish clients
 	-- M23.4: names, loanwords (Addon, Discord, Social, Normal, Flex), counters and bare placeholders, the same in Spanish
 	ABOUT_TAB = true, ADDONS_COL_NAME = true, ADDON_TITLE = true, APPDESK_COL_ROLES = true, AUC_BAG_LINE = true, AUC_BAR_INFO = true,
@@ -233,6 +237,7 @@ esES = {
 },
 ptBR = {
 	GPAGE_KIND_PVE = true, GPAGE_KIND_PVP = true, GPED_ROLE_DAMAGE = true, GPROF_LANG_FIL = true, GPROF_LANG_SHORT_BG = true, GPROF_LANG_SHORT_CS = true, GPROF_LANG_SHORT_DA = true, GPROF_LANG_SHORT_EL = true, GPROF_LANG_SHORT_FI = true, GPROF_LANG_SHORT_FIL = true, GPROF_LANG_SHORT_HR = true, GPROF_LANG_SHORT_ID = true, GPROF_LANG_SHORT_JA = true, GPROF_LANG_SHORT_MS = true, GPROF_LANG_SHORT_NL = true, GPROF_LANG_SHORT_NO = true, GPROF_LANG_SHORT_RO = true, GPROF_LANG_SHORT_SK = true, GPROF_LANG_SHORT_SL = true, GPROF_LANG_SHORT_SR = true, GPROF_LANG_SHORT_SV = true, GPROF_LANG_SHORT_TR = true, GPROF_LANG_SHORT_UK = true, GPROF_LANG_SHORT_VI = true,   -- #395 #397 #400 #406: language codes, names, PvE/PvP, roles the same as English
+	RALLY_HOURS = true,   -- "%d h", the rallies' whole hours (issue #384): numbers only
 	-- M23.4: names, loanwords (Addon, Online, Item, Elite, Backup), counters and bare placeholders, the same in Portuguese
 	ABOUT_LINKS = true, ABOUT_TAB = true, ADDONS_COL_NAME = true, ADDONS_OFFLINE = true, ADDONS_ONLINE = true, ADDON_TITLE = true,
 	AUC_BAG_LINE = true, AUC_BAR_INFO = true, AUC_GOLD = true, AUC_HOURS_HINT = true, AUC_MINUTES_LEFT = true, BANKRANK_REGULAR = true,

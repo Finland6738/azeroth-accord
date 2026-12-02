@@ -717,6 +717,71 @@ describe("the requests and the answers with a message (SPEC-22 §4)", function()
 		local mine = G():Mine(BOB .. ":1")
 		eq(mine.state, "declined"); eq(mine.msg, "we need cff00ff00more damage"); isNil(mine.why, "an unknown reason is none")
 	end)
+
+	-- issue #382: a request may carry several roles
+	it("hears a request of several roles, keeps those the class takes, and accepts it as the role the leader picks", function()
+		local rec = create()   -- the leader heals: a tank and three damage wanted
+		ask("Dru", "t", { rs = "td" })
+		ask("Bob", "t", { rs = "td" })   -- a mage: only damage of the two
+		local apps = {}
+		for _, a in ipairs(G():Applicants(rec.id)) do apps[a.name] = a end
+		deepEq(apps.Dru.rs, { "t", "d" }); eq(apps.Dru.r, "t")
+		deepEq(apps.Bob.rs, { "d" }); eq(apps.Bob.r, "d", "not declined: one of its roles fits")
+		local sent = capture()
+		truthy(G():Accept(rec.id, "Dru", nil, "d"))
+		local a = ofType(sent, "GAPP")[1]
+		eq(a.msg.k, "accept"); eq(a.msg.r, "d", "the role the leader picked goes with the answer")
+		eq(A().Config.db.char.groups.roles.Dru.r, "d")
+		truthy(G():Accept(rec.id, "Bob"))
+		isNil(ofType(sent, "GAPP")[2].msg.r, "one role: nothing to say")
+	end)
+
+	it("lets a request through when its first role is full and another has a slot, and refuses one with no role that fits", function()
+		local rec = create()
+		local sent = capture()
+		ask("Dru", "h", { rs = "hd" })   -- the healer's slot is the leader's
+		eq(#ofType(sent, "GAPP"), 0)
+		eq(G().AcceptRole(rec, { r = "h", rs = "hd" }), "d", "Accept takes the first role with a slot")
+		ask("Bob", "h", { rs = "ht" })   -- a mage: neither
+		local g = ofType(sent, "GAPP")
+		eq(#g, 1); eq(g[1].msg.k, "decline"); eq(g[1].msg.w, "role")
+	end)
+
+	it("asks for several roles as r = the first and rs = all, and reads the role it was taken as", function()
+		S():Receive("groups", { listing(BOB, 1, { min = 20, max = 40, lr = "d", need = { t = 1, h = 1, d = 2 } }) }, "Bob", "GUILD")
+		local sent = capture()
+		truthy(G():Apply(BOB .. ":1", { "t", "h", "d" }, "either"))   -- a priest: no tank
+		Mock.Advance(1)
+		local m = ofType(sent, "GAPP")[1].msg
+		eq(m.r, "h"); eq(m.rs, "hd")
+		local mine = G():Mine(BOB .. ":1")
+		eq(mine.r, "h"); eq(mine.rs, "hd")
+		hear({ t = "GAPP", g = BOB .. ":1", k = "accept", r = "d" }, "Bob")
+		eq(G():Mine(BOB .. ":1").as, "d")
+		S():Receive("groups", { listing(ANN, 1, { min = 20, max = 40, lr = "d", need = { t = 1, h = 1, d = 2 } }) }, "Ann", "GUILD")
+		truthy(G():Apply(ANN .. ":1", { "h" }))
+		Mock.Advance(1)
+		isNil(ofType(sent, "GAPP")[2].msg.rs, "one role: no rs")
+		eq(select(2, G():Apply(ANN .. ":1", { "t" })), "role", "no role of the list fits")
+	end)
+
+	it("writes the leader's other roles in `la`, and moves the leader there when the group holds its first role", function()
+		local rec = create({ role = "h", roles = { "h", "d" } })
+		eq(rec.lr, "h"); eq(rec.la, "d")
+		truthy(G().ValidRecord(rec))
+		local bad = {}
+		for k, v in pairs(rec) do bad[k] = v end
+		for _, la in ipairs({ "h", "dd", "x", "thd", 5 }) do
+			bad.la = la
+			falsy(G().ValidRecord(bad), tostring(la))
+		end
+		local present = G().PlaceLeader({ t = 0, h = 2, d = 0 }, "h", "d", 5)
+		deepEq(present, { t = 0, h = 1, d = 1 }, "a second healer is there: the leader deals damage")
+		deepEq(G().PlaceLeader({ t = 0, h = 1, d = 0 }, "h", "d", 5), { t = 0, h = 1, d = 0 }, "the healer's slot is free: stays")
+		deepEq(G().PlaceLeader({ t = 0, h = 2, d = 3 }, "h", "d", 5), { t = 0, h = 2, d = 3 }, "no room in d either")
+		local mage = create({ role = "h", roles = { "h", "t" } })   -- a priest cannot tank: no `la`
+		isNil(mage.la)
+	end)
 end)
 
 describe("an older client between M18 clients (SPEC-22 §4.2)", function()
@@ -729,6 +794,19 @@ describe("an older client between M18 clients (SPEC-22 §4.2)", function()
 		truthy(G():Decline(ME .. ":1", "Bob", "a message M9 never sends"))
 		isNil(ofType(sent, "GAPP")[1].msg.m)
 		isNil(A().Config.db.char.groups.declined[ME .. ":1"], "M9 keeps no wait on the leader's side")
+	end)
+
+	it("reads only the first role of a request of several roles, and asks with one role (issue #382)", function()
+		post({ act = 189, min = 26, max = 45 })
+		hear({ t = "GAPP", g = ME .. ":1", k = "apply", r = "d", rs = "dh", l = 30, a = 1 }, "Bob")
+		local a = G():Applicants(ME .. ":1")[1]
+		eq(a.r, "d"); deepEq(a.rs, { "d" })
+		S():Receive("groups", { listing(BOB, 1, { min = 1, max = 60, need = { t = 1, h = 1, d = 2 } }) }, "Bob", "GUILD")
+		local sent = capture()
+		truthy(G():Apply(BOB .. ":1", { "d", "h" }))
+		Mock.Advance(1)
+		local m = ofType(sent, "GAPP")[1].msg
+		eq(m.r, "d"); isNil(m.rs, "the switch off sends the first role only")
 	end)
 end)
 

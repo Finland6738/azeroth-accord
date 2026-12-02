@@ -67,7 +67,10 @@ Only when your client has **no usable calendar** (the game gives no event list w
 
 ## PvP and world rallies
 
-A **rally** is a quick call to the guild: "PvP at the crossroads in 15 minutes". Open the **Rallies** page of **Groups**.
+A **rally** is a quick call to the guild: "PvP at the crossroads in 15 minutes". Open the **Rallies** page of **Groups**: a sentence at the top says what it is for, the card **Call a rally** has the form and the card **Rallies now** the rallies held (side by side in a wide window, one under the other in a narrow one).
+
+- **The form**: every field has its label and a tooltip. **Type** is **PvP** (a fight against the other faction, in a battleground or out in the world) or **World** (a world boss, an invasion or another event); a line under it says what the chosen one means. **Starts**: *Now*, *In 15 min*, *In 30 min*, *In 1 h*, *In 2 h*; **Duration**: *15 min*, *30 min*, *1 h*, *2 h*. A **preview** line shows what you will call; **Call a rally** stays off until the meeting point is written (its tooltip says why), and Enter in the meeting point calls it.
+- **No rally?** The card says so, with what to do: be the first and call one.
 
 - **Calling one**: choose **PvP** or **World**, write the **meeting point in words** (at most 60 characters), choose when it starts (now to 2 hours) and how long it lasts (15 minutes to 2 hours), and press **Call a rally**. Any member with the addon may call one. You have **one open rally** at a time (a new one closes the older) and can call **at most 4 in an hour**.
 - **Changing it**: only the caller can, with **Change** (the start stays within 2 hours of the first call) and **Close**. Officers cannot change or remove somebody else's rally.

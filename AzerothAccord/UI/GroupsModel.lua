@@ -47,6 +47,21 @@ function Model.RoleLabel(role)
 	return ns.Assets and ns.Assets.RoleLabel(role, text, 14) or text
 end
 
+-- Several roles in words (issue #382): "Tank / Healer"; with `labels`, each with its icon.
+function Model.RolesNames(roles, labels)
+	local out = {}
+	for i, r in ipairs(G().RoleList(roles)) do out[i] = labels and Model.RoleLabel(r) or Model.RoleText(r) end
+	return concat(out, " / ")
+end
+
+-- The roles of an application: its rs, else its r.
+local function appRoles(app)
+	local list = G().RoleList(app and app.rs)
+	if #list == 0 and app then list = G().RoleList({ app.r }) end
+	return list
+end
+Model.AppRoles = appRoles
+
 -- The icons of the Groups pages are filled (ui-style §9.10) and in the colour of the text.
 local function icon(name)
 	return ns.Assets and ns.Assets.SurfaceIconText(name, 14) or ""
@@ -132,12 +147,13 @@ function Model.SetSearch(text) Model.session.search = lower(text) end
 
 function Model.ResetSession() Model.session.act, Model.session.search = "", "" end
 
--- All, then the kinds that have a chip (Groups.FILTER_KINDS).
+-- The kinds that have a filter (Groups.FILTER_KINDS), each with its icon. Issue #382 (owner): no All any more, nothing
+-- ticked shows everything.
 function Model.KindChips()
 	local f = G():Filter()
-	local out = { { id = "all", text = L["GRP_ALL"], on = next(f.kinds) == nil } }
+	local out = {}
 	for _, kind in ipairs(G().FILTER_KINDS) do
-		out[#out + 1] = { id = kind, text = Model.KindText(kind), on = f.kinds[kind] == true }
+		out[#out + 1] = { id = kind, text = Model.KindText(kind), icon = Model.KIND_ICON[kind], on = f.kinds[kind] == true }
 	end
 	return out
 end
@@ -150,7 +166,7 @@ function Model.RoleChoices()
 	for _, r in ipairs(G().ROLES) do
 		local tip = (G().FinderOn() and "GRPF_ROLE_TIP_" or "GRP_ROLE_TIP_") .. r:upper()
 		out[#out + 1] = { id = r, text = Model.RoleText(r), icon = ns.Assets.RoleIcon(r), on = f.roles[r] == true,
-			tip = { Model.RoleText(r), L[tip] } }
+			hue = { ns.Assets.RoleColor(r) }, tip = { Model.RoleText(r), L[tip] } }
 	end
 	return out
 end
@@ -229,7 +245,7 @@ end
 -- The state of the player's application to a listing, or nil.
 function Model.AppText(app)
 	if not app then return nil end
-	if app.state == "waiting" then return L["GRP_APP_WAITING"]:format(Model.RoleLabel(app.r)) end
+	if app.state == "waiting" then return L["GRP_APP_WAITING"]:format(Model.RolesNames(appRoles(app), true)) end
 	if app.state == "accepted" then return L["GRP_APP_ACCEPTED"] end
 	if app.state == "declined" then return L["GRP_APP_DECLINED"] end
 	return L["GRP_APP_CLOSED"]
@@ -418,10 +434,12 @@ function Model.RowAction(row, t)
 	local app, rec = row.app, row.rec
 	if app and app.state == "waiting" then
 		return { action = "withdraw", enabled = true, token = "accent-text",
-			line = L["GRPF_STATE_WAITING"]:format(Model.RoleText(app.r)) }
+			line = L["GRPF_STATE_WAITING"]:format(Model.RolesNames(appRoles(app))) }
 	end
 	if app and app.state == "accepted" then
-		return { tag = L["GRPF_ACCEPTED_SHORT"], line = L["GRP_APP_ACCEPTED"], token = "accent-text" }
+		-- issue #382: a request of several roles says which one the leader took
+		local line = app.as and L["GRPF_ACCEPTED_AS"]:format(Model.RoleText(app.as)) or L["GRP_APP_ACCEPTED"]
+		return { tag = L["GRPF_ACCEPTED_SHORT"], line = line, token = "accent-text" }
 	end
 	local out = { line = "", token = "text-2" }
 	if row.mine then
@@ -451,8 +469,9 @@ function Model.Meta(row, t, withAge)
 	return concat(parts, " - ")
 end
 
--- The box of Request to join: { id, title, roles = { role }, preselect }, or nil when the listing takes no request.
--- Preselected: the first role toggled on top that is offered, else the usual preference, else the first offered.
+-- The box of Request to join: { id, title, roles = { role }, preselect, preselected = { role } }, or nil when the
+-- listing takes no request. Issue #382: a request may ask for several roles; preselected are the roles toggled on top
+-- that are offered, else the usual preference, else the first offered (`preselect`: the first of them).
 function Model.RequestChoice(id)
 	local rec = id and G():Get(id)
 	if not rec then return nil end
@@ -462,20 +481,22 @@ function Model.RequestChoice(id)
 	local roles = Model.RequestRoles(rec)
 	local offered = {}
 	for _, r in ipairs(roles) do offered[r] = true end
-	local on, pick = G():Filter().roles, nil
+	local on, picked = G():Filter().roles, {}
 	for _, r in ipairs(roles) do
-		if on[r] and not pick then pick = r end
+		if on[r] then picked[#picked + 1] = r end
 	end
 	local usual = G().PreferredRole(rec)
-	if not pick and usual and offered[usual] then pick = usual end
+	if #picked == 0 and usual and offered[usual] then picked[1] = usual end
+	if #picked == 0 then picked[1] = roles[1] end
 	return { id = id, title = L["GRPF_ASK_TITLE"]:format(escape(row.name)), roles = roles,
-		preselect = pick or roles[1] }
+		preselect = picked[1], preselected = picked }
 end
 
 local REQUEST_ERRORS = { level = "mylevel" }
 
+-- `role`: one role, or a list of roles (issue #382).
 function Model.Request(id, role, message)
-	if not role then return false, L["GRP_PICK_ROLE"] end
+	if not role or (type(role) == "table" and #G().RoleList(role) == 0) then return false, L["GRP_PICK_ROLE"] end
 	local ok, why = G():Apply(id, role, message)
 	if ok then return true, L["GRPF_REQUESTED"] end
 	if why == "limit" then return false, L["GRPF_ERR_LIMIT"] end

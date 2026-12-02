@@ -686,10 +686,15 @@ function View:ShowMine()
 	return self:Open("mine")
 end
 
-function View:Compose(kind, act)
+-- The form of a new listing filled in by another page: `kind`, `act` and, for a quest (issue #383), `levels` = { min, max }
+-- (its ideal range), so that only Create is left to press.
+function View:Compose(kind, act, levels)
 	if not enabled() then return false end
 	local values = model().Defaults(kind)
 	values.act = ns.Groups.CleanText(act, ns.Groups.MAX_ACT)
+	if type(levels) == "table" and levels.min and levels.max then
+		values.min, values.max, values.levels = tostring(levels.min), tostring(levels.max), true
+	end
 	self.draft = values
 	return self:Open("form")
 end

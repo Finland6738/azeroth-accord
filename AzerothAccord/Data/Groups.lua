@@ -67,6 +67,11 @@
 --          the game's group.
 -- char.groups also holds roles[name] = { r, at, joined } (who joined from an accepted request, for the templates),
 --          declined[id][name] = when the leader declined, shifts[id] = { t, h, d } the slots the leader moved.
+-- Roles    (issue #382, SPEC-22 §4.1) a request may carry several roles: `r` stays the first (what an older leader reads),
+--          the optional `rs` = every role of the request in its order ("th"); the leader's Accept answers with `r` = the
+--          role it took the player as. A listing may carry `la` = the leader's other roles ("hd"): the leader counts in
+--          `lr`, and moves to one of `la` when the group already holds the slots of `lr` (Groups.PlaceLeader). Older
+--          clients ignore `rs`, `la` and the `r` of an answer.
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local Groups = {}
@@ -125,6 +130,31 @@ local STATUS = { open = true, full = true, closed = true }
 local WHY = { leader = true, logout = true, replaced = true }
 local STYLE = { r = true, l = true, c = true }
 local ANSWER_WHY = { level = true, wait = true, role = true }
+
+-- A list of roles from a string ("th") or a list ({ "t", "h" }): the valid ones, each once, in their order.
+function Groups.RoleList(value)
+	local out, seen = {}, {}
+	local function add(r)
+		if ROLE[r] and not seen[r] then
+			seen[r] = true
+			out[#out + 1] = r
+		end
+	end
+	if type(value) == "string" then
+		if #value <= 3 then
+			for i = 1, #value do add(value:sub(i, i)) end
+		end
+	elseif type(value) == "table" then
+		for _, r in ipairs(value) do add(r) end
+	end
+	return out
+end
+
+-- The roles of a list as the string that travels ("th"); nil for none.
+function Groups.RoleString(list)
+	local s = concat(Groups.RoleList(list))
+	return s ~= "" and s or nil
+end
 
 if ns.Codec then
 	ns.Codec:RegisterType("GAPP", { g = "string", k = "string" })
@@ -359,6 +389,13 @@ function Groups.ValidRecord(rec)
 	if rec.lr ~= nil and not ROLE[rec.lr] then return false end
 	if rec.fx ~= nil and rec.fx ~= true then return false end
 	if rec.ps ~= nil and not STYLE[rec.ps] then return false end
+	-- issue #382: the leader's other roles, 1-2 of them, none twice, not `lr`
+	if rec.la ~= nil then
+		if type(rec.la) ~= "string" or not ROLE[rec.lr] then return false end
+		local list = Groups.RoleList(rec.la)
+		if #list == 0 or #list ~= #rec.la or #list > 2 then return false end
+		for _, r in ipairs(list) do if r == rec.lr then return false end end
+	end
 	return true
 end
 
@@ -620,11 +657,29 @@ function Groups:Present(lr)
 	return present
 end
 
+-- Issue #382: a leader who takes several roles (`lr`, then `la`) counts in `lr`, unless the others already hold every
+-- slot of `lr` (the template of `size` plus `shift`) and one of `la` still has a free one: then the leader moves there.
+-- Changes and returns `present`.
+function Groups.PlaceLeader(present, lr, la, size, shift)
+	local tpl = Groups.TEMPLATES[size]
+	if not (tpl and ROLE[lr]) then return present end
+	local function slots(r) return (tpl[r] or 0) + (shift and shift[r] or 0) end
+	if (present[lr] or 0) <= slots(lr) then return present end
+	for _, r in ipairs(Groups.RoleList(la)) do
+		if r ~= lr and (present[r] or 0) < slots(r) then
+			present[lr], present[r] = present[lr] - 1, (present[r] or 0) + 1
+			return present
+		end
+	end
+	return present
+end
+
 -- Counts an own M18 listing again (a listing with `lr`): have and need from who is there; Flex the split of §3.4.
 local function recount(id, fields)
 	if not ROLE[fields.lr] then return fields end
 	local present = Groups:Present(fields.lr)
 	local g = db()
+	if fields.la and not fields.fx then Groups.PlaceLeader(present, fields.lr, fields.la, fields.size, g and g.shifts[id]) end
 	local need, have = Groups.NeedFor(fields.size, present, not fields.fx and g and g.shifts[id] or nil)
 	fields.have = max(1, min(have, fields.size))
 	if fields.fx then need = Groups.FlexNeed(fields.size - fields.have) end
@@ -868,6 +923,12 @@ local function finderFields(spec, id)
 	for _, r in ipairs(Groups.ClassRoles()) do if r == spec.role then can = true end end
 	if not (ROLE[spec.role] and can) then return nil, "role" end
 	f.lr = spec.role
+	-- issue #382: the leader's other roles, those the class takes
+	local others = {}
+	for _, r in ipairs(Groups.RoleList(spec.roles)) do
+		if r ~= spec.role and Groups.CanTake(compat().Player.ClassFile(), r) then others[#others + 1] = r end
+	end
+	f.la = Groups.RoleString(others)
 	local auto, _, onlyFlex = Groups.AutoSize(f.kind, f.act)
 	local fx = spec.fx == true or onlyFlex
 	f.size = spec.size or auto
@@ -969,6 +1030,16 @@ function Groups:UpdateFinder(id, rec, fields, changes)
 		if not ROLE[changes.lr] then return false, "role" end
 		fields.lr = changes.lr
 	end
+	if changes.la ~= nil or changes.lr ~= nil then
+		-- issue #382: the leader's other roles (false: none); never `lr` itself
+		local others = {}
+		local la = changes.la
+		if la == nil then la = fields.la end
+		for _, r in ipairs(Groups.RoleList(la or nil)) do
+			if r ~= fields.lr then others[#others + 1] = r end
+		end
+		fields.la = Groups.RoleString(others)
+	end
 	if changes.ps ~= nil then
 		if changes.ps ~= false and changes.ps ~= "" and not STYLE[changes.ps] then return false, "style" end
 		fields.ps = STYLE[changes.ps] and changes.ps or nil
@@ -1012,12 +1083,15 @@ function Groups:UpdateFinder(id, rec, fields, changes)
 	return rewrite(id, fields) and true or false
 end
 
--- The applications waiting for own listing `id`: a list of { name, r, c, l, at, guid }, oldest first.
+-- The applications waiting for own listing `id`: a list of { name, r, rs (every role asked, a list), c, l, at, guid },
+-- oldest first.
 function Groups:Applicants(id)
 	local out = {}
 	if not Groups.Enabled() then return out end
 	for name, a in pairs(appsOf(id) or {}) do
-		out[#out + 1] = { name = name, r = a.r, c = a.c, l = a.l, at = a.at, guid = a.guid }
+		local rs = Groups.RoleList(a.rs)
+		if #rs == 0 then rs = { a.r } end
+		out[#out + 1] = { name = name, r = a.r, rs = rs, c = a.c, l = a.l, at = a.at, guid = a.guid }
 	end
 	sort(out, function(a, b)
 		if a.at ~= b.at then return a.at < b.at end
@@ -1027,10 +1101,27 @@ function Groups:Applicants(id)
 end
 
 -- The message of an answer to `app` (SPEC-22 §4.1, §4.2): only with the switch on and for a candidate that reads it (a = 1).
-local function answerExtra(app, message)
+-- `role`: the role an accept took a request of several roles as (issue #382).
+local function answerExtra(app, message, role)
 	if not (Groups.FinderOn() and app and app.a) then return nil end
 	local m = Groups.CleanText(message, Groups.MAX_ANSWER)
-	return m ~= "" and { m = m } or nil
+	local out = {}
+	if m ~= "" then out.m = m end
+	if role and app.rs then out.r = role end
+	return next(out) and out or nil
+end
+
+-- The role to take request `app` as (issue #382): `wanted` when the request asked it and it has a free slot, else the
+-- first role of the request with one, else its first role.
+function Groups.AcceptRole(rec, app, wanted)
+	local roles = Groups.RoleList(app.rs)
+	if #roles == 0 then roles = { app.r } end
+	local fits = {}
+	for _, r in ipairs(roles) do
+		if not rec or Groups.HasSlot(rec, r) then fits[#fits + 1] = r end
+	end
+	for _, r in ipairs(fits) do if r == wanted then return r end end
+	return fits[1] or roles[1]
 end
 
 -- Whether the leader may write a message to this applicant (its Accord reads it, SPEC-22 §4.2).
@@ -1043,8 +1134,8 @@ end
 -- party to a raid: "raid"), invites through Compat, then rewrites need and have and answers the candidate. Returns true,
 -- or false and a reason ("off", "missing", "status", "applicant", "leader", "full", "raid", "invite"). M18: `message`
 -- goes with the answer (answerExtra), the role the player came with is kept for the templates and the listing is
--- counted again (SPEC-22 §4.5).
-function Groups:Accept(id, name, message)
+-- counted again (SPEC-22 §4.5). `role` (issue #382): the role chosen among those of a request of several roles.
+function Groups:Accept(id, name, message, role)
 	if not ready() then return false, "off" end
 	local fields = current(id)
 	if not fields then return false, "missing" end
@@ -1060,13 +1151,14 @@ function Groups:Accept(id, name, message)
 	if not G.Invite(name) then return false, "invite" end
 	state.stats.invited = state.stats.invited + 1
 	apps[name] = nil
-	gapp(name, id, "accept", answerExtra(app, message))
+	local taken = Groups.AcceptRole(fields, app, role)
+	gapp(name, id, "accept", answerExtra(app, message, taken))
 	local g = db()
 	if Groups.FinderOn() and ROLE[fields.lr] and g then
-		g.roles[name] = { r = app.r, at = serverTime() }
+		g.roles[name] = { r = taken, at = serverTime() }
 		recount(id, fields)
 	else
-		if (fields.need[app.r] or 0) > 0 then fields.need[app.r] = fields.need[app.r] - 1 end
+		if (fields.need[taken] or 0) > 0 then fields.need[taken] = fields.need[taken] - 1 end
 		fields.have = min(fields.have + 1, fields.size)
 	end
 	if needSum(fields.need) == 0 or fields.have >= fields.size then
@@ -1186,7 +1278,9 @@ end
 
 -- GRP-05: applies to listing `id` with role r ("t", "h" or "d") and an optional comment. The application goes to the
 -- leader's character only. Returns true, or false and a reason ("off", "missing", "status", "own", "offline", "level",
--- "role", "wait", "limit", or a Transport reason).
+-- "role", "wait", "limit", or a Transport reason). Issue #382: `role` may be a list of roles ({ "t", "h" } or "th"):
+-- with the switch on the request asks for every one that has a free slot and that the class takes (r = the first,
+-- rs = all of them); off, only the first one goes.
 function Groups:Apply(id, role, comment)
 	if not ready() then return false, "off" end
 	local rec = store():Get("groups", id)
@@ -1198,9 +1292,18 @@ function Groups:Apply(id, role, comment)
 	if not (leader and leader.online and type(leader.name) == "string") then return false, "offline" end
 	local level = compat().Player.Level()
 	if not (level and level >= rec.min and level <= rec.max) then return false, "level" end
-	if not Groups.HasSlot(rec, role) then return false, "role" end
 	local finder = Groups.FinderOn()
-	if finder and not Groups.CanTake(compat().Player.ClassFile(), role) then return false, "role" end
+	local asked = Groups.RoleList(type(role) == "table" and role or (type(role) == "string" and role or nil))
+	if not finder then asked = { asked[1] } end
+	local roles = {}
+	for _, r in ipairs(asked) do
+		if Groups.HasSlot(rec, r) and not (finder and not Groups.CanTake(compat().Player.ClassFile(), r)) then
+			roles[#roles + 1] = r
+		end
+	end
+	if #roles == 0 then return false, "role" end
+	role = roles[1]
+	local rs = #roles > 1 and Groups.RoleString(roles) or nil
 	local g = db()
 	if not g then return false, "off" end
 	local before = g.mine[id]
@@ -1208,9 +1311,10 @@ function Groups:Apply(id, role, comment)
 	if waitingMine(g, id) >= Groups.MAX_MINE then return false, "limit" end
 	local c = Groups.CleanText(comment, Groups.MAX_COMMENT)
 	-- a = 1: this client reads the message of the answer (SPEC-22 §4.1)
-	local ok, why = gapp(leader.name, id, "apply", { r = role, c = c ~= "" and c or nil, l = level, a = finder and 1 or nil })
+	local ok, why = gapp(leader.name, id, "apply", { r = role, rs = rs, c = c ~= "" and c or nil, l = level,
+		a = finder and 1 or nil })
 	if not ok then return false, why end
-	g.mine[id] = { r = role, at = serverTime(), state = "waiting", author = rec.author, leader = leader.name }
+	g.mine[id] = { r = role, rs = rs, at = serverTime(), state = "waiting", author = rec.author, leader = leader.name }
 	state.stats.applied = state.stats.applied + 1
 	emit("APPLICANTS_CHANGED", id)
 	return true
@@ -1228,8 +1332,9 @@ function Groups:Withdraw(id)
 	return true
 end
 
--- This character's application to listing `id`: { r, at, state = waiting | accepted | declined | closed, msg, why }, or
--- nil. msg: the leader's message (M18); why: level | wait | role when the leader's client answered by itself.
+-- This character's application to listing `id`: { r, rs, at, state = waiting | accepted | declined | closed, msg, why,
+-- as }, or nil. msg: the leader's message (M18); why: level | wait | role when the leader's client answered by itself; rs:
+-- every role asked (issue #382, nil for one), as: the role an accept took it as.
 function Groups:Mine(id)
 	if not Groups.Enabled() then return nil end
 	local g = db()
@@ -1259,12 +1364,29 @@ function Groups:CheckRequest(rec, msg, member)
 	local entry = ns.Roster and ns.Roster:ByGUID(member.guid)
 	local level = entry and tonumber(entry.level) or (int(msg.l, 1, maxLevel()) and msg.l or nil)
 	if level and not Groups.LevelFits(rec, level) then return "decline", "level" end
-	if entry and entry.classFile and not Groups.CanTake(entry.classFile, msg.r) then return "decline", "role" end
-	if not Groups.HasSlot(rec, msg.r) then return "full", not rec.fx and "role" or nil end
+	-- issue #382: a request of several roles passes when one of them does
+	local roles, able, slot = Groups.RequestRoles(msg), false, false
+	for _, r in ipairs(roles) do
+		if not (entry and entry.classFile) or Groups.CanTake(entry.classFile, r) then
+			able = true
+			if Groups.HasSlot(rec, r) then slot = true end
+		end
+	end
+	if not able then return "decline", "role" end
+	if not slot then return "full", not rec.fx and "role" or nil end
 	local g = db()
 	local at = g and g.declined[rec.id] and g.declined[rec.id][member.name]
 	if at and serverTime() - at < Groups.DECLINE_WAIT then return "decline", "wait" end
 	return nil
+end
+
+-- The roles of a request as it came: `r` first, then the others of `rs` (issue #382).
+function Groups.RequestRoles(msg)
+	local list = { msg.r }
+	for _, r in ipairs(Groups.RoleList(type(msg.rs) == "string" and msg.rs or nil)) do
+		if r ~= msg.r then list[#list + 1] = r end
+	end
+	return Groups.RoleList(list)
 end
 
 -- GRP-06: an application or its withdrawal reaches the leader.
@@ -1318,11 +1440,23 @@ local function onApply(msg, sender, member)
 	end
 	local c = type(msg.c) == "string" and Groups.CleanText(msg.c, Groups.MAX_COMMENT) or nil
 	local before = apps[name]
-	apps[name] = { r = msg.r, c = c ~= "" and c or nil, l = int(msg.l, 1, maxLevel()) and msg.l or nil, at = serverTime(),
-		guid = member.guid, a = msg.a == 1 or nil }
+	-- issue #382: the roles of the request that the sender's class takes (all of them when the roster does not say)
+	local roles, r, rs = { msg.r }, msg.r, nil
+	if Groups.FinderOn() then
+		local entry = ns.Roster and ns.Roster:ByGUID(member.guid)
+		local takes = {}
+		for _, role in ipairs(Groups.RequestRoles(msg)) do
+			if not (entry and entry.classFile) or Groups.CanTake(entry.classFile, role) then takes[#takes + 1] = role end
+		end
+		if #takes > 0 then roles = takes end
+		r = roles[1]
+		rs = #roles > 1 and Groups.RoleString(roles) or nil
+	end
+	apps[name] = { r = r, rs = rs, c = c ~= "" and c or nil, l = int(msg.l, 1, maxLevel()) and msg.l or nil,
+		at = serverTime(), guid = member.guid, a = msg.a == 1 or nil }
 	state.stats.appsHeard = state.stats.appsHeard + 1
 	emit("APPLICANTS_CHANGED", msg.g)
-	if not before or before.r ~= msg.r then Groups:NoticeApplicant(msg.g, name) end
+	if not before or before.r ~= r or before.rs ~= rs then Groups:NoticeApplicant(msg.g, name) end
 end
 
 local ANSWER = { accept = "accepted", decline = "declined", full = "closed" }
@@ -1340,6 +1474,11 @@ local function onAnswer(msg, member)
 	local text = type(msg.m) == "string" and Groups.CleanText(msg.m, Groups.MAX_ANSWER) or ""
 	m.msg = text ~= "" and text or nil
 	m.why = ANSWER_WHY[msg.w] and msg.w or nil
+	-- issue #382: the role an accept took a request of several roles as (one the request asked)
+	m.as = nil
+	if msg.k == "accept" and ROLE[msg.r] then
+		for _, r in ipairs(Groups.RoleList(m.rs or m.r)) do if r == msg.r then m.as = msg.r end end
+	end
 	state.stats.answersHeard = state.stats.answersHeard + 1
 	emit("APPLICANTS_CHANGED", msg.g)
 	Groups:NoticeAnswer(msg.g, m)

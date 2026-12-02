@@ -139,10 +139,12 @@ function Panel:Invite(guid)
 	return answer(self, true, L["NEW_INVITED"]:format(who))
 end
 
--- The group finder's form with the kind "quest" and the quest's name (SPEC-20 §9.3).
-function Panel:FindGroup()
-	if not (enabled() and self.row and ns.GroupsView) then return false end
-	return ns.GroupsView:Compose("quest", self.row.title)
+-- The group finder's form with the kind "quest", the quest's name and its ideal levels (SPEC-20 §9.3, issue #383): only
+-- Create is left to press. `row`: a quest row of the page (the detailed mode's own button), else the panel's.
+function Panel:FindGroup(row)
+	row = row or self.row
+	if not (enabled() and row and ns.GroupsView) then return false end
+	return ns.GroupsView:Compose("quest", row.title, { min = row.low, max = row.high })
 end
 
 ---------------------------------------------------------------------------------------------------------------------

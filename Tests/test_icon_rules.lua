@@ -46,6 +46,8 @@ local function collect()
 	each("timeline", a.OfficersView.TIMELINE_ICONS)
 	each("buildctx", a.BuildsShell.CONTEXT_ICONS)
 	each("quests", a.QuestsView.ICONS)
+	-- the filters of the Quests page (issue #383), by their English label
+	for id, icon in pairs(a.QuestsView.CHIP_ICONS) do add("questchip", id, icon, L[a.QuestsView.CHIPS[id]]) end
 	each("rares", a.RaresView.ICONS)
 	each("role", Assets.roleIcons)
 	for id, m in pairs(a.BankView.modes) do add("bankmode", id, m.icon) end

@@ -72,6 +72,7 @@ Il record resta quello di [SPEC-13 §6.2](SPEC-13-action-center-notices.md#62-li
 | `lr` | stringa | il ruolo del capo: `t`, `h` o `d`. Scritto da ogni annuncio di M18; manca in un annuncio di M9 |
 | `fx` | booleano | `true` per un gruppo **Flex** (§3.4); manca per una dimensione fissa |
 | `ps` | stringa | lo stile di gioco, facoltativo: `r` (*Relaxed*), `l` (*Learning*), `c` (*Competitive*); manca se il capo non lo sceglie ([SPEC-10](SPEC-10-risks-open-questions.md) Q99) |
+| `la` | stringa | dall'issue #382: gli **altri ruoli del capo**, 1 o 2 lettere tra `t`, `h`, `d`, nessuna due volte e mai `lr` ("hd"); manca se il capo ne sceglie uno solo. Il capo conta in `lr` e passa a uno di `la` quando gli altri membri tengono già tutti i posti di `lr` e uno di `la` ne ha uno libero (`Groups.PlaceLeader`, [SPEC-10](SPEC-10-risks-open-questions.md) Q250). Un client più vecchio lo ignora |
 
 - **La regola del proprietario** (`Groups.ValidRecord`) accetta i tre campi solo con questi valori; un record di M9 senza di loro resta valido. Un client di M9 non li controlla e li tiene come sono (§3.7).
 - **Il capo** è sempre l'autore di un annuncio (GFD-02): nessun campo lo dice. (Il campo `spec.leads` di M18 non c'è più dal 2026-11-30, §5.)
@@ -176,9 +177,9 @@ Il messaggio di M9 ([SPEC-13 §6.5](SPEC-13-action-center-notices.md#65-candidat
 
 | `k` | Da → a | Campi |
 |---|---|---|
-| `apply` | candidato → capo | `r` = ruolo (`t`, `h`, `d`), `c` = messaggio facoltativo (0–60 caratteri), `l` = livello, come M9; nuovo `a = 1`: "questo client legge il messaggio della risposta" |
+| `apply` | candidato → capo | `r` = ruolo (`t`, `h`, `d`), `c` = messaggio facoltativo (0–60 caratteri), `l` = livello, come M9; nuovo `a = 1`: "questo client legge il messaggio della risposta"; dall'issue #382 `rs` = **tutti i ruoli** della richiesta nel loro ordine ("th"), solo quando sono più di uno: `r` resta il primo |
 | `cancel` | candidato → capo | — |
-| `accept` | capo → candidato | nuovo `m` = messaggio facoltativo (0–60 caratteri) |
+| `accept` | capo → candidato | nuovo `m` = messaggio facoltativo (0–60 caratteri); dall'issue #382 `r` = il ruolo con cui il capo prende una richiesta di più ruoli (solo a chi ha mandato `a = 1` e `rs`) |
 | `decline` | capo → candidato | nuovo `m` = messaggio facoltativo (0–60 caratteri); nuovo `w` = perché, quando il rifiuto è del client e non del capo: `level` (fuori dalla fascia), `wait` (rifiutato da meno di 10 minuti), `role` (un ruolo che la classe non fa) |
 | `full` | capo → candidato | come M9 (l'annuncio si è riempito o chiuso); nuovo `w = "role"`: il gruppo è aperto ma non ha più posto per quel ruolo |
 
@@ -191,6 +192,7 @@ Il messaggio di M9 ([SPEC-13 §6.5](SPEC-13-action-center-notices.md#65-candidat
 - **Un candidato di M9** riceve `accept` o `decline` con `m`: `Codec` accetta i campi in più, e il client di M9 legge solo `g` e `k`. La risposta arriva, **il messaggio no**. Per questo il candidato di M18 manda `a = 1`: senza `a`, la casella del messaggio del capo resta spenta con il testo *This player's Accord is older: the answer reaches them without a message.*
 - **Un capo di M9** riceve una richiesta di M18 con `a`: lo ignora e risponde come in M9, senza messaggio. Il candidato di M18 mostra la risposta senza messaggio.
 - **`w`** non arriva mai a un client di M9 come motivo da leggere: per lui è un `decline` o un `full` come gli altri.
+- **Più ruoli** (issue #382, [SPEC-10](SPEC-10-risks-open-questions.md) Q251): un capo più vecchio legge solo `r`, il primo ruolo della richiesta, e la tratta come oggi; un candidato più vecchio manda un ruolo solo, che il capo nuovo legge come una richiesta di un ruolo. Il capo nuovo accetta una richiesta di più ruoli se **uno** di loro va (la classe lo fa e ha un posto libero): rifiuta con `w = "role"` solo se la classe non ne fa nessuno, risponde `full` con `w = "role"` solo se nessuno ha posto. Con l'interruttore spento parte solo il primo ruolo.
 
 ### 4.3 I controlli del capo (GFD-05)
 
@@ -258,9 +260,13 @@ Tre interruttori a icona, **Tank**, **Healer** e **Damage** (`role_tank`, `role_
 
 I tre ci sono per ogni classe (proprietario, 2026-11-29); un ruolo che la classe non fa resta acceso per filtrare ma non si offre nella richiesta ([SPEC-10](SPEC-10-risks-open-questions.md) Q103). Il predefinito, alla prima apertura: i ruoli salvati nel Group Finder del gioco (`C_LFGListRoles.GetSavedRoles`), altrimenti quelli della classe. Si salvano in `account.settings.groupFilter.roles`.
 
+Dall'issue #382 i tre interruttori sono **tondi, nei colori dei ruoli del gioco** (blu tank, verde guaritore, rosso danni, `Assets.ROLE_COLORS`, [SPEC-10](SPEC-10-risks-open-questions.md) Q252): spenti il colore è attenuato, accesi è pieno con l'icona bianca; l'icona del ruolo resta il segno che non dipende dal colore (modalità colore comprese, la modalità Normale non cambia).
+
 ### 7.3 I filtri
 
-Come deciso il 2026-11-29: i chip ***All***, ***Dungeon***, ***Raid***, ***Quest*** e ***PvP***; ***Fits my level*** con l'icona `person_check`; la riga dei ruoli di §7.2. I tipi di dettaglio (*Elite*, *Farming*, *Professions*, *Help*, *Other*) si vedono con *All*; nel modulo stanno sotto *Other*. La ricerca nel testo e l'attività scelta valgono per la sessione, come in M9.
+Come deciso il 2026-11-29: i chip ***All***, ***Dungeon***, ***Raid***, ***Quest*** e ***PvP***; ***Fits my level*** con l'icona `person_check`; la riga dei ruoli di §7.2.
+
+**Dall'issue #382** (proprietario, 2026-12-02): niente più *All* né il menu *All activities*. I tipi sono **filtri a spunta con la loro icona** (*Dungeon* `skull`, *Raid* `dragon`, *Quest* `menu_book`, *PvP* `swords`, come `groupkind` di [ui-icons](ui-icons.md)), se ne spuntano più di uno insieme e **nessuna spunta mostra tutto**; *Fits my level* è un filtro dello stesso tipo. Il controllo è il chip condiviso (`Widgets.Chip`), che l'issue #390 rende una spunta senza fondo né bordo in tutto l'addon. L'attività scelta della sessione resta nel modello (la usa *Show all*), senza un menu che la mostri. I tipi di dettaglio (*Elite*, *Farming*, *Professions*, *Help*, *Other*) si vedono con *All*; nel modulo stanno sotto *Other*. La ricerca nel testo e l'attività scelta valgono per la sessione, come in M9.
 
 ### 7.4 L'elenco
 
@@ -289,12 +295,14 @@ Il pulsante è **spento**, con il motivo nel tooltip, quando: il livello è fuor
 
 *In M18.3*: la casella è una card che galleggia sotto la riga (sopra, vicino al fondo), con anche *Cancel*; il fuoco va sul messaggio, così Invio manda ed Esc chiude. Se la riga esce dallo schermo o non accetta più richieste, la casella si chiude (e dice perché).
 
+**Dall'issue #382**: la richiesta può offrire **più ruoli** (*I can tank or heal*). Nella casella i ruoli offerti sono interruttori nei colori dei ruoli che si accendono e spengono uno per uno (l'ultimo acceso resta); già accesi quelli accesi in alto che il gruppo ha liberi, altrimenti la preferenza di sempre. Il messaggio porta `rs` (§4.1); la riga dice *Requested as Tank / Healer, waiting* e, dopo l'accettazione, *Accepted as Healer*.
+
 ### 7.6 *Create group*
 
 Su una schermata sola, dall'alto (com'è dal 2026-11-30, richieste del proprietario):
 
 1. **l'attività**: un **menu con le icone** per la categoria (*Dungeon*, *Raid*, *Quest*, *PvP*, *Other*), poi l'istanza con la sua fascia (le istanze adatte al livello del giocatore in cima, come in M9); per le altre categorie un testo di 1–40 caratteri (per *Other* anche il menu, con le icone, del tipo di dettaglio);
-2. **il proprio ruolo**: **tre pulsanti tondi** (*Tank*, *Healer*, *Damage*), uno solo acceso; quelli che la classe non fa sono **spenti** e il tooltip lo dice (*Your class cannot take this role.*); il nome di quello scelto è scritto accanto;
+2. **il proprio ruolo**: **tre pulsanti tondi** (*Tank*, *Healer*, *Damage*) nei colori dei ruoli del gioco; dall'issue #382 **se ne accende più di uno** quando la classe li fa (l'ultimo acceso resta; il capo conta nel primo, gli altri vanno in `la`, §3.1); quelli che la classe non fa sono **spenti** e il tooltip lo dice in rosso (*Your class cannot take this role.*); i nomi di quelli scelti sono scritti accanto;
 3. **la dimensione**, già scelta (§3.2), in **pulsanti tondi**, con i ruoli che cercherà (*Looking for 1 tank, 3 damage*); si cambia tra quelle permesse;
 4. la **fascia**, già quella dell'attività, che si può restringere;
 5. lo **stile**, facoltativo: *Relaxed* (`local_cafe`), *Learning* (`school`), *Competitive* (`emoji_events`), nessuno acceso, un secondo clic lo toglie; dove i tre chip con icona e nome non stanno in una riga diventano pulsanti tondi con il nome di quello scelto accanto;
@@ -306,6 +314,8 @@ Su una schermata sola, dall'alto (com'è dal 2026-11-30, richieste del proprieta
 
 Con *Edit* (§3.8) la stessa schermata torna compilata, con ***Save*** e ***Cancel***, e in più i posti per ruolo: tre contatori in una riga, con la somma uguale ai posti liberi (*1 slot left to place*).
 
+**Dall'issue #382**: la categoria e l'attività stanno **sulla stessa riga** appena la metà è larga almeno 300 punti (la categoria prende circa un terzo, tra 112 e 170 punti, l'attività il resto) e si allargano con il pannello, senza più la larghezza fissa di 256; il menu delle istanze **si filtra scrivendo** (un campo in cima al menu prende la tastiera quando si apre, Invio prende la prima scelta, Esc chiude: `Widgets.Select` con `filter`). Dalla pagina Quest (issue #383) *Find a group for this quest* apre il modulo con il tipo *Quest*, la quest come attività, la fascia ideale della quest (dentro quella dell'attività) e il ruolo del personaggio: resta da premere *Create*.
+
 *In M18.4* (superato il 2026-11-30, sotto): un solo ruolo, tra quelli della classe. *I lead* è un interruttore sempre bloccato, che dice che cosa succede (acceso da soli o da capo, spento altrimenti): non c'è nulla da scegliere. Quando la finestra è bassa il modulo **non** usa una cornice a scorrimento (taglierebbe i menu): la rotella o il pulsante *More below* / *Back to top* lo spostano un blocco alla volta, e il pulsante *Create* resta fermo in basso con il motivo scritto sopra quando è spento. Cambiare l'attività in *Edit* trasforma *Save* in *Replace my group*, con l'avviso e il numero delle richieste che si chiudono. La proposta di §5 è una fascia sopra la metà destra (*Review*, *Dismiss*; per chi l'ha mandata *Withdraw*, poi *OK* dopo il rifiuto). *Compose* della pagina Missioni compila il modulo anche sopra un gruppo pubblicato, con *Cancel* per tornare.
 
 ### 7.7 Il proprio gruppo e le richieste
@@ -316,7 +326,7 @@ Quando il gruppo del giocatore è pubblicato, la parte di creazione si riduce a 
 - i **posti per ruolo**, pieni o vuoti (classe e livello dei membri nel tooltip); per un 20 o un 40 raggruppati per ruolo con i numeri; per Flex il conteggio;
 - ***Edit*** e ***Delist***, più il pulsante dell'annuncio privato del gioco (M9.8).
 
-Sotto, lo spazio che resta è delle **richieste**, la più recente in alto. Ognuna mostra il nome nel colore della classe, l'icona e il nome del ruolo, il livello, la classe, il messaggio e l'età, con ***Accept*** e ***Decline*** (§4.5). Il numero delle richieste in attesa sta anche sul nome della destinazione, come in M9, e nel Centro azioni (fornitore `groups`, una riga per richiesta).
+Sotto, lo spazio che resta è delle **richieste**, la più recente in alto. Ognuna mostra il nome nel colore della classe, l'icona e il nome del ruolo, il livello, la classe, il messaggio e l'età, con ***Accept*** e ***Decline*** (§4.5). Dall'issue #382 una richiesta di più ruoli li mostra tutti (*Tank / Healer*) e la casella di *Accept* chiede con quale prenderla, tra quelli che hanno ancora un posto (già scelto il primo della richiesta che ne ha uno); il ruolo scelto va al candidato con `accept` (§4.1). Il numero delle richieste in attesa sta anche sul nome della destinazione, come in M9, e nel Centro azioni (fornitore `groups`, una riga per richiesta).
 
 *In M18.4*: la richiesta è una card con nome, ruolo con icona, livello e classe, il messaggio su al massimo due righe (intero nel tooltip), l'età e i due pulsanti; la rotella scorre l'elenco, e quando non ci stanno tutte un conteggio (*1-2 of 5*) dice dove si è. Sotto i 360 punti di altezza il riepilogo è **compatto** (senza le icone dei posti e senza la nota, che va nel tooltip) e, se la casella di risposta non ci sta, prende il suo posto finché è aperta. Il posto di chi è accettato si vede subito, anche mentre la riscrittura dell'annuncio aspetta i 10 secondi di M9 (`Groups:Pending`). Il tooltip del riepilogo elenca il capo, i membri del gruppo del gioco e chi è invitato e non è ancora entrato, con classe, livello e ruolo. Un gruppo pieno resta in vista (icona `group` piena, *Create another*) finché il capo non ne crea un altro o l'annuncio esce dall'elenco.
 

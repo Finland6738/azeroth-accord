@@ -15,11 +15,11 @@ In a narrow window (inside the guild window, for example) the two halves are two
 
 ## Finding a group
 
-On top, three **role buttons**: **Tank**, **Healer** and **Damage** (a shield, a medical bag, crossed swords, filled when on). They do two things at once: they show only the groups with a free place for one of your roles, and they set the role you ask to join as. Until you choose, they follow the roles you saved in the game's Group Finder, else those of your class. All three are there whatever your class, but you can only ask to join with a role your class can take.
+On top, three round **role buttons**: **Tank**, **Healer** and **Damage** (a shield, a medical bag, crossed swords), in the game's own role colours: **blue** for tank, **green** for healer, **red** for damage, dim when off and bright when on. The icon is always there too, so you never need the colour to tell them apart. They do two things at once: they show only the groups with a free place for one of your roles, and they set the role you ask to join as. Until you choose, they follow the roles you saved in the game's Group Finder, else those of your class. All three are there whatever your class, but you can only ask to join with a role your class can take.
 
 The filters:
 
-- the chips *All*, *Dungeon*, *Raid*, *Quest* and *PvP*. Groups of the other kinds (*Elite, Farming, Professions, Help, Other*) show with *All*;
+- **Dungeon**, **Raid**, **Quest** and **PvP**, each with its icon: tick one or several to see only those kinds. With **none ticked, every group shows**, also those of the other kinds (*Elite, Farming, Professions, Help, Other*);
 - **Fits my level** (a person with a check), on by default: switch it off to see the groups of every level band;
 - the search box at the top: activity, leader and note.
 
@@ -42,11 +42,11 @@ When the list is empty the page says why: no groups at all (with a **Create grou
 
 **Request to join** opens a small box under the row:
 
-- the **role**, already chosen from the buttons on top; you can pick another free role your class can take (in a Flex group, any of them);
+- the **roles**, already chosen from the buttons on top. You can offer **more than one** ("I can tank or heal"): click a role to add it or take it away (the last one stays). Only free roles your class can take are offered (in a Flex group, any of them);
 - an optional **message** (60 characters);
 - **Send** (or Enter); Esc closes the box.
 
-The request goes **by whisper to the leader only**: nobody else knows you asked. The row then says *Requested as tank, waiting* (with **Withdraw**), then *Accepted* or *Declined*, with the leader's message if they wrote one. The invitation is the game's own: you accept it yourself.
+The request goes **by whisper to the leader only**: nobody else knows you asked. The row then says *Requested as Tank / Healer, waiting* (with **Withdraw**), then *Accepted as Healer* (the role the leader took you as) or *Declined*, with the leader's message if they wrote one. A leader on an older Accord sees only the first of your roles. The invitation is the game's own: you accept it yourself.
 
 The button is switched off, with the reason in its tooltip, when:
 
@@ -63,8 +63,8 @@ The leader's addon checks every request again (level, role, free place, the wait
 
 On the right half, all on one screen:
 
-1. **Activity**: choose the category from the menu with icons (*Dungeon, Raid, Quest, PvP, Other*), then the instance with its level band (those for your level first), or for the others type a few words (a quest, a zone, a battleground...). With *Other* a second menu chooses the kind.
-2. **Your role**: three round buttons. Those your class cannot take are grey.
+1. **Activity**: choose the category from the menu with icons (*Dungeon, Raid, Quest, PvP, Other*) and, beside it, the instance with its level band (those for your level first): **type a few letters** in the menu to shorten the list, Enter takes the first one. For the others type a few words (a quest, a zone, a battleground...). With *Other* a second menu chooses the kind. The menus grow with the panel.
+2. **Your role**: three round buttons in the role colours. You can switch on **more than one** when your class can take them (*Tank / Healer*): the group counts you in the first one and moves you to another when the group already has that role filled. Those your class cannot take are grey, and their tooltip says so in red.
 3. **Size**: chosen by itself, in round buttons. A dungeon gets **5**, a raid its own size (**10**, **20** or **40**), anything else 5; you may pick 5, 10, 20, 40 or **Flex**. The roles it looks for follow by themselves, from these templates, less your own role and the party already with you:
 
    | Size | Tanks | Healers | Damage |
@@ -90,9 +90,9 @@ In a party you do not lead, **Create** is off: only the group leader can list th
 
 Once your group is listed, the right half shows on top a **summary** of it: the activity, the players, the places by role as filled or empty icons (the members' class and level in the tooltip), **Edit** and **Delist**.
 
-Below it, the **join requests**, newest first: the name in its class colour, the role, the level, the class, from `v0.19.0` the **item level** ([[Personal|Personal]]), the message and how long ago. The number of requests also shows on the page and in the [[Action Center|Action-Center]].
+Below it, the **join requests**, newest first: the name in its class colour, the role (or roles: *Tank / Healer*), the level, the class, from `v0.19.0` the **item level** ([[Personal|Personal]]), the message and how long ago. The number of requests also shows on the page and in the [[Action Center|Action-Center]].
 
-- **Accept** opens a box for an optional message; **Send** marks the request accepted and **invites the player** to your party. The invitation goes out only on that click (Enter does not invite). A click with **Shift** invites at once, without the box.
+- **Accept** opens a box for an optional message; for a request of several roles it also asks **which role you take them as** (the first one with a free place is chosen). **Send** marks the request accepted and **invites the player** to your party. The invitation goes out only on that click (Enter does not invite). A click with **Shift** invites at once, without the box.
 - **Decline** opens the same box; **Send** declines, with your message if you wrote one. Shift-click declines at once.
 - A player still on an older Accord gets the answer without the message (the box says so).
 

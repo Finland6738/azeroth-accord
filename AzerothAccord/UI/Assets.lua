@@ -363,6 +363,18 @@ function Assets.RoleIcon(role)
 	return known and Assets.roleIcons[known] or nil
 end
 
+-- The game's own role colours, those of its Looking For Group role buttons (issue #382, owner: not theme tokens): blue
+-- tank, green healer, red damage. Never the only cue: the role's icon is always drawn with them.
+Assets.ROLE_COLORS = { tank = { 0.20, 0.48, 0.92 }, healer = { 0.18, 0.68, 0.30 }, damage = { 0.86, 0.22, 0.20 } }
+
+-- r, g, b of a role however it is named; nil for anything else.
+function Assets.RoleColor(role)
+	local known = type(role) == "string" and ROLE_OF[role:lower()]
+	local c = known and Assets.ROLE_COLORS[known]
+	if not c then return nil end
+	return c[1], c[2], c[3]
+end
+
 -- The role's icon inside a text, on-surface; "" for an unknown role.
 function Assets.RoleText(role, size)
 	local name = Assets.RoleIcon(role)

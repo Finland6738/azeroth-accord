@@ -2,9 +2,10 @@
 -- `groupfinder`.
 -- Lua 5.1. It adds View.finderPage to UI/Groups.lua, which shows it in place of M9's three pages while the switch is on.
 --
--- Left: the role toggles (they filter the list and set the role of a request), the filters, one dense row per group
--- (activity and levels, leader, role slots, age, Request to join) and, under a row, the request box (role, message,
--- Send; Enter sends, Esc closes). Right: the side panel of Create group and of the player's own group with its requests
+-- Left: the role toggles (they filter the list and set the roles of a request; round, in the game's role colours, issue
+-- #382), the filters (the kinds and Fits my level as check filters with their icons: nothing ticked shows everything),
+-- one dense row per group (activity and levels, leader, role slots, age, Request to join) and, under a row, the request
+-- box (one or more roles, message, Send; Enter sends, Esc closes). Right: the side panel of Create group and of the player's own group with its requests
 -- (UI/GroupsCreate.lua). A window too narrow for a panel of View.MIN_RIGHT makes the two halves two tabs of the page,
 -- *Find* and *My group*, with the number of requests waiting.
 -- The frames only draw: what they show and do is UI/GroupsModel.lua.
@@ -236,12 +237,21 @@ local function buildBox(left, self)
 	box.title:SetPoint("TOPLEFT", box, "TOPLEFT", 12, -10)
 	box.title:SetPoint("RIGHT", box, "RIGHT", -12, 0)
 	box.chips = {}
+	box.roles = {}
 	for i, choice in ipairs(model().RoleChoices()) do
-		local chip = Widgets.Chip(box, { text = choice.text, icon = choice.icon, onClick = function(c)
-			box.role = c.id
-			for _, other in ipairs(box.chips) do other:SetSelected(other.id == c.id) end
+		-- issue #382: several roles may be asked ("I can tank or heal"); the last one cannot be taken away
+		local chip = Widgets.Chip(box, { text = choice.text, icon = choice.icon, hue = choice.hue, onClick = function(c)
+			if box.roles[c.id] then
+				local n = 0
+				for _ in pairs(box.roles) do n = n + 1 end
+				if n > 1 then box.roles[c.id] = nil end
+			else
+				box.roles[c.id] = true
+			end
+			for _, other in ipairs(box.chips) do other:SetSelected(box.roles[other.id] == true) end
 		end })
 		chip.id = choice.id
+		Widgets.Tooltip.Attach(chip, function() return { choice.text, L["GRPF_ROLES_TIP"] } end)
 		box.chips[i] = chip
 	end
 	box.counter = line(box, "Small", "text-2")
@@ -273,17 +283,23 @@ local function holderNow(self)
 	return f and f.ask and f or nil
 end
 
--- The roles of the box: the ones offered now, the chosen one kept while it stays offered.
+-- The roles of the box: the ones offered now, the chosen ones kept while they stay offered.
 local function fillBox(f, choice)
 	local box = f.ask
 	local offered = {}
 	for _, r in ipairs(choice.roles) do offered[r] = true end
-	if not offered[box.role] then box.role = choice.preselect end
+	local kept = false
+	for r in pairs(box.roles) do
+		if offered[r] then kept = true else box.roles[r] = nil end
+	end
+	if not kept then
+		for _, r in ipairs(choice.preselected or { choice.preselect }) do box.roles[r] = true end
+	end
 	box.title:SetText(choice.title)
 	local shown = {}
 	for _, chip in ipairs(box.chips) do
 		chip:SetShown(offered[chip.id] == true)
-		chip:SetSelected(chip.id == box.role)
+		chip:SetSelected(box.roles[chip.id] == true)
 		if offered[chip.id] then shown[#shown + 1] = chip end
 	end
 	Widgets.Flow(box, shown, box:GetWidth() - 24, Widgets.HEIGHT.small, 8, 12, 30)
@@ -333,7 +349,7 @@ function View:Ask(id)
 		return false
 	end
 	self.asking, self.selected, self.status.list = id, id, nil
-	f.ask.role = nil
+	f.ask.roles = {}
 	f.ask.message:SetText("")
 	f.ask.count("")
 	self:Redraw()
@@ -353,7 +369,11 @@ end
 function View:SendRequest()
 	local f = holderNow(self)
 	if not (f and self.asking and f.ask:IsShown()) then return false end
-	local ok, text = model().Request(self.asking, f.ask.role, f.ask.message:GetText())
+	local roles = {}
+	for _, r in ipairs(ns.Groups.ROLES) do
+		if f.ask.roles[r] then roles[#roles + 1] = r end
+	end
+	local ok, text = model().Request(self.asking, roles, f.ask.message:GetText())
 	say(self, ok, text)
 	if ok then self.asking, self.selected = nil, nil end
 	self:Redraw()
@@ -402,7 +422,6 @@ local function place(f, self)
 	local used = Widgets.Flow(f.left, f.roles, left, View.CHIP_HEIGHT, 8, 0, 0)
 	local row = {}
 	for _, chip in ipairs(f.kinds) do row[#row + 1] = chip end
-	row[#row + 1] = f.activity
 	row[#row + 1] = f.fits
 	local top = used + 8
 	local under = top + Widgets.Flow(f.left, row, left, View.CHIP_HEIGHT, 8, 0, top) + 8
@@ -438,7 +457,7 @@ local function build(f, self)
 	f.sides:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
 	f.roles = {}
 	for i, choice in ipairs(model().RoleChoices()) do
-		local chip = Widgets.Chip(f.left, { text = choice.text, icon = choice.icon, onClick = function()
+		local chip = Widgets.Chip(f.left, { text = choice.text, icon = choice.icon, hue = choice.hue, onClick = function()
 			model().ToggleRole(choice.id)
 			self:Redraw()
 		end })
@@ -446,19 +465,17 @@ local function build(f, self)
 		Widgets.Tooltip.Attach(chip, function() return model().RoleChoices()[i].tip end)
 		f.roles[i] = chip
 	end
+	-- issue #382: the kinds are check filters with their icons, several at once, none ticked = all; no activity select
 	f.kinds = {}
 	for i, item in ipairs(model().KindChips()) do
-		local chip = Widgets.Chip(f.left, { text = item.text, onClick = function()
+		local chip = Widgets.Chip(f.left, { text = item.text, icon = item.icon, filled = true, onClick = function()
 			model().ToggleKind(item.id)
 			self:Redraw()
 		end })
 		chip.id = item.id
+		Widgets.Tooltip.Attach(chip, function() return { item.text, L["GRPF_KIND_TIP"] } end)
 		f.kinds[i] = chip
 	end
-	f.activity = Widgets.Select(f.left, { width = 200, onSelect = function(id)
-		model().SetActivity(id)
-		self:Redraw()
-	end })
 	f.fits = Widgets.Chip(f.left, { text = L["GRP_FITS"], icon = model().FITS_ICON, filled = true, onClick = function()
 		model().SetFits(not model().Filter().fits)
 		self:Redraw()
@@ -494,8 +511,6 @@ end
 local function refresh(f, self)
 	local chips = model().KindChips()
 	for i, chip in ipairs(f.kinds) do chip:SetSelected(chips[i].on) end
-	f.activity:SetChoices(model().ActivityChoices())
-	f.activity:Select(model().session.act, true)
 	f.fits:SetSelected(model().Filter().fits)
 	for i, choice in ipairs(model().RoleChoices()) do f.roles[i]:SetSelected(choice.on) end
 	place(f, self)

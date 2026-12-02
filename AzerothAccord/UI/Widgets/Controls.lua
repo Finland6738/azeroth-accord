@@ -159,7 +159,11 @@ Widgets.MENU_MIN, Widgets.MENU_MAX = 112, 280   -- the width of a drop-down menu
 -- choices = { { id, text, classFile?, icon?, script? } } (a `script` draws the text with the game font of that script, LANG-34; a class is written in its colour, in the field too; an icon is drawn
 -- before the name, there too). opts: width, height (32),
 -- choices, value, onSelect(id), placeholder.
--- :SetChoices(list), :Select(id, silent), :Selected(), :Open(), :Close(), :IsOpen(), :SetEnabled(bool).
+-- opts.filter (issue #382): a type-ahead field over the menu (opts.filterHint its placeholder) that takes the keyboard
+-- when the menu opens; typing keeps the choices whose text holds what was typed (any case), Enter takes the first one,
+-- Esc closes. Without it the Select is as before.
+-- :SetChoices(list), :Select(id, silent), :Selected(), :Open(), :Close(), :IsOpen(), :SetEnabled(bool),
+-- :Filter(text) (the choices the type-ahead keeps, also offline).
 function Widgets.Select(parent, opts)
 	opts = opts or {}
 	local width, rows = opts.width or 200, Widgets.MENU_ROWS
@@ -202,8 +206,24 @@ function Widgets.Select(parent, opts)
 	sel.catcher:SetScript("OnClick", function() sel:Close() end)
 	sel.list = Widgets.ChoiceList(sel.popup, { rows = rows, width = menuWidth, menu = true,
 		scrollbar = true, onSelect = function(id) sel:Select(id) end })
-	sel.list:SetPoint("TOPLEFT", sel.popup, "TOPLEFT", 0, 0)
-	sel.list:SetPoint("TOPRIGHT", sel.popup, "TOPRIGHT", 0, 0)
+	local top = 0
+	if opts.filter then
+		top = Widgets.HEIGHT.small + 4
+		sel.find = Widgets.EditBox(sel.popup, { width = menuWidth, height = Widgets.HEIGHT.small, search = true,
+			placeholder = opts.filterHint, onChange = function(text) sel:Filter(text) end,
+			onEnter = function()
+				local first = sel.shown and sel.shown[1]
+				if first then sel:Select(first.id) else sel:Close() end
+			end })
+		sel.find:SetPoint("TOPLEFT", sel.popup, "TOPLEFT", 0, 0)
+		sel.find:SetPoint("TOPRIGHT", sel.popup, "TOPRIGHT", 0, 0)
+		sel.find.edit:SetScript("OnEscapePressed", function(self)
+			self:ClearFocus()
+			sel:Close()
+		end)
+	end
+	sel.list:SetPoint("TOPLEFT", sel.popup, "TOPLEFT", 0, -top)
+	sel.list:SetPoint("TOPRIGHT", sel.popup, "TOPRIGHT", 0, -top)
 	-- the keys of the open menu; Esc closes the menu alone (UI-01). The keyboard is taken only while it is open and never
 	-- in combat (the game guards SetPropagateKeyboardInput there); then Esc does what it did before.
 	sel.popup:SetScript("OnKeyDown", function(self, key)
@@ -227,7 +247,7 @@ function Widgets.Select(parent, opts)
 	end
 	-- as wide as the field, wider for a longer choice, up to MENU_MAX
 	local function size()
-		local h = max(1, min(rows, #sel.choices)) * sel.list.rowH + 8
+		local h = max(1, min(rows, #(sel.shown or sel.choices))) * sel.list.rowH + 8
 		local probe, longest, icon = sel.list.rows[1].label, 0, false
 		for _, c in ipairs(sel.choices) do
 			probe:SetText(c.text or "")
@@ -239,7 +259,25 @@ function Widgets.Select(parent, opts)
 		menuWidth = max(menuWidth, max(Widgets.MENU_MIN, width))   -- never narrower than the field
 		sel.list:SetHeight(h)
 		sel.list:SetWidth(menuWidth)
-		sel.popup:SetSize(menuWidth, h)
+		sel.popup:SetSize(menuWidth, h + top)
+	end
+	-- the plain text of a choice, for the type-ahead: no colour codes, no pictures, lower case
+	local function plain(text)
+		text = tostring(text or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "")
+		return text:lower()
+	end
+	function sel:Filter(text)
+		local needle = plain(text):gsub("^%s+", ""):gsub("%s+$", "")
+		local out = {}
+		for _, c in ipairs(self.choices) do
+			if needle == "" or plain(c.text):find(needle, 1, true) then out[#out + 1] = c end
+		end
+		self.shown = out
+		self.list.cursor = nil
+		self.list:SetChoices(out)
+		if self.value ~= nil then self.list:Select(self.value) end
+		size()
+		return out
 	end
 	local function paint()
 		local text = sel.value ~= nil and textOf(sel.value) or nil
@@ -263,6 +301,7 @@ function Widgets.Select(parent, opts)
 	end
 	function sel:SetChoices(list)
 		self.choices = list or {}
+		self.shown = nil
 		self.list.cursor = nil
 		self.list:SetChoices(self.choices)
 		size()
@@ -285,11 +324,16 @@ function Widgets.Select(parent, opts)
 	function sel:Open()
 		if not self:IsEnabled() or #self.choices == 0 or self:IsOpen() then return end
 		self.list.cursor = nil
+		if self.find then
+			self.find:SetText("")
+			self:Filter("")
+		end
 		self.list:Reveal(self.value)
 		self.popup:SetFrameLevel(max((self:GetFrameLevel() or 1) + 10, 10))
 		self.popup:Show()
 		local fight = InCombatLockdown and InCombatLockdown()
 		if self.popup.EnableKeyboard then self.popup:EnableKeyboard(not fight) end
+		if self.find then self.find:SetFocus() end
 		Motion.FadeIn(self.popup, Motion.BASE)
 		Motion.Rotate(self.arrow, math.pi / 2, Motion.BASE)   -- up while open
 		outline()
@@ -297,6 +341,15 @@ function Widgets.Select(parent, opts)
 	function sel:Close()
 		if not self.popup:IsShown() then return end
 		if self.popup.EnableKeyboard then self.popup:EnableKeyboard(false) end
+		if self.find then
+			self.find:ClearFocus()
+			if self.shown then
+				self.shown = nil
+				self.list:SetChoices(self.choices)
+				if self.value ~= nil then self.list:Select(self.value) end
+				size()
+			end
+		end
 		self.popup:Hide()
 		Motion.Rotate(self.arrow, -math.pi / 2, Motion.BASE)
 		outline()

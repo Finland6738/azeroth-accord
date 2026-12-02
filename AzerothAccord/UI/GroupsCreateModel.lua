@@ -4,8 +4,9 @@
 --   The form    Model.NewForm(draft), EditForm(rec), SetCategory, SetKind, SetAct, SetRole, SetSize,
 --               StepFlex, SetLevel, ToggleStyle, MoveSlot, Spec(form), FormInfo(form), SubmitForm(form), CutBytes
 --   My group    Model.OwnListing(dismissed), Summary(rec), Requests(rec), Answer(name, accept, message), Delist()
--- A form is a plain table the view keeps: { category, kind, act, role, size (nil: the automatic one), fx, min, max (texts),
--- ps, note, game, editing (the listing's id), need (the slots the leader moved) }.
+-- A form is a plain table the view keeps: { category, kind, act, role, roles, size (nil: the automatic one), fx, min, max
+-- (texts), ps, note, game, editing (the listing's id), need (the slots the leader moved) }. Issue #382: `roles` are every
+-- role the leader takes, in the order t, h, d (several when the class has them); `role` is the first of them.
 -- As in UI/GroupsModel.lua nothing here writes by itself: Data/Groups.lua does, and checks everything again. SubmitForm, Answer
 -- and Delist run only in a click of the leader (the invitation of GRP-07 and the game's finder of LFG-02).
 local ADDON_NAME, ns = ...
@@ -127,13 +128,22 @@ function Model.SetCategory(form, category)
 	Model.SetKind(form, category == "other" and "other" or category)
 end
 
--- A new form; `draft` (View:Compose, the Quests page): { kind, act }.
+-- A new form; `draft` (View:Compose, the Quests page): { kind, act, min, max, levels (true: min and max are given) }. Issue #383: a group for a quest comes
+-- with its levels (the quest's ideal range, kept inside the activity's band), so the player only has to press Create.
 function Model.NewForm(draft)
-	local form = { role = defaultRole(), note = "", game = false, fx = false }
+	local first = defaultRole()
+	local form = { role = first, roles = { first }, note = "", game = false, fx = false }
 	local kind = draft and draft.kind or "dungeon"
 	form.category = activities().Category(kind)
 	Model.SetKind(form, kind)
 	if draft and draft.act and draft.act ~= "" then Model.SetAct(form, draft.act) end
+	local lo, hi = band(form)
+	local a, b = nil, nil
+	if draft and draft.levels then a, b = tonumber(draft.min), tonumber(draft.max) end
+	if a and b then
+		a, b = max(lo, min(a, hi)), max(lo, min(b, hi))
+		if a <= b then form.min, form.max = tostring(a), tostring(b) end
+	end
 	return form
 end
 
@@ -142,6 +152,10 @@ function Model.EditForm(rec)
 	local form = Model.NewForm({ kind = rec.kind, act = rec.act })
 	form.editing, form.act = rec.id, rec.act
 	form.role = rec.lr or form.role
+	form.roles = G().RoleList({ form.role })
+	for _, r in ipairs(G().RoleList(rec.la)) do if r ~= form.role then form.roles[#form.roles + 1] = r end end
+	sort(form.roles, function(a, b) return (a == "t" and 1 or a == "h" and 2 or 3) < (b == "t" and 1 or b == "h" and 2 or 3) end)
+	form.role = rec.lr or form.roles[1]
 	form.size, form.fx = rec.size, G().IsFlex(rec)
 	form.min, form.max = tostring(rec.min), tostring(rec.max)
 	form.ps, form.note = rec.ps, rec.note or ""
@@ -159,8 +173,43 @@ local function effective(form)
 	return size, fx, top, onlyFlex, auto
 end
 
+-- The roles of the leader in their order, and the first of them: the one the group counts the leader in.
+local function rolesOf(form)
+	local list = {}
+	local on = {}
+	for _, r in ipairs(G().RoleList(form.roles or { form.role })) do on[r] = true end
+	for _, r in ipairs(G().ROLES) do if on[r] then list[#list + 1] = r end end
+	return list
+end
+
+-- Issue #382: a click on a role adds it or takes it away (never the last one); a role the class cannot take does nothing.
+-- The leader counts in the first chosen one (t, h, d) and may move to the others (Groups.PlaceLeader).
 function Model.SetRole(form, role)
-	if form.role ~= role then form.role, form.need = role, nil end
+	if not canTake()[role] then return end
+	local list, found = {}, false
+	for _, r in ipairs(rolesOf(form)) do
+		if r == role then found = true else list[#list + 1] = r end
+	end
+	if not found then list[#list + 1] = role
+	elseif #list == 0 then return end
+	form.roles = list
+	form.roles = rolesOf(form)
+	local first = form.roles[1]
+	if form.role ~= first then form.role, form.need = first, nil end
+end
+
+-- The leader's other roles (`la` of the listing), as a list.
+local function otherRoles(form)
+	local out = {}
+	for _, r in ipairs(rolesOf(form)) do if r ~= form.role then out[#out + 1] = r end end
+	return out
+end
+
+-- Who is there for this form: the leader in its role, moved to one of its other roles when the group holds the first.
+local function presentFor(form, size, fx)
+	local present = G():Present(form.role)
+	if size and not fx then G().PlaceLeader(present, form.role, otherRoles(form), size) end
+	return present
 end
 
 -- `size`: a number of Groups.SIZES, or "flex".
@@ -203,7 +252,7 @@ end
 local function slotsOf(form, rec)
 	local size, fx = effective(form)
 	if not size or fx then return nil end
-	local present = G():Present(form.role)
+	local present = presentFor(form, size, fx)
 	local need, have = G().NeedFor(size, present)
 	if size == rec.size and not rec.fx and form.role == rec.lr then
 		need = {}
@@ -241,7 +290,7 @@ function Model.Spec(form)
 	if not size then return nil, "act" end
 	local lo, hi = level(form, "min"), level(form, "max")
 	if lo == false or hi == false then return nil, "level" end
-	return { kind = form.kind, act = form.act, role = form.role,
+	return { kind = form.kind, act = form.act, role = form.role, roles = rolesOf(form),
 		size = form.size and size or nil, fx = fx or nil, min = lo, max = hi, note = form.note, ps = form.ps }
 end
 
@@ -316,12 +365,18 @@ function Model.FormInfo(form)
 	end
 
 	local can = canTake()
+	local chosen = {}
+	for _, r in ipairs(rolesOf(form)) do chosen[r] = true end
 	info.roles = {}
 	for i, choice in ipairs(Model.RoleChoices()) do
 		local able = can[choice.id] == true
-		info.roles[i] = { id = choice.id, text = choice.text, icon = choice.icon, on = able and form.role == choice.id,
-			enabled = able, tip = { choice.text, (not able) and L["GRPC_ROLE_CANNOT"] or nil } }
+		-- issue #382: the game's role colours; a role the class cannot take is off and says so in red
+		info.roles[i] = { id = choice.id, text = choice.text, icon = choice.icon, hue = choice.hue,
+			on = able and chosen[choice.id] == true, enabled = able,
+			tip = { choice.text, able and L["GRPC_ROLE_TIP_" .. choice.id:upper()] or { text = L["GRPC_ROLE_CANNOT"], token = "err" },
+				able and L["GRPC_ROLES_MANY"] or nil } }
 	end
+	info.roleNames = Model.RolesNames(rolesOf(form))
 
 	local size, fx, top, onlyFlex = effective(form)
 	info.sizes = {}
@@ -366,7 +421,7 @@ function Model.FormInfo(form)
 				info.pictures = pictures(need)
 			end
 		else
-			local need, there = G().NeedFor(size, G():Present(form.role))
+			local need, there = G().NeedFor(size, presentFor(form, size, fx))
 			have = there
 			info.looking = wanted(need) ~= "" and L["GRPC_LOOKING"]:format(wanted(need)) or ""
 			info.pictures = pictures(need)
@@ -412,8 +467,9 @@ function Model.SubmitForm(form)
 	local rec = edited(form)
 	if rec and not replaces(form, rec) then
 		local size, fx = effective(form)
-		local changes = { size = size, fx = fx, lr = form.role, ps = form.ps or false, note = form.note,
-			min = level(form, "min"), max = level(form, "max") }
+		local others = otherRoles(form)
+		local changes = { size = size, fx = fx, lr = form.role, la = #others > 0 and others or false, ps = form.ps or false,
+			note = form.note, min = level(form, "min"), max = level(form, "max") }
 		if form.need and not fx then changes.need = form.need end
 		local ok, why = G():Update(rec.id, changes)
 		gameClose()
@@ -523,7 +579,8 @@ end
 
 -- The waiting requests of `rec`, the newest first: { name (the key), short, classFile, who ("60 Priest", with " - item
 -- level 123" when known, M19.6), il?, black? ({ why, maybe } for a player on the private blacklist, M19.10), role,
--- message, age, canMessage }.
+-- roles (every role asked, issue #382), fits (those with a free slot now), take (the one Accept preselects), message,
+-- age, canMessage }.
 function Model.Requests(rec)
 	local out = {}
 	if not rec then return out end
@@ -536,8 +593,11 @@ function Model.Requests(rec)
 		if il then whoText = whoText .. " - " .. L["GRPC_WHO_IL"]:format(il) end
 		-- the mark of the player's private blacklist (M19.10, SPEC-23 §2.7): only on this screen, it changes nothing
 		local black = ns.BlacklistView and ns.BlacklistView.RequestMark(a.name, a.guid) or nil
+		local fits = {}
+		for _, r in ipairs(a.rs) do if G().HasSlot(rec, r) then fits[#fits + 1] = r end end
 		table.insert(out, 1, { id = rec.id, name = a.name, short = escape(G().ShortName(a.guid, a.name)),
-			classFile = e and e.classFile, role = a.r, il = il, black = black,
+			classFile = e and e.classFile, role = a.r, roles = a.rs, fits = fits,
+			take = G().AcceptRole(rec, { r = a.r, rs = G().RoleString(a.rs) }), il = il, black = black,
 			who = whoText,
 			message = a.c and escape(a.c) or nil, age = ns.Provenance.AgeText(max(0, now() - a.at)),
 			canMessage = G():CanMessage(rec.id, a.name) })
@@ -545,12 +605,13 @@ function Model.Requests(rec)
 	return out
 end
 
--- The leader's click that answers a request: Accept invites there (GRP-07).
-function Model.Answer(name, accept, message)
+-- The leader's click that answers a request: Accept invites there (GRP-07). `role`: the role chosen for a request of
+-- several roles (issue #382).
+function Model.Answer(name, accept, message, role)
 	local own = Model.Own()
 	if not own then return false, Model.ErrorText("missing") end
 	if accept then
-		local ok, why = G():Accept(own.id, name, message)
+		local ok, why = G():Accept(own.id, name, message, role)
 		gameClose()
 		if ok then return true, L["GRP_ACCEPTED_DONE"] end
 		return false, Model.ErrorText(why)

@@ -91,6 +91,7 @@ function Quests:State()
 	saved = type(saved) == "table" and saved or {}
 	local out = { search = type(saved.search) == "string" and saved.search or "" }
 	for _, key in ipairs(Quests.TOGGLES) do out[key] = saved[key] == true end
+	out.tableMode = saved.tableMode == true   -- issue #383: the table with its panel instead of the detailed mode
 	local s = saved.sort
 	if type(s) == "table" and type(s.id) == "string" then
 		out.sort = { id = s.id, desc = s.desc == true }

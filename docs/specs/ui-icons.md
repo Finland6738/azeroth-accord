@@ -46,6 +46,7 @@
 | `timeline` | `OfficersView.TIMELINE_ICONS` | i tipi di evento della Timeline degli ufficiali (#376) |
 | `buildctx` | `BuildsShell.CONTEXT_ICONS` | i contenuti delle Build (Raid, PvP, Questing, Dungeons) |
 | `quests` | `QuestsView.ICONS` | i segni delle quest |
+| `questchip` | `QuestsView.CHIP_ICONS` | i filtri della pagina Quest (issue #383) |
 | `rares` | `RaresView.ICONS` | i tipi di avvistamento |
 | `role` | `Assets.roleIcons` | i tre ruoli |
 | `bankmode` | `BankView.modes` | il menu laterale della Banca |
@@ -115,7 +116,7 @@ direttamente, o che è nell'atlante senza uso.
 | `favorite` | Like, cuore, reputazione | `action.KUDOS_LIKE`, `card.likes`, `notice.likes`, `page.reputation`, `repmode.likes` |
 | `fiber_manual_record` | Punto, indicatore di stato; la luce verde di Security, attività consueta: cerchio pieno (M21.5) | — |
 | `file_export` | Esporta | `action.EXPORT_BUTTON`, `action.SET_BACKUP_EXPORT` |
-| `filter_alt` | Filtri; il reclutamento aperto solo ad alcune classi o ruoli (badge giallo, #395) | `recruit.selected` |
+| `filter_alt` | Filtri; il reclutamento aperto solo ad alcune classi o ruoli (badge giallo, #395) | `questchip.hideGray`, `recruit.selected` |
 | `flag` | Obiettivi, traguardi; tipo di gruppo "altro" | `action.GOAL_CREATE`, `groupkind.other`, `notice.goals`, `page.goals` |
 | `format_size` | Dimensione dell'interfaccia | — |
 | `forum` | Social, contatti, messaggi; la risposta pronta al candidato (M22.3) | `action.APPDESK_REPLY`, `activity.social`, `card.social`, `profile.contact`, `repmode.social` |
@@ -142,7 +143,7 @@ direttamente, o che è nell'atlante senza uso.
 | `list` | Elenco, roster, gilde scoperte | `page.discovered`, `page.roster`, `partners.guildmates` |
 | `list_alt` | Catalogo delle ricette | `page.professions` |
 | `local_cafe` | Gruppo rilassato | `groupstyle.r` |
-| `location_on` | Raduni, luogo | `action.RALLY_CALL`, `notice.rally`, `page.rallies` |
+| `location_on` | Raduni, luogo | `action.RALLY_CALL`, `notice.rally`, `page.rallies`, `questchip.byZone` |
 | `lock` | Bloccato; un'incursione salvata nei promemoria (M19.14); il tracker delle professioni con il posto bloccato (#419) | `reminder.lockout` |
 | `lock_open` | Sbloccato: il tracker delle professioni si può spostare (#419) | — |
 | `manage_search` | Scansiona i prezzi | `action.SHOP_SCAN` |
@@ -157,10 +158,10 @@ direttamente, o che è nell'atlante senza uso.
 | `palette` | Colori, tema | — |
 | `park` | Alberi dei talenti | `page.talents` |
 | `pending_actions` | Coda delle azioni degli ufficiali | `page.officers:queue` |
-| `person` | Personale, io, solo le mie | `action.BANKREQ_ONLY_MINE`, `nav.personal`, `notice.personal`, `page.characters` |
+| `person` | Personale, io, solo le mie | `action.BANKREQ_ONLY_MINE`, `nav.personal`, `notice.personal`, `page.characters`, `questchip.mine` |
 | `person_add` | Aggiungi un amico o un contatto | — |
 | `person_cancel` | Rifiuta una richiesta di gruppo | — |
-| `person_check` | Invita, accetta, adatto a me | `group.fits` |
+| `person_check` | Invita, accetta, adatto a me | `group.fits`, `questchip.suited` |
 | `person_off` | Togli o nascondi una persona (mentori, schieramento, personaggi), inattivi; toglie il blocco a un candidato (M22.3) | `action.APPDESK_UNBLOCK`, `action.BL_REMOVE`, `action.LINEUP_REMOVE`, `action.MEN_REMOVE`, `action.MYCH_HIDE`, `page.officers:inactive` |
 | `person_search` | Cerca una persona: suggerisci, scopri la gilda di un giocatore (Discover) | `action.DISC_ASK_TARGET`, `page.discover`, `repmode.new` |
 | `push_pin` | Fissa in cima | — |
@@ -180,7 +181,7 @@ direttamente, o che è nell'atlante senza uso.
 | `security` | Sicurezza della gilda: la pagina Security degli ufficiali e la sua sezione nella scheda del membro (M21.5) | `card.security`, `page.officers:security` |
 | `select_all` | Seleziona tutto | `action.BACKUP_SELECT`, `action.DIAG_SELECT` |
 | `send_money` | Donazioni alla banca (proprietario, 2026-12-01) | `bankmode.donations` |
-| `sensors` | Filtro: in linea | `action.CR_ONLINE_ONLY`, `action.FILTER_ONLINE` |
+| `sensors` | Filtro: in linea | `action.CR_ONLINE_ONLY`, `action.FILTER_ONLINE`, `questchip.online` |
 | `settings` | Impostazioni | `nav.settings` |
 | `share` | Condividi | `action.BINGO_ASK_YES`, `action.RARES_SHARE`, `action.RARES_SHARE_TARGET`, `page.settings:share` |
 | `shield` | Ruolo tank (sempre pieno); identità del profilo | `profile.identity`, `role.tank` |
@@ -191,7 +192,7 @@ direttamente, o che è nell'atlante senza uso.
 | `shopping_cart_off` | Svuota la lista della spesa | `action.SHOP_CLEAR` |
 | `skull` | Dungeon, boss del mondo | `activity.dungeons`, `buildctx.dungeon`, `groupkind.dungeon`, `rares.worldboss` |
 | `south_east` | Maniglia di ridimensionamento | — |
-| `star` | Élite, ovunque; preferito, principale | `action.SET_MAIN_CHOOSE`, `groupkind.elite`, `legacy.max`, `quests.elite`, `rares.elite` |
+| `star` | Élite, ovunque; preferito, principale | `action.SET_MAIN_CHOOSE`, `groupkind.elite`, `legacy.max`, `questchip.group`, `quests.elite`, `rares.elite` |
 | `storefront` | Mercato, bacheca; il commercio tra le attività della gilda (#397) | `activity.trading`, `card.market`, `notice.board`, `page.market` |
 | `switch_account` | Filtro: per account | `action.FILTER_GROUPED` |
 | `swap_vert` | Cambio di rango nella Timeline (#376) | `timeline.rank` |

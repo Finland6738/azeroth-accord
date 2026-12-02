@@ -1,9 +1,13 @@
 -- Rallies page of the Events view: call a PvP or world rally and answer one (M10.9; SPEC-14 §9). Lua 5.1.
 --
--- At the top the caller's form: PvP or World, the meeting point in words, when it starts and how long it lasts, with Call
--- a rally and, while the character has an open one, Change and Close. Below, the picker of the rallies held, Coming and
--- Not coming, and for the chosen one the meeting point, the times and who answered. UI/Events.lua builds the page in its
--- own pager. Nothing here reads the player's position.
+-- Issue #384 (the layout of an accessible page): at the top one sentence says what a rally is for and who sees it. Then
+-- two cards, side by side in a wide page and one under the other in a narrow one. *Call a rally*: Type (PvP or World,
+-- with a line saying what the chosen one means), Meeting point, Starts, Duration, each with a visible label in the body
+-- text, a preview line of what will be called, and Call a rally (off with its reason under the mouse until the meeting
+-- point is written) and, while the character has an open one, Change and Close. *Rallies now*: the picker of the rallies
+-- held, Coming and Not coming, and for the chosen one the meeting point, the times and who answered; with none, an empty
+-- state with its icon and what to do. Every control has a tooltip. UI/Events.lua builds the page in its own pager.
+-- Nothing here reads the player's position.
 -- View.Model(id) reads everything now; View.Lines(model) is a plain function of it (tested offline); the frames only draw.
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -21,6 +25,11 @@ View.TICK = 30
 View.NAMES_PER_LINE = 8
 View.AHEADS = { 0, 900, 1800, 3600, 7200 }
 View.DURATIONS = { 900, 1800, 3600, 7200 }
+View.SIDE_BY_SIDE = 860    -- a page at least this wide has the two cards side by side
+View.FORM_WIDTH = 440      -- the card Call a rally there
+View.GAP = 12
+View.INTRO = 40            -- the two lines of the sentence at the top
+View.LABEL = 20            -- a field's label
 
 local function R() return ns.Rallies end
 local function on() return R() ~= nil and R().Enabled() end
@@ -28,12 +37,29 @@ local function name(guid) return ns.Groups.ShortName(guid) end
 
 function View.KindText(kind) return L["RALLY_KIND_" .. tostring(kind):upper()] end
 
--- "now", "15 min", "1 h"
+-- "now", "15 min", "1 h", "1 h 20" (issue #384: whole hours without the "00")
 function View.SpanText(seconds)
 	if seconds <= 0 then return L["RALLY_NOW"] end
 	local m = ceil(seconds / 60)
 	if m < 60 then return L["GRP_MINUTES"]:format(m) end
+	if m % 60 == 0 then return L["RALLY_HOURS"]:format(m / 60) end
 	return L["GRP_HOURS"]:format(floor(m / 60), m % 60)
+end
+
+-- The buttons of Starts: "Now", "In 15 min", "In 1 h".
+function View.AheadText(seconds)
+	if seconds <= 0 then return L["RALLY_AHEAD_NOW"] end
+	return L["RALLY_AHEAD_IN"]:format(View.SpanText(seconds))
+end
+
+-- The preview line of the form (issue #384): what Call a rally will call, or why it cannot yet. values = View:Values().
+function View.Preview(values)
+	local text = ns.Groups.CleanText(values.text, R().MAX_TEXT)
+	if text == "" then return L["RALLY_ERR_TEXT"], false end
+	local ahead = values.ahead or R().AHEAD
+	local duration = values.duration or R().DURATION
+	return L["RALLY_PREVIEW_" .. tostring(values.kind or "pvp"):upper()]:format(text, View.AheadText(ahead):lower(),
+		View.SpanText(duration)), true
 end
 
 function View.ErrorText(why)
@@ -201,62 +227,175 @@ local function closed(f)
 	f.ticker = nil
 end
 
+-- A label in the body text and colour (issue #384: never a faint small one).
+local function label(parent, key)
+	local fs = Widgets.Text(parent, "BodyMedium", "text-1", "LEFT")
+	fs:SetText(L[key])
+	return fs
+end
+
+local function tip(frame, lines)
+	if frame.SetMotionScriptsWhileDisabled then frame:SetMotionScriptsWhileDisabled(true) end
+	Widgets.Tooltip.Attach(frame, lines, "BOTTOM")
+end
+
 function View:Build(f)
 	self.frame = f
 	self.kind = self.kind or R().KINDS[1]
-	local function label(key, y)
-		local fs = Widgets.Text(f, "Small", "text-3", "LEFT")
-		fs:SetPoint("TOPLEFT", f, "TOPLEFT", 0, y - 8)
-		fs:SetText(L[key])
-		return fs
-	end
-	local function spans(list, onSelect, y)
-		local items = {}
-		for i, s in ipairs(list) do items[i] = { id = s, text = View.SpanText(s) } end
-		local seg = Widgets.Segmented(f, items, onSelect)
-		seg:SetPoint("TOPLEFT", f, "TOPLEFT", 90, y)
-		return seg
-	end
-	f.kind = Widgets.Segmented(f, { { id = "pvp", text = View.KindText("pvp") }, { id = "world", text = View.KindText("world") } },
-		function(id) View.kind = id end)
-	f.kind:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
-	f.kind:Select(self.kind)
-	f.where = Widgets.EditBox(f, { width = 360, dense = true, maxLetters = R().MAX_TEXT, placeholder = L["RALLY_WHERE_HINT"] })
-	f.where:SetPoint("LEFT", f.kind, "RIGHT", 8, 0)
-	label("RALLY_FIELD_START", -44)
-	f.ahead = spans(View.AHEADS, function(s) View.ahead = s end, -44)
-	label("RALLY_FIELD_DURATION", -84)
-	f.duration = spans(View.DURATIONS, function(s) View.duration = s end, -84)
-	f.call = Widgets.Button(f, { icon = ns.Assets.ActionIcon("RALLY_CALL"), text = L["RALLY_CALL"], style = "filled", dense = true, onClick = function() View:Call() end })
-	f.call:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -124)
-	f.change = Widgets.Button(f, { icon = ns.Assets.ActionIcon("RALLY_CHANGE"), text = L["RALLY_CHANGE"], style = "tonal", dense = true, onClick = function() View:Change() end })
-	f.change:SetPoint("LEFT", f.call, "RIGHT", 8, 0)
-	f.close = Widgets.Button(f, { text = L["RALLY_CLOSE"], style = "outlined", dense = true, onClick = function() View:Close() end })
-	f.close:SetPoint("LEFT", f.change, "RIGHT", 8, 0)
-	f.message = Widgets.Text(f, "Small", "text-3", "LEFT")
-	f.message:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -168)
-	f.message:SetPoint("RIGHT", f, "RIGHT", 0, 0)
+	-- what the page is for (issue #384)
+	f.intro = Widgets.Text(f, "Body", "text-2", "LEFT")
+	if f.intro.SetWordWrap then f.intro:SetWordWrap(true) end
+	f.intro:SetText(L["RALLY_INTRO"])
 
-	f.picker = Widgets.Select(f, { width = 360, onSelect = function(id)
+	-- the card "Call a rally"
+	local form = Widgets.Card(f, { fill = "surface-1" })
+	f.form = form
+	form.icon = Widgets.Icon(form, "location_on", 20, "text-1", "ARTWORK")
+	ns.Assets.SetIcon(form.icon, "location_on", true)
+	form.title = Widgets.Text(form, "H2", "text-1", "LEFT")
+	form.title:SetText(L["RALLY_FORM_TITLE"])
+	form.kindLabel = label(form, "RALLY_FIELD_KIND")
+	f.kind = Widgets.Segmented(form, { { id = "pvp", text = View.KindText("pvp") }, { id = "world", text = View.KindText("world") } },
+		function(id) View.kind = id; View:Redraw() end)
+	f.kind:Select(self.kind)
+	tip(f.kind, function() return { L["RALLY_FIELD_KIND"], L["RALLY_KIND_HINT_PVP"], L["RALLY_KIND_HINT_WORLD"] } end)
+	form.kindHint = Widgets.Text(form, "Small", "text-2", "LEFT")
+	form.whereLabel = label(form, "RALLY_FIELD_WHERE")
+	f.where = Widgets.EditBox(form, { width = 360, dense = true, maxLetters = R().MAX_TEXT, placeholder = L["RALLY_WHERE_HINT"],
+		onChange = function(_, user) if user and not View.painting then View:Redraw() end end,
+		onEnter = function() if View:Ready() then View:Call() end end })
+	tip(f.where.edit, function() return { L["RALLY_FIELD_WHERE"], L["RALLY_WHERE_TIP"] } end)
+	form.aheadLabel = label(form, "RALLY_FIELD_START")
+	local function spans(list, text, onSelect)
+		local items = {}
+		for i, s in ipairs(list) do items[i] = { id = s, text = text(s) } end
+		return Widgets.Segmented(form, items, function(s) onSelect(s); View:Redraw() end)
+	end
+	f.ahead = spans(View.AHEADS, View.AheadText, function(s) View.ahead = s end)
+	tip(f.ahead, function() return { L["RALLY_FIELD_START"], L["RALLY_START_TIP"] } end)
+	form.durationLabel = label(form, "RALLY_FIELD_DURATION")
+	f.duration = spans(View.DURATIONS, View.SpanText, function(s) View.duration = s end)
+	tip(f.duration, function() return { L["RALLY_FIELD_DURATION"], L["RALLY_DURATION_TIP"] } end)
+	form.preview = Widgets.Text(form, "Body", "text-1", "LEFT")
+	if form.preview.SetWordWrap then form.preview:SetWordWrap(true) end
+	f.call = Widgets.Button(form, { icon = ns.Assets.ActionIcon("RALLY_CALL"), text = L["RALLY_CALL"], style = "filled", dense = true,
+		onClick = function() View:Call() end })
+	-- off until the meeting point is written: the reason under the mouse
+	tip(f.call, function() return View:Ready() and { L["RALLY_CALL"], L["RALLY_CALL_TIP"] } or { L["RALLY_CALL"], { text = L["RALLY_ERR_TEXT"], token = "warn" } } end)
+	f.change = Widgets.Button(form, { icon = ns.Assets.ActionIcon("RALLY_CHANGE"), text = L["RALLY_CHANGE"], style = "tonal", dense = true, onClick = function() View:Change() end })
+	tip(f.change, function() return { L["RALLY_CHANGE"], L["RALLY_CHANGE_TIP"] } end)
+	f.close = Widgets.Button(form, { text = L["RALLY_CLOSE"], style = "outlined", dense = true, onClick = function() View:Close() end })
+	tip(f.close, function() return { L["RALLY_CLOSE"], L["RALLY_CLOSE_TIP"] } end)
+	f.message = Widgets.Text(form, "Body", "text-2", "LEFT")
+
+	-- the card "Rallies now"
+	local held = Widgets.Card(f, { fill = "surface-1" })
+	f.held = held
+	held.icon = Widgets.Icon(held, "group", 20, "text-1", "ARTWORK")
+	ns.Assets.SetIcon(held.icon, "group", true)
+	held.title = Widgets.Text(held, "H2", "text-1", "LEFT")
+	held.title:SetText(L["RALLY_HELD_TITLE"])
+	f.picker = Widgets.Select(held, { width = 360, onSelect = function(id)
 		if View.painting then return end
 		View:Choose(id)
 	end })
-	f.picker:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -190)
-	f.yes = Widgets.Button(f, { icon = ns.Assets.ActionIcon("RALLY_COMING"), text = L["RALLY_COMING"], style = "tonal", dense = true, onClick = function() View:Answer("yes") end })
-	f.yes:SetPoint("LEFT", f.picker, "RIGHT", 8, 0)
-	f.no = Widgets.Button(f, { icon = ns.Assets.ActionIcon("RALLY_NOT_COMING"), text = L["RALLY_NOT_COMING"], style = "outlined", dense = true, onClick = function() View:Answer("no") end })
-	f.no:SetPoint("LEFT", f.yes, "RIGHT", 8, 0)
-
-	f.list = Widgets.Sheet(f, { rowHeight = View.ROW_HEIGHT, wheelStep = View.WHEEL_STEP, defaultRows = 10,
+	tip(f.picker, function() return { L["RALLY_PICKER_TIP"] } end)
+	f.yes = Widgets.Button(held, { icon = ns.Assets.ActionIcon("RALLY_COMING"), text = L["RALLY_COMING"], style = "tonal", dense = true, onClick = function() View:Answer("yes") end })
+	tip(f.yes, function() return { L["RALLY_COMING"], L["RALLY_ANSWER_TIP"] } end)
+	f.no = Widgets.Button(held, { icon = ns.Assets.ActionIcon("RALLY_NOT_COMING"), text = L["RALLY_NOT_COMING"], style = "outlined", dense = true, onClick = function() View:Answer("no") end })
+	tip(f.no, function() return { L["RALLY_NOT_COMING"], L["RALLY_ANSWER_TIP"] } end)
+	-- the empty state: an icon, the sentence and what to do
+	held.emptyIcon = Widgets.Icon(held, "location_on", 32, "text-3", "ARTWORK")
+	held.empty = Widgets.Text(held, "Body", "text-2", "CENTER")
+	if held.empty.SetWordWrap then held.empty:SetWordWrap(true) end
+	f.list = Widgets.Sheet(held, { rowHeight = View.ROW_HEIGHT, wheelStep = View.WHEEL_STEP, defaultRows = 10,
 		tables = tables(), paint = function(fs, l)
 			fs:SetFontObject(Theme.Font(l.heading and "H2" or l.sub and "BodyMedium" or "Body"))
 			Theme.Text(fs, l.heading and "text-1" or l.muted and "text-3" or "text-2")
 		end, indent = function(l) return l.indent and 12 or 0 end })
-	f.list:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -232)
-	f.list:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
 	f:SetScript("OnShow", function() opened(f) end)
 	f:SetScript("OnHide", function() closed(f) end)
+	f:SetScript("OnSizeChanged", function() if View.model then View:Layout() end end)
 	opened(f)   -- the shell builds the page on screen: no OnShow comes first
+end
+
+-- Whether Call a rally may be pressed now: the meeting point is written.
+function View:Ready()
+	local f = self.frame
+	return f ~= nil and ns.Groups.CleanText(f.where:GetText(), R().MAX_TEXT) ~= ""
+end
+
+local function at(region, parent, x, y)
+	region:ClearAllPoints()
+	region:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -y)
+end
+
+-- Places the two cards for the page's width: side by side, or one under the other (issue #384, narrow guild panel).
+function View:Layout()
+	local f = self.frame
+	if not f then return end
+	local width, height = f:GetWidth() or 0, f:GetHeight() or 0
+	if width < 100 then width = 900 end
+	if height < 100 then height = 560 end
+	f.intro:ClearAllPoints()
+	f.intro:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
+	f.intro:SetWidth(width)
+	local top = View.INTRO
+	local wide = width >= View.SIDE_BY_SIDE
+	local formWidth = wide and View.FORM_WIDTH or width
+	local form, held = f.form, f.held
+	local pad = Widgets.CARD_PAD
+	local inner = formWidth - 2 * pad
+	-- the form, from the top
+	at(form.icon, form, pad, pad + 2)
+	at(form.title, form, pad + 28, pad + 2)
+	local y = pad + 32 + 8
+	at(form.kindLabel, form, pad, y); y = y + View.LABEL
+	at(f.kind, form, pad, y); y = y + 32 + 4
+	at(form.kindHint, form, pad, y); form.kindHint:SetWidth(inner); y = y + 18 + 8
+	at(form.whereLabel, form, pad, y); y = y + View.LABEL
+	f.where:SetWidth(min(inner, 420))
+	at(f.where, form, pad, y); y = y + Widgets.HEIGHT.dense + 8
+	at(form.aheadLabel, form, pad, y); y = y + View.LABEL
+	at(f.ahead, form, pad, y); y = y + 32 + 8
+	at(form.durationLabel, form, pad, y); y = y + View.LABEL
+	at(f.duration, form, pad, y); y = y + 32 + 10
+	at(form.preview, form, pad, y); form.preview:SetWidth(inner); y = y + 34
+	at(f.call, form, pad, y)
+	f.change:ClearAllPoints(); f.change:SetPoint("LEFT", f.call, "RIGHT", 8, 0)
+	f.close:ClearAllPoints(); f.close:SetPoint("LEFT", f.change, "RIGHT", 8, 0)
+	y = y + Widgets.HEIGHT.dense + 6
+	at(f.message, form, pad, y); f.message:SetWidth(inner); y = y + 18
+	local formHeight = y + pad - 6
+	form:ClearAllPoints()
+	form:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -top)
+	form:SetSize(formWidth, formHeight)
+	-- the rallies held: beside the form, or under it
+	held:ClearAllPoints()
+	if wide then
+		held:SetPoint("TOPLEFT", f, "TOPLEFT", formWidth + View.GAP, -top)
+	else
+		held:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -(top + formHeight + View.GAP))
+	end
+	held:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
+	local heldWidth = wide and (width - formWidth - View.GAP) or width
+	local hInner = heldWidth - 2 * pad
+	at(held.icon, held, pad, pad + 2)
+	at(held.title, held, pad + 28, pad + 2)
+	local hy = pad + 32 + 8
+	f.picker:SetWidth(max(120, min(360, hInner - 2 * 128)))
+	at(f.picker, held, pad, hy)
+	f.yes:ClearAllPoints(); f.yes:SetPoint("LEFT", f.picker, "RIGHT", 8, 0)
+	f.no:ClearAllPoints(); f.no:SetPoint("LEFT", f.yes, "RIGHT", 8, 0)
+	local listTop = f.picker:IsShown() and hy + 32 + 10 or hy
+	f.list:ClearAllPoints()
+	f.list:SetPoint("TOPLEFT", held, "TOPLEFT", pad, -listTop)
+	f.list:SetPoint("BOTTOMRIGHT", held, "BOTTOMRIGHT", -pad, pad)
+	held.emptyIcon:ClearAllPoints()
+	held.emptyIcon:SetPoint("TOP", held, "TOP", 0, -(hy + 8))
+	held.empty:ClearAllPoints()
+	held.empty:SetPoint("TOP", held.emptyIcon, "BOTTOM", 0, -8)
+	held.empty:SetWidth(max(hInner, 60))
 end
 
 -- The form follows the character's open rally the first time it shows, and again when that rally changes.
@@ -280,7 +419,7 @@ end
 
 function View:Redraw()
 	local f = self.frame
-	if not (f and on()) then return end
+	if not (f and f.list and on()) then return end   -- f.list: the page is built
 	local m = View.Model(self.chosen)
 	self.model = m
 	self.painting = true
@@ -298,10 +437,25 @@ function View:Redraw()
 	f.change:SetShown(m.own ~= nil)
 	f.close:SetShown(m.own ~= nil)
 	f.message:SetText(self.said or "")
+	-- issue #384: the kind's meaning, the preview, Call off until the meeting point is written
+	f.form.kindHint:SetText(L["RALLY_KIND_HINT_" .. tostring(self.kind or "pvp"):upper()])
+	local values = self:Values()
+	local preview, ready = View.Preview(values)
+	f.form.preview:SetText(preview)
+	Theme.Text(f.form.preview, ready and "text-1" or "warn")
+	f.call:SetEnabled(ready)
+	f.change:SetEnabled(ready)
+	-- no rally: the empty state in place of the list
+	local empty = #m.rallies == 0
+	f.held.emptyIcon:SetShown(empty)
+	f.held.empty:SetShown(empty)
+	f.held.empty:SetText(L["RALLY_NONE"] .. "\n" .. L["RALLY_NONE_HINT"])
+	f.list:SetShown(not empty)
 
 	local lines = View.Lines(m)
 	self.shown = lines
 	f.list:SetLines(lines)
+	self:Layout()
 end
 
 function View:Scroll(delta)

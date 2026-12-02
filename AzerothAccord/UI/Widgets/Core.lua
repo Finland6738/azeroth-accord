@@ -793,6 +793,11 @@ end
 -- (also settable as chip.onResize), height, font (a Theme font id or role). :SetSelected(bool), :IsSelected(),
 -- :SetLabel(text), :SetEnabled(bool), :SetPicture(texture). `.style` says which look it has.
 Widgets.CHECK_CHIP = { box = 18, edge = 8, gap = 6, label = 8, after = 12, tick = 14 }
+-- With opts.hue = { r, g, b } (issue #382: the role buttons in the game's role colours) the chip is always of the chip
+-- style and always has its fill in that colour, no ring: dim while off (Widgets.HUE_OFF), lit while selected
+-- (Widgets.HUE_ON), faint when disabled; the icon is text-1 while off and white on the lit fill. The icon stays the cue
+-- that does not need the colour.
+Widgets.HUE_OFF, Widgets.HUE_ON, Widgets.HUE_DISABLED = 0.28, 1, 0.1
 function Widgets.Chip(parent, opts)
 	opts = opts or {}
 	local c = CreateFrame("Button", nil, parent)
@@ -800,12 +805,20 @@ function Widgets.Chip(parent, opts)
 	c.onResize = opts.onResize
 	local radius = opts.round and Widgets.FullRadius(opts.height or 32) or 8
 	c.round = opts.round == true
-	c.style = (c.round or opts.style == "chip") and "chip" or "check"
+	c.style = (c.round or opts.style == "chip" or opts.hue ~= nil) and "chip" or "check"   -- a role colour: a chip
 	local boxed = c.style == "check"
 	local K = Widgets.CHECK_CHIP
 	if c.round then c:SetWidth(opts.height or 32) end
 	c.fill = Theme.Slice(c, "rr_fill_" .. radius, "secondary-container", "BACKGROUND")
 	c.fill:SetAllPoints(c)
+	c.hue = opts.hue
+	if c.hue then
+		-- the role's own colour, set after the theme's token on every Apply
+		Theme.Call(c.fill, function(region)
+			local alpha = not c:IsEnabled() and Widgets.HUE_DISABLED or (c.selected and Widgets.HUE_ON or Widgets.HUE_OFF)
+			region:SetVertexColor(c.hue[1], c.hue[2], c.hue[3], alpha)
+		end)
+	end
 	c.ring = Theme.Slice(c, "rr_ring_" .. radius, "outline", "BORDER")
 	c.ring:SetAllPoints(c)
 	c.over = Widgets.StateLayer(c, "text-2", { shape = c.round and "circle" or "small", fade = false })
@@ -828,6 +841,9 @@ function Widgets.Chip(parent, opts)
 		c.iconName = opts.icon
 		c.icon = newIcon(c, opts.icon, 18, "text-2", "OVERLAY")
 		c.icon:SetPoint("LEFT", c, "LEFT", iconAt, 0)
+	end
+	if c.hue and c.icon then
+		Theme.Call(c.icon, function(region) if c.selected then region:SetVertexColor(1, 1, 1, 1) end end)   -- theme-ok: white on the role's colour
 	end
 	c.label = Theme.NewText(c, opts.font or "label-large", "text-2")
 	if c.round then
@@ -884,13 +900,25 @@ function Widgets.Chip(parent, opts)
 			self.check:SetShown(on and not self.icon and not self.picture and not self.round)
 			self.check:SetAlpha(content)
 		end
+		if self.hue then
+			-- always filled in the hue; the selected one lit, with a white icon
+			ink = "text-1"
+			local alpha = off and Widgets.HUE_DISABLED or (on and Widgets.HUE_ON or Widgets.HUE_OFF)
+			self.fill:SetVertexColor(self.hue[1], self.hue[2], self.hue[3], alpha)
+			self.fill:Show()
+			self.ring:Hide()
+		end
 		if self.art then
 			self.art:SetShown(self.picture ~= nil)
 			self.art:SetAlpha(content)
 		end
 		if self.icon then
 			Assets.SetIcon(self.icon, self.iconName, opts.filled or on)
-			Theme.Tint(self.icon, ink)
+			if self.hue and on then
+				self.icon:SetVertexColor(1, 1, 1, 1)   -- theme-ok: white on the lit fill (also after a theme's Apply, above)
+			else
+				Theme.Tint(self.icon, ink)
+			end
 			self.icon:SetAlpha(content)
 		end
 		Theme.Text(self.label, ink)

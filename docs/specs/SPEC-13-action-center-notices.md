@@ -342,6 +342,8 @@ Un tipo nuovo, solo in `WHISPER` (`Codec:RegisterType("GAPP", { g = "string", k 
 | `accept`, `decline` | capo → candidato | — |
 | `full` | capo → candidato | l'annuncio si è riempito o chiuso mentre la candidatura aspettava |
 
+Con il cercagruppi di M18 ([SPEC-22 §4.1](SPEC-22-group-finder.md#41-il-messaggio-gapp)) una richiesta può offrire **più ruoli** (issue #382): `r` resta il primo, quello che questa sezione legge e che preseleziona, e `rs` li porta tutti; *Accept* porta il ruolo scelto dal capo. Le regole di questa sezione valgono per il primo ruolo; un client di M9 non vede gli altri.
+
 Regole del **candidato** (il pulsante *Apply* le controlla prima di mandare):
 
 - **GRP-05** Manda solo al **capo**: il nome del personaggio con il GUID `author` nel roster, che deve essere online; mai su `GUILD`. Nessun altro sa chi si è candidato.

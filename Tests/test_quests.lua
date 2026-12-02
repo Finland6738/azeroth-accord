@@ -63,6 +63,16 @@ local function open()
 	return A().Shell.views.quests.frame
 end
 
+-- The holders panel is the table mode's (issue #383: the detailed mode, the default, opens rows instead).
+local function openTable()
+	local f = open()
+	AzerothAccord.QuestsView:SetMode("table")
+	return f
+end
+
+-- A title without the chevron of the detailed mode.
+local function plainTitle(text) return (tostring(text):gsub("^|T.-|t ", "")) end
+
 local function onScreen(f)
 	local out = {}
 	for _, r in ipairs(f.table:VisibleRows()) do out[#out + 1] = r.data.header and ("[" .. r.data.header .. "]") or r.data.id end
@@ -311,7 +321,7 @@ describe("the page", function()
 		eq(rowFrame(f, 901).cells.chars:GetText(), "2")
 		truthy(rowFrame(f, 901).dot:IsShown(), "Bob is online")
 		falsy(rowFrame(f, 902).dot:IsShown(), "Eve alone: offline")
-		eq(rowFrame(f, 900).cells.quest:GetText(), "Alpha Strike")
+		eq(plainTitle(rowFrame(f, 900).cells.quest:GetText()), "Alpha Strike")
 		truthy(rowFrame(f, 900).marks[1].icon:IsShown())
 		falsy(rowFrame(f, 900).marks[2].icon:IsShown())
 		eq(rowFrame(f, 900).cells.level:GetText(), "Lv 30, ideal 28–32")
@@ -411,7 +421,7 @@ describe("the page", function()
 		truthy(asked[30], "scrolled into view")
 		Mock.questlog.Load(30, "The game's title")
 		Mock.Advance(1)
-		eq(rowFrame(f, 30).cells.quest:GetText(), "The game's title")
+		eq(plainTitle(rowFrame(f, 30).cells.quest:GetText()), "The game's title")
 		Mock.Advance(120)
 		A().Window:Close()
 		local before = #Mock.questlog.requested
@@ -425,6 +435,7 @@ describe("the page", function()
 		local f = open()
 		local panel = V().panel
 		eq(panel, A().QuestHolders)
+		V():SetMode("table")
 		V():SetPanel(nil)
 		click(rowFrame(f, 900))
 		isNil(V().selected)
@@ -467,7 +478,7 @@ describe("the holders panel (SPEC-20 §9)", function()
 
 	local function openPanel()
 		data()
-		local f = open()
+		local f = openTable()
 		click(rowFrame(f, 54))
 		truthy(P():IsShown())
 		return f
@@ -595,7 +606,7 @@ describe("the holders panel (SPEC-20 §9)", function()
 		data()
 		truthy(A().Groups:Post{ kind = "farm", act = "Herbs", role = A().Groups.ClassRoles()[1] })
 		Mock.Advance(1)
-		local f = open()
+		local f = openTable()
 		click(rowFrame(f, 54))
 		click(P().frame.find)
 		Mock.Advance(1)
@@ -613,7 +624,7 @@ describe("the holders panel (SPEC-20 §9)", function()
 	it("has no Find a group button without the switch groups", function()
 		data()
 		A().Features.groups = false
-		local f = open()
+		local f = openTable()
 		click(rowFrame(f, 54))
 		falsy(P().description.canFind)
 		falsy(P().frame.find:IsShown())
@@ -642,6 +653,99 @@ describe("the holders panel (SPEC-20 §9)", function()
 			V():Redraw()
 		end
 		eq(#Mock.errors, 0)
+	end)
+
+	-- issue #383: the characters inside the table
+	local function children(f)
+		local out = {}
+		for _, r in ipairs(f.table:VisibleRows()) do
+			if r.data.holder then out[#out + 1] = r.data.holder.guid
+			elseif r.data.footer then out[#out + 1] = "footer" end
+		end
+		return out
+	end
+
+	it("opens a quest under its row in the detailed mode, one at a time, with no panel", function()
+		data()
+		share(BOB, { q(54, 31, { f = 8 }), q(60, 20) }, { t = { [54] = "Report to Goldshire", [60] = "Other Quest" } })
+		local f = open()
+		eq(V().Mode(), "detail", "the default")
+		eq(f.mode.active, "detail")
+		contains(rowFrame(f, 54).cells.quest:GetText(), "Report to Goldshire")
+		click(rowFrame(f, 54))
+		falsy(P():IsShown(), "no panel in the detailed mode")
+		eq(V().open, 54)
+		eq(table.concat(children(f), ","), table.concat({ DEE, ME, BOB, EVE, "footer" }, ","))
+		truthy(rowFrame(f, 54).selection:IsShown())
+		local bob
+		for _, r in ipairs(f.table:VisibleRows()) do if r.data.holder and r.data.holder.guid == BOB then bob = r end end
+		eq(bob.child.name:GetText(), "Bob")
+		truthy(bob.child.invite:IsShown()); truthy(bob.child.whisper:IsShown())
+		click(bob.child.invite)
+		deepEq(Mock.group.invites, { "Bob" })
+		click(rowFrame(f, 60))
+		eq(V().open, 60, "opening another quest closes the first")
+		local seen = children(f)
+		eq(#seen, 2, "Bob and the footer")
+		click(rowFrame(f, 60))
+		isNil(V().open)
+		eq(#children(f), 0)
+		eq(#Mock.errors, 0)
+	end)
+
+	it("keeps the open quest's rows under it when the table is sorted", function()
+		data()
+		local f = open()
+		click(rowFrame(f, 54))
+		f.table:SortBy("level", true)
+		local rows = f.table:VisibleRows()
+		eq(rows[1].data.id, 54)
+		truthy(rows[2].data.holder ~= nil)
+	end)
+
+	it("switches to the table with its panel, and remembers it for the character", function()
+		data()
+		local f = open()
+		click(rowFrame(f, 54))
+		V():SetMode("table")
+		isNil(V().open)
+		eq(#children(f), 0)
+		truthy(A().Quests:State().tableMode)
+		click(rowFrame(f, 54))
+		truthy(P():IsShown())
+		V():SetMode("detail")
+		falsy(P():IsShown())
+		falsy(A().Quests:State().tableMode)
+	end)
+
+	it("fills the whole Create group form from the footer's Find a group: only Create is left", function()
+		data()
+		local f = open()
+		click(rowFrame(f, 54))
+		local footer
+		for _, r in ipairs(f.table:VisibleRows()) do if r.data.footer then footer = r end end
+		notNil(footer)
+		truthy(footer.child.find:IsShown())
+		eq(footer.child.note:GetText(), L("QUESTS_HOLDER_PART"), "Eve's log has a collapsed header")
+		click(footer.child.find)
+		Mock.Advance(1)
+		eq(A().Shell.selected, "groups")
+		local form = A().GroupsView.form
+		eq(form.kind, "quest")
+		eq(form.min, "29"); eq(form.max, "33")
+		eq(create().activity.typed:GetText(), "Report to Goldshire")
+		truthy(create().submit:IsEnabled(), "Create can be pressed at once")
+		eq(#A().Groups:List(), 0, "nothing posted")
+		eq(#Mock.errors, 0)
+	end)
+
+	it("gives every filter its icon and the switch its place in the row", function()
+		local f = open()
+		for _, c in ipairs(f.chips.buttons) do
+			notNil(c.icon, c.id)
+			eq(c.iconName, V().CHIP_ICONS[c.id])
+		end
+		truthy(f.mode:IsShown())
 	end)
 end)
 

@@ -32,7 +32,7 @@ The colours are Accord's own, not the game's. They compare **your** level with t
 
 ## Filters
 
-The chips above the list combine: all the ones switched on have to hold.
+The filters above the list, each with its icon (hover one to read what it does), combine: all the ones switched on have to hold.
 
 - **Group by zone**: the quests under a heading for each zone, in alphabetical order, *Other* last.
 - **Online**: only quests that at least one online character has.
@@ -49,11 +49,15 @@ The titles come **only from the game**, in your client's language. For a quest y
 
 ## Who has a quest
 
-Click a quest and a panel opens at the right with one row for each character that has it, the online ones first: name, level (in the colour for **that** character's level), class, *main* or *alt* when the account has more characters, online with the zone or offline, *Ready to turn in* or *Failed*, and how old the information is. A character who is offline shows the age of the log it left. Click the quest again, or the close button, to close the panel.
+At the right end of the filters, **Detailed** / **Table** chooses how you see who has a quest. Your choice is remembered for each character.
+
+**Detailed** (the default): click a quest and it **opens under its row**, with one row for each character that has it (name, level, class, online and zone, *Ready to turn in* or *Failed*) and their **Whisper** and **Invite** buttons. Only one quest is open at a time: opening another closes the first, and a second click closes it. The last row has **Find a group for this quest** and, when a character's log hides some quests under a collapsed header, a note saying so.
+
+**Table**: the compact table; click a quest and a panel opens at the right with one row for each character that has it, the online ones first: name, level (in the colour for **that** character's level), class, *main* or *alt* when the account has more characters, online with the zone or offline, *Ready to turn in* or *Failed*, and how old the information is. A character who is offline shows the age of the log it left. Click the quest again, or the close button, to close the panel.
 
 - **Whisper** opens the chat box with a whisper to that character: you write it and send it. It is there for offline characters too (the game will tell you they are not online).
 - **Invite** invites to your group. It is only there for characters who are **online** and not already in your group, and not during combat. If you are in a group, you need to be its leader.
-- **Find a group for this quest**, at the bottom, opens **Create group** of the [[group finder|Groups]] with the kind *Quest* and the quest's name filled in. Nothing is listed until you press **Create**; if you already have a listed group, **Cancel** brings you back to it.
+- **Find a group for this quest**, at the bottom, opens **Create group** of the [[group finder|Groups]] already filled in: the kind *Quest*, the quest's name, its ideal levels and your role. Nothing is listed until you press **Create**; if you already have a listed group, **Cancel** brings you back to it.
 
 Accord never whispers or invites by itself.
 

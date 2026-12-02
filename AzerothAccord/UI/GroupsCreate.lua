@@ -30,6 +30,9 @@ View.TITLE_ROW = 32        -- the title of the form
 View.ROUND = 36            -- a round button of the form; Widgets.HEIGHT.small in the compact one
 View.ONE_ROW = 440         -- a compact form at least this wide has the activity beside the category
 View.SELECT_WIDTH = 256    -- the narrowest side panel less its padding
+View.PAIR = 300            -- a form at least this wide has the activity beside the category (issue #382)
+View.CATEGORY_SHARE = 0.36 -- the category's part of that row...
+View.CATEGORY_MIN, View.CATEGORY_MAX = 112, 170   -- ...between these
 View.CARD_BASE = 88        -- a request: name, role, buttons
 View.CARD_MESSAGE = 30     -- two lines of its message
 View.CARD_ANSWER = 38      -- more while its answer box is open
@@ -107,10 +110,11 @@ local function chips(block, items, opts, onClick)
 	local shown = {}
 	for i, item in ipairs(items) do
 		local c = pool[i]
-		if not c or c.iconName ~= item.icon then
+		-- a chip in a role's colour (issue #382) is one of its own
+		if not c or c.iconName ~= item.icon or (c.hue ~= nil) ~= (item.hue ~= nil) then
 			if c then c:Hide() end
 			c = Widgets.Chip(block, { icon = item.icon, filled = item.icon ~= nil, round = opts.round, height = opts.size,
-				onClick = function(chip) block.click(chip.id) end })
+				hue = item.hue, onClick = function(chip) block.click(chip.id) end })
 			if item.tip then explains(c, function(chip) return chip.tip end) end
 			pool[i] = c
 		end
@@ -183,33 +187,34 @@ local function buildBlocks(create, self)
 	local category = add("category", "GRPC_ACTIVITY", function(b, info, width, compact)
 		local y = head(b, compact)
 		setChoices(b.select, info.categories, self.form.category)
-		b.select:SetWidth(min(width, View.SELECT_WIDTH))
+		b.select:SetWidth(max(width, 1))
 		at(b.select, b, 0, y)
 		return y + CHIP
 	end)
 	category.select = Widgets.Select(category, { width = View.SELECT_WIDTH,
 		onSelect = function(id) change(self, M.SetCategory, id) end })
 
-	-- the detailed kind (Other) and the instance, or the typed activity
+	-- the detailed kind (Other) and the instance, or the typed activity: side by side, as wide as the block (issue #382);
+	-- beside the category (b.top: under the category's name) where the form is wide enough
 	local act = add("activity", nil, function(b, info, width, compact)
-		local x, y = 0, 0
-		local wide = min(width, View.SELECT_WIDTH)
+		local x, y = 0, compact and 0 or (b.top or 0)
 		b.kind:SetShown(info.kinds ~= nil)
 		if info.kinds then
 			setChoices(b.kind, info.kinds, self.form.kind)
-			b.kind:SetWidth(compact and 128 or wide)
-			at(b.kind, b, 0, 0)
-			if compact then x = 136 else y = CHIP + 8 end
+			local kindWidth = max(96, min(floor(width * 0.4), 150))
+			b.kind:SetWidth(kindWidth)
+			at(b.kind, b, 0, y)
+			x = kindWidth + 8
 		end
 		b.instance:SetShown(info.activities ~= nil)
 		b.typed:SetShown(info.text ~= nil)
 		if info.activities then
 			setChoices(b.instance, info.activities, self.form.act)
-			b.instance:SetWidth(compact and min(width - x, View.SELECT_WIDTH) or wide)
+			b.instance:SetWidth(max(width - x, 1))
 			at(b.instance, b, x, y)
 			return y + CHIP
 		end
-		local h = compact and CHIP or Widgets.HEIGHT.dense
+		local h = compact and CHIP or Widgets.HEIGHT.small
 		b.typed:SetPlaceholder(info.text.placeholder)
 		setText(b.typed, info.text.value)
 		b.typed:SetHeight(h)
@@ -218,7 +223,8 @@ local function buildBlocks(create, self)
 		return y + h
 	end)
 	act.kind = Widgets.Select(act, { width = View.SELECT_WIDTH, onSelect = function(id) change(self, M.SetKind, id) end })
-	act.instance = Widgets.Select(act, { width = View.SELECT_WIDTH,
+	-- typing filters the long list of the instances (issue #382)
+	act.instance = Widgets.Select(act, { width = View.SELECT_WIDTH, filter = true, filterHint = L["GRPC_TYPE_TO_FILTER"],
 		onSelect = function(id) change(self, M.SetAct, id) end })
 	act.typed = Widgets.EditBox(act, { dense = true, maxLetters = ns.Groups.MAX_ACT, onChange = function(value, user)
 		if user and self.form then
@@ -227,14 +233,15 @@ local function buildBlocks(create, self)
 		end
 	end })
 
-	-- the three roles, those the class cannot take disabled; the chosen one's name beside them where there is room
+	-- the three roles in the game's role colours, those the class cannot take disabled; one or more chosen (issue #382),
+	-- their names beside them where there is room
 	local role = add("role", "GRPC_ROLE", function(b, info, width, compact)
 		local y = head(b, compact)
 		local size = compact and CHIP or View.ROUND
 		local list = chips(b, info.roles, { round = true, size = size }, function(id) change(self, M.SetRole, id) end)
 		local used = inRow(b, list, 0, y, compact and 4 or 8)
 		b.chosen:SetShown(not compact)
-		b.chosen:SetText(chosenText(info.roles))
+		b.chosen:SetText(info.roleNames or chosenText(info.roles))
 		at(b.chosen, b, used + 12, y + (size - 14) / 2, width - used - 12)
 		return y + size
 	end)
@@ -535,12 +542,22 @@ local function fillRows(c, info, width, compact)
 			total = total + height
 		end
 	end
+	-- the category and the activity side by side where they fit (issue #382), the activity under the category's name
+	local paired = width >= (compact and View.ONE_ROW or View.PAIR)
+	c.activity.top = (paired and not compact) and View.LABEL or 0
 	if not compact then
-		for _, b in ipairs(c.blocks) do row({ b, 0, width }) end
+		for _, b in ipairs(c.blocks) do
+			if b == c.category and paired then
+				local first = max(View.CATEGORY_MIN, min(floor(width * View.CATEGORY_SHARE), View.CATEGORY_MAX))
+				row({ c.category, 0, first }, { c.activity, first + 8, width - first - 8 })
+			elseif not (b == c.activity and paired) then
+				row({ b, 0, width })
+			end
+		end
 		return rows, total
 	end
-	if width >= View.ONE_ROW then
-		local first = floor(width * 0.4)
+	if paired then
+		local first = max(View.CATEGORY_MIN, min(floor(width * View.CATEGORY_SHARE), View.CATEGORY_MAX))
 		row({ c.category, 0, first }, { c.activity, first + 8, width - first - 8 })
 	else
 		row({ c.category, 0, width })
@@ -770,6 +787,19 @@ local function buildAnswer(list, self)
 			end
 		end })
 	a.message.edit:HookScript("OnEscapePressed", function() self:CloseAnswer() end)
+	-- issue #382: the role to take a request of several roles as, one of those with a free slot
+	a.pick = {}
+	for i, r in ipairs(ns.Groups.ROLES) do
+		local chip = Widgets.Chip(a, { text = model().RoleText(r), icon = ns.Assets.RoleIcon(r), hue = { ns.Assets.RoleColor(r) },
+			height = CHIP, onClick = function()
+				if self.answer then self.answer.role = r end
+				self:Redraw()
+			end })
+		chip.id = r
+		Widgets.Tooltip.Attach(chip, function() return { model().RoleText(r), L["GRPC_TAKE_AS_TIP"] } end, "LEFT")
+		chip:Hide()
+		a.pick[i] = chip
+	end
 	a.send = Widgets.Button(a, { text = L["GRPF_SEND"], style = "tonal", height = CHIP, width = 110,
 		onClick = function() self:SendAnswer() end })
 	a.cancel = Widgets.Button(a, { text = L["GRPF_CANCEL"], style = "outlined", height = CHIP, width = 110,
@@ -779,9 +809,15 @@ local function buildAnswer(list, self)
 	return a
 end
 
+-- Whether the open Accept box of `r` asks which role to take it as (issue #382).
+local function picking(self, r)
+	return self.answer ~= nil and self.answer.name == r.name and self.answer.accept == true and #(r.fits or {}) > 1
+end
+
 local function cardHeight(self, r)
 	local h = View.CARD_BASE + (r.message and View.CARD_MESSAGE or 0)
 	if self.answer and self.answer.name == r.name then h = h + View.CARD_ANSWER + View.LABEL * 2 end
+	if picking(self, r) then h = h + CHIP + 6 end
 	return h
 end
 
@@ -798,7 +834,7 @@ local function drawCard(c, self, r, width, m)
 	end
 	c.age:SetText(r.age)
 	at(c.age, c, width - 74, 9, 64)
-	c.role:SetText(ns.Assets.RoleLabel(r.role, model().RoleText(r.role), 14) .. " - " .. r.who)
+	c.role:SetText(model().RolesNames(r.roles or { r.role }, true) .. " - " .. r.who)
 	at(c.role, c, 10, 28, inner)
 	local y = 46
 	c.message:SetShown(r.message ~= nil)
@@ -818,19 +854,34 @@ local function drawCard(c, self, r, width, m)
 		local a = m.answer
 		a:SetFrameLevel((c:GetFrameLevel() or 1) + 2)
 		at(a, c, 10, y, inner)
-		a:SetHeight(View.CARD_ANSWER + View.LABEL * 2 + CHIP)
+		local pick = picking(self, r)
+		a:SetHeight(View.CARD_ANSWER + View.LABEL * 2 + CHIP + (pick and CHIP + 6 or 0))
 		local key = self.answer.accept and "GRPC_ACCEPT_HINT" or "GRPC_DECLINE_HINT"
 		a.hint:SetText(r.canMessage and L[key] or L["GRPC_OLD_ACCORD"])
 		at(a.hint, a, 0, 0, inner)
 		a.hint:SetHeight(30)
+		local top = 32
+		local fits = {}
+		for _, role in ipairs(pick and r.fits or {}) do fits[role] = true end
+		if pick and not fits[self.answer.role] then self.answer.role = r.take end
+		local x = 0
+		for _, chip in ipairs(a.pick) do
+			chip:SetShown(fits[chip.id] == true)
+			if fits[chip.id] then
+				chip:SetSelected(chip.id == self.answer.role)
+				at(chip, a, x, top)
+				x = x + (chip:GetWidth() or 0) + 8
+			end
+		end
+		if pick then top = top + CHIP + 6 end
 		a.message:SetEnabled(r.canMessage)
-		at(a.message, a, 0, 32)
+		at(a.message, a, 0, top)
 		a.message:SetPoint("RIGHT", a, "RIGHT", -48, 0)
 		a.counter:ClearAllPoints()
 		a.counter:SetPoint("LEFT", a.message, "RIGHT", 8, 0)
 		a.counter:SetShown(r.canMessage)
-		at(a.send, a, 0, 32 + Widgets.HEIGHT.dense + 6)
-		at(a.cancel, a, 118, 32 + Widgets.HEIGHT.dense + 6)
+		at(a.send, a, 0, top + Widgets.HEIGHT.dense + 6)
+		at(a.cancel, a, 118, top + Widgets.HEIGHT.dense + 6)
 		a:Show()
 	end
 end
@@ -1084,7 +1135,7 @@ end
 function View:SendAnswer()
 	local p = panelNow(self)
 	if not (p and self.answer) then return false end
-	local ok, line = model().Answer(self.answer.name, self.answer.accept, p.mine.answer.message:GetText())
+	local ok, line = model().Answer(self.answer.name, self.answer.accept, p.mine.answer.message:GetText(), self.answer.role)
 	say(self, ok, line)
 	if ok then self.answer = nil end
 	self:Redraw()
