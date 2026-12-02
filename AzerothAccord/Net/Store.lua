@@ -133,17 +133,31 @@ local floor = math.floor
 
 local DAY = 86400
 Store.MAX_REV = 2147483647
+-- NET-07 (review 2026-12-02): a rev may not be larger than the seconds from REV_EPOCH to its record's time (at least
+-- REV_FLOOR). An honest client adds one per write, far fewer than one a second; a record a broken or modified client
+-- sent with rev MAX_REV would otherwise be frozen for ever, since every correction (rev + 1) is out of range. With the
+-- cap a correction is valid again one second later.
+Store.REV_EPOCH = 1735689600       -- 2025-01-01 00:00:00 UTC, before the first release
+Store.REV_FLOOR = 1000000
 Store.MAX_FUTURE = 3600            -- a record time more than an hour ahead of this client's clock is refused
 Store.GUID_PATTERN = "^Player%-%d+%-%x+$"
 
 local function now() return ns.Compat and ns.Compat.ServerTime() or time() end
 local function emit(event, ...) if ns.Bus then ns.Bus:Emit(event, ...) end end
+
+-- The largest rev a record written at `t` may carry (NET-07).
+function Store.RevCap(t)
+	local cap = (type(t) == "number" and floor(t) or 0) - Store.REV_EPOCH
+	if cap < Store.REV_FLOOR then cap = Store.REV_FLOOR end
+	if cap > Store.MAX_REV then cap = Store.MAX_REV end
+	return cap
+end
 local function str(v, max) return type(v) == "string" and v ~= "" and #v <= (max or 64) end
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Identity: who is who in this client's roster, and which characters share an account
 ---------------------------------------------------------------------------------------------------------------------
-local roster = { dirty = true, byName = {}, byShort = {}, byGUID = {}, byFirst = {} }
+local roster = { dirty = true, ready = false, byName = {}, byShort = {}, byGUID = {}, byFirst = {} }
 
 local function lower(s) return s and s:lower() or nil end
 local function split(name)
@@ -152,16 +166,28 @@ local function split(name)
 end
 local function short(name) return name and (split(name)) or nil end
 
--- Rebuilds the name / GUID index of the guild roster (on demand after GUILD_ROSTER_UPDATE).
+-- Rebuilds the name / GUID index of the guild roster (on demand after GUILD_ROSTER_UPDATE and GUILD_RANKS_UPDATE).
+-- NET-06 (review 2026-12-02): a roster the client has not loaded yet (no row) is not kept: the index stays dirty and
+-- `ready` false, so a record that arrives meanwhile is refused as "roster" (not counted against its sender) instead of
+-- "sender"; and a rank whose permissions the client does not tell yet is asked again for each of its rows, never kept.
 function Store:IndexRoster()
 	local C = ns.Compat
 	roster.byName, roster.byShort, roster.byGUID, roster.byFirst = {}, {}, {}, {}
-	local officerRank = {}
+	local officerRank, rows = {}, 0
 	for _, row in ipairs(C and C.Guild.Roster() or {}) do
 		if type(row.name) == "string" then
+			rows = rows + 1
 			local rank = row.rankIndex
-			if rank ~= nil and officerRank[rank] == nil then officerRank[rank] = C.Guild.RankIsOfficer(rank) == true end
-			local entry = { name = row.name, guid = row.guid, rankIndex = rank, officer = rank ~= nil and officerRank[rank] or false,
+			local officer = false
+			if rank ~= nil then
+				officer = officerRank[rank]
+				if officer == nil then
+					officer = C.Guild.RankIsOfficer(rank)
+					if officer ~= nil then officerRank[rank] = officer == true end
+				end
+				officer = officer == true
+			end
+			local entry = { name = row.name, guid = row.guid, rankIndex = rank, officer = officer,
 				online = row.online ~= false }
 			roster.byName[lower(row.name)] = entry
 			local s = lower(short(row.name))
@@ -171,7 +197,14 @@ function Store:IndexRoster()
 			if type(row.guid) == "string" then roster.byGUID[row.guid] = entry end
 		end
 	end
-	roster.dirty = false
+	roster.ready = rows > 0
+	roster.dirty = not roster.ready
+end
+
+-- true once the index holds a loaded roster (NET-06).
+function Store:RosterReady()
+	if roster.dirty then self:IndexRoster() end
+	return roster.ready
 end
 
 function Store:RosterChanged() roster.dirty = true end
@@ -782,7 +815,8 @@ Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "l
 ---------------------------------------------------------------------------------------------------------------------
 -- Storage
 ---------------------------------------------------------------------------------------------------------------------
-local stats = { accepted = 0, unchanged = 0, rejected = 0, reasons = {}, bySet = {}, written = 0, pruned = 0 }
+local stats = { accepted = 0, unchanged = 0, rejected = 0, reasons = {}, bySet = {}, written = 0, pruned = 0, rebased = 0,
+	behind = 0 }
 Store.stats = stats
 
 -- The store table of the current guild ({ sets = { [set] = { [id] = record } } }), or nil without a guild.
@@ -856,6 +890,9 @@ function Store:Put(set, id, fields)
 	end
 	-- a set whose records must not say when they were written (the ballots: the time of their poll, SPEC-18 §5.3)
 	if def.stamp then rec.time = def.stamp(rec, self) or rec.time end
+	-- NET-07: past the cap every receiver would refuse it; the write waits (a second, when the record held came from a
+	-- client that wrote it at the cap)
+	if rec.rev > Store.MAX_REV or rec.rev > Store.RevCap(rec.time) then return nil, "rev" end
 	if ns.Config and ns.Config.EstimateSize(rec) > def.maxBytes then return nil, "size" end
 	if def.owner and not def.owner(rec, self) then return nil, "owner" end
 	if def.replaced and old then def.replaced(old, rec, "local") end
@@ -887,6 +924,7 @@ local function validShape(rec, def)
 	if type(rev) ~= "number" or rev ~= floor(rev) or rev < 1 or rev > Store.MAX_REV then return "rev" end
 	if type(rec.time) ~= "number" or rec.time ~= rec.time or rec.time < 0 then return "time" end
 	if rec.time > now() + Store.MAX_FUTURE then return "future" end
+	if rev > Store.RevCap(rec.time) then return "rev" end   -- NET-07
 	if ns.Config and ns.Config.EstimateSize(rec) > def.maxBytes then return "size" end
 	return nil
 end
@@ -913,7 +951,10 @@ function Store:Check(set, rec, ctx)
 		member = self:Member(ctx.sender) or false
 		ctx.member = member
 	end
-	if not member or type(member.guid) ~= "string" then return false, "sender" end
+	if not member or type(member.guid) ~= "string" then
+		-- NET-06: before the client loaded the roster nobody can be checked; that is not the sender's fault
+		return false, roster.ready and "sender" or "roster"
+	end
 	local senderGUID, senderOfficer = member.guid, member.officer == true
 
 	if def.authority and def.authority(rec) then
@@ -983,6 +1024,12 @@ function Store:Accept(set, rec, ctx)
 		return reject("immutable", set)
 	end
 	local def = Store.SETS[set]
+	-- NET-01: this client's own record came back with a higher rev but an earlier time than the one it holds (it wrote
+	-- again after losing its saved data, or on another computer): its own newer content stays and takes the next rev
+	if held and self:Rebase(set, def, held, rec) then
+		stats.unchanged = stats.unchanged + 1
+		return false, "older"
+	end
 	if held and def.transition then
 		local okT, whyT = def.transition(held, rec)
 		if not okT then return reject(whyT or "transition", set) end
@@ -990,6 +1037,14 @@ function Store:Accept(set, rec, ctx)
 	local cmp = def.compare and held and def.compare(rec, held) or Store.Compare(rec, held)
 	if cmp <= 0 then
 		stats.unchanged = stats.unchanged + 1
+		-- NET-01: the author's own account sent a version that loses by rev but was written later than the one held: its
+		-- client counts revisions from lower than the guild. Net/Sync.lua sends that author's records back to it.
+		if cmp < 0 and held and Store.Rebasable(def) and held.author == rec.author and rec.rev < held.rev
+			and (rec.time or 0) > (held.time or 0) and ctx.member and self:SameAccount(ctx.member.guid, rec.author) then
+			stats.behind = stats.behind + 1
+			ctx.behind = ctx.behind or {}
+			ctx.behind[rec.author] = true
+		end
 		return false, cmp == 0 and "same" or "older"
 	end
 	if def.expires and def.expires(rec, now()) then return reject("expired", set) end
@@ -1009,8 +1064,37 @@ function Store:Accept(set, rec, ctx)
 	return true
 end
 
+-- true when the sets' records follow the plain order of Store.Compare with a rev of one per write: the ones whose rev
+-- this client may move on (NET-01). Not an append-only set, a set whose rev says what the record holds, one with an
+-- order of its own, nor one whose records must not tell when they were written.
+function Store.Rebasable(def)
+	return def ~= nil and not def.immutable and not def.revision and not def.compare and not def.stamp and not def.volatile
+end
+
+-- NET-01 (review 2026-12-02): `rec` is this client's own record of `set` and wins over the one held by rev only, while
+-- the one held was written later: the client counted revisions from lower than the guild (saved data lost, another
+-- computer). The content held stays, its rev becomes rec.rev + 1 and it goes out like a local write, so every client
+-- takes it. Returns true when it did.
+function Store:Rebase(set, def, held, rec)
+	local me = ownGUID()
+	if not me or rec.author ~= me or held.author ~= me or not Store.Rebasable(def) then return false end
+	if type(held.rev) ~= "number" or not (rec.rev > held.rev and (rec.time or 0) < (held.time or 0)) then return false end
+	local rev = rec.rev + 1
+	if rev > Store.MAX_REV or rev > Store.RevCap(held.time) then return false end
+	held.rev = rev
+	stats.rebased = stats.rebased + 1
+	emit("STORE_CHANGED", set, held.id, "local")
+	return true
+end
+
+-- The reasons of a refused record that are never counted against its sender: nothing to do ("same", "older"), a record
+-- retention drops ("expired": the sender has not pruned yet, NET-02), a roster not loaded yet ("roster", NET-06).
+local QUIET = { same = true, older = true, expired = true, roster = true }
+
 -- A batch of records of one set from `sender` (as AceComm gives it) over `dist`. Returns accepted, rejected (records
--- that were simply not newer count as neither, nor does one that waits for another in a set with `quietWait`).
+-- that were simply not newer count as neither, nor does one that waits for another in a set with `quietWait`, nor the
+-- QUIET reasons) and the authors whose own account sent a version the guild holds with a higher rev (NET-01: the set
+-- { [author GUID] = true }, or nil).
 function Store:Receive(set, records, sender, dist)
 	if type(records) ~= "table" then return 0, 1 end
 	local ctx = { sender = sender, dist = dist }
@@ -1018,11 +1102,11 @@ function Store:Receive(set, records, sender, dist)
 	for _, rec in ipairs(records) do
 		local ok, why = self:Accept(set, rec, ctx)
 		if ok then accepted = accepted + 1
-		elseif why ~= "same" and why ~= "older" and not (why == "wait" and Store.SETS[set] and Store.SETS[set].quietWait) then
+		elseif not QUIET[why] and not (why == "wait" and Store.SETS[set] and Store.SETS[set].quietWait) then
 			rejected = rejected + 1
 		end
 	end
-	return accepted, rejected
+	return accepted, rejected, ctx.behind
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -1063,7 +1147,17 @@ function Store:Prune()
 		end
 	end
 	stats.pruned = stats.pruned + removed
+	-- the records went without STORE_CHANGED: the sync's summary is read from the store again
+	if removed > 0 and ns.Sync and ns.Sync.Invalidate then ns.Sync:Invalidate() end
 	return removed
+end
+
+-- NET-02 (review 2026-12-02): retention runs at login, at every change of guild (at login the guild may be known only
+-- later, Core/Role.lua) and then every PRUNE_EVERY seconds, so a long session prunes too.
+Store.PRUNE_EVERY = 3600
+function Store:StartPruning()
+	if self.pruneTicker or not (ns.Compat and ns.Compat.NewTicker) then return end
+	self.pruneTicker = ns.Compat.NewTicker(Store.PRUNE_EVERY, function() Store:Prune() end)
 end
 
 function Store:Count(set)
@@ -1086,6 +1180,8 @@ function Store:DebugLines()
 		("Store: %s"):format(#parts > 0 and table.concat(parts, ", ") or "no guild data"),
 		("  accepted %d, unchanged %d, written %d, pruned %d, refused %d%s"):format(stats.accepted, stats.unchanged,
 			stats.written, stats.pruned, stats.rejected, #reasons > 0 and (" (" .. table.concat(reasons, ", ") .. ")") or ""),
+		("  own records given the next revision %d, records of an author whose revisions were behind %d"):format(
+			stats.rebased, stats.behind),
 	}
 end
 
@@ -1095,6 +1191,12 @@ if ns.addon then
 	LibStub("AceEvent-3.0"):Embed(Store)
 	Store:RegisterEvent("GUILD_ROSTER_UPDATE", function() Store:RosterChanged() end)
 	Store:RegisterEvent("PLAYER_GUILD_UPDATE", function() Store:RosterChanged() end)
-	if ns.Bus then ns.Bus:On("GUILD_CHANGED", function() Store:RosterChanged() end) end
-	if ns.OnEnable then ns.OnEnable(function() Store:Prune() end) end
+	Store:RegisterEvent("GUILD_RANKS_UPDATE", function() Store:RosterChanged() end)   -- NET-06: a rank's permissions changed
+	if ns.Bus then
+		ns.Bus:On("GUILD_CHANGED", function(key)
+			Store:RosterChanged()
+			if key then Store:Prune() end   -- NET-02
+		end)
+	end
+	if ns.OnEnable then ns.OnEnable(function() Store:Prune() Store:StartPruning() end) end
 end

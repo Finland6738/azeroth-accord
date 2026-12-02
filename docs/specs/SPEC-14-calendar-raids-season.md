@@ -338,6 +338,8 @@ Come FDCP, Accord **non manda nulla** durante un incontro con un boss: da `ENCOU
 
 *Fatto in M10.5:* `Transport.BossSilence()` (da `ENCOUNTER_START` a `ENCOUNTER_END`, `Compat.EncounterInProgress()`) trattiene in coda tutto tranne `ALERT`, e la coda riparte a `ENCOUNTER_END`. Come il resto di M10 è dietro l'interruttore `season`, acceso da M10.10.
 
+*Correzione NET-04 della revisione del 2026-12-02:* il segno di `ENCOUNTER_START` vinceva sempre sulla risposta del client e si spegneva solo con `ENCOUNTER_END`: chi esce dall'istanza durante lo scontro non lo riceve, e il traffico restava fermo per il resto della sessione. Ora il segno porta l'ora d'inizio; passati 5 secondi decide la risposta del client (`C_InstanceEncounter.IsEncounterInProgress` o la globale, un "no" spegne il segno), senza quelle API il segno si spegne da solo dopo 30 minuti (`Compat.ENCOUNTER_MAX`), e una schermata di caricamento (`PLAYER_ENTERING_WORLD`) lo spegne sempre. `/accord debug` dice quando il silenzio è attivo.
+
 ## 11. Traffico
 
 Stima per una gilda di 50 client (lo scenario di [SPEC-02 §4](SPEC-02-network-protocol.md#4-sincronizzazione)): dichiarazioni una volta per season (circa 200 byte ciascuna); ruoli per evento circa 60 byte a iscritto; un'importazione al massimo 2 KB per evento; disponibilità circa 125 byte sul filo per record, al più uno a settimana per account; raduni come gli annunci di gruppo. Un'importazione `H:` sul filo è compressa (i 12 KB di §5.5 sono la stima in memoria). In media meno di **20 B/min** per client oltre al traffico di oggi, da misurare nel simulatore in M10.3 (season), M10.5 (eventi) e M10.8 (disponibilità). Il budget condiviso è in [SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10).

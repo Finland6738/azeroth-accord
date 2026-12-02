@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (review 2026-12-02: network bugs NET-01…NET-08)
+
+- **NET-01** (high): a client that restarted from lower revisions (saved data lost, a second computer) and wrote before the first exchange never converged with the guild: its records lost by `rev` everywhere while its summary looked newer, so nobody sent it the guild's versions. A receiver now notes a first-hand version that loses by `rev` but was written later; the designated officer (or the author's own account) sends that author's records back by whisper, and the author keeps its newer content with the received `rev` + 1 (`Store:Rebase`), which then wins everywhere. No wire change.
+- **NET-02**: retention also runs at every change of guild and every hour, not only at login; a record retention drops is in no summary and never sent; an `expired` refusal no longer counts towards the sender's quarantine.
+- **NET-03**: a message in several pieces waits until the previous one in pieces on the same lane (distribution or whisper target) has left (60 s at most): pieces of different priorities no longer cross and get lost.
+- **NET-04**: the boss silence no longer lasts the whole session after a lost `ENCOUNTER_END`: the client's own answer decides 5 seconds after the start, a loading screen ends it, it ends by itself after 30 minutes, and `/accord debug` shows it.
+- **NET-05**: the per-author summary of v0.8 and v0.9 clients (without `season`, `raidev`, `avail`) is no longer compared, so the traffic stops repeating at every HELLO; a test pins the sets of that summary. (`guildcfg` was already in v0.8/v0.9.)
+- **NET-06**: a roster not loaded yet refuses records with the reason `roster`, not counted towards quarantine; unknown rank permissions are not cached; `GUILD_RANKS_UPDATE` reads the roster again.
+- **NET-07**: a `rev` larger than the seconds from 2025-01-01 to its record's time (at least 1,000,000) is refused, so a record sent with `rev` 2147483647 can no longer freeze an id; `Store:Put` past the cap fails with `rev`.
+- **NET-08**: after the unreachable wait, refused whisper spellings stay refused for their own 30 minutes, and each wait in a row is twice the previous one (up to 30 minutes): no more yellow "player not found" lines every 2 minutes.
+- Specs: [SPEC-02](docs/specs/SPEC-02-network-protocol.md) §1.1, §4, §5, §6; [SPEC-11](docs/specs/SPEC-11-data-trust.md) §6.2, §6.3; [SPEC-14](docs/specs/SPEC-14-calendar-raids-season.md) §10. **Not checked in the real game**: the whole set; in particular the boss silence after leaving an instance, the "player not found" text on non-English clients, and the interleaving under load.
+
 ### Fixed (review 2026-12-02: interface and languages, UI-01 to UI-12, L10N-01 to L10N-05)
 
 - **Fonts on Russian, Korean and Chinese clients (L10N-01)**: with Accord in English or another Latin language, the names the game gives (players, classes, zones, items) were drawn with Accord's fonts, which have no Cyrillic, Hangul or Han. On those clients every face now uses the game's fonts ([SPEC-27 LANG-46](docs/specs/SPEC-27-languages.md)); the shipped fonts and their licences are untouched.
@@ -52,6 +64,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - **DAT-09**: a bank request's reason or note with `|` codes or control characters is refused on receipt, and one held from before is shown cleaned.
 - **DAT-10**: the recipe scan waits 2 s after the **last** window event (at most 10 s after the first), not after the first one.
 - **Not checked in the real game**: how many `GUILDBANKBAGSLOTS_CHANGED` the client sends per tab, whether the recipe list is complete before the last event, and the timing of the skill lines at login (the withdrawal waits for them).
+
 ### Fixed (review 2026-12-02: auctions, quiz, applications)
 
 - **Auctions, the winner of a seller who was away (ECO-01)**: a client froze the winner at its first look after the settling whenever it had *ever* seen the auction, so a seller back after the end froze the bids it had at the logout and its *Sold to* aligned every client on the wrong winner. Now only a client that held the auction open **in this session** freezes; one back after the end computes the winner from the bids it holds after its catch-up ([SPEC-17 §9.3](docs/specs/SPEC-17-guild-economy.md)). The local `seen` list is no longer used.
@@ -666,6 +679,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Added
 
 - **Requester ranks in the guild bank** (owner, 2026-11-30): officers see, before the name in *Requests* and *Inbox*, an icon for how much the player has taken from the bank (withdrawals fulfilled in the last 90 days, all characters): *New*, *Occasional*, *Regular*, *Frequent*, *Greeder*; the figures are in its tooltip. The names are now in the class colour. **The game must be restarted** after updating (the icon atlas changed). **Not checked in the real game.**
+
 ### Added (M18.13: the Builds page, notices, demo and wiki, switched off)
 
 - **The Builds overview** ([SPEC-24 §11](docs/specs/SPEC-24-builds.md)), still behind the switch `buildkit`, **off** until M18.14, so **nothing changes in the game yet**. The first page of the Builds destination (and where its rail icon now opens): for the class and content chosen, one card per spec, the player's own spec first, with four rows: the latest talent build's points and title (`17/34/0 · Ember Halls`, `+1` with more), *You have 9 of 17* of the gear set, the first three stats with their relations, and the titles of the guides this client holds. A spec without something says so in words. Each row opens its page on that spec (the criterion of M18.13). The cards go one under the other in a narrow room.

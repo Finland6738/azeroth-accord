@@ -88,4 +88,4 @@ A **rally** is a quick call to the guild: "PvP at the crossroads in 15 minutes".
 - A **line-up** (who is in the raid and who is on the bench) is written by officers, reaches the guild and is removed 2 days after the event. It is a plan, not a record of who came.
 - A **rally** and your answers to rallies reach the whole guild, are listed in *What I share* and are removed 10 minutes after the rally ends. They hold no position.
 - Accord never answers for somebody else, and it records **no attendance**: nothing says who was at a raid.
-- During a boss fight Accord sends nothing but its short urgent messages, as FDCP does.
+- During a boss fight Accord sends nothing but its short urgent messages, as FDCP does. If you leave the instance during the fight, sending starts again at the loading screen; `/accord debug` says while the boss silence holds.

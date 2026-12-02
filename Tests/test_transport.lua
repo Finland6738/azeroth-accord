@@ -113,6 +113,45 @@ describe("pacing", function()
 		end
 	end)
 
+	it("hands a message in pieces over only after the one before it on its lane has left (NET-03)", function()
+		-- text that does not compress, so the message needs several pieces on the wire
+		local function long(n)
+			local chars, x = {}, n * 7919 + 17
+			for i = 1, 700 do
+				x = (x * 1103515245 + 12345) % 2147483648
+				chars[i] = string.char(33 + math.floor(x / 65536) % 89)
+			end
+			return { t = "REC", s = "accounts", r = { { id = "r" .. n, note = table.concat(chars) } } }
+		end
+		local W = fakeWire({ "hold" })
+		Tr():Send("GUILD", long(1), { prio = "BULK" })
+		Mock.Advance(1.1)
+		eq(#W.calls, 1)
+		truthy(Tr().Multipart(W.calls[1].text), "the test message is in pieces")
+		Tr():Send("GUILD", long(2), { prio = "ALERT" })   -- another priority: ChatThrottleLib would cross the pieces
+		Tr():Send("GUILD", hello())                       -- one piece: it may go meanwhile
+		Tr():Send("WHISPER", long(3), { target = "F" })   -- another lane
+		Mock.Advance(3)
+		eq(#W.calls, 3)
+		eq(W.msg(2).t, "HELLO")
+		eq(W.calls[3].dist, "WHISPER")
+		W.answer(1, R.Success)
+		Mock.Advance(1.1)
+		eq(#W.calls, 4, "the lane is free: the next message in pieces goes")
+		eq(W.msg(4).r[1].id, "r2")
+
+		-- an answer that never comes holds the lane LANE_HOLD seconds at most
+		W.results = { "hold" }
+		Tr():Send("GUILD", long(4))
+		Mock.Advance(1.1)
+		Tr():Send("GUILD", long(5))
+		Mock.Advance(Tr().LANE_HOLD - 5)
+		eq(#W.calls, 5)
+		Mock.Advance(6)
+		eq(#W.calls, 6)
+		eq(W.msg(6).r[1].id, "r5")
+	end)
+
 	it("reads the gap as a setting", function()
 		local W = fakeWire()
 		Tr().GAP.GUILD = 5
@@ -649,6 +688,37 @@ describe("whisper targets and the game's not-found lines (SPEC-02 §1.1)", funct
 		Mock.Advance(2)
 		undo()
 		eq(whisperTargets()[3], "Alda-Wintermane")
+	end)
+
+	it("keeps a refused spelling refused for its own time after the wait, and doubles each wait (NET-08)", function()
+		local undo = forever()
+		warm()
+		for _, form in ipairs({ "alda-wintermane", "alda wintermane" }) do Mock.chat.unknownTargets[form] = true end
+		hear("Alda-Wintermane")
+		local n = 0
+		local function try()
+			n = n + 1
+			Tr():Send("WHISPER", req(), { target = "Alda-Wintermane", key = "w" .. n })
+			Mock.Advance(2)
+		end
+		for _ = 1, 3 do try() end
+		eq(#whisperTargets(), 2, "each spelling once")
+		truthy(Tr():IsUnreachable("Alda-Wintermane"))
+		Mock.Advance(Tr().UNREACHABLE)   -- the first wait is over: both spellings are still refused, nothing is tried
+		try()
+		eq(#whisperTargets(), 2, "no spelling is tried again after two minutes")
+		truthy(Tr():IsUnreachable("Alda-Wintermane"))
+		Mock.Advance(Tr().UNREACHABLE + 5)   -- the second wait is twice as long
+		truthy(Tr():IsUnreachable("Alda-Wintermane"), "the second wait is longer")
+		Mock.Advance(Tr().UNREACHABLE * 2)
+		try()
+		eq(#whisperTargets(), 2)
+		Mock.Advance(Tr().BAD_FORM_TTL)   -- the refusals ran out: one try each again
+		for k in pairs(Mock.chat.unknownTargets) do Mock.chat.unknownTargets[k] = nil end
+		try()
+		undo()
+		eq(#whisperTargets(), 3, "a spelling is tried again once its own refusal ran out")
+		eq(#Mock.chat.SystemShown(), 0)
 	end)
 
 	it("does not trust the roster's online flag, and waits after the client's TargetOffline", function()

@@ -423,6 +423,44 @@ describe("silence during a boss", function()
 		eq(#sent, before + 2)
 		eq(sent[#sent], "NORMAL")
 	end)
+
+	it("never lasts the whole session without ENCOUNTER_END (NET-04)", function()
+		local Tr, C = A().Transport, A().Compat
+		local sent = 0
+		Tr.wire = function(prio, txt, dist, target, done)
+			sent = sent + 1
+			done(Enum.SendAddonMessageResult.Success)
+		end
+		Mock.Advance(5)
+		-- a loading screen ends it (who left the instance during the fight gets no ENCOUNTER_END)
+		Mock.Fire("ENCOUNTER_START", 1, "Boss", 9, 40)
+		truthy(Tr.BossSilence())
+		Mock.Fire("PLAYER_ENTERING_WORLD", false, false)
+		falsy(Tr.BossSilence())
+		-- without the client's answer it ends by itself after ENCOUNTER_MAX, and /accord debug says while it holds
+		Mock.Fire("ENCOUNTER_START", 1, "Boss", 9, 40)
+		local before = sent
+		Tr:Send("GUILD", { t = "REQ", s = "accounts" }, { prio = "NORMAL" })
+		Mock.Advance(1)
+		eq(sent, before, "held")
+		Mock.ClearOutput()
+		Mock.Slash("/accord debug")
+		contains(table.concat(Mock.PlainOutput(), "\n"), "boss encounter")
+		Mock.Advance(C.ENCOUNTER_MAX)
+		falsy(Tr.BossSilence())
+		truthy(sent > before, "the message went")
+		-- the client's own answer decides once the start is a few seconds old
+		local saved = C_InstanceEncounter
+		local fighting = true
+		C_InstanceEncounter = { IsEncounterInProgress = function() return fighting end }
+		Mock.Fire("ENCOUNTER_START", 1, "Boss", 9, 40)
+		fighting = false   -- the client says no at once: the start event wins for a moment
+		truthy(Tr.BossSilence())
+		Mock.Advance(C.ENCOUNTER_GRACE + 1)
+		falsy(Tr.BossSilence())
+		isNil(C.encounter, "the flag is gone")
+		C_InstanceEncounter = saved
+	end)
 end)
 
 describe("with the switch season off", function()

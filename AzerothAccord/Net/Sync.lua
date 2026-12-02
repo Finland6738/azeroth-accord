@@ -139,6 +139,8 @@ Sync.REFUSED_LIMIT = { 50, 600 }    -- refused records per sender in this many s
 Sync.BLOCK_OVER = 200               -- more authors than this: BHELLO instead of HELLO
 Sync.BLOCKS = 96                    -- blocks of a BHELLO, 3 bytes each: the message stays under 512 B (SPEC-11 §6.5)
 Sync.BLOCK_SINCE = { 0, 7, 0 }      -- the first version that knows BHELLO
+Sync.BASE_SINCE = { 0, 10, 0 }      -- the first version whose summary per author holds the sets of M10 (NET-05)
+Sync.SEND_BACK_EVERY = 60           -- seconds: at most one sending back of its own records to a sender (NET-01)
 Sync.DIGEST_MAX = 1400              -- entries in one DIGEST (11 bytes each: the message stays under Codec.MAX_DECODED)
 Sync.BHELLO_ANSWER = 600            -- seconds after a BHELLO in which a DIGEST is expected
 Sync.EXTRA_BLOCKS = 12              -- blocks of the extra summary in a BHELLO (`cb`): the message stays under 512 B
@@ -193,6 +195,7 @@ local function resetState()
 		delayed = {},          -- set -> { [id] = true }: local changes of a set with `publishDelay`, held back
 		delayTimers = {},      -- set -> the timer that hands them to the batch
 		digested = {},         -- lower-case sender -> true: its DIGEST to the current BHELLO was handled
+		sentBack = {},         -- lower-case sender -> when its own records were last sent back to it (NET-01)
 		bhelloAt = nil,        -- when this client last sent a BHELLO
 		batchTimer = nil, helloTimer = nil, timers = {},
 		groups = nil,          -- [restricted] = author -> group, kept up to date record by record (Sync:Groups)
@@ -202,7 +205,7 @@ local function resetState()
 		stats = { hellosSent = 0, hellosHeard = 0, pushes = 0, requests = 0, answers = 0, recSent = 0, recReceived = 0,
 			accepted = 0, refused = 0, asks = 0, asksAnswered = 0, asksLimited = 0,
 			bhellosSent = 0, bhellosHeard = 0, digestsSent = 0, digestsHeard = 0, flood = 0, oversized = 0, quarantined = 0,
-			hbRequests = 0, hbAnswers = 0, hbServedSkipped = 0, bkRequests = 0, bkAnswers = 0,
+			hbRequests = 0, hbAnswers = 0, sentBack = 0, hbServedSkipped = 0, bkRequests = 0, bkAnswers = 0,
 			bkGuideRequests = 0, bkGuideAsks = 0, bkGuideAnswers = 0 },
 	}
 	Sync.state = state
@@ -381,6 +384,13 @@ end
 local function place(groups, set, id, rec)
 	local author = type(rec) == "table" and rec.author
 	if type(author) ~= "string" or not store().IsActive(set) or store().IsVolatile(set) then return nil end   -- GRP-03
+	-- NET-02 (review 2026-12-02): a record retention drops is in no summary and never sent, also before this client
+	-- pruned it (a client that pruned would refuse it, and the two summaries would never agree)
+	local def = store().SETS[set]
+	if def.expires then
+		local ok, gone = pcall(def.expires, rec, compat().ServerTime())
+		if ok and gone then return nil end
+	end
 	-- the guides of the Builds kit are in no summary: they are asked for when a player opens the Guides page
 	-- (Sync:RequestGuides, SPEC-24 §7.7), so the waves of the first exchange carry the gear sets and priorities only
 	if set == "buildkit" and ns.BuildKit and ns.BuildKit.Parse(id) == "guide" then return nil end
@@ -583,18 +593,31 @@ function Sync.DecodeBlocks(s, extra)
 	return out
 end
 
--- true when an addon version (`av` of a HELLO) knows BHELLO: from BLOCK_SINCE on, or a source checkout (its version
--- field is not filled in: it runs the newest code).
-function Sync.KnowsBlocks(av)
+-- true when an addon version (`av` of a HELLO) is `since` or later, or a source checkout (its version field is not
+-- filled in: it runs the newest code); false for a version that cannot be read.
+function Sync.VersionAtLeast(av, since)
 	if type(av) ~= "string" then return false end
 	if av == "@project-version@" then return true end
 	local a, b, c = av:match("(%d+)%.(%d+)%.?(%d*)")
 	if not a then return false end
 	local v = { tonumber(a), tonumber(b), tonumber(c) or 0 }
 	for i = 1, 3 do
-		if v[i] ~= Sync.BLOCK_SINCE[i] then return v[i] > Sync.BLOCK_SINCE[i] end
+		if v[i] ~= since[i] then return v[i] > since[i] end
 	end
 	return true
+end
+
+-- true when an addon version knows BHELLO: from BLOCK_SINCE on.
+function Sync.KnowsBlocks(av) return Sync.VersionAtLeast(av, Sync.BLOCK_SINCE) end
+
+-- NET-05 (review 2026-12-02): true when a client that announced `av` computes the summary per author without the sets
+-- of M10 (`season`, `raidev`, `avail`: v0.8 and v0.9). Its `s` (and `b`, `d`) never agrees with this client's for an
+-- author with such a record, so it is not compared at all: nothing is pushed to it or asked of it from that summary.
+-- Those clients still ask for what they lack, and every local change still reaches them on GUILD. A version that cannot
+-- be read (none sent) counts as current.
+function Sync.LegacyBase(av)
+	return type(av) == "string" and av ~= "@project-version@" and av:match("%d+%.%d+") ~= nil
+		and not Sync.VersionAtLeast(av, Sync.BASE_SINCE)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -1006,7 +1029,8 @@ end
 -- Remembers the version a sender announced and asks the server for a fresh roster now and then (it answers later,
 -- throttled): the roster says who is online.
 local function heardHello(msg, sender, member)
-	if member.officer and type(msg.av) == "string" then state.versions[sender] = msg.av:sub(1, 20) end
+	-- every sender's version: BlocksAllowed reads the officers', a DIGEST is read by its sender's (NET-05)
+	if type(msg.av) == "string" then state.versions[sender] = msg.av:sub(1, 20) end
 	-- a client that sends the summary of M14 knows its sets and its messages (the notary of the polls, SPEC-18 §5.2)
 	state.bulletin[sender] = (msg.bt ~= nil or msg.btb ~= nil) or nil
 	local t = now()
@@ -1060,6 +1084,9 @@ end
 local function onHello(msg, sender)
 	local theirs = Sync.DecodeSummary(msg.s)
 	if not theirs then return end
+	-- NET-05: the summary per author of a v0.8 or v0.9 client is not compared (Sync.LegacyBase)
+	local legacy = Sync.LegacyBase(msg.av)
+	if legacy then theirs = {} end
 	-- the extra summary, from a client that sends it (and when this one speaks it)
 	local more = speaksExtra() and Sync.DecodeSummary(msg.c) or nil
 	for key, entry in pairs(more or {}) do theirs[key] = entry end
@@ -1105,7 +1132,7 @@ local function onHello(msg, sender)
 	-- push what the sender lacks and this client may deliver
 	local pushAuthors = {}
 	for name, g in pairs(groups) do
-		if (g.extra == nil or (g.extra == true and more ~= nil) or (g.extra == RC and recipes ~= nil)
+		if ((g.extra == nil and not legacy) or (g.extra == true and more ~= nil) or (g.extra == RC and recipes ~= nil)
 			or (g.extra == EC and economy ~= nil) or (g.extra == MN and mentors ~= nil)
 			or (g.extra == BT and bulletin ~= nil) or (g.extra == AU and auctions ~= nil)
 			or own[g.extra] ~= nil) and ahead(g, theirs[g.key]) then
@@ -1153,7 +1180,8 @@ local function onBlockHello(msg, sender)
 			if text ~= Sync:EncodeBlocks(nil, k.field) then same = false end
 		end
 	end
-	if same and msg.b == Sync:EncodeBlocks() and (not extra or msg.cb == Sync:EncodeBlocks(nil, true))
+	local legacy = Sync.LegacyBase(msg.av)   -- NET-05: its blocks per author are not compared
+	if same and (legacy or msg.b == Sync:EncodeBlocks()) and (not extra or msg.cb == Sync:EncodeBlocks(nil, true))
 		and (not hb or msg.hbb == Sync:EncodeBlocks(nil, HB)) and (not rc or msg.rcb == Sync:EncodeBlocks(nil, RC))
 		and (not ec or msg.ecb == Sync:EncodeBlocks(nil, EC)) and (not mn or msg.mnb == Sync:EncodeBlocks(nil, MN))
 		and (not bt or msg.btb == Sync:EncodeBlocks(nil, BT)) and (not au or msg.aub == Sync:EncodeBlocks(nil, AU)) then
@@ -1168,7 +1196,7 @@ local function onBlockHello(msg, sender)
 		end
 		return out
 	end
-	local differ = differing(msg.b)
+	local differ = legacy and {} or differing(msg.b)
 	local differExtra = extra and differing(msg.cb, true) or {}
 	local differHb = hb and differing(msg.hbb, HB) or {}
 	local differRc = rc and differing(msg.rcb, RC) or {}
@@ -1273,7 +1301,9 @@ local function onDigest(msg, sender)
 		end
 		return true
 	end
-	if not read(msg.d, blocks, Sync.BLOCKS) then return end
+	-- NET-05: the blocks per author of a v0.8 or v0.9 client are not compared (its version came with its HELLO)
+	local legacy = Sync.LegacyBase(state.versions[sender])
+	if not legacy and not read(msg.d, blocks, Sync.BLOCKS) then return end
 	if speaksExtra() and type(msg.c) == "table" and not read(msg.c, extraBlocks, Sync.EXTRA_BLOCKS) then return end
 	if speaksHandbook() and type(msg.hb) == "table" and not read(msg.hb, hbBlocks, Sync.HB_BLOCKS, theirsHb) then return end
 	if speaksCatalogue() and type(msg.rc) == "table" and not read(msg.rc, rcBlocks, Sync.RC_BLOCKS) then return end
@@ -1541,6 +1571,36 @@ local function onReq(msg, sender)
 	end
 end
 
+-- NET-01 (review 2026-12-02): `sender` passed on its own account's records of `set` that lose by rev while they were
+-- written later (Store:Receive's `behind`): its client counts revisions from lower than the guild, after losing its
+-- saved data or on a second computer, and the summaries order by time, so it would never ask. The records this client
+-- holds of those authors go back to it by WHISPER, from the officer designated for it (or from the author's own
+-- account): it keeps its own newer content and moves its revisions past them (Store:Rebase), and its next REC wins
+-- everywhere. Not the handbook or the summaries asked for (never pushed) nor the officer tools; at most one per
+-- SEND_BACK_EVERY seconds per sender.
+local function sendBack(sender, set, behind)
+	local S, me = store(), myGUID()
+	if S.IsOfficerTool(set) or S.SummaryKind(set) == "handbook" or askedBySet[set] then return end
+	local member = S:Member(sender)
+	if not member or type(member.guid) ~= "string" then return end
+	local key, t = lowerName(sender), now()
+	local last = state.sentBack[key]
+	if last and t - last < Sync.SEND_BACK_EVERY then return end
+	local authors, designatedFor = {}, nil
+	for author in pairs(behind) do
+		local mayDeliver = me ~= nil and S:SameAccount(me, author)
+		if not mayDeliver and iAmOfficer() then
+			if designatedFor == nil then designatedFor = designated(member.guid) end
+			mayDeliver = designatedFor
+		end
+		if mayDeliver then authors[Sync.GroupName(set, author)] = true end
+	end
+	if not next(authors) then return end
+	state.sentBack[key] = t
+	state.stats.sentBack = state.stats.sentBack + 1
+	schedulePush(sender, authors)
+end
+
 local function onRec(msg, sender, dist)
 	touch(sender)
 	local S = store()
@@ -1559,11 +1619,12 @@ local function onRec(msg, sender, dist)
 	-- the officer asked for the guides answered: nobody else is asked (Sync:RequestGuides)
 	local chain = state.guideChain
 	if chain and msg.s == "buildkit" and dist == "WHISPER" and chain.target == lowerName(sender) then state.guideChain = nil end
-	local accepted, refused = S:Receive(msg.s, msg.r, sender, dist)
+	local accepted, refused, behind = S:Receive(msg.s, msg.r, sender, dist)
 	state.stats.recReceived = state.stats.recReceived + 1
 	state.stats.accepted = state.stats.accepted + accepted
 	state.stats.refused = state.stats.refused + refused
 	refusedBy(sender, refused)
+	if behind then sendBack(sender, msg.s, behind) end
 	if accepted > 0 then
 		state.lastReceived = compat().ServerTime()
 		emit("SYNC_RECEIVED", msg.s, accepted)
@@ -1838,6 +1899,7 @@ function Sync:DebugLines()
 			s.digestsSent, s.digestsHeard),
 		("  limits: ignored for flooding %d, oversized REC %d, senders put in quarantine %d"):format(s.flood, s.oversized,
 			s.quarantined),
+		("  own records sent back to an author whose revisions were behind: %d"):format(s.sentBack),
 		("  handbook: requests %d, answers on GUILD %d, repeated requests skipped %d"):format(s.hbRequests, s.hbAnswers,
 			s.hbServedSkipped),
 		("  builds kit: requests %d, answers on GUILD %d; guides asked %d, requests heard %d, answered by WHISPER %d"):format(

@@ -278,7 +278,7 @@ Il Deflate non si può fermare a metà: il limite vero contro una "bomba" è il 
 | record con `author` che non ha la forma di un GUID, `rev` non intera, `time` oltre un'ora nel futuro | `author`, `rev`, `future` |
 | revisione ripetuta (la stessa `rev` e lo stesso contenuto) o più vecchia | `same` / `older`: nulla cambia, non è un errore |
 | stessa `rev` dell'autore con contenuto diverso | vince il `time` più recente, poi l'autore; solo l'account dell'autore o un ufficiale può mandarla (fiducia) |
-| `rev` = `Store.MAX_REV` da un client che vuole "bloccare" un id | accettata solo da chi può scrivere quell'id (il suo account): non tocca i record degli altri |
+| `rev` = `Store.MAX_REV` da un client che vuole "bloccare" un id | `rev`: oltre il limite di `Store.RevCap` (i secondi dal 2025-01-01 al `time` del record, almeno 1 000 000; correzione NET-07 della revisione del 2026-12-02). La `rev` più alta permessa si sostituisce di nuovo un secondo dopo: nessun id resta congelato |
 | un errore Lua in un gestore | preso dal `Bus` (pcall), registrato per `/accord debug`; il messaggio successivo si elabora |
 
 Nessuno di questi casi blocca la coda in uscita: ricevere e inviare sono indipendenti.
@@ -293,7 +293,7 @@ Contatori per mittente (nome dato dal server), azzerati a ogni cambio di gilda:
 | `REQ` di tutti gli insiemi (`*`) | 10 al minuto | ignorati |
 | `REQ` di un insieme | 20 al minuto | esiste |
 | testo decodificato | **256 KB al minuto** (un client onesto, frenato da ChatThrottleLib a circa 800 B/s, ne manda meno di 50 KB di testo, che decompressi restano sotto 200 KB) | il mittente è **in quarantena** |
-| record rifiutati (non `same`/`older`) | 50 in 10 minuti | il mittente è **in quarantena** |
+| record rifiutati (non `same`/`older`, né `expired` o `roster`: un record che il mittente non ha ancora potato o un roster che chi riceve non ha ancora letto non sono colpa sua, correzioni NET-02 e NET-06 della revisione del 2026-12-02) | 50 in 10 minuti | il mittente è **in quarantena** |
 
 **Quarantena**: per 10 minuti ogni messaggio di quel mittente si scarta prima della decodifica; `/accord debug` mostra quanti mittenti lo sono (mai i nomi, [SPEC-09 §6](SPEC-09-quality-release.md#6-diagnostica-e-segnalazioni-m64)). Alla fine la sincronizzazione ripara ciò che si è perso. Un ufficiale in quarantena resta ufficiale: la quarantena tocca solo i messaggi.
 

@@ -197,7 +197,7 @@ describe("NET-13: co-play observations", function()
 	end
 
 	it("accepts an observer who is in an observed pair", function()
-		truthy(obs(BOB, { [BOB .. ":" .. MAL] = 30, [MAL .. ":" .. OFF] = 30 }, 20260101, "Bob"))
+		truthy(obs(BOB, { [BOB .. ":" .. MAL] = 30, [OFF .. ":" .. MAL] = 30 }, 20260101, "Bob"))   -- pairs in GUID order (DAT-02)
 	end)
 
 	it("refuses an observer who is in no pair, or an observation in somebody else's name", function()
@@ -304,7 +304,9 @@ describe("per guild and retention", function()
 
 	it("refuses a received record that retention would drop at once", function()
 		guild()
-		local old = { id = BOB .. ":1", author = BOB, observer = BOB, rev = 1, time = GetServerTime() - 100 * 86400, day = 1,
+		local t = GetServerTime() - 100 * 86400
+		local day = tonumber(date("!%Y%m%d", t))   -- the id names its day (review DAT-02)
+		local old = { id = BOB .. ":" .. day, author = BOB, observer = BOB, rev = 1, time = t, day = day,
 			pairs = { [BOB .. ":" .. MAL] = 5 } }
 		eq(select(2, accept("coplay", old, "Bob")), "expired")
 	end)
@@ -320,5 +322,112 @@ describe("per guild and retention", function()
 		contains(text, "Store: accounts 1")
 		falsy(text:find("Bob", 1, true))
 		falsy(text:find(BOB, 1, true))
+	end)
+end)
+
+describe("review 2026-12-02: network bugs", function()
+	before_boot(function(M) guild() end)
+
+	it("NET-07: a rev past the cap of its time is refused, and a correction is valid a second later", function()
+		local t = GetServerTime()
+		local cap = S().RevCap(t)
+		truthy(cap >= S().REV_FLOOR and cap < S().MAX_REV)
+		eq(S().RevCap(1000), S().REV_FLOOR, "never below the floor")
+		local top = acct(BOB)
+		top.rev = cap + 1
+		eq(select(2, accept("accounts", top, "Bob")), "rev")
+		top.rev = cap
+		truthy(accept("accounts", top, "Bob"), "at the cap: still valid")
+		Mock.Advance(2)   -- the mock's server clock moves in frame steps: one second may round down
+		local fix = acct(BOB)
+		fix.rev, fix.time, fix.main = cap + 1, GetServerTime(), BOB
+		local ok, why = accept("accounts", fix, "Bob")
+		eq(why, nil, "the next revision, a second later")
+		truthy(ok)
+		eq(S():Get("accounts", BOB).main, BOB)
+		-- a local write past the cap says why and waits
+		S():Records("contacts")[ME] = { id = ME, author = ME, rev = S().RevCap(GetServerTime()), time = GetServerTime() }
+		eq(select(2, S():Put("contacts", ME, { note = "x" })), "rev")
+		Mock.Advance(2)
+		truthy(S():Put("contacts", ME, { note = "x" }))
+	end)
+
+	it("NET-06: a roster not loaded yet refuses nobody for good, and rank permissions are asked again", function()
+		local C = AzerothAccord.Compat
+		local roster, rankIsOfficer = C.Guild.Roster, C.Guild.RankIsOfficer
+		C.Guild.Roster = function() return {} end
+		S():RosterChanged()
+		falsy(S():RosterReady())
+		local ok, why = accept("accounts", acct(BOB), "Bob")
+		falsy(ok); eq(why, "roster")
+		eq(select(2, S():Receive("accounts", { acct(BOB) }, "Bob", "GUILD")), 0, "not counted against the sender")
+		C.Guild.Roster = roster
+		C.Guild.RankIsOfficer = function() return nil end   -- the client does not tell the ranks' permissions yet
+		S():RosterChanged()
+		truthy(S():RosterReady())
+		falsy(S():Member("Officer").officer)
+		C.Guild.RankIsOfficer = rankIsOfficer
+		Mock.Fire("GUILD_RANKS_UPDATE")
+		truthy(S():Member("Officer").officer, "GUILD_RANKS_UPDATE reads the ranks again")
+		truthy(accept("accounts", acct(BOB), "Bob"))
+	end)
+
+	it("NET-02: an expired record is not counted against its sender", function()
+		local t = GetServerTime() - 100 * 86400
+		local day = tonumber(date("!%Y%m%d", t))
+		local old = { id = BOB .. ":" .. day, author = BOB, observer = BOB, rev = 1, time = t, day = day,
+			pairs = { [BOB .. ":" .. MAL] = 5 } }
+		eq(select(2, accept("coplay", old, "Bob")), "expired")
+		local accepted, rejected = S():Receive("coplay", { old }, "Bob", "GUILD")
+		eq(accepted, 0); eq(rejected, 0)
+	end)
+
+	it("NET-02: retention runs every hour and at a change of guild, not only at login", function()
+		local now, day = GetServerTime(), 86400
+		S():Records("coplay")["old"] = { id = "old", time = now - 91 * day }
+		Mock.Advance(S().PRUNE_EVERY + 1)
+		isNil(S():Get("coplay", "old"), "the hourly pass")
+		S():Records("coplay")["old2"] = { id = "old2", time = now - 91 * day }
+		Mock.guild.Set{ name = "Other", myRank = 3, members = { { name = "Bob", rank = 3, guid = BOB } } }
+		guild()
+		isNil(S():Get("coplay", "old2"), "the change of guild")
+	end)
+
+	it("NET-01: this client's own record that comes back with a higher rev keeps its newer content and the next rev", function()
+		local seen = {}
+		AzerothAccord.Bus:On("STORE_CHANGED", function(set, id, origin) seen[#seen + 1] = origin end)
+		local rebased = S().stats.rebased
+		local mine = S():Put("accounts", ME, { token = "MINE", chars = { { guid = ME } }, main = ME })
+		eq(mine.rev, 1)
+		local old = acct(ME, nil, "MINE")
+		old.rev, old.time = 50, GetServerTime() - 3600   -- written before this client lost its saved data
+		local ok, why = accept("accounts", old, "Officer")
+		falsy(ok); eq(why, "older")
+		local held = S():Get("accounts", ME)
+		eq(held.rev, 51); eq(held.main, ME)
+		eq(seen[#seen], "local", "it goes out like a local write")
+		eq(S().stats.rebased, rebased + 1)
+		-- a version written later wins as usual
+		local newer = acct(ME, nil, "MINE")
+		newer.rev, newer.time = 60, GetServerTime() + 10
+		truthy(accept("accounts", newer, "Officer"))
+		eq(S():Get("accounts", ME).rev, 60)
+	end)
+
+	it("NET-01: a first-hand version that loses by rev but was written later names its author as behind", function()
+		local t = GetServerTime()
+		local held = acct(BOB)
+		held.rev, held.time = 5, t - 100
+		truthy(accept("accounts", held, "Officer"))
+		local fresh = acct(BOB)
+		fresh.rev, fresh.time = 1, t
+		local accepted, rejected, behind = S():Receive("accounts", { fresh }, "Bob", "GUILD")
+		eq(accepted, 0); eq(rejected, 0)
+		deepEq(behind, { [BOB] = true })
+		-- not from somebody else's relay, and not an older write
+		isNil(select(3, S():Receive("accounts", { fresh }, "Officer", "GUILD")))
+		local older = acct(BOB)
+		older.rev, older.time = 1, t - 200
+		isNil(select(3, S():Receive("accounts", { older }, "Bob", "GUILD")))
 	end)
 end)

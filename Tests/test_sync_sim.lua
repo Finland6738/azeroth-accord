@@ -196,6 +196,85 @@ describe("the sync between a few clients", function()
 		sim:advance(10)
 		eq(sim:client(1):addon().Store:Get("accounts", c:guid()).n, 3, "the new write has rev 3 and wins")
 	end)
+
+	it("a client that lost its saved data and writes before the first exchange still reaches the guild (NET-01)", function()
+		local sim = Sim.new{ clients = 3, officers = { 1 }, seed = 23 }
+		for i = 1, 3 do write(sim:client(i)) end
+		write(sim:client(3), 2)
+		write(sim:client(3), 3)
+		sim:advance(40)
+		eq(sim:client(1):addon().Store:Get("accounts", sim:client(3):guid()).rev, 3)
+		local c = sim:client(3)
+		c:logout()
+		c.saved = {}   -- a new computer, or the WTF folder deleted
+		sim:advance(10)
+		c:login()
+		write(c, 9)    -- at once, before any HELLO: rev 1 here, while the guild holds rev 3
+		local function has(i)
+			local rec = sim:client(i):addon().Store:Get("accounts", c:guid())
+			return rec ~= nil and rec.n == 9
+		end
+		local ok = sim:advanceUntil(function() return has(1) and has(2) and converged(sim, all(3)) end, 120)
+		truthy(ok, "the guild took the new write and every client agrees")
+		local mine = c:addon().Store:Get("accounts", c:guid())
+		eq(mine.n, 9, "its own new content stayed")
+		truthy(mine.rev > 3, "past the guild's revisions: " .. mine.rev)
+		eq(c:addon().Store:Get("contacts", c:guid()).n, 9)
+		for i = 1, 3 do eq(sim:client(i):addon().Sync.state.stats.refused, 0, "client " .. i) end
+		truthy(sim:client(1):addon().Sync.state.stats.sentBack >= 1, "the officer sent the records back")
+	end)
+
+	it("an expired record is in no summary, pruned or not (NET-02)", function()
+		local sim = Sim.new{ clients = 2, seed = 29 }
+		for i = 1, 2 do write(sim:client(i)) end
+		sim:advance(40)
+		local A = sim:client(1):addon()
+		A.Sync:Invalidate()
+		local before = A.Sync:EncodeSummary()
+		local me = sim:client(1):guid()
+		A.Store:Records("coplay")[me .. ":1"] = { id = me .. ":1", author = me, observer = me, rev = 1, day = 1,
+			time = A.Compat.ServerTime() - 100 * 86400, pairs = {} }
+		A.Sync:Invalidate()
+		eq(A.Sync:EncodeSummary(), before, "the expired record changes nothing")
+		A.Store:Records("coplay")[me .. ":2"] = { id = me .. ":2", author = me, observer = me, rev = 1, day = 2,
+			time = A.Compat.ServerTime() - 86400, pairs = {} }
+		A.Sync:Invalidate()
+		truthy(A.Sync:EncodeSummary() ~= before, "a live one is in it")
+	end)
+
+	it("the summary per author of a v0.8 or v0.9 client is not compared (NET-05)", function()
+		local Sync = Sim.new{ clients = 1, seed = 1 }:client(1):addon().Sync
+		truthy(Sync.LegacyBase("0.9.0")); truthy(Sync.LegacyBase("0.8.1"))
+		falsy(Sync.LegacyBase("0.10.0")); falsy(Sync.LegacyBase("0.23.0")); falsy(Sync.LegacyBase("1.0.0"))
+		falsy(Sync.LegacyBase(nil)); falsy(Sync.LegacyBase("@project-version@")); falsy(Sync.LegacyBase("dev"))
+
+		local sim = Sim.new{ clients = 3, officers = { 1 }, seed = 31 }
+		for i = 1, 3 do write(sim:client(i)) end
+		sim:advance(120)   -- past the minute in which one HELLO per sender is handled
+		truthy(converged(sim, all(3)))
+		local A = sim:client(1):addon()
+		local function helloFrom(i, av)
+			-- a HELLO with an empty summary per author: every author looks missing to the officer
+			A.Sync:OnMessage({ t = "HELLO", s = "", av = av }, sim:client(i):fullName(), "GUILD")
+			sim:advance(5)
+		end
+		local pushes = A.Sync.state.stats.pushes
+		helloFrom(2, "0.9.0")
+		eq(A.Sync.state.stats.pushes, pushes, "nothing pushed to a v0.9 client from the summary per author")
+		helloFrom(3, "0.10.0")
+		eq(A.Sync.state.stats.pushes, pushes + 1, "a v0.10 client is compared as before")
+	end)
+
+	it("the summary per author holds exactly the sets released clients put in it (NET-05)", function()
+		-- a new set must take a summary kind of its own (Store SETS `summary`), or the clients of two versions never agree
+		local S = Sim.new{ clients = 1, seed = 1 }:client(1):addon().Store
+		local base = {}
+		for _, set in ipairs(S.SET_ORDER) do
+			if S.SummaryKind(set) == nil and not S.IsOfficerTool(set) and not S.IsVolatile(set) then base[#base + 1] = set end
+		end
+		deepEq(base, { "accounts", "contacts", "recipes", "coplay", "likes", "bank", "bankreq", "guildcfg", "season", "raidev",
+			"avail" })
+	end)
 end)
 
 describe("50 clients (SPEC-09 §2)", function()

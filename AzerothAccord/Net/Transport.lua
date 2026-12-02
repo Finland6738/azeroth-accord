@@ -58,6 +58,11 @@ Transport.SAVED_MAX_AGE = 86400   -- a saved message older than this (server tim
 Transport.RATE = { HELLO = { 1, 300 }, BHELLO = { 1, 300 }, OHELLO = { 1, 300 }, DIGEST = { 1, 2 }, GASK = { 1, 600 },
 	RASK = { 2, 600 } }   -- RASK: the rallies' question, with the answers or without (SPEC-14 §9)
 Transport.FLOOD = { 262144, 60 }  -- decoded bytes a sender may make this client decode per window of seconds
+-- NET-03 (review 2026-12-02): a message in several pieces waits while another one in several pieces is still leaving on
+-- the same lane (a distribution, or one whisper target), at most LANE_HOLD seconds. ChatThrottleLib sends the pieces of
+-- different priorities in turns, and AceComm keeps one message being put together per prefix, distribution and sender:
+-- two such messages crossed would both be lost.
+Transport.LANE_HOLD = 60
 Transport.QUARANTINE = 600        -- seconds every message of a flooding sender is dropped before decoding
 
 Transport.DISTS = { GUILD = true, OFFICER = true, WHISPER = true }
@@ -97,6 +102,14 @@ local MSG_MULTI_FIRST, MSG_MULTI_NEXT, MSG_MULTI_LAST, MSG_ESCAPE = "\001", "\00
 Transport.WIRE_LIMIT = 255
 local function maxWire() return Transport.WIRE_LIMIT - #(Transport.PREFIX or "") end
 
+-- true when Frame splits `text` in more than one piece.
+function Transport.Multipart(text)
+	if type(text) ~= "string" then return false end
+	local len = #text
+	if match(text, "^[\001-\009]") then len = len + 1 end
+	return len > maxWire()
+end
+
 ---------------------------------------------------------------------------------------------------------------------
 -- State
 ---------------------------------------------------------------------------------------------------------------------
@@ -115,6 +128,7 @@ local function resetState()
 	state = {
 		queue = {}, seq = 0, keys = {},            -- pending items sorted by (rank, seq); key -> item
 		inflight = 0, ticker = nil,
+		lanes = {},                                  -- lane -> { item, at }: the message in pieces leaving on it (NET-03)
 		lastAt = {}, typeLog = {}, holdUntil = {},
 		held = nil, readOnly = false,                -- why nothing is handed to the client right now
 		refusedAt = nil, flagged = false,            -- the last send the client refused as restricted; the client's flag
@@ -315,6 +329,7 @@ function Transport:Held() return state.held end
 
 -- Adds a ready item (from Send or from the saved outbox) to the queue, applying the key and the size bound.
 local function enqueue(item)
+	item.multi = Transport.Multipart(item.payload) or nil
 	local old = item.key and state.keys[item.key]
 	if old then drop(old, "replaced") end   -- only the latest message per key is kept
 	local queue = state.queue
@@ -358,12 +373,12 @@ end
 --   2. the name the caller gave (usually the sender of the message being answered);
 --   3. the roster's name, then its link form (Compat.LinkName);
 -- a spelling the game refused (a "not found" line within MISS_WINDOW seconds of the whisper) is skipped for
--- BAD_FORM_TTL seconds; with none left the character is unreachable for UNREACHABLE seconds, and so it is after the
--- client's TargetOffline. Any message heard from the character ends this. The roster's online flag is not used: it
+-- BAD_FORM_TTL seconds; with none left the character is unreachable for UNREACHABLE seconds, twice that after the
+-- next such wait and so on up to BAD_FORM_TTL, and for UNREACHABLE seconds after the client's TargetOffline. Any message heard from the character ends this. The roster's online flag is not used: it
 -- lags behind a login, and a whisper dropped for it would leave a guildmate who just arrived without its answer.
 -- A first name alone is never tried: other players of the realm may have it, and they would get the guild's data.
 Transport.MISS_WINDOW = 15        -- seconds after an Accord whisper in which a "not found" line is Accord's
-Transport.UNREACHABLE = 120       -- seconds a character with no working spelling gets no whisper
+Transport.UNREACHABLE = 120       -- seconds a character with no working spelling gets no whisper (doubled each time)
 Transport.BAD_FORM_TTL = 1800     -- seconds a refused spelling is not tried again
 Transport.LOADING_HOLD = 5        -- seconds whispers wait after a loading screen (PLAYER_ENTERING_WORLD in a session)
 -- The game's lines for a whisper it could not deliver: the client's global strings, else the English text.
@@ -373,7 +388,7 @@ Transport.TEMPLATES_MAX = 3       -- unknown lines naming an Accord target kept 
 
 local function peers()
 	if not state.peers then
-		state.peers = { heard = {}, bad = {}, unreachable = {}, recent = {}, recentCount = 0, typed = {},
+		state.peers = { heard = {}, bad = {}, unreachable = {}, rounds = {}, recent = {}, recentCount = 0, typed = {},
 			stats = { misses = 0, missBy = {}, hidden = 0, notOurs = 0, unmatched = 0, templates = {},
 				unreachable = 0, holds = 0, retargeted = 0, targetOffline = 0 } }
 	end
@@ -449,14 +464,19 @@ function Transport.WhisperTarget(name)
 	local u = P.unreachable[id]
 	if u then
 		if u > t then return nil, "unreachable" end
-		P.unreachable[id], P.bad[id] = nil, nil   -- the wait is over: every spelling may be tried again
+		-- NET-08 (review 2026-12-02): the wait is over, but a refused spelling stays refused for its own BAD_FORM_TTL:
+		-- only a spelling not refused yet, or whose refusal ran out, is tried
+		P.unreachable[id] = nil
 	end
 	local bad = P.bad[id]
 	for _, form in ipairs(candidates(name, id, entry)) do
 		local untilAt = bad and bad[form:lower()]
 		if not untilAt or untilAt <= t then return form, id end
 	end
-	P.unreachable[id] = t + Transport.UNREACHABLE
+	-- no spelling left: each wait in a row is twice the one before, up to BAD_FORM_TTL (Heard starts again from UNREACHABLE)
+	local rounds = P.rounds[id] or 0
+	P.rounds[id] = rounds + 1
+	P.unreachable[id] = t + math.min(Transport.UNREACHABLE * 2 ^ rounds, Transport.BAD_FORM_TTL)
 	return nil, "unreachable"
 end
 
@@ -474,6 +494,7 @@ function Transport.Heard(sender)
 	local id = Transport.PeerId(sender)
 	P.heard[id] = { form = sender, at = now() }
 	P.unreachable[id] = nil
+	if P.rounds then P.rounds[id] = nil end
 	if P.bad[id] then P.bad[id][sender:lower()] = nil end
 end
 
@@ -693,7 +714,32 @@ local function guildCheck(current)
 	for _, item in ipairs(doomed or {}) do drop(item, "guild") end
 end
 
+-- The lane of a message (NET-03): its distribution, or its whisper target.
+local function laneOf(item)
+	if item.dist == "WHISPER" then return "WHISPER|" .. tostring(item.target):lower() end
+	return item.dist
+end
+
+-- true while another message in pieces is still leaving on the lane of `item`.
+local function laneBusy(item, t)
+	local key = laneOf(item)
+	local lane = state.lanes[key]
+	if not lane or lane.item == item then return false end
+	if t - lane.at >= Transport.LANE_HOLD then   -- its answer never came: the lane is free again
+		state.lanes[key] = nil
+		return false
+	end
+	return true
+end
+
+local function freeLane(item)
+	local key = laneOf(item)
+	local lane = state.lanes[key]
+	if lane and lane.item == item then state.lanes[key] = nil end
+end
+
 -- The first message that may go now, in priority order; nil when none may. During a boss encounter only ALERT goes.
+-- A message in pieces waits while another one is leaving on its lane (NET-03).
 local function pick(t, current, boss)
 	for _, item in ipairs(state.queue) do
 		local gap = Transport.GAP[item.dist] or 1
@@ -702,6 +748,7 @@ local function pick(t, current, boss)
 			and (not boss or item.prio == "ALERT")
 			and (last == nil or t - last >= gap - 1e-9)
 			and (item.guild == nil or item.guild == current)
+		if ok and item.multi and laneBusy(item, t) then ok = false end
 		if ok and not rateFits(item, t) then ok = false end
 		if ok then return item end
 	end
@@ -714,6 +761,7 @@ end
 
 local function onResult(item, result)
 	state.inflight = state.inflight - 1
+	if item.multi then freeLane(item) end
 	local t, s, c = now(), state.stats, codes()
 	if result == c.AddOnMessageLockdown then state.refusedAt = t end   -- the client really refused: hold (see pass)
 	if result == c.Success then
@@ -766,6 +814,7 @@ local function dispatch(item, t)
 		end
 	end
 	state.inflight = state.inflight + 1
+	if item.multi then state.lanes[laneOf(item)] = { item = item, at = t } end
 	if item.dist == "WHISPER" and item.wireTarget then noteWhisper(item.wireTarget, item.peerId, t) end
 	local answered = false
 	Transport.wire(item.prio, item.payload, item.dist, item.wireTarget or item.target, function(result)
@@ -1071,6 +1120,7 @@ function Transport:DebugLines()
 	if st.readOnly then mode = mode .. ", read-only"
 	elseif st.flagged then mode = mode .. ", the client says restricted but sends go through" end
 	if st.held then mode = mode .. ", held (" .. tostring(st.held) .. ")" end
+	if state.boss then mode = mode .. ", boss encounter (only ALERT messages go)" end   -- NET-04
 	local lines = {
 		("Transport: %s, prefix %s, registered %s"):format(mode, tostring(Transport.PREFIX), Transport.registered and "yes" or "no"),
 		("  queued %d (guild %d, officer %d, whisper %d), in flight %d, restored at login %d"):format(st.queued,
@@ -1104,7 +1154,9 @@ if ns.addon then
 	-- each module embeds AceEvent itself: one handler per event and object, so modules never replace each other's
 	LibStub("AceEvent-3.0"):Embed(Transport)
 	Transport:RegisterEvent("PLAYER_LOGOUT", function() Transport:SaveQueue() end)
-	Transport:RegisterEvent("ENCOUNTER_START", function() if ns.Compat then ns.Compat.encounter = true end end)
+	-- the time it started: Compat.EncounterInProgress trusts the client's answer once the start is a few seconds old, and
+	-- the flag ends by itself after Compat.ENCOUNTER_MAX (NET-04)
+	Transport:RegisterEvent("ENCOUNTER_START", function() if ns.Compat then ns.Compat.encounter = ns.Compat.Now() end end)
 	Transport:RegisterEvent("ENCOUNTER_END", function()
 		if ns.Compat then ns.Compat.encounter = nil end
 		if #state.queue > 0 then pass() end
@@ -1113,6 +1165,8 @@ if ns.addon then
 	-- every chat window; a loading screen in the session (not the login, not a /reload) holds the whispers a moment
 	Transport:RegisterEvent("CHAT_MSG_SYSTEM", function(_, text) Transport:OnSystemMessage(text) end)
 	Transport:RegisterEvent("PLAYER_ENTERING_WORLD", function(_, isLogin, isReload)
+		-- NET-04: a loading screen ends a boss encounter for this client (it left the instance, or the event was lost)
+		if ns.Compat then ns.Compat.encounter = nil end
 		if not isLogin and not isReload then Transport:HoldWhispers(Transport.LOADING_HOLD) end
 	end)
 	if type(ChatFrame_AddMessageEventFilter) == "function" then

@@ -289,9 +289,15 @@ describe("malformed messages (SPEC-11 §6.2)", function()
 		eq(S():Get("accounts", BOB).main, BOBALT, "an earlier time of the same rev loses")
 	end)
 
-	it("rev = MAX_REV only 'locks' an id its sender may write", function()
+	it("rev = MAX_REV locks no id: it is past the cap of its time (NET-07)", function()
 		truthy(arrive("REC", { s = "accounts", r = { acct(BOB) } }, "Bob"))
-		truthy(arrive("REC", { s = "accounts", r = { acct(MAL, nil, { rev = S().MAX_REV }) } }, "Mallory"), "its own id: fine")
+		arrive("REC", { s = "accounts", r = { acct(MAL, nil, { rev = S().MAX_REV }) } }, "Mallory")
+		isNil(S():Get("accounts", MAL), "not even its own id")
+		truthy(arrive("REC", { s = "accounts", r = { acct(MAL, nil, { rev = S().RevCap(GetServerTime()) }) } }, "Mallory"))
+		Mock.Advance(2)   -- the mock's server clock moves in frame steps: one second may round down
+		truthy(arrive("REC", { s = "accounts", r = { acct(MAL, nil, { rev = S().RevCap(GetServerTime()), time = GetServerTime(),
+			main = MAL }) } }, "Mallory"), "the highest rev it may send is still replaced one second later")
+		eq(S():Get("accounts", MAL).main, MAL)
 		arrive("REC", { s = "accounts", r = { acct(BOB, nil, { rev = S().MAX_REV }) } }, "Mallory")
 		eq(S():Get("accounts", BOB).rev, 1, "Bob's record is untouched")
 		truthy(arrive("REC", { s = "accounts", r = { acct(BOB, nil, { rev = 2 }) } }, "Bob"))

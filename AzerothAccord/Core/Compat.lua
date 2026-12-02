@@ -2765,12 +2765,24 @@ function Compat.RealmTime()
 end
 
 -- True while a boss encounter is in progress (SPEC-14 §10): C_InstanceEncounter.IsEncounterInProgress or the global;
--- Compat.encounter is set from ENCOUNTER_START to ENCOUNTER_END (Net/Transport.lua).
+-- Compat.encounter is the time (Compat.Now) of ENCOUNTER_START, cleared at ENCOUNTER_END and at a loading screen
+-- (Net/Transport.lua). NET-04 (review 2026-12-02): the flag alone no longer outvotes the client: once the start is
+-- ENCOUNTER_GRACE seconds old the client's answer decides (a "no" clears the flag), and without that API the flag ends
+-- by itself after ENCOUNTER_MAX seconds, so a lost ENCOUNTER_END (who left the instance during the fight) cannot hold
+-- the messages for the rest of the session.
+Compat.ENCOUNTER_GRACE = 5
+Compat.ENCOUNTER_MAX = 1800
 function Compat.EncounterInProgress()
-	if Compat.encounter then return true end
 	local v, state = first("C_InstanceEncounter.IsEncounterInProgress")
-	if state == AVAILABLE then return v and true or false end
-	v, state = first("IsEncounterInProgress")
+	if state ~= AVAILABLE then v, state = first("IsEncounterInProgress") end
+	local flag = Compat.encounter
+	if flag then
+		local age = type(flag) == "number" and Compat.Now() - flag or 0
+		if age >= Compat.ENCOUNTER_MAX or (state == AVAILABLE and not v and age >= Compat.ENCOUNTER_GRACE) then
+			Compat.encounter, flag = nil, nil
+		end
+	end
+	if flag then return true end
 	if state == AVAILABLE then return v and true or false end
 	return false
 end
