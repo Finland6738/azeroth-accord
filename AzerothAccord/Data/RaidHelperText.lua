@@ -37,20 +37,34 @@ Text.STATES = { "signed", "late", "bench", "tentative", "absence" }
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Cleaning
+-- `s` without its trailing spaces (`all`: every %s byte, else only " "), looked for from the end: gsub("%s+$") tries again
+-- from every byte of a long run of spaces inside the text, quadratic on a pasted text (RAID-06).
+local SPACE = { [9] = true, [10] = true, [11] = true, [12] = true, [13] = true, [32] = true }
+local function trimEnd(s, all)
+	local i = #s
+	while i > 0 do
+		local b = s:byte(i)
+		if not (b == 32 or (all and SPACE[b])) then break end
+		i = i - 1
+	end
+	return s:sub(1, i)
+end
+Text.TrimEnd = trimEnd
+
 ---------------------------------------------------------------------------------------------------------------------
 -- A text of the export made safe to keep and show: control characters out, the spaces at the ends too, at most
 -- FIELD_MAX characters (never half a UTF-8 character), "|" doubled. nil for no text.
 function Text.Clean(s)
 	if type(s) == "number" then s = tostring(s) end
 	if type(s) ~= "string" then return nil end
-	s = s:gsub("[%z\1-\31\127]", " "):gsub("^ +", ""):gsub(" +$", "")
+	s = trimEnd((s:gsub("[%z\1-\31\127]", " "):gsub("^ +", "")))
 	local n, i = 0, 1
 	while i <= #s do
 		local b = s:byte(i)
 		local size = b >= 240 and 4 or b >= 224 and 3 or b >= 192 and 2 or 1
 		n = n + 1
 		if n > Text.FIELD_MAX then
-			s = s:sub(1, i - 1):gsub(" +$", "")
+			s = trimEnd(s:sub(1, i - 1))
 			break
 		end
 		i = i + size
@@ -412,7 +426,7 @@ function Text.Parse(text)
 	if type(text) ~= "string" then return nil, "empty" end
 	if #text > Text.MAX_TEXT then return nil, "long" end
 	-- the game's edit box may give a pasted "|" doubled; a byte order mark may come with a saved file
-	text = text:gsub("||", "|"):gsub("^\239\187\191", ""):gsub("\r\n", "\n"):gsub("\r", "\n"):gsub("^%s+", ""):gsub("%s+$", "")
+	text = trimEnd((text:gsub("||", "|"):gsub("^\239\187\191", ""):gsub("\r\n", "\n"):gsub("\r", "\n"):gsub("^%s+", "")), true)
 	if text == "" then return nil, "empty" end
 	if text:find("%z") then return nil, "broken" end
 	local first = text:sub(1, 1)

@@ -84,7 +84,8 @@ View.AnswerText = answerText
 -- Everything the lines need; `key` the chosen event (nil: the next one to come, else the first).
 function View.Model(key)
 	local C = ns.Calendar
-	local m = { state = C.State(), now = ns.Compat.ServerTime(), canCreate = C:CanCreateLocal() }
+	-- now: the realm's clock read as UTC, as the starts of the events are (RAID-05)
+	local m = { state = C.State(), now = C.RealmNow(), canCreate = C:CanCreateLocal() }
 	m.events = {}
 	for _, e in ipairs(C.events) do m.events[#m.events + 1] = e end
 	for _, e in ipairs(C:LocalEvents()) do m.events[#m.events + 1] = e end

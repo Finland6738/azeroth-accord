@@ -32,8 +32,9 @@
 --                    Data/RaidHelper.lua checks it); officers only (authorAny)
 --   C:<key>          { at, raid, bench, as? }                      the line-up and bench of an event (M10.7,
 --                    Data/Composition.lua checks it); officers only (authorAny)
--- The key of an event is "c<eventID>" (calendar) or "f<GUID>:<n>" (addon only). `at` and `start` are server times (of
--- H:, `start` is the realm's date and time as a calendar event's and `at` the time of the import); a record expires
+-- The key of an event is "c<eventID>" (calendar) or "f<GUID>:<n>" (addon only). `start` and the `at` of R: and A:
+-- are an event's start, the realm's date and time read as UTC (Calendar.Stamp; compared with Calendar.RealmNow, never
+-- with the server time); the `at` of H: is the server time of the import; a record expires
 -- Calendar.KEEP seconds after its event. No record says who was at a raid (RAID-05). Calendar.MAX_BYTES is the size of a
 -- record, but of H: (the set takes RaidHelper.MAX_BYTES for it) and of C: (Composition.LINEUP_BYTES).
 --
@@ -88,6 +89,14 @@ function Calendar.Stamp(y, m, d, h, mi)
 	local doe = yoe * 365 + floor(yoe / 4) - floor(yoe / 100) + doy
 	local days = era * 146097 + doe - 719468
 	return days * DAY + (h or 0) * 3600 + (mi or 0) * 60
+end
+
+-- Now on the realm's clock of the calendar read as UTC (Compat.RealmTime), as the start of a calendar event or of an
+-- event of the addon is; the server time when the client has no realm clock (RAID-05).
+function Calendar.RealmNow()
+	local t = ns.Compat and ns.Compat.RealmTime and ns.Compat.RealmTime()
+	local stamp = t and Calendar.Stamp(t.year, t.month, t.day, t.hour, t.minute)
+	return stamp or now()
 end
 
 -- The start of a calendar row (GetGuildEventInfo) in server seconds, or nil.
@@ -443,9 +452,9 @@ function Calendar:SuggestRole(key)
 	elseif ns.Integrations then
 		local p = ns.Integrations:Provider("raid")
 		local e = p and p.Entry and p.Entry(ns.Compat.Player.Name())
-		if e and e.ms1 then own = e end
+		if e and e.ms1 and e.ms1.role then own = e end
 	end
-	if own and own.ms1 then
+	if own and own.ms1 and own.ms1.role then
 		local target = ns.Composition and ns.Composition:Target()
 		if own.ms2 and target then
 			local counts = self:RoleCounts(key, me)
@@ -494,9 +503,31 @@ function Calendar.YesCall(info, status)
 	return "available"
 end
 
+-- Sends the answer kept in Calendar.outcome[key] for the open event `e` (RAID-01: only once the client has loaded the
+-- event; the call is chosen from the loaded event, else from the guild row). False when the client refused the call:
+-- the event is closed and the game's calendar window opens.
+function Calendar:SendAnswer(key, e)
+	local res = self.outcome[key]
+	if not res then return false end
+	local info = Cal().EventInfo()
+	local status = info and info.inviteStatus or e.status
+	local call = res.answer == "yes" and Calendar.YesCall(info or { calendarType = e.kind }, status) or CALLS[res.answer]
+	res.call, res.loading = call, nil
+	self.blockedCall = nil
+	local state = Cal().Respond(call)
+	if state ~= ns.Compat.AVAILABLE or self.blockedCall then
+		self:Finish("blocked")
+		Cal().ShowGame()
+		return false
+	end
+	return true
+end
+
 -- The player's answer to an event, from a click: answer = "yes" | "maybe" | "no"; role optional (kept in R: or A:).
 -- A calendar event: the answer goes into the game calendar (true, "pending" while the server answers). An event of
 -- the addon: the record A:. Returns true, or false and a reason.
+-- The client may load an opened event later, with CALENDAR_OPEN_EVENT (RAID-01): the answer is sent at once when the
+-- event is already loaded (inside the click), else when CALENDAR_OPEN_EVENT comes (Calendar:OnOpenEvent).
 function Calendar:Answer(key, answer, role)
 	if not Calendar.Enabled() then return false, "off" end
 	if not Calendar.ANSWERS[answer] then return false, "answer" end
@@ -506,15 +537,12 @@ function Calendar:Answer(key, answer, role)
 	if not e then return false, "missing" end
 	local ok, why = openEvent(self, e, "answer")
 	if not ok then return false, why end
-	local info = Cal().EventInfo()
-	local call = answer == "yes" and Calendar.YesCall(info, info and info.inviteStatus or e.status) or CALLS[answer]
-	self.outcome[key] = { answer = answer, pending = true, call = call }
-	self.blockedCall = nil
-	local state = Cal().Respond(call)
-	if state ~= ns.Compat.AVAILABLE or self.blockedCall then
-		self:Finish("blocked")
-		Cal().ShowGame()
-		return false, "blocked"
+	self.outcome[key] = { answer = answer, pending = true }
+	if Cal().EventInfo() then
+		if not self:SendAnswer(key, e) then return false, "blocked" end
+	else
+		self.outcome[key].loading = true
+		self.open.waiting = true
 	end
 	if role and answer ~= "no" then
 		local suggested, from = self:SuggestRole(key)
@@ -525,6 +553,28 @@ function Calendar:Answer(key, answer, role)
 	end)
 	emit("EVENT_CHANGED", key)
 	return true, "pending"
+end
+
+-- CALENDAR_OPEN_EVENT: the game's window took the open event (Accord lets go and reads again later), or the event
+-- Accord opened to answer is loaded now and the answer waiting for it goes.
+function Calendar:OnOpenEvent()
+	local o = self.open
+	if not o then return end
+	if Cal().FrameShown() then
+		self.open = nil
+		if o.purpose == "answer" then
+			local res = self.outcome[o.key] or {}
+			res.ok, res.why, res.pending, res.loading = false, "shown", nil, nil
+			self.outcome[o.key] = res
+		elseif o.ended then
+			o.ended("shown")
+		end
+		emit("EVENT_CHANGED", o.key)
+	elseif o.purpose == "answer" and o.waiting then
+		o.waiting = nil
+		self:SendAnswer(o.key, self:Event(o.key) or { eventID = o.eventID })
+		emit("EVENT_CHANGED", o.key)
+	end
 end
 
 -- An answer to an event of the addon: A:<key>:<GUID>.
@@ -549,7 +599,7 @@ function Calendar:CanCreateLocal()
 	return Calendar.Enabled() and Calendar.Fallback() and ns.Raid ~= nil and ns.Raid.CanWrite()
 end
 
--- An officer creates an event of the addon. start: server time. Returns the record, or nil and a reason: "off",
+-- An officer creates an event of the addon. start: the realm's date and time read as UTC (Calendar.Stamp). Returns the record, or nil and a reason: "off",
 -- "calendar" (the client has a usable calendar, or is still waiting for it), "officer", "title", "start", "size", "note".
 function Calendar:CreateLocal(title, start, size, note)
 	if not Calendar.Enabled() then return nil, "off" end
@@ -557,7 +607,7 @@ function Calendar:CreateLocal(title, start, size, note)
 	if not (ns.Raid and ns.Raid.CanWrite()) then return nil, "officer" end
 	if type(title) == "string" then title = title:gsub("^%s+", ""):gsub("%s+$", "") end
 	if not cleanText(title, Calendar.TITLE_MAX, 1) then return nil, "title" end
-	local t = now()
+	local t = Calendar.RealmNow()
 	if type(start) ~= "number" or start < t - 3600 or start > t + 60 * DAY then return nil, "start" end
 	size = tonumber(size) or 0
 	if size ~= floor(size) or size < Calendar.SIZE_MIN or size > Calendar.SIZE_MAX then return nil, "size" end
@@ -650,7 +700,7 @@ end
 -- event are also sent when the event opens, before the server took the answer); an error or the timeout closes it too.
 function Calendar:AnswerSeen()
 	local o = self.open
-	if not (o and o.purpose == "answer") then return false end
+	if not (o and o.purpose == "answer") or o.waiting then return false end
 	local res = self.outcome[o.key]
 	local info = Cal().EventInfo()
 	if res and info and Cal().Answer(info.inviteStatus) == res.answer then
@@ -680,21 +730,7 @@ if ns.addon then
 			if Calendar.open then Calendar:Finish("error") end
 		end)
 	end
-	-- the game's window took the open event: Accord lets go and reads again later
-	Calendar:RegisterEvent("CALENDAR_OPEN_EVENT", function()
-		local o = Calendar.open
-		if o and Cal().FrameShown() then
-			Calendar.open = nil
-			if o.purpose == "answer" then
-				local res = Calendar.outcome[o.key] or {}
-				res.ok, res.why, res.pending = false, "shown", nil
-				Calendar.outcome[o.key] = res
-			elseif o.ended then
-				o.ended("shown")
-			end
-			emit("EVENT_CHANGED", o.key)
-		end
-	end)
+	Calendar:RegisterEvent("CALENDAR_OPEN_EVENT", function() Calendar:OnOpenEvent() end)
 	Calendar:RegisterEvent("ADDON_ACTION_BLOCKED", function(_, addon, fn)
 		if addon == ADDON_NAME and type(fn) == "string" and fn:find("C_Calendar", 1, true) then Calendar.blockedCall = fn end
 	end)

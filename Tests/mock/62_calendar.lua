@@ -15,6 +15,8 @@
 --   Mock.calendar.Set{ silent = true,       -- OpenCalendar never answers (a client without a usable calendar)
 --                      protected = true,    -- the answer calls work only inside a click (Mock.hardware > 0)
 --                      refuse = true,       -- the server answers CALENDAR_UPDATE_ERROR to every answer
+--                      async = true,        -- an opened event loads one frame later, with CALENDAR_OPEN_EVENT: until
+--                                           -- then GetEventInfo is nil and the answer calls do nothing (RAID-01)
 --                      -- what this character may write (all true when left out):
 --                      create = false,      -- CanAddEvent is false
 --                      edit = false,        -- EventCanEdit is false (an event of its own, e.mine, can still be edited)
@@ -81,7 +83,7 @@ local function answer(name, status)
 	return function()
 		if not protected(name) then return end
 		local e = cal.open
-		if not e then return end
+		if not e or not cal.loaded then return end
 		cal.calls[#cal.calls + 1] = { call = name, eventID = e.eventID }
 		later(function()
 			if cal.refuse then
@@ -175,8 +177,10 @@ local function install()
 				idx = idx + 1
 				if idx == index then
 					cal.open = e
+					cal.loaded = not cal.async
 					cal.opened = cal.opened + 1
 					later(function()
+						if cal.open == e then cal.loaded = true end
 						Mock.Fire("CALENDAR_OPEN_EVENT", "PLAYER")
 						if cal.open == e then Mock.Fire("CALENDAR_UPDATE_INVITE_LIST", true) end
 					end)
@@ -188,7 +192,7 @@ local function install()
 	end
 	function api.GetEventInfo()
 		local e = cal.open
-		if not e then return nil end
+		if not e or not cal.loaded then return nil end
 		return { title = e.title, calendarType = e.calendarType or "GUILD_EVENT", inviteStatus = e.own or STATUS.NotSignedup,
 			inviteType = 1, isLocked = false, eventType = e.eventType or 0 }
 	end
@@ -287,6 +291,7 @@ function cal.Set(config)
 	cal.silent = config.silent == true
 	cal.protected = config.protected == true
 	cal.refuse = config.refuse == true
+	cal.async = config.async == true
 	cal.create, cal.edit, cal.invite, cal.status = config.create, config.edit, config.invite, config.status
 	cal.refuseWrite, cal.silentWrite = config.refuseWrite, config.silentWrite
 	install()

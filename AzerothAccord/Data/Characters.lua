@@ -144,15 +144,33 @@ function Chars:Parts()
 	return out
 end
 
+-- true when two values hold the same content (tables compared field by field); `skip` a key left out at the top.
+local function same(a, b, skip)
+	if a == b then return true end
+	if type(a) ~= "table" or type(b) ~= "table" then return false end
+	for k, v in pairs(a) do
+		if k ~= skip and not same(v, b[k]) then return false end
+	end
+	for k in pairs(b) do
+		if k ~= skip and a[k] == nil then return false end
+	end
+	return true
+end
+
+-- Writes a part read now. The same content again only renews its time: no CHARACTERS_CHANGED, nothing for the diary
+-- (PER-01: a part read every second, as the cooldowns on SPELL_UPDATE_COOLDOWN, would redraw every Personal page and
+-- empty the item tooltips' cache each time). CHARACTERS_CHANGED(guid, name) names the part.
 function Chars:SetPart(guid, name, data)
 	local root = db(true)
 	local e = root and root.chars[guid]
 	if type(e) ~= "table" or type(name) ~= "string" or type(data) ~= "table" then return false end
 	if type(e.parts) ~= "table" then e.parts = {} end
+	local old = e.parts[name]
 	data.at = now()
 	e.parts[name] = data
+	if type(old) == "table" and same(old, data, "at") then return true end
 	if ns.Diary then ns.Diary:Part(guid, name, data) end   -- the diary follows profs, reps and saved (M19.13)
-	emit("CHARACTERS_CHANGED", guid)
+	emit("CHARACTERS_CHANGED", guid, name)
 	return true
 end
 

@@ -11,7 +11,8 @@
 --   exalted  the part `reps` (Data/Progress.lua): a faction that reaches rank 8
 --
 -- AzerothAccordPersonalDB.diary = { [GUID] = { list = { { k, at, v, n, x, r } }, since, lv, bosses = { [id|name] = true },
---   nb, items = { [itemID] = true }, ni, pm = { [skill line] = true }, ex = { [faction] = true }, src = { [source] = true } } }
+--   nb, items = { [itemID] = true }, ni, pm = { [skill line] = true }, ex = { [faction] = true }, src = { [source] = true },
+--   wait = { [itemID] = true } } }
 --   list    the entries, oldest first, at most MAX (the oldest goes): k the kind, at the server time, v a number (the level,
 --           the encounter, the item, the skill line, the faction), n a name (the boss, the profession, the faction), x the
 --           raid's name, r the rank of a profession; names at most TEXT_MAX bytes
@@ -19,6 +20,8 @@
 --   lv      the last level seen; bosses / items the bosses and the epic items already seen (at most SET_MAX each, nb / ni
 --           count them); pm / ex the professions at the top and the factions at Exalted already seen
 --   src     the sources whose first read was taken as the baseline: bags, bank, worn, saved, profs, reps
+--   wait    the items of a baseline the client had not loaded yet (at most SET_MAX): still the baseline when they load,
+--           also after a /reload or beyond PENDING_MAX (PER-05: an epic already owned never becomes an entry)
 -- No invented past (Q189): the first read of each source after M19.13 is only remembered, never an entry.
 -- Never sent, never in a record, a summary, the backup or an export (SPEC-23 PER-01); the demo reads and writes nothing.
 --
@@ -95,7 +98,7 @@ local function diaryOf(guid, create)
 		r[guid] = d
 	end
 	if create then
-		for _, key in ipairs({ "list", "bosses", "items", "pm", "ex", "src" }) do
+		for _, key in ipairs({ "list", "bosses", "items", "pm", "ex", "src", "wait" }) do
 			if type(d[key]) ~= "table" then d[key] = {} end
 		end
 		if not num(d.since) then d.since = now() end
@@ -197,7 +200,16 @@ function Diary:Part(guid, part, data)
 	return readSaved(guid, d, data.list)
 end
 
+-- The item `id` of the baseline waits for the client: kept in d.wait (PER-05).
+local function waitFor(d, id)
+	if d.wait[id] then return end
+	local n = 0
+	for _ in pairs(d.wait) do n = n + 1 end
+	if n < Diary.SET_MAX then d.wait[id] = true end
+end
+
 local function epicSeen(guid, d, id, base)
+	d.wait[id] = nil
 	if not remember(d, "items", "ni", id) then return 0 end
 	if base then return 0 end
 	return add(guid, d, { k = "epic", v = id }) and 1 or 0
@@ -205,8 +217,10 @@ end
 
 local function consider(guid, d, id, base)
 	if d.items[id] or state.low[id] then return 0 end
+	base = base or d.wait[id] == true
 	local q = compat().Item.Quality(id)
 	if q == nil then   -- not loaded yet: ask the client and look again when it has it
+		if base then waitFor(d, id) end
 		local p = state.pending[id]
 		if p then
 			p.base = p.base or base
@@ -219,6 +233,7 @@ local function consider(guid, d, id, base)
 	end
 	if q < Diary.EPIC then
 		state.low[id] = true
+		d.wait[id] = nil
 		return 0
 	end
 	return epicSeen(guid, d, id, base)
@@ -248,13 +263,14 @@ function Diary:OnItemLoaded(id)
 	state.pending[id] = nil
 	state.npending = state.npending - 1
 	state.loads = state.loads + 1
+	local d = diaryOf(p.guid, true)
 	if q < Diary.EPIC then
 		state.low[id] = true
+		if d then d.wait[id] = nil end
 		return 0
 	end
-	local d = diaryOf(p.guid, true)
 	if not d or d.items[id] then return 0 end
-	return epicSeen(p.guid, d, id, p.base)
+	return epicSeen(p.guid, d, id, p.base or d.wait[id] == true)
 end
 
 -- BOSS_KILL (handed over by Data/Timers.lua): a raid boss killed by the logged-in character.

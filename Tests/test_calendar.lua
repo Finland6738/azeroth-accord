@@ -205,6 +205,76 @@ describe("a client that refuses the calls from an addon", function()
 	end)
 end)
 
+describe("a client that loads an opened event later (RAID-01)", function()
+	before_boot(setup(3, { async = true }))
+
+	it("sends the answer once CALENDAR_OPEN_EVENT says the event is loaded, with the sign-up call", function()
+		Mock.Advance(1)
+		local ok, why = C():Answer(key(101), "yes", "melee")
+		truthy(ok); eq(why, "pending")
+		eq(#Mock.calendar.calls, 0, "nothing sent before the event is loaded")
+		truthy(C().outcome[key(101)].loading)
+		Mock.Advance(1)
+		eq(Mock.calendar.calls[1] and Mock.calendar.calls[1].call, "EventSignUp")
+		Mock.Advance(1)
+		eq(Mock.calendar.events[1].own, Mock.calendar.STATUS.Signedup, "the game calendar has the sign-up")
+		truthy(C().outcome[key(101)].ok)
+		isNil(Mock.calendar.open); eq(Mock.calendar.opened, Mock.calendar.closed)
+	end)
+
+	it("answers maybe and no the same way", function()
+		Mock.Advance(1)
+		truthy(C():Answer(key(101), "maybe"))
+		Mock.Advance(3)
+		eq(C():Event(key(101)).answer, "maybe")
+		truthy(C():Answer(key(101), "no"))
+		Mock.Advance(3)
+		eq(Mock.calendar.calls[2].call, "EventDecline")
+		eq(C():Event(key(101)).answer, "no")
+	end)
+end)
+
+describe("a client that loads an opened event later and refuses calls outside a click", function()
+	before_boot(setup(3, { async = true, protected = true }))
+
+	it("opens the game's calendar instead, never times out in silence", function()
+		Mock.Advance(1)
+		truthy(C():Answer(key(101), "yes"))
+		Mock.Advance(1)
+		eq(Mock.calendar.blocked, 1)
+		eq(Mock.calendar.toggled, 1, "the game's calendar opened")
+		isNil(Mock.calendar.open, "the event was closed")
+		eq(C().outcome[key(101)].why, "blocked")
+	end)
+end)
+
+describe("the realm's clock (RAID-05)", function()
+	before_boot(setup(1, { silent = true }))
+
+	local function realm(offset)
+		C_DateAndTime = C_DateAndTime or {}
+		C_DateAndTime.GetCurrentCalendarTime = function()
+			local d = date("!*t", GetServerTime() + offset)
+			return { year = d.year, month = d.month, monthDay = d.day, hour = d.hour, minute = d.min }
+		end
+	end
+
+	it("takes an event of the addon two hours ahead on a realm behind UTC, and compares with the realm's clock", function()
+		Mock.Advance(C().FALLBACK_WAIT + 1)
+		truthy(C():CanCreateLocal())
+		local old = C_DateAndTime and C_DateAndTime.GetCurrentCalendarTime
+		realm(-6 * 3600)
+		local start = minute(C().RealmNow()) + 2 * 3600
+		eq(C().RealmNow() - (GetServerTime() - 6 * 3600) < 60, true)
+		local rec, why = C():CreateLocal("Raid", start, 25)
+		truthy(rec, why)
+		-- three hours before the realm's now is too far back
+		rec, why = C():CreateLocal("Raid", minute(C().RealmNow()) - 3 * 3600, 25)
+		isNil(rec); eq(why, "start")
+		C_DateAndTime.GetCurrentCalendarTime = old
+	end)
+end)
+
 describe("the role", function()
 	before_boot(setup(1))
 

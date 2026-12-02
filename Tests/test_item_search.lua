@@ -215,6 +215,24 @@ describe("the Search page", function()
 		eq(#V().result.rows, 0)
 		truthy(V().frame.empty:IsShown())
 	end)
+
+	it("stops searching again for an item the client never loads (PER-04)", function()
+		Mock.containers.Set(1, { { 99999, 1 } })   -- gone from the game: no name ever comes
+		Mock.Advance(5)
+		truthy(V():Open())
+		Mock.Advance(1)
+		V():SetSearch("cloth")
+		eq(V().result.loading, 1)
+		local drawn = V().drawn
+		Mock.Advance(30)
+		truthy(V().drawn - drawn <= V().RETRY_MAX, "at most RETRY_MAX searches again, not one a second")
+		eq(#V().result.rows, 2, "the items that load are found")
+		-- another text tries again
+		drawn = V().drawn
+		V():SetSearch("linen")
+		Mock.Advance(30)
+		truthy(V().drawn - drawn <= V().RETRY_MAX + 1)
+	end)
 end)
 
 ---------------------------------------------------------------------------------------------------------------------

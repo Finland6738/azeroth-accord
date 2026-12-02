@@ -164,6 +164,73 @@ describe("collecting in the background", function()
 		truthy(R():Part(ME, "cooldowns").list[1].e > ends + DAY, "the new end, from C_Spell.GetSpellCooldown")
 	end)
 
+	it("never makes a cooldown ready from the spell's read alone, only from the window (PER-02)", function()
+		Mock.tradeskill.own = { { name = "Alchemy", skillLine = 171, rank = 300, maxRank = 300, recipes = { TRANSMUTE } } }
+		Mock.timers.cooldowns = { [TRANSMUTE] = GetServerTime() + 3 * DAY }
+		Mock.Advance(8)
+		Mock.tradeskill.AddAllRecipeIDs()
+		Mock.tradeskill.open = 1
+		Mock.Fire("TRADE_SKILL_SHOW")
+		Mock.Advance(3)
+		Mock.tradeskill.open = nil
+		local ends = R():Part(ME, "cooldowns").list[1].e
+		-- the client does not report it on the spell (or lost its start after a restart)
+		Mock.timers.cooldowns[TRANSMUTE] = nil
+		Mock.Fire("SPELL_UPDATE_COOLDOWN")
+		Mock.Advance(2)
+		eq(R():Part(ME, "cooldowns").list[1].e, ends, "still running")
+		-- nor shortens it
+		Mock.timers.cooldowns[TRANSMUTE] = GetServerTime() + DAY
+		Mock.Fire("SPELL_UPDATE_COOLDOWN")
+		Mock.Advance(2)
+		eq(R():Part(ME, "cooldowns").list[1].e, ends)
+		eq(#notices(), 0)
+		-- the window's read does
+		Mock.timers.cooldowns[TRANSMUTE] = nil
+		Mock.tradeskill.open = 1
+		Mock.Fire("TRADE_SKILL_SHOW")
+		Mock.Advance(3)
+		Mock.tradeskill.open = nil
+		truthy(R():Part(ME, "cooldowns").list[1].e <= GetServerTime(), "ready")
+	end)
+
+	it("renews the time of an unchanged read without telling anybody (PER-01)", function()
+		Mock.tradeskill.own = { { name = "Alchemy", skillLine = 171, rank = 300, maxRank = 300, recipes = { TRANSMUTE } } }
+		Mock.timers.cooldowns = { [TRANSMUTE] = GetServerTime() + DAY }
+		Mock.Advance(8)
+		Mock.tradeskill.AddAllRecipeIDs()
+		Mock.tradeskill.open = 1
+		Mock.Fire("TRADE_SKILL_SHOW")
+		Mock.Advance(3)
+		Mock.tradeskill.open = nil
+		local changed = 0
+		A().Bus:On("CHARACTERS_CHANGED", function() changed = changed + 1 end)
+		local _, before = R():Part(ME, "cooldowns")
+		for _ = 1, 5 do
+			Mock.Fire("SPELL_UPDATE_COOLDOWN")
+			Mock.Advance(2)
+		end
+		eq(changed, 0, "nothing changed, nothing redrawn")
+		local _, after = R():Part(ME, "cooldowns")
+		truthy(after > before, "the read's time is renewed")
+		Mock.timers.cooldowns[TRANSMUTE] = GetServerTime() + 3 * DAY
+		Mock.Fire("SPELL_UPDATE_COOLDOWN")
+		Mock.Advance(2)
+		eq(changed, 1, "a new end is a change")
+	end)
+
+	it("keeps the lockouts that still run when a read comes back empty before the server answered (PER-06)", function()
+		Mock.timers.saved = { { name = "Molten Core", reset = 3 * DAY, raid = true, bosses = { { "Lucifron", true } } } }
+		Mock.Advance(8)
+		eq(#R():Part(ME, "saved").list, 1)
+		Mock.Reload()
+		Mock.timers.saved = {}   -- the next session: the client's count is still zero
+		Mock.Fire("PLAYER_LOGOUT")
+		eq(#R():Part(ME, "saved").list, 1, "an empty read before the answer does not wipe them")
+		Mock.Advance(8)
+		eq(#R():Part(ME, "saved").list, 0, "the server's answer does")
+	end)
+
 	it("waits for the end of combat", function()
 		Mock.Advance(8)
 		Mock.timers.saved = { { name = "Zul'Gurub", reset = DAY, raid = true, bosses = { { "Venoxis", true } } } }

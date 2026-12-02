@@ -125,6 +125,8 @@ Come è fatto (M11.2): la definizione dell'insieme in `Net/Store.lua` ha tre reg
 2. manda `HANDBOOK_CONFLICT(id)`, un avviso (modulo `handbook`, tipo `conflict`, livello `alert` di [SPEC-13 §3.2](SPEC-13-action-center-notices.md#32-moduli-tipi-e-interruttori)): "Your edit of <titolo> was replaced by <nome>'s edit of the same revision. Your text is kept in the page's revisions on this computer.";
 3. aggiunge una riga nel Centro azioni (fornitore `handbook`, urgenza 2) che apre le **revisioni** della pagina (§6) sulla propria versione persa, finché lo scrittore non sceglie *Restore* (una revisione nuova) o *Dismiss*.
 
+Lo stesso quando la versione propria è sostituita da una revisione **più nuova** dello stesso autore di una versione della stessa `rev` arrivata dopo e perdente qui, e il testo che arriva non è il proprio (RAID-04 della revisione del 2026-12-02): quello scrittore ha continuato dalla sua versione (per esempio spostando la pagina subito dopo averla salvata), non dalla propria. Il client lo ricorda solo in memoria (`Handbook.Rival`, il `transition` dell'insieme, che non rifiuta mai); nessun campo nuovo viaggia, così i client di prima non rifiutano le pagine.
+
 Solo l'autore della perdente è avvisato; il vincitore e i lettori no. Se il client dell'autore era offline quando è arrivata la vincitrice, il confronto si fa quando arriva (la propria versione è ancora in `revs` o nel record tenuto).
 
 ### 3.6 Sincronizzazione

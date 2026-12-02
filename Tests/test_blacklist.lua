@@ -91,6 +91,18 @@ describe("the done-when of M19.10", function()
 		eq(B():Count(), 1)
 	end)
 
+	it("ignores a whisper whose sender and GUID are secret (API-02)", function()
+		afterLogin()
+		truthy(B():Add({ name = "Zed Darkmoon", why = WHY }))
+		local old = issecretvalue
+		issecretvalue = function(v) return v == "Zed Darkmoon" or v == ZED or old(v) end
+		whisper("Zed Darkmoon", ZED)
+		issecretvalue = old
+		eq(#notices(), 0, "a secret sender is never compared with the list")
+		whisper("Zed Darkmoon", ZED)
+		eq(#notices(), 1, "a readable one is")
+	end)
+
 	it("gives one notice for a whisper from a listed name, and not a second within 30 minutes", function()
 		afterLogin()
 		truthy(B():Add({ name = "Zed Darkmoon", why = WHY }))

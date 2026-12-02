@@ -306,6 +306,21 @@ describe("an officer's client (LEDGER)", function()
 		eq(#Mock.errors, 0)
 	end)
 
+	it("gives the own pool entry as the season roster does, so the calendar proposes its role (RAID-03)", function()
+		truthy(I():SetSource("raid", "fdcp"))
+		local f = fake()
+		officerData(f)
+		f.data.pool[#f.data.pool + 1] = { name = "Testchar-TestRealm", class = "WARRIOR", role = "TANK", ms1 = 73, ms2 = 72,
+			status = "INACTIVE", alts = {} }
+		install(f)
+		local e = F().Entry("Testchar")
+		eq(e.ms1.role, "tank"); eq(e.ms2.role, "melee"); eq(e.class, "WARRIOR")
+		isNil(F().Entry("Nobody"))
+		local role, from = A().Calendar:SuggestRole("c101")
+		eq(role, "tank", "not the warrior's default role"); eq(from, "ms1")
+		deepEq(f.writes, {})
+	end)
+
 	it("hands out copies: changing what it read changes nothing in FDCP, and nothing is written", function()
 		truthy(I():SetSource("raid", "fdcp"))
 		local f = fake()

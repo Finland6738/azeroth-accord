@@ -35,6 +35,16 @@ describe("Resolve and Call", function()
 		eq(v, nil)
 	end)
 
+	it("keeps every value after nils, counting them with select (API-03)", function()
+		function HolesGlobal() return "a", nil, nil, "d", "e", nil end
+		local state, a, b, c, d, e, f = compat().Call("HolesGlobal")
+		eq(state, "available")
+		eq(a, "a"); isNil(b); isNil(c); eq(d, "d"); eq(e, "e"); isNil(f)
+		eq(select("#", compat().Call("HolesGlobal")), 7, "the state and the six values")
+		function HolesGlobal() return nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, 17 end
+		eq(select(18, compat().Call("HolesGlobal")), 17, "the 17th value, after sixteen nils")
+	end)
+
 	it("catches an erroring function", function()
 		function BoomGlobal() error("kaput") end
 		eq((compat().Call("BoomGlobal")), "error")
@@ -146,6 +156,22 @@ describe("guild helpers", function()
 		falsy(G.MemberIsOfficer("Stranger"))
 		eq(G.MemberRankIndex("Grunt-Other"), 3)
 		eq(G.RankIsOfficer(nil), nil)
+	end)
+
+	it("reads whether the officers' notes are visible from C_GuildInfo, the only one in the dump (API-01)", function()
+		Mock.guild.Set{ name = "G", myRank = 1 }
+		isNil(rawget(_G, "CanViewOfficerNote"), "the dump has no such global, nor has the mock")
+		truthy(compat().Guild.CanViewOfficerNote())
+		Mock.guild.SetMyRank(3)
+		falsy(compat().Guild.CanViewOfficerNote())
+		-- an older client with the global only
+		local saved = C_GuildInfo.CanViewOfficerNote
+		C_GuildInfo.CanViewOfficerNote = nil
+		CanViewOfficerNote = function() return true end
+		truthy(compat().Guild.CanViewOfficerNote())
+		CanViewOfficerNote = nil
+		falsy(compat().Guild.CanViewOfficerNote(), "neither: false")
+		C_GuildInfo.CanViewOfficerNote = saved
 	end)
 
 	it("officer rank flags degrade to unknown", function()

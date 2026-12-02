@@ -118,14 +118,9 @@ function GetGuildInfo(unit)
 end
 
 function IsGuildLeader() return guild.name ~= nil and guild.myRank == 0 end
--- CanViewOfficerNote / CanEditPublicNote / CanEditOfficerNote (api.json globals): the officer ranks may read the
--- officers' notes; Mock.guild.officerNoteVisible = true/false overrides that.
-function CanViewOfficerNote()
-	if guild.officerNoteVisible ~= nil then return guild.officerNoteVisible end
-	return guild.name ~= nil and guild.myRank <= guild.officerRanks
-end
+-- CanEditPublicNote (an api.json global); C_GuildInfo.CanViewOfficerNote and C_GuildInfo.CanEditOfficerNote are below:
+-- the dump has no global CanViewOfficerNote or CanEditOfficerNote (API-01), so the mock has none either.
 function CanEditPublicNote() return guild.name ~= nil and guild.myRank <= guild.officerRanks end
-function CanEditOfficerNote() return CanViewOfficerNote() end
 function CanGuildPromote() return guild.name ~= nil and guild.myRank <= guild.officerRanks end
 function CanGuildDemote() return CanGuildPromote() end
 function CanGuildRemove() return CanGuildPromote() end
@@ -166,6 +161,12 @@ end
 
 C_GuildInfo = {}
 function C_GuildInfo.IsGuildOfficer() return guild.name ~= nil and guild.myRank <= guild.officerRanks end
+-- the officer ranks may read the officers' notes; Mock.guild.officerNoteVisible = true/false overrides that
+function C_GuildInfo.CanViewOfficerNote()
+	if guild.officerNoteVisible ~= nil then return guild.officerNoteVisible end
+	return guild.name ~= nil and guild.myRank <= guild.officerRanks
+end
+function C_GuildInfo.CanEditOfficerNote() return C_GuildInfo.CanViewOfficerNote() end
 function C_GuildInfo.CanSpeakInGuildChat() return guild.name ~= nil end
 function C_GuildInfo.GetMOTD() return guild.motd or "" end
 function C_GuildInfo.GetInfoText() return guild.info or "" end

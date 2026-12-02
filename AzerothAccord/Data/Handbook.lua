@@ -443,14 +443,38 @@ end
 
 local function sameAccount(a, b) return a ~= nil and b ~= nil and store():SameAccount(a, b) end
 
+-- The other accounts' versions of the same revision as this account's that arrived after it and lost here (RAID-04):
+-- id -> { rev, author }. In memory only: a writer whose version lost may write again on top of its own (a move, a second
+-- save) before it receives the winner, and that newer revision then replaces this account's text.
+local rivals = {}
+
+-- Net/Store.lua `transition` of the set: never refuses; remembers a rival (above).
+function Handbook.Rival(held, rec)
+	if live(held) and live(rec) and type(rec.id) == "string" and rec.rev == held.rev and store().Compare(rec, held) < 0 then
+		local me_ = ownGUID()
+		if sameAccount(me_, held.author) and not sameAccount(me_, rec.author) and not (held.tpl and rec.tpl) then
+			rivals[rec.id] = { rev = rec.rev, author = rec.author }
+		end
+	end
+	return true
+end
+
 -- The record a revision replaces (Net/Store.lua `replaced`): it is kept as a past revision; a version of this account
--- replaced by another author's of the same revision is a conflict lost (SPEC-15 §3.5).
+-- replaced by another author's of the same revision is a conflict lost (SPEC-15 §3.5). So is one replaced by a newer
+-- revision of the author of a rival (above) whose text is not this account's (RAID-04): that writer went on from its own
+-- version, not from this account's.
 function Handbook.Replaced(held, rec, origin)
+	local rival = type(held) == "table" and rivals[held.id]
+	if type(held) == "table" then rivals[held.id] = nil end
 	if not live(held) then return end
 	local me_ = ownGUID()
+	local mine = origin == "remote" and sameAccount(me_, held.author) and not sameAccount(me_, rec.author)
 	-- two writers seeding the default pages at once (SPEC-15 §7.2) lose no text of anybody
-	local lost = origin == "remote" and held.rev == rec.rev and sameAccount(me_, held.author)
-		and not sameAccount(me_, rec.author) and not (held.tpl and rec.tpl)
+	local lost = mine and held.rev == rec.rev and not (held.tpl and rec.tpl)
+	if mine and not lost and rival and rival.rev == held.rev and rec.rev > held.rev and sameAccount(rival.author, rec.author)
+		and (rec.title ~= held.title or rec.body ~= held.body) then
+		lost = true
+	end
 	remember(held, lost, lost)
 	if lost then Handbook:Conflict(held, rec) end
 end

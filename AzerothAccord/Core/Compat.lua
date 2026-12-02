@@ -79,10 +79,13 @@ end
 
 -- Runs fn(...) under pcall. Returns state, detail, count, values-table. A secret result is dropped (nil) and the
 -- state becomes restricted; an error that talks about restrictions is restricted, any other error is error.
+-- The values and their count: select("#") counts the nils too, `#` on a table with holes gives any border (API-03: an API
+-- returning (a, nil, nil, d) could lose d).
+local function pack(...) return select("#", ...), { ... } end
+
 local function run(fn, ...)
 	if type(fn) ~= "function" then return MISSING, "not a function", 0, {} end
-	local packed = { pcall(fn, ...) }
-	local n = #packed
+	local n, packed = pack(pcall(fn, ...))
 	if not packed[1] then
 		local message = tostring(packed[2])
 		return restrictedMessage(message) and RESTRICTED or ERROR, message:sub(1, 120), 0, {}
@@ -287,10 +290,14 @@ function Guild.IsOfficer()
 	return state == AVAILABLE and v and true or false
 end
 
--- true when the player may read the officers' notes (CanViewOfficerNote), false when not or when the API is missing.
+-- true when the player may read the officers' notes, false when not or when the API is missing. The Forever dump has
+-- C_GuildInfo.CanViewOfficerNote only, not the old global (API-01: asking only the global, the note was never shown).
 function Guild.CanViewOfficerNote()
-	local v, state = first("CanViewOfficerNote")
-	return state == AVAILABLE and v == true
+	for _, path in ipairs({ "C_GuildInfo.CanViewOfficerNote", "CanViewOfficerNote" }) do
+		local v, state = first(path)
+		if state == AVAILABLE then return v == true end
+	end
+	return false
 end
 
 -- The guild message of the day as the game gives it ("" when there is none), nil when the client does not say. Accord
@@ -1421,6 +1428,11 @@ end
 function Tooltip.OnItem(fn)
 	if type(fn) ~= "function" then return nil end
 	local function call(tip, data)
+		-- a forbidden tooltip (the client's protected ones) is never read (API-02)
+		if type(tip) == "table" and type(tip.IsForbidden) == "function" then
+			local ok, forbidden = pcall(tip.IsForbidden, tip)
+			if not ok or forbidden then return end
+		end
 		local id = itemOfTip(tip, data)
 		if id then pcall(fn, tip, id) end
 	end
@@ -2785,7 +2797,7 @@ local CAPS = {
 	{ "guild.Invite", "guild", "C_GuildInfo.Invite", note = "[verify] protected: only from a click of the officer (M22.3, ADR 0023)" },
 	{ "guild.GetNumGuildMembers", "guild", "GetNumGuildMembers", call = true },
 	{ "guild.GetGuildRosterInfo", "guild", "GetGuildRosterInfo" },
-	{ "guild.CanViewOfficerNote", "guild", "CanViewOfficerNote", call = true },
+	{ "guild.CanViewOfficerNote", "guild", "C_GuildInfo.CanViewOfficerNote", call = true },
 	{ "guild.GetGuildRosterLastOnline", "guild", "GetGuildRosterLastOnline", note = "[verify] not in the dump" },
 	{ "guild.GuildRoster", "guild", "C_GuildInfo.GuildRoster" },
 	{ "guild.GuildControlGetRankFlags", "guild", "C_GuildInfo.GuildControlGetRankFlags" },

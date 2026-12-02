@@ -203,6 +203,17 @@ describe("reading an export", function()
 		for i = 1, 201 do rows[#rows + 1] = "N" .. i .. ",Tank" end
 		eq(why(table.concat(rows, "\n")), "many")
 	end)
+
+	it("takes the spaces off the end in linear time, also after a long run of spaces inside (RAID-06)", function()
+		eq(T().TrimEnd("a b \t\n ", true), "a b")
+		eq(T().TrimEnd("a b \t ", false), "a b \t")
+		eq(T().TrimEnd("   ", true), "")
+		eq(T().Clean("  Tilda  "), "Tilda")
+		local text = "Name,Role\nTilda,Tank" .. (" "):rep(60000) .. "x\n   "
+		local t0 = os.clock()
+		T().Parse(text)
+		eq(os.clock() - t0 < 1, true, "no quadratic scan")
+	end)
 end)
 
 describe("matching and importing", function()

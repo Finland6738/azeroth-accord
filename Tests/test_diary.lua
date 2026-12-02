@@ -164,6 +164,29 @@ describe("no invented past", function()
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
+describe("an epic already owned that the client loads only later (PER-05)", function()
+	before_boot(setup(nil, function(M)
+		M.containers.worn = { [16] = BLADE }
+		M.items.info[BLADE] = nil   -- the client does not load it in this session
+	end))
+
+	it("stays in the baseline after a /reload, and never becomes an entry", function()
+		login()
+		local d = saved()[ME]
+		truthy(d.src.worn)
+		truthy(d.wait[BLADE], "kept as waiting")
+		Mock.Reload()
+		Mock.items.info[BLADE] = { name = "Bonereaver's Edge", quality = 4 }
+		login()
+		Mock.Advance(5)
+		eq(#D():Entries(), 0, "no epic entry for an item already owned")
+		d = saved()[ME]
+		truthy(d.items[BLADE]); isNil(d.wait[BLADE])
+		eq(#Mock.errors, 0)
+	end)
+end)
+
+---------------------------------------------------------------------------------------------------------------------
 describe("the raid bosses", function()
 	before_boot(setup(nil, function(M)
 		M.world.inInstance, M.world.instanceType, M.world.instanceName = true, "raid", "Molten Core"

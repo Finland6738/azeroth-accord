@@ -595,7 +595,7 @@ end
 -- The player typed a whisper (SendChatMessage): the game's errors about that name stay visible.
 function Transport.NoteTypedWhisper(chatType, target)
 	if type(chatType) ~= "string" or chatType:upper() ~= "WHISPER" then return end
-	if type(target) ~= "string" or target == "" or compat().IsSecret(target) then return end
+	if type(target) ~= "string" or compat().IsSecret(target) or target == "" then return end   -- secret first (API-02)
 	peers().typed[formKey(target)] = now()
 end
 

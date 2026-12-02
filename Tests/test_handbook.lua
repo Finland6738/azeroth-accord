@@ -401,6 +401,35 @@ describe("two edits of the same revision (HBK-04)", function()
 		eq(lost, 1)
 	end)
 
+	it("is a conflict when the other writer went on from its own losing version (RAID-04)", function()
+		H():Save("P:raid", { title = "Raid", body = "Base.", order = 40 })
+		Mock.Advance(5)
+		local mine = H():Save("P:raid", { title = "Raid", body = "Mine." }, { base = 1 })
+		eq(mine.rev, 2)
+		-- the other writer's rev 2 (earlier) loses here; then its move of its own text (rev 3) arrives
+		eq((S():Receive("handbook", { page(OFF, "raid", { rev = 2, title = "Raid", time = mine.time - 2, body = "Theirs." }) },
+			"Boss", "GUILD")), 0)
+		eq(#H():Conflicts(), 0)
+		eq(S():Receive("handbook", { page(OFF, "raid", { rev = 3, title = "Raid", time = mine.time + 1, body = "Theirs.",
+			order = 45 }) }, "Boss", "GUILD"), 1)
+		local list = H():Conflicts()
+		eq(#list, 1, "my text lost to a newer revision is a conflict"); eq(list[1].winner, OFF)
+		local lost
+		for _, r in ipairs(H():Revisions("P:raid")) do if r.lost then lost = r end end
+		eq(lost.body, "Mine.")
+	end)
+
+	it("is not a conflict when the other writer moved my version on", function()
+		H():Save("P:loot", { title = "Loot", body = "Base.", order = 50 })
+		Mock.Advance(5)
+		local mine = H():Save("P:loot", { title = "Loot", body = "Mine." }, { base = 1 })
+		eq((S():Receive("handbook", { page(OFF, "loot", { rev = 2, title = "Loot", time = mine.time - 2, body = "Theirs." }) },
+			"Boss", "GUILD")), 0)
+		eq(S():Receive("handbook", { page(OFF, "loot", { rev = 3, title = "Loot", time = mine.time + 1, body = "Mine.",
+			order = 55 }) }, "Boss", "GUILD"), 1)
+		eq(#H():Conflicts(), 0)
+	end)
+
 	it("is not a conflict when a later revision replaces mine", function()
 		H():Save("P:info", { title = "Info", body = "Mine.", order = 10 })
 		eq(S():Receive("handbook", { page(OFF, "info", { rev = 2, title = "Info", time = GetServerTime() + 2 }) }, "Boss", "GUILD"), 1)

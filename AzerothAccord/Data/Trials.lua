@@ -151,10 +151,13 @@ end
 
 -- TRI-04: a newer revision of a trial extends it (a later end, still open) or closes it (open -> a closed state). It
 -- never reopens, shortens or moves it. An older revision is let through: the store then keeps the record it holds.
+-- The same revision is two officers who wrote without having seen each other's (RAID-02): no lock, Store.Compare picks
+-- one, the same on every client, whichever arrived first.
 function Trials.Transition(held, rec)
 	if Trials.KindOf(rec) ~= "T" or type(held) ~= "table" then return true end
 	if store().Compare(rec, held) <= 0 then return true end
 	if rec.char ~= held.char or rec.start ~= held.start or rec.days ~= held.days then return false, "locked" end
+	if rec.rev == held.rev then return true end
 	if (Trials.Number(rec.ends) or 0) < (Trials.Number(held.ends) or 0) then return false, "locked" end
 	if held.state ~= "open" then
 		if rec.state ~= held.state or rec.ends ~= held.ends or rec.closed ~= held.closed then return false, "locked" end

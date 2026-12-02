@@ -328,9 +328,11 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- CHAT_MSG_WHISPER(text, playerName, languageName, channelName, playerName2, specialFlags, zoneChannelID, channelIndex,
 -- channelBaseName, languageID, lineID, guid, ...) [verify on Forever what playerName carries].
+-- A secret sender or GUID (an instance in a restricted moment) is never compared or used as a key: asked first (API-02).
 function B:OnWhisper(_, sender, ...)
+	sender = compat().Readable(sender)
 	if type(sender) ~= "string" or sender == "" then return nil end
-	local guid = select(10, ...)
+	local guid = compat().Readable((select(10, ...)))
 	return self:Seen("whisper", { name = sender, guid = type(guid) == "string" and guid or nil })
 end
 

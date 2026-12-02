@@ -8,11 +8,13 @@
 --             the recipes with a cooldown: C_TradeSkillUI.GetRecipeCooldown for every learned recipe of a profession
 --             window the game shows (Data/RecipeScan.lua calls :CooldownsRead), then C_Spell.GetSpellCooldown of the
 --             ones already known at login, on SPELL_UPDATE_COOLDOWN (after DELAY.cooldowns) and at logout. A recipe
---             stays in the list once seen with a cooldown: ended, it shows "Ready".
+--             stays in the list once seen with a cooldown: ended, it shows "Ready". Only the window's read shortens a
+--             cooldown or makes it ready; the spell's read confirms or lengthens it (PER-02).
 --   saved     { list = { { n = instance, d = difficulty, r = server time of its reset, raid, x = extended, k = killed,
 --             t = bosses, b = { { n = boss, k = true }, ... } } } }
 --             RequestRaidInfo at login and DELAY.saved after BOSS_KILL; the answer UPDATE_INSTANCE_INFO is read with
---             GetNumSavedInstances, GetSavedInstanceInfo, GetSavedInstanceEncounterInfo; again at logout.
+--             GetNumSavedInstances, GetSavedInstanceInfo, GetSavedInstanceEncounterInfo; again at logout. An empty read
+--             replaces lockouts that still run only after that answer came in this session (PER-06).
 -- The mail about to go comes from the inventory's own mail part (Data/Inventory.lua, `x` of every attachment), and the
 -- resets (GetQuestResetTime, C_DateAndTime.GetSecondsUntilWeeklyReset) are read when shown, never saved.
 -- No read in combat: it waits for PLAYER_REGEN_ENABLED. Nothing here is ever sent, put in a record, the backup or an
@@ -50,7 +52,7 @@ Timers.MODULE = "personal"
 
 local state
 local function resetState()
-	state = { epoch = ((state and state.epoch) or 0) + 1, pending = {}, timers = {}, asked = false,
+	state = { epoch = ((state and state.epoch) or 0) + 1, pending = {}, timers = {}, asked = false, answered = false,
 		reads = { cooldowns = 0, saved = 0 }, notices = 0 }
 	Timers.state = state
 end
@@ -120,11 +122,15 @@ local function copyList(guid)
 end
 
 -- One recipe read: `left` seconds of cooldown (0 = ready). A running cooldown with a new end loses its notice mark;
--- a recipe never seen with a cooldown is added only while one runs.
-local function merge(list, by, spell, name, left, t)
+-- a recipe never seen with a cooldown is added only while one runs. `window`: the read comes from the profession
+-- window (the true end); the spell's own cooldown read without it can only confirm or lengthen a running cooldown, never
+-- shorten it or make it ready (PER-02: the client may not report a profession cooldown on the spell, or lose its start
+-- after a restart).
+local function merge(list, by, spell, name, left, t, window)
 	local old = by[spell]
 	if left >= Timers.CD_MIN then
 		local ends = floor(t + left)
+		if old and not window and old.e > t and ends < old.e - Timers.SAME_END then return end
 		if old then
 			if math.abs(old.e - ends) > Timers.SAME_END then old.w = nil end
 			old.e, old.n = ends, name or old.n
@@ -133,7 +139,7 @@ local function merge(list, by, spell, name, left, t)
 			list[#list + 1] = e
 			by[spell] = e
 		end
-	elseif old and old.e > t then
+	elseif old and old.e > t and window then
 		old.e = t   -- ended earlier than read: ready now
 	end
 end
@@ -160,7 +166,7 @@ function Timers:CooldownsRead(read)
 			local left = C.TradeSkill.RecipeCooldown(id)
 			if left then
 				seen = seen + 1
-				if left >= Timers.CD_MIN or by[id] then merge(list, by, id, left >= Timers.CD_MIN and spellName(id) or nil, left, t) end
+				if left >= Timers.CD_MIN or by[id] then merge(list, by, id, left >= Timers.CD_MIN and spellName(id) or nil, left, t, true) end
 			end
 		end
 	end
@@ -215,6 +221,14 @@ function Timers:ReadSaved()
 			if #list == Timers.SAVED_MAX then break end
 		end
 	end
+	-- an empty read replaces lockouts that still run only after the server answered RequestRaidInfo in this session
+	-- (PER-06: a logout in the first seconds, or an update with the count still zero, would wipe them)
+	if #list == 0 and not state.answered then
+		local held = Chars():Part(mine(), "saved")
+		for _, l in ipairs(held and type(held.list) == "table" and held.list or {}) do
+			if type(l) == "table" and num(l.r) and l.r > t then return false end
+		end
+	end
 	return write("saved", { list = list })
 end
 
@@ -251,6 +265,7 @@ function Timers:OnEvent(event, ...)
 			Timers:Notices()
 		end)
 	elseif event == "UPDATE_INSTANCE_INFO" then
+		if state.asked then state.answered = true end   -- the answer to RequestRaidInfo (PER-06)
 		self:ReadSaved()
 	elseif event == "BOSS_KILL" then
 		if ns.Diary then ns.Diary:BossKill(...) end   -- a first kill for the diary (M19.13)

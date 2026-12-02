@@ -173,6 +173,17 @@ describe("the menu when Blizzard_Menu loads late (R47)", function()
 		eq(Mock.menu.Hooked("MENU_UNIT_TARGET"), 1)
 		contains(A().DiscoveryMenu.Status(), "hooked 6 menus")
 	end)
+
+	it("takes a secret name or unit of a menu as no target, never comparing it (API-02)", function()
+		local M = A().DiscoveryMenu
+		eq(M.Spec({ chatTarget = "Kel Varn" }).name, "Kel Varn")
+		local old = issecretvalue
+		issecretvalue = function(v) return v == "Kel Varn" or v == "target" or old(v) end
+		local spec = M.Spec({ chatTarget = "Kel Varn" })
+		local unit = M.Spec({ unit = "target" })
+		issecretvalue = old
+		isNil(spec); isNil(unit)
+	end)
 end)
 
 describe("a character in a guild (Q143)", function()

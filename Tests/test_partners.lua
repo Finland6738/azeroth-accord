@@ -1,6 +1,6 @@
 -- Played with (M19.9; SPEC-23 §2.6; SPEC-10 Q172, Q182, Q183). Its done-when: two characters of the account with
 -- different partners show one list and one graph that add them up; nothing new is sent (a traffic test). Also: a pair
--- inside the account is left out; the maximum over the observers; the sum beyond 80 days added once; the graph with the
+-- inside the account is left out; the maximum over the observers; the sum beyond 30 days added once; the graph with the
 -- player pinned at the centre and at most 40 partners; the statistics without who gave the likes; without a guild; the
 -- demo; the switch.
 local function A() return AzerothAccord end
@@ -164,7 +164,19 @@ end)
 describe("beyond the records", function()
 	before_boot(setup())
 
-	it("adds the days older than 80 days once, and keeps them when the records expire", function()
+	it("loses no day after an absence of three weeks: a day is added long before its record expires (PER-03)", function()
+		Mock.Advance(10)
+		local rec = observe(CAT, day(75), { { ME, CAT, 40 } })
+		P():ComputeNow()
+		Mock.StepClock(20 * 86400)
+		S():Records("coplay")[rec] = nil   -- 95 days old now: expired
+		P():ComputeNow()
+		local cat = rowOf(P():Rows(), CAT)
+		notNil(cat, "the day is in the Personal file")
+		eq(cat and cat.minutes, 40)
+	end)
+
+	it("adds the days older than 30 days once, and keeps them when the records expire", function()
 		Mock.Advance(10)
 		playedTogether()
 		local old = observe(CAT, day(85), { { ME, CAT, 100 } })
@@ -174,7 +186,7 @@ describe("beyond the records", function()
 		eq(cat.minutes, 130, "30 in the records, 100 added from day -85")
 		eq(cat.days, 2)
 		local g = A().Config.db.personal.partners[A().GuildKey:Current()]
-		eq(g.upto, day(80))
+		eq(g.upto, day(30))
 		eq(g.p[CAT].m, 100); eq(g.p[CAT].n, "Cat")
 		P():ComputeNow()
 		P():ComputeNow()

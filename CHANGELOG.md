@@ -4,6 +4,24 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (review 2026-12-02: raid, personal and API, RAID-01..06, PER-01..06, API-01..03)
+
+- **Signing up from Events (RAID-01)**: the answer was sent in the same frame as `C_Calendar.OpenEvent`; a client that loads the opened event later got the wrong call or none, and the answer timed out. Accord now answers in the click only when the event is already loaded, else on `CALENDAR_OPEN_EVENT` (the call chosen from the loaded event or the calendar row); a client that refuses the call outside the click opens the game's calendar as before. The mock calendar can load events late (`async`). In-game check added to `docs/checklists/M10.md` §5.
+- **Trials (RAID-02)**: two officers who closed (or extended and closed) the same trial without having seen each other's revision kept different results for ever. The same revision is no longer "locked": `Store.Compare` picks one, the same on every client.
+- **FDCP role (RAID-03)**: with FDCP as the raid source the proposed sign-up role always came from the class. New `FDCP.Entry(name)` gives the pool entry in the season roster's shape (through `Composition.FromPool`); FDCP is only read.
+- **Handbook (RAID-04)**: a writer whose version lost a same-revision race and then wrote again on top of it (a move right after saving) replaced the other writer's text without a conflict. The client now remembers such a losing rival (in memory) and flags the conflict when that author's newer revision replaces its own text; no new field travels.
+- **Realm time (RAID-05)**: creating an event of the addon and picking the default event of *Events* compared the realm's clock read as UTC with the server time, with margins of hours; they now use `Calendar.RealmNow()`.
+- **Raid-Helper paste (RAID-06)**: trailing spaces were removed with `gsub("%s+$")`, quadratic on a long run of spaces; now trimmed from the end in linear time.
+- **Personal writes (PER-01)**: `Characters:SetPart` with the same content only renews the part's time: no `CHARACTERS_CHANGED`, no redraw, no emptied tooltip cache every second for a character with a known profession cooldown. The event now also names the part.
+- **Timers (PER-02, PER-06)**: the spell's own cooldown read (without the profession window) can only confirm or lengthen a cooldown, never make it *Ready*; an empty saved-instance read no longer replaces running lockouts before the server answered `RequestRaidInfo` in this session (a logout in the first seconds).
+- **Played with (PER-03)**: days are added to the Personal file after 30 days instead of 80 (SPEC-10 Q182, Q193), so an absence of up to 60 days loses no day whose co-play record expires at 90.
+- **Search (PER-04)**: an item the client never loads made the search run again every second; now at most 5 times per text.
+- **Diary (PER-05)**: an epic of the first read that the client had not loaded yet (or beyond the 200 pending) could become a diary entry after a `/reload`; such items are kept in the diary's `wait` and stay baseline.
+- **Officer note (API-01)**: `Compat.Guild.CanViewOfficerNote` asked only the global `CanViewOfficerNote`, which the Forever dump does not have: the member card never showed the officer note and the officer operations never offered it. It now asks `C_GuildInfo.CanViewOfficerNote` first. The mock lost the two globals the dump does not have (`CanViewOfficerNote`, `CanEditOfficerNote`).
+- **Secret values (API-02)**: the whisper handler of the blacklist, the guild chat handler of guild security, the typed-whisper hook of the transport and the Discovery menu now ask whether a sender, GUID or name is readable before comparing it or using it as a key; the item tooltip hook leaves a forbidden tooltip alone.
+- **Compat.run (API-03)**: return values are counted with `select("#")`, so the values after a `nil` are never lost.
+- **Not checked in the real game**: whether the client loads an opened calendar event late and whether the answer calls work outside the click (RAID-01), the spell cooldown of profession recipes after a restart (PER-02), the saved instances at a fast logout (PER-06), `C_GuildInfo.CanViewOfficerNote` on Forever (API-01) and secret values in an instance (API-02).
+
 ### Fixed (review data bugs DAT-01…DAT-10, [review of 2026-12-02](docs/review/REVIEW-2026-12-02.md))
 
 - **DAT-01** (high): a received `accounts` record is checked field by field (`Accounts.ValidRecord`: GUIDs, a name of at most 48 bytes without control characters or `|`, whole `level` and `classID`, at most 64 entries), and a `recipes` record's `rank`, `maxRank` and `name` (`Recipes.ValidMeta`). A record held from before is read with its types forced and `|` doubled, so one malformed record no longer breaks the account grouping or the profession cells for the whole guild. Older clients write the same fields and pass.

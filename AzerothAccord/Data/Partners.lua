@@ -39,7 +39,8 @@ local floor, sqrt, max, min = math.floor, math.sqrt, math.max, math.min
 local sort = table.sort
 
 Partners.AUTO = true              -- the offline tests switch the automatic start off (Tests/lib/harness.lua)
-Partners.ROLL_AFTER = 80          -- days: older days are added to the Personal file once (Q182)
+Partners.ROLL_AFTER = 30          -- days: older days are added to the Personal file once (Q182); 30, not 80, so that
+                                  -- an absence up to 60 days loses no day whose record expires at 90 (PER-03)
 Partners.MAX_PARTNERS = 500       -- per guild in the Personal file
 Partners.GRAPH_MAX = 40           -- partners in the graph (the ones with most hours)
 Partners.STEP = 40                -- records per frame

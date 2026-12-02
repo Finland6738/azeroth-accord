@@ -19,6 +19,8 @@ View.ROW_HEIGHT = 32
 View.TOOLBAR_HEIGHT = 36
 View.WHERE_MAX = 3         -- characters named in the Where cell; the rest are "+N"
 View.RETRY = 1             -- seconds before a search runs again while item names are loading
+View.RETRY_MAX = 5         -- times a search runs again for the same text: an item the client never loads (an item
+                           -- gone from the game, still in an alt's saved inventory) stops it (PER-04)
 
 View.search = ""
 View.result = nil
@@ -94,6 +96,7 @@ function View:SetSearch(text)
 	text = type(text) == "string" and text or ""
 	if text == self.search then return end
 	self.search = text
+	self.tries = 0
 	self:Redraw()
 end
 
@@ -109,9 +112,11 @@ function View:Open()
 	return shown
 end
 
--- While the client loads item names a search runs again once (GET_ITEM_INFO_RECEIVED comes per item).
+-- While the client loads item names a search runs again after View.RETRY seconds (GET_ITEM_INFO_RECEIVED comes per
+-- item), at most View.RETRY_MAX times for one text (PER-04).
 local function retry()
-	if View.retrying then return end
+	if View.retrying or (View.tries or 0) >= View.RETRY_MAX then return end
+	View.tries = (View.tries or 0) + 1
 	View.retrying = true
 	local function fire()
 		View.retrying = false
@@ -179,7 +184,7 @@ function View.refresh(f)
 	f.emptyIcon:SetShown(empty)
 	if empty then f.empty:SetText(L[result.empty and "ISRCH_EMPTY" or "ISRCH_NO_MATCH"]) end
 	f.table:SetData(list, true)
-	if (result.loading or 0) > 0 then retry() end
+	if (result.loading or 0) > 0 then retry() else View.tries = 0 end
 	View.drawn = (View.drawn or 0) + 1
 end
 

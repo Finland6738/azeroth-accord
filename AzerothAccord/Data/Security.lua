@@ -578,11 +578,13 @@ function Security:OnPresence(clubId, memberId, presence)
 end
 
 -- CHAT_MSG_GUILD (SEC-03, SEC-15). The arguments are passed on untouched: the first one, the text, is never read here.
--- Only the sender (argument 2) and the GUID (argument 12) are taken.
+-- Only the sender (argument 2) and the GUID (argument 12) are taken, and only when readable: a secret value is never
+-- compared or used as a key (API-02); such a line counts as unknown.
 function Security:OnGuildChat(...)
 	if not state.running then return end
-	local sender = (select(2, ...))
-	local guid = (select(12, ...))
+	local C = ns.Compat
+	local sender = C.Readable((select(2, ...)))
+	local guid = C.Readable((select(12, ...)))
 	if not (type(guid) == "string" and state.known[guid]) then guid = self:GuidOfName(sender) end
 	if not guid then state.stats.chatUnknown = state.stats.chatUnknown + 1 return end
 	local sec = self:Data()

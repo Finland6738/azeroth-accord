@@ -193,6 +193,31 @@ describe("TRI-04: extensions and closings", function()
 		truthy(S():Get("trials", T().TrialId(BOB, start)))
 	end)
 
+	it("two closings of the same revision end the same on every client, whichever arrives first (RAID-02)", function()
+		local t = GetServerTime()
+		local function closings(start)
+			local ends = T().DayOfNumber(T().Number(start) + 14)
+			local a = trial(BOB, start, 14, { rev = 2, time = t, state = "passed", closed = today(), ends = ends })
+			local b = trial(BOB, start, 14, { rev = 2, time = t + 5, state = "failed", closed = today(), ends = ends })
+			return a, b
+		end
+		-- this client: A's closing first, then B's
+		local s1 = dayAgo(5)
+		truthy(S():Accept("trials", trial(BOB, s1, 14), from()))
+		local a, b = closings(s1)
+		truthy(S():Accept("trials", a, from()))
+		truthy(S():Accept("trials", b, from()), "the same revision is not locked")
+		eq(S():Get("trials", T().TrialId(BOB, s1)).state, "failed")
+		-- another trial: B's first, then A's
+		local s2 = dayAgo(6)
+		truthy(S():Accept("trials", trial(BOB, s2, 14), from()))
+		a, b = closings(s2)
+		truthy(S():Accept("trials", b, from()))
+		local ok, why = S():Accept("trials", a, from())
+		eq(ok, false); eq(why, "older")
+		eq(S():Get("trials", T().TrialId(BOB, s2)).state, "failed", "the same record as in the other order")
+	end)
+
 	it("Passed with the switch adds a promotion to the nearest rank above to the own queue; nothing else changes", function()
 		local id = T():Start(BOB).id
 		local rec, entry = T():Close(id, "passed", true)

@@ -32,15 +32,17 @@ local function demo() return ns.Demo ~= nil and ns.Demo:IsActive() end
 local function inGuild() return ns.GuildKey ~= nil and ns.GuildKey:Current() ~= nil end
 
 -- The target of a menu from its context: { unit } for a unit that is a player, else { name, server } (a chat name);
--- nil when there is none.
+-- nil when there is none. A secret field counts as missing: it is never compared (API-02).
 function M.Spec(ctx)
 	if type(ctx) ~= "table" then return nil end
-	if type(ctx.unit) == "string" and ctx.unit ~= "" then   -- a unit menu: only a unit that is another player
-		return compat().Unit.Player(ctx.unit) and { unit = ctx.unit } or nil
+	local R = compat().Readable
+	local unit, chatTarget, ctxName, server = R(ctx.unit), R(ctx.chatTarget), R(ctx.name), R(ctx.server)
+	if type(unit) == "string" and unit ~= "" then   -- a unit menu: only a unit that is another player
+		return compat().Unit.Player(unit) and { unit = unit } or nil
 	end
-	local name = type(ctx.chatTarget) == "string" and ctx.chatTarget ~= "" and ctx.chatTarget or ctx.name
+	local name = type(chatTarget) == "string" and chatTarget ~= "" and chatTarget or ctxName
 	if type(name) ~= "string" or name == "" then return nil end
-	return { name = name, server = type(ctx.server) == "string" and ctx.server or nil }
+	return { name = name, server = type(server) == "string" and server or nil }
 end
 
 -- Whether the entry shows for this menu context.

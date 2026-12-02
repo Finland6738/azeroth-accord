@@ -234,6 +234,17 @@ describe("SEC-03, SEC-15: the guild chat is counted, its text never read nor sto
 		eq(Sec().state.stats.chatUnknown, 1)
 	end)
 
+	it("never compares or keys on a secret sender or GUID: the line counts as unknown (API-02)", function()
+		start()
+		read({})
+		local old = issecretvalue
+		issecretvalue = function(v) return v == "Raider-Realm" or v == RAIDER or old(v) end
+		Sec():OnGuildChat("hello", "Raider-Realm", "", "", "Raider", "", 0, 0, "", 0, 1, RAIDER)
+		issecretvalue = old
+		eq(Sec().state.stats.chatUnknown, 1)
+		eq(row(RAIDER) and row(RAIDER).g or 0, 0)
+	end)
+
 	it("never touches the text argument", function()
 		start()
 		read({})

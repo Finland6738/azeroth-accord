@@ -21,6 +21,9 @@
 --   FDCP.Pool()             { { name, faction, class, role, ms1, ms2, os, status, alts, twin } } sorted by name; a member's
 --                           client has no ms2, os or twin (FDCP's snapshot does not carry them)
 --   FDCP.Member(name)       one pool entry; an alt gives its main with viaAlt = true
+--   FDCP.Entry(name)        the pool entry in the shape of the season roster's provider (Data/Season.lua): { name,
+--                           class, role, ms1 = { name, text, role }, ms2, os } through Composition.FromPool, also for an
+--                           inactive main (SPEC-14: both providers answer the same functions; RAID-03)
 --   FDCP.Credits(name)      { name, credits, place, of, faction, viaAlt }: place in the loot queue, nil for an inactive main
 --   FDCP.Night()            { date, instanceID, instance, size, difficulty, faction, raid = { names }, bench = { names } };
 --                           nil on a member's client (FDCP gives members no nights)
@@ -197,6 +200,17 @@ end
 function FDCP.Member(name)
 	if not text(name) then return nil end
 	return poolEntry(call("GetMember", name))
+end
+
+-- The pool entry of `name` as the season roster's provider gives it (Calendar:SuggestRole reads ms1.role, ms2.role).
+function FDCP.Entry(name)
+	local e = FDCP.Member(name)
+	if not e or not (ns.Composition and ns.Composition.FromPool) then return nil end
+	local copy = {}
+	for k, v in pairs(e) do copy[k] = v end
+	copy.status = "ACTIVE"   -- FromPool leaves inactive mains out; a role is still a role
+	local rows = ns.Composition.FromPool({ copy })
+	return rows[1]
 end
 
 function FDCP.Credits(name)
