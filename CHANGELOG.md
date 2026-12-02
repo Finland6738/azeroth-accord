@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (M23.6b: language button)
+
+- A **globe button** (Material Symbol `language`) in the title bar, next to *Send feedback*, and in the same place of the guild window's row of tabs. It opens a menu of *Automatic* and the languages *Settings → General → Language* offers, each in its own script, with a check on the current one; choosing saves the same per-account setting, says a reload is needed and offers *Reload now*. The menu rows can now take a `script`. New texts `LANGBTN_TIP` and `LANGBTN_RELOAD` in all nine tables. Not verified in the game: the new icon atlas and the menu's fonts.
+
 ### Fixed (tests)
 
 - Two tests brought in line with the owner's choices of 2026-12-01 (no change to the addon): the Bank view's Donations mode has the icon `send_money` ([ui-icons](docs/specs/ui-icons.md)), and the Roster's widths test accepts that the name column keeps an icon and 30 characters, so the default window shrinks the other columns by about 1% and the narrowest one clips at the table's edge.

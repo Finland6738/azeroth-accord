@@ -104,6 +104,8 @@ GLYPHS = [
     "group_eye", "group_remove", "person_cancel",
     # the feedback button of the window and of the panel (owner, 2026-11-30)
     "bug_report",
+    # the language button next to it (owner, 2026-12-02, M23.6b)
+    "language",
     # the button of a notice that switches its kind off (SPEC-22 section 8)
     "notifications_off",
     # the badges of the likes (owner, 2026-11-30); the trophy and the crown are above

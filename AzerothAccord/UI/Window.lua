@@ -258,9 +258,12 @@ local function buildTitleBar(f)
 	-- Send feedback (the bug icon), left of the close button
 	bar.feedback = ns.Feedback.Button(bar)
 	bar.feedback:SetPoint("RIGHT", bar.close, "LEFT", -4, 0)
-	-- Guild window, left of the feedback button, for a character in a guild (Window:UpdatePopIn)
+	-- the language menu (the globe), left of the bug (M23.6b)
+	bar.language = ns.Feedback.LanguageButton(bar)
+	bar.language:SetPoint("RIGHT", bar.feedback, "LEFT", -4, 0)
+	-- Guild window, left of the language button, for a character in a guild (Window:UpdatePopIn)
 	bar.popIn = Widgets.Button(bar, { icon = ns.Assets.ActionIcon("POP_IN"), text = L["POP_IN"], style = "text", dense = true, onClick = function() ns.Shell:PopIn() end })
-	bar.popIn:SetPoint("RIGHT", bar.feedback, "LEFT", -8, 0)
+	bar.popIn:SetPoint("RIGHT", bar.language, "LEFT", -8, 0)
 	bar.popIn:Hide()
 	if Widgets.Tooltip then Widgets.Tooltip.Attach(bar.popIn, { L["POP_IN"], L["POP_IN_TIP"] }, "BOTTOM") end
 	f.titleBar = bar

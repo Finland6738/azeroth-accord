@@ -73,6 +73,7 @@ direttamente, o che è nell'atlante senza uso.
 | `ballot` | Sondaggi | `notice.polls`, `page.polls` |
 | `block` | La lista nera privata di Personal (M19.10): la pagina, la voce del menu e della scheda, il segno su una richiesta; blocca un candidato che manda candidature in massa (M22.3) | `action.APPDESK_BLOCK`, `action.BL_ADD`, `card.blacklist`, `page.blacklist` |
 | `bug_report` | Segnala un problema (Feedback) | — |
+| `language` | Lingua dell'interfaccia: il pulsante a globo della barra del titolo accanto a Segnala un problema (M23.6b) | — |
 | `build` | Destinazione Build e kit delle build | `nav.build`, `notice.buildkit`, `page.build` |
 | `calendar_add_on` | Crea un evento | `action.EVENTS_CREATE` |
 | `calendar_month` | Calendario, eventi, date | `action.LINEUP_WRITE`, `action.RH_PUSH`, `home.events`, `page.events`, `profile.activity` |

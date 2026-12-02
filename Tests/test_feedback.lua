@@ -36,7 +36,7 @@ describe("the feedback button", function()
 		local _, anchor = b:GetPoint(1)
 		eq(anchor, Win().frame.titleBar.close)
 		local _, popAnchor = Win().frame.titleBar.popIn:GetPoint(1)
-		eq(popAnchor, b, "pop in stands left of it")
+		eq(popAnchor, Win().frame.titleBar.language, "pop in stands left of the language button")
 		falsy(Shell().content.bar.feedback:IsShown(), "only one in the window")
 		Mock.RunScript(b, "OnEnter")
 		contains(table.concat(A().Widgets.Tooltip.Lines(), " "), "Send feedback")
@@ -102,8 +102,11 @@ describe("the feedback button in the guild window", function()
 		local bar = Shell().content.bar
 		truthy(bar.feedback:IsShown())
 		local _, anchor = bar.popOut:GetPoint(1)
-		eq(anchor, bar.feedback)
-		truthy(Shell().TabReserve(Shell().content) >= Shell().SEARCH_WIDTH.tab + bar.popOut:GetWidth() + 32 + 16)
+		eq(anchor, bar.language)
+		local _, langAnchor = bar.language:GetPoint(1)
+		eq(langAnchor, bar.feedback, "the globe stands left of the bug")
+		truthy(bar.language:IsShown())
+		truthy(Shell().TabReserve(Shell().content) >= Shell().SEARCH_WIDTH.tab + bar.popOut:GetWidth() + 32 + 32 + 16)
 		Mock.RunScript(bar.feedback, "OnClick")
 		truthy(F():IsShown())
 		eq(#Mock.errors, 0)
@@ -128,6 +131,63 @@ describe("the feedback window of an Italian client", function()
 		eq(f.close:GetLabel(), "Chiudi")
 		eq(f.github:GetText(), ISSUES)
 		eq(f.curseforge:GetText(), COMMENTS)
+		eq(#Mock.errors, 0)
+	end)
+end)
+
+describe("the language button (M23.6b)", function()
+	before_boot(guild)
+
+	it("is in the title bar left of the bug, with the globe icon and a tooltip; only one in the window", function()
+		Win():Open()
+		local bar = Win().frame.titleBar
+		local b = bar.language
+		truthy(b:IsShown())
+		eq(b:GetWidth(), 32, "a dense icon button")
+		local l, r, t, bottom = A().Assets.IconCoords("language")
+		notNil(l, "the atlas has the globe")
+		deepEq(b.icon._texCoord, { l, r, t, bottom })
+		local _, anchor = b:GetPoint(1)
+		eq(anchor, bar.feedback)
+		falsy(Shell().content.bar.language:IsShown(), "the panel's own button hides in the window")
+		Mock.RunScript(b, "OnEnter")
+		contains(table.concat(A().Widgets.Tooltip.Lines(), " "), "Interface language")
+		eq(#Mock.errors, 0)
+	end)
+
+	it("lists Automatic and only the languages the setting offers, with a check on the current one", function()
+		Win():Open()
+		Mock.RunScript(Win().frame.titleBar.language, "OnClick")
+		local items = A().Widgets.Menu.frame.items
+		local choices = A().SettingsModel.LanguageChoices()
+		eq(#items, #choices)
+		for i, c in ipairs(choices) do
+			eq(items[i].text, c.text)
+			eq(items[i].script, c.script, "each name in its own script")
+			eq(items[i].checked, c.id == "auto")
+		end
+		contains(items[1].text, "Automatic")
+		for _, it in ipairs(items) do
+			if it.id and it.id ~= "auto" then truthy(A().Locales.Offered(it.id), it.id .. " is offered") end
+		end
+	end)
+
+	it("saves the same account setting as Settings, and says a reload is needed", function()
+		Win():Open()
+		Mock.RunScript(Win().frame.titleBar.language, "OnClick")
+		local pick
+		for _, it in ipairs(A().Widgets.Menu.frame.items) do
+			if it.id == "itIT" then pick = it end
+		end
+		notNil(pick, "Italian is offered")
+		pick.onClick(pick)
+		eq(A().SettingsModel.GetLanguage(), "itIT")
+		eq(A().Config:Get("account.settings.language"), "itIT")
+		local _, pending = A().SettingsModel.LanguageAfterReload()
+		truthy(pending)
+		Mock.RunScript(Win().frame.titleBar.language, "OnClick")
+		local last = A().Widgets.Menu.frame.items[#A().Widgets.Menu.frame.items]
+		eq(last.text, "Reload now")
 		eq(#Mock.errors, 0)
 	end)
 end)

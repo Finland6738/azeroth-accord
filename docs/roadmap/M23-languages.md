@@ -116,6 +116,13 @@ So a new language is one more file with no code change. The work is in four othe
   - [x] Both are at 100%; Chinese text wraps inside its boxes in the tests.
 - Done (2026-12-02): `Locale/koKR.lua` and `Locale/zhCN.lua` with all 4,959 keys each (machine-made first translations, to be read by native speakers through the *Translation report* template) and the glossaries [docs/translations/koKR.md](../translations/koKR.md) and [docs/translations/zhCN.md](../translations/zhCN.md); both tables are in `WIDTH_STRICT` and the width check is clean under `koKR`, `zhCN` and `zhTW`. **Fonts**: under a Korean or Chinese client every face is the client's own font file, on another client a game font object; the language menu draws *한국어* and *简体中文* in their script's font through the rows of `Locales.LANGS` (LANG-34, no new code). **Line breaking** (LANG-62, LANG-63): under Chinese every text Accord creates calls `SetNonSpaceWrap(true)` (`Locales.NonSpaceWrap`, `Theme.NewText`); `Core/Normalize.lua` gains `Cut` (whole characters and codes) and `WrapLines` (Chinese between characters with the closing and opening marks kept in place, Korean and English at the spaces, the colour carried to the next line); the recruitment text cuts a Chinese description between characters instead of dropping it, and the applications table cuts a message at a whole character. **Sorting** (LANG-70): `Normalize.Collate` and `Less` use the game's `strcmputf8i` (in the API dump) and fall back to the lower-case bytes; the data tables and the lists sorted by name (roster, reputation, bank, recipes, crafters, quests, addons, wishlist, demand, orders, trials, security, composition) use them. Not verified in the game: the order `strcmputf8i` gives on each client, `SetNonSpaceWrap` on Forever and the real widths of the Korean and Chinese texts.
 
+## M23.6b — Language button in the title bar
+- Branch: `chore/m23-language-button`
+- Scope: owner's request of 2026-12-02: a globe button (`language`) in the title bar next to the bug-report button, in both hosts, opening the language menu (SPEC-27 LANG-30b).
+- Done when:
+  - [x] The button, the menu (only the offered languages, each in its own script, a check on the current one), the saved setting and the reload line; `LANGBTN_*` in nine tables; tests in `Tests/test_feedback.lua`.
+- Done (2026-12-02): `Feedback.LanguageButton` reuses `SettingsModel.LanguageChoices/SetLanguage/LanguageAfterReload`; `Widgets.Menu` rows take a `script`; icon `language` added to the atlas. Not verified in the game: the new atlas (needs a full client restart) and the menu fonts.
+
 ## M23.7 — In-game check, `v0.23.0` and `v1.0.0`
 - Branch: `step/m23-7-release`
 - Scope:

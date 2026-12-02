@@ -72,6 +72,7 @@ Assets.glyphs = {
 	"forum", "format_size", "expand_more",
 	"group_eye", "group_remove", "person_cancel",
 	"bug_report",
+	"language",
 	"notifications_off",
 	"kid_star", "military_tech", "workspace_premium", "heart_broken",
 	"add_shopping_cart", "remove_shopping_cart", "shopping_cart_off",

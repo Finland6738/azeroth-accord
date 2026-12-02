@@ -351,7 +351,9 @@ local function buildBar(content)
 	-- the guild window has no title bar: Send feedback ends the row there (in the window it is in the title bar)
 	bar.feedback = ns.Feedback.Button(bar)
 	bar.feedback:SetPoint("RIGHT", bar, "RIGHT", 0, 0)
-	bar.popOut:SetPoint("RIGHT", bar.feedback, "LEFT", -8, 0)
+	bar.language = ns.Feedback.LanguageButton(bar)   -- the globe, left of the bug (M23.6b)
+	bar.language:SetPoint("RIGHT", bar.feedback, "LEFT", -4, 0)
+	bar.popOut:SetPoint("RIGHT", bar.language, "LEFT", -8, 0)
 	if Widgets.Tooltip then Widgets.Tooltip.Attach(bar.popOut, { L["POP_OUT"], L["POP_OUT_TIP"] }, "BOTTOM") end
 	-- "what is this page": its sentence under the mouse, and on a click
 	bar.help = Widgets.IconButton(bar, { icon = "help", dense = true, onClick = function(b)
@@ -653,6 +655,7 @@ local function buildTabs(content, list)
 	content.bar.popOut:SetFrameLevel(level)
 	content.bar.help:SetFrameLevel(level)
 	content.bar.feedback:SetFrameLevel(level)
+	content.bar.language:SetFrameLevel(level)
 	return tabs
 end
 
@@ -663,6 +666,7 @@ local function layout(content, mode)
 	local bar, tab = content.bar, mode == "tab"
 	bar.popOut:SetShown(tab)
 	bar.feedback:SetShown(tab)
+	bar.language:SetShown(tab)
 	local field = bar.searchField
 	field:SetWidth(Shell.SEARCH_WIDTH[tab and "tab" or "window"])
 	field:ClearAllPoints()
@@ -683,12 +687,12 @@ local function layout(content, mode)
 end
 
 -- The room the tabs leave at the right of the row: the search box (also while the selected view has none, so that the
--- tabs do not move from one page to the next) and, in the guild window, Pop out and Send feedback.
+-- tabs do not move from one page to the next) and, in the guild window, Pop out, the language menu and Send feedback.
 function Shell.TabReserve(content)
 	local tab = content.mode == "tab"
 	local reserve = Shell.SEARCH_WIDTH[tab and "tab" or "window"] + 8 + (content.bar.help:GetWidth() or 0) + 4
 	if tab then
-		reserve = reserve + (content.bar.popOut:GetWidth() or 0) + 8 + (content.bar.feedback:GetWidth() or 0) + 8
+		reserve = reserve + (content.bar.popOut:GetWidth() or 0) + 8 + (content.bar.feedback:GetWidth() or 0) + 4 + (content.bar.language:GetWidth() or 0) + 8
 	end
 	return reserve
 end

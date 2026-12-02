@@ -34,6 +34,55 @@ function Feedback.Button(parent)
 		onClick = function() Feedback:Open() end })
 end
 
+-- The language button (owner, 2026-12-02, M23.6b): the globe next to the bug, in the same two places. It opens a menu
+-- with the choices of Settings -> General -> Language (SettingsModel.LanguageChoices: Automatic and the languages that
+-- are complete and drawable, each in its own script) and saves the same per-account setting (SettingsModel.SetLanguage).
+-- A new choice needs a reload (LANG-33): the chat says so, and the menu offers "Reload now" once one is pending.
+Feedback.LANGUAGE_ICON = "language"
+
+function Feedback.LanguageItems()
+	local M = ns.SettingsModel
+	local items, current = {}, M.GetLanguage()
+	for _, c in ipairs(M.LanguageChoices()) do
+		items[#items + 1] = { text = c.text, script = c.script, checked = c.id == current, id = c.id,
+			onClick = function() Feedback.ChooseLanguage(c.id) end }
+	end
+	local code, pending = M.LanguageAfterReload()
+	if pending then
+		items[#items + 1] = { text = L["SET_LANG_AFTER"]:format(ns.Locales and ns.Locales.Name(code) or code), header = true }
+		items[#items + 1] = { text = L["SET_LANG_RELOAD"], onClick = function() Feedback.Reload() end }
+	end
+	return items
+end
+
+function Feedback.ChooseLanguage(code)
+	local M = ns.SettingsModel
+	if code == M.GetLanguage() then return false end
+	local ok = M.SetLanguage(code)
+	if not ok then return false end
+	local after, pending = M.LanguageAfterReload()
+	if pending and ns.addon and ns.addon.Print then
+		ns.addon:Print(L["LANGBTN_RELOAD"]:format(ns.Locales and ns.Locales.Name(after) or after))
+	end
+	return true
+end
+
+function Feedback.Reload()
+	if InCombatLockdown and InCombatLockdown() then
+		if ns.addon and ns.addon.Print then ns.addon:Print(L["SET_LANG_COMBAT"]) end
+		return false
+	end
+	if type(ReloadUI) == "function" then ReloadUI() end
+	return true
+end
+
+function Feedback.LanguageButton(parent)
+	local b
+	b = Widgets.IconButton(parent, { icon = Feedback.LANGUAGE_ICON, dense = true, tooltip = L["LANGBTN_TIP"],
+		onClick = function() Widgets.Menu.Show(b, Feedback.LanguageItems(), 220) end })
+	return b
+end
+
 local function build()
 	local pad = Widgets.DIALOG.pad
 	local inner = Feedback.WIDTH - 2 * pad

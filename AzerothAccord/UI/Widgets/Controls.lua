@@ -386,7 +386,7 @@ end
 -- A popup list under an anchor, for the choices that are checks rather than one pick (the Roster's column chooser): no
 -- UIDropDownMenu, which taints. The dense menu of Material 3 (docs/specs/ui-style.md §9.6): surface-2, radius 4, a
 -- shadow, 112 to 280 wide (220 by default), rows of 32 with 12 points each side, the check (18) before the label.
--- items = { { text, checked, onClick(item), keepOpen, header, token? } }: a click runs onClick and closes the menu,
+-- items = { { text, checked, onClick(item), keepOpen, header, token?, script? } }: a click runs onClick and closes the menu,
 -- unless the item has keepOpen (its check flips and the menu stays: several columns in a row); a `header` is a heading,
 -- not a choice. One menu is open at a time; a click anywhere else or Esc closes it.
 -- Widgets.Menu.Show(anchor, items, width) -> the frame, .Hide(), .IsOpen(), .frame (rows in .frame.rows, the items in .frame.items).
@@ -455,6 +455,7 @@ function Menu.Show(anchor, items, width)
 		row:SetPoint("TOPLEFT", menu, "TOPLEFT", 0, -8 - (i - 1) * MENU_ROW)
 		row.check:SetShown(item.checked == true and not item.header)
 		row.label:SetText(item.text or "")
+		Theme.SetScriptFont(row.label, "Body", item.script)   -- LANG-34: a language written in its own script
 		Theme.Text(row.label, item.header and "text-2" or item.token or "text-1")
 		Widgets.SetState(row.hover, nil)
 		row:Show()
