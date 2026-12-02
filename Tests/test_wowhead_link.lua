@@ -180,6 +180,9 @@ describe("the link in the editor (SPEC-24 §5.2, §6.2)", function()
 		contains(d.linkNote:GetText(), W()["BK_IMPORT_ERR_POINTS"]:format(51))
 		-- a warrior build being edited does not take a druid link
 		d.titleBox:SetText("Arms")
+		A().TalentEditor:SetContext("level")
+		A().TalentEditor:SetLevel(10)
+		A().TalentEditor:Click(1, 1, "add")   -- every point spent: Save is on
 		local rec = must(A().TalentEditor:Save())
 		local e = must(A().TalentEditor:OpenEdit(rec.id))
 		e.link:SetText(LINKS[1].text)

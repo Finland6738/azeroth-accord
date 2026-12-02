@@ -10,7 +10,9 @@
 -- background art of the spec (dimmed so the cells read; the theme's surface and the spec's name when the client gives
 -- none), its name and points above; square cells of 40 points 10 apart (down to 28 in a narrow card) with the client's
 -- icon and the rank "n/m" at the bottom right: the build's talents ringed and ranked in accent, at the highest rank in
--- ok, the others greyed; prerequisite arrows (a line and a head), lit when the build has both talents. The art is read
+-- ok, the others greyed; prerequisite arrows (a line and a head), lit when the build has both talents. Above each panel,
+-- as in the game's window (owner, 2026-12-02): the spec's icon with the tree's points in a badge, and the name; three
+-- panels share the whole width, a third each, with the cells centred in them. The art is read
 -- at run time (Data/TalentShape.lua TalentShape.Art), never shipped. `frame.trees` holds the drawn number of trees:
 -- one at a time (opts.only = 1..3) when three do not fit.
 --
@@ -48,7 +50,8 @@ Tree.GAME_CELL_MAX, Tree.GAME_CELL_MIN = 40, 28
 Tree.GAME_GAP = 10      -- between two cells, both ways: the arrows run there
 Tree.GAME_PAD = 12      -- inside a tree's panel
 Tree.GAME_TREE_GAP = 12 -- between two panels
-Tree.GAME_HEAD = 26     -- the name of a tree and its points, above its panel
+Tree.GAME_HEAD = 36     -- above a panel: the spec's icon with the points on it, and the name (owner, 2026-12-02)
+Tree.GAME_ICON = 28     -- the spec's icon above a panel
 Tree.GAME_HEAD_SIZE = 10   -- an arrow's head
 Tree.ART_ALPHA = 0.35   -- the client's background, dimmed so the cells read
 -- The pieces of the classic talent window's background file (the name the client gives + the suffix), with their share
@@ -333,10 +336,55 @@ local function newPanel(f)
 	p.watermark = Widgets.Text(p, "Display", "text-3", "CENTER", "BORDER")
 	p.watermark:SetPoint("CENTER", p, "CENTER", 0, 0)
 	p.watermark:SetAlpha(0.35)
-	p.head = Widgets.Text(f, "H2", "text-1", "CENTER")
+	-- above the panel, as the game's talent window: the spec's icon, its points in a badge on the icon's corner, the name
+	p.icon = f:CreateTexture(nil, "ARTWORK")
+	p.icon:SetSize(Tree.GAME_ICON, Tree.GAME_ICON)
+	p.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+	p.badge = CreateFrame("Frame", nil, f)
+	p.badge:SetFrameLevel((f:GetFrameLevel() or 1) + 3)
+	p.badge:SetSize(20, 14)
+	p.badge:SetPoint("CENTER", p.icon, "BOTTOMRIGHT", -2, 2)
+	p.badge.parts = Theme.Panel(p.badge, { radius = "small", fill = "surface-1", border = "border-strong" })
+	p.badge.text = Widgets.Text(p.badge, "MonoSmall", "text-1", "CENTER")
+	p.badge.text:SetPoint("CENTER", p.badge, "CENTER", 0, 0)
+	p.head = Widgets.Text(f, "H2", "text-1", "LEFT")
 	p.head:SetWordWrap(false)
-	p.head:SetPoint("BOTTOM", p, "TOP", 0, 6)
+	p.head:SetPoint("LEFT", p.icon, "RIGHT", 8, 0)
 	return p
+end
+
+-- Places the spec's icon and name of panel `p` (`w` wide) centred above it; `points` on the icon's badge (an icon of
+-- the client, Builds' SpecIcon; without one the name alone, with the points after it).
+local function paintHead(p, cls, t, spec, name, points, w)
+	local BS = ns.BuildsShell
+	local icon = BS and BS.SpecIcon and BS.SpecIcon(cls, t, spec and spec.spec) or nil
+	p.icon:SetShown(icon ~= nil)
+	p.badge:SetShown(icon ~= nil)
+	p.icon:ClearAllPoints()
+	if icon then
+		p.icon:SetTexture(icon)
+		p.badge.text:SetText(tostring(points))
+		Theme.Text(p.badge.text, points > 0 and "accent-text" or "text-2")
+		p.head:SetText(name)
+	else
+		p.head:SetText(L["TALENT_TREE_HEAD"]:format(name, points))
+	end
+	local room = w - (icon and (Tree.GAME_ICON + 8) or 0) - 8
+	local textW = min(room, (p.head:GetStringWidth() or 0) + 2)
+	p.head:SetWidth(max(1, textW))
+	local block = (icon and (Tree.GAME_ICON + 8) or 0) + textW
+	local left = floor((w - block) / 2)
+	if icon then
+		p.icon:SetPoint("BOTTOMLEFT", p, "TOPLEFT", left, 4)
+	else
+		p.head:ClearAllPoints()
+		p.head:SetPoint("BOTTOMLEFT", p, "TOPLEFT", left, 8)
+	end
+	if icon then
+		p.head:ClearAllPoints()
+		p.head:SetPoint("LEFT", p.icon, "RIGHT", 8, 0)
+	end
+	p.head:Show()
 end
 
 -- Paints the client's art of tree `t` of `cls` on panel `p` (w x h). Returns "atlas", "file" or nil (the watermark).
@@ -451,9 +499,14 @@ local function drawGame(f, read, width, fit)
 		h:Show()
 	end
 
+	-- three trees share the whole width, a third each, as in the game's talent window; the cells stay centred in theirs
+	local share = #list > 1 and floor((width - Tree.GAME_TREE_GAP * (#list - 1)) / #list) or nil
+	if share then x = 0 end
 	for i, t in ipairs(list) do
 		local tree = shape.trees[t]
-		local panelW = 2 * Tree.GAME_PAD + cols[i] * size + (cols[i] - 1) * Tree.GAME_GAP
+		local cellsW = 2 * Tree.GAME_PAD + cols[i] * size + (cols[i] - 1) * Tree.GAME_GAP
+		local panelW = share and max(share, cellsW) or cellsW
+		local inner = floor((panelW - cellsW) / 2)
 		local p = f.panels[t]
 		if not p then
 			p = newPanel(f)
@@ -466,14 +519,12 @@ local function drawGame(f, read, width, fit)
 		local spec = specs[t]
 		local name = spec and ns.Specs.Name(spec.spec) or "?"
 		paintArt(p, shape.cls, t, panelW, panelH, name)
-		p.head:SetText(L["TALENT_TREE_HEAD"]:format(name, build.points[t] or 0))
-		p.head:SetWidth(panelW)
-		p.head:Show()
+		paintHead(p, shape.cls, t, spec, name, build.points[t] or 0, panelW)
 
 		local ranks = build.trees[t] or {}
 		f.cells[t] = f.cells[t] or {}
 		local function corner(talent)
-			return x + Tree.GAME_PAD + (talent.col - 1) * step, Tree.GAME_HEAD + Tree.GAME_PAD + (talent.row - 1) * step
+			return x + inner + Tree.GAME_PAD + (talent.col - 1) * step, Tree.GAME_HEAD + Tree.GAME_PAD + (talent.row - 1) * step
 		end
 		for pos, talent in ipairs(tree) do
 			local c = f.cells[t][pos]
@@ -523,6 +574,8 @@ local function drawGame(f, read, width, fit)
 			if f.panels[t] then
 				f.panels[t]:Hide()
 				f.panels[t].head:Hide()
+				f.panels[t].icon:Hide()
+				f.panels[t].badge:Hide()
 			end
 			for _, c in ipairs(f.cells[t] or {}) do c:Hide() end
 		end

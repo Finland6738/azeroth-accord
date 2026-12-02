@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (owner, 2026-12-02: the talent editor like the game's window)
+
+- The Builds talent trees look like the game's talent window: the three panels share the whole width, a third each, and above each one the spec's icon carries the tree's points in a badge, beside the spec's name (also on the members' read-only page).
+- The officers' editor shows **Unspent talents** at the top right (51 at level 60; level − 9 for Questing), which goes down with every click. **Save is on only when every point is spent**, and the status line says how many are left (or how many are too many for a Questing level). This also applies to a pasted code, *Use my talents* and the Wowhead import. A build whose trees the client does not give (code and note only) is saved as before. New texts `BK_UNSPENT`, `BK_SAVE_UNSPENT` and `BK_SAVE_OVER` in all nine languages.
+- Not checked in the real game: the spec icons and the badge over the client's art, and the counter's place beside the level menu in long languages.
+
 ### Added (guild discovery issues #395, #397, #399, #400, #406)
 
 - **Public profile editor** (#395, [SPEC-25 §3.0](docs/specs/SPEC-25-guild-discovery.md)): the languages are **check boxes** (any number, no main language; the game's language first); recruitment offers only **Recruiting** and **Not recruiting**, with icons, and the profile shows a **badge**: green open, yellow open to some classes or roles (from the grid), red closed, each with its icon and word. The *Looking for* grid has **Tank, Healer, DPS** with the role icons, is hidden when not recruiting, and shows beside each class the icons of the matching specs (the Builds' icons; the record still holds the roles, SPEC-10 Q246).

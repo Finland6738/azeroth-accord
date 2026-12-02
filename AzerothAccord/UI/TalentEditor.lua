@@ -31,7 +31,7 @@ Ed.WIDTH, Ed.HEIGHT = 980, 720
 Ed.PAD = 24
 Ed.TOP = 118               -- the title and the row of the fields
 Ed.FOOT = 96               -- the status line and the buttons
-Ed.BAR = 48
+Ed.UNSPENT_W = 96         -- the box of "Unspent talents"
 Ed.GAP = 12
 Ed.WHEEL_STEP = 40
 Ed.VIEW = Ed.HEIGHT - Ed.TOP - 12 - Ed.FOOT   -- the height of the scrolling page shown (#392: the trees fit it)
@@ -137,7 +137,27 @@ local function paint(d)
 	d.cancel:SetLabel(L[armed == "cancel" and "BUILDS_CONFIRM" or "BUILDS_CANCEL"])
 	d.remove:SetLabel(L[armed == "remove" and "BUILDS_CONFIRM" or "BUILDS_REMOVE"])
 	if d.message then say(d.status, d.message, d.messageToken)
+	elseif d.block then say(d.status, d.block, "warn")
 	else say(d.status, L["BUILDS_EDIT_HINT"], "text-3") end
+end
+
+-- Why Save is off (owner, 2026-12-02: a build is saved with all its points spent): "unspent" and the points left, or
+-- "over" and the points too many for the level (Questing); nil when it can be saved, or when the client gives no trees
+-- to count on (a code alone is saved as before).
+function Ed.SaveBlock(d)
+	if not (d and d.shape and d.points) then return nil end
+	local r = d.points.remaining
+	if r > 0 then return "unspent", r end
+	if r < 0 then return "over", -r end
+	return nil
+end
+
+-- Save on or off, and the reason in the status line.
+local function gate(d)
+	local why, n = Ed.SaveBlock(d)
+	d.block = why and L[why == "unspent" and "BK_SAVE_UNSPENT" or "BK_SAVE_OVER"]:format(n) or nil
+	d.ok:SetEnabled(why == nil)
+	paint(d)
 end
 
 local function disarm(d) d.armed, d.message = nil, nil end
@@ -182,21 +202,14 @@ function Ed:Layout()
 		Theme.Text(d.info, token)
 		y = place(d, d.info, y, max(30, d.info:GetStringHeight() or 0)) + Ed.GAP
 	end
-	-- the four counts
+	-- the points: "Unspent talents" at the top right, as in the game's window (owner, 2026-12-02)
 	local spent = d.read and d.read.build.total or 0
 	local available = Ed.Available(d)
 	local level = d.ctx == "level" and d.level or ns.TalentsView.MAX_LEVEL
-	local values = { level, available, spent, available - spent }
 	d.points = { level = level, available = available, spent = spent, remaining = available - spent }
-	d.bar:SetSize(width, Ed.BAR)
-	local each = floor(width / 4)
-	for i, box in ipairs(d.counts) do
-		box:ClearAllPoints()
-		box:SetPoint("TOPLEFT", d.bar, "TOPLEFT", 16 + (i - 1) * each, 0)
-		box.value:SetText(tostring(values[i]))
-		Theme.Text(box.value, (i == 4 and values[i] < 0) and "err" or "text-1")
-	end
-	y = place(d, d.bar, y, Ed.BAR) + 4
+	d.unspent.value:SetText(tostring(available - spent))
+	Theme.Text(d.unspent.value, (available - spent) < 0 and "err" or ((available - spent) == 0 and "ok" or "accent-text"))
+	gate(d)
 	d.why:SetWidth(width)
 	y = place(d, d.why, y, 16) + Ed.GAP
 	-- the warnings of a pasted code (the clicks never break the rules)
@@ -409,17 +422,6 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- The window
 ---------------------------------------------------------------------------------------------------------------------
-local function countBox(parent, key)
-	local box = CreateFrame("Frame", nil, parent)
-	box:SetSize(120, Ed.BAR)
-	box.value = Widgets.Text(box, "MonoMedium", "text-1", "LEFT")
-	box.value:SetPoint("TOPLEFT", box, "TOPLEFT", 0, -6)
-	box.label = Widgets.Text(box, "label-medium", "text-3", "LEFT")
-	box.label:SetPoint("TOPLEFT", box.value, "BOTTOMLEFT", 0, -4)
-	box.label:SetText(L[key])
-	return box
-end
-
 local function noteCount(d)
 	local body = ns.News.CleanBody(d.edit:GetText() or "")
 	local n = 1
@@ -455,6 +457,16 @@ local function build()
 	d.levelSel = Widgets.Select(card, { width = 112, onSelect = function(lv) Ed:SetLevel(lv) end })
 	d.levelSel:SetPoint("TOPLEFT", card, "TOPLEFT", pad + 704, -84)
 	d.levelSel:SetChoices(levelChoices())
+	-- "Unspent talents": the points left, at the top right as in the game's talent window (owner, 2026-12-02)
+	d.unspent = CreateFrame("Frame", nil, card)
+	d.unspent:SetSize(Ed.UNSPENT_W, 36)
+	d.unspent:SetPoint("TOPRIGHT", card, "TOPRIGHT", -pad, -78)
+	d.unspent.parts = Theme.Panel(d.unspent, { radius = "small", fill = "surface-2", border = "border-strong" })
+	d.unspent.value = Widgets.Text(d.unspent, "H2", "accent-text", "CENTER")
+	d.unspent.value:SetPoint("CENTER", d.unspent, "CENTER", 0, 0)
+	d.unspent.label = Widgets.Text(card, "label-medium", "text-2", "RIGHT")
+	d.unspent.label:SetPoint("BOTTOMRIGHT", d.unspent, "TOPRIGHT", 0, 4)
+	d.unspent.label:SetText(L["BK_UNSPENT"])
 
 	-- the scrolling page
 	d.scroll = CreateFrame("ScrollFrame", nil, card)
@@ -482,10 +494,6 @@ local function build()
 	d.tree = ns.TalentTree.New(d.page, { game = true, onCell = function(t, pos, mode, all) Ed:Click(t, pos, mode, all) end })
 	d.info = Widgets.Text(d.page, "Body", "text-2", "LEFT")
 	d.info:SetWordWrap(true)
-	d.bar = CreateFrame("Frame", nil, d.page)
-	d.bar.parts = Theme.Panel(d.bar, { radius = "small", fill = "surface-2", border = false })
-	d.counts = {}
-	for i, key in ipairs({ "BK_LEVEL", "BK_AVAILABLE", "BK_SPENT", "BK_REMAINING" }) do d.counts[i] = countBox(d.bar, key) end
 	d.why = Widgets.Text(d.page, "body-small", "warn", "LEFT")
 	d.warnings = Widgets.Text(d.page, "body-small", "warn", "LEFT")
 	d.warnings:SetWordWrap(true)
@@ -604,6 +612,11 @@ end
 function Ed:Save()
 	local d = self.dialog
 	if not d then return false, "off" end
+	local blocked = Ed.SaveBlock(d)
+	if blocked then
+		gate(d)
+		return false, blocked
+	end
 	if d.armed ~= "warn" and d.armed ~= "changed" and BV().WarningText(d.read) then
 		d.armed, d.message, d.messageToken = "warn", L["BUILDS_WARN_ASK"], "warn"
 		paint(d)
