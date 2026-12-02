@@ -8,7 +8,7 @@
 local CODES = { "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN" }
 -- The tables whose width check fails the test instead of only reporting (LANG-61): a language joins when it is translated
 -- and its views are clean (M23.3-M23.6).
-local WIDTH_STRICT = { esES = true, ptBR = true, ruRU = true }
+local WIDTH_STRICT = { frFR = true, deDE = true, esES = true, ptBR = true, ruRU = true }
 
 local function readSource(name)
 	local text = Mock.ReadSource("AzerothAccord/Locale/" .. name)
@@ -122,15 +122,13 @@ describe("the locale tables", function()
 		deepEq(problems, {})
 	end)
 
-	it("Italian, Spanish, Portuguese and Russian are complete; the other tables are empty until their step (M23.3, M23.6)", function()
-		local _, meta = loadLocale("itIT")
-		eq(meta.complete, true)
-		for _, code in ipairs({ "esES", "ptBR", "ruRU" }) do
+	it("Italian, French, German, Spanish, Portuguese and Russian are complete; the other tables are empty until their step (M23.6)", function()
+		for _, code in ipairs({ "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU" }) do
 			local tbl, m = loadLocale(code)
 			eq(m.complete, true, code)
 			eq(#keysOf(tbl) > 4000, true, code)
 		end
-		for _, code in ipairs({ "frFR", "deDE", "koKR", "zhCN" }) do
+		for _, code in ipairs({ "koKR", "zhCN" }) do
 			local tbl, m = loadLocale(code)
 			eq(m.complete, false, code)
 			eq(#keysOf(tbl), 0, code)
@@ -211,14 +209,14 @@ describe("the language setting on an English client", function()
 		eq(GetLocale(), "enUS")
 		local ids = {}
 		for i, c in ipairs(A.SettingsModel.LanguageChoices()) do ids[i] = c.id end
-		deepEq(ids, { "auto", "enUS", "itIT", "esES", "ptBR", "ruRU" })
-		local ok, why = A.SettingsModel.SetLanguage("frFR")
+		deepEq(ids, { "auto", "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU" })
+		local ok, why = A.SettingsModel.SetLanguage("koKR")
 		falsy(ok)
 		eq(why, "not offered")
 		eq(A.SettingsModel.GetLanguage(), "auto")
 		A.Shell:OpenView("settings")
 		local f = A.SettingsView.frame
-		falsy(f.language.select:Select("frFR"), "French is not in the menu")
+		falsy(f.language.select:Select("koKR"), "Korean is not in the menu")
 		eq(#Mock.errors, 0)
 	end)
 
@@ -332,7 +330,7 @@ describe("a client that cannot draw Cyrillic, Hangul or Han", function()
 		truthy(Lc.Offered("frFR"), "a Latin language is always drawable")
 		local ids = {}
 		for _, c in ipairs(AzerothAccord.SettingsModel.LanguageChoices()) do ids[#ids + 1] = c.id end
-		deepEq(ids, { "auto", "enUS", "itIT", "frFR", "esES", "ptBR" })
+		deepEq(ids, { "auto", "enUS", "itIT", "frFR", "deDE", "esES", "ptBR" })
 		contains(AzerothAccord.Locales.DebugLine(), "scripts=cyrillic:false,hangul:false,han:false")
 	end)
 end)
@@ -504,7 +502,7 @@ local function overflows(view, base)
 	local out = {}
 	for fi, frame in ipairs(Mock.frames) do
 		for ri, r in ipairs(frame._regions or {}) do
-			if r._type == "FontString" and r._wordWrap ~= true and r._text ~= "" and r:IsVisible() then
+			if r._type == "FontString" and r._wordWrap ~= true and not r.tipsWhenCut and r._text ~= "" and r:IsVisible() then
 				local box = boxWidth(r)
 				local w = box and estimate(r._text)
 				if box and box > 0 and w > box + 1 then
@@ -655,5 +653,80 @@ describe("an Italian client", function()
 		eq(A.Shell.Ago(120), "2 min fa")
 		eq(A.Shell.Ago(7200), "2 h fa")
 		eq(A.Shell.Ago(172800), "2 g fa")
+	end)
+end)
+
+-- SPEC-27 §9, LANG-80 (moved from M23.2 to M23.3): nothing that one client sends to another carries a translated text.
+-- A notice one client raises on another carries a locale key and its values (the receiver writes it in its own
+-- language), and a message put on the wire never takes a text out of `L`. The texts a player sends or copies by hand
+-- (a whisper typed for them, the recruitment text, the reply to an applicant) are LANG-81: they are written into the
+-- chat box or a copy box and change nothing before the player sends them.
+describe("texts sent between clients (SPEC-27 LANG-80)", function()
+	-- every call whose name matches `head` in the addon's sources, with its arguments up to the closing parenthesis
+	local function callsOf(head)
+		local out = {}
+		for _, name in ipairs(Mock.loadedFiles) do
+			if name:find("^AzerothAccord/") and not name:find("/Libs/") and not name:find("/Locale/") then
+				local source = Mock.ReadSource(name)
+				if source then
+					local from = 1
+					while true do
+						local s, e = source:find(head, from)
+						if not s then break end
+						local depth, i, quote = 1, e + 1, nil
+						while i <= #source and depth > 0 do
+							local c = source:sub(i, i)
+							if quote then
+								if c == "\\" then i = i + 1 elseif c == quote then quote = nil end
+							elseif c == '"' or c == "'" then quote = c
+							elseif c == "(" then depth = depth + 1
+							elseif c == ")" then depth = depth - 1 end
+							i = i + 1
+						end
+						out[#out + 1] = { file = name, line = select(2, source:sub(1, s):gsub("\n", "")) + 1, text = source:sub(e + 1, i - 2) }
+						from = e + 1
+					end
+				end
+			end
+		end
+		return out
+	end
+
+	it("no call that sends a message takes a text out of L", function()
+		local found, seen = {}, 0
+		for _, head in ipairs({ "[%w_.:]*[Ss]end%(", "Transport:Send[%w_]*%(", "SendAddonMessage%(" }) do
+			for _, c in ipairs(callsOf(head)) do
+				seen = seen + 1
+				if c.text:find("%f[%w_]L%[") or c.text:find("ns%.L%[") then
+					found[#found + 1] = ("%s:%d: %s"):format(c.file, c.line, c.text:sub(1, 70):gsub("%s+", " "))
+				end
+			end
+		end
+		truthy(seen > 50, "the senders were really scanned (" .. seen .. ")")
+		table.sort(found)
+		deepEq(found, {})
+	end)
+
+	it("a notice is posted with a locale key and its values, never a finished sentence", function()
+		local en = loadLocale("enUS")
+		local found, seen = {}, 0
+		for _, c in ipairs(callsOf("Notify:Post%(")) do
+			seen = seen + 1
+			if c.text:find("%f[%w_]L%[") or c.text:find("ns%.L%[") or c.text:find("text%s*=%s*[%w_.]*[Ff]ormat") then
+				found[#found + 1] = ("%s:%d: a text is built before the notice"):format(c.file, c.line)
+			end
+			for key in c.text:gmatch('text%s*=%s*"([^"]*)"') do
+				if not en[key] then found[#found + 1] = ("%s:%d: '%s' is not a locale key"):format(c.file, c.line, key) end
+			end
+		end
+		truthy(seen > 5, "the notices were really scanned (" .. seen .. ")")
+		table.sort(found)
+		deepEq(found, {})
+	end)
+
+	it("the game's calendar event Accord creates has the same description in every language", function()
+		local desc = AzerothAccord.RaidHelper.CALENDAR_DESCRIPTION
+		eq(desc, "Imported from Raid-Helper")
+		falsy(Mock.ReadSource("AzerothAccord/Data/RaidHelper.lua"):find("description%s*=%s*ns%.L"), "no translated description")
 	end)
 end)

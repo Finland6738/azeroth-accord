@@ -1642,6 +1642,7 @@ function Widgets.SideMenu(parent, onSelect, opts)
 		b.label:SetPoint("LEFT", b, "LEFT", 46, 0)
 		b.label:SetJustifyH("LEFT")
 		if b.label.SetWordWrap then b.label:SetWordWrap(false) end
+		b.label.tipsWhenCut = true   -- a name the client cuts is said whole by the tooltip below (SPEC-27 LANG-60)
 		b:SetScript("OnClick", function(self)
 			if self.id == menu.active then return end
 			menu:Select(self.id)
@@ -1649,7 +1650,10 @@ function Widgets.SideMenu(parent, onSelect, opts)
 		end)
 		-- the tooltip names a row that shows no name
 		if Widgets.Tooltip then
-			Widgets.Tooltip.Attach(b, function(self) return menu.narrow and (self.tip or self.text) or nil end, "RIGHT")
+			Widgets.Tooltip.Attach(b, function(self)
+				if menu.narrow then return self.tip or self.text end
+				if self.label.IsTruncated and self.label:IsTruncated() then return self.text end
+			end, "RIGHT")
 		end
 		return b
 	end

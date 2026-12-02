@@ -13,6 +13,12 @@ All notable changes to this project are documented here. The format follows [Kee
   - **Width** (Russian is the longest of the nine): `ruRU` is in `WIDTH_STRICT` and the width check is clean. The empty-bank message and the note of the quiz page now **wrap** instead of leaving their box (any language profits), and five Russian texts were shortened (the size of a raid, the recipe filter label, *no data yet*, *max level*).
 - **Not checked in the real game**: the game's Cyrillic fonts on an English Forever client and the script probe (SPEC-10 Q240); the real widths of the Russian texts, measured by an estimate in the tests.
 
+### Added (M23.3: French and German)
+
+- **M23.3: Accord in French and German** ([SPEC-27 §10](docs/specs/SPEC-27-languages.md#10-come-si-fanno-le-traduzioni)). `Locale/frFR.lua` and `Locale/deDE.lua` hold all 4,959 keys and are offered in *Settings → General → Language* (**Français** and **Deutsch**), and Automatic picks them on a French or German client. They are **first translations, made by a machine for native speakers to correct**: report a wrong or too long text with the *Translation* issue template. The game terms are the words of the French and German game client's interface (names only, never its sentences); the choices are in [`docs/translations/frFR.md`](docs/translations/frFR.md) and [`deDE.md`](docs/translations/deDE.md) (tone *vous* / *du*, `« … »` / `»…«`, the terms of the game and of Accord).
+- **Texts sent between clients** (SPEC-27 LANG-80): `Tests/test_locales.lua` checks that no call that sends a message takes a text out of `L`, and that a notice is posted with a locale key and its values. The one place found: the description of the calendar event that the Raid-Helper import creates in the game's calendar was the officer's language and is now the same English line for everyone.
+- **Every view under French and German with a clean width check** (`WIDTH_STRICT`): a text the client cuts with dots now shows itself whole in a tooltip (the field of a drop-down, the rows of the side menu, the cells of a table), and the empty-bank text and the quiz privacy line wrap instead of running out of their box.
+
 ### Added (M23.4: Spanish and Portuguese)
 
 - **M23.4: the interface in Spanish and Brazilian Portuguese** ([SPEC-27](docs/specs/SPEC-27-languages.md)): `Locale/esES.lua` (also for `esMX`) and `Locale/ptBR.lua` (also for `ptPT`), every one of the 4,959 keys at 100%, so both languages are now offered in *Settings → General → Language* and used with *Automatic* on a Spanish or Portuguese client.

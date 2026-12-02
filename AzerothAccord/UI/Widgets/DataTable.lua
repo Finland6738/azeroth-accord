@@ -354,6 +354,7 @@ function Widgets.DataTable(parent, columns, opts)
 				-- row's tooltip shows it whole (SPEC-11 §6.6)
 				if fs.SetWordWrap then fs:SetWordWrap(false) end
 				if fs.SetMaxLines then fs:SetMaxLines(1) end
+				fs.tipsWhenCut = true   -- the row's tooltip carries the whole text (the width check of Tests/test_locales.lua)
 				r.cells[ci] = fs
 			else
 				fs:SetFontObject(Theme.Font(c.mono and "Mono" or "Body"))

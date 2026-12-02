@@ -51,6 +51,10 @@ RH.STATE_ORDER = { "signed", "late", "bench", "tentative", "absence" }
 RH.ANSWER = { signed = "yes", late = "yes", bench = "yes", tentative = "maybe", absence = "no" }
 -- the answer -> the calendar status an officer writes (SPEC-14 §6.5)
 RH.CALENDAR_STATUS = { yes = "Confirmed", maybe = "Tentative", no = "Declined" }
+-- The description of an event Accord creates in the game's calendar. The whole guild reads the calendar, so the text is
+-- the same in every language, never the officer's own (SPEC-27 LANG-80); the locale key RH_CALENDAR_DESCRIPTION stays for
+-- the translators and is not read.
+RH.CALENDAR_DESCRIPTION = "Imported from Raid-Helper"
 
 RH.session = {}      -- id -> { event, title, start }: the export pasted in this session, never saved
 RH.result = {}       -- id -> the outcome of the last write into the game calendar
@@ -944,7 +948,7 @@ function RH:Push(id)
 	local create
 	if not plan.event then
 		local d = date("!*t", rec.start)
-		create = { title = RH.CalendarTitle(rec.title), description = ns.L["RH_CALENDAR_DESCRIPTION"], year = d.year,
+		create = { title = RH.CalendarTitle(rec.title), description = RH.CALENDAR_DESCRIPTION, year = d.year,
 			month = d.month, day = d.day, hour = d.hour, minute = d.min }
 	end
 	return self:Write({ id = id, rec = rec, queue = queue, event = plan.event, create = create,

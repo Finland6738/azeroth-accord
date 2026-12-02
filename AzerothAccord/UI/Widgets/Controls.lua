@@ -170,6 +170,7 @@ function Widgets.Select(parent, opts)
 	sel.label:SetPoint("RIGHT", sel, "RIGHT", -34, 0)
 	sel.label:SetJustifyH("LEFT")
 	if sel.label.SetWordWrap then sel.label:SetWordWrap(false) end   -- one line: a long choice is cut
+	sel.label.tipsWhenCut = true   -- and the tooltip of the field says it whole (SPEC-27 LANG-60)
 	sel.icon = Widgets.Icon(sel, "chevron", 18, "text-1", "OVERLAY")
 	sel.icon:SetPoint("LEFT", sel, "LEFT", 12, 0)
 	sel.icon:Hide()
@@ -268,6 +269,12 @@ function Widgets.Select(parent, opts)
 		self.icon:SetAlpha(enabled and 1 or Theme.STATE.disabledContent)
 		self.arrow:SetAlpha(enabled and 1 or Theme.STATE.disabledContent)
 		outline()
+	end
+	if Widgets.Tooltip then
+		Widgets.Tooltip.Attach(sel, function(self)
+			local text = not self:IsOpen() and self.value ~= nil and textOf(self.value) or nil
+			if text and self.label.IsTruncated and self.label:IsTruncated() then return { text } end
+		end, "BOTTOM")
 	end
 	sel:SetScript("OnClick", function(self) if self:IsOpen() then self:Close() else self:Open() end end)
 	sel:SetScript("OnHide", function(self) self:Close() end)

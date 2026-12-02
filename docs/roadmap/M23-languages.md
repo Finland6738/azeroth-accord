@@ -83,7 +83,8 @@ So a new language is one more file with no code change. The work is in four othe
   - the check of the texts sent between clients (SPEC-27 LANG-80, moved from M23.2): a notice that one client raises on another carries a code and its values, never a translated text;
   - every view drawn under each locale, with the width check clean.
 - Done when:
-  - [ ] `tools/locale_status.py` shows both at 100%; `Tests/test_locales.lua` passes.
+  - [x] `tools/locale_status.py` shows both at 100%; `Tests/test_locales.lua` passes.
+- Done (2026-12-02): `Locale/frFR.lua` and `Locale/deDE.lua` with all 4,959 keys, made from the French and German words of the game client's interface (names only, never its sentences), with `docs/translations/frFR.md` and `deDE.md`; both are in `WIDTH_STRICT` and offered in *Settings → Language*. They are **machine-made first translations** for native speakers to correct through the translation issue template. The check of LANG-80 (`texts sent between clients` in `Tests/test_locales.lua`): no send call takes a text out of `L`, a notice is posted with a key and its values, and the calendar event that Raid-Helper's import creates now has one English description for everyone (it was the officer's language). The width check, clean under both: a text the client cuts with dots now says itself whole in a tooltip (the Select field, the rows of the side menu, the cells of a table: `tipsWhenCut`), and the empty-bank text and the quiz privacy line wrap. Not verified in the game: how the two languages look in the real client's fonts, and the widths (the test measures with an estimate).
 
 ## M23.4 — Spanish and Portuguese
 - Branch: `step/m23-4-es-pt`
