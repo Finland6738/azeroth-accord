@@ -62,6 +62,33 @@ resetNative()
 local function compat() return ns.Compat end
 local function emit(event, ...) if ns.Bus then ns.Bus:Emit(event, ...) end end
 
+Recipes.RANK_MAX = 1000            -- a skill level above this is not one
+Recipes.NAME_MAX = 64              -- bytes of a profession's name in a record
+
+local function rankOf(v) return type(v) == "number" and v == floor(v) and v >= 0 and v <= Recipes.RANK_MAX end
+
+-- Part of the owner rule of the set `recipes` (Net/Store.lua, review DAT-01): `rank` and `maxRank` whole numbers or nil,
+-- `name` a short text without control characters or `|`, or nil. The profession window gives exactly that, so the records
+-- of older clients pass.
+function Recipes.ValidMeta(rec)
+	if type(rec) ~= "table" then return false end
+	if rec.rank ~= nil and not rankOf(rec.rank) then return false end
+	if rec.maxRank ~= nil and not rankOf(rec.maxRank) then return false end
+	if rec.name ~= nil and not (type(rec.name) == "string" and #rec.name <= Recipes.NAME_MAX and not rec.name:find("[%c|]")) then
+		return false
+	end
+	return true
+end
+
+-- The name, rank and maxRank of somebody else's record, safe to show (review DAT-01): a record held from before the owner
+-- rule may carry a table where a number goes (the roster joins them into a text) or `|` codes in the name.
+function Recipes.SafeMeta(rec)
+	if type(rec) ~= "table" then return nil, nil, nil end
+	local name = type(rec.name) == "string" and rec.name:gsub("%c", ""):sub(1, Recipes.NAME_MAX):gsub("|", "||") or nil
+	if name == "" then name = nil end
+	return name, rankOf(rec.rank) and rec.rank or nil, rankOf(rec.maxRank) and rec.maxRank or nil
+end
+
 -- The id of a record and the key of a cache entry: "<GUID>:<skill line>" (SPEC-03 §3).
 function Recipes.Key(guid, skillLine)
 	if type(guid) ~= "string" or guid == "" or type(skillLine) ~= "number" then return nil end
@@ -374,27 +401,46 @@ function Recipes:Shared(guid, skillLine)
 	if not rec then return nil end
 	local ids = decodedList(rec)
 	if not ids then return nil end
-	return { ids = ids, time = rec.time, rank = rec.rank, maxRank = rec.maxRank, name = rec.name, n = #ids, guid = guid, author = rec.author,
+	local name, rank, maxRank = Recipes.SafeMeta(rec)
+	return { ids = ids, time = rec.time, rank = rank, maxRank = maxRank, name = name, n = #ids, guid = guid, author = rec.author,
 		skillLine = floor(skillLine), source = guid == ownGUID() and "own" or "shared" }
 end
 
+-- true when a shared list of a primary profession is older than the character's own `accounts` record, and that record
+-- lists the character's professions without this one (review DAT-05): the profession was dropped since the list was
+-- published. An account record without `profs` (an old client, or the skill lines still empty at login) says nothing.
+function Recipes.Abandoned(rec)
+	local S, A = ns.Store, ns.Accounts
+	if not (S and A and A.ProfsOf) or type(rec) ~= "table" or not Recipes.IsPrimary(rec.skillLine) then return false end
+	local acc = S:Get("accounts", rec.char)
+	if type(acc) ~= "table" or acc.del == true or (acc.time or 0) <= (rec.time or 0) then return false end
+	local profs = A.ProfsOf(acc)
+	if #profs == 0 then return false end
+	for _, p in ipairs(profs) do if p.id == rec.skillLine then return false end end
+	return true
+end
+
 -- Every list known now, one per member and profession: the native answers first (they win, ADR 0010), then the shared
--- records; each { guid, skillLine, ids, source, time, rank, maxRank, name }. For the "who can craft" index.
+-- records; each { guid, skillLine, ids, source, time, rank, maxRank, name }. For the "who can craft" index. A shared list
+-- of a profession its character dropped since is left out (Recipes.Abandoned).
 function Recipes:AllLists()
 	local out, seen, S, me = {}, {}, ns.Store, ownGUID()
 	for key, e in pairs(native.cache) do
 		local shared = recordOf(e.guid, e.skillLine)
+		local name, rank, maxRank = Recipes.SafeMeta(shared)
 		out[#out + 1] = { guid = e.guid, skillLine = e.skillLine, ids = e.ids, source = "native", time = e.time,
-			rank = shared and shared.rank, maxRank = shared and shared.maxRank, name = shared and shared.name }
+			rank = rank, maxRank = maxRank, name = name }
 		seen[key] = true
 	end
 	if S then
 		for id, rec in pairs(S:Records("recipes")) do
-			if not seen[id] and type(rec) == "table" and rec.del ~= true and type(rec.char) == "string" and type(rec.skillLine) == "number" then
+			if not seen[id] and type(rec) == "table" and rec.del ~= true and type(rec.char) == "string" and type(rec.skillLine) == "number"
+				and not Recipes.Abandoned(rec) then
 				local ids = decodedList(rec)
 				if ids then
+					local name, rank, maxRank = Recipes.SafeMeta(rec)
 					out[#out + 1] = { guid = rec.char, skillLine = rec.skillLine, ids = ids, source = rec.char == me and "own" or "shared",
-						time = rec.time, rank = rec.rank, maxRank = rec.maxRank, name = rec.name }
+						time = rec.time, rank = rank, maxRank = maxRank, name = name }
 				end
 			end
 		end
@@ -408,7 +454,8 @@ function Recipes:ProfessionsOf(guid)
 	if type(guid) ~= "string" or not S then return out end
 	for _, rec in pairs(S:Records("recipes")) do
 		if type(rec) == "table" and rec.char == guid and type(rec.skillLine) == "number" and rec.del ~= true then
-			out[#out + 1] = { skillLine = rec.skillLine, name = rec.name, rank = rec.rank, maxRank = rec.maxRank, time = rec.time,
+			local name, rank, maxRank = Recipes.SafeMeta(rec)
+			out[#out + 1] = { skillLine = rec.skillLine, name = name, rank = rank, maxRank = maxRank, time = rec.time,
 				n = tonumber(rec.n) or 0 }
 		end
 	end

@@ -6,7 +6,9 @@
 --
 --   Who holds it   only officers and the Guild Master: a client keeps salts only while its character is an officer of
 --                  the guild (GuildKey:Data().salts), drops them when it is demoted, and never answers or stores a salt
---                  for a sender who is not an officer in its own roster.
+--                  for a sender who is not an officer in its own roster. A demotion while the character was offline is
+--                  caught too (review DAT-07): DROP_DELAY seconds after login (or a change of guild or role) a client that
+--                  is a member both for the game's role and for its own roster row drops the salts it still has on disk.
 --   Sharing        SALT messages on OFFICER. An officer asks 15-30 s after login ("q" with the fingerprints it holds);
 --                  an officer who holds salts the asker lacks shares them ("s") after 0.5-3 s, unless another officer's
 --                  share on OFFICER already covered them. S5 is not verified yet: while the client has not shown that
@@ -43,6 +45,7 @@ Notary.TTL = 60                   -- a SALT message that could not leave within 
 Notary.SALT_BYTES = 32
 Notary.MAX_SALTS = 8
 Notary.MAX_FUTURE = 3600
+Notary.DROP_DELAY = 60            -- seconds after login before a member's client drops the salts left on disk (DAT-07)
 
 local function compat() return ns.Compat end
 local function now() return compat().ServerTime() end
@@ -370,9 +373,35 @@ function Notary:OnRoleChanged(role, key, oldRole, oldKey)
 	end
 end
 
+-- A character that is no officer any more still holding salts on disk (review DAT-07: demoted while offline, so the
+-- change was never seen in a session): drops them. Only when two readings of the game agree that it is a member: the
+-- role (C_GuildInfo.IsGuildOfficer, the Guild Master) and the rank of its own row in the roster (GuildControlGetRankFlags),
+-- so a client whose guild data has not loaded yet never loses the salts of a real officer. Returns true when it dropped them.
+function Notary:DropIfMember()
+	local key = ns.GuildKey and ns.GuildKey:Current()
+	if not key or not (ns.Role and ns.Role.Compute) then return false end
+	local role, computedKey = ns.Role.Compute()
+	if role ~= "member" or computedKey ~= key then return false end
+	local me = compat().Player.GUID()
+	local row = me and ns.Store and ns.Store.MemberByGUID and ns.Store:MemberByGUID(me)
+	if not row or row.officer ~= false then return false end
+	local data = ns.GuildKey:Data(key)
+	if not (data and type(data.salts) == "table") then return false end
+	data.salts = nil
+	resetState()
+	emit("SALT_CHANGED", 0)
+	return true
+end
+
+local function dropLater()
+	if not Notary.AUTO then return end
+	after(Notary.DROP_DELAY, function() Notary:DropIfMember() end)
+end
+Notary.DropLater = dropLater
+
 function Notary:OnGuildChanged(key)
 	resetState()
-	if key then self:Start() end
+	if key then self:Start() dropLater() end
 end
 
 function Notary:DebugLines()
@@ -397,5 +426,5 @@ if ns.addon then
 		ns.Bus:On("ROLE_CHANGED", function(...) Notary:OnRoleChanged(...) end)
 		ns.Bus:On("GUILD_CHANGED", function(key) Notary:OnGuildChanged(key) end)
 	end
-	if ns.OnEnable then ns.OnEnable(function() Notary:Start() end) end
+	if ns.OnEnable then ns.OnEnable(function() Notary:Start() dropLater() end) end
 end

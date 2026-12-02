@@ -141,12 +141,9 @@ end
 function Contacts:Of(guid)
 	if type(guid) ~= "string" then return nil end
 	local S, R, A = ns.Store, ns.Roster, ns.Accounts
-	local guids = { guid }
-	local group = A and A:GroupOf(guid)
-	if group then
-		guids = {}
-		for _, m in ipairs(group.members) do guids[#guids + 1] = m.guid end
-	end
+	-- the characters proved to be this player (review DAT-06): not a character joined by the BattleTag alone (it could
+	-- show its own Discord on somebody else's card) nor one joined by a note
+	local guids = A and A.ProofChars and A:ProofChars(guid) or { guid }
 	local records = {}
 	for _, g in ipairs(guids) do
 		local rec = S and S:Get("contacts", g)

@@ -269,10 +269,10 @@ local function complete(run, how)
 	local C = compat()
 	if waiting.kind == "tab" then
 		local items = Bank:ReadItems(waiting.tab)
-		if #items == 0 and how == "event" and not waiting.settled then
-			-- an event can come from the player's own browsing: an empty tab counts only once the timeout has passed
+		if #items == 0 and how == "event" then
+			-- an event can come from the player's own browsing: an empty tab counts only once the timeout has passed, however
+			-- many events come before it (review DAT-04: a second event read the tab as unreadable and skipped it)
 			run.waiting = waiting
-			waiting.settled = true
 			return
 		end
 		if not state.open then

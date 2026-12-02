@@ -2,7 +2,8 @@
 -- SPEC-03 §3, PRO-06). Lua 5.1.
 --
 -- Whenever a profession window opens or its list changes (TRADE_SKILL_SHOW, TRADE_SKILL_LIST_UPDATE; many events come
--- in a burst, so the scan waits DEBOUNCE seconds after the last one) the open profession is read:
+-- in a burst, so the scan waits DEBOUNCE seconds after the last one, at most MAX_WAIT after the first: review DAT-10) the
+-- open profession is read:
 --
 --   skill line   C_TradeSkillUI.GetBaseProfessionInfo(); matched to one of the character's own professions (by id, else by
 --                name) so it is the same id the roster shows; a window that is closed or not a profession is skipped.
@@ -23,6 +24,10 @@
 -- sooner waits and goes out when the time is up, with the latest state. Always shared (owner decision D3 covers the
 -- character list; the recipes follow the same rule: no setting). Recipes of other characters are never touched here.
 --
+-- A dropped profession (review DAT-05): at login and after SKILL_LINES_CHANGED, once the game has given the skill lines,
+-- each own `recipes` record of a primary profession the character no longer has is replaced by a deletion
+-- { char, skillLine, del = true }, so "who can craft" stops naming the character (older clients already skip `del`).
+--
 -- The reminder (fix of 2026-11-28): the levels of the own professions go out without any window (the `profs` of the
 -- `accounts` record), the recipes do not. While an own primary profession has no `recipes` record of this character, the
 -- Action Center shows one reminder row for it (urgency 1, never on the badge, never in the chat); its button opens the
@@ -37,6 +42,8 @@ local type, pairs, ipairs, tostring, floor = type, pairs, ipairs, tostring, math
 
 Scan.EVENTS = { "TRADE_SKILL_SHOW", "TRADE_SKILL_LIST_UPDATE" }
 Scan.DEBOUNCE = 2          -- seconds after the last window event
+Scan.MAX_WAIT = 10         -- seconds after the first event of a burst: a window that never stops sending is read anyway
+Scan.DROP_DELAY = 12       -- seconds after login before the dropped professions are checked (the skill lines load late)
 Scan.PUBLISH_MIN = 600     -- PRO-06: at most one publication per profession in this many seconds
 
 local state
@@ -249,22 +256,52 @@ function Scan:Run()
 	return ok, why
 end
 
--- A window event: the scan runs DEBOUNCE seconds after the last one of a burst.
+-- A window event: the scan runs DEBOUNCE seconds after the last one of a burst (review DAT-10: every event moves the
+-- time on), and at most MAX_WAIT seconds after the first one. One timer at a time: when it fires early it sets itself again.
 function Scan:OnEvent()
 	local C = compat()
 	if not C then return end
+	local t = C.Now()
+	state.lastEvent = t
 	if state.waiting then return end
-	state.waiting = true
+	state.waiting, state.firstEvent = true, t
 	local epoch = state.epoch
-	local scheduled = C.After(Scan.DEBOUNCE, function()
+	local function check()
 		if epoch ~= state.epoch then return end
-		state.waiting = false
-		Scan:Run()
-	end)
-	if not scheduled then
+		local at = C.Now()
+		local due = math.min(state.lastEvent + Scan.DEBOUNCE, state.firstEvent + Scan.MAX_WAIT)
+		if at < due - 0.01 and C.After(due - at, check) then return end
 		state.waiting = false
 		Scan:Run()
 	end
+	if not C.After(Scan.DEBOUNCE, check) then
+		state.waiting = false
+		Scan:Run()
+	end
+end
+
+-- Replaces the own `recipes` records of the primary professions the character no longer has with a deletion (review
+-- DAT-05). Nothing happens while the game has not given the skill lines (an empty list at login is not "none").
+-- Returns the number of records withdrawn.
+function Scan:DropAbandoned()
+	local C, S, me = compat(), ns.Store, ownGUID()
+	if not (C and S and me and ns.GuildKey and ns.GuildKey:Current()) then return 0 end
+	local own = C.TradeSkill.OwnProfessions()
+	if #own == 0 and not (C.TradeSkill.SkillLinesLoaded and C.TradeSkill.SkillLinesLoaded()) then return 0 end
+	local have = {}
+	for _, p in ipairs(own) do if num(p.skillLine) then have[p.skillLine] = true end end
+	local prefix, dropped = me .. ":", 0
+	for id, rec in pairs(S:Records("recipes") or {}) do
+		if type(rec) == "table" and rec.del ~= true and rec.char == me and id:sub(1, #prefix) == prefix
+			and type(rec.skillLine) == "number" and (not ns.Recipes or ns.Recipes.IsPrimary(rec.skillLine)) and not have[rec.skillLine] then
+			if S:Put("recipes", id, { char = me, skillLine = rec.skillLine, del = true }) then
+				dropped = dropped + 1
+				state.pending[rec.skillLine] = nil
+			end
+		end
+	end
+	if dropped > 0 then state.last = ("withdrew %d list(s) of a dropped profession"):format(dropped) end
+	return dropped
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -344,7 +381,16 @@ if ns.addon then
 		pcall(Scan.RegisterEvent, Scan, event, function() Scan:OnEvent() end)
 	end
 	if ns.Bus then ns.Bus:On("GUILD_CHANGED", function() Scan:Reset() end) end
-	pcall(Scan.RegisterEvent, Scan, "SKILL_LINES_CHANGED", function() if ns.Actions then ns.Actions:Changed() end end)
+	pcall(Scan.RegisterEvent, Scan, "SKILL_LINES_CHANGED", function()
+		if ns.Actions then ns.Actions:Changed() end
+		Scan:DropAbandoned()
+	end)
+	local function dropLater()
+		local C = compat()
+		if C then C.After(Scan.DROP_DELAY, function() Scan:DropAbandoned() end) end
+	end
+	if ns.OnEnable then ns.OnEnable(dropLater) end
+	if ns.Bus then ns.Bus:On("GUILD_CHANGED", function(key) if key then dropLater() end end) end
 	if ns.Bus then
 		ns.Bus:On("STORE_CHANGED", function(set, id)   -- only an own `recipes` record changes the reminder
 			local me = ns.Compat and ns.Compat.Player.GUID()

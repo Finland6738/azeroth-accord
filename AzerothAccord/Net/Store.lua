@@ -17,7 +17,8 @@
 --   NET-12 authority   records that need an authority (the likes ledger, bank request decisions, restricted bank tabs)
 --                      are accepted only when both the sender and the author are officers. The likes ledger is the
 --                      exception for the author: an entry stays valid after its notary left the guild or was demoted
---                      (SPEC-07 LIKE-07), so only the sender must be an officer (`authorAny`).
+--                      (SPEC-07 LIKE-07), so only the sender must be an officer (`authorAny`); so is a decision on a bank
+--                      request (review DAT-03: a client that receives it later would keep the request open forever).
 --   append-only        the likes ledger (`immutable`): an id is written once, with rev 1, and never replaced; a different
 --                      record with an id already held is refused ("immutable").
 --   NET-13 observation co-play is accepted only from its observer (author == observer) who appears in at least one of the
@@ -303,7 +304,10 @@ end
 Store.SETS = {
 	accounts = {   -- one record per character: id = its GUID, { token, chars = { { guid, ... }, ... }, main, addonVersion }
 		maxBytes = 4096,
-		owner = function(rec) return rec.id == rec.author and type(rec.token) == "string" and Store.Lists(rec, rec.author) end,
+		owner = function(rec)   -- the fields of `chars` are checked too (review DAT-01): Data/Accounts.lua ValidRecord
+			if ns.Accounts and ns.Accounts.ValidRecord then return ns.Accounts.ValidRecord(rec) end
+			return rec.id == rec.author and type(rec.token) == "string" and Store.Lists(rec, rec.author)
+		end,
 	},
 	contacts = {   -- one record per character: id = its GUID, { account = token, battleTag, discord }; the newest
 		maxBytes = 512, -- record of an account's characters is the account's contacts
@@ -313,6 +317,7 @@ Store.SETS = {
 		maxBytes = 8192,
 		owner = function(rec, s)
 			return type(rec.char) == "string" and type(rec.skillLine) == "number" and rec.id == rec.char .. ":" .. rec.skillLine
+				and (not ns.Recipes or ns.Recipes.ValidMeta(rec))   -- rank, maxRank and name (review DAT-01)
 				and s:SameAccount(rec.char, rec.author)
 		end,
 	},
@@ -325,6 +330,7 @@ Store.SETS = {
 	coplay = {     -- one record per observer and day: id = "<observer GUID>:<YYYYMMDD>", { day, pairs, observer }
 		maxBytes = 8192,
 		observation = true,
+		owner = function(rec) return ns.CoPlay == nil or ns.CoPlay.ValidRecord(rec) end,   -- id, day, pairs (review DAT-02)
 		expires = function(rec, t) return (rec.time or 0) < t - 90 * DAY end,
 	},
 	likes = {      -- the ledger (Data/Likes.lua): id = "<16 hex of the pseudonym>:<target GUID>", { pseudonym, tag, target, day }
@@ -344,6 +350,7 @@ Store.SETS = {
 	bankreq = {    -- requests (Data/BankRequests.lua): the author opens or cancels its own, officers decide; id = "<requester>:<n>"
 		maxBytes = 1536,
 		authority = function(rec) return rec.status ~= nil and rec.status ~= "open" and rec.status ~= "cancelled" end,
+		authorAny = true,   -- a decision stays valid after its officer was demoted or left (review DAT-03); the sender is an officer
 		owner = function(rec, s) return ns.BankRequests ~= nil and ns.BankRequests.ValidRecord(rec, s) end,
 		compare = function(a, b) return ns.BankRequests.Compare(a, b) end,          -- the highest status wins, not the highest rev
 		transition = function(held, rec) return ns.BankRequests.Transition(held, rec) end,   -- the content of a request never changes

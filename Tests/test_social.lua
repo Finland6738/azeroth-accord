@@ -232,3 +232,20 @@ describe("from the co-play records", function()
 		truthy(So():Active() > 100)
 	end)
 end)
+
+describe("review DAT-02: a co-play record held from before the owner rule", function()
+	before_boot(function() guild() end)
+
+	it("a key that is not text is skipped and the minutes of a day have a ceiling: the index still computes", function()
+		local d = A().Compat.ServerDay()
+		observe(CAT, d, { { CAT, DAN, 100 } })
+		local id = CAT .. ":" .. d .. ":99"
+		S():Records("coplay")[id] = { id = id, author = CAT, rev = 1, time = GetServerTime(), day = d, observer = CAT,
+			pairs = { [pairKey(CAT, EVE)] = 1e9, [1] = 5, [true] = 3 } }
+		A().Bus:Emit("STORE_CHANGED", "coplay", id, "remote")
+		local ok, r = pcall(function() return So():ComputeNow() end)
+		truthy(ok, tostring(r))
+		eq(r.graph[CAT][EVE], 1440)
+		eq(r.graph[CAT][DAN], 100)
+	end)
+end)

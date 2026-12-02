@@ -173,6 +173,8 @@ local function accountSection(e)
 				local ag = not m.inGuild and not m.hint and m.altGuild or nil
 				if not m.inGuild then tags[#tags + 1] = ns.Provenance.AltGuildText(ag) end
 				if m.hint then tags[#tags + 1] = L["CARD_HINT"] end
+				-- joined by the BattleTag alone (review DAT-06): what a client says, not proved
+				if ns.Accounts.ByBattleTagOnly and ns.Accounts:ByBattleTagOnly(e.guid, m.guid) then tags[#tags + 1] = L["CARD_BY_BATTLETAG"] end
 				local ln = line(text, not m.inGuild, m.guid, nil, nil,
 					m.hint and { source = "note", member = m.name } or ns.Provenance.AltGuildInfo(ag)
 					or { source = "shared", observedAt = g.time, author = g.author })

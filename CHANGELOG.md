@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (review data bugs DAT-01…DAT-10, [review of 2026-12-02](docs/review/REVIEW-2026-12-02.md))
+
+- **DAT-01** (high): a received `accounts` record is checked field by field (`Accounts.ValidRecord`: GUIDs, a name of at most 48 bytes without control characters or `|`, whole `level` and `classID`, at most 64 entries), and a `recipes` record's `rank`, `maxRank` and `name` (`Recipes.ValidMeta`). A record held from before is read with its types forced and `|` doubled, so one malformed record no longer breaks the account grouping or the profession cells for the whole guild. Older clients write the same fields and pass.
+- **DAT-02**: the `coplay` set has an owner rule (`CoPlay.ValidRecord`: id `<author>:<day>[:<n>]`, a day not after tomorrow, keys `<GUID>:<GUID>` in order, whole minutes 1-1440, at most 400 pairs); the social index skips a key that is not text and caps the minutes of a day at 1440.
+- **DAT-03**: an officer's decision on a bank request stays valid after that officer was demoted or left (`authorAny`): a client that receives it later no longer keeps the request open forever.
+- **DAT-04**: a guild bank tab emptied since its last snapshot is published empty even when the game sends two events for it.
+- **DAT-05**: a dropped profession leaves "who can craft": at login and after a skill change the own list of a primary profession the character no longer has is replaced by a deletion, and readers skip a list older than the character's account record whose professions no longer include it.
+- **DAT-06**: the BattleTag still counts a player once (one row, one like), but proves nothing: the contacts on a member card and the bank deliveries matched to a request come only from mutually listed characters, and the card marks a character *linked by BattleTag only* (new text `CARD_BY_BATTLETAG` in all nine languages). SPEC-10 Q261.
+- **DAT-07**: a client that is a member both for the game's role and for its own roster row drops, 60 s after login, the likes salts left on disk by a demotion while it was offline. The current salt does not rotate (SPEC-10 Q262).
+- **DAT-08**: a new bank request never reuses the number of one pruned after 60 days: the highest number used is kept in the guild's saved data (`bankreqSeq`).
+- **DAT-09**: a bank request's reason or note with `|` codes or control characters is refused on receipt, and one held from before is shown cleaned.
+- **DAT-10**: the recipe scan waits 2 s after the **last** window event (at most 10 s after the first), not after the first one.
+- **Not checked in the real game**: how many `GUILDBANKBAGSLOTS_CHANGED` the client sends per tab, whether the recipe list is complete before the last event, and the timing of the skill lines at login (the withdrawal waits for them).
 ### Fixed (review 2026-12-02: auctions, quiz, applications)
 
 - **Auctions, the winner of a seller who was away (ECO-01)**: a client froze the winner at its first look after the settling whenever it had *ever* seen the auction, so a seller back after the end froze the bids it had at the logout and its *Sold to* aligned every client on the wrong winner. Now only a client that held the auction open **in this session** freezes; one back after the end computes the winner from the bids it holds after its catch-up ([SPEC-17 §9.3](docs/specs/SPEC-17-guild-economy.md)). The local `seen` list is no longer used.

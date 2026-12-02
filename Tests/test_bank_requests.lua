@@ -837,3 +837,49 @@ describe("the form picks from the bank", function()
 		truthy(f.gift:IsShown()); truthy(f.stock:IsShown())
 	end)
 end)
+
+describe("review DAT-03, DAT-08, DAT-09", function()
+	before_boot(function() guild(3) end)
+
+	local function decided(author, status)
+		local t = GetServerTime()
+		return { id = ME .. ":7", author = author, rev = 2, time = t, requester = ME, kind = "withdraw", amount = 500,
+			status = status or "fulfilled", created = t - 60, history = { { s = "open", by = ME, t = t - 60 }, { s = status or "fulfilled", by = author, t = t } } }
+	end
+
+	it("DAT-03: an officer passes on the decision of an officer who was demoted or left since; a member cannot", function()
+		truthy(S():Accept("bankreq", decided(BOB), { sender = "Boss" }), "Bob decided as an officer and is a member now")
+		eq(S():Get("bankreq", ME .. ":7").status, "fulfilled")
+		local gone = decided("Player-1-00000D0D", "rejected")
+		gone.id = ME .. ":8"
+		truthy(S():Accept("bankreq", gone, { sender = "Boss" }), "the officer left the guild")
+		local forged = decided(BOB, "approved")
+		forged.id = ME .. ":9"
+		eq(select(2, S():Accept("bankreq", forged, { sender = "Bob" })), "authority")
+	end)
+
+	it("DAT-08: a new request never reuses the number of one pruned or lost from the store", function()
+		local first = R():Create({ kind = "withdraw", amount = 100 })
+		eq(first.id, ME .. ":1")
+		truthy(R():Cancel(first.id))
+		S():Records("bankreq")[first.id] = nil   -- retention removed it here; other clients may still hold it
+		eq(R():Create({ kind = "withdraw", amount = 100 }).id, ME .. ":2")
+	end)
+
+	it("DAT-09: a reason or a note with `|` codes or control characters is refused on receipt, and an old one is shown clean", function()
+		local good = decided(BOB)
+		good.reason, good.note = "for the raid", "next week"
+		truthy(R().ValidRecord(good, S()))
+		local function with(k, v) local r = S().Copy(good) r[k] = v return r end
+		falsy(R().ValidRecord(with("reason", "|TInterface\Icons\x:64|t"), S()))
+		falsy(R().ValidRecord(with("reason", "a\nb"), S()))
+		falsy(R().ValidRecord(with("note", "|cffff0000red|r"), S()))
+		eq(select(2, S():Accept("bankreq", with("reason", "|Hitem:1|h[x]|h"), { sender = "Boss" })), "owner")
+		-- a record held from before the rule
+		local held = with("reason", "|TInterface\Icons\x:64|t big")
+		held.note = "|cffff0000no|r"
+		S():Records("bankreq")[held.id] = held
+		local row = R():Get(held.id)
+		falsy(row.reason:find("|", 1, true)); falsy(row.note:find("|", 1, true))
+	end)
+end)

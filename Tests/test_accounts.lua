@@ -920,3 +920,51 @@ describe("the cost of the account records (SPEC-02 §4 budget)", function()
 		eq(#g.members, 2)
 	end)
 end)
+
+describe("review DAT-01: the fields of a received account record", function()
+	before_boot(function(M) guild() end)
+
+	it("the Store refuses an entry of `chars` whose fields are not what the addon writes", function()
+		local bad = {
+			{ guid = OUT, name = "x", level = "x" },
+			{ guid = OUT, name = "x", level = { 1 } },
+			{ guid = OUT, name = "x", level = 60.5 },
+			{ guid = OUT, name = "x", classID = "MAGE" },
+			{ guid = OUT, name = "|TInterface\Icons\x:64|t" },
+			{ guid = OUT, name = "a\nb" },
+			{ guid = OUT, name = ("n"):rep(49) },
+			{ guid = "not a guid", name = "x" },
+			42,
+		}
+		for i, entry in ipairs(bad) do
+			local why = select(2, accept(acct(MAL, { MAL, entry }), "Mallory"))
+			eq(why, "owner", "entry " .. i)
+		end
+		local many = { MAL }
+		for i = 1, A().MAX_RECORD_CHARS do many[#many + 1] = ("Player-1-%08X"):format(i) end
+		eq(select(2, accept(acct(MAL, many), "Mallory")), "owner", "too many entries")
+		eq(select(2, accept(acct(MAL, { MAL }, { main = 5 }), "Mallory")), "owner", "a main that is not a GUID")
+	end)
+
+	it("accepts the records older clients write: plain GUIDs, entries without a name, whole levels", function()
+		truthy(accept(acct(MAL, { MAL, OUT }), "Mallory"))
+		truthy(accept(acct(BOB, { { guid = BOB, name = "Bob", level = 60, classID = 8, realm = "TestRealm", inGuild = true },
+			{ guid = OUT, name = "Outsider", level = 12, guild = "Else", seen = 0, inGuild = false } }), "Bob"))
+		A():RegisterSelf()
+		truthy(A():Publish(), "the own record passes its own rule")
+	end)
+
+	it("a malformed record held from before the rule does not break the groups, and its name cannot draw", function()
+		S():Records("accounts")[MAL] = R{ id = MAL, author = MAL, token = "TMAL",
+			chars = { { guid = MAL, name = "Mallory" }, { guid = OUT, name = "|cffff0000Red|r", level = "x", classID = {} },
+				{ guid = "Player-1-0000CC02", name = "Two", level = { 1 } } } }
+		A():MarkDirty()
+		local ok, err = pcall(function() return A():Groups() end)
+		truthy(ok, tostring(err))
+		local g = A():GroupOf(MAL)
+		local m = g.byGUID[OUT]
+		isNil(m.level); isNil(m.classID)
+		eq(m.name, "||cffff0000Red||r")
+		isNil(g.byGUID["Player-1-0000CC02"].level)
+	end)
+end)

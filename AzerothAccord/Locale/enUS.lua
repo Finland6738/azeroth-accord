@@ -180,6 +180,7 @@ L["AGE_TODAY"] = "today"
 L["CARD_MAIN"] = "main"
 L["CARD_ALT"] = "alt"
 L["CARD_HINT"] = "declared in the note"
+L["CARD_BY_BATTLETAG"] = "linked by BattleTag only"
 L["CARD_THIS_IS_MAIN"] = "This is the main character."
 L["CARD_NO_ALTS"] = "No other character known."
 

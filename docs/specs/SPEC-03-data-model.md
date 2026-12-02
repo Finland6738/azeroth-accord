@@ -15,7 +15,9 @@ Un record **per personaggio**: `id` = GUID del personaggio, scritto solo da lui 
 | `profs` | lista di `{id, r, m, n}` | dal 2026-11-28: le professioni primarie del personaggio (al massimo 2) con il **livello** del pannello Abilità del gioco (`C_SkillInfo`): `id` = linea di abilità, `r` = livello, `m` = massimo, `n` = nome nella lingua di chi scrive (al massimo 32 caratteri). Letto a ogni pubblicazione, quindi arriva alla gilda senza aprire nessuna finestra; chi legge scarta una voce che non è un livello (1-1000) e pulisce il nome come ogni testo altrui. I client precedenti lo ignorano. Rientra nei 3600 B stimati insieme a `chars` |
 | `il` | intero 1–1000 | da M19.6 ([SPEC-23 §6.1](SPEC-23-personal.md#61-il-campo-il-del-record-accounts)): il livello medio degli oggetti **indossati** (`GetAverageItemLevel`, 2° valore, arrotondato per difetto), letto 10 s dopo l'accesso e dopo un cambio dell'equipaggiamento, pubblicato al più una volta ogni 10 minuti per un cambio; senza interruttore del giocatore, dietro l'interruttore di sviluppo `personal` fino a M19.7; chi legge scarta un valore che non è un intero 1–1000 (`Accounts.ItemLevelOf`). I client precedenti lo ignorano |
 
-Autore valido: il personaggio stesso (`id` = `author`), che deve comparire in `chars`. Due personaggi sono dello **stesso account** solo se il record di ciascuno elenca l'altro (elenco reciproco, [SPEC-02 §6](SPEC-02-network-protocol.md#6-fiducia-e-integrità)): il `token` viaggia in chiaro e si potrebbe copiare, quindi serve solo a raggruppare, mai a provare. Per raggruppare conta anche il `battleTag` del record `contacts` (§2): personaggi con lo stesso BattleTag sono un solo giocatore ([SPEC-05 §3](SPEC-05-roster-alts-contacts.md), correzione del 2026-11-30). Questo vale per i gruppi e per "uno per giocatore"; chi può scrivere i record di un personaggio (regola del proprietario, `Store:SameAccount`) resta l'elenco reciproco.
+Autore valido: il personaggio stesso (`id` = `author`), che deve comparire in `chars`. Due personaggi sono dello **stesso account** solo se il record di ciascuno elenca l'altro (elenco reciproco, [SPEC-02 §6](SPEC-02-network-protocol.md#6-fiducia-e-integrità)): il `token` viaggia in chiaro e si potrebbe copiare, quindi serve solo a raggruppare, mai a provare. Per raggruppare conta anche il `battleTag` del record `contacts` (§2): personaggi con lo stesso BattleTag sono un solo giocatore ([SPEC-05 §3](SPEC-05-roster-alts-contacts.md), correzione del 2026-11-30). Questo vale per i gruppi e per "uno per giocatore"; chi può scrivere i record di un personaggio (regola del proprietario, `Store:SameAccount`) resta l'elenco reciproco, e i contatti e le consegne della banca seguono solo i personaggi provati (`Accounts:ProofChars`, revisione DAT-06, [SPEC-10](SPEC-10-risks-open-questions.md) Q261).
+
+**Campi controllati in ricezione** (revisione DAT-01, `Accounts.ValidRecord`): `token` testo di al più 64 byte, `main` un GUID o assente, al più 64 voci in `chars`; ogni voce è un GUID o una tabella con `guid` valido, `name` di al più 48 byte senza caratteri di controllo né `|` (o assente), `level` e `classID` interi o assenti (`realm`, `guild`, `seen` e `inGuild` si ripuliscono dove si leggono, come da M7.3). I client di prima scrivevano gli stessi campi, quindi i loro record passano. Chi legge un record già tenuto da prima forza i tipi e raddoppia `|` nel nome (`Accounts.SafeName`).
 
 ## 2. Contatti (`contacts`)
 
@@ -36,7 +38,7 @@ Un record per personaggio e professione: `id` = `<GUID>:<skillLine>` (un `id` di
 | `char` | GUID | |
 | `skillLine` | numero | ID della professione (quello del roster: il giocatore ha la sua professione con lo stesso id) |
 | `name` | stringa | nome della professione, per mostrarla anche senza i dati nativi |
-| `rank`, `maxRank` | numeri | |
+| `rank`, `maxRank` | interi 0–1000 o assenti | controllati in ricezione (revisione DAT-01, `Recipes.ValidMeta`), insieme a `name` (al più 64 byte, senza caratteri di controllo né `|`); chi legge un record già tenuto li ripulisce (`Recipes.SafeMeta`) |
 | `ids` | testo | spellID delle ricette conosciute, ordinati, codificati a differenze (varint a 7 bit, bit alto = altro byte) e poi in Base64: testo ASCII, sicuro in SavedVariables e nei messaggi; circa 1,5 byte per ricetta prima del Base64 |
 | `n` | numero | quante ricette ci sono in `ids` |
 | `h` | numero | impronta a 32 bit di professione, grado e `ids`: cambia quando cambia la lista o il grado (PRO-06) |
@@ -68,6 +70,8 @@ Il record **cresce soltanto** (unione con quello tenuto) e si riscrive solo quan
 
 Id del record: `<GUID osservatore>:<giorno>:<n>`; un giorno con più di 100 coppie si divide in pezzi (n = 1, 2, ...), ciascuno con almeno una coppia dell'osservatore.
 
+**Controllo in ricezione** (revisione DAT-02, `CoPlay.ValidRecord`): l'id è `<autore>:<giorno>` o `<autore>:<giorno>:<n>` con n da 1 a 64, `day` è il giorno dell'id e non è dopo domani, ogni chiave di `pairs` è `"<GUID>:<GUID>"` con i due GUID in ordine, ogni valore un intero di minuti da 1 a 1440, al più 400 coppie. Il calcolo dell'indice salta comunque le chiavi che non sono testo e limita i minuti a 1440 (record tenuti da prima).
+
 ## 5. Like (`likes`)
 
 | Elemento | Campi | Chi lo scrive |
@@ -92,17 +96,17 @@ Conservazione: foto e denaro 90 giorni, registri 365 ([SPEC-02 §6](SPEC-02-netw
 
 ## 7. Richieste in banca (`bankreq`)
 
-Id `<GUID del richiedente>:<n>` (n conta le richieste di quel personaggio); l'autore è il richiedente, o l'ufficiale che ha deciso l'ultimo passaggio.
+Id `<GUID del richiedente>:<n>` (n conta le richieste di quel personaggio: uno più del numero più alto tra i record tenuti e quelli già usati, che il client ricorda nei dati della gilda, `bankreqSeq`, così un numero non torna dopo la cancellazione dei 60 giorni, revisione DAT-08); l'autore è il richiedente, o l'ufficiale che ha deciso l'ultimo passaggio. Una decisione resta valida dopo che il suo ufficiale è stato retrocesso o è uscito (`authorAny`, revisione DAT-03): conta che il mittente sia un ufficiale.
 
 | Campo | Tipo | Note |
 |---|---|---|
 | `kind` | `withdraw` / `deposit` / `donation` | prelievo, deposito (oggetto che si offre), donazione (promessa) |
 | `requester` | GUID | chi ha aperto la richiesta |
 | `itemID`, `count` **oppure** `amount` | numeri | oggetto e quantità (1-9999), o oro in rame (fino a 100 000 oro); un deposito vuole un oggetto |
-| `reason` | testo, massimo 120 caratteri | senza caratteri di controllo né `|` |
+| `reason` | testo, massimo 120 caratteri | senza caratteri di controllo né `|`, controllato anche in ricezione (revisione DAT-09) |
 | `tip` | numero, facoltativo | da M8.7: mancia promessa alla banca, in rame, monete d'oro intere (multiplo di 10000) da 1 a 10 000 oro; solo su un `withdraw` di un oggetto; assente = nessuna ([SPEC-08 §9](SPEC-08-guild-bank.md#9-richieste-databankrequestslua-uibankrequestslua-m55)) |
 | `status` | `open` → `approved` / `rejected` → `fulfilled`; `cancelled` dall'autore | solo `open` e `cancelled` dal richiedente (o da un suo alt, stesso account); `approved`, `rejected`, `fulfilled` solo da ufficiali |
-| `note` | testo, massimo 120 caratteri | il motivo di un rifiuto |
+| `note` | testo, massimo 120 caratteri | il motivo di un rifiuto; come `reason`, senza caratteri di controllo né `|` anche in ricezione (DAT-09) |
 | `history` | lista di `{s = stato, by = GUID, t = ora}`, al massimo 8 | dalla più vecchia; la prima voce (l'apertura) resta |
 | `created` | ora del server | |
 

@@ -174,6 +174,7 @@ L["AGE_TODAY"] = "oggi"
 L["CARD_MAIN"] = "main"
 L["CARD_ALT"] = "alt"
 L["CARD_HINT"] = "dichiarato nella nota"
+L["CARD_BY_BATTLETAG"] = "collegato solo dal BattleTag"
 L["CARD_THIS_IS_MAIN"] = "Questo è il personaggio principale."
 L["CARD_NO_ALTS"] = "Nessun altro personaggio noto."
 

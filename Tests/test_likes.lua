@@ -480,6 +480,28 @@ describe("one account per BattleTag (fix of 2026-11-30)", function()
 			eq(#A().Accounts:ProvedChars(LYR), 2)
 		end)
 
+		it("review DAT-06: a BattleTag counts the player once but proves nothing: no contacts lent, the card says so", function()
+			merged()
+			-- Lyra's newer `contacts` record carries her own Discord: it must not show on Ember's card
+			local old = S():Get("contacts", LYR)
+			S():Records("contacts")[LYR] = { id = LYR, author = LYR, rev = old.rev + 1, time = GetServerTime() + 5,
+				account = "LYRTOKEN", battleTag = TAG, discord = "lyra_impostor" }
+			A().Bus:Emit("STORE_CHANGED", "contacts", LYR, "remote")
+			eq(A().Accounts:GroupOf(EMB), A().Accounts:GroupOf(LYR), "still one row")
+			eq(#A().Accounts:ProvedChars(EMB), 2, "still one like per player")
+			deepEq(A().Accounts:ProofChars(EMB), { EMB })
+			deepEq(A().Accounts:ProofChars(LYR), { LYR })
+			truthy(A().Accounts:ByBattleTagOnly(EMB, LYR))
+			local c = A().Contacts:Of(EMB)
+			eq(c.battleTag, TAG)
+			isNil(c.discord, "Lyra's Discord is not Ember's")
+			eq(A().Contacts:Of(LYR).discord, "lyra_impostor")
+			-- the alts of a mutual listing stay proved together
+			account(BOB, { BOB, BOBALT }, "BOBTOKEN"); account(BOBALT, { BOBALT, BOB }, "BOBTOKEN")
+			falsy(A().Accounts:ByBattleTagOnly(BOB, BOBALT))
+			eq(#A().Accounts:ProofChars(BOB), 2)
+		end)
+
 		it("the same key whatever the order the records arrived in", function()
 			world()
 			contacts(LYR, TAG, "LYRTOKEN")

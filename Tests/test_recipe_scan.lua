@@ -296,3 +296,51 @@ describe("what the guild gets", function()
 		truthy(text:find("RecipeScan: 1 scan(s), 1 published", 1, true))
 	end)
 end)
+
+describe("review DAT-05 and DAT-10", function()
+	before_boot(function() setup() end)
+
+	it("DAT-10: every window event moves the scan on, up to MAX_WAIT after the first", function()
+		Mock.tradeskill.open = 1
+		Mock.Fire("TRADE_SKILL_SHOW")
+		for _ = 1, 3 do
+			Mock.Advance(Scan().DEBOUNCE - 0.5)
+			Mock.Fire("TRADE_SKILL_LIST_UPDATE")
+		end
+		isNil(record(), "the list is still changing: no scan yet")
+		Mock.Advance(Scan().DEBOUNCE + 0.5)
+		notNil(record())
+		eq(Scan().state.stats.scans, 1)
+		-- a window that never stops sending is read MAX_WAIT seconds after its first event
+		Mock.tradeskill.open = 2
+		local t0 = GetTime()
+		Mock.Fire("TRADE_SKILL_LIST_UPDATE")
+		while GetTime() - t0 < Scan().MAX_WAIT + 1 and not record(MINING) do
+			Mock.Advance(1)
+			Mock.Fire("TRADE_SKILL_LIST_UPDATE")
+		end
+		notNil(record(MINING), "read within MAX_WAIT")
+	end)
+
+	it("DAT-05: the list of a dropped profession is withdrawn once the game gives the skill lines", function()
+		open(1)
+		open(2)
+		notNil(record(MINING))
+		Mock.tradeskill.open = nil
+		Mock.tradeskill.own = { alchemy() }   -- Mining dropped
+		Mock.tradeskill.skillLines = true
+		Mock.Fire("SKILL_LINES_CHANGED")
+		eq(record(MINING).del, true, "a deletion replaces the list")
+		isNil(record(ALCHEMY).del, "the profession kept stays")
+		truthy(S():Check("recipes", S().Copy(record(MINING)), { sender = "Testchar" }), "other clients accept the deletion")
+		eq(Scan():DropAbandoned(), 0, "once")
+	end)
+
+	it("DAT-05: nothing is withdrawn while the game has not given the skill lines", function()
+		open(1)
+		Mock.tradeskill.own = {}
+		Mock.tradeskill.skillLines = false
+		eq(Scan():DropAbandoned(), 0)
+		isNil(record().del)
+	end)
+end)

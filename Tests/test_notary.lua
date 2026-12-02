@@ -409,3 +409,35 @@ describe("officers in the network simulator", function()
 		eq(select(2, sim:client(1):addon().Notary:Current()), fp)
 	end)
 end)
+
+describe("review DAT-07: salts left on disk by a demotion while offline", function()
+	local function stale()
+		local raw = string.rep(string.char(9), 32)
+		A().GuildKey:Data().salts = { [N().Fingerprint(raw)] = { k = A().Config.Base64(raw), at = 1000 } }
+	end
+
+	describe("as a member", function()
+		before_boot(function() guild(3) end)
+
+		it("drops them a while after login, once the role and the own roster row both say member", function()
+			stale()
+			N().AUTO = true
+			N().DropLater()
+			notNil(A().GuildKey:Data().salts, "not at once: the guild data may still be loading")
+			Mock.Advance(N().DROP_DELAY + 1)
+			isNil(A().GuildKey:Data().salts)
+			falsy(N():DropIfMember(), "nothing left to drop")
+		end)
+	end)
+
+	describe("as an officer", function()
+		before_boot(function() guild(1) end)
+
+		it("keeps them", function()
+			stale()
+			falsy(N():DropIfMember())
+			notNil(A().GuildKey:Data().salts)
+			eq(N():Count(), 1)
+		end)
+	end)
+end)

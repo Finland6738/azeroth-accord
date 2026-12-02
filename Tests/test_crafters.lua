@@ -255,3 +255,51 @@ describe("the index at the size of a big guild", function()
 		truthy(ms < 200, "the next search: " .. ms .. " ms")
 	end)
 end)
+
+describe("review DAT-05 and DAT-01: dropped professions and the fields of a list", function()
+	before_boot(function() guild() end)
+
+	local function profs(guid, list, age)
+		S():Records("accounts")[guid] = { id = guid, author = guid, rev = 1, time = GetServerTime() - (age or 0), token = "T" .. guid,
+			chars = { { guid = guid, name = "x" } }, profs = list }
+		A().Accounts:MarkDirty()
+		X():MarkDirty()
+	end
+
+	it("a list older than the character's own professions that no longer include it is left out", function()
+		put(BOB, ALCHEMY, { 2330 })
+		put(CID, ALCHEMY, { 2330 })
+		profs(BOB, { { id = SMITHING, r = 50 } })            -- Bob dropped Alchemy since, and learned Blacksmithing
+		profs(CID, { { id = ALCHEMY, r = 200 } })            -- Cid still has it
+		local r = X():Search("minor healing")
+		eq(r.recipes[1].count, 1)
+		eq(r.recipes[1].accounts[1].members[1].guid, CID)
+	end)
+
+	it("an account record without professions, or older than the list, says nothing", function()
+		put(BOB, ALCHEMY, { 2330 })
+		profs(BOB, nil)
+		eq(X():Search("minor healing").recipes[1].count, 1)
+		profs(BOB, { { id = SMITHING, r = 50 } }, 3 * 86400)   -- written before the list (a day old)
+		eq(X():Search("minor healing").recipes[1].count, 1)
+	end)
+
+	it("DAT-01: a rank that is not a number or a name with `|` codes never reaches a view as it is", function()
+		local good = { char = BOB, skillLine = ALCHEMY, rank = 200, maxRank = 300, name = "Alchemy" }
+		truthy(R().ValidMeta(good))
+		local function with(k, v) local t = {} for a, b in pairs(good) do t[a] = b end t[k] = v return t end
+		falsy(R().ValidMeta(with("rank", { 1 }))); falsy(R().ValidMeta(with("maxRank", "300"))); falsy(R().ValidMeta(with("rank", 1.5)))
+		falsy(R().ValidMeta(with("name", "|TInterface\Icons\x:64|t"))); falsy(R().ValidMeta(with("name", ("n"):rep(65))))
+		-- the Store refuses such a record from its author
+		local rec = { id = BOB .. ":" .. ALCHEMY, author = BOB, rev = 1, time = GetServerTime(), char = BOB, skillLine = ALCHEMY,
+			rank = { 1 }, ids = R().Encode({ 2330 }), n = 1 }
+		eq(select(2, S():Accept("recipes", rec, { sender = "Bob" })), "owner")
+		-- one held from before the rule is read safely: the roster cell and the crafter rows
+		put(BOB, ALCHEMY, { 2330 }, { rank = { 1 }, maxRank = "x", name = "|cffff0000Red|r" })
+		A().Roster:Build()
+		local cell = A().Roster:ByGUID(BOB).professions[1]
+		isNil(cell.rank); isNil(cell.maxRank); eq(cell.name, "||cffff0000Red||r")
+		local m = X():Search("minor healing").recipes[1].accounts[1].members[1]
+		isNil(m.rank)
+	end)
+end)

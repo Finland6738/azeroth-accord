@@ -1073,6 +1073,13 @@ function TradeSkill.OwnProfessions()
 	return out
 end
 
+-- true when the game has given the character's skill lines (C_SkillInfo lists headers, weapons and languages for every
+-- character): an empty OwnProfessions is then really "no primary profession", not "not loaded yet" (review DAT-05).
+function TradeSkill.SkillLinesLoaded()
+	local count = first("C_SkillInfo.GetNumSkillLines")
+	return type(count) == "number" and count > 0
+end
+
 -- The secondary professions' skill lines: first aid, cooking, fishing.
 TradeSkill.SECONDARY_LINES = { [129] = true, [185] = true, [356] = true }
 

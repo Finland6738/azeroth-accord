@@ -181,6 +181,7 @@ L["AGE_TODAY"] = "今天"
 L["CARD_MAIN"] = "大号"
 L["CARD_ALT"] = "小号"
 L["CARD_HINT"] = "在备注中声明"
+L["CARD_BY_BATTLETAG"] = "仅通过战网昵称关联"
 L["CARD_THIS_IS_MAIN"] = "这是主角色。"
 L["CARD_NO_ALTS"] = "没有已知的其他角色。"
 

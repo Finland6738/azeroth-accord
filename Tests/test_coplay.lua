@@ -304,3 +304,38 @@ describe("three clients in one group (simulator)", function()
 		eq(count, 3)
 	end)
 end)
+
+describe("review DAT-02: the owner rule of a received co-play record", function()
+	before_boot(function() guild() end)
+
+	local function rec(fields)
+		local d = day()
+		local r = { id = g(1) .. ":" .. d .. ":1", author = g(1), observer = g(1), rev = 1, time = GetServerTime(), day = d,
+			pairs = { [P().PairKey(g(1), g(2))] = 30, [P().PairKey(g(2), g(3))] = 30 } }
+		for k, v in pairs(fields or {}) do r[k] = v end
+		return r
+	end
+	local function accept(r) return S():Accept("coplay", r, { sender = "G1" }) end
+
+	it("accepts what the addon writes, with or without the chunk number", function()
+		truthy(accept(rec()))
+		truthy(accept(rec{ id = g(1) .. ":" .. day() }))
+	end)
+
+	it("refuses keys that are not two GUIDs in order, minutes without a ceiling, a bad id or a day to come", function()
+		local mine = P().PairKey(g(1), g(2))
+		local cases = {
+			{ pairs = { [mine] = 30, [1] = 5 } },
+			{ pairs = { [mine] = 30, [g(1) .. ":x"] = 5 } },
+			{ pairs = { [g(2) .. ":" .. g(1)] = 30 } },
+			{ pairs = { [mine] = 1441 } },
+			{ pairs = { [mine] = 2.5 } },
+			{ pairs = { [mine] = 0 } },
+			{ id = g(1) .. ":" .. day() .. ":999999" },
+			{ id = g(1) .. ":" .. day() .. ":" },
+			{ id = g(1) .. ":20200101:1" },
+			{ day = 29991231, id = g(1) .. ":29991231:1" },
+		}
+		for i, c in ipairs(cases) do eq(select(2, accept(rec(c))), "owner", "case " .. i) end
+	end)
+end)

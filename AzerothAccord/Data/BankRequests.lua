@@ -65,13 +65,47 @@ local function emit(event, ...) if ns.Bus then ns.Bus:Emit(event, ...) end end
 local function isOfficer() return ns.Role ~= nil and ns.Role:IsOfficer() end
 
 local function int(v, lo, hi) return type(v) == "number" and v == floor(v) and v >= lo and v <= hi end
-local function text(v, max) return type(v) == "string" and #v <= max end
+-- a reason or a note as Req.CleanText writes it: no control characters and no `|` (review DAT-09)
+local function text(v, max) return type(v) == "string" and #v <= max and not v:find("[%c|]") end
 
 -- The text of a reason or a note: no control characters and no "|" (which starts a link or a colour), trimmed, shortened.
 function Req.CleanText(value)
 	if type(value) ~= "string" then return "" end
 	value = value:gsub("[%c|]", " "):gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
 	return value:sub(1, Req.MAX_REASON)
+end
+
+-- A reason or a note read from a record, safe to show: cleaned like Req.CleanText, nil when empty or not a text. A record
+-- held from before the check of DAT-09 may still carry `|` codes.
+function Req.SafeText(value)
+	if type(value) ~= "string" then return nil end
+	value = Req.CleanText(value)
+	return value ~= "" and value or nil
+end
+
+-- The numbers of the requests already opened by each character of this account in this guild (review DAT-08), kept in
+-- the guild's saved data: { [GUID] = highest n }. The records themselves go after 60 days (retention), and a number
+-- taken from them alone came back and reused an id that other clients still held (they refuse it: "transition").
+local function usedNumbers(create)
+	local data = ns.GuildKey and ns.GuildKey:Data()
+	if not data then return nil end
+	if type(data.bankreqSeq) ~= "table" then
+		if not create or (ns.Config and ns.Config.IsReadOnly and ns.Config:IsReadOnly("account")) then return nil end
+		data.bankreqSeq = {}
+	end
+	return data.bankreqSeq
+end
+
+-- The number of the next request of `guid`: one more than the highest it holds and than the highest it ever used here.
+function Req.NextNumber(guid, highest)
+	local used = usedNumbers(false)
+	local saved = used and tonumber(used[guid]) or 0
+	return math.max(tonumber(highest) or 0, saved) + 1
+end
+
+local function rememberNumber(guid, n)
+	local used = usedNumbers(true)
+	if used and (tonumber(used[guid]) or 0) < n then used[guid] = n end
 end
 
 -- The item id of an item link, or of a plain number written in the box; nil for anything else.
@@ -204,7 +238,7 @@ function Req:List(opts)
 				end
 				out[#out + 1] = {
 					id = rec.id, kind = rec.kind, status = rec.status, requester = rec.requester, name = nameOf(rec.requester),
-					itemID = rec.itemID, count = rec.count, amount = rec.amount, reason = rec.reason, note = rec.note,
+					itemID = rec.itemID, count = rec.count, amount = rec.amount, reason = Req.SafeText(rec.reason), note = Req.SafeText(rec.note),
 					tip = self:CanSeeTip(rec.requester) and rec.tip or nil,
 					history = rec.history or {}, created = rec.created, time = rec.time, own = own,
 					canCancel = own and rec.status == "open", moves = moves,
@@ -327,8 +361,10 @@ function Req:Create(spec)
 	end
 	if open >= Req.MAX_OPEN then return false, "limit" end
 	fields.history = { { s = "open", by = me, t = fields.created } }
-	local rec, why = S:Put("bankreq", me .. ":" .. (highest + 1), fields)
+	local n = Req.NextNumber(me, highest)
+	local rec, why = S:Put("bankreq", me .. ":" .. n, fields)
 	if not rec then return false, why end
+	rememberNumber(me, n)
 	emit("BANKREQ_CHANGED", rec.id, "open")
 	return rec
 end

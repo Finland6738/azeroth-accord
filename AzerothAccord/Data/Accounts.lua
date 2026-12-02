@@ -26,7 +26,10 @@
 --                a BattleTag groups by the mutual listing only; after a change of BattleTag the characters that did not
 --                log in since keep the old one, so they are apart until they publish again. The BattleTag is what the
 --                player's own client says, like the list: a modified client could claim another player's BattleTag and
---                join that account (it gains nothing: one account gives one like and gets one row).
+--                join that account (it gains nothing: one account gives one like and gets one row). So the BattleTag
+--                counts the player once but proves nothing (review DAT-06): each member keeps `proof`, the part of the
+--                group it is linked to by the mutual listing or the own list; contacts and the bank deliveries follow
+--                Accounts:ProofChars, and the member card marks a character joined by the BattleTag alone.
 --
 -- Alts outside the guild (SPEC-11 §2, M7.3): the local `chars` entry keeps `guild` (a guild key, or "" for no guild) with
 --   `guildAt` (when it was read), `guildSince` (since when it reads the same; local only) and `seen`; the record lists, for characters outside the guild only, `guild` (the NAME,
@@ -44,7 +47,7 @@
 --   switch `personal` is on. A change goes out at most once per IL_MIN; a first value after a publication without one
 --   goes out at once. Old clients ignore the field; Accounts.ItemLevelOf reads it and drops a value out of range.
 --
--- Group: { id, members = { { guid, name, realm, classID, classFile, level, inGuild, claimed, hint, isMain,
+-- Group: { id, members = { { guid, name, realm, classID, classFile, level, inGuild, claimed, hint, isMain, proof,
 --                            altGuild = { guild = name | "" | nil, seen, author, time } }, ... },
 --          main = guid, mainSource = "chosen"|"default"|"hint", token, conflict, own = true for this client's account }.
 -- Main: the player's choice (Accounts:SetMain, saved per realm), else the highest level, then the character added first
@@ -103,6 +106,47 @@ function Accounts.SafeGuildName(text)
 	text = cutChars(text:gsub("[%c]", ""), Accounts.GUILD_NAME_MAX)
 	if text == "" then return nil end
 	return (text:gsub("|", "||"))
+end
+
+-- A whole number in [lo, hi], else nil: a level or a class read from somebody else's record (DAT-01).
+local function intOrNil(v, lo, hi)
+	if type(v) ~= "number" or v ~= floor(v) or v < lo or v > hi then return nil end
+	return v
+end
+
+-- A character name read from somebody else's record, made safe to show (DAT-01): control characters out, at most 48
+-- bytes, `|` doubled so that nothing in it is a link, a colour or a texture. nil when nothing is left.
+function Accounts.SafeName(text)
+	if type(text) ~= "string" then return nil end
+	text = text:gsub("%c", ""):sub(1, 48)
+	if text == "" then return nil end
+	return (text:gsub("|", "||"))
+end
+
+Accounts.MAX_RECORD_CHARS = 64   -- entries a received record may list (the own record lists at most MAX_CHARS)
+Accounts.LEVEL_MAX = 1000
+Accounts.CLASS_MAX = 100
+
+-- The owner rule of the set `accounts` (Net/Store.lua, review DAT-01): the record is the author's own (id = author), with
+-- a token, and lists the author; each entry of `chars` is a GUID or a table with a valid GUID, a name of at most 48 bytes
+-- without control characters or `|` (or none), `level` and `classID` whole numbers or nil. `realm`, `guild`, `seen` and `inGuild` are
+-- cleaned where they are read (SafeGuildName, AltGuildOf, memberFrom), as since M7.3. Older
+-- clients wrote the same fields, so their records pass; a record that a broken or modified client wrote is refused.
+function Accounts.ValidRecord(rec)
+	if type(rec) ~= "table" or rec.id ~= rec.author or type(rec.token) ~= "string" or #rec.token > 64 then return false end
+	if type(rec.chars) ~= "table" or #rec.chars > Accounts.MAX_RECORD_CHARS then return false end
+	if rec.main ~= nil and not isGUID(rec.main) then return false end
+	for _, c in ipairs(rec.chars) do
+		if type(c) == "table" then
+			if not isGUID(c.guid) then return false end
+			if c.name ~= nil and (type(c.name) ~= "string" or #c.name > 48 or c.name:find("[%c|]")) then return false end
+			if c.level ~= nil and not intOrNil(c.level, 0, Accounts.LEVEL_MAX) then return false end
+			if c.classID ~= nil and not intOrNil(c.classID, 0, Accounts.CLASS_MAX) then return false end
+		elseif not isGUID(c) then
+			return false
+		end
+	end
+	return ns.Store ~= nil and ns.Store.Lists(rec, rec.author)
 end
 
 local state = { dirty = true, groups = {}, byGUID = {}, list = {}, lastPublish = nil, publishedOnce = false,
@@ -588,7 +632,12 @@ end
 local function memberFrom(guid, entryOfRecord, rosterEntry, claimed)
 	local m = { guid = guid, inGuild = rosterEntry ~= nil, claimed = claimed or nil }
 	if entryOfRecord then
-		m.name, m.realm, m.classID, m.level = entryOfRecord.name, entryOfRecord.realm, entryOfRecord.classID, entryOfRecord.level
+		-- what another client wrote is read with its types forced (DAT-01): a record held from before the owner rule may
+		-- carry a level that is text, which would break the sorts, or a name with `|` codes
+		m.name = Accounts.SafeName(entryOfRecord.name)
+		m.realm = type(entryOfRecord.realm) == "string" and entryOfRecord.realm or nil
+		m.classID = intOrNil(entryOfRecord.classID, 0, Accounts.CLASS_MAX)
+		m.level = intOrNil(entryOfRecord.level, 0, Accounts.LEVEL_MAX)
 	end
 	if rosterEntry then
 		m.name = rosterEntry.name or m.name
@@ -683,6 +732,12 @@ function Accounts:Rebuild()
 	-- one account, whatever their `accounts` records say (an old record that does not list a newer alt, two game accounts
 	-- of one Battle.net account). Only characters with an account record or in the guild roster count; a guild member
 	-- whose account record is not held joins by its BattleTag alone.
+	-- what is proved so far (mutual listing, this client's own list) is kept apart from what the BattleTag adds (review
+	-- DAT-06): the BattleTag is only what a client says, so it counts the player once but never lends contacts or a bank
+	-- delivery to another character (Accounts:ProofChars) and the member card says which link it is
+	local proof = {}
+	for guid in pairs(parent) do proof[guid] = find(parent, guid) end
+	local ownProof = ownAny and proof[ownAny] or nil
 	local firstOf = {}
 	for guid, tag in pairs(Accounts.BattleTags(recs, rosterOf)) do
 		if not parent[guid] then parent[guid] = guid end
@@ -705,6 +760,7 @@ function Accounts:Rebuild()
 		for _, guid in ipairs(comp.guids) do
 			local rec = recs[guid]
 			local m = memberFrom(guid, rec and entryFor(rec, guid), rosterOf(guid), false)
+			m.proof = proof[guid] or guid
 			g.members[#g.members + 1], g.byGUID[guid] = m, m
 			if rec then
 				-- two tokens in one group: a new computer, or two game accounts joined by their BattleTag
@@ -730,7 +786,7 @@ function Accounts:Rebuild()
 					local list = claims[cg]
 					if not list then list = {} claims[cg] = list claimOrder[#claimOrder + 1] = cg end
 					local mine = list[g]
-					if not mine then list[g] = { entry = c, time = rec.time or 0 }
+					if not mine then list[g] = { entry = c, time = rec.time or 0, proof = proof[guid] or guid }
 					elseif (rec.time or 0) > mine.time then mine.time = rec.time or 0 end
 				end
 			end
@@ -744,16 +800,18 @@ function Accounts:Rebuild()
 		return g.id < best.id
 	end
 	for _, cg in ipairs(claimOrder) do
-		local target, entry, bt
+		local target, entry, bt, by
 		if own[cg] and ownGroup then
 			target, entry = ownGroup, claims[cg][ownGroup] and claims[cg][ownGroup].entry or own[cg]
+			by = ownProof
 		else
 			for _, g in ipairs(ordered) do
 				local x = claims[cg][g]
-				if x and better(g, x.time, target, bt) then target, entry, bt = g, x.entry, x.time end
+				if x and better(g, x.time, target, bt) then target, entry, bt, by = g, x.entry, x.time, x.proof end
 			end
 		end
 		local m = memberFrom(cg, entry, nil, true)
+		m.proof = by or cg
 		target.members[#target.members + 1], target.byGUID[cg] = m, m
 	end
 	-- the own characters that no record lists yet (an alt that never published, in the guild or not)
@@ -761,6 +819,7 @@ function Accounts:Rebuild()
 		for guid, e in pairs(own) do
 			if not recs[guid] and not ownGroup.byGUID[guid] then
 				local m = memberFrom(guid, e, rosterOf(guid), not rosterOf(guid))
+				m.proof = ownProof or guid
 				ownGroup.members[#ownGroup.members + 1], ownGroup.byGUID[guid] = m, m
 			end
 		end
@@ -888,6 +947,29 @@ function Accounts:ProvedChars(guid)
 		if not x.hint then out[#out + 1] = x.guid end
 	end
 	return out
+end
+
+-- The characters PROVED to be one player with `guid` (review DAT-06): the members of its group linked to it by the mutual
+-- listing or this client's own list, not those joined by the BattleTag alone (a client may claim any BattleTag), and
+-- never a hint. For what another character must not lend: contacts, the bank deliveries of a request.
+function Accounts:ProofChars(guid)
+	local g = self:GroupOf(guid)
+	local m = g and g.byGUID[guid]
+	if not g or not m or m.hint then return { guid } end
+	local out = {}
+	for _, x in ipairs(g.members) do
+		if not x.hint and x.proof == m.proof then out[#out + 1] = x.guid end
+	end
+	return out
+end
+
+-- true when `a` and `b` are in one group only because their `contacts` records carry the same BattleTag (review DAT-06):
+-- the member card says so, since the BattleTag is not proved.
+function Accounts:ByBattleTagOnly(a, b)
+	local g = self:GroupOf(a)
+	local ma, mb = g and g.byGUID[a], g and g.byGUID[b]
+	if not (ma and mb) or ma.hint or mb.hint then return false end
+	return ma.proof ~= mb.proof
 end
 
 -- A stable key of the account of `guid` for the likes and the social index: the smallest GUID of its proved characters.

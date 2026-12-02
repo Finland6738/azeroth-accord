@@ -98,7 +98,8 @@ local function accountNames(requester)
 		end
 	end
 	add(requester)
-	for _, g in ipairs(ns.Accounts and ns.Accounts:ProvedChars(requester) or {}) do add(g) end
+	-- proved characters only (review DAT-06): a character joined by the BattleTag alone would take another's deliveries
+	for _, g in ipairs(ns.Accounts and ns.Accounts:ProofChars(requester) or {}) do add(g) end
 	return names
 end
 
@@ -248,7 +249,7 @@ function Inbox:OnRequest(id)
 		local last = rec.history and rec.history[#rec.history]
 		local key = "BANKNOTE_" .. rec.status:upper()
 		local what, by = whatOf(rec), last and nameOf(last.by) or "?"
-		local note = rec.status == "rejected" and rec.note or nil
+		local note = rec.status == "rejected" and ns.BankRequests and ns.BankRequests.SafeText(rec.note) or nil
 		if N then
 			local args = { what, by }
 			if note then

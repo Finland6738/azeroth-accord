@@ -131,8 +131,10 @@ local function sharedProfessions()
 			and (not ns.Recipes or ns.Recipes.IsPrimary(rec.skillLine)) then
 			local list = out[rec.char]
 			if not list then list = {} out[rec.char] = list end
-			list[#list + 1] = { id = rec.skillLine, name = type(rec.name) == "string" and rec.name or nil,
-				rank = rec.rank, maxRank = rec.maxRank, source = "shared", time = rec.time, author = rec.author }
+			local name, rank, maxRank   -- checked like any text of others (review DAT-01)
+			if ns.Recipes and ns.Recipes.SafeMeta then name, rank, maxRank = ns.Recipes.SafeMeta(rec) end
+			list[#list + 1] = { id = rec.skillLine, name = name, rank = rank, maxRank = maxRank, source = "shared", time = rec.time,
+				author = rec.author }
 			count = count + 1
 		end
 	end

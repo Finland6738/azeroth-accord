@@ -30,6 +30,7 @@ Social.ACTIVE_MINUTES = 60        -- an account counts in A with at least this m
 Social.ENOUGH_MINUTES = 300       -- SOC-04: 5 hours
 Social.MIN_INTERVAL = 600         -- SOC-06: at most once every 10 minutes
 Social.STEP = 40                  -- records (or days of pairs) per frame
+Social.MAX_DAY_MINUTES = 1440     -- a pair cannot have more than a day of minutes (CoPlay.MAX_MINUTES)
 Social.TOP = 5                    -- SOC-05
 Social.START_DELAY = 90           -- seconds after login before the first computation
 
@@ -124,7 +125,11 @@ function Social.Build(records, accountOf, cutoff, yield)
 			local d = days[day]
 			if not d then d = {} days[day] = d dayCount = dayCount + 1 end
 			for pair, minutes in pairs(rec.pairs) do
-				if type(minutes) == "number" and minutes > 0 and minutes > (d[pair] or 0) then d[pair] = minutes end
+				-- a record held from before the owner rule of DAT-02 may carry a key that is not text or minutes without a ceiling
+				if type(pair) == "string" and type(minutes) == "number" and minutes > 0 then
+					if minutes > Social.MAX_DAY_MINUTES then minutes = Social.MAX_DAY_MINUTES end
+					if minutes > (d[pair] or 0) then d[pair] = minutes end
+				end
 			end
 		end
 		tick()

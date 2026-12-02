@@ -49,7 +49,7 @@ A character that is not in the guild appears too. The main is the one the player
 - a character known only from a public note shows no guild, and neither does one the addon has not seen since this feature was added: the card shows *not in guild* as before (the column says *unknown*);
 - **the other guild does not see anything of Accord's data in your guild.** Only the guild's name and the day of the last login of that alt travel in the account list your guild already receives.
 
-For members without the addon, a public guild note written as `main: <name>` (my main is that character) or `alt: <name>` (that character is my alt) is shown as a hint, labelled *declared in the note*. A member who has the addon is never moved by a note.
+For members without the addon, a public guild note written as `main: <name>` (my main is that character) or `alt: <name>` (that character is my alt) is shown as a hint, labelled *declared in the note*. A member who has the addon is never moved by a note. A character that joins the account only because it shares the **BattleTag** is labelled *linked by BattleTag only*: the BattleTag is what the player's addon says, not something Accord can check. The contacts on a card come only from the characters that list each other (never from a note or a BattleTag alone).
 
 The grouping cannot be faked: two characters count as one player only if **both** list each other, so listing someone else's character changes nothing.
 

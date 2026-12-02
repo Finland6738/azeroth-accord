@@ -181,6 +181,7 @@ L["AGE_TODAY"] = "오늘"
 L["CARD_MAIN"] = "본캐"
 L["CARD_ALT"] = "부캐"
 L["CARD_HINT"] = "메모에 신고됨"
+L["CARD_BY_BATTLETAG"] = "BattleTag로만 연결됨"
 L["CARD_THIS_IS_MAIN"] = "본캐릭터입니다."
 L["CARD_NO_ALTS"] = "알려진 다른 캐릭터가 없습니다."
 

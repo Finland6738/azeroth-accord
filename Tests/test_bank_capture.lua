@@ -146,6 +146,22 @@ describe("the capture at the vault", function()
 		notNil(tabRecord(2)); eq(tabRecord(2).n, 0); eq(tabRecord(2).it, "")
 	end)
 
+	it("review DAT-04: a tab emptied since its last snapshot is published empty, however many events come for it", function()
+		open()
+		eq(tabRecord(2).n, 1)
+		Mock.bank.Close(); Mock.Advance(1)
+		Mock.bank.tabs[2].items = {}
+		local original = QueryGuildBankTab
+		QueryGuildBankTab = function(i)   -- the client sends two events for one tab
+			original(i)
+			C_Timer.After(0.5, function() Mock.Fire("GUILDBANKBAGSLOTS_CHANGED") end)
+		end
+		open()
+		QueryGuildBankTab = original
+		eq(tabRecord(2).n, 0, "the empty tab replaced the old snapshot")
+		eq(tabRecord(2).it, "")
+	end)
+
 	it("a vault that delivers nothing publishes nothing, and a late answer is read at the timeout", function()
 		local original = QueryGuildBankTab
 		QueryGuildBankTab = function() end   -- no event at all

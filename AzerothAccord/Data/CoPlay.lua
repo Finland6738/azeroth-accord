@@ -40,6 +40,40 @@ CoPlay.state = state
 local function compat() return ns.Compat end
 local function now() return compat() and compat().ServerTime() or time() end
 
+CoPlay.MAX_CHUNK = 64            -- chunks of one observer and day a record id may number (a 40-man raid needs 8)
+CoPlay.MAX_RECORD_PAIRS = 400    -- pairs one received record may hold (the size limit of the set bounds it too)
+
+local GUID = "Player%-%d+%-%x+"
+
+-- The owner rule of the set `coplay` (Net/Store.lua, review DAT-02): id "<author>:<day>[:<n>]" with n 1-MAX_CHUNK, `day` that
+-- day (YYYYMMDD, not after tomorrow), every key of `pairs` "<GUID>:<GUID>" in order, every value a whole number of minutes
+-- 1-1440. The records the addon has always written pass; a record with a key that is not text, minutes without a ceiling or
+-- an endless numbering is refused.
+function CoPlay.ValidRecord(rec)
+	if type(rec) ~= "table" or type(rec.id) ~= "string" or type(rec.author) ~= "string" or type(rec.pairs) ~= "table" then
+		return false
+	end
+	local prefix = rec.author .. ":"
+	if rec.id:sub(1, #prefix) ~= prefix then return false end
+	local dayText, n = rec.id:sub(#prefix + 1):match("^(%d%d%d%d%d%d%d%d):?(%d*)$")
+	if not dayText or tonumber(dayText) ~= rec.day then return false end
+	if n ~= "" and not (#n <= 3 and tonumber(n) >= 1 and tonumber(n) <= CoPlay.MAX_CHUNK) then return false end
+	if n == "" and rec.id:sub(-1) == ":" then return false end
+	local t = compat() and compat().ServerTime() or time()
+	local latest = tonumber(date("!%Y%m%d", t + 2 * 86400))
+	if latest and rec.day > latest then return false end
+	local count = 0
+	for key, minutes in pairs(rec.pairs) do
+		if type(key) ~= "string" or #key > 81 then return false end
+		local a, b = key:match("^(" .. GUID .. "):(" .. GUID .. ")$")
+		if not a or not (a < b) then return false end
+		if type(minutes) ~= "number" or minutes ~= floor(minutes) or minutes < 1 or minutes > CoPlay.MAX_MINUTES then return false end
+		count = count + 1
+		if count > CoPlay.MAX_RECORD_PAIRS then return false end
+	end
+	return true
+end
+
 -- "<guidA>:<guidB>" with the two GUIDs in order.
 function CoPlay.PairKey(a, b)
 	if a > b then a, b = b, a end
