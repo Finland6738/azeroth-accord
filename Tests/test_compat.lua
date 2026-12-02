@@ -296,6 +296,21 @@ describe("player helpers", function()
 		eq(C.Player.Realm(), nil); eq(C.Player.GUID(), nil); eq(C.Player.Name(), nil)
 	end)
 
+	it("classes: ids are not contiguous, the count does not end the scan (#394)", function()
+		local known = { [1] = "WARRIOR", [2] = "PALADIN", [3] = "HUNTER", [4] = "ROGUE", [5] = "PRIEST", [7] = "SHAMAN",
+			[8] = "MAGE", [9] = "WARLOCK", [11] = "DRUID" }
+		GetNumClasses = function() return 9 end
+		C_CreatureInfo.GetClassInfo = function(id)
+			local file = known[id]
+			return file and { className = file, classFile = file, classID = id } or nil
+		end
+		local ids = {}
+		for _, c in ipairs(compat().Classes()) do ids[#ids + 1] = c.id end
+		eq(table.concat(ids, ","), "1,2,3,4,5,7,8,9,11")
+		GetNumClasses = nil
+		eq(#compat().Classes(), 9)
+	end)
+
 	it("realm falls back to GetRealmName", function()
 		GetNormalizedRealmName = nil
 		eq(compat().Player.Realm(), "TestRealm")

@@ -34,6 +34,7 @@ Ed.FOOT = 96               -- the status line and the buttons
 Ed.BAR = 48
 Ed.GAP = 12
 Ed.WHEEL_STEP = 40
+Ed.VIEW = Ed.HEIGHT - Ed.TOP - 12 - Ed.FOOT   -- the height of the scrolling page shown (#392: the trees fit it)
 Ed.WHY_SECONDS = 2         -- a refused click says why this long
 Ed.LEVEL_MIN, Ed.LEVEL_MAX = 10, 60
 Ed.CONTEXTS = { "raid", "pvp", "level" }   -- new builds: no Dungeons (SPEC-24 §4.1)
@@ -165,7 +166,7 @@ function Ed:Layout()
 	if not d then return end
 	local width = Ed.WIDTH - 2 * Ed.PAD
 	local y = 0
-	local h = d.tree:Set(d.read, width)
+	local h = d.tree:Set(d.read, width, Ed.VIEW)
 	d.tree:ClearAllPoints()
 	d.tree:SetPoint("TOPLEFT", d.page, "TOPLEFT", 0, 0)
 	y = y + h + (h > 0 and Ed.GAP or 0)
@@ -239,6 +240,9 @@ function Ed:Layout()
 	d.scroll.height = y
 	d.page:SetSize(width, max(1, y))
 	if d.scroll.UpdateScrollChildRect then d.scroll:UpdateScrollChildRect() end
+	local range = max(0, y - Ed.VIEW)
+	if (d.scroll:GetVerticalScroll() or 0) > range then d.scroll:SetVerticalScroll(range) end
+	d.bar2:Paint(Ed.VIEW)
 	-- the level, for Questing only
 	d.levelLabel:SetShown(d.ctx == "level")
 	d.levelSel:SetShown(d.ctx == "level")
@@ -462,9 +466,19 @@ local function build()
 	d.scroll:EnableMouseWheel(true)
 	d.scroll.height = 0
 	d.scroll:SetScript("OnMouseWheel", function(self, delta)
-		local range = max(0, self.height - (self:GetHeight() or 0))
+		local range = max(0, self.height - Ed.VIEW)
 		self:SetVerticalScroll(min(range, max(0, (self:GetVerticalScroll() or 0) - delta * Ed.WHEEL_STEP)))
+		d.bar2:Paint()
 	end)
+	-- a visible scroll bar beside the page (#392: the lower rows were reached with the wheel only)
+	d.bar2 = Widgets.ScrollBar(card, function()
+		return floor(d.scroll.height or 0), Ed.VIEW, floor(d.scroll:GetVerticalScroll() or 0)
+	end, function(to)
+		d.scroll:SetVerticalScroll(to)
+		d.bar2:Paint()
+	end)
+	d.bar2:SetPoint("TOPLEFT", d.scroll, "TOPRIGHT", 6, 0)
+	d.bar2:SetHeight(Ed.VIEW)
 	d.tree = ns.TalentTree.New(d.page, { game = true, onCell = function(t, pos, mode, all) Ed:Click(t, pos, mode, all) end })
 	d.info = Widgets.Text(d.page, "Body", "text-2", "LEFT")
 	d.info:SetWordWrap(true)

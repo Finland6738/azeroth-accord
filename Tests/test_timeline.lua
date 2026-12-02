@@ -12,6 +12,7 @@ local ME = "Player-1-0000A001"
 local OFF, OFF2, MEMBER = "Player-1-000000FF", "Player-1-000000FE", "Player-1-00000BAD"
 local function g(i) return ("Player-1-%08X"):format(0x5000 + i) end
 local DAY = 86400
+local function must(v, note) truthy(v, note) return v end
 
 local function members(n, extra)
 	local list = {}
@@ -481,7 +482,7 @@ describe("who sees the timeline (the answer proposed for SPEC-10 Q13)", function
 		local texts = {}
 		for _, l in ipairs(d.lines) do texts[#texts + 1] = l.text end
 		eq(texts[1], "Member since: unknown")
-		contains(texts[2], "level 1 → 2")                              -- the newest first
+		contains(texts[2], "level 1 -> 2")                              -- the newest first
 		eq(#texts, 1 + 10 + 1 + 2, "ten lines, Show all, the channel state and the note")
 		eq(texts[12], "Show all (14)")
 		A().Shell:OpenView("settings")
@@ -495,6 +496,49 @@ describe("who sees the timeline (the answer proposed for SPEC-10 Q13)", function
 		eq(#V.TimelineRows({ kind = "level", days = 365, search = "nobody" }), 0)
 		eq(#V.TimelineRows({ kind = "level", days = 7, search = "m1" }), 14)
 		eq(#V.TimelineRows({ days = 7 }, GetServerTime() + 30 * DAY), 0, "older than the period")
+	end)
+
+	it("draws each kind with its icon and colour, names in the class colour, a click opens the card (#376, #380)", function()
+		local t = GetServerTime()
+		local r = record(OFF, dayOf(t), 1, {
+			ev("join", g(1), t - 500, t - 400, { r = 3 }), ev("leave", "Player-1-0000FFFF", t - 400, t - 300),
+			ev("rank", g(1), t - 300, t - 200, { f = 3, t = 2 }), ev("level", g(1), t - 200, t - 100, { f = 5, t = 6 }),
+			ev("note", g(1), t - 100, t, { f = "", t = "dps" }) })
+		S():Records("timeline")[r.id] = r
+		local V = A().OfficersView
+		local icons, tokens = {}, {}
+		for _, k in ipairs(T().KINDS) do
+			local icon, token = V.TimelineKind(k)
+			truthy(icon and A().Assets.IconCoords(icon), "an icon of the atlas for " .. k)
+			truthy(token, "a token for " .. k)
+			ne(icons[icon], true, "one icon per kind")
+			ne(tokens[token], true, "one colour per kind")
+			icons[icon], tokens[token] = true, true
+		end
+		eq(V.TimelineKind("level"), "trending_up", "the level-up of the Diary")
+		eq(V.TimelineClass({ g = g(1) }), "MAGE")
+		eq(V.TimelineClass({ g = "Player-1-0000FFFF" }), nil, "no longer in the guild")
+		-- the page: the name cell in the class colour, the event cell with the icon and the kind's colour
+		A().Shell:OpenView("officers")
+		V:OpenTimeline(g(1), "M1")
+		Mock.Advance(1)
+		local tbl = must(V.frame and V.frame.holders.timeline and V.frame.holders.timeline.table, "the Timeline table")
+		local row = must(tbl.rows[1] and tbl.rows[1].cells and tbl.rows[1], "a drawn row")
+		local text = row.cells.event:GetText() or ""
+		contains(text, "|T", "the icon before the text")
+		falsy(text:find("→", 1, true), "no arrow the font lacks")
+		contains(row.cells.name:GetText() or "", "M1")
+		-- a click on a row opens the member card of a character in the guild; nothing for one who left
+		truthy(V.OpenTimelineCard({ ev = { g = g(1) } }))
+		falsy(V.OpenTimelineCard({ ev = { g = "Player-1-0000FFFF" } }))
+	end)
+
+	it("no text of any language has the arrow the game's fonts lack (#376)", function()
+		for _, code in ipairs({ "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN" }) do
+			local text = must(Mock.ReadSource("AzerothAccord/Locale/" .. code .. ".lua"), code)
+			falsy(text:find("→", 1, true), code .. " has no arrow")
+		end
+		contains(T().WhatText({ k = "level", f = 43, t = 44 }), "43 -> 44")
 	end)
 
 	it("says the date of the oldest join and the interval of a long wait", function()

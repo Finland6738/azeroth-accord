@@ -134,6 +134,8 @@ The commands, the permissions and the 31-character limit have not been checked i
 
 All the observed changes of the guild, with filters by kind (joined, left, rank, level, public note) and by period (7, 30, 90 or 365 days; 30 at first). Opened from **Show all** of a member card it shows that player only; click **Only <name>** to show everybody again.
 
+Names are in their class colour (a player who left the guild in grey). Each event starts with an icon of its kind, and its text has the kind's colour: joined (a group with a plus, green), left (a group with a minus, red), rank (up and down arrows), level (a rising line) and public note (a note with a pencil). Changes are written with `->`, for example `level 43 -> 44`. Click a row to open that player's member card (when the player is still in the guild).
+
 ## Export (officers only)
 
 Officers and the Guild Master can copy what a page shows out of the game, to a spreadsheet or to Discord. The **Export** button (on the Roster a round button with a download arrow; the round button beside it chooses the columns) is on the **Roster** view and on the **Inactive** and **Timeline** pages of the *Officers* tab. Members do not have it.

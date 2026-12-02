@@ -41,6 +41,7 @@
 | `diary` | `DiaryView.KIND_ICON` | i tipi di voce del *Diary* (M19.13) |
 | `todo` | `TodoView.MODE_ICON` | le modalità di *To-do* (M19.14) |
 | `reminder` | `TodoView.KIND_ICON` | i tipi di promemoria (M19.14) |
+| `timeline` | `OfficersView.TIMELINE_ICONS` | i tipi di evento della Timeline degli ufficiali (#376) |
 | `buildctx` | `BuildsShell.CONTEXT_ICONS` | i contenuti delle Build (Raid, PvP, Questing, Dungeons) |
 | `quests` | `QuestsView.ICONS` | i segni delle quest |
 | `rares` | `RaresView.ICONS` | i tipi di avvistamento |
@@ -101,6 +102,7 @@ direttamente, o che è nell'atlante senza uso.
 | `dragon` | Raid, ovunque (disegno nostro) | `buildctx.raid`, `diary.boss`, `groupkind.raid`, `legacy.boss`, `nav.raid`, `page.raid` |
 | `eco` | Rango della banca: germoglio (BANK-28) | — |
 | `edit` | Modifica | `action.BL_EDIT`, `action.BUILDS_EDIT`, `action.GOAL_EDIT`, `action.HANDBOOK_EDIT`, `action.LEGACY_EDIT`, `action.LOOT_CHANGE`, `action.MEN_EDIT`, `action.NEWS_EDIT`, `action.RALLY_CHANGE`, `action.SANTA_EDIT`, `action.TODO_EDIT`, `action.TRI_NOTE_WRITE` |
+| `edit_note` | Nota pubblica cambiata nella Timeline (#376) | `timeline.note` |
 | `emoji_events` | Season, competitivo | `groupstyle.c`, `page.season` |
 | `error` | Errore, urgenza alta | `tone.err`, `urgency.3` |
 | `event_available` | Iscriviti, ci sarò | `action.EVENTS_SIGN_UP`, `action.RALLY_COMING` |
@@ -118,9 +120,9 @@ direttamente, o che è nell'atlante senza uso.
 | `gavel` | Aste | `action.AUC_START_BUTTON`, `notice.auctions` |
 | `grid_view` | Bingo | `bankmode.tabs`, `community.bingo`, `notice.bingo`, `page.bingo` |
 | `group` | Destinazione Gruppi, un gruppo, persone | `action.HANDBOOK_WRITERS`, `action.NEWS_WRITERS`, `card.account`, `nav.groups`, `page.groups:mine`, `quests.group` |
-| `group_add` | Pubblica un gruppo, recluta; invita il candidato nella gilda (M22.3) | `action.APPDESK_INVITE`, `page.groups:form`, `profile.recruitment` |
+| `group_add` | Pubblica un gruppo, recluta; invita il candidato nella gilda (M22.3); entrato nella gilda nella Timeline (#376) | `action.APPDESK_INVITE`, `page.groups:form`, `profile.recruitment`, `timeline.joined` |
 | `group_eye` | Cercagruppi, trova un gruppo | `action.QUESTS_FIND_GROUP`, `notice.groups`, `page.groups:list` |
-| `group_remove` | Chiudi un gruppo, gruppo uscito | — |
+| `group_remove` | Chiudi un gruppo, gruppo uscito; uscito dalla gilda nella Timeline (#376) | `timeline.left` |
 | `groups` | Gilda; senza gilda, la destinazione Guilds (le gilde scoperte, Q173) | `nav.guild`, `nav.guilds` |
 | `handyman` | Ordini di creazione, posso aiutare | `action.BRD_HELP`, `action.ORD_MAKE`, `action.ORD_PLACE`, `home.craft`, `notice.orders`, `page.orders` |
 | `heart_broken` | Like tolto | — |
@@ -189,9 +191,10 @@ direttamente, o che è nell'atlante senza uso.
 | `star` | Élite, ovunque; preferito, principale | `action.SET_MAIN_CHOOSE`, `groupkind.elite`, `legacy.max`, `quests.elite`, `rares.elite` |
 | `storefront` | Mercato, bacheca | `card.market`, `notice.board`, `page.market` |
 | `switch_account` | Filtro: per account | `action.FILTER_GROUPED` |
+| `swap_vert` | Cambio di rango nella Timeline (#376) | `timeline.rank` |
 | `swords` | Ruolo danni (sempre pieno); PvP | `buildctx.pvp`, `groupkind.pvp`, `role.damage` |
 | `timeline` | Registro roster (Timeline) | `card.timeline`, `page.officers:timeline` |
-| `trending_up` | Livellamento, progressi; un livello raggiunto nel *Diary* | `diary.levelup`, `page.levelling`, `page.progress` |
+| `trending_up` | Livellamento, progressi; un livello raggiunto nel *Diary* e nella Timeline (#376) | `diary.levelup`, `page.levelling`, `page.progress`, `timeline.levelup` |
 | `tune` | Opzioni, regolazioni | `action.INA_TIERS`, `action.LVL_OPTIONS`, `page.settings:settings` |
 | `upload` | Carica (nell'atlante, oggi senza uso) | — |
 | `upload_file` | Importa | `action.BK_IMPORT`, `action.RH_BOX_IMPORT`, `action.RH_IMPORT_BUTTON`, `action.SET_BACKUP_IMPORT` |

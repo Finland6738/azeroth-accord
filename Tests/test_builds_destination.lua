@@ -440,6 +440,8 @@ describe("the class menu and the builds' own specs (owner, 2026-12-01)", functio
 		deepEq({ ids[at + 1], ids[at + 2], ids[at + 3], ids[at + 4] },
 			{ "spec:BALANCE", "spec:FERAL", "spec:RESTORATION", "spec:GUARDIAN" })
 		truthy(items[at + 4].texture:find("Ability_Racial_BearForm", 1, true))
+		truthy(items[at + 1].compact, "a spec is a compact child row (#372)")
+		falsy(items[at].compact, "a class is a full row")
 		eq(BS.CONTEXT_ICONS.raid, "dragon")
 		BS.MenuSelect("PRIEST")
 		eq(BS:Pick().cls, "PRIEST")

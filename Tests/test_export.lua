@@ -346,7 +346,7 @@ describe("EXP-05: Discord", function()
 		}
 		A().Timeline:Invalidate()
 		local text = build("timeline", "discord")
-		contains(text, ("é"):rep(29) .. "…\" → \"'tick'\"")
+		contains(text, ("é"):rep(29) .. "…\" -> \"'tick'\"")
 		falsy(text:find(("é"):rep(30), 1, true))
 		contains(text, "Abcdefghij Klmnopqrstuv…")
 		contains(text, "joined the guild")

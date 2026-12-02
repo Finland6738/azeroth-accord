@@ -826,7 +826,10 @@ una vista con pagine proprie le dà alla shell (`pages`, `showPage`, `page`, `pa
   pannello della finestra della gilda e sotto i 700 il menu mostra solo le icone, con nome e numero nel tooltip, e anche
   *Shopping list* è solo icona. In una pagina bassa si stringono prima gli spazi, poi le righe fino a **32**, poi il menu
   **scorre** (rotella e barra trascinabile, quella di `Widgets.ChoiceList`; largo **64** quando è stretto) e la
-  professione scelta viene portata in vista (`opts.scroll`). Accanto, a 12, una card `surface-1` con titolo e fonte in
+  professione scelta viene portata in vista (`opts.scroll`). Una voce `compact` è una **riga figlia** (#372, le spec di
+  una classe nelle Build): alta **28**, immagine di **16**, nome `label-medium`, rientrata sotto la riga madre. Quando
+  `SetItems` ricostruisce la lista, nessuna riga tiene lo stato di passaggio del mouse della riga che si è spostata: solo
+  la voce attiva ha la pillola. Accanto, a 12, una card `surface-1` con titolo e fonte in
   alto a sinistra, *Shopping list* in alto a destra, il filtro con il conteggio e la tabella.
 - **Menu laterale della Reputazione** (proprietario, 2026-11-30): lo stesso widget e le stesse misure, con *Like*
   `favorite`, *Sociale* `forum`, *Gruppi* `hub` (solo ufficiali) e *Qualcuno di nuovo* `person_search`. Nel pannello

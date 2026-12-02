@@ -293,8 +293,9 @@ function BS.MenuItems(specs, all)
 		out[#out + 1] = item
 		if specs and item.id == p.cls then
 			for _, s in ipairs(specItems(p.cls, all)) do
+				-- a compact child row (#372): lower, a small icon and a smaller name, under its class
 				out[#out + 1] = { id = BS.SPEC_PREFIX .. s.id, text = s.text, texture = s.texture,
-					indent = BS.SPEC_INDENT, tip = { s.text } }
+					indent = BS.SPEC_INDENT, compact = true, tip = { s.text } }
 			end
 		end
 	end

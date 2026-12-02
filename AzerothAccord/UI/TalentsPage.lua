@@ -181,13 +181,7 @@ local function fillPage(f, rec, width)
 	f.read = read
 	-- the trees: three side by side, or one at a time when they do not fit at the smallest cells
 	local cols = {}
-	if read and read.fits == "ok" then
-		for t, tree in ipairs(read.shape.trees) do
-			local widest = 1
-			for _, talent in ipairs(tree) do widest = max(widest, talent.col) end
-			cols[t] = widest
-		end
-	end
+	if read and read.fits == "ok" then cols = ns.TalentTree.GameColumns(read.shape) end
 	local one = #cols > 0 and ns.TalentTree.GameCell(cols, width) == nil
 	f.one = one
 	f.tree:SetOnly(one and (View.only or 1) or nil)

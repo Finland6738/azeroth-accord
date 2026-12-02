@@ -17,7 +17,7 @@ Open it with the **Builds** icon of the rail (a wrench, after Community), or wit
 
 All five share one choice, kept until you log out:
 
-- **the class list** at the left, with the game's class icons in colour, each name in its class colour and the number of builds of each class. The class you choose opens its **specs** under it, with their icons (the Guides page also has *All specs* first). In the narrow panel of the guild window it is a menu, and the specs are chips;
+- **the class list** at the left, with the game's class icons in colour, each name in its class colour and the number of builds of each class. The class you choose opens its **specs** under it as smaller rows with small icons (the Guides page also has *All specs* first); only the row you chose is highlighted. In the narrow panel of the guild window it is a menu, and the specs are chips;
 - **the content chips**, each with an icon: *Raid*, *PvP*, *Questing*, and *Dungeons* only while the class has an older dungeon build.
 
 Besides the three talent trees, three classes have a spec of their own for builds: **Guardian** (Druid, a bear tank on the Feral tree), **Smiter** (Priest, Holy tree) and **Shockadin** (Paladin, Holy tree). Guildmates on `v0.19` or older do not receive builds written for them.
@@ -72,7 +72,7 @@ A notice tells you when, in the last 7 days, an officer wrote a **new or changed
 
 Only the **officers** and the Guild Master write, as for the handbook pages: any officer can edit or remove anything. A member has no edit buttons, and the other clients refuse what does not come from an officer.
 
-- **Talent trees**: **New build** and **Edit** open the trees in edit mode: click a talent to add a rank, right-click to remove one, with **Shift** for all of them. The window follows the game's rules (points per row, prerequisites). You can also paste an Accord code, click **Use my talents**, or **Import from Wowhead**: paste a link of the Wowhead talent calculator for WoW Forever and Accord reads the class and the ranks from it. The link is never stored, shown or opened.
+- **Talent trees**: **New build** and **Edit** open the trees in edit mode: click a talent to add a rank, right-click to remove one, with **Shift** for all of them. The window follows the game's rules (points per row, prerequisites). The three trees have the same width and shrink to fit the window; the note and the code below them are reached with the mouse wheel or the scroll bar at the right. You can also paste an Accord code, click **Use my talents**, or **Import from Wowhead**: paste a link of the Wowhead talent calculator for WoW Forever and Accord reads the class and the ranks from it. The link is never stored, shown or opened.
 - **Equipment**: type an item number in each slot, or Shift+click an item link; Accord warns when an item does not go in that slot.
 - **Stats**: add the stats in order, choose the relation with the next one, and add a short note to a row (*up to the cap*).
 - **Guides**: a title, the spec (or all specs), the content (or all content), an order and the text (`#` heading, `##` smaller heading, `-` list, `1.` numbered list). A text with a web address cannot be saved.

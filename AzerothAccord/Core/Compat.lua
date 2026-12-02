@@ -732,13 +732,18 @@ function Player.InfoByGUID(guid)
 end
 
 -- Playable classes the client knows: { { id, name, file }, ... } sorted by id, or nil when the API gives nothing.
+-- Class ids are not contiguous (Druid is 11 with no 10, #394), so the loop scans a fixed id range and keeps every id
+-- that answers; GetNumClasses only widens the range, it never ends it early.
+Compat.CLASS_ID_SCAN = 20
 function Compat.Classes()
 	local count = first("GetNumClasses")
-	local limit = type(count) == "number" and count >= 1 and count <= 40 and count or 20
-	local list = {}
+	local limit = Compat.CLASS_ID_SCAN
+	if type(count) == "number" and count > limit and count <= 40 then limit = count end
+	local list, seen = {}, {}
 	for id = 1, limit do
 		local info = first("C_CreatureInfo.GetClassInfo", id)
-		if type(info) == "table" and type(info.classID) == "number" then
+		if type(info) == "table" and type(info.classID) == "number" and not seen[info.classID] then
+			seen[info.classID] = true
 			list[#list + 1] = { id = info.classID, name = str(info.className), file = str(info.classFile) }
 		end
 	end

@@ -135,6 +135,8 @@ GLYPHS = [
     "show_chart",
     # the Security page and its lights (M21.5, SPEC-26 section 5.3): the page, red (octagon), malicious, not enough data
     "security", "report", "dangerous", "radio_button_unchecked",
+    # the officers' Timeline (#376): a rank change and a public note change (joined, left and level reuse icons above)
+    "swap_vert", "edit_note",
 ]
 # Also drawn filled (ui-style section 9.10: the chosen view, the switch that is on, the chosen filter): the rail's
 # destinations, the icons of the view tabs, the heart, the dot, the three roles and the icons of the Groups pages

@@ -14,8 +14,10 @@
 --   C_Traits.GetNodeInfo (posX, posY, maxRanks, visibleEdges, subTreeID, entryIDs, activeRank), C_Traits.GetEntryInfo,
 --   C_Traits.GetDefinitionInfo (spellID).
 -- The three trees: one tree per spec (GetTraitTreeForSpec of the game's spec ids, Data/Specs.lua) when they differ; else
--- the nodes of the one tree, split by their sub-tree when there are three, else by the two widest gaps of posX. Rows and
--- columns are the node positions rounded to the grid (the smallest step between two values). [verify] in M15.8 on Forever:
+-- the nodes of the one tree, split by their sub-tree when there are three, else by the pair of posX gaps that leaves
+-- three trees of at most 4 columns (TalentShape.Cuts, #392). Rows and columns are the node positions rounded to the
+-- grid (the smallest step between two values). A client shape with a tree of fewer than 3 talents or more than 4
+-- columns is refused and not kept in the session cache, so a later read can give the whole trees. [verify] in M15.8 on Forever:
 -- the trees of the character's class, and whether C_Traits.GetNodeInfo answers for another class's nodes with the
 -- character's config (R29). Nothing here buys, refunds, saves, loads or previews a talent (SPEC-19 §8.6).
 -- The view configuration (M18.8, SPEC-24 §3.2, SPEC-10 Q116, R46; only with the switch `buildkit` on): when the
@@ -51,6 +53,8 @@ TalentShape.TREES = 3
 TalentShape.MAX_TALENTS = 35     -- one base-36 digit of the code (Data/TalentCode.lua)
 TalentShape.EPSILON = 1          -- positions closer than this are the same row or column
 TalentShape.MAX_RANK = 9         -- one digit of the code
+TalentShape.MAX_COLS = 4         -- a tree of the client is at most 4 columns wide (#392)
+TalentShape.MIN_TALENTS = 3      -- a client tree with fewer talents was not read whole (#392)
 
 local cache = {}                 -- classFile -> shape or false (no source), for the session
 local stats = { client = 0, table = 0, none = 0, mismatch = 0, view = 0 }
@@ -168,6 +172,19 @@ local function grid(values, step)
 	end
 end
 
+-- True when every tree of a shape read from the client looks like a tree of the game: at least MIN_TALENTS talents
+-- and at most MAX_COLS columns (#392: a wrong split gave a wide tree with two blocks and a tree of one talent).
+function TalentShape.Plausible(shape)
+	for t = 1, TalentShape.TREES do
+		local tree = shape.trees[t]
+		if not tree or #tree < TalentShape.MIN_TALENTS then return false end
+		for _, talent in ipairs(tree) do
+			if talent.col > TalentShape.MAX_COLS then return false end
+		end
+	end
+	return true
+end
+
 -- The shape of nodes already read: groups = { { { id, x, y, max, edges = { target ids }, spell? }, ... } x3 }.
 function TalentShape.FromNodes(classFile, groups, source)
 	if type(groups) ~= "table" or #groups ~= TalentShape.TREES then return nil end
@@ -201,7 +218,9 @@ function TalentShape.FromNodes(classFile, groups, source)
 		end
 		lists[t] = list
 	end
-	return build(classFile, lists, source or "client")
+	local shape = build(classFile, lists, source or "client")
+	if shape and not TalentShape.Plausible(shape) then return nil end
+	return shape
 end
 
 local function api(name, fn)
@@ -262,7 +281,58 @@ TalentShape.SPEC_IDS = {
 local function specIds(classFile) return TalentShape.SPEC_IDS[classFile] or {} end
 TalentShape.SpecIds = specIds
 
--- One list of nodes split in three: by sub-tree when there are three, else by the two widest gaps of posX.
+-- Where one list of nodes is cut in three trees by posX: cut1, cut2 (cut1 < cut2), or nil. The cuts are a pair of gaps
+-- between columns that leaves three groups of at most MAX_COLS columns each (an empty column inside a tree is a gap as
+-- wide as the space between two trees, so the two widest gaps alone may cut a tree in two, #392); of those pairs the
+-- one with the widest narrower gap, then the widest sum. No such pair: the range in equal thirds, then nil when a
+-- third is still wider than a tree.
+function TalentShape.Cuts(nodes)
+	local xs = {}
+	for _, n in ipairs(nodes) do xs[#xs + 1] = n.x end
+	sort(xs)
+	local cols = {}           -- the distinct positions, left to right
+	for _, x in ipairs(xs) do
+		if #cols == 0 or x - cols[#cols] > TalentShape.EPSILON then cols[#cols + 1] = x end
+	end
+	if #cols < 3 then return nil end
+	local step
+	for i = 2, #cols do
+		local d = cols[i] - cols[i - 1]
+		step = (not step or d < step) and d or step
+	end
+	local function index(x) return floor((x - cols[1]) / step + 0.5) end
+	local function fits(lo, hi) return index(cols[hi]) - index(cols[lo]) + 1 <= TalentShape.MAX_COLS end
+	local best
+	for i = 1, #cols - 2 do
+		for j = i + 1, #cols - 1 do
+			if fits(1, i) and fits(i + 1, j) and fits(j + 1, #cols) then
+				local a, b = cols[i + 1] - cols[i], cols[j + 1] - cols[j]
+				local low, sum = a < b and a or b, a + b
+				if not best or low > best.low + TalentShape.EPSILON
+					or (abs(low - best.low) <= TalentShape.EPSILON and sum > best.sum + TalentShape.EPSILON) then
+					best = { low = low, sum = sum, i = i, j = j }
+				end
+			end
+		end
+	end
+	if best then
+		return (cols[best.i] + cols[best.i + 1]) / 2, (cols[best.j] + cols[best.j + 1]) / 2
+	end
+	local third = (cols[#cols] - cols[1]) / 3
+	local cut1, cut2 = cols[1] + third, cols[1] + 2 * third
+	local seen = { {}, {}, {} }
+	for _, x in ipairs(cols) do
+		local g = x < cut1 and 1 or (x < cut2 and 2 or 3)
+		seen[g][#seen[g] + 1] = x
+	end
+	for g = 1, 3 do
+		local list = seen[g]
+		if #list == 0 or index(list[#list]) - index(list[1]) + 1 > TalentShape.MAX_COLS then return nil end
+	end
+	return cut1, cut2
+end
+
+-- One list of nodes split in three: by sub-tree when there are three, else by the gaps of posX (TalentShape.Cuts).
 local function split(nodes)
 	local subs, order = {}, {}
 	for _, n in ipairs(nodes) do
@@ -282,17 +352,8 @@ local function split(nodes)
 		sort(groups, function(a, b) return a.sum / a.n < b.sum / b.n end)   -- the trees from the left
 		return { groups[1].nodes, groups[2].nodes, groups[3].nodes }
 	end
-	local xs = {}
-	for _, n in ipairs(nodes) do xs[#xs + 1] = n.x end
-	sort(xs)
-	local gaps = {}
-	for i = 2, #xs do
-		if xs[i] - xs[i - 1] > TalentShape.EPSILON then gaps[#gaps + 1] = { d = xs[i] - xs[i - 1], at = (xs[i] + xs[i - 1]) / 2 } end
-	end
-	if #gaps < 2 then return nil end
-	sort(gaps, function(a, b) return a.d > b.d end)
-	local cut1, cut2 = gaps[1].at, gaps[2].at
-	if cut1 > cut2 then cut1, cut2 = cut2, cut1 end
+	local cut1, cut2 = TalentShape.Cuts(nodes)
+	if not cut1 then return nil end
 	local groups = { {}, {}, {} }
 	for _, n in ipairs(nodes) do
 		local g = n.x < cut1 and 1 or (n.x < cut2 and 2 or 3)
@@ -457,7 +518,9 @@ function TalentShape.Of(classFile)
 	if type(classFile) ~= "string" then return nil end
 	local held = cache[classFile]
 	if held ~= nil then return held or nil end
-	local shape = TalentShape.FromClient(classFile)
+	local shape, why = TalentShape.FromClient(classFile)
+	-- the client answered with trees that are not plausible (read too early, or split wrong): not kept, read again
+	local retry = not shape and (why == "shape" or why == "split" or why == "nodes")
 	if not shape and classFile ~= playerClass() then
 		shape = TalentShape.FromView(classFile)
 		if shape then stats.view = stats.view + 1 end
@@ -472,7 +535,7 @@ function TalentShape.Of(classFile)
 	else
 		stats.none = stats.none + 1
 	end
-	cache[classFile] = shape or false
+	if not retry then cache[classFile] = shape or false end
 	return shape
 end
 

@@ -16,12 +16,16 @@
 --
 --   Tree.New(parent, opts)     the frame; the caller anchors it. opts.game: the game style; opts.onCell(tree, position,
 --                              "add" | "remove", shift): the editor of M18.9 (SPEC-24 §5.2), cells take clicks
---   frame:Set(read, width)     draws `read` (Data/Builds.lua Builds.Read) `width` points wide and returns the height,
+--   frame:Set(read, width, fit)   draws `read` (Data/Builds.lua Builds.Read) `width` points wide (game style: cells
+--                              small enough that the trees fit `fit` points high when it is given) and returns the height,
 --                              or hides itself and returns 0 when the code cannot be drawn (read.fits is not "ok")
 --   frame.cells[tree][position]   the cell: .rank, .max, .spell, .chosen, .icon, .neutral, .label
 --   frame:SetOnly(t)           game style: draw only tree t (nil: all three)
 --   frame.panels[tree]         game style: .art (the four pieces or the atlas), .watermark, .head
 --   Tree.GameWidth(cols)       game style: the width three trees of `cols` columns need at the largest cells
+--   Tree.GameColumns(shape, only)   game style: the columns of each drawn panel, the same for all (the widest tree,
+--                              #392: panels of one width)
+--   Tree.GameCell(cols, width, rows, height)   the largest cell that fits the width (and the height when given)
 --   Tree.TalentName(talent)    the client's name of the talent, or nil
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -283,12 +287,39 @@ end
 
 function Tree.GameWidth(cols) return gameWidth(cols, Tree.GAME_CELL_MAX) end
 
--- The largest cell from GAME_CELL_MAX down to GAME_CELL_MIN at which the panels fit `width`, or nil.
-function Tree.GameCell(cols, width)
+-- The height of the trees of `rows` rows at cells of `size`, with the names above.
+local function gameHeight(rows, size)
+	return Tree.GAME_HEAD + 2 * Tree.GAME_PAD + rows * size + (rows - 1) * Tree.GAME_GAP
+end
+Tree.GameHeight = gameHeight
+
+-- The largest cell from GAME_CELL_MAX down to GAME_CELL_MIN at which the panels fit `width`, or nil. With `rows` and
+-- `height`, the largest that also fits the height (#392: the editor's trees were cut by its footer); when none fits
+-- both, the width alone decides (the page scrolls).
+function Tree.GameCell(cols, width, rows, height)
+	local wide
 	for size = Tree.GAME_CELL_MAX, Tree.GAME_CELL_MIN, -1 do
-		if gameWidth(cols, size) <= width then return size end
+		if gameWidth(cols, size) <= width then
+			wide = wide or size
+			if not (rows and height) or gameHeight(rows, size) <= height then return size end
+		end
 	end
-	return nil
+	return wide
+end
+
+-- The columns of each panel drawn: the widest tree's, for all (#392: panels of one width, the names not cut).
+function Tree.GameColumns(shape, only)
+	local widest = 1
+	local count = 0
+	for t = 1, #shape.trees do
+		if not only or only == t then
+			count = count + 1
+			for _, talent in ipairs(shape.trees[t]) do widest = max(widest, talent.col) end
+		end
+	end
+	local cols = {}
+	for i = 1, count do cols[i] = widest end
+	return cols
 end
 
 -- The panel of a tree: its surface, the client's art, the watermark, the name above.
@@ -384,29 +415,24 @@ local function newHead(f, i)
 	return h
 end
 
-local function drawGame(f, read, width)
+local function drawGame(f, read, width, fit)
 	local shape, build = read.shape, read.build
 	local only = f.only
 	local list = {}
 	for t = 1, #shape.trees do
 		if not only or only == t then list[#list + 1] = t end
 	end
-	local cols = {}
-	for i, t in ipairs(list) do
-		local widest = 1
-		for _, talent in ipairs(shape.trees[t]) do widest = max(widest, talent.col) end
-		cols[i] = widest
+	local cols = Tree.GameColumns(shape, only)
+	local rows = 1
+	for _, t in ipairs(list) do
+		for _, talent in ipairs(shape.trees[t]) do rows = max(rows, talent.row) end
 	end
-	local size = Tree.GameCell(cols, width) or Tree.GAME_CELL_MIN
+	local size = Tree.GameCell(cols, width, rows, fit) or Tree.GAME_CELL_MIN
 	local step = size + Tree.GAME_GAP
 	local total = gameWidth(cols, size)
 	local x = max(0, floor((width - total) / 2))
 	local height, lines, heads = 0, 0, 0
 	local specs = ns.Specs.Of(shape.cls)
-	local rows = 1
-	for _, t in ipairs(list) do
-		for _, talent in ipairs(shape.trees[t]) do rows = max(rows, talent.row) end
-	end
 	local panelH = 2 * Tree.GAME_PAD + rows * size + (rows - 1) * Tree.GAME_GAP
 
 	local function piece(px, py, w, h, token)
@@ -518,7 +544,7 @@ function Tree.New(parent, opts)
 	f.game, f.panels, f.headsArrow = opts.game == true, {}, {}
 	f.onCell = opts.onCell   -- the editor: onCell(tree, position, "add" | "remove", all)
 	function f:SetOnly(t) self.only = t end
-	function f:Set(read, width)
+	function f:Set(read, width, fit)
 		if not (read and read.fits == "ok" and read.shape) then
 			self.read = nil
 			self:Hide()
@@ -526,7 +552,7 @@ function Tree.New(parent, opts)
 		end
 		self.read = read
 		self:Show()
-		local height = (self.game and drawGame or draw)(self, read, width)
+		local height = (self.game and drawGame or draw)(self, read, width, fit)
 		self:SetSize(width, height)
 		return height
 	end

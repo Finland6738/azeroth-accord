@@ -659,7 +659,7 @@ end
 
 local function escape(text) return ns.Contacts and ns.Contacts.Escape(text) or (text:gsub("|", "||")) end
 
--- What happened, without the name and the time: "joined the guild", "level 20 → 27".
+-- What happened, without the name and the time: "joined the guild", "level 20 -> 27".
 function Timeline.WhatText(ev)
 	local L = ns.L
 	local k = ev.k
@@ -673,7 +673,7 @@ function Timeline.WhatText(ev)
 	return "?"
 end
 
--- The line of an event: "2026-11-24 21:10 · Name level 20 → 27". `name` overrides the name the event carries (the
+-- The line of an event: "2026-11-24 21:10 · Name level 20 -> 27". `name` overrides the name the event carries (the
 -- character's current name from the roster).
 function Timeline.LineText(ev, name)
 	return ns.L["TL_LINE"]:format(Timeline.WhenText(ev), escape(name or ev.n or "?"), Timeline.WhatText(ev))

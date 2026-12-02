@@ -117,6 +117,47 @@ describe("the layouts the client may have (SPEC-19 §8.4)", function()
 	end
 end)
 
+describe("the split of one client tree (#392)", function()
+	before_boot(withClient("spec"))
+
+	local function nodesAt(cols)
+		local nodes = {}
+		for i, c in ipairs(cols) do nodes[i] = { id = i, x = c * 600 + 7, y = 0 } end
+		return nodes
+	end
+
+	it("does not cut inside a tree that has an empty column", function()
+		-- tree 1 uses columns 0 and 3 (1 and 2 empty), tree 2 columns 5-8, tree 3 columns 10-13
+		local cut1, cut2 = Sh().Cuts(nodesAt({ 0, 3, 5, 6, 7, 8, 10, 11, 12, 13 }))
+		truthy(cut1 and cut2)
+		truthy(cut1 > 3 * 600 + 7 and cut1 < 5 * 600 + 7, "between trees 1 and 2")
+		truthy(cut2 > 8 * 600 + 7 and cut2 < 10 * 600 + 7, "between trees 2 and 3")
+	end)
+
+	it("refuses a split that leaves a tree wider than four columns", function()
+		eq(Sh().Cuts(nodesAt({ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17 })), nil)
+	end)
+
+	it("refuses a shape with a tree of one talent or wider than four columns, and does not keep it", function()
+		local one = { { id = 1, x = 0, y = 0, max = 1 } }
+		local three = { { id = 2, x = 0, y = 0, max = 1 }, { id = 3, x = 600, y = 0, max = 1 }, { id = 4, x = 0, y = 600, max = 1 } }
+		local three2 = { { id = 5, x = 0, y = 0, max = 1 }, { id = 6, x = 600, y = 0, max = 1 }, { id = 7, x = 0, y = 600, max = 1 } }
+		eq(Sh().FromNodes("WARRIOR", { three, three2, one }), nil, "a tree of one talent")
+		local wide = { { id = 8, x = 0, y = 0, max = 1 }, { id = 9, x = 600, y = 0, max = 1 }, { id = 10, x = 3000, y = 0, max = 1 } }
+		eq(Sh().FromNodes("WARRIOR", { three, three2, wide }), nil, "a tree six columns wide")
+		truthy(Sh().FromNodes("WARRIOR", { three, three2,
+			{ { id = 11, x = 0, y = 0, max = 1 }, { id = 12, x = 600, y = 0, max = 1 }, { id = 13, x = 1800, y = 0, max = 1 } } }))
+	end)
+
+	it("reads the client again after an implausible answer", function()
+		Mock.traits.Set("WARRIOR", { WARRIOR[1], WARRIOR[2], { { 1, 1, 2, 0 } } })
+		eq(Sh().Of("WARRIOR"), nil, "one talent in the third tree: refused")
+		Mock.traits.trees = {}
+		Mock.traits.Set("WARRIOR", WARRIOR)
+		eq(must(Sh().Of("WARRIOR")).source, "client", "not kept: read again")
+	end)
+end)
+
 describe("another class (R29)", function()
 	before_boot(function(M)
 		M.features = { community = true, buildkit = false }   -- M15's rule; the view configuration of M18.8 is tested

@@ -10,7 +10,10 @@
 -- and a ThinBar to the end of the step; its materials for those crafts as owned/needed (Inventory:Count of M13.4, the
 -- options of the levelling page) with the bags apart (a craft takes only from there); "Possible now: 4"
 -- (GetCraftableCount); the best recipe now when it is another one (§6.5); the next step.
--- Buttons: Create (filled, the only one), Missing to the shopping list and Open in Accord (text).
+-- Buttons: Create (filled, the only one), Missing to the shopping list and Open in Accord (text, one under the other;
+-- the icon alone with the label in the tooltip when a translation is wider than the tracker). Long lines wrap (#364).
+-- The cross hides it until the profession window closes (TRADE_SKILL_SHOW fired again does not bring it back); the pin
+-- (Keep the tracker visible) shows its state with a tonal disc; both sit above the dragging header (#364).
 -- Create (§7.3), only from the click (a hardware event), out of combat, with the window open on this profession and no
 -- cast in progress: C_TradeSkillUI.CraftRecipe(recipe, n), n = min(crafts left in the step, possible now), Shift: 1.
 -- When the call is missing, fails or the game blocks it (ADDON_ACTION_BLOCKED / _FORBIDDEN naming Accord, during the call
@@ -406,22 +409,30 @@ function Tracker:Build()
 	f.pin = Widgets.IconButton(f, { icon = "push_pin", dense = true, onClick = function() Tracker:SetKeep(not Tracker:Keep()) end })
 	f.pin:SetPoint("RIGHT", f.close, "LEFT", 0, 0)
 	Widgets.Tooltip.Attach(f.pin, function() return { L["TRK_KEEP"], Tracker:Keep() and L["TRK_KEEP_ON"] or L["TRK_KEEP_OFF"] } end, "BOTTOM")
+	-- the pin on: a tonal disc behind it, so the state shows at a glance (#364)
+	f.pin.on = Theme.Slice(f.pin, "rr_fill_16", "secondary-container", "BACKGROUND")
+	f.pin.on:SetAllPoints(f.pin)
+	-- the header takes the drag: the two buttons sit above it, so it never takes their clicks (#364)
+	local level = (f.header:GetFrameLevel() or 1) + 2
+	f.close:SetFrameLevel(level)
+	f.pin:SetFrameLevel(level)
 	f.title = Widgets.Text(f, "BodyMedium", "text-1", "LEFT")
 	f.title:SetPoint("TOPLEFT", f, "TOPLEFT", Tracker.PAD, -12)
 	f.title:SetPoint("RIGHT", f.pin, "LEFT", -4, 0)
 	f.title:SetWordWrap(false)
 	f.level = Widgets.Text(f, "MonoSmall", "text-2", "LEFT")
 	f.recipe = Widgets.Text(f, "Body", "text-1", "LEFT")
-	f.recipe:SetWordWrap(false)
+	f.recipe:SetWordWrap(true)
 	f.crafts = Widgets.Text(f, "Small", "text-2", "LEFT")
+	f.crafts:SetWordWrap(true)
 	f.bar = Widgets.ThinBar(f, { width = Tracker.WIDTH - 2 * Tracker.PAD })
 	f.rows = {}
 	f.more = Widgets.Text(f, "Small", "text-3", "LEFT")
 	f.possible = Widgets.Text(f, "Small", "text-2", "LEFT")
 	f.best = Widgets.Text(f, "Small", "text-2", "LEFT")
-	f.best:SetWordWrap(false)
+	f.best:SetWordWrap(true)
 	f.nextStep = Widgets.Text(f, "Small", "text-3", "LEFT")
-	f.nextStep:SetWordWrap(false)
+	f.nextStep:SetWordWrap(true)
 	f.message = Widgets.Text(f, "Small", "text-3", "LEFT")
 	f.message:SetWordWrap(true)
 	f.create = Widgets.Button(f, { text = L["TRK_CREATE"], style = "filled", dense = true, icon = "hammer",
@@ -430,6 +441,7 @@ function Tracker:Build()
 	f.add = Widgets.Button(f, { icon = ns.Assets.ActionIcon("LVL_ADD_STEP"), text = L["LVL_ADD_STEP"], style = "text", dense = true, onClick = function() Tracker:AddMissing() end })
 	Widgets.Tooltip.Attach(f.add, { L["LVL_ADD_STEP"], L["LVL_ADD_TIP"] }, "TOP")
 	f.open = Widgets.Button(f, { icon = ns.Assets.ActionIcon("TRK_OPEN"), text = L["TRK_OPEN"], style = "text", dense = true, onClick = function() Tracker:OpenPage() end })
+	Widgets.Tooltip.Attach(f.open, { L["TRK_OPEN"] }, "TOP")
 	f.status = Widgets.Text(f, "Small", "text-3", "LEFT")
 	f.status:SetWordWrap(true)
 	f:Hide()
@@ -456,6 +468,21 @@ local function stack(f, region, y, height, gap)
 	return y + (height or 16) + (gap or 4)
 end
 
+-- A text that wraps inside the tracker (#364: long lines ran out of it or over the bar): its height, at least `least`.
+local function wrapped(fs, least)
+	fs:SetWidth(Tracker.WIDTH - 2 * Tracker.PAD)
+	return max(least, fs:GetStringHeight() or least)
+end
+Tracker.Wrapped = wrapped
+
+-- A text button that fits the tracker: its label, or its icon alone (the tooltip says it) when the label is too wide.
+local function fitButton(b)
+	local room = Tracker.WIDTH - 2 * Tracker.PAD + 8
+	b:SetIconOnly(false)
+	if (b:GetWidth() or 0) > room then b:SetIconOnly(true) end
+end
+
+
 function Tracker:Draw()
 	local f = self.frame
 	local d = Tracker.Describe(state.line)
@@ -474,11 +501,11 @@ function Tracker:Draw()
 	if d and d.state == "step" then
 		f.recipe:SetText(d.recipeName)
 		Theme.Text(f.recipe, colourToken(d.colour))
-		y = stack(f, f.recipe, y, 18, 2)
+		y = stack(f, f.recipe, y, wrapped(f.recipe, 18), 2)
 		local word = L["LVL_COLOUR_" .. tostring(d.colour):upper()] or ""
 		if d.estimated then word = L["LVL_ESTIMATED"]:format(word) end
 		f.crafts:SetText(L["TRK_CRAFTS"]:format(word, d.craftsLeft, L["LVL_RANGE"]:format(d.step.from, d.step.to)))
-		y = stack(f, f.crafts, y, 14, 6)
+		y = stack(f, f.crafts, y, wrapped(f.crafts, 14), 6)
 		f.bar:SetFraction(d.fraction)
 		y = stack(f, f.bar, y, 4, 8)
 		for i, m in ipairs(d.materials) do
@@ -506,11 +533,11 @@ function Tracker:Draw()
 	end
 	if d and d.best then
 		f.best:SetText(L["TRK_BEST"]:format(d.best.name, L["LVL_COLOUR_" .. tostring(d.best.colour):upper()] or "", d.best.possible))
-		y = stack(f, f.best, y, 14)
+		y = stack(f, f.best, y, wrapped(f.best, 14))
 	end
 	if d and d.nextStep then
 		f.nextStep:SetText(d.nextStep.text)
-		y = stack(f, f.nextStep, y, 14)
+		y = stack(f, f.nextStep, y, wrapped(f.nextStep, 14))
 	end
 	-- the buttons
 	local mode = Tracker.Mode(d)
@@ -519,15 +546,20 @@ function Tracker:Draw()
 	f.create:ClearAllPoints()
 	f.create:SetPoint("TOPLEFT", f, "TOPLEFT", Tracker.PAD, -(y + 4))
 	y = y + 4 + f.create:GetHeight() + 4
+	-- the two text buttons one under the other, each inside the tracker (#364)
+	fitButton(f.add)
+	fitButton(f.open)
 	f.add:ClearAllPoints()
 	f.add:SetPoint("TOPLEFT", f, "TOPLEFT", Tracker.PAD - 8, -y)
 	f.add:SetEnabled(d ~= nil and d.recipe ~= nil)
+	y = y + f.add:GetHeight()
 	f.open:ClearAllPoints()
-	f.open:SetPoint("LEFT", f.add, "RIGHT", 0, 0)
-	y = y + f.add:GetHeight() + 2
+	f.open:SetPoint("TOPLEFT", f, "TOPLEFT", Tracker.PAD - 8, -y)
+	y = y + f.open:GetHeight() + 2
 	Widgets.Say(f.status, state.status or "", state.statusToken or "text-3")
 	if state.status then y = stack(f, f.status, y, max(14, f.status:GetStringHeight() or 14)) else f.status:Hide() end
-	Theme.Tint(f.pin.icon, self:Keep() and "accent-text" or "text-2")
+	Theme.Tint(f.pin.icon, self:Keep() and "on-secondary-container" or "text-2")
+	f.pin.on:SetShown(self:Keep())
 	f:SetHeight(y + Tracker.PAD - 4)
 end
 
@@ -542,7 +574,7 @@ function Tracker:Show(line)
 	if not (Tracker.Enabled() and line) or not Tracker.Describe(line) then return false end
 	if inCombat() then state.pendingShow = line return false end
 	if state.line ~= line then state.status, state.statusToken = nil, nil end
-	state.line, state.pendingShow, state.dismissed = line, nil, false
+	state.line, state.pendingShow = line, nil
 	local char = ns.Config and ns.Config.db.char
 	if type(char) == "table" then
 		if type(char.levelling) ~= "table" then char.levelling = {} end
@@ -587,11 +619,14 @@ function Tracker:OnWindowShow()
 		if self:IsShown() and not self:Keep() then self:Hide() else self:Refresh() end
 		return
 	end
+	-- closed with the cross: it stays closed while this window is open, whatever the game fires again (#364)
+	if state.dismissed then return end
 	self:Show(line)
 end
 
 function Tracker:OnWindowClose()
 	state.pendingShow = nil
+	state.dismissed = false   -- the next profession window shows it again
 	if self:Keep() then self:Refresh() else self:Hide() end
 end
 

@@ -688,6 +688,30 @@ describe("filter chip (ui-style §9.6)", function()
 		eq(menu:GetWidth(), 64, "room for the bar")
 	end)
 
+	it("a side menu draws compact child rows and clears the hover when the rows move (#372)", function()
+		local menu = Widgets().SideMenu(CreateFrame("Frame"), nil, { scroll = true })
+		menu:SetHeight(600)
+		menu:SetItems({ { id = "c1", text = "QZ1", texture = 1 }, { id = "c2", text = "QZ2", texture = 2 } }, "c1")
+		local second = menu.buttons[2]
+		second._mouseOver = true
+		Mock.RunScript(second, "OnEnter")
+		truthy(second.hot, "the pointer is on the second class")
+		second._mouseOver = false   -- the list is rebuilt: the row moves away from under the pointer
+		menu:SetItems({ { id = "c1", text = "QZ1", texture = 1 },
+			{ id = "s1", text = "QZ3", texture = 3, indent = 16, compact = true },
+			{ id = "c2", text = "QZ2", texture = 2 } }, "s1")
+		falsy(second.hot, "no row keeps the hover of the row that moved")
+		local child, class = menu.buttons[2], menu.buttons[1]
+		eq(child:GetHeight(), Widgets().SIDE_CHILD_ROW, "a child row is lower")
+		eq(class:GetHeight(), 40)
+		eq(child.art:GetWidth(), Widgets().SIDE_CHILD_ART, "a small picture")
+		eq(class.art:GetWidth(), Widgets().SIDE_ART)
+		truthy(child.pill:IsShown()); falsy(class.pill:IsShown(), "only the active row has the pill")
+		menu:SetItems({ { id = "c1", text = "QZ1", texture = 1 }, { id = "c2", text = "QZ2", texture = 2 } }, "c2")
+		eq(menu.buttons[2]:GetHeight(), 40, "a reused row is a full row again")
+		eq(menu.buttons[2].art:GetWidth(), Widgets().SIDE_ART)
+	end)
+
 	it("a compact button of a row has a small icon and can show it alone", function()
 		local b = Widgets().Button(CreateFrame("Frame"), { text = "QZ1", icon = "check", compact = true, height = 32 })
 		eq(b.icon:GetWidth(), 16)

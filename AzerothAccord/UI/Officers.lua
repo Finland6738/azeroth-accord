@@ -412,6 +412,30 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Frames: the Timeline page
 ---------------------------------------------------------------------------------------------------------------------
+-- The Timeline's event kinds (#376, #380): an icon per kind (the name of docs/specs/ui-icons.md, prefix `timeline`) and a
+-- colour token per kind. The icon is the second cue, so the colour is never the only one (colour-vision rule).
+View.TIMELINE_ICON_KEY = { join = "joined", leave = "left", rank = "rank", level = "levelup", note = "note" }
+View.TIMELINE_ICONS = { joined = "group_add", left = "group_remove", rank = "swap_vert", levelup = "trending_up",
+	note = "edit_note" }
+View.TIMELINE_TOKENS = { join = "ok", leave = "err", rank = "accent-2", level = "accent-text", note = "text-2" }
+
+-- The icon and the token of an event kind.
+function View.TimelineKind(k)
+	return View.TIMELINE_ICONS[View.TIMELINE_ICON_KEY[k] or ""], View.TIMELINE_TOKENS[k] or "text-1"
+end
+
+-- The class file of the character of an event, from the roster; nil for a character no longer in the guild.
+function View.TimelineClass(ev)
+	local entry = ns.Roster and ev and ns.Roster:ByGUID(ev.g)
+	return entry and entry.classFile or nil
+end
+
+local function classColor(classFile)
+	local c = RAID_CLASS_COLORS and classFile and RAID_CLASS_COLORS[classFile]
+	if c then return c.r, c.g, c.b end
+	return nil
+end
+
 local function timelineColumns()
 	local function col(id, key, opts, text)
 		opts.id, opts.title, opts.text = id, L[key], text
@@ -420,10 +444,31 @@ local function timelineColumns()
 	return {
 		col("when", "COL_TL_WHEN", { flex = 1.5, mono = true, value = function(r) return r.ev.b end },
 			function(r) return ns.Timeline.WhenText(r.ev) end),
-		col("name", "COL_TL_NAME", { flex = 1 }, function(r) return escape(r.name) end),
-		col("event", "COL_TL_EVENT", { flex = 2.5 }, function(r) return ns.Timeline.WhatText(r.ev) end),
+		-- the name in the class colour, as the Roster; a character no longer in the guild in text-2 (#380)
+		col("name", "COL_TL_NAME", { flex = 1, render = function(cell, r)
+			cell:SetText(escape(r.name))
+			local red, green, blue = classColor(View.TimelineClass(r.ev))
+			if red then Theme.ClassText(cell, red, green, blue) else Theme.Text(cell, "text-2") end
+		end }, function(r) return escape(r.name) end),
+		-- the icon of the kind, then the text in the kind's colour (#376, #380)
+		col("event", "COL_TL_EVENT", { flex = 2.5, value = function(r) return ns.Timeline.WhatText(r.ev) end,
+			render = function(cell, r)
+				local icon, token = View.TimelineKind(r.ev.k)
+				local red, green, blue = Theme.Color(token)
+				local mark = icon and (ns.Assets.IconText(icon, 14, true, red, green, blue) .. " ") or ""
+				cell:SetText(mark .. ns.Timeline.WhatText(r.ev))
+				Theme.Text(cell, token)
+			end }, function(r) return ns.Timeline.WhatText(r.ev) end),
 	}
 end
+
+-- A click on a row of the Timeline: the member card of the character, when it is still in the guild (review U-06).
+local function openTimelineCard(r)
+	local guid = r and r.ev and r.ev.g
+	if not (guid and ns.Roster and ns.Roster:ByGUID(guid)) then return false end
+	return View:OpenCard(guid, guid)
+end
+View.OpenTimelineCard = openTimelineCard
 
 local function buildTimeline(f, self)
 	f.kinds = Widgets.ChipRow(f, function(id)
@@ -448,6 +493,7 @@ local function buildTimeline(f, self)
 		onClick = function() self:OpenExport("timeline") end })
 	f.export:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -View.FILTER_HEIGHT)
 	f.table = Widgets.DataTable(f, timelineColumns(), { emptyIcon = "timeline", emptyText = L["TLP_EMPTY"], memory = "officers.timeline",
+		onRowClick = function(r) openTimelineCard(r) end,
 		rowSetup = function(row)
 			Widgets.Tooltip.Attach(row, function(r)
 				return r.data and ns.TimelineCard and ns.TimelineCard.TipOf(r.data.ev) or nil

@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (issues #392, #394, #364, #376, #380, #372)
+
+- **Builds talent editor** (#392): when the client gives one tree for a class, the three trees are now cut by the pair of gaps that leaves three trees of at most 4 columns (an empty column inside a tree no longer splits it), else in equal thirds; a client shape with a tree of fewer than 3 talents or wider than 4 columns is refused and not kept in the session cache, so a later read can give the whole trees. The three panels have one width (the widest tree's), so the names are not cut. In the editor the cells also shrink to fit the visible height, and the page has a scroll bar (`Widgets.ScrollBar`, the side menu's bar made public).
+- **Druid missing from class lists** (#394): `Compat.Classes` scans the class ids 1 to 20 and keeps the ids that answer, because ids are not contiguous (Druid is 11, there is no 10). This fixes the recruitment grid of the public profile and the class names and files of the roster and the groups.
+- **Profession tracker** (#364): the cross keeps the tracker closed until the profession window closes, even when the game fires its open event again; the cross and the pin sit above the dragging header; the pin on has a tonal disc. Long lines wrap; *Missing to the shopping list* and *Open in Accord* are one under the other and show their icon alone (with the name in the tooltip) when a translation is too wide.
+- **Timeline** (#376, #380): the arrow `→` that the game's fonts lack is written `->` in all nine languages (also in Gathering and Security). Each event kind has an icon before its text and its own colour (joined `group_add`, left `group_remove`, rank `swap_vert`, level `trending_up`, note `edit_note`; two new icons in the atlas), the names are in the class colour, and a click on a row opens the member card (review U-06).
+- **Builds class menu** (#372): the spec rows are compact child rows (28 high, 16-point icon, smaller name), and rebuilding the menu clears the hover of the row that moved, so only the active row is highlighted.
+- **Not checked in the real game**: the split of a real one-tree client, the new atlas icons (a full game restart is needed), the tracker's layout in each language, the hover of the class menu.
+
 ### Removed (owner's request, #377)
 
 - The wiki page **Privacy and data** is gone, with every link to it (the other wiki pages, the sidebar, the Home table, the release notes and the specs that pointed to it). The in-game *What I share* panel stays.

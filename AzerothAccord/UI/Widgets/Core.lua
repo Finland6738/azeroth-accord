@@ -1229,6 +1229,9 @@ local function scrollBar(parent, range, set)
 	bar:SetScript("OnHide", stop)
 	return bar
 end
+-- The same bar for a caller's own scrolling area: Widgets.ScrollBar(parent, range, set); range() -> total, shown,
+-- offset (any unit, e.g. points); set(offset); bar:Paint(height?) shows it only when total > shown (#392).
+Widgets.ScrollBar = scrollBar
 function Widgets.ChoiceList(parent, opts)
 	opts = opts or {}
 	local rows, rowH = opts.rows or 6, opts.rowHeight or 32
@@ -1472,6 +1475,11 @@ end
 -- ({ r, g, b }, a class colour of the game) writes the name in that colour (Theme.ClassText: on the light theme text-1).
 -- With opts.scroll the rows stop shrinking at SIDE_MIN_ROW: the wheel scrolls the rest and a bar at the right says so
 -- (`.offset` rows are scrolled past, `.scrollbar`); a newly chosen row is brought into view.
+-- An item with `compact` is a child row (#372, the specs of a class in Builds): SIDE_CHILD_ROW high, a SIDE_CHILD_ART
+-- picture and a smaller name, so it reads as under the row above and not as another one of its kind. :SetItems clears
+-- the hover and pressed state of every row (a row the list moved from under the pointer kept its hover, #372) and
+-- gives it back to the row the pointer is on.
+Widgets.SIDE_CHILD_ROW, Widgets.SIDE_CHILD_ART = 28, 16
 Widgets.SIDE_WIDTH, Widgets.SIDE_NARROW = 188, 56
 Widgets.SIDE_ROW, Widgets.SIDE_GAP, Widgets.SIDE_PAD = 40, 6, 8
 Widgets.SIDE_MIN_ROW, Widgets.SIDE_SCROLL_GAP, Widgets.SIDE_DIVIDER = 32, 2, 9
@@ -1491,14 +1499,27 @@ function Widgets.SideMenu(parent, onSelect, opts)
 		return n * Widgets.SIDE_DIVIDER
 	end
 
+	-- the height of row `b` when the rows are `row` high: a child row is lower (#372)
+	local function rowHeight(b, row)
+		if b and b.compact then return min(row, Widgets.SIDE_CHILD_ROW) end
+		return row
+	end
+
+	-- the height of all the rows at `row`, without the gaps
+	local function rowsHeight(self, row)
+		local h = 0
+		for i = 1, self.count do h = h + rowHeight(self.buttons[i], row) end
+		return h
+	end
+
 	-- the height of a row and the gap between two, for the height the menu has (unknown: the full ones)
 	function menu:Metrics()
 		local n, h, pad = self.count, self:GetHeight() or 0, Widgets.SIDE_PAD
 		local row, gap = Widgets.SIDE_ROW, Widgets.SIDE_GAP
 		if h <= 0 or n < 1 then return row, gap end
 		local room = h - 2 * pad - dividers(self)
-		if n > 1 then gap = max(0, min(gap, floor((room - n * row) / (n - 1)))) end
-		if n * row > room then
+		if n > 1 then gap = max(0, min(gap, floor((room - rowsHeight(self, row)) / (n - 1)))) end
+		if rowsHeight(self, row) > room then
 			local least = opts.scroll and Widgets.SIDE_MIN_ROW or 1
 			row = max(least, floor(room / n))
 			if opts.scroll and n * row > room then gap = Widgets.SIDE_SCROLL_GAP end
@@ -1544,10 +1565,12 @@ function Widgets.SideMenu(parent, onSelect, opts)
 		for _, picture in ipairs({ b.icon, b.art }) do
 			picture:ClearAllPoints()
 			local size = picture == b.art and Widgets.SIDE_ART or 20
+			if b.compact then size = Widgets.SIDE_CHILD_ART end
+			picture:SetSize(size, size)
 			if self.narrow then picture:SetPoint("CENTER", b, "CENTER", 0, 0)
 			else picture:SetPoint("LEFT", b, "LEFT", 24 - size / 2 + (b.indent or 0), 0) end
 		end
-		b.label:SetPoint("LEFT", b, "LEFT", 46 + (b.indent or 0), 0)
+		b.label:SetPoint("LEFT", b, "LEFT", (b.compact and 40 or 46) + (b.indent or 0), 0)
 		b.label:SetShown(not self.narrow)
 		local room = 8   -- what the name leaves free at the right
 		if b.note then
@@ -1568,7 +1591,8 @@ function Widgets.SideMenu(parent, onSelect, opts)
 	local function fromEnd(self, room, row, gap)
 		local used, n = 0, 0
 		for i = self.count, 1, -1 do
-			used = used + row + (n > 0 and gap or 0) + (self.buttons[i].divider and Widgets.SIDE_DIVIDER or 0)
+			used = used + rowHeight(self.buttons[i], row) + (n > 0 and gap or 0)
+				+ (self.buttons[i].divider and Widgets.SIDE_DIVIDER or 0)
 			if used > room then break end
 			n = n + 1
 		end
@@ -1579,7 +1603,7 @@ function Widgets.SideMenu(parent, onSelect, opts)
 		local row, gap = self:Metrics()
 		local n, h, pad = self.count, self:GetHeight() or 0, Widgets.SIDE_PAD
 		local room = h - 2 * pad
-		local over = opts.scroll == true and h > 0 and n * row + max(n - 1, 0) * gap + dividers(self) > room
+		local over = opts.scroll == true and h > 0 and rowsHeight(self, row) + max(n - 1, 0) * gap + dividers(self) > room
 		self.overflow = over
 		local width = self.narrow and (over and Widgets.SIDE_NARROW_SCROLL or Widgets.SIDE_NARROW) or wide
 		if self:GetWidth() ~= width then self:SetWidth(width) end
@@ -1592,7 +1616,8 @@ function Widgets.SideMenu(parent, onSelect, opts)
 						-- down the least that shows it whole
 						local used, first = 0, i
 						for j = i, 1, -1 do
-							used = used + row + (j < i and gap or 0) + (self.buttons[j].divider and Widgets.SIDE_DIVIDER or 0)
+							used = used + rowHeight(self.buttons[j], row) + (j < i and gap or 0)
+								+ (self.buttons[j].divider and Widgets.SIDE_DIVIDER or 0)
 							if used > room then break end
 							first = j
 						end
@@ -1607,13 +1632,14 @@ function Widgets.SideMenu(parent, onSelect, opts)
 		for i = 1, n do
 			local b = self.buttons[i]
 			local lead = b.divider and Widgets.SIDE_DIVIDER or 0
-			local fits = i > self.offset and not full and (not over or -y - pad + lead + row <= room)
+			local high = rowHeight(b, row)
+			local fits = i > self.offset and not full and (not over or -y - pad + lead + high <= room)
 			if i > self.offset and not fits then full = true end
 			b:SetShown(fits)
 			if fits then
 				y = y - lead
-				place(self, b, y, row, over and SCROLL_HIT or pad)
-				y = y - row - gap
+				place(self, b, y, high, over and SCROLL_HIT or pad)
+				y = y - high - gap
 				shown = shown + 1
 			end
 		end
@@ -1675,6 +1701,11 @@ function Widgets.SideMenu(parent, onSelect, opts)
 			b.texture, b.dim, b.tip = item.texture, item.dim == true, item.tip
 			b.atlas, b.coords, b.rgb = item.atlas, item.coords, item.rgb
 			b.indent = item.indent or 0
+			local compact = item.compact == true
+			if compact ~= (b.compact == true) then
+				b.label:SetFontObject(Theme.Font(compact and "label-medium" or "label-large"))
+			end
+			b.compact = compact
 			self.ids[i] = item.id
 			b.label:SetText(item.text or "")
 			if item.note and not b.note then
@@ -1709,6 +1740,13 @@ function Widgets.SideMenu(parent, onSelect, opts)
 		for i = #items + 1, #self.buttons do self.buttons[i]:Hide() end
 		self:Select(active)
 		self:Layout()
+		-- the rows moved: no row keeps the hover of the one that was under the pointer (#372)
+		for i = 1, #self.buttons do
+			local b = self.buttons[i]
+			b.pressed = false
+			b.hot = i <= self.count and b:IsShown() and b.IsMouseOver ~= nil and b:IsMouseOver() == true or false
+			if b._statePaint then b._statePaint(b) end
+		end
 	end
 
 	function menu:SetNarrow(narrow)

@@ -222,6 +222,22 @@ describe("the editor, an officer (SPEC-24 §5.2)", function()
 		eq(#Mock.errors, 0)
 	end)
 
+	it("draws three panels of one width that fit the page, with a scroll bar for the rest (#392)", function()
+		page().new:Click()
+		local d = must(E().dialog)
+		local p = d.tree.panels
+		eq(p[1]:GetWidth(), p[2]:GetWidth())
+		eq(p[2]:GetWidth(), p[3]:GetWidth())
+		local Tree = A().TalentTree
+		-- a tree of 11 rows and 4 columns (590 points at the largest cells) fits the page shown
+		local size = must(Tree.GameCell({ 4, 4, 4 }, E().WIDTH - 2 * E().PAD, 11, E().VIEW))
+		truthy(Tree.GameHeight(11, size) <= E().VIEW, "fits the height")
+		truthy(Tree.GameHeight(11, Tree.GAME_CELL_MAX) > E().VIEW, "would not at the largest cells")
+		truthy(d.bar2, "the page has a scroll bar")
+		eq(d.bar2:IsShown(), (d.scroll.height or 0) > E().VIEW)
+		E():Cancel()
+	end)
+
 	it("is not opened in combat", function()
 		page()
 		Mock.world.inCombat = true
