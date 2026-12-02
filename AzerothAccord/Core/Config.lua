@@ -101,6 +101,7 @@ Config.defaults = {
 				gear = { chat = true, toast = true, sound = false, off = {} },      -- a guildmate asks for the equipment (M19.6)
 				update = { chat = true, toast = true, sound = false, off = {} },    -- a newer Accord (Data/Updates.lua)
 				addons = { chat = true, toast = true, sound = false, off = {} },    -- a request to install a pinned addon
+				apps = { chat = true, toast = true, sound = false, off = {} },      -- a new guild application, officers only (M22.3)
 			},
 			quiet = { on = false, from = 23, to = 8, instances = true },   -- quiet hours, local time (SPEC-13 §4)
 			theme = "nebula", effects = true, animations = true, font = "addon", vision = "normal",   -- the look (M6.10), UI/Theme.lua
@@ -135,6 +136,7 @@ Config.rules = {
 	["account.guilds"] = { type = "table" },
 	["account.settings"] = { type = "table" },
 	["account.settings.discord"] = { type = "string", optional = true, maxLen = 32 },
+	["account.settings.appReply"] = { type = "string", optional = true, maxLen = 200 },   -- the officers' reply text (M22.3)
 	["account.settings.notifyOfficer"] = { type = "boolean" },
 	["account.settings.notifyDecision"] = { type = "boolean" },
 	["account.settings.notify"] = { type = "table" },

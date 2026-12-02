@@ -263,6 +263,23 @@ function Guild.IsGuildLeader()
 	return rankIndex == 0
 end
 
+-- true when the player may invite to the guild (CanGuildInvite); false when not or when the API is missing (M22.3).
+function Guild.CanInvite()
+	local v, state = first("CanGuildInvite")
+	return state == AVAILABLE and v == true
+end
+
+-- Invites `name` to the guild with the game's own invite (C_GuildInfo.Invite, else the global GuildInvite; protected: it works only from the hardware click of
+-- the player, so every caller is a button handler, ADR 0023; M22.3 [verify in game]). false for a name that is not a plain
+-- character name, when the player may not invite, or when the client has no such function.
+function Guild.Invite(name)
+	if not Compat.PlainName(name) or not Guild.CanInvite() then return false end
+	local _, state = first("C_GuildInfo.Invite", name)
+	if state == AVAILABLE then return true end
+	_, state = first("GuildInvite", name)
+	return state == AVAILABLE
+end
+
 -- Officer: the client says so, or the player leads the guild.
 function Guild.IsOfficer()
 	if Guild.IsGuildLeader() then return true end
@@ -2743,6 +2760,8 @@ local CAPS = {
 	{ "guild.GetGuildInfo", "guild", "GetGuildInfo", call = true, args = { "player" } },
 	{ "guild.IsGuildLeader", "guild", "IsGuildLeader", call = true },
 	{ "guild.IsGuildOfficer", "guild", "C_GuildInfo.IsGuildOfficer", call = true },
+	{ "guild.CanGuildInvite", "guild", "CanGuildInvite", call = true },
+	{ "guild.Invite", "guild", "C_GuildInfo.Invite", note = "[verify] protected: only from a click of the officer (M22.3, ADR 0023)" },
 	{ "guild.GetNumGuildMembers", "guild", "GetNumGuildMembers", call = true },
 	{ "guild.GetGuildRosterInfo", "guild", "GetGuildRosterInfo" },
 	{ "guild.CanViewOfficerNote", "guild", "CanViewOfficerNote", call = true },

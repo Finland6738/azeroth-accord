@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (M22.3: guild applications, the officers' table)
+
+- **M22.3: the officers' table of applications** ([SPEC-25 §15.9](docs/specs/SPEC-25-guild-discovery.md#159-la-tabella-degli-ufficiali-m223)), still behind the switch `applications`, **off** until M22.4: nothing of it shows in the game yet.
+  - **A new page *Applications*** in the Officers destination, for the GM and the officers: one row per application with the player, class, level, roles, the message, the date and the status (an icon and a word, never the colour alone). The columns sort and chips filter by status (*Open*, *Accepted*, *Declined*, *Withdrawn, expired*, *All*, *Archived*).
+  - **Six buttons per row**, each acting only when you click it (Accord never invites or whispers on its own): **Whisper player**, **Invite to guild** (the game's own invite), **Reply** (a ready-made message, in English and Italian, that you can edit and that opens in your chat box for you to send), **Decline** and **Archive** (a closed application leaves the table, on this computer only), **Block** (with a confirmation).
+  - **Blocked players**: a list of who blocked whom and when, with **Unblock**; Block and Unblock reach every officer's table, and only the GM and the officers can use them.
+  - **A toast** for each new application (class and level), on by default for the officers, with its own switch in the notices.
+  - An accessibility review in the spec. New `Tests/test_app_desk.lua`. New open questions [SPEC-10](docs/specs/SPEC-10-risks-open-questions.md) Q234 to Q236, applied as proposed. **Not checked in the real game.**
+
 ### Added (M22.2: guild applications, the player's side)
 
 - **M22.2: Apply and My applications** ([SPEC-25 §15.8](docs/specs/SPEC-25-guild-discovery.md#158-la-parte-di-chi-si-candida-m222)), still behind the switch `applications`, **off** until M22.4: nothing of it shows in the game yet.

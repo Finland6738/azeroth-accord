@@ -226,6 +226,8 @@ UI\ApplyForm.lua
 UI\Discover.lua
 UI\DiscoveredGuilds.lua
 UI\MyApplications.lua
+UI\AppDeskModel.lua
+UI\AppDesk.lua
 UI\Actions.lua
 UI\News.lua
 UI\MotdHistory.lua

@@ -270,6 +270,13 @@ Assets.ACTIONS = {
 	{ "check", "OPS_MARK_DONE SANTA_MARK TRI_PASSED SEASON_SAVE BANKREQ_APPROVE APP_SEND" },
 	-- the buttons of a bank request's row (owner, 2026-11-30)
 	{ "cancel", "BANKREQ_CANCEL APP_WITHDRAW" },
+	{ "chat", "APPDESK_WHISPER APPDESK_REPLY_SEND" },
+	{ "group_add", "APPDESK_INVITE" },
+	{ "forum", "APPDESK_REPLY" },
+	{ "close", "APPDESK_DECLINE" },
+	{ "inventory_2", "APPDESK_ARCHIVE APPDESK_UNARCHIVE" },
+	{ "block", "APPDESK_BLOCK" },
+	{ "person_off", "APPDESK_UNBLOCK" },
 	{ "assignment", "BANKREQ_ASK APP_APPLY" },
 	{ "inbox", "BANKREQ_GO_INBOX" },
 	{ "done_all", "NOTICE_MARK_ALL NEWS_MARK_ALL HANDBOOK_MARK_ALL BANKREQ_FULFILL" },

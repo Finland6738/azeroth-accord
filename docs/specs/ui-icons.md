@@ -67,11 +67,11 @@ direttamente, o che è nell'atlante senza uso.
 | `arrow_back` | Indietro | `action.APP_BACK`, `action.CARD_BACK`, `action.DISC_BACK_LATEST`, `action.HANDBOOK_BACK`, `action.OPS_BACK`, `action.RV_BACK` |
 | `arrow_downward` | Freccia giù: ordine decrescente, scendi | — |
 | `arrow_upward` | Freccia su: ordine crescente, sali | — |
-| `assignment` | Richiesta assegnata, compito; le quest del diario nei Progressi; la candidatura a una gilda: *Apply* e *My applications* (M22.2) | `action.APP_APPLY`, `action.BANKREQ_ASK`, `bankmode.requests`, `page.applications`, `progress.quests` |
+| `assignment` | Richiesta assegnata, compito; le quest del diario nei Progressi; la candidatura a una gilda: *Apply* e *My applications* (M22.2); un avviso di nuova candidatura (M22.3) | `action.APP_APPLY`, `action.BANKREQ_ASK`, `bankmode.requests`, `notice.apps`, `page.applications`, `progress.quests` |
 | `back_hand` | Rango della banca: mano tesa (BANK-28) | — |
 | `backup` | Copia di sicurezza (Backup) | — |
 | `ballot` | Sondaggi | `notice.polls`, `page.polls` |
-| `block` | La lista nera privata di Personal (M19.10): la pagina, la voce del menu e della scheda, il segno su una richiesta | `action.BL_ADD`, `card.blacklist`, `page.blacklist` |
+| `block` | La lista nera privata di Personal (M19.10): la pagina, la voce del menu e della scheda, il segno su una richiesta; blocca un candidato che manda candidature in massa (M22.3) | `action.APPDESK_BLOCK`, `action.BL_ADD`, `card.blacklist`, `page.blacklist` |
 | `bug_report` | Segnala un problema (Feedback) | — |
 | `build` | Destinazione Build e kit delle build | `nav.build`, `notice.buildkit`, `page.build` |
 | `calendar_add_on` | Crea un evento | `action.EVENTS_CREATE` |
@@ -79,12 +79,12 @@ direttamente, o che è nell'atlante senza uso.
 | `campaign` | Annunci, chiedere a tutta la gilda, pubblicare | `action.RECRUIT_BUTTON`, `action.SHOP_ASK_GUILD`, `notice.news`, `page.news`, `profile.publish` |
 | `cancel` | Annulla una richiesta (della banca); ritira una candidatura, e lo stato *Withdrawn* (M22.2) | `action.APP_WITHDRAW`, `action.BANKREQ_CANCEL` |
 | `celebration` | Community | `nav.community`, `page.settings:community` |
-| `chat` | Sussurra, scrivi a qualcuno | `action.NEW_WHISPER` |
+| `chat` | Sussurra, scrivi a qualcuno; sussurra al candidato dalla tabella degli ufficiali (M22.3) | `action.APPDESK_REPLY_SEND`, `action.APPDESK_WHISPER`, `action.NEW_WHISPER` |
 | `check` | Fatto, approva, conferma una scelta; spunta; la luce *Cleared* di Security, verificato o lecito (M21.5); manda la candidatura confermata (M22.2) | `action.APP_SEND`, `action.BANKREQ_APPROVE`, `action.OPS_MARK_DONE`, `action.SANTA_MARK`, `action.SEASON_SAVE`, `action.TRI_PASSED`, `cue.ok` |
 | `check_circle` | Esito riuscito (messaggi di stato) | `tone.ok` |
 | `checklist` | Lista di cose da fare, requisiti, benvenuto; il *To-do* di Personal (M19.14) | `home.welcome`, `page.actions:inbox`, `page.todo`, `profile.requirements`, `todo.tasks` |
 | `chevron_right` | Apri, espandi (chiuso); avanti in un elenco | — |
-| `close` | Chiudi, rifiuta, esci; croce dell'errore nella modalità colore | `action.BANKREQ_REJECT`, `action.DEMO_EXIT`, `cue.err` |
+| `close` | Chiudi, rifiuta, esci; croce dell'errore nella modalità colore; rifiuta una candidatura (M22.3) | `action.APPDESK_DECLINE`, `action.BANKREQ_REJECT`, `action.DEMO_EXIT`, `cue.err` |
 | `close_fullscreen` | Rimetti nella finestra (contrario di Stacca) | `action.POP_IN` |
 | `construction` | Professioni, ovunque | `card.professions`, `diary.profmax`, `groupkind.prof`, `legacy.prof`, `nav.professions` |
 | `contacts` | Contatti del membro | `card.contacts` |
@@ -113,11 +113,11 @@ direttamente, o che è nell'atlante senza uso.
 | `filter_alt` | Filtri | — |
 | `flag` | Obiettivi, traguardi; tipo di gruppo "altro" | `action.GOAL_CREATE`, `groupkind.other`, `notice.goals`, `page.goals` |
 | `format_size` | Dimensione dell'interfaccia | — |
-| `forum` | Social, contatti, messaggi | `card.social`, `profile.contact`, `repmode.social` |
+| `forum` | Social, contatti, messaggi; la risposta pronta al candidato (M22.3) | `action.APPDESK_REPLY`, `card.social`, `profile.contact`, `repmode.social` |
 | `gavel` | Aste | `action.AUC_START_BUTTON`, `notice.auctions` |
 | `grid_view` | Bingo | `bankmode.tabs`, `community.bingo`, `notice.bingo`, `page.bingo` |
 | `group` | Destinazione Gruppi, un gruppo, persone | `action.HANDBOOK_WRITERS`, `action.NEWS_WRITERS`, `card.account`, `nav.groups`, `page.groups:mine`, `quests.group` |
-| `group_add` | Pubblica un gruppo, recluta | `page.groups:form`, `profile.recruitment` |
+| `group_add` | Pubblica un gruppo, recluta; invita il candidato nella gilda (M22.3) | `action.APPDESK_INVITE`, `page.groups:form`, `profile.recruitment` |
 | `group_eye` | Cercagruppi, trova un gruppo | `action.QUESTS_FIND_GROUP`, `notice.groups`, `page.groups:list` |
 | `group_remove` | Chiudi un gruppo, gruppo uscito | — |
 | `groups` | Gilda; senza gilda, la destinazione Guilds (le gilde scoperte, Q173) | `nav.guild`, `nav.guilds` |
@@ -131,7 +131,7 @@ direttamente, o che è nell'atlante senza uso.
 | `hub` | Mappa dei gruppi; il grafo e la pagina *Played with* | `page.partners`, `partners.graph`, `repmode.groups` |
 | `inbox` | Posta in arrivo della banca; la posta in scadenza nei promemoria | `action.BANKREQ_GO_INBOX`, `bankmode.inbox`, `reminder.mail` |
 | `info` | Informazioni, dettagli | `card.details`, `groupkind.help`, `page.settings:info`, `profile.about` |
-| `inventory_2` | Archivio, anche le chiuse o le fatte; ricerca negli oggetti | `action.BANKREQ_SHOW_CLOSED`, `action.ORD_SHOW_CLOSED`, `action.TODO_SHOW_DONE`, `page.search` |
+| `inventory_2` | Archivio, anche le chiuse o le fatte; ricerca negli oggetti; archivia una candidatura chiusa (M22.3) | `action.APPDESK_ARCHIVE`, `action.APPDESK_UNARCHIVE`, `action.BANKREQ_SHOW_CLOSED`, `action.ORD_SHOW_CLOSED`, `action.TODO_SHOW_DONE`, `page.search` |
 | `kid_star` | Badge dei like | — |
 | `link` | Collegamento | — |
 | `list` | Elenco, roster, gilde scoperte | `page.discovered`, `page.roster`, `partners.guildmates` |
@@ -155,7 +155,7 @@ direttamente, o che è nell'atlante senza uso.
 | `person_add` | Aggiungi un amico o un contatto | — |
 | `person_cancel` | Rifiuta una richiesta di gruppo | — |
 | `person_check` | Invita, accetta, adatto a me | `group.fits` |
-| `person_off` | Togli o nascondi una persona (mentori, schieramento, personaggi), inattivi | `action.BL_REMOVE`, `action.LINEUP_REMOVE`, `action.MEN_REMOVE`, `action.MYCH_HIDE`, `page.officers:inactive` |
+| `person_off` | Togli o nascondi una persona (mentori, schieramento, personaggi), inattivi; toglie il blocco a un candidato (M22.3) | `action.APPDESK_UNBLOCK`, `action.BL_REMOVE`, `action.LINEUP_REMOVE`, `action.MEN_REMOVE`, `action.MYCH_HIDE`, `page.officers:inactive` |
 | `person_search` | Cerca una persona: suggerisci, scopri la gilda di un giocatore (Discover) | `action.DISC_ASK_TARGET`, `page.discover`, `repmode.new` |
 | `push_pin` | Fissa in cima | — |
 | `quiz` | Quiz | `community.quiz`, `notice.quiz`, `page.quiz` |

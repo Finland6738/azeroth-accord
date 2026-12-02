@@ -80,8 +80,9 @@ All of it is restyled in Accord's look ([ui-style §9](../specs/ui-style.md#9-le
   - **A toast** for a new application (Notify, on by default for officers).
   - An accessibility review.
 - Done when:
-  - [ ] Whisper, Invite and Reply act only on an officer's click; a new application raises one toast for the officers online.
-  - [ ] Block and Unblock reach every officer's table; only the GM and officers can use them.
+  - [x] Whisper, Invite and Reply act only on an officer's click; a new application raises one toast for the officers online.
+  - [x] Block and Unblock reach every officer's table; only the GM and officers can use them.
+- Done: SPEC-25 §15.9; `UI/AppDeskModel.lua` (rows, filters, counts, the buttons that act only with `click`, the reply text, Archive, Block and Unblock, the notice of module `apps`) and `UI/AppDesk.lua` (the page *Applications* of Officers: sortable table, filter chips, six icon buttons, the dialogs of Decline, Block and Reply, the *Blocked players* list); `Compat.Guild.CanInvite` and `Compat.Guild.Invite`; the setting `account.settings.appReply` and the notice outputs `notify.apps` (toast on). Icons in `docs/specs/ui-icons.md`. Accessibility review in SPEC-25 §15.9. `Tests/test_app_desk.lua`. Open questions SPEC-10 Q234–Q236, applied as proposed. Switch `applications` off.
 
 ## M22.4 — In-game check and `v0.22.0`
 - Branch: `step/m22-4-release`
