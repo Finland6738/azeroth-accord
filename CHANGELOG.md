@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Removed (owner's requests, #377, #378, #411)
+
+- **Clear guild data** is hidden: the button, its status line and its tooltip are gone from *Settings*. The functions `GuildKey:Clear()` and `SettingsModel.ClearGuildData()` stay in the code with their tests (for a later decision); no slash command is added. The wiki no longer sends the player to the button ([Settings](docs/wiki/Settings.md), FAQ, Personal, Privacy and data). The wiki privacy page itself stays for now (the issue asked to remove "all the privacy information": waiting for the owner's confirmation). The preview image `settings-saved-data.webp` still shows the old button until it is made again.
+- The **NEBULA page** link of *Settings → Info* and of `/accord about chat` (the NEBULA name, logo and credit text and the README mention stay).
+- The **item level (iLvl) column** of the Roster table, with its saved-choice migration (`char.ui.ilvlAdded`); a saved choice or sort that still holds it is dropped silently. The item level itself (member card, guild page requirements, Personal gear) stays.
+- Locale keys `SET_CLEAR`, `SET_CLEAR_CONFIRM`, `SET_CLEAR_TEXT`, `SET_CLEAR_DONE`, `SET_CLEAR_FAILED`, `ABOUT_LINK_SITE` and `COL_ILVL` are gone from all nine tables.
+
 ## [0.23.0] - 2026-12-02
 
 ### Added (M23.7: checklist, wiki and release prep)

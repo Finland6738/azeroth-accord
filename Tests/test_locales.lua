@@ -766,8 +766,6 @@ describe("an Italian client", function()
 		A.Shell:OpenView("settings")
 		eq(A.SettingsView.frame.title:GetText(), "Contatti condivisi con la gilda")
 		eq(A.SettingsView.frame.mainTitle:GetText(), "Personaggio principale")
-		eq(A.SettingsView.frame.clear.label and A.SettingsView.frame.clear.label:GetText() or A.SettingsView.frame.clear:GetText(),
-			"Cancella i dati della gilda")
 		Mock.Slash("/accord bogus")
 		contains(text(), "Comando sconosciuto 'bogus'.")
 	end)

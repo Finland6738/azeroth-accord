@@ -6,7 +6,7 @@ The cards fill the width of the window: **three columns** in a wide window, two 
 
 ![The Settings page: the Appearance card, then contacts and the main character](../specs/mockups/previews/settings.webp)
 
-![The lower part of the page: notifications, Roster columns, the saved data sizes and Clear guild data](../specs/mockups/previews/settings-saved-data.webp)
+![The lower part of the page: notifications, Roster columns, the saved data sizes](../specs/mockups/previews/settings-saved-data.webp)
 
 *Design previews, not screenshots (they still show the single column and the larger switches used up to `v0.18.0`): drawn from the addon's own layout and texts with invented characters and items, because the addon has not been run in the game yet ([all previews](https://github.com/Finland6738/azeroth-accord/blob/main/docs/specs/mockups/previews/README.md)).*
 
@@ -100,10 +100,6 @@ Click the chips of the columns the Roster table shows (a filled chip is shown); 
 ## Saved data
 
 Shows how big the addon's saved data is on your computer (estimates of the saved file): the account, this character and the current guild, with one line per kind of data of the guild and its number of records. It contains no names.
-
-**Clear guild data** forgets everything the addon holds about the current guild and asks your guildmates to send it again. Click it once to see how much will be freed, then click again within 8 seconds to clear (otherwise it is cancelled).
-
-It **keeps** what only your computer knows and the guild cannot send back: your likes (so you cannot give the same like twice), the guild's likes key if you are an officer, the bank's money history and which notices you have already seen (from `v0.9.0` the history of notices is emptied). It never touches your account data (your characters, your main, your Discord name), your settings or the data of another guild. It is safe to use when the data looks wrong or too big; the guild refills it within a few minutes of guildmates being online.
 
 ## What I share
 

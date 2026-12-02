@@ -201,7 +201,6 @@ Config.rules = {
 		return true
 	end },
 	["char.ui.byAccount"] = { type = "boolean" },
-	["char.ui.ilvlAdded"] = { type = "boolean", optional = true },   -- the item level column joined a saved choice (M19.6)   -- "grouped" until 2026-11-28, off by default
 	["char.ui.eventsTools"] = { type = "boolean", optional = true },   -- nil: the officers' rows of Events are open
 	["char.ui.windowPos"] = posRule(),
 	["char.ui.windowSize"] = sizeRule(),

@@ -542,8 +542,7 @@ def settings_cards():
              "   " + T("SET_DATA_PART_RECORDS", "coplay", "1.3 MB", 980), "   " + T("SET_DATA_PART_RECORDS", "likes", "212.4 KB", 790),
              "   " + T("SET_DATA_PART_RECORDS", "recipes", "176.0 KB", 312), "   " + T("SET_DATA_PART_RECORDS", "accounts", "88.2 KB", 164), "   " + T("SET_DATA_PART_RECORDS", "bank", "31.5 KB", 37)]
     data = scard(f'<h2>{esc(T("SET_DATA_TITLE"))}</h2><div style="margin-top:8px;color:var(--text-2)">{esc(T("SET_DATA_TEXT"))}</div>'
-                 f'<div class="small mono muted" style="line-height:1.6;white-space:pre;margin-top:10px">{esc(chr(10).join(sizes))}</div>'
-                 f'<div style="margin-top:12px">{btn(T("SET_CLEAR"), "outlined", extra="style=width:240px")}</div><div class="muted small" style="margin-top:8px">{esc(T("SET_CLEAR_TEXT"))}</div>')
+                 f'<div class="small mono muted" style="line-height:1.6;white-space:pre;margin-top:10px">{esc(chr(10).join(sizes))}</div>')
     return [look, contacts, main, notify, columns, data]
 
 
@@ -557,7 +556,7 @@ def s_settings():
     return full("settings", settings_page(0), peers=9, searchable=False)
 
 
-@scene("settings-saved-data", "Settings, lower part: notices, Roster columns, the saved data sizes and Clear guild data (two clicks)")
+@scene("settings-saved-data", "Settings, lower part: notices, Roster columns, the saved data sizes")
 def s_settings_data():
     return full("settings", settings_page(760), peers=9, searchable=False)
 
@@ -576,7 +575,7 @@ def about_cards(theme="nebula"):
                f'<div style="display:flex;gap:16px;align-items:flex-start;margin-top:12px">{nebula}<div style="width:380px"><div style="margin-top:4px">{esc(T("ABOUT_GUILD", "NEBULA"))}</div>'
                f'<div class="small muted" style="margin-top:6px">{esc(T("ABOUT_PERMISSION", "NEBULA"))}</div></div></div>')
     links = [("repo", "https://github.com/Finland6738/azeroth-accord"), ("issues", "https://github.com/Finland6738/azeroth-accord/issues"),
-             ("site", "https://nebula-community.github.io/giochi/wow-forever/"), ("kofi", "https://ko-fi.com/finland6738")]
+             ("kofi", "https://ko-fi.com/finland6738")]
     lb = "".join(f'<div style="margin-top:14px;color:var(--text-2)" class="small">{esc(T("ABOUT_LINK_" + k.upper()))}</div><div style="margin-top:4px">{edit(u, 488, extra="height:40px")}</div>' for k, u in links)
     c3 = scard(f'<h2>{esc(T("ABOUT_LINKS"))}</h2><div class="small muted" style="margin-top:4px">{esc(T("ABOUT_LINKS_HINT"))}</div>{lb}')
     c4 = scard(f'<h2>{esc(T("ABOUT_LEGAL"))}</h2><div style="margin-top:8px;color:var(--text-2)">{esc(T("ABOUT_LICENSE", "GPL-3.0"))}</div>'

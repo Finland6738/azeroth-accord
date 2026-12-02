@@ -1,5 +1,5 @@
 -- The options, the Settings view and the game's Settings panel (M6.1; SPEC-04 §4): the notice options, the main
--- character, the Roster columns, the sizes of the saved data, "Clear guild data" and the panel registered in the game's
+-- character, the Roster columns, the sizes of the saved data, "Clear guild data" (the function; its button was removed, #377) and the panel registered in the game's
 -- Settings window.
 local function A() return AzerothAccord end
 local function M() return AzerothAccord.SettingsModel end
@@ -477,29 +477,6 @@ describe("Clear guild data", function()
 		eq(#changes, 1)
 		eq(changes[1][1], changes[1][2])
 		notNil(changes[1][1])
-	end)
-
-	it("the button needs two clicks, and the first one says how much will go", function()
-		fill()
-		local f = open()
-		local View = A().SettingsView
-		eq(View:Clear(f), "armed")
-		matches(f.clear.label and f.clear.label:GetText() or f.clear:GetText(), "^Click again to clear %(")
-		eq(S():Count("bankreq"), 1, "nothing is cleared by the first click")
-		eq(View:Clear(f), "cleared")
-		eq(S():Count("bankreq"), 0)
-		matches(said(f.clearStatus), "^Cleared .*Guildmates will send their data again%.$")
-		matches(f.clear.label and f.clear.label:GetText() or f.clear:GetText(), "^Clear guild data$")
-	end)
-
-	it("the first click is taken back after a few seconds", function()
-		fill()
-		local f = open()
-		local View = A().SettingsView
-		View:Clear(f)
-		Mock.Advance(View.CONFIRM_SECONDS + 1)
-		eq(View:Clear(f), "armed", "a late second click only arms it again")
-		eq(S():Count("bankreq"), 1)
 	end)
 
 	it("is refused for read-only saved data and without a guild", function()

@@ -93,7 +93,7 @@ direttamente, o che è nell'atlante senza uso.
 | `crown` | Primati (Legacy), raro élite | `community.legacy`, `legacy.ach`, `notice.legacy`, `page.legacy`, `rares.rareelite` |
 | `dangerous` | La luce *Meschino* di Security: ottagono con la croce (M21.5) | — |
 | `database` | Dati salvati (Impostazioni) | — |
-| `delete` | Elimina un contenuto (annunci, build, pagine, quiz…) | `action.BUILDS_REMOVE`, `action.DISC_REMOVE`, `action.HANDBOOK_DELETE`, `action.KUDOS_DELETE`, `action.KUDOS_DELETE_ALL`, `action.MYCH_DELETE`, `action.NEWS_REMOVE`, `action.ONT_DELETE`, `action.QUIZ_DELETE`, `action.SEC_CLEAR_LABEL`, `action.SET_CLEAR`, `action.TODO_REMOVE` |
+| `delete` | Elimina un contenuto (annunci, build, pagine, quiz…) | `action.BUILDS_REMOVE`, `action.DISC_REMOVE`, `action.HANDBOOK_DELETE`, `action.KUDOS_DELETE`, `action.KUDOS_DELETE_ALL`, `action.MYCH_DELETE`, `action.NEWS_REMOVE`, `action.ONT_DELETE`, `action.QUIZ_DELETE`, `action.SEC_CLEAR_LABEL`, `action.TODO_REMOVE` |
 | `delete_sweep` | Svuota tutti gli avvisi | `action.NOTICE_CLEAR` |
 | `diamond` | Gemma; un oggetto epico nel *Diary* di Personal (M19.13) | `diary.epic` |
 | `done_all` | Segna tutto come letto, consegnata | `action.BANKREQ_FULFILL`, `action.HANDBOOK_MARK_ALL`, `action.NEWS_MARK_ALL`, `action.NOTICE_MARK_ALL` |

@@ -70,9 +70,6 @@ end
 Model.COLUMNS = {
 	{ id = "name", label = "COL_NAME", width = 250, grow = 1, always = true },
 	{ id = "level", label = "COL_LEVEL", width = 40 },
-	-- the average item level of the `accounts` record (M19.6, SPEC-23 §6.1): only while the switch `personal` is on; shown,
-	-- it takes its room from the names (Model:VisibleColumns), so the table of a default window keeps its width
-	{ id = "ilvl", label = "COL_ILVL", width = 50, feature = "personal", fromName = true },
 	-- widths tuned on the owner's screenshot (2026-11-27): rank and zone were cut
 	{ id = "class", label = "COL_CLASS", width = 80 },
 	{ id = "rank", label = "COL_RANK", width = 115 },
@@ -85,7 +82,7 @@ Model.COLUMNS = {
 	-- `security` is on; shown, it takes its room from the names, like the item level
 	{ id = "security", label = "COL_SECURITY", width = 74, feature = "security", officer = true, fromName = true },
 }
-Model.DEFAULT_COLUMNS = { "name", "level", "ilvl", "class", "rank", "zone", "lastOnline", "prof1", "prof2", "addon" }
+Model.DEFAULT_COLUMNS = { "name", "level", "class", "rank", "zone", "lastOnline", "prof1", "prof2", "addon" }
 
 -- Whether a column can be shown now: a column with `feature` only while that switch is on.
 function Model.ColumnOn(c)
@@ -149,8 +146,6 @@ function Model.Cell(id, e)
 		return e.short or e.name or "?", e.notInGuild and "muted" or "class"
 	elseif id == "level" then
 		return e.level and tostring(e.level) or ""
-	elseif id == "ilvl" then
-		return e.itemLevel and tostring(e.itemLevel) or "", "muted"
 	elseif id == "class" then
 		return ns.Roster.ClassName(e.classFile) or "", "class"
 	elseif id == "rank" then
@@ -192,7 +187,6 @@ end
 local function sortValue(id, e)
 	if id == "name" then return lower(e.short or e.name)
 	elseif id == "level" then return e.level
-	elseif id == "ilvl" then return e.itemLevel
 	elseif id == "class" then return lower(ns.Roster.ClassName(e.classFile))
 	elseif id == "rank" then return e.rankIndex
 	elseif id == "zone" then return e.zone and lower(e.zone) or nil
@@ -610,14 +604,6 @@ function Model:Load()
 	if not C then return end
 	local cols = C:Get("char.ui.columns")
 	if type(cols) == "table" and #cols > 0 then
-		-- the item level column (M19.6) joins a saved choice once, the first time the switch `personal` is on
-		if Model.ColumnOn(byId.ilvl) and not C:Get("char.ui.ilvlAdded") then
-			local list = { unpack(cols) }
-			list[#list + 1] = "ilvl"
-			cols = list
-			C:Set("char.ui.columns", list)
-			C:Set("char.ui.ilvlAdded", true)
-		end
 		self:SetColumns(cols)
 	end
 	local sort = C:Get("char.ui.sort")

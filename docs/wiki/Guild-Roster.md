@@ -12,8 +12,6 @@ Click a title to sort, click it again to reverse. Before every name there is a *
 
 **Where the role comes from.** Accord reads the member's **public note** from the left and takes the **first role word** it finds, as a whole word in any case: *tank*; *heal*, *healer*, *healing*, *cura*, *curatore*, *guaritore*; *dps*, *dd*, *melee*, *ranged*, *caster*, *damage*. So *Tank / alt of Mario* is a tank and *dps, sometimes heal* is damage. Without a role word in the note, it uses the role of MS1 in the member's declaration for the current season (see [[Season roster|Season-Roster]]), when the guild's season roster is Accord's. Hover a row, or open the member card, to read the role and where it comes from. **By account** groups the table by player: the main leads, a click on + shows the alts.
 
-**iLvl** *(from `v0.19.0`)*, after the level, is each member's **average item level**, shared by their own addon (empty until they log in with `v0.19.0` or later). It is one of the default columns; a choice of columns saved before gets it once, and *Columns* hides it.
-
 ![The Roster grouped by account: Brynn's main with two alts shown under it](../specs/mockups/previews/roster-grouped.webp)
 
 ## Where a value comes from

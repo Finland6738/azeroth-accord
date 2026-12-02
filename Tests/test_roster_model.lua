@@ -57,7 +57,7 @@ describe("columns", function()
 		local m = M().new()
 		local ids = {}
 		for _, c in ipairs(m:VisibleColumns()) do ids[#ids + 1] = c.id end
-		deepEq(ids, { "name", "level", "ilvl", "class", "rank", "zone", "lastOnline", "prof1", "prof2", "addon" })   -- iLvl since M19.7
+		deepEq(ids, { "name", "level", "class", "rank", "zone", "lastOnline", "prof1", "prof2", "addon" })   -- no item level column (#411)
 		for _, id in ipairs({ "likes", "battleTag", "contacts", "social", "nope" }) do isNil(M().COLUMN[id], id) end
 	end)
 
@@ -79,7 +79,7 @@ describe("columns", function()
 		truthy(m:ToggleColumn("zone"))
 		local ids = {}
 		for _, c in ipairs(m:VisibleColumns()) do ids[#ids + 1] = c.id end
-		eq(ids[6], "zone")   -- after the item level (M19.7)
+		eq(ids[5], "zone")
 		m:SetColumns({ "level" })
 		deepEq(m.columns, { "name", "level" })
 		m:SetColumns({ "social", "bogus", "class" })
@@ -98,12 +98,12 @@ describe("columns", function()
 	end)
 
 	it("a saved choice or sort of a column that left is dropped; the sort goes back to the default", function()
-		A().Config:Set("char.ui.columns", { "name", "level", "zone", "contacts", "likes", "battleTag", "addon" })
+		A().Config:Set("char.ui.columns", { "name", "level", "ilvl", "zone", "contacts", "likes", "battleTag", "addon" })
 		for _, key in ipairs({ "likes", "battleTag" }) do
 			A().Config:Set("char.ui.sort", { key = key, desc = true })
 			local m = M().new()
 			m:Load()
-			deepEq(m.columns, { "name", "level", "ilvl", "zone", "addon" })   -- the item level added once (M19.6)
+			deepEq(m.columns, { "name", "level", "zone", "addon" })   -- the item level column left too (#411)
 			eq(m.sort.key, "name"); eq(m.sort.desc, false)
 			falsy(m:SetSort(key))
 		end

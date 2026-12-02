@@ -103,12 +103,11 @@ describe("the Info page", function()
 		truthy(total > 10)
 	end)
 
-	it("lists the four links as copy boxes that put an edit back and select on focus", function()
+	it("lists the three links as copy boxes that put an edit back and select on focus", function()
 		local i = info()
 		local want = {
 			repo = "https://github.com/Finland6738/azeroth-accord",
 			issues = "https://github.com/Finland6738/azeroth-accord/issues",
-			site = "https://nebula-community.github.io/giochi/wow-forever/",
 			kofi = "https://ko-fi.com/finland6738",
 		}
 		local n = 0
@@ -124,8 +123,8 @@ describe("the Info page", function()
 			Mock.RunScript(box.edit, "OnEditFocusGained")
 			truthy(box.edit._highlighted, id .. " is selected")
 		end
-		eq(n, 4)
-		eq(#About().LINKS, 4)
+		eq(n, 3)
+		eq(#About().LINKS, 3)
 	end)
 
 	it("prints the credits on /accord about chat and does not open the window", function()

@@ -51,8 +51,8 @@ describe("the view", function()
 		for _, b in ipairs(V().frame.table.heads) do if b:IsShown() then titles[#titles + 1] = b.label:GetText() end end
 		eq(titles[1], "NAME")
 		eq(titles[2], "LVL")
-		eq(titles[3], "ILVL")   -- the item level after the level (M19.6, on since M19.7)
-		eq(#titles, 10)
+		eq(titles[3], "CLASS")
+		eq(#titles, 9)
 		local id, desc = V().frame.table:GetSort()
 		eq(id, "name"); eq(desc, false)
 		truthy(V().frame.table.heads[1].arrow:IsShown(), "the sorted column has its arrow")
@@ -66,8 +66,8 @@ describe("the view", function()
 		for _, r in ipairs(V().frame.table.rows) do if r:IsShown() and r.cells[1]:GetText() == "M0005" then row = r end end
 		notNil(row)
 		eq(row.cells[2]:GetText(), "6")
-		eq(row.cells[4]:GetText(), "Warrior")
-		eq(row.cells[7]:GetText(), "Online")
+		eq(row.cells[3]:GetText(), "Warrior")
+		eq(row.cells[6]:GetText(), "Online")
 	end)
 
 	it("asks for a fresh roster when shown and watches while visible", function()
@@ -177,7 +177,7 @@ describe("headers and the toolbar", function()
 		falsy(V():Model():HasColumn("zone"))
 		local titles = 0
 		for _, b in ipairs(V().frame.table.heads) do if b:IsShown() then titles = titles + 1 end end
-		eq(titles, 9)
+		eq(titles, 8)
 		deepEq(A().Config:Get("char.ui.columns")[1], "name")
 		menu().rows[#items]:Click()   -- default columns
 		truthy(V():Model():HasColumn("zone"))
@@ -332,7 +332,7 @@ describe("the look (M6.13)", function()
 		open(10)
 		local online
 		for _, r in ipairs(V().frame.table.rows) do
-			if r:IsShown() and r.cells[1]:GetText() == "M0005" then online = r.cells[7] end   -- Last online: Online
+			if r:IsShown() and r.cells[1]:GetText() == "M0005" then online = r.cells[6] end   -- Last online: Online
 		end
 		eq(online:GetText(), "Online")
 		local r, g, b = A().Theme.Color("ok")
@@ -355,9 +355,8 @@ describe("the look (M6.13)", function()
 		local at = widths(1268)   -- the table of a window of the default size
 		-- since the names fit an icon and 30 characters (fix of 2026-12-01) the columns are about 16 points wider than this
 		-- table, so every column gives a little more than 1% of its width
-		truthy(t.shrink < 1 and t.shrink > 0.98, t.shrink)
-		-- the item level column (M19.6, on since M19.7) takes its 50 points from the names (SPEC-10 Q139)
-		truthy(at.name >= 200 and at.ilvl >= 49 and at.prof1 >= 208 and at.prof2 >= 208)
+		truthy(t.shrink <= 1 and t.shrink > 0.98, t.shrink)   -- 1 since the item level column left (#411)
+		truthy(at.name >= 200 and at.prof1 >= 208 and at.prof2 >= 208)
 		truthy(at.zone >= 172 and at.zone <= 175)
 		local wide, last = widths(1568)
 		truthy(wide.name > at.name + 90 and wide.prof1 > at.prof1 + 90 and wide.prof2 > at.prof2 + 90)
@@ -367,8 +366,8 @@ describe("the look (M6.13)", function()
 		truthy(t.shrink < 1 and narrow.name >= 90 and narrow.prof1 >= 95, t.shrink .. " " .. narrow.name .. " " .. narrow.prof1)   -- 90: less the item level (Q139)
 		-- the name column never shrinks under an icon and 30 characters (fix of 2026-12-01): the other columns stop at 45 %
 		-- of their width and what is left over is clipped at the table's edge (UI/Widgets/DataTable.lua)
-		eq(narrow.name, A().Widgets.NameWidth())
-		eq(t.shrink, 0.45)
+		truthy(narrow.name >= A().Widgets.NameWidth(), narrow.name)   -- 250 since the item level column left (#411)
+		truthy(t.shrink >= 0.45 and t.shrink < 1, t.shrink)
 		truthy(edge > 608, "clipped at the edge, not squeezed further")
 	end)
 

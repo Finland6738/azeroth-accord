@@ -38,7 +38,6 @@ View.CARD_PAD = 24              -- inside a card
 View.CARD_GAP = 16              -- between cards, in both directions
 View.PAGER_HEIGHT = 44          -- the page selector, when there is one
 View.WHEEL_STEP = 40
-View.CONFIRM_SECONDS = 8        -- how long "Click again to clear" waits
 View.MAX_SIZE_LINES = 12
 View.PANEL_FRAME = "AzerothAccordSettingsPanel"
 View.instances = {}             -- every page built (the panel's view, the game's Settings panel): refreshed together
@@ -370,7 +369,6 @@ local function refreshData(f)
 		fs:SetText(lines[i] or "")
 		fs:SetShown(lines[i] ~= nil)
 	end
-	f.clear:SetEnabled(ns.Role ~= nil and ns.Role:InGuild() and ns.GuildKey ~= nil and ns.GuildKey:Current() ~= nil)
 	local hidden = ns.Board and ns.Board.Enabled() and ns.Board:HiddenCount() or 0
 	if hidden > 0 then f.unhide:SetLabel(L["SET_BOARD_UNHIDE"]:format(hidden)) end
 	f.unhide:SetShown(hidden > 0)
@@ -587,28 +585,6 @@ function View:ChooseMain(f, anchor)
 	Widgets.Menu.Show(anchor, items)
 end
 
--- Two clicks: the first one arms the button for CONFIRM_SECONDS and shows what will be freed, the second one clears.
-function View:Clear(f)
-	if not f.clearArmed then
-		f.clearArmed = true
-		local s = Model().Sizes()
-		f.clear:SetLabel(L["SET_CLEAR_CONFIRM"]:format(Model().FormatBytes(s.guild or 0)))
-		if ns.Compat then
-			ns.Compat.After(View.CONFIRM_SECONDS, function() View:Disarm(f) end)
-		end
-		return "armed"
-	end
-	View:Disarm(f)
-	local freed, why = Model().ClearGuildData()
-	if freed == false then
-		say(f.clearStatus, L["SET_CLEAR_FAILED"]:format(tostring(why)), "err")
-		return "failed"
-	end
-	say(f.clearStatus, L["SET_CLEAR_DONE"]:format(Model().FormatBytes(freed)), "ok")
-	View:Refresh()
-	return "cleared"
-end
-
 -- `/accord backup`: the Settings page of the panel, scrolled to the Backup card.
 function View:ShowBackup()
 	local f = self.frame
@@ -628,12 +604,6 @@ function View:ShowCard(which)
 	refresh(f)
 	scrollTo(f, which == "main" and f.mainCard or f.contactsCard)
 	return true
-end
-
-function View:Disarm(f)
-	if not f.clearArmed then return end
-	f.clearArmed = false
-	f.clear:SetLabel(L["SET_CLEAR"])
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -840,11 +810,6 @@ local function buildData(f, page)
 	for i = 1, View.MAX_SIZE_LINES do
 		f.sizes[i] = card:Add(text(card, "MonoSmall", "text-2"), i == 1 and 10 or 3)
 	end
-	f.clear = card:Add(Widgets.Button(card, { icon = ns.Assets.ActionIcon("SET_CLEAR"), text = L["SET_CLEAR"], style = "outlined", width = 240, onClick = function() View:Clear(f) end }), 14)
-	Widgets.Tooltip.Attach(f.clear, { L["SET_CLEAR"], L["SET_CLEAR_TEXT"] }, "RIGHT")
-	f.clearText = card:Add(text(card, "Small", "text-3"), 8)
-	f.clearText:SetText(L["SET_CLEAR_TEXT"])
-	f.clearStatus = card:Add(text(card, "Small", "text-2"), 6)
 	-- the authors whose posts of the buy and sell board are hidden on this computer (SPEC-17 §6.3)
 	f.unhide = card:Add(Widgets.Button(card, { text = L["SET_BOARD_UNHIDE"]:format(0), style = "text", width = 320,
 		onClick = function() if ns.Board then ns.Board:UnhideAll() end View:Refresh() end }), 10)

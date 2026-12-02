@@ -30,7 +30,6 @@ The game cannot open a web page, so every link is a box: click it, the text is s
 |---|---|
 | Repository | https://github.com/Finland6738/azeroth-accord |
 | Report a problem or suggest something | https://github.com/Finland6738/azeroth-accord/issues |
-| NEBULA page | https://nebula-community.github.io/giochi/wow-forever/ |
 | Support the project (Ko-fi) | https://ko-fi.com/finland6738 |
 
 ## Licence and notices

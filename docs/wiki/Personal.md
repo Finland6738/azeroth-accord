@@ -183,6 +183,6 @@ Your **average item level** (of what you wear) is the one thing of this section 
 
 ## Privacy
 
-The section keeps its data in a file of its own, `AzerothAccordPersonalDB`, next to `AzerothAccordDB` in your account's saved variables. It is not in your personal backup or in any export, and *Clear guild data* does not touch it. See [[Privacy and Data|Privacy-and-Data]].
+The section keeps its data in a file of its own, `AzerothAccordPersonalDB`, next to `AzerothAccordDB` in your account's saved variables. It is not in your personal backup or in any export. See [[Privacy and Data|Privacy-and-Data]].
 
 Accord never moves gold or items, never sends mail and never reads other addons.

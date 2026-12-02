@@ -27,11 +27,10 @@ About.PAGE_ID = "info"
 About.ICONS_LICENSE = "Apache License 2.0"
 About.ICONS_SOURCE = "github.com/google/material-design-icons"
 -- The links, in the order of the page; the label is the locale key ABOUT_LINK_<ID>.
--- locale-key: ABOUT_LINK_REPO ABOUT_LINK_ISSUES ABOUT_LINK_SITE ABOUT_LINK_KOFI
+-- locale-key: ABOUT_LINK_REPO ABOUT_LINK_ISSUES ABOUT_LINK_KOFI
 About.LINKS = {
 	{ id = "repo", url = "https://github.com/Finland6738/azeroth-accord" },
 	{ id = "issues", url = "https://github.com/Finland6738/azeroth-accord/issues" },
-	{ id = "site", url = "https://nebula-community.github.io/giochi/wow-forever/" },
 	{ id = "kofi", url = "https://ko-fi.com/finland6738" },
 }
 
