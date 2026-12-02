@@ -251,7 +251,7 @@ describe("the view", function()
 		contains(table.concat(Mock.PlainOutput(), " "), "Your like for Dan was not recorded")
 	end)
 
-	it("has its modes in a menu at the left, each with its icon (Groups only for officers; Mentors is a page of Guild)", function()
+	it("has its modes in a menu at the left, each with its icon (Bonds only for officers; Mentors is a page of Guild)", function()
 		open()
 		local menu = V().frame.menu
 		deepEq(menu.ids, { "likes", "social", "new" })

@@ -465,7 +465,7 @@ L["SOC_LIST_LOW"] = "데이터 부족 (%s)"
 L["SOC_OWN_ONLY"] = "길드원은 자신의 지수를 보고, 관리자는 모두의 지수를 봅니다."
 
 -- The group map (SPEC-07 §3.3, M4.6)
-L["REP_MODE_GROUPS"] = "그룹"
+L["REP_MODE_GROUPS"] = "유대"
 L["MAP_NONE"] = "그룹 지도에는 사회 지수가 필요합니다. 계산 중이거나 최근 30일간 파티 플레이가 없습니다."
 L["MAP_MIXING_LOW"] = "잘 섞임: 거의 모두가 모두와 플레이합니다 (모듈성 %.2f)"
 L["MAP_MIXING_MEDIUM"] = "몇몇 그룹: 길드가 섞이지만 고정 그룹이 몇 있습니다 (모듈성 %.2f)"

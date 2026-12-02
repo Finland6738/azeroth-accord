@@ -70,7 +70,7 @@ You may run them all in one session on the same two or three clients. A check th
 
 1. With the biggest guild you have, log in with the addon. Does the **login** stutter more than usual? How long until the Accord tab works?
 2. Open **Roster**: how long until the rows show? Sort by two columns, turn on *By account*, search for a name: any delay or hitch? Open **Professions → who can craft**, type a common word: the first search may take a moment (the index is built once), the second must be instant.
-3. Open **Reputation → Social** (as an officer, **Groups**): how long does the first open take?
+3. Open **Reputation → Social** (as an officer, **Bonds**): how long does the first open take?
 4. `/accord debug`: write down **guild size**, the **Memory** line (MB), the **Saved data** sizes (account, this guild, and each kind of data: *coplay* is the big one). Do the same again **a week later** if you can.
 5. Did the game's frame rate drop while the panel was open, or while the addon synced after login? (Open the game's own addon CPU view or the `Ctrl+R` frame-rate display if you use one.)
 6. These numbers answer **S11**: put them in the report; they replace the offline table of [SPEC-09 §5](../specs/SPEC-09-quality-release.md).

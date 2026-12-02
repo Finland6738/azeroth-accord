@@ -464,7 +464,7 @@ L["SOC_LIST_LOW"] = "not enough data (%s)"
 L["SOC_OWN_ONLY"] = "Each member sees their own index; officers see everyone's."
 
 -- The group map (SPEC-07 §3.3, M4.6)
-L["REP_MODE_GROUPS"] = "Groups"
+L["REP_MODE_GROUPS"] = "Bonds"
 L["MAP_NONE"] = "The group map needs the social index: it is being computed, or there is no group play in the last 30 days."
 L["MAP_MIXING_LOW"] = "Well mixed: almost everyone plays with everyone (modularity %.2f)"
 L["MAP_MIXING_MEDIUM"] = "Some groups: the guild mixes, with a few regular groups (modularity %.2f)"

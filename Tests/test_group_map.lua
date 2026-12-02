@@ -1,6 +1,6 @@
 -- The group map (M4.6; SPEC-07 SOC-10..SOC-12, SPEC-10 Q3): weighted label propagation, modularity and its reading, the
 -- communities with minutes inside and outside, the graph and its force layout (owner 2026-11-30: Obsidian's graph view),
--- and the Groups mode of the Reputation view for officers.
+-- and the Bonds mode of the Reputation view for officers.
 local function A() return AzerothAccord end
 local function G() return AzerothAccord.GroupMap end
 local function V() return AzerothAccord.GroupMapView end
@@ -197,7 +197,7 @@ describe("the graph and its layout", function()
 	end)
 end)
 
-describe("the Groups mode", function()
+describe("the Bonds mode", function()
 	local ME = "Player-1-0000A001"
 	local BOB, CAT, DAN, EVE = "Player-1-00000B0B", "Player-1-00000CA7", "Player-1-00000DA1", "Player-1-00000E0E"
 	local function guild(rank)
@@ -315,7 +315,7 @@ describe("the Groups mode", function()
 	describe("for a member", function()
 		before_boot(function() guild(3) end)
 
-		it("has no Groups mode and no map (SPEC-10 Q3)", function()
+		it("has no Bonds mode and no map (SPEC-10 Q3)", function()
 			data()
 			isNil(G():Current())
 			Mock.Slash("/accord reputation")

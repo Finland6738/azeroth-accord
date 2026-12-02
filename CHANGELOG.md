@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (owner's request, #412)
+
+- The **Groups** mode of the Reputation view (officers) is now **Bonds** (Italian *Affiatamento*, and the same meaning in the other seven languages). Only the label changes.
+
 ### Fixed (issues #392, #394, #364, #376, #380, #372)
 
 - **Builds talent editor** (#392): when the client gives one tree for a class, the three trees are now cut by the pair of gaps that leaves three trees of at most 4 columns (an empty column inside a tree no longer splits it), else in equal thirds; a client shape with a tree of fewer than 3 talents or wider than 4 columns is refused and not kept in the session cache, so a later read can give the whole trees. The three panels have one width (the widest tree's), so the names are not cut. In the editor the cells also shrink to fit the visible height, and the page has a scroll bar (`Widgets.ScrollBar`, the side menu's bar made public).

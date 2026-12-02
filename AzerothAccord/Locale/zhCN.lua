@@ -465,7 +465,7 @@ L["SOC_LIST_LOW"] = "数据不足（%s）"
 L["SOC_OWN_ONLY"] = "每个成员看到自己的指数；官员能看到所有人的。"
 
 -- The group map (SPEC-07 §3.3, M4.6)
-L["REP_MODE_GROUPS"] = "群组"
+L["REP_MODE_GROUPS"] = "羁绊"
 L["MAP_NONE"] = "群组图需要社交指数：正在计算中，或最近 30 天没有组队游戏。"
 L["MAP_MIXING_LOW"] = "融合良好：几乎人人都与彼此一起玩（模块度 %.2f）"
 L["MAP_MIXING_MEDIUM"] = "有些群组：公会有融合，也有几个固定群组（模块度 %.2f）"
