@@ -8,6 +8,8 @@
 - **Only what the officers chose.** The profile has parts (Identity, About, Activity, Recruitment, Requirements, Contact, Members); the officers switch each one on or off, and only the parts switched on are ever sent.
 - **Never a member.** No member's name, rank, note, zone, level or login time is in an answer, and the panel has no *Whisper* button to a member.
 
+From `v0.22.0` the page also has **Apply**, the one way to contact a guild: see [[Guild applications|Guild-Applications]].
+
 ## If you have no guild
 
 Accord now opens for a character **without a guild**: `/accord`, the minimap button and the addons compartment open the window with a short rail: **Guilds**, **Personal** and **Settings**.

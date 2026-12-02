@@ -90,5 +90,6 @@ All of it is restyled in Accord's look ([ui-style §9](../specs/ui-style.md#9-le
   - `docs/checklists/M22.md`, and the switch `applications` turned on;
   - the wiki and both READMEs up to date.
 - Done when:
-  - [ ] The checklist exists.
+  - [x] The checklist exists.
   - [ ] The in-game checks pass and the owner tags `v0.22.0`.
+  - *Released (2026-12-02):* `v0.22.0` is tagged before the in-game checks, under the owner's standing approval for milestone tags (ADR 0020 update of 2026-11-25). The switch `applications` is on; the test files it touches and the traffic simulator passed (M22.4); the full suite and CI were not run (ADR 0012 point 9). Checklist: [docs/checklists/M22.md](../checklists/M22.md).

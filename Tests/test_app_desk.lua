@@ -339,7 +339,7 @@ end)
 ---------------------------------------------------------------------------------------------------------------------
 describe("the switch off", function()
 	before_boot(function(Mk)
-		Mk.features = { discovery = true, actions = true }
+		Mk.features = { discovery = true, applications = false, actions = true }
 		Mk.player.name, Mk.player.guid = "Olga", "Player-1-0000A002"
 		Mk.guild.Set{ name = "Accord", myRank = 1, members = MEMBERS }
 	end)

@@ -21,7 +21,7 @@ The first card sets how Azeroth Accord looks. The choice is saved **per account*
 | Neon effects | on / off: the glows of the dark themes; off gives flat colours, a little lighter for the computer | on |
 | Animations | on / off: fades, slides and the press of the buttons; off makes every change immediate | on |
 | Interface size | 80% to 130%: draws the whole Accord window larger or smaller, with its text and icons; the panel inside the guild window keeps the game's size | 100% |
-| Names in the side bar | off (default) / on: off shows icons only, with the name beside the icon under the mouse; on writes the name under each icon of the bar at the left | on |
+| Names in the side bar | off (default) / on: off shows icons only, with the name beside the icon under the mouse; on writes the name under each icon of the bar at the left (reset to off once, for everybody, in `v0.22.0`) | on |
 | Open Accord inside the guild window | on / off: off, the Accord tab of the guild window opens the larger Accord window in its place; on, Accord opens inside the guild window, which is smaller | off |
 | Font | **Accord's fonts** (Orbitron, Outfit, JetBrains Mono) or the **game font** | Accord's fonts |
 

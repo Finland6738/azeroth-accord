@@ -19,6 +19,7 @@
 - [[Guild builds|Guild-Builds]]
 - [[Personal|Personal]]
 - [[Guild discovery|Guild-Discovery]]
+- [[Guild applications|Guild-Applications]]
 - [[Guild security|Guild-Security]]
 - [[Groups|Groups]]
 - [[Quests|Quests]]

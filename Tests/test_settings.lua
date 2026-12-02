@@ -634,7 +634,7 @@ describe("the retired sharing switches", function()
 
 	it("the migration from schema 2 adds none and keeps the rest", function()
 		T.boot(function() AzerothAccordDB = { schemaVersion = 2, settings = { theme = "aurora", notifyOfficer = false } } end)
-		eq(AzerothAccordDB.schemaVersion, 5)
+		eq(AzerothAccordDB.schemaVersion, 6)
 		for _, key in ipairs(RETIRED) do isNil(AzerothAccordDB.settings[key], key) end
 		eq(AzerothAccordDB.settings.theme, "aurora")
 		eq(AzerothAccordDB.settings.notifyOfficer, false)
@@ -675,7 +675,7 @@ describe("What I share: the panel shows the records last sent", function()
 		deepEq(ids, { "accounts", "contacts", "recipes", "addons", "coplay", "bank", "bankreq", "likes", "hello", "absence",
 			"welcome", "season", "raidev", "avail", "rally", "mentor", "orders", "wish", "board", "auction", "inventory", "shopping", "prices",
 			"levelling",
-			"motd", "ballots", "kudos", "kudosgot", "rares", "legacy", "bingo", "quiz", "santa", "quests" })
+			"motd", "ballots", "kudos", "kudosgot", "rares", "legacy", "bingo", "quiz", "santa", "secobs", "quests" })
 		truthy(row("contacts").always)
 	end)
 

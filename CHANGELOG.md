@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-02
+
+### Changed (M22.4: guild applications switched on)
+
+- **Guild applications are on** ([SPEC-25 §15](docs/specs/SPEC-25-guild-discovery.md#15-le-candidature-m22), [ADR 0038](docs/adr/0038-guild-applications-through-a-discovered-member-to-the-officers.md)): the switch `applications` of M22.1 to M22.3 is now on (it still needs `discovery`), so everything listed under M22.1 to M22.3 below is in the game with this version. A member who never uses the feature sees nothing new: the sets `gapp` and `gblock` are the officers' alone, and the traffic simulator shows no change.
+  - A new wiki page, [Guild applications](docs/wiki/Guild-Applications.md), for players and for officers.
+- **The names in the side bar are switched off, once, for everybody** (issue #375, owner decision of 2026-12-02, [SPEC-10 Q237](docs/specs/SPEC-10-risks-open-questions.md)): the saved-data schema goes to 6, and its migration sets *Settings → Appearance → Names in the side bar* to **off** for every existing profile, with no exception, even where it was on. Players can turn it back on in the same place; it happens only once.
+- **In-game checklist** [docs/checklists/M22.md](docs/checklists/M22.md): the player's side (Apply, the form, My applications, Withdraw and the 7-day wait, the refusals, *Not accepted*), the officers' side (the table, Whisper, Invite, Reply, Decline, Archive, Block and Unblock, the toast), delivery while no officer is online, and the guild page with its banners. The whispers between guilds, the officer channel and the game's invite are marked **[verify]**. Not run yet.
+- **Not checked in the real game.** Released as `v0.22.0` under the owner's standing approval for milestone tags (ADR 0020), before the in-game check.
+- Tests: the switch's expectations moved to the new default; `test_config` and the tests that read the schema version follow the new schema; `test_settings` lists the *What officers observe* row (`secobs`) added in `v0.21.0`.
+
 ### Added (M22.3: guild applications, the officers' table)
 
 - **M22.3: the officers' table of applications** ([SPEC-25 §15.9](docs/specs/SPEC-25-guild-discovery.md#159-la-tabella-degli-ufficiali-m223)), still behind the switch `applications`, **off** until M22.4: nothing of it shows in the game yet.

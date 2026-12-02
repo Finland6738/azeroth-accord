@@ -26,8 +26,9 @@ local byte, char, concat = string.byte, string.char, table.concat
 -- 2 (M6.10): the look settings of the account (theme, effects, animations, font); 3 (M7.6): a sharing switch, retired
 -- (Config.RETIRED); 4 (M9, SPEC-13 §1.4): notify, the outputs of the notices (M9.3), and quiet, the quiet hours (M9.4); the later steps
 -- of M9 add their keys to this step; 5 (SPEC-13 §3.7): the boxes on screen of the bank, craft order and new group
--- notices are switched on for who already plays
-Config.SCHEMA_VERSION = 5
+-- notices are switched on for who already plays; 6 (M22.4, owner 2026-12-02, issue #375): the names in the side rail are
+-- switched off once, for every profile
+Config.SCHEMA_VERSION = 6
 
 -- Development build. A checkout of the repository is one; the BigWigs packager comments out the block between the
 -- debug markers below in every packaged build, so a release has DEV = false (tools/check_package.py checks it).
@@ -305,12 +306,16 @@ Config.migrations = {
 			local off = type(notify.groups) == "table" and notify.groups.off
 			if type(off) == "table" and off.match == true then off.match = nil end
 		end,
+		[6] = function(db)   -- the names under the icons of the rail: off for everyone, once (the player can switch them on again)
+			if type(db.settings) ~= "table" then db.settings = {} end
+			db.settings.railLabels = false
+		end,
 	},
 	char = { [1] = function(db) end, [2] = function(db) end, [3] = function(db) end,
 		[4] = function(db)
 			if type(db.groups) ~= "table" then db.groups = { next = 0, apps = {}, mine = {} } end
 		end,
-		[5] = function(db) end },
+		[5] = function(db) end, [6] = function(db) end },
 }
 
 Config.issues = {}          -- problems found and fixed by the last Load (text only, no names)

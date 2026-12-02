@@ -681,7 +681,7 @@ describe("the saved choices", function()
 
 	it("an old account gets the new ones and keeps the M5 options; a damaged value is reset", function()
 		T.boot(function() AzerothAccordDB = { schemaVersion = 3, settings = { notifyOfficer = false } } end)
-		eq(AzerothAccordDB.schemaVersion, 5)
+		eq(AzerothAccordDB.schemaVersion, 6)
 		eq(AzerothAccordDB.settings.notifyOfficer, false)
 		eq(AzerothAccordDB.settings.notifyDecision, true)
 		eq(AzerothAccordDB.settings.notify.bank.chat, true)
@@ -705,7 +705,7 @@ describe("the saved choices", function()
 			} } }
 		end)
 		local s = AzerothAccordDB.settings
-		eq(AzerothAccordDB.schemaVersion, 5)
+		eq(AzerothAccordDB.schemaVersion, 6)
 		eq(s.notify.bank.toast, true)
 		eq(s.notify.groups.off.match, nil)
 		eq(s.notify.orders.toast, true, "a sound alone is not silence")

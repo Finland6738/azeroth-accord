@@ -712,3 +712,17 @@ describe("the switch of M21 (on since M21.6)", function()
 		eq(#Mock.errors, 0)
 	end)
 end)
+
+describe("the switch of M22 (on since M22.4)", function()
+	before_boot(withFDCP)
+
+	it("is on and needs `discovery`", function()
+		eq(A().Features.applications, true)
+		truthy(A().Features.On("applications"))
+		deepEq(A().Features.REQUIRES.applications, { "discovery" })
+		A().Features.discovery = false
+		falsy(A().Features.On("applications"), "without discovery")
+		A().Features.discovery = true
+		eq(#Mock.errors, 0)
+	end)
+end)

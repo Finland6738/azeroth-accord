@@ -313,7 +313,7 @@ end)
 
 ---------------------------------------------------------------------------------------------------------------------
 describe("the switch `applications` off", function()
-	before_boot(officer({ discovery = true }))
+	before_boot(officer({ discovery = true, applications = false }))
 
 	it("nothing is answered, held or written", function()
 		putProfile(A().Store)
@@ -324,8 +324,7 @@ describe("the switch `applications` off", function()
 		falsy(A().Features.On("applications"))
 	end)
 
-	it("is off in the released switches and needs `discovery`", function()
-		eq(A().Features.applications, false)
+	it("needs `discovery` (the released value, on since M22.4, is in test_features)", function()
 		deepEq(A().Features.REQUIRES.applications, { "discovery" })
 		A().Features.applications = true
 		truthy(A().Features.On("applications"))

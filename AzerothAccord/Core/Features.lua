@@ -119,7 +119,7 @@ local ipairs = ipairs
 ns = ns or {}
 local Features = { season = true, raid = true, actions = true, groups = true, census = true, recruit = true, econ = true,
 	bulletin = true, auctions = true, community = true, quests = true, professions = true,
-	groupfinder = true, buildkit = true, personal = true, discovery = true, security = true, applications = false, memberRecipes = false }
+	groupfinder = true, buildkit = true, personal = true, discovery = true, security = true, applications = true, memberRecipes = false }
 ns.Features, ns.modules = Features, ns.modules or {}
 ns.modules.Features = Features
 
