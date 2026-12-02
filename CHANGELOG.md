@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (M23.2: language setting, fonts and checks for nine tables)
+
+- **M23.2: Settings → General → Language** ([SPEC-27 §4](docs/specs/SPEC-27-languages.md#4-limpostazione-language)), at the top of the Appearance card: **Automatic (the game's language)** or a language written in its own language. Saved per account; it takes effect **after a reload**, and the row says so with a **Reload now** button (off during combat). A line shows the game's language and Accord's; another says that the game's names stay in the game's language. Today the menu offers **English** and **Italiano**: a language is listed only when its translation is complete and the client can draw its letters.
+  - **Accord can now show Italian on an English client, or English on an Italian one.** Every locale file registers itself with Accord (`Core/Locales.lua`), and one table is chosen at `ADDON_LOADED`; Accord never sets `GAME_LOCALE`. The texts read while the files load (the names of views, pages and destinations, the commands' help, column titles) are rewritten in the chosen language ([SPEC-10](docs/specs/SPEC-10-risks-open-questions.md) Q244).
+  - **Client locales**: `enGB` uses English, `esMX` Spanish, `ptPT` Brazilian Portuguese, `zhTW` Simplified Chinese; any other locale English.
+  - **Fonts per script**: Russian, Korean and Chinese use the game's fonts for every face (Accord's fonts have Latin letters only); a hidden probe at login tells whether the client draws Cyrillic, Hangul and Han, and a language it cannot draw is not listed. A chosen language that can no longer be drawn goes back to Automatic with one line in the chat. The `/accord debug` report gets a `language:` line (client, choice, table in use, scripts).
+  - **Seven empty tables** (`frFR`, `deDE`, `esES`, `ptBR`, `ruRU`, `koKR`, `zhCN`) in the TOC: they fall back to English and are not offered until M23.3–M23.6 translate them.
+- **Checks for nine tables**: `Tests/test_locales.lua` checks every table against English (keys, placeholders, colour and link codes, strings identical to English outside each language's list in `Tests/fixtures/locale_same.lua`), the client map, the setting, the script probe, and draws every view under 13 client locales with a **width report** per language; `tools/check_addon.py` checks every table; the new **`tools/locale_status.py`** reports the keys present, missing and unchanged per language and writes each file's `complete` flag (`--write`).
+- The GitHub label `translation` for the *Translation report* template. The wiki page [Settings](docs/wiki/Settings.md) describes the language setting.
+- **Not checked in the real game**: the game's fonts for Cyrillic, Hangul and Han on an English client, and the script probe (SPEC-10 Q240).
+
 ### Added (M23.1: languages specification)
 
 - **M23.1: the specification of the nine interface languages** ([SPEC-27](docs/specs/SPEC-27-languages.md), in Italian) and **[ADR 0039](docs/adr/0039-nine-interface-languages-client-language-or-account-setting.md)**, which extends ADR 0015 from two languages to nine with the owner's decisions of 2026-11-30. Documentation only: nothing changes in the game yet.

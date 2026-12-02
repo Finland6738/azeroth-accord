@@ -140,6 +140,10 @@ Assets.fonts = {
 	mono         = { path = "Interface\\AddOns\\AzerothAccord\\Media\\Fonts\\JetBrainsMono-Regular.ttf", fallback = "STANDARD" },
 	monoMedium   = { path = "Interface\\AddOns\\AzerothAccord\\Media\\Fonts\\JetBrainsMono-Medium.ttf",  fallback = "STANDARD" },
 }
+-- The faces per script of the interface language (SPEC-27 §5, M23.2). The files above have Latin letters only (no
+-- Cyrillic, Hangul or Han), so under Russian, Korean and Chinese every face is a game font that draws the script
+-- (Core/Locales.lua ApplyScriptFont, LANG-41/42): "addon" is the files above, "game" the game's fonts.
+Assets.scriptFonts = { latin = "addon", cyrillic = "game", hangul = "game", han = "game" }
 
 -- The pieces of the guild emblem drawn by the addon (SPEC-25 §3.5, M20.3): the shield, the six border styles and the eight
 -- symbols, copied from Azeroth Guild Finder (Media/, made by its tools/make_media.py), same owner, GPL-3.0 (ADR 0018). White

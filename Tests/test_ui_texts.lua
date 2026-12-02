@@ -7,13 +7,15 @@
 local function A() return AzerothAccord end
 local function S() return AzerothAccord.Store end
 
--- Runs a locale file against a stand-in for AceLocale and returns its plain table of strings.
+-- Runs a locale file against stand-ins for AceLocale (English) and ns.Locales.Register (the others, M23.2) and returns
+-- its plain table of strings.
 local function loadLocale(name)
 	local tbl = {}
 	local env = { LibStub = function() return { NewLocale = function() return tbl end } end }
+	local ns = { Locales = { Register = function(_, _, fn) fn(tbl) end } }
 	local chunk = assert(loadstring(Mock.ReadSource("AzerothAccord/Locale/" .. name), "@Locale/" .. name))
 	setfenv(chunk, env)
-	chunk("AzerothAccord")
+	chunk("AzerothAccord", ns)
 	return tbl
 end
 

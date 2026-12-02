@@ -21,7 +21,15 @@
 
 embeds.xml
 Locale\enUS.lua
+Core\Locales.lua
 Locale\itIT.lua
+Locale\frFR.lua
+Locale\deDE.lua
+Locale\esES.lua
+Locale\ptBR.lua
+Locale\ruRU.lua
+Locale\koKR.lua
+Locale\zhCN.lua
 Core\Init.lua
 Core\Features.lua
 Core\Compat.lua

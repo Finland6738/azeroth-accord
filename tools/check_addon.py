@@ -8,9 +8,10 @@ builds, its Apache 2.0 text beside it and its licence entry in docs/third-party.
 the untouched output of tools/make_prof_tables.py, each with its licence, their licence notes beside them and their
 entry in docs/third-party.md.
 
-Locale rules (ADR 0015): every L["KEY"] used in the code has an English string in Locale/enUS.lua (AceLocale answers
-with the key itself for a missing one, which would hide the mistake), and Locale/itIT.lua has exactly the English keys
-(an extra one is a typo that would never show, a missing one an untranslated string).
+Locale rules (ADR 0015, ADR 0039): every L["KEY"] used in the code has an English string in Locale/enUS.lua (AceLocale
+answers with the key itself for a missing one, which would hide the mistake), and each of the eight other tables (listed
+in the TOC) has no key English does not have (a typo that would never show) and every English key when it says
+`complete = true` (SPEC-27 LANG-96); tools/locale_status.py writes the flag.
 
 Usage: python -I -X utf8 tools/check_addon.py (also called by tools/check_docs.py)
 """
@@ -285,6 +286,17 @@ def locale_keys(name):
         return set(re.findall(r'^L\["([^"]+)"\]\s*=', f.read(), re.M))
 
 
+# The tables besides English, in the order of SPEC-27 §2 (Core/Locales.lua LANGS).
+LOCALES = ("itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN")
+
+
+def locale_flag(name, code):
+    """The `complete` flag a locale file registers with (True / False), None when the Register line is missing."""
+    with open(os.path.join(ADDON, "Locale", name), encoding="utf-8") as f:
+        m = re.search(r'ns\.Locales\.Register\("' + code + r'",\s*\{\s*complete\s*=\s*(true|false)\s*\}', f.read())
+    return None if m is None else m.group(1) == "true"
+
+
 def check_locale(problems):
     have = locale_keys("enUS.lua")
     if have is None:
@@ -296,14 +308,29 @@ def check_locale(problems):
         used = set(re.findall(r'L\["([A-Za-z0-9_]+)"\]', text)) | set(re.findall(r'labelKey\s*=\s*"(\w+)"', text))
         for key in sorted(used - have):
             problems.append(f"{os.path.relpath(path, ROOT)}: L[\"{key}\"] has no string in Locale/enUS.lua")
-    italian = locale_keys("itIT.lua")
-    if italian is None:
-        problems.append("AzerothAccord/Locale/itIT.lua is missing")
-        return
-    for key in sorted(italian - have):
-        problems.append(f"Locale/itIT.lua: L[\"{key}\"] is not an English key (typo?)")
-    for key in sorted(have - italian):
-        problems.append(f"Locale/itIT.lua: L[\"{key}\"] has no Italian string (ADR 0015: the interface is in English and Italian)")
+    toc_text = open(TOC, encoding="utf-8").read()
+    for code in LOCALES:
+        name = f"{code}.lua"
+        keys = locale_keys(name)
+        if keys is None:
+            problems.append(f"AzerothAccord/Locale/{name} is missing (ADR 0039: nine tables)")
+            continue
+        if "Locale\\" + name not in toc_text:
+            problems.append("AzerothAccord.toc does not list Locale\\" + name)
+        complete = locale_flag(name, code)
+        if complete is None:
+            problems.append(f"Locale/{name}: no ns.Locales.Register(\"{code}\", {{ complete = ... }}, ...) line (SPEC-27 LANG-21)")
+            continue
+        for key in sorted(keys - have):
+            problems.append(f"Locale/{name}: L[\"{key}\"] is not an English key (typo?)")
+        missing = sorted(have - keys)
+        if complete and missing:
+            for key in missing:
+                problems.append(f"Locale/{name}: L[\"{key}\"] is missing, but the file says complete = true "
+                                "(ADR 0039: a complete table has every English key)")
+        if not complete and not missing:
+            problems.append(f"Locale/{name} has every English key but says complete = false "
+                            "(python -X utf8 tools/locale_status.py --write)")
 
 
 def read_toc():

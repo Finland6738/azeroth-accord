@@ -1,8 +1,8 @@
--- Italian strings (ADR 0015). A key missing here falls back to English; tools/check_addon.py refuses a key that
--- English does not have.
-local ADDON_NAME = ...
-local L = LibStub("AceLocale-3.0"):NewLocale(ADDON_NAME, "itIT")
-if not L then return end
+-- Italian strings (ADR 0015, ADR 0039). The file registers its strings whatever the client's language; Core/Locales.lua
+-- runs them only when Italian is chosen (SPEC-27 §3.2). A key missing here falls back to English; tools/check_addon.py
+-- refuses a key that English does not have. `complete` is written by tools/locale_status.py --write.
+local _, ns = ...
+ns.Locales.Register("itIT", { complete = true }, function(L)
 
 L["ADDON_TITLE"] = "Azeroth Accord"
 L["BINDING_TOGGLE"] = "Apri o chiudi Azeroth Accord"
@@ -212,6 +212,15 @@ L["VIEW_SETTINGS"] = "Impostazioni"
 -- Aspetto (M6.14)
 L["SET_LOOK_TITLE"] = "Aspetto"
 L["SET_LOOK_TEXT"] = "L'aspetto di Azeroth Accord su tutti i personaggi di questo account. Una modifica si vede subito."
+L["SET_LANG"] = "Lingua"
+L["SET_LANG_TIP"] = "La lingua dei testi di Accord. Automatica segue il gioco. Una lingua compare nell'elenco quando la sua traduzione è completa e questo client del gioco sa disegnarne le lettere."
+L["SET_LANG_AUTO"] = "Automatica (la lingua del gioco)"
+L["SET_LANG_NOW"] = "Gioco: %s. Accord: %s."
+L["SET_LANG_NAMES"] = "I nomi del gioco restano nella lingua del gioco."
+L["SET_LANG_AFTER"] = "Accord passa a %s dopo un ricaricamento."
+L["SET_LANG_RELOAD"] = "Ricarica ora"
+L["SET_LANG_COMBAT"] = "Non in combattimento: aspetta la fine dello scontro."
+L["LANG_RESET"] = "%s non si può mostrare su questo client del gioco: Accord torna a seguire la lingua del gioco."
 L["SET_LOOK_THEME"] = "Tema"
 L["THEME_NEBULA"] = "Nebula"
 L["THEME_AURORA"] = "Aurora"
@@ -5106,3 +5115,4 @@ L["APPDESK_WHY_LONG"] = "La risposta è troppo lunga."
 L["APPDESK_WHY_NAME"] = "Questo nome non si può bloccare."
 L["APPDESK_WHY_DATA"] = "Accord non può tenerlo sul tuo computer ora."
 L["APPDESK_WHY_OTHER"] = "Non ha funzionato (%s)."
+end)

@@ -77,7 +77,9 @@ end
 -- def = { columns (of the table), rows() -> list, empty() -> text, sort = { id, desc } (the first order), memory,
 --   toolbar(frame) -> the table's top, beforeRefresh(frame), prepare(sorted), onSorted(id, desc) }
 local function listMode(def)
-	local mode = {}
+	local mode = { def = def }   -- reachable from ns: the column titles read at load are rewritten for the language (SPEC-27 Q244)
+	Mode.lists = Mode.lists or {}
+	Mode.lists[#Mode.lists + 1] = def
 
 	function mode.build(f)
 		local top = 4

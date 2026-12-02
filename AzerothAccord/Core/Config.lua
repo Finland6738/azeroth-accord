@@ -66,6 +66,8 @@ Config.VIEWS = { "actions", "roster", "professions", "reputation", "bank", "mark
 -- The personal look of the panel (docs/specs/ui-style.md §2), saved per account: UI/Theme.lua reads them.
 Config.THEMES = { "nebula", "aurora", "accord" }
 Config.FONT_SOURCES = { "addon", "game" }
+-- the language setting (SPEC-27 §4, M23.2): "auto" follows the client, or one of the nine tables
+Config.LANGUAGES = { "auto", "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN" }
 -- Colour vision (docs/specs/ui-style.md §10): the colours that carry a meaning for a red-green or a blue-yellow deficiency
 Config.VISIONS = { "normal", "rg", "by" }
 
@@ -106,6 +108,7 @@ Config.defaults = {
 			},
 			quiet = { on = false, from = 23, to = 8, instances = true },   -- quiet hours, local time (SPEC-13 §4)
 			theme = "nebula", effects = true, animations = true, font = "addon", vision = "normal",   -- the look (M6.10), UI/Theme.lua
+			language = "auto",      -- the interface language (SPEC-27 §4, M23.2): "auto" or a table code; Core/Locales.lua
 			windowScale = 100,      -- the size of the Accord window in percent (UI/Window.lua, owner 2026-11-30)
 			railLabels = false,     -- the name under each icon of the rail (UI/Shell.lua, owner 2026-11-30); off by default since 2026-12-01 (owner: icons only, the name in a tooltip)
 			guildPanel = false,     -- the Accord tab opens the panel inside the guild window (true) or the Accord window (false, owner 2026-11-26)
@@ -150,6 +153,7 @@ Config.rules = {
 	["account.settings.toastPos"] = posRule(),   -- nil until the player moves the on-screen notices (UI/Toast.lua)
 	["account.settings.font"] = { type = "string", enum = Config.FONT_SOURCES },
 	["account.settings.vision"] = { type = "string", enum = Config.VISIONS },
+	["account.settings.language"] = { type = "string", enum = Config.LANGUAGES },   -- an unknown one is "auto" (LANG-31)
 	-- the newest version already told, and the own version when a newer protocol was told (Data/Updates.lua)
 	["account.versionTold"] = { type = "string", optional = true, maxLen = 20, pattern = "^%d+%.%d+%.%d+$" },
 	["account.protocolTold"] = { type = "string", optional = true, maxLen = 20, pattern = "^%d+%.%d+%.%d+$" },
@@ -662,6 +666,7 @@ function Config:Load()
 	Config.issues = {}
 	for _, scope in ipairs(Config.SCOPES) do loadScope(scope) end
 	self.loaded = true
+	if ns.Locales then ns.Locales.Apply() end   -- the language table, before anything is drawn (SPEC-27 §3.2)
 	if ns.Bus then ns.Bus:Emit("CONFIG_LOADED") end
 	return #Config.issues == 0
 end

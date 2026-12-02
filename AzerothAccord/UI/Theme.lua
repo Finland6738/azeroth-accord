@@ -553,6 +553,10 @@ end
 -- load falls back to the game font for that object. Returns the number of objects that use the game font.
 function Theme.SetupFonts(source)
 	source = source or (ns.Config and ns.Config.db and ns.Config:Get("account.settings.font")) or "addon"
+	-- the script of the interface language (SPEC-27 §5, M23.2): a non-Latin one uses the game's fonts for every face
+	local script = ns.Locales and ns.Locales.Script() or "latin"
+	local byScript = Assets.scriptFonts and Assets.scriptFonts[script] or "addon"
+	Theme.fontScript = script
 	local fallbacks = 0
 	for id, spec in pairs(Theme.fontSpecs) do
 		local asset = Assets.fonts[spec[1]]
@@ -562,8 +566,19 @@ function Theme.SetupFonts(source)
 			Theme.fontObjects[id] = obj
 		end
 		local ok = false
-		if source ~= "game" then ok = obj:SetFont(asset.path, spec[2], "") and true or false end
-		if not ok then
+		if byScript == "game" then
+			-- LANG-41/42: the client's own file of that script, or a game font object (a family with every alphabet)
+			if ns.Locales.ApplyScriptFont(obj, script, spec[2]) then
+				Theme.fontStatus[id] = "game"
+				fallbacks = fallbacks + 1
+				ok = nil
+			end
+		elseif source ~= "game" then
+			ok = obj:SetFont(asset.path, spec[2], "") and true or false
+		end
+		if ok == nil then   -- set above
+			ok = true
+		elseif not ok then
 			obj:SetFont(gameFontPath(asset.fallback), spec[2], "")
 			Theme.fontStatus[id] = "game"
 			fallbacks = fallbacks + 1

@@ -213,7 +213,34 @@ function Widget:SetText(t)
 	end
 end
 function Widget:GetText() return self._text end
-function Widget:GetStringWidth() return #(self._text or "") * 6 end
+-- Six points per byte. Mock.missingScripts[script] = true: the client has no letter of that script ("cyrillic",
+-- "hangul", "han"); such a letter, like a character of the private use area (U+E000-U+F8FF), is drawn as a box of 10
+-- points, as the language probe of Core/Locales.lua expects (SPEC-27 LANG-43). Every other text measures as before.
+Mock.missingScripts = {}
+local SCRIPT_RANGES = { cyrillic = { 0x400, 0x4FF }, hangul = { 0xAC00, 0xD7AF }, han = { 0x4E00, 0x9FFF } }
+local function codepoint(ch)
+	local n = #ch
+	if n == 1 then return ch:byte(1) end
+	local cp = ch:byte(1) % (2 ^ (7 - n))
+	for i = 2, n do cp = cp * 64 + ch:byte(i) % 64 end
+	return cp
+end
+local function boxed(cp)
+	if cp >= 0xE000 and cp <= 0xF8FF then return true end
+	for script, r in pairs(SCRIPT_RANGES) do
+		if Mock.missingScripts[script] and cp >= r[1] and cp <= r[2] then return true end
+	end
+	return false
+end
+function Widget:GetStringWidth()
+	local t = self._text or ""
+	if not t:find("[\128-\255]") then return #t * 6 end
+	local w = 0
+	for ch in t:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+		w = w + (boxed(codepoint(ch)) and 10 or #ch * 6)
+	end
+	return w
+end
 function Widget:GetStringHeight() return 12 end
 function Widget:GetFontString() return self._fontString end
 function Widget:SetNormalFontObject() end
@@ -360,6 +387,12 @@ function CreateFont(name)
 	local font = setmetatable({ _name = name }, { __index = Widget })
 	if name then _G[name] = font end
 	return font
+end
+-- The game's font objects: families with a file per alphabet [verify on Forever], used by Core/Locales.lua for the
+-- non-Latin scripts (SPEC-27 LANG-42).
+for name, size in pairs({ GameFontNormal = 12, GameFontHighlight = 12, GameFontNormalSmall = 10, GameFontHighlightSmall = 10,
+	GameFontNormalLarge = 16, GameFontHighlightLarge = 16 }) do
+	CreateFont(name):SetFont(STANDARD_TEXT_FONT, size, "")
 end
 
 -- Animations (LibDBIcon fades its button, UI/Motion.lua plays the transitions of the theme): the groups and animations

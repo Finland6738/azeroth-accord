@@ -8,7 +8,7 @@ local function loadLocale(name)
 	local env = { LibStub = function() return { NewLocale = function() return tbl end } end }
 	local chunk = assert(loadstring(Mock.ReadSource("AzerothAccord/Locale/" .. name), "@Locale/" .. name))
 	setfenv(chunk, env)
-	chunk("AzerothAccord")
+	chunk("AzerothAccord", { Locales = { Register = function(_, _, fn) fn(tbl) end } })   -- M23.2: ns.Locales.Register
 	return tbl
 end
 

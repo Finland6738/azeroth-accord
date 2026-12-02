@@ -1,6 +1,14 @@
--- The two interface languages (M6.2; ADR 0015): the English and the Italian tables have exactly the same keys, the same
--- placeholders in the same order, the same colour and link codes, nothing untranslated by accident, every key the code
--- reads exists, and an Italian client runs every view without a Lua error.
+-- The interface languages (M6.2, ADR 0015; nine tables since M23.2, ADR 0039, SPEC-27 §11): every table has the English
+-- keys (a missing one only while the file says `complete = false`), the same placeholders in the same order, the same
+-- colour and link codes, nothing identical to English outside its language's short list, every key the code reads
+-- exists; the client locales map to their table; the language setting offers only complete tables the client can draw
+-- and takes effect after a reload; every view is drawn under each client locale, with a width report.
+
+-- The tables in the order of SPEC-27 §2 (English first, the base).
+local CODES = { "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN" }
+-- The tables whose width check fails the test instead of only reporting (LANG-61): a language joins when it is translated
+-- and its views are clean (M23.3-M23.6).
+local WIDTH_STRICT = {}
 
 local function readSource(name)
 	local text = Mock.ReadSource("AzerothAccord/Locale/" .. name)
@@ -8,14 +16,29 @@ local function readSource(name)
 	return text
 end
 
--- Runs a locale file against a stand-in for AceLocale and returns its plain table of strings.
-local function loadLocale(name)
-	local tbl = {}
+-- Runs a locale file against stand-ins for AceLocale (English) and for ns.Locales.Register (the others) and returns its
+-- plain table of strings and what it registered ({ complete }).
+local cache = {}
+local function loadLocale(code)
+	if cache[code] then return cache[code].strings, cache[code].meta end
+	local tbl, meta = {}, { complete = true }
+	local ns = { Locales = { Register = function(c, m, fn)
+		eq(c, code, "Locale/" .. code .. ".lua registers its own code")
+		meta = m
+		fn(tbl)
+	end } }
 	local env = { LibStub = function() return { NewLocale = function() return tbl end } end }
-	local chunk = assert(loadstring(readSource(name), "@Locale/" .. name))
+	local chunk = assert(loadstring(readSource(code .. ".lua"), "@Locale/" .. code .. ".lua"))
 	setfenv(chunk, env)
-	chunk("AzerothAccord")
-	return tbl
+	chunk("AzerothAccord", ns)
+	cache[code] = { strings = tbl, meta = meta }
+	return tbl, meta
+end
+
+local SAME
+local function sameList(code)
+	if not SAME then SAME = assert(loadstring(Mock.ReadFixture("locale_same.lua")))() end
+	return SAME[code] or {}
 end
 
 local function keysOf(t)
@@ -42,129 +65,396 @@ local function codes(s)
 	return table.concat(out, " ")
 end
 
--- Strings that are the same in both languages on purpose: names, loanwords and bare numbers.
-local SAME = {
-	DIGEST_CHAT_LIKES_ONE = true, DIGEST_CHAT_LIKES = true,   -- "like" is the word in Italian too
-	HANDBOOK_TPL_CHAT = true,   -- "chat" too
-	GPED_COUNT = true,   -- "12/60", a counter of the profile editor (M20.3)
-	NAV_HOME = true, NAV_RAID = true, NAV_COMMUNITY = true,   -- the names of the rail's destinations (ui-style §9.11)
-	TL_LINE = true, ONT_OTHER = true, TRI_NOTE_LINE = true, EXPORT_ROSTER = true, EXPORT_CSV = true, EXPORT_DISCORD = true,
-	RECRUIT_DISCORD = true, RECRUIT_TANK_ONE = true, RECRUIT_HEALER_ONE = true,   -- "Discord", "tank", "healer" in Italian too
-	MEN_TOPIC_PVP = true, MEN_MAIN = true, MEN_NEW_LINE = true,   -- M12.5
-	GEAR_ITEM_LINE = true,   -- "%s: %s", the slot and the item (M19.6)
-	SHOP_GUILD_ITEM = true, SHOP_TIMES = true, SHOP_PART = true, SHOP_PART_AGE = true, ORD_ITEM_OWNED = true,   -- M13.4: numbers only
-	ADDONS_COL_NAME = true,   -- "Addon" in Italian too
-	MAP_PARTNER = true,   -- the group graph's tooltip: "name: hours", no words
-	BK_OV_BUILD = true, BK_OV_MORE = true,   -- the Builds overview (M18.13): "points · title" and "+2", no words
-	MYCH_BAGS = true, MYCH_RECIPES_SHORT = true, MYCH_REST_PCT = true, MYCH_REST_ABOUT = true,   -- My characters (M19.2): numbers only
-	ISRCH_WHERE = true, ISRCH_MORE_SHORT = true,   -- Search (M19.3): numbers only
-	TMR_HOURS = true, TMR_MINUTES = true,   -- Timers (M19.4): numbers only
-	PRG_TIP_REP_TOP = true, PRG_TIP_QTY = true,   -- Progress (M19.5): names and numbers only
-	PTN_TIP_CHAR = true,   -- Played with (M19.9): "name: hours", no words
-	SPEC_SHOCKADIN = true, SPEC_SMITER = true,   -- the Builds' class menu (fix of 2026-12-01): players' names of specs, the same in Italian
-	ADDON_TITLE = true, WINDOW_TITLE = true, VIEW_ROSTER = true, COL_ADDON = true, ONLINE = true, FILTER_ONLINE = true, CARD_MAIN = true, CARD_ALT = true,
-	CONTACT_BT_SHORT = true, CONTACT_DISCORD_SHORT = true, CARD_BATTLETAG = true, CARD_DISCORD = true, SET_DATA_PART = true,
-	RV_TITLE = true, REP_LIKE = true, CARD_ACT_LIKE = true, SET_LOOK_SCALE_VALUE = true, GRP_KIND_RAID = true, SEASON_FIELD_HEALER = true, SET_PAGE_COMMUNITY = true, SOC_HOURS = true, SOC_TOP_LINE = true, NEW_MINUTES = true, BANK_TAB_COUNT = true,
-	THEME_NEBULA = true, THEME_AURORA = true, THEME_ACCORD = true,
-	ABOUT_TAB = true, ABOUT_LINK_REPO = true, DEMO_STATUS = true, SET_BACKUP_TITLE = true,
-	COL_OPS_ACCOUNT = true, OPS_GROUP = true,
-	GRP_ROLE_T = true, GRP_ROLE_H = true, GRP_FIELD_TANKS = true, GRP_FIELD_HEALERS = true,
-	GRP_KIND_PVP = true, GRP_KIND_FARM = true, GRP_ACT_CHOICE = true, GRP_MINUTES = true, GRP_HOURS = true, GRP_AUTO = true,
-	EVENTS_CHOSEN = true, EVENTS_EVENT = true, EVENTS_NAME_ROLE = true, SHARE_EVENTS_LINE = true,   -- M10.5
-	RH_PREVIEW_EVENT = true, RH_LIST_LINKED = true, EXPORT_COL_DISCORD = true,   -- M10.6
-	LINEUP_CHOICE = true, LINEUP_PLACE_RAID = true, LINEUP_MARK_MS2 = true,   -- M10.7
-	VIEW_SEASON = true, SEASON_FIELD_TANK = true, SEASON_COUNT = true, SEASON_ROLE_TANK = true, SEASON_ROLE_HEALER = true, SEASON_PICK = true, SEASON_MS1 = true, SEASON_MS2 = true, SEASON_OS = true, SHARE_SEASON_LINE = true,   -- M10.3
-	VIEW_RAID = true, SOURCE_LOOT = true, SOURCE_ACCORD = true, SOURCE_FDCP = true, FDCP_STATUS = true, RAID_SEASON_LINE = true, RAID_MS1 = true, RAID_MS2 = true, RAID_OS = true, ROLE_TANK = true, ROLE_HEALER = true, ROLE_DAMAGER = true, RAID_LOOT = true, RULES_PRESET = true, RULES_COST = true, FDCP_PRESET_PATTO = true, CARD_FDCP = true,
-	INTEG_ADDON = true, INTEG_KIND_LOOT = true, INTEG_VERSION_N = true,
-	RALLY_KIND_PVP = true,   -- M10.9
-	BK_CTX_QUESTING = true,   -- M18.8: "Questing" is the owner's word in Italian too (SPEC-24 §2.3)
-	LOOT_SYSTEM_SOFTRES = true, LOOT_SYSTEM_COUNCIL = true, LOOT_SYSTEM_DKP = true, LOOT_URL_HINT = true,   -- M11.6
-	ORD_ITEM = true, ORD_NOTE_OF = true, ORD_CHOICE_ONLINE = true,   -- M13.2: "2 × name", "name: text", "online"
-	BRD_KIND_WTS = true, BRD_KIND_WTB = true, BRD_DAYS_LEFT = true, BRD_HOURS_LEFT = true, BRD_BAR_INFO = true,   -- M13.5
-	AUC_MINUTES_LEFT = true, AUC_BAG_LINE = true, AUC_BAR_INFO = true, AUC_HOURS_HINT = true,   -- M13.10: numbers only
-	GOAL_PROGRESS = true, GOAL_WHO_ONE = true, GOAL_BAR_INFO = true,   -- M13.9: numbers and names only
-	POLL_TOTAL = true,   -- M14.4: numbers only
-	VIEW_KUDOS = true, KUDOS_LIKE = true,   -- M14.5: the same word in both
-	VIEW_BINGO = true, BINGO_COUNT = true, BINGO_RESULT_ONE = true, SHARE_BINGO = true,   -- M15.4: the same words
-	VIEW_QUIZ = true, QUIZ_COL_QUIZ = true, QUIZ_WINNER = true, QUIZ_RANK = true,   -- M15.5: the same word, numbers and names
-	VIEW_SANTA = true, NOTICE_MODULE_SANTA = true, SET_COMMUNITY_SANTA = true, SHARE_SANTA = true,   -- M15.5: the name, as in the other Secret Santa keys
-	BUILDS_COL_BUILD = true, BUILDS_COL_SPEC = true, BUILDS_CTX_PVP = true, BUILDS_CTX_RAID = true, BUILDS_FIELD_SPEC = true, TALENT_RANK_SHORT = true, TALENT_TREE_HEAD = true,   -- M15.7
-	QUESTS_ONLINE = true,   -- M16.4: the game's word in both
-	QUESTS_HOLDER_OFFLINE = true, QUESTS_HOLDER_ONLINE = true, QUESTS_HOLDER_ONLINE_IN = true,   -- M16.5: the same
-	-- M17.4: names, numbers and punctuation only
-	LVL_CHOICE_OWN = true, LVL_LEVEL = true, LVL_ALT = true, LVL_RANGE = true, LVL_CRAFTS = true,
-	-- M17.6: names, numbers and punctuation only ("in" is the same word)
-	LVL_LEVEL_PLAIN = true, LVL_SRC_AT = true, GATH_AT_MOST = true, GATH_PERCENT = true, GATH_MORE = true, GATH_IN = true,
-	GATH_ENTRY = true, GATH_BAND_PART = true, GATH_RISE = true,
-	GRPF_SLOT = true, GRPF_COUNT = true, GRPF_MEMBER = true,   -- M18.3: names and numbers only
-	BANKRANK_TITLE = true, BANKRANK_GREEDER = true,   -- a name and a rank; the owner's word
-	GRPC_FLEX = true, GRPC_N_T = true, GRPC_N_H = true, ADDONS_ONLINE = true, ADDONS_OFFLINE = true,   -- M18.4: "Flex", "tank", "healer" in Italian too
-	REP_COL_BATTLETAG = true, REP_COL_DISCORD = true, LVL_MENU_LEVEL = true,   -- the services' names; numbers only
-	GPROF_LANG_SHORT_EN = true, GPROF_LANG_SHORT_DE = true, GPROF_LANG_SHORT_FR = true, GPROF_LANG_SHORT_ES = true,   -- M20.2:
-	GPROF_LANG_SHORT_IT = true, GPROF_LANG_SHORT_PT = true, GPROF_LANG_SHORT_RU = true, GPROF_LANG_SHORT_PL = true,   -- codes,
-	GPROF_ROLE_TANK = true, GPROF_ROLE_HEALER = true,   -- and "Tank", "Healer" in Italian too
-	PLAYED_AXIS = true, PLAYED_HM = true, PLAYED_M = true,   -- M19.12: units that are the same
-	DIARY_BOSS_UNKNOWN = true, DIARY_TIP_WHEN = true,   -- M19.13: "boss 672" (the word is the same), "date (age)": placeholders only
-	TODO_ACCOUNT = true,   -- M19.14: "Account" in Italian too
-	SEC_COL_MAIN = true, SEC_ROW_MINUTES = true,   -- M21.5: "Account", "35 min" in Italian too
-	SEC_FACT_HEAD = true, SEC_DURATION = true,   -- M21.4: "<word> · 74/100", "2m 30s": placeholders and units only
-	GOLDT_DATE = true, GOLDT_TIP_LINE = true, GOLDT_TIP_CHANGE = true,   -- M19.11: "1 dic", "name: gold": placeholders only
-}
+-- The problems of one table against English (SPEC-27 §11): a key English does not have, a key missing from a table that
+-- says it is complete, a table that has every key but says it is not, a placeholder or a code that differs, a string
+-- identical to English that is not in the language's list. Returns a sorted list of lines.
+local function tableProblems(code, en, tbl, meta, same)
+	local out = {}
+	local missing = 0
+	for k in pairs(tbl) do
+		if en[k] == nil then out[#out + 1] = code .. ": " .. k .. " is not an English key" end
+	end
+	for k, v in pairs(en) do
+		local t = tbl[k]
+		if t == nil then
+			missing = missing + 1
+			if meta.complete then out[#out + 1] = code .. ": " .. k .. " is missing" end
+		else
+			if placeholders(t) ~= placeholders(v) then out[#out + 1] = code .. ": placeholders of " .. k end
+			if codes(t) ~= codes(v) then out[#out + 1] = code .. ": codes of " .. k end
+			if t == v and code ~= "enUS" and not same[k] then
+				out[#out + 1] = code .. ": " .. k .. " is identical to English: translate it or list it in Tests/fixtures/locale_same.lua"
+			end
+		end
+	end
+	if missing == 0 and not meta.complete then
+		out[#out + 1] = code .. ": every key is there but the file says complete = false (python -X utf8 tools/locale_status.py --write)"
+	end
+	for k in pairs(same) do
+		if en[k] == nil then out[#out + 1] = code .. ": the list of identical strings names a key that no longer exists: " .. k end
+	end
+	table.sort(out)
+	return out
+end
 
-describe("the two locale tables", function()
-	it("have exactly the same keys", function()
-		local en, it = loadLocale("enUS.lua"), loadLocale("itIT.lua")
-		deepEq(keysOf(it), keysOf(en))
-		truthy(#keysOf(en) > 300, "the table was really read")
+describe("the locale tables", function()
+	it("are the nine of SPEC-27 §2, each registered under its own code", function()
+		local A = AzerothAccord
+		local listed = {}
+		for i, lang in ipairs(A.Locales.LANGS) do listed[i] = lang.code end
+		deepEq(listed, CODES)
+		for _, code in ipairs(CODES) do loadLocale(code) end
+		truthy(#keysOf(loadLocale("enUS")) > 300, "the English table was really read")
+		eq(loadLocale("enUS")["SET_LANG"], "Language")
+	end)
+
+	it("have exactly the English keys, placeholders and codes, and nothing identical to English by accident", function()
+		local en = loadLocale("enUS")
+		local problems = {}
+		for _, code in ipairs(CODES) do
+			if code ~= "enUS" then
+				local tbl, meta = loadLocale(code)
+				for _, line in ipairs(tableProblems(code, en, tbl, meta, sameList(code))) do problems[#problems + 1] = line end
+			end
+		end
+		deepEq(problems, {})
+	end)
+
+	it("Italian is complete; the seven new tables are empty until their step (M23.3-M23.6)", function()
+		local _, meta = loadLocale("itIT")
+		eq(meta.complete, true)
+		for _, code in ipairs({ "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN" }) do
+			local tbl, m = loadLocale(code)
+			eq(m.complete, false, code)
+			eq(#keysOf(tbl), 0, code)
+		end
+	end)
+
+	it("the check fails on a key missing from a complete table, an extra key, a changed placeholder or code", function()
+		local en = { A = "One %s", B = "|cffff0000Red|r", C = "Same", D = "Two" }
+		local good = { A = "Uno %s", B = "|cffff0000Rosso|r", C = "Same", D = "Due" }
+		deepEq(tableProblems("xxXX", en, good, { complete = true }, { C = true }), {})
+		local broken = { A = "Uno %d", B = "Rosso", C = "Same", E = "Extra" }
+		deepEq(tableProblems("xxXX", en, broken, { complete = true }, {}), {
+			"xxXX: C is identical to English: translate it or list it in Tests/fixtures/locale_same.lua",
+			"xxXX: D is missing", "xxXX: E is not an English key", "xxXX: codes of B", "xxXX: placeholders of A" })
+		-- an incomplete table may miss keys, but a full one must say so
+		deepEq(tableProblems("xxXX", en, { A = "Uno %s" }, { complete = false }, {}), {})
+		eq(#tableProblems("xxXX", en, good, { complete = false }, { C = true }), 1)
 	end)
 
 	it("hold only non-empty strings under upper-case keys, with no stray space at the end", function()
-		for _, name in ipairs({ "enUS.lua", "itIT.lua" }) do
-			for k, v in pairs(loadLocale(name)) do
-				matches(k, "^[A-Z][A-Z0-9_]*$", name .. " key")
-				eq(type(v), "string", name .. " " .. k)
-				truthy(v ~= "", name .. " " .. k .. " is empty")
+		for _, code in ipairs(CODES) do
+			for k, v in pairs(loadLocale(code)) do
+				matches(k, "^[A-Z][A-Z0-9_]*$", code .. " key")
+				eq(type(v), "string", code .. " " .. k)
+				truthy(v ~= "", code .. " " .. k .. " is empty")
 				-- ASCII spaces only: %s follows the C locale, which may take the last byte of "à" for a space
 				local last = v:byte(-1)
-				falsy(last == 32 or (last >= 9 and last <= 13), name .. " " .. k .. " ends with a space")
+				falsy(last == 32 or (last >= 9 and last <= 13), code .. " " .. k .. " ends with a space")
 			end
 		end
 	end)
 
-	it("use the same placeholders in the same order in every string (a swapped %s and %d would raise at runtime)", function()
-		local en, it = loadLocale("enUS.lua"), loadLocale("itIT.lua")
-		for k, v in pairs(en) do eq(placeholders(it[k]), placeholders(v), "placeholders of " .. k) end
-	end)
-
-	it("use the same colour, texture and link codes", function()
-		local en, it = loadLocale("enUS.lua"), loadLocale("itIT.lua")
-		for k, v in pairs(en) do eq(codes(it[k]), codes(v), "codes of " .. k) end
-	end)
-
-	it("leave nothing untranslated by accident", function()
-		local en, it = loadLocale("enUS.lua"), loadLocale("itIT.lua")
-		for k, v in pairs(en) do
-			if it[k] == v then truthy(SAME[k], k .. " is identical in both languages: translate it or list it as intended") end
-		end
-		for k in pairs(SAME) do truthy(en[k], "SAME lists a key that no longer exists: " .. k) end
-	end)
-
-	it("format with sample arguments in both languages", function()
-		local en, it = loadLocale("enUS.lua"), loadLocale("itIT.lua")
-		for _, tbl in ipairs({ en, it }) do
-			for k, v in pairs(tbl) do
+	it("format with sample arguments in every language", function()
+		for _, code in ipairs(CODES) do
+			for k, v in pairs(loadLocale(code)) do
 				local args = {}
 				for p in v:gsub("%%%%", ""):gmatch("%%[%-%+ #0]*%d*%.?%d*([sdfxXq])") do args[#args + 1] = (p == "s" or p == "q") and "x" or 7 end
 				local ok, err = pcall(string.format, v, unpack(args))
-				truthy(ok, k .. " does not format: " .. tostring(err))
+				truthy(ok, code .. " " .. k .. " does not format: " .. tostring(err))
 			end
 		end
 	end)
 end)
 
+describe("the client locales (SPEC-27 §2, §4.2)", function()
+	it("map to one table each: zhTW to zhCN, esMX to esES, ptPT to ptBR, enGB and any other to English", function()
+		local Lc = AzerothAccord.Locales
+		local want = { enUS = "enUS", enGB = "enUS", itIT = "itIT", frFR = "frFR", deDE = "deDE", esES = "esES", esMX = "esES",
+			ptBR = "ptBR", ptPT = "ptBR", ruRU = "ruRU", koKR = "koKR", zhCN = "zhCN", zhTW = "zhCN", nlNL = "enUS", plPL = "enUS" }
+		for client, code in pairs(want) do eq(Lc.ClientTable(client), code, client) end
+	end)
+
+	it("Automatic picks the client's table only when it is complete and drawable; a choice wins over the client", function()
+		local Lc = AzerothAccord.Locales
+		eq(Lc.Pick("auto", "itIT"), "itIT")
+		eq(Lc.Pick("auto", "enGB"), "enUS")
+		eq(Lc.Pick("auto", "esMX"), "enUS", "Spanish is empty until M23.4")
+		eq(Lc.Pick("itIT", "enUS"), "itIT")
+		eq(Lc.Pick("enUS", "itIT"), "enUS")
+		eq(Lc.Pick("xxYY", "itIT"), "itIT", "an unknown choice is Automatic")
+		Lc.meta.esES.complete = true
+		eq(Lc.Pick("auto", "esMX"), "esES")
+		Lc.meta.zhCN.complete = true
+		eq(Lc.Pick("auto", "zhTW"), "zhCN")
+		Lc.scripts.han = false
+		eq(Lc.Pick("auto", "zhTW"), "enUS", "a script the client cannot draw is English")
+	end)
+end)
+
+describe("the language setting on an English client", function()
+	before_boot(function(M)
+		M.guild.Set{ name = "Accord", myRank = 1, members = {
+			{ name = "Bob", level = 60, class = "MAGE", rank = 3, guid = "Player-1-00000B0B" },
+		} }
+	end)
+
+	it("offers Automatic, English and Italian only: an incomplete language is not selectable", function()
+		local A = AzerothAccord
+		eq(GetLocale(), "enUS")
+		local ids = {}
+		for i, c in ipairs(A.SettingsModel.LanguageChoices()) do ids[i] = c.id end
+		deepEq(ids, { "auto", "enUS", "itIT" })
+		local ok, why = A.SettingsModel.SetLanguage("frFR")
+		falsy(ok)
+		eq(why, "not offered")
+		eq(A.SettingsModel.GetLanguage(), "auto")
+		A.Shell:OpenView("settings")
+		local f = A.SettingsView.frame
+		falsy(f.language.select:Select("frFR"), "French is not in the menu")
+		eq(#Mock.errors, 0)
+	end)
+
+	it("switches to Italian after a reload, and back to the game's language", function()
+		local A = AzerothAccord
+		A.Shell:OpenView("settings")
+		local f = A.SettingsView.frame
+		eq(f.languageLine:GetText(), "Game: English. Accord: English.")
+		falsy(f.languageReload:IsShown())
+		f.language.select:Select("itIT")
+		eq(A.SettingsModel.GetLanguage(), "itIT")
+		eq(AzerothAccordDB.settings.language, "itIT")
+		-- nothing changes before the reload (LANG-33); the row says so and offers the reload
+		eq(A.Locales.current, "enUS")
+		eq(f.languageAfter:GetText(), "Accord switches to Italiano after a reload.")
+		truthy(f.languageReload:IsShown())
+		eq(f.title:GetText(), "Contacts shared with your guild")
+		Mock.Reload()
+		A = AzerothAccord
+		eq(A.Locales.current, "itIT")
+		A.Shell:OpenView("settings")
+		f = A.SettingsView.frame
+		eq(f.title:GetText(), "Contatti condivisi con la gilda")
+		eq(f.languageLine:GetText(), "Gioco: English. Accord: Italiano.")
+		falsy(f.languageReload:IsShown())
+		-- the labels read while the files loaded are Italian too (LANG-24, Q244): views, rail, pages, commands, binding
+		local labels = {}
+		for _, v in ipairs(A.Shell:ViewList()) do labels[v.label] = true end
+		truthy(labels["Centro azioni"] and labels["Impostazioni"] and labels["Professioni"], "the views' names")
+		local names = {}
+		for i, id in ipairs(A.Shell.content.rail.order) do names[i] = A.Shell.content.rail.items[id].name end
+		contains(table.concat(names, ","), "Personale,Gilda,Gruppi,Professioni,Economia")
+		eq(A.SettingsView.pages[1].label, "Generali")
+		eq(BINDING_NAME_AZACCORD_TOGGLE, "Apri o chiudi Azeroth Accord")
+		Mock.Slash("/accord help")
+		contains(table.concat(Mock.PlainOutput(), "\n"), "apri la vista Roster")
+		Mock.Slash("/accord bogus")
+		contains(table.concat(Mock.PlainOutput(), "\n"), "Comando sconosciuto 'bogus'.")
+		-- back to Automatic: English after the next reload
+		f.language.select:Select("auto")
+		eq(f.languageAfter:GetText(), "Accord passa a English dopo un ricaricamento.")
+		Mock.Reload()
+		eq(AzerothAccord.Locales.current, "enUS")
+		eq(#Mock.errors, 0)
+	end)
+
+	it("leaves no English text read at load time in the addon's tables after the choice (LANG-24)", function()
+		AzerothAccordDB.settings.language = "itIT"
+		Mock.Reload()
+		local A = AzerothAccord
+		local Lc = A.Locales
+		eq(Lc.current, "itIT")
+		local en, it = loadLocale("enUS"), loadLocale("itIT")
+		local stale = {}
+		for k in pairs(Lc.loadReads) do
+			if en[k] ~= it[k] then stale[en[k]] = k end
+		end
+		truthy(next(stale) ~= nil, "some keys are read while the files load")
+		truthy((Lc.retranslated or 0) > 50, "the registries were rewritten")
+		local found, seen = {}, {}
+		local function walk(t, path, depth)
+			if seen[t] or depth > 6 or t == Lc or t == A.Config or t == A.debugSections then return end   -- debug: English (LANG-50)
+			seen[t] = true
+			if rawget(t, "_type") then return end   -- a frame of the mock: its texts are drawn later, from the tables
+			for k, v in pairs(t) do
+				if type(v) == "string" and stale[v] then
+					found[#found + 1] = path .. "." .. tostring(k) .. " = " .. stale[v]
+				elseif type(v) == "table" then
+					walk(v, path .. "." .. tostring(k), depth + 1)
+				end
+			end
+		end
+		walk(Lc.root, "ns", 0)
+		-- and nothing drawn in English: a text kept in a closure at load time would show here
+		local ids = {}
+		for _, v in ipairs(A.Shell:ViewList()) do ids[#ids + 1] = v.id end
+		for _, id in ipairs(ids) do
+			A.Shell:OpenView(id)
+			Mock.Advance(2)
+		end
+		if A.BankView and A.BankView.SetMode then
+			for _, mode in ipairs({ "log", "donations" }) do pcall(A.BankView.SetMode, A.BankView, mode) end
+		end
+		local staleLower = {}   -- headers may be drawn in capitals
+		for text, k in pairs(stale) do staleLower[text:lower()] = k end
+		for _, frame in ipairs(Mock.frames) do
+			for _, r in ipairs(frame._regions or {}) do
+				local k = r._type == "FontString" and r._text and staleLower[r._text:lower()]
+				if k then found[#found + 1] = "drawn: " .. r._text .. " = " .. k end
+			end
+		end
+		table.sort(found)
+		deepEq(found, {})
+		eq(#Mock.errors, 0)
+	end)
+end)
+
+describe("a client that cannot draw Cyrillic, Hangul or Han", function()
+	before_boot(function(M)
+		M.missingScripts.cyrillic, M.missingScripts.hangul, M.missingScripts.han = true, true, true
+	end)
+
+	it("hides Russian, Korean and Chinese even when their tables are complete (LANG-32, LANG-43)", function()
+		local Lc = AzerothAccord.Locales
+		deepEq(Lc.scripts, { latin = true, cyrillic = false, hangul = false, han = false })
+		for _, code in ipairs({ "ruRU", "koKR", "zhCN" }) do
+			Lc.meta[code].complete = true
+			falsy(Lc.Offered(code), code)
+		end
+		Lc.meta.frFR.complete = true
+		truthy(Lc.Offered("frFR"), "a Latin language is always drawable")
+		local ids = {}
+		for _, c in ipairs(AzerothAccord.SettingsModel.LanguageChoices()) do ids[#ids + 1] = c.id end
+		deepEq(ids, { "auto", "enUS", "itIT", "frFR" })
+		contains(AzerothAccord.Locales.DebugLine(), "scripts=cyrillic:false,hangul:false,han:false")
+	end)
+end)
+
+describe("a client that draws every script", function()
+	it("offers Russian, Korean and Chinese once their tables are complete; their fonts are the game's", function()
+		local A = AzerothAccord
+		local Lc = A.Locales
+		deepEq(Lc.scripts, { latin = true, cyrillic = true, hangul = true, han = true })
+		for _, code in ipairs({ "ruRU", "koKR", "zhCN" }) do
+			falsy(Lc.Offered(code), code .. " is empty")
+			Lc.meta[code].complete = true
+			truthy(Lc.Offered(code), code)
+		end
+		-- the fonts of a non-Latin language (SPEC-27 §5): every face a game font object on an English client
+		Lc.current = "ruRU"
+		A.Theme.SetupFonts()
+		eq(A.Theme.fontScript, "cyrillic")
+		for id, obj in pairs(A.Theme.fontObjects) do
+			eq(A.Theme.fontStatus[id], "game", id)
+			truthy(obj:GetFontObject() ~= nil, id .. " inherits a game font object")
+		end
+		Lc.current = "enUS"
+		A.Theme.SetupFonts()
+		eq(A.Theme.fontStatus.Body, "addon")
+	end)
+end)
+
+describe("a Russian client", function()
+	before_boot(function(M) M.player.locale = "ruRU" end)
+
+	it("uses the client's own font file for Cyrillic (the exact sizes), English until Russian is complete", function()
+		local A = AzerothAccord
+		local Lc = A.Locales
+		eq(Lc.current, "enUS", "Russian is empty until M23.5")
+		eq(Lc.client, "ruRU")
+		local fs = UIParent:CreateFontString(nil, "OVERLAY")
+		truthy(Lc.ApplyScriptFont(fs, "cyrillic", 14))
+		local path, size = fs:GetFont()
+		eq(path, STANDARD_TEXT_FONT)
+		eq(size, 14)
+		contains(Lc.DebugLine(), "client=ruRU")
+	end)
+end)
+
+-- Every view and the Settings page under each client locale of SPEC-27 §2 (each one draws its table, or English while the
+-- table is not complete), with the width report of LANG-61: a one-line FontString whose text is wider than its box.
+local VIEWS = { "actions", "roster", "professions", "reputation", "bank", "groups", "season", "events", "availability", "raid",
+	"handbook", "addons", "settings", "orders", "shopping", "levelling", "market", "goals", "news", "motd", "polls", "kudos",
+	"builds", "legacy", "bingo", "quiz", "santa", "quests", "characters", "search", "timers", "progress", "overtime", "diary",
+	"partners", "todo", "blacklist" }
+
+-- The width the client would give a text (LANG-61): an estimate per character, the wide letters of Hangul and Han double.
+local function estimate(text)
+	local w = 0
+	for ch in text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+		w = w + ((#ch >= 3 and ch:byte(1) >= 0xE3 and ch:byte(1) <= 0xED) and 12 or 6)
+	end
+	return w
+end
+
+-- The width of a region's box: its own, or the space between a left and a right anchor on the same frame (the mock does
+-- no layout, so a box sized only by other anchors is not measured).
+local function boxWidth(r, depth)
+	if (r._width or 0) > 0 then return r._width end
+	if (depth or 0) > 4 then return nil end
+	local left, right
+	for _, p in ipairs(r._points or {}) do
+		if p[1]:find("LEFT") then left = p elseif p[1]:find("RIGHT") then right = p end
+	end
+	if left and right and left[2] and left[2] == right[2] and left[3]:find("LEFT") and right[3]:find("RIGHT") then
+		local w = boxWidth(left[2], (depth or 0) + 1)
+		if w then return w - left[4] + right[4] end
+	end
+	return nil
+end
+
+local function overflows(view)
+	local out = {}
+	for _, frame in ipairs(Mock.frames) do
+		for _, r in ipairs(frame._regions or {}) do
+			if r._type == "FontString" and r._wordWrap ~= true and r._text ~= "" and r:IsVisible() then
+				local box = boxWidth(r)
+				local w = box and estimate(r._text)
+				if box and box > 0 and w > box + 1 then
+					out[#out + 1] = ("%s: '%s' is %d wide in a box of %d"):format(view, r._text, w, box)
+				end
+			end
+		end
+	end
+	return out
+end
+
+for _, client in ipairs({ "enUS", "enGB", "itIT", "frFR", "deDE", "esES", "esMX", "ptBR", "ptPT", "ruRU", "koKR", "zhCN", "zhTW" }) do
+	describe("a " .. client .. " client", function()
+		before_boot(function(M)
+			M.player.locale = client
+			M.guild.Set{ name = "Accord", myRank = 1, members = {
+				{ name = "Bob", level = 60, class = "MAGE", rank = 3, guid = "Player-1-00000B0B", professions = { { name = "Alchemy", rank = 285, max = 300 } } },
+			} }
+		end)
+
+		it("draws every view and the Settings page without a Lua error, and reports the texts wider than their box", function()
+			local A = AzerothAccord
+			local Lc = A.Locales
+			eq(Lc.client, Lc.ClientTable(client))
+			eq(Lc.current, Lc.Pick("auto", client))
+			local wide, seen = {}, {}
+			for _, view in ipairs(VIEWS) do
+				truthy(A.Shell:OpenView(view), view)
+				Mock.Advance(2)
+				for _, line in ipairs(overflows(view)) do
+					if not seen[line] then seen[line] = true; wide[#wide + 1] = line end
+				end
+			end
+			eq(#Mock.errors, 0)
+			if #wide > 0 then
+				log(("width report %s (table %s): %d texts wider than their box"):format(client, Lc.current, #wide))
+				for i = 1, math.min(#wide, 3) do log("  " .. wide[i]) end
+			end
+			if WIDTH_STRICT[Lc.current] then deepEq(wide, {}) end
+		end)
+	end)
+end
+
 describe("the keys the code reads", function()
 	it("all exist in the English table (a missing one would show the key itself)", function()
-		local en = loadLocale("enUS.lua")
+		local en = loadLocale("enUS")
 		local seen, missing = 0, {}
 		for _, name in ipairs(Mock.loadedFiles) do
 			if name:find("^AzerothAccord/") and not name:find("/Libs/") and not name:find("/Locale/") then
@@ -182,7 +472,7 @@ describe("the keys the code reads", function()
 	end)
 
 	it("every key of a family built from a value exists for each value", function()
-		local en = loadLocale("enUS.lua")
+		local en = loadLocale("enUS")
 		for _, kind in ipairs({ "WITHDRAW", "DEPOSIT", "DONATION" }) do
 			truthy(en["BANKREQ_KIND_" .. kind], kind)
 			truthy(en["BANKREQ_TIP_" .. kind], kind)

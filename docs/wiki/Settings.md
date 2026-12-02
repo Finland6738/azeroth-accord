@@ -16,6 +16,7 @@ The first card sets how Azeroth Accord looks. The choice is saved **per account*
 
 | Option | Choices | Default |
 |---|---|---|
+| Language | **Automatic (the game's language)**, or one of the languages Accord is translated into, each written in its own language (today **English** and **Italiano**): see [Language](#language) below | Automatic |
 | Theme | **Nebula** (dark, violet and orange), **Aurora** (light, blue and teal), **Accord** (dark, green and gold, the colours of the logo) | Nebula |
 | Colour vision | **Normal**, **Red-green (deuteranopia, protanopia)** or **Blue-yellow (tritanopia)**: see [Colour vision](#colour-vision) below | Normal |
 | Neon effects | on / off: the glows of the dark themes; off gives flat colours, a little lighter for the computer | on |
@@ -26,6 +27,18 @@ The first card sets how Azeroth Accord looks. The choice is saved **per account*
 | Font | **Accord's fonts** (Orbitron, Outfit, JetBrains Mono) or the **game font** | Accord's fonts |
 
 Hover a switch for a short explanation. A font the game has not loaded yet shows everywhere after `/reload` (the game reads new font files only then). Class colours and item colours are the game's own and do not change with the theme; on the light theme a player's name is dark and the mark next to it (the role icon, or the small square) carries the class colour.
+
+### Language
+
+Accord speaks the language of your game client by default (**Automatic**). The menu lets you pick another one for Accord only; the game keeps its own language.
+
+- The choice is saved **per account** and takes effect **after a reload**: the line under the menu says *Accord switches to … after a reload.* and offers **Reload now** (not during combat).
+- The line *Game: … Accord: …* tells which language your client has and which one Accord uses now.
+- **Names that come from the game stay in the game's language**: classes, races, zones, items, recipes, ranks and quests are written by the game, not by Accord.
+- A language is listed only when its translation is **complete** and your game client can **draw its letters**. Accord is being translated into French, German, Spanish, Portuguese (Brazil), Russian, Korean and Chinese (Simplified); each one appears here when it is done. Until then a client in one of those languages shows Accord in English.
+- One table serves the variants of a language: a Mexican Spanish client uses Spanish, a Portuguese client Brazilian Portuguese, and a Traditional Chinese client Simplified Chinese.
+- Russian, Korean and Chinese use the game's own fonts (Accord's fonts have Latin letters only). If your client cannot draw one of these scripts, that language is not listed; if you had chosen it, Accord goes back to Automatic and says so once in the chat.
+- Wrong or clumsy translation? Report it with the [Translation report](https://github.com/Finland6738/azeroth-accord/issues/new?template=translation.yml) form.
 
 ### Colour vision
 

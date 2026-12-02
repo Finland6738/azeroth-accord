@@ -193,6 +193,54 @@ function Model.SetLook(key, value)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
+-- Language (SPEC-27 §4, M23.2): saved per account, used from the next load of the interface (Core/Locales.lua)
+---------------------------------------------------------------------------------------------------------------------
+-- The choices of the menu: Automatic first, then each language that is complete and that this client can draw, under
+-- its own name, in the order of SPEC-27 §2 (LANG-30, LANG-32): { { id, text }, ... }.
+function Model.LanguageChoices()
+	local L, Lc = ns.L, ns.Locales
+	local list = { { id = "auto", text = L["SET_LANG_AUTO"] } }
+	if not Lc then return list end
+	for _, lang in ipairs(Lc.LANGS) do
+		if Lc.Offered(lang.code) then list[#list + 1] = { id = lang.code, text = lang.name } end
+	end
+	return list
+end
+
+-- The saved choice: "auto" or a table code; one that is not offered (now) reads as "auto".
+function Model.GetLanguage()
+	local v = ns.Config and ns.Config.db and ns.Config:Get("account.settings.language")
+	if type(v) ~= "string" or v == "auto" then return "auto" end
+	if ns.Locales and ns.Locales.Offered(v) then return v end
+	return "auto"
+end
+
+-- Saves the choice. Returns true, or false and the reason ("not offered": incomplete or not drawable).
+function Model.SetLanguage(code)
+	if code ~= "auto" and not (ns.Locales and ns.Locales.Offered(code)) then return false, "not offered" end
+	local ok, why = ns.Config:Set("account.settings.language", code)
+	if not ok then return false, why end
+	emit("SETTINGS_CHANGED", "language")
+	return true
+end
+
+-- The table the next load will use, and whether it differs from the one in use now (a reload is needed, LANG-33).
+function Model.LanguageAfterReload()
+	local Lc = ns.Locales
+	if not Lc then return "enUS", false end
+	local code = Lc.Pick(Model.GetLanguage())
+	return code, code ~= Lc.current
+end
+
+-- "Game: Deutsch. Accord: English." (LANG-30): the client's language and the one in use.
+function Model.LanguageLine()
+	local Lc = ns.Locales
+	local client = type(GetLocale) == "function" and GetLocale() or "enUS"
+	local game = Lc and Lc.CLIENT_MAP[client] and Lc.Name(Lc.CLIENT_MAP[client]) or tostring(client)
+	return ns.L["SET_LANG_NOW"]:format(game, Lc and Lc.Name(Lc.current) or "English")
+end
+
+---------------------------------------------------------------------------------------------------------------------
 -- Main character (Data/Accounts.lua)
 ---------------------------------------------------------------------------------------------------------------------
 -- The characters the player may pick as main, the chosen one first-marked: { { guid, name, level, classID, isMain }, ... }.

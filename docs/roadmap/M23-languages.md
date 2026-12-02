@@ -73,12 +73,14 @@ So a new language is one more file with no code change. The work is in four othe
   - **A width check** in the tests: a string longer than its box in a drawn view is reported for each language.
   - Empty `frFR`, `deDE`, `esES`, `ptBR`, `ruRU`, `koKR` and `zhCN` files listed in the TOC, falling back to English.
 - Done when:
-  - [ ] On a mock English client, choosing Italian in Settings shows Italian after a reload. The tests fail on a key missing from any table.
+  - [x] On a mock English client, choosing Italian in Settings shows Italian after a reload. The tests fail on a key missing from any table.
+- Done (2026-12-02): `Core/Locales.lua` (the register, the map, `Pick`, `Apply`, the script probe); *Language* at the top of the Appearance card in *Settings → General*; the game's fonts for Cyrillic, Hangul and Han (`Assets.scriptFonts`, `Theme.SetupFonts`); seven empty tables in the TOC; `Tests/test_locales.lua` for nine tables, every view drawn under 13 client locales with a width report; `tools/check_addon.py` and the new `tools/locale_status.py`; the GitHub label `translation`. The texts read while the files load are rewritten after the choice instead of moving them into functions (SPEC-10 Q244). Moved on: the check of texts sent between clients (LANG-80) to M23.3, the language names in their script's font (LANG-34) to M23.5 and M23.6. Not verified in the game: the game's fonts and the script probe on Forever (Q240).
 
 ## M23.3 — French and German
 - Branch: `step/m23-3-fr-de`
 - Scope:
-  - `Locale/frFR.lua` and `Locale/deDE.lua`, complete, with their glossaries;
+  - `Locale/frFR.lua` and `Locale/deDE.lua`, complete, with their glossaries (then `python -X utf8 tools/locale_status.py --write` and the two codes in `WIDTH_STRICT` of `Tests/test_locales.lua`);
+  - the check of the texts sent between clients (SPEC-27 LANG-80, moved from M23.2): a notice that one client raises on another carries a code and its values, never a translated text;
   - every view drawn under each locale, with the width check clean.
 - Done when:
   - [ ] `tools/locale_status.py` shows both at 100%; `Tests/test_locales.lua` passes.
@@ -95,6 +97,7 @@ So a new language is one more file with no code change. The work is in four othe
 - Branch: `step/m23-5-ru`
 - Scope:
   - `Locale/ruRU.lua`, complete, with its glossary;
+  - the language names in the *Language* menu drawn in their script's game font (SPEC-27 LANG-34, moved from M23.2; Korean and Chinese in M23.6);
   - the Cyrillic font fallback checked under a `ruRU` mock client;
   - the width check: Russian is the longest of the nine.
 - Done when:

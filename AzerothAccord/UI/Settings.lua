@@ -200,8 +200,26 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Refresh
 ---------------------------------------------------------------------------------------------------------------------
+-- The language row: the menu, "Game: … Accord: …", and the reload line while the saved choice differs from the table in
+-- use (LANG-33). In combat the reload button is off, with the reason in its tooltip.
+local function refreshLanguage(f)
+	local M = Model()
+	f.language.select:SetChoices(M.LanguageChoices())
+	f.language.select:Select(M.GetLanguage(), true)
+	f.languageLine:SetText(M.LanguageLine())
+	local code, pending = M.LanguageAfterReload()
+	f.languageAfter:SetShown(pending)
+	f.languageReload:SetShown(pending)
+	if pending then
+		f.languageAfter:SetText(L["SET_LANG_AFTER"]:format(ns.Locales and ns.Locales.Name(code) or code))
+		local combat = InCombatLockdown and InCombatLockdown() or false
+		f.languageReload:SetEnabled(not combat)
+	end
+end
+
 local function refreshLook(f)
 	local M = Model()
+	refreshLanguage(f)
 	f.theme.seg:Select(M.GetLook("theme"))
 	f.font.seg:Select(M.GetLook("font"))
 	f.effects:SetChecked(M.GetLook("effects"))
@@ -489,6 +507,29 @@ end
 -- Actions
 ---------------------------------------------------------------------------------------------------------------------
 -- A look value changed on the page: saved at once (Theme repaints on CONFIG_CHANGED); a refusal is said under the card.
+-- The language menu: saves the choice; the text changes after a reload (LANG-33).
+function View:SetLanguage(f, code)
+	local ok, why = Model().SetLanguage(code)
+	if ok then
+		say(f.lookStatus, "")
+	else
+		say(f.lookStatus, L["SET_LOOK_FAILED"]:format(tostring(why)), "err")
+	end
+	refreshLanguage(f)
+	if f.cards then layout(f) end
+	return ok
+end
+
+-- "Reload now": ReloadUI out of combat only (it is not protected, but a reload in combat would drop the fight's state).
+function View:ReloadForLanguage(f)
+	if InCombatLockdown and InCombatLockdown() then
+		say(f.lookStatus, L["SET_LANG_COMBAT"], "err")
+		return false
+	end
+	if type(ReloadUI) == "function" then ReloadUI() end
+	return true
+end
+
 function View:SetLook(f, key, value)
 	local ok, why = Model().SetLook(key, value)
 	if ok then
@@ -604,6 +645,22 @@ local function buildLook(f, page)
 	f.lookTitle = title(card, L["SET_LOOK_TITLE"], "palette")
 	f.lookText = card:Add(text(card, "Small", "text-3"), 6)
 	f.lookText:SetText(L["SET_LOOK_TEXT"])
+	-- the interface language (SPEC-27 §4, M23.2): Automatic and the languages offered, each under its own name
+	f.language = card:Add(hourRow(card, L["SET_LANG"], function(v)
+		if v ~= M.GetLanguage() then View:SetLanguage(f, v) end
+	end, 250), 14)
+	Widgets.Tooltip.Attach(f.language.select, { L["SET_LANG"], L["SET_LANG_TIP"] }, "LEFT")
+	f.languageLine = card:Add(text(card, "Small", "text-3"), 6)
+	f.languageNames = card:Add(text(card, "Small", "text-3"), 2)
+	f.languageNames:SetText(L["SET_LANG_NAMES"])
+	f.languageAfter = Widgets.Text(card, "Small", "accent-text", "LEFT")
+	f.languageAfter:SetWordWrap(true)
+	f.languageAfter:SetWidth(INNER - 140)
+	f.languageReload = Widgets.Button(card, { text = L["SET_LANG_RELOAD"], style = "tonal", onClick = function() View:ReloadForLanguage(f) end })
+	Widgets.Tooltip.Attach(f.languageReload, function()
+		if InCombatLockdown and InCombatLockdown() then return { L["SET_LANG_RELOAD"], L["SET_LANG_COMBAT"] } end
+	end, "RIGHT")
+	f.languageRow = card:Add(controlRow(card, f.languageAfter, f.languageReload), 6)
 	local themes = {}
 	for i, id in ipairs(M.LOOK.theme.values) do themes[i] = { id = id, text = L["THEME_" .. id:upper()] } end
 	f.theme = card:Add(segmentRow(card, L["SET_LOOK_THEME"], themes, function(id)

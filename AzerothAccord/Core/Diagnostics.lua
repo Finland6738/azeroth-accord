@@ -119,6 +119,7 @@ function Diag.HeaderLines()
 		("interface: %s"):format(tostring(build.interface or "?")),
 		("project id: %s%s"):format(tostring(build.projectID or "?"), build.isForever and " (WoW Forever)" or ""),
 		("locale: %s"):format(type(GetLocale) == "function" and tostring(GetLocale()) or "?"),
+		ns.Locales and ns.Locales.DebugLine() or "language: ?",   -- SPEC-27 LANG-50 (M23.2)
 		("role: %s"):format(role == "gm" and "guild master" or tostring(role)),
 		("guild size: %s"):format(members and tostring(members) or "unknown"),
 	}

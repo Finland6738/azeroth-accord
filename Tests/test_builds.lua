@@ -590,7 +590,7 @@ describe("the Builds page, a member (the criterion of M15.7)", function()
 			local env = { LibStub = function() return { NewLocale = function() return words end } end }
 			local chunk = assert(loadstring(Mock.ReadSource("AzerothAccord/Locale/" .. file .. ".lua"), "@" .. file))
 			setfenv(chunk, env)
-			chunk("AzerothAccord")
+			chunk("AzerothAccord", { Locales = { Register = function(_, _, fn) fn(words) end } })   -- M23.2: ns.Locales.Register
 			for key, text in pairs(words) do
 				if key:find("BUILDS") or key:find("^TALENT_") then
 					n = n + 1

@@ -9,6 +9,7 @@ ns.modules = ns.modules or {}
 local ACC = LibStub("AceAddon-3.0"):NewAddon(ADDON_NAME, "AceConsole-3.0", "AceEvent-3.0")
 local L = LibStub("AceLocale-3.0"):GetLocale(ADDON_NAME)
 ns.addon, ns.L = ACC, L
+ACC.Locales = ns.Locales   -- the nine languages (Core/Locales.lua, M23.2), reachable from the tests
 _G.AzerothAccord = ACC
 
 local FOREVER_MIN_INTERFACE, FOREVER_MAX_INTERFACE = 16001, 19999
