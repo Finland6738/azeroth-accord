@@ -53,7 +53,8 @@ So a new language is one more file with no code change. The work is in four othe
       - a way for native speakers to report a wrong translation (an issue template).
   - new SPEC-10 questions for what is still open, each with a proposed answer.
 - Done when:
-  - [ ] The ADR and the spec are linked from their indexes; `tools/check_docs.py` passes.
+  - [x] The ADR and the spec are linked from their indexes; `tools/check_docs.py` passes.
+- Done (2026-12-02): [SPEC-27](../specs/SPEC-27-languages.md) and [ADR 0039](../adr/0039-nine-interface-languages-client-language-or-account-setting.md); the issue template [translation.yml](../../.github/ISSUE_TEMPLATE/translation.yml) is added here rather than in M23.7 (SPEC-10 Q243); new questions Q238–Q243 and risks R57–R58. Two findings change the later steps: AceLocale keeps only the client's table, so every locale file registers itself with Accord and one is chosen at `ADDON_LOADED` (SPEC-27 §3, no code may read `L` while the files load); and Accord's fonts have no Cyrillic, Hangul or Han letters, nor the German `„` (SPEC-27 §5).
 
 ## M23.2 — Language setting, fonts and checks for nine tables
 - Branch: `step/m23-2-framework`
@@ -114,7 +115,7 @@ So a new language is one more file with no code change. The work is in four othe
 - Scope:
   - `docs/checklists/M23.md`. It is checked with a client in each language where possible, and otherwise on an English client through *Settings → Language*;
   - the wiki page *Languages* (English only): the nine languages, the setting, and how to report a wrong translation;
-  - the issue template for translations;
+  - the issue template for translations (added in M23.1), linked from the wiki page;
   - both READMEs list the nine languages;
   - `CLAUDE.md`: from now on every step writes its keys in all nine tables;
   - the full release check of `docs/checklists/release.md`, run again over everything, and the full test suite and CI green, including the traffic limits of the simulator that were red at `v0.18.0` (the M18 checklist lists them): reduce the traffic, or the owner raises a limit.

@@ -1,0 +1,70 @@
+name: Translation report
+description: Report a wrong, unnatural or too long text in one of Accord's languages.
+title: "[Translation] "
+labels: ["translation", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping Accord speak your language. The translations are written for Accord, so a native speaker's eye is the best check.
+        **Privacy:** do not paste other players' names, whispers, chat logs, account names or folder paths from your PC.
+        Names that the game gives (classes, zones, items, recipes, ranks) come from your game client, not from Accord; texts that players type are never translated.
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language
+      options:
+        - Italiano (itIT)
+        - Français (frFR)
+        - Deutsch (deDE)
+        - Español (esES, also esMX)
+        - Português (ptBR, also ptPT)
+        - Русский (ruRU)
+        - 한국어 (koKR)
+        - 简体中文 (zhCN, also zhTW)
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where do you see it?
+      description: The view, page, button, tooltip or notice, for example "Bank → Requests, the Approve button".
+    validations:
+      required: true
+  - type: textarea
+    id: shown
+    attributes:
+      label: Text shown now
+      description: Copy it as Accord shows it. A screenshot is welcome too.
+    validations:
+      required: true
+  - type: textarea
+    id: proposed
+    attributes:
+      label: Text you propose
+    validations:
+      required: true
+  - type: dropdown
+    id: why
+    attributes:
+      label: What is wrong with it?
+      multiple: true
+      options:
+        - It is wrong (it says something else)
+        - It does not sound natural
+        - It is too long and does not fit
+        - It is not the term the game uses
+        - Some letters do not show
+        - Something else (say below)
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
+      description: Why, or the game's own term for it.
+  - type: input
+    id: version
+    attributes:
+      label: Accord version
+      description: Shown on the Info page (`/accord about`), or in the first lines of `/accord debug`.

@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (M23.1: languages specification)
+
+- **M23.1: the specification of the nine interface languages** ([SPEC-27](docs/specs/SPEC-27-languages.md), in Italian) and **[ADR 0039](docs/adr/0039-nine-interface-languages-client-language-or-account-setting.md)**, which extends ADR 0015 from two languages to nine with the owner's decisions of 2026-11-30. Documentation only: nothing changes in the game yet.
+  - **The tables**: English the default and the fallback; one table per language, shared by `enGB`, `esMX`, `ptPT` and `zhTW`; a language under 100% of the keys is neither offered nor used.
+  - **The choice**: *Settings → General → Language*, *Automatic* or a language named in its own language, saved per account and applied after a reload. AceLocale keeps only the client's table, so every locale file registers itself with Accord and one is chosen at `ADDON_LOADED`; Accord never sets `GAME_LOCALE`, and no code may read a text while the files are loading.
+  - **The fonts**: Accord's Outfit, Orbitron and JetBrains Mono have no Cyrillic, Hangul or Han letters (checked in the font files), so Russian, Korean and Chinese use the game's fonts, and a language the client cannot draw is not offered.
+  - **What is never translated** (the debug report, the commands, what players type, the game's names, which stay in the client's language), longer texts that wrap or shorten, line breaking for Chinese, only codes between clients, and how translations are made (a glossary per language, the game's own terms, a report template).
+- **A new issue template, *Translation report*** (`.github/ISSUE_TEMPLATE/translation.yml`), for native speakers to report a wrong, unnatural or too long text.
+- New open questions [SPEC-10](docs/specs/SPEC-10-risks-open-questions.md) Q238 to Q243 and risks R57, R58, applied as proposed until the owner answers.
+
 ## [0.22.0] - 2026-12-02
 
 ### Changed (M22.4: guild applications switched on)
