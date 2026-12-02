@@ -1,27 +1,30 @@
 -- GuildLogo: the guild's custom logo in the emblem shield (issue #401; SPEC-25 §3.8, ADR 0041; SPEC-10 Q255-Q259). Lua 5.1.
--- An addon cannot read a file or decode an image, so the GM makes a text code with the web converter of the project's
--- site (the author's site, linked from the wiki, never from the addon) and pastes it here. The code holds only pixel colours:
--- no file, no script, nothing that runs. The same format is written by tools/logo_code.py (the reference) and
--- the converter's guild-logo.ts; this file only reads it, strictly.
+-- An addon cannot read a file or decode an image, so the GM makes a text code with the converter of the author's site
+-- (the tool "Create guild emblem", linked from the wiki, never from the addon) and pastes it here. The code holds only
+-- pixel colours: no file, no script, nothing that runs. The same format is written by tools/logo_code.py (the reference)
+-- and the converter's guild-logo.ts; this file only reads it, strictly, and draws it.
 --
 --   The code    PREFIX .. Base64(zlib(payload)); at most MAX_CODE characters (spaces and line breaks are ignored).
---   The payload version (1), width (48), height (56), n (1..32), n x (r, g, b), then (index, length 1..255) runs over
---               the 48 x 56 cells in reading order (index 0 = empty, 1..n = the palette), then the Adler-32 of all that
---               (4 bytes, big-endian). The cells outside the shield (INSET) are empty; at most MAX_RECTS rectangles.
+--   The payload version (2), W (MIN_W..MAX_W), n (1..255), n x (r, g, b), then (index, length 1..255) runs over the
+--               W x Height(W) cells in reading order (index 0 = empty, 1..n = the palette), then the Adler-32 of all
+--               that (4 bytes, big-endian). The grid is scalable: square cells over the shield box, at most 192 x 259.
+--               The cells outside the shield (ROWS, GuildLogo.Inside) are empty.
 --   GuildLogo.Decode(code) -> logo | nil, why    why: "empty" "long" "prefix" "encoding" "size" "checksum" "version"
---                                                "palette" "runs" "index" "outside" "textures" (cached per code)
---     logo = { code, print, n, colors = { 0xRRGGBB }, rgb = { { r, g, b } 0..1 }, cells = { [1..2688] = index },
---              rects = { { x, y, w, h, i } }, edge = index of the field colour (0: none) }
+--                                                "palette" "runs" "index" "outside" (cached per code)
+--     logo = { code, print, w, h, n, colors = { 0xRRGGBB }, rgb = { { r, g, b } 0..1 }, cells = { [1..w*h] = index },
+--              edge = index of the field colour (0: none) }
 --   GuildLogo.Clean(code) -> the code without spaces | nil, why;  GuildLogo.Print(code) -> 8 hex ("" for nothing)
 --   GuildLogo.Plausible(code) -> the code without spaces | nil, why (the cheap checks, without decoding)
---   GuildLogo.Rects(logo, small) -> rectangles of the 48 x 56 grid, or of the 24 x 28 grid for the small sizes
---   GuildLogo.Placed(logo, size) -> { { x, y, w, h, r, g, b } } in pixels of an emblem `size` px square (every client
---                                  the same), and the field colour { r, g, b } or nil
+--   GuildLogo.Level(logo, px) -> the grid drawn for a shield `px` physical pixels wide: { w, h, rects = {
+--                                { x, y, w, h, i } } }: at most one cell a pixel, at most MAX_DRAW rectangles
+--   GuildLogo.Placed(logo, size, scale) -> { { x, y, w, h, r, g, b } } in UI units of an emblem `size` units square,
+--                                 snapped to the pixels (`scale` physical pixels a unit, 1 by default), and the field
+--                                 colour { r, g, b } or nil
 --   GuildLogo.Reason(why) -> the locale key of the message the editor shows
 --   GuildLogo.Shown() -> the viewer's setting "Show custom guild logos" (on by default)
 --   GuildLogo.ForView(code) -> logo | nil: nil when the setting is off or the code is not valid (the emblem shows)
 --
--- The record (set `glogo`, id "logo", SPEC-25 §5.1): { v = 1, c = code } or { v = 1 } (no logo), written and passed on only
+-- The record (set `glogo`, id "logo", SPEC-25 §5.1): { v = 2, c = code } or { v = 2 } (no logo), written and passed on only
 -- by officers (NET-12, authorAny, as `gprofile`), at most PER_HOUR revisions of an author an hour, synced only inside the
 -- guild with a summary kind of its own (Net/Sync.lua `glogo`), never in `gprofile` (Q158: its 2560 B; Q230: older clients
 -- refuse an unknown field). What leaves the guild is the code alone, on request (Net/Discovery.lua, k = "logo").
@@ -36,28 +39,31 @@ ns.GuildLogo, ns.modules = GL, ns.modules or {}
 ns.modules.GuildLogo = GL
 
 local type, pairs, ipairs, tostring = type, pairs, ipairs, tostring
-local floor, huge = math.floor, math.huge
+local floor, huge, max, min = math.floor, math.huge, math.max, math.min
 local byte, sub, gsub, format, find = string.byte, string.sub, string.gsub, string.format, string.find
 local HOUR = 3600
 
 GL.SET, GL.ID = "glogo", "logo"
-GL.VERSION = 1
-GL.W, GL.H = 48, 56
-GL.MAX_COLORS = 32
-GL.MAX_RECTS = 640             -- textures of a logo at the full size (SPEC-25 §3.8)
-GL.MAX_CODE = 4000             -- characters of a code
-GL.MAX_PAYLOAD = 4 + 3 * GL.MAX_COLORS + 2 * GL.W * GL.H + 4
-GL.PREFIX = "ACL1:"
-GL.BYTES = 4352                -- Config.EstimateSize of the record; Net/Store.lua refuses a bigger one
-GL.PER_HOUR = 10               -- revisions of one author an hour
-GL.SMALL = 64                  -- below this size the logo is drawn from the 24 x 28 grid (a quarter of the textures)
--- The shield box in the 128 px field texture (Media/emblem_field.tga): x 21..107, y 8..124.
+GL.VERSION = 2
+GL.PREFIX = "ACL2:"
+GL.MIN_W, GL.MAX_W = 16, 192   -- the grid's width in cells; its height is Height(w)
+GL.MAX_COLORS = 255
+GL.MAX_CODE = 15000            -- characters of a code (a REC or a whisper holds 16384 bytes, Net/Codec.lua MAX_DECODED)
+GL.BOX_W, GL.BOX_H = 86, 116   -- the shield box in pixels of the 128 px field texture (Media/emblem_field.tga): x 21..107, y 8..124
 GL.BOX = { 21 / 128, 8 / 128, 86 / 128, 116 / 128 }
--- Row y (0-based) holds the cells INSET[y + 1] .. 47 - INSET[y + 1] (measured on emblem_field.tga, tools/logo_code.py mask).
-GL.INSET = { 24, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3,
-	4, 4, 4, 5, 6, 7, 8, 8, 9, 11, 11, 13, 14, 16, 17, 19, 21, 23, 24 }
+GL.MAX_PAYLOAD = 3 + 3 * GL.MAX_COLORS + 2 * GL.MAX_W * 259 + 4
+GL.MAX_DRAW = 3000             -- textures of one logo at most: a finer grid is drawn coarser (Level)
+GL.MIN_DRAW = 8                -- the coarsest grid drawn
+GL.BYTES = 15360               -- Config.EstimateSize of the record; Net/Store.lua refuses a bigger one
+GL.PER_HOUR = 10               -- revisions of one author an hour
+-- For each pixel row of the shield box (0..115), the pixels cut on each side (44: the row is outside); measured on
+-- emblem_field.tga (tools/logo_code.py mask).
+GL.ROWS = { 44, 44, 44, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+	2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 6, 6,
+	6, 7, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 13, 14, 14, 15, 16, 17, 18, 19, 19, 20, 22, 23, 24, 25, 26, 28, 29, 30,
+	32, 34, 35, 37, 39, 41, 44, 44, 44 }
 
-local W, H, INSET = GL.W, GL.H, GL.INSET
+local ROWS, BOX_W, BOX_H = GL.ROWS, GL.BOX_W, GL.BOX_H
 
 local function compat() return ns.Compat end
 local function store() return ns.Store end
@@ -71,10 +77,32 @@ local function isInt(v) return type(v) == "number" and v == v and v ~= huge and 
 
 function GL.Enabled() return ns.Features ~= nil and ns.Features.On("discovery") end
 
--- Whether the cell x, y (0-based) is inside the shield.
-function GL.Inside(x, y)
-	local inset = INSET[y + 1]
-	return inset ~= nil and x >= inset and x <= W - 1 - inset
+-- The height of a grid `w` cells wide (square cells over the shield box).
+function GL.Height(w) return floor(w * BOX_H / BOX_W + 0.5) end
+
+-- Whether the cell x, y (0-based) of a w x h grid is inside the shield (48 x 65 when w and h are not given).
+function GL.Inside(x, y, w, h)
+	w = w or 48
+	h = h or GL.Height(w)
+	local cut = ROWS[floor((y + 0.5) * BOX_H / h) + 1]
+	if not cut then return false end
+	local tx = (x + 0.5) * BOX_W / w
+	return tx >= cut and tx <= BOX_W - cut
+end
+
+-- The first and last cell inside the shield of row y of a w x h grid, or nil.
+local function rowSpan(y, w, h)
+	local cut = ROWS[floor((y + 0.5) * BOX_H / h) + 1]
+	if not cut or cut * 2 > BOX_W then return nil end
+	local a, b
+	for x = 0, w - 1 do
+		local tx = (x + 0.5) * BOX_W / w
+		if tx >= cut and tx <= BOX_W - cut then
+			a = a or x
+			b = x
+		end
+	end
+	return a, b
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -110,7 +138,7 @@ local function rectsOf(cells, w, h)
 			else
 				local x1 = x
 				while x1 + 1 < w and cells[base + x1 + 2] == v do x1 = x1 + 1 end
-				local key = x .. ":" .. x1 .. ":" .. v
+				local key = x * 65536 + x1 * 256 + v
 				local r = open[key]
 				if r then r[4] = r[4] + 1
 				else
@@ -127,14 +155,17 @@ local function rectsOf(cells, w, h)
 end
 GL.RectsOf = rectsOf
 
--- The index the field takes under the logo: the one most used by the first and last cell of each row (lowest on a tie).
-local function edgeOf(cells)
+-- The index the field takes under the logo: the one most used by the first and last cell inside the shield of each row
+-- (lowest on a tie).
+local function edgeOf(cells, w, h)
 	local count = {}
-	for y = 0, H - 1 do
-		local a, b = INSET[y + 1], W - 1 - INSET[y + 1]
-		if a <= b then
-			for _, x in ipairs({ a, b }) do
-				local v = cells[y * W + x + 1]
+	for y = 0, h - 1 do
+		local a, b = rowSpan(y, w, h)
+		if a then
+			local v = cells[y * w + a + 1]
+			if v ~= 0 then count[v] = (count[v] or 0) + 1 end
+			if b ~= a then
+				v = cells[y * w + b + 1]
 				if v ~= 0 then count[v] = (count[v] or 0) + 1 end
 			end
 		end
@@ -169,45 +200,46 @@ local function parse(code)
 	local raw = C.Compress.InflateZlib(bin)
 	if type(raw) ~= "string" then return nil, "encoding" end
 	local len = #raw
-	if len < 8 or len > GL.MAX_PAYLOAD then return nil, "size" end
+	if len < 7 or len > GL.MAX_PAYLOAD then return nil, "size" end
 	local s1, s2, s3, s4 = byte(raw, len - 3, len)
 	if GL.Adler32(raw, len - 4) ~= ((s1 * 256 + s2) * 256 + s3) * 256 + s4 then return nil, "checksum" end
-	local version, w, h, n = byte(raw, 1, 4)
+	local version, w, n = byte(raw, 1, 3)
 	if version ~= GL.VERSION then return nil, "version" end
-	if w ~= W or h ~= H then return nil, "size" end
-	if n < 1 or n > GL.MAX_COLORS or 4 + 3 * n > len - 4 then return nil, "palette" end
-	local logo = { n = n, colors = {}, rgb = {}, cells = {} }
+	if w < GL.MIN_W or w > GL.MAX_W then return nil, "size" end
+	local h = GL.Height(w)
+	if n < 1 or n > GL.MAX_COLORS or 3 + 3 * n > len - 4 then return nil, "palette" end
+	local logo = { w = w, h = h, n = n, colors = {}, rgb = {}, cells = {}, levels = {} }
 	for i = 1, n do
-		local r, g, b = byte(raw, 2 + 3 * i, 4 + 3 * i)
+		local r, g, b = byte(raw, 1 + 3 * i, 3 + 3 * i)
 		logo.colors[i] = (r * 256 + g) * 256 + b
 		logo.rgb[i] = { r / 255, g / 255, b / 255 }
 	end
-	local cells, filled, at, last = logo.cells, 0, 5 + 3 * n, len - 4
+	local total = w * h
+	local cells, filled, at, last = logo.cells, 0, 4 + 3 * n, len - 4
 	if (last - at + 1) % 2 ~= 0 then return nil, "runs" end
 	while at <= last do
 		local v, m = byte(raw, at, at + 1)
 		if v > n then return nil, "index" end
-		if m == 0 or filled + m > W * H then return nil, "runs" end
+		if m == 0 or filled + m > total then return nil, "runs" end
 		for k = filled + 1, filled + m do cells[k] = v end
 		filled = filled + m
 		at = at + 2
 	end
-	if filled ~= W * H then return nil, "runs" end
-	for y = 0, H - 1 do
-		local a, b, base = INSET[y + 1], W - 1 - INSET[y + 1], y * W
-		for x = 0, W - 1 do
-			if (x < a or x > b) and cells[base + x + 1] ~= 0 then return nil, "outside" end
+	if filled ~= total then return nil, "runs" end
+	for y = 0, h - 1 do
+		local a, b = rowSpan(y, w, h)
+		local base = y * w
+		for x = 0, w - 1 do
+			if (not a or x < a or x > b) and cells[base + x + 1] ~= 0 then return nil, "outside" end
 		end
 	end
-	logo.rects = rectsOf(cells, W, H)
-	if #logo.rects > GL.MAX_RECTS then return nil, "textures" end
-	logo.edge = edgeOf(cells)
+	logo.edge = edgeOf(cells, w, h)
 	return logo
 end
 
 -- A few codes decoded (the editor, the guild page and the list ask for the same ones again and again).
 local cache, cached = {}, 0
-GL.CACHE = 24
+GL.CACHE = 12
 
 function GL.Decode(code)
 	local clean, why = normalize(code)
@@ -246,56 +278,54 @@ function GL.Print(code)
 end
 
 local REASON = { empty = "GLOGO_BAD_EMPTY", long = "GLOGO_BAD_LONG", prefix = "GLOGO_BAD_PREFIX",
-	checksum = "GLOGO_BAD_CHECKSUM", version = "GLOGO_BAD_VERSION", textures = "GLOGO_BAD_TEXTURES" }
+	checksum = "GLOGO_BAD_CHECKSUM", version = "GLOGO_BAD_VERSION" }
 function GL.Reason(why) return REASON[why] or "GLOGO_BAD_DAMAGED" end
 
 ---------------------------------------------------------------------------------------------------------------------
--- Drawing (pure: the pixels every client computes the same)
+-- Drawing (pure: the pixels every client with the same screen computes the same)
 ---------------------------------------------------------------------------------------------------------------------
--- The 24 x 28 grid of the small sizes: each 2 x 2 block takes the index most of its cells have (lowest on a tie), and is
--- empty when fewer than two of its cells are inside the shield.
-local function halfCells(cells)
-	local out = {}
-	for by = 0, H / 2 - 1 do
-		for bx = 0, W / 2 - 1 do
-			local count, inside = {}, 0
-			for dy = 0, 1 do
-				for dx = 0, 1 do
-					local v = cells[(2 * by + dy) * W + 2 * bx + dx + 1]
-					if v ~= 0 then inside, count[v] = inside + 1, (count[v] or 0) + 1 end
-				end
-			end
-			local best, most = 0, 0
-			if inside >= 2 then
-				for v, c in pairs(count) do
-					if c > most or (c == most and v < best) then best, most = v, c end
-				end
-			end
-			out[by * (W / 2) + bx + 1] = best
+-- The grid `tw` cells wide drawn from the logo: each cell takes the cell under its centre.
+local function resample(logo, tw)
+	if tw >= logo.w then return logo.cells, logo.w, logo.h end
+	local th = GL.Height(tw)
+	local out, w, h, cells = {}, logo.w, logo.h, logo.cells
+	for y = 0, th - 1 do
+		local base = floor((y + 0.5) * h / th) * w
+		for x = 0, tw - 1 do
+			out[y * tw + x + 1] = cells[base + floor((x + 0.5) * w / tw) + 1]
 		end
 	end
-	return out
+	return out, tw, th
 end
 
-function GL.Rects(logo, small)
-	if type(logo) ~= "table" then return {} end
-	if not small then return logo.rects end
-	if not logo.small then logo.small = rectsOf(halfCells(logo.cells), W / 2, H / 2) end
-	return logo.small
+function GL.Level(logo, px)
+	if type(logo) ~= "table" or not logo.cells then return nil end
+	local tw = floor(tonumber(px) or 0)
+	tw = max(GL.MIN_DRAW, min(logo.w, tw))
+	while true do
+		local hit = logo.levels[tw]
+		if not hit then
+			local cells, w, h = resample(logo, tw)
+			hit = { w = w, h = h, rects = rectsOf(cells, w, h) }
+			logo.levels[tw] = hit
+		end
+		if #hit.rects <= GL.MAX_DRAW or tw <= GL.MIN_DRAW then return hit end
+		tw = max(GL.MIN_DRAW, floor(tw * 0.85))
+	end
 end
 
-local function round(x) return floor(x + 0.5) end
-
-function GL.Placed(logo, size)
-	if type(logo) ~= "table" or not isInt(size) or size <= 0 then return {}, nil end
-	local small = size < GL.SMALL
-	local cols, rows = small and W / 2 or W, small and H / 2 or H
+function GL.Placed(logo, size, scale)
+	if type(logo) ~= "table" or not logo.cells or type(size) ~= "number" or size <= 0 or size ~= size then return {}, nil end
+	scale = tonumber(scale)
+	if not scale or scale <= 0 or scale ~= scale or scale == huge then scale = 1 end
 	local bx, by, bw, bh = size * GL.BOX[1], size * GL.BOX[2], size * GL.BOX[3], size * GL.BOX[4]
-	local cw, ch = bw / cols, bh / rows
+	local level = GL.Level(logo, bw * scale)
+	local cw, ch = bw / level.w, bh / level.h
+	local function snap(v) return floor(v * scale + 0.5) / scale end
 	local out = {}
-	for _, r in ipairs(GL.Rects(logo, small)) do
-		local left, right = round(bx + r[1] * cw), round(bx + (r[1] + r[3]) * cw)
-		local top, bottom = round(by + r[2] * ch), round(by + (r[2] + r[4]) * ch)
+	for _, r in ipairs(level.rects) do
+		local left, right = snap(bx + r[1] * cw), snap(bx + (r[1] + r[3]) * cw)
+		local top, bottom = snap(by + r[2] * ch), snap(by + (r[2] + r[4]) * ch)
 		if right > left and bottom > top then
 			local c = logo.rgb[r[5]]
 			out[#out + 1] = { left, top, right - left, bottom - top, c[1], c[2], c[3] }
@@ -314,7 +344,7 @@ end
 
 function GL.ForView(code)
 	if code == nil or not GL.Shown() then return nil end
-	if type(code) == "table" then return code.rects and code or nil end
+	if type(code) == "table" then return code.cells and code or nil end
 	return (GL.Decode(code))
 end
 

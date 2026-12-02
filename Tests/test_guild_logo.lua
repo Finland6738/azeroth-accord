@@ -40,18 +40,20 @@ local function fixtures()
 	return FIX
 end
 
-local ALPHABET = "0123456789abcdefghijklmnopqrstuvw"
-local function cellsOf(text)
-	local out = {}
-	for i = 1, #text do out[i] = ALPHABET:find(text:sub(i, i), 1, true) - 1 end
-	return out
+-- The Adler-32 of the cells, one byte a cell in reading order (the fixtures carry it, tools/logo_code.py cells_sum).
+local function cellsSum(cells)
+	local parts = {}
+	for i = 1, #cells, 4000 do
+		parts[#parts + 1] = string.char(unpack(cells, i, math.min(#cells, i + 3999)))
+	end
+	return GL().Adler32(table.concat(parts))
 end
 
 -- A code made here, with the same format, from cells and a palette; `over` changes the header or the bytes.
 local function encode(cells, palette, over)
 	over = over or {}
 	local C = A().Compat
-	local b = { over.version or 1, over.w or 48, over.h or 56, over.n or #palette }
+	local b = { over.version or 2, over.w or 48, over.n or #palette }
 	for _, c in ipairs(palette) do
 		b[#b + 1] = math.floor(c / 65536) % 256; b[#b + 1] = math.floor(c / 256) % 256; b[#b + 1] = c % 256
 	end
@@ -72,11 +74,12 @@ local function encode(cells, palette, over)
 	return GL().PREFIX .. assert(C.Base64.Encode(assert(C.Compress.DeflateZlib(body))))
 end
 
--- Every cell inside the shield set to `fill(x, y)`.
-local function shieldCells(fill)
-	local cells = {}
-	for y = 0, 55 do
-		for x = 0, 47 do cells[y * 48 + x + 1] = GL().Inside(x, y) and fill(x, y) or 0 end
+-- Every cell inside the shield of a w-wide grid set to `fill(x, y)`.
+local function shieldCells(fill, w)
+	w = w or 48
+	local h, cells = GL().Height(w), {}
+	for y = 0, h - 1 do
+		for x = 0, w - 1 do cells[y * w + x + 1] = GL().Inside(x, y, w, h) and fill(x, y) or 0 end
 	end
 	return cells
 end
@@ -135,30 +138,35 @@ end
 describe("the code (SPEC-25 §3.8)", function()
 	before_boot(inGuild(1))
 
-	it("decodes the converter's codes: palette, every cell, the textures and the field colour", function()
+	it("decodes the converter's codes: size, palette, every cell, the rectangles and the field colour", function()
 		for name, f in pairs(fixtures()) do
 			local logo, why = GL().Decode(f.code)
 			notNil(logo, name .. ": " .. tostring(why))
+			eq(logo.w, f.width, name); eq(logo.h, GL().Height(f.width), name)
 			deepEq(logo.colors, f.palette, name)
-			deepEq(logo.cells, cellsOf(f.cells), name)
-			eq(#logo.rects, f.rects, name)
+			eq(#logo.cells, logo.w * logo.h, name)
+			eq(cellsSum(logo.cells), f.cells, name .. ": every cell")
+			eq(#GL().RectsOf(logo.cells, logo.w, logo.h), f.rects, name)
 			eq(logo.edge, f.edge, name)
 			eq(logo.n, f.colors, name)
-			truthy(#logo.rects <= GL().MAX_RECTS, name)
-			for y = 0, 55 do
-				for x = 0, 47 do
-					if not GL().Inside(x, y) then eq(logo.cells[y * 48 + x + 1], 0, name .. " outside the shield") end
+			for y = 0, logo.h - 1 do
+				for x = 0, logo.w - 1 do
+					if not GL().Inside(x, y, logo.w, logo.h) then
+						eq(logo.cells[y * logo.w + x + 1], 0, name .. " outside the shield")
+					end
 				end
 			end
 			truthy(GL().Print(f.code):match("^%x%x%x%x%x%x%x%x$") ~= nil)
-			T.log(("logo %-10s %4d characters, %2d colours, %3d textures (%d at the small sizes)"):format(name, #f.code,
-				logo.n, #logo.rects, #GL().Rects(logo, true)))
+			T.log(("logo %-12s %3dx%-3d %5d characters, %3d colours, %4d rectangles, %4d drawn at 150 (x1), %4d at 150 (x2)")
+				:format(name, logo.w, logo.h, #f.code, logo.n, f.rects, #GL().Placed(logo, 150, 1), #GL().Placed(logo, 150, 2)))
 		end
-		truthy(fixtures().photo_few.simplified == false and fixtures().photo.colors == 32)
+		local big = fixtures().photo_max
+		truthy(big.width == GL().MAX_W and big.colors == 255 and #big.code <= GL().MAX_CODE, "the largest grid, 255 colours")
+		truthy(fixtures().star_center.width == GL().MAX_W)
 	end)
 
 	it("ignores spaces and line breaks, and the cleaned code is the same code", function()
-		local f = fixtures().star_black
+		local f = fixtures().star_center
 		local broken = "  " .. f.code:sub(1, 40) .. "\n" .. f.code:sub(41, 300) .. " \r\n\t" .. f.code:sub(301) .. "\n"
 		eq(GL().Clean(broken), f.code)
 		eq(GL().Print(broken), GL().Print(f.code))
@@ -171,7 +179,8 @@ describe("the code (SPEC-25 §3.8)", function()
 		local cells, pal = logo.cells, logo.colors
 		local function why(code) local x, w = GL().Decode(code) isNil(x) return w end
 		eq(why(nil), "empty"); eq(why(""), "empty"); eq(why("   \n"), "empty"); eq(why(42), "empty")
-		eq(why(GL().PREFIX .. string.rep("A", 4000)), "long")
+		eq(why(GL().PREFIX .. string.rep("A", GL().MAX_CODE)), "long")
+		eq(why("ACL1:" .. f.code:sub(6)), "prefix", "the first format")
 		eq(why("XYZ1:" .. f.code:sub(6)), "prefix")
 		eq(why(f.code:sub(6)), "prefix", "without the prefix")
 		eq(why(GL().PREFIX .. "abc|def="), "encoding", "a character outside Base64")
@@ -180,12 +189,11 @@ describe("the code (SPEC-25 §3.8)", function()
 		eq(why(f.code:sub(1, #f.code - 8) .. "AAAAAAAA"), "encoding", "cut short")
 		notNil(GL().Decode(encode(cells, pal)), "the test's own encoder writes a valid code")
 		eq(why(encode(cells, pal, { checksum = true })), "checksum")
-		eq(why(encode(cells, pal, { version = 2 })), "version")
-		eq(why(encode(cells, pal, { w = 47 })), "size")
+		eq(why(encode(cells, pal, { version = 3 })), "version")
+		eq(why(encode(cells, pal, { w = GL().MIN_W - 1 })), "size")
+		eq(why(encode(cells, pal, { w = GL().MAX_W + 1 })), "size")
+		eq(why(encode(cells, pal, { w = 47 })), "runs", "another width: the cells do not add up")
 		eq(why(encode(cells, pal, { n = 0 })), "palette")
-		local many = {}
-		for i = 1, 33 do many[i] = i end
-		eq(why(encode(cells, many)), "palette", "33 colours")
 		local bad = {}
 		for i, v in ipairs(cells) do bad[i] = v end
 		bad[200] = #pal + 1
@@ -199,14 +207,12 @@ describe("the code (SPEC-25 §3.8)", function()
 		for i, v in ipairs(cells) do out[i] = v end
 		out[1] = 1                                   -- the top left corner is outside the shield
 		eq(why(encode(out, pal)), "outside")
-		-- a checkerboard of two colours: one texture per cell, over the budget
-		eq(why(encode(shieldCells(function(x, y) return (x + y) % 2 + 1 end), { 0xFF0000, 0x0000FF })), "textures")
 		eq(#Mock.errors, 0)
 	end)
 
 	it("has a message for every reason in the editor", function()
 		for _, w in ipairs({ "empty", "long", "prefix", "encoding", "size", "checksum", "version", "palette", "runs", "index",
-			"outside", "textures" }) do
+			"outside" }) do
 			local key = GL().Reason(w)
 			truthy(key:match("^GLOGO_BAD_"), w)
 			local text = LibStub("AceLocale-3.0"):GetLocale("AzerothAccord", true)[key]
@@ -214,10 +220,15 @@ describe("the code (SPEC-25 §3.8)", function()
 		end
 	end)
 
-	it("keeps the payload and the code within their caps", function()
-		eq(GL().MAX_PAYLOAD, 4 + 96 + 2 * 48 * 56 + 4)
-		local rec = { id = "logo", author = OFF, rev = 1, time = GetServerTime(), v = 1, c = string.rep("A", GL().MAX_CODE) }
+	it("keeps the payload and the code within their caps, and the longest code fits one message", function()
+		eq(GL().MAX_PAYLOAD, 3 + 3 * 255 + 2 * 192 * 259 + 4)
+		eq(GL().Height(GL().MAX_W), 259); eq(GL().Height(48), 65)
+		local long = GL().PREFIX .. string.rep("A", GL().MAX_CODE - #GL().PREFIX)
+		local rec = { id = "logo", author = OFF, rev = 1, time = GetServerTime(), v = 2, c = long }
 		truthy(A().Config.EstimateSize(rec) <= GL().BYTES, "a record with the longest code fits " .. A().Config.EstimateSize(rec))
+		eq(S().SETS.glogo.maxBytes, GL().BYTES)
+		-- the logo travels alone: the answer to an outsider with the longest code is one message within Codec.MAX_DECODED
+		notNil(A().Codec:Encode("GPROF", { t = "GPROF", k = "logo", h = "0123abcd", c = long }), "one GPROF logo message")
 	end)
 end)
 
@@ -225,21 +236,34 @@ end)
 describe("drawing the logo", function()
 	before_boot(inGuild(1))
 
-	it("places the same pixels on every client, inside the emblem, a quarter of the textures below 64", function()
-		local logo = GL().Decode(fixtures().star_black.code)
-		for _, size in ipairs({ 150, 96, 64, 48 }) do
-			local rects, field = GL().Placed(logo, size)
-			local again = GL().Placed(logo, size)
-			deepEq(rects, again, "the same every time")
-			truthy(#rects > 0)
-			if size >= 64 then truthy(#rects <= #logo.rects) else truthy(#rects <= #GL().Rects(logo, true)) end
-			for _, r in ipairs(rects) do
-				truthy(r[1] >= 0 and r[2] >= 0 and r[1] + r[3] <= size and r[2] + r[4] <= size, "inside " .. size)
-				for k = 5, 7 do truthy(r[k] >= 0 and r[k] <= 1) end
+	it("draws at most one cell a pixel, snapped to the pixels, within the texture budget", function()
+		for _, name in ipairs({ "star_center", "photo_max", "photo_few" }) do
+			local logo = GL().Decode(fixtures()[name].code)
+			for _, size in ipairs({ 150, 96, 48, 28 }) do
+				for _, scale in ipairs({ 1, 1.5, 2 }) do
+					local rects, field = GL().Placed(logo, size, scale)
+					deepEq(rects, (GL().Placed(logo, size, scale)), "the same every time")
+					truthy(#rects > 0 and #rects <= GL().MAX_DRAW, name .. " " .. size .. " x" .. scale .. ": " .. #rects)
+					local level = GL().Level(logo, size * GL().BOX[3] * scale)
+					truthy(level.w <= math.max(GL().MIN_DRAW, math.floor(size * GL().BOX[3] * scale)) and level.w <= logo.w,
+						"never more cells than pixels")
+					for _, r in ipairs(rects) do
+						truthy(r[1] >= 0 and r[2] >= 0 and r[1] + r[3] <= size + 1e-9 and r[2] + r[4] <= size + 1e-9, "inside")
+						for k = 1, 4 do
+							local px = r[k] * scale
+							truthy(math.abs(px - math.floor(px + 0.5)) < 1e-6, "on the pixel grid")
+						end
+						for k = 5, 7 do truthy(r[k] >= 0 and r[k] <= 1) end
+					end
+					deepEq(field, logo.rgb[logo.edge])
+				end
 			end
-			deepEq(field, logo.rgb[logo.edge])
 		end
-		truthy(#GL().Rects(logo, true) * 2 < #logo.rects, "the small sizes need fewer textures")
+		local big = GL().Decode(fixtures().photo_max.code)
+		truthy(#GL().RectsOf(big.cells, big.w, big.h) > GL().MAX_DRAW, "the full grid is over the budget")
+		truthy(GL().Level(big, 192).w < 192, "so it is drawn coarser")
+		local row = GL().Level(big, 28 * GL().BOX[3])
+		truthy(row.w <= 18 and #GL().Placed(big, 28, 1) <= row.w * row.h, "a list row draws a small grid")
 	end)
 
 	it("draws the logo in the metal frame with pooled textures, and the emblem again without it", function()
@@ -248,7 +272,7 @@ describe("drawing the logo", function()
 		local emb = { t = 2, e = 1006, b = 0, gc = 0x1F3A58, bc = 0xD7DDE4, ec = 0xE3B43D }
 		local drawn = e:SetEmblem(emb, "Accord", code)
 		eq(drawn.emblem, "logo")
-		eq(drawn.logo, #GL().Placed(GL().Decode(code), 150))
+		eq(drawn.logo, #GL().Placed(GL().Decode(code), 150, 1 / A().Theme.PixelSize(e.shield)))
 		eq(drawn.frame, "media"); eq(drawn.gloss, "media"); eq(drawn.field, "media")
 		local pool = #e.logoTex
 		local shown = 0
@@ -261,12 +285,12 @@ describe("drawing the logo", function()
 		drawn = e:SetEmblem(emb, "Accord", nil)
 		truthy(drawn.emblem ~= "logo" and drawn.logo == nil, "no logo: the emblem's pieces")
 		for _, t in ipairs(e.logoTex) do falsy(t:IsShown()) end
-		drawn = e:SetEmblem(emb, "Accord", "ACL1:broken")
+		drawn = e:SetEmblem(emb, "Accord", "ACL2:broken")
 		truthy(drawn.emblem ~= "logo", "an invalid code: the emblem")
 		local small = A().Emblem.Create(UIParent, 48)
 		drawn = small:SetEmblem(nil, "Accord", code)
 		eq(drawn.emblem, "logo")
-		truthy(drawn.logo <= #GL().Rects(GL().Decode(code), true))
+		truthy(drawn.logo <= #GL().Level(GL().Decode(code), 48 * GL().BOX[3] / A().Theme.PixelSize(small.shield)).rects)
 		eq(#Mock.errors, 0)
 	end)
 
@@ -319,7 +343,7 @@ describe("the record `glogo` (SPEC-25 §5.1)", function()
 			return r
 		end
 		eq(S():Receive("glogo", { rec({ zz = 1 }) }, "Boss", "GUILD"), 0, "an unknown field")
-		eq(S():Receive("glogo", { rec({ c = "ACL1:AAAA" }) }, "Boss", "GUILD"), 0, "a code that does not decode")
+		eq(S():Receive("glogo", { rec({ c = "ACL2:AAAA" }) }, "Boss", "GUILD"), 0, "a code that does not decode")
 		eq(S():Receive("glogo", { rec({ c = code .. " " }) }, "Boss", "GUILD"), 0, "a code not cleaned")
 		eq(S():Receive("glogo", { rec({ id = "other" }) }, "Boss", "GUILD"), 0, "another id")
 		eq(S():Receive("glogo", { rec({ author = "Player-1-00000B0B" }) }, "Bob", "GUILD"), 0, "a member's own record")
@@ -370,6 +394,9 @@ describe("the member who answers (SPEC-25 §6.7)", function()
 		T.log(("logo: the answer `logo` with the star is %d B encoded, %d pieces of %d B"):format(bytes,
 			math.ceil(bytes / A().Transport.WIRE_LIMIT), A().Transport.WIRE_LIMIT))
 		truthy(bytes <= GL().MAX_CODE + 200)
+		local most = #A().Codec:Encode("GPROF", { t = "GPROF", k = "logo", h = data.lg, c = fixtures().photo_max.code })
+		T.log(("logo: the answer with the 192x259 photo of 255 colours is %d B encoded, %d pieces"):format(most,
+			math.ceil(most / A().Transport.WIRE_LIMIT)))
 		deliver("Stranger-Far", { k = "lask", h = data.lg })
 		eq(#ofKind(sent, "logo"), 1, "once per sender in 10 minutes")
 		deliver("Other-Far", { k = "lask", h = data.lg })

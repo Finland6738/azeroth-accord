@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-02 (issue #401; the owner's design of 2026-12-02)
-- Amended: 2026-12-02 (the converter moved to the author's site, point 1)
+- Amended: 2026-12-02 (the converter moved to the author's site, point 1; the code became scalable, point 2)
 - Extends: [ADR 0035](0035-public-guild-profile-only-on-request-only-by-whisper.md) (one more thing leaves the guild, on request)
 
 ## Context
@@ -30,12 +30,17 @@ an unknown field of `gprofile` (Q230), or the traffic budget and the whisper rul
    `docs/specs/wow-guild-logo.md` there), with the site's design and its nine languages. The image still never leaves
    the browser and the tool sends nothing; the site has no analytics today, and any it adds would be the site's own
    choice. `site/` here keeps only redirects from the old address, still published by the `Pages` workflow.
-2. **The code is only pixel colours**: 48 × 56 cells over the shield, at most 32 colours, the cells outside the shield
-   empty, run-length encoded, with a version and an Adler-32, compressed with zlib and written in Base64 after the
-   prefix `ACL1:` (at most 4000 characters, at most 640 one-colour rectangles to draw). The algorithm is the same in the
-   site's tool (`src/scripts/guild-logo.ts`, checked by its `npm run logo:check`) and in this repository's reference encoder (`tools/logo_code.py`), whose codes the
-   Lua tests decode. Accord validates a code strictly and draws it with pooled one-colour textures; anything invalid
-   draws the normal emblem.
+2. **The code is only pixel colours**, in a **scalable** grid (amended the same day: the owner saw the first 48 × 56
+   grid and asked for "scalable, with the most possible"): square cells over the shield, a width of 16 to 192 cells
+   written in the code (at most 192 × 259), up to 255 colours, the cells outside the shield empty, run-length encoded,
+   with a version (2) and an Adler-32, compressed with zlib and written in Base64 after the prefix `ACL2:`, at most
+   15000 characters, so the code always fits one Accord message (16384 bytes) and travels **alone**, apart from the rest
+   of the sync. The algorithm is the same in the site's tool (`src/scripts/guild-logo.ts`, checked by its
+   `npm run logo:check`) and in this repository's reference encoder (`tools/logo_code.py`), whose codes the Lua tests
+   decode. The code has no texture limit: Accord draws at most one cell per physical pixel of the shield and at most
+   3000 one-colour textures, making the grid coarser beyond that. Accord validates a code strictly and draws it with
+   pooled one-colour textures snapped to the pixels; anything invalid draws the normal emblem. The first format
+   (`ACL1:`, 48 × 56, 32 colours) was never in a release and is not read.
 3. **Its own set inside the guild**: `glogo`, one record, written and passed on only by officers (NET-12, as
    `gprofile`), with a summary kind of its own (`lo`, sparse); never inside `gprofile` and never `"extra"`.
 4. **Outside the guild, on demand**: the `data` and `same` answers carry only the logo's fingerprint; the asker that does
@@ -49,12 +54,12 @@ an unknown field of `gprofile` (Q230), or the traffic budget and the whisper rul
 
 - A guild gets its own look without the project adding images to the addon, and without anything in the addon that
   opens a file or a link.
-- The logo costs nothing to a guild without one (sparse summary, no `lg`), about 1 KB on the guild channel when an
-  officer saves a typical logo, and about 1 KB more per outsider who discovers the guild (measured in
-  `Tests/test_guild_logo.lua`). The worst code, 4000 characters, is about 16 whisper pieces, once per asker every
-  10 minutes.
-- A logo has up to 640 textures; the lists draw a quarter of the cells. How that performs in the real client is not
-  verified yet (SPEC-25 §14).
+- The logo costs nothing to a guild without one (sparse summary, no `lg`), about 1 to 4 KB on the guild channel when an
+  officer saves a logo, and as much again per outsider who discovers the guild (measured in
+  `Tests/test_guild_logo.lua`). The longest code, 15000 characters, is one message of about 11 KB (about 44 pieces),
+  once per asker every 10 minutes.
+- A logo is drawn with up to 3000 textures on the guild page and a few hundred in a list row. How that performs in the
+  real client is not verified yet (SPEC-25 §14).
 - Accord cannot judge what an image shows: the page asks to use only images one has the right to use, and every viewer
   can switch logos off (SPEC-10 Q259).
 - Older clients (up to 0.23) ignore the set, the fingerprint and the request, and keep showing the normal emblem (Q257).

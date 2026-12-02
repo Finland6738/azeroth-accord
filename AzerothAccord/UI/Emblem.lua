@@ -13,7 +13,8 @@
 --                                         emblem = "file" | "path" | "media" | "initial" | "logo", logo = textures }
 --                                         (tests, /accord debug)
 --   The logo is one texture of one colour per rectangle (GuildLogo.Placed: the runs of a row joined with the same runs
---   below, at most GuildLogo.MAX_RECTS; the small sizes a quarter of that), from a pool kept with the frame.
+--   below, never more cells than the shield has physical pixels and at most GuildLogo.MAX_DRAW textures), snapped to
+--   the pixels of this frame, from a pool kept with the frame.
 --   Emblem.ReadTabard([noWait])           -> emb (t = 1) | nil, state: "ok" | "noguild" | "pending" (the client has not
 --                                         sent the tabard yet: wait for GUILDTABARD_UPDATE) | "none" (no tabard)
 --   Emblem.GameEmblemsLoad()              whether this client draws the game's emblem sheet (else only the addon's symbols)
@@ -116,8 +117,16 @@ local function hideLogo(frame)
 	for _, tex in ipairs(frame.logoTex) do tex:Hide() end
 end
 
+-- Physical pixels in one UI unit of the shield (the logo is drawn at most one cell a pixel, snapped to them).
+local function pixelScale(frame)
+	local Theme = ns.Theme
+	local ok, unit = pcall(function() return Theme and Theme.PixelSize and Theme.PixelSize(frame.shield) end)
+	if ok and type(unit) == "number" and unit > 0 and unit == unit then return 1 / unit end
+	return 1
+end
+
 local function drawLogo(frame, spec, logo)
-	local rects, field = Logo().Placed(logo, frame.shieldSize)
+	local rects, field = Logo().Placed(logo, frame.shieldSize, pixelScale(frame))
 	for _, layer in ipairs(spec.layers) do
 		if layer.id == "field" or layer.id == "gloss" or layer.id == "frame" then
 			local tex = texFor(frame, layer.id)

@@ -619,7 +619,7 @@ function Pages.identity.LogoState()
 		if logo then
 			out.preview = logo.code
 			out.save = can and logo.code ~= saved
-			out.line = (logo.code == saved and L["GPED_LOGO_SAME"] or L["GPED_LOGO_VALID"]):format(logo.n, #logo.rects)
+			out.line = (logo.code == saved and L["GPED_LOGO_SAME"] or L["GPED_LOGO_VALID"]):format(logo.w, logo.h, logo.n)
 			out.token = "ok"
 		else
 			out.line, out.token = L[Logo.Reason(why)], "err"
@@ -628,7 +628,7 @@ function Pages.identity.LogoState()
 		out.line, out.token = L[Editor.logoSaid[1]], Editor.logoSaid[2]
 	elseif saved then
 		local logo = Logo.Decode(saved)
-		out.line = logo and L["GPED_LOGO_SET"]:format(logo.n, #logo.rects) or L["GPED_LOGO_NONE"]
+		out.line = logo and L["GPED_LOGO_SET"]:format(logo.w, logo.h, logo.n) or L["GPED_LOGO_NONE"]
 	else
 		out.line = L["GPED_LOGO_NONE"]
 	end

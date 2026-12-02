@@ -1,33 +1,36 @@
-"""The custom guild logo code (issue #401, SPEC-25 section 3.8): the reference encoder and decoder.
+"""The custom guild logo code (issue #401, SPEC-25 section 3.8): the reference encoder and decoder, format 2 (ACL2).
 
-The web converter (the tool wow-guild-logo of the author's site, repository Finland6738.github.io,
+The web converter (the tool "Create guild emblem" of the author's site, repository Finland6738.github.io,
 src/scripts/guild-logo.ts; its `npm run logo:check` compares it with this script's fixtures) and this script run the
-same algorithm, step by step, with the same numbers;
-the addon only decodes (AzerothAccord/Data/GuildLogo.lua). The Lua tests decode codes this script wrote
-(Tests/fixtures/logo_codes.lua).
+same algorithm, step by step, with the same numbers; the addon only decodes and draws (AzerothAccord/Data/GuildLogo.lua).
+The Lua tests decode codes this script wrote (Tests/fixtures/logo_codes.lua).
 
-  The grid       48 x 56 cells over the shield of Media/emblem_field.tga (its box x 21..107, y 8..124 of 128), so a
-                 cell is a little taller than wide. INSET[y] is the shield's shape: row y holds the cells
-                 INSET[y] .. 47 - INSET[y]; every other cell is empty (index 0).
-  Sampling       the image is fitted into the box (cover: it fills the box and is cut; contain: it fits whole), and each
-                 cell averages SAMPLES x SAMPLES points, each the nearest pixel laid over the chosen background (black
-                 or white), so transparent areas take that colour.
-  Colours        median cut to at most `colors` (32 at most); every cell takes the nearest palette colour; the palette
-                 keeps only the colours used, in the order they first appear (left to right, top to bottom).
-  Textures       the addon draws a logo with one texture per rectangle: the runs of one colour in a row, joined with the
-                 same run of the rows below (rects()). A logo with more than MAX_RECTS rectangles is simplified: single
-                 stray cells take their neighbours' colour, then the colours go down one at a time.
-  The payload    version, width, height, palette size n, n x (r, g, b), then (index, length 1..255) runs over the 2688
-                 cells in reading order (index 0 = empty, 1..n = palette), then the Adler-32 of everything before it (4
-                 bytes, big-endian). zlib (RFC 1950), Base64, and the prefix PREFIX: the code.
+  The grid       scalable: W x height(W) cells over the shield box of Media/emblem_field.tga (x 21..107, y 8..124 of
+                 128), W from MIN_W to MAX_W, height(W) = floor(W * 116 / 86 + 0.5), so the cells are square
+                 (192 x 259 at most). The shield's shape is ROWS: for each of the 116 pixel rows of the box, the pixels
+                 cut on each side. Cell (x, y) is inside when its centre's pixel row keeps its centre's column
+                 (inside()); every other cell is empty (index 0).
+  Sampling       the image is fitted into the box (cover: it fills the box and is cut; contain: it fits whole; center:
+                 it fits whole in a box INNER of the shield's, lifted by LIFT of its height), and each cell averages
+                 SAMPLES x SAMPLES points, each the nearest pixel laid over the chosen background (black or white).
+  Colours        median cut to at most `colors` (MAX_COLORS = 255 at most); every cell takes the nearest palette colour;
+                 the palette keeps only the colours used, in the order they first appear.
+  The payload    version (2), W, n, n x (r, g, b), then (index, length 1..255) runs over the W x height(W) cells in
+                 reading order (index 0 = empty, 1..n = palette), then the Adler-32 of everything before it (4 bytes,
+                 big-endian). zlib (RFC 1950), Base64, and the prefix PREFIX: the code, at most MAX_CODE characters.
+  Fitting        a code longer than MAX_CODE is made again with fewer colours (x 3/4, down to 16), then a narrower grid
+                 (W - 16 each time) with the colours asked again, until it fits (convert()).
+  Drawing        the addon draws one texture per rectangle (runs of one colour in a row joined with the same run below)
+                 and never more cells than the screen has pixels: levels() and placed() are the same walk as the addon.
 
-Usage (Python 3, no packages needed except Pillow to read an image file):
-  python -X utf8 tools/logo_code.py encode <image> [--fit cover|contain] [--bg black|white] [--colors 32]
+Usage (Python 3; Pillow only to read an image file):
+  python -X utf8 tools/logo_code.py encode <image> [--fit contain|cover|center] [--bg black|white] [--width 192]
+                                           [--colors 255]
   python -X utf8 tools/logo_code.py decode <code | file with the code>
-  python -X utf8 tools/logo_code.py fixtures      rewrites Tests/fixtures/logo_codes.lua from the built-in samples
-  python -X utf8 tools/logo_code.py site-assets <folder>   writes the converter's shield pictures (PNG) from
-                                                          Media/emblem_*.tga into <folder>
-  python -X utf8 tools/logo_code.py mask          prints the shield rows measured on Media/emblem_field.tga
+  python -X utf8 tools/logo_code.py fixtures                 rewrites Tests/fixtures/logo_codes.lua from built-in samples
+  python -X utf8 tools/logo_code.py site-assets <folder>     writes the converter's shield pictures (PNG) from
+                                                             Media/emblem_*.tga into <folder>
+  python -X utf8 tools/logo_code.py mask                     prints ROWS measured on Media/emblem_field.tga
 """
 import base64
 import math
@@ -36,50 +39,66 @@ import sys
 import zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-VERSION = 1
-W, H = 48, 56
-MAX_COLORS = 32
-MAX_RECTS = 640
-MAX_CODE = 4000
-MAX_PAYLOAD = 4 + 3 * MAX_COLORS + 2 * W * H + 4
-PREFIX = "ACL1:"
-SAMPLES = 6
-BOX_W, BOX_H = 86.0, 116.0          # the shield box in the 128 px field texture
+VERSION = 2
+PREFIX = "ACL2:"
+MIN_W, MAX_W = 16, 192
+MAX_COLORS = 255
+MIN_COLORS = 16                    # convert() takes colours away down to this before it narrows the grid
+MAX_CODE = 15000                   # characters (a REC or a whisper of Accord holds 16384 bytes, Net/Codec.lua)
+SAMPLES = 4
+BOX_W, BOX_H = 86, 116             # the shield box in the 128 px field texture
 BOX = (21, 8, 86, 116)
-CELL_W, CELL_H = BOX_W / W, BOX_H / H
+INNER, LIFT = 0.72, 0.05           # the box of the fit "center"
+MAX_DRAW = 3000                    # textures the addon draws for one logo at most (levels())
+MIN_DRAW = 8                       # the narrowest grid the addon draws
 BACKGROUNDS = {"black": (0, 0, 0), "white": (255, 255, 255)}
-INSET = [24, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3,
-         4, 4, 4, 5, 6, 7, 8, 8, 9, 11, 11, 13, 14, 16, 17, 19, 21, 23, 24]
-assert len(INSET) == H
+# For each pixel row of the box (0..115), the pixels cut on each side (44: the whole row is outside).
+ROWS = [44, 44, 44, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+        2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 6, 6,
+        6, 7, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 13, 14, 14, 15, 16, 17, 18, 19, 19, 20, 22, 23, 24, 25, 26, 28, 29, 30,
+        32, 34, 35, 37, 39, 41, 44, 44, 44]
+assert len(ROWS) == BOX_H
 
 
-def inside(x, y):
-    return INSET[y] <= x <= W - 1 - INSET[y]
+def height(w):
+    return math.floor(w * BOX_H / BOX_W + 0.5)
+
+
+def inside(x, y, w, h):
+    """Whether cell (x, y) of a w x h grid is inside the shield."""
+    cut = ROWS[math.floor((y + 0.5) * BOX_H / h)]
+    tx = (x + 0.5) * BOX_W / w
+    return cut <= tx <= BOX_W - cut
 
 
 # ---------------------------------------------------------------------------------------------------------------------
 # Sampling: an RGBA image (a flat list of (r, g, b, a) rows by rows) into the cells
 # ---------------------------------------------------------------------------------------------------------------------
-def sample(pixels, iw, ih, fit="cover", bg="black"):
-    """Returns grid[y][x] = (r, g, b) inside the shield, None outside."""
+def sample(pixels, iw, ih, w, fit="contain", bg="black"):
+    """Returns grid[y][x] = (r, g, b) inside the shield, None outside, for a grid w cells wide."""
+    h = height(w)
+    cell_w, cell_h = BOX_W / w, BOX_H / h
     br, bgc, bb = BACKGROUNDS[bg]
-    k = max(BOX_W / iw, BOX_H / ih) if fit == "cover" else min(BOX_W / iw, BOX_H / ih)
-    ox, oy = (BOX_W - iw * k) / 2, (BOX_H - ih * k) / 2
+    if fit == "cover":
+        k = max(BOX_W / iw, BOX_H / ih)
+    elif fit == "center":
+        k = min(BOX_W * INNER / iw, BOX_H * INNER / ih)
+    else:
+        k = min(BOX_W / iw, BOX_H / ih)
+    ox, oy = (BOX_W - iw * k) / 2, (BOX_H - ih * k) / 2 - (BOX_H * LIFT if fit == "center" else 0)
     n = SAMPLES * SAMPLES
     grid = []
-    for cy in range(H):
+    for cy in range(h):
         row = []
-        for cx in range(W):
-            if not inside(cx, cy):
+        for cx in range(w):
+            if not inside(cx, cy, w, h):
                 row.append(None)
                 continue
             sr = sg = sb = 0.0
             for j in range(SAMPLES):
-                py = (cy + (j + 0.5) / SAMPLES) * CELL_H
-                sy = math.floor((py - oy) / k)
+                sy = math.floor(((cy + (j + 0.5) / SAMPLES) * cell_h - oy) / k)
                 for i in range(SAMPLES):
-                    px = (cx + (i + 0.5) / SAMPLES) * CELL_W
-                    sx = math.floor((px - ox) / k)
+                    sx = math.floor(((cx + (i + 0.5) / SAMPLES) * cell_w - ox) / k)
                     if 0 <= sx < iw and 0 <= sy < ih:
                         r, g, b, a = pixels[sy * iw + sx]
                         sr += (r * a + br * (255 - a)) / 255
@@ -104,20 +123,20 @@ def _range(box):
 def median_cut(colors, k):
     """colors: the cells' colours (with repeats). Returns at most k colours."""
     boxes = [sorted(colors)]
+    spans = [max(_range(boxes[0]))]
     while len(boxes) < k:
         best, best_span = -1, 0
-        for i, box in enumerate(boxes):
-            span = max(_range(box))
+        for i, span in enumerate(spans):
             if span > best_span:
                 best, best_span = i, span
         if best < 0:
             break
-        box = boxes[best]
-        spans = _range(box)
-        ch = spans.index(max(spans))
-        box = sorted(box, key=lambda c: (c[ch], c[0], c[1], c[2]))
+        rng = _range(boxes[best])
+        ch = rng.index(max(rng))
+        box = sorted(boxes[best], key=lambda c: (c[ch], c))
         mid = len(box) // 2
         boxes[best:best + 1] = [box[:mid], box[mid:]]
+        spans[best:best + 1] = [max(_range(box[:mid])), max(_range(box[mid:]))]
     out = []
     for box in boxes:
         m = len(box)
@@ -129,18 +148,21 @@ def quantize(grid, k):
     """Returns (idx grid with 0 outside and 1..n inside, palette list of n colours)."""
     colors = [c for row in grid for c in row if c is not None]
     pal = median_cut(colors, k)
-    order, palette, idx = {}, [], []
+    order, palette, idx, near = {}, [], [], {}
     for row in grid:
         out = []
         for c in row:
             if c is None:
                 out.append(0)
                 continue
-            best, bd = 0, None
-            for i, p in enumerate(pal):
-                d = (c[0] - p[0]) ** 2 + (c[1] - p[1]) ** 2 + (c[2] - p[2]) ** 2
-                if bd is None or d < bd:
-                    best, bd = i, d
+            best = near.get(c)
+            if best is None:
+                best, bd = 0, None
+                for i, p in enumerate(pal):
+                    d = (c[0] - p[0]) ** 2 + (c[1] - p[1]) ** 2 + (c[2] - p[2]) ** 2
+                    if bd is None or d < bd:
+                        best, bd = i, d
+                near[c] = best
             if best not in order:
                 palette.append(pal[best])
                 order[best] = len(palette)
@@ -149,45 +171,19 @@ def quantize(grid, k):
     return idx, palette
 
 
-def despeckle(idx):
-    out = [row[:] for row in idx]
-    for y in range(H):
-        row = idx[y]
-        for x in range(1, W - 1):
-            if row[x] != 0 and row[x - 1] != 0 and row[x - 1] == row[x + 1] and row[x] != row[x - 1]:
-                out[y][x] = row[x - 1]
-    return out
-
-
-def compact(idx, palette):
-    """The palette with only the colours used, in order of first use (and idx renumbered)."""
-    order, pal, out = {}, [], []
-    for row in idx:
-        r = []
-        for v in row:
-            if v == 0:
-                r.append(0)
-                continue
-            if v not in order:
-                pal.append(palette[v - 1])
-                order[v] = len(pal)
-            r.append(order[v])
-        out.append(r)
-    return out, pal
-
-
 def rects(idx):
-    """The rectangles the addon draws: [x, y, w, h, index] (runs of a row joined with the same run below)."""
+    """The rectangles of a grid: [x, y, w, h, index] (runs of a row joined with the same run below)."""
     out, open_ = [], {}
-    for y in range(H):
-        row, now, x = idx[y], {}, 0
-        while x < W:
+    w = len(idx[0])
+    for y, row in enumerate(idx):
+        now, x = {}, 0
+        while x < w:
             v = row[x]
             if v == 0:
                 x += 1
                 continue
             x1 = x
-            while x1 + 1 < W and row[x1 + 1] == v:
+            while x1 + 1 < w and row[x1 + 1] == v:
                 x1 += 1
             key = (x, x1, v)
             r = open_.get(key)
@@ -203,13 +199,15 @@ def rects(idx):
 
 
 def edge(idx):
-    """The index the field takes under a logo (Data/GuildLogo.lua): the one most used by the first and last cell of each
+    """The index the field takes under a logo: the one most used by the first and last cell inside the shield of each
     row (the lowest on a tie); 0 when there is none."""
+    h, w = len(idx), len(idx[0])
     count = {}
-    for y in range(H):
-        if INSET[y] > W - 1 - INSET[y]:
+    for y in range(h):
+        xs = [x for x in range(w) if inside(x, y, w, h)]
+        if not xs:
             continue
-        for v in (idx[y][INSET[y]], idx[y][W - 1 - INSET[y]]):
+        for v in {xs[0]: idx[y][xs[0]], xs[-1]: idx[y][xs[-1]]}.values():
             if v:
                 count[v] = count.get(v, 0) + 1
     best, most = 0, 0
@@ -217,19 +215,6 @@ def edge(idx):
         if count[v] > most:
             best, most = v, count[v]
     return best
-
-
-def convert(grid, colors=MAX_COLORS):
-    """Returns (idx, palette, info) within MAX_RECTS: info = { colors, simplified }."""
-    colors = max(2, min(MAX_COLORS, int(colors)))
-    for k in range(colors, 1, -1):
-        idx, pal = quantize(grid, k)
-        if len(rects(idx)) <= MAX_RECTS:
-            return idx, pal, {"colors": len(pal), "simplified": k < colors, "asked": colors}
-        idx2, pal2 = compact(despeckle(idx), pal)
-        if len(rects(idx2)) <= MAX_RECTS:
-            return idx2, pal2, {"colors": len(pal2), "simplified": True, "asked": colors}
-    raise ValueError("too detailed: more than %d textures even with 2 colours" % MAX_RECTS)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -244,7 +229,7 @@ def adler32(data):
 
 
 def payload(idx, palette):
-    out = bytearray([VERSION, W, H, len(palette)])
+    out = bytearray([VERSION, len(idx[0]), len(palette)])
     for r, g, b in palette:
         out += bytes([r, g, b])
     flat = [v for row in idx for v in row]
@@ -261,10 +246,12 @@ def payload(idx, palette):
 
 
 def encode(idx, palette):
-    code = PREFIX + base64.b64encode(zlib.compress(payload(idx, palette), 9)).decode("ascii")
-    if len(code) > MAX_CODE:
-        raise ValueError("code too long: %d characters" % len(code))
-    return code
+    """The code, whatever its length (convert() keeps it within MAX_CODE)."""
+    return PREFIX + base64.b64encode(zlib.compress(payload(idx, palette), 9)).decode("ascii")
+
+
+def max_payload(w):
+    return 3 + 3 * MAX_COLORS + 2 * w * height(w) + 4
 
 
 def decode(code):
@@ -280,20 +267,22 @@ def decode(code):
         raw = zlib.decompress(base64.b64decode(code[len(PREFIX):], validate=True))
     except Exception:
         raise ValueError("encoding")
-    if len(raw) > MAX_PAYLOAD or len(raw) < 8:
+    if len(raw) < 7 or len(raw) > max_payload(MAX_W):
         raise ValueError("size")
     body, s = raw[:-4], raw[-4:]
     if adler32(body) != int.from_bytes(s, "big"):
         raise ValueError("checksum")
     if body[0] != VERSION:
         raise ValueError("version")
-    if body[1] != W or body[2] != H:
+    w = body[1]
+    if not MIN_W <= w <= MAX_W:
         raise ValueError("size")
-    n = body[3]
-    if not 1 <= n <= MAX_COLORS or len(body) < 4 + 3 * n:
+    h = height(w)
+    n = body[2]
+    if not 1 <= n <= MAX_COLORS or len(body) < 3 + 3 * n:
         raise ValueError("palette")
-    pal = [tuple(body[4 + 3 * i:7 + 3 * i]) for i in range(n)]
-    runs, flat = body[4 + 3 * n:], []
+    pal = [tuple(body[3 + 3 * i:6 + 3 * i]) for i in range(n)]
+    runs, flat = body[3 + 3 * n:], []
     if len(runs) % 2:
         raise ValueError("runs")
     for i in range(0, len(runs), 2):
@@ -303,25 +292,62 @@ def decode(code):
         if m == 0:
             raise ValueError("runs")
         flat += [v] * m
-        if len(flat) > W * H:
+        if len(flat) > w * h:
             raise ValueError("runs")
-    if len(flat) != W * H:
+    if len(flat) != w * h:
         raise ValueError("runs")
-    idx = [flat[y * W:(y + 1) * W] for y in range(H)]
-    for y in range(H):
-        for x in range(W):
-            if idx[y][x] != 0 and not inside(x, y):
+    idx = [flat[y * w:(y + 1) * w] for y in range(h)]
+    for y in range(h):
+        for x in range(w):
+            if idx[y][x] != 0 and not inside(x, y, w, h):
                 raise ValueError("outside")
-    if len(rects(idx)) > MAX_RECTS:
-        raise ValueError("textures")
     return idx, pal
 
 
-def convert_image(pixels, iw, ih, fit="cover", bg="black", colors=MAX_COLORS):
-    idx, pal, info = convert(sample(pixels, iw, ih, fit, bg), colors)
-    code = encode(idx, pal)
-    info.update(rects=len(rects(idx)), length=len(code))
-    return code, idx, pal, info
+def convert(pixels, iw, ih, fit="contain", bg="black", w=MAX_W, colors=MAX_COLORS):
+    """The logo within MAX_CODE: returns (code, idx, palette, info); info = { width, colors, asked, simplified }."""
+    w = max(MIN_W, min(MAX_W, int(w)))
+    asked = max(2, min(MAX_COLORS, int(colors)))
+    width = w
+    while width >= MIN_W:
+        grid = sample(pixels, iw, ih, width, fit, bg)
+        k = asked
+        while True:
+            idx, pal = quantize(grid, k)
+            code = encode(idx, pal)
+            if len(code) <= MAX_CODE:
+                return code, idx, pal, {"width": width, "colors": len(pal), "asked": asked,
+                                        "simplified": width < w or k < asked}
+            if k <= MIN_COLORS:
+                break
+            k = max(MIN_COLORS, k * 3 // 4)
+        width -= 16
+    raise ValueError("too detailed even at %d cells and %d colours" % (MIN_W, MIN_COLORS))
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Drawing: the same walk as Data/GuildLogo.lua (Levels, Placed)
+# ---------------------------------------------------------------------------------------------------------------------
+def resample(idx, tw):
+    """The grid tw cells wide drawn from idx: each cell takes the cell under its centre."""
+    h, w = len(idx), len(idx[0])
+    if tw >= w:
+        return idx
+    th = height(tw)
+    return [[idx[math.floor((y + 0.5) * h / th)][math.floor((x + 0.5) * w / tw)] for x in range(tw)] for y in range(th)]
+
+
+def level(idx, shield_px):
+    """The grid the addon draws for a shield shield_px physical pixels wide: at most one cell a pixel, at most
+    MAX_DRAW rectangles (15% narrower each time)."""
+    w = len(idx[0])
+    tw = max(MIN_DRAW, min(w, math.floor(shield_px)))
+    while True:
+        grid = resample(idx, tw)
+        rs = rects(grid)
+        if len(rs) <= MAX_DRAW or tw <= MIN_DRAW:
+            return grid, rs
+        tw = max(MIN_DRAW, math.floor(tw * 0.85))
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -373,26 +399,37 @@ def lua_string(s):
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
+# name, sample, fit, background, width asked, colours asked
+SAMPLES_LIST = [("star_black", "star", "contain", "black", 64, 32), ("star_white", "star", "contain", "white", 64, 32),
+                ("photo", "photo", "cover", "black", 96, 64), ("photo_few", "photo", "cover", "white", 48, 6),
+                ("star_center", "star", "center", "black", 192, 255), ("photo_max", "photo", "cover", "black", 192, 255)]
+
+
+def cells_sum(idx):
+    return adler32(bytes(v for row in idx for v in row))
+
+
 def write_fixtures():
     out = ["-- Codes written by tools/logo_code.py (fixtures): do not edit by hand, run the script again.",
-           "-- Each entry: the code, the palette (0xRRGGBB), the cells as one string (a character per cell, \"0\" empty,",
-           "-- then \"1\"..\"9\", \"a\"..\"w\" for indices 1..32), the rectangles the addon draws, and the options used.",
+           "-- Each entry: the code, the options asked (fit, bg, asked width and colours), what came out (width, colours,",
+           "-- simplified), the palette (0xRRGGBB), the Adler-32 of the cells (one byte a cell, reading order), the",
+           "-- rectangles of the whole grid, and the field colour.",
            "return {"]
-    alphabet = "0123456789abcdefghijklmnopqrstuvw"
-    samples = [("star_black", sample_star(), "contain", "black", 32), ("star_white", sample_star(), "contain", "white", 32),
-               ("photo", sample_photo(), "cover", "black", 32), ("photo_few", sample_photo(), "cover", "white", 6)]
-    for name, (px, iw, ih), fit, bg, colors in samples:
-        code, idx, pal, info = convert_image(px, iw, ih, fit, bg, colors)
+    made = {"star": sample_star(), "photo": sample_photo()}
+    for name, which, fit, bg, w, colors in SAMPLES_LIST:
+        px, iw, ih = made[which]
+        code, idx, pal, info = convert(px, iw, ih, fit, bg, w, colors)
         didx, dpal = decode(code)
         assert didx == idx and dpal == pal
-        cells = "".join(alphabet[v] for row in idx for v in row)
         out.append("\t%s = { code = %s," % (name, lua_string(code)))
+        out.append("\t\tfit = %s, bg = %s, ask = %d, askColors = %d, width = %d, colors = %d, simplified = %s," % (
+            lua_string(fit), lua_string(bg), w, colors, info["width"], info["colors"],
+            "true" if info["simplified"] else "false"))
         out.append("\t\tpalette = { %s }," % ", ".join("0x%02X%02X%02X" % c for c in pal))
-        out.append("\t\tcells = %s," % lua_string(cells))
-        out.append("\t\trects = %d, edge = %d, fit = %s, bg = %s, colors = %d, simplified = %s }," % (
-            info["rects"], edge(idx), lua_string(fit), lua_string(bg), info["colors"], "true" if info["simplified"] else "false"))
-        print("%-10s %4d chars, %2d colours, %3d textures%s" % (name, info["length"], info["colors"], info["rects"],
-                                                              ", simplified" if info["simplified"] else ""))
+        out.append("\t\tcells = %d, rects = %d, edge = %d }," % (cells_sum(idx), len(rects(idx)), edge(idx)))
+        print("%-12s %3d x %-3d %5d chars, %3d colours, %4d textures%s" % (
+            name, info["width"], height(info["width"]), len(code), info["colors"], len(rects(idx)),
+            ", simplified" if info["simplified"] else ""))
     out.append("}")
     path = os.path.join(ROOT, "Tests", "fixtures", "logo_codes.lua")
     with open(path, "w", encoding="utf-8", newline="\n") as f:
@@ -421,12 +458,11 @@ def measure_mask():
     a = Image.open(os.path.join(ROOT, "AzerothAccord", "Media", "emblem_field.tga")).convert("RGBA").split()[-1]
     x0, y0, bw, bh = BOX
     out = []
-    for cy in range(H):
-        ty = int(y0 + (cy + 0.5) * bh / H)
-        xs = [cx for cx in range(W) if a.getpixel((int(x0 + (cx + 0.5) * bw / W), ty)) > 127]
-        out.append(24 if not xs else max(xs[0], W - 1 - xs[-1]))
+    for ty in range(bh):
+        xs = [px for px in range(bw) if a.getpixel((x0 + px, y0 + ty)) > 127]
+        out.append(bw // 2 + 1 if not xs else max(xs[0], bw - 1 - xs[-1]))
     print(out)
-    print("same as INSET:", out == INSET)
+    print("same as ROWS:", out == ROWS)
 
 
 def main(argv):
@@ -435,7 +471,7 @@ def main(argv):
         return 0
     cmd, rest = argv[0], argv[1:]
     if cmd == "encode":
-        opts = {"fit": "cover", "bg": "black", "colors": MAX_COLORS}
+        opts = {"fit": "contain", "bg": "black", "width": MAX_W, "colors": MAX_COLORS}
         path = None
         i = 0
         while i < len(rest):
@@ -446,10 +482,11 @@ def main(argv):
                 path = rest[i]
                 i += 1
         px, iw, ih = load_image(path)
-        code, _, _, info = convert_image(px, iw, ih, opts["fit"], opts["bg"], int(opts["colors"]))
+        code, idx, pal, info = convert(px, iw, ih, opts["fit"], opts["bg"], int(opts["width"]), int(opts["colors"]))
         print(code)
-        sys.stderr.write("%d characters, %d colours, %d textures%s\n" % (info["length"], info["colors"], info["rects"],
-                                                                         ", simplified" if info["simplified"] else ""))
+        sys.stderr.write("%d x %d cells, %d characters, %d colours, %d textures%s\n" % (
+            info["width"], height(info["width"]), len(code), info["colors"], len(rects(idx)),
+            ", simplified" if info["simplified"] else ""))
         return 0
     if cmd == "decode":
         text = rest[0]
@@ -457,7 +494,7 @@ def main(argv):
             with open(text, encoding="utf-8") as f:
                 text = f.read()
         idx, pal = decode(text)
-        print("valid: %d colours, %d textures" % (len(pal), len(rects(idx))))
+        print("valid: %d x %d cells, %d colours, %d textures" % (len(idx[0]), len(idx), len(pal), len(rects(idx))))
         return 0
     if cmd == "fixtures":
         write_fixtures()
