@@ -20,6 +20,7 @@
 --   View:TogglePin(row), View:Ask(account), View:AskAll(), View:Whisper(m)   the officers' clicks
 local ADDON_NAME, ns = ...
 ns = ns or {}
+local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
 local View = {}
 ns.GuildAddonsView, ns.modules = View, ns.modules or {}
 ns.modules.GuildAddonsView = View
@@ -81,11 +82,11 @@ end
 function View.Rows(search)
 	local summary = ns.Census:Summary()
 	local rows = allRows(summary)
-	local query = lower(search)
+	local query = Fold(search)
 	if query == "" then return rows, summary, rows end
 	local out = {}
 	for _, row in ipairs(rows) do
-		if lower(row.name):find(query, 1, true) or lower(row.folder):find(query, 1, true) then out[#out + 1] = row end
+		if Fold(row.name):find(query, 1, true) or Fold(row.folder):find(query, 1, true) then out[#out + 1] = row end
 	end
 	return out, summary, rows
 end

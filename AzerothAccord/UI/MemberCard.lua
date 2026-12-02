@@ -464,10 +464,10 @@ local function layoutBadges(f, d, pad, y)
 	for i, b in ipairs(d.badges or {}) do
 		local badge = f.badges[i]
 		if not badge then
-			badge = Widgets.Badge(f, b.text:upper(), b.tone)
+			badge = Widgets.Badge(f, ns.Normalize.Upper(b.text), b.tone)
 			f.badges[i] = badge
 		end
-		badge:SetBadge(b.text:upper(), b.tone)
+		badge:SetBadge(ns.Normalize.Upper(b.text), b.tone)
 		badge:ClearAllPoints()
 		badge:SetPoint("TOPLEFT", f, "TOPLEFT", x, -y)
 		badge:Show()
@@ -520,7 +520,7 @@ function Card:Layout()
 		card:ClearAllPoints()
 		card:SetPoint("TOPLEFT", f.content, "TOPLEFT", pad, -(y - (self.scroll or 0)))
 		card:SetWidth(inner)
-		card.heading:SetText((sec.title or ""):upper())
+		card.heading:SetText(ns.Normalize.Upper(sec.title or ""))
 		ns.Assets.SetIcon(card.icon, Card.SECTION_ICONS[sec.id] or "info")
 		if sec.count then card.count:SetBadge(tostring(sec.count), "neutral") card.count:Show() else card.count:Hide() end
 		local top = y

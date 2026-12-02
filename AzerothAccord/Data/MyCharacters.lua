@@ -125,7 +125,7 @@ function My:ReadProfs()
 		local id, r = num(p.skillLine), rank(p.rank)
 		if id and r and r >= 1 then
 			local m = rank(p.maxRank)
-			list[#list + 1] = { id = floor(id), n = type(p.name) == "string" and p.name:sub(1, 40) or nil, r = r,
+			list[#list + 1] = { id = floor(id), n = type(p.name) == "string" and ns.Normalize.Cut(p.name, 40) or nil, r = r,
 				m = m and m >= r and m or nil, p = p.primary == true or nil }
 			if #list == My.PROFS_MAX then break end
 		end

@@ -16,6 +16,7 @@
 --   Model.Section(entry, open)    the section "Security" of the member card
 local ADDON_NAME, ns = ...
 ns = ns or {}
+local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
 local Model = {}
 ns.SecurityModel, ns.modules = Model, ns.modules or {}
 ns.modules.SecurityModel = Model
@@ -121,7 +122,7 @@ function Model.Rows(filter, t)
 	local S = Score()
 	local out = {}
 	if not (S and Model.Allowed()) then return out end
-	local needle = filter.search and filter.search ~= "" and filter.search:lower() or nil
+	local needle = filter.search and filter.search ~= "" and Fold(filter.search) or nil
 	local seen = {}
 	local function add(guid, name, classFile, former)
 		if seen[guid] then return end
@@ -129,7 +130,7 @@ function Model.Rows(filter, t)
 		local res = S:Of(guid, t)
 		if res.light == "cleared" and not filter.cleared then return end
 		if not (matchesLight(res, filter.light or "all") and matchesLabel(res, filter.label or "any")) then return end
-		if needle and not tostring(name):lower():find(needle, 1, true) then return end
+		if needle and not Fold(tostring(name)):find(needle, 1, true) then return end
 		out[#out + 1] = { guid = guid, name = name, classFile = classFile, main = former and "" or mainName(guid), res = res,
 			label = res.label, sortKey = Model.SortKey(res), former = former or nil }
 	end

@@ -265,7 +265,7 @@ local function buildLeft(page)
 	page.applySlot:SetHeight(1)
 	page.divider = Widgets.Divider(b)
 	page.contactTitle = Widgets.Text(b, "Eyebrow", "text-3", "LEFT")
-	page.contactTitle:SetText((L["GPROF_PART_CONTACT"] or ""):upper())
+	page.contactTitle:SetText(ns.Normalize.Upper(L["GPROF_PART_CONTACT"] or ""))
 	page.contactIcon = Widgets.Icon(b, icon("contact"), 14, "text-3")
 	page.contactIcon:SetPoint("LEFT", page.contactTitle, "RIGHT", 6, 0)
 	-- the Discord link: a read-only field, selected on focus (Ctrl+C), never a button that would open anything
@@ -503,7 +503,7 @@ local function drawLook(page, look, width)
 	local bodyW = width - 2 * Page.CARD_PAD
 	card:SetWidth(width)
 	-- the status after the title, "they are looking for your class" at the right (below when there is no room)
-	card.status:Set({ text = (look.status.text or ""):upper(), kind = look.status.tone or (look.status.open and "ok" or "closed"),
+	card.status:Set({ text = ns.Normalize.Upper(look.status.text or ""), kind = look.status.tone or (look.status.open and "ok" or "closed"),
 		icon = look.status.icon })
 	page.shown["badge_" .. tostring(look.status.key)] = true
 	card.status:ClearAllPoints()

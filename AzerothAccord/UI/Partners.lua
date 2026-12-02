@@ -12,6 +12,7 @@
 --   :Rows(), :Open(mode)
 local ADDON_NAME, ns = ...
 ns = ns or {}
+local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
 local View = {}
 ns.PartnersView, ns.modules = View, ns.modules or {}
 ns.modules.PartnersView = View
@@ -156,12 +157,12 @@ end
 function View:Rows()
 	if not (P() and (P().Enabled() or demo())) then return {} end
 	local all = P():Rows(self:Guild())
-	local needle = lower(self.search or "")
+	local needle = Fold(self.search or "")
 	if needle == "" then return all end
 	local out = {}
 	for _, r in ipairs(all) do
 		local with = P().WithText(r)
-		if lower(r.name or ""):find(needle, 1, true) or lower(with):find(needle, 1, true) then out[#out + 1] = r end
+		if Fold(r.name or ""):find(needle, 1, true) or Fold(with):find(needle, 1, true) then out[#out + 1] = r end
 	end
 	return out
 end

@@ -38,16 +38,7 @@ end
 
 -- `text` cut to at most `limit` bytes, never inside a character; spaces stay (the player may still be typing).
 function Model.CutBytes(text, limit)
-	text = text or ""
-	if #text <= limit then return text end
-	local cut = max(0, limit)
-	-- a byte 128..191 continues a character: step back to where it starts
-	while cut > 0 do
-		local nextByte = text:byte(cut + 1)
-		if not nextByte or nextByte < 128 or nextByte >= 192 then break end
-		cut = cut - 1
-	end
-	return text:sub(1, cut)
+	return ns.Normalize.Cut(text or "", max(0, limit))
 end
 
 ---------------------------------------------------------------------------------------------------------------------

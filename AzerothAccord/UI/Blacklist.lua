@@ -15,6 +15,7 @@
 --   :UseTarget(), :Save(), :CancelForm(), :PressEdit(), :PressRemove()
 local ADDON_NAME, ns = ...
 ns = ns or {}
+local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
 local View = {}
 ns.BlacklistView, ns.modules = View, ns.modules or {}
 ns.modules.BlacklistView = View
@@ -99,11 +100,11 @@ end
 function View:Rows()
 	if not (B() and (B().Enabled() or demo())) then return {} end
 	local all = B():List()
-	local needle = lower(self.search or "")
+	local needle = Fold(self.search or "")
 	if needle == "" then return all end
 	local out = {}
 	for _, e in ipairs(all) do
-		if lower(e.name or ""):find(needle, 1, true) or lower(e.why or ""):find(needle, 1, true) then out[#out + 1] = e end
+		if Fold(e.name or ""):find(needle, 1, true) or Fold(e.why or ""):find(needle, 1, true) then out[#out + 1] = e end
 	end
 	return out
 end

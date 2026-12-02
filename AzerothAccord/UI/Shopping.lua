@@ -16,6 +16,7 @@
 --   View:BankList() / View:Request(bankRow)          the Ask the bank list; Request prefills the bank request form
 local ADDON_NAME, ns = ...
 ns = ns or {}
+local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
 local View = {}
 ns.ShoppingView, ns.modules = View, ns.modules or {}
 ns.modules.ShoppingView = View
@@ -465,10 +466,10 @@ end
 function View.RecipeChoices(line, search)
 	local out = {}
 	local cat = line and ns.RecipeCatalogue and ns.RecipeCatalogue:Get(line)
-	local needle = type(search) == "string" and search ~= "" and search:lower() or nil
+	local needle = type(search) == "string" and search ~= "" and Fold(search) or nil
 	for _, id in ipairs(cat and cat.ids or {}) do
 		local name = ns.Recipes.NameOf(id)
-		if name and (not needle or name:lower():find(needle, 1, true)) then out[#out + 1] = { id = id, text = name } end
+		if name and (not needle or Fold(name):find(needle, 1, true)) then out[#out + 1] = { id = id, text = name } end
 	end
 	table.sort(out, function(a, b) if a.text ~= b.text then return a.text < b.text end return a.id < b.id end)
 	return out
@@ -617,7 +618,7 @@ function View:Refresh()
 	local rows = result.rows
 	if View.search and View.search ~= "" then   -- the panel's search filters the materials too
 		local needle, keep = View.search:lower(), {}
-		for _, r in ipairs(rows) do if r.name:lower():find(needle, 1, true) then keep[#keep + 1] = r end end
+		for _, r in ipairs(rows) do if Fold(r.name):find(needle, 1, true) then keep[#keep + 1] = r end end
 		rows = keep
 	end
 	f.mats:SetData(rows, true)

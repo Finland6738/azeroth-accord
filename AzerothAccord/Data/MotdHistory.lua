@@ -23,6 +23,7 @@
 -- MOTD_HISTORY_CHANGED().
 local ADDON_NAME, ns = ...
 ns = ns or {}
+local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
 local Motd = {}
 ns.MotdHistory, ns.modules = Motd, ns.modules or {}
 ns.modules.MotdHistory = Motd
@@ -432,10 +433,10 @@ end
 
 function Motd:List(opts)
 	opts = opts or {}
-	local needle = type(opts.search) == "string" and opts.search ~= "" and opts.search:lower() or nil
+	local needle = type(opts.search) == "string" and opts.search ~= "" and Fold(opts.search) or nil
 	local out = {}
 	for _, row in ipairs(rows(self, opts.t)) do
-		if not needle or row.text:lower():find(needle, 1, true) then out[#out + 1] = row end
+		if not needle or Fold(row.text):find(needle, 1, true) then out[#out + 1] = row end
 	end
 	return out
 end

@@ -72,7 +72,7 @@ local function text(v, max) return type(v) == "string" and #v <= max and not v:f
 function Req.CleanText(value)
 	if type(value) ~= "string" then return "" end
 	value = value:gsub("[%c|]", " "):gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
-	return value:sub(1, Req.MAX_REASON)
+	return ns.Normalize.Cut(value, Req.MAX_REASON)   -- never inside a character (UI-06)
 end
 
 -- A reason or a note read from a record, safe to show: cleaned like Req.CleanText, nil when empty or not a text. A record

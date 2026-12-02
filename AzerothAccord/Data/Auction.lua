@@ -44,6 +44,7 @@
 -- Switch: Core/Features.lua "auctions" (it also needs "econ"). Bus: AUCTION_CHANGED(id).
 local ADDON_NAME, ns = ...
 ns = ns or {}
+local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
 local Auction = {}
 ns.Auction, ns.modules = Auction, ns.modules or {}
 ns.modules.Auction = Auction
@@ -509,13 +510,13 @@ local RUNNING = { open = 1, closing = 1, ended = 2, sold = 2, unsold = 3, closed
 -- auctions of hidden board authors left out (the player's own always shown). opts = { search, t }.
 function Auction:List(opts)
 	opts = opts or {}
-	local needle = type(opts.search) == "string" and opts.search ~= "" and opts.search:lower() or nil
+	local needle = type(opts.search) == "string" and opts.search ~= "" and Fold(opts.search) or nil
 	local hidden = ns.Board and function(guid) return ns.Board:IsHidden(guid) end or function() return false end
 	local out = {}
 	for _, row in ipairs(rows(opts.t)) do
 		local keep = row.state ~= "withdrawn" and (row.mine or not hidden(row.seller))
 		if keep and needle then
-			keep = row.itemName:lower():find(needle, 1, true) ~= nil or row.sellerName:lower():find(needle, 1, true) ~= nil
+			keep = Fold(row.itemName):find(needle, 1, true) ~= nil or Fold(row.sellerName):find(needle, 1, true) ~= nil
 		end
 		if keep then out[#out + 1] = row end
 	end

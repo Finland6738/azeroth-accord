@@ -383,6 +383,83 @@ describe("a Russian client", function()
 	end)
 end)
 
+describe("a Russian client with Accord in English (review L10N-01)", function()
+	before_boot(function(M) M.player.locale = "ruRU" end)
+
+	it("draws every face with the game's fonts: the client's names are in Cyrillic", function()
+		AzerothAccordDB.settings.language = "enUS"
+		Mock.Reload()
+		local A = AzerothAccord
+		eq(A.Locales.current, "enUS")
+		eq(A.Locales.client, "ruRU")
+		eq(A.Theme.fontScript, "cyrillic", "the script of the client, not of the interface")
+		for id in pairs(A.Theme.fontObjects) do eq(A.Theme.fontStatus[id], "game", id) end
+		eq(#Mock.errors, 0)
+	end)
+end)
+
+describe("a language that cannot be used now (review L10N-05)", function()
+	it("follows Automatic for this load and keeps the saved choice", function()
+		local Lc = AzerothAccord.Locales
+		Lc.meta.frFR.complete = false   -- a version where one key of the French table is missing
+		local code, kept = Lc.Resolve("frFR", "deDE")
+		eq(code, "deDE", "Automatic on a German client")
+		eq(kept, "frFR")
+		code, kept = Lc.Resolve("frFR", "enUS")
+		eq(code, "enUS"); eq(kept, "frFR")
+		Lc.meta.frFR.complete = true
+		code, kept = Lc.Resolve("frFR", "enUS")
+		eq(code, "frFR"); isNil(kept, "complete again: the choice comes back by itself")
+		code, kept = Lc.Resolve("auto", "itIT")
+		eq(code, "itIT"); isNil(kept)
+	end)
+
+	it("never rewrites the saved value at load, and has a line to say why", function()
+		AzerothAccordDB.settings.language = "frFR"
+		local source = Mock.ReadSource("AzerothAccord/Core/Locales.lua")
+		falsy(source:find('Config:Set("account.settings.language"', 1, true), "Apply does not write the setting")
+		Mock.Reload()
+		eq(AzerothAccordDB.settings.language, "frFR")
+		eq(AzerothAccord.Locales.current, "frFR")
+		truthy(loadLocale("enUS").LANG_KEPT:find("%s", 1, true))
+	end)
+end)
+
+describe("the glyphs the shipped fonts do not have (review L10N-02)", function()
+	it("no table writes the signs for about, at most or at least", function()
+		local bad = {}
+		for _, lang in ipairs(AzerothAccord.Locales.LANGS) do
+			for k, v in pairs(loadLocale(lang.code)) do
+				if type(v) == "string" and (v:find("\226\137\136", 1, true) or v:find("\226\137\164", 1, true)
+					or v:find("\226\137\165", 1, true)) then
+					bad[#bad + 1] = lang.code .. ":" .. k
+				end
+			end
+		end
+		table.sort(bad)
+		deepEq(bad, {})
+		eq(AzerothAccord.StatsView.GLYPH[">="], ">=")
+	end)
+end)
+
+describe("case beyond A-Z (review L10N-03, L10N-04)", function()
+	it("folds and raises accented Latin and Cyrillic letters, and keeps the rest", function()
+		local N = AzerothAccord.Normalize
+		eq(N.Upper("Attività"), "ATTIVITÀ")
+		eq(N.Upper("Имя игрока"), "ИМЯ ИГРОКА")
+		eq(N.Upper("Ölçü straße łódź"), "ÖLÇÜ STRAßE ŁÓDŹ")
+		eq(N.Fold("ÉCOLE Жора Ёлка"), "école жора ёлка")
+		eq(N.Fold("공대 公会 Bob"), "공대 公会 bob")
+		eq(N.Fold(nil), "")
+		truthy(N.Fold("Жора-Гордунни"):find(N.Fold("жора"), 1, true))
+	end)
+
+	it("a column title is written in capitals with its accents (Italian To-do: ATTIVITÀ)", function()
+		local t = AzerothAccord.Widgets.DataTable(CreateFrame("Frame"), { { id = "a", title = "Attività", flex = 1 } }, {})
+		eq(t.heads[1].label:GetText(), "ATTIVITÀ")
+	end)
+end)
+
 describe("the Russian plural forms (SPEC-27 LANG-65)", function()
 	before_boot(function(M) M.player.locale = "ruRU" end)
 

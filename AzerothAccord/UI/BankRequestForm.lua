@@ -34,28 +34,10 @@ local function trim(s) return type(s) == "string" and (s:gsub("^%s+", ""):gsub("
 local function sheet() return ns.MemberCard end
 
 ---------------------------------------------------------------------------------------------------------------------
--- Esc: the Accord window steps out of UISpecialFrames while the panel is open
+-- Esc: the Accord window steps out of UISpecialFrames while the panel is open (Widgets.HoldEscape, review UI-01)
 ---------------------------------------------------------------------------------------------------------------------
 local function holdWindow()
-	local name = ns.Window and ns.Window.NAME
-	if not name or type(UISpecialFrames) ~= "table" then return end
-	for i, n in ipairs(UISpecialFrames) do
-		if n == name then
-			table.remove(UISpecialFrames, i)
-			Form.held = name
-			return
-		end
-	end
-end
-
--- One frame later: the game may still be walking the list that closed the panel.
-local function releaseWindow()
-	local function release()
-		if not Form.held or (Form.frame and Form.frame:IsVisible()) then return end
-		Widgets.CloseOnEscape(Form.held)
-		Form.held = nil
-	end
-	if not (ns.Compat and ns.Compat.After(0, release)) then release() end
+	if Form.frame then Widgets.HoldEscape(Form.frame, Form.NAME) end
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -248,7 +230,6 @@ function Form:Build(parent)
 	f:SetScript("OnShow", function() holdWindow() end)
 	f:SetScript("OnHide", function()
 		closePicker(f)
-		releaseWindow()
 		if not f:IsShown() then   -- closed (Esc, the cross), not only hidden with the window
 			View:Layout()
 			local t = View:Table()
@@ -419,7 +400,7 @@ function Form:Open(spec)
 	if Mode.picked then f.item:SetText(Mode.picked.text) end
 	if spec.count then f.amount:SetText(tostring(spec.count)) end
 	if spec.reason then
-		f.reason:SetText(ns.BankRequests.CleanText(spec.reason):sub(1, ns.BankRequests.MAX_REASON))
+		f.reason:SetText(ns.BankRequests.CleanText(spec.reason))
 	end
 	Widgets.Say(f.status, spec.note or "", "text-2")
 	f.scroll:SetVerticalScroll(0)

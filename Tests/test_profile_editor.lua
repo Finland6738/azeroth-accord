@@ -389,6 +389,24 @@ describe("the editor: draft, Publish, Save changes and Take back", function()
 		eq(#Mock.errors, 0)
 	end)
 
+	it("without a draft, another officer's save shows at once and is never written back (review UI-04)", function()
+		Ed():Load()
+		Ed():Set(draft())
+		truthy(Ed():Commit())
+		isNil(Ed().Draft(), "nothing typed since")
+		local held = S():Get("gprofile", "profile")
+		local other = {}
+		for k, v in pairs(held) do other[k] = v end
+		other.author, other.rev, other.time, other.note = OFF, held.rev + 1, GetServerTime(), "Theirs"
+		eq(S():Receive("gprofile", { other }, "Boss", "GUILD"), 1)
+		eq(Ed():Fields().note, "Theirs", "the fields follow the record")
+		falsy(Ed():Changed(), "nothing to save")
+		local rec, why = Ed():Commit()
+		isNil(rec); eq(why, "unchanged")
+		eq(GP():Get().note, "Theirs")
+		eq(#Mock.errors, 0)
+	end)
+
 	it("takes the profile back on the second click and keeps it for the next Publish", function()
 		Ed():Load()
 		Ed():Set(draft())

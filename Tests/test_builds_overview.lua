@@ -127,7 +127,7 @@ describe("the overview (SPEC-24 §11, the criterion of M18.13)", function()
 		eq(texts.talents:sub(1, #"10/3/0 · Fury raid"), "10/3/0 · Fury raid", "the points first")
 		contains(texts.talents, "+1")
 		eq(texts.gear, W()["BK_HAVE_COUNT"]:format(0, 2))
-		eq(texts.stats, K().StatName("HIT") .. " > " .. K().StatName("STR") .. " ≥ " .. K().StatName("CRIT") .. "  +1")
+		eq(texts.stats, K().StatName("HIT") .. " > " .. K().StatName("STR") .. " >= " .. K().StatName("CRIT") .. "  +1")
 		eq(texts.guides, "Fury in the raid")
 		falsy(d.rows.talents.empty)
 		-- a spec with nothing says so in words, in every row

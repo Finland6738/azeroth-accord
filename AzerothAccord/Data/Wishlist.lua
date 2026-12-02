@@ -25,6 +25,7 @@
 -- Switch: Core/Features.lua "econ" (store def `feature = "econ"`). Bus: WISHLIST_CHANGED(guid).
 local ADDON_NAME, ns = ...
 ns = ns or {}
+local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
 local Wish = {}
 ns.Wishlist, ns.modules = Wish, ns.modules or {}
 ns.modules.Wishlist = Wish
@@ -319,7 +320,7 @@ function Wish:Guild(search, t)
 	local out = {}
 	if not (Wish.Enabled() and inGuild()) then return out end
 	t = t or now()
-	local needle = type(search) == "string" and search ~= "" and search:lower() or nil
+	local needle = type(search) == "string" and search ~= "" and Fold(search) or nil
 	local read = ns.Roster ~= nil and ns.Roster:Count() > 0
 	for id, rec in pairs(store():Records(Wish.SET)) do
 		local guid = Wish.CharOf(id)
@@ -328,7 +329,7 @@ function Wish:Guild(search, t)
 			local name = e and (e.short or e.name) or "?"
 			for _, w in ipairs(Wish.Live(rec, t)) do
 				local itemName = Wish.ItemName(w.item)
-				if not needle or itemName:lower():find(needle, 1, true) or name:lower():find(needle, 1, true) then
+				if not needle or Fold(itemName):find(needle, 1, true) or Fold(name):find(needle, 1, true) then
 					out[#out + 1] = { guid = guid, name = name, online = e ~= nil and e.online == true, own = own(guid),
 						item = w.item, itemName = itemName, n = w.n, day = w.day,
 						left = w.left, source = w.source, note = rec.note }

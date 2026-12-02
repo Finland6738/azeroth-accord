@@ -83,6 +83,16 @@ describe("the notice of a new version", function()
 		eq(#Mock.errors, 0)
 	end)
 
+	it("a click on the notice opens the Info page of Settings, where the version is (review UI-10)", function()
+		late()
+		Notify().modules_[U().MODULE].open()
+		local Shell = A().Shell
+		eq(Shell.selected, "settings")
+		eq(Shell:CurrentPage(Shell.views.settings), "info")
+		eq(Shell.pageOf.settings, A().About.PAGE_ID)
+		eq(#Mock.errors, 0)
+	end)
+
 	it("names the version two of them reach", function()
 		late()
 		publishes(BOB, "v9.0.0")

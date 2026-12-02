@@ -26,6 +26,7 @@
 -- Switch: Features.On("quests"), off until M16.6: there are no rows.
 local ADDON_NAME, ns = ...
 ns = ns or {}
+local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
 local Quests = {}
 ns.Quests, ns.modules = Quests, ns.modules or {}
 ns.modules.Quests = Quests
@@ -240,11 +241,11 @@ end
 function Quests:Filter(rows, state, ownLevel)
 	state = state or self:State()
 	ownLevel = ownLevel or self:PlayerLevel()
-	local needle = lower((state.search or ""):gsub("^%s+", ""):gsub("%s+$", ""))
+	local needle = Fold((state.search or ""):gsub("^%s+", ""):gsub("%s+$", ""))
 	local out = {}
 	for _, row in ipairs(rows) do
-		local ok = needle == "" or lower(row.title):find(needle, 1, true) ~= nil
-			or lower(row.sender):find(needle, 1, true) ~= nil
+		local ok = needle == "" or Fold(row.title):find(needle, 1, true) ~= nil
+			or Fold(row.sender):find(needle, 1, true) ~= nil
 		if ok and state.online then ok = row.online > 0 end
 		if ok and state.mine then ok = row.mine end
 		if ok and state.group then ok = row.elite or row.group > 1 end

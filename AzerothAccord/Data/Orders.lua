@@ -30,6 +30,7 @@
 -- Switch: Core/Features.lua "econ" (store def `feature = "econ"`). Bus: ORDERS_CHANGED(id).
 local ADDON_NAME, ns = ...
 ns = ns or {}
+local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
 local Orders = {}
 ns.Orders, ns.modules = Orders, ns.modules or {}
 ns.modules.Orders = Orders
@@ -406,15 +407,15 @@ end
 
 function Orders:List(opts)
 	opts = opts or {}
-	local needle = type(opts.search) == "string" and opts.search ~= "" and opts.search:lower() or nil
+	local needle = type(opts.search) == "string" and opts.search ~= "" and Fold(opts.search) or nil
 	local out = {}
 	for _, row in ipairs(rows(opts.t)) do
 		local keep = opts.closed or row.open
 		if opts.who == "forme" then keep = keep and row.forMe
 		elseif opts.who == "mine" then keep = keep and row.mine end
 		if keep and needle then
-			keep = row.recipeName:lower():find(needle, 1, true) ~= nil or row.buyerName:lower():find(needle, 1, true) ~= nil
-				or row.crafterName:lower():find(needle, 1, true) ~= nil
+			keep = Fold(row.recipeName):find(needle, 1, true) ~= nil or Fold(row.buyerName):find(needle, 1, true) ~= nil
+				or Fold(row.crafterName):find(needle, 1, true) ~= nil
 		end
 		if keep then out[#out + 1] = row end
 	end

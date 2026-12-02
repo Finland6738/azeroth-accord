@@ -30,6 +30,7 @@
 -- Switch: Core/Features.lua "econ" (store def `feature = "econ"`). Bus: GOALS_CHANGED(id), nil = the progress of any.
 local ADDON_NAME, ns = ...
 ns = ns or {}
+local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
 local Goals = {}
 ns.Goals, ns.modules = Goals, ns.modules or {}
 ns.modules.Goals = Goals
@@ -314,15 +315,15 @@ end
 function Goals:List(opts)
 	opts = opts or {}
 	local t = opts.t or now()
-	local needle = type(opts.search) == "string" and opts.search ~= "" and opts.search:lower() or nil
+	local needle = type(opts.search) == "string" and opts.search ~= "" and Fold(opts.search) or nil
 	local out = {}
 	for _, r in ipairs(rows(t)) do
 		local keep
 		if opts.closed then keep = r.state ~= "open" and r.closedAt >= t - Goals.KEEP_DAYS * DAY
 		else keep = r.state == "open" end
 		if keep and needle then
-			keep = r.title:lower():find(needle, 1, true) ~= nil
-				or (r.itemName ~= nil and r.itemName:lower():find(needle, 1, true) ~= nil)
+			keep = Fold(r.title):find(needle, 1, true) ~= nil
+				or (r.itemName ~= nil and Fold(r.itemName):find(needle, 1, true) ~= nil)
 		end
 		if keep then out[#out + 1] = r end
 	end

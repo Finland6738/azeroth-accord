@@ -260,7 +260,7 @@ local function buildBox(left, self)
 	local function count(text)
 		box.counter:SetText(L["GRPF_COUNT"]:format(#(text or ""), ns.Groups.MAX_COMMENT))
 	end
-	box.message = Widgets.EditBox(box, { dense = true, maxLetters = ns.Groups.MAX_COMMENT, placeholder = L["GRPF_MESSAGE"],
+	box.message = Widgets.EditBox(box, { dense = true, maxBytes = ns.Groups.MAX_COMMENT, placeholder = L["GRPF_MESSAGE"],
 		onChange = count, onEnter = function() self:SendRequest() end })
 	box.message:SetPoint("TOPLEFT", box, "TOPLEFT", 12, -66)
 	box.message:SetPoint("RIGHT", box, "RIGHT", -68, 0)

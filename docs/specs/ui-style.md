@@ -639,6 +639,25 @@ dialog principali della gilda inventata e controlla **al più un pulsante pieno*
 
 Nulla di questo è provato nel client vero.
 
+**Revisione 2026-12-02 (UI-01, UI-03, UI-05, UI-11, UI-12), nei widget condivisi:**
+
+- **Un Esc, uno strato.** L'Esc del gioco nasconde in un colpo tutti i frame visibili di `UISpecialFrames`. Un dialog con
+  nome, il menu (`Widgets.Menu`) e il pannello laterale della richiesta di banca, mentre sono aperti, tolgono dall'elenco
+  gli altri frame di Accord visibili (`Widgets.HoldEscape`) e li rimettono un frame dopo essersi chiusi: il primo Esc
+  chiude solo lo strato in cima, il secondo quello sotto, l'ultimo la finestra. Il dialog all'apertura si porta in primo
+  piano (`Raise`) e il velo ferma anche la rotella.
+- **Conferma con il secondo clic.** Un pulsante "premi, poi Confirm" sullo stesso posto si crea con `confirm = true`: un
+  clic che arriva entro `Widgets.CONFIRM_GUARD` (0,4 s) dal cambio della sua etichetta non vale, così un doppio clic
+  non conferma (voto e annullamento di un sondaggio, cancellazione dei kudos, *Clear* degli avvisi, Save/Cancel/Remove
+  dell'editor dei talenti, *Take back* e *Remove logo* del profilo pubblico).
+- **Limiti in byte.** `Widgets.EditBox` con `maxBytes` ferma il testo al limite in byte dei dati, a un carattere intero
+  ([SPEC-27 LANG-63](SPEC-27-languages.md)).
+- **Larghezze.** Una larghezza data a un pulsante è un minimo: un'etichetta più lunga (una traduzione) lo allarga, con o
+  senza icona. Il titolo di una colonna sta nella colonna (meno lo spazio della freccia), su una riga, tagliato con i
+  puntini e intero nel tooltip; è in maiuscolo con `Normalize.Upper` (accenti e cirillico compresi).
+- **Ordinamento.** Una cella il cui testo si legge come un numero si ordina come numero solo se è finito: "nan" e "inf"
+  (un giocatore che si chiama Nan) restano testi, e un valore NaN conta come vuoto.
+
 ### 9.9 Tabelle sempre ordinabili (proprietario, 2026-11-27)
 
 **La corsia di scorrimento** (#388, #386, 2026-12-02): ogni tabella tiene a destra una corsia di 12 punti

@@ -12,6 +12,7 @@
 -- The choices of the player (columns, sort, grouped) are saved per character in char.ui (SPEC-04 §2).
 local ADDON_NAME, ns = ...
 ns = ns or {}
+local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
 local Model = {}
 ns.RosterModel, ns.modules = Model, ns.modules or {}
 ns.modules.RosterModel = Model
@@ -252,7 +253,7 @@ function Model:Invalidate()
 end
 
 function Model:SetSearch(text)
-	text = lower(type(text) == "string" and text or "")
+	text = Fold(type(text) == "string" and text or "")
 	if text == self.search then return false end
 	self.search = text
 	self:Invalidate()
@@ -299,7 +300,18 @@ function Model:SetGrouped(on)
 end
 
 function Model:ToggleExpand(groupId)
-	self.expanded[groupId] = not self.expanded[groupId] or nil
+	-- the row as drawn: a group the search opened (UI-08) closes on the first click, and stays closed (false)
+	local open = self.expanded[groupId] == true
+	for _, row in ipairs(self.rows or {}) do
+		if row.kind == "group" and row.group and row.group.id == groupId then open = row.expanded == true end
+	end
+	if not open then
+		self.expanded[groupId] = true
+	elseif self:HasFilters() then
+		self.expanded[groupId] = false
+	else
+		self.expanded[groupId] = nil
+	end
 	self:Invalidate()
 	return self.expanded[groupId] == true
 end
@@ -372,9 +384,9 @@ end
 local function matchesSearch(self, e)
 	local s = self.search
 	if s == "" then return true end
-	if lower(e.name):find(s, 1, true) then return true end
+	if Fold(e.name):find(s, 1, true) then return true end
 	for _, p in ipairs(e.professions or {}) do
-		if p.name and lower(p.name):find(s, 1, true) then return true end
+		if p.name and Fold(p.name):find(s, 1, true) then return true end
 	end
 	return false
 end
@@ -416,7 +428,26 @@ end
 
 local function nameOf(e) return lower(e.short or e.name) end
 
+-- `fn` remembered per item for one sort (review UI-07): table.sort compares each item about 2 log2(n) times, and a key
+-- such as the security score is worked out over several weeks of facts. nil is remembered too.
+local NONE = {}
+local function memo(fn)
+	local cache = {}
+	return function(x)
+		local v = cache[x]
+		if v == nil then
+			v = fn(x)
+			cache[x] = v == nil and NONE or v
+			return v
+		end
+		if v == NONE then return nil end
+		return v
+	end
+end
+Model.Memo = memo
+
 local function sortEntries(self, list, valueOf)
+	valueOf, nameOf = memo(valueOf), memo(nameOf)
 	table.sort(list, function(a, b)
 		local r = compare(self, a, b, valueOf)
 		if r ~= nil then return r end
@@ -451,6 +482,7 @@ local function flatRows(self, members)
 end
 
 local function groupedRows(self, members)
+	local filtering = self:HasFilters()
 	local byGUID = {}
 	for _, e in ipairs(members) do if e.guid then byGUID[e.guid] = e end end
 	local units, seen = {}, {}
@@ -479,15 +511,16 @@ local function groupedRows(self, members)
 		head = head or u.entries[1].entry
 		-- an account is listed when any of its members matches
 		local alts, any = {}, false
+		local altHit = false   -- a search or a filter found an alt, not (only) the main: the account opens (UI-08)
 		for _, x in ipairs(u.entries) do
 			if matches(self, x.entry) then
 				any = true
-				if x.entry ~= head then alts[#alts + 1] = x.entry end
+				if x.entry ~= head then alts[#alts + 1] = x.entry; altHit = true end
 			end
 		end
 		if any then
 			if not u.group then alts = {} end
-			shown[#shown + 1] = { head = head, alts = alts, group = u.group }
+			shown[#shown + 1] = { head = head, alts = alts, group = u.group, altHit = altHit and filtering }
 		end
 	end
 	-- order the accounts by their main's value (the most recent last-online of the account for that column)
@@ -503,6 +536,7 @@ local function groupedRows(self, members)
 		end
 		return sortValue(col, u.head)
 	end
+	valueOf = memo(valueOf)
 	table.sort(shown, function(a, b)
 		local r = compare(self, a, b, valueOf)
 		if r ~= nil then return r end
@@ -514,7 +548,9 @@ local function groupedRows(self, members)
 	local rows = {}
 	for _, u in ipairs(shown) do
 		if u.group then
-			local open = self.expanded[u.group.id] == true
+			-- open: the player opened it, or a search or a filter matched one of its alts (unless the player closed it)
+			local mark = self.expanded[u.group.id]
+			local open = mark == true or (mark == nil and u.altHit == true)
 			rows[#rows + 1] = { kind = "group", entry = u.head, group = u.group, depth = 0, expanded = open, count = #u.alts,
 				id = "g:" .. u.group.id }
 			if open then
@@ -540,6 +576,14 @@ end
 
 function Model:Count()
 	return #self:Rows()
+end
+
+-- The characters that the search and the filters let through (the count of the toolbar, UI-09): in the grouped view a
+-- row is an account, so the number of rows would mix accounts and characters.
+function Model:MatchCount()
+	local n = 0
+	for _, e in ipairs(self:Members()) do if matches(self, e) then n = n + 1 end end
+	return n
 end
 
 -- The characters in the guild that the table shows, in its order: in the grouped view every account is taken as open, so

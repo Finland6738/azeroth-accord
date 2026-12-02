@@ -345,7 +345,7 @@ local function buildBar(content)
 	-- the search box: the Widgets field is `searchField`; `search` is its edit box, where the views and the tests type
 	bar.searchField = Widgets.EditBox(bar, { width = Shell.SEARCH_WIDTH.window, dense = true, placeholder = L["SEARCH_PLACEHOLDER"],
 		search = true, clearLabel = L["SEARCH_CLEAR"],
-		onChange = function(text, user) if user then Shell:OnSearch(text or "") end end })
+		onChange = function(text, user) Shell:SearchEdited(text or "", user) end })
 	bar.search = bar.searchField.edit
 	-- an icon alone (usability pass, 2026-11-30): it leaves the narrow row to the tabs; the name is in the tooltip
 	bar.popOut = Widgets.IconButton(bar, { icon = ns.Assets.ActionIcon("POP_OUT"), dense = true, onClick = function() Shell:PopOut() end })
@@ -900,13 +900,37 @@ function Shell:HelpLines()
 	return { title, L[help] }
 end
 
--- The search box shows while the selected view can search; what is typed goes to that view.
+-- The search box shows while the selected view can search; what is typed goes to that view. The box is one for every
+-- view, so it remembers the text of each (review UI-02): a page shows its own search again, never the last page's.
+Shell.searchText = {}   -- view id -> the text of its search box
 function Shell:UpdateSearch()
 	local content = self.content
 	if not content then return end
 	local view = self.selected and self.views[self.selected]
-	content.bar.searchField:SetShown(view ~= nil and view.search == true)
+	local field = content.bar.searchField
+	field:SetShown(view ~= nil and view.search == true)
+	if view and view.search == true then
+		local want = self.searchText[self.selected] or ""
+		if (field:GetText() or "") ~= want then
+			self.restoringSearch = true
+			field:SetText(want)
+			self.restoringSearch = nil
+		end
+	end
 	content.bar.help:SetShown(self:HelpLines() ~= nil)
+end
+
+-- Every change of the box (typed, or written by the view that shows) is that view's text.
+function Shell:SearchEdited(text, user)
+	if self.restoringSearch then return end
+	if self.selected then self.searchText[self.selected] = text end
+	if user then self:OnSearch(text) end
+end
+
+-- The search text of view `id` (a view that empties its search while another one shows: the Bank before it opens).
+function Shell:SetSearchText(id, text)
+	self.searchText[id] = text or ""
+	if id == self.selected then self:UpdateSearch() end
 end
 
 function Shell:OnSearch(text)

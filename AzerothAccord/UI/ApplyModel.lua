@@ -109,7 +109,7 @@ function Model.Check(text)
 end
 
 function Model.Count(text)
-	local n = type(text) == "string" and #text or 0
+	local n = ns.Normalize.Utf8Len(text)   -- characters, like the limit (UI-06)
 	return L("APP_FORM_COUNT"):format(n, A() and A().MSG_MAX or 300)
 end
 

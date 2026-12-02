@@ -287,11 +287,11 @@ local function buildDetail(f)
 	d.status:SetPoint("BOTTOMLEFT", d, "BOTTOMLEFT", 4, 44)
 	d.status:SetPoint("RIGHT", d, "RIGHT", -4, 0)
 	d.status:SetWordWrap(true)
-	d.vote = Widgets.Button(d, { icon = ns.Assets.ActionIcon("POLL_VOTE"), text = L["POLL_VOTE"], style = "filled", dense = true, onClick = function() View:PressVote() end })
+	d.vote = Widgets.Button(d, { confirm = true, icon = ns.Assets.ActionIcon("POLL_VOTE"), text = L["POLL_VOTE"], style = "filled", dense = true, onClick = function() View:PressVote() end })
 	d.vote:SetPoint("BOTTOMRIGHT", d, "BOTTOMRIGHT", 0, 6)
 	d.extend = Widgets.Button(d, { text = L["POLL_EXTEND"], style = "tonal", dense = true, onClick = function() View:Extend() end })
 	d.extend:SetPoint("BOTTOMLEFT", d, "BOTTOMLEFT", 0, 6)
-	d.cancel = Widgets.Button(d, { text = L["POLL_CANCEL"], style = "outlined", dense = true, onClick = function() View:PressCancel() end })
+	d.cancel = Widgets.Button(d, { confirm = true, text = L["POLL_CANCEL"], style = "outlined", dense = true, onClick = function() View:PressCancel() end })
 	d.cancel:SetPoint("LEFT", d.extend, "RIGHT", 8, 0)
 	f.detail = d
 end
@@ -442,12 +442,12 @@ local function buildDialog()
 		return fs
 	end
 	label("POLL_FIELD_QUESTION", 24, 60)
-	d.q = Widgets.EditBox(card, { width = w - 48, dense = true, maxLetters = P().Q_MAX, placeholder = L["POLL_QUESTION_HINT"] })
+	d.q = Widgets.EditBox(card, { width = w - 48, dense = true, maxBytes = P().Q_MAX, placeholder = L["POLL_QUESTION_HINT"] })
 	d.q:SetPoint("TOPLEFT", card, "TOPLEFT", 24, -78)
 	label("POLL_FIELD_OPTIONS", 24, 120)
 	d.options = {}
 	for i = 1, P().MAX_OPTIONS do
-		local e = Widgets.EditBox(card, { width = (w - 56) / 2, dense = true, maxLetters = P().OPTION_MAX,
+		local e = Widgets.EditBox(card, { width = (w - 56) / 2, dense = true, maxBytes = P().OPTION_MAX,
 			placeholder = L["POLL_OPTION_HINT"]:format(i) })
 		local col, line = (i - 1) % 2, floor((i - 1) / 2)
 		e:SetPoint("TOPLEFT", card, "TOPLEFT", 24 + col * ((w - 56) / 2 + 8), -138 - line * 40)

@@ -444,7 +444,7 @@ local function build()
 	end
 	-- the row of the fields
 	label(L["BUILDS_FIELD_TITLE"], pad, 64)
-	d.titleBox = Widgets.EditBox(card, { width = 320, dense = true, maxLetters = B().TITLE_MAX,
+	d.titleBox = Widgets.EditBox(card, { width = 320, dense = true, maxBytes = B().TITLE_MAX,
 		onChange = function() Ed:Fields() end })
 	d.titleBox:SetPoint("TOPLEFT", card, "TOPLEFT", pad, -82)
 	label(L["BK_FIELD_CONTENT"], pad + 336, 64)
@@ -540,10 +540,10 @@ local function build()
 	d.status:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", pad, 72)
 	d.status:SetPoint("RIGHT", card, "RIGHT", -pad, 0)
 	d.status:SetWordWrap(true)
-	d.ok = Widgets.Button(card, { icon = ns.Assets.ActionIcon("BUILDS_SAVE"), text = L["BUILDS_SAVE"], style = "filled",
+	d.ok = Widgets.Button(card, { confirm = true, icon = ns.Assets.ActionIcon("BUILDS_SAVE"), text = L["BUILDS_SAVE"], style = "filled",
 		onClick = function() Ed:Save() end })
-	d.cancel = Widgets.Button(card, { text = L["BUILDS_CANCEL"], style = "outlined", onClick = function() Ed:Cancel() end })
-	d.remove = Widgets.Button(card, { text = L["BUILDS_REMOVE"], style = "outlined", onClick = function() Ed:Remove() end })
+	d.cancel = Widgets.Button(card, { confirm = true, text = L["BUILDS_CANCEL"], style = "outlined", onClick = function() Ed:Cancel() end })
+	d.remove = Widgets.Button(card, { confirm = true, text = L["BUILDS_REMOVE"], style = "outlined", onClick = function() Ed:Remove() end })
 	d.remove:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", pad, pad)
 	d:SetActions({ d.cancel, d.ok })
 	return d

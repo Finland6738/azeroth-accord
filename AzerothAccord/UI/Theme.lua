@@ -561,6 +561,12 @@ function Theme.SetupFonts(source)
 	source = source or (ns.Config and ns.Config.db and ns.Config:Get("account.settings.font")) or "addon"
 	-- the script of the interface language (SPEC-27 §5, M23.2): a non-Latin one uses the game's fonts for every face
 	local script = ns.Locales and ns.Locales.Script() or "latin"
+	-- LANG-46 (review L10N-01): a Russian, Korean or Chinese client gives its names (classes, zones, items, players) in its
+	-- own script even when Accord is in a Latin language, and the files of Media/Fonts have no Cyrillic, Hangul or Han:
+	-- on such a client every face uses the game's fonts, which draw Latin as well
+	if script == "latin" and ns.Locales and ns.Locales.ClientTable then
+		script = ns.Locales.Script(ns.Locales.ClientTable())
+	end
 	local byScript = Assets.scriptFonts and Assets.scriptFonts[script] or "addon"
 	Theme.fontScript = script
 	local fallbacks = 0

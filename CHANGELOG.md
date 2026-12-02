@@ -4,6 +4,23 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (review 2026-12-02: interface and languages, UI-01 to UI-12, L10N-01 to L10N-05)
+
+- **Fonts on Russian, Korean and Chinese clients (L10N-01)**: with Accord in English or another Latin language, the names the game gives (players, classes, zones, items) were drawn with Accord's fonts, which have no Cyrillic, Hangul or Han. On those clients every face now uses the game's fonts ([SPEC-27 LANG-46](docs/specs/SPEC-27-languages.md)); the shipped fonts and their licences are untouched.
+- **Signs the fonts do not have (L10N-02)**: `≈`, `≤` and `≥` are now `~`, `<=` and `>=` in the nine tables and on the Stats pages (LANG-47).
+- **Capitals and searches beyond A-Z (L10N-03, L10N-04)**: new `Normalize.Upper` and `Normalize.Fold` (Latin-1, Latin Extended-A, Cyrillic). Column titles, badges and headings in capitals keep their accents (*ATTIVITÀ*); every case-blind search (Roster and about 50 searches and filters of the views and the data) finds Cyrillic and accented names typed in lower case (LANG-66).
+- **The language choice is kept (L10N-05)**: a chosen language that cannot be used at a load (not drawable, or its table incomplete in a version) follows Automatic for that load with a line in the chat (`LANG_KEPT`, new in the nine tables), and the saved choice is no longer reset (LANG-32).
+- **Esc closes one layer (UI-01)**: a dialog, a menu or the bank request panel takes the Accord window out of the Esc list while it is open, so the first Esc closes only what is on top (`Widgets.HoldEscape`, [ui-style §9.6](docs/specs/ui-style.md)); a dialog comes to the front when it opens and its veil stops the mouse wheel.
+- **Search box per page (UI-02)**: the Shell remembers the search of each view and shows it again when the page changes ([SPEC-04](docs/specs/SPEC-04-ui-guild-tab-shell.md)).
+- **Double click on "press, then Confirm" (UI-03)**: a click within 0.4 s of the button's change to *Confirm* is ignored (`confirm = true` on Vote and Cancel poll, Delete and Delete all of the kudos, *Clear* of the notices, Save, Cancel and Remove of the talent editor, *Take back* and *Remove logo* of the public profile).
+- **Public profile (UI-04)**: without a draft, another officer's save now reloads the fields; before, the page kept the old values and could write them back over the new ones.
+- **Text limits (UI-05, UI-06)**: `Widgets.EditBox` takes `maxBytes` and stops at the byte limit the data checks, at a whole character (build titles, poll question and choices, kudos note, news title and reason, security reason, group request message); the application counter counts characters; the officers' message cell, the diary, bank reasons and profession names are cut at whole characters.
+- **Roster (UI-07, UI-08, UI-09)**: the sort key is worked out once per member (sorting by Security no longer recomputes the score at every comparison); a search or filter that finds an alt opens its account on that alt; *By account* is remembered after a `/reload`; the count says characters, not rows.
+- **Update notice (UI-10)**: a click opens *Settings → Info* (it pointed to a page that does not exist).
+- **Widths (UI-11)**: a column title stays inside its column, on one line, with the whole title in a tooltip; a button with a fixed width grows for a longer label also without an icon.
+- **Sorting (UI-12)**: a cell reading "nan" or "inf" (a player called Nan) sorts as text, and a NaN value counts as empty, so the table can no longer raise "invalid order function".
+- **Not checked in the real game**: the fonts of a Russian, Korean or Chinese client with Accord in English, Esc with a dialog or a menu open, the double-click guard, the column titles with long translations, `tonumber("nan")` on the Forever client.
+
 ### Fixed (review 2026-12-02: raid, personal and API, RAID-01..06, PER-01..06, API-01..03)
 
 - **Signing up from Events (RAID-01)**: the answer was sent in the same frame as `C_Calendar.OpenEvent`; a client that loads the opened event later got the wrong call or none, and the answer timed out. Accord now answers in the click only when the event is already loaded, else on `CALENDAR_OPEN_EVENT` (the call chosen from the loaded event or the calendar row); a client that refuses the call outside the click opens the game's calendar as before. The mock calendar can load events late (`async`). In-game check added to `docs/checklists/M10.md` §5.

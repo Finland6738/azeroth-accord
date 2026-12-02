@@ -332,18 +332,67 @@ describe("ROS-02: grouped by account", function()
 		eq(list[#list - 1], "Dee")
 	end)
 
-	it("keeps an account when only an alt matches the filters", function()
+	it("keeps an account when only an alt matches the filters, opened on the alt (review UI-08)", function()
 		local m = grouped()
 		m:SetFilter("class", "WARRIOR")   -- Bobalt and Testchar
-		deepEq(names(m), { "Bob", "Testchar" })
-		m:ToggleExpand(A().Accounts:GroupOf(BOB).id)
 		deepEq(names(m), { "Bob", "  Bobalt", "Testchar" })
+		local id = A().Accounts:GroupOf(BOB).id
+		falsy(m:ToggleExpand(id), "the first click closes what the filter opened")
+		deepEq(names(m), { "Bob", "Testchar" })
+		truthy(m:ToggleExpand(id))
+		deepEq(names(m), { "Bob", "  Bobalt", "Testchar" })
+		m:SetFilter("class", nil)
+		m:ExpandAll(false)
+		deepEq(names(m), { "Ann", "Bob", "Cid", "Dee", "Testchar" }, "without filters the accounts are closed again")
 	end)
 
-	it("searches inside the accounts", function()
+	it("searches inside the accounts and shows the alt found (review UI-08)", function()
 		local m = grouped()
 		m:SetSearch("bobalt")
-		deepEq(names(m), { "Bob" })
+		deepEq(names(m), { "Bob", "  Bobalt" })
+		m:SetSearch("bob")
+		deepEq(names(m), { "Bob", "  Bobalt" }, "the main matches too: the alt it found is shown under it")
+	end)
+
+	it("finds a Cyrillic or accented name typed in lower case (review L10N-04)", function()
+		local m = M().new()
+		m:SetGrouped(false)
+		local e = m:Members()[1]
+		e.name, e.short = "Жора-Гордунни", "Жора"
+		m:Invalidate()
+		m:SetSearch("жора")
+		eq(m:Count(), 1)
+		eq(m:Rows()[1].entry, e)
+		e.name, e.short = "Éloïse", "Éloïse"
+		m:Invalidate()
+		m:SetSearch("éloï")
+		eq(m:Count(), 1)
+	end)
+
+	it("counts the characters that match, not the rows (review UI-09)", function()
+		local m = grouped()
+		eq(m:MatchCount(), #m:Members())
+		m:SetFilter("class", "WARRIOR")
+		eq(m:MatchCount(), 2)
+		eq(m:Count(), 3)
+	end)
+
+	it("works out a sort key once per member (review UI-07)", function()
+		local m = M().new()
+		local calls, list = 0, {}
+		for i = 1, 40 do list[i] = { name = ("M%02d"):format(41 - i), guid = "g" .. i } end
+		local key = M().Memo(function(e) calls = calls + 1 return e.name end)
+		table.sort(list, function(a, b) return key(a) < key(b) end)
+		eq(calls, 40)
+		eq(list[1].name, "M01")
+		-- and the model sorts through it: a column's key is asked once per member
+		local asked = 0
+		local orig = A().Roster.ClassName
+		A().Roster.ClassName = function(f) asked = asked + 1 return orig(f) end
+		m:SetSort("class", false)
+		m:Rows()
+		A().Roster.ClassName = orig
+		truthy(asked > 0 and asked <= #m:Members(), "the class asked once per member, not per comparison: " .. asked)
 	end)
 
 	it("without accounts every member is a row of its own", function()

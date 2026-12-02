@@ -95,6 +95,7 @@ local function buildToolbar(self, f)
 	end })
 	bar.grouped = Widgets.Chip(bar, { text = L["FILTER_GROUPED"], icon = ns.Assets.ActionIcon("FILTER_GROUPED"), onResize = resized, onClick = function(chip)
 		model:SetGrouped(not chip:IsSelected())
+		model:Save()   -- kept over a /reload, like the columns and the sort (UI-09)
 		View:Changed()
 	end })
 	Widgets.Tooltip.Attach(bar.grouped, { L["FILTER_GROUPED"], L["FILTER_GROUPED_TIP"] }, "BOTTOM")
@@ -538,7 +539,8 @@ function View:Redraw()
 	t:SetEmptyText(members == 0 and L["ROSTER_EMPTY"] or L["ROSTER_NO_MATCH"])
 	self.season = Model.Season()
 	t:SetData(rows)
-	f.toolbar.count:SetText(L["ROSTER_COUNT"]:format(#rows, members))
+	-- the characters that match, of all of them: in the grouped view a row is an account, not a character (UI-09)
+	f.toolbar.count:SetText(L["ROSTER_COUNT"]:format(model:MatchCount(), members))
 	self.drawn = (self.drawn or 0) + 1
 end
 

@@ -16,6 +16,7 @@
 --   View.CardSection(entry)             the section "Absence" of the member card
 local ADDON_NAME, ns = ...
 ns = ns or {}
+local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
 local View = {}
 ns.OfficersView, ns.modules = View, ns.modules or {}
 ns.modules.OfficersView = View
@@ -151,13 +152,13 @@ function View.TimelineRows(filter, t)
 	local events
 	if filter.guids then events = T:EventsOf(filter.guids) else events = T:All() end
 	local since = (t or now()) - (filter.days or View.DEFAULT_PERIOD) * 86400
-	local needle = type(filter.search) == "string" and filter.search ~= "" and filter.search:lower() or nil
+	local needle = type(filter.search) == "string" and filter.search ~= "" and Fold(filter.search) or nil
 	local kind = filter.kind ~= "all" and filter.kind or nil
 	local out = {}
 	for _, ev in ipairs(events) do
 		if ev.b >= since and (not kind or ev.k == kind) then
 			local name = eventName(ev)
-			if not needle or name:lower():find(needle, 1, true) then out[#out + 1] = { ev = ev, name = name } end
+			if not needle or Fold(name):find(needle, 1, true) then out[#out + 1] = { ev = ev, name = name } end
 		end
 	end
 	return out

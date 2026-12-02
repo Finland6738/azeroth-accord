@@ -15,6 +15,7 @@
 --   Locales.PluralForm(n) / Plural(n, one, few, many) / PluralKey(n, oneKey, manyKey)  the plural form of a count (LANG-65)
 --   Locales.Pick(choice, client)  the table to use: "auto" follows the client; an incomplete or undrawable one is English
 --   Locales.Offered(code)    true when the setting may offer the language (complete and drawable, LANG-32)
+--   Locales.Resolve(choice, client)  the table at load and the choice kept when it cannot be used now (LANG-32)
 --   Locales.current          the table in use after Apply ("enUS" before)
 --   Locales.scripts          { latin = true, cyrillic = bool, hangul = bool, han = bool } after the probe
 --   Locales.ApplyScriptFont(target, script, size)  gives a font string or font object a game font that draws `script`
@@ -115,6 +116,16 @@ function Locales.Pick(choice, client)
 	end
 	if not Locales.Offered(code) then code = "enUS" end
 	return code
+end
+
+-- LANG-32 at load: the table for the saved `choice`, and that choice again when it cannot be used now (incomplete in this
+-- version, or not drawable on this client). It then follows Automatic for this load and the saved value is not touched
+-- (review L10N-05): returns code, kept.
+function Locales.Resolve(choice, client)
+	if choice ~= nil and choice ~= "auto" and Locales.byCode[choice] and not Locales.Offered(choice) then
+		return Locales.Pick("auto", client), choice
+	end
+	return Locales.Pick(choice, client), nil
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -296,15 +307,12 @@ function Locales.Apply()
 	local Config = ns.Config
 	local choice = Config and Config.db and Config:Get("account.settings.language") or "auto"
 	local client = Locales.ClientTable()
-	-- LANG-32: a chosen language the client can no longer draw (or a table no longer complete) goes back to Automatic
-	local reset
-	if choice ~= "auto" and Locales.byCode[choice] and not Locales.Offered(choice) then
-		reset = choice
-		if Config and Config.db then Config:Set("account.settings.language", "auto") end
-		choice = "auto"
-	end
-	local code = Locales.Pick(choice, client)
-	Locales.client, Locales.choice = client, choice
+	-- LANG-32: a chosen language the client cannot draw (or a table no longer complete) follows Automatic for this load
+	-- only. The saved choice stays (review L10N-05): the next version that completes the table, or a probe that works
+	-- again, brings it back without the player choosing it again.
+	local code, kept = Locales.Resolve(choice, client)
+	local reset = kept
+	Locales.client, Locales.choice, Locales.kept = client, choice, kept
 	if app then
 		for k, v in pairs(english) do rawset(app, k, v) end
 		setmetatable(app, appMeta)
@@ -334,7 +342,7 @@ function Locales.Apply()
 		reset = client
 	end
 	if reset and ns.addon and ns.addon.Print and app then
-		ns.addon:Print(app["LANG_RESET"]:format(Locales.Name(reset)))
+		ns.addon:Print(app[kept and "LANG_KEPT" or "LANG_RESET"]:format(Locales.Name(reset)))
 	end
 	return code
 end

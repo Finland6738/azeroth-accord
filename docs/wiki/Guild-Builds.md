@@ -32,7 +32,7 @@ One card per spec of the class and content you chose, your own spec first (*Your
 
 - **Talent trees**: the points and the title of the latest build (`17/34/0 · Ember Halls`), and `+1` when there are more;
 - **Equipment**: *You have 9 of 17*, how many recommended items you have on this computer;
-- **Stats**: the first three stats with their relations (`Hit > Strength ≥ Critical strike`);
+- **Stats**: the first three stats with their relations (`Hit > Strength >= Critical strike`);
 - **Guides**: the titles of the guides your client has received.
 
 A spec with nothing in a row says so in words (*No build*, *No gear set*…). Click a row to open its page on that spec.
@@ -56,7 +56,7 @@ The recommended gear set slot by slot, in the order of the character window, wit
 
 ### Stats
 
-The stat priority in the officers' order, with the game's own stat names (in your client's language). Between two stats the relation is written as a symbol **and** in words: `>` *more important than the next*, `≥` *a little more important than the next*, `=` *as important as the next*.
+The stat priority in the officers' order, with the game's own stat names (in your client's language). Between two stats the relation is written as a symbol **and** in words: `>` *more important than the next*, `>=` *a little more important than the next*, `=` *as important as the next*.
 
 ### Guides
 

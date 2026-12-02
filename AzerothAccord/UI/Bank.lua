@@ -19,6 +19,7 @@
 -- View.ItemRows, View.SlotGrid and the text helpers are plain functions (tested offline); the frames only draw them.
 local ADDON_NAME, ns = ...
 ns = ns or {}
+local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
 local View = {}
 ns.BankView, ns.modules = View, ns.modules or {}
 ns.modules.BankView = View
@@ -138,14 +139,14 @@ function View.ItemRows(opts)
 			at.count = at.count + it.count
 		end
 	end
-	local query = lower(opts.search)
+	local query = Fold(opts.search)
 	local out = {}
 	for _, row in ipairs(list) do
 		sort(row.tabs, function(a, b) return a.tab < b.tab end)
-		local keep = query == "" or lower(row.name):find(query, 1, true) ~= nil or tostring(row.itemID) == query
+		local keep = query == "" or Fold(row.name):find(query, 1, true) ~= nil or tostring(row.itemID) == query
 		if not keep then
 			for _, t in ipairs(row.tabs) do
-				if lower(t.name):find(query, 1, true) then keep = true break end
+				if Fold(t.name):find(query, 1, true) then keep = true break end
 			end
 		end
 		if keep then out[#out + 1] = row end

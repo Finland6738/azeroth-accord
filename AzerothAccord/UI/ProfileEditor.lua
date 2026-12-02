@@ -526,7 +526,7 @@ function Pages.identity.Build(p)
 	p.logoSave = Widgets.Button(p, { text = L["GPED_LOGO_SAVE"], icon = ns.Assets.ActionIcon("GPED_LOGO_SAVE"),
 		style = "tonal", dense = true, onClick = function() Pages.identity.SaveLogo(p) end })
 	p.logoSave:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -y)
-	p.logoRemove = Widgets.Button(p, { text = L["GPED_LOGO_REMOVE"], icon = ns.Assets.ActionIcon("GPED_LOGO_REMOVE"),
+	p.logoRemove = Widgets.Button(p, { confirm = true, text = L["GPED_LOGO_REMOVE"], icon = ns.Assets.ActionIcon("GPED_LOGO_REMOVE"),
 		style = "text", dense = true, onClick = function() Pages.identity.RemoveLogo(p) end })
 	p.logoRemove:SetPoint("LEFT", p.logoSave, "RIGHT", 8, 0)
 	Widgets.Tooltip.Attach(p.logoRemove, { L["GPED_LOGO_REMOVE"], L["GPED_LOGO_REMOVE_TIP"] })
@@ -1241,7 +1241,7 @@ function Pages.publish.Build(p)
 	y = label(p, "GPED_CHECKLIST", y)
 	p.checkY = y
 	p.items = {}
-	p.takeBack = Widgets.Button(p, { text = L["GPED_TAKE_BACK"], style = "outlined", dense = true,
+	p.takeBack = Widgets.Button(p, { confirm = true, text = L["GPED_TAKE_BACK"], style = "outlined", dense = true,
 		onClick = function() Editor:TakeBack() end })
 end
 
@@ -1559,7 +1559,12 @@ if ns.addon then
 	ns.addon.ProfileEditor = Editor
 	if ns.Bus then
 		local function changed()
-			-- another officer's save is not taken in silence: the draft stays, the next Save says who wrote meanwhile
+			-- another officer's save is not taken in silence: the draft stays, the next Save says who wrote meanwhile.
+			-- Without a draft (nothing typed) the fields follow the record held now (review UI-04): else the page kept the
+			-- old values, offered "Save changes" and wrote them back over the other officer's
+			if Editor.fields and not Editor.readOnly and not Editor.draftAt and not Editor.conflict and not Editor.Draft() then
+				Editor.fields = nil
+			end
 			if Editor.frame and Editor.frame:IsVisible() then Editor:Redraw() end
 		end
 		ns.Bus:On("GPROFILE_CHANGED", changed)

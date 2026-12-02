@@ -9,6 +9,7 @@
 -- Rows are plain functions (LogRows, DonationRows, tested offline); the frames only draw them.
 local ADDON_NAME, ns = ...
 ns = ns or {}
+local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
 local Mode = {}
 ns.BankLogView, ns.modules = Mode, ns.modules or {}
 ns.modules.BankLogView = Mode
@@ -43,7 +44,7 @@ function Mode.LogRows(opts)
 	if not (Log and Bank) then return {} end
 	local tabNames = {}
 	for _, t in ipairs(Bank:Tabs()) do tabNames[t.tab] = t.name end
-	local query = lower(opts.search)
+	local query = Fold(opts.search)
 	local out = {}
 	for _, e in ipairs(Log:Entries()) do
 		local detail
@@ -54,7 +55,7 @@ function Mode.LogRows(opts)
 			detail = (info.name or L["BANK_ITEM_LOADING"]:format(e.itemID)) .. (e.count > 1 and (" x" .. e.count) or "")
 		end
 		local kind = Mode.KindText(e.kind)
-		if query == "" or lower(e.name):find(query, 1, true) or lower(detail):find(query, 1, true) or lower(kind):find(query, 1, true) then
+		if query == "" or Fold(e.name):find(query, 1, true) or Fold(detail):find(query, 1, true) or Fold(kind):find(query, 1, true) then
 			out[#out + 1] = {
 				t = e.t, when = ns.Shell and ns.Shell.Ago(max(0, now() - e.t)) or "", tab = e.tab,
 				tabName = e.tab == Log.MONEY_TAB and L["BANKLOG_MONEY"] or (tabNames[e.tab] or L["BANK_TAB_N"]:format(e.tab)),

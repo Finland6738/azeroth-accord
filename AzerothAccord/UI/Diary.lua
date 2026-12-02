@@ -9,6 +9,7 @@
 --   View:SetChar(id), :SetKind(id), :SetSearch(text), :Rows(), :Open(guid)
 local ADDON_NAME, ns = ...
 ns = ns or {}
+local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
 local View = {}
 ns.DiaryView, ns.modules = View, ns.modules or {}
 ns.modules.DiaryView = View
@@ -120,11 +121,11 @@ function View:Rows()
 	if not (D() and (D().Enabled() or demo())) then return {} end
 	local guid = self.char ~= View.ALL and self.char or nil
 	local list = D():Entries({ guid = guid, kind = self.kind ~= View.ALL and self.kind or nil })
-	local needle = lower(self.search or "")
+	local needle = Fold(self.search or "")
 	if needle == "" then return list end
 	local out = {}
 	for _, e in ipairs(list) do
-		if lower(View.EntryText(e)):find(needle, 1, true) or lower(e.char or ""):find(needle, 1, true) then out[#out + 1] = e end
+		if Fold(View.EntryText(e)):find(needle, 1, true) or Fold(e.char or ""):find(needle, 1, true) then out[#out + 1] = e end
 	end
 	return out
 end

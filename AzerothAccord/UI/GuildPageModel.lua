@@ -68,7 +68,7 @@ local function left(view, card, p, ctx, outsider)
 			text = card.faction == "Horde" and tr("GPED_FACTION_HORDE") or tr("GPED_FACTION_ALLIANCE") }
 	end
 	if card.pace then tags[#tags + 1] = { id = "pace", text = card.pace, kind = "pace", tip = card.paceTip } end
-	for _, t in ipairs(tags) do t.text = (t.text or ""):upper() end
+	for _, t in ipairs(tags) do t.text = ns.Normalize.Upper(t.text or "") end
 	view.tags = tags
 	if card.contact then view.contact = { link = card.contact.link } end
 	local dates = {}
@@ -120,7 +120,7 @@ local function activity(card, p, ctx)
 	local a = card.activity
 	if not a then return nil end
 	local out = { acts = {}, time = a.time, utc = a.utc, allDay = p.t0 ~= nil and p.t0 == p.t1 }
-	if card.pace then out.pace = { text = card.pace:upper(), tip = card.paceTip } end
+	if card.pace then out.pace = { text = ns.Normalize.Upper(card.pace), tip = card.paceTip } end
 	for i, id in ipairs(p.tags or {}) do
 		local key = E().ActivityKey(id)
 		local kind = key and E().ACTIVITY_KIND[key] or "pve"

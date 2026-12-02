@@ -12,6 +12,7 @@
 --   View.NoteLine(draft)             the extended note of an account in step 2, on one line (M8.5)
 local ADDON_NAME, ns = ...
 ns = ns or {}
+local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
 local View = ns.OfficersView
 
 local L, Widgets, Theme = ns.L, ns.Widgets, ns.Theme
@@ -117,10 +118,10 @@ local function buildQueue(f, self)
 end
 
 local function refreshQueue(f, self)
-	local needle = self.search ~= "" and self.search:lower() or nil
+	local needle = self.search ~= "" and Fold(self.search) or nil
 	local rows, open = {}, 0
 	for _, e in ipairs(ops():Entries()) do
-		if not needle or e.name:lower():find(needle, 1, true) then
+		if not needle or Fold(e.name):find(needle, 1, true) then
 			rows[#rows + 1] = e
 			if e.status == "open" then open = open + 1 end
 		end

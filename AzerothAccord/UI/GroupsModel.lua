@@ -33,7 +33,7 @@ Model.session = { act = "", search = "" }
 local function G() return ns.Groups end
 local function compat() return ns.Compat end
 local function now() return compat().ServerTime() end
-local function lower(s) return type(s) == "string" and s:lower() or "" end
+local function lower(s) return type(s) == "string" and ns.Normalize.Fold(s) or "" end   -- Cyrillic and accents too (L10N-04)
 local function escape(s) return ns.Contacts and ns.Contacts.Escape(s) or (tostring(s):gsub("|", "||")) end
 local function instance(kind) return kind == "dungeon" or kind == "raid" end
 -- The click that may have closed the guild listing also removes its private listing in the game's finder (LFG-05).

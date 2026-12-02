@@ -25,6 +25,7 @@
 -- Switch: Core/Features.lua "bulletin" (store def `feature = "bulletin"`). Bus: NEWS_CHANGED(id).
 local ADDON_NAME, ns = ...
 ns = ns or {}
+local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
 local News = {}
 ns.News, ns.modules = News, ns.modules or {}
 ns.modules.News = News
@@ -400,11 +401,11 @@ local COMPARE = {
 -- The announcements in the chosen order, the pinned ones always on top.
 function News:List(opts)
 	opts = opts or {}
-	local needle = type(opts.search) == "string" and opts.search ~= "" and opts.search:lower() or nil
+	local needle = type(opts.search) == "string" and opts.search ~= "" and Fold(opts.search) or nil
 	local out = {}
 	for _, r in ipairs(rows(opts.t)) do
-		if not needle or r.title:lower():find(needle, 1, true) or r.body:lower():find(needle, 1, true)
-			or r.name:lower():find(needle, 1, true) then
+		if not needle or Fold(r.title):find(needle, 1, true) or Fold(r.body):find(needle, 1, true)
+			or Fold(r.name):find(needle, 1, true) then
 			out[#out + 1] = r
 		end
 	end

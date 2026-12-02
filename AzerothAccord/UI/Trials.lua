@@ -14,6 +14,7 @@
 --   View.CardSection(entry)        the section "Trial" of the member card
 local ADDON_NAME, ns = ...
 ns = ns or {}
+local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
 local View = {}
 ns.TrialsView, ns.modules = View, ns.modules or {}
 ns.modules.TrialsView = View
@@ -141,10 +142,10 @@ end
 -- The rows the page shows now, with the search of the panel.
 function View.PageRows(tab, search, t)
 	local all = T():Rows(t)
-	local needle = search and search ~= "" and search:lower() or nil
+	local needle = search and search ~= "" and Fold(search) or nil
 	local out = {}
 	for _, row in ipairs(all[tab == "closed" and "closed" or "open"]) do
-		if not needle or tostring(row.name):lower():find(needle, 1, true) then out[#out + 1] = row end
+		if not needle or Fold(tostring(row.name)):find(needle, 1, true) then out[#out + 1] = row end
 	end
 	return out, all
 end

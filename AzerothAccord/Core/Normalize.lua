@@ -52,6 +52,46 @@ function N.Utf8Sub(s, i, j)
 	return sub(s, list[i], list[j + 1] - 1)
 end
 
+---------------------------------------------------------------------------------------------------------------------
+-- Case (review L10N-03, L10N-04)
+---------------------------------------------------------------------------------------------------------------------
+-- string.lower and string.upper change only A-Z: "É", "Ж" stay as they are. Fold and Upper also change the letters of
+-- Latin-1, Latin Extended-A and Cyrillic, the alphabets of the nine interface languages that have case. Accents are kept
+-- ("É" folds to "é", not "e"). Hangul and Han have no case.
+local function utf8char(cp)
+	if cp < 0x80 then return char(cp) end
+	return char(0xC0 + floor(cp / 64), 0x80 + cp % 64)   -- every letter of the table is under U+0800
+end
+local LOWER_OF, UPPER_OF = {}, {}
+local function pair(up, low)
+	local u, l = utf8char(up), utf8char(low)
+	LOWER_OF[u], UPPER_OF[l] = l, u
+end
+for cp = 0x41, 0x5A do pair(cp, cp + 0x20) end
+for cp = 0xC0, 0xDE do if cp ~= 0xD7 then pair(cp, cp + 0x20) end end   -- À..Þ (not ×)
+pair(0x178, 0xFF)                                                         -- Ÿ ÿ
+for cp = 0x100, 0x136, 2 do if cp ~= 0x130 then pair(cp, cp + 1) end end  -- Ā..Ķ (İ ı are not a pair)
+for cp = 0x139, 0x147, 2 do pair(cp, cp + 1) end                          -- Ĺ..Ň
+for cp = 0x14A, 0x176, 2 do pair(cp, cp + 1) end                          -- Ŋ..Ŷ
+for cp = 0x179, 0x17D, 2 do pair(cp, cp + 1) end                          -- Ź..Ž
+for cp = 0x410, 0x42F do pair(cp, cp + 0x20) end                          -- А..Я
+for cp = 0x400, 0x40F do pair(cp, cp + 0x50) end                          -- Ѐ..Џ (Ё)
+local ONE_CHAR = "[%z\1-\127\192-\247][\128-\191]*"
+
+-- `s` in lower case, for a search or a comparison without case: Fold(name):find(Fold(query), 1, true).
+function N.Fold(s)
+	if type(s) ~= "string" then s = tostring(s == nil and "" or s) end
+	if not find(s, "[\128-\255]") then return lower(s) end
+	return (s:gsub(ONE_CHAR, LOWER_OF))
+end
+
+-- `s` in upper case (the column headers, the eyebrows): "Attività" -> "ATTIVITÀ", "Имя" -> "ИМЯ".
+function N.Upper(s)
+	if type(s) ~= "string" then s = tostring(s == nil and "" or s) end
+	if not find(s, "[\128-\255]") then return string.upper(s) end
+	return (s:gsub(ONE_CHAR, UPPER_OF))
+end
+
 -- Decodes the code point at byte i: codepoint, next index. An invalid byte comes back as a negative number, which maps to no letter.
 local function decode(s, i)
 	local b = byte(s, i)

@@ -87,11 +87,12 @@ end
 
 -- The panel's search box holds the text of the mode that is showing.
 local function syncSearchBox(self)
-	local box = searchBox()
-	if not box then return end
 	local text = self.mode == "craft" and self.craft.query or (self.mode == "catalogue" and self.cat.search)
 		or self.model.search
-	if (box:GetText() or "") ~= text then box:SetText(text) end
+	-- the Shell keeps each view's text (UI-02): it shows it in the box while Professions shows
+	if ns.Shell and ns.Shell.SetSearchText then return ns.Shell:SetSearchText("professions", text) end
+	local box = searchBox()
+	if box and (box:GetText() or "") ~= text then box:SetText(text) end
 end
 
 -- The next draw starts at the top of the list.

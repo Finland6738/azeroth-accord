@@ -684,6 +684,32 @@ describe("the rail and the pages (SPEC-04 §2, ui-style.md §9.11, M13.7)", func
 		eq(Shell().content.bar.searchField:GetText(), "set by a view")
 	end)
 
+	it("the search box shows the text of the page that shows, not of the last one (review UI-02)", function()
+		Shell().views = {}
+		local got = {}
+		Shell():RegisterView("roster", { label = "Roster", order = 1, search = true, build = function() end,
+			onSearch = function(t) got.roster = t end })
+		Shell():RegisterView("reputation", { label = "Reputation", order = 3, search = true, build = function() end,
+			onSearch = function(t) got.reputation = t end })
+		Mock.Slash("/accord roster")
+		local field = Shell().content.bar.searchField
+		Mock.TypeInto(Shell().content.bar.search, "mira")
+		Shell():OpenView("reputation")
+		eq(field:GetText(), "", "Reputation has no search yet")
+		isNil(got.reputation, "nothing is sent to it by the switch")
+		Mock.TypeInto(Shell().content.bar.search, "argent")
+		Shell():OpenView("roster")
+		eq(field:GetText(), "mira", "the Roster's own text, which still filters it")
+		eq(got.roster, "mira")
+		Shell():OpenView("reputation")
+		eq(field:GetText(), "argent")
+		-- a view that empties its search while another one shows (the Bank before it opens)
+		Shell():SetSearchText("roster", "")
+		eq(field:GetText(), "argent")
+		Shell():OpenView("roster")
+		eq(field:GetText(), "")
+	end)
+
 	-- The map of ui-style §9.11 with the switches as they ship (all on).
 	local MAP = {
 		home = { "actions:inbox", "actions:notices", "news", "motd" },

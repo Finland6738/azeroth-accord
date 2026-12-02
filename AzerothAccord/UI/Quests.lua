@@ -442,21 +442,9 @@ function View:Search(text)
 	self:Redraw()
 end
 
--- The search box of the panel is shared by the views: it shows this page's search while the page does.
-local function searchBox()
-	local content = ns.Shell and ns.Shell.content
-	return content and content.bar.search
-end
-
+-- The Shell keeps each view's search text and shows it with the view (UI-02): leaving the page needs nothing.
 function View:ShowSearch()
-	local box = searchBox()
-	if box and ns.Shell.selected == "quests" then box:SetText(model():State().search) end
-end
-
-local function hideSearch()
-	local box = searchBox()
-	local mine = model():State().search
-	if box and mine ~= "" and box:GetText() == mine then box:SetText("") end
+	if ns.Shell and ns.Shell.SetSearchText then ns.Shell:SetSearchText("quests", model():State().search) end
 end
 
 function View:SetPanel(panel)
@@ -568,7 +556,7 @@ function View:Build(f)
 		placeChips(f)
 	end)
 	f:SetScript("OnShow", function() watch(f, true) View:ShowSearch() View:Redraw() end)
-	f:SetScript("OnHide", function() watch(f, false) hideSearch() View:Report() end)
+	f:SetScript("OnHide", function() watch(f, false) View:Report() end)
 	watch(f, true)
 	self:ShowSearch()
 	self:Redraw()

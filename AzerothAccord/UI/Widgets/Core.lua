@@ -25,13 +25,59 @@ local Motion = ns.Motion
 local max, min, floor, ipairs, pairs = math.max, math.min, math.floor, ipairs, pairs
 
 -- Registers `name` in UISpecialFrames once: Esc closes the frame.
+Widgets.escNames = {}   -- name -> true: the frames of Accord that Esc closes
 local function closeOnEscape(name)
 	if not name or type(UISpecialFrames) ~= "table" then return false end
+	Widgets.escNames[name] = true
 	for _, n in ipairs(UISpecialFrames) do if n == name then return true end end
 	UISpecialFrames[#UISpecialFrames + 1] = name
 	return true
 end
 Widgets.CloseOnEscape = closeOnEscape
+
+-- One Esc, one layer (review UI-01). The game's Esc hides every shown frame of UISpecialFrames at once, so a dialog, a
+-- menu or a panel open over the Accord window would take the window (and a dialog under it) with it. While such a frame
+-- is shown, the other shown frames of Accord step out of the list; one frame after it hides they step back in (the game
+-- may still be walking the list that closed it). Holds stack: a dialog over a dialog over the window closes one by one.
+Widgets.escHolds = {}   -- { { frame, held = { names } }, ... }, the most recent last
+local escWatch
+local function releaseEscape()
+	local holds = Widgets.escHolds
+	for i = #holds, 1, -1 do
+		local h = holds[i]
+		if not (h.frame.IsVisible and h.frame:IsVisible()) then
+			table.remove(holds, i)
+			local above = holds[i]   -- a hold still open above this one keeps its names out until it closes too
+			for _, name in ipairs(h.held) do
+				if above then above.held[#above.held + 1] = name else closeOnEscape(name) end
+			end
+		end
+	end
+	if #holds == 0 and escWatch then escWatch:Hide() end
+end
+Widgets.ReleaseEscape = releaseEscape
+
+function Widgets.HoldEscape(frame, name)
+	if not frame or type(UISpecialFrames) ~= "table" then return false end
+	for _, h in ipairs(Widgets.escHolds) do if h.frame == frame then return true end end
+	local held = {}
+	for i = #UISpecialFrames, 1, -1 do
+		local n = UISpecialFrames[i]
+		local other = n ~= name and Widgets.escNames[n] and _G[n]
+		if other and other ~= frame and other.IsShown and other:IsShown() then
+			table.remove(UISpecialFrames, i)
+			held[#held + 1] = n
+		end
+	end
+	local holds = Widgets.escHolds
+	holds[#holds + 1] = { frame = frame, held = held }
+	if not escWatch then
+		escWatch = CreateFrame("Frame", nil, UIParent)
+		escWatch:SetScript("OnUpdate", releaseEscape)
+	end
+	escWatch:Show()
+	return true
+end
 
 -- The control heights of the views (docs/specs/ui-style.md §9.5 and §9.6, M12.8): a button of a dialog or a page, a
 -- control of a toolbar or of a line of a form, and a button inside a row of a list (the smallest click area).
@@ -146,8 +192,9 @@ local BUTTON_KINDS = {
 Widgets.BUTTON_KINDS = BUTTON_KINDS
 -- opts: text, style ("filled" | "tonal" | "outlined" | "text"; default tonal: a view or a dialog has at most one filled
 -- button), icon (an icon name of UI/Assets.lua, 20 points before the label), width (without it the button fits its
--- text; with an icon it is at least wide enough for the icon and the label), height (40; 36 with `dense`, the toolbars and the lines of a form;
--- Widgets.HEIGHT), compact (a button in a row of a list: 8 at each side, the icon 16 and 4 before the label), onClick.
+-- text; with it the button is at least that wide and grows for a longer label, UI-11), height (40; 36 with `dense`, the toolbars and the lines of a form;
+-- Widgets.HEIGHT), compact (a button in a row of a list: 8 at each side, the icon 16 and 4 before the label), onClick,
+-- confirm (a "press, then Confirm" button: a click within CONFIRM_GUARD of a change of its label is not taken, UI-03).
 -- :SetIconName(name) changes the icon of a button made with one; :SetIconOnly(bool) leaves the icon alone in a square
 -- button (the caller gives it a tooltip with the label). Full shape, label large. Padding 24 (16 before an icon; 12
 -- at each side of a text button), icon and label 8 apart. Hover lays a state layer in the label's colour at 8 % and
@@ -192,15 +239,18 @@ function Widgets.Button(parent, opts)
 	local function size_()
 		if b.iconOnly then b:SetWidth(height)
 		elseif b.fit then b:SetWidth(fitted())
-		elseif b.icon then b:SetWidth(max(opts.width, fitted())) end
+		else b:SetWidth(max(opts.width, fitted())) end   -- a fixed width is a minimum: a longer label grows it (UI-11)
 	end
 	function b:SetLabel(text)
-		self.label:SetText(text or "")
+		text = text or ""
+		-- a confirm button notes when its label changed (Vote -> Confirm): see Widgets.CONFIRM_GUARD (UI-03)
+		if self.labelSet and opts.confirm and text ~= (self.label:GetText() or "") then self.changedAt = GetTime() end
+		self.label:SetText(text)
 		size_()
 	end
 	function b:GetLabel() return self.label:GetText() end
 	-- the width the button takes with its label shown
-	function b:LabelledWidth() return self.fit and fitted() or max(opts.width, self.icon and fitted() or 0) end
+	function b:LabelledWidth() return self.fit and fitted() or max(opts.width, fitted()) end
 	function b:SetIconName(name) if self.icon then Assets.SetIcon(self.icon, name) end end
 	function b:SetIconOnly(on)
 		if not self.icon then return end
@@ -213,6 +263,7 @@ function Widgets.Button(parent, opts)
 		size_()
 	end
 	b:SetLabel(opts.text)
+	b.labelSet = true
 	local function paint(self) Widgets.SetState(self.over, Widgets.StateOf(self)) end
 	b:SetScript("OnEnter", function(self) self.hot = true; paint(self) end)
 	b:SetScript("OnLeave", function(self) self.hot, self.pressed = false, false; paint(self) end)
@@ -239,9 +290,20 @@ function Widgets.Button(parent, opts)
 		paint(self)
 	end
 	Motion.Press(b)
-	if opts.onClick then b:SetScript("OnClick", opts.onClick) end
+	if opts.onClick and opts.confirm then
+		-- "press, then Confirm" on the same button: the second click of a double click lands on Confirm a few
+		-- milliseconds after the first one armed it. A click that soon after the label changed is not taken (UI-03).
+		b:SetScript("OnClick", function(self, ...)
+			if self.changedAt and GetTime() - self.changedAt < Widgets.CONFIRM_GUARD then return end
+			return opts.onClick(self, ...)
+		end)
+	elseif opts.onClick then
+		b:SetScript("OnClick", opts.onClick)
+	end
 	return b
 end
+-- Seconds after a confirm button's label changed during which a click is not taken (a double click, UI-03).
+Widgets.CONFIRM_GUARD = 0.4
 
 -- --- Icon button ------------------------------------------------------------------------------------------------------
 
@@ -1025,6 +1087,8 @@ function Widgets.Dialog(parent, name, opts)
 	d:SetAllPoints(parent or UIParent)
 	d:SetFrameStrata("DIALOG")
 	d:EnableMouse(true)   -- the veil swallows clicks
+	if d.EnableMouseWheel then d:EnableMouseWheel(true) end   -- and the wheel: the list under it does not scroll (UI-01)
+	d:SetScript("OnMouseWheel", function() end)
 	d.veil = d:CreateTexture(nil, "BACKGROUND")
 	Theme.Fill(d.veil, "scrim")
 	d.veil:SetAllPoints(d)
@@ -1035,6 +1099,8 @@ function Widgets.Dialog(parent, name, opts)
 	d.content = d.card
 	d:Hide()
 	closeOnEscape(name)
+	-- the first Esc closes the dialog alone (UI-01); a caller that sets its own OnShow still gets this from :Open()
+	if name then d:SetScript("OnShow", function(self) Widgets.HoldEscape(self, name) end) end
 	function d:SetTitle(text)
 		if not self.title then
 			self.title = Theme.NewText(self.card, "title-large", "text-1")
@@ -1058,6 +1124,8 @@ function Widgets.Dialog(parent, name, opts)
 	-- the card rises 16 points while it fades in, 320 ms, the veil fades in 200 ms (both at once with animations off)
 	function d:Open()
 		self:Show()
+		if self.Raise then self:Raise() end   -- over a dialog opened before it
+		if name then Widgets.HoldEscape(self, name) end
 		Motion.FadeIn(self.veil, Motion.BASE)
 		Motion.Rise(self.card, 16, Motion.SLOW)
 	end
@@ -1110,6 +1178,7 @@ end
 
 -- A one-line text field (docs/specs/ui-style.md §9.6): 40 high (36 with `dense`), radius 4, surface-2 with an outline of 1 point (border;
 -- border-strong under the mouse), 2 points of accent while it has the keyboard. opts: width, height, dense, maxLetters,
+-- maxBytes (a limit in bytes, cut at a whole character: for a value the data checks with #text),
 -- placeholder (text-3, shown while the field is empty and not focused), onChange(text, user) after every edit,
 -- onEnter(text). :GetText(), :SetText(text), :Clear(), :SetPlaceholder(text), :SetFocus(), :ClearFocus(),
 -- :SetEnabled(bool) (the text at 38 %, the outline at 12 % of text-1). The edit box itself is `.edit`.
@@ -1134,6 +1203,7 @@ function Widgets.EditBox(parent, opts)
 	e:SetAutoFocus(false)
 	if Theme.fontObjects.Body then e:SetFontObject(Theme.fontObjects.Body) end
 	if opts.maxLetters then e:SetMaxLetters(opts.maxLetters) end
+	f.maxBytes = opts.maxBytes   -- a limit in bytes, like the checks of the data (UI-05): what is typed past it is cut
 	Theme.Text(e, "text-1")
 	f.placeholder = Theme.NewText(f, "Body", "text-3")
 	f.placeholder:SetPoint("LEFT", f, "LEFT", left, 0)
@@ -1162,8 +1232,18 @@ function Widgets.EditBox(parent, opts)
 	e:SetScript("OnEditFocusGained", function() f.focused = true; paint(); hint() end)
 	e:SetScript("OnEditFocusLost", function() f.focused = false; paint(); hint() end)
 	e:SetScript("OnTextChanged", function(self, user)
+		if f.cutting then return end
+		local text = self:GetText() or ""
+		if f.maxBytes and #text > f.maxBytes then
+			-- a letter of Cyrillic, Hangul or Han takes 2 or 3 bytes: the box stops at the limit the data checks, never
+			-- inside a character, instead of a save refused later as "too long" (UI-05)
+			text = ns.Normalize.Cut(text, f.maxBytes)
+			f.cutting = true
+			self:SetText(text)
+			f.cutting = nil
+		end
 		hint()
-		if opts.onChange then opts.onChange(self:GetText(), user) end
+		if opts.onChange then opts.onChange(text, user) end
 	end)
 	f.edit = e
 	if opts.search then

@@ -31,6 +31,7 @@
 -- Switch: Core/Features.lua "econ" (store def `feature = "econ"`). Bus: BOARD_CHANGED(id).
 local ADDON_NAME, ns = ...
 ns = ns or {}
+local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
 local Board = {}
 ns.Board, ns.modules = Board, ns.modules or {}
 ns.modules.Board = Board
@@ -466,7 +467,7 @@ end
 -- The open posts and the closed deals, hidden authors left out: open first, authors online first, the newest first.
 function Board:List(opts)
 	opts = opts or {}
-	local needle = type(opts.search) == "string" and opts.search ~= "" and opts.search:lower() or nil
+	local needle = type(opts.search) == "string" and opts.search ~= "" and Fold(opts.search) or nil
 	local helps = opts.help and helper() or nil
 	local out = {}
 	for _, row in ipairs(rows(opts.t)) do
@@ -474,7 +475,7 @@ function Board:List(opts)
 		if keep and (opts.side == "wts" or opts.side == "wtb") then keep = row.kind == opts.side end
 		if keep and helps then keep = helps(row) end
 		if keep and needle then
-			keep = row.itemName:lower():find(needle, 1, true) ~= nil or row.authorName:lower():find(needle, 1, true) ~= nil
+			keep = Fold(row.itemName):find(needle, 1, true) ~= nil or Fold(row.authorName):find(needle, 1, true) ~= nil
 		end
 		if keep then out[#out + 1] = row end
 	end

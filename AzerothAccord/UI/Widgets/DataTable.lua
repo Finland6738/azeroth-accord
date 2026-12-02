@@ -53,8 +53,11 @@ local function keyOf(col, data)
 		v = col.value(data)
 	else
 		v = textOf(col, data)
-		v = tonumber(v) or v
+		-- a text that reads as a number sorts as one; "nan", "inf" (a player called Nan) stay texts (UI-12)
+		local n = tonumber(v)
+		if n and n == n and n ~= math.huge and n ~= -math.huge then v = n end
 	end
+	if v ~= v then return nil end   -- NaN from a value function: no value (it would break table.sort)
 	if type(v) == "string" then
 		if v == "" then return nil end
 		return v:lower()
@@ -324,6 +327,17 @@ function Widgets.DataTable(parent, columns, opts)
 		local b = CreateFrame("Button", nil, t.head)
 		b:SetHeight(headH)
 		b.label = Theme.NewText(b, "label-medium", "text-3")
+		-- one line inside the column, cut with dots; the whole title in a tooltip when cut (UI-11, LANG-60)
+		if b.label.SetWordWrap then b.label:SetWordWrap(false) end
+		if b.label.SetMaxLines then b.label:SetMaxLines(1) end
+		b.label.tipsWhenCut = true
+		if Widgets.Tooltip then
+			Widgets.Tooltip.Attach(b, function(self)
+				local fs = self.label
+				if self.col and fs.IsTruncated and fs:IsTruncated() then return { self.col.title or "" } end
+				return nil
+			end, "TOP")
+		end
 		b.arrow = b:CreateTexture(nil, "OVERLAY")
 		b.arrow:SetTexture(Assets.textures.icons.path)
 		b.arrow:SetSize(12, 12)
@@ -337,7 +351,7 @@ function Widgets.DataTable(parent, columns, opts)
 		b.col = c
 		-- a column that says sortable = false has no click at all
 		b:SetScript("OnClick", c.sortable ~= false and function() t:Click(c.id) end or nil)
-		b.label:SetText((c.title or ""):upper())
+		b.label:SetText(ns.Normalize.Upper(c.title or ""))   -- accents and Cyrillic too (L10N-03)
 		b:Show()
 	end
 	for i, c in ipairs(columns) do setHead(makeHead(i), c) end
@@ -348,6 +362,10 @@ function Widgets.DataTable(parent, columns, opts)
 		b:SetWidth(max(pos.w - 4, 1))
 		b.label:ClearAllPoints()
 		b.arrow:ClearAllPoints()
+		-- the title never runs into the next column: its width is the column's, less the arrow's room (UI-11)
+		local room = max(pos.w - 4 - 15, 1)
+		b.label:SetWidth(0)   -- unbounded while it is measured
+		b.label:SetWidth(min(room, (b.label:GetStringWidth() or 0) + 1))
 		local align = col.align or "LEFT"
 		if align == "RIGHT" then
 			b.label:SetPoint("RIGHT", b, "RIGHT", -4, 0)

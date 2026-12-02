@@ -13,6 +13,7 @@
 --   View:SetSearch(text), :Grid(), :QuestRows(), :Open()
 local ADDON_NAME, ns = ...
 ns = ns or {}
+local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
 local View = {}
 ns.ProgressView, ns.modules = View, ns.modules or {}
 ns.modules.ProgressView = View
@@ -170,7 +171,7 @@ local function found(needle, ...)
 	if needle == "" then return true end
 	for i = 1, select("#", ...) do
 		local s = select(i, ...)
-		if type(s) == "string" and lower(s):find(needle, 1, true) then return true end
+		if type(s) == "string" and Fold(s):find(needle, 1, true) then return true end
 	end
 	return false
 end
@@ -179,7 +180,7 @@ end
 function View:Grid(kind)
 	kind = kind or self.mode
 	local g = P() and P():Grid(kind) or { chars = {}, rows = {}, more = 0 }
-	local needle = lower(self.search or "")
+	local needle = Fold(self.search or "")
 	if needle == "" then return g end
 	for _, c in ipairs(g.chars) do
 		if found(needle, c.name) then return g end

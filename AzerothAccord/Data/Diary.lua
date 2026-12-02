@@ -66,7 +66,7 @@ local function compat() return ns.Compat end
 local function Chars() return ns.Characters end
 local function now() return compat() and compat().ServerTime() or time() end
 local function num(v) return type(v) == "number" and v == v and v or nil end
-local function cut(s) return type(s) == "string" and s ~= "" and s:sub(1, Diary.TEXT_MAX) or nil end
+local function cut(s) return type(s) == "string" and s ~= "" and ns.Normalize.Cut(s, Diary.TEXT_MAX) or nil end   -- whole characters (UI-06)
 local function demo() return ns.Demo ~= nil and ns.Demo:IsActive() end
 local function emit(guid) if ns.Bus then ns.Bus:Emit("DIARY_CHANGED", guid) end end
 

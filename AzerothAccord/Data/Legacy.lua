@@ -25,6 +25,7 @@
 -- Bus: LEGACY_CHANGED(id).
 local ADDON_NAME, ns = ...
 ns = ns or {}
+local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
 local Legacy = {}
 ns.Legacy, ns.modules = Legacy, ns.modules or {}
 ns.modules.Legacy = Legacy
@@ -597,9 +598,9 @@ function Legacy:Get(id)
 end
 
 local function matches(row, needle)
-	if row.title:lower():find(needle, 1, true) or row.text:lower():find(needle, 1, true) then return true end
+	if Fold(row.title):find(needle, 1, true) or Fold(row.text):find(needle, 1, true) then return true end
 	for _, name in ipairs(row.who) do
-		if name:lower():find(needle, 1, true) then return true end
+		if Fold(name):find(needle, 1, true) then return true end
 	end
 	return false
 end
@@ -607,7 +608,7 @@ end
 -- opts = { filter = one of FILTERS, search, sort = "newest" (default) | "oldest" }
 function Legacy:List(opts)
 	opts = opts or {}
-	local needle = type(opts.search) == "string" and opts.search ~= "" and opts.search:lower() or nil
+	local needle = type(opts.search) == "string" and opts.search ~= "" and Fold(opts.search) or nil
 	local filter = opts.filter ~= "all" and opts.filter or nil
 	local out = {}
 	for _, row in ipairs(rows()) do

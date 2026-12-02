@@ -225,7 +225,7 @@ describe("the Stats page (SPEC-24 §9.2)", function()
 		eq(shown[5][2], "MASTERY")
 		local rels = {}
 		for _, r in ipairs(f.rels) do if r:IsShown() then rels[#rels + 1] = r.glyph:GetText() .. " " .. r.words:GetText() end end
-		deepEq(rels, { "> " .. W()["BK_REL_GT"], "≥ " .. W()["BK_REL_GE"], "> " .. W()["BK_REL_GT"] })
+		deepEq(rels, { "> " .. W()["BK_REL_GT"], ">= " .. W()["BK_REL_GE"], "> " .. W()["BK_REL_GT"] })
 		local eqs = 0
 		for _, r in ipairs(f.eqs) do if r:IsShown() then eqs = eqs + 1; eq(r.words:GetText(), W()["BK_REL_EQ"]) end end
 		eq(eqs, 1)

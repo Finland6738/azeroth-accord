@@ -93,7 +93,8 @@ end
 if ns.Notify then
 	ns.Notify:Register(Updates.MODULE, { label = "NOTICE_MODULE_UPDATE", order = 60,
 		check = function() Updates:Check() end,
-		open = function() if ns.Shell then ns.Shell:OpenView("settings:about") end end,
+		-- the Info page, where the version and the download route are (UI-10: "settings:about" was no page)
+		open = function() if ns.Shell then ns.Shell:OpenView("settings:" .. (ns.About and ns.About.PAGE_ID or "info")) end end,
 		kinds = { { id = "new", level = "normal", off = "SET_NOTICE_UPDATE", group = "UPDATE_NOTICE_MANY" } } })
 end
 

@@ -559,6 +559,7 @@ function Menu.Show(anchor, items, width)
 	menu:SetFrameLevel(max((anchor.GetFrameLevel and anchor:GetFrameLevel() or 1) + 10, 1))
 	menu.catcher:Show()
 	menu:Show()
+	Widgets.HoldEscape(menu, MENU_NAME)   -- Esc closes the menu alone, not the dialog or the window under it (UI-01)
 	Motion.FadeIn(menu, Motion.FAST)
 	return menu
 end

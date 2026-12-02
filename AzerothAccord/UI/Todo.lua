@@ -13,6 +13,7 @@
 --   :SetField(field, value), :Save(), :CancelForm(), :PressEdit(), :PressRemove()
 local ADDON_NAME, ns = ...
 ns = ns or {}
+local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
 local View = {}
 ns.TodoView, ns.modules = View, ns.modules or {}
 ns.modules.TodoView = View
@@ -114,12 +115,12 @@ function View:Rows()
 	local tasks = self.mode == "tasks"
 	local all
 	if tasks then all = T():List({ done = self.showDone }) else all = T():Reminders() end
-	local needle = lower(self.search or "")
+	local needle = Fold(self.search or "")
 	if needle == "" then return all end
 	local out = {}
 	for _, r in ipairs(all) do
 		local text = tasks and (r.t .. " " .. View.TaskWho(r)) or View.ReminderLine(r)
-		if lower(text):find(needle, 1, true) then out[#out + 1] = r end
+		if Fold(text):find(needle, 1, true) then out[#out + 1] = r end
 	end
 	return out
 end

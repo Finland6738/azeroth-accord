@@ -8,6 +8,7 @@
 --   View.TipLines(row, t), View:SetSearch(text), :Rows(), :Open()
 local ADDON_NAME, ns = ...
 ns = ns or {}
+local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
 local View = {}
 ns.TimersView, ns.modules = View, ns.modules or {}
 ns.modules.TimersView = View
@@ -131,14 +132,14 @@ end
 local function matches(row, needle)
 	if needle == "" then return true end
 	for _, s in ipairs({ row.char, row.name, row.detail }) do
-		if type(s) == "string" and lower(s):find(needle, 1, true) then return true end
+		if type(s) == "string" and Fold(s):find(needle, 1, true) then return true end
 	end
 	return false
 end
 
 function View:Rows()
 	local all = T() and T():Rows() or {}
-	local needle, out = lower(self.search or ""), {}
+	local needle, out = Fold(self.search or ""), {}
 	for _, r in ipairs(all) do
 		if matches(r, needle) then out[#out + 1] = r end
 	end

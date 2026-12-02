@@ -21,6 +21,7 @@
 -- only draw what it returns. The member card gets a Likes section from here too (LIKE-01, LIKE-04).
 local ADDON_NAME, ns = ...
 ns = ns or {}
+local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
 local View = {}
 ns.ReputationView, ns.modules = View, ns.modules or {}
 ns.modules.ReputationView = View
@@ -167,12 +168,12 @@ function View.LikeRows(opts)
 	for i, row in ipairs(ranked) do
 		if i > 1 and row.total == ranked[i - 1].total then row.place = ranked[i - 1].place else row.place = i end
 	end
-	local query = lower(opts.search)
+	local query = Fold(opts.search)
 	local out = {}
 	for _, row in ipairs(list) do
 		local keep = query == ""
 		if not keep then
-			for _, n in ipairs(row.names) do if lower(n):find(query, 1, true) then keep = true break end end
+			for _, n in ipairs(row.names) do if Fold(n):find(query, 1, true) then keep = true break end end
 		end
 		if keep then out[#out + 1] = row end
 	end

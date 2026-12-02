@@ -45,7 +45,7 @@ local function nameOf(guid) return ns.Handbook and ns.Handbook.NameOf(guid) or "
 local function say(fs, text, token) Widgets.Say(fs, text, token or "text-3") end
 
 -- The symbol and the words of a relation (SPEC-24 §9.2): never the symbol alone.
-View.GLYPH = { [">"] = ">", [">="] = "≥", ["="] = "=" }
+View.GLYPH = { [">"] = ">", [">="] = ">=", ["="] = "=" }
 View.WORDS = { [">"] = "BK_REL_GT", [">="] = "BK_REL_GE", ["="] = "BK_REL_EQ" }
 
 function View.RelationText(rel) return View.GLYPH[rel] .. "  " .. L[View.WORDS[rel]] end

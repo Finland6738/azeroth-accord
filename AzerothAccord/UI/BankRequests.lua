@@ -19,6 +19,7 @@
 -- the frames only draw and call them.
 local ADDON_NAME, ns = ...
 ns = ns or {}
+local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
 local Mode = {}
 ns.BankRequestsView, ns.modules = Mode, ns.modules or {}
 ns.modules.BankRequestsView = Mode
@@ -73,11 +74,11 @@ end
 function Mode.Choices(query)
 	local Req = ns.BankRequests
 	if not Req then return {} end
-	local q = lower(trim(query))
+	local q = Fold(trim(query))
 	local out = {}
 	for id, held in pairs(Req:BankItems()) do
 		local name = View.ItemInfo(id).name
-		if q == "" or lower(name):find(q, 1, true) or tostring(id) == q then
+		if q == "" or Fold(name):find(q, 1, true) or tostring(id) == q then
 			out[#out + 1] = { id = id, name = name, available = held.available, time = held.time, author = held.author,
 				text = L["BANKREQ_CHOICE"]:format(name or L["BANK_ITEM_LOADING"]:format(id), held.available) }
 		end
@@ -260,7 +261,7 @@ local function describe(r)
 end
 
 local function matches(r, query)
-	return query == "" or lower(r.name):find(query, 1, true) or lower(r.what):find(query, 1, true) or lower(r.reason):find(query, 1, true)
+	return query == "" or Fold(r.name):find(query, 1, true) or Fold(r.what):find(query, 1, true) or Fold(r.reason):find(query, 1, true)
 end
 
 -- The rows of the Inbox, sorted by opts.sort (BankInbox.Sort; oldest first by default): open and approved requests, the
@@ -272,7 +273,7 @@ function Mode.Rows(opts)
 	opts = opts or {}
 	local Inbox = ns.BankInbox
 	if not Inbox then return {} end
-	local query = lower(opts.search)
+	local query = Fold(opts.search)
 	local out = {}
 	for _, r in ipairs(Inbox:Rows({ sort = opts.sort, own = opts.onlyMine, showClosed = opts.showClosed })) do
 		describe(r)
@@ -333,8 +334,7 @@ end
 
 local function clearSearch()
 	View.search = ""
-	local bar = ns.Shell and ns.Shell.content and ns.Shell.content.bar
-	if bar then bar.search:SetText("") end
+	if ns.Shell and ns.Shell.SetSearchText then ns.Shell:SetSearchText("bank", "") end
 end
 
 -- Opens the Inbox with the request `id` marked and scrolled to. Returns false when the Bank view did not open.

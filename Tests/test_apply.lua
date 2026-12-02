@@ -105,6 +105,7 @@ describe("the form (done-when 1)", function()
 		contains(M().Details(), "Seeker")
 		contains(M().Details(), "level 10")
 		eq(M().Count("abc"), "3/300 characters")
+		eq(M().Count("Жжж"), "3/300 characters", "characters, not bytes (review UI-06)")
 		local d = F().dialog
 		notNil(d, "the dialog is drawn")
 		truthy(d.once:IsShown())

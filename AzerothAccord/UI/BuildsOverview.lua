@@ -67,7 +67,7 @@ local function gearRow(cls, spec, ctx)
 	return { text = L["BK_HAVE_COUNT"]:format(n, total), have = n, total = total }
 end
 
-local GLYPH = { [">"] = ">", [">="] = "≥", ["="] = "=" }
+local GLYPH = { [">"] = ">", [">="] = ">=", ["="] = "=" }
 View.GLYPH = GLYPH
 
 local function statsRow(cls, spec, ctx)

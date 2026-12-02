@@ -289,8 +289,12 @@ describe("button (ui-style §9.6)", function()
 		eq(b:GetWidth(), 64)
 		eq(b:GetLabel(), "Hi")
 		local fixed = button("tonal", { width = 150 })
+		fixed:SetLabel("Short")
+		eq(fixed:GetWidth(), 150, "a width is a minimum")
+		-- a longer label (a translation 30 % longer) grows a button without an icon too (review UI-11)
 		fixed:SetLabel("A much longer label than the width")
-		eq(fixed:GetWidth(), 150)
+		eq(fixed:GetWidth(), 24 + #"A much longer label than the width" * 6 + 24)
+		eq(fixed:LabelledWidth(), fixed:GetWidth())
 		Mock.RunScript(b, "OnClick")
 		eq(clicked, 1)
 	end)
@@ -369,6 +373,29 @@ describe("button (ui-style §9.6)", function()
 		falsy(groupKind(b, "Scale"):IsPlaying())
 		Mock.RunScript(b, "OnLeave")
 		eq(b.over:GetAlpha(), 0)
+	end)
+end)
+
+describe("a confirm button and a double click (review UI-03)", function()
+	it("does not take a click that lands within CONFIRM_GUARD of its label's change", function()
+		local armed, done = false, 0
+		local b
+		b = Widgets().Button(CreateFrame("Frame"), { text = "Vote", confirm = true, onClick = function(self)
+			if not armed then armed = true; self:SetLabel("Confirm") return end
+			armed = false; done = done + 1; self:SetLabel("Vote")
+		end })
+		b:Click()
+		eq(b:GetLabel(), "Confirm")
+		b:Click()   -- the second click of a double click
+		eq(done, 0, "a double click does not confirm")
+		Mock.Advance(Widgets().CONFIRM_GUARD + 0.1)
+		b:Click()
+		eq(done, 1)
+		-- a button without `confirm` takes every click, as before
+		local n = 0
+		local plain = Widgets().Button(CreateFrame("Frame"), { text = "A", onClick = function(self) n = n + 1; self:SetLabel("B" .. n) end })
+		plain:Click(); plain:Click()
+		eq(n, 2)
 	end)
 end)
 
@@ -1076,6 +1103,52 @@ describe("dialog", function()
 		falsy(d:IsShown())
 	end)
 
+	it("one Esc, one layer: a dialog over the window, then a dialog over that one (review UI-01)", function()
+		local function listed(name)
+			for _, n in ipairs(UISpecialFrames) do if n == name then return true end end
+			return false
+		end
+		local function esc()   -- what the client's Esc does: hide every shown frame of the list
+			for _, name in ipairs({ unpack(UISpecialFrames) }) do
+				local f = _G[name]
+				if f and f.IsShown and f:IsShown() then f:Hide() end
+			end
+			Mock.Advance(0.2)
+		end
+		local win = CreateFrame("Frame", "AzerothAccordTestWindow", UIParent)
+		Widgets().CloseOnEscape("AzerothAccordTestWindow")
+		win:Show()
+		local a = Widgets().Dialog(UIParent, "AzerothAccordTestDialogA", {})
+		local b = Widgets().Dialog(UIParent, "AzerothAccordTestDialogB", {})
+		a:Open()
+		falsy(listed("AzerothAccordTestWindow"), "the window steps out while the dialog is open")
+		b:Open()
+		falsy(listed("AzerothAccordTestDialogA"))
+		esc()
+		falsy(b:IsShown()); truthy(a:IsShown()); truthy(win:IsShown())
+		esc()
+		falsy(a:IsShown()); truthy(win:IsShown(), "the first Esc on a dialog leaves the window open")
+		truthy(listed("AzerothAccordTestWindow"), "back in the list one frame after the dialog closed")
+		esc()
+		falsy(win:IsShown())
+		-- the veil takes the wheel: the list under it does not scroll
+		truthy(a._wheel)
+	end)
+
+	it("Esc closes an open menu alone, not the dialog under it (review UI-01)", function()
+		local d = Widgets().Dialog(UIParent, "AzerothAccordTestDialogM", {})
+		d:Open()
+		local m = Widgets().Menu.Show(d.card, { { text = "A" } })
+		for _, name in ipairs({ unpack(UISpecialFrames) }) do
+			local f = _G[name]
+			if f and f.IsShown and f:IsShown() then f:Hide() end
+		end
+		falsy(m:IsShown()); truthy(d:IsShown())
+		Mock.Advance(0.2)
+		d:Close()
+		Mock.Advance(0.2)
+	end)
+
 	it("a veil on the DIALOG strata with a centred card that rises while it fades in", function()
 		local d = Widgets().Dialog(CreateFrame("Frame"), nil, { width = 300, height = 150 })
 		eq(d:GetFrameStrata(), "DIALOG")
@@ -1156,6 +1229,18 @@ end)
 
 describe("edit box", function()
 	local function box(opts) return Widgets().EditBox(CreateFrame("Frame"), opts or {}) end
+
+	it("maxBytes stops the text at the limit the data checks, at a whole character (review UI-05)", function()
+		local got
+		local b = box({ maxBytes = 10, onChange = function(text) got = text end })
+		Mock.TypeInto(b.edit, "éééééé")   -- 12 bytes
+		eq(b:GetText(), "ééééé")
+		eq(got, "ééééé")
+		Mock.TypeInto(b.edit, "abcdefghiЖ")   -- 9 + 2 bytes: the Ж does not fit whole
+		eq(b:GetText(), "abcdefghi")
+		b:SetText("short")
+		eq(b:GetText(), "short")
+	end)
 
 	it("shows its placeholder while empty and unfocused, and gets out of the way", function()
 		local b = box({ placeholder = "Search" })
@@ -1941,6 +2026,38 @@ describe("tooltip", function()
 		Mock.RunScript(linkOwner, "OnLeave")
 		falsy(GameTooltip:IsShown())
 		falsy(tip.IsShown(), "the addon's own tooltip was never used for the item")
+	end)
+end)
+
+describe("data table: titles and odd texts (review UI-11, UI-12)", function()
+	it("a column title stays inside its column, on one line, with the whole title in a tooltip", function()
+		local t = Widgets().DataTable(CreateFrame("Frame"), {
+			{ id = "a", title = "A very long column title indeed", width = 60, text = function(d) return d.a end },
+			{ id = "b", title = "B", flex = 1, text = function(d) return d.b end },
+		}, {})
+		t:SetSize(400, 300)
+		t:Layout()
+		local h = t.heads[1]
+		truthy(h.label:GetWidth() <= h:GetWidth() - 15 + 0.5, "the title leaves the arrow its room")
+		truthy(h.label.tipsWhenCut)
+		eq(h.label:GetText(), "A VERY LONG COLUMN TITLE INDEED")
+	end)
+
+	it("a cell that reads 'nan' or 'inf' sorts as a text, never as a number", function()
+		local t = Widgets().DataTable(CreateFrame("Frame"), { { id = "n", title = "Name", flex = 1, text = function(d) return d.n end } }, {})
+		t:SetSize(400, 300)
+		t:SetData({ { n = "Nan" }, { n = "Bob" }, { n = "inf" }, { n = "12" }, { n = "Ann" } })
+		t:Click("n")
+		local names = {}
+		for i, d in ipairs(t:GetData()) do names[i] = d.n end
+		if names[1] ~= "12" then   -- the first click may sort descending: read it the other way
+			local back = {}
+			for i = #names, 1, -1 do back[#back + 1] = names[i] end
+			names = back
+		end
+		deepEq(names, { "12", "Ann", "Bob", "inf", "Nan" })
+		local nan = Widgets().Sorted({ { v = 0 / 0 }, { v = 1 }, { v = 2 } }, function(d) return d.v end, true)
+		eq(nan[1].v, 2); eq(nan[2].v, 1); truthy(nan[3].v ~= nan[3].v, "a NaN has no value: last")
 	end)
 end)
 

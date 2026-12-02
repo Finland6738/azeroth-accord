@@ -30,7 +30,7 @@ Crafters.MAX_MEMBERS = 120      -- members listed under one recipe
 local state = { dirty = true, lists = {}, index = {}, lower = {}, builds = 0, searches = 0 }
 Crafters.state = state
 
-local function lower(s) return type(s) == "string" and s:lower() or "" end
+local function lower(s) return type(s) == "string" and ns.Normalize.Fold(s) or "" end   -- Cyrillic and accents too (L10N-04)
 
 -- The text to look for: the [name] of a pasted link, else the text; trimmed and lower-case.
 function Crafters.Normalize(text)
@@ -38,7 +38,7 @@ function Crafters.Normalize(text)
 	local linked = text:match("|h%[(.-)%]|h")
 	if linked then text = linked end
 	text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("^%s+", ""):gsub("%s+$", "")
-	return text:lower()
+	return ns.Normalize.Fold(text)
 end
 
 function Crafters:MarkDirty() state.dirty = true end
@@ -70,7 +70,7 @@ local function nameLower(id)
 	if n then return n end
 	local name = ns.Recipes and ns.Recipes.NameOf(id)
 	if not name then return nil end
-	n = name:lower()
+	n = lower(name)
 	state.lower[id] = n
 	return n
 end

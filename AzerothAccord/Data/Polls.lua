@@ -32,6 +32,7 @@
 -- Switch: Core/Features.lua "bulletin" (store defs `feature = "bulletin"`). Bus: POLLS_CHANGED(id).
 local ADDON_NAME, ns = ...
 ns = ns or {}
+local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
 local Polls = {}
 ns.Polls, ns.modules = Polls, ns.modules or {}
 ns.modules.Polls = Polls
@@ -383,13 +384,13 @@ end
 -- The open polls (soonest closing first), or with `closed` those closed or cancelled in the last KEEP_DAYS (newest first).
 function Polls:List(opts)
 	opts = opts or {}
-	local needle = type(opts.search) == "string" and opts.search ~= "" and opts.search:lower() or nil
+	local needle = type(opts.search) == "string" and opts.search ~= "" and Fold(opts.search) or nil
 	local out = {}
 	for _, r in ipairs(rows(opts.t)) do
 		if (r.status == "open") ~= (opts.closed == true) then
-			local hit = not needle or r.q:lower():find(needle, 1, true)
+			local hit = not needle or Fold(r.q):find(needle, 1, true)
 			if not hit then
-				for _, o in ipairs(r.options) do if o:lower():find(needle, 1, true) then hit = true break end end
+				for _, o in ipairs(r.options) do if Fold(o):find(needle, 1, true) then hit = true break end end
 			end
 			if hit then out[#out + 1] = r end
 		end

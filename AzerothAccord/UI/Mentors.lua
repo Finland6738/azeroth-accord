@@ -14,6 +14,7 @@
 --   View.CardSection(entry)      "Suggested mentors" on the card of a new member
 local ADDON_NAME, ns = ...
 ns = ns or {}
+local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
 local View = {}
 ns.MentorsView, ns.modules = View, ns.modules or {}
 ns.modules.MentorsView = View
@@ -92,11 +93,11 @@ end
 -- The lines of the suggestions; `search` filters by the name of the new member or of a mentor.
 function View.PairLines(data, search, order, desc)
 	local out = {}
-	local needle = search and search ~= "" and search:lower() or nil
+	local needle = search and search ~= "" and Fold(search) or nil
 	local function matches(row)
-		if not needle or tostring(row.name):lower():find(needle, 1, true) then return true end
+		if not needle or Fold(tostring(row.name)):find(needle, 1, true) then return true end
 		for _, c in ipairs(row.mentors) do
-			if tostring(c.name):lower():find(needle, 1, true) then return true end
+			if Fold(tostring(c.name)):find(needle, 1, true) then return true end
 		end
 		return false
 	end
@@ -297,10 +298,10 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 function View.ListRows(opts)
 	opts = opts or {}
-	local needle = opts.search and opts.search ~= "" and opts.search:lower() or nil
+	local needle = opts.search and opts.search ~= "" and Fold(opts.search) or nil
 	local out = {}
 	for _, m in ipairs(M():List(opts.topic)) do
-		if not needle or m.name:lower():find(needle, 1, true) or m.main:lower():find(needle, 1, true) then out[#out + 1] = m end
+		if not needle or Fold(m.name):find(needle, 1, true) or Fold(m.main):find(needle, 1, true) then out[#out + 1] = m end
 	end
 	return out
 end

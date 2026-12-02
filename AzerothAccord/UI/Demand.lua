@@ -5,6 +5,7 @@
 --   View.FromText(row), View.BankText(row), View.NoteText(demand), View.Tip(row)    plain texts, tested offline
 local ADDON_NAME, ns = ...
 ns = ns or {}
+local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
 local View = {}
 ns.DemandView, ns.modules = View, ns.modules or {}
 ns.modules.DemandView = View
@@ -127,11 +128,11 @@ end
 function mode.refresh(f)
 	local demand = D():Compute()
 	local search = ns.MarketView and ns.MarketView.search
-	local needle = search and search ~= "" and search:lower() or nil
+	local needle = search and search ~= "" and Fold(search) or nil
 	local rows = {}
 	for _, row in ipairs(demand.rows) do
 		row.itemName = ns.Wishlist.ItemName(row.item)
-		if not needle or row.itemName:lower():find(needle, 1, true) then rows[#rows + 1] = row end
+		if not needle or Fold(row.itemName):find(needle, 1, true) then rows[#rows + 1] = row end
 	end
 	sort(rows, function(a, b)
 		local ci = ns.Normalize.Collate(a.itemName, b.itemName) if ci ~= 0 then return ci < 0 end

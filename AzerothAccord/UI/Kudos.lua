@@ -11,6 +11,7 @@
 --   View:Select(e), View:PressDelete(), View:PressDeleteAll(), View:Open()
 local ADDON_NAME, ns = ...
 ns = ns or {}
+local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
 local View = {}
 ns.KudosView, ns.modules = View, ns.modules or {}
 ns.modules.KudosView = View
@@ -55,9 +56,9 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 function View:Rows()
 	local out = {}
-	local needle = self.search ~= "" and self.search:lower() or nil
+	local needle = self.search ~= "" and Fold(self.search) or nil
 	for _, r in ipairs(K() and K().Enabled() and K():Received() or {}) do
-		if not needle or r.r:lower():find(needle, 1, true) or (r.s and r.s:lower():find(needle, 1, true)) then out[#out + 1] = r end
+		if not needle or Fold(r.r):find(needle, 1, true) or (r.s and Fold(r.s):find(needle, 1, true)) then out[#out + 1] = r end
 	end
 	return out
 end
@@ -150,10 +151,10 @@ function View.build(f)
 	f.explain:SetPoint("RIGHT", f, "RIGHT", -240, 0)
 	f.explain:SetWordWrap(true)
 	f.explain:SetText(L["KUDOS_EXPLAIN"])
-	f.deleteAll = Widgets.Button(f, { icon = ns.Assets.ActionIcon("KUDOS_DELETE_ALL"), text = L["KUDOS_DELETE_ALL"], style = "text", dense = true,
+	f.deleteAll = Widgets.Button(f, { confirm = true, icon = ns.Assets.ActionIcon("KUDOS_DELETE_ALL"), text = L["KUDOS_DELETE_ALL"], style = "text", dense = true,
 		onClick = function() View:PressDeleteAll() end })
 	f.deleteAll:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
-	f.delete = Widgets.Button(f, { icon = ns.Assets.ActionIcon("KUDOS_DELETE"), text = L["KUDOS_DELETE"], style = "tonal", dense = true, onClick = function() View:PressDelete() end })
+	f.delete = Widgets.Button(f, { confirm = true, icon = ns.Assets.ActionIcon("KUDOS_DELETE"), text = L["KUDOS_DELETE"], style = "tonal", dense = true, onClick = function() View:PressDelete() end })
 	f.delete:SetPoint("RIGHT", f.deleteAll, "LEFT", -8, 0)
 	f.status = Widgets.Text(f, "Small", "warn", "LEFT")
 	f.status:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 4, 4)
@@ -209,7 +210,7 @@ local function buildLike()
 	d.label = Widgets.Text(card, "Small", "text-2", "LEFT")
 	d.label:SetPoint("TOPLEFT", card, "TOPLEFT", 24, -104)
 	d.label:SetWidth(w - 48)
-	d.note = Widgets.EditBox(card, { width = w - 48, dense = true, maxLetters = K().MAX, placeholder = L["KUDOS_NOTE_HINT"],
+	d.note = Widgets.EditBox(card, { width = w - 48, dense = true, maxBytes = K().MAX, placeholder = L["KUDOS_NOTE_HINT"],
 		onEnter = function() View:ConfirmLike() end })
 	d.note:SetPoint("TOPLEFT", card, "TOPLEFT", 24, -122)
 	d.sign = Widgets.Switch(card, {})

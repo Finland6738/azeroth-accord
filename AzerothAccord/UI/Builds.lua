@@ -692,7 +692,7 @@ local function buildDialog()
 	for _, ctx in ipairs(B().CONTEXTS) do contexts[#contexts + 1] = { id = ctx, text = contextName(ctx) } end
 	d.context:SetChoices(contexts)
 	label(L["BUILDS_FIELD_TITLE"], 24, 180)
-	d.titleBox = Widgets.EditBox(card, { width = 352, dense = true, maxLetters = B().TITLE_MAX,
+	d.titleBox = Widgets.EditBox(card, { width = 352, dense = true, maxBytes = B().TITLE_MAX,
 		onChange = function() View:FieldsChanged() end })
 	d.titleBox:SetPoint("TOPLEFT", card, "TOPLEFT", 24, -198)
 	label(L["BUILDS_FIELD_NOTE"], 24, 244)

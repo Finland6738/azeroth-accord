@@ -466,7 +466,7 @@ local function buildDialog()
 		return fs
 	end
 	label("NEWS_FIELD_TITLE", 60)
-	d.titleBox = Widgets.EditBox(card, { width = w - 48, dense = true, maxLetters = N().TITLE_MAX })
+	d.titleBox = Widgets.EditBox(card, { width = w - 48, dense = true, maxBytes = N().TITLE_MAX })
 	d.titleBox:SetPoint("TOPLEFT", card, "TOPLEFT", 24, -78)
 	label("NEWS_FIELD_BODY", 122)
 	d.field = Widgets.TextArea(card)
@@ -598,7 +598,7 @@ local function buildRemove()
 	d.hint:SetPoint("TOPLEFT", card, "TOPLEFT", 24, -56)
 	d.hint:SetWidth(w - 48)
 	d.hint:SetWordWrap(true)
-	d.why = Widgets.EditBox(card, { width = w - 48, dense = true, maxLetters = N().WHY_MAX, placeholder = L["NEWS_REASON"],
+	d.why = Widgets.EditBox(card, { width = w - 48, dense = true, maxBytes = N().WHY_MAX, placeholder = L["NEWS_REASON"],
 		onEnter = function() View:ConfirmRemove() end })
 	d.why:SetPoint("TOPLEFT", card, "TOPLEFT", 24, -120)
 	d.status = Widgets.Text(card, "Small", "err", "LEFT")

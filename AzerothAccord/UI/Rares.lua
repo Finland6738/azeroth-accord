@@ -10,6 +10,7 @@
 --   View:Open()
 local ADDON_NAME, ns = ...
 ns = ns or {}
+local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
 local View = {}
 ns.RaresView, ns.modules = View, ns.modules or {}
 ns.modules.RaresView = View
@@ -108,9 +109,9 @@ end
 
 function View:Rows()
 	local out = {}
-	local needle = self.search ~= "" and self.search:lower() or nil
+	local needle = self.search ~= "" and Fold(self.search) or nil
 	for _, r in ipairs(R() and R():List() or {}) do
-		if not needle or r.n:lower():find(needle, 1, true) or r.z:lower():find(needle, 1, true) then out[#out + 1] = r end
+		if not needle or Fold(r.n):find(needle, 1, true) or Fold(r.z):find(needle, 1, true) then out[#out + 1] = r end
 	end
 	return out
 end

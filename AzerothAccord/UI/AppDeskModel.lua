@@ -17,6 +17,7 @@
 -- it nothing happens ("click"): the addon never invites, whispers or answers on its own (ADR 0023).
 local ADDON_NAME, ns = ...
 ns = ns or {}
+local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
 local Desk = {}
 ns.AppDesk, ns.modules = Desk, ns.modules or {}
 ns.modules.AppDesk = Desk
@@ -89,7 +90,7 @@ end
 
 local function oneLine(text, limit)
 	text = tostring(text or ""):gsub("%s+", " ")
-	if #text > limit then text = ns.Normalize.Cut(text, limit - 1) .. "…" end   -- whole characters (LANG-63)
+	if ns.Normalize.Utf8Len(text) > limit then text = ns.Normalize.Utf8Sub(text, 1, limit - 1) .. "…" end   -- characters (UI-06)
 	return text
 end
 
@@ -120,11 +121,11 @@ function Desk.Rows(filter, search, now)
 	local out = {}
 	if not (Desk.Enabled() and Inbox() and Ap()) then return out end
 	now = now or serverNow()
-	local needle = type(search) == "string" and search ~= "" and search:lower() or nil
+	local needle = type(search) == "string" and search ~= "" and Fold(search) or nil
 	for _, rec in ipairs(Inbox():List()) do
 		local row = rowOf(rec, now)
 		if inFilter(row, filter or "open") and (not needle
-			or row.who:lower():find(needle, 1, true) or row.message:lower():find(needle, 1, true)) then
+			or Fold(row.who):find(needle, 1, true) or Fold(row.message):find(needle, 1, true)) then
 			out[#out + 1] = row
 		end
 	end

@@ -12,6 +12,7 @@
 --   View:Award(guid), View:HideClaim(id), View:Open()
 local ADDON_NAME, ns = ...
 ns = ns or {}
+local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
 local View = {}
 ns.BingoView, ns.modules = View, ns.modules or {}
 ns.modules.BingoView = View
@@ -413,10 +414,10 @@ end
 
 local function drawBounties(f)
 	local M = G()
-	local needle = View.search ~= "" and View.search:lower() or nil
+	local needle = View.search ~= "" and Fold(View.search) or nil
 	local list = {}
 	for _, row in ipairs(M:Bounties()) do
-		if not needle or row.title:lower():find(needle, 1, true) then list[#list + 1] = row end
+		if not needle or Fold(row.title):find(needle, 1, true) then list[#list + 1] = row end
 	end
 	View.rows = list
 	local sel

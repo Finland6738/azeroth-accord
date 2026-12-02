@@ -27,7 +27,9 @@ After a change, Accord asks for a reload: press **Reload now** in the globe menu
 
 ## Good to know
 
-- **A language is offered only when it is complete and your client can draw its letters.** Russian, Korean and Chinese use the game's own fonts, since Accord's fonts have Latin letters only. If your client cannot draw one of these scripts, that language is not listed; if you had chosen it, Accord goes back to *Automatic* and says so once in the chat.
+- **A language is offered only when it is complete and your client can draw its letters.** Russian, Korean and Chinese use the game's own fonts, since Accord's fonts have Latin letters only. If your client cannot draw one of these scripts, that language is not listed. If the language you chose cannot be used (your client cannot draw it, or a new version of Accord is missing some of its texts), Accord follows the game's language for that session and says so in the chat, but **keeps your choice**: it comes back by itself as soon as it can be used.
+- **On a Russian, Korean or Chinese game client every text of Accord uses the game's fonts**, also when Accord is in English or another Latin language: the names that come from the game (players, classes, zones, items) are in your client's alphabet, and Accord's own fonts could not draw them.
+- **Searches ignore upper and lower case in every alphabet** (Cyrillic and accented letters too), and column titles in capitals keep their accents.
 - **Names that come from the game stay in the game's language**: classes, races, zones, items, recipes, ranks, factions and quests are written by the game, not by Accord.
 - **Texts that players write are never translated**: notes, messages, announcements and handbook pages.
 - **Guild members can use different languages.** What Accord sends between clients never carries translated text, only codes, and each player reads it in their own language. The ready-made texts you copy or send by hand (the reply to an application, the recruitment text, the Discord texts) are in your language and you can edit them before sending.

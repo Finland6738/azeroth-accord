@@ -19,6 +19,7 @@
 --   Inactivity:Rows({ minTier, away, unknown, search }, t) -> the rows of the Inactive page, the longest away first
 local ADDON_NAME, ns = ...
 ns = ns or {}
+local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
 local Inactivity = {}
 ns.Inactivity, ns.modules = Inactivity, ns.modules or {}
 ns.modules.Inactivity = Inactivity
@@ -228,7 +229,7 @@ end
 function Inactivity:Rows(filter, t)
 	filter = filter or {}
 	local minTier = filter.minTier or 1
-	local needle = type(filter.search) == "string" and filter.search ~= "" and filter.search:lower() or nil
+	local needle = type(filter.search) == "string" and filter.search ~= "" and Fold(filter.search) or nil
 	local out = {}
 	for _, a in ipairs(self:Accounts(t)) do
 		local show
@@ -236,8 +237,8 @@ function Inactivity:Rows(filter, t)
 		elseif a.unknown then show = filter.unknown ~= false
 		else show = a.tier >= minTier end
 		if show and needle then
-			show = a.name:lower():find(needle, 1, true) ~= nil
-				or (a.lastName ~= nil and a.lastName:lower():find(needle, 1, true) ~= nil)
+			show = Fold(a.name):find(needle, 1, true) ~= nil
+				or (a.lastName ~= nil and Fold(a.lastName):find(needle, 1, true) ~= nil)
 		end
 		if show then out[#out + 1] = a end
 	end

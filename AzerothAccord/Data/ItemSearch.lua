@@ -20,6 +20,7 @@
 -- Switch: Core/Features.lua "personal" (off: no rows, no tooltip lines). The demo shows the demo's invented inventory.
 local ADDON_NAME, ns = ...
 ns = ns or {}
+local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
 local S = {}
 ns.ItemSearch, ns.modules = S, ns.modules or {}
 ns.modules.ItemSearch = S
@@ -154,7 +155,7 @@ function S:Search(text)
 	state.searches = state.searches + 1
 	local C = compat()
 	local id = text:find("^%d+$") and tonumber(text) or C.Tooltip.ItemID(text)
-	local needle = text:lower()
+	local needle = Fold(text)
 	local ctx = context()
 	for item in pairs(allItems(ctx)) do
 		if type(item) == "number" then
@@ -163,7 +164,7 @@ function S:Search(text)
 			if id then
 				match = item == id
 			elseif info then
-				match = info.name:lower():find(needle, 1, true) ~= nil
+				match = Fold(info.name):find(needle, 1, true) ~= nil
 			else
 				out.loading = out.loading + 1
 				C.Item.Request(item)
