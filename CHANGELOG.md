@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (M20.7: the guild page ported from Guild Finder)
+
+- **The public guild page is Azeroth Guild Finder's page in Accord's colours** ([SPEC-25 §9.2](docs/specs/SPEC-25-guild-discovery.md#92-la-scheda-discover); owner's decision of 2026-12-02). *Discover* and the members' *Public profile* now use Guild Finder's two pages. The left page has the large emblem in Guild Finder's metal frame, the name, the tags, Contact and *Listed since*. The right page has a banner with the *Looking for* card over it, then About, Activity, Members and Requirements. Only the colours changed: they follow the active theme. The buttons are Guild Finder's glossy pills. What the page shows and does is the same as before: no Whisper, no member's name, the Discord link only in a field to copy from.
+- **Banners**: officers pick one in the editor's Identity step (*Default* or six pictures: emerald, ember, frost, dusk, gold, storm), and the preview shows it. The pictures are our own, drawn by `tools/make_banners.py` from Guild Finder's mockup art in its colours. The profile field `bg` comes back (Q148, decided). An unknown banner draws the default. The largest record measures 2163 B, under its 2560 B limit.
+- New `Tests/test_guild_page.lua` (9 tests). New open questions [SPEC-10](docs/specs/SPEC-10-risks-open-questions.md) Q230 to Q232, applied as proposed. **Not checked in the real game.**
+
 ### Added (M22.1: guild applications, data and delivery)
 
 - **M22.1: the data and the delivery of guild applications** ([SPEC-25 §15](docs/specs/SPEC-25-guild-discovery.md#15-le-candidature-m22), [ADR 0038](docs/adr/0038-guild-applications-through-a-discovered-member-to-the-officers.md)), behind the new switch `applications` (it needs `discovery`), **off** until M22.4: nothing of it shows or runs in the game yet. The views come with M22.2 (Apply, My applications) and M22.3 (the officers' table).

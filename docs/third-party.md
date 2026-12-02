@@ -58,14 +58,29 @@ White shapes with an alpha channel that UI/Emblem.lua tints with an emblem's col
 byte from Azeroth Guild Finder** (`AzerothGuildFinder/Media/`, made by its `tools/make_media.py`), the repository owner's
 earlier addon, GPL-3.0 like Accord ([ADR 0018](adr/0018-reuse-azeroth-guild-finder-foundations.md)). Nothing in them comes
 from the game; the game's own tabard pieces are never copied, Data/TabardParts.lua names them by path or file id. Guild
-Finder's gloss and metal frame (`emblem_gloss.tga`, `emblem_frame*.tga`) are not ported: the shield sits in Accord's
-container.
+Finder's gloss and metal frame (`emblem_gloss.tga`, `emblem_frame.tga`) came in M20.7 for the guild page's large emblem;
+everywhere else the shield sits in Accord's container.
 
 | Files | What |
 |---|---|
 | `emblem_field.tga` | the shield, white at the top to light grey at the point (128 × 128) |
 | `emblem_border_0.tga`, `emblem_border_1.tga`, `emblem_border_2.tga`, `emblem_border_3.tga`, `emblem_border_4.tga`, `emblem_border_5.tga` | the six border styles along the shield's inner edge: solid, thin, double, studded, bold, notched (128 × 128) |
 | `emblem_sym_star.tga`, `emblem_sym_star8.tga`, `emblem_sym_sun.tga`, `emblem_sym_cross.tga`, `emblem_sym_crescent.tga`, `emblem_sym_sword.tga`, `emblem_sym_crown.tga`, `emblem_sym_tower.tga` | the addon's own eight symbols (64 × 64) |
+| `emblem_gloss.tga`, `emblem_frame.tga` | the white gloss over the shield and the metal frame around it, the guild page only (128 × 128, M20.7) |
+
+## The guild page (`Media/banner_*.tga`, `Media/pill_*.tga`, M20.7)
+
+The guild page is a port of Azeroth Guild Finder's page ([ADR 0018](adr/0018-reuse-azeroth-guild-finder-foundations.md)).
+Its banners are **our own art drawn by `tools/make_banners.py`** (Pillow), a port of Guild Finder's mockup art generator
+(`docs/specs/mockups/html/agf.js`: the six themes, the ridges and the spires, castle, tree and ruins), in Guild Finder's
+colours; nothing in them comes from the game. The glossy pill of its buttons is **copied byte for byte from Guild Finder**
+(`AzerothGuildFinder/Media/pill.tga`, `pill_gloss.tga`, `pill_rim.tga`, made by its `tools/make_media.py`), white shapes
+that the theme tints. GPL-3.0 like the code.
+
+| Files | What |
+|---|---|
+| `banner_1.tga`, `banner_2.tga`, `banner_3.tga`, `banner_4.tga`, `banner_5.tga`, `banner_6.tga` | the banners emerald, ember, frost, dusk, gold and storm (512 × 128, opaque) |
+| `pill_fill.tga`, `pill_gloss.tga`, `pill_rim.tga` | the pill's shaded fill (Guild Finder's `pill.tga`), its gloss on the top half and its 1 px edge (64 × 64) |
 
 ## The logos
 

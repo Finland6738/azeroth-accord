@@ -9,7 +9,7 @@
 -- it leaves the guild in M20.2: the answer to a player outside the guild (GPROF) comes in M20.4, built by GuildProfile.Answer.
 --
 --   part          bit  fields                             default (Q142)
---   identity        1  sub, emb                           on, cannot be switched off
+--   identity        1  sub, emb, bg                       on, cannot be switched off
 --   about           2  desc, lang1, lang                  on
 --   activity        4  pace, tags, days, t0, t1           on
 --   recruitment     8  rec, want, newb                    on
@@ -59,12 +59,13 @@ GP.LIMITS = {
 	SUB = 60, DESC = 500, DESC_LINES = 12, DESC_MIN = 30, NOTE = 120, WANT = 30, MIN_ILVL = 999,
 	DISCORD_MIN = 2, DISCORD_MAX = 32, EPOCH = 4102444800,   -- 2100-01-01
 	FALLBACK_MAX_LEVEL = 60,
+	BG = 255,   -- the banner index (M20.7, Guild Finder's LIM.BG): any 1..255 is kept, an unknown one draws the default
 }
 local LIM = GP.LIMITS
 
 -- The parts, in the order the editor and the panel show them. `fields` is the closed list of what each part makes public.
 GP.PARTS = {
-	{ key = "identity", bit = 1, fields = { "sub", "emb" } },
+	{ key = "identity", bit = 1, fields = { "sub", "emb", "bg" } },
 	{ key = "about", bit = 2, fields = { "desc", "lang1", "lang" } },
 	{ key = "activity", bit = 4, fields = { "pace", "tags", "days", "t0", "t1" } },
 	{ key = "recruitment", bit = 8, fields = { "rec", "want", "newb" } },
@@ -79,7 +80,7 @@ local PART = {}
 for _, p in ipairs(GP.PARTS) do PART[p.key] = p end
 
 -- What an officer writes (the content), and the service fields; with id, author, rev and time, nothing else is valid.
-GP.CONTENT = { "sub", "emb", "desc", "lang1", "lang", "pace", "tags", "days", "t0", "t1", "rec", "want", "newb", "minL",
+GP.CONTENT = { "sub", "emb", "bg", "desc", "lang1", "lang", "pace", "tags", "days", "t0", "t1", "rec", "want", "newb", "minL",
 	"minI", "note", "disc" }
 GP.SERVICE = { "on", "pub", "first", "upd", "v", "apps" }
 GP.PUBLIC_SERVICE = { "first", "upd", "v" }   -- the service fields the answer carries ("Listed since", "Updated")
@@ -341,6 +342,7 @@ function GP.Sanitize(raw, opts)
 	-- identity
 	textField(out, raw, "sub", LIM.SUB, issues)
 	if raw.emb ~= nil then out.emb = ns.Emblems.Sanitize(raw.emb, issues) end
+	intField(out, raw, "bg", 1, LIM.BG, issues)   -- the banner of the guild page (M20.7); nil: the default
 	-- about
 	textField(out, raw, "desc", LIM.DESC, issues, true)
 	sanitizeLanguages(out, raw, issues)

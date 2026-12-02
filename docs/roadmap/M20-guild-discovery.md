@@ -98,3 +98,16 @@ The owner asked for it on 2026-11-30 and answered the design questions the same 
 - Done when:
   - [x] The checklist exists. Done in M20.6: [docs/checklists/M20.md](../checklists/M20.md) (the officers' editor and preview, the right-click entry, the `GPROF` request and answer and the fallback without Accord, the guild-less home, the members' page, nothing sent), with the questions marked **[verify]** (`Menu.ModifyMenu`, `GetInspectGuildInfo`, the tabard API, Housing Q157); the switch `discovery` is on.
   - [ ] The in-game checks pass and the owner tags `v0.20.0`. The release is prepared (changelog `0.20.0`, 2026-12-01); the in-game check is the owner's.
+
+## M20.7 — The guild page ported from Guild Finder
+- Branch: `step/m20-7-guild-page-port`
+- When: after M22.1 and before M22.2, which puts the Apply button on this page (owner, 2026-12-02).
+- Owner's decision (2026-12-02): the public guild page is a **port of Azeroth Guild Finder's guild page**, and only its graphics change. The colours become Accord's; the button shapes, the banners, the emblem and the logos stay as they are. No parchment. The functions stay those decided for Accord: no Whisper to members, no member's name, the Discord link only in a field to copy from.
+- Scope:
+  - the page (`UI/GuildPage.lua`, `UI/GuildPageModel.lua`) has Guild Finder's two pages. The left page holds the emblem with Guild Finder's metal frame, the name, the subtitle, the tags, the Apply slot (empty until M22.2), Contact, and *Listed since · Updated*. The right page has the banner with the *Looking for* card over it, then About, Activity, Members and Requirements;
+  - Guild Finder's glossy pill buttons (`UI/Widgets/Gloss.lua`), drawn in Accord's theme tokens;
+  - the six banners of Guild Finder's mockup art, drawn by `tools/make_banners.py` in their own colours. The default shows no picture, only the page's surface;
+  - the profile field `bg` comes back (Q148). The officers' editor gets the banner gallery, with a Default tile, and its preview shows the banner;
+  - the members' read-only *Public profile* page uses the same page.
+- Done when:
+  - [x] The Discover page and the members' *Public profile* draw Guild Finder's page in Accord's colours from the answer, with the chosen banner. Done in M20.7: `Tests/test_guild_page.lua` (the model builds every section from the answer, the `bg` validation with an unknown index drawn as the default, the record within 2560 B, no Whisper control, the gallery writing `bg`); SPEC-25 §3.1 and §9.2 updated; Q148 decided by the owner.

@@ -16,7 +16,7 @@ Accord now opens for a character **without a guild**: `/accord`, the minimap but
 
 1. **Right-click a player** of your faction (in the world, on the target frame, in a party or raid frame, on a name in the chat) and choose **Discover guild**.
 2. The window opens on **Discover** with *Asking …*; the answer takes a few seconds, up to 15.
-3. The panel shows the guild's profile in one column: the **emblem**, name, subtitle, faction, languages and commitment, *Listed since* and *Updated*, how old your answer is, **Looking for** (classes, roles, recruiting), **About**, **Activity** (days and hours in **your** time zone), **Requirements** and, when the officers switched them on, **Members** (how many were active in the last 7 days, as numbers) and **Contact** (a Discord invite you can select and copy with Ctrl+C).
+3. The page shows the guild's profile on two pages, laid out like Azeroth Guild Finder's guild page, in Accord's colours. The left page has the large **emblem**, the name, the subtitle, the language, faction and commitment tags, **Contact**, *Listed since* and *Updated*, and how old your answer is. The right page has the guild's **banner** with the **Looking for** card over it (classes with their role icons, recruiting), then **About**, **Activity** (days and hours in **your** time zone), **Requirements** and, when the officers switched them on, **Members** (how many were active in the last 7 days, as numbers) and **Contact** (a Discord invite you can select and copy with Ctrl+C).
 4. **Requirements** are checked against your character: the level and the item level, each with a ✓ or ✗ and the word *met* or *not met*; what your client does not know shows no sign. When the guild looks for your class and role, the panel says **They are looking for your class**.
 
 If the menu has no *Discover guild* entry, use **`/accord guild Name-Realm`** (or `/accord guild` with the player targeted), or the **Discover *Name*'s guild** button in the panel while you target a player.
@@ -39,7 +39,7 @@ Joining a guild brings the usual rail back; leaving one shows this home again.
 
 ## If you are an officer
 
-Officers and the Guild Master write the profile in **Officers → Public profile**. A step by step editor has **Identity** (with the **emblem**: taken from the guild tabard, or designed), **About**, **Activity**, **Recruitment**, **Requirements**, **Contact** and **Publish**, and a **preview** beside it, built from the very answer an outsider receives.
+Officers and the Guild Master write the profile in **Officers → Public profile**. A step by step editor has **Identity** (with the **emblem**: taken from the guild tabard, or designed; and the **banner**: *Default* or one of six pictures, shown at the top of the guild's page), **About**, **Activity**, **Recruitment**, **Requirements**, **Contact** and **Publish**, and a **preview** beside it, built from the very answer an outsider receives.
 
 - **Publish** writes the profile for everyone; it needs a complete profile (subtitle, a description of at least 30 characters, language, commitment, activity, recruitment). **Save changes** updates it, **Discard changes** drops the draft, and **Take back** (click twice) stops showing it while keeping the text for the next publication.
 - Each **part has a switch** in the Publish step. *Identity* is always on. **Contact** and **Members** start **off**: you decide. *Members* shows only numbers (never names) and only when at least 5 characters were active in the last 7 days.

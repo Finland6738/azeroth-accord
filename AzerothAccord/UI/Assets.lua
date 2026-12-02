@@ -33,6 +33,10 @@ Assets.textures = {
 	pill        = { path = "Interface\\AddOns\\AzerothAccord\\Media\\pill.tga",        w = 64,  h = 32,  slice = 16 },
 	circle      = { path = "Interface\\AddOns\\AzerothAccord\\Media\\circle.tga",      w = 64,  h = 64 },
 	blob_radial = { path = "Interface\\AddOns\\AzerothAccord\\Media\\blob_radial.tga", w = 128, h = 128 },
+	-- Guild Finder's glossy pill (M20.7, its Media/pill*.tga byte for byte): fill with its shading, the top gloss, the edge
+	pill_fill   = { path = "Interface\\AddOns\\AzerothAccord\\Media\\pill_fill.tga",   w = 64,  h = 64 },
+	pill_gloss  = { path = "Interface\\AddOns\\AzerothAccord\\Media\\pill_gloss.tga",  w = 64,  h = 64 },
+	pill_rim    = { path = "Interface\\AddOns\\AzerothAccord\\Media\\pill_rim.tga",    w = 64,  h = 64 },
 	icons       = { path = "Interface\\AddOns\\AzerothAccord\\Media\\symbols.tga",     w = 1024, h = 1024, cell = 48 },
 }
 
@@ -156,7 +160,24 @@ Assets.emblems = {
 	emblem_sym_sword    = { path = "Interface\\AddOns\\AzerothAccord\\Media\\emblem_sym_sword.tga",     w = 64,  h = 64 },
 	emblem_sym_crown    = { path = "Interface\\AddOns\\AzerothAccord\\Media\\emblem_sym_crown.tga",     w = 64,  h = 64 },
 	emblem_sym_tower    = { path = "Interface\\AddOns\\AzerothAccord\\Media\\emblem_sym_tower.tga",     w = 64,  h = 64 },
+	-- Guild Finder's gloss and metal frame, for the guild page's large emblem (M20.7; Emblem.Create opts.framed)
+	emblem_gloss        = { path = "Interface\\AddOns\\AzerothAccord\\Media\\emblem_gloss.tga",         w = 128, h = 128 },
+	emblem_frame        = { path = "Interface\\AddOns\\AzerothAccord\\Media\\emblem_frame.tga",         w = 128, h = 128 },
 }
+
+-- The banners of the guild page (M20.7, Data/Banners.lua): Guild Finder's mockup art drawn by tools/make_banners.py, in
+-- its own colours (never tinted), opaque.
+Assets.banners = {
+	banner_1 = { path = "Interface\\AddOns\\AzerothAccord\\Media\\banner_1.tga", w = 512, h = 128 },
+	banner_2 = { path = "Interface\\AddOns\\AzerothAccord\\Media\\banner_2.tga", w = 512, h = 128 },
+	banner_3 = { path = "Interface\\AddOns\\AzerothAccord\\Media\\banner_3.tga", w = 512, h = 128 },
+	banner_4 = { path = "Interface\\AddOns\\AzerothAccord\\Media\\banner_4.tga", w = 512, h = 128 },
+	banner_5 = { path = "Interface\\AddOns\\AzerothAccord\\Media\\banner_5.tga", w = 512, h = 128 },
+	banner_6 = { path = "Interface\\AddOns\\AzerothAccord\\Media\\banner_6.tga", w = 512, h = 128 },
+}
+
+-- The path of a banner by its key ("banner_3"), or nil.
+function Assets.Banner(key) local t = Assets.banners[key] return t and t.path or nil end
 
 -- The path of an emblem piece by its key ("emblem_border_2"), or nil.
 function Assets.Media(key) local t = Assets.emblems[key] return t and t.path or nil end
@@ -169,7 +190,7 @@ end
 -- Every file path of the tables, sorted: for the offline check and the probes.
 function Assets.AllPaths()
 	local out = {}
-	for _, group in ipairs({ Assets.textures, Assets.logos, Assets.emblems, Assets.fonts }) do
+	for _, group in ipairs({ Assets.textures, Assets.logos, Assets.emblems, Assets.banners, Assets.fonts }) do
 		for _, t in pairs(group) do out[#out + 1] = t.path end
 	end
 	table.sort(out)
@@ -179,7 +200,7 @@ end
 -- Every texture file (textures and logos, not fonts): what the probes ask the client to load.
 function Assets.TexturePaths()
 	local out = {}
-	for _, group in ipairs({ Assets.textures, Assets.logos, Assets.emblems }) do
+	for _, group in ipairs({ Assets.textures, Assets.logos, Assets.emblems, Assets.banners }) do
 		for _, t in pairs(group) do out[#out + 1] = t.path end
 	end
 	table.sort(out)

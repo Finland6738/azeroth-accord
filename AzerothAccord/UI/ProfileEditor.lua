@@ -31,6 +31,7 @@ local floor, max, min = math.floor, math.max, math.min
 
 Editor.PAGE_ID = "profile"
 Editor.PREVIEW_WIDTH = 300      -- the preview column at the right of the form
+Editor.PREVIEW_BANNER = 64     -- the banner strip at the top of the preview (M20.7)
 Editor.WIDE = 700               -- a card at least this wide shows the form and the preview side by side
 Editor.NARROW_MENU = 620        -- a page narrower than this has the side menu as icons only
 Editor.FOOTER = 52
@@ -479,9 +480,60 @@ function Pages.identity.Build(p)
 	p.embState = text(p, "Small", "text-2", 3)
 	p.embState:SetPoint("TOPLEFT", p.design, "BOTTOMLEFT", 0, -8)
 	p.embState:SetPoint("RIGHT", p, "RIGHT", 0, 0)
+	y = y + 96 + Editor.GAP
+	-- the banner of the guild page (M20.7): Guild Finder's gallery, the Default tile first
+	y = label(p, "GPED_BANNER", y, "GPED_BANNER_HINT")
+	p.tiles = {}
+	local list = { false }
+	for _, e in ipairs(ns.Banners.List()) do list[#list + 1] = e end
+	for n, e in ipairs(list) do
+		local tile = Pages.identity.Tile(p, e or nil)
+		tile:SetPoint("TOPLEFT", p, "TOPLEFT", ((n - 1) % Editor.TILES_PER_ROW) * (Editor.TILE_W + 8),
+			-(y + floor((n - 1) / Editor.TILES_PER_ROW) * (Editor.TILE_H + 8)))
+		p.tiles[#p.tiles + 1] = tile
+	end
+	local rows = math.ceil(#list / Editor.TILES_PER_ROW)
 	p.boxes = { p.sub }
 	chain(p.boxes)
-	p.bottom = y + 96
+	p.bottom = y + rows * (Editor.TILE_H + 8)
+end
+
+Editor.TILE_W, Editor.TILE_H, Editor.TILES_PER_ROW = 96, 32, 3
+
+-- A tile of the banner gallery (Guild Finder's EditorSteps buildTile): the picture cropped to the tile, or "Default";
+-- the chosen one has the accent ring. A click writes `bg` (Default clears it).
+function Pages.identity.Tile(p, entry)
+	local b = CreateFrame("Button", nil, p)
+	b:SetSize(Editor.TILE_W, Editor.TILE_H)
+	b.index = entry and entry.index or nil
+	b.fill = Theme.Slice(b, "rr_fill_8", "surface-3", "BACKGROUND")
+	b.fill:SetAllPoints(b)
+	if entry then
+		b.art = b:CreateTexture(nil, "ARTWORK")
+		b.art:SetPoint("TOPLEFT", b, "TOPLEFT", 3, -3)
+		b.art:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -3, 3)
+		b.art:SetTexture(ns.Assets.Banner(entry.texture))
+		b.art:SetTexCoord(1 - (Editor.TILE_W / Editor.TILE_H) / 4, 1, 0, 1)   -- the right side, as the page shows it
+	else
+		b.label = text(b, "Small", "text-2")
+		b.label:SetPoint("CENTER", b, "CENTER", 0, 0)
+		b.label:SetText(L["GPED_BANNER_DEFAULT"])
+	end
+	b.ring = Theme.Slice(b, "rr_ring2_4", "border", "OVERLAY")
+	b.ring:SetAllPoints(b)
+	b:SetScript("OnClick", function(self) Pages.identity.PickBanner(self.index) end)
+	Widgets.Tooltip.Attach(b, function(self)
+		return { self.index and L["GPED_BANNER_N"]:format(self.index) or L["GPED_BANNER_DEFAULT"],
+			self.index and L["GPED_BANNER_HINT"] or L["GPED_BANNER_DEFAULT_TIP"] }
+	end)
+	return b
+end
+
+-- The gallery's click: `index` of Data/Banners.lua, or nil for Default (the field cleared).
+function Pages.identity.PickBanner(index)
+	if Editor.readOnly then return false end
+	Editor:Set({ bg = index or false })
+	return true
 end
 
 function Pages.identity.OnMode(p, id)
@@ -533,6 +585,11 @@ function Pages.identity.Fill(p, fields)
 	p.sub:SetEnabled(not Editor.readOnly)
 	p.mode:SetEnabled(not Editor.readOnly)
 	p.design:SetEnabled(not Editor.readOnly)
+	local chosen = ns.Banners.Index(fields.bg)
+	for _, tile in ipairs(p.tiles) do
+		Theme.Tint(tile.ring, tile.index == chosen and "accent" or "border")
+		tile:SetEnabled(not Editor.readOnly)
+	end
 	return p.bottom
 end
 
@@ -1060,8 +1117,19 @@ local function buildPreview(card)
 		local range = max(0, (pv.height or 0) - (scroll:GetHeight() or 0))
 		scroll:SetVerticalScroll(min(range, max(0, (scroll:GetVerticalScroll() or 0) - delta * Editor.WHEEL)))
 	end)
+	-- the banner the guild page will show (M20.7): the picture, or the page's colour for Default
+	pv.banner = CreateFrame("Frame", nil, pv.body)
+	pv.banner:SetPoint("TOPLEFT", pv.body, "TOPLEFT", 0, 0)
+	pv.banner:SetPoint("TOPRIGHT", pv.body, "TOPRIGHT", 0, 0)
+	pv.banner:SetHeight(Editor.PREVIEW_BANNER)
+	pv.banner.fill = Theme.Slice(pv.banner, "rr_fill_8", "surface-3", "BACKGROUND")
+	pv.banner.fill:SetAllPoints(pv.banner)
+	pv.banner.art = pv.banner:CreateTexture(nil, "ARTWORK")
+	pv.banner.art:SetAllPoints(pv.banner)
+	pv.banner.ring = Theme.Slice(pv.banner, "rr_ring_8", "border", "OVERLAY")
+	pv.banner.ring:SetAllPoints(pv.banner)
 	pv.emblem = ns.Emblem.Create(pv.body, 96)
-	pv.emblem:SetPoint("TOPLEFT", pv.body, "TOPLEFT", 0, 0)
+	pv.emblem:SetPoint("TOPLEFT", pv.body, "TOPLEFT", 0, -(Editor.PREVIEW_BANNER + 8))
 	pv.lines = {}
 	return pv
 end
@@ -1094,7 +1162,17 @@ function Editor:DrawPreview()
 	local width = max(120, (pv.scroll:GetWidth() or Editor.PREVIEW_WIDTH))
 	pv.body:SetWidth(width)
 	pv.emblem:SetEmblem(card and card.emb, ns.Compat.Guild.GuildName())
-	local y = 96 + 4
+	local banner = ns.Banners.Get(answer and answer.p and answer.p.bg)
+	self.previewBanner = banner and banner.key or "default"
+	if banner then
+		pv.banner.art:SetTexture(ns.Assets.Banner(banner.texture))
+		local aspect = width / Editor.PREVIEW_BANNER
+		pv.banner.art:SetTexCoord(0, 1, max(0, 0.5 - 2 / aspect), min(1, 0.5 + 2 / aspect))
+		pv.banner.art:Show()
+	else
+		pv.banner.art:Hide()
+	end
+	local y = Editor.PREVIEW_BANNER + 8 + 96 + 4
 	for i, line in ipairs(lines) do
 		local h = previewLine(pv, i)
 		h.fs:SetFontObject(Theme.Font(line.font))

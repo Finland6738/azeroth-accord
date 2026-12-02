@@ -4,7 +4,8 @@
 -- a rounded square in the theme's colours, so it reads in the three themes.
 --
 --   Emblem.Create(parent, size [, opts])  a `size` point frame (48, 64, 96 and 150 are the sizes it is drawn for); opts:
---                                          bare (no container: the designer's tiles)
+--                                          bare (no container: the designer's tiles), framed (Guild Finder's gloss
+--                                          and metal frame, no container: the guild page, M20.7)
 --       e:SetEmblem(emb, name)            draws a profile's emblem (nil or invalid: the neutral shield with the initial)
 --       e.drawn                           what each layer shows now: { field = "media", border = "file" | "media",
 --                                         emblem = "file" | "path" | "media" | "initial" } (tests, /accord debug)
@@ -69,7 +70,8 @@ function Emblem.Available() return Parts().EmblemList(Emblem.GameEmblemsLoad()) 
 ---------------------------------------------------------------------------------------------------------------------
 -- The emblem frame
 ---------------------------------------------------------------------------------------------------------------------
-local LAYER = { field = { "ARTWORK", 0 }, border = { "ARTWORK", 1 }, emblem = { "ARTWORK", 2 } }
+local LAYER = { field = { "ARTWORK", 0 }, border = { "ARTWORK", 1 }, emblem = { "ARTWORK", 2 }, gloss = { "OVERLAY", 0 },
+	frame = { "OVERLAY", 1 } }
 
 local function place(region, frame, rect, at)
 	region:ClearAllPoints()
@@ -105,7 +107,7 @@ local Methods = {}
 
 -- Draws `emb` for the guild `name`. Safe with any input: an invalid emblem is the neutral shield with the initial.
 function Methods:SetEmblem(emb, name)
-	local spec = Emblems().Layers(emb, self.shieldSize, name)
+	local spec = Emblems().Layers(emb, self.shieldSize, name, self.framed)
 	self.spec, self.drawn = spec, {}
 	for _, tex in pairs(self.tex) do tex:Hide() end
 	self.initial:Hide()
@@ -142,8 +144,9 @@ function Emblem.Create(parent, size, opts)
 	f:SetSize(size, size)
 	f.emblemSize = size
 	f.tex, f.drawn = {}, {}
-	local inset = opts.bare and 0 or floor(size * Emblem.INSET + 0.5)
-	if not opts.bare then
+	f.framed = opts.framed == true
+	local inset = (opts.bare or f.framed) and 0 or floor(size * Emblem.INSET + 0.5)
+	if not (opts.bare or f.framed) then
 		-- Accord's container (ui-style §9.3): a rounded square in surface-2 with the theme's outline
 		local radius = size >= 96 and "rr_fill_12" or "rr_fill_8"
 		f.fill = Theme.Slice(f, radius, "surface-2", "BACKGROUND")
@@ -158,7 +161,7 @@ function Emblem.Create(parent, size, opts)
 	f.initial = f.shield:CreateFontString(nil, "ARTWORK")
 	f.initial:SetJustifyH("CENTER")
 	f.initial:Hide()
-	for id in pairs(LAYER) do texFor(f, id) end   -- every texture now: a redraw creates nothing
+	for id in pairs(LAYER) do if f.framed or (id ~= "gloss" and id ~= "frame") then texFor(f, id) end end   -- every texture now: a redraw creates nothing
 	for k, fn in pairs(Methods) do f[k] = fn end
 	f:SetEmblem(nil, nil)
 	return f

@@ -172,7 +172,8 @@ describe("what is public (DIS-01): a switched-off part is never in the answer", 
 		for _, part in ipairs(GP().PARTS) do
 			local p = GP().Public(full({ pub = part.bit == 1 and 1 or 1 + part.bit }))
 			local want = { "emb", "first", "sub", "upd", "v" }
-			for _, f in ipairs(part.fields) do if f ~= "sub" and f ~= "emb" then want[#want + 1] = f end end
+			-- `bg` (M20.7) is an Identity field this content leaves out: the default banner
+			for _, f in ipairs(part.fields) do if f ~= "sub" and f ~= "emb" and f ~= "bg" then want[#want + 1] = f end end
 			table.sort(want)
 			deepEq(keys(p), want, part.key)
 			isNil(p.author); isNil(p.rev); isNil(p.time); isNil(p.id); isNil(p.pub); isNil(p.on)

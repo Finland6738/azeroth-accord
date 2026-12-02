@@ -2,8 +2,9 @@
 -- SPEC-25 §8, §9.1, §9.2, §11; DIS-06, DIS-09; SPEC-10 Q144, Q150, Q159, Q160, Q167, Q173-Q180). Lua 5.1.
 --
 -- Discover (destination Guilds, only without a guild): the side panel of the latest request (Net/Discovery.lua), or of a
--- guild opened from *Discovered guilds*: the guild's public profile (UI/ProfilePanel.lua, lines of DiscoverModel.Lines,
--- with the requirements checked against the character and "they are looking for your class"), or what the request is
+-- guild opened from *Discovered guilds*: the guild's public page (UI/GuildPage.lua, Guild Finder's page in Accord's
+-- colours since M20.7, drawn from GuildPageModel.View, with the requirements checked against the character and "they are
+-- looking for your class"; DiscoverModel.Lines stays the plain text of the same profile), or what the request is
 -- doing (asking, no answer with the game's information, uses Accord but published nothing, the wait of the limits). A
 -- request opens this page (Q167). Above the panel the fallback of SPEC-25 §8: with a player targeted, the button
 -- *Discover <name>'s guild*, kept current on PLAYER_TARGET_CHANGED. Never a whisper, never a member's name (DIS-06).
@@ -14,7 +15,7 @@
 --
 --   View:Open([entryId])   the Discover page, on a guild of the list when given
 --   View:Ask()             the target button: Discovery:Ask on the target
---   View:State()           { panel = DiscoverModel.Panel, notes, card, lines }: what the page draws (tests)
+--   View:State()           { panel = DiscoverModel.Panel, notes, card, lines, view }: what the page draws (tests)
 --   Member:State()         the same for the members' page
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -53,14 +54,17 @@ end
 
 local function add(list, line) if line then list[#list + 1] = line end end
 
--- The card and the lines of an entry of Discovered (or of an answer): ProfileEditorModel.Card, DiscoverModel.Lines.
+-- The card, the lines and the page view of an entry of Discovered (or of an answer): ProfileEditorModel.Card,
+-- DiscoverModel.Lines, GuildPageModel.View.
 local function profileOf(entry, viewer)
 	local t = now()
 	local card = PM().Card({ p = entry.p, h = entry.h, at = entry.at, st = entry.st },
 		{ name = entry.g, faction = entry.f, now = t, offset = PM().LocalOffset() })
-	local lines = M().Lines(card, entry.p, { player = M().Player(), now = t, got = entry.got,
-		unconfirmed = entry.confirmed == false and viewer ~= "member", viewer = viewer })
-	return card, lines
+	local ctx = { player = M().Player(), now = t, got = entry.got,
+		unconfirmed = entry.confirmed == false and viewer ~= "member", viewer = viewer }
+	local lines = M().Lines(card, entry.p, ctx)
+	local view = ns.GuildPageModel.View(card, entry.p, ctx)
+	return card, lines, view
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -102,9 +106,9 @@ function View:State()
 			add(notes, note("held", "Small", "text-3", L["DISC_PANEL_HELD"]:format(PM().DayText(panel.entry.got)), 10, "history"))
 		end
 	end
-	local card, lines
-	if panel.entry then card, lines = profileOf(panel.entry, "outsider") end
-	return { panel = panel, notes = notes, card = card, lines = lines or {}, entry = panel.entry }
+	local card, lines, view
+	if panel.entry then card, lines, view = profileOf(panel.entry, "outsider") end
+	return { panel = panel, notes = notes, card = card, lines = lines or {}, view = view, entry = panel.entry }
 end
 
 function View:Ask()
@@ -154,7 +158,7 @@ function View:Redraw()
 	refreshButton(f)
 	local state = self:State()
 	self.drawn = state
-	f.panel:Draw({ notes = state.notes, card = state.card, lines = state.lines, name = state.entry and state.entry.g })
+	f.panel:Draw({ notes = state.notes, view = state.view })
 	-- the countdown runs only while a request waits
 	local asking = state.panel.kind == "asking"
 	if asking and not self.ticker then
@@ -167,9 +171,9 @@ end
 
 function View.build(f)
 	View.frame = f
-	f.ask = Widgets.Button(f, { text = "", icon = ns.Assets.ActionIcon("DISC_ASK_TARGET"), style = "filled", dense = true,
+	f.ask = Widgets.GlossButton(f, { text = "", icon = ns.Assets.ActionIcon("DISC_ASK_TARGET"), kind = "primary", size = "sm",
 		onClick = function() View:Ask() end })
-	f.ask:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -4)
+	f.ask:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -8)
 	Widgets.Tooltip.Attach(f.ask, function()
 		local u = View.Target()
 		local ok, why = u and D():CanAsk(u)
@@ -181,10 +185,11 @@ function View.build(f)
 	f.hint:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -14)
 	f.hint:SetPoint("RIGHT", f, "RIGHT", -160, 0)
 	f.hint:SetText(L["DISC_TARGET_HINT"])
-	f.back = Widgets.Button(f, { text = L["DISC_BACK_LATEST"], icon = ns.Assets.ActionIcon("DISC_BACK_LATEST"), style = "text",
-		dense = true, onClick = function() View.opened = nil View:Redraw() end })
-	f.back:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -4)
-	f.panel = ns.ProfilePanel.Create(f)
+	-- Guild Finder's back button: the tonal glossy pill (M20.7)
+	f.back = Widgets.GlossButton(f, { text = L["DISC_BACK_LATEST"], icon = ns.Assets.ActionIcon("DISC_BACK_LATEST"), kind = "tonal",
+		size = "sm", onClick = function() View.opened = nil View:Redraw() end })
+	f.back:SetPoint("TOPRIGHT", f, "TOPRIGHT", -4, -8)
+	f.panel = ns.GuildPage.Create(f)
 	f.panel:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -View.TOOLBAR)
 	f.panel:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
 	f.events = CreateFrame("Frame", nil, f)
@@ -224,7 +229,8 @@ function Member:State()
 	local name = ns.Compat.Guild.GuildName()
 	local card = PM().Card(answer, { name = name, faction = PM().Faction(), now = t, offset = PM().LocalOffset() })
 	local lines = M().Lines(card, answer.p, { now = t, viewer = "member" })
-	return { notes = notes, card = card, lines = lines, name = name, answer = answer }
+	local view = ns.GuildPageModel.View(card, answer.p, { now = t, viewer = "member" })
+	return { notes = notes, card = card, lines = lines, view = view, name = name, answer = answer }
 end
 
 function Member:Redraw()
@@ -232,12 +238,12 @@ function Member:Redraw()
 	if not (f and f:IsVisible()) then return end
 	local state = self:State()
 	self.drawn = state
-	f.panel:Draw({ notes = state.notes, card = state.card, lines = state.lines, name = state.name })
+	f.panel:Draw({ notes = state.notes, view = state.view })
 end
 
 function Member.build(f)
 	Member.frame = f
-	f.panel = ns.ProfilePanel.Create(f)
+	f.panel = ns.GuildPage.Create(f)
 	f.panel:SetAllPoints(f)
 	f:SetScript("OnShow", function() Member:Redraw() end)
 	f:SetScript("OnSizeChanged", function() Member:Redraw() end)

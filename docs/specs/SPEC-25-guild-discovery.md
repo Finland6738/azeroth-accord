@@ -48,7 +48,7 @@ Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione ita
 | `UI/DiscoveryMenu.lua` | la voce *Discover guild* nei menu delle unità e i ripieghi (§8) (fatto in M20.4; il pulsante della scheda *Discover* in M20.5) | M20.4 |
 | `Data/Discovered.lua` | l'elenco delle gilde scoperte nel file personale (§9.3) (fatto in M20.5) | M20.5 |
 | `Data/Applications.lua`, `Data/AppInbox.lua`, `Net/AppDelivery.lua` | le candidature: regole e copie di chi si candida, le copie degli ufficiali e i bloccati (`gapp`, `gblock`), il messaggio `GAPPLY` (§15, fatto in M22.1) | M22.1 |
-| `UI/Discover.lua`, `UI/DiscoveredGuilds.lua`, `UI/DiscoverModel.lua`, `UI/ProfilePanel.lua` | la casa senza gilda: il pannello del profilo (da `UI/GuildPage*.lua`), l'elenco con i filtri (da `UI/FilterModel.lua`), il modello puro e la pagina *Public profile* dei membri (fatto in M20.5) | M20.5 |
+| `UI/Discover.lua`, `UI/DiscoveredGuilds.lua`, `UI/DiscoverModel.lua`, `UI/GuildPage.lua`, `UI/GuildPageModel.lua` | la casa senza gilda: la pagina della gilda (da `UI/GuildPage*.lua`; in M20.5 una colonna, da M20.7 la pagina di Guild Finder nei colori di Accord), l'elenco con i filtri (da `UI/FilterModel.lua`), il modello puro e la pagina *Public profile* dei membri (fatto in M20.5) | M20.5 |
 
 ## 3. Il profilo pubblico
 
@@ -58,7 +58,7 @@ Il profilo è **un record** per gilda, diviso in **parti**. I campi vengono dall
 
 | Parte | Campi | Limiti (da Guild Finder) | Predefinita |
 |---|---|---|---|
-| **Identity** | `sub` sottotitolo; `emb` stemma (§3.5) | `sub` ≤ 60 caratteri | accesa (è il minimo di un profilo) |
+| **Identity** | `sub` sottotitolo; `emb` stemma (§3.5); `bg` banner della pagina (M20.7, §9.2) | `sub` ≤ 60 caratteri; `bg` intero 1–255 (nessuno = il predefinito) | accesa (è il minimo di un profilo) |
 | **About** | `desc` descrizione; `lang1` lingua principale; `lang` lingue (maschera) | `desc` ≤ 500 caratteri, ≤ 12 righe; lingue dell'elenco chiuso | accesa |
 | **Activity** | `pace` impegno (Casual, Softcore, Hardcore); `tags` 1–3 attività in ordine; `days` giorni (7 bit); `t0`, `t1` fascia oraria in minuti UTC (`t0 == t1` = tutto il giorno) | elenchi chiusi di `Data/Enums.lua` | accesa |
 | **Recruitment** | `rec` stato (0 chiuso, 1 aperto, 2 solo alcune classi o ruoli); `want` classi e ruoli cercati `{ [classID] = maschera }` (0 = ogni classe); `newb` aperta ai nuovi giocatori | `want` ≤ 30 voci; combinazioni classe-ruolo possibili (Q151) | accesa |
@@ -70,9 +70,11 @@ Campi di servizio: `pub` (maschera delle parti accese, §3.2), `on` (profilo pub
 
 Le **attività** sono le tredici di Guild Finder con gli stessi numeri; *Housing* (13) resta valida in un profilo ma l'editor non la offre finché la lista dei controlli di M20.6 non conferma che su Forever c'è (Q157).
 
+**Il banner `bg`** (M20.7, Q148 deciso dal proprietario il 2026-12-02): l'indice di una delle immagini di `Data/Banners.lua` in cima alla pagina della gilda (§9.2). La validazione tiene ogni intero da 1 a 255, come il `LIM.BG` di Guild Finder, così una versione futura può aggiungere immagini; un indice che questa versione non conosce, o nessun indice, disegna il **predefinito** (nessuna immagine, la superficie della pagina). Un client fino a 0.21 non conosce il campo e rifiuta un record che lo porta (Q230).
+
 **Lingua**: i testi (`sub`, `desc`, `note`) restano come li scrivono gli ufficiali, in una lingua sola e senza traduzione; le voci degli elenchi chiusi (lingue, attività, impegno, ruoli, classi) viaggiano come numeri e si mostrano nella lingua dell'interfaccia di chi guarda (Q149).
 
-**Non si portano** i campi `cont` (personaggi da contattare: decisione 4 e DIS-06), `own` (proprietario dell'annuncio, inutile con la fiducia di Accord), `bg` (sfondo illustrato, Q148), `test` (annunci di prova del catalogo) e `srev`/`st` nel record (le statistiche si calcolano alla risposta, §3.4).
+**Non si portano** i campi `cont` (personaggi da contattare: decisione 4 e DIS-06), `own` (proprietario dell'annuncio, inutile con la fiducia di Accord), `test` (annunci di prova del catalogo) e `srev`/`st` nel record (le statistiche si calcolano alla risposta, §3.4).
 
 ### 3.2 Gli interruttori delle parti
 
@@ -108,7 +110,7 @@ Il motore di Guild Finder (`Data/Emblems.lua`, `Data/TabardParts.lua`, `UI/Emble
 - `emb = { t = 1 (dal tabarro) o 2 (disegnato), e, b, g = indici 0–1023, ec, bc, gc = colori 0–0xFFFFFF }`, meno di 48 byte.
 - **Dal tabarro** (preferito): `C_GuildInfo.GetGuildTabardInfo("player")` (nel dump, con l'unità facoltativa) al momento della modifica; niente cambia da solo quando il tabarro cambia, l'editor lo propone.
 - **Disegnato**: l'editor dello stemma (`UI/EmblemDesigner.lua`), rifatto nello stile di Accord: sfondo, bordo (stile e colore), emblema (pagine di 16 pezzi e colore), *Random*, *Reset*; *Done* passa lo stemma alla bozza, *Cancel* ed `Esc` non cambiano nulla. Un profilo nuovo parte con lo stemma del tabarro se il gioco lo dà (Q163).
-- **Ripieghi**: un pezzo che il client di chi guarda non carica diventa il bordo disegnato dall'addon o l'iniziale della gilda; uno stemma non valido diventa lo stemma predefinito. Le texture dei bordi e dei simboli di Guild Finder (`Media/emblem_*`, nostre, GPL-3.0) si portano; la cornice metallica in stile Albion e il lucido no: lo scudo di Accord è il contenitore di [ui-style §9.3](ui-style.md#93-forme) con i colori del tema (un quadrato arrotondato `surface-2` con il bordo del tema, Q163).
+- **Ripieghi**: un pezzo che il client di chi guarda non carica diventa il bordo disegnato dall'addon o l'iniziale della gilda; uno stemma non valido diventa lo stemma predefinito. Le texture dei bordi e dei simboli di Guild Finder (`Media/emblem_*`, nostre, GPL-3.0) si portano. Nelle liste, nell'editor e nell'anteprima lo scudo sta nel contenitore di [ui-style §9.3](ui-style.md#93-forme) con i colori del tema (Q163); sulla **pagina della gilda** (§9.2, M20.7) lo stemma grande (150) ha la cornice metallica e il lucido di Guild Finder (`emblem_frame`, `emblem_gloss`), come il proprietario l'ha approvato il 2026-12-02.
 
 ## 4. Chi lo scrive
 
@@ -225,7 +227,15 @@ Il centro notifiche e il riepilogo all'accesso restano della gilda (la cronologi
 
 ### 9.2 La scheda Discover
 
-Il pannello della **pagina della gilda** di Guild Finder (`UI/GuildPage*.lua`), rifatto nello stile di Accord in una colonna sola che si legge in una finestra piccola:
+**Da M20.7** (proprietario, 2026-12-02: "adatterei solo i colori, forma pulsanti lascia quello che c'è"; "i loghi come da immagine vanno bene"): la pagina è il **port della pagina della gilda di Guild Finder** (`UI/GuildPage.lua`, `UI/GuildPageModel.lua`, dal suo `UI/GuildPage*.lua` e dal mockup `02-guild-page.html`), con la stessa disposizione e soltanto i colori di Accord. Le funzioni restano quelle decise per Accord, elencate sotto.
+
+- **Pagina sinistra** (`surface-1`): lo stemma grande con la cornice metallica (§3.5), il nome, il sottotitolo, i tag (lingue, fazione, impegno), lo spazio di *Apply* (vuoto fino a M22.2), *Contact* con il campo Discord (solo se la parte è accesa), *Listed since · Updated* e l'età della risposta.
+- **Pagina destra** (`bg`): il **banner** (§3.1 `bg`; le sei immagini del generatore dei mockup di Guild Finder, disegnate da `tools/make_banners.py` con i loro colori, mai ricolorate; il predefinito è la superficie `surface-3` senza immagine) che sfuma nel colore della pagina. La card **Looking for** sta sopra il banner per 58 punti, `raised` con un anello `accent`. Sotto stanno due colonne: About e Activity a sinistra, Members e Requirements a destra (una colonna sola quando la pagina è stretta). Le due pagine scorrono con la rotella.
+- **Colori** (token del tema attivo, mai esadecimali): pergamena → superfici; il rosso del pulsante principale → l'`accent` con il testo `on-accent`; il beige *tonal* → `secondary-container`; la card dorata → `raised` con l'anello `accent`; i tag → tinte `neon`, `ok`, `accent`; i giorni accesi → `accent`. La modalità colore *Normal* non cambia.
+- **Pulsanti**: le pillole lucide di Guild Finder (`UI/Widgets/Gloss.lua`, le sue texture `pill*`): stessa forma, lucido e bordo, colori dai token.
+- **Non si portano**: le righe dei contatti con *Whisper* (DIS-06, decisione 4) e il riquadro *How applying works*.
+
+Il contenuto di ogni sezione resta quello di M20.5:
 
 1. stemma (96 px), nome, sottotitolo, fazione, lingue, impegno; *Listed since* e *Updated*; l'età della risposta ("asked 3 minutes ago");
 2. **Looking for**: classi con le icone dei ruoli, stato del reclutamento, e "They are looking for your class: Mage · Ranged DPS" quando classe e ruolo combaciano;
@@ -237,7 +247,7 @@ Il pannello della **pagina della gilda** di Guild Finder (`UI/GuildPage*.lua`), 
 
 Stati: nessuna richiesta ancora (*Right-click a player and choose Discover guild*, con i ripieghi di §8); in attesa (*Asking <nome>…*, con il tempo); `none` (*<Gilda> uses Accord but has not published a profile*); nessuna risposta (§7); limite di §6.3 (la copia tenuta e *You can ask again in 6 min*).
 
-**Fatto in M20.5** (`UI/Discover.lua`, `UI/ProfilePanel.lua`, `UI/DiscoverModel.lua`; Q174, Q178, Q180): il pannello è una colonna sola che scorre, disegnata da `ProfileEditorModel.Card` della risposta e da `DiscoverModel.Lines` (le righe dell'anteprima degli ufficiali più quelle di chi guarda: *Received …*, *They are looking for your class: Mage · Ranged DPS*, ✓ o ✗ con la parola e il valore del personaggio, *Guild name as given by this player's Accord* quando il gioco non ha confermato il nome). Il link Discord sta in un campo di sola lettura che si seleziona per Ctrl+C. Una richiesta nuova apre la pagina; un clic su una riga di *Discovered guilds* la apre sulla copia tenuta, con *Latest request* per tornare. La stessa colonna, senza i controlli di chi guarda, è la pagina **Public profile** della destinazione Gilda per i membri (Q159, Q180): *This is what players outside the guild see*, oppure *Not published*.
+**Fatto in M20.5** (`UI/Discover.lua`, `UI/DiscoverModel.lua`; Q174, Q178, Q180; il pannello `UI/ProfilePanel.lua` è stato sostituito in M20.7 dalla pagina sopra): il pannello era una colonna sola che scorre, disegnata da `ProfileEditorModel.Card` della risposta e da `DiscoverModel.Lines` (le righe dell'anteprima degli ufficiali più quelle di chi guarda: *Received …*, *They are looking for your class: Mage · Ranged DPS*, ✓ o ✗ con la parola e il valore del personaggio, *Guild name as given by this player's Accord* quando il gioco non ha confermato il nome). Il link Discord sta in un campo di sola lettura che si seleziona per Ctrl+C. Una richiesta nuova apre la pagina; un clic su una riga di *Discovered guilds* la apre sulla copia tenuta, con *Latest request* per tornare. La stessa colonna, senza i controlli di chi guarda, è la pagina **Public profile** della destinazione Gilda per i membri (Q159, Q180): *This is what players outside the guild see*, oppure *Not published*.
 
 ### 9.3 La scheda Discovered guilds
 
@@ -316,9 +326,9 @@ Ogni pagina nuova (editor del profilo, *Discover*, *Discovered guilds*) ha nella
 | `Net/Ping.lua` | il controllo del canale |
 | `Data/OwnListing.lua` | la copia della gilda solo dal GM e la pubblicazione `ANN`/`GLIST`: al suo posto l'insieme `gprofile` e la sincronizzazione di Accord |
 | `UI/Browse.lua` | la lista del catalogo; resta solo il modello delle righe e dei filtri (§12.1) |
-| `Data/Assets.lua`, la galleria degli sfondi (`bg`) | le illustrazioni del client vanno provate una per una nel gioco; il pannello di Accord non ha un banner (Q148) |
+| le illustrazioni del client come sfondi (`Data/Assets.lua` di Guild Finder) | vanno provate una per una nel gioco; da M20.7 i banner sono le immagini nostre di `Data/Banners.lua` (Q148) |
 | `Core/*` (Compat, Config, Bus, Init, Diagnostics, Role), `Net/Codec.lua`, `Net/Transport.lua`, `UI/Widgets/*`, `UI/Skin.lua`, `UI/Nav.lua`, `UI/Main.lua`, `UI/Notify*.lua`, `UI/Settings*.lua`, `UI/Entry.lua`, `UI/MyGuild*.lua`, `UI/Gallery.lua`, `UI/DiagnosticsBox.lua` | Accord li ha già da M1 (ADR 0018) o li ha sostituiti con la sua barra, i suoi avvisi e lo stile di Material 3 |
-| la cornice in stile Albion e la pergamena | lo stile è quello di Accord ([ui-style §9](ui-style.md#9-le-regole-di-material-3-adr-0027)) |
+| la pergamena | le superfici del tema di Accord (M20.7: la pagina della gilda è quella di Guild Finder, con i colori di Accord) |
 | i token `GTOK` e l'opzione *Share anonymous alt count* | gli account di Accord li sostituiscono (§3.4) e ADR 0031 non vuole interruttori nuovi del giocatore |
 
 ## 13. Demo e prove

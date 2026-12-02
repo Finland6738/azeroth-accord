@@ -12,7 +12,7 @@
 --   Emblems.Sanitize(raw [, issues]) -> emb | nil    what is published and what is accepted (Data/GuildProfile.lua uses it)
 --   Emblems.Encode(emb) / Decode(raw)                 the editor's emblem -> the wire table, and back (both Sanitize)
 --   Emblems.Equal(a, b)                               same emblem (every field)
---   Emblems.Layers(emb, size, name)                   what to draw, in pixels, for a frame of `size` (every client the same)
+--   Emblems.Layers(emb, size, name [, framed])        what to draw, in pixels, for a frame of `size` (every client the same)
 --   Emblems.FromTabardInfo(info)                      C_GuildInfo.GetGuildTabardInfo's table -> emb (t = 1) | nil, why
 --   Emblems.Random(rng [, emblems])  Emblems.Reset(published, tabard)  Emblems.ToCustom(emb)   the designer's buttons
 --   Emblems.Initial(name)                             the letter of the fallback shield
@@ -174,7 +174,8 @@ end
 -- on the arguments (and on TabardParts), so every client draws the same thing.
 --   emb   a sanitized emblem, or nil / anything invalid for the neutral shield
 --   name  the guild name (for the initial)
-function Emblems.Layers(emb, size, name)
+--   framed  Guild Finder's gloss and metal frame on top (the guild page's large emblem, M20.7)
+function Emblems.Layers(emb, size, name, framed)
 	size = (isInt(size) and size > 0) and size or Emblems.SIZES[1]
 	emb = Emblems.Sanitize(emb)
 	local P = Parts()
@@ -214,8 +215,12 @@ function Emblems.Layers(emb, size, name)
 		L[#L + 1] = initial
 	end
 
-	-- no gloss and no metal frame (Guild Finder's Albion look, SPEC-25 §3.5): UI/Emblem.lua draws the shield's outline in the
-	-- theme's colours (ui-style §9.3)
+	-- the gloss and the metal frame only on the guild page (M20.7, Guild Finder's look as the owner approved it); elsewhere
+	-- UI/Emblem.lua draws the shield in Accord's container (ui-style §9.3)
+	if framed then
+		L[#L + 1] = { id = "gloss", media = "emblem_gloss", rect = full }
+		L[#L + 1] = { id = "frame", media = "emblem_frame", rect = full }
+	end
 	return out
 end
 

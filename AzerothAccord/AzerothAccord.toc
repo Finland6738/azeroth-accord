@@ -138,6 +138,7 @@ Data\Loot.lua
 Data\Recruit.lua
 Data\TabardParts.lua
 Data\Emblems.lua
+Data\Banners.lua
 Data\ProfileEnums.lua
 Data\GuildProfile.lua
 Data\GuildStats.lua
@@ -161,6 +162,7 @@ UI\Widgets\ThinBar.lua
 UI\Widgets\LineChart.lua
 UI\Widgets\Tooltip.lua
 UI\Widgets\Provenance.lua
+UI\Widgets\Gloss.lua
 UI\Provenance.lua
 UI\Shell.lua
 UI\Window.lua
@@ -217,7 +219,8 @@ UI\EmblemDesigner.lua
 UI\ProfileEditor.lua
 UI\DiscoveryMenu.lua
 UI\DiscoverModel.lua
-UI\ProfilePanel.lua
+UI\GuildPageModel.lua
+UI\GuildPage.lua
 UI\Discover.lua
 UI\DiscoveredGuilds.lua
 UI\Actions.lua
