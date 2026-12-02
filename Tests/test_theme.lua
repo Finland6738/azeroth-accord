@@ -753,19 +753,23 @@ describe("assets table", function()
 		end
 	end)
 
-	it("has the twenty-three textures, four logos, fifteen emblem parts and six fonts of Media/, each file once", function()
+	it("has the twenty-six textures, four logos, seventeen emblem parts, six banners and six fonts of Media/, each file once", function()
 		local A = AzerothAccord.Assets
 		local n = 0
 		for _ in pairs(A.textures) do n = n + 1 end
-		eq(n, 23)   -- 13 of M6.9, the shape slices 4, 16 and 28 of M12.6, the 20 and the 2 pt rings of M12.7
+		eq(n, 26)   -- 13 of M6.9, the shape slices 4, 16 and 28 of M12.6, the 20 and the 2 pt rings of M12.7; the pill's
+		            -- fill, gloss and rim
 		n = 0
 		for _ in pairs(A.logos) do n = n + 1 end
 		eq(n, 4)
 		n = 0
 		for _ in pairs(A.emblems) do n = n + 1 end
-		eq(n, 15)   -- the guild emblem's field, borders and symbols (M20)
-		eq(#A.AllPaths(), 23 + 4 + 15 + 6)
-		eq(#A.TexturePaths(), 23 + 4 + 15)
+		eq(n, 17)   -- the guild emblem's field, borders and symbols (M20), its gloss and its frame
+		n = 0
+		for _ in pairs(A.banners) do n = n + 1 end
+		eq(n, 6)   -- the drawn banners of the guild page
+		eq(#A.AllPaths(), 26 + 4 + 17 + 6 + 6)
+		eq(#A.TexturePaths(), 26 + 4 + 17 + 6)
 		local seen = {}
 		for _, p in ipairs(A.AllPaths()) do falsy(seen[p], "duplicate " .. p); seen[p] = true end
 		truthy(seen["Interface\\AddOns\\AzerothAccord\\Media\\logo_64.tga"])
@@ -802,9 +806,10 @@ describe("assets table", function()
 		isNil(A.IconCoords(nil))
 	end)
 
-	it("holds 138 outlined and 86 filled distinct glyphs that fit the atlas, filled after outlined", function()
+	it("holds 146 outlined and 87 filled distinct glyphs that fit the atlas, filled after outlined", function()
 		local A = AzerothAccord.Assets
-		eq(#A.glyphs, 138); eq(#A.filledGlyphs, 86)   -- block, the Blacklist (M19.10); show_chart, Over time (M19.11)
+		eq(#A.glyphs, 146); eq(#A.filledGlyphs, 87)   -- ... the Security lights (M21.5), the Timeline's swap_vert and
+		                                              -- edit_note (#376), the tracker's lock_open (#419)
 		local outlined = {}
 		for _, g in ipairs(A.glyphs) do falsy(outlined[g], "duplicate " .. g); outlined[g] = true end
 		local seen = {}
@@ -827,9 +832,9 @@ describe("assets table", function()
 		end
 		for _, g in ipairs(A.glyphs) do cell(g) end
 		for _, g in ipairs(A.filledGlyphs) do cell(g, true) end
-		eq(n, 224)
-		local l, _, t = A.IconCoords("home", true)   -- the first filled one: cell 139
-		near(l, 12 * 48 / 1024, 1e-9); near(t, 6 * 48 / 1024, 1e-9)
+		eq(n, 233)
+		local l, _, t = A.IconCoords("home", true)   -- the first filled one: cell 147
+		near(l, 20 * 48 / 1024, 1e-9); near(t, 6 * 48 / 1024, 1e-9)
 	end)
 
 	it("every name the code used before keeps working and points at a glyph of the atlas", function()

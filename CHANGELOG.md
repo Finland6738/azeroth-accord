@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (tests)
+
+- `Tests/test_theme.lua`: the counts of the assets table were stale (26 textures, 17 emblem parts, 6 banners, 146 outlined and 87 filled glyphs, the first filled cell 147); no change to the addon.
+
 ### Changed (owner, 2026-12-02: the talent editor like the game's window)
 
 - The Builds talent trees look like the game's talent window: the three panels share the whole width, a third each, and above each one the spec's icon carries the tree's points in a badge, beside the spec's name (also on the members' read-only page).
