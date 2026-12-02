@@ -1,6 +1,6 @@
 # Instructions for development sessions
 
-The owner speaks Italian: talk to them in Italian. Code, commits, pull requests, issues, README and ADRs are in English; `README.md` has an Italian twin `README.it.md`; the wiki in `docs/wiki/` is **English only** (no `-it` pages since 2026-12-01; `tools/check_docs.py` fails on one); the addon interface is English and Italian; the specification in `docs/specs/` is in Italian ([ADR 0015](docs/adr/0015-interface-and-documentation-languages.md)).
+The owner speaks Italian: talk to them in Italian. Code, commits, pull requests, issues, README and ADRs are in English; `README.md` has an Italian twin `README.it.md`; the wiki in `docs/wiki/` is **English only** (no `-it` pages since 2026-12-01; `tools/check_docs.py` fails on one); the addon interface is in nine languages (M23): English, Italian, French, German, Spanish, Portuguese (Brazil), Russian, Korean and Simplified Chinese, and **every step writes its new keys in all nine locale tables** (`AzerothAccord/Locale/`; `Tests/test_locales.lua` checks that every table has exactly the English keys, with the same placeholders); the specification in `docs/specs/` is in Italian ([ADR 0015](docs/adr/0015-interface-and-documentation-languages.md)).
 
 ## Where things are
 

@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-02
+
+### Added (M23.7: checklist, wiki and release prep)
+
+- [docs/checklists/M23.md](docs/checklists/M23.md): the in-game check of the nine languages (both ways to choose a language, every main view, German and Russian width, Cyrillic, Korean and Chinese fonts and the hidden language, Chinese wrapping, sorting, game names in the client's language, notices that carry codes).
+- The wiki page **Languages** (English): the nine languages, the setting and the globe button, how to report a wrong translation with the *Translation report* form; linked from the Home and the sidebar. Both READMEs list the nine languages.
+- `CLAUDE.md`: every step writes its new keys in all nine locale tables, and `test_locales` checks it.
+- **Release `v0.23.0`**: the nine languages (English, Italiano, Français, Deutsch, Español, Português (Brasil), Русский, 한국어, 简体中文). The translations are first versions, open to corrections from native speakers.
+- **Not checked in the real game.** Released as `v0.23.0` under the owner's standing approval for milestone tags (ADR 0020), before the in-game check. The full release check, the full tests and CI are the `v1.0.0` part of M23.7.
+
 ### Added (M23.6b: language button)
 
 - A **globe button** (Material Symbol `language`) in the title bar, next to *Send feedback*, and in the same place of the guild window's row of tabs. It opens a menu of *Automatic* and the languages *Settings → General → Language* offers, each in its own script, with a check on the current one; choosing saves the same per-account setting, says a reload is needed and offers *Reload now*. The menu rows can now take a `script`. New texts `LANGBTN_TIP` and `LANGBTN_RELOAD` in all nine tables. Not verified in the game: the new icon atlas and the menu's fonts.

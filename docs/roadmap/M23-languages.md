@@ -133,6 +133,6 @@ So a new language is one more file with no code change. The work is in four othe
   - `CLAUDE.md`: from now on every step writes its keys in all nine tables;
   - the full release check of `docs/checklists/release.md`, run again over everything, and the full test suite and CI green, including the traffic limits of the simulator that were red at `v0.18.0` (the M18 checklist lists them): reduce the traffic, or the owner raises a limit.
 - Done when:
-  - [ ] The checklist exists.
+  - [x] The checklist exists: [docs/checklists/M23.md](../checklists/M23.md), with the wiki page *Languages*, the nine languages in both READMEs and the rule in `CLAUDE.md` (2026-12-02).
   - [ ] The in-game checks pass and the owner tags `v0.23.0`.
   - [ ] The full release check passes, CI is green, and the owner tags `v1.0.0`.

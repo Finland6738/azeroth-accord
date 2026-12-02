@@ -1,0 +1,45 @@
+# Languages
+
+> **New in `v0.23.0`**. Nothing on it has been checked in the real game yet ([checklist](https://github.com/Finland6738/azeroth-accord/blob/main/docs/checklists/M23.md)).
+
+Accord speaks **nine languages**. By default it uses the language of your game client; you can choose another one for Accord only, and the game keeps its own language.
+
+| Language | Name in the menu | Client locales it serves |
+|---|---|---|
+| English | English | `enUS`, `enGB` |
+| Italian | Italiano | `itIT` |
+| French | Français | `frFR` |
+| German | Deutsch | `deDE` |
+| Spanish | Español | `esES`, `esMX` |
+| Portuguese (Brazil) | Português (Brasil) | `ptBR`, `ptPT` |
+| Russian | Русский | `ruRU` |
+| Korean | 한국어 | `koKR` |
+| Simplified Chinese | 简体中文 | `zhCN`, `zhTW` |
+
+## Choosing a language
+
+There are two ways, and they change the same setting:
+
+- **Settings → General → Language**: *Automatic (the game's language)*, or one of the languages above, each written in its own language. The line *Game: … Accord: …* says which language your client has and which one Accord uses now.
+- **The globe button** in the title bar, left of the bug (*Send feedback*) button, and in the same place of the guild window's row of tabs. It opens the same menu without going to Settings, with a check on the current choice.
+
+After a change, Accord asks for a reload: press **Reload now** in the globe menu, or type `/reload`.
+
+## Good to know
+
+- **A language is offered only when it is complete and your client can draw its letters.** Russian, Korean and Chinese use the game's own fonts, since Accord's fonts have Latin letters only. If your client cannot draw one of these scripts, that language is not listed; if you had chosen it, Accord goes back to *Automatic* and says so once in the chat.
+- **Names that come from the game stay in the game's language**: classes, races, zones, items, recipes, ranks, factions and quests are written by the game, not by Accord.
+- **Texts that players write are never translated**: notes, messages, announcements and handbook pages.
+- **Guild members can use different languages.** What Accord sends between clients never carries translated text, only codes, and each player reads it in their own language. The ready-made texts you copy or send by hand (the reply to an application, the recruitment text, the Discord texts) are in your language and you can edit them before sending.
+- **Commands** (`/accord` and the words after it) and the `/accord debug` report stay in English, so a report can be read by anyone.
+- Numbers, dates and times keep one form in every language (`2026-12-02`, 24-hour clock).
+
+## Report a wrong translation
+
+The translations are **first versions**, written for Accord with the words of the game's own interface, and not yet reviewed by native speakers. If a text reads wrong, sounds unnatural, is too long for its box or is not the term the game uses, please tell us:
+
+1. Open a [Translation report](https://github.com/Finland6738/azeroth-accord/issues/new?template=translation.yml) on GitHub.
+2. Pick the language, say where you see the text (the view, button or notice), paste the text shown and the text you propose, and why.
+3. Do not paste other players' names, whispers or paths from your computer.
+
+A correction is a normal fix: it changes the text, and the language's glossary when it is a term. See also [Reporting bugs and feedback](Reporting-Bugs-and-Feedback) and [Settings](Settings#language).
