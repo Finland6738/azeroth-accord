@@ -16,7 +16,7 @@ The first card sets how Azeroth Accord looks. The choice is saved **per account*
 
 | Option | Choices | Default |
 |---|---|---|
-| Language | **Automatic (the game's language)**, or one of the languages Accord is translated into, each written in its own language (today **English** and **Italiano**): see [Language](#language) below | Automatic |
+| Language | **Automatic (the game's language)**, or one of the languages Accord is translated into, each written in its own language (today **English**, **Italiano**, **Español** and **Português (Brasil)**): see [Language](#language) below | Automatic |
 | Theme | **Nebula** (dark, violet and orange), **Aurora** (light, blue and teal), **Accord** (dark, green and gold, the colours of the logo) | Nebula |
 | Colour vision | **Normal**, **Red-green (deuteranopia, protanopia)** or **Blue-yellow (tritanopia)**: see [Colour vision](#colour-vision) below | Normal |
 | Neon effects | on / off: the glows of the dark themes; off gives flat colours, a little lighter for the computer | on |
@@ -35,7 +35,7 @@ Accord speaks the language of your game client by default (**Automatic**). The m
 - The choice is saved **per account** and takes effect **after a reload**: the line under the menu says *Accord switches to … after a reload.* and offers **Reload now** (not during combat).
 - The line *Game: … Accord: …* tells which language your client has and which one Accord uses now.
 - **Names that come from the game stay in the game's language**: classes, races, zones, items, recipes, ranks and quests are written by the game, not by Accord.
-- A language is listed only when its translation is **complete** and your game client can **draw its letters**. Accord is being translated into French, German, Spanish, Portuguese (Brazil), Russian, Korean and Chinese (Simplified); each one appears here when it is done. Until then a client in one of those languages shows Accord in English.
+- A language is listed only when its translation is **complete** and your game client can **draw its letters**. Accord is being translated into French, German, Russian, Korean and Chinese (Simplified); each one appears here when it is done. The Spanish and Portuguese texts are a **first translation** made for Accord and not yet reviewed by native speakers: if one reads wrong or unnatural, or is too long for its box, please report it with the *Translation report* issue template on GitHub. Until then a client in one of those languages shows Accord in English.
 - One table serves the variants of a language: a Mexican Spanish client uses Spanish, a Portuguese client Brazilian Portuguese, and a Traditional Chinese client Simplified Chinese.
 - Russian, Korean and Chinese use the game's own fonts (Accord's fonts have Latin letters only). If your client cannot draw one of these scripts, that language is not listed; if you had chosen it, Accord goes back to Automatic and says so once in the chat.
 - Wrong or clumsy translation? Report it with the [Translation report](https://github.com/Finland6738/azeroth-accord/issues/new?template=translation.yml) form.

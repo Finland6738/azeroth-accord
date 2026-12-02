@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (M23.4: Spanish and Portuguese)
+
+- **M23.4: the interface in Spanish and Brazilian Portuguese** ([SPEC-27](docs/specs/SPEC-27-languages.md)): `Locale/esES.lua` (also for `esMX`) and `Locale/ptBR.lua` (also for `ptPT`), every one of the 4,959 keys at 100%, so both languages are now offered in *Settings → General → Language* and used with *Automatic* on a Spanish or Portuguese client.
+  - **First translations**, made for Accord and **not yet reviewed by native speakers**: the wiki and the *Translation report* issue template ask players to correct them. Game terms follow the names of the game's own interface (*hermandad*, *banda*, *botín*; *guilda*, *raide*, *saque*).
+  - **Glossaries** in English: [docs/translations/esES.md](docs/translations/esES.md) and [docs/translations/ptBR.md](docs/translations/ptBR.md) (tone *tú* / *você*, quotes, capitals, short labels).
+  - **Width**: every view is drawn under `esES`, `esMX`, `ptBR` and `ptPT` with a clean width check, and both tables join `WIDTH_STRICT`. The check now compares with English: a text that is also too wide in English (a mock artefact, such as the sample class name) no longer fails a language. Narrow filter and column labels use short words (`Clases`, `Rangos`, `Online`, `Máx.`, `%d jug.`, `Patentes`, `%d jog.`).
+- **Not checked in the real game**: how the Spanish and Portuguese texts fit in the real fonts and boxes (the check estimates the width), and their naturalness (native review).
+
 ### Added (M23.2: language setting, fonts and checks for nine tables)
 
 - **M23.2: Settings → General → Language** ([SPEC-27 §4](docs/specs/SPEC-27-languages.md#4-limpostazione-language)), at the top of the Appearance card: **Automatic (the game's language)** or a language written in its own language. Saved per account; it takes effect **after a reload**, and the row says so with a **Reload now** button (off during combat). A line shows the game's language and Accord's; another says that the game's names stay in the game's language. Today the menu offers **English** and **Italiano**: a language is listed only when its translation is complete and the client can draw its letters.

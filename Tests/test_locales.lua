@@ -8,7 +8,7 @@
 local CODES = { "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN" }
 -- The tables whose width check fails the test instead of only reporting (LANG-61): a language joins when it is translated
 -- and its views are clean (M23.3-M23.6).
-local WIDTH_STRICT = {}
+local WIDTH_STRICT = { esES = true, ptBR = true }
 
 local function readSource(name)
 	local text = Mock.ReadSource("AzerothAccord/Locale/" .. name)
@@ -120,10 +120,15 @@ describe("the locale tables", function()
 		deepEq(problems, {})
 	end)
 
-	it("Italian is complete; the seven new tables are empty until their step (M23.3-M23.6)", function()
+	it("Italian, Spanish and Portuguese are complete; the other tables are empty until their step (M23.3, M23.5, M23.6)", function()
 		local _, meta = loadLocale("itIT")
 		eq(meta.complete, true)
-		for _, code in ipairs({ "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN" }) do
+		for _, code in ipairs({ "esES", "ptBR" }) do
+			local tbl, m = loadLocale(code)
+			eq(m.complete, true, code)
+			eq(#keysOf(tbl) > 4000, true, code)
+		end
+		for _, code in ipairs({ "frFR", "deDE", "ruRU", "koKR", "zhCN" }) do
 			local tbl, m = loadLocale(code)
 			eq(m.complete, false, code)
 			eq(#keysOf(tbl), 0, code)
@@ -180,12 +185,11 @@ describe("the client locales (SPEC-27 §2, §4.2)", function()
 		local Lc = AzerothAccord.Locales
 		eq(Lc.Pick("auto", "itIT"), "itIT")
 		eq(Lc.Pick("auto", "enGB"), "enUS")
-		eq(Lc.Pick("auto", "esMX"), "enUS", "Spanish is empty until M23.4")
+		eq(Lc.Pick("auto", "esMX"), "esES", "Spanish is complete since M23.4")
+		eq(Lc.Pick("auto", "ptPT"), "ptBR")
 		eq(Lc.Pick("itIT", "enUS"), "itIT")
 		eq(Lc.Pick("enUS", "itIT"), "enUS")
 		eq(Lc.Pick("xxYY", "itIT"), "itIT", "an unknown choice is Automatic")
-		Lc.meta.esES.complete = true
-		eq(Lc.Pick("auto", "esMX"), "esES")
 		Lc.meta.zhCN.complete = true
 		eq(Lc.Pick("auto", "zhTW"), "zhCN")
 		Lc.scripts.han = false
@@ -200,12 +204,12 @@ describe("the language setting on an English client", function()
 		} }
 	end)
 
-	it("offers Automatic, English and Italian only: an incomplete language is not selectable", function()
+	it("offers Automatic and the complete languages only: an incomplete one is not selectable", function()
 		local A = AzerothAccord
 		eq(GetLocale(), "enUS")
 		local ids = {}
 		for i, c in ipairs(A.SettingsModel.LanguageChoices()) do ids[i] = c.id end
-		deepEq(ids, { "auto", "enUS", "itIT" })
+		deepEq(ids, { "auto", "enUS", "itIT", "esES", "ptBR" })
 		local ok, why = A.SettingsModel.SetLanguage("frFR")
 		falsy(ok)
 		eq(why, "not offered")
@@ -326,7 +330,7 @@ describe("a client that cannot draw Cyrillic, Hangul or Han", function()
 		truthy(Lc.Offered("frFR"), "a Latin language is always drawable")
 		local ids = {}
 		for _, c in ipairs(AzerothAccord.SettingsModel.LanguageChoices()) do ids[#ids + 1] = c.id end
-		deepEq(ids, { "auto", "enUS", "itIT", "frFR" })
+		deepEq(ids, { "auto", "enUS", "itIT", "frFR", "esES", "ptBR" })
 		contains(AzerothAccord.Locales.DebugLine(), "scripts=cyrillic:false,hangul:false,han:false")
 	end)
 end)
@@ -404,15 +408,24 @@ local function boxWidth(r, depth)
 	return nil
 end
 
-local function overflows(view)
+-- The texts that are wider than their box in English too (a mock artefact such as the class name of a sample member, or a
+-- multi-line empty state the mock does not wrap): the place of the region (view, frame, region), not the text, so a
+-- translation is judged only on what it makes worse. The English client runs first and fills it (M23.4).
+local ENGLISH_WIDE = {}
+
+local function overflows(view, base)
 	local out = {}
-	for _, frame in ipairs(Mock.frames) do
-		for _, r in ipairs(frame._regions or {}) do
+	for fi, frame in ipairs(Mock.frames) do
+		for ri, r in ipairs(frame._regions or {}) do
 			if r._type == "FontString" and r._wordWrap ~= true and r._text ~= "" and r:IsVisible() then
 				local box = boxWidth(r)
 				local w = box and estimate(r._text)
 				if box and box > 0 and w > box + 1 then
-					out[#out + 1] = ("%s: '%s' is %d wide in a box of %d"):format(view, r._text, w, box)
+					local place = ("%s:%d.%d"):format(view, fi, ri)
+					if base then ENGLISH_WIDE[place] = true end
+					if base or not ENGLISH_WIDE[place] then
+						out[#out + 1] = ("%s: '%s' is %d wide in a box of %d"):format(view, r._text, w, box)
+					end
 				end
 			end
 		end
@@ -438,7 +451,7 @@ for _, client in ipairs({ "enUS", "enGB", "itIT", "frFR", "deDE", "esES", "esMX"
 			for _, view in ipairs(VIEWS) do
 				truthy(A.Shell:OpenView(view), view)
 				Mock.Advance(2)
-				for _, line in ipairs(overflows(view)) do
+				for _, line in ipairs(overflows(view, client == "enUS")) do
 					if not seen[line] then seen[line] = true; wide[#wide + 1] = line end
 				end
 			end

@@ -91,7 +91,7 @@ So a new language is one more file with no code change. The work is in four othe
   - `Locale/esES.lua` (also for `esMX`) and `Locale/ptBR.lua` (also for `ptPT`), complete, with their glossaries;
   - the same checks as M23.3.
 - Done when:
-  - [ ] Both are at 100% and the tests pass.
+  - [x] Both are at 100% and the tests pass.
 
 ## M23.5 — Russian
 - Branch: `step/m23-5-ru`
