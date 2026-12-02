@@ -38,8 +38,13 @@ Page.TWO_COLUMNS = 520     -- the right page at least this wide shows two column
 Page.NOTE_ICON = 16
 Page.COPY_HEIGHT = 36
 Page.FADE_STEPS = 8        -- the banner's fade to the page (mockup: transparent at 45 %, the page's colour at the bottom)
--- the section icons: the editor's (ProfileEditorModel.ICONS) and Members (docs/specs/ui-icons.md `gpage.members`)
+-- the section icons: the editor's (ProfileEditorModel.ICONS: raids, numbers too) and Members
 Page.ICONS = { members = "group" }
+Page.BAR_H = 72            -- the tallest bar of the Members histogram (#397)
+Page.BAR_ICON = 22         -- the class icon under each bar
+Page.SPEC_ICON = 22        -- a wanted spec in the "Looking for" card (#395)
+-- the colour of a role around its spec icons (#395): the roles' usual blue, green and red, as theme tokens
+Page.ROLE_TOKEN = { tank = "graph-6", healer = "graph-4", damage = "graph-1" }
 
 local function PM() return ns.ProfileEditorModel end
 local function icon(key) return Page.ICONS[key] or PM().ICONS[key] end
@@ -50,7 +55,12 @@ Page.TAGS = {
 	horde = { fill = "err", ink = "err" },
 	alliance = { fill = "secondary-container", ink = "on-secondary-container", alpha = 1 },
 	pace = { fill = "accent", ink = "accent-text" },
+	pace1 = { fill = "graph-4", ink = "graph-4" },   -- Casual, Softcore, Hardcore: a tint each (#397)
+	pace2 = { fill = "graph-2", ink = "graph-2" },
+	pace3 = { fill = "graph-1", ink = "graph-1" },
 	ok = { fill = "ok", ink = "ok", alpha = 0.14 },
+	warn = { fill = "warn", ink = "warn", alpha = 0.14 },   -- the recruitment badges (#395): open, some classes, closed
+	err = { fill = "err", ink = "err", alpha = 0.14 },
 	closed = { fill = "text-3", ink = "text-2" },
 }
 
@@ -431,6 +441,28 @@ local function roleBadge(parent)
 	return r
 end
 
+-- A wanted spec: its icon (the Builds destination's, BuildsShell.SpecIcon) in a ring of its role's colour (#395).
+local function specBadge(parent)
+	local b = CreateFrame("Frame", nil, parent)
+	b:SetSize(Page.SPEC_ICON, Page.SPEC_ICON)
+	b.ring = Theme.Slice(b, "rr_fill_4", "graph-6", "BACKGROUND")
+	b.ring:SetAllPoints(b)
+	b.tex = b:CreateTexture(nil, "ARTWORK")
+	b.tex:SetPoint("TOPLEFT", b, "TOPLEFT", 2, -2)
+	b.tex:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -2, 2)
+	b:EnableMouse(true)
+	Widgets.Tooltip.Attach(b, function(self) return self.tip end)
+	function b:Set(spec)
+		local BS = ns.BuildsShell
+		local path = BS and BS.SpecIcon and BS.SpecIcon(spec.file, spec.tree) or nil
+		Theme.Tint(self.ring, Page.ROLE_TOKEN[spec.role] or "text-3")
+		if path then self.tex:SetTexture(path) self.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92) self.tex:Show() else self.tex:Hide() end
+		self.tip = spec.tip
+		self:Show()
+	end
+	return b
+end
+
 local function setClassArt(item, c)
 	local art = (not c.any) and ns.BuildsShell and ns.BuildsShell.ClassArt and ns.BuildsShell.ClassArt(c.file) or nil
 	if c.any then
@@ -471,7 +503,9 @@ local function drawLook(page, look, width)
 	local bodyW = width - 2 * Page.CARD_PAD
 	card:SetWidth(width)
 	-- the status after the title, "they are looking for your class" at the right (below when there is no room)
-	card.status:Set({ text = (look.status.text or ""):upper(), kind = look.status.open and "ok" or "closed" })
+	card.status:Set({ text = (look.status.text or ""):upper(), kind = look.status.tone or (look.status.open and "ok" or "closed"),
+		icon = look.status.icon })
+	page.shown["badge_" .. tostring(look.status.key)] = true
 	card.status:ClearAllPoints()
 	card.status:SetPoint("LEFT", card.title, "RIGHT", 10, 0)
 	local topW = Page.CARD_PAD + 28 + textWidth(card.title) + 10 + card.status:GetWidth()
@@ -498,14 +532,26 @@ local function drawLook(page, look, width)
 		item.name:SetText(c.name or "")
 		item.name:ClearAllPoints()
 		item.name:SetPoint("TOPLEFT", item, "TOPLEFT", lead, -9)
-		pooled(item.roles, #c.roles, function() return roleBadge(item) end)
-		for j, r in ipairs(c.roles) do
+		-- the wanted specs' icons, ringed in their role's colour (#395); the role badges for "Any class"
+		local specs = c.specs or {}
+		item.specs = item.specs or {}
+		pooled(item.specs, #specs, function() return specBadge(item) end)
+		for j, sp in ipairs(specs) do
+			local badge = item.specs[j]
+			badge:Set(sp)
+			badge:ClearAllPoints()
+			badge:SetPoint("TOPLEFT", item, "TOPLEFT", lead + (j - 1) * (Page.SPEC_ICON + 4), -28)
+			page.shown["spec_" .. c.id .. "_" .. sp.key] = true
+		end
+		local shownRoles = #specs > 0 and {} or c.roles
+		pooled(item.roles, #shownRoles, function() return roleBadge(item) end)
+		for j, r in ipairs(shownRoles) do
 			local badge = item.roles[j]
 			badge:Set(r)
 			badge:ClearAllPoints()
 			badge:SetPoint("TOPLEFT", item, "TOPLEFT", lead + (j - 1) * 24, -29)
 		end
-		local rolesW = #c.roles * 24 - 4
+		local rolesW = #specs > 0 and (#specs * (Page.SPEC_ICON + 4) - 4) or (#shownRoles * 24 - 4)
 		widths[i] = lead + max(textWidth(item.name), rolesW) + 12
 		item:SetWidth(widths[i])
 		item:Show()
@@ -578,6 +624,8 @@ local function buildActivity(page, b)
 		box:SetSize(36, 28)
 		box.fill = Theme.Slice(box, "rr_fill_4", "surface-3", "BACKGROUND")
 		box.fill:SetAllPoints(box)
+		box.ring = Theme.Slice(box, "rr_ring_4", "border", "BORDER")
+		box.ring:SetAllPoints(box)
 		box.text = Widgets.Text(box, "Eyebrow", "text-3", "CENTER")
 		box.text:SetPoint("CENTER", box, "CENTER", 0, 0)
 		box:EnableMouse(true)
@@ -591,20 +639,36 @@ local function buildActivity(page, b)
 	page.activity = card
 end
 
+-- An activity badge (#397): the icon of the glossary and the name on a soft tint of its kind's colour, a ring of it; the
+-- first (the most important) a little taller and with a stronger ring. No numbers.
 local function newChip(parent)
 	local c = CreateFrame("Frame", nil, parent)
 	c:SetHeight(30)
-	c.fill = Theme.Slice(c, "rr_fill_8", "surface-3", "BACKGROUND")
+	c.fill = Theme.Slice(c, "rr_fill_8", "graph-6", "BACKGROUND", 0.16)
 	c.fill:SetAllPoints(c)
-	c.ring = Theme.Slice(c, "rr_ring_8", "border", "BORDER")
+	c.ring = Theme.Slice(c, "rr_ring_8", "graph-6", "BORDER", 0.35)
 	c.ring:SetAllPoints(c)
-	c.num = Theme.Slice(c, "rr_fill_8", "accent", "ARTWORK")
-	c.num:SetSize(18, 18)
-	c.num:SetPoint("LEFT", c, "LEFT", 8, 0)
-	c.n = Widgets.Text(c, "Eyebrow", "on-accent", "CENTER")
-	c.n:SetPoint("CENTER", c.num, "CENTER", 0, 0)
-	c.text = Widgets.Text(c, "Button", "text-2", "LEFT")
-	c.text:SetPoint("LEFT", c.num, "RIGHT", 6, 0)
+	c.icon = Widgets.Icon(c, nil, 18, "graph-6")
+	c.icon:SetPoint("LEFT", c, "LEFT", 8, 0)
+	c.text = Widgets.Text(c, "Button", "text-1", "LEFT")
+	c.text:SetPoint("LEFT", c.icon, "RIGHT", 6, 0)
+	c:EnableMouse(true)
+	Widgets.Tooltip.Attach(c, function(self) return self.tip end)
+	function c:Set(a)
+		local token = a.token or "graph-6"
+		Theme.Tint(self.fill, token, a.first and 0.24 or 0.16)
+		Theme.Tint(self.ring, token, a.first and 0.8 or 0.35)
+		if a.icon then Assets.SetIcon(self.icon, a.icon, true) self.icon:Show() else self.icon:Hide() end
+		Theme.Tint(self.icon, token)
+		self.text:SetFontObject(Theme.Font(a.first and "H2" or "Button"))
+		self.text:SetText(a.text or "")
+		self.tip = a.tip
+		self:SetHeight(a.first and 34 or 30)
+		local w = 8 + 18 + 6 + textWidth(self.text) + 12
+		self:SetWidth(w)
+		self:Show()
+		return w
+	end
 	return c
 end
 
@@ -613,35 +677,36 @@ local function drawActivity(page, act, width)
 	local bodyW = width - 2 * Page.CARD_PAD
 	local heights = {}
 	card.pace:SetShown(act.pace ~= nil)
-	if act.pace then card.pace:Set({ text = act.pace.text, kind = "pace", tip = act.pace.tip, icon = "event_available" }) end
+	if act.pace then
+		card.pace:Set({ text = act.pace.text, kind = act.pace.level and ("pace" .. act.pace.level) or "pace", tip = act.pace.tip,
+			icon = "event_available" })
+	end
 	heights[1] = act.pace and 22 or 0
 	pooled(card.acts, #act.acts, function() return newChip(card.body) end)
 	local widths = {}
 	for i, a in ipairs(act.acts) do
-		local chip = card.acts[i]
-		chip.n:SetText(tostring(a.n))
-		chip.text:SetText(a.text)
-		widths[i] = 8 + 18 + 6 + textWidth(chip.text) + 12
-		chip:SetWidth(widths[i])
-		chip:Show()
+		widths[i] = card.acts[i]:Set(a)
+		page.shown["act_" .. tostring(a.key)] = true
 	end
-	local pos, actsH = ns.GuildPageModel.Flow(widths, bodyW, 8, 30, 8)
+	local pos, actsH = ns.GuildPageModel.Flow(widths, bodyW, 8, 34, 8)
 	heights[2] = actsH
 	heights[3] = act.days > 0 and 28 or 0
 	heights[4] = act.time and 20 or 0
 	local ys, total = ns.GuildPageModel.Stack(heights, 10)
 	card.pace:ClearAllPoints()
 	card.pace:SetPoint("TOPLEFT", card.body, "TOPLEFT", 0, -ys[1])
-	for i = 1, #act.acts do
+	for i, a in ipairs(act.acts) do
 		card.acts[i]:ClearAllPoints()
-		card.acts[i]:SetPoint("TOPLEFT", card.body, "TOPLEFT", pos[i].x, -(ys[2] + pos[i].y))
+		card.acts[i]:SetPoint("TOPLEFT", card.body, "TOPLEFT", pos[i].x, -(ys[2] + pos[i].y + (a.first and 0 or 2)))
 	end
 	for d, box in ipairs(card.days) do
 		local label = act.dayLabels[d]
 		box.text:SetText(label.text)
 		box.tip = label.tip
-		Theme.Tint(box.fill, label.on and "accent" or "surface-3")
-		Theme.Text(box.text, label.on and "on-accent" or "text-3")
+		-- on: a filled soft tint with the day's letter; off: an outline only (#397)
+		Theme.Tint(box.fill, label.on and "accent" or "surface-3", label.on and 0.24 or 0)
+		Theme.Tint(box.ring, label.on and "accent" or "border", label.on and 0.6 or 1)
+		Theme.Text(box.text, label.on and "accent-text" or "text-3")
 		box:ClearAllPoints()
 		box:SetPoint("TOPLEFT", card.body, "TOPLEFT", (d - 1) * 40, -ys[3])
 		box:SetShown(heights[3] > 0)
@@ -673,6 +738,52 @@ local function statCell(parent, font)
 	return cell
 end
 
+-- One bar of the histogram (#397): the class colour with a light gradient to the top, a stub for an empty class, the
+-- class icon under it; the tooltip says the count and the share.
+local function newBar(parent)
+	local f = CreateFrame("Frame", nil, parent)
+	f.back = Theme.Slice(f, "rr_fill_4", "surface-3", "BACKGROUND")
+	f.bar = f:CreateTexture(nil, "ARTWORK")
+	f.bar:SetTexture(Assets.textures.circle.path)
+	f.bar:SetTexCoord(0.5, 0.5, 0.5, 0.5)   -- the circle's white middle: a plain colour
+	f.icon = f:CreateTexture(nil, "ARTWORK")
+	f:EnableMouse(true)
+	Widgets.Tooltip.Attach(f, function(self) return self.tip end)
+	function f:Set(b, barW, slot)
+		self:SetSize(slot, Page.BAR_H + 6 + Page.BAR_ICON)
+		local x = floor((slot - barW) / 2)
+		local h = b.n > 0 and max(4, floor(b.height * Page.BAR_H + 0.5)) or 2
+		self.back:ClearAllPoints()
+		self.back:SetPoint("BOTTOMLEFT", self, "TOPLEFT", x, -Page.BAR_H)
+		self.back:SetSize(barW, Page.BAR_H)
+		self.bar:ClearAllPoints()
+		self.bar:SetPoint("BOTTOMLEFT", self, "TOPLEFT", x, -Page.BAR_H)
+		self.bar:SetSize(barW, h)
+		local r, g, bl = Theme.Readable(classRGB(b.file))   -- theme-ok: the game's class colour, readable on the theme
+		if self.bar.SetGradient and CreateColor then
+			self.bar:SetGradient("VERTICAL", CreateColor(r * 0.8, g * 0.8, bl * 0.8, 1), CreateColor(r, g, bl, 1))   -- theme-ok
+		else
+			self.bar:SetVertexColor(r, g, bl)   -- theme-ok
+		end
+		local art = ns.BuildsShell and ns.BuildsShell.ClassArt and ns.BuildsShell.ClassArt(b.file) or nil
+		self.icon:ClearAllPoints()
+		self.icon:SetPoint("TOP", self, "TOPLEFT", floor(slot / 2), -(Page.BAR_H + 6))
+		self.icon:SetSize(Page.BAR_ICON, Page.BAR_ICON)
+		if art and art.atlas and self.icon.SetAtlas then
+			self.icon:SetAtlas(art.atlas) self.icon:Show()
+		elseif art and art.texture then
+			self.icon:SetTexture(art.texture)
+			self.icon:SetTexCoord(art.coords[1], art.coords[2], art.coords[3], art.coords[4])
+			self.icon:Show()
+		else
+			self.icon:Hide()
+		end
+		self.tip = b.tip
+		self:Show()
+	end
+	return f
+end
+
 local function buildMembers(page, b)
 	local card = newCard(b, "GPROF_PART_MEMBERS", icon("members"))
 	card.cells = {
@@ -684,13 +795,10 @@ local function buildMembers(page, b)
 	card.cells.unique.tip = { L["GPAGE_MEM_UNIQUE"], L["GPED_MEM_UNIQUE_TIP"] }
 	card.cells.total.l:SetText(L["GPAGE_MEM_TOTAL"])
 	card.cells.max.l:SetText(L["GPAGE_MEM_MAX"])
-	card.bar = CreateFrame("Frame", nil, card.body)
-	card.bar:SetHeight(12)
-	card.bar.back = Theme.Slice(card.bar, "rr_fill_4", "surface-3", "BACKGROUND")
-	card.bar.back:SetAllPoints(card.bar)
-	card.segments = {}
+	-- the histogram (#397): a bar per class in its colour, the class icon under it
+	card.hist = CreateFrame("Frame", nil, card.body)
+	card.bars = {}
 	card.mix = Widgets.Text(card.body, "Small", "text-3", "LEFT")
-	card.mix:SetText(L["GPAGE_MEM_MIX"])
 	page.members = card
 end
 
@@ -711,31 +819,29 @@ local function drawMembers(page, m, width)
 	put(card.cells.total, m.total, 0, 58)
 	put(card.cells.max, m.max, w + 12, 58)
 	local y = 112
-	local shown = #m.mix > 0
-	card.bar:SetShown(shown)
+	local bars = m.bars or {}
+	local shown = #bars > 0 and #m.mix > 0
+	card.hist:SetShown(shown)
 	card.mix:SetShown(shown)
 	if shown then
-		card.bar:ClearAllPoints()
-		card.bar:SetPoint("TOPLEFT", card.body, "TOPLEFT", 0, -y)
-		card.bar:SetWidth(bodyW)
-		pooled(card.segments, #m.mix, function() return card.bar:CreateTexture(nil, "ARTWORK") end)
-		local x = 0
-		for i, seg in ipairs(m.mix) do
-			local t = card.segments[i]
-			t:SetTexture(Assets.textures.circle.path)
-			t:SetTexCoord(0.5, 0.5, 0.5, 0.5)   -- the circle's white middle: a plain colour
-			local r, g, bl = classRGB(seg.file)
-			t:SetVertexColor(Theme.Readable(r, g, bl))   -- theme-ok: the game's class colour, readable on the theme
-			local sw = (i == #m.mix) and (bodyW - x) or floor(seg.fraction * bodyW + 0.5)
-			t:ClearAllPoints()
-			t:SetPoint("TOPLEFT", card.bar, "TOPLEFT", x, 0)
-			t:SetSize(max(sw, 1), 12)
-			t:Show()
-			x = x + sw
+		local n = #bars
+		local slot = floor(bodyW / n)
+		local barW = max(8, min(28, slot - 8))
+		card.hist:ClearAllPoints()
+		card.hist:SetPoint("TOPLEFT", card.body, "TOPLEFT", 0, -y)
+		card.hist:SetSize(bodyW, Page.BAR_H + 6 + Page.BAR_ICON)
+		pooled(card.bars, n, function() return newBar(card.hist) end)
+		for i, b in ipairs(bars) do
+			local bar = card.bars[i]
+			bar:Set(b, barW, slot)
+			bar:ClearAllPoints()
+			bar:SetPoint("TOPLEFT", card.hist, "TOPLEFT", (i - 1) * slot, 0)
+			page.shown["bar_" .. b.file] = true
 		end
+		card.mix:SetText(m.legend or L["GPAGE_MEM_BARS"])
 		card.mix:ClearAllPoints()
-		card.mix:SetPoint("TOPLEFT", card.bar, "BOTTOMLEFT", 0, -6)
-		y = y + 12 + 6 + 14
+		card.mix:SetPoint("TOPLEFT", card.hist, "BOTTOMLEFT", 0, -6)
+		y = y + Page.BAR_H + 6 + Page.BAR_ICON + 6 + 14
 	end
 	return card:Size(width, y)
 end
@@ -783,6 +889,137 @@ local function drawRequirements(page, req, width)
 	return card:Size(width, max(total, 20))
 end
 
+---------------------------------------------------------------------------------------------------------------------
+-- Raid progress (#399) and the activity numbers (#400): full width under the columns
+---------------------------------------------------------------------------------------------------------------------
+local function newRaidRow(parent)
+	local row = CreateFrame("Frame", nil, parent)
+	row:SetHeight(34)
+	row.icon = Widgets.Icon(row, "dragon", 18, "text-3")
+	row.icon:SetPoint("TOPLEFT", row, "TOPLEFT", 0, -2)
+	row.name = Widgets.Text(row, "BodyMedium", "text-1", "LEFT")
+	row.name:SetPoint("TOPLEFT", row, "TOPLEFT", 26, -2)
+	row.count = Widgets.Text(row, "MonoSmall", "text-2", "RIGHT")
+	row.count:SetPoint("TOPRIGHT", row, "TOPRIGHT", 0, -3)
+	row.back = Theme.Slice(row, "rr_fill_4", "surface-3", "BACKGROUND")
+	row.back:SetHeight(6)
+	row.back:SetPoint("TOPLEFT", row, "TOPLEFT", 26, -22)
+	row.back:SetPoint("TOPRIGHT", row, "TOPRIGHT", 0, -22)
+	row.fill = Theme.Slice(row, "rr_fill_4", "accent", "ARTWORK")
+	row.fill:SetHeight(6)
+	row.fill:SetPoint("TOPLEFT", row.back, "TOPLEFT", 0, 0)
+	row:EnableMouse(true)
+	Widgets.Tooltip.Attach(row, function(self) return self.tip end)
+	return row
+end
+
+local function buildRaids(page, b)
+	local card = newCard(b, "GPROF_PART_RAIDS", icon("raids"))
+	card.rows = {}
+	card.last = Widgets.Text(card.body, "Small", "text-2", "LEFT")
+	card.source = Widgets.Text(card.body, "Small", "text-3", "LEFT")
+	page.raids = card
+end
+
+local function drawRaids(page, raids, width)
+	local card = page.raids
+	local bodyW = width - 2 * Page.CARD_PAD
+	pooled(card.rows, #raids.rows, function() return newRaidRow(card.body) end)
+	local y = 0
+	for i, r in ipairs(raids.rows) do
+		local row = card.rows[i]
+		row:SetWidth(bodyW)
+		row.name:SetText(r.name or "")
+		row.count:SetText(r.text)
+		Assets.SetIcon(row.icon, r.done and "check_circle" or "dragon", true)
+		Theme.Text(row.count, r.done and "ok" or (r.killed > 0 and "text-1" or "text-3"))
+		Theme.Text(row.name, r.killed > 0 and "text-1" or "text-3")
+		Theme.Tint(row.icon, r.done and "ok" or (r.killed > 0 and "accent" or "text-3"))
+		Theme.Tint(row.fill, r.done and "ok" or "accent")
+		local fw = floor((bodyW - 26) * (r.fraction or 0) + 0.5)
+		row.fill:SetWidth(max(1, fw))
+		row.fill:SetShown(fw > 0)
+		local tip = { r.name }
+		if r.first then tip[#tip + 1] = L["GPAGE_RAID_FIRST"]:format(r.first) end
+		for _, line in ipairs(r.tip) do tip[#tip + 1] = line end
+		row.tip = tip
+		row:ClearAllPoints()
+		row:SetPoint("TOPLEFT", card.body, "TOPLEFT", 0, -y)
+		row:Show()
+		page.shown["raid_" .. r.map] = true
+		y = y + 34 + 4
+	end
+	card.last:SetShown(raids.last ~= nil)
+	if raids.last then
+		card.last:ClearAllPoints()
+		card.last:SetPoint("TOPLEFT", card.body, "TOPLEFT", 0, -(y + 2))
+		y = y + 2 + wrapped(card.last, raids.last, bodyW)
+	end
+	card.source:ClearAllPoints()
+	card.source:SetPoint("TOPLEFT", card.body, "TOPLEFT", 0, -(y + 4))
+	y = y + 4 + wrapped(card.source, raids.source, bodyW)
+	return card:Size(width, y)
+end
+
+local function newTile(parent)
+	local t = CreateFrame("Frame", nil, parent)
+	t:SetHeight(76)
+	t.fill = Theme.Slice(t, "rr_fill_8", "text-1", "BACKGROUND", 0.04)
+	t.fill:SetAllPoints(t)
+	t.icon = Widgets.Icon(t, nil, 18, "neon")
+	t.icon:SetPoint("TOPLEFT", t, "TOPLEFT", 10, -10)
+	t.week = Widgets.Text(t, "TitleLarge", "text-1", "LEFT")
+	t.week:SetPoint("LEFT", t.icon, "RIGHT", 8, 0)
+	t.label = Widgets.Text(t, "Small", "text-2", "LEFT")
+	t.label:SetPoint("TOPLEFT", t, "TOPLEFT", 10, -36)
+	t.label:SetPoint("RIGHT", t, "RIGHT", -8, 0)
+	t.total = Widgets.Text(t, "Small", "text-3", "LEFT")
+	t.total:SetPoint("TOPLEFT", t.label, "BOTTOMLEFT", 0, -2)
+	t:EnableMouse(true)
+	Widgets.Tooltip.Attach(t, function(self) return self.tip end)
+	return t
+end
+
+local function buildNumbers(page, b)
+	local card = newCard(b, "GPROF_PART_NUMBERS", icon("numbers"))
+	card.tiles = {}
+	card.week = Widgets.Text(card.body, "Small", "text-2", "LEFT")
+	card.week:SetText(L["GPAGE_NUM_WEEK"])
+	card.source = Widgets.Text(card.body, "Small", "text-3", "LEFT")
+	page.numbers = card
+end
+
+local function drawNumbers(page, nums, width)
+	local card = page.numbers
+	local bodyW = width - 2 * Page.CARD_PAD
+	card.week:ClearAllPoints()
+	card.week:SetPoint("TOPLEFT", card.body, "TOPLEFT", 0, 0)
+	local y = 20
+	pooled(card.tiles, #nums.tiles, function() return newTile(card.body) end)
+	local cols = bodyW >= 520 and #nums.tiles or (bodyW >= 300 and 3 or 2)
+	local tileW = floor((bodyW - (cols - 1) * 8) / cols)
+	for i, tile in ipairs(nums.tiles) do
+		local t = card.tiles[i]
+		Assets.SetIcon(t.icon, tile.icon, true)
+		t.week:SetText(tostring(tile.week))
+		t.label:SetText(tile.label)
+		t.total:SetText(tile.totalText)
+		t.tip = tile.tip
+		t:SetWidth(tileW)
+		local c, r = (i - 1) % cols, floor((i - 1) / cols)
+		t:ClearAllPoints()
+		t:SetPoint("TOPLEFT", card.body, "TOPLEFT", c * (tileW + 8), -(y + r * (76 + 8)))
+		t:Show()
+		page.shown["num_" .. tile.key] = true
+	end
+	local rows = floor((#nums.tiles + cols - 1) / cols)
+	y = y + rows * 76 + max(0, rows - 1) * 8
+	card.source:ClearAllPoints()
+	card.source:SetPoint("TOPLEFT", card.body, "TOPLEFT", 0, -(y + 8))
+	y = y + 8 + wrapped(card.source, nums.source, bodyW)
+	return card:Size(width, y)
+end
+
 local function buildRight(page)
 	local right = CreateFrame("Frame", nil, page)
 	right.fill = right:CreateTexture(nil, "BACKGROUND")
@@ -801,6 +1038,8 @@ local function buildRight(page)
 	buildMembers(page, b)
 	page.reqs = newCard(b, "GPROF_PART_REQUIREMENTS", icon("requirements"))
 	page.reqs.rows = {}
+	buildRaids(page, b)
+	buildNumbers(page, b)
 end
 
 local function drawRight(page, view, width)
@@ -843,6 +1082,14 @@ local function drawRight(page, view, width)
 		put(page.about, 0, y + ys[1]); put(page.activity, 0, y + ys[2])
 		put(page.members, 0, y + ys[3]); put(page.reqs, 0, y + ys[4])
 		total = y + h
+	end
+	-- the raid progress and the numbers, full width (#399, #400)
+	for _, extra in ipairs({ { page.raids, view.raids, drawRaids, "raids" }, { page.numbers, view.numbers, drawNumbers, "numbers" } }) do
+		local h = section(extra[1], extra[2], extra[3], width, extra[4])
+		if h > 0 then
+			put(extra[1], 0, total + Page.GAP)
+			total = total + Page.GAP + h
+		end
 	end
 	return total + 8
 end

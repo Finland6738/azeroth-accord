@@ -58,7 +58,7 @@ local function add(list, line) if line then list[#list + 1] = line end end
 -- DiscoverModel.Lines, GuildPageModel.View.
 local function profileOf(entry, viewer)
 	local t = now()
-	local card = PM().Card({ p = entry.p, h = entry.h, at = entry.at, st = entry.st },
+	local card = PM().Card({ p = entry.p, h = entry.h, at = entry.at, st = entry.st, rp = entry.rp, gs = entry.gs },
 		{ name = entry.g, faction = entry.f, now = t, offset = PM().LocalOffset() })
 	local ctx = { player = M().Player(), now = t, got = entry.got,
 		unconfirmed = entry.confirmed == false and viewer ~= "member", viewer = viewer }
@@ -212,12 +212,16 @@ function Member:State()
 	local t = now()
 	local answer
 	if demo() then
-		answer = PM().Answer(PM().DemoFields(), nil, PM().DEMO_STATS, t)
+		answer = PM().Answer(PM().DemoFields(), nil, PM().DEMO_STATS, t, { rp = PM().DEMO_RAIDS, gs = PM().DEMO_NUMBERS })
 	else
 		local rec = GP():Get()
 		if rec and GP():IsPublished() then
 			local stats = GP().PartOn(rec, "members") and ns.GuildStats and ns.GuildStats:Current() or nil
-			answer = GP().Answer(rec, stats)
+			local extra = {
+				rp = GP().PartOn(rec, "raids") and ns.RaidProgress and ns.RaidProgress:Current() or nil,
+				gs = GP().PartOn(rec, "numbers") and ns.GuildActivity and ns.GuildActivity:Current() or nil,
+			}
+			answer = GP().Answer(rec, stats, extra)
 		end
 	end
 	add(notes, note("title", "H2", "text-1", L["GPV_TITLE"], 0, "visibility"))

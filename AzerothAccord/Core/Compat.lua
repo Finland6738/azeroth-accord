@@ -964,6 +964,12 @@ function Compat.BattlefieldWinner()
 	return num((first("GetBattlefieldWinner")))
 end
 
+-- The character's lifetime honorable kills (GetPVPLifetimeStats, in the Forever dump; the first value [verify on Forever]),
+-- or nil. GuildActivity counts its growth outside a battleground as the kills of the open world (#400).
+function Compat.PvPLifetimeKills()
+	return num((first("GetPVPLifetimeStats")))
+end
+
 -- The client's own sentences of a reputation that went up (global strings [verify on Forever]).
 Compat.REPUTATION_GAINS = { "FACTION_STANDING_INCREASED", "FACTION_STANDING_INCREASED_BONUS",
 	"FACTION_STANDING_INCREASED_ACH_BONUS", "FACTION_STANDING_INCREASED_DOUBLE_BONUS", "FACTION_STANDING_INCREASED_GENERIC" }

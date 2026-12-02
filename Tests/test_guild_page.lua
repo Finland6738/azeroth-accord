@@ -86,12 +86,18 @@ describe("the page model builds every section from the public answer", function(
 		eq(lk.classes[1].roles[1].icon, "role_healer")
 		local legend = {}
 		for _, r in ipairs(lk.legend) do legend[#legend + 1] = r.bit end
-		deepEq(legend, { 1, 2, 8 })
+		deepEq(legend, { 1, 2, 12 }, "Tank, Healer, DPS (#395)")
+		eq(lk.status.tone, "warn", "some classes: the yellow badge"); eq(lk.status.icon, "filter_alt")
+		eq(lk.classes[1].specs[1].key, "DISCIPLINE", "a priest wanted as healer shows its healing trees")
+		eq(lk.classes[1].specs[1].role, "healer")
 		eq(lk.newb, "New players welcome")
 		-- About, Activity
 		eq(view.about.text, "We raid twice a week and help everyone level.")
 		eq(#view.activity.acts, 2)
 		eq(view.activity.acts[1].n, 1)
+		eq(view.activity.acts[1].icon, "dragon"); eq(view.activity.acts[1].kind, "pve"); truthy(view.activity.acts[1].first)
+		eq(view.activity.acts[2].key, "social"); eq(view.activity.acts[2].token, "graph-8"); falsy(view.activity.acts[2].first)
+		eq(view.activity.pace.level, 2)
 		eq(view.activity.days, 1 + 4)
 		truthy(view.activity.dayLabels[1].on); falsy(view.activity.dayLabels[2].on); truthy(view.activity.dayLabels[3].on)
 		eq(view.activity.time, "19:00–22:00")
@@ -102,6 +108,13 @@ describe("the page model builds every section from the public answer", function(
 		local sum = 0
 		for _, s in ipairs(view.members.mix) do sum = sum + s.fraction end
 		truthy(math.abs(sum - 1) < 1e-9)
+		-- the histogram (#397): every class of the faction in the game's order, the largest bar full
+		eq(#view.members.bars, 8, "no Paladin for the Horde")
+		eq(view.members.bars[1].file, "WARRIOR"); eq(view.members.bars[#view.members.bars].file, "DRUID")
+		local byFile = {}
+		for _, b in ipairs(view.members.bars) do byFile[b.file] = b end
+		eq(byFile.DRUID.height, 1); eq(byFile.ROGUE.n, 0)
+		contains(byFile.MAGE.tip[2], "7 active characters (25 %)")
 		-- Requirements: checked against the character, with the word
 		local req = {}
 		for _, it in ipairs(view.requirements.items) do req[it.id] = it end
@@ -110,12 +123,35 @@ describe("the page model builds every section from the public answer", function(
 		eq(view.requirements.note, "Be kind")
 	end)
 
+	it("shows the raid progress and the activity numbers the answer carries (#399, #400)", function()
+		local p = profile()
+		local answer = { p = p, h = GP().Print(p), at = p.upd, rp = { 663, 1030, 12, 672, 1045, 10, 1084, 1040, 9 },
+			gs = { w = { 3, 1, 20, 50, 4 }, t = { 30, 10, 200, 900, 40 }, n = 6, s = 1000 } }
+		local card = PM().Card(answer, { name = "Accord", faction = "Horde", now = 1767400000, offset = 0 })
+		local view = GM().View(card, p, { now = 1767400000, offset = 0 })
+		local rows = view.raids.rows
+		eq(#rows, 7, "every raid, the latest first")
+		eq(rows[1].map, 533)
+		local mc, ony
+		for _, r in ipairs(rows) do if r.map == 409 then mc = r elseif r.map == 249 then ony = r end end
+		eq(mc.killed, 2); eq(mc.total, 10); falsy(mc.done)
+		truthy(ony.done)
+		eq(mc.first, "2026-10-27")
+		contains(mc.tip[1], "Lucifron: 2026-10-27, 12 guild members")
+		contains(mc.tip[2], "not yet")
+		contains(view.raids.last, "2026-11-11")
+		eq(#view.numbers.tiles, 5)
+		eq(view.numbers.tiles[1].key, "dn"); eq(view.numbers.tiles[1].week, 3); eq(view.numbers.tiles[1].total, 30)
+		contains(view.numbers.source, "From 6 members with Accord")
+	end)
+
 	it("leaves out the sections the answer does not carry", function()
 		local p = profile({ desc = false, tags = false, days = false, t0 = false, t1 = false, minL = false, minI = false,
 			note = false, disc = false, rec = false, want = false, newb = false })
 		local view = viewOf(p, {})
 		isNil(view.about); isNil(view.activity); isNil(view.requirements); isNil(view.contact); isNil(view.looking)
 		isNil(view.members, "no statistics in the answer")
+		isNil(view.raids); isNil(view.numbers)
 	end)
 
 	it("a member's page checks nothing against the character", function()
@@ -196,7 +232,8 @@ describe("the page on screen: no Whisper, the banner drawn", function()
 
 	it("shows Guild Finder's sections from the answer and never a whisper control (DIS-06)", function()
 		truthy(D():Ask({ unit = "target" }))
-		local msg = { k = "data", g = "Accord", f = "Horde", p = profile(), at = 1767312000 }
+		local msg = { k = "data", g = "Accord", f = "Horde", p = profile(), at = 1767312000,
+			rp = { 663, 700, 12, 664, 700, 12 }, gs = { w = { 3, 1, 20, 50, 4 }, t = { 30, 10, 200, 900, 40 }, n = 6, s = 1000 } }
 		A().Transport:OnReceive(assert(A().Codec:Encode("GPROF", msg)), "WHISPER", "Bob-Stone")
 		eq(D():Current().status, "data")
 		V():Redraw()
@@ -205,7 +242,8 @@ describe("the page on screen: no Whisper, the banner drawn", function()
 		eq(st.view.banner, 3)
 		local page = V().frame.panel
 		eq(page.shown.banner, "frost")
-		for _, id in ipairs({ "looking", "about", "activity", "requirements", "discord", "wantsYou" }) do
+		for _, id in ipairs({ "looking", "about", "activity", "requirements", "discord", "wantsYou", "raids", "numbers",
+			"raid_409", "num_dn", "act_raids", "act_social", "badge_selected", "spec_5_DISCIPLINE" }) do
 			truthy(page.shown[id], id)
 		end
 		eq(page.copyBox.url, "https://discord.gg/accord-guild")

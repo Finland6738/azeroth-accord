@@ -162,7 +162,14 @@ function Editor:Answer()
 	if M().PartOn(fields, "members") then
 		stats = demo() and M().DEMO_STATS or (ns.GuildStats and ns.GuildStats:Current())
 	end
-	return M().Answer(fields, held(), stats, now()), stats
+	local extra = {}
+	if M().PartOn(fields, "raids") then
+		extra.rp = demo() and M().DEMO_RAIDS or (ns.RaidProgress and ns.RaidProgress:Current())
+	end
+	if M().PartOn(fields, "numbers") then
+		extra.gs = demo() and M().DEMO_NUMBERS or (ns.GuildActivity and ns.GuildActivity:Current())
+	end
+	return M().Answer(fields, held(), stats, now(), extra), stats
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -281,11 +288,15 @@ function Editor.PreviewLines(card, ctx)
 	if card.looking then
 		local lk = card.looking
 		add("looking", "H2", "text-1", L["GPED_SEC_LOOKING"], 14)
-		add("lookingStatus", "Body", lk.open and "ok" or "text-2", lk.status)
+		add("lookingStatus", "Body", lk.badge and lk.badge.tone or "text-2", lk.status)
 		for _, c in ipairs(lk.classes) do
-			local roles = {}
-			for _, r in ipairs(c.roles) do roles[#roles + 1] = r.text end
-			add("class" .. c.id, "Body", "text-1", c.name .. ": " .. table.concat(roles, ", "))
+			local parts = {}
+			if c.specs and #c.specs > 0 then
+				for _, sp in ipairs(c.specs) do parts[#parts + 1] = sp.name end
+			else
+				for _, r in ipairs(c.roles) do parts[#parts + 1] = r.text end
+			end
+			add("class" .. c.id, "Body", "text-1", c.name .. ": " .. table.concat(parts, ", "))
 		end
 		if lk.newb then add("newb", "Small", "text-2", L["GPED_NEWB_YES"]) end
 	end
@@ -297,7 +308,7 @@ function Editor.PreviewLines(card, ctx)
 		local a = card.activity
 		add("activity", "H2", "text-1", L["GPROF_PART_ACTIVITY"], 14)
 		local tags = {}
-		for i, t in ipairs(a.tags) do tags[i] = i .. ". " .. t end
+		for i, t in ipairs(a.tags) do tags[i] = t end   -- the order says the importance, no numbers (#397)
 		add("tags", "Body", "text-1", table.concat(tags, " · "))
 		local when = {}
 		if a.days then when[#when + 1] = a.days end
@@ -327,6 +338,26 @@ function Editor.PreviewLines(card, ctx)
 	elseif ctx.statsNote then
 		add("members", "H2", "text-1", L["GPROF_PART_MEMBERS"], 14)
 		add("noStats", "Small", "text-3", L["GPED_MEM_NOT_ENOUGH"])
+	end
+	if card.raids then
+		add("raids", "H2", "text-1", L["GPROF_PART_RAIDS"], 14)
+		for _, r in ipairs(card.raids.rows) do
+			if r.killed > 0 then
+				add("raid" .. r.map, "Body", r.done and "ok" or "text-1", L["GPAGE_RAID_ROW"]:format(r.name, r.killed, r.total))
+			end
+		end
+		add("raidSource", "Small", "text-3", L["GPAGE_RAID_SOURCE"])
+	end
+	if card.numbers then
+		local n = card.numbers
+		add("numbers", "H2", "text-1", L["GPROF_PART_NUMBERS"], 14)
+		local parts = {}
+		for i, key in ipairs(ns.GuildActivity and ns.GuildActivity.KEYS or {}) do
+			parts[#parts + 1] = L["GPAGE_NUM_" .. key:upper()] .. " " .. tostring(n.week[i] or 0)
+		end
+		add("numbersWeek", "Body", "text-1", table.concat(parts, " · "))
+		add("numbersSource", "Small", "text-3", L["GPAGE_NUM_SOURCE"]:format(n.sources or 0,
+			M().DayText(ns.RaidProgress and ns.RaidProgress.TimeOf(n.since or 0) or nil)))
 	end
 	if card.contact then
 		add("contact", "H2", "text-1", L["GPROF_PART_CONTACT"], 14)
@@ -608,20 +639,13 @@ function Pages.about.Build(p)
 	p.descCount = text(p, "Small", "text-3")
 	p.descCount:SetPoint("TOPRIGHT", p.desc, "BOTTOMRIGHT", 0, -4)
 	y = y + Editor.DESC_HEIGHT + 20 + Editor.GAP
-	y = label(p, "GPED_LANG_MAIN", y)
-	p.main = Widgets.Select(p, { width = 220, placeholder = L["GPED_LANG_PICK"], choices = M().LanguageChoices(),
-		onSelect = function(id)
-			if p.filling then return end
-			Editor:Set(M().SetMain(Editor:Fields(), id))
-		end })
-	p.main:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -y)
-	y = y + 32 + Editor.GAP
-	p.otherY = label(p, "GPED_LANG_OTHER", y, "GPED_LANG_OTHER_HINT")
-	p.others = chipRow(p, function(id)
-		local patch = M().ToggleSecondary(Editor:Fields(), id)
+	-- the languages (#395, #406): check boxes, any number of them, no main one; the game's language first
+	p.langY = label(p, "GPED_LANG", y, "GPED_LANG_HINT")
+	p.langs = chipRow(p, function(id)
+		local patch = M().ToggleLanguage(Editor:Fields(), id)
 		if patch then Editor:Set(patch) end
 	end)
-	p.others:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -p.otherY)
+	p.langs:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -p.langY)
 	p.boxes = { p.desc }
 end
 
@@ -630,23 +654,14 @@ function Pages.about.Fill(p, fields, width)
 	local st = M().TextStats(fields.desc, M().DescMax(), M().DescLines())
 	local short = st.chars > 0 and st.chars < M().DESC_MIN
 	say(p.descCount, st.text, st.over and "err" or (short and "warn" or "text-3"))
-	p.filling = true
-	local main = M().MainLanguage(fields)
-	choose(p.main, main)
-	p.filling = nil
 	local items = {}
-	local secondary = {}
-	for _, i in ipairs(M().Secondary(fields)) do secondary[i] = true end
-	for i = 1, E().LANGUAGE_COUNT do
-		if i ~= main then
-			items[#items + 1] = { id = i, text = E().LanguageLabel(i), on = secondary[i], enabled = main ~= nil and not Editor.readOnly }
-		end
+	for _, l in ipairs(M().Languages(fields)) do
+		items[#items + 1] = { id = l.id, text = l.text, on = l.on, enabled = not Editor.readOnly }
 	end
-	p.others:SetItems(items)
-	local h = p.others:Place(width)
+	p.langs:SetItems(items)
+	local h = p.langs:Place(width)
 	p.desc.edit:EnableKeyboard(not Editor.readOnly)
-	p.main:SetEnabled(not Editor.readOnly)
-	return p.otherY + h
+	return p.langY + h
 end
 
 -- Activity ------------------------------------------------------------------------------------------------------------
@@ -800,33 +815,51 @@ Pages.recruitment = {}
 Editor.CELL = 32
 Editor.CLASS_COL = 150
 
+Editor.SPEC = 22
+
+-- The two choices (#395): Recruiting and Not recruiting, each with its icon (ProfileEditorModel.STATUS_ICONS); the badge
+-- the profile will show beside them (green open, yellow selected classes, red closed), word and colour together.
 function Pages.recruitment.Build(p)
 	local y = label(p, "GPED_STATUS", 0)
-	local items = {}
-	for i, v in ipairs(M().STATUS_ORDER) do items[i] = { id = v, text = L["GPED_STATUS_" .. v] } end
-	p.status = Widgets.Segmented(p, items, function(id)
-		if p.filling then return end
-		local patch = M().StatusPatch(Editor:Fields(), id, M().Faction())
-		if patch then Editor:Set(patch) end
-	end)
-	p.status:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -y)
+	p.choices = {}
+	local prev
+	for i, v in ipairs(M().STATUS_ORDER) do
+		local key = v == 0 and "closed" or "recruiting"
+		local c = Widgets.Chip(p, { text = L["GPED_STATUS_" .. v], icon = M().STATUS_ICONS[key], onClick = function()
+			if p.filling or Editor.readOnly then return end
+			local patch = M().StatusPatch(Editor:Fields(), v, M().Faction())
+			if patch then Editor:Set(patch) end
+		end })
+		c.rec = v
+		if prev then c:SetPoint("LEFT", prev, "RIGHT", 8, 0) else c:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -y) end
+		p.choices[i] = c
+		prev = c
+	end
+	p.badge = Widgets.Badge(p, "", "ok")
+	p.badge:SetPoint("LEFT", prev, "RIGHT", 16, 0)
+	p.badgeIcon = Widgets.Icon(p, nil, 16, "ok")
+	p.badgeIcon:SetPoint("LEFT", p.badge, "RIGHT", 6, 0)
 	y = y + 32 + Editor.GAP
-	y = label(p, "GPED_LOOKING", y, "GPED_LOOKING_HINT")
-	-- the header of the grid: the four roles, each with its icon and name (never the icon alone, ui-style §10.3)
+	p.lookY = y
+	p.lookTitle = text(p, "H2", "text-1")
+	p.lookTitle:SetText(L["GPED_LOOKING"])
+	p.lookHint = text(p, "Small", "text-2", 3)
+	p.lookHint:SetText(L["GPED_LOOKING_HINT"])
+	-- the header of the grid: Tank, Healer, DPS, each with its icon and name (never the icon alone, ui-style §10.3)
 	p.heads = {}
-	for i, r in ipairs(E().ROLES) do
+	for i, col in ipairs(M().RoleColumns()) do
 		local h = text(p, "Small", "text-2")
-		h:SetPoint("TOPLEFT", p, "TOPLEFT", Editor.CLASS_COL + (i - 1) * (Editor.CELL + 40), -y)
-		h:SetText(E().RoleLabel(r.bit))
+		h:SetText(col.text)
 		p.heads[i] = h
 	end
-	p.gridY = y + 20
 	p.rows = {}
 	p.newbLabel = text(p, "Body", "text-1")
 	p.newbLabel:SetText(L["GPED_NEWB"])
 	p.newb = Widgets.Switch(p, { onChange = function(on) if not p.filling then Editor:Set({ newb = on and true or false }) end end })
 	Widgets.Tooltip.Attach(p.newb, L["GPED_NEWB_TIP"])
 end
+
+local ROLE_ICON_OF = { tank = "tank", healer = "healer", damage = "dps" }
 
 local function gridRow(p, i)
 	local row = p.rows[i]
@@ -835,55 +868,115 @@ local function gridRow(p, i)
 	row:SetHeight(Editor.CELL)
 	row.name = Widgets.Button(row, { text = "", style = "text", dense = true, onClick = function(b)
 		local want = M().ToggleClass(M().Want(Editor:Fields(), M().Faction()), row.classID, M().Faction())
-		Editor:Set(M().WantPatch(Editor:Fields(), want))
+		Editor:Set(M().WantPatch(Editor:Fields(), want, M().Faction()))
 	end })
 	row.name:SetPoint("LEFT", row, "LEFT", -12, 0)
 	Widgets.Tooltip.Attach(row.name, function() return L["GPED_CLASS_ALL_TIP"] end)
 	row.cells = {}
-	for j, r in ipairs(E().ROLES) do
-		local icon = ns.Assets.RoleIcon(E().AccordRole(r.bit))
+	for j, col in ipairs(M().RoleColumns()) do
+		local icon = ns.Assets.RoleIcon(ROLE_ICON_OF[col.key])
 		local c = Widgets.Chip(row, { icon = icon, round = true, filled = true, onClick = function()
-			local want = M().ToggleRole(M().Want(Editor:Fields(), M().Faction()), row.classID, r.bit, M().Faction())
-			Editor:Set(M().WantPatch(Editor:Fields(), want))
+			local want = M().ToggleRole(M().Want(Editor:Fields(), M().Faction()), row.classID, col.mask, M().Faction())
+			Editor:Set(M().WantPatch(Editor:Fields(), want, M().Faction()))
 		end })
 		c:SetPoint("LEFT", row, "LEFT", Editor.CLASS_COL + (j - 1) * (Editor.CELL + 40), 0)
-		c.bit = r.bit
+		c.mask, c.label = col.mask, col.text
 		Widgets.Tooltip.Attach(c, function(chip)
 			local state = chip.state == "on" and L["GPED_CELL_ON"] or (chip.state == "blocked" and L["GPED_CELL_BLOCKED"] or L["GPED_CELL_OFF"])
-			return { (row.className or "") .. " · " .. E().RoleLabel(chip.bit), state }
+			return { (row.className or "") .. " · " .. chip.label, state }
 		end)
 		row.cells[j] = c
 	end
+	-- the icons of the specs the ticked roles mean (#395, shown only: the record keeps the roles, SPEC-10 Q246)
+	row.specs = {}
+	for k = 1, 3 do
+		local holder = CreateFrame("Frame", nil, row)
+		holder:SetSize(Editor.SPEC, Editor.SPEC)
+		holder:SetPoint("LEFT", row, "LEFT", Editor.CLASS_COL + #M().RoleColumns() * (Editor.CELL + 40) + (k - 1) * (Editor.SPEC + 4), 0)
+		holder.tex = holder:CreateTexture(nil, "ARTWORK")
+		holder.tex:SetAllPoints(holder)
+		holder:EnableMouse(true)
+		Widgets.Tooltip.Attach(holder, function(self) return self.tip end)
+		holder:Hide()
+		row.specs[k] = holder
+	end
 	p.rows[i] = row
 	return row
+end
+
+local function fillSpecs(row, specs)
+	local BS = ns.BuildsShell
+	for k, holder in ipairs(row.specs) do
+		local sp = specs[k]
+		local path = sp and BS and BS.SpecIcon and BS.SpecIcon(sp.file, sp.tree) or nil
+		if path then
+			holder.tex:SetTexture(path)
+			holder.tip = { sp.name, L["GPED_ROLE_" .. sp.role:upper()] }
+			holder:Show()
+		else
+			holder:Hide()
+		end
+	end
 end
 
 function Pages.recruitment.Fill(p, fields, width)
 	local faction = M().Faction()
 	p.filling = true
 	local status = M().Status(fields)
-	if status then p.status:Select(status) else p.status:Clear() end
-	p.filling = nil
-	local want = M().Want(fields, faction)
-	local y = p.gridY
-	for i, c in ipairs(M().GridClasses(faction)) do
-		local row = gridRow(p, i)
-		row.classID, row.className = c.id, c.name
-		row:ClearAllPoints()
-		row:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -y)
-		row:SetPoint("RIGHT", p, "RIGHT", 0, 0)
-		row.name:SetLabel(c.name)
-		for _, cell in ipairs(row.cells) do
-			local state = M().Cell(want, c.id, cell.bit)
-			cell.state = state
-			cell:SetSelected(state == "on")
-			cell:SetEnabled(state ~= "blocked" and not Editor.readOnly)
-		end
-		row.name:SetEnabled(not Editor.readOnly)
-		row:Show()
-		y = y + Editor.CELL + 4
+	local recruiting = M().Recruiting(fields)
+	for _, c in ipairs(p.choices) do
+		c:SetSelected(recruiting ~= nil and (c.rec == 0) == (recruiting == false))
+		c:SetEnabled(not Editor.readOnly)
 	end
-	for i = #M().GridClasses(faction) + 1, #p.rows do p.rows[i]:Hide() end
+	local badge = M().Badge(status)
+	p.badge:SetShown(badge ~= nil)
+	p.badgeIcon:SetShown(badge ~= nil)
+	if badge then
+		p.badge:SetBadge(badge.text, badge.tone)
+		ns.Assets.SetIcon(p.badgeIcon, badge.icon, true)
+		Theme.Tint(p.badgeIcon, badge.tone)
+	end
+	p.filling = nil
+	local y = p.lookY
+	local showGrid = recruiting == true
+	p.lookTitle:SetShown(showGrid)
+	p.lookHint:SetShown(showGrid)
+	for _, h in ipairs(p.heads) do h:SetShown(showGrid) end
+	local classes = M().GridClasses(faction)
+	if showGrid then
+		p.lookTitle:ClearAllPoints()
+		p.lookTitle:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -y)
+		y = y + Editor.LABEL
+		p.lookHint:ClearAllPoints()
+		p.lookHint:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -y)
+		p.lookHint:SetPoint("RIGHT", p, "RIGHT", 0, 0)
+		y = y + 30
+		for i, h in ipairs(p.heads) do
+			h:ClearAllPoints()
+			h:SetPoint("TOPLEFT", p, "TOPLEFT", Editor.CLASS_COL + (i - 1) * (Editor.CELL + 40), -y)
+		end
+		y = y + 20
+		local want = M().Want(fields, faction)
+		for i, c in ipairs(classes) do
+			local row = gridRow(p, i)
+			row.classID, row.className = c.id, c.name
+			row:ClearAllPoints()
+			row:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -y)
+			row:SetPoint("RIGHT", p, "RIGHT", 0, 0)
+			row.name:SetLabel(c.name)
+			for _, cell in ipairs(row.cells) do
+				local state = M().Cell(want, c.id, cell.mask)
+				cell.state = state
+				cell:SetSelected(state == "on")
+				cell:SetEnabled(state ~= "blocked" and not Editor.readOnly)
+			end
+			fillSpecs(row, M().SpecsFor(c.id, want[c.id]))
+			row.name:SetEnabled(not Editor.readOnly)
+			row:Show()
+			y = y + Editor.CELL + 4
+		end
+	end
+	for i = (showGrid and #classes or 0) + 1, #p.rows do p.rows[i]:Hide() end
 	y = y + Editor.GAP
 	p.newb:ClearAllPoints()
 	p.newb:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -y)
@@ -891,7 +984,6 @@ function Pages.recruitment.Fill(p, fields, width)
 	p.newbLabel:SetPoint("LEFT", p.newb, "RIGHT", 8, 0)
 	p.newb:SetOn(M().Clean(fields).newb == true, true)
 	p.newb:SetEnabled(not Editor.readOnly)
-	p.status:SetEnabled(not Editor.readOnly)
 	return y + 32
 end
 

@@ -18,7 +18,12 @@ Accord now opens for a character **without a guild**: `/accord`, the minimap but
 
 1. **Right-click a player** of your faction (in the world, on the target frame, in a party or raid frame, on a name in the chat) and choose **Discover guild**.
 2. The window opens on **Discover** with *Asking …*; the answer takes a few seconds, up to 15.
-3. The page shows the guild's profile on two pages, laid out like Azeroth Guild Finder's guild page, in Accord's colours. The left page has the large **emblem**, the name, the subtitle, the language, faction and commitment tags, **Contact**, *Listed since* and *Updated*, and how old your answer is. The right page has the guild's **banner** with the **Looking for** card over it (classes with their role icons, recruiting), then **About**, **Activity** (days and hours in **your** time zone), **Requirements** and, when the officers switched them on, **Members** (how many were active in the last 7 days, as numbers) and **Contact** (a Discord invite you can select and copy with Ctrl+C).
+3. The page shows the guild's profile on two pages, laid out like Azeroth Guild Finder's guild page, in Accord's colours. The left page has the large **emblem**, the name, the subtitle, the language, faction and commitment tags, **Contact**, *Listed since* and *Updated*, and how old your answer is. The right page has the guild's **banner** with the **Looking for** card over it, then **About**, **Activity**, **Requirements** and, when the officers switched them on, **Members**, **Raid progress**, **Activity numbers** and **Contact** (a Discord invite you can select and copy with Ctrl+C).
+   - **Looking for** starts with a badge: green **Recruiting**, yellow **Recruiting: selected classes only**, red **Not recruiting**, always with its icon and word. Each wanted class shows the icons of the specs the guild looks for, ringed in the role's colour (blue tank, green healer, red DPS); hover one for its name.
+   - **Activity** shows the guild's activities as coloured badges with their icons: blue for PvE, red for PvP, gold for the economy, purple for social life. The first one is the most important and is a little larger. The commitment has its own colour; the days the guild plays are filled, the others only outlined. Days and hours are in **your** time zone.
+   - **Members** shows how many characters were active in the last 7 days and a bar per class, in the class colours, with the class icon under it; hover a bar for the count and the share.
+   - **Raid progress** has a row per raid, the newest first: how many bosses the guild has killed, a bar, and a tick when the raid is cleared. Hover a raid for each boss and the day it was **first killed**. The kills come from the guild's [Legacy](Guild-Legacy): a kill shows when at least two guild members were in the group.
+   - **Activity numbers** shows dungeon runs, battlegrounds won, enemy players killed in the open world, quests completed and groups with players outside the guild: the last 7 days in large, the total under it, and from how many members with Accord and since when they are counted.
 4. **Requirements** are checked against your character: the level and the item level, each with a ✓ or ✗ and the word *met* or *not met*; what your client does not know shows no sign. When the guild looks for your class and role, the panel says **They are looking for your class**.
 
 If the menu has no *Discover guild* entry, use **`/accord guild Name-Realm`** (or `/accord guild` with the player targeted), or the **Discover *Name*'s guild** button in the panel while you target a player.
@@ -44,7 +49,9 @@ Joining a guild brings the usual rail back; leaving one shows this home again.
 Officers and the Guild Master write the profile in **Officers → Public profile**. A step by step editor has **Identity** (with the **emblem**: taken from the guild tabard, or designed; and the **banner**: *Default* or one of six pictures, shown at the top of the guild's page), **About**, **Activity**, **Recruitment**, **Requirements**, **Contact** and **Publish**, and a **preview** beside it, built from the very answer an outsider receives.
 
 - **Publish** writes the profile for everyone; it needs a complete profile (subtitle, a description of at least 30 characters, language, commitment, activity, recruitment). **Save changes** updates it, **Discard changes** drops the draft, and **Take back** (click twice) stops showing it while keeping the text for the next publication.
-- Each **part has a switch** in the Publish step. *Identity* is always on. **Contact** and **Members** start **off**: you decide. *Members* shows only numbers (never names) and only when at least 5 characters were active in the last 7 days.
+- **About**: tick every **language** spoken in the guild (29 languages, yours first); there is no main language.
+- **Recruitment**: choose **Recruiting** or **Not recruiting**. When recruiting, tick the classes and roles you want in the grid (**Tank**, **Healer**, **DPS**; a role a class cannot play is greyed out); the icons of the matching specs appear beside each class. *Any class* with every role makes the badge green; anything less makes it yellow.
+- Each **part has a switch** in the Publish step. *Identity* is always on. **Contact** and **Members** start **off**: you decide. *Members* shows only numbers (never names) and only when at least 5 characters were active in the last 7 days. **Raid progress** and **Activity numbers** start **on** in a new profile (a profile written before shows them once you switch them on); they too carry only numbers.
 - Your draft is kept on your computer until you publish or discard it. If another officer saved meanwhile, Accord says who, and offers **Save over theirs**.
 - At most 20 revisions an hour per officer.
 - Until you publish, an outsider's request is answered *uses Accord but has not published a profile*.
@@ -52,6 +59,8 @@ Officers and the Guild Master write the profile in **Officers → Public profile
 ## If you are a member
 
 **Guild → Public profile** (the last tab) shows what players outside the guild see, read only, with *This is what players outside the guild see*; or *Not published*. Members never edit it. You do not need to do anything: your Accord answers a request about the guild, from its copy of the officers' profile, and nothing else.
+
+Your Accord also counts, for your own characters, the dungeon runs, battlegrounds won, enemy players killed outside battlegrounds, quests completed and groups with players outside the guild, and shares these **numbers only** with the guild (at most every half hour), so the profile can show the guild's **Activity numbers**. It counts from the day you have this version.
 
 ## What leaves the guild
 

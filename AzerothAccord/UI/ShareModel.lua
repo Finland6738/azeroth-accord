@@ -827,6 +827,24 @@ end
 Model.Add("quests", { set = "quests", feature = "quests", build = builders.quests, title = "SHARE_QUESTS",
 	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_QUESTS", always = true })
 
+-- the activity numbers of the public profile (#400, SPEC-25 §3.7): this character's counts, numbers only
+builders.gstats = function(guid)
+	local rec = S():Get("gstats", guid)
+	local f = rec and ns.GuildActivity and ns.GuildActivity.Unpack(rec) or nil
+	local lines = {}
+	if not f then
+		lines[1] = L["SHARE_NOTHING_YET"]
+	else
+		local parts = {}
+		for i, key in ipairs(ns.GuildActivity.KEYS) do parts[i] = L["GPAGE_NUM_" .. key:upper()] .. " " .. f.t[i] end
+		lines[1] = concat(parts, " · ")
+	end
+	lines[#lines + 1] = L["SHARE_GSTATS_TEXT"]
+	return lines, { rec }
+end
+Model.Add("gstats", { set = "gstats", feature = "discovery", build = builders.gstats, title = "SHARE_GSTATS",
+	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_GSTATS", always = true })
+
 -- added after the sets above, under the recipes (SPEC-13 §8.3)
 Model.Add("addons", { set = "addons", feature = "census", build = builders.addons, order = 4, title = "SHARE_ADDONS",
 	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_ADDONS", always = true })

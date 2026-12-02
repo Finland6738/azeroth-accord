@@ -18,14 +18,64 @@ local type, pairs, ipairs, floor = type, pairs, ipairs, math.floor
 E.LANGUAGES = {   -- index = position; label key GPROF_LANG_<KEY>, short GPROF_LANG_SHORT_<KEY>
 	{ key = "en" }, { key = "de" }, { key = "fr" }, { key = "es" }, { key = "it" },
 	{ key = "pt" }, { key = "ru" }, { key = "pl" }, { key = "other" },
+	-- #406 (owner, 2026-12-02): twenty more, appended so that no index moves; Tagalog and Filipino are one entry
+	{ key = "sv" }, { key = "da" }, { key = "no" }, { key = "fi" }, { key = "nl" },
+	{ key = "uk" }, { key = "tr" }, { key = "cs" }, { key = "sk" }, { key = "ro" },
+	{ key = "el" }, { key = "fil" }, { key = "bg" }, { key = "sr" }, { key = "hr" },
+	{ key = "ms" }, { key = "id" }, { key = "ja" }, { key = "sl" }, { key = "vi" },
 }
 E.LANGUAGE_COUNT = #E.LANGUAGES
-E.LANGUAGE_MASK = 2 ^ E.LANGUAGE_COUNT - 1   -- 511
+E.LANGUAGE_MASK = 2 ^ E.LANGUAGE_COUNT - 1   -- 536870911 (29 bits; 511 up to 0.23)
+E.OTHER_LANGUAGE = 9
+-- The game's locale -> the language index it speaks (the editor shows that one first, #395).
+E.CLIENT_LANGUAGE = { enUS = 1, enGB = 1, deDE = 2, frFR = 3, esES = 4, esMX = 4, itIT = 5, ptBR = 6, ptPT = 6, ruRU = 7 }
 
 -- The bit value of language index i (1 -> 1, 2 -> 2, 3 -> 4, ...); nil for an invalid index.
 function E.LanguageBit(i)
 	if type(i) ~= "number" or i ~= floor(i) or i < 1 or i > E.LANGUAGE_COUNT then return nil end
 	return 2 ^ (i - 1)
+end
+
+-- true when language i is in `mask`.
+function E.HasLanguage(mask, i)
+	local bit = E.LanguageBit(i)
+	return bit ~= nil and type(mask) == "number" and floor(mask / bit) % 2 == 1
+end
+
+-- The languages in the order the editor and the page show them (#395, #406): the language of the game first, then the
+-- others by their name in the language of who looks, "Other" last. `locale` defaults to the game's.
+function E.LanguageOrder(locale)
+	if locale == nil and type(GetLocale) == "function" then locale = GetLocale() end
+	local first = E.CLIENT_LANGUAGE[locale]
+	local list = {}
+	for i = 1, E.LANGUAGE_COUNT do
+		if i ~= first and i ~= E.OTHER_LANGUAGE then list[#list + 1] = i end
+	end
+	table.sort(list, function(a, b)
+		local la, lb = E.LanguageLabel(a) or "", E.LanguageLabel(b) or ""
+		if la ~= lb then return la < lb end
+		return a < b
+	end)
+	if first then table.insert(list, 1, first) end
+	list[#list + 1] = E.OTHER_LANGUAGE
+	return list
+end
+
+-- The languages of `mask`, in the order of E.LanguageOrder.
+function E.LanguagesOf(mask, locale)
+	local out = {}
+	for _, i in ipairs(E.LanguageOrder(locale)) do
+		if E.HasLanguage(mask, i) then out[#out + 1] = i end
+	end
+	return out
+end
+
+-- The lowest language of `mask` (the `lang1` older clients still read, #395 Q4), or nil.
+function E.LowestLanguage(mask)
+	for i = 1, E.LANGUAGE_COUNT do
+		if E.HasLanguage(mask, i) then return i end
+	end
+	return nil
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -42,6 +92,18 @@ E.ACTIVITIES = {
 }
 E.ACTIVITY_COUNT = #E.ACTIVITIES
 E.MAX_TAGS = 3
+
+-- The kind of each activity, for the colour of its badge on the guild page (#397, SPEC-10 Q245): PvE, PvP, the economy,
+-- the social life. The icon of each is GuildPageModel.ACTIVITY_ICONS (docs/specs/ui-icons.md, `activity`).
+E.ACTIVITY_KIND = { raids = "pve", dungeons = "pve", leveling = "pve", questing = "pve", battlegrounds = "pvp",
+	worldpvp = "pvp", professions = "economy", trading = "economy", collecting = "economy", roleplay = "social",
+	social = "social", events = "social", housing = "social" }
+
+-- The key of an activity id ("raids"), or nil.
+function E.ActivityKey(id)
+	local a = E.IsActivity(id) and E.ACTIVITIES[id] or nil
+	return a and a.key or nil
+end
 
 function E.IsActivity(id)
 	return type(id) == "number" and id == floor(id) and id >= 1 and id <= E.ACTIVITY_COUNT
@@ -70,6 +132,9 @@ end
 -- Recruiting state (`rec`): closed / open / only some classes or roles. Label keys GPROF_REC_<n>.
 ---------------------------------------------------------------------------------------------------------------------
 E.RECRUITING = { CLOSED = 0, OPEN = 1, SOME = 2 }
+-- The badge of each state (#395, owner 2026-12-02): green open, yellow open to some classes or roles, red closed. The
+-- word and the icon always go with the colour (ProfileEditorModel.STATUS_ICONS).
+E.RECRUITING_TONE = { [0] = "err", [1] = "ok", [2] = "warn" }
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Roles: bit masks (Tank 1, Healer 2, Melee DPS 4, Ranged DPS 8), Guild Finder's four (SPEC-10 Q151). Label keys
@@ -80,6 +145,9 @@ E.ROLES = {
 }
 E.ROLE = { TANK = 1, HEALER = 2, MELEE = 4, RANGED = 8 }
 E.ROLE_MASK = 15
+-- The three roles of the editor and the page (#395): Tank, Healer and DPS; DPS stands for Melee and Ranged together (the
+-- record keeps the four bits of Guild Finder, Q151).
+E.ROLE_GROUPS = { { key = "tank", mask = 1 }, { key = "healer", mask = 2 }, { key = "damage", mask = 4 + 8 } }
 
 -- Intersection of two masks (0..15), without bit operators.
 function E.MaskAnd(a, b)

@@ -73,7 +73,9 @@ describe("the public profile's lists and texts, ported from Guild Finder", funct
 	before_boot(setup(1))
 
 	it("keeps Guild Finder's ids: languages, activities, commitment, the four roles and the class-role table (Q151)", function()
-		eq(E().LANGUAGE_COUNT, 9); eq(E().LanguageBit(5), 16); isNil(E().LanguageBit(10))
+		eq(E().LANGUAGE_COUNT, 29, "nine of Guild Finder and twenty of #406"); eq(E().LanguageBit(5), 16)
+		eq(E().LanguageBit(10), 512, "the new ones come after Other (9), no index moves"); isNil(E().LanguageBit(30))
+		eq(E().LANGUAGES[9].key, "other"); eq(E().LANGUAGES[21].key, "fil")
 		eq(E().ACTIVITY_COUNT, 13); truthy(E().IsActivity(13)); falsy(E().IsActivity(14))
 		local offered = E().Offered()
 		eq(#offered, 12, "Housing waits for the in-game check (Q157)"); eq(offered[12], 12)
@@ -286,6 +288,38 @@ describe("the record `gprofile`: an officer", function()
 		local asize = A().Config.EstimateSize(ans) + 60   -- with `g`, `f` and the message type of M20.4
 		T.log(("gprofile: the largest answer is about %d B"):format(asize))
 		truthy(asize <= 2560, asize)
+		eq(#Mock.errors, 0)
+	end)
+
+	it("carries the raid progress and the activity numbers, and the largest answer stays within 3.6 KB (#399, #400)", function()
+		local want = {}
+		for _, id in ipairs({ 1, 2, 3, 4, 5, 7, 8, 9, 11 }) do want[id] = E().ValidRoles(id) end
+		want[0] = 15
+		local big = content({ sub = string.rep("é", 60), desc = string.rep("ñ", 500), note = string.rep("ü", 120),
+			disc = string.rep("a", 32), tags = { 1, 2, 3 }, lang = E().LANGUAGE_MASK, minI = 999, want = want })
+		truthy(GP():Save(big))
+		local rec = GP():SetPart("members", true)
+		rec = GP():Publish(true) or rec
+		truthy(GP().PartOn(rec, "raids")); truthy(GP().PartOn(rec, "numbers"))
+		-- every boss of every raid killed, with forty guild members, on a five-digit day
+		local rp = {}
+		for _, raid in ipairs(A().RaidProgress.RAIDS) do
+			for _, boss in ipairs(raid.bosses) do rp[#rp + 1] = boss[1] rp[#rp + 1] = 700 rp[#rp + 1] = 40 end
+		end
+		local gs = { w = { 210, 350, 3500, 2100, 420 }, t = { 9999999, 9999999, 9999999, 9999999, 9999999 }, n = 1000, s = 700 }
+		local stats = { m = 1000, a7 = 1000, u7lo = 400, u7hi = 1000, max = 1000,
+			cls = { [1] = 111, [2] = 111, [3] = 111, [4] = 111, [5] = 111, [7] = 111, [8] = 111, [9] = 111, [11] = 112 } }
+		local ans = GP().Answer(rec, stats, { rp = rp, gs = gs })
+		eq(type(ans.rp), "string", "the raid progress travels as one short text")
+		eq(#A().RaidProgress.Decode(ans.rp), 3 * 59); eq(ans.gs.n, 1000)
+		local asize = A().Config.EstimateSize(ans) + 60
+		T.log(("gprofile: the largest answer with the raid progress and the numbers is about %d B"):format(asize))
+		truthy(asize <= 3600, asize)
+		-- a part switched off leaves them out; a client up to 0.23 reads a closed list and ignores them
+		rec = GP():SetPart("raids", false)
+		isNil(GP().Answer(rec, stats, { rp = rp, gs = gs }).rp)
+		rec = GP():SetPart("numbers", false)
+		isNil(GP().Answer(rec, stats, { rp = rp, gs = gs }).gs)
 		eq(#Mock.errors, 0)
 	end)
 

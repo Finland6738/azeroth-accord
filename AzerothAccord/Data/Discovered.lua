@@ -43,7 +43,8 @@ function Discovered.Enabled() return ns.Features ~= nil and ns.Features.On("disc
 local function isTime(v) return type(v) == "number" and v == floor(v) and v >= 0 end
 
 -- A safe copy of an entry, or nil when it is not one: the guild's name and faction checked, the profile through the
--- closed list of Discovery.CleanProfile, the statistics through GuildStats.ForAnswer, the fingerprint computed again.
+-- closed list of Discovery.CleanProfile, the statistics through GuildStats.ForAnswer, the raid progress and the activity
+-- numbers through their ForAnswer, the fingerprint computed again.
 function Discovered.Clean(e, id)
 	local D = ns.Discovery
 	if type(e) ~= "table" or not D then return nil end
@@ -56,6 +57,8 @@ function Discovered.Clean(e, id)
 	if not out.r and type(id) == "string" then out.r = id:match("^(.-)|") end
 	out.r = out.r or compat().Player.RealmKey():lower()
 	out.st = ns.GuildStats and ns.GuildStats.ForAnswer(e.st) or nil
+	out.rp = ns.RaidProgress and ns.RaidProgress.ForAnswer(e.rp) or nil      -- #399
+	out.gs = ns.GuildActivity and ns.GuildActivity.ForAnswer(e.gs) or nil    -- #400
 	out.at = isTime(e.at) and e.at or p.upd
 	out.got = isTime(e.got) and e.got or 0
 	out.found = isTime(e.found) and e.found or out.got

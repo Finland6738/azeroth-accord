@@ -671,6 +671,14 @@ Store.SETS = {
 		owner = function(rec) return ns.GuildProfile ~= nil and ns.GuildProfile.ValidRecord(rec) end,
 		rate = function(rec) return ns.GuildProfile ~= nil and ns.GuildProfile.Within(rec) end,         -- Q155
 	},
+	gstats = {     -- the activity numbers of the public profile (Data/GuildActivity.lua, #400, SPEC-25 §3.7): id = character
+	               -- GUID, { s, d, t = 5 totals, w = 7 days x 5 }, written only by that character
+		feature = "discovery",                     -- Core/Features.lua: with the switch off, neither written, accepted nor sent
+		maxBytes = 384,                            -- GuildActivity.BYTES (every counter at its cap, measured)
+		summary = "gstats",                        -- a summary kind of its own: released clients compare the same
+		owner = function(rec) return ns.GuildActivity ~= nil and ns.GuildActivity.ValidRecord(rec) end,
+		expires = function(rec, t) return ns.GuildActivity ~= nil and ns.GuildActivity.Expired(rec, t) end,   -- 60 days unwritten
+	},
 	quests = {     -- the quest logs (Data/QuestLog.lua, M16.2, SPEC-20 §4): id = character GUID, { q, zn, lc, t, part } or { del }
 		feature = "quests",                        -- Core/Features.lua: with the switch off, neither written, accepted nor sent
 		maxBytes = 6144,                           -- Config.EstimateSize: a full log of 35 quests with headers (measured, §4.2)
@@ -743,7 +751,7 @@ Store.SETS = {
 		group = function() return "ocfg" end,
 	},
 }
-Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "addonpins", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community", "legacy", "bingo", "quiz", "santa", "builds", "quests", "buildkit", "gprofile", "secwatch", "seclabel", "gapp", "gblock" }
+Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "addonpins", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community", "legacy", "bingo", "quiz", "santa", "builds", "quests", "buildkit", "gprofile", "gstats", "secwatch", "seclabel", "gapp", "gblock" }
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Storage

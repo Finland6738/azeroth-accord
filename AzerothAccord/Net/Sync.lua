@@ -297,6 +297,9 @@ Sync.OWN = {
 	-- the guild's public profile (M20.2, SPEC-25 §5): one record, so one author and one block. `sparse` as the pinned
 	-- addons: a guild that publishes nothing pays nothing in its HELLO
 	{ kind = "gprofile", field = "gp", bfield = "gpb", prefix = "]", blocks = 1, sparse = true },
+	-- the activity numbers of the public profile (#400, SPEC-25 §3.7): one record per character with Accord, written at
+	-- most every half hour, so four blocks like the quest logs. `sparse`: a client that holds none pays nothing in HELLO
+	{ kind = "gstats", field = "gt", bfield = "gtb", prefix = ")", blocks = 4, sparse = true },
 }
 local ownByKind, ownByField, askedBySet = {}, {}, {}
 for _, k in ipairs(Sync.OWN) do

@@ -7,7 +7,7 @@
 --
 --   asker (no guild)                              the player asked (in a guild with Accord)
 --   ask   { h = held fingerprint, n = guild }  ->
---                                              <- data { g, f, p, st, h, at } | same { h, st } | none { g }
+--                                              <- data { g, f, p, st, rp, gs, h, at } | same { h, st, rp, gs } | none { g }
 --
 -- Asking (Discovery:Ask): only a character without a guild (Q143), never the player themself, never a player of the other
 -- faction (Q152); the same player at most once every ASK_EVERY seconds (the copy held is shown instead), at most
@@ -16,7 +16,8 @@
 -- of the unit at once, its members with an inspect (Q153). An answer counts only from the name asked and within ACCEPT
 -- seconds; with a unit its guild name must be the one the game gives for that unit, else it is dropped (Q150). Anything
 -- else that arrives is dropped. The answer is made safe again here: the closed list of the public fields
--- (Discovery.CleanProfile), the closed list of the statistics (GuildStats.ForAnswer), the fingerprint computed again.
+-- (Discovery.CleanProfile), the closed list of the statistics (GuildStats.ForAnswer), of the raid progress
+-- (RaidProgress.ForAnswer, #399) and of the activity numbers (GuildActivity.ForAnswer, #400), the fingerprint computed again.
 -- Answering (Discovery:OnMessage, k = "ask"): only the player asked, from their own copy of the record (no relay, Q144),
 -- in a guild, not in demo mode, and only once the first sync exchange is over or the record is here (Sync:Settled); one
 -- answer per sender every ANSWER_EVERY seconds, at most DATA_LIMIT `data` and ALL_LIMIT answers an hour, then silence
@@ -368,8 +369,8 @@ local function onAnswer(msg, sender)
 		if not p then return dropIn("shape") end
 		local st = ns.GuildStats and ns.GuildStats.ForAnswer(msg.st) or nil
 		local at = type(msg.at) == "number" and msg.at == floor(msg.at) and msg.at >= 0 and msg.at or p.upd
-		local entry = hold({ g = g, f = f, p = p, h = ns.GuildProfile.Print(p), at = at, st = st, got = serverNow(),
-			confirmed = request.gameGuild ~= nil })
+		local entry = hold({ g = g, f = f, p = p, h = ns.GuildProfile.Print(p), at = at, st = st, rp = msg.rp, gs = msg.gs,
+			got = serverNow(), confirmed = request.gameGuild ~= nil })
 		if not entry then return dropIn("shape") end
 		request.status, request.guildName, request.held, request.answeredAt = "data", g, entry, entry.got
 		count(stats.answersIn, "data")
@@ -378,8 +379,8 @@ local function onAnswer(msg, sender)
 	elseif msg.k == "same" then
 		local held = request.gameGuild and D:Held(request.gameGuild)
 		if not (held and isPrint(msg.h) and msg.h == held.h and held.h == request.heldPrint) then return dropIn("same") end
-		held = hold({ g = held.g, f = held.f, p = held.p, at = held.at, st = msg.st, got = serverNow(),
-			confirmed = held.confirmed }) or held
+		held = hold({ g = held.g, f = held.f, p = held.p, at = held.at, st = msg.st, rp = msg.rp, gs = msg.gs,
+			got = serverNow(), confirmed = held.confirmed }) or held
 		request.status, request.guildName, request.held, request.answeredAt = "data", held.g, held, held.got
 		count(stats.answersIn, "same")
 		say(L("DISC_GOT"):format(held.g))
@@ -408,19 +409,22 @@ local function onAsk(msg, sender)
 	local last = state.answered[key]
 	if last and t - last < D.ANSWER_EVERY then return ignore("sender") end
 	if prune(state.allLog, D.ALL_LIMIT[2], t) >= D.ALL_LIMIT[1] then return ignore("hour") end
-	local stats7
+	local stats7, extra = nil, {}
 	if rec and GP.PartOn(rec, "members") and ns.GuildStats then stats7 = ns.GuildStats:Current() end
-	local answer = rec and GP.Answer(rec, stats7) or nil
+	if rec and GP.PartOn(rec, "raids") and ns.RaidProgress then extra.rp = ns.RaidProgress:Current() end
+	if rec and GP.PartOn(rec, "numbers") and ns.GuildActivity then extra.gs = ns.GuildActivity:Current() end
+	local answer = rec and GP.Answer(rec, stats7, extra) or nil
 	local C = compat()
 	local g = C.Guild.GuildName()
 	local out
 	if not answer then
 		out = { k = "none", g = g }
 	elseif isPrint(msg.h) and msg.h == answer.h then
-		out = { k = "same", h = answer.h, st = answer.st }
+		out = { k = "same", h = answer.h, st = answer.st, rp = answer.rp, gs = answer.gs }
 	else
 		if prune(state.dataLog, D.DATA_LIMIT[2], t) >= D.DATA_LIMIT[1] then return ignore("hour") end
-		out = { k = "data", g = g, f = C.Player.Faction(), p = answer.p, st = answer.st, h = answer.h, at = answer.at }
+		out = { k = "data", g = g, f = C.Player.Faction(), p = answer.p, st = answer.st, rp = answer.rp, gs = answer.gs,
+			h = answer.h, at = answer.at }
 	end
 	out.t = D.TYPE
 	local item = ns.Transport:Send("WHISPER", out, { target = sender, prio = "NORMAL", ttl = D.ANSWER_TTL,

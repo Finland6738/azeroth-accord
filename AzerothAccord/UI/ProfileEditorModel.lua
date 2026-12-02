@@ -13,15 +13,16 @@
 --   Model.Items(fields) / View(fields)       the checklist of SPEC-25 §4: { items, steps, complete, first, ready }
 --   Model.Action(view, ctx)                  the main button: { mode, label, enabled, reason, kind, step }
 --   Model.Clamp / TextStats                  typed text cut to the limits as it is typed, the counters
---   Model.MainLanguage / Secondary / SetMain / SetSecondary
+--   Model.Languages / ToggleLanguage         the languages as check boxes, no main one (#395, #406)
 --   Model.Offered / Tags / ToggleTag / TagNumber              the activities (Housing is not offered, Q157)
 --   Model.LocalOffset / ToLocal / FormatMinutes / DaysText / Schedule / SchedulePatch / TimeChoices
---   Model.Status / StatusPatch / WantFor / Want / GridClasses / Cell / ToggleRole / ToggleClass / WantCount / WantPatch
+--   Model.Status / Recruiting / Derived / StatusPatch / WantFor / Want / GridClasses / Cell / ToggleRole / ToggleClass /
+--   WantCount / WantPatch / SpecsFor / Badge     two states, the badge derived from the grid, Tank / Healer / DPS (#395)
 --   Model.ClampLevel / LevelPatch / ParseItemLevel / ItemLevelPatch / Requirements
 --   Model.DiscordCheck / DiscordLink
 --   Model.PartOn / PartPatch                 the part switches of the draft (identity always on)
 --   Model.Record(fields, held, now)          the record that publishing the draft would write
---   Model.Answer(fields, held, stats, now)   the answer a player outside the guild would receive for it: GuildProfile.Answer
+--   Model.Answer(fields, held, stats, now, extra)   the answer a player outside the guild would receive for it: GuildProfile.Answer
 --                                            of that record, so the live preview is drawn from the same closed list
 --   Model.Card(answer, opts)                 the display fields of the profile panel (SPEC-25 §9.2), from an answer only
 --   Model.DemoFields()                       the profile the demo mode shows (SPEC-25 §13)
@@ -30,7 +31,7 @@
 --   sub        subtitle                                            identity
 --   emblem     the tabard or a designed emblem (optional: without one the panel shows the guild's initial)   identity
 --   desc       description of at least 30 characters               about
---   lang       main language                                       about
+--   lang       at least one language                               about
 --   pace       commitment                                          activity
 --   tags       1 to 3 activities                                   activity
 --   looking    "Looking for" set, or recruitment closed            recruitment
@@ -60,7 +61,9 @@ Model.COUNT = #Model.STEPS
 Model.PUBLISH = Model.COUNT
 -- the icon of each page in the side menu: glyphs of the atlas that have a filled variant (ui-style §9.10)
 Model.ICONS = { identity = "shield", about = "info", activity = "calendar_month", recruitment = "group_add",
-	requirements = "checklist", contact = "forum", publish = "campaign" }
+	requirements = "checklist", contact = "forum", publish = "campaign", raids = "dragon", numbers = "analytics" }
+-- the recruitment badge (#395): the word and the icon always with the colour (docs/specs/ui-icons.md `recruit`)
+Model.STATUS_ICONS = { recruiting = "check_circle", selected = "filter_alt", closed = "close" }
 for i, step in ipairs(Model.STEPS) do step.index = i end
 
 function Model.StepIndex(id)
@@ -169,7 +172,7 @@ function Model.Items(fields)
 	else desc = item("desc", "todo", "about") end
 	desc.text = tr("GPED_CHK_DESC"):format(Model.DESC_MIN)
 	items[#items + 1] = desc
-	items[#items + 1] = item("lang", clean.lang1 and "ok" or "todo", "about")
+	items[#items + 1] = item("lang", (clean.lang or 0) > 0 and "ok" or "todo", "about")
 	items[#items + 1] = item("pace", clean.pace and "ok" or "todo", "activity")
 	local kept = clean.tags and #clean.tags or 0
 	local typed = type(raw.tags) == "table" and #raw.tags or 0
@@ -341,52 +344,31 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 local function hasLang(mask, i) return floor(mask / E().LanguageBit(i)) % 2 == 1 end
 
-local function maskOf(main, others)
-	local mask = E().LanguageBit(main)
-	for _, i in ipairs(others) do
-		if i ~= main and E().LanguageBit(i) and not hasLang(mask, i) then mask = mask + E().LanguageBit(i) end
-	end
-	return mask
-end
-
-function Model.MainLanguage(fields) return Model.Clean(fields).lang1 end
-
--- The secondary languages (every language of the mask but the main one), ascending.
-function Model.Secondary(fields)
-	local clean = Model.Clean(fields)
+-- The languages as check boxes (#395): every language, in E.LanguageOrder (the game's first, "Other" last), ticked or
+-- not. No main language: `lang1` follows the lowest ticked one, for the clients up to 0.23 (SPEC-10 Q246).
+function Model.Languages(fields, locale)
+	local mask = Model.Clean(fields).lang or 0
 	local out = {}
-	if clean.lang1 and clean.lang then
-		for i = 1, E().LANGUAGE_COUNT do
-			if i ~= clean.lang1 and hasLang(clean.lang, i) then out[#out + 1] = i end
-		end
+	for _, i in ipairs(E().LanguageOrder(locale)) do
+		out[#out + 1] = { id = i, text = E().LanguageLabel(i), short = E().LanguageShort(i), on = hasLang(mask, i) }
 	end
 	return out
 end
 
--- The fields to patch when language i becomes the main one: the secondary ones stay, except i itself.
-function Model.SetMain(fields, i)
-	if not E().LanguageBit(i) then return nil end
-	local others = {}
-	for _, x in ipairs(Model.Secondary(fields)) do if x ~= i then others[#others + 1] = x end end
-	return { lang1 = i, lang = maskOf(i, others) }
+-- The fields to patch when language i is ticked or unticked: the mask and its lowest language (false when none is left).
+function Model.ToggleLanguage(fields, i)
+	local bit = E().LanguageBit(i)
+	if not bit then return nil end
+	local mask = Model.Clean(fields).lang or 0
+	if hasLang(mask, i) then mask = mask - bit else mask = mask + bit end
+	if mask <= 0 then return { lang = false, lang1 = false } end
+	return { lang = mask, lang1 = E().LowestLanguage(mask) }
 end
 
--- The fields to patch when language i is switched on or off as a secondary language; nil without a main language.
-function Model.ToggleSecondary(fields, i)
-	local main = Model.MainLanguage(fields)
-	if not main or not E().LanguageBit(i) or i == main then return nil end
-	local list, found = {}, false
-	for _, x in ipairs(Model.Secondary(fields)) do
-		if x == i then found = true else list[#list + 1] = x end
-	end
-	if not found then list[#list + 1] = i end
-	return { lang1 = main, lang = maskOf(main, list) }
-end
-
--- The choices of the language menu: { { id, text } } in the order of the list.
-function Model.LanguageChoices()
+-- The choices of a language menu: { { id, text } } in E.LanguageOrder.
+function Model.LanguageChoices(locale)
 	local out = {}
-	for i = 1, E().LANGUAGE_COUNT do out[i] = { id = i, text = E().LanguageLabel(i) } end
+	for _, i in ipairs(E().LanguageOrder(locale)) do out[#out + 1] = { id = i, text = E().LanguageLabel(i) } end
 	return out
 end
 
@@ -563,7 +545,8 @@ end
 -- Recruitment: the status and the "Looking for" grid
 ---------------------------------------------------------------------------------------------------------------------
 Model.ANY_CLASS = 0
-Model.STATUS_ORDER = { 1, 2, 0 }          -- Recruiting, Selected classes, Not recruiting (the segmented button)
+Model.STATUS_ORDER = { 1, 0 }             -- Recruiting, Not recruiting: the two choices of the editor (#395); "selected
+                                          -- classes" (2) is no longer chosen, it follows from the grid (Model.Derived)
 Model.ANY_ROLES = 15
 
 -- The guild's faction: the character's ("Alliance" | "Horde"), nil when the client does not say.
@@ -575,6 +558,33 @@ function Model.Faction()
 end
 
 function Model.Status(fields) return Model.Clean(fields).rec end
+
+-- true when the draft recruits (open, or open to some classes), false when it does not, nil before a choice.
+function Model.Recruiting(fields)
+	local rec = Model.Status(fields)
+	if rec == nil then return nil end
+	return rec ~= E().RECRUITING.CLOSED
+end
+
+-- The state a recruiting guild's grid says (#395, owner 2026-12-02): OPEN when "Any class" has every role, or every class
+-- of the faction has every role it can play; SOME otherwise (the yellow badge).
+function Model.Derived(want, faction)
+	local R = E().RECRUITING
+	if type(want) ~= "table" then return R.SOME end
+	if want[Model.ANY_CLASS] == Model.ANY_ROLES then return R.OPEN end
+	for _, id in ipairs(E().ClassesForFaction(faction)) do
+		if E().CLASS_ROLES[id] and (want[id] or 0) ~= E().ValidRoles(id) then return R.SOME end
+	end
+	return R.OPEN
+end
+
+-- The badge of a state: { key = "recruiting" | "selected" | "closed", tone = "ok" | "warn" | "err", icon, text }.
+function Model.Badge(rec)
+	local R = E().RECRUITING
+	local key = rec == R.OPEN and "recruiting" or (rec == R.SOME and "selected" or (rec == R.CLOSED and "closed" or nil))
+	if not key then return nil end
+	return { key = key, tone = E().RECRUITING_TONE[rec], icon = Model.STATUS_ICONS[key], text = E().RecruitingLabel(rec) }
+end
 
 -- `want` reduced to what `faction` can recruit: the classes that faction plays (and class 0), with only their roles.
 function Model.WantFor(want, faction)
@@ -602,23 +612,69 @@ function Model.GridClasses(faction)
 	return out
 end
 
--- "on", "off" or "blocked" (the class cannot play the role; class 0 can play every role).
-function Model.Cell(want, classID, bit)
-	if classID ~= 0 and E().MaskAnd(E().ValidRoles(classID), bit) == 0 then return "blocked" end
-	return E().HasRole(type(want) == "table" and want[classID] or 0, bit) and "on" or "off"
+-- The columns of the grid (#395): Tank, Healer and DPS; DPS is the Melee and Ranged bits together.
+function Model.RoleColumns()
+	local out = {}
+	for _, g in ipairs(E().ROLE_GROUPS) do
+		out[#out + 1] = { key = g.key, mask = g.mask, text = tr("GPED_ROLE_" .. g.key:upper()) }
+	end
+	return out
 end
 
--- One cell clicked: the new `want` and "added", "removed", "blocked", "class" or "invalid".
-function Model.ToggleRole(want, classID, bit, faction)
+local function validMask(mask)
+	if type(mask) ~= "number" then return false end
+	if E().RoleLabel(mask) then return true end
+	for _, g in ipairs(E().ROLE_GROUPS) do if g.mask == mask then return true end end
+	return false
+end
+
+-- "on" (any role of `mask` is wanted), "off" or "blocked" (the class plays none of them; class 0 plays every role).
+function Model.Cell(want, classID, mask)
+	if classID ~= 0 and E().MaskAnd(E().ValidRoles(classID), mask) == 0 then return "blocked" end
+	return E().MaskAnd(type(want) == "table" and want[classID] or 0, mask) > 0 and "on" or "off"
+end
+
+-- One cell clicked: the new `want` and "added", "removed", "blocked", "class" or "invalid". `mask` is a column of
+-- Model.RoleColumns (1, 2, 12) or one role bit: on, every bit of it the class can play is added; off, all are removed.
+function Model.ToggleRole(want, classID, mask, faction)
 	local out = Model.WantFor(want, faction)
-	if type(classID) ~= "number" or type(bit) ~= "number" or not E().RoleLabel(bit) then return out, "invalid" end
+	if type(classID) ~= "number" or not validMask(mask) then return out, "invalid" end
 	if classID ~= 0 and not (E().CLASS_ROLES[classID] and E().ClassInFaction(classID, faction)) then return out, "class" end
-	local state = Model.Cell(out, classID, bit)
+	local state = Model.Cell(out, classID, mask)
 	if state == "blocked" then return out, "blocked" end
-	local mask = out[classID] or 0
-	if state == "on" then mask = mask - bit else mask = mask + bit end
-	out[classID] = mask > 0 and mask or nil
+	local have = out[classID] or 0
+	local valid = classID == 0 and Model.ANY_ROLES or E().ValidRoles(classID)
+	if state == "on" then
+		have = have - E().MaskAnd(have, mask)
+	else
+		local add = E().MaskAnd(valid, mask)
+		have = have + add - E().MaskAnd(have, add)
+	end
+	out[classID] = have > 0 and have or nil
 	return out, state == "on" and "removed" or "added"
+end
+
+-- The talent trees of a class that play a role of `mask` (#395: the page shows their icons, coloured by role; the record
+-- keeps the roles only, SPEC-10 Q246): { { key, tree, role = "tank" | "healer" | "damage", name } }, in tree order.
+-- Class 0 and a class Data/Specs.lua does not know give none.
+local ROLE_BIT = { tank = 1, healer = 2, melee = 4, ranged = 8 }
+local ROLE_GROUP = { tank = "tank", healer = "healer", melee = "damage", ranged = "damage" }
+function Model.SpecsFor(classID, mask)
+	local out = {}
+	local c = E().CLASS_ROLES[classID]
+	local S = ns.Specs
+	local list = c and S and S.CLASSES[c.key] or nil
+	if not list or type(mask) ~= "number" then return out end
+	for t, row in ipairs(list) do
+		for _, role in ipairs(row[2]) do
+			if E().HasRole(mask, ROLE_BIT[role]) then
+				out[#out + 1] = { key = row[1], tree = t, role = ROLE_GROUP[role], file = c.key,
+					name = S.Name and S.Name(row[1]) or row[1] }
+				break
+			end
+		end
+	end
+	return out
 end
 
 -- Every role of a class on or off at once (a click on the class name).
@@ -641,27 +697,26 @@ function Model.WantCount(want)
 	return n
 end
 
--- The fields to patch when the grid became `want`: the map (or false when empty) and, without a status yet, "selected
--- classes"; a grid touched while recruitment is closed opens it for those classes.
-function Model.WantPatch(fields, want)
+-- The fields to patch when the grid became `want`: the map (or false when empty) and the state it says (Model.Derived);
+-- a grid touched while recruitment is closed opens it. An emptied grid keeps the state (the checklist asks for a class).
+function Model.WantPatch(fields, want, faction)
 	local patch = { want = next(want or {}) and want or false }
-	local status = Model.Status(fields)
-	if patch.want and (status == nil or status == E().RECRUITING.CLOSED) then patch.rec = E().RECRUITING.SOME end
+	if patch.want then patch.rec = Model.Derived(want, faction or Model.Faction()) end
 	return patch
 end
 
--- The fields to patch when the status becomes `rec`: Closed clears the grid; Open asks for any class and any role when
--- the grid is empty. nil for another value.
+-- The fields to patch when the choice becomes `rec` (#395: only Recruiting and Not recruiting): Not recruiting clears
+-- the grid; Recruiting asks for any class and every role when the grid is empty, and takes the state the grid says.
+-- The old "selected classes" (2) is taken as Recruiting. nil for another value.
 function Model.StatusPatch(fields, rec, faction)
 	local R = E().RECRUITING
 	if rec ~= R.CLOSED and rec ~= R.OPEN and rec ~= R.SOME then return nil end
-	local patch = { rec = rec }
-	if rec == R.CLOSED then
-		patch.want = false
-	elseif rec == R.OPEN and next(Model.Want(fields, faction)) == nil then
-		patch.want = { [Model.ANY_CLASS] = Model.ANY_ROLES }
+	if rec == R.CLOSED then return { rec = R.CLOSED, want = false } end
+	local want = Model.Want(fields, faction)
+	if next(want) == nil then
+		return { rec = R.OPEN, want = { [Model.ANY_CLASS] = Model.ANY_ROLES } }
 	end
-	return patch
+	return { rec = Model.Derived(want, faction) }
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -786,8 +841,8 @@ end
 
 -- The answer a player outside the guild would receive for the draft: GuildProfile.Answer of Model.Record, so the preview
 -- is built from the same closed list of fields as the real answer (SPEC-25 §4, DIS-01).
-function Model.Answer(fields, held, stats, now)
-	return GP().Answer(Model.Record(fields, held, now), stats)
+function Model.Answer(fields, held, stats, now, extra)
+	return GP().Answer(Model.Record(fields, held, now), stats, extra)
 end
 
 -- The display fields of the profile panel (SPEC-25 §9.2) from an answer { p, h, at, st }, never from a record. opts:
@@ -799,16 +854,13 @@ function Model.Card(answer, opts)
 	if type(p) ~= "table" then return nil end
 	local card = { name = opts.name or "", faction = opts.faction, emb = p.emb, sub = p.sub, print = answer.h }
 	-- identity line: languages and commitment
-	if p.lang1 then
-		local langs = { E().LanguageShort(p.lang1) }
-		local names = { E().LanguageLabel(p.lang1) }
-		for i = 1, E().LANGUAGE_COUNT do
-			if i ~= p.lang1 and p.lang and hasLang(p.lang, i) then
-				langs[#langs + 1] = E().LanguageShort(i)
-				names[#names + 1] = E().LanguageLabel(i)
-			end
+	if type(p.lang) == "number" and p.lang > 0 then
+		local langs, names, ids = {}, {}, E().LanguagesOf(p.lang, opts.locale)
+		for _, i in ipairs(ids) do
+			langs[#langs + 1] = E().LanguageShort(i)
+			names[#names + 1] = E().LanguageLabel(i)
 		end
-		card.langs, card.langNames = concat(langs, " · "), concat(names, ", ")
+		if #ids > 0 then card.langs, card.langNames, card.langIds = concat(langs, " · "), concat(names, ", "), ids end
 	end
 	if p.pace then card.pace, card.paceTip = E().PaceLabel(p.pace), E().PaceTip(p.pace) end
 	if p.first then card.listed = p.first end
@@ -834,7 +886,7 @@ function Model.Card(answer, opts)
 	-- Looking for
 	if p.rec ~= nil then
 		local look = { status = E().RecruitingLabel(p.rec), open = p.rec ~= E().RECRUITING.CLOSED, classes = {},
-			newb = p.newb == true }
+			newb = p.newb == true, badge = Model.Badge(p.rec) }
 		local ids = {}
 		for id in pairs(p.want or {}) do ids[#ids + 1] = id end
 		table.sort(ids)
@@ -843,7 +895,8 @@ function Model.Card(answer, opts)
 			for _, bit in ipairs(E().RoleList(p.want[id])) do roles[#roles + 1] = { bit = bit, text = E().RoleLabel(bit) } end
 			local c = E().CLASS_ROLES[id]
 			look.classes[#look.classes + 1] = { id = id, file = c and c.key or nil,
-				name = id == 0 and tr("GPED_ANY_CLASS") or (E().ClassLabel(id) or tostring(id)), roles = roles }
+				name = id == 0 and tr("GPED_ANY_CLASS") or (E().ClassLabel(id) or tostring(id)), roles = roles,
+				specs = Model.SpecsFor(id, p.want[id]) }
 		end
 		card.looking = look
 	end
@@ -859,6 +912,15 @@ function Model.Card(answer, opts)
 			file = E().CLASS_ROLES[id] and E().CLASS_ROLES[id].key or nil } end
 		table.sort(cls, function(a, b) if a.n ~= b.n then return a.n > b.n end return a.id < b.id end)
 		card.members = { total = st.m, active = st.a7, uniqueLo = st.u7lo, uniqueHi = st.u7hi, max = st.max, classes = cls }
+	end
+	-- Raid progress (#399) and the activity numbers (#400): beside the profile, only when their part is on
+	if (type(answer.rp) == "string" or type(answer.rp) == "table") and ns.RaidProgress then
+		local rows, newest = ns.RaidProgress.Rows(answer.rp)
+		card.raids = { rows = rows, newest = newest, most = ns.RaidProgress.MostMembers(answer.rp) }
+	end
+	if type(answer.gs) == "table" then
+		local gs = answer.gs
+		card.numbers = { week = gs.w, total = gs.t, sources = gs.n, since = gs.s }
 	end
 	-- Contact
 	if p.disc then card.contact = { link = Model.DiscordLink(p.disc) } end
@@ -889,6 +951,12 @@ function Model.DemoFields()
 		t0 = 1140, t1 = 1320, rec = 2, want = { [5] = 2, [8] = 8, [11] = 1 + 2 }, newb = true, minL = 10,
 		note = tr("GPED_DEMO_NOTE"), pub = GP().DEFAULT_PUB + 64 }
 end
+
+-- The demo's raid progress and numbers (#399, #400; shown only in the demo's preview): Molten Core cleared, Onyxia, two
+-- bosses of Blackwing Lair.
+Model.DEMO_RAIDS = { 610, 1060, 9, 611, 1062, 8, 663, 1030, 12, 664, 1030, 12, 665, 1031, 11, 666, 1031, 11, 667, 1037, 12,
+	668, 1037, 12, 669, 1038, 12, 670, 1044, 10, 671, 1044, 10, 672, 1045, 12, 1084, 1040, 9 }
+Model.DEMO_NUMBERS = { w = { 14, 6, 37, 212, 9 }, t = { 160, 41, 420, 5310, 88 }, n = 12, s = 1000 }
 
 -- The demo's statistics (shown only in the demo's preview).
 Model.DEMO_STATS = { m = 84, a7 = 31, u7lo = 18, u7hi = 24, max = 12, cls = { [1] = 5, [2] = 3, [5] = 6, [8] = 7, [11] = 10 } }

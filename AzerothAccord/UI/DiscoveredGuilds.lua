@@ -139,7 +139,7 @@ local function columns()
 		col("acts", "DISC_COL_ACTS", { flex = 1.2, text = function(r) return r.acts end, token = function() return "text-2" end }),
 		col("rec", "DISC_COL_REC", { width = 120, text = function(r) return r.recText end,
 			value = function(r) return r.rec == 1 and 1 or r.rec == 2 and 2 or 3 end,
-			token = function(r) return r.rec ~= 0 and "ok" or "text-3" end }),
+			token = function(r) return r.rec == 1 and "ok" or r.rec == 2 and "warn" or r.rec == 0 and "err" or "text-3" end }),   -- #395
 		col("reqs", "DISC_COL_REQS", { width = 112, text = function(r) return r.reqsText end,
 			value = function(r) return r.reqs == true and 1 or r.reqs == nil and 2 or 3 end, token = reqsToken,
 			render = function(cell, r)

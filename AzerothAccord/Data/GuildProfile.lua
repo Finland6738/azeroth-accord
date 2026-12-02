@@ -16,6 +16,11 @@
 --   requirements   16  minL, minI, note                   on
 --   contact        32  disc (the invite code only)        off
 --   members        64  the 7-day statistics (Data/GuildStats.lua), computed by who answers, never in the record   off
+--   raids         128  the raid progress (Data/RaidProgress.lua, #399), computed by who answers, never in the record  on
+--   numbers       256  the guild's activity numbers (Data/GuildActivity.lua, #400), computed by who answers           on
+-- `lang1` is no longer chosen (#395): the editor writes the lowest language of `lang` there, so that a client up to 0.23
+-- still reads the record. A client up to 0.23 knows neither the languages after the ninth (#406) nor the parts 128 and
+-- 256: inside the guild it keeps the previous revision until it updates, as for `bg` (SPEC-10 Q230, Q247).
 -- Service fields: on (published, false until an officer publishes), pub (the mask of the parts switched on), first (the
 -- first publication: "Listed since", kept for ever), upd (the last change of the content), v (the format, 1). `apps` is
 -- reserved for M22 (applications): known already, so a client of this version accepts M22's records, never public here.
@@ -72,10 +77,13 @@ GP.PARTS = {
 	{ key = "requirements", bit = 16, fields = { "minL", "minI", "note" } },
 	{ key = "contact", bit = 32, fields = { "disc" } },
 	{ key = "members", bit = 64, fields = {} },
+	{ key = "raids", bit = 128, fields = {} },
+	{ key = "numbers", bit = 256, fields = {} },
 }
-GP.PART_MASK = 127
+GP.PART_MASK = 511
 GP.IDENTITY = 1
-GP.DEFAULT_PUB = 1 + 2 + 4 + 8 + 16      -- Q142: Contact and Members off until an officer switches them on
+GP.DEFAULT_PUB = 1 + 2 + 4 + 8 + 16 + 128 + 256   -- Q142: Contact and Members off until an officer switches them on;
+                                                   -- the raid progress and the numbers on (#399, #400, Q247)
 local PART = {}
 for _, p in ipairs(GP.PARTS) do PART[p.key] = p end
 
@@ -520,12 +528,17 @@ end
 
 -- What the answer of M20.4 carries (SPEC-25 §6.1, without the guild's name and faction, which the game gives):
 -- { p = the public profile, h = its fingerprint, at = its `upd`, st = the statistics when the part Members is on and
--- GuildStats.ForAnswer lets them out }; nil when nothing is published (the answer is `none`).
-function GP.Answer(rec, stats)
+-- GuildStats.ForAnswer lets them out, rp = the raid progress when the part Raids is on (RaidProgress.ForAnswer), gs = the
+-- activity numbers when the part Numbers is on (GuildActivity.ForAnswer) }; nil when nothing is published (`none`).
+-- `extra`: { rp, gs } as computed by who answers. A client up to 0.23 ignores rp and gs (it reads a closed list).
+function GP.Answer(rec, stats, extra)
 	local p = GP.Public(rec)
 	if not p then return nil end
 	local out = { p = p, h = GP.Print(p), at = p.upd }
 	if GP.PartOn(rec, "members") and ns.GuildStats then out.st = ns.GuildStats.ForAnswer(stats) end
+	extra = type(extra) == "table" and extra or {}
+	if GP.PartOn(rec, "raids") and ns.RaidProgress then out.rp = ns.RaidProgress.ForAnswer(extra.rp) end
+	if GP.PartOn(rec, "numbers") and ns.GuildActivity then out.gs = ns.GuildActivity.ForAnswer(extra.gs) end
 	return out
 end
 

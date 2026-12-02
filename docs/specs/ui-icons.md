@@ -35,6 +35,8 @@
 | `groupkind`, `groupstyle`, `group` | `GroupsModel.KIND_ICON`, `STYLE_ICON`, `FITS_ICON` | tipo e stile di un gruppo, "adatto a me" |
 | `legacy` | `LegacyView.ICONS` | i tipi di voce dei Primati |
 | `profile` | `ProfileEditorModel.ICONS` | le parti del profilo pubblico |
+| `recruit` | `ProfileEditorModel.STATUS_ICONS` | il badge del reclutamento: aperto, solo alcune classi, chiuso (#395) |
+| `activity` | `GuildPageModel.ACTIVITY_ICONS` | le attività della gilda sulla sua pagina pubblica (#397) |
 | `progress` | `ProgressView.MODE_ICON` | le modalità dei Progressi |
 | `partners` | `PartnersView.MODE_ICON` | le modalità di *Played with* (M19.9) |
 | `overtime` | `OverTimeView.MODE_ICON` | le modalità di *Over time* (M19.11) |
@@ -63,7 +65,7 @@ direttamente, o che è nell'atlante senza uso.
 | `add` | Nuovo, aggiungi (un elemento nuovo in una lista) | `action.BANKREQ_NEW`, `action.BINGO_NEW`, `action.BL_NEW`, `action.BRD_NEW`, `action.GOAL_NEW`, `action.HANDBOOK_NEW`, `action.LEGACY_NEW`, `action.NEWS_NEW`, `action.POLL_ADD_OPTION`, `action.POLL_NEW`, `action.SANTA_NEW`, `action.TODO_NEW`, `action.TRI_START`, `action.WISH_ADD` |
 | `add_circle` | Aggiungi, variante in cerchio (nell'atlante, oggi senza uso) | — |
 | `add_shopping_cart` | Aggiungi alla lista della spesa | `action.LVL_ADD_ROUTE`, `action.LVL_ADD_STEP`, `action.SHOP_ADD`, `action.SHOP_ADD_TO_LIST` |
-| `analytics` | Statistiche (delle build, di *Played with*) | `page.stats`, `partners.stats` |
+| `analytics` | Statistiche (delle build, di *Played with*); i numeri dell'attività del profilo pubblico (#400) | `page.stats`, `partners.stats`, `profile.numbers` |
 | `apparel` | Equipaggiamento | `card.gear`, `notice.gear`, `page.gear` |
 | `arrow_back` | Indietro | `action.APP_BACK`, `action.CARD_BACK`, `action.DISC_BACK_LATEST`, `action.HANDBOOK_BACK`, `action.OPS_BACK`, `action.RV_BACK` |
 | `arrow_downward` | Freccia giù: ordine decrescente, scendi | — |
@@ -77,18 +79,18 @@ direttamente, o che è nell'atlante senza uso.
 | `language` | Lingua dell'interfaccia: il pulsante a globo della barra del titolo accanto a Segnala un problema (M23.6b) | — |
 | `build` | Destinazione Build e kit delle build | `nav.build`, `notice.buildkit`, `page.build` |
 | `calendar_add_on` | Crea un evento | `action.EVENTS_CREATE` |
-| `calendar_month` | Calendario, eventi, date | `action.LINEUP_WRITE`, `action.RH_PUSH`, `home.events`, `page.events`, `profile.activity` |
+| `calendar_month` | Calendario, eventi, date | `action.LINEUP_WRITE`, `action.RH_PUSH`, `activity.events`, `home.events`, `page.events`, `profile.activity` |
 | `campaign` | Annunci, chiedere a tutta la gilda, pubblicare | `action.RECRUIT_BUTTON`, `action.SHOP_ASK_GUILD`, `notice.news`, `page.news`, `profile.publish` |
 | `cancel` | Annulla una richiesta (della banca); ritira una candidatura, e lo stato *Withdrawn* (M22.2) | `action.APP_WITHDRAW`, `action.BANKREQ_CANCEL` |
-| `celebration` | Community | `nav.community`, `page.settings:community` |
+| `celebration` | Community; il gioco di ruolo tra le attività della gilda (#397) | `activity.roleplay`, `nav.community`, `page.settings:community` |
 | `chat` | Sussurra, scrivi a qualcuno; sussurra al candidato dalla tabella degli ufficiali (M22.3) | `action.APPDESK_REPLY_SEND`, `action.APPDESK_WHISPER`, `action.NEW_WHISPER` |
 | `check` | Fatto, approva, conferma una scelta; spunta; la luce *Cleared* di Security, verificato o lecito (M21.5); manda la candidatura confermata (M22.2) | `action.APP_SEND`, `action.BANKREQ_APPROVE`, `action.OPS_MARK_DONE`, `action.SANTA_MARK`, `action.SEASON_SAVE`, `action.TRI_PASSED`, `cue.ok` |
-| `check_circle` | Esito riuscito (messaggi di stato) | `tone.ok` |
+| `check_circle` | Esito riuscito (messaggi di stato); il reclutamento aperto (badge verde, #395) | `recruit.recruiting`, `tone.ok` |
 | `checklist` | Lista di cose da fare, requisiti, benvenuto; il *To-do* di Personal (M19.14) | `home.welcome`, `page.actions:inbox`, `page.todo`, `profile.requirements`, `todo.tasks` |
 | `chevron_right` | Apri, espandi (chiuso); avanti in un elenco | — |
-| `close` | Chiudi, rifiuta, esci; croce dell'errore nella modalità colore; rifiuta una candidatura (M22.3) | `action.APPDESK_DECLINE`, `action.BANKREQ_REJECT`, `action.DEMO_EXIT`, `cue.err` |
+| `close` | Chiudi, rifiuta, esci; croce dell'errore nella modalità colore; rifiuta una candidatura (M22.3); il reclutamento chiuso (badge rosso, #395) | `action.APPDESK_DECLINE`, `action.BANKREQ_REJECT`, `action.DEMO_EXIT`, `cue.err`, `recruit.closed` |
 | `close_fullscreen` | Rimetti nella finestra (contrario di Stacca) | `action.POP_IN` |
-| `construction` | Professioni, ovunque | `card.professions`, `diary.profmax`, `groupkind.prof`, `legacy.prof`, `nav.professions` |
+| `construction` | Professioni, ovunque | `activity.professions`, `card.professions`, `diary.profmax`, `groupkind.prof`, `legacy.prof`, `nav.professions` |
 | `contacts` | Contatti del membro | `card.contacts` |
 | `content_copy` | Copia | — |
 | `crown` | Primati (Legacy), raro élite | `community.legacy`, `legacy.ach`, `notice.legacy`, `page.legacy`, `rares.rareelite` |
@@ -96,10 +98,10 @@ direttamente, o che è nell'atlante senza uso.
 | `database` | Dati salvati (Impostazioni) | — |
 | `delete` | Elimina un contenuto (annunci, build, pagine, quiz…) | `action.BUILDS_REMOVE`, `action.DISC_REMOVE`, `action.HANDBOOK_DELETE`, `action.KUDOS_DELETE`, `action.KUDOS_DELETE_ALL`, `action.MYCH_DELETE`, `action.NEWS_REMOVE`, `action.ONT_DELETE`, `action.QUIZ_DELETE`, `action.SEC_CLEAR_LABEL`, `action.TODO_REMOVE` |
 | `delete_sweep` | Svuota tutti gli avvisi | `action.NOTICE_CLEAR` |
-| `diamond` | Gemma; un oggetto epico nel *Diary* di Personal (M19.13) | `diary.epic` |
+| `diamond` | Gemma; un oggetto epico nel *Diary* di Personal (M19.13); il collezionismo tra le attività della gilda (#397) | `activity.collecting`, `diary.epic` |
 | `done_all` | Segna tutto come letto, consegnata | `action.BANKREQ_FULFILL`, `action.HANDBOOK_MARK_ALL`, `action.NEWS_MARK_ALL`, `action.NOTICE_MARK_ALL` |
 | `download` | Aggiornamento disponibile | `notice.update` |
-| `dragon` | Raid, ovunque (disegno nostro) | `buildctx.raid`, `diary.boss`, `groupkind.raid`, `legacy.boss`, `nav.raid`, `page.raid` |
+| `dragon` | Raid, ovunque (disegno nostro) | `activity.raids`, `buildctx.raid`, `diary.boss`, `groupkind.raid`, `legacy.boss`, `nav.raid`, `page.raid`, `profile.raids` |
 | `eco` | Rango della banca: germoglio (BANK-28) | — |
 | `edit` | Modifica | `action.BL_EDIT`, `action.BUILDS_EDIT`, `action.GOAL_EDIT`, `action.HANDBOOK_EDIT`, `action.LEGACY_EDIT`, `action.LOOT_CHANGE`, `action.MEN_EDIT`, `action.NEWS_EDIT`, `action.RALLY_CHANGE`, `action.SANTA_EDIT`, `action.TODO_EDIT`, `action.TRI_NOTE_WRITE` |
 | `edit_note` | Nota pubblica cambiata nella Timeline (#376) | `timeline.note` |
@@ -108,15 +110,15 @@ direttamente, o che è nell'atlante senza uso.
 | `event_available` | Iscriviti, ci sarò | `action.EVENTS_SIGN_UP`, `action.RALLY_COMING` |
 | `event_busy` | Non ci sarò, assenza; un personaggio che non entra da un pezzo | `action.EVENTS_DECLINE`, `action.RALLY_NOT_COMING`, `card.absence`, `reminder.idle` |
 | `expand_more` | Aperto, comprimi (espanso) | — |
-| `explore` | Quest della gilda; il contenuto Questing delle Build | `buildctx.level`, `page.quests` |
+| `explore` | Quest della gilda; il contenuto Questing delle Build | `activity.questing`, `buildctx.level`, `page.quests` |
 | `extension` | Addon della gilda | `notice.addons`, `page.addons` |
 | `favorite` | Like, cuore, reputazione | `action.KUDOS_LIKE`, `card.likes`, `notice.likes`, `page.reputation`, `repmode.likes` |
 | `fiber_manual_record` | Punto, indicatore di stato; la luce verde di Security, attività consueta: cerchio pieno (M21.5) | — |
 | `file_export` | Esporta | `action.EXPORT_BUTTON`, `action.SET_BACKUP_EXPORT` |
-| `filter_alt` | Filtri | — |
+| `filter_alt` | Filtri; il reclutamento aperto solo ad alcune classi o ruoli (badge giallo, #395) | `recruit.selected` |
 | `flag` | Obiettivi, traguardi; tipo di gruppo "altro" | `action.GOAL_CREATE`, `groupkind.other`, `notice.goals`, `page.goals` |
 | `format_size` | Dimensione dell'interfaccia | — |
-| `forum` | Social, contatti, messaggi; la risposta pronta al candidato (M22.3) | `action.APPDESK_REPLY`, `card.social`, `profile.contact`, `repmode.social` |
+| `forum` | Social, contatti, messaggi; la risposta pronta al candidato (M22.3) | `action.APPDESK_REPLY`, `activity.social`, `card.social`, `profile.contact`, `repmode.social` |
 | `gavel` | Aste | `action.AUC_START_BUTTON`, `notice.auctions` |
 | `grid_view` | Bingo | `bankmode.tabs`, `community.bingo`, `notice.bingo`, `page.bingo` |
 | `group` | Destinazione Gruppi, un gruppo, persone | `action.HANDBOOK_WRITERS`, `action.NEWS_WRITERS`, `card.account`, `nav.groups`, `page.groups:mine`, `quests.group` |
@@ -128,7 +130,7 @@ direttamente, o che è nell'atlante senza uso.
 | `heart_broken` | Like tolto | — |
 | `help` | Aiuto, forse | `action.EVENTS_TENTATIVE` |
 | `history` | Storico, revisioni, riepilogo; il *Diary* dei personaggi (M19.13) | `action.HANDBOOK_REVISIONS`, `notice.digest`, `page.diary`, `page.motd` |
-| `home` | Home | `nav.home` |
+| `home` | Home; l'housing tra le attività della gilda (#397) | `activity.housing`, `nav.home` |
 | `hourglass_top` | Prove (trial), in attesa | `card.trial`, `notice.trials`, `page.officers:trials` |
 | `how_to_vote` | Vota | `action.POLL_VOTE` |
 | `hub` | Mappa dei gruppi; il grafo e la pagina *Played with* | `page.partners`, `partners.graph`, `repmode.groups` |
@@ -187,15 +189,15 @@ direttamente, o che è nell'atlante senza uso.
 | `shopping_bag` | Farm nei tipi di gruppo; le borse quasi piene nei promemoria | `groupkind.farm`, `reminder.bags` |
 | `shopping_cart` | Lista della spesa | `action.SHOP_TITLE`, `page.shopping` |
 | `shopping_cart_off` | Svuota la lista della spesa | `action.SHOP_CLEAR` |
-| `skull` | Dungeon, boss del mondo | `buildctx.dungeon`, `groupkind.dungeon`, `rares.worldboss` |
+| `skull` | Dungeon, boss del mondo | `activity.dungeons`, `buildctx.dungeon`, `groupkind.dungeon`, `rares.worldboss` |
 | `south_east` | Maniglia di ridimensionamento | — |
 | `star` | Élite, ovunque; preferito, principale | `action.SET_MAIN_CHOOSE`, `groupkind.elite`, `legacy.max`, `quests.elite`, `rares.elite` |
-| `storefront` | Mercato, bacheca | `card.market`, `notice.board`, `page.market` |
+| `storefront` | Mercato, bacheca; il commercio tra le attività della gilda (#397) | `activity.trading`, `card.market`, `notice.board`, `page.market` |
 | `switch_account` | Filtro: per account | `action.FILTER_GROUPED` |
 | `swap_vert` | Cambio di rango nella Timeline (#376) | `timeline.rank` |
-| `swords` | Ruolo danni (sempre pieno); PvP | `buildctx.pvp`, `groupkind.pvp`, `role.damage` |
+| `swords` | Ruolo danni (sempre pieno); PvP | `activity.battlegrounds`, `activity.worldpvp`, `buildctx.pvp`, `groupkind.pvp`, `role.damage` |
 | `timeline` | Registro roster (Timeline) | `card.timeline`, `page.officers:timeline` |
-| `trending_up` | Livellamento, progressi; un livello raggiunto nel *Diary* e nella Timeline (#376) | `diary.levelup`, `page.levelling`, `page.progress`, `timeline.levelup` |
+| `trending_up` | Livellamento, progressi; un livello raggiunto nel *Diary* e nella Timeline (#376) | `activity.leveling`, `diary.levelup`, `page.levelling`, `page.progress`, `timeline.levelup` |
 | `tune` | Opzioni, regolazioni | `action.INA_TIERS`, `action.LVL_OPTIONS`, `page.settings:settings` |
 | `upload` | Carica (nell'atlante, oggi senza uso) | — |
 | `upload_file` | Importa | `action.BK_IMPORT`, `action.RH_BOX_IMPORT`, `action.RH_IMPORT_BUTTON`, `action.SET_BACKUP_IMPORT` |

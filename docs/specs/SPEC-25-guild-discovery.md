@@ -59,12 +59,14 @@ Il profilo è **un record** per gilda, diviso in **parti**. I campi vengono dall
 | Parte | Campi | Limiti (da Guild Finder) | Predefinita |
 |---|---|---|---|
 | **Identity** | `sub` sottotitolo; `emb` stemma (§3.5); `bg` banner della pagina (M20.7, §9.2) | `sub` ≤ 60 caratteri; `bg` intero 1–255 (nessuno = il predefinito) | accesa (è il minimo di un profilo) |
-| **About** | `desc` descrizione; `lang1` lingua principale; `lang` lingue (maschera) | `desc` ≤ 500 caratteri, ≤ 12 righe; lingue dell'elenco chiuso | accesa |
+| **About** | `desc` descrizione; `lang` lingue (maschera, caselle di spunta, #395); `lang1` la lingua più bassa spuntata, scritta solo per i client fino a 0.23 (Q246) | `desc` ≤ 500 caratteri, ≤ 12 righe; 29 lingue dell'elenco chiuso (le nove di Guild Finder e venti di #406, Q247) | accesa |
 | **Activity** | `pace` impegno (Casual, Softcore, Hardcore); `tags` 1–3 attività in ordine; `days` giorni (7 bit); `t0`, `t1` fascia oraria in minuti UTC (`t0 == t1` = tutto il giorno) | elenchi chiusi di `Data/Enums.lua` | accesa |
 | **Recruitment** | `rec` stato (0 chiuso, 1 aperto, 2 solo alcune classi o ruoli); `want` classi e ruoli cercati `{ [classID] = maschera }` (0 = ogni classe); `newb` aperta ai nuovi giocatori | `want` ≤ 30 voci; combinazioni classe-ruolo possibili (Q151) | accesa |
 | **Requirements** | `minL` livello minimo; `minI` livello medio degli oggetti minimo (0 = nessuno); `note` | `minL` 1–livello massimo; `minI` 0–999; `note` ≤ 120 caratteri | accesa |
 | **Contact** | `disc` il solo codice d'invito di Discord | `^[A-Za-z0-9-]{2,32}$`; il prefisso `https://discord.gg/` sta nel codice di Accord, mai nei dati (regole dell'ADR 0023 di Guild Finder) | **spenta** |
 | **Members** | le statistiche dei 7 giorni (§3.4), calcolate da chi risponde | solo numeri | **spenta** (Q146) |
+| **Raids** | i progressi nei raid (§3.6), calcolati da chi risponde dai Primati della gilda | solo numeri | accesa (Q247) |
+| **Numbers** | i numeri dell'attività (§3.7), sommati da chi risponde dall'insieme `gstats` | solo numeri | accesa (Q247) |
 
 Campi di servizio: `pub` (maschera delle parti accese, §3.2), `on` (profilo pubblicato o no), `first` (prima pubblicazione: *Listed since*; resta per sempre, anche dopo un ritiro e una nuova pubblicazione, Q156), `upd` (ultima modifica del **contenuto**: pubblicare, ritirare o accendere una parte non la cambia, Q156), `v` (versione del formato, 1). Il campo `apps` (candidature aperte) è **riservato a M22**: questa versione lo conosce già (un booleano), così un client di M20 accetta i record di M22, ma non lo mette mai nella risposta. Ogni altro campo sconosciuto rende il record non valido, come negli altri insiemi.
 
@@ -103,6 +105,12 @@ Da `Data/Stats.lua` di Guild Finder, ma **senza i token anonimi** `GTOK`: Accord
 - Si calcolano **sul client che risponde**, dal suo roster, al più una volta all'ora (la copia resta in memoria), e viaggiano solo nella risposta: il record `gprofile` non le porta e non cambia ogni giorno (Q146).
 - Solo numeri: mai un nome, un GUID, un'ora d'accesso o un account. Con meno di **5 personaggi attivi** la parte non esce (in una gilda piccola i numeri direbbero chi gioca): il pannello di chi chiede non mostra la sezione, e solo l'anteprima degli ufficiali lo dice (*Fewer than 5 members active in the last 7 days: the statistics are not sent*, Q160).
 
+### 3.0 Lingue e stato del reclutamento nell'editor (#395, #406)
+
+- **Lingue**: caselle di spunta, quante se ne vuole, **nessuna lingua principale**; l'ordine è la lingua del gioco prima, poi le altre per nome nella lingua di chi guarda, *Other* in fondo. Le lingue sono 29: le nove di Guild Finder (indici 1-9, *Other* è la 9) e venti nuove dopo (svedese, danese, norvegese, finlandese, olandese, ucraino, turco, ceco, slovacco, rumeno, greco, filippino, bulgaro, serbo, croato, malese, indonesiano, giapponese, sloveno, vietnamita; Tagalog e Filipino sono una voce, decisione del proprietario). La pagina mostra le lingue come tag con il nome; l'anteprima con le sigle (`SV`, `FIL`…).
+- **Stato**: l'editor offre solo **Recruiting** e **Not recruiting**, con le icone. Il badge che vedono gli altri ha tre colori (proprietario, 2026-12-02): **verde** aperto (`rec = 1`, "Any class" con tutti i ruoli o ogni classe con tutti i suoi ruoli), **giallo** aperto solo ad alcune classi o ruoli (`rec = 2`, derivato dalla griglia), **rosso** chiuso (`rec = 0`); ogni badge ha l'icona (`check_circle`, `filter_alt`, `close`) e la parola, mai il colore da solo. *Not recruiting* nasconde la griglia.
+- **Looking for**: le colonne sono **Tank, Healer, DPS** con le icone dei ruoli (DPS accende i bit mischia e distanza che la classe può giocare); accanto a ogni classe le icone delle specializzazioni che quei ruoli vogliono dire, le stesse delle Build. Il record non cambia: le specializzazioni si mostrano soltanto (Q246).
+
 ### 3.5 Lo stemma
 
 Il motore di Guild Finder (`Data/Emblems.lua`, `Data/TabardParts.lua`, `UI/Emblem.lua`, SPEC-08 §2 di quel progetto): lo stemma è fatto con i **pezzi del tabarro del gioco** (sfondo, bordo, emblema, ognuno con il suo colore), indicati per **indice del catalogo**, mai copiati nell'addon.
@@ -111,6 +119,31 @@ Il motore di Guild Finder (`Data/Emblems.lua`, `Data/TabardParts.lua`, `UI/Emble
 - **Dal tabarro** (preferito): `C_GuildInfo.GetGuildTabardInfo("player")` (nel dump, con l'unità facoltativa) al momento della modifica; niente cambia da solo quando il tabarro cambia, l'editor lo propone.
 - **Disegnato**: l'editor dello stemma (`UI/EmblemDesigner.lua`), rifatto nello stile di Accord: sfondo, bordo (stile e colore), emblema (pagine di 16 pezzi e colore), *Random*, *Reset*; *Done* passa lo stemma alla bozza, *Cancel* ed `Esc` non cambiano nulla. Un profilo nuovo parte con lo stemma del tabarro se il gioco lo dà (Q163).
 - **Ripieghi**: un pezzo che il client di chi guarda non carica diventa il bordo disegnato dall'addon o l'iniziale della gilda; uno stemma non valido diventa lo stemma predefinito. Le texture dei bordi e dei simboli di Guild Finder (`Media/emblem_*`, nostre, GPL-3.0) si portano. Nelle liste, nell'editor e nell'anteprima lo scudo sta nel contenitore di [ui-style §9.3](ui-style.md#93-forme) con i colori del tema (Q163); sulla **pagina della gilda** (§9.2, M20.7) lo stemma grande (150) ha la cornice metallica e il lucido di Guild Finder (`emblem_frame`, `emblem_gloss`), come il proprietario l'ha approvato il 2026-12-02.
+
+### 3.6 I progressi nei raid (parte Raids)
+
+Issue #399 (proprietario, 2026-12-02: tutti i raid, la data della prima uccisione di ogni boss, mai nascondere i numeri). **Nessun dato nuovo**: la prima uccisione di un boss di raid è già nei **Primati** della gilda (SPEC-19 §4, `L:boss:<encounter>`: un membro con Accord che era nel gruppo, con almeno metà del gruppo nella gilda, la scrive una volta con il giorno e i nomi dei membri presenti).
+
+- Chi risponde (§6.2) legge la sua copia dei Primati (`RaidProgress:Current`, in memoria un'ora) e tiene i boss della tabella dei raid del gioco base (`Data/RaidProgress.lua`: Molten Core, Onyxia, Blackwing Lair, Zul'Gurub, Ruins e Temple of Ahn'Qiraj, Naxxramas, con gli id di `ENCOUNTER_END` [da verificare su Forever]) con **almeno due membri della gilda** nella voce, non nascosti da un ufficiale (Q248).
+- La risposta porta `rp` = terne di numeri `{ encounter, giorno, membri }` (giorno = giorni dal 2024-01-01 UTC): **mai un nome**, né i membri né chi ha scritto la voce. Chi riceve tiene al più 100 terne di interi, ognuna una volta, nessun giorno dopo domani.
+- La card **Raid progress** della pagina: una riga per raid, il contenuto più recente in alto, il nome del raid del client (`GroupActivities:Name`), `x/y` boss, una barra sottile, `check_circle` quando è completo; nel tooltip ogni boss con il giorno della prima uccisione e quanti membri c'erano, o *not yet*; sotto, *Latest first kill* e da dove vengono i numeri. I nomi dei boss sono quelli inglesi della tabella.
+- Senza i Primati accesi (Community) la parte non ha dati e la card non c'è.
+
+### 3.7 I numeri dell'attività (parte Numbers)
+
+Issue #400 (proprietario, 2026-12-02: totali e ultima settimana, mai nascondere i numeri, dire da quanti membri vengono). Ogni personaggio con Accord conta **ciò che fa lui** (`Data/GuildActivity.lua`, Q249):
+
+| Contatore | Che cosa conta | Massimo al giorno |
+|---|---|---|
+| `dn` | una visita a un dungeon con almeno un boss ucciso | 30 |
+| `bg` | un campo di battaglia vinto dalla fazione del personaggio | 50 |
+| `pk` | uccisioni onorevoli fuori dai campi di battaglia | 500 |
+| `qt` | missioni consegnate | 300 |
+| `gr` | un gruppo con almeno un giocatore fuori dalla gilda, una volta per gruppo | 60 |
+
+- Il personaggio tiene i conti in **un record suo** dell'insieme nuovo **`gstats`** (id = il suo GUID, scritto solo da lui; `s` primo giorno contato, `d` giorno del secchio più nuovo, `t` i cinque totali, `w` sette giorni × cinque, interi uniti da virgole; ≤ 384 B), sincronizzato **solo dentro la gilda** con un riepilogo suo (`gt`, `gtb` nel `BHELLO`, prefisso `)`, 4 blocchi, `sparse`). Si scrive al più ogni **mezz'ora**, mai in combattimento o durante un boss, e all'uscita; un record non scritto da 60 giorni se ne va.
+- Chi risponde somma i record dei personaggi del roster (`GuildActivity:Current`, in memoria un'ora): `gs = { w = 5 somme degli ultimi 7 giorni, t = 5 totali, n = account che hanno contato, s = primo giorno }`. Chi riceve tiene solo interi entro i limiti.
+- La card **Activity numbers**: cinque riquadri con l'icona, il numero dei 7 giorni grande e il totale piccolo; sotto *From N members with Accord, counting since <giorno>*.
 
 ## 4. Chi lo scrive
 
@@ -136,8 +169,8 @@ Un tipo nuovo di [SPEC-02 §2](SPEC-02-network-protocol.md#2-formato), solo `WHI
 | `k` | Da → a | Campi |
 |---|---|---|
 | `ask` | chi cerca → il giocatore chiesto | `h` = impronta del profilo già tenuto per quella gilda (facoltativa), `n` = nome della gilda che il gioco ha dato per l'unità (facoltativo) |
-| `data` | il giocatore chiesto → chi cerca | `g` = nome della gilda (dal gioco), `f` = fazione, `p` = il profilo filtrato (§3.2), `st` = statistiche se la parte è accesa, `h` = impronta di `p`, `at` = `upd` |
-| `same` | il giocatore chiesto → chi cerca | `h`, `st` (il profilo tenuto è ancora quello: il pannello aggiorna solo l'età e le statistiche) |
+| `data` | il giocatore chiesto → chi cerca | `g` = nome della gilda (dal gioco), `f` = fazione, `p` = il profilo filtrato (§3.2), `st` = statistiche se la parte è accesa, `rp` = progressi nei raid (§3.6) e `gs` = numeri dell'attività (§3.7) se le loro parti sono accese, `h` = impronta di `p`, `at` = `upd` |
+| `same` | il giocatore chiesto → chi cerca | `h`, `st`, `rp`, `gs` (il profilo tenuto è ancora quello: il pannello aggiorna l'età, le statistiche, i raid e i numeri) |
 | `none` | il giocatore chiesto → chi cerca | `g` (la gilda usa Accord ma non ha un profilo pubblicato) |
 
 La richiesta non porta nulla di chi chiede: il nome del mittente lo dà il server.
@@ -238,10 +271,11 @@ Il centro notifiche e il riepilogo all'accesso restano della gilda (la cronologi
 Il contenuto di ogni sezione resta quello di M20.5:
 
 1. stemma (96 px), nome, sottotitolo, fazione, lingue, impegno; *Listed since* e *Updated*; l'età della risposta ("asked 3 minutes ago");
-2. **Looking for**: classi con le icone dei ruoli, stato del reclutamento, e "They are looking for your class: Mage · Ranged DPS" quando classe e ruolo combaciano;
-3. **About** e **Activity** (giorni e fascia oraria **nel fuso di chi guarda**, UTC in piccolo; *All day*);
+2. **Looking for**: il badge del reclutamento (verde, giallo, rosso, con l'icona e la parola, §3.0), le classi con le icone delle specializzazioni cercate cerchiate col colore del ruolo (*Any class* con le icone dei ruoli), la legenda Tank / Healer / DPS, e "They are looking for your class: Mage · DPS" quando classe e ruolo combaciano;
+3. **About** e **Activity** (giorni e fascia oraria **nel fuso di chi guarda**, UTC in piccolo; *All day*). Da #397 le attività sono **badge colorati per tipo** (PvE, PvP, economia, vita sociale) con l'icona del glossario, senza i numeri 1-2-3: la prima è la più importante ed è un po' più grande (Q245); l'impegno ha una tinta per livello; i giorni accesi sono una tinta morbida con la lettera, quelli spenti solo il bordo;
 4. **Requirements** con ✓ o ✗ per il personaggio collegato (livello, livello degli oggetti da [SPEC-23 §6.1](SPEC-23-personal.md#61-il-campo-il-del-record-accounts), nota); un dato che manca non mette né ✓ né ✗;
-5. **Members** (se accesa): attivi in 7 giorni, giocatori unici come intervallo con la spiegazione nel tooltip, al livello massimo, la barra delle classi;
+5. **Members** (se accesa): attivi in 7 giorni, giocatori unici come intervallo con la spiegazione nel tooltip, al livello massimo, e da #397 un **istogramma** dei personaggi attivi per classe (una barra per classe della fazione nel colore della classe con un leggero gradiente, l'icona della classe sotto, il conteggio e la quota nel tooltip; Q245);
+5b. **Raid progress** e **Activity numbers** (se accese, §3.6 e §3.7), a tutta larghezza sotto le colonne;
 6. **Contact** (se accesa): il link Discord in un campo di sola lettura che al clic seleziona tutto (*Press Ctrl+C to copy*); nessun nome, nessun *Whisper* (DIS-06);
 7. il pulsante *Apply* nello spazio sotto i tag della pagina sinistra (M22.2, §15.8).
 
