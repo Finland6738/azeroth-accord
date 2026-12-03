@@ -529,8 +529,8 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 local function name(guid) return ns.Groups and ns.Groups.ShortName(guid) or "?" end
 
--- The time of day of a server time, as the client's clock writes it.
-function Rallies.Clock(t) return date("%H:%M", t) end
+-- The time of day of a server time, on the realm's clock.
+function Rallies.Clock(t) return ns.Dates.Clock(t) end
 
 local function openView(id)
 	if ns.RalliesView then ns.RalliesView:Open(id) end
@@ -546,7 +546,7 @@ function Rallies:NoticeCalled(id)
 	if not book or book[id] then return end
 	book[id] = true
 	N:Post("rally", "called", { key = "called#" .. id, text = "RALLY_NOTICE_" .. rec.kind:upper(),
-		args = { name(rec.author), Rallies.Clock(rec.start), rec.text }, view = "events", page = "rallies",
+		args = { name(rec.author), ns.Dates.Noted(Rallies.Clock(rec.start), rec.start), rec.text }, view = "events", page = "rallies",
 		char = ownGUID(), still = function()
 			local held = Rallies:Get(id)
 			return held ~= nil and Rallies:IsOpen(held)
@@ -577,7 +577,7 @@ function Rallies:ActionRows()
 			rows[#rows + 1] = { key = number(rec.id) .. ":" .. rec.author:sub(1, 48), urgency = 2, time = rec.created,
 				mark = rec.rev .. (mine or ""), who = who,
 				title = ns.L["RALLY_ROW_" .. rec.kind:upper()]:format(rec.text),
-				detail = ns.L["RALLY_ROW_DETAIL"]:format(who, Rallies.Clock(rec.start), answer),
+				detail = ns.L["RALLY_ROW_DETAIL"]:format(who, ns.Dates.Noted(Rallies.Clock(rec.start), rec.start), answer),
 				open = function() openView(rec.id) end }
 		end
 	end

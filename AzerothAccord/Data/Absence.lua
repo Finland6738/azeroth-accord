@@ -49,11 +49,8 @@ local function myGUID() return compat().Player.GUID() end
 -- The number of days since 1970-01-01 of a server time.
 function Absence.Today(t) return floor((t or now()) / DAY) end
 
--- "2026-12-31" of a day written 20261231.
-function Absence.DayText(day)
-	if type(day) ~= "number" then return "?" end
-	return format("%04d-%02d-%02d", floor(day / 10000), floor(day / 100) % 100, day % 100)
-end
+-- A day written 20261231, as shown (the input field takes Dates.IsoDay).
+function Absence.DayText(day) return ns.Dates.Ymd(day) end
 
 -- The day YYYYMMDD typed as "YYYY-MM-DD", when it is a date from today to MAX_DAYS ahead.
 function Absence.ParseDate(text, t)

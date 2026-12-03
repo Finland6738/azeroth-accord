@@ -111,6 +111,7 @@ function View.Lines(m)
 	local rec = e.rec
 	add(L["RALLY_ROW_" .. rec.kind:upper()]:format(rec.text), "heading")
 	add(L["RALLY_BY"]:format(name(rec.author), ns.Rallies.Clock(rec.start), ns.Rallies.Clock(rec.ends)))
+	out[#out].tip = ns.Dates.RealmTip(rec.start)
 	add(View.StateText(rec, e.status, m.now), "sub")
 	if m.isOwn then add(L["RALLY_YOURS"], "muted")
 	elseif m.mine then add(L["RALLY_MINE_" .. m.mine:upper()], "muted") end
@@ -202,12 +203,18 @@ local function tables()
 	end
 	return {
 		["rallies.list"] = { memory = "rallies.list", columns = {
-			column("when", "RALLY_COL_WHEN", { width = 80, mono = true }), column("kind", "RALLY_COL_KIND", { width = 70 }),
+			column("when", "RALLY_COL_WHEN", { width = 80, mono = true, tip = ns.Dates.ColumnTip() }), column("kind", "RALLY_COL_KIND", { width = 70 }),
 			column("where", "RALLY_COL_WHERE", { flex = 2 }), column("by", "RALLY_COL_BY", { flex = 1 }),
 			column("coming", "RALLY_COL_COMING", { width = 80, align = "RIGHT", mono = true }),
 			column("state", "RALLY_COL_STATE", { flex = 1.4 }) },
 			isSelected = function(l) return l.selected == true end,
-			onRowClick = function(l) View:Choose(l.key) end, member = function(l) return l.caller end },
+			onRowClick = function(l) View:Choose(l.key) end, member = function(l) return l.caller end,
+			rowSetup = function(row)
+				ns.Dates.HoverTip(row, function(l)
+					local zone = l.keys and ns.Dates.RealmTip(l.keys.when)
+					return zone and { l.cells.where, l.cells.when, { text = zone, token = "text-3" } } or nil
+				end)
+			end },
 	}
 end
 

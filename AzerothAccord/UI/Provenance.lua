@@ -29,15 +29,7 @@ Provenance.DIM_DAYS = { bank = 7, recipes = 60, altGuild = 30, addonVersion = 30
 
 local function now() return ns.Compat and ns.Compat.ServerTime() or time() end
 
-function Provenance.AgeText(seconds)
-	if type(seconds) ~= "number" or seconds < 60 then return L["AGO_NOW"] end
-	if seconds < 3600 then return L["AGO_MINUTES"]:format(floor(seconds / 60)) end
-	if seconds < DAY then return L["AGO_HOURS"]:format(floor(seconds / 3600)) end
-	local days = floor(seconds / DAY)
-	if days < 60 then return L["AGO_DAYS"]:format(days) end
-	if days < 730 then return L["AGO_MONTHS"]:format(floor(days / 30)) end
-	return L["AGO_YEARS"]:format(floor(days / 365))
-end
+function Provenance.AgeText(seconds) return ns.Dates.Age(seconds) end
 
 function Provenance.Age(observedAt, at)
 	if type(observedAt) ~= "number" then return nil end

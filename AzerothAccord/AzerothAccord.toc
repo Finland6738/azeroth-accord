@@ -33,6 +33,7 @@ Locale\zhCN.lua
 Core\Init.lua
 Core\Features.lua
 Core\Compat.lua
+Core\Dates.lua
 Core\Config.lua
 Core\Bus.lua
 Core\Role.lua

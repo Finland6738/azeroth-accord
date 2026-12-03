@@ -363,19 +363,11 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Parse, preview and import
 ---------------------------------------------------------------------------------------------------------------------
--- The start of the realm's date and time (as a calendar event's) of a Unix time: the difference between the realm's
--- clock and the server time now, to the quarter hour (a change to summer time between now and the event is not seen:
--- the officer can write the date and time by hand).
+-- The start of the realm's date and time (as a calendar event's) of a Unix time: the realm's offset (Dates.Offset;
+-- a change to summer time between now and the event is not seen: the officer can write the date and time by hand).
 function RH.RealmStart(unix)
 	if type(unix) ~= "number" then return nil end
-	local t = compat().RealmTime()
-	local offset = 0
-	if t then
-		local stamp = ns.Calendar.Stamp(t.year, t.month, t.day, t.hour, t.minute)
-		if stamp then offset = floor((stamp - now()) / 900 + 0.5) * 900 end
-		if offset > 15 * 3600 or offset < -15 * 3600 then offset = 0 end
-	end
-	local start = unix + offset
+	local start = unix + (ns.Dates.Offset() or 0)
 	return start - start % 60
 end
 

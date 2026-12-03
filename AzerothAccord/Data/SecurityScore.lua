@@ -602,7 +602,7 @@ function Score:Facts(guid, t)
 	if res.long then add(L("SEC_FACT_LONG"):format(floor(res.long + 0.5), weekText(res.first))) end
 	if res.label then
 		local by = nameOf(res.label.by) or L("SEC_FORMER_OFFICER")
-		add(L("SEC_FACT_LABEL"):format(L(Score.LABELS[res.label.label]), by, date("%Y-%m-%d", res.label.at or 0)))
+		add(L("SEC_FACT_LABEL"):format(L(Score.LABELS[res.label.label]), by, ns.Dates.Day(res.label.at or 0)))
 		if res.label.reason and res.label.reason ~= "" then add(L("SEC_FACT_REASON"):format(res.label.reason)) end
 	end
 	add(L("SEC_HINT"))

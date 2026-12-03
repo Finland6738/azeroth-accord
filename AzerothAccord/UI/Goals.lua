@@ -63,7 +63,7 @@ end
 
 function View.EndsText(row)
 	local day = ns.Orders.DayText
-	if row.state == "reached" then return L["GOAL_REACHED_ON"]:format(day(ns.Timeline.DayOf(row.reachedAt))) end
+	if row.state == "reached" then return L["GOAL_REACHED_ON"]:format(ns.Dates.Day(row.reachedAt)) end
 	if row.state == "ended" then return L["GOAL_ENDED_ON"]:format(day(row.ends)) end
 	if row.state == "cancelled" then return L["GOAL_CANCELLED"] end
 	if row.daysLeft == 0 then return L["GOAL_LAST_DAY"] end

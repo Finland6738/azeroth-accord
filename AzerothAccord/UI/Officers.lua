@@ -209,7 +209,7 @@ function View:OpenAbsence(guid, name)
 	d.guid = guid
 	d.title:SetText(L["ABS_DIALOG_TITLE"]:format(escape(name or "?")))
 	local current = ns.Absence:AccountOf(guid)
-	d.field:SetText(current and current.away and ns.Absence.DayText(current.day) or "")
+	d.field:SetText(current and current.away and ns.Dates.IsoDay(current.day) or "")
 	d.clear:SetEnabled(current ~= nil and current.away == true)
 	d.confirmArm = nil
 	d.clear:SetLabel(L["ABS_CLEAR_OFFICER"])
@@ -484,7 +484,7 @@ local function timelineColumns()
 		return opts
 	end
 	return {
-		col("when", "COL_TL_WHEN", { flex = 1.5, mono = true, value = function(r) return r.ev.b end },
+		col("when", "COL_TL_WHEN", { tip = ns.Dates.ColumnTip(), flex = 1.5, mono = true, value = function(r) return r.ev.b end },
 			function(r) return ns.Timeline.WhenText(r.ev) end),
 		-- the name in the class colour, as the Roster; a character no longer in the guild in text-2 (#380)
 		col("name", "COL_TL_NAME", { flex = 1, render = function(cell, r)

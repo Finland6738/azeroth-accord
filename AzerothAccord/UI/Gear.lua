@@ -38,7 +38,7 @@ ns.modules.GearView, ns.modules.GearEditor = View, Ed
 local L, Widgets, Theme = ns.L, ns.Widgets, ns.Theme
 local ipairs, pairs, type, tostring, tonumber, floor, max, min = ipairs, pairs, type, tostring, tonumber, math.floor,
 	math.max, math.min
-local date, concat = date, table.concat
+local concat = table.concat
 
 View.PAD = 16
 View.ROW = 44
@@ -404,7 +404,7 @@ function View.refresh(f)
 	local rec = gear.rec
 	f.title:SetText(rec.title ~= "" and escape(rec.title) or L["BK_GEAR_UNTITLED"])
 	f.subtitle:SetText(L["BK_SUBTITLE"]:format(ns.Specs.Name(p.spec), BS().ContextName(p.ctx), nameOf(rec.author),
-		date("%Y-%m-%d", rec.time)))
+		ns.Dates.Day(rec.time)))
 	local n, total = BK():HaveCount(gear)
 	View.haveCount, View.total = n, total
 	f.haveIcon:ClearAllPoints()

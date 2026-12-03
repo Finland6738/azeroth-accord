@@ -368,7 +368,7 @@ function Editor.PreviewLines(card, ctx)
 		end
 		add("numbersWeek", "Body", "text-1", table.concat(parts, " · "))
 		add("numbersSource", "Small", "text-3", L["GPAGE_NUM_SOURCE"]:format(n.sources or 0,
-			M().DayText(ns.RaidProgress and ns.RaidProgress.TimeOf(n.since or 0) or nil)))
+			M().WholeDayText(ns.RaidProgress and ns.RaidProgress.TimeOf(n.since or 0) or nil)))
 	end
 	if card.contact then
 		add("contact", "H2", "text-1", L["GPROF_PART_CONTACT"], 14)

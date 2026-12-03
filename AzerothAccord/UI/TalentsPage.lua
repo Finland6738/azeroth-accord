@@ -314,7 +314,7 @@ function View.refresh(f)
 
 	f.title:SetText(escape(rec.title))
 	f.subtitle:SetText(L["BK_SUBTITLE"]:format(ns.Specs.Name(rec.spec), BS().ContextName(rec.ctx), nameOf(rec.author),
-		date("%Y-%m-%d", rec.edited)))
+		ns.Dates.Day(rec.edited)))
 
 	-- one tree at a time: its chips over the scrolling page
 	local probe = B().Read(rec.code)

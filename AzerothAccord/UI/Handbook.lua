@@ -19,7 +19,7 @@ ns.modules.HandbookView = View
 
 local L, Widgets, Theme = ns.L, ns.Widgets, ns.Theme
 local type, ipairs, tonumber, floor, ceil, max, min = type, ipairs, tonumber, math.floor, math.ceil, math.max, math.min
-local date, remove = date, table.remove
+local remove = table.remove
 
 View.READ_DELAY = 2         -- seconds a page stays open before it counts as read
 View.HISTORY = 20           -- steps Back remembers
@@ -130,7 +130,7 @@ function View.SearchLoot(results, byId)
 end
 
 function View.Meta(rec)
-	return L["HANDBOOK_META"]:format(date("%Y-%m-%d", rec.time), book().NameOf(rec.author))
+	return L["HANDBOOK_META"]:format(ns.Dates.Day(rec.time), book().NameOf(rec.author))
 end
 
 local function hex(token)

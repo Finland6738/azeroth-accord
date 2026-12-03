@@ -161,7 +161,7 @@ local function columns()
 	return {
 		col("quiz", "QUIZ_COL_QUIZ", { flex = 1, text = function(r) return escape(r.title) end,
 			value = function(r) return r.title end }),
-		col("date", "QUIZ_COL_DATE", { width = 110, text = function(r) return ns.Orders.DayText(ns.Timeline.DayOf(r.at)) end,
+		col("date", "QUIZ_COL_DATE", { width = 110, text = function(r) return ns.Dates.Day(r.at) end,
 			value = function(r) return r.at end, token = function() return "text-2" end }),
 		col("players", "QUIZ_COL_PLAYERS", { width = 80, text = function(r) return tostring(r.p) end,
 			value = function(r) return r.p end, token = function() return "text-2" end }),

@@ -87,6 +87,13 @@ The game cannot open a web page: click an address (it is selected), press **Ctrl
 - Lines that are something else (an order, an auction, a post, a poll, a build…) keep their own left click: it opens or chooses the line. When such a line names members, the right click offers their cards.
 - A player who left the guild has no card: nothing opens. In the officers' **Review** window both clicks on a character open its menu, without the card.
 
+## Dates and times
+
+- **Every time is the realm's time**, the same clock as the game calendar, so the whole guild reads the same hour. Hover a time to see *Realm time*, with **your own time** when your computer's differs (*Realm time — your time: 20:00*). Notices and a few plain lines, which have no tooltip, add *(realm time)* only when the two differ.
+- **A date** is used for moments you plan or look back on (events, closings, history, "updated on"). **An age** (*2 h ago*) says how old a piece of information or a request is.
+- Dates are written in the order of your language (`2026-12-03`, `03/12/2026`, `03.12.2026`), times in 24 hours. **Fields you type into** always take `YYYY-MM-DD` (and `YYYY-MM-DD HH:MM`), and exports use that form too.
+- Around a change to or from summer time, a time on the other side of the change can show one hour off.
+
 ## Buttons, filters and rows
 
 The controls look and behave the same in every view (the rules of Google's Material 3, drawn with Accord's themes):

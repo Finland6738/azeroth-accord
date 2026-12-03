@@ -51,7 +51,7 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Texts
 ---------------------------------------------------------------------------------------------------------------------
-local function dateText(t) return ns.Orders.DayText(ns.Timeline.DayOf(t)) end
+local function dateText(t) return ns.Dates.Day(t) end
 
 -- The date it was written, and of the last change of the text.
 function View.MetaText(row)

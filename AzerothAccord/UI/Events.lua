@@ -46,11 +46,8 @@ local function short(name)
 	return (ns.Compat.SplitName(name))
 end
 
--- A start (the realm's clock read as UTC) -> "2026-11-27 20:00".
-local function whenText(t)
-	if type(t) ~= "number" then return "?" end
-	return date("!%Y-%m-%d %H:%M", t)
-end
+-- A start (the realm's clock read as UTC) -> its day and time of day as shown.
+local function whenText(t) return ns.Dates.Stamp(t) end
 View.WhenText = whenText
 
 -- "2026-11-27 20:00" -> the start, or nil.
@@ -320,7 +317,8 @@ local function importLines(out, m)
 	if not r then return end
 	local function add(text, kind) local l = { text = text } if kind then l[kind] = true end out[#out + 1] = l end
 	add(L["RH_SECTION"], "sub")
-	add(L["RH_IMPORTED"]:format(whenText(r.at), r.matched), "muted")
+	add(L["RH_IMPORTED"]:format(ns.Dates.Time(r.at), r.matched), "muted")
+	out[#out].tip = ns.Dates.RealmTip(r.at)   -- the import's time is a server time, not a start
 	if r.own then
 		local detail = {}
 		if r.own.class then detail[#detail + 1] = ns.Roster.ClassName(r.own.class) end
@@ -415,6 +413,7 @@ function View.Lines(m)
 	local e = m.event
 	if not e then return out end
 	add(L["EVENTS_EVENT"]:format(e.title or "?", whenText(e.start)), "sub")
+	out[#out].tip = ns.Dates.StampTip(e.start)
 	if e.discordOnly then
 		if not e.game then add(L["RH_NOT_IN_GAME"], "warn") end
 		lineupLines(out, m)
@@ -494,10 +493,16 @@ local function tables()
 	local function number(id, key, width) return column(id, key, { width = width or 90, align = "RIGHT", mono = true }) end
 	return {
 		["events.list"] = { memory = "events.list", columns = {
-			column("when", "EVENTS_COL_WHEN", { width = 150, mono = true }), column("title", "EVENTS_COL_TITLE", { flex = 2 }),
+			column("when", "EVENTS_COL_WHEN", { width = 150, mono = true, tip = L["DATE_REALM"] }), column("title", "EVENTS_COL_TITLE", { flex = 2 }),
 			column("from", "EVENTS_COL_FROM", { flex = 1.4 }) },
 			isSelected = function(l) return l.selected == true end,
-			onRowClick = function(l) View:Choose(l.key) end },
+			onRowClick = function(l) View:Choose(l.key) end,
+			rowSetup = function(row)
+				ns.Dates.HoverTip(row, function(l)
+					local zone = l.keys and ns.Dates.StampTip(l.keys.when)
+					return zone and { l.cells.title, l.cells.when, { text = zone, token = "text-3" } } or nil
+				end)
+			end },
 		["events.roles"] = { memory = "events.roles", columns = {
 			column("role", "SEASON_COL_ROLE", { flex = 1 }), number("signed", "EVENTS_COL_SIGNED"),
 			number("tentative", "EVENTS_COL_TENTATIVE"), number("bench", "EVENTS_COL_BENCH"),
@@ -690,7 +695,7 @@ function View:Export()
 		self:Say(L["RH_EXPORT_NONE"])
 		return nil, "empty"
 	end
-	rows.subject = L["EVENTS_EVENT"]:format((e.title or "?"):gsub("||", "|"), whenText(e.start))
+	rows.subject = L["EVENTS_EVENT"]:format((e.title or "?"):gsub("||", "|"), ns.Dates.IsoStamp(e.start))
 	return ns.ExportBox:Open("event", rows)
 end
 

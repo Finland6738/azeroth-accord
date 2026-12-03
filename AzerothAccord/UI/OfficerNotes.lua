@@ -62,7 +62,7 @@ function View.CardSection(e)
 	end
 	local gone = goneAt(e.guid)
 	if gone then
-		lines[#lines + 1] = { text = L["ONT_LEFT_ON"]:format(date("!%Y-%m-%d", gone)), muted = true }
+		lines[#lines + 1] = { text = L["ONT_LEFT_ON"]:format(ns.Dates.Day(gone)), muted = true }
 	elseif e.notInGuild then
 		lines[#lines + 1] = { text = L["ONT_NOT_IN_GUILD"], muted = true }
 	end

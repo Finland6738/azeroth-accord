@@ -229,7 +229,7 @@ function View:OpenStart(guid)
 	d.member:SetChoices(members())
 	if guid then d.member:Select(guid, true) end
 	d.length:SetText(tostring(Tr.DEFAULT_DAYS))
-	d.from:SetText(Tr.DayText(Tr.Today()))
+	d.from:SetText(ns.Dates.IsoDay(Tr.Today()))
 	say(d.status, ns.Officer.ChannelProven() and "" or L["TL_LOCAL_ONLY"])
 	d:Open()
 	return d

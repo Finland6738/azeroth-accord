@@ -167,12 +167,8 @@ end
 -- The fields of an application as they travel (k = "a" of GAPPLY).
 A.WIRE = { "c", "lv", "ro", "il", "lg", "dy", "t0", "t1", "m", "at", "ac" }
 
--- A day as the form shows it ("2026-12-09"), or "?".
-function A.DayText(t)
-	if type(t) ~= "number" or type(date) ~= "function" then return "?" end
-	local ok, text = pcall(date, "%Y-%m-%d", t)
-	return ok and type(text) == "string" and text or "?"
-end
+-- A day as the form shows it, or "?".
+function A.DayText(t) return ns.Dates.Day(t) end
 
 -- The state of a record now, with the expiry worked out (APP-04): state, why. An open application past EXPIRY is
 -- "expired"; one that never reached an officer (still "sent": nobody, or only a member holding it, `q`) expires as

@@ -928,19 +928,19 @@ function Model.Card(answer, opts)
 	return card
 end
 
--- "3 minutes ago", "2 days ago", "just now" (coarse ages of the panel).
-function Model.AgeText(seconds)
-	seconds = max(0, floor(tonumber(seconds) or 0))
-	if seconds < 60 then return tr("GPED_AGE_NOW") end
-	if seconds < 3600 then return tr("GPED_AGE_MIN"):format(floor(seconds / 60)) end
-	if seconds < 86400 then return tr("GPED_AGE_HOURS"):format(floor(seconds / 3600)) end
-	return tr("GPED_AGE_DAYS"):format(floor(seconds / 86400))
+-- The ages of the panel, on the addon's one scale.
+function Model.AgeText(seconds) return ns.Dates.Age(tonumber(seconds)) end
+
+-- The day of a time of the profile; "" for none.
+function Model.DayText(t)
+	if type(t) ~= "number" then return "" end
+	return ns.Dates.Day(t)
 end
 
--- "2026-12-01" (UTC) for a time of the profile.
-function Model.DayText(t)
-	if type(t) ~= "number" or type(date) ~= "function" then return "" end
-	return date("!%Y-%m-%d", t)
+-- The same for a time that stands for a whole day (RaidProgress.TimeOf).
+function Model.WholeDayText(t)
+	if type(t) ~= "number" then return "" end
+	return ns.Dates.UtcDay(t)
 end
 
 ---------------------------------------------------------------------------------------------------------------------

@@ -76,7 +76,9 @@ local function ageText(e, t) return ns.Provenance.AgeText(max(0, (t or now()) - 
 function View.TipLines(e, t)
 	local out = { View.EntryText(e) }
 	local function add(text, token) out[#out + 1] = { text = text, token = token or "text-2" } end
-	add(L["DIARY_TIP_WHEN"]:format(date("%Y-%m-%d %H:%M", e.at or 0), ageText(e, t)))
+	add(L["DIARY_TIP_WHEN"]:format(ns.Dates.Time(e.at or 0), ageText(e, t)))
+	local zone = ns.Dates.RealmTip(e.at or 0)
+	if zone then add(zone, "text-3") end
 	if e.char then add(L["DIARY_TIP_CHAR"]:format(escape(e.char))) end
 	add(L[View.KIND_LABEL[e.k] or "DIARY_KIND_ALL"], "text-3")
 	return out
@@ -239,7 +241,7 @@ function View.refresh(f)
 	View.Layout(f)
 	local guid = View.char ~= View.ALL and View.char or nil
 	local since = D():Since(guid)
-	f.since:SetText(since and L["DIARY_SINCE"]:format(date("%Y-%m-%d", since)) or L["DIARY_SINCE_NONE"])
+	f.since:SetText(since and L["DIARY_SINCE"]:format(ns.Dates.Day(since)) or L["DIARY_SINCE_NONE"])
 	local rows = View:Rows()
 	View.rows = rows
 	local empty = #rows == 0

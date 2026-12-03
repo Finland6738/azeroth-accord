@@ -72,7 +72,7 @@ end
 local function newcomerText(row)
 	local parts = {}
 	if row.trial then parts[#parts + 1] = L["MEN_NEW_TRIAL"] end
-	if row.joined then parts[#parts + 1] = L["MEN_NEW_JOINED"]:format(date("!%Y-%m-%d", row.joined)) end
+	if row.joined then parts[#parts + 1] = L["MEN_NEW_JOINED"]:format(ns.Dates.Day(row.joined)) end
 	return L["MEN_NEW_LINE"]:format(escape(row.name), table.concat(parts, " · "))
 end
 

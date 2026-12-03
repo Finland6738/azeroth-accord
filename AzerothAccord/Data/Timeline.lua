@@ -652,8 +652,14 @@ local function dayStamp(t) return date("!%Y-%m-%d", t) end
 
 -- The time text of an event: its day and minute, or "between" two days when the interval is longer than a day.
 function Timeline.WhenText(ev)
-	local L = ns.L
-	if ev.b - ev.a > DAY then return L["TL_BETWEEN"]:format(dayStamp(ev.a), dayStamp(ev.b)) end
+	local D = ns.Dates
+	if ev.b - ev.a > DAY then return ns.L["TL_BETWEEN"]:format(D.Day(ev.a), D.Day(ev.b)) end
+	return D.Time(ev.b)
+end
+
+-- The same for an export: UTC and "YYYY-MM-DD", as the columns of the CSV are.
+function Timeline.ExportWhenText(ev)
+	if ev.b - ev.a > DAY then return ns.L["TL_BETWEEN"]:format(dayStamp(ev.a), dayStamp(ev.b)) end
 	return stamp(ev.b)
 end
 

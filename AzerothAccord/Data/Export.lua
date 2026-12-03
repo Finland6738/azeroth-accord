@@ -122,7 +122,7 @@ function RECORDS.roster(entries, t)
 				class = e.classFile or "", level = e.level or "", rank = e.rankName or "",
 				last_seen_date = dayText(last), days_inactive = days or "",
 				account_days_inactive = a and a.days or "", tier = a and a.tier or "",
-				away_until = a and a.away and ns.Absence.DayText(a.absence.day) or "",
+				away_until = a and a.away and ns.Dates.IsoDay(a.absence.day) or "",
 				public_note = e.note or "", has_addon = yesNo(e.hasAddon),
 				_classFile = e.classFile,
 			}
@@ -142,7 +142,7 @@ function RECORDS.inactive(accounts)
 			days_inactive = a.days or "", tier = a.tier or "", last_seen_date = dayText(a.last),
 			last_seen_character = a.lastGUID and fullName(a.lastGUID, memberOf(a.lastGUID)) or "",
 			last_seen_source = a.lastSource and SOURCES[a.lastSource] or "", grouped_by_note = yesNo(a.byNote),
-			away_until = a.away and ns.Absence.DayText(a.absence.day) or "",
+			away_until = a.away and ns.Dates.IsoDay(a.absence.day) or "",
 			_chars = #a.chars, _tier = a.tier, _unknown = a.unknown,
 		}
 	end
@@ -306,7 +306,7 @@ local DISCORD = {
 		{ "COL_INA_AWAY", function(r) return r.away_until end },
 	},
 	timeline = {
-		{ "EXPORT_COL_DATE", function(r) return ns.Timeline.WhenText(r._ev) end },
+		{ "EXPORT_COL_DATE", function(r) return ns.Timeline.ExportWhenText(r._ev) end },
 		{ "COL_TL_NAME", function(r) return name(r.name) end },
 		{ "COL_TL_EVENT", eventText },
 	},

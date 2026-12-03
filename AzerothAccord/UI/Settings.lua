@@ -261,7 +261,7 @@ local function refreshAbsence(f)
 	local own = inGuild and A:Own() or nil
 	local away = own ~= nil and own.away == true
 	f.absenceCurrent:SetText(not inGuild and L["NOT_IN_GUILD"] or away and L["ABS_AWAY"]:format(A.DayText(own.day)) or L["ABS_NONE"])
-	if not f.absenceEdit:HasFocus() then f.absenceEdit:SetText(away and A.DayText(own.day) or "") end
+	if not f.absenceEdit:HasFocus() then f.absenceEdit:SetText(away and ns.Dates.IsoDay(own.day) or "") end
 	f.absenceSave:SetEnabled(inGuild)
 	f.absenceClear:SetEnabled(away)
 	f.absenceStatus:SetShown((f.absenceStatus:GetText() or "") ~= "")

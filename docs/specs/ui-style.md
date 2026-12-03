@@ -1121,6 +1121,41 @@ di `Widgets.Sheet`):
 - I pulsanti dentro una riga fanno la loro azione; quelli sulle celle di professione e sicurezza del Roster passano il
   clic destro alla riga.
 
+### 9.18 Date e ore (issue #489, revisione U-10, 2026-12-03)
+
+Un solo formattatore, `Core/Dates.lua`, per ogni data e ora mostrata. Cambia solo la visualizzazione: ciò che si salva,
+si invia e si esporta resta com'era.
+
+**Orologio: quello del reame**, il riferimento comune della gilda (lo stesso del calendario di gioco).
+
+| Dato | Com'è salvato | Come si mostra |
+|---|---|---|
+| un istante (`GetServerTime`, secondi UTC): sondaggi, storico del MOTD, manuale, diario, banca, timeline, radunate… | secondi | ora del reame = istante + scarto (`Dates.Offset`: calendario del reame meno ora del server, al quarto d'ora) |
+| l'inizio di un evento (`Calendar.Stamp`: ora del reame letta come UTC) | secondi | così com'è |
+| un giorno `YYYYMMDD`, o un istante che vale un giorno UTC intero (progresso di raid) | giorno | il giorno, senza conversione |
+
+- Un client senza orologio del reame (`C_DateAndTime.GetCurrentCalendarTime`) mostra l'ora del computer e non dice
+  nulla sull'orologio.
+- Limite noto: lo scarto è quello di adesso; un'ora che sta oltre un passaggio da o per l'ora legale risulta spostata di
+  un'ora.
+
+**Assoluto o relativo**: assoluto (data, o data e ora) per un momento da pianificare o da citare (eventi, chiusure, voci
+di storico, «aggiornato il»); relativo (`2 h ago`, scala di [SPEC-11 §1.2](SPEC-11-data-trust.md#12-letà), `Dates.Age`)
+per dire quanto è vecchio un dato o una richiesta.
+
+**Formato**: il giorno nell'ordine della lingua (chiave `DATE_FORMAT` con `{y}`, `{m}`, `{d}`):
+`2026-12-03` (enUS, koKR, zhCN), `03/12/2026` (itIT, frFR, esES, ptBR), `03.12.2026` (deDE, ruRU); l'ora sempre a 24 ore
+`HH:MM`. I campi da scrivere e le esportazioni restano `YYYY-MM-DD [HH:MM]` (`Dates.IsoDay`, `Dates.IsoStamp`).
+
+**Dire che è l'ora del reame**:
+
+- dove si vede un'ora del giorno, un tooltip dice `Realm time`, oppure `Realm time — your time: %s` quando l'ora del
+  computer è diversa (con la data se è un altro giorno); nelle tabelle il titolo della colonna dice `Realm time` e la
+  riga dà la propria ora;
+- dove un tooltip non c'è (toast, righe del centro azioni e del pannello privacy, qualche riga di testo) si aggiunge
+  `(realm time)` solo quando le due ore sono diverse;
+- una data senza ora non ha tooltip.
+
 ### 9.7 Cosa non si prende da M3
 
 - I **colori dinamici** e la palette di base di M3: valgono i tre temi di §4.

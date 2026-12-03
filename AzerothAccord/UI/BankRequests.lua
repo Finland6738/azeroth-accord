@@ -35,7 +35,6 @@ Mode.showClosed = false
 Mode.picked = nil               -- { id, text }: the bank item chosen from the list, while the box still shows its text
 Mode.INBOX_TOP = 76             -- the explanation and the two chips above the list
 Mode.PICKER_ROWS = 7
-Mode.DATE_FORMAT = "%Y-%m-%d %H:%M"   -- the local date and time of a request in the Inbox
 
 local function now() return ns.Compat and ns.Compat.ServerTime() or 0 end
 local function lower(s) return type(s) == "string" and s:lower() or "" end
@@ -277,7 +276,7 @@ function Mode.Rows(opts)
 	local out = {}
 	for _, r in ipairs(Inbox:Rows({ sort = opts.sort, own = opts.onlyMine, showClosed = opts.showClosed })) do
 		describe(r)
-		r.dateText = r.created and date(Mode.DATE_FORMAT, r.created) or ""
+		r.dateText = r.created and ns.Dates.Time(r.created) or ""
 		if r.itemID then
 			r.itemText = View.ItemInfo(r.itemID).name or L["BANK_ITEM_LOADING"]:format(r.itemID)
 			r.countText = tostring(r.count or 1)
@@ -390,6 +389,8 @@ function Mode.TooltipLines(d)
 	if d.paid then lines[#lines + 1] = { text = Mode.PaidText(d.paid), token = "ok" } end
 	for _, h in ipairs(d.history or {}) do lines[#lines + 1] = { text = Mode.HistoryLine(h), token = "text-3" } end
 	if d.note then lines[#lines + 1] = { text = L["BANKREQ_NOTE"]:format(d.note), token = "err" } end
+	local zone = ns.Dates.RealmTip(d.created)   -- the clock of the date column
+	if zone then lines[#lines + 1] = { text = zone, token = "text-3" } end
 	return lines
 end
 
@@ -517,7 +518,7 @@ View.ITEM_MIN = 160   -- the least width of the inbox's Item column (#389)
 
 local function inboxColumns()
 	return {
-		{ id = "date", title = L["BANKREQ_COL_DATE"], width = 150, mono = true, text = field("dateText"), value = created,
+		{ id = "date", title = L["BANKREQ_COL_DATE"], tip = ns.Dates.ColumnTip(), width = 150, mono = true, text = field("dateText"), value = created,
 			token = function() return "text-3" end },
 		nameColumn(),
 		-- the item takes the free width first and is never narrower than ITEM_MIN (#389)

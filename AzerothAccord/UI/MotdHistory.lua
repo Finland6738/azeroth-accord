@@ -37,8 +37,8 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Texts
 ---------------------------------------------------------------------------------------------------------------------
-local function stamp(t) return date("%Y-%m-%d %H:%M", t) end
-local function dayText(t) return date("%Y-%m-%d", t) end
+local function stamp(t) return ns.Dates.Time(t) end
+local function dayText(t) return ns.Dates.Day(t) end
 
 -- "2026-11-12 21:04", or "between 2026-11-10 and 2026-11-12" when the change was found later.
 function View.DateText(row)
@@ -74,6 +74,8 @@ function View.TipLines(row)
 	if row.after then add(L["MOTD_FOUND_LATER"]:format(stamp(row.after)), "text-3") end
 	if row.here then add(L["MOTD_SEEN_HERE"], "text-3") end
 	if row.hidden then add(L["MOTD_HIDDEN_NOTE"], "warn") end
+	local zone = ns.Dates.RealmTip(row.at)
+	if zone then add(zone, "text-3") end
 	return out
 end
 
@@ -155,7 +157,7 @@ local function columns()
 		return opts
 	end
 	return {
-		col("date", "MOTD_COL_DATE", { width = 220, text = View.DateText, value = function(r) return r.at end,
+		col("date", "MOTD_COL_DATE", { tip = ns.Dates.ColumnTip(), width = 220, text = View.DateText, value = function(r) return r.at end,
 			token = function(r) return r.hidden and "text-3" or "text-2" end }),
 		col("message", "MOTD_COL_MESSAGE", { flex = 1, text = View.MessageText, value = function(r) return r.text end,
 			token = function(r) return (r.hidden or r.text == "") and "text-3" or "text-1" end }),

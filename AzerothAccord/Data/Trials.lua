@@ -71,11 +71,8 @@ function Trials.Number(day) return ns.Timeline.DayNumber(day) end
 function Trials.DayOfNumber(n) return ns.Timeline.DayOf(n * DAY) end
 function Trials.Today(t) return ns.Timeline.DayOf(t or now()) end
 
--- "2026-12-31"
-function Trials.DayText(day)
-	if type(day) ~= "number" then return "?" end
-	return ("%04d-%02d-%02d"):format(floor(day / 10000), floor(day / 100) % 100, day % 100)
-end
+-- A day YYYYMMDD as shown (the input field takes Dates.IsoDay).
+function Trials.DayText(day) return ns.Dates.Ymd(day) end
 
 -- The day typed as "YYYY-MM-DD", or nil.
 function Trials.ParseDay(text)

@@ -26,7 +26,8 @@ end
 function UI.TipOf(ev)
 	local T = ns.Timeline
 	local tip = { L["TL_TIP_TITLE"], L["TL_SEEN_BY"]:format(table.concat(T.ObserverNames(ev), ", ")) }
-	tip[#tip + 1] = L["TL_BETWEEN_EXACT"]:format(date("!%Y-%m-%d %H:%M", ev.a), date("!%Y-%m-%d %H:%M", ev.b))
+	tip[#tip + 1] = L["TL_BETWEEN_EXACT"]:format(ns.Dates.Time(ev.a), ns.Dates.Time(ev.b))
+	tip[#tip + 1] = ns.Dates.RealmTip(ev.b)
 	return tip
 end
 
@@ -37,7 +38,7 @@ function UI.Describe(entry)
 	local events = T:EventsOf(UI.GUIDsOf(entry.guid))
 	local lines = {}
 	local since = T.OldestJoin(events)
-	lines[1] = { text = since and L["TL_SINCE"]:format(date("!%Y-%m-%d", since)) or L["TL_SINCE_UNKNOWN"], muted = true }
+	lines[1] = { text = since and L["TL_SINCE"]:format(ns.Dates.Day(since)) or L["TL_SINCE_UNKNOWN"], muted = true }
 	for i = 1, math.min(#events, T.SHOWN) do
 		local ev = events[i]
 		lines[#lines + 1] = { text = T.LineText(ev, nameOf(ev.g, ev.n)), tip = UI.TipOf(ev) }

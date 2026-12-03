@@ -324,7 +324,7 @@ builders.raidev = function(guid)
 			local key = C.SplitCharId(rec.id)
 			local e = C:Event(key)
 			local f = not e and C.LocalIdOf(key) and ns.Store:Get(C.SET, C.LocalIdOf(key))
-			local title = (e and e.title) or (f and f.title) or (ns.EventsView and ns.EventsView.WhenText(rec.at)) or "?"
+			local title = (e and e.title) or (f and f.title) or (ns.Dates.StampNoted(ns.Dates.Stamp(rec.at), rec.at)) or "?"
 			local what = ns.Assets.RoleLabel(rec.role, L["SEASON_ROLE_" .. tostring(rec.role):upper()] or tostring(rec.role))
 			if kind == "A" and ns.EventsView then what = ns.EventsView.AnswerText(rec.answer) .. ", " .. what end
 			lines[#lines + 1] = L["SHARE_EVENTS_LINE"]:format(title, what)
@@ -334,7 +334,7 @@ builders.raidev = function(guid)
 		elseif kind == "C" and type(rec.raid) == "table" and type(rec.bench) == "table" then
 			recs[#recs + 1] = rec
 			local e = C:Event(rec.id:sub(3))
-			local title = (e and e.title) or (ns.EventsView and ns.EventsView.WhenText(rec.at)) or "?"
+			local title = (e and e.title) or (ns.Dates.StampNoted(ns.Dates.Stamp(rec.at), rec.at)) or "?"
 			lines[#lines + 1] = L["SHARE_EVENTS_LINE"]:format(title, L["SHARE_LINEUP_LINE"]:format(#rec.raid, #rec.bench))
 		end
 	end
@@ -374,8 +374,8 @@ builders.rally = function(guid)
 	for _, rec in ipairs(own("rally", guid)) do
 		local kind = R and R.KindOf(rec)
 		if kind == "rally" then
-			lines[#lines + 1] = L["SHARE_RALLY_CALL"]:format(L["RALLY_ROW_" .. rec.kind:upper()]:format(rec.text), R.Clock(rec.start),
-				R.Clock(rec.ends)) .. (rec.closed and (" " .. L["SHARE_RALLY_CLOSED"]) or "")
+			lines[#lines + 1] = L["SHARE_RALLY_CALL"]:format(L["RALLY_ROW_" .. rec.kind:upper()]:format(rec.text), ns.Dates.Noted(R.Clock(rec.start), rec.start),
+				ns.Dates.Noted(R.Clock(rec.ends), rec.ends)) .. (rec.closed and (" " .. L["SHARE_RALLY_CLOSED"]) or "")
 			recs[#recs + 1] = rec
 		elseif kind == "answer" then
 			local _, id = R.KindOf(rec)
@@ -578,7 +578,7 @@ builders.motd = function(guid)
 	local esc = ns.Contacts and ns.Contacts.Escape or tostring
 	for _, rec in ipairs(recs) do
 		if ns.MotdHistory.Parse(rec.id) == "M" then
-			lines[#lines + 1] = date("%Y-%m-%d %H:%M", rec.at) .. " · " .. (rec.text == "" and L["MOTD_CLEARED"] or esc(rec.text))
+			lines[#lines + 1] = ns.Dates.Noted(ns.Dates.Time(rec.at), rec.at) .. " · " .. (rec.text == "" and L["MOTD_CLEARED"] or esc(rec.text))
 		else
 			lines[#lines + 1] = L[rec.del and "SHARE_MOTD_SHOWN" or "SHARE_MOTD_HID"]
 		end
@@ -604,7 +604,7 @@ builders.polls = function(guid)
 	local lines, recs = {}, own("polls", guid)
 	local esc = ns.Contacts and ns.Contacts.Escape or tostring
 	for _, rec in ipairs(recs) do
-		lines[#lines + 1] = L["SHARE_POLL_LINE"]:format(esc(rec.q), date("%Y-%m-%d %H:%M", rec.closes),
+		lines[#lines + 1] = L["SHARE_POLL_LINE"]:format(esc(rec.q), ns.Dates.Noted(ns.Dates.Time(rec.closes), rec.closes),
 			L[rec.state == "cancelled" and "SHARE_POLL_CANCELLED" or "SHARE_POLL_OPEN"])
 	end
 	if #recs == 0 then lines[1] = L["SHARE_NOTHING_YET"] end

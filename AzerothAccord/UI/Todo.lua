@@ -54,12 +54,10 @@ local function demo() return ns.Demo ~= nil and ns.Demo:IsActive() end
 ---------------------------------------------------------------------------------------------------------------------
 -- Texts
 ---------------------------------------------------------------------------------------------------------------------
-local function dayText(day) return ("%04d-%02d-%02d"):format(floor(day / 10000), floor(day / 100) % 100, day % 100) end
-
 -- The date of a task, in words when it is today or past (never by colour alone): text, colour token.
 function View.DueText(e, day)
 	if not (e and e.due) then return "-", "text-3" end
-	local text = dayText(e.due)
+	local text = ns.Dates.Ymd(e.due)
 	if e.done then return text, "text-3" end
 	day = day or today()
 	if e.due == day then return L["TODO_DUE_TODAY"]:format(text), "warn" end
@@ -161,7 +159,7 @@ function View:OpenForm(spec)
 	if spec.id then
 		local e = T():Get(spec.id)
 		if not e then return false end
-		self.form = { id = e.id, text = e.t, char = e.c or View.ACCOUNT, due = e.due and dayText(e.due) or "" }
+		self.form = { id = e.id, text = e.t, char = e.c or View.ACCOUNT, due = e.due and ns.Dates.IsoDay(e.due) or "" }
 	else
 		self.form = { text = "", char = View.ACCOUNT, due = "" }
 	end

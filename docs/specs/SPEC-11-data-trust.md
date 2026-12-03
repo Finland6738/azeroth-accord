@@ -25,7 +25,7 @@ Regole:
 
 ### 1.2 L'età
 
-`age = max(0, ServerTime() - observedAt)`: un `time` fino a un'ora nel futuro è ammesso dalla forma ([SPEC-02 §6](SPEC-02-network-protocol.md#6-fiducia-e-integrità)) e vale come età zero. Il testo riusa le chiavi `AGO_*` che già esistono e la stessa scala di `RosterModel.LastOnlineText`, spostata in una funzione unica `Provenance.AgeText(seconds)` che anche `Shell.Ago` usa:
+`age = max(0, ServerTime() - observedAt)`: un `time` fino a un'ora nel futuro è ammesso dalla forma ([SPEC-02 §6](SPEC-02-network-protocol.md#6-fiducia-e-integrità)) e vale come età zero. Il testo riusa le chiavi `AGO_*` che già esistono e la stessa scala di `RosterModel.LastOnlineText`, spostata in una funzione unica, `Dates.Age(seconds)` (`Core/Dates.lua`, [ui-style §9.18](ui-style.md#918-date-e-ore-issue-489-revisione-u-10-2026-12-03)), che `Provenance.AgeText`, `Shell.Ago` e il profilo di gilda usano:
 
 | Età | Testo (inglese / italiano) |
 |---|---|

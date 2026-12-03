@@ -299,7 +299,7 @@ function View.EventLines(draft)
 	local out = {}
 	local events = ns.Timeline:EventsOf(draft.account.chars)
 	for i = 1, ops().EVENTS do
-		if events[i] then out[#out + 1] = ns.Timeline.LineText(events[i]) end
+		if events[i] then out[#out + 1] = ns.Dates.Noted(ns.Timeline.LineText(events[i]), events[i].b) end
 	end
 	return out
 end

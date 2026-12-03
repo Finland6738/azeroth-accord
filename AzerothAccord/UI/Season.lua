@@ -43,17 +43,9 @@ local function short(name)
 	return (ns.Compat.SplitName(name))
 end
 
--- 20261125 -> "2026-11-25"
-local function dayText(d)
-	if type(d) ~= "number" then return "?" end
-	return ("%04d-%02d-%02d"):format(floor(d / 10000), floor(d / 100) % 100, d % 100)
-end
+-- A day 20261125 as shown.
+local function dayText(d) return ns.Dates.Ymd(d) end
 View.DayText = dayText
-
-local function timeText(t)
-	if type(t) ~= "number" then return "?" end
-	return date("!%Y-%m-%d %H:%M", t)
-end
 
 -- "melee dps" with the role's icon before it (ui-style §9.10).
 local function roleText(role)
@@ -151,7 +143,8 @@ local function ownLines(m, add)
 	if not own then
 		add(L["SEASON_OWN_NONE"], "muted")
 	elseif ns.Season.IsLocked(own, m.now) then
-		add(L["SEASON_OWN_LOCKED"]:format(timeText(own.first + ns.Season.LOCK)), "sub")
+		local until_ = own.first + ns.Season.LOCK
+		add(L["SEASON_OWN_LOCKED"]:format(ns.Dates.Time(until_)), "sub", ns.Dates.RealmTip(until_))
 		if own.unsure and not own.conv then add(L["SEASON_OWN_UNSURE_ONCE"], "muted") end
 	else
 		local left = max(1, floor((own.first + ns.Season.LOCK - m.now) / 60 + 0.5))
@@ -212,11 +205,11 @@ local function countLines(out, m, add)
 	if (m.inactive or 0) > 0 then add(L["SEASON_INACTIVE"]:format(m.inactive), "muted") end
 end
 
--- { { text, heading?, sub?, muted?, warn?, indent? } } for a model.
+-- { { text, heading?, sub?, muted?, warn?, indent?, tip? } } for a model.
 function View.Lines(m)
 	local out = {}
-	local function add(text, kind)
-		local l = { text = text }
+	local function add(text, kind, tip)
+		local l = { text = text, tip = tip }
 		if kind then l[kind] = true end
 		out[#out + 1] = l
 	end

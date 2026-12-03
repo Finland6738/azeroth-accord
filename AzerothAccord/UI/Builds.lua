@@ -379,7 +379,7 @@ local function columns(levelling)
 			value = function(r) return r.level end, text = function(r) return tostring(r.level) end }
 	end
 	out[#out + 1] = { id = "updated", title = L["BUILDS_COL_UPDATED"], width = 100, mono = true,
-		value = function(r) return r.edited end, text = function(r) return date("%Y-%m-%d", r.edited) end }
+		value = function(r) return r.edited end, text = function(r) return ns.Dates.Day(r.edited) end }
 	out[#out + 1] = { id = "by", title = L["BUILDS_COL_BY"], width = 100, value = function(r) return r.by end,
 		text = function(r) return escape(r.by) end }
 	return out

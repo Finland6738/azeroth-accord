@@ -327,8 +327,8 @@ local function open(self, row)
 	d.note:SetText(row and row.note or "")
 	local today = ns.Timeline.DayOf(ns.Compat.ServerTime())
 	local function later(days) return ns.Timeline.DayOf(ns.Compat.ServerTime() + days * 86400) end
-	d.join:SetText(ns.Orders.DayText(row and row.join or later(14)))
-	d.gift:SetText(ns.Orders.DayText(row and row.gift or later(28)))
+	d.join:SetText(ns.Dates.IsoDay(row and row.join or later(14)))
+	d.gift:SetText(ns.Dates.IsoDay(row and row.gift or later(28)))
 	for _, x in ipairs({ d.join, d.gift }) do x:SetEnabled(row == nil) end
 	say(d.status, L[row and "SANTA_EDIT_HINT" or "SANTA_NEW_HINT"])
 	d:Open()

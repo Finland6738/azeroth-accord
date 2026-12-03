@@ -107,10 +107,7 @@ function Orders.ParseDay(text)
 	return dayNumber(day) and day or nil
 end
 
-function Orders.DayText(day)
-	if type(day) ~= "number" then return "?" end
-	return ("%04d-%02d-%02d"):format(floor(day / 10000), floor(day / 100) % 100, day % 100)
-end
+function Orders.DayText(day) return ns.Dates.Ymd(day) end
 
 -- "O" or "A", the buyer's GUID and the number of an order or part id; nil for anything else.
 function Orders.Parse(id)

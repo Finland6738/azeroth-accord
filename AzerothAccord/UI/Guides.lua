@@ -35,7 +35,7 @@ ns.modules.GuidesView, ns.modules.GuideEditor = View, Ed
 local L, Widgets, Theme = ns.L, ns.Widgets, ns.Theme
 local ipairs, type, tostring, tonumber, max, min, floor, ceil = ipairs, type, tostring, tonumber, math.max, math.min,
 	math.floor, math.ceil
-local date, concat = date, table.concat
+local concat = table.concat
 
 View.PAD = 16
 View.LIST_WIDTH = 240
@@ -440,7 +440,7 @@ function View.refresh(f)
 	f.subtitle:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -4)
 	f.subtitle:SetWidth(titleRoom)
 	f.subtitle:SetText(L["BK_SUBTITLE"]:format(View.SpecName(current.spec), View.ContextName(current.ctx),
-		nameOf(current.author), date("%Y-%m-%d", current.time)))
+		nameOf(current.author), ns.Dates.Day(current.time)))
 	local textTop = View.HEADER
 	if message then
 		say(f.status, message, View.error and "err" or "warn")

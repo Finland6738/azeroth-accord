@@ -180,7 +180,7 @@ local function raids(card, ctx)
 	if not r then return nil end
 	local RP = ns.RaidProgress
 	local out = { rows = {} }
-	local function dayText(day) return day and PM().DayText(RP.TimeOf(day)) or nil end
+	local function dayText(day) return day and PM().WholeDayText(RP.TimeOf(day)) or nil end
 	for _, row in ipairs(r.rows) do
 		local bosses = {}
 		for _, b in ipairs(row.bosses) do
@@ -210,7 +210,7 @@ local function numbers(card)
 			tip = { tr("GPAGE_NUM_" .. key:upper()), tr("GPAGE_NUM_TIP_" .. key:upper()) } }
 	end
 	out.source = tr("GPAGE_NUM_SOURCE"):format(n.sources or 0,
-		PM().DayText(ns.RaidProgress and ns.RaidProgress.TimeOf(n.since or 0) or nil))
+		PM().WholeDayText(ns.RaidProgress and ns.RaidProgress.TimeOf(n.since or 0) or nil))
 	return out
 end
 

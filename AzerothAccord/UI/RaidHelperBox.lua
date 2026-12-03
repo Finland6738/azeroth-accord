@@ -29,7 +29,7 @@ end
 -- The lines of a preview of RaidHelper:Check.
 function Box.PreviewLines(p)
 	local out = {}
-	out[#out + 1] = L["RH_PREVIEW_EVENT"]:format(p.title, ns.EventsView.WhenText(p.start))
+	out[#out + 1] = L["RH_PREVIEW_EVENT"]:format(p.title, ns.Dates.StampNoted(ns.EventsView.WhenText(p.start), p.start))
 	local counts = {}
 	for _, s in ipairs(p.signups) do counts[s.state] = (counts[s.state] or 0) + 1 end
 	local states = {}

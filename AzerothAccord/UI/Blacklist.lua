@@ -47,7 +47,7 @@ function View.ReasonText(e) return escape(e and e.why or "") end
 
 function View.AddedText(e)
 	if not (e and type(e.at) == "number" and e.at > 0) then return "-" end
-	return date("%Y-%m-%d", e.at)
+	return ns.Dates.Day(e.at)
 end
 
 -- The last notice of an entry: its kind and its age ("Whispered · 2 hours ago"), "-" for none.
@@ -70,7 +70,7 @@ function View.TipLines(e)
 	local function add(text, token) out[#out + 1] = { text = text, token = token or "text-2" } end
 	add(View.ReasonText(e), "text-1")
 	add(L["BL_TIP_ADDED"]:format(View.AddedText(e)))
-	if e.upd and e.at and e.upd > e.at then add(L["BL_TIP_CHANGED"]:format(date("%Y-%m-%d", e.upd))) end
+	if e.upd and e.at and e.upd > e.at then add(L["BL_TIP_CHANGED"]:format(ns.Dates.Day(e.upd))) end
 	local by = e.by and ns.Characters and ns.Characters:Get(e.by)
 	if by and by.name then add(L["BL_TIP_BY"]:format(escape(by.name))) end
 	if View.LastNotice(e) then add(L["BL_TIP_LAST"]:format(View.LastText(e))) end

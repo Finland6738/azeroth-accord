@@ -44,7 +44,7 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Texts
 ---------------------------------------------------------------------------------------------------------------------
-function View.DateText(row) return date("%Y-%m-%d", row.at) end
+function View.DateText(row) return ns.Dates.Day(row.at) end
 
 function View.FromText(row)
 	if row.s then return escape(row.s) end

@@ -47,7 +47,7 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Texts
 ---------------------------------------------------------------------------------------------------------------------
-local function stamp(t) return date("%Y-%m-%d %H:%M", t) end
+local function stamp(t) return ns.Dates.Time(t) end
 
 function View.ClosesText(row)
 	if row.status == "cancelled" then return L["POLL_CANCELLED"] end
@@ -115,6 +115,7 @@ function View.TipLines(row)
 	add(L["POLL_VOTERS"]:format(row.voters))
 	add(L["POLL_BY"]:format(escape(row.name)), "text-3")
 	add(View.MineText(row), "text-3")
+	if row.status == "closed" then add(ns.Dates.RealmTip(row.closes), "text-3") end
 	return out
 end
 
@@ -228,7 +229,7 @@ local function columns()
 	return {
 		col("question", "POLL_COL_QUESTION", { flex = 1, text = function(r) return escape(r.q) end, value = function(r) return r.q end,
 			token = function(r) return r.status == "open" and "text-1" or "text-3" end }),
-		col("closes", "POLL_COL_CLOSES", { width = 170, text = View.ClosesText, value = function(r) return r.closes end,
+		col("closes", "POLL_COL_CLOSES", { tip = ns.Dates.ColumnTip(), width = 170, text = View.ClosesText, value = function(r) return r.closes end,
 			token = function(r) return r.status == "open" and "text-2" or "text-3" end }),
 		col("votes", "POLL_COL_VOTES", { width = 70, text = function(r) return tostring(r.voters) end,
 			value = function(r) return r.voters end, token = function() return "text-2" end }),
@@ -318,7 +319,9 @@ local function drawDetail(f, row)
 		return
 	end
 	say(d.q, escape(row.q), "text-1")
-	say(d.info, L["POLL_INFO"]:format(View.ClosesText(row), L["POLL_VOTERS"]:format(row.voters), escape(row.name)), "text-2")
+	local closes = View.ClosesText(row)
+	if row.status == "closed" then closes = ns.Dates.Noted(closes, row.closes) end
+	say(d.info, L["POLL_INFO"]:format(closes, L["POLL_VOTERS"]:format(row.voters), escape(row.name)), "text-2")
 	if showChoices then
 		local list = {}
 		for i, o in ipairs(row.options) do list[i] = { id = i, text = escape(o) } end

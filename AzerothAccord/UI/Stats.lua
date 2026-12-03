@@ -27,7 +27,7 @@ ns.modules.StatsView, ns.modules.StatsEditor = View, Ed
 
 local L, Widgets, Theme = ns.L, ns.Widgets, ns.Theme
 local ipairs, type, tostring, max, min, floor = ipairs, type, tostring, math.max, math.min, math.floor
-local date, concat, tremove = date, table.concat, table.remove
+local concat, tremove = table.concat, table.remove
 
 View.PAD = 16
 View.ROW = 40
@@ -273,7 +273,7 @@ function View.refresh(f)
 	local rec = prio.rec
 	f.title:SetText(L["BK_STATS_TITLE"])
 	f.subtitle:SetText(L["BK_SUBTITLE"]:format(ns.Specs.Name(p.spec), BS().ContextName(p.ctx), nameOf(rec.author),
-		date("%Y-%m-%d", rec.time)))
+		ns.Dates.Day(rec.time)))
 	local top = pad + 52
 	f.scroll:ClearAllPoints()
 	f.scroll:SetPoint("TOPLEFT", card, "TOPLEFT", pad, -top)

@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (one date and time formatter, realm time, #489)
+
+- Every date and time on screen now comes from one place (`Core/Dates.lua`, review U-10) and follows one rule: **realm time**, the clock of the game calendar. Before, the same look meant the realm's time in events, the computer's time in polls, message-of-the-day history, the handbook, the diary, bank requests and rallies, and UTC in the timeline and season roster.
+- Wherever a time of day is shown, a tooltip says **Realm time**, with your own time when it differs (*Realm time — your time: 20:00*). Where there is no tooltip (notices, the privacy panel, a few lines of text), *(realm time)* is added only when the two differ.
+- Dates follow your language: `2026-12-03` in English, Korean and Chinese; `03/12/2026` in Italian, French, Spanish and Portuguese; `03.12.2026` in German and Russian. Fields you type into, and exports, stay `YYYY-MM-DD`.
+- Ages have one form everywhere: the guild profile and guild discovery now say *3 d ago* like the rest.
+- Only display changed: nothing stored or sent is different. A new Lua file: **restart the game** (a `/reload` is not enough). Not checked in the real client.
+
 ### Added (Roster for raiders, #492)
 
 - The Roster has a **Role** list (Tank, Healer, Damage) beside *Class*: the role is the one of the icon before the name (public note, else the season declaration). Members without a known role show only under *All roles*.

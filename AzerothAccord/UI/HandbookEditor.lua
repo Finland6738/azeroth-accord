@@ -211,7 +211,8 @@ function Editor:Paint()
 		check.total > B.TOTAL_MAX and "err" or "text-3")
 	local why = check.reason and Editor.Reason(check.reason, check.over)
 	if conflict then
-		local who, when = B.NameOf(conflict.author), date("%Y-%m-%d %H:%M", conflict.time or 0)
+		local at = conflict.time or 0
+		local who, when = B.NameOf(conflict.author), ns.Dates.Noted(ns.Dates.Time(at), at)
 		local text = L[conflict.del and "HANDBOOK_DELETED_BY" or "HANDBOOK_CHANGED_BY"]:format(who, when)
 		say(p.status, why and (text .. " " .. why) or text, "warn")
 	elseif e.armed then say(p.status, L["HANDBOOK_CANCEL_ASK"], "warn")
@@ -370,8 +371,8 @@ local function revisionColumns()
 			text = function(r) return tostring(r.rev) end, token = token },
 		{ id = "author", title = L["HANDBOOK_COL_AUTHOR"], flex = 1, text = function(r) return book().NameOf(r.author) end,
 			token = token },
-		{ id = "date", title = L["HANDBOOK_COL_DATE"], width = 140, mono = true, value = function(r) return r.time or 0 end,
-			text = function(r) return date("%Y-%m-%d %H:%M", r.time or 0) end, token = token },
+		{ id = "date", title = L["HANDBOOK_COL_DATE"], tip = ns.Dates.ColumnTip(), width = 140, mono = true, value = function(r) return r.time or 0 end,
+			text = function(r) return ns.Dates.Time(r.time or 0) end, token = token },
 		{ id = "size", title = L["HANDBOOK_COL_SIZE"], width = 80, align = "RIGHT", mono = true,
 			value = function(r) return #(r.body or "") end, text = function(r) return group(#(r.body or "")) end, token = token },
 		{ id = "state", title = L["HANDBOOK_COL_STATE"], width = 90, token = token, text = function(r)
@@ -392,6 +393,12 @@ local function buildRevisions(f)
 	p.note:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -28)
 	p.note:SetText(L["HANDBOOK_REV_NOTE"])
 	p.table = Widgets.DataTable(p, revisionColumns(), { rowHeight = Editor.REVISION_ROW, pool = Editor.REVISION_ROWS,
+		rowSetup = function(row)
+			ns.Dates.HoverTip(row, function(r)
+				local zone = r.time and ns.Dates.RealmTip(r.time)
+				return zone and { ns.Dates.Time(r.time), { text = zone, token = "text-3" } } or nil
+			end)
+		end,
 		maxPool = Editor.REVISION_ROWS + 4, memory = "handbook.revisions", sort = { id = "rev", desc = true },
 		isSelected = function(d)
 			local pick = View.revisions and View.revisions.pick
