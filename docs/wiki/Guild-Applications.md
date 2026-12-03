@@ -28,6 +28,12 @@ A player **without a guild** can send **one application**, with a message, to a 
 
 A number on the **Guilds** icon of the rail and the word *New* show an answer you have not seen yet.
 
+### If Apply is off: Ask now
+
+The application goes through a member you asked since you logged in. If you open a guild you discovered earlier, **Apply** is off and **Ask now** shows under it. Target a member of that guild who is online and click it: it is the same request as *Discover guild*, with the same limits. The line shows that Accord is waiting; when the member answers, **Apply** turns on. If nobody answers in 15 seconds, it says so: try another member. Accord does not remember the names of the members you asked, so it cannot pick one for you.
+
+**Cancel** or **Esc** with a written message asks first: **Keep writing** or **Discard**.
+
 ### If it stays "On its way": send it again through another member
 
 An application goes through the member you asked. If that member, and no officer, comes online, the application waits *On its way*. You do not have to withdraw it (and wait a week):

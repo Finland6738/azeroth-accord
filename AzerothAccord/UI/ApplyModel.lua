@@ -6,6 +6,9 @@
 --       the Apply button of a guild (a name or { g, f, gid }): hidden while the switch is off or in a guild; off, with the
 --       reason (and the day) in `note`, while Applications:CanApply refuses; on otherwise. A guild whose last answer was
 --       "not accepted" keeps the button on (a block is no decline, APP-08) and says so.
+--   Model.AskNow(guildSpec) -> request | false, why     *Ask now* (#481): the existing Discovery request to the player
+--       targeted, when the game does not say they are in another guild (Accord keeps no member's name: Q147)
+--   Model.AskState(guildSpec) -> { text, token, busy } | nil     what the last *Ask now* for that guild is doing
 --   Model.Check(text) -> clean message | nil, error text           the form's message (APP-05)
 --   Model.Count(text) -> "n/300"                                     the counter under the message
 --   Model.Details() -> text                                          what the application carries besides the message
@@ -78,6 +81,9 @@ function Model.Button(guildSpec, now)
 		local asked = D and D.AskedFor and D:AskedFor(guild.g) or {}
 		if #asked == 0 then
 			out.why, out.note, out.token = "contact", L("APP_WHY_CONTACT"), "warn"
+			local state = Model.AskState(guild)
+			out.askNow, out.askBusy = true, state ~= nil and state.busy
+			if state then out.note, out.token = state.text, state.token end
 			return out
 		end
 		out.enabled = true
@@ -100,6 +106,54 @@ function Model.Button(guildSpec, now)
 		out.note, out.token = Model.ErrorText(why, info), why == "never" and "err" or "warn"
 	end
 	return out
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- Ask now (#481)
+---------------------------------------------------------------------------------------------------------------------
+Model.asked = nil    -- the last *Ask now*: { g, request } or { g, text } (refused before anything left); in memory only
+Model.asking = false -- true while its request is being made: the Discover page stays on the guild (UI/Discover.lua)
+
+local function sameGuild(a, b) return type(a) == "string" and type(b) == "string" and a:lower() == b:lower() end
+
+function Model.AskNow(guildSpec)
+	local Ap, D = A(), ns.Discovery
+	local guild = Ap and Ap.Guild(guildSpec)
+	if not (guild and D) then return false, "off" end
+	local function refuse(why, text)
+		Model.asked = { g = guild.g, text = text }
+		return false, why
+	end
+	local u = ns.Compat.Unit.Player("target")
+	if not u then return refuse("target", L("APP_ASK_TARGET"):format(guild.g)) end
+	if u.guild and not sameGuild(u.guild, guild.g) then
+		return refuse("other", L("APP_ASK_OTHER"):format(u.name, guild.g))
+	end
+	Model.asking = true
+	local request, why, left = D:Ask({ unit = "target" }, true)
+	Model.asking = false
+	if not request then
+		local minutes = math.max(1, math.ceil((left or 0) / 60))
+		if why == "wait" then return refuse(why, L("DISC_WAIT"):format(u.name, minutes)) end
+		if why == "busy" then return refuse(why, L("DISC_BUSY"):format(minutes)) end
+		if why == "faction" then return refuse(why, L("DISC_FACTION")) end
+		if why == "demo" then return refuse(why, L("DISC_DEMO")) end
+		return refuse(why, Model.ErrorText(why))
+	end
+	Model.asked = { g = guild.g, request = request }
+	return request
+end
+
+function Model.AskState(guildSpec)
+	local Ap, last = A(), Model.asked
+	local guild = Ap and Ap.Guild(guildSpec)
+	if not (guild and last and sameGuild(last.g, guild.g)) then return nil end
+	local r = last.request
+	if not r then return { text = last.text, token = "warn", busy = false } end
+	if r.status == "asking" then return { text = L("DISC_PANEL_ASKING"):format(r.name), token = "text-2", busy = true } end
+	if r.status == "noanswer" then return { text = L("APP_ASK_NONE"):format(r.name), token = "warn", busy = false } end
+	if sameGuild(r.guildName, guild.g) then return nil end   -- found: Apply is on
+	return { text = L("APP_ASK_OTHER"):format(r.name, guild.g), token = "warn", busy = false }
 end
 
 -- The message of the form (APP-05): the clean text, or nil and why.

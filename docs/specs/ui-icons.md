@@ -163,7 +163,7 @@ direttamente, o che è nell'atlante senza uso.
 | `person_cancel` | Rifiuta una richiesta di gruppo | — |
 | `person_check` | Invita, accetta, adatto a me | `group.fits`, `questchip.suited` |
 | `person_off` | Togli o nascondi una persona (mentori, schieramento, personaggi), inattivi; toglie il blocco a un candidato (M22.3) | `action.APPDESK_UNBLOCK`, `action.BL_REMOVE`, `action.LINEUP_REMOVE`, `action.MEN_REMOVE`, `action.MYCH_HIDE`, `page.officers:inactive` |
-| `person_search` | Cerca una persona: suggerisci, scopri la gilda di un giocatore (Discover) | `action.DISC_ASK_TARGET`, `page.discover`, `repmode.new` |
+| `person_search` | Cerca una persona: suggerisci, scopri la gilda di un giocatore (Discover) | `action.APP_ASK_NOW`, `action.DISC_ASK_TARGET`, `page.discover`, `repmode.new` |
 | `push_pin` | Fissa in cima | — |
 | `quiz` | Quiz | `community.quiz`, `notice.quiz`, `page.quiz` |
 | `radio_button_unchecked` | La luce grigia di Security, dati insufficienti: cerchio vuoto (M21.5) | — |

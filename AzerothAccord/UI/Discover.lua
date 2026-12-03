@@ -280,7 +280,9 @@ if ns.addon then
 	if ns.Bus then
 		ns.Bus:On("DISCOVERY_UPDATED", function(request)
 			-- a new request opens the page (Q167); its answer redraws it
-			if type(request) == "table" and request.status == "asking" and View.Visible() then
+			-- *Ask now* of the Apply area (#481) keeps the guild shown
+			if type(request) == "table" and request.status == "asking" and View.Visible()
+				and not (ns.ApplyModel and ns.ApplyModel.asking) then
 				View.opened, View.refused = nil, nil
 				if ns.Shell then ns.Shell:OpenView("discover") end
 			end

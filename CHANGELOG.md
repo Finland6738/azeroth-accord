@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (applications: Ask now and a confirmation, #481)
+
+- When **Apply** is off because no member was asked this session, **Ask now** under it asks the player you have targeted, with the same request (and limits) as *Discover guild*; the area shows the wait and the result, and the page stays on the guild. Accord keeps no member's name, so you choose who is asked (review M-23).
+- **Cancel** and **Esc** on the application form ask before throwing away a written message: **Keep writing** or **Discard**.
+- New strings in the nine language tables. No new Lua or media file: `/reload` is enough. Not checked in the real client.
+
 ### Added (three shortcuts, #479)
 
 - **Bank**: a click on a filled slot of the **Tabs** page opens the request panel with that item and the size of the stack (never more than the bank can give). Nothing is sent until you press *Send request* (review M-21).

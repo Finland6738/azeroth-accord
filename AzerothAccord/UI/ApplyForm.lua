@@ -11,7 +11,8 @@
 -- of the character's class and a language, both optional, the details the character adds by itself (name, class, level,
 -- item level: never typed), and the note that a player applies to a guild only once; *Next* checks the message.
 -- (2) the confirmation: what is sent, to whom, and the same note; *Send application* calls Applications:Apply. Esc or
--- *Cancel* closes it and nothing is sent. The steps work without a frame (Form:Open/SetMessage/Next/Back/Send), so the
+-- *Cancel* closes it and nothing is sent; with a message written, both ask first (#481): *Keep writing* or *Discard*.
+-- While Apply is off for want of a member asked, the area has *Ask now* (ApplyModel.AskNow). The steps work without a frame (Form:Open/SetMessage/Next/Back/Send), so the
 -- tests drive them; the dialog only draws Form.state.
 --
 --   Form.Hook(slot, relayout) -> area  Form.Attach(parent) -> area
@@ -19,7 +20,9 @@
 --   Form:Open(guildSpec) -> true | false, why
 --   Form:SetMessage(text)  Form:ToggleRole(bit)  Form:SetLanguage(i)
 --   Form:Next() -> true | false, error text      Form:Back()      Form:Send() -> record | false, error text
---   Form:Close()
+--   Form:Close()                 closes at once (sent, or the player joined a guild)
+--   Form:Dismiss()               *Cancel* and Esc: asks first when there is a message to lose
+--   Form:Keep()  Form:Discard()  the two answers
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local Form = {}
@@ -30,6 +33,7 @@ local L, Widgets, Theme = ns.L, ns.Widgets, ns.Theme
 local type, ipairs, max = type, ipairs, math.max
 
 Form.NAME = "AzerothAccordApplyDialog"
+Form.DISCARD = "AzerothAccordApplyDiscardDialog"
 Form.WIDTH, Form.HEIGHT = 480, 500
 Form.PAD = 24
 Form.AREA_BUTTON = 36
@@ -48,6 +52,7 @@ function Form:Open(guildSpec)
 	if not b.enabled then return false, b.why end
 	local roles = 0
 	for _, r in ipairs(M().RoleChoices()) do if r.on then roles = roles + r.bit end end
+	if self.discard then self.discard.answered = true self.discard:Close() end
 	self.state = { guild = guildSpec, name = type(guildSpec) == "table" and guildSpec.g or guildSpec, message = "",
 		roles = roles, lang = 0, stage = "form" }
 	self:Draw()
@@ -125,7 +130,58 @@ end
 function Form:Close()
 	self.state = nil
 	if self.dialog then self.dialog:Close() end
+	if self.discard then self.discard.answered = true self.discard:Close() end
 end
+
+local function written(s) return s ~= nil and s.message:find("%S") ~= nil end
+
+local function buildDiscard()
+	local d = Widgets.Dialog(UIParent, Form.DISCARD, { width = 440, height = 200 })
+	d:SetTitle(L["APP_DISCARD_TITLE"])
+	d.body = Widgets.Text(d.card, "Body", "text-2", "LEFT")
+	d.body:SetWordWrap(true)
+	d.body:SetPoint("TOPLEFT", d.card, "TOPLEFT", Form.PAD, -64)
+	d.body:SetPoint("TOPRIGHT", d.card, "TOPRIGHT", -Form.PAD, -64)
+	d.body:SetText(L["APP_DISCARD_TEXT"])
+	d.cancel = Widgets.Button(d.card, { text = L["APP_KEEP"], style = "text", dense = true, onClick = function() Form:Keep() end })
+	d.ok = Widgets.Button(d.card, { text = L["APP_DISCARD"], style = "filled", dense = true,
+		onClick = function() Form:Discard() end })
+	d:SetActions({ d.cancel, d.ok })
+	-- Esc on the question keeps the message
+	d:SetScript("OnHide", function(self)
+		if self:IsShown() or self.answered then return end   -- the whole interface was hidden, or a button answered
+		ns.Compat.After(0, function() if not self.answered then Form:Keep() end end)
+	end)
+	return d
+end
+
+-- The question: the form is out of the way meanwhile, its state kept.
+local function ask()
+	local s = Form.state
+	if not s then return end
+	s.asking = true
+	if not (CreateFrame and UIParent and Widgets and Widgets.Dialog) then return end
+	Form.discard = Form.discard or buildDiscard()
+	Form.discard.answered = false
+	if Form.dialog then Form.dialog:Close() end
+	Form.discard:Open()
+end
+
+function Form:Dismiss()
+	if not written(self.state) then return self:Close() end
+	ask()
+end
+
+function Form:Keep()
+	local s = self.state
+	if not (s and s.asking) then return end
+	s.asking = nil
+	if self.discard then self.discard.answered = true self.discard:Close() end
+	self:Draw()
+	if self.dialog then self.dialog:Open() end
+end
+
+function Form:Discard() self:Close() end
 
 function Form:IsOpen() return self.state ~= nil end
 
@@ -193,13 +249,21 @@ local function build()
 	d.confirmOnce = text(card, "Small", "text-2")
 	-- both
 	d.status = text(card, "Small", "err")
-	d.cancel = Widgets.Button(card, { text = L["APP_CANCEL"], style = "text", dense = true, onClick = function() Form:Close() end })
+	d.cancel = Widgets.Button(card, { text = L["APP_CANCEL"], style = "text", dense = true, onClick = function() Form:Dismiss() end })
 	d.next = Widgets.Button(card, { text = L["APP_NEXT"], style = "filled", dense = true, onClick = function() Form:Next() end })
 	d.back = Widgets.Button(card, { text = L["APP_BACK"], icon = ns.Assets.ActionIcon("APP_BACK"), style = "text", dense = true,
 		onClick = function() Form:Back() end })
 	d.send = Widgets.Button(card, { text = L["APP_SEND"], icon = ns.Assets.ActionIcon("APP_SEND"), style = "filled", dense = true,
 		width = 180, onClick = function() Form:Send() end })
-	d:SetScript("OnHide", function() Form.state = nil end)
+	-- Esc: the game hides the dialog before anyone can refuse, so the question comes a frame later (the game is still
+	-- walking its list of frames to close). Hidden with the whole interface (IsShown stays true), nothing changes.
+	d:SetScript("OnHide", function(self)
+		local s = Form.state
+		if self:IsShown() or not s or s.asking then return end
+		if not written(s) then Form.state = nil return end
+		s.asking = true
+		ns.Compat.After(0, function() if Form.state == s then ask() end end)
+	end)
 	return d
 end
 
@@ -292,10 +356,13 @@ local function areaUpdate(area, entry)
 	area.button:SetLabel(b.label)
 	area.button:SetEnabled(b.enabled)
 	Widgets.Say(area.note, b.note or "", b.token or "text-3")
+	area.askNow:SetShown(b.askNow == true)
+	area.askNow:SetEnabled(b.askNow == true and not b.askBusy)
 	local width = area:GetWidth() or 0
 	if width <= 0 then width = 260 end
 	area.note:SetWidth(max(120, width))
 	local h = Form.AREA_BUTTON + 6 + max(14, area.note:GetStringHeight() or 14)
+	if b.askNow then h = h + 6 + Widgets.HEIGHT.small end
 	area:SetHeight(h)
 	area.used = h
 	area:Show()
@@ -328,10 +395,26 @@ function Form.Attach(parent)
 	area.note = Widgets.Text(area, "Small", "text-3", "CENTER")
 	area.note:SetWordWrap(true)
 	area.note:SetPoint("TOP", area, "TOP", 0, -(Form.AREA_BUTTON + 6))
+	area.askNow = Widgets.Button(area, { text = L["APP_ASK_NOW"], icon = ns.Assets.ActionIcon("APP_ASK_NOW"), style = "outlined",
+		height = Widgets.HEIGHT.small, onClick = function() Form.AskNow(area) end })
+	area.askNow:SetPoint("TOP", area.note, "BOTTOM", 0, -6)
+	area.askNow:Hide()
+	Widgets.Tooltip.Attach(area.askNow, { L["APP_ASK_NOW"], L["APP_ASK_NOW_TIP"] }, "BOTTOM")
 	area.Update = areaUpdate
 	area:Hide()
 	Form.areas[#Form.areas + 1] = area
 	return area
+end
+
+-- *Ask now* (#481): the page stays on this guild while the member targeted is asked.
+function Form.AskNow(area)
+	local entry = area and area.entry
+	if not entry then return false end
+	local V, Di = ns.DiscoverView, ns.Discovered
+	if V and Di and type(entry) == "table" and Di:Get(Di.IdOf(entry) or "") then V.opened = Di.IdOf(entry) end
+	local request, why = M().AskNow(entry)
+	Form.RefreshAreas()
+	return request, why
 end
 
 -- The hook of a guild page (UI/Discover.lua): the area fills `slot`, the empty frame UI/GuildPage.lua keeps under the
@@ -361,8 +444,10 @@ if ns.addon then
 	ns.addon.ApplyForm = Form
 	if ns.Bus then
 		ns.Bus:On("APPLICATION_CHANGED", function() Form.RefreshAreas() end)
+		ns.Bus:On("DISCOVERY_UPDATED", function() Form.RefreshAreas() end)
 		ns.Bus:On("GUILD_CHANGED", function()
 			Form:Close()
+			ns.ApplyModel.asked = nil
 			Form.RefreshAreas()
 		end)
 		ns.Bus:On("DEMO_CHANGED", function() Form.RefreshAreas() end)
