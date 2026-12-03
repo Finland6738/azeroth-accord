@@ -70,6 +70,31 @@ describe("GT-01: the tab in the guild window", function()
 		falsy(AzerothAccord.Widgets.Tooltip.IsShown())
 	end)
 
+	it("keeps one tooltip only, Accord's, even if the game's tab template has its own (#493)", function()
+		local create, gameShown = CreateFrame, 0
+		CreateFrame = function(kind, name, parent, template, ...)
+			local f = create(kind, name, parent, template, ...)
+			if name == "AzerothAccordGuildTab" then
+				f:SetScript("OnEnter", function() gameShown = gameShown + 1 end)
+				f:SetScript("OnLeave", function() gameShown = gameShown + 1 end)
+			end
+			return f
+		end
+		local ok, err = pcall(Mock.communities.Open)
+		CreateFrame = create
+		truthy(ok, tostring(err))
+		local tab = Tab().tab
+		isNil(tab:GetScript("OnEnter"))
+		isNil(tab:GetScript("OnLeave"))
+		isNil(tab.tooltip, "nothing for the game's tooltip to show")
+		Mock.RunScript(tab, "OnEnter")
+		truthy(AzerothAccord.Widgets.Tooltip.IsShown())
+		Mock.RunScript(tab, "OnLeave")
+		eq(gameShown, 0, "the template's handlers never run")
+		Tab().tab:Click()
+		truthy(A().Window:IsShown(), "the click still works")
+	end)
+
 	it("attaches at login when the guild window is already loaded, and again after /reload", function()
 		T.boot(function(M) guild() M.communities.Load() end)
 		notNil(Tab().tab)

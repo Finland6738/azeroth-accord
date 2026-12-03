@@ -276,7 +276,10 @@ local function buildTab(cf)
 	end
 	icon:SetTexture(ns.Assets.logos.logo_64.path)   -- the addon's logo (SPEC-10 Q2), inside the game's frame
 	tab.accordIcon = icon
-	tab.tooltip = L["ADDON_TITLE"]
+	-- One tooltip only, ours (#493): the game's tab template shows GameTooltip in its own OnEnter (from tab.tooltip). Its
+	-- scripts are removed from our tab before ours are hooked, and tab.tooltip is not set.
+	tab:SetScript("OnEnter", nil)
+	tab:SetScript("OnLeave", nil)
 	Widgets.Tooltip.Attach(tab, function() return { L["ADDON_TITLE"], L["TAB_TOOLTIP"] } end, "RIGHT")
 	tab:SetScript("OnClick", function() GuildTab:OnTabClick() end)   -- a second click keeps the panel (like Blizzard's tabs)
 	return tab

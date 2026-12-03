@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (guild window tab: one tooltip, #493)
+
+- The Accord tab in the game's guild window shows only Accord's tooltip: the handlers of the game's tab frame, which could add the game's own tooltip on top, are removed from our tab (review U-17). Only Lua changed: `/reload` is enough. The double tooltip was not reproduced or checked in the real client.
+
 ### Changed (one date and time formatter, realm time, #489)
 
 - Every date and time on screen now comes from one place (`Core/Dates.lua`, review U-10) and follows one rule: **realm time**, the clock of the game calendar. Before, the same look meant the realm's time in events, the computer's time in polls, message-of-the-day history, the handbook, the diary, bank requests and rallies, and UTC in the timeline and season roster.
