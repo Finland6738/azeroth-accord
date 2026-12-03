@@ -218,7 +218,7 @@ La richiesta non porta nulla di chi chiede: il nome del mittente lo dà il serve
 
 | Lato | Regola |
 |---|---|
-| Chi chiede | lo stesso giocatore al più una volta ogni **10 minuti** (prima si mostra la copia tenuta, con la sua età); al più **6 richieste ogni 10 minuti** in tutto; aspetta la risposta **15 s**; accetta una risposta solo dal nome a cui ha chiesto e solo entro **30 s** dalla richiesta; una risposta non chiesta si scarta. |
+| Chi chiede | lo stesso giocatore al più una volta ogni **10 minuti** (prima si mostra la copia tenuta, con la sua età); al più **6 richieste ogni 10 minuti** in tutto, dove una richiesta senza alcuna risposta dal nome chiesto smette di contare dopo **2 minuti** (#472, review M-13; una risposta, anche scartata, la tiene contata per i 10 minuti, e lo stesso giocatore aspetta comunque 10 minuti); aspetta la risposta **15 s**; accetta una risposta solo dal nome a cui ha chiesto e solo entro **30 s** dalla richiesta; una risposta non chiesta si scarta. |
 | Chi risponde | allo stesso mittente al più **una risposta ogni 10 minuti** (le altre richieste si ignorano in silenzio); al più **20 risposte `data` all'ora** e **40 risposte in tutto all'ora**, poi ignora in silenzio fino all'ora seguente; la quarantena dei mittenti che inondano di `Transport` ([SPEC-11 §6.3](SPEC-11-data-trust.md)) vale anche per chi non è nella gilda. |
 
 Il silenzio non dice nulla a chi abusa; chi chiede onestamente vede la copia tenuta o il caso di §7. Il debug (`/accord debug`, Discovery) conta richieste, risposte e rifiuti per motivo, mai i nomi (Q145).
@@ -361,7 +361,7 @@ Un membro non ha nessuna faccia: il suo client non mostra mai l'icona.
 ## 10. Traffico
 
 - **Nella gilda**: un record `gprofile` (≤ 2,5 KB, Q158) su `GUILD` a ogni pubblicazione o modifica, poi come ogni insieme; il riepilogo `gp` costa 11 byte per autore solo nelle gilde che pubblicano (`sparse`). Il budget di [SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10) non cambia. **Misura di M20.2** (`Tests/test_guild_profile.lua`): un salvataggio e una pubblicazione di un profilo completo vanno in un solo invio, **408 B in 2 messaggi** su `GUILD`; il `BHELLO` di 1000 autori con `gpb` 669 B (limite 720 B, Q117).
-- **Fuori dalla gilda**: una richiesta è di circa 40 B; una risposta `data` di 1–2,5 KB (4–12 pezzi), `same` e `none` di circa 30 B. Nel caso peggiore un giocatore molto chiesto manda 20 risposte `data` all'ora: circa 50 KB/ora, 0,8 KB/min, sotto il limite del client più carico (2 KB/min) e solo per lui; chi chiede manda al più 6 richieste ogni 10 minuti.
+- **Fuori dalla gilda**: una richiesta è di circa 40 B; una risposta `data` di 1–2,5 KB (4–12 pezzi), `same` e `none` di circa 30 B. Nel caso peggiore un giocatore molto chiesto manda 20 risposte `data` all'ora: circa 50 KB/ora, 0,8 KB/min, sotto il limite del client più carico (2 KB/min) e solo per lui; chi chiede ha al più 6 richieste contate (§6.3): 6 ogni 10 minuti se rispondono, al più 6 ogni 2 minuti, tutte da un suo clic, se nessuna risponde.
 - Nessun messaggio periodico: senza richieste M20 non aggiunge traffico fuori dalla gilda.
 
 ## 11. Accessibilità delle viste nuove

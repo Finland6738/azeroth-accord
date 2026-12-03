@@ -242,6 +242,37 @@ describe("asking (SPEC-25 §6.1, §6.3, §6.4)", function()
 		truthy(D():Ask({ name = "Ann-Dale" }), "10 minutes later")
 	end)
 
+	it("a request without an answer stops counting after 2 minutes; an answered one keeps counting (#472)", function()
+		truthy(D():Ask({ name = "Ann-Dale" }))
+		deliver("Ann-Dale", { k = "none", g = "Accord" })
+		for i = 1, 5 do truthy(D():Ask({ name = "Silent" .. i .. "-Dale" })) end
+		Mock.Advance(119)
+		local ok, why, left = D():Ask({ name = "Next-Dale" })
+		falsy(ok); eq(why, "busy"); truthy(left > 0 and left < 2, "the seconds until a place is free")
+		Mock.Advance(2)
+		ok, why = D():Ask({ name = "Silent1-Dale" })
+		falsy(ok); eq(why, "wait", "the same silent player still waits 10 minutes")
+		for i = 1, 5 do truthy(D():Ask({ name = "Next" .. i .. "-Dale" }), "freed " .. i) end
+		ok, why = D():Ask({ name = "Next6-Dale" })
+		falsy(ok); eq(why, "busy", "the answered one still counts: never more than 6")
+		Mock.Advance(121)
+		for i = 6, 10 do truthy(D():Ask({ name = "Next" .. i .. "-Dale" })) end
+		ok, why = D():Ask({ name = "Next11-Dale" })
+		falsy(ok); eq(why, "busy")
+		Mock.Advance(360)   -- 10 minutes after the answered one
+		for i = 11, 16 do truthy(D():Ask({ name = "Next" .. i .. "-Dale" })) end
+	end)
+
+	it("an answer that is dropped still keeps its place (#472)", function()
+		for i = 1, 6 do
+			truthy(D():Ask({ name = "Other" .. i .. "-Dale" }))
+			deliver("Other" .. i .. "-Dale", { k = "data" })
+		end
+		Mock.Advance(121)
+		local ok, why = D():Ask({ name = "Seventh-Dale" })
+		falsy(ok); eq(why, "busy")
+	end)
+
 	it("a different guild name is rejected (Q150); the right one is taken and held", function()
 		D():Ask({ unit = "target" })
 		deliver("Bob-Stone", dataAnswer({ g = "Other Guild" }))

@@ -13,7 +13,8 @@
 --
 -- Asking (Discovery:Ask): only a character without a guild (Q143), never the player themself, never a player of the other
 -- faction (Q152); the same player at most once every ASK_EVERY seconds (the copy held is shown instead), at most
--- ASK_LIMIT requests in all; the request leaves without a guild key (Transport opts.guildless) and is dropped if the
+-- ASK_LIMIT requests in all, where a request with no answer from the name asked stops counting after FREE_AFTER seconds
+-- (#472; the same player still waits ASK_EVERY); the request leaves without a guild key (Transport opts.guildless) and is dropped if the
 -- character joins a guild meanwhile. It waits WAIT seconds; then the game's information is shown (§7): the guild's name
 -- of the unit at once, its members with an inspect (Q153). An answer counts only from the name asked and within ACCEPT
 -- seconds; with a unit its guild name must be the one the game gives for that unit, else it is dropped (Q150). Anything
@@ -49,6 +50,7 @@ local lower, gsub, format = string.lower, string.gsub, string.format
 D.TYPE = "GPROF"
 D.ASK_EVERY = 600            -- asker: the same player at most once in 10 minutes (SPEC-25 §6.3)
 D.ASK_LIMIT = { 6, 600 }     -- asker: at most 6 requests in 10 minutes
+D.FREE_AFTER = 120           -- asker: a request still without any answer after 2 minutes leaves ASK_LIMIT (#472)
 D.WAIT = 15                  -- asker: seconds before "no answer" (Q144)
 D.ACCEPT = 30                -- asker: an answer counts only within 30 s of the request
 D.ANSWER_EVERY = 600         -- answerer: one answer per sender in 10 minutes, the others ignored in silence
@@ -69,7 +71,7 @@ local function resetState()
 	state = {
 		requests = {},   -- form key of the name asked -> the request (the latest one per player)
 		current = nil,   -- the latest request (the Discover panel of M20.5)
-		asks = {},       -- times of this player's requests (ASK_LIMIT)
+		asks = {},       -- this player's requests that count for ASK_LIMIT
 		answered = {},   -- form key of a sender -> when it was answered (ANSWER_EVERY)
 		dataLog = {}, allLog = {},   -- times of the answers sent (DATA_LIMIT, ALL_LIMIT)
 		logoAnswered = {}, logoLog = {},   -- the logos sent: per sender (LOGO_EVERY), their times (LOGO_LIMIT)
@@ -123,10 +125,20 @@ local function prune(log, window, t)
 	return #log
 end
 
--- The seconds until the oldest entry of a full log leaves the window.
-local function leftOf(log, window, t)
-	local oldest = log[1]
-	return oldest and max(0, window - (t - oldest)) or 0
+-- Keeps the requests that still count for ASK_LIMIT: an answered one for the whole window, one with no answer for
+-- FREE_AFTER seconds only (far beyond WAIT and ACCEPT, so a freed one is never still in flight). Returns how many are
+-- left and the seconds until the first of them leaves.
+local function pruneAsks(t)
+	local keep, soonest = {}, nil
+	for _, r in ipairs(state.asks) do
+		local left = (r.heard and D.ASK_LIMIT[2] or D.FREE_AFTER) - (t - r.at)
+		if left > 0 then
+			keep[#keep + 1] = r
+			if not soonest or left < soonest then soonest = left end
+		end
+	end
+	state.asks = keep
+	return #keep, soonest or 0
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -216,9 +228,8 @@ function D:CanAsk(target)
 	local t = now()
 	local r = target and state.requests[formKey(target.name)]
 	if r and t - r.at < D.ASK_EVERY then return false, "wait", D.ASK_EVERY - (t - r.at) end
-	if prune(state.asks, D.ASK_LIMIT[2], t) >= D.ASK_LIMIT[1] then
-		return false, "busy", leftOf(state.asks, D.ASK_LIMIT[2], t)
-	end
+	local counting, free = pruneAsks(t)
+	if counting >= D.ASK_LIMIT[1] then return false, "busy", free end
 	return true
 end
 
@@ -315,7 +326,7 @@ function D:Ask(spec, quiet)
 		return false, err
 	end
 	state.requests[key], state.current = request, request
-	state.asks[#state.asks + 1] = request.at
+	state.asks[#state.asks + 1] = request
 	stats.asks = stats.asks + 1
 	if target.unit then readGame(request, target) end
 	if not quiet then say(L("DISC_ASKING"):format(target.name)) end
@@ -406,6 +417,7 @@ local function onAnswer(msg, sender)
 		if D.SameName(r.name, sender) then request = r break end
 	end
 	if not request then return dropIn("unasked") end
+	request.heard = true   -- any answer from the name asked, kept or dropped, keeps its place in ASK_LIMIT
 	if not (request.status == "asking" or request.status == "noanswer") then return dropIn("again") end
 	if now() - request.at > D.ACCEPT then return dropIn("late") end
 	local mine = compat().Player.Faction()

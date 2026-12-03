@@ -36,7 +36,7 @@ From the next version the **Guilds** destination has the **Guild Finder** pictur
 
 If the menu has no *Discover guild* entry, use **`/accord guild Name-Realm`** (or `/accord guild` with the player targeted), or the **Discover *Name*'s guild** button in the panel while you target a player.
 
-You can ask the same player **once every 10 minutes** (before that you see the copy you kept) and about six players in 10 minutes. You cannot ask a player of the other faction: a whisper does not reach them.
+You can ask the same player **once every 10 minutes** (before that you see the copy you kept) and about six players in 10 minutes. A player who sends no answer at all stops counting among the six after 2 minutes, so players without Accord do not stop your search. You cannot ask a player of the other faction: a whisper does not reach them.
 
 ### When there is no answer
 

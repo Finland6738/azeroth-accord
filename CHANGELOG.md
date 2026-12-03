@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (unanswered guild requests no longer stall the search, #472)
+
+- A **Discover guild** request that gets no answer stops counting among the 6 allowed in 10 minutes after 2 minutes (review M-13). Answered requests count as before, and the same player can still be asked only once every 10 minutes.
+- No new string, Lua or media file: `/reload` is enough. Not checked in the real client.
+
 ### Changed (a bid shows your gold, #468)
 
 - Confirming an auction **bid** now also says how much gold this character carries, in the warning colour when the bid is higher (review M-08). It never blocks the bid and nothing is sent.
