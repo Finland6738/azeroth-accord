@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (recipe icons outside the Recipes tab, #543)
+
+- **Professions > Levelling** showed the same generic icon on every recipe of the route. The route, the levelling tracker, the shopping list, the craft list (who can craft it), the orders table and the New order window now draw the same icon as the Recipes tab: the item the recipe makes. A missing one is asked to the game and appears when it arrives.
+- No new string, Lua or media file: `/reload` is enough. Not checked in the real client.
+
 ### Fixed (unanswered guild requests no longer stall the search, #472)
 
 - A **Discover guild** request that gets no answer stops counting among the 6 allowed in 10 minutes after 2 minutes (review M-13). Answered requests count as before, and the same player can still be asked only once every 10 minutes.

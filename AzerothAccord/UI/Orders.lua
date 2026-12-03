@@ -255,12 +255,19 @@ local function setupRow(row)
 	row:HookScript("OnLeave", function() Widgets.Tooltip.Hide() end)
 end
 
+-- The recipe's icon, as the Recipes tab draws it (#543); a missing one is asked for and comes with REAGENTS_CHANGED.
+local function setRecipeIcon(texture, recipe)
+	local R, wanted = ns.Recipes, {}
+	local icon = R and R.IconOf(recipe, wanted)
+	if icon then texture:SetTexture(icon) texture:Show() else texture:Hide() end
+	if R then R.AskIcons(wanted) end
+end
+
 local function updateRow(row, d)
-	local info = ns.Recipes and ns.Recipes.SpellData(d.recipe)
 	local pos = View.frame.table.pos and View.frame.table.pos[1]
 	row.icon:ClearAllPoints()
 	row.icon:SetPoint("LEFT", row, "LEFT", pos and pos.x or 8, 0)
-	if info and info.icon then row.icon:SetTexture(info.icon) row.icon:Show() else row.icon:Hide() end
+	setRecipeIcon(row.icon, d.recipe)
 	local action = d.actions[1]
 	if action and not QUIET[action] then
 		row.step.action = action
@@ -574,8 +581,7 @@ function View:OpenNew(crafter, recipe, opts)
 	if not self.dialog then self.dialog = buildNew() end
 	local d = self.dialog
 	d.recipeId, d.from, d.crafters = recipe, opts and opts.from or nil, list
-	local info = ns.Recipes and ns.Recipes.SpellData(recipe)
-	if info and info.icon then d.icon:SetTexture(info.icon) d.icon:Show() else d.icon:Hide() end
+	setRecipeIcon(d.icon, recipe)
 	d.recipe:SetText(escape(M.RecipeName(recipe)))
 	local choices = {}
 	for i, c in ipairs(list) do
@@ -657,6 +663,18 @@ if ns.addon then
 			if ns.MemberCard then ns.MemberCard:Refresh() end
 			View:Redraw()
 			if ns.MarketView then ns.MarketView:Changed() end
+		end)
+		-- a recipe's made item arrived: its icon (#543). One redraw after the burst (it may come from within a draw).
+		local pending = false
+		local function icons()
+			pending = false
+			View:Redraw()
+			local d = View.dialog
+			if d and d:IsShown() and d.recipeId then setRecipeIcon(d.icon, d.recipeId) end
+		end
+		ns.Bus:On("REAGENTS_CHANGED", function()
+			if pending or not (O() and O().Enabled()) then return end
+			pending = ns.Compat and ns.Compat.After(0.2, icons) and true or false
 		end)
 		ns.Bus:On("GUILD_CHANGED", function()
 			View.who, View.closed, View.selected, View.armed, View.error = "all", false, nil, nil, nil

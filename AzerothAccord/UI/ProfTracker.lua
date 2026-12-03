@@ -162,7 +162,9 @@ function Tracker.Describe(line)
 	else
 		d.state = "step"
 		d.recipe = step.recipe
-		d.recipeName, d.icon = LV().RecipeName(step.recipe)
+		local wanted = {}
+		d.recipeName, d.icon = LV().RecipeName(step.recipe, wanted)
+		if ns.Recipes then ns.Recipes.AskIcons(wanted) end
 		local th = ns.SkillThresholds and ns.SkillThresholds:Get(step.recipe, line)
 		d.colour = th and ns.SkillThresholds.Colour(th, skill.rank) or step.colour
 		if d.colour == "red" then d.colour = step.colour end

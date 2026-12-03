@@ -585,13 +585,14 @@ end
 
 -- The recipes of the list as rows of the first table.
 function View.RecipeRows()
-	local out = {}
+	local out, wanted = {}, {}
 	for _, e in ipairs(S():List()) do
 		local data = ns.Recipes.SpellData(e.recipe)
 		local mats = ns.Reagents and ns.Reagents:Get(e.recipe)
 		out[#out + 1] = { recipe = e.recipe, n = e.n, name = data and data.name or L["RV_RECIPE_ID"]:format(e.recipe),
-			resolved = data ~= nil, icon = data and data.icon or nil, made = mats and mats.made or nil }
+			resolved = data ~= nil, icon = ns.Recipes.IconOf(e.recipe, wanted), made = mats and mats.made or nil }
 	end
+	ns.Recipes.AskIcons(wanted)
 	return out
 end
 

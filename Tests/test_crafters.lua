@@ -303,3 +303,16 @@ describe("review DAT-05 and DAT-01: dropped professions and the fields of a list
 		isNil(m.rank)
 	end)
 end)
+
+describe("the recipe's icon in the craft list (#543)", function()
+	before_boot(function() guild() end)
+
+	it("is the made item's, as in the Recipes tab, not the spell's", function()
+		put(BOB, ALCHEMY, { 2330 })
+		AzerothAccord.Config.db.account.reagents = { [2330] = { out = 118, made = 1, r = { { 2447, 1 } } } }
+		Mock.items.info[118] = { name = "Minor Healing Potion", quality = 1, icon = 134830 }
+		local rec = X():Search("minor healing").recipes[1]
+		eq(rec.icon, 134830)
+		eq(X().Rows({ recipes = { rec } })[1].icon, 134830)
+	end)
+end)

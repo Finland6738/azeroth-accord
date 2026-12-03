@@ -1101,3 +1101,18 @@ describe("the orders between clients", function()
 		truthy(st.max.bytesPerMinute <= 2048, "churn busiest client " .. st.max.bytesPerMinute)
 	end)
 end)
+
+describe("the recipe's icon in the New order window (#543)", function()
+	before_boot(setup())
+
+	it("is the made item's, as in the Recipes tab, also when it arrives after the window opened", function()
+		recipes(BOB)
+		Mock.items.info[118] = { name = "Minor Healing Potion", quality = 1, icon = 134830 }
+		local d = must(V():OpenNew(BOB, POTION))
+		eq(d.icon:GetTexture(), 1, "the spell's until the item is known")
+		A().Config.db.account.reagents = { [POTION] = { out = 118, made = 1, r = { { 2447, 1 } } } }
+		A().Bus:Emit("REAGENTS_CHANGED", POTION)
+		settle()
+		eq(d.icon:GetTexture(), 134830)
+	end)
+end)

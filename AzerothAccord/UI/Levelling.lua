@@ -208,10 +208,13 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- The steps
 ---------------------------------------------------------------------------------------------------------------------
-function View.RecipeName(recipe)
-	local data = ns.Recipes and ns.Recipes.SpellData(recipe)
-	if data and data.name then return data.name, data.icon, true end
-	return L["RV_RECIPE_ID"]:format(recipe), nil, false
+-- name, icon, resolved. The icon is the Recipes tab's (Recipes.IconOf, #543): `wanted` collects the recipes to ask for.
+function View.RecipeName(recipe, wanted)
+	local R = ns.Recipes
+	local data = R and R.SpellData(recipe)
+	local icon = R and R.IconOf(recipe, wanted) or nil
+	if data and data.name then return data.name, icon, true end
+	return L["RV_RECIPE_ID"]:format(recipe), icon, false
 end
 
 local function colourWord(colour) return L["LVL_COLOUR_" .. tostring(colour):upper()] end
@@ -222,10 +225,11 @@ function View.StepRows(route, rank)
 	if not route then return out end
 	rank = rank or route.from
 	local _, current = R().CurrentStep(route, rank)
+	local wanted = {}
 	for i, st in ipairs(route.steps) do
 		local row = { index = i, from = st.from, to = st.to, recipe = st.recipe, train = st.train, cost = st.cost, step = st }
 		if st.recipe then
-			row.name, row.icon, row.resolved = View.RecipeName(st.recipe)
+			row.name, row.icon, row.resolved = View.RecipeName(st.recipe, wanted)
 			row.range = L["LVL_RANGE"]:format(st.from, st.to)
 			row.colour = st.colour
 			row.colourText = st.estimated and L["LVL_ESTIMATED"]:format(colourWord(st.colour)) or colourWord(st.colour)
@@ -245,6 +249,7 @@ function View.StepRows(route, rank)
 		row.stateText = row.state == "later" and "" or L["LVL_STATE_" .. row.state:upper()]
 		out[#out + 1] = row
 	end
+	if ns.Recipes then ns.Recipes.AskIcons(wanted) end
 	return out, current
 end
 

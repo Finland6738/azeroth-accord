@@ -235,9 +235,9 @@ end
 local function research(self)
 	local c = self.craft
 	if not c.dirty and c.result then return end
+	c.dirty = false   -- before the search: an icon it asks for may answer at once and mark it dirty again (#543)
 	c.result = ns.Crafters and ns.Crafters:Search(c.query, { onlineOnly = c.onlineOnly }) or { status = "none", recipes = {}, total = 0, more = 0, pending = 0 }
 	c.rows = ns.Crafters and ns.Crafters.Rows(c.result) or {}
-	c.dirty = false
 end
 
 ---------------------------------------------------------------------------------------------------------------------

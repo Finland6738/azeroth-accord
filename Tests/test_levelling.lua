@@ -568,3 +568,25 @@ describe("the switch professions off", function()
 		eq(#Mock.errors, 0)
 	end)
 end)
+
+describe("the recipes' icons (#543)", function()
+	before_boot(setup())
+
+	it("are the Recipes tab's (the made item), asked for when not cached, in the route, tracker data and list", function()
+		ready()
+		Mock.items.info[BOLT].icon = 134830
+		openPage()
+		Mock.Advance(5)
+		local step
+		for _, r in ipairs(V().frame.steps:GetData()) do if r.recipe == R1 then step = r end end
+		must(step)
+		eq(step.icon, 134830, "not the spell's generic icon")
+		local route = RT():ComputeNow(TAILORING)
+	A().Config.db.account.reagents = nil
+		V().StepRows(route, 1)
+		Mock.Advance(5)
+		truthy(A().Reagents:Get(R1), "asked for again")
+		truthy(SH():Add(R1, 1))
+		eq(AzerothAccord.ShoppingView.RecipeRows()[1].icon, 134830)
+	end)
+end)

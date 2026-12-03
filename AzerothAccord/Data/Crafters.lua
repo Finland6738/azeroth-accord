@@ -176,17 +176,19 @@ function Crafters:Search(query, opts)
 		return a.id < b.id
 	end)
 	local R = ns.Recipes
+	local wanted = {}   -- the recipes whose made item is not cached yet (their icon, #543)
 	for _, f in ipairs(found) do
 		local accounts, count = crafters(f.id, opts)
 		if count > 0 then
 			result.total = result.total + 1
 			if #result.recipes < Crafters.MAX_RECIPES then
 				local data = R and R.SpellData(f.id)
-				result.recipes[#result.recipes + 1] = { id = f.id, name = data and data.name or f.name, icon = data and data.icon, count = count,
+				result.recipes[#result.recipes + 1] = { id = f.id, name = data and data.name or f.name, icon = R and R.IconOf(f.id, wanted), count = count,
 					accounts = accounts }
 			end
 		end
 	end
+	if R then R.AskIcons(wanted) end
 	result.more = result.total - #result.recipes
 	if result.total == 0 then result.status = "none" end
 	return result
