@@ -382,7 +382,8 @@ end
 -- --- Badge ------------------------------------------------------------------------------------------------------------
 
 -- "err" is the badge of Material 3 (a thing to do, a count): on-error over a solid err fill. The other tones are the
--- status labels of Accord (online, main, a version): the tone's text over its colour at 16 %.
+-- status labels of Accord (online, main, a version): the tone's text over its colour at 16 %. The state tones (ok, warn)
+-- lie on an opaque surface-1 base, so their contrast does not depend on the surface under the badge (#495).
 local BADGE_TONES = { err = "err", accent = "accent-text", ok = "ok", warn = "warn", neutral = "text-2" }
 Widgets.BADGE_TONES = BADGE_TONES
 
@@ -393,6 +394,10 @@ function Widgets.Badge(parent, text, tone)
 	local f = CreateFrame("Frame", nil, parent)
 	f.fill = Theme.Slice(f, "rr_fill_8", "err", "BACKGROUND")
 	f.fill:SetAllPoints(f)
+	f.base = Theme.Slice(f, "rr_fill_8", "surface-1", "BACKGROUND")
+	f.base:SetDrawLayer("BACKGROUND", -1)
+	f.base:SetAllPoints(f)
+	f.base:Hide()
 	f.dot = f:CreateTexture(nil, "BACKGROUND")
 	f.dot:SetTexture(Assets.textures.circle.path)
 	f.dot:SetAllPoints(f)
@@ -413,6 +418,7 @@ function Widgets.Badge(parent, text, tone)
 		local small = newText == ""
 		self.dot:SetShown(small)
 		self.fill:SetShown(not small)
+		self.base:SetShown(not small and (tone == "ok" or tone == "warn"))
 		if small then
 			self:SetSize(6, 6)
 		else

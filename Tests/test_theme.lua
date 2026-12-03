@@ -192,12 +192,27 @@ describe("contrast", function()
 	end)
 
 	-- #495 (review A-04)
-	it("the error text reaches 4.5:1 on every card surface and surface-3, in every theme and mode (#495)", function()
+	it("the ok and warn badges read: 16 percent over their opaque surface-1 base, wherever they lie (#495)", function()
 		for id in pairs(Th().themes) do
 			for _, mode in ipairs(MODES) do
-				for _, s in ipairs({ "bg", "surface-1", "surface-2", "surface-3" }) do
-					local ratio = contrast(colorM(id, "err", mode), color(id, s))
-					truthy(ratio >= 4.5, ("%s/%s err on %s = %.2f"):format(id, mode, s, ratio))
+				for _, token in ipairs({ "ok", "warn" }) do
+					local c, under = colorM(id, token, mode), color(id, "surface-1")
+					local fill = { c[1] * 0.16 + under[1] * 0.84, c[2] * 0.16 + under[2] * 0.84, c[3] * 0.16 + under[3] * 0.84 }
+					local ratio = contrast(c, fill)
+					truthy(ratio >= 4.5, ("%s/%s %s badge = %.2f"):format(id, mode, token, ratio))
+				end
+			end
+		end
+	end)
+
+	it("the state texts reach 4.5:1 on every surface, raised included, in every theme and mode (#495)", function()
+		for id in pairs(Th().themes) do
+			for _, mode in ipairs(MODES) do
+				for _, token in ipairs({ "ok", "warn", "err" }) do
+					for _, s in ipairs({ "bg", "surface-1", "surface-2", "surface-3", "raised" }) do
+						local ratio = contrast(colorM(id, token, mode), color(id, s))
+						truthy(ratio >= 4.5, ("%s/%s %s on %s = %.2f"):format(id, mode, token, s, ratio))
+					end
 				end
 			end
 		end
@@ -475,7 +490,7 @@ describe("contrast", function()
 		near(worst, 6.88, 0.01)
 		near(pair("accord", "on-accent", "accent"), 8.55, 0.01)
 		near(pair("accord", "accent", "bg"), 9.34, 0.01)
-		near(pair("accord", "err", "surface-1"), 6.44, 0.01)
+		near(pair("accord", "err", "surface-1"), 7.02, 0.01)
 	end)
 end)
 

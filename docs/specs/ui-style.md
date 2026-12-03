@@ -275,7 +275,7 @@ gioco (sfondo `bg` dentro la cornice di Blizzard), il logo come icona della sche
 | `accent-text` | `#D9B54E` | numeri, sopratitoli, colonna ordinata |
 | `accent-2` | `#4FBF8E` | secondo colore del gradiente del pulsante (verde menta) |
 | `neon` / `neon-core` | `#7DE8B5` / `#3FB07F` | un solo elemento neon per vista: il bagliore menta del logo |
-| `ok` / `warn` / `err` | `#5CCB8D` / `#F2B33D` / `#FF7A6E` | stati, annullamenti |
+| `ok` / `warn` / `err` | `#5CCB8D` / `#F2B33D` / `#FF877C` | stati, annullamenti |
 | `highlight` | `rgba(255,255,255,.06)` | riga di luce di 1 px in cima alla card |
 | `scrim` | `rgba(1,10,12,.72)` | velo dei dialog |
 | `grad-1` … `grad-4` | `#D9B54E → #9FE3A8 → #4FBF8E → #1F7A64` | barre sottili, timer (oro → menta → verde) |
@@ -297,10 +297,11 @@ le superfici indicate:
 | `text-3` su `bg`, `surface-1`, `surface-2` | 3:1 | **6,11** |
 | `accent-text` su `bg`, `surface-1`, `surface-2` | 4,5:1 | **7,32** |
 | `on-accent` su `accent` | 4,5:1 | **8,55** |
-| `ok`, `warn`, `err` su `surface-1` | 4,5:1 | `err`: **6,44** (`ok` 8,09, `warn` 8,80) |
-| `ok`, `warn`, `err` su `surface-3` e `raised` | 3:1 | `err`: **4,15** (`ok` 5,21, `warn` 5,67) |
-| `err` come testo su `bg`, `surface-1/2/3`, nei tre temi e in ogni modalità di §10 (#495) | 4,5:1 | **≥ 4,5** |
+| `ok`, `warn`, `err` su `surface-1` | 4,5:1 | `err`: **7,02** (`ok` 8,09, `warn` 8,80) |
+| `ok`, `warn`, `err` su `surface-3` e `raised` | 4,5:1 | `err`: **4,52** (`ok` 5,21, `warn` 5,67) |
+| testi `ok`, `warn`, `err` su `bg`, `surface-1/2/3` e `raised`, nei tre temi e in ogni modalità di §10 (#495) | 4,5:1 | **≥ 4,5** |
 | badge `err` (tono al 16 % sotto il suo testo) su `bg`, `surface-1`, `surface-2`, idem (#495) | 4,5:1 | **≥ 4,5** |
+| badge `ok` e `warn` (tono al 16 % su una base piena `surface-1`), nei tre temi e in ogni modalità (#495) | 4,5:1 | **≥ 4,5** |
 | testi `ok`, `warn`, `err`, `text-3` su una riga scelta: scritti in `on-secondary-container` (`Theme.OnSelection`, #495) | 4,5:1 | **8,24** |
 | `accent` su `bg` (elementi non testuali) | 3:1 | **9,34** |
 
@@ -622,7 +623,8 @@ misure, ruoli e stati di ogni componente. Dove una regola è stata adattata, e p
   barre degli strumenti e nelle righe dei moduli (pulsanti e campi), 32 per un pulsante dentro la riga di un elenco.
   Chip, menu a tendina e segmentati restano a 32.
 - **Badge.** Il badge `err` è per le cose da fare (4 punti per lato, al più 34). Le etichette di stato (Online, Main,
-  versione, conteggi che informano soltanto) sono lo stesso widget nella tinta dello stato al 16 %, con 8 punti per lato
+  versione, conteggi che informano soltanto) sono lo stesso widget nella tinta dello stato al 16 % (le tinte `ok` e `warn`
+  su una base piena `surface-1`, così il contrasto non dipende dalla superficie sotto, #495), con 8 punti per lato
   e senza larghezza massima: un badge rosso direbbe di agire.
 - **Dialog**: il minimo di 280 vale sempre; il massimo di 560 vale per conferme e scelte, non per le finestre con un
   testo lungo o una tabella (diagnostica, esportazione, copia di sicurezza, reclutamento, revisione), che sarebbero

@@ -114,7 +114,7 @@ Theme.themes = {
 		["text-1"] = hex("#E8F3EC"), ["text-2"] = hex("#BFD6CB"), ["text-3"] = hex("#8FB0A3"),
 		["on-accent"] = hex("#261C00"), accent = hex("#D9B54E"), ["accent-hover"] = hex("#E8CB72"), ["accent-text"] = hex("#D9B54E"),
 		["accent-2"] = hex("#4FBF8E"), neon = hex("#7DE8B5"), ["neon-core"] = hex("#3FB07F"),
-		ok = hex("#5CCB8D"), warn = hex("#F2B33D"), err = hex("#FF7A6E"),
+		ok = hex("#5CCB8D"), warn = hex("#F2B33D"), err = hex("#FF877C"),
 		highlight = rgba(255, 255, 255, .06), scrim = rgba(1, 10, 12, .72),
 		["grad-1"] = hex("#D9B54E"), ["grad-2"] = hex("#9FE3A8"), ["grad-3"] = hex("#4FBF8E"), ["grad-4"] = hex("#1F7A64"),
 		-- M3 roles (§9.1): a dark olive-gold tonal fill (the banner's gold, muted) with a pale gold on it, a light mint
@@ -175,7 +175,7 @@ local GRAPH_DARK_BY = { "#279C94", "#E87DA7", "#D9353C", "#F1BE27", "#3367E6", "
 -- theme -> mode -> token -> colour. tools/check_colour_vision.py reads these lines: keep one visionSet per line.
 Theme.vision = {
 	nebula = {
-		rg = visionSet("#0C7CF4", "#FBC837", "#CA765F", { "#9D9C8E", "#5E99FD", "#FBF51B", "#FEBB71", "#F67621" }, GRAPH_DARK_RG),
+		rg = visionSet("#268AF5", "#FBC837", "#CA765F", { "#9D9C8E", "#5E99FD", "#FBF51B", "#FEBB71", "#F67621" }, GRAPH_DARK_RG),
 		by = visionSet("#19EBBF", "#FAA7DE", "#FE431E", { "#9D9C8E", "#19EBBF", "#F2BCE3", "#FE6C8F", "#FB6F49" }, GRAPH_DARK_BY),
 	},
 	aurora = {
@@ -183,8 +183,8 @@ Theme.vision = {
 		by = visionSet("#146350", "#9F0F80", "#B12307", { "#423C31", "#045B48", "#AB0C94", "#642D39", "#B9050E" }, { "#2A9887", "#CF6BA1", "#DB173D", "#B48427", "#8685C9", "#52721A", "#79519A", "#AD5010", "#3A95B9" }),
 	},
 	accord = {
-		rg = visionSet("#3C91FD", "#FBC837", "#DE937F", { "#B8B9AA", "#4AB8FD", "#B8B40B", "#FECB74", "#F4967D" }, GRAPH_DARK_RG),
-		by = visionSet("#19EBBF", "#F44BC9", "#FF7A63", { "#B8B9AA", "#19EBBF", "#FCC6ED", "#FD8AA2", "#FE9072" }, GRAPH_DARK_BY),
+		rg = visionSet("#6DACFE", "#FBC837", "#DF9885", { "#B8B9AA", "#4AB8FD", "#B8B40B", "#FECB74", "#F4967D" }, GRAPH_DARK_RG),
+		by = visionSet("#19EBBF", "#F77FD9", "#FF8773", { "#B8B9AA", "#19EBBF", "#FCC6ED", "#FD8AA2", "#FE9072" }, GRAPH_DARK_BY),
 	},
 }
 

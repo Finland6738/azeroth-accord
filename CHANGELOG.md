@@ -50,6 +50,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - Error text reaches 4.5:1 on the window and card surfaces in every theme and colour-vision mode, badges included: the
   red is a little lighter on Accord and in some modes of Nebula, a little deeper on Aurora.
 - On a selected row, state colours and muted text are written in the selection's text colour.
+- Success, warning and error text now reaches 4.5:1 on menus and dialogs too, and the success and warning badges stay
+  readable on every surface (they have a solid base): small colour changes on Accord and in one mode of Nebula.
 
 ### Added (Events: who has not answered and who is absent, #499)
 

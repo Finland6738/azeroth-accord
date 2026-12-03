@@ -82,7 +82,7 @@ THEMES = {
         "border-subtle": "rgba(232,243,236,.08)", "border": "rgba(232,243,236,.14)", "border-strong": "rgba(232,243,236,.26)",
         "text-1": "#E8F3EC", "text-2": "#BFD6CB", "text-3": "#8FB0A3", "on-accent": "#261C00",
         "accent": "#D9B54E", "accent-hover": "#E8CB72", "accent-text": "#D9B54E", "accent-2": "#4FBF8E",
-        "neon": "#7DE8B5", "neon-core": "#3FB07F", "ok": "#5CCB8D", "warn": "#F2B33D", "err": "#FF7A6E",
+        "neon": "#7DE8B5", "neon-core": "#3FB07F", "ok": "#5CCB8D", "warn": "#F2B33D", "err": "#FF877C",
         "grad": "#D9B54E, #9FE3A8 33%, #4FBF8E 66%, #1F7A64", "glow": "rgba(63,176,127,.45)", "glow-accent": "rgba(217,181,78,.35)",
         "highlight": "rgba(255,255,255,.06)", "scrim": "rgba(1,10,12,.72)",
         "secondary-container": "#3D4426", "on-secondary-container": "#F1E7BE", "inverse-surface": "#DDEBE3",
@@ -237,8 +237,8 @@ p { margin: 0 0 8px; }
 .pill { display: inline-flex; align-items: center; gap: 6px; height: 16px; padding: 0 8px; border-radius: 8px; font: 500 10px/1 var(--body); white-space: nowrap;
   background: color-mix(in srgb, var(--text-2) 16%, transparent); color: var(--text-2); }
 .pill.accent { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-text); }
-.pill.ok { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
-.pill.warn { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); }
+.pill.ok { background: color-mix(in srgb, var(--ok) 16%, var(--surface-1)); color: var(--ok); }
+.pill.warn { background: color-mix(in srgb, var(--warn) 16%, var(--surface-1)); color: var(--warn); }
 .pill.err { background: var(--err); color: var(--on-error); padding: 0 4px; min-width: 16px; justify-content: center; }
 .menu { position: absolute; background: var(--surface-2); border-radius: 4px; box-shadow: 0 12px 30px -8px rgba(0,0,0,.6); padding: 4px 0; z-index: 20; }
 .menu div { height: 32px; line-height: 32px; padding: 0 12px; font-size: 13px; position: relative; color: var(--text-1); }
