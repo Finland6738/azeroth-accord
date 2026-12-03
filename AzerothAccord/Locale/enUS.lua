@@ -638,6 +638,8 @@ L["BANKREQ_ACT_MISSING"] = "the request is no longer there"
 L["BANKREQ_ACT_STATUS"] = "the request has changed in the meantime"
 L["BANKREQ_ACT_OWNER"] = "it is not your request"
 L["BANKREQ_ACT_OFFICER"] = "only officers can do this"
+L["BANKREQ_ACT_OWN"] = "you cannot approve or fulfil a request of your own account"
+L["BANKREQ_OWN_TIP"] = "A request of your own account: another officer or the Guild Master must approve or fulfil it."
 L["BANKREQ_ACT_GUILD"] = "the guild data is not loaded yet"
 L["BANKREQ_ACT_OTHER"] = "it could not be saved"
 

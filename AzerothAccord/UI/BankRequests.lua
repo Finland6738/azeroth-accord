@@ -4,7 +4,8 @@
 -- details. It shows the open and approved ones, oldest first until a header sorts the table (ui-style §9.9, M13.8); the
 -- chips show the closed ones too, or only the player's own. The requester sees [Cancel] on an open request of their own;
 -- an officer sees the moves the request allows ([Approve], [Reject], which asks for the reason, [Fulfilled]) and the
--- "looks delivered" and "looks paid" proposals. The tooltip of a row gives the reason, the tip (to those who may see it)
+-- "looks delivered" and "looks paid" proposals. On a request of their own account Approve and Fulfilled are disabled and
+-- say why (BANK-30; the Guild Master excepted). The tooltip of a row gives the reason, the tip (to those who may see it)
 -- and the history. A request closed because its author left the guild says so in its status and tooltip (BANK-29).
 -- Handing the item over stays manual (BANK-24), and so does paying a tip (BANK-26): the addon never
 -- moves items or gold.
@@ -403,7 +404,7 @@ local BUTTON_GAP = 4
 -- Why a change of a request was refused (Req:Cancel, Req:Decide), as words; any other reason (the Store's) says only
 -- that it could not be saved: the internal code is never shown (review U-08).
 Mode.REFUSALS = { missing = "BANKREQ_ACT_MISSING", status = "BANKREQ_ACT_STATUS", owner = "BANKREQ_ACT_OWNER",
-	officer = "BANKREQ_ACT_OFFICER", guild = "BANKREQ_ACT_GUILD", player = "BANKREQ_ACT_GUILD" }
+	officer = "BANKREQ_ACT_OFFICER", own = "BANKREQ_ACT_OWN", guild = "BANKREQ_ACT_GUILD", player = "BANKREQ_ACT_GUILD" }
 
 function Mode.RefusalText(why)
 	return L[Mode.REFUSALS[why] or "BANKREQ_ACT_OTHER"]
@@ -439,6 +440,15 @@ local function actionText(d, action)
 	return L[Widgets.IsArmed(Mode, d.id .. ":" .. action) and "CONFIRM_BUTTON" or BUTTON_TEXT[action]]
 end
 
+-- What a row's button says under the mouse: why it is disabled, its name when it shows its icon only, else nothing.
+function Mode.ButtonTip(b)
+	if b.blocked then
+		if b.iconOnly then return { b:GetLabel(), L["BANKREQ_OWN_TIP"] } end
+		return L["BANKREQ_OWN_TIP"]
+	end
+	return b.iconOnly and b:GetLabel() or nil
+end
+
 -- The three buttons of a row (cancel and the officer's moves), each with the icon of its action, at the row's right end.
 local function addButtons(row)
 	row.buttons = {}
@@ -450,8 +460,9 @@ local function addButtons(row)
 				Mode.Click(d, self.action)
 			end })
 		b:SetFrameLevel((row:GetFrameLevel() or 1) + 2)
-		-- a button without its label names itself under the mouse
-		Widgets.Tooltip.Attach(b, function(self) return self.iconOnly and self:GetLabel() or nil end, "TOP")
+		-- a disabled button says why (BANK-30); one without its label names itself under the mouse
+		if b.SetMotionScriptsWhileDisabled then b:SetMotionScriptsWhileDisabled(true) end
+		Widgets.Tooltip.Attach(b, function(self) return Mode.ButtonTip(self) end, "TOP")
 		row.buttons[n] = b
 	end
 end
@@ -469,7 +480,9 @@ local function fillButtons(row, d, room)
 			b:SetIconName(ns.Assets.ActionIcon(BUTTON_TEXT[action]))
 			b:SetLabel(L[BUTTON_TEXT[action]])
 			need = need + b:LabelledWidth() + BUTTON_GAP
-			b.armed = Widgets.IsArmed(Mode, d.id .. ":" .. action)
+			b.blocked = d.blocked ~= nil and d.blocked[action] == true
+			b.armed = not b.blocked and Widgets.IsArmed(Mode, d.id .. ":" .. action)
+			b:SetEnabled(not b.blocked)
 			b:Show()
 		else
 			b:Hide()
@@ -545,7 +558,9 @@ local function requestMenu(d)
 	if d.canCancel then actions[#actions + 1] = "cancel" end
 	for _, m in ipairs(d.moves) do actions[#actions + 1] = m end
 	for _, action in ipairs(actions) do
-		items[#items + 1] = { text = actionText(d, action), onClick = function() Mode.Click(d, action) end }
+		if not (d.blocked and d.blocked[action]) then   -- the menu has no disabled entries: the row's button says why
+			items[#items + 1] = { text = actionText(d, action), onClick = function() Mode.Click(d, action) end }
+		end
 	end
 	return items
 end

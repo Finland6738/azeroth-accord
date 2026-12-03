@@ -639,6 +639,8 @@ L["BANKREQ_ACT_MISSING"] = "该请求已不存在"
 L["BANKREQ_ACT_STATUS"] = "该请求在此期间已发生变化"
 L["BANKREQ_ACT_OWNER"] = "这不是你的请求"
 L["BANKREQ_ACT_OFFICER"] = "只有官员可以这样做"
+L["BANKREQ_ACT_OWN"] = "不能批准或完成自己账号的申请"
+L["BANKREQ_OWN_TIP"] = "这是你自己账号的申请：需要由其他官员或会长批准或完成。"
 L["BANKREQ_ACT_GUILD"] = "公会数据尚未载入"
 L["BANKREQ_ACT_OTHER"] = "无法保存"
 

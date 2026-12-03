@@ -627,6 +627,8 @@ L["BANKREQ_ACT_MISSING"] = "la richiesta non c'è più"
 L["BANKREQ_ACT_STATUS"] = "la richiesta nel frattempo è cambiata"
 L["BANKREQ_ACT_OWNER"] = "la richiesta non è tua"
 L["BANKREQ_ACT_OFFICER"] = "possono farlo solo gli ufficiali"
+L["BANKREQ_ACT_OWN"] = "non puoi approvare o evadere una richiesta del tuo account"
+L["BANKREQ_OWN_TIP"] = "Richiesta del tuo account: deve approvarla o evaderla un altro ufficiale o il Capogilda."
 L["BANKREQ_ACT_GUILD"] = "i dati della gilda non sono ancora caricati"
 L["BANKREQ_ACT_OTHER"] = "non è stato possibile salvarlo"
 

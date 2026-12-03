@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (bank requests: four-eyes rule, #513)
+
+- An officer can **no longer approve or mark as fulfilled a request of their own account** (any character proved to be theirs); the **Guild Master** is the exception, so a guild with a single officer is never stuck (review I-18). On such a request the *Approve* and *Fulfilled* buttons are disabled and say why, and they are left out of the right-click menu. *Cancel* and *Reject* work as before.
+- The addon also **ignores** such an approval when it arrives from another player's addon. The Guild Master is read from your own guild roster (rank 0). When the link between two characters is not proved (the BattleTag alone is not a proof), only the same character counts as the requester.
+- Players on an older version can still approve their own request: they see it approved, players on this version keep the earlier status.
+- Only Lua changed: `/reload` is enough. Checked in the tests, not in the real client.
+
 ### Added (a refresh button on every page, #569)
 
 - The row at the top of every page has a **refresh** button, left of **?**. A click reads the page again at once. On a page about the guild it also asks the others at once, without waiting for the usual 10 minutes: the sync (`HELLO`), the open groups (`GASK`), the rallies (`RASK`), the member's recipe list on screen, the guides on the Guides page. Pages of this computer only (Personal, Settings) are just redrawn.

@@ -639,6 +639,8 @@ L["BANKREQ_ACT_MISSING"] = "요청이 더 이상 없습니다"
 L["BANKREQ_ACT_STATUS"] = "그사이에 요청이 바뀌었습니다"
 L["BANKREQ_ACT_OWNER"] = "본인의 요청이 아닙니다"
 L["BANKREQ_ACT_OFFICER"] = "길드 간부만 할 수 있습니다"
+L["BANKREQ_ACT_OWN"] = "자신의 계정에서 보낸 요청은 승인하거나 완료할 수 없습니다"
+L["BANKREQ_OWN_TIP"] = "자신의 계정에서 보낸 요청입니다. 다른 간부나 길드 마스터가 승인하거나 완료해야 합니다."
 L["BANKREQ_ACT_GUILD"] = "길드 데이터를 아직 불러오지 않았습니다"
 L["BANKREQ_ACT_OTHER"] = "저장할 수 없었습니다"
 

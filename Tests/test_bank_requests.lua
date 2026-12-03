@@ -113,7 +113,7 @@ describe("opening, cancelling and deciding (one client)", function()
 end)
 
 describe("an officer moves requests", function()
-	before_boot(function() guild(1) end)
+	before_boot(function() guild(0) end)   -- the Guild Master: these requests are the player's own (BANK-30)
 
 	it("approves and fulfils with the history, in the right order only", function()
 		A().Role:Refresh()
@@ -1112,5 +1112,103 @@ describe("review DAT-03, DAT-08, DAT-09", function()
 		S():Records("bankreq")[held.id] = held
 		local row = R():Get(held.id)
 		falsy(row.reason:find("|", 1, true)); falsy(row.note:find("|", 1, true))
+	end)
+end)
+
+describe("four eyes: no officer approves or fulfils a request of their own account (BANK-30, #513)", function()
+	before_boot(function() guild(1) end)
+
+	local function request(requester, n)
+		local t = GetServerTime()
+		local rec = { id = requester .. ":" .. n, author = requester, rev = 1, time = t, requester = requester, kind = "withdraw",
+			status = "open", amount = 500, created = t, history = { { s = "open", by = requester, t = t } } }
+		S():Records("bankreq")[rec.id] = rec
+		return rec.id
+	end
+	local function decision(id, requester, by, status)
+		local r = S().Copy(S():Get("bankreq", id))
+		r.status, r.author, r.rev, r.time = status, by, 2, r.time + 5
+		r.history = { r.history[1], { s = status, by = by, t = r.time } }
+		return r
+	end
+	local function accounts(guid, other)
+		S():Records("accounts")[guid] = { id = guid, author = guid, rev = 1, time = GetServerTime(), token = guid, chars = { { guid = other } } }
+		A().Accounts:MarkDirty()
+	end
+	local function row(id) return R():Get(id) end
+
+	it("the officer's own request: approve and fulfil are refused here and from another client; reject and cancel stay", function()
+		A().Role:Refresh()
+		local id = R():Create({ kind = "withdraw", amount = 100 }).id
+		truthy(row(id).blocked.approved); truthy(row(id).blocked.fulfilled); falsy(row(id).blocked.rejected)
+		eq(select(2, R():Decide(id, "approved")), "own")
+		eq(select(2, R():Decide(id, "fulfilled")), "own")
+		eq(S():Get("bankreq", id).status, "open")
+		truthy(R():Cancel(id), "withdrawing stays allowed")
+
+		local theirs_ = request(OFF, 1)
+		for _, status in ipairs({ "approved", "fulfilled" }) do
+			eq(select(2, S():Accept("bankreq", decision(theirs_, OFF, OFF, status), { sender = "Boss" })), "owner")
+		end
+		eq(S():Get("bankreq", theirs_).status, "open")
+		truthy(S():Accept("bankreq", decision(theirs_, OFF, OFF, "rejected"), { sender = "Boss" }))
+	end)
+
+	it("another member's request: allowed, also when its requester passes the decision on", function()
+		A().Role:Refresh()
+		local id = request(BOB, 1)
+		isNil(row(id).blocked)
+		truthy(R():Decide(id, "approved"))
+		local own = request(OFF, 2)
+		truthy(S():Accept("bankreq", decision(own, OFF, ME, "approved"), { sender = "Boss" }), "decided by somebody else")
+	end)
+
+	it("an alt of the same account counts as their own", function()
+		A().Role:Refresh()
+		accounts(OFF, BOB); accounts(BOB, OFF)
+		local id = request(BOB, 1)
+		eq(select(2, S():Accept("bankreq", decision(id, BOB, OFF, "approved"), { sender = "Boss" })), "owner")
+		accounts(ME, BOB); accounts(BOB, ME)
+		truthy(row(id).blocked)
+		eq(select(2, R():Decide(id, "fulfilled")), "own")
+	end)
+
+	it("a link that is not proved compares the characters only", function()
+		A().Role:Refresh()
+		accounts(OFF, BOB)   -- one side only
+		local id = request(BOB, 1)
+		truthy(S():Accept("bankreq", decision(id, BOB, OFF, "approved"), { sender = "Boss" }))
+		isNil(row(id).blocked)
+	end)
+
+	it("the row's buttons are disabled and say why", function()
+		A().Role:Refresh()
+		R():Create({ kind = "withdraw", amount = 100 })
+		local f = openInbox()
+		local seen = {}
+		for _, b in ipairs(f.table.rows[1].buttons) do
+			if b:IsShown() then
+				seen[b.action] = b:IsEnabled() and true or false
+				if b.blocked then
+					local tip = RV().ButtonTip(b)
+					eq(type(tip) == "table" and tip[2] or tip, "A request of your own account: another officer or the Guild Master must approve or fulfil it.")
+				end
+			end
+		end
+		eq(seen.cancel, true); eq(seen.approved, false); eq(seen.rejected, true); isNil(seen.fulfilled, "a row has three buttons: the fourth move is not one of them")
+	end)
+end)
+
+describe("four eyes: the Guild Master is the exception (BANK-30)", function()
+	before_boot(function() guild(0) end)
+
+	it("approves and fulfils their own request; the rank comes from the roster", function()
+		A().Role:Refresh()
+		local id = R():Create({ kind = "withdraw", amount = 100 }).id
+		isNil(R():Get(id).blocked)
+		truthy(R():Decide(id, "approved"))
+		truthy(R():Decide(id, "fulfilled"))
+		falsy(R().SelfDecision(ME, ME))
+		truthy(R().SelfDecision(OFF, OFF), "an officer who is not the Guild Master")
 	end)
 end)

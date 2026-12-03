@@ -23,6 +23,9 @@
 -- and the author must be officers). An officer's decision is a new revision of the same id, written by the officer.
 -- Everyone in the guild sees every request (BANK-21).
 --
+-- Four eyes (BANK-30, issue #513): no officer approves or fulfils a request of their own account; the Guild Master (rank
+-- index 0 in this client's roster) may. Req.SelfDecision says it, for the local write and for a record received.
+--
 -- Order: two clients that hold different versions of one request keep the same one, the one with the highest status (open <
 -- cancelled < approved < rejected < fulfilled), then the highest revision, time and author. So a decision of an officer
 -- beats a cancel written at the same moment, and every client ends with the same status. The content of a request (kind,
@@ -147,8 +150,37 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 local function decision(status) return status == "approved" or status == "rejected" or status == "fulfilled" end
 
--- The shape of a record, and its owner rule: a decision only has to be well formed (its authority is checked by the
--- Store: sender and author are officers); an opening or a cancel must be written by the account of the requester.
+local FOUR_EYES = { approved = true, fulfilled = true }
+
+-- Whether two characters are PROVED to be one account (Data/Accounts.lua): the mutual listing or this client's own list.
+-- An unknown link, a note's hint or the BattleTag alone prove nothing, so then only the same character counts.
+local function provedSame(a, b)
+	if a == b then return true end
+	local Accounts = ns.Accounts
+	if not Accounts then return false end
+	for _, guid in ipairs(Accounts:ProofChars(a)) do
+		if guid == b then return true end
+	end
+	local mine = {}
+	for _, c in ipairs(Accounts:OwnChars()) do mine[c.guid] = true end
+	return mine[a] == true and mine[b] == true
+end
+
+-- The Guild Master, as this client's own roster says (rank index 0), never what a sender claims.
+local function isGuildMaster(guid)
+	local e = ns.Roster and ns.Roster:ByGUID(guid)
+	if e then return e.rankIndex == 0 end
+	return guid == ownGUID() and ns.Role ~= nil and ns.Role:Get() == "gm"
+end
+
+-- Whether the four-eyes rule forbids `officer` to approve or fulfil a request of `requester` (BANK-30).
+function Req.SelfDecision(requester, officer)
+	if type(requester) ~= "string" or type(officer) ~= "string" then return false end
+	return not isGuildMaster(officer) and provedSame(requester, officer)
+end
+
+-- The shape of a record, and its owner rule: a decision has to be well formed (its authority is checked by the Store:
+-- sender and author are officers) and an approval or a fulfilment not the requester's own account's; an opening or a cancel must be written by the account of the requester.
 function Req.ValidRecord(rec, store)
 	if type(rec) ~= "table" or type(rec.requester) ~= "string" or type(rec.id) ~= "string" then return false end
 	if not rec.requester:find("^Player%-%d+%-%x+$") then return false end
@@ -171,7 +203,10 @@ function Req.ValidRecord(rec, store)
 	for _, h in ipairs(rec.history) do
 		if type(h) ~= "table" or not Req.STATUS_RANK[h.s] or type(h.by) ~= "string" or #h.by > 40 or type(h.t) ~= "number" then return false end
 	end
-	if decision(rec.status) then return true end
+	if decision(rec.status) then
+		if FOUR_EYES[rec.status] and Req.SelfDecision(rec.requester, rec.author) then return false end
+		return true
+	end
 	return store ~= nil and type(rec.author) == "string" and store:SameAccount(rec.requester, rec.author)
 end
 
@@ -271,7 +306,8 @@ end
 -- requests of this player's account, opts.search filters by requester name, item name or reason.
 --   { id, kind, status, left (closed because the author left the guild), requester, name, itemID, count, amount, tip (nil
 --     when this player may not see it), reason, note, history, created, time, own, canCancel,
---     moves = { "approved", ... } (what this officer may do next) }
+--     moves = { "approved", ... } (what this officer may do next), blocked = { approved = true, fulfilled = true } on a
+--     request of the officer's own account (BANK-30), else nil }
 function Req:List(opts)
 	opts = opts or {}
 	local S = ns.Store
@@ -283,10 +319,11 @@ function Req:List(opts)
 			and (opts.status == nil or opts.status[rec.status]) then
 			local own = sameAccount(rec.requester)
 			if not opts.own or own then
-				local moves = {}
+				local moves, blocked = {}, nil
 				if officer and Req.MOVES[rec.status] then
 					for to in pairs(Req.MOVES[rec.status]) do if to ~= "cancelled" then moves[#moves + 1] = to end end
 					sort(moves, function(a, b) return Req.STATUS_RANK[a] < Req.STATUS_RANK[b] end)
+					if Req.SelfDecision(rec.requester, ownGUID()) then blocked = FOUR_EYES end
 				end
 				out[#out + 1] = {
 					id = rec.id, kind = rec.kind, status = rec.status, left = rec.left == true or nil, requester = rec.requester,
@@ -294,7 +331,7 @@ function Req:List(opts)
 					itemID = rec.itemID, count = rec.count, amount = rec.amount, reason = Req.SafeText(rec.reason), note = Req.SafeText(rec.note),
 					tip = self:CanSeeTip(rec.requester) and rec.tip or nil,
 					history = rec.history or {}, created = rec.created, time = rec.time, own = own,
-					canCancel = own and rec.status == "open", moves = moves,
+					canCancel = own and rec.status == "open", moves = moves, blocked = blocked,
 				}
 			end
 		end
@@ -468,6 +505,8 @@ function Req:Decide(id, status, note)
 	if not me then return false, "player" end
 	if not isOfficer() then return false, "officer" end
 	if not (status == "approved" or status == "rejected" or status == "fulfilled") then return false, "status" end
+	local held = ns.Store and ns.Store:Get("bankreq", id)
+	if held and FOUR_EYES[status] and Req.SelfDecision(held.requester, me) then return false, "own" end
 	return advance(id, status, note, me)
 end
 
