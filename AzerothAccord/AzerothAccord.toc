@@ -45,6 +45,7 @@ Net\Transport.lua
 Net\Store.lua
 Net\Sync.lua
 Data\Actions.lua
+Data\FirstRun.lua
 Data\Notify.lua
 Data\Roster.lua
 Data\Accounts.lua
@@ -176,6 +177,7 @@ UI\Widgets\Provenance.lua
 UI\Widgets\Gloss.lua
 UI\Provenance.lua
 UI\Shell.lua
+UI\Minimap.lua
 UI\Window.lua
 UI\GuildSkin.lua
 UI\GuildTab.lua

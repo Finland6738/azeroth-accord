@@ -419,7 +419,10 @@ Widgets.TAB_HEIGHT = 48
 -- round top corners, as wide as the content less 2 points each side and at least 24, in accent; it slides to the next
 -- tab in 200 ms. A divider (border) runs under the bar. A tab may carry a count badge (the requests waiting on the Bank
 -- tab): the caller passes its text.
--- :Select(id), :Active(), :SetTabShown(id, bool), :SetBadge(id, text|nil), :SetTabText(id, text), :Layout().
+-- :Select(id), :Active(), :SetTabShown(id, bool), :SetBadge(id, text|nil), :SetNew(id, bool), :SetTabText(id, text),
+-- :Layout().
+-- A tab marked new has a small dot at the top right of its label, over the free space (it moves nothing); a count badge
+-- takes its place. Behind More the tab's menu line says opts.newText, and More carries the dot.
 -- onSelect(id) runs after a change.
 -- When the tabs ask for more room than the bar has (its width less :SetReserve(points), what lies over its right end),
 -- they are first drawn closer (8 points each side), then without their icons (`bar.bare`), and, if they are still too
@@ -467,6 +470,26 @@ function Widgets.Tabs(parent, tabs, onSelect, opts)
 		return max(64, content + 2 * pad), content
 	end
 
+	-- the dot of a tab that is new (:SetNew): not under a count badge
+	local function mark(b, new)
+		if new and not (b.badge and b.badge:IsShown()) then
+			if not b.dot then
+				b.dot = Widgets.Badge(b, "", "accent")
+				b.dot:SetPoint("BOTTOMLEFT", b.label, "TOPRIGHT", 1, -4)
+			end
+			b.dot:Show()
+		elseif b.dot then
+			b.dot:Hide()
+		end
+	end
+
+	local function overflowNew()
+		for _, id in ipairs(bar.overflow) do
+			if bar.buttons[id].isNew then return true end
+		end
+		return false
+	end
+
 	local function put(b, x, pad)
 		local w, content = wanted(b, pad)
 		b:SetWidth(w)
@@ -487,6 +510,7 @@ function Widgets.Tabs(parent, tabs, onSelect, opts)
 			b.badge:ClearAllPoints()
 			b.badge:SetPoint("LEFT", b.label, "RIGHT", BADGE_GAP, 0)
 		end
+		mark(b, b.isNew)
 		return x + w
 	end
 
@@ -508,7 +532,11 @@ function Widgets.Tabs(parent, tabs, onSelect, opts)
 			for _, id in ipairs(bar.overflow) do
 				local b = bar.buttons[id]
 				local text = b.label:GetText() or id
-				if b.count then text = text .. " (" .. b.count .. ")" end
+				if b.count then
+					text = text .. " (" .. b.count .. ")"
+				elseif b.isNew and opts and opts.newText then
+					text = text .. " (" .. opts.newText .. ")"
+				end
 				items[#items + 1] = { id = id, text = text, onClick = function() b:Click() end }
 			end
 			Widgets.Menu.Show(self, items)
@@ -584,6 +612,7 @@ function Widgets.Tabs(parent, tabs, onSelect, opts)
 		if #bar.overflow > 0 then
 			moreCount(bar.more)
 			put(bar.more, x, pad)
+			mark(bar.more, overflowNew())
 		elseif bar.more then
 			bar.more:Hide()
 		end
@@ -669,6 +698,14 @@ function Widgets.Tabs(parent, tabs, onSelect, opts)
 			b.badge:Show()
 		end
 		layout(); place(nil, nil, false)
+		return true
+	end
+	function bar:SetNew(id, new)
+		local b = self.buttons[id]
+		if not b then return false end
+		b.isNew = new and true or nil
+		mark(b, b.isNew)
+		if self.more and self.more:IsShown() then mark(self.more, overflowNew()) end
 		return true
 	end
 	function bar:SetTabText(id, text)

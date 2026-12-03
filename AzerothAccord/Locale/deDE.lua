@@ -5104,4 +5104,21 @@ L["SHARE_GLOGO_TEXT"] = "Das Logo, das die Offiziere im öffentlichen Profil ein
 L["SHARE_GLOGO_YOURS"] = "Zuletzt von diesem Charakter gespeichert"
 L["SHARE_GLOGO_NOT_YOURS"] = "Zuletzt von einem anderen Offizier gespeichert oder nicht gesetzt"
 L["SHARE_WHEN_GLOGO"] = "wenn du das Logo speicherst oder entfernst"
+
+-- first run, what is new and the minimap button (issue #451)
+L["FIRSTRUN_WELCOME"] = "Du findest Accord im Gildenfenster (Reiter Accord), mit /accord oder über die Schaltfläche an der Minikarte."
+L["FIRSTRUN_SETUP_TITLE"] = "Richte Accord für deine Gilde ein"
+L["FIRSTRUN_SETUP_DETAIL"] = "Als Nächstes: %s"
+L["ACT_PROVIDER_SETUP"] = "Einrichtung"
+L["SET_LOOK_MINIMAP"] = "Minikarten-Schaltfläche"
+L["SET_LOOK_MINIMAP_TIP"] = "Die Accord-Schaltfläche an der Minikarte: Ein Klick öffnet oder schließt Accord, und du kannst sie verschieben."
+L["SET_NOTICE_WHATSNEW"] = "Mir nach einem Update die Neuerungen zeigen"
+L["WHATSNEW_NOTE"] = "Azeroth Accord wurde aktualisiert: Sieh dir die Neuerungen an"
+L["WHATSNEW_NOTICE_MANY"] = "%d Hinweise auf Neuerungen in Azeroth Accord"
+L["ABOUT_WHATSNEW"] = "Neuerungen"
+L["TAB_NEW"] = "neu"
+L["WHATSNEW_LINE_MINIMAP"] = "Eine Schaltfläche an der Minikarte öffnet Accord. Du kannst sie in den Einstellungen ausblenden."
+L["WHATSNEW_LINE_DOTS"] = "Ein Punkt markiert die Seiten, die du noch nicht geöffnet hast."
+L["WHATSNEW_LINE_SETUP"] = "Offiziere: Die Aktionszentrale führt euch durch die Einrichtung von Accord für eure Gilde."
+L["WHATSNEW_LINE_LOOK"] = "Klarere Bedienelemente: runde Segmentschaltflächen, Türkis für Aktives, flache Kästchen und Felder."
 end)

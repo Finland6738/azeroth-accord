@@ -5267,4 +5267,21 @@ L["SHARE_GLOGO_TEXT"] = "장교가 공개 프로필에 붙여 넣는 로고로, 
 L["SHARE_GLOGO_YOURS"] = "이 캐릭터가 마지막으로 저장함"
 L["SHARE_GLOGO_NOT_YOURS"] = "다른 장교가 마지막으로 저장했거나 설정되지 않음"
 L["SHARE_WHEN_GLOGO"] = "로고를 저장하거나 제거할 때"
+
+-- first run, what is new and the minimap button (issue #451)
+L["FIRSTRUN_WELCOME"] = "Accord는 길드 창(Accord 탭), /accord 명령, 미니맵 옆 버튼에서 열 수 있습니다."
+L["FIRSTRUN_SETUP_TITLE"] = "길드를 위해 Accord 설정하기"
+L["FIRSTRUN_SETUP_DETAIL"] = "다음: %s"
+L["ACT_PROVIDER_SETUP"] = "설정 안내"
+L["SET_LOOK_MINIMAP"] = "미니맵 버튼"
+L["SET_LOOK_MINIMAP_TIP"] = "미니맵 옆의 Accord 버튼: 클릭하면 Accord를 열거나 닫고, 끌어서 옮길 수 있습니다."
+L["SET_NOTICE_WHATSNEW"] = "업데이트 후 새 소식 알리기"
+L["WHATSNEW_NOTE"] = "Azeroth Accord가 업데이트되었습니다: 새 소식을 확인하세요"
+L["WHATSNEW_NOTICE_MANY"] = "Azeroth Accord 새 소식 알림 %d개"
+L["ABOUT_WHATSNEW"] = "새 소식"
+L["TAB_NEW"] = "신규"
+L["WHATSNEW_LINE_MINIMAP"] = "미니맵 옆 버튼으로 Accord를 엽니다. 설정에서 숨길 수 있습니다."
+L["WHATSNEW_LINE_DOTS"] = "아직 열지 않은 페이지에는 점이 표시됩니다."
+L["WHATSNEW_LINE_SETUP"] = "장교: 할 일 센터가 길드의 Accord 설정을 안내합니다."
+L["WHATSNEW_LINE_LOOK"] = "더 알아보기 쉬운 컨트롤: 둥근 분할 버튼, 켜진 항목은 청록색, 평평한 체크 상자와 입력란."
 end)

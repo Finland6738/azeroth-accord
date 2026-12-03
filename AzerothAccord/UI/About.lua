@@ -36,7 +36,7 @@ About.LINKS = {
 
 local INNER = 472   -- the width of a card's content before the page has one
 local LOGO, BADGE = 72, 64
-local COLUMNS = 2   -- at most: four cards
+local COLUMNS = 2   -- at most: five cards
 
 local function version()
 	local v = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON_NAME, "Version")
@@ -117,7 +117,7 @@ function About.Build(holder, f)
 		info.height = S.Grid(info.page, info.cards, S.PageWidth(info.scroll), COLUMNS)
 		S.SetPageHeight(info.scroll, info.page, info.height)
 	end
-	local scroll, page = S.ScrollPage(holder, info, "height", function() if info.cards[4] then layout() end end)
+	local scroll, page = S.ScrollPage(holder, info, "height", function() if info.cards[5] then layout() end end)
 	info.scroll, info.page = scroll, page
 	local stackCard = S.StackCard
 
@@ -135,6 +135,14 @@ function About.Build(holder, f)
 	info.logo, info.title, info.version = head.logo, head.title, head.version
 	info.purpose = c1:Add(text(c1, "Body", "text-2", t.purpose), 16)
 	info.purpose2 = c1:Add(text(c1, "Body", "text-2", t.purpose2), 8)
+
+	-- what changed with this release (Data/FirstRun.lua): the notice after an update opens here
+	local news = stackCard(page)
+	info.newsTitle = news:Add(text(news, "H2", "text-1", L["ABOUT_WHATSNEW"]), 0)
+	info.news = {}
+	for i, key in ipairs(ns.FirstRun and ns.FirstRun.NEWS or {}) do
+		info.news[i] = news:Add(text(news, "Body", "text-2", L[key]), i == 1 and 12 or 8)
+	end
 
 	-- 2. who made it
 	local c2 = stackCard(page)
@@ -179,7 +187,7 @@ function About.Build(holder, f)
 	info.third = c4:Add(text(c4, "Body", "text-2", t.third), 8)
 	info.disclaimer = c4:Add(text(c4, "Small", "text-3", t.disclaimer), 12)
 
-	for i, c in ipairs({ c1, c2, c3, c4 }) do info.cards[i] = c end
+	for i, c in ipairs({ c1, news, c2, c3, c4 }) do info.cards[i] = c end
 	holder:SetScript("OnShow", layout)
 	layout()
 	return info

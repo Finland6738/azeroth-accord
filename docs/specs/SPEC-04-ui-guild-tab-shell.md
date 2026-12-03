@@ -82,7 +82,7 @@ La pagina **What I share** / **Cosa condivido** (`UI/SharePanel.lua`, `UI/ShareM
 
 La pagina **Info** (`UI/About.lua`) è la seconda pagina della vista Settings, dopo la pagina delle opzioni: si sceglie con il selettore (`Widgets.Segmented`) in alto, in entrambe le istanze (vista del pannello e pannello nella finestra Impostazioni del gioco), si registra con `SettingsView.AddPage("info", …)` e si costruisce la prima volta che viene mostrata. `/accord about` apre la vista Settings su Info; `/accord about chat` scrive gli stessi crediti nella chat (fuori dalla gilda, dove la vista non si apre, scrive in chat in ogni caso).
 
-La pagina è una colonna di quattro schede (larghezza 520, come le Impostazioni), che scorre con la rotella:
+La pagina ha cinque schede (larghezza 520, come le Impostazioni, su al massimo due colonne) e scorre con la rotella. La seconda, da #451, è *Novità* (§8.3); le altre quattro sono:
 
 1. **L'addon**: il logo (`logo_256`, 72 punti), il nome, la versione (quella del TOC, "sviluppo" quando il TOC non è ancora impacchettato) e due righe su che cosa fa.
 2. **Crediti**: "Creato e progettato da Finland" e "Realizzato con la gilda italiana NEBULA", con il logo di NEBULA (64 punti) scelto dal tema, scuro in Nebula e Accord e chiaro in Aurora, che segue `Theme.Apply` senza `/reload`; sotto, la nota "Il logo di NEBULA è usato con il permesso della gilda" e, da M13.6, la riga delle icone: Material Symbols Rounded di Google, Apache License 2.0, con la fonte (`github.com/google/material-design-icons`).
@@ -90,3 +90,40 @@ La pagina è una colonna di quattro schede (larghezza 520, come le Impostazioni)
 4. **Licenza e note**: GPL-3.0, il rinvio a `docs/third-party.md` e l'avviso che l'addon è creato dai fan e non è né realizzato né affiliato a Blizzard Entertainment.
 
 Ogni parola è una chiave di localizzazione (enUS e itIT); i nomi "Finland" e "NEBULA" e i link sono costanti del file, passate come argomenti. Il TOC ha `## X-Credits` e `## X-Website`. Solo i fatti decisi dal proprietario (PR #58): nessun nome reale, nessun indirizzo e-mail. Test: `Tests/test_ui_about.lua`.
+
+## 8. Primo avvio, novità e pulsante della minimappa (#451)
+
+Dalla revisione del 2026-12-02 (U-01, U-02, I-01, D-01; decisione del proprietario del 2026-12-03: prima della v1.0.0). Codice: `Data/FirstRun.lua`, `Data/Updates.lua`, `UI/Minimap.lua`.
+
+### 8.1 La riga di benvenuto
+
+- Al **primo login con Accord** una riga in chat, 5 s dopo il login: dove trovarlo (la scheda Accord della finestra della gilda, `/accord`, il pulsante vicino alla minimappa). Vale anche senza gilda.
+- **Una volta per account**, non per personaggio: chi l'ha letta con un personaggio sa dov'è l'addon con tutti.
+- «Primo» vuol dire che prima di questo caricamento non c'erano dati salvati (`Config.fresh.account`). Chi usava già Accord non la riceve: gli arriva l'avviso delle novità (§8.3). `account.welcome` = `false` finché la riga è da dire, `true` dopo; se il giocatore esce prima, la riga arriva al login seguente.
+
+### 8.2 La riga degli ufficiali nel Centro azioni
+
+- Fornitore `setup` (*Configurazione*), una sola riga *Configura Accord per la tua gilda*, urgenza 2, solo per ufficiali e Guild Master, mai in demo.
+- La riga apre la **prossima** delle tre pagine di configurazione e la nomina nel dettaglio: *Officers > Public profile* (interruttore `discovery`), *Season* (la fonte del roster di stagione, `season`), *Settings > Community* (`community`).
+- Un passo è fatto quando questo account ha aperto la pagina (§8.4) o quando la gilda ha già il dato (il record del profilo pubblico; il record delle fonti).
+- La riga sparisce quando non resta nessun passo, quando la gilda ha **sia** il profilo **sia** la fonte scelta (l'ha già fatto un altro ufficiale), o con *Done*: la scelta vale **per quella gilda** (`GuildKey:Data().setupDone`).
+
+### 8.3 Le novità dopo un aggiornamento
+
+- `account.seenVersion` è l'ultimo rilascio di cui l'account ha saputo le novità. Un'installazione nuova lo riceve subito, senza avviso. Quando il rilascio in esecuzione è più alto (o manca, per chi aggiorna da una versione di prima), esce **una volta** l'avviso `update.whatsnew` ([SPEC-13 §3](SPEC-13-action-center-notices.md)): *Azeroth Accord è stato aggiornato*. Il clic apre *Settings > Info*.
+- Segue le regole di ogni avviso (finestra del login, ore di quiete, trattenuto in combattimento), ha l'interruttore *Dimmi le novità dopo un aggiornamento* e serve una gilda, come tutti gli avvisi.
+- Conta anche una build installata da un checkout (`vX.Y.Z+dev`, `tools/install_addon.py`), come il rilascio `X.Y.Z`; `@project-version@` e le build tra due rilasci no.
+- Le novità sono una lista corta nell'addon, `FirstRun.NEWS` (da 3 a 5 chiavi di localizzazione), mostrata nella seconda scheda di *Info*, *Novità*. Si riscrive a ogni rilascio ([RELEASING](../RELEASING.md)).
+
+### 8.4 Il punto sulle pagine mai aperte
+
+- Ogni scheda di pagina mai aperta ha un **punto** in alto a destra del nome (il badge piccolo, colore `accent`), che non sposta nulla; il contatore, quando c'è, prende il suo posto. Dietro *More* la voce del menu dice *(nuova)* e *More* ha il punto.
+- Il punto va via alla **prima apertura** della pagina, a finestra visibile. `account.seenPages[chiave]`, per account. Una destinazione con una pagina sola non ha schede e quindi non ha punti; la barra laterale non ne ha. Non c'è nulla da impostare.
+
+### 8.5 Il pulsante della minimappa e l'oggetto broker
+
+- Un oggetto **LibDataBroker** di tipo `launcher`, `AzerothAccord`, con il logo (`Media/logo_64`, [ui-icons §5](ui-icons.md)), e il suo pulsante **LibDBIcon** sulla minimappa, trascinabile.
+- Il **clic sinistro** apre o chiude la finestra di Accord; gli altri tasti non fanno nulla. Il tooltip è quello dello scomparto degli addon (`Shell.FillTooltip`): suggerimento, stato della sincronizzazione, richieste in attesa, cose da fare.
+- *Settings > Appearance > Minimap button* (`account.settings.minimapButton`, acceso) lo nasconde. La posizione sta in `account.settings.minimap.minimapPos`.
+
+Test: `Tests/test_first_run.lua`. Da verificare in gioco: posizione e trascinamento del pulsante, il toast delle novità al login.

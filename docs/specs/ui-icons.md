@@ -199,7 +199,7 @@ direttamente, o che è nell'atlante senza uso.
 | `swords` | Ruolo danni (sempre pieno); PvP | `activity.battlegrounds`, `activity.worldpvp`, `buildctx.pvp`, `groupkind.pvp`, `role.damage` |
 | `timeline` | Registro roster (Timeline) | `card.timeline`, `page.officers:timeline` |
 | `trending_up` | Livellamento, progressi; un livello raggiunto nel *Diary* e nella Timeline (#376) | `activity.leveling`, `diary.levelup`, `page.levelling`, `page.progress`, `timeline.levelup` |
-| `tune` | Opzioni, regolazioni | `action.INA_TIERS`, `action.LVL_OPTIONS`, `page.settings:settings` |
+| `tune` | Opzioni, regolazioni; la riga di configurazione della gilda nel Centro azioni (#451) | `action.INA_TIERS`, `action.LVL_OPTIONS`, `home.setup`, `page.settings:settings` |
 | `upload` | Carica (nell'atlante, oggi senza uso) | — |
 | `upload_file` | Importa | `action.BK_IMPORT`, `action.RH_BOX_IMPORT`, `action.RH_IMPORT_BUTTON`, `action.SET_BACKUP_IMPORT` |
 | `view_column` | Colonne | — |
@@ -238,3 +238,7 @@ Nessuno. Le scelte del 2026-12-01 (proprietario): `raid` → `dragon`, `elite` �
 tipo di avvistamento "raro" compreso; `skull` resta a dungeon e boss del mondo), `officer` → `shield_person`, `prof` →
 `construction`, `kudos` → `volunteer_activism`, *Remove* come in §4.1. Un nome nuovo con due icone senza motivo va qui
 finché il proprietario non sceglie.
+
+## 5. Il logo
+
+Il **logo** di Azeroth Accord (`Media/logo_64`, `logo_256`) non è un'icona dell'atlante: dice «Azeroth Accord» e nient'altro, e nessun'altra cosa lo usa. È l'icona del **pulsante della minimappa** e dell'**oggetto broker** (#451), dello scomparto degli addon (`## IconTexture` del TOC), della scheda Accord della finestra della gilda, della barra del titolo e della pagina Info. Il pulsante della minimappa è quello di LibDBIcon, con il bordo del gioco: nessun file nuovo.

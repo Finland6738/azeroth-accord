@@ -159,12 +159,13 @@ Model.LOOK = {
 	guildPanel = { path = "account.settings.guildPanel" },   -- the Accord tab opens the panel in the guild window (UI/GuildTab.lua)
 	windowScale = { path = "account.settings.windowScale", values = { 80, 90, 100, 110, 120, 130 } },   -- UI/Window.lua
 	railLabels = { path = "account.settings.railLabels" },   -- the names under the icons of the rail (UI/Shell.lua)
+	minimapButton = { path = "account.settings.minimapButton" },   -- the button by the minimap (UI/Minimap.lua)
 	logos = { path = "account.settings.logos" },   -- the guilds' custom logos (Data/GuildLogo.lua, #401); off: the emblem
 	font = { path = "account.settings.font", values = ns.Config and ns.Config.FONT_SOURCES or { "addon", "game" } },
 	-- colour vision (ui-style §10): normal, red-green or blue-yellow; UI/Theme.lua repaints without /reload
 	vision = { path = "account.settings.vision", values = ns.Config and ns.Config.VISIONS or { "normal", "rg", "by" } },
 }
-Model.LOOK_ORDER = { "theme", "vision", "windowScale", "effects", "animations", "railLabels", "guildPanel", "logos", "font" }
+Model.LOOK_ORDER = { "theme", "vision", "windowScale", "effects", "animations", "railLabels", "minimapButton", "guildPanel", "logos", "font" }
 
 local function allowed(spec, value)
 	if not spec.values then return type(value) == "boolean" end

@@ -186,6 +186,7 @@ function H.boot(opts)
 		if not H.autoSecurity and addonObject.Security.Stop then addonObject.Security:Stop() end
 	end
 	if addonObject and addonObject.Absence then addonObject.Absence.AUTO = H.autoAbsence == true end
+	if addonObject and addonObject.FirstRun then addonObject.FirstRun.AUTO = Mock.world.firstRun == true end   -- a setup writes it
 
 	-- The feature switches (Core/Features.lua) a test turns on: a setup writes Mock.features = { raid = true }, and it holds
 	-- from before ADDON_LOADED, through /reload too (Mock.world keeps it).

@@ -5,7 +5,7 @@
 1. Download the zip of the latest release from the repository's *Releases* page.
 2. Extract the `AzerothAccord` folder into `<WoW folder>/_forever_/Interface/AddOns/`.
 3. Start the game; at the character screen, open *AddOns* and check that Azeroth Accord is enabled.
-4. In game, open the guild window: the **Accord** tab is under the four tabs of the game. You can also type `/accord`.
+4. In game, open the guild window: the **Accord** tab is under the four tabs of the game. You can also type `/accord`, or click the Accord button by the minimap.
 
 The interface follows the language of your game client when Accord is translated into it (nine languages), else it is in English; you can also choose it in *Settings → General → Language* (see [Languages](Languages)).
 

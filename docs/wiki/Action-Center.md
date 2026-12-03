@@ -25,6 +25,7 @@ It keeps nothing of its own and decides nothing for you. Every line is read from
 | *Vote: …* *(from `v0.14.0`)* | everybody who has not voted an open [poll](Polls) | the poll in **Polls** | you vote, or the poll closes |
 | *Trial of … ended on …: decide* and *… left the guild during the trial* *(from `v0.12.0`)* | officers and the Guild Master, from the end day | the **Trials** page of the [Officers tab](Guild-Roster), on that trial | an officer closes or extends the trial |
 | *Welcome checklist: 2 of 4 done* *(from `v0.12.0`)* | you, as a new member | the [welcome checklist](#welcome-checklist), on top of the same page | every item is done, you press **Dismiss**, or 30 days after you joined |
+| *Set up Accord for your guild* | officers and the Guild Master, while the guild is not set up | the next of the three setup pages you have not opened: **Officers → Public profile**, **Season** (where the season roster comes from), **Settings → Community** | you have opened them, another officer has published the profile and chosen the roster source, or you press **Done** |
 
 An officer who asks the bank for something sees the request twice: to decide it, and as their own reminder.
 
@@ -126,6 +127,10 @@ A dark box with a bright **orange border** and a glow that pulses when it arrive
 > **New in `v0.15.0`**. Nothing of it has been checked in the real game.
 
 An addon cannot reach the internet, so Accord learns from the guild that a newer version exists: when **two accounts of the guild** run a higher one than yours (or a guild message comes from a newer protocol), one notice tells you to **update it from CurseForge**, once per version. There are no links. Development copies do not count. Switch it off with *Notify me of new versions* in [[Settings|Settings]].
+
+## What is new after an update
+
+After you update Accord, one notice says so; a click opens the **Info** page of Settings, with a few lines about what changed. It follows the same rules as every notice (it waits in combat and in your quiet hours) and needs a guild. A new installation gets no such notice. Switch it off with *Tell me what is new after an update* in [[Settings|Settings]].
 
 ## Quiet hours
 

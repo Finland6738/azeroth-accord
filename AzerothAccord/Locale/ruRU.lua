@@ -5121,4 +5121,21 @@ L["SHARE_GLOGO_TEXT"] = "Логотип, который офицеры вста�
 L["SHARE_GLOGO_YOURS"] = "Последним сохранён этим персонажем"
 L["SHARE_GLOGO_NOT_YOURS"] = "Последним сохранён другим офицером или не задан"
 L["SHARE_WHEN_GLOGO"] = "когда вы сохраняете или убираете логотип"
+
+-- first run, what is new and the minimap button (issue #451)
+L["FIRSTRUN_WELCOME"] = "Accord есть в окне гильдии (вкладка Accord), по команде /accord и по кнопке у миникарты."
+L["FIRSTRUN_SETUP_TITLE"] = "Настройте Accord для своей гильдии"
+L["FIRSTRUN_SETUP_DETAIL"] = "Далее: %s"
+L["ACT_PROVIDER_SETUP"] = "Настройка"
+L["SET_LOOK_MINIMAP"] = "Кнопка у миникарты"
+L["SET_LOOK_MINIMAP_TIP"] = "Кнопка Accord у миникарты: щелчок открывает или закрывает Accord, кнопку можно перетаскивать."
+L["SET_NOTICE_WHATSNEW"] = "Сообщать, что нового после обновления"
+L["WHATSNEW_NOTE"] = "Azeroth Accord обновлён: посмотрите, что нового"
+L["WHATSNEW_NOTICE_MANY"] = "Уведомлений о новом в Azeroth Accord: %d"
+L["ABOUT_WHATSNEW"] = "Что нового"
+L["TAB_NEW"] = "новое"
+L["WHATSNEW_LINE_MINIMAP"] = "Кнопка у миникарты открывает Accord. Её можно скрыть в настройках."
+L["WHATSNEW_LINE_DOTS"] = "Точкой отмечены страницы, которые вы ещё не открывали."
+L["WHATSNEW_LINE_SETUP"] = "Офицерам: Центр действий проведёт по настройке Accord для гильдии."
+L["WHATSNEW_LINE_LOOK"] = "Понятнее управление: скруглённые сегментные кнопки, бирюзовый для включённого, плоские флажки и поля."
 end)

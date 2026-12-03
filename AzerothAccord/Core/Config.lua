@@ -78,6 +78,7 @@ Config.defaults = {
 		chars = {},          -- [realm] = { [guid] = { name, classID, level, guild, guildAt, guildSince, seen, added, answered } }: Data/Accounts.lua
 		mains = {},          -- [realm] = guid of the main the player chose (Data/Accounts.lua); default: the highest level
 		guilds = {},         -- [guildKey] = { ... }: one table per guild, Data/GuildKey.lua
+		seenPages = {},      -- [tab key] = true: the pages opened once (the "new" dot, Data/FirstRun.lua)
 		settings = { notifyOfficer = true, notifyDecision = true,     -- plus discord (typed, optional): UI/SettingsModel.lua
 			notify = {            -- the outputs of the notices per module (SPEC-13 §3.2), Data/Notify.lua
 				bank = { chat = true, toast = true, sound = false, off = {} },
@@ -112,6 +113,8 @@ Config.defaults = {
 			windowScale = 100,      -- the size of the Accord window in percent (UI/Window.lua, owner 2026-11-30)
 			logos = true,           -- show the guilds' custom logos (Data/GuildLogo.lua, #401); off: the standard emblem
 			railLabels = false,     -- the name under each icon of the rail (UI/Shell.lua, owner 2026-11-30); off by default since 2026-12-01 (owner: icons only, the name in a tooltip)
+			minimapButton = true,   -- the minimap button (UI/Minimap.lua, issue #451)
+			minimap = {},           -- LibDBIcon's own table, written by it: minimapPos and hide
 			guildPanel = false,     -- the Accord tab opens the panel inside the guild window (true) or the Accord window (false, owner 2026-11-26)
 			groupFilter = { kinds = {}, fits = true, roles = {} } },   -- the saved filters of the Groups view (SPEC-13 §6.10)
 	},
@@ -139,6 +142,16 @@ Config.rules = {
 	["account.chars"] = { type = "table" },
 	["account.mains"] = { type = "table" },
 	["account.guilds"] = { type = "table" },
+	-- the first run (Data/FirstRun.lua, Data/Updates.lua): the welcome line still to say (false) or not (true), the last
+	-- release whose news were announced, and the pages opened once
+	["account.welcome"] = { type = "boolean", optional = true },
+	["account.seenVersion"] = { type = "string", optional = true, maxLen = 20, pattern = "^%d+%.%d+%.%d+$" },
+	["account.seenPages"] = { type = "table", validate = function(v)
+		for key, yes in pairs(v) do
+			if type(key) ~= "string" or yes ~= true then return false end
+		end
+		return true
+	end },
 	["account.settings"] = { type = "table" },
 	["account.settings.discord"] = { type = "string", optional = true, maxLen = 32 },
 	["account.settings.appReply"] = { type = "string", optional = true, maxLen = 200 },   -- the officers' reply text (M22.3)
@@ -149,6 +162,10 @@ Config.rules = {
 	["account.settings.effects"] = { type = "boolean" },
 	["account.settings.animations"] = { type = "boolean" },
 	["account.settings.guildPanel"] = { type = "boolean" },
+	["account.settings.minimapButton"] = { type = "boolean" },
+	["account.settings.minimap"] = { type = "table", validate = function(v)
+		return v.minimapPos == nil or (type(v.minimapPos) == "number" and v.minimapPos == v.minimapPos)
+	end },
 	["account.settings.railLabels"] = { type = "boolean" },
 	["account.settings.logos"] = { type = "boolean" },
 	["account.settings.windowScale"] = { type = "number", min = 80, max = 130, integer = true },
@@ -326,7 +343,8 @@ Config.migrations = {
 Config.issues = {}          -- problems found and fixed by the last Load (text only, no names)
 Config.readOnly = {}        -- readOnly[scope] = true: newer schema (or failed migration), writes refused
 Config.db = {}              -- Config.db.account / Config.db.char: the tables the addon works on
-Config.loadedVersion = {}   -- the schema version found in the saved data (0 for none or damaged)
+Config.loadedVersion = {}   -- the schema version found in the saved data (the current one when there was none)
+Config.fresh = {}           -- fresh[scope] = true: there was no saved data, a first load (Data/FirstRun.lua)
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Helpers
@@ -612,6 +630,7 @@ local function loadScope(scope)
 	local raw = _G[var]
 	local target = Config.SCHEMA_VERSION
 	Config.readOnly[scope] = nil
+	Config.fresh[scope] = raw == nil or (type(raw) == "table" and next(raw) == nil)
 	local work
 
 	if type(raw) ~= "table" then

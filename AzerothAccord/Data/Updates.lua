@@ -13,6 +13,8 @@
 --   Updates.Text(number)   "X.Y.Z"
 --   Updates:Newer()        the newest release NEEDED accounts of the guild run, when higher than the own one, or nil
 --   Updates:Check()        posts the notices not given yet. Returns how many.
+--   Updates:WhatsNew()     posts "what is new" once after the player updated (issue #451). True when it did.
+--   Updates:MarkSeen()     the news of the running release are known (account.seenVersion)
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local Updates = {}
@@ -41,10 +43,42 @@ function Updates.Text(number)
 	return ("%d.%d.%d"):format(floor(number / STEP / STEP), floor(number / STEP) % STEP, number % STEP)
 end
 
+local function ownText()
+	local get = C_AddOns and C_AddOns.GetAddOnMetadata
+	return get and get(ADDON_NAME, "Version") or nil
+end
+
 -- The release this client runs, as a number, or nil (a checkout of the repository).
 local function own()
-	local get = C_AddOns and C_AddOns.GetAddOnMetadata
-	return Updates.Number(get and get(ADDON_NAME, "Version") or nil)
+	return Updates.Number(ownText())
+end
+
+-- The release the news belong to: also that of a build installed from a checkout ("v1.0.0+dev", tools/install_addon.py),
+-- so that a tester sees them too.
+local function newsRelease()
+	local text = ownText()
+	if type(text) ~= "string" then return nil end
+	return Updates.Number((text:gsub("%+dev$", "")))
+end
+
+-- Remembers that this account knows the news of the running release.
+function Updates:MarkSeen()
+	local mine = newsRelease()
+	if not (mine and ns.Config) then return false end
+	return ns.Config:Set("account.seenVersion", Updates.Text(mine))
+end
+
+-- "What is new" (issue #451, review U-02): once after the running release became higher than the last one seen, a notice
+-- that opens Settings > Info. A new install has seen its own (Data/FirstRun.lua). Returns true when it posted it.
+function Updates:WhatsNew()
+	local F, N, C = ns.FirstRun, ns.Notify, ns.Config
+	if not (F and F.AUTO and N and N.Enabled() and C and C:Get("account.welcome") ~= nil) then return false end
+	if ns.Demo and ns.Demo:IsActive() then return false end
+	local mine = newsRelease()
+	if not mine or mine <= (Updates.Number(C:Get("account.seenVersion")) or 0) then return false end
+	if not N:Post(Updates.MODULE, "whatsnew", { key = "whatsnew", text = "WHATSNEW_NOTE" }) then return false end
+	self:MarkSeen()
+	return true
 end
 
 function Updates:Newer()
@@ -92,10 +126,14 @@ end
 
 if ns.Notify then
 	ns.Notify:Register(Updates.MODULE, { label = "NOTICE_MODULE_UPDATE", order = 60,
-		check = function() Updates:Check() end,
+		check = function()
+			Updates:WhatsNew()
+			Updates:Check()
+		end,
 		-- the Info page, where the version and the download route are (UI-10: "settings:about" was no page)
 		open = function() if ns.Shell then ns.Shell:OpenView("settings:" .. (ns.About and ns.About.PAGE_ID or "info")) end end,
-		kinds = { { id = "new", level = "normal", off = "SET_NOTICE_UPDATE", group = "UPDATE_NOTICE_MANY" } } })
+		kinds = { { id = "new", level = "normal", off = "SET_NOTICE_UPDATE", group = "UPDATE_NOTICE_MANY" },
+			{ id = "whatsnew", level = "normal", off = "SET_NOTICE_WHATSNEW", group = "WHATSNEW_NOTICE_MANY" } } })
 end
 
 if ns.addon then

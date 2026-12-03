@@ -17,12 +17,19 @@ Open the guild window (default key `J`). Under the four tabs of the game (Chat, 
 - The panel has nothing protected in it: it opens and closes in combat too, and it never changes how the game's own tabs work: the addon only makes the game's window art see-through while the panel is open and puts it back afterwards.
 - If a game update changes the guild window so much that the tab cannot be placed, the tab simply does not appear: use `/accord` for the standalone window, and `/accord debug` says why.
 
+## The minimap button
+
+The button with the Accord logo **by the minimap** opens or closes the Accord window with a left click; drag it to move it around the minimap. Point at it to see the sync state, the bank requests waiting and the things to do. A broker display from another addon shows the same entry. *Settings → Appearance → Minimap button* hides it.
+
+At the first login with Accord one line in the chat tells you the ways in: this button, `/accord` and the Accord tab. It is said once for your whole account.
+
 ## The panel
 
 The panel has **two levels of navigation**, the same in the guild window and in the standalone window *(from `v0.13.0`)*:
 
 - **The rail** down the left side: one icon per place of the addon. Point at an icon and its name shows beside it, in the icon's colour (*Settings → Appearance → Names in the side bar* writes the names under the icons instead). Click an icon to go there. With the icons alone they sit closer together than with their names. The open one has its icon filled and in the accent colour of the theme (orange in Nebula, blue in Aurora, gold in Accord); a soft rounded shape shows only behind the icon under your mouse. An icon carries a small red number when something waits there (the bank requests on *Economy*, the things to do on *Home*). **Settings** is at the bottom. Officers and the Guild Master also have **Officers**; members do not see that icon.
 - **One row of tabs** at the top of each place: its name first, then one tab per page, each with an icon (filled on the open page; a narrow window drops the icons before it hides tabs); the open page is bright with a short line under it, which slides to the tab you click. A place with a single page shows only its name. At the right end of the row, always in the same place, the **?** button says in a sentence what the open page is for (point at it or click it); the **Search** box, on the pages that have one, is just left of it. Inside a page there is never a second row of tabs: what you see in it is chosen with the filters or a **Show** menu (for example the Market's Wishlist, Demand, Board…). The Bank, the Reputation and the Recipes and Levelling pages of Professions are the exceptions: the Bank's Tabs, Requests, Inbox…, the Reputation's Likes, Social… and the professions are a menu at the left of the page (icons only in the guild window and in a narrow window).
+- A tab with a small **dot** is a page you have never opened; the dot goes the first time you open it. A tab behind *More* says *(new)* in its menu.
 - The page you opened last is remembered for each character, and the rail opens each place on the page you left it on.
 
 | Icon | Place | Pages |
@@ -104,7 +111,7 @@ The panel comes in three themes, chosen in **Settings → Appearance** (see [[Se
 
 ![The standalone window: the same panel in a window you can move and resize, here on the Likes of the Reputation view](../specs/mockups/previews/window-standalone.webp)
 
-`/accord`, the AddOn Compartment entry, a key binding or **Pop out** open the same panel in a window of its own, in the colours of the theme:
+`/accord`, the minimap button, the AddOn Compartment entry, a key binding or **Pop out** open the same panel in a window of its own, in the colours of the theme:
 
 - the **title bar** at the top: the round Accord logo, **AZEROTH ACCORD**, the sync state under it, **Guild window**, **Send feedback** (the bug icon, [below](#send-feedback)) and the close button. **Guild window** is there for every character in a guild: it opens the game's guild window if it is closed (not in combat) and closes this one; with *Open Accord inside the guild window* on, the panel goes back into it. (The addon never opens the game's guild window without your click.)
 - under it, the same **rail**, **row of tabs** and **Search** box as in the guild window;

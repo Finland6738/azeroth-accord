@@ -23,6 +23,7 @@ The first card sets how Azeroth Accord looks. The choice is saved **per account*
 | Animations | on / off: fades, slides and the press of the buttons; off makes every change immediate | on |
 | Interface size | 80% to 130%: draws the whole Accord window larger or smaller, with its text and icons; the panel inside the guild window keeps the game's size | 100% |
 | Names in the side bar | off (default) / on: off shows icons only, with the name beside the icon under the mouse; on writes the name under each icon of the bar at the left (reset to off once, for everybody, in `v0.22.0`) | on |
+| Minimap button | on / off: the Accord button by the minimap; a left click opens or closes Accord, and you can drag it | on |
 | Open Accord inside the guild window | on / off: off, the Accord tab of the guild window opens the larger Accord window in its place; on, Accord opens inside the guild window, which is smaller | off |
 | Show custom guild logos | on / off: on, a guild that made its own logo shows it in its emblem (see [Guild discovery](Guild-Discovery#a-custom-logo)); off, every guild shows its normal emblem and Accord does not ask other guilds for their logo | on |
 | Font | **Accord's fonts** (Orbitron, Outfit, JetBrains Mono) or the **game font** | Accord's fonts |
@@ -93,6 +94,10 @@ From `v0.14.0` there are switches also for **New announcements** ([[Announcement
 From `v0.15.0` the **Community** page of Settings says what each community feature sends and holds the few things you choose: *Share and receive rare sightings* (off by default) and *Share rares without asking* ([[Rare sightings|Rare-Sightings]]), and *Share my bingo with the guild* (off, [[Bingo and bounties|Bingo-and-Bounties]]). The [[guild legacy|Guild-Legacy]], the bingo and the bounties, the [[quizzes and the Secret Santa|Quiz-and-Secret-Santa]] and the [[guild builds|Guild-Builds]] are always on for you: only the officers can switch a feature off, for the whole guild, on the same page. The notices have switches for **Ask me to share a rare I see**, **Rares seen by guildmates**, **New guild firsts and entries**, **Guildmates who make a bingo**, **New bounties**, **Bounties you won**, **A quiz starts**, **A Secret Santa opens**, **The draw is done** and **New builds for my class**.
 
 From `v0.19.0` the module **Personal** has a switch for **A profession cooldown of one of my characters is ready** ([[Personal|Personal]]). The **Equipment requests** of guildmates have no switch: each one asks you, with **Share**, and closing it declines.
+
+## What is new
+
+The **Info** page has a **What is new** card with a few lines about the latest release. After you update Accord, a notice opens it ([[Action Center|Action-Center]]); *Tell me what is new after an update*, in the Notifications card, switches that notice off.
 
 ## Roster columns
 

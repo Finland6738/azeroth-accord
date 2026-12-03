@@ -28,7 +28,7 @@ View.MARK_SIZE = 16          -- the icons of a row: its urgency and its module
 -- The urgency of a row as a shape and a colour (usability pass, 2026-11-30: a dot said it with the colour alone).
 View.URGENCY_ICON = { [2] = "warning", [3] = "error" }
 -- The modules of the Action Center that the notices have no picture for (UI/Toast.lua has the rest).
-View.MODULE_ICONS = { welcome = "checklist", events = "calendar_month", craft = "handyman", recipes = "menu_book" }
+View.MODULE_ICONS = { welcome = "checklist", setup = "tune", events = "calendar_month", craft = "handyman", recipes = "menu_book" }
 
 -- The icon of a module of the Action Center or of the notices.
 function View.ModuleIcon(id)

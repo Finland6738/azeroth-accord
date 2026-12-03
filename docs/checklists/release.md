@@ -130,6 +130,14 @@ Decide, or say "as implemented", before `v0.6.0`; nothing here blocks the checks
 3. Watch the run, download the release zip once, install it and run steps 1 and 2 of this check on it.
 4. Tick the M6.7 box in [M6-release.md](../roadmap/M6-release.md) and announce.
 
+## First run, what is new and the minimap button (#451)
+
+- [ ] With no saved data, one chat line a few seconds after the login says where Accord is; none after `/reload`.
+- [ ] The Accord button is by the minimap with the logo, well drawn; a left click opens and closes the window; it can be dragged and stays there after `/reload`; *Settings → Appearance → Minimap button* hides and shows it.
+- [ ] After an update from the previous release, the notice *Azeroth Accord was updated* comes some minutes after the login and *View* opens the Info page with the news.
+- [ ] Pages never opened have a dot on their tab; it goes at the first visit.
+- [ ] As an officer of a guild without a public profile, *Set up Accord for your guild* is in the Action Center and opens the pages in turn.
+
 ## What to report if something does not work
 
 | Symptom | What to send |

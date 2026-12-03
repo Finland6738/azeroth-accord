@@ -98,6 +98,7 @@ Ordine: urgenza decrescente, poi `time` crescente (chi aspetta da più tempo pri
 | `bank` (`Data/BankInbox.lua`) | ufficiali e GM | ogni richiesta **aperta** (`Bank request: <oggetto> x<n>`, `who` = richiedente, `time` = apertura) e ogni richiesta **approvata** non ancora consegnata (`Deliver: …`) | 2 | la casella della banca (*Inbox*) su quella richiesta | è decisa, consegnata, annullata o scade |
 | `bank` | il richiedente (ogni membro) | le **proprie** richieste aperte o approvate (`Waiting for an officer` / `Approved`) | 1 | l'Inbox della banca sulle proprie richieste | è chiusa |
 | `craft` (`Data/Recipes.lua`) | chi ha chiesto | ogni richiesta di crafting fatta con *Request craft* (`CRAFT_REQUESTED`) negli ultimi 7 giorni: `You asked <nome> to craft <ricetta>` | 1 | l'elenco delle ricette di quel membro | il giocatore la chiude (*Done*, `dismiss`) o dopo 7 giorni |
+| `setup` (`Data/FirstRun.lua`, #451) | ufficiali e GM | una riga: `Set up Accord for your guild`, con la prossima pagina di configurazione ([SPEC-04 §8.2](SPEC-04-ui-guild-tab-shell.md#82-la-riga-degli-ufficiali-nel-centro-azioni)) | 2 | quella pagina | non resta nessun passo, la gilda ha profilo e fonte, o *Done* |
 | `recipes` (`Data/RecipeScan.lua`, 2026-11-28) | ogni membro | ogni propria professione primaria senza un record `recipes` di questo personaggio: `Open your <professione> window once` ([SPEC-06 §1.3](SPEC-06-professions-recipes.md#13-la-scansione-delle-proprie-ricette-datarecipescanlua)) | 1 | la finestra della professione del gioco, se il client lo consente | la finestra è stata letta, o il giocatore la chiude (*Done*) |
 | `officer` (`Data/OfficerOps.lua`) | ufficiali e GM (`Officer.CanSee("inactivity")`) | le azioni manuali **aperte** della propria coda, **una riga per tipo** con il numero (`3 promotions to do in the game`) | 2 | la pagina *Queue* | la coda di quel tipo è vuota |
 | `officer` (`Data/Absence.lua`) | ufficiali e GM | ogni assenza dichiarata il cui rientro è oggi o negli ultimi 3 giorni: `<nome> is back (away until <data>)` | 1 | la pagina *Inactive* | 3 giorni dopo il rientro |
@@ -144,6 +145,7 @@ Un modulo pubblica con `Notify:Post(module, kind, n)`, `n = { key, level, text, 
 | `board.want`, `.confirm`, `.expired` | `normal` | la bacheca compro/vendo ([SPEC-17 §6.4](SPEC-17-guild-economy.md#64-gli-avvisi-della-bacheca)) | chat, toast | `notify.board.off.<tipo>` |
 | `auctions.bid`, `.outbid`, `.won`, `.ended` (M13.10) | `normal` | le aste ([SPEC-17 §9.5](SPEC-17-guild-economy.md#95-la-pagina-e-gli-avvisi)) | chat, toast | `notify.auctions.off.<tipo>` |
 | `update.new` | `normal` | chiunque: una versione più nuova di Accord (§3.8) | chat, toast | `notify.update.off.new` |
+| `update.whatsnew` (#451) | `normal` | chiunque, dopo un aggiornamento: le novità ([SPEC-04 §8.3](SPEC-04-ui-guild-tab-shell.md#83-le-novità-dopo-un-aggiornamento)) | chat, toast | `notify.update.off.whatsnew` |
 | `officer.back` | `quiet` | ufficiali: un'assenza finita | — | — |
 | `likes.received` | `quiet` | chi riceve un like (solo il numero) | — | — |
 | `digest` | `normal` | il riepilogo (§5) | chat | `notify.digest.chat` |
@@ -207,6 +209,7 @@ Un addon non ha accesso a internet: la versione più nuova si impara dalla gilda
 - **Protocollo più nuovo**: un messaggio di una versione di protocollo che questa non sa leggere, arrivato su `GUILD` o `OFFICER` (`PROTOCOL_NEWER(dist)`, mai da un sussurro), dà l'avviso senza numero, una volta per versione propria. Se nello stesso controllo esce l'avviso con il numero, basta quello.
 - **Una volta per versione per account**: `account.versionTold` (l'ultima annunciata) e `account.protocolTold` (la versione propria al momento dell'avviso di protocollo).
 - **Testo**: "Azeroth Accord vX.Y.Z is available: update it from CurseForge". Solo il nome del sito, **nessun link né indirizzo**. Il clic apre *Settings → About*.
+- Lo stesso modulo ha il tipo `whatsnew`, le novità dopo un aggiornamento proprio ([SPEC-04 §8.3](SPEC-04-ui-guild-tab-shell.md#83-le-novità-dopo-un-aggiornamento)).
 - Modulo `update`, tipo `new`, interruttore *Notify me of new versions* (acceso); il controllo è il `check` di `Notify` (all'avvio e ogni 60 s). In demo non si controlla.
 
 ## 4. Ore di quiete (M9.4)

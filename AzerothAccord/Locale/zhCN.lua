@@ -5267,4 +5267,21 @@ L["SHARE_GLOGO_TEXT"] = "军官粘贴到公开资料中的徽标，以像素颜�
 L["SHARE_GLOGO_YOURS"] = "最后由此角色保存"
 L["SHARE_GLOGO_NOT_YOURS"] = "最后由另一位军官保存，或尚未设置"
 L["SHARE_WHEN_GLOGO"] = "当你保存或移除徽标时"
+
+-- first run, what is new and the minimap button (issue #451)
+L["FIRSTRUN_WELCOME"] = "可在公会窗口（Accord 标签页）、用 /accord 或点击小地图旁的按钮打开 Accord。"
+L["FIRSTRUN_SETUP_TITLE"] = "为你的公会设置 Accord"
+L["FIRSTRUN_SETUP_DETAIL"] = "下一步：%s"
+L["ACT_PROVIDER_SETUP"] = "设置向导"
+L["SET_LOOK_MINIMAP"] = "小地图按钮"
+L["SET_LOOK_MINIMAP_TIP"] = "小地图旁的 Accord 按钮：点击打开或关闭 Accord，可拖动位置。"
+L["SET_NOTICE_WHATSNEW"] = "更新后告诉我新内容"
+L["WHATSNEW_NOTE"] = "Azeroth Accord 已更新：查看新内容"
+L["WHATSNEW_NOTICE_MANY"] = "%d 条 Azeroth Accord 新内容通知"
+L["ABOUT_WHATSNEW"] = "新内容"
+L["TAB_NEW"] = "新"
+L["WHATSNEW_LINE_MINIMAP"] = "小地图旁的按钮可打开 Accord。可在设置中隐藏。"
+L["WHATSNEW_LINE_DOTS"] = "尚未打开过的页面会标有圆点。"
+L["WHATSNEW_LINE_SETUP"] = "军官：行动中心会引导你为公会设置 Accord。"
+L["WHATSNEW_LINE_LOOK"] = "更清晰的控件：圆角分段按钮、启用项为青色、扁平的复选框和输入框。"
 end)

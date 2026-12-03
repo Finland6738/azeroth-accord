@@ -5255,4 +5255,21 @@ L["SHARE_GLOGO_TEXT"] = "Il logo che gli ufficiali incollano nel profilo pubblic
 L["SHARE_GLOGO_YOURS"] = "Salvato per ultimo da questo personaggio"
 L["SHARE_GLOGO_NOT_YOURS"] = "Salvato per ultimo da un altro ufficiale, o non impostato"
 L["SHARE_WHEN_GLOGO"] = "quando salvi o togli il logo"
+
+-- first run, what is new and the minimap button (issue #451)
+L["FIRSTRUN_WELCOME"] = "Trovi Accord nella finestra della gilda (scheda Accord), con /accord o con il suo pulsante vicino alla minimappa."
+L["FIRSTRUN_SETUP_TITLE"] = "Configura Accord per la tua gilda"
+L["FIRSTRUN_SETUP_DETAIL"] = "Prossimo passo: %s"
+L["ACT_PROVIDER_SETUP"] = "Configurazione"
+L["SET_LOOK_MINIMAP"] = "Pulsante della minimappa"
+L["SET_LOOK_MINIMAP_TIP"] = "Il pulsante di Accord vicino alla minimappa: un clic apre o chiude Accord, e puoi trascinarlo."
+L["SET_NOTICE_WHATSNEW"] = "Dimmi le novità dopo un aggiornamento"
+L["WHATSNEW_NOTE"] = "Azeroth Accord è stato aggiornato: guarda le novità"
+L["WHATSNEW_NOTICE_MANY"] = "%d avvisi sulle novità di Azeroth Accord"
+L["ABOUT_WHATSNEW"] = "Novità"
+L["TAB_NEW"] = "nuova"
+L["WHATSNEW_LINE_MINIMAP"] = "Un pulsante vicino alla minimappa apre Accord. Puoi nasconderlo nelle Impostazioni."
+L["WHATSNEW_LINE_DOTS"] = "Un punto segna le pagine che non hai ancora aperto."
+L["WHATSNEW_LINE_SETUP"] = "Ufficiali: il Centro azioni ti guida nella configurazione di Accord per la gilda."
+L["WHATSNEW_LINE_LOOK"] = "Controlli più chiari: pulsanti segmentati arrotondati, verde acqua per ciò che è attivo, caselle e campi piatti."
 end)

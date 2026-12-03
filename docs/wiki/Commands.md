@@ -50,6 +50,7 @@ A view that is not in your version yet answers "This part is coming soon".
 
 Other ways to open the window:
 
+- the **minimap button** with the Accord logo: a left click opens or closes the window (*Settings → Appearance → Minimap button* hides it);
 - the **AddOn Compartment** (the addon list button next to the minimap): click *Azeroth Accord* (it carries the addon's logo, as does the window);
 - a **key binding**: *Options → Keybindings → AddOns → Azeroth Accord*, "Open or close Azeroth Accord";
 - the **Accord tab** of the guild window, then **Pop out** for the larger window; **Guild window**, in the title bar of that window, takes you back to the game's guild window.

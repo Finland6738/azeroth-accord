@@ -225,6 +225,7 @@ local function refreshLook(f)
 	f.animations:SetChecked(M.GetLook("animations"))
 	f.guildPanel:SetChecked(M.GetLook("guildPanel"))
 	f.railLabels:SetChecked(M.GetLook("railLabels"))
+	f.minimapButton:SetChecked(M.GetLook("minimapButton"))
 	f.logos:SetChecked(M.GetLook("logos"))
 	f.windowScale.select:Select(M.GetLook("windowScale"), true)
 	f.vision.select:Select(M.GetLook("vision"), true)
@@ -661,6 +662,8 @@ local function buildLook(f, page)
 		function(on) View:SetLook(f, "animations", on) end), 8)
 	f.railLabels = card:Add(switchRow(card, L["SET_LOOK_RAIL_LABELS"], { L["SET_LOOK_RAIL_LABELS"], L["SET_LOOK_RAIL_LABELS_TIP"] },
 		function(on) View:SetLook(f, "railLabels", on) end), 8)
+	f.minimapButton = card:Add(switchRow(card, L["SET_LOOK_MINIMAP"], { L["SET_LOOK_MINIMAP"], L["SET_LOOK_MINIMAP_TIP"] },
+		function(on) View:SetLook(f, "minimapButton", on) end), 8)
 	f.guildPanel = card:Add(switchRow(card, L["SET_LOOK_GUILD_PANEL"], { L["SET_LOOK_GUILD_PANEL"], L["SET_LOOK_GUILD_PANEL_TIP"] },
 		function(on) View:SetLook(f, "guildPanel", on) end), 8)
 	-- the guilds' custom logos (#401): off, every guild shows its standard emblem

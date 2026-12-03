@@ -645,7 +645,7 @@ local function buildTabs(content, list)
 	if not tabs then
 		local defs = {}
 		for i, p in ipairs(list) do defs[i] = { id = p.key, text = p.text, icon = Shell.PAGE_ICONS[p.key] } end
-		tabs = Widgets.Tabs(content.bar, defs, nil, { moreText = L["TABS_MORE"] })
+		tabs = Widgets.Tabs(content.bar, defs, nil, { moreText = L["TABS_MORE"], newText = L["TAB_NEW"] })
 		tabs:SetPoint("BOTTOMLEFT", content.bar, "BOTTOMLEFT", 0, 0)
 		tabs:SetPoint("BOTTOMRIGHT", content.bar, "BOTTOMRIGHT", 0, 0)
 		for id, b in pairs(tabs.buttons) do
@@ -748,6 +748,13 @@ local function showRow(self, content)
 	end
 	for id, item in pairs(content.rail.items) do item:SetActive(id == dest) end
 	if dest then self.destLast[dest] = self:KeyOf(self.selected) end
+	-- the "new" dot of the pages never opened (Data/FirstRun.lua): the page on screen is opened now
+	local first = ns.FirstRun
+	if not first then return end
+	if self.selected and content:IsVisible() then first:Seen(self:KeyOf(self.selected)) end
+	if content.tabs and #list > 1 then
+		for _, p in ipairs(list) do content.tabs:SetNew(p.key, first:IsNew(p.key)) end
+	end
 end
 
 function Shell:Refresh()

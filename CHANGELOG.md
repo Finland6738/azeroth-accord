@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (first run, what is new, minimap button, #451)
+
+- **Minimap button** with the Accord logo, and a data broker entry (LibDataBroker): a left click opens or closes Accord, the tooltip shows the sync state, waiting bank requests and things to do. *Settings → Appearance → Minimap button* hides it. The documents that already named this button are now true; the `0.20.0` entry that claimed it is corrected.
+- **First login with Accord**: one chat line says where to find it (once per account; not for players who already used it).
+- **After an update**, one notice opens *Settings → Info*, which has a new **What is new** card. It follows the notice rules and has its own switch.
+- A **dot** on the tabs of pages never opened, gone at the first visit.
+- **Officers**: an Action Center row *Set up Accord for your guild* leads through the public profile, the season roster source and the community switches ([SPEC-04 §8](docs/specs/SPEC-04-ui-guild-tab-shell.md#8-primo-avvio-novit%C3%A0-e-pulsante-della-minimappa-451)).
+- New Lua files: close and restart the game, `/reload` is not enough. Not checked in the real client: the minimap button's place and dragging, the notice at login.
+
 ### Docs (match the docs to the code, review D-02…D-12, #450)
 
 - Wiki, READMEs, specs and code comments now say what the code does: `/accord` without a guild and `/accord guild` with a target; the rail and pages table of the Interface tour; the four Settings pages; a profession click opens the guild's recipes (member lists are off); no *Mains only* filter; the language setting; the real limit of the Secret Santa secrecy ([SPEC-19 §7.6](docs/specs/SPEC-19-community.md#76-limiti-noti)); which API names the dump has; rail names off by default; the two season-roster providers do not share one interface ([SPEC-14 §3.2](docs/specs/SPEC-14-calendar-raids-season.md#32-linterfaccia-dei-fornitori)). No behaviour change.
@@ -480,7 +489,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added (M20.5: the guild-less home, behind the switch `discovery`)
 
-- **Without a guild**, `/accord`, the minimap button and the AddOn Compartment open the window with a **reduced rail**: *Guilds* (*Discover*, *Discovered guilds*), *Personal* and *Settings* (only the look, *What I share* and *Info*). No notices and no main-character prompt without a guild. Joining a guild brings the usual rail back; leaving one with the window open shows this home instead of closing it.
+- **Without a guild**, `/accord` and the AddOn Compartment open the window with a **reduced rail**: *Guilds* (*Discover*, *Discovered guilds*), *Personal* and *Settings* (only the look, *What I share* and *Info*). No notices and no main-character prompt without a guild. Joining a guild brings the usual rail back; leaving one with the window open shows this home instead of closing it.
 - **Discover**: the guild's public profile from the latest request, ported from Guild Finder's guild page and redrawn in Accord's style (`UI/Discover.lua`, `UI/ProfilePanel.lua`, `UI/DiscoverModel.lua`): the requirements checked against the character (✓ or ✗ with the word and the character's value), *They are looking for your class*, the age of the answer, the Discord link in a read-only field for Ctrl+C. A request opens the page; it shows *Asking…*, *no answer* with the game's information, or *uses Accord but has not published a profile*. A button asks the player you target. **No whisper button and no member's name**, anywhere.
 - **Discovered guilds**: every guild you discovered, kept on this computer in `AzerothAccordPersonalDB.discovered` (at most 100, never sent, never in a backup or export, never the name of the player asked), with sortable columns, Guild Finder's filters (recruiting, my class, requirements met, new player friendly, role, language, commitment, activity, day, play time) and *Remove* at the second click (`UI/DiscoveredGuilds.lua`, `Data/Discovered.lua`). The answers of `Net/Discovery.lua` now go there instead of memory.
 - **Public profile** for the members: the last page of the Guild destination shows the guild's own profile exactly as an outsider receives it, or *Not published*.
