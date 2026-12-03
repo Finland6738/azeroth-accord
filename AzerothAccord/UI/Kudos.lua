@@ -162,7 +162,7 @@ function View.build(f)
 	f.table = Widgets.DataTable(f, columns(), { rowHeight = View.ROW_HEIGHT, pool = 10, maxPool = 40, memory = "community.kudos",
 		sort = { id = "date", desc = true }, emptyText = L["KUDOS_EMPTY"], emptyIcon = "heart",   -- the table centres the text under it
 		isSelected = function(d) return d.e == View.selected end,
-		onRowClick = function(d) View:Select(d.e) end })
+		onRowClick = function(d) View:Select(d.e) end, member = function(d) return d.s end })
 	f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -View.TOOLBAR_HEIGHT)
 	f.table:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 24)
 end

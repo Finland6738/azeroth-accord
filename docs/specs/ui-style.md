@@ -1096,6 +1096,24 @@ Una tabella non si scorre solo con la rotella: la barra si trascina, il binario 
 fanno lo stesso dalla tastiera. Il cursore, unico segno che ci sono altre righe quando non si usa la rotella, sta sopra
 3:1 in ogni tema. Misure, colori, contrasto e limiti dei tasti: §9.9, «La barra di scorrimento».
 
+### 9.17 I clic sulle righe delle tabelle (issue #487, revisione U-06, 2026-12-03)
+
+Una regola sola in tutte le tabelle, applicata da `Widgets.DataTable` (opzioni `member` e `menu`, anche nelle tabelle
+di `Widgets.Sheet`):
+
+| Riga | Clic sinistro | Clic destro |
+|---|---|---|
+| un membro, o ne nomina uno (Roster, Inattivi, Sicurezza, Timeline, richieste e registri di banca, reputazione, mentori, nuovi, «con chi ho giocato», desideri, rari, tabelle di raid e stagione, artigiani sotto una ricetta, personaggi sotto una missione, capogruppo nell'elenco della ricerca di gruppi, candidati di un gruppo, addon di gilda) | la **scheda del membro** (che sta sulla pagina Roster: la vista cambia) | il menu: azioni della riga, `Open member card`, `Whisper`, `Invite` |
+| un'altra cosa con un proprio significato (ordine, asta, annuncio, sondaggio, quiz, bingo, kudos, prova, coda manuale, build, revisione del manuale, radunata, voce della lista nera, voce dell'Action Center) | resta quello di prima (apre o sceglie la riga) | se nomina membri, il menu con le loro schede (`Member card: Nome` quando sono più di uno) |
+
+- `Whisper` e `Invite` solo per un altro membro della gilda. Chi non ha una scheda (uscito dalla gilda) non apre nulla e
+  non ha voci di menu.
+- Il tooltip di una riga di membro termina con `Left click: member card. Right click: menu.`
+- Eccezione: la **revisione** degli ufficiali (finestra modale, la scheda resterebbe sotto il velo): i due clic su un
+  personaggio aprono il suo menu, senza scheda.
+- I pulsanti dentro una riga fanno la loro azione; quelli sulle celle di professione e sicurezza del Roster passano il
+  clic destro alla riga.
+
 ### 9.7 Cosa non si prende da M3
 
 - I **colori dinamici** e la palette di base di M3: valgono i tre temi di §4.

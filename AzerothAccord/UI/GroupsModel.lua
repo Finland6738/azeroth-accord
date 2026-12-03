@@ -777,7 +777,7 @@ function Model.ApplicantRows()
 	local out = {}
 	for _, a in ipairs(G():Applicants(own.id)) do
 		local e = ns.Roster and a.guid and ns.Roster:ByGUID(a.guid)
-		out[#out + 1] = { id = own.id, applicant = a.name, name = G().ShortName(a.guid, a.name), classFile = e and e.classFile,
+		out[#out + 1] = { id = own.id, applicant = a.name, guid = a.guid, name = G().ShortName(a.guid, a.name), classFile = e and e.classFile,
 			className = className(e and e.classFile), level = a.l or (e and e.level), role = a.r, comment = a.c, at = a.at }
 	end
 	return out

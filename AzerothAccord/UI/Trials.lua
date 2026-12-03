@@ -127,7 +127,8 @@ local function buildPage(f, officers)
 	f.tabs:SetPoint("RIGHT", f, "RIGHT", 0, 0)
 	f.shownTab = View.tab
 	f.table = Widgets.DataTable(f, columns(View.tab), { emptyIcon = "hourglass_top", emptyText = L["TRI_EMPTY_OPEN"], memory = "officers.trials",
-		onRowClick = function(row) View:Open(row.id) end })
+		onRowClick = function(row) View:Open(row.id) end,
+		member = function(row) return row.guid end })
 	f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -2 * officers.FILTER_HEIGHT)
 	f.table:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 20)
 	f.count = Widgets.Text(f, "Small", "text-3", "LEFT")

@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (table rows: one click rule, #487)
+
+- In every table, a **left click** on a row that is a member (or names one) opens the **member card**, and a **right click** opens the row's **menu**: the row's own actions, **Open member card**, **Whisper** and **Invite** (review U-06). Roster, Inactive, Security, Timeline, bank requests and bank logs, reputation, mentors, new members, played with, wishes, rare sightings, raid and season tables, crafters under a recipe, characters under a quest, the leader of a group in the group finder, applicants of a group, guild addons.
+- Rows that are something else (an order, an auction, a post, a poll, a trial, a build…) keep their left click; where they name members, the right click opens their cards.
+- **Inactive** and **Security**: the menu that opened with the left click is now on the right click. **Bank requests**: the menu has the same moves as the row's buttons.
+- A crafter under a recipe: the member's own recipe list (when that list is on) moved to **See their recipes** in the right-click menu.
+- Officers' **Review**: both clicks on a character open its menu, with no card (it could not show over the window).
+- Tooltips say what the clicks do (the Roster's said *Click to select.*). Strings changed in the nine language tables. No new Lua or media file: `/reload` is enough. Not checked in the real client.
+
 ### Changed (the scan button of the auction house is a side tab, #555)
 
 - The **Scan auction house** button on the game's auction window covered the Filter and Search controls. It is now a square **side tab** outside the window's right edge, like the guild window's side tabs, with the icon of *Scan auction house*. The tooltip, the click and the greyed state with its reason are as before.

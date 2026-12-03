@@ -72,7 +72,8 @@ end
 -- opts: rowHeight (a text line, 20), tableRow (32), defaultRows (16, while the sheet has no height yet), wheelStep (3),
 --   paint(fontString, line) (font and colour), indent(line) -> points from the left,
 --   tables = { [key] = { columns = { { id, title, width | flex, mono?, align?, token? = fn(line), render? } },
---     memory?, onRowClick?(line, row), isSelected?(line), rowSetup?(row), rowUpdate?(row, line) } }
+--     memory?, onRowClick?(line, row), member?(line), menu?(line, row), isSelected?(line), rowSetup?(row),
+--     rowUpdate?(row, line) } }
 -- :SetLines(list) draws; :Draw(); :Scroll(delta) -> moved; .offset (lines and rows above the first one shown);
 -- .lines (the font strings, pooled); :Table(key, n) the n-th table of `key` (1 by default), :Tables() those shown.
 local HEAD, GAP = 34, 6   -- a table's header with the line under it, and the room after a table
@@ -134,7 +135,8 @@ function Widgets.Sheet(parent, opts)
 		if t then return t end
 		local spec = opts.tables[block.key]
 		t = Widgets.DataTable(s, columnsOf(spec), { rowHeight = tableRow, pool = 1, maxPool = 1,
-			memory = spec.memory, onRowClick = spec.onRowClick, isSelected = spec.isSelected, rowSetup = spec.rowSetup,
+			memory = spec.memory, onRowClick = spec.onRowClick, member = spec.member, menu = spec.menu,
+			isSelected = spec.isSelected, rowSetup = spec.rowSetup,
 			rowUpdate = spec.rowUpdate, noScrollbar = true,
 			onWheel = function(delta) s:Scroll(-delta * (opts.wheelStep or 3)) end,
 			onSorted = function() s:Draw() end })

@@ -398,7 +398,7 @@ function View.build(f)
 	f.table = Widgets.DataTable(f, columns(false), { memory = "community.builds",
 		sort = { id = "updated", desc = true },
 		isSelected = function(r) return r.id == View.chosen end,
-		onRowClick = function(r) View:Select(r.id) end })
+		onRowClick = function(r) View:Select(r.id) end, member = function(r) return r.by end })
 	f.sheet = buildSheet(f)
 	f.emptyIcon = f:CreateTexture(nil, "ARTWORK")
 	f.emptyIcon:SetSize(32, 32)

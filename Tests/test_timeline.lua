@@ -528,9 +528,25 @@ describe("who sees the timeline (the answer proposed for SPEC-10 Q13)", function
 		contains(text, "|T", "the icon before the text")
 		falsy(text:find("→", 1, true), "no arrow the font lacks")
 		contains(row.cells.name:GetText() or "", "M1")
-		-- a click on a row opens the member card of a character in the guild; nothing for one who left
-		truthy(V.OpenTimelineCard({ ev = { g = g(1) } }))
-		falsy(V.OpenTimelineCard({ ev = { g = "Player-1-0000FFFF" } }))
+		-- a click on a row opens the member card of a character in the guild; nothing for one who left (review U-06)
+		V.timeline.guids, V.timeline.who = nil, nil   -- the whole guild again, with the one who left
+		V:Redraw()
+		local here, gone
+		for _, r in ipairs(tbl:VisibleRows()) do
+			if r.data.ev.g == g(1) then here = r else gone = r end
+		end
+		notNil(here) notNil(gone)
+		gone:Click()
+		eq(A().Shell.selected, "officers", "no card for a character who left")
+		gone:Click("RightButton")
+		falsy(A().Widgets.Menu.IsOpen(), "and no menu")
+		here:Click("RightButton")
+		truthy(A().Widgets.Menu.IsOpen())
+		eq(A().Widgets.Menu.frame.items[2].text, "Open member card")
+		A().Widgets.Menu.Hide()
+		here:Click()
+		eq(A().Shell.selected, "roster")
+		eq(A().MemberCard.entry.guid, g(1))
 	end)
 
 	it("no text of any language has the arrow the game's fonts lack (#376)", function()

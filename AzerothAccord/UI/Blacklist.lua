@@ -325,7 +325,7 @@ function View.build(f)
 	f.table = Widgets.DataTable(f, columns(), { rowHeight = View.ROW_HEIGHT, pool = 10, maxPool = 40,
 		memory = "personal.blacklist", sort = { id = "added", desc = true }, rowSetup = setupRow,
 		isSelected = function(d) return d.id == View.selected end,
-		onRowClick = function(d) View:Select(d.id) end })
+		onRowClick = function(d) View:Select(d.id) end, member = function(d) return d.guid end })
 	f.table:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, View.FOOT_HEIGHT)
 	f.remove = Widgets.Button(f, { icon = ns.Assets.ActionIcon("BL_REMOVE"), text = L["BL_REMOVE"], style = "text", dense = true,
 		onClick = function() View:PressRemove() end })

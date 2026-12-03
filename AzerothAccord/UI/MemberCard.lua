@@ -97,6 +97,60 @@ function Card:Invite(guid)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
+-- The rows of the tables (review U-06): left click opens the member card, right click the row's menu
+---------------------------------------------------------------------------------------------------------------------
+-- The GUID of a card for `ref`, a GUID or a character's name; nil when there is none (not in the guild any more).
+function Card.Resolve(ref)
+	if type(ref) ~= "string" or ref == "" then return nil end
+	if Card.EntryFor(ref) then return ref end
+	local e = ns.Roster and ns.Roster:ByName(ref)
+	return e and e.guid or nil
+end
+
+-- Opens the card of `ref` from any view: the card stands on the Roster, which is opened first.
+function Card:Open(ref)
+	local guid = Card.Resolve(ref)
+	if not guid then return false end
+	if ns.Shell then ns.Shell:OpenView("roster") end
+	return self:ShowGUID(guid)
+end
+
+-- The menu items for the members a row names: one member has its card, Whisper and Invite (the two only for another
+-- member of the guild) and gives its name for the menu's header; several have one card each.
+function Card.MenuItems(refs)
+	local found, seen = {}, {}
+	for _, ref in ipairs(refs or {}) do
+		local guid = Card.Resolve(ref)
+		if guid and not seen[guid] then
+			seen[guid] = true
+			local e = Card.EntryFor(guid)
+			found[#found + 1] = { guid = guid, name = escape(e.short or e.name or "?") }
+		end
+	end
+	local items = {}
+	if #found == 1 then
+		local guid = found[1].guid
+		items[1] = { text = L["ROW_MENU_CARD"], onClick = function() Card:Open(guid) end }
+		if member(guid) then
+			items[2] = { text = L["NEW_WHISPER"], onClick = function() Card:Whisper(guid) end }
+			items[3] = { text = L["NEW_INVITE"], onClick = function() Card:Invite(guid) end }
+		end
+		return items, found[1].name
+	end
+	for _, m in ipairs(found) do
+		local guid = m.guid
+		items[#items + 1] = { text = L["ROW_MENU_CARD_OF"]:format(m.name), onClick = function() Card:Open(guid) end }
+	end
+	return items, nil
+end
+
+-- Adds to a row's tooltip what its clicks do, when `ref` has a card.
+function Card.ClickHint(lines, ref)
+	if lines and Card.Resolve(ref) then lines[#lines + 1] = { text = L["ROW_TIP_CLICK"], token = "text-3" } end
+	return lines
+end
+
+---------------------------------------------------------------------------------------------------------------------
 -- Content
 ---------------------------------------------------------------------------------------------------------------------
 local function detailsSection(e)

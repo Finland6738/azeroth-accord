@@ -529,6 +529,7 @@ local function build(f, self)
 			if f.canShowAll then showAll(self) else self:StartCreate() end
 		end },
 		isSelected = function(data) return data.id == self.selected end,
+		member = function(data) return data.rec and data.rec.author or nil end,
 		rowSetup = function(row) rowSetup(self, row) end,
 		rowUpdate = function(row, data) rowUpdate(self, f, row, data) end,
 		onRefresh = function(t)

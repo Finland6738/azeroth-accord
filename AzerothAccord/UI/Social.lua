@@ -127,9 +127,15 @@ local function playerTable()
 			mono("partners", "SOC_COL_PARTNERS", 90), mono("time", "SOC_COL_TIME", 120),
 		},
 		memory = "reputation.social",
-		onRowClick = function(l) if ns.ReputationView then ns.ReputationView:OpenCard({ guid = l.key }) end end,
+		member = function(l) return l.key end,
 		rowSetup = function(row)
-			Widgets.Tooltip.Attach(row, function(r) return r.data and r.data.tip or nil end, "RIGHT")
+			Widgets.Tooltip.Attach(row, function(r)
+				local tip = r.data and r.data.tip
+				if not tip then return nil end
+				local lines = {}
+				for _, v in ipairs(type(tip) == "table" and tip or { tip }) do lines[#lines + 1] = v end
+				return ns.MemberCard.ClickHint(lines, r.data.key)
+			end, "RIGHT")
 		end,
 	}
 end

@@ -511,10 +511,26 @@ local function inboxColumns()
 	}
 end
 
+-- The same moves as the row's buttons, in its right-click menu (review U-06).
+local function requestMenu(d)
+	local items = {}
+	local actions = {}
+	if d.canCancel then actions[#actions + 1] = "cancel" end
+	for _, m in ipairs(d.moves) do actions[#actions + 1] = m end
+	for _, action in ipairs(actions) do
+		items[#items + 1] = { text = L[BUTTON_TEXT[action]], onClick = function()
+			if action == "rejected" and ns.BankRequestForm then return ns.BankRequestForm:AskReason(d) end
+			Mode.Press(d.id, action)
+		end }
+	end
+	return items
+end
+
 -- The table of requests: the buttons and the tooltip on each row, the one the Action Center opened selected.
 local function buildTable(f, columns, memory, sort, top)
 	f.table = Widgets.DataTable(f, columns, { rowHeight = View.ROW_HEIGHT, pool = 12, maxPool = 60, memory = memory,
 		sort = sort, isSelected = function(d) return Mode.focus == d.id end, emptyIcon = "inbox",
+		member = function(d) return d.requester end, menu = requestMenu,
 		-- the empty Inbox names the Requests page: the button makes a request there (review U-05)
 		emptyAction = { text = L["BANKREQ_NEW"], icon = "plus",
 			onClick = function() if ns.BankRequestForm then ns.BankRequestForm:Open() end end },
@@ -522,7 +538,9 @@ local function buildTable(f, columns, memory, sort, top)
 		rowSetup = function(row)
 			addButtons(row)
 			addBadge(row)
-			Widgets.Tooltip.Attach(row, function(self) return Mode.TooltipLines(self.data) end, "RIGHT")
+			Widgets.Tooltip.Attach(row, function(self)
+				return self.data and ns.MemberCard.ClickHint(Mode.TooltipLines(self.data), self.data.requester) or nil
+			end, "RIGHT")
 		end,
 		rowUpdate = function(row, d)
 			-- the badge goes where the table put the name's column (the cell's render runs before this)

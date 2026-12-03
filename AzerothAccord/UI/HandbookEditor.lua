@@ -397,6 +397,7 @@ local function buildRevisions(f)
 			local pick = View.revisions and View.revisions.pick
 			return pick ~= nil and (d == pick or (d.current and pick.current) == true)
 		end,
+		member = function(r) return r.author end,
 		onRowClick = function(r)
 			local v = View.revisions
 			if not v then return end

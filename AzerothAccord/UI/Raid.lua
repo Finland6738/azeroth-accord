@@ -278,7 +278,7 @@ local function holderLine(w)
 		others = concat(list, ", ")
 		parts[#parts + 1] = L["INTEG_CHARS"]:format(others)
 	end
-	return { text = concat(parts, View.SEP), indent = true, table = "raid.holders",
+	return { text = concat(parts, View.SEP), indent = true, member = w.name, table = "raid.holders",
 		cells = { name = name, version = w.version or L["ADDONS_NO_VERSION"], chars = others } }
 end
 View.HolderLine = holderLine
@@ -461,11 +461,11 @@ end
 local function number(id, key, width) return column(id, key, { width = width or 90, align = "RIGHT", mono = true }) end
 
 View.Tables = {
-	["raid.pool"] = { memory = "raid.pool", columns = {
+	["raid.pool"] = { memory = "raid.pool", member = function(l) return l.member end, columns = {
 		column("name", "COL_NAME", { flex = 1.4 }), column("class", "COL_CLASS"), column("role", "SEASON_COL_ROLE"),
 		column("ms1", "SEASON_MS1", { flex = 1, tip = L["SEASON_MS1_TIP"] }), column("ms2", "SEASON_MS2", { flex = 1, tip = L["SEASON_MS2_TIP"] }), column("os", "SEASON_OS", { flex = 1, tip = L["SEASON_OS_TIP"] }),
 		column("status", "RAID_COL_STATUS", { width = 90 }) } },
-	["raid.holders"] = { memory = "raid.holders", columns = {
+	["raid.holders"] = { memory = "raid.holders", member = function(l) return l.member end, columns = {
 		column("name", "COL_NAME", { flex = 1.4 }), column("version", "RAID_COL_VERSION", { width = 120 }),
 		column("chars", "RAID_COL_CHARS", { flex = 2 }) } },
 	["raid.costs"] = { memory = "raid.costs", columns = {

@@ -353,6 +353,8 @@ local function build(self, f)
 		-- the crafters stay under their recipe, an account's alts under its first character
 		level = function(d) return d.kind == "member" and 1 + (d.depth or 0) or 0 end,
 		onRowClick = function(d, row) View:RowClicked(row) end,
+		member = function(d) return d.kind == "member" and d.member.guid or nil end,
+		menu = function(d) return View:RowMenu(d) end,
 		emptyIcon = "list_alt",
 		-- one button under the message: of a catalogue search that found nothing (#452), or "All recipes" where the text
 		-- names it (review U-05); hidden for every other message
@@ -390,7 +392,7 @@ function View:ShowTooltip(row)
 	if d.kind == "member" then
 		local m = d.member
 		Widgets.Tooltip.Show(row, { m.name, L["CR_TIP_RECIPE"]:format(d.recipeName), { text = View.MemberDetail(m), token = "text-3" },
-			View.MemberListOn() and L["CR_TIP_CLICK"] or nil }, at)
+			L["ROW_TIP_CLICK"] }, at)
 		return
 	end
 	if d.kind == "cat" and not d.resolved then
@@ -458,12 +460,19 @@ function View:RowClicked(row)
 	local d = row.data
 	if not d then return end
 	if d.kind == "member" then
-		if not View.MemberListOn() then return end   -- the member list is switched off: a crafter's row only shows who
-		self:Open(d.member.guid, d.member.skillLine or self.cat.skillLine, self.mode == "catalogue" and "catalogue" or "craft")
+		self.frame.table:OpenMember(d)
 	elseif d.kind == "cat" and d.count > 0 then
 		self.cat:Toggle(d.id)
 		self:Redraw()
 	end
+end
+
+-- The right-click menu of a crafter's row, over the card, Whisper and Invite: their recipes (review U-06).
+function View:RowMenu(d)
+	if not (d.kind == "member" and View.MemberListOn()) then return {} end
+	return { { text = L["ROW_MENU_RECIPES"], onClick = function()
+		self:Open(d.member.guid, d.member.skillLine or self.cat.skillLine, self.mode == "catalogue" and "catalogue" or "craft")
+	end } }
 end
 
 function View:Build(f)

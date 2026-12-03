@@ -368,7 +368,12 @@ local function buildBounties(f)
 	f.table = Widgets.DataTable(b, columns(), { rowHeight = View.ROW_HEIGHT, pool = 6, maxPool = 20,
 		memory = "community.bounties", emptyIcon = "grid_view", emptyText = L["BINGO_NO_BOUNTIES"],
 		isSelected = function(d) return d.id == View.selected end,
-		onRowClick = function(d) View:Select(d.id) end })
+		onRowClick = function(d) View:Select(d.id) end,
+		member = function(d)
+			local out = {}
+			for _, w in ipairs(d.winners) do out[#out + 1] = w.guid end
+			return out
+		end })
 	f.table:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
 	f.table:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, View.BAR_HEIGHT + 4)
 	local bar = CreateFrame("Frame", nil, b)

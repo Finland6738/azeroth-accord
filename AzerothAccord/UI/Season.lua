@@ -130,7 +130,7 @@ local function entryLine(row)
 		if r.os then parts[#parts + 1] = L["RAID_OS"]:format(pickText(r.os)) end
 	end
 	if r.note then parts[#parts + 1] = L["SEASON_NOTE_LINE"]:format(r.note) end
-	return { text = concat(parts, View.SEP), member = row.name, table = "season.entries",
+	return { text = concat(parts, View.SEP), member = row.name, guid = row.guid, table = "season.entries",
 		cells = { name = short(row.name or row.guid), class = className or "",
 			ms1 = r.unsure and L["SEASON_UNSURE"] or pickText(r.ms1) or "", ms2 = not r.unsure and pickText(r.ms2) or "",
 			os = not r.unsure and pickText(r.os) or "", note = r.note or "" } }
@@ -280,7 +280,7 @@ local function tables()
 	local function number(id, key, width) return column(id, key, { width = width or 90, align = "RIGHT", mono = true }) end
 	local function warn(l) return l.warn and "warn" or nil end
 	local out = {
-		["season.entries"] = { memory = "season.entries", columns = {
+		["season.entries"] = { memory = "season.entries", member = function(l) return l.guid or l.member end, columns = {
 			column("name", "COL_NAME", { flex = 1.2 }), column("class", "COL_CLASS", { flex = 0.8 }),
 			column("ms1", "SEASON_MS1", { flex = 1, tip = L["SEASON_MS1_TIP"] }), column("ms2", "SEASON_MS2", { flex = 1, tip = L["SEASON_MS2_TIP"] }), column("os", "SEASON_OS", { flex = 1, tip = L["SEASON_OS_TIP"] }),
 			column("note", "SEASON_COL_NOTE", { flex = 1.4 }) } },

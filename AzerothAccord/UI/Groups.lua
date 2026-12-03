@@ -228,6 +228,7 @@ local function buildList(f, self)
 	f.table = Widgets.DataTable(f, listColumns(f), { emptyIcon = "group_eye", emptyText = L["GRP_EMPTY"],
 		emptyAction = { text = L["GRP_PAGE_FORM"], icon = "group_add", onClick = function() self:ShowPage("form") end }, memory = "groups.list",
 		onRowClick = function(row) self:Choose(row.id) end,
+		member = function(row) return row.rec and row.rec.author or nil end,
 		isSelected = function(data) return data.id == self.selected end,
 		rowSetup = function(row)
 			row.groupMark = Widgets.Icon(row, "group", View.MARK, "text-2", "ARTWORK")
@@ -517,7 +518,7 @@ local function buildMine(f, self)
 	f.game:SetPoint("RIGHT", f.close, "LEFT", -8, 0)
 	Widgets.Tooltip.Attach(f.game, function() local b = model().GameButton() return b and b.tip or nil end, "LEFT")
 	f.table = Widgets.DataTable(f, applicantColumns(), { emptyIcon = "person_add", emptyText = L["GRP_NO_APPLICANTS"], rowHeight = 36,
-		memory = "groups.applicants",
+		memory = "groups.applicants", member = function(a) return a.guid or a.applicant end,
 		rowSetup = function(row)
 			applicantRow(self, row)
 			Widgets.Tooltip.Attach(row, function(r)

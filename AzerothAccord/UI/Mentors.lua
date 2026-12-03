@@ -371,9 +371,7 @@ function mode.build(f)
 	f.filter:SetPoint("RIGHT", f, "RIGHT", 0, 0)
 	f.table = Widgets.DataTable(f, listColumns(f), { rowHeight = View.ROW_HEIGHT, pool = 10, maxPool = 60,
 		emptyIcon = "school", memory = "mentors.list", rowSetup = rowSetup, rowUpdate = rowUpdate,
-		onRowClick = function(m)
-			if ns.ReputationView then ns.ReputationView:OpenCard({ guid = m.guid }) end
-		end })
+		member = function(m) return m.guid end })
 	f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -View.TOP)
 	f.table:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 20)
 	f.foot = Widgets.Text(f, "Small", "text-3", "LEFT")

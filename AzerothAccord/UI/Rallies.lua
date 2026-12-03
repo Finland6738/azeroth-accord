@@ -130,7 +130,7 @@ function View.Lines(m)
 		local r = other.rec
 		local cells = { when = ns.Rallies.Clock(r.start), kind = View.KindText(r.kind), where = r.text, by = name(r.author),
 			coming = tostring(other.coming or 0), state = View.StateText(r, other.status, m.now) }
-		out[#out + 1] = { table = "rallies.list", key = r.id, selected = r.id == rec.id, cells = cells, keys = { when = r.start },
+		out[#out + 1] = { table = "rallies.list", key = r.id, selected = r.id == rec.id, cells = cells, caller = r.author, keys = { when = r.start },
 			text = concat({ cells.when, cells.kind, cells.where, cells.by }, " · ") }
 	end
 	return out
@@ -207,7 +207,7 @@ local function tables()
 			column("coming", "RALLY_COL_COMING", { width = 80, align = "RIGHT", mono = true }),
 			column("state", "RALLY_COL_STATE", { flex = 1.4 }) },
 			isSelected = function(l) return l.selected == true end,
-			onRowClick = function(l) View:Choose(l.key) end },
+			onRowClick = function(l) View:Choose(l.key) end, member = function(l) return l.caller end },
 	}
 end
 

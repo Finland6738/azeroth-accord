@@ -546,7 +546,11 @@ function View:Build(f)
 			if notQuest(row) or row.id == nil then return false end
 			return row.id == (View.Mode() == "detail" and View.open or View.selected)
 		end,
-		onRowClick = function(row) if not notQuest(row) then View:Click(row.id) end end,
+		onRowClick = function(row)
+			if row.holder then f.table:OpenMember(row)
+			elseif not notQuest(row) then View:Click(row.id) end
+		end,
+		member = function(row) return row.holder and row.holder.guid or nil end,
 		onRefresh = function() View:Report() end,
 		rowSetup = setupRow,
 		rowUpdate = function(row, data) drawChild(row, data) end })

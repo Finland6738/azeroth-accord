@@ -270,7 +270,7 @@ local function rowTip(row)
 		lines[#lines + 1] = ns.Provenance.AltGuildText(d.entry.altGuild)
 		for _, tip in ipairs(ns.Provenance.TipLines(ns.Provenance.AltGuildInfo(d.entry.altGuild))) do lines[#lines + 1] = tip end
 	end
-	lines[#lines + 1] = L["ROW_TIP_CLICK"]
+	lines[#lines + 1] = L["ROW_TIP_CLICK"]   -- a left click: the card; a right click: the menu
 	return lines
 end
 
@@ -292,7 +292,9 @@ local function profButton(row, i)
 	b = CreateFrame("Button", nil, row)
 	b:SetHeight(View.ROW_HEIGHT)
 	b:SetFrameLevel((row:GetFrameLevel() or 1) + 2)
-	b:SetScript("OnClick", function(self)
+	b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	b:SetScript("OnClick", function(self, button)
+		if button == "RightButton" then return View.frame.table:ShowRowMenu(self:GetParent()) end
 		local data = self:GetParent().data
 		if data and self.slot and ns.RecipeView then ns.RecipeView:OpenFor(data.entry, self.slot) end
 	end)
@@ -337,7 +339,9 @@ local function fillSecurityButton(self, row, data)
 				b = CreateFrame("Button", nil, row)
 				b:SetHeight(View.ROW_HEIGHT)
 				b:SetFrameLevel((row:GetFrameLevel() or 1) + 2)
-				b:SetScript("OnClick", function(btn)
+				b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+				b:SetScript("OnClick", function(btn, button)
+					if button == "RightButton" then return View.frame.table:ShowRowMenu(btn:GetParent()) end
 					local d = btn:GetParent().data
 					if d then View:Select(d) end
 				end)
@@ -476,6 +480,7 @@ function View:Build(f)
 			View:Changed()
 		end,
 		onRowClick = function(data) View:Select(data) end,
+		member = function(data) return data.entry.guid end,
 		rowSetup = rowSetup, rowUpdate = rowUpdate,
 		emptyIcon = "list",
 		emptyAction = { text = L["ROSTER_CLEAR"], icon = ns.Assets.ActionIcon("ROSTER_CLEAR"), onClick = function() View:ClearFilters() end },

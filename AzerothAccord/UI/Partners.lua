@@ -84,7 +84,7 @@ function View.TipLines(r)
 		add(L["PTN_TIP_YOURS"], "text-3")
 		for _, e in ipairs(mine) do add(L["PTN_TIP_CHAR"]:format(escape(e.name), hours(e.m))) end
 	end
-	if not demo() and View:IsCurrent() then add(L["PTN_TIP_CLICK"], "text-3") end
+	if not demo() and View:IsCurrent() then add(L["ROW_TIP_CLICK"], "text-3") end
 	return out
 end
 
@@ -349,7 +349,9 @@ function View.build(f)
 	f.content = CreateFrame("Frame", nil, body)
 	f.content:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", 0, View.FOOT_HEIGHT)
 	f.table = Widgets.DataTable(f.content, columns(), { rowHeight = View.ROW_HEIGHT, pool = 10, maxPool = 40,
-		rowSetup = setupRow, memory = "personal.partners", onRowClick = function(r) View:OpenCard(r) end })
+		rowSetup = setupRow, memory = "personal.partners",
+		-- no card in the demo or for another character's list
+		member = function(r) return not demo() and View:IsCurrent() and r.guid or nil end })
 	f.table:SetAllPoints(f.content)
 	f.graphHolder = CreateFrame("Frame", nil, f.content)
 	f.graphHolder:SetAllPoints(f.content)

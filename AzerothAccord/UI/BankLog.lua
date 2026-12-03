@@ -86,7 +86,8 @@ local function listMode(def)
 		local top = 4
 		if def.toolbar then top = def.toolbar(f) end
 		f.table = Widgets.DataTable(f, def.columns, { rowHeight = View.ROW_HEIGHT, pool = 14, maxPool = 60,
-			sort = def.sort, memory = def.memory, prepare = def.prepare, onSorted = def.onSorted, emptyIcon = def.icon })
+			sort = def.sort, memory = def.memory, prepare = def.prepare, onSorted = def.onSorted, emptyIcon = def.icon,
+			member = function(d) return d.name end })   -- the three lists name who (review U-06)
 		f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -top)
 		f.table:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
 	end

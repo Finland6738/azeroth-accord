@@ -66,19 +66,19 @@ function View.Columns(width)
 	return out
 end
 
-local function rowMenu(r, row)
+-- The character of a row, when it has a card (one that left the guild has none).
+local function rowGUID(r) return not r.former and r.guid or nil end
+
+local function labelMenu(r)
 	local M = Model()
 	local items = { { text = escape(r.name), header = true } }
 	if ns.SecurityScore:CanLabel() then
 		items[#items + 1] = { text = L["SEC_SET_LABEL"], onClick = function() View:OpenLabel(r.guid, r.name) end }
 		if r.label then items[#items + 1] = { text = L["SEC_CLEAR_LABEL"], onClick = function() M.Apply(r.guid, "") end } end
 	end
-	if not r.former then
-		items[#items + 1] = { text = L["SEC_OPEN_CARD"], onClick = function()
-			if ns.Shell and ns.Shell:Select("roster") and ns.MemberCard then ns.MemberCard:ShowGUID(r.guid) end
-		end }
-	end
-	Widgets.Menu.Show(row, items, 240)
+	-- only the header: no menu of its own
+	if #items == 1 and r.former then return {} end
+	return items
 end
 
 local function chips(f, key, onSelect)
@@ -108,10 +108,10 @@ local function build(f, officers)
 	f.cleared = toggle("cleared", L["SEC_SHOW_CLEARED"])
 	f.former = toggle("former", L["SEC_SHOW_FORMER"])
 	f.table = Widgets.DataTable(f, View.Columns(f:GetWidth()), { emptyIcon = "security", emptyText = L["SEC_EMPTY_OBSERVING"],
-		memory = "officers.security", sort = { id = "light", desc = true }, onRowClick = rowMenu,
+		memory = "officers.security", sort = { id = "light", desc = true }, member = rowGUID, menu = labelMenu,
 		rowSetup = function(row)
 			Widgets.Tooltip.Attach(row, function(r)
-				return r.data and Model().Tip(r.data.guid, r.data.name) or nil
+				return r.data and ns.MemberCard.ClickHint(Model().Tip(r.data.guid, r.data.name), rowGUID(r.data)) or nil
 			end, "LEFT")
 		end })
 	f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -top - 80)

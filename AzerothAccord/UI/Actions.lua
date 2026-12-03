@@ -223,7 +223,7 @@ local function buildInbox(f, self)
 		self:Redraw()
 	end)
 	f.table = Widgets.DataTable(f, columns(), { emptyIcon = "check_circle", emptyText = L["ACT_EMPTY"], rowHeight = 36, memory = "actions.inbox",
-		onRowClick = function(r) ns.Actions:Open(r) end,
+		onRowClick = function(r) ns.Actions:Open(r) end, member = function(r) return r.who end,
 		rowSetup = function(row) setupRow(self, row) end, rowUpdate = updateRow })
 	placeInbox(f, 0)
 end

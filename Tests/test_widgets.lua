@@ -2311,6 +2311,52 @@ describe("data table", function()
 		eq(bare.empty:GetText(), "", "no text of its own")
 	end)
 
+	it("a row of a member: left click opens the card, right click the menu (review U-06)", function()
+		local A = AzerothAccord
+		local opened, asked, chosen = {}, {}, nil
+		local Card = A.MemberCard
+		local realOpen, realItems = Card.Open, Card.MenuItems
+		Card.Open = function(_, ref) if ref == "gone" then return false end opened[#opened + 1] = ref return true end
+		Card.MenuItems = function(refs)
+			asked = refs
+			if refs[1] == "gone" or refs[1] == nil then return {}, nil end
+			return { { text = "Card" } }, #refs == 1 and refs[1] or nil
+		end
+		local columns = { { id = "a", title = "A", text = function(d) return d.a or "" end } }
+		local plain = Widgets().DataTable(CreateFrame("Frame"), columns, { pool = 3,
+			member = function(d) return d.who end,
+			menu = function(d) return d.own and { { text = "Do", onClick = function() chosen = d.a end } } or {} end })
+		plain:SetData({ { who = "Bob", own = true, a = "1" }, { who = { "gone", "Ann" }, a = "2" }, { who = "gone", a = "3" } })
+		local rows = plain:VisibleRows()
+		rows[1]:Click()
+		rows[2]:Click()
+		rows[3]:Click()
+		deepEq(opened, { "Bob", "Ann" }, "the first member with a card")
+		rows[1]:Click("RightButton")
+		local menu = Widgets().Menu
+		truthy(menu.IsOpen())
+		local texts = {}
+		for i, item in ipairs(menu.frame.items) do texts[i] = item.text end
+		deepEq(texts, { "Bob", "Do", "Card" }, "the name, the row's actions, the card")
+		deepEq(asked, { "Bob" })
+		menu.frame.rows[2]:Click()
+		eq(chosen, "1")
+		rows[3]:Click("RightButton")
+		falsy(menu.IsOpen(), "nothing to show: no menu")
+		eq(#opened, 2, "a right click never opens the card by itself")
+		-- a row with a meaning of its own keeps the left click; the right click still has the member
+		local selected = 0
+		local record = Widgets().DataTable(CreateFrame("Frame"), columns, { pool = 1,
+			onRowClick = function() selected = selected + 1 end, member = function() return "Bob" end })
+		record:SetData({ { a = "x" } })
+		record:VisibleRows()[1]:Click()
+		eq(selected, 1); eq(#opened, 2)
+		record:VisibleRows()[1]:Click("RightButton")
+		eq(selected, 1); truthy(menu.IsOpen())
+		menu.Hide()
+		Card.Open, Card.MenuItems = realOpen, realItems
+	end)
+
 	it("clicks, custom cells, row hooks, the colour of a cell and the fixed and flexible widths", function()
 		local clicked, setups, updates = nil, 0, 0
 		local host = CreateFrame("Frame")

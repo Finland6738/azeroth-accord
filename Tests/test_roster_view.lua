@@ -240,6 +240,25 @@ describe("selection", function()
 	end)
 end)
 
+describe("the clicks of a row (review U-06)", function()
+	it("the tooltip says them; the right click opens the menu with the card, Whisper and Invite", function()
+		open(10)
+		local row = V().frame.table.rows[3]
+		Mock.RunScript(row, "OnEnter")
+		local lines = AzerothAccord.Widgets.Tooltip.Lines()
+		eq(lines[#lines], "Left click: member card. Right click: menu.")
+		row:Click("RightButton")
+		truthy(menuOpen())
+		local texts = {}
+		for i, item in ipairs(menu().items) do texts[i] = item.text end
+		deepEq(texts, { "M0003", "Open member card", "Whisper", "Invite" })
+		falsy(AzerothAccord.MemberCard:IsShown(), "a right click alone opens no card")
+		menu().rows[2]:Click()
+		eq(AzerothAccord.MemberCard.entry.guid, row.data.entry.guid)
+		truthy(row.selection:IsShown())
+	end)
+end)
+
 describe("the grouped view", function()
 	local BOB, BOBALT = "Player-1-00000B0B", "Player-1-00000B0C"
 

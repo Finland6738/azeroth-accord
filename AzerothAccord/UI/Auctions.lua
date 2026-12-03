@@ -354,7 +354,8 @@ function View.Build(f, top)
 	part.table = Widgets.DataTable(part, columns(), { rowHeight = View.ROW_HEIGHT, pool = 20, maxPool = 60,
 		memory = "market.auctions", emptyIcon = "gavel", emptyText = L["AUC_EMPTY"], rowSetup = setupRow, rowUpdate = updateRow,
 		isSelected = function(d) return d.id == View.selected end,
-		onRowClick = function(d) View:Select(d.id) end })
+		onRowClick = function(d) View:Select(d.id) end,
+		member = function(d) return { d.seller, d.winner } end })
 	part:Hide()
 	return part
 end

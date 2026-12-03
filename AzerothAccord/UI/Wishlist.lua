@@ -235,7 +235,9 @@ function mode.build(f)
 	f.guild = Widgets.DataTable(f, guildColumns(), { rowHeight = View.ROW_HEIGHT, pool = 14, maxPool = 60,
 		memory = "market.guildwishes",
 		emptyIcon = "star", emptyText = L["WISH_GUILD_EMPTY"],
-		rowSetup = setup("WISH_HAVE", "tonal", function(d) View:Offer(d) end, View.Tip),
+		member = function(d) return d.guid end,
+		rowSetup = setup("WISH_HAVE", "tonal", function(d) View:Offer(d) end,
+			function(d) return ns.MemberCard.ClickHint(View.Tip(d), d.guid) end),
 		rowUpdate = function(row, d)
 			setIcon(row, d, "guild")
 			row.action:SetShown(not d.own)

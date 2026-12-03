@@ -106,7 +106,8 @@ function mode.build(f)
 	f.explain:SetPoint("RIGHT", f, "RIGHT", -4, 0)
 	f.explain:SetText(L["NEW_EXPLAIN"]:format(Suggest.LEVEL_GAP, Suggest.NEW_MINUTES))
 	f.table = Widgets.DataTable(f, columns(f), { rowHeight = Suggest.ROW_HEIGHT, pool = Suggest.LIMIT, maxPool = 30,
-		memory = "reputation.new", sort = { id = "together" }, emptyIcon = "person_search", emptyText = L["NEW_NONE"], rowSetup = rowSetup })
+		memory = "reputation.new", sort = { id = "together" }, emptyIcon = "person_search", emptyText = L["NEW_NONE"], rowSetup = rowSetup,
+		member = function(s) return s.guid end })
 	f.table:SetPoint("TOPLEFT", f.explain, "BOTTOMLEFT", -4, -8)
 	f.table:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
 end

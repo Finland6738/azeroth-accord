@@ -436,7 +436,8 @@ function mode.build(f)
 		emptyAction = { text = L["CAT_BUTTON"], icon = "menu_book",
 			onClick = function() if ns.RecipeView then ns.RecipeView:OpenCatalogue() end end }, rowSetup = setupRow, rowUpdate = updateRow,
 		isSelected = function(d) return d.id == View.selected end,
-		onRowClick = function(d) View:Select(d.id) end })
+		onRowClick = function(d) View:Select(d.id) end,
+		member = function(d) return { d.buyer, d.crafter } end })
 end
 
 function mode.refresh(f)

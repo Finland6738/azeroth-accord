@@ -266,6 +266,26 @@ describe("who sees what (SPEC-10 Q13)", function()
 		return ids
 	end
 
+	it("a row of the Inactive page: left click opens the member card, right click the absence menu (review U-06)", function()
+		truthy(A().Shell:OpenView("officers"))
+		Mock.Advance(1)
+		local row = V().frame.holders.inactive.table:VisibleRows()[1]
+		row:Click("RightButton")
+		local menu = A().Widgets.Menu
+		truthy(menu.IsOpen())
+		truthy(menu.frame.items[1].header)
+		local texts = {}
+		for i, item in ipairs(menu.frame.items) do texts[i] = item.text end
+		matches(texts[2], "^Set absence")
+		eq(texts[3], "Open member card")
+		menu.Hide()
+		eq(A().Shell.selected, "officers")
+		local guid = row.data.main.guid
+		row:Click()
+		eq(A().Shell.selected, "roster")
+		eq(A().MemberCard.entry.guid, A().Roster:ByGUID(guid) and guid or row.data.chars[1])
+	end)
+
 	it("gives an officer the tab, the page and the card section", function()
 		truthy(tabIds().officers)
 		truthy(#I():Rows() > 0)

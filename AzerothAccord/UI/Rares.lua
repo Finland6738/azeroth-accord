@@ -154,7 +154,9 @@ end
 
 local function setupRow(row)
 	row:HookScript("OnEnter", function(self)
-		if self.data then Widgets.Tooltip.Show(self, View.TipLines(self.data), "BOTTOM") end
+		if self.data then
+			Widgets.Tooltip.Show(self, ns.MemberCard.ClickHint(View.TipLines(self.data), self.data.by), "BOTTOM")
+		end
 	end)
 	row:HookScript("OnLeave", function() Widgets.Tooltip.Hide() end)
 end
@@ -177,7 +179,8 @@ function View.build(f)
 	f.wait:SetPoint("RIGHT", f.waitButton, "LEFT", -12, 0)
 	f.wait:SetWordWrap(false)
 	f.table = Widgets.DataTable(f, columns(), { rowHeight = View.ROW_HEIGHT, pool = 10, maxPool = 40,
-		memory = "community.rares", sort = { id = "seen", desc = true }, rowSetup = setupRow })
+		memory = "community.rares", sort = { id = "seen", desc = true }, rowSetup = setupRow,
+		member = function(r) return r.by end })
 	f.note = Widgets.Text(f, "Small", "text-3", "LEFT")
 	f.note:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 4, 4)
 	f.note:SetPoint("RIGHT", f, "RIGHT", -4, 0)

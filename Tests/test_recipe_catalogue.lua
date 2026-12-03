@@ -370,6 +370,16 @@ local function visible()
 	return out
 end
 
+-- a crafter's recipes, from the right-click menu of the row (review U-06)
+local function recipesOf(row)
+	row:Click("RightButton")
+	local menu = AzerothAccord.Widgets.Menu.frame
+	for i, item in ipairs(menu.items) do
+		if item.text == "See their recipes" then menu.rows[i]:Click() return end
+	end
+	error("no menu item for the recipes")
+end
+
 local function menuRow(line)
 	for _, b in ipairs(V().frame.menu.buttons) do if b.id == line then return b end end
 end
@@ -465,7 +475,7 @@ describe("the Professions view opens on the guild's recipes", function()
 	it("a click on a character opens their learned recipes, the missing ones one choice away; Back returns", function()
 		setup()
 		visible()[1].row:Click()
-		visible()[2].row:Click()
+		recipesOf(visible()[2].row)
 		eq(V().mode, "recipes"); eq(V().cameFrom, "catalogue"); eq(V().model.guid, BOB)
 		eq(V().frame.head.back:GetLabel(), "Back to guild recipes")
 		eq(said(V().frame.bar.count), "2 of 4 recipes, 2 learned")
@@ -498,7 +508,7 @@ describe("the Professions view opens on the guild's recipes", function()
 	it("a click on the Professions icon of the rail shows the guild's recipes with the profession menu, on what can be crafted", function()
 		setup()
 		visible()[1].row:Click()
-		visible()[2].row:Click()
+		recipesOf(visible()[2].row)
 		eq(V().mode, "recipes")
 		Shell().content.rail.items.professions:Click()   -- one page with econ off: no tabs, the rail (M13.7)
 		eq(V().mode, "catalogue"); eq(V().cat.filter, "crafted")

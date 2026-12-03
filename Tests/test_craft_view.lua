@@ -154,10 +154,33 @@ end)
 describe("from the list of crafters to a member's recipes and back", function()
 	before_boot(function(M) guild() M.features = { memberRecipes = true } end)   -- the member list is switched off by default
 
-	it("a click on a crafter opens that member's list; Back and the header button return to the search", function()
+	-- the crafter's recipes, from the right-click menu of the row (review U-06)
+	local function recipesOf(row)
+		row:Click("RightButton")
+		local menu = AzerothAccord.Widgets.Menu.frame
+		for i, item in ipairs(menu.items) do
+			if item.text == "See their recipes" then menu.rows[i]:Click() return end
+		end
+		error("no menu item for the recipes")
+	end
+
+	it("a left click on a crafter opens the member card, the right click menu has the card, Whisper and Invite", function()
+		put(BOB, ALCHEMY, { 2330 })
+		open(); type_("minor healing")
+		rows()[2].row:Click("RightButton")
+		local texts = {}
+		for i, item in ipairs(AzerothAccord.Widgets.Menu.frame.items) do texts[i] = item.text end
+		deepEq(texts, { "Bob", "See their recipes", "Open member card", "Whisper", "Invite" })
+		AzerothAccord.Widgets.Menu.Hide()
+		rows()[2].row:Click()
+		eq(Shell().selected, "roster")
+		eq(AzerothAccord.MemberCard.entry.guid, BOB)
+	end)
+
+	it("the menu of a crafter opens that member's list; Back and the header button return to the search", function()
 		put(BOB, ALCHEMY, { 2330, 3447 })
 		open(); type_("minor healing")
-		rows()[2].row:Click()
+		recipesOf(rows()[2].row)
 		eq(V().mode, "recipes"); eq(V().cameFrom, "craft")
 		eq(V().model.guid, BOB); eq(V().model.skillLine, ALCHEMY)
 		eq(V().frame.head.title:GetText(), "Bob - Alchemy 285/300")
@@ -166,7 +189,7 @@ describe("from the list of crafters to a member's recipes and back", function()
 		eq(V().mode, "craft")
 		eq(Shell().content.bar.search:GetText(), "minor healing", "the box holds the craft query again")
 		eq(rows()[1].name, "Minor Healing Potion")
-		rows()[2].row:Click()
+		recipesOf(rows()[2].row)
 		V():SetMode("craft")
 		eq(V().mode, "craft")
 	end)
@@ -194,7 +217,7 @@ describe("from the list of crafters to a member's recipes and back", function()
 		put(BOB, ALCHEMY, { 2330 })
 		open(); type_("minor healing")
 		V():ShowTooltip(rows()[2].row)
-		deepEq(AzerothAccord.Widgets.Tooltip.Lines(), { "Bob", "Can craft: Minor Healing Potion", "Alchemy 285/300 - shared by the member's addon, 3 d ago", "Click to see all their recipes." })
+		deepEq(AzerothAccord.Widgets.Tooltip.Lines(), { "Bob", "Can craft: Minor Healing Potion", "Alchemy 285/300 - shared by the member's addon, 3 d ago", "Left click: member card. Right click: menu." })
 	end)
 
 	it("OpenCraft shows the search with a given text", function()

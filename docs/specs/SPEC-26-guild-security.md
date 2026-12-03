@@ -328,7 +328,7 @@ Nome: **Security** / **Sicurezza** (non *Audit*: dice a che cosa serve, Q203). U
 - In alto: la copertura delle ultime 4 settimane, lo stato del canale degli ufficiali (`Officer channel: working` / `no message seen yet`, come SPEC-12 §1.4) e la frase `A hint, not proof: check before acting.`
 - **Tabella** ordinabile, una riga per personaggio della gilda: personaggio (colore della classe), main o account (`Accounts:MainOf`), luce con parola e punteggio, accessi e durata media nella finestra, livelli per ora in linea, quota in capitale e zona iniziale, messaggi in chat, copertura del personaggio (minuti osservati), etichetta. Ordine predefinito: punteggio decrescente, i grigi in fondo, gli esclusi (*Verified*, *Legitimate*) dopo i grigi.
 - **Filtri**: luce (`All`, `Unusual`, `Worth a look`, `Usual`, `Not enough data`), etichetta (`Any`, `No label`, ognuna delle quattro), `Show cleared` (spento), `Former members` (spento).
-- Un clic su una riga apre la scheda del membro; un menu con `Set label…`, `Clear label`, `Open member card`.
+- Il clic sinistro su una riga apre la scheda del membro; il clic destro un menu con `Set label…`, `Clear label`, `Open member card`, `Whisper`, `Invite` ([ui-style §9.17](ui-style.md#917-i-clic-sulle-righe-delle-tabelle-issue-487-revisione-u-06-2026-12-03), #487).
 - **Stato vuoto**: prima di abbastanza copertura la pagina dice `Accord is still observing. Scores appear after about 10 hours of officer time online.` / `Accord sta ancora osservando. I punteggi compaiono dopo circa 10 ore di ufficiali online.`; con il modulo spento (un membro, la demo senza dati) non c'è.
 
 ### 8.2 La colonna del roster

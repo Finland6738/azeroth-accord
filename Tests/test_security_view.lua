@@ -113,6 +113,26 @@ describe("SPEC-26 §8.1: the Security page", function()
 		eq(#Mock.errors, 0)
 	end)
 
+	it("a left click on a row opens the member card, a right click the labels and the card (review U-06)", function()
+		truthy(start()); on()
+		profiles()
+		truthy(A().Shell:OpenView("officers"))
+		truthy(A().OfficersView:ShowPage("security"))
+		Mock.Advance(1)
+		local row = A().OfficersView.frame.holders.security.table:VisibleRows()[1]
+		row:Click("RightButton")
+		local menu = A().Widgets.Menu
+		truthy(menu.IsOpen())
+		local texts = {}
+		for i, item in ipairs(menu.frame.items) do texts[i] = item.text end
+		contains(table.concat(texts, "|"), "Open member card")
+		eq(texts[1], row.data.name)
+		menu.Hide()
+		row:Click()
+		eq(A().Shell.selected, "roster")
+		eq(A().MemberCard.entry.guid, row.data.guid)
+	end)
+
 	it("filters by light and by label, hides the cleared ones until asked, and searches by name", function()
 		truthy(start()); on()
 		profiles()

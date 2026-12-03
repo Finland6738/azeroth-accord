@@ -316,21 +316,20 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Frames: the Inactive page
 ---------------------------------------------------------------------------------------------------------------------
-local function rowMenu(a, row)
+-- The member of an account's row: the main when it is in the guild, else the first character.
+local function accountGUID(a)
+	local main = a.main and a.main.guid
+	if ns.Roster and main and ns.Roster:ByGUID(main) then return main end
+	return a.chars[1]
+end
+
+local function accountMenu(a)
 	local items = { { text = escape(a.name), header = true } }
 	items[#items + 1] = { text = L["ABS_SET"], onClick = function() View:OpenAbsence(a.main.guid, a.name) end }
 	if a.away then
 		items[#items + 1] = { text = L["ABS_CLEAR_OFFICER"], onClick = function() ns.Absence:SetFor(a.main.guid, 0) end }
 	end
-	items[#items + 1] = { text = L["INA_MENU_CARD"], onClick = function() View:OpenCard(a.chars[1], a.main.guid) end }
-	Widgets.Menu.Show(row, items, 220)
-end
-
--- The member card of the account: the main's when the main is in the guild.
-function View:OpenCard(first, main)
-	local guid = (ns.Roster and ns.Roster:ByGUID(main)) and main or first
-	if not (ns.Shell and ns.Shell:Select("roster")) then return false end
-	return ns.MemberCard ~= nil and ns.MemberCard:ShowGUID(guid) or false
+	return items
 end
 
 local function inactiveColumns()
@@ -383,10 +382,12 @@ local function buildInactive(f, self)
 	f.away:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -View.FILTER_HEIGHT)
 	f.unknown = toggle("unknown", L["INA_SHOW_UNKNOWN"])
 	f.unknown:SetPoint("LEFT", f.away, "RIGHT", 6, 0)
-	f.table = Widgets.DataTable(f, inactiveColumns(), { emptyIcon = "check_circle", emptyText = L["INA_EMPTY"], onRowClick = rowMenu,
+	f.table = Widgets.DataTable(f, inactiveColumns(), { emptyIcon = "check_circle", emptyText = L["INA_EMPTY"], member = accountGUID, menu = accountMenu,
 		memory = "officers.inactive",
 		rowSetup = function(row)
-			Widgets.Tooltip.Attach(row, function(r) return r.data and View.InactiveTip(r.data) or nil end, "LEFT")
+			Widgets.Tooltip.Attach(row, function(r)
+				return r.data and ns.MemberCard.ClickHint(View.InactiveTip(r.data), accountGUID(r.data)) or nil
+			end, "LEFT")
 		end })
 	f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -2 * View.FILTER_HEIGHT)
 	f.table:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 20)
@@ -463,13 +464,12 @@ local function timelineColumns()
 	}
 end
 
--- A click on a row of the Timeline: the member card of the character, when it is still in the guild (review U-06).
-local function openTimelineCard(r)
+-- The character of a row of the Timeline, when it is still in the guild (review U-06).
+local function timelineGUID(r)
 	local guid = r and r.ev and r.ev.g
-	if not (guid and ns.Roster and ns.Roster:ByGUID(guid)) then return false end
-	return View:OpenCard(guid, guid)
+	if guid and ns.Roster and ns.Roster:ByGUID(guid) then return guid end
+	return nil
 end
-View.OpenTimelineCard = openTimelineCard
 
 local function buildTimeline(f, self)
 	f.kinds = Widgets.ChipRow(f, function(id)
@@ -494,10 +494,11 @@ local function buildTimeline(f, self)
 		onClick = function() self:OpenExport("timeline") end })
 	f.export:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -View.FILTER_HEIGHT)
 	f.table = Widgets.DataTable(f, timelineColumns(), { emptyIcon = "timeline", emptyText = L["TLP_EMPTY"], memory = "officers.timeline",
-		onRowClick = function(r) openTimelineCard(r) end,
+		member = timelineGUID,
 		rowSetup = function(row)
 			Widgets.Tooltip.Attach(row, function(r)
-				return r.data and ns.TimelineCard and ns.TimelineCard.TipOf(r.data.ev) or nil
+				local tip = r.data and ns.TimelineCard and ns.TimelineCard.TipOf(r.data.ev) or nil
+				return tip and ns.MemberCard.ClickHint(tip, timelineGUID(r.data))
 			end, "LEFT")
 		end })
 	f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -2 * View.FILTER_HEIGHT)

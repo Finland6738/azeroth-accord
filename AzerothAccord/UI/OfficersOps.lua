@@ -110,7 +110,7 @@ local function buildQueue(f, self)
 	f.help:SetWordWrap(true)
 	f.help:SetText(L["OPS_QUEUE_HELP"])
 	f.table = Widgets.DataTable(f, queueColumns(), { emptyIcon = "pending_actions", emptyText = L["OPS_QUEUE_EMPTY"], memory = "officers.queue",
-		onRowClick = function(e) self:OpenEntry(e.n) end })
+		onRowClick = function(e) self:OpenEntry(e.n) end, member = function(e) return e.g or e.name end })
 	f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -View.FILTER_HEIGHT)
 	f.table:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 20)
 	f.count = Widgets.Text(f, "Small", "text-3", "LEFT")
@@ -437,7 +437,7 @@ local function rankMenu(self, anchor)
 	Widgets.Menu.Show(anchor, items, 220)
 end
 
-local function charMenu(self, data, row)
+local function charMenu(self, data)
 	local items = { { text = data.name, header = true } }
 	items[#items + 1] = { text = L["OPS_AS_ACCOUNT"], onClick = function()
 		self:SelectTarget(data.guid)
@@ -449,7 +449,7 @@ local function charMenu(self, data, row)
 			self:SetAction(op)
 		end }
 	end
-	Widgets.Menu.Show(row, items, 220)
+	return items
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -503,7 +503,8 @@ local function buildStep2(f, self, w)
 		column("last", "COL_INA_LAST", { flex = 1, value = function(d) return d.ago end }, function(d) return d.last end),
 		column("choice", "COL_OPS_ACTION", { flex = 1.5 }, function(d) return d.choice end,
 			function(d) return not d.own and "text-3" or nil end),
-	}, { memory = "officers.reviewchars", onRowClick = function(d, row) charMenu(self, d, row) end })
+	}, { memory = "officers.reviewchars", onRowClick = function(_, row) f.chars:ShowRowMenu(row) end,
+		menu = function(d) return charMenu(self, d) end })
 	f.chars:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -192)
 	f.chars:SetSize(w, 132)
 	f.events = label(f, "Small", "text-3", 0, 332, w)

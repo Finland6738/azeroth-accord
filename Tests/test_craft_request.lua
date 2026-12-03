@@ -19,6 +19,16 @@ local function guild()
 	} }
 end
 
+-- a crafter's recipes, from the right-click menu of the row (review U-06)
+local function recipesOf(row)
+	row:Click("RightButton")
+	local menu = AzerothAccord.Widgets.Menu.frame
+	for i, item in ipairs(menu.items) do
+		if item.text == "See their recipes" then menu.rows[i]:Click() return end
+	end
+	error("no menu item for the recipes")
+end
+
 local function put(guid, ids)
 	local id = guid .. ":" .. ALCHEMY
 	S():Records("recipes")[id] = { id = id, author = guid, rev = 1, time = GetServerTime() - 86400, char = guid, skillLine = ALCHEMY,
@@ -162,12 +172,12 @@ describe("the button in who can craft", function()
 		eq(V().mode, "craft", "the click on the button does not open the member's list")
 	end)
 
-	it("the member row still opens the member's list", function()
+	it("the member row's menu still opens the member's list", function()
 		put(BOB, { 2330 })
 		Mock.Slash("/accord professions")
 		V():SetMode("craft")   -- the view opens on the guild's recipes
 		Mock.TypeInto(Shell().content.bar.search, "minor healing")
-		V().frame.table.rows[2]:Click()
+		recipesOf(V().frame.table.rows[2])
 		eq(V().mode, "recipes")
 	end)
 end)

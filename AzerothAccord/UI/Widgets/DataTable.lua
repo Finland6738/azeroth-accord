@@ -21,6 +21,10 @@
 --   the other flexible columns share the rest, #389; on a person column it replaces Widgets.NameWidth()) } }
 -- opts: { rowHeight (32), headerHeight (32), pool (rows made, 40), maxPool (100), emptyText, onRowClick(data, row),
 --   rowSetup(row) (a row is created), rowUpdate(row, data) (a row is filled),
+--   member(data) -> a GUID or a name, or a list of them (review U-06: the members the row shows or names. A left click
+--   opens the member card of the first that has one, unless onRowClick gives the row a meaning of its own; a right click
+--   opens the row's menu), menu(data, row) -> Widgets.Menu items (the row's own actions, over the card, Whisper and
+--   Invite in that menu),
 --   sort = { id, desc } (the first order and its arrow), memory = "view.table" (the remembered sort),
 --   level(data) -> 0, 1, 2... (M13.8: a row belongs to the row before it of a lower level: a sort orders the rows of one
 --   level under their parent and keeps each with its own), prepare(sorted) (the rows in their order, before they are drawn), onSorted(id, desc) (after a
@@ -31,6 +35,7 @@
 --   onSort(id) (M6.13: the CALLER sorts: a click on a header calls it instead of sorting, :SetData keeps the order it is
 --   given and :SetSortMark paints the arrow; the Roster sorts its rows in its own model, grouped by account) }
 -- Methods: :SetData(list, keepOffset?), :SortBy(id, descending), :SetSortMark(id, descending), :Refresh(), :SetOffset(n), :VisibleRows(),
+--   :OpenMember(data), :RowItems(data, row), :ShowRowMenu(row),
 --   :GetData(), :GetSort(), :Click(id) (as a click on the header), :SetWindow(visible, skip) (a fixed number of rows from
 --   the `skip`-th, for a table inside a scrolling sheet; a row's cells are also reached by column id, row.cells[id]), :SetEmptyText(text), :Capacity(), :Layout(),
 --   :SetColumns(columns) (M6.13: another set of
@@ -484,7 +489,17 @@ function Widgets.DataTable(parent, columns, opts)
 			if self.cutTip and Widgets.Tooltip then Widgets.Tooltip.Hide() end
 			self.cutTip = nil
 		end)
-		r:SetScript("OnClick", function(self) if opts.onRowClick and self.data then opts.onRowClick(self.data, self) end end)
+		if opts.member or opts.menu then r:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
+		r:SetScript("OnClick", function(self, button)
+			if not self.data then return end
+			if button == "RightButton" then
+				if opts.member or opts.menu then t:ShowRowMenu(self) end
+			elseif opts.onRowClick then
+				opts.onRowClick(self.data, self)
+			elseif opts.member then
+				t:OpenMember(self.data)
+			end
+		end)
 		-- the positions may belong to the old set of columns: SetColumns asks the width, and the client can fire
 		-- OnSizeChanged (and grow the pool) before Layout has the new positions; Layout places these cells then
 		if t.pos then
@@ -495,6 +510,44 @@ function Widgets.DataTable(parent, columns, opts)
 		return r
 	end
 	for i = 1, opts.pool or 40 do t.rows[i] = newRow(i) end
+
+	-- The click rule of the rows (review U-06)
+	local function refsOf(data)
+		local m = opts.member and opts.member(data)
+		if type(m) == "table" then return m end
+		return { m }
+	end
+
+	function t:OpenMember(data)
+		local Card = ns.MemberCard
+		if not (Card and data) then return false end
+		for _, ref in ipairs(refsOf(data)) do
+			if Card:Open(ref) then return true end
+		end
+		return false
+	end
+
+	-- The items of a row's menu: its own actions, then the members' (a header with the name when none was given).
+	function t:RowItems(data, row)
+		local items = {}
+		for _, it in ipairs(opts.menu and opts.menu(data, row) or {}) do items[#items + 1] = it end
+		if ns.MemberCard then
+			local own, name = ns.MemberCard.MenuItems(refsOf(data))
+			for _, it in ipairs(own) do items[#items + 1] = it end
+			if name and items[1] and not items[1].header then table.insert(items, 1, { text = name, header = true }) end
+		end
+		return items
+	end
+
+	function t:ShowRowMenu(row)
+		local data = row and row.data
+		if not data then return false end
+		local items = self:RowItems(data, row)
+		if #items == 0 then return false end
+		if Widgets.Tooltip then Widgets.Tooltip.Hide() end
+		Widgets.Menu.Show(row, items, 240)
+		return true
+	end
 
 	-- The pool grows only when the table gets taller than its rows (a resize, never while it is filled).
 	local function grow()

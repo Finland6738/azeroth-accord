@@ -80,6 +80,13 @@ The game cannot open a web page: click an address (it is selected), press **Ctrl
 - **Lists without columns** (the handbook's pages, the suggested mentors) have a **Sort by** button: choose the order in its menu, and choose it again to reverse it.
 - Each list **remembers its order for every character**.
 
+## Clicks on the lines of a table
+
+- **Left click** on a line that is a member, or names one: the [[member card|Guild-Roster]] opens (it stands on the Roster page, so the view changes).
+- **Right click**: the line's menu, with what you can do with that line, **Open member card**, **Whisper** and **Invite** (the last two for another member of the guild).
+- Lines that are something else (an order, an auction, a post, a poll, a build…) keep their own left click: it opens or chooses the line. When such a line names members, the right click offers their cards.
+- A player who left the guild has no card: nothing opens. In the officers' **Review** window both clicks on a character open its menu, without the card.
+
 ## Buttons, filters and rows
 
 The controls look and behave the same in every view (the rules of Google's Material 3, drawn with Accord's themes):
