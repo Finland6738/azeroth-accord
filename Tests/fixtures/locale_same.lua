@@ -60,7 +60,7 @@ itIT = {
 	LVL_LEVEL_PLAIN = true, LVL_SRC_AT = true, GATH_AT_MOST = true, GATH_PERCENT = true, GATH_MORE = true, GATH_IN = true,
 	GATH_ENTRY = true, GATH_BAND_PART = true, GATH_RISE = true,
 	GRPF_SLOT = true, GRPF_COUNT = true, GRPF_MEMBER = true,   -- M18.3: names and numbers only
-	BANKRANK_TITLE = true, BANKRANK_GREEDER = true,   -- a name and a rank; the owner's word
+	BANKRANK_TITLE = true,   -- a name and a rank
 	GRPC_FLEX = true, GRPC_N_T = true, GRPC_N_H = true, ADDONS_ONLINE = true, ADDONS_OFFLINE = true,   -- M18.4: "Flex", "tank", "healer" in Italian too
 	REP_COL_BATTLETAG = true, REP_COL_DISCORD = true, LVL_MENU_LEVEL = true,   -- the services' names; numbers only
 	GPROF_LANG_SHORT_EN = true, GPROF_LANG_SHORT_DE = true, GPROF_LANG_SHORT_FR = true, GPROF_LANG_SHORT_ES = true,   -- M20.2:

@@ -14,7 +14,7 @@
 --
 -- columns: { { id, title (translated), width? (fixed, in points), flex? (share of the free width), grow? (a fixed column
 --   that takes this share of the room left over, in a table with no flexible column), align? "LEFT" | "RIGHT" | "CENTER", sortable? (default true), mono? (numbers), text = function(data) -> string, token? = function(data) -> token,
---   value? = function(data) -> sort key (default: the text), render? = function(cell, data, row) (custom cell),
+--   tip? (translated: what the column means, in the header's tooltip), value? = function(data) -> sort key (default: the text), render? = function(cell, data, row) (custom cell),
 --   person? (a column of player names: at least Widgets.NameWidth(), true by default for the ids of Widgets.PERSON_IDS;
 --   false turns it off), minWidth? (a flexible column never narrower than this, in points: it takes its room before
 --   the other flexible columns share the rest, #389; on a person column it replaces Widgets.NameWidth()) } }
@@ -334,7 +334,9 @@ function Widgets.DataTable(parent, columns, opts)
 		if Widgets.Tooltip then
 			Widgets.Tooltip.Attach(b, function(self)
 				local fs = self.label
-				if self.col and fs.IsTruncated and fs:IsTruncated() then return { self.col.title or "" } end
+				local col = self.col
+				if col and col.tip then return { col.title or "", col.tip } end
+				if col and fs.IsTruncated and fs:IsTruncated() then return { col.title or "" } end
 				return nil
 			end, "TOP")
 		end

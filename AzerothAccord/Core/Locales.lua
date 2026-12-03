@@ -247,8 +247,8 @@ if app then
 	end })
 end
 
--- The fields of a registry that may hold a text read at load time (a label, a page label, a command's help, a title).
-Locales.RETRANSLATE_FIELDS = { label = true, pageLabel = true, help = true, title = true }
+-- The fields of a registry that may hold a text read at load time (a label, a page label, a command's help, a title, a column's tip).
+Locales.RETRANSLATE_FIELDS = { label = true, pageLabel = true, help = true, title = true, tip = true }
 Locales.RETRANSLATE_DEPTH = 5
 Locales.RETRANSLATE_GLOBALS = { "BINDING_HEADER_AZACCORD", "BINDING_NAME_AZACCORD_TOGGLE" }
 

@@ -56,7 +56,7 @@ Il canale `OFFICER` è **provato** quando il client, in questa sessione, ha vist
 - **OFF-07** Finché il canale non è provato, i dati di questi insiemi **restano su questo computer**: si scrivono nell'archivio della gilda (`AzerothAccordDB`, quindi li vedono anche gli altri personaggi ufficiali dello stesso account) e non partono. **Nessun ripiego** su `WHISPER` tra ufficiali (a differenza del salt dei like, [SPEC-07 §2.1](SPEC-07-reputation-social.md#21-il-segreto-e-il-notaio-datanotarylua-m41)) e mai su `GUILD`. Unica eccezione: l'`absence` `:self` che un membro manda a un ufficiale in whisper (§3.4), che non dipende da S5.
 - **OFF-08** Il riepilogo `m` parte comunque in ogni `OHELLO` (è un riepilogo di hash, non contiene dati); i record partono solo da un client con il canale provato. Chi riceve un `OHELLO` lo ha ricevuto su `OFFICER`, quindi ha il canale provato: può rispondere in whisper con i record che mancano al mittente (§1.5).
 - **OFF-09** Le modifiche locali fatte prima della prova **non** si rimandano tutte alla prova: entrano nel riepilogo `m` e arrivano agli altri ufficiali con il confronto dei riepiloghi (§1.5), come ogni altra differenza.
-- Il testo dell'interfaccia, accanto a ogni dato di questi insiemi scritto da questo client: `Only on this computer until the officer channel works.` / `Solo su questo computer finché il canale degli ufficiali non funziona.` La pagina Inactive e la scheda del membro mostrano lo stato del canale (`Officer channel: working` / `not proven yet`).
+- Il testo dell'interfaccia, accanto a ogni dato di questi insiemi scritto da questo client: `Only on this computer until the officer channel works.` / `Solo su questo computer finché il canale degli ufficiali non funziona.` La pagina Inactive e la scheda del membro mostrano lo stato del canale (`Officer channel: working` / `no message seen yet`).
 
 ### 1.5 Sincronizzazione tra ufficiali
 
@@ -153,7 +153,7 @@ Un personaggio senza nessuna di queste è **sconosciuto**.
 
 ### 3.2 Account
 
-- **INA-01** L'account è il gruppo di `Accounts:GroupOf(guid)` (elenco reciproco, personaggi fuori gilda elencati, e i personaggi uniti da una nota pubblica `main:`/`alt:`, ACC-05). Un membro senza gruppo è un account da solo. Le unioni da nota contano (riducono i falsi inattivi) ma la riga lo dice (`grouped by a note` / `unito da una nota`), perché nessuno le verifica.
+- **INA-01** L'account è il gruppo di `Accounts:GroupOf(guid)` (elenco reciproco, personaggi fuori gilda elencati, e i personaggi uniti da una nota pubblica `main:`/`alt:`, ACC-05). Un membro senza gruppo è un account da solo. Le unioni da nota contano (riducono i falsi inattivi) ma la riga lo dice (`linked by note` / `unito da nota`), perché nessuno le verifica.
 - **INA-02** **Ultimo accesso dell'account** = il più recente dei suoi personaggi; i giorni di inattività sono `floor((ServerTime() - ultimo) / 86400)`. Un personaggio online rende l'account attivo (0 giorni). L'account è **sconosciuto** se tutti i suoi personaggi lo sono.
 - Un account compare una volta, con il nome del **main** (`Accounts:MainOf`) e il personaggio che ha dato l'ultimo accesso (`last seen on <alt>`). Il calcolo si ripete in modo pigro dopo `ROSTER_UPDATED` e `ACCOUNTS_UPDATED`, una passata per tutta la gilda. Misurato in M8.3 (`Tests/test_inactivity.lua`, che fallisce sopra 100 ms): 1000 membri, 200 account di tre personaggi, 3–4 ms offline su Windows, esclusa la ricostruzione di roster e gruppi. La lista calcolata si tiene al massimo 60 s.
 

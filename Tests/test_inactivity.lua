@@ -102,7 +102,7 @@ describe("INA-01, INA-02: an account is as recent as its most recent character",
 		A().Roster:MarkDirty()
 		local a = find(BOB)
 		eq(a.tier, 0); truthy(a.byNote)
-		contains(V().InactiveText(a, "name"), "grouped by a note")
+		contains(V().InactiveText(a, "name"), "linked by note")
 	end)
 
 	it("is unknown when no character of the account is known", function()

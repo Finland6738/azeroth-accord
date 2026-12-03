@@ -463,7 +463,7 @@ local function number(id, key, width) return column(id, key, { width = width or 
 View.Tables = {
 	["raid.pool"] = { memory = "raid.pool", columns = {
 		column("name", "COL_NAME", { flex = 1.4 }), column("class", "COL_CLASS"), column("role", "SEASON_COL_ROLE"),
-		column("ms1", "SEASON_MS1"), column("ms2", "SEASON_MS2"), column("os", "SEASON_OS"),
+		column("ms1", "SEASON_MS1", { flex = 1, tip = L["SEASON_MS1_TIP"] }), column("ms2", "SEASON_MS2", { flex = 1, tip = L["SEASON_MS2_TIP"] }), column("os", "SEASON_OS", { flex = 1, tip = L["SEASON_OS_TIP"] }),
 		column("status", "RAID_COL_STATUS", { width = 90 }) } },
 	["raid.holders"] = { memory = "raid.holders", columns = {
 		column("name", "COL_NAME", { flex = 1.4 }), column("version", "RAID_COL_VERSION", { width = 120 }),

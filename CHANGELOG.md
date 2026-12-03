@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (clearer wording for unclear labels, #458)
+
+- Order state *Confirm: you* is now **Confirm delivery**; the orders column *Materials* is **Mats from** (*Buyer*, *Crafter*, **Both**) with a tooltip.
+- Bank requester rank *Greeder* is now **Very frequent**.
+- Source labels: **your data**, **public note**, **guildmate**. Officer pages: **linked by note**, and *Officer channel: no message seen yet*.
+- **MS1**, **MS2** and **OS** explain themselves in a tooltip (column titles and the declaration form). All nine languages are updated.
+- No new Lua or media file: `/reload` is enough. Not checked in the real client.
+
 ### Changed (Interface size covers dialogs, menus, notices and tooltips, #457)
 
 - **Settings → Appearance → Interface size** now also scales Accord's dialogs, drop-down lists and menus, its tooltips, the on-screen notices and the floating icons, not only the window; what is open changes at once (review A-02).

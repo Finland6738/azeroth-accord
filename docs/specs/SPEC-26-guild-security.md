@@ -325,7 +325,7 @@ Come OFF-10 ([SPEC-12 §1.6](SPEC-12-officer-tools.md#16-un-ufficiale-retrocesso
 
 Nome: **Security** / **Sicurezza** (non *Audit*: dice a che cosa serve, Q203). Una pagina della destinazione *Officers*, dopo *Timeline*, visibile solo a un ufficiale (e nella demo).
 
-- In alto: la copertura delle ultime 4 settimane, lo stato del canale degli ufficiali (`Officer channel: working` / `not proven yet`, come SPEC-12 §1.4) e la frase `A hint, not proof: check before acting.`
+- In alto: la copertura delle ultime 4 settimane, lo stato del canale degli ufficiali (`Officer channel: working` / `no message seen yet`, come SPEC-12 §1.4) e la frase `A hint, not proof: check before acting.`
 - **Tabella** ordinabile, una riga per personaggio della gilda: personaggio (colore della classe), main o account (`Accounts:MainOf`), luce con parola e punteggio, accessi e durata media nella finestra, livelli per ora in linea, quota in capitale e zona iniziale, messaggi in chat, copertura del personaggio (minuti osservati), etichetta. Ordine predefinito: punteggio decrescente, i grigi in fondo, gli esclusi (*Verified*, *Legitimate*) dopo i grigi.
 - **Filtri**: luce (`All`, `Unusual`, `Worth a look`, `Usual`, `Not enough data`), etichetta (`Any`, `No label`, ognuna delle quattro), `Show cleared` (spento), `Former members` (spento).
 - Un clic su una riga apre la scheda del membro; un menu con `Set label…`, `Clear label`, `Open member card`.

@@ -230,7 +230,7 @@ local function columns()
 		col("buyer", "ORD_COL_BUYER", { flex = 1, text = function(r) return escape(r.buyerName) end }),
 		col("crafter", "ORD_COL_CRAFTER", { flex = 1, text = function(r) return escape(r.crafterName) end }),
 		col("state", "ORD_COL_STATE", { flex = 1.2, text = View.StateText, token = View.StateToken }),
-		col("mats", "ORD_COL_MATS", { width = 80, text = function(r) return View.MatsText(r.mats) end }),
+		col("mats", "ORD_COL_MATS", { width = 104, tip = L["ORD_COL_MATS_TIP"], text = function(r) return View.MatsText(r.mats) end }),
 		col("price", "ORD_COL_PRICE", { width = 80, mono = true, text = function(r) return escape(r.price or "") end }),
 		col("age", "ORD_COL_AGE", { width = 64, text = function(r) return ago(r.created) end,
 			value = function(r) return r.created and -r.created end }),

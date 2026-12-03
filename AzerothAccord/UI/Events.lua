@@ -501,7 +501,7 @@ local function tables()
 		["events.roles"] = { memory = "events.roles", columns = {
 			column("role", "SEASON_COL_ROLE", { flex = 1 }), number("signed", "EVENTS_COL_SIGNED"),
 			number("tentative", "EVENTS_COL_TENTATIVE"), number("bench", "EVENTS_COL_BENCH"),
-			number("season", "EVENTS_COL_SEASON", 120), number("target", "SEASON_COL_TARGET") } },
+			column("season", "EVENTS_COL_SEASON", { width = 120, align = "RIGHT", mono = true, tip = L["SEASON_MS1_TIP"] }), number("target", "SEASON_COL_TARGET") } },
 	}
 end
 

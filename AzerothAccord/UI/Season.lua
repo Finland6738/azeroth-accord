@@ -282,11 +282,11 @@ local function tables()
 	local out = {
 		["season.entries"] = { memory = "season.entries", columns = {
 			column("name", "COL_NAME", { flex = 1.2 }), column("class", "COL_CLASS", { flex = 0.8 }),
-			column("ms1", "SEASON_MS1"), column("ms2", "SEASON_MS2"), column("os", "SEASON_OS"),
+			column("ms1", "SEASON_MS1", { flex = 1, tip = L["SEASON_MS1_TIP"] }), column("ms2", "SEASON_MS2", { flex = 1, tip = L["SEASON_MS2_TIP"] }), column("os", "SEASON_OS", { flex = 1, tip = L["SEASON_OS_TIP"] }),
 			column("note", "SEASON_COL_NOTE", { flex = 1.4 }) } },
 		["season.roles"] = { memory = "season.roles", columns = {
-			column("role", "SEASON_COL_ROLE", { flex = 1, token = warn }), number("ms1", "SEASON_MS1", 70),
-			number("ms2", "SEASON_MS2", 70), number("target", "SEASON_COL_TARGET"),
+			column("role", "SEASON_COL_ROLE", { flex = 1, token = warn }), column("ms1", "SEASON_MS1", { width = 70, align = "RIGHT", mono = true, tip = L["SEASON_MS1_TIP"] }),
+			column("ms2", "SEASON_MS2", { width = 70, align = "RIGHT", mono = true, tip = L["SEASON_MS2_TIP"] }), number("target", "SEASON_COL_TARGET"),
 			number("missing", "SEASON_COL_MISSING"), number("cover", "SEASON_COL_COVER", 140) } },
 	}
 	for key, spec in pairs(ns.RaidView and ns.RaidView.Tables or {}) do out[key] = spec end
@@ -345,6 +345,16 @@ local function label(f, text, x, y)
 	t:SetPoint("TOPLEFT", f, "TOPLEFT", x, y - 11)
 	t:SetText(text)
 	return t
+end
+
+-- locale-key: SEASON_MS1_TIP SEASON_MS2_TIP SEASON_OS_TIP
+-- MS1, MS2 and OS beside the form's pickers: pointing at the word says what it means.
+local function specLabel(f, key, x)
+	local text = label(f, L[key], x, 0)
+	local hit = CreateFrame("Frame", nil, f)
+	hit:SetAllPoints(text)
+	hit:EnableMouse(true)
+	Widgets.Tooltip.Attach(hit, function() return L[key .. "_TIP"] end, "TOP")
 end
 
 local function pair(f, x, y, optional, key)
@@ -423,11 +433,11 @@ function View:Build(f)
 	f.form = CreateFrame("Frame", nil, f)
 	f.form:SetPoint("RIGHT", f, "RIGHT", 0, 0)
 	f.form:SetHeight(80)
-	label(f.form, L["SEASON_MS1"], 0, 0)
+	specLabel(f.form, "SEASON_MS1", 0)
 	f.ms1, f.ms1role = pair(f.form, 40, 0, false, "ms1")
-	label(f.form, L["SEASON_MS2"], 270, 0)
+	specLabel(f.form, "SEASON_MS2", 270)
 	f.ms2, f.ms2role = pair(f.form, 310, 0, true, "ms2")
-	label(f.form, L["SEASON_OS"], 540, 0)
+	specLabel(f.form, "SEASON_OS", 540)
 	f.os, f.osrole = pair(f.form, 570, 0, true, "os")
 	f.note = Widgets.EditBox(f.form, { width = 300, dense = true, maxLetters = ns.Season.NOTE_MAX, placeholder = L["SEASON_NOTE_HINT"] })
 	f.note:SetPoint("TOPLEFT", f.form, "TOPLEFT", 0, -44)

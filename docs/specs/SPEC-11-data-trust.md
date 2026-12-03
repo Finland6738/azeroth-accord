@@ -43,9 +43,9 @@ Un solo widget per tutte le viste: `Widgets.Provenance(parent)` con `SetSource(i
 | Fonte | Etichetta | Tooltip (prima riga) |
 |---|---|---|
 | `native` | `game` / `gioco` | `From the game, read now.` |
-| `shared` | l'età (`3 d ago`) | `Shared by <autore>, updated <età>.` |
-| `own` | `you` / `tu` | `Read from your own character, <età>.` |
-| `note` | `note` / `nota` | `Declared in <membro>'s public note. Accord cannot check it.` |
+| `shared` | l'età (`3 d ago`); senza data `guildmate` / `da un membro` | `Shared by <autore>, updated <età>.` |
+| `own` | `your data` / `dati tuoi` | `Read from your own character, <età>.` |
+| `note` | `public note` / `nota pubblica` | `Declared in <membro>'s public note. Accord cannot check it.` |
 
 **Scheda del membro** (proprietario, 2026-11-30): una riga con fonte `native` **non mostra l'etichetta** `game`, che è il caso normale; la provenienza è nel tooltip della riga. Le altre etichette restano. Le altre viste non cambiano.
 
