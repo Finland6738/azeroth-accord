@@ -56,7 +56,7 @@ Every row has the player (with the word *Blocked* if so), the class, the level, 
 | Button | What it does |
 |---|---|
 | **Whisper player** | Opens the chat on a whisper to the player: you write and send. |
-| **Invite to guild** | Uses the game's own guild invitation, when your rank can invite. The application closes as *Accepted* when the player shows up in the guild roster. |
+| **Invite to guild** | Uses the game's own guild invitation, when your rank can invite. The application closes as *Accepted* when the player shows up in the guild roster. If the game refuses the invitation to the addon, nothing was sent: a line in chat says so; click again, or type `/ginvite` and the name. |
 | **Reply** | Opens a window with a ready-made text (English or Italian, with the guild's name in it). You can edit it; **Whisper** puts it in the chat for you to send. Your changes are kept for your account (200 characters at most); **Default text** brings the original back. |
 | **Decline application** | After a confirmation, declines it for good: that player can never apply to your guild again. |
 | **Archive** / **Unarchive** | Hides a closed application from the table, **on your computer only**. |

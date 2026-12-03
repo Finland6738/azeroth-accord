@@ -41,22 +41,11 @@ local function escape(s) return ns.Contacts and ns.Contacts.Escape(s) or (tostri
 
 local function inCombat() return Panel.combat or compat().InCombat() end
 
--- true when the character is in the player's party or raid (by GUID, or by name where the game hides the GUID).
-function Panel.InGroup(guid, name)
-	local T = ns.Transport
-	local id = name and T and T.PeerId(name)
-	for _, m in ipairs(compat().Group.Members()) do
-		if m.guid == guid then return true end
-		if id and m.name and T.PeerId(m.name) == id then return true end
-	end
-	return false
-end
+-- true when the character is in the player's party or raid (Reach.InGroup).
+function Panel.InGroup(guid, name) return ns.Reach.InGroup(guid, name) end
 
--- The spelling a whisper or an invitation takes (Transport.WhisperTarget, PR #209), else the roster's name.
-function Panel.TargetName(name)
-	local form = ns.Transport and ns.Transport.WhisperTarget(name)
-	return form or name
-end
+-- The spelling a whisper or an invitation takes (Reach.Spelling: Transport.WhisperTarget, PR #209), else the roster's name.
+function Panel.TargetName(name) return ns.Reach.Spelling(name) end
 
 -- "main" or "alt" for a character of an account with several characters (SPEC-05), else nil.
 local function accountMark(guid)
@@ -122,21 +111,16 @@ end
 function Panel:Whisper(guid)
 	local e = member(guid)
 	if not e then return false end
-	if compat().Chat.OpenWhisper(Panel.TargetName(e.name), "") then return answer(self, true) end
-	return answer(self, false, L["QUESTS_WHISPER_FAILED"]:format(escape(e.short or e.name)))
+	local ok, _, line = ns.Reach.Whisper(guid)
+	return answer(self, ok, line)
 end
 
 function Panel:Invite(guid)
 	local e = member(guid)
 	if not e then return false end
-	local who = escape(e.short or e.name)
-	if not e.online then return answer(self, false, L["QUESTS_INVITE_OFFLINE"]:format(who)) end
-	if inCombat() then return answer(self, false, L["QUESTS_INVITE_COMBAT"]) end
-	if Panel.InGroup(guid, e.name) then return answer(self, false, L["QUESTS_INVITE_GROUPED"]:format(who)) end
-	local Group = compat().Group
-	if not Group.CanInvite() then return answer(self, false, L["GRP_ERR_LEADER"]) end
-	if not Group.Invite(Panel.TargetName(e.name)) then return answer(self, false, L["NEW_INVITE_FAILED"]:format(who)) end
-	return answer(self, true, L["NEW_INVITED"]:format(who))
+	if e.online and inCombat() then return answer(self, false, L["QUESTS_INVITE_COMBAT"]) end
+	local ok, _, line = ns.Reach.Invite(guid)   -- the one door (issue #455): offline, combat, group, leader, blocked
+	return answer(self, ok, line)
 end
 
 -- The group finder's form with the kind "quest", the quest's name and its ideal levels (SPEC-20 §9.3, issue #383): only

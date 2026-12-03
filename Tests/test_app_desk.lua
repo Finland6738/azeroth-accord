@@ -140,8 +140,10 @@ describe("Whisper, Invite and Reply act only on an officer's click (done-when 1)
 		truthy(D():Invite("0a0b0c0d", true))
 		eq(Mock.guild.invites[1], "Seeker-Far")
 		Mock.guild.inviteReply = "blocked"
-		truthy(D():Invite("22222222", true), "the call is made; the game decides")
+		local blockedOk, blockedWhy = D():Invite("22222222", true)
 		Mock.guild.inviteReply = nil
+		falsy(blockedOk, "issue #455: a refused invite is never reported as sent"); eq(blockedWhy, "blocked")
+		eq(#Mock.guild.invites, 1)
 	end)
 
 	it("Reply opens the chat with the default text in the guild's name; the officer's own text is kept", function()

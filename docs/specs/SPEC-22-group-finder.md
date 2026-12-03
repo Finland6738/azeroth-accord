@@ -213,7 +213,7 @@ Le risposte automatiche di 1, 2 e 4 non contano tra le richieste in attesa e non
 
 ### 4.5 Accettare e rifiutare
 
-- ***Accept*** (con il messaggio facoltativo): i controlli e l'invito di GRP-07 nello stesso gestore del clic (`Compat.Group.CanInvite`, posto nel gruppo del gioco, *Convert your party to a raid first.* per un gruppo da 5 con `size` > 5, poi `Compat.Group.Invite`); `GAPP accept` con `m`; il calcolo di §3.3; `char.groups.roles[nome]` = il ruolo accettato.
+- ***Accept*** (con il messaggio facoltativo): i controlli e l'invito di GRP-07 nello stesso gestore del clic (`Compat.Group.CanInvite`, posto nel gruppo del gioco, *Convert your party to a raid first.* per un gruppo da 5 con `size` > 5, poi `Compat.Group.Invite`); se il gioco rifiuta l'invito (`ADDON_ACTION_BLOCKED` / `_FORBIDDEN`, `Compat.Protected`, [SPEC-01 §5.1](SPEC-01-platform-architecture.md#51-azioni-protette-e-la-porta-di-whisper-e-invite-review-m-02-m-03-issue-455)) `Groups:Accept` risponde `blocked`: nessun `GAPP accept` parte, la richiesta resta e una riga in chat dice perché e cosa fare (issue #455); altrimenti `GAPP accept` con `m`; il calcolo di §3.3; `char.groups.roles[nome]` = il ruolo accettato.
 - ***Decline*** (con il messaggio facoltativo): `GAPP decline` con `m`; `char.groups.declined[id][nome]` = adesso.
 - Il messaggio si scrive in una casella sotto la richiesta, che si apre con il pulsante (*Accept…* e *Decline…* aprono la casella, *Send* risponde; un clic diretto con Maiusc risponde senza messaggio). L'invito parte **solo** dal clic su *Send* o dal clic con Maiusc: sempre un clic del capo.
 

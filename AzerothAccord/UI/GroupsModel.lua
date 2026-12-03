@@ -105,7 +105,13 @@ end
 
 local ERRORS = { off = true, kind = true, act = true, level = true, size = true, need = true, have = true, duration = true,
 	invalid = true, rev = true, missing = true, status = true, own = true, offline = true, role = true, wait = true,
-	limit = true, applicant = true, leader = true, full = true, raid = true, invite = true, mylevel = true }
+	limit = true, applicant = true, leader = true, full = true, raid = true, invite = true, mylevel = true, blocked = true }
+
+-- A refusal of the game (issue #455) is also said in chat: the view's line may be off screen when the click came from a
+-- notice.
+function Model.SayRefused(why)
+	if why == "blocked" and ns.addon then ns.addon:Print(L["GRP_ERR_BLOCKED"]) end
+end
 
 function Model.ErrorText(why)
 	if ERRORS[why] then return L["GRP_ERR_" .. why:upper()] end
@@ -792,6 +798,7 @@ function Model.Accept(name)
 	local ok, why = G():Accept(own.id, name)
 	gameClose()
 	if ok then return true, L["GRP_ACCEPTED_DONE"] end
+	Model.SayRefused(why)
 	return false, Model.ErrorText(why)
 end
 

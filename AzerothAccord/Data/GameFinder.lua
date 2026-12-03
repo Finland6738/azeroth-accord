@@ -235,8 +235,7 @@ if ns.addon then
 	if ns.OnEnable then
 		ns.OnEnable(function()
 			if not GameFinder.Enabled() then return end
-			GameFinder:RegisterEvent("ADDON_ACTION_BLOCKED", function(_, addon, fn) GameFinder:OnBlocked(addon, fn) end)
-			GameFinder:RegisterEvent("ADDON_ACTION_FORBIDDEN", function(_, addon, fn) GameFinder:OnBlocked(addon, fn) end)
+			compat().OnBlocked(function(addon, fn) GameFinder:OnBlocked(addon, fn) end)   -- the one handler (issue #455)
 			if ns.addon.AddDebugSection then ns.addon:AddDebugSection("Game finder", function() return GameFinder:DebugLines() end) end
 			if not compat().LFG.Has() then return end
 			local function check() GameFinder:Check() end

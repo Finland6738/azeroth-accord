@@ -605,6 +605,7 @@ function Model.Answer(name, accept, message, role)
 		local ok, why = G():Accept(own.id, name, message, role)
 		gameClose()
 		if ok then return true, L["GRP_ACCEPTED_DONE"] end
+		Model.SayRefused(why)
 		return false, Model.ErrorText(why)
 	end
 	local ok, why = G():Decline(own.id, name, message)

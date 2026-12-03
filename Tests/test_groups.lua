@@ -355,6 +355,19 @@ describe("applications on the leader's client", function()
 		eq(#G():Applicants(rec.id), 0)
 	end)
 
+	it("never answers accept when the game refused the invitation (issue #455)", function()
+		local rec = post()
+		apply("Bob", "h")
+		local sent = capture()
+		local real = C_PartyInfo.InviteUnit
+		C_PartyInfo.InviteUnit = function() Mock.Fire("ADDON_ACTION_BLOCKED", "AzerothAccord", "C_PartyInfo.InviteUnit()") end
+		local ok, why = G():Accept(rec.id, "Bob")
+		C_PartyInfo.InviteUnit = real
+		falsy(ok); eq(why, "blocked")
+		eq(#ofType(sent, "GAPP"), 0, "no accept went out")
+		eq(#G():Applicants(rec.id), 1, "the application stays")
+	end)
+
 	it("becomes full at the last accepted player and tells the ones still waiting", function()
 		local rec = post({ need = { h = 1 }, size = 2 })
 		apply("Bob", "h")

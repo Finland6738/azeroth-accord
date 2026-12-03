@@ -731,7 +731,8 @@ if ns.addon then
 		end)
 	end
 	Calendar:RegisterEvent("CALENDAR_OPEN_EVENT", function() Calendar:OnOpenEvent() end)
-	Calendar:RegisterEvent("ADDON_ACTION_BLOCKED", function(_, addon, fn)
+	-- the one handler of ADDON_ACTION_BLOCKED / _FORBIDDEN (Compat.Protected, issue #455)
+	ns.Compat.OnBlocked(function(addon, fn)
 		if addon == ADDON_NAME and type(fn) == "string" and fn:find("C_Calendar", 1, true) then Calendar.blockedCall = fn end
 	end)
 	if ns.Bus then

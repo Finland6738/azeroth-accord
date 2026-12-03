@@ -203,12 +203,20 @@ function Desk:ResetReply()
 	return true
 end
 
+-- Whisper, Invite and Reply go through the one door of every view (Data/Reach.lua, issue #455).
+-- Reach's reasons the desk shows: "chat", "rank", "blocked" (the game refused the protected call: nothing went out, so
+-- the desk never says "invited"), "client"; "unknown" stays the desk's own.
+local function reached(ok, why)
+	if ok then return true end
+	if why == "unknown" or why == "self" then why = "client" end
+	return false, why
+end
+
 -- The chat box on a whisper to the applicant (the officer reads, changes and sends it: the addon never whispers).
 function Desk:Whisper(id, click)
 	local rec, why = gate(self, id, click)
 	if not rec then return false, why end
-	if not ns.Compat.Chat.OpenWhisper(rec.who, "") then return false, "chat" end
-	return true
+	return reached(ns.Reach.Whisper(rec.who, ""))
 end
 
 -- The game's guild invite, on the officer's click. It does not decide anything: the application closes as accepted when
@@ -216,9 +224,8 @@ end
 function Desk:Invite(id, click)
 	local rec, why = gate(self, id, click)
 	if not rec then return false, why end
-	local C = ns.Compat.Guild
-	if not C.CanInvite() then return false, "rank" end
-	if not C.Invite(rec.who) then return false, "client" end
+	local ok, err = reached(ns.Reach.GuildInvite(rec.who))
+	if not ok then return false, err end
 	say(L("APPDESK_INVITED"):format(rec.who))
 	return true
 end
@@ -232,7 +239,8 @@ function Desk:Reply(id, text, click)
 		local ok, err = self:SaveReply(text)
 		if not ok then return false, err end
 	end
-	if not ns.Compat.Chat.OpenWhisper(rec.who, self:ReplyText()) then return false, "chat" end
+	local ok, err = reached(ns.Reach.Whisper(rec.who, self:ReplyText()))
+	if not ok then return false, err end
 	return true
 end
 

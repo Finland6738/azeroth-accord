@@ -184,11 +184,7 @@ function View:Press(id, action)
 	return true
 end
 
-function View:Whisper(guid)
-	local e = ns.Roster and ns.Roster:ByGUID(guid)
-	local name = e and (e.name or e.short)
-	return name ~= nil and ns.Compat.Chat.OpenWhisper(name, "") or false
-end
+function View:Whisper(guid) return ns.Reach.WhisperSay(guid) end   -- the one door (Data/Reach.lua, issue #455)
 
 -- The other side of an order, for Whisper: the crafter for the buyer and the buyer for the rest; the crafter for others.
 local function otherSide(row)

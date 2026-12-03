@@ -41,6 +41,7 @@ end
 -- The answer of a button that was refused, in words
 ---------------------------------------------------------------------------------------------------------------------
 function View.WhyText(why)
+	if why == "blocked" then return L["REACH_BLOCKED_GUILD"] end   -- Reach.GuildInvite (issue #455)
 	local text = L["APPDESK_WHY_" .. tostring(why):upper()]
 	return text or L["APPDESK_WHY_OTHER"]:format(tostring(why))
 end

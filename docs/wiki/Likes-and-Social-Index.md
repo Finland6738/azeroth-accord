@@ -58,7 +58,7 @@ The groups are found automatically from the minutes played together in the last 
 
 ## Play with someone new
 
-The **Someone new** mode of the Reputation view suggests guildmates who are **online now**, within **5 levels** of you, with whom you played **less than 30 minutes** in the last 30 days (all your characters and all theirs count), one row per player, those you never played with first. **Whisper** opens the chat box with `/w Name` for you to write; **Invite** sends them a party invitation. The addon never sends anything by itself. The suggestions are a table (name, level, zone, time together), sortable by its titles; the **Social** list of officers and the list of groups of the **Bonds** mode are tables too, and so is the **Mentors** page.
+The **Someone new** mode of the Reputation view suggests guildmates who are **online now**, within **5 levels** of you, with whom you played **less than 30 minutes** in the last 30 days (all your characters and all theirs count), one row per player, those you never played with first. **Whisper** opens the chat box with `/w Name` for you to write; **Invite** sends them a party invitation; when it cannot (offline, combat, already in your group, not the leader, or the game refused it to the addon), a line in chat says why. The addon never sends anything by itself. The suggestions are a table (name, level, zone, time together), sortable by its titles; the **Social** list of officers and the list of groups of the **Bonds** mode are tables too, and so is the **Mentors** page.
 
 ![Reputation, Someone new: guildmates online now of a similar level that you have played with the least, with Whisper and Invite](../specs/mockups/previews/reputation-someone-new.webp)
 

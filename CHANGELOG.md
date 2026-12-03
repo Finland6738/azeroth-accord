@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (Whisper and Invite from every view, and blocked actions, #455)
+
+- **Whisper and Invite** work the same in every view: the member card, quest holders, orders, *Someone new*, the board, mentors, the wishlist, auctions and the officers' applications. They use the spelling of the name that avoids "player not found", and **Invite** says in chat why it cannot: offline, in combat, already in your group or not the leader (review M-02).
+- **Blocked actions**: when the game refuses an action to the addon (a guild or group invitation, a craft, a game finder listing, a calendar answer), Accord no longer reports it as done. A chat line says that nothing was sent and what to do. The group finder no longer tells a player they were accepted when no invitation left. `/accord debug` counts the blocked actions (review M-03).
+- New Lua file (`Data/Reach.lua`): restart the game, `/reload` is not enough. Not checked in the real client: which of these calls Forever really protects, and whether the refusal comes during the call.
+
 ### Added (send an application again through a new member, #454)
 
 - **Applications**: when you discover a guild again from another member, that member is added to your open application to that guild, and the next try goes through them (review M-12).

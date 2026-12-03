@@ -1132,7 +1132,7 @@ end
 
 -- GRP-07: the leader's click on Accept. Checks that the player may invite and that the group has room (never converts a
 -- party to a raid: "raid"), invites through Compat, then rewrites need and have and answers the candidate. Returns true,
--- or false and a reason ("off", "missing", "status", "applicant", "leader", "full", "raid", "invite"). M18: `message`
+-- or false and a reason ("off", "missing", "status", "applicant", "leader", "full", "raid", "invite", "blocked"). M18: `message`
 -- goes with the answer (answerExtra), the role the player came with is kept for the templates and the listing is
 -- counted again (SPEC-22 §4.5). `role` (issue #382): the role chosen among those of a request of several roles.
 function Groups:Accept(id, name, message, role)
@@ -1148,7 +1148,10 @@ function Groups:Accept(id, name, message, role)
 	local size = G.Size()
 	if size >= fields.size then return false, "full" end
 	if size >= 5 and fields.size > 5 and not G.InRaid() then return false, "raid" end
-	if not G.Invite(name) then return false, "invite" end
+	-- issue #455: a call the game refused (Compat.Protected, ADDON_ACTION_BLOCKED / _FORBIDDEN) sent no invitation, so
+	-- the candidate never hears "accept" for it
+	local invited, call = G.Invite(name)
+	if not invited then return false, call == compat().RESTRICTED and "blocked" or "invite" end
 	state.stats.invited = state.stats.invited + 1
 	apps[name] = nil
 	local taken = Groups.AcceptRole(fields, app, role)

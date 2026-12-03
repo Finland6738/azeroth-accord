@@ -56,7 +56,7 @@ At the right end of the filters, **Table** / **Detailed** chooses how you see wh
 **Detailed**: the compact table; click a quest and a panel opens at the right with one row for each character that has it, the online ones first: name, level (in the colour for **that** character's level), class, *main* or *alt* when the account has more characters, online with the zone or offline, *Ready to turn in* or *Failed*, and how old the information is. A character who is offline shows the age of the log it left. Click the quest again, or the close button, to close the panel.
 
 - **Whisper** opens the chat box with a whisper to that character: you write it and send it. It is there for offline characters too (the game will tell you they are not online).
-- **Invite** invites to your group. It is only there for characters who are **online** and not already in your group, and not during combat. If you are in a group, you need to be its leader.
+- **Invite** invites to your group. It is only there for characters who are **online** and not already in your group, and not during combat. If you are in a group, you need to be its leader. If the game refuses the invitation to the addon, a line in chat says that nothing was sent.
 - **Find a group for this quest**, at the bottom, opens **Create group** of the [[group finder|Groups]] already filled in: the kind *Quest*, the quest's name, its ideal levels and your role. Nothing is listed until you press **Create**; if you already have a listed group, **Cancel** brings you back to it.
 
 Accord never whispers or invites by itself.

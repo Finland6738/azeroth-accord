@@ -60,6 +60,7 @@ Data\Progress.lua
 Data\ItemLevel.lua
 Data\Updates.lua
 Data\Contacts.lua
+Data\Reach.lua
 Data\CoPlay.lua
 Data\Notary.lua
 Data\Likes.lua

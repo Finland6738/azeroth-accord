@@ -70,7 +70,6 @@ end
 
 local function now() return ns.Compat and ns.Compat.ServerTime() or time() end
 local function escape(text) return ns.Contacts and ns.Contacts.Escape(text) or (tostring(text):gsub("|", "||")) end
-local function say(text) if ns.addon then ns.addon:Print(text) end end
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Whisper and Invite
@@ -82,32 +81,17 @@ local function member(guid)
 	return e
 end
 
-local function target(name) return ns.Transport and ns.Transport.WhisperTarget(name) or name end
-
--- Opens the chat box with a whisper to the member typed in: the player writes it and sends it.
+-- Opens the chat box with a whisper to the member typed in: the player writes it and sends it (Data/Reach.lua, the one
+-- door of every view, issue #455).
 function Card:Whisper(guid)
-	local e = member(guid)
-	if not e then return false end
-	if ns.Compat.Chat.OpenWhisper(target(e.name), "") then return true end
-	say(L["QUESTS_WHISPER_FAILED"]:format(escape(e.short or e.name)))
-	return false
+	if not member(guid) then return false end
+	return ns.Reach.WhisperSay(guid)
 end
 
--- Invites the member to the player's group; says in chat why it cannot.
+-- Invites the member to the player's group; says in chat why it cannot, also when the game refused the call.
 function Card:Invite(guid)
-	local e = member(guid)
-	if not e then return false end
-	local who = escape(e.short or e.name)
-	local Group = ns.Compat.Group
-	local why
-	if not e.online then why = L["QUESTS_INVITE_OFFLINE"]:format(who)
-	elseif ns.Compat.InCombat() then why = L["QUESTS_INVITE_COMBAT"]
-	elseif ns.QuestHolders and ns.QuestHolders.InGroup(guid, e.name) then why = L["QUESTS_INVITE_GROUPED"]:format(who)
-	elseif not Group.CanInvite() then why = L["GRP_ERR_LEADER"]
-	elseif not Group.Invite(target(e.name)) then why = L["NEW_INVITE_FAILED"]:format(who)
-	end
-	say(why or L["NEW_INVITED"]:format(who))
-	return why == nil
+	if not member(guid) then return false end
+	return ns.Reach.InviteSay(guid)
 end
 
 ---------------------------------------------------------------------------------------------------------------------

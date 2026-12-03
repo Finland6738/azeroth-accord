@@ -164,6 +164,9 @@ function View:Press(id, action, guid)
 	return true
 end
 
+-- The seller, or the winner for the player's own auction: the one door (Data/Reach.lua, issue #455).
+function View:Whisper(guid) return guid ~= nil and ns.Reach.WhisperSay(guid) or false end
+
 function View:Open(id)
 	local M = A()
 	if not (M and M.Enabled() and ns.MarketView and ns.BoardView) then return false end
@@ -253,10 +256,7 @@ local function buildBar(part)
 	bar.whisper = Widgets.Button(bar, { icon = ns.Assets.ActionIcon("NEW_WHISPER"), text = L["NEW_WHISPER"], style = "text", dense = true, onClick = function()
 		local row = View.selected and A():Get(View.selected)
 		if not row then return end
-		local guid = row.mine and row.winner or row.seller
-		local e = guid and ns.Roster and ns.Roster:ByGUID(guid)
-		local name = e and (e.name or e.short)
-		if name then ns.Compat.Chat.OpenWhisper(name, "") end
+		View:Whisper(row.mine and row.winner or row.seller)
 	end })
 	bar.whisper:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", 0, 4)
 	bar.buttons = {}

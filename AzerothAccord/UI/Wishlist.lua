@@ -109,13 +109,7 @@ function View:SaveNote()
 end
 
 -- "I have some": the chat box with the whisper typed in; the player sends it.
-function View:Offer(row)
-	local e = ns.Roster and ns.Roster:ByGUID(row.guid)
-	local name = e and (e.name or e.short)
-	local ok = name ~= nil and ns.Compat.Chat.OpenWhisper(name, View.WhisperText(row))
-	if not ok and ns.addon then ns.addon:Print(L["CR_REQUEST_FAILED"]) end
-	return ok == true
-end
+function View:Offer(row) return ns.Reach.WhisperSay(row.guid, View.WhisperText(row)) end   -- the one door (issue #455)
 
 ---------------------------------------------------------------------------------------------------------------------
 -- The mode of the Market view

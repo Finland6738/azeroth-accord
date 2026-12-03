@@ -720,8 +720,7 @@ if ns.addon then
 	-- the lockdown starts after PLAYER_REGEN_DISABLED, so the event itself says it
 	on("PLAYER_REGEN_DISABLED", function() Tracker:OnCombat(true) end)
 	on("PLAYER_REGEN_ENABLED", function() Tracker:OnCombat(false) end)
-	on("ADDON_ACTION_BLOCKED", function(_, addon, fn) Tracker:OnBlocked(addon, fn) end)
-	on("ADDON_ACTION_FORBIDDEN", function(_, addon, fn) Tracker:OnBlocked(addon, fn) end)
+	C().OnBlocked(function(addon, fn) Tracker:OnBlocked(addon, fn) end)   -- the one handler of both events (issue #455)
 	for _, event in ipairs({ "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED" }) do
 		on(event, function() if Tracker:IsShown() then Tracker:Place() end end)
 	end

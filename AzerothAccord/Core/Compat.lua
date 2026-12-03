@@ -276,13 +276,14 @@ end
 
 -- Invites `name` to the guild with the game's own invite (C_GuildInfo.Invite, else the global GuildInvite; protected: it works only from the hardware click of
 -- the player, so every caller is a button handler, ADR 0023; M22.3 [verify in game]). false for a name that is not a plain
--- character name, when the player may not invite, or when the client has no such function.
+-- character name, when the player may not invite, or when the client has no such function; the second result is the
+-- state of the call (RESTRICTED: the client refused it, Compat.Protected, issue #455).
 function Guild.Invite(name)
-	if not Compat.PlainName(name) or not Guild.CanInvite() then return false end
-	local _, state = first("C_GuildInfo.Invite", name)
-	if state == AVAILABLE then return true end
-	_, state = first("GuildInvite", name)
-	return state == AVAILABLE
+	if not Compat.PlainName(name) then return false, "name" end
+	if not Guild.CanInvite() then return false, "rank" end
+	local state = Compat.Protected("C_GuildInfo.Invite", name)
+	if state == MISSING or state == ERROR then state = Compat.Protected("GuildInvite", name) end
+	return state == AVAILABLE, state
 end
 
 -- Officer: the client says so, or the player leads the guild.
@@ -827,13 +828,13 @@ end
 
 -- Invites a player to the party (SOC-20, a click of the player): C_PartyInfo.InviteUnit (in the Forever dump), else the
 -- legacy InviteUnit global [verify]. false for a name that is not a plain character name (Compat.PlainName: a full
--- name with a space is one, SPEC-11 §6.6 [verify in game]) or when neither exists.
+-- name with a space is one, SPEC-11 §6.6 [verify in game]) or when neither exists; the second result is the state of the
+-- call (RESTRICTED: the client refused it, Compat.Protected, issue #455: a refused invite is never one that went out).
 function Group.Invite(name)
-	if not Compat.PlainName(name) then return false end
-	local _, state = first("C_PartyInfo.InviteUnit", name)
-	if state == AVAILABLE then return true end
-	_, state = first("InviteUnit", name)
-	return state == AVAILABLE
+	if not Compat.PlainName(name) then return false, "name" end
+	local state = Compat.Protected("C_PartyInfo.InviteUnit", name)
+	if state == MISSING or state == ERROR then state = Compat.Protected("InviteUnit", name) end
+	return state == AVAILABLE, state
 end
 
 -- true when the player may invite: alone, or the leader of the party or raid (UnitIsGroupLeader, else
@@ -919,14 +920,14 @@ function LFG.ForgetActivities() activityCache = {} end
 -- Lists the player's group in the game's finder, always private, without any text. Returns state, success.
 function LFG.CreatePrivate(activityID)
 	if type(activityID) ~= "number" then return MISSING, false end
-	local state, ok = Compat.Call("C_LFGList.CreateListing", { activityIDs = { activityID }, isPrivateGroup = true,
+	local state, ok = Compat.Protected("C_LFGList.CreateListing", { activityIDs = { activityID }, isPrivateGroup = true,
 		isAutoAccept = false, isCrossFactionListing = false, newPlayerFriendly = false })
 	return state, state == AVAILABLE and ok ~= false
 end
 
 -- Removes the player's listing from the game's finder. Returns the state of the call.
 function LFG.Remove()
-	return (Compat.Call("C_LFGList.RemoveListing"))
+	return (Compat.Protected("C_LFGList.RemoveListing"))
 end
 
 -- true when the player has a listing in the game's finder.
@@ -1252,11 +1253,12 @@ end
 -- Crafts the recipe `n` times (C_TradeSkillUI.CraftRecipe(recipeSpellID, numCasts), in the dump), out of combat only.
 -- Called only from the click on the tracker's Create (a hardware event, SPEC-21 PRF-08). Whether Forever lets an addon
 -- call it at all is [verify R37]: a refusal is a state (missing, error, restricted), never a Lua error, and the game's
--- own ADDON_ACTION_BLOCKED is watched by the caller. Returns the state of the call.
+-- own ADDON_ACTION_BLOCKED is watched by Compat.Protected (RESTRICTED) and, when it comes late, by the caller through
+-- Compat.OnBlocked. Returns the state of the call.
 function TradeSkill.Craft(spellID, n)
 	if not num(spellID) or not num(n) or n < 1 then return MISSING end
 	if (first("InCombatLockdown")) then return RESTRICTED end
-	return (Compat.Call("C_TradeSkillUI.CraftRecipe", spellID, math.floor(n)))
+	return (Compat.Protected("C_TradeSkillUI.CraftRecipe", spellID, math.floor(n)))
 end
 
 -- Selects the recipe in the open profession window (C_TradeSkillUI.OpenRecipe, in the dump: the game's own window answers
@@ -2231,6 +2233,63 @@ function Compat.InCombat()
 end
 
 ---------------------------------------------------------------------------------------------------------------------
+-- Protected actions (review M-03, issue #455)
+---------------------------------------------------------------------------------------------------------------------
+-- A protected function the client refuses to an addon raises no error: the call does nothing and the client fires
+-- ADDON_ACTION_BLOCKED (or ADDON_ACTION_FORBIDDEN) with the addon's name and the function (both in the Forever dump,
+-- C_RestrictedActions, payload isTainted and function). Compat has the one handler of both events:
+--   Compat.Protected(path or function, ...) runs the call like Compat.Call and answers RESTRICTED when the client refused
+--     it while it ran, so a caller never counts a refused invite, craft, listing or calendar call as done;
+--   Compat.OnBlocked(listener) lets a module hear a refusal that comes after the call (the crafting tracker, the game
+--     finder, the calendar): listener(addon, fn, event), only for Accord's own refusals.
+-- Which calls Forever protects is [verify in game]: C_GuildInfo.Invite, C_PartyInfo.InviteUnit, C_LFGList.CreateListing
+-- and RemoveListing, C_TradeSkillUI.CraftRecipe, C_Calendar.AddEvent, EventInvite, EventSetInviteStatus and the answers.
+Compat.BLOCKED_EVENTS = { "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN" }
+local blocked = { listeners = {}, calling = nil, count = 0, last = nil }
+
+-- The handler of both events. true when the refusal was Accord's.
+function Compat.ActionBlocked(event, addon, fn)
+	if addon ~= ADDON_NAME then return false end
+	fn = fn ~= nil and not IsSecret(fn) and tostring(fn) or nil
+	blocked.count = blocked.count + 1
+	blocked.last = { event = event, fn = fn, at = Compat.Now() }
+	if blocked.calling then blocked.calling.refused = fn or true end
+	for _, listener in ipairs(blocked.listeners) do pcall(listener, addon, fn, event) end
+	return true
+end
+
+function Compat.OnBlocked(listener)
+	if type(listener) == "function" then blocked.listeners[#blocked.listeners + 1] = listener end
+end
+
+-- The latest refusal { event, fn, at } and how many there were since the login (for /accord debug).
+function Compat.LastBlocked() return blocked.last, blocked.count end
+
+-- Runs a protected call (a path in the global table or a function). Returns state, values... as Compat.Call; RESTRICTED
+-- (and nothing else) when the client refused it during the call.
+function Compat.Protected(fn, ...)
+	local outer, call = blocked.calling, {}
+	blocked.calling = call
+	local state, _, count, values = run(type(fn) == "string" and Resolve(fn) or fn, ...)
+	blocked.calling = outer
+	if call.refused then
+		if outer then outer.refused = call.refused end
+		return RESTRICTED
+	end
+	return state, unpack(values, 1, count)
+end
+
+do
+	local make = Resolve("CreateFrame")
+	local ok, frame = false, nil
+	if type(make) == "function" then ok, frame = pcall(make, "Frame") end
+	if ok and type(frame) == "table" then
+		for _, event in ipairs(Compat.BLOCKED_EVENTS) do pcall(frame.RegisterEvent, frame, event) end
+		pcall(frame.SetScript, frame, "OnEvent", function(_, event, addon, fn) Compat.ActionBlocked(event, addon, fn) end)
+	end
+end
+
+---------------------------------------------------------------------------------------------------------------------
 -- The outputs of the notices (SPEC-13 §3.4)
 ---------------------------------------------------------------------------------------------------------------------
 -- A line in the default chat frame; print() when the client has none.
@@ -2692,7 +2751,7 @@ local RESPOND = { signup = "C_Calendar.EventSignUp", available = "C_Calendar.Eve
 function Cal.Respond(kind)
 	local path = RESPOND[kind]
 	if not path then return MISSING end
-	return (Compat.Call(path))
+	return (Compat.Protected(path))
 end
 
 -- Opens the game's calendar window (the fallback when the client refuses an answer from an addon). True when it opened.
@@ -2725,7 +2784,7 @@ function Cal.Create(e)
 	local steps = { { CREATE[1] }, { CREATE[2], e.title }, { CREATE[3], e.description }, { CREATE[4], e.month, e.day, e.year },
 		{ CREATE[5], e.hour, e.minute }, { CREATE[6], Compat.CALENDAR_EVENT_RAID }, { CREATE[7] } }
 	for _, step in ipairs(steps) do
-		if Compat.Call(unpack(step)) ~= AVAILABLE then return false end
+		if Compat.Protected(unpack(step)) ~= AVAILABLE then return false end
 	end
 	return true
 end
@@ -2739,7 +2798,7 @@ function Cal.CanSendInvite()
 end
 
 -- Invites a character to the open event. True when the call ran.
-function Cal.Invite(name) return (Compat.Call("C_Calendar.EventInvite", name)) == AVAILABLE end
+function Cal.Invite(name) return (Compat.Protected("C_Calendar.EventInvite", name)) == AVAILABLE end
 
 -- True when this officer may write the state `status` for the invite `index` of the open event: CanEditGuildEvent(),
 -- EventCanEdit() and the state among EventGetStatusOptions(index); false when the client cannot tell.
@@ -2754,7 +2813,7 @@ function Cal.CanSetStatus(index, status)
 	return false
 end
 
-function Cal.SetStatus(index, status) return (Compat.Call("C_Calendar.EventSetInviteStatus", index, status)) == AVAILABLE end
+function Cal.SetStatus(index, status) return (Compat.Protected("C_Calendar.EventSetInviteStatus", index, status)) == AVAILABLE end
 
 -- The date and time of the realm's calendar now ({ year, month, day, hour, minute }), or nil
 -- (C_DateAndTime.GetCurrentCalendarTime [verify]).
@@ -3114,6 +3173,8 @@ function Compat:DebugLines()
 	end
 	lines[#lines + 1] = ("APIs: %d available, %d missing, %d restricted, %d error"):format(
 		counts[AVAILABLE], counts[MISSING], counts[RESTRICTED], counts[ERROR])
+	lines[#lines + 1] = ("Blocked actions: %d%s"):format(blocked.count,
+		blocked.last and (" (last: " .. tostring(blocked.last.fn or "?") .. ")") or "")
 	for _, row in ipairs(rows) do lines[#lines + 1] = row end
 	return lines
 end

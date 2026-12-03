@@ -179,11 +179,7 @@ function View:Hide(guid)
 	return ok
 end
 
-function View:Whisper(guid)
-	local e = ns.Roster and ns.Roster:ByGUID(guid)
-	local name = e and (e.name or e.short)
-	return name ~= nil and ns.Compat.Chat.OpenWhisper(name, "") or false
-end
+function View:Whisper(guid) return ns.Reach.WhisperSay(guid) end   -- the one door (Data/Reach.lua, issue #455)
 
 function View:Open(id)
 	if not (B() and B().Enabled() and ns.MarketView) then return false end

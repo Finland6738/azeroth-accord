@@ -92,7 +92,7 @@ Once your group is listed, the right half shows on top a **summary** of it: the 
 
 Below it, the **join requests**, newest first: the name in its class colour, the role (or roles: *Tank / Healer*), the level, the class, from `v0.19.0` the **item level** ([[Personal|Personal]]), the message and how long ago. The number of requests also shows on the page and in the [[Action Center|Action-Center]].
 
-- **Accept** opens a box for an optional message; for a request of several roles it also asks **which role you take them as** (the first one with a free place is chosen). **Send** marks the request accepted and **invites the player** to your party. The invitation goes out only on that click (Enter does not invite). A click with **Shift** invites at once, without the box.
+- **Accept** opens a box for an optional message; for a request of several roles it also asks **which role you take them as** (the first one with a free place is chosen). **Send** marks the request accepted and **invites the player** to your party. The invitation goes out only on that click (Enter does not invite). A click with **Shift** invites at once, without the box. If the game refuses the invitation to the addon, nothing was sent and the player is **not** told they were accepted: the request stays, and a line in chat says to try again out of combat or to invite from the game's own menu.
 - **Decline** opens the same box; **Send** declines, with your message if you wrote one. Shift-click declines at once.
 - A player still on an older Accord gets the answer without the message (the box says so).
 

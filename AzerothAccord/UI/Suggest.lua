@@ -58,26 +58,10 @@ function Suggest.List(opts)
 	return out
 end
 
--- The roster name to whisper or invite ("Name" on the player's realm, else "Name-Realm").
-local function targetName(guid)
-	local e = ns.Roster and ns.Roster:ByGUID(guid)
-	return e and (e.name or e.short) or nil
-end
-
-function Suggest:Whisper(guid)
-	local name = targetName(guid)
-	return name ~= nil and ns.Compat.Chat.OpenWhisper(name, "") or false
-end
-
-function Suggest:Invite(guid)
-	local name = targetName(guid)
-	local ok = name ~= nil and ns.Compat.Group.Invite(name) or false
-	if ns.addon then
-		local e = ns.Roster and ns.Roster:ByGUID(guid)
-		ns.addon:Print((ok and L["NEW_INVITED"] or L["NEW_INVITE_FAILED"]):format(e and (e.short or e.name) or "?"))
-	end
-	return ok
-end
+-- Whisper and Invite go through the one door (Data/Reach.lua, issue #455): the spelling that avoids "player not found",
+-- offline, combat, group and a refusal of the game, each said in chat.
+function Suggest:Whisper(guid) return ns.Reach.WhisperSay(guid) end
+function Suggest:Invite(guid) return ns.Reach.InviteSay(guid) end
 
 ---------------------------------------------------------------------------------------------------------------------
 -- The mode of the Reputation view
