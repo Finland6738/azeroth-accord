@@ -1195,7 +1195,7 @@ describe("four eyes: no officer approves or fulfils a request of their own accou
 				end
 			end
 		end
-		eq(seen.cancel, true); eq(seen.approved, false); eq(seen.rejected, true); isNil(seen.fulfilled, "a row has three buttons: the fourth move is not one of them")
+		eq(seen.cancel, true); eq(seen.approved, false); eq(seen.rejected, true); eq(seen.fulfilled, false)
 	end)
 end)
 

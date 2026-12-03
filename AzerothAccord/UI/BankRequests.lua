@@ -449,10 +449,10 @@ function Mode.ButtonTip(b)
 	return b.iconOnly and b:GetLabel() or nil
 end
 
--- The three buttons of a row (cancel and the officer's moves), each with the icon of its action, at the row's right end.
+-- The four buttons of a row (cancel and the officer's three moves, all on an officer's own open request), each with the icon of its action, at the row's right end.
 local function addButtons(row)
 	row.buttons = {}
-	for n = 1, 3 do
+	for n = 1, 4 do
 		local b = Widgets.Button(row, { style = "tonal", compact = true, icon = "check", height = Widgets.HEIGHT.small,
 			onClick = function(self)
 				local d = self:GetParent().data

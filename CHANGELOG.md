@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (bank requests: the missing Fulfilled button)
+
+- On an officer's or the Guild Master's **own open request** the row showed only *Cancel*, *Approve* and *Reject*: **Fulfilled** was missing, as a row had three buttons. It now shows all four (disabled where the four-eyes rule applies). Only Lua changed: `/reload` is enough. Checked in the tests, not in the real client.
+
 ### Changed (bank requests: four-eyes rule, #513)
 
 - An officer can **no longer approve or mark as fulfilled a request of their own account** (any character proved to be theirs); the **Guild Master** is the exception, so a guild with a single officer is never stuck (review I-18). On such a request the *Approve* and *Fulfilled* buttons are disabled and say why, and they are left out of the right-click menu. *Cancel* and *Reject* work as before.
