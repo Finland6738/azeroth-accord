@@ -147,7 +147,7 @@ direttamente, o che è nell'atlante senza uso.
 | `lock` | Bloccato; un'incursione salvata nei promemoria (M19.14); il tracker delle professioni con il posto bloccato (#419) | `reminder.lockout` |
 | `lock_open` | Sbloccato: il tracker delle professioni si può spostare (#419) | — |
 | `manage_search` | Scansiona i prezzi | `action.SHOP_SCAN` |
-| `medical_services` | Ruolo guaritore (sempre pieno) | `role.healer` |
+| `medical_services` | Ruolo guaritore (sempre pieno; vuoto solo per un posto libero nelle modalità di visione dei colori, ui-style §9.10) | `role.healer` |
 | `menu_book` | Manuale, catalogo, pagine da leggere | `action.CAT_BUTTON`, `action.RAID_LOOT_PAGE`, `action.RV_CAT_ALL`, `card.onotes`, `groupkind.quest`, `home.recipes`, `notice.handbook`, `page.handbook` |
 | `military_tech` | Reputazioni dei Progressi e Osannato nel *Diary*; badge | `diary.exalted`, `progress.reps` |
 | `money_bag` | Rango della banca: sacco di monete (BANK-28) | — |
@@ -184,7 +184,7 @@ direttamente, o che è nell'atlante senza uso.
 | `sensors` | Filtro: in linea | `action.CR_ONLINE_ONLY`, `action.FILTER_ONLINE`, `questchip.online` |
 | `settings` | Impostazioni | `nav.settings` |
 | `share` | Condividi | `action.BINGO_ASK_YES`, `action.RARES_SHARE`, `action.RARES_SHARE_TARGET`, `page.settings:share` |
-| `shield` | Ruolo tank (sempre pieno); identità del profilo | `profile.identity`, `role.tank` |
+| `shield` | Ruolo tank (sempre pieno, come `medical_services`); identità del profilo | `profile.identity`, `role.tank` |
 | `shield_person` | Ufficiali, ovunque | `legacy.officer`, `nav.officers`, `notice.officer` |
 | `show_chart` | Andamenti nel tempo: la pagina *Over time* di Personal (M19.11) | `page.overtime` |
 | `shopping_bag` | Farm nei tipi di gruppo; le borse quasi piene nei promemoria | `groupkind.farm`, `reminder.bags` |
@@ -196,7 +196,7 @@ direttamente, o che è nell'atlante senza uso.
 | `storefront` | Mercato, bacheca; il commercio tra le attività della gilda (#397) | `activity.trading`, `card.market`, `notice.board`, `page.market` |
 | `switch_account` | Filtro: per account | `action.FILTER_GROUPED` |
 | `swap_vert` | Cambio di rango nella Timeline (#376) | `timeline.rank` |
-| `swords` | Ruolo danni (sempre pieno); PvP | `activity.battlegrounds`, `activity.worldpvp`, `buildctx.pvp`, `groupkind.pvp`, `role.damage` |
+| `swords` | Ruolo danni (sempre pieno, come `medical_services`); PvP | `activity.battlegrounds`, `activity.worldpvp`, `buildctx.pvp`, `groupkind.pvp`, `role.damage` |
 | `timeline` | Registro roster (Timeline) | `card.timeline`, `page.officers:timeline` |
 | `trending_up` | Livellamento, progressi; un livello raggiunto nel *Diary* e nella Timeline (#376) | `activity.leveling`, `diary.levelup`, `page.levelling`, `page.progress`, `timeline.levelup` |
 | `tune` | Opzioni, regolazioni; la riga di configurazione della gilda nel Centro azioni (#451) | `action.INA_TIERS`, `action.LVL_OPTIONS`, `home.setup`, `page.settings:settings` |

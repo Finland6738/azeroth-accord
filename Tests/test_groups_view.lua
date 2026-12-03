@@ -852,11 +852,32 @@ describe("the split page of the M18 finder", function()
 		end
 		eq(#pictures, 5)
 		truthy(pictures[1].taken ~= nil)
-		for _, icon in ipairs(pictures) do
-			local name = A().Assets.RoleIcon(icon.role)
-			local glyph = icon.taken and name or A().Assets.iconNames[name]
-			deepEq(icon._texCoord, { A().Assets.IconCoords(glyph, icon.taken) }, "filled when taken, outlined when free")
+		local function check(vision)
+			for _, icon in ipairs(pictures) do
+				local name = A().Assets.RoleIcon(icon.role)
+				local shape = { A().Assets.IconCoords(name, true) }
+				if vision and not icon.taken then shape = { A().Assets.IconCoords(A().Assets.iconNames[name]) } end
+				deepEq(icon._texCoord, shape, "always filled; outlined only when free in a colour-vision mode")
+				local r, g, b = 1, 1, 1
+				if icon.taken then r, g, b = A().Assets.RoleColor(icon.role) end
+				deepEq(icon._vertex, { r, g, b, 1 }, "white when free, the role's colour when taken")
+				truthy(icon.plate:IsShown())
+			end
 		end
+		check()
+		for _, themeId in ipairs(A().Theme.ORDER) do
+			A().Theme.Apply(themeId)
+			check()
+			local Th = A().Theme
+			deepEq(pictures[1].plate._texture, { Th.Color(Th.IsDark() and "bg" or "text-1") }, themeId)
+		end
+		A().Theme.Apply(A().Theme.DEFAULT)
+		for _, mode in ipairs({ "rg", "by" }) do
+			A().Theme.ApplyVision(mode)
+			check(true)
+		end
+		A().Theme.ApplyVision("normal")
+		check()
 		eq(row.slotSub:GetText(), "3/5")
 		contains(row.title:GetText(), "(15-25)")
 		eq(row.leader:GetText(), "Bob")
@@ -874,6 +895,7 @@ describe("the split page of the M18 finder", function()
 		local f = sized(800)
 		local row = rowFor(f, full.id)
 		eq(row.slotSub:GetText(), "5/5 - Full")
+		eq(row.slots[1]._vertex[4], A().GroupsView.SLOT_DIM, "a closed row's places are dimmed")
 		deepEq(row.mark._texCoord, { A().Assets.IconCoords("group", true) })
 		falsy(row.request:IsShown())
 		contains(row.meta:GetText(), "Full")

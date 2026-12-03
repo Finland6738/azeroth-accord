@@ -636,7 +636,7 @@ local function buildSummary(m, self)
 	s.line = text(s, "Small", "text-2")
 	s.slots = {}
 	for i = 1, View.SLOT_PICTURES do
-		s.slots[i] = Widgets.Icon(s, "role_damage", View.SLOT + 3, "text-1", "ARTWORK")
+		s.slots[i] = View.SlotIcon(s, View.SLOT + 3)
 	end
 	s.words = text(s, "Small", "text-1", 2)
 	s.note = text(s, "Small", "text-2")
@@ -683,19 +683,15 @@ local function drawSummary(s, info, width, compact)
 				if not icon then break end
 				n = n + 1
 				local taken = i <= g.taken
-				if g.role then ns.Assets.SetSlotIcon(icon, g.role, taken)
-				else ns.Assets.SetIcon(icon, "person", true) end
-				Theme.Tint(icon, taken and "text-1" or "text-2")
-				icon.role, icon.taken = g.role, taken
 				at(icon, s, x, y)
-				icon:Show()
+				View.PaintSlot(icon, g.role, taken, taken and "text-1" or "text-2")
 				x = x + View.SLOT + 3
 			end
 			x = x + 6
 		end
 		y = y + View.SLOT + 7
 	end
-	for i = n + 1, #s.slots do s.slots[i]:Hide() end
+	for i = n + 1, #s.slots do View.HideSlot(s.slots[i]) end
 	s.words:SetText(concat(info.words, "   "))
 	at(s.words, s, 10, y, inner)
 	y = y + (#info.words > 0 and 30 or 0)

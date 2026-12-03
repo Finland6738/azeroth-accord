@@ -29,7 +29,7 @@ Each group is one dense row:
 
 - the **activity** and its **level band** (*17–26*);
 - the **leader**, in their class colour and with the name written;
-- the **places**: one icon per place, **filled** when taken and **empty** when free, grouped by role. A raid of 20 or 40 shows a number per role (*Healer 3/8*); a **Flex** group shows a count (*4/10*) and *Any role*;
+- the **places**: one icon per place, grouped by role: **white** when free, **in the role's colour** (blue tank, green healer, red damage) when taken. In the red-green and blue-yellow colour modes a free place is also drawn as an **outline**. A raid of 20 or 40 shows a number per role (*Healer 3/8*); a **Flex** group shows a count (*4/10*) and *Any role*;
 - the **playstyle**, if the leader chose one (*Relaxed*, *Learning*, *Competitive*);
 - how long ago it was listed;
 - **Request to join**, or where your request stands.
@@ -88,7 +88,7 @@ In a party you do not lead, **Create** is off: only the group leader can list th
 
 ## Your group and its requests
 
-Once your group is listed, the right half shows on top a **summary** of it: the activity, the players, the places by role as filled or empty icons (the members' class and level in the tooltip), **Edit** and **Delist**.
+Once your group is listed, the right half shows on top a **summary** of it: the activity, the players, the places by role as the same white and coloured icons as in the list (the members' class and level in the tooltip), **Edit** and **Delist**.
 
 Below it, the **join requests**, newest first: the name in its class colour, the role (or roles: *Tank / Healer*), the level, the class, from `v0.19.0` the **item level** ([[Personal|Personal]]), the message and how long ago. The number of requests also shows on the page and in the [[Action Center|Action-Center]].
 

@@ -274,14 +274,14 @@ Una riga densa per gruppo attivo, il più recente in alto:
 
 - l'**attività** (icona del tipo e nome) e la sua **fascia** (*13–18*);
 - il **capo** nel colore della sua classe, con il nome scritto (mai solo il colore);
-- la **dimensione** e i **posti per ruolo**: un'icona per posto, piena se occupato e vuota se libero, raggruppate per ruolo; per un 20 o un 40 un'icona per ruolo con il numero (*Healer 3/8*); per Flex il conteggio (*4/10*) con *Any role*;
+- la **dimensione** e i **posti per ruolo**: un'icona piena per posto, bianca se libero e nel colore del ruolo se occupato (issue #557), raggruppate per ruolo; per un 20 o un 40 un'icona per ruolo con il numero (*Healer 3/8*); per Flex il conteggio (*4/10*) con *Any role*;
 - lo **stile** (*Relaxed*, *Learning*, *Competitive*), se c'è, come un piccolo chip;
 - l'**età** (*12 min*);
 - ***Request to join***, oppure lo stato della propria richiesta: *Requested as tank, waiting* con *Withdraw*, *Accepted: watch for the invitation*, *Declined* con il tempo dell'attesa.
 
 Il tooltip della riga ha la nota, il punto d'incontro di un annuncio di M9 e i membri già presenti con classe e livello quando il capo li ha nel gruppo. I chiusi restano grigi 10 minuti, come in M9, **tranne quelli tolti dall'elenco** (`closed`/`leader`: *Delist*, o la guida del gruppo passata a un altro): escono subito da ogni elenco, dal capo e dagli altri client appena la chiusura arriva (issue #548, proprietario 2026-12-03). Il record resta 10 minuti, così la chiusura si propaga; chi aveva una richiesta in attesa riceve l'avviso `groups.answer` (§8).
 
-*In M18.3*: la riga è una riga di `Widgets.DataTable` alta 44, su due righe di testo: sopra l'attività con la fascia, sotto il capo, lo stile, l'età e lo stato. Le colonne ordinabili sono l'attività, i posti (per posti liberi) e l'età; l'età ha la sua colonna quando la tabella è larga almeno 580 punti, altrimenti sta sotto, dopo il capo. Con i ruoli accesi restano solo gli annunci aperti con un posto per uno di loro, **più** il proprio e quelli a cui si è chiesto di unirsi (così la risposta resta visibile; *Fits my level* non li toglie). Un posto libero è l'icona del ruolo **vuota**, l'unica eccezione ai ruoli sempre pieni ([ui-style §9.10](ui-style.md#910-icone-material-symbols-proprietario-2026-11-27)). I posti occupati per ruolo sono il modello meno i ruoli cercati, aggiustati perché sommino a `have`. Un annuncio di M9 da 20 o 40, o di una dimensione senza modello, mostra i numeri dei ruoli cercati. L'annuncio non porta l'elenco dei membri: il tooltip li mostra solo quando il proprio client è in quel gruppo del gioco; il capo vi ha classe e livello.
+*In M18.3*: la riga è una riga di `Widgets.DataTable` alta 44, su due righe di testo: sopra l'attività con la fascia, sotto il capo, lo stile, l'età e lo stato. Le colonne ordinabili sono l'attività, i posti (per posti liberi) e l'età; l'età ha la sua colonna quando la tabella è larga almeno 580 punti, altrimenti sta sotto, dopo il capo. Con i ruoli accesi restano solo gli annunci aperti con un posto per uno di loro, **più** il proprio e quelli a cui si è chiesto di unirsi (così la risposta resta visibile; *Fits my level* non li toglie). Dall'issue #557 un posto libero è l'icona del ruolo piena e **bianca**, uno occupato è piena nel colore del ruolo, su un fondo scuro; solo nelle modalità di visione dei colori il posto libero è anche vuoto ([ui-style §9.10](ui-style.md#910-icone-material-symbols-proprietario-2026-11-27)). I posti occupati per ruolo sono il modello meno i ruoli cercati, aggiustati perché sommino a `have`. Un annuncio di M9 da 20 o 40, o di una dimensione senza modello, mostra i numeri dei ruoli cercati. L'annuncio non porta l'elenco dei membri: il tooltip li mostra solo quando il proprio client è in quel gruppo del gioco; il capo vi ha classe e livello.
 
 ### 7.5 *Request to join*
 
@@ -323,7 +323,7 @@ Con *Edit* (§3.8) la stessa schermata torna compilata, con ***Save*** e ***Canc
 Quando il gruppo del giocatore è pubblicato, la parte di creazione si riduce a **un blocco** in alto:
 
 - l'attività e la fascia, la dimensione;
-- i **posti per ruolo**, pieni o vuoti (classe e livello dei membri nel tooltip); per un 20 o un 40 raggruppati per ruolo con i numeri; per Flex il conteggio;
+- i **posti per ruolo**, colorati se occupati e bianchi se liberi, come nell'elenco (§7.4; classe e livello dei membri nel tooltip); per un 20 o un 40 raggruppati per ruolo con i numeri; per Flex il conteggio;
 - ***Edit*** e ***Delist***, più il pulsante dell'annuncio privato del gioco (M9.8).
 
 Sotto, lo spazio che resta è delle **richieste**, la più recente in alto. Ognuna mostra il nome nel colore della classe, l'icona e il nome del ruolo, il livello, la classe, il messaggio e l'età, con ***Accept*** e ***Decline*** (§4.5). Dall'issue #382 una richiesta di più ruoli li mostra tutti (*Tank / Healer*) e la casella di *Accept* chiede con quale prenderla, tra quelli che hanno ancora un posto (già scelto il primo della richiesta che ne ha uno); il ruolo scelto va al candidato con `accept` (§4.1). Il numero delle richieste in attesa sta anche sul nome della destinazione, come in M9, e nel Centro azioni (fornitore `groups`, una riga per richiesta).
@@ -346,7 +346,7 @@ Con l'icona, una riga di testo e, dove c'è, l'azione (lo schema delle pagine vu
 
 ### 7.9 Accessibilità (revisione di M18.1)
 
-- **Mai solo il colore**: il capo e i candidati hanno il nome scritto oltre al colore della classe; un posto occupato e uno libero differiscono per la **forma** (icona piena e vuota) oltre al colore, e i numeri sono anche scritti (*2/5*); lo stato della richiesta è una frase.
+- **Mai solo il colore**: il capo e i candidati hanno il nome scritto oltre al colore della classe; un posto occupato e uno libero si distinguono per colore (bianco o colore del ruolo) e, nelle modalità di visione dei colori, anche per la **forma** (icona piena o vuota); i numeri sono anche scritti (*2/5*); lo stato della richiesta è una frase.
 - **Mai solo l'icona**: ogni icona dei ruoli, del tipo e dello stile ha il tooltip; nelle richieste il ruolo ha icona **e** nome; i pulsanti hanno il testo.
 - **Contrasto**: i colori vengono dai token del tema di [ui-style §9.1](ui-style.md#91-ruoli-di-colore), con i controlli di `Tests/test_theme.lua`; il testo grigio dei chiusi resta sopra il contrasto minimo del tema.
 - **Bersagli**: gli interruttori dei ruoli e i pulsanti di una riga hanno almeno l'altezza piccola dei pulsanti di Accord (`Widgets.HEIGHT.small`), con lo spazio tra l'uno e l'altro, anche nell'elenco denso.

@@ -49,6 +49,51 @@ local function say(self, ok, text)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
+-- The places of a group (rows and the summary of the own group)
+---------------------------------------------------------------------------------------------------------------------
+View.SLOT_DIM = 0.45   -- a closed row's places
+
+-- White and the role colours need a dark ground: under a light theme, and on the chosen row of a dark one, they would
+-- not be seen. So each place of a known role has a dark plate behind it.
+local function paintPlace(icon)
+	if not icon.role then return end
+	ns.Assets.SetSlotIcon(icon, icon.role, icon.taken)
+	local r, g, b = 1, 1, 1
+	if icon.taken then r, g, b = ns.Assets.RoleColor(icon.role) end
+	icon:SetVertexColor(r, g, b, icon.dim and View.SLOT_DIM or 1)
+	icon.plate:SetColorTexture(Theme.Color(Theme.IsDark() and "bg" or "text-1"))
+end
+
+-- One place of `parent`, `size` points; View.PaintSlot says what it shows.
+function View.SlotIcon(parent, size)
+	local icon = Widgets.Icon(parent, "role_damage", size, "text-1", "ARTWORK")
+	icon.plate = parent:CreateTexture(nil, "BORDER")
+	icon.plate:SetPoint("TOPLEFT", icon, "TOPLEFT", 0, 1)
+	icon.plate:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", 0, -1)
+	icon.plate:Hide()
+	Theme.Call(icon, paintPlace)   -- again on a change of theme or of colour vision
+	return icon
+end
+
+-- A place of role `role` (nil: a listing of M9, the role is not known, a person in the colour `token`).
+function View.PaintSlot(icon, role, taken, token, dim)
+	icon.role, icon.taken, icon.dim = role, taken, dim and true or false
+	if role then
+		paintPlace(icon)
+	else
+		ns.Assets.SetIcon(icon, "person", true)
+		Theme.Tint(icon, token)
+	end
+	icon.plate:SetShown(role ~= nil)
+	icon:Show()
+end
+
+function View.HideSlot(icon)
+	icon:Hide()
+	icon.plate:Hide()
+end
+
+---------------------------------------------------------------------------------------------------------------------
 -- A row
 ---------------------------------------------------------------------------------------------------------------------
 local function rowSetup(self, row)
@@ -60,7 +105,7 @@ local function rowSetup(self, row)
 	row.meta = line(row, "Small", "text-2")
 	row.slots = {}
 	for i = 1, View.SLOT_PICTURES do
-		row.slots[i] = Widgets.Icon(row, "role_damage", View.SLOT, "text-1", "ARTWORK")
+		row.slots[i] = View.SlotIcon(row, View.SLOT)
 	end
 	row.slotText = line(row, "Small", "text-1")
 	row.slotSub = line(row, "Small", "text-2")
@@ -97,13 +142,9 @@ local function drawSlots(row, data, x, width, ink, faint)
 				if not icon then break end
 				n = n + 1
 				local taken = i <= g.taken
-				if g.role then ns.Assets.SetSlotIcon(icon, g.role, taken)
-				else ns.Assets.SetIcon(icon, "person", true) end   -- a listing of M9: the role is not known
-				Theme.Tint(icon, taken and ink or faint)
-				icon.role, icon.taken = g.role, taken
 				icon:ClearAllPoints()
 				icon:SetPoint("TOPLEFT", row, "TOPLEFT", x + at, -7)
-				icon:Show()
+				View.PaintSlot(icon, g.role, taken, taken and ink or faint, data.status ~= "open")
 				at = at + View.SLOT
 			end
 			at = at + 4
@@ -115,7 +156,7 @@ local function drawSlots(row, data, x, width, ink, faint)
 			counts[#counts + 1] = ns.Assets.RoleText(g.role, View.SLOT) .. number
 		end
 	end
-	for i = n + 1, #row.slots do row.slots[i]:Hide() end
+	for i = n + 1, #row.slots do View.HideSlot(row.slots[i]) end
 
 	local first, second = table.concat(counts, " "), slots.count
 	if slots.kind == "icons" then first = "" end

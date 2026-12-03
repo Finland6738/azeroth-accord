@@ -9,6 +9,12 @@ All notable changes to this project are documented here. The format follows [Kee
 - The **Scan auction house** button on the game's auction window covered the Filter and Search controls. It is now a square **side tab** outside the window's right edge, like the guild window's side tabs, with the icon of *Scan auction house*. The tooltip, the click and the greyed state with its reason are as before.
 - Only Lua changed, no new file or string: `/reload` is enough. Not checked in the real client: the look of the tab, with and without the guild window opened first, and its place on the auction window.
 
+### Changed (group finder places: filled role icons, #557)
+
+- In the Group finder's **Places** column and in the summary of your own group, role icons are now always filled: **white** for a free place, **blue, green or red** (the colours of the Tank, Healer and Damage buttons) for a taken one. They sit on a small dark plate so they can be seen under the light theme and on the chosen row; a closed row dims them.
+- In the red-green and blue-yellow colour modes a free place is also an outline, so the two differ by shape. Listings from old versions, without roles, look as before.
+- Only Lua changed, no new file: `/reload` is enough. Not checked in the real client.
+
 ### Fixed (a delisted group leaves the table, #548)
 
 - After **Delist** the group stayed in the Group finder, greyed, for 10 minutes, beside a free *Create group* form. It now leaves the list at once, for the leader and for the others as soon as the close reaches them. The same happens when the listing closes because the lead of the party was given away. Full, expired, offline and replaced groups stay grey as before.
