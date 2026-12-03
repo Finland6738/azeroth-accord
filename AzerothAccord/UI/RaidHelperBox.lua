@@ -87,6 +87,8 @@ local function build()
 	f.import:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -24, 24)
 	f.check = Widgets.Button(card, { text = L["RH_BOX_CHECK"], style = "tonal", width = 140, onClick = function() Box:Check() end })
 	f.check:SetPoint("RIGHT", f.import, "LEFT", -8, 0)
+	-- Enter checks the text: importing stays a click, after the preview was read
+	Widgets.FormKeys({ f.eventTitle, f.when, f.edit }, f.check)
 	f:HookScript("OnHide", function() Box:Forget() end)
 	return f
 end

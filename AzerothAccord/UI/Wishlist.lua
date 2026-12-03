@@ -207,14 +207,15 @@ function mode.build(f)
 	local function enter() View:Add() end
 	f.add = Widgets.Button(f, { icon = ns.Assets.ActionIcon("WISH_ADD"), text = L["WISH_ADD"], style = "filled", dense = true, width = 120, onClick = enter })
 	f.add:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
-	f.days = Widgets.EditBox(f, { width = 80, dense = true, maxLetters = 2, onEnter = enter,
+	f.days = Widgets.EditBox(f, { width = 80, dense = true, maxLetters = 2,
 		placeholder = L["WISH_DAYS_HINT"]:format(W().DAYS) })
 	f.days:SetPoint("TOPRIGHT", f.add, "TOPLEFT", -8, 0)
-	f.count = Widgets.EditBox(f, { width = 80, dense = true, maxLetters = 3, onEnter = enter, placeholder = L["WISH_COUNT_HINT"] })
+	f.count = Widgets.EditBox(f, { width = 80, dense = true, maxLetters = 3, placeholder = L["WISH_COUNT_HINT"] })
 	f.count:SetPoint("TOPRIGHT", f.days, "TOPLEFT", -8, 0)
-	f.item = Widgets.EditBox(f, { width = 240, dense = true, maxLetters = 200, onEnter = enter, placeholder = L["WISH_ITEM_HINT"] })
+	f.item = Widgets.EditBox(f, { width = 240, dense = true, maxLetters = 200, placeholder = L["WISH_ITEM_HINT"] })
 	f.item:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
 	f.item:SetPoint("TOPRIGHT", f.count, "TOPLEFT", -8, 0)
+	Widgets.FormKeys({ f.item, f.count, f.days }, f.add)
 	f.status = Widgets.Text(f, "Small", "text-3", "LEFT")
 	f.status:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -40)
 	f.status:SetPoint("RIGHT", f, "RIGHT", -4, 0)

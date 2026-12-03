@@ -526,8 +526,7 @@ local function build()
 		style = "text", dense = true, onClick = function() Ed:UseMine() end })
 	d.linkLabel = Widgets.Text(d.page, "Small", "text-2", "LEFT")
 	d.linkLabel:SetText(L["BK_IMPORT_FIELD"])
-	d.link = Widgets.EditBox(d.page, { width = 300, dense = true, placeholder = L["BK_IMPORT_HINT"],
-		onEnter = function() Ed:Import() end })
+	d.link = Widgets.EditBox(d.page, { width = 300, dense = true, placeholder = L["BK_IMPORT_HINT"] })
 	d.import = Widgets.Button(d.page, { text = L["BK_IMPORT"], style = "tonal", dense = true, icon = ns.Assets.ActionIcon("BK_IMPORT"),
 		onClick = function() Ed:Import() end })
 	d.linkNote = Widgets.Text(d.page, "body-small", "text-3", "LEFT")
@@ -546,6 +545,9 @@ local function build()
 	d.remove = Widgets.Button(card, { confirm = true, text = L["BUILDS_REMOVE"], style = "outlined", onClick = function() Ed:Remove() end })
 	d.remove:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", pad, pad)
 	d:SetActions({ d.cancel, d.ok })
+	d.scroll.onReveal = function() d.bar2:Paint() end
+	Widgets.FormKeys({ d.titleBox, d.edit, d.code, d.link }, d.ok)
+	Widgets.DefaultButton(d.link, d.import)   -- Enter on the address imports it, as before
 	return d
 end
 

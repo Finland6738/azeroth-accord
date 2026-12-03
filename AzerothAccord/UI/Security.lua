@@ -204,6 +204,7 @@ local function buildDialog()
 	d.remove = Widgets.Button(card, { icon = ns.Assets.ActionIcon("SEC_CLEAR_LABEL"), text = L["SEC_CLEAR_LABEL"], style = "outlined", onClick = function() View:PressRemove() end })
 	d.close = Widgets.Button(card, { text = L["COPY_CLOSE"], style = "text", onClick = function() d:Close() end })
 	d:SetActions({ d.close, d.remove, d.save })
+	Widgets.FormKeys({ d.reason }, d.save)
 	return d
 end
 

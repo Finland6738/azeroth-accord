@@ -250,6 +250,9 @@ local function buildForm(w, what)
 	f.error = Widgets.Text(f, "Small", "err", "LEFT")
 	f.save = button(f, "HANDBOOK_SAVE", function() w:Save() end, "filled")
 	f.cancel = button(f, "HANDBOOK_CANCEL", function() w:CloseForm() end, "outlined")
+	local order = {}
+	for i, def in ipairs(FIELDS[what]) do order[i] = f.fields[def.id] end
+	Widgets.FormKeys(order, f.save)
 	w.forms[what] = f
 	return f
 end

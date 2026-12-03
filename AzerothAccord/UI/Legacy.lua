@@ -364,8 +364,7 @@ local function buildDialog()
 		return fs
 	end
 	local function box(y, width, letters)
-		local e = Widgets.EditBox(card, { width = width, dense = true, maxLetters = letters,
-			onEnter = function() View:Save() end })
+		local e = Widgets.EditBox(card, { width = width, dense = true, maxLetters = letters })
 		e:SetPoint("TOPLEFT", card, "TOPLEFT", 24, -y)
 		return e
 	end
@@ -402,6 +401,7 @@ local function buildDialog()
 	d.ok = Widgets.Button(card, { icon = ns.Assets.ActionIcon("LEGACY_SAVE"), text = L["LEGACY_SAVE"], style = "filled", onClick = function() View:Save() end })
 	d.cancel = Widgets.Button(card, { text = L["LEGACY_CLOSE"], style = "outlined", onClick = function() d:Close() end })
 	d:SetActions({ d.cancel, d.ok })
+	Widgets.FormKeys({ d.titleBox, d.edit, d.day, d.who }, d.ok)
 	return d
 end
 
@@ -461,7 +461,7 @@ local function buildHide()
 	d.hint:SetWidth(w - 48)
 	d.hint:SetWordWrap(true)
 	d.why = Widgets.EditBox(card, { width = w - 48, dense = true, maxLetters = G().WHY_MAX,
-		placeholder = L["LEGACY_REASON"], onEnter = function() View:ConfirmHide() end })
+		placeholder = L["LEGACY_REASON"] })
 	d.why:SetPoint("TOPLEFT", card, "TOPLEFT", 24, -120)
 	d.status = Widgets.Text(card, "Small", "err", "LEFT")
 	d.status:SetPoint("TOPLEFT", card, "TOPLEFT", 24, -162)
@@ -469,6 +469,7 @@ local function buildHide()
 		onClick = function() View:ConfirmHide() end })
 	d.cancel = Widgets.Button(card, { text = L["LEGACY_CLOSE"], style = "outlined", onClick = function() d:Close() end })
 	d:SetActions({ d.cancel, d.ok })
+	Widgets.FormKeys({ d.why }, d.ok)
 	return d
 end
 

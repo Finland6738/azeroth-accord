@@ -498,8 +498,7 @@ local function buildNew()
 		return fs
 	end
 	local function field(y, x, width, letters, placeholder)
-		local e = Widgets.EditBox(card, { width = width, dense = true, maxLetters = letters, placeholder = placeholder,
-			onEnter = function() View:Place() end })
+		local e = Widgets.EditBox(card, { width = width, dense = true, maxLetters = letters, placeholder = placeholder })
 		e:SetPoint("TOPLEFT", card, "TOPLEFT", x, -y)
 		return e
 	end
@@ -524,6 +523,7 @@ local function buildNew()
 	d.ok = Widgets.Button(card, { text = L["BRD_POST"], style = "filled", onClick = function() View:Place() end })
 	d.cancel = Widgets.Button(card, { text = L["ORD_CLOSE"], style = "outlined", onClick = function() d:Close() end })
 	d:SetActions({ d.cancel, d.ok })
+	Widgets.FormKeys({ d.item, d.count, d.days, d.price, d.note }, d.ok)
 	return d
 end
 

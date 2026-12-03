@@ -180,8 +180,7 @@ local function buildDialog()
 	d.noteLabel = Widgets.Text(card, "Small", "text-2", "LEFT")
 	d.noteLabel:SetText(L["MEN_NOTE"])
 	d.note = Widgets.EditBox(card, { width = w - 48, dense = true, maxLetters = 80,
-		onChange = function() if View.dialog then byteCount(View.dialog) end end,
-		onEnter = function() View:Save() end })
+		onChange = function() if View.dialog then byteCount(View.dialog) end end })
 	d.count = Widgets.Text(card, "Small", "text-3", "LEFT")
 	d.status = Widgets.Text(card, "Small", "text-2", "LEFT")
 	d.status:SetPoint("RIGHT", card, "RIGHT", -24, 0)
@@ -189,6 +188,7 @@ local function buildDialog()
 	d.ok = Widgets.Button(card, { icon = ns.Assets.ActionIcon("MEN_SAVE"), text = L["MEN_SAVE"], style = "filled", onClick = function() View:Save() end })
 	d.close = Widgets.Button(card, { text = L["COPY_CLOSE"], style = "text", onClick = function() d:Close() end })
 	d:SetActions({ d.close, d.ok })
+	Widgets.FormKeys({ d.note }, d.ok)
 	placeChips()
 	for _, chip in ipairs(order) do chip.onResize = placeChips end
 	return d
@@ -251,8 +251,7 @@ local function buildRemove()
 	d.label = Widgets.Text(d.card, "Small", "text-2", "LEFT")
 	d.label:SetPoint("TOPLEFT", d.card, "TOPLEFT", D.pad, -108)
 	d.label:SetText(L["MEN_REMOVE_REASON"])
-	d.reason = Widgets.EditBox(d.card, { width = w - 2 * D.pad, dense = true, maxLetters = M().REASON_MAX,
-		onEnter = function() View:Remove() end })
+	d.reason = Widgets.EditBox(d.card, { width = w - 2 * D.pad, dense = true, maxLetters = M().REASON_MAX })
 	d.reason:SetPoint("TOPLEFT", d.label, "BOTTOMLEFT", 0, -4)
 	d.status = Widgets.Text(d.card, "Small", "err", "LEFT")
 	d.status:SetPoint("TOPLEFT", d.reason, "BOTTOMLEFT", 0, -6)
@@ -260,6 +259,7 @@ local function buildRemove()
 	d.ok = Widgets.Button(d.card, { text = L["MEN_REMOVE"], icon = ns.Assets.ActionIcon("MEN_REMOVE"), style = "filled",
 		dense = true, onClick = function() View:Remove() end })
 	d:SetActions({ d.cancel, d.ok })
+	Widgets.FormKeys({ d.reason }, d.ok)
 	return d
 end
 

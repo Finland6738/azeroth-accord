@@ -210,8 +210,7 @@ local function buildLike()
 	d.label = Widgets.Text(card, "Small", "text-2", "LEFT")
 	d.label:SetPoint("TOPLEFT", card, "TOPLEFT", 24, -104)
 	d.label:SetWidth(w - 48)
-	d.note = Widgets.EditBox(card, { width = w - 48, dense = true, maxBytes = K().MAX, placeholder = L["KUDOS_NOTE_HINT"],
-		onEnter = function() View:ConfirmLike() end })
+	d.note = Widgets.EditBox(card, { width = w - 48, dense = true, maxBytes = K().MAX, placeholder = L["KUDOS_NOTE_HINT"] })
 	d.note:SetPoint("TOPLEFT", card, "TOPLEFT", 24, -122)
 	d.sign = Widgets.Switch(card, {})
 	d.sign:SetPoint("TOPLEFT", card, "TOPLEFT", 24, -166)
@@ -225,6 +224,7 @@ local function buildLike()
 	d.ok = Widgets.Button(card, { icon = ns.Assets.ActionIcon("KUDOS_LIKE"), text = L["KUDOS_LIKE"], style = "filled", onClick = function() View:ConfirmLike() end })
 	d.cancel = Widgets.Button(card, { text = L["KUDOS_CANCEL"], style = "outlined", onClick = function() d:Close() end })
 	d:SetActions({ d.cancel, d.ok })
+	Widgets.FormKeys({ d.note }, d.ok)
 	return d
 end
 

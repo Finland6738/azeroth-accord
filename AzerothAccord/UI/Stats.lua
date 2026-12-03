@@ -478,6 +478,9 @@ local function build()
 	d.remove = Widgets.Button(card, { text = L["BUILDS_REMOVE"], style = "outlined", onClick = function() Ed:Remove() end })
 	d.remove:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", pad, pad)
 	d:SetActions({ d.cancel, d.ok })
+	local order = { d.edit }
+	for _, r in ipairs(d.rows) do order[#order + 1] = r.note end
+	Widgets.FormKeys(order, d.ok)
 	return d
 end
 

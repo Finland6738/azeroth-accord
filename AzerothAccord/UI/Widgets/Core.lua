@@ -1273,13 +1273,106 @@ function Widgets.SideSheet(parent, opts)
 	return f
 end
 
+-- --- Keyboard in forms ------------------------------------------------------------------------------------------------
+
+-- Tab, Shift+Tab and Enter in a dialog or a form (#494, review A-03; docs/specs/ui-style.md §9.19). A form declares once
+-- its fields in the order Tab takes them and its default button:
+--   Widgets.FormKeys({ d.title, d.edit, d.days }, d.ok)
+-- A field is a Widgets.EditBox, a box with `.edit`, or an edit box itself. Tab goes to the next field that shows and is
+-- enabled, Shift+Tab to the one before, and both go round; a field scrolled out of a scroll frame is brought into view
+-- (a frame with `.onReveal` is told). Enter in a single-line field clicks the default button, or does nothing while that
+-- button is off or hidden; a text of several lines keeps Enter as a new line. `default` is a button, a function(edit)
+-- that answers the button of the moment (nil: Enter does what the field did without a default), or nil (Tab only).
+-- Esc is not touched. Widgets.DefaultButton(field, button) gives one field another button.
+
+-- Enter with a default button. Returns whether it was taken, also when the button is off and nothing happens.
+local function pressDefault(edit)
+	local button = edit.formDefault
+	if type(button) == "function" then button = button(edit) end
+	if not button then return false end
+	if button:IsVisible() and button:IsEnabled() then
+		edit:ClearFocus()
+		button:Click()
+	end
+	return true
+end
+
+local function editOf(field) return field.edit or field end
+local function multiLine(edit) return edit.IsMultiLine ~= nil and edit:IsMultiLine() end
+
+-- Scrolls the nearest scroll frame around `field` the least that shows it.
+local function reveal(field)
+	local frame = field
+	-- a text of several lines is the child of its own scroll frame: what must show is the box around that
+	if not field.edit and multiLine(field) then
+		frame = field:GetParent()
+		if frame:GetObjectType() == "ScrollFrame" then frame = frame:GetParent() end
+	end
+	local top, bottom = frame:GetTop(), frame:GetBottom()
+	if not (top and bottom) then return end
+	local scroll = frame:GetParent()
+	while scroll and scroll:GetObjectType() ~= "ScrollFrame" do scroll = scroll:GetParent() end
+	if not scroll then return end
+	local high, low = scroll:GetTop(), scroll:GetBottom()
+	if not (high and low) then return end
+	local at = scroll:GetVerticalScroll() or 0
+	local to = at
+	if top > high then to = max(0, at - (top - high))
+	elseif bottom < low then to = at + min(low - bottom, high - top) end
+	if to ~= at then
+		scroll:SetVerticalScroll(to)
+		if scroll.onReveal then scroll.onReveal() end
+	end
+end
+
+local function nextField(order, edit, back)
+	local from
+	for i, field in ipairs(order) do
+		if editOf(field) == edit then from = i end
+	end
+	if not from then return end
+	local n = #order
+	for k = 1, n - 1 do
+		local field = order[(from - 1 + (back and -k or k)) % n + 1]
+		local target = editOf(field)
+		if target:IsVisible() and (not target.IsEnabled or target:IsEnabled()) then
+			target:SetFocus()
+			reveal(field)
+			return
+		end
+	end
+end
+
+function Widgets.DefaultButton(field, button)
+	local edit = editOf(field)
+	if multiLine(edit) then return end
+	edit.formDefault = button
+	-- a Widgets.EditBox already asks for its default button; any other box is taught to
+	if edit.takesDefault then return end
+	edit.takesDefault = true
+	local before = edit:GetScript("OnEnterPressed")
+	edit:SetScript("OnEnterPressed", function(self, ...)
+		if not pressDefault(self) and before then before(self, ...) end
+	end)
+end
+
+function Widgets.FormKeys(fields, default)
+	local order = {}
+	for i, field in ipairs(fields) do order[i] = field end
+	for _, field in ipairs(order) do
+		editOf(field):SetScript("OnTabPressed", function(self) nextField(order, self, ns.Compat.ShiftDown()) end)
+		if default then Widgets.DefaultButton(field, default) end
+	end
+	return order
+end
+
 -- --- EditBox ----------------------------------------------------------------------------------------------------------
 
 -- A one-line text field (docs/specs/ui-style.md §9.6): 40 high (36 with `dense`), a flat square box (#436): surface-2 with
 -- an outline of 1 point (outline; text-2 under the mouse), 2 points of control-active while it has the keyboard. opts: width, height, dense, maxLetters,
 -- maxBytes (a limit in bytes, cut at a whole character: for a value the data checks with #text),
 -- placeholder (text-3, shown while the field is empty and not focused), onChange(text, user) after every edit,
--- onEnter(text). :GetText(), :SetText(text), :Clear(), :SetPlaceholder(text), :SetFocus(), :ClearFocus(),
+-- onEnter(text) (not called while the field has a default button, Widgets.FormKeys). :GetText(), :SetText(text), :Clear(), :SetPlaceholder(text), :SetFocus(), :ClearFocus(),
 -- :SetEnabled(bool) (the text at 38 %, the outline at 12 % of text-1). The edit box itself is `.edit`.
 -- opts.search: a search field: a magnifier at the left and, while there is text, a cross (opts.clearLabel in its
 -- tooltip) that empties it and calls onChange("", true).
@@ -1326,9 +1419,11 @@ function Widgets.EditBox(parent, opts)
 	e:HookScript("OnLeave", function() f.hot = false; paint() end)
 	e:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
 	e:SetScript("OnEnterPressed", function(self)
+		if pressDefault(self) then return end
 		self:ClearFocus()
 		if opts.onEnter then opts.onEnter(self:GetText()) end
 	end)
+	e.takesDefault = true   -- Widgets.FormKeys: no script to replace, so the caller's hooks stay
 	e:SetScript("OnEditFocusGained", function() f.focused = true; paint(); hint() end)
 	e:SetScript("OnEditFocusLost", function() f.focused = false; paint(); hint() end)
 	e:SetScript("OnTextChanged", function(self, user)

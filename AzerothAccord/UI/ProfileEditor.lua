@@ -398,18 +398,6 @@ local function label(page, key, y, hintKey)
 	return y, t
 end
 
--- Tab goes from one text field of a page to the next (SPEC-25 §11); Enter confirms the field.
-local function chain(boxes)
-	for i, box in ipairs(boxes) do
-		local edit = box.edit or box
-		edit:SetScript("OnTabPressed", function()
-			local nextBox = boxes[i % #boxes + 1]
-			local target = nextBox.edit or nextBox
-			if target ~= edit then target:SetFocus() end
-		end)
-	end
-end
-
 -- A multi-line box (the description): the field, its scroll frame and edit box.
 local function area(parent, onText)
 	local field = Widgets.TextArea(parent)
@@ -564,7 +552,7 @@ function Pages.identity.Build(p)
 	end
 	local rows = math.ceil(#list / Editor.TILES_PER_ROW)
 	p.boxes = { p.sub }
-	chain(p.boxes)
+	Widgets.FormKeys({ p.sub, p.logoBox })
 	p.bottom = y + rows * (Editor.TILE_H + 8)
 end
 
@@ -777,6 +765,7 @@ function Pages.about.Build(p)
 	end)
 	p.langs:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -p.langY)
 	p.boxes = { p.desc }
+	Widgets.FormKeys(p.boxes)
 end
 
 function Pages.about.Fill(p, fields, width)
@@ -1152,7 +1141,7 @@ function Pages.requirements.Build(p)
 	p.noteCount:SetPoint("TOPRIGHT", p.note, "BOTTOMRIGHT", 0, -4)
 	p.bottom = y + 36 + 20
 	p.boxes = { p.level, p.ilvl, p.note }
-	chain(p.boxes)
+	Widgets.FormKeys(p.boxes)
 end
 
 function Pages.requirements.Fill(p, fields)
@@ -1197,7 +1186,7 @@ function Pages.contact.Build(p)
 	p.partState:SetPoint("RIGHT", p, "RIGHT", 0, 0)
 	p.bottom = y + 110
 	p.boxes = { p.disc }
-	chain(p.boxes)
+	Widgets.FormKeys(p.boxes)
 end
 
 function Pages.contact.Fill(p, fields)

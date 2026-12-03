@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (keyboard in dialogs and forms, #494)
+
+- **Tab** goes to the next text field of a window or a form, **Shift+Tab** to the one before; both go round, skip fields that are hidden or off, and bring a field scrolled out of view back into it (review A-03).
+- **Enter** in a one-line field presses the main button of the window or form (*Save*, *Post*, *Send*…) when that button is on; while it is off nothing happens. In a text of several lines Enter still writes a new line, and **Esc** behaves as before.
+- Where a click is wanted, Enter does not stand in for it: creating a group, the guild profile editor (Enter confirms the field) and importing from Raid-Helper (Enter presses *Check*). With the list of bank items open, Enter closes it and sends nothing.
+- In the editors of builds, talents, gear sets, stat priorities and guides, Enter on a one-line field now saves.
+- Only Lua changed: `/reload` is enough. Not checked in the real client.
+
 ### Fixed (Roster: the toolbar stays on one line, #568)
 
 - Opening the addon no longer puts **All professions**, the column chooser and **Export** on a second line. The first layout, made before the window has its size, was wider than the room it assumed, and nothing placed the controls again for a window of the same width. The toolbar is now placed again each time the view opens or redraws.

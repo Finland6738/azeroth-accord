@@ -150,6 +150,8 @@ local function buildEditor(f)
 	p.keep:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", 0, 4)
 	p.discard = button(p, "HANDBOOK_DISCARD_MINE", "outlined", function() Editor:DiscardMine() end)
 	p.discard:SetPoint("RIGHT", p.keep, "LEFT", -8, 0)
+	-- Enter on the title saves: *Save*, or *Keep mine* over another officer's change
+	Widgets.FormKeys({ p.title, p.edit }, function() return p.save:IsShown() and p.save or p.keep end)
 	f.editorPanel = p
 	return p
 end

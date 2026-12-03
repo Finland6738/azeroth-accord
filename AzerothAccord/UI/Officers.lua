@@ -190,14 +190,14 @@ local function buildAbsenceDialog()
 	d:SetTitle("")
 	d.text = dialogText(card, "Small", "text-3", d.title, 8, w - 48)
 	d.text:SetText(L["ABS_DIALOG_TEXT"])
-	d.field = Widgets.EditBox(card, { width = 160, maxLetters = 10, placeholder = L["ABS_DATE_HINT"],
-		onEnter = function() View:SaveAbsence() end })
+	d.field = Widgets.EditBox(card, { width = 160, maxLetters = 10, placeholder = L["ABS_DATE_HINT"] })
 	d.field:SetPoint("TOPLEFT", card, "TOPLEFT", 24, -112)
 	d.status = dialogText(card, "Small", "text-2", d.field, 10, w - 48)
 	d.save = Widgets.Button(card, { icon = ns.Assets.ActionIcon("ABS_SAVE"), text = L["ABS_SAVE"], style = "filled", onClick = function() View:SaveAbsence() end })
 	d.clear = Widgets.Button(card, { text = L["ABS_CLEAR_OFFICER"], style = "outlined", onClick = function() View:PressClearAbsence() end })
 	d.close = Widgets.Button(card, { text = L["COPY_CLOSE"], style = "text", onClick = function() d:Close() end })
 	d:SetActions({ d.close, d.clear, d.save })
+	Widgets.FormKeys({ d.field }, d.save)
 	return d
 end
 
@@ -262,7 +262,7 @@ local function buildTiersDialog()
 		local label = Theme.NewText(card, "Eyebrow", "text-3")
 		label:SetPoint("TOPLEFT", card, "TOPLEFT", 24 + (i - 1) * 94, -100)
 		label:SetText(L["TIERS_N"]:format(i))
-		local field = Widgets.EditBox(card, { width = 80, maxLetters = 3, onEnter = function() View:SaveTiers() end })
+		local field = Widgets.EditBox(card, { width = 80, maxLetters = 3 })
 		field:SetPoint("TOPLEFT", card, "TOPLEFT", 24 + (i - 1) * 94, -118)
 		d.fields[i] = field
 	end
@@ -271,6 +271,7 @@ local function buildTiersDialog()
 	d.reset = Widgets.Button(card, { icon = ns.Assets.ActionIcon("TIERS_RESET"), text = L["TIERS_RESET"], style = "outlined", onClick = function() View:PressResetTiers() end })
 	d.close = Widgets.Button(card, { text = L["COPY_CLOSE"], style = "text", onClick = function() d:Close() end })
 	d:SetActions({ d.close, d.reset, d.save })
+	Widgets.FormKeys(d.fields, d.save)
 	return d
 end
 

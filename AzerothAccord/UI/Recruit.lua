@@ -102,6 +102,7 @@ local function build()
 	f.close = Widgets.Button(card, { text = L["BACKUP_CLOSE"], style = "filled", width = 140,
 		onClick = function() View:Hide() end })
 	f.close:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -24, 24)
+	Widgets.FormKeys({ f.contact, f.extra, f.edit })   -- Tab only: nothing here is sent
 	f:HookScript("OnHide", function() View:Forget() end)
 	return f
 end

@@ -478,6 +478,10 @@ local function buildDialog()
 	d.ok = Widgets.Button(card, { text = L["POLL_CREATE"], style = "filled", onClick = function() View:Place() end })
 	d.close = Widgets.Button(card, { text = L["POLL_CLOSE"], style = "outlined", onClick = function() d:Close() end })
 	d:SetActions({ d.close, d.ok })
+	local order = { d.q }
+	for _, e in ipairs(d.options) do order[#order + 1] = e end
+	order[#order + 1] = d.days
+	Widgets.FormKeys(order, d.ok)
 	return d
 end
 

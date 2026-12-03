@@ -218,6 +218,7 @@ local function buildStart()
 	d.ok = Widgets.Button(card, { text = L["TRI_START_OK"], style = "filled", onClick = function() View:Begin() end })
 	d.close = Widgets.Button(card, { text = L["COPY_CLOSE"], style = "text", onClick = function() d:Close() end })
 	d:SetActions({ d.close, d.ok })
+	Widgets.FormKeys({ d.length, d.from }, d.ok)
 	return d
 end
 
@@ -278,12 +279,12 @@ local function buildTrial()
 	d.note = Widgets.Button(card, { icon = ns.Assets.ActionIcon("TRI_NOTE_WRITE"), text = L["TRI_NOTE_WRITE"], style = "tonal", dense = true,
 		onClick = function() View:OpenNote(d.id) end })
 	d.note:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 24, 148)
-	d.more = Widgets.EditBox(card, { width = 80, dense = true, maxLetters = 3, placeholder = L["TRI_EXTEND_HINT"],
-		onEnter = function() View:Press("extend") end })
+	d.more = Widgets.EditBox(card, { width = 80, dense = true, maxLetters = 3, placeholder = L["TRI_EXTEND_HINT"] })
 	d.more:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -112, 148)
 	d.extend = Widgets.Button(card, { text = L["TRI_EXTEND"], style = "tonal", dense = true, width = 80,
 		onClick = function() View:Press("extend") end })
 	d.extend:SetPoint("LEFT", d.more, "RIGHT", 8, 0)
+	Widgets.FormKeys({ d.more }, d.extend)
 	d.promote = Widgets.Switch(card, {})
 	d.promote:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 24, 108)
 	d.promoteText = Widgets.Text(card, "Small", "text-2", "LEFT")

@@ -337,8 +337,7 @@ local function buildForm(f, body)
 	form:SetHeight(View.FORM_HEIGHT - 8)
 	form.parts = Theme.Panel(form, { radius = "medium", fill = "surface-2", border = false })
 	f.text = Widgets.EditBox(form, { dense = true, placeholder = L["TODO_TEXT_HINT"],
-		onChange = function(text, user) if user then View:SetField("text", text) end end,
-		onEnter = function() View:Save() end })
+		onChange = function(text, user) if user then View:SetField("text", text) end end })
 	f.text:SetPoint("TOPLEFT", form, "TOPLEFT", 12, -12)
 	f.text:SetPoint("RIGHT", form, "RIGHT", -72, 0)
 	f.counter = Widgets.Text(form, "Small", "text-3", "LEFT")
@@ -346,8 +345,7 @@ local function buildForm(f, body)
 	f.who = Widgets.Select(form, { width = 220, onSelect = function(id) View:SetField("char", id) end })
 	f.who:SetPoint("TOPLEFT", f.text, "BOTTOMLEFT", 0, -8)
 	f.due = Widgets.EditBox(form, { width = 160, dense = true, maxLetters = 10, placeholder = L["TODO_DUE_HINT"],
-		onChange = function(text, user) if user then View:SetField("due", text) end end,
-		onEnter = function() View:Save() end })
+		onChange = function(text, user) if user then View:SetField("due", text) end end })
 	f.due:SetPoint("LEFT", f.who, "RIGHT", 8, 0)
 	f.save = Widgets.Button(form, { icon = ns.Assets.ActionIcon("TODO_SAVE"), text = L["TODO_SAVE"], style = "filled",
 		dense = true, onClick = function() View:Save() end })
@@ -359,6 +357,7 @@ local function buildForm(f, body)
 	f.formError:SetPoint("LEFT", f.cancel, "RIGHT", 12, 0)
 	f.formError:SetPoint("RIGHT", form, "RIGHT", -12, 0)
 	f.formError:SetWordWrap(false)
+	Widgets.FormKeys({ f.text, f.due }, f.save)
 	return form
 end
 

@@ -1156,6 +1156,32 @@ per dire quanto è vecchio un dato o una richiesta.
   `(realm time)` solo quando le due ore sono diverse;
 - una data senza ora non ha tooltip.
 
+### 9.19 Accessibilità: la tastiera in dialog e moduli (issue #494, revisione A-03, 2026-12-03)
+
+Un meccanismo solo, in `UI/Widgets/Core.lua`: un dialog o un modulo dichiara **l'ordine di Tab** (i campi di testo) e il
+**pulsante predefinito** con `Widgets.FormKeys(campi, pulsante)`; `Widgets.DefaultButton(campo, pulsante)` ne dà un
+altro a un campo solo. Layout e testi non cambiano.
+
+| Tasto | Cosa fa |
+|---|---|
+| Tab | il campo seguente; dall'ultimo torna al primo |
+| Maiusc+Tab | il campo precedente; dal primo va all'ultimo |
+| Invio, campo di una riga | clic sul pulsante predefinito, se è visibile e acceso; altrimenti nulla (il campo tiene la tastiera) |
+| Invio, testo di più righe | una riga nuova, come sempre |
+| Esc | invariato (lascia il campo o chiude, con la conferma della candidatura di #481) |
+
+- Tab salta i campi nascosti o spenti e porta in vista il campo scorso fuori da un riquadro che scorre.
+- Il pulsante predefinito è quello principale (*Salva*, *Pubblica*, *Invia*…) e può essere quello del momento (il
+  manuale: *Save* o *Keep mine*). Un pulsante «premi, poi Confirm» conserva la conferma: Invio vale come un clic.
+- Negli editor di build, talenti, equipaggiamento, priorità e guide Invio su un campo di una riga salva.
+- **Solo Tab**, senza pulsante predefinito: la creazione di un gruppo (si fa con un clic, SPEC-22 §4.5), l'editor del
+  profilo di gilda (Invio conferma il campo, SPEC-25 §11) e le finestre di soli campi da copiare.
+- **Eccezioni**: in Raid-Helper Invio preme *Check*, l'importazione resta un clic; nella richiesta di banca, con la lista
+  degli oggetti aperta, Invio la chiude e non invia; l'indirizzo da importare nell'editor dei talenti preme *Import*.
+- Menu (§9.6) e ricerca restano con i propri tasti.
+
+Non provato nel client vero.
+
 ### 9.7 Cosa non si prende da M3
 
 - I **colori dinamici** e la palette di base di M3: valgono i tre temi di §4.

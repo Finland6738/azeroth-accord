@@ -546,6 +546,7 @@ function View:Build(f)
 		if View:Add(id, n, f.profession:Selected()) then f.count:SetText("") end
 	end })
 	f.add:SetPoint("LEFT", f.count, "RIGHT", 8, 0)
+	Widgets.FormKeys({ f.count }, f.add)
 	f.clear = Widgets.Button(f, { icon = ns.Assets.ActionIcon("SHOP_CLEAR"), text = L["SHOP_CLEAR"], style = "text", dense = true, width = 96, onClick = function()
 		View:ConfirmClear()
 	end })

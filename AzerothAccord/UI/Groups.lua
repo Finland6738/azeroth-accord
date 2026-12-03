@@ -418,6 +418,10 @@ local function buildForm(f, self)
 	f.status = Widgets.Text(f, "Small", "text-3", "LEFT")
 	f.status:SetPoint("TOPLEFT", f, "TOPLEFT", 90, -7 * View.ROW - 4)
 	f.status:SetPoint("RIGHT", f, "RIGHT", 0, 0)
+	-- Tab only: a listing is posted from a click (SPEC-15, the game's own listing asks for one)
+	local order = { f.actText }
+	for _, key in ipairs(FIELDS) do order[#order + 1] = f.boxes[key] end
+	Widgets.FormKeys(order)
 	f.loaded = false
 end
 

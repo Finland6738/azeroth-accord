@@ -513,7 +513,7 @@ local function buildDialog()
 	choices[#choices + 1] = { id = "other", text = L["NEWS_DAYS_OTHER"] }
 	d.ends = Widgets.Segmented(card, choices, function(id) View:EndsChanged(id) end)
 	d.ends:SetPoint("TOPLEFT", card, "TOPLEFT", 24, -394)
-	d.days = Widgets.EditBox(card, { width = 56, dense = true, maxLetters = 2, onEnter = function() View:Place() end })
+	d.days = Widgets.EditBox(card, { width = 56, dense = true, maxLetters = 2 })
 	d.days:SetPoint("TOPLEFT", card, "TOPLEFT", 24, -432)
 	d.daysHint = Widgets.Text(card, "Small", "text-3", "LEFT")
 	d.daysHint:SetPoint("LEFT", d.days, "RIGHT", 8, 0)
@@ -525,6 +525,7 @@ local function buildDialog()
 	d.ok = Widgets.Button(card, { text = L["NEWS_POST"], style = "filled", onClick = function() View:Place() end })
 	d.cancel = Widgets.Button(card, { text = L["NEWS_CLOSE"], style = "outlined", onClick = function() d:Close() end })
 	d:SetActions({ d.cancel, d.ok })
+	Widgets.FormKeys({ d.titleBox, d.edit, d.days }, d.ok)
 	return d
 end
 
@@ -598,14 +599,14 @@ local function buildRemove()
 	d.hint:SetPoint("TOPLEFT", card, "TOPLEFT", 24, -56)
 	d.hint:SetWidth(w - 48)
 	d.hint:SetWordWrap(true)
-	d.why = Widgets.EditBox(card, { width = w - 48, dense = true, maxBytes = N().WHY_MAX, placeholder = L["NEWS_REASON"],
-		onEnter = function() View:ConfirmRemove() end })
+	d.why = Widgets.EditBox(card, { width = w - 48, dense = true, maxBytes = N().WHY_MAX, placeholder = L["NEWS_REASON"] })
 	d.why:SetPoint("TOPLEFT", card, "TOPLEFT", 24, -120)
 	d.status = Widgets.Text(card, "Small", "err", "LEFT")
 	d.status:SetPoint("TOPLEFT", card, "TOPLEFT", 24, -162)
 	d.ok = Widgets.Button(card, { text = L["NEWS_CONFIRM"], style = "filled", onClick = function() View:ConfirmRemove() end })
 	d.cancel = Widgets.Button(card, { text = L["NEWS_CLOSE"], style = "outlined", onClick = function() d:Close() end })
 	d:SetActions({ d.cancel, d.ok })
+	Widgets.FormKeys({ d.why }, d.ok)
 	return d
 end
 

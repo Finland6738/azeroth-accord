@@ -194,6 +194,7 @@ local function buildEntryDialog()
 	d.cancel:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -24, 24)
 	d.close = Widgets.Button(card, { text = L["COPY_CLOSE"], style = "text", onClick = function() d:Close() end })
 	d.close:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 24, 24)
+	Widgets.FormKeys({ d.name, d.hand })   -- Tab only: two fields to copy from
 	return d
 end
 

@@ -233,6 +233,12 @@ function Form:Build(parent)
 		onClick = function() Form:Open() end })
 
 	buildPicker(f)
+	-- with the list of items open, Enter on the item closes it and sends nothing; Tab leaves it closed behind
+	Widgets.FormKeys({ f.item, f.amount, f.gift, f.reason }, function(edit)
+		if edit == f.item.edit and f.picker:IsShown() then return nil end
+		return f.send
+	end)
+	f.item.edit:HookScript("OnTabPressed", function() closePicker(f) end)
 	f:SetScript("OnShow", function() holdWindow() end)
 	f:SetScript("OnHide", function()
 		closePicker(f)
@@ -447,14 +453,14 @@ function Form:BuildReject()
 	d.body:SetPoint("TOPRIGHT", d.card, "TOPRIGHT", -D.pad, -64)
 	d.label = caption(d.card, L["BANKREQ_REJECT_REASON"])
 	d.label:SetPoint("TOPLEFT", d.card, "TOPLEFT", D.pad, -92)
-	d.reason = Widgets.EditBox(d.card, { width = 420 - 2 * D.pad, dense = true, maxLetters = 120,
-		onEnter = function() Form:Reject() end })
+	d.reason = Widgets.EditBox(d.card, { width = 420 - 2 * D.pad, dense = true, maxLetters = 120 })
 	d.reason:SetPoint("TOPLEFT", d.label, "BOTTOMLEFT", 0, -4)
 	d.cancel = Widgets.Button(d.card, { text = L["BANKREQ_CANCEL"], style = "text", dense = true,
 		onClick = function() d:Close() end })
 	d.ok = Widgets.Button(d.card, { text = L["BANKREQ_REJECT"], icon = ns.Assets.ActionIcon("BANKREQ_REJECT"),
 		style = "filled", dense = true, onClick = function() Form:Reject() end })
 	d:SetActions({ d.cancel, d.ok })
+	Widgets.FormKeys({ d.reason }, d.ok)
 	self.reject = d
 	return d
 end

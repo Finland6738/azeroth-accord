@@ -293,8 +293,7 @@ local function buildForm(f)
 		onClick = function() View:UseTarget() end })
 	f.target:SetPoint("LEFT", f.name, "RIGHT", 8, 0)
 	f.why = Widgets.EditBox(form, { dense = true, placeholder = L["BL_WHY_HINT"],
-		onChange = function(text, user) if user then View:SetField("why", text) end end,
-		onEnter = function() View:Save() end })
+		onChange = function(text, user) if user then View:SetField("why", text) end end })
 	f.why:SetPoint("TOPLEFT", f.name, "BOTTOMLEFT", 0, -8)
 	f.why:SetPoint("RIGHT", form, "RIGHT", -72, 0)
 	f.counter = Widgets.Text(form, "Small", "text-3", "LEFT")
@@ -308,6 +307,7 @@ local function buildForm(f)
 	f.formError:SetPoint("LEFT", f.cancel, "RIGHT", 12, 0)
 	f.formError:SetPoint("RIGHT", form, "RIGHT", -16, 0)
 	f.formError:SetWordWrap(false)
+	Widgets.FormKeys({ f.name, f.why }, f.save)
 	return form
 end
 

@@ -537,8 +537,7 @@ local function buildDialog()
 		fs:SetText(text)
 	end
 	local function box(x, y, width, letters)
-		local e = Widgets.EditBox(card, { width = width, dense = true, maxLetters = letters,
-			onEnter = function() View:Save() end })
+		local e = Widgets.EditBox(card, { width = width, dense = true, maxLetters = letters })
 		e:SetPoint("TOPLEFT", card, "TOPLEFT", x, -y)
 		return e
 	end
@@ -573,6 +572,7 @@ local function buildDialog()
 	d.cancel = Widgets.Button(card, { text = L["BINGO_DIALOG_CLOSE"], style = "outlined",
 		onClick = function() d:Close() end })
 	d:SetActions({ d.cancel, d.ok })
+	Widgets.FormKeys({ d.titleBox, d.edit, d.days, d.winners }, d.ok)
 	return d
 end
 

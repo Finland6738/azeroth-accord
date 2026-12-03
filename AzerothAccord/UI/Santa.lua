@@ -294,8 +294,7 @@ local function buildDialog()
 		return fs
 	end
 	local function box(y, width, letters)
-		local e = Widgets.EditBox(card, { width = width, dense = true, maxLetters = letters,
-			onEnter = function() View:Save() end })
+		local e = Widgets.EditBox(card, { width = width, dense = true, maxLetters = letters })
 		e:SetPoint("TOPLEFT", card, "TOPLEFT", 24, -y)
 		return e
 	end
@@ -314,6 +313,7 @@ local function buildDialog()
 	d.ok = Widgets.Button(card, { icon = ns.Assets.ActionIcon("SANTA_SAVE"), text = L["SANTA_SAVE"], style = "filled", onClick = function() View:Save() end })
 	d.cancel = Widgets.Button(card, { text = L["SANTA_CLOSE"], style = "outlined", onClick = function() d:Close() end })
 	d:SetActions({ d.cancel, d.ok })
+	Widgets.FormKeys({ d.titleBox, d.note, d.join, d.gift }, d.ok)
 	return d
 end
 

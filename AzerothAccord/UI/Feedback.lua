@@ -117,6 +117,7 @@ local function build()
 	f.debug = text("Small", "text-2", L["FEEDBACK_DEBUG"], 12)
 	f.close = Widgets.Button(card, { text = L["COPY_CLOSE"], style = "tonal", onClick = function() Feedback:Hide() end })
 	f:SetActions({ f.close })
+	Widgets.FormKeys({ f.github, f.curseforge })   -- Tab only: two addresses to copy
 	return f
 end
 

@@ -150,6 +150,7 @@ local function buildReply()
 	d.ok = Widgets.Button(d.card, { text = L["APPDESK_REPLY_SEND"], icon = icon("APPDESK_REPLY_SEND"), style = "filled",
 		dense = true, onClick = function() View:ConfirmReply() end })
 	d:SetActions({ d.cancel, d.reset, d.ok })
+	Widgets.FormKeys({ d.edit }, d.ok)
 	return d
 end
 

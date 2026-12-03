@@ -736,6 +736,7 @@ local function buildDialog()
 	d.cancel = Widgets.Button(card, { text = L["BUILDS_CANCEL"], style = "outlined",
 		onClick = function() View:Cancel() end })
 	d:SetActions({ d.cancel, d.ok })
+	Widgets.FormKeys({ d.titleBox, d.edit, d.code }, d.ok)
 	return d
 end
 

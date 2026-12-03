@@ -626,6 +626,7 @@ local function build()
 	d.remove = Widgets.Button(card, { text = L["BUILDS_REMOVE"], style = "outlined", onClick = function() Ed:Remove() end })
 	d.remove:SetPoint("LEFT", d.toggle, "RIGHT", 8, 0)
 	d:SetActions({ d.cancel, d.ok })
+	Widgets.FormKeys({ d.titleBox, d.orderBox, d.edit }, d.ok)
 	return d
 end
 

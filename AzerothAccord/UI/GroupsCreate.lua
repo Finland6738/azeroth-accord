@@ -450,6 +450,8 @@ local function buildBlocks(create, self)
 	at(game.switch, game, 0, 0)
 	game.name = text(game, "Small", "text-1", 2)
 	explains(game.switch, gameTip)
+	-- Tab only: a group is created from a click (SPEC-22 §4.5)
+	Widgets.FormKeys({ act.typed, band.min, band.max, note.box })
 	return blocks
 end
 

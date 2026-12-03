@@ -393,6 +393,7 @@ function View:Build(f)
 		View:PressCloseSeason()
 	end })
 	f.closeSeason:SetPoint("LEFT", f.openSeason, "RIGHT", 8, 0)
+	Widgets.FormKeys({ f.seasonName }, f.openSeason)
 
 	f.export = Widgets.Button(f, { icon = ns.Assets.ActionIcon("EXPORT_BUTTON"), text = L["EXPORT_BUTTON"], style = "tonal", dense = true, onClick = function() View:Export() end })
 
@@ -421,6 +422,9 @@ function View:Build(f)
 	f.setTarget = Widgets.Button(f.target, { text = L["SEASON_TARGET_BUTTON"], style = "tonal", dense = true,
 		onClick = function() View:SetTarget() end })
 	f.setTarget:SetPoint("TOPLEFT", f.target, "TOPLEFT", x, 0)
+	local order = {}
+	for _, role in ipairs(ns.Composition.ROLES) do order[#order + 1] = f.counts[role] end
+	Widgets.FormKeys(order, f.setTarget)
 
 	-- the own declaration
 	f.form = CreateFrame("Frame", nil, f)
@@ -440,6 +444,7 @@ function View:Build(f)
 	f.save:SetPoint("LEFT", f.unsure, "RIGHT", 8, 0)
 	f.saveNote = Widgets.Button(f.form, { icon = ns.Assets.ActionIcon("SEASON_SAVE_NOTE"), text = L["SEASON_SAVE_NOTE"], style = "text", dense = true, onClick = function() View:SaveNote() end })
 	f.saveNote:SetPoint("LEFT", f.save, "RIGHT", 8, 0)
+	Widgets.FormKeys({ f.note }, f.save)
 	f.message = Widgets.Text(f, "Small", "text-3", "LEFT")
 
 	f.list = Widgets.Sheet(f, { rowHeight = View.ROW_HEIGHT, wheelStep = View.WHEEL_STEP, tables = tables(),
