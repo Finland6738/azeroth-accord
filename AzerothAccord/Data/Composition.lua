@@ -31,10 +31,12 @@
 --                                                matched sign-ups of a Raid-Helper import; the game's "no" wins. One per account.
 --              Composition:Model(event)          the line-up, who is not placed, the roles against the target, the MS2 offers
 --              Composition:Place(event, guid, where, asMS2)   where = "raid" | "bench" | nil (taken out)
+--              Composition:PlaceMany(event, places)  several places in one write, so one broadcast (all or nothing)
+--              Composition:FillPlan(event), :Fill(event)   who signed up and is not placed, placed by role (#500)
 --              Composition:Plan(event), :Push(event)   confirmed (raid) and standby (bench) into the game calendar through
 --                                                Data/RaidHelper.lua's write (SPEC-10 Q25)
 --            Nothing here says who was at a raid (RAID-05): a line-up is a plan.
--- Switch: Core/Features.lua "season" (M10). Off: nothing is written (SetTarget, Place: false, "off").
+-- Switch: Core/Features.lua "season" (M10). Off: nothing is written (SetTarget, Place, PlaceMany, Fill: false, "off").
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local Composition = {}
@@ -564,53 +566,141 @@ function Composition:Model(event)
 	return m
 end
 
+-- A copy of `list` without the characters of the account `key` (nil: all of them).
 local function without(list, key)
 	local out = {}
 	for _, g in ipairs(list or {}) do
-		if account(g) ~= key then out[#out + 1] = g end
+		if key == nil or account(g) ~= key then out[#out + 1] = g end
 	end
 	return out
 end
 
--- An officer places a member (from a click): where = "raid" | "bench", or nil to take them out; asMS2: to play their MS2.
--- One place per account. Returns true, or false and a reason: "off", "source", "officer", "calendar" (an event only on
--- Discord), "place", "member" (not signed up), "full", "ms2", or a reason of Store:Put.
-function Composition:Place(event, guid, where, asMS2)
+-- Whether this character may write the line-up of `event`: true, or false and "off", "source", "officer" or "calendar".
+function Composition:CanPlace(event)
 	local ok, why = self:CanEdit()
 	if not ok then return false, why end
 	if not (event and event.key and not event.discordOnly and ns.Calendar.KeyKind(event.key)) then return false, "calendar" end
-	if where ~= nil and where ~= "raid" and where ~= "bench" then return false, "place" end
-	if type(guid) ~= "string" then return false, "member" end
+	return true
+end
+
+-- An officer places members (from a click): places = { { guid, where = "raid" | "bench" | nil (taken out), asMS2? } },
+-- applied in order, one place per account. The record is written (and so broadcast) once, or not at all: one refused
+-- place refuses them all. Returns true, or false and a reason: "off", "source", "officer", "calendar" (an event only on
+-- Discord), "place", "member" (not signed up), "full", "ms2", or a reason of Store:Put.
+function Composition:PlaceMany(event, places)
+	local ok, why = self:CanPlace(event)
+	if not ok then return false, why end
 	local held = self:Lineup(event.key)
-	local current = Composition.PlaceOf(held, guid)
-	if not current then
-		if where == nil then return true end
-		-- somebody new must be signed up; somebody placed may be moved or taken out whatever they answered since
-		local a = answers(event)[account(guid)]
-		if not a or a.declined or a.guid ~= guid then return false, "member" end
-	end
-	local key = account(guid)
-	local role
-	if where and asMS2 then
-		local entry = declarations()[key]
-		role = entry and entry.ms2 and entry.ms2.role
-		if not role then return false, "ms2" end
-	end
-	local fields = { at = event.start, raid = without(held and held.raid, key), bench = without(held and held.bench, key) }
+	local line = { raid = without(held and held.raid), bench = without(held and held.bench) }
 	local as = {}
-	for g, r in pairs(held and held.as or {}) do
-		if account(g) ~= key then as[g] = r end
+	for g, r in pairs(held and held.as or {}) do as[g] = r end
+	local signed, season, changed
+	for _, place in ipairs(places or {}) do
+		local guid, where = place.guid, place.where
+		if where ~= nil and where ~= "raid" and where ~= "bench" then return false, "place" end
+		if type(guid) ~= "string" then return false, "member" end
+		local current = Composition.PlaceOf(line, guid)
+		if current or where then
+			local key = account(guid)
+			if not current then
+				-- somebody new must be signed up; somebody placed may be moved or taken out whatever they answered since
+				signed = signed or answers(event)
+				local a = signed[key]
+				if not a or a.declined or a.guid ~= guid then return false, "member" end
+			end
+			local role
+			if where and place.asMS2 then
+				season = season or declarations()
+				local entry = season[key]
+				role = entry and entry.ms2 and entry.ms2.role
+				if not role then return false, "ms2" end
+			end
+			line.raid, line.bench = without(line.raid, key), without(line.bench, key)
+			for g in pairs(as) do
+				if account(g) == key then as[g] = nil end
+			end
+			if where then
+				local list = line[where]
+				if #list >= Composition.LINEUP_MAX then return false, "full" end
+				list[#list + 1] = guid
+				as[guid] = role
+			end
+			changed = true
+		end
 	end
-	if where then
-		local list = fields[where]
-		if #list >= Composition.LINEUP_MAX then return false, "full" end
-		list[#list + 1] = guid
-		as[guid] = role
-	end
+	if not changed then return true end
+	local fields = { at = event.start, raid = line.raid, bench = line.bench }
 	if next(as) then fields.as = as end
 	local rec, reason = ns.Store:Put("raidev", Composition.LineupId(event.key), fields)
 	if not rec then return false, reason end
 	return true
+end
+
+-- One member, as PlaceMany.
+function Composition:Place(event, guid, where, asMS2)
+	return self:PlaceMany(event, { { guid = guid, where = where, asMS2 = asMS2 } })
+end
+
+-- A sign-up that says yes: the game's (or the addon event's) answer, else Discord's.
+local function sure(p)
+	if p.answer then return p.answer == "yes" end
+	return p.discord ~= nil and ns.RaidHelper.ANSWER[p.discord] == "yes"
+end
+
+-- What "fill the line-up" would do (SPEC-14 §7.4), without writing: { places = { { guid, where } } (for PlaceMany),
+-- raid, bench = how many go where, left = signed up and left for the officer }, or nil and a reason: those of
+-- PlaceMany, "answers" (the calendar's are not read yet) or "nothing" (nobody to place).
+-- Only who signed up with a yes and is not placed, in the order of the view (tank, healer, melee, ranged, no role; then
+-- name), never as MS2; who is placed stays. First each role up to the target, then whoever is left takes the raid's
+-- places that are for no role, then the bench. The places of a role the sign-ups cannot fill stay open, and somebody
+-- without a known role is not benched while the raid has such places: the officer decides.
+function Composition:FillPlan(event)
+	local ok, why = self:CanPlace(event)
+	if not ok then return nil, why end
+	local m = self:Model(event)
+	local open = ns.Calendar.open
+	if not m.read or (open and open.key == event.key and open.purpose == "invites") then return nil, "answers" end
+	local limit = min(m.size or Composition.LINEUP_MAX, Composition.LINEUP_MAX)
+	local count = { raid = #m.raid, bench = #m.bench }
+	local plan = { places = {}, raid = 0, bench = 0, left = 0 }
+	local need, reserved = {}, 0   -- raid places still open for each role of the target
+	for _, role in ipairs(Composition.ROLES) do
+		need[role] = m.target and max(0, m.target[role] - m.roles.raid[role]) or 0
+		reserved = reserved + need[role]
+	end
+	local function put(p, where)
+		plan.places[#plan.places + 1] = { guid = p.guid, where = where }
+		plan[where], count[where] = plan[where] + 1, count[where] + 1
+	end
+	local rest = {}
+	for _, p in ipairs(m.free) do
+		if not sure(p) or Composition.PlaceOf(m.rec, p.guid) then
+			plan.left = plan.left + 1
+		elseif p.role and need[p.role] > 0 and count.raid < limit then
+			put(p, "raid")
+			need[p.role], reserved = need[p.role] - 1, reserved - 1
+		else
+			rest[#rest + 1] = p
+		end
+	end
+	for _, p in ipairs(rest) do
+		if count.raid + reserved < limit then
+			put(p, "raid")
+		elseif count.bench < Composition.LINEUP_MAX and (p.role or count.raid >= limit) then
+			put(p, "bench")
+		else
+			plan.left = plan.left + 1
+		end
+	end
+	if #plan.places == 0 then return nil, "nothing" end
+	return plan
+end
+
+-- Fills the line-up (from a click): one write. Returns true, or false and a reason of FillPlan or PlaceMany.
+function Composition:Fill(event)
+	local plan, why = self:FillPlan(event)
+	if not plan then return false, why end
+	return self:PlaceMany(event, plan.places)
 end
 
 -- The raid and bench of an event by name (the provider of Integrations), or nil.

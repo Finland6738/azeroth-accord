@@ -303,6 +303,16 @@ La formazione e la panchina della serata sono di FDCP (`GetNight()`, sola lettur
 
 *Fatto in M10.7:* nella vista *Events* una riga dice che la composizione è di FDCP e, dove FDCP dà la serata aperta, ne mostra raid e panchina (non è legata all'evento scelto: la vista dice istanza e data). "In quel periodo" vuol dire un `C:` con `time` pari o successivo a quello del record `sources` che sceglie FDCP; quelli precedenti si accettano e restano, nascosti, e tornano visibili con la fonte `accord` (§3.1).
 
+### 7.4 Riempire la formazione in un clic (#500, revisione I-05)
+
+*Fill line-up* nella vista *Events*, per chi può cambiare la composizione (§7.2), con un secondo clic **Confirm** sotto la frase che dice quanti vanno nel raid, quanti in panchina e quanti restano da mettere a mano; se il piano cambia tra i due clic si conferma di nuovo (`Composition:FillPlan`, `Composition:Fill`).
+
+- **Chi**: gli iscritti non assegnati (§7.2) che hanno detto **sì**: la risposta del calendario o dell'evento dell'addon, e solo senza quella lo stato di Raid-Helper (anche *late* e *bench*, §6.1). I **forse** restano da mettere a mano. Chi è già nella composizione non si sposta e non si toglie, anche se non è più iscritto; nessuno è messo come MS2.
+- **Ordine**: quello della vista (tank, healer, melee, ranged, senza ruolo; poi il nome).
+- **Dove**: prima ogni ruolo nel raid fino all'obiettivo, contando chi è già assegnato; poi chi resta prende i posti del raid che non sono di nessun ruolo (dimensione − assegnati − posti ancora aperti per i ruoli); poi la panchina. La dimensione è quella dell'obiettivo, altrimenti dell'evento dell'addon, al massimo 40 (`LINEUP_MAX`); senza obiettivo si riempie solo per dimensione. I posti di un ruolo che gli iscritti non coprono **restano aperti**. Chi non ha un ruolo noto non va in panchina finché il raid ha ancora posti: lo decide l'ufficiale.
+- **Quando no**: finché le risposte di un evento del calendario non sono lette (`answers`); senza nessuno da mettere non si scrive niente (`nothing`).
+- **Una scrittura**: `Composition:PlaceMany` applica tutti i posti con le stesse regole di `Place` (che ora la usa) e scrive, quindi manda alla gilda, il record `C:` **una volta sola**; un posto rifiutato rifiuta tutto. Due ufficiali insieme: vince l'ultima scrittura, come prima. Il calendario del gioco non si tocca: resta *Write to calendar*.
+
 ## 8. Mappa della disponibilità (M10.8)
 
 Fatta in M10.8: `Data/Availability.lua`, `UI/Availability.lua`, `Tests/test_availability.lua`.

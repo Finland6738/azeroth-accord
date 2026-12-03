@@ -203,6 +203,156 @@ describe("an officer's line-up", function()
 	end)
 end)
 
+-- "Fill line-up" (#500; SPEC-14 §7.4).
+-- Every line-up record handed to the transport from now on.
+local function sentLineups()
+	local out, T = {}, A().Transport
+	local original = T.Send
+	T.Send = function(self, dist, msg, opts)
+		if msg.t == "REC" and msg.s == "raidev" then
+			for _, rec in ipairs(msg.r) do
+				if rec.id == "C:c701" then out[#out + 1] = { dist = dist, rec = rec } end
+			end
+		end
+		return original(self, dist, msg, opts)
+	end
+	return out
+end
+
+-- Calendar sign-ups of everybody, with the given answers.
+local function signups(list)
+	local st, out = Mock.calendar.STATUS, {}
+	for i, s in ipairs(list) do
+		local member
+		for _, m in ipairs(MEMBERS) do if m.guid == s[1] then member = m end end
+		out[i] = invite(member.name, member.guid, member.class, st[s[2] or "Signedup"])
+	end
+	return event(out)
+end
+
+local function list(guids) return table.concat(guids, " ") end
+
+describe("filling the line-up in one click", function()
+	before_boot(setup(1))
+
+	it("writes one record and sends it once", function()
+		local e = event()
+		season()
+		Mock.Advance(10)
+		local sent = sentLineups()
+		truthy(P():Fill(e))
+		local rec = P():Lineup("c701")
+		eq(list(rec.raid), list({ TILDA, ORSO }), "tank first, then ranged")
+		eq(#rec.bench, 0); eq(rec.rev, 1)
+		Mock.Advance(30)
+		eq(#sent, 1); eq(sent[1].dist, "GUILD")
+		eq(names(P():Model(e).free), "Nuvola", "a tentative player is left to the officer")
+	end)
+
+	it("keeps the places already filled, and moves nobody", function()
+		local e = signups({ { TILDA }, { ORSO }, { NUVOLA } })
+		season()
+		truthy(P():Place(e, NUVOLA, "raid", true))
+		truthy(P():Place(e, TILDA, "bench"))
+		truthy(P():Fill(e))
+		local rec = P():Lineup("c701")
+		eq(list(rec.raid), list({ NUVOLA, ORSO })); eq(list(rec.bench), TILDA); eq(rec.as[NUVOLA], "healer"); eq(rec.rev, 3)
+	end)
+
+	it("fills each role of the target first, then the free places, then the bench", function()
+		local e = signups({ { TILDA }, { ORSO }, { NUVOLA }, { RUGGINE }, { OFF } })
+		season()
+		local t = GetServerTime()
+		for _, g in ipairs({ RUGGINE, OFF }) do
+			S():Records("raidev")["R:c701:" .. g] = { id = "R:c701:" .. g, author = g, rev = 1, time = t, role = "melee", spec = "class",
+				at = e.start }
+		end
+		truthy(P():SetTarget({ size = 10, tank = 1, healer = 0, melee = 1, ranged = 1 }))
+		local plan = P():FillPlan(e)
+		eq(plan.raid, 5); eq(plan.bench, 0)
+		local order = {}
+		for i, p in ipairs(plan.places) do order[i] = p.guid end
+		-- Tilda (tank), Ruggine (the first melee by name), Nuvola (the first ranged), then the other two in role order
+		eq(list(order), list({ TILDA, RUGGINE, NUVOLA, OFF, ORSO }))
+		-- no place left for no role: the surplus is benched
+		truthy(P():SetTarget({ size = 10, tank = 1, healer = 7, melee = 1, ranged = 1 }))
+		plan = P():FillPlan(e)
+		eq(plan.raid, 3); eq(plan.bench, 2); eq(plan.left, 0)
+		truthy(P():Fill(e))
+		local rec = P():Lineup("c701")
+		eq(list(rec.raid), list({ TILDA, RUGGINE, NUVOLA })); eq(list(rec.bench), list({ OFF, ORSO }))
+	end)
+
+	it("leaves somebody without a role while the raid has places for the roles", function()
+		local e = signups({ { TILDA }, { RUGGINE } })
+		season()
+		truthy(P():SetTarget({ size = 10, tank = 1, healer = 9, melee = 0, ranged = 0 }))
+		local plan = P():FillPlan(e)
+		eq(plan.raid, 1); eq(plan.bench, 0); eq(plan.left, 1); eq(plan.places[1].guid, TILDA)
+	end)
+
+	it("takes a yes of Discord, not an absence", function()
+		local e = event({})
+		imported({ { g = TILDA, st = "signed", role = "tank" }, { g = NUVOLA, st = "absence" }, { g = RUGGINE, st = "tentative" } })
+		e.importId = "55"
+		truthy(P():Fill(e))
+		eq(list(P():Lineup("c701").raid), TILDA)
+	end)
+
+	it("changes nothing without sign-ups, or before the answers are read", function()
+		local e = event({})
+		local sent = sentLineups()
+		local ok, why = P():Fill(e)
+		falsy(ok); eq(why, "nothing")
+		C().invites.c701 = nil
+		ok, why = P():Fill(e)
+		falsy(ok); eq(why, "answers")
+		isNil(P():Lineup("c701"))
+		Mock.Advance(30)
+		eq(#sent, 0)
+	end)
+
+	it("refuses all the places when one is refused", function()
+		local e = event()
+		local ok, why = P():PlaceMany(e, { { guid = TILDA, where = "raid" }, { guid = RUGGINE, where = "raid" } })
+		falsy(ok); eq(why, "member")
+		isNil(P():Lineup("c701"))
+	end)
+
+	it("asks before it writes, from the button of the officer's rows", function()
+		event()
+		truthy(V():Open("c701"))
+		Mock.Advance(2)
+		V():Redraw()
+		local f = V().frame
+		truthy(f.lineupRow:IsShown())
+		f.fill:Click()
+		eq(f.fill:GetLabel(), "Confirm")
+		contains(V().said, "Place 2 in the raid and 0 on the bench?")
+		contains(V().said, "yours to place: 1.")
+		isNil(P():Lineup("c701"))
+		f.fill:Click()
+		isNil(P():Lineup("c701"), "a double click does not confirm")
+		Mock.Advance(1)
+		f.fill:Click()
+		eq(#P():Lineup("c701").raid, 2)
+		eq(f.fill:GetLabel(), "Fill line-up")
+	end)
+end)
+
+describe("a member and the fill", function()
+	before_boot(setup(3))
+
+	it("cannot fill", function()
+		local e = event()
+		local ok, why = P():Fill(e)
+		falsy(ok); eq(why, "officer")
+		V():Open("c701")
+		V():Redraw()
+		falsy(V().frame.lineupRow:IsShown())
+	end)
+end)
+
 describe("into the game calendar", function()
 	before_boot(setup(1))
 

@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (Events: fill the line-up in one click, #500)
+
+- Officers and the Guild Master have **Fill line-up** under the row that places players (review I-05). It places everybody who signed up with a **yes** (in the game calendar, in an event kept only in Accord, or in a matched Raid-Helper sign-up) and is not placed yet: first each role up to the target composition, then the raid's places that are for no role, then the bench. A first click says how many go where, **Confirm** does it.
+- Places already filled stay: nobody is moved or taken out, and nobody is placed as MS2. Tentative players are not placed. The places of a role that nobody can fill stay open.
+- The whole fill is **one write and one message to the guild**, instead of one per player. When two officers change a line-up at the same time, the last write still wins.
+- **Write to calendar** moved next to **Fill line-up**, on the same second row.
+- Only Lua changed: `/reload` is enough. Checked in the tests, not in the real client.
+
 ### Fixed (contrast of error and tertiary text, #495)
 
 - Error text reaches 4.5:1 on the window and card surfaces in every theme and colour-vision mode, badges included: the

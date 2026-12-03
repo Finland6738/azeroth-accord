@@ -61,9 +61,20 @@ Officers also see:
 
 An event that is only on Discord has no line-up: put it into the game calendar first.
 
+### Fill the line-up in one click
+
+Under that row, **Fill line-up**, then **Confirm**, places in one go everybody who answered **yes** and is not placed yet. The first click only says how many go into the raid and onto the bench, and how many stay for you to place.
+
+- **First each role up to the target composition** (tanks, healers, melee, ranged; by name within a role), then the raid's places that are for no role, then the bench. Without a target composition the raid is filled up to the size of the event, or up to 40.
+- **Places already filled stay**: nobody is moved or taken out, and nobody is placed as MS2. Use the *MS2 for a short role* lines for that, one player at a time.
+- **Not placed**: players who are *tentative* (in the game, or on Discord without an answer in the game), and players without a known role while the raid still has places for the roles. The places of a role nobody can fill stay open.
+- A yes is the game's answer (or Accord's, for an event kept only in Accord); without one, a Raid-Helper sign-up that is signed up, late or bench.
+
+The whole line-up is sent to the guild **once**. If two officers change it at the same time, the last change wins. The game calendar is not touched.
+
 ### Into the game calendar
 
-Placing a player writes **nothing** into the calendar. **Write to calendar**, then **Confirm**, writes the raid as *confirmed* and the bench as *standby*, **only for the members who have not answered in the game** (for example those who signed up on Discord only): an answer a member gave in the game is **never changed**, so who signed up in the game stays *signed up*. The other limits are those of [[Raid-Helper events|Raid-Helper]]: one write at a time, at most 40 members per confirmation, stopping at the first error. Whether the game allows these writes has not been checked on WoW Forever.
+Placing a player writes **nothing** into the calendar. **Write to calendar** (next to *Fill line-up*), then **Confirm**, writes the raid as *confirmed* and the bench as *standby*, **only for the members who have not answered in the game** (for example those who signed up on Discord only): an answer a member gave in the game is **never changed**, so who signed up in the game stays *signed up*. The other limits are those of [[Raid-Helper events|Raid-Helper]]: one write at a time, at most 40 members per confirmation, stopping at the first error. Whether the game allows these writes has not been checked on WoW Forever.
 
 **Export** gives the line-up back to Discord with the event's sign-ups.
 

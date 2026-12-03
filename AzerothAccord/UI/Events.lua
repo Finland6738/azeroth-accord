@@ -20,8 +20,9 @@
 -- and who declared an absence covering the event's day (Absence:Covering); a member's model never holds either.
 -- Line-up (M10.7, Data/Composition.lua): every member sees the own place, the raid and the bench; officers also the roles
 -- against the target, who signed up and is not placed, who could fill a short role with MS2, and a row to place them in
--- the raid or on the bench, take them out and "Write to calendar" (a confirming second click). With FDCP as the source
--- of the raid there is nothing to write: a line says the line-up is FDCP's, with FDCP's night where it gives one.
+-- the raid or on the bench and take them out; under it, "Fill line-up" (#500: who signed up with a yes, by role, in one
+-- write) and "Write to calendar", each with a confirming second click. With FDCP as the source of the raid there is
+-- nothing to write: a line says the line-up is FDCP's, with FDCP's night where it gives one.
 -- View.Model(key) reads everything now; View.Lines(model) is a plain function of it (tested offline); the frames only draw.
 -- While Core/Features.lua "season" is off there is no tab, no command and nothing is redrawn.
 local ADDON_NAME, ns = ...
@@ -624,6 +625,46 @@ function View:PushLineup()
 	return ok, why
 end
 
+-- What the officer confirms before the line-up is filled.
+function View.FillConfirmText(plan)
+	local parts = { L["LINEUP_FILL_CONFIRM"]:format(plan.raid, plan.bench) }
+	if plan.left > 0 then parts[#parts + 1] = L["LINEUP_FILL_LEFT"]:format(plan.left) end
+	parts[#parts + 1] = L["RH_CONFIRM_PRESS"]
+	return concat(parts, " ")
+end
+
+-- What the second click confirms: these places in this event (a changed plan is confirmed again).
+local function fillToken(m, plan)
+	local parts = { "F", m.event.key }
+	for _, p in ipairs(plan.places) do parts[#parts + 1] = p.guid .. "=" .. p.where end
+	return concat(parts, ":")
+end
+
+-- "Fill line-up": the first click says what will happen, the second does it.
+function View:FillLineup()
+	local m = View.Model(self.chosen)
+	if not m.event then return false, "missing" end
+	local plan, why = ns.Composition:FillPlan(m.event)
+	if not plan then
+		self.confirm = nil
+		self:Say(View.LineupReason(why))
+		self:Redraw()
+		return false, why
+	end
+	local token = fillToken(m, plan)
+	if self.confirm ~= token then
+		self.confirm = token
+		self:Say(View.FillConfirmText(plan))
+		self:Redraw()
+		return false, "confirm"
+	end
+	self.confirm = nil
+	local ok, reason = ns.Composition:PlaceMany(m.event, plan.places)
+	self:Say(ok and "" or View.LineupReason(reason))
+	self:Redraw()
+	return ok, reason
+end
+
 function View:Choose(key)
 	if key ~= self.chosen then self.confirm = nil end
 	self.chosen = key
@@ -805,10 +846,17 @@ function View:Build(f)
 		View:Place(f.person:Selected(), nil)
 	end })
 	f.takeOut:SetPoint("LEFT", f.toBench, "RIGHT", 8, 0)
-	f.write = Widgets.Button(f.placeRow, { icon = ns.Assets.ActionIcon("LINEUP_WRITE"), text = L["LINEUP_WRITE"], style = "tonal", dense = true, onClick = function()
+	-- the actions on the whole line-up, on a row of their own: the first one is full
+	f.lineupRow = CreateFrame("Frame", nil, f)
+	f.lineupRow:SetHeight(36)
+	f.fill = Widgets.Button(f.lineupRow, { text = L["LINEUP_FILL"], style = "tonal", dense = true, confirm = true, onClick = function()
+		View:FillLineup()
+	end })
+	f.fill:SetPoint("TOPLEFT", f.lineupRow, "TOPLEFT", 0, 0)
+	f.write = Widgets.Button(f.lineupRow, { icon = ns.Assets.ActionIcon("LINEUP_WRITE"), text = L["LINEUP_WRITE"], style = "tonal", dense = true, onClick = function()
 		View:PushLineup()
 	end })
-	f.write:SetPoint("LEFT", f.takeOut, "RIGHT", 8, 0)
+	f.write:SetPoint("LEFT", f.fill, "RIGHT", 8, 0)
 	f.message = Widgets.Text(f, "Small", "text-3", "LEFT")
 	-- the officers' rows (a new event, Raid-Helper, names to match, the line-up) open and close under one button, so that
 	-- the page of whoever only answers starts higher (usability pass, 2026-11-30); the choice is remembered
@@ -921,6 +969,7 @@ function View:Redraw()
 		y = y - 44
 	end
 	f.placeRow:SetShown(open and m.editor == true)
+	f.lineupRow:SetShown(open and m.editor == true)
 	if open and m.editor then
 		f.placeRow:ClearAllPoints()
 		f.placeRow:SetPoint("TOPLEFT", f, "TOPLEFT", 0, y)
@@ -929,6 +978,16 @@ function View:Redraw()
 		local write = m.lineup.rec ~= nil and not m.event.addonOnly and m.state == "available"
 		f.write:SetShown(write)
 		if write then f.write:SetLabel(self.confirm == lineupToken(m) and L["RH_CONFIRM"] or L["LINEUP_WRITE"]) end
+		y = y - 44
+		f.lineupRow:ClearAllPoints()
+		f.lineupRow:SetPoint("TOPLEFT", f, "TOPLEFT", 0, y)
+		f.lineupRow:SetPoint("RIGHT", f, "RIGHT", 0, 0)
+		local armed = false
+		if self.confirm and self.confirm:sub(1, 2) == "F:" then
+			local plan = ns.Composition:FillPlan(m.event)
+			armed = plan ~= nil and self.confirm == fillToken(m, plan)
+		end
+		f.fill:SetLabel(armed and L["RH_CONFIRM"] or L["LINEUP_FILL"])
 		y = y - 44
 	end
 	self.painting = false
