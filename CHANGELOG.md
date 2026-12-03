@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (search all professions, #452)
+
+- **Professions**: when a search in a profession's recipes finds nothing, **Search all professions** searches the same text in every profession and shows who can craft it (review M-01).
+- **Professions**: the guild recipes have an **Online only** filter too, shared with the search above.
+- No new Lua or media file: `/reload` is enough. Not checked in the real client.
+
 ### Added (first run, what is new, minimap button, #451)
 
 - **Minimap button** with the Accord logo, and a data broker entry (LibDataBroker): a left click opens or closes Accord, the tooltip shows the sync state, waiting bank requests and things to do. *Settings → Appearance → Minimap button* hides it. The documents that already named this button are now true; the `0.20.0` entry that claimed it is corrected.

@@ -177,7 +177,7 @@ direttamente, o che è nell'atlante senza uso.
 | `savings` | Rango della banca: salvadanaio (BANK-28) | — |
 | `schedule` | Orari, tempi, disponibilità | `page.availability`, `page.timers`, `overtime.played` |
 | `school` | Mentori, guide, imparare | `action.MEN_OFFER`, `card.mentors`, `groupstyle.l`, `notice.mentors`, `page.guides`, `page.mentors` |
-| `search` | Cerca | — |
+| `search` | Cerca; cerca in tutte le professioni (#452) | `action.CAT_SEARCH_ALL` |
 | `security` | Sicurezza della gilda: la pagina Security degli ufficiali e la sua sezione nella scheda del membro (M21.5) | `card.security`, `page.officers:security` |
 | `select_all` | Seleziona tutto | `action.BACKUP_SELECT`, `action.DIAG_SELECT` |
 | `send_money` | Donazioni alla banca (proprietario, 2026-12-01) | `bankmode.donations` |

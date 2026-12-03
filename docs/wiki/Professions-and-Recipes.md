@@ -10,6 +10,8 @@ The **Professions** view (`/accord professions`, or the **Professions** icon of 
 - **Click a recipe** to see **who can craft it**, right under it: online characters first, the alts of one player together, with the **Request craft** button (the tools icon) next to them (up to `v0.12.0` only next to the ones who are online). Click it again to close it.
 - **Click a member's profession** in the Roster table or on the member card: this list opens on that profession. For now a click on a character under a recipe opens nothing (the member's own list is switched off, see below).
 - The list above the table starts on *Somebody can craft it*: at first you see only the recipes somebody in the guild can craft. Choose *All recipes* to see the whole profession, or *Nobody can craft it yet*, or the recipes you know or do not know. Every profession you pick starts again on *Somebody can craft it*, and a click on the **Recipes** tab always brings back this list with the menu of the professions. The search box filters by name.
+- **Online only**, next to that list, keeps the recipes somebody **online now** can craft; the counts and the characters under a recipe are then only the online ones.
+- **Nothing found?** When the search finds nothing in this profession, press **Search all professions** under the message: the same text is searched in every profession and the results show who can craft each recipe (*Guild recipes* brings you back). Your *Online only* choice stays.
 - Hover a recipe to see the game's tooltip, right next to its name.
 - The line under the title says who shared the full list and how old it is.
 
@@ -43,7 +45,7 @@ Your own recipes are shared when you open your profession window with the addon:
 
 ## Who can craft
 
-Open the **Professions** view (`/accord professions`, or the **Recipes** page of the **Professions** icon), pick the profession in the menu at the left and **click a recipe**: the characters who can craft it appear right under it, **online members first**, with the characters of one player together. The search box at the right of the tabs filters the recipes by name. A click on a member does nothing (their own recipe list is switched off for now). The search covers the members **whose recipe list is known**; a member's list arrives when they open their profession window with Azeroth Accord.
+Open the **Professions** view (`/accord professions`, or the **Recipes** page of the **Professions** icon), pick the profession in the menu at the left and **click a recipe**: the characters who can craft it appear right under it, **online members first**, with the characters of one player together. The search box at the right of the tabs filters the recipes by name; you do not need to know the profession: when nothing is found, **Search all professions** looks in all of them. A click on a member does nothing (their own recipe list is switched off for now). The search covers the members **whose recipe list is known**; a member's list arrives when they open their profession window with Azeroth Accord.
 
 ## Request craft
 

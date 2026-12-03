@@ -383,7 +383,7 @@ Model.Catalogue = Cat
 Cat.DEFAULT_FILTER = "crafted"
 
 function Cat.new()
-	return setmetatable({ skillLine = nil, search = "", filter = Cat.DEFAULT_FILTER, expanded = {}, rows = nil, version = 0 }, Cat)
+	return setmetatable({ skillLine = nil, search = "", query = "", onlineOnly = false, filter = Cat.DEFAULT_FILTER, expanded = {}, rows = nil, version = 0 }, Cat)
 end
 
 function Cat:Invalidate()
@@ -392,7 +392,8 @@ function Cat:Invalidate()
 end
 
 function Cat:SetSearch(text)
-	text = lower(type(text) == "string" and text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+	self.query = type(text) == "string" and text or ""   -- as typed, for "Search all professions"
+	text = lower(self.query):gsub("^%s+", ""):gsub("%s+$", "")
 	if text == self.search then return false end
 	self.search = text
 	self:Invalidate()
@@ -403,6 +404,15 @@ end
 function Cat:SetFilter(key)
 	if key == self.filter then return false end
 	self.filter = key
+	self:Invalidate()
+	return true
+end
+
+-- true keeps the recipes an online character can craft; the counts and the crafters are the online ones (#452).
+function Cat:SetOnlineOnly(on)
+	on = on and true or false
+	if on == self.onlineOnly then return false end
+	self.onlineOnly = on
 	self:Invalidate()
 	return true
 end
@@ -528,7 +538,14 @@ function Cat:Rows()
 		row.key = lower(row.name)
 		self.total = self.total + 1
 		if row.count > 0 then self.crafted = self.crafted + 1 end
-		if matchesFilter(self, row) and (search == "" or row.key:find(search, 1, true) or tostring(id) == search) then
+		local shown = matchesFilter(self, row) and (search == "" or row.key:find(search, 1, true) or tostring(id) == search)
+		if shown and self.onlineOnly then
+			local _, online = {}, 0
+			if ns.Crafters then _, online = ns.Crafters:Who(id, { onlineOnly = true }) end
+			row.count = online
+			shown = online > 0
+		end
+		if shown then
 			list[#list + 1] = row
 		end
 	end
@@ -538,7 +555,7 @@ function Cat:Rows()
 	for _, row in ipairs(list) do
 		out[#out + 1] = row
 		if row.expanded and row.count > 0 and ns.Crafters then
-			for _, account in ipairs((ns.Crafters:Who(row.id))) do
+			for _, account in ipairs((ns.Crafters:Who(row.id, { onlineOnly = self.onlineOnly }))) do
 				for i, m in ipairs(account.members) do
 					out[#out + 1] = { kind = "member", depth = i == 1 and 0 or 1, recipeId = row.id, recipeName = row.name, member = m,
 						key = "m:" .. row.id .. ":" .. m.guid }

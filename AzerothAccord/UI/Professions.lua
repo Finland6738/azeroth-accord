@@ -6,7 +6,9 @@
 --             EVERY recipe of it (Data/RecipeCatalogue.lua, plus whatever a member's list has), with the required skill
 --             level and how many guild characters can craft it (UI/RecipeModel.lua, Model.Catalogue). A click on a recipe
 --             opens the characters who can craft it under it (with Request craft, PRO-05); a click on a character opens
---             that character's recipes. A filter keeps the recipes somebody can craft, nobody can, or the player knows.
+--             that character's recipes. A filter keeps the recipes somebody can craft, nobody can, or the player knows;
+--             "Online only" keeps those an online character can craft (#452, the same switch as in the craft search). A
+--             search that finds nothing offers "Search all professions": the craft search for the same text.
 --   craft     "who can craft ..." (PRO-04): the search box of the panel takes the name of an item or a recipe; the rows are
 --             the recipes that match (Data/Crafters.lua), each followed by the members who know it, online first, the
 --             characters of one account together; a click on a member opens that member's recipe list. "Online only"
@@ -156,6 +158,11 @@ function View:OpenCraft(text)
 	return shown ~= false
 end
 
+-- The catalogue's search, as typed, in every profession (#452).
+function View:SearchAllProfessions()
+	return self:OpenCraft(self.cat.query)
+end
+
 -- Shows the guild's recipes of a profession (the player's own first when `skillLine` is nil and none was picked), on
 -- the default filter: what the guild can craft.
 function View:OpenCatalogue(skillLine)
@@ -205,10 +212,12 @@ function View:SetSearch(text)
 	end
 end
 
+-- One switch for the craft search and the catalogue.
 function View:SetOnlineOnly(on)
 	on = on and true or false
 	if self.craft.onlineOnly == on then return end
 	self.craft.onlineOnly = on
+	self.cat:SetOnlineOnly(on)
 	self.craft.dirty = true
 	self:ResetScroll()
 	self:Redraw()
@@ -344,6 +353,9 @@ local function build(self, f)
 		-- the crafters stay under their recipe, an account's alts under its first character
 		level = function(d) return d.kind == "member" and 1 + (d.depth or 0) or 0 end,
 		onRowClick = function(d, row) View:RowClicked(row) end,
+		-- the button under the message of a catalogue search that found nothing (#452); hidden for every other message
+		emptyAction = { text = L["CAT_SEARCH_ALL"], icon = ns.Assets.ActionIcon("CAT_SEARCH_ALL"), onClick = function() View:SearchAllProfessions() end },
+		onRefresh = function(t) if not f.canSearchAll then t.emptyButton:Hide() end end,
 		rowSetup = function(row) View.SetupRow(row) end,
 		rowUpdate = function(row, d) View.UpdateRow(row, d) end,
 	})
@@ -659,6 +671,8 @@ local function redrawCraft(self)
 	f.head.source:SetPoint("RIGHT", f.head, "RIGHT", 0, 0)
 	f.head.source:SetText(L["CR_HINT"])
 	f.bar.category:Hide()
+	f.bar.online:ClearAllPoints()
+	f.bar.online:SetPoint("LEFT", f.bar, "LEFT", 0, 0)
 	f.bar.online:Show()
 	f.bar.online:SetSelected(c.onlineOnly)
 	if result.status == "ok" then
@@ -730,7 +744,6 @@ local function redrawCatalogue(self)
 	f.head.back:Hide()
 	f.head.cat:Hide()
 	f.head.shop:SetShown(View.ShoppingOn())
-	f.bar.online:Hide()
 	f.menu:SetItems(Model.ProfessionMenu(), cat.skillLine)
 	local d = cat:Describe()
 	f.head.title:ClearAllPoints()
@@ -749,7 +762,10 @@ local function redrawCatalogue(self)
 	sel:SetPoint("LEFT", f.bar, "LEFT", 0, 0)
 	f.bar.count:ClearAllPoints()
 	f.bar.count:SetPoint("RIGHT", f.bar, "RIGHT", -8, 0)
-	f.bar.count:SetPoint("LEFT", sel, "RIGHT", 8, 0)
+	f.bar.online:ClearAllPoints()
+	f.bar.online:SetPoint("LEFT", sel, "RIGHT", 8, 0)
+	f.bar.online:SetSelected(self.craft.onlineOnly)
+	f.bar.count:SetPoint("LEFT", f.bar.online, "RIGHT", 8, 0)
 	if f.bar.count.SetWordWrap then f.bar.count:SetWordWrap(false) end
 	local hasRows = d.status == "catalogue" or d.status == "lists"
 	sel:SetShown(hasRows)
@@ -757,12 +773,17 @@ local function redrawCatalogue(self)
 		sel:SetChoices(categoryChoices(self))
 		if not sel:Select(cat.filter or View.ALL, true) then sel:Select(View.ALL, true) end
 	end
+	f.bar.online:SetShown(hasRows)
+	local searching = cat.search ~= "" and cat.skillLine ~= nil
 	if not hasRows then
 		f.bar.count:SetText("")
+		f.canSearchAll = searching
 		setRows(self, {}, d.message or "")
 		return
 	end
-	setRows(self, cat:Rows(), d.message or L["RV_NO_MATCH"])
+	local rows = cat:Rows()
+	f.canSearchAll = searching and #rows == 0
+	setRows(self, rows, d.message or L["RV_NO_MATCH"])
 	f.bar.count:SetText(L["CAT_COUNT"]:format(d.shown, d.total, d.crafted))
 end
 
@@ -777,6 +798,7 @@ function View:Redraw()
 		f.bar.count:ClearAllPoints()
 		f.bar.count:SetPoint("RIGHT", f.bar, "RIGHT", -8, 0)
 	end
+	f.canSearchAll = false   -- only the catalogue offers it
 	self:Layout()   -- before the rows: they place their names inside the columns
 	if self.mode == "craft" then redrawCraft(self)
 	elseif self.mode == "catalogue" then redrawCatalogue(self)
