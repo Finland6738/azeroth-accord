@@ -411,7 +411,7 @@ Il gioco **non ha sempre la banca caricata quando si apre**, e una scheda compra
 
 - legge la banca all'apertura e **di nuovo 2 s dopo** (`BANK_SETTLE`), finché resta aperta;
 - se nessun contenitore della banca ha posti (le schede 6–14 e il contenitore −2), la lettura **tiene l'ultima** e la sua ora, e riprova dopo 2 s (`/accord debug` conta queste letture);
-- legge di nuovo su `BANK_TABS_CHANGED` e `PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED` (nel dump, sistema `Bank`) mentre è aperta, oltre a `PLAYERBANKSLOTS_CHANGED` e `BAG_UPDATE_DELAYED` come prima;
+- legge di nuovo su `BANK_TABS_CHANGED` e `PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED` (nel dump, sistema `Bank`) mentre è aperta, oltre a `PLAYERBANKSLOTS_CHANGED` e `BAG_UPDATE_DELAYED`; le raffiche di questi eventi sono raccolte per 0,5 s (`DELAY`) in una sola lettura (#466);
 - legge alla chiusura, come prima, con la stessa protezione.
 
 [verificare] che una banca non caricata risponda davvero con zero posti e non con posti vuoti: in quel caso la lettura dopo 2 s e quella alla chiusura la correggono (R44).

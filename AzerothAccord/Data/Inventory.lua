@@ -14,9 +14,10 @@
 --   bags   the bags 0-5 (Enum.BagIndex Backpack..ReagentBag): at login, BAG_UPDATE_DELAYED (after DELAY seconds, the
 --          burst gathered) and PLAYER_LOGOUT
 --   bank   with the bank open (BANKFRAME_OPENED, or the interaction manager's Banker): the character bank tabs 6-14, else
---          the single container -2 [verify]; read again on PLAYERBANKSLOTS_CHANGED and BAG_UPDATE_DELAYED while it is open,
---          BANK_SETTLE seconds after it opened, on BANK_TABS_CHANGED and PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED (a tab
---          bought or changed without a BAG_UPDATE) and when it closes (fix of M19.1, SPEC-23 §3.4). The game does not
+--          the single container -2 [verify]; read again while it is open on PLAYERBANKSLOTS_CHANGED and BAG_UPDATE_DELAYED
+--          (after DELAY seconds, the burst gathered: sorting fires one event per slot, #466), BANK_SETTLE seconds after it
+--          opened, on BANK_TABS_CHANGED and PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED (a tab bought or changed without a
+--          BAG_UPDATE; same DELAY) and when it closes (fix of M19.1, SPEC-23 §3.4). The game does not
 --          always have the bank loaded when it opens: a read that finds no bank container with slots keeps the last read
 --          (and its time) and tries again after BANK_SETTLE.
 --   mail   with the mailbox open (MAIL_SHOW, MAIL_INBOX_UPDATE): the attachments and the money (`mailMoney`, #453; read at
@@ -306,7 +307,7 @@ function Inv.SettleBank()
 	if not compat().After(Inv.BANK_SETTLE, fire) then state.settle = false end
 end
 
--- Gathers a burst of BAG_UPDATE_DELAYED: one read DELAY seconds after the last.
+-- Gathers a burst of bag or bank events: one read DELAY seconds after the first.
 local function later()
 	if state.timer then return end
 	state.timer = true
@@ -353,9 +354,8 @@ function Inv:OnEvent(event, arg)
 	elseif event == "BANKFRAME_CLOSED" or (event == "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" and interaction(arg) == "bank") then
 		if state.bankOpen then self:ReadBank() end
 		state.bankOpen = false
-	elseif event == "PLAYERBANKSLOTS_CHANGED" then
-		self:ReadBank()
-	elseif event == "BANK_TABS_CHANGED" or event == "PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED" then
+	elseif event == "PLAYERBANKSLOTS_CHANGED" or event == "BANK_TABS_CHANGED"
+		or event == "PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED" then
 		if state.bankOpen then later() end
 	elseif event == "MAIL_SHOW" or (event == "PLAYER_INTERACTION_MANAGER_FRAME_SHOW" and interaction(arg) == "mail") then
 		state.mailOpen = true

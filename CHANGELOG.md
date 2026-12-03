@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (one bank read per burst of changes, #466)
+
+- Sorting or reorganising the **bank** no longer reads the whole bank once per slot: the changes are gathered for 0.5 s, as for the bags, then read once (review M-06). Closing the bank still reads it at once.
+- No new string, Lua or media file: `/reload` is enough. Not checked in the real client.
+
 ### Changed (the member card has the same scroll bar, #460)
 
 - A **member card** that does not fit now has the same draggable scroll bar as the tables, instead of the thin indicator: drag the handle, or click above or below it to move one page.

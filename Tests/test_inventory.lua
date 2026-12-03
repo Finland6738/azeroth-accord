@@ -89,6 +89,19 @@ describe("the bags, the bank and an alt (the criterion of M13.4)", function()
 		eq(I():Count(LINEN).bank, 26, "closed: not read")
 	end)
 
+	it("gathers a burst of PLAYERBANKSLOTS_CHANGED into one bank read (#466)", function()
+		Mock.Advance(2)
+		Mock.containers.OpenBank()
+		Mock.Advance(I().BANK_SETTLE + 0.1)
+		local reads = I().state.reads.bank
+		Mock.containers.Set(6, { { LINEN, 30 } })
+		for slot = 1, 28 do Mock.Fire("PLAYERBANKSLOTS_CHANGED", slot) end
+		eq(I().state.reads.bank, reads, "nothing read during the burst")
+		Mock.Advance(I().DELAY + 0.1)
+		eq(I().state.reads.bank, reads + 1, "one read after the delay")
+		eq(I():Count(LINEN).bank, 30)
+	end)
+
 	it("the bank's single container when no tab has slots", function()
 		Mock.containers.bags[6] = nil
 		Mock.containers.Set(-2, { { WOOL, 7 } })
