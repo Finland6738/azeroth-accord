@@ -102,7 +102,7 @@ It is not the code of another addon or of a talent site, and Accord links no web
 
 Accord reads everything it shows of the game **from the game client**, read only: the shape of the trees, the talent names, icons and tooltips, the tree art, the class and spec icons, the item names and tooltips and the stat names. Nothing of the game is shipped with the addon, so everything follows your client's language. A build of a class whose trees your client does not give shows its code and note only.
 
-For a bug report about the trees, type `/accord debug talents`: it shows the trees as your client gives them (numbers only, no names) to copy.
+For a bug report about the trees, type `/accord debug talents`: it shows the trees as your client gives them (numbers only, no names) to copy, also when Accord cannot arrange them in three trees. Accord repairs the node positions the game gives out of place before it draws the trees.
 
 ## Demo
 

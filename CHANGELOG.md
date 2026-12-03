@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (no talent trees in New build, #445)
+
+- **Talent trees** with broken node positions in the game's data are read again: a coordinate ten times too big or a few units off the grid is repaired before the trees are split, so *New build*, *Use my talents* and the Wowhead import can work ([SPEC-19 §8.4](docs/specs/SPEC-19-community.md#84-la-forma-degli-alberi-dal-client-altrimenti-da-una-fonte-aperta)). `/accord debug talents` now lists the nodes also when they cannot be split (`none split`). Tested with the node positions of the owner's Hunter; `/reload` is enough. Not checked in the real client, nor for other classes.
+
 ### Changed (the Quests view names are swapped, #441)
 
 - **Groups > Quests**: the view where a quest opens under its row (the default) is now **Table**, and the compact table with the side panel is **Detailed**. Names only: behaviour, default and your saved choice do not change. `/reload` is enough. Not checked in the real client.

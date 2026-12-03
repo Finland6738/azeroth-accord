@@ -158,6 +158,89 @@ describe("the split of one client tree (#392)", function()
 	end)
 end)
 
+-- The owner's Hunter on Forever (issue #445): the positions of the 52 nodes as the client gives them, two of them
+-- broken (102800,5740 and 6820,39300). Positions only: ids, ranks and edges are invented.
+local HUNTER_POSITIONS = [[
+1620,2130 1620,5730 2220,5130 2820,4530 1620,4530 1020,4530 2820,3930 2220,3930 1020,3930 2220,3330 1620,3330
+2220,2730 1020,3330 1620,2730 1020,2730 2220,2130 10880,4530 102800,5740
+9080,4530 9680,5730 9680,4530 10280,3330 9680,3330 9080,3930 10280,3930 10880,2730 9080,3330 10280,2730 9680,2730
+9080,2730 10280,2130 9680,2130 5620,5730 6220,5130
+5020,4530 6820,4530 6220,4530 6220,3930 6820,39300 5620,3930 5020,3330 5620,3330 6820,3330 6220,2730 5620,2730
+6220,2130 5620,2130 5020,2130 10280,5130 10280,4530 9680,3930 5020,2730
+]]
+
+local function hunterNodes()
+	local nodes = {}
+	for x, y in HUNTER_POSITIONS:gmatch("(%d+),(%d+)") do
+		nodes[#nodes + 1] = { id = 500 + #nodes, x = tonumber(x), y = tonumber(y), max = 1, edges = {} }
+	end
+	return nodes
+end
+
+-- The nodes as one client tree of the player's class, whatever its three specs ask for.
+local function oneTree(nodes)
+	local tr = Mock.traits
+	tr.Clear()
+	tr.classes.WARRIOR = { other = false }
+	tr.trees[900] = { cls = "WARRIOR", nodes = {} }
+	for _, id in ipairs(Sh().SPEC_IDS.WARRIOR) do tr.specTree[id] = 900 end
+	for i, n in ipairs(nodes) do
+		tr.nodes[n.id] = { ID = n.id, posX = n.x, posY = n.y, maxRanks = n.max, visibleEdges = {}, cls = "WARRIOR",
+			rank = 0 }
+		tr.trees[900].nodes[i] = n.id
+	end
+end
+
+describe("broken positions in the client data (#445)", function()
+	before_boot(withClient("spec"))
+
+	it("repairs a value ten times too big and snaps one off the grid", function()
+		local nodes = hunterNodes()
+		eq(#nodes, 52)
+		local clean = Sh().Clean(nodes)
+		eq(clean[18].x, 10280) eq(clean[18].y, 5730)
+		eq(nodes[18].x, 102800, "the nodes given are not changed")
+		local changed = 0
+		for i, n in ipairs(nodes) do
+			if clean[i].x ~= n.x or clean[i].y ~= n.y then changed = changed + 1 end
+		end
+		eq(changed, 2, "no other node moves")
+	end)
+
+	it("builds the owner's Hunter as three trees", function()
+		oneTree(hunterNodes())
+		local shape = must(Sh().Of("WARRIOR"))
+		eq(shape.source, "client")
+		eq(#shape.trees[1], 16)
+		eq(#shape.trees[2], 17)
+		eq(#shape.trees[3], 19)
+		for t = 1, 3 do
+			local rows, cols = 0, 0
+			for _, talent in ipairs(shape.trees[t]) do
+				rows, cols = math.max(rows, talent.row), math.max(cols, talent.col)
+			end
+			eq(rows, 7, "rows of tree " .. t)
+			eq(cols, 4, "columns of tree " .. t)
+		end
+		truthy(Sh().Mine(), "Use my talents")
+		local text = Sh().Snapshot("WARRIOR")
+		truthy(text:find(" 102800 5740 ", 1, true), "the snapshot keeps the positions as read")
+		local cls, groups = Sh().ParseSnapshot(text)
+		eq(must(Sh().FromNodes(cls, groups)).print, shape.print)
+		noTalentCalls()
+	end)
+
+	it("prints the nodes even when they cannot be split", function()
+		local nodes = {}
+		for i = 1, 18 do nodes[i] = { id = i, x = 1000 + i * 600, y = 600, max = 1 } end
+		oneTree(nodes)
+		local text = Sh().Snapshot("WARRIOR")
+		matches(text, "^talents WARRIOR\nnone split\nn 0 1 1600 600 ")
+		local _, groups = Sh().ParseSnapshot(text)
+		eq(#groups[0], 18)
+	end)
+end)
+
 describe("another class (R29)", function()
 	before_boot(function(M)
 		M.features = { community = true, buildkit = false }   -- M15's rule; the view configuration of M18.8 is tested

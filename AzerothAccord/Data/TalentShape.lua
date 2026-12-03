@@ -16,7 +16,8 @@
 -- The three trees: one tree per spec (GetTraitTreeForSpec of the game's spec ids, Data/Specs.lua) when they differ; else
 -- the nodes of the one tree, split by their sub-tree when there are three, else by the pair of posX gaps that leaves
 -- three trees of at most 4 columns (TalentShape.Cuts, #392). Rows and columns are the node positions rounded to the
--- grid (the smallest step between two values). A client shape with a tree of fewer than 3 talents or more than 4
+-- grid (the smallest step between two values). Before both, the positions are cleaned (TalentShape.Clean, #445): Forever
+-- gives some nodes a coordinate ten times too big or a few units off the grid. A client shape with a tree of fewer than 3 talents or more than 4
 -- columns is refused and not kept in the session cache, so a later read can give the whole trees. [verify] in M15.8 on Forever:
 -- the trees of the character's class, and whether C_Traits.GetNodeInfo answers for another class's nodes with the
 -- character's config (R29). Nothing here buys, refunds, saves, loads or previews a talent (SPEC-19 §8.6).
@@ -35,6 +36,7 @@
 --                                      { kit = name } (the tree's uiTextureKit), or nil (M18.8)
 --   TalentShape.FromNodes(classFile, groups)   the shape of nodes already read: groups = { { node, ... } x1..3 }
 --   TalentShape.Print(shape)           the 4 hex digits
+--   TalentShape.Clean(nodes)           copies of the nodes with the broken positions repaired (#445)
 --   TalentShape.Mine()                 the character's own ranks { { [position] = rank } x3 } and the shape, or nil
 --   TalentShape.Snapshot(classFile)    the text of `/accord debug talents`: the client's nodes as read (no names)
 --   TalentShape.ParseSnapshot(text)    the groups of nodes of such a text, for Tests/test_talent_shape.lua
@@ -55,6 +57,8 @@ TalentShape.EPSILON = 1          -- positions closer than this are the same row 
 TalentShape.MAX_RANK = 9         -- one digit of the code
 TalentShape.MAX_COLS = 4         -- a tree of the client is at most 4 columns wide (#392)
 TalentShape.MIN_TALENTS = 3      -- a client tree with fewer talents was not read whole (#392)
+TalentShape.OUTLIER = 4          -- a position above this many times the median may be ten times too big (#445)
+TalentShape.SNAP = 0.1           -- positions closer than this part of the usual step are one row or column (#445)
 
 local cache = {}                 -- classFile -> shape or false (no source), for the session
 local stats = { client = 0, table = 0, none = 0, mismatch = 0, view = 0 }
@@ -147,6 +151,64 @@ function TalentShape.FromTable(classFile)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
+-- Broken positions (#445)
+---------------------------------------------------------------------------------------------------------------------
+-- A function that repairs the values of one axis. A value far above the median counts as ten times too big only when a
+-- tenth of it is a place other nodes use; values a little apart become the most used of them.
+local function repairOf(values)
+	local sorted = {}
+	for i, v in ipairs(values) do sorted[i] = v end
+	sort(sorted)
+	local median = sorted[floor(#sorted / 2) + 1]
+	local function far(v) return median ~= nil and median > 0 and v > TalentShape.OUTLIER * median end
+	local count, places = {}, {}
+	for _, v in ipairs(sorted) do
+		if not far(v) then
+			if not count[v] then places[#places + 1] = v end
+			count[v] = (count[v] or 0) + 1
+		end
+	end
+	local gaps = {}
+	for i = 2, #places do gaps[#gaps + 1] = places[i] - places[i - 1] end
+	sort(gaps)
+	local near = (gaps[floor(#gaps / 2) + 1] or 0) * TalentShape.SNAP
+	local snapped, first, best = {}, 1, 1
+	for i = 1, #places do
+		if count[places[i]] > count[places[best]] then best = i end
+		if i == #places or places[i + 1] - places[first] > near then
+			for j = first, i do snapped[places[j]] = places[best] end
+			first, best = i + 1, i + 1
+		end
+	end
+	return function(v)
+		if not far(v) then return snapped[v] or v end
+		local tenth = v / 10
+		for _, place in ipairs(places) do
+			if abs(place - tenth) <= near then return snapped[place] end
+		end
+		return v
+	end
+end
+
+-- Copies of the nodes of a class (all three trees together) with x and y repaired; the nodes given are not changed. A
+-- node without numeric positions is copied as it is.
+function TalentShape.Clean(nodes)
+	local xs, ys = {}, {}
+	for _, n in ipairs(nodes) do
+		if type(n.x) == "number" and type(n.y) == "number" then xs[#xs + 1], ys[#ys + 1] = n.x, n.y end
+	end
+	local fixX, fixY = repairOf(xs), repairOf(ys)
+	local out = {}
+	for i, n in ipairs(nodes) do
+		local copy = {}
+		for k, v in pairs(n) do copy[k] = v end
+		if type(n.x) == "number" and type(n.y) == "number" then copy.x, copy.y = fixX(n.x), fixY(n.y) end
+		out[i] = copy
+	end
+	return out
+end
+
+---------------------------------------------------------------------------------------------------------------------
 -- From the client
 ---------------------------------------------------------------------------------------------------------------------
 -- The smallest step between two distinct values of one list, or nil.
@@ -188,6 +250,19 @@ end
 -- The shape of nodes already read: groups = { { { id, x, y, max, edges = { target ids }, spell? }, ... } x3 }.
 function TalentShape.FromNodes(classFile, groups, source)
 	if type(groups) ~= "table" or #groups ~= TalentShape.TREES then return nil end
+	local all = {}
+	for _, nodes in ipairs(groups) do
+		for _, n in ipairs(nodes) do all[#all + 1] = n end
+	end
+	local clean, at, cleaned = TalentShape.Clean(all), 0, {}
+	for t, nodes in ipairs(groups) do
+		cleaned[t] = {}
+		for i = 1, #nodes do
+			at = at + 1
+			cleaned[t][i] = clean[at]
+		end
+	end
+	groups = cleaned
 	local lists, xsOf, ysOf, stepX, stepY = {}, {}, {}, nil, nil
 	for t, nodes in ipairs(groups) do
 		local xs, ys = {}, {}
@@ -333,7 +408,13 @@ function TalentShape.Cuts(nodes)
 end
 
 -- One list of nodes split in three: by sub-tree when there are three, else by the gaps of posX (TalentShape.Cuts).
-local function split(nodes)
+local function split(raw)
+	local nodes, original = TalentShape.Clean(raw), {}
+	for i, n in ipairs(nodes) do original[n] = raw[i] end
+	local function asRead(list)
+		for i, n in ipairs(list) do list[i] = original[n] end
+		return list
+	end
 	local subs, order = {}, {}
 	for _, n in ipairs(nodes) do
 		local s = n.sub
@@ -350,19 +431,19 @@ local function split(nodes)
 		local groups = {}
 		for i, s in ipairs(order) do groups[i] = subs[s] end
 		sort(groups, function(a, b) return a.sum / a.n < b.sum / b.n end)   -- the trees from the left
-		return { groups[1].nodes, groups[2].nodes, groups[3].nodes }
+		return { asRead(groups[1].nodes), asRead(groups[2].nodes), asRead(groups[3].nodes) }
 	end
 	local cut1, cut2 = TalentShape.Cuts(nodes)
 	if not cut1 then return nil end
 	local groups = { {}, {}, {} }
 	for _, n in ipairs(nodes) do
 		local g = n.x < cut1 and 1 or (n.x < cut2 and 2 or 3)
-		groups[g][#groups[g] + 1] = n
+		groups[g][#groups[g] + 1] = original[n]
 	end
 	return groups
 end
 
--- The client's nodes of a class, as groups of three trees; nil and why. `view` is the id of the view config (read
+-- The client's nodes of a class, as groups of three trees; nil and why (with "split", also the nodes as read). `view` is the id of the view config (read
 -- there, M18.8), else the character's active config.
 local function clientGroups(classFile, view)
 	if not (api("C_Traits", "GetTreeNodes") and api("C_Traits", "GetNodeInfo")) then return nil, "api" end
@@ -399,7 +480,7 @@ local function clientGroups(classFile, view)
 	local nodes = readTree(config, one)
 	if not nodes then return nil, "nodes" end
 	local groups = split(nodes)
-	if not groups then return nil, "split" end
+	if not groups then return nil, "split", nodes end
 	return groups
 end
 
@@ -567,20 +648,24 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Snapshots (`/accord debug talents`): what the client gave, to check the rule above against the real game
 ---------------------------------------------------------------------------------------------------------------------
--- One line per node: "n <tree> <id> <posX> <posY> <maxRanks> <subTreeID> <edge,edge> <spellID>". Numbers only.
+-- One line per node: "n <tree> <id> <posX> <posY> <maxRanks> <subTreeID> <edge,edge> <spellID>". Numbers only, the
+-- positions as the client gives them (not cleaned); tree 0: the nodes could not be split in three.
+local function nodeLine(t, n)
+	return format("n %d %d %s %s %d %d %s %d", t, n.id, tostring(n.x), tostring(n.y), n.max, n.sub or 0,
+		#n.edges > 0 and concat(n.edges, ",") or "-", n.spell or 0)
+end
+
 function TalentShape.Snapshot(classFile)
 	classFile = classFile or playerClass()
 	local lines = { format("talents %s", tostring(classFile)) }
-	local groups, why = clientGroups(classFile)
+	local groups, why, unsplit = clientGroups(classFile)
 	if not groups then
 		lines[#lines + 1] = "none " .. tostring(why)
+		for _, n in ipairs(unsplit or {}) do lines[#lines + 1] = nodeLine(0, n) end
 		return concat(lines, "\n")
 	end
 	for t, nodes in ipairs(groups) do
-		for _, n in ipairs(nodes) do
-			lines[#lines + 1] = format("n %d %d %s %s %d %d %s %d", t, n.id, tostring(n.x), tostring(n.y), n.max, n.sub or 0,
-				#n.edges > 0 and concat(n.edges, ",") or "-", n.spell or 0)
-		end
+		for _, n in ipairs(nodes) do lines[#lines + 1] = nodeLine(t, n) end
 	end
 	local shape = TalentShape.FromNodes(classFile, groups, "client")
 	local fromTable = TalentShape.FromTable(classFile)
@@ -588,7 +673,7 @@ function TalentShape.Snapshot(classFile)
 	return concat(lines, "\n")
 end
 
--- The class and the groups of nodes of a snapshot's text.
+-- The class and the groups of nodes of a snapshot's text (groups[0]: the nodes of a snapshot that could not be split).
 function TalentShape.ParseSnapshot(text)
 	if type(text) ~= "string" then return nil end
 	local cls = text:match("^talents (%u+)")
@@ -596,7 +681,9 @@ function TalentShape.ParseSnapshot(text)
 	for t, id, x, y, max, sub, edges, spell in text:gmatch("\nn (%d) (%d+) (%-?[%d%.]+) (%-?[%d%.]+) (%d+) (%d+) ([%d,%-]+) (%d+)") do
 		local list = {}
 		if edges ~= "-" then for e in edges:gmatch("%d+") do list[#list + 1] = tonumber(e) end end
-		local g = groups[tonumber(t)]
+		local i = tonumber(t)
+		if i == 0 then groups[0] = groups[0] or {} end
+		local g = groups[i]
 		if not g then return nil end
 		g[#g + 1] = { id = tonumber(id), x = tonumber(x), y = tonumber(y), max = tonumber(max), sub = tonumber(sub),
 			edges = list, spell = tonumber(spell) ~= 0 and tonumber(spell) or nil }
