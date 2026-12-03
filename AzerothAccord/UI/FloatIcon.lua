@@ -5,6 +5,8 @@
 --     counts the applications waiting; left click opens or closes Accord; right click the quick list;
 --   * the guild-less player's: the Guild Finder artwork (Media/guild_finder_128); the badge counts the answers not seen
 --     yet; left click opens Guilds > Discover; right click the short list of the player's applications.
+-- The icon and its list follow the interface size (#457); the saved place is in the screen's units, so a new size does
+-- not move it.
 -- Shift-drag moves it; the place is saved per character (char.ui.floatPos). It is hidden in combat. The tooltip says the
 -- actions and the count. Invite goes through Data/Reach.lua (AppDesk:Invite, issue #455) and Decline asks first, with the
 -- dialog of the Applications page (AppDeskView:AskDecline): nothing acts without the officer's click (ADR 0023).
@@ -105,6 +107,7 @@ function Float:Create()
 		Widgets.Tooltip.Attach(f, function() return Model().Tooltip(Float:Mode(), Float:Count()) end, "BOTTOM")
 	end
 	self.frame = f
+	Theme.ScalePopup(f)
 	self:ApplyPosition()
 	return f
 end
@@ -113,8 +116,9 @@ function Float:ApplyPosition()
 	local f = self.frame
 	if not f then return end
 	local point, relPoint, x, y = Model().FromSaved(ns.Config and ns.Config.db and ns.Config:Get(Model().POS_PATH))
+	local k = f:GetScale() or 1
 	f:ClearAllPoints()
-	f:SetPoint(point, UIParent, relPoint, x, y)
+	f:SetPoint(point, UIParent, relPoint, x / k, y / k)
 end
 
 function Float:SavePosition()
@@ -122,7 +126,8 @@ function Float:SavePosition()
 	if not (f and ns.Config) then return nil end
 	local point, _, relPoint, x, y = f:GetPoint(1)
 	if not point then return nil end
-	local pos = { point = point, relPoint = relPoint or point, x = x or 0, y = y or 0 }
+	local k = f:GetScale() or 1
+	local pos = { point = point, relPoint = relPoint or point, x = (x or 0) * k, y = (y or 0) * k }
 	ns.Config:Set(Model().POS_PATH, pos)
 	return pos
 end
@@ -262,6 +267,7 @@ function Float:CreateList()
 	list.accord = Widgets.Button(list, { text = L["FLOAT_OPEN_ACCORD"], style = "text", dense = true, width = 120,
 		onClick = function() Float:OpenAccord() end })
 	if UISpecialFrames then UISpecialFrames[#UISpecialFrames + 1] = Float.LIST_NAME end   -- Escape closes it
+	Theme.ScalePopup(list)
 	self.list = list
 	return list
 end
@@ -330,7 +336,7 @@ function Float:PlaceList()
 	local f, list = self.frame, self.list
 	if not (f and list) then return end
 	local _, cy = f:GetCenter()
-	local upper = (cy or 0) > (UIParent:GetHeight() or 0) / 2
+	local upper = (cy or 0) * (f:GetScale() or 1) > (UIParent:GetHeight() or 0) / 2   -- GetCenter is in f's units
 	list:ClearAllPoints()
 	if upper then list:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", 0, -8) else list:SetPoint("BOTTOMRIGHT", f, "TOPRIGHT", 0, 8) end
 end
@@ -374,6 +380,7 @@ if ns.addon then
 	local function on(event, fn) pcall(Float.RegisterEvent, Float, event, fn) end
 	on("PLAYER_REGEN_DISABLED", function() Float:OnCombat(true) end)
 	on("PLAYER_REGEN_ENABLED", function() Float:OnCombat(false) end)
+	Theme.WhenScaled(function() Float:ApplyPosition() end)
 	if ns.Bus then
 		local function refresh() Float:Refresh() end
 		for _, event in ipairs({ "APPINBOX_CHANGED", "APPINBOX_DECIDED", "APPLICATION_CHANGED", "GUILD_CHANGED", "ROLE_CHANGED",

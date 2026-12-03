@@ -6,6 +6,8 @@
 -- of a kind (token ok, warn or err) keeps its text in text-1 and gets the kind's icon in the kind's colour at its left:
 -- the meaning is never told by colour alone. The accent tokens are read as text-1 (a tooltip is not an action).
 -- It shows lines the caller already translated.
+-- The addon's tooltip follows the interface size (Theme.ScalePopup, #457). GameTooltip never does: it is one frame for
+-- the game and every addon, a scale set on it would stay on their tooltips, and its lines cannot be sized apart.
 -- The game's GameTooltip is used for ITEMS and SPELLS only, through Tooltip.Item and Tooltip.Spell (the comparison, the
 -- link, the spell's text come from the game), never called by a view (Tests/test_widgets.lua checks it); the lines the
 -- addon adds to it are in the game's own colours (Theme.GameColor). Core/Init.lua's addon-menu button keeps the game's
@@ -48,6 +50,7 @@ local function build()
 	f.parts = Theme.Panel(f, { radius = Tooltip.BOX.radius, fill = "surface-3", border = "border", shadow = true })
 	f.lines, f.marks = {}, {}
 	f:Hide()
+	Theme.ScalePopup(f)
 	return f
 end
 
@@ -83,6 +86,14 @@ end
 
 local function textOf(entry) return type(entry) == "table" and tostring(entry.text or "") or tostring(entry) end
 local function tokenOf(entry) return type(entry) == "table" and entry.token or nil end
+
+-- A point anchor's offsets are measured in the owner's units (a name's width); `tip` reads them in its own.
+local function pointFor(tip, owner, anchor)
+	local mine = owner and owner.GetEffectiveScale and owner:GetEffectiveScale()
+	local theirs = tip.GetEffectiveScale and tip:GetEffectiveScale()
+	local k = (mine and theirs and mine > 0 and theirs > 0) and mine / theirs or 1
+	return anchor[1], anchor[2], anchor[3], (anchor[4] or 0) * k, (anchor[5] or 0) * k
+end
 
 -- Shows `content` next to `owner`. Returns the frame, or nil when there is nothing to show.
 function Tooltip.Show(owner, content, anchor)
@@ -137,7 +148,7 @@ function Tooltip.Show(owner, content, anchor)
 	f.owner = owner
 	f:ClearAllPoints()
 	anchor = anchor or "BOTTOM"
-	if type(anchor) == "table" then f:SetPoint(unpack(anchor))
+	if type(anchor) == "table" then f:SetPoint(pointFor(f, owner, anchor))
 	elseif anchor == "TOP" then f:SetPoint("BOTTOM", owner, "TOP", 0, OFFSET)
 	elseif anchor == "RIGHT" then f:SetPoint("LEFT", owner, "RIGHT", OFFSET, 0)
 	elseif anchor == "LEFT" then f:SetPoint("RIGHT", owner, "LEFT", -OFFSET, 0)
@@ -179,7 +190,7 @@ local function own(owner, anchor)
 	if type(anchor) == "table" then
 		GameTooltip:SetOwner(owner, "ANCHOR_NONE")
 		GameTooltip:ClearAllPoints()
-		GameTooltip:SetPoint(unpack(anchor))
+		GameTooltip:SetPoint(pointFor(GameTooltip, owner, anchor))
 	else
 		GameTooltip:SetOwner(owner, anchor or "ANCHOR_RIGHT")
 	end

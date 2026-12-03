@@ -572,7 +572,7 @@ function Theme.SetupFonts(source)
 	Theme.fontScript = script
 	local fallbacks = 0
 	for id, spec in pairs(Theme.fontSpecs) do
-		local asset = Assets.fonts[spec[1]]
+		local asset, size = Assets.fonts[spec[1]], Theme.FontSize(spec[2])
 		local obj = Theme.fontObjects[id]
 		if not obj then
 			obj = CreateFont(Theme.FontName(id))
@@ -581,18 +581,18 @@ function Theme.SetupFonts(source)
 		local ok = false
 		if byScript == "game" then
 			-- LANG-41/42: the client's own file of that script, or a game font object (a family with every alphabet)
-			if ns.Locales.ApplyScriptFont(obj, script, spec[2]) then
+			if ns.Locales.ApplyScriptFont(obj, script, size) then
 				Theme.fontStatus[id] = "game"
 				fallbacks = fallbacks + 1
 				ok = nil
 			end
 		elseif source ~= "game" then
-			ok = obj:SetFont(asset.path, spec[2], "") and true or false
+			ok = obj:SetFont(asset.path, size, "") and true or false
 		end
 		if ok == nil then   -- set above
 			ok = true
 		elseif not ok then
-			obj:SetFont(gameFontPath(asset.fallback), spec[2], "")
+			obj:SetFont(gameFontPath(asset.fallback), size, "")
 			Theme.fontStatus[id] = "game"
 			fallbacks = fallbacks + 1
 		else
@@ -631,7 +631,7 @@ end
 function Theme.SetScriptFont(fs, id, script)
 	if script and script ~= "latin" and ns.Locales and ns.Locales.ApplyScriptFont then
 		local spec = Theme.fontSpecs[Theme.FontId(id)]
-		if ns.Locales.ApplyScriptFont(fs, script, spec and spec[2] or 13) then return true end
+		if ns.Locales.ApplyScriptFont(fs, script, Theme.FontSize(spec and spec[2] or 13)) then return true end
 	end
 	ensureFonts()
 	fs:SetFontObject(Theme.fontObjects[Theme.FontId(id)] or Theme.fontObjects.Body)
@@ -752,11 +752,79 @@ function Theme.RefreshOutlines()
 	for o in pairs(outlines) do o:Layout() end
 end
 
+-- --- the interface size (Settings -> Appearance; ui-style §9.15, issue #457) -------------------------------------------
+
+-- One setting, account.settings.windowScale (80 to 130 %), for everything Accord draws on the screen: the window
+-- (UI/Window.lua) and every frame of its own that hangs on UIParent (dialogs, drop-downs, menus, its tooltip, the
+-- notices and the floating icons), which register here. A frame inside the window inherits its scale and does not.
+Theme.MIN_FONT = 9      -- the smallest text as drawn: points after the interface size
+Theme.FIT_MIN = 0.9     -- a dialog too large for the screen shrinks no further than this (10 pt text stays at MIN_FONT)
+
+function Theme.UIScale()
+	local cfg = ns.Config
+	local v = cfg and cfg.db and tonumber(cfg:Get("account.settings.windowScale"))
+	return math.min(130, math.max(80, v or 100)) / 100
+end
+
+-- The size of a font object for a text of `size` points: raised so that it is never drawn under MIN_FONT (in quarters
+-- of a point). Font objects are shared, so a text outside the scaled frames gets the raised size too.
+function Theme.FontSize(size)
+	return math.max(size, math.ceil(Theme.MIN_FONT / Theme.UIScale() * 4 - 0.001) / 4)
+end
+
+-- `want`, or less when a width x height frame (its own units) would not fit on the screen at that scale; never under
+-- FIT_MIN, nor under `want` when the player chose less.
+function Theme.FitScale(want, width, height)
+	local sw, sh = UIParent and UIParent:GetWidth(), UIParent and UIParent:GetHeight()
+	local k = want
+	if sw and sw > 0 and width and width > 0 then k = math.min(k, sw / width) end
+	if sh and sh > 0 and height and height > 0 then k = math.min(k, sh / height) end
+	return math.max(k, math.min(want, Theme.FIT_MIN))
+end
+
+local popups = setmetatable({}, { __mode = "k" })   -- frame -> function(frame) -> width, height to keep on screen, or false
+local scaleListeners = {}
+
+local function scalePopup(frame)
+	local size = popups[frame]
+	if size == nil or not frame.SetScale then return false end
+	local k = Theme.UIScale()
+	if size then k = Theme.FitScale(k, size(frame)) end
+	if frame:GetScale() == k then return false end
+	frame:SetScale(k)
+	return true
+end
+
+-- Gives a registered frame its scale again (a popup that opens, or changed size). Does nothing for any other frame.
+function Theme.ApplyPopupScale(frame)
+	if scalePopup(frame) then Theme.RefreshOutlines() end   -- whole pixels of the new scale (#436)
+end
+
+-- `frame` is a child of the screen that follows the interface size from now on. `size` (optional) returns the width and
+-- height that have to stay on the screen. Never for a frame of the game (GameTooltip is shared with every addon).
+function Theme.ScalePopup(frame, size)
+	popups[frame] = size or false
+	Theme.ApplyPopupScale(frame)
+end
+
+-- fn() runs after the registered frames changed scale: for what places itself in the screen's units.
+function Theme.WhenScaled(fn) scaleListeners[#scaleListeners + 1] = fn end
+
+-- Every registered frame, open or not, at the scale of now: after the setting, the UI scale or the resolution changed.
+function Theme.Rescale()
+	for frame in pairs(popups) do scalePopup(frame) end
+	Theme.RefreshOutlines()
+	for _, fn in ipairs(scaleListeners) do
+		local ok, err = pcall(fn)
+		if not ok and type(geterrorhandler) == "function" then geterrorhandler()(err) end
+	end
+end
+
 if CreateFrame then
 	local watch = CreateFrame("Frame")
 	watch:RegisterEvent("UI_SCALE_CHANGED")
 	watch:RegisterEvent("DISPLAY_SIZE_CHANGED")
-	watch:SetScript("OnEvent", Theme.RefreshOutlines)
+	watch:SetScript("OnEvent", function() Theme.Rescale() end)
 	Theme.scaleWatch = watch
 end
 
@@ -843,6 +911,13 @@ if ns.Bus then
 			Theme.ApplyVision(Theme.HasVision(v) and v or Theme.VISION_DEFAULT)
 		elseif path == "account.settings.effects" then Theme.Apply()
 		elseif path == "account.settings.font" then Theme.SetupFonts() end
+	end)
+	-- loaded before the window and the views, so the fonts and the popups have the new size when they react
+	ns.Bus:On("SETTINGS_CHANGED", function(key)
+		if key == "windowScale" then
+			Theme.SetupFonts()
+			Theme.Rescale()
+		end
 	end)
 end
 

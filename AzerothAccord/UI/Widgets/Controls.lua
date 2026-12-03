@@ -200,6 +200,7 @@ function Widgets.Select(parent, opts)
 	sel.popup:SetClampedToScreen(true)
 	sel.popup:SetPoint("TOPLEFT", sel, "BOTTOMLEFT", 0, -4)
 	sel.popup:Hide()
+	Theme.ScalePopup(sel.popup)   -- the interface size (#457)
 	sel.catcher = CreateFrame("Button", nil, sel.popup)
 	sel.catcher:SetFrameStrata("FULLSCREEN")
 	sel.catcher:SetAllPoints(UIParent)
@@ -245,6 +246,12 @@ function Widgets.Select(parent, opts)
 		local c = choiceOf(id)
 		return c and c.text
 	end
+	-- the field's width in the menu's units: they differ for a field the interface size does not scale (the guild panel)
+	local function fieldWidth()
+		local mine, theirs = sel:GetEffectiveScale(), sel.popup:GetEffectiveScale()
+		if mine and theirs and mine > 0 and theirs > 0 then return width * mine / theirs end
+		return width
+	end
 	-- as wide as the field, wider for a longer choice, up to MENU_MAX
 	local function size()
 		local h = max(1, min(rows, #(sel.shown or sel.choices))) * sel.list.rowH + 8
@@ -255,8 +262,9 @@ function Widgets.Select(parent, opts)
 			icon = icon or c.icon ~= nil
 		end
 		local need = longest + 12 + (icon and 28 or 0) + 12 + 18 + 8 + (#sel.choices > rows and 18 or 0)
-		menuWidth = min(Widgets.MENU_MAX, max(Widgets.MENU_MIN, width, math.ceil(need)))
-		menuWidth = max(menuWidth, max(Widgets.MENU_MIN, width))   -- never narrower than the field
+		local field = fieldWidth()
+		menuWidth = min(Widgets.MENU_MAX, max(Widgets.MENU_MIN, field, math.ceil(need)))
+		menuWidth = max(menuWidth, max(Widgets.MENU_MIN, field))   -- never narrower than the field
 		sel.list:SetHeight(h)
 		sel.list:SetWidth(menuWidth)
 		sel.popup:SetSize(menuWidth, h + top)
@@ -324,6 +332,8 @@ function Widgets.Select(parent, opts)
 	function sel:Open()
 		if not self:IsEnabled() or #self.choices == 0 or self:IsOpen() then return end
 		self.list.cursor = nil
+		Theme.ApplyPopupScale(self.popup)
+		size()   -- before Reveal: measuring writes into the first row, which Reveal paints again
 		if self.find then
 			self.find:SetText("")
 			self:Filter("")
@@ -503,6 +513,7 @@ local function buildMenu()
 	menu.catcher:Hide()
 	menu:SetScript("OnHide", function() menu.catcher:Hide() end)
 	menu:Hide()
+	Theme.ScalePopup(menu, function(self) return self:GetWidth(), self:GetHeight() end)
 	Widgets.CloseOnEscape(MENU_NAME)
 	return menu
 end
@@ -540,6 +551,7 @@ function Menu.Show(anchor, items, width)
 	if not menu then menu = buildMenu(); Menu.frame = menu end
 	menu.items, menu.width = items or {}, min(MENU_MAX, max(MENU_MIN, width or MENU_WIDTH))
 	menu:SetSize(menu.width, 16 + #menu.items * MENU_ROW)
+	Theme.ApplyPopupScale(menu)
 	menu:ClearAllPoints()
 	menu:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -4)
 	for i, item in ipairs(menu.items) do

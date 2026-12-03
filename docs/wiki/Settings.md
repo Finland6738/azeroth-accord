@@ -21,7 +21,7 @@ The first card sets how Azeroth Accord looks. The choice is saved **per account*
 | Colour vision | **Normal**, **Red-green (deuteranopia, protanopia)** or **Blue-yellow (tritanopia)**: see [Colour vision](#colour-vision) below | Normal |
 | Neon effects | on / off: the glows of the dark themes; off gives flat colours, a little lighter for the computer | on |
 | Animations | on / off: fades, slides and the press of the buttons; off makes every change immediate | on |
-| Interface size | 80% to 130%: draws the whole Accord window larger or smaller, with its text and icons; the panel inside the guild window keeps the game's size | 100% |
+| Interface size | 80% to 130%: draws Accord larger or smaller, see [Interface size](#interface-size) below | 100% |
 | Names in the side bar | off (default) / on: off shows icons only, with the name beside the icon under the mouse; on writes the name under each icon of the bar at the left (reset to off once, for everybody, in `v0.22.0`) | on |
 | Minimap button | on / off: the Accord button by the minimap; a left click opens or closes Accord, and you can drag it | on |
 | Open Accord inside the guild window | on / off: off, the Accord tab of the guild window opens the larger Accord window in its place; on, Accord opens inside the guild window, which is smaller | off |
@@ -29,6 +29,14 @@ The first card sets how Azeroth Accord looks. The choice is saved **per account*
 | Font | **Accord's fonts** (Orbitron, Outfit, JetBrains Mono) or the **game font** | Accord's fonts |
 
 Hover a switch for a short explanation. A font the game has not loaded yet shows everywhere after `/reload` (the game reads new font files only then). Class colours and item colours are the game's own and do not change with the theme; on the light theme a player's name is dark and the mark next to it (the role icon, or the small square) carries the class colour.
+
+### Interface size
+
+The size applies to everything Accord draws on the screen: the window, its dialogs, drop-down lists and menus, its tooltips, the on-screen notices and the floating icons. A change shows at once, also on what is open.
+
+- No text is drawn smaller than 9 points: at 80% the smallest texts are made a little larger than the rest would suggest.
+- A large dialog that would not fit on your screen is drawn smaller than the chosen size (never under 90%, or under your size when that is lower).
+- Two things keep the game's size: the Accord panel inside the guild window, and the game's own tooltips for items and spells, which Accord shares with the game and the other addons.
 
 ### Language
 

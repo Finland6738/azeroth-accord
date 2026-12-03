@@ -1155,7 +1155,9 @@ Widgets.DIALOG = { minWidth = 280, pad = 24, gap = 8 }
 -- and a 16 pt rise, 320 ms). Esc closes it (it is added to UISpecialFrames under `name`).
 -- opts: width (420, at least 280), height (220). :Open(), :Close(), .card, .content (the card: the caller adds its own
 -- children). :SetTitle(text) puts a title large at the top; :SetActions({ button, ... }) places the buttons of the
--- bottom right, 8 points apart, in the order given (the last one is the rightmost).
+-- bottom right, 8 points apart, in the order given (the last one is the rightmost). On the screen (no parent, or
+-- UIParent) it follows the interface size, and shrinks if its card would not fit (Theme.ScalePopup, #457); inside
+-- another frame it inherits that frame's scale.
 function Widgets.Dialog(parent, name, opts)
 	opts = opts or {}
 	local D = Widgets.DIALOG
@@ -1173,6 +1175,11 @@ function Widgets.Dialog(parent, name, opts)
 	d.card:SetPoint("CENTER", d, "CENTER", 0, 0)
 	d.card.parts = Theme.Panel(d.card, { radius = "extra-large", fill = "surface-3", border = false, shadow = true })
 	d.content = d.card
+	if parent == nil or parent == UIParent then
+		-- the veil is anchored to the screen's corners: it still covers all of it at any scale
+		Theme.ScalePopup(d, function() return d.card:GetWidth(), d.card:GetHeight() end)
+		d.card:HookScript("OnSizeChanged", function() Theme.ApplyPopupScale(d) end)
+	end
 	d:Hide()
 	closeOnEscape(name)
 	-- the first Esc closes the dialog alone (UI-01); a caller that sets its own OnShow still gets this from :Open()
@@ -1199,6 +1206,7 @@ function Widgets.Dialog(parent, name, opts)
 	end
 	-- the card rises 16 points while it fades in, 320 ms, the veil fades in 200 ms (both at once with animations off)
 	function d:Open()
+		Theme.ApplyPopupScale(self)   -- the card may have another size than the last time
 		self:Show()
 		if self.Raise then self:Raise() end   -- over a dialog opened before it
 		if name then Widgets.HoldEscape(self, name) end

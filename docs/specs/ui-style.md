@@ -764,6 +764,7 @@ Non provato nel client vero.
 - **Dimensione dell'interfaccia** (2026-11-30): *Impostazioni → Aspetto*, un menu da 80 % a 130 % (a passi di 10) che
   scala la finestra di Accord intera (`Window.Scale`, `account.settings.windowScale`); resta sullo schermo e il pannello
   nella finestra della gilda non cambia. È un menu e non un cursore perché il cursore si muoverebbe sotto il puntatore.
+  Dal 2026-12-03 (#457) scala anche dialoghi, menu, tooltip, avvisi e icone fluttuanti: [§9.15](#915-accessibilità-la-dimensione-dellinterfaccia-issue-457-revisione-a-02-2026-12-03).
 - **Bersagli** (2026-11-30): il segno di un gruppo nel Roster per account è un'icona (`chevron_right`, aperto
   `expand_more`) in un'area di 32 × 32 (era il carattere "+"/"−" largo 18); la maniglia di ridimensionamento risponde su
   24 × 24 con il segno di 14; le scelte di un sondaggio sono alte 32 (erano 22) e il dettaglio cresce con loro.
@@ -1016,6 +1017,39 @@ Obsidian, il viola sul punto sotto il puntatore. Ha token propri, in tutti e tre
   almeno 12 punti anche quando il punto è più piccolo.
 - **Costo**: la disposizione si calcola solo quando cambiano i dati; uno zoom riposiziona i punti una volta, un
   trascinamento sposta un solo riquadro, un passaggio del mouse ricolora una volta; nessun calcolo in `OnUpdate`.
+
+Non provato nel client vero.
+
+### 9.15 Accessibilità: la dimensione dell'interfaccia (issue #457, revisione A-02, 2026-12-03)
+
+*Impostazioni → Aspetto → Dimensione dell'interfaccia* (80–130 %, `account.settings.windowScale`) vale per **tutto ciò
+che Accord disegna sullo schermo**, non solo per la finestra. Il valore ha un solo punto di lettura
+(`Theme.UIScale`, e `Window.Scale` lo ripete).
+
+| Elemento | Come prende la scala |
+|---|---|
+| La finestra di Accord | `Window:ApplyScale` |
+| Dialoghi sullo schermo (`Widgets.Dialog` senza genitore o su `UIParent`) | `Theme.ScalePopup`; il velo copre comunque tutto lo schermo |
+| Menu a discesa (`Widgets.Select`), menu (`Widgets.Menu`), tooltip di Accord | `Theme.ScalePopup` |
+| Avvisi sullo schermo (§9.12), icone fluttuanti e la loro lista | `Theme.ScalePopup` |
+| Elementi **dentro** un altro riquadro (dialogo sulla finestra, scheda laterale, snackbar) | ereditano la scala del riquadro, senza applicarla due volte |
+| Il pannello nella finestra della gilda e la pagina nelle Impostazioni del gioco | restano alla misura del gioco |
+| `GameTooltip` (oggetti, magie, pulsante della minimappa) | **mai**: è un solo riquadro per il gioco e per tutti gli addon, una scala resterebbe sui loro tooltip, e le righe di Accord non si possono ingrandire da sole |
+
+- **Un cambio della misura aggiorna subito** anche ciò che è aperto (`Theme.Rescale`), come un cambio di scala o di
+  risoluzione del gioco.
+- **Carattere minimo**: come disegnato, nessun testo scende sotto **9 punti** (`Theme.MIN_FONT`). Un oggetto font ha
+  la misura `max(misura del ruolo, 9 / scala)`, a quarti di punto (`Theme.FontSize`): all'80 % i testi da 10 e 11
+  punti diventano 11,25; dal 90 % in su valgono le misure di §9.4. Gli oggetti font sono comuni a tutta l'interfaccia:
+  sotto il 90 % quei testi crescono anche nel pannello della finestra della gilda.
+- **Sullo schermo**: finestra, toast, tooltip e menu restano bloccati dentro lo schermo (`SetClampedToScreen`). Un
+  dialogo la cui scheda non ci starebbe alla misura scelta si disegna più piccolo, mai sotto il **90 %**
+  (`Theme.FIT_MIN`) né sotto la misura scelta, se è minore. La pila dei toast che uscirebbe dallo schermo si sposta
+  dentro di quanto sporge, senza salvare il posto.
+- **Posti salvati** (finestra, toast, icona fluttuante) in unità dello schermo: cambiare misura non li sposta.
+- **Tooltip accanto a un nome** (ancora a un punto): lo scostamento, misurato nelle unità del proprietario, si converte
+  in quelle del tooltip, anche per `GameTooltip`.
+- **Non scalato**: il riquadro *Mestiere* a schermo (`UI/ProfTracker.lua`).
 
 Non provato nel client vero.
 

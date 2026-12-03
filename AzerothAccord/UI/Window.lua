@@ -26,14 +26,12 @@ Window.TITLE_BAR = 52
 local function config() return ns.Config end
 
 -- The sizes of the interface the player can choose, in percent (Settings -> Appearance; usability pass, 2026-11-30):
--- the whole Accord window is drawn that much larger or smaller, text and icons with it. The panel inside the guild
--- window keeps the guild window's scale.
+-- the whole Accord window is drawn that much larger or smaller, text and icons with it, and so are the dialogs, menus,
+-- tooltips, notices and floating icons (Theme.ScalePopup, #457). The panel inside the guild window keeps the guild
+-- window's scale.
 Window.SCALES = { 80, 90, 100, 110, 120, 130 }
 
-function Window.Scale()
-	local v = config() and config().db and tonumber(config():Get("account.settings.windowScale"))
-	return min(130, max(80, v or 100)) / 100
-end
+function Window.Scale() return Theme.UIScale() end
 
 -- Where the window is (fix of 2026-11-29: in game it "stuck" to the screen edges). Every place is the window's centre,
 -- as offsets from the centre of UIParent in UIParent's units ({ point = "CENTER", relPoint = "CENTER", x, y, v }), and

@@ -8,7 +8,8 @@
 -- opens its view (and marks it read), a right click or the cross closes it.
 -- Dragging a box moves the stack; the place is saved per account (account.settings.toastPos) and the stack grows towards
 -- the middle of the screen. The game's own alert frames and warning systems are never used (no taint). The frames are
--- unprotected and are made when the first notice comes out.
+-- unprotected and are made when the first notice comes out. The boxes follow the interface size (#457); the stack's
+-- anchor stays in the screen's units, so a saved place means the same spot at any size.
 --   Toast:Push(entry)      shows an entry of Data/Notify.lua, or queues it
 --   Toast:Open([box])      opens what a box is about (without one, the oldest on screen)
 --   Toast:Act([box])       runs the button of the box (a kind with an action) and closes it
@@ -82,7 +83,7 @@ function Toast.DefaultBottom()
 		if not (chat and chat:IsShown()) then return nil end
 		local k = chat:GetEffectiveScale() / UIParent:GetEffectiveScale()
 		local half = UIParent:GetHeight() / 2
-		if chat:GetLeft() * k >= Toast.LEFT + Toast.WIDTH or chat:GetBottom() * k >= half then return nil end
+		if chat:GetLeft() * k >= Toast.LEFT + Toast.WIDTH * Theme.UIScale() or chat:GetBottom() * k >= half then return nil end
 		return min(chat:GetTop() * k + Toast.CHAT_GAP, half)
 	end)
 	if ok and type(top) == "number" then return max(Toast.BOTTOM, top) end
@@ -110,14 +111,39 @@ function Toast:GrowsDown()
 	return pos.y > 0
 end
 
+-- A stack that would leave the screen (large boxes, a low screen) is moved back by what sticks out; not saved.
+-- `height` is the stack's, in the boxes' units.
+local function keepOnScreen(a, height, down)
+	place()
+	local screen = UIParent:GetHeight()
+	local tall = height * Theme.UIScale()
+	local top, bottom = a:GetTop(), a:GetBottom()
+	if not (screen and top and bottom and tall > 0) then return end
+	local move
+	if down then
+		move = max(0, min(tall - top, screen - top))
+	else
+		move = -max(0, min(bottom + tall - screen, bottom))
+	end
+	if move == 0 then return end
+	local point, rel, relPoint, x, y = a:GetPoint(1)
+	a:ClearAllPoints()
+	a:SetPoint(point, rel, relPoint, x, y + move)
+end
+
+local function sizeAnchor()
+	local k = Theme.UIScale()
+	Toast.anchor:SetSize(Toast.WIDTH * k, Toast.MIN_HEIGHT * k)
+end
+
 -- The stack hangs on an invisible frame of the size of one box: it is what moves.
 local function anchor()
 	if Toast.anchor then return Toast.anchor end
 	local a = CreateFrame("Frame", nil, UIParent)
-	a:SetSize(Toast.WIDTH, Toast.MIN_HEIGHT)
 	a:SetMovable(true)
 	a:SetClampedToScreen(true)
 	Toast.anchor = a
+	sizeAnchor()
 	place()
 	return a
 end
@@ -147,6 +173,7 @@ local function layout()
 			y = y + box:GetHeight() + Toast.GAP
 		end
 	end
+	if not still and y > 0 then keepOnScreen(a, y - Toast.GAP, down) end
 end
 
 local function startDrag()
@@ -281,6 +308,7 @@ local function build()
 	f:SetScript("OnDragStop", stopDrag)
 	f:SetScript("OnUpdate", onUpdate)
 	f:Hide()
+	Theme.ScalePopup(f)
 	Toast.boxes[n] = f
 	return f
 end
@@ -465,6 +493,16 @@ function Toast:Reset()
 	stopDrag()
 	for i = #self.shown, 1, -1 do drop(remove(self.shown, i)) end
 	self.queue, self.over, self.current = {}, 0, nil
+end
+
+if Theme then
+	Theme.WhenScaled(function()
+		if not Toast.anchor then return end
+		sizeAnchor()
+		for _, box in ipairs(Toast.shown) do box.offset = nil end
+		place()
+		layout()
+	end)
 end
 
 if ns.addon then ns.addon.Toast = Toast end

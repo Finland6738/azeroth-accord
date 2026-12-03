@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (Interface size covers dialogs, menus, notices and tooltips, #457)
+
+- **Settings → Appearance → Interface size** now also scales Accord's dialogs, drop-down lists and menus, its tooltips, the on-screen notices and the floating icons, not only the window; what is open changes at once (review A-02).
+- **No text under 9 points** as drawn: at 80% the 10 and 11 point texts become 11.25.
+- A dialog that would not fit on the screen at the chosen size is drawn smaller (not under 90%), and a stack of large notices is kept on the screen. Saved places (window, notices, floating icon) do not move with the size.
+- The game's own item and spell tooltips are not rescaled (they are shared with other addons); a tooltip placed beside a name now keeps its distance at every size.
+- No new Lua or media file: `/reload` is enough. Not checked in the real client.
+
 ### Changed (Progress shows every character, #456)
 
 - **Personal → Progress**: the characters after the first 10 are no longer left out. *Reputations* and *Currencies* have pages of 10 with **Previous**, **Next** and *11-20 of 34*, in the same order as before; the page is remembered for the account. Only the page on screen is computed. The currency **Total** and the search by character name cover that page (review U-13, SPEC-10 Q135).
