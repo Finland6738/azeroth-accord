@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (the scan button of the auction house is a side tab, #555)
+
+- The **Scan auction house** button on the game's auction window covered the Filter and Search controls. It is now a square **side tab** outside the window's right edge, like the guild window's side tabs, with the icon of *Scan auction house*. The tooltip, the click and the greyed state with its reason are as before.
+- Only Lua changed, no new file or string: `/reload` is enough. Not checked in the real client: the look of the tab, with and without the guild window opened first, and its place on the auction window.
+
 ### Fixed (a delisted group leaves the table, #548)
 
 - After **Delist** the group stayed in the Group finder, greyed, for 10 minutes, beside a free *Create group* form. It now leaves the list at once, for the leader and for the others as soon as the close reaches them. The same happens when the listing closes because the lead of the party was given away. Full, expired, offline and replaced groups stay grey as before.

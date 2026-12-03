@@ -6,7 +6,7 @@
 -- the name in its quality's colour, a ThinBar owned/needed, "12 / 40" in mono, "Missing 28" in err, the guild bank's
 -- column (dimmed with age) and the price: Accord's own, from the game's auction house (Data/Prices.lua), dimmed when old,
 -- its age in the tooltip. At the bottom how many are missing, the estimated cost, and the tonal buttons Scan auction house
--- (only while the auction house is open; the same button sits on the auction house window), Ask the bank and Ask the
+-- (only while the auction house is open; on the auction house window a side tab does the same, #555), Ask the bank and Ask the
 -- guild (no filled button: the page concludes nothing). Only with the switch "econ".
 --   View.CountText(r), View.MissingText(r), View.BankText(r), View.PriceText(r), View.SummaryText(result),
 --   View.MaterialTip(r), View.GuildText(plan), View.ScanTip()   plain texts, tested offline
@@ -206,23 +206,65 @@ function View:Scan()
 	return ok, why
 end
 
--- The button on the game's auction house window (AuctionHouseFrame, or AuctionFrame on an older interface [verify the
--- name on Forever]): made once, the first time the auction house opens; nothing of the game's window is changed.
+-- The side tab on the game's auction house window (AuctionHouseFrame, or AuctionFrame on an older interface [verify the
+-- name on Forever]), like the guild window's side tabs (#555): a square tab OUTSIDE the right edge, so it covers none of
+-- the game's controls. Made once, the first time the auction house opens; nothing of the game's window is changed. The
+-- game's own tab frame comes from Blizzard_Communities, which loads on demand: without it the tab is made with the same
+-- art, by its path in the client [verify in game].
+View.TAB_NAME = "AzerothAccordAuctionTab"
+View.TAB_TEMPLATE = "CommunitiesFrameTabTemplate"
+View.TAB_ART = "Interface\SpellBook\SpellBook-SkillLineTab"
+View.TAB_TOP = -36               -- under the window's title bar, where the guild window has its first tab
+
+local function createAuctionTab(host)
+	local ok, tab = pcall(CreateFrame, "CheckButton", View.TAB_NAME, host, View.TAB_TEMPLATE)
+	if ok and tab then
+		tab:SetScript("OnEnter", nil)   -- the template's one-line tooltip: ours says more
+		tab:SetScript("OnLeave", nil)
+	else
+		tab = CreateFrame("CheckButton", View.TAB_NAME, host)
+		tab.art = tab:CreateTexture(nil, "BACKGROUND")
+		tab.art:SetTexture(View.TAB_ART)
+		tab.art:SetSize(64, 64)
+		tab.art:SetPoint("TOPLEFT", tab, "TOPLEFT", -3, 11)
+	end
+	tab:SetSize(32, 32)
+	tab.fill = tab:CreateTexture(nil, "BORDER")   -- the white glyph needs the theme's background under it
+	tab.fill:SetAllPoints(tab)
+	Theme.Fill(tab.fill, "bg")
+	local icon = tab.Icon or tab:CreateTexture(nil, "ARTWORK")
+	tab.Icon = icon
+	icon:ClearAllPoints()
+	icon:SetPoint("TOPLEFT", tab, "TOPLEFT", 4, -4)
+	icon:SetPoint("BOTTOMRIGHT", tab, "BOTTOMRIGHT", -4, 4)
+	icon:SetTexture(ns.Assets.textures.icons.path)
+	ns.Assets.SetIcon(icon, ns.Assets.ActionIcon("SHOP_SCAN"))
+	return tab
+end
+
 function View:AttachAuction()
-	if self.auctionButton then return self.auctionButton end
+	if self.auctionTab then return self.auctionTab end
 	local host = ns.Compat.Resolve("AuctionHouseFrame") or ns.Compat.Resolve("AuctionFrame")
 	if type(host) ~= "table" or type(host.GetObjectType) ~= "function" then return nil end
-	local b = Widgets.Button(host, { icon = ns.Assets.ActionIcon("SHOP_SCAN"), text = L["SHOP_SCAN"], style = "tonal", dense = true, width = 160,
-		onClick = function() View:Scan() end })
-	b:SetPoint("TOPRIGHT", host, "TOPRIGHT", -32, -30)
-	Widgets.Tooltip.Attach(b, function() return View.ScanTip() end, "BOTTOM")
-	self.auctionButton = b
-	return b
+	local tab = createAuctionTab(host)
+	tab:SetPoint("TOPLEFT", host, "TOPRIGHT", 0, View.TAB_TOP)
+	if tab.SetMotionScriptsWhileDisabled then tab:SetMotionScriptsWhileDisabled(true) end   -- the tooltip says why
+	tab:SetScript("OnClick", function(self)
+		self:SetChecked(false)   -- a button, not a page: never left lit
+		View:Scan()
+	end)
+	Widgets.Tooltip.Attach(tab, function() return View.ScanTip() end, "RIGHT")
+	self.auctionTab = tab
+	return tab
 end
 
 function View:RefreshScan()
 	local can = ns.Prices ~= nil and ns.Prices:CanScan() == true
-	if self.auctionButton then self.auctionButton:SetEnabled(can) end
+	local tab = self.auctionTab
+	if tab then
+		tab:SetEnabled(can)
+		Theme.Tint(tab.Icon, can and "text-1" or "text-3")
+	end
 	if self.frame and self.frame.scan then self.frame.scan:SetEnabled(can) end
 end
 

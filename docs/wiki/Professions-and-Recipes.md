@@ -104,8 +104,8 @@ Accord adds up the materials the game gives for those recipes, one row per mater
 
 **Auction prices** are Accord's own, with no other addon:
 
-- With the game's auction house open, press **Scan auction house** (at the bottom of the shopping list, or the same button on the auction house window). Accord reads every auction once and keeps the **lowest buyout per unit** of each item. It never scans by itself: opening the auction house asks nothing.
-- The game allows **one full scan every 15 minutes, for all addons together**. Right after a scan the button is off, and its tooltip says how many minutes are left. If another addon has just scanned, the game sends nothing and the page says so in one line.
+- With the game's auction house open, press **Scan auction house** at the bottom of the shopping list, or click Accord's **square tab on the right side of the auction house window** (outside it, like the guild window's side tabs; point at it to see what it does). Accord reads every auction once and keeps the **lowest buyout per unit** of each item. It never scans by itself: opening the auction house asks nothing.
+- The game allows **one full scan every 15 minutes, for all addons together**. Right after a scan the button and the tab are off, and the tooltip says how many minutes are left. If another addon has just scanned, the game sends nothing and the page says so in one line.
 - The results you **browse** or search at the auction house also give prices, newer than the last scan; that is how prices come when a full scan is refused.
 - Each price has its age: the tooltip of a material says *seen 3 h ago*, the total says how old its oldest price is, and a price older than 7 days is dimmed. Without any price the page says *Scan the auction house to see prices*.
 - Prices stay on this computer, for each realm and faction, and are never sent. Accord never buys, bids or posts.
