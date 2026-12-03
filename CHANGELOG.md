@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (gold in mail, #453)
+
+- **My characters** shows the gold waiting in mail next to the account total, and a character's tooltip shows its own. The mailbox is read when you open it; cash on delivery messages are left out (review M-04).
+- **Over time → Gold**: an **In mail** line, part of the total.
+- **Timers** and the **To do** reminders also cover messages that carry only gold.
+- No new Lua or media file: `/reload` is enough. Not checked in the real client: the money field of the inbox.
+
 ### Fixed (the notice of a removed mentor offer never came out)
 
 - **Mentors**: when an officer removes your offer, the notice now comes out as a chat line and a box on screen. The module had no saved outputs, so the notice only reached the history, marked *muted*. *Settings → Notices* can switch each output off. `/reload` is enough. Not checked in the real client.

@@ -21,8 +21,9 @@
 --   My:RecipesRead(read)        a profession window was read (RecipeScan): its count of learned recipes
 --   My:Rows(opts)               Characters:List(opts) with the parts: row.money, row.moneyAt, row.free, row.slots,
 --                               row.slotsAt, row.profs = { { id, name, rank, maxRank, primary, recipes, recipesAt } },
---                               row.profsAt, row.rest, row.restAt, row.ages (Characters:Ages); the demo's invented rows
---   My.Total(rows)              the copper of those rows, and how many of them have never had their gold read
+--                               row.profsAt, row.rest, row.restAt, row.mailMoney, row.mailMoneyAt (#453), row.ages (Characters:Ages); the demo's invented rows
+--   My.Total(rows)              the copper of those rows, how many of them have never had their gold read, and the copper
+--                               waiting in their mail (not part of the first)
 --   My.RestNow(row, t)          the rested experience now, in % of a level (0-150), and whether it is an estimate;
 --                               nil for a character at the highest level or never read
 -- Switch: Core/Features.lua "personal" (off: nothing is read, written or shown).
@@ -254,6 +255,10 @@ local function fill(row, R)
 	end
 	local rest, restAt = R:Part(row.guid, "rest")
 	row.rest, row.restAt = rest, rest and restAt
+	if ns.Inventory then
+		local copper, at = ns.Inventory:MailMoney(row.guid)
+		if copper > 0 then row.mailMoney, row.mailMoneyAt = copper, at end
+	end
 	row.ages = R:Ages(row.guid)
 	return row
 end
@@ -303,11 +308,12 @@ function My:Rows(opts)
 end
 
 function My.Total(rows)
-	local copper, unknown = 0, 0
+	local copper, unknown, mail = 0, 0, 0
 	for _, r in ipairs(rows or {}) do
 		if num(r.money) then copper = copper + r.money else unknown = unknown + 1 end
+		mail = mail + (num(r.mailMoney) or 0)
 	end
-	return copper, unknown
+	return copper, unknown, mail
 end
 
 -- Counts only (SPEC-09 §6): never names, GUIDs or amounts.

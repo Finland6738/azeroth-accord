@@ -31,7 +31,7 @@ One row per character:
 | **Rested** | the rested experience in % of a level; *~* when Accord estimates it from the time since the last login, *(inn)* when it was resting |
 | **Last seen** | when it last played; *Logged in* for yourself |
 
-Above the table: the **total gold** of the account. Every column sorts. Hover a row for the age of each part.
+Above the table: the **total gold** of the account and, next to it, the **gold in mail** (*+3g in mail*): what was waiting in each character's mailbox the last time you opened it, cash on delivery messages left out. Hover a row to see that character's. Every column sorts. Hover a row for the age of each part.
 
 **Hide and delete.** Click a row to select it: **Hide** takes it off the pages and the tooltips (the chip **Show hidden** brings it back), **Delete** removes it and everything Accord kept of it (click **Confirm**). Delete is for a character you deleted in the game: it also leaves the list of your account that the guild sees. The character you are playing can never be deleted.
 
@@ -47,7 +47,7 @@ At the top, the time to the **daily** and **weekly** resets. Then one row for ea
 
 - **profession cooldown** (a transmutation, Mooncloth…), with the time left or *Ready*: Accord learns a cooldown when the profession window is opened once, then follows it from the spell;
 - **saved instance** (lockout), with the bosses killed and the reset; the tooltip lists the bosses;
-- **mail about to return or be deleted** within 7 days.
+- **mail about to return or be deleted** within 7 days, with its items and gold (also a message that carries only gold).
 
 When a cooldown is ready you get **one notice** (module **Personal** in *Settings → Notifications*), never twice for the same cooldown.
 
@@ -70,6 +70,7 @@ Accord never opens a header you closed in the game's windows: what is under it k
 ### Gold
 
 - The chart has a thick line for the **Total** of your account and one line for each character, named in the legend. With more than ten characters, the ten richest have their own line and the rest share **Others**; the total always counts them all.
+- **In mail** is a line of its own for the gold waiting in your mailboxes; it is **part of the Total**, so gold on its way between your characters does not look lost. It shows once the receiving character has opened its mailbox. The table below counts only what the characters carry.
 - **By week** (Monday to Sunday) or **By month**: each point is the value at the end of that week or month, and the last one is today's. A line starts at the first day Accord read that character.
 - Hover the chart for a week or a month: the total and every character, with the change from the one before.
 - Under the chart, a table: **Character**, **Gold today**, and the change in **7 days** and **30 days** (*-* when Accord knew nothing that far back). Every column sorts.
@@ -137,7 +138,7 @@ What your characters need, from what Accord last read of each:
 |---|---|
 | **Full bags** | 4 free slots or fewer |
 | **Not logged in** | not for 30 days |
-| **Mail** | mail with items returns or is deleted within 3 days |
+| **Mail** | mail with items or gold returns or is deleted within 3 days |
 | **Raid lockout** | a saved raid with a boss still alive resets within 24 hours |
 
 Each is also a notice of its own kind, said **once**: full bags again only after more than 4 slots were free (at most once a day), the others once for the same absence, mail or reset. Switch the notices off one by one in *Settings, Notices*; the page lists the reminders all the same. Hidden characters give none.

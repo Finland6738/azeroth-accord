@@ -60,6 +60,12 @@ local function asAria()
 	Mock.Advance(5)
 end
 
+local function tipText(lines)
+	local out = {}
+	for _, l in ipairs(lines or {}) do out[#out + 1] = type(l) == "table" and l.text or l end
+	return table.concat(out, "\n")
+end
+
 local function byGUID(list)
 	local out = {}
 	for _, c in ipairs(list) do out[c.guid] = c end
@@ -91,6 +97,43 @@ describe("the done-when of M19.2", function()
 		contains(text, "2 characters")
 		eq(V().GuildText(grom), "No guild")
 		eq(V().FactionText(grom), "Horde")
+		eq(#Mock.errors, 0)
+	end)
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+describe("the gold in mail (#453)", function()
+	before_boot(setup())
+
+	it("shows it next to the total, apart from the characters' gold, and in the chart as its own part", function()
+		Mock.Advance(10)
+		Mock.mail.messages = { { daysLeft = 20, money = 20000 }, { cod = 500, money = 999, daysLeft = 3 } }
+		Mock.mail.Open()
+		Mock.mail.Close()
+		local rows = My():Rows()
+		eq(rows[1].mailMoney, 20000)
+		local total, _, mail = My().Total(rows)
+		eq(total, 123456); eq(mail, 20000)
+		truthy(V():Open())
+		Mock.Advance(1)
+		contains(V().frame.total:GetText(), "Total: 12g 34s 56c (+2g in mail)")
+		contains(tipText(V().TipLines(V().rows[1])), "Gold in mail: 2g")
+
+		local G, OT = A().GoldHistory, A().OverTimeView
+		local chart = G.Chart(G:Rows(), "week", A().Compat.ServerDay())
+		eq(chart.mail[#chart.x], 20000)
+		eq(chart.total[#chart.x], 143456)
+		eq(OT.ChartData(chart, "week").series[2].id, "mail")
+		contains(tipText(OT.TipLines(chart, #chart.x, "week")), "In mail: 2g")
+
+		-- taken out: the line goes to zero today and the history is deleted with the character
+		Mock.mail.messages = {}
+		Mock.mail.Open()
+		Mock.mail.Close()
+		eq(G:MailDays(ME)[A().Compat.ServerDay()], 0)
+		isNil(G.Chart(G:Rows(), "week", A().Compat.ServerDay()).mail)
+		G:Forget(ME)
+		isNil(next(G:MailDays(ME)))
 		eq(#Mock.errors, 0)
 	end)
 end)

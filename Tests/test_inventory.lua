@@ -158,6 +158,24 @@ describe("the mail", function()
 		Mock.mail.Close()
 	end)
 
+	it("counts the money of a message with only gold, never of a cash on delivery one (#453)", function()
+		Mock.mail.messages = {
+			{ daysLeft = 20, money = 50000 },
+			{ daysLeft = 10, money = 700, items = { { LINEN, 5 } } },
+			{ cod = 9000, money = 123, daysLeft = 3, items = { { LINEN, 100 } } },
+		}
+		Mock.Advance(2)
+		Mock.mail.Open()
+		eq((I():MailMoney(ME)), 50700)
+		eq(I():Count(LINEN).mail, 5)
+		Mock.mail.messages = { { daysLeft = 1, money = 300 } }
+		Mock.mail.Update()
+		eq((I():MailMoney(ME)), 300)
+		Mock.mail.Close()
+		Mock.Advance(DAY + 3600)
+		eq((I():MailMoney(ME)), 0, "expired")
+	end)
+
 	it("a message that expired between two visits no longer counts", function()
 		Mock.mail.messages = { { daysLeft = 1, items = { { LINEN, 5 } } } }
 		Mock.Advance(2)

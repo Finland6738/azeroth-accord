@@ -255,6 +255,23 @@ describe("collecting in the background", function()
 		truthy(Mock.savedText.AzerothAccordPersonalDB:find("Lucifron", 1, true))
 	end)
 
+	it("shows mail with only gold about to go (#453)", function()
+		Mock.Advance(8)
+		Mock.mail.messages = { { daysLeft = 2, money = 20000 } }
+		Mock.mail.Open()
+		Mock.mail.Close()
+		local mail = rowsOf(ME, "mail")
+		eq(#mail, 1)
+		eq(mail[1].count, 0); eq(mail[1].money, 20000)
+		eq(V().DetailText(mail[1]), "2g")
+		contains(table.concat((function()
+			local out = {}
+			for _, l in ipairs(V().TipLines(mail[1])) do out[#out + 1] = type(l) == "table" and l.text or l end
+			return out
+		end)(), "\n"), "2g returns to its sender or is deleted in")
+		eq(#Mock.errors, 0)
+	end)
+
 	it("drops a lockout past its reset and shows mail about to go", function()
 		Mock.Advance(8)
 		asHorde()

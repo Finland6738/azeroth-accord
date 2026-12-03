@@ -111,10 +111,10 @@ Vista `timers` (`UI/Timers.lua`), dati da `Data/Timers.lua`. Sopra la tabella, i
 | *Kind* | *Cooldown*, *Lockout* o *Mail* | tipo |
 | *What* | il nome della ricetta; l'istanza con la difficoltà ("Molten Core (40 Player)"); *Mail returns or is deleted* | nome |
 | *Ends in* | il tempo che manca ("2 d 22 h", "5 h 20 min", "12 min"); *Ready* (colore `ok`) per un tempo di recupero finito; la posta con meno di 2 giorni nel colore di avviso | ora |
-| *Detail* | "2/3 bosses" (più "(extended)" per un lockout prolungato); "3 items" della posta | numero |
+| *Detail* | "2/3 bosses" (più "(extended)" per un lockout prolungato); "3 items" della posta, con l'oro in arrivo ("3 items · 2g"; solo "2g" per una lettera di sola moneta, #453) | numero |
 
 - Il **tooltip** di un lockout elenca i suoi boss, "Lucifron: killed" / "Gehennas: not killed", con "Resets in …"; quello di un tempo di recupero "Ready in …" o "Ready to use"; quello della posta "N items return to their sender or are deleted in … Open the mailbox with this character."; ogni tooltip finisce con l'età della lettura ("Read 3 days ago", §5).
-- Un **tempo di recupero** resta nell'elenco del personaggio una volta visto (finito dice *Ready*); un **lockout** sparisce dopo il suo reset; la **posta** compare quando un messaggio con oggetti torna al mittente o sparisce entro **7 giorni** e sparisce dopo la sua scadenza.
+- Un **tempo di recupero** resta nell'elenco del personaggio una volta visto (finito dice *Ready*); un **lockout** sparisce dopo il suo reset; la **posta** compare quando un messaggio con oggetti o oro (#453) torna al mittente o sparisce entro **7 giorni** e sparisce dopo la sua scadenza.
 - La ricerca della barra filtra per personaggio, nome e difficoltà. I tempi si aggiornano ogni 30 s mentre la pagina è aperta.
 - In modalità demo la pagina mostra cinque righe inventate (un tempo di recupero pronto, uno che corre, due lockout, la posta) e non legge né scrive nulla (PER-08).
 
@@ -248,6 +248,12 @@ Vista `overtime` (`UI/OverTime.lua`), modo *Gold* (icona `paid`), dati da `Data/
 - I personaggi nascosti (§3.6) non contano, finché *Show hidden* non li mostra; eliminarne uno toglie la sua storia.
 - Senza gilda la pagina funziona (legge solo il file personale).
 
+**L'oro in posta (#453).** La lettura della cassetta (`Data/Inventory.lua`) tiene anche il **denaro di ogni messaggio** (`money` di `GetInboxHeaderInfo` [verificare su Forever]), tranne quelli in contrassegno (C.O.D.): `mailMoney = { { c = rame, x = scadenza } }` accanto a `mail`, con la stessa ora `mailAt`, per personaggio e solo nel file personale. L'importo di un contrassegno (da pagare) non è mai contato; l'oro che arriva da un contrassegno pagato è denaro di un messaggio normale e conta. L'oro spedito si vede dalla prima apertura della cassetta del destinatario; un messaggio scaduto non conta più.
+
+- **My characters** (§2.1): l'oro dei personaggi resta il totale; accanto, l'oro in posta (*Total: 12g (+3g in mail) · 4 characters*); il tooltip della riga dà il suo e quando è stato letto.
+- **Il grafico**: una linea *In mail*, che è **una parte del totale** (così il totale non scende per l'oro in viaggio); il tooltip la nomina con la sua differenza. La tabella sotto resta sull'oro dei personaggi. Un valore al giorno per personaggio in `AzerothAccordPersonalDB.goldMail`, della stessa forma e con le stesse regole di `gold` (366 giorni, eliminato con il personaggio), scritto a ogni lettura della cassetta dalla prima volta che c'è dell'oro; il valore di oggi è quello non scaduto adesso, i giorni passati tengono l'ultima lettura.
+- Il tempo di scadenza vale per promemoria e pagina *Timers* come per gli oggetti.
+
 **Realizzazione (M19.11)** ([Q198](SPEC-10-risks-open-questions.md), applicata come proposta):
 
 - il valore lo scrive `MyCharacters:ReadMoney` (`GoldHistory:Record`) ogni volta che scrive la parte `money`; l'eliminazione di un personaggio passa dal `forget` della stessa parte;
@@ -320,7 +326,7 @@ AzerothAccordPersonalDB.todo = { n, list = { [numero] = { t, c, due, done, at, w
 |---|---|---|
 | `bags` | un personaggio con **al più 4 posti liberi** nelle borse (la parte `slots`) | *Grom's bags are almost full (3 free).* |
 | `idle` | un personaggio non entrato da **30 giorni** (`seen`) | *Aria has not logged in for 30 days.* |
-| `mail` | posta con oggetti che torna o sparisce entro **3 giorni** (il campo `x` della posta, §4) | *Mail of Grom returns or is deleted in 2 days.* |
+| `mail` | posta con oggetti o oro (#453) che torna o sparisce entro **3 giorni** (il campo `x` della posta, §4) | *Mail of Grom returns or is deleted in 2 days.* |
 | `lockout` | un'incursione salvata con **almeno un boss vivo** che si resetta entro **24 ore** (la parte `saved`) | *Molten Core of Aria resets in 20 h (6/10 bosses).* |
 
 Ogni promemoria è **un avviso di un suo tipo** del modulo *Personal* (`bags`, `idle`, `mail`, `lockout`, più `todo`), che *Settings → Notices* può spegnere uno per uno; ognuno **una volta** per la stessa cosa (la chiave dell'avviso: personaggio, tipo e la fine o il giorno, NTF-07), come l'avviso dei tempi di recupero (§2.4). Il modo *Reminders* li elenca tutti, anche quelli spenti negli avvisi. I personaggi nascosti non danno promemoria.
@@ -351,6 +357,7 @@ AzerothAccordPersonalDB = {
   partners = { [chiave di gilda] = { upto, p } },          -- M19.9, §2.6
   blacklist = { n, list },                                -- M19.10, §2.7
   gold = { [GUID] = { [AAAAMMGG] = rame } },              -- M19.11, §2.8
+  goldMail = { [GUID] = { [AAAAMMGG] = rame } },          -- #453, l'oro in posta, §2.8
   played = { [GUID] = { t, at, est, b, d } },                -- M19.12, §2.9
   diary = { [GUID] = { list, bosses, items } },           -- M19.13, §2.10
   todo = { n, list, told },                               -- M19.14, §2.11
@@ -437,7 +444,7 @@ Ogni riga è una parte del registro, del suo passo. Le API sono tutte nel dump d
 | `rest` | M19.2 | `GetXPExhaustion`, `UnitXPMax`, `IsResting` [verificare]: `{ xp, max, resting, level }` | accesso, `PLAYER_UPDATE_RESTING`, `PLAYER_XP_UPDATE`, `UPDATE_EXHAUSTION`, `PLAYER_LEVEL_UP`, uscita |
 | `bags`, `bank`, `mail` | M13.4 (nel file personale da M19.3) | `Data/Inventory.lua`, nella sua tabella `inventory` del file personale, ogni parte con il suo `bagsAt` / `bankAt` / `mailAt` | borse all'accesso e dopo `BAG_UPDATE_DELAYED`; banca e posta con la loro finestra del gioco (§3.4); con `econ` o `personal` acceso |
 | `cooldowns` | M19.4 | `C_TradeSkillUI.GetRecipeCooldown` di ogni ricetta imparata della finestra delle professioni del gioco (`Data/RecipeScan.lua` chiama `Timers:CooldownsRead`), poi `C_Spell.GetSpellCooldown` (`Compat.Spell.CooldownLeft`) delle ricette già viste con un tempo di recupero [verificare entrambe]: `{ list = { { s, n, e, w } } }` (incantesimo, nome, ora della fine, avviso mandato), al più 20; un tempo di recupero sotto 60 s non conta (Q133). Solo la lettura con la finestra accorcia un tempo di recupero o lo dà per finito; quella dell'incantesimo lo conferma o lo allunga (PER-02 della revisione del 2026-12-02: il client può non riportarlo sull'incantesimo o perderne l'inizio dopo un riavvio) | con quella finestra; accesso, `SPELL_UPDATE_COOLDOWN` (dopo 1 s), uscita |
-| `mail` (scadenze) | M19.4 | il campo `x` della posta di M13.4 (ora della scadenza di ogni oggetto allegato) | con la posta; letto dalla pagina, nessuna parte nuova |
+| `mail` (scadenze) | M19.4 | il campo `x` della posta di M13.4 (ora della scadenza di ogni oggetto allegato e di ogni somma in `mailMoney`, #453) | con la posta; letto dalla pagina, nessuna parte nuova |
 | `saved` | M19.4 | `RequestRaidInfo` → `UPDATE_INSTANCE_INFO` → `GetNumSavedInstances`, `GetSavedInstanceInfo`, `GetSavedInstanceEncounterInfo` (`Compat.Instances`, l'ordine dei valori del pannello delle incursioni del gioco [verificare]): `{ list = { { n, d, r, raid, x, k, t, b = { { n, k } } } } }`, solo le istanze bloccate o prolungate, al più 40 con 30 boss ciascuna; una lettura vuota sostituisce lockout non scaduti solo dopo la risposta del server in questa sessione (PER-06 della revisione del 2026-12-02) | accesso, `BOSS_KILL` (dopo 2 s una nuova richiesta), uscita |
 | reset | M19.4 | `C_DateAndTime.GetSecondsUntilDailyReset` (altrimenti `GetQuestResetTime`), `C_DateAndTime.GetSecondsUntilWeeklyReset` (`Compat.Resets`) | calcolati alla lettura, non salvati per personaggio |
 | `reps` | M19.5 | `C_Reputation.GetNumFactions`, `GetFactionDataByIndex` (`Compat.Reputation`) [verificare]: `{ list = { { f, n, h, r, c, lo, hi, w } } }` (fazione, nome, intestazione, grado 1–8, reputazione, limiti del grado, in guerra), senza le intestazioni (tenuta quella con una reputazione sua), al più 150; una fazione sotto un'intestazione chiusa tiene l'ultimo valore, Accord non apre mai un'intestazione (Q134) | accesso, `UPDATE_FACTION` (dopo 2 s, al più ogni 30 s), uscita |

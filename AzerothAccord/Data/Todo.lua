@@ -15,7 +15,7 @@
 -- The reminders are never written by hand: they are computed from what the registry already has (Q191):
 --   bags      at most BAGS_FREE free slots (the part `slots`)
 --   idle      not logged in for IDLE_DAYS days (`seen`; never the logged-in character)
---   mail      mail with items that returns or is deleted within MAIL_SOON (the inventory's mail part)
+--   mail      mail with items or gold that returns or is deleted within MAIL_SOON (the inventory's mail part)
 --   lockout   a saved raid with a boss still alive that resets within LOCK_SOON (the part `saved`)
 -- A hidden character gives none. Each is a notice of its own kind of the module "personal" (Data/Notify.lua), and so is
 -- the notice of a task on its day (`todo`); without a guild, a chat line of Accord only (Q186). One per occurrence:
@@ -287,7 +287,7 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- The reminders
 ---------------------------------------------------------------------------------------------------------------------
--- The soonest end of the mail with items of a character within MAIL_SOON, how many messages' items, and the read time.
+-- The soonest end of the mail with items or gold of a character within MAIL_SOON, and the read time.
 local function mailOf(row, t)
 	local Inv = ns.Inventory
 	if not (Inv and Inv.READ_MAIL and Inv.Root) then return nil end
@@ -295,9 +295,11 @@ local function mailOf(row, t)
 	local e = all and row.realm and type(all[row.realm]) == "table" and all[row.realm][row.guid]
 	if type(e) ~= "table" or type(e.mail) ~= "table" then return nil end
 	local soonest
-	for _, m in ipairs(e.mail) do
-		local x = type(m) == "table" and num(m.x)
-		if x and x > t and x - t <= Todo.MAIL_SOON and (not soonest or x < soonest) then soonest = x end
+	for _, list in ipairs({ e.mail, type(e.mailMoney) == "table" and e.mailMoney or {} }) do   -- items and gold (#453)
+		for _, m in ipairs(list) do
+			local x = type(m) == "table" and num(m.x)
+			if x and x > t and x - t <= Todo.MAIL_SOON and (not soonest or x < soonest) then soonest = x end
+		end
 	end
 	return soonest, e.mailAt
 end

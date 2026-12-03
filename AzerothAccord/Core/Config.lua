@@ -206,6 +206,7 @@ Config.rules = {
 	["personal.discovered"] = { type = "table", optional = true },  -- the guilds discovered without a guild (M20.5, Data/Discovered.lua, Q147)
 	["personal.applications"] = { type = "table", optional = true },  -- the account's guild applications (M22.1, Data/Applications.lua)
 	["personal.gold"] = { type = "table", optional = true },        -- the daily gold per character (M19.11, Data/GoldHistory.lua)
+	["personal.goldMail"] = { type = "table", optional = true },    -- the daily gold in mail per character (#453, same file)
 	["personal.played"] = { type = "table", optional = true },      -- the time played per character (M19.12, Data/Played.lua)
 	["personal.todo"] = { type = "table", optional = true },        -- the to-do list and what the reminders said (M19.14)
 	["char.schemaVersion"] = { type = "number", min = 0, integer = true },

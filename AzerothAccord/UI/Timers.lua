@@ -70,13 +70,20 @@ function View.EndsText(row, t)
 	return View.LeftText(row.ends - t)
 end
 
+local function money(copper) return ns.BankView and ns.BankView.MoneyText(copper) or tostring(copper) end
+
 function View.DetailText(row)
 	if row.kind == "lockout" then
 		local text = (row.killed and row.total) and L["TMR_BOSSES"]:format(row.killed, row.total) or ""
 		if row.extended then text = (text ~= "" and text .. " " or "") .. L["TMR_EXTENDED"] end
 		return text
 	end
-	if row.kind == "mail" then return L["TMR_MAIL_ITEMS"]:format(row.count or 0) end
+	if row.kind == "mail" then
+		local parts = {}
+		if (row.count or 0) > 0 or not row.money then parts[1] = L["TMR_MAIL_ITEMS"]:format(row.count or 0) end
+		if row.money then parts[#parts + 1] = money(row.money) end
+		return table.concat(parts, " · ")
+	end
 	return ""
 end
 
@@ -98,7 +105,9 @@ function View.TipLines(row, t)
 			add(L[b.killed and "TMR_TIP_KILLED" or "TMR_TIP_ALIVE"]:format(escape(b.name or "?")), b.killed and "text-3" or "text-1")
 		end
 	elseif row.kind == "mail" then
-		add(L["TMR_TIP_MAIL"]:format(row.count or 0, View.LeftText(row.ends - t)), "warn")
+		local left = View.LeftText(row.ends - t)
+		if (row.count or 0) > 0 or not row.money then add(L["TMR_TIP_MAIL"]:format(row.count or 0, left), "warn") end
+		if row.money then add(L["TMR_TIP_MAIL_MONEY"]:format(money(row.money), left), "warn") end
 	elseif row.ends <= t then
 		add(L["TMR_TIP_READY"], "ok")
 	else

@@ -10,7 +10,7 @@
 --       for a bag that has a table, 0 otherwise); bank tabs are the indexes 6-14, the account bank 15-23
 --   Mock.containers.Set(bag, { { itemID, count, bound? }, ... })   fills a bag from slot 1 (bound: isBound true)
 --   Mock.containers.OpenBank() / CloseBank(), Mock.containers.Changed() (BAG_UPDATE_DELAYED)
---   Mock.mail.messages = { { cod = 0, daysLeft = 30, items = { { itemID, count } } } }, Mock.mail.total (nil = #messages)
+--   Mock.mail.messages = { { cod = 0, money = 0, daysLeft = 30, items = { { itemID, count } } } }, Mock.mail.total (nil = #messages)
 --   Mock.mail.Open() / Close() / Update()
 --   Mock.containers.worn = { [slot] = itemID }: what GetInventoryItemID("player", slot) gives (M18.10);
 --   Mock.containers.Equip(slot, itemID) changes it and fires PLAYER_EQUIPMENT_CHANGED
@@ -79,7 +79,7 @@ function GetInboxHeaderInfo(i)
 	local m = mail.messages[i]
 	if not m then return nil end
 	local has = m.items and #m.items > 0 and #m.items or nil
-	return nil, nil, "Sender", "Subject", 0, m.cod or 0, m.daysLeft or 30, has, false, false, false, true, false
+	return nil, nil, "Sender", "Subject", m.money or 0, m.cod or 0, m.daysLeft or 30, has, false, false, false, true, false
 end
 -- name, itemID, texture, count, quality, canUse
 function GetInboxItem(i, a)

@@ -116,8 +116,11 @@ function View.SeenText(row, t)
 end
 
 function View.TotalText(rows)
-	local copper, unknown = M().Total(rows)
-	local text = L["MYCH_TOTAL"]:format(ns.BankView and ns.BankView.MoneyText(copper) or tostring(copper), #rows)
+	local copper, unknown, mail = M().Total(rows)
+	local function money(c) return ns.BankView and ns.BankView.MoneyText(c) or tostring(c) end
+	local text
+	if mail > 0 then text = L["MYCH_TOTAL_MAIL"]:format(money(copper), money(mail), #rows)
+	else text = L["MYCH_TOTAL"]:format(money(copper), #rows) end
 	if unknown > 0 then text = text .. " · " .. L["MYCH_TOTAL_UNKNOWN"]:format(unknown) end
 	return text
 end
@@ -138,6 +141,10 @@ function View.TipLines(row)
 	end
 	if #who > 0 then add(concat(who, " ")) end
 	if row.faction == nil then add(L["MYCH_SEEDED"], "text-3") end
+	if row.mailMoney then
+		local money = ns.BankView and ns.BankView.MoneyText(row.mailMoney) or tostring(row.mailMoney)
+		add(L["MYCH_TIP_MAIL_MONEY"]:format(money, age(row.mailMoneyAt or t, t)), "text-1")
+	end
 	for _, a in ipairs(row.ages or {}) do
 		local label = PART_LABEL[a.part] and L[PART_LABEL[a.part]] or a.part
 		if type(a.at) == "number" then

@@ -209,6 +209,21 @@ describe("the reminders", function()
 		return chars[ALT]
 	end
 
+	it("reminds of mail with only gold about to go (#453)", function()
+		login()
+		afterLogin()
+		local t = GetServerTime()
+		local e = alt({})
+		local inv = A().Inventory.Root(true)
+		inv[e.realm] = inv[e.realm] or {}
+		inv[e.realm][ALT] = { mail = {}, mailMoney = { { c = 10000, x = t + 2 * DAY + 100 } }, mailAt = t }
+		local kinds = {}
+		for i, r in ipairs(T():Reminders()) do kinds[i] = r.kind end
+		deepEq(kinds, { "mail" })
+		Mock.Advance(70)
+		deepEq(notices("mail"), { "Mail of Grom returns or is deleted in 2 days" })
+	end)
+
 	it("says a character away for 30 days, mail within 3 days and a raid lockout within a day, once each", function()
 		login()
 		afterLogin()

@@ -1,7 +1,7 @@
 -- OverTimeView: "Over time", a page of the Personal destination (M19.11; SPEC-23 §2.8; SPEC-10 Q181, Q187, Q198;
 -- ui-style §9.9, §9.11, §9.14). Lua 5.1. Modes in a side menu, as Progress and Played with:
 --   Gold   the account's gold by week or by month (two chips): a line of the total and one per character (the
---          Gold.LINES richest; the others share "Others"), with the tooltip of each week or month: the total and every
+--          Gold.LINES richest; the others share "Others"; "In mail" its own line, part of the total, #453), with the tooltip of each week or month: the total and every
 --          character, with the change from the one before. Under the chart, a sortable table: character, gold today,
 --          the change in 7 and 30 days. Hidden characters do not count unless "Show hidden" is on.
 --   Time played (M19.12; SPEC-23 §2.9)  hours per week: a line of the account's total and one per character, the
@@ -37,7 +37,7 @@ View.TIP_CHARS = 15         -- characters named in a point's tooltip
 -- the characters' lines, the richest first; the total is the bright, thick one and "Others" the grey one
 View.PALETTE = { "graph-6", "graph-2", "graph-4", "graph-1", "graph-8", "graph-5", "graph-9", "graph-3", "graph-7",
 	"graph-accent" }
-View.TOTAL_TOKEN, View.OTHERS_TOKEN = "graph-text-hi", "graph-text"
+View.TOTAL_TOKEN, View.OTHERS_TOKEN, View.MAIL_TOKEN = "graph-text-hi", "graph-text", "warn"
 
 View.mode = "gold"
 View.period = "week"
@@ -119,6 +119,9 @@ function View.ChartData(chart, mode)
 	local series = {}
 	if #chart.x > 0 then
 		series[1] = { id = "total", name = L["GOLDT_TOTAL"], token = View.TOTAL_TOKEN, width = 2.5, values = chart.total }
+		if chart.mail then
+			series[#series + 1] = { id = "mail", name = L["GOLDT_MAIL"], token = View.MAIL_TOKEN, width = 1.5, values = chart.mail }
+		end
 		for i, l in ipairs(chart.lines) do
 			series[#series + 1] = { id = l.guid, name = escape(l.row.name or "?"),
 				token = View.PALETTE[(i - 1) % #View.PALETTE + 1], width = 1.5, values = l.values }
@@ -138,12 +141,19 @@ function View.TipLines(chart, i, mode)
 	if not day then return nil end
 	local before = ns.Social.AddDays(G().PeriodStart(day, mode), -1)
 	local lines, total, change = {}, 0, nil
+	local mail, mailChange = 0, nil
 	for _, r in ipairs(chart.all or {}) do
 		local value = G().ValueAt(r.days, day)
 		if value then
 			local old = G().ValueAt(r.days, before)
 			total = total + value
-			if old then change = (change or 0) + value - old end
+			local m = G().ValueAt(r.mail, day) or 0
+			mail, total = mail + m, total + m
+			if old then
+				local was = G().ValueAt(r.mail, before) or 0
+				change = (change or 0) + value - old + m - was
+				mailChange = (mailChange or 0) + m - was
+			end
 			lines[#lines + 1] = { name = charName(r), value = value, change = old and value - old }
 		end
 	end
@@ -152,6 +162,9 @@ function View.TipLines(chart, i, mode)
 		return L["GOLDT_TIP_CHANGE"]:format(name, money(value), View.DeltaText(delta))
 	end
 	local out = { View.PeriodTitle(day, mode), { text = text(L["GOLDT_TOTAL"], total, change), token = "text-1" } }
+	if chart.mail and (mail > 0 or (mailChange or 0) ~= 0) then
+		out[#out + 1] = { text = text(L["GOLDT_MAIL"], mail, mailChange), token = "text-2" }
+	end
 	for k = 1, math.min(#lines, View.TIP_CHARS) do
 		out[#out + 1] = { text = text(lines[k].name, lines[k].value, lines[k].change), token = "text-2" }
 	end

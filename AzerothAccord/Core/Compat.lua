@@ -1994,11 +1994,11 @@ function Mail.Count()
 	return shown, num(v[2]) or shown
 end
 
--- { cod, daysLeft, hasItem } of a message, or nil.
+-- { cod, daysLeft, hasItem, money } of a message, or nil (money: copper attached to it).
 function Mail.Header(i)
 	local v = readable("GetInboxHeaderInfo", i)   -- packageIcon, stationeryIcon, sender, subject, money, CODAmount, daysLeft, hasItem...
 	if not v then return nil end
-	return { cod = num(v[6]) or 0, daysLeft = num(v[7]), hasItem = v[8] ~= nil and v[8] ~= false and v[8] ~= 0 }
+	return { money = num(v[5]) or 0, cod = num(v[6]) or 0, daysLeft = num(v[7]), hasItem = v[8] ~= nil and v[8] ~= false and v[8] ~= 0 }
 end
 
 -- itemID, count of an attachment, or nil.

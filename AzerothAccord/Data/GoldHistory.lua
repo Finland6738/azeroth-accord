@@ -7,19 +7,23 @@
 --   included: older days go at login. A character with no value left in the window but one before it keeps that newest
 --   one on the first day of the window (Q198), so a day without a login always keeps the last value. At login the
 --   characters of the registry that have a gold read and no history yet get the day of that read (Q198).
+-- AzerothAccordPersonalDB.goldMail: the same shape for the gold waiting in the mailbox (#453), written at every mailbox
+-- read (Data/Inventory.lua) from the first time a character has some; same 366 days.
 -- Never sent, never in a record, a summary, the backup or an export (SPEC-23 PER-01); the demo reads and writes nothing
 -- (its page shows invented characters, PER-08). Deleting a character (Characters:Delete) drops its history.
 --
 --   GoldHistory:Record(guid, copper, day)   today's value (true when written)
---   GoldHistory:Days(guid)                  { [day] = copper }, never nil
+--   GoldHistory:RecordMail(guid, copper, day)   today's gold in mail (0 only for a character that had some)
+--   GoldHistory:Days(guid), :MailDays(guid)   { [day] = copper }, never nil
 --   GoldHistory:Tidy()                      at login: broken entries, the seed from the registry, the old days
 --   GoldHistory:Rows(opts)                  the characters with their history: { guid, name, classFile, isSelf, hidden,
---                                           days, now, week, month } (now: the last known value; week, month: how much
+--                                           days, mail, now, week, month } (mail: the days of the gold in mail, today's as it is now; now: the last known value; week, month: how much
 --                                           it changed in 7 and 30 days, nil when nothing was known then). opts.hidden
 --                                           lists the hidden ones too; the demo's invented rows
 --   GoldHistory.ValueAt(days, day)          the last known value at or before `day`, nil before the first read
 --   GoldHistory.Chart(rows, mode, today)    mode "week" | "month": { x = { day, ... }, start = { day, ... } (the first
---                                           day of each point's week or month), total = { [i] = copper },
+--                                           day of each point's week or month), total = { [i] = copper }
+--                                           (the gold in mail included), mail = { [i] = copper } | nil,
 --                                           lines = { { guid, row, values } } (at most LINES, the richest first),
 --                                           others = { n, values } | nil }
 --   GoldHistory.PeriodStart(day, mode), .PeriodEnd(day, mode)   Monday..Sunday, or the calendar month
@@ -64,17 +68,18 @@ local function isCopper(v) return type(v) == "number" and v == v and v >= 0 end
 function Gold.Enabled() return Chars() ~= nil and Chars().Enabled() end
 
 -- The table of every character, or nil (switch off, demo, a read-only file, nothing loaded).
-local function root(write)
+local function root(write, key)
+	key = key or "gold"
 	if not Gold.Enabled() or demo() then return nil end
 	local Config = ns.Config
 	local personal = Config and Config.db and Config.db.personal
 	if type(personal) ~= "table" then return nil end
 	if write and Config:IsReadOnly("personal") then return nil end
-	if type(personal.gold) ~= "table" then
+	if type(personal[key]) ~= "table" then
 		if not write then return nil end
-		personal.gold = {}
+		personal[key] = {}
 	end
-	return personal.gold
+	return personal[key]
 end
 
 local function emit() if ns.Bus then ns.Bus:Emit("GOLD_HISTORY_CHANGED") end end
@@ -82,13 +87,17 @@ local function emit() if ns.Bus then ns.Bus:Emit("GOLD_HISTORY_CHANGED") end end
 ---------------------------------------------------------------------------------------------------------------------
 -- Writing
 ---------------------------------------------------------------------------------------------------------------------
-function Gold:Record(guid, copper, day)
-	local r = root(true)
+local function record(key, guid, copper, day)
+	local r = root(true, key)
 	if not r or type(guid) ~= "string" or not isCopper(copper) then return false end
 	day = day or today()
 	if not isDay(day) then return false end
 	local days = r[guid]
-	if type(days) ~= "table" then days = {} r[guid] = days end
+	if type(days) ~= "table" then
+		if key == "goldMail" and copper == 0 then return false end   -- nothing to remember yet
+		days = {}
+		r[guid] = days
+	end
 	copper = floor(min(copper, ns.MyCharacters and ns.MyCharacters.MONEY_MAX or copper))
 	if days[day] == copper then return true end
 	days[day] = copper
@@ -97,16 +106,30 @@ function Gold:Record(guid, copper, day)
 	return true
 end
 
+function Gold:Record(guid, copper, day) return record("gold", guid, copper, day) end
+function Gold:RecordMail(guid, copper, day) return record("goldMail", guid, copper, day) end
+
 function Gold:Forget(guid)
-	local r = root(true)
-	if not r or r[guid] == nil then return false end
-	r[guid] = nil
-	emit()
-	return true
+	local found = false
+	for _, key in ipairs({ "gold", "goldMail" }) do
+		local r = root(true, key)
+		if r and r[guid] ~= nil then
+			r[guid] = nil
+			found = true
+		end
+	end
+	if found then emit() end
+	return found
 end
 
 function Gold:Days(guid)
 	local r = root(false)
+	local days = r and r[guid]
+	return type(days) == "table" and days or {}
+end
+
+function Gold:MailDays(guid)
+	local r = root(false, "goldMail")
 	local days = r and r[guid]
 	return type(days) == "table" and days or {}
 end
@@ -135,11 +158,7 @@ local function dayOf(at, day)
 	return d
 end
 
-function Gold:Tidy()
-	local r = root(true)
-	if not r then return false end
-	local day = today()
-	local tomorrow = addDays(day, 1)
+local function dropBroken(r, tomorrow)
 	for guid, days in pairs(r) do
 		if type(guid) ~= "string" or type(days) ~= "table" then
 			r[guid] = nil
@@ -153,6 +172,23 @@ function Gold:Tidy()
 			state.dropped = state.dropped + #bad
 		end
 	end
+end
+
+local function pruneAll(r, day)
+	for guid, days in pairs(r) do
+		state.pruned = state.pruned + Gold.Prune(days, day)
+		if next(days) == nil then r[guid] = nil end
+	end
+end
+
+function Gold:Tidy()
+	local r = root(true)
+	if not r then return false end
+	local day = today()
+	local tomorrow = addDays(day, 1)
+	local mail = root(false, "goldMail")
+	dropBroken(r, tomorrow)
+	if mail then dropBroken(mail, tomorrow) end
 	-- the characters read before the history existed
 	for _, c in ipairs(Chars():List({ hidden = true })) do
 		local money, at = Chars():Part(c.guid, "money")
@@ -160,10 +196,8 @@ function Gold:Tidy()
 			if self:Record(c.guid, money.copper, dayOf(at, day)) then state.seeded = state.seeded + 1 end
 		end
 	end
-	for guid, days in pairs(r) do
-		state.pruned = state.pruned + Gold.Prune(days, day)
-		if next(days) == nil then r[guid] = nil end
-	end
+	pruneAll(r, day)
+	if mail then pruneAll(mail, day) end
 	emit()
 	return true
 end
@@ -243,6 +277,7 @@ function Gold.Chart(rows, mode, day)
 		out.others = others
 	end
 	for i, d in ipairs(x) do out.start[i] = Gold.PeriodStart(d, mode) end
+	local mail, anyMail = {}, false
 	for k, r in ipairs(order) do
 		local values = {}
 		for i, d in ipairs(x) do
@@ -251,10 +286,15 @@ function Gold.Chart(rows, mode, day)
 				values[i] = v
 				out.total[i] = (out.total[i] or 0) + v
 				if k > Gold.LINES then others.values[i] = (others.values[i] or 0) + v end
+				local m = Gold.ValueAt(r.mail, d) or 0
+				mail[i] = (mail[i] or 0) + m
+				if m > 0 then anyMail = true end
+				out.total[i] = out.total[i] + m
 			end
 		end
 		if k <= Gold.LINES then out.lines[#out.lines + 1] = { guid = r.guid, row = r, values = values } end
 	end
+	if anyMail then out.mail = mail end   -- its own part of the total (#453)
 	out.all = order
 	return out
 end
@@ -298,8 +338,12 @@ function Gold:Rows(opts)
 	for _, c in ipairs(Chars():List(opts)) do
 		local days = self:Days(c.guid)
 		if next(days) ~= nil then
+			local mail = {}
+			for d, copper in pairs(self:MailDays(c.guid)) do mail[d] = copper end
+			-- today as it is now: a message may have expired since the last mailbox read
+			if next(mail) ~= nil and ns.Inventory then mail[day] = (ns.Inventory:MailMoney(c.guid)) end
 			out[#out + 1] = fill({ guid = c.guid, name = c.name, classFile = c.classFile, isSelf = c.isSelf,
-				hidden = c.hidden, days = days }, day)
+				hidden = c.hidden, days = days, mail = mail }, day)
 		end
 	end
 	return out

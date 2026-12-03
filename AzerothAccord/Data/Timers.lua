@@ -297,16 +297,19 @@ local function mailOf(row, t)
 	local inv = ns.Inventory and ns.Inventory.Root and ns.Inventory.Root(false)
 	local e = inv and row.realm and type(inv[row.realm]) == "table" and inv[row.realm][row.guid]
 	if type(e) ~= "table" or type(e.mail) ~= "table" then return nil end
-	local soonest, count = nil, 0
-	for _, m in ipairs(e.mail) do
+	local soonest, count, money = nil, 0, 0
+	local function soon(m)
 		local x = type(m) == "table" and num(m.x)
-		if x and x > t and x - t <= Timers.MAIL_SOON then
-			count = count + 1
-			if not soonest or x < soonest then soonest = x end
-		end
+		if not (x and x > t and x - t <= Timers.MAIL_SOON) then return false end
+		if not soonest or x < soonest then soonest = x end
+		return true
+	end
+	for _, m in ipairs(e.mail) do if soon(m) then count = count + 1 end end
+	for _, m in ipairs(type(e.mailMoney) == "table" and e.mailMoney or {}) do   -- the gold sent too (#453)
+		if soon(m) then money = money + (num(m.c) or 0) end
 	end
 	if not soonest then return nil end
-	return { kind = "mail", count = count, ends = soonest, at = e.mailAt }
+	return { kind = "mail", count = count, money = money > 0 and money or nil, ends = soonest, at = e.mailAt }
 end
 
 local function charRows(row, R, t, out)

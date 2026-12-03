@@ -5,7 +5,7 @@
 -- Config.db.account.inventory once, at the first read, in M19.3: SPEC-23 §3.1, Q107. The demo keeps its invented one in
 -- the copy of the account table, as before; a Personal file from a newer Accord, read-only, leaves it in the account file)
 --   [realm key][GUID] = { name, faction, bags = { [item] = n }, bank = { [item] = n },
---     mail = { { i = item, n, x = server time the message expires } }, worn = { [slot] = item }, bagsAt, bankAt, mailAt,
+--     mail = { { i = item, n, x = server time the message expires } }, mailMoney = { { c = copper, x } }, worn = { [slot] = item }, bagsAt, bankAt, mailAt,
 --     wornAt, mailPartial }
 -- inventory["*"] = { bank = { [item] = n }, bankAt }: the account bank (Accountbanktab), when the client
 --     has one [verify], counted once for every character.
@@ -19,8 +19,8 @@
 --          bought or changed without a BAG_UPDATE) and when it closes (fix of M19.1, SPEC-23 §3.4). The game does not
 --          always have the bank loaded when it opens: a read that finds no bank container with slots keeps the last read
 --          (and its time) and tries again after BANK_SETTLE.
---   mail   with the mailbox open (MAIL_SHOW, MAIL_INBOX_UPDATE): the attachments of every message except cash on delivery;
---          `mailPartial` when the game holds more messages than it shows. READ_MAIL = false switches the part off.
+--   mail   with the mailbox open (MAIL_SHOW, MAIL_INBOX_UPDATE): the attachments and the money (`mailMoney`, #453; read at
+--          `mailAt`, nil when there is none) of every message except cash on delivery; `mailPartial` when the game holds more messages than it shows. READ_MAIL = false switches the part off.
 --   worn   what the character wears (M18.10, SPEC-24 §8.3, Q120): GetInventoryItemID of the slots 1-19 at login and
 --          WORN_DELAY seconds after PLAYER_EQUIPMENT_CHANGED (a burst gathered); item IDs only. For the "you have it" of
 --          the gear sets (Data/BuildKit.lua): never added to `owned` (an item worn is no material of a recipe).
@@ -36,6 +36,7 @@
 --   Inventory:Characters() -> { { guid, name, realm, faction, counts (same realm and faction), own, bagsAt, bankAt,
 --       mailAt, mailPartial } }, the connected character first
 --   Inventory:ReadBags(), :ReadBank(), :ReadMail(), :ReadWorn()   (the event handlers call them; the tests too)
+--   Inventory:MailMoney(guid, t) -> copper waiting in messages not expired (0 when none), and when it was read
 --   Inventory:PartAt(guid, part), :Forget(guid)   for the Personal registry (Data/Characters.lua parts bags, bank, mail)
 --   Inventory.Root(create) the saved table (personal file, or the demo's copy), for the modules that walk it
 -- Switches: Core/Features.lua "econ" (M13.4) or "personal" (M19.3: the search and the item tooltips); both off: nothing
@@ -163,6 +164,15 @@ local function sameMail(a, b)
 	return true
 end
 
+local function sameMoney(a, b)
+	a, b = a or {}, b or {}
+	if #a ~= #b then return false end
+	for i, m in ipairs(a) do
+		if m.c ~= b[i].c or m.x ~= b[i].x then return false end
+	end
+	return true
+end
+
 ---------------------------------------------------------------------------------------------------------------------
 -- Reading
 ---------------------------------------------------------------------------------------------------------------------
@@ -231,20 +241,22 @@ function Inv:ReadMail()
 	if not e then return false end
 	local M, t = compat().Mail, now()
 	local shown, total = M.Count()
-	local list, max = {}, M.MaxAttachments()
+	local list, money, max = {}, {}, M.MaxAttachments()
 	for i = 1, shown do
 		local h = M.Header(i)
-		if h and h.hasItem and h.cod <= 0 then
+		if h and h.cod <= 0 and (h.hasItem or h.money > 0) then
 			local x = h.daysLeft and (t + math.floor(h.daysLeft * 86400)) or nil
-			for a = 1, max do
+			if h.money > 0 then money[#money + 1] = { c = h.money, x = x } end
+			for a = 1, h.hasItem and max or 0 do
 				local id, n = M.Item(i, a)
 				if id then list[#list + 1] = { i = id, n = n, x = x } end
 			end
 		end
 	end
 	local partial = total > shown or nil
-	local changed = not sameMail(e.mail, list) or e.mailPartial ~= partial
-	e.mail, e.mailAt, e.mailPartial = list, t, partial
+	local changed = not sameMail(e.mail, list) or not sameMoney(e.mailMoney, money) or e.mailPartial ~= partial
+	e.mail, e.mailMoney, e.mailAt, e.mailPartial = list, money[1] and money or nil, t, partial
+	if ns.GoldHistory then ns.GoldHistory:RecordMail(guid, (self:MailMoney(guid, t))) end   -- the day's value (#453)
 	state.reads.mail = state.reads.mail + 1
 	if changed then emit("INVENTORY_CHANGED", guid) end
 	return true
@@ -475,6 +487,17 @@ local function entryOf(guid)
 		if key ~= Inv.ACCOUNT_KEY and type(list) == "table" and type(list[guid]) == "table" then return list[guid] end
 	end
 	return nil
+end
+
+function Inv:MailMoney(guid, t)
+	local e = Inv.READ_MAIL and entryOf(guid) or nil
+	if not e then return 0 end
+	t = t or now()
+	local copper = 0
+	for _, m in ipairs(type(e.mailMoney) == "table" and e.mailMoney or {}) do
+		if type(m) == "table" and type(m.c) == "number" and (not m.x or m.x > t) then copper = copper + m.c end
+	end
+	return copper, e.mailAt
 end
 
 function Inv:PartAt(guid, part)
