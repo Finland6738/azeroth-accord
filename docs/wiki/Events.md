@@ -13,7 +13,17 @@ Open it with its tab or `/accord events`. The [**Rallies**](#pvp-and-world-ralli
 - **Your answer**: choose your **role** and press **Sign up**, **Tentative** or **Decline**. Accord writes the answer into the game calendar and says when it is saved. An answer you give in the game's calendar window shows in Accord too.
 - **The answers**: who signed up, who is tentative and who declined, with the role each one chose in Accord, and the roles signed up so far (tank, healer, melee, ranged).
 - **Open game calendar** opens the game's own calendar window.
+- **Officers only**: under the answers, [who has not answered and who is absent](#who-is-missing-officers).
 - The **list of events** under the buttons is a table (when, event, where it comes from): click a title to sort it, click an event to choose it. The **Rallies** page ends with a table of **all rallies** (start, kind, meeting point, who called it, how many come, state), also sortable, where a click chooses one.
+
+## Who is missing (officers)
+
+Officers see two more lists under the answers of the chosen event. Members do not.
+
+- **No answer**: the season members who have not answered this event. An answer is anything given in the game calendar (signed up, tentative or declined), in Accord for an event kept only there, or a Raid-Helper sign-up matched to the member. Without a season roster, the list is who was invited in the game calendar and has not answered. With FDCP as the source, the season roster is FDCP's.
+- **Absent that day**: members whose declared absence covers the day of the event, with the date it ends (see the absence card in [[Settings]]). It covers the days from the one it was declared on to that date.
+
+A player with several characters counts once, under their main. The lists show once the event's answers are read. A Raid-Helper name that matched nobody cannot count: match it, or the member stays under **No answer**. Accord only reads the calendar for this and sends nothing to anybody.
 
 ## Your role
 

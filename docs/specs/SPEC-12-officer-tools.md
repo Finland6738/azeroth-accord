@@ -177,6 +177,7 @@ Un personaggio senza nessuna di queste è **sconosciuto**.
 - **Il membro** la dichiara nella card **Absence** / **Assenza** delle Settings (data di rientro, `Save`, `Clear`) o con `/accord away <AAAA-MM-GG>` e `/accord away off`. La card mostra solo l'assenza del proprio account (`:self`); quella scritta da un ufficiale il membro non la vede.
 - **Invio del membro**: a ogni scrittura, e una volta per accesso 60–120 s dopo il primo `HELLO` finché c'è un'assenza valida, il client manda i propri record `:self` in `WHISPER` (`REC`, `officerOnly`) a **fino a due ufficiali online** scelti per hash come in `Sync:RequestSet` (`Sync.ASK_OFFICERS`). Se nessun ufficiale è online non manda nulla e riprova al prossimo accesso. Gli ufficiali poi se lo passano su `OFFICER` (§1.5).
 - **L'ufficiale** la imposta dalla scheda del membro o dalla pagina Inactive (`Set absence…`) per qualunque personaggio della gilda: record `:off`.
+- **Nella vista Events** un ufficiale vede anche chi ha un'assenza che copre il giorno dell'evento scelto (`Absence:Covering`, [SPEC-14 §5.6](SPEC-14-calendar-raids-season.md#56-chi-non-ha-risposto-e-chi-è-assente-499-revisione-i-04), #499).
 - **Conservazione**: un record si cancella 30 giorni dopo `until` (o 30 giorni dopo `time` se `until = 0`).
 
 ### 3.5 Pagina Inactive

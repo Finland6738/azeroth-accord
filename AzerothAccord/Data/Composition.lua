@@ -10,6 +10,8 @@
 --            writes it), role? }:
 --              Composition.FromAccord(entries)  the rows of Season:Entries(n)
 --              Composition.FromPool(pool)       FDCP's pool (Data/FDCP.lua): its role is MS1's, a damage dealer is melee
+--              Composition.SeasonRows()         those rows for the guild's source, or nil without a season roster
+-- Unanswered Composition:Unanswered(event) -> who was expected at an event and has not answered (officers; #499)
 --                                               or ranged by the spec (Specs.Game), MS2 and OS take the spec's role. Its
 --                                               INACTIVE mains are left out and counted apart (second result).
 -- Counts     Composition.Count(rows) -> { ms1 = { tank, healer, melee, ranged }, ms2 = the raiders each role would gain
@@ -230,6 +232,19 @@ function Composition.Missing(rows)
 	return out
 end
 
+-- The rows of the season roster of the guild's source (Accord's current season, or FDCP's pool), or nil without one.
+function Composition.SeasonRows()
+	local Season = ns.Season
+	if not Season then return nil end
+	if Season.Source() == "accord" then
+		local cur = Season:Current()
+		return cur and Composition.FromAccord(Season:Entries(cur.n)) or nil
+	end
+	local pool = ns.FDCP and ns.FDCP.Pool()
+	if pool and #pool > 0 then return (Composition.FromPool(pool)) end
+	return nil
+end
+
 ---------------------------------------------------------------------------------------------------------------------
 -- The line-up of an event (SPEC-14 §7.2): the record C:<key>
 ---------------------------------------------------------------------------------------------------------------------
@@ -400,6 +415,88 @@ local function answers(event)
 		end
 	end
 	return out, read
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- Who has not answered an event (SPEC-14 §5.6): for officers, computed when shown; nothing is stored or sent
+---------------------------------------------------------------------------------------------------------------------
+-- The guild characters of a season row: its own, the one of the declaration or, with FDCP, those of its name and alts;
+-- when the declared character left the guild, the other characters of its account that are still in.
+local function rowCharacters(row)
+	local out = {}
+	local function add(member) if member and member.guid then out[#out + 1] = member end end
+	if row.guid then
+		add(ns.Roster:ByGUID(row.guid))
+		local group = ns.Accounts and ns.Accounts:GroupOf(row.guid)
+		for _, m in ipairs(#out == 0 and group and group.members or {}) do add(ns.Roster:ByGUID(m.guid)) end
+	else
+		add(row.name and ns.Roster:ByName(row.name))
+		for _, alt in ipairs(row.alts or {}) do add(ns.Roster:ByName(alt)) end
+	end
+	return out
+end
+
+-- The name a person is listed by: their main's when it is in the guild, else the character's.
+local function shownName(member)
+	local group = ns.Accounts and ns.Accounts:GroupOf(member.guid)
+	local main = group and group.main and ns.Roster:ByGUID(group.main)
+	return (main or member).name
+end
+
+-- Who was expected at an event and has no answer, one per account. Expected: the season roster of the guild's source;
+-- without one, the guild members the calendar event invited. Answered: any answer in the game calendar (in the addon for
+-- an event of the addon), or a sign-up of Raid-Helper matched to a member, whatever it says.
+-- { names = { name } by name, from = "season" | "invites" | nil (nobody to compare with) }; nil when this character may
+-- not see it (officers only) or while the answers of a calendar event are not read yet.
+function Composition:Unanswered(event)
+	if not (event and event.key and ns.Features.On("season") and ns.Raid and ns.Raid.CanWrite() and ns.Roster) then return nil end
+	local list
+	if event.addonOnly then
+		list = ns.Calendar:LocalAnswers(event.key)
+	elseif not event.discordOnly then
+		local inv, open = ns.Calendar.invites[event.key], ns.Calendar.open
+		-- while the event is being read the list may be only a part of it
+		if not inv or (open and open.key == event.key and open.purpose == "invites") then return nil end
+		list = inv.list
+	end
+	local answered, invited = {}, {}
+	local function mark(guid) if guid then answered[account(guid)] = true end end
+	for _, a in ipairs(list or {}) do
+		local guid = guidOf(a.guid, a.name)
+		if a.answer then mark(guid)
+		elseif guid then invited[#invited + 1] = guid end
+	end
+	-- the own answer comes with the list of events, maybe newer than the answers read
+	if event.answer then mark(ns.Compat.Player.GUID()) end
+	local rec = event.importId and ns.RaidHelper:Get(event.importId)
+	for _, s in ipairs(rec and rec.s or {}) do mark(s.g) end
+
+	local out, seen = { names = {} }, {}
+	local function expect(members)
+		if #members == 0 then return end
+		local done = false
+		for _, member in ipairs(members) do
+			local key = account(member.guid)
+			done = done or answered[key] or seen[key]
+		end
+		for _, member in ipairs(members) do seen[account(member.guid)] = true end
+		if not done then out.names[#out.names + 1] = shownName(members[1]) end
+	end
+	local rows = Composition.SeasonRows()
+	if rows and #rows > 0 then
+		out.from = "season"
+		for _, row in ipairs(rows) do expect(rowCharacters(row)) end
+	else
+		for _, guid in ipairs(invited) do
+			local member = ns.Roster:ByGUID(guid)
+			if member then
+				out.from = "invites"
+				expect({ member })
+			end
+		end
+	end
+	sort(out.names, ns.Normalize.Less)
+	return out
 end
 
 local function byRole(a, b)

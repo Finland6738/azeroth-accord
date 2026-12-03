@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (Events: who has not answered and who is absent, #499)
+
+- Officers see two more lists under the answers of an event (review I-04). **No answer**: the season members (of Accord's season roster, or FDCP's when it is the source) who have not answered it in the game calendar, in Accord (events of the addon) or in a matched Raid-Helper sign-up. Without a season roster, the members invited in the game calendar who have not answered. A player with several characters counts once.
+- **Absent that day**: the members whose declared absence covers the day of the event, with the date it ends.
+- Members see neither list. Nothing new is stored or sent, and nothing is written into the game calendar.
+- Only Lua changed: `/reload` is enough. Checked in the tests, not in the real client.
+
 ### Added (keyboard in dialogs and forms, #494)
 
 - **Tab** goes to the next text field of a window or a form, **Shift+Tab** to the one before; both go round, skip fields that are hidden or off, and bring a field scrolled out of view back into it (review A-03).

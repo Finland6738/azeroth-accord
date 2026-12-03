@@ -207,6 +207,15 @@ La chiave di un evento è `c<eventID>` (calendario) o `f<GUID>:<n>` (solo addon)
 
 *Fatto in M10.5:* l'insieme `raidev` (`Net/Store.lua`, dietro `season`) accetta `R:`, `F:` e `A:`; *in M10.6* anche `H:` (il limite dell'insieme sale a 12 KB, gli altri record restano a 512 byte: `Calendar.MAX_BYTES`); *in M10.7* anche `C:`. I ruoli e le risposte propri sono in *What I share*, come le importazioni e le composizioni scritte da un ufficiale.
 
+### 5.6 Chi non ha risposto e chi è assente (#499, revisione I-04)
+
+Nella vista *Events*, sotto le risposte dell'evento scelto, **solo gli ufficiali** (`Raid.CanWrite`, e per le assenze `Officer.CanSee("absences")`, [SPEC-12 §1](SPEC-12-officer-tools.md)) vedono due elenchi. Si calcolano quando si disegna la vista: nessun record nuovo, nessun messaggio, nessuna scrittura nel calendario del gioco, nessuna chiamata nuova a `C_Calendar` (gli inviti sono quelli già letti per l'evento scelto, §5.2).
+
+- **Senza risposta** (`Composition:Unanswered`). **Attesi**: i membri del roster della season della fonte della gilda (le voci della season corrente di Accord, anche "non so ancora"; con FDCP i main non inattivi del pool, con i loro alt). Senza season (o con una season vuota): i membri della gilda **invitati nel calendario del gioco** senza risposta (stato *invitato* o *non iscritto*). **Hanno risposto**: chi ha una risposta qualunque nel calendario (sì, forse o no), nell'addon per un evento solo dell'addon, o un'iscrizione di Raid-Helper abbinata, qualunque stato (anche *absence*); la propria risposta si legge anche dall'elenco degli eventi. I personaggi di uno stesso giocatore (`Accounts:GroupOf`) contano una volta e si mostrano col nome del main in gilda; chi non ha più nessun personaggio in gilda non compare. Per un evento del calendario l'elenco compare solo dopo la lettura delle risposte. Un nome di Raid-Helper non abbinato non può contare: chi si è iscritto solo lì resta nell'elenco finché l'ufficiale non abbina il nome (§6.3). Un evento solo su Discord si calcola allo stesso modo, sulle iscrizioni importate.
+- **Assenti quel giorno** (`Absence:Covering`): gli account della gilda (tutti, non solo la season) il cui record `absence` più recente copre il giorno dell'evento, cioè `from` ≤ giorno ≤ `until`, col giorno di rientro. Il giorno è la data del reame dell'inizio dell'evento. Un'assenza non ha motivo né testo (INA-05). Chi è assente e non ha risposto compare in entrambi gli elenchi.
+
+Il modello della vista di un membro non contiene nessuno dei due elenchi.
+
 ## 6. Gli eventi di Raid-Helper da Discord (M10.6)
 
 La gilda del proprietario raccoglie le iscrizioni ai raid con il bot Raid-Helper in un canale forum di Discord (2026-11-24). Accord non contatta mai Discord né Raid-Helper (RAID-07, [ADR 0001](../adr/0001-client-only-addon-guild-only-data.md)): un ufficiale copia l'esportazione dell'evento e la incolla in una casella di Accord.
@@ -365,6 +374,7 @@ La casella di ricerca della barra filtra le righe della vista *Raid* (nomi, clas
 | M10.5 | `Tests/test_calendar.lua` | client finto di `C_Calendar`: eventi di gilda letti chiunque li abbia creati; la risposta da Accord è la stessa nel calendario; una risposta data nel gioco compare; nessuna apertura con la finestra del calendario visibile o un'azione in corso; ripiego solo senza calendario e segnato; un membro senza dichiarazione si iscrive; silenzio durante un boss |
 | M10.6 | `Tests/test_raid_helper.lua` | campioni JSON e CSV con nomi inventati; ogni stato; campi sconosciuti ignorati; testo rotto, troppo lungo o troppo profondo rifiutato; abbinamento per nome Discord tra alt; abbinamento a mano ricordato; nomi non abbinati mai mandati; chiamate al calendario con e senza permesso, una risposta già data non cambiata |
 | M10.7 | `Tests/test_composition.lua` | solo ufficiali scrivono la composizione; ogni membro vede dove è; proposta di MS2; con FDCP come fonte nessuna composizione si scrive |
+| #499 | `Tests/test_composition.lua` | senza risposta: roster della season meno le risposte, inviti del calendario con e senza season, alt contati una volta, Raid-Helper ed eventi dell'addon; assenze che coprono il giorno; un membro non vede nessuno dei due elenchi |
 | M10.8 | `Tests/test_availability.lua` | solo minuti online; 8 settimane; livelli; interruttore spento ritira; nessun dato di presenza ai raid in nessun record |
 | M10.9 | `Tests/test_rallies.lua` | scadenza da soli, anche tra client; nessuna coordinata nei messaggi e nessuna lettura della posizione; limiti per personaggio e in chi riceve; volatile e solo prima mano; `RASK` dopo l'accesso e dalla pagina; avviso, Centro azioni, vista; silenzio durante un boss; traffico; interruttore spento |
 

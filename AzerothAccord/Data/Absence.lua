@@ -12,6 +12,7 @@
 --   Absence:Own(t)              what the player sees: the newest `:self` record of the own account ({ rec, day, away }) or nil
 --   Absence:SetFor(guid, day)   an officer sets or clears (0) the absence of any character of the guild
 --   Absence.Of(guids, t, byChar) the absence of an account: { rec, day, away, back } or nil
+--   Absence:Covering(stamp)     for officers, who declared an absence covering the day of an event (#499)
 --   Absence:Send()              a member's own records go by WHISPER to up to two online officers (Sync:SendToOfficers); the
 --                               officers pass them on OFFICER (§1.5). Without an officer online it is tried at the next login.
 local ADDON_NAME, ns = ...
@@ -152,6 +153,35 @@ function Absence:AccountOf(guid, t)
 	local guids = {}
 	if g then for _, m in ipairs(g.members) do guids[#guids + 1] = m.guid end else guids[1] = guid end
 	return Absence.Of(guids, t)
+end
+
+-- The accounts of the guild whose absence covers the day of an event (`stamp`: a calendar start), for whoever may see
+-- the absences of others (nil for a member): { { name, day = until } } by name. The newest
+-- record of an account counts (INA-06); it covers the days from the one it was written on to `until`.
+function Absence:Covering(stamp)
+	if not ns.Officer.CanSee("absences") or type(stamp) ~= "number" or not ns.Roster then return nil end
+	local day = floor(stamp / DAY)
+	local byChar, out, seen = Absence.ByChar(), {}, {}
+	for _, member in ipairs(ns.Roster:Members()) do
+		local group = member.guid and ns.Accounts and ns.Accounts:GroupOf(member.guid)
+		local key = group and group.id or member.guid
+		if key and not seen[key] then
+			seen[key] = true
+			local best
+			for _, m in ipairs(group and group.members or { member }) do
+				local rec = byChar[m.guid]
+				if rec and newer(rec, best) then best = rec end
+			end
+			local from = best and best["until"] ~= 0 and timeline().DayNumber(best.from)
+			local back = from and timeline().DayNumber(best["until"])
+			if back and day >= from and day <= back then
+				local main = group and group.main and ns.Roster:ByGUID(group.main)
+				out[#out + 1] = { name = (main or member).name, day = best["until"] }
+			end
+		end
+	end
+	table.sort(out, function(a, b) return ns.Normalize.Less(a.name, b.name) end)
+	return out
 end
 
 ---------------------------------------------------------------------------------------------------------------------

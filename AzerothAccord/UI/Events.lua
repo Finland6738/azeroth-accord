@@ -16,6 +16,8 @@
 -- Discord and not in the game calendar and the reverse, the names that matched nobody (with a hand match), "Put into the
 -- game calendar" (a confirming second click) and the export back to Discord.
 --
+-- Missing (#499): officers also see, under the answers, who was expected and has not answered (Composition:Unanswered)
+-- and who declared an absence covering the event's day (Absence:Covering); a member's model never holds either.
 -- Line-up (M10.7, Data/Composition.lua): every member sees the own place, the raid and the bench; officers also the roles
 -- against the target, who signed up and is not placed, who could fill a short role with MS2, and a row to place them in
 -- the raid or on the bench, take them out and "Write to calendar" (a confirming second click). With FDCP as the source
@@ -125,7 +127,12 @@ function View.Model(key)
 	end
 	m.event = chosen
 	if chosen and chosen.importId then m.rh = View.ImportModel(chosen, m.officer) end
-	if chosen then View.LineupModel(m, chosen) end
+	if chosen then
+		View.LineupModel(m, chosen)
+		-- both nil for whoever may not see them
+		m.unanswered = ns.Composition and ns.Composition:Unanswered(chosen) or nil
+		m.away = ns.Absence and ns.Absence:Covering(chosen.start) or nil
+	end
 	if chosen and not chosen.discordOnly then
 		local me = ns.Compat.Player.GUID()
 		m.role, m.roleFrom = C:SuggestRole(chosen.key)
@@ -148,15 +155,8 @@ end
 
 -- The counts of the season roster by MS1, of the guild's source, or nil without one.
 local function seasonCounts()
-	local C, rows = ns.Composition, nil
-	if ns.Season.Source() == "accord" then
-		local cur = ns.Season:Current()
-		if cur then rows = C.FromAccord(ns.Season:Entries(cur.n)) end
-	elseif ns.FDCP then
-		local pool = ns.FDCP.Pool()
-		if pool and #pool > 0 then rows = (C.FromPool(pool)) end
-	end
-	return rows and C.Count(rows).ms1 or nil
+	local rows = ns.Composition.SeasonRows()
+	return rows and ns.Composition.Count(rows).ms1 or nil
 end
 
 -- What the view shows of an imported event: the own state for everybody, the rest for officers.
@@ -206,9 +206,9 @@ function View.LineupModel(m, event)
 	if m.officer then m.write = ns.RaidHelper.result[C.WriteId(event.key)] end
 end
 
-local function nameLines(out, head, names)
+local function nameLines(out, head, names, tip)
 	if #names == 0 then return end
-	out[#out + 1] = { text = head:format(#names), sub = true }
+	out[#out + 1] = { text = head:format(#names), sub = true, tip = tip }
 	for i = 1, #names, View.NAMES_PER_LINE do
 		local part = {}
 		for j = i, min(#names, i + View.NAMES_PER_LINE - 1) do part[#part + 1] = names[j] end
@@ -309,6 +309,23 @@ local function lineupLines(out, m)
 	nameLines(out, L["LINEUP_OFFERS"], offers)
 	if not l.read then add(L["EVENTS_ANSWERS_LATER"], "muted")
 	elseif #l.raid + #l.bench + #l.free == 0 then add(L["LINEUP_NOBODY"], "muted") end
+end
+
+-- Who the officers still miss (#499): who was expected and has not answered, and who declared an absence for the day.
+-- The model holds neither for a member.
+local function missingLines(out, m)
+	local u = m.unanswered
+	if u then
+		if not u.from then out[#out + 1] = { text = L["EVENTS_NO_ANSWER_UNKNOWN"], muted = true }
+		elseif #u.names == 0 then out[#out + 1] = { text = L["EVENTS_NO_ANSWER_NONE"], muted = true }
+		else
+			nameLines(out, L["EVENTS_NO_ANSWER"], shorten(u.names),
+				L[u.from == "season" and "EVENTS_NO_ANSWER_SEASON_TIP" or "EVENTS_NO_ANSWER_INVITES_TIP"])
+		end
+	end
+	local away = {}
+	for i, a in ipairs(m.away or {}) do away[i] = L["EVENTS_AWAY_NAME"]:format(short(a.name), ns.Absence.DayText(a.day)) end
+	nameLines(out, L["EVENTS_AWAY"], away, L["EVENTS_AWAY_TIP"])
 end
 
 -- The Raid-Helper part of the chosen event.
@@ -416,6 +433,7 @@ function View.Lines(m)
 	out[#out].tip = ns.Dates.StampTip(e.start)
 	if e.discordOnly then
 		if not e.game then add(L["RH_NOT_IN_GAME"], "warn") end
+		missingLines(out, m)
 		lineupLines(out, m)
 		importLines(out, m)
 		return out
@@ -462,6 +480,7 @@ function View.Lines(m)
 	elseif not e.addonOnly then
 		add(m.blocked and View.ReasonText(m.blocked) or L["EVENTS_ANSWERS_LATER"], "muted")
 	end
+	missingLines(out, m)
 	lineupLines(out, m)
 	importLines(out, m)
 	return out
@@ -962,5 +981,6 @@ if ns.addon then
 			"ROSTER_UPDATED", "ACCOUNTS_UPDATED", "FEATURE_CHANGED", "FDCP_CHANGED", "THEME_CHANGED" }) do
 			ns.Bus:On(event, changed)
 		end
+		ns.Bus:On("STORE_CHANGED", function(set) if set == "absence" then changed() end end)
 	end
 end

@@ -358,6 +358,154 @@ describe("with FDCP as the source", function()
 	end)
 end)
 
+-- Who has not answered and who is absent (#499; SPEC-14 §5.6).
+local function shorts(list)
+	local out = {}
+	for i, name in ipairs(list) do out[i] = (name:match("^([^%-]+)")) end
+	table.sort(out)
+	return table.concat(out, ",")
+end
+
+-- An absence an officer set for `guid`, declared today and ending `days` from today (nil: cleared).
+local function absent(guid, days)
+	local t = GetServerTime()
+	local from = A().Timeline.DayOf(t)
+	S():Records("absence")[guid .. ":off"] = { id = guid .. ":off", author = OFF, rev = 1, time = t, char = guid, from = from,
+		["until"] = days and A().Timeline.DayOf(t + days * DAY) or 0 }
+end
+
+local function away(e)
+	local out = {}
+	for _, a in ipairs(A().Absence:Covering(e.start)) do out[#out + 1] = a.name end
+	return shorts(out)
+end
+
+describe("who has not answered", function()
+	before_boot(setup(1))
+
+	it("is the season roster without who signed up, whatever the answer", function()
+		local st = Mock.calendar.STATUS
+		local e = event({ invite("Tilda", TILDA, "WARRIOR", st.Signedup), invite("Ruggine", RUGGINE, "ROGUE", st.Declined) })
+		season()
+		local u = P():Unanswered(e)
+		eq(u.from, "season")
+		eq(shorts(u.names), "Nuvola,Orsetto")
+		contains(lines("c701"), "No answer (2)")
+		C().invites.c701.list[#C().invites.c701.list + 1] = { name = "Nuvola", guid = NUVOLA, status = st.Declined, answer = "no" }
+		eq(shorts(P():Unanswered(e).names), "Orsetto", "a no is an answer")
+	end)
+
+	it("counts a player with several characters once", function()
+		local e = event({ invite("Pastello", PASTELLO, "PRIEST", Mock.calendar.STATUS.Signedup) })
+		season()
+		eq(shorts(P():Unanswered(e).names), "Nuvola,Tilda", "the alt signed up for Orsetto")
+		C().invites.c701.list = {}
+		local t = GetServerTime()
+		S():Records("season")["E:1:" .. PASTELLO] = { id = "E:1:" .. PASTELLO, author = PASTELLO, rev = 1, time = t,
+			kind = "entry", n = 1, class = "PRIEST", ms1 = { spec = "HOLY", role = "healer" }, first = t }
+		eq(#P():Unanswered(e).names, 3, "two declarations of one account are one name")
+	end)
+
+	it("takes the calendar's invites, answered or not", function()
+		local st = Mock.calendar.STATUS
+		local e = event({ invite("Tilda", TILDA, "WARRIOR", st.Confirmed), invite("Nuvola", NUVOLA, "DRUID", st.Invited),
+			invite("Ruggine", RUGGINE, "ROGUE", st.Invited), invite("Orsetto", ORSO, "MAGE", st.Invited),
+			invite("Pastello", PASTELLO, "PRIEST", st.NotSignedup) })
+		-- without a season roster: who was invited and has not answered
+		local u = P():Unanswered(e)
+		eq(u.from, "invites")
+		eq(#u.names, 3, "Orsetto and Pastello are one")
+		contains(lines("c701"), "No answer (3)")
+		-- with one: the season members, so Ruggine (not in it) is not asked for
+		season()
+		u = P():Unanswered(e)
+		eq(u.from, "season")
+		eq(shorts(u.names), "Nuvola,Orsetto")
+	end)
+
+	it("says when there is nobody to compare with, or nobody left", function()
+		local e = event()
+		local u = P():Unanswered(e)
+		isNil(u.from)
+		contains(lines("c701"), "No answer: there is no season roster")
+		season()
+		contains(lines("c701"), "Everybody expected has answered.")
+	end)
+
+	it("takes a sign-up of Raid-Helper as an answer, also on an event only on Discord", function()
+		local e = event({})
+		season()
+		imported({ { g = TILDA, st = "absence" } })
+		e.importId = "55"
+		eq(shorts(P():Unanswered(e).names), "Nuvola,Orsetto")
+		eq(shorts(P():Unanswered({ key = "h55", importId = "55", discordOnly = true, start = e.start }).names), "Nuvola,Orsetto")
+	end)
+
+	it("takes the answers of an event of the addon", function()
+		ready()
+		season()
+		local at = startAt()
+		S():Records("raidev")["A:f" .. OFF .. ":1:" .. NUVOLA] = { id = "A:f" .. OFF .. ":1:" .. NUVOLA, author = NUVOLA, rev = 1,
+			time = GetServerTime(), answer = "no", role = "healer", at = at }
+		local u = P():Unanswered({ key = "f" .. OFF .. ":1", addonOnly = true, start = at })
+		eq(shorts(u.names), "Orsetto,Tilda")
+	end)
+
+	it("waits for the answers of the calendar to be read", function()
+		local e = event()
+		season()
+		C().invites.c701 = nil
+		isNil(P():Unanswered(e))
+		falsy(lines("c701"):find("No answer (", 1, true))
+		falsy(lines("c701"):find("No answer:", 1, true))
+	end)
+end)
+
+describe("who declared an absence", function()
+	before_boot(setup(1))
+
+	it("lists the accounts whose absence covers the day of the event, once", function()
+		local e = event()   -- two days from now
+		absent(TILDA, 2)    -- back on the day of the event: still away that day
+		absent(NUVOLA, 1)   -- back the day before
+		absent(RUGGINE)     -- cleared
+		absent(PASTELLO, 10)
+		eq(away(e), "Orsetto,Tilda", "the alt's absence is the account's")
+		local t = lines("c701")
+		contains(t, "Absent that day (2)")
+		contains(t, "(until " .. A().Absence.DayText(A().Timeline.DayOf(GetServerTime() + 10 * DAY)) .. ")")
+		eq(away({ start = e.start - 4 * DAY }), "", "not before it was declared")
+	end)
+end)
+
+describe("a member and the missing people", function()
+	before_boot(setup(3))
+
+	it("never gets the absences nor who has not answered", function()
+		local e = event({})
+		-- a season opened by an officer: a member only reads it
+		local t = GetServerTime()
+		S():Records("season")["S:1"] = { id = "S:1", author = OFF, rev = 1, time = t, kind = "season", n = 1, name = "Naxx",
+			start = A().Timeline.DayOf(t), opened = t }
+		S():Records("season")["E:1:" .. TILDA] = { id = "E:1:" .. TILDA, author = TILDA, rev = 1, time = t, kind = "entry", n = 1,
+			class = "WARRIOR", ms1 = { spec = "PROTECTION", role = "tank" }, first = t }
+		eq(#P().SeasonRows(), 1)
+		absent(TILDA, 10)
+		absent(NUVOLA, 10)
+		isNil(A().Absence:Covering(e.start))
+		isNil(P():Unanswered(e))
+		local m = V().Model("c701")
+		isNil(m.away)
+		isNil(m.unanswered)
+		for _, l in ipairs(V().Lines(m)) do
+			local said = l.text .. " " .. tostring(l.tip)
+			falsy(said:find("Absent", 1, true), said)
+			falsy(said:find("until", 1, true), said)
+			falsy(said:find("No answer (", 1, true), said)
+		end
+	end)
+end)
+
 describe("with the switch season off", function()
 	before_boot(setup(1, {}, { season = false, raid = false }))
 
