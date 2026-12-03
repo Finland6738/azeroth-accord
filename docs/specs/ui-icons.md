@@ -126,7 +126,7 @@ direttamente, o che è nell'atlante senza uso.
 | `group_add` | Pubblica un gruppo, recluta; invita il candidato nella gilda (M22.3); entrato nella gilda nella Timeline (#376) | `action.APPDESK_INVITE`, `page.groups:form`, `profile.recruitment`, `timeline.joined` |
 | `group_eye` | Cercagruppi, trova un gruppo | `action.QUESTS_FIND_GROUP`, `notice.groups`, `page.groups:list` |
 | `group_remove` | Chiudi un gruppo, gruppo uscito; uscito dalla gilda nella Timeline (#376) | `timeline.left` |
-| `groups` | Gilda; senza gilda, la destinazione Guilds (le gilde scoperte, Q173) | `nav.guild`, `nav.guilds` |
+| `groups` | Gilda; senza gilda, la destinazione Guilds (le gilde scoperte, Q173): da #529 la barra vi disegna l'illustrazione di Guild Finder (§5) e il glifo resta solo come posto del badge | `nav.guild`, `nav.guilds` |
 | `handyman` | Ordini di creazione, chiedi di creare (*Request craft*, #442), posso aiutare | `action.BRD_HELP`, `action.CR_REQUEST`, `action.ORD_MAKE`, `action.ORD_PLACE`, `home.craft`, `notice.orders`, `page.orders` |
 | `heart_broken` | Like tolto | — |
 | `help` | Aiuto, forse | `action.EVENTS_TENTATIVE` |
@@ -242,3 +242,5 @@ finché il proprietario non sceglie.
 ## 5. Il logo
 
 Il **logo** di Azeroth Accord (`Media/logo_64`, `logo_256`) non è un'icona dell'atlante: dice «Azeroth Accord» e nient'altro, e nessun'altra cosa lo usa. È l'icona del **pulsante della minimappa** e dell'**oggetto broker** (#451), dello scomparto degli addon (`## IconTexture` del TOC), della scheda Accord della finestra della gilda, della barra del titolo e della pagina Info. Il pulsante della minimappa è quello di LibDBIcon, con il bordo del gioco: nessun file nuovo.
+
+L'**icona di Guild Finder** (`Media/guild_finder_128`, `guild_finder_64`; issue #529) non è un'icona dell'atlante né il logo: è l'illustrazione fornita dal proprietario (una torre con tre stendardi su verde acqua scuro, sorgente `assets/guild-finder-icon.webp`, fuori dal pacchetto), ritagliata a cerchio con il bordo morbido da `tools/make_media.py` perché si legga alle piccole misure. Dice «Guild Finder: trova una gilda» e si usa solo per chi **non ha gilda**: è l'icona della destinazione **Guilds** della barra ridotta (al posto del glifo `groups`, che resta nella tabella sopra per la gilda e come posto del badge) e la faccia dell'**icona sullo schermo** senza gilda ([SPEC-25 §9.4](SPEC-25-guild-discovery.md#94-licona-sullo-schermo-529)). È un'immagine con i suoi colori: non si tinge mai, in nessun tema e in nessun modo per i colori. La faccia degli ufficiali della stessa icona sullo schermo è lo **stemma della gilda** in miniatura (dati della gilda, non un'icona).

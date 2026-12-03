@@ -25,6 +25,7 @@ It keeps nothing of its own and decides nothing for you. Every line is read from
 | *Vote: …* *(from `v0.14.0`)* | everybody who has not voted an open [poll](Polls) | the poll in **Polls** | you vote, or the poll closes |
 | *Trial of … ended on …: decide* and *… left the guild during the trial* *(from `v0.12.0`)* | officers and the Guild Master, from the end day | the **Trials** page of the [Officers tab](Guild-Roster), on that trial | an officer closes or extends the trial |
 | *Welcome checklist: 2 of 4 done* *(from `v0.12.0`)* | you, as a new member | the [welcome checklist](#welcome-checklist), on top of the same page | every item is done, you press **Dismiss**, or 30 days after you joined |
+| *Guild applications waiting for an answer: 2* *(next version)* | officers and the Guild Master, while applications wait | the **Applications** page of the Officers destination ([Guild applications](Guild-Applications)) | no application waits any more |
 | *Set up Accord for your guild* | officers and the Guild Master, while the guild is not set up | the next of the three setup pages you have not opened: **Officers → Public profile**, **Season** (where the season roster comes from), **Settings → Community** | you have opened them, another officer has published the profile and chosen the roster source, or you press **Done** |
 
 An officer who asks the bank for something sees the request twice: to decide it, and as their own reminder.

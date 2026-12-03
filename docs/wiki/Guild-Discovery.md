@@ -14,6 +14,14 @@ From `v0.22.0` the page also has **Apply**, the one way to contact a guild: see 
 
 Accord now opens for a character **without a guild**: `/accord`, the minimap button and the addons compartment open the window with a short rail: **Guilds**, **Personal** and **Settings**.
 
+From the next version the **Guilds** destination has the **Guild Finder** picture (a tower with three banners), and the same picture is a small round **Guild Finder icon on your screen**:
+
+- **Left click** opens **Guilds → Discover**.
+- **Right click** shows a short list of your applications, the new answers first, with **Open my applications** and **Open Accord**.
+- The red badge counts the **answers you have not seen yet** ([[Guild applications|Guild-Applications]]).
+- **Shift-drag** moves it; each character keeps its own place. It hides during combat.
+- *Settings → Notices → Notification icon on screen* hides it ([[Settings|Settings]]).
+
 ### Discover a guild
 
 1. **Right-click a player** of your faction (in the world, on the target frame, in a party or raid frame, on a name in the chat) and choose **Discover guild**.

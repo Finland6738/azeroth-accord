@@ -3,6 +3,7 @@
 -- unchanged. One block per table, KEY = true, in the order of SPEC-27 §2.
 return {
 itIT = {
+	FLOAT_LINE = true, FLOAT_TIP_TITLE_GUILDLESS = true,   -- the floating icon (#529): "%s · %s" and the name Guild Finder
 	BK_WHY_TITLE = true,   -- "Build: %s", "Talent: %s", "Item: %s": the same word (#421)
 	GPAGE_KIND_PVE = true, GPAGE_KIND_PVP = true, GPED_ROLE_DAMAGE = true, GPED_ROLE_HEALER = true, GPED_ROLE_TANK = true, GPROF_LANG_SHORT_BG = true, GPROF_LANG_SHORT_CS = true, GPROF_LANG_SHORT_DA = true, GPROF_LANG_SHORT_EL = true, GPROF_LANG_SHORT_FI = true, GPROF_LANG_SHORT_FIL = true, GPROF_LANG_SHORT_HR = true, GPROF_LANG_SHORT_ID = true, GPROF_LANG_SHORT_JA = true, GPROF_LANG_SHORT_MS = true, GPROF_LANG_SHORT_NL = true, GPROF_LANG_SHORT_NO = true, GPROF_LANG_SHORT_RO = true, GPROF_LANG_SHORT_SK = true, GPROF_LANG_SHORT_SL = true, GPROF_LANG_SHORT_SR = true, GPROF_LANG_SHORT_SV = true, GPROF_LANG_SHORT_TR = true, GPROF_LANG_SHORT_UK = true, GPROF_LANG_SHORT_VI = true,   -- #395 #397 #400 #406: language codes, names, PvE/PvP, roles the same as English
 	RALLY_HOURS = true,   -- "%d h", the rallies' whole hours (issue #384): numbers only
@@ -73,6 +74,7 @@ itIT = {
 	GOLDT_DATE = true, GOLDT_TIP_LINE = true, GOLDT_TIP_CHANGE = true,   -- M19.11: "1 dic", "name: gold": placeholders only
 },
 frFR = {
+	FLOAT_LINE = true, FLOAT_TIP_TITLE_GUILDLESS = true,   -- the floating icon (#529): "%s · %s" and the name Guild Finder
 	GPED_ROLE_DAMAGE = true, GPED_ROLE_TANK = true, GPROF_LANG_FIL = true, GPROF_LANG_SHORT_BG = true, GPROF_LANG_SHORT_CS = true, GPROF_LANG_SHORT_DA = true, GPROF_LANG_SHORT_EL = true, GPROF_LANG_SHORT_FI = true, GPROF_LANG_SHORT_FIL = true, GPROF_LANG_SHORT_HR = true, GPROF_LANG_SHORT_ID = true, GPROF_LANG_SHORT_JA = true, GPROF_LANG_SHORT_MS = true, GPROF_LANG_SHORT_NL = true, GPROF_LANG_SHORT_NO = true, GPROF_LANG_SHORT_RO = true, GPROF_LANG_SHORT_SK = true, GPROF_LANG_SHORT_SL = true, GPROF_LANG_SHORT_SR = true, GPROF_LANG_SHORT_SV = true, GPROF_LANG_SHORT_TR = true, GPROF_LANG_SHORT_UK = true, GPROF_LANG_SHORT_VI = true,   -- #395 #397 #400 #406: language codes, names, PvE/PvP, roles the same as English
 	RALLY_HOURS = true,   -- "%d h", the rallies' whole hours (issue #384): numbers only
 	-- identical to English on purpose: names, loanwords, cognates and bare numbers (M23.3)
@@ -133,6 +135,7 @@ frFR = {
 	VIEW_KUDOS = true, VIEW_QUIZ = true, VIEW_RAID = true, WINDOW_TITLE = true,
 },
 deDE = {
+	FLOAT_LINE = true, FLOAT_TIP_TITLE_GUILDLESS = true,   -- the floating icon (#529): "%s · %s" and the name Guild Finder
 	BK_WHY_TALENT = true, BK_WHY_TITLE = true,   -- "Build: %s", "Talent: %s", "Item: %s": the same word (#421)
 	GPAGE_KIND_PVE = true, GPAGE_KIND_PVP = true, GPED_ROLE_DAMAGE = true, GPED_ROLE_TANK = true, GPROF_LANG_FIL = true, GPROF_LANG_SHORT_BG = true, GPROF_LANG_SHORT_CS = true, GPROF_LANG_SHORT_DA = true, GPROF_LANG_SHORT_EL = true, GPROF_LANG_SHORT_FI = true, GPROF_LANG_SHORT_FIL = true, GPROF_LANG_SHORT_HR = true, GPROF_LANG_SHORT_ID = true, GPROF_LANG_SHORT_JA = true, GPROF_LANG_SHORT_MS = true, GPROF_LANG_SHORT_NL = true, GPROF_LANG_SHORT_NO = true, GPROF_LANG_SHORT_RO = true, GPROF_LANG_SHORT_SK = true, GPROF_LANG_SHORT_SL = true, GPROF_LANG_SHORT_SR = true, GPROF_LANG_SHORT_SV = true, GPROF_LANG_SHORT_TR = true, GPROF_LANG_SHORT_UK = true, GPROF_LANG_SHORT_VI = true,   -- #395 #397 #400 #406: language codes, names, PvE/PvP, roles the same as English
 	RALLY_AHEAD_IN = true,   -- "In %s": the same words in German (issue #384)
@@ -199,6 +202,7 @@ deDE = {
 	VIEW_QUIZ = true, VIEW_RAID = true, WINDOW_TITLE = true,
 },
 esES = {
+	FLOAT_LINE = true, FLOAT_TIP_TITLE_GUILDLESS = true,   -- the floating icon (#529): "%s · %s" and the name Guild Finder
 	BK_WHY_TITLE = true,   -- "Build: %s", "Talent: %s", "Item: %s": the same word (#421)
 	GPED_ROLE_DAMAGE = true, GPROF_LANG_FIL = true, GPROF_LANG_SHORT_BG = true, GPROF_LANG_SHORT_CS = true, GPROF_LANG_SHORT_DA = true, GPROF_LANG_SHORT_EL = true, GPROF_LANG_SHORT_FI = true, GPROF_LANG_SHORT_FIL = true, GPROF_LANG_SHORT_HR = true, GPROF_LANG_SHORT_ID = true, GPROF_LANG_SHORT_JA = true, GPROF_LANG_SHORT_MS = true, GPROF_LANG_SHORT_NL = true, GPROF_LANG_SHORT_NO = true, GPROF_LANG_SHORT_RO = true, GPROF_LANG_SHORT_SK = true, GPROF_LANG_SHORT_SL = true, GPROF_LANG_SHORT_SR = true, GPROF_LANG_SHORT_SV = true, GPROF_LANG_SHORT_TR = true, GPROF_LANG_SHORT_UK = true, GPROF_LANG_SHORT_VI = true,   -- #395 #397 #400 #406: language codes, names, PvE/PvP, roles the same as English
 	RALLY_HOURS = true,   -- "%d h", the rallies' whole hours (issue #384): numbers only
@@ -239,6 +243,7 @@ esES = {
 	VIEW_BINGO = true, VIEW_BK_BUILDS = true, VIEW_BUILDS = true, VIEW_KUDOS = true, WINDOW_TITLE = true,
 },
 ptBR = {
+	FLOAT_LINE = true, FLOAT_TIP_TITLE_GUILDLESS = true,   -- the floating icon (#529): "%s · %s" and the name Guild Finder
 	BK_WHY_ITEM = true, BK_WHY_TITLE = true,   -- "Build: %s", "Talent: %s", "Item: %s": the same word (#421)
 	GPAGE_KIND_PVE = true, GPAGE_KIND_PVP = true, GPED_ROLE_DAMAGE = true, GPROF_LANG_FIL = true, GPROF_LANG_SHORT_BG = true, GPROF_LANG_SHORT_CS = true, GPROF_LANG_SHORT_DA = true, GPROF_LANG_SHORT_EL = true, GPROF_LANG_SHORT_FI = true, GPROF_LANG_SHORT_FIL = true, GPROF_LANG_SHORT_HR = true, GPROF_LANG_SHORT_ID = true, GPROF_LANG_SHORT_JA = true, GPROF_LANG_SHORT_MS = true, GPROF_LANG_SHORT_NL = true, GPROF_LANG_SHORT_NO = true, GPROF_LANG_SHORT_RO = true, GPROF_LANG_SHORT_SK = true, GPROF_LANG_SHORT_SL = true, GPROF_LANG_SHORT_SR = true, GPROF_LANG_SHORT_SV = true, GPROF_LANG_SHORT_TR = true, GPROF_LANG_SHORT_UK = true, GPROF_LANG_SHORT_VI = true,   -- #395 #397 #400 #406: language codes, names, PvE/PvP, roles the same as English
 	RALLY_HOURS = true,   -- "%d h", the rallies' whole hours (issue #384): numbers only
@@ -283,6 +288,7 @@ ptBR = {
 	VIEW_BINGO = true, VIEW_BK_BUILDS = true, VIEW_BUILDS = true, VIEW_KUDOS = true, VIEW_QUIZ = true, WINDOW_TITLE = true,
 },
 ruRU = {
+	FLOAT_LINE = true, FLOAT_TIP_TITLE_GUILDLESS = true,   -- the floating icon (#529): "%s · %s" and the name Guild Finder
 	GPAGE_KIND_PVE = true, GPAGE_KIND_PVP = true, GPROF_LANG_SHORT_BG = true, GPROF_LANG_SHORT_CS = true, GPROF_LANG_SHORT_DA = true, GPROF_LANG_SHORT_EL = true, GPROF_LANG_SHORT_FI = true, GPROF_LANG_SHORT_FIL = true, GPROF_LANG_SHORT_HR = true, GPROF_LANG_SHORT_ID = true, GPROF_LANG_SHORT_JA = true, GPROF_LANG_SHORT_MS = true, GPROF_LANG_SHORT_NL = true, GPROF_LANG_SHORT_NO = true, GPROF_LANG_SHORT_RO = true, GPROF_LANG_SHORT_SK = true, GPROF_LANG_SHORT_SL = true, GPROF_LANG_SHORT_SR = true, GPROF_LANG_SHORT_SV = true, GPROF_LANG_SHORT_TR = true, GPROF_LANG_SHORT_UK = true, GPROF_LANG_SHORT_VI = true,   -- #395 #397 #400 #406: language codes, names, PvE/PvP, roles the same as English
 	-- names, loanwords, abbreviations (EN, DS, MS1, PvP) and strings made only of placeholders and numbers, the same in Russian
 	ADDON_TITLE = true, AUC_BAG_LINE = true, AUC_BAR_INFO = true, AUC_HOURS_HINT = true, BANKRANK_TITLE = true,
@@ -313,6 +319,7 @@ ruRU = {
 	THEME_NEBULA = true, TL_LINE = true, TRI_NOTE_LINE = true, WINDOW_TITLE = true,
 },
 koKR = {
+	FLOAT_LINE = true, FLOAT_TIP_TITLE_GUILDLESS = true,   -- the floating icon (#529): "%s · %s" and the name Guild Finder
 	GPAGE_KIND_PVE = true, GPAGE_KIND_PVP = true, GPROF_LANG_SHORT_BG = true, GPROF_LANG_SHORT_CS = true, GPROF_LANG_SHORT_DA = true, GPROF_LANG_SHORT_EL = true, GPROF_LANG_SHORT_FI = true, GPROF_LANG_SHORT_FIL = true, GPROF_LANG_SHORT_HR = true, GPROF_LANG_SHORT_ID = true, GPROF_LANG_SHORT_JA = true, GPROF_LANG_SHORT_MS = true, GPROF_LANG_SHORT_NL = true, GPROF_LANG_SHORT_NO = true, GPROF_LANG_SHORT_RO = true, GPROF_LANG_SHORT_SK = true, GPROF_LANG_SHORT_SL = true, GPROF_LANG_SHORT_SR = true, GPROF_LANG_SHORT_SV = true, GPROF_LANG_SHORT_TR = true, GPROF_LANG_SHORT_UK = true, GPROF_LANG_SHORT_VI = true,   -- #395 #397 #400 #406: language codes, names, PvE/PvP, roles the same as English
 	-- M23.6: names (Accord, the themes, FDCP, Discord, Battle.net, PvP, DKP, CSV), codes (MS1, OS, EN) and strings of
 	-- placeholders, numbers and punctuation only, the same in Korean
@@ -344,6 +351,7 @@ koKR = {
 	THEME_AURORA = true, THEME_NEBULA = true, TL_LINE = true, TRI_NOTE_LINE = true, WINDOW_TITLE = true,
 },
 zhCN = {
+	FLOAT_LINE = true, FLOAT_TIP_TITLE_GUILDLESS = true,   -- the floating icon (#529): "%s · %s" and the name Guild Finder
 	GPAGE_KIND_PVE = true, GPAGE_KIND_PVP = true, GPROF_LANG_SHORT_BG = true, GPROF_LANG_SHORT_CS = true, GPROF_LANG_SHORT_DA = true, GPROF_LANG_SHORT_EL = true, GPROF_LANG_SHORT_FI = true, GPROF_LANG_SHORT_FIL = true, GPROF_LANG_SHORT_HR = true, GPROF_LANG_SHORT_ID = true, GPROF_LANG_SHORT_JA = true, GPROF_LANG_SHORT_MS = true, GPROF_LANG_SHORT_NL = true, GPROF_LANG_SHORT_NO = true, GPROF_LANG_SHORT_RO = true, GPROF_LANG_SHORT_SK = true, GPROF_LANG_SHORT_SL = true, GPROF_LANG_SHORT_SR = true, GPROF_LANG_SHORT_SV = true, GPROF_LANG_SHORT_TR = true, GPROF_LANG_SHORT_UK = true, GPROF_LANG_SHORT_VI = true,   -- #395 #397 #400 #406: language codes, names, PvE/PvP, roles the same as English
 	-- M23.6: names (Accord, the themes, FDCP, Discord, PvP, DKP, CSV), codes (MS1, OS, EN) and strings of placeholders,
 	-- numbers and punctuation only, the same in Chinese

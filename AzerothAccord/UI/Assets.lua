@@ -47,6 +47,10 @@ Assets.textures = {
 Assets.logos = {
 	logo_256     = { path = "Interface\\AddOns\\AzerothAccord\\Media\\logo_256.tga",         w = 256, h = 256 },
 	logo_64      = { path = "Interface\\AddOns\\AzerothAccord\\Media\\logo_64.tga",          w = 64,  h = 64 },
+	-- the Guild Finder artwork (supplied by the owner, issue #529), cut to a circle: the Guilds destination of the
+	-- guild-less rail and the guild-less floating icon (UI/FloatIcon.lua; docs/specs/ui-icons.md §5)
+	guild_finder_128 = { path = "Interface\\AddOns\\AzerothAccord\\Media\\guild_finder_128.tga", w = 128, h = 128 },
+	guild_finder_64  = { path = "Interface\\AddOns\\AzerothAccord\\Media\\guild_finder_64.tga",  w = 64,  h = 64 },
 	nebula_dark  = { path = "Interface\\AddOns\\AzerothAccord\\Media\\nebula_dark_256.tga",  w = 256, h = 256 },
 	nebula_light = { path = "Interface\\AddOns\\AzerothAccord\\Media\\nebula_light_256.tga", w = 256, h = 256 },
 }

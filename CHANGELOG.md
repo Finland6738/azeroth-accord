@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (floating icons: Guild Finder for players without a guild, guild emblem for officers, #529)
+
+- **Officers' icon on screen**: the Guild Master and the officers get a small round icon with the **guild emblem** in miniature (the published profile's emblem or the custom logo, with the guild page's metal frame; a plain shield with the initial when nothing is published). A badge counts the applications waiting. Left click opens or closes Accord; right click opens a **quick list** of the latest five open applications with **Invite to guild** (through the same door as the table, issue #455) and **Decline application** (it asks first, with the table's dialog), **Open all applications** and **Open Accord**. Ported from Azeroth Guild Finder's notification icon. A member never sees it.
+- **Guild Finder icon** for players without a guild: the owner's Guild Finder artwork (a tower with three banners) is the icon of the **Guilds** destination and of a round icon on screen. Its badge counts the answers to your applications not seen yet; left click opens **Guilds → Discover**, right click lists your applications.
+- Both icons move with **Shift-drag** (the place is kept per character), hide in combat and say their actions and count in the tooltip. *Settings → Notices*: **Notification icon on screen** (on) and, for officers, **Only when something is pending** (on); the sound is the existing *Sound* switch of the *Applications* notices.
+- The applications waiting are also an **Action Center** row (*Guild applications waiting for an answer: N*, it opens the table) and a line of the **minimap button's tooltip**; without a guild, the tooltip says the new answers.
+- New texture and Lua files (`Media/guild_finder_*.tga`, `UI/FloatIcon.lua`, `UI/FloatIconModel.lua`): restart the game, `/reload` is not enough. Not checked in the real client: the look of the texture and of the emblem at this size, Shift-drag, Invite from the quick list.
+
 ### Changed (Whisper and Invite from every view, and blocked actions, #455)
 
 - **Whisper and Invite** work the same in every view: the member card, quest holders, orders, *Someone new*, the board, mentors, the wishlist, auctions and the officers' applications. They use the spelling of the name that avoids "player not found", and **Invite** says in chat why it cannot: offline, in combat, already in your group or not the leader (review M-02).

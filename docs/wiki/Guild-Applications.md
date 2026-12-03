@@ -64,6 +64,19 @@ Every row has the player (with the word *Blocked* if so), the class, the level, 
 
 A button that cannot act is off, and its tooltip says why. All the officers see the same applications and the same decisions: the first decision wins.
 
+### The icon on your screen
+
+From the next version the Guild Master and the officers also have a small round **icon on screen** with the **guild emblem** (the emblem of the published profile, or the custom logo when it is shown; a plain shield with the guild's initial when nothing is published). A red badge counts the applications **waiting for an answer**.
+
+- **Left click** opens or closes Accord.
+- **Right click** opens the **quick list**: the latest five open applications (player, class and level, date), each with **Invite to guild** and **Decline application** (it asks first, as in the table), then **Open all applications** and **Open Accord**. Escape closes it.
+- **Shift-drag** moves the icon; each character keeps its own place. It hides during combat.
+- By default it shows only while an application waits: *Settings → Notices → Only when something is pending*. *Notification icon on screen* hides it altogether. The **sound** of a new application is the *Sound* switch of the *Applications* notices, in the same card.
+
+The applications waiting are also a line of the [[Action Center|Action-Center]] (*Guild applications waiting for an answer: 2*, a click opens the table) and of the minimap button's tooltip. A member never sees any of this.
+
+Without a guild, the same icon is the **Guild Finder** icon: its badge counts the answers to your applications that you have not seen yet ([[Guild discovery|Guild-Discovery]]).
+
 ### Blocked players
 
 The **Blocked players** list says who is blocked, who blocked them and when, with **Unblock**. A block never expires: it lasts until you unblock. After **Unblock** the player may apply again, under the same rules (a week after a withdrawal, never after a decline). A block stops applications only: the player still gets the guild's public profile when they ask for it.

@@ -13,6 +13,7 @@
 --   Desk:Decline(id, click), Desk:Archive(id, click), Desk:Unarchive(id, click)
 --   Desk:AskBlock(id) -> text, Desk:ConfirmBlock(click), Desk:Unblock(who, click)
 --   Desk.Notice(id)                        the toast of a new application (Notify module "apps", kind "new")
+--   Desk.ActionRows(now)                   the Action Center's row of the open applications (provider "apps", #529)
 -- Every button that acts on the game or on the roster takes `click`: true from the button's OnClick, nothing else. Without
 -- it nothing happens ("click"): the addon never invites, whispers or answers on its own (ADR 0023).
 local ADDON_NAME, ns = ...
@@ -340,6 +341,28 @@ local function openNotice() if ns.OfficersView then ns.OfficersView:OpenPage("ap
 if ns.Notify then
 	ns.Notify:Register(Desk.MODULE, { label = "NOTICE_MODULE_APPS", order = 31, feature = "applications", open = openNotice,
 		kinds = { { id = "new", level = "normal", off = "SET_NOTICE_APPS_NEW", group = "APPDESK_NOTICE_MANY" } } })
+end
+
+-- The Action Center (issue #529): one row while applications wait for an answer; it opens Officers > Applications. The
+-- row reads the inbox each time (ACT-04): a decided, withdrawn or expired application leaves it by itself.
+function Desk.ActionRows(now)
+	if not Desk.CanSee() then return {} end
+	now = now or serverNow()
+	local n, oldest = 0, nil
+	for _, row in ipairs(Desk.Rows("open", nil, now)) do
+		n = n + 1
+		if not oldest or row.at < oldest then oldest = row.at end
+	end
+	if n == 0 then return {} end
+	return { { key = "open", urgency = 2, time = oldest or now, title = L("ACT_APPS_OPEN"):format(n), mark = n,
+		open = openNotice } }
+end
+
+if ns.Actions then
+	ns.Actions:Register("apps", { label = "ACT_PROVIDER_APPS", order = 31, feature = "applications",
+		visible = function() return Desk.CanSee() end,
+		events = { "APPINBOX_CHANGED", "APPINBOX_DECIDED", "STORE_CHANGED", "ROLE_CHANGED" },
+		items = function(t) return Desk.ActionRows(t) end })
 end
 
 function Desk:DebugLines()

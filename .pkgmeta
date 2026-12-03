@@ -27,6 +27,7 @@ ignore:
   - Tests
   - docs
   - tools
+  - assets   # the sources of the media (logo, NEBULA logos, Guild Finder artwork): the TGAs of Media/ ship instead
   - .github
   - .gitignore
   - .luarc.json

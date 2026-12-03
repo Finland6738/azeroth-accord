@@ -80,6 +80,10 @@ Tell your officers when you will be back: type the **return date** (YYYY-MM-DD, 
 |---|---|---|
 | Tell me in chat about new bank requests | officers only | on |
 | Tell me in chat when my bank requests are decided | everyone | on |
+| Notification icon on screen *(next version)* | officers with applications on, and players without a guild | on |
+| Only when something is pending *(next version)* | officers only | on |
+
+The **notification icon** is a small round icon you move with Shift-drag (each character keeps its place); it hides during combat. Officers see the guild emblem and the applications waiting, with a quick list on right click ([[Guild applications|Guild-Applications]]); without a guild it is the Guild Finder icon with the answers to your applications ([[Guild discovery|Guild-Discovery]]). *Only when something is pending* keeps the officers' icon away while no application waits. The sound of a new application is the *Sound* switch of the *Applications* notices below.
 
 Each option is a switch. From `v0.9.0` the same card also lets you choose whether the bank notices come as a chat line, a box on screen or a sound, and every notice is kept in the history ([[Action Center|Action-Center]]). It also has the **quiet hours**: when notices wait ([[Action Center|Action-Center]]), and the switch of the chat line of the **summary at login**. Notices never flood you at login. Switching them off does not hide anything: the counter on the Accord tab and the Bank view always show what is waiting ([[Guild Bank|Guild-Bank]]).
 

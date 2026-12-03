@@ -309,6 +309,7 @@ reale di M6.10 (`Tests/test_theme.lua`: tabella di questa pagina e `UI/Theme.lua
 | Elemento | Dove |
 |---|---|
 | Logo dell'addon (`assets/logo-source.webp`) | barra del titolo, voce nell'AddOn Compartment e icona della finestra; texture `logo_256` e `logo_64` generate da `tools/make_media.py` (M6.9). Proposta al proprietario per l'icona della linguetta nella finestra Gilda: [SPEC-10 Q2](SPEC-10-risks-open-questions.md), il logo al posto dello stendardo del client |
+| Illustrazione di Guild Finder (`assets/guild-finder-icon.webp`, del proprietario, #529) | la destinazione *Guilds* senza gilda e l'icona sullo schermo senza gilda; texture `guild_finder_128` e `guild_finder_64` ritagliate a cerchio da `tools/make_media.py`; mai tinte ([ui-icons §5](ui-icons.md), [SPEC-25 §9.4](SPEC-25-guild-discovery.md)) |
 | Loghi NEBULA (`assets/nebula-logo-dark.png`, `assets/nebula-logo-light.png`) | solo nei crediti (Info, M6.15): quello scuro nei temi scuri (Nebula, Accord), quello chiaro in Aurora; usati con il permesso della gilda |
 | Crediti | "Created and designed by Finland", "Made with the Italian guild NEBULA", link alla pagina di NEBULA, Ko-fi, repository e segnalazioni (caselle di sola lettura da copiare), licenza GPL-3.0, `docs/third-party.md`, avviso di fan-made non affiliato a Blizzard |
 

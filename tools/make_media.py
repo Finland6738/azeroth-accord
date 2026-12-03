@@ -17,6 +17,9 @@ file belongs to a theme. All files are 32-bit uncompressed TGA with power-of-two
   circle_ring_32/40 64x64    ring of that circle, 1 point wide at 32 / 40 high: the ends of a segmented button (#440)
   blob_radial       128x128  radial fall-off for generated covers and soft spots
   logo_256, logo_64          the addon logo from assets/logo-source.webp
+  guild_finder_128, guild_finder_64
+                             the Guild Finder artwork (assets/guild-finder-icon.webp, supplied by the owner, issue #529):
+                             a tower with three banners, cut to a circle (soft edge) so that it reads at small sizes
   nebula_dark_256, nebula_light_256
                              the NEBULA guild logos for the credits (assets/nebula-logo-dark.png / -light.png, used with
                              the guild's permission): 256 wide, aspect ratio kept by padding with transparency
@@ -80,6 +83,17 @@ def radial(size):
     return img
 
 
+def round_cut(img, size):
+    """`img` scaled to `size` and cut to a circle with a soft (supersampled) edge."""
+    img = img.convert("RGBA").resize((size, size), Image.LANCZOS)
+    big = size * SS
+    mask = Image.new("L", (big, big), 0)
+    ImageDraw.Draw(mask).ellipse((SS, SS, big - SS - 1, big - SS - 1), fill=255)
+    mask = mask.resize((size, size), Image.LANCZOS)
+    img.putalpha(ImageChops.multiply(img.getchannel("A"), mask))
+    return img
+
+
 def save(img, name):
     path = os.path.join(OUT, name + ".tga")
     img.save(path, compression=None)   # uncompressed 32-bit
@@ -120,6 +134,9 @@ def main():
     logo = Image.open(os.path.join(ROOT, "assets", "logo-source.webp")).convert("RGBA")
     for size in (256, 64):
         made.append(save(logo.resize((size, size), Image.LANCZOS), f"logo_{size}"))
+    art = Image.open(os.path.join(ROOT, "assets", "guild-finder-icon.webp"))
+    for size in (128, 64):
+        made.append(save(round_cut(art, size), f"guild_finder_{size}"))
     for theme in ("dark", "light"):
         made.append(save(fit_width(Image.open(os.path.join(ROOT, "assets", f"nebula-logo-{theme}.png")), 256),
                          f"nebula_{theme}_256"))

@@ -242,6 +242,8 @@ UI\DiscoveredGuilds.lua
 UI\MyApplications.lua
 UI\AppDeskModel.lua
 UI\AppDesk.lua
+UI\FloatIconModel.lua
+UI\FloatIcon.lua
 UI\Actions.lua
 UI\News.lua
 UI\MotdHistory.lua

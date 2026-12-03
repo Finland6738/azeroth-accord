@@ -115,6 +115,8 @@ Config.defaults = {
 			logos = true,           -- show the guilds' custom logos (Data/GuildLogo.lua, #401); off: the standard emblem
 			railLabels = false,     -- the name under each icon of the rail (UI/Shell.lua, owner 2026-11-30); off by default since 2026-12-01 (owner: icons only, the name in a tooltip)
 			minimapButton = true,   -- the minimap button (UI/Minimap.lua, issue #451)
+			floatIcon = true,       -- the floating notification icon (UI/FloatIcon.lua, issue #529)
+			floatPending = true,    -- the officers' icon only while an application waits (issue #529)
 			minimap = {},           -- LibDBIcon's own table, written by it: minimapPos and hide
 			guildPanel = false,     -- the Accord tab opens the panel inside the guild window (true) or the Accord window (false, owner 2026-11-26)
 			groupFilter = { kinds = {}, fits = true, roles = {} } },   -- the saved filters of the Groups view (SPEC-13 §6.10)
@@ -164,6 +166,8 @@ Config.rules = {
 	["account.settings.animations"] = { type = "boolean" },
 	["account.settings.guildPanel"] = { type = "boolean" },
 	["account.settings.minimapButton"] = { type = "boolean" },
+	["account.settings.floatIcon"] = { type = "boolean" },
+	["account.settings.floatPending"] = { type = "boolean" },
 	["account.settings.minimap"] = { type = "table", validate = function(v)
 		return v.minimapPos == nil or (type(v.minimapPos) == "number" and v.minimapPos == v.minimapPos)
 	end },
@@ -224,6 +228,7 @@ Config.rules = {
 	["char.ui.byAccount"] = { type = "boolean" },
 	["char.ui.eventsTools"] = { type = "boolean", optional = true },   -- nil: the officers' rows of Events are open
 	["char.ui.windowPos"] = posRule(),
+	["char.ui.floatPos"] = posRule(),   -- nil until the player moves the floating icon (UI/FloatIcon.lua, issue #529)
 	["char.ui.windowSize"] = sizeRule(),
 	["char.outbox"] = { type = "table" },
 	["char.groups"] = { type = "table" },

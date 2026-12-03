@@ -6,6 +6,8 @@
 -- Options saved per ACCOUNT (AzerothAccordDB.settings), so every character of the player behaves the same:
 --   notifyOfficer   a chat line when a bank request arrives that an officer has not seen (officers only)
 --   notifyDecision  a chat line when a bank request of the player was approved, rejected or fulfilled
+--   floatIcon       the floating notification icon on screen (officers: applications; without a guild: Guild Finder)
+--   floatPending    the officers' icon only while an application waits for an answer
 -- Nothing the addon shares has an option: it is always on (owner, 2026-11-30, ADR 0031).
 -- The look (theme, effects, animations, font: account.settings.*, M6.14) has its own small table, Model.LOOK, read by the
 -- Appearance card; UI/Theme.lua applies a change at once.
@@ -27,6 +29,11 @@ Model.OPTIONS = {
 		group = "notifications", officersOnly = true },
 	{ key = "notifyDecision", path = "account.settings.notifyDecision", label = "SET_NOTIFY_DECISION", tip = "SET_NOTIFY_DECISION_TIP",
 		group = "notifications" },
+	-- the floating icon (issue #529): the officers' (applications) and the guild-less player's (Guild Finder)
+	{ key = "floatIcon", path = "account.settings.floatIcon", label = "SET_FLOAT_ICON", tip = "SET_FLOAT_ICON_TIP",
+		group = "notifications", visible = function() return ns.FloatIconModel ~= nil and ns.FloatIconModel.Mode() ~= nil end },
+	{ key = "floatPending", path = "account.settings.floatPending", label = "SET_FLOAT_PENDING", tip = "SET_FLOAT_PENDING_TIP",
+		group = "notifications", visible = function() return ns.FloatIconModel ~= nil and ns.FloatIconModel.Mode() == "officer" end },
 }
 
 local byKey = {}
@@ -75,6 +82,7 @@ end
 function Model.Visible(key)
 	local o = byKey[key]
 	if not o then return false end
+	if o.visible then return o.visible() == true end
 	if o.officersOnly then return ns.Role ~= nil and ns.Role:IsOfficer() end
 	return true
 end

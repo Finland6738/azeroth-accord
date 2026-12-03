@@ -88,6 +88,11 @@ that the theme tints. GPL-3.0 like the code.
 - **Azeroth Accord logo** (`Media/logo_256.tga`, `Media/logo_64.tga`): made from `assets/logo-source.webp`, the addon's own
   logo, supplied by the repository owner. It is the icon of the AddOn Compartment and of the window. The GPL-3.0 of the code
   does not by itself grant a right to use the logo for another purpose.
+- **Guild Finder artwork** (`Media/guild_finder_128.tga`, `Media/guild_finder_64.tga`): made from
+  `assets/guild-finder-icon.webp` (a tower with three banners on dark teal), **artwork supplied by the repository owner**
+  (issue #529), cut to a circle by `tools/make_media.py`. It is the icon of the Guilds destination for players without a
+  guild and of their floating Guild Finder icon. As for the logo, the GPL-3.0 of the code does not by itself grant a right
+  to use the artwork for another purpose. The source file stays in `assets/`, outside the addon package.
 - **NEBULA logos** (`Media/nebula_dark_256.tga`, `Media/nebula_light_256.tga`): made from `assets/nebula-logo-dark.png` and
   `assets/nebula-logo-light.png`, the logos of the Italian guild NEBULA, **used with the guild's permission** for the credits
   (dark one on dark themes, light one on the light theme). They are not covered by the GPL-3.0 grant for any other use.

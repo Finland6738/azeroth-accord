@@ -48,6 +48,8 @@ Shell.RAIL_ROUND = 40     -- the state layer of an item without its name: a circ
 Shell.RAIL_ITEM = 56      -- the height of one of its items with the names
 Shell.RAIL_ITEM_ICONS = 46 -- and without them: the circle of 40 and 6 apart, as the narrow side menu (#393, 2026-12-02)
 Shell.RAIL_ICON = 24
+Shell.RAIL_ART = 30       -- the Guild Finder artwork of the Guilds destination: a picture reads larger than a glyph (#529)
+Shell.RAIL_ART_IDLE = 0.8 -- its opacity while another destination is chosen
 Shell.RAIL_TOP = 8        -- above its first item and under its last (Settings)
 Shell.RAIL_STATE = { 56, 32 }  -- the state layer of an item (hover, press), a pill behind the icon
 Shell.RAIL_ICON_TOP = 8        -- above the icon of an item that shows its name under it
@@ -59,8 +61,9 @@ Shell.TITLE_GAP = 24      -- between the destination's name and its first tab
 -- The destinations of the rail (owner, 2026-11-27, ui-style §9.11): id, icon of the atlas, name, order. A new
 -- milestone adds pages to one of them, never an icon (a new destination needs the owner's consent).
 Shell.DESTINATIONS = {   -- in the owner's order (2026-12-01)
-	-- only without a guild (M20.5, Q154): the guilds discovered; the icon of the guild, filled when chosen (Q173)
-	{ id = "guilds", icon = "groups", label = L["NAV_GUILDS"] },
+	-- only without a guild (M20.5, Q154): the guilds discovered. Its icon is the owner's Guild Finder artwork (issue #529,
+	-- docs/specs/ui-icons.md §5), a picture in its own colours: `icon` stays for the badge's place and the tests
+	{ id = "guilds", icon = "groups", art = "guild_finder_64", label = L["NAV_GUILDS"] },
 	{ id = "home", icon = "home", label = L["NAV_HOME"] },
 	-- the ninth, the owner's (2026-11-28; SPEC-23 §2, Q105), behind the switch `personal`: this account's characters (M19)
 	{ id = "personal", icon = "person", label = L["NAV_PERSONAL"] },
@@ -390,6 +393,14 @@ local function newRailItem(rail, dest)
 	item.over = Widgets.TrackState(item, Widgets.StateLayer(item, "text-2", { shape = "full", anchor = hit, layer = "BORDER" }))
 	item.icon = Widgets.Icon(item, dest.icon, Shell.RAIL_ICON, "text-2", "ARTWORK")
 	item.icon:SetPoint("CENTER", item, "CENTER", 0, 0)
+	if dest.art and ns.Assets.logos[dest.art] then
+		-- a picture instead of the glyph (the Guilds destination, issue #529): never tinted; the glyph keeps the place
+		item.art = item:CreateTexture(nil, "ARTWORK")
+		item.art:SetTexture(ns.Assets.logos[dest.art].path)
+		item.art:SetSize(Shell.RAIL_ART, Shell.RAIL_ART)
+		item.art:SetPoint("CENTER", item.icon, "CENTER", 0, 0)
+		item.icon:Hide()
+	end
 	item.text = Theme.NewText(item, "label-medium", "text-2")
 	item.text:SetJustifyH("CENTER")
 	if item.text.SetWordWrap then item.text:SetWordWrap(false) end
@@ -427,6 +438,7 @@ local function newRailItem(rail, dest)
 		self.active = on
 		ns.Assets.SetIcon(self.icon, self.iconName, on)
 		Theme.Tint(self.icon, on and "accent-text" or "text-2")
+		if self.art then self.art:SetAlpha(on and 1 or Shell.RAIL_ART_IDLE) end   -- the picture keeps its colours
 		Theme.Text(self.text, on and "accent-text" or "text-2")
 		Widgets.SetStateColor(self.over, on and "accent-text" or "text-2")
 	end
@@ -1060,6 +1072,17 @@ function Shell.FillTooltip(tooltip)
 	if waiting > 0 then
 		r, g, b = Theme.GameColor("gold")
 		tooltip:AddLine(L["BANKNOTE_WAITING"]:format(waiting), r, g, b, true)
+	end
+	-- the applications waiting for an officer, and the answers a guild-less player has not seen (issue #529)
+	local apps = ns.AppDesk and ns.AppDesk.OpenCount() or 0
+	if apps > 0 then
+		r, g, b = Theme.GameColor("gold")
+		tooltip:AddLine(L["FLOAT_TIP_PENDING"]:format(apps), r, g, b, true)
+	end
+	local answers = (not inGuild() and Shell.Guildless() and ns.ApplyModel) and ns.ApplyModel.Unseen() or 0
+	if answers > 0 then
+		r, g, b = Theme.GameColor("gold")
+		tooltip:AddLine(L["FLOAT_TIP_ANSWERS"]:format(answers), r, g, b, true)
 	end
 	local todo = ns.Actions and ns.Actions:Count() or 0   -- 0 while the switch `actions` is off
 	if todo > 0 then

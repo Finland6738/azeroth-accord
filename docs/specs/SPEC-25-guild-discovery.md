@@ -298,7 +298,7 @@ Senza gilda, Accord oggi non apre il pannello (`Shell:OpenView` stampa *You are 
 
 | Destinazione | Pagine | Note |
 |---|---|---|
-| **Guilds** (*Gilde*) | *Discover*, *Discovered guilds*, *My applications* (M22.2, §15.8) | icona scelta in M20.5 tra quelle dell'atlante con la variante piena |
+| **Guilds** (*Gilde*) | *Discover*, *Discovered guilds*, *My applications* (M22.2, §15.8) | icona scelta in M20.5 tra quelle dell'atlante con la variante piena; da #529 l'**illustrazione di Guild Finder** del proprietario (§9.4) |
 | **Personal** | le quattro pagine di [SPEC-23](SPEC-23-personal.md) | i dati sono già solo su questo computer (Q127) |
 | Impostazioni | aspetto, lingua, visione dei colori, *What I share* | le impostazioni della gilda non ci sono |
 
@@ -330,6 +330,25 @@ Il contenuto di ogni sezione resta quello di M20.5:
 Stati: nessuna richiesta ancora (*Right-click a player and choose Discover guild*, con i ripieghi di §8); in attesa (*Asking <nome>…*, con il tempo); `none` (*<Gilda> uses Accord but has not published a profile*); nessuna risposta (§7); limite di §6.3 (la copia tenuta e *You can ask again in 6 min*).
 
 **Fatto in M20.5** (`UI/Discover.lua`, `UI/DiscoverModel.lua`; Q174, Q178, Q180; il pannello `UI/ProfilePanel.lua` è stato sostituito in M20.7 dalla pagina sopra): il pannello era una colonna sola che scorre, disegnata da `ProfileEditorModel.Card` della risposta e da `DiscoverModel.Lines` (le righe dell'anteprima degli ufficiali più quelle di chi guarda: *Received …*, *They are looking for your class: Mage · Ranged DPS*, ✓ o ✗ con la parola e il valore del personaggio, *Guild name as given by this player's Accord* quando il gioco non ha confermato il nome). Il link Discord sta in un campo di sola lettura che si seleziona per Ctrl+C. Una richiesta nuova apre la pagina; un clic su una riga di *Discovered guilds* la apre sulla copia tenuta, con *Latest request* per tornare. La stessa colonna, senza i controlli di chi guarda, è la pagina **Public profile** della destinazione Gilda per i membri (Q159, Q180): *This is what players outside the guild see*, oppure *Not published*.
+
+### 9.4 L'icona sullo schermo (#529)
+
+Proprietario, 2026-12-03 (issue #529): un'icona rotonda, mobile e cliccabile, portata dalla notifica degli ufficiali di Guild Finder (`UI/Notify*.lua`) nei colori e con i widget di Accord (`UI/FloatIcon.lua`, il modello senza finestre `UI/FloatIconModel.lua`). Ha due facce e un client ne mostra al più una:
+
+| Chi | Faccia | Numero sul badge | Clic sinistro | Clic destro |
+|---|---|---|---|---|
+| **senza gilda**, `discovery` acceso | l'illustrazione di Guild Finder (una torre con tre stendardi su verde acqua scuro, fornita dal proprietario, `Media/guild_finder_128`, ritagliata a cerchio) | le risposte alle candidature non ancora viste (`ApplyModel.Unseen`, §15.8) | apre *Guilds > Discover* | un elenco breve delle candidature del giocatore (le risposte non viste prima, poi le più nuove; al più 5), *Open my applications*, *Open Accord* |
+| **GM e ufficiali**, `applications` acceso | lo stemma della gilda in miniatura (§15.9) | le candidature in attesa di risposta | apre o chiude la finestra di Accord | la lista rapida (§15.9) |
+
+Un membro non ha nessuna faccia: il suo client non mostra mai l'icona.
+
+- **Muoverla**: *Maiusc-trascina* (un trascinamento semplice non la sposta, come in Guild Finder); il posto si salva **per personaggio** (`char.ui.floatPos`, al centro a destra finché non si sposta) e l'icona resta dentro lo schermo.
+- **In combattimento** è nascosta (`PLAYER_REGEN_DISABLED`) e torna alla fine (`PLAYER_REGEN_ENABLED`); la lista si chiude con lei.
+- **Tooltip**: il titolo (*Guild applications* o *Guild Finder*), il numero (*Applications waiting for an answer: 2*, *New answers to your applications: 1*, o che non c'è niente), le tre azioni (clic sinistro, clic destro, *Shift-drag: move the icon*).
+- **Impostazioni** (card *Notices*, per account): *Notification icon on screen* (`account.settings.floatIcon`, acceso) per chi ha una faccia; *Only when something is pending* (`account.settings.floatPending`, acceso) solo per gli ufficiali: l'icona degli ufficiali c'è solo mentre una candidatura aspetta, quella senza gilda c'è sempre perché è la porta di Guild Finder. Il suono di una candidatura nuova è l'uscita *Sound* del modulo *Applications* della stessa card (`account.settings.notify.apps.sound`, spento): nessun interruttore doppio.
+- **La barra**: l'illustrazione è anche l'icona della destinazione *Guilds* della barra ridotta (§9.1), al posto del glifo `groups` ([ui-icons §5](ui-icons.md)); non si tinge mai (opaca all'80 % quando la destinazione non è scelta).
+- **Il tooltip della minimappa** (`Shell.FillTooltip`) ha una riga per le risposte non viste di chi non ha gilda (*New answers to your applications: N*) e una per le candidature in attesa degli ufficiali (§15.9).
+- **Da verificare nel gioco**: l'aspetto della texture e del cerchio alle piccole misure, Maiusc-trascina, il posto dopo `/reload` e con un'altra risoluzione, l'icona che sparisce e torna col combattimento.
 
 ### 9.3 La scheda Discovered guilds
 
@@ -397,6 +416,7 @@ Ogni pagina nuova (editor del profilo, *Discover*, *Discovered guilds*) ha nella
 | `Locale/enUS.lua` | i testi delle parti portate | `Locale/enUS.lua` e `itIT.lua` di Accord | M20.2–M20.5 |
 | `tools/probe` (`Checks_Tabard.lua`) | il modo di leggere i pezzi del tabarro nel gioco | la lista dei controlli di M20.6 | M20.6 |
 | `Data/Applications.lua`, `Data/Inbox.lua`, `Data/Decisions.lua`, `Net/Delivery.lua`, `Net/InboxSync.lua`, `UI/Apply*.lua`, `UI/Applications*.lua`, `UI/MyApplication.lua` | candidature, consegna ritardata, copie degli ufficiali, casi di chiusura | M22 | M22 |
+| `UI/Notify.lua`, `UI/NotifyModel.lua` | l'icona mobile degli ufficiali con il badge e la lista rapida (Invite, Decline, *Open all applications*) | `UI/FloatIcon.lua`, `UI/FloatIconModel.lua`, con la faccia senza gilda in più (§9.4) | #529 |
 
 ### 12.2 Che cosa non si porta
 
@@ -409,7 +429,7 @@ Ogni pagina nuova (editor del profilo, *Discover*, *Discovered guilds*) ha nella
 | `Data/OwnListing.lua` | la copia della gilda solo dal GM e la pubblicazione `ANN`/`GLIST`: al suo posto l'insieme `gprofile` e la sincronizzazione di Accord |
 | `UI/Browse.lua` | la lista del catalogo; resta solo il modello delle righe e dei filtri (§12.1) |
 | le illustrazioni del client come sfondi (`Data/Assets.lua` di Guild Finder) | vanno provate una per una nel gioco; da M20.7 i banner sono le immagini nostre di `Data/Banners.lua` (Q148) |
-| `Core/*` (Compat, Config, Bus, Init, Diagnostics, Role), `Net/Codec.lua`, `Net/Transport.lua`, `UI/Widgets/*`, `UI/Skin.lua`, `UI/Nav.lua`, `UI/Main.lua`, `UI/Notify*.lua`, `UI/Settings*.lua`, `UI/Entry.lua`, `UI/MyGuild*.lua`, `UI/Gallery.lua`, `UI/DiagnosticsBox.lua` | Accord li ha già da M1 (ADR 0018) o li ha sostituiti con la sua barra, i suoi avvisi e lo stile di Material 3 |
+| `Core/*` (Compat, Config, Bus, Init, Diagnostics, Role), `Net/Codec.lua`, `Net/Transport.lua`, `UI/Widgets/*`, `UI/Skin.lua`, `UI/Nav.lua`, `UI/Main.lua`, `UI/Settings*.lua`, `UI/Entry.lua`, `UI/MyGuild*.lua`, `UI/Gallery.lua`, `UI/DiagnosticsBox.lua` | Accord li ha già da M1 (ADR 0018) o li ha sostituiti con la sua barra, i suoi avvisi e lo stile di Material 3 |
 | la pergamena | le superfici del tema di Accord (M20.7: la pagina della gilda è quella di Guild Finder, con i colori di Accord) |
 | i token `GTOK` e l'opzione *Share anonymous alt count* | gli account di Accord li sostituiscono (§3.4) e ADR 0031 non vuole interruttori nuovi del giocatore |
 
@@ -551,6 +571,8 @@ sent ──(un ufficiale la registra)──> received ──> accepted | decline
   - *Block player* chiede conferma: le candidature del giocatore non arrivano più alla gilda, quelle aperte si chiudono, a lui si dice solo che non è stato accettato e vede ancora il profilo pubblico (decisioni 6, 8, 9); gli altri ufficiali ricevono il blocco. L'elenco **Blocked players** dice chi ha bloccato chi e quando (autore e ora del record `gblock`) e ogni riga ha **Unblock** (decisione 10). Block e Unblock li scrivono solo il GM e gli ufficiali (APP-11).
 - **L'avviso** (Q235): un avviso del centro notifiche, modulo `apps`, tipo `new`, livello *normal*, con toast acceso di predefinito (`account.settings.notify.apps`) e un interruttore *A player applies to my guild*; il testo dice giocatore, classe e livello e il clic apre la pagina. Ogni client di ufficiale lo manda **una volta per candidatura** quando il record `gapp` arriva (all'ufficiale che la riceve e, per `OFFICER`, agli altri online); la chiave è l'id, quindi una stessa candidatura non ne fa due. Il centro notifiche tiene i suoi limiti (raggruppa dopo l'accesso, non mostra in combattimento).
 - **Revisione dell'accessibilità** (decisione 4): (1) **tastiera**: il gioco non ha un ordine di tabulazione per i nostri riquadri; la finestra di risposta prende il fuoco al clic sul campo, Esc la chiude, i pulsanti sono quelli di sempre; (2) **mai il solo colore**: ogni stato ha icona e parola, un giocatore bloccato ha la parola *Blocked*, ogni pulsante a icona ha il tooltip con la sua parola e il suo effetto, e un errore si dice in chat con la parola (`APPDESK_WHY_*`); (3) **contrasto**: solo i token del tema (`text-1/2/3`, `ok`, `err`), cambiati dai modi per i colori; il modo Normale non cambia; (4) **misura dei caratteri**: i testi vanno a capo e il messaggio intero è nel tooltip; (5) **schermi piccoli**: le colonne flessibili si stringono, i sei pulsanti hanno una colonna fissa di 188 punti; (6) **stati vuoti** scritti per ogni filtro (*No application waits for an answer.*, *You blocked nobody.*); (7) **azioni che non si annullano** (Decline, Block) chiedono prima e dicono che cosa segue.
+- **L'icona degli ufficiali e la lista rapida** (#529, §9.4): lo stemma della gilda in miniatura (`Emblem.Create` con la cornice metallica e la lucentezza della pagina della gilda, rimpicciolite a 34 punti su un disco `surface-2` di 44): lo stemma del profilo **pubblicato**, o il logo personalizzato quando è salvato e chi guarda mostra i loghi (§3.8); senza stemma pubblicato lo scudo neutro con l'iniziale. Il badge conta le candidature aperte (`AppDesk.OpenCount`). Clic sinistro: apre o chiude Accord; clic destro: la **lista rapida** con le ultime 5 candidature aperte (la più nuova in cima: giocatore, *classe, livello · data*), ciascuna con **Invite to guild** (`group_add`, la stessa `AppDesk:Invite` della tabella, quindi `Reach.GuildInvite`; un rifiuto si dice in chat con le parole di `AppDeskView.WhyText`) e **Decline application** (`close`, la stessa finestra di conferma della tabella, `AppDeskView:AskDecline`: niente si rifiuta prima della conferma); sotto *and N more*, **Open all applications** (Ufficiali > Applications) e **Open Accord**. Esc la chiude. Tutto solo al clic dell'ufficiale (ADR 0023).
+- **Il Centro azioni** (#529): il fornitore `apps` (`AppDesk.ActionRows`, solo GM e ufficiali, interruttore `applications`) ha **una riga** mentre ci sono candidature aperte, *Guild applications waiting for an answer: N*, urgenza *to do*, con l'ora della più vecchia; il clic apre la pagina *Applications*. Non risolve niente: la riga se ne va quando non ce ne sono più. Il tooltip della minimappa ha la riga *Applications waiting for an answer: N*.
 - **Da verificare nel gioco** (lista di M22.4): `C_GuildInfo.Invite` da un clic (se la funzione è protetta e se il nome con reame o con il cognome di Forever va), il campo del testo di risposta con il fuoco e Esc, i sei pulsanti alle misure 0,64 e 1,15, il toast con l'ufficiale online e quello che entra più tardi.
 
 ### 15.10 L'interruttore acceso (M22.4)
