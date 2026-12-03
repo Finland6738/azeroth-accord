@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (send an application again through a new member, #454)
+
+- **Applications**: when you discover a guild again from another member, that member is added to your open application to that guild, and the next try goes through them (review M-12).
+- **My applications**: **Send again** on an application still *On its way* sends the same application at once through the member of that guild you reached last. It is not a new application: same date, same 30-day expiry, and the withdrawal, the seven-day wait and the block rules do not change. Members on older versions hold or pass it on as before, and the officers keep one copy.
+- No new Lua or media file: `/reload` is enough. Not checked in the real client.
+
 ### Added (gold in mail, #453)
 
 - **My characters** shows the gold waiting in mail next to the account total, and a character's tooltip shows its own. The mailbox is read when you open it; cash on delivery messages are left out (review M-04).

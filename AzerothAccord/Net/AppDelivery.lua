@@ -19,6 +19,10 @@
 -- waits BACKOFF[1] seconds, doubled after every silence up to BACKOFF[2] (two hours: "delivered again hours later"); an
 -- application a member holds asks again after QUEUED_GAP. The messages leave without a guild key (Transport `guildless`)
 -- and Transport's filter of the "not found" lines and its wait for an unreachable name apply (SPEC-02 §1.1).
+-- *Send again* (APPLICATION_RESEND, review M-12): the job of that application forgets its wait (the target in flight, the
+-- QUEUED_GAP of a held one, the backoff of the member named) and whispers that member first, at once. The message is the
+-- same "a" (same id, same `at`): an officer who has it already answers its state (AppInbox:Receive), a member of any
+-- version holds or passes it on as before, and the key of the held item is the id, so nothing is doubled.
 -- An `s` is taken only for an id of this account, from a target whispered about it, or from an officer (`o`): the id is
 -- known only to the guild.
 -- Member: takes a/p/w from anyone (outside the roster too, like GPROF: ADR 0038) for its own guild's name, within the
@@ -140,6 +144,17 @@ end
 -- The next target of a job: the officers who answered first, then the members asked; not waiting, not unreachable.
 local function nextTarget(job, rec, t)
 	local T = ns.Transport
+	if job.prefer then
+		-- *Send again*: the member chosen first, when they are still a contact (review M-12)
+		for _, name in ipairs(rec.via or {}) do
+			local f = form(name)
+			if f == job.prefer then
+				job.prefer = nil
+				if not (T.IsUnreachable and T:IsUnreachable(name)) then return name, f end
+			end
+		end
+		job.prefer = nil
+	end
 	for _, list in ipairs({ rec.ct or {}, rec.via or {} }) do
 		for _, name in ipairs(list) do
 			local f = form(name)
@@ -235,6 +250,21 @@ pump = function()
 end
 
 function D:Pump() return pump() end
+
+-- *Send again* of application `id` through `name` (review M-12): the job starts again from that member, now.
+function D:Resend(id, name)
+	local f = A().IsId(id) and form(name)
+	if not f then return false end
+	local job = state.jobs[id]
+	if not job or job.kind ~= "a" then
+		job = { id = id, kind = "a", tried = {}, targets = {} }
+		state.jobs[id] = job
+	end
+	job.inflight, job.lastAckAt, job.queued, job.doneAt = nil, nil, nil, nil
+	job.tried[f] = nil
+	job.prefer = f
+	return true
+end
 
 local function onStatus(msg, sender)
 	local Ap = A()
@@ -570,6 +600,7 @@ if ns.addon then
 			if type(msg) ~= "table" then return end
 			if msg.t == D.TYPE then D:OnMessage(msg, sender, dist) else D:OnHeard(sender) end
 		end)
+		ns.Bus:On("APPLICATION_RESEND", function(id, name) D:Resend(id, name) end)
 		ns.Bus:On("APPLICATION_OUTBOX", function() pump() end)
 		ns.Bus:On("GUILD_CHANGED", function() D:Reset() end)
 		ns.Bus:On("APPINBOX_DECIDED", function(id, st, who, why)

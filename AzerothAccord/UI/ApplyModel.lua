@@ -11,7 +11,9 @@
 --   Model.Details() -> text                                          what the application carries besides the message
 --   Model.RoleChoices() -> { { bit, text, on } }                     the roles the character's class can play
 --   Model.Status(rec, now) -> { st, text, detail, token, icon, open } a record as *My applications* shows it
---   Model.Rows(now) -> { row }, newest first                         the rows of *My applications*
+--   Model.Rows(now) -> { row }, newest first                         the rows of *My applications* (`resendVia`: the
+--       member *Send again through this member* would use for a "sent" one, review M-12; `canResend`)
+--   Model.ResendTip(row) -> text                                     that button's tooltip
 --   Model.Unseen() -> n                                              the badge (the notices of APPLICATION_NOTICE)
 --   Model.ErrorText(why, info) -> text                               an Apply that was refused, in words
 local ADDON_NAME, ns = ...
@@ -188,6 +190,9 @@ function Model.Rows(now)
 		out[#out + 1] = { id = rec.id, guild = rec.g, who = rec.who or "", at = rec.at, sentText = Model.Day(rec.at),
 			st = s.st, status = s.text, detail = s.detail or "", token = s.token, icon = s.icon, open = s.open,
 			canWithdraw = s.open, unseen = rec.unseen == true, message = rec.m, rank = s.open and 1 or 2 }
+		local via = Ap.ResendVia and Ap:ResendVia(rec, now)
+		out[#out].resendVia, out[#out].canResend = via, via ~= nil
+		out[#out].expires = (rec.at or now) + Ap.EXPIRY
 	end
 	return out
 end
@@ -196,6 +201,11 @@ function Model.Unseen()
 	local Ap = A()
 	if not (Ap and Ap.Enabled()) then return 0 end
 	return #Ap:Unseen()
+end
+
+-- The tooltip of *Send again through this member*: who, and that it stays the same application with the same expiry.
+function Model.ResendTip(row)
+	return L("APP_SEND_AGAIN_TIP"):format(row and row.resendVia or "?", Model.Day(row and row.expires))
 end
 
 -- The withdrawal's confirmation: the guild and the day a new application opens (now + WAIT).

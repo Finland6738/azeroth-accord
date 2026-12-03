@@ -35,8 +35,12 @@
 -- the guild holds it for an officer), wd (a withdrawal still to deliver), unseen (a change the player has not seen).
 -- Closed records stay HISTORY seconds; a decline and an expiry stay for ever without their message (APP-04), at most
 -- MAX_RECORDS in all.
+-- Contacts (review M-12, #454): a member reached again with Discovery for the guild of an open application becomes its
+-- first contact (`via`, at most VIA_MAX, newest first), so the next delivery tries them; *Send again* (A:SendAgain)
+-- delivers a "sent" application now through such a member: the same id, the same `at` (the same expiry), no new record.
 -- Bus: APPLICATION_CHANGED(id, state, oldState), APPLICATION_OUTBOX(id) (Net/AppDelivery.lua sends what is due),
--- APPLICATION_NOTICE(id, state) for a change the player should be told about (the notice of M22.2).
+-- APPLICATION_NOTICE(id, state) for a change the player should be told about (the notice of M22.2),
+-- APPLICATION_RESEND(id, name) for *Send again* (AppDelivery tries `name` at once).
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local A = {}
@@ -58,6 +62,8 @@ A.MSG_MAX = 300            -- characters of the message (Q224)
 A.MSG_LINES = 6
 A.SKEW = 300               -- a time this far in the future is still taken (clocks differ)
 A.NAME_MAX = 64
+A.VIA_MAX = 3              -- the members an application goes through (Q225)
+A.RESEND_GAP = 60          -- *Send again* at most once a minute per application (review M-12)
 
 A.STATES = { "sent", "received", "accepted", "declined", "withdrawn", "expired", "notaccepted", "refused" }
 A.OPEN = { sent = true, received = true }
@@ -224,7 +230,7 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- The applicant's records (AzerothAccordPersonalDB.applications, the whole account)
 ---------------------------------------------------------------------------------------------------------------------
-local state = { memory = nil, checked = nil }
+local state = { memory = nil, checked = nil, resentAt = {} }
 A.state = state
 
 local function personal()
@@ -259,7 +265,7 @@ local function clean(rec, id)
 		if type(list) ~= "table" then return nil end
 		local keep = {}
 		for _, n in ipairs(list) do
-			if A.IsName(n) and #keep < 3 then keep[#keep + 1] = n end
+			if A.IsName(n) and #keep < A.VIA_MAX then keep[#keep + 1] = n end
 		end
 		return #keep > 0 and keep or nil
 	end
@@ -431,7 +437,7 @@ function A:Apply(guildSpec, spec)
 	if not ok then return false, why, info end
 	local via = {}
 	local function addVia(n)
-		if A.IsName(n) and #via < 3 then
+		if A.IsName(n) and #via < A.VIA_MAX then
 			for _, v in ipairs(via) do if A.FormKey(v) == A.FormKey(n) then return end end
 			via[#via + 1] = n
 		end
@@ -473,6 +479,75 @@ function A:Withdraw(id)
 	rec.wd = true
 	changed(rec, old, false)
 	emit("APPLICATION_OUTBOX", id)
+	return rec
+end
+
+-- Puts `name` first among the contacts of `rec` (review M-12): a known name moves to the front, the oldest one goes
+-- past VIA_MAX. Returns true when the list changed.
+local function addContact(rec, name)
+	if not A.IsName(name) then return false end
+	local via, key = { name }, A.FormKey(name)
+	for _, n in ipairs(rec.via or {}) do
+		if A.FormKey(n) ~= key and #via < A.VIA_MAX then via[#via + 1] = n end
+	end
+	local old = rec.via or {}
+	local same = #old == #via
+	for i = 1, #via do if old[i] ~= via[i] then same = false end end
+	if same then return false end
+	rec.via = via
+	return true
+end
+
+-- A member of guild `g` reached again with Discovery (review M-12, #454): they become the first contact of every open
+-- application of this account to that guild, so the next delivery (or *Send again*) goes through them. Returns how many
+-- applications changed. Nothing is sent from here.
+function A:AddContact(g, name)
+	if type(g) ~= "string" or not A.IsName(name) then return 0 end
+	local now, n = serverNow(), 0
+	for _, rec in ipairs(self:List()) do
+		if type(rec.g) == "string" and lower(rec.g) == lower(g) and A.IsOpen((A.Effective(rec, now))) and not rec.wd
+			and addContact(rec, name) then
+			n = n + 1
+			emit("APPLICATION_CHANGED", rec.id, rec.st, rec.st)
+		end
+	end
+	return n
+end
+
+-- The member *Send again* would use for application `rec` now: the newest member of its guild asked in this session
+-- (Discovery:AskedFor, so online a moment ago), or nil. Only for a "sent" application: a "received" one is with an
+-- officer already.
+function A:ResendVia(rec, now)
+	if not (A.Enabled() and type(rec) == "table") or demo() or inGuild() then return nil end
+	if A.Effective(rec, now or serverNow()) ~= "sent" or rec.wd then return nil end
+	local D = ns.Discovery
+	local asked = D and D.AskedFor and D:AskedFor(rec.g) or {}
+	return asked[1]
+end
+
+-- *Send again through this member* (review M-12, #454): the same application (`id`, `at`, the fields) goes again, now,
+-- through `name` (default: A:ResendVia). It is no new application (APP-02, APP-06 unchanged) and its expiry does not move.
+-- Returns the record, or false plus "unknown", "state" (not "sent"), "contact" (nobody to send it through), "soon"
+-- (RESEND_GAP), "off", "demo", "guild".
+function A:SendAgain(id, name)
+	if not A.Enabled() then return false, "off" end
+	if demo() then return false, "demo" end
+	if inGuild() then return false, "guild" end
+	local rec = self:Get(id)
+	if not rec then return false, "unknown" end
+	local now = serverNow()
+	if A.Effective(rec, now) ~= "sent" or rec.wd then return false, "state" end
+	if name == nil then name = self:ResendVia(rec, now) end
+	if not A.IsName(name) then return false, "contact" end
+	local last = state.resentAt[id]
+	if last and now - last < A.RESEND_GAP then return false, "soon" end
+	state.resentAt[id] = now
+	addContact(rec, name)
+	rec.q = nil   -- a member may have held it: this one is asked now, not after QUEUED_GAP
+	emit("APPLICATION_CHANGED", id, rec.st, rec.st)
+	emit("APPLICATION_RESEND", id, name)
+	emit("APPLICATION_OUTBOX", id)
+	say(L("APP_SENT_AGAIN"):format(rec.g, name))
 	return rec
 end
 
@@ -589,7 +664,7 @@ function A:MarkSeen(id)
 	if rec and rec.unseen then rec.unseen = nil emit("APPLICATION_CHANGED", id, rec.st, rec.st) end
 end
 
-function A:Reset() state.memory, state.checked = nil, nil end
+function A:Reset() state.memory, state.checked, state.resentAt = nil, nil, {} end
 
 function A:DebugLines()
 	local counts, now = {}, serverNow()
@@ -606,5 +681,11 @@ if ns.addon then
 	ns.addon.Applications = A
 	if ns.Bus then
 		ns.Bus:On("GUILD_CHANGED", function(key) if key then A:CheckJoined() end end)
+		-- review M-12: a member of the guild reached again becomes a contact of the open application to it
+		ns.Bus:On("DISCOVERY_UPDATED", function(request)
+			if A.Enabled() and type(request) == "table" and (request.status == "data" or request.status == "none") then
+				A:AddContact(request.guildName, request.name)
+			end
+		end)
 	end
 end

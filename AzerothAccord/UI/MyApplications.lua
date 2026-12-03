@@ -4,9 +4,12 @@
 -- applied, the day it was sent, the status (an icon and the word, never the colour alone) and what comes next with that
 -- guild (when it expires, the day a new application opens, or never again). A blocked player reads only *Not accepted*
 -- (Q229). *Withdraw* on an open application asks first, saying a new application to that guild waits a week.
+-- *Send again* (review M-12, #454) on a "sent" application, when a member of that guild was reached in this session:
+-- the same application goes again through that member, at once (Applications:SendAgain); not a new one, same expiry.
 -- An answer the player has not seen yet (APPLICATION_NOTICE) puts a badge on the page and on the Guilds destination; the
 -- row says *New*; opening the page marks them seen.
---   View:Rows(), View:AskWithdraw(id), View:ConfirmWithdraw() -> record | false, View:Visible()
+--   View:Rows(), View:AskWithdraw(id), View:ConfirmWithdraw() -> record | false, View:SendAgain(id) -> record | false,
+--   View:Visible()
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local View = {}
@@ -18,6 +21,7 @@ local ipairs = ipairs
 
 View.ROW_HEIGHT = 40
 View.COL_WITHDRAW = 128
+View.COL_RESEND = 128
 View.DIALOG = "AzerothAccordWithdrawDialog"
 
 local function M() return ns.ApplyModel end
@@ -69,6 +73,16 @@ function View:AskWithdraw(id)
 	return true, text
 end
 
+-- *Send again through this member*: the member of the row (ApplyModel.Rows), at once (nothing to confirm: nothing is lost).
+function View:SendAgain(id)
+	local row
+	for _, r in ipairs(self:Rows()) do if r.id == id then row = r end end
+	local rec, why = Ap():SendAgain(id, row and row.resendVia or nil)
+	if not rec and ns.addon then ns.addon:Print(M().ErrorText(why)) end
+	self:Redraw()
+	return rec, why
+end
+
 function View:ConfirmWithdraw()
 	local id = self.pending
 	self.pending = nil
@@ -106,7 +120,7 @@ local function columns()
 				Theme.Text(cell, r.token)
 			end }),
 		col("detail", "APP_COL_NEXT", { flex = 1.4, text = function(r) return r.detail end, token = function() return "text-2" end }),
-		col("withdraw", nil, { width = View.COL_WITHDRAW, sortable = false, text = function() return "" end }),
+		col("withdraw", nil, { width = View.COL_WITHDRAW + View.COL_RESEND, sortable = false, text = function() return "" end }),
 	}
 end
 
@@ -114,6 +128,9 @@ local function rowSetup(row)
 	row.withdraw = Widgets.Button(row, { text = L["APP_WITHDRAW"], icon = ns.Assets.ActionIcon("APP_WITHDRAW"), style = "text",
 		height = Widgets.HEIGHT.small, onClick = function() if row.data then View:AskWithdraw(row.data.id) end end })
 	Widgets.Tooltip.Attach(row.withdraw, function() return { L["APP_WITHDRAW"], L["APP_WITHDRAW_TIP"] } end, "LEFT")
+	row.resend = Widgets.Button(row, { text = L["APP_SEND_AGAIN"], icon = ns.Assets.ActionIcon("APP_SEND_AGAIN"),
+		style = "text", height = Widgets.HEIGHT.small, onClick = function() if row.data then View:SendAgain(row.data.id) end end })
+	Widgets.Tooltip.Attach(row.resend, function() return { L["APP_SEND_AGAIN"], M().ResendTip(row.data) } end, "LEFT")
 	Widgets.Tooltip.Attach(row, function(r)
 		local d = r.data
 		if not d then return nil end
@@ -130,6 +147,9 @@ local function rowUpdate(t, row, data)
 	row.withdraw:ClearAllPoints()
 	row.withdraw:SetPoint("RIGHT", row, "LEFT", last and (last.x + last.w - 4) or 0, 0)
 	row.withdraw:SetShown(data.canWithdraw == true)
+	row.resend:ClearAllPoints()
+	row.resend:SetPoint("RIGHT", row.withdraw, "LEFT", -4, 0)
+	row.resend:SetShown(data.canResend == true)
 end
 
 function View:Redraw()

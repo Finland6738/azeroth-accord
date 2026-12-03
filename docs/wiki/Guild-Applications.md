@@ -28,6 +28,13 @@ A player **without a guild** can send **one application**, with a message, to a 
 
 A number on the **Guilds** icon of the rail and the word *New* show an answer you have not seen yet.
 
+### If it stays "On its way": send it again through another member
+
+An application goes through the member you asked. If that member, and no officer, comes online, the application waits *On its way*. You do not have to withdraw it (and wait a week):
+
+- **Discover the guild again** from another of its members. Accord adds that member to your application, and the next try goes through them.
+- In *My applications*, **Send again** sends the **same application** at once through the member of that guild you reached last in this session. The tooltip says who. It is not a new application: it keeps its date and still expires 30 days after you first sent it, and it does not count toward your open applications. You can use it once a minute. The officers see it once, even when it reaches them twice.
+
 ### Withdraw, and when you can apply again
 
 **Withdraw** (in *My applications*) asks you to confirm and tells you the date. After a withdrawal you can apply to that guild again **only after seven days**; the Apply button is off until then and says on which day it opens again. After a **decline** or an **expiry** you can **never** apply to that guild again, and the button says so. Only an officer's answer counts as a decline. An application that never reached an officer (it waited with a member for 30 days) does not count, and when you **join a guild**, your open applications to other guilds are withdrawn for you, with no seven-day wait and no "never": the guilds learn it the next time you are without a guild.
