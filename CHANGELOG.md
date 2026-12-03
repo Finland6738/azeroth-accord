@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (Builds class list highlight, #443)
+
+- **Builds**: in the class list the **open class** has the highlighted background; the **chosen spec** is written in teal (`control-active`, a shade per theme) instead of having its own background, and spec rows get a light teal background on mouse over ([SPEC-10 Q263](docs/specs/SPEC-10-risks-open-questions.md), a proposal). Replaces the selection rule of #372. No new media file or text: `/reload` is enough. Not checked in the real client.
+
 ### Changed (icon-only buttons in the recipe table, #442)
 
 - **Professions**: the row buttons **Request craft** (tools icon) and **Add to list** (cart with a +) are icons alone, each with a tooltip giving its name and what a click does. The actions column is narrower, so recipe names and details get the room. No new media file or text: `/reload` is enough. Not checked in the real client.

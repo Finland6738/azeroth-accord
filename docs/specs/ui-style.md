@@ -913,7 +913,11 @@ una vista con pagine proprie le dà alla shell (`pages`, `showPage`, `page`, `pa
   professione scelta viene portata in vista (`opts.scroll`). Una voce `compact` è una **riga figlia** (#372, le spec di
   una classe nelle Build): alta **28**, immagine di **16**, nome `label-medium`, rientrata sotto la riga madre. Quando
   `SetItems` ricostruisce la lista, nessuna riga tiene lo stato di passaggio del mouse della riga che si è spostata: solo
-  la voce attiva ha la pillola. Accanto, a 12, una card `surface-1` con titolo e fonte in
+  la voce attiva ha la pillola. **Menu delle classi delle Build** (proprietario, issue #443, cambia #372): la voce attiva è
+  la **classe aperta**, che ha la pillola; la **spec scelta** non ha fondo e ha nome in `control-active` (voce `picked`,
+  con `keep`: il clic non sposta la pillola); al passaggio del mouse una riga delle spec ha un **velo di
+  `control-active`** al 16 % (24 % premuta; voce `tint`, `Widgets.SIDE_TINT`; SPEC-10 Q263). Gli altri menu laterali
+  non cambiano. Accanto, a 12, una card `surface-1` con titolo e fonte in
   alto a sinistra, *Shopping list* in alto a destra, il filtro con il conteggio e la tabella.
 - **Menu laterale della Reputazione** (proprietario, 2026-11-30): lo stesso widget e le stesse misure, con *Like*
   `favorite`, *Sociale* `forum`, *Gruppi* `hub` (solo ufficiali) e *Qualcuno di nuovo* `person_search`. Nel pannello

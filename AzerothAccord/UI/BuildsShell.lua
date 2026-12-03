@@ -480,22 +480,24 @@ end
 
 -- The class menu (owner, 2026-12-01): the classes in their colour with their coloured icon; the chosen class opens
 -- its specs under it (with "All specs" first on the Guides page), so the page has no spec chips. `specs` false: the
--- classes only (the overview). Returns the items and the active id.
+-- classes only (the overview). The open class is the active row; the chosen spec has `picked` (teal name), and every
+-- spec row has the teal wash under the mouse (#443). Returns the items and the active id.
 function BS.MenuItems(specs, all)
 	local p = BS:Pick()
 	local out = {}
+	local chosen = (all and p.all) and BS.ALL_SPECS or p.spec
 	for _, item in ipairs(BS.ClassItems()) do
 		out[#out + 1] = item
 		if specs and item.id == p.cls then
 			for _, s in ipairs(specItems(p.cls, all)) do
 				-- a compact child row (#372): lower, a small icon and a smaller name, under its class
 				out[#out + 1] = { id = BS.SPEC_PREFIX .. s.id, text = s.text, texture = s.texture,
-					indent = BS.SPEC_INDENT, compact = true, tip = BS.SpecTip(p.cls, s) }
+					indent = BS.SPEC_INDENT, compact = true, tip = BS.SpecTip(p.cls, s),
+					keep = true, tint = true, picked = s.id == chosen }
 			end
 		end
 	end
-	if not specs then return out, p.cls end
-	return out, BS.SPEC_PREFIX .. ((all and p.all) and BS.ALL_SPECS or p.spec)
+	return out, p.cls
 end
 
 -- A click in the class menu: a class, or a spec of the open class.

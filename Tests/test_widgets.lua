@@ -790,6 +790,38 @@ describe("filter chip (ui-style §9.6)", function()
 		eq(menu.buttons[2].art:GetWidth(), Widgets().SIDE_ART)
 	end)
 
+	it("a side menu keeps the pill on the open row and writes the picked child row in teal (#443)", function()
+		local picked = {}
+		local menu = Widgets().SideMenu(CreateFrame("Frame"), function(id) picked[#picked + 1] = id end)
+		menu:SetHeight(600)
+		local function child(id, chosen)
+			return { id = id, text = id, texture = 3, compact = true, keep = true, tint = true, picked = chosen }
+		end
+		menu:SetItems({ { id = "c1", text = "QZ1", texture = 1 }, child("s1", true), child("s2", false),
+			{ id = "c2", text = "QZ2", texture = 2 } }, "c1")
+		local class, one, two = menu.buttons[1], menu.buttons[2], menu.buttons[3]
+		truthy(class.pill:IsShown()); falsy(one.pill:IsShown()); falsy(two.pill:IsShown())
+		inks(one.label, "control-active"); inks(two.label, "text-2"); inks(class.label, "on-secondary-container")
+		two._mouseOver = true
+		Mock.RunScript(two, "OnEnter")
+		shows(two.over, "control-active", "the hover wash of a child row")
+		eq(two.over._stateAlpha, Widgets().SIDE_TINT)
+		two:Click()
+		deepEq(picked, { "s2" }); eq(menu.active, "c1", "the pill stays on the class")
+		falsy(two.pill:IsShown())
+		one:Click()
+		deepEq(picked, { "s2" }, "a click on the picked row does nothing")
+		-- another class opens: nothing of the old one stays highlighted
+		two._mouseOver = false
+		menu:SetItems({ { id = "c1", text = "QZ1", texture = 1 }, { id = "c2", text = "QZ2", texture = 2 },
+			child("s3", true) }, "c2")
+		falsy(menu.buttons[1].pill:IsShown(), "the class that is no longer open")
+		truthy(menu.buttons[2].pill:IsShown()); falsy(menu.buttons[3].pill:IsShown())
+		inks(menu.buttons[2].label, "on-secondary-container", "a reused child row is a class row again")
+		isNil(menu.buttons[2].over._stateAlpha); falsy(two.hot)
+		inks(menu.buttons[3].label, "control-active")
+	end)
+
 	it("a compact button of a row has a small icon and can show it alone", function()
 		local b = Widgets().Button(CreateFrame("Frame"), { text = "QZ1", icon = "check", compact = true, height = 32 })
 		eq(b.icon:GetWidth(), 16)

@@ -138,7 +138,7 @@ end
 
 -- Shows `state` on a layer: nil (none), "hover", "focus", "pressed" or "dragged" (Theme.STATE). Returns the opacity.
 function Widgets.SetState(tex, state)
-	local a = state and Theme.STATE[state] or 0
+	local a = state and (tex._stateAlpha and tex._stateAlpha[state] or Theme.STATE[state]) or 0
 	tex._state = state
 	if tex._stateFade then Motion.Fade(tex, a, Motion.FAST) else tex:SetAlpha(a) end
 	return a
@@ -1704,6 +1704,11 @@ end
 -- picture and a smaller name, so it reads as under the row above and not as another one of its kind. :SetItems clears
 -- the hover and pressed state of every row (a row the list moved from under the pointer kept its hover, #372) and
 -- gives it back to the row the pointer is on.
+-- A row that is a choice inside the open one (#443, the specs of a class in Builds) opts in with: `keep` (a click calls
+-- onSelect but leaves the pill where it is, so the active row stays the one that opened it), `picked` (its name and icon
+-- in control-active: it is the chosen one; a click on it does nothing; a scrolling menu brings it into view) and
+-- `tint` (the mouse over paints a light wash of control-active, Widgets.SIDE_TINT).
+Widgets.SIDE_TINT = { hover = Theme.STATE.dragged, focus = Theme.STATE.dragged, pressed = Theme.CONTROL_ROW_ALPHA }
 Widgets.SIDE_CHILD_ROW, Widgets.SIDE_CHILD_ART = 28, 16
 Widgets.SIDE_WIDTH, Widgets.SIDE_NARROW = 188, 56
 Widgets.SIDE_ROW, Widgets.SIDE_GAP, Widgets.SIDE_PAD = 40, 6, 8
@@ -1754,7 +1759,7 @@ function Widgets.SideMenu(parent, onSelect, opts)
 
 	local function paint(b)
 		local on = b.id == menu.active
-		local ink = on and "on-secondary-container" or b.dim and "text-3" or "text-2"
+		local ink = on and "on-secondary-container" or b.picked and "control-active" or b.dim and "text-3" or "text-2"
 		b.active = on
 		b.pill:SetShown(on)
 		if b.atlas and b.art.SetAtlas then
@@ -1778,7 +1783,8 @@ function Widgets.SideMenu(parent, onSelect, opts)
 		if b.rgb and not on and not b.dim then Theme.ClassText(b.label, b.rgb[1], b.rgb[2], b.rgb[3])
 		else Theme.Text(b.label, ink) end
 		if b.note then Theme.Text(b.note, on and "on-secondary-container" or "text-3") end
-		Widgets.SetStateColor(b.over, ink)
+		Widgets.SetStateColor(b.over, b.tint and "control-active" or ink)
+		b.over._stateAlpha = b.tint and Widgets.SIDE_TINT or nil
 	end
 
 	-- puts row `b` at `y` under the top, its right edge `right` points inside the menu
@@ -1833,9 +1839,10 @@ function Widgets.SideMenu(parent, onSelect, opts)
 		local width = self.narrow and (over and Widgets.SIDE_NARROW_SCROLL or Widgets.SIDE_NARROW) or wide
 		if self:GetWidth() ~= width then self:SetWidth(width) end
 		local last = over and n - fromEnd(self, room, row, gap) or 0   -- the furthest it scrolls
-		if over and self.active ~= self.revealed then
+		local focus = self.focus or self.active
+		if over and focus ~= self.revealed then
 			for i = 1, n do
-				if self.buttons[i].id == self.active then
+				if self.buttons[i].id == focus then
 					if i <= self.offset then self.offset = i - 1
 					else
 						-- down the least that shows it whole
@@ -1848,7 +1855,7 @@ function Widgets.SideMenu(parent, onSelect, opts)
 						end
 						if self.offset < first - 1 then self.offset = first - 1 end
 					end
-					self.revealed = self.active
+					self.revealed = focus
 				end
 			end
 		end
@@ -1895,8 +1902,8 @@ function Widgets.SideMenu(parent, onSelect, opts)
 		if b.label.SetWordWrap then b.label:SetWordWrap(false) end
 		b.label.tipsWhenCut = true   -- a name the client cuts is said whole by the tooltip below (SPEC-27 LANG-60)
 		b:SetScript("OnClick", function(self)
-			if self.id == menu.active then return end
-			menu:Select(self.id)
+			if self.id == menu.active or self.picked then return end
+			if not self.keep then menu:Select(self.id) end
 			if onSelect then onSelect(self.id) end
 		end)
 		-- the tooltip names a row that shows no name
@@ -1915,7 +1922,7 @@ function Widgets.SideMenu(parent, onSelect, opts)
 	end
 
 	function menu:SetItems(items, active)
-		self.ids, self.count = {}, #items
+		self.ids, self.count, self.focus = {}, #items, nil
 		for i, item in ipairs(items) do
 			local b = self.buttons[i]
 			if not b then
@@ -1926,6 +1933,8 @@ function Widgets.SideMenu(parent, onSelect, opts)
 			b.texture, b.dim, b.tip = item.texture, item.dim == true, item.tip
 			b.atlas, b.coords, b.rgb = item.atlas, item.coords, item.rgb
 			b.indent = item.indent or 0
+			b.keep, b.picked, b.tint = item.keep == true, item.picked == true, item.tint == true
+			if b.picked then self.focus = b.id end
 			local compact = item.compact == true
 			if compact ~= (b.compact == true) then
 				b.label:SetFontObject(Theme.Font(compact and "label-medium" or "label-large"))

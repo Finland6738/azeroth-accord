@@ -9,6 +9,10 @@ local function S() return AzerothAccord.Store end
 local function B() return AzerothAccord.Builds end
 local function C() return AzerothAccord.TalentCode end
 local function BS() return AzerothAccord.BuildsShell end
+-- the id of the menu row written as the chosen one (#443)
+local function pickedRow(menu)
+	for i = 1, menu.count do if menu.buttons[i].picked then return menu.buttons[i].id end end
+end
 local function V() return AzerothAccord.TalentsView end
 local function Sh() return AzerothAccord.Shell end
 local function W() return LibStub("AceLocale-3.0"):GetLocale("AzerothAccord") end
@@ -152,7 +156,8 @@ describe("the destination, a member (the criterion of M18.8)", function()
 		eq(p.cls, "WARRIOR")
 		eq(p.ctx, "raid")
 		eq(p.spec, "ARMS", "the first spec that has a build")
-		eq(f.chrome.menu.active, "spec:ARMS", "the class opens its specs in the menu")
+		eq(f.chrome.menu.active, "WARRIOR", "the open class has the pill (#443)")
+		eq(pickedRow(f.chrome.menu), "spec:ARMS", "the class opens its specs in the menu")
 		eq(f.chrome.context.active, "raid")
 		falsy(f.chrome.spec:IsShown(), "no spec chips beside the menu")
 		eq(f.title:GetText(), "Raid Arms")
@@ -214,19 +219,23 @@ describe("the destination, a member (the criterion of M18.8)", function()
 		eq(f.title:GetText(), "Raid Fury")
 		truthy(BS():SetClass("MAGE"))
 		Mock.Advance(1)
-		truthy(tostring(f.chrome.menu.active):find("^spec:"), "the class's spec is chosen in the menu")
+		eq(f.chrome.menu.active, "MAGE")
+		truthy(tostring(pickedRow(f.chrome.menu)):find("^spec:"), "the class's spec is chosen in the menu")
+		for _, b in ipairs(f.chrome.menu.buttons) do
+			eq(b.pill:IsShown() == true, b.id == "MAGE", "no highlight stays on the class left: " .. tostring(b.id))
+		end
 		truthy(f.empty:IsShown())
 		eq(f.empty:GetText(), W()["BUILDS_EMPTY"])
 		-- the other pages show the same choice and say what is coming
 		local gear = openPage("gear")
-		truthy(tostring(gear.chrome.menu.active):find("^spec:"))
+		truthy(tostring(pickedRow(gear.chrome.menu)):find("^spec:"))
 		eq(gear.empty:GetText(), W()["BK_GEAR_EMPTY"])
 		local overview = openPage("build")
 		eq(overview.chrome.menu.active, "MAGE")
 		eq(#overview.cards, 3, "one card per spec")
 		for _, id in ipairs({ "stats", "guides" }) do
 			local page = openPage(id)
-			truthy(tostring(page.chrome.menu.active):find("^spec:"), id)
+			truthy(tostring(pickedRow(page.chrome.menu)):find("^spec:"), id)
 			truthy(page.empty:IsShown(), id)
 		end
 		-- the class list: the client's name colour, the count, the classes without builds dim
@@ -432,7 +441,7 @@ describe("the class menu and the builds' own specs (owner, 2026-12-01)", functio
 		truthy(BS:SetClass("DRUID"))
 		truthy(BS:SetSpec("GUARDIAN"))
 		local items, active = BS.MenuItems(true)
-		eq(active, "spec:GUARDIAN")
+		eq(active, "DRUID", "the open class is the selected row (#443)")
 		local ids = {}
 		for _, it in ipairs(items) do ids[#ids + 1] = it.id end
 		local at
@@ -442,11 +451,17 @@ describe("the class menu and the builds' own specs (owner, 2026-12-01)", functio
 		truthy(items[at + 4].texture:find("Ability_Racial_BearForm", 1, true))
 		truthy(items[at + 1].compact, "a spec is a compact child row (#372)")
 		falsy(items[at].compact, "a class is a full row")
+		truthy(items[at + 4].picked, "the chosen spec"); falsy(items[at + 1].picked)
+		truthy(items[at + 1].tint, "the hover wash"); truthy(items[at + 1].keep)
+		falsy(items[at].picked or items[at].tint or items[at].keep, "a class row is as before")
 		eq(BS.CONTEXT_ICONS.raid, "dragon")
 		BS.MenuSelect("PRIEST")
 		eq(BS:Pick().cls, "PRIEST")
 		BS.MenuSelect("spec:SMITER")
 		eq(BS:Pick().spec, "SMITER")
+		items, active = BS.MenuItems(true)
+		eq(active, "PRIEST")
+		for _, it in ipairs(items) do eq(it.picked == true, it.id == "spec:SMITER", it.id) end
 		eq(#Mock.errors, 0)
 	end)
 end)
