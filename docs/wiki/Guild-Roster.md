@@ -77,7 +77,7 @@ A line is the time and what happened: *joined the guild*, *left the guild* (the 
 
 Officers and the Guild Master see an **Officer notes** box on the member card: a longer note about that character, for the officers only. It is not the game's own officer note (31 characters), which Accord shows apart, as before, and never changes.
 
-- **Write a note…** (or **Edit the note…**) opens a box of up to **500 characters** and **20 lines** (and 1000 bytes: letters with accents take two). The count under the box says how much is left; a note over the limit is not saved and the box says why. **Delete the note** removes it for every officer.
+- **Write a note…** (or **Edit the note…**) opens a box of up to **500 characters** and **20 lines** (and 1000 bytes: letters with accents take two). The count under the box says how much is left; a note over the limit is not saved and the box says why. **Delete the note** removes it for every officer (click **Confirm** after it).
 - The box shows who wrote the latest version and when (*Written by you, 3 d ago*), and below, read-only, the notes of the player's other characters, each with its name. Two officers who edit the same note at once: the later save wins.
 - The **Inactive** page marks with a book icon the players who have a note on one of their characters, and the second step of the cleanup review shows the player's note on one line.
 - **Kept forever.** The note of a player who left the guild stays (the box says *Left the guild on <date>*), so it is there if they come back. Only **Delete the note** removes it.
@@ -109,7 +109,7 @@ Officers and the Guild Master have one more icon on the rail, **Officers**, with
 The **Inactive** page lists the **players**, not the characters, who have not been seen for a while: a player who only plays an alt is **not** inactive.
 
 - **Last seen** is the most recent among all the characters of the player: online now or the game's own *last online* for the characters in the guild, the day of the last login with the addon for an alt outside the guild (shared by that player's addon), and your own logins for your characters. Characters are put together as on the member card; if a public note (`main:` / `alt:`) is what joins them, the row says *linked by note*, because nobody verifies it.
-- **Tiers**: 14, 30, 60 and 90 days by default. **Tiers…** changes them: four increasing numbers from 1 to 365, **the same for all officers** (any officer can change them), with *Reset to defaults*.
+- **Tiers**: 14, 30, 60 and 90 days by default. **Tiers…** changes them: four increasing numbers from 1 to 365, **the same for all officers** (any officer can change them), with *Reset to defaults* (click **Confirm** after it). **Clear absence**, on the card, the menu or the absence window, also asks for **Confirm**.
 - **Columns**: the main, how many characters are in the guild, the highest rank, the days, the tier, when and on which character the player was last seen, and the absence. Hover a row for the source of the date. Rows are sorted by days, the longest first; players with an officer character are marked *officer*, players with an [officer note](#officer-notes-officers-only) a book icon.
 - **Filters**: the lowest tier shown, **Show away** (players with a declared absence, hidden otherwise) and **Show unknown** (players of whom no date is known, listed last; the game may not tell the *last online* of every member).
 - **Click a row** to open the member card; **right-click** it to set or clear an absence.
@@ -128,7 +128,7 @@ The **Queue** page lists what is left to do, the oldest first; the tab shows how
 
 - **Ticked by the roster.** When Accord reads the roster and sees the rank changed, the character gone or the note changed, the entry becomes **done**, also when another officer did it. If the character left while a rank or note change was waiting, it becomes **left**.
 - If your rank cannot read officer notes, an officer note entry has a **Mark done** button instead.
-- An entry still open after **14 days** is **expired**. Closed entries stay, dimmed, for 7 days. **Cancel entry** closes one by hand. A new entry for the same character and action replaces the open one; at most 200 can be open.
+- An entry still open after **14 days** is **expired**. Closed entries stay, dimmed, for 7 days. **Cancel entry** (then **Confirm**) closes one by hand. A new entry for the same character and action replaces the open one; at most 200 can be open.
 - The queue is **yours**: it stays on your computer and is not shared with the other officers. It is deleted if you stop being an officer.
 
 The commands, the permissions and the 31-character limit have not been checked in the game yet.

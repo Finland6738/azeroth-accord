@@ -413,8 +413,29 @@ function Mode.Press(id, action, note)
 	return ok, why
 end
 
+-- A click on a button or a menu entry. A rejection asks for its reason first; "cancel" and "fulfilled" close the request
+-- for good, so they ask twice ("press, then Confirm"). Returns "armed" after the first press.
+Mode.CONFIRMED = { cancel = true, fulfilled = true }
+
+function Mode.Click(d, action)
+	if action == "rejected" and ns.BankRequestForm then
+		Mode.confirmArm = nil
+		return ns.BankRequestForm:AskReason(d)
+	end
+	if not Mode.CONFIRMED[action] then
+		Mode.confirmArm = nil
+	elseif not Widgets.Confirmed(Mode, d.id .. ":" .. action) then
+		View:Redraw()
+		return "armed"
+	end
+	return Mode.Press(d.id, action)
+end
+
+local function actionText(d, action)
+	return L[Widgets.IsArmed(Mode, d.id .. ":" .. action) and "CONFIRM_BUTTON" or BUTTON_TEXT[action]]
+end
+
 -- The three buttons of a row (cancel and the officer's moves), each with the icon of its action, at the row's right end.
--- A rejection asks for its reason first.
 local function addButtons(row)
 	row.buttons = {}
 	for n = 1, 3 do
@@ -422,8 +443,7 @@ local function addButtons(row)
 			onClick = function(self)
 				local d = self:GetParent().data
 				if not (d and self.action) then return end
-				if self.action == "rejected" and ns.BankRequestForm then return ns.BankRequestForm:AskReason(d) end
-				Mode.Press(d.id, self.action)
+				Mode.Click(d, self.action)
 			end })
 		b:SetFrameLevel((row:GetFrameLevel() or 1) + 2)
 		-- a button without its label names itself under the mouse
@@ -445,6 +465,7 @@ local function fillButtons(row, d, room)
 			b:SetIconName(ns.Assets.ActionIcon(BUTTON_TEXT[action]))
 			b:SetLabel(L[BUTTON_TEXT[action]])
 			need = need + b:LabelledWidth() + BUTTON_GAP
+			b.armed = Widgets.IsArmed(Mode, d.id .. ":" .. action)
 			b:Show()
 		else
 			b:Hide()
@@ -454,7 +475,9 @@ local function fillButtons(row, d, room)
 	for n = #row.buttons, 1, -1 do
 		local b = row.buttons[n]
 		if b.action then
-			b:SetIconOnly(need > room)
+			-- an armed button always shows its word, so the question is seen
+			if b.armed then b:SetLabel(L["CONFIRM_BUTTON"]) end
+			b:SetIconOnly(need > room and not b.armed)
 			b:ClearAllPoints()
 			b:SetPoint("RIGHT", row, "RIGHT", x, 0)
 			x = x - b:GetWidth() - BUTTON_GAP
@@ -518,10 +541,7 @@ local function requestMenu(d)
 	if d.canCancel then actions[#actions + 1] = "cancel" end
 	for _, m in ipairs(d.moves) do actions[#actions + 1] = m end
 	for _, action in ipairs(actions) do
-		items[#items + 1] = { text = L[BUTTON_TEXT[action]], onClick = function()
-			if action == "rejected" and ns.BankRequestForm then return ns.BankRequestForm:AskReason(d) end
-			Mode.Press(d.id, action)
-		end }
+		items[#items + 1] = { text = actionText(d, action), onClick = function() Mode.Click(d, action) end }
 	end
 	return items
 end
@@ -552,7 +572,7 @@ local function buildTable(f, columns, memory, sort, top)
 		end })
 	f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -top)
 	f.table:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
-	f.table:SetScript("OnHide", function() Mode.focus = nil end)
+	f.table:SetScript("OnHide", function() Mode.focus, Mode.confirmArm = nil, nil end)
 end
 
 local function drawRows(f, rows, emptyText)

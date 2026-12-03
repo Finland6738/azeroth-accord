@@ -238,6 +238,14 @@ function Model.Apply(guid, label, reason)
 	return true, rec
 end
 
+-- "Remove label" of the card: "press, then Confirm". Returns "armed", or what Apply returns.
+function Model.CardRemove(guid)
+	local ok, why = "armed", nil
+	if ns.Widgets.Confirmed(Model, guid) then ok, why = Model.Apply(guid, "") end
+	if ns.MemberCard then ns.MemberCard:Refresh() end
+	return ok, why
+end
+
 ---------------------------------------------------------------------------------------------------------------------
 -- The member card
 ---------------------------------------------------------------------------------------------------------------------
@@ -263,8 +271,9 @@ function Model.Section(entry, open)
 		lines[#lines + 1] = { text = L["SEC_SET_LABEL"], action = true, button = true, icon = "edit",
 			onClick = function() if open then open(entry.guid, name) end end }
 		if res.label then
-			lines[#lines + 1] = { text = L["SEC_CLEAR_LABEL"], action = true, button = true, icon = "delete",
-				onClick = function() Model.Apply(entry.guid, "") end }
+			local armed = ns.Widgets.IsArmed(Model, entry.guid)
+			lines[#lines + 1] = { text = L[armed and "CONFIRM_BUTTON" or "SEC_CLEAR_LABEL"], action = true, button = true,
+				icon = "delete", onClick = function() Model.CardRemove(entry.guid) end }
 		end
 	end
 	return { id = "security", title = L["SEC_CARD_TITLE"], lines = lines }

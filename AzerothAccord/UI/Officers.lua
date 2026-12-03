@@ -195,7 +195,7 @@ local function buildAbsenceDialog()
 	d.field:SetPoint("TOPLEFT", card, "TOPLEFT", 24, -112)
 	d.status = dialogText(card, "Small", "text-2", d.field, 10, w - 48)
 	d.save = Widgets.Button(card, { icon = ns.Assets.ActionIcon("ABS_SAVE"), text = L["ABS_SAVE"], style = "filled", onClick = function() View:SaveAbsence() end })
-	d.clear = Widgets.Button(card, { text = L["ABS_CLEAR_OFFICER"], style = "outlined", onClick = function() View:SaveAbsence(0) end })
+	d.clear = Widgets.Button(card, { text = L["ABS_CLEAR_OFFICER"], style = "outlined", onClick = function() View:PressClearAbsence() end })
 	d.close = Widgets.Button(card, { text = L["COPY_CLOSE"], style = "text", onClick = function() d:Close() end })
 	d:SetActions({ d.close, d.clear, d.save })
 	return d
@@ -211,6 +211,8 @@ function View:OpenAbsence(guid, name)
 	local current = ns.Absence:AccountOf(guid)
 	d.field:SetText(current and current.away and ns.Absence.DayText(current.day) or "")
 	d.clear:SetEnabled(current ~= nil and current.away == true)
+	d.confirmArm = nil
+	d.clear:SetLabel(L["ABS_CLEAR_OFFICER"])
 	say(d.status, ns.Officer.ChannelProven() and "" or L["TL_LOCAL_ONLY"], "text-3")
 	d:Open()
 	return d
@@ -229,6 +231,22 @@ function View:SaveAbsence(day)
 	if not ok then say(d.status, ns.Absence.ErrorText(why), "err") return false, why end
 	d:Close()
 	return true
+end
+
+-- "Clear absence" of the dialog: "press, then Confirm".
+function View:PressClearAbsence()
+	local d = self.absenceDialog
+	if not d or not d.guid then return false end
+	if not Widgets.Confirmed(d, "clear") then
+		d.clear:SetLabel(L["CONFIRM_BUTTON"])
+		return false, "armed"
+	end
+	return self:SaveAbsence(0)
+end
+
+-- A menu entry is the first press: the dialog opens with its button already asking.
+local function askClearAbsence(guid, name)
+	if View:OpenAbsence(guid, name) then View:PressClearAbsence() end
 end
 
 local function buildTiersDialog()
@@ -250,7 +268,7 @@ local function buildTiersDialog()
 	end
 	d.status = dialogText(card, "Small", "text-2", nil, 168, w - 48)
 	d.save = Widgets.Button(card, { icon = ns.Assets.ActionIcon("ABS_SAVE"), text = L["ABS_SAVE"], style = "filled", onClick = function() View:SaveTiers() end })
-	d.reset = Widgets.Button(card, { icon = ns.Assets.ActionIcon("TIERS_RESET"), text = L["TIERS_RESET"], style = "outlined", onClick = function() View:SaveTiers(true) end })
+	d.reset = Widgets.Button(card, { icon = ns.Assets.ActionIcon("TIERS_RESET"), text = L["TIERS_RESET"], style = "outlined", onClick = function() View:PressResetTiers() end })
 	d.close = Widgets.Button(card, { text = L["COPY_CLOSE"], style = "text", onClick = function() d:Close() end })
 	d:SetActions({ d.close, d.reset, d.save })
 	return d
@@ -263,8 +281,21 @@ function View:OpenTiers()
 	local tiers = ns.Inactivity:Tiers()
 	for i = 1, 4 do d.fields[i]:SetText(tostring(tiers[i])) end
 	say(d.status, ns.Officer.ChannelProven() and "" or L["TL_LOCAL_ONLY"], "text-3")
+	d.confirmArm = nil
+	d.reset:SetLabel(L["TIERS_RESET"])
 	d:Open()
 	return d
+end
+
+-- "Reset to defaults": "press, then Confirm".
+function View:PressResetTiers()
+	local d = self.tiersDialog
+	if not d then return false end
+	if not Widgets.Confirmed(d, "reset") then
+		d.reset:SetLabel(L["CONFIRM_BUTTON"])
+		return false, "armed"
+	end
+	return self:SaveTiers(true)
 end
 
 function View:SaveTiers(reset)
@@ -289,6 +320,14 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- The member card
 ---------------------------------------------------------------------------------------------------------------------
+-- "Clear absence" of the card: "press, then Confirm".
+function View.CardClearAbsence(guid)
+	local ok, why = "armed", nil
+	if Widgets.Confirmed(View, guid) then ok, why = ns.Absence:SetFor(guid, 0) end
+	if ns.MemberCard then ns.MemberCard:Refresh() end
+	return ok, why
+end
+
 -- "Absence" on the card of a guild member, for officers: the account's declared absence and the two actions.
 function View.CardSection(e)
 	if not (ns.Officer and ns.Officer.CanSee("absences")) then return nil end
@@ -308,7 +347,8 @@ function View.CardSection(e)
 	local name = e.short or e.name or "?"
 	lines[#lines + 1] = { text = L["ABS_SET"], action = true, button = true, icon = "event_busy", onClick = function() View:OpenAbsence(e.guid, name) end }
 	if a and a.away then
-		lines[#lines + 1] = { text = L["ABS_CLEAR_OFFICER"], action = true, button = true, icon = "cross", onClick = function() ns.Absence:SetFor(e.guid, 0) end }
+		local armed = Widgets.IsArmed(View, e.guid)
+		lines[#lines + 1] = { text = L[armed and "CONFIRM_BUTTON" or "ABS_CLEAR_OFFICER"], action = true, button = true, icon = "cross", onClick = function() View.CardClearAbsence(e.guid) end }
 	end
 	return { id = "absence", title = L["ABS_TITLE"], lines = lines }
 end
@@ -327,7 +367,7 @@ local function accountMenu(a)
 	local items = { { text = escape(a.name), header = true } }
 	items[#items + 1] = { text = L["ABS_SET"], onClick = function() View:OpenAbsence(a.main.guid, a.name) end }
 	if a.away then
-		items[#items + 1] = { text = L["ABS_CLEAR_OFFICER"], onClick = function() ns.Absence:SetFor(a.main.guid, 0) end }
+		items[#items + 1] = { text = L["ABS_CLEAR_OFFICER"], onClick = function() askClearAbsence(a.main.guid, a.name) end }
 	end
 	return items
 end
@@ -659,6 +699,7 @@ if ns.addon then
 	ns.addon.OfficersView = View
 	if ns.Bus then
 		local function changed() View:Changed() end
+		ns.Bus:On("MEMBER_CARD_CLOSED", function() View.confirmArm = nil end)
 		for _, event in ipairs({ "ROSTER_UPDATED", "ACCOUNTS_UPDATED", "TIMELINE_CHANGED", "OFFICER_PURGED", "DEMO_CHANGED" }) do
 			ns.Bus:On(event, changed)
 		end

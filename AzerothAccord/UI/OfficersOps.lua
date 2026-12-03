@@ -189,7 +189,7 @@ local function buildEntryDialog()
 	end })
 	d.done:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -24, 72)
 	d.cancel = Widgets.Button(card, { text = L["OPS_CANCEL_ENTRY"], style = "outlined", onClick = function()
-		if ops():Cancel(d.n) then d:Close() end
+		View:PressCancelEntry()
 	end })
 	d.cancel:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -24, 24)
 	d.close = Widgets.Button(card, { text = L["COPY_CLOSE"], style = "text", onClick = function() d:Close() end })
@@ -212,9 +212,24 @@ function View:OpenEntry(n)
 	if open then d.text:SetText(L[note and "OPS_ENTRY_HELP_NOTE" or "OPS_ENTRY_HELP_COMMAND"])
 	else d.text:SetText(View.QueueText(e, "status")) end
 	d.cancel:SetShown(open)
+	d.confirmArm = nil
+	d.cancel:SetLabel(L["OPS_CANCEL_ENTRY"])
 	d.done:SetShown(ops():CanMarkDone(e))
 	d:Open()
 	return d
+end
+
+-- "Cancel entry": "press, then Confirm".
+function View:PressCancelEntry()
+	local d = self.entryDialog
+	if not d then return false end
+	if not Widgets.Confirmed(d, "cancel") then
+		d.cancel:SetLabel(L["CONFIRM_BUTTON"])
+		return false, "armed"
+	end
+	if not ops():Cancel(d.n) then return false end
+	d:Close()
+	return true
 end
 
 ---------------------------------------------------------------------------------------------------------------------

@@ -324,7 +324,11 @@ describe("SPEC-26 §7, §8.1, §8.3: the labels, from the page and from the memb
 		eq(row.res.score, 31, "the computed score stays")
 		-- remove it
 		V():OpenLabel(CASUAL, "Casual")
-		truthy(V():Remove())
+		local ok, why = V():PressRemove()
+		falsy(ok); eq(why, "armed"); eq(V().dialog.remove:GetLabel(), "Confirm")
+		notNil(SS():Label(CASUAL))
+		Mock.Advance(1)
+		truthy(V():PressRemove())
 		isNil(SS():Label(CASUAL))
 		eq(#Mock.errors, 0)
 	end)
@@ -357,6 +361,13 @@ describe("SPEC-26 §7, §8.1, §8.3: the labels, from the page and from the memb
 				for _, ln in ipairs(s.lines) do if ln.text == "Remove label" then clear = ln end end
 				notNil(clear)
 				clear.onClick()
+			end
+		end
+		notNil(SS():Label(LURKER), "the first click only asks (#488)")
+		Mock.Advance(1)
+		for _, s in ipairs(A().MemberCard.Describe(entry(LURKER)).sections) do
+			for _, ln in ipairs(s.id == "security" and s.lines or {}) do
+				if ln.button and ln.text == "Confirm" then ln.onClick() end
 			end
 		end
 		isNil(SS():Label(LURKER))

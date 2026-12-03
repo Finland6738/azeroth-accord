@@ -92,6 +92,7 @@ The game cannot open a web page: click an address (it is selected), press **Ctrl
 The controls look and behave the same in every view (the rules of Google's Material 3, drawn with Accord's themes):
 
 - **Empty pages** show the picture of their module with a sentence in the middle, and, where there is an obvious next step, its button (*Create group*, *Guild recipes*).
+- **Destructive actions ask first**: a button that deletes, removes, cancels or resets something you could not redo with one click turns into **Confirm**; click again to do it (a double click does not count).
 - **Icons on the buttons**: the same action has the same icon everywhere (a plus for *new*, a pencil for *edit*, a bin for *delete*, a speech bubble for *Whisper*, a box with an arrow for *open*…). *Cancel*, *Close*, *Next* and *Confirm* have none.
 - **Buttons**: the one **filled** button, in the theme's accent, is the main action of a view or of a window (for example *Save* or *Send request*); the others are softly filled, outlined or plain text.
 - **Filters** you switch on and off look like **check boxes**: a small square box, an icon when the filter has one, and its name, with no background and no border. A filter that is on has its box filled with a **tick**, and its name and icon in **teal**, never the colour of the main actions (*Online*, *Only mine*, *Show closed ones too*). Switching a filter never moves the others in the row.

@@ -468,11 +468,17 @@ describe("the requests in the Inbox", function()
 		S():Records("bankreq")[rec.id] = rec
 	end
 
-	it("Cancel cancels the player's own open request and hides it", function()
+	it("Cancel asks, then cancels the player's own open request and hides it", function()
 		local form = openForm()
 		form.amount:SetText("5"); form.send:Click()
 		local f = openInbox()
-		f.table.rows[1].buttons[1]:Click()
+		local b = f.table.rows[1].buttons[1]
+		b:Click()
+		eq(b:GetLabel(), "Confirm")
+		b:Click()   -- a double click does not confirm
+		eq(S():Get("bankreq", ME .. ":1").status, "open")
+		Mock.Advance(1)
+		b:Click()
 		eq(S():Get("bankreq", ME .. ":1").status, "cancelled")
 		eq(#shown(f.table.rows), 0)
 		f.closed:Click()
@@ -526,6 +532,19 @@ describe("the requests in the Inbox", function()
 		falsy(d:IsShown())
 		eq(S():Get("bankreq", BOB .. ":1").status, "rejected")
 		eq(S():Get("bankreq", BOB .. ":1").note, "sorry, out of stock")
+	end)
+
+	it("Fulfilled asks before it closes the request (#488)", function()
+		asOfficer()
+		theirsOpen()
+		local f = openInbox()
+		local b = shown(f.table.rows)[1].buttons[3]
+		b:Click()
+		eq(b:GetLabel(), "Confirm")
+		eq(S():Get("bankreq", BOB .. ":1").status, "open")
+		Mock.Advance(1)
+		b:Click()
+		eq(S():Get("bankreq", BOB .. ":1").status, "fulfilled")
 	end)
 
 	it("the tooltip of a row gives the history", function()

@@ -50,7 +50,7 @@ Officers can also add a **Security** column to the roster (column chooser; it is
 
 ## Labels
 
-Click a row to open the member card. **Right-click** it for the menu: **Set label…**, **Remove label**, **Open member card**, **Whisper**, **Invite**. The same is in the *Security* section of the member card. The four labels:
+Click a row to open the member card. **Right-click** it for the menu: **Set label…**, **Remove label**, **Open member card**, **Whisper**, **Invite**. The same is in the *Security* section of the member card. **Remove label** asks for **Confirm** (from the menu it opens the label window). The four labels:
 
 - **Suspected**: keep an eye on it; the score does not change.
 - **Verified**: you checked who it is; the character leaves the signal (*Cleared*).

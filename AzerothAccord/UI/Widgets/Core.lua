@@ -305,6 +305,21 @@ end
 -- Seconds after a confirm button's label changed during which a click is not taken (a double click, UI-03).
 Widgets.CONFIRM_GUARD = 0.4
 
+-- "Press, then Confirm" for a destructive action: the first press of `key` arms `owner` (the button says CONFIRM_BUTTON)
+-- and returns false; a second press of the same key returns true. A press within CONFIRM_GUARD is a double click and does
+-- not count. Pressing another key arms that one instead.
+function Widgets.Confirmed(owner, key)
+	local a = owner.confirmArm
+	if not a or a.key ~= key then
+		owner.confirmArm = { key = key, at = GetTime() }
+		return false
+	end
+	if GetTime() - a.at < Widgets.CONFIRM_GUARD then return false end
+	owner.confirmArm = nil
+	return true
+end
+function Widgets.IsArmed(owner, key) return owner.confirmArm ~= nil and owner.confirmArm.key == key end
+
 -- --- Icon button ------------------------------------------------------------------------------------------------------
 
 -- An icon alone: 40 points (32 with `dense`), the icon 20 in text-2, a round state layer. opts: icon (an icon name of

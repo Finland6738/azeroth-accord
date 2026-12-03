@@ -9,6 +9,7 @@
 --                              the same limits (a trial note, M12.3, UI/Trials.lua); without it, the extended note of `guid`
 --   View:Save(text)            saves what the field holds (or `text`); the dialog closes when it was saved
 --   View:DeleteNote()          writes the empty text (a deletion that reaches every officer)
+--   View:PressDelete()         the Delete button: the first press asks (it says Confirm), the second deletes
 --   View.CountText(text)       "123 / 500 characters · 130 / 1000 bytes"
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -69,7 +70,8 @@ function View.CardSection(e)
 	if ns.Role and ns.Role:IsOfficer() then
 		lines[#lines + 1] = { text = rec and L["ONT_EDIT"] or L["ONT_WRITE"], action = true, button = true, icon = "edit", onClick = function() View:Open(e.guid, name) end }
 		if rec then
-			lines[#lines + 1] = { text = L["ONT_DELETE"], action = true, button = true, icon = "trash", onClick = function() Notes:Delete(e.guid) end }
+				local armed = Widgets.IsArmed(View, e.guid)
+			lines[#lines + 1] = { text = L[armed and "CONFIRM_BUTTON" or "ONT_DELETE"], action = true, button = true, icon = "trash", onClick = function() View.CardDelete(e.guid) end }
 		end
 	end
 	for _, other in ipairs(Notes:OfAccount(e.guid)) do
@@ -131,7 +133,7 @@ local function build()
 	d.status:SetPoint("TOPLEFT", d.count, "BOTTOMLEFT", 0, -4)
 	d.status:SetPoint("RIGHT", card, "RIGHT", -24, 0)
 	d.save = Widgets.Button(card, { icon = ns.Assets.ActionIcon("ABS_SAVE"), text = L["ABS_SAVE"], style = "filled", onClick = function() View:Save() end })
-	d.delete = Widgets.Button(card, { icon = ns.Assets.ActionIcon("ONT_DELETE"), text = L["ONT_DELETE"], style = "outlined", onClick = function() View:DeleteNote() end })
+	d.delete = Widgets.Button(card, { icon = ns.Assets.ActionIcon("ONT_DELETE"), text = L["ONT_DELETE"], style = "outlined", onClick = function() View:PressDelete() end })
 	d.close = Widgets.Button(card, { text = L["COPY_CLOSE"], style = "text", onClick = function() d:Close() end })
 	d:SetActions({ d.close, d.delete, d.save })
 	return d
@@ -157,6 +159,8 @@ function View:Open(guid, name, backend)
 	say(d.count, View.CountText(rec and rec.text or ""))
 	say(d.status, ns.Officer.ChannelProven() and (rec and View.ByText(rec) or "") or L["TL_LOCAL_ONLY"])
 	d.delete:SetEnabled(rec ~= nil)
+	d.confirmArm = nil
+	d.delete:SetLabel(L["ONT_DELETE"])
 	d:Open()
 	d.edit:SetFocus()
 	return d
@@ -175,6 +179,24 @@ function View:Save(text)
 	if not rec then say(d.status, N().ErrorText(why, clean), "err") return false, why end
 	d:Close()
 	return true
+end
+
+-- "Delete the note" of the card: "press, then Confirm".
+function View.CardDelete(guid)
+	local ok, why = "armed", nil
+	if Widgets.Confirmed(View, guid) then ok, why = N():Delete(guid) end
+	if ns.MemberCard then ns.MemberCard:Refresh() end
+	return ok, why
+end
+
+function View:PressDelete()
+	local d = self.dialog
+	if not d or not d.guid then return false end
+	if not Widgets.Confirmed(d, "delete") then
+		d.delete:SetLabel(L["CONFIRM_BUTTON"])
+		return false, "armed"
+	end
+	return self:DeleteNote()
 end
 
 function View:DeleteNote()
@@ -197,6 +219,7 @@ if ns.addon then
 				if ns.OfficersView then ns.OfficersView:Changed() end
 			end
 		end)
+		ns.Bus:On("MEMBER_CARD_CLOSED", function() View.confirmArm = nil end)
 		local function close() if View.dialog then View.dialog:Close() end end
 		ns.Bus:On("ROLE_CHANGED", function() if not (ns.Officer and ns.Officer.CanSee("notes")) then close() end end)
 		ns.Bus:On("GUILD_CHANGED", close)

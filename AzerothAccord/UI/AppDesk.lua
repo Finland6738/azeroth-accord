@@ -114,6 +114,20 @@ function View:ConfirmDecline()
 	return result(ok, why)
 end
 
+-- "Reset" of the reply drops the officer's own saved text: "press, then Confirm".
+function View:PressResetReply()
+	local d = self.replyDialog
+	if not d then return false end
+	if not Widgets.Confirmed(d, "reset") then
+		d.reset:SetLabel(L["CONFIRM_BUTTON"])
+		return "armed"
+	end
+	D():ResetReply()
+	d.edit:SetText(D():ReplyText())
+	d.reset:SetLabel(L["APPDESK_REPLY_RESET"])
+	return true
+end
+
 -- Reply: the default (or the officer's own) text in a box; "Whisper" opens the chat on a whisper with it, the officer sends.
 local function buildReply()
 	local d = Widgets.Dialog(UIParent, View.REPLY_DIALOG, { width = 520, height = 330 })
@@ -131,8 +145,7 @@ local function buildReply()
 	d.count:SetPoint("TOPLEFT", d.edit, "BOTTOMLEFT", 0, -6)
 	d.cancel = Widgets.Button(d.card, { text = L["APP_CANCEL"], style = "text", dense = true, onClick = function() d:Close() end })
 	d.reset = Widgets.Button(d.card, { text = L["APPDESK_REPLY_RESET"], style = "text", dense = true, onClick = function()
-		D():ResetReply()
-		d.edit:SetText(D():ReplyText())
+		View:PressResetReply()
 	end })
 	d.ok = Widgets.Button(d.card, { text = L["APPDESK_REPLY_SEND"], icon = icon("APPDESK_REPLY_SEND"), style = "filled",
 		dense = true, onClick = function() View:ConfirmReply() end })
@@ -147,6 +160,8 @@ function View:OpenReply(id)
 	if CreateFrame and UIParent then
 		self.replyDialog = self.replyDialog or buildReply()
 		self.replyDialog.edit:SetText(D():ReplyText())
+		self.replyDialog.confirmArm = nil
+		self.replyDialog.reset:SetLabel(L["APPDESK_REPLY_RESET"])
 		self.replyDialog:Open()
 	end
 	return true

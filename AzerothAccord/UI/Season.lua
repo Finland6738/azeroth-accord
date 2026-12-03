@@ -397,7 +397,7 @@ function View:Build(f)
 	end })
 	f.openSeason:SetPoint("LEFT", f.seasonName, "RIGHT", 8, 0)
 	f.closeSeason = Widgets.Button(f.officer, { text = L["SEASON_CLOSE_BUTTON"], style = "outlined", dense = true, onClick = function()
-		View:CloseSeason()
+		View:PressCloseSeason()
 	end })
 	f.closeSeason:SetPoint("LEFT", f.openSeason, "RIGHT", 8, 0)
 
@@ -486,6 +486,18 @@ function View:OpenSeason(name)
 	end
 	self:Redraw()
 	return rec, why
+end
+
+-- "Close season" cannot be undone: "press, then Confirm".
+function View:PressCloseSeason()
+	local cur = ns.Season:Current()
+	if not cur then return false end
+	if not Widgets.Confirmed(self, "close:" .. cur.n) then
+		self:Redraw()
+		return "armed"
+	end
+	local ok = self:CloseSeason()
+	return ok
 end
 
 function View:CloseSeason()
@@ -595,7 +607,11 @@ function View:Redraw()
 	local y = -44
 	local officer = m.raid ~= "fdcp" and m.canOpen
 	f.officer:SetShown(officer)
-	if officer then f.closeSeason:SetShown(m.current ~= nil) end
+	if officer then
+		f.closeSeason:SetShown(m.current ~= nil)
+		local cur = ns.Season:Current()
+		f.closeSeason:SetLabel(L[cur and Widgets.IsArmed(View, "close:" .. cur.n) and "CONFIRM_BUTTON" or "SEASON_CLOSE_BUTTON"])
+	end
 	f.export:SetShown(m.canExport)
 	f.export:ClearAllPoints()
 	f.export:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, y)

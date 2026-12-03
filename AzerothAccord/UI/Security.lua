@@ -8,6 +8,7 @@
 --   View:Choose(label)          the label chosen in the dialog ("suspected" | "verified" | "legit" | "malicious")
 --   View:Save()                 saves the dialog's label and reason; returns true, or false and a reason
 --   View:Remove()               removes the label of the dialog's character
+--   View:PressRemove()          the Remove button: the first press asks (it says Confirm), the second removes
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local View = {}
@@ -74,7 +75,10 @@ local function labelMenu(r)
 	local items = { { text = escape(r.name), header = true } }
 	if ns.SecurityScore:CanLabel() then
 		items[#items + 1] = { text = L["SEC_SET_LABEL"], onClick = function() View:OpenLabel(r.guid, r.name) end }
-		if r.label then items[#items + 1] = { text = L["SEC_CLEAR_LABEL"], onClick = function() M.Apply(r.guid, "") end } end
+		if r.label then items[#items + 1] = { text = L["SEC_CLEAR_LABEL"], onClick = function()
+			-- the menu is the first press: the dialog opens with its button already asking
+			if View:OpenLabel(r.guid, r.name) then View:PressRemove() end
+		end } end
 	end
 	-- only the header: no menu of its own
 	if #items == 1 and r.former then return {} end
@@ -197,7 +201,7 @@ local function buildDialog()
 	d.status:SetPoint("RIGHT", card, "RIGHT", -24, 0)
 	d.status:SetWordWrap(true)
 	d.save = Widgets.Button(card, { icon = ns.Assets.ActionIcon("SEC_SAVE_LABEL"), text = L["SEC_SAVE_LABEL"], style = "filled", onClick = function() View:Save() end })
-	d.remove = Widgets.Button(card, { icon = ns.Assets.ActionIcon("SEC_CLEAR_LABEL"), text = L["SEC_CLEAR_LABEL"], style = "outlined", onClick = function() View:Remove() end })
+	d.remove = Widgets.Button(card, { icon = ns.Assets.ActionIcon("SEC_CLEAR_LABEL"), text = L["SEC_CLEAR_LABEL"], style = "outlined", onClick = function() View:PressRemove() end })
 	d.close = Widgets.Button(card, { text = L["COPY_CLOSE"], style = "text", onClick = function() d:Close() end })
 	d:SetActions({ d.close, d.remove, d.save })
 	return d
@@ -217,6 +221,8 @@ function View:OpenLabel(guid, name)
 	d.chips:SetItems(items, d.choice)
 	d.reason:SetText(label and label.reason or "")
 	d.remove:SetShown(label ~= nil)
+	d.confirmArm = nil
+	d.remove:SetLabel(L["SEC_CLEAR_LABEL"])
 	say(d.status, "")
 	d:Open()
 	return d
@@ -241,6 +247,16 @@ function View:Save()
 	return true
 end
 
+function View:PressRemove()
+	local d = self.dialog
+	if not (d and d.guid) then return false, "guid" end
+	if not Widgets.Confirmed(d, "remove") then
+		d.remove:SetLabel(L["CONFIRM_BUTTON"])
+		return false, "armed"
+	end
+	return self:Remove()
+end
+
 function View:Remove()
 	local d = self.dialog
 	if not (d and d.guid) then return false, "guid" end
@@ -255,6 +271,10 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 function View.CardSection(entry)
 	return Model().Section(entry, function(guid, name) View:OpenLabel(guid, name) end)
+end
+
+if ns.addon and ns.Bus then
+	ns.Bus:On("MEMBER_CARD_CLOSED", function() Model().confirmArm = nil end)
 end
 
 if ns.MemberCard then

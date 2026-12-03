@@ -677,6 +677,13 @@ Nulla di questo è provato nel client vero.
   clic che arriva entro `Widgets.CONFIRM_GUARD` (0,4 s) dal cambio della sua etichetta non vale, così un doppio clic
   non conferma (voto e annullamento di un sondaggio, cancellazione dei kudos, *Clear* degli avvisi, Save/Cancel/Remove
   dell'editor dei talenti, *Take back* e *Remove logo* del profilo pubblico).
+- **Una sola regola per le azioni distruttive** (revisione U-07, #488): ciò che cancella, rimuove, annulla o azzera e non
+  si rifà con un clic chiede il secondo clic (*Confirm*, `CONFIRM_BUTTON`, con `Widgets.Confirmed`, stessa guardia di
+  0,4 s): *Cancel* e *Fulfilled* delle richieste di banca, *Remove label*, *Clear absence* (ufficiali), *Delete the note*,
+  *Cancel entry*, *Close season*, *Reset to defaults* delle soglie di inattività, *Discard changes* del profilo pubblico e
+  *Reset* del testo di risposta alle candidature. Da un menu del clic destro la voce vale come primo clic: *Confirm*
+  appare sul pulsante della riga o nel dialog. Ciò che si rifà subito (togliere una riga dalla lista della spesa o dai
+  desideri, chiudere un gruppo o un raduno, la propria assenza, le colonne) resta a un clic.
 - **Limiti in byte.** `Widgets.EditBox` con `maxBytes` ferma il testo al limite in byte dei dati, a un carattere intero
   ([SPEC-27 LANG-63](SPEC-27-languages.md)).
 - **Larghezze.** Una larghezza data a un pulsante è un minimo: un'etichetta più lunga (una traduzione) lo allarga, con o

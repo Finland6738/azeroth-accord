@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (destructive actions ask first, #488)
+
+- One rule (review U-07): the first click turns the button into **Confirm**, the second one does it; a double click does not confirm. Now so for: **Cancel** and **Fulfilled** on bank requests; **Remove label** (Security); **Clear absence** (officers); **Delete the note** (officers' notes and trial notes); **Cancel entry** (officers' queue); **Close season**; **Reset to defaults** (inactivity tiers); **Discard changes** (guild profile draft); **Reset** of the application reply text.
+- From a right-click menu the click on the menu is the first one: the row's button (bank requests) or the dialog (security label, absence) then shows **Confirm**.
+- One new string (`CONFIRM_BUTTON`) in the nine language tables. Only Lua changed: `/reload` is enough. Not checked in the real client.
+
 ### Changed (table rows: one click rule, #487)
 
 - In every table, a **left click** on a row that is a member (or names one) opens the **member card**, and a **right click** opens the row's **menu**: the row's own actions, **Open member card**, **Whisper** and **Invite** (review U-06). Roster, Inactive, Security, Timeline, bank requests and bank logs, reputation, mentors, new members, played with, wishes, rare sightings, raid and season tables, crafters under a recipe, characters under a quest, the leader of a group in the group finder, applicants of a group, guild addons.

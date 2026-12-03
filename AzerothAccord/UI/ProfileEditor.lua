@@ -96,6 +96,7 @@ function Editor.ClearDraft() return writeDraft(nil) end
 local function held() return GP():Get() end
 
 function Editor:Load()
+	self.confirmArm = nil
 	self.conflict, self.armed = nil, nil
 	if demo() then
 		self.fields, self.base, self.readOnly = M().DemoFields(), nil, true
@@ -237,6 +238,16 @@ function Editor:TakeBack()
 	end
 	self:Redraw()
 	return out, why
+end
+
+-- "Discard changes" drops the draft for good: "press, then Confirm".
+function Editor:PressDiscard()
+	if not Widgets.Confirmed(self, "discard") then
+		self:Redraw()
+		return "armed"
+	end
+	self:Discard()
+	return true
 end
 
 function Editor:Discard()
@@ -1440,7 +1451,7 @@ function Editor:Build(f, officers)
 	f.main = Widgets.Button(f.card, { text = L["GPED_PUBLISH"], style = "filled", dense = true, onClick = function() Editor:Commit() end })
 	f.main:SetPoint("BOTTOMRIGHT", f.card, "BOTTOMRIGHT", -pad, 10)
 	Widgets.Tooltip.Attach(f.main, function() return Editor.actionReason end)
-	f.discard = Widgets.Button(f.card, { text = L["GPED_DISCARD"], style = "text", dense = true, onClick = function() Editor:Discard() end })
+	f.discard = Widgets.Button(f.card, { text = L["GPED_DISCARD"], style = "text", dense = true, onClick = function() Editor:PressDiscard() end })
 	f.discard:SetPoint("RIGHT", f.main, "LEFT", -8, 0)
 	f.toggle = Widgets.Button(f.card, { text = L["GPED_SHOW_PREVIEW"], icon = "visibility", style = "tonal", dense = true,
 		onClick = function()
@@ -1535,6 +1546,7 @@ function Editor:Redraw()
 	f.main:SetLabel(action.label)
 	f.main:SetEnabled(action.enabled)
 	f.discard:SetShown(not self.readOnly and self.draftAt ~= nil)
+	f.discard:SetLabel(L[Widgets.IsArmed(self, "discard") and "CONFIRM_BUTTON" or "GPED_DISCARD"])
 	local status = self.status
 	if not status then
 		if self.readOnly then status = { text = demo() and L["GPED_STATE_DEMO"] or action.reason, token = "text-2" }
