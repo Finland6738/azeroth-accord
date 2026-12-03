@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (the member card has the same scroll bar, #460)
+
+- A **member card** that does not fit now has the same draggable scroll bar as the tables, instead of the thin indicator: drag the handle, or click above or below it to move one page.
+- No new Lua or media file: `/reload` is enough. Not checked in the real client.
+
 ### Fixed (cooldown-ready notice without a guild, #465)
 
 - The **profession cooldown ready** notice now reaches a character **without a guild** too, as one chat line that only you see, like to-dos and the blacklist (review M-05). Characters in a guild see no change.

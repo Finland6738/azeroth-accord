@@ -203,8 +203,8 @@ Chip, TitleBar, Dialog, EditBox, ChoiceList; `Controls.lua`: Switch, Slider, Sel
   `UIDropDownMenu`; sostituisce `W.ShowMenu` nelle viste di M6.13 (e in Settings da M6.14).
 
 I filtri a scelta singola sono `Kit.Select` (la prima voce è "tutti"), quelli sì/no `Kit.Chip`. Scelte: la riga del Roster è alta 28 pt (era 18) e la tabella mostra meno righe, ma si legge; la barra degli strumenti
-va a capo se non c'è posto (pannello stretto, scheda aperta); la scheda scorre con la rotellina (le sezioni sono in un
-frame che taglia). **Non provato nel client:** l'aspetto reale (9-slice, bagliori, quadratino di classe), il taglio dei
+va a capo se non c'è posto (pannello stretto, scheda aperta); la scheda scorre con la rotellina e con la barra di
+§9.9 (le sezioni sono in un frame che taglia). **Non provato nel client:** l'aspetto reale (9-slice, bagliori, quadratino di classe), il taglio dei
 figli (`SetClipsChildren`) nella scheda, la rotellina sulla scheda e sulle liste, il popup del `Kit.Menu` e dei `Kit.Select`
 sopra la finestra Gilda, la larghezza della barra con le schede in italiano, il tooltip dell'addon sulle righe.
 
@@ -694,7 +694,8 @@ quando l'elenco non scorre (le colonne non si spostano quando comincia a scorrer
 (`noScrollbar`, dentro una pagina che scorre) non la tengono.
 
 **La barra di scorrimento** (#460, revisione A-01, 2026-12-03; sostituisce l'indicatore di 4 punti che non si poteva
-trascinare). È la stessa barra di elenchi di scelta e menu laterali (`Widgets.ScrollBar`):
+trascinare). È la stessa barra di elenchi di scelta, menu laterali e scheda del membro (`Widgets.ScrollBar`; nella
+scheda scorre a punti, sta nel margine destro e il clic sul binario sfoglia a pagine, senza Pag Su e Pag Giù):
 
 | Aspetto | Regola |
 |---|---|

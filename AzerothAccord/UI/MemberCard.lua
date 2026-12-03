@@ -42,6 +42,8 @@ Card.LINE_GAP = 4
 Card.SECTION_GAP = 12
 Card.BADGES = 28           -- the room of the badges' row under the header
 Card.WHEEL = 36            -- pixels per wheel notch
+Card.BAR = 12              -- the scroll bar's width, inside the sheet's right padding
+Card.BAR_INSET = 2         -- from the sheet's right edge
 Card.BUTTON = Widgets.HEIGHT.small   -- a command's button, and the smallest height of a line that can be clicked
 Card.ICON = 16             -- the icon before a line that can be clicked, and before a section's heading
 -- The picture of each section's heading, by its id; a section without one has "info".
@@ -340,10 +342,11 @@ function Card:Build(parent)
 	f.content = CreateFrame("Frame", nil, f)
 	if f.content.SetClipsChildren then f.content:SetClipsChildren(true) end
 	f.sections, f.items = {}, {}
-	f.thumb = f:CreateTexture(nil, "ARTWORK")
-	Theme.Fill(f.thumb, "border-strong")
-	f.thumb:SetWidth(3)
-	f.thumb:Hide()
+	-- the kit's scroll bar (#460), in points: in the right padding, so it covers no section
+	f.bar = Widgets.ScrollBar(f, function() return Card.contentHeight or 0, f.content:GetHeight() or 0, Card.scroll or 0 end,
+		function(offset) Card:ScrollTo(offset) end, { hit = Card.BAR, page = true })
+	f.bar:SetPoint("TOPRIGHT", f.content, "TOPRIGHT", -Card.BAR_INSET, 0)
+	f.bar:Hide()
 	f:SetScript("OnMouseWheel", function(_, delta) Card:ScrollBy(-delta * Card.WHEEL) end)
 	f:SetScript("OnShow", function() Card:Layout() end)
 	self.frame = f
@@ -584,7 +587,7 @@ function Card:Layout()
 	for i = n + 1, #f.items do f.items[i]:Hide() end
 	for i = m + 1, #f.buttons do f.buttons[i]:Hide() end
 	self.contentHeight = y
-	self:PaintThumb()
+	self:PaintBar()
 end
 
 -- How far the sections can scroll: what does not fit under the header.
@@ -595,22 +598,18 @@ function Card:MaxScroll()
 	return max(0, self.contentHeight - view)
 end
 
-function Card:PaintThumb()
+-- The bar shows only while the sections do not fit.
+function Card:PaintBar()
 	local f = self.frame
 	if not f then return end
-	local limit = self:MaxScroll()
-	if limit <= 0 then f.thumb:Hide() return end
-	local view = f.content:GetHeight()
-	local size = max(16, view * view / self.contentHeight)
-	local top = (view - size) * ((self.scroll or 0) / limit)
-	f.thumb:ClearAllPoints()
-	f.thumb:SetPoint("TOPRIGHT", f, "TOPRIGHT", -3, -((self.top or f.header) + top))
-	f.thumb:SetHeight(size)
-	f.thumb:Show()
+	if self:MaxScroll() <= 0 then f.bar:Hide() return end
+	f.bar:Paint(f.content:GetHeight())
 end
 
-function Card:ScrollBy(delta)
-	local target = max(0, min((self.scroll or 0) + delta, self:MaxScroll()))
+function Card:ScrollBy(delta) return self:ScrollTo((self.scroll or 0) + delta) end
+
+function Card:ScrollTo(offset)
+	local target = max(0, min(offset, self:MaxScroll()))
 	if target == (self.scroll or 0) then return false end
 	self.scroll = target
 	self:Layout()
