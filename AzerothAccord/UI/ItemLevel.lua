@@ -79,7 +79,7 @@ function UI.CardSection(e)
 end
 
 if ns.MemberCard then
-	ns.MemberCard.AddSection("gear", 4.5, UI.CardSection)
+	ns.MemberCard.AddSection("gear", 3.5, UI.CardSection)
 	ns.MemberCard.SECTION_ICONS.gear = "apparel"
 end
 

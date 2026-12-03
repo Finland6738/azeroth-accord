@@ -107,6 +107,9 @@ describe("where it shows", function()
 		local section
 		for _, s in ipairs(bob.sections) do if s.id == "gear" then section = s end end
 		notNil(section, "the Equipment section")
+		local at = {}
+		for i, s in ipairs(bob.sections) do at[s.id] = i end
+		truthy(at.gear < (at.contacts or math.huge) and at.account < at.gear, "Equipment before Contacts (#492)")
 		contains(texts(section), "Item level: 131")
 		eq(section.lines[1].prov.source, "shared")
 		contains(texts(section), "Ask for equipment")

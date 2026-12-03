@@ -3,7 +3,7 @@
 -- (UI/Theme.lua): every colour is a token, class colours come from the game. The table is a Widgets.DataTable: its rows are a
 -- pool refilled while the list scrolls, so a guild of 1000 members never creates 1000 frames, and the model (not the table)
 -- sorts, because the grouped view orders whole accounts.
---   toolbar    chips Online, By account (grouped, on by default); selects Class / Rank / Profession; the column chooser
+--   toolbar    chips Online, By account (grouped, on by default); selects Class / Role / Rank / Profession; the column chooser
 --              (Widgets.Menu); the count. On a narrow panel the lists shrink, then the count moves down.
 --   header     one clickable title per visible column: sorts, a second click reverses (the sorted one in accent with an arrow)
 --   rows       a class mark and the class-coloured name, one cell per column; in the grouped view the main leads its
@@ -72,8 +72,9 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Toolbar
 ---------------------------------------------------------------------------------------------------------------------
-local FILTERS = {   -- the three selects: kind, the label of "all", their width and how narrow a short toolbar makes them
+local FILTERS = {   -- the four selects: kind, the label of "all", their width and how narrow a short toolbar makes them
 	{ kind = "class", all = "FILTER_ALL_CLASSES", title = "COL_CLASS", width = 140, min = 120 },
+	{ kind = "role", all = "FILTER_ALL_ROLES", title = "GRP_COL_ROLE", width = 140, min = 120 },
 	{ kind = "rank", all = "FILTER_ALL_RANKS", title = "COL_RANK", width = 150, min = 120 },
 	-- wide enough for "All professions" on one line (owner, 2026-11-27: it wrapped at 128)
 	{ kind = "profession", all = "FILTER_ALL_PROFESSIONS", title = "FILTER_PROFESSION", width = 180, min = 160 },
@@ -120,7 +121,7 @@ local function buildToolbar(self, f)
 		if w ~= View.toolbarWidth then View.toolbarWidth = w View:LayoutToolbar() end   -- the height it sets is not a reason to run again
 	end)
 	f.toolbar = bar
-	self.toolbarItems = { bar.online, bar.grouped, bar.class, bar.rank, bar.profession, bar.columns, bar.export }
+	self.toolbarItems = { bar.online, bar.grouped, bar.class, bar.role, bar.rank, bar.profession, bar.columns, bar.export }
 	bar.export:SetShown(exportAllowed())
 end
 
@@ -218,7 +219,7 @@ local function syncToolbar(self)
 	for _, fl in ipairs(FILTERS) do
 		local sel = bar[fl.kind]
 		local choices = { { id = View.ALL, text = L[fl.all] } }
-		for _, c in ipairs(model:Choices(fl.kind)) do choices[#choices + 1] = { id = c.key, text = c.label, classFile = fl.kind == "class" and c.key or nil } end
+		for _, c in ipairs(model:Choices(fl.kind)) do choices[#choices + 1] = { id = c.key, text = c.label, icon = c.icon, classFile = fl.kind == "class" and c.key or nil } end
 		sel:SetChoices(choices)
 		local want = model.filters[fl.kind]
 		if want == nil or not sel:Select(want, true) then sel:Select(View.ALL, true) end
@@ -376,7 +377,7 @@ end
 local function renderCell(self, index, id)
 	return function(cell, data, row)
 		local e = data.entry
-		local text, color = Model.Cell(id, e)
+		local text, color = Model.Cell(id, e, self.season)
 		cell:SetText(text or "")
 		paintCell(cell, color, e)
 		-- on the selected row the plain texts are on-secondary-container; the name keeps the class colour
@@ -530,7 +531,9 @@ end
 -- The visible columns changed (the column chooser): the table takes the new set.
 local function applyColumns(self)
 	local model = self:Model()
-	local key = table.concat(model.columns, ",")
+	local ids = {}   -- the visible ones: a column can come and go with a season or a switch
+	for i, c in ipairs(model:VisibleColumns()) do ids[i] = c.id end
+	local key = table.concat(ids, ",")
 	if key == self.columnsKey then return end
 	self.columnsKey = key
 	self.frame.table:SetColumns(tableColumns(self))
@@ -542,12 +545,12 @@ function View:Redraw()
 	local model = self:Model()
 	local rows = model:Rows()
 	local t = f.table
+	self.season = Model.Season()
 	applyColumns(self)
 	t:SetSortMark(model.sort.key, model.sort.desc)
 	local members = #model:Members()
 	f.canClear = members > 0 and model:HasFilters() and true or false
 	t:SetEmptyText(members == 0 and L["ROSTER_EMPTY"] or L["ROSTER_NO_MATCH"])
-	self.season = Model.Season()
 	t:SetData(rows)
 	-- the characters that match, of all of them: in the grouped view a row is an account, not a character (UI-09)
 	f.toolbar.count:SetText(L["ROSTER_COUNT"]:format(model:MatchCount(), members))

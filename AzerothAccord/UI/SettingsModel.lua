@@ -284,7 +284,9 @@ function Model.ColumnChoices()
 	local model = view:Model()
 	local out = {}
 	for _, c in ipairs(RM.COLUMNS) do
-		out[#out + 1] = { id = c.id, label = c.label, on = model:HasColumn(c.id), always = c.always == true }
+		if RM.ColumnOn(c) then
+			out[#out + 1] = { id = c.id, label = c.label, on = model:HasColumn(c.id), always = c.always == true }
+		end
 	end
 	return out
 end

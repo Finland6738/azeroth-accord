@@ -29,13 +29,12 @@ local function lower(s) return type(s) == "string" and s:lower() or "" end
 ---------------------------------------------------------------------------------------------------------------------
 local SEASON_ROLES = { tank = "tank", healer = "healer", melee = "damage", ranged = "damage" }
 
--- The role of MS1 in the character's own declaration of the season `season` (Accord's declarations only), or nil.
-local function declaredRole(guid, season)
+-- MS1 of the character's own declaration of the season `season` (Accord's declarations only), or nil.
+local function declaredMS1(guid, season)
 	local Se = ns.Season
 	if not (Se and season and guid and Se.Enabled() and Se.Source() == "accord") then return nil end
 	local rec = ns.Store:Get(Se.SET, Se.EntryId(season.n, guid))
-	local ms1 = rec and not rec.del and rec.ms1
-	return ms1 and SEASON_ROLES[ms1.role] or nil
+	return rec and not rec.del and rec.ms1 or nil
 end
 
 -- The season whose declarations count, or nil: asked once per drawing, not once per row.
@@ -49,7 +48,8 @@ function Model.Role(entry, season)
 	if type(entry) ~= "table" then return nil end
 	local role = ns.Roster and ns.Roster.RoleFromNote(entry.note)
 	if role then return role, "note" end
-	role = declaredRole(entry.guid, season)
+	local ms1 = declaredMS1(entry.guid, season)
+	role = ms1 and SEASON_ROLES[ms1.role] or nil
 	if role then return role, "season" end
 	return nil
 end
@@ -60,6 +60,17 @@ function Model.RoleLine(entry, season)
 	if not role then return nil end
 	-- locale-key: ROLE_TANK ROLE_HEALER ROLE_DAMAGER ROLE_FROM_NOTE ROLE_FROM_SEASON
 	return L["CARD_ROLE"]:format(L["ROLE_" .. (role == "damage" and "DAMAGER" or role:upper())], L["ROLE_FROM_" .. source:upper()])
+end
+
+-- The roles the Role filter offers, in its order.
+Model.ROLES = { "tank", "healer", "damage" }
+-- locale-key: GRP_ROLE_T GRP_ROLE_H GRP_ROLE_D
+local ROLE_LABELS = { tank = "GRP_ROLE_T", healer = "GRP_ROLE_H", damage = "GRP_ROLE_D" }
+
+-- The name of the MS1 spec the member declared for `season`, or nil.
+function Model.MainSpec(entry, season)
+	local ms1 = type(entry) == "table" and declaredMS1(entry.guid, season)
+	return ms1 and ns.Specs and ns.Specs.Name(ms1.spec) or nil
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -73,6 +84,8 @@ Model.COLUMNS = {
 	{ id = "level", label = "COL_LEVEL", width = 40 },
 	-- widths tuned on the owner's screenshot (2026-11-27): rank and zone were cut
 	{ id = "class", label = "COL_CLASS", width = 80 },
+	-- MS1 of the season declaration (#492): optional, only while a season of Accord's roster is open
+	{ id = "ms1", label = "COL_MS1", width = 110, season = true, fromName = true },
 	{ id = "rank", label = "COL_RANK", width = 115 },
 	{ id = "zone", label = "COL_ZONE", width = 175 },
 	{ id = "lastOnline", label = "COL_LAST_ONLINE", width = 95 },
@@ -83,12 +96,15 @@ Model.COLUMNS = {
 	-- `security` is on; shown, it takes its room from the names, like the item level
 	{ id = "security", label = "COL_SECURITY", width = 74, feature = "security", officer = true, fromName = true },
 }
+Model.NAME_MIN = 140   -- the columns with `fromName` never leave the names narrower than this
 Model.DEFAULT_COLUMNS = { "name", "level", "class", "rank", "zone", "lastOnline", "prof1", "prof2", "addon" }
 
--- Whether a column can be shown now: a column with `feature` only while that switch is on.
+-- Whether a column can be shown now: a column with `feature` only while that switch is on, one with `season` only while
+-- a season is open and its declarations are Accord's.
 function Model.ColumnOn(c)
 	if type(c) ~= "table" then return false end
 	if c.officer and not (ns.SecurityModel and ns.SecurityModel.Allowed()) then return false end   -- officers only (SEC-02)
+	if c.season and not (Model.Season() and ns.Season.Source() == "accord") then return false end
 	return c.feature == nil or (ns.Features ~= nil and ns.Features.On(c.feature))
 end
 
@@ -142,8 +158,10 @@ function Model.VersionNumber(v)
 end
 
 -- The text of a cell and a colour hint ("class", "muted", "green", "red" or nil).
-function Model.Cell(id, e)
-	if id == "name" then
+function Model.Cell(id, e, season)
+	if id == "ms1" then
+		return Model.MainSpec(e, season or Model.Season()) or ""
+	elseif id == "name" then
 		return e.short or e.name or "?", e.notInGuild and "muted" or "class"
 	elseif id == "level" then
 		return e.level and tostring(e.level) or ""
@@ -185,8 +203,11 @@ function Model.Cell(id, e)
 end
 
 -- Sort values: a number or a lower-case string, nil when the member has nothing for this column (nil sorts last).
-local function sortValue(id, e)
-	if id == "name" then return lower(e.short or e.name)
+local function sortValue(id, e, season)
+	if id == "ms1" then
+		local spec = Model.MainSpec(e, season or Model.Season())
+		return spec and lower(spec) or nil
+	elseif id == "name" then return lower(e.short or e.name)
 	elseif id == "level" then return e.level
 	elseif id == "class" then return lower(ns.Roster.ClassName(e.classFile))
 	elseif id == "rank" then return e.rankIndex
@@ -247,7 +268,14 @@ function Model:GroupOf(guid)
 	return ns.Accounts and ns.Accounts:GroupOf(guid) or nil
 end
 
+-- The season of the Role filter and of the Main spec sort: asked once until the next Invalidate.
+function Model:CurrentSeason()
+	if self.season == nil then self.season = Model.Season() or false end
+	return self.season or nil
+end
+
 function Model:Invalidate()
+	self.season = nil
 	self.rows = nil
 	self.version = self.version + 1
 end
@@ -260,7 +288,8 @@ function Model:SetSearch(text)
 	return true
 end
 
--- key: "online" (boolean), "class" (class file), "rank" (rank index), "profession" (id or lower-case name).
+-- key: "online" (boolean), "class" (class file), "role" (Model.ROLES), "rank" (rank index), "profession" (id or
+-- lower-case name).
 -- nil or false clears it.
 function Model:SetFilter(key, value)
 	if value == false then value = nil end
@@ -370,7 +399,7 @@ function Model:VisibleColumns()
 			if c.id == "name" then
 				local copy = {}
 				for k, v in pairs(c) do copy[k] = v end
-				copy.width = c.width - taken
+				copy.width = math.max(Model.NAME_MIN, c.width - taken)
 				out[i] = copy
 			end
 		end
@@ -402,6 +431,7 @@ local function matches(self, e)
 	local f = self.filters
 	if f.online and not e.online then return false end
 	if f.class and e.classFile ~= f.class then return false end
+	if f.role and Model.Role(e, self:CurrentSeason()) ~= f.role then return false end
 	if f.rank ~= nil and e.rankIndex ~= f.rank then return false end
 	if f.profession ~= nil and not hasProfession(e, f.profession) then return false end
 	return matchesSearch(self, e)
@@ -475,7 +505,8 @@ local function flatRows(self, members)
 		if matches(self, e) then list[#list + 1] = e end
 	end
 	local col = self.sort.key
-	sortEntries(self, list, function(e) return sortValue(col, e) end)
+	local season = self:CurrentSeason()
+	sortEntries(self, list, function(e) return sortValue(col, e, season) end)
 	local rows = {}
 	for i, e in ipairs(list) do rows[i] = { kind = "member", entry = e, depth = 0, id = e.guid or e.name } end
 	return rows
@@ -504,6 +535,7 @@ local function groupedRows(self, members)
 	end
 
 	local col = self.sort.key
+	local season = self:CurrentSeason()
 	local shown = {}
 	for _, u in ipairs(units) do
 		local head
@@ -534,7 +566,7 @@ local function groupedRows(self, members)
 			end
 			if best ~= nil then return best end
 		end
-		return sortValue(col, u.head)
+		return sortValue(col, u.head, season)
 	end
 	valueOf = memo(valueOf)
 	table.sort(shown, function(a, b)
@@ -554,7 +586,7 @@ local function groupedRows(self, members)
 			rows[#rows + 1] = { kind = "group", entry = u.head, group = u.group, depth = 0, expanded = open, count = #u.alts,
 				id = "g:" .. u.group.id }
 			if open then
-				sortEntries(self, u.alts, function(e) return sortValue(col, e) end)
+				sortEntries(self, u.alts, function(e) return sortValue(col, e, season) end)
 				for _, e in ipairs(u.alts) do
 					rows[#rows + 1] = { kind = "alt", entry = e, group = u.group, depth = 1, id = e.guid or e.name }
 				end
@@ -608,6 +640,12 @@ end
 -- What the filter menus offer, from the members the roster has now: { { key, label }, ... } sorted by label.
 function Model:Choices(kind)
 	local seen, out = {}, {}
+	if kind == "role" then   -- always the three, with their icons
+		for _, role in ipairs(Model.ROLES) do
+			out[#out + 1] = { key = role, label = L[ROLE_LABELS[role]], icon = ns.Assets.RoleIcon(role) }
+		end
+		return out
+	end
 	for _, e in ipairs(self:Members()) do
 		if kind == "class" and e.classFile and not seen[e.classFile] then
 			seen[e.classFile] = true

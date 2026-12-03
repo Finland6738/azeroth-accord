@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (Roster for raiders, #492)
+
+- The Roster has a **Role** list (Tank, Healer, Damage) beside *Class*: the role is the one of the icon before the name (public note, else the season declaration). Members without a known role show only under *All roles*.
+- A new optional **Main spec** column (off by default, in *Columns*): the MS1 each character declared for the open season. It exists only while a season of Accord's season roster is open.
+- On the member card, **Equipment** now comes before **Contacts**.
+- *Settings* lists only the Roster columns that can be shown now.
+- Two new strings in the nine language tables. Only Lua changed: `/reload` is enough. Not checked in the real client.
+
 ### Changed (destructive actions ask first, #488)
 
 - One rule (review U-07): the first click turns the button into **Confirm**, the second one does it; a double click does not confirm. Now so for: **Cancel** and **Fulfilled** on bank requests; **Remove label** (Security); **Clear absence** (officers); **Delete the note** (officers' notes and trial notes); **Cancel entry** (officers' queue); **Close season**; **Reset to defaults** (inactivity tiers); **Discard changes** (guild profile draft); **Reset** of the application reply text.

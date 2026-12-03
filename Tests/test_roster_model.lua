@@ -455,3 +455,46 @@ describe("a guild of 1000 members", function()
 		truthy(Mock.RealClock() - started < 2, "took " .. (Mock.RealClock() - started) .. " s")
 	end)
 end)
+
+describe("Role filter and Main spec (#492)", function()
+	before_boot(function(M) M.features = { season = true } mockGuild() end)
+
+	local function declare()
+		local t = GetServerTime()
+		local S = A().Store
+		S:Records("season")["S:1"] = { id = "S:1", kind = "season", n = 1, name = "Naxx", start = 20261201, opened = t,
+			author = ANN, rev = 1, time = t }
+		S:Records("season")["E:1:" .. BOB] = { id = "E:1:" .. BOB, kind = "entry", n = 1, class = "MAGE", first = t,
+			unsure = false, ms1 = { spec = "FROST", role = "ranged" }, author = BOB, rev = 1, time = t }
+	end
+
+	it("keeps only the members of the role; those without one only under all", function()
+		declare()
+		local m = M().new()
+		eq(m:Count(), 6)
+		m:SetFilter("role", "damage")
+		deepEq(names(m), { "Bob" })
+		eq(m:MatchCount(), 1)
+		m:SetFilter("role", "healer")
+		eq(m:Count(), 0)
+		m:SetFilter("role", nil)
+		eq(m:Count(), 6)
+	end)
+
+	it("shows MS1 only with an open season, sorts by it and keeps the names wide enough", function()
+		local m = M().new()
+		m:ToggleColumn("ms1")
+		falsy(M().ColumnOn(M().COLUMN.ms1))
+		for _, c in ipairs(m:VisibleColumns()) do truthy(c.id ~= "ms1") end
+		declare()
+		m:Invalidate()
+		truthy(M().ColumnOn(M().COLUMN.ms1))
+		eq(m:VisibleColumns()[4].id, "ms1")
+		truthy(m:VisibleColumns()[1].width >= M().NAME_MIN)
+		local bob = A().Roster:ByGUID(BOB)
+		eq((M().Cell("ms1", bob)), "Frost")
+		eq((M().Cell("ms1", A().Roster:ByGUID(CID))), "")
+		m:SetSort("ms1", false)
+		eq(names(m)[1], "Bob")
+	end)
+end)

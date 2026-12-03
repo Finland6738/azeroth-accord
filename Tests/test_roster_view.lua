@@ -435,17 +435,17 @@ describe("the look (M6.13)", function()
 		eq(V().countLine, 0)
 		at(full + V().COUNT_WIDTH - 35)   -- the lists give up what is missing
 		eq(V().toolbarLines, 1)
-		truthy(bar.class:GetWidth() < 140 and bar.rank:GetWidth() < 150 and bar.profession:GetWidth() < 180)
-		eq(bar.class:GetWidth() + bar.rank:GetWidth() + bar.profession:GetWidth(), 470 - 35)
+		truthy(bar.class:GetWidth() < 140 and bar.role:GetWidth() < 140 and bar.rank:GetWidth() < 150 and bar.profession:GetWidth() < 180)
+		eq(bar.class:GetWidth() + bar.role:GetWidth() + bar.rank:GetWidth() + bar.profession:GetWidth(), 610 - 35)
 		at(full)   -- no room left for the count
 		eq(V().countLine, 1)
 		eq(V().toolbarLines, 2)
 		eq(bar.profession:GetWidth(), 180, "the lists are whole again")
 		eq(lineOf(bar.columns), 0); eq(lineOf(bar.profession), 0)
-		at(full - 70)
+		at(full - 90)
 		eq(lineOf(bar.columns), 0)
 		eq(bar.class:GetWidth(), 120); eq(bar.profession:GetWidth(), 160)
-		at(full - 71)   -- too narrow even so: they wrap together
+		at(full - 91)   -- too narrow even so: they wrap together
 		truthy(lineOf(bar.profession) > 0)
 		eq(lineOf(bar.columns), lineOf(bar.profession))
 		at(2000)
@@ -462,5 +462,41 @@ describe("the look (M6.13)", function()
 		V():LayoutToolbar()
 		truthy(V().toolbarLines >= 2, "the controls do not fit one line")
 		eq(V().frame.toolbar:GetHeight(), V().toolbarLines * V().TOOLBAR_LINE)
+	end)
+end)
+
+describe("Role filter and Main spec column (#492)", function()
+	before_boot(function(M) M.features = { season = true } end)
+
+	it("the Role list offers the three roles with their icons and filters", function()
+		open(10)
+		local sel = V().frame.toolbar.role
+		eq(#sel.choices, 4)
+		eq(sel.choices[1].text, "All roles")
+		eq(sel.choices[2].text, "Tank")
+		eq(sel.choices[2].icon, A().Assets.RoleIcon("tank"))
+		sel:Select("tank")
+		eq(V():Model().filters.role, "tank")
+		sel:Select(V().ALL)
+		isNil(V():Model().filters.role)
+	end)
+
+	it("the Main spec column comes and goes with the open season", function()
+		Mock.guild.Set{ name = "Accord", myRank = 1, members = members(10) }
+		Mock.Slash("/accord roster")
+		local function titles()
+			local out = {}
+			for _, b in ipairs(V().frame.table.heads) do if b:IsShown() then out[#out + 1] = b.label:GetText() end end
+			return table.concat(out, ",")
+		end
+		V():Model():ToggleColumn("ms1")
+		V():Changed(true)
+		falsy(titles():find("MAIN SPEC", 1, true), "no season")
+		truthy(A().Season:Open("Naxx"))
+		V():Changed()
+		truthy(titles():find("MAIN SPEC", 1, true), titles())
+		truthy(A().Season:Close(1))
+		V():Changed()
+		falsy(titles():find("MAIN SPEC", 1, true), "closed")
 	end)
 end)

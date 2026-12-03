@@ -51,6 +51,7 @@ Card.SECTION_ICONS = { details = "info", professions = "construction", account =
 	likes = "favorite", social = "forum", onotes = "menu_book", trial = "hourglass_top", absence = "event_busy",
 	mentors = "school", market = "storefront", timeline = "timeline", fdcp = "paid", security = "security" }
 
+Card.CONTACTS_ORDER = 4    -- the contacts' place among the added sections (the equipment comes before them, #492)
 Card.extra = {}            -- later steps: { { id, order, fn(entry) -> section | nil } }
 
 -- A module adds a section to every card: fn(entry) returns { id, title, lines } or nil.
@@ -341,9 +342,7 @@ function Card.Describe(e)
 	d.sections[1] = detailsSection(e)
 	d.sections[2] = professionsSection(e)
 	d.sections[3] = accountSection(e)
-	local contacts = contactsSection(e)
-	if contacts then d.sections[4] = contacts end
-	local extras = {}
+	local extras = { { order = Card.CONTACTS_ORDER, fn = contactsSection } }
 	for _, x in ipairs(Card.extra) do extras[#extras + 1] = x end
 	table.sort(extras, function(a, b) return a.order < b.order end)
 	for _, x in ipairs(extras) do
