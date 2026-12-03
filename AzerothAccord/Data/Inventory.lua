@@ -184,14 +184,20 @@ local function ready()
 	return true
 end
 
-function Inv:ReadBags()
+-- At logout (`leaving`) the client may answer with empty containers: they never replace a read with items (#563).
+local function gone(leaving, counts, old)
+	return leaving and next(counts) == nil and type(old) == "table" and next(old) ~= nil
+end
+
+function Inv:ReadBags(leaving)
 	if not ready() then
 		if Inv.Enabled() then state.pending.bags = true end
 		return false
 	end
 	local e, guid = mine(true)
 	if not e then return false end
-	local counts = compat().Container.Count(compat().Container.BAGS)
+	local counts, used = compat().Container.Count(compat().Container.BAGS)
+	if used == 0 or gone(leaving, counts, e.bags) then return false end   -- no bag has slots: not loaded
 	local changed = not same(e.bags, counts)
 	e.bags, e.bagsAt = counts, now()
 	if ns.Diary then ns.Diary:Items(guid, "bags", counts) end   -- the epic items of the diary (M19.13)
@@ -200,7 +206,7 @@ function Inv:ReadBags()
 	return true
 end
 
-function Inv:ReadBank()
+function Inv:ReadBank(leaving)
 	if not (state.bankOpen and ready()) then
 		if state.bankOpen and Inv.Enabled() then state.pending.bank = true end
 		return false
@@ -216,6 +222,7 @@ function Inv:ReadBank()
 		Inv.SettleBank()
 		return false
 	end
+	if gone(leaving, counts, e.bank) then return false end
 	local changed = not same(e.bank, counts)
 	e.bank, e.bankAt = counts, now()
 	if ns.Diary then ns.Diary:Items(guid, "bank", counts) end
@@ -225,8 +232,10 @@ function Inv:ReadBank()
 		local r = root(true)
 		local acc = type(r[Inv.ACCOUNT_KEY]) == "table" and r[Inv.ACCOUNT_KEY] or {}
 		r[Inv.ACCOUNT_KEY] = acc
-		if not same(acc.bank, shared) then changed = true end
-		acc.bank, acc.bankAt = shared, now()
+		if not gone(leaving, shared, acc.bank) then
+			if not same(acc.bank, shared) then changed = true end
+			acc.bank, acc.bankAt = shared, now()
+		end
 	end
 	state.reads.bank = state.reads.bank + 1
 	if changed then emit("INVENTORY_CHANGED", guid) end
@@ -339,8 +348,8 @@ function Inv:OnEvent(event, arg)
 	elseif event == "PLAYER_EQUIPMENT_CHANGED" then
 		wornLater()
 	elseif event == "PLAYER_LOGOUT" then
-		self:ReadBags()
-		if state.bankOpen then self:ReadBank() end
+		self:ReadBags(true)
+		if state.bankOpen then self:ReadBank(true) end
 	elseif event == "PLAYER_REGEN_ENABLED" then
 		local p = state.pending
 		state.pending = {}

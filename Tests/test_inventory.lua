@@ -252,6 +252,15 @@ describe("while playing (SPEC-17 §5.5)", function()
 		eq(owned(LINEN), 6)
 	end)
 
+	it("keeps the bags when the containers answer nothing at the logout (#563)", function()
+		Mock.Advance(2)
+		local before = owned(LINEN)
+		truthy(before > 0)
+		Mock.containers.bags = {}
+		Mock.Fire("PLAYER_LOGOUT")
+		eq(owned(LINEN), before)
+	end)
+
 	it("reads at logout, and the counts survive a /reload", function()
 		Mock.Advance(2)
 		Mock.containers.Set(0, { { LINEN, 2 } })

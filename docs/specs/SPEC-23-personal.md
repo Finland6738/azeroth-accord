@@ -433,6 +433,8 @@ Al primo accesso con l'interruttore acceso il registro si riempie **una volta** 
 
 ## 4. Che cosa si legge, quando e da quali eventi
 
+**All'uscita** (`PLAYER_LOGOUT`) il client può rispondere già zero o vuoto: una risposta così non sostituisce mai una lettura buona (oro e storico, riposo, borse e banca, reputazioni, valute, missioni, istanze salvate); un oro davvero a 0 è salvato da `PLAYER_MONEY` (#563) [verificare in gioco]. Il riposo senza l'esperienza del livello non si salva mai sopra uno buono.
+
 Ogni riga è una parte del registro, del suo passo. Le API sono tutte nel dump di Forever salvo dove è scritto; "[verificare]" = il comportamento su Forever non è stato osservato.
 
 | Parte | Passo | Da dove | Quando |

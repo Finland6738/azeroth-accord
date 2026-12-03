@@ -202,7 +202,7 @@ function Timers:AskSaved()
 	return state.asked
 end
 
-function Timers:ReadSaved()
+function Timers:ReadSaved(leaving)
 	if not ready("saved") then return false end
 	if not mine() then return false end
 	local I, t = compat().Instances, now()
@@ -225,8 +225,9 @@ function Timers:ReadSaved()
 		end
 	end
 	-- an empty read replaces lockouts that still run only after the server answered RequestRaidInfo in this session
-	-- (PER-06: a logout in the first seconds, or an update with the count still zero, would wipe them)
-	if #list == 0 and not state.answered then
+	-- (PER-06: a logout in the first seconds, or an update with the count still zero, would wipe them), and never at
+	-- logout (#563)
+	if #list == 0 and (leaving or not state.answered) then
 		local held = Chars():Part(mine(), "saved")
 		for _, l in ipairs(held and type(held.list) == "table" and held.list or {}) do
 			if type(l) == "table" and num(l.r) and l.r > t then return false end
@@ -285,7 +286,7 @@ function Timers:OnEvent(event, ...)
 		for part in pairs(pending) do self[READS[part]](self) end
 	elseif event == "PLAYER_LOGOUT" then
 		self:ReadCooldowns()
-		self:ReadSaved()
+		self:ReadSaved(true)
 	end
 end
 

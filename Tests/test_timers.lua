@@ -253,6 +253,14 @@ describe("collecting in the background", function()
 		eq(#R():Part(ME, "saved").list, 0, "the server's answer does")
 	end)
 
+	it("keeps the running lockouts when the logout read is empty, even after the server answered (#563)", function()
+		Mock.timers.saved = { { name = "Molten Core", reset = 3 * DAY, raid = true, bosses = { { "Lucifron", true } } } }
+		Mock.Advance(8)
+		Mock.timers.saved = {}
+		Mock.Fire("PLAYER_LOGOUT")
+		eq(#R():Part(ME, "saved").list, 1)
+	end)
+
 	it("waits for the end of combat", function()
 		Mock.Advance(8)
 		Mock.timers.saved = { { name = "Zul'Gurub", reset = DAY, raid = true, bosses = { { "Venoxis", true } } } }

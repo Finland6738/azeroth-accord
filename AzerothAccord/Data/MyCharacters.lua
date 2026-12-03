@@ -17,7 +17,8 @@
 -- No read in combat: it waits for PLAYER_REGEN_ENABLED. Nothing here is ever sent, put in a record, the backup or an
 -- export (PER-01); the demo reads and writes nothing (its page shows invented characters, PER-08).
 --
---   My:ReadMoney(), :ReadSlots(), :ReadProfs(), :ReadRest(), :ReadAll()   the logged-in character (true when written)
+--   My:ReadMoney(), :ReadSlots(), :ReadProfs(), :ReadRest(), :ReadAll()   the logged-in character (true when written);
+--                               money, rest and all take `leaving` (logout): an empty answer never replaces a good one
 --   My:RecipesRead(read)        a profession window was read (RecipeScan): its count of learned recipes
 --   My:Rows(opts)               Characters:List(opts) with the parts: row.money, row.moneyAt, row.free, row.slots,
 --                               row.slotsAt, row.profs = { { id, name, rank, maxRank, primary, recipes, recipesAt } },
@@ -96,10 +97,17 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Reading the logged-in character
 ---------------------------------------------------------------------------------------------------------------------
-function My:ReadMoney()
+-- `leaving`: the read of PLAYER_LOGOUT, when the client may already answer zeros (#563)
+function My:ReadMoney(leaving)
 	if not ready("money") then return false end
 	local copper = compat().Player.Money()
 	if not copper then return false end
+	if leaving and copper == 0 then
+		-- a character that really spent everything was saved by PLAYER_MONEY: a zero now never replaces gold
+		local guid = compat().Player.GUID()
+		local old = guid and Chars():Part(guid, "money")
+		if old and (num(old.copper) or 0) > 0 then return false end
+	end
 	copper = min(copper, My.MONEY_MAX)
 	if not write("money", { copper = copper }) then return false end
 	if ns.GoldHistory then ns.GoldHistory:Record(compat().Player.GUID(), copper) end   -- the day's value (M19.11)
@@ -139,16 +147,22 @@ function My:ReadProfs()
 	return write("profs", { list = list })
 end
 
-function My:ReadRest()
+function My:ReadRest(leaving)
 	if not ready("rest") then return false end
 	local rest = compat().Player.Rest()
+	if not rest.max or (leaving and rest.xp == 0) then
+		local guid = compat().Player.GUID()
+		local old = guid and Chars():Part(guid, "rest")
+		-- without the level's experience, or with nothing rested at logout, a good read is kept (#563)
+		if old and num(old.max) and (not rest.max or (num(old.xp) or 0) > 0) then return false end
+	end
 	return write("rest", { xp = rest.xp, max = rest.max, resting = rest.resting or nil, level = compat().Player.Level() })
 end
 
-function My:ReadAll()
+function My:ReadAll(leaving)
 	local done = 0
 	for _, read in ipairs({ "ReadMoney", "ReadSlots", "ReadProfs", "ReadRest" }) do
-		if self[read](self) then done = done + 1 end
+		if self[read](self, leaving) then done = done + 1 end
 	end
 	return done
 end
@@ -211,7 +225,7 @@ function My:OnEvent(event)
 		state.pending = {}
 		for part in pairs(pending) do self[READS[part]](self) end
 	elseif event == "PLAYER_LOGOUT" then
-		self:ReadAll()
+		self:ReadAll(true)
 	else   -- PLAYER_UPDATE_RESTING, PLAYER_XP_UPDATE, UPDATE_EXHAUSTION, PLAYER_LEVEL_UP
 		soon("rest")
 	end

@@ -96,12 +96,13 @@ local function listOf(guid, part)
 	return p and type(p.list) == "table" and p.list or nil
 end
 
--- An empty read right after login does not replace a part that had something (the client may not have its lists yet).
-local function keepOld(guid, part, count)
+-- An empty read right after login or at logout (`leaving`) does not replace a part that had something (the client may
+-- not have its lists yet, or no longer).
+local function keepOld(guid, part, count, leaving)
 	if count > 0 then return false end
 	local old = listOf(guid, part)
 	if not (old and #old > 0) then return false end
-	if state.loginAt and clock() - state.loginAt < Progress.LOGIN_EMPTY then
+	if leaving or (state.loginAt and clock() - state.loginAt < Progress.LOGIN_EMPTY) then
 		state.kept = state.kept + 1
 		return true
 	end
@@ -129,7 +130,7 @@ local function keepHidden(list, seen, old, key, limit)
 	end
 end
 
-function Progress:ReadReps()
+function Progress:ReadReps(leaving)
 	if not ready("reps") then return false end
 	local guid = mine()
 	local Rep = compat().Reputation
@@ -152,11 +153,11 @@ function Progress:ReadReps()
 		end
 	end
 	if collapsed then keepHidden(list, seen, listOf(guid, "reps"), "f", Progress.REPS_MAX) end
-	if keepOld(guid, "reps", #list) then return false end
+	if keepOld(guid, "reps", #list, leaving) then return false end
 	return write(guid, "reps", { list = list })
 end
 
-function Progress:ReadCurrencies()
+function Progress:ReadCurrencies(leaving)
 	if not ready("currencies") then return false end
 	local guid = mine()
 	local Cur = compat().Currency
@@ -181,12 +182,12 @@ function Progress:ReadCurrencies()
 		end
 	end
 	if collapsed then keepHidden(list, seen, listOf(guid, "currencies"), "i", Progress.CURRENCIES_MAX) end
-	if keepOld(guid, "currencies", #list) then return false end
+	if keepOld(guid, "currencies", #list, leaving) then return false end
 	return write(guid, "currencies", { list = list })
 end
 
 -- The quest log, by the guild quests' own reading (Data/QuestLog.lua): the same rows, flags and limits.
-function Progress:ReadQuests()
+function Progress:ReadQuests(leaving)
 	if not ready("quests") then return false end
 	local guid = mine()
 	local QL = ns.QuestLog
@@ -210,7 +211,7 @@ function Progress:ReadQuests()
 		if #list >= (QL.MAX_ENTRIES or 35) then break end
 		list[#list + 1] = { e[1], e[2], e[3], e[4], z = e.zone, n = e.title }
 	end
-	if keepOld(guid, "quests", #list) then return false end
+	if keepOld(guid, "quests", #list, leaving) then return false end
 	return write(guid, "quests", { list = list, part = reading.part and 1 or nil })
 end
 
@@ -260,9 +261,9 @@ function Progress:OnEvent(event)
 		state.pending = {}
 		for part in pairs(pending) do self[READS[part]](self) end
 	elseif event == "PLAYER_LOGOUT" then
-		self:ReadReps()
-		self:ReadCurrencies()
-		self:ReadQuests()
+		self:ReadReps(true)
+		self:ReadCurrencies(true)
+		self:ReadQuests(true)
 	end
 end
 

@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (Personal: switching character no longer zeroes the one you left, #563)
+
+- At logout the client may already answer zeros and empty lists. Such an answer no longer replaces a good read: gold and the day's value of the gold history, rested experience, bags and bank, reputations, currencies, quests and saved instances. A character that really has no gold is still saved with 0.
+- A character already shown with 0 gold or *Never read* gets its values back at its next login. A false zero left in the gold history on an earlier day cannot be told apart from a real one, so it is left as it is.
+- Only Lua changed: `/reload` is enough. The cause was reproduced in the tests, not checked in the real client.
+
 ### Fixed (guild window tab: one tooltip, #493)
 
 - The Accord tab in the game's guild window shows only Accord's tooltip: the handlers of the game's tab frame, which could add the game's own tooltip on top, are removed from our tab (review U-17). Only Lua changed: `/reload` is enough. The double tooltip was not reproduced or checked in the real client.

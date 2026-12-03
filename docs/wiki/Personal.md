@@ -10,7 +10,7 @@ Everything on these pages **stays on your computer** and is never sent, with one
 
 The game only lets an addon see the character you are playing. So:
 
-- **log in once with each character** while Accord is on: Accord reads it in the background, at login, while you play and at logout. You never need to open Accord's window for that;
+- **log in once with each character** while Accord is on: Accord reads it in the background, at login, while you play and at logout. You never need to open Accord's window for that. If the game answers nothing while you log out, Accord keeps the last good values;
 - open the **bank**, the **mailbox** and the **profession windows** of each character once: the game gives those only while its own window is open.
 
 Every value shows its **age**. A part read more than **7 days** ago has the warning colour; a part never read says *Never read* and the tooltip says what to do (*Open the bank with this character*). The characters Accord already knew from earlier versions appear at once; until they log in again their faction and race show as *?*.

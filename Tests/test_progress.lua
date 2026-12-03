@@ -232,6 +232,16 @@ describe("collecting in the background", function()
 		eq(R():Part(ME, "currencies").list[1].q, 3000)
 	end)
 
+	it("keeps the lists when the client answers nothing at the logout, long after login (#563)", function()
+		Mock.Advance(120)
+		local reps, currencies = #R():Part(ME, "reps").list, #R():Part(ME, "currencies").list
+		truthy(reps > 0); truthy(currencies > 0)
+		Mock.progress.factions, Mock.progress.currencies = {}, {}
+		Mock.Fire("PLAYER_LOGOUT")
+		eq(#R():Part(ME, "reps").list, reps)
+		eq(#R():Part(ME, "currencies").list, currencies)
+	end)
+
 	it("keeps it in the personal file and sends nothing", function()
 		Mock.Advance(10)
 		Mock.chat.ClearSent()

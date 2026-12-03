@@ -354,3 +354,49 @@ describe("in the demo", function()
 		eq(#Mock.errors, 0)
 	end)
 end)
+
+---------------------------------------------------------------------------------------------------------------------
+describe("a client that answers nothing at the logout (#563)", function()
+	before_boot(setup())
+
+	-- what the client may answer while the character leaves the world
+	local function leave()
+		Mock.player.money, Mock.player.restXP, Mock.player.xpMax, Mock.player.resting = 0, nil, 0, false
+		Mock.Fire("PLAYER_LOGOUT")
+	end
+
+	it("keeps the gold, the rest and the day's value of the gold history", function()
+		Mock.Advance(10)
+		local day = A().Compat.ServerDay()
+		leave()
+		eq(R():Part(ME, "money").copper, 123456)
+		eq(A().GoldHistory:Days(ME)[day], 123456)
+		local rest = R():Part(ME, "rest")
+		eq(rest.xp, 5000); eq(rest.max, 10000); truthy(rest.resting)
+		eq(#Mock.errors, 0)
+	end)
+
+	it("keeps the rest when only the rested experience is gone", function()
+		Mock.Advance(10)
+		Mock.player.restXP = nil
+		Mock.Fire("PLAYER_LOGOUT")
+		eq(R():Part(ME, "rest").xp, 5000)
+	end)
+
+	it("still saves a character that really has no gold", function()
+		Mock.Advance(10)
+		Mock.player.money = 0
+		Mock.Fire("PLAYER_MONEY")
+		eq(R():Part(ME, "money").copper, 0)
+		eq(A().GoldHistory:Days(ME)[A().Compat.ServerDay()], 0)
+		Mock.Fire("PLAYER_LOGOUT")
+		eq(R():Part(ME, "money").copper, 0)
+	end)
+
+	it("never replaces a rest with one without the level's experience", function()
+		Mock.Advance(10)
+		Mock.player.xpMax = 0
+		falsy(My():ReadRest())
+		eq(R():Part(ME, "rest").max, 10000)
+	end)
+end)
