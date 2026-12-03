@@ -132,7 +132,7 @@ direttamente, o che è nell'atlante senza uso.
 | `help` | Aiuto, forse | `action.EVENTS_TENTATIVE` |
 | `history` | Storico, revisioni, riepilogo; il *Diary* dei personaggi (M19.13) | `action.HANDBOOK_REVISIONS`, `notice.digest`, `page.diary`, `page.motd` |
 | `home` | Home; l'housing tra le attività della gilda (#397) | `activity.housing`, `nav.home` |
-| `hourglass_top` | Prove (trial), in attesa | `card.trial`, `notice.trials`, `page.officers:trials` |
+| `hourglass_top` | Prove (trial), in attesa, in caricamento (il cercagruppi che chiede alla gilda, #556) | `card.trial`, `notice.trials`, `page.officers:trials` |
 | `how_to_vote` | Vota | `action.POLL_VOTE` |
 | `hub` | Mappa dei gruppi; il grafo e la pagina *Played with* | `page.partners`, `partners.graph`, `repmode.groups` |
 | `inbox` | Posta in arrivo della banca; la posta in scadenza nei promemoria | `action.BANKREQ_GO_INBOX`, `bankmode.inbox`, `reminder.mail` |

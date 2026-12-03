@@ -320,10 +320,12 @@ function Widgets.Select(parent, opts)
 	function sel:Select(id, silent)
 		if textOf(id) == nil then return false end
 		local changed = self.value ~= id
+		-- a redraw writes the value the field already has: an open menu stays as the player left it (#556)
+		if silent and not changed then return true end
 		self.value = id
 		self.list:Select(id)
 		paint()
-		self:Close()
+		if not silent then self:Close() end
 		if changed and not silent and opts.onSelect then opts.onSelect(id) end
 		return true
 	end

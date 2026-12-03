@@ -457,7 +457,7 @@ local function place(f, self)
 	if narrow then right = width end
 	f.right:SetWidth(right)
 	if f.right:IsShown() then
-		self:RefreshPanel(f.panel, right, height > 0 and height - under or 0)
+		self:RefreshPanel(f.panel, right, height > 0 and height - under or 0, narrow)
 	end
 
 	local used = Widgets.Flow(f.left, f.roles, left, View.CHIP_HEIGHT, 8, 0, 0)
@@ -563,6 +563,15 @@ local function refresh(f, self)
 	button:SetLabel(f.canShowAll and L["GRPF_SHOW_ALL"] or L["GRPC_TITLE"])
 	ns.Assets.SetIcon(button.icon, f.canShowAll and "filter" or "group_add")
 	if empty then f.table:SetEmptyText(empty.text) end
+	-- the loading mark while the page asks the guild (#556), pulsing unless the animations are off
+	local asking = empty ~= nil and empty.asking == true
+	if asking ~= f.asking then
+		f.asking = asking
+		local icon = f.table.emptyIcon
+		ns.Assets.SetIcon(icon, asking and "hourglass_top" or "group_eye")
+		local pulse = ns.Motion.Pulse(icon)
+		if asking then pulse.Start() else pulse.Stop() end
+	end
 	f.table:SetData(self.shown, true)
 	if self.reveal then
 		-- a notice asked for a listing: the list scrolls to it

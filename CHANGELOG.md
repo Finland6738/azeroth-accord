@@ -15,6 +15,13 @@ All notable changes to this project are documented here. The format follows [Kee
 - In the red-green and blue-yellow colour modes a free place is also an outline, so the two differ by shape. Listings from old versions, without roles, look as before.
 - Only Lua changed, no new file: `/reload` is enough. Not checked in the real client.
 
+### Fixed (group finder: loading state on open, select menus no longer reset, #556)
+
+- While the page asks the guild for open groups (up to 5 seconds, and only when it holds none), the list shows a pulsing hourglass with *Asking the guild for open groups…*, and the *Create group* form waits. Then the empty message, its button and the form appear. In a narrow window the **My group** half shows the same mark.
+- The cause: every redraw of the page wrote the chosen value back into each menu of the form, and that closed an open menu. A silent write of the same value now leaves the menu alone, everywhere in the addon.
+- Opening the page just after Accord had already asked now ends the loading on time instead of at the next 30-second tick.
+- Only Lua files changed: `/reload` is enough. Not checked in the real client.
+
 ### Fixed (a delisted group leaves the table, #548)
 
 - After **Delist** the group stayed in the Group finder, greyed, for 10 minutes, beside a free *Create group* form. It now leaves the list at once, for the leader and for the others as soon as the close reaches them. The same happens when the listing closes because the lead of the party was given away. Full, expired, offline and replaced groups stay grey as before.

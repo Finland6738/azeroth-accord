@@ -342,6 +342,8 @@ Con l'icona, una riga di testo e, dove c'è, l'azione (lo schema delle pagine vu
 | richieste del proprio gruppo | *No requests yet. Members who ask to join will appear here.* | — |
 | prima della risposta di `GASK` | *Asking the guild for open groups…* (al massimo 5 s) | — |
 
+**Caricamento (#556)**: nei secondi della domanda, e solo se la pagina non ha nessun annuncio, l'elenco mostra la clessidra (`hourglass_top`, che pulsa; ferma con le animazioni spente) e il modulo *Create group* non compare ancora; nella finestra stretta la metà *My group* mostra lo stesso segno. Il proprio gruppo e un modulo chiesto da un'altra pagina non aspettano. Il modulo aspetta solo all'apertura della pagina, mai dopo che è comparso. Nessun ridisegno successivo chiude un menu aperto o cambia ciò che il giocatore sta scegliendo.
+
 *In M18.3*: l'azione *Create group* della pagina vuota arriva con M18.4, che mette il modulo a destra. *Show all* svuota anche l'attività scelta e la ricerca.
 
 ### 7.9 Accessibilità (revisione di M18.1)

@@ -641,8 +641,12 @@ end
 local function opened(f)
 	watch(f, true)
 	-- the listings posted while this client was away (SPEC-13 §6.7); the split page says it is asking for a moment
-	if ns.Groups:Ask() and ns.Groups.FinderOn() then
-		ns.Compat.After(ns.GroupsModel.ASKING + 0.1, function() View:Redraw() end)
+	ns.Groups:Ask()
+	if ns.Groups.FinderOn() then
+		-- the form of the side waits for the answers once per opening, never again while the player uses it (#556)
+		View.formShown = false
+		local left = ns.GroupsModel.Asking()
+		if left then ns.Compat.After(left + 0.1, function() View:Redraw() end) end
 	end
 	View:Redraw()
 end

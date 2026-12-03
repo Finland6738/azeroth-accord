@@ -1013,6 +1013,17 @@ function View:BuildPanel(right)
 	p.status = text(p, "Small", "text-2")
 	p.status:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 0, 0)
 	p.status:SetPoint("RIGHT", p, "RIGHT", 0, 0)
+	-- a narrow window shows this half alone: it says it too while the page asks the guild (#556)
+	p.loading = CreateFrame("Frame", nil, p)
+	p.loading:SetAllPoints(p)
+	p.loading.icon = Widgets.Icon(p.loading, "hourglass_top", Widgets.EMPTY.icon, "text-3", "ARTWORK")
+	p.loading.icon:SetPoint("TOP", p.loading, "TOP", 0, -Widgets.EMPTY.top)
+	p.loading.text = text(p.loading, "Body", "text-3", 3)
+	p.loading.text:SetJustifyH("CENTER")
+	p.loading.text:SetPoint("TOPLEFT", p.loading.icon, "BOTTOM", -100, -Widgets.EMPTY.gap)
+	p.loading.text:SetWidth(200)
+	p.loading.text:SetText(L["GRPF_ASKING"])
+	p.loading:Hide()
 	-- who leads and who is in the group change what the form offers
 	p:SetScript("OnEvent", function() self:Redraw() end)
 	p:SetScript("OnShow", function(frame)
@@ -1024,8 +1035,8 @@ function View:BuildPanel(right)
 	return p
 end
 
--- Draws the half: `width` and `height` are those of the half itself.
-function View:RefreshPanel(p, width, height)
+-- Draws the half: `width` and `height` are those of the half itself; `alone`: the list is not beside it.
+function View:RefreshPanel(p, width, height, alone)
 	local M = model()
 	local inner = width - 2 * View.PANEL_PAD
 	-- an Edit of a listing that is gone or full goes back to the summary
@@ -1056,9 +1067,15 @@ function View:RefreshPanel(p, width, height)
 		part:SetWidth(inner)
 		if room > 0 then part:SetHeight(room) end
 	end
-	p.create:SetShown(creating)
+	-- while the page asks the guild the form waits (#556); a form another page asked for does not
+	local waiting = creating and not self.composing and not self.formShown and M.Asking() ~= nil
+	if not waiting then self.formShown = true end
+	p.loading:SetShown(waiting and alone == true)
+	p.create:SetShown(creating and not waiting)
 	p.mine:SetShown(not creating)
-	if creating then
+	if waiting then
+		self.answer = nil
+	elseif creating then
 		self.answer = nil
 		refreshCreate(p.create, self, inner, room)
 	else

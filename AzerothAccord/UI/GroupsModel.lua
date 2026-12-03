@@ -564,12 +564,19 @@ function Model.FinderTip(row, t)
 	return tip
 end
 
+-- The seconds the page still waits for the guild's answers to GASK while it holds no listing, or nil (#556).
+function Model.Asking()
+	local asked = G().state.askedAt
+	if not asked or #G():List() > 0 then return nil end
+	local left = Model.ASKING - (compat().Now() - asked)
+	return left > 0 and left or nil
+end
+
 -- Why the list is empty (SPEC-22 §7.8): nil with rows, else { text, showAll (offer to switch the filters off), asking }.
 function Model.Empty(rows)
 	if #rows > 0 then return nil end
 	if #G():List() == 0 then
-		local asked = G().state.askedAt
-		if asked and compat().Now() - asked < Model.ASKING then return { text = L["GRPF_ASKING"], asking = true } end
+		if Model.Asking() then return { text = L["GRPF_ASKING"], asking = true } end
 		return { text = ns.Widgets.CountedOnly(L["GRPF_EMPTY"]), create = true }
 	end
 	local f, level = Model.Filter(), compat().Player.Level()
