@@ -295,7 +295,7 @@ end
 -- { { id, text } } (the needed ones), preselect, canApply, canWithdraw, hint (why Apply is not offered) }.
 function Model.Detail(id)
 	local rec = id and G():Get(id)
-	if not rec or G().Expired(rec, now()) then return nil end
+	if not rec or G().Expired(rec, now()) or G().Delisted(rec) then return nil end
 	local row = describe(rec, G():Status(rec))
 	local d = { row = row, own = row.mine, roles = {}, canApply = false, canWithdraw = false }
 	d.title = L["GRP_DETAIL_TITLE"]:format(escape(row.name), escape(row.leader))

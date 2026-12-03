@@ -402,6 +402,58 @@ describe("applications on the leader's client", function()
 	end)
 end)
 
+describe("a delisted group (issue #548)", function()
+	before_boot(function(Mk) on(Mk) Mk.player.level = 20 end)
+
+	local function closed(rec, why)
+		local out = S().Copy(rec)
+		out.status, out.why, out.rev, out.time = "closed", why, (rec.rev or 1) + 1, GetServerTime()
+		return out
+	end
+	local function receive(rec) S():Receive("groups", { rec }, "Bob", "GUILD") end
+	local function delistNotices()
+		local n = 0
+		for _, e in ipairs(A().Notify:Entries()) do
+			if e.text == "GRP_NOTICE_DELISTED" then n = n + 1 end
+		end
+		return n
+	end
+
+	it("leaves the list at once and keeps the record", function()
+		local rec = G():Post({ kind = "quest", act = "x", need = { d = 1 } })
+		truthy(G():Close(rec.id))
+		eq(#G():List(), 0)
+		eq(#G():List(true), 1)
+		eq(S():Get("groups", rec.id).why, "leader")
+	end)
+
+	it("keeps a replaced or logout listing in the list", function()
+		for i, why in ipairs({ "replaced", "logout" }) do
+			local rec = listing(BOB, i)
+			receive(rec)
+			receive(closed(rec, why))
+		end
+		eq(#G():List(), 2)
+		for _, e in ipairs(G():List()) do eq(e.rec.status, "closed") end
+	end)
+
+	-- one `it` per order: two notices of a kind in a row are gathered into one
+	for _, first in ipairs({ "record", "answer" }) do
+		it("tells a waiting candidate once, the " .. first .. " first", function()
+			local rec = listing(BOB)
+			receive(rec)
+			truthy(G():Apply(rec.id, "d"))
+			local function answer() G():OnApp({ t = "GAPP", g = rec.id, k = "full" }, "Bob", "WHISPER") end
+			if first == "answer" then answer() end
+			receive(closed(rec, "leader"))
+			if first == "record" then answer() end
+			receive(closed(rec, "leader"))
+			eq(G():Mine(rec.id).state, "closed")
+			eq(delistNotices(), 1)
+		end)
+	end
+end)
+
 describe("applying (the candidate's client)", function()
 	before_boot(function(Mk) on(Mk) Mk.player.level = 20 end)
 

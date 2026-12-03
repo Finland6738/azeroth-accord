@@ -1323,6 +1323,7 @@ L["GRP_NOTICE_WHY_LEVEL"] = "%s 的队伍：你的等级不在队伍范围内。
 L["GRP_NOTICE_WHY_ROLE"] = "%s 的队伍：你的职业无法担任该职责。"
 L["GRP_NOTICE_WHY_WAIT"] = "%s 的队伍：你刚刚被拒绝，请稍后再申请。"
 L["GRP_NOTICE_WHY_SLOT"] = "%s 的队伍：你的职责已没有空位。"
+L["GRP_NOTICE_DELISTED"] = "%s 的队伍已从列表中撤下。"
 L["GRP_NOTICE_NEW_FOR_YOU"] = "适合你的新队伍：%s（%s）"
 L["GRP_NOTICE_LEADER"] = "你已不再是队长：你的发布已关闭。"
 L["GRP_NOTICE_LEADER_MANY"] = "%d 个发布因失去队长身份而关闭"

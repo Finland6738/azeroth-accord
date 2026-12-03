@@ -1311,6 +1311,7 @@ L["GRP_NOTICE_WHY_LEVEL"] = "Gruppo di %s: il tuo livello è fuori dalla fascia 
 L["GRP_NOTICE_WHY_ROLE"] = "Gruppo di %s: la tua classe non può fare quel ruolo."
 L["GRP_NOTICE_WHY_WAIT"] = "Gruppo di %s: sei stato rifiutato da poco, richiedi più tardi."
 L["GRP_NOTICE_WHY_SLOT"] = "Gruppo di %s: non c'è più un posto libero per il tuo ruolo."
+L["GRP_NOTICE_DELISTED"] = "Il gruppo di %s è stato tolto dall'elenco."
 L["GRP_NOTICE_NEW_FOR_YOU"] = "Nuovo gruppo per te: %s (%s)"
 L["GRP_NOTICE_LEADER"] = "Non guidi più il gruppo: il tuo annuncio è chiuso."
 L["GRP_NOTICE_LEADER_MANY"] = "%d tuoi annunci chiusi per il cambio di capogruppo"

@@ -1260,6 +1260,7 @@ L["GRP_NOTICE_WHY_LEVEL"] = "Gruppe von %s: deine Stufe liegt außerhalb des Ber
 L["GRP_NOTICE_WHY_ROLE"] = "Gruppe von %s: deine Klasse kann diese Rolle nicht übernehmen."
 L["GRP_NOTICE_WHY_WAIT"] = "Gruppe von %s: du wurdest eben abgelehnt, frag später noch einmal."
 L["GRP_NOTICE_WHY_SLOT"] = "Gruppe von %s: kein freier Platz mehr für deine Rolle."
+L["GRP_NOTICE_DELISTED"] = "Gruppe von %s: Sie wurde aus der Liste genommen."
 L["GRP_NOTICE_NEW_FOR_YOU"] = "Neue Gruppe für dich: %s (%s)"
 L["GRP_NOTICE_LEADER"] = "Du leitest die Gruppe nicht mehr: dein Eintrag ist geschlossen."
 L["GRP_NOTICE_LEADER_MANY"] = "%d deiner Einträge wurden mit der Leitung geschlossen"

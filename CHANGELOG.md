@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (a delisted group leaves the table, #548)
+
+- After **Delist** the group stayed in the Group finder, greyed, for 10 minutes, beside a free *Create group* form. It now leaves the list at once, for the leader and for the others as soon as the close reaches them. The same happens when the listing closes because the lead of the party was given away. Full, expired, offline and replaced groups stay grey as before.
+- A player whose request was still waiting gets the notice *Ann's group was taken off the list.* (kind: answers to your requests). New string in the nine languages.
+- Only Lua files changed: `/reload` is enough. Not checked in the real client.
+
 ### Fixed (Lua error on the class and role grid of the public profile, #552)
 
 - The **Recruitment** page of the officers' *Public profile* editor raised a Lua error when it drew the class and role grid (status **Recruiting**): the column's name was stored over the chip's own text. It now has its own field, and the tooltip of a cell uses it.
@@ -22,6 +28,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - **Member card**: **Request craft** under each profession of another member opens the **New order** window with that member chosen; you pick the recipe there, from the list known for the profession, with a box to filter it. Not offered under Herbalism, Skinning, Fishing and Archaeology.
 - **Member card**, officers: **Passed** and **Not passed** in the *Trial* box close an open trial, after a second click on **Confirm**. A promotion is still queued only from the trial's window.
 - Four new strings in the nine language tables. No new Lua or media file: `/reload` is enough. Not checked in the real client.
+
 
 ### Removed (unused interface strings, #478)
 

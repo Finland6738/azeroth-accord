@@ -508,13 +508,20 @@ end
 
 function Groups:IsOpen(rec, t) return self:Status(rec, t) == "open" end
 
+-- Taken off by the leader (Delist, or the lead given away): it leaves every list at once (issue #548). The record
+-- stays for GRACE, so the close reaches who has not heard it yet.
+function Groups.Delisted(rec)
+	return type(rec) == "table" and rec.status == "closed" and rec.why == "leader"
+end
+
 -- The listings held, newest first: { rec, status } (status as Groups:Status). Empty while the switch is off.
-function Groups:List()
+-- Delisted ones only with `all`.
+function Groups:List(all)
 	local out = {}
 	if not Groups.Enabled() then return out end
 	local t = serverTime()
 	for _, rec in pairs(store():Records("groups")) do
-		if type(rec) == "table" and not Groups.Expired(rec, t) then
+		if type(rec) == "table" and not Groups.Expired(rec, t) and (all or not Groups.Delisted(rec)) then
 			out[#out + 1] = { rec = rec, status = self:Status(rec, t) }
 		end
 	end
@@ -1485,6 +1492,7 @@ local function onAnswer(msg, member)
 	state.stats.answersHeard = state.stats.answersHeard + 1
 	emit("APPLICANTS_CHANGED", msg.g)
 	Groups:NoticeAnswer(msg.g, m)
+	Groups:NoticeDelisted(msg.g, m)
 end
 
 function Groups:OnApp(msg, sender, dist)
@@ -1554,6 +1562,17 @@ function Groups:NoticeAnswer(id, m)
 	end
 	if finder then key = key .. "#" .. m.at end   -- a later answer to the same listing is a notice of its own
 	N:Post("groups", "answer", { key = key, view = "groups", page = "list", char = ownGUID(), text = text, args = args })
+end
+
+-- The listing a request was on was delisted, so its row is gone (issue #548): said once per request. An answer that
+-- gave its own reason (`why`) was already told.
+function Groups:NoticeDelisted(id, m)
+	if m.state ~= "closed" or m.why or m.told or not Groups.Delisted(store():Get("groups", id)) then return end
+	local N = centre()
+	if not N then return end
+	m.told = true
+	N:Post("groups", "answer", { key = "answer#" .. id .. "#delisted#" .. m.at, view = "groups", page = "list",
+		char = ownGUID(), text = "GRP_NOTICE_DELISTED", args = { Groups.ShortName(m.author, m.leader) } })
 end
 
 -- SPEC-22 §3.8 and §8, M18: the game gave the lead to another, so the own listing `id` closed.
@@ -1791,6 +1810,7 @@ function Groups:Tick()
 			if m.state == "waiting" and (not rec or self:Status(rec, t) ~= "open") then
 				m.state, m.at = "closed", t
 				emit("APPLICANTS_CHANGED", id)
+				self:NoticeDelisted(id, m)
 			elseif m.state ~= "waiting" and not rec and t - (m.at or 0) > Groups.KEPT then
 				g.mine[id] = nil
 			end
@@ -1815,6 +1835,8 @@ function Groups:OnStoreChanged(set, id, origin)
 				emit("APPLICANTS_CHANGED", mid)
 			end
 		end
+		-- the whisper `full` may have come before the closed record
+		if mid == id then self:NoticeDelisted(mid, m) end
 	end
 end
 

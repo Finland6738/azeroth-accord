@@ -489,7 +489,8 @@ function Model.OwnListing(dismissed)
 	if open then return open, "open" end
 	local me = compat().Player.GUID()
 	local last
-	for _, e in ipairs(G():List()) do
+	-- the delisted ones too: after a Delist no older full listing comes back
+	for _, e in ipairs(G():List(true)) do
 		-- two listings of the same second: the id's counter tells which came later
 		if e.rec.author == me and (not last or number(e.rec.id) > number(last.rec.id)) then last = e end
 	end

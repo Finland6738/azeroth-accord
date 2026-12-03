@@ -1323,6 +1323,7 @@ L["GRP_NOTICE_WHY_LEVEL"] = "%s님의 파티: 내 레벨이 파티 범위 밖입
 L["GRP_NOTICE_WHY_ROLE"] = "%s님의 파티: 내 직업은 그 역할을 맡을 수 없습니다."
 L["GRP_NOTICE_WHY_WAIT"] = "%s님의 파티: 방금 거절되었습니다. 나중에 다시 요청하세요."
 L["GRP_NOTICE_WHY_SLOT"] = "%s님의 파티: 내 역할의 빈자리가 더 이상 없습니다."
+L["GRP_NOTICE_DELISTED"] = "%s님의 파티가 목록에서 내려갔습니다."
 L["GRP_NOTICE_NEW_FOR_YOU"] = "나에게 맞는 새 파티: %s (%s)"
 L["GRP_NOTICE_LEADER"] = "더 이상 파티장이 아닙니다. 내 게시가 닫혔습니다."
 L["GRP_NOTICE_LEADER_MANY"] = "파티장 변경으로 내 게시 %d개가 닫혔습니다"

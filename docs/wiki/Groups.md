@@ -34,7 +34,7 @@ Each group is one dense row:
 - how long ago it was listed;
 - **Request to join**, or where your request stands.
 
-Hover a row for the leader's note and, when you are in that party, its members with class and level. A group that closes stays in the list, grey, for 10 minutes. The newest groups come first.
+Hover a row for the leader's note and, when you are in that party, its members with class and level. A group that closes (full, expired, replaced, or its leader offline) stays in the list, grey, for 10 minutes. A group its leader **delists** leaves the list at once. The newest groups come first.
 
 When the list is empty the page says why: no groups at all (with a **Create group** button), none for your filters (with **Show all**), or none for your level. With no groups at all it also says that only guildmates who use Accord are counted, and how many are online now.
 
@@ -98,7 +98,7 @@ Below it, the **join requests**, newest first: the name in its class colour, the
 
 The addon never accepts anybody by itself and never invites without your click. Only the leader of the party or raid can invite, and the addon never converts a party into a raid for you (*Convert your party to a raid first*).
 
-**Edit** opens the form again, filled in: you can change the levels, the note, the size and move a free place from one role to another. Choosing another activity replaces the listing, after a warning that says how many requests will close. **Delist** takes the group off the list.
+**Edit** opens the form again, filled in: you can change the levels, the note, the size and move a free place from one role to another. Choosing another activity replaces the listing, after a warning that says how many requests will close. **Delist** takes the group off the list at once, for you and for your guildmates; whoever was waiting for an answer gets a notice.
 
 A group also closes by itself when it is full, after 4 hours, when you log out (a `/reload` does not close it) and when you give the lead of the party to someone else (you get a notice). A full group stays in view, with **Create another**, until it leaves the list.
 
@@ -120,7 +120,7 @@ These come as an on-screen box at the bottom left and a chat line, and stay in t
 | Notice | To whom | Example |
 |---|---|---|
 | A request | the leader | *Bob wants to join as healer: "can stay two hours"*, with **Open**, which shows the requests |
-| The answer | the player who asked | *Ann accepted you: "meet at the gate"*, or *Ann declined: "we need more damage"*, or the reason the leader's addon gave (level, role, wait, no free place) |
+| The answer | the player who asked | *Ann accepted you: "meet at the gate"*, or *Ann declined: "we need more damage"*, or the reason the leader's addon gave (level, role, wait, no free place), or *Ann's group was taken off the list.* |
 | **New group for you** | everyone, **on by default** | *New group for you: The Deadmines (Ann)*: only for a **new** group that fits your level and has a free place for one of your roles, never when a group changes, at most once every 5 minutes |
 | The lead lost | the old leader | *You no longer lead the group: your listing is closed.* |
 | The game's finder | the leader | a reminder to remove the private listing of a group that closed |
