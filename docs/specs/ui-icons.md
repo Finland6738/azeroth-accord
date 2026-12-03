@@ -205,7 +205,7 @@ direttamente, o che è nell'atlante senza uso.
 | `view_column` | Colonne | — |
 | `visibility` | Mostra, anteprima; avvistamenti dei rari, ovunque | `action.HANDBOOK_PREVIEW`, `action.MYCH_SHOW`, `action.MYCH_SHOW_HIDDEN`, `action.OPS_REVIEW`, `community.rares`, `notice.rares`, `page.rares`, `rares.rare` |
 | `volunteer_activism` | Kudos, ovunque (il cuore `favorite` resta ai like; le Donazioni della banca hanno `send_money`) | `notice.kudos`, `page.kudos` |
-| `warning` | Attenzione, urgenza media; la luce gialla di Security, da guardare: triangolo (M21.5) | `cue.warn`, `tone.warn`, `urgency.2` |
+| `warning` | Attenzione, urgenza media; la luce gialla di Security, da guardare: triangolo (M21.5); una candidatura aperta negli ultimi 7 giorni (#507) | `cue.warn`, `tone.warn`, `urgency.2` |
 | `workspace_premium` | Profilo pubblico della gilda (editor degli ufficiali, vista dei membri) | `page.officers:profile`, `page.profile` |
 
 ## 4. Eccezioni

@@ -13,7 +13,8 @@
 --   Model.Count(text) -> "n/300"                                     the counter under the message
 --   Model.Details() -> text                                          what the application carries besides the message
 --   Model.RoleChoices() -> { { bit, text, on } }                     the roles the character's class can play
---   Model.Status(rec, now) -> { st, text, detail, token, icon, open } a record as *My applications* shows it
+--   Model.Status(rec, now) -> { st, text, detail, token, icon, open, left, soon, warning }
+--       a record as *My applications* shows it (`soon`: within Applications.WARN of the expiry, `warning` says what it means)
 --   Model.Rows(now) -> { row }, newest first                         the rows of *My applications* (`resendVia`: the
 --       member *Send again through this member* would use for a "sent" one, review M-12; `canResend`)
 --   Model.ResendTip(row) -> text                                     that button's tooltip
@@ -213,10 +214,18 @@ function Model.Status(rec, now)
 		key = "APP_ST_REFUSED_" .. why:upper()
 	end
 	out.text = L(key)
+	-- #507: only what this client knows. A member said they hold it; nothing records whether an officer has read it.
+	if st == "sent" and rec.q and rec.qs then out.text = L("APP_ST_HELD"):format(Model.Day(rec.qs)) end
 	-- the detail: what the player can do next with that guild
 	local objection, untilAt = Ap.Objection(rec, now)
 	if out.open then
-		out.detail = L("APP_DETAIL_EXPIRES"):format(Model.Day((rec.at or now) + Ap.EXPIRY))
+		local _, days, soon = Ap.Left(rec, now)
+		out.left, out.soon = days, soon
+		out.detail = L("APP_DETAIL_EXPIRES"):format(Model.Day((rec.at or now) + Ap.EXPIRY), days)
+		if soon then
+			-- a received one that expires means "never again" (APP-04); one still "sent" counts as not delivered
+			out.warning = L(st == "received" and "APP_WARN_NEVER" or "APP_WARN_UNDELIVERED")
+		end
 	elseif st == "refused" and why == "wait" then
 		out.detail = L("APP_DETAIL_WAIT"):format(Model.Day(rec.u))
 	elseif objection == "wait" then
@@ -243,7 +252,7 @@ function Model.Rows(now)
 		local s = Model.Status(rec, now)
 		out[#out + 1] = { id = rec.id, guild = rec.g, who = rec.who or "", at = rec.at, sentText = Model.Day(rec.at),
 			st = s.st, status = s.text, detail = s.detail or "", token = s.token, icon = s.icon, open = s.open,
-			canWithdraw = s.open, unseen = rec.unseen == true, message = rec.m, rank = s.open and 1 or 2 }
+			canWithdraw = s.open, soon = s.soon == true, warning = s.warning, unseen = rec.unseen == true, message = rec.m, rank = s.open and 1 or 2 }
 		local via = Ap.ResendVia and Ap:ResendVia(rec, now)
 		out[#out].resendVia, out[#out].canResend = via, via ~= nil
 		out[#out].expires = (rec.at or now) + Ap.EXPIRY

@@ -18,6 +18,7 @@ A player **without a guild** can send **one application**, with a message, to a 
 | Status | Meaning |
 |---|---|
 | On its way | Sent, not yet at an officer |
+| Held by a member since *date* | A member's Accord keeps it until an officer logs in; the day is when your Accord first heard so |
 | With the officers | An officer's Accord has it |
 | Accepted | You are in the guild's roster: watch for the invitation |
 | Declined | An officer declined it |
@@ -25,6 +26,8 @@ A player **without a guild** can send **one application**, with a message, to a 
 | Expired | Nobody answered in time |
 | Not delivered | It could not reach the guild |
 | Not accepted | You were blocked by the guild (see below) |
+
+**How long is left.** An open application expires 30 days after you sent it. The *Next* column says the day and how many days are left. In the **last 7 days** it gets a warning icon, and the row's tooltip says what happens: if the application is with the officers and nobody answers, you can never apply to that guild again; if it has not reached an officer, you can apply again. Accord cannot tell whether an officer has read your application, so it does not say.
 
 A number on the **Guilds** icon of the rail and the word *New* show an answer you have not seen yet.
 
@@ -51,7 +54,7 @@ If the officers block you (for example for repeated applications), your applicat
 
 ### Applications while no officer is online
 
-The application goes by whisper through the member you asked (the one you right-clicked) to an officer who is online. If none is, the member **keeps it** and hands it to the first officer who logs in, even hours later. The status stays *On its way* until then.
+The application goes by whisper through the member you asked (the one you right-clicked) to an officer who is online. If none is, the member **keeps it** and hands it to the first officer who logs in, even hours later. Once the member has told you, the status reads *Held by a member since* and the day; before that it reads *On its way*.
 
 ## If you are an officer: the table
 

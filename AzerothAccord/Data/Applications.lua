@@ -32,7 +32,7 @@
 -- in a backup or an export). Record (applicant): id, gid (Discovery.GuildId), g, f, r (the guild), who (the character that
 -- applied), guid, the fields above, at, st, su (time of the last change of st), y (why), u (until: the day of "wait"),
 -- ac (the token sent), via = { names } (the members asked, Q225), ct = { names } (officers who answered), q (a member of
--- the guild holds it for an officer), wd (a withdrawal still to deliver), unseen (a change the player has not seen).
+-- the guild holds it for an officer), qs (when this client first heard so), wd (a withdrawal still to deliver), unseen (a change the player has not seen).
 -- Closed records stay HISTORY seconds; a decline and an expiry stay for ever without their message (APP-04), at most
 -- MAX_RECORDS in all.
 -- Contacts (review M-12, #454): a member reached again with Discovery for the guild of an open application becomes its
@@ -55,6 +55,7 @@ local sort = table.sort
 local DAY = 86400
 A.EXPIRY = 30 * DAY        -- an open application expires (Q224)
 A.WAIT = 7 * DAY           -- APP-03: after a withdrawal (owner's decision 5)
+A.WARN = 7 * DAY           -- the applicant is warned when an open one is this close to EXPIRY (#507)
 A.HISTORY = 30 * DAY       -- closed records kept; a decline and an expiry for ever, without the message
 A.MAX_RECORDS = 100
 A.OPEN_MAX = 5             -- APP-06 (Q226)
@@ -183,6 +184,14 @@ function A.Effective(rec, now)
 	return st, rec.y
 end
 
+-- The time an open record has left before EXPIRY: seconds, whole days (a started day counts) and whether it is within
+-- WARN. nil for a record that is not open now (#507). Shown only: no rule reads it.
+function A.Left(rec, now)
+	if not A.IsOpen((A.Effective(rec, now))) then return nil end
+	local left = (rec.at or now) + A.EXPIRY - now
+	return left, math.ceil(left / DAY), left <= A.WARN
+end
+
 -- Moves `rec` to `to` at `now`: st, su, and the why. Returns true, or false and the reason.
 function A.Transition(rec, to, now, why)
 	if not A.IsState(to) then return false, "state" end
@@ -256,6 +265,7 @@ local function clean(rec, id)
 	for k, v in pairs(rec) do
 		if type(v) ~= "table" and type(v) ~= "function" then out[k] = v end
 	end
+	if out.qs ~= nil and not isInt(out.qs, 1) then out.qs = nil end
 	if out.m ~= nil and A.CleanMessage(out.m) ~= out.m then out.m = nil end
 	local function names(list)
 		if type(list) ~= "table" then return nil end
@@ -539,7 +549,7 @@ function A:SendAgain(id, name)
 	if last and now - last < A.RESEND_GAP then return false, "soon" end
 	state.resentAt[id] = now
 	addContact(rec, name)
-	rec.q = nil   -- a member may have held it: this one is asked now, not after QUEUED_GAP
+	rec.q = nil   -- a member may have held it: this one is asked now, not after QUEUED_GAP (`qs` stays)
 	emit("APPLICATION_CHANGED", id, rec.st, rec.st)
 	emit("APPLICATION_RESEND", id, name)
 	emit("APPLICATION_OUTBOX", id)
@@ -578,7 +588,12 @@ function A:OnStatus(id, st, y, u, sender, officer)
 		return false
 	end
 	if st == "sent" then
-		if rec.st == "sent" and not rec.q then rec.q = true return true end
+		if rec.st == "sent" and not rec.q then
+			-- `qs`: the member answers as soon as they hold it, so this is "held since" (#507); the wire carries no date
+			rec.q, rec.qs = true, rec.qs or now
+			emit("APPLICATION_CHANGED", id, rec.st, rec.st)
+			return true
+		end
 		return false
 	end
 	if A.IsFinal(rec.st) then return false end

@@ -2,7 +2,7 @@
 -- Q229, Q233; owner's decisions 5, 7 and 8 of docs/roadmap/M22-guild-applications.md). Lua 5.1.
 -- One row per application of this account (Data/Applications.lua, ApplyModel.Rows): the guild, the character that
 -- applied, the day it was sent, the status (an icon and the word, never the colour alone) and what comes next with that
--- guild (when it expires, the day a new application opens, or never again). A blocked player reads only *Not accepted*
+-- guild (when it expires and the days left, with a warning in the last week, #507; the day a new application opens, or never again). A blocked player reads only *Not accepted*
 -- (Q229). *Withdraw* on an open application asks first, saying a new application to that guild waits a week.
 -- *Send again* (review M-12, #454) on a "sent" application, when a member of that guild was reached in this session:
 -- the same application goes again through that member, at once (Applications:SendAgain); not a new one, same expiry.
@@ -112,14 +112,25 @@ local function columns()
 		col("who", "APP_COL_CHAR", { flex = 0.9, text = function(r) return r.who end, token = function() return "text-2" end }),
 		col("sent", "APP_COL_SENT", { width = 100, mono = true, text = function(r) return r.sentText end,
 			value = function(r) return r.at end, token = function() return "text-2" end }),
-		col("status", "APP_COL_STATUS", { width = 190, text = function(r) return r.status end,
+		col("status", "APP_COL_STATUS", { width = 230, text = function(r) return r.status end,
 			value = function(r) return r.rank end, token = function(r) return r.token end,
 			render = function(cell, r)
 				local red, green, blue = Theme.Color(r.token)
 				cell:SetText(ns.Assets.IconText(r.icon, 14, true, red, green, blue) .. " " .. (r.status or ""))
 				Theme.Text(cell, r.token)
 			end }),
-		col("detail", "APP_COL_NEXT", { flex = 1.4, text = function(r) return r.detail end, token = function() return "text-2" end }),
+		col("detail", "APP_COL_NEXT", { flex = 1.4, text = function(r) return r.detail end,
+			token = function(r) return r.soon and "warn" or "text-2" end,
+			render = function(cell, r)
+				local token = r.soon and "warn" or "text-2"
+				local text = r.detail or ""
+				if r.soon then
+					local red, green, blue = Theme.Color(token)
+					text = ns.Assets.IconText("warning", 14, true, red, green, blue) .. " " .. text
+				end
+				cell:SetText(text)
+				Theme.Text(cell, token)
+			end }),
 		col("withdraw", nil, { width = View.COL_WITHDRAW + View.COL_RESEND, sortable = false, text = function() return "" end }),
 	}
 end
@@ -136,6 +147,7 @@ local function rowSetup(row)
 		if not d then return nil end
 		local lines = { d.guild, { text = d.status, token = d.token } }
 		if d.detail ~= "" then lines[#lines + 1] = { text = d.detail, token = "text-2" } end
+		if d.warning then lines[#lines + 1] = { text = d.warning, token = "warn" } end
 		if d.message then lines[#lines + 1] = { text = d.message, token = "text-3" } end
 		return lines
 	end, "LEFT")

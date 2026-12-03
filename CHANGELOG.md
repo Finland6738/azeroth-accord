@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (applications: expiry warning and held-since line, #507)
+
+- *Guilds > My applications* shows **how many days are left** before an open application expires (review I-12). In the **last 7 days** the line gets a warning icon and colour, and the row's tooltip says what the expiry means: with the officers, you can never apply to that guild again; not yet at an officer, you can apply again.
+- An application a member is holding for the officers reads **Held by a member since** *date*: the day your Accord first heard it from that member. Accord does not record whether an officer has read an application, so it says nothing about that. An application already held before this version has no date and keeps reading *On its way*.
+- No rule changed and no new message is sent. Only Lua changed: `/reload` is enough. Checked in the tests, not in the real client.
+
 ### Changed (bank requests of players who left the guild, #505)
 
 - When the author of an open or approved bank request is no longer in the guild, the request is **closed** by an officer's addon (review I-10). Its status reads **Left the guild**, in the list (with *Show closed ones too*) and in the tooltip, and the row keeps the author's name.
