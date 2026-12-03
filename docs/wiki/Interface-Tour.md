@@ -95,7 +95,7 @@ The controls look and behave the same in every view (the rules of Google's Mater
 - **Active controls are teal** in every theme: ticked boxes, chosen chips and buttons, switches that are on, an open menu, and the field you are typing in (with the text you select). Teal is no class's colour, so it never looks like it belongs to a class. Fields, boxes and menus have flat, even outlines at every UI scale.
 - The **selected row** of a list (the member whose card is open, the group or the handbook page you chose) is filled with a soft colour of the theme.
 - A pointer over a control shades it lightly; a control that cannot be used now is faded.
-- **Tables** keep a narrow lane at their right edge for the scroll bar, so the buttons and numbers of the last column are never under it.
+- **Tables** keep a narrow lane at their right edge for the scroll bar, so the buttons and numbers of the last column are never under it. The bar shows only when there are more rows than fit: **drag** its handle, **click** above or below the handle to move one page, use the mouse wheel, or press **Page Up** / **Page Down** with the pointer over the table (not in combat).
 
 ## The themes
 

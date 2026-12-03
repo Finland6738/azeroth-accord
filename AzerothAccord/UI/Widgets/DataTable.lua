@@ -2,7 +2,8 @@
 -- (Material 3, M12.7: rows and header 32, header titles label medium in text-3, the hover a state layer of text-1 at 8 %,
 -- the selected row secondary-container with radius 4): a header on surface-2 OUTSIDE the list,
 -- sortable columns (the sorted one in accent-text with an arrow), fixed and flexible column widths, and rows recycled from a
--- pool (a fixed number of row frames that are re-filled while the list scrolls with the mouse wheel). Lua 5.1; ordinary
+-- pool (a fixed number of row frames that are re-filled while the list scrolls: the mouse wheel, the scroll bar in its
+-- lane at the right, and Page Up / Page Down while the pointer is over the table). Lua 5.1; ordinary
 -- frames. Blizzard's ScrollBox is not used: like Finland Dragon Credit Points (UI/Widgets/DataTable.lua, same owner,
 -- GPL-3.0, ADR 0021) the table is its own pool, which behaves the same on every client and needs no fallback.
 -- Budget (a 1000-member roster, SPEC-09): :SetData / :SortBy / scrolling touch at most `pool` rows and create no region;
@@ -24,7 +25,7 @@
 --   level(data) -> 0, 1, 2... (M13.8: a row belongs to the row before it of a lower level: a sort orders the rows of one
 --   level under their parent and keeps each with its own), prepare(sorted) (the rows in their order, before they are drawn), onSorted(id, desc) (after a
 --   click on a header sorted the table), onWheel(delta) (the wheel goes to the caller, e.g. a sheet), noScrollbar (no
---   scroll indicator, and no lane kept for it),
+--   scroll bar, no lane kept for it and no Page keys),
 --   isSelected(data) -> bool (M12.7: the selected rows; see :SetSelected),
 --   onRefresh(table) (M16.4: after the rows on screen were filled, also after a scroll),
 --   onSort(id) (M6.13: the CALLER sorts: a click on a header calls it instead of sorting, :SetData keeps the order it is
@@ -166,9 +167,10 @@ local function isPerson(c)
 	return Widgets.PERSON_IDS[c.id] == true
 end
 
--- The lane at the right of the rows where the scroll indicator is drawn (#388, #386): always kept (a table that starts
--- to scroll does not move its columns), so a button, a number or a text of the last column never goes under it.
-Widgets.TABLE_LANE, Widgets.TABLE_SCROLL = 12, 4   -- the lane, and the indicator's width in its middle
+-- The lane at the right of the rows where the scroll bar is (#388, #386, #460): always kept (a table that starts to
+-- scroll does not move its columns), so a button, a number or a text of the last column never goes under it. The bar
+-- answers on the whole lane and draws Widgets.SCROLL_WIDTH in its middle.
+Widgets.TABLE_LANE = 12
 
 -- The empty state of a table with `emptyIcon`: the sizes, and the lowest list that shows the picture and the button.
 Widgets.EMPTY = { icon = 32, top = 24, gap = 12, tall = 120 }
@@ -235,19 +237,39 @@ function Widgets.DataTable(parent, columns, opts)
 		t.empty:SetJustifyH(picture and "CENTER" or "LEFT")
 	end
 
-	-- a thin scroll indicator in the middle of the lane at the right edge (it shows where the window is in a long list;
-	-- the wheel scrolls); the rows end where the lane starts
-	local inset = (Widgets.TABLE_LANE - Widgets.TABLE_SCROLL) / 2
-	t.scroll = CreateFrame("Frame", nil, t.list)
-	t.scroll:SetWidth(Widgets.TABLE_SCROLL)
-	t.scroll:SetPoint("TOPRIGHT", t.list, "TOPRIGHT", -inset, -2)
-	t.scroll:SetPoint("BOTTOMRIGHT", t.list, "BOTTOMRIGHT", -inset, 2)
-	t.scroll.track = t.scroll:CreateTexture(nil, "BACKGROUND")
-	Theme.Fill(t.scroll.track, "border-subtle")
-	t.scroll.track:SetAllPoints(t.scroll)
-	t.scroll.thumb = t.scroll:CreateTexture(nil, "ARTWORK")
-	Theme.Fill(t.scroll.thumb, "border-strong")
+	-- the scroll bar of the kit in the lane at the right edge (#460): the thumb is dragged, a click on the track pages;
+	-- the rows, and so their buttons, end where the lane starts
+	t.scroll = Widgets.ScrollBar(t.list, function() return #t.sorted, t:Capacity(), t.offset end,
+		function(offset) t:SetOffset(offset) end, { hit = Widgets.TABLE_LANE, page = true })
+	t.scroll:SetPoint("TOPRIGHT", t.list, "TOPRIGHT", 0, -2)
 	t.scroll:Hide()
+
+	-- Page Up / Page Down while the pointer is over the table (a table has no keyboard focus of its own). The keyboard is
+	-- taken only then, only while the bar shows (`keys` is its child) and never in combat: the game guards
+	-- SetPropagateKeyboardInput there. Every other key goes on to the game.
+	if not opts.noScrollbar then
+		local keys = CreateFrame("Frame", nil, t.scroll)
+		t.keys = keys
+		local listening = false
+		local function listen(want)
+			if want == listening then return end
+			listening = want
+			if keys.EnableKeyboard then keys:EnableKeyboard(want) end
+		end
+		local function fighting() return InCombatLockdown ~= nil and InCombatLockdown() and true or false end
+		keys:SetScript("OnUpdate", function()
+			listen(not fighting() and t.IsMouseOver ~= nil and t:IsMouseOver() and true or false)
+		end)
+		keys:SetScript("OnHide", function() listen(false) end)
+		keys:SetScript("OnKeyDown", function(self, key)
+			if fighting() then listen(false) return end
+			local page = key == "PAGEUP" and -1 or key == "PAGEDOWN" and 1 or nil
+			local mine = page ~= nil and t:IsMouseOver() and true or false
+			if self.SetPropagateKeyboardInput then self:SetPropagateKeyboardInput(not mine) end
+			if mine then t:SetOffset(t.offset + page * t:Capacity()) end
+		end)
+		if keys.EnableKeyboard then keys:EnableKeyboard(false) end   -- a key script alone must not take the keyboard
+	end
 
 	-- the column positions: the fixed ones keep their width, the flexible ones share what is left. When the fixed widths do
 	-- not fit (a narrow window, many columns: found in game, 2026-11-26), every fixed column shrinks by the same share,
@@ -435,7 +457,7 @@ function Widgets.DataTable(parent, columns, opts)
 		local r = CreateFrame("Button", nil, t.list)
 		r:SetHeight(rowH)
 		r:SetPoint("TOPLEFT", t.list, "TOPLEFT", 0, -(i - 1) * rowH)
-		r:SetPoint("TOPRIGHT", t.list, "TOPRIGHT", -lane, -(i - 1) * rowH)   -- the lane of the scroll indicator stays free
+		r:SetPoint("TOPRIGHT", t.list, "TOPRIGHT", -lane, -(i - 1) * rowH)   -- the lane of the scroll bar stays free
 		-- the selected row: the tonal fill under everything else of the row
 		r.selection = Theme.Slice(r, "rr_fill_4", "secondary-container", "BACKGROUND")
 		r.selection:SetDrawLayer("BACKGROUND", -1)
@@ -614,17 +636,10 @@ function Widgets.DataTable(parent, columns, opts)
 	end
 
 	local function paintScroll(total, cap)
-		local s = t.scroll
-		if total <= cap or opts.noScrollbar then s:Hide(); return end
+		if total <= cap or opts.noScrollbar then t.scroll:Hide(); return end
 		local h = (t.list:GetHeight() or 0) - 4
 		if h <= 0 then h = cap * rowH end
-		local size = max(h * cap / total, 12)
-		local top = (h - size) * (t.offset / max(total - cap, 1))
-		s.thumb:ClearAllPoints()
-		s.thumb:SetPoint("TOPLEFT", s, "TOPLEFT", 0, -top)
-		s.thumb:SetPoint("TOPRIGHT", s, "TOPRIGHT", 0, -top)
-		s.thumb:SetHeight(size)
-		s:Show()
+		t.scroll:Paint(h)
 	end
 
 	function t:Refresh()

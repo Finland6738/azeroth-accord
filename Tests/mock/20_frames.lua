@@ -311,7 +311,7 @@ function Widget:GetNumRegions() return #self._regions end
 for _, name in ipairs({
 	"SetMovable", "SetResizable", "SetClampedToScreen", "SetToplevel", "RegisterForDrag", "RegisterForClicks",
 	"StartMoving", "StopMovingOrSizing", "SetUserPlaced", "Raise", "Lower", "SetFixedFrameStrata", "SetFixedFrameLevel",
-	"EnableKeyboard", "SetHitRectInsets", "SetBackdrop", "SetBackdropColor",
+	"SetHitRectInsets", "SetBackdrop", "SetBackdropColor",
 	"SetBackdropBorderColor", "SetJustifyV", "SetWordWrap",
 	"SetShadowColor", "SetShadowOffset", "SetNonSpaceWrap", "SetMaxLines",
 	"SetBlendMode", "SetDesaturated", "SetDrawLayer", "SetGradient", "SetMaskTexture", "SetRotation",
@@ -349,6 +349,8 @@ end
 function Widget:GetVertexColor() local c = self._vertex or { 1, 1, 1, 1 }; return c[1], c[2], c[3], c[4] end
 function Widget:SetAtlas(atlas) self._atlas = atlas end
 function Widget:SetPropagateKeyboardInput(v) self._propagate = v and true or false end
+function Widget:EnableKeyboard(v) self._keyboard = v and true or false end
+function Widget:IsKeyboardEnabled() return self._keyboard == true end
 function Widget:SetAutoFocus(v) self._autoFocus = v end
 
 -- EditBox: SetText fires OnTextChanged(self, false) like the client when the text changes; Mock.TypeInto simulates the player.

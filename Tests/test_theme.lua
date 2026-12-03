@@ -117,6 +117,24 @@ describe("contrast", function()
 		end
 	end)
 
+	it("the scroll bar's thumb reaches 3:1 on its track over every surface, in every theme (#460)", function()
+		local tokens = AzerothAccord.Widgets.SCROLL_TOKENS
+		for id in pairs(Th().themes) do
+			local track = color(id, tokens.track)
+			for _, mode in ipairs(MODES) do
+				for _, s in ipairs(surfaces) do
+					local under = color(id, s)
+					local fill = {}
+					for i = 1, 3 do fill[i] = track[i] * track[4] + under[i] * (1 - track[4]) end
+					for _, state in ipairs({ "thumb", "hover", "drag" }) do
+						local ratio = contrast(colorM(id, tokens[state], mode), fill)
+						truthy(ratio >= 3, ("%s/%s %s on the track over %s = %.2f"):format(id, mode, tokens[state], s, ratio))
+					end
+				end
+			end
+		end
+	end)
+
 	it("a status badge reads on the light theme: its tone at 16 percent under its own text", function()
 		for _, mode in ipairs(MODES) do
 			for _, tone in ipairs({ "ok", "warn" }) do

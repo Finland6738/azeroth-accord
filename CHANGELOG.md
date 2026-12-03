@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (tables have a real scroll bar, #460)
+
+- Tables that do not fit now have a **draggable scroll bar** in the lane at their right edge: drag the handle, click above or below it to move one page, or press **Page Up** / **Page Down** with the pointer over the table (not in combat). It replaces the thin indicator that could not be dragged (review A-01).
+- The handle is clearly visible in every theme (at least 3:1 on its track, with a hover and a held colour). The scroll bars of the drop-down lists and side menus use the same colours.
+- The bar stays in its lane, clear of the row buttons, and follows **Interface size**.
+- No new Lua or media file: `/reload` is enough. Not checked in the real client.
+
 ### Fixed (small UI fixes: empty states, bank refusals, Tip field, Applications help, #459)
 
 - Empty recipe, group and season lists say that **only guildmates who use Accord are counted**, and how many are online now (review U-04).

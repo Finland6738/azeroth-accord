@@ -1399,18 +1399,25 @@ end
 -- dragged and a click on its track jumps there; the wheel moves one row, and a new list keeps its place).
 -- :SetChoices(list), :Select(id), :Selected(), :Clear(), :Count(), :Scroll(delta), :Reveal(id).
 local SCROLL_HIT, SCROLL_WIDTH, SCROLL_MIN = 16, 6, 24   -- the bar answers on 16 points and draws 6
+Widgets.SCROLL_WIDTH = SCROLL_WIDTH
+-- The thumb at rest, under the mouse and while it is held, on its track: 3:1 on the track over every surface, in every
+-- theme (WCAG 1.4.11, #460; Tests/test_theme.lua keeps the ratios).
+Widgets.SCROLL_TOKENS = { track = "border-subtle", thumb = "text-3", hover = "text-2", drag = "text-1" }
 
--- The draggable scrollbar of a list of rows (ChoiceList, SideMenu). range() answers the rows there are, the rows that
--- show and how many are scrolled past; set(offset) scrolls. The caller anchors the bar, gives it its height and calls
--- :Paint(height) after every change: the bar hides while all the rows show.
-local function scrollBar(parent, range, set)
+-- The draggable scrollbar of a list of rows (ChoiceList, SideMenu, DataTable). range() answers the rows there are, the
+-- rows that show and how many are scrolled past; set(offset) scrolls. The caller anchors the bar, gives it its height
+-- and calls :Paint(height) after every change: the bar hides while all the rows show. opts: hit (the width that answers,
+-- 16), page (a click on the track moves by the rows that show; without it the thumb jumps under the pointer).
+local function scrollBar(parent, range, set, opts)
+	opts = opts or {}
+	local tokens = Widgets.SCROLL_TOKENS
 	local bar = CreateFrame("Button", nil, parent)
-	bar:SetWidth(SCROLL_HIT)
-	bar.track = Theme.Slice(bar, "rr_fill_4", "border-subtle", "BACKGROUND")
+	bar:SetWidth(opts.hit or SCROLL_HIT)
+	bar.track = Theme.Slice(bar, "rr_fill_4", tokens.track, "BACKGROUND")
 	bar.track:SetWidth(SCROLL_WIDTH)
 	bar.track:SetPoint("TOP", bar, "TOP", 0, 0)
 	bar.track:SetPoint("BOTTOM", bar, "BOTTOM", 0, 0)
-	bar.thumb = Theme.Slice(bar, "rr_fill_4", "outline", "ARTWORK")
+	bar.thumb = Theme.Slice(bar, "rr_fill_4", tokens.thumb, "ARTWORK")
 	bar.thumb:SetWidth(SCROLL_WIDTH)
 	-- the thumb: its height and how far it is from the top of the track
 	local function thumb()
@@ -1437,7 +1444,8 @@ local function scrollBar(parent, range, set)
 		if not (y and top) then return nil end
 		return top - y / (bar:GetEffectiveScale() or 1)
 	end
-	local grab
+	local grab, over
+	local function ink() Theme.Tint(bar.thumb, grab and tokens.drag or over and tokens.hover or tokens.thumb) end
 	local function drag()
 		local at = pointer()
 		if not (at and grab) then return end
@@ -1450,21 +1458,31 @@ local function scrollBar(parent, range, set)
 	local function stop()
 		grab = nil
 		bar:SetScript("OnUpdate", nil)
+		ink()
 	end
 	bar:SetScript("OnMouseDown", function(_, button)
 		local at = pointer()
 		if not at or (button and button ~= "LeftButton") then return end
 		local size, top = thumb()
+		local onThumb = at >= top and at <= top + size
+		if opts.page and not onThumb then   -- one page towards the pointer
+			local total, shown, offset = range()
+			set(min(max(offset + (at < top and -shown or shown), 0), max(total - shown, 0)))
+			return
+		end
 		-- on the thumb it is held where it was grabbed; on the track its middle jumps under the pointer
-		grab = (at >= top and at <= top + size) and at - top or size / 2
+		grab = onThumb and at - top or size / 2
+		ink()
 		drag()
 		bar:SetScript("OnUpdate", drag)
 	end)
 	bar:SetScript("OnMouseUp", stop)
-	bar:SetScript("OnHide", stop)
+	bar:SetScript("OnEnter", function() over = true; ink() end)
+	bar:SetScript("OnLeave", function() over = false; ink() end)
+	bar:SetScript("OnHide", function() over = false; stop() end)
 	return bar
 end
--- The same bar for a caller's own scrolling area: Widgets.ScrollBar(parent, range, set); range() -> total, shown,
+-- The same bar for a caller's own scrolling area: Widgets.ScrollBar(parent, range, set, opts); range() -> total, shown,
 -- offset (any unit, e.g. points); set(offset); bar:Paint(height?) shows it only when total > shown (#392).
 Widgets.ScrollBar = scrollBar
 function Widgets.ChoiceList(parent, opts)

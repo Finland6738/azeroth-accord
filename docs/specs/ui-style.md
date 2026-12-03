@@ -611,7 +611,7 @@ misure, ruoli e stati di ogni componente. Dove una regola è stata adattata, e p
   gioco). Una voce sta su una riga: tagliata, si legge intera nel tooltip. Il filtro mentre si scrive è #382.
 - **Menu a tendina con la barra** (proprietario, 2026-11-30; `Widgets.Select`): il menu mostra al massimo **5 voci**
   (`Widgets.MENU_ROWS`). Con più voci ha a destra una **barra di scorrimento** sempre visibile (binario
-  `border-subtle`, cursore `outline`, larga 6, risponde su 16): si trascina, un clic sul binario porta lì, la rotella
+  `border-subtle`, cursore `text-3` come in §9.9, larga 6, risponde su 16): si trascina, un clic sul binario porta lì, la rotella
   muove di una riga. Il menu si apre sulla voce scelta e non perde il posto se le voci cambiano mentre è aperto. Una
   voce che è una **classe** è scritta nel colore della classe, anche nel campo chiuso (nel tema chiaro in `text-1`, come
   i nomi). Usata nel filtro *Classe* del roster e nel dialogo delle build.
@@ -688,10 +688,42 @@ Nulla di questo è provato nel client vero.
 ### 9.9 Tabelle sempre ordinabili (proprietario, 2026-11-27)
 
 **La corsia di scorrimento** (#388, #386, 2026-12-02): ogni tabella tiene a destra una corsia di 12 punti
-(`Widgets.TABLE_LANE`) dove sta l'indicatore di scorrimento (4 punti, al centro della corsia); righe e colonne finiscono
-prima, così un pulsante, un numero o un testo dell'ultima colonna non vanno mai sotto l'indicatore. La corsia c'è anche
-quando l'elenco non scorre (le colonne non si spostano quando comincia a scorrere); solo le tabelle senza indicatore
+(`Widgets.TABLE_LANE`) dove sta la barra di scorrimento; righe e colonne finiscono prima, così un pulsante (anche le
+icone di riga di #442), un numero o un testo dell'ultima colonna non vanno mai sotto la barra. La corsia c'è anche
+quando l'elenco non scorre (le colonne non si spostano quando comincia a scorrere); solo le tabelle senza barra
 (`noScrollbar`, dentro una pagina che scorre) non la tengono.
+
+**La barra di scorrimento** (#460, revisione A-01, 2026-12-03; sostituisce l'indicatore di 4 punti che non si poteva
+trascinare). È la stessa barra di elenchi di scelta e menu laterali (`Widgets.ScrollBar`):
+
+| Aspetto | Regola |
+|---|---|
+| Quando c'è | solo se le righe sono più di quelle visibili; altrimenti è nascosta |
+| Misure | binario e cursore larghi 6 (`Widgets.SCROLL_WIDTH`) al centro della corsia; **risponde su tutti i 12 punti** della corsia e non oltre, quindi mai sui pulsanti delle righe |
+| Cursore | alto quanto la parte visibile dell'elenco, almeno 24; la posizione dice dove si è |
+| Trascinare | il cursore si tiene dove è stato preso e porta alla riga corrispondente |
+| Clic sul binario | **una pagina** (le righe visibili) verso il puntatore, una per clic. Nei menu a tendina e laterali resta il salto di §9.6 |
+| Rotella | tre righe, come prima, anche sopra la barra |
+| Pag Su / Pag Giù | una pagina, con il puntatore sopra la tabella (sotto) |
+| Colori (`Widgets.SCROLL_TOKENS`) | binario `border-subtle`, cursore `text-3`; al passaggio `text-2`, mentre è tenuto `text-1`. Valgono per **tutte** le barre dell'addon (prima il cursore era `outline`, sotto 3:1 sul binario) |
+| Dimensione dell'interfaccia | trascinamento e clic leggono il puntatore nelle unità della barra (§9.15), quindi valgono a ogni scala |
+
+Contrasto del cursore sul binario (il binario composto sulla superficie sotto; WCAG 1.4.11, minimo 3:1), il caso
+peggiore tra `bg`, `surface-1`, `surface-2`, `surface-3` e `raised`; la modalità di visione dei colori (§10) non cambia
+questi token:
+
+| Tema | `text-3` (a riposo) | `text-2` (passaggio) | `text-1` (tenuto) |
+|---|---|---|---|
+| Nebula | 4,14 | 6,66 | 11,04 |
+| Aurora | 4,33 | 6,09 | 12,37 |
+| Accord | 3,60 | 5,54 | 7,46 |
+
+**Tasti.** Le tabelle non hanno un fuoco della tastiera (nel kit ce l'hanno solo i campi di testo), quindi Pag Su e
+Pag Giù valgono **con il puntatore sopra la tabella**. La tastiera è presa solo allora, solo mentre la barra si vede
+(`t.keys` è suo figlio) e **mai in combattimento**: il gioco protegge `SetPropagateKeyboardInput` in combattimento, e
+senza di lui il frame tratterrebbe tutti i tasti. Gli altri tasti (Esc compreso) vanno al gioco; con un campo di testo
+attivo i tasti vanno al campo. La prova del puntatore è geometrica (`IsMouseOver`): un riquadro disegnato sopra la
+tabella non la ferma. Non provato nel client vero.
 
 **Larghezza minima di una colonna** (#389, 2026-12-02): una colonna flessibile con `minWidth` prende quella larghezza
 prima che le altre si dividano il resto; su una colonna di nomi sostituisce la misura dei 30 caratteri. La colonna
@@ -1056,6 +1088,12 @@ che Accord disegna sullo schermo**, non solo per la finestra. Il valore ha un so
 - **Non scalato**: il riquadro *Mestiere* a schermo (`UI/ProfTracker.lua`).
 
 Non provato nel client vero.
+
+### 9.16 Accessibilità: scorrere le tabelle (issue #460, revisione A-01, 2026-12-03)
+
+Una tabella non si scorre solo con la rotella: la barra si trascina, il binario sfoglia a pagine, Pag Su e Pag Giù
+fanno lo stesso dalla tastiera. Il cursore, unico segno che ci sono altre righe quando non si usa la rotella, sta sopra
+3:1 in ogni tema. Misure, colori, contrasto e limiti dei tasti: §9.9, «La barra di scorrimento».
 
 ### 9.7 Cosa non si prende da M3
 
