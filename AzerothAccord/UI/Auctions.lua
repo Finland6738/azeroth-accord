@@ -6,6 +6,7 @@
 -- Every step asks once: the second click (Confirm) writes it. A line warns that Accord does not trade, until "Got it".
 -- Only with the switch "auctions". Nothing here changes the game (ECO-01).
 --   View.StatusText(row), View.StatusToken(row), View.LeftText(row), View.TipLines(row), View.GoldText(n)   tested offline
+--   View.HaveGold(amount)           the gold line of a bid's question and its token
 --   View:Press(id, action, guid)    first click: "armed"; second: true, or false and a reason ("bid" reads the amount)
 --   View:OpenNew(opts), View:Place(), View:Open(id), View:Select(id)
 --   View.CardLines(guid)            the seller's running auctions for the "Market" section of the member card
@@ -116,6 +117,14 @@ end
 function View.ActionText(row, action, name)
 	if action == "sell" then return L["AUC_DO_SELL"]:format(escape(name or "?")) end
 	return L["AUC_DO_" .. action:upper()]
+end
+
+-- The line under the question of a bid (issue #468): what this character carries, and the token: "warn" when the bid is
+-- higher. nil when the client does not say. It only informs: a bid is a promise, it is never refused for this.
+function View.HaveGold(amount)
+	local copper = ns.Compat.Player.Money()
+	if not copper then return nil end
+	return L["AUC_HAVE_GOLD"]:format(ns.BankView.MoneyText(copper)), (amount * 10000 > copper) and "warn" or "text-3"
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -250,6 +259,10 @@ local function buildBar(part)
 	bar.detail:SetPoint("TOPLEFT", bar.info, "BOTTOMLEFT", 0, -6)
 	bar.detail:SetPoint("RIGHT", bar, "RIGHT", -4, 0)
 	bar.detail:SetWordWrap(false)
+	bar.gold = Widgets.Text(bar, "Small", "text-3", "LEFT")
+	bar.gold:SetPoint("TOPLEFT", bar.detail, "BOTTOMLEFT", 0, -4)
+	bar.gold:SetPoint("RIGHT", bar, "RIGHT", -4, 0)
+	bar.gold:SetWordWrap(false)
 	part.amount = Widgets.EditBox(bar, { width = 120, dense = true, maxLetters = 6, placeholder = L["AUC_AMOUNT"],
 		onEnter = function() if View.selected then View:Press(View.selected, "bid") end end })
 	part.amount:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", 0, 4)
@@ -276,6 +289,7 @@ end
 local function drawBar(part, row)
 	local bar = part.foot
 	for _, b in pairs(bar.buttons) do b:Hide() end
+	say(bar.gold, "")
 	if not row then
 		say(bar.info, L["AUC_PICK"], "text-3")
 		say(bar.detail, View.error or "", "err")
@@ -290,6 +304,10 @@ local function drawBar(part, row)
 		local amount = tonumber(part.amount:GetText()) or 0
 		say(bar.detail, L["AUC_ASK_" .. armed.action:upper()]:format(armed.action == "bid" and View.GoldText(amount)
 			or escape(A().NameOf(armed.guid))), "warn")
+		if armed.action == "bid" then
+			local text, token = View.HaveGold(amount)
+			if text then say(bar.gold, text, token) end
+		end
 	else
 		local notes = {}
 		if row.note then notes[#notes + 1] = L["ORD_NOTE_OF"]:format(escape(row.sellerName), escape(row.note)) end

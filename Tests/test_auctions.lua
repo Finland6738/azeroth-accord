@@ -537,6 +537,30 @@ describe("the Auctions chip of the Board mode", function()
 		eq(#Mock.errors, 0)
 	end)
 
+	it("says the character's gold when asking a bid, in the warning colour when short, and still bids (#468)", function()
+		local f = open()
+		truthy(accept(auction(BOB)))
+		local id = "A:" .. BOB .. ":1"
+		truthy(V():Open(id))
+		local gold = f.auctions.foot.gold
+		Mock.player.money = 100000
+		local text, token = V().HaveGold(10)
+		contains(text, "You have 10g on this character")
+		eq(token, "text-3", "exactly enough")
+		eq(V():Press(id, "bid"), "armed")
+		contains(gold:GetText(), "You have 10g on this character")
+		falsy(gold:GetText():find("|T", 1, true), "no warning icon")
+		V().armed = nil
+		Mock.player.money = 99999
+		eq(select(2, V().HaveGold(10)), "warn")
+		eq(V():Press(id, "bid"), "armed")
+		contains(gold:GetText(), "You have 9g 99s 99c on this character")
+		truthy(V():Press(id, "bid"), "never blocked")
+		eq(S():Get("auction", U().BidId(id, ME)).amount, 10)
+		eq(gold:GetText(), "")
+		eq(#Mock.errors, 0)
+	end)
+
 	it("shows the auctions on the member card, in What I share and /accord debug", function()
 		truthy(accept(auction(BOB)))
 		local section = A().OrdersView.CardSection(A().Roster:ByGUID(BOB))

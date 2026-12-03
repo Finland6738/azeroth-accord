@@ -676,7 +676,7 @@ function Player.Race()
 end
 
 -- The character's money in copper (GetMoney, Unit in the dump), nil when the client does not say. Read for the Personal
--- section only (SPEC-23 §4): never sent.
+-- section (SPEC-23 §4) and the line of an auction bid (SPEC-17 §9.5): never sent.
 function Player.Money()
 	local v = num((first("GetMoney")))
 	if v and v >= 0 then return math.floor(v) end

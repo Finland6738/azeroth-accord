@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (a bid shows your gold, #468)
+
+- Confirming an auction **bid** now also says how much gold this character carries, in the warning colour when the bid is higher (review M-08). It never blocks the bid and nothing is sent.
+- New string in all nine languages. No new Lua or media file: `/reload` is enough. Not checked in the real client.
+
 ### Fixed (one bank read per burst of changes, #466)
 
 - Sorting or reorganising the **bank** no longer reads the whole bank once per slot: the changes are gathered for 0.5 s, as for the bags, then read once (review M-06). Closing the bank still reads it at once.
