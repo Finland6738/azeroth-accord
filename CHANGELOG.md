@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (Roster: the toolbar stays on one line, #568)
+
+- Opening the addon no longer puts **All professions**, the column chooser and **Export** on a second line. The first layout, made before the window has its size, was wider than the room it assumed, and nothing placed the controls again for a window of the same width. The toolbar is now placed again each time the view opens or redraws.
+- In a small window the controls stay on the first line: the lists get narrower, the member count moves under it, then **Online** and **By account** become round icon buttons with their names in a tooltip.
+- Only Lua changed: `/reload` is enough. Reproduced and checked in the tests, not in the real client.
+
 ### Fixed (Personal: switching character no longer zeroes the one you left, #563)
 
 - At logout the client may already answer zeros and empty lists. Such an answer no longer replaces a good read: gold and the day's value of the gold history, rested experience, bags and bank, reputations, currencies, quests and saved instances. A character that really has no gold is still saved with 0.

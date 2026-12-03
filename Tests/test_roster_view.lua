@@ -445,12 +445,67 @@ describe("the look (M6.13)", function()
 		at(full - 90)
 		eq(lineOf(bar.columns), 0)
 		eq(bar.class:GetWidth(), 120); eq(bar.profession:GetWidth(), 160)
-		at(full - 91)   -- too narrow even so: they wrap together
+		at(full - 91)   -- too narrow for the names of the two toggles: icons, still one line
+		truthy(V().compact and bar.onlineIcon:IsShown() and not bar.online:IsShown())
+		eq(lineOf(bar.columns), 0); eq(lineOf(bar.profession), 0)
+		at(380)   -- too narrow even so: they wrap together
 		truthy(lineOf(bar.profession) > 0)
 		eq(lineOf(bar.columns), lineOf(bar.profession))
 		at(2000)
 		eq(V().toolbarLines, 1)
 		eq(bar.profession:GetWidth(), 180)
+		falsy(V().compact)
+		truthy(bar.online:IsShown() and not bar.onlineIcon:IsShown())
+	end)
+
+	local function oneLine(why)
+		local bar = V().frame.toolbar
+		local right = 0
+		for _, item in ipairs(V().toolbarItems) do
+			eq(lineOf(item), 0, why)
+			local _, _, _, x = item:GetPoint(1)
+			right = math.max(right, x + item:GetWidth())
+		end
+		truthy(bar.export:IsShown(), "an officer's toolbar")
+		truthy(right <= (bar:GetWidth() >= 100 and bar:GetWidth() or V().DEFAULT_WIDTH), why .. ": ends at " .. right)
+	end
+
+	it("keeps every control on the first line, from the default to the minimum window (#568)", function()
+		Mock.guild.Set{ name = "Accord", myRank = 1, members = members(10) }   -- an officer: Export is there
+		Mock.Slash("/accord roster")
+		V():Model():SetGrouped(true)
+		V():Changed()
+		oneLine("on first open, before the frame has a size")
+		-- the window less the rail (named 80, icons 64) and the two paddings
+		for _, w in ipairs({ A().Window.WIDTH - 96, A().Window.WIDTH - 112, 888, 800, A().Window.MIN_WIDTH - 96,
+			A().Window.MIN_WIDTH - 112, 462 }) do   -- 462: beside the member card at its narrowest
+			at(w)
+			oneLine("at " .. w)
+		end
+		at(A().Window.WIDTH - 96)
+		falsy(V().compact)
+		oneLine("back at the default size")
+	end)
+
+	it("places the controls again on opening, whatever size the first layout saw (#568)", function()
+		open(10)
+		local bar = V().frame.toolbar
+		bar:SetWidth(2000)
+		V():LayoutToolbar()
+		bar:SetWidth(A().Window.MIN_WIDTH - 96)   -- a size that came without an OnSizeChanged
+		V():Changed()
+		truthy(V().compact)
+		eq(V().toolbarLines, 2)
+		eq(lineOf(bar.profession), 0)
+	end)
+
+	it("the icons of a short toolbar filter like the chips", function()
+		open(10)
+		local bar = at(520)
+		bar.onlineIcon:Click()
+		truthy(bar.onlineIcon:IsSelected() and bar.online:IsSelected())
+		bar.groupedIcon:Click()
+		eq(bar.groupedIcon:IsSelected(), V():Model().grouped == true)
 	end)
 
 	it("the toolbar wraps to a second line in a narrow panel and the table starts under it", function()
@@ -458,7 +513,7 @@ describe("the look (M6.13)", function()
 		V().frame.toolbar:SetWidth(2000)
 		V():Reflow()
 		eq(V().toolbarLines, 1)
-		V().frame.toolbar:SetWidth(520)
+		V().frame.toolbar:SetWidth(380)
 		V():LayoutToolbar()
 		truthy(V().toolbarLines >= 2, "the controls do not fit one line")
 		eq(V().frame.toolbar:GetHeight(), V().toolbarLines * V().TOOLBAR_LINE)

@@ -24,6 +24,7 @@ View.TOOLBAR_LINE = 40          -- one line of the toolbar (controls are 32 or 3
 View.POOL = 24                  -- row frames made up front (the table grows them when the window gets taller)
 View.DEFAULT_WIDTH = 888        -- the width assumed before the frame has a size
 View.COUNT_WIDTH = 130          -- room kept for the count at the right of the first toolbar line
+View.SELECT_FLOOR = 64          -- how narrow a filter list gets before the toolbar wraps (a cut label has its tooltip)
 View.INDENT = 14                -- an alt of an account is drawn this far in
 View.ROLE_ICON = 14          -- the role icon before a name (ui-style §9.10: 14 inside a text)
 View.EXPANDER = 32           -- the click area of a group's chevron (ui-style §9.5: at least 32)
@@ -100,6 +101,20 @@ local function buildToolbar(self, f)
 		View:Changed()
 	end })
 	Widgets.Tooltip.Attach(bar.grouped, { L["FILTER_GROUPED"], L["FILTER_GROUPED_TIP"] }, "BOTTOM")
+	-- the two toggles as icons alone, for a toolbar too short for their names (#568)
+	bar.onlineIcon = Widgets.Chip(bar, { round = true, icon = ns.Assets.ActionIcon("FILTER_ONLINE"), onClick = function(chip)
+		model:SetFilter("online", not chip:IsSelected())
+		View:Changed()
+	end })
+	Widgets.Tooltip.Attach(bar.onlineIcon, { L["FILTER_ONLINE"] }, "BOTTOM")
+	bar.groupedIcon = Widgets.Chip(bar, { round = true, icon = ns.Assets.ActionIcon("FILTER_GROUPED"), onClick = function(chip)
+		model:SetGrouped(not chip:IsSelected())
+		model:Save()
+		View:Changed()
+	end })
+	Widgets.Tooltip.Attach(bar.groupedIcon, { L["FILTER_GROUPED"], L["FILTER_GROUPED_TIP"] }, "BOTTOM")
+	bar.onlineIcon:Hide()
+	bar.groupedIcon:Hide()
 	for _, fl in ipairs(FILTERS) do
 		bar[fl.kind] = Widgets.Select(bar, { width = fl.width or 128, placeholder = L[fl.title], onSelect = function(id)
 			model:SetFilter(fl.kind, id ~= View.ALL and id or nil)
@@ -117,11 +132,10 @@ local function buildToolbar(self, f)
 	bar.count:SetJustifyH("RIGHT")
 	bar.count:SetPoint("TOPRIGHT", bar, "TOPRIGHT", -8, -13)
 	bar:SetScript("OnSizeChanged", function(self)
-		local w = self:GetWidth() or 0
-		if w ~= View.toolbarWidth then View.toolbarWidth = w View:LayoutToolbar() end   -- the height it sets is not a reason to run again
+		-- against the width the last layout used; the height it sets is not a reason to run again
+		if (self:GetWidth() or 0) ~= View.layoutWidth then View:LayoutToolbar() end
 	end)
 	f.toolbar = bar
-	self.toolbarItems = { bar.online, bar.grouped, bar.class, bar.role, bar.rank, bar.profession, bar.columns, bar.export }
 	bar.export:SetShown(exportAllowed())
 end
 
@@ -130,35 +144,57 @@ function View:OpenExport()
 	return ns.ExportBox:Open("roster", self:Model():Entries())
 end
 
--- Puts the controls in line (owner, 2026-11-30: Columns and Export stay beside the professions list). When the line is
--- short, first the three lists shrink, then the count moves to a second line. Only where even the shrunk controls are
--- wider than the toolbar do they wrap, the professions list and the two buttons together. The table starts under the
--- last line.
+-- Puts the controls on one line (owner, 2026-12-03, #568; Columns and Export beside the professions list). When the line
+-- is short: the four lists shrink; then the count moves to a second line; then the two toggles become icons; then the
+-- lists shrink down to SELECT_FLOOR. Only a toolbar too narrow even for that wraps, the professions list and the two
+-- buttons together. The table starts under the last line.
 local GAP = 8
-function View:LayoutToolbar()
-	local f = self.frame
-	if not (f and f.toolbar and self.toolbarItems) then return end
-	local bar = f.toolbar
-	local width = bar:GetWidth() or 0
-	if width < 100 then width = View.DEFAULT_WIDTH - (self.inset or 0) end
-	local items = {}
-	for _, item in ipairs(self.toolbarItems) do
-		-- a member has no export button: it takes no room
-		if item ~= bar.export or item:IsShown() then items[#items + 1] = item end
-	end
-	local spare = 0   -- how much the lists can give up
-	for _, fl in ipairs(FILTERS) do
-		bar[fl.kind]:SetWidth(fl.width)
-		spare = spare + fl.width - fl.min
-	end
+
+local function toolbarItems(bar, compact)
+	local items = { compact and bar.onlineIcon or bar.online, compact and bar.groupedIcon or bar.grouped,
+		bar.class, bar.role, bar.rank, bar.profession, bar.columns }
+	-- a member has no export button: it takes no room
+	if bar.export:IsShown() then items[#items + 1] = bar.export end
+	return items
+end
+
+-- The width of `items` in a line with the lists whole, and how much the lists can give up.
+local function measure(items, floor)
+	local spare = 0
+	for _, fl in ipairs(FILTERS) do spare = spare + fl.width - (floor or fl.min) end
 	local natural = -GAP
 	for _, item in ipairs(items) do natural = natural + (item:GetWidth() or 0) + GAP end
-	local room   -- of the first line, when the controls stay on it
-	if natural - spare <= width - View.COUNT_WIDTH then room = width - View.COUNT_WIDTH
-	elseif natural - spare <= width then room = width end
+	return natural, spare
+end
+
+function View:LayoutToolbar()
+	local f = self.frame
+	if not (f and f.toolbar) then return end
+	local bar = f.toolbar
+	local width = bar:GetWidth() or 0
+	self.layoutWidth = width
+	if width < 100 then width = View.DEFAULT_WIDTH - (self.inset or 0) end
+	for _, fl in ipairs(FILTERS) do bar[fl.kind]:SetWidth(fl.width) end
+	local counted = width - View.COUNT_WIDTH
+	local steps = {   -- icons instead of names?, the lists' floor (nil: their minimum), the room of the line
+		{ false, nil, counted }, { false, nil, width },
+		{ true, nil, counted }, { true, nil, width }, { true, View.SELECT_FLOOR, width },
+	}
+	local items, natural, spare, room, floor
+	for _, step in ipairs(steps) do
+		items = toolbarItems(bar, step[1])
+		natural, spare = measure(items, step[2])
+		self.compact = step[1]
+		if natural - spare <= step[3] then room, floor = step[3], step[2] break end
+	end
+	bar.online:SetShown(not self.compact)
+	bar.grouped:SetShown(not self.compact)
+	bar.onlineIcon:SetShown(self.compact)
+	bar.groupedIcon:SetShown(self.compact)
+	self.toolbarItems = items
 	if room and natural > room then
 		for _, fl in ipairs(FILTERS) do
-			bar[fl.kind]:SetWidth(fl.width - (natural - room) * (fl.width - fl.min) / spare)
+			bar[fl.kind]:SetWidth(fl.width - (natural - room) * (fl.width - (floor or fl.min)) / spare)
 		end
 	end
 	local used = { [0] = 0 }   -- line -> where its last control ends
@@ -215,7 +251,9 @@ local function syncToolbar(self)
 	if not (f and f.toolbar) then return end
 	local bar, model = f.toolbar, self:Model()
 	bar.online:SetSelected(model.filters.online == true)
+	bar.onlineIcon:SetSelected(model.filters.online == true)
 	bar.grouped:SetSelected(model.grouped == true)
+	bar.groupedIcon:SetSelected(model.grouped == true)
 	for _, fl in ipairs(FILTERS) do
 		local sel = bar[fl.kind]
 		local choices = { { id = View.ALL, text = L[fl.all] } }
@@ -224,6 +262,7 @@ local function syncToolbar(self)
 		local want = model.filters[fl.kind]
 		if want == nil or not sel:Select(want, true) then sel:Select(View.ALL, true) end
 	end
+	View:LayoutToolbar()   -- on opening too: the first layout can come before the frame has its size (#568)
 end
 
 ---------------------------------------------------------------------------------------------------------------------

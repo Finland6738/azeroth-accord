@@ -8,6 +8,8 @@ The **Roster** view is a table of every member: name, level, class, rank, zone, 
 
 ![The Roster table: sortable columns, filters for online, class, rank and profession, and the column chooser](../specs/mockups/previews/roster-table.webp)
 
+The filters, the column chooser and **Export** stay **on one line**. In a small window the lists get narrower, the member count moves under the line and, if that is not enough, **Online** and **By account** become round icon buttons (hover one to read its name); a name cut in a list is whole in its tooltip.
+
 When the search or the filters hide everybody, the empty table has a **Clear filters** button.
 
 Click a title to sort, click it again to reverse. Before every name there is a **mark in the colour of the class**: a **role icon** when the role is known (a shield for a **tank**, crossed swords for **damage**, a medical bag for a **healer**), else a small square. The name is written in the class colour too (in the light theme the name stays dark and only the mark carries the colour).
