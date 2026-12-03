@@ -94,6 +94,7 @@ Config.defaults = {
 				kudos = { chat = true, toast = false, sound = false, off = {} },
 				handbook = { chat = true, toast = false, sound = false, off = {} },
 				trials = { chat = true, toast = false, sound = false, off = {} },
+				mentors = { chat = true, toast = true, sound = false, off = {} },  -- an officer removed the offer (MEN-05)
 				rares = { chat = true, toast = true, sound = false, off = {} },     -- the rare sightings (M15.2)
 				legacy = { chat = true, toast = true, sound = false, off = {} },    -- the guild's firsts (M15.3)
 				bingo = { chat = true, toast = true, sound = false, off = {} },     -- the bingo and the bounties (M15.4)

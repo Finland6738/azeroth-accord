@@ -849,12 +849,12 @@ describe("assets table", function()
 		end
 	end)
 
-	it("has the twenty-six textures, four logos, seventeen emblem parts, six banners and six fonts of Media/, each file once", function()
+	it("has the twenty-eight textures, four logos, seventeen emblem parts, six banners and six fonts of Media/, each file once", function()
 		local A = AzerothAccord.Assets
 		local n = 0
 		for _ in pairs(A.textures) do n = n + 1 end
-		eq(n, 26)   -- 13 of M6.9, the shape slices 4, 16 and 28 of M12.6, the 20 and the 2 pt rings of M12.7; the pill's
-		            -- fill, gloss and rim
+		eq(n, 28)   -- 13 of M6.9, the shape slices 4, 16 and 28 of M12.6, the 20 and the 2 pt rings of M12.7; the pill's
+		            -- fill, gloss and rim; the two rings of the circle (#440)
 		n = 0
 		for _ in pairs(A.logos) do n = n + 1 end
 		eq(n, 4)
@@ -864,8 +864,8 @@ describe("assets table", function()
 		n = 0
 		for _ in pairs(A.banners) do n = n + 1 end
 		eq(n, 6)   -- the drawn banners of the guild page
-		eq(#A.AllPaths(), 26 + 4 + 17 + 6 + 6)
-		eq(#A.TexturePaths(), 26 + 4 + 17 + 6)
+		eq(#A.AllPaths(), 28 + 4 + 17 + 6 + 6)
+		eq(#A.TexturePaths(), 28 + 4 + 17 + 6)
 		local seen = {}
 		for _, p in ipairs(A.AllPaths()) do falsy(seen[p], "duplicate " .. p); seen[p] = true end
 		truthy(seen["Interface\\AddOns\\AzerothAccord\\Media\\logo_64.tga"])

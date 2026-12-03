@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (the notice of a removed mentor offer never came out)
+
+- **Mentors**: when an officer removes your offer, the notice now comes out as a chat line and a box on screen. The module had no saved outputs, so the notice only reached the history, marked *muted*. *Settings → Notices* can switch each output off. `/reload` is enough. Not checked in the real client.
+- Tests only: the asset table has 28 textures, with the two rings of #440.
+
 ### Added (search all professions, #452)
 
 - **Professions**: when a search in a profession's recipes finds nothing, **Search all professions** searches the same text in every profession and shows who can craft it (review M-01).

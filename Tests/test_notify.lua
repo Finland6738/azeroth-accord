@@ -666,7 +666,7 @@ end)
 describe("the saved choices", function()
 	it("are the ones of SPEC-13 §3.2 on a new install", function()
 		local n = A().Config:Get("account.settings.notify")
-		for _, module in ipairs({ "bank", "groups", "orders", "board", "auctions", "update", "addons" }) do
+		for _, module in ipairs({ "bank", "groups", "orders", "board", "auctions", "update", "addons", "mentors" }) do
 			deepEq(n[module], { chat = true, toast = true, sound = false, off = {} }, module)
 		end
 		for _, module in ipairs({ "digest", "rally", "news", "goals", "polls", "kudos", "handbook", "trials" }) do
