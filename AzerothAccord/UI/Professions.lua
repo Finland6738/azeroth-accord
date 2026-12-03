@@ -39,6 +39,7 @@ View.HEADER_HEIGHT = 72
 View.TOOLBAR_HEIGHT = 40
 View.POOL = 24
 View.ICON = 20
+View.BUTTON = 30                -- the icon-only buttons of a row: Request craft, Add to list (#442)
 View.ALL = "all"                 -- the id of "All recipes" in the category select
 View.REFRESH_DELAY = 0.4       -- lists, names and the roster change in bursts; a redraw waits for the burst to end
 View.MENU_WIDTH = 224          -- the menu of the professions: "Leatherworking" and its count
@@ -335,7 +336,7 @@ local function build(self, f)
 			render = function(cell, d) View.RenderDetail(cell, d) end },
 		{ id = "note", title = L["RV_COL_STATUS"], width = 140, align = "RIGHT", value = View.NoteKey,
 			render = function(cell, d) View.RenderNote(cell, d) end },
-		{ id = "action", title = "", width = 148, sortable = false, render = function(cell) cell:SetText("") end },
+		{ id = "action", title = "", width = View.BUTTON + 10, sortable = false, render = function(cell) cell:SetText("") end },
 	}
 	f.columns = columns
 	local t = Widgets.DataTable(page, columns, {
@@ -512,21 +513,20 @@ function View.MemberDetail(m)
 	return table.concat(parts, " - ")
 end
 
--- A row is made once: the recipe icon, the Request craft button, and short names for the cells the tests and the code use.
+-- A row is made once: the recipe icon, the Request craft button (icon only, as Add to list: their tooltips name them), and short names for the cells the tests and the code use.
 function View.SetupRow(row)
 	row.icon = row:CreateTexture(nil, "ARTWORK")
 	row.icon:SetSize(View.ICON, View.ICON)
 	row.name, row.detail, row.note = row.cells[1], row.cells[2], row.cells[3]
 	row.name:SetJustifyH("LEFT")
-	row.request = Widgets.Button(row, { text = L["CR_REQUEST"], style = "tonal", width = 104, height = Widgets.HEIGHT.small,
+	row.request = Widgets.IconButton(row, { icon = ns.Assets.ActionIcon("CR_REQUEST"), dense = true, size = View.BUTTON,
 		onClick = function(b) View:RequestCraft(b:GetParent().data) end })
 	row.request:SetFrameLevel((row:GetFrameLevel() or 1) + 2)
 	row.request:SetPoint("RIGHT", row, "RIGHT", -8, 0)
 	row.request:Hide()
 	Widgets.Tooltip.Attach(row.request, function(b) return View.RequestTip(b:GetParent().data) end, "TOP")
 	-- "Add to list" on a recipe of the catalogue (M13.4, switch "econ"): one craft more in the shopping list
-	row.add = Widgets.Button(row, { icon = ns.Assets.ActionIcon("SHOP_ADD_TO_LIST"), text = L["SHOP_ADD_TO_LIST"], style = "tonal",
-		width = 104, height = Widgets.HEIGHT.small,
+	row.add = Widgets.IconButton(row, { icon = ns.Assets.ActionIcon("SHOP_ADD_TO_LIST"), dense = true, size = View.BUTTON,
 		onClick = function(b)
 			local d = b:GetParent().data
 			if d and ns.ShoppingView then ns.ShoppingView:Add(d.id, 1, View.cat.skillLine) end

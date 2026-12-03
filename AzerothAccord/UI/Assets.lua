@@ -294,7 +294,7 @@ Assets.ACTIONS = {
 	{ "add_shopping_cart", "SHOP_ADD_TO_LIST SHOP_ADD LVL_ADD_STEP LVL_ADD_ROUTE" },
 	{ "remove_shopping_cart", "SHOP_REMOVE" },
 	{ "shopping_cart_off", "SHOP_CLEAR" },
-	{ "handyman", "ORD_MAKE ORD_PLACE BRD_HELP" },
+	{ "handyman", "ORD_MAKE ORD_PLACE BRD_HELP CR_REQUEST" },
 	-- the filter chips: with an icon a chip shows no check, the filled icon and the fill say it is on
 	{ "sensors", "FILTER_ONLINE CR_ONLINE_ONLY" },
 	{ "switch_account", "FILTER_GROUPED" },

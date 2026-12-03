@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (icon-only buttons in the recipe table, #442)
+
+- **Professions**: the row buttons **Request craft** (tools icon) and **Add to list** (cart with a +) are icons alone, each with a tooltip giving its name and what a click does. The actions column is narrower, so recipe names and details get the room. No new media file or text: `/reload` is enough. Not checked in the real client.
+
 ### Fixed (no talent trees in New build, #445)
 
 - **Talent trees** with broken node positions in the game's data are read again: a coordinate ten times too big or a few units off the grid is repaired before the trees are split, so *New build*, *Use my talents* and the Wowhead import can work ([SPEC-19 §8.4](docs/specs/SPEC-19-community.md#84-la-forma-degli-alberi-dal-client-altrimenti-da-una-fonte-aperta)). `/accord debug talents` now lists the nodes also when they cannot be split (`none split`). Tested with the node positions of the owner's Hunter; `/reload` is enough. Not checked in the real client, nor for other classes.

@@ -127,7 +127,7 @@ direttamente, o che è nell'atlante senza uso.
 | `group_eye` | Cercagruppi, trova un gruppo | `action.QUESTS_FIND_GROUP`, `notice.groups`, `page.groups:list` |
 | `group_remove` | Chiudi un gruppo, gruppo uscito; uscito dalla gilda nella Timeline (#376) | `timeline.left` |
 | `groups` | Gilda; senza gilda, la destinazione Guilds (le gilde scoperte, Q173) | `nav.guild`, `nav.guilds` |
-| `handyman` | Ordini di creazione, posso aiutare | `action.BRD_HELP`, `action.ORD_MAKE`, `action.ORD_PLACE`, `home.craft`, `notice.orders`, `page.orders` |
+| `handyman` | Ordini di creazione, chiedi di creare (*Request craft*, #442), posso aiutare | `action.BRD_HELP`, `action.CR_REQUEST`, `action.ORD_MAKE`, `action.ORD_PLACE`, `home.craft`, `notice.orders`, `page.orders` |
 | `heart_broken` | Like tolto | — |
 | `help` | Aiuto, forse | `action.EVENTS_TENTATIVE` |
 | `history` | Storico, revisioni, riepilogo; il *Diary* dei personaggi (M19.13) | `action.HANDBOOK_REVISIONS`, `notice.digest`, `page.diary`, `page.motd` |
