@@ -47,6 +47,8 @@ Recipes.EVENT = "GUILD_RECIPE_KNOWN_BY_MEMBERS"
 -- primary professions the roster shows in a member's profession cells. Skill line ids of the client.
 Recipes.SECONDARY = { [129] = true, [185] = true, [356] = true, [794] = true }   -- First Aid, Cooking, Fishing, Archaeology
 function Recipes.IsPrimary(skillLine) return type(skillLine) == "number" and not Recipes.SECONDARY[skillLine] end
+-- The professions with nothing to craft (Herbalism, Skinning, Fishing, Archaeology): nobody asks them for an item.
+Recipes.NO_CRAFT = { [182] = true, [393] = true, [356] = true, [794] = true }
 
 local native
 local function resetNative(previous)

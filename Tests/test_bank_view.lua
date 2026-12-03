@@ -181,6 +181,20 @@ describe("the view", function()
 		GameTooltip.SetHyperlink = nil
 	end)
 
+	it("a click on a filled slot opens the request panel with that item and the stack (#479)", function()
+		open()
+		local slots = V().modes.tabs.frame.grid.slots
+		slots[2]:Click()
+		eq(V().mode, "tabs", "an empty slot does nothing")
+		slots[1]:Click()
+		local form = A().BankRequestForm
+		eq(V().mode, "requests"); truthy(form:IsShown())
+		eq(form:SelectedItem(), LINEN)
+		eq(form.frame.item:GetText(), "Linen Cloth")
+		eq(form.frame.amount:GetText(), "20")
+		eq(A().BankRequestsView.kind, "withdraw")
+	end)
+
 	it("the Requests page lists the items and the search box filters them", function()
 		open()
 		V():SetMode("requests")

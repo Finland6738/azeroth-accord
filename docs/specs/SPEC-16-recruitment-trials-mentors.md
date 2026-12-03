@@ -136,7 +136,7 @@ Solo **ufficiali e Guild Master** (`Officer.VISIBLE_TO.trials = "officers"`, la 
 ### 4.5 L'interfaccia
 
 - **Pagina *Trials*** della scheda *Officers*: le prove aperte (nome, grado, inizio, fine, giorni che mancano, numero di note) e sotto, in un selettore, quelle chiuse degli ultimi 90 giorni (più vecchie dalla scheda del membro). Pulsanti: *Start trial* (un menu dei membri del roster, con la lunghezza e l'inizio, oggi di predefinito), *Extend* (giorni in più), *Passed*, *Not passed*, *Cancel*, ognuno con un secondo clic **Confirm**. La stessa pagina mostra, in un terzo selettore *Suggested mentors*, i mentori suggeriti ai nuovi membri (§6.4).
-- **Sezione *Trial*** della scheda del membro, solo per gli ufficiali: la prova aperta o l'ultima chiusa, le note degli ufficiali (la propria modificabile, nella finestra a più righe delle note estese, `UI/OfficerNotes.lua`, le altre in sola lettura con autore ed età, M7.2).
+- **Sezione *Trial*** della scheda del membro, solo per gli ufficiali: con una prova aperta, i pulsanti *Passed* e *Not passed* (#479) la chiudono con un secondo clic **Confirm** (la protezione dal doppio clic di UI-03), senza mettere promozioni in coda (resta nella finestra della prova); la prova aperta o l'ultima chiusa, le note degli ufficiali (la propria modificabile, nella finestra a più righe delle note estese, `UI/OfficerNotes.lua`, le altre in sola lettura con autore ed età, M7.2).
 - **Passed** propone, con un riquadro da spuntare (spento di predefinito), di aggiungere alla propria coda delle azioni manuali ([SPEC-12 §4.2](SPEC-12-officer-tools.md#42-la-coda)) una promozione da fare nel gioco; Accord non promuove (RC-02).
 
 ### 4.6 Come è fatto (M12.3)

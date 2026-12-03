@@ -542,3 +542,57 @@ describe("choosing the main of your own account", function()
 		end
 	end)
 end)
+
+describe("Request craft under a profession (#479)", function()
+	before_boot(function() mockGuild() end)
+
+	local POTION = 2330
+
+	local function ask()
+		for _, b in ipairs(Card().frame.buttons) do
+			if b:IsShown() and b:GetLabel() == "Request craft" then return b end
+		end
+	end
+
+	local function open(guid)
+		truthy(A().Shell:OpenView("roster"))
+		Mock.Advance(2)
+		Card():ShowGUID(guid)
+	end
+
+	it("opens the New order window with the member chosen; the recipe is picked there", function()
+		local a = setup()
+		Mock.spells.known[POTION] = { name = "Minor Healing Potion", icon = 1 }
+		a.Store:Records("recipes")[ANN .. ":171"] = { id = ANN .. ":171", author = ANN, rev = 1, time = GetServerTime(),
+			char = ANN, skillLine = 171, name = "Alchemy", rank = 300, maxRank = 300, ids = a.Recipes.Encode({ POTION }), n = 1 }
+		open(ANN)
+		notNil(ask())
+		ask():Click()
+		local d = a.OrdersView.dialog
+		truthy(d:IsShown()); truthy(d.pick:IsShown()); falsy(d.recipe:IsShown())
+		eq(d.crafter:Selected(), ANN)
+		local ok, why = a.OrdersView:Place()
+		eq(ok, false); eq(why, "recipe"); eq(said(d.status), "Choose a recipe first.")
+		d.pick:Select(POTION)
+		eq(d.recipeId, POTION); eq(d.crafter:Selected(), ANN)
+		local rec = a.OrdersView:Place()
+		truthy(rec); eq(rec.crafter, ANN); eq(rec.recipe, POTION)
+	end)
+
+	it("says so when no recipe of that profession is known yet", function()
+		local a = setup()
+		open(BOB)
+		a.Store:Records("recipes")[BOB .. ":164"].ids = nil
+		Mock.ClearOutput()
+		ask():Click()
+		contains(table.concat(Mock.PlainOutput(), " "), "No recipe of Bob for this profession is known yet.")
+		falsy(a.OrdersView.dialog and a.OrdersView.dialog:IsShown())
+	end)
+
+	it("is not offered on your own characters, nor under a profession that makes nothing", function()
+		local a = setup()
+		falsy(a.OrdersView:CanAsk("Player-1-0000A001", 171))
+		falsy(a.OrdersView:CanAsk(ANN, 182), "Herbalism")
+		truthy(a.OrdersView:CanAsk(ANN, 171))
+	end)
+end)

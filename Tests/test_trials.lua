@@ -391,6 +391,28 @@ describe("the Trials page, the dialog and the member card", function()
 		isNil(section(A().Roster:ByGUID(BOB), "trial"))
 	end)
 
+	it("Passed and Not passed on the member card ask first, then close the trial (#479)", function()
+		local id = T():Start(BOB).id
+		local function line(text)
+			for _, l in ipairs(section(A().Roster:ByGUID(BOB), "trial").lines) do
+				if l.text == text then return l end
+			end
+		end
+		truthy(line("Passed").button); truthy(line("Not passed").button)
+		line("Passed").onClick()
+		eq(T():Get(id).state, "open")
+		notNil(line("Confirm")); notNil(line("Click again to confirm.")); notNil(line("Not passed"))
+		line("Confirm").onClick()
+		eq(T():Get(id).state, "open", "a double click is not a confirmation")
+		line("Not passed").onClick()
+		isNil(line("Not passed"), "the other button is armed now")
+		Mock.Advance(1)
+		line("Confirm").onClick()
+		eq(T():Get(id).state, "failed")
+		isNil(line("Passed")); isNil(line("Confirm"))
+		eq(A().OfficerOps:OpenCount(), 0, "no promotion is queued from the card")
+	end)
+
 	it("What I share counts them without a text; they stay out of the backup; OFF-10 deletes them", function()
 		local id = T():Start(BOB).id
 		T():SetNote(id, "TRIAL-NOTE-MARK")

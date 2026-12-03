@@ -218,6 +218,15 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 local tabs = {}
 
+-- A click on a filled slot opens the request panel with that item and the stack's count, never more than a request may
+-- ask for (issue #479). The panel's own checks and refusals apply when the player presses Send.
+function View.AskSlot(d)
+	local panel, Req = ns.BankRequestForm, ns.BankRequests
+	if not (d and panel and Req) then return false end
+	local count = max(1, min(d.count or 1, Req:MaxCount("withdraw", d.itemID)))
+	return panel:Open({ item = d.itemID, name = View.ItemInfo(d.itemID).name, count = count })
+end
+
 local function newSlot(grid, i)
 	local col, row = floor((i - 1) / View.ROWS), (i - 1) % View.ROWS
 	local b = CreateFrame("Button", nil, grid)
@@ -235,9 +244,13 @@ local function newSlot(grid, i)
 	-- the game's tooltip of the item, through the one wrapper (#391)
 	b:SetScript("OnEnter", function(self)
 		local d = self.data
-		if d then Widgets.Tooltip.Item(self, View.Hyperlink(d.itemID, d.variant) or d.itemID, "ANCHOR_RIGHT") end
+		if d then
+			Widgets.Tooltip.Item(self, View.Hyperlink(d.itemID, d.variant) or d.itemID, "ANCHOR_RIGHT",
+				{ { text = L["BANK_SLOT_ASK_TIP"], token = "accent-text" } })
+		end
 	end)
 	b:SetScript("OnLeave", function() Widgets.Tooltip.HideItem() end)
+	b:SetScript("OnClick", function(self) View.AskSlot(self.data) end)
 	-- the hover of a slot: a state layer over the icon (hooked after the scripts above)
 	b.over = Widgets.TrackState(b, Widgets.StateLayer(b, "text-1", { shape = "small", layer = "OVERLAY", fade = false }))
 	grid.slots[i] = b

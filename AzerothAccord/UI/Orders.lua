@@ -10,6 +10,8 @@
 --   View:Open(id)                         the Orders page, on that order
 --   View:Press(id, action)                first click: "armed"; second: true, or false and a reason
 --   View:OpenNew(crafter, recipe, opts)   the New order window (opts = { from = an earlier request }); View:Place()
+--   View:CanAsk(guid, skillLine), View:OpenFor(guid, skillLine), View:RequestFrom(guid, skillLine)   the same window from a
+--                                         profession of the member card: the member chosen, the recipe picked in it
 --   View:Whisper(guid)
 --   View.CardSection(entry)               "Market" on the member card: the open orders, wishes and board posts of that character
 local ADDON_NAME, ns = ...
@@ -532,10 +534,17 @@ local function buildNew()
 	d.recipeHit:SetPoint("TOPLEFT", d.icon, "TOPLEFT", 0, 0)
 	d.recipeHit:SetPoint("BOTTOMRIGHT", d.recipe, "BOTTOMRIGHT", 0, 0)
 	d.recipeHit:EnableMouse(true)
-	Widgets.Tooltip.Attach(d.recipeHit, function()
+	local function materials()
 		local text = d.recipeId and View.MaterialsText(d.recipeId, tonumber(d.count:GetText()) or 1)
 		return text and { escape(O().RecipeName(d.recipeId)), { text = text, token = "text-2" } } or nil
-	end, "BOTTOM")
+	end
+	Widgets.Tooltip.Attach(d.recipeHit, materials, "BOTTOM")
+	-- opened from a profession (View:OpenFor): the recipe is picked here, in the place of its name
+	d.pick = Widgets.Select(card, { width = w - 48 - View.ICON - 8, placeholder = L["ORD_RECIPE_CHOOSE"], filter = true,
+		filterHint = L["GRPC_TYPE_TO_FILTER"], onSelect = function(id) View:PickRecipe(id) end })
+	d.pick:SetPoint("TOPLEFT", card, "TOPLEFT", 24 + View.ICON + 8, -52)
+	d.pick:Hide()
+	Widgets.Tooltip.Attach(d.pick, materials, "TOP")
 	label("ORD_CRAFTER", 24, 90)
 	d.crafter = Widgets.Select(card, { width = w - 48, placeholder = L["ORD_CRAFTER"],
 		onSelect = function() paintCrafter(d) end })
@@ -571,24 +580,18 @@ local function buildNew()
 	return d
 end
 
--- The window for one recipe and (chosen, may be changed) one crafter. Returns it, or nil while it cannot be ordered.
-function View:OpenNew(crafter, recipe, opts)
-	local M = O()
-	if not (M and M.Enabled() and type(recipe) == "number") then return nil end
-	if crafter ~= nil and not M:CanOrder(crafter) then return nil end
-	local list = M:CraftersOf(recipe, crafter)
-	if #list == 0 then return nil end
-	if not self.dialog then self.dialog = buildNew() end
-	local d = self.dialog
-	d.recipeId, d.from, d.crafters = recipe, opts and opts.from or nil, list
-	setRecipeIcon(d.icon, recipe)
-	d.recipe:SetText(escape(M.RecipeName(recipe)))
+local function setCrafters(d, list, chosenGUID)
+	d.crafters = list
 	local choices = {}
 	for i, c in ipairs(list) do
 		choices[i] = { id = c.guid, text = c.online and L["ORD_CHOICE_ONLINE"]:format(escape(c.name)) or escape(c.name) }
 	end
 	d.crafter:SetChoices(choices)
-	d.crafter:Select(crafter or list[1].guid, true)
+	d.crafter:Select(chosenGUID or list[1].guid, true)
+end
+
+-- The fields of a new window, empty, and the window shown.
+local function openDialog(d)
 	d.count:SetText("1")
 	d.by:SetText("")
 	d.price:SetText("")
@@ -601,11 +604,97 @@ function View:OpenNew(crafter, recipe, opts)
 	return d
 end
 
+-- The window for one recipe and (chosen, may be changed) one crafter. Returns it, or nil while it cannot be ordered.
+function View:OpenNew(crafter, recipe, opts)
+	local M = O()
+	if not (M and M.Enabled() and type(recipe) == "number") then return nil end
+	if crafter ~= nil and not M:CanOrder(crafter) then return nil end
+	local list = M:CraftersOf(recipe, crafter)
+	if #list == 0 then return nil end
+	if not self.dialog then self.dialog = buildNew() end
+	local d = self.dialog
+	d.recipeId, d.from, d.skillLine = recipe, opts and opts.from or nil, nil
+	d.pick:Hide()
+	d.recipe:Show()
+	d.recipeHit:Show()
+	setRecipeIcon(d.icon, recipe)
+	d.recipe:SetText(escape(M.RecipeName(recipe)))
+	setCrafters(d, list, crafter)
+	return openDialog(d)
+end
+
+-- Whether the member card offers "Request craft" under a profession (#479): an order can be placed with the member and
+-- the profession makes something.
+function View:CanAsk(guid, skillLine)
+	local M, R = O(), ns.Recipes
+	if not (M and M.Enabled() and R and type(guid) == "string" and type(skillLine) == "number") then return false end
+	return not R.NO_CRAFT[skillLine] and M:CanOrder(guid)
+end
+
+-- The recipes to choose from, by name.
+local function recipeChoices(ids)
+	local choices = {}
+	for i, id in ipairs(ids) do choices[i] = { id = id, text = escape(O().RecipeName(id)) } end
+	table.sort(choices, function(a, b)
+		local c = ns.Normalize.Collate(a.text, b.text)
+		if c ~= 0 then return c < 0 end
+		return a.id < b.id
+	end)
+	return choices
+end
+
+-- The New order window with `crafter` chosen and the recipe picked from the list known for that profession. Returns the
+-- window, or nil and "off" (no order can be placed) or "norecipes" (no list yet: it is asked for).
+function View:OpenFor(crafter, skillLine)
+	if not self:CanAsk(crafter, skillLine) then return nil, "off" end
+	local R = ns.Recipes
+	R:Ensure(crafter, skillLine)
+	local known = R:Lookup(crafter, skillLine)
+	if not known or #known.ids == 0 then return nil, "norecipes" end
+	if not self.dialog then self.dialog = buildNew() end
+	local d = self.dialog
+	d.recipeId, d.from, d.skillLine = nil, nil, skillLine
+	d.recipe:Hide()
+	d.recipe:SetText("")
+	d.recipeHit:Hide()
+	d.icon:Hide()
+	d.pick:Show()
+	d.pick.value = nil
+	d.pick:SetChoices(recipeChoices(known.ids))
+	setCrafters(d, { { guid = crafter, name = O().NameOf(crafter), online = ns.Roster:ByGUID(crafter).online == true } }, crafter)
+	return openDialog(d)
+end
+
+-- A recipe was picked in the window: its icon, and the others who can craft it join the crafter chosen.
+function View:PickRecipe(recipe)
+	local d = self.dialog
+	if not (d and type(recipe) == "number") then return false end
+	d.recipeId = recipe
+	d.pick:Select(recipe, true)
+	setRecipeIcon(d.icon, recipe)
+	local chosenGUID = d.crafter:Selected()
+	local list = O():CraftersOf(recipe, chosenGUID)
+	if #list > 0 then setCrafters(d, list, chosenGUID) end
+	paintCrafter(d)
+	return true
+end
+
+-- "Request craft" of the member card: the window, or a line in the chat that says no list of recipes is known yet.
+function View:RequestFrom(guid, skillLine)
+	local d, why = self:OpenFor(guid, skillLine)
+	if not d and why == "norecipes" and ns.addon then ns.addon:Print(L["ORD_NO_RECIPES"]:format(escape(O().NameOf(guid)))) end
+	return d ~= nil
+end
+
 -- Places the order of the window. Returns the record, or false and a reason.
 function View:Place()
 	local d = self.dialog
 	if not d then return false, "off" end
 	local guid, recipe = d.crafter:Selected(), d.recipeId
+	if not recipe then
+		say(d.status, L["ORD_ERR_RECIPE"], "err")
+		return false, "recipe"
+	end
 	local rec, why = O():Create({ crafter = guid, recipe = recipe, count = tonumber(d.count:GetText()) or -1,
 		mats = d.mats:Active(), price = d.price:GetText(), note = d.note:GetText(), by = d.by:GetText(), from = d.from })
 	if not rec then
@@ -672,6 +761,19 @@ if ns.addon then
 			local d = View.dialog
 			if d and d:IsShown() and d.recipeId then setRecipeIcon(d.icon, d.recipeId) end
 		end
+		-- the names of the recipes to pick from arrive one by one
+		local naming = false
+		ns.Bus:On("RECIPE_NAMES_UPDATED", function()
+			local d = View.dialog
+			if naming or not (d and d:IsShown() and d.skillLine) then return end
+			naming = ns.Compat and ns.Compat.After(0.3, function()
+				naming = false
+				local ids = {}
+				for i, c in ipairs(d.pick.choices) do ids[i] = c.id end
+				d.pick:SetChoices(recipeChoices(ids))
+				if d.pick.popup:IsShown() then d.pick:Filter(d.pick.find:GetText()) end   -- the typed filter stays
+			end) and true or false
+		end)
 		ns.Bus:On("REAGENTS_CHANGED", function()
 			if pending or not (O() and O().Enabled()) then return end
 			pending = ns.Compat and ns.Compat.After(0.2, icons) and true or false

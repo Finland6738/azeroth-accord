@@ -20,7 +20,7 @@
 
 Open it with the **Bank** tab of the panel or `/accord bank`. The modes (Tabs, Requests, Inbox, Log, Donations, Money) are in a **menu at the left** of the page, each with its icon; the open one is highlighted, and *Inbox* carries, for officers, a red count of the requests that wait. In the panel inside the guild window and in a narrow window the menu shows the icons only: point at one for its name. The Bank is a page of the **Economy** icon of the rail.
 
-- **Tabs**: one chip per tab you may see, the guild's money and how old it is, and the tab laid out like in the game (14 columns of 7 slots). Under the tab chips you read *seen 2 h ago by Bob*: the age of the contents and the guildmate whose addon read them. Hover an item for its tooltip.
+- **Tabs**: one chip per tab you may see, the guild's money and how old it is, and the tab laid out like in the game (14 columns of 7 slots). Under the tab chips you read *seen 2 h ago by Bob*: the age of the contents and the guildmate whose addon read them. Hover an item for its tooltip; **click it** to ask for it: the request panel opens on the Requests page with that item and the size of the stack.
 - **Requests** *(new; before, a page called *Items* and another with a form and the list)*: one row per item over all the tabs you may see, with the total, where it is and a **Request** button. The search box of the panel filters by item name, item number or tab name.
 - With nothing to show yet, the view says so: somebody must open the vault once.
 
@@ -45,6 +45,7 @@ Open it with the **Bank** tab of the panel or `/accord bank`. The modes (Tabs, R
 ### Making a request
 
 - Press **Request** on the row of an item (point at the button for its name; in a narrow window only the icon shows). A **side panel** opens with that item loaded; you can still change it. Beside the Accord window it stands outside the window, like the member card; inside the guild window it stands at the right of the page, or over it when the page is narrow.
+- Or click an item on the **Tabs** page: the same panel opens, with the size of that stack as the quantity. Check it, then press *Send request*.
 - Press **New request** above the list to open the panel empty: for **gold**, or for an item that is not in the bank.
 
 - **Withdraw**: ask for an item from the bank, or for gold; **Deposit**: offer an item; **Donation**: promise items or gold. Add how many (how many gold pieces while the item box is empty) and a reason, then press *Send request*. You can have five open requests at once.

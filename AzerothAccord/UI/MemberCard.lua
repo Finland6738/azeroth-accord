@@ -130,15 +130,24 @@ local function detailsSection(e)
 end
 
 local function professionsSection(e)
-	local lines = {}
+	local lines, count = {}, 0
 	for _, p in ipairs(e.professions or {}) do
 		-- a click opens the member's recipes for this profession (PRO-02)
 		local open = e.guid and function()
 			if ns.RecipeView then ns.RecipeView:Open(e.guid, ns.RecipeView.SkillLineOf(e, p)) end
 		end or nil
 		lines[#lines + 1] = line(Model.ProfessionText(p), p.source == "shared", nil, open, nil, ns.Provenance.ProfessionInfo(p))
+		count = count + 1
+		-- an order with this member for this profession (#479): the New order window, the recipe picked there
+		local Orders = ns.OrdersView
+		local skill = Orders and not e.notInGuild and ns.RecipeView and ns.RecipeView.SkillLineOf(e, p) or nil
+		if skill and Orders:CanAsk(e.guid, skill) then
+			local guid = e.guid
+			local ask = line(L["CR_REQUEST"], false, nil, function() Orders:RequestFrom(guid, skill) end, true)
+			ask.button, ask.icon = true, ns.Assets.ActionIcon("CR_REQUEST")
+			lines[#lines + 1] = ask
+		end
 	end
-	local count = #lines
 	if #lines == 0 then lines[1] = line(e.hasAddon and L["CARD_NO_PROF_ADDON"] or L["CARD_NO_PROF"], true) end
 	return { id = "professions", title = L["CARD_PROFESSIONS"], lines = lines, count = count > 0 and count or nil }
 end
@@ -442,6 +451,7 @@ end
 
 -- The token of a line: actions and links to other characters are the accent, muted lines text-3, the rest text-1.
 local function lineToken(ln)
+	if ln.token then return ln.token end
 	if ln.action or ln.guid then return "accent-text" end
 	return ln.muted and "text-3" or "text-1"
 end

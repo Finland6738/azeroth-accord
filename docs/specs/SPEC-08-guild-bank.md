@@ -20,7 +20,7 @@ Non esiste una lettura a distanza: la vista è fresca quanto l'ultima visita di 
 - BANK-01: a `GUILDBANKFRAME_OPENED` l'addon interroga, una alla volta e con una pausa, ogni scheda visibile, il denaro e i registri, e salva una foto per scheda con l'ora.
 - BANK-02: la foto viaggia su `GUILD` se la scheda è visibile a tutti i gradi; su `OFFICER` se solo agli ufficiali; altrimenti non viaggia (domanda Q4).
 - BANK-03: vince la foto più recente per scheda; ogni scheda mostra "seen <tempo> ago by <nome>".
-- BANK-04: vista **Bank**: schede come nel gioco (griglia 14×7) e vista elenco con ricerca, raggruppamento per oggetto e quantità totale (la pagina **Requests**, §7); tooltip dell'oggetto.
+- BANK-04: vista **Bank**: schede come nel gioco (griglia 14×7) e vista elenco con ricerca, raggruppamento per oggetto e quantità totale (la pagina **Requests**, §7); tooltip dell'oggetto. Un clic su uno slot pieno della griglia apre il pannello della richiesta (§7) con quell'oggetto e la quantità della pila, mai più di quanto la banca può dare (#479); nulla parte prima di *Send request*.
 
 ## 3. Registri e donazioni
 

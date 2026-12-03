@@ -59,6 +59,8 @@ Next to every recipe of an **online** member (in their list, or under a recipe o
 
 **Request craft** opens a **New order** window instead of only a whisper: choose the crafter (offline ones too: they see the order at their next login), how many, who brings the materials, a price in your own words, a note and, if you like, the day you need it by. *Also whisper* keeps the old message, off by default. The whole guild sees the order.
 
+From the **member card**, **Request craft** under a profession opens the same window with that member chosen: choose the recipe in it, from the list known for that profession (type to filter).
+
 The **Orders** page of **Professions** (a mode of the Market view before M13.7) lists the orders, *For me*, *Mine* or *Everyone*, and the closed ones on request. An order goes through **requested, accepted, in progress, ready, delivered**, or ends **cancelled**:
 
 | Who | Steps |

@@ -12,6 +12,7 @@
 --                                  closing asks, the second one (Confirm) closes; returns "armed", true or false and a reason
 --   View:OpenNote(id)              the own note about a trial, in the dialog of the extended notes (UI/OfficerNotes.lua)
 --   View.CardSection(entry)        the section "Trial" of the member card
+--   View:CardPress(id, action)     "passed" | "failed" from the card: the first click asks, the second (Confirm) closes
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
@@ -419,6 +420,30 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- The member card (officers only)
 ---------------------------------------------------------------------------------------------------------------------
+local function refreshCard() if ns.MemberCard then ns.MemberCard:Refresh() end end
+
+-- Passed and Not passed from the card (#479): "press, then Confirm" as in the dialog, with the guard against a double
+-- click (UI-03). No promotion is queued from here: that is the switch of the dialog. Returns "armed", true, or false and a
+-- reason (said in the chat).
+function View:CardPress(id, action)
+	local a = self.cardArmed
+	if not (a and a.id == id and a.action == action) then
+		self.cardArmed = { id = id, action = action, at = GetTime() }
+		refreshCard()
+		return "armed"
+	end
+	if GetTime() - a.at < Widgets.CONFIRM_GUARD then return "armed" end
+	self.cardArmed = nil
+	local rec, why = T():Close(id, action, false)
+	if not rec then
+		if ns.addon then ns.addon:Print(T().ErrorText(why)) end
+		refreshCard()
+		return false, why
+	end
+	refreshCard()
+	return true
+end
+
 function View.CardSection(e)
 	local Tr = T()
 	if not (Tr and Tr.CanSee()) or type(e) ~= "table" or type(e.guid) ~= "string" then return nil end
@@ -444,6 +469,16 @@ function View.CardSection(e)
 		end
 	end
 	if ns.Role and ns.Role:IsOfficer() then
+		if rec and rec.state == "open" then
+			local id, armed = rec.id, View.cardArmed
+			for _, action in ipairs({ "passed", "failed" }) do
+				local key = BUTTONS[action][2]
+				local on = armed ~= nil and armed.id == id and armed.action == action
+				lines[#lines + 1] = { text = L[on and "TRI_CONFIRM" or key], action = true, button = true,
+					icon = ns.Assets.ActionIcon(key), onClick = function() View:CardPress(id, action) end }
+			end
+			if armed and armed.id == id then lines[#lines + 1] = { text = L["TRI_ASK"], token = "warn" } end
+		end
 		if rec then
 			local id = rec.id
 			lines[#lines + 1] = { text = L["TRI_CARD_SHOW"], action = true, button = true, icon = "hourglass_top", onClick = function() View:Open(id) end }
@@ -472,5 +507,6 @@ if ns.addon then
 		ns.Bus:On("ROLE_CHANGED", function() if not (T() and T().CanSee()) then close() end end)
 		ns.Bus:On("GUILD_CHANGED", close)
 		ns.Bus:On("OFFICER_PURGED", close)
+		ns.Bus:On("MEMBER_CARD_CLOSED", function() View.cardArmed = nil end)
 	end
 end

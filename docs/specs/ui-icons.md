@@ -89,7 +89,7 @@ direttamente, o che è nell'atlante senza uso.
 | `check_circle` | Esito riuscito (messaggi di stato); il reclutamento aperto (badge verde, #395) | `recruit.recruiting`, `tone.ok` |
 | `checklist` | Lista di cose da fare, requisiti, benvenuto; il *To-do* di Personal (M19.14) | `home.welcome`, `page.actions:inbox`, `page.todo`, `profile.requirements`, `todo.tasks` |
 | `chevron_right` | Apri, espandi (chiuso); avanti in un elenco | — |
-| `close` | Chiudi, rifiuta, esci; croce dell'errore nella modalità colore; rifiuta una candidatura (M22.3); il reclutamento chiuso (badge rosso, #395) | `action.APPDESK_DECLINE`, `action.BANKREQ_REJECT`, `action.DEMO_EXIT`, `cue.err`, `recruit.closed` |
+| `close` | Chiudi, rifiuta, esci; croce dell'errore nella modalità colore; rifiuta una candidatura (M22.3); il reclutamento chiuso (badge rosso, #395) | `action.APPDESK_DECLINE`, `action.BANKREQ_REJECT`, `action.DEMO_EXIT`, `action.TRI_FAILED`, `cue.err`, `recruit.closed` |
 | `close_fullscreen` | Rimetti nella finestra (contrario di Stacca) | `action.POP_IN` |
 | `construction` | Professioni, ovunque | `activity.professions`, `card.professions`, `diary.profmax`, `groupkind.prof`, `legacy.prof`, `nav.professions` |
 | `contacts` | Contatti del membro | `card.contacts` |

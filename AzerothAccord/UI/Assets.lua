@@ -325,7 +325,7 @@ Assets.ACTIONS = {
 	{ "calendar", "LINEUP_WRITE RH_PUSH" },
 	{ "book", "RAID_LOOT_PAGE CAT_BUTTON RV_CAT_ALL" },
 	{ "shopping_cart", "SHOP_TITLE" },
-	{ "cross", "DEMO_EXIT BANKREQ_REJECT" },
+	{ "cross", "DEMO_EXIT BANKREQ_REJECT TRI_FAILED" },
 	{ "school", "MEN_OFFER" },
 	{ "star", "SET_MAIN_CHOOSE" },
 	{ "bell", "SET_TOAST_SAMPLE" },
