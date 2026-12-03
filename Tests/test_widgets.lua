@@ -993,7 +993,7 @@ describe("segmented buttons (ui-style §9.6)", function()
 	it("32 high (40 on request), one outline of the full shape, segments side by side with a divider", function()
 		local seg = make()
 		eq(seg:GetHeight(), 32)
-		eq(seg.ring._asset, "rr_ring_16"); shows(seg.ring, "outline")
+		eq(seg.ring[1]._asset, "circle_ring_32"); for _, part in ipairs(seg.ring) do shows(part, "outline") end
 		local a, b = seg.buttons.a, seg.buttons.b
 		eq(a:GetWidth(), 12 + 18 + 8 + 48 + 12, "12 points each side and the room of the check")
 		eq(b:GetWidth(), 12 + 18 + 8 + 24 + 12)
@@ -1002,7 +1002,7 @@ describe("segmented buttons (ui-style §9.6)", function()
 		eq(x, a:GetWidth(), "the segments abut")
 		falsy(a.divider); eq(b.divider:GetWidth(), Th().Px(1)); shows(b.divider, "outline")
 		local large = make(nil, { dense = false })
-		eq(large:GetHeight(), 40); eq(large.ring._asset, "rr_ring_20"); eq(large.buttons.a:GetHeight(), 40)
+		eq(large:GetHeight(), 40); eq(large.ring[1]._asset, "circle_ring_40"); eq(large.buttons.a:GetHeight(), 40)
 	end)
 
 	it("the chosen segment is control-active with a check; the others are text-1", function()
@@ -1024,6 +1024,30 @@ describe("segmented buttons (ui-style §9.6)", function()
 		for _, part in ipairs(b.selection) do falsy(part:IsShown()) end
 	end)
 
+	it("outline, chosen fill and state layer share one pill silhouette (#440)", function()
+		for _, height in ipairs({ 32, 40 }) do
+			local seg = make(nil, { dense = height == 32 })
+			local circle = AzerothAccord.Assets.textures.circle.path
+			local ring = AzerothAccord.Assets.textures["circle_ring_" .. height].path
+			eq(#seg.ring, 4, "two half rings and two lines")
+			for i = 1, 2 do
+				eq(seg.ring[i]:GetTexture(), ring); eq(seg.ring[i]:GetWidth(), height / 2); eq(seg.ring[i]:GetHeight(), height)
+			end
+			for _, id in ipairs({ "a", "b", "c" }) do
+				local b = seg.buttons[id]
+				eq(#b.overs, #b.selection)
+				for i, part in ipairs(b.selection) do
+					if part ~= b.middle then
+						eq(part:GetTexture(), circle); eq(b.overs[i]:GetTexture(), circle)
+						eq(b.overs[i]:GetWidth(), part:GetWidth()); eq(b.overs[i]:GetHeight(), part:GetHeight())
+					end
+				end
+			end
+			Mock.RunScript(seg.buttons.a, "OnEnter")
+			for _, part in ipairs(seg.buttons.a.overs) do eq(first(groupOf(part)):GetToAlpha(), 0.08) end
+		end
+	end)
+
 	it("selects one segment at a time, clears, shows the mouse and locks", function()
 		local seen = {}
 		local seg = make(function(id) seen[#seen + 1] = id end)
@@ -1040,7 +1064,7 @@ describe("segmented buttons (ui-style §9.6)", function()
 		near(seg.buttons.a.label:GetAlpha(), 0.38, 1e-9)
 		falsy(seg.buttons.a:IsEnabled())
 		shows(seg.buttons.a.middle, "text-1"); near(alphaOf(seg.buttons.a.middle), 0.12, 1e-6)
-		shows(seg.ring, "text-1")
+		for _, part in ipairs(seg.ring) do shows(part, "text-1") end
 		seg:SetEnabled(true)
 		shows(seg.buttons.a.middle, "control-active")
 	end)

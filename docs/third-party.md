@@ -51,6 +51,7 @@ comes from outside the repository (GPL-3.0):
 | `rr_ring2_4.tga`, `rr_ring2_16.tga` | 2 px rings: the focused field and the outline of the switch that is off (9-slice) |
 | `shadow.tga`, `glow_s.tga`, `glow_l.tga` | blurred rounded rectangles for shadows and glows |
 | `pill.tga`, `circle.tga`, `blob_radial.tga` | pill, circle and radial fall-off |
+| `circle_ring_32.tga`, `circle_ring_40.tga` | 1-point ring of the circle, the ends of a segmented button (#440) |
 
 ## The guild emblem (`Media/emblem_*.tga`, M20.3)
 

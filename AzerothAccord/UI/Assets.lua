@@ -32,6 +32,8 @@ Assets.textures = {
 	glow_l      = { path = "Interface\\AddOns\\AzerothAccord\\Media\\glow_l.tga",      w = 128, h = 128, slice = 56 },
 	pill        = { path = "Interface\\AddOns\\AzerothAccord\\Media\\pill.tga",        w = 64,  h = 32,  slice = 16 },
 	circle      = { path = "Interface\\AddOns\\AzerothAccord\\Media\\circle.tga",      w = 64,  h = 64 },
+	circle_ring_32 = { path = "Interface\\AddOns\\AzerothAccord\\Media\\circle_ring_32.tga", w = 64, h = 64 },
+	circle_ring_40 = { path = "Interface\\AddOns\\AzerothAccord\\Media\\circle_ring_40.tga", w = 64, h = 64 },
 	blob_radial = { path = "Interface\\AddOns\\AzerothAccord\\Media\\blob_radial.tga", w = 128, h = 128 },
 	-- Guild Finder's glossy pill (M20.7, its Media/pill*.tga byte for byte): fill with its shading, the top gloss, the edge
 	pill_fill   = { path = "Interface\\AddOns\\AzerothAccord\\Media\\pill_fill.tga",   w = 64,  h = 64 },

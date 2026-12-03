@@ -707,15 +707,17 @@ end
 -- --- Segmented buttons ------------------------------------------------------------------------------------------------
 
 -- items: { { id, text } }, 2 to 5 exclusive choices (docs/specs/ui-style.md §9.6): segments side by side in one
--- outline of 1 point (border) with the full shape, a divider between two of them; the chosen one is filled with
+-- outline of 1 point (outline) with the full shape, a divider between two of them; the chosen one is filled with
 -- control-active and shows a check before its label (both surface-1, #437), the others are text-1. At least
 -- 12 points each side of a label, the check 18 and 8 from it; a segment keeps the room of the check, so nothing moves
 -- when the choice changes. 32 high (the dense size: Accord's segmented buttons sit in toolbars, pagers and forms),
 -- 40 with opts.dense = false. :Select(id), :Active(), :Clear(), :SetEnabled(bool), :SetItemText(id, text).
 -- onSelect(id) runs after a change.
+-- One silhouette (#440): the outline, the chosen fill and the state layer all close an end of the row with the same half
+-- circle (circle, circle_ring_<height>); never a 9-slice, whose corners the client draws squarer.
 function Widgets.Segmented(parent, items, onSelect, opts)
 	local height = (opts and opts.dense == false) and 40 or 32
-	local radius, half = Widgets.FullRadius(height), height / 2
+	local half = height / 2
 	local CHECK, GAP, PAD = 18, 8, 12
 	local seg = CreateFrame("Frame", nil, parent)
 	seg:SetHeight(height)
@@ -724,8 +726,28 @@ function Widgets.Segmented(parent, items, onSelect, opts)
 	seg.edge = CreateFrame("Frame", nil, seg)
 	seg.edge:SetAllPoints(seg)
 	seg.edge:SetFrameLevel((seg:GetFrameLevel() or 1) + 5)
-	seg.ring = Theme.Slice(seg.edge, "rr_ring_" .. radius, "outline", "BORDER")
-	seg.ring:SetAllPoints(seg.edge)
+	-- the outline: a half ring at each end and a line above and below between them
+	seg.ring = {}
+	local function halfShape(owner, key, point, layer)
+		local t = owner:CreateTexture(nil, layer)
+		t:SetTexture(Assets.textures[key].path)
+		t:SetTexCoord(point == "LEFT" and 0 or 0.5, point == "LEFT" and 0.5 or 1, 0, 1)
+		t:SetSize(half, height)
+		t:SetPoint(point, owner, point, 0, 0)
+		t._asset = key
+		return t
+	end
+	for _, point in ipairs({ "LEFT", "RIGHT" }) do
+		seg.ring[#seg.ring + 1] = halfShape(seg.edge, "circle_ring_" .. height, point, "BORDER")
+	end
+	for _, side in ipairs({ "TOP", "BOTTOM" }) do
+		local line = Theme.Flat(seg.edge, nil, "BORDER")
+		Theme.Crisp(line)
+		line:SetPoint(side .. "LEFT", seg.edge, side .. "LEFT", half, 0)
+		line:SetPoint(side .. "RIGHT", seg.edge, side .. "RIGHT", -half, 0)
+		line:SetHeight(1)   -- 1 point, the width of the half rings
+		seg.ring[#seg.ring + 1] = line
+	end
 
 	local function paint()
 		local off = seg.enabled == false
@@ -744,9 +766,11 @@ function Widgets.Segmented(parent, items, onSelect, opts)
 			b.label:SetPoint("CENTER", b, "CENTER", on and (CHECK + GAP) / 2 or 0, 0)
 			b.check:SetShown(on)
 			b.check:SetAlpha(off and Theme.STATE.disabledContent or 1)
-			Widgets.SetStateColor(b.over, ink)
+			for _, part in ipairs(b.overs) do Widgets.SetStateColor(part, ink) end
 		end
-		if off then Theme.Tint(seg.ring, "text-1", Theme.STATE.disabledContainer) else Theme.Tint(seg.ring, "outline") end
+		for _, part in ipairs(seg.ring) do
+			if off then Theme.Tint(part, "text-1", Theme.STATE.disabledContainer) else Theme.Tint(part, "outline") end
+		end
 	end
 
 	function seg:Select(id)
@@ -769,7 +793,7 @@ function Widgets.Segmented(parent, items, onSelect, opts)
 		for _, b in pairs(self.buttons) do
 			b:SetEnabled(self.enabled)
 			if not self.enabled then b.hot, b.pressed = false, false end
-			Widgets.SetState(b.over, Widgets.StateOf(b))
+			for _, part in ipairs(b.overs) do Widgets.SetState(part, Widgets.StateOf(b)) end
 		end
 		paint()
 	end
@@ -793,22 +817,31 @@ function Widgets.Segmented(parent, items, onSelect, opts)
 		b:SetHeight(height)
 		-- the chosen segment's fill: a flat middle, closed by a half circle at an end of the row
 		b.selection = {}
-		local function cap(point, left, right)
-			local t = b:CreateTexture(nil, "BACKGROUND")
-			t:SetTexture(Assets.textures.circle.path)
-			t:SetTexCoord(left, right, 0, 1)
-			t:SetSize(half, height)
-			t:SetPoint(point, b, point, 0, 0)
-			b.selection[#b.selection + 1] = t
+		local function shape(layer, parts)
+			if first then parts[#parts + 1] = halfShape(b, "circle", "LEFT", layer) end
+			if last then parts[#parts + 1] = halfShape(b, "circle", "RIGHT", layer) end
+			local flat = b:CreateTexture(nil, layer)
+			flat:SetPoint("TOPLEFT", b, "TOPLEFT", first and half or 0, 0)
+			flat:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", last and -half or 0, 0)
+			parts[#parts + 1] = flat
+			return flat
 		end
-		if first then cap("LEFT", 0, 0.5) end
-		if last then cap("RIGHT", 0.5, 1) end
-		local middle = b:CreateTexture(nil, "BACKGROUND")
-		middle:SetPoint("TOPLEFT", b, "TOPLEFT", first and half or 0, 0)
-		middle:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", last and -half or 0, 0)
-		b.selection[#b.selection + 1] = middle
-		b.middle = middle
-		b.over = Widgets.TrackState(b, Widgets.StateLayer(b, "text-1", { shape = (first or last) and radius or nil }))
+		b.middle = shape("BACKGROUND", b.selection)
+		-- the state layer in the same pieces: b.over is the flat middle, b.overs all of them
+		b.overs = {}
+		b.over = shape("ARTWORK", b.overs)
+		for _, part in ipairs(b.overs) do
+			if part == b.over then Theme.Fill(part, "text-1") else Theme.Ink(part, "text-1") end
+			part:SetAlpha(0)
+			part._stateToken, part._stateFade, part._sliced = "text-1", true, part ~= b.over
+		end
+		local function layers(self)
+			for _, part in ipairs(self.overs) do Widgets.SetState(part, Widgets.StateOf(self)) end
+		end
+		b:HookScript("OnEnter", function(self) self.hot = true; layers(self) end)
+		b:HookScript("OnLeave", function(self) self.hot, self.pressed = false, false; layers(self) end)
+		b:HookScript("OnMouseDown", function(self) self.pressed = true; layers(self) end)
+		b:HookScript("OnMouseUp", function(self) self.pressed = false; layers(self) end)
 		if not first then
 			b.divider = b:CreateTexture(nil, "OVERLAY")
 			Theme.Fill(b.divider, "outline")

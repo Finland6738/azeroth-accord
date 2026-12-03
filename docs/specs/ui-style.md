@@ -574,7 +574,7 @@ l'azione principale.
 | **Pulsante icona** | 40 (32 denso), icona 20 | icona `text-2`, strato di stato rotondo | chiudi, mostra di più, cuore dei like |
 | **Filtro** (a casella, #390, 2026-12-02) | alto 32; casella quadrata 18 a 8 dal bordo, icona 18 a 6 dalla casella, etichetta a 8, 12 dopo | **nessun riempimento, nessun bordo**; spento: casella con contorno piatto di 2 in `text-3` (più marcato di `outline`; al passaggio `text-2`), etichetta `text-2`; acceso: casella piena `control-active` con la spunta in `surface-1`, etichetta e icona (piena) `control-active`; al passaggio uno strato di stato dietro tutto il filtro. La larghezza **non cambia** con lo stato | i filtri sì/no delle viste (Online, Solo main, Mostra anche i chiusi…) |
 | **Chip di scelta** | alto 32, padding 16 (8 con icona), icona 18, spazio 8 | rettangolo piatto (#436; i tondi restano cerchi). Spento: contorno di 1 `outline`, etichetta `text-2`; scelto: `control-active`, nessun bordo, **spunta** a sinistra, etichetta `surface-1`. Con un'icona propria: l'icona resta a sinistra nei due stati, senza spunta; **piena** quando è scelto (nel cercagruppi piena anche da spento, §9.10) | una scelta fra più voci (`Widgets.ChipRow`: modi, periodi) e le vere etichette (`style = "chip"`); i chip tondi |
-| **Pulsanti segmentati** | alti 40 (32 densi), bordo 1, padding minimo 12, spazio 8 | segmento scelto `control-active` con spunta, testo `surface-1`; forma piena | scelte esclusive da 2 a 5 voci (tema, font, modi di una vista) |
+| **Pulsanti segmentati** | alti 40 (32 densi), bordo 1, padding minimo 12, spazio 8 | segmento scelto `control-active` con spunta, testo `surface-1`; forma piena (una sola sagoma, #440) | scelte esclusive da 2 a 5 voci (tema, font, modi di una vista) |
 | **Menu** (Select, #387) | largo da 112 a 280 (almeno quanto il campo), voce alta 32 su una riga, padding 12 | **piatto** (#436): `surface-3`, contorno di 1 in `outline`, nessuna ombra, nessun raggio, 4 sotto il campo; voce scelta velata di `control-active` (24 %) con la spunta a destra in `control-active` | i menu a tendina (Tutte le classi…) |
 | **Campo di testo** | alto 40 (denso), rettangolo piatto | contorno di 1 `outline` (al passaggio `text-2`), al focus 2 punti `control-active`, testo selezionato in `control-active` al 40 %; etichetta Body | ricerca, Discord, editor |
 | **Card** | padding 16, raggio 12 | piena `surface-1`, contornata `bg` + bordo `border`; ombra solo se galleggia | gruppi di contenuto |
@@ -597,6 +597,10 @@ misure, ruoli e stati di ogni componente. Dove una regola è stata adattata, e p
   ADR 0027).
 - **Pulsanti segmentati densi di norma** (32, 40 con `dense = false`): in Accord stanno solo in barre, selettori di
   pagina e moduli (§9.5). Ogni segmento tiene sempre il posto della spunta, così la scelta non sposta nulla.
+- **Una sola sagoma a pillola** (#440, 2026-12-03): contorno, riempimento del segmento scelto e strato di stato chiudono
+  le estremità della fila con lo **stesso semicerchio** (`circle`; per il contorno `circle_ring_32` e `circle_ring_40`,
+  anello di 1 punto, uniti sopra e sotto da due linee), **mai a 9 sezioni**: il client disegnava il contorno con angoli
+  più squadrati della scelta.
 - **Campo dei menu a tendina** alto 32 (la tabella dice solo il menu): sta nelle barre degli strumenti. Stati (#387,
   2026-12-02): al passaggio il bordo `text-2` e uno strato di stato di `text-1` (8 %, premuto 10 %), aperto 2 punti di
   `control-active` e la freccia in su, disattivato al 38 %. Il suo menu è largo quanto il campo, anche oltre 280, come fa M3 per

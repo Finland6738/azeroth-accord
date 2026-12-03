@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (pill-shaped segmented buttons, #440)
+
+- **Segmented buttons**: the outline, the chosen segment and the hover layer now share one fully rounded shape, at 32 and 40 high; before, the outline had squarer corners than the chosen segment ([ui-style §9.6](docs/specs/ui-style.md)). Two new media files: close and restart the game, `/reload` is not enough. Not checked in the real client.
+
 ### Fixed (stale tests and the order of What I share, before v1.0.0)
 
 - **What I share**: the *Loaded addons* card is back under *Recipes* ([SPEC-13 §8.3](docs/specs/SPEC-13-action-center-notices.md)); removing the *Your characters* card (#417) had pushed it below *Time played together*.

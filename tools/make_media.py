@@ -14,6 +14,7 @@ file belongs to a theme. All files are 32-bit uncompressed TGA with power-of-two
   glow_s, glow_l    128x128  blurred rounded rectangle for the neon / amber glow (ADD blend), 9-slice
   pill              64x32    pill (half-circle ends), 9-slice on the left and right
   circle            64x64    filled circle
+  circle_ring_32/40 64x64    ring of that circle, 1 point wide at 32 / 40 high: the ends of a segmented button (#440)
   blob_radial       128x128  radial fall-off for generated covers and soft spots
   logo_256, logo_64          the addon logo from assets/logo-source.webp
   nebula_dark_256, nebula_light_256
@@ -113,6 +114,8 @@ def main():
     made.append(save(white(blurred((128, 128), 20, 34, 12)), "glow_l"))
     made.append(save(white(rounded((64, 32), 16)), "pill"))
     made.append(save(white(circle(64)), "circle"))
+    for h in (32, 40):   # a ring of 1 point on a control h points high
+        made.append(save(white(rounded((64, 64), 32, ring=64 / h)), f"circle_ring_{h}"))
     made.append(save(white(radial(128)), "blob_radial"))
     logo = Image.open(os.path.join(ROOT, "assets", "logo-source.webp")).convert("RGBA")
     for size in (256, 64):
