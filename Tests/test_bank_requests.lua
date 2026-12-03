@@ -696,10 +696,10 @@ describe("the tip", function()
 	end)
 
 	it("a record with every field at its largest stays inside the size limit of a request", function()
-		local rec = { id = ME .. ":999999999", author = ME, rev = 2147483647, time = GetServerTime(), requester = ME, kind = "withdraw",
+		local rec = { id = ME .. ":999999999", name = ("n"):rep(R().MAX_NAME), left = true, author = ME, rev = 2147483647, time = GetServerTime(), requester = ME, kind = "withdraw",
 			status = "rejected", itemID = 2147483647, count = 9999, tip = R().MAX_TIP, reason = ("x"):rep(120), note = ("y"):rep(120),
 			created = GetServerTime(), history = {} }
-		for i = 1, R().MAX_HISTORY do rec.history[i] = { s = "cancelled", by = ME, t = GetServerTime() } end
+		for i = 1, R().MAX_HISTORY do rec.history[i] = { s = "cancelled", by = ME, t = GetServerTime(), left = i == R().MAX_HISTORY or nil } end
 		truthy(R().ValidRecord(rec, S()))
 		truthy(A().Config.EstimateSize(rec) <= S().SETS.bankreq.maxBytes, tostring(A().Config.EstimateSize(rec)))
 	end)
@@ -874,6 +874,198 @@ describe("the form picks from the bank", function()
 		f.amount:SetText("3")
 		Mock.RunScript(f.amount.edit, "OnEnterPressed")
 		eq(S():Get("bankreq", ME .. ":1").itemID, 118)
+	end)
+end)
+
+describe("the author who left the guild (#505)", function()
+	before_boot(function() guild(1) end)
+
+	local function held(n) return S():Get("bankreq", BOB .. ":" .. (n or 1)) end
+
+	-- Bob (or the member named) is no longer in the roster, and the client reads it again.
+	local function leaves(guid)
+		local members = Mock.guild.members
+		for i = #members, 1, -1 do
+			if members[i].guid == (guid or BOB) then table.remove(members, i) end
+		end
+		Mock.Fire("GUILD_ROSTER_UPDATE")
+		A().Store:RosterChanged()
+		A().Roster:Build()
+		Mock.Advance(R().SWEEP_DELAY + 1)
+	end
+
+	local function readAgain()
+		Mock.Advance(R().LEFT_AFTER)
+		A().Roster:Build()
+		Mock.Advance(R().SWEEP_DELAY + 1)
+	end
+
+	local function officer()
+		A().Role:Refresh()
+		A().Roster:Build()
+		Mock.Advance(R().SWEEP_DELAY + 1)
+	end
+
+	it("closes the open and approved requests after complete roster reads, and keeps the name", function()
+		officer()
+		theirs(1); theirs(2, { status = "approved", author = ME, rev = 2 }); theirs(3, { status = "fulfilled", author = ME, rev = 2 })
+		readAgain()   -- these records carry no name (an older version): it is seen in the roster
+		leaves()
+		eq(held(1).status, "open", "one read is not enough")
+		readAgain()
+		for n = 1, 2 do
+			local r = held(n)
+			eq(r.status, "rejected", n); eq(r.left, true); eq(r.name, "Bob"); eq(r.author, ME); isNil(r.note)
+			eq(r.history[#r.history].left, true)
+			truthy(R().ValidRecord(r, S()))
+		end
+		eq(held(1).rev, 2); eq(held(2).rev, 3)
+		eq(held(3).status, "fulfilled", "a closed request stays"); isNil(held(3).left)
+		eq(R():OpenCount(), 0)
+		local row = R():Get(BOB .. ":1")
+		eq(row.name, "Bob"); eq(row.left, true); eq(#row.moves, 0)
+		eq(R():Standings()[R().AccountOf(BOB)].rejected, 0, "not counted as a refusal")
+	end)
+
+	it("says so in the Inbox and in the tooltip", function()
+		officer()
+		theirs(1)
+		readAgain()   -- these records carry no name (an older version): it is seen in the roster
+		leaves()
+		readAgain()
+		local f = openInbox()
+		f.closed:Click()
+		local row = shown(f.table.rows)[1]
+		eq(said(row.cells.status), "Left the guild"); eq(row.cells.name:GetText(), "Bob")
+		local lines = RV().TooltipLines(row.data)
+		eq(lines[2].text, "Bob left the guild, so the request was closed")
+		contains(lines[#lines].text, "Closed: left the guild")
+	end)
+
+	it("a partial roster closes nothing", function()
+		officer()
+		theirs(1)
+		local count = GetNumGuildMembers
+		GetNumGuildMembers = function() return #Mock.guild.members + 5, 1, 1 end
+		leaves()
+		readAgain(); readAgain()
+		GetNumGuildMembers = count
+		eq(held().status, "open")
+	end)
+
+	it("a roster not loaded yet, or a member without a GUID, closes nothing", function()
+		officer()
+		theirs(1)
+		Mock.guild.members[#Mock.guild.members + 1] = { name = "Ghost", level = 1, class = "MAGE", rank = 3, online = false, zone = "",
+			note = "", officerNote = "" }
+		leaves()
+		readAgain(); readAgain()
+		eq(held().status, "open")
+		local count = GetNumGuildMembers
+		GetNumGuildMembers = function() return 0, 0, 0 end
+		A().Roster:Build()
+		eq(R():Sweep(), 0)
+		GetNumGuildMembers = count
+		eq(held().status, "open")
+	end)
+
+	it("an author who is still in the guild is untouched, also when seen again before the wait is over", function()
+		officer()
+		theirs(1)
+		readAgain(); readAgain()
+		eq(held().status, "open"); eq(held().rev, 1)
+		local bob
+		for _, m in ipairs(Mock.guild.members) do if m.guid == BOB then bob = m end end
+		leaves()
+		Mock.guild.members[#Mock.guild.members + 1] = bob
+		readAgain()
+		eq(held().status, "open"); eq(held().rev, 1)
+		leaves()
+		eq(held().status, "open", "the wait starts again")
+	end)
+
+	it("an alt of the same account still in the guild keeps the request; a BattleTag alone does not", function()
+		officer()
+		theirs(1)
+		for _, pair in ipairs({ { BOB, OFF }, { OFF, BOB } }) do
+			S():Records("accounts")[pair[1]] = { id = pair[1], author = pair[1], rev = 1, time = GetServerTime(), token = "T",
+				chars = { { guid = pair[1] }, { guid = pair[2] } } }
+		end
+		A().Accounts:MarkDirty()
+		leaves()
+		readAgain()
+		eq(held().status, "open")
+		S():Records("accounts")[OFF].chars = { { guid = OFF } }
+		for _, guid in ipairs({ BOB, OFF }) do
+			S():Records("contacts")[guid] = { id = guid, author = guid, rev = 1, time = GetServerTime(), account = "T", battleTag = "Bob#1234" }
+		end
+		A().Accounts:MarkDirty()
+		readAgain(); readAgain()
+		eq(held().status, "rejected"); eq(held().left, true)
+	end)
+
+	it("a member's client closes nothing, and keeps the name it saw", function()
+		guild(3)
+		officer()
+		theirs(1)
+		readAgain()
+		leaves()
+		readAgain(); readAgain()
+		eq(held().status, "open")
+		eq(R():Get(BOB .. ":1").name, "Bob")
+	end)
+
+	it("a new request carries the author's name; a left mark goes with a rejection only", function()
+		A().Roster:Build()
+		local rec = R():Create({ kind = "withdraw", amount = 100 })
+		eq(rec.name, "Testchar")
+		local function with(k, v) local r = S().Copy(rec) r[k] = v return r end
+		falsy(R().ValidRecord(with("left", true), S()))
+		falsy(R().ValidRecord(with("name", "|cffff0000x"), S()))
+		falsy(R().ValidRecord(with("name", ("x"):rep(R().MAX_NAME + 1)), S()))
+		local closed = with("status", "rejected")
+		closed.left = true
+		truthy(R().ValidRecord(closed, S()))
+		falsy(R().ValidRecord(with("left", "yes"), S()))
+	end)
+
+	it("the close reaches every client, loses to Fulfilled and wins over an older state", function()
+		local sim = Sim.new{ clients = 4, officers = { 1, 2 }, seed = 95 }
+		sim:advance(40)
+		local gone = Sim.guidOf(3)
+		local a = sim:client(3):addon().BankRequests:Create({ kind = "withdraw", amount = 100000 }).id
+		local b = sim:client(3):addon().BankRequests:Create({ kind = "withdraw", amount = 200000 }).id
+		sim:advance(60)
+		truthy(sim:client(1):addon().BankRequests:Decide(b, "approved"))
+		sim:advance(60)
+		sim:client(3):logout()
+		for _, i in ipairs({ 1, 2, 4 }) do
+			local c = sim:client(i)
+			for n = #c.Mock.guild.members, 1, -1 do
+				if c.Mock.guild.members[n].guid == gone then table.remove(c.Mock.guild.members, n) end
+			end
+			c.Mock.Fire("GUILD_ROSTER_UPDATE")
+		end
+		-- officer 2 marks b fulfilled while officer 1, which has not heard it yet, closes both
+		sim:client(2):restrict({ lockdown = true })
+		truthy(sim:client(2):addon().BankRequests:Decide(b, "fulfilled"))
+		local req = sim:client(1):addon().BankRequests
+		sim:client(1):addon().Roster:Build()
+		req:Sweep()
+		sim:advance(req.LEFT_AFTER + 1)
+		sim:client(1):addon().Roster:Build()
+		req:Sweep()
+		sim:advance(30)
+		sim:client(2):restrict({ lockdown = false })
+		sim:advance(400)
+		for _, i in ipairs({ 1, 2, 4 }) do
+			local S2 = sim:client(i):addon().Store
+			local ra, rb = S2:Get("bankreq", a), S2:Get("bankreq", b)
+			eq(ra.status, "rejected", "client " .. i); eq(ra.left, true); eq(ra.name, sim:charName(3))
+			eq(rb.status, "fulfilled", "client " .. i); isNil(rb.left)
+			eq(S2.stats.reasons.owner, nil, "client " .. i .. " refused no record")
+			eq(S2.stats.reasons.authority, nil)
+		end
 	end)
 end)
 

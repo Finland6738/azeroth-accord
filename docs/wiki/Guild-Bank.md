@@ -71,6 +71,15 @@ Open it with the **Bank** tab of the panel or `/accord bank`. The modes (Tabs, R
 
 The list of the requests is in the **Inbox**, for every member. Every guildmate sees every request, with its status. It shows the open and approved ones; the chips **Show closed ones too** and **Only mine** change that. Each row shows the **date and time**, who asked, the item, the quantity, the tip, the status and the kind with the reason. It starts with the oldest; click a column title to sort by it, for example *Date and time* for the newest first or *Tip* for the highest tip. Hover over a row to read its history. You can **cancel** your own request while it is still open.
 
+### Requests of people who left the guild
+
+A request never expires: it lasts until it is cancelled or answered. When the player who made it leaves the guild, they cannot cancel it any more, so it is closed for them:
+
+- An **officer's** addon closes it, once the whole guild roster has been read and the player has been missing from it for two minutes. If no officer is online, it stays open until one is.
+- The status reads **Left the guild** (turn on **Show closed ones too** to see it), the row keeps the player's name and the tooltip says what happened.
+- A player who still has another character in the guild has not left: the request stays. This needs the addon's proof that both characters are one account; a shared BattleTag alone is not enough.
+- It does not count as a rejected request in the requester ranks. A guildmate with an older version of the addon sees it as *Rejected*.
+
 ### For officers
 
 - **Officers** answer with *Approve*, *Reject* (a small window asks for the reason, which you may leave empty) and *Fulfilled*. Only officers can change a request's status: the other addons ignore anything else. *Cancel* and *Fulfilled* close a request for good, so the button first turns into **Confirm**: click it again.

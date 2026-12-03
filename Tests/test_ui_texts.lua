@@ -172,7 +172,6 @@ describe("an Italian client on screen", function()
 
 	it("shows only Italian words and the guild's own data in every view, mode, card and box", function()
 		world()
-		local list = pieces()
 		local screens = {}
 		local function look(label, ...)
 			Mock.Advance(1)
@@ -206,6 +205,8 @@ describe("an Italian client on screen", function()
 		A().DiagnosticsBox:Open("report")
 		look("report box", A().DiagnosticsBox.frame)
 		eq(#Mock.errors, 0)
+		-- read after the screens: a saved data set may be born while they are drawn (`bankreqNames`, #505)
+		local list = pieces()
 		local bad, total = {}, 0
 		for _, screen in ipairs(screens) do
 			for _, text in ipairs(screen.texts) do

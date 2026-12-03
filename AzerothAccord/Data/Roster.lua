@@ -289,6 +289,16 @@ function Roster:Count()
 	return #self:Members()
 end
 
+-- true when the list holds every member of the guild. At login, while the client still loads, the roster is empty or
+-- partial: nothing may be removed or closed then because a character is not in it.
+function Roster:IsComplete()
+	local C = compat()
+	if not C then return false end
+	local have = self:Count()
+	local total = C.Guild.RosterCount()
+	return have > 0 and type(total) == "number" and have >= total
+end
+
 function Roster:ByGUID(guid)
 	if state.dirty then self:Build() end
 	return guid and state.byGUID[guid] or nil

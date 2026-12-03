@@ -146,11 +146,7 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- true when the roster read has every member of the guild (a partial roster at login removes nobody, §4.6).
 function QuestLog.RosterComplete()
-	local R, C = ns.Roster, compat()
-	if not (R and C) then return false end
-	local have = R:Count()
-	local total = C.Guild.RosterCount()
-	return have > 0 and type(total) == "number" and have >= total
+	return ns.Roster ~= nil and ns.Roster:IsComplete()
 end
 
 local function inRoster(guid)

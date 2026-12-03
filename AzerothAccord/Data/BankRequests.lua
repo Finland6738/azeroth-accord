@@ -12,6 +12,8 @@
 --                   keep it (a decision copies every field)
 --   reason    up to 120 characters
 --   status    open -> approved | rejected | fulfilled, cancelled (by the requester); see STATUS_RANK
+--   name      optional, the requester's character name, so the row keeps it after they leave the guild
+--   left      true on a "rejected" record: closed because its author left the guild (issue #505)
 --   note      the officer's reason for a rejection (up to 120 characters)
 --   history   { { s = status, by = GUID, t = time }, ... } oldest first, at most 8
 --   created   server time of the request
@@ -31,6 +33,10 @@
 -- against the snapshots: every client holds different ones). Everyone sees the tips, as the record reaches the whole
 -- guild (BANK-27, SPEC-10 Q16); who is shown them is the one display rule Req.TIP_VISIBLE_TO.
 --
+-- A request never expires: it lasts until it is withdrawn or answered. When its author is no longer in the guild they cannot
+-- withdraw it any more, so an officer's client closes it (BANK-29, Req:Sweep): the status is "rejected" with `left`, not a
+-- status of its own, so that an older client accepts the record (it shows Rejected) and every client converges.
+--
 -- Delivering the item stays manual (mail, trade or the vault): the addon only keeps the record (BANK-24).
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -48,6 +54,9 @@ Req.MOVES = {
 	approved = { fulfilled = true, rejected = true },
 }
 Req.MAX_REASON = 120
+Req.MAX_NAME = 64             -- bytes of the requester's name in a record
+Req.LEFT_AFTER = 120          -- seconds the author must be missing from complete roster reads before the request closes
+Req.SWEEP_DELAY = 1           -- seconds the check waits after a roster rebuild
 Req.MAX_OPEN = 5              -- open requests one character may have at once
 Req.MAX_COUNT = 9999
 Req.MAX_AMOUNT = 1000000000   -- copper: 100,000 gold
@@ -57,6 +66,10 @@ Req.MAX_TIP = 100000000       -- copper: 10,000 gold
 Req.TIP_VISIBLE_TO = "everyone"   -- SPEC-10 Q16: "everyone", or "officers" (officers, the GM and the requester)
 
 local KIND = { withdraw = true, deposit = true, donation = true }
+local WAITING = { open = true, approved = true }
+
+local missing = {}        -- [requester GUID] = server time of the first complete roster read without that player
+local sweepQueued = false
 
 local function compat() return ns.Compat end
 local function now() return compat() and compat().ServerTime() or 0 end
@@ -73,6 +86,13 @@ function Req.CleanText(value)
 	if type(value) ~= "string" then return "" end
 	value = value:gsub("[%c|]", " "):gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
 	return ns.Normalize.Cut(value, Req.MAX_REASON)   -- never inside a character (UI-06)
+end
+
+-- A name as a record may carry it (no control characters, no `|`, at most MAX_NAME bytes), or nil.
+function Req.CleanName(value)
+	if type(value) ~= "string" then return nil end
+	value = ns.Normalize.Cut((value:gsub("[%c|]", "")), Req.MAX_NAME)
+	return value ~= "" and value or nil
 end
 
 -- A reason or a note read from a record, safe to show: cleaned like Req.CleanText, nil when empty or not a text. A record
@@ -138,6 +158,8 @@ function Req.ValidRecord(rec, store)
 	if rec.reason ~= nil and not text(rec.reason, Req.MAX_REASON) then return false end
 	if rec.note ~= nil and not text(rec.note, Req.MAX_REASON) then return false end
 	if type(rec.created) ~= "number" then return false end
+	if rec.name ~= nil and not (text(rec.name, Req.MAX_NAME) and rec.name ~= "") then return false end
+	if rec.left ~= nil and not (rec.left == true and rec.status == "rejected") then return false end
 	local item = rec.itemID ~= nil
 	if item then
 		if not (int(rec.itemID, 1, 2147483647) and int(rec.count, 1, Req.MAX_COUNT) and rec.amount == nil) then return false end
@@ -201,9 +223,38 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Reading
 ---------------------------------------------------------------------------------------------------------------------
-local function nameOf(guid)
+-- The names of the requesters this client has seen in the roster, kept in the guild's saved data ({ [GUID] = name }): for
+-- a request written without one (an older version) once its author has left.
+local function savedNames(create)
+	local data = ns.GuildKey and ns.GuildKey:Data()
+	if not data then return nil end
+	if type(data.bankreqNames) ~= "table" then
+		if not create or (ns.Config and ns.Config.IsReadOnly and ns.Config:IsReadOnly("account")) then return nil end
+		data.bankreqNames = {}
+	end
+	return data.bankreqNames
+end
+
+local function safeName(v) return ns.Accounts and ns.Accounts.SafeName(v) or nil end
+
+-- The name in the character's own accounts record, or nil.
+local function accountName(guid)
+	local rec = ns.Store and ns.Store:Get("accounts", guid)
+	for _, c in ipairs(rec and type(rec.chars) == "table" and rec.chars or {}) do
+		if type(c) == "table" and c.guid == guid then return safeName(c.name) end
+	end
+	return nil
+end
+
+-- The requester's name: the roster's while they are in the guild, else the one the request carries, else the one this
+-- client saw, else their accounts record's. nil when nobody knows it.
+function Req:NameOf(rec)
+	local guid = rec and rec.requester
+	if type(guid) ~= "string" then return nil end
 	local e = ns.Roster and ns.Roster:ByGUID(guid)
-	return e and (e.short or e.name) or nil
+	if e then return e.short or e.name end
+	local saved = savedNames(false)
+	return safeName(rec.name) or safeName(saved and saved[guid]) or accountName(guid)
 end
 
 local function sameAccount(guid)
@@ -218,8 +269,9 @@ end
 
 -- The requests as rows for a view: newest first. opts.status = a set { open = true, ... } (nil = all), opts.own = only the
 -- requests of this player's account, opts.search filters by requester name, item name or reason.
---   { id, kind, status, requester, name, itemID, count, amount, tip (nil when this player may not see it), reason, note,
---     history, created, time, own, canCancel, moves = { "approved", ... } (what this officer may do next) }
+--   { id, kind, status, left (closed because the author left the guild), requester, name, itemID, count, amount, tip (nil
+--     when this player may not see it), reason, note, history, created, time, own, canCancel,
+--     moves = { "approved", ... } (what this officer may do next) }
 function Req:List(opts)
 	opts = opts or {}
 	local S = ns.Store
@@ -237,7 +289,8 @@ function Req:List(opts)
 					sort(moves, function(a, b) return Req.STATUS_RANK[a] < Req.STATUS_RANK[b] end)
 				end
 				out[#out + 1] = {
-					id = rec.id, kind = rec.kind, status = rec.status, requester = rec.requester, name = nameOf(rec.requester),
+					id = rec.id, kind = rec.kind, status = rec.status, left = rec.left == true or nil, requester = rec.requester,
+					name = self:NameOf(rec),
 					itemID = rec.itemID, count = rec.count, amount = rec.amount, reason = Req.SafeText(rec.reason), note = Req.SafeText(rec.note),
 					tip = self:CanSeeTip(rec.requester) and rec.tip or nil,
 					history = rec.history or {}, created = rec.created, time = rec.time, own = own,
@@ -302,7 +355,7 @@ function Req:Standings()
 					out[key] = s
 				end
 				if recent then s.asked = s.asked + 1 end
-				if recent and rec.status == "rejected" then s.rejected = s.rejected + 1 end
+				if recent and rec.status == "rejected" and not rec.left then s.rejected = s.rejected + 1 end
 				if done then
 					s.received = s.received + 1
 					if not s.last or done > s.last then s.last = done end
@@ -351,6 +404,8 @@ function Req:Create(spec)
 		fields.tip = spec.tip
 	end
 	if fields.reason == "" then fields.reason = nil end
+	local member = ns.Roster and ns.Roster:ByGUID(me)
+	fields.name = Req.CleanName(member and (member.short or member.name))
 	local open, highest = 0, 0
 	for id, rec in pairs(S:Records("bankreq")) do
 		if type(rec) == "table" and rec.requester == me then
@@ -369,7 +424,8 @@ function Req:Create(spec)
 	return rec
 end
 
-local function advance(id, status, note, by)
+-- `left` = true: the close of a request whose author left the guild (with `name`, the author's, when the record has none)
+local function advance(id, status, note, by, left, name)
 	local S = ns.Store
 	local held = S and S:Get("bankreq", id)
 	if not held or held.del == true then return false, "missing" end
@@ -383,7 +439,11 @@ local function advance(id, status, note, by)
 	end
 	local history = {}
 	for _, h in ipairs(held.history or {}) do history[#history + 1] = h end
-	history[#history + 1] = { s = status, by = by, t = now() }
+	history[#history + 1] = { s = status, by = by, t = now(), left = left or nil }
+	if left then
+		fields.left = true
+		fields.name = fields.name or Req.CleanName(name)
+	end
 	while #history > Req.MAX_HISTORY do table.remove(history, 2) end   -- the opening stays
 	fields.history = history
 	local rec, why = S:Put("bankreq", id, fields)
@@ -411,6 +471,87 @@ function Req:Decide(id, status, note)
 	return advance(id, status, note, me)
 end
 
+---------------------------------------------------------------------------------------------------------------------
+-- Authors who left the guild (BANK-29)
+---------------------------------------------------------------------------------------------------------------------
+-- A roster read that may close requests: every member of the guild, each with a GUID, the player among them.
+local function completeRoster()
+	local R, me = ns.Roster, ownGUID()
+	if not (R and me and R:IsComplete() and R:ByGUID(me)) then return false end
+	for _, e in ipairs(R:Members()) do
+		if not e.guid then return false end
+	end
+	return true
+end
+
+-- Whether the player who asked is still in the guild: the character itself, or another character proved to be the same
+-- player (Accounts:ProofChars: mutual listing or this client's own list, never the BattleTag alone).
+local function stillMember(requester)
+	local R = ns.Roster
+	if R:ByGUID(requester) then return true end
+	for _, guid in ipairs(ns.Accounts and ns.Accounts:ProofChars(requester) or {}) do
+		if R:ByGUID(guid) then return true end
+	end
+	return false
+end
+
+-- After a complete roster read: keeps the requesters' names and, on an officer's client, closes the open and approved
+-- requests whose author has been missing for LEFT_AFTER seconds of such reads (so a read that is behind for a moment
+-- closes nothing). The close is an officer's decision like any other: "fulfilled" still wins over it (STATUS_RANK).
+-- Returns how many requests it closed.
+function Req:Sweep()
+	local S = ns.Store
+	if not (S and ns.GuildKey and ns.GuildKey:Current()) or (ns.Demo and ns.Demo:IsActive()) then return 0 end
+	if not completeRoster() then return 0 end
+	local me, t, officer = ownGUID(), now(), isOfficer()
+	local requesters, away, gone = {}, {}, {}
+	for id, rec in pairs(S:Records("bankreq")) do
+		if type(rec) == "table" and rec.del ~= true and type(rec.requester) == "string" then
+			local guid = rec.requester
+			requesters[guid] = true
+			local e = ns.Roster:ByGUID(guid)
+			if e then
+				local name = Req.CleanName(e.short or e.name)
+				local names = name and savedNames(true)
+				if names then names[guid] = name end
+			end
+			if officer and WAITING[rec.status] and not stillMember(guid) then
+				away[guid] = true
+				missing[guid] = missing[guid] or t
+				if t - missing[guid] >= Req.LEFT_AFTER then gone[#gone + 1] = { id = id, name = self:NameOf(rec) } end
+			end
+		end
+	end
+	for guid in pairs(missing) do
+		if not away[guid] then missing[guid] = nil end
+	end
+	local names = savedNames(false)
+	for guid in pairs(names or {}) do
+		if not requesters[guid] then names[guid] = nil end
+	end
+	sort(gone, function(a, b) return a.id < b.id end)
+	local closed = 0
+	for _, g in ipairs(gone) do
+		if advance(g.id, "rejected", nil, me, true, g.name) then closed = closed + 1 end
+	end
+	return closed
+end
+
+-- The check after a roster rebuild, a moment later: a rebuild may happen while a list of requests is being read.
+function Req:QueueSweep()
+	if sweepQueued then return end
+	sweepQueued = true
+	local function run()
+		sweepQueued = false
+		Req:Sweep()
+	end
+	if not (compat() and compat().After(Req.SWEEP_DELAY, run)) then run() end
+end
+
+function Req:ForgetMissing()
+	missing, sweepQueued = {}, false
+end
+
 function Req:DebugLines()
 	local counts = { open = 0, approved = 0, rejected = 0, fulfilled = 0, cancelled = 0 }
 	for _, rec in pairs(ns.Store and ns.GuildKey and ns.GuildKey:Current() and ns.Store:Records("bankreq") or {}) do
@@ -423,4 +564,8 @@ end
 if ns.addon then
 	ns.addon.BankRequests = Req
 	if ns.addon.AddDebugSection then ns.addon:AddDebugSection("BankRequests", function() return Req:DebugLines() end) end
+	if ns.Bus then
+		ns.Bus:On("ROSTER_UPDATED", function() Req:QueueSweep() end)
+		ns.Bus:On("GUILD_CHANGED", function() Req:ForgetMissing() end)
+	end
 end

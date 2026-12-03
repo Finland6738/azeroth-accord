@@ -249,6 +249,7 @@ function Inbox:OnRequest(id)
 		local last = rec.history and rec.history[#rec.history]
 		local key = "BANKNOTE_" .. rec.status:upper()
 		local what, by = whatOf(rec), last and nameOf(last.by) or "?"
+		if rec.left then key, by = "BANKNOTE_LEFT", nil end   -- closed by itself, nobody rejected it (BANK-29)
 		local note = rec.status == "rejected" and ns.BankRequests and ns.BankRequests.SafeText(rec.note) or nil
 		if N then
 			local args = { what, by }

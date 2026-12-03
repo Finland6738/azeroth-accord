@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (bank requests of players who left the guild, #505)
+
+- When the author of an open or approved bank request is no longer in the guild, the request is **closed** by an officer's addon (review I-10). Its status reads **Left the guild**, in the list (with *Show closed ones too*) and in the tooltip, and the row keeps the author's name.
+- It happens only after a complete roster read, and only when the author has been missing for two minutes of such reads. A request stays open while another character proved to be the same player is still in the guild.
+- A request still never expires by time.
+- It is not counted as a refused request in the requester's rank. A client with an older version shows such a request as *Rejected*.
+- Only Lua changed: `/reload` is enough. Checked in the tests, not in the real client.
+
 ### Added (Events: fill the line-up in one click, #500)
 
 - Officers and the Guild Master have **Fill line-up** under the row that places players (review I-05). It places everybody who signed up with a **yes** (in the game calendar, in an event kept only in Accord, or in a matched Raid-Helper sign-up) and is not placed yet: first each role up to the target composition, then the raid's places that are for no role, then the bench. A first click says how many go where, **Confirm** does it.

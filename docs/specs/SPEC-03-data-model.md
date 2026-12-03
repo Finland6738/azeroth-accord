@@ -109,6 +109,10 @@ Id `<GUID del richiedente>:<n>` (n conta le richieste di quel personaggio: uno p
 | `note` | testo, massimo 120 caratteri | il motivo di un rifiuto; come `reason`, senza caratteri di controllo né `|` anche in ricezione (DAT-09) |
 | `history` | lista di `{s = stato, by = GUID, t = ora}`, al massimo 8 | dalla più vecchia; la prima voce (l'apertura) resta |
 | `created` | ora del server | |
+| `name` | testo, facoltativo, massimo 64 byte | il nome del personaggio richiedente, scritto all'apertura (o, se manca, alla chiusura per uscita); senza caratteri di controllo né `|` (#505) |
+| `left` | `true`, facoltativo | solo con `status = rejected`: chiusa perché l'autore ha lasciato la gilda; la stessa chiave sta nella voce di `history` della chiusura (#505) |
+
+**Autore uscito dalla gilda** (BANK-29, #505): la chiusura è `rejected` con `left`, non uno stato nuovo, così un client precedente accetta il record (lo mostra *Rejected*) e tutti convergono; segue le regole delle altre decisioni, quindi `fulfilled` vince. Regole in [SPEC-08 §9](SPEC-08-guild-bank.md#9-richieste-databankrequestslua-uibankrequestslua-m55). Ogni client tiene nei dati della gilda `bankreqNames` (`{ [GUID] = nome }`, solo per i richiedenti delle richieste che ha), per le richieste senza `name`.
 
 Passaggi ammessi: `open` → `approved`, `rejected`, `fulfilled`, `cancelled`; `approved` → `fulfilled`, `rejected`; gli stati chiusi non si muovono. **Versione da tenere**: vince lo stato più alto (`open` < `cancelled` < `approved` < `rejected` < `fulfilled`), poi la `rev`, il `time` e l'autore: una decisione scritta nello stesso momento di un annullamento vince su tutti i client, così convergono. Il **contenuto** (richiedente, tipo, oggetto, quantità, importo, mancia, creazione) non può cambiare dopo l'apertura. Un richiedente può avere al massimo 5 richieste aperte. Le richieste chiuse si cancellano dopo 60 giorni. Tutta la gilda vede tutte le richieste, mancia compresa (domanda Q16).
 

@@ -5,7 +5,8 @@
 -- chips show the closed ones too, or only the player's own. The requester sees [Cancel] on an open request of their own;
 -- an officer sees the moves the request allows ([Approve], [Reject], which asks for the reason, [Fulfilled]) and the
 -- "looks delivered" and "looks paid" proposals. The tooltip of a row gives the reason, the tip (to those who may see it)
--- and the history. Handing the item over stays manual (BANK-24), and so does paying a tip (BANK-26): the addon never
+-- and the history. A request closed because its author left the guild says so in its status and tooltip (BANK-29).
+-- Handing the item over stays manual (BANK-24), and so does paying a tip (BANK-26): the addon never
 -- moves items or gold.
 --
 -- A request is made in the side panel of the Requests page (UI/BankRequestForm.lua): the item picked from the bank as
@@ -45,7 +46,7 @@ local function trim(s) return type(s) == "string" and (s:gsub("^%s+", ""):gsub("
 -- Text
 ---------------------------------------------------------------------------------------------------------------------
 function Mode.KindText(kind) return L["BANKREQ_KIND_" .. tostring(kind):upper()] end
-function Mode.StatusText(status) return L["BANKREQ_STATUS_" .. tostring(status):upper()] end
+function Mode.StatusText(status, left) return L[left and "BANKREQ_STATUS_LEFT" or "BANKREQ_STATUS_" .. tostring(status):upper()] end
 local STATUS_TOKEN = { open = "accent-text", approved = "ok", fulfilled = "ok", rejected = "err", cancelled = "text-3" }
 
 -- What a request is about: "Linen Cloth x20" or "12g 50s".
@@ -62,6 +63,7 @@ function Mode.HistoryLine(h)
 	local e = ns.Roster and ns.Roster:ByGUID(h.by)
 	local who = e and (e.short or e.name) or "?"
 	local ago = ns.Shell and ns.Shell.Ago(max(0, now() - (h.t or 0))) or ""
+	if h.left then return L["BANKREQ_HISTORY_LEFT"]:format(ago) end
 	return L["BANKREQ_HISTORY_LINE"]:format(Mode.StatusText(h.s), who, ago)
 end
 
@@ -255,7 +257,7 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 local function describe(r)
 	r.what = Mode.WhatText(r)
-	r.kindText, r.statusText = Mode.KindText(r.kind), Mode.StatusText(r.status)
+	r.kindText, r.statusText = Mode.KindText(r.kind), Mode.StatusText(r.status, r.left)
 	r.tipText = r.tip and View.MoneyText(r.tip) or nil
 end
 
@@ -383,6 +385,7 @@ end
 function Mode.TooltipLines(d)
 	if type(d) ~= "table" then return nil end
 	local lines = { d.what or "" }
+	if d.left then lines[#lines + 1] = { text = L["BANKREQ_LEFT_LINE"]:format(d.name or "?"), token = "text-3" } end
 	if d.reason then lines[#lines + 1] = d.reason end
 	if d.tipText then lines[#lines + 1] = { text = L["BANKREQ_GIFT_LINE"]:format(d.tipText), token = "accent-text" } end
 	if d.suggestion then lines[#lines + 1] = { text = Mode.SuggestionText(d.suggestion), token = "ok" } end
@@ -502,7 +505,7 @@ local function field(key) return function(d) return d[key] end end
 local function created(d) return d.created end
 local function statusColumn(width)
 	return { id = "status", title = L["BANKREQ_COL_STATUS"], width = width, text = field("statusText"),
-		token = function(d) return STATUS_TOKEN[d.status] or "text-2" end }
+		token = function(d) return d.left and "text-3" or STATUS_TOKEN[d.status] or "text-2" end }
 end
 local function buttonsColumn(width)
 	return { id = "actions", title = "", width = width, sortable = false, text = function() return "" end }
@@ -528,7 +531,7 @@ local function inboxColumns()
 			value = function(d) return d.itemID and (d.count or 1) or nil end },
 		{ id = "gift", title = L["BANKREQ_COL_GIFT"], width = 64, align = "RIGHT", mono = true, text = field("giftText"),
 			value = function(d) return d.tip end, token = function() return "accent-text" end },
-		statusColumn(80),
+		statusColumn(112),
 		{ id = "detail", title = L["BANKREQ_COL_DETAIL"], flex = 1.0, text = function(d) return (Mode.DetailText(d)) end,
 			token = function(d) return select(2, Mode.DetailText(d)) and "accent-text" or "text-3" end },
 		buttonsColumn(244),
