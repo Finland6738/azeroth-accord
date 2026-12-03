@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (errors in event handlers reach the game's error handler, #475)
+
+- A Lua error in one of the addon's internal event handlers (which include all network handlers) was only listed in `/accord debug`, cut short and without a stack. It now also goes to the game's error handler, with its stack, so the error window and error collecting addons show it (review M-16). Each error text is passed once per session, at most 50 different ones; the other handlers still run.
+- No new string, Lua or media file: `/reload` is enough. Not checked in the real client.
+
 ### Fixed (recipe icons outside the Recipes tab, #543)
 
 - **Professions > Levelling** showed the same generic icon on every recipe of the route. The route, the levelling tracker, the shopping list, the craft list (who can craft it), the orders table and the New order window now draw the same icon as the Recipes tab: the item the recipe makes. A missing one is asked to the game and appears when it arrives.

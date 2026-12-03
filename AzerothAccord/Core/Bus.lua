@@ -1,6 +1,6 @@
 -- Bus: a tiny internal publish/subscribe (no dependency on the client). Lua 5.1. Modules talk to each other through
 -- the Bus and their public functions only (SPEC-01 §3). A listener that raises never stops the others: the error is
--- caught with pcall and recorded for /accord debug.
+-- caught with xpcall, recorded for /accord debug and passed to the game's error handler, once per text per session.
 -- Adapted from Azeroth Guild Finder (Core/Bus.lua), same owner, GPL-3.0 (ADR 0018).
 --
 -- Events (arguments in order):
@@ -136,12 +136,14 @@ local Bus = {}
 ns.Bus, ns.modules = Bus, ns.modules or {}
 ns.modules.Bus = Bus
 
-local pcall, type, tostring, ipairs, pairs = pcall, type, tostring, ipairs, pairs
+local pcall, xpcall, type, tostring, ipairs, pairs = pcall, xpcall, type, tostring, ipairs, pairs
 local MAX_ERRORS = 10
+local MAX_REPORTED = 50   -- distinct texts sent to the game's handler: a text with a changing value cannot flood it
 
 local listeners = {}   -- event -> array of functions
 Bus.errors = {}        -- the last MAX_ERRORS: { event = , message = }
 Bus.errorCount = 0
+local reported, reportedCount = {}, 0   -- error text -> true: already sent to the game's error handler
 
 -- Subscribes `fn` to `event`. The same function is registered once per event. Returns true when added.
 function Bus:On(event, fn)
@@ -174,6 +176,17 @@ local function record(event, message)
 	if #Bus.errors > MAX_ERRORS then table.remove(Bus.errors, 1) end
 end
 
+-- xpcall's message handler: it runs before the stack unwinds, so the game's error handler (and the addons that collect
+-- errors) reads the stack of the failing listener. A handler that raises is ignored.
+local function report(err)
+	local text = tostring(err)
+	if not reported[text] and reportedCount < MAX_REPORTED and type(geterrorhandler) == "function" then
+		reported[text], reportedCount = true, reportedCount + 1
+		pcall(function() geterrorhandler()(err) end)
+	end
+	return err
+end
+
 -- Calls every listener of `event` in subscription order; returns the number of listeners that ran without error.
 -- The list is copied first, so a listener may subscribe or unsubscribe while the event is delivered.
 function Bus:Emit(event, ...)
@@ -182,7 +195,7 @@ function Bus:Emit(event, ...)
 	local copy, ok = {}, 0
 	for i, f in ipairs(list) do copy[i] = f end
 	for _, f in ipairs(copy) do
-		local success, err = pcall(f, ...)
+		local success, err = xpcall(f, report, ...)   -- the client's xpcall forwards the arguments
 		if success then ok = ok + 1 else record(event, err) end
 	end
 	return ok

@@ -41,6 +41,38 @@ describe("Bus", function()
 		truthy(reached)
 		eq(bus().errorCount, 1)
 		contains(table.concat(bus():DebugLines(), "\n"), "listener broke")
+		Mock.ClearErrors()
+	end)
+
+	it("passes a listener error to the game's error handler, with its stack, once per text", function()
+		local seen = {}
+		seterrorhandler(function(message) seen[#seen + 1] = { message = message, stack = debugstack() } end)
+		local text, got = "first", nil
+		bus():On("T_G", function() error(text) end)
+		bus():On("T_G", function(a, _, c) got = { a, c } end)
+		eq(bus():Emit("T_G", 1, nil, 3), 1)
+		eq(bus():Emit("T_G", 1, nil, 3), 1)
+		eq(got[1], 1)
+		eq(got[2], 3)
+		eq(#seen, 1)
+		contains(seen[1].message, "first")
+		contains(seen[1].stack, "test_core.lua")
+		eq(bus().errorCount, 2)
+		text = "second"
+		bus():Emit("T_G")
+		eq(#seen, 2)
+		contains(seen[2].message, "second")
+		Mock.ClearErrors()
+	end)
+
+	it("keeps delivering when the game's error handler raises", function()
+		seterrorhandler(function() error("handler broke") end)
+		local reached = false
+		bus():On("T_H", function() error("listener broke") end)
+		bus():On("T_H", function() reached = true end)
+		eq(bus():Emit("T_H"), 1)
+		truthy(reached)
+		Mock.ClearErrors()
 	end)
 
 	it("allows a listener to unsubscribe itself while delivering", function()
