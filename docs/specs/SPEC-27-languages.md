@@ -168,7 +168,7 @@ Controllato sui file di `AzerothAccord/Media/Fonts` (la tabella `cmap`):
 
 ### 10.4 Lo stato delle lingue
 
-- **LANG-96** `tools/locale_status.py` (M23.2) scrive per ogni lingua: chiavi presenti, chiavi mancanti, chiavi uguali all'inglese fuori dalla lista di LANG-91, percentuale. Con `--write` aggiorna `complete` nella riga `Register` di ogni file (LANG-21). `tools/check_addon.py` fallisce se un file dice `complete = true` e non lo è.
+- **LANG-96** `tools/locale_status.py` (M23.2) scrive per ogni lingua: chiavi presenti, chiavi mancanti, chiavi uguali all'inglese fuori dalla lista di LANG-91, percentuale. Con `--write` aggiorna `complete` nella riga `Register` di ogni file (LANG-21). `tools/check_addon.py` fallisce se un file dice `complete = true` e non lo è. Fallisce anche se una chiave inglese non è mai letta dal codice (scritta per intero, o composta con un prefisso o un suffisso letterale), salvo quelle tenute apposta in `KEPT_UNREAD` (#478).
 
 ## 11. Controlli e test (M23.2)
 

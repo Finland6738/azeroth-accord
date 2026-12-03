@@ -83,7 +83,7 @@ def s_social():
               ("Wren", "HUNTER", 24, 2.0, 7), ("Quill", "WARLOCK", 0, 0, 0)]
     rows = ""
     for n, c, idx, eff, part in people:
-        txt = T("SOC_LIST_ROW", idx, eff, part) if idx else T("SOC_LIST_LOW", T("SOC_HOURS", 3.4))
+        txt = f"{idx}  ·  {eff:.1f}  ·  {part}" if idx else "-"  # the table's columns: index, effective, partners
         rows += (f'<div style="height:28px;line-height:28px;border-top:1px solid var(--border-subtle);{"color:var(--text-3)" if not idx else ""}">{badge(c)}{name(n, c)}'
                  f'<span style="float:right" class="small muted">{esc(txt)}</span></div>')
     lst = card(f'<h2>{esc(T("SOC_LIST_TITLE"))}</h2><div class="muted small" style="margin-bottom:8px">{esc(T("SOC_LIST_NOTE"))}</div>{rows}', "flex:1;min-width:0;padding:4px 6px;border:none;background:none;box-shadow:none")

@@ -11,7 +11,8 @@ entry in docs/third-party.md.
 Locale rules (ADR 0015, ADR 0039): every L["KEY"] used in the code has an English string in Locale/enUS.lua (AceLocale
 answers with the key itself for a missing one, which would hide the mistake), and each of the eight other tables (listed
 in the TOC) has no key English does not have (a typo that would never show) and every English key when it says
-`complete = true` (SPEC-27 LANG-96); tools/locale_status.py writes the flag.
+`complete = true` (SPEC-27 LANG-96); tools/locale_status.py writes the flag. Every English key is used by the code
+(`unused_keys`: written whole, or built from a literal prefix or suffix), so no table carries a dead string.
 
 Usage: python -I -X utf8 tools/check_addon.py (also called by tools/check_docs.py)
 """
@@ -286,6 +287,35 @@ def locale_keys(name):
         return set(re.findall(r'^L\["([^"]+)"\]\s*=', f.read(), re.M))
 
 
+# Keys kept although nothing reads them, on purpose. RH_CALENDAR_DESCRIPTION: the calendar event has the same English text
+# for the whole guild (SPEC-27 LANG-80); the key stays for the translators (Data/RaidHelper.lua).
+KEPT_UNREAD = {"RH_CALENDAR_DESCRIPTION"}
+
+
+def unused_keys(keys, sources):
+    """The `keys` no source of `sources` (Lua, XML, TOC texts) reads, sorted. A key is read when its name is written in
+    the code, when it starts with a literal ending in "_" (`L["GRP_ERR_" .. code]`), or when it is a read key (by these
+    same rules) plus a literal suffix starting with "_" (`L[label .. "_TIP"]`). Comment lines do not count. Generous on
+    purpose: a dead key of a family built this way is not seen, but a live key is never reported."""
+    code = "\n".join(re.sub(r"(?m)^\s*--.*$", "", text) for text in sources)
+    words = set(re.findall(r"\w+", code))
+    prefixes = tuple(set(re.findall(r'"([A-Z][A-Z0-9_]*_)"', code)))
+    suffixes = set(re.findall(r'"(_[A-Z0-9_]+)"', code))
+
+    def read(key):
+        return key in words or key.startswith(prefixes) or any(
+            key.endswith(s) and len(key) > len(s) and read(key[:-len(s)]) for s in suffixes)
+
+    return sorted(k for k in keys if not read(k))
+
+
+def code_sources():
+    for path in [TOC, os.path.join(ADDON, "Bindings.xml"), *lua_files()]:
+        if os.path.isfile(path):
+            with open(path, encoding="utf-8") as f:
+                yield f.read()
+
+
 # The tables besides English, in the order of SPEC-27 §2 (Core/Locales.lua LANGS).
 LOCALES = ("itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN")
 
@@ -308,6 +338,8 @@ def check_locale(problems):
         used = set(re.findall(r'L\["([A-Za-z0-9_]+)"\]', text)) | set(re.findall(r'labelKey\s*=\s*"(\w+)"', text))
         for key in sorted(used - have):
             problems.append(f"{os.path.relpath(path, ROOT)}: L[\"{key}\"] has no string in Locale/enUS.lua")
+    for key in unused_keys(have - KEPT_UNREAD, code_sources()):
+        problems.append(f"Locale/enUS.lua: L[\"{key}\"] is not used by the code (remove it from the nine tables)")
     toc_text = open(TOC, encoding="utf-8").read()
     for code in LOCALES:
         name = f"{code}.lua"

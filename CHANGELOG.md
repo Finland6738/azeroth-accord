@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Removed (unused interface strings, #478)
+
+- 22 strings no view reads any more are gone from the nine language tables (review M-20).
+- `tools/check_addon.py` now fails on an English key the code never reads: written whole, or built from a literal prefix (`"GRP_ERR_" .. code`) or suffix (`label .. "_TIP"`). A key used only by tests or tools counts as unused; `RH_CALENDAR_DESCRIPTION` is kept on purpose.
+- Only language files changed in the addon: `/reload` is enough. Not checked in the real client.
+
 ### Fixed (errors in event handlers reach the game's error handler, #475)
 
 - A Lua error in one of the addon's internal event handlers (which include all network handlers) was only listed in `/accord debug`, cut short and without a stack. It now also goes to the game's error handler, with its stack, so the error window and error collecting addons show it (review M-16). Each error text is passed once per session, at most 50 different ones; the other handlers still run.
