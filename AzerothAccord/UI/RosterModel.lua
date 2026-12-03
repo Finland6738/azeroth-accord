@@ -7,7 +7,7 @@
 --   m:SetSearch("bob"); m:SetFilter("online", true); m:SetSort("level", true); m:SetGrouped(true)
 --   m:Rows()  -> { { kind = "member"|"group"|"alt", entry, group, depth, expanded, count, id }, ... }
 --
--- ROS-01: sort by every column, search by name (and profession), filters online / class / rank / profession / mains only.
+-- ROS-01: sort by every column, search by name (and profession), filters online / class / rank / profession.
 -- ROS-02: grouped by account: one row per account (its main) with the alts under it, expandable.
 -- The choices of the player (columns, sort, grouped) are saved per character in char.ui (SPEC-04 §2).
 local ADDON_NAME, ns = ...

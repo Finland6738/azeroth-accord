@@ -25,7 +25,7 @@
 --                it decides the loot source ("fdcp" only when the addon is FDCP).
 -- Providers      Integrations:Provider(datum) gives the module that answers for the chosen source: Data/FDCP.lua for
 --                "fdcp", Integrations.OWN for Accord's own season roster (Data/Season.lua fills it, M10.3), nil
---                for loot "none" (Accord has no loot engine, SPEC-10 Q6). Every provider has `id` and Level().
+--                for loot "none" (Accord has no loot engine, SPEC-10 Q6). Both have Season() and Entry(name); only OWN has `id` and Level().
 -- Switch         Core/Features.lua "season" (M10; also on with "raid"): while it is off, nothing is detected at login or
 --                on ADDON_LOADED, no officer can choose a source (SetSource: false, "off"), the data set `guildcfg` is
 --                neither accepted nor sent (Net/Store.lua) and /accord debug has no Integrations section. The loot source

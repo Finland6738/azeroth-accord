@@ -34,8 +34,8 @@ After that day the organizer presses **Draw**, once. Each participant then reads
 
 - **Only you learn whom you give to.** Not the person you give to, not the other members, not the organizer's page.
 - When you join, your computer makes a **key** that goes to the organizer alone, in a whisper. The draw is published to the guild with each pair **sealed with its giver's key**: only your key opens your pair, and nobody can tell which pair is whose.
-- **The draw is done once and cannot be repeated**, by anybody, the organizer included. The event fixes the draw in advance with a secret of the organizer's computer, so pressing Draw again would give the very same pairs; the draw and its pairs are written once and every addon refuses another one; and right after the draw the organizer's computer deletes the secret and the keys, so it cannot work the pairs out again.
-- The limit: the organizer's computer knows the pairs for the moment of the draw. A modified addon on that computer could keep them. Accord shows the organizer only the number of pairs.
+- **The draw is done once and cannot be repeated**, by anybody, the organizer included. The event fixes the draw in advance with a secret of the organizer's computer, so pressing Draw again would give the very same pairs; the draw and its pairs are written once and every addon refuses another one; and right after the draw the organizer's addon deletes the secret and the keys.
+- The limit: from the first join until the draw, the secret and everybody's keys are stored readable in the addon's saved data on the organizer's computer. An organizer who opens that file with a text editor (or keeps a copy of it), or uses a modified addon, can learn the pairs. Accord itself shows the organizer only the number of pairs.
 
 ### For officers
 

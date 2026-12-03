@@ -4,14 +4,14 @@ Type them in the chat box. `/acc` works everywhere `/accord` does.
 
 | Command | What it does |
 |---|---|
-| `/accord` | Opens or closes the Accord window (you must be in a guild) |
+| `/accord` | Opens or closes the Accord window; without a guild, the short window of [Guild discovery](Guild-Discovery) (**Guilds**, **Personal**, **Settings**) |
 | `/accord inbox` | Opens the **Action Center**, the list of what waits for you (see [Action Center](Action-Center)) *(M9.2, from `v0.9.0`)* |
 | `/accord news` | Opens the **Announcements** page of Home (see [Announcements](Announcements)) *(M14.2, from `v0.14.0`)* |
 | `/accord motd` | Opens the **MOTD history** page of Home (see [MOTD History](MOTD-History)) *(M14.3, from `v0.14.0`)* |
 | `/accord polls` | Opens the **Polls** page of Community (see [Polls](Polls)) *(M14.4, from `v0.14.0`)* |
 | `/accord kudos` | Opens the **Kudos** page of Community, the notes that came with your likes (see [Kudos](Kudos)) *(M14.5, from `v0.14.0`)* |
 | `/accord rares` | Opens the **Sightings** page of Community; `/accord rares share` sends your target, or the rare that waits (see [Rare sightings](Rare-Sightings)) *(M15.2, from `v0.15.0`)* |
-| `/accord guild Name-Realm` | Asks a player outside your guild for their guild's public profile, from a character without a guild (see [Guild discovery](Guild-Discovery)) *(M20.4, from `v0.20.0`)* |
+| `/accord guild [Name-Realm]` | Asks a player outside your guild (without a name, the player you target) for their guild's public profile, from a character without a guild (see [Guild discovery](Guild-Discovery)) *(M20.4, from `v0.20.0`)* |
 | `/accord builds` | Opens **Talent trees** in the **Builds** destination: the guild's talent builds, gear sets, stat priorities and guides (see [Guild builds](Guild-Builds)); up to `v0.18.0`, the **Builds** page of Community *(M15.7, from `v0.15.0`; the destination from `v0.18.1`)* |
 | `/accord legacy` | Opens the **Legacy** page of Community: the guild's firsts (see [Guild legacy](Guild-Legacy)) *(M15.3, from `v0.15.0`)* |
 | `/accord bingo` | Opens the **Bingo** page of Community: the weekly card and the bounties (see [Bingo and bounties](Bingo-and-Bounties)) *(M15.4, from `v0.15.0`)* |

@@ -22,8 +22,9 @@
 -- function of s and of the participants' keys: seed = HMAC(s, "santa:<event>:draw|" .. the GUIDs and keys, sorted),
 -- a Fisher-Yates shuffle from HMAC(seed, ...) and each one gives to the next in the circle (one cycle: nobody draws
 -- itself). Pressing Draw twice gives the same pairs; D: and every P: are written once and refused as "locked" when
--- another one comes, from the organizer too; and once written, s and the keys received are deleted, so not even the
--- organizer's computer can work the pairs out again. A pair is g = the first 16 hex of HMAC(x, "santa:<event>:g") and
+-- another one comes, from the organizer too; and once written, s and the keys received are deleted. That does not hide
+-- the pairs from the organizer: until the draw s and the keys are readable in their SavedVariables, enough to work the
+-- pairs out (SPEC-19 §7.6; no public-key cryptography here). A pair is g = the first 16 hex of HMAC(x, "santa:<event>:g") and
 -- c = the recipient's GUID, padded with zero bytes to 24, XOR the first 24 bytes of HMAC(x, "santa:<event>:c"): only the
 -- holder of x finds its g and opens its c. Accord moves no gift and no gold (COM-03).
 --
@@ -674,7 +675,7 @@ function Santa:Draw(id)
 		local g, c = Santa.Seal(p.giver.x, id, p.recipient.guid)
 		store():Put(Santa.SET, ("P:%d:%s"):format(n, g), { c = c })
 	end
-	-- forgotten: the organizer's computer cannot work the pairs out again
+	-- forgotten: the addon cannot work the pairs out again (a copy of the saved file still could, SPEC-19 §7.6)
 	b.secret[id], b.got[id] = nil, nil
 	list, entries, secret = nil, nil, nil
 	emit("SANTA_CHANGED", id)

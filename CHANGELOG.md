@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Docs (match the docs to the code, review D-02…D-12, #450)
+
+- Wiki, READMEs, specs and code comments now say what the code does: `/accord` without a guild and `/accord guild` with a target; the rail and pages table of the Interface tour; the four Settings pages; a profession click opens the guild's recipes (member lists are off); no *Mains only* filter; the language setting; the real limit of the Secret Santa secrecy ([SPEC-19 §7.6](docs/specs/SPEC-19-community.md#76-limiti-noti)); which API names the dump has; rail names off by default; the two season-roster providers do not share one interface ([SPEC-14 §3.2](docs/specs/SPEC-14-calendar-raids-season.md#32-linterfaccia-dei-fornitori)). No behaviour change.
+
 ### Changed (Builds class list highlight, #443)
 
 - **Builds**: in the class list the **open class** has the highlighted background; the **chosen spec** is written in teal (`control-active`, a shade per theme) instead of having its own background, and spec rows get a light teal background on mouse over ([SPEC-10 Q263](docs/specs/SPEC-10-risks-open-questions.md), a proposal). Replaces the selection rule of #372. No new media file or text: `/reload` is enough. Not checked in the real client.

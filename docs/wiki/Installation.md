@@ -7,7 +7,7 @@
 3. Start the game; at the character screen, open *AddOns* and check that Azeroth Accord is enabled.
 4. In game, open the guild window: the **Accord** tab is under the four tabs of the game. You can also type `/accord`.
 
-The interface follows the language of your game client: English, and Italian in an Italian client (`itIT`).
+The interface follows the language of your game client when Accord is translated into it (nine languages), else it is in English; you can also choose it in *Settings → General → Language* (see [Languages](Languages)).
 
 ![The Roster in the Italian interface](../specs/mockups/previews/it-roster.webp)
 

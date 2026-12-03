@@ -5,11 +5,13 @@
 -- only GUILD, OFFICER and WHISPER, ADR 0004) and the club, group, trade skill, guild bank and Battle.net helpers and
 -- the feature capabilities of SPEC-01 §5 are new.
 --
--- Every name used here is in the Forever API dump (../WoW-Addons/docs/api.json) except C_TradeSkillUI.GetAllRecipeIDs
--- and GetFilteredRecipeIDs, GetGuildRosterLastOnline and the guild event log (QueryGuildEventLog, GetNumGuildEvents,
--- GetGuildEventInfo), marked [verify]. The M0 probe results are not in yet, so the
--- APIs the spec marks [verify] (S2 club fields, S3 guild recipes, S4 own recipes, S5 OFFICER, S7 group GUIDs, S8
--- BattleTag, S9 bank logs) all go through here and degrade to nil / false / "unknown" without an error.
+-- Names used here are checked against the Forever API dump (../WoW-Addons/docs/api.json). Many are only named there,
+-- without a signature (GetGuildRosterLastOnline and the guild event log QueryGuildEventLog, GetNumGuildEvents,
+-- GetGuildEventInfo among them), marked [verify]. Some older global fallbacks are not in it (CanEditOfficerNote,
+-- GetInspectGuildInfo, InviteUnit, GetItemInfo, GetItemInfoInstant, GetContainerItemInfo, GetContainerNumSlots,
+-- IsAddOnLoaded): harmless, since every call is guarded. The M0 probe results are not in yet, so the APIs the spec
+-- marks [verify] (S2 club fields, S3 guild recipes, S4 own recipes, S5 OFFICER, S7 group GUIDs, S8 BattleTag, S9 bank
+-- logs) all go through here and degrade to nil / false / "unknown" without an error.
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local Compat = {}
@@ -419,8 +421,8 @@ function Guild.RosterRow(index)
 	}
 end
 
--- The guild's event log (SPEC-16 §5.1, ONB-01) [verify]: the global functions are not in the Forever dump (only the
--- event GUILD_EVENT_LOG_UPDATE is). HasEventLog is false without them.
+-- The guild's event log (SPEC-16 §5.1, ONB-01) [verify]: the Forever dump names the global functions without a signature (and has the
+-- event GUILD_EVENT_LOG_UPDATE). HasEventLog is false without them.
 Guild.MAX_EVENTS = 200
 function Guild.HasEventLog()
 	return type(Resolve("QueryGuildEventLog")) == "function" and type(Resolve("GetNumGuildEvents")) == "function"
@@ -1124,7 +1126,7 @@ function TradeSkill.OwnSkills()
 end
 
 -- The recipe ids of the open profession window [verify S4: whether the window must be open]: GetAllRecipeIDs, else
--- GetFilteredRecipeIDs (neither is in the dump). A list of numbers, or nil; the second result is "all" or "filtered"
+-- GetFilteredRecipeIDs (no signature in the dump). A list of numbers, or nil; the second result is "all" or "filtered"
 -- (the filtered list follows the window's search and filters, so it may be partial).
 function TradeSkill.RecipeIDs()
 	for _, def in ipairs({ { "C_TradeSkillUI.GetAllRecipeIDs", "all" }, { "C_TradeSkillUI.GetFilteredRecipeIDs", "filtered" } }) do
@@ -1174,7 +1176,7 @@ function TradeSkill.Open(skillLine)
 end
 
 -- true when the open window shows somebody else's recipes: a profession link from the chat (IsTradeSkillLinked), the
--- guild's view of a member (IsTradeSkillGuild) [verify S4: neither is in the dump] or an NPC's crafting (IsNPCCrafting,
+-- guild's view of a member (IsTradeSkillGuild) [verify S4: no signature in the dump] or an NPC's crafting (IsNPCCrafting,
 -- in the dump). Its "learned" flags are not the player's, so nothing of it is published.
 function TradeSkill.IsOthersWindow()
 	for _, path in ipairs({ "C_TradeSkillUI.IsTradeSkillLinked", "C_TradeSkillUI.IsTradeSkillGuild", "C_TradeSkillUI.IsNPCCrafting" }) do
@@ -2810,14 +2812,14 @@ local CAPS = {
 	{ "guild.GetNumGuildMembers", "guild", "GetNumGuildMembers", call = true },
 	{ "guild.GetGuildRosterInfo", "guild", "GetGuildRosterInfo" },
 	{ "guild.CanViewOfficerNote", "guild", "C_GuildInfo.CanViewOfficerNote", call = true },
-	{ "guild.GetGuildRosterLastOnline", "guild", "GetGuildRosterLastOnline", note = "[verify] not in the dump" },
+	{ "guild.GetGuildRosterLastOnline", "guild", "GetGuildRosterLastOnline", note = "[verify] no signature in the dump" },
 	{ "guild.GuildRoster", "guild", "C_GuildInfo.GuildRoster" },
 	{ "guild.GuildControlGetRankFlags", "guild", "C_GuildInfo.GuildControlGetRankFlags" },
 	{ "guild.GuildControlGetNumRanks", "guild", "GuildControlGetNumRanks", call = true },
 	{ "guild.GuildControlGetRankName", "guild", "GuildControlGetRankName" },
-	{ "guild.QueryGuildEventLog", "guild", "QueryGuildEventLog", note = "[verify] not in the dump" },
-	{ "guild.GetNumGuildEvents", "guild", "GetNumGuildEvents", note = "[verify] not in the dump" },
-	{ "guild.GetGuildEventInfo", "guild", "GetGuildEventInfo", note = "[verify] not in the dump" },
+	{ "guild.QueryGuildEventLog", "guild", "QueryGuildEventLog", note = "[verify] no signature in the dump" },
+	{ "guild.GetNumGuildEvents", "guild", "GetNumGuildEvents", note = "[verify] no signature in the dump" },
+	{ "guild.GetGuildEventInfo", "guild", "GetGuildEventInfo", note = "[verify] no signature in the dump" },
 	{ "guild.CanGuildPromote", "guild", "CanGuildPromote", call = true, note = "[verify]" },
 	{ "guild.CanGuildDemote", "guild", "CanGuildDemote", call = true, note = "[verify]" },
 	{ "guild.CanGuildRemove", "guild", "CanGuildRemove", call = true, note = "[verify]" },
@@ -2861,10 +2863,10 @@ local CAPS = {
 	{ "tradeskill.GetGuildMemberRecipes", "tradeskill", "GetGuildMemberRecipes", note = "[verify S3]" },
 	{ "tradeskill.GetProfessions", "tradeskill", "GetProfessions" },
 	{ "tradeskill.GetProfessionInfo", "tradeskill", "GetProfessionInfo" },
-	{ "tradeskill.GetAllRecipeIDs", "tradeskill", "C_TradeSkillUI.GetAllRecipeIDs", note = "[verify S4] not in the dump" },
-	{ "tradeskill.GetFilteredRecipeIDs", "tradeskill", "C_TradeSkillUI.GetFilteredRecipeIDs", note = "[verify S4] not in the dump" },
+	{ "tradeskill.GetAllRecipeIDs", "tradeskill", "C_TradeSkillUI.GetAllRecipeIDs", note = "[verify S4] no signature in the dump" },
+	{ "tradeskill.GetFilteredRecipeIDs", "tradeskill", "C_TradeSkillUI.GetFilteredRecipeIDs", note = "[verify S4] no signature in the dump" },
 	{ "tradeskill.GetRecipeInfo", "tradeskill", "C_TradeSkillUI.GetRecipeInfo" },
-	{ "tradeskill.GetCategoryInfo", "tradeskill", "C_TradeSkillUI.GetCategoryInfo", note = "[verify S4] not in the dump" },
+	{ "tradeskill.GetCategoryInfo", "tradeskill", "C_TradeSkillUI.GetCategoryInfo", note = "[verify S4] no signature in the dump" },
 	{ "tradeskill.GetRecipeSchematic", "tradeskill", "C_TradeSkillUI.GetRecipeSchematic", note = "[verify] fields (SPEC-10 R21)" },
 	{ "inventory.GetContainerItemInfo", "inventory", "C_Container.GetContainerItemInfo", note = "bags and bank (SPEC-17 §5.4)" },
 	{ "inventory.GetInboxNumItems", "inventory", "GetInboxNumItems", note = "[verify] mail (SPEC-10 R22)" },

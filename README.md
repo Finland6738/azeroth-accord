@@ -31,7 +31,7 @@
 | **Sortable lists** *(from `v0.13.0`)* | Every list with columns is a table sorted by a click on its titles, lists without columns have a *Sort by* menu, and each list remembers its order for every character |
 | **Alts** | Click a character to see every character of the same Battle.net account on the realm, without asking |
 | **Contacts** | BattleTag and Discord of every member using the addon, one click to copy, native "Add BattleTag friend" |
-| **Professions** | Guild recipes: every recipe of a profession, its required level and who in the guild can craft it; click a member's profession to see their recipes, learned and missing; search "who can craft…"; send a craft request |
+| **Professions** | Guild recipes: every recipe of a profession, its required level and who in the guild can craft it; click a member's profession to open the guild's recipes of that profession; search "who can craft…"; send a craft request |
 | **Likes** | One like from each account to each other account, never to yourself, irreversible, anonymous totals |
 | **Social index** | How many different guildmates each player really groups with (effective partners), a map of the guild's groups, and "play with someone new" suggestions |
 | **Guild bank** | Bank contents from the last visit of any member, logs, donations, withdrawal requests made from the item's row (with an optional tip) and deposit requests, listed in an Inbox for everyone and approved by officers |

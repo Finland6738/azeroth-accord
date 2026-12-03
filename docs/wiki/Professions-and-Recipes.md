@@ -43,7 +43,7 @@ Your own recipes are shared when you open your profession window with the addon:
 
 ## Who can craft
 
-Open the **Professions** view (`/accord professions`, or the **Recipes** page of the **Professions** icon), pick the profession in the menu at the left and **click a recipe**: the characters who can craft it appear right under it, **online members first**, with the characters of one player together. The search box at the right of the tabs filters the recipes by name. Click a member to see all their recipes. The search covers the members **whose recipe list is known**; if nobody shows, open a few members' recipes (the addon asks for them).
+Open the **Professions** view (`/accord professions`, or the **Recipes** page of the **Professions** icon), pick the profession in the menu at the left and **click a recipe**: the characters who can craft it appear right under it, **online members first**, with the characters of one player together. The search box at the right of the tabs filters the recipes by name. A click on a member does nothing (their own recipe list is switched off for now). The search covers the members **whose recipe list is known**; a member's list arrives when they open their profession window with Azeroth Accord.
 
 ## Request craft
 
@@ -176,6 +176,6 @@ When it ends, the seller sees the winner and presses **Sold to ...** (or **Not s
 
 - **The list of a member is not there**: the game does not always give recipe lists, and a member's addon shares theirs only after they open the profession window with Azeroth Accord. The panel says so, and asks for the list by itself while somebody who has it is online.
 - **A recipe shows as "Recipe 1234"**: the game has not given its name yet; it appears in a moment.
-- **"Who can craft" finds nobody**: it searches the members whose list is known. Open a few members' recipes (the addon asks for them) and search again.
+- **"Who can craft" finds nobody**: it searches the members whose list is known. Ask the members to open their profession window with Azeroth Accord, then search again.
 
 See also the [[FAQ]].

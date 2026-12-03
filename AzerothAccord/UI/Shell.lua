@@ -370,7 +370,7 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- The navigation rail (ui-style §9.11; M3 navigation rail, icons and their names)
 ---------------------------------------------------------------------------------------------------------------------
--- true while the rail writes the name under each icon (Settings -> Appearance, on by default).
+-- true while the rail writes the name under each icon (Settings -> Appearance, off by default).
 function Shell.RailLabels()
 	return ns.Config ~= nil and ns.Config.db ~= nil and ns.Config:Get("account.settings.railLabels") == true
 end

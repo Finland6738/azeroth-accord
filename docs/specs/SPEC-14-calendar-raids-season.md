@@ -74,19 +74,16 @@ Non dipendono dalla fonte: **eventi e risposte** (sempre il calendario del gioco
 
 ### 3.2 L'interfaccia dei fornitori
 
-`Integrations:Provider("raid")` dà `Integrations.OWN` (riempito da `Data/Season.lua` in M10.3) o `ns.FDCP`. Entrambi rispondono alle stesse funzioni; `nil` vuol dire "non su questo client", mai "vuoto":
+`Integrations:Provider("raid")` dà `Integrations.OWN` (riempito da `Data/Season.lua` in M10.3) o `ns.FDCP`. I due **non** hanno la stessa interfaccia: in comune hanno solo `Season()` ed `Entry(name)` (RAID-03); `nil` vuol dire "non su questo client", mai "vuoto":
 
-| Funzione | Risultato |
-|---|---|
-| `Level()` | `1` (legge), `0` (solo riconosciuto), `nil` (assente); `OWN` è sempre `1` |
-| `Season()` | `{ id, name, state = "OPEN" \| "CLOSED", start }` |
-| `Entries()` | `{ { name, guid?, class, role, ms1, ms2?, os?, note?, unsure?, alts? } }`: la season corrente |
-| `Entry(name)` | una voce; un alt dà la voce del suo main (`viaAlt`) |
-| `Lineup(eventKey)` | `{ raid = { nomi }, bench = { nomi } }` della serata legata all'evento, o `nil` |
-| `CanDeclare()` | `true` solo per `OWN` con una season aperta; FDCP sempre `false` |
-| `Gaps()` | che cosa manca al fornitore su questo client: `{ "ms2", "os", "avail", "night" }` (il client di un membro con FDCP) |
+| Funzione | `OWN` | `ns.FDCP` |
+|---|---|---|
+| `Season()` | `{ id, name, state = "OPEN" \| "CLOSED", start }` | `{ id, name, state, updated, asOf }` |
+| `Entry(name)` | `{ name, guid?, class, role, ms1, ms2?, os?, note?, unsure? }` per quel nome, nella season aperta | la voce del pool convertita con `Composition.FromPool` (un alt dà quella del suo main, anche inattivo) |
+| `id`, `Level()` | `"accord"`; `1`, o `nil` con le season spente | non ci sono (il livello lo dà `Integrations:Detect("fdcp")`) |
+| `Entries()`, `Lineup(eventKey)`, `CanDeclare()`, `Gaps()` | le voci della season corrente, la composizione, se si può dichiarare, `{}` | non ci sono: `Pool()` e `Night()` fanno la parte di `Entries` e `Lineup` |
 
-`UI/Season.lua` e `UI/Events.lua` leggono solo questa interfaccia. Le lacune di `Gaps()` si dicono in una riga ("FDCP shows MS2 and OS to officers only"), mai come una colonna vuota.
+Con FDCP come fonte `UI/Season.lua`, `UI/Events.lua` e gli altri lettori chiamano direttamente le funzioni di `ns.FDCP`. Le lacune dei dati di FDCP si dicono in una riga ("FDCP shows MS2 and OS to officers only"), mai come una colonna vuota.
 
 ### 3.3 FDCP come fonte
 
