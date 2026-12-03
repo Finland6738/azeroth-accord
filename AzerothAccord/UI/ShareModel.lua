@@ -10,7 +10,6 @@
 -- choice of the player.
 -- A row with `visible` shows only while that function says true. A row with `feature` shows only while that switch of
 -- Core/Features.lua is on.
--- The other characters' own `accounts` rows are not shown as published by this one (SPEC-11 §5): the page says so.
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local L = ns.L
@@ -802,7 +801,7 @@ Model.Add("gstats", { set = "gstats", feature = "discovery", build = builders.gs
 	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_GSTATS", always = true })
 
 -- added after the sets above, under the recipes (SPEC-13 §8.3)
-Model.Add("addons", { set = "addons", feature = "census", build = builders.addons, order = 4, title = "SHARE_ADDONS",
+Model.Add("addons", { set = "addons", feature = "census", build = builders.addons, order = 3, title = "SHARE_ADDONS",
 	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_ADDONS", always = true })
 
 if ns.addon then ns.addon.ShareModel = Model end

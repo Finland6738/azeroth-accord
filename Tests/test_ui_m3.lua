@@ -109,9 +109,13 @@ describe("every view follows ui-style §9", function()
 			check(open("quiz"), "quiz/result " .. row.id, seen)
 		end
 		check(open("santa"), "santa", seen)
-		-- the quests, one chosen: the holders panel beside the table (M16.5)
+		-- the quests, one opened under its row (#383, the default mode), then one chosen in table mode: the holders panel
+		-- beside the table (M16.5)
 		local quest = A().Quests:Rows()[1]
 		open("quests")
+		truthy(A().QuestsView:Expand(quest.id))
+		check(open("quests"), "quests/detail", seen)
+		A().QuestsView:SetMode("table")
 		A().QuestsView:Choose(quest.id)
 		truthy(A().QuestHolders:IsShown())
 		check(open("quests"), "quests/holders", seen)

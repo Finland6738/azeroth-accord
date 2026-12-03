@@ -786,8 +786,8 @@ Non provato nel client vero.
   `shopping_cart_off`; un pulsante in una riga stretta di un elenco resta di solo testo, **tranne** quelli delle richieste
   alla banca (proprietario, 2026-11-30): *Approva* `check`, *Rifiuta* `close`, *Consegnata* `done_all`, *Annulla*
   `cancel`, in un pulsante compatto (icona 16); quando le etichette non stanno nella colonna restano le sole icone, con
-  il nome nel tooltip. Un pulsante con icona e larghezza fissa
-  si allarga se il contenuto non ci sta.
+  il nome nel tooltip. Un pulsante a larghezza fissa, con o senza
+  icona, si allarga se il contenuto non ci sta (UI-11).
 - **Icone dei gruppi** (proprietario, 2026-11-30): `group` la destinazione Gruppi sulla barra (proprietario, 2026-11-30: `group_eye` era uguale a quella del cercagruppi), `group_eye` il cercagruppi (avvisi e *Trova un gruppo*), `group_add` pubblica un
   gruppo, `group` un gruppo in elenco (vuota) e un gruppo **pieno** (piena), `group_remove` chiudere un gruppo e un
   gruppo uscito dall'elenco, `person_check` invitare o accettare in gruppo, `person_cancel` rifiutare una richiesta,

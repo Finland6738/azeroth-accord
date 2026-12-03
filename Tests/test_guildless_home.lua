@@ -130,7 +130,7 @@ describe("the reduced rail without a guild (SPEC-25 §9.1, Q154)", function()
 		Mock.Slash("/accord")
 		truthy(A().Window:IsShown(), "the window opens without a guild")
 		deepEq(railIds(), { "guilds", "personal", "settings" })
-		deepEq(pageKeys("guilds"), { "discover", "discovered" })
+		deepEq(pageKeys("guilds"), { "discover", "discovered", "applications" })   -- My applications: M22.2
 		eq(Sh().selected, "discover", "it opens on Discover")
 		local settings = {}
 		for _, p in ipairs(Sh():PageList("settings")) do settings[#settings + 1] = p.key end

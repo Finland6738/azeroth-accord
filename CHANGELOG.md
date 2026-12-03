@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (stale tests and the order of What I share, before v1.0.0)
+
+- **What I share**: the *Loaded addons* card is back under *Recipes* ([SPEC-13 §8.3](docs/specs/SPEC-13-action-center-notices.md)); removing the *Your characters* card (#417) had pushed it below *Time played together*.
+- **Tests** that had not followed intended changes: a button with a fixed width grows for a long label (review UI-11); the quest holders panel opens in table mode only (#383); *What I share* has no *Your characters* nor *What officers observe* card (#417) and has the activity numbers (#397); the rail without a guild has *My applications* (M22.2).
+
 ### Fixed (flat control outlines, #436)
 
 - **Unchecked boxes and Select fields** no longer have half-missing or shadow-like sides at fractional UI scales ([ui-style §9.3](docs/specs/ui-style.md), [ADR 0042](docs/adr/0042-flat-form-controls-and-teal-active-colour.md)): check boxes, choice chips, text fields and areas, Selects and their menus, the to-do box, the picker tiles and the item and talent frames are flat rectangles with four solid edges of whole physical pixels. The unchecked box has a thicker, more contrasted outline; the Select menu has no shadow. Pill buttons and round chips keep their shape. No new media file: `/reload` is enough. Not checked in the real client.

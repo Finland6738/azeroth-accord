@@ -649,10 +649,10 @@ describe("What I share: the panel shows the records last sent", function()
 			ids[#ids + 1] = r.id
 			truthy(r.to ~= "" and r.when ~= "")
 		end
-		deepEq(ids, { "accounts", "contacts", "recipes", "addons", "coplay", "bank", "bankreq", "likes", "hello", "absence",
+		deepEq(ids, { "contacts", "recipes", "addons", "coplay", "bank", "bankreq", "likes", "hello", "absence",
 			"welcome", "season", "raidev", "avail", "rally", "mentor", "orders", "wish", "board", "auction", "inventory", "shopping", "prices",
 			"levelling",
-			"motd", "ballots", "kudos", "kudosgot", "rares", "legacy", "bingo", "quiz", "santa", "secobs", "quests" })
+			"motd", "ballots", "kudos", "kudosgot", "rares", "legacy", "bingo", "quiz", "santa", "quests", "gstats" })
 		truthy(row("contacts").always)
 	end)
 
@@ -667,29 +667,10 @@ describe("What I share: the panel shows the records last sent", function()
 		eq(row("contacts").rev, S():Get("contacts", ME).rev)
 	end)
 
-	it("the accounts row lists the characters of the record with their guild and the token start, never the whole token", function()
+	it("has no card for the account's characters nor for the guild security (#417); the account record is still sent", function()
 		publishAll()
-		local rec = S():Get("accounts", ME)
-		local text = linesOf("accounts")
-		contains(text, rec.token:sub(1, 4) .. "…")
-		falsy(text:find(rec.token, 1, true))
-		for _, c in ipairs(rec.chars) do contains(text, c.name) end
-		contains(text, "In this guild")
-		eq(row("accounts").records, 1)
-	end)
-
-	it("an alt outside the guild shows its guild and the day it was seen", function()
-		local ALT = "Player-1-0000A0A1"
-		local e = A().Accounts:Register{ guid = ALT, name = "Altchar", realm = "TestRealm", classID = 8, level = 30, guild = "TestRealm/Other" }
-		e.seen = GetServerTime() - 3 * 86400
-		A().Accounts:Publish()
-		local rec = S():Get("accounts", ME)
-		local entry
-		for _, c in ipairs(rec.chars) do if c.guid == ALT then entry = c end end
-		truthy(entry, "the alt is in the record")
-		contains(linesOf("accounts"), "Altchar")
-		contains(linesOf("accounts"), "Other guild: Other")
-		contains(linesOf("accounts"), "seen")
+		for _, id in ipairs({ "accounts", "secobs", "security" }) do isNil(row(id), id) end
+		notNil(S():Get("accounts", ME))
 	end)
 
 	it("the co-play row counts the pairs and minutes of the records sent, per day", function()
@@ -708,7 +689,6 @@ describe("What I share: the panel shows the records last sent", function()
 		publishAll()
 		S():Records("contacts")[BOB] = { id = BOB, author = BOB, rev = 1, time = GetServerTime(), account = "x", battleTag = "Bob#1111" }
 		falsy(linesOf("contacts"):find("Bob#1111", 1, true))
-		falsy(linesOf("accounts"):find("Bob", 1, true))
 	end)
 
 	it("the recipes, bank and request rows come from the own records only", function()
