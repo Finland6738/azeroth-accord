@@ -127,10 +127,10 @@ Vista `progress` (`UI/Progress.lua`, icona `trending_up`), dati da `Data/Progres
 | Modo | Righe | Colonne |
 |---|---|---|
 | *Reputations* | una per fazione vista da almeno un personaggio | *Faction*, poi **un personaggio per colonna, affiancati**: il grado ("Honored") nel nome del gioco (`FACTION_STANDING_LABELn`, altrimenti quello di Accord), Odiato–Non amichevole nel colore di avviso, Onorato–Osannato in `ok`, "-" per una fazione che il personaggio non conosce |
-| *Currencies* | una per valuta | *Currency*, un personaggio per colonna con la sua quantità, *Total*: la somma dei personaggi affiancati; una valuta condivisa da tutto l'account si conta una volta (Q136) |
+| *Currencies* | una per valuta | *Currency*, un personaggio per colonna con la sua quantità, *Total*: la somma dei personaggi della pagina; una valuta condivisa da tutto l'account si conta una volta (Q136) |
 | *Quests* | una per missione del diario di ogni personaggio | *Character* (nel colore della classe), *Quest*, *Level*, *Zone*, *State* (*Failed*, *Ready to turn in*, *Daily*, *Elite*, "Group of 5") |
 
-- Nelle griglie al più **10 personaggi affiancati** (`Progress.GRID_CHARS`): il collegato per primo, poi l'ordine del registro; una riga sotto la tabella dice "N more characters are not shown side by side" (Q135). I personaggi nascosti non ci sono.
+- Nelle griglie **10 personaggi affiancati per pagina** (`Progress.GRID_CHARS`): il collegato per primo, poi l'ordine del registro. Con più di dieci, sotto la tabella stanno *Previous*, "11-20 of 34" e *Next* (issue #456, che risponde a Q135: prima gli altri non si vedevano). La pagina scelta vale per le due griglie, resta ricordata per l'account nel file personale (`progressPage`, §3.1) e, se una griglia ha meno pagine, si mostra l'ultima senza cambiare la scelta; la demo non la scrive. Si calcola **solo la pagina a video**: le liste degli altri personaggi non vengono percorse. Il *Total* delle valute (Q136) e la ricerca per nome valgono sui personaggi della pagina, e il tooltip lo dice. I personaggi nascosti non ci sono.
 - Il **tooltip** di una riga di una griglia ha una riga per personaggio: "Grom: Friendly, 1500 of 6000, read 3 days ago" (quanto dentro il grado), "(at war)", "Aria: 1250 (maximum 15000)", "not known"; per una valuta il totale e, se condivisa, che il totale la conta una volta. Quello di una missione: personaggio, zona, stato, "From the guild's quest list" quando viene dal record `quests` (§4), e l'età della lettura.
 - Ogni colonna è ordinabile (la colonna di un personaggio per grado e reputazione, o per quantità). La ricerca della barra filtra per fazione, valuta, intestazione, missione o zona; il nome di un personaggio tiene tutte le righe.
 - In modalità demo la pagina mostra tre personaggi inventati, tre fazioni, due valute e tre missioni, e non legge né scrive nulla (PER-08).
@@ -361,6 +361,7 @@ AzerothAccordPersonalDB = {
   played = { [GUID] = { t, at, est, b, d } },                -- M19.12, §2.9
   diary = { [GUID] = { list, bosses, items } },           -- M19.13, §2.10
   todo = { n, list, told },                               -- M19.14, §2.11
+  progressPage = n,                                       -- #456, la pagina di Progress (§2.5)
 }
 ```
 

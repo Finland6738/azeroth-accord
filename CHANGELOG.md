@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (Progress shows every character, #456)
+
+- **Personal → Progress**: the characters after the first 10 are no longer left out. *Reputations* and *Currencies* have pages of 10 with **Previous**, **Next** and *11-20 of 34*, in the same order as before; the page is remembered for the account. Only the page on screen is computed. The currency **Total** and the search by character name cover that page (review U-13, SPEC-10 Q135).
+- No new Lua or media file: `/reload` is enough. Not checked in the real client.
+
 ### Added (floating icons: Guild Finder for players without a guild, guild emblem for officers, #529)
 
 - **Officers' icon on screen**: the Guild Master and the officers get a small round icon with the **guild emblem** in miniature (the published profile's emblem or the custom logo, with the guild page's metal frame; a plain shield with the initial when nothing is published). A badge counts the applications waiting. Left click opens or closes Accord; right click opens a **quick list** of the latest five open applications with **Invite to guild** (through the same door as the table, issue #455) and **Decline application** (it asks first, with the table's dialog), **Open all applications** and **Open Accord**. Ported from Azeroth Guild Finder's notification icon. A member never sees it.

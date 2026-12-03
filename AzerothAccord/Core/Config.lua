@@ -213,6 +213,7 @@ Config.rules = {
 	["personal.goldMail"] = { type = "table", optional = true },    -- the daily gold in mail per character (#453, same file)
 	["personal.played"] = { type = "table", optional = true },      -- the time played per character (M19.12, Data/Played.lua)
 	["personal.todo"] = { type = "table", optional = true },        -- the to-do list and what the reminders said (M19.14)
+	["personal.progressPage"] = { type = "number", min = 1, integer = true, optional = true },  -- the page of Progress (#456)
 	["char.schemaVersion"] = { type = "number", min = 0, integer = true },
 	["char.ui"] = { type = "table" },
 	["char.ui.lastView"] = { type = "string", enum = Config.VIEWS, page = true },

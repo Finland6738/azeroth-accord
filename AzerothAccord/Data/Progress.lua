@@ -22,11 +22,13 @@
 -- page shows invented rows, PER-08).
 --
 --   Progress:ReadReps(), :ReadCurrencies(), :ReadQuests()   the logged-in character (true when written)
---   Progress:Grid(kind)  kind "reps" | "currencies" -> { chars = { { guid, name, classFile, isSelf, at }, ... },
---                        rows = { { id, name, header, cells = { [guid] = cell }, total, accountWide }, ... }, more = n }
---                        a reps cell { r, c, lo, hi, w }; a currencies cell { q, m }; `total` (currencies) adds every
---                        character's quantity, an account-wide currency counted once (its highest). At most GRID_CHARS
---                        characters (the logged-in one first, then the registry's order); `more` = how many were left out.
+--   Progress:Grid(kind, page)  kind "reps" | "currencies" -> { chars = { { guid, name, classFile, isSelf, at }, ... },
+--                        rows = { { id, name, header, cells = { [guid] = cell }, total, accountWide }, ... },
+--                        page, pages, first, last, total }. A reps cell { r, c, lo, hi, w }; a currencies cell { q, m };
+--                        a row's `total` (currencies) adds the quantities of the page's characters, an account-wide
+--                        currency counted once (its highest). A page is GRID_CHARS characters (the logged-in one first,
+--                        then the registry's order); `first`..`last` of `total` are on it.
+--   Progress:Page(), :SetPage(n)   the page the player chose, kept in the personal file (progressPage)
 --   Progress:Quests()    -> { { guid, char, classFile, isSelf, id, title, level, zone, group, elite, daily, ready, failed,
 --                            at, guild = true when from the guild record }, ... }
 -- Switch: Core/Features.lua "personal" (off: nothing is read, written or shown).
@@ -48,7 +50,7 @@ Progress.EVERY = { reps = 30, currencies = 10, quests = 30 } -- seconds at least
 Progress.REPS_MAX = 150
 Progress.CURRENCIES_MAX = 100
 Progress.NAME_MAX = 60
-Progress.GRID_CHARS = 10         -- the characters side by side in a grid (Q135)
+Progress.GRID_CHARS = 10         -- the characters side by side on one page of a grid (Q135, #456)
 Progress.QUANTITY_MAX = 2 ^ 31   -- a quantity above this is no quantity
 
 local state
@@ -319,46 +321,74 @@ local function totals(rows)
 	end
 end
 
-function Progress:Grid(kind)
+local function emptyGrid()
+	return { chars = {}, rows = {}, page = 1, pages = 1, first = 0, last = 0, total = 0 }
+end
+
+-- The page of the grids the player chose, remembered for the account in the personal file (#456); 1 when none.
+function Progress:Page()
+	local db = ns.Config and ns.Config.db and ns.Config.db.personal
+	local n = db and num(db.progressPage)
+	return n and n >= 1 and floor(n) or 1
+end
+
+function Progress:SetPage(n)
+	n = num(n)
+	if not (n and Progress.Enabled()) or demo() then return false end
+	local Config = ns.Config
+	local db = Config and Config.db and Config.db.personal
+	if not db or Config:IsReadOnly("personal") then return false end
+	db.progressPage = max(1, floor(n))
+	return true
+end
+
+-- One page of a grid: the GRID_CHARS characters of `page` (the remembered one by default, kept within the pages there
+-- are) in the registry's order, and the rows of those characters only: the others' lists are never walked (Q135).
+function Progress:Grid(kind, page)
 	local key = KEY[kind]
-	if not key then return { chars = {}, rows = {}, more = 0 } end
+	if not key then return emptyGrid() end
 	if demo() then
 		local g = demoGrid(kind, now())
 		if kind == "currencies" then totals(g.rows) end
+		g.page, g.pages, g.first, g.last, g.total = 1, 1, 1, #g.chars, #g.chars
 		return g
 	end
 	local R = Chars()
-	if not (R and Progress.Enabled()) then return { chars = {}, rows = {}, more = 0 } end
-	local chars, rows, byId, more = {}, {}, {}, 0
+	if not (R and Progress.Enabled()) then return emptyGrid() end
+	local all = {}
 	for _, c in ipairs(R:List()) do
 		local part, at = R:Part(c.guid, kind)
-		if part and type(part.list) == "table" then
-			if #chars >= Progress.GRID_CHARS then
-				more = more + 1
-			else
-				chars[#chars + 1] = { guid = c.guid, name = c.name, classFile = c.classFile, isSelf = c.isSelf, at = at }
-				for _, e in ipairs(part.list) do
-					local id = type(e) == "table" and e[key]
-					if id ~= nil then
-						local row = byId[id]
-						if not row then
-							row = { id = id, name = e.n, header = e.h, cells = {} }
-							byId[id] = row
-							rows[#rows + 1] = row
-						end
-						if e.a then row.accountWide = true end
-						if kind == "reps" then
-							row.cells[c.guid] = { r = num(e.r), c = num(e.c), lo = num(e.lo), hi = num(e.hi), w = e.w == true }
-						else
-							row.cells[c.guid] = { q = num(e.q) or 0, m = num(e.m) }
-						end
-					end
+		if part and type(part.list) == "table" then all[#all + 1] = { c = c, list = part.list, at = at } end
+	end
+	if #all == 0 then return emptyGrid() end
+	local size = Progress.GRID_CHARS
+	local pages = floor((#all - 1) / size) + 1
+	page = max(1, min(pages, floor(num(page) or self:Page())))
+	local first, last = (page - 1) * size + 1, min(page * size, #all)
+	local chars, rows, byId = {}, {}, {}
+	for i = first, last do
+		local c = all[i].c
+		chars[#chars + 1] = { guid = c.guid, name = c.name, classFile = c.classFile, isSelf = c.isSelf, at = all[i].at }
+		for _, e in ipairs(all[i].list) do
+			local id = type(e) == "table" and e[key]
+			if id ~= nil then
+				local row = byId[id]
+				if not row then
+					row = { id = id, name = e.n, header = e.h, cells = {} }
+					byId[id] = row
+					rows[#rows + 1] = row
+				end
+				if e.a then row.accountWide = true end
+				if kind == "reps" then
+					row.cells[c.guid] = { r = num(e.r), c = num(e.c), lo = num(e.lo), hi = num(e.hi), w = e.w == true }
+				else
+					row.cells[c.guid] = { q = num(e.q) or 0, m = num(e.m) }
 				end
 			end
 		end
 	end
 	if kind == "currencies" then totals(rows) end
-	return { chars = chars, rows = rows, more = more }
+	return { chars = chars, rows = rows, page = page, pages = pages, first = first, last = last, total = #all }
 end
 
 local function questRow(c, e, zone, title, at, guild)

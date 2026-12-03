@@ -53,7 +53,7 @@ When a cooldown is ready you get **one notice** (module **Personal** in *Setting
 
 ## Progress
 
-Three modes in the menu at the left, your characters side by side (up to 10 columns, the one you play first):
+Three modes in the menu at the left, your characters side by side (10 columns a page, the one you play first). With more than 10 characters, **Previous** and **Next** under the table turn the page (*11-20 of 34*); Accord remembers the page for your account. The currency **Total** and a search by character name cover the characters of the page on screen.
 
 - **Reputations**: one row per faction, each character's standing in a colour; the tooltip gives the reputation within the standing and the age.
 - **Currencies**: one row per currency, each character's quantity and the total (a currency shared by the whole account is counted once).

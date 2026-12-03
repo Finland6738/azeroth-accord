@@ -353,3 +353,106 @@ describe("in the demo", function()
 		eq(#Mock.errors, 0)
 	end)
 end)
+
+---------------------------------------------------------------------------------------------------------------------
+describe("pages of ten characters (#456)", function()
+	before_boot(setup())
+
+	-- Aria and 33 alts, Alt01 to Alt33, each with a faction and a currency of its own: 34 characters.
+	local function alts()
+		Mock.Advance(10)
+		local chars = A().Config.db.personal.chars
+		for i = 1, 33 do
+			chars[("Player-1-0000C%03d"):format(i)] = { name = ("Alt%02d"):format(i), realm = chars[ME].realm, seen = 1,
+				added = 1, parts = {
+					reps = { at = 1, list = { { f = 1000 + i, n = ("Faction %02d"):format(i), r = 5 } } },
+					currencies = { at = 1, list = { { i = 2000 + i, n = ("Coin %02d"):format(i), q = i } } },
+				} }
+		end
+		return chars
+	end
+
+	local function names(grid)
+		local out = {}
+		for _, c in ipairs(grid.chars) do out[#out + 1] = c.name end
+		return table.concat(out, " ")
+	end
+
+	local function click(button) button:GetScript("OnClick")(button, "LeftButton") end
+
+	it("34 characters make 4 pages, and the next page lists the right ones", function()
+		alts()
+		local grid = P():Grid("reps")
+		eq(grid.pages, 4)
+		eq(grid.total, 34)
+		eq(#grid.chars, 10)
+		eq(grid.chars[1].guid, ME, "the logged-in one first")
+		truthy(V():Open("reps"))
+		Mock.Advance(1)
+		local f = V().frame
+		truthy(f.prev:IsShown())
+		falsy(f.prev:IsEnabled(), "nothing before the first page")
+		eq(f.range:GetText(), "1-10 of 34")
+		click(f.next)
+		eq(f.range:GetText(), "11-20 of 34")
+		eq(names(V().grid), "Alt10 Alt11 Alt12 Alt13 Alt14 Alt15 Alt16 Alt17 Alt18 Alt19")
+		eq(#f.table.columns, 11)
+		click(f.next)
+		click(f.next)
+		eq(f.range:GetText(), "31-34 of 34")
+		eq(names(V().grid), "Alt30 Alt31 Alt32 Alt33")
+		falsy(f.next:IsEnabled(), "nothing after the last page")
+		click(f.prev)
+		eq(f.range:GetText(), "21-30 of 34")
+		truthy(V():SetMode("quests"))
+		falsy(f.next:IsShown(), "the quest list has no pages")
+		eq(#Mock.errors, 0)
+	end)
+
+	it("computes the visible page only", function()
+		local chars = alts()
+		local walked = 0
+		for _, e in pairs(chars) do
+			local n = tonumber((e.name or ""):match("^Alt(%d+)$"))
+			if n and (n < 10 or n > 19) then
+				e.parts.reps.list = { setmetatable({}, { __index = function() walked = walked + 1 end }) }
+			end
+		end
+		local grid = P():Grid("reps", 2)
+		eq(walked, 0, "no list outside the page is read")
+		eq(#grid.rows, 10, "the factions of the page's characters only")
+		notNil(rowOf(grid, 1010))
+		isNil(rowOf(grid, 1020))
+	end)
+
+	it("totals the currencies of the page and says so", function()
+		alts()
+		local grid = P():Grid("currencies", 4)
+		eq(#grid.rows, 4)
+		eq(rowOf(grid, 2030).total, 30)
+		contains(tipText(V().TipLines("currencies", rowOf(grid, 2030), grid.chars, nil, true)),
+			"Total of the characters on this page: 30")
+	end)
+
+	it("remembers the page for the account and keeps it within the pages there are", function()
+		alts()
+		truthy(V():Open("reps"))
+		truthy(V():SetPage(3))
+		eq(A().Config.db.personal.progressPage, 3)
+		Mock.Reload()
+		Mock.Advance(10)
+		eq(P():Page(), 3)
+		eq(P():Grid("reps").page, 3)
+		P():SetPage(9)
+		eq(P():Grid("reps").page, 4)
+	end)
+
+	it("with ten characters or fewer there is no pager", function()
+		Mock.Advance(10)
+		truthy(V():Open("reps"))
+		Mock.Advance(1)
+		falsy(V().frame.prev:IsShown())
+		falsy(V().frame.next:IsShown())
+		falsy(V().frame.range:IsShown())
+	end)
+end)

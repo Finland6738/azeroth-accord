@@ -5,12 +5,13 @@
 --   Currencies   one row per currency, one column per character with its quantity, and the Total (an account-wide
 --                currency counted once).
 --   Quests       one row per quest of each character's log: Character, Quest, Level, Zone, State.
--- At most Progress.GRID_CHARS characters side by side (the logged-in one first); a line under the table says how many
--- more there are. Every column sorts; the search box filters by faction, currency, quest, zone or character.
+-- The grids show Progress.GRID_CHARS characters side by side (the logged-in one first); with more, Previous and Next
+-- under the table turn the page (#456). Every column sorts; the search box filters by faction, currency, quest, zone or
+-- character (in a grid, of the page on screen).
 -- Everything here stays on this computer (SPEC-23 PER-01).
 --   View.StandingText(cell), .CellText(kind, cell), .TipLines(kind, row, chars), .QuestTipLines(row), .StateText(row),
 --   View:SetMode(id),
---   View:SetSearch(text), :Grid(), :QuestRows(), :Open()
+--   View:SetSearch(text), :Grid(), :SetPage(n), :QuestRows(), :Open()
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local function Fold(s) return ns.Normalize.Fold(s) end   -- search without case, Cyrillic and accents too (L10N-04)
@@ -22,7 +23,8 @@ local L, Widgets, Theme = ns.L, ns.Widgets, ns.Theme
 local type, ipairs, tostring, floor, max, lower = type, ipairs, tostring, math.floor, math.max, string.lower
 
 View.ROW_HEIGHT = 32
-View.FOOT_HEIGHT = 24
+View.PAGER_HEIGHT = 36         -- the room under a grid of more than one page
+View.PAGER_LABEL = 96
 View.MODES = { "reps", "currencies", "quests" }
 View.MODE_LABEL = { reps = "PRG_MODE_REPS", currencies = "PRG_MODE_CURR", quests = "PRG_MODE_QUESTS" }
 View.MODE_ICON = { reps = "military_tech", currencies = "paid", quests = "assignment" }
@@ -83,8 +85,8 @@ local function charName(c)
 end
 
 -- The tooltip of a grid row: one line per character side by side (its standing and how far into it, or its quantity),
--- with the age of its read; for a currency the total.
-function View.TipLines(kind, row, chars, t)
+-- with the age of its read; for a currency the total (of this page only when there are more pages, Q136).
+function View.TipLines(kind, row, chars, t, paged)
 	t = t or now()
 	local out = { escape(row.name or "?") }
 	local function add(text, token) out[#out + 1] = { text = text, token = token or "text-2" } end
@@ -107,7 +109,7 @@ function View.TipLines(kind, row, chars, t)
 		end
 	end
 	if kind == "currencies" then
-		add(L["PRG_TIP_TOTAL"]:format(row.total or 0))
+		add(L[paged and "PRG_TIP_TOTAL_PAGE" or "PRG_TIP_TOTAL"]:format(row.total or 0))
 		if row.accountWide then add(L["PRG_TIP_ACCOUNT"], "text-3") end
 	end
 	return out
@@ -179,7 +181,7 @@ end
 -- The grid of the open mode (reps or currencies), its rows filtered by the search (a character's name keeps them all).
 function View:Grid(kind)
 	kind = kind or self.mode
-	local g = P() and P():Grid(kind) or { chars = {}, rows = {}, more = 0 }
+	local g = P() and P():Grid(kind) or { chars = {}, rows = {}, page = 1, pages = 1 }
 	local needle = Fold(self.search or "")
 	if needle == "" then return g end
 	for _, c in ipairs(g.chars) do
@@ -191,6 +193,14 @@ function View:Grid(kind)
 	end
 	g.rows = rows
 	return g
+end
+
+-- Turns the grid to page `n` (kept for the account) and shows it from its first row.
+function View:SetPage(n)
+	if not (P() and P():SetPage(n)) then return false end
+	self:Redraw()
+	if self.frame then self.frame.table:SetOffset(0) end
+	return true
 end
 
 function View:QuestRows()
@@ -274,7 +284,8 @@ local function setupRow(row)
 		if View.mode == "quests" then
 			Widgets.Tooltip.Show(self, View.QuestTipLines(self.data), "BOTTOM")
 		else
-			Widgets.Tooltip.Show(self, View.TipLines(View.mode, self.data, View.grid and View.grid.chars), "BOTTOM")
+			local g = View.grid
+			Widgets.Tooltip.Show(self, View.TipLines(View.mode, self.data, g and g.chars, nil, g and g.pages > 1), "BOTTOM")
 		end
 	end)
 	row:HookScript("OnLeave", function() Widgets.Tooltip.Hide() end)
@@ -297,10 +308,19 @@ function View.build(f)
 	f.table = Widgets.DataTable(body, gridColumns("reps", {}), { rowHeight = View.ROW_HEIGHT, pool = 10, maxPool = 40,
 		rowSetup = setupRow })
 	f.table:SetPoint("TOPLEFT", body, "TOPLEFT", 0, 0)
-	f.table:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", 0, View.FOOT_HEIGHT)
-	f.foot = Widgets.Text(body, "Body", "text-3", "LEFT")
-	f.foot:SetPoint("BOTTOMLEFT", body, "BOTTOMLEFT", 4, 4)
-	f.foot:SetPoint("RIGHT", body, "RIGHT", -4, 0)
+	f.table:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", 0, 0)
+	local function turn(step)
+		if View.grid then View:SetPage(View.grid.page + step) end
+	end
+	f.prev = Widgets.Button(body, { text = L["PRG_PREV"], style = "text", dense = true, width = 100,
+		onClick = function() turn(-1) end })
+	f.prev:SetPoint("BOTTOMLEFT", body, "BOTTOMLEFT", 0, 0)
+	f.range = Widgets.Text(body, "Body", "text-2", "CENTER")
+	f.range:SetWidth(View.PAGER_LABEL)
+	f.range:SetPoint("LEFT", f.prev, "RIGHT", 8, 0)
+	f.next = Widgets.Button(body, { text = L["PRG_NEXT"], style = "text", dense = true, width = 100,
+		onClick = function() turn(1) end })
+	f.next:SetPoint("LEFT", f.range, "RIGHT", 8, 0)
 	f.emptyIcon = body:CreateTexture(nil, "ARTWORK")
 	f.emptyIcon:SetSize(32, 32)
 	f.emptyIcon:SetTexture(ns.Assets.textures.icons.path)
@@ -322,7 +342,7 @@ function View.Layout(f)
 end
 
 function View.refresh(f)
-	local mode, list, more = View.mode, nil, 0
+	local mode, list = View.mode, nil
 	local items = {}
 	for i, id in ipairs(View.MODES) do items[i] = { id = id, text = L[View.MODE_LABEL[id]], icon = View.MODE_ICON[id] } end
 	f.modes:SetItems(items, mode)
@@ -334,7 +354,7 @@ function View.refresh(f)
 	else
 		local g = View:Grid(mode)
 		View.grid = g
-		list, more = g.rows, g.more or 0
+		list = g.rows
 		f.table:SetColumns(gridColumns(mode, g.chars))
 	end
 	View.rows = list
@@ -343,7 +363,17 @@ function View.refresh(f)
 	f.empty:SetShown(empty)
 	f.emptyIcon:SetShown(empty)
 	if empty then f.empty:SetText(L[View.search ~= "" and "PRG_NO_MATCH" or View.EMPTY[mode]]) end
-	f.foot:SetText(more > 0 and L["PRG_MORE_CHARS"]:format(more) or "")
+	local g = View.grid
+	local paged = g ~= nil and g.pages > 1
+	f.prev:SetShown(paged)
+	f.range:SetShown(paged)
+	f.next:SetShown(paged)
+	if paged then
+		f.range:SetText(L["PRG_PAGE_RANGE"]:format(g.first, g.last, g.total))
+		f.prev:SetEnabled(g.page > 1)
+		f.next:SetEnabled(g.page < g.pages)
+	end
+	f.table:SetPoint("BOTTOMRIGHT", f.body, "BOTTOMRIGHT", 0, paged and View.PAGER_HEIGHT or 0)
 	f.table:SetData(list, true)
 	View.drawn = (View.drawn or 0) + 1
 end
