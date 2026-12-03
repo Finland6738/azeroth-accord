@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (the Quests view names are swapped, #441)
+
+- **Groups > Quests**: the view where a quest opens under its row (the default) is now **Table**, and the compact table with the side panel is **Detailed**. Names only: behaviour, default and your saved choice do not change. `/reload` is enough. Not checked in the real client.
+
 ### Fixed (pill-shaped segmented buttons, #440)
 
 - **Segmented buttons**: the outline, the chosen segment and the hover layer now share one fully rounded shape, at 32 and 40 high; before, the outline had squarer corners than the chosen segment ([ui-style §9.6](docs/specs/ui-style.md)). Two new media files: close and restart the game, `/reload` is not enough. Not checked in the real client.

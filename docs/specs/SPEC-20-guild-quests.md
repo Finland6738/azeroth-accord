@@ -259,7 +259,7 @@ Nella barra degli strumenti, come chip-filtro (ui-style §9: nessun terzo livell
 
 I filtri si combinano (tutti devono valere) e si ricordano per personaggio (`char.questView`). Il conteggio della riga resta quello di tutti i personaggi anche con *Online* acceso; il pannello segna gli online.
 
-**Dall'issue #383**: ogni filtro ha la sua icona prima del nome (*Group by zone* `location_on`, *Online* `sensors`, *I have it too* `person`, *Elite or group* `star`, *Suited to my level* `person_check`, *Hide gray* `filter_alt`; tabella `QuestsView.CHIP_ICONS`, prefisso `questchip` di [ui-icons](ui-icons.md)) e un tooltip che dice che cosa fa; tutti hanno lo stesso aspetto, quello del chip condiviso (`Widgets.Chip`, che l'issue #390 rende una spunta in tutto l'addon). In fondo alla stessa riga, a destra, l'interruttore ***Detailed*** / ***Table*** (§9.5).
+**Dall'issue #383**: ogni filtro ha la sua icona prima del nome (*Group by zone* `location_on`, *Online* `sensors`, *I have it too* `person`, *Elite or group* `star`, *Suited to my level* `person_check`, *Hide gray* `filter_alt`; tabella `QuestsView.CHIP_ICONS`, prefisso `questchip` di [ui-icons](ui-icons.md)) e un tooltip che dice che cosa fa; tutti hanno lo stesso aspetto, quello del chip condiviso (`Widgets.Chip`, che l'issue #390 rende una spunta in tutto l'addon). In fondo alla stessa riga, a destra, l'interruttore ***Table*** / ***Detailed*** (§9.5).
 
 ### 8.4 La zona e la lingua del mittente
 
@@ -305,10 +305,10 @@ Dall'issue #383 *Find a group* passa anche la **fascia ideale** della missione (
 
 ### 9.5 Le righe che si aprono (issue #383)
 
-Il proprietario (2026-12-02) vuole i personaggi **dentro la tabella**. Un interruttore nella riga dei filtri sceglie tra due modi, ricordato per personaggio (`char.questView.tableMode`, [SPEC-10](SPEC-10-risks-open-questions.md) Q253):
+Il proprietario (2026-12-02) vuole i personaggi **dentro la tabella**. Un interruttore nella riga dei filtri sceglie tra due modi, ricordato per personaggio (`char.questView.tableMode`, [SPEC-10](SPEC-10-risks-open-questions.md) Q253). Dall'issue #441 i due nomi sono scambiati (solo i nomi: comportamento, predefinito e scelta salvata non cambiano):
 
-- ***Detailed*** (il predefinito): un clic su una missione **apre la sua riga** e mostra sotto i personaggi che ce l'hanno, con il segno ▸ / ▾ prima del titolo; **una missione aperta alla volta** (fisarmonica): aprirne un'altra chiude la prima, un secondo clic la chiude. Una riga per personaggio, nell'ordine di §9.1: il nome nel colore della classe, il livello nel colore di §7, la classe, il segno dell'account, online e la zona, *Ready to turn in* o *Failed*, la nota di `part`, e a destra *Whisper* e *Invite* con le regole di §9.2. L'ultima riga ha *Find a group for this quest* (apre il modulo *Create group* già compilato, §9.4), la nota *Some quests are hidden in a collapsed header* se un personaggio ha `part`, e l'esito dell'ultimo clic. Nessun pannello a destra. Le righe sono alte 40 punti.
-- ***Table***: la tabella compatta di §8 con il pannello di §9.1–§9.4, come prima.
+- ***Table*** (il predefinito): un clic su una missione **apre la sua riga** e mostra sotto i personaggi che ce l'hanno, con il segno ▸ / ▾ prima del titolo; **una missione aperta alla volta** (fisarmonica): aprirne un'altra chiude la prima, un secondo clic la chiude. Una riga per personaggio, nell'ordine di §9.1: il nome nel colore della classe, il livello nel colore di §7, la classe, il segno dell'account, online e la zona, *Ready to turn in* o *Failed*, la nota di `part`, e a destra *Whisper* e *Invite* con le regole di §9.2. L'ultima riga ha *Find a group for this quest* (apre il modulo *Create group* già compilato, §9.4), la nota *Some quests are hidden in a collapsed header* se un personaggio ha `part`, e l'esito dell'ultimo clic. Nessun pannello a destra. Le righe sono alte 40 punti.
+- ***Detailed***: la tabella compatta di §8 con il pannello di §9.1–§9.4, come prima.
 
 *Come è fatto*: le righe sotto una missione sono righe di livello 2 della stessa `Widgets.DataTable` (le intestazioni di zona sono di livello 0, le missioni di livello 1): un ordinamento le tiene sotto la loro missione. Le disegna la riga stessa (`rowUpdate`); i dati vengono da `QuestHolders.Describe`, i clic da `QuestHolders:Whisper`, `:Invite` e `:FindGroup(riga)`. Non provato nel client vero.
 
