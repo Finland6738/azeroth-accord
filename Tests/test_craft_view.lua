@@ -103,7 +103,7 @@ describe("the search", function()
 		type_("h")
 		eq(said(V().frame.message):sub(1, 25), "Type the name of an item ")
 		type_("elixir")
-		eq(said(V().frame.message), "Nobody in the guild is known to craft \"elixir\". Only members whose recipe list is known are searched: open a member's recipes to ask for theirs.")
+		eq(said(V().frame.message), "Nobody in the guild is known to craft \"elixir\". Only members whose recipe list is known are searched: open a member's recipes to ask for theirs. Only guildmates who use Accord are counted (0 online now).")
 		eq(#rows(), 0)
 	end)
 

@@ -477,6 +477,10 @@ function View:Build(f)
 		end,
 		onRowClick = function(data) View:Select(data) end,
 		rowSetup = rowSetup, rowUpdate = rowUpdate,
+		emptyIcon = "list",
+		emptyAction = { text = L["ROSTER_CLEAR"], icon = ns.Assets.ActionIcon("ROSTER_CLEAR"), onClick = function() View:ClearFilters() end },
+		-- the button only where the search or a filter hides the members
+		onRefresh = function(t) if not f.canClear then t.emptyButton:Hide() end end,
 	})
 	f.table = t
 	self.columnsKey = nil
@@ -536,6 +540,7 @@ function View:Redraw()
 	applyColumns(self)
 	t:SetSortMark(model.sort.key, model.sort.desc)
 	local members = #model:Members()
+	f.canClear = members > 0 and model:HasFilters() and true or false
 	t:SetEmptyText(members == 0 and L["ROSTER_EMPTY"] or L["ROSTER_NO_MATCH"])
 	self.season = Model.Season()
 	t:SetData(rows)
@@ -560,6 +565,13 @@ function View:Scroll(delta)
 	local before = t.offset
 	t:SetOffset(before + delta)
 	return t.offset ~= before
+end
+
+-- Takes away the search and every filter (the button of the empty Roster).
+function View:ClearFilters()
+	self:Model():ClearFilters()
+	if ns.Shell and ns.Shell.SetSearchText then ns.Shell:SetSearchText("roster", "") end
+	self:Changed(true)
 end
 
 function View:SetSearch(text)

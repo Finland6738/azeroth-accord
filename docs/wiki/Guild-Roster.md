@@ -8,6 +8,8 @@ The **Roster** view is a table of every member: name, level, class, rank, zone, 
 
 ![The Roster table: sortable columns, filters for online, class, rank and profession, and the column chooser](../specs/mockups/previews/roster-table.webp)
 
+When the search or the filters hide everybody, the empty table has a **Clear filters** button.
+
 Click a title to sort, click it again to reverse. Before every name there is a **mark in the colour of the class**: a **role icon** when the role is known (a shield for a **tank**, crossed swords for **damage**, a medical bag for a **healer**), else a small square. The name is written in the class colour too (in the light theme the name stays dark and only the mark carries the colour).
 
 **Where the role comes from.** Accord reads the member's **public note** from the left and takes the **first role word** it finds, as a whole word in any case: *tank*; *heal*, *healer*, *healing*, *cura*, *curatore*, *guaritore*; *dps*, *dd*, *melee*, *ranged*, *caster*, *damage*. So *Tank / alt of Mario* is a tank and *dps, sometimes heal* is damage. Without a role word in the note, it uses the role of MS1 in the member's declaration for the current season (see [[Season roster|Season-Roster]]), when the guild's season roster is Accord's. Hover a row, or open the member card, to read the role and where it comes from. **By account** groups the table by player: the main leads, a click on + shows the alts. Your choice is remembered after a `/reload`. When a search or a filter finds an **alt**, its account opens by itself and shows that alt under the main (click the chevron to close it again). The count above the table (*7 of 31 members*) counts characters, not rows.

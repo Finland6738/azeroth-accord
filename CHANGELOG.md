@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (small UI fixes: empty states, bank refusals, Tip field, Applications help, #459)
+
+- Empty recipe, group and season lists say that **only guildmates who use Accord are counted**, and how many are online now (review U-04).
+- Every empty table has its icon, and a button where the text names an action: **All recipes** in the catalogue, **New request** in the bank Inbox, **Clear filters** in the Roster (U-05).
+- A refused change of a bank request says why in words instead of an internal code (U-08).
+- The **Tip** box shows only for an item withdrawal, not for gold (U-09).
+- **Officers → Applications** has its tab icon and its **?** help (U-12).
+- All nine languages are updated. No new Lua or media file: `/reload` is enough. Not checked in the real client.
+
 ### Changed (clearer wording for unclear labels, #458)
 
 - Order state *Confirm: you* is now **Confirm delivery**; the orders column *Materials* is **Mats from** (*Buyer*, *Crafter*, **Both**) with a tooltip.

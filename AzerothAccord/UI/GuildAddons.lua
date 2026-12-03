@@ -302,8 +302,8 @@ local function buildDetail(self, f)
 	d.all = Widgets.Button(d, { text = L["ADDONS_NOTIFY_ALL"]:format(0), style = "tonal", icon = "bell",
 		height = Widgets.HEIGHT.small, onClick = function() self:AskAll() end })
 	d.all:SetPoint("TOPRIGHT", d, "TOPRIGHT", -14, -40)
-	d.table = Widgets.DataTable(d, whoColumns(), { pool = 8, emptyText = "", memory = "addons.who" })
-	d.missing = Widgets.DataTable(d, missingColumns(), { pool = 8, rowHeight = 36, emptyText = L["ADDONS_NOBODY_MISSING"],
+	d.table = Widgets.DataTable(d, whoColumns(), { pool = 8, emptyIcon = "extension", emptyText = "", memory = "addons.who" })
+	d.missing = Widgets.DataTable(d, missingColumns(), { pool = 8, rowHeight = 36, emptyIcon = "extension", emptyText = L["ADDONS_NOBODY_MISSING"],
 		rowSetup = function(r) setupMissing(self, r) end, rowUpdate = updateMissing })
 	d:Hide()
 	return d

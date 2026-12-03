@@ -363,7 +363,7 @@ function requests.build(f)
 	f.explain:SetPoint("RIGHT", f.new, "LEFT", -12, 0)
 	f.explain:SetText(L["BANK_ITEMS_EXPLAIN"])
 	f.table = Widgets.DataTable(f, itemColumns(f), { rowHeight = View.ROW_HEIGHT, pool = 14, maxPool = 60,
-		memory = "bank.items", sort = { id = "item" },
+		memory = "bank.items", sort = { id = "item" }, emptyIcon = "account_balance",
 		isSelected = function(d) return form() ~= nil and form():SelectedItem() == d.itemID end,
 		rowSetup = function(row)
 			addAsk(row)

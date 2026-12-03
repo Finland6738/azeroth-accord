@@ -755,7 +755,11 @@ Non provato nel client vero.
   aiutare), piena quando il chip è acceso, senza spunta; *Stacca* è solo icona (`open_in_new`) con il tooltip.
 - **Pagine vuote** (2026-11-30): una tabella vuota mostra al centro l'icona del modulo (32, `text-3`), la frase e, dove
   c'è un passo ovvio, un pulsante tonale (`emptyIcon` ed `emptyAction` di `Widgets.DataTable`: *Pubblica un gruppo*
-  nel cercagruppi, *Ricette della gilda* negli Ordini). Una tabella più bassa di 120 mostra solo la frase.
+  nel cercagruppi, *Ricette della gilda* negli Ordini). Una tabella più bassa di 120 mostra solo la frase. Dal #459 (revisione
+  U-05) ogni tabella con una frase ha l'icona, e il pulsante c'è dove la frase nomina un'azione (*Tutte le ricette* nel
+  catalogo, *Nuova richiesta* nell'Inbox della banca, *Azzera i filtri* nel Roster). Dove le righe arrivano dai compagni di
+  gilda (ricette, gruppi, dichiarazioni di season) la frase aggiunge che contano solo quelli con Accord e quanti sono online
+  ora (`Widgets.CountedOnly`, U-04).
 - **Titoli delle card** (2026-11-30): ogni card delle Impostazioni (anche della pagina Comunità) e ogni sezione della
   scheda del membro ha la sua icona in `accent-text` prima del titolo (`Card.SECTION_ICONS`).
 - **Messaggi di esito** (2026-11-30): una riga di stato che dice fatto, attenzione o errore comincia con la sua icona

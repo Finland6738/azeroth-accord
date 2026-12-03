@@ -570,7 +570,7 @@ function Model.Empty(rows)
 	if #G():List() == 0 then
 		local asked = G().state.askedAt
 		if asked and compat().Now() - asked < Model.ASKING then return { text = L["GRPF_ASKING"], asking = true } end
-		return { text = L["GRPF_EMPTY"], create = true }
+		return { text = ns.Widgets.CountedOnly(L["GRPF_EMPTY"]), create = true }
 	end
 	local f, level = Model.Filter(), compat().Player.Level()
 	if f.fits then

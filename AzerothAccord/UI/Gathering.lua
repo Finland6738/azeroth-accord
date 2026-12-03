@@ -556,7 +556,7 @@ end
 
 local function newTable(panel, kind)
 	local t = Widgets.DataTable(panel, COLUMNS[kind](), { rowHeight = View.ROW_HEIGHT, pool = 10, maxPool = 40,
-		emptyText = "", memory = "gathering." .. kind,
+		emptyIcon = "construction", emptyText = "", memory = "gathering." .. kind,
 		rowSetup = function(row)
 			row:HookScript("OnEnter", function(self)
 				if not self.data then return end

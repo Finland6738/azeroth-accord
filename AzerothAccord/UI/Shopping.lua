@@ -510,7 +510,7 @@ function View:Build(f)
 	f.clear:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -48)
 	-- the recipes
 	f.recipes = Widgets.DataTable(f, recipeColumns(), { rowHeight = View.ROW_HEIGHT, pool = 4, maxPool = 20,
-		emptyText = L["SHOP_LIST_EMPTY"], rowSetup = recipeSetup, memory = "shopping.recipes",
+		emptyIcon = "shopping_cart", emptyText = L["SHOP_LIST_EMPTY"], rowSetup = recipeSetup, memory = "shopping.recipes",
 		rowUpdate = function(row, d) setIcon(row, d, View.frame.recipes) end })
 	f.recipes:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -92)
 	f.recipes:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -92)
@@ -537,7 +537,7 @@ function View:Build(f)
 	Widgets.Tooltip.Attach(f.mail, { L["SHOP_COUNT_MAIL"], L["SHOP_COUNT_MAIL_TIP"] }, "BOTTOM")
 	-- the materials
 	f.mats = Widgets.DataTable(f, materialColumns(), { rowHeight = View.ROW_HEIGHT, pool = 12, maxPool = 60,
-		emptyText = L["SHOP_MATS_EMPTY"], rowSetup = materialSetup, rowUpdate = materialUpdate, memory = "shopping.materials" })
+		emptyIcon = "shopping_cart", emptyText = L["SHOP_MATS_EMPTY"], rowSetup = materialSetup, rowUpdate = materialUpdate, memory = "shopping.materials" })
 	f.mats:SetPoint("TOPLEFT", f, "TOPLEFT", 0, y - 44)
 	f.mats:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 52)
 	-- the footer

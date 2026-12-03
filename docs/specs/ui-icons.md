@@ -71,7 +71,7 @@ direttamente, o che è nell'atlante senza uso.
 | `arrow_back` | Indietro | `action.APP_BACK`, `action.CARD_BACK`, `action.DISC_BACK_LATEST`, `action.HANDBOOK_BACK`, `action.OPS_BACK`, `action.RV_BACK` |
 | `arrow_downward` | Freccia giù: ordine decrescente, scendi | — |
 | `arrow_upward` | Freccia su: ordine crescente, sali | — |
-| `assignment` | Richiesta assegnata, compito; le quest del diario nei Progressi; la candidatura a una gilda: *Apply* e *My applications* (M22.2); un avviso di nuova candidatura (M22.3) | `action.APP_APPLY`, `action.BANKREQ_ASK`, `bankmode.requests`, `notice.apps`, `page.applications`, `progress.quests` |
+| `assignment` | Richiesta assegnata, compito; le quest del diario nei Progressi; la candidatura a una gilda: *Apply* e *My applications* (M22.2); un avviso di nuova candidatura (M22.3) | `action.APP_APPLY`, `action.BANKREQ_ASK`, `bankmode.requests`, `notice.apps`, `page.applications`, `page.officers:applications`, `progress.quests` |
 | `back_hand` | Rango della banca: mano tesa (BANK-28) | — |
 | `backup` | Copia di sicurezza (Backup) | — |
 | `ballot` | Sondaggi | `notice.polls`, `page.polls` |
@@ -148,7 +148,7 @@ direttamente, o che è nell'atlante senza uso.
 | `lock_open` | Sbloccato: il tracker delle professioni si può spostare (#419) | — |
 | `manage_search` | Scansiona i prezzi | `action.SHOP_SCAN` |
 | `medical_services` | Ruolo guaritore (sempre pieno) | `role.healer` |
-| `menu_book` | Manuale, catalogo, pagine da leggere | `action.CAT_BUTTON`, `action.RAID_LOOT_PAGE`, `card.onotes`, `groupkind.quest`, `home.recipes`, `notice.handbook`, `page.handbook` |
+| `menu_book` | Manuale, catalogo, pagine da leggere | `action.CAT_BUTTON`, `action.RAID_LOOT_PAGE`, `action.RV_CAT_ALL`, `card.onotes`, `groupkind.quest`, `home.recipes`, `notice.handbook`, `page.handbook` |
 | `military_tech` | Reputazioni dei Progressi e Osannato nel *Diary*; badge | `diary.exalted`, `progress.reps` |
 | `money_bag` | Rango della banca: sacco di monete (BANK-28) | — |
 | `notifications` | Avvisi; i promemoria del *To-do* (M19.14) | `action.SET_TOAST_SAMPLE`, `notice.other`, `page.actions:notices`, `todo.reminders` |
@@ -169,7 +169,7 @@ direttamente, o che è nell'atlante senza uso.
 | `radio_button_unchecked` | La luce grigia di Security, dati insufficienti: cerchio vuoto (M21.5) | — |
 | `receipt_long` | Registro della banca | `bankmode.log` |
 | `redeem` | Secret Santa, regali | `community.santa`, `notice.santa`, `page.santa` |
-| `refresh` | Aggiorna, ripristina, giornaliera; manda di nuovo una candidatura tramite un altro membro (review M-12) | `action.APP_SEND_AGAIN`, `action.COLUMNS_RESET`, `action.DISC_F_RESET`, `action.GRP_UPDATE`, `action.SET_TOAST_RESET`, `action.TIERS_RESET`, `quests.daily` |
+| `refresh` | Aggiorna, ripristina, giornaliera; manda di nuovo una candidatura tramite un altro membro (review M-12) | `action.APP_SEND_AGAIN`, `action.COLUMNS_RESET`, `action.DISC_F_RESET`, `action.GRP_UPDATE`, `action.ROSTER_CLEAR`, `action.SET_TOAST_RESET`, `action.TIERS_RESET`, `quests.daily` |
 | `remove` | Meno (nell'atlante, oggi senza uso nelle tabelle) | — |
 | `remove_shopping_cart` | Togli dalla lista della spesa | `action.SHOP_REMOVE` |
 | `report` | La luce rossa di Security, attività insolita: ottagono (M21.5) | — |

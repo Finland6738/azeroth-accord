@@ -3,7 +3,7 @@
 --
 -- The panel opens from the [Request] button of an item's row, with that item loaded, or empty from [New request] (gold,
 -- or an item the bank does not hold). It holds the kind (Withdraw, Deposit, Donation), the item, how many (gold while the
--- item box is empty), an optional tip in gold (withdrawals only) and a reason. For a withdrawal the item box picks from
+-- item box is empty), an optional tip in gold (withdrawals of an item only) and a reason. For a withdrawal the item box picks from
 -- the bank as this character sees it (BANK-25): a list under the box, filtered by what is typed, with the quantity the
 -- bank holds; the line under the box says it with the age of the snapshot (the provenance label) and the quantity stops
 -- there. An item link or an item number pasted into the box still works. After [Send request] the panel says so and
@@ -45,6 +45,11 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 local function closePicker(f)
 	if f.picker then f.picker:Hide() end
+end
+
+-- The Tip box is for a withdrawal of an item only: a gold withdrawal takes no tip (review U-09).
+local function wantsTip(f)
+	return Mode.kind == "withdraw" and trim(f.item:GetText()) ~= ""
 end
 
 -- The line under the item box of a withdrawal (how many the bank holds, and how old that is) and the quantity's caption.
@@ -131,7 +136,7 @@ end
 local function send(f)
 	closePicker(f)
 	local ok, text, id = Mode.Submit({ kind = Mode.kind, item = f.item:GetText(), picked = Mode.picked,
-		amount = f.amount:GetText(), tip = f.gift:GetText(), reason = f.reason:GetText() })
+		amount = f.amount:GetText(), tip = wantsTip(f) and f.gift:GetText() or nil, reason = f.reason:GetText() })
 	if ok then
 		Mode.picked = nil
 		clear(f)
@@ -196,6 +201,7 @@ function Form:Build(parent)
 	f.itemLabel = caption(page)
 	f.item = Widgets.EditBox(page, { dense = true, maxLetters = 120, onChange = function(_, user)
 		if not f.picker then return end   -- the panel is still being built
+		if f.gift:IsShown() ~= wantsTip(f) then Form:Refresh() end   -- the Tip box comes and goes with the item
 		if user then
 			Mode.picked = nil
 			Form.sent = nil
@@ -273,8 +279,8 @@ local function place(f, width, pad)
 	else
 		y = y + gap - 4
 	end
-	local withdraw = f.gift:IsShown()
-	local half = withdraw and floor((inner - gap) / 2) or inner
+	local tip = f.gift:IsShown()
+	local half = tip and floor((inner - gap) / 2) or inner
 	at(f.amountLabel)
 	at(f.giftLabel, pad + half + gap)
 	y = y + 16
@@ -321,8 +327,8 @@ function Form:Refresh()
 	local withdraw = Mode.kind == "withdraw"
 	f.itemLabel:SetText(L[withdraw and "BANKREQ_ITEM_BANK" or "BANKREQ_ITEM"])
 	f.item:SetPlaceholder(L[withdraw and "BANKREQ_ITEM_HINT_BANK" or "BANKREQ_ITEM_HINT"])
-	f.gift:SetShown(withdraw)
-	f.giftLabel:SetShown(withdraw)
+	f.gift:SetShown(wantsTip(f))
+	f.giftLabel:SetShown(wantsTip(f))
 	if f.picker:IsShown() then openPicker(f) end
 	updateLines(f)
 	f.send:ClearAllPoints()

@@ -538,7 +538,7 @@ function View:Build(f)
 	f.mode:Select(View.Mode())
 	Widgets.Tooltip.Attach(f.mode, function() return { L["QUESTS_MODE_TIP"] } end)
 	f.table = Widgets.DataTable(f, columns(f), { rowHeight = View.Mode() == "detail" and View.DETAIL_ROW or View.ROW_HEIGHT,
-		headerHeight = View.ROW_HEIGHT, pool = 14,
+		headerHeight = View.ROW_HEIGHT, pool = 14, emptyIcon = "explore",
 		sort = model():State().sort,
 		onSorted = function(id, desc) model():Set("sort", { id = id, desc = desc }) end,
 		level = function(row) return row.header and 0 or ((row.holder or row.footer) and 2 or 1) end,

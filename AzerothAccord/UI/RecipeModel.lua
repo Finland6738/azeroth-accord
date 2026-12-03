@@ -496,8 +496,8 @@ function Cat:Describe()
 	local rows = self:Rows()
 	d.total, d.crafted, d.shown = self.total, self.crafted, self.shownRecipes
 	if #rows == 0 then
-		d.message = (self.filter == "crafted" and self.crafted == 0 and self.search == "") and L["CAT_NONE_CRAFTED"]:format(d.profession)
-			or L["RV_NO_MATCH"]
+		d.noneCrafted = self.filter == "crafted" and self.crafted == 0 and self.search == ""
+		d.message = d.noneCrafted and ns.Widgets.CountedOnly(L["CAT_NONE_CRAFTED"]:format(d.profession)) or L["RV_NO_MATCH"]
 	end
 	return d
 end

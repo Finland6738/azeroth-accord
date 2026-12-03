@@ -279,6 +279,7 @@ local function refreshList(f, self)
 	refreshDetail(f, self)
 	placeList(f)
 	self.shown = model().Rows()
+	f.table:SetEmptyText(Widgets.CountedOnly(L["GRP_EMPTY"]))
 	f.table:SetData(self.shown, true)
 end
 

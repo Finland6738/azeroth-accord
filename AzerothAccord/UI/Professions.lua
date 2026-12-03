@@ -353,9 +353,13 @@ local function build(self, f)
 		-- the crafters stay under their recipe, an account's alts under its first character
 		level = function(d) return d.kind == "member" and 1 + (d.depth or 0) or 0 end,
 		onRowClick = function(d, row) View:RowClicked(row) end,
-		-- the button under the message of a catalogue search that found nothing (#452); hidden for every other message
-		emptyAction = { text = L["CAT_SEARCH_ALL"], icon = ns.Assets.ActionIcon("CAT_SEARCH_ALL"), onClick = function() View:SearchAllProfessions() end },
-		onRefresh = function(t) if not f.canSearchAll then t.emptyButton:Hide() end end,
+		emptyIcon = "list_alt",
+		-- one button under the message: of a catalogue search that found nothing (#452), or "All recipes" where the text
+		-- names it (review U-05); hidden for every other message
+		emptyAction = { text = L["CAT_SEARCH_ALL"], icon = ns.Assets.ActionIcon("CAT_SEARCH_ALL"), onClick = function()
+			if f.canShowAll then View:ShowAllRecipes() else View:SearchAllProfessions() end
+		end },
+		onRefresh = function(t) if not (f.canSearchAll or f.canShowAll) then t.emptyButton:Hide() end end,
 		rowSetup = function(row) View.SetupRow(row) end,
 		rowUpdate = function(row, d) View.UpdateRow(row, d) end,
 	})
@@ -390,7 +394,7 @@ function View:ShowTooltip(row)
 		return
 	end
 	if d.kind == "cat" and not d.resolved then
-		Widgets.Tooltip.Show(row, { d.name, { text = d.count > 0 and L["CAT_TIP_CLICK"] or L["CAT_TIP_NOBODY"], token = "text-3" } }, at)
+		Widgets.Tooltip.Show(row, { d.name, { text = d.count > 0 and L["CAT_TIP_CLICK"] or Widgets.CountedOnly(L["CAT_TIP_NOBODY"]), token = "text-3" } }, at)
 		return
 	end
 	local link = ns.Recipes and ns.Recipes.LinkOf(d.id)
@@ -676,7 +680,7 @@ local function redrawCraft(self)
 	f.bar.online:Show()
 	f.bar.online:SetSelected(c.onlineOnly)
 	if result.status == "ok" then
-		setRows(self, c.rows, L["CR_NONE"]:format(self.craft.query))
+		setRows(self, c.rows, Widgets.CountedOnly(L["CR_NONE"]:format(self.craft.query)))
 		f.bar.count:SetText(result.more > 0 and L["CR_COUNT_MORE"]:format(#result.recipes, result.total) or L["CR_COUNT"]:format(result.total))
 		return
 	end
@@ -686,7 +690,7 @@ local function redrawCraft(self)
 	elseif result.pending > 0 then
 		setRows(self, {}, L["CR_LOADING"])
 	else
-		setRows(self, {}, L["CR_NONE"]:format(self.craft.query))
+		setRows(self, {}, Widgets.CountedOnly(L["CR_NONE"]:format(self.craft.query)))
 	end
 end
 
@@ -783,6 +787,10 @@ local function redrawCatalogue(self)
 	end
 	local rows = cat:Rows()
 	f.canSearchAll = searching and #rows == 0
+	f.canShowAll = d.noneCrafted == true
+	local button, key = f.table.emptyButton, f.canShowAll and "RV_CAT_ALL" or "CAT_SEARCH_ALL"
+	button:SetLabel(L[key])
+	ns.Assets.SetIcon(button.icon, ns.Assets.ActionIcon(key))
 	setRows(self, rows, d.message or L["RV_NO_MATCH"])
 	f.bar.count:SetText(L["CAT_COUNT"]:format(d.shown, d.total, d.crafted))
 end
@@ -798,12 +806,19 @@ function View:Redraw()
 		f.bar.count:ClearAllPoints()
 		f.bar.count:SetPoint("RIGHT", f.bar, "RIGHT", -8, 0)
 	end
-	f.canSearchAll = false   -- only the catalogue offers it
+	f.canSearchAll, f.canShowAll = false, false   -- only the catalogue offers them
 	self:Layout()   -- before the rows: they place their names inside the columns
 	if self.mode == "craft" then redrawCraft(self)
 	elseif self.mode == "catalogue" then redrawCatalogue(self)
 	else redrawRecipes(self) end
 	self.drawn = (self.drawn or 0) + 1
+end
+
+-- The "All recipes" of the category select, from the empty list of the recipes somebody can craft.
+function View:ShowAllRecipes()
+	self.cat:SetFilter(nil)
+	self:ResetScroll()
+	self:Redraw()
 end
 
 function View:Scroll(delta)

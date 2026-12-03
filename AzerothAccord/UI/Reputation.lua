@@ -373,7 +373,7 @@ function likes.build(f)
 	f.explain:SetText(L["REP_LIKES_EXPLAIN"])
 	f.narrow = View.frame ~= nil and View.frame.narrow == true
 	f.table = Widgets.DataTable(f, likeColumns(f, f.narrow), { rowHeight = View.ROW_HEIGHT, pool = 14, maxPool = 60,
-		memory = "reputation.likes", sort = { id = "likes", desc = true }, rowSetup = likeSetup, rowUpdate = likeUpdate,
+		emptyIcon = "favorite", memory = "reputation.likes", sort = { id = "likes", desc = true }, rowSetup = likeSetup, rowUpdate = likeUpdate,
 		onRowClick = function(d) View:OpenCard(d) end })
 	f.table:SetPoint("TOPLEFT", f.explain, "BOTTOMLEFT", -4, -8)
 	f.table:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)

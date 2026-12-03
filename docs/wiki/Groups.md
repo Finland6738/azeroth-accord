@@ -36,7 +36,7 @@ Each group is one dense row:
 
 Hover a row for the leader's note and, when you are in that party, its members with class and level. A group that closes stays in the list, grey, for 10 minutes. The newest groups come first.
 
-When the list is empty the page says why: no groups at all (with a **Create group** button), none for your filters (with **Show all**), or none for your level.
+When the list is empty the page says why: no groups at all (with a **Create group** button), none for your filters (with **Show all**), or none for your level. With no groups at all it also says that only guildmates who use Accord are counted, and how many are online now.
 
 ## Asking to join
 

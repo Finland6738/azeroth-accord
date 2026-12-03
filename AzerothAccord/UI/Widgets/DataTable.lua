@@ -173,6 +173,13 @@ Widgets.TABLE_LANE, Widgets.TABLE_SCROLL = 12, 4   -- the lane, and the indicato
 -- The empty state of a table with `emptyIcon`: the sizes, and the lowest list that shows the picture and the button.
 Widgets.EMPTY = { icon = 32, top = 24, gap = 12, tall = 120 }
 
+-- An empty page whose rows come from guildmates says whose are counted (review U-04): the member who is the only one
+-- with the addon must not read it as broken. "N online now" are the other guildmates with Accord.
+function Widgets.CountedOnly(text)
+	local n = ns.Sync and ns.Sync:Status().peers or 0
+	return text .. " " .. ns.L["ADDON_ONLY_COUNTED"]:format(n)
+end
+
 function Widgets.DataTable(parent, columns, opts)
 	opts = opts or {}
 	local rowH, headH = opts.rowHeight or 32, opts.headerHeight or 32

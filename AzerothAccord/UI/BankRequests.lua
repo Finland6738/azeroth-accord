@@ -292,7 +292,7 @@ end
 
 -- Opens a request from the text of the form: spec = { kind, item, picked, amount, tip, reason } (strings as typed; picked is
 -- Mode.picked). With an item `amount` is how many; without one it is gold (whole gold pieces). The tip (gold) counts for a
--- withdrawal only. Returns true, the text to show and the request's id, or false and the text to show.
+-- withdrawal only (of an item: with gold the request is refused, and the form hides the box and sends no tip). Returns true, the text to show and the request's id, or false and the text to show.
 function Mode.Submit(spec)
 	local Req = ns.BankRequests
 	if not Req then return false, L["BANKREQ_ERR_GUILD"] end
@@ -396,10 +396,19 @@ end
 local BUTTON_TEXT = { cancel = "BANKREQ_CANCEL", approved = "BANKREQ_APPROVE", rejected = "BANKREQ_REJECT", fulfilled = "BANKREQ_FULFILL" }
 local BUTTON_GAP = 4
 
+-- Why a change of a request was refused (Req:Cancel, Req:Decide), as words; any other reason (the Store's) says only
+-- that it could not be saved: the internal code is never shown (review U-08).
+Mode.REFUSALS = { missing = "BANKREQ_ACT_MISSING", status = "BANKREQ_ACT_STATUS", owner = "BANKREQ_ACT_OWNER",
+	officer = "BANKREQ_ACT_OFFICER", guild = "BANKREQ_ACT_GUILD", player = "BANKREQ_ACT_GUILD" }
+
+function Mode.RefusalText(why)
+	return L[Mode.REFUSALS[why] or "BANKREQ_ACT_OTHER"]
+end
+
 -- Mode.Act for a click: says in the chat why it was refused and draws the page again.
 function Mode.Press(id, action, note)
 	local ok, why = Mode.Act(id, action, note)
-	if not ok then print_(L["BANKREQ_ERR_ACT"]:format(tostring(why))) end
+	if not ok then print_(L["BANKREQ_ERR_ACT"]:format(Mode.RefusalText(why))) end
 	View:Redraw()
 	return ok, why
 end
@@ -505,7 +514,11 @@ end
 -- The table of requests: the buttons and the tooltip on each row, the one the Action Center opened selected.
 local function buildTable(f, columns, memory, sort, top)
 	f.table = Widgets.DataTable(f, columns, { rowHeight = View.ROW_HEIGHT, pool = 12, maxPool = 60, memory = memory,
-		sort = sort, isSelected = function(d) return Mode.focus == d.id end,
+		sort = sort, isSelected = function(d) return Mode.focus == d.id end, emptyIcon = "inbox",
+		-- the empty Inbox names the Requests page: the button makes a request there (review U-05)
+		emptyAction = { text = L["BANKREQ_NEW"], icon = "plus",
+			onClick = function() if ns.BankRequestForm then ns.BankRequestForm:Open() end end },
+		onRefresh = function(t) if not f.canRequest then t.emptyButton:Hide() end end,
 		rowSetup = function(row)
 			addButtons(row)
 			addBadge(row)
@@ -580,7 +593,8 @@ function inbox.refresh(f)
 	f.mine:SetSelected(Mode.onlyMine)
 	f.closed:SetSelected(Mode.showClosed)
 	local rows = Mode.Rows({ search = View.search, onlyMine = Mode.onlyMine, showClosed = Mode.showClosed })
-	return drawRows(f, rows, View.search ~= "" and L["BANK_NO_MATCH"] or L["BANKREQ_INBOX_EMPTY"])
+	f.canRequest = View.search == ""
+	return drawRows(f, rows, f.canRequest and L["BANKREQ_INBOX_EMPTY"] or L["BANK_NO_MATCH"])
 end
 
 View.AddMode("inbox", {

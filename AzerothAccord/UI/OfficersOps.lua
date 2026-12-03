@@ -532,7 +532,7 @@ local function buildStep3(f, self, w)
 			function(d) return d.muted and "text-3" or nil end),
 		column("what", "COL_OPS_ACTION", { flex = 2.5 }, function(d) return d.text end,
 			function(d) return d.muted and "text-3" or nil end),
-	}, { memory = "officers.reviewplan", emptyText = L["OPS_NOTHING"] })
+	}, { memory = "officers.reviewplan", emptyIcon = "pending_actions", emptyText = L["OPS_NOTHING"] })
 	f.list:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -52)
 	f.list:SetSize(w, 390)
 end

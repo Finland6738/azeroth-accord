@@ -503,7 +503,7 @@ function View:ShowOther()
 			col("skill", "LVL_COL_SKILL", { width = 100, mono = true, value = function(r) return r.orange end,
 				text = function(r) return L["LVL_RANGE"]:format(r.orange, r.grey) end }),
 			col("source", "LVL_COL_SOURCE", { width = 200, text = function(r) return r.source end }),
-		}, { rowHeight = View.ROW_HEIGHT, pool = 7, maxPool = 20, emptyText = L["LVL_OTHER_NONE"], memory = "levelling.other" })
+		}, { rowHeight = View.ROW_HEIGHT, pool = 7, maxPool = 20, emptyIcon = "trending_up", emptyText = L["LVL_OTHER_NONE"], memory = "levelling.other" })
 		d.table:SetPoint("TOPLEFT", d.card, "TOPLEFT", Widgets.DIALOG.pad, -84)
 		d.table:SetPoint("BOTTOMRIGHT", d.card, "BOTTOMRIGHT", -Widgets.DIALOG.pad, 64)
 		d.close = Widgets.Button(d.card, { text = L["SHOP_CLOSE"], style = "text", dense = true, onClick = function() d:Close() end })
@@ -733,7 +733,7 @@ function View:Build(f)
 	f.other = Widgets.Button(body, { text = L["LVL_OTHER"]:format(0), style = "text", dense = true,
 		onClick = function() View:ShowOther() end })
 	f.mats = Widgets.DataTable(body, materialColumns(false), { rowHeight = View.ROW_HEIGHT, pool = View.MATS_MAX, maxPool = 20,
-		emptyText = L["LVL_NO_MATERIALS"], rowSetup = materialSetup, rowUpdate = materialUpdate, memory = "levelling.materials" })
+		emptyIcon = "trending_up", emptyText = L["LVL_NO_MATERIALS"], rowSetup = materialSetup, rowUpdate = materialUpdate, memory = "levelling.materials" })
 	-- the footer
 	f.addAll = Widgets.Button(body, { icon = ns.Assets.ActionIcon("LVL_ADD_ROUTE"), text = L["LVL_ADD_ROUTE"], style = "tonal", dense = true,
 		onClick = function() View:AddRoute() end })

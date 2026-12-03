@@ -384,7 +384,7 @@ function View.build(f)
 	f.new:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
 	buildDetail(f)
 	f.table = Widgets.DataTable(f, columns(), { rowHeight = View.ROW_HEIGHT, pool = 8, maxPool = 30, memory = "community.polls",
-		emptyText = L["POLL_EMPTY"], rowSetup = setupRow,
+		emptyIcon = "ballot", emptyText = L["POLL_EMPTY"], rowSetup = setupRow,
 		isSelected = function(d) return d.id == View.selected end,
 		onRowClick = function(d) View:Select(d.id) end })
 	f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -View.TOOLBAR_HEIGHT)

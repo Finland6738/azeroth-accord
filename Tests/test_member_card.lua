@@ -178,9 +178,9 @@ describe("the content", function()
 		Card().AddSection("broken", 15, function(e) error("boom") end)
 		Card().AddSection("none", 16, function(e) return nil end)
 		local d = desc(ANN)
-		eq(#d.sections, 12)  -- details, professions, account, contacts, likes (M4.3), social (M4.5), officer notes (M8.5), trial (M12.3), absence (M8.3) and timeline (M8.2: the player is an officer), and the two that work
+		eq(#d.sections, 13)  -- details, professions, account, contacts, likes (M4.3), social (M4.5), officer notes (M8.5), trial (M12.3), absence (M8.3), security (M21.5) and timeline (M8.2: the player is an officer), and the two that work
 		eq(d.sections[5].id, "likes"); eq(d.sections[6].id, "social"); eq(d.sections[7].id, "onotes"); eq(d.sections[8].id, "trial"); eq(d.sections[9].id, "absence")
-		eq(d.sections[10].id, "timeline"); eq(d.sections[11].id, "early"); eq(d.sections[12].id, "late")
+		eq(d.sections[10].id, "security"); eq(d.sections[11].id, "timeline"); eq(d.sections[12].id, "early"); eq(d.sections[13].id, "late")
 		isNil(Card().Describe("nope"))
 	end)
 end)

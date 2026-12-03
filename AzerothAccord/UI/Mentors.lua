@@ -370,7 +370,7 @@ function mode.build(f)
 	f.filter:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -44)
 	f.filter:SetPoint("RIGHT", f, "RIGHT", 0, 0)
 	f.table = Widgets.DataTable(f, listColumns(f), { rowHeight = View.ROW_HEIGHT, pool = 10, maxPool = 60,
-		memory = "mentors.list", rowSetup = rowSetup, rowUpdate = rowUpdate,
+		emptyIcon = "school", memory = "mentors.list", rowSetup = rowSetup, rowUpdate = rowUpdate,
 		onRowClick = function(m)
 			if ns.ReputationView then ns.ReputationView:OpenCard({ guid = m.guid }) end
 		end })

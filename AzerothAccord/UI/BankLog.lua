@@ -86,7 +86,7 @@ local function listMode(def)
 		local top = 4
 		if def.toolbar then top = def.toolbar(f) end
 		f.table = Widgets.DataTable(f, def.columns, { rowHeight = View.ROW_HEIGHT, pool = 14, maxPool = 60,
-			sort = def.sort, memory = def.memory, prepare = def.prepare, onSorted = def.onSorted })
+			sort = def.sort, memory = def.memory, prepare = def.prepare, onSorted = def.onSorted, emptyIcon = def.icon })
 		f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -top)
 		f.table:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
 	end
@@ -119,7 +119,7 @@ local logMode = listMode({
 		{ id = "detail", title = L["BANKLOG_COL_DETAIL"], flex = 1, text = field("detail"),
 			token = function() return "text-2" end },
 	},
-	sort = { id = "when", desc = true }, memory = "bank.log",
+	sort = { id = "when", desc = true }, memory = "bank.log", icon = "receipt_long",
 	rows = function() return Mode.LogRows({ search = View.search }) end,
 	empty = function() return View.search ~= "" and L["BANK_NO_MATCH"] or L["BANKLOG_EMPTY"] end,
 })
@@ -168,7 +168,7 @@ local donationMode = listMode({
 		{ id = "deposits", title = L["BANKLOG_COL_DEPOSITS"], width = 130, align = "RIGHT", value = field("deposits"),
 			text = function(d) return L["BANKLOG_DEPOSITS"]:format(d.deposits) end, token = muted },
 	},
-	sort = { id = "gold", desc = true }, memory = "bank.donations",
+	sort = { id = "gold", desc = true }, memory = "bank.donations", icon = "send_money",
 	prepare = function(rows) for i, d in ipairs(rows) do d.place = i end end,
 	onSorted = function(id)
 		if id == "gold" or id == "items" then Mode.sort = id end
@@ -279,7 +279,7 @@ local moneyMode = listMode({
 		{ id = "amount", title = L["BANKLOG_COL_AMOUNT"], width = 150, align = "RIGHT", mono = true, value = field("amount"),
 			text = function(d) return View.MoneyText(d.amount) end, token = function() return "accent-text" end },
 	},
-	sort = { id = "when", desc = true }, memory = "bank.money",
+	sort = { id = "when", desc = true }, memory = "bank.money", icon = "paid",
 	rows = Mode.MoneyRows,
 	empty = function() return L["BANKLOG_NO_MONEY"] end,
 })

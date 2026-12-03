@@ -256,7 +256,7 @@ function View.Lines(m)
 			ownLines(m, add)
 			countLines(out, m, add)
 			add(L["SEASON_LIST"]:format(#m.entries), "sub")
-			if #m.entries == 0 then add(L["SEASON_EMPTY"], "muted") end
+			if #m.entries == 0 then add(ns.Widgets.CountedOnly(L["SEASON_EMPTY"]), "muted") end
 			local hidden = 0
 			for _, row in ipairs(m.entries) do
 				out[#out + 1] = entryLine(row)
