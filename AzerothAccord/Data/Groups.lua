@@ -35,7 +35,8 @@
 -- GASK     (GUILD, NORMAL) h = 4-byte fingerprints (Hash.Fast(id .. ":" .. rev)) of the open listings the asker holds,
 --          at most ASK_MAX. Each client with its own open listing that is not in `h` sends it to the asker as a WHISPER REC
 --          after ANSWER_DELAY seconds. One GASK sent per ASK_EVERY; one handled per sender per ASK_HANDLE; one answer per
---          asker per ASK_ANSWER. Asked when the Groups view opens (M9.7), or ASK_AFTER_HELLO seconds after the first HELLO
+--          asker per ASK_ANSWER. The refresh button (#569) sends it with u = true, whatever ASK_EVERY says; it is handled
+--          and answered once per CLICK_HANDLE per sender (an older client ignores `u` and keeps its limits). Asked when the Groups view opens (M9.7), or ASK_AFTER_HELLO seconds after the first HELLO
 --          of a login when the notice `groups.match` is on. Nothing is sent at login.
 --
 -- The view (M9.7, UI/Groups.lua) reads here: the roles of the player and the one preselected, the saved filters
@@ -99,6 +100,7 @@ Groups.DECLINE_WAIT = 600     -- seconds before applying again to a listing that
 Groups.ASK_EVERY = 600        -- one GASK sent per this many seconds
 Groups.ASK_HANDLE = 300       -- one GASK handled per sender per this many seconds
 Groups.ASK_ANSWER = 60        -- one answer per asker per this many seconds
+Groups.CLICK_HANDLE = 8       -- a GASK of the refresh button (u, #569): handled and answered this often per sender
 Groups.ASK_MAX = 60           -- fingerprints in a GASK
 Groups.ANSWER_DELAY = { 0.5, 3 }
 Groups.ASK_AFTER_HELLO = { 60, 90 }
@@ -1683,10 +1685,11 @@ end
 -- GASK: who comes later
 ---------------------------------------------------------------------------------------------------------------------
 -- Sends a GASK with the fingerprints of the open listings held. Returns true, or false and a reason ("off", "recent").
-function Groups:Ask()
+-- `click`: the refresh button, sent at once.
+function Groups:Ask(click)
 	if not ready() or demo() then return false, "off" end
 	local t = compat().Now()
-	if state.askedAt and t - state.askedAt < Groups.ASK_EVERY then return false, "recent" end
+	if not click and state.askedAt and t - state.askedAt < Groups.ASK_EVERY then return false, "recent" end
 	local prints = {}
 	for _, e in ipairs(self:List()) do
 		if e.status == "open" then
@@ -1694,7 +1697,8 @@ function Groups:Ask()
 			if #prints >= Groups.ASK_MAX then break end
 		end
 	end
-	local ok, why = send("GUILD", { t = "GASK", h = concat(prints) })
+	local ok, why = send("GUILD", { t = "GASK", h = concat(prints), u = click and true or nil },
+		click and { rate = "GASK_CLICK" } or nil)
 	if not ok then return false, why end
 	state.askedAt = t
 	state.stats.asks = state.stats.asks + 1
@@ -1707,12 +1711,14 @@ function Groups:OnAsk(msg, sender, dist)
 	local member = store():Member(sender)
 	if not member then return end
 	local key, t = lower(sender), compat().Now()
-	local heard = state.askHeard[key]
-	if heard and t - heard < Groups.ASK_HANDLE then
+	local click = msg.u == true
+	local slot = click and key .. "|u" or key
+	local heard = state.askHeard[slot]
+	if heard and t - heard < (click and Groups.CLICK_HANDLE or Groups.ASK_HANDLE) then
 		state.stats.ignored = state.stats.ignored + 1
 		return
 	end
-	state.askHeard[key] = t
+	state.askHeard[slot] = t
 	state.stats.asksHeard = state.stats.asksHeard + 1
 	local have = {}
 	local h = type(msg.h) == "string" and msg.h or ""
@@ -1727,7 +1733,7 @@ function Groups:OnAsk(msg, sender, dist)
 	end
 	if #wanted == 0 then return end
 	local last = state.answered[key]
-	if last and t - last < Groups.ASK_ANSWER then return end
+	if last and t - last < (click and Groups.CLICK_HANDLE or Groups.ASK_ANSWER) then return end
 	state.answered[key] = t
 	compat().NewTimer(between(Groups.ANSWER_DELAY), function()
 		if not ready() then return end

@@ -824,8 +824,10 @@ function Sync:BlocksAllowed()
 end
 
 -- Sends a HELLO with the current summary, or a BHELLO with its blocks when this client holds more than BLOCK_OVER
--- authors and every officer heard knows it (the transport keeps either to one per five minutes).
-function Sync:SendHello()
+-- authors and every officer heard knows it (the transport keeps either to one per five minutes). `click` (the page's
+-- refresh button, #569): counted apart, one per HELLO_EVERY seconds, which is what a receiver handles anyway.
+function Sync:SendHello(click)
+	local rate = click and "HELLO_CLICK" or nil
 	if not (ns.GuildKey and ns.GuildKey:Current()) then return false end
 	local version = ns.addon and C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON_NAME, "Version")
 	local av = type(version) == "string" and version:sub(1, 20) or nil
@@ -845,7 +847,7 @@ function Sync:SendHello()
 		for _, k in ipairs(Sync.OWN) do
 			if speaks(k.kind) then msg[k.bfield] = self:EncodeBlocks(groups, k.field) end
 		end
-		ok = send("GUILD", msg, { key = "HELLO" })
+		ok = send("GUILD", msg, { key = "HELLO", rate = rate })
 		if ok then
 			state.stats.bhellosSent = state.stats.bhellosSent + 1
 			state.bhelloAt, state.digested = now(), {}
@@ -863,7 +865,7 @@ function Sync:SendHello()
 				if not (k.sparse and s == "") then msg[k.field] = s end
 			end
 		end
-		ok = send("GUILD", msg, { key = "HELLO" })
+		ok = send("GUILD", msg, { key = "HELLO", rate = rate })
 	end
 	if ok then
 		if not state.joined then state.joinedAt = now() end
@@ -881,6 +883,12 @@ function Sync:SendHello()
 			ap = speaks("ap") and self:EncodeSummary(self:Groups("app")) or nil }, { key = "OHELLO" })
 	end
 	return ok and true or false
+end
+
+-- The refresh button (#569): what this client asked for lately may be asked for again at once. The answerers keep their
+-- own limits (ASK_RATE, GUIDES_RATE).
+function Sync:ForgetWaits()
+	state.asked, state.guidesAsked = {}, {}
 end
 
 local function scheduleHello(range)

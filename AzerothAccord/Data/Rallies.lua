@@ -58,6 +58,7 @@ Rallies.REWRITE_GAP = 10      -- seconds between two changes of the own rally
 Rallies.ASK_EVERY = 600       -- one RASK of each kind sent per this many seconds
 Rallies.ASK_HANDLE = 300      -- one RASK of each kind handled per sender per this many seconds
 Rallies.ASK_MAX = 60          -- fingerprints in a RASK
+Rallies.CLICK_HANDLE = 8      -- a RASK of the refresh button (u, #569): handled this often per sender
 Rallies.ANSWER_DELAY = { 0.5, 5 }
 Rallies.ASK_AFTER_HELLO = { 30, 60 }
 Rallies.TICK = 30
@@ -457,18 +458,19 @@ local function openRecords()
 end
 
 -- Sends a RASK with the fingerprints of what is held; `answers` asks for the answers too. Returns true, or false and a
--- reason ("off", "recent").
-function Rallies:Ask(answers)
+-- reason ("off", "recent"). `click`: the refresh button, sent at once with u = true.
+function Rallies:Ask(answers, click)
 	if not ready() or demo() then return false, "off" end
 	answers = answers and true or false
 	local t, last = compat().Now(), state.askedAt[answers]
-	if last and t - last < Rallies.ASK_EVERY then return false, "recent" end
+	if not click and last and t - last < Rallies.ASK_EVERY then return false, "recent" end
 	local prints = {}
 	for _, rec in ipairs(openRecords()) do
 		prints[#prints + 1] = ns.Groups.Fingerprint(rec)
 		if #prints >= Rallies.ASK_MAX then break end
 	end
-	local ok, why = send("GUILD", { t = "RASK", h = concat(prints), a = answers or nil })
+	local ok, why = send("GUILD", { t = "RASK", h = concat(prints), a = answers or nil, u = click and true or nil },
+		click and { rate = "RASK_CLICK" } or nil)
 	if not ok then return false, why end
 	state.askedAt[answers] = t
 	state.stats.asks = state.stats.asks + 1
@@ -481,12 +483,14 @@ function Rallies:OnAsk(msg, sender, dist)
 	if not store():Member(sender) then return end
 	local answers = msg.a == true
 	local key, t = lower(sender) .. (answers and "|a" or ""), compat().Now()
-	local heard = state.askHeard[key]
-	if heard and t - heard < Rallies.ASK_HANDLE then
+	local click = msg.u == true
+	local slot = click and key .. "|u" or key
+	local heard = state.askHeard[slot]
+	if heard and t - heard < (click and Rallies.CLICK_HANDLE or Rallies.ASK_HANDLE) then
 		state.stats.ignored = state.stats.ignored + 1
 		return
 	end
-	state.askHeard[key] = t
+	state.askHeard[slot] = t
 	state.stats.asksHeard = state.stats.asksHeard + 1
 	local have = {}
 	local h = type(msg.h) == "string" and msg.h or ""

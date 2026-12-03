@@ -38,6 +38,61 @@ end
 
 local function L() return LibStub("AceLocale-3.0"):GetLocale("AzerothAccord", true) end
 
+describe("the refresh button of a page (#569)", function()
+	before_boot(function(M) guild() panelMode() end)
+
+	local function open(key)
+		Mock.communities.Open()
+		Tab():ShowPanel()
+		truthy(Shell():Select(key))
+		return Shell().content.bar.refresh
+	end
+
+	local function counting()
+		local n = { hello = 0, roster = 0, forget = 0 }
+		local a = A()
+		a.Sync.SendHello = function(_, click) if click then n.hello = n.hello + 1 end return true end
+		a.Sync.ForgetWaits = function() n.forget = n.forget + 1 end
+		a.Roster.Request = function(_, force) if force then n.roster = n.roster + 1 end return true end
+		return n
+	end
+
+	it("shows on a page, asks the guild at once and waits REFRESH_EVERY seconds with a loading icon", function()
+		local button = open("roster")
+		truthy(button:IsShown())
+		local n = counting()
+		truthy(Shell():RefreshPage())
+		eq(n.hello, 1); eq(n.roster, 1); eq(n.forget, 1)
+		falsy(button:IsEnabled(), "loading")
+		falsy(Shell():RefreshPage(), "a second click waits")
+		eq(n.hello, 1)
+		Mock.Advance(Shell().REFRESH_EVERY + 1)
+		truthy(button:IsEnabled())
+		truthy(Shell():RefreshPage())
+		eq(n.hello, 2)
+	end)
+
+	it("only redraws a page of local data, and asks nobody", function()
+		local button = open("settings:settings")
+		local n = counting()
+		truthy(Shell():RefreshPage())
+		eq(n.hello, 0); eq(n.roster, 0)
+		truthy(button:IsEnabled())
+	end)
+
+	it("redraws without building the page again", function()
+		open("roster")
+		counting()
+		local frame, drawn = Shell().views.roster.frame, 0
+		Shell().views.roster.redraw = function() drawn = drawn + 1 end
+		Shell():RefreshPage()
+		eq(Shell().views.roster.frame, frame)
+		eq(drawn, 1)
+		Mock.Advance(Shell().REFRESH_EVERY + 1)
+		eq(drawn, 2, "once more when the wait ends")
+	end)
+end)
+
 describe("GT-01: the tab in the guild window", function()
 	before_boot(function(M) guild() end)
 
@@ -510,11 +565,11 @@ describe("the panel in the guild window (ui-style.md §3, ADR 0003)", function()
 		truthy(content.bar.popOut:IsShown())
 		truthy(content.footer:IsShown())
 		eq(said(content.status), "0 guildmate(s) with Accord online · no data received yet")
-		eq(content.bar.searchField:GetWidth(), 150, "a narrower search box in the narrower area")
+		eq(content.bar.searchField:GetWidth(), Shell().SEARCH_WIDTH.tab, "a narrower search box in the narrower area")
 		-- the same content in the window: no footer (the title bar has the state), the wider search box
 		Shell().content.bar.popOut:Click()
 		falsy(content.footer:IsShown())
-		eq(content.bar.searchField:GetWidth(), 200)
+		eq(content.bar.searchField:GetWidth(), Shell().SEARCH_WIDTH.window)
 	end)
 
 	it("the badge of the Accord tab is the kit's count badge, repainted by a theme change", function()
@@ -1046,6 +1101,8 @@ describe("the icons of the page tabs (usability pass, 2026-11-30)", function()
 		local point, rel, relPoint, x = bar.help:GetPoint(1)
 		eq(point, "RIGHT"); eq(rel, bar); eq(relPoint, "RIGHT"); eq(x, 0)
 		point, rel, relPoint = bar.searchField:GetPoint(1)
+		eq(point, "RIGHT"); eq(rel, bar.refresh); eq(relPoint, "LEFT")
+		point, rel, relPoint = bar.refresh:GetPoint(1)
 		eq(point, "RIGHT"); eq(rel, bar.help); eq(relPoint, "LEFT")
 		Shell:Select("settings:info")
 		point, rel = bar.help:GetPoint(1)

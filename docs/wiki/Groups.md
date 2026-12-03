@@ -11,7 +11,7 @@ The **Groups** icon of the rail has the pages **Group finder** and, from `v0.13.
 - **On the left, the groups of your guild**, with the filters on top.
 - **On the right, *Create group*.** Once your group is listed, this half shrinks to a short summary of your group, and the **join requests** take the space below it.
 
-When you open the page and it holds no group yet, it first asks the guild: for up to 5 seconds a pulsing hourglass says *Asking the guild for open groups…*. Then the list (or the empty message) and the *Create group* form appear.
+When you open the page and it holds no group yet, it first asks the guild: for up to 5 seconds a pulsing hourglass says *Asking the guild for open groups…*. Then the list (or the empty message) and the *Create group* form appear. The list is asked for again by itself at most every 10 minutes; the **refresh** icon at the top of the page asks at once.
 
 In a narrow window (inside the guild window, for example) the two halves are two tabs, **Find** and **My group**; the second shows how many requests are waiting.
 

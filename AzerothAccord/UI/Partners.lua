@@ -463,6 +463,7 @@ end
 if ns.Shell then
 	ns.Shell:RegisterView("partners", { label = L["VIEW_PTN"], order = 78.3, dest = "personal", search = true, guildless = true,
 		visible = function() return P() ~= nil and P().Enabled() end,
+		onRefresh = function() P():Refresh(true) end,
 		build = function(f)
 			View.build(f)
 			f:SetScript("OnShow", function() View:Redraw() end)

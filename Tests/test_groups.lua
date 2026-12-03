@@ -56,6 +56,42 @@ local function post(spec)
 	return G():Post(s)
 end
 
+describe("GASK of the refresh button (#569)", function()
+	before_boot(on)
+
+	it("is sent inside ASK_EVERY, marked u, and the automatic one still waits", function()
+		local sent = capture()
+		truthy(G():Ask())
+		falsy(G():Ask())
+		truthy(G():Ask(true))
+		Mock.Advance(30)
+		local plain, marked = 0, 0
+		for _, m in ipairs(sent) do
+			local msg = m.msg or m
+			if msg.t == "GASK" then
+				if msg.u then marked = marked + 1 else plain = plain + 1 end
+			end
+		end
+		eq(plain, 1); eq(marked, 1)
+		falsy(G():Ask(), "the click restarted the wait")
+	end)
+
+	it("is handled and answered every CLICK_HANDLE seconds, whatever the automatic one did", function()
+		truthy(post())
+		local stats = A().Groups.state.stats
+		hear({ t = "GASK", h = "" }, "Bob", "GUILD")
+		hear({ t = "GASK", h = "", u = true }, "Bob", "GUILD")
+		eq(stats.asksHeard, 2)
+		hear({ t = "GASK", h = "", u = true }, "Bob", "GUILD")
+		eq(stats.asksHeard, 2, "too soon")
+		Mock.Advance(G().CLICK_HANDLE + 1)
+		hear({ t = "GASK", h = "", u = true }, "Bob", "GUILD")
+		eq(stats.asksHeard, 3)
+		hear({ t = "GASK", h = "" }, "Bob", "GUILD")
+		eq(stats.asksHeard, 3, "the automatic limit is unchanged")
+	end)
+end)
+
 describe("the switch `groups`", function()
 	before_boot(off)
 

@@ -378,6 +378,7 @@ Gli annunci pubblicati mentre un client era offline non sono nei riepiloghi (GRP
 - **campo `h`**: stringa di impronte da 4 byte (`Hash.Fast(id .. ":" .. rev)`) degli annunci aperti che ha già, al massimo 60 (240 B);
 - **risposta**: ogni client con un **proprio** annuncio aperto la cui impronta non è in `h` lo manda al richiedente come `REC` (`s = "groups"`) in `WHISPER`, dopo 0,5–3 s casuali, chiave di coda `GROUPS|<richiedente>`. Solo il capo (o il suo account) risponde: è di prima mano.
 - **limiti**: si manda al massimo un `GASK` ogni 10 minuti (`Transport.RATE.GASK = { 1, 600 }`); chi riceve ne gestisce uno ogni 5 minuti per mittente e risponde a ogni richiedente al massimo una volta al minuto.
+- **il pulsante *Aggiorna*** della pagina (issue #569, [SPEC-04](SPEC-04-ui-guild-tab-shell.md)): manda subito un `GASK` con `u = true`, senza aspettare i 10 minuti (contati a parte, `Transport.RATE.GASK_CLICK = { 1, 10 }`); chi riceve lo gestisce e risponde al massimo ogni 8 secondi per mittente (`Groups.CLICK_HANDLE`). Un client più vecchio ignora `u` e tiene i suoi limiti.
 
 Nessun annuncio parte da sé all'accesso: chi entra riceve solo la risposta al proprio `GASK`, cioè gli annunci aperti in quel momento (con 49 annunci aperti, circa 12,6 KB per tutta la gilda, il caso peggiore; il simulatore di §6.8 passa con l'avviso acceso).
 

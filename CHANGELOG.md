@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (a refresh button on every page, #569)
+
+- The row at the top of every page has a **refresh** button, left of **?**. A click reads the page again at once. On a page about the guild it also asks the others at once, without waiting for the usual 10 minutes: the sync (`HELLO`), the open groups (`GASK`), the rallies (`RASK`), the member's recipe list on screen, the guides on the Guides page. Pages of this computer only (Personal, Settings) are just redrawn.
+- While it asks, the button shows an hourglass and waits **10 seconds**; this is the only protection against repeated clicks. The sync is sent at most once a minute (what the others handle anyway). Without a click nothing changes: the automatic requests keep their 10 minutes.
+- Redrawing never rebuilds the page, so what you typed or chose stays.
+- Players on an older version still answer a click, but with their old limits: a request for groups or rallies within 5 minutes of your last one is ignored by them.
+- The search box is a little narrower, so the tabs keep their room. Only Lua changed: `/reload` is enough. Checked in the tests only, not in the real client.
+
 ### Added (applications: expiry warning and held-since line, #507)
 
 - *Guilds > My applications* shows **how many days are left** before an open application expires (review I-12). In the **last 7 days** the line gets a warning icon and colour, and the row's tooltip says what the expiry means: with the officers, you can never apply to that guild again; not yet at an officer, you can apply again.

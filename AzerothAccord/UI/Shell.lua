@@ -13,7 +13,8 @@
 --   * level 2, one row at the top of the content: the destination's name, then one tab (ns.Widgets.Tabs) per page of it.
 --     A page is a registered view (Roster, Bank...) or, for a view that has pages of its own (`pages`), one of them
 --     (Officers: Inactive, Queue, Timeline...). A destination with one page shows only its name;
---   * at the right of that row: the search box, while the selected view can search, and Pop out in the guild window;
+--   * at the right of that row: the search box, while the selected view can search, the refresh button of the page
+--     (#569, Shell:RefreshPage), the help button, and Pop out in the guild window;
 --   * the body: the selected view, or a welcome text while no view exists;
 --   * in the guild window only, a line under the body with the sync state (the window has it in its title bar).
 -- There is no third row: what a view shows inside a page is chosen with filter chips or a "Show" menu.
@@ -40,8 +41,11 @@ Shell.TAB_BAR = Widgets.TAB_HEIGHT   -- the height of the tabs (48)
 Shell.STRIP = 40          -- the Demo strip above the tab bar (demo mode, SPEC-11 §3.1)
 Shell.GAP = 12            -- between the tab bar and the body
 Shell.FOOTER = 24         -- the sync-state line of the guild window
-Shell.SEARCH_WIDTH = { window = 200, tab = 150 }
+Shell.SEARCH_WIDTH = { window = 168, tab = 118 }   -- narrower by the refresh button (#569): the tabs keep their room
 Shell.STATUS_REFRESH = 30
+Shell.REFRESH_EVERY = 10  -- seconds the refresh button waits (loading) after a click that asked the guild (#569)
+-- destinations whose pages read only this computer: a refresh asks nobody
+Shell.LOCAL_DEST = { personal = true, settings = true }
 Shell.RAIL = 80           -- the width of the navigation rail with the names (ui-style §9.11)
 Shell.RAIL_NARROW = 64    -- without the names (the default since 2026-12-01, owner): icons only
 Shell.RAIL_ROUND = 40     -- the state layer of an item without its name: a circle behind the icon (owner, 2026-12-01)
@@ -155,7 +159,8 @@ Shell.host = nil        -- the host the content is in now: { frame, mode = "tab"
 ---------------------------------------------------------------------------------------------------------------------
 -- A view registers itself: def = { label, order, build(frame) -> nil, search = bool, onSearch(text), badge() -> n,
 -- visible() -> bool (a view without it always shows; one that says no has no tab and cannot be selected), dest (the
--- destination, default Shell.VIEW_DEST), pageLabel (its tab's text when not `label`) }. A view with pages of its own
+-- destination, default Shell.VIEW_DEST), pageLabel (its tab's text when not `label`), onRefresh() (what the refresh button
+-- asks for beyond the sync), redraw() (how it redraws; without it the OnShow script of its frame runs) }. A view with pages of its own
 -- adds pages() -> { { id, label } } (the visible ones, in order), showPage(id) (shows that page; the view then calls
 -- Shell:PageShown) and page() -> id (the one it shows), and may add pageBadge(id) -> n. Each page gets a tab.
 function Shell:RegisterView(id, def)
@@ -359,6 +364,15 @@ local function buildBar(content)
 	bar.language:SetPoint("RIGHT", bar.feedback, "LEFT", -4, 0)
 	bar.popOut:SetPoint("RIGHT", bar.language, "LEFT", -8, 0)
 	if Widgets.Tooltip then Widgets.Tooltip.Attach(bar.popOut, { L["POP_OUT"], L["POP_OUT_TIP"] }, "BOTTOM") end
+	-- read the page again, asking the guild at once (#569)
+	bar.refresh = Widgets.IconButton(bar, { icon = ns.Assets.ActionIcon("PAGE_REFRESH"), dense = true,
+		onClick = function() Shell:RefreshPage() end })
+	if bar.refresh.SetMotionScriptsWhileDisabled then bar.refresh:SetMotionScriptsWhileDisabled(true) end
+	if Widgets.Tooltip then
+		Widgets.Tooltip.Attach(bar.refresh, function()
+			return { L["PAGE_REFRESH"], L[Shell.refreshing and "PAGE_REFRESH_WAIT" or "PAGE_REFRESH_TIP"] }
+		end, "BOTTOM")
+	end
 	-- "what is this page": its sentence under the mouse, and on a click
 	bar.help = Widgets.IconButton(bar, { icon = "help", dense = true, onClick = function(b)
 		local lines = Shell:HelpLines()
@@ -671,6 +685,7 @@ local function buildTabs(content, list)
 	content.bar.searchField:SetFrameLevel(level)
 	content.bar.popOut:SetFrameLevel(level)
 	content.bar.help:SetFrameLevel(level)
+	content.bar.refresh:SetFrameLevel(level)
 	content.bar.feedback:SetFrameLevel(level)
 	content.bar.language:SetFrameLevel(level)
 	return tabs
@@ -692,8 +707,10 @@ local function layout(content, mode)
 	bar.help:ClearAllPoints()
 	if tab then bar.help:SetPoint("RIGHT", bar.popOut, "LEFT", -8, 0)
 	else bar.help:SetPoint("RIGHT", bar, "RIGHT", 0, 0) end
+	bar.refresh:ClearAllPoints()
+	bar.refresh:SetPoint("RIGHT", bar.help, "LEFT", 0, 0)
 	field:ClearAllPoints()
-	field:SetPoint("RIGHT", bar.help, "LEFT", -4, 0)
+	field:SetPoint("RIGHT", bar.refresh, "LEFT", -4, 0)
 	content.footer:SetShown(tab)
 	local rail = content.rail
 	rail:ClearAllPoints()
@@ -712,7 +729,7 @@ end
 -- tabs do not move from one page to the next) and, in the guild window, Pop out, the language menu and Send feedback.
 function Shell.TabReserve(content)
 	local tab = content.mode == "tab"
-	local reserve = Shell.SEARCH_WIDTH[tab and "tab" or "window"] + 8 + (content.bar.help:GetWidth() or 0) + 4
+	local reserve = Shell.SEARCH_WIDTH[tab and "tab" or "window"] + 8 + (content.bar.help:GetWidth() or 0) + 4 + (content.bar.refresh:GetWidth() or 0)
 	if tab then
 		reserve = reserve + (content.bar.popOut:GetWidth() or 0) + 8 + (content.bar.feedback:GetWidth() or 0) + 4 + (content.bar.language:GetWidth() or 0) + 8
 	end
@@ -937,6 +954,69 @@ function Shell:UpdateSearch()
 		end
 	end
 	content.bar.help:SetShown(self:HelpLines() ~= nil)
+	content.bar.refresh:SetShown(view ~= nil)
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- Refresh the page (#569)
+---------------------------------------------------------------------------------------------------------------------
+-- Draws the selected view again from what is stored. It never rebuilds a frame, so what is typed or open stays.
+function Shell:RedrawPage()
+	local view = self.selected and self.views[self.selected]
+	if not (view and view.frame) or view.failed then return end
+	local draw = view.redraw
+	if not draw and view.frame.GetScript then
+		local show = view.frame:GetScript("OnShow")
+		if show then draw = function() show(view.frame) end end
+	end
+	if draw then
+		local ok, err = pcall(draw)
+		if not ok and geterrorhandler then geterrorhandler()(err) end
+	end
+	self:UpdateBadges()
+	self:UpdateStatus()
+end
+
+local function guildAsks(view)
+	if not inGuild() or (ns.Demo and ns.Demo:IsActive()) then return false end
+	return not Shell.LOCAL_DEST[Shell.DestOf(view)]
+end
+
+local function setRefreshing(self, on)
+	self.refreshing = on or nil
+	local button = self.content and self.content.bar.refresh
+	if not button then return end
+	button:SetIcon(on and "hourglass_top" or ns.Assets.ActionIcon("PAGE_REFRESH"))
+	button:SetEnabled(not on)
+end
+
+-- A click on the refresh button: the page is read again now; with a guild page the guild is asked at once, whatever
+-- wait runs, and the button shows it for REFRESH_EVERY seconds, when the page is drawn once more. Returns false while
+-- it waits or without a page.
+function Shell:RefreshPage()
+	local view = self.selected and self.views[self.selected]
+	if not view or self.refreshing then return false end
+	local asking = guildAsks(view)
+	if asking then
+		if ns.Roster then ns.Roster:Request(true) end
+		if ns.Sync then
+			ns.Sync:ForgetWaits()
+			ns.Sync:SendHello(true)
+		end
+	end
+	if type(view.onRefresh) == "function" then
+		local ok, err = pcall(view.onRefresh)
+		if not ok and geterrorhandler then geterrorhandler()(err) end
+	end
+	self:RedrawPage()
+	if asking then
+		setRefreshing(self, true)
+		ns.Compat.After(Shell.REFRESH_EVERY, function()
+			setRefreshing(self, false)
+			if self.selected == view.id and self:IsShown() then self:RedrawPage() end
+		end)
+	end
+	return true
 end
 
 -- Every change of the box (typed, or written by the view that shows) is that view's text.

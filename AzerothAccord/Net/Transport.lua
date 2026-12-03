@@ -5,14 +5,15 @@
 -- of every message, the queue saved at logout and restored at login, and the own-echo check of OFFICER.
 --
 --   Transport:Send(dist, msg, opts)   dist = GUILD | OFFICER | WHISPER, msg = { t = "REC", ... fields ... },
---                                     opts = { target, prio = ALERT|NORMAL|BULK, key, ttl, rateGroup, onSent, onFail,
+--                                     opts = { target, prio = ALERT|NORMAL|BULK, key, ttl, rateGroup, rate, onSent, onFail,
 --                                              guildless }
 --   Receive: AceComm (prefix AzAccord) -> Transport:OnReceive -> Codec:Decode -> Bus NET_MESSAGE(msg, sender, dist).
 --
 -- Rules (all numbers are fields of Transport and are read on every use):
 --   * one message per GAP[dist] seconds on each distribution; ChatThrottleLib paces the bytes below that;
 --   * RATE[type] = { count, seconds }: at most that many messages of the type (HELLO: one per five minutes, NET-04);
---     messages sent with the same opts.rateGroup count once;
+--     messages sent with the same opts.rateGroup count once; opts.rate names another entry of RATE to count in (the
+--     refresh button's HELLO_CLICK, GASK_CLICK, RASK_CLICK, #569);
 --   * NET-05: nothing is handed to the client during a chat lockdown or an addon restriction: the messages wait, the
 --     latest one per `key` wins, BULK ones older than BULK_TTL are dropped; a lockdown refusal of the client is a wait;
 --   * SPEC-14 §10: during a boss encounter only ALERT messages go, the others wait (switch "season", M10.5);
@@ -56,7 +57,9 @@ Transport.SAVED_MAX_AGE = 86400   -- a saved message older than this (server tim
 -- type -> { count, seconds }; DIGEST: at most one every 2 s, the others wait in the queue with their key (SPEC-11 §6.4)
 -- GASK (the group finder's question of who comes later, SPEC-13 §6.7): at most one every 10 minutes
 Transport.RATE = { HELLO = { 1, 300 }, BHELLO = { 1, 300 }, OHELLO = { 1, 300 }, DIGEST = { 1, 2 }, GASK = { 1, 600 },
-	RASK = { 2, 600 } }   -- RASK: the rallies' question, with the answers or without (SPEC-14 §9)
+	RASK = { 2, 600 },   -- RASK: the rallies' question, with the answers or without (SPEC-14 §9)
+	-- what the page's refresh button sends (#569), counted apart from the automatic ones: opts.rate names the entry
+	HELLO_CLICK = { 1, 60 }, GASK_CLICK = { 1, 10 }, RASK_CLICK = { 1, 10 } }
 Transport.FLOOD = { 262144, 60 }  -- decoded bytes a sender may make this client decode per window of seconds
 -- NET-03 (review 2026-12-02): a message in several pieces waits while another one in several pieces is still leaving on
 -- the same lane (a distribution, or one whisper target), at most LANE_HOLD seconds. ChatThrottleLib sends the pieces of
@@ -296,9 +299,9 @@ local function groupEntry(log, group)
 end
 
 local function rateFits(item, t)
-	local rate = Transport.RATE[item.t]
+	local rate = Transport.RATE[item.rate]
 	if not rate then return true end
-	local log = state.typeLog[item.t]
+	local log = state.typeLog[item.rate]
 	if not log then return true end
 	prune(log, t, rate[2])
 	if groupEntry(log, item.rateGroup) then return true end   -- the group already paid for its slot
@@ -670,6 +673,7 @@ function Transport:Send(dist, msg, opts)
 		size = #payload, prio = prio, rank = RANK[prio], key = type(opts.key) == "string" and opts.key or nil,
 		bornAt = now(), bornServer = serverNow(), ttl = tonumber(opts.ttl) or (prio == "BULK" and Transport.BULK_TTL or nil),
 		rateGroup = (type(opts.rateGroup) == "string" or type(opts.rateGroup) == "number") and opts.rateGroup or nil,
+		rate = Transport.RATE[opts.rate] and opts.rate or msg.t,
 		attempts = 0, notBefore = 0, onSent = opts.onSent, onFail = opts.onFail,
 		guild = opts.guildless ~= true and guildKey() or nil, guildless = opts.guildless == true or nil,
 		officerOnly = opts.officerOnly == true or nil,
@@ -805,9 +809,9 @@ local function dispatch(item, t)
 	removeFromQueue(item)
 	item.attempts = item.attempts + 1
 	state.lastAt[item.dist] = t
-	if Transport.RATE[item.t] then
-		local log = state.typeLog[item.t]
-		if not log then log = {} state.typeLog[item.t] = log end
+	if Transport.RATE[item.rate] then
+		local log = state.typeLog[item.rate]
+		if not log then log = {} state.typeLog[item.rate] = log end
 		if not groupEntry(log, item.rateGroup) then
 			item.typeEntry = { time = t, group = item.rateGroup }
 			log[#log + 1] = item.typeEntry
@@ -921,7 +925,7 @@ function Transport:RestoreQueue()
 			local ttl = tonumber(e.ttl)
 			if not tooOld and (ttl == nil or ttl - away > 0) then
 				state.seq = state.seq + 1
-				if enqueue({ seq = state.seq, dist = e.dist, target = e.target, t = e.t, payload = e.payload, size = #e.payload,
+				if enqueue({ seq = state.seq, dist = e.dist, target = e.target, t = e.t, rate = e.t, payload = e.payload, size = #e.payload,
 					prio = e.prio, rank = RANK[e.prio], key = type(e.key) == "string" and e.key or nil, bornAt = t,
 					bornServer = tonumber(e.born) or e.saved, ttl = ttl and (ttl - away) or nil, attempts = 0, notBefore = 0,
 					guild = type(e.guild) == "string" and e.guild or nil, restored = true }) then

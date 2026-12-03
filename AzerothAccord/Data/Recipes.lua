@@ -484,11 +484,11 @@ end
 -- Returns { native = <RequestNative status>, shared = "have" | <Sync:RequestSet status> }. A shared list that is
 -- already here is "have" (and is not asked again before it is old); the native list is asked whenever it is not fresh.
 Recipes.SHARED_REFRESH = 6 * 3600   -- a shared list older than this is asked for again when a view opens it
-function Recipes:Ensure(guid, skillLine)
+function Recipes:Ensure(guid, skillLine, again)
 	local out = { native = self:RequestNative(guid, skillLine) }
 	local shared = self:Shared(guid, skillLine)
 	local C, Sync = compat(), ns.Sync
-	if shared and shared.source ~= "own" and C and C.ServerTime() - (shared.time or 0) < Recipes.SHARED_REFRESH then
+	if not again and shared and shared.source ~= "own" and C and C.ServerTime() - (shared.time or 0) < Recipes.SHARED_REFRESH then
 		out.shared = "have"
 	elseif shared and shared.source == "own" then
 		out.shared = "own"

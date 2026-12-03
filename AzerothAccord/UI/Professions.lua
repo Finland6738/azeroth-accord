@@ -142,6 +142,14 @@ function View:Open(guid, skillLine, from)
 	return shown ~= false
 end
 
+-- The refresh button (#569): the list of the member on screen is asked for again, however recent the copy held.
+function View:Ask()
+	local m = self.model
+	if self.mode ~= "recipes" or not (m.guid and m.skillLine and ns.Recipes) then return end
+	m.asked = ns.Recipes:Ensure(m.guid, m.skillLine, true)
+	m:Invalidate()
+end
+
 -- From a roster entry and the slot (1 or 2) of its profession cell.
 function View:OpenFor(entry, slot)
 	local p = entry and entry.professions and entry.professions[slot]
@@ -858,6 +866,7 @@ if ns.Shell then
 		label = L["VIEW_PROFESSIONS"], pageLabel = L["PAGE_RECIPES"], order = 20, search = true,
 		build = function(f) View:Build(f) end,
 		onSearch = function(text) View:SetSearch(text) end,
+		onRefresh = function() View:Ask() end,
 		-- a click on the Professions tab always shows the guild's recipes with the menu of the professions (owner, 2026-11-27)
 		onTabClick = function() View:ToCatalogue() end,
 	})

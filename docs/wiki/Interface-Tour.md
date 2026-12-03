@@ -47,6 +47,7 @@ The panel has **two levels of navigation**, the same in the guild window and in 
 | Gear, at the bottom | **Settings** | [General](Settings), What I share, Community (from `v0.15.0`, in a guild), [Info](About) |
 
 - The **?** icon at the right of the row says in a sentence what the open page is for (hover or click).
+- The **refresh** icon, left of **?**, reads the open page again now. On a page about the guild it also asks the other players at once (groups, rallies, new records, the recipe list or guides on screen) without waiting the usual time; it shows an hourglass and can be clicked again after 10 seconds. What you typed or chose stays. Answers come only from members online with the addon; a player on an older version may ignore a second request for groups or rallies within 5 minutes. Without a click the addon asks on its own as before.
 - At the right of the row: a **Search** box, while the open page can search (what you type goes to that page; the cross empties it), and, in the guild window, the **Pop out** icon, which moves the panel into its own, larger window. If the row is too narrow for every tab, the last ones are behind **More**.
 - In the guild window a thin line at the bottom shows the **sync state**, for example *3 guildmate(s) with Accord online · updated 2 min ago* (the standalone window shows it under its title).
 - If a page ever fails to draw, it shows a short message instead and the others keep working; clicking its tab again tries again.

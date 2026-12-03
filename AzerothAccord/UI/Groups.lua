@@ -709,6 +709,14 @@ function View:Compose(kind, act, levels)
 	return self:Open("form")
 end
 
+-- The refresh button (#569): the listings are asked for at once. The page is redrawn by the shell, never opened again,
+-- so the form of the side stays as the player left it (#556).
+function View:Ask()
+	ns.Groups:Ask(true)
+	local left = ns.Groups.FinderOn() and ns.GroupsModel.Asking()
+	if left then ns.Compat.After(left + 0.1, function() View:Redraw() end) end
+end
+
 -- A listing, an application or the roster changed: the badge, and the page when it is on screen.
 function View:Changed()
 	if not enabled() then return end
@@ -720,6 +728,7 @@ if ns.Shell then
 	ns.Shell:RegisterView("groups", { label = L["VIEW_GROUPS"], order = 40, search = true, visible = enabled,
 		badge = function() return enabled() and model().ApplicantCount() or 0 end,
 		onSearch = function(text) View:Search(text) end, build = function(f) View:Build(f) end,
+		onRefresh = function() View:Ask() end, redraw = function() View:Redraw() end,
 		-- the three pages are tabs of the Groups destination (M13.7); the applicants waiting are on "My groups"
 		pages = function()
 			local list = {}

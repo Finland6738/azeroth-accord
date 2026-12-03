@@ -486,7 +486,8 @@ end
 
 if ns.Shell then
 	ns.Shell:RegisterView("rallies", { label = L["EVENTS_PAGE_RALLIES"], order = 48, dest = "groups", visible = on,
-		build = function(f) View:Build(f) end })
+		build = function(f) View:Build(f) end, onRefresh = function() R():Ask(true, true) end,
+		redraw = function() View:Redraw() end })
 end
 
 if ns.addon then

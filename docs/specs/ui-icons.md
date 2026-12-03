@@ -169,7 +169,7 @@ direttamente, o che è nell'atlante senza uso.
 | `radio_button_unchecked` | La luce grigia di Security, dati insufficienti: cerchio vuoto (M21.5) | — |
 | `receipt_long` | Registro della banca | `bankmode.log` |
 | `redeem` | Secret Santa, regali | `community.santa`, `notice.santa`, `page.santa` |
-| `refresh` | Aggiorna, ripristina, giornaliera; manda di nuovo una candidatura tramite un altro membro (review M-12) | `action.APP_SEND_AGAIN`, `action.COLUMNS_RESET`, `action.DISC_F_RESET`, `action.GRP_UPDATE`, `action.ROSTER_CLEAR`, `action.SET_TOAST_RESET`, `action.TIERS_RESET`, `quests.daily` |
+| `refresh` | Aggiorna, ripristina, giornaliera; manda di nuovo una candidatura tramite un altro membro (review M-12) | `action.APP_SEND_AGAIN`, `action.COLUMNS_RESET`, `action.DISC_F_RESET`, `action.GRP_UPDATE`, `action.PAGE_REFRESH`, `action.ROSTER_CLEAR`, `action.SET_TOAST_RESET`, `action.TIERS_RESET`, `quests.daily` |
 | `remove` | Meno (nell'atlante, oggi senza uso nelle tabelle) | — |
 | `remove_shopping_cart` | Togli dalla lista della spesa | `action.SHOP_REMOVE` |
 | `report` | La luce rossa di Security, attività insolita: ottagono (M21.5) | — |
