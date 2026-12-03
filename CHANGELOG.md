@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (cooldown-ready notice without a guild, #465)
+
+- The **profession cooldown ready** notice now reaches a character **without a guild** too, as one chat line that only you see, like to-dos and the blacklist (review M-05). Characters in a guild see no change.
+- No new string, Lua or media file: `/reload` is enough. Not checked in the real client.
+
 ### Changed (tables have a real scroll bar, #460)
 
 - Tables that do not fit now have a **draggable scroll bar** in the lane at their right edge: drag the handle, click above or below it to move one page, or press **Page Up** / **Page Down** with the pointer over the table (not in combat). It replaces the thin indicator that could not be dragged (review A-01).

@@ -49,7 +49,7 @@ At the top, the time to the **daily** and **weekly** resets. Then one row for ea
 - **saved instance** (lockout), with the bosses killed and the reset; the tooltip lists the bosses;
 - **mail about to return or be deleted** within 7 days, with its items and gold (also a message that carries only gold).
 
-When a cooldown is ready you get **one notice** (module **Personal** in *Settings → Notifications*), never twice for the same cooldown.
+When a cooldown is ready you get **one notice** (module **Personal** in *Settings → Notifications*), never twice for the same cooldown. On a character without a guild it is a chat line that only you see.
 
 ## Progress
 

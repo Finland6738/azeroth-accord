@@ -25,8 +25,9 @@
 --   Timers:Rows(now)       -> { { kind = "cooldown" | "lockout" | "mail", guid, char, classFile, isSelf, name, detail,
 --                              ends, ready, bosses = { { name, killed } }, killed, total, count, at }, ... }
 --   Timers.Resets()        -> seconds to the daily reset, to the weekly reset (each nil when the game does not say)
---   Timers:Notices(now)    -> how many cooldown notices it posted: one per cooldown that ended (Notify, module
---                              "personal", kind "cooldown"), never twice for the same end
+--   Timers:Notices(now)    -> how many cooldown notices went: one per cooldown that ended (Notify, module
+--                              "personal", kind "cooldown"), never twice for the same end; without a guild, a chat line
+--                              of Accord only (Q186, as Data/Todo.lua)
 -- Switch: Core/Features.lua "personal" (off: nothing is read, written, shown or told).
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -49,9 +50,11 @@ Timers.BOSSES_MAX = 30
 Timers.NAME_MAX = 60
 Timers.MAIL_SOON = 7 * 86400   -- mail shows from this long before it returns or is deleted (Q131)
 Timers.MODULE = "personal"
+Timers.TICK = 60            -- seconds between the looks of a character without a guild
 
 local state
 local function resetState()
+	if state and state.ticker and state.ticker.Cancel then state.ticker:Cancel() end
 	state = { epoch = ((state and state.epoch) or 0) + 1, pending = {}, timers = {}, asked = false, answered = false,
 		reads = { cooldowns = 0, saved = 0 }, notices = 0 }
 	Timers.state = state
@@ -263,6 +266,10 @@ function Timers:OnEvent(event, ...)
 			Timers:ReadCooldowns()
 			Timers:AskSaved()
 			Timers:Notices()
+			-- the notification center's check runs only in a guild: without one, look from here
+			state.ticker = state.ticker or compat().NewTicker(Timers.TICK, function()
+				if epoch == state.epoch and not compat().Guild.InGuild() then Timers:Notices() end
+			end)
 		end)
 	elseif event == "UPDATE_INSTANCE_INFO" then
 		if state.asked then state.answered = true end   -- the answer to RequestRaidInfo (PER-06)
@@ -376,17 +383,40 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- The notice of a cooldown that ended (SPEC-23 §2.4)
 ---------------------------------------------------------------------------------------------------------------------
+-- Where a notice goes now, as in Data/Todo.lua: "notice" (the history of the guild), "chat" (no guild, Q186), or nil
+-- (try again later: in combat without a guild, in a guild whose name has not arrived yet, or with `actions` off).
+local function route()
+	local C, N = compat(), ns.Notify
+	if N.Enabled() and ns.GuildKey and ns.GuildKey:Current() then return "notice" end
+	if C.Guild.InGuild() or C.InCombat() then return nil end
+	return "chat"
+end
+
+-- Says one cooldown. False when it could not go: it is not marked as told.
+local function tell(where, notice)
+	local N = ns.Notify
+	if where == "notice" then return N:Post(Timers.MODULE, "cooldown", notice) ~= nil end
+	if not (N:Wanted(Timers.MODULE, "cooldown") and ns.addon and ns.addon.Print) then return false end
+	local args = {}
+	for i, v in ipairs(notice.args) do args[i] = (tostring(v):gsub("|", "||")) end
+	local ok, text = pcall(function() return ns.L[notice.text]:format(unpack(args)) end)
+	if not ok then return false end
+	ns.addon:Print(text)
+	return true
+end
+
 function Timers:Notices(t)
 	local N, R = ns.Notify, Chars()
 	if not (N and R and Timers.Enabled()) or demo() or not writable() then return 0 end
-	if not (N.Enabled() and ns.GuildKey and ns.GuildKey:Current()) then return 0 end
+	local where = route()
+	if not where then return 0 end
 	t = t or now()
 	local posted = 0
 	for _, row in ipairs(R:List()) do
 		for _, c in ipairs(cooldownList(row.guid) or {}) do
 			if type(c) == "table" and num(c.e) and num(c.s) and c.e <= t and not c.w then
 				local spell, guid, ends = c.s, row.guid, c.e
-				local entry = N:Post(Timers.MODULE, "cooldown", { key = ("cd:%s:%d"):format(guid, spell),
+				local told = tell(where, { key = ("cd:%s:%d"):format(guid, spell),
 					text = "TMR_NOTICE_COOLDOWN", args = { c.n or "?", row.name or "?" }, view = "timers",
 					still = function()
 						for _, x in ipairs(cooldownList(guid) or {}) do
@@ -394,7 +424,7 @@ function Timers:Notices(t)
 						end
 						return false
 					end })
-				if entry then
+				if told then
 					c.w = true   -- the stored entry itself: its read time does not change
 					posted = posted + 1
 				end

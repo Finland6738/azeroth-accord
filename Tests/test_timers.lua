@@ -127,6 +127,28 @@ describe("the done-when of M19.4", function()
 		A().Notify:Check()
 		eq(#notices(), 1, "never twice, not even after /reload")
 	end)
+
+	it("says it as one chat line to a character without a guild (#465)", function()
+		Mock.Advance(8)
+		asHorde()   -- Grom, without a guild, with the transmute running
+		local function times()
+			local n = 0
+			for _, line in ipairs(Mock.PlainOutput()) do
+				if line:find("is ready on Grom", 1, true) then n = n + 1 end
+			end
+			return n
+		end
+		Mock.chat.ClearSent()
+		Mock.Advance(HOUR)
+		eq(times(), 0, "nothing while it runs")
+		Mock.Advance(2 * HOUR)
+		eq(times(), 1, "no window and no notification center needed")
+		Mock.Advance(HOUR)
+		Mock.Reload()
+		Mock.Advance(5 * 60)
+		eq(times(), 1, "never twice")
+		eq(#Mock.chat.sent, 0)
+	end)
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
