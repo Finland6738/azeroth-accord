@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (Lua error on the class and role grid of the public profile, #552)
+
+- The **Recruitment** page of the officers' *Public profile* editor raised a Lua error when it drew the class and role grid (status **Recruiting**): the column's name was stored over the chip's own text. It now has its own field, and the tooltip of a cell uses it.
+- A test now draws the grid with the real chips, selects a cell and shows its tooltip. The grid is built only while recruiting, which no page test had chosen.
+- Only Lua changed, no new file: `/reload` is enough. Not checked in the real client.
+
 ### Added (applications: Ask now and a confirmation, #481)
 
 - When **Apply** is off because no member was asked this session, **Ask now** under it asks the player you have targeted, with the same request (and limits) as *Discover guild*; the area shows the wait and the result, and the page stays on the guild. Accord keeps no member's name, so you choose who is asked (review M-23).

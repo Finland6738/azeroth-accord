@@ -543,6 +543,24 @@ describe("the page in the Officers destination (SPEC-25 §4, §11)", function()
 		eq(#Mock.errors, 0)
 	end)
 
+	-- #552: the grid is built only while recruiting, so walking the pages with an empty draft never made a cell
+	it("paints the class and role grid, selects a cell and shows its tooltip (#552)", function()
+		local f = openPage()
+		Ed():Set(draft())
+		truthy(Ed():GoStep("recruitment"))
+		local row = f.pages.recruitment.rows[1]
+		local cell = row.cells[1]
+		falsy(cell.selected)
+		cell:Click()
+		truthy(cell.selected, "the cell clicked is painted as selected")
+		eq(type(cell.label), "table", "the chip keeps its own text")
+		Mock.RunScript(cell, "OnEnter")
+		contains(table.concat(A().Widgets.Tooltip.Lines(), " | "), row.className .. " · " .. M().RoleColumns()[1].text)
+		cell:Click()
+		falsy(cell.selected)
+		eq(#Mock.errors, 0)
+	end)
+
 	it("follows what is typed: the draft, the counter and the preview", function()
 		local f = openPage()
 		Ed():GoStep("identity")

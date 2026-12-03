@@ -999,10 +999,10 @@ local function gridRow(p, i)
 			Editor:Set(M().WantPatch(Editor:Fields(), want, M().Faction()))
 		end })
 		c:SetPoint("LEFT", row, "LEFT", Editor.CLASS_COL + (j - 1) * (Editor.CELL + 40), 0)
-		c.mask, c.label = col.mask, col.text
+		c.mask, c.column = col.mask, col.text   -- not `label`: that is the chip's own text
 		Widgets.Tooltip.Attach(c, function(chip)
 			local state = chip.state == "on" and L["GPED_CELL_ON"] or (chip.state == "blocked" and L["GPED_CELL_BLOCKED"] or L["GPED_CELL_OFF"])
-			return { (row.className or "") .. " · " .. chip.label, state }
+			return { (row.className or "") .. " · " .. chip.column, state }
 		end)
 		row.cells[j] = c
 	end
