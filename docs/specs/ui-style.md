@@ -275,7 +275,7 @@ gioco (sfondo `bg` dentro la cornice di Blizzard), il logo come icona della sche
 | `accent-text` | `#D9B54E` | numeri, sopratitoli, colonna ordinata |
 | `accent-2` | `#4FBF8E` | secondo colore del gradiente del pulsante (verde menta) |
 | `neon` / `neon-core` | `#7DE8B5` / `#3FB07F` | un solo elemento neon per vista: il bagliore menta del logo |
-| `ok` / `warn` / `err` | `#5CCB8D` / `#F2B33D` / `#FF6B5E` | stati, annullamenti |
+| `ok` / `warn` / `err` | `#5CCB8D` / `#F2B33D` / `#FF7A6E` | stati, annullamenti |
 | `highlight` | `rgba(255,255,255,.06)` | riga di luce di 1 px in cima alla card |
 | `scrim` | `rgba(1,10,12,.72)` | velo dei dialog |
 | `grad-1` … `grad-4` | `#D9B54E → #9FE3A8 → #4FBF8E → #1F7A64` | barre sottili, timer (oro → menta → verde) |
@@ -297,8 +297,11 @@ le superfici indicate:
 | `text-3` su `bg`, `surface-1`, `surface-2` | 3:1 | **6,11** |
 | `accent-text` su `bg`, `surface-1`, `surface-2` | 4,5:1 | **7,32** |
 | `on-accent` su `accent` | 4,5:1 | **8,55** |
-| `ok`, `warn`, `err` su `surface-1` | 4,5:1 | `err`: **5,86** (`ok` 8,09, `warn` 8,80) |
-| `ok`, `warn`, `err` su `surface-3` e `raised` | 3:1 | `err`: **3,77** (`ok` 5,21, `warn` 5,67) |
+| `ok`, `warn`, `err` su `surface-1` | 4,5:1 | `err`: **6,44** (`ok` 8,09, `warn` 8,80) |
+| `ok`, `warn`, `err` su `surface-3` e `raised` | 3:1 | `err`: **4,15** (`ok` 5,21, `warn` 5,67) |
+| `err` come testo su `bg`, `surface-1/2/3`, nei tre temi e in ogni modalità di §10 (#495) | 4,5:1 | **≥ 4,5** |
+| badge `err` (tono al 16 % sotto il suo testo) su `bg`, `surface-1`, `surface-2`, idem (#495) | 4,5:1 | **≥ 4,5** |
+| testi `ok`, `warn`, `err`, `text-3` su una riga scelta: scritti in `on-secondary-container` (`Theme.OnSelection`, #495) | 4,5:1 | **8,24** |
 | `accent` su `bg` (elementi non testuali) | 3:1 | **9,34** |
 
 Tutte le regole sono rispettate con margine; nessun valore va corretto. I valori sono ricalcolati dal test
@@ -436,7 +439,7 @@ I valori scelti in M12.6 (`UI/Theme.lua`), con il contrasto calcolato da `Tests/
 |---|---|---|---|---|
 | `on-secondary-container` su `secondary-container` | 4,5:1 | 9,90 | 10,12 | **8,24** |
 | `inverse-on-surface` su `inverse-surface` | 4,5:1 | 12,99 | **12,01** | 12,43 |
-| `on-error` su `err` | 4,5:1 | 5,92 | **5,90** | 6,11 |
+| `on-error` su `err` | 4,5:1 | **5,92** | 6,73 | 6,72 |
 | `secondary-container` su `surface-1` | 1,3:1 | 1,51 | **1,42** | 1,60 |
 | `inverse-surface` su `bg` (il tooltip si stacca dalla finestra) | 3:1 | 15,83 | **12,58** | 14,94 |
 
@@ -579,7 +582,7 @@ l'azione principale.
 | **Menu** (Select, #387) | largo da 112 a 280 (almeno quanto il campo), voce alta 32 su una riga, padding 12 | **piatto** (#436): `surface-3`, contorno di 1 in `outline`, nessuna ombra, nessun raggio, 4 sotto il campo; voce scelta velata di `control-active` (24 %) con la spunta a destra in `control-active` | i menu a tendina (Tutte le classi…) |
 | **Campo di testo** | alto 40 (denso), rettangolo piatto | contorno di 1 `outline` (al passaggio `text-2`), al focus 2 punti `control-active`, testo selezionato in `control-active` al 40 %; etichetta Body | ricerca, Discord, editor |
 | **Card** | padding 16, raggio 12 | piena `surface-1`, contornata `bg` + bordo `border`; ombra solo se galleggia | gruppi di contenuto |
-| **Tabella** (DataTable) | righe da 32 a 36, intestazione 32 | intestazione `surface-2` raggio 8, testo Label medium `text-3`; riga al passaggio: strato 8 % di `text-1`; riga scelta `secondary-container` | elenchi lunghi (roster, banca, registri) |
+| **Tabella** (DataTable) | righe da 32 a 36, intestazione 32 | intestazione `surface-2` raggio 8, testo Label medium `text-3`; riga al passaggio: strato 8 % di `text-1`; riga scelta `secondary-container`, con i testi di stato e `text-3` in `on-secondary-container` (#495) | elenchi lunghi (roster, banca, registri) |
 | **Side sheet** (scheda del membro) | largo fino a 400 (oggi 340), padding 24 (16 denso), intestazione 72 | `surface-1`, raggio 16, ombra | il dettaglio di un elemento accanto alla lista |
 | **Dialog** | largo da 280 a 560, padding 24, spazio 8 tra i pulsanti | `surface-3`, raggio 28, `scrim` dietro; titolo Title large | conferme, scelte che bloccano |
 | **Tooltip** (una forma sola, #391, 2026-12-02) | padding 12, largo fino a 280, alto almeno 32; 6 sotto il titolo, 4 tra le righe | `surface-3`, anello di 1 in `border`, ombra, raggio 8; titolo Body medio `text-1`, righe `text-1`, righe secondarie `text-2`; una riga di un tipo (`ok`, `warn`, `err`) ha l'icona del tipo (14) nel suo colore e il testo in `text-1` | ogni tooltip dell'addon, da una riga o da molte |
@@ -1237,7 +1240,7 @@ con la deficienza simulata (matrici di Machado, Oliveira e Fernandes 2009, gravi
 
 | Gruppo | Distanza minima richiesta | Valori ottenuti |
 |---|---|---|
-| Stati (ok, attenzione, errore) | 10 | 12,3–38,1 |
+| Stati (ok, attenzione, errore) | 10 | 10,9–36,6 |
 | Livelli delle missioni e ricette | 7 | 7,8–22,3 |
 | Comunità del grafo | 10 | 10,8–23,6 |
 

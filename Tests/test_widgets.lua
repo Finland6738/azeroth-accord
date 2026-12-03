@@ -2178,6 +2178,22 @@ describe("data table", function()
 		falsy(t.rows[1].selection:IsShown())
 	end)
 
+	it("a selected row writes the state and muted texts of a render cell in the selection's colour (#495)", function()
+		local data = { { name = "one" }, { name = "two" } }
+		local t = Widgets().DataTable(CreateFrame("Frame"), {
+			{ id = "name", title = "Name", render = function(fs, d)
+				fs:SetText(d.name)
+				Th().Text(fs, "err")
+			end } }, {})
+		t:SetSize(600, 500)
+		t:SetData(data)
+		t:SetSelected(data[2])
+		local rows = t:VisibleRows()
+		inks(rows[2].cells[1], "on-secondary-container"); inks(rows[1].cells[1], "err")
+		t:SetSelected(data[1])
+		inks(rows[1].cells[1], "on-secondary-container"); inks(rows[2].cells[1], "err")
+	end)
+
 	it("the selected row is secondary-container with radius 4, its cells on-secondary-container", function()
 		local wanted = "y"
 		local t = Widgets().DataTable(CreateFrame("Frame"), {
@@ -2191,7 +2207,7 @@ describe("data table", function()
 		falsy(one.selection:IsShown()); truthy(two.selection:IsShown())
 		eq(two.selection._asset, "rr_fill_4"); shows(two.selection, "secondary-container")
 		inks(two.cells[1], "on-secondary-container"); inks(one.cells[1], "text-1")
-		inks(two.cells[2], "warn", "a cell the caller draws keeps its colour")
+		inks(two.cells[2], "on-secondary-container", "a state colour gives way to the selection's (#495)")
 		Mock.RunScript(two, "OnEnter")
 		shows(two.hover, "on-secondary-container")
 		t:SetSelected(data[1])

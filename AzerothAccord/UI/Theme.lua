@@ -86,7 +86,7 @@ Theme.themes = {
 		["text-1"] = hex("#0B1B2B"), ["text-2"] = hex("#3C4E60"), ["text-3"] = hex("#526476"),
 		["on-accent"] = hex("#FFFFFF"), accent = hex("#0054B6"), ["accent-hover"] = hex("#003F8A"), ["accent-text"] = hex("#0054B6"),
 		["accent-2"] = hex("#00766C"), neon = hex("#008F84"), ["neon-core"] = hex("#009A9A"),   -- the site's #00A89A darkened to 3:1 on the light surface (M7-1)
-		ok = hex("#176A46"), warn = hex("#835300"), err = hex("#C0262D"),   -- ok and warn darker than FDCP: 4.5:1 as a badge
+		ok = hex("#176A46"), warn = hex("#835300"), err = hex("#B02329"),   -- darker than FDCP: 4.5:1 as a badge (#495)
 		highlight = rgba(255, 255, 255, .6), scrim = rgba(11, 27, 43, .45),
 		["grad-1"] = hex("#0054B6"), ["grad-2"] = hex("#007EA8"), ["grad-3"] = hex("#00A89A"), ["grad-4"] = hex("#70C446"),
 		-- M3 roles (§9.1): a light blue tonal fill with a deep navy on it, a dark inverse surface, white on err
@@ -114,7 +114,7 @@ Theme.themes = {
 		["text-1"] = hex("#E8F3EC"), ["text-2"] = hex("#BFD6CB"), ["text-3"] = hex("#8FB0A3"),
 		["on-accent"] = hex("#261C00"), accent = hex("#D9B54E"), ["accent-hover"] = hex("#E8CB72"), ["accent-text"] = hex("#D9B54E"),
 		["accent-2"] = hex("#4FBF8E"), neon = hex("#7DE8B5"), ["neon-core"] = hex("#3FB07F"),
-		ok = hex("#5CCB8D"), warn = hex("#F2B33D"), err = hex("#FF6B5E"),
+		ok = hex("#5CCB8D"), warn = hex("#F2B33D"), err = hex("#FF7A6E"),
 		highlight = rgba(255, 255, 255, .06), scrim = rgba(1, 10, 12, .72),
 		["grad-1"] = hex("#D9B54E"), ["grad-2"] = hex("#9FE3A8"), ["grad-3"] = hex("#4FBF8E"), ["grad-4"] = hex("#1F7A64"),
 		-- M3 roles (§9.1): a dark olive-gold tonal fill (the banner's gold, muted) with a pale gold on it, a light mint
@@ -175,16 +175,16 @@ local GRAPH_DARK_BY = { "#279C94", "#E87DA7", "#D9353C", "#F1BE27", "#3367E6", "
 -- theme -> mode -> token -> colour. tools/check_colour_vision.py reads these lines: keep one visionSet per line.
 Theme.vision = {
 	nebula = {
-		rg = visionSet("#0C7CF4", "#FBC837", "#C66D54", { "#9D9C8E", "#5E99FD", "#FBF51B", "#FEBB71", "#F67621" }, GRAPH_DARK_RG),
-		by = visionSet("#19EBBF", "#FAA7DE", "#FE330B", { "#9D9C8E", "#19EBBF", "#F2BCE3", "#FE6C8F", "#FB6F49" }, GRAPH_DARK_BY),
+		rg = visionSet("#0C7CF4", "#FBC837", "#CA765F", { "#9D9C8E", "#5E99FD", "#FBF51B", "#FEBB71", "#F67621" }, GRAPH_DARK_RG),
+		by = visionSet("#19EBBF", "#FAA7DE", "#FE431E", { "#9D9C8E", "#19EBBF", "#F2BCE3", "#FE6C8F", "#FB6F49" }, GRAPH_DARK_BY),
 	},
 	aurora = {
-		rg = visionSet("#065BB5", "#7D4D05", "#975D4E", { "#3F3E32", "#044CB6", "#676004", "#5F4307", "#804839" }, { "#1870AA", "#3A95B9", "#D26707", "#9E4454", "#209890", "#6178EF", "#AD3A00", "#EA4980", "#A72B7F" }),
-		by = visionSet("#146350", "#9F0F80", "#C82708", { "#423C31", "#045B48", "#AB0C94", "#642D39", "#B9050E" }, { "#2A9887", "#CF6BA1", "#DB173D", "#B48427", "#8685C9", "#52721A", "#79519A", "#AD5010", "#3A95B9" }),
+		rg = visionSet("#065BB5", "#7D4D05", "#845144", { "#3F3E32", "#044CB6", "#676004", "#5F4307", "#804839" }, { "#1870AA", "#3A95B9", "#D26707", "#9E4454", "#209890", "#6178EF", "#AD3A00", "#EA4980", "#A72B7F" }),
+		by = visionSet("#146350", "#9F0F80", "#B12307", { "#423C31", "#045B48", "#AB0C94", "#642D39", "#B9050E" }, { "#2A9887", "#CF6BA1", "#DB173D", "#B48427", "#8685C9", "#52721A", "#79519A", "#AD5010", "#3A95B9" }),
 	},
 	accord = {
-		rg = visionSet("#3C91FD", "#FBC837", "#D67A62", { "#B8B9AA", "#4AB8FD", "#B8B40B", "#FECB74", "#F4967D" }, GRAPH_DARK_RG),
-		by = visionSet("#19EBBF", "#F44BC9", "#FF5F43", { "#B8B9AA", "#19EBBF", "#FCC6ED", "#FD8AA2", "#FE9072" }, GRAPH_DARK_BY),
+		rg = visionSet("#3C91FD", "#FBC837", "#DE937F", { "#B8B9AA", "#4AB8FD", "#B8B40B", "#FECB74", "#F4967D" }, GRAPH_DARK_RG),
+		by = visionSet("#19EBBF", "#F44BC9", "#FF7A63", { "#B8B9AA", "#19EBBF", "#FCC6ED", "#FD8AA2", "#FE9072" }, GRAPH_DARK_BY),
 	},
 }
 
@@ -277,6 +277,11 @@ end
 -- region -> list of { kind, token, extra }. Weak keys: a destroyed or collected region drops out by itself.
 local registry = setmetatable({}, { __mode = "k" })
 
+-- On a selected row (secondary-container) the state colours and the muted text are under 4.5:1 (#495, review A-04): a
+-- text in one of these tokens is written in the selection's own text colour there. The regions on a selection, weak keys.
+Theme.SELECTION_SWAP = { ok = true, warn = true, err = true, ["text-3"] = true }
+local onSelection = setmetatable({}, { __mode = "k" })
+
 local function applyOne(region, entry)
 	local kind = entry.kind
 	if kind == "vertex" then
@@ -289,7 +294,9 @@ local function applyOne(region, entry)
 		local r, g, b, a = Theme.Color(entry.token)
 		region:SetColorTexture(r, g, b, (a or 1) * (entry.alpha or 1))
 	elseif kind == "text" then
-		local r, g, b, a = Theme.Color(entry.token)
+		local token = entry.token
+		if onSelection[region] and Theme.SELECTION_SWAP[token] then token = "on-secondary-container" end
+		local r, g, b, a = Theme.Color(token)
 		region:SetTextColor(r, g, b, a or 1)
 	elseif kind == "rgb" then
 		-- a colour of the game (item quality), not of a theme: darkened on a light one so that it can be read
@@ -343,6 +350,24 @@ function Theme.Text(region, token) return add(region, { kind = "text", token = t
 function Theme.TextRGB(region, r, g, b) return add(region, { kind = "rgb", r = r, g = g, b = b }) end
 -- A player's name: the class colour on the dark themes, text-1 on the light one (the square next to it carries the colour).
 function Theme.ClassText(region, r, g, b) return add(region, { kind = "class", r = r, g = g, b = b }) end
+-- Tells the texts of `frame` and of its children that they lie on a selected row, or no longer do. A text keeps its
+-- token: Theme.Text while the row is selected still shows the selection's colour, and the token comes back with the row.
+function Theme.OnSelection(frame, selected)
+	selected = selected and true or nil
+	if frame.GetRegions then
+		for _, region in ipairs({ frame:GetRegions() }) do
+			if onSelection[region] ~= selected then
+				onSelection[region] = selected
+				for _, entry in ipairs(registry[region] or {}) do
+					if entry.kind == "text" then applyOne(region, entry) end
+				end
+			end
+		end
+	end
+	if frame.GetChildren then
+		for _, child in ipairs({ frame:GetChildren() }) do Theme.OnSelection(child, selected) end
+	end
+end
 -- A free function fn(region, themeId) that sets whatever a token cannot (a gradient, a blend mode); runs now and on Apply.
 function Theme.Call(region, fn) return add(region, { kind = "fn", fn = fn }) end
 

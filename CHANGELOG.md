@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (contrast of error and tertiary text, #495)
+
+- Error text reaches 4.5:1 on the window and card surfaces in every theme and colour-vision mode, badges included: the
+  red is a little lighter on Accord and in some modes of Nebula, a little deeper on Aurora.
+- On a selected row, state colours and muted text are written in the selection's text colour.
+
 ### Added (Events: who has not answered and who is absent, #499)
 
 - Officers see two more lists under the answers of an event (review I-04). **No answer**: the season members (of Accord's season roster, or FDCP's when it is the source) who have not answered it in the game calendar, in Accord (events of the addon) or in a matched Raid-Helper sign-up. Without a season roster, the members invited in the game calendar who have not answered. A player with several characters counts once.

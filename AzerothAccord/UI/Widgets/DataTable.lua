@@ -41,7 +41,8 @@
 --   :SetColumns(columns) (M6.13: another set of
 --   columns, e.g. the Roster's column chooser; call :SetData or :Refresh after it),
 --   :SetSelected(data | function(data) -> bool | nil), :IsSelected(data). A selected row shows its plain cells in
---   on-secondary-container; a cell with `render` keeps the colour the caller gives it.
+--   on-secondary-container; a cell with `render` keeps the colour the caller gives it, except the state colours and
+--   text-3, which a selected row shows in on-secondary-container too (Theme.OnSelection, #495).
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local Widgets, Theme, Assets = ns.Widgets, ns.Theme, ns.Assets
@@ -716,6 +717,11 @@ function Widgets.DataTable(parent, columns, opts)
 					end
 				end
 				if opts.rowUpdate then opts.rowUpdate(r, data) end
+				-- status and muted texts of a selected row, whoever wrote them (#495); only rows that are or were selected
+				if on or r.onSelection then
+					Theme.OnSelection(r, on)
+					r.onSelection = on or nil
+				end
 				r:Show()
 			else
 				r:Hide()

@@ -191,6 +191,64 @@ describe("contrast", function()
 		end
 	end)
 
+	-- #495 (review A-04)
+	it("the error text reaches 4.5:1 on every card surface and surface-3, in every theme and mode (#495)", function()
+		for id in pairs(Th().themes) do
+			for _, mode in ipairs(MODES) do
+				for _, s in ipairs({ "bg", "surface-1", "surface-2", "surface-3" }) do
+					local ratio = contrast(colorM(id, "err", mode), color(id, s))
+					truthy(ratio >= 4.5, ("%s/%s err on %s = %.2f"):format(id, mode, s, ratio))
+				end
+			end
+		end
+	end)
+
+	it("the error badge reads: its tone at 16 percent under its own text, in every theme and mode (#495)", function()
+		for id in pairs(Th().themes) do
+			for _, mode in ipairs(MODES) do
+				for _, s in ipairs({ "bg", "surface-1", "surface-2" }) do
+					local c, under = colorM(id, "err", mode), color(id, s)
+					local fill = { c[1] * 0.16 + under[1] * 0.84, c[2] * 0.16 + under[2] * 0.84, c[3] * 0.16 + under[3] * 0.84 }
+					local ratio = contrast(c, fill)
+					truthy(ratio >= 4.5, ("%s/%s err badge on %s = %.2f"):format(id, mode, s, ratio))
+				end
+			end
+		end
+	end)
+
+	it("on a selected row the state and muted texts are in the selection's colour, 4.5:1; the token comes back (#495)", function()
+		deepEq(Th().SELECTION_SWAP, { ok = true, warn = true, err = true, ["text-3"] = true })
+		local row = CreateFrame("Frame")
+		local child = CreateFrame("Frame", nil, row)
+		local texts = { err = row:CreateFontString(), ["text-3"] = row:CreateFontString(), ok = child:CreateFontString(),
+			warn = child:CreateFontString(), ["text-2"] = row:CreateFontString() }
+		for token, fs in pairs(texts) do Th().Text(fs, token) end
+		local function shows(fs, id, mode, token)
+			local r, g, b = fs:GetTextColor()
+			local c = colorM(id, token, mode)
+			near(r, c[1], 1e-6, token); near(g, c[2], 1e-6, token); near(b, c[3], 1e-6, token)
+		end
+		for id in pairs(Th().themes) do
+			for _, mode in ipairs(MODES) do
+				Th().Apply(id); Th().ApplyVision(mode)
+				Th().OnSelection(row, true)
+				for token, fs in pairs(texts) do
+					local want = Th().SELECTION_SWAP[token] and "on-secondary-container" or token
+					shows(fs, id, mode, want)
+					local r, g, b = fs:GetTextColor()
+					local ratio = contrast({ r, g, b }, color(id, "secondary-container"))
+					truthy(ratio >= 4.5, ("%s/%s %s on the selected row = %.2f"):format(id, mode, token, ratio))
+				end
+				Th().Text(texts.err, "warn")   -- a view that paints while the row is selected
+				shows(texts.err, id, mode, "on-secondary-container")
+				Th().Text(texts.err, "err")
+				Th().OnSelection(row, false)
+				for token, fs in pairs(texts) do shows(fs, id, mode, token) end
+			end
+		end
+		Th().ApplyVision("normal"); Th().Apply("nebula")
+	end)
+
 	local function pair(id, a, b) return contrast(color(id, a), color(id, b)) end
 
 	it("the quest level and recipe colours reach 4.5:1 on every surface and on the selected row (M16.4, M17.4)", function()
@@ -263,7 +321,7 @@ describe("contrast", function()
 		end
 		near(worst("on-secondary-container", "secondary-container"), 8.24, 0.01)
 		near(worst("inverse-on-surface", "inverse-surface"), 12.01, 0.01)
-		near(worst("on-error", "err"), 5.90, 0.01)
+		near(worst("on-error", "err"), 5.92, 0.01)
 		near(worst("secondary-container", "surface-1"), 1.42, 0.01)
 	end)
 
@@ -417,7 +475,7 @@ describe("contrast", function()
 		near(worst, 6.88, 0.01)
 		near(pair("accord", "on-accent", "accent"), 8.55, 0.01)
 		near(pair("accord", "accent", "bg"), 9.34, 0.01)
-		near(pair("accord", "err", "surface-1"), 5.86, 0.01)
+		near(pair("accord", "err", "surface-1"), 6.44, 0.01)
 	end)
 end)
 

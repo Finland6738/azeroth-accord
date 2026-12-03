@@ -229,6 +229,7 @@ local function drawList(f, rows)
 		end
 		b:Show()
 		if editor then editor:Row(f, b, item, results ~= nil) end
+		Theme.OnSelection(b, on)   -- after the editor's marks (#495)
 	end
 	for i = #items + 1, #f.rows do f.rows[i]:Hide() end
 	local note = ""

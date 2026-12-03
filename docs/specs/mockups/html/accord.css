@@ -71,7 +71,7 @@
   --neon-core: #009A9A;
   --ok: #176A46;
   --warn: #835300;
-  --err: #C0262D;
+  --err: #B02329;
   --glow: rgba(0,168,154,.25);
   --glow-accent: rgba(0,84,182,.18);
   --highlight: rgba(255,255,255,.6);
@@ -111,7 +111,7 @@
   --neon-core: #3FB07F;
   --ok: #5CCB8D;
   --warn: #F2B33D;
-  --err: #FF6B5E;
+  --err: #FF7A6E;
   --glow: rgba(63,176,127,.45);
   --glow-accent: rgba(217,181,78,.35);
   --highlight: rgba(255,255,255,.06);

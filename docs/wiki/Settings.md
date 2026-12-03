@@ -61,7 +61,7 @@ For a colour vision deficiency, this menu changes **only the colours that carry 
 | Red-green (deuteranopia, protanopia) | blue | amber-yellow | vermilion | grey |
 | Blue-yellow (tritanopia) | teal | pink | red | grey |
 
-In these two modes a colour is never alone: the level of a quest (in the Quests list and in the card of who has a quest) and the difficulty of a recipe in the profession catalogue get small pips next to them, one to five for a quest (trivial to very hard), none to three for a recipe (no skill-up to a sure one). Every colour keeps the contrast of the theme (4.5:1 for text). Class colours are the game's and stay as they are, with the class name or icon next to them.
+In these two modes a colour is never alone: the level of a quest (in the Quests list and in the card of who has a quest) and the difficulty of a recipe in the profession catalogue get small pips next to them, one to five for a quest (trivial to very hard), none to three for a recipe (no skill-up to a sure one). Every colour keeps the contrast of the theme (4.5:1 for text). In every mode, on a selected row of a list the state colours and the muted text are written in the colour of the selection, so they stay readable. Class colours are the game's and stay as they are, with the class name or icon next to them.
 
 ## Contacts shared with your guild
 
