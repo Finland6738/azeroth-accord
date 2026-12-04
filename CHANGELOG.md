@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Performance (blacklist, #467)
+
+- The blacklist is **matched through an index** by GUID and by name, built when the list changes, instead of comparing every roster member with every entry. Same matches and notices. Only Lua changed: `/reload` is enough. Checked in the tests, **not in the real client**.
+
 ### Changed (group finder: dungeons up to level 60, #549)
 
 - *Create group* and *Edit* let a **dungeon** go **up to level 60**: only the upper limit grows. A new group still starts with the instance's own levels, and the lowest level is the instance's as before. **Raids** keep their levels (the game's raids already end at 60).

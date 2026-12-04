@@ -61,9 +61,11 @@ B.KINDS = { "group", "whisper", "request", "roster" }
 B.EVENTS = { "CHAT_MSG_WHISPER", "GROUP_ROSTER_UPDATE" }
 
 local state
+local index       -- the matching index of the list (see "Who is who" below); nil: built at the next match
 local function resetState()
-	state = { loginAt = nil, group = {}, notices = 0, matches = 0, learned = 0, refused = 0, chat = 0 }
+	state = { loginAt = nil, group = {}, notices = 0, matches = 0, learned = 0, refused = 0, chat = 0, builds = 0 }
 	B.state = state
+	index = nil
 end
 resetState()
 
@@ -199,33 +201,64 @@ function B:List()
 	return out
 end
 
+---------------------------------------------------------------------------------------------------------------------
+-- Who is who
+---------------------------------------------------------------------------------------------------------------------
+-- The roster asks about every member, so the list is indexed once and not walked for each of them (#467). The index
+-- holds the entries themselves, so a new reason needs no rebuild; what changes who matches (an entry added, removed,
+-- restored, a GUID learned) drops it, and a list table replaced under our feet is noticed by its identity.
+local function changed() index = nil end
+
+-- Of two entries under one key, the older one (the lower number) stays.
+local function put(map, key, id, e)
+	local old = map[key]
+	if not old or id < old.id then map[key] = e end
+end
+
+local function buildIndex(list)
+	state.builds = state.builds + 1
+	local x = { list = list,
+		guid = {},       -- GUID -> entry
+		keyFree = {},    -- name|realm -> entry without a GUID
+		keyGuid = {},    -- name|realm -> entry with a GUID (only for who is asked without one)
+		first = {},      -- realm|first name -> entry without a GUID, for a "maybe"
+		only = {} }      -- realm|name -> entry without a GUID and without a surname, for a "maybe"
+	for id, e in pairs(list) do
+		if type(e) == "table" and type(e.name) == "string" then
+			e.id = id
+			local key = keyOf(e.name, e.realm)
+			if e.guid then
+				put(x.guid, e.guid, id, e)
+				put(x.keyGuid, key, id, e)
+			else
+				local realm = lower(e.realm or "") .. "|"
+				put(x.keyFree, key, id, e)
+				put(x.first, realm .. lower(firstName(e.name)), id, e)
+				if not e.name:find(" ", 1, true) then put(x.only, realm .. lower(e.name), id, e) end
+			end
+		end
+	end
+	return x
+end
+
 -- The entry of a person, and whether it is only a "maybe" (Q184, Q196): nil when nobody of the list.
 function B:Match(who)
 	if type(who) ~= "table" or demo() then return nil end
 	local r = root(false)
 	if not r then return nil end
+	if not index or index.list ~= r.list then index = buildIndex(r.list) end
 	local guid = type(who.guid) == "string" and who.guid ~= "" and who.guid or nil
+	if guid and index.guid[guid] then return index.guid[guid], false end
 	local name, realm = B.Parse(who.name)
+	if not name then return nil end
 	local key = keyOf(name, realm)
-	local first = name and not name:find(" ", 1, true) and lower(name) or nil
-	local maybe
-	for id, e in pairs(r.list) do
-		if type(e) == "table" and type(e.name) == "string" then
-			e.id = id
-			if e.guid and guid then
-				if e.guid == guid then return e, false end
-			elseif key and keyOf(e.name, e.realm) == key then
-				return e, false
-			elseif name and lower(e.realm or "") == lower(realm or "") and not e.guid then
-				-- one side has the first name only: "Bob" and "Bob Smith"
-				local efirst = firstName(e.name)
-				local eOnly = not e.name:find(" ", 1, true)
-				if (first and lower(efirst) == first) or (eOnly and lower(firstName(name)) == lower(e.name)) then
-					maybe = maybe or e
-				end
-			end
-		end
-	end
+	-- an entry with another GUID is another person
+	local sure = index.keyFree[key] or (not guid and index.keyGuid[key]) or nil
+	if sure then return sure, false end
+	-- one side has the first name only: "Bob" and "Bob Smith"
+	local prefix = lower(realm or "") .. "|"
+	local maybe = not name:find(" ", 1, true) and index.first[prefix .. lower(name)]
+		or index.only[prefix .. lower(firstName(name))]
 	if maybe then return maybe, true end
 	return nil
 end
@@ -251,6 +284,7 @@ function B:Add(spec)
 	local e = { name = name, realm = realm, guid = guid, why = why, at = t, upd = t, by = compat().Player.GUID(), seen = {} }
 	r.list[r.n] = e
 	e.id = r.n
+	changed()
 	emit("BLACKLIST_CHANGED")
 	return e
 end
@@ -273,6 +307,7 @@ function B:Remove(id)
 	local r = root(true)
 	if not (r and type(r.list[id]) == "table") then return nil, "missing" end
 	r.list[id] = nil
+	changed()
 	-- its notices still in the history of the session go with it
 	if ns.Notify and ns.Notify.Forget then ns.Notify:Forget(B.MODULE, "bl:" .. id .. ":") end
 	emit("BLACKLIST_CHANGED")
@@ -370,6 +405,7 @@ function B:Restore(list)
 		r.n = r.n + 1
 		r.list[r.n] = e
 	end
+	changed()
 	emit("BLACKLIST_CHANGED")
 	return #plan.add
 end
@@ -389,6 +425,7 @@ function B:Seen(kind, who)
 	-- the first sure match with a GUID writes it into the entry (Q184)
 	if not maybe and not e.guid and type(who.guid) == "string" and who.guid ~= "" and root(true) then
 		e.guid = who.guid
+		changed()
 		state.learned = state.learned + 1
 	end
 	local t = now()

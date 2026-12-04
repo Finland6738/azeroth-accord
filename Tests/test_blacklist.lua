@@ -414,3 +414,58 @@ describe("the demo", function()
 		eq(B():Count(), 0)
 	end)
 end)
+
+---------------------------------------------------------------------------------------------------------------------
+describe("the matching index (#467)", function()
+	before_boot(setup(nil, false, true))
+
+	local function builds() return B().state.builds end
+
+	it("stays right after an add, an edit, a removal, a restore and a replaced list", function()
+		isNil(B():Match({ name = "Zed Darkmoon" }))
+		local e = B():Add({ name = "Zed Darkmoon", why = WHY })
+		eq(B():Match({ name = "Zed Darkmoon" }), e, "after an add")
+		truthy(B():Edit(e.id, "Stole the chest"))
+		eq(B():Match({ name = "Zed Darkmoon" }).why, "Stole the chest", "after an edit")
+		truthy(B():Remove(e.id))
+		isNil(B():Match({ name = "Zed Darkmoon" }), "after a removal")
+		isNil(B():Match({ name = "Zed" }), "not even a maybe")
+		eq(B():Restore({ { name = "Kel Varn", realm = "Forever", why = "Rude", guid = ZED } }), 1)
+		eq(B():Match({ guid = ZED }).name, "Kel Varn", "after a restore")
+		A().Config.db.personal.blacklist = { n = 0, list = {} }
+		isNil(B():Match({ guid = ZED }), "after the list is cleared")
+		isNil(B():Match({ name = "Kel Varn" }))
+	end)
+
+	it("keeps matching after a guild change: the list is the account's", function()
+		local e = B():Add({ name = "Zed Darkmoon", why = WHY })
+		eq(B():Match({ name = "Zed Darkmoon" }), e)
+		Mock.guild.Set{ name = "Other", myRank = 3, members = MEMBERS }
+		Mock.Advance(60)
+		eq(B():Match({ name = "Zed Darkmoon" }), e)
+	end)
+
+	it("takes the entry of the GUID, else one of that name, and the older of two alike", function()
+		local old = B():Add({ name = "Zed Darkmoon", why = "first", guid = ZED })
+		local new = B():Add({ name = "Zed Darkmoon", why = "second", guid = BOB })
+		eq(B():Match({ name = "Zed Darkmoon" }), old, "no GUID asked: the older")
+		eq(B():Match({ name = "Zed Darkmoon", guid = BOB }), new)
+		isNil(B():Match({ name = "Zed Darkmoon", guid = CAT }), "a third person with that name")
+		local bare = B():Add({ name = "Kel", why = "third" })
+		local m, maybe = B():Match({ name = "Kel Varn", guid = CAT })
+		eq(m, bare); truthy(maybe, "an entry without a surname")
+	end)
+
+	it("is built once for a whole roster, and not again until the list changes", function()
+		afterLogin()
+		B():Add({ name = "Somebody Else", why = WHY })
+		B():OnRoster()
+		local n = builds()
+		for _ = 1, 3 do B():OnRoster() end
+		eq(builds(), n, "no rebuild per member or per roster update")
+		B():Add({ name = "Cat", why = WHY })     -- learns Cat's GUID on the next round
+		B():OnRoster()
+		eq(B():Match({ guid = CAT }).name, "Cat", "the learned GUID is in the index")
+		truthy(builds() - n <= 3, "once for the add, once for the learned GUID")
+	end)
+end)
