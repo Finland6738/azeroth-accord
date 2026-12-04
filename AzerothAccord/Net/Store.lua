@@ -98,6 +98,9 @@
 -- own (`summary = "gprofile"`). It is synced inside the guild like every set; what leaves the guild is only its public
 -- copy (GuildProfile.Public), from M20.4. Data/GuildProfile.lua.
 --
+-- The realm catalogue (`gcat`, SPEC-25 §16.2, ADR 0044): one record, the officers' choice, written and passed on only by
+-- officers (NET-12, `authorAny`, as `gprofile`), at most GuildCatalog.PER_HOUR revisions of an author an hour (`rate`),
+-- with a summary of its own (`summary = "gcat"`): a client that does not know the set ignores it.
 -- The custom guild logo (`glogo`, SPEC-25 §3.8 and §5.1, ADR 0041): one record, the converter's code, written and passed
 -- on only by officers (NET-12, `authorAny`, as `gprofile`), at most GuildLogo.PER_HOUR revisions of an author an hour
 -- (`rate`), with a summary of its own (`summary = "glogo"`): never inside `gprofile` (its size, Q158) nor "extra".
@@ -736,6 +739,16 @@ Store.SETS = {
 		owner = function(rec) return ns.GuildLogo ~= nil and ns.GuildLogo.ValidRecord(rec) end,
 		rate = function(rec) return ns.GuildLogo ~= nil and ns.GuildLogo.Within(rec) end,
 	},
+	gcat = {       -- the officers' choice of the realm guild catalogue (Data/GuildCatalog.lua, M24.2, SPEC-25 §16.2):
+	               -- "catalog", one record { on, since }
+		feature = "catalog",                       -- Core/Features.lua: with the switch off, neither written, accepted nor sent
+		maxBytes = 128,                            -- GuildCatalog.BYTES
+		summary = "gcat",                          -- a summary kind of its own: a client without the set ignores it (§5)
+		authority = function() return true end,    -- written and passed on only by officers (NET-12, as gprofile)
+		authorAny = true,                          -- the choice stays valid after its officer was demoted
+		owner = function(rec) return ns.GuildCatalog ~= nil and ns.GuildCatalog.ValidRecord(rec) end,
+		rate = function(rec) return ns.GuildCatalog ~= nil and ns.GuildCatalog.Within(rec) end,
+	},
 	gstats = {     -- the activity numbers of the public profile (Data/GuildActivity.lua, #400, SPEC-25 §3.7): id = character
 	               -- GUID, { s, d, t = 5 totals, w = 7 days x 5 }, written only by that character
 		feature = "discovery",                     -- Core/Features.lua: with the switch off, neither written, accepted nor sent
@@ -816,7 +829,7 @@ Store.SETS = {
 		group = function() return "ocfg" end,
 	},
 }
-Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "addonpins", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community", "legacy", "bingo", "quiz", "santa", "builds", "quests", "buildkit", "gprofile", "glogo", "gstats", "secwatch", "seclabel", "gapp", "gblock" }
+Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "addonpins", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community", "legacy", "bingo", "quiz", "santa", "builds", "quests", "buildkit", "gprofile", "glogo", "gcat", "gstats", "secwatch", "seclabel", "gapp", "gblock" }
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Storage

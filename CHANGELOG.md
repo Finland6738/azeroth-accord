@@ -10,6 +10,13 @@ All notable changes to this project are documented here. The format follows [Kee
 - With a Latin interface, names typed by players in those alphabets are still not covered.
 - New files: **restart the game** (a `/reload` is not enough). Checked in the tests (every character of the three tables is in its font), **not in the real client**.
 
+### Added (realm guild catalogue, data, M24.2, #530)
+
+- **Groundwork only, nothing to see yet**: M24 stays behind a new switch, `catalog`, off until M24.7.
+- A new data set, `gcat`, holds the officers' choice to list the guild in the realm catalogue: one small record, written and passed on only by officers and synced only inside the guild. Clients up to 0.23 ignore it.
+- The list of discovered guilds can mark a guild that arrived on its own, remember when it was last asked automatically and remember a guild the player took out; with the switch on it has no limit of 100. Entries saved before stay valid.
+- A new file is in the TOC: **restart the game** (a `/reload` is not enough). Checked in the tests and the network simulator, **not in the real client**.
+
 ### Documentation (realm guild catalogue, M24.1, #530)
 
 - Design and plan of **M24**, an opt-in catalogue of the realm's guilds for players without a guild, to build before `v1.0.0`: [SPEC-25 §16](docs/specs/SPEC-25-guild-discovery.md#16-il-catalogo-delle-gilde-del-reame-m24), [M24 roadmap](docs/roadmap/M24-realm-guild-catalogue.md), open questions Q270–Q278 and risks R59–R60 in SPEC-10. Docs only: the addon does not change.

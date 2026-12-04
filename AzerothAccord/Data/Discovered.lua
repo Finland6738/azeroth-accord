@@ -5,17 +5,25 @@
 --   [guild id] = { g = guild name, f = "Horde" | "Alliance", r = realm key, p = the public profile (the answer made safe),
 --                  h = its fingerprint, at = when the guild last changed it, st = the statistics or nil,
 --                  got = when it was last received, found = when it was first discovered, confirmed = the game gave the
---                  same guild name for the player asked, lc = the custom logo's code or nil, lh = its fingerprint (#401) }
+--                  same guild name for the player asked, lc = the custom logo's code or nil, lh = its fingerprint (#401),
+--                  cat = true when it arrived on its own from the realm catalogue, asked = when an automatic request
+--                  last asked for it (M24, SPEC-25 §16.4, §16.6) }
+--   or a note without a profile, { g, f, r, asked, hidden }: a guild asked that did not answer (it sleeps SLEEP from
+--   `asked`; the note leaves after that) or one the player took out (`hidden`: it does not come back on its own). A note
+--   is no discovered guild: Get, Find, List and Count never give it.
 --   The guild id is Discovery.GuildId: realm key, faction and the guild's name in lower case (Q150).
 -- For the whole account, apart from the guild data: "Delete guild data" does not touch it, it is never in the personal
--- backup or an export, and it is never sent (DIS-08). Never the name of the player asked (Q147). At most MAX guilds: the
--- one received longest ago leaves. Every entry read from the file is made safe again (the closed list of the public
+-- backup or an export, and it is never sent (DIS-08). Never the name of the player asked (Q147). At most MAX guilds, the
+-- one received longest ago leaving, while the switch `catalog` is off; with it on there is no limit and no expiry
+-- (CAT-06). Every entry read from the file is made safe again (the closed list of the public
 -- fields, the closed list of the statistics, the fingerprint computed again); an entry that is not valid is dropped.
 -- A Personal file written by a newer Accord is read-only (Config:IsReadOnly("personal")): the list then lives in memory
 -- for the session, starting from what the file holds.
 --
 --   Discovered:Find(name, faction) / :Get(id) -> entry or nil
---   Discovered:Put(entry) -> the entry kept (found kept from the first time), Discovered:Remove(id) -> true
+--   Discovered:Note(name, faction) -> what is held, an entry or a note, or nil
+--   Discovered:Asked(name, faction[, time]) -> the entry or note with its new `asked`, or nil
+--   Discovered:Put(entry) -> the entry kept (found, asked and cat kept from before), Discovered:Remove(id) -> true
 --   Discovered:List([realm]) -> the entries of a realm (default: the character's), newest first
 --   Discovered:Count(), Discovered.Clean(entry, id) -> a safe copy or nil
 -- Bus: DISCOVERED_CHANGED(id) after an entry was added, renewed or removed.
@@ -28,7 +36,8 @@ ns.modules.Discovered = Discovered
 local type, pairs, ipairs, tostring, next = type, pairs, ipairs, tostring, next
 local floor = math.floor
 
-Discovered.MAX = 100            -- guilds kept (SPEC-25 §9.3, Q147)
+Discovered.MAX = 100            -- guilds kept (SPEC-25 §9.3, Q147) while the switch `catalog` is off (CAT-06)
+Discovered.SLEEP = 86400        -- a guild asked automatically is not asked again for this long (SPEC-25 §16.4)
 Discovered.STALE = 30 * 86400   -- an entry not renewed for 30 days has its age in the warning colour
 Discovered.FACTIONS = { Horde = true, Alliance = true }
 
@@ -44,18 +53,25 @@ local function isTime(v) return type(v) == "number" and v == floor(v) and v >= 0
 
 -- A safe copy of an entry, or nil when it is not one: the guild's name and faction checked, the profile through the
 -- closed list of Discovery.CleanProfile, the statistics through GuildStats.ForAnswer, the raid progress and the activity
--- numbers through their ForAnswer, the fingerprint computed again.
+-- numbers through their ForAnswer, the fingerprint computed again. Without a profile it is a note (the head of the file),
+-- kept only when it says something (`asked`, `hidden`); a hidden guild is always a note.
 function Discovered.Clean(e, id)
 	local D = ns.Discovery
 	if type(e) ~= "table" or not D then return nil end
 	local g = D.CleanName(e.g)
 	if not g or not Discovered.FACTIONS[e.f] then return nil end
+	local r = type(e.r) == "string" and e.r ~= "" and e.r:lower() or nil
+	if not r and type(id) == "string" then r = id:match("^(.-)|") end
+	r = r or compat().Player.RealmKey():lower()
+	local asked = isTime(e.asked) and e.asked or nil
+	if e.p == nil or e.hidden == true then
+		if not (asked or e.hidden == true) then return nil end
+		return { g = g, f = e.f, r = r, asked = asked, hidden = e.hidden == true or nil }
+	end
 	local p = D.CleanProfile(e.p)
 	if not p then return nil end
-	local out = { g = g, f = e.f, p = p, h = ns.GuildProfile.Print(p) }
-	out.r = type(e.r) == "string" and e.r ~= "" and e.r:lower() or nil
-	if not out.r and type(id) == "string" then out.r = id:match("^(.-)|") end
-	out.r = out.r or compat().Player.RealmKey():lower()
+	local out = { g = g, f = e.f, r = r, p = p, h = ns.GuildProfile.Print(p), asked = asked }
+	out.cat = e.cat == true or nil
 	out.st = ns.GuildStats and ns.GuildStats.ForAnswer(e.st) or nil
 	out.rp = ns.RaidProgress and ns.RaidProgress.ForAnswer(e.rp) or nil      -- #399
 	out.gs = ns.GuildActivity and ns.GuildActivity.ForAnswer(e.gs) or nil    -- #400
@@ -94,6 +110,9 @@ local function root()
 end
 Discovered.Root = root
 
+-- A note that only recorded a request, and whose sleep is over, says nothing any more.
+local function spent(e) return e.p == nil and not e.hidden and (e.asked or 0) <= compat().ServerTime() - Discovered.SLEEP end
+
 -- Every entry made safe once per session (a file edited by hand, a field an older Accord did not know).
 local function checked()
 	local list = root()
@@ -102,47 +121,87 @@ local function checked()
 	for id in pairs(list) do ids[#ids + 1] = id end
 	for _, id in ipairs(ids) do
 		local clean = type(id) == "string" and Discovered.Clean(list[id], id) or nil
-		if clean and Discovered.IdOf(clean) == id then list[id] = clean else list[id] = nil end
+		if clean and Discovered.IdOf(clean) == id and not spent(clean) then list[id] = clean else list[id] = nil end
 	end
 	state.checked = list
 	return list
 end
 
-function Discovered:Get(id) return type(id) == "string" and checked()[id] or nil end
+function Discovered:Get(id)
+	local e = type(id) == "string" and checked()[id] or nil
+	return e and e.p and e or nil
+end
+
+local function idFor(name, faction)
+	local D = ns.Discovery
+	return D and D.GuildId(name, faction or compat().Player.Faction())
+end
 
 function Discovered:Find(name, faction)
-	local D = ns.Discovery
-	local id = D and D.GuildId(name, faction or compat().Player.Faction())
+	local id = idFor(name, faction)
 	return id and self:Get(id) or nil
+end
+
+function Discovered:Note(name, faction)
+	local id = idFor(name, faction)
+	return id and checked()[id] or nil
+end
+
+-- Records that an automatic request asked for this guild: its sleep starts here, answered or not.
+function Discovered:Asked(name, faction, t)
+	faction = faction or compat().Player.Faction()
+	local id = idFor(name, faction)
+	if not id then return nil end
+	t = t or compat().ServerTime()
+	if not isTime(t) then return nil end
+	local list = checked()
+	local e = list[id]
+	if e then
+		e.asked = t
+		return e
+	end
+	local note = Discovered.Clean({ g = name, f = faction, asked = t })
+	if not note or Discovered.IdOf(note) ~= id then return nil end
+	list[id] = note
+	return note
 end
 
 function Discovered:Count()
 	local n = 0
-	for _ in pairs(checked()) do n = n + 1 end
+	for _, e in pairs(checked()) do
+		if e.p then n = n + 1 end
+	end
 	return n
 end
 
--- Keeps `entry` ({ g, f, p, h, at, st, got, confirmed }): the first discovery's date stays; the oldest entry leaves when
--- the list is full. An answer the game did not confirm (a request by name) never replaces a confirmed copy (review
--- APP-02: it could name any guild); `confirmed` comes only from the request that brought the entry. Returns the entry
--- kept (the confirmed copy, in that case), or nil when it is not valid.
+-- Keeps `entry` ({ g, f, p, h, at, st, got, confirmed, cat }): the first discovery's date, the last automatic request and
+-- the mark of the catalogue stay; the oldest entry leaves when the list is full (only with `catalog` off). A guild the
+-- player took out never comes back on its own (an entry with `cat`); an answer asked by hand brings it back. An answer
+-- the game did not confirm (a request by name) never replaces a confirmed copy (review APP-02: it could name any guild);
+-- `confirmed` comes only from the request that brought the entry. Returns the entry kept (the confirmed copy, in that
+-- case), or nil when it is not valid.
 function Discovered:Put(entry)
 	local list = checked()
 	local clean = Discovered.Clean(entry)
-	if not clean then return nil end
+	if not (clean and clean.p) then return nil end
 	local id = Discovered.IdOf(clean)
 	local old = list[id]
-	if old then
+	if old and old.hidden and clean.cat then return nil end
+	if old and old.p then
 		if old.confirmed and not clean.confirmed then return old end
 		clean.found = old.found or clean.found
-	else
+		clean.cat = clean.cat or old.cat
+	elseif not (ns.Features and ns.Features.On("catalog")) then
 		local n, oldestId, oldestAt = 0, nil, nil
 		for k, e in pairs(list) do
-			n = n + 1
-			if not oldestAt or (e.got or 0) < oldestAt then oldestId, oldestAt = k, e.got or 0 end
+			if e.p then
+				n = n + 1
+				if not oldestAt or (e.got or 0) < oldestAt then oldestId, oldestAt = k, e.got or 0 end
+			end
 		end
 		if n >= Discovered.MAX and oldestId then list[oldestId] = nil end
 	end
+	if old then clean.asked = clean.asked or old.asked end
 	list[id] = clean
 	emit(id)
 	return clean
@@ -161,7 +220,7 @@ function Discovered:List(realm)
 	realm = (realm or compat().Player.RealmKey()):lower()
 	local out = {}
 	for id, e in pairs(checked()) do
-		if e.r == realm then
+		if e.p and e.r == realm then
 			local row = { id = id }
 			for k, v in pairs(e) do row[k] = v end
 			out[#out + 1] = row

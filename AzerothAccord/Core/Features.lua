@@ -111,6 +111,11 @@
 --          delivery through a member to an online officer (Net/AppDelivery.lua), and the steps that follow (Apply and My
 --          applications, the officers' table). It needs `discovery` (Features.REQUIRES). Off: nothing of it is shown,
 --          written, accepted, sent, held or answered. Off until M22.4.
+--   catalog the M24 realm guild catalogue (docs/roadmap/M24-realm-guild-catalogue.md, SPEC-25 §16, ADR 0044): the
+--          officers' choice (M24.2: the data set `gcat` and its summary `gc`, Data/GuildCatalog.lua, and the list of
+--          discovered guilds without its cap) and the steps that follow (the automatic requests by proximity, who answers
+--          them, the page Find a guild, the officers' switch). It needs `discovery` (Features.REQUIRES). Off: `gcat` is
+--          neither written, accepted nor sent, and the discovered guilds are those of M20. Off until M24.7.
 --   memberRecipes  one member's own recipe list in the Professions view (SPEC-06 §2.1). Off since 2026-11-27 (owner): a
 --          click on a member's profession shows the guild's recipes of that profession instead, and a crafter's row
 --          opens nothing. The code and its tests stay (the tests switch it on).
@@ -119,7 +124,8 @@ local ipairs = ipairs
 ns = ns or {}
 local Features = { season = true, raid = true, actions = true, groups = true, census = true, recruit = true, econ = true,
 	bulletin = true, auctions = true, community = true, quests = true, professions = true,
-	groupfinder = true, buildkit = true, personal = true, discovery = true, security = true, applications = true, memberRecipes = false }
+	groupfinder = true, buildkit = true, personal = true, discovery = true, security = true, applications = true, catalog = false,
+	memberRecipes = false }
 ns.Features, ns.modules = Features, ns.modules or {}
 ns.modules.Features = Features
 
@@ -131,7 +137,7 @@ Features.IMPLIES = IMPLIES
 -- counts with the inventory, the prices and the shopping list of M13, the M18 finder is the M9 one made simple, the
 -- Builds destination holds the guild builds of M15.
 local REQUIRES = { auctions = { "econ" }, professions = { "econ" }, groupfinder = { "groups" },
-	buildkit = { "community" }, applications = { "discovery" } }
+	buildkit = { "community" }, applications = { "discovery" }, catalog = { "discovery" } }
 Features.REQUIRES = REQUIRES
 
 -- True while the switch `name` is on (or a switch that implies it) and the switches it requires are; false for a name

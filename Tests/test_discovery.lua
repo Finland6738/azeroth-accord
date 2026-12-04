@@ -602,3 +602,109 @@ describe("two clients and an outsider", function()
 		eq(#Mock.errors, 0)
 	end)
 end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- The list without a cap (M24.2; SPEC-25 §16.6, §16.11; CAT-06). With the switch `catalog` off the list stays the one
+-- of M20, at most Discovered.MAX guilds (test_guildless_home).
+describe("the discovered guilds with the catalogue (M24.2)", function()
+	local function DD() return A().Discovered end
+	before_boot(outsider({ discovery = true, catalog = true }))
+
+	local function profile(sub)
+		return { sub = sub or "Friendly raiders", lang1 = 5, lang = 16, first = 1767225600, upd = 1767312000, v = 1 }
+	end
+	local function put(name, over)
+		local e = { g = name, f = "Horde", p = profile(), got = GetServerTime() }
+		for k, v in pairs(over or {}) do e[k] = v end
+		return DD():Put(e)
+	end
+
+	it("keeps 1000 guilds and reads them back safely after a reload", function()
+		for i = 1, 1000 do truthy(put("Guild " .. i, { cat = i % 2 == 0 or nil, asked = GetServerTime() })) end
+		eq(DD():Count(), 1000)
+		Mock.Reload()
+		eq(DD():Count(), 1000)
+		eq(#DD():List(), 1000)
+		local first, last = DD():Find("Guild 1"), DD():Find("Guild 1000")
+		notNil(first, "no cap: the oldest stays")
+		isNil(first.cat); eq(last.cat, true); eq(last.asked, GetServerTime())
+		eq(last.h, GP().Print(last.p))
+		eq(#Mock.errors, 0)
+	end)
+
+	it("reads an entry without the new fields, and makes the new ones safe", function()
+		truthy(put("Old Guild"))
+		truthy(put("Odd Guild"))
+		local saved = A().Config.db.personal.discovered
+		local old, odd = DD().IdOf(DD():Find("Old Guild")), DD().IdOf(DD():Find("Odd Guild"))
+		saved[old].cat, saved[old].asked, saved[old].hidden = nil, nil, nil
+		saved[odd].cat, saved[odd].asked, saved[odd].hidden = "yes", "yesterday", 1
+		Mock.Reload()
+		eq(DD():Count(), 2)
+		for _, id in ipairs({ old, odd }) do
+			local e = DD():Get(id)
+			notNil(e)
+			isNil(e.cat); isNil(e.asked); isNil(e.hidden)
+		end
+		eq(#Mock.errors, 0)
+	end)
+
+	it("keeps the day of the last automatic request and the mark of the catalogue across a new answer", function()
+		truthy(put("Accord", { cat = true }))
+		local t = GetServerTime()
+		notNil(DD():Asked("Accord"))
+		Mock.Advance(100)
+		local e = put("Accord")   -- asked by hand: no `cat` in it
+		eq(e.cat, true); eq(e.asked, t)
+		eq(#Mock.errors, 0)
+	end)
+
+	it("remembers a guild asked without an answer until its sleep is over, and never shows it", function()
+		local t = GetServerTime()
+		local note = DD():Asked("Silent")
+		eq(note.asked, t); isNil(note.p)
+		eq(DD():Count(), 0); eq(#DD():List(), 0); isNil(DD():Find("Silent"))
+		Mock.Reload()
+		eq(DD():Note("Silent").asked, t, "the sleep survives a reload")
+		eq(DD():Count(), 0)
+		Mock.Advance(DD().SLEEP + 1)
+		Mock.Reload()
+		isNil(DD():Note("Silent"), "the note left")
+		truthy(DD():Asked("Silent"))
+		truthy(put("Silent"))
+		eq(DD():Count(), 1)
+		notNil(DD():Find("Silent").asked)
+		eq(#Mock.errors, 0)
+	end)
+
+	it("does not bring a hidden guild back on its own; an answer asked by hand does", function()
+		truthy(put("Accord", { cat = true }))
+		local saved = A().Config.db.personal.discovered
+		local id = next(saved)
+		saved[id] = { g = "Accord", f = "Horde", r = saved[id].r, hidden = true, p = saved[id].p }
+		Mock.Reload()
+		Mock.Advance(DD().SLEEP + 1)
+		Mock.Reload()
+		eq(DD():Count(), 0)
+		eq(DD():Note("Accord").hidden, true, "a hidden note stays")
+		isNil(DD():Note("Accord").p, "and holds no profile")
+		isNil(put("Accord", { cat = true }))
+		eq(DD():Count(), 0)
+		truthy(put("Accord"))
+		eq(DD():Count(), 1)
+		isNil(DD():Find("Accord").hidden)
+		eq(#Mock.errors, 0)
+	end)
+
+	it("drops what is neither an entry nor a note", function()
+		truthy(put("Accord"))
+		local saved = A().Config.db.personal.discovered
+		local r = saved[next(saved)].r
+		saved[r .. "|Horde|empty"] = { g = "Empty", f = "Horde", r = r }
+		saved[r .. "|Horde|broken"] = { g = "Broken", f = "Horde", r = r, p = 5, asked = GetServerTime() }
+		Mock.Reload()
+		eq(DD():Count(), 1)
+		isNil(DD():Note("Empty")); isNil(DD():Note("Broken"))
+		eq(#Mock.errors, 0)
+	end)
+end)

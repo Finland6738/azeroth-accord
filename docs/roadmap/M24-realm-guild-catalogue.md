@@ -66,8 +66,9 @@ The owner opened the question in issue #530 (2026-12-03) and decided on 2026-12-
     - the new fields `cat`, `asked` and `hidden`;
     - old entries stay valid.
 - Done when:
-  - [ ] `gcat` is accepted only from an officer of the receiver's roster; a client that does not know the set ignores it (simulator).
-  - [ ] 1,000 discovered guilds are kept and read back safely; an entry without the new fields is still valid.
+  - [x] `gcat` is accepted only from an officer of the receiver's roster; a client that does not know the set ignores it (simulator).
+  - [x] 1,000 discovered guilds are kept and read back safely; an entry without the new fields is still valid.
+- Done as: the cap of 100 leaves only while `catalog` is on, so a release before M24.7 behaves as M20 (SPEC-25 §16.13). *Remove* hiding a guild stays in M24.5.
 - Tests: `Tests/test_guild_catalog.lua`, `Tests/test_discovery.lua`.
 - Docs: CHANGELOG.
 

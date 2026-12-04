@@ -336,6 +336,9 @@ Sync.OWN = {
 	-- the guild's custom logo (#401, SPEC-25 §5.1): one record, so one author and one block; `sparse` as the profile: a
 	-- guild without a logo pays nothing in its HELLO. A client up to 0.23 does not know the fields and ignores them.
 	{ kind = "glogo", field = "lo", bfield = "lob", prefix = "{", blocks = 1, sparse = true },
+	-- the officers' choice of the realm guild catalogue (M24.2, SPEC-25 §16.2): one record, so one author and one block;
+	-- `sparse`: a guild that never switches it on pays nothing in its HELLO. A client up to 0.23 ignores the fields.
+	{ kind = "gcat", field = "gc", bfield = "gcb", prefix = "}", blocks = 1, sparse = true },
 }
 local ownByKind, ownByField, askedBySet = {}, {}, {}
 for _, k in ipairs(Sync.OWN) do
