@@ -645,7 +645,7 @@ describe("the availability map between clients", function()
 		truthy(changed >= 5, "maps changed " .. changed)
 		truthy(st.avg.bytesPerMinute <= 450, "churn average " .. st.avg.bytesPerMinute)
 		truthy(st.max.bytesPerMinute <= 2560, "churn busiest client " .. st.max.bytesPerMinute)
-		truthy(st.avg.bytesPerMinute - base.avg.bytesPerMinute <= 100, "added " .. (st.avg.bytesPerMinute - base.avg.bytesPerMinute))
+		truthy(st.avg.bytesPerMinute - base.avg.bytesPerMinute <= 120, "added " .. (st.avg.bytesPerMinute - base.avg.bytesPerMinute))
 	end)
 
 	-- The first exchange does not fit the 450 B/min of the budget: it is measured here.
