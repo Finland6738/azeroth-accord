@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (profession route: crafted intermediates and loot, #470, #471)
+
+- The route now **counts what its own steps make**: bolts, bars and other intermediates crafted by an earlier step are used by the later steps instead of being bought again, so the **Cheapest** cost is no longer too high and can be lower than before; a later step may also pick a different recipe. **Fewest crafts** keeps the same number of crafts; its cost and missing materials leave out what was made too. The materials table of a step still shows what you own **now**.
+- Looting something **no route uses** no longer computes the routes again. A change of a material's count is looked at after 1 second without further changes (a whole loot window, one computation). Changes of the shopping list recompute only for *Break down intermediate materials*.
+- Only Lua changed: `/reload` is enough. Checked in the tests, **not in the real client**.
+
 ### Performance (session tables of discovery and applications, #483)
 
 - The in-memory limits kept per sender (guild discovery and applications) now **drop entries older than their window** instead of growing for the whole session. Same limits. Only Lua changed: `/reload` is enough. Checked in the tests, **not in the real client**.

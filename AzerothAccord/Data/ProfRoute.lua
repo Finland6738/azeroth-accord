@@ -6,7 +6,9 @@
 --             Q96, one line). Expected crafts for a point: 1 / (chance * k), k = the points a craft gives (numSkillUps).
 --   Cheapest  (the default) the missing materials of those crafts at Accord's own auction prices (Data/Prices.lua, never
 --             another addon); the owned ones (Inventory:Count of M13.4: bags, bank, alts and mail as the options say; the
---             guild bank never) cost nothing and are used up in the order of the route; a trainer recipe the character
+--             guild bank never) cost nothing and are used up in the order of the route; what a step makes joins them when
+--             the step ends, so the later steps use their bolts and bars (#471; the same stock in Fewest, whose
+--             "missing" materials and cost it changes the same way); a trainer recipe the character
 --             has not learned adds its training cost, spread over the points it can still give (grey - s). A recipe
 --             with a missing material that has no price comes after the priced ones, by the fewest crafts.
 --   Fewest    the expected crafts, then the fewest different missing materials.
@@ -37,9 +39,12 @@
 --   Route:Current(line)        the step that holds the character's level now, its index and the route
 --   Route.Best(list, criterion)  pure; Route:BestNow(line) "best recipe now" from the colours of the open window
 --   Route:Options() / :SetOption(key, value)   char.levelling.options: criterion, alts, mail, trainer, fishing
--- Recomputed (after DELAY seconds, gathered) on PROF_SKILLS_CHANGED, INVENTORY_CHANGED, PRICES_CHANGED,
--- REAGENTS_CHANGED, PROF_THRESHOLDS_CHANGED and a change of options, for the lines that have a route held: no view needs
--- to be open (PRF-07). Nothing of the route is saved or sent (PRF-06).
+-- Recomputed (after DELAY seconds, gathered) on PROF_SKILLS_CHANGED, PRICES_CHANGED, REAGENTS_CHANGED,
+-- PROF_THRESHOLDS_CHANGED and a change of options, for the lines that have a route held: no view needs to be open
+-- (PRF-07). On INVENTORY_CHANGED (#470) the changes are gathered until LOOT_DELAY quiet seconds (a whole loot window),
+-- then only a route whose owned count of one of its materials moved is computed again: looting anything else costs a
+-- count, not a computation. The materials watched are those of the last inputs read. SHOPPING_CHANGED (which follows
+-- every inventory change) counts only when it moved the breakdown switch. Nothing of the route is saved or sent (PRF-06).
 -- Switch: Core/Features.lua "professions". Bus: PROF_ROUTE_CHANGED(skillLine): "stale" when the inputs changed,
 -- "done" when a computation ended.
 -- A profession the character has not learned gets a preview route (M17.4, SPEC-21 §5): from level 1 with the first
@@ -56,6 +61,7 @@ local sort = table.sort
 Route.TARGET = 300
 Route.CHUNK = 25          -- points computed per frame in the background
 Route.DELAY = 0.5         -- seconds the input changes are gathered
+Route.LOOT_DELAY = 1      -- seconds without an inventory change before the material counts are compared
 Route.COMBAT_WAIT = 2     -- seconds between two looks out of combat
 Route.FISH_AREAS = 3      -- areas shown for a fish
 Route.COLOUR_RANK = { orange = 1, yellow = 2, green = 3, grey = 4 }
@@ -72,7 +78,7 @@ end
 local state
 local function resetState()
 	state = { routes = {}, pending = {}, timer = false, running = {}, epoch = ((state and state.epoch) or 0) + 1,
-		stats = { computed = 0, points = 0, last = nil } }
+		used = {}, invSeq = 0, invTimer = false, stats = { computed = 0, points = 0, last = nil } }
 	Route.state = state
 end
 resetState()
@@ -106,8 +112,10 @@ local function priceFn(p)
 	return function(item) return t[item] end
 end
 
-local function closeStep(step, unitPrice)
+-- Ends a step: its crafts, materials and cost; what it makes joins `stock` for the later steps (#471).
+local function closeStep(step, unitPrice, stock)
 	if not step or not step.recipe then return end
+	if step.out then stock[step.out] = (stock[step.out] or 0) + step.exact * step.made end
 	step.crafts = ceil(step.exact - 1e-9)
 	local materials, missing = {}, {}
 	for _, r in ipairs(step.reagents) do
@@ -117,11 +125,12 @@ local function closeStep(step, unitPrice)
 	end
 	step.materials, step.missing = materials, missing
 	step.cost = floor(step.cost + 0.5)
-	step.exact, step.reagents, step.miss = nil, nil, nil
+	step.exact, step.reagents, step.miss, step.out, step.made = nil, nil, nil, nil, nil
 end
 
--- input.candidates = { { id, th = { orange, yellow, green, grey, k }, reagents = { { item, n } }, learned, cost (copper to
--- learn), level (character level to learn), free = { [item] = true }, fish = { [item] = areas }, estimated } }.
+-- input.candidates = { { id, th = { orange, yellow, green, grey, k }, reagents = { { item, n } }, out (item made), made
+-- (how many a craft, 1), learned, cost (copper to learn), level (character level to learn), free = { [item] = true },
+-- fish = { [item] = areas }, estimated } }.
 -- Returns { steps, from, to, stop, stopRank, crafts, cost, unpriced = { [item] = true }, estimated (steps) }.
 function Route.Plan(input)
 	local rank, cap = input.rank or 1, input.maxRank or input.rank or 1
@@ -161,6 +170,18 @@ function Route.Plan(input)
 		return { priced and 0 or 1, priced and cost or e, colour, e, #c.reagents, c.id }, e
 	end
 
+	-- the best recipe of a point at level s with the stock as it is: the candidate and its expected crafts
+	local function pick(s)
+		local best, bestKey, bestE
+		for _, c in ipairs(candidates) do
+			if c.th.orange <= s and (c.learned or not (input.level and c.level and input.level < c.level)) then
+				local key, e = evaluate(c, s)
+				if key and better(key, bestKey) then best, bestKey, bestE = c, key, e end
+			end
+		end
+		return best, bestE
+	end
+
 	while s < target do
 		if s >= cap then
 			local nextRank
@@ -172,25 +193,25 @@ function Route.Plan(input)
 				out.stop, out.stopRank = "level", nextRank
 				break
 			end
-			closeStep(step, unitPrice)
+			closeStep(step, unitPrice, stock)
 			step = nil
 			out.steps[#out.steps + 1] = { train = nextRank.spell, from = s, to = s, max = nextRank.max, level = nextRank.level,
 				cost = nextRank.cost or 0 }
 			out.cost = out.cost + (nextRank.cost or 0)
 			cap = nextRank.max
 		else
-			local best, bestKey, bestE
-			for _, c in ipairs(candidates) do
-				if c.th.orange <= s and (c.learned or not (input.level and c.level and input.level < c.level)) then
-					local key, e = evaluate(c, s)
-					if key and better(key, bestKey) then best, bestKey, bestE = c, key, e end
-				end
+			local best, bestE = pick(s)
+			if step and not (best and step.recipe == best.id) then
+				-- the step ends here: choose again with what it made (#471)
+				closeStep(step, unitPrice, stock)
+				step = nil
+				best, bestE = pick(s)
 			end
 			if not best then out.stop = "recipes" break end
-			if not (step and step.recipe == best.id) then
-				closeStep(step, unitPrice)
+			if not step then
 				step = { from = s, to = s, recipe = best.id, colour = colourAt(best.th, s), exact = 0, cost = 0,
-					reagents = best.reagents, miss = {}, free = best.free or {}, fish = best.fish,
+					reagents = best.reagents, out = best.out, made = best.made or 1, miss = {}, free = best.free or {},
+					fish = best.fish,
 					estimated = (best.th.estimated and (best.th.estimated.yellow or best.th.estimated.green
 						or best.th.estimated.orange)) or false }
 				out.steps[#out.steps + 1] = step
@@ -222,7 +243,7 @@ function Route.Plan(input)
 			if co and yieldEvery and points % yieldEvery == 0 then coroutine.yield() end
 		end
 	end
-	closeStep(step, unitPrice)
+	closeStep(step, unitPrice, stock)
 	out.to = s
 	for _, st in ipairs(out.steps) do
 		if st.recipe then
@@ -363,6 +384,7 @@ function Route:Inputs(line, opts)
 		end
 	end
 	local candidates, items, left = {}, {}, { thresholds = {}, reagents = {}, fish = 0 }
+	local seen = {}
 	for _, id in ipairs(ids) do
 		local th = T:Get(id, line)
 		local e = R and R:Get(id)
@@ -371,7 +393,7 @@ function Route:Inputs(line, opts)
 		elseif not e then
 			left.reagents[#left.reagents + 1] = id
 		else
-			local c = { id = id, th = th, reagents = {}, learned = isLearned[id] or false, made = e.made or 1 }
+			local c = { id = id, th = th, reagents = {}, learned = isLearned[id] or false, out = e.out, made = e.made or 1 }
 			for _, slot in ipairs(e.r) do c.reagents[#c.reagents + 1] = { item = slot[1], n = slot[2] } end
 			if not c.learned then
 				local tr = PD.TrainerRecipe(id)
@@ -394,7 +416,13 @@ function Route:Inputs(line, opts)
 			end
 			if keep then
 				candidates[#candidates + 1] = c
-				for _, r in ipairs(c.reagents) do items[#items + 1] = r.item end
+				for _, r in ipairs(c.reagents) do
+					-- the materials whose owned count the route reads (a caught fish is free: never counted)
+					if not seen[r.item] and not (c.free and c.free[r.item]) then
+						seen[r.item] = true
+						items[#items + 1] = r.item
+					end
+				end
 			end
 		end
 	end
@@ -412,6 +440,7 @@ function Route:Inputs(line, opts)
 	end
 	return { line = line, rank = skill.rank, maxRank = skill.maxRank, target = Route.TARGET,
 		level = compat().Player.Level(), criterion = opts.criterion, candidates = candidates, owned = owned,
+		items = items, alts = opts.alts, mail = opts.mail, breakdown = opts.breakdown == true,
 		price = makePrice(line, opts.breakdown), ranks = ranks, left = left, fishing = fishing or nil,
 		preview = preview or nil }
 end
@@ -419,6 +448,13 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Computing and holding
 ---------------------------------------------------------------------------------------------------------------------
+-- The materials of the inputs of `line` and the counts they were read with: what an inventory change is compared with.
+local function remember(line, input)
+	local counts = {}
+	for _, item in ipairs(input.items) do counts[item] = input.owned[item] or 0 end
+	state.used[line] = { counts = counts, alts = input.alts, mail = input.mail, breakdown = input.breakdown }
+end
+
 local function finish(line, input, route, done)
 	route.line, route.left, route.fishing, route.preview = line, input.left, input.fishing, input.preview
 	route.at, route.stale = compat().ServerTime(), false
@@ -436,6 +472,7 @@ function Route:ComputeNow(line, opts)
 	local input, why = self:Inputs(line, opts)
 	if not input then return nil, why end
 	state.running[line] = nil
+	remember(line, input)
 	return finish(line, input, Route.Plan(input))
 end
 
@@ -460,6 +497,7 @@ function Route:Request(line, done)
 				state.running[line] = nil
 				return
 			end
+			remember(line, input)
 			input.chunk = Route.CHUNK
 			co = coroutine.create(function() return Route.Plan(input) end)
 		end
@@ -535,6 +573,53 @@ function Route:Changed(line)
 	if not compat().After(Route.DELAY, run) then run() end
 end
 
+-- Whether the owned count of a watched material differs from the one the inputs were read with.
+local function moved(used)
+	local Inv = ns.Inventory
+	if not Inv then return false end
+	local items = {}
+	for item in pairs(used.counts) do items[#items + 1] = item end
+	if #items == 0 then return false end
+	local now = Inv:CountMany(items, { alts = used.alts, mail = used.mail, guildBank = false })
+	for item, n in pairs(used.counts) do
+		if (now[item] and now[item].owned or 0) ~= n then return true end
+	end
+	return false
+end
+
+-- The inventory changed (#470): after LOOT_DELAY quiet seconds, the routes whose materials moved are computed again.
+function Route:InventoryChanged()
+	if not Route.Enabled() or next(state.used) == nil then return end
+	state.invSeq = state.invSeq + 1
+	if state.invTimer then return end
+	state.invTimer = true
+	local epoch = state.epoch
+	local function wait()
+		local seq = state.invSeq
+		local function look()
+			if epoch ~= state.epoch then return end
+			if seq ~= state.invSeq then return wait() end   -- more came meanwhile: wait again
+			state.invTimer = false
+			local lines = {}
+			for l, used in pairs(state.used) do
+				if moved(used) then lines[#lines + 1] = l end
+			end
+			sort(lines)
+			for _, l in ipairs(lines) do Route:Changed(l) end
+		end
+		if not compat().After(Route.LOOT_DELAY, look) then look() end
+	end
+	wait()
+end
+
+-- The shopping list changed (it also says so after every inventory change): a route reads only its breakdown switch.
+function Route:ShoppingChanged()
+	local on = self:Options().breakdown
+	for line, used in pairs(state.used) do
+		if used.breakdown ~= on then self:Changed(line) end
+	end
+end
+
 ---------------------------------------------------------------------------------------------------------------------
 -- Best recipe now (SPEC-21 §6.5)
 ---------------------------------------------------------------------------------------------------------------------
@@ -587,10 +672,11 @@ if ns.addon then
 	if ns.Bus then
 		ns.Bus:On("PROF_SKILLS_CHANGED", function(line) Route:Changed(line) end)
 		ns.Bus:On("PROF_THRESHOLDS_CHANGED", function(line) Route:Changed(line) end)
-		for _, event in ipairs({ "INVENTORY_CHANGED", "PRICES_CHANGED", "REAGENTS_CHANGED" }) do
+		ns.Bus:On("INVENTORY_CHANGED", function() Route:InventoryChanged() end)
+		for _, event in ipairs({ "PRICES_CHANGED", "REAGENTS_CHANGED" }) do
 			ns.Bus:On(event, function() Route:Changed() end)
 		end
-		ns.Bus:On("SHOPPING_CHANGED", function() Route:Changed() end)   -- the breakdown switch is the shopping list's
+		ns.Bus:On("SHOPPING_CHANGED", function() Route:ShoppingChanged() end)   -- the breakdown switch is its own
 		ns.Bus:On("DEMO_CHANGED", function() Route:Reset() end)   -- no route of one world is shown in the other
 	end
 	if ns.OnEnable then

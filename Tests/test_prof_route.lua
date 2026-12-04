@@ -174,6 +174,79 @@ describe("the pure engine (SPEC-21 §6)", function()
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
+-- Cloth (11) -> bolt (21) -> shirt: the bolt recipe is orange to 10 and grey at 11, so it gives exactly 10 bolts.
+describe("intermediate crafts join the stock of the later steps (#471)", function()
+	local CL, BT, DY = 11, 21, 31
+	local function make(extra)
+		local bolt = rec(201, th(1, 11, 11, 11), CL, 2, { out = BT, made = 1 })
+		for k, v in pairs(extra or {}) do bolt[k] = v end
+		return bolt
+	end
+	local function run(candidates, extra)
+		local input = { rank = 1, maxRank = 75, target = 21, criterion = "cheapest", candidates = candidates,
+			price = { [CL] = 100, [BT] = 1000, [DY] = 500 } }
+		for k, v in pairs(extra or {}) do input[k] = v end
+		return RT().Plan(input)
+	end
+	local shirt = rec(202, th(11, 30, 40, 50), BT)
+
+	it("does not buy again the bolts an earlier step made", function()
+		local route = run({ make(), shirt })
+		eq(#route.steps, 2)
+		eq(route.steps[2].recipe, 202)
+		eq(route.steps[2].materials[1].n, 10, "the step still uses the bolts")
+		eq(#route.steps[2].missing, 0, "made by the step before")
+		eq(route.steps[2].cost, 0)
+		eq(route.cost, 10 * 2 * 100, "only the cloth")
+		isNil(route.steps[1].out, "no internal field stays in a step")
+		isNil(route.steps[1].made)
+	end)
+
+	it("buys only what the crafted ones do not cover", function()
+		local route = run({ make(), shirt }, { target = 26 })
+		eq(route.steps[2].missing[1].n, 5)
+		eq(route.cost, 2000 + 5 * 1000)
+		route = run({ make({ made = 2 }), shirt }, { target = 26 })
+		eq(#route.steps[2].missing, 0, "two bolts a craft: 20 for 15 shirts")
+		eq(route.cost, 2000)
+	end)
+
+	it("lets Cheapest choose a recipe for the bolts it has made", function()
+		local dyed = rec(203, th(11, 30, 40, 50), DY)
+		local route = run({ make(), shirt, dyed })
+		eq(route.steps[2].recipe, 202, "the bolts cost nothing now; dye costs 500")
+		route = run({ make({ out = 99 }), shirt, dyed })
+		eq(route.steps[2].recipe, 203, "without them the dye is cheaper than a bolt")
+		eq(route.cost, 2000 + 10 * 500)
+	end)
+
+	it("counts them in Fewest crafts too: the same recipes, nothing missing for what was made", function()
+		local with = run({ make(), shirt }, { criterion = "fewest" })
+		local without = run({ make({ out = 99 }), shirt }, { criterion = "fewest" })
+		eq(with.crafts, without.crafts)
+		eq(with.steps[2].recipe, without.steps[2].recipe)
+		eq(#with.steps[2].missing, 0)
+		eq(without.steps[2].missing[1].n, 10)
+	end)
+
+	it("changes nothing when no recipe of the route uses what is made", function()
+		local function flat(route)
+			local out = { route.cost, route.crafts }
+			for _, st in ipairs(route.steps) do
+				out[#out + 1] = ("%s:%d-%d:%s:%d"):format(tostring(st.recipe or st.train), st.from, st.to, tostring(st.cost),
+					#(st.missing or {}))
+			end
+			return table.concat(out, " ")
+		end
+		for _, criterion in ipairs({ "cheapest", "fewest" }) do
+			local made = profession()
+			for _, c in ipairs(made) do c.out, c.made = 9000 + c.id, 1 end
+			eq(flat(plan({ criterion = criterion, candidates = made })), flat(plan({ criterion = criterion })), criterion)
+		end
+	end)
+end)
+
+---------------------------------------------------------------------------------------------------------------------
 describe("the thresholds (SPEC-21 §4.2, Q88)", function()
 	it("narrows the limits with the colours seen and keeps the estimate inside them", function()
 		local T = TH()
@@ -319,11 +392,54 @@ describe("the route from the game (SPEC-21 §6.1, §6.4)", function()
 		local cost = recipeSteps(before)[1].missing[1]
 		Mock.containers.Set(0, { { CLOTH, 1000 } })
 		Mock.containers.Changed()
-		Mock.Advance(3)
+		Mock.Advance(5)   -- the read of the bags, the quiet LOOT_DELAY, then the computation
 		local after = RT():Get(TAILORING)
 		truthy(after.at and not after.stale)
 		eq(#recipeSteps(after)[1].missing, 0, "the cloth is owned now")
 		truthy(cost, "it was missing before")
+	end)
+
+	-- the route held and settled: nothing else is left to compute
+	local function settled()
+		openWindow()
+		must(RT():ComputeNow(TAILORING))
+		Mock.Advance(10)
+		local events = {}
+		A().Bus:On("PROF_ROUTE_CHANGED", function(line, what) events[#events + 1] = what end)
+		return RT().state.stats.computed, events
+	end
+
+	it("computes nothing when something no route uses is looted (#470)", function()
+		local computed, events = settled()
+		Mock.containers.Set(0, { { CLOTH, 20 }, { 991999, 3 } })
+		Mock.containers.Changed()
+		Mock.Advance(10)
+		eq(RT().state.stats.computed, computed)
+		eq(#events, 0, "not even marked stale")
+		falsy(RT():Held(TAILORING).stale)
+	end)
+
+	it("computes once for a whole loot window with materials (#470)", function()
+		local computed = settled()
+		for i = 1, 5 do   -- one item after the other, slower than the read of the bags
+			Mock.containers.Set(0, { { CLOTH, 20 + i }, { 991999, i } })
+			Mock.containers.Changed()
+			Mock.Advance(0.7)
+		end
+		eq(RT().state.stats.computed, computed, "still gathering")
+		Mock.Advance(10)
+		eq(RT().state.stats.computed, computed + 1)
+		falsy(RT():Held(TAILORING).stale)
+	end)
+
+	it("computes again when the breakdown switch moves, not for another shopping change", function()
+		local computed = settled()
+		A().Shopping:Changed()
+		Mock.Advance(10)
+		eq(RT().state.stats.computed, computed)
+		A().Shopping:SetBreakdown(true)
+		Mock.Advance(10)
+		eq(RT().state.stats.computed, computed + 1)
 	end)
 
 	it("never computes in combat", function()
