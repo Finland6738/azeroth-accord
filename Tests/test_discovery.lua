@@ -502,6 +502,28 @@ describe("answering (SPEC-25 §6.2, §6.3, §6.5)", function()
 		eq(#gprof(sent), 41, "the next hour")
 	end)
 
+	it("forgets a sender once its window is over, and keeps it inside (review M-25)", function()
+		putRecord()
+		local sent = capture()
+		local st = D().state()
+		deliver("Old-Far", { k = "ask" })
+		Mock.Advance(D().ANSWER_EVERY - 1)
+		deliver("Mid-Far", { k = "ask" })
+		eq(#keysOf(st.answered), 2, "still inside the window")
+		deliver("Old-Far", { k = "ask" })
+		eq(#gprof(sent), 2, "no second answer inside it")
+		Mock.Advance(6)
+		deliver("New-Far", { k = "ask" })
+		deepEq(keysOf(st.answered), { "mid-far", "new-far" })
+		st.logoAnswered["gone-far"] = -D().LOGO_EVERY
+		local code = "x"
+		local GL, get, print_ = A().GuildLogo, A().GuildLogo.Get, A().GuildLogo.Print
+		GL.Get, GL.Print = function() return code end, function() return "0123abcd" end
+		deliver("New-Far", { k = "lask", h = "0123abcd" })
+		GL.Get, GL.Print = get, print_
+		deepEq(keysOf(st.logoAnswered), { "new-far" })
+	end)
+
 	it("a sender that floods the decoder is in quarantine, outside the guild too (SPEC-11 §6.3)", function()
 		putRecord()
 		A().Transport.FLOOD = { 300, 60 }

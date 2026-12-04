@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Performance (session tables of discovery and applications, #483)
+
+- The in-memory limits kept per sender (guild discovery and applications) now **drop entries older than their window** instead of growing for the whole session. Same limits. Only Lua changed: `/reload` is enough. Checked in the tests, **not in the real client**.
+
 ### Changed (what members who left shared now expires, #473)
 
 - The `accounts`, `contacts` and `recipes` records of a character are **dropped 30 days** after a complete guild roster lists neither it nor any character of its account (before: kept for ever, up to 12 KB per character on every client). SPEC-10 Q267: **30 days is a proposal**.

@@ -125,6 +125,14 @@ local function prune(log, window, t)
 	return #log
 end
 
+-- Drops the senders of `map` whose time is out of the window: called on insert (review M-25), so the answer limits keep
+-- the table small.
+local function sweep(map, window, t)
+	for key, at in pairs(map) do
+		if t - at >= window then map[key] = nil end
+	end
+end
+
 -- Keeps the requests that still count for ASK_LIMIT: an answered one for the whole window, one with no answer for
 -- FREE_AFTER seconds only (far beyond WAIT and ACCEPT, so a freed one is never still in flight). Returns how many are
 -- left and the seconds until the first of them leaves.
@@ -503,6 +511,7 @@ local function onAsk(msg, sender)
 	local item = ns.Transport:Send("WHISPER", out, { target = sender, prio = "NORMAL", ttl = D.ANSWER_TTL,
 		key = D.TYPE .. "|answer|" .. key })
 	if not item then return ignore("send") end
+	sweep(state.answered, max(D.ANSWER_EVERY, D.LOGO_AFTER + 1), t)   -- `lask` reads it for LOGO_AFTER
 	state.answered[key] = t
 	state.allLog[#state.allLog + 1] = t
 	if out.k == "data" then state.dataLog[#state.dataLog + 1] = t end
@@ -528,6 +537,7 @@ local function onLogoAsk(msg, sender)
 	local item = ns.Transport:Send("WHISPER", { t = D.TYPE, k = "logo", h = msg.h, c = code },
 		{ target = sender, prio = "NORMAL", ttl = D.LOGO_TTL, key = D.TYPE .. "|logo|" .. key })
 	if not item then return ignore("send") end
+	sweep(state.logoAnswered, D.LOGO_EVERY, t)
 	state.logoAnswered[key] = t
 	state.logoLog[#state.logoLog + 1] = t
 	count(stats.sent, "logo")

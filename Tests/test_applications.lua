@@ -394,6 +394,23 @@ describe("the officer's table (SPEC-25 §15.4)", function()
 		isNil(I():Get("22222222"), "forgotten 60 days after its expiry")
 	end)
 
+	it("forgets a sender's limits once their window is over, and keeps them inside (review M-25)", function()
+		putProfile(A().Store)
+		local D = A().AppDelivery
+		local function size(t) local n = 0 for _ in pairs(t) do n = n + 1 end return n end
+		local sent = capture()
+		for _ = 1, D.IN_EVERY[1] + 2 do deliver("Seeker-Far", app({ at = GetServerTime() })) end
+		eq(size(D.state().inLog), 1)
+		eq(#D.state().inLog["seeker-far"], D.IN_EVERY[1], "the limit holds inside the window")
+		eq(#gapply(sent, "s"), 1, "the same answer once within REPLY_GAP")
+		eq(size(D.state().replied), 1)
+		Mock.StepClock(D.IN_EVERY[2] + 1)
+		deliver("Other-Far", app({ id = "11111111", ac = "abcdef02", at = GetServerTime() }))
+		eq(size(D.state().inLog), 1, "the old sender is gone")
+		notNil(D.state().inLog["other-far"])
+		eq(size(D.state().replied), 1, "the old answer is gone")
+	end)
+
 	-- review APP-07: the officer who blocked closes it; the others wait, and their copy is closed by then
 	it("another officer's block closes the applications here only after a random wait (review APP-07)", function()
 		putProfile(A().Store)
@@ -479,6 +496,12 @@ describe("a member holding applications (SPEC-25 §15.3)", function()
 			notNil(items["0fedcba9#a"], "the new one is held")
 			isNil(items["00000001#a"], "the oldest made room")
 			eq(gapply(sent, "s")[1].msg.s, "sent", "and the applicant is told it is held")
+		end)
+
+		it("keeps no relay state for a news request it does not hold (review M-25)", function()
+			putProfile(A().Store)
+			deliver("Seeker-Far", { k = "p", id = "0a0b0c0d", g = "Accord" })
+			isNil(next(A().AppDelivery.state().relayInflight))
 		end)
 	end)
 

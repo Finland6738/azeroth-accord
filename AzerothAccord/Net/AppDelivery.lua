@@ -108,6 +108,19 @@ local function prune(log, window, t)
 	return #log
 end
 
+-- The per-sender tables are swept on insert (review M-25): the input limits keep them small, so a pass is cheap.
+local function sweepIn(t)
+	for f, log in pairs(state.inLog) do
+		if prune(log, D.IN_EVERY[2], t) == 0 then state.inLog[f] = nil end
+	end
+end
+
+local function sweepReplied(t)
+	for key, at in pairs(state.replied) do
+		if t - at >= D.REPLY_GAP then state.replied[key] = nil end
+	end
+end
+
 function D.Backoff(fails)
 	if fails <= 0 then return 0 end
 	return min(D.BACKOFF[1] * 2 ^ (fails - 1), D.BACKOFF[2])
@@ -298,6 +311,7 @@ local function answer(who, id, st, y, u, fromOfficer, q)
 	local t = now()
 	local last = state.replied[key]
 	if last and t - last < D.REPLY_GAP then stats.limited = stats.limited + 1 return false end
+	sweepReplied(t)
 	state.replied[key] = t
 	stats.answers = stats.answers + 1
 	send(who, { k = "s", id = id, s = st, y = y, u = u, o = fromOfficer and 1 or nil, q = q and 1 or nil },
@@ -397,6 +411,7 @@ forward = function(item, target)
 		stats.relayTimeouts = stats.relayTimeouts + 1
 		local r = relayData()
 		local held = r and r.items[key]
+		if not held then state.relayInflight[key] = nil end
 		if held and not forward(held) then
 			if not held.told then
 				held.told = true
@@ -417,6 +432,7 @@ local function flush(target)
 	for key, item in pairs(r.items) do
 		if (item.at or 0) + A().EXPIRY <= t then
 			r.items[key] = nil
+			state.relayInflight[key] = nil
 		else
 			state.relayInflight[key] = state.relayInflight[key] and state.relayInflight[key].waiting and state.relayInflight[key] or nil
 			if forward(item, target) then n = n + 1 end
@@ -476,6 +492,9 @@ local function relay(x, id, msg, who)
 	-- no officer online: the guild keeps it; a news request is answered from what this member passed on before
 	if x == "p" then
 		r.items[key] = nil
+		-- a whisper still waiting for `rk` keeps its entry; its timeout drops it
+		local fl = state.relayInflight[key]
+		if fl and not fl.waiting then state.relayInflight[key] = nil end
 		answer(who, id, r.done[id] and "received" or "sent", nil, nil, false, r.done[id] == nil)
 	else
 		item.told = true
@@ -501,11 +520,12 @@ local function onApplicant(msg, sender)
 	if not A().IsName(sender) then return drop("sender") end
 	if ns.Store:Member(sender) then return drop("member") end   -- a member of the guild does not apply to it
 	local t, f = now(), form(sender)
-	local log = state.inLog[f]
-	if not log then log = {} state.inLog[f] = log end
+	local log = state.inLog[f] or {}
 	if prune(log, D.IN_EVERY[2], t) >= D.IN_EVERY[1] then return drop("sender") end
 	if prune(state.inAll, D.IN_LIMIT[2], t) >= D.IN_LIMIT[1] then return drop("hour") end
+	sweepIn(t)
 	log[#log + 1] = t
+	state.inLog[f] = log
 	state.inAll[#state.inAll + 1] = t
 	if isOfficer() then return handle(msg.k, msg.id, msg, sender) ~= nil end
 	return relay(msg.k, msg.id, msg, sender)
