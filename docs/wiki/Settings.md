@@ -177,15 +177,20 @@ What is in it:
 - these settings: theme, effects, animations, font, notices and your Discord name;
 - your own records in each guild you know: your alt list, your contacts and your recipe lists;
 - the **account token**, so your likes continue as before (the same pseudonym: a like you already gave is not counted twice);
-- the [[kudos|Kudos]] you received, the notes that came with likes *(from `v0.14.0`)*: no other computer has them.
+- the [[kudos|Kudos]] you received, the notes that came with likes *(from `v0.14.0`)*: no other computer has them;
+- your **to-do list** and your **blacklist** of [[Personal]], so a new computer gets them back. The blacklist holds **data about other people** (their names and your reasons). Not included: what the reminders already said, when a listed player was last noticed, and tasks ticked more than 30 days ago.
 
-What is **never** in it: other players' data of any kind (their alts, contacts, recipes, likes), the time played together, the bank (snapshots, logs and requests), the guild's settings and the position of the window. They belong to the guild, or to this computer, and come back from the guild.
+What is **never** in it: other players' data of any kind, apart from what you wrote in your blacklist (their alts, contacts, recipes, likes), the time played together, the bank (snapshots, logs and requests), the guild's settings and the position of the window. They belong to the guild, or to this computer, and come back from the guild.
 
-**Export** opens a box with the whole text already selected: press **Ctrl+C**, then paste it into a text file you keep. It is one long line that starts with `AZACCORD1:` (or `AZACCORD2:` when it holds the kudos you received; an older Accord says that backup is from a newer version).
+**Export** opens a box with the whole text already selected: press **Ctrl+C**, then paste it into a text file you keep. It is one long line that starts with `AZACCORD1:` (or `AZACCORD2:` when it holds the kudos you received; an older Accord says that backup is from a newer version). The to-do list and the blacklist do not change that number: an older Accord imports the rest and leaves them out.
 
 > **Keep this text private: it holds your account token.** Someone who publishes your token blocks your likes until they stop. Do not paste it in a chat, a forum or a bug report.
+>
+> **While your blacklist has somebody on it**, the card and the export box also say that the text holds data about other people. Keep it as private as the list itself. Accord never sends it: it leaves your computer only if you copy it somewhere.
 
 **Import**, on the other computer: log in with any character of the account, open the card, press **Import**, paste the text (**Ctrl+V**) and press **Check**. Nothing changes yet. A valid text shows what it would change: the token (kept or replaced), the characters it adds, the main, each setting that differs (old → new) and, for each guild, how many of your records it restores and how many stay because this computer already has a newer version. A record is never replaced by an older one. Press **Import** to apply it, or **Cancel** to go back. Accord then publishes your own records again.
+
+**The to-do list and the blacklist are merged**: everything on this computer stays as it is, and what the backup has and this computer does not is added. A player is the same by their character (GUID) when both entries know it, else by name and realm: your reason on this computer stays. A task with the same text, character and date, or one you reworded after the export, is not added twice. Something you removed after the export comes back. If a list is full (200 tasks, 500 players), what does not fit is not imported, and the preview and the result say how many.
 
 A text is refused, and nothing changes, when:
 
@@ -194,7 +199,7 @@ A text is refused, and nothing changes, when:
 | *This is not an Azeroth Accord backup.* | the text is empty, too long (over 256 KB) or does not start like a backup |
 | *This backup was made by a newer version of Azeroth Accord. Update the addon and try again.* | the text comes from a newer Accord |
 | *The backup is damaged or incomplete: copy the whole text again.* | a piece is missing or a character changed in the copy |
-| *This backup contains data Accord cannot use (…). Nothing was changed.* | a part of it is not valid (the token, the characters, the main, the settings or the records) |
+| *This backup contains data Accord cannot use (…). Nothing was changed.* | a part of it is not valid (the token, the characters, the main, the settings, the records, the to-do list or the blacklist) |
 | *This backup belongs to another account. Nothing was changed.* | the token is not this computer's and this computer knows characters the backup does not list |
 
 Spaces and line breaks added by the copy do not matter. There is no backup in demo mode, and no import while the saved data was written by a newer version of Accord (it is read-only then).

@@ -53,3 +53,14 @@ The owner chose that the blacklist notices are on, as notices of their own kind 
   - the blacklist is only as good as the names Forever gives in its events (Q184, [verify] in game);
   - the hidden `/played` line depends on the chat frames' events (R51);
   - notices of a character without a guild are a chat line only, since the notice history is per guild (Q186).
+
+## Amendment (2026-12-03): to-dos and the blacklist in the personal backup
+
+The to-do list and the blacklist are the only hand-written personal data that a new computer could not get back (review I-28, issue #523). The owner decided on 2026-12-03 that both go into the personal backup (M7.5), with a warning that the text holds data about other people. This changes point 1 for the backup only:
+
+- The backup text carries the to-do list (not what the reminders said) and the blacklist (not when each player was last noticed). The other histories of this ADR stay out.
+- Nothing new is sent: the text leaves the computer only if the player copies it. While the blacklist is not empty, the Backup card and the export box say that it holds data about other people.
+- The two parts sit beside the existing ones and do not raise the backup format: an older addon imports the rest and leaves them out.
+- An import keeps every local entry and adds the missing ones ([SPEC-11 §4.5](../specs/SPEC-11-data-trust.md#45-anteprima-e-applicazione)).
+
+Consequence: whoever gets a backup text can read the blacklist and its reasons, besides the account token it already held.

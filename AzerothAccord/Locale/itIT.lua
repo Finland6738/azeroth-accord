@@ -790,7 +790,7 @@ L["DEMO_FAILED"] = "La modalità demo non è partita: i dati salvati non sono an
 -- Backup personale (M7.5, SPEC-11 §4)
 L["HELP_BACKUP"] = "esporta o importa i tuoi dati, per portarli su un altro computer"
 L["SET_BACKUP_TITLE"] = "Backup"
-L["SET_BACKUP_TEXT"] = "Porta i tuoi dati su un altro computer: i tuoi personaggi, il main, queste impostazioni, i tuoi record e il token dell'account. I dati degli altri giocatori non ci sono mai."
+L["SET_BACKUP_TEXT"] = "Porta i tuoi dati su un altro computer: i tuoi personaggi, il main, queste impostazioni, i tuoi record, le cose da fare, la lista nera e il token dell'account. Degli altri giocatori c'è solo ciò che hai scritto nella lista nera."
 L["SET_BACKUP_EXPORT"] = "Esporta"
 L["SET_BACKUP_IMPORT"] = "Importa"
 L["BACKUP_WARNING"] = "Tieni questo testo per te: contiene il token del tuo account. Chi pubblica il tuo token blocca i tuoi like finché non smette."
@@ -833,6 +833,17 @@ L["BACKUP_DONE"] = "Backup importato: %d personaggi, %d impostazioni, %d record.
 L["BACKUP_NONE"] = "(nessuno)"
 L["BACKUP_ON"] = "acceso"
 L["BACKUP_OFF"] = "spento"
+L["BACKUP_WARNING_PEOPLE"] = "Contiene anche dati su altre persone: la tua lista nera (giocatori: %d), con i tuoi motivi. Non condividerlo."
+L["BACKUP_EXPORT_PERSONAL"] = "Cose da fare: %d; giocatori in lista nera: %d."
+L["BACKUP_PART_TODO"] = "le cose da fare"
+L["BACKUP_PART_BLACKLIST"] = "la lista nera"
+L["BACKUP_PV_TODO"] = "Cose da fare: %d aggiunte, %d già presenti (restano come sono)"
+L["BACKUP_PV_TODO_FULL"] = "%d cose da fare non ci stanno e non sono importate: la lista ne tiene %d."
+L["BACKUP_PV_BLACKLIST"] = "Lista nera: %d giocatori aggiunti, %d già presenti (restano i tuoi motivi)"
+L["BACKUP_PV_BLACKLIST_FULL"] = "%d giocatori non ci stanno e non sono importati: la lista ne tiene %d."
+L["BACKUP_PV_PERSONAL_BLOCKED"] = "Le cose da fare e la lista nera non sono importate: ora i dati di Personale non si possono scrivere."
+L["BACKUP_DONE_PERSONAL"] = "Cose da fare aggiunte: %d; giocatori aggiunti alla lista nera: %d."
+L["BACKUP_DONE_OVER"] = "Non importati perché una lista è piena: %d."
 
 -- Pagina "Cosa condivido" (M7.6, SPEC-11 §5)
 L["SHARE_TAB"] = "Cosa condivido"

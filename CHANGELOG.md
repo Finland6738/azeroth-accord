@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (backup: to-dos and blacklist, #523)
+
+- The **personal backup** now carries your **to-do list** and your **blacklist** (review I-28): they were the only things you write by hand that a new computer could not get back.
+- The blacklist holds **data about other people**. While it is not empty, the Backup card and the export box warn you. It is still never sent: it leaves your computer only in the text you copy.
+- An import **keeps everything already on the computer** and adds what is missing; if a list is full, it says how many did not fit. An older backup imports as before.
+- Players on an older version can import a new backup: they get the rest, without these two lists.
+- Only Lua changed: `/reload` is enough. Checked in the tests, not in the real client.
+
 ### Fixed (execution time limit errors, #571 — cause not confirmed)
 
 - Accord **no longer wraps the game's error handler**. The wrapper ran for every error of the whole interface, so the game could charge Accord's name and execution-time budget for showing errors that were not Accord's own (`Core/Diagnostics.lua … exceeded execution limit`).

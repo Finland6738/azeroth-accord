@@ -802,7 +802,7 @@ L["DEMO_FAILED"] = "체험 모드를 시작할 수 없습니다. 저장된 데�
 -- Personal backup (M7.5, SPEC-11 §4)
 L["HELP_BACKUP"] = "내 데이터를 내보내거나 가져와 다른 컴퓨터로 옮기기"
 L["SET_BACKUP_TITLE"] = "백업"
-L["SET_BACKUP_TEXT"] = "내 데이터를 다른 컴퓨터로 옮깁니다: 내 캐릭터, 본캐릭터, 이 설정, 내 기록, 계정 토큰. 다른 플레이어의 데이터는 들어 있지 않습니다."
+L["SET_BACKUP_TEXT"] = "내 데이터를 다른 컴퓨터로 옮깁니다: 캐릭터, 본캐, 이 설정, 내 기록, 할 일 목록, 차단 목록, 계정 토큰. 다른 플레이어에 관한 것은 내가 차단 목록에 적은 내용만 들어 있습니다."
 L["SET_BACKUP_EXPORT"] = "내보내기"
 L["SET_BACKUP_IMPORT"] = "가져오기"
 L["BACKUP_WARNING"] = "이 텍스트는 비공개로 보관하세요. 계정 토큰이 들어 있습니다. 누군가 토큰을 공개하면 그동안 내 좋아요가 막힙니다."
@@ -845,6 +845,17 @@ L["BACKUP_DONE"] = "백업을 가져왔습니다: 캐릭터 %d개, 설정 %d개,
 L["BACKUP_NONE"] = "(없음)"
 L["BACKUP_ON"] = "켬"
 L["BACKUP_OFF"] = "끔"
+L["BACKUP_WARNING_PEOPLE"] = "다른 사람에 관한 데이터도 들어 있습니다: 차단 목록(플레이어 %d명)과 내가 적은 이유. 남에게 보내지 마세요."
+L["BACKUP_EXPORT_PERSONAL"] = "할 일 %d개, 차단 목록의 플레이어 %d명."
+L["BACKUP_PART_TODO"] = "할 일 목록"
+L["BACKUP_PART_BLACKLIST"] = "차단 목록"
+L["BACKUP_PV_TODO"] = "할 일 목록: %d개 추가, %d개는 이미 있음(그대로 둡니다)"
+L["BACKUP_PV_TODO_FULL"] = "할 일 %d개는 들어가지 않아 가져오지 않습니다: 목록에는 %d개까지 담깁니다."
+L["BACKUP_PV_BLACKLIST"] = "차단 목록: 플레이어 %d명 추가, %d명은 이미 있음(내가 적은 이유를 유지합니다)"
+L["BACKUP_PV_BLACKLIST_FULL"] = "플레이어 %d명은 들어가지 않아 가져오지 않습니다: 목록에는 %d명까지 담깁니다."
+L["BACKUP_PV_PERSONAL_BLOCKED"] = "할 일 목록과 차단 목록은 가져오지 않습니다: 지금은 개인 데이터를 쓸 수 없습니다."
+L["BACKUP_DONE_PERSONAL"] = "추가한 할 일 %d개, 차단 목록에 추가한 플레이어 %d명."
+L["BACKUP_DONE_OVER"] = "목록이 가득 차서 가져오지 않은 항목: %d개."
 
 -- "What I share" page (M7.6, SPEC-11 §5)
 L["SHARE_TAB"] = "내가 공유하는 것"

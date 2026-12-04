@@ -10,8 +10,9 @@
 --     at, upd the server time it was added and last changed
 --     by,     the GUID of this account's character that added it
 --     seen    { [kind] = server time of the last notice of that kind } (the rhythm of Q185) } } }
--- At most MAX entries (Q192). Never sent, never in a record, a summary, the personal backup, an export, What I share or
--- /accord debug (only the count). Accord never touches the game's ignore list, never hides a whisper, never declines an
+-- At most MAX entries (Q192). Never sent, never in a record, a summary, an export, What I share or /accord debug (only
+-- the count). The one copy that leaves the file is the text of the personal backup, which the player copies by hand and
+-- which warns that it holds data about other people (SPEC-11 §4, #523; ADR 0036). Accord never touches the game's ignore list, never hides a whisper, never declines an
 -- invitation or a request: it observes and tells, the player decides (ADR 0036 point 2).
 --
 -- Who is who (Q184, Q196): by GUID when the entry and the event both have one, and then only by GUID; else by name and
@@ -34,6 +35,10 @@
 --   Blacklist:Match({ guid, name })      -> entry, maybe (nil when nobody of the list)
 --   Blacklist:Seen(kind, { guid, name }) -> entry, posted: the notice of `kind` (group | whisper | request | roster)
 --   Blacklist.Command(input)             /accord blacklist [name]: opens the page with the form (the name filled in)
+--   Blacklist:BackupList()               the entries as the personal backup carries them (not `seen`)
+--   Blacklist.ValidBackup(list)          whether the entries of a backup have that shape
+--   Blacklist:RestorePlan(list)          -> { add = { entry }, keep, over, blocked }; writes nothing
+--   Blacklist:Restore(list)              -> how many were added (what is here stays, what is missing is added)
 -- Bus: BLACKLIST_CHANGED() the list changed.
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -272,6 +277,101 @@ function B:Remove(id)
 	if ns.Notify and ns.Notify.Forget then ns.Notify:Forget(B.MODULE, "bl:" .. id .. ":") end
 	emit("BLACKLIST_CHANGED")
 	return true
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- The personal backup (SPEC-11 §4, #523): never sent; only the text the player copies
+---------------------------------------------------------------------------------------------------------------------
+local function isCharId(v) return type(v) == "string" and #v <= 40 and v:find("^Player%-%d+%-%x+$") ~= nil end
+local function isTime(v) return type(v) == "number" and v >= 0 and v < math.huge and v == math.floor(v) end
+local function oneLine(v, min, max) return type(v) == "string" and #v >= min and #v <= max and not v:find("%c") end
+
+local function validEntry(e)
+	return type(e) == "table" and oneLine(e.name, B.NAME_MIN, B.NAME_MAX) and compat().PlainName(e.name)
+		and oneLine(e.realm, 1, 64) and oneLine(e.why, 1, B.WHY_MAX)
+end
+
+function B:BackupList()
+	local r = root(false)
+	local out, ids = {}, {}
+	for id, e in pairs(r and r.list or {}) do
+		if type(id) == "number" and validEntry(e) then ids[#ids + 1] = id end
+	end
+	sort(ids)
+	for i = 1, math.min(#ids, B.MAX) do
+		local e = r.list[ids[i]]
+		out[i] = { name = e.name, realm = e.realm, why = e.why, guid = isCharId(e.guid) and e.guid or nil,
+			by = isCharId(e.by) and e.by or nil, at = isTime(e.at) and e.at or nil, upd = isTime(e.upd) and e.upd or nil }
+	end
+	return out
+end
+
+-- Unknown fields are left alone (a newer Accord may add one); they are never copied.
+function B.ValidBackup(list)
+	if type(list) ~= "table" then return false end
+	local n = 0
+	for i, e in pairs(list) do
+		n = n + 1
+		if type(i) ~= "number" or n > B.MAX or not validEntry(e) then return false end
+		if (e.guid ~= nil and not isCharId(e.guid)) or (e.by ~= nil and not isCharId(e.by)) then return false end
+		if (e.at ~= nil and not isTime(e.at)) or (e.upd ~= nil and not isTime(e.upd)) then return false end
+	end
+	return true
+end
+
+-- The same person (Q184): by GUID when both have one, and then only by GUID; else by name and realm. Never a "maybe".
+local function samePerson(a, b)
+	if a.guid and b.guid then return a.guid == b.guid end
+	return keyOf(a.name, a.realm) == keyOf(b.name, b.realm)
+end
+
+function B:RestorePlan(list)
+	local plan = { add = {}, keep = 0, over = 0 }
+	local Config = ns.Config
+	local personal = Config and Config.db and Config.db.personal
+	if not B.Enabled() or demo() or type(personal) ~= "table"
+		or (Config.IsReadOnly and Config:IsReadOnly("personal")) then
+		plan.blocked = true
+		return plan
+	end
+	local r = root(false)
+	local here, total = {}, 0
+	for _, e in pairs(r and r.list or {}) do
+		total = total + 1
+		if type(e) == "table" and type(e.name) == "string" then here[#here + 1] = e end
+	end
+	local t = now()
+	for _, e in ipairs(list) do
+		local known = false
+		for _, mine in ipairs(here) do
+			if samePerson(e, mine) then known = true break end
+		end
+		if known then
+			plan.keep = plan.keep + 1
+		elseif total >= B.MAX then
+			plan.over = plan.over + 1
+		else
+			local new = { name = e.name, realm = e.realm, why = e.why, guid = e.guid, by = e.by, at = e.at or t,
+				upd = e.upd or e.at or t, seen = {} }
+			plan.add[#plan.add + 1] = new
+			here[#here + 1] = new
+			total = total + 1
+		end
+	end
+	return plan
+end
+
+function B:Restore(list)
+	local plan = self:RestorePlan(list)
+	if plan.blocked or #plan.add == 0 then return 0 end
+	local r = root(true)
+	if not r then return 0 end
+	for _, e in ipairs(plan.add) do
+		r.n = r.n + 1
+		r.list[r.n] = e
+	end
+	emit("BLACKLIST_CHANGED")
+	return #plan.add
 end
 
 ---------------------------------------------------------------------------------------------------------------------

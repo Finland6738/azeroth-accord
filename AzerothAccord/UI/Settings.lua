@@ -384,6 +384,9 @@ local function refreshBackup(f)
 	if B then blocked = B:ImportBlocked() end
 	f.backupExport:SetEnabled(B ~= nil and not demo)
 	f.backupImport:SetEnabled(blocked == nil)
+	-- other people's data is in the text once the blacklist has an entry (#523)
+	local people = B and B:PeopleWarning()
+	f.backupWarning:SetText(people and (L["BACKUP_WARNING"] .. "\n" .. people) or L["BACKUP_WARNING"])
 	if demo then
 		say(f.backupNote, L["BACKUP_NO_DEMO"], "warn")
 	elseif blocked == "read-only" then

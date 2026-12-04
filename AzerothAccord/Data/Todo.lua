@@ -23,8 +23,8 @@
 --   idle      once for the same `seen`
 --   mail      once for the same end (SAME seconds of play between two reads)
 --   lockout   once for the same reset of the same raid
--- Nothing here is ever sent, put in a record, the backup or an export (PER-01); the demo shows invented rows and writes
--- nothing (PER-08).
+-- Nothing here is ever sent, put in a record or an export (PER-01); the tasks (not the marks of what was told) go into the
+-- personal backup (SPEC-11 §4, #523). The demo shows invented rows and writes nothing (PER-08).
 --
 --   Todo.Enabled()                          the switch `personal`
 --   Todo.CleanText(text), .ParseDay(text|number)  -> day | nil
@@ -37,6 +37,11 @@
 --   Todo:Notices(t)                         -> how many notices went
 --   Todo:Forget(guid)                       a deleted character: its tasks and marks (not the account's tasks)
 --   Todo:Tidy()                             broken entries and the old ticked ones
+--   Todo:BackupList()                       the tasks as the personal backup carries them
+--   Todo.ValidBackup(list)                  whether the tasks of a backup have that shape
+--   Todo:RestorePlan(list)                  -> { add = { entry }, keep, over, blocked }; writes nothing
+--   Todo:Restore(list)                      -> how many were added (what is here stays, what is missing is added)
+--   Todo:Who(guid)                          -> the character of a task, also one not logged in on this computer yet
 -- Switch: Core/Features.lua "personal". Bus: TODO_CHANGED().
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -124,8 +129,23 @@ function Todo.ParseDay(value)
 	return isDay(value) and value or nil
 end
 
--- The fields of a task as stored, or nil and the reason. `keep` is the date the entry has: it may stay in the past.
-local function fields(f, keep)
+-- The character of a task: the registry, else the account's list (a task restored from a backup may be of a character
+-- that has not logged in on this computer yet).
+function Todo:Who(guid)
+	if type(guid) ~= "string" then return nil end
+	local c = Chars():Get(guid)
+	if c then return c end
+	local account = ns.Config and ns.Config.db and ns.Config.db.account
+	for _, list in pairs(account and type(account.chars) == "table" and account.chars or {}) do
+		local a = type(list) == "table" and list[guid]
+		if type(a) == "table" and type(a.name) == "string" then return { guid = guid, name = a.name } end
+	end
+	return nil
+end
+
+-- The fields of a task as stored, or nil and the reason. `keep` is the date the entry has: it may stay in the past; the
+-- character `own` the entry has may stay too.
+local function fields(f, keep, own)
 	local text = Todo.CleanText(f.text)
 	if text == "" then return nil, "empty" end
 	if #text > Todo.TEXT_MAX then return nil, "long" end
@@ -137,7 +157,7 @@ local function fields(f, keep)
 		if due < today() and due ~= keep then return nil, "past" end
 	end
 	local char = f.char
-	if char ~= nil and not (Chars():Get(char)) then return nil, "char" end
+	if char ~= nil and char ~= own and not (Chars():Get(char)) then return nil, "char" end
 	return { t = text, c = char, due = due }
 end
 
@@ -178,7 +198,7 @@ function Todo:Edit(id, f)
 	local e, r = entry(id, true)
 	if not r then return nil, refuse() end
 	if not e then return nil, "missing" end
-	local new, why = fields(type(f) == "table" and f or {}, e.due)
+	local new, why = fields(type(f) == "table" and f or {}, e.due, e.c)
 	if not new then return nil, why end
 	e.t, e.c, e.due = new.t, new.c, new.due
 	emit()
@@ -263,7 +283,7 @@ function Todo:List(opts)
 		local cut = now() - Todo.DONE_DAYS * 86400
 		for id, e in pairs(r and r.list or {}) do
 			if type(e) == "table" and type(e.t) == "string" and not (num(e.done) and e.done < cut) then
-				local c = e.c and Chars():Get(e.c)
+				local c = e.c and self:Who(e.c)
 				all[#all + 1] = { id = id, t = e.t, c = e.c, due = e.due, done = e.done, at = e.at, char = c and c.name,
 					classFile = c and c.classFile, hidden = c and c.hidden or nil }
 			end
@@ -282,6 +302,121 @@ function Todo:Get(id)
 		if e.id == id then return e end
 	end
 	return nil
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- The personal backup (SPEC-11 §4, #523): the tasks only, never what the reminders said
+---------------------------------------------------------------------------------------------------------------------
+local function isTime(v) return type(v) == "number" and v >= 0 and v == floor(v) end
+local function isCharId(v) return type(v) == "string" and #v <= 40 and v:find("^Player%-%d+%-%x+$") ~= nil end
+
+local function validTask(e)
+	return type(e) == "table" and type(e.t) == "string" and e.t ~= "" and #e.t <= Todo.TEXT_MAX and not e.t:find("%c")
+		and (e.c == nil or isCharId(e.c)) and (e.due == nil or isDay(e.due))
+		and (e.done == nil or isTime(e.done)) and (e.at == nil or isTime(e.at))
+end
+
+-- A task ticked more than DONE_DAYS days ago: Tidy drops it, so the backup neither carries nor restores it.
+local function expired(e, t) return num(e.done) ~= nil and e.done < t - Todo.DONE_DAYS * 86400 end
+
+-- The tasks of the file that are not expired, in the order they were numbered.
+local function liveTasks()
+	local r = root(false)
+	local ids, out, t = {}, {}, now()
+	for id, e in pairs(r and r.list or {}) do
+		if type(id) == "number" and type(e) == "table" and type(e.t) == "string" and not expired(e, t) then
+			ids[#ids + 1] = id
+		end
+	end
+	sort(ids)
+	for i, id in ipairs(ids) do out[i] = r.list[id] end
+	return out
+end
+
+function Todo:BackupList()
+	local out = {}
+	for _, e in ipairs(liveTasks()) do
+		if validTask(e) and #out < Todo.MAX then
+			out[#out + 1] = { t = e.t, c = e.c, due = e.due, done = e.done, at = e.at }
+		end
+	end
+	return out
+end
+
+-- Unknown fields are left alone (a newer Accord may add one); they are never copied.
+function Todo.ValidBackup(list)
+	if type(list) ~= "table" then return false end
+	local n = 0
+	for i, e in pairs(list) do
+		n = n + 1
+		if type(i) ~= "number" or n > Todo.MAX or not validTask(e) then return false end
+	end
+	return true
+end
+
+-- The same task on both sides, from the surest match to the weakest: the same text written at the same time; the same
+-- text, character and date; the same time and character (the text was changed since).
+local SAME_TASK = {
+	function(a, b) return a.at ~= nil and a.at == b.at and a.c == b.c and a.t == b.t end,
+	function(a, b) return a.c == b.c and a.t == b.t and a.due == b.due end,
+	function(a, b) return a.at ~= nil and a.at == b.at and a.c == b.c end,
+}
+
+-- Whether the Personal file takes a restore.
+local function restorable()
+	local Config = ns.Config
+	local personal = Config and Config.db and Config.db.personal
+	return Todo.Enabled() and not demo() and type(personal) == "table"
+		and not (Config.IsReadOnly and Config:IsReadOnly("personal"))
+end
+
+-- What restoring `list` would do. A local task answers for one task of the backup only.
+function Todo:RestorePlan(list)
+	local plan = { add = {}, keep = 0, over = 0 }
+	if not restorable() then
+		plan.blocked = true
+		return plan
+	end
+	local here, used, matched, t = liveTasks(), {}, {}, now()
+	for _, same in ipairs(SAME_TASK) do
+		for i, e in ipairs(list) do
+			if not matched[i] then
+				for j, mine in ipairs(here) do
+					if not used[j] and same(e, mine) then
+						used[j], matched[i] = true, true
+						break
+					end
+				end
+			end
+		end
+	end
+	for i, e in ipairs(list) do
+		if matched[i] then
+			plan.keep = plan.keep + 1
+		elseif not expired(e, t) then
+			if #here + #plan.add >= Todo.MAX then
+				plan.over = plan.over + 1
+			else
+				plan.add[#plan.add + 1] = { t = e.t, c = e.c, due = e.due, done = e.done, at = e.at or t }
+			end
+		end
+	end
+	return plan
+end
+
+function Todo:Restore(list)
+	local plan = self:RestorePlan(list)
+	if plan.blocked or #plan.add == 0 then return 0 end
+	self:Tidy()   -- as Add does: the expired ones go first
+	local r = root(true)
+	if not r then return 0 end
+	for _, e in ipairs(plan.add) do
+		r.n = r.n + 1
+		r.list[r.n] = e
+	end
+	emit()
+	self:Soon()   -- a task due today is said now
+	return #plan.add
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -417,7 +552,7 @@ local function taskNotices(r, where)
 	sort(ids)
 	for _, id in ipairs(ids) do
 		local e = r.list[id]
-		local c = e.c and Chars():Get(e.c)
+		local c = e.c and Todo:Who(e.c)
 		if not (c and c.hidden) then
 			local args = c and { escape(c.name), escape(e.t) } or { escape(e.t) }
 			if tell(where, "todo", { key = ("td:%d:%d"):format(id, day), text = c and "TODO_NOTICE_TASK_CHAR" or "TODO_NOTICE_TASK",

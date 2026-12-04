@@ -123,7 +123,7 @@ describe("the done-when of M19.10", function()
 		eq(#Mock.chat.sent, 0, "nothing sent")
 	end)
 
-	it("keeps the list in no message, no record, no backup, no export and no saved notice (traffic)", function()
+	it("keeps the list in no message, no record, no export and no saved notice; only the backup text has it (traffic)", function()
 		afterLogin()
 		local ignore = spyIgnore()
 		Mock.chat.ClearSent()
@@ -147,12 +147,14 @@ describe("the done-when of M19.10", function()
 			eq(m, n, "no record written in " .. set)
 		end
 		eq(ignore.n, 0, "the game's ignore list is never touched")
-		-- the personal backup and the exports
+		-- the personal backup carries it for the player to copy (#523), in its own part only; never in an export
 		local content = A().Backup:Content()
-		falsy(holds(content, WHY), "not in the backup")
+		truthy(holds(content.personal.blacklist, WHY))
+		content.personal = nil
+		falsy(holds(content, WHY), "nowhere else in the backup")
 		falsy(holds(content, "Zed Darkmoon"), "not even the name")
-		local text = A().Backup:Export()
-		truthy(text)
+		truthy(A().Backup:Export())
+		eq(#Mock.chat.sent, 0, "an export sends nothing")
 		local roster = A().Export.Build("roster", "csv", A().Roster:Members())
 		falsy((roster or ""):find(WHY, 1, true), "not in an export")
 		for _, line in ipairs(B():DebugLines()) do falsy(line:find("Zed", 1, true), "/accord debug counts only") end

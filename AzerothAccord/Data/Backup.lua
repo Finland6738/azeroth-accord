@@ -10,17 +10,23 @@
 --                other computer has; `community` = { decks, santa } (M15.5, SPEC-19 §2.6): the quiz decks and the
 --                Secret Santa keys of this account, which no other computer has either. A backup with community data is
 --                format 3, one with notes and no community data format 2 (an older addon says "newer"); without, 1.
+--              personal = { todo?, blacklist? } (#523, beside account and guilds): the to-do list and the blacklist of
+--              Data/Todo.lua and Data/Blacklist.lua. It does NOT raise the format: an older addon never looks at an
+--              unknown key of the content, so it takes the rest of the backup and leaves these out. The blacklist is
+--              data about other people: it is never sent, and the card and the box warn before the text is copied.
 --
--- Never in it: other players' records, co-play, bank snapshots, logs and requests, the likes (ledger, queue, memory, salt;
--- the notes received with likes are in it, M14.5),
+-- Never in it: other players' records (the blacklist is not one: names and reasons the player wrote), co-play, bank
+-- snapshots, logs and requests, the likes (ledger, queue, memory, salt; the notes received with likes are in it, M14.5),
 -- the guild settings, the character's own settings (AzerothAccordCharDB) and the outbox.
 --
 --   Backup:Export()        -> text, stats | nil, reason ("demo", "token", "encode", "size", "hash")
 --   Backup:Check(text)     -> result: { ok = true, content, preview } | { ok = false, reason, part }; changes nothing.
 --                             reasons, in the order of SPEC-11 §4.4: "foreign", "newer", "damaged", "unusable" (with
 --                             `part`), "account"; plus "demo" and "read-only" when no import is possible at all
---   Backup:Apply(content)  -> summary { chars, settings, records, kudos } | nil, reason: writes only AzerothAccordDB, never the
---                             outbox; then the accounts are rebuilt and the own records published again
+--   Backup:Apply(content)  -> summary { chars, settings, records, kudos, todo, blacklist, over } | nil, reason: writes
+--                             AzerothAccordDB and, for `personal`, AzerothAccordPersonalDB, never the outbox; then the
+--                             accounts are rebuilt and the own records published again
+--   Backup:PeopleWarning() -> the warning about other people's data, or nil when the blacklist is empty
 --   Backup:Import(text)    -> Check then Apply (the tests; the UI shows the preview between the two)
 --   Backup.Message(result) -> the text the box shows for a refusal
 --
@@ -192,6 +198,24 @@ local function ownCommunity(db)
 	return out, count
 end
 
+-- The hand-written data of the Personal file (#523): the to-do list and the blacklist, and how many of each.
+local function ownPersonal()
+	local todo = ns.Todo and ns.Todo:BackupList() or {}
+	local blacklist = ns.Blacklist and ns.Blacklist:BackupList() or {}
+	local out = {}
+	if #todo > 0 then out.todo = todo end
+	if #blacklist > 0 then out.blacklist = blacklist end
+	return next(out) and out or nil, #todo, #blacklist
+end
+
+-- The text holds data about other people once the blacklist has an entry: said before the export.
+function Backup:PeopleWarning()
+	if inDemo() or not ns.Blacklist then return nil end
+	local n = #ns.Blacklist:BackupList()
+	if n == 0 then return nil end
+	return ns.L["BACKUP_WARNING_PEOPLE"]:format(n)
+end
+
 -- The content of the backup of this account (a table; the tests look at it).
 function Backup:Content()
 	local db = accountDB()
@@ -218,14 +242,16 @@ function Backup:Content()
 		guilds[key].community = entry
 	end
 	local v = extra > 0 and Backup.FORMAT or (notes > 0 and Backup.FORMAT_NOTES or Backup.FORMAT_PLAIN)
+	local personal, todo, blacklist = ownPersonal()
 	return { v = v, made = now(), addon = addonVersion(),
-		account = { token = db.token, chars = chars, mains = mains, settings = settings }, guilds = guilds }, records
+		account = { token = db.token, chars = chars, mains = mains, settings = settings }, guilds = guilds,
+		personal = personal }, records, todo, blacklist
 end
 
 function Backup:Export()
 	if inDemo() then return nil, "demo" end
 	local C = compat()
-	local content, records = self:Content()
+	local content, records, todo, blacklist = self:Content()
 	if not content then return nil, records end
 	if type(content.account.token) ~= "string" or content.account.token == "" then return nil, "token" end
 	local cbor = C and C.CBOR.Encode(content)
@@ -245,7 +271,7 @@ function Backup:Export()
 	state.exports = state.exports + 1
 	local nChars = 0
 	for _ in pairs(guidsOf(content.account.chars)) do nChars = nChars + 1 end
-	return text, { length = #text, chars = nChars, records = records }
+	return text, { length = #text, chars = nChars, records = records, todo = todo, blacklist = blacklist }
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -398,6 +424,15 @@ local function badRecords(guilds, own, version)
 	return false
 end
 
+-- The to-do list and the blacklist (#523): the part that cannot be used, or nil. An unknown key is left alone.
+local function badPersonal(p)
+	if p == nil then return nil end
+	if type(p) ~= "table" then return "todo" end
+	if p.todo ~= nil and not (ns.Todo and ns.Todo.ValidBackup(p.todo)) then return "todo" end
+	if p.blacklist ~= nil and not (ns.Blacklist and ns.Blacklist.ValidBackup(p.blacklist)) then return "blacklist" end
+	return nil
+end
+
 -- Step 5: nil when the content can be used, else the part that cannot.
 function Backup.Invalid(content)
 	local account = content.account
@@ -413,7 +448,7 @@ function Backup.Invalid(content)
 	end
 	if badSettings(account.settings) then return "settings" end
 	if badRecords(content.guilds, own, content.v) then return "records" end
-	return nil
+	return badPersonal(content.personal)
 end
 
 -- Step 6: a backup of another account. A new computer (only the character logged in, a token just made) takes it.
@@ -451,7 +486,7 @@ end
 
 -- What an import would change: { token = "kept"|"replaced", added = { { name, realm } }, present = n, replaced = n,
 -- selfMissing = name|nil, mains = { { realm, old, new } }, settings = { { key, old, new } }, guilds = { { key, restore,
--- keep } }, changes = n }.
+-- keep } }, todo? = { add = n, keep = n, over = n, blocked? }, blacklist? = the same, changes = n }.
 function Backup:Preview(content)
 	local db = accountDB()
 	local p = { token = content.account.token == db.token and "kept" or "replaced", added = {}, present = 0, replaced = 0,
@@ -522,6 +557,14 @@ function Backup:Preview(content)
 	end
 	local n = (p.token == "replaced" and 1 or 0) + #p.added + p.replaced + #p.mains + #p.settings
 	for _, g in ipairs(p.guilds) do n = n + g.restore end
+	local personal = content.personal or {}
+	for name, module in pairs({ todo = ns.Todo, blacklist = ns.Blacklist }) do
+		if personal[name] and #personal[name] > 0 then
+			local plan = module:RestorePlan(personal[name])
+			p[name] = { add = #plan.add, keep = plan.keep, over = plan.over, blocked = plan.blocked }
+			n = n + #plan.add
+		end
+	end
 	p.changes = n
 	return p
 end
@@ -556,7 +599,7 @@ function Backup:Apply(content)
 	local db = accountDB()
 	if otherAccount(content, db) then return nil, "account" end
 	local t = now()
-	local summary = { chars = 0, settings = 0, records = 0, kudos = 0, community = 0,
+	local summary = { chars = 0, settings = 0, records = 0, kudos = 0, community = 0, todo = 0, blacklist = 0, over = 0,
 		token = content.account.token ~= db.token }
 
 	db.token = content.account.token
@@ -651,6 +694,18 @@ function Backup:Apply(content)
 		end
 	end
 
+	-- the to-do list and the blacklist (#523), after the characters: a task names one of them. What is here stays, what
+	-- is missing is added, what does not fit is counted
+	local personal = content.personal or {}
+	if personal.todo then
+		summary.over = summary.over + ns.Todo:RestorePlan(personal.todo).over
+		summary.todo = ns.Todo:Restore(personal.todo)
+	end
+	if personal.blacklist then
+		summary.over = summary.over + ns.Blacklist:RestorePlan(personal.blacklist).over
+		summary.blacklist = ns.Blacklist:Restore(personal.blacklist)
+	end
+
 	state.imports = state.imports + 1
 	local current = ns.GuildKey and ns.GuildKey:Current()
 	for _, r in ipairs(restored) do
@@ -682,7 +737,8 @@ end
 local MESSAGES = { foreign = "BACKUP_FOREIGN", newer = "BACKUP_NEWER", damaged = "BACKUP_DAMAGED", unusable = "BACKUP_UNUSABLE",
 	account = "BACKUP_OTHER_ACCOUNT", demo = "BACKUP_NO_DEMO", ["read-only"] = "BACKUP_READONLY" }
 local PARTS = { account = "BACKUP_PART_ACCOUNT", token = "BACKUP_PART_TOKEN", characters = "BACKUP_PART_CHARACTERS",
-	main = "BACKUP_PART_MAIN", settings = "BACKUP_PART_SETTINGS", records = "BACKUP_PART_RECORDS" }
+	main = "BACKUP_PART_MAIN", settings = "BACKUP_PART_SETTINGS", records = "BACKUP_PART_RECORDS",
+	todo = "BACKUP_PART_TODO", blacklist = "BACKUP_PART_BLACKLIST" }
 
 -- The text of a refusal (a result of Check, or a reason).
 function Backup.Message(result)
@@ -716,6 +772,17 @@ function Backup.PreviewLines(p)
 	for _, m in ipairs(p.mains) do lines[#lines + 1] = L["BACKUP_PV_MAIN"]:format(m.realm, show(m.old), m.new) end
 	for _, s in ipairs(p.settings) do lines[#lines + 1] = L["BACKUP_PV_SETTING"]:format(s.key, show(s.old), show(s.new)) end
 	for _, g in ipairs(p.guilds) do lines[#lines + 1] = L["BACKUP_PV_RECORDS"]:format(g.key, g.restore, g.keep) end
+	local blocked = false
+	for _, part in ipairs({ { p.todo, "TODO", ns.Todo }, { p.blacklist, "BLACKLIST", ns.Blacklist } }) do
+		local x, key, module = part[1], part[2], part[3]
+		if x and x.blocked then
+			blocked = true
+		elseif x then
+			lines[#lines + 1] = L["BACKUP_PV_" .. key]:format(x.add, x.keep)
+			if x.over > 0 then lines[#lines + 1] = L["BACKUP_PV_" .. key .. "_FULL"]:format(x.over, module.MAX) end
+		end
+	end
+	if blocked then lines[#lines + 1] = L["BACKUP_PV_PERSONAL_BLOCKED"] end
 	if p.changes == 0 then lines[#lines + 1] = L["BACKUP_PV_NOTHING"] end
 	return lines
 end

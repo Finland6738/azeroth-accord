@@ -416,3 +416,304 @@ describe("Italian", function()
 		eq(lines[2], "Token dell'account: resta")
 	end)
 end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- The to-do list and the blacklist (#523)
+---------------------------------------------------------------------------------------------------------------------
+local ZED, KEL, STRANGER = "Player-1-00000EED", "Player-1-00000CE1", "Player-1-00005555"
+
+local function T() return AzerothAccord.Todo end
+local function BL() return AzerothAccord.Blacklist end
+local function personal() return AzerothAccord.Config.db.personal end
+
+local function personalSetup()
+	return function(M)
+		M.features = { personal = true }
+		guild()
+	end
+end
+
+-- What a new computer has in the Personal file: nothing.
+local function wipe() personal().todo, personal().blacklist = nil, nil end
+
+local function write()
+	A().Accounts:Register{ guid = ALT, name = "Altchar", classID = 5, level = 40 }
+	truthy(T():Add({ text = "Buy arrows", due = "2099-12-31" }))
+	Mock.Advance(5)   -- two tasks are never typed in the same second
+	local done = T():Add({ text = "Repair" })
+	truthy(T():SetDone(done.id, true))
+	truthy(BL():Add({ name = "Zed Darkmoon", guid = ZED, why = "Ninja-looted the chest" }))
+	truthy(BL():Add({ name = "Kel Varn", why = "Never paid" }))
+end
+
+local function names()
+	local out = {}
+	for _, e in ipairs(BL():List()) do out[#out + 1] = e.name .. ": " .. e.why end
+	table.sort(out)
+	return table.concat(out, " | ")
+end
+
+local function tasks()
+	local out = {}
+	for _, e in ipairs(T():List({ done = true })) do
+		out[#out + 1] = ("%s/%s/%s/%s/%s"):format(e.t, tostring(e.c), tostring(e.due), tostring(e.done), tostring(e.at))
+	end
+	table.sort(out)
+	return table.concat(out, " | ")
+end
+
+describe("to-dos and blacklist (#523): round trip", function()
+	before_boot(personalSetup())
+
+	it("carries both in a part of their own, keeps the format, and restores them on a new computer", function()
+		write()
+		personal().blacklist.list[1].seen = { whisper = GetServerTime() }
+		local tasksBefore, namesBefore = tasks(), names()
+		Mock.chat.ClearSent()
+		local text, info = B():Export()
+		notNil(text)
+		eq(info.todo, 2)
+		eq(info.blacklist, 2)
+		matches(text, "^AZACCORD1:", "an older addon still reads the format; it never looks at the new part")
+		local content = B().Decode(text)
+		eq(#content.personal.todo, 2)
+		eq(#content.personal.blacklist, 2)
+		isNil(content.personal.blacklist[1].seen, "what was noticed stays here")
+		isNil(content.personal.told)
+
+		wipe()
+		local result = B():Check(text)
+		truthy(result.ok, result.reason)
+		eq(result.preview.todo.add, 2)
+		eq(result.preview.blacklist.add, 2)
+		isNil(personal().blacklist, "Check writes nothing")
+		isNil(personal().todo)
+		local lines = table.concat(B().PreviewLines(result.preview), "\n")
+		contains(lines, L()["BACKUP_PV_TODO"]:format(2, 0))
+		contains(lines, L()["BACKUP_PV_BLACKLIST"]:format(2, 0))
+		local summary = B():Apply(result.content)
+		eq(summary.todo, 2)
+		eq(summary.blacklist, 2)
+		eq(summary.over, 0)
+		eq(tasks(), tasksBefore)
+		eq(names(), namesBefore)
+		eq(BL():Match({ guid = ZED }).name, "Zed Darkmoon")
+		eq(#Mock.chat.sent, 0, "nothing is sent")
+
+		local again = B():Apply(B():Check(text).content)
+		eq(again.todo, 0, "a second import adds nothing")
+		eq(again.blacklist, 0)
+		eq(tasks(), tasksBefore)
+		eq(names(), namesBefore)
+	end)
+
+	it("imports an older backup without these parts and leaves the local lists alone", function()
+		write()
+		local tasksBefore, namesBefore = tasks(), names()
+		local result = B():Check(make(goodContent()))
+		truthy(result.ok, result.reason)
+		isNil(result.preview.todo)
+		isNil(result.preview.blacklist)
+		local summary = B():Apply(result.content)
+		eq(summary.todo, 0)
+		eq(summary.blacklist, 0)
+		eq(tasks(), tasksBefore)
+		eq(names(), namesBefore)
+	end)
+
+	it("ignores a part and a field it does not know", function()
+		wipe()
+		local c = goodContent()
+		c.future = { 1 }
+		c.personal = { diary = { "x" }, todo = { { t = "Fish", colour = "red" } } }
+		local result = B():Check(make(c))
+		truthy(result.ok, result.reason)
+		eq(B():Apply(result.content).todo, 1)
+		isNil(personal().todo.list[1].colour, "never copied")
+	end)
+
+	it("merges: what is here stays, what is missing is added", function()
+		wipe()
+		write()
+		local text = B():Export()
+		-- this computer moves on: a reason rewritten, a task rewritten, entries removed, new entries of its own
+		for _, e in ipairs(BL():List()) do
+			if e.name == "Zed Darkmoon" then truthy(BL():Edit(e.id, "newer reason")) end
+			if e.name == "Kel Varn" then truthy(BL():Remove(e.id)) end
+		end
+		truthy(BL():Add({ name = "Local Only", why = "mine" }))
+		for _, e in ipairs(T():List({ done = true })) do
+			if e.t == "Buy arrows" then truthy(T():Edit(e.id, { text = "Buy bullets", due = "2099-12-31" })) end
+			if e.t == "Repair" then truthy(T():Remove(e.id)) end
+		end
+		Mock.Advance(5)
+		truthy(T():Add({ text = "Local task" }))
+
+		local result = B():Check(text)
+		eq(result.preview.blacklist.add, 1)
+		eq(result.preview.blacklist.keep, 1)
+		eq(result.preview.todo.add, 1)
+		eq(result.preview.todo.keep, 1, "a rewritten task is the same task")
+		B():Apply(result.content)
+		eq(names(), "Kel Varn: Never paid | Local Only: mine | Zed Darkmoon: newer reason")
+		local open = {}
+		for _, e in ipairs(T():List({ done = true })) do open[#open + 1] = e.t end
+		table.sort(open)
+		eq(table.concat(open, " | "), "Buy bullets | Local task | Repair")
+	end)
+
+	it("takes the same person by GUID, else by name; a different GUID is somebody else", function()
+		wipe()
+		truthy(BL():Add({ name = "Zed Darkmoon", why = "by name only" }))
+		truthy(BL():Add({ name = "Renamed Now", guid = KEL, why = "by guid" }))
+		local realm = personal().blacklist.list[1].realm
+		local c = goodContent()
+		c.personal = { blacklist = {
+			{ name = "zed darkmoon", realm = realm, guid = ZED, why = "other" },
+			{ name = "Old Name", realm = "Elsewhere", guid = KEL, why = "other" },
+			{ name = "Renamed Now", realm = realm, guid = STRANGER, why = "a namesake" },
+		} }
+		local p = B():Check(make(c)).preview.blacklist
+		eq(p.keep, 2)
+		eq(p.add, 1)
+	end)
+
+	it("never drops a local entry from a full list, and says what did not fit", function()
+		wipe()
+		for i = 1, T().MAX - 1 do truthy(T():Add({ text = "task " .. i })) end
+		local c = goodContent()
+		c.personal = { todo = { { t = "one" }, { t = "two" }, { t = "three" } } }
+		local result = B():Check(make(c))
+		eq(result.preview.todo.add, 1)
+		eq(result.preview.todo.over, 2)
+		contains(table.concat(B().PreviewLines(result.preview), "\n"), L()["BACKUP_PV_TODO_FULL"]:format(2, T().MAX))
+		local summary = B():Apply(result.content)
+		eq(summary.todo, 1)
+		eq(summary.over, 2)
+		eq(#T():List(), T().MAX)
+		truthy(T():Get(1))
+	end)
+
+	it("refuses an unusable to-do list or blacklist, and changes nothing", function()
+		wipe()
+		local function bad(part, value)
+			local c = goodContent()
+			c.personal = { [part] = value }
+			local snapshot = saved()
+			local result = B():Check(make(c))
+			falsy(result.ok)
+			eq(result.reason, "unusable")
+			eq(result.part, part)
+			eq(B().Message(result), L()["BACKUP_UNUSABLE"]:format(L()["BACKUP_PART_" .. part:upper()]))
+			eq(saved(), snapshot)
+			isNil(personal()[part])
+		end
+		bad("todo", "x")
+		bad("todo", { { t = "" } })
+		bad("todo", { { t = ("x"):rep(121) } })
+		bad("todo", { { t = "a", c = "nobody" } })
+		bad("todo", { { t = "a", due = 20260231 } })
+		bad("blacklist", { { name = "Zed", realm = "R" } })                      -- no reason
+		bad("blacklist", { { name = "Zed|H", realm = "R", why = "x" } })
+		bad("blacklist", { { name = "Zed", realm = "R", why = ("x"):rep(121) } })
+		bad("blacklist", { { name = "Zed", realm = "R", why = "x", guid = "nobody" } })
+		local many = {}
+		for i = 1, BL().MAX + 1 do many[i] = { name = "Zed", realm = "R", why = "x" } end
+		bad("blacklist", many)
+	end)
+
+	it("leaves them out, and says so, when the Personal file is read-only", function()
+		wipe()
+		write()
+		local text = B():Export()
+		wipe()
+		A().Config.readOnly.personal = true
+		local result = B():Check(text)
+		truthy(result.ok, "the rest still imports")
+		truthy(result.preview.todo.blocked)
+		contains(table.concat(B().PreviewLines(result.preview), "\n"), L()["BACKUP_PV_PERSONAL_BLOCKED"])
+		local summary = B():Apply(result.content)
+		eq(summary.todo, 0)
+		eq(summary.blacklist, 0)
+		isNil(personal().todo)
+		isNil(personal().blacklist)
+		A().Config.readOnly.personal = nil
+	end)
+
+	it("shows a restored task of a character not logged in here yet, and lets it be edited", function()
+		wipe()
+		isNil(A().Characters:Get(ALT))
+		local c = goodContent()
+		c.account.chars[GetNormalizedRealmName()][ALT] = { name = "Altchar" }
+		c.personal = { todo = { { t = "Send herbs", c = ALT } } }
+		B():Apply(B():Check(make(c)).content)
+		local e = T():List()[1]
+		eq(e.char, "Altchar")
+		truthy(T():Edit(e.id, { text = "Send all the herbs", char = ALT }))
+		local choices = A().TodoView.Choices(ALT)
+		eq(choices[#choices].id, ALT)
+	end)
+
+	it("stays inside the size limits with both lists full", function()
+		wipe()
+		A().Accounts:RegisterSelf()
+		for i = 1, T().MAX do truthy(T():Add({ text = (("task %d "):format(i) .. ("abcdefgh "):rep(20)):sub(1, 120) })) end
+		for i = 1, BL().MAX do
+			local why = {}
+			for k = 1, 24 do why[k] = ("%04x"):format((i * 7919 + k * 104729) % 65536) end
+			truthy(BL():Add({ name = ("Player %04d"):format(i), guid = ("Player-1-%08X"):format(1000 + i),
+				why = table.concat(why, " "):sub(1, 120) }))
+		end
+		local text, info = B():Export()
+		notNil(text, tostring(info))
+		truthy(#text <= B().MAX_TEXT)
+		wipe()
+		local result = B():Check(text)
+		truthy(result.ok, result.reason)
+		local summary = B():Apply(result.content)
+		eq(summary.todo, T().MAX)
+		eq(summary.blacklist, BL().MAX)
+	end)
+end)
+
+describe("to-dos and blacklist (#523): the warning", function()
+	before_boot(personalSetup())
+
+	it("warns on the card and in the box before the copy, only while the blacklist has somebody", function()
+		wipe()
+		truthy(T():Add({ text = "Fish" }))
+		Mock.Slash("/accord backup")
+		local f = A().SettingsView.frame
+		eq(said(f.backupWarning), L()["BACKUP_WARNING"])
+		isNil(B():PeopleWarning())
+		notNil(A().BackupBox:OpenExport())
+		eq(said(A().BackupBox.frame.warning), L()["BACKUP_WARNING"])
+		A().BackupBox:Hide()
+
+		truthy(BL():Add({ name = "Zed Darkmoon", why = "Ninja-looted the chest" }))
+		local warning = L()["BACKUP_WARNING"] .. "\n" .. L()["BACKUP_WARNING_PEOPLE"]:format(1)
+		Mock.Slash("/accord backup")
+		eq(said(f.backupWarning), warning)
+		notNil(A().BackupBox:OpenExport())
+		eq(said(A().BackupBox.frame.warning), warning)
+		contains(said(A().BackupBox.frame.status), L()["BACKUP_EXPORT_PERSONAL"]:format(1, 1))
+		A().BackupBox:Hide()
+		eq(#Mock.errors, 0)
+	end)
+
+	it("says what came in with the import", function()
+		wipe()
+		write()
+		local text = B():Export()
+		wipe()
+		local box = A().BackupBox
+		box:OpenImport()
+		box.frame.edit:SetText(text)
+		box:Right()
+		box:Right()
+		eq(box:Step(), "done")
+		contains(said(box.frame.status), L()["BACKUP_DONE_PERSONAL"]:format(2, 2))
+		box:Hide()
+		eq(#Mock.errors, 0)
+	end)
+end)

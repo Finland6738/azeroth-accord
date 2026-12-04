@@ -143,13 +143,13 @@ What your characters need, from what Accord last read of each:
 
 Each is also a notice of its own kind, said **once**: full bags again only after more than 4 slots were free (at most once a day), the others once for the same absence, mail or reset. Switch the notices off one by one in *Settings, Notices*; the page lists the reminders all the same. Hidden characters give none.
 
-Without a guild the notices are chat lines that only you see. Nothing here is ever sent.
+Without a guild the notices are chat lines that only you see. Nothing here is ever sent. Your tasks go into your [[personal backup|Settings]], so a new computer gets them back.
 
 ## Blacklist
 
 > New in `v0.19.1`. Not checked in the real game yet.
 
-**Blacklist** is your private list of players you want to be warned about, each with **your reason**. It is one list for your whole WoW account: every character sees the same list. **Only you see it**: it is never sent, it is not in your backup or in an export, and nobody else ever sees a mark of it.
+**Blacklist** is your private list of players you want to be warned about, each with **your reason**. It is one list for your whole WoW account: every character sees the same list. **Only you see it**: it is never sent, it is not in an export, and nobody else ever sees a mark of it. It does go into your [[personal backup|Settings]], with your reasons, so a new computer gets it back: that text then holds data about other people, and Accord warns you. Keep it private.
 
 **Add a player** in three ways:
 
@@ -183,6 +183,6 @@ Your **average item level** (of what you wear) is the one thing of this section 
 
 ## Privacy
 
-The section keeps its data in a file of its own, `AzerothAccordPersonalDB`, next to `AzerothAccordDB` in your account's saved variables. It is not in your personal backup or in any export.
+The section keeps its data in a file of its own, `AzerothAccordPersonalDB`, next to `AzerothAccordDB` in your account's saved variables. It is not in any export. Your [[personal backup|Settings]] carries only the **to-do list** and the **blacklist** of it; everything else of the section stays on this computer.
 
 Accord never moves gold or items, never sends mail and never reads other addons.

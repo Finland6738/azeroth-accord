@@ -33,8 +33,8 @@ local function build()
 	-- the text: a multi-line edit box that scrolls with the wheel (no limit of letters: Data/Backup.lua checks 256 KB)
 	local scroll, edit
 	f.field, scroll, edit = ns.CopyBox.Area(card, Box.WIDTH - 68)
-	f.field:SetPoint("TOPLEFT", card, "TOPLEFT", 24, -96)
-	f.field:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -24, 96)
+	f.field:SetPoint("TOPLEFT", f.hint, "BOTTOMLEFT", 0, -10)   -- under the warning, however many lines it takes
+	f.field:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -24, 112)
 	f.scroll, f.edit = scroll, edit
 
 	-- export and preview are read-only (typing is undone at once); in the paste step the player writes freely
@@ -99,7 +99,8 @@ end
 function Box:OpenExport()
 	local f = self:Frame()
 	f.title:SetText(L["BACKUP_EXPORT_TITLE"])
-	f.warning:SetText(L["BACKUP_WARNING"])
+	local people = B():PeopleWarning()
+	f.warning:SetText(people and (L["BACKUP_WARNING"] .. "\n" .. people) or L["BACKUP_WARNING"])
 	f.hint:SetText(L["BACKUP_EXPORT_HINT"])
 	step(f, "export")
 	f:Open()
@@ -110,7 +111,11 @@ function Box:OpenExport()
 		return nil, info
 	end
 	fill(f, text, true)
-	say(f.status, L["BACKUP_EXPORT_SIZE"]:format(info.length, info.chars, info.records), "text-3")
+	local size = L["BACKUP_EXPORT_SIZE"]:format(info.length, info.chars, info.records)
+	if info.todo > 0 or info.blacklist > 0 then
+		size = size .. " " .. L["BACKUP_EXPORT_PERSONAL"]:format(info.todo, info.blacklist)
+	end
+	say(f.status, size, "text-3")
 	return text
 end
 
@@ -166,7 +171,12 @@ function Box:Apply()
 		return nil, why
 	end
 	fill(f, "", true)
-	say(f.status, L["BACKUP_DONE"]:format(summary.chars, summary.settings, summary.records), "ok")
+	local done = L["BACKUP_DONE"]:format(summary.chars, summary.settings, summary.records)
+	if summary.todo > 0 or summary.blacklist > 0 then
+		done = done .. " " .. L["BACKUP_DONE_PERSONAL"]:format(summary.todo, summary.blacklist)
+	end
+	if summary.over > 0 then done = done .. " " .. L["BACKUP_DONE_OVER"]:format(summary.over) end
+	say(f.status, done, summary.over > 0 and "warn" or "ok")
 	step(f, "done")
 	return summary
 end

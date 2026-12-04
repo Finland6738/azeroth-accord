@@ -317,7 +317,7 @@ function View.Choices(selected)
 		out[#out + 1] = { id = c.guid, text = escape(c.name or "?"), classFile = c.classFile }
 		known = known or c.guid == selected
 	end
-	local c = not known and selected and R and R:Get(selected)
+	local c = not known and selected and ns.Todo and ns.Todo:Who(selected)   -- also one restored from a backup
 	if c then out[#out + 1] = { id = c.guid, text = escape(c.name or "?"), classFile = c.classFile } end
 	return out
 end

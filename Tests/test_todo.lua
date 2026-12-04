@@ -319,7 +319,7 @@ end)
 describe("nothing leaves this computer", function()
 	before_boot(setup())
 
-	it("sends nothing, writes no record, and is in no backup", function()
+	it("sends nothing and writes no record; only the backup text has it", function()
 		login()
 		afterLogin()
 		local S = A().Store
@@ -347,7 +347,12 @@ describe("nothing leaves this computer", function()
 			for k, x in pairs(v) do if holds(k, seen) or holds(x, seen) then return true end end
 			return false
 		end
-		falsy(holds(A().Backup:Content(), {}), "not in the backup")
+		-- the personal backup carries the task (#523), in its own part only
+		local content = A().Backup:Content()
+		truthy(holds(content.personal.todo, {}))
+		content.personal = nil
+		falsy(holds(content, {}), "nowhere else in the backup")
+		eq(#Mock.chat.sent, 0)
 		falsy(table.concat(T():DebugLines()):find("errand", 1, true), "counts only")
 	end)
 end)
