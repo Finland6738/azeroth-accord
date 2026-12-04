@@ -18,11 +18,16 @@ Usage:
 Needs headless Chrome or Edge (the CHROME environment variable overrides the search) and Pillow (it writes the WebP files).
 The scenes are in tools/mockup_scenes.py, tools/mockup_scenes2.py and tools/mockup_builds.py, the building blocks in tools/mockup_lib.py.
 """
+import base64
+import hashlib
 import os
+import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
+import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -133,6 +138,23 @@ def write_spec_pages():
         print(f"{name}.html")
 
 
+def comparable(html):
+    """The page with every embedded PNG replaced by a hash of its header and pixels: the compressed bytes differ between
+    zlib and zlib-ng (the Python of Windows from 3.14, the Python of CI), the picture does not."""
+    def pixels(match):
+        data, at, head, body = base64.b64decode(match.group(1)), 8, b"", b""
+        while at < len(data):
+            size, kind = struct.unpack_from(">I4s", data, at)
+            if kind == b"IHDR":
+                head = data[at + 8:at + 8 + size]
+            elif kind == b"IDAT":
+                body += data[at + 8:at + 8 + size]
+            at += 12 + size
+        return "data:image/png;pixels," + hashlib.sha256(head + zlib.decompress(body)).hexdigest()
+
+    return re.sub(r"data:image/png;base64,([A-Za-z0-9+/=]+)", pixels, html)
+
+
 def check(problems):
     """Called by tools/check_docs.py (no browser): every scene builds from the addon's locale tables (a key that was renamed
     or removed breaks the preview that uses it) and has its image, and the annotated pages build too."""
@@ -162,7 +184,7 @@ def check(problems):
             problems.append("docs/specs/mockups/compare/accord-vs-fdcp.webp is missing: run python tools/make_compare.py (it needs ../finland-dragon-credit-points)")
         for name, html in mockup_spec.pages().items():
             on_disk = os.path.join(CSS_DIR, name + ".html")
-            if not os.path.isfile(on_disk) or open(on_disk, encoding="utf-8", newline="").read() != html:
+            if not os.path.isfile(on_disk) or comparable(open(on_disk, encoding="utf-8", newline="").read()) != comparable(html):
                 problems.append(f"docs/specs/mockups/html/{name}.html is out of date: run python -X utf8 tools/make_mockups.py --spec")
             if not os.path.isfile(os.path.join(ROOT, "docs", "specs", "mockups", "img", name + ".webp")):
                 problems.append(f"docs/specs/mockups/img/{name}.webp is missing: run bash docs/specs/mockups/render.sh")
