@@ -69,6 +69,13 @@ local function band(form)
 	return lo, hi
 end
 
+-- What the level boxes may hold: the band, a dungeon's up to level 60 (issue #549).
+local function limits(form)
+	local lo, hi = G().Limits(form.kind, form.act)
+	if not lo then lo, hi = G().Limits("other", "") end
+	return lo, hi
+end
+
 local function resetBand(form)
 	local lo, hi = band(form)
 	form.min, form.max = tostring(lo), tostring(hi)
@@ -327,7 +334,8 @@ end
 -- Everything the form shows:
 --   title, categories, kinds (Other only), activities (instances) or text (a typed activity), roles (all three:
 --   { id, text, icon, on, enabled (the class can take it), tip }), sizes = { { id, text, on } }, flex = { n, canLess,
---   canMore } | nil, looking (a sentence) and pictures (the same in role pictures), min, max, band = { lo, hi }, styles,
+--   canMore } | nil, looking (a sentence) and pictures (the same in role pictures), min, max, band = { lo, hi } (what the
+--   level boxes may hold), noxp (issue #549: the no-experience warning of the levels) | nil, styles,
 --   room (of the note), game = { on } | nil, slots = { rows = { { role, text, n, canLess, canMore } }, left } | nil,
 --   button = { text, short (the compact form's), enabled }, hint = { text, token } | nil (why the button is off, or what it will do), cancel (offer it)
 function Model.FormInfo(form)
@@ -383,9 +391,14 @@ function Model.FormInfo(form)
 		if fx then info.flex = { n = size, canLess = size > G().MIN_SIZE, canMore = size < top } end
 	end
 
-	local lo, hi = band(form)
+	local lo, hi = limits(form)
 	info.band = { lo = lo, hi = hi }
 	info.min, info.max = form.min or "", form.max or ""
+	local _, usual = band(form)
+	local upto = level(form, "max")
+	if upto == nil then upto = usual end
+	local noxp = Model.NoXPText(form.kind, form.act, upto or nil)
+	if noxp then info.noxp = noxp end
 	info.styles = {}
 	for i, ps in ipairs(G().STYLES) do
 		local name = Model.StyleText(ps)
@@ -430,7 +443,7 @@ function Model.FormInfo(form)
 	elseif not size or (not instance(form.kind) and form.kind ~= "help" and G().CleanText(form.act, G().MAX_ACT) == "") then
 		why = errorText("act")
 	elseif not (form.role and can[form.role]) then why = errorText("role")
-	elseif lmin == false or lmax == false or (lmin or lo) < lo or (lmax or hi) > hi or (lmin or lo) > (lmax or hi) then
+	elseif lmin == false or lmax == false or (lmin or lo) < lo or (lmax or usual) > hi or (lmin or lo) > (lmax or usual) then
 		why = L["GRPC_ERR_BAND"]:format(lo, hi)
 	elseif have >= size then why = errorText("have")
 	elseif left ~= 0 then why = L["GRPC_SLOTS_LEFT"]:format(left)
@@ -590,6 +603,7 @@ function Model.Requests(rec)
 		table.insert(out, 1, { id = rec.id, name = a.name, short = escape(G().ShortName(a.guid, a.name)),
 			classFile = e and e.classFile, role = a.r, roles = a.rs, fits = fits,
 			take = G().AcceptRole(rec, { r = a.r, rs = G().RoleString(a.rs) }), il = il, black = black,
+			noxp = G().NoXP(rec.kind, rec.act, a.l or (e and e.level)) or nil,   -- issue #549
 			who = whoText,
 			message = a.c and escape(a.c) or nil, age = ns.Provenance.AgeText(max(0, now() - a.at)),
 			canMessage = G():CanMessage(rec.id, a.name) })

@@ -565,6 +565,44 @@ function Groups.Band(kind, act)
 	return 1, top
 end
 
+-- The levels a leader may ask for: the band, a dungeon's top raised to DUNGEON_TOP (issue #549; a new listing still
+-- starts with the band). Raids keep their band. nil like Band.
+Groups.DUNGEON_TOP = 60
+function Groups.Limits(kind, act)
+	local lo, hi = Groups.Band(kind, act)
+	if lo and kind == "dungeon" then hi = max(hi, min(Groups.DUNGEON_TOP, maxLevel())) end
+	return lo, hi
+end
+
+-- The highest creature level that gives a character of `level` no experience (0: none). For the player's own level the
+-- game says it (Compat.Player.TrivialRange); for any other level, which the game cannot be asked about, the rule of the
+-- 1-60 game [verify on Forever, SPEC-10 Q266].
+function Groups.GrayLevel(level)
+	local P = compat().Player
+	local range = level == P.Level() and P.TrivialRange() or nil
+	if range then return max(0, level - range - 1) end
+	if level <= 5 then return 0 end
+	if level <= 39 then return level - 5 - floor(level / 10) end
+	if level <= 59 then return level - 1 - floor(level / 5) end
+	return level - 9
+end
+
+-- Whether a character of `level` gets no experience in the dungeon `act`: even its highest creatures, taken as the top
+-- of its band, are grey. Dungeons only: a raid is run at the top level.
+function Groups.NoXP(kind, act, level)
+	if kind ~= "dungeon" or not level then return false end
+	local row = ns.GroupActivities and ns.GroupActivities:Get(act)
+	return row ~= nil and Groups.GrayLevel(level) >= row.max
+end
+
+-- The lowest level that gets no experience in the dungeon `act`, or nil when no level of the game is that high.
+function Groups.NoXPFrom(kind, act)
+	for level = 1, maxLevel() do
+		if Groups.NoXP(kind, act, level) then return level end
+	end
+	return nil
+end
+
 -- The size a listing gets on its own, the largest the leader may pick, and true when that size has no roles template
 -- (then the listing is Flex): an instance's own size (the table's, corrected by the game, SPEC-13 §6.4), any other 5.
 -- nil for an instance the table does not know.
@@ -907,7 +945,8 @@ function Groups:Publish(f)
 end
 
 -- The fields of an M18 listing from the form (SPEC-22 §3, §7.6): spec = { kind, act, role, size, fx, min, max, note,
--- ps }. size nil = the automatic one; min and max narrow the activity's band; need and have follow from who is there.
+-- ps }. size nil = the automatic one; min and max default to the activity's band and stay inside Groups.Limits; need and
+-- have follow from who is there.
 -- Returns the fields, or nil and a reason ("kind", "act", "level", "role", "size", "style", "have").
 local function finderFields(spec, id)
 	if type(spec) ~= "table" or not KIND[spec.kind] then return nil, "kind" end
@@ -926,8 +965,9 @@ local function finderFields(spec, id)
 		f.act = act
 	end
 	local lo, hi = Groups.Band(f.kind, f.act)
+	local _, most = Groups.Limits(f.kind, f.act)
 	f.min, f.max = spec.min or lo, spec.max or hi
-	if not (int(f.min, lo, hi) and int(f.max, lo, hi) and f.min <= f.max) then return nil, "level" end
+	if not (int(f.min, lo, most) and int(f.max, lo, most) and f.min <= f.max) then return nil, "level" end
 	local can = false
 	for _, r in ipairs(Groups.ClassRoles()) do if r == spec.role then can = true end end
 	if not (ROLE[spec.role] and can) then return nil, "role" end
@@ -1021,7 +1061,7 @@ end
 
 -- SPEC-22 §3.8, *Edit* of an own M18 listing: changes = { size, fx, lr, ps, min, max, note, need }. A new size or Flex
 -- drops the slots the leader moved; `need` (fixed sizes only) moves slots between roles, its sum the free slots; the
--- band only narrows the activity's; have and need are counted again. Returns true, or false and a reason ("size",
+-- levels stay inside Groups.Limits; have and need are counted again. Returns true, or false and a reason ("size",
 -- "role", "style", "level", "need", "invalid").
 function Groups:UpdateFinder(id, rec, fields, changes)
 	local g = db()
@@ -1054,7 +1094,7 @@ function Groups:UpdateFinder(id, rec, fields, changes)
 		fields.ps = STYLE[changes.ps] and changes.ps or nil
 	end
 	if changes.min ~= nil or changes.max ~= nil then
-		local lo, hi = Groups.Band(fields.kind, fields.act)
+		local lo, hi = Groups.Limits(fields.kind, fields.act)
 		local a, b = changes.min or fields.min, changes.max or fields.max
 		if not (lo and int(a, lo, hi) and int(b, lo, hi) and a <= b) then return false, "level" end
 		fields.min, fields.max = a, b

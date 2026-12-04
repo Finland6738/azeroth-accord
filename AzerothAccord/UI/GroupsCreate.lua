@@ -368,7 +368,14 @@ local function buildBlocks(create, self)
 		b.range:SetShown(not compact)
 		b.range:SetText(b.tip)
 		at(b.range, b, 2 * box + 36, y + (h - 14) / 2, 100)
-		return y + h
+		-- issue #549: no experience at these levels, under the boxes; the compact form says it over Create (placeFoot)
+		b.noxp = info.noxp
+		b.warn:SetShown(not compact and info.noxp ~= nil)
+		if compact or not info.noxp then return y + h end
+		Widgets.Say(b.warn, info.noxp, "warn")
+		at(b.warn, b, 0, y + h + 4, width)
+		b.warn:SetHeight(30)
+		return y + h + 34
 	end)
 	local function levelBox(key)
 		local box = Widgets.EditBox(band, { width = 56, dense = true, maxLetters = 3, onChange = function(value, user)
@@ -377,13 +384,16 @@ local function buildBlocks(create, self)
 				self:Redraw()
 			end
 		end })
-		Widgets.Tooltip.Attach(box.edit, function() return { L["GRPC_LEVELS"], band.tip } end, "LEFT")
+		Widgets.Tooltip.Attach(box.edit, function()
+			return { L["GRPC_LEVELS"], band.tip, band.noxp and { text = band.noxp, token = "warn" } or nil }
+		end, "LEFT")
 		return box
 	end
 	band.min, band.max = levelBox("min"), levelBox("max")
 	band.dash = text(band, "BodyMedium", "text-2")
 	band.dash:SetText("-")
 	band.range = text(band, "Small", "text-2")
+	band.warn = text(band, "Small", "warn", 2)
 
 	-- icon and name; where the three do not fit a row, round buttons and the chosen name
 	local style = add("style", "GRPC_STYLE", function(b, info, width, compact)
@@ -512,6 +522,7 @@ local function placeFoot(c, info, width, compact)
 	end
 	row[#row + 1] = c.submit
 	if c.cancel:IsShown() then row[#row + 1] = c.cancel end
+	if compact and info.noxp and (c.hint:GetText() or "") == "" then Widgets.Say(c.hint, info.noxp, "warn") end
 	local hint = hintHeight(c.hint, width)
 	local top = hint > 0 and hint + 4 or 0
 	local height = top + Widgets.Flow(c.foot, row, width, CHIP, 8, 0, top)
@@ -751,6 +762,7 @@ local function newCard(list, self)
 		local r = c.data
 		if not r then return nil end
 		local lines = { r.short, r.who }
+		if r.noxp then lines[#lines + 1] = { text = L["GRPF_NOXP_THEM"], token = "warn" } end
 		if r.message then lines[#lines + 1] = r.message end
 		if r.black then
 			lines[#lines + 1] = { text = L[r.black.maybe and "BL_CARD_MAYBE" or "BL_CARD_LISTED"], token = "warn" }

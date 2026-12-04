@@ -993,6 +993,28 @@ describe("the split page of the M18 finder", function()
 		eq(#Mock.errors, 0)
 	end)
 
+	it("warns of no experience in the row's tooltip and in the request box (issue #549)", function()
+		local rec = finderListing(BOB, "Bob", { min = 15, max = 60 })
+		M().SetFits(false); M().ShowAll()
+		local function tip()
+			local out = {}
+			for _, line in ipairs(M().FinderTip(M().Rows()[1])) do out[#out + 1] = type(line) == "table" and line.text or line end
+			return table.concat(out, "\n")
+		end
+		contains(tip(), "No experience here from level 31.")
+		isNil(M().RequestChoice(rec.id).noxp, "level 20 still gets experience")
+		local f = sized(1250)
+		click(rowFor(f, rec.id).request)
+		falsy(f.ask.warn:IsShown()); eq(f.ask:GetHeight(), View().BOX_HEIGHT)
+		A().Compat.Player.Level = function() return 40 end
+		View():Redraw()
+		contains(tip(), "You get no experience here at your level.")
+		truthy(f.ask.warn:IsShown()); eq(f.ask:GetHeight(), View().BOX_HEIGHT + View().BOX_WARNING)
+		contains(f.ask.warn:GetText(), "You get no experience here at your level.")
+		truthy(M().RequestChoice(rec.id).noxp)
+		eq(#Mock.errors, 0)
+	end)
+
 	it("closes the box when its listing takes no request any more", function()
 		local rec = finderListing(BOB, "Bob")
 		local f = sized(1250)
@@ -1158,11 +1180,31 @@ describe("Create group on the right half", function()
 		p.create.activity.instance:Select(DEADMINES)
 		eq(p.create.band.min:GetText(), "15"); eq(p.create.band.max:GetText(), "23")
 		Mock.TypeInto(p.create.band.min.edit, "10")
-		falsy(p.create.submit:IsEnabled()); contains(p.create.hint:GetText(), "within 15-23")
+		falsy(p.create.submit:IsEnabled()); contains(p.create.hint:GetText(), "within 15-60")
 		Mock.TypeInto(p.create.band.min.edit, "18")
 		truthy(p.create.submit:IsEnabled())
 		click(p.create.submit)
 		eq(own().min, 18); eq(own().max, 23)
+		eq(#Mock.errors, 0)
+	end)
+
+	it("takes a dungeon's max up to 60 and warns there of no experience (issue #549)", function()
+		local p = half()
+		p.create.activity.instance:Select(DEADMINES)
+		falsy(p.create.band.warn:IsShown(), "the band itself gives experience")
+		Mock.TypeInto(p.create.band.max.edit, "60")
+		truthy(p.create.submit:IsEnabled())
+		truthy(p.create.band.warn:IsShown())
+		contains(p.create.band.warn:GetText(), "No experience here from level 31.")
+		for _, size in ipairs({ { 280, 328 }, { 608, 288 } }) do
+			View():RefreshPanel(p, size[1], size[2])
+			truthy(p.create.compact); falsy(p.create.band.warn:IsShown())
+			contains(p.create.hint:GetText(), "No experience here from level 31.")
+			truthy(p.create.used <= size[2] - 2 * View().PANEL_PAD, tostring(p.create.used))
+		end
+		View():RefreshPanel(p, 500, 612)
+		click(p.create.submit)
+		eq(own().min, 15); eq(own().max, 60)
 		eq(#Mock.errors, 0)
 	end)
 
@@ -1412,6 +1454,23 @@ describe("your group and its requests", function()
 		local lines = {}
 		for _, l in ipairs(p.mine.summary.tip) do lines[#lines + 1] = type(l) == "table" and l.text or l end
 		contains(table.concat(lines, "\n"), "Bob (Mage 20) - Damage - invited")
+		eq(#Mock.errors, 0)
+	end)
+
+	it("tells the leader in the tooltip that a request gets no experience (issue #549)", function()
+		local p = listed()
+		truthy(G():Update(own().id, { max = 60 }))
+		Mock.guild.members[2].level = 40
+		Mock.Fire("GUILD_ROSTER_UPDATE")
+		Mock.Advance(15)
+		hear({ t = "GAPP", g = own().id, k = "apply", r = "d", l = 40, a = 1 }, "Bob")
+		View():Redraw()
+		local c = card(p, "Bob")
+		truthy(c.data.noxp)
+		Mock.RunScript(c, "OnEnter")
+		local lines = {}
+		for _, l in ipairs(A().Widgets.Tooltip.Lines()) do lines[#lines + 1] = type(l) == "table" and l.text or l end
+		contains(table.concat(lines, "\n"), "Gets no experience here at this level.")
 		eq(#Mock.errors, 0)
 	end)
 

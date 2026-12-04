@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (group finder: dungeons up to level 60, #549)
+
+- *Create group* and *Edit* let a **dungeon** go **up to level 60**: only the upper limit grows. A new group still starts with the instance's own levels, and the lowest level is the instance's as before. **Raids** keep their levels (the game's raids already end at 60).
+- A **"no experience" warning** for dungeons: under the level boxes (over *Create* in a small window), in the tooltip of a group's row, in the *Request to join* box and, for the leader, in the tooltip of a request. New texts in all nine languages.
+- The level where it starts follows the game's rule: for your own level the game's own answer (`UnitQuestTrivialLevelRange`), for other levels the rule of the 1-60 game, compared with the dungeon's highest level (SPEC-10 Q266, **[verify]** on Forever).
+- Older versions **accept** these listings: what they receive is only checked against levels 1-60, never against the instance. They show them with the wider levels and no warning, and cannot set such a maximum themselves.
+- Only Lua changed: `/reload` is enough. Checked in the tests, **not in the real client**.
+
 ### Fixed (less work in combat and in dungeons, #580 — effect on the frame rate not verified)
 
 - The guild **roster is no longer rebuilt in combat**, not even with an Accord page open: pages show the list from before the fight and refresh after it. Inside an instance the background rebuild waits 2 minutes instead of 30 seconds.

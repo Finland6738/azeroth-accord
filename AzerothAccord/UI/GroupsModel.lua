@@ -421,6 +421,16 @@ function Model.WaitMinutes(app, t)
 	return ceil(left / 60)
 end
 
+-- Issue #549: the warning that a dungeon gives no experience: the player's own when its level is too high, else the one
+-- for the levels up to `top` (a listing's max); nil when everyone up to `top` still gets experience.
+function Model.NoXPText(kind, act, top)
+	local from = G().NoXPFrom(kind, act)
+	if not from then return nil end
+	if G().NoXP(kind, act, compat().Player.Level()) then return L["GRPF_NOXP_YOU"] end
+	if top and top >= from then return L["GRPF_NOXP_FROM"]:format(from) end
+	return nil
+end
+
 -- Why Request to join is off on this row, as a sentence; nil when it is on (SPEC-22 §7.5).
 function Model.Blocked(row, t)
 	local rec = row.rec
@@ -494,8 +504,10 @@ function Model.RequestChoice(id)
 	local usual = G().PreferredRole(rec)
 	if #picked == 0 and usual and offered[usual] then picked[1] = usual end
 	if #picked == 0 then picked[1] = roles[1] end
+	-- issue #549: a player too high for the dungeon may ask, and is told
+	local noxp = G().NoXP(rec.kind, rec.act, compat().Player.Level()) and L["GRPF_NOXP_YOU"] or nil
 	return { id = id, title = L["GRPF_ASK_TITLE"]:format(escape(row.name)), roles = roles,
-		preselect = picked[1], preselected = picked }
+		preselect = picked[1], preselected = picked, noxp = noxp }
 end
 
 local REQUEST_ERRORS = { level = "mylevel" }
@@ -548,6 +560,8 @@ function Model.FinderTip(row, t)
 	local rec = row.rec
 	local tip = { escape(row.name), { text = Model.KindText(rec.kind) .. " - " .. Model.LevelsText(rec), token = "text-3" },
 		Model.SlotsWords(rec) }
+	local noxp = Model.NoXPText(rec.kind, rec.act, rec.max)
+	if noxp then tip[#tip + 1] = { text = noxp, token = "warn" } end
 	if rec.ps then tip[#tip + 1] = Model.StyleText(rec.ps) end
 	if rec.note then tip[#tip + 1] = escape(rec.note) end
 	if rec.meet then tip[#tip + 1] = L["GRP_MEET_LINE"]:format(escape(rec.meet)) end

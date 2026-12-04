@@ -32,6 +32,7 @@ View.BUTTON_WIDTH = 150
 View.SLOT = 13             -- the picture of one place
 View.SLOT_PICTURES = 10    -- the most places drawn one by one (a group of 10)
 View.BOX_WIDTH, View.BOX_HEIGHT = 420, 148
+View.BOX_WARNING = 34   -- the box's extra height for the no-experience warning (issue #549)
 
 local STATUS_ROW = 20      -- the line under the table for what the last action answered
 
@@ -313,6 +314,12 @@ local function buildBox(left, self)
 	box.cancel = Widgets.Button(box, { text = L["GRPF_CANCEL"], style = "outlined", height = Widgets.HEIGHT.small, width = 110,
 		onClick = function() self:CloseBox() end })
 	box.cancel:SetPoint("RIGHT", box.send, "LEFT", -8, 0)
+	box.warn = Widgets.Text(box, "Small", "warn", "LEFT")   -- up to two lines
+	if box.warn.SetWordWrap then box.warn:SetWordWrap(true) end
+	box.warn:SetPoint("TOPLEFT", box, "TOPLEFT", 12, -100)
+	box.warn:SetPoint("RIGHT", box, "RIGHT", -12, 0)
+	box.warn:SetHeight(30)
+	box.warn:Hide()
 	box.count = count
 	box:SetScript("OnHide", function() box.message:ClearFocus() end)
 	box:Hide()
@@ -337,6 +344,9 @@ local function fillBox(f, choice)
 		for _, r in ipairs(choice.preselected or { choice.preselect }) do box.roles[r] = true end
 	end
 	box.title:SetText(choice.title)
+	box.warn:SetShown(choice.noxp ~= nil)
+	if choice.noxp then Widgets.Say(box.warn, choice.noxp, "warn") end
+	box:SetHeight(View.BOX_HEIGHT + (choice.noxp and View.BOX_WARNING or 0))
 	local shown = {}
 	for _, chip in ipairs(box.chips) do
 		chip:SetShown(offered[chip.id] == true)
@@ -369,7 +379,7 @@ local function placeBox(f, self)
 	box:SetWidth(width > 0 and min(View.BOX_WIDTH, width) or View.BOX_WIDTH)
 	fillBox(f, choice)
 	local height = f.table:GetHeight() or 0
-	local under = f.table.headH + 2 + index * View.FINDER_ROW + View.BOX_HEIGHT
+	local under = f.table.headH + 2 + index * View.FINDER_ROW + box:GetHeight()
 	box:ClearAllPoints()
 	if height <= 0 or under <= height then box:SetPoint("TOPRIGHT", row, "BOTTOMRIGHT", 0, 0)
 	else box:SetPoint("BOTTOMRIGHT", row, "TOPRIGHT", 0, 0) end

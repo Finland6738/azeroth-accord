@@ -125,7 +125,14 @@ Un gruppo **Flex** ha `fx = true` e una dimensione scelta dal capo da 2 a 40 (pe
 
 ### 3.5 La fascia di livello
 
-Un gruppo ha la **fascia dell'attività**: per un'istanza `min` e `max` della tabella (`max` mai oltre il livello massimo del gioco); per le altre attività da 1 al livello massimo. Il capo la può **restringere** (alzare `min`, abbassare `max`), non allargare oltre quella dell'istanza.
+Un gruppo ha la **fascia dell'attività**: per un'istanza `min` e `max` della tabella (`max` mai oltre il livello massimo del gioco); per le altre attività da 1 al livello massimo. Un annuncio nuovo parte con quella fascia. Il capo la può **restringere** (alzare `min`, abbassare `max`).
+
+**Dall'issue #549** (proprietario, 2026-12-03) in una **spedizione** il capo può anche **alzare `max` fino a 60** (`Groups.DUNGEON_TOP`, mai oltre il livello massimo del gioco; `Groups.Limits`); `min` non scende sotto quello della tabella. **Le incursioni restano com'erano**: quelle del gioco finiscono già a 60 e si fanno al livello massimo, quindi per loro non c'è né allargamento né avviso (decisione di questo passo). La regola vale quando si scrive o si cambia il proprio annuncio (`Groups:Post`, `Groups:Update`); chi riceve controlla solo che i livelli stiano tra 1 e il massimo del gioco (`ValidRecord`, com'è da M9), quindi **anche un client più vecchio accetta** un annuncio con `max` oltre la fascia: lo mostra con quei livelli, senza avviso, e non può scriverne uno simile.
+
+**L'avviso «niente esperienza»** (solo spedizioni; non blocca mai nulla):
+
+- **la regola** (`Groups.NoXP`): un personaggio non prende esperienza quando anche le creature più alte della spedizione, prese uguali al `max` della sua fascia, per lui sono grigie. `Groups.GrayLevel(livello)` dà il livello di creatura più alto che è grigio: per il **livello del giocatore** lo dice il gioco (`UnitQuestTrivialLevelRange("player")`: grigia sotto `livello − intervallo`); per gli altri livelli, che il gioco non permette di chiedere, la regola del gioco da 1 a 60 (1–5 nessuna; 6–39 `livello − 5 − floor(livello/10)`; 40–59 `livello − 1 − floor(livello/5)`; 60 `livello − 9`). **[verificare]** su Forever ([SPEC-10](SPEC-10-risks-open-questions.md) Q266). Esempi: Miniere della Morte (23) dal livello 31, Monastero Scarlatto (45) dal 57, Abissi di Roccianera (60) mai;
+- **dove** (`Model.NoXPText`): sotto le caselle dei livelli (nella forma compatta sopra *Create*, se lì non c'è già un altro messaggio) e nel tooltip delle caselle, quando il `max` scelto ci arriva o il livello del capo è già oltre; nel tooltip di una riga; nella casella di *Request to join* a chi non ne prende; per il capo nel tooltip della richiesta di chi non ne prende. A chi è oltre il testo parla di lui, agli altri dice da quale livello.
 
 - Fuori dalla fascia la richiesta è **spenta** (§7.5) e il client del capo la rifiuta (§4.3).
 - *Fits my level* (acceso di predefinito, come oggi; è l'inverso di *Show all level ranges* del gioco) nasconde i gruppi fuori dalla fascia; spento, si vedono con la richiesta spenta.
@@ -304,7 +311,7 @@ Su una schermata sola, dall'alto (com'è dal 2026-11-30, richieste del proprieta
 1. **l'attività**: un **menu con le icone** per la categoria (*Dungeon*, *Raid*, *Quest*, *PvP*, *Other*), poi l'istanza con la sua fascia (le istanze adatte al livello del giocatore in cima, come in M9); per le altre categorie un testo di 1–40 caratteri (per *Other* anche il menu, con le icone, del tipo di dettaglio);
 2. **il proprio ruolo**: **tre pulsanti tondi** (*Tank*, *Healer*, *Damage*) nei colori dei ruoli del gioco; dall'issue #382 **se ne accende più di uno** quando la classe li fa (l'ultimo acceso resta; il capo conta nel primo, gli altri vanno in `la`, §3.1); quelli che la classe non fa sono **spenti** e il tooltip lo dice in rosso (*Your class cannot take this role.*); i nomi di quelli scelti sono scritti accanto;
 3. **la dimensione**, già scelta (§3.2), in **pulsanti tondi**, con i ruoli che cercherà (*Looking for 1 tank, 3 damage*); si cambia tra quelle permesse;
-4. la **fascia**, già quella dell'attività, che si può restringere;
+4. la **fascia**, già quella dell'attività, che si può restringere; per una spedizione il massimo si può alzare fino a 60, con l'avviso «niente esperienza» (§3.5, issue #549);
 5. lo **stile**, facoltativo: *Relaxed* (`local_cafe`), *Learning* (`school`), *Competitive* (`emoji_events`), nessuno acceso, un secondo clic lo toglie; dove i tre chip con icona e nome non stanno in una riga diventano pulsanti tondi con il nome di quello scelto accanto;
 6. la **nota** facoltativa, con il contatore del posto che resta (§3.6);
 7. *Also list privately in the game's Group Finder* (M9.8, con il tooltip di LFG-06), solo per spedizioni e incursioni con un'attività del gioco e solo per chi guida;
@@ -431,6 +438,7 @@ I tipi del modulo `groups` di `Notify` ([SPEC-13 §3.2](SPEC-13-action-center-no
 | i ruoli del gruppo | `UnitGroupRolesAssigned` (nel dump) | i presenti di §3.3; se nel gioco di Forever un gruppo fatto a mano ha ruoli assegnati, o solo `NONE` **[verificare]** (R42) |
 | il cambio di capo | `PARTY_LEADER_CHANGED`, `GROUP_ROSTER_UPDATE` (nel dump) | §3.8 e il calcolo di §3.3 |
 | il livello e la classe del candidato | `GetGuildRosterInfo` (nel dump), il roster di Accord | §4.3 |
+| da dove non si prende esperienza (issue #549) | `UnitQuestTrivialLevelRange` (nel dump), solo per un'unità presente: per il proprio livello | §3.5; per gli altri livelli la regola del gioco 1–60, **[verificare]** (Q266) |
 | l'annuncio privato del gioco | `C_LFGList.CreateListing` con `isPrivateGroup` (M9.8) | come M9.8, LFG-01…LFG-07 invariate: dal clic su *Create* o sul pulsante del riepilogo; per incursioni da 10, 20 e 40 l'attività del gioco con lo stesso `mapID` |
 | lo stile di gioco | `LfgListingCreateData.playstyle` e `generalPlaystyle` (tipi `LFGEntryPlaystyle`, `LFGEntryGeneralPlaystyle`, i valori non sono nel dump) | **non** si manda al gioco: LFG-01 vuole un annuncio del gioco senza nient'altro che `isPrivateGroup`. Lo stile è solo un campo di Accord (`ps`) |
 

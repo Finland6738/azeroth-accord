@@ -77,12 +77,23 @@ On the right half, all on one screen:
    | 40 | 4 | 8 | 28 |
 
    For example, a healer who creates a 5-player dungeon group looks for *1 tank, 3 damage* without choosing anything. **Flex** goes from 2 players up to the instance's size and has **no role rules**: any role may ask.
-4. **Levels**: the activity's band, which you can narrow.
+4. **Levels**: the activity's band, which you can narrow. For a **dungeon** you can also raise the highest level **up to 60** (a raid keeps its own levels). See *No experience* below.
 5. **Playstyle**, optional: *Relaxed*, *Learning* or *Competitive*, each with its icon. A second click takes the choice away.
 6. **Note**, optional. A counter shows the room left (a listing has to stay small so that every member's addon can read it).
 7. **Also list privately in the game's Group Finder** (below).
 
 Press **Create**. You have one listed group per character. The form is always whole on screen: in a small window it turns **compact**, without the titles (hover to read them), with the playstyle as icon buttons and the game's Group Finder as an eye button beside **Create**.
+
+### No experience
+
+A character far above a dungeon gets **no experience** there: every creature is grey. Accord warns about it, for dungeons only:
+
+- under the **level boxes** (over **Create** in a small window), when the highest level you set is high enough, or your own level is;
+- in the **tooltip** of a group's row;
+- in the **Request to join** box, when you are the one who gets none;
+- for the leader, in the **tooltip of a request** from such a player.
+
+The warning never stops you: you can still create the group and ask to join. For your own level Accord asks the game which creatures are grey; for other players' levels it uses the usual rule of the game up to level 60, so for them it is an indication. For example, in the Deadmines (up to 23) the warning starts at level 31.
 
 ### When you do not lead
 

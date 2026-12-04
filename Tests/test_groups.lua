@@ -656,15 +656,47 @@ describe("the automatic size and the roles templates (SPEC-22 §3.2-§3.4)", fun
 		eq(#ofType(sent, "REC"), 1, "on GUILD after the batch, as in M9")
 	end)
 
-	it("refuses a role the class cannot take, a wider band, a size the activity does not allow and a bad style", function()
+	it("refuses a role the class cannot take, levels outside the limits, a size the activity does not allow and a bad style", function()
 		eq(select(2, create({ role = "t" })), "role", "a priest does not tank")
 		eq(select(2, create({ min = 20 })), "level")
-		eq(select(2, create({ max = 50 })), "level")
+		eq(select(2, create({ max = 61 })), "level")
 		truthy(create({ min = 30, max = 40 }), "the band narrows")
 		eq(select(2, create({ size = 10 })), "size")
 		eq(select(2, create({ ps = "x" })), "style")
 		eq(create({ ps = "l" }).ps, "l")
 		eq(select(2, create({ kind = "raid" })), "act")
+	end)
+
+	it("lets a dungeon go up to level 60, starting from its band; a raid keeps its own (issue #549)", function()
+		deepEq({ G().Band("dungeon", SM) }, { 26, 45 })
+		deepEq({ G().Limits("dungeon", SM) }, { 26, 60 })
+		deepEq({ G().Limits("raid", 409) }, { 60, 60 })
+		deepEq({ G().Limits("quest", "Hogger") }, { 1, 60 })
+		eq(create().max, 45, "the default stays the band")
+		local rec = create({ max = 60 })
+		eq(rec.max, 60); truthy(G().ValidRecord(rec), "a max above the band is a valid record")
+		truthy(G():Update(rec.id, { max = 55 }))
+		eq(select(2, G():Update(rec.id, { max = 61 })), "level")
+	end)
+
+	it("knows from which level a dungeon gives no experience (issue #549)", function()
+		for level, gray in pairs({ [1] = 0, [5] = 0, [6] = 1, [10] = 4, [39] = 31, [40] = 31, [59] = 47, [60] = 51 }) do
+			if level ~= Mock.player.level then eq(G().GrayLevel(level), gray, "level " .. level) end
+		end
+		eq(G().NoXPFrom("dungeon", DEADMINES), 31)
+		eq(G().NoXPFrom("dungeon", SM), 57)
+		isNil(G().NoXPFrom("dungeon", 230), "Blackrock Depths goes to 60")
+		isNil(G().NoXPFrom("raid", 409), "dungeons only")
+		isNil(G().NoXPFrom("quest", "Hogger"))
+		truthy(G().NoXP("dungeon", DEADMINES, 31)); falsy(G().NoXP("dungeon", DEADMINES, 30))
+		falsy(G().NoXP("dungeon", DEADMINES, nil))
+		-- the player's own level takes the game's range (30: creatures up to 24 are grey, above the Deadmines' 23)
+		Mock.player.trivialRange = 5
+		eq(G().GrayLevel(30), 24)
+		eq(G().GrayLevel(40), 31, "another level keeps the rule")
+		truthy(G().NoXP("dungeon", DEADMINES, 30))
+		eq(G().NoXPFrom("dungeon", DEADMINES), 30)
+		Mock.player.trivialRange = nil
 	end)
 
 	it("counts the members of the game's group by their role, the role they came with, their class, else damage", function()

@@ -657,6 +657,15 @@ function Player.MaxLevel()
 	return 60
 end
 
+-- How many levels under the character's own a creature still gives experience (UnitQuestTrivialLevelRange, Unit in the
+-- dump: the game's own "green range", past which a creature is grey [verify on Forever]); nil when the client does not
+-- say. Issue #549.
+function Player.TrivialRange()
+	local v = num((first("UnitQuestTrivialLevelRange", "player")))
+	if v and v >= 1 and v <= 1000 and v == math.floor(v) then return v end
+	return nil
+end
+
 function Player.ClassID()
 	local values = all("UnitClass", "player")
 	return values and num(values[3]) or nil

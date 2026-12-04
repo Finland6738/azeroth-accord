@@ -4,7 +4,7 @@
 -- Imitates: Ambiguate, UnitName, UnitFullName, UnitGUID, UnitLevel, UnitClass, UnitRace, UnitFactionGroup, UnitIsUnit, GetRealmName,
 -- GetNormalizedRealmName, GetLocale, GetBuildInfo, WOW_PROJECT_ID / WOW_PROJECT_CAMELOT, IsLoggedIn, GetAddOnMetadata,
 -- C_AddOns.GetAddOnMetadata / IsAddOnLoaded / DoesAddOnExist / GetAddOnEnableState / GetNumAddOns / GetAddOnInfo,
--- GetMaxPlayerLevel, GetAverageItemLevel, GetMoney, GetXPExhaustion, UnitXPMax, IsResting.
+-- GetMaxPlayerLevel, UnitQuestTrivialLevelRange, GetAverageItemLevel, GetMoney, GetXPExhaustion, UnitXPMax, IsResting.
 -- Dump files: ../WoW-Addons/docs/api/ (Player-Character, AddOns-Scripting); api.json "meta" gives the build
 -- (1.60.1, interface 16001). The numeric value of WOW_PROJECT_CAMELOT is not in the dump: use the constant, never a
 -- number. GetMaxPlayerLevel and GetAverageItemLevel are "to verify" in the spec.
@@ -75,6 +75,8 @@ function UnitFactionGroup(unit)
 end
 function UnitAffectingCombat() return false end
 function GetMaxPlayerLevel() return player.maxLevel end
+-- The game's "green range" (issue #549): Mock.player.trivialRange, nil = the client does not say.
+function UnitQuestTrivialLevelRange(unit) if isPlayer(unit) then return player.trivialRange end end
 -- The item level (M19.6): Mock.player.itemLevel = the average of what the character wears (nil = 0, as at login);
 -- Mock.SetItemLevel(v) changes it and fires PLAYER_AVG_ITEM_LEVEL_UPDATE.
 function GetAverageItemLevel()
