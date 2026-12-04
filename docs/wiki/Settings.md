@@ -10,6 +10,10 @@ The cards fill the width of the window: **three columns** in a wide window, two 
 
 *Design previews, not screenshots (they still show the single column and the larger switches used up to `v0.18.0`): drawn from the addon's own layout and texts with invented characters and items, because the addon has not been run in the game yet ([all previews](https://github.com/Finland6738/azeroth-accord/blob/main/docs/specs/mockups/previews/README.md)).*
 
+## Restore defaults
+
+*(next version)* The cards that hold options (**Appearance**, **Notifications**, **Roster columns**, **Saved data**, and on the **Community** page the cards with your own switches) have a **Restore defaults** button. It puts back **that card only**: press it, then press **Confirm**. It is off while everything there is already at its default. It never touches your data (contacts, main character, absence, saved data, backup), and it changes only what you can change: the officers' guild card on the Community page has its own button, which only officers see, and switches every feature on again for the whole guild. In **Notifications** it also restores the quiet hours, how long the on-screen notices stay and their place.
+
 ## Appearance
 
 The first card sets how Azeroth Accord looks. The choice is saved **per account**, so every character of yours looks the same, and a change shows at once, without `/reload`.
@@ -97,6 +101,8 @@ Each option is a switch. From `v0.9.0` the same card also lets you choose whethe
 
 After `v0.16.0` the card also has **Show an example notice** and **Reset position** for the [[on-screen notices|Action-Center]], which come out at the bottom left and can be dragged.
 
+*(next version)* **How long they stay** sets how long a notice stays on screen: **4**, **6** (default) or **10** seconds, or **Until closed**. The time stops while the mouse is on it. A notice that asks you to do something keeps its own time.
+
 From `v0.13.0` the notices of [[craft orders|Professions-and-Recipes]] (a new order for you, a step on your order, an order delivered) and of [[guild goals|Guild-Bank]] (a goal reached) have switches too. If you hid somebody's [[board posts|Professions-and-Recipes]], the data card offers to show them again. From `v0.15.0` the notices of [[guild auctions|Professions-and-Recipes]] (somebody bid more than you, you won an auction, your auction ended) have switches too.
 
 From `v0.15.0` the **box on screen** is on by default for the bank, craft order, board, auction, group and new-version notices, and *New groups that fit my filters* is on. From the next version, **An officer asks me to install a pinned addon** switches that notice ([[Guild addons|Guild-Addons]]). From `v0.18.0` the groups have one more switch, *My listing closed because I lost the lead* (the one for a member's proposal is gone with the proposal), and every group notice can also be stopped from the notice itself ([[Groups|Groups]]). The board has switches for *Somebody wants my post*, *The other side confirmed a deal* and *My post expired*, the auctions one for *A new bid on my auction*, and **Notify me of new versions** (on by default) tells you once when a newer Accord can be downloaded from CurseForge ([[Action Center|Action-Center]]).
@@ -113,7 +119,7 @@ The **Info** page has a **What is new** card with a few lines about the latest r
 
 ## Roster columns
 
-Click the chips of the columns the Roster table shows (a filled chip is shown); the name column is always there. *Default columns* puts them back. The choice is saved **per character**.
+Click the chips of the columns the Roster table shows (a filled chip is shown); the name column is always there. *Restore defaults* puts them back. The choice is saved **per character**.
 
 ## Saved data
 

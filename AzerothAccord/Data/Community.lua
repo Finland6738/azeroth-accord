@@ -126,6 +126,45 @@ function Community:SetGuild(feature, on)
 	return true
 end
 
+-- Restore defaults (#491): the player's choices among `keys`, and, for officers, the guild switches (all on).
+function Community.IsMeDefault(keys)
+	for _, key in ipairs(keys) do
+		if Community.Me(key) ~= Community.DEFAULTS[key] then return false end
+	end
+	return true
+end
+
+function Community:ResetMe(keys)
+	for _, key in ipairs(keys) do
+		local ok, why = self:SetMe(key, Community.DEFAULTS[key])
+		if not ok then return false, why end
+	end
+	return true
+end
+
+function Community.IsGuildDefault()
+	for _, feature in ipairs(Community.AVAILABLE) do
+		if not Community.GuildOn(feature) then return false end
+	end
+	return true
+end
+
+-- One new record with every feature of this version on; a name this version does not offer stays as it is.
+function Community:ResetGuild()
+	if not Community.Enabled() then return nil, "off" end
+	if not (ns.Role and ns.Role:IsOfficer()) then return nil, "authority" end
+	if Community.IsGuildDefault() then return true end
+	local mine = {}
+	for _, feature in ipairs(Community.AVAILABLE) do mine[feature] = true end
+	local off = {}
+	for _, name in ipairs(offList()) do
+		if not mine[name] then off[#off + 1] = name end
+	end
+	local rec, why = store():Put(Community.SET, Community.ID, { off = #off > 0 and off or nil })
+	if not rec then return nil, why end
+	return true
+end
+
 if ns.addon then
 	ns.addon.Community = Community
 	if ns.Bus then

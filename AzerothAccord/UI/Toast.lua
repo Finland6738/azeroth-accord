@@ -4,7 +4,8 @@
 -- circle, the module's name, the text, a close button, View and the button of a kind with an action, and, for a module
 -- that offers it (Notify:CanMute), the button that switches the kind off. At most VISIBLE are
 -- on screen, the newest farthest from the anchor; at most QUEUE wait; the ones beyond are summed up in one "N more
--- notices" box, which opens the Notices page. Each stays SECONDS and its time stops while the mouse is on it. A click
+-- notices" box, which opens the Notices page. Each stays as long as the player chose (4, 6 or 10 s, or until closed; SECONDS by
+-- default) and its time stops while the mouse is on it. A click
 -- opens its view (and marks it read), a right click or the cross closes it.
 -- Dragging a box moves the stack; the place is saved per account (account.settings.toastPos) and the stack grows towards
 -- the middle of the screen. The game's own alert frames and warning systems are never used (no taint). The frames are
@@ -30,7 +31,7 @@ ns.modules.Toast = Toast
 
 local type, ipairs, pcall, remove, max, min = type, ipairs, pcall, table.remove, math.max, math.min
 
-Toast.SECONDS = 6
+Toast.SECONDS = 6          -- the default; the player's choice is account.settings.toastSeconds (#491)
 Toast.SAMPLE_SECONDS = 20
 Toast.VISIBLE = 3
 Toast.QUEUE = 3
@@ -330,6 +331,13 @@ local function setIcon(box, name)
 	box.icon:SetShown(box.iconName ~= nil)
 end
 
+-- How long a box stays: the player's choice, math.huge for "until closed".
+local function duration()
+	local M = ns.SettingsModel
+	local s = M and M.GetToastSeconds() or Toast.SECONDS
+	return s == 0 and math.huge or s
+end
+
 local function show(item)
 	anchor()
 	if #Toast.shown == 0 then place() end   -- the chat may have been resized since the last time
@@ -370,7 +378,7 @@ local function show(item)
 	local bottom = buttons > 0 and 8 or Toast.PAD
 	f:SetHeight(max(Toast.MIN_HEIGHT, Toast.PAD + words + buttons + bottom))
 
-	f.remaining = action and action.seconds or (item.sample and Toast.SAMPLE_SECONDS) or Toast.SECONDS
+	f.remaining = action and action.seconds or (item.sample and Toast.SAMPLE_SECONDS) or duration()
 	Toast.shown[#Toast.shown + 1] = f
 	Toast.current, Toast.frame = Toast.shown[1].item, Toast.shown[1]
 	f:Show()

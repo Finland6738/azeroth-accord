@@ -1020,7 +1020,7 @@ alla regola di §9.6 sulla snackbar, che resta per le conferme dentro la finestr
   pila, il posto è dell'account (`account.settings.toastPos`). Nella metà alta dello schermo la pila cresce verso il basso.
   In Settings, carta *Notices*: **Mostra un avviso di prova** (resta 20 s) e **Ripristina la posizione**.
 - **Pila.** Al massimo **3** insieme, a 12 l'uno dall'altro, il più nuovo più lontano dall'angolo; 3 in attesa, oltre si
-  sommano. 6 s ciascuno (l'azione ha la sua durata); il tempo **si ferma sotto il mouse** e, finché il mouse è su un
+  sommano. 6 s ciascuno, o 4, 10 s o fino alla chiusura a scelta (#491; l'azione ha la sua durata); il tempo **si ferma sotto il mouse** e, finché il mouse è su un
   riquadro, quelli sullo schermo non si spostano.
 
 Non provato nel client vero.

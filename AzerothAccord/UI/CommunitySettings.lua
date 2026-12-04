@@ -43,6 +43,13 @@ local function layout(w)
 	S.SetPageHeight(w.scroll, w.page, w.height)
 end
 
+-- The keys of the player's switches of a feature.
+function Page.Keys(feature)
+	local out = {}
+	for i, row in ipairs(Page.PLAYER[feature] or {}) do out[i] = row.key end
+	return out
+end
+
 function Page.Refresh(f)
 	local w = f.communityWidgets
 	if not (w and C() and C().Enabled()) then return end
@@ -54,15 +61,17 @@ function Page.Refresh(f)
 			control:SetShown(row.needs == nil or C().Me(row.needs))
 		end
 		w.guildOff[feature]:SetShown(not guildOn)
+		if w.restore[feature] then ns.SettingsView.RefreshRestore(w.restore[feature], C().IsMeDefault(Page.Keys(feature))) end
 		w.guild[feature]:SetChecked(guildOn)
 	end
 	w.guildCard:SetShown(officer())
+	ns.SettingsView.RefreshRestore(w.restoreGuild, C().IsGuildDefault())
 	layout(w)
 end
 
 function Page.Build(holder, f)
 	local S = ns.SettingsView
-	local w = { me = {}, guild = {}, guildOff = {}, cards = {} }
+	local w = { me = {}, guild = {}, guildOff = {}, restore = {}, cards = {} }
 	f.communityWidgets = w
 	local scroll, page = S.ScrollPage(holder, w, "height", function() if w.guildCard then layout(w) end end)
 	w.scroll, w.page = scroll, page
@@ -79,6 +88,13 @@ function Page.Build(holder, f)
 		end
 		w.guildOff[feature] = card:Add(S.CardText(card, "Small", "warn"), 8)
 		w.guildOff[feature]:SetText(L["SET_COMMUNITY_GUILD_OFF"])
+		-- only a card with switches of the player has something to restore (#491)
+		if Page.PLAYER[feature] then
+			w.restore[feature] = card:Add(S.RestoreButton(card, function()
+				C():ResetMe(Page.Keys(feature))
+				Page.Refresh(f)
+			end), 10)
+		end
 		w.cards[#w.cards + 1] = card
 	end
 	local guild = S.StackCard(page)
@@ -91,6 +107,10 @@ function Page.Build(holder, f)
 			Page.Refresh(f)
 		end), 8)
 	end
+	w.restoreGuild = guild:Add(S.RestoreButton(guild, function()
+		C():ResetGuild()
+		Page.Refresh(f)
+	end), 10)
 	w.guildCard = guild
 	w.cards[#w.cards + 1] = guild
 	holder:SetScript("OnShow", function() Page.Refresh(f) end)

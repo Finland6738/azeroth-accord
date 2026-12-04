@@ -97,7 +97,7 @@ The second page of the Action Center, **Notices**, is the history of what the ad
 In [[Settings|Settings]], card **Notifications**, each kind of notice has its own choice of:
 
 - **Chat line**: one line starting with `Accord:`. Notices that arrive together are printed together, three lines at most and *and N more*.
-- **On-screen notice**: a box at the bottom left of the screen, above the chat, for 6 seconds (see [below](#on-screen-notices)). From `v0.15.0` it is on by default for the bank, the craft orders, the board, the auctions, the groups and new versions; the update switches it on once also if you already played (a notice you had silenced completely, or a groups box you had switched off, stays as you left it).
+- **On-screen notice**: a box at the bottom left of the screen, above the chat, for 6 seconds by default (see [below](#on-screen-notices)). From `v0.15.0` it is on by default for the bank, the craft orders, the board, the auctions, the groups and new versions; the update switches it on once also if you already played (a notice you had silenced completely, or a groups box you had switched off, stays as you left it).
 - **Sound**: a sound of the game, at most one every 10 seconds. It is off by default.
 
 The two switches for new requests and for decisions are the same as before, with the same default (on). With all three outputs off, the notices only go to the history.
@@ -109,7 +109,7 @@ The two switches for new requests and for decisions are the same as before, with
 A dark box with a bright **orange border** and a glow that pulses when it arrives. On the left the **icon** of what it is about (a group, the bank, a craft order, an auction, the board, an announcement, a poll, a kudos…), then the name of the section and the text.
 
 - **View**, or a click on the box, opens its page. The **✕** or a right click closes it. A rare sighting also has its **Share** button.
-- It stays 6 seconds, and **as long as the mouse is on it**.
+- It stays 6 seconds, and **as long as the mouse is on it**. *(next version)* [[Settings]] lets you choose 4, 6 or 10 seconds, or until you close it.
 - Up to **three** are on screen, one above the other; three more wait, and the ones beyond are summed up in one box, *N more notices*.
 - **Move them**: drag a box where you want. The place is saved for all your characters; in the upper half of the screen the boxes pile downwards.
 - In [[Settings|Settings]], card **Notifications**: **Show an example notice** brings one out for 20 seconds, to try the place, and **Reset position** puts them back at the bottom left.

@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (restore defaults, #491, review U-15)
+
+- *Settings* has a **Restore defaults** button on the cards that hold options (Appearance, Notices, Roster columns, Saved data) and, in *Community*, on the cards with your switches and on the officers' guild card. It restores only that card, after a second click, and is off while everything is at its default. Data (contacts, main character, absence, saved data) is never touched. The old *Default columns* button of that page is now this button.
+- *Settings > Notices*: **how long** an on-screen notice stays: 4, 6 (default) or 10 seconds, or until you close it. A notice with its own action keeps its own time.
+- Only Lua changed: `/reload` is enough. Checked in the tests, **not in the real client**.
+
+### Fixed (restore defaults, #491)
+
+- An option whose default is *off* was never recognised as being at its default.
+
 ### Added (global search, #486)
 
 - **Search all**: one search over the whole addon, from a button in the window's title bar (the magnifier at the end of the row of tabs in the guild window). It finds pages (by name, place and the words of their help), guild members and their alts, the recipes somebody of the guild can craft, and the items of the guild bank, the open orders and the wishlists, grouped by kind, 8 per group. A click opens the page on that row; Enter opens the first result; Esc closes it.

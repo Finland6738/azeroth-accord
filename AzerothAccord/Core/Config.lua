@@ -110,6 +110,7 @@ Config.defaults = {
 				apps = { chat = true, toast = true, sound = false, off = {} },      -- a new guild application, officers only (M22.3)
 			},
 			quiet = { on = false, from = 23, to = 8, instances = true },   -- quiet hours, local time (SPEC-13 §4)
+			toastSeconds = 6,       -- how long an on-screen notice stays (UI/Toast.lua, #491); 0: until closed
 			theme = "nebula", effects = true, animations = true, font = "addon", vision = "normal",   -- the look (M6.10), UI/Theme.lua
 			language = "auto",      -- the interface language (SPEC-27 §4, M23.2): "auto" or a table code; Core/Locales.lua
 			windowScale = 100,      -- the size of the Accord window in percent (UI/Window.lua, owner 2026-11-30)
@@ -178,6 +179,7 @@ Config.rules = {
 	["account.settings.syncPause"] = { type = "boolean" },
 	["account.settings.windowScale"] = { type = "number", min = 80, max = 130, integer = true },
 	["account.settings.toastPos"] = posRule(),   -- nil until the player moves the on-screen notices (UI/Toast.lua)
+	["account.settings.toastSeconds"] = { type = "number", min = 0, max = 10, integer = true },
 	["account.settings.font"] = { type = "string", enum = Config.FONT_SOURCES },
 	["account.settings.vision"] = { type = "string", enum = Config.VISIONS },
 	["account.settings.language"] = { type = "string", enum = Config.LANGUAGES },   -- an unknown one is "auto" (LANG-31)

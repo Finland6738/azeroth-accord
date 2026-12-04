@@ -57,7 +57,8 @@ end
 
 function Model.Default(key)
 	local o = byKey[key]
-	return o and defaultAt(o.path) or nil
+	if not o then return nil end
+	return defaultAt(o.path)   -- may be false
 end
 
 -- The saved value; an option that was never saved (or damaged) is its default.
@@ -316,6 +317,133 @@ function Model.ResetColumns()
 	model:Save()
 	if view.Changed then view:Changed(true) end
 	emit("SETTINGS_CHANGED", "columns")
+	return true
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- How long an on-screen notice stays (#491): account.settings.toastSeconds; 0 = until it is closed
+---------------------------------------------------------------------------------------------------------------------
+Model.TOAST_SECONDS = { 4, 6, 10, 0 }
+local TOAST_PATH = "account.settings.toastSeconds"
+
+function Model.GetToastSeconds()
+	local v = ns.Config and ns.Config.db and ns.Config:Get(TOAST_PATH)
+	for _, s in ipairs(Model.TOAST_SECONDS) do if v == s then return s end end
+	return defaultAt(TOAST_PATH)
+end
+
+function Model.SetToastSeconds(value)
+	local known = false
+	for _, s in ipairs(Model.TOAST_SECONDS) do known = known or value == s end
+	if not known then return false, "bad value" end
+	local ok, why = ns.Config:Set(TOAST_PATH, value)
+	if not ok then return false, why end
+	emit("SETTINGS_CHANGED", "toast")
+	return true
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- Restore defaults (#491): one card at a time, only settings the player can change there, never data
+---------------------------------------------------------------------------------------------------------------------
+-- Each card is a list of entries { changed = function() -> bool, restore = function() -> ok, why }.
+local ENTRIES = {}
+
+local function option(o)
+	return { changed = function() return not Model.IsDefault(o.key) end,
+		restore = function() return Model.Set(o.key, Model.Default(o.key)) end }
+end
+
+-- A value written straight at its path.
+local function setting(path, current)
+	return { changed = function() return current() ~= defaultAt(path) end,
+		restore = function() return ns.Config:Set(path, defaultAt(path)) end }
+end
+
+local function optionsOf(group, out)
+	for _, o in ipairs(Model.OPTIONS) do
+		if o.group == group and Model.Visible(o.key) then out[#out + 1] = option(o) end
+	end
+	return out
+end
+
+function ENTRIES.look()
+	local out = {}
+	for _, key in ipairs(Model.LOOK_ORDER) do
+		local path = Model.LOOK[key].path
+		out[#out + 1] = { changed = function() return Model.GetLook(key) ~= defaultAt(path) end,
+			restore = function() return Model.SetLook(key, defaultAt(path)) end }
+	end
+	out[#out + 1] = { changed = function() return Model.GetLanguage() ~= "auto" end,
+		restore = function() return Model.SetLanguage("auto") end }
+	return out
+end
+
+-- The Notices card: the options it shows; with the switch `actions`, also the outputs and kinds of each module, the
+-- quiet hours, and the duration and place of the on-screen notices.
+function ENTRIES.notices()
+	local out = optionsOf("notifications", {})
+	if not (ns.Notify and ns.Notify.Enabled()) then return out end
+	for _, def in ipairs(Model.NoticeModules()) do
+		local module = def.id
+		for _, output in ipairs(def.outputs or ns.Notify.OUTPUTS) do
+			local default = defaultAt("account.settings.notify." .. module .. "." .. output) == true
+			out[#out + 1] = { changed = function() return Model.GetOutput(module, output) ~= default end,
+				restore = function() return Model.SetOutput(module, output, default) end }
+		end
+		for _, k in ipairs(def.kinds) do
+			if not k.option and k.level ~= "quiet" and k.off and Model.KindShown(k) then
+				out[#out + 1] = { changed = function() return not Model.GetKind(module, k.id) end,
+					restore = function() return Model.SetKind(module, k.id, true) end }
+			end
+		end
+	end
+	-- `from` and `to` are written straight: SetQuiet would refuse a value equal to the other end's old one
+	for _, key in ipairs({ "on", "from", "to", "instances" }) do
+		out[#out + 1] = setting("account.settings.quiet." .. key, function() return Model.GetQuiet(key) end)
+	end
+	out[#out + 1] = setting(TOAST_PATH, Model.GetToastSeconds)
+	out[#out + 1] = { changed = function() return ns.Toast ~= nil and ns.Toast:Moved() end,
+		restore = function() return ns.Toast:ResetPosition() end }
+	return out
+end
+
+local function columnsChanged()
+	local model = ns.RosterView:Model()
+	local default = {}
+	for _, id in ipairs(model:DefaultColumns()) do default[id] = true end
+	for _, c in ipairs(ns.RosterModel.COLUMNS) do
+		if ns.RosterModel.ColumnOn(c) and model:HasColumn(c.id) ~= (default[c.id] == true) then return true end
+	end
+	return false
+end
+
+function ENTRIES.columns()
+	if not (ns.RosterModel and ns.RosterView and ns.RosterView.Model) then return {} end
+	return { { changed = columnsChanged, restore = function() return Model.ResetColumns() end } }
+end
+
+function ENTRIES.data() return optionsOf("data", {}) end
+
+-- Whether everything the card `group` ("look", "notices", "columns", "data") holds is at its default.
+function Model.IsGroupDefault(group)
+	for _, e in ipairs(ENTRIES[group] and ENTRIES[group]() or {}) do
+		if e.changed() then return false end
+	end
+	return true
+end
+
+-- Puts back the defaults of that card. Returns true, or false and the reason (read-only saved data).
+function Model.RestoreGroup(group)
+	if not ENTRIES[group] then return false, "unknown" end
+	local failed
+	for _, e in ipairs(ENTRIES[group]()) do
+		if e.changed() then
+			local ok, why = e.restore()
+			if not ok then failed = why or "?" end
+		end
+	end
+	emit("SETTINGS_CHANGED", group)
+	if failed then return false, failed end
 	return true
 end
 

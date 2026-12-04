@@ -14,7 +14,7 @@
 --                                 pages are tabs of the shell's row, M13.7) and the pages; the Settings page's
 --                                 controls are fields of the frame: .theme, .effects, .animations, .font (Appearance),
 --                                 .battleTag, .discordEdit, .save, .status, .main, .checks[key], .columnChecks[i],
---                                 .sizes[i], .clear ...; frame:Refresh() re-reads every value
+--                                 .sizes[i], .clear, .restore[card] (Restore defaults, #491) ...; frame:Refresh() re-reads every value
 --   View.AddPage(id, def)         another page beside "Settings" (M6.15: Info): def = { label, order, build(frame, f) },
 --                                 added while the files load, before any page is built; the selector (Widgets.Segmented)
 --                                 appears once there are two pages
@@ -197,6 +197,46 @@ local function say(fs, msg, token)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
+-- Restore defaults (#491)
+---------------------------------------------------------------------------------------------------------------------
+local function disarm(b)
+	b.confirmArm = nil
+	b:SetLabel(L["SET_RESTORE"])
+end
+
+-- The button of a card: "press, then Confirm"; leaving the page forgets the first press.
+function View.RestoreButton(parent, run)
+	local b = Widgets.Button(parent, { icon = ns.Assets.ActionIcon("SET_RESTORE"), text = L["SET_RESTORE"], style = "text",
+		confirm = true, onClick = function(self)
+			if not Widgets.Confirmed(self, "restore") then
+				self:SetLabel(L["CONFIRM_BUTTON"])
+				return
+			end
+			disarm(self)
+			run()
+		end })
+	b:HookScript("OnHide", disarm)
+	return b
+end
+
+-- Off while there is nothing to restore.
+function View.RefreshRestore(b, atDefault)
+	if atDefault then disarm(b) end
+	b:SetEnabled(not atDefault)
+end
+
+local function restoreButton(f, card, group, gap)
+	f.restore[group] = card:Add(View.RestoreButton(card, function()
+		local ok, why = Model().RestoreGroup(group)
+		if group == "look" then
+			say(f.lookStatus, ok and "" or L["SET_LOOK_FAILED"]:format(tostring(why)), "err")
+		end
+		View:Refresh()
+	end), gap or 10)
+	return f.restore[group]
+end
+
+---------------------------------------------------------------------------------------------------------------------
 -- Refresh
 ---------------------------------------------------------------------------------------------------------------------
 -- The language row: the menu, "Game: … Accord: …", and the reload line while the saved choice differs from the table in
@@ -310,6 +350,8 @@ local function refreshNotices(f)
 	f.toastSample:SetShown(on)
 	f.toastReset:SetShown(on)
 	f.toastReset:SetEnabled(ns.Toast ~= nil and ns.Toast:Moved())
+	f.toastSeconds.select:Select(M.GetToastSeconds(), true)
+	f.toastSeconds:SetShown(on)
 end
 
 local function refreshColumns(f)
@@ -482,6 +524,7 @@ local function refresh(f)
 	refreshColumns(f)
 	refreshData(f)
 	refreshBackup(f)
+	for group, button in pairs(f.restore) do View.RefreshRestore(button, Model().IsGroupDefault(group)) end
 	-- without a guild only the look stays (SPEC-25 §9.1, Q154): contacts, main, absence, notices, columns, data and backup
 	-- belong to a guild
 	local none = guildless()
@@ -681,6 +724,7 @@ local function buildLook(f, page)
 	f.fontNote = card:Add(text(card, "Small", "text-3"), 6)
 	f.fontNote:SetText(L["SET_LOOK_FONT_NOTE"])
 	f.lookStatus = card:Add(text(card, "Small", "text-2"), 6)
+	restoreButton(f, card, "look", 8)
 	return card
 end
 
@@ -785,6 +829,13 @@ local function buildNotices(f, page)
 	hour("from", "SET_QUIET_FROM")
 	hour("to", "SET_QUIET_TO")
 	toggle("instances", "SET_QUIET_INSTANCES")
+	-- how long an on-screen notice stays (#491)
+	f.toastSeconds = card:Add(hourRow(card, L["SET_TOAST_SECONDS"], function(v) M.SetToastSeconds(v) end, 200), 14)
+	local durations = {}
+	for i, v in ipairs(M.TOAST_SECONDS) do
+		durations[i] = { id = v, text = v == 0 and L["SET_TOAST_UNTIL_CLOSED"] or L["SET_TOAST_SECONDS_VALUE"]:format(v) }
+	end
+	f.toastSeconds.select:SetChoices(durations)
 	f.toastSample = Widgets.Button(card, { icon = ns.Assets.ActionIcon("SET_TOAST_SAMPLE"), text = L["SET_TOAST_SAMPLE"], style = "tonal", width = 220,
 		onClick = function() if ns.Toast then ns.Toast:ShowSample() end end })
 	f.toastReset = Widgets.Button(card, { icon = ns.Assets.ActionIcon("SET_TOAST_RESET"), text = L["SET_TOAST_RESET"], style = "text", width = 180,
@@ -792,6 +843,7 @@ local function buildNotices(f, page)
 	f.toastRow = card:Add(controlRow(card, f.toastSample, f.toastReset), 14)
 	f.noticeNote = card:Add(text(card, "Small", "text-3"), 8)
 	f.noticeNote:SetText(L["SET_NOTIFY_NOTE"])
+	restoreButton(f, card, "notices")
 	return card
 end
 
@@ -809,8 +861,7 @@ local function buildColumns(f, page)
 		box:SetWidth(width)
 		box:SetHeight(max(1, Widgets.Flow(box, f.columnsShown or {}, width)))
 	end
-	f.columnsReset = card:Add(Widgets.Button(card, { icon = ns.Assets.ActionIcon("COLUMNS_RESET"), text = L["COLUMNS_RESET"], style = "text",
-		onClick = function() Model().ResetColumns() View:Refresh() end }), 10)
+	f.columnsReset = restoreButton(f, card, "columns")
 	return card
 end
 
@@ -832,6 +883,7 @@ local function buildData(f, page)
 	f.checks[o.key] = card:Add(switchRow(card, L[o.label], { L[o.label], L[o.tip] },
 		function(on) M.Set(o.key, on) end), 14)
 	f.syncPauseLine = card:Add(text(card, "Small", "text-3"), 6)
+	restoreButton(f, card, "data")
 	return card
 end
 
@@ -853,7 +905,7 @@ end
 
 -- The Settings page: the cards on a page that scrolls with the wheel.
 local function buildSettingsPage(holder, f)
-	f.checks, f.columnChecks, f.sizes = {}, {}, {}
+	f.checks, f.columnChecks, f.sizes, f.restore = {}, {}, {}, {}
 	local scroll, page = View.ScrollPage(holder, f, "pageHeight", function() if f.cards then layout(f) end end)
 	f.scroll, f.page = scroll, page
 	f.cards = { buildLook(f, page), buildContacts(f, page), buildMain(f, page), buildAbsence(f, page), buildNotices(f, page), buildColumns(f, page),
