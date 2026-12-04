@@ -31,8 +31,8 @@ local type, ipairs = type, ipairs
 FirstRun.AUTO = true
 FirstRun.WELCOME_WAIT = 5   -- seconds after the login, past the first chat lines of the game
 
--- locale-key: WHATSNEW_LINE_MINIMAP WHATSNEW_LINE_DOTS WHATSNEW_LINE_SETUP WHATSNEW_LINE_LOOK
-FirstRun.NEWS = { "WHATSNEW_LINE_MINIMAP", "WHATSNEW_LINE_DOTS", "WHATSNEW_LINE_SETUP", "WHATSNEW_LINE_LOOK" }
+-- locale-key: WHATSNEW_LINE_CATALOG WHATSNEW_LINE_LISTING WHATSNEW_LINE_SEARCH WHATSNEW_LINE_FONTS WHATSNEW_LINE_MINIMAP
+FirstRun.NEWS = { "WHATSNEW_LINE_CATALOG", "WHATSNEW_LINE_LISTING", "WHATSNEW_LINE_SEARCH", "WHATSNEW_LINE_FONTS", "WHATSNEW_LINE_MINIMAP" }
 
 local function config() return ns.Config and ns.Config.db and ns.Config.db.account and ns.Config or nil end
 

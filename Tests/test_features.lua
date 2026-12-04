@@ -3,7 +3,7 @@
 -- over from a development build. The shipped code has every milestone's switch on (M9 since M9.10, M10 since M10.10,
 -- "raid" since M11.8, "recruit" since M12.9, "econ" since M13.11,
 -- "bulletin" since M14.6, "community" since M15.8, "quests" since M16.6, "professions" since M17.7, "groupfinder" since M18.6, "buildkit" since M18.14,
--- "personal" since M19.7, "discovery" since M20.6): their features are
+-- "personal" since M19.7, "discovery" since M20.6, "catalog" since M24.7): their features are
 -- there, and each switch still hides its own when a test turns it off.
 local function A() return AzerothAccord end
 
@@ -724,5 +724,16 @@ describe("the switch of M22 (on since M22.4)", function()
 		falsy(A().Features.On("applications"), "without discovery")
 		A().Features.discovery = true
 		eq(#Mock.errors, 0)
+	end)
+end)
+
+describe("the catalogue switch, as shipped", function()
+	it("is on and needs `discovery`", function()
+		eq(A().Features.catalog, true)
+		truthy(A().Features.On("catalog"))
+		deepEq(A().Features.REQUIRES.catalog, { "discovery" })
+		A().Features.discovery = false
+		falsy(A().Features.On("catalog"), "without discovery")
+		A().Features.discovery = true
 	end)
 end)

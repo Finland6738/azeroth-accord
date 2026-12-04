@@ -514,7 +514,7 @@ describe("List in the realm catalogue (M24.6, SPEC-25 §16.2)", function()
 end)
 
 describe("the Publish page with the switch catalog off", function()
-	before_boot(setup(1))
+	before_boot(setup(1, { discovery = true, catalog = false }))
 
 	it("has no catalogue switch", function()
 		openPage()

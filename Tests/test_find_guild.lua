@@ -528,7 +528,7 @@ end)
 
 ---------------------------------------------------------------------------------------------------------------------
 describe("Find a guild with the switch `catalog` off", function()
-	before_boot(outsider({ discovery = true }))
+	before_boot(outsider({ discovery = true, catalog = false }))
 
 	it("is Discovered guilds as before: no segment, Remove deletes, no row in What I share", function()
 		asked("Hand Picked")

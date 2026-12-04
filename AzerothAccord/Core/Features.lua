@@ -115,7 +115,7 @@
 --          officers' choice (M24.2: the data set `gcat` and its summary `gc`, Data/GuildCatalog.lua, and the list of
 --          discovered guilds without its cap) and the steps that follow (the automatic requests by proximity, who answers
 --          them, the page Find a guild, the officers' switch). It needs `discovery` (Features.REQUIRES). Off: `gcat` is
---          neither written, accepted nor sent, and the discovered guilds are those of M20. Off until M24.7.
+--          neither written, accepted nor sent, and the discovered guilds are those of M20. On since M24.7.
 --   memberRecipes  one member's own recipe list in the Professions view (SPEC-06 §2.1). Off since 2026-11-27 (owner): a
 --          click on a member's profession shows the guild's recipes of that profession instead, and a crafter's row
 --          opens nothing. The code and its tests stay (the tests switch it on).
@@ -124,7 +124,7 @@ local ipairs = ipairs
 ns = ns or {}
 local Features = { season = true, raid = true, actions = true, groups = true, census = true, recruit = true, econ = true,
 	bulletin = true, auctions = true, community = true, quests = true, professions = true,
-	groupfinder = true, buildkit = true, personal = true, discovery = true, security = true, applications = true, catalog = false,
+	groupfinder = true, buildkit = true, personal = true, discovery = true, security = true, applications = true, catalog = true,
 	memberRecipes = false }
 ns.Features, ns.modules = Features, ns.modules or {}
 ns.modules.Features = Features

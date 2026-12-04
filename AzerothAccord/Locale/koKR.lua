@@ -5414,10 +5414,11 @@ L["WHATSNEW_NOTE"] = "Azeroth Accord가 업데이트되었습니다: 새 소식�
 L["WHATSNEW_NOTICE_MANY"] = "Azeroth Accord 새 소식 알림 %d개"
 L["ABOUT_WHATSNEW"] = "새 소식"
 L["TAB_NEW"] = "신규"
+L["WHATSNEW_LINE_CATALOG"] = "길드 찾기: 길드가 없을 때, 목록에 올린 길드의 길드원을 만나면 그 길드가 들어옵니다."
+L["WHATSNEW_LINE_LISTING"] = "장교: 관리자 → 공개 프로필 → 게시에서 길드를 목록에 올리세요(켜기 전에는 꺼져 있습니다)."
+L["WHATSNEW_LINE_SEARCH"] = "제목 표시줄의 돋보기로 애드온 전체를 검색합니다."
+L["WHATSNEW_LINE_FONTS"] = "러시아어, 한국어, 중국어가 더 이상 빈 네모로 보이지 않습니다."
 L["WHATSNEW_LINE_MINIMAP"] = "미니맵 옆 버튼으로 Accord를 엽니다. 설정에서 숨길 수 있습니다."
-L["WHATSNEW_LINE_DOTS"] = "아직 열지 않은 페이지에는 점이 표시됩니다."
-L["WHATSNEW_LINE_SETUP"] = "장교: 할 일 센터가 길드의 Accord 설정을 안내합니다."
-L["WHATSNEW_LINE_LOOK"] = "더 알아보기 쉬운 컨트롤: 둥근 분할 버튼, 켜진 항목은 청록색, 평평한 체크 상자와 입력란."
 
 -- the floating notification icon and the applications' Action Center row (issue #529)
 L["FLOAT_LINE"] = "%s · %s"

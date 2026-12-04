@@ -39,10 +39,10 @@ local function publish()
 end
 
 ---------------------------------------------------------------------------------------------------------------------
-describe("the switch of M24 (off until M24.7)", function()
-	before_boot(setup(1, { discovery = true }))
+describe("the switch of M24 (on since M24.7)", function()
+	before_boot(setup(1, { discovery = true, catalog = false }))
 
-	it("ships off and needs `discovery`; off, the set is neither written nor accepted", function()
+	it("needs `discovery`; off, the set is neither written nor accepted", function()
 		eq(A().Features.catalog, false)
 		falsy(A().Features.On("catalog"))
 		deepEq(A().Features.REQUIRES.catalog, { "discovery" })

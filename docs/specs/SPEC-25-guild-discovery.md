@@ -610,7 +610,7 @@ Specifica di M24 ([roadmap](../roadmap/M24-realm-guild-catalogue.md)), scritta i
 7. *Discovered guilds* diventa **Find a guild**, con il filtro *All · Discovered · Catalogue* (Q275).
 8. **I dettagli** (Q278, stesso giorno): almeno 5 s tra due richieste automatiche, una alla volta, fuori dai limiti del clic destro; una risposta automatica si tiene solo con `c = 1`; il logo solo all'apertura della pagina (poi cambiato: Q279, il pulsante *Load full profile*); nessun toast per una gilda nuova; una gilda tolta non torna da sola.
 
-**Interruttore.** Tutto M24 sta dietro l'interruttore `catalog` di `Core/Features.lua`, che **richiede** `discovery` (`Features.REQUIRES`) ed è **spento fino a M24.7**. Spento: nessuna richiesta automatica parte, nessuna si accetta, l'insieme `gcat` non si scrive né si sincronizza, e *Discovered guilds* è quella di §9.3.
+**Interruttore.** Tutto M24 sta dietro l'interruttore `catalog` di `Core/Features.lua`, che **richiede** `discovery` (`Features.REQUIRES`) ed è rimasto **spento fino a M24.7** (ora è acceso, §16.18). Spento: nessuna richiesta automatica parte, nessuna si accetta, l'insieme `gcat` non si scrive né si sincronizza, e *Discovered guilds* è quella di §9.3.
 
 **Criterio di uscita** (M24.7, nel gioco): un ufficiale accende *List in the realm catalogue*. Un personaggio senza gilda della stessa fazione passa il mouse su un membro con Accord di quella gilda, senza clic destro: entro pochi secondi la gilda è in *Find a guild* sotto *Catalogue*, confermata. Lo stesso personaggio che passa il mouse su un altro membro della stessa gilda nelle 24 ore seguenti non manda nulla. Una gilda che non ha acceso l'interruttore non entra mai da sola.
 
@@ -783,3 +783,7 @@ L'interruttore degli ufficiali di §16.2, con l'interruttore `catalog` ancora sp
 - **Profilo ritirato**: l'interruttore è disattivato e mostra la scelta, che resta; nessuno risponde (`GuildCatalog:Listed()`). Pubblicando di nuovo, la gilda torna in catalogo.
 - In modalità demo è spento e disattivato. `UI/ProfileEditorModel.lua` non è cambiato. Nessuna icona nuova.
 - Provato nei test e nel simulatore, **non nel client vero** [verify].
+
+### 16.18 Fatto in M24.7
+
+L'interruttore `catalog` è **acceso**; i passi §16.13–§16.17 che lo dicono spento descrivono lo stato di allora. La checklist nel gioco è [docs/checklists/M24.md](../checklists/M24.md), con le verifiche di §16.12. La `v0.24.0` la tagga il proprietario dopo la checklist. Provato nei test, **non nel client vero** [verify].

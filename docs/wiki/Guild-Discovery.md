@@ -2,9 +2,9 @@
 
 > **New in `v0.20.0`**. Nothing on these pages has been checked in the real game.
 
-**Guild discovery** lets a player **without a guild** find out about a guild that uses Accord: they right-click a member, and a side panel shows the **public profile** that the guild's officers wrote. It is the one thing Accord shows to people **outside** a guild, so it is built to give away as little as possible.
+**Guild discovery** lets a player **without a guild** find out about a guild that uses Accord: they right-click a member (or, from `v0.24.0`, simply meet one of a guild that lists itself), and Accord shows the **public profile** that the guild's officers wrote. It is the one thing Accord shows to people **outside** a guild, so it is built to give away as little as possible.
 
-- **Only on request.** Nothing is broadcast and there is no list of all guilds. The profile travels only as the answer to a request, in a private addon whisper between the two players.
+- **Only between two players.** Nothing is broadcast, there is no channel and there is no list of all guilds. The profile travels only as the answer to a request, in a private addon whisper. The request is your right-click or, from `v0.24.0`, one your Accord sends when you meet a member; only a guild whose officers [listed it](#list-the-guild-in-the-realm-catalogue) answers that one.
 - **Only what the officers chose.** The profile has parts (Identity, About, Activity, Recruitment, Requirements, Contact, Members); the officers switch each one on or off, and only the parts switched on are ever sent.
 - **Never a member.** No member's name, rank, note, zone, level or login time is in an answer, and the panel has no *Whisper* button to a member.
 
@@ -14,7 +14,7 @@ From `v0.22.0` the page also has **Apply**, the one way to contact a guild: see 
 
 Accord now opens for a character **without a guild**: `/accord`, the minimap button and the addons compartment open the window with a short rail: **Guilds**, **Personal** and **Settings**.
 
-From the next version the **Guilds** destination has the **Guild Finder** picture (a tower with three banners), and the same picture is a small round **Guild Finder icon on your screen**:
+From `v0.24.0` the **Guilds** destination has the **Guild Finder** picture (a tower with three banners), and the same picture is a small round **Guild Finder icon on your screen**:
 
 - **Left click** opens **Guilds → Discover**.
 - **Right click** shows a short list of your applications, the new answers first, with **Open my applications** and **Open Accord**.
@@ -44,9 +44,9 @@ If nothing arrives in 15 seconds the panel says *No answer from this player's Ac
 
 A guild that uses Accord but has not published a profile answers *uses Accord but has not published a profile*.
 
-### Discovered guilds
+### Your guild list
 
-Every guild you ask about stays in **Discovered guilds**, a table on your computer: emblem, name, faction, commitment, activities, recruiting, whether you meet the requirements, when you discovered it and how old your copy is. Click a column to sort, click a row to read the profile in **Discover**, and use **Remove** (click twice) to take a guild out. It keeps up to 100 guilds, shows the ones of your realm, and marks a copy older than 30 days. **Filters** narrow the list: *Recruiting only*, *Looking for my class*, *Requirements met*, *New player friendly*, and menus for role, language, commitment, activity, day and play time. The language menus here and on the application form can be searched by typing, with your game's language first and *Other* last. A language added by a newer version of the addon is not shown until you update.
+Every guild you ask about stays in **Find a guild** (until `v0.23.0` the page was *Discovered guilds*), a table on your computer: emblem, name, faction, commitment, activities, recruiting, whether you meet the requirements, when you discovered it and how old your copy is. Click a column to sort, click a row to read the profile in **Discover**, and use **Remove** (click twice) to take a guild out. It shows the ones of your realm and marks a copy older than 30 days. **Filters** narrow the list: *Recruiting only*, *Looking for my class*, *Requirements met*, *New player friendly*, and menus for role, language, commitment, activity, day and play time. The language menus here and on the application form can be searched by typing, with your game's language first and *Other* last. A language added by a newer version of the addon is not shown until you update.
 
 The list is kept in your personal file, **not** in the guild's data, and it is never sent or exported.
 
@@ -54,15 +54,15 @@ Joining a guild brings the usual rail back; leaving one shows this home again.
 
 ### Find a guild
 
-> **From `v0.24.0`** (the realm guild catalogue). Until then the page is *Discovered guilds*, as above.
+> **From `v0.24.0`** (the realm guild catalogue).
 
-*Discovered guilds* becomes **Find a guild**. Guilds that chose to be listed arrive on their own: when you **target**, **mouse over** or **group with** one of their members who has Accord, your Accord asks them for the public profile in a private whisper, without a right-click. Nameplates do not count, only your own faction, and a guild is asked at most once a day. The member learns that you use Accord and have no guild; their Accord neither shows nor saves it. *Settings → What I share* says the same in its **Guild catalogue** row.
+Guilds that chose to be listed also arrive in **Find a guild** on their own: when you **target**, **mouse over** or **group with** one of their members who has Accord, your Accord asks them for the public profile in a private whisper, without a right-click. Nameplates do not count, only your own faction, and a guild is asked at most once a day. The member learns that you use Accord and have no guild; their Accord neither shows nor saves it. *Settings → What I share* says the same in its **Guild catalogue** row.
 
 - **All · Discovered · Catalogue** above the filters: *Discovered* are the guilds you asked for with *Discover guild*, *Catalogue* the ones that arrived on their own. Every filter works on both.
 - A guild of the catalogue has a megaphone and the word **Catalogue** in the **Source** column, and shows its emblem, not its custom logo, in the list.
 - Opening the page or a guild asks nobody for anything. The custom logo of a guild of the catalogue is downloaded **only** by **Load full profile** on its page, never by a right-click. The button asks the member who has just answered, or else the member you target, when they are of that guild, or a member who answered since you logged in, with the same limits as *Discover guild*. When nobody can be asked, the button is greyed out and its tooltip tells you to right-click a member and choose **Discover guild**.
 - The line under the filters says how many guilds arrived **since you last looked**. There is no pop-up for a new guild.
-- There is **no limit** on the number of guilds and none leaves with age; a copy older than 30 days is still marked.
+- There is **no limit** on the number of guilds (until `v0.23.0` the list kept 100) and none leaves with age; a copy older than 30 days is still marked.
 - **Remove** (click twice) takes a guild out for good: it does **not** come back on its own. A right-click on one of its members and *Discover guild* brings it back.
 - A right-click on a member whose Accord has just answered on its own shows that answer at once: in the 10 minutes after it, they do not answer again.
 
@@ -108,7 +108,7 @@ Your Accord also counts, for your own characters, the dungeon runs, battleground
 
 ## What leaves the guild
 
-Only the officers' public profile, only when a player outside asks, only in a whisper, with the parts the officers switched on. If you prefer, the officers can take the profile back at any time.
+Only the officers' public profile, only in a whisper, with the parts the officers switched on: when a player outside asks for it with *Discover guild* or, for a guild listed in the realm catalogue, when a player without a guild meets one of its members. If you prefer, the officers can take the profile back at any time.
 
 ## Commands
 

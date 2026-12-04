@@ -61,7 +61,7 @@ The panel has **two levels of navigation**, the same in the guild window and in 
 - **From `v0.16.0`**: the [[Quests|Quests]] page of Groups.
 - **From `v0.17.0`**: the **Levelling** page of Professions and the tracker beside the profession window ([[Professions and Recipes|Professions-and-Recipes]]).
 - **From `v0.18.1`**: the **Builds** destination, with five pages ([[Guild builds|Guild-Builds]]).
-- **From `v0.20.0`**: the **Public profile** page of Guild and of Officers, and for a character without a guild a short rail with **Guilds** (**Discover**, **Discovered guilds**), **Personal** and **Settings** ([[Guild discovery|Guild-Discovery]]).
+- **From `v0.20.0`**: the **Public profile** page of Guild and of Officers, and for a character without a guild a short rail with **Guilds** (**Discover**, **Find a guild**, which was *Discovered guilds* until `v0.23.0`), **Personal** and **Settings** ([[Guild discovery|Guild-Discovery]]).
 - **From `v0.19.1`**: five more pages of **Personal**: **Over time** (gold and time played), **Diary**, **Played with**, **To-do** and **Blacklist** ([[Personal|Personal]]).
 - **From `v0.19.0`**: the **Personal** destination, with all the characters of your account ([[Personal|Personal]]); the item tooltips list who holds an item.
 - **From `v0.14.0`**: the **Announcements** and **MOTD history** pages of Home ([[Announcements|Announcements]], [[MOTD History|MOTD-History]]) and the **Polls** and **Kudos** pages of Community ([[Polls|Polls]], [[Kudos|Kudos]]).

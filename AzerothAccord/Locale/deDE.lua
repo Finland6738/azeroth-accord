@@ -5251,10 +5251,11 @@ L["WHATSNEW_NOTE"] = "Azeroth Accord wurde aktualisiert: Sieh dir die Neuerungen
 L["WHATSNEW_NOTICE_MANY"] = "%d Hinweise auf Neuerungen in Azeroth Accord"
 L["ABOUT_WHATSNEW"] = "Neuerungen"
 L["TAB_NEW"] = "neu"
+L["WHATSNEW_LINE_CATALOG"] = "Gilde finden: Ohne Gilde kommen eingetragene Gilden an, wenn du einem ihrer Mitglieder begegnest."
+L["WHATSNEW_LINE_LISTING"] = "Offiziere: Tragt eure Gilde unter Offiziere → Öffentliches Profil → Veröffentlichen ein (aus, bis ihr es einschaltet)."
+L["WHATSNEW_LINE_SEARCH"] = "Durchsuche das ganze Addon mit der Lupe in der Titelleiste."
+L["WHATSNEW_LINE_FONTS"] = "Russisch, Koreanisch und Chinesisch erscheinen nicht mehr als leere Kästchen."
 L["WHATSNEW_LINE_MINIMAP"] = "Eine Schaltfläche an der Minikarte öffnet Accord. Du kannst sie in den Einstellungen ausblenden."
-L["WHATSNEW_LINE_DOTS"] = "Ein Punkt markiert die Seiten, die du noch nicht geöffnet hast."
-L["WHATSNEW_LINE_SETUP"] = "Offiziere: Die Aktionszentrale führt euch durch die Einrichtung von Accord für eure Gilde."
-L["WHATSNEW_LINE_LOOK"] = "Klarere Bedienelemente: runde Segmentschaltflächen, Türkis für Aktives, flache Kästchen und Felder."
 
 -- the floating notification icon and the applications' Action Center row (issue #529)
 L["FLOAT_LINE"] = "%s · %s"

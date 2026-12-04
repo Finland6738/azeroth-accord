@@ -5268,10 +5268,11 @@ L["WHATSNEW_NOTE"] = "Azeroth Accord обновлён: посмотрите, ч�
 L["WHATSNEW_NOTICE_MANY"] = "Уведомлений о новом в Azeroth Accord: %d"
 L["ABOUT_WHATSNEW"] = "Что нового"
 L["TAB_NEW"] = "новое"
+L["WHATSNEW_LINE_CATALOG"] = "Найти гильдию: без гильдии вы получаете гильдии из каталога, встречая их участников."
+L["WHATSNEW_LINE_LISTING"] = "Офицерам: внесите гильдию в каталог: Офицеры → Публичный профиль → Публикация (выключено, пока не включите)."
+L["WHATSNEW_LINE_SEARCH"] = "Поиск по всему аддону — лупа в строке заголовка."
+L["WHATSNEW_LINE_FONTS"] = "Русский, корейский и китайский текст больше не выглядит пустыми квадратами."
 L["WHATSNEW_LINE_MINIMAP"] = "Кнопка у миникарты открывает Accord. Её можно скрыть в настройках."
-L["WHATSNEW_LINE_DOTS"] = "Точкой отмечены страницы, которые вы ещё не открывали."
-L["WHATSNEW_LINE_SETUP"] = "Офицерам: Центр действий проведёт по настройке Accord для гильдии."
-L["WHATSNEW_LINE_LOOK"] = "Понятнее управление: скруглённые сегментные кнопки, бирюзовый для включённого, плоские флажки и поля."
 
 -- the floating notification icon and the applications' Action Center row (issue #529)
 L["FLOAT_LINE"] = "%s · %s"

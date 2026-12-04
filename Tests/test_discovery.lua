@@ -778,7 +778,7 @@ describe("answering an automatic request (SPEC-25 §16.5)", function()
 end)
 
 describe("an automatic request with the switch `catalog` off", function()
-	before_boot(member())
+	before_boot(member({ discovery = true, catalog = false }))
 
 	it("is not answered, whatever the store holds", function()
 		putRecord()

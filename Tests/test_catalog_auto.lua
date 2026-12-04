@@ -336,7 +336,7 @@ end)
 
 ---------------------------------------------------------------------------------------------------------------------
 describe("the switch `catalog` off", function()
-	before_boot(outsider({ discovery = true }))
+	before_boot(outsider({ discovery = true, catalog = false }))
 
 	it("sends nothing on its own and shows no line in the debug", function()
 		settle()

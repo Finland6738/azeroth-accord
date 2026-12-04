@@ -324,7 +324,8 @@ describe("Discovered guilds (SPEC-25 §9.3, Q147)", function()
 		isNil(e.p.on); isNil(e.p.roster); isNil(e.st.names)
 	end)
 
-	it("keeps at most 100 guilds: the oldest leaves", function()
+	it("keeps at most 100 guilds with the switch `catalog` off: the oldest leaves", function()
+		A().Features.catalog = false
 		for i = 1, 101 do
 			Mock.Advance(1)
 			truthy(Dd():Put({ g = "Guild " .. i, f = "Horde", p = profile(), got = GetServerTime() }))

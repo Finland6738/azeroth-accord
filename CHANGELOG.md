@@ -4,9 +4,18 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-04
+
+### Added (realm guild catalogue switched on, checklist and release prep, M24.7, #530)
+
+- The switch **`catalog` is on**: the realm guild catalogue of M24.2–M24.6 (the entries below) is now visible and active. Without a guild, **Find a guild** replaces *Discovered guilds* and guilds that list themselves arrive when you meet one of their members; officers have **List in the realm catalogue** on *Publish*, off until they switch it on. The list of discovered guilds no longer stops at 100.
+- [docs/checklists/M24.md](docs/checklists/M24.md): the in-game check of the catalogue. The wiki and both READMEs are up to date.
+- *What is new* (the Info page and the notice after the update) tells of the catalogue, the search, the fonts and the minimap button, in the nine languages.
+- Only Lua changed in this step: `/reload` is enough (coming from `v0.23.0`, **restart the game**: there are new files). **Not checked in the real game.** `v0.24.0` is tagged by the owner after the check; the full tests and CI were not waited for.
+
 ### Added (realm guild catalogue, the officers' switch, M24.6, #530)
 
-- **Nothing to see yet**: still behind the switch `catalog`, off until M24.7.
+- Behind the switch `catalog`, switched on in M24.7.
 - With it on, **Officers → Public profile → Publish** has **List in the realm catalogue**, under the parts: off by default, usable only while the profile is published, with a tooltip that says what it means. It is saved at once (the set `gcat`), apart from the profile's draft. Switching it off, or taking the profile back, stops members answering automatic requests; the choice is kept for the next publication.
 - Texts in the nine languages. Only Lua changed: `/reload` is enough. Checked in the tests, **not in the real client**.
 
@@ -17,7 +26,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added (realm guild catalogue, Find a guild, M24.5, #530)
 
-- **Nothing to see yet**: still behind the switch `catalog`, off until M24.7.
+- Behind the switch `catalog`, switched on in M24.7.
 - With it on, *Discovered guilds* becomes **Find a guild**: one list with **All · Discovered · Catalogue** and the same filters for every row. A guild that arrived on its own has the megaphone and the word *Catalogue*, and no logo in the list. The page says how many arrived since you last looked.
 - **Remove** now keeps a guild out: it does not come back on its own, and a right-click on one of its members brings it back.
 - A right-click on a member who answered on their own in the last 10 minutes shows what they just sent, instead of *No answer* (they do not answer again in that time).
@@ -32,7 +41,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added (realm guild catalogue, who answers, M24.4, #530)
 
-- **Nothing to see yet**: still behind the switch `catalog`, off until M24.7.
+- Behind the switch `catalog`, switched on in M24.7.
 - With it on, a member answers an automatic request only when their guild chose the catalogue and has a published profile; any other stays silent, and a right-click right after still gets its answer. The limits of *Discover guild* do not change.
 - A character without a guild keeps an automatic answer only when it says the guild is listed and names the guild the game shows for that player: an older Accord that answers anyway adds nothing. The copy is marked as from the catalogue, *Apply* can reach that member, and no logo is downloaded.
 - Measured in the simulator with 200 guilds in a capital: 60 B sent per guild and about 650 B per new profile received (48 B for an unchanged one a day later).
@@ -40,7 +49,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added (realm guild catalogue, automatic requests, M24.3, #530)
 
-- **Nothing to see yet**: still behind the switch `catalog`, off until M24.7.
+- Behind the switch `catalog`, switched on in M24.7.
 - With it on, a character without a guild asks on its own for a guild's public profile when they meet one of its members (target, mouse over, party or raid; never nameplates): same faction only, once a day per guild, one request at a time and at least 5 s apart, never in combat, during a boss, inside an instance with the pause on, or in the first 30 s after login. The requests write nothing in the chat and do not count against *Discover guild*'s limits. `/accord debug` shows counts only. The answers are not kept yet (M24.4).
 - Only Lua changed: `/reload` is enough. Checked in the tests, **not in the real client**.
 
@@ -52,7 +61,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added (realm guild catalogue, data, M24.2, #530)
 
-- **Groundwork only, nothing to see yet**: M24 stays behind a new switch, `catalog`, off until M24.7.
+- Groundwork: M24 stayed behind a new switch, `catalog`, until M24.7.
 - A new data set, `gcat`, holds the officers' choice to list the guild in the realm catalogue: one small record, written and passed on only by officers and synced only inside the guild. Clients up to 0.23 ignore it.
 - The list of discovered guilds can mark a guild that arrived on its own, remember when it was last asked automatically and remember a guild the player took out; with the switch on it has no limit of 100. Entries saved before stay valid.
 - A new file is in the TOC: **restart the game** (a `/reload` is not enough). Checked in the tests and the network simulator, **not in the real client**.
