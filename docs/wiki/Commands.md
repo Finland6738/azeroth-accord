@@ -44,7 +44,32 @@ Type them in the chat box. `/acc` works everywhere `/accord` does.
 | `/accord demo` | Fills every view with an **invented guild**, to try the addon without a guild or to show it. Nothing is sent and nothing is saved; type it again to leave (see [Demo mode](#demo-mode)) |
 | `/accord debug` | Opens a diagnostic report, already selected: press Ctrl+C and paste it into a bug report. It contains no player, guild, BattleTag or Discord names |
 | `/accord debug talents` | Shows the talent trees as your client gives them (numbers only, no names), to copy into a bug report about the trees of [Guild builds](Guild-Builds) *(M15.6, from `v0.15.0`)* |
+| `/accord <page>` | Opens the page of the window with that id: see [Pages by id](#pages-by-id) |
 | `/accord help` | Lists the commands in the chat |
+| `/accord help <word>` | Lists only the help lines that contain that word (any letter case), for example `/accord help bank`; with none, one line says so |
+
+An unknown command prints one line that points to `/accord help`.
+
+## Pages by id
+
+`/accord <page>` opens any page you can see, also those without a command of their own. Ids are the same in every language. `view:page` opens one page of a view that has several.
+
+| Destination | Ids |
+|---|---|
+| Home | `actions` (`actions:inbox`, `actions:notices`), `news`, `motd` |
+| Personal | `characters`, `search`, `timers`, `progress`, `overtime`, `diary`, `todo`, `partners`, `blacklist` |
+| Guild | `roster`, `reputation`, `mentors`, `addons`, `profile` |
+| Groups | `groups`, `quests`, `rallies` |
+| Professions | `professions`, `orders`, `shopping`, `levelling` |
+| Economy | `bank`, `market`, `goals` |
+| Builds | `build`, `talents`, `gear`, `stats`, `guides` |
+| Raid | `season`, `events`, `raid`, `availability` |
+| Community | `handbook`, `polls`, `kudos`, `rares`, `legacy`, `bingo`, `quiz`, `santa` |
+| Officers | `officers` (`officers:inactive`, `officers:queue`, `officers:timeline`, `officers:applications`, `officers:trials`, `officers:profile`, `officers:security`) |
+| Settings | `settings` (`settings:share`, `settings:community`, `settings:info`) |
+| Guilds (without a guild) | `discover`, `discovered`, `applications` |
+
+Where a word is both a command and an id (`blacklist`, `builds`, `shopping`...), the command wins. An id of a page you cannot see (an officers' page for a member) counts as an unknown command.
 
 A view that is not in your version yet answers "This part is coming soon".
 

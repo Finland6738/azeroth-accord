@@ -1104,6 +1104,16 @@ function Shell:Toggle()
 	return false
 end
 
+-- True when `/accord <key>` can answer for `key` (a view id or "id:page"): a page that shows now; without a guild and
+-- its home, any registered view, so that OpenView says why nothing opens.
+function Shell:IsPageKey(key)
+	local id, page = Shell.SplitKey(self:Resolve(key))
+	local view = id and self.views[id]
+	if not view then return false end
+	if not (inGuild() or Shell.Guildless()) then return true end
+	return Shell.Visible(view) and (page == nil or hasPage(view, page))
+end
+
 -- /accord roster|professions|reputation|bank|settings: open that view where the panel is, or in the standalone window.
 -- `key` is a view id or "id:page".
 function Shell:OpenView(key)

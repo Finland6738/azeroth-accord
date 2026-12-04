@@ -48,7 +48,10 @@ Da M6.12 la finestra è un frame dell'addon senza modello di Blizzard ([`ui-styl
 | `/accord settings` | apre la vista Settings ([§6](#6-impostazioni-m61)) |
 | `/accord about` | apre la pagina Info delle Impostazioni ([§7](#7-informazioni-m615)); `/accord about chat` scrive i crediti in chat |
 | `/accord debug` | rapporto di diagnostica in una casella già selezionata, da copiare con Ctrl+C ([SPEC-09 §6](SPEC-09-quality-release.md#6-diagnostica-e-segnalazioni-m64)) |
+| `/accord <pagina>` | apre la pagina con quell'id, quello usato dallo Shell (`vista` o `vista:pagina`, per esempio `characters`, `talents`, `officers:queue`), se è visibile (#480). I comandi hanno la precedenza; l'id di una pagina non visibile è un comando sconosciuto; gli id non si traducono |
 | `/accord help` | elenco dei comandi |
+| `/accord help <parola>` | solo le righe dell'aiuto che contengono la parola (senza distinguere le maiuscole, testo semplice); se non ce n'è, una riga lo dice |
+| un comando sconosciuto | **una** riga: l'errore e l'invito a scrivere `/accord help` |
 
 ## 5. Stile
 

@@ -93,7 +93,7 @@ ACC.commands = {
 	{ name = "backup", help = L["HELP_BACKUP"], handler = function(self, input) if ns.Backup then ns.Backup.Command(input) end end },
 	{ name = "demo", help = L["HELP_DEMO"], handler = function(self, input) if ns.Demo then ns.Demo.Command(input) end end },
 	{ name = "debug", help = L["HELP_DEBUG"], handler = function(self, input) self:OnDebugCommand(input) end },
-	{ name = "help", help = L["HELP_HELP"], handler = function(self) self:PrintHelp() end },
+	{ name = "help", help = L["HELP_HELP"], handler = function(self, input) self:PrintHelp((input or ""):match("^%s*%S+%s+(.-)%s*$")) end },
 }
 
 -- /accord debug sections: modules add a function returning text lines (never player or guild names).
@@ -143,12 +143,25 @@ local function available(c)
 	return c.feature == nil or (ns.Features ~= nil and ns.Features.On(c.feature))
 end
 
-function ACC:PrintHelp()
-	self:Print(L["HELP_HEADER"])
-	self:Print("/accord - " .. L["HELP_TOGGLE"])
+-- The whole list, or with `word` only the lines that contain it (any letter case, plain text).
+function ACC:PrintHelp(word)
+	local lines = { "/accord - " .. L["HELP_TOGGLE"], "/accord <page> - " .. L["HELP_PAGE"] }
 	for _, c in ipairs(self.commands) do
-		if available(c) then self:Print("/accord " .. c.name .. " - " .. c.help) end
+		if available(c) then lines[#lines + 1] = "/accord " .. c.name .. " - " .. c.help end
 	end
+	if not word or word == "" then
+		self:Print(L["HELP_HEADER"])
+		for _, line in ipairs(lines) do self:Print(line) end
+		return
+	end
+	local needle, found = word:lower(), false
+	for _, line in ipairs(lines) do
+		if line:lower():find(needle, 1, true) then
+			self:Print(line)
+			found = true
+		end
+	end
+	if not found then self:Print(L["HELP_NOTHING"]:format(word)) end
 end
 
 function ACC:OnSlashCommand(input)
@@ -164,8 +177,9 @@ function ACC:OnSlashCommand(input)
 			return self:Print(L["COMING_SOON"])
 		end
 	end
+	-- not a command: the id of a page of the window ("characters", "officers:queue")
+	if ns.Shell and ns.Shell:IsPageKey(cmd) then return self:OpenView(cmd) end
 	self:Print(L["UNKNOWN_COMMAND"]:format(cmd))
-	self:PrintHelp()
 end
 
 function ACC:OnInitialize()

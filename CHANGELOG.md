@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (slash commands, #480)
+
+- `/accord <page id>` opens any page of the window, Personal and Builds included (for example `/accord characters`, `/accord talents`, `/accord officers:queue`). Existing commands keep their meaning.
+- An unknown command now prints **one line** (the error and a hint to `/accord help`) instead of the whole help.
+- `/accord help <word>` prints only the help lines with that word. New texts in all nine languages.
+- Only Lua changed: `/reload` is enough. Checked in the tests, **not in the real client**.
+
 ### Fixed (reading FDCP, #476)
 
 - Every field FDCP returns is read safely (a wrong or unreadable one counts as missing) and its texts lose the `|` character. Only Lua changed: `/reload` is enough. Checked in the tests, **not in the real client**.

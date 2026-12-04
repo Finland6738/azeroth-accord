@@ -63,11 +63,66 @@ describe("slash commands", function()
 		contains(table.concat(Mock.PlainOutput(), "\n"), "Commands:")
 	end)
 
-	it("an unknown command is reported and the help follows", function()
-		Mock.Slash("/accord frobnicate")
-		local text = table.concat(Mock.PlainOutput(), "\n")
-		contains(text, "Unknown command 'frobnicate'")
-		contains(text, "Commands:")
+	it("an unknown command prints exactly one line", function()
+		for _, line in ipairs({ "/accord frobnicate", "/accord officers:nothing", "/accord roster:nothing2 x" }) do
+			Mock.ClearOutput()
+			Mock.Slash(line)
+			eq(#Mock.output, 1, line)
+			contains(Mock.PlainOutput()[1], "Unknown command")
+			contains(Mock.PlainOutput()[1], "/accord help")
+		end
+	end)
+
+	it("/accord help <word> prints only the lines with that word", function()
+		Mock.Slash("/accord help BANK")
+		truthy(#Mock.output >= 1)
+		for _, line in ipairs(Mock.PlainOutput()) do contains(line:lower(), "bank") end
+		contains(table.concat(Mock.PlainOutput(), "\n"), "/accord bank")
+	end)
+
+	it("/accord help <word> without a match says so in one line", function()
+		Mock.Slash("/accord help zzz%[")
+		eq(#Mock.output, 1)
+		contains(Mock.PlainOutput()[1], "No command matches 'zzz%['")
+	end)
+
+	it("every page id opens its page", function()
+		Mock.guild.Set({ name = "Keepers", myRank = 0 })
+		Mock.Advance(30)
+		local ACC = AzerothAccord
+		local Shell = ACC.Shell
+		local taken = {}
+		for _, c in ipairs(ACC.commands) do taken[c.name] = true end
+		local keys, seen = {}, {}
+		for _, dest in ipairs(Shell:DestList()) do
+			for _, p in ipairs(Shell:PageList(dest.id)) do
+				keys[#keys + 1], seen[p.view] = p.key, true
+			end
+		end
+		for id in pairs(seen) do keys[#keys + 1] = id end
+		for _, id in ipairs({ "characters", "timers", "todo", "build", "talents", "gear", "stats", "guides" }) do
+			truthy(seen[id], id .. " is a page of the window")
+		end
+		for _, key in ipairs(keys) do
+			if not taken[key] then   -- a command of that name keeps its own meaning
+				Mock.ClearOutput()
+				Shell.selected = nil
+				Mock.Slash("/accord " .. key)
+				local id, page = Shell.SplitKey(key)
+				eq(Shell.selected, id, key)
+				if page then eq(Shell:KeyOf(id), key) end
+				eq(#Mock.output, 0, key)
+			end
+		end
+		eq(#Mock.errors, 0)
+	end)
+
+	it("the commands are the ones of before", function()
+		local names = {}
+		for i, c in ipairs(AzerothAccord.commands) do names[i] = c.name end
+		eq(table.concat(names, " "), "inbox news motd polls kudos rares legacy bingo quiz santa builds roster professions "
+			.. "reputation bank market goals shopping level groups quests season events availability raid handbook recruit "
+			.. "welcome addons blacklist guild settings resetwindow away about backup demo debug help")
 	end)
 
 	it("a command with no handler yet says so", function()
