@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (reading FDCP, #476)
+
+- Every field FDCP returns is read safely (a wrong or unreadable one counts as missing) and its texts lose the `|` character. Only Lua changed: `/reload` is enough. Checked in the tests, **not in the real client**.
+
 ### Added (auctions: sell to the next bidder, #469)
 
 - After **Not sold** the seller gets a second **Sold to ...** button for the **next bidder**: the highest bid below the winner's, in the order every client uses (amount, then server time, then GUID), at that bidder's own amount, with **Confirm**. Alts of the winner are skipped. After another **Not sold** it moves on to the one after. The next bidder gets the winner's notice and the Action Center row, and closes the deal with **Deal done**. New text in all nine languages.

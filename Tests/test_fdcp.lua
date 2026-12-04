@@ -441,3 +441,93 @@ describe("the Raid view", function()
 		eq(#Mock.errors, 0)
 	end)
 end)
+
+describe("FDCP returns that are not well formed (#476)", function()
+	before_boot(function() guild(3) end)
+
+	local function raising() return setmetatable({}, { __index = function() error("boom") end }) end
+	local function ready(data)
+		choose("fdcp", "fdcp")
+		local f = fake()
+		for k, v in pairs(data) do f.data[k] = v end
+		install(f)
+		return f
+	end
+
+	it("ignores non-tables", function()
+		ready({ season = "x", pool = 7, night = true, rules = "x", credits = { Bob = 3 } })
+		isNil(F().Season()); isNil(F().Pool()); isNil(F().Night()); isNil(F().Rules())
+		isNil(F().Credits("Bob")); isNil(F().Member("Bob"))
+		eq(#Mock.errors, 0)
+	end)
+
+	it("treats wrong-typed and missing fields as absent", function()
+		ready({
+			season = { id = {}, name = 5, state = {}, updated = true, asOf = "now" },
+			pool = { 3, {}, { name = 9 }, { name = "Bob", class = {}, ms1 = "x", status = 4, alts = "x", avail = { 1, {} }, viaAlt = "yes" } },
+			night = { raid = "x", bench = { 1, {} }, size = "40" },
+			rules = { costs = { weapon = 3, [7] = {}, ring = { [3] = {} } }, responseMultiplier = 4, bench = "x", penalties = 1 },
+			credits = { Bob = { name = "Bob", credits = "3" } },
+		})
+		deepEq(F().Season(), {})
+		deepEq(F().Pool(), { { name = "Bob", status = "ACTIVE", alts = {} } })
+		deepEq(F().Night(), { raid = {}, bench = {} })
+		deepEq(F().Rules(), { source = "DEFAULT", custom = false, costs = { ring = {} }, responseMultiplier = {} })
+		isNil(F().Credits("Bob"))
+		eq(#Mock.errors, 0)
+	end)
+
+	it("does not error when reading a field raises", function()
+		ready({
+			season = raising(), pool = { raising() }, night = raising(), credits = { Bob = raising() },
+			rules = { costs = { weapon = raising() }, bench = raising(), penalties = raising(), responseMultiplier = raising() },
+		})
+		deepEq(F().Season(), {})
+		deepEq(F().Pool(), {})
+		deepEq(F().Night(), { raid = {}, bench = {} })
+		isNil(F().Credits("Bob"))
+		deepEq(F().Rules().costs, { weapon = {} })
+		ready({ rules = raising() })
+		eq(F().Rules().source, "DEFAULT")
+		eq(#Mock.errors, 0)
+	end)
+
+	it("takes the pipe character out of every text", function()
+		ready({
+			season = { id = "S|3", name = "|cffff0000Season|r", updated = "|" },
+			pool = { { name = "Bo|b", class = "MA|GE", twin = "||", alts = { "Al|t", "|" } } },
+			night = { instance = "|Hitem:1|hCore|h", raid = { "An|n" } },
+			rules = { preset = "PA|TTO", costs = { ["wea|pon"] = { [5] = "council" } }, bench = { effect = "bo|nus" } },
+			credits = { Bob = { name = "Bo|b", credits = 1, faction = "Alli|ance" } },
+		})
+		deepEq(F().Season(), { id = "S3", name = "cffff0000Seasonr" })
+		deepEq(F().Pool(), { { name = "Bob", class = "MAGE", status = "ACTIVE", alts = { "Alt" } } })
+		eq(F().Night().instance, "Hitem:1hCoreh")
+		deepEq(F().Night().raid, { "Ann" })
+		local r = F().Rules()
+		eq(r.preset, "PATTO"); eq(r.bench.effect, "bonus"); eq(r.costs.weapon[5], "council")
+		deepEq(F().Credits("Bob"), { name = "Bob", credits = 1, faction = "Alliance", viaAlt = false })
+	end)
+
+	it("takes it out of another API version too", function()
+		local f = fake({ version = "2|r" })
+		install(f)
+		local _, why, seen = F().API()
+		eq(why, "version"); eq(seen, "2r")
+	end)
+
+	it("keeps well-formed data as it is", function()
+		choose("fdcp", "fdcp")
+		local f = fake()
+		officerData(f)
+		install(f)
+		deepEq(F().Pool()[1], f.data.pool[1])
+		deepEq(F().Credits("Ann"), f.data.credits.Ann)
+		deepEq(F().Season(), { id = "S3", name = "Season 3", state = "OPEN", updated = "2026-11-20" })
+		local night = F().Night()
+		deepEq(night.raid, f.data.night.raid); deepEq(night.bench, f.data.night.bench); eq(night.instance, "Molten Core")
+		local r = F().Rules()
+		deepEq(r.costs, f.data.rules.costs); deepEq(r.bench, f.data.rules.bench); deepEq(r.penalties, f.data.rules.penalties)
+	end)
+end)
+

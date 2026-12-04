@@ -10,7 +10,8 @@
 -- FDCP is not on this client. Data/Integrations.lua asks FDCP.API() for the level of the "fdcp" entry.
 --
 -- Reading (M11.7). Every getter calls the API protected and returns a NEW plain table of the fields Accord knows, checked
--- for their type; anything else (a field FDCP adds later, a wrong type) is dropped. `nil` means "not on this client"
+-- for their type; anything else (a field FDCP adds later, a wrong type) is dropped. Every field is read protected and every
+-- text loses its "|" (the game's escape character), so nothing of FDCP can colour or link what Accord shows. `nil` means "not on this client"
 -- (no API, not ready, the getter has nothing, or it failed), never "empty". FDCP never exposes attendance, and Accord
 -- keeps none of what it reads: nothing is saved or sent.
 --   FDCP.Ready()            true once FDCP has read the guild roster
@@ -60,6 +61,13 @@ FDCP.EVENTS = { "READY", "SEASON_CHANGED", "POOL_CHANGED", "CREDITS_CHANGED", "N
 FDCP.MAX_LIST = 1000        -- a guild has at most 1000 members: longer lists are cut
 FDCP.MAX_TEXT = 64
 
+-- A text of FDCP without "|"; nil when nothing is left.
+local function clean(v)
+	v = v:gsub("|", "")
+	if v == "" then return nil end
+	return v
+end
+
 local function emit(event, ...) if ns.Bus then ns.Bus:Emit(event, ...) end end
 local function lookup(t, k) return t[k] end
 
@@ -77,7 +85,8 @@ function FDCP.API()
 	if type(api) ~= "table" then return nil, "absent" end
 	local v = field(api, "API_VERSION")
 	if v ~= FDCP.API_VERSION then
-		if type(v) ~= "number" and not (type(v) == "string" and #v <= 16) then v = nil end
+		if type(v) == "string" and #v <= 16 then v = clean(v)
+		elseif type(v) ~= "number" then v = nil end
 		return nil, "version", v
 	end
 	return api
@@ -100,8 +109,8 @@ FDCP.Call = call
 -- Checked copies
 ---------------------------------------------------------------------------------------------------------------------
 local function text(v, max)
-	if type(v) ~= "string" or v == "" or #v > (max or FDCP.MAX_TEXT) then return nil end
-	return v
+	if type(v) ~= "string" or #v > (max or FDCP.MAX_TEXT) then return nil end
+	return clean(v)
 end
 
 local function number(v)
@@ -135,7 +144,7 @@ local function days(v)
 	if type(v) ~= "table" then return nil end
 	local out = {}
 	for i = 1, 7 do
-		local d = text(v[i], 3)
+		local d = text(field(v, i), 3)
 		if d then out[#out + 1] = d end
 	end
 	return out[1] and out or nil
@@ -143,22 +152,25 @@ end
 
 local function poolEntry(e)
 	if type(e) ~= "table" then return nil end
-	local name = text(e.name)
+	local function f(k) return field(e, k) end
+	local name = text(f("name"))
 	if not name then return nil end
 	return {
-		name = name, faction = text(e.faction), class = text(e.class), role = text(e.role),
-		ms1 = number(e.ms1), ms2 = number(e.ms2), os = number(e.os), status = oneOf(e.status, STATUS) or "ACTIVE",
-		alts = names(e.alts) or {}, twin = text(e.twin), viaAlt = e.viaAlt == true or nil,
-		avail = days(e.avail),
+		name = name, faction = text(f("faction")), class = text(f("class")), role = text(f("role")),
+		ms1 = number(f("ms1")), ms2 = number(f("ms2")), os = number(f("os")),
+		status = oneOf(f("status"), STATUS) or "ACTIVE",
+		alts = names(f("alts")) or {}, twin = text(f("twin")), viaAlt = f("viaAlt") == true or nil,
+		avail = days(f("avail")),
 	}
 end
 
 local function creditEntry(c)
 	if type(c) ~= "table" then return nil end
-	local name, credits = text(c.name), number(c.credits)
+	local function f(k) return field(c, k) end
+	local name, credits = text(f("name")), number(f("credits"))
 	if not name or not credits then return nil end
-	return { name = name, credits = credits, place = number(c.place), of = number(c.of), faction = text(c.faction),
-		viaAlt = c.viaAlt == true }
+	return { name = name, credits = credits, place = number(f("place")), of = number(f("of")), faction = text(f("faction")),
+		viaAlt = f("viaAlt") == true }
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -178,8 +190,9 @@ end
 function FDCP.Season()
 	local s = call("GetSeason")
 	if type(s) ~= "table" then return nil end
-	return { id = text(s.id) or number(s.id), name = text(s.name), state = oneOf(s.state, STATE), updated = text(s.updated) or number(s.updated),
-		asOf = number(s.asOf) }
+	local function f(k) return field(s, k) end
+	return { id = text(f("id")) or number(f("id")), name = text(f("name")), state = oneOf(f("state"), STATE),
+		updated = text(f("updated")) or number(f("updated")), asOf = number(f("asOf")) }
 end
 
 -- The pool only when FDCP has a source of data: its empty list for "no data yet" is not an empty pool.
@@ -235,10 +248,11 @@ end
 function FDCP.Night()
 	local n = call("GetNight")
 	if type(n) ~= "table" then return nil end
+	local function f(k) return field(n, k) end
 	return {
-		date = text(n.date) or number(n.date), instanceID = number(n.instanceID), instance = text(n.instance),
-		size = number(n.size), difficulty = text(n.difficulty) or number(n.difficulty), faction = text(n.faction),
-		raid = names(n.raid) or {}, bench = names(n.bench) or {},
+		date = text(f("date")) or number(f("date")), instanceID = number(f("instanceID")), instance = text(f("instance")),
+		size = number(f("size")), difficulty = text(f("difficulty")) or number(f("difficulty")), faction = text(f("faction")),
+		raid = names(f("raid")) or {}, bench = names(f("bench")) or {},
 	}
 end
 
@@ -250,26 +264,34 @@ end
 function FDCP.Rules()
 	local r = call("GetRules")
 	if type(r) ~= "table" then return nil end
+	local function f(k) return field(r, k) end
+	-- a table field as a reader of its own fields, or nil when it is not a table
+	local function sub(k)
+		local t = f(k)
+		if type(t) ~= "table" then return nil end
+		return function(name) return field(t, name) end
+	end
 	local costs = {}
-	if type(r.costs) == "table" then
-		for category, row in pairs(r.costs) do
-			if text(category, 24) and type(row) == "table" then
+	local rows = f("costs")
+	if type(rows) == "table" then
+		for key, row in pairs(rows) do
+			local category = text(key, 24)
+			if category and type(row) == "table" then
 				local out = {}
-				for _, q in ipairs({ 3, 4, 5 }) do out[q] = cell(row[q]) end
+				for _, q in ipairs({ 3, 4, 5 }) do out[q] = cell(field(row, q)) end
 				costs[category] = out
 			end
 		end
 	end
-	local rm = type(r.responseMultiplier) == "table" and r.responseMultiplier or {}
-	local bench = type(r.bench) == "table" and r.bench or nil
-	local pen = type(r.penalties) == "table" and r.penalties or nil
+	local rm = sub("responseMultiplier") or function() return nil end
+	local bench, pen = sub("bench"), sub("penalties")
 	return {
-		source = oneOf(r.source, RULES_SOURCE) or "DEFAULT", preset = text(r.preset, 24), custom = r.custom == true,
-		metric = text(r.metric, 24), startCredits = number(r.startCredits), awardMode = text(r.awardMode, 24),
-		lateJoin = text(r.lateJoin, 24), costs = costs,
-		responseMultiplier = { MS = number(rm.MS), OS = number(rm.OS), TMOG = number(rm.TMOG) },
-		bench = bench and { effect = text(bench.effect, 24), amount = number(bench.amount) } or nil,
-		penalties = pen and { absence = number(pen.absence), cheat = number(pen.cheat) } or nil,
+		source = oneOf(f("source"), RULES_SOURCE) or "DEFAULT", preset = text(f("preset"), 24), custom = f("custom") == true,
+		metric = text(f("metric"), 24), startCredits = number(f("startCredits")), awardMode = text(f("awardMode"), 24),
+		lateJoin = text(f("lateJoin"), 24), costs = costs,
+		responseMultiplier = { MS = number(rm("MS")), OS = number(rm("OS")), TMOG = number(rm("TMOG")) },
+		bench = bench and { effect = text(bench("effect"), 24), amount = number(bench("amount")) } or nil,
+		penalties = pen and { absence = number(pen("absence")), cheat = number(pen("cheat")) } or nil,
 	}
 end
 

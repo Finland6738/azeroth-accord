@@ -87,7 +87,7 @@ Con FDCP come fonte `UI/Season.lua`, `UI/Events.lua` e gli altri lettori chiaman
 
 ### 3.3 FDCP come fonte
 
-Con `raid = fdcp` e FDCP al livello 1 (`API_VERSION == 1`): la season è quella di `GetSeason()`, il roster è `GetPool()` (mains con `ms1`, `ms2`, `os`, `role`, `status`, `alts`, `avail`; sul client di un membro solo mains attivi, senza `ms2`, `os`, `avail`), la serata è `GetNight()` (solo sul client di un ufficiale). Al livello 0 Accord mostra solo il pulsante *Open FDCP* e il nome della season se c'è. Accord non apre, chiude né cambia una season di FDCP. Che cosa servirebbe di più a FDCP è nella [richiesta all'API di FDCP](../integrations/FDCP-API-requests.md) (SPEC-10 Q10).
+Con `raid = fdcp` e FDCP al livello 1 (`API_VERSION == 1`): la season è quella di `GetSeason()`, il roster è `GetPool()` (mains con `ms1`, `ms2`, `os`, `role`, `status`, `alts`, `avail`; sul client di un membro solo mains attivi, senza `ms2`, `os`, `avail`), la serata è `GetNight()` (solo sul client di un ufficiale). Al livello 0 Accord mostra solo il pulsante *Open FDCP* e il nome della season se c'è. Accord non apre, chiude né cambia una season di FDCP. Ogni campo delle tabelle di FDCP si legge in modo protetto (assente, di tipo sbagliato o illeggibile vale come mancante) e ogni testo perde il carattere `|` (#476). Che cosa servirebbe di più a FDCP è nella [richiesta all'API di FDCP](../integrations/FDCP-API-requests.md) (SPEC-10 Q10).
 
 ### 3.4 Chi ha gli addon in gilda (M10.2)
 
