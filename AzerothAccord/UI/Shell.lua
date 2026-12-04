@@ -330,6 +330,7 @@ function Shell.StatusText()
 	if Shell.Guildless() then return L["GUILDLESS_STATUS"] end            -- no guild, nothing to sync
 	local status = ns.Sync and ns.Sync.Status and ns.Sync:Status() or { peers = 0 }
 	local peers = L["STATUS_PEERS"]:format(status.peers or 0)
+	if status.paused then return peers .. " · " .. L["STATUS_PAUSED"] end   -- in an instance (SPEC-02 §4.8)
 	if not status.lastReceived then return peers .. " · " .. L["STATUS_NEVER"] end
 	local now = ns.Compat and ns.Compat.ServerTime() or time()
 	return peers .. " · " .. L["STATUS_UPDATED"]:format(Shell.Ago(now - status.lastReceived))
@@ -1184,6 +1185,7 @@ if ns.addon then
 		local function update() Shell:UpdateStatus() end
 		ns.Bus:On("SYNC_RECEIVED", update)
 		ns.Bus:On("SYNC_HELLO", update)
+		ns.Bus:On("SYNC_PAUSED", update)
 		ns.Bus:On("DEMO_CHANGED", function() Shell:Refresh() end)
 		ns.Bus:On("SETTINGS_CHANGED", function(key) if key == "railLabels" then Shell:Refresh() end end)
 		ns.Bus:On("ROLE_CHANGED", function()   -- a view may be for officers only, the guild window's button for members

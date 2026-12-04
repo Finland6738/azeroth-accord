@@ -27,7 +27,10 @@
 --   * receiving (SPEC-11 §6.3): a sender that makes this client decode more than FLOOD[1] bytes in FLOOD[2] seconds is in
 --     quarantine for QUARANTINE seconds: every message of it is dropped before decoding. Net/Sync.lua puts a sender in
 --     quarantine too (too many refused records). The counters start again at every change of guild. Receiving never
---     touches the send queue.
+--     touches the send queue;
+--   * the pause in instances (SPEC-02 §4.8): while Net/Sync.lua pauses the sync it names the message types to leave out
+--     (Transport:PauseTypes): a received message of those types is dropped before decoding, its type read from the
+--     plain-text header (reason "paused"), and the ones of those types still waiting to be sent are dropped.
 --
 -- Bus events: NET_MESSAGE(msg, sender, dist), PROTOCOL_NEWER(dist) once per session (GUILD or OFFICER), TRANSPORT_READ_ONLY(active).
 -- Sender names go to the Bus and nowhere else: never printed, never stored here.
@@ -137,6 +140,7 @@ local function resetState()
 		refusedAt = nil, flagged = false,            -- the last send the client refused as restricted; the client's flag
 		newerNotified = false,
 		flood = {}, quarantine = {},                 -- lower-case sender -> { start, bytes } / time the quarantine ends
+		pausedTypes = nil,                           -- type -> true: dropped before decoding while the sync pauses (SPEC-02 §4.8)
 		stats = newStats(),
 	}
 	Transport.state = state
@@ -688,6 +692,20 @@ function Transport:Cancel(item)
 	return true
 end
 
+-- The pause in instances (SPEC-02 §4.8, Net/Sync.lua): `types` (type -> true) are dropped before decoding when they
+-- arrive, and the messages of those types still waiting to be sent are dropped now (reason "paused"); nil ends it.
+-- Returns how many waiting messages were dropped.
+function Transport:PauseTypes(types)
+	state.pausedTypes = type(types) == "table" and next(types) ~= nil and types or nil
+	if not state.pausedTypes then return 0 end
+	local doomed = {}
+	for _, item in ipairs(state.queue) do
+		if state.pausedTypes[item.t] then doomed[#doomed + 1] = item end
+	end
+	for _, item in ipairs(doomed) do drop(item, "paused") end
+	return #doomed
+end
+
 function Transport:Pending(dist)
 	if not dist then return #state.queue end
 	local n = 0
@@ -1030,6 +1048,14 @@ function Transport:OnReceive(text, dist, sender)
 		return false, "quarantine"
 	end
 	local Codec = ns.Codec
+	if state.pausedTypes and Codec then   -- the sync pauses in an instance: only the plain-text header is read (SPEC-02 §4.8)
+		local _, t = Codec.Header(text)
+		if t and state.pausedTypes[t] then
+			s.rxDropped = s.rxDropped + 1
+			s.rxReasons.paused = (s.rxReasons.paused or 0) + 1
+			return false, "paused"
+		end
+	end
 	local msg, reason, size
 	if not Transport.DISTS[dist] then
 		msg, reason = nil, "dist"
@@ -1126,6 +1152,7 @@ function Transport:DebugLines()
 	elseif st.flagged then mode = mode .. ", the client says restricted but sends go through" end
 	if st.held then mode = mode .. ", held (" .. tostring(st.held) .. ")" end
 	if state.boss then mode = mode .. ", boss encounter (only ALERT messages go)" end   -- NET-04
+	if state.pausedTypes then mode = mode .. ", sync paused in an instance (its messages dropped before decoding)" end
 	local lines = {
 		("Transport: %s, prefix %s, registered %s"):format(mode, tostring(Transport.PREFIX), Transport.registered and "yes" or "no"),
 		("  queued %d (guild %d, officer %d, whisper %d), in flight %d, restored at login %d"):format(st.queued,

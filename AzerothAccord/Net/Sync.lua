@@ -102,6 +102,18 @@
 -- others are ignored (`flood`); REQ of every set at most REQ_ALL_RATE; more than REFUSED_LIMIT refused records (not the
 -- ones simply not newer) put the sender in quarantine (Transport:Quarantine). The first HELLO after login waits
 -- HELLO_DELAY[1] + random(0, HELLO_DELAY[2] + authors / 10) seconds, so a thousand logins after a restart spread out.
+--
+-- The pause in instances (SPEC-02 §4.8, owner 2026-12-04, #580 #571): while the player is in a dungeon, raid, battleground,
+-- arena or scenario (Compat.InInstance) and the setting `syncPause` is on (the default), the sync starts no work of its
+-- own. Transport drops the received HELLO, BHELLO, OHELLO, DIGEST and REQ before decoding them, and the ones still
+-- waiting to be sent (PAUSED_TYPES); no HELLO, push or request goes out (their timers do nothing). A REC is decoded (its
+-- set is in the body) and stored only when it came by WHISPER (the answer to something the player asked for by hand:
+-- RequestSet, RequestGuides, a group listing) or its set is an instance set (Sync.InInstanceSet: the short-lived sets and
+-- INSTANCE_SETS, what the raid needs inside the raid). Local changes are saved as usual; those of the instance sets
+-- go out after the batch, the others wait in `dirty`. On leaving, after a random RESUME_DELAY (a raid of 40 leaving
+-- together does not send at once), the waiting changes go out and a normal HELLO starts the catch-up.
+-- Not paused: the other modules' messages (likes, kudos, polls, rallies' RASK, the group finder's GASK and GAPP, the
+-- item level's GEAR, ...), which a player sends by hand; the boss silence of Transport (SPEC-14 §10) stays as it is.
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local Sync = {}
@@ -157,6 +169,12 @@ Sync.HB_REQ_DELAY = { 5, 20 }       -- seconds before a client that is behind as
 Sync.HB_REQ_AFTER = 600             -- seconds after login before the first handbook request: after the maps' first exchange
                                     -- (SPEC-15 §3.7, measured in Tests/test_handbook.lua)
 Sync.HB_SERVED = 60                 -- seconds an answer of one author's pages is not repeated
+Sync.RESUME_DELAY = { 5, 60 }       -- seconds after leaving an instance before the waiting changes and the HELLO (SPEC-02 §4.8)
+-- the types Transport drops before decoding while the sync pauses (SPEC-02 §4.8): the summaries and the requests
+Sync.PAUSED_TYPES = { HELLO = true, BHELLO = true, OHELLO = true, DIGEST = true, REQ = true }
+-- the sets that keep travelling inside an instance, with the short-lived ones (Store.IsVolatile): the raid's events and
+-- sign-ups, its season roster and the guild settings of the loot (M10, M11)
+Sync.INSTANCE_SETS = { raidev = true, season = true, guildcfg = true }
 
 if ns.Codec then ns.Codec:RegisterType("BHELLO", { b = "string" }) end
 
@@ -197,6 +215,8 @@ local function resetState()
 		digested = {},         -- lower-case sender -> true: its DIGEST to the current BHELLO was handled
 		sentBack = {},         -- lower-case sender -> when its own records were last sent back to it (NET-01)
 		bhelloAt = nil,        -- when this client last sent a BHELLO
+		paused = false,        -- the sync pauses in an instance (SPEC-02 §4.8); pausedAt: since when
+		pausedAt = nil,
 		batchTimer = nil, helloTimer = nil, timers = {},
 		groups = nil,          -- [restricted] = author -> group, kept up to date record by record (Sync:Groups)
 		owner = {},            -- "<set>|<id>" -> { author, restricted }: where each record sits in `groups`
@@ -206,9 +226,11 @@ local function resetState()
 			accepted = 0, refused = 0, asks = 0, asksAnswered = 0, asksLimited = 0,
 			bhellosSent = 0, bhellosHeard = 0, digestsSent = 0, digestsHeard = 0, flood = 0, oversized = 0, quarantined = 0,
 			hbRequests = 0, hbAnswers = 0, sentBack = 0, hbServedSkipped = 0, bkRequests = 0, bkAnswers = 0,
-			bkGuideRequests = 0, bkGuideAsks = 0, bkGuideAnswers = 0 },
+			bkGuideRequests = 0, bkGuideAsks = 0, bkGuideAnswers = 0,
+			pauses = 0, pausedRec = 0, pausedSkipped = 0, pausedHello = 0, resumes = 0 },
 	}
 	Sync.state = state
+	if ns.Transport and ns.Transport.PauseTypes then ns.Transport:PauseTypes(nil) end
 end
 resetState()
 
@@ -829,6 +851,10 @@ end
 function Sync:SendHello(click)
 	local rate = click and "HELLO_CLICK" or nil
 	if not (ns.GuildKey and ns.GuildKey:Current()) then return false end
+	if state.paused then   -- in an instance: the HELLO comes after leaving it (SPEC-02 §4.8)
+		state.stats.pausedHello = state.stats.pausedHello + 1
+		return false
+	end
 	local version = ns.addon and C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON_NAME, "Version")
 	local av = type(version) == "string" and version:sub(1, 20) or nil
 	Sync:Invalidate()   -- the summary sent is read from the whole store (a change without its event cannot linger)
@@ -895,6 +921,10 @@ local function scheduleHello(range)
 	if state.helloTimer then state.helloTimer:Cancel() end
 	state.helloTimer = after(between(range), function()
 		state.helloTimer = nil
+		if state.paused then   -- the resume after the instance schedules the next one (Sync:UpdatePause)
+			state.stats.pausedHello = state.stats.pausedHello + 1
+			return
+		end
 		Sync:SendHello()
 		scheduleHello(Sync.HELLO_PERIOD)
 	end)
@@ -906,6 +936,7 @@ function Sync:Start()
 	if ns.Demo and ns.Demo:IsActive() then return false end   -- demo mode sends nothing: no timer (SPEC-11 §3.1)
 	state.startedAt = now()
 	scheduleHello(Sync.FirstHelloDelay())
+	Sync:UpdatePause()
 	return true
 end
 
@@ -928,6 +959,7 @@ local function schedulePush(sender, authors)
 		state.push[sender] = entry
 		entry.timer = after(between(Sync.PUSH_DELAY), function()
 			state.push[sender] = nil
+			if state.paused then state.stats.pausedSkipped = state.stats.pausedSkipped + 1 return end   -- SPEC-02 §4.8
 			local n = sendRecords(recordsOf(entry.authors), "WHISPER", sender)
 			if n > 0 then state.stats.pushes = state.stats.pushes + 1 end
 		end)
@@ -945,6 +977,7 @@ local function scheduleReq(sender, theirs, wanted)
 		state.req[sender] = entry
 		entry.timer = after(between(Sync.REQ_DELAY), function()
 			state.req[sender] = nil
+			if state.paused then state.stats.pausedSkipped = state.stats.pausedSkipped + 1 return end   -- SPEC-02 §4.8
 			local still, list = Sync:Groups(), {}
 			local byKey = {}
 			for _, g in pairs(still) do byKey[g.key] = g end
@@ -981,6 +1014,7 @@ local function scheduleGuildReq(set, tag, sender, theirs, wanted)
 		end
 		entry.timer = after(wait, function()
 			state.hbreq[at] = nil
+			if state.paused then state.stats.pausedSkipped = state.stats.pausedSkipped + 1 return end   -- SPEC-02 §4.8
 			if not store().IsActive(set) then return end
 			local byKey = {}
 			for _, g in pairs(Sync:Groups()) do if g.extra == tag then byKey[g.key] = g end end
@@ -1058,6 +1092,7 @@ local function greet(msg, sender)
 	if last and t - last < Sync.HI_EVERY then return end
 	state.greeted[key] = t
 	after(between(Sync.HI_DELAY), function()
+		if state.paused then return end
 		send("WHISPER", { t = "REC", s = Sync.HI_SET, r = {}, rs = ns.Rares and ns.Rares.Flag() or nil },
 			{ target = sender, key = "HI|" .. key })
 	end)
@@ -1080,6 +1115,7 @@ local function helloAllowed(msg, sender, handler)
 			after(Sync.HELLO_EVERY - (t - last) + 0.05, function()
 				if state.waiting[key] ~= wait then return end
 				state.waiting[key] = nil
+				if state.paused then return end   -- the HELLO after the instance asks for it again (SPEC-02 §4.8)
 				wait.handler(wait.msg, wait.sender)
 			end)
 		end
@@ -1610,6 +1646,11 @@ local function sendBack(sender, set, behind)
 end
 
 local function onRec(msg, sender, dist)
+	-- in an instance only the answers to this player's own requests (WHISPER) and the instance sets are stored (SPEC-02 §4.8)
+	if state.paused and dist ~= "WHISPER" and not Sync.InInstanceSet(msg.s) then
+		state.stats.pausedRec = state.stats.pausedRec + 1
+		return
+	end
 	touch(sender)
 	local S = store()
 	-- an unknown set, or the set of a feature that is switched off, is ignored without counting against the sender
@@ -1642,6 +1683,7 @@ end
 function Sync:OnMessage(msg, sender, dist)
 	if type(msg) ~= "table" then return end
 	if not (ns.GuildKey and ns.GuildKey:Current()) then return end
+	if state.paused and Sync.PAUSED_TYPES[msg.t] then return end   -- Transport drops them before decoding (SPEC-02 §4.8)
 	if msg.t == "HELLO" and dist == "GUILD" then onHello(msg, sender)
 	elseif msg.t == "BHELLO" and dist == "GUILD" then onBlockHello(msg, sender)
 	elseif msg.t == "REQ" and dist == "WHISPER" then onReq(msg, sender)
@@ -1656,16 +1698,17 @@ end
 local flushLocal
 flushLocal = function()
 	state.batchTimer = nil
-	local S, entries = store(), {}
+	local S, entries, held = store(), {}, {}
 	for set, ids in pairs(state.dirty) do
-		for id in pairs(ids) do
+		-- in an instance only the instance sets go; the others wait for the resume (SPEC-02 §4.8)
+		if state.paused and not Sync.InInstanceSet(set) then held[set] = ids else for id in pairs(ids) do
 			local rec = S:Get(set, id)
 			-- a set where another member's record replaces this client's own while it waited (`ownOnly`, the legacy's "first
 			-- stays first"): that one is its author's to send, and everybody would refuse it from here
 			if rec and not (S.SETS[set].ownOnly and rec.author ~= myGUID()) then entries[#entries + 1] = { set, rec } end
-		end
+		end end
 	end
-	state.dirty = {}
+	state.dirty = held
 	-- the records for officers only never go on GUILD: they go on OFFICER (and nowhere when nobody can hear them)
 	local open, closed, tools, wait = {}, {}, {}, nil
 	for _, e in ipairs(entries) do
@@ -1735,12 +1778,71 @@ function Sync:OnStoreChanged(set, id, origin)
 	local ids = state.dirty[set]
 	if not ids then ids = {} state.dirty[set] = ids end
 	ids[id] = true
+	if state.paused and not Sync.InInstanceSet(set) then return end   -- it goes after the instance (SPEC-02 §4.8)
 	if not state.batchTimer then state.batchTimer = after(Sync.BATCH, flushLocal) end
 end
 
 function Sync:OnGuildChanged(key)
 	resetState()
 	if key then Sync:Start() end
+	Sync:UpdatePause()
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- The pause in instances (SPEC-02 §4.8)
+---------------------------------------------------------------------------------------------------------------------
+-- true for a set that keeps travelling inside an instance: a short-lived one or one of INSTANCE_SETS.
+function Sync.InInstanceSet(set)
+	if type(set) ~= "string" then return false end
+	return Sync.INSTANCE_SETS[set] == true or (store() ~= nil and store().IsVolatile(set) and true or false)
+end
+
+-- The setting (account.settings.syncPause): on unless switched off.
+function Sync.PauseEnabled()
+	local v = ns.Config and ns.Config.db and ns.Config:Get("account.settings.syncPause")
+	return v ~= false
+end
+
+-- true when the sync should pause now: in a guild, the setting on, inside an instance.
+function Sync.PauseWanted()
+	if not (ns.GuildKey and ns.GuildKey:Current()) then return false end
+	if not Sync.PauseEnabled() then return false end
+	return (compat().InInstance()) and true or false
+end
+
+function Sync:Paused() return state.paused == true end
+
+-- After the instance: the changes that waited go out and a HELLO starts the catch-up, after a random RESUME_DELAY.
+local function resume()
+	if state.helloTimer then state.helloTimer:Cancel() end
+	state.helloTimer = after(between(Sync.RESUME_DELAY), function()
+		state.helloTimer = nil
+		if state.paused then return end   -- back in an instance meanwhile: the next resume schedules it
+		if next(state.dirty) and not state.batchTimer then flushLocal() end
+		if Sync.AUTO and not (ns.Demo and ns.Demo:IsActive()) then
+			Sync:SendHello()
+			scheduleHello(Sync.HELLO_PERIOD)
+		end
+	end)
+end
+
+-- Reads the instance and the setting again (a loading screen, a new zone, the setting changed). Returns whether paused.
+function Sync:UpdatePause()
+	local want = Sync.PauseWanted()
+	if want == state.paused then return want end
+	state.paused = want
+	if want then
+		state.pausedAt = now()
+		state.stats.pauses = state.stats.pauses + 1
+		if ns.Transport and ns.Transport.PauseTypes then ns.Transport:PauseTypes(Sync.PAUSED_TYPES) end
+	else
+		state.pausedAt = nil
+		state.stats.resumes = state.stats.resumes + 1
+		if ns.Transport and ns.Transport.PauseTypes then ns.Transport:PauseTypes(nil) end
+		resume()
+	end
+	emit("SYNC_PAUSED", want)
+	return want
 end
 
 -- Asks for one author's records of one set because a view needs them (the recipes of a member). Returns "sent" and the
@@ -1882,7 +1984,7 @@ end
 function Sync:Status()
 	local n = 0
 	for _ in pairs(presentPeers()) do n = n + 1 end
-	return { peers = n, lastReceived = state.lastReceived }
+	return { peers = n, lastReceived = state.lastReceived, paused = state.paused or nil }
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -1912,6 +2014,10 @@ function Sync:DebugLines()
 			s.hbServedSkipped),
 		("  builds kit: requests %d, answers on GUILD %d; guides asked %d, requests heard %d, answered by WHISPER %d"):format(
 			s.bkRequests, s.bkAnswers, s.bkGuideRequests, s.bkGuideAsks, s.bkGuideAnswers),
+		("  instance pause: setting %s, %s; paused %d, resumed %d; REC left out %d, HELLO not sent %d, pushes and requests not sent %d"):format(
+			Sync.PauseEnabled() and "on" or "off",
+			state.paused and ("PAUSED for %d s, local changes waiting in %d set(s)"):format(now() - (state.pausedAt or now()), count(state.dirty))
+				or "not paused", s.pauses, s.resumes, s.pausedRec, s.pausedHello, s.pausedSkipped),
 	}
 end
 
@@ -1925,8 +2031,15 @@ if ns.addon then
 		-- many records changed at once, or the store was swapped: the summary is read whole again
 		ns.Bus:On("DEMO_CHANGED", function() Sync:Invalidate() end)
 		ns.Bus:On("BACKUP_IMPORTED", function() Sync:Invalidate() end)
-		ns.Bus:On("SETTINGS_CHANGED", function(key) if key == "clear" then Sync:Invalidate() end end)
+		ns.Bus:On("SETTINGS_CHANGED", function(key)
+			if key == "clear" then Sync:Invalidate() end
+			if key == "syncPause" then Sync:UpdatePause() end
+		end)
 	end
+	-- the pause in instances (SPEC-02 §4.8): an instance is entered and left through a loading screen
+	LibStub("AceEvent-3.0"):Embed(Sync)
+	Sync:RegisterEvent("PLAYER_ENTERING_WORLD", function() Sync:UpdatePause() end)
+	Sync:RegisterEvent("ZONE_CHANGED_NEW_AREA", function() Sync:UpdatePause() end)
 	if ns.OnEnable then
 		ns.OnEnable(function() if ns.GuildKey and ns.GuildKey:Current() then Sync:Start() end end)
 	end

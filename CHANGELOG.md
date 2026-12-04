@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (pause guild sync inside instances, related to #580 and #571)
+
+- New switch in **Settings → Saved data**: *Pause guild sync inside instances*, **on by default** (a proposal: the owner may change it, SPEC-10 Q265). In a dungeon, raid, battleground, arena or scenario Accord sends no `HELLO`, pushes or requests, and drops the received summaries and requests **before decoding them**; nothing of the sync waits in the send queue.
+- Your changes are saved as usual and go out **after you leave**, together with a normal `HELLO` that catches up. The restart waits 5–60 random seconds, so a raid leaving together does not send all at once.
+- Still working inside: raid events and sign-ups, the season and the officers' choices (`raidev`, `season`, `guildcfg`), group listings and rallies, answers to what you ask for by hand, and the other features' messages (likes, kudos, polls, rallies' questions, group finder, item level). The boss silence is unchanged.
+- The top bar says *sync paused in this instance*; `/accord debug` has an `instance pause` line under Sync and a `paused` reason under Transport. New texts in all nine languages.
+- Only Lua changed: `/reload` is enough. Checked in the tests and the network simulator, **not in the real client**.
+
 ### Changed (handbook traffic limit)
 
 - The test limit for the **first exchange of a handbook** (50 simulated clients) goes from 620 to **48,000 B/min** on average, the ceiling of ChatThrottleLib (800 B/s), by the owner's decision (SPEC-10 Q122): the test now fails only if Accord reaches the game's own pacing. The other traffic limits are unchanged. It measured 628: the handbook's own share (about 60 B/min) did not grow, the base traffic of the features added since did (568 B/min without the handbook, 543 when the limit was set). No addon code changed.

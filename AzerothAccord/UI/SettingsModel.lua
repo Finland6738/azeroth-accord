@@ -8,7 +8,9 @@
 --   notifyDecision  a chat line when a bank request of the player was approved, rejected or fulfilled
 --   floatIcon       the floating notification icon on screen (officers: applications; without a guild: Guild Finder)
 --   floatPending    the officers' icon only while an application waits for an answer
--- Nothing the addon shares has an option: it is always on (owner, 2026-11-30, ADR 0031).
+--   syncPause       pause the guild sync inside instances (Net/Sync.lua, SPEC-02 §4.8): on by default (owner 2026-12-04)
+-- Nothing the addon shares has an option: it is always on (owner, 2026-11-30, ADR 0031). The pause in instances only
+-- delays it: what waited goes out after the instance.
 -- The look (theme, effects, animations, font: account.settings.*, M6.14) has its own small table, Model.LOOK, read by the
 -- Appearance card; UI/Theme.lua applies a change at once.
 -- Elsewhere, and only listed here for the page: the Discord name (account.settings.discord, Data/Contacts.lua), the main
@@ -34,6 +36,8 @@ Model.OPTIONS = {
 		group = "notifications", visible = function() return ns.FloatIconModel ~= nil and ns.FloatIconModel.Mode() ~= nil end },
 	{ key = "floatPending", path = "account.settings.floatPending", label = "SET_FLOAT_PENDING", tip = "SET_FLOAT_PENDING_TIP",
 		group = "notifications", visible = function() return ns.FloatIconModel ~= nil and ns.FloatIconModel.Mode() == "officer" end },
+	-- the pause of the guild sync inside instances (SPEC-02 §4.8, owner 2026-12-04): in the Saved data card
+	{ key = "syncPause", path = "account.settings.syncPause", label = "SET_SYNC_PAUSE", tip = "SET_SYNC_PAUSE_TIP", group = "data" },
 }
 
 local byKey = {}
