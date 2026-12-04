@@ -906,6 +906,24 @@ describe("the author who left the guild (#505)", function()
 		Mock.Advance(R().SWEEP_DELAY + 1)
 	end
 
+	it("never rebuilds the roster itself: a change meanwhile leaves the check to the next rebuild", function()
+		officer()
+		A().Actions.Refresh = function() return {} end   -- the Action Center reads the roster too
+		Mock.Advance(60)   -- past what the login set
+		local roster, req = A().Roster, R()
+		local checks, sweep = 0, req.Sweep
+		req.Sweep = function(...) checks = checks + 1 return sweep(...) end
+		roster:Build()   -- queues the check
+		Mock.Fire("GUILD_ROSTER_UPDATE")
+		local builds = roster.state.builds
+		Mock.Advance(req.SWEEP_DELAY + 1)
+		eq(roster.state.builds, builds, "the check read nothing")
+		eq(checks, 0)
+		Mock.Advance(roster.BACKGROUND_DELAY + req.SWEEP_DELAY)
+		eq(roster.state.builds, builds + 1, "the rebuild after the background delay")
+		eq(checks, 1, "which queued the check again")
+	end)
+
 	it("closes the open and approved requests after complete roster reads, and keeps the name", function()
 		officer()
 		theirs(1); theirs(2, { status = "approved", author = ME, rev = 2 }); theirs(3, { status = "fulfilled", author = ME, rev = 2 })

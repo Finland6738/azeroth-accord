@@ -577,11 +577,14 @@ function Req:Sweep()
 end
 
 -- The check after a roster rebuild, a moment later: a rebuild may happen while a list of requests is being read.
+-- When the roster changed again meanwhile, nothing is read (a read would rebuild at once, past the delays of Roster):
+-- the rebuild that follows queues the check again.
 function Req:QueueSweep()
 	if sweepQueued then return end
 	sweepQueued = true
 	local function run()
 		sweepQueued = false
+		if ns.Roster and ns.Roster:IsStale() then return end
 		Req:Sweep()
 	end
 	if not (compat() and compat().After(Req.SWEEP_DELAY, run)) then run() end

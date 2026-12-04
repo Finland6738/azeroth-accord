@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (roster rebuilt too soon, related to #505 and #580)
+
+- The check for bank requests whose author left the guild no longer **rebuilds the roster by itself** when something changed in the second after a rebuild: it waits for the next rebuild, which respects the delays of the background and of instances. Before, a stream of roster events could rebuild a large list about every second with no window open. Only Lua changed: `/reload` is enough. Checked in the tests, **not in the real client**.
+
 ### Changed (languages, #484, #485)
 
 - Chinese: whole sentences are joined without a space (and the two places that added a full stop use `。`). The other languages look as before, except that the Addons view now puts one space, not two, before the pinned count.

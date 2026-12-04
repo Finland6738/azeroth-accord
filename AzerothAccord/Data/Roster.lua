@@ -310,6 +310,12 @@ function Roster:Count()
 	return #self:Members()
 end
 
+-- true when something changed after the last rebuild (the next read, or the rebuild already set, brings it up to
+-- date). For a listener that works a moment after ROSTER_UPDATED and must not start a rebuild of its own.
+function Roster:IsStale()
+	return state.dirty
+end
+
 -- true when the list holds every member of the guild. At login, while the client still loads, the roster is empty or
 -- partial: nothing may be removed or closed then because a character is not in it.
 function Roster:IsComplete()
