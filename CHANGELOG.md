@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (builds traffic limit)
+
+- The test limits for the **first exchange of the typical use of the builds** (50 simulated clients) go from 600 to **620 B/min** on average and from 2560 to **3072 B/min** for the busiest client, by the owner's decision ([SPEC-10 Q115](docs/specs/SPEC-10-risks-open-questions.md)). The test measured 602 and 2718: no extra traffic (over seven simulator seeds the average is 585, as before), only another random run after the send queue change (#474). The other traffic limits are unchanged. No addon code changed.
+
 ### Added (realm guild catalogue, who answers, M24.4, #530)
 
 - **Nothing to see yet**: still behind the switch `catalog`, off until M24.7.

@@ -849,10 +849,12 @@ describe("the traffic of the kit", function()
 			tk.readers, tk.opened or 0, wk.readers, wk.opened or 0))
 		truthy(typicalHolders >= 10, "the typical kit spread: " .. typicalHolders)
 		truthy(worstHolders >= 10, "the worst kit spread: " .. worstHolders)
-		-- the typical use stays within the estimate of SPEC-24 §12.3 (about 20 B/min of its own messages) and the caps of
-		-- SPEC-09 §7 for a first exchange (600 B/min on average, SPEC-10 Q39; 2560 B/min for the busiest client). With the
-		-- stat priorities (M18.11) the average rises by more than the kit's own bytes (the summaries that change bring
-		-- more HELLO and DIGEST rounds), so the average is checked against the cap, no longer against base + 20.
+		-- the typical use stays within the estimate of SPEC-24 §12.3 (about 20 B/min of its own messages) and the caps the
+		-- owner set for this first exchange on 2026-12-04 (SPEC-10 Q115): 620 B/min on average, as the maps' first exchange
+		-- (Q122), and 3072 B/min for the busiest client, as the handbook's and the mentors'. 600 and 2560 before: one seed
+		-- swings by about 15 B/min on average and a few hundred for the busiest client. With the stat priorities (M18.11)
+		-- the average rises by more than the kit's own bytes (the summaries that change bring more HELLO and DIGEST
+		-- rounds), so the average is checked against the cap, no longer against base + 20.
 		-- the waves (gear sets and priorities) within the estimate of about 20 B/min; the guides asked for on the page
 		-- (M18.12, SPEC-24 §7.7) on top of it
 		local waves = (tk.bytes - tk.guideBytes) / 50 / (typical.elapsed / 60)
@@ -860,8 +862,8 @@ describe("the traffic of the kit", function()
 		truthy(waves <= 25, "the typical kit's waves " .. waves)
 		-- a reader whose officers asked went offline, or never held the guides, waits for its next request
 		truthy(tk.readers * 3 >= (tk.opened or 0) * 2, ("typical readers with their guides: %d of %d"):format(tk.readers, tk.opened or 0))
-		truthy(typical.avg.bytesPerMinute <= 600, "typical first exchange average " .. typical.avg.bytesPerMinute)
-		truthy(typical.max.bytesPerMinute <= 2560, "typical busiest client " .. typical.max.bytesPerMinute)
+		truthy(typical.avg.bytesPerMinute <= 620, "typical first exchange average " .. typical.avg.bytesPerMinute)
+		truthy(typical.max.bytesPerMinute <= 3072, "typical busiest client " .. typical.max.bytesPerMinute)
 		-- the worst case (81 full sets and 81 full priorities by one officer) goes over them: measured and logged only,
 		-- the choice is the owner's (SPEC-10 Q115, M18.10, M18.11). A test fails here when it grows further.
 		truthy(wk.perMinute <= 200, "the worst kit's own " .. wk.perMinute)
