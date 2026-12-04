@@ -25,6 +25,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - An option whose default is *off* was never recognised as being at its default.
 
+### Changed (send queue, #474)
+
+- The send queue no longer checks five times a second while nothing can leave (long waits, lockdown, restrictions, boss silence), and messages written for a guild are dropped once the character has been without a guild for 30 seconds. Only Lua changed: `/reload` is enough. Checked in the tests, **not in the real client**.
+
 ### Added (global search, #486)
 
 - **Search all**: one search over the whole addon, from a button in the window's title bar (the magnifier at the end of the row of tabs in the guild window). It finds pages (by name, place and the words of their help), guild members and their alts, the recipes somebody of the guild can craft, and the items of the guild bank, the open orders and the wishlists, grouped by kind, 8 per group. A click opens the page on that row; Enter opens the first result; Esc closes it.

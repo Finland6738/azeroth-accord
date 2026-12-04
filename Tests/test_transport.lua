@@ -365,6 +365,66 @@ describe("the guild stamp", function()
 	end)
 end)
 
+describe("the sleeping queue (#474)", function()
+	it("stops the ticker while a lockdown holds the queue, then starts again and sends", function()
+		local W = fakeWire()
+		Mock.chat.lockdown = true
+		Tr():Send("GUILD", rec())
+		Mock.Advance(10)
+		isNil(Tr().state.ticker, "no 5 Hz pass while held")
+		truthy(Tr().state.sleep)
+		Mock.chat.lockdown = false
+		Mock.Advance(Tr().GATE_RECHECK + 0.5)
+		eq(#W.calls, 1)
+		isNil(Tr().state.ticker)
+		isNil(Tr().state.sleep)
+	end)
+
+	it("sleeps until a retry and until an expiry", function()
+		local W = fakeWire({ R.AddonMessageThrottle })
+		Tr():Send("GUILD", rec())
+		Mock.Advance(1)
+		isNil(Tr().state.ticker)
+		Mock.Advance(Tr().RETRY_DELAY)
+		eq(#W.calls, 2)
+		Mock.chat.lockdown = true
+		Tr():Send("GUILD", rec(2), { ttl = 3 })
+		Mock.Advance(4)
+		eq(Tr():Pending(), 0)
+		isNil(Tr().state.sleep)
+	end)
+
+	it("wakes at the end of an addon restriction by its event", function()
+		local W = fakeWire()
+		Tr().GATE_RECHECK = 60
+		Mock.chat.lockdown = true
+		Tr():Send("GUILD", rec())
+		Mock.Advance(1)
+		Mock.chat.lockdown = false
+		Mock.Fire("ADDON_RESTRICTION_STATE_CHANGED", 0, 0)
+		Mock.Advance(0.5)
+		eq(#W.calls, 1)
+	end)
+
+	it("drops the guild messages of a character without a guild, after a grace", function()
+		local W = fakeWire()
+		Mock.guild.Set{ name = "Alpha", myRank = 3 }
+		Mock.chat.lockdown = true
+		local why
+		Tr():Send("GUILD", rec(), { onFail = function(r) why = r end })
+		Tr():Send("WHISPER", req(), { target = "Friend-Realm", guildless = true })
+		Mock.guild.Leave()
+		Mock.Advance(Tr().GUILDLESS_GRACE - 5)
+		eq(Tr():Pending(), 2, "IsInGuild may lag at a login: not at once")
+		Mock.Advance(10)
+		eq(why, "guild")
+		eq(Tr():Pending(), 1, "a message without a guild stays")
+		Mock.chat.lockdown = false
+		Mock.Advance(3)
+		eq(#W.calls, 1)
+	end)
+end)
+
 describe("the saved queue (SPEC-02 §5)", function()
 	it("a message survives lockdown and /reload and goes out afterwards", function()
 		Mock.guild.Set{ name = "Alpha", myRank = 3 }

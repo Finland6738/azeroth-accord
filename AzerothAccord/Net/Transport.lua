@@ -21,7 +21,12 @@
 --   * every message carries the guild key it was written for: it waits while the guild is not known yet and is dropped
 --     if the character is in another guild by then (a message of one guild never reaches another); a message sent with
 --     opts.guildless (the GPROF request of a character without a guild, SPEC-25 §6.4) carries none, does not wait for
---     a guild and is dropped if the character joins one while it waits;
+--     a guild and is dropped if the character joins one while it waits; a message with a guild key is also dropped once
+--     the character has been without a guild for GUILDLESS_GRACE seconds (#474);
+--   * #474: the TICK timer runs only while something may leave within SLEEP_MIN seconds. Otherwise one timer sleeps
+--     until the next deadline (retry, rate, lane, expiry), or GATE_RECHECK seconds while a gate with no sure end is closed (lockdown,
+--     restriction, boss silence, demo mode, unknown guild); a new message, a send's answer and the events that reopen
+--     a gate start the TICK timer again;
 --   * at logout the waiting messages are saved in AzerothAccordCharDB.outbox and queued again at the next login
 --     (without their callbacks), so nothing is lost while the game is closed (SPEC-02 §5);
 --   * receiving (SPEC-11 §6.3): a sender that makes this client decode more than FLOOD[1] bytes in FLOOD[2] seconds is in
@@ -53,7 +58,10 @@ Transport.GAP = { GUILD = 1.0, OFFICER = 1.0, WHISPER = 0.25 }   -- seconds betw
 Transport.BULK_TTL = 600          -- a BULK message waiting longer than this is dropped
 Transport.MAX_RETRIES = 3
 Transport.RETRY_DELAY = 5         -- seconds after a throttle result
-Transport.TICK = 0.2              -- pass interval of the queue while it holds messages
+Transport.TICK = 0.2              -- pass interval of the queue while something may leave soon
+Transport.SLEEP_MIN = 2           -- a wait this long stops the ticker (#474); the gaps between two sends keep it
+Transport.GATE_RECHECK = 0.4      -- seconds between two looks at a gate whose end no event is sure to announce
+Transport.GUILDLESS_GRACE = 30    -- without a guild this long (IsInGuild may lag at a login) its messages are dropped
 Transport.QUEUE_MAX = 200         -- pending messages (all distributions together)
 Transport.LOCKDOWN_RECHECK = 1    -- seconds to wait after the client refused a message with "lockdown"
 Transport.SAVED_MAX_AGE = 86400   -- a saved message older than this (server time) is not sent again
@@ -135,6 +143,8 @@ local function resetState()
 	state = {
 		queue = {}, seq = 0, keys = {},            -- pending items sorted by (rank, seq); key -> item
 		inflight = 0, ticker = nil,
+		sleep = nil,                                 -- the one-shot timer of the wait while the ticker is stopped (#474)
+		guildlessSince = nil,                        -- when the client was first seen without a guild
 		lanes = {},                                  -- lane -> { item, at }: the message in pieces leaving on it (NET-03)
 		lastAt = {}, typeLog = {}, holdUntil = {},
 		held = nil, readOnly = false,                -- why nothing is handed to the client right now
@@ -262,10 +272,15 @@ local function stopTicker()
 	if state.ticker then state.ticker:Cancel() state.ticker = nil end
 end
 
+local function stopSleep()
+	if state.sleep then state.sleep:Cancel() state.sleep = nil end
+end
+
 local pass   -- forward
 
 local function ensureTicker()
 	if state.ticker or #state.queue == 0 then return end
+	stopSleep()
 	state.ticker = compat().NewTicker(Transport.TICK, function() pass() end)
 end
 
@@ -702,7 +717,10 @@ end
 -- Returns how many waiting messages were dropped.
 function Transport:PauseTypes(types)
 	state.pausedTypes = type(types) == "table" and next(types) ~= nil and types or nil
-	if not state.pausedTypes then return 0 end
+	if not state.pausedTypes then
+		ensureTicker()
+		return 0
+	end
 	local doomed = {}
 	for _, item in ipairs(state.queue) do
 		if state.pausedTypes[item.t] then doomed[#doomed + 1] = item end
@@ -740,6 +758,21 @@ local function guildCheck(current)
 		end
 	end
 	for _, item in ipairs(doomed or {}) do drop(item, "guild") end
+end
+
+-- #474: a character without a guild can never send a message written for one: they are dropped after GUILDLESS_GRACE.
+local function guildlessCheck(t)
+	if compat().Guild.InGuild() then
+		state.guildlessSince = nil
+		return
+	end
+	state.guildlessSince = state.guildlessSince or t
+	if t - state.guildlessSince < Transport.GUILDLESS_GRACE then return end
+	local doomed = {}
+	for _, item in ipairs(state.queue) do
+		if item.guild then doomed[#doomed + 1] = item end
+	end
+	for _, item in ipairs(doomed) do drop(item, "guild") end
 end
 
 -- The lane of a message (NET-03): its distribution, or its whisper target.
@@ -783,12 +816,63 @@ local function pick(t, current, boss)
 	return nil
 end
 
+-- When the queue needs its next pass (#474): the earliest time a waiting message may leave, expire or be dropped.
+-- `closed`: nothing may be handed to the client now. The second value is true when no message has a time of its own to
+-- leave (the gate is closed, or every one waits for something else): then even a short wait is slept through.
+local function nextDeadline(t, current, boss, closed)
+	local best, idle = closed and t + Transport.GATE_RECHECK or nil, true
+	local function consider(at) if not best or at < best then best = at end end
+	for _, item in ipairs(state.queue) do
+		if item.ttl then consider(item.bornAt + item.ttl) end
+		if item.guild and state.guildlessSince then consider(state.guildlessSince + Transport.GUILDLESS_GRACE) end
+		if not closed then
+			if (item.guild and item.guild ~= current) or (boss and item.prio ~= "ALERT") then
+				consider(t + Transport.GATE_RECHECK)
+			else
+				local last = state.lastAt[item.dist]
+				local at = math.max(item.notBefore, state.holdUntil[item.dist] or 0,
+					last and last + (Transport.GAP[item.dist] or 1) or 0)
+				if item.multi and laneBusy(item, t) then at = math.max(at, state.lanes[laneOf(item)].at + Transport.LANE_HOLD) end
+				if not rateFits(item, t) then
+					local first = state.typeLog[item.rate][1]
+					if first then at = math.max(at, first.time + Transport.RATE[item.rate][2]) end
+				end
+				consider(at)
+				idle = false
+			end
+		end
+	end
+	return best or t, idle
+end
+
+-- After a pass: no ticker for an empty queue; a long wait is slept through with one timer; else the ticker runs.
+local function schedule(current, boss, closed)
+	stopSleep()
+	if #state.queue == 0 then return stopTicker() end
+	local t = now()
+	local at, idle = nextDeadline(t, current, boss, closed)
+	local wait = at - t
+	if wait >= Transport.SLEEP_MIN or (idle and wait > Transport.TICK) then
+		local timer = compat().NewTimer(wait, function()
+			state.sleep = nil
+			pass()
+		end)
+		if timer then
+			stopTicker()
+			state.sleep = timer
+			return
+		end
+	end
+	ensureTicker()
+end
+
 local function giveBack(item)
 	if item.typeEntry then item.typeEntry.dead = true item.typeEntry = nil end
 end
 
 local function onResult(item, result)
 	state.inflight = state.inflight - 1
+	ensureTicker()   -- an answer may free a lane or a rate slot: look again
 	if item.multi then freeLane(item) end
 	local t, s, c = now(), state.stats, codes()
 	if result == c.AddOnMessageLockdown then state.refusedAt = t end   -- the client really refused: hold (see pass)
@@ -854,11 +938,14 @@ end
 
 -- One pass of the queue: expiry, the guild check, the client gate (lockdown, restrictions), then what may go.
 pass = function()
-	if ns.Demo and ns.Demo:IsActive() then return end   -- the queue waits for the exit from demo mode (SPEC-11 §3.1)
+	if ns.Demo and ns.Demo:IsActive() then   -- the queue waits for the exit from demo mode (SPEC-11 §3.1)
+		return schedule(nil, false, true)
+	end
 	local t = now()
 	expire(t)
 	local current = guildKey()
 	guildCheck(current)
+	guildlessCheck(t)
 	local Chat = compat().Chat
 	local held = (Chat.InChatLockdown() and "lockdown") or Chat.RestrictionAny() or nil
 	-- WoW Forever answers true to AreOutgoingAddonChatMessagesRestricted outside any instance while a send to GUILD still
@@ -893,12 +980,13 @@ pass = function()
 			end
 		end
 	end
-	if #state.queue == 0 then stopTicker() end
+	schedule(current, boss, (held or readOnly) and true or false)
 end
 Transport.Pass = function() pass() end   -- the ticker does this; tests and the simulator may call it directly
 
 function Transport:Reset()
 	stopTicker()
+	stopSleep()
 	resetState()
 end
 
@@ -1214,6 +1302,8 @@ if ns.addon then
 		if ns.Compat then ns.Compat.encounter = nil end
 		if #state.queue > 0 then pass() end
 	end)
+	-- #474: a restriction ended (or began): look at the queue now. pcall: a client may not know the event
+	pcall(Transport.RegisterEvent, Transport, "ADDON_RESTRICTION_STATE_CHANGED", function() ensureTicker() end)
 	-- the game's "not found" lines about Accord's own whispers (SPEC-02 §1.1): counted here once, hidden by the filter in
 	-- every chat window; a loading screen in the session (not the login, not a /reload) holds the whispers a moment
 	Transport:RegisterEvent("CHAT_MSG_SYSTEM", function(_, text) Transport:OnSystemMessage(text) end)
@@ -1233,6 +1323,10 @@ if ns.addon then
 			pcall(hooksecurefunc, C_ChatInfo, "SendChatMessage", typed)
 		end
 	end
-	if ns.Bus then ns.Bus:On("GUILD_CHANGED", function() Transport:ResetFlood() Transport:ResetPeers() end) end
+	if ns.Bus then ns.Bus:On("GUILD_CHANGED", function()
+		Transport:ResetFlood()
+		Transport:ResetPeers()
+		ensureTicker()   -- the guild is known, or gone (#474)
+	end) end
 	if ns.OnEnable then ns.OnEnable(function() Transport:RestoreQueue() end) end
 end
