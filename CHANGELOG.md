@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (global search, #486)
+
+- **Search all**: one search over the whole addon, from a button in the window's title bar (the magnifier at the end of the row of tabs in the guild window). It finds pages (by name, place and the words of their help), guild members and their alts, the recipes somebody of the guild can craft, and the items of the guild bank, the open orders and the wishlists, grouped by kind, 8 per group. A click opens the page on that row; Enter opens the first result; Esc closes it.
+- Pages only officers may open never show to a member. In combat only the pages are searched. The search box of a page still filters that page alone.
+- New texts in all nine languages.
+- A new file is in the TOC: **restart the game** (a `/reload` is not enough). Checked in the tests, **not in the real client**: the layout, the widths and the speed with a large guild.
+
 ### Fixed (roster rebuilt too soon, related to #505 and #580)
 
 - The check for bank requests whose author left the guild no longer **rebuilds the roster by itself** when something changed in the second after a rebuild: it waits for the next rebuild, which respects the delays of the background and of instances. Before, a stream of roster events could rebuild a large list about every second with no window open. Only Lua changed: `/reload` is enough. Checked in the tests, **not in the real client**.

@@ -131,3 +131,44 @@ Dalla revisione del 2026-12-02 (U-01, U-02, I-01, D-01; decisione del proprietar
 - *Settings > Appearance > Minimap button* (`account.settings.minimapButton`, acceso) lo nasconde. La posizione sta in `account.settings.minimap.minimapPos`.
 
 Test: `Tests/test_first_run.lua`. Da verificare in gioco: posizione e trascinamento del pulsante, il toast delle novità al login.
+
+## 9. Ricerca globale (#486, revisione U-03)
+
+La finestra ha circa 48 pagine per un membro e 55 per un ufficiale e la barra mostra solo icone. La ricerca globale è **un solo posto** dove scrivere per trovare qualunque cosa.
+
+### 9.1 Dove sta, e perché
+
+Un **pulsante separato** con la lente (`search`), *Search all* / *Cerca ovunque*, che apre un pannello sopra la pagina. Nella finestra autonoma sta nella barra del titolo, a sinistra del globo (con l'etichetta; sotto 920 pt di larghezza la sola lente); nella finestra Gilda, che non ha barra del titolo, è l'icona in fondo alla riga delle schede, tra *Stacca* e il globo. Motivi:
+
+- la casella di ricerca della riga delle schede **filtra la pagina aperta** e ogni vista ricorda il suo testo (UI-02): farla diventare globale toglierebbe quel filtro, oppure le darebbe due significati a seconda della pagina;
+- una seconda casella nella riga delle schede toglierebbe spazio alle schede, già strette;
+- la barra del titolo ospita già le azioni che valgono per tutto l'addon (lingua, segnala un problema, finestra Gilda), e la riga delle schede le stesse nella finestra Gilda;
+- una voce nella barra di navigazione sarebbe una nuova destinazione, che richiede il consenso del proprietario.
+
+### 9.2 Il pannello
+
+Copre la riga delle schede e il corpo; la barra di navigazione resta. Contiene un titolo, la croce, un campo (che prende la tastiera), una riga di nota e una tabella dei risultati. Si chiude con Esc (il primo Esc chiude il pannello, non la finestra), con la croce, con un secondo clic sul pulsante, scegliendo una pagina dalla barra o chiudendo la finestra. Il testo si ricorda fino al cambio di gilda o alla fine della sessione.
+
+La ricerca parte **0,2 s dopo l'ultimo tasto** (`GlobalSearchView.DEBOUNCE`), da 2 byte in su (una lettera latina è poco, un carattere cinese basta), senza distinguere maiuscole e accenti; un link di oggetto o di incantesimo incollato vale il suo nome. **Invio** apre il primo risultato.
+
+### 9.3 I risultati
+
+Raggruppati per tipo, in quest'ordine, **8 righe per gruppo** e poi *+N altri*. Il titolo del gruppo porta il totale. Dentro un gruppo: nome uguale, poi nome che comincia così, poi nome che contiene tutte le parole, poi il resto.
+
+| Gruppo | Che cosa si trova | Clic |
+|---|---|---|
+| Pagine | il nome tradotto della scheda; poi il nome della sua destinazione; poi (da 3 byte) le parole della frase di aiuto della pagina, che fanno da **parole chiave** nelle nove lingue | apre la pagina |
+| Membri e alt | il nome del personaggio, o quello del suo main (così si trovano i suoi alt), anche gli alt fuori dalla gilda | il Roster sulla sua riga, con la scheda aperta (per un alt fuori dalla gilda, la scheda di un personaggio dell'account che è in gilda). La ricerca e i filtri del Roster si tolgono solo se nascondono la riga. Il tasto destro dà scheda, sussurra, invita |
+| Ricette | le ricette che qualcuno della gilda conosce (l'indice di *chi può creare*), con quanti artigiani | *Chi può creare* con quel nome |
+| Banca di gilda | gli oggetti delle fotografie che il proprio rango può vedere, con la quantità | la Banca, elenco richieste, filtrato su quel nome |
+| Ordini aperti | la ricetta ordinata, con chi ordina e chi crea | la pagina Ordini su quell'ordine |
+| Liste dei desideri | un rigo per oggetto, con chi lo vuole o quanti | il Mercato, *Wishlist*, filtrato su quel nome |
+
+**Chi vede cosa.** Le pagine vengono dalla stessa lista della barra di navigazione, quindi una pagina da ufficiali non compare mai a un membro. Un gruppo compare solo mentre la pagina che apre è visibile (interruttore spento, senza gilda: niente). Nulla viene chiesto né spedito.
+
+### 9.4 Prestazioni
+
+Ogni tipo si legge una volta e si tiene finché i suoi dati non cambiano (eventi del Bus) o il pannello non si riapre: un tasto filtra soltanto. Le ricette usano l'indice di `Data/Crafters.lua`; icone e nomi si chiedono solo per le righe mostrate. **In combattimento si cercano solo le pagine** (una nota lo dice) e il resto torna a `PLAYER_REGEN_ENABLED`. I nomi di oggetti che il client non ha ancora caricato si chiedono e la ricerca si ripete quando arrivano.
+
+Codice: `Data/GlobalSearch.lua`, `UI/GlobalSearch.lua`. Test: `Tests/test_global_search.lua`. Da verificare in gioco: disposizione e larghezze nelle nove lingue, la barra del titolo alla larghezza minima, i tempi con una gilda grande. Scelte da confermare: [SPEC-10 Q269](SPEC-10-risks-open-questions.md).
+

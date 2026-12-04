@@ -14,7 +14,8 @@
 --     A page is a registered view (Roster, Bank...) or, for a view that has pages of its own (`pages`), one of them
 --     (Officers: Inactive, Queue, Timeline...). A destination with one page shows only its name;
 --   * at the right of that row: the search box, while the selected view can search, the refresh button of the page
---     (#569, Shell:RefreshPage), the help button, and Pop out in the guild window;
+--     (#569, Shell:RefreshPage), the help button, and Pop out in the guild window; there the row ends with the button of
+--     the global search (UI/GlobalSearch.lua, #486; in the standalone window it is in the title bar);
 --   * the body: the selected view, or a welcome text while no view exists;
 --   * in the guild window only, a line under the body with the sync state (the window has it in its title bar).
 -- There is no third row: what a view shows inside a page is chosen with filter chips or a "Show" menu.
@@ -363,7 +364,12 @@ local function buildBar(content)
 	bar.feedback:SetPoint("RIGHT", bar, "RIGHT", 0, 0)
 	bar.language = ns.Feedback.LanguageButton(bar)   -- the globe, left of the bug (M23.6b)
 	bar.language:SetPoint("RIGHT", bar.feedback, "LEFT", -4, 0)
-	bar.popOut:SetPoint("RIGHT", bar.language, "LEFT", -8, 0)
+	-- search the whole addon (#486), left of the globe; in the window it is in the title bar
+	bar.find = Widgets.IconButton(bar, { icon = ns.Assets.ActionIcon("GSK_BUTTON"), dense = true,
+		onClick = function() if ns.GlobalSearchView then ns.GlobalSearchView:Toggle() end end })
+	bar.find:SetPoint("RIGHT", bar.language, "LEFT", -4, 0)
+	if Widgets.Tooltip then Widgets.Tooltip.Attach(bar.find, { L["GSK_TITLE"], L["GSK_TIP"] }, "BOTTOM") end
+	bar.popOut:SetPoint("RIGHT", bar.find, "LEFT", -8, 0)
 	if Widgets.Tooltip then Widgets.Tooltip.Attach(bar.popOut, { L["POP_OUT"], L["POP_OUT_TIP"] }, "BOTTOM") end
 	-- read the page again, asking the guild at once (#569)
 	bar.refresh = Widgets.IconButton(bar, { icon = ns.Assets.ActionIcon("PAGE_REFRESH"), dense = true,
@@ -649,7 +655,10 @@ function Shell:Content()
 	-- a resized window gives the rail another height
 	content.rail:SetScript("OnSizeChanged", function() layoutRail(content, Shell:DestList()) end)
 	content:SetScript("OnShow", function() Shell:StartStatus() Shell:Refresh() end)
-	content:SetScript("OnHide", function() Shell:StopStatus() end)
+	content:SetScript("OnHide", function()
+		Shell:StopStatus()
+		if ns.GlobalSearchView then ns.GlobalSearchView:Close() end
+	end)
 	self.content = content
 	return content
 end
@@ -689,6 +698,7 @@ local function buildTabs(content, list)
 	content.bar.refresh:SetFrameLevel(level)
 	content.bar.feedback:SetFrameLevel(level)
 	content.bar.language:SetFrameLevel(level)
+	content.bar.find:SetFrameLevel(level)
 	return tabs
 end
 
@@ -700,6 +710,7 @@ local function layout(content, mode)
 	bar.popOut:SetShown(tab)
 	bar.feedback:SetShown(tab)
 	bar.language:SetShown(tab)
+	bar.find:SetShown(tab)
 	local field = bar.searchField
 	field:SetWidth(Shell.SEARCH_WIDTH[tab and "tab" or "window"])
 	-- the help button ends the row (#381): at the right edge in the window, left of Pop out in the guild window (whose
@@ -727,12 +738,14 @@ local function layout(content, mode)
 end
 
 -- The room the tabs leave at the right of the row: the search box (also while the selected view has none, so that the
--- tabs do not move from one page to the next) and, in the guild window, Pop out, the language menu and Send feedback.
+-- tabs do not move from one page to the next) and, in the guild window, Pop out, the global search, the language menu
+-- and Send feedback.
 function Shell.TabReserve(content)
 	local tab = content.mode == "tab"
 	local reserve = Shell.SEARCH_WIDTH[tab and "tab" or "window"] + 8 + (content.bar.help:GetWidth() or 0) + 4 + (content.bar.refresh:GetWidth() or 0)
 	if tab then
 		reserve = reserve + (content.bar.popOut:GetWidth() or 0) + 8 + (content.bar.feedback:GetWidth() or 0) + 4 + (content.bar.language:GetWidth() or 0) + 8
+			+ (content.bar.find:GetWidth() or 0) + 4
 	end
 	return reserve
 end
@@ -884,6 +897,7 @@ function Shell:Select(key, retry)
 	local view = id and self.views[id]
 	if not Shell.Visible(view) then return false end
 	if page and not hasPage(view, page) then return false end
+	if ns.GlobalSearchView then ns.GlobalSearchView:Close() end   -- a page chosen: the search over it goes (#486)
 	if retry and view.failed and view.frame then
 		view.frame:Hide()
 		view.frame, view.failed = nil, nil

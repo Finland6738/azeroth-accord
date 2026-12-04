@@ -304,7 +304,7 @@ Assets.ACTIONS = {
 	{ "handyman", "ORD_MAKE ORD_PLACE BRD_HELP CR_REQUEST" },
 	-- the filter chips: with an icon a chip shows no check, the filled icon and the fill say it is on
 	{ "sensors", "FILTER_ONLINE CR_ONLINE_ONLY" },
-	{ "search", "CAT_SEARCH_ALL" },
+	{ "search", "CAT_SEARCH_ALL GSK_BUTTON" },
 	{ "switch_account", "FILTER_GROUPED" },
 	{ "person", "BANKREQ_ONLY_MINE" },
 	{ "inventory_2", "BANKREQ_SHOW_CLOSED ORD_SHOW_CLOSED TODO_SHOW_DONE" },

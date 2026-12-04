@@ -628,6 +628,39 @@ function View:SetSearch(text)
 	end
 end
 
+-- Brings the row of `guid` into sight and selects it (the global search, #486). The search and the filters are cleared,
+-- and the account's row opened, only when they hide it. False when the roster has no such member.
+function View:Focus(guid)
+	local t = self.frame and self.frame.table
+	if not (t and guid) then return false end
+	local function find()
+		for i, d in ipairs(t:GetData()) do
+			if d.entry and d.entry.guid == guid then return i end
+		end
+		return nil
+	end
+	local at = find()
+	if not at then
+		self:ClearFilters()
+		at = find()
+	end
+	if not at then   -- grouped by account: an alt under a closed row
+		for _, d in ipairs(t:GetData()) do
+			if d.kind == "group" and d.group and d.group.byGUID and d.group.byGUID[guid] and not d.expanded then
+				self:Model():ToggleExpand(d.group.id)
+				self:Changed()
+				break
+			end
+		end
+		at = find()
+	end
+	if not at then return false end
+	self.selected = guid
+	t:SetOffset(at - 1)
+	self:Redraw()
+	return true
+end
+
 function View:Select(data)
 	if not data then return end
 	self.selected = data.entry.guid

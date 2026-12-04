@@ -29,6 +29,7 @@
 | **Accord tab** | A fifth tab under Chat, Roster, Guild Benefits and Guild Info; the same panel can pop out in its own window (`/accord` or the minimap button) |
 | **Extended roster** | Sortable, filterable table: level, class, rank, zone, last online, profession 1 and 2, likes, social index, contacts; before each name an icon of the role (tank, damage, healer, from the public note or the season declaration) in the class colour |
 | **Sortable lists** *(from `v0.13.0`)* | Every list with columns is a table sorted by a click on its titles, lists without columns have a *Sort by* menu, and each list remembers its order for every character |
+| **Search all** *(next release)* | One search over the whole addon: pages, guild members and their alts, who can craft a recipe, and the items of the guild bank, open orders and wishlists; a click opens the page on that row |
 | **Alts** | Click a character to see every character of the same Battle.net account on the realm, without asking |
 | **Contacts** | BattleTag and Discord of every member using the addon, one click to copy, native "Add BattleTag friend" |
 | **Professions** | Guild recipes: every recipe of a profession, its required level and who in the guild can craft it; click a member's profession to open the guild's recipes of that profession; search "who can craft…"; send a craft request |

@@ -153,6 +153,23 @@ function Crafters:KnownIn(skillLine)
 	return out
 end
 
+-- Every indexed recipe whose folded name `match(name)` ranks, without grouping anybody (the global search, #486):
+-- { { id, folded, rank, count (characters) } }, and how many recipes still wait for their name.
+function Crafters:Find(match)
+	if state.dirty then build() end
+	local out, pending = {}, 0
+	for id, at in pairs(state.index) do
+		local name = nameLower(id)
+		if not name then
+			pending = pending + 1
+		else
+			local rank = match(name)
+			if rank then out[#out + 1] = { id = id, folded = name, rank = rank, count = #at } end
+		end
+	end
+	return out, pending
+end
+
 -- Searches. opts.onlineOnly keeps only crafters who are online now.
 function Crafters:Search(query, opts)
 	state.searches = state.searches + 1

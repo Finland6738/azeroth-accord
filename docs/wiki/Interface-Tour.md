@@ -46,6 +46,7 @@ The panel has **two levels of navigation**, the same in the guild window and in 
 | Shield | **Officers** (officers only) | Inactive, [Applications](Guild-Applications) (from `v0.22.0`), Queue, Timeline ([Guild Roster](Guild-Roster)), [Security](Guild-Security) (from `v0.21.0`), Trials ([Guild Roster](Guild-Roster)), [Public profile](Guild-Discovery) (from `v0.20.0`) |
 | Gear, at the bottom | **Settings** | [General](Settings), What I share, Community (from `v0.15.0`, in a guild), [Info](About) |
 
+- **Search all** *(new)*: one search over the whole addon, see [Search everywhere](#search-everywhere).
 - The **?** icon at the right of the row says in a sentence what the open page is for (hover or click).
 - The **refresh** icon, left of **?**, reads the open page again now. On a page about the guild it also asks the other players at once (groups, rallies, new records, the recipe list or guides on screen) without waiting the usual time; it shows an hourglass and can be clicked again after 10 seconds. What you typed or chose stays. Answers come only from members online with the addon; a player on an older version may ignore a second request for groups or rallies within 5 minutes. Without a click the addon asks on its own as before.
 - At the right of the row: a **Search** box, while the open page can search (what you type goes to that page; the cross empties it), and, in the guild window, the **Pop out** icon, which moves the panel into its own, larger window. If the row is too narrow for every tab, the last ones are behind **More**.
@@ -65,6 +66,25 @@ The panel has **two levels of navigation**, the same in the guild window and in 
 - **From `v0.19.0`**: the **Personal** destination, with all the characters of your account ([[Personal|Personal]]); the item tooltips list who holds an item.
 - **From `v0.14.0`**: the **Announcements** and **MOTD history** pages of Home ([[Announcements|Announcements]], [[MOTD History|MOTD-History]]) and the **Polls** and **Kudos** pages of Community ([[Polls|Polls]], [[Kudos|Kudos]]).
 - **The views of the first release, `v0.8.0`**: **Roster**, **Professions**, **Reputation**, **Bank**, **Settings** (officers also have **Officers**, with the inactive players, the queue of actions to do by hand and the roster timeline: see [[Guild Roster|Guild-Roster]]). The **Roster** view comes with the roster version, and the **Settings** view (see [[Settings|Settings]]; the same page is in the game's settings window) with the release version; see [[Guild Roster|Guild-Roster]]. The **Professions** view (a member's recipe list, opened from the roster) comes with the professions version; see [[Professions and Recipes|Professions-and-Recipes]]. The **Reputation** view (likes, one row per player sorted by likes, with the Like button; your social index; the group map for officers; *Someone new* to play with) comes with the reputation version; see [[Likes and Social Index|Likes-and-Social-Index]]. The **Bank** view (the guild bank tab by tab, its money, a searchable list of items) comes with the bank version (officers also see the number of waiting requests on the tab); see [[Guild Bank|Guild-Bank]].
+
+## Search everywhere
+
+With dozens of pages, **Search all** finds things for you. In the standalone window it is the button with a magnifier in the title bar (only the magnifier when the window is narrow); in the guild window it is the magnifier at the end of the row of tabs. A panel opens over the page: type at least two characters.
+
+The results are grouped by kind, at most eight in each:
+
+| Group | Finds | A click opens |
+|---|---|---|
+| Pages | a page by its name, its place in the side bar or the words of its **?** sentence | that page |
+| Members and alts | a guild member, or an alt by its own name or its main's | the [Roster](Guild-Roster) on that row, with the member card |
+| Recipes | a recipe somebody of the guild can craft, with how many | [who can craft it](Professions-and-Recipes) |
+| Guild bank | an item the guild bank holds (the tabs your rank sees) | the [Guild Bank](Guild-Bank) list, filtered on it |
+| Open orders | a craft order still open | that order |
+| Wishlists | an item somebody wishes for | the Market's wishlists, filtered on it |
+
+**Enter** opens the first result. **Esc**, the cross, a second click on the button or a place of the side bar close the panel. You never see a page you may not open. In combat only pages are searched; the rest comes back when the fight ends.
+
+The **Search** box at the right of a page is another thing: it only filters the page that is open.
 
 ## Send feedback
 
