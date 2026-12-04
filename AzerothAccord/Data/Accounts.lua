@@ -1043,7 +1043,7 @@ end
 if ns.addon then
 	ns.addon.Accounts = Accounts
 	if ns.addon.AddDebugSection then ns.addon:AddDebugSection("Accounts", function() return Accounts:DebugLines() end) end
-	LibStub("AceEvent-3.0"):Embed(Accounts)
+	ns.EmbedEvents(Accounts)
 	Accounts:RegisterEvent("SKILL_LINES_CHANGED", function() Accounts:SkillsChanged() end)
 	Accounts:RegisterEvent("PLAYER_LEVEL_UP", function()
 		if Accounts.AUTO and ns.GuildKey and ns.GuildKey:Current() then

@@ -714,7 +714,7 @@ end
 
 if ns.addon then
 	ns.addon.ProfTracker = Tracker
-	LibStub("AceEvent-3.0"):Embed(Tracker)
+	ns.EmbedEvents(Tracker)
 	local function on(event, fn) pcall(Tracker.RegisterEvent, Tracker, event, fn) end
 	on("TRADE_SKILL_SHOW", function() Tracker:OnWindowShow() end)
 	on("TRADE_SKILL_CLOSE", function() Tracker:OnWindowClose() end)

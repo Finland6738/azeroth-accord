@@ -317,7 +317,7 @@ end
 
 if ns.addon then
 	ns.addon.GuildActivity = GA
-	LibStub("AceEvent-3.0"):Embed(GA)
+	ns.EmbedEvents(GA)
 	local function on(event, run) pcall(GA.RegisterEvent, GA, event, run) end
 	on("QUEST_TURNED_IN", function() GA:OnQuest() end)
 	on("ENCOUNTER_END", function(_, id, _, _, _, success) GA:OnEncounter(id, success) end)

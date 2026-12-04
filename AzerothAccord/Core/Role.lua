@@ -96,7 +96,7 @@ end
 
 if ns.addon then
 	ns.addon.Role = Role
-	LibStub("AceEvent-3.0"):Embed(Role)   -- its own registrations: other modules may listen to the same events
+	ns.EmbedEvents(Role)   -- its own registrations: other modules may listen to the same events
 	for _, event in ipairs(Role.EVENTS) do
 		Role:RegisterEvent(event, function() Role:Refresh() end)
 	end

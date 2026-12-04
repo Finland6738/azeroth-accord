@@ -725,7 +725,7 @@ end
 
 if ns.addon then
 	ns.addon.Todo = Todo
-	LibStub("AceEvent-3.0"):Embed(Todo)
+	ns.EmbedEvents(Todo)
 	for _, event in ipairs(Todo.EVENTS) do
 		pcall(Todo.RegisterEvent, Todo, event, function(ev) Todo:OnEvent(ev) end)
 	end

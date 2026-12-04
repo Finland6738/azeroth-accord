@@ -265,7 +265,7 @@ end
 
 if ns.addon then
 	ns.addon.Integrations = Integrations
-	LibStub("AceEvent-3.0"):Embed(Integrations)
+	ns.EmbedEvents(Integrations)
 	Integrations:RegisterEvent("ADDON_LOADED", function(_, name)
 		if byFolder[name] and ns.Features.On("season") then Integrations:Refresh() end
 	end)

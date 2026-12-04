@@ -195,10 +195,14 @@ function Bus:Emit(event, ...)
 	if not list then return 0 end
 	local copy, ok = {}, 0
 	for i, f in ipairs(list) do copy[i] = f end
+	local Perf = ns.Perf
+	if Perf and Perf.Paused() then return 0 end   -- the overload guard: Accord paused itself (Core/Perf.lua)
+	local started = Perf and Perf.Start("bus", event)   -- /accord debug: the time of every event's listeners
 	for _, f in ipairs(copy) do
 		local success, err = xpcall(f, report, ...)   -- the client's xpcall forwards the arguments
 		if success then ok = ok + 1 else record(event, err) end
 	end
+	if started then Perf.Stop("bus", event, started) end
 	return ok
 end
 

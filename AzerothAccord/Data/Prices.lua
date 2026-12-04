@@ -304,7 +304,7 @@ end
 
 if ns.addon then
 	ns.addon.Prices = Prices
-	LibStub("AceEvent-3.0"):Embed(Prices)
+	ns.EmbedEvents(Prices)
 	for _, event in ipairs(Prices.EVENTS) do
 		pcall(Prices.RegisterEvent, Prices, event, function(ev, arg) Prices:OnEvent(ev, arg) end)
 	end

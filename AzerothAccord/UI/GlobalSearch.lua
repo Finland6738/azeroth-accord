@@ -281,7 +281,7 @@ end
 
 if ns.addon then
 	ns.addon.GlobalSearchView = View
-	LibStub("AceEvent-3.0"):Embed(View)
+	ns.EmbedEvents(View)
 	-- names the client loads later, and the end of a fight
 	pcall(View.RegisterEvent, View, "GET_ITEM_INFO_RECEIVED", function()
 		if View:IsShown() and View.result and View.result.pending > 0 then

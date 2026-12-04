@@ -716,7 +716,7 @@ end
 
 if ns.addon then
 	ns.addon.Calendar = Calendar
-	LibStub("AceEvent-3.0"):Embed(Calendar)
+	ns.EmbedEvents(Calendar)
 	Calendar:RegisterEvent("PLAYER_ENTERING_WORLD", function() if Calendar.Enabled() then Calendar:Start() end end)
 	Calendar:RegisterEvent("CALENDAR_UPDATE_EVENT_LIST", function() Calendar:OnEventList() end)
 	Calendar:RegisterEvent("CALENDAR_UPDATE_GUILD_EVENTS", function() Calendar:OnEventList() end)

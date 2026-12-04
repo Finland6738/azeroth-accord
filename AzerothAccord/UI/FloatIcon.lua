@@ -376,7 +376,7 @@ end
 
 if ns.addon then
 	ns.addon.FloatIcon = Float
-	LibStub("AceEvent-3.0"):Embed(Float)
+	ns.EmbedEvents(Float)
 	local function on(event, fn) pcall(Float.RegisterEvent, Float, event, fn) end
 	on("PLAYER_REGEN_DISABLED", function() Float:OnCombat(true) end)
 	on("PLAYER_REGEN_ENABLED", function() Float:OnCombat(false) end)

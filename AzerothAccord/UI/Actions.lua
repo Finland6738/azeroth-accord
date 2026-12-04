@@ -513,7 +513,7 @@ end
 if ns.addon then
 	ns.addon.ActionsView = View
 	-- an item name that arrives late changes the title of a bank row
-	LibStub("AceEvent-3.0"):Embed(View)
+	ns.EmbedEvents(View)
 	pcall(View.RegisterEvent, View, "GET_ITEM_INFO_RECEIVED", function() if ns.Actions then ns.Actions:Changed() end end)
 	if ns.Bus then
 		ns.Bus:On("ACTIONS_CHANGED", function() View:Changed() end)

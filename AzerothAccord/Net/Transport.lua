@@ -1121,7 +1121,11 @@ end
 function Transport:OnReceive(text, dist, sender)
 	local C = compat()
 	local started = C.InCombat() and C.Millis()
+	local Perf = ns.Perf
+	if Perf and Perf.Paused() then return false, "overload" end   -- the overload guard (Core/Perf.lua)
+	local measured = Perf and Perf.Start("net", "message received")
 	local ok, reason = self:Receive(text, dist, sender)
+	if measured then Perf.Stop("net", "message received", measured) end
 	if started then
 		local s, ms = state.stats, C.Millis() - started
 		s.combatReceived, s.combatMs = s.combatReceived + 1, s.combatMs + ms
@@ -1293,7 +1297,7 @@ if ns.addon then
 	ns.addon.Transport = Transport
 	if ns.addon.AddDebugSection then ns.addon:AddDebugSection("Transport", function() return Transport:DebugLines() end) end
 	-- each module embeds AceEvent itself: one handler per event and object, so modules never replace each other's
-	LibStub("AceEvent-3.0"):Embed(Transport)
+	ns.EmbedEvents(Transport)
 	Transport:RegisterEvent("PLAYER_LOGOUT", function() Transport:SaveQueue() end)
 	-- the time it started: Compat.EncounterInProgress trusts the client's answer once the start is a few seconds old, and
 	-- the flag ends by itself after Compat.ENCOUNTER_MAX (NET-04)

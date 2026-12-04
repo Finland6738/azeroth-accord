@@ -459,7 +459,7 @@ end
 
 if ns.addon then
 	ns.addon.ProfSeen = Seen
-	LibStub("AceEvent-3.0"):Embed(Seen)
+	ns.EmbedEvents(Seen)
 	for _, event in ipairs(Seen.EVENTS) do
 		pcall(Seen.RegisterEvent, Seen, event, function(...) Seen:OnEvent(...) end)
 	end

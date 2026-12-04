@@ -470,7 +470,7 @@ end
 
 if ns.addon then
 	ns.addon.Characters = Chars
-	LibStub("AceEvent-3.0"):Embed(Chars)
+	ns.EmbedEvents(Chars)
 	for _, event in ipairs(Chars.EVENTS) do
 		pcall(Chars.RegisterEvent, Chars, event, function(ev, arg) Chars:OnEvent(ev, arg) end)
 	end

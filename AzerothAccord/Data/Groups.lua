@@ -1937,7 +1937,7 @@ if ns.addon then
 		ns.Bus:On("GROUPS_CHANGED", function(id) Groups:NoticeMatch(id) end)
 		ns.Bus:On("CONFIG_LOADED", function() Groups:MigrateFilter() end)
 	end
-	LibStub("AceEvent-3.0"):Embed(Groups)
+	ns.EmbedEvents(Groups)
 	if ns.OnEnable then
 		-- OnEnable runs at PLAYER_LOGIN, before the first PLAYER_ENTERING_WORLD
 		ns.OnEnable(function()

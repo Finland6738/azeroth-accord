@@ -527,7 +527,7 @@ end
 
 if ns.addon then
 	ns.addon.BankView = View
-	LibStub("AceEvent-3.0"):Embed(View)
+	ns.EmbedEvents(View)
 	pcall(View.RegisterEvent, View, "GET_ITEM_INFO_RECEIVED", function() View:Changed() end)
 	if ns.Bus then
 		local function changed() View:Changed() end

@@ -472,7 +472,7 @@ end
 
 if ns.addon then
 	ns.addon.Rares = Rares
-	LibStub("AceEvent-3.0"):Embed(Rares)
+	ns.EmbedEvents(Rares)
 	pcall(Rares.RegisterEvent, Rares, "PLAYER_TARGET_CHANGED", function() Rares:Look("target") end)
 	pcall(Rares.RegisterEvent, Rares, "NAME_PLATE_UNIT_ADDED", function(_, unit) Rares:Look(unit) end)
 	if ns.Bus then

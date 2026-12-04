@@ -272,7 +272,7 @@ end
 if ns.addon then
 	ns.addon.CoPlay = CoPlay
 	if ns.addon.AddDebugSection then ns.addon:AddDebugSection("CoPlay", function() return CoPlay:DebugLines() end) end
-	LibStub("AceEvent-3.0"):Embed(CoPlay)
+	ns.EmbedEvents(CoPlay)
 	CoPlay:RegisterEvent("PLAYER_LOGOUT", function() CoPlay:Publish() end)
 	if ns.Bus then
 		ns.Bus:On("GUILD_CHANGED", function(key)

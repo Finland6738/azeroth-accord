@@ -348,7 +348,7 @@ end
 
 if ns.addon then
 	ns.addon.Played = Played
-	LibStub("AceEvent-3.0"):Embed(Played)
+	ns.EmbedEvents(Played)
 	for _, event in ipairs(Played.EVENTS) do
 		pcall(Played.RegisterEvent, Played, event, function(ev, total) Played:OnEvent(ev, total) end)
 	end

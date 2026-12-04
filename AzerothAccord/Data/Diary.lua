@@ -399,7 +399,7 @@ end
 
 if ns.addon then
 	ns.addon.Diary = Diary
-	LibStub("AceEvent-3.0"):Embed(Diary)
+	ns.EmbedEvents(Diary)
 	for _, event in ipairs(Diary.EVENTS) do
 		pcall(Diary.RegisterEvent, Diary, event, function(ev, id) Diary:OnEvent(ev, id) end)
 	end

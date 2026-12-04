@@ -693,7 +693,7 @@ if ns.addon then
 		ns.Bus:On("GUILD_CHANGED", function(key) Rallies:OnGuildChanged(key) end)
 		ns.Bus:On("SYNC_HELLO", function(sent) if sent then Rallies:OnHello() end end)
 	end
-	LibStub("AceEvent-3.0"):Embed(Rallies)
+	ns.EmbedEvents(Rallies)
 	if ns.OnEnable then
 		ns.OnEnable(function()
 			if not Rallies.Enabled() then return end

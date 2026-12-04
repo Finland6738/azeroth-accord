@@ -473,7 +473,7 @@ end
 
 if ns.addon then
 	ns.addon.GoalsView = View
-	LibStub("AceEvent-3.0"):Embed(View)
+	ns.EmbedEvents(View)
 	-- the names of the items arrive later
 	pcall(View.RegisterEvent, View, "GET_ITEM_INFO_RECEIVED", function()
 		if G() and G().Enabled() then View:Changed() end

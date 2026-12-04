@@ -2398,20 +2398,24 @@ end
 
 -- C_Timer wrappers. After(seconds, fn) -> true when scheduled. NewTicker(seconds, fn) -> handle with :Cancel(), or nil
 -- when timers are not available (the caller must cope: no timer, no sending).
+-- Every timer of Accord is timed in /accord debug under the line that set it, and does nothing while the overload
+-- guard has paused Accord (Core/Perf.lua). Level 4: Perf.Caller, this function, the wrapper below, its caller.
+local function timed(fn) return ns.Perf and ns.Perf.Wrap("timer", ns.Perf.Caller(4), fn) or fn end
+
 function Compat.After(seconds, fn)
-	local state = Compat.Call("C_Timer.After", seconds, fn)
+	local state = Compat.Call("C_Timer.After", seconds, timed(fn))
 	return state == AVAILABLE
 end
 
 -- C_Timer.NewTimer(seconds, fn) -> a handle with :Cancel(), or nil.
 function Compat.NewTimer(seconds, fn)
-	local state, handle = Compat.Call("C_Timer.NewTimer", seconds, fn)
+	local state, handle = Compat.Call("C_Timer.NewTimer", seconds, timed(fn))
 	if state == AVAILABLE and type(handle) == "table" then return handle end
 	return nil
 end
 
 function Compat.NewTicker(seconds, fn)
-	local state, handle = Compat.Call("C_Timer.NewTicker", seconds, fn)
+	local state, handle = Compat.Call("C_Timer.NewTicker", seconds, timed(fn))
 	if state == AVAILABLE and type(handle) == "table" then return handle end
 	return nil
 end

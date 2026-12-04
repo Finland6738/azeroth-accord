@@ -147,7 +147,7 @@ end
 
 if ns.addon then
 	ns.addon.ProfSkills = PS
-	LibStub("AceEvent-3.0"):Embed(PS)
+	ns.EmbedEvents(PS)
 	for _, event in ipairs(PS.EVENTS) do
 		pcall(PS.RegisterEvent, PS, event, function() PS:Read() end)
 	end

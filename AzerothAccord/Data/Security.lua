@@ -761,7 +761,7 @@ end
 if ns.addon then
 	ns.addon.Security = Security
 	if ns.addon.AddDebugSection then ns.addon:AddDebugSection("Security", function() return Security:DebugLines() end) end
-	LibStub("AceEvent-3.0"):Embed(Security)
+	ns.EmbedEvents(Security)
 	if ns.Bus then
 		ns.Bus:On("GUILD_CHANGED", function() Security:Stop() if Security.AUTO then Security:Start() end end)
 		ns.Bus:On("ROLE_CHANGED", function() if Security.AUTO then Security:Start() end end)

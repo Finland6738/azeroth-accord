@@ -462,7 +462,7 @@ end
 
 if ns.addon then
 	ns.addon.Progress = Progress
-	LibStub("AceEvent-3.0"):Embed(Progress)
+	ns.EmbedEvents(Progress)
 	for _, event in ipairs(Progress.EVENTS) do
 		pcall(Progress.RegisterEvent, Progress, event, function(ev, arg) Progress:OnEvent(ev, arg) end)
 	end

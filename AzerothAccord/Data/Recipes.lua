@@ -736,7 +736,7 @@ end
 if ns.addon then
 	ns.addon.Recipes = Recipes
 	if ns.addon.AddDebugSection then ns.addon:AddDebugSection("Recipes", function() return Recipes:DebugLines() end) end
-	LibStub("AceEvent-3.0"):Embed(Recipes)
+	ns.EmbedEvents(Recipes)
 	Recipes:RegisterEvent(Recipes.EVENT, function() Recipes:OnNativeAnswer() end)
 	pcall(Recipes.RegisterEvent, Recipes, "SPELL_DATA_LOAD_RESULT", function(_, id, success) onSpellData(id, success) end)
 	if ns.Bus then

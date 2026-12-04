@@ -461,7 +461,7 @@ end
 
 if ns.addon then
 	ns.addon.Timers = Timers
-	LibStub("AceEvent-3.0"):Embed(Timers)
+	ns.EmbedEvents(Timers)
 	for _, event in ipairs(Timers.EVENTS) do
 		pcall(Timers.RegisterEvent, Timers, event, function(ev, ...) Timers:OnEvent(ev, ...) end)
 	end

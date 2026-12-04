@@ -157,7 +157,7 @@ end
 
 if ns.addon then
 	ns.addon.QuestTitle = QuestTitle
-	LibStub("AceEvent-3.0"):Embed(QuestTitle)
+	ns.EmbedEvents(QuestTitle)
 	if ns.OnEnable then
 		ns.OnEnable(function()
 			if not enabled() then return end

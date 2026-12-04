@@ -281,6 +281,7 @@ function Roster:Build()
 	emit("ROSTER_UPDATED", #list)
 	if started then   -- the rebuild with everything its listeners did at once
 		state.lastMs = C.Millis() - started
+		if ns.Perf then ns.Perf.Stop("roster", "rebuild", started) end
 		if state.lastMs > state.maxMs then state.maxMs = state.lastMs end
 	end
 	return #list
@@ -437,7 +438,7 @@ end
 if ns.addon then
 	ns.addon.Roster = Roster
 	if ns.addon.AddDebugSection then ns.addon:AddDebugSection("Roster", function() return Roster:DebugLines() end) end
-	LibStub("AceEvent-3.0"):Embed(Roster)
+	ns.EmbedEvents(Roster)
 	for _, event in ipairs(Roster.EVENTS) do
 		Roster:RegisterEvent(event, function() Roster:MarkDirty() end)
 	end

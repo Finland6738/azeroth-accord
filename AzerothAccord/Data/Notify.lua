@@ -829,7 +829,7 @@ if ns.addon then
 			end
 		end)
 	end
-	LibStub("AceEvent-3.0"):Embed(Notify)
+	ns.EmbedEvents(Notify)
 	if ns.OnEnable then
 		ns.OnEnable(function()
 			if not Notify.Enabled() then return end

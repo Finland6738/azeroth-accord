@@ -919,7 +919,7 @@ if ns.Bus then
 end
 if ns.addon then
 	ns.addon.SecurityScore = Score
-	LibStub("AceEvent-3.0"):Embed(Score)
+	ns.EmbedEvents(Score)
 	-- the week in progress is written at logout too (SPEC-26 §6.2): it reaches the others with the next summary
 	Score:RegisterEvent("PLAYER_LOGOUT", function() pcall(Score.Publish, Score, now(), true) end)
 end

@@ -268,7 +268,7 @@ end
 if ns.addon then
 	ns.addon.Contacts = Contacts
 	if ns.addon.AddDebugSection then ns.addon:AddDebugSection("Contacts", function() return Contacts:DebugLines() end) end
-	LibStub("AceEvent-3.0"):Embed(Contacts)
+	ns.EmbedEvents(Contacts)
 	for _, event in ipairs(Contacts.EVENTS) do
 		pcall(Contacts.RegisterEvent, Contacts, event, function()
 			if Contacts.AUTO then schedule(2, function() Contacts:Publish() end) end

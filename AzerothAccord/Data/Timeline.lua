@@ -719,7 +719,7 @@ end
 if ns.addon then
 	ns.addon.Timeline = Timeline
 	if ns.addon.AddDebugSection then ns.addon:AddDebugSection("Timeline", function() return Timeline:DebugLines() end) end
-	LibStub("AceEvent-3.0"):Embed(Timeline)
+	ns.EmbedEvents(Timeline)
 	Timeline:RegisterEvent("GUILD_ROSTER_UPDATE", function() Timeline:OnRosterEvent() end)
 	if ns.Bus then
 		ns.Bus:On("STORE_CHANGED", function(set) if set == Timeline.SET then Timeline:Invalidate() emit("TIMELINE_CHANGED") end end)

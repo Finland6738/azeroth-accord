@@ -1333,7 +1333,7 @@ end
 if ns.addon then
 	ns.addon.Store = Store
 	if ns.addon.AddDebugSection then ns.addon:AddDebugSection("Store", function() return Store:DebugLines() end) end
-	LibStub("AceEvent-3.0"):Embed(Store)
+	ns.EmbedEvents(Store)
 	Store:RegisterEvent("GUILD_ROSTER_UPDATE", function() Store:RosterChanged() end)
 	Store:RegisterEvent("PLAYER_GUILD_UPDATE", function() Store:RosterChanged() end)
 	Store:RegisterEvent("GUILD_RANKS_UPDATE", function() Store:RosterChanged() end)   -- NET-06: a rank's permissions changed

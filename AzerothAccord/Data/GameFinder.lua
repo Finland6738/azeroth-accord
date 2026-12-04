@@ -231,7 +231,7 @@ if ns.addon then
 	if ns.Bus then
 		ns.Bus:On("GROUPS_CHANGED", function() if GameFinder.Enabled() then GameFinder:Check() end end)
 	end
-	LibStub("AceEvent-3.0"):Embed(GameFinder)
+	ns.EmbedEvents(GameFinder)
 	if ns.OnEnable then
 		ns.OnEnable(function()
 			if not GameFinder.Enabled() then return end

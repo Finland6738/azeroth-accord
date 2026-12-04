@@ -547,7 +547,7 @@ if ns.addon then
 			ns.Bus:On(event, function() Census:Changed() end)
 		end
 	end
-	LibStub("AceEvent-3.0"):Embed(Census)
+	ns.EmbedEvents(Census)
 	if ns.OnEnable then
 		ns.OnEnable(function()
 			if not Census.Enabled() then return end

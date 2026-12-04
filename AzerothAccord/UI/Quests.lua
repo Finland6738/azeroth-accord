@@ -585,7 +585,7 @@ if ns.addon then
 			changed()
 		end)
 	end
-	LibStub("AceEvent-3.0"):Embed(View)
+	ns.EmbedEvents(View)
 	if ns.OnEnable then
 		ns.OnEnable(function()
 			if not enabled() then return end

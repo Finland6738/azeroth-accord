@@ -695,7 +695,7 @@ if ns.addon then
 		ns.Bus:On("ROSTER_UPDATED", function() QuestLog:Sweep() end)
 		ns.Bus:On("DEMO_CHANGED", function() changedSoon(nil) end)
 	end
-	LibStub("AceEvent-3.0"):Embed(QuestLog)
+	ns.EmbedEvents(QuestLog)
 	if ns.OnEnable then
 		ns.OnEnable(function()
 			if not QuestLog.Enabled() then return end

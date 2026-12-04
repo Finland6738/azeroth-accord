@@ -93,7 +93,7 @@ end
 
 if ns.addon then
 	ns.addon.DiscoveryMenu = M
-	LibStub("AceEvent-3.0"):Embed(M)
+	ns.EmbedEvents(M)
 	if ns.OnEnable then
 		ns.OnEnable(function()
 			if not (ns.Discovery and ns.Discovery.Enabled()) then return end

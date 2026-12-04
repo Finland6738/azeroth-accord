@@ -720,7 +720,7 @@ end
 
 if ns.addon then
 	ns.addon.Legacy = Legacy
-	LibStub("AceEvent-3.0"):Embed(Legacy)
+	ns.EmbedEvents(Legacy)
 	pcall(Legacy.RegisterEvent, Legacy, "ENCOUNTER_END", function(_, id, name, _, _, success)
 		Legacy:OnEncounter(id, name, success)
 	end)

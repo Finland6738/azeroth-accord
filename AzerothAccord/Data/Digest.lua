@@ -499,7 +499,7 @@ if ns.addon then
 		ns.Bus:On("ROLE_CHANGED", changed)
 		ns.Bus:On("GUILD_CHANGED", function(key) Digest:OnGuildChanged(key) end)
 	end
-	LibStub("AceEvent-3.0"):Embed(Digest)
+	ns.EmbedEvents(Digest)
 	if ns.OnEnable then
 		-- OnEnable runs at PLAYER_LOGIN, before the first PLAYER_ENTERING_WORLD
 		ns.OnEnable(function()

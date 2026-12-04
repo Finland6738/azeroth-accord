@@ -502,7 +502,7 @@ end
 
 if ns.addon then
 	ns.addon.MotdHistory = Motd
-	LibStub("AceEvent-3.0"):Embed(Motd)
+	ns.EmbedEvents(Motd)
 	pcall(Motd.RegisterEvent, Motd, "GUILD_MOTD", function(_, text) Motd:OnMotd(text) end)
 	pcall(Motd.RegisterEvent, Motd, "PLAYER_LOGOUT", function() Motd:OnLogout() end)
 	if ns.Bus then

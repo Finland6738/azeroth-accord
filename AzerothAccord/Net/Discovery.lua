@@ -1020,7 +1020,7 @@ if ns.addon then
 		end)
 		ns.Bus:On("GUILD_CHANGED", function() D:Reset() end)
 	end
-	LibStub("AceEvent-3.0"):Embed(D)
+	ns.EmbedEvents(D)
 	if ns.OnEnable then
 		ns.OnEnable(function()
 			if not D.Enabled() then return end

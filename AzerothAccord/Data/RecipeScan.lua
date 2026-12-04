@@ -376,7 +376,7 @@ end
 if ns.addon then
 	ns.addon.RecipeScan = Scan
 	if ns.addon.AddDebugSection then ns.addon:AddDebugSection("RecipeScan", function() return Scan:DebugLines() end) end
-	LibStub("AceEvent-3.0"):Embed(Scan)
+	ns.EmbedEvents(Scan)
 	for _, event in ipairs(Scan.EVENTS) do
 		pcall(Scan.RegisterEvent, Scan, event, function() Scan:OnEvent() end)
 	end

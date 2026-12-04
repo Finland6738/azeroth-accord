@@ -524,7 +524,7 @@ end
 if ns.addon then
 	ns.addon.Bank = Bank
 	if ns.addon.AddDebugSection then ns.addon:AddDebugSection("Bank", function() return Bank:DebugLines() end) end
-	LibStub("AceEvent-3.0"):Embed(Bank)
+	ns.EmbedEvents(Bank)
 	local handlers = {
 		GUILDBANKFRAME_OPENED = function() Bank:OnOpened("GUILDBANKFRAME_OPENED") end,
 		GUILDBANKFRAME_CLOSED = function() Bank:OnClosed() end,

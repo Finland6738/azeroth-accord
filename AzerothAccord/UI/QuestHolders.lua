@@ -389,7 +389,7 @@ end
 
 if ns.addon then
 	ns.addon.QuestHolders = Panel
-	LibStub("AceEvent-3.0"):Embed(Panel)
+	ns.EmbedEvents(Panel)
 	if ns.OnEnable then
 		ns.OnEnable(function()
 			if not enabled() then return end

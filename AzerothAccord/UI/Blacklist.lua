@@ -501,7 +501,7 @@ end
 
 if ns.addon then
 	ns.addon.BlacklistView = View
-	LibStub("AceEvent-3.0"):Embed(Menu)
+	ns.EmbedEvents(Menu)
 	if ns.Bus then
 		ns.Bus:On("BLACKLIST_CHANGED", function()
 			View:Changed()

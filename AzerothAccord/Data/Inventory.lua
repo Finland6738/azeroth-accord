@@ -548,7 +548,7 @@ end
 
 if ns.addon then
 	ns.addon.Inventory = Inv
-	LibStub("AceEvent-3.0"):Embed(Inv)
+	ns.EmbedEvents(Inv)
 	for _, event in ipairs(Inv.EVENTS) do
 		pcall(Inv.RegisterEvent, Inv, event, function(ev, arg) Inv:OnEvent(ev, arg) end)
 	end

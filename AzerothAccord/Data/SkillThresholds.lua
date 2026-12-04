@@ -311,7 +311,7 @@ end
 
 if ns.addon then
 	ns.addon.SkillThresholds = T
-	LibStub("AceEvent-3.0"):Embed(T)
+	ns.EmbedEvents(T)
 	pcall(T.RegisterEvent, T, "NEW_RECIPE_LEARNED", function(_, recipe) T:OnLearned(recipe) end)
 	if ns.OnEnable then
 		ns.OnEnable(function()

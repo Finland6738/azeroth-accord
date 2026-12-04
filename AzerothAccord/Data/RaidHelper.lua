@@ -1010,7 +1010,7 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 if ns.addon then
 	ns.addon.RaidHelper = RH
-	LibStub("AceEvent-3.0"):Embed(RH)
+	ns.EmbedEvents(RH)
 	RH:RegisterEvent("PLAYER_ENTERING_WORLD", function()
 		if RH.Enabled() then after(30, function() RH:Prune() end) end
 	end)

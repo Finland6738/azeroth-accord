@@ -5450,4 +5450,5 @@ L["ACT_APPS_OPEN"] = "답변을 기다리는 길드 지원서: %d"
 -- whole sentences joined (LANG-67, #485): the separator between two of them, and a sentence closed with its full stop
 L["SENTENCE_SEP"] = " "
 L["SENTENCE_STOP"] = "%s."
+L["PERF_PAUSED"] = "Azeroth Accord가 스스로 일시 중지했습니다. 게임 시간을 너무 많이 사용하고 있었습니다. /accord debug를 입력해 보고서를 보내 주세요. /reload로 다시 시작합니다."
 end)

@@ -1009,7 +1009,7 @@ end
 
 if ns.addon then
 	ns.addon.Bingo = Bingo
-	LibStub("AceEvent-3.0"):Embed(Bingo)
+	ns.EmbedEvents(Bingo)
 	local function on(event, run) pcall(Bingo.RegisterEvent, Bingo, event, run) end
 	on("QUEST_TURNED_IN", function() Bingo:OnQuest() end)
 	on("ENCOUNTER_END", function(_, id, _, _, _, success) Bingo:OnEncounter(id, success) end)

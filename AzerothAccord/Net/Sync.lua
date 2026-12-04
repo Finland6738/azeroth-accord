@@ -133,6 +133,14 @@ Sync.BATCH = 5                      -- seconds a local change waits, so several 
 Sync.HI_DELAY = { 2, 30 }         -- seconds before the answer to a first HELLO (the presence reply)
 Sync.BACKLOG = 40                   -- whispers waiting before a repeated one takes the place of the same one (#580)
 Sync.COMBAT_RETRY = 5               -- seconds a timer that ran out in combat waits more (#580)
+-- The record stream (2026-12-04): many records are never turned into messages at once. A list of more than
+-- STREAM_OVER records is built STREAM_STEP messages at a time, every STREAM_EVERY seconds, and only while fewer than
+-- STREAM_ROOM messages wait in the send queue: the queue is never overrun and no frame builds a whole archive.
+Sync.STREAM_OVER = 30               -- records sent in one go; a longer list goes through the stream
+Sync.STREAM_STEP = 4                -- REC messages built per step, all streams together
+Sync.STREAM_EVERY = 1               -- seconds between two steps
+Sync.STREAM_ROOM = 40               -- messages waiting in the send queue above which a step builds nothing
+Sync.STREAMS_MAX = 12               -- streams waiting at most; one more is left out (the next HELLO compares again)
 Sync.DEFER_MAX = 300                -- messages held during a fight
 Sync.DEFER_TICK = 0.5               -- after the fight: DEFER_PER_TICK of them every this many seconds
 Sync.DEFER_PER_TICK = 3
@@ -224,6 +232,7 @@ local function resetState()
 		paused = false,        -- the sync pauses in an instance (SPEC-02 §4.8); pausedAt: since when
 		pausedAt = nil,
 		batchTimer = nil, helloTimer = nil, timers = {},
+		streams = {}, streamTimer = nil, streamAt = 0,   -- record lists being sent a few messages at a time
 		deferred = {}, deferredBy = {}, deferTicker = nil,   -- messages that arrived in combat (#580)
 		groups = nil,          -- [restricted] = author -> group, kept up to date record by record (Sync:Groups)
 		owner = {},            -- "<set>|<id>" -> { author, restricted }: where each record sits in `groups`
@@ -235,7 +244,9 @@ local function resetState()
 			hbRequests = 0, hbAnswers = 0, sentBack = 0, hbServedSkipped = 0, bkRequests = 0, bkAnswers = 0,
 			bkGuideRequests = 0, bkGuideAsks = 0, bkGuideAnswers = 0,
 			pauses = 0, pausedRec = 0, pausedSkipped = 0, pausedHello = 0, resumes = 0,
-			deferred = 0, deferredPeak = 0, deferredDropped = 0, postponed = 0 },
+			deferred = 0, deferredPeak = 0, deferredDropped = 0, postponed = 0,
+			streamsStarted = 0, streamsDone = 0, streamsSame = 0, streamsDropped = 0, streamsPeak = 0, streamSteps = 0,
+			streamMessages = 0 },
 	}
 	Sync.state = state
 	if ns.Transport and ns.Transport.PauseTypes then ns.Transport:PauseTypes(nil) end
@@ -776,8 +787,9 @@ local function send(dist, msg, opts)
 	return ns.Transport:Send(dist, msg, opts)
 end
 
--- REC messages for a list of { set, rec } entries, split by set and by size.
-local function sendRecords(entries, dist, target, keyPrefix)
+-- REC messages for a list of { set, rec } entries, split by set and by size. `pause`, when given, is called after each
+-- message: the stream yields there.
+local function buildRecords(entries, dist, target, keyPrefix, pause)
 	local bySet = {}
 	for _, e in ipairs(entries) do
 		local list = bySet[e[1]]
@@ -811,6 +823,7 @@ local function sendRecords(entries, dist, target, keyPrefix)
 				count = count + 1
 				state.stats.recSent = state.stats.recSent + 1
 				batch, size = {}, 0
+				if pause then pause() end
 			end
 			for _, rec in ipairs(list) do
 				local bytes = Config and Config.EstimateSize(rec) or 200
@@ -826,6 +839,80 @@ local function sendRecords(entries, dist, target, keyPrefix)
 	return count
 end
 
+local after   -- below
+
+-- true while the send queue has room for what a stream builds.
+local function streamRoom()
+	return not ns.Transport or ns.Transport:Pending() < Sync.STREAM_ROOM
+end
+
+-- One step of the streams: STREAM_STEP messages at most, taken from the streams in turn, then the next step in
+-- STREAM_EVERY seconds while any stream has records left. In combat the timer waits (after); in an instance the
+-- streams are dropped, the HELLO after it compares again (SPEC-02 §4.8).
+local function streamStep()
+	state.streamTimer = nil
+	local streams = state.streams
+	if state.paused then
+		state.stats.streamsDropped = state.stats.streamsDropped + #streams
+		state.streams = {}
+		return
+	end
+	local Perf = ns.Perf
+	local started = Perf and Perf.Start("sync", "stream step")
+	local budget = { left = Sync.STREAM_STEP }
+	local turns = #streams
+	while turns > 0 and budget.left > 0 and #streams > 0 and streamRoom() do
+		turns = turns - 1
+		state.streamAt = state.streamAt % #streams + 1
+		local job = streams[state.streamAt]
+		job.budget = budget
+		local ok, err = coroutine.resume(job.co)
+		if not ok or coroutine.status(job.co) == "dead" then
+			table.remove(streams, state.streamAt)
+			state.streamAt = state.streamAt - 1
+			state.stats.streamsDone = state.stats.streamsDone + 1
+			if not ok and geterrorhandler then geterrorhandler()(err) end
+		end
+	end
+	state.stats.streamSteps = state.stats.streamSteps + 1
+	if started then Perf.Stop("sync", "stream step", started) end
+	if #streams > 0 then state.streamTimer = after(Sync.STREAM_EVERY, streamStep) end
+end
+
+-- Sends `entries` ({ set, rec } each) as REC messages. A short list goes at once; a long one becomes a stream. `streamKey`
+-- names what the stream is for ("P|<target>": a push): while one with the same key runs, another is not started.
+-- Returns the number of messages built now, or 1 for a stream that was started (0 when it was left out).
+local function sendRecords(entries, dist, target, keyPrefix, streamKey)
+	if #entries <= Sync.STREAM_OVER then return buildRecords(entries, dist, target, keyPrefix) end
+	streamKey = streamKey or keyPrefix   -- an answer asked for again while it is still being sent is one answer
+	local streams = state.streams
+	if streamKey then
+		for _, job in ipairs(streams) do
+			if job.key == streamKey then
+				state.stats.streamsSame = state.stats.streamsSame + 1
+				return 0
+			end
+		end
+	end
+	if #streams >= Sync.STREAMS_MAX then
+		state.stats.streamsDropped = state.stats.streamsDropped + 1
+		return 0
+	end
+	local job = { key = streamKey, records = #entries }
+	job.co = coroutine.create(function()
+		buildRecords(entries, dist, target, keyPrefix, function()
+			state.stats.streamMessages = state.stats.streamMessages + 1
+			job.budget.left = job.budget.left - 1
+			if job.budget.left <= 0 or not streamRoom() then coroutine.yield() end
+		end)
+	end)
+	streams[#streams + 1] = job
+	state.stats.streamsStarted = state.stats.streamsStarted + 1
+	if #streams > state.stats.streamsPeak then state.stats.streamsPeak = #streams end
+	if not state.streamTimer then state.streamTimer = after(0, streamStep) end
+	return 1
+end
+
 local function recordsOf(authors, class)
 	local groups, entries = Sync:Groups(class), {}
 	for author in pairs(authors) do
@@ -839,7 +926,7 @@ local function fighting() return compat().InCombat() end
 
 -- A cancellable one-shot timer, remembered so a change of guild cancels it. One that runs out in combat waits
 -- COMBAT_RETRY seconds more, again and again until the fight is over (#580): HELLO, pushes, requests, the local batch.
-local function after(seconds, fn)
+after = function(seconds, fn)
 	local handle = {}
 	local owner = state
 	local function arm(wait)
@@ -996,7 +1083,7 @@ local function schedulePush(sender, authors)
 		entry.timer = after(between(Sync.PUSH_DELAY), function()
 			state.push[sender] = nil
 			if state.paused then state.stats.pausedSkipped = state.stats.pausedSkipped + 1 return end   -- SPEC-02 §4.8
-			local n = sendRecords(recordsOf(entry.authors), "WHISPER", sender)
+			local n = sendRecords(recordsOf(entry.authors), "WHISPER", sender, nil, "P|" .. lowerName(sender))
 			if n > 0 then state.stats.pushes = state.stats.pushes + 1 end
 		end)
 	end
@@ -1516,7 +1603,7 @@ local function onOfficerHello(msg, sender)
 				for _, e in ipairs(recordsOf(entry.sec, "sec")) do records[#records + 1] = e end
 				for _, e in ipairs(recordsOf(entry.app, "app")) do records[#records + 1] = e end
 			end
-			local n = sendRecords(records, "WHISPER", sender)
+			local n = sendRecords(records, "WHISPER", sender, nil, "O|" .. lowerName(sender))
 			if n > 0 then state.stats.pushes = state.stats.pushes + 1 end
 		end)
 	end
@@ -2100,6 +2187,8 @@ function Sync:DebugLines()
 			s.quarantined),
 		("  combat: %d message(s) held (%d waiting now, peak %d, left out %d), timers postponed %d"):format(s.deferred,
 			#state.deferred, s.deferredPeak, s.deferredDropped, s.postponed),
+		("  record streams: %d started, %d done, %d running now (peak %d); %d step(s), %d message(s) built; not started: %d same one running, %d left out"):format(
+			s.streamsStarted, s.streamsDone, #state.streams, s.streamsPeak, s.streamSteps, s.streamMessages, s.streamsSame, s.streamsDropped),
 		("  own records sent back to an author whose revisions were behind: %d"):format(s.sentBack),
 		("  handbook: requests %d, answers on GUILD %d, repeated requests skipped %d"):format(s.hbRequests, s.hbAnswers,
 			s.hbServedSkipped),
@@ -2110,6 +2199,18 @@ function Sync:DebugLines()
 			state.paused and ("PAUSED for %d s, local changes waiting in %d set(s)"):format(now() - (state.pausedAt or now()), count(state.dirty))
 				or "not paused", s.pauses, s.resumes, s.pausedRec, s.pausedHello, s.pausedSkipped),
 	}
+end
+
+-- The HELLO reads the whole store: its time is an entry of /accord debug (Core/Perf.lua).
+do
+	local sendHello = Sync.SendHello
+	function Sync:SendHello(...)
+		local Perf = ns.Perf
+		local started = Perf and Perf.Start("sync", "HELLO sent")
+		local result = sendHello(self, ...)
+		if started then Perf.Stop("sync", "HELLO sent", started) end
+		return result
+	end
 end
 
 if ns.addon then
@@ -2128,7 +2229,7 @@ if ns.addon then
 		end)
 	end
 	-- the pause in instances (SPEC-02 §4.8): an instance is entered and left through a loading screen
-	LibStub("AceEvent-3.0"):Embed(Sync)
+	ns.EmbedEvents(Sync)
 	Sync:RegisterEvent("PLAYER_ENTERING_WORLD", function() Sync:UpdatePause() end)
 	Sync:RegisterEvent("ZONE_CHANGED_NEW_AREA", function() Sync:UpdatePause() end)
 	if ns.OnEnable then

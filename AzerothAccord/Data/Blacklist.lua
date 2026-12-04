@@ -541,7 +541,7 @@ end
 
 if ns.addon then
 	ns.addon.Blacklist = B
-	LibStub("AceEvent-3.0"):Embed(B)
+	ns.EmbedEvents(B)
 	if ns.Bus then
 		ns.Bus:On("ROSTER_UPDATED", function() B:OnRoster() end)
 		ns.Bus:On("GROUP_REQUEST_HEARD", function(_, name, guid) B:OnRequest(name, guid) end)   -- (listing id, name, GUID)

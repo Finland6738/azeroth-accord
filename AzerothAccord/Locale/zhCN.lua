@@ -5450,4 +5450,5 @@ L["ACT_APPS_OPEN"] = "等待答复的公会申请：%d"
 -- whole sentences joined (LANG-67, #485): the separator between two of them, and a sentence closed with its full stop
 L["SENTENCE_SEP"] = ""
 L["SENTENCE_STOP"] = "%s。"
+L["PERF_PAUSED"] = "Azeroth Accord 已自行暂停：它占用了过多的游戏时间。请输入 /accord debug 并发送报告；/reload 可重新启动。"
 end)

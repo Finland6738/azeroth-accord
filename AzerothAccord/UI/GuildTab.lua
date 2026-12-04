@@ -385,7 +385,7 @@ end
 if ns.addon then
 	ns.addon.GuildTab = GuildTab
 	if ns.addon.AddDebugSection then ns.addon:AddDebugSection("Guild tab", function() return GuildTab:DebugLines() end) end
-	LibStub("AceEvent-3.0"):Embed(GuildTab)
+	ns.EmbedEvents(GuildTab)
 	GuildTab:RegisterEvent("ADDON_LOADED", function(_, name)
 		if name == "Blizzard_Communities" then GuildTab:Attach() end
 	end)

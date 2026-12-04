@@ -31,6 +31,7 @@ Locale\ruRU.lua
 Locale\koKR.lua
 Locale\zhCN.lua
 Core\Init.lua
+Core\Perf.lua
 Core\Features.lua
 Core\Compat.lua
 Core\Dates.lua

@@ -378,7 +378,7 @@ end
 
 if ns.addon then
 	ns.addon.GoldHistory = Gold
-	LibStub("AceEvent-3.0"):Embed(Gold)
+	ns.EmbedEvents(Gold)
 	for _, event in ipairs(Gold.EVENTS) do
 		pcall(Gold.RegisterEvent, Gold, event, function(ev) Gold:OnEvent(ev) end)
 	end

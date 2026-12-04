@@ -1,0 +1,200 @@
+-- Perf: where Accord's time goes, and the overload guard (the lag reports of 2026-12-04, #580, #618). Lua 5.1.
+--
+-- The client's own profiler is not known to work on WoW Forever, and a report has to say more than "the addon is
+-- slow". So the doors Accord's work comes through are timed with debugprofilestop (two calls per entry, nothing else):
+-- every Bus event, every timer (by the line that set it), every game event a module listens to, every received addon
+-- message, and the heavy steps that name themselves (the roster rebuild, the HELLO, a step of a record stream).
+--
+--   local started = Perf.Start("bus", "STORE_CHANGED")   nil when the client has no debugprofilestop, or Accord is paused
+--   ... the work ...
+--   Perf.Stop("bus", "STORE_CHANGED", started)
+--
+-- Times are INCLUSIVE: a timer that emits a Bus event counts in the timer and in that event. Per entry: calls, the time
+-- in all, the worst single call, how many calls took more than SLOW ms (a frame at 60 fps) and VERY_SLOW ms (a frame at
+-- 20 fps: what a player sees as a freeze), and how many DID NOT FINISH. No name of a player or a guild is ever a label.
+--
+-- Unfinished: the game stops a script that runs too long ("Script from AzerothAccord has exceeded its execution time
+-- limit") and its warning shows no stack. A script that Start saw and Stop never did, found UNFINISHED ms later at the
+-- next Start, is counted under its own label: that names what the game stopped (or what took that long).
+--
+-- The overload guard: Accord must never make the game unplayable. When its own outermost scripts use more than BUDGET
+-- ms in each of two WINDOW-second windows in a row, or UNFINISHED_MAX of them do not finish within UNFINISHED_WINDOW
+-- seconds, Accord PAUSES ITSELF until the next /reload: its timers, its game events (but PLAYER_LOGOUT, so the data
+-- are saved), its Bus events and the addon messages it receives do nothing more. One chat line says so. The window,
+-- the commands and /accord debug still work, and the report says what used the time.
+local ADDON_NAME, ns = ...
+ns = ns or {}
+local Perf = {}
+ns.Perf, ns.modules = Perf, ns.modules or {}
+ns.modules.Perf = Perf
+
+local pairs, ipairs, type, sort, tostring = pairs, ipairs, type, table.sort, tostring
+
+Perf.SLOW = 16               -- ms: one frame at 60 fps
+Perf.VERY_SLOW = 50          -- ms: one frame at 20 fps
+Perf.TOP = 16                -- entries listed in /accord debug, the most expensive first
+Perf.UNFINISHED = 500        -- ms after its start a script that never stopped counts as unfinished
+Perf.WINDOW = 5              -- seconds of one window of the guard
+Perf.BUDGET = 2500           -- ms of Accord's own time in one window: two windows in a row over it pause Accord
+Perf.UNFINISHED_MAX = 5      -- unfinished scripts within UNFINISHED_WINDOW seconds that pause Accord
+Perf.UNFINISHED_WINDOW = 30
+Perf.GUARD = true            -- false: measure only, never pause (the tests of other modules that fake the clock)
+Perf.ALWAYS = { PLAYER_LOGOUT = true }   -- game events handled even while paused: the saved data
+
+local stats = {}             -- kind -> name -> { n, total, worst, slow, verySlow, unfinished }
+local since                  -- debugprofilestop() at the first measure
+local activeKind, activeName, activeAt          -- the outermost script running now (or the one that never stopped)
+local windowAt, windowMs, windowsOver = nil, 0, 0
+local unfinishedAt, unfinishedCount = nil, 0
+local paused                 -- nil, or { why, at (ms since the first measure), label }
+
+local function entry(kind, name)
+	local byName = stats[kind]
+	if not byName then byName = {} stats[kind] = byName end
+	local s = byName[name]
+	if not s then s = { n = 0, total = 0, worst = 0, slow = 0, verySlow = 0, unfinished = 0 } byName[name] = s end
+	return s
+end
+
+local function pause(why, label, t)
+	if paused or not Perf.GUARD then return end
+	paused = { why = why, label = label, at = since and (t - since) / 1000 or 0 }
+	local L = ns.L
+	local text = L and L["PERF_PAUSED"] or "Azeroth Accord paused itself: it was using too much of the game's time. Type /accord debug and send the report; /reload starts it again."
+	if ns.Compat and ns.Compat.ChatLine then pcall(ns.Compat.ChatLine, "|cffffd100Azeroth Accord|r: " .. text) end
+end
+
+function Perf.Paused() return paused ~= nil end
+
+-- The clock is looked up on every call: the tests replace it, and a client without it measures nothing.
+function Perf.Start(kind, name)
+	if paused then return nil end
+	local clock = debugprofilestop
+	if type(clock) ~= "function" then return nil end
+	local t = clock()
+	if not since then since = t end
+	if activeAt and t - activeAt > Perf.UNFINISHED then
+		-- the outermost script before this one never reached its Stop: the game stopped it, or it took this long
+		local s = entry(activeKind, activeName)
+		s.unfinished = s.unfinished + 1
+		local label = activeKind .. " " .. activeName
+		activeAt = nil
+		if not unfinishedAt or t - unfinishedAt > Perf.UNFINISHED_WINDOW * 1000 then unfinishedAt, unfinishedCount = t, 0 end
+		unfinishedCount = unfinishedCount + 1
+		if unfinishedCount >= Perf.UNFINISHED_MAX then
+			pause("unfinished", label, t)
+			if paused then return nil end
+		end
+	end
+	if not activeAt then activeKind, activeName, activeAt = kind, name, t end
+	return t
+end
+
+function Perf.Stop(kind, name, started)
+	if not started then return 0 end
+	local t = debugprofilestop()
+	local ms = t - started
+	local s = entry(kind, name)
+	s.n, s.total = s.n + 1, s.total + ms
+	if ms > s.worst then s.worst = ms end
+	if ms > Perf.VERY_SLOW then s.verySlow = s.verySlow + 1
+	elseif ms > Perf.SLOW then s.slow = s.slow + 1 end
+	if activeAt == started and activeKind == kind and activeName == name then   -- the outermost one: Accord's own time
+		activeAt = nil
+		if not windowAt or t - windowAt > Perf.WINDOW * 1000 then
+			if windowAt and t - windowAt <= Perf.WINDOW * 2000 and windowMs > Perf.BUDGET then windowsOver = windowsOver + 1
+			else windowsOver = 0 end
+			windowAt, windowMs = t, 0
+		end
+		windowMs = windowMs + ms
+		if windowMs > Perf.BUDGET and windowsOver >= 1 then pause("budget", kind .. " " .. name, t) end
+	end
+	return ms
+end
+
+-- `fn` as a function that is timed under kind / name each time it runs, and does nothing while Accord is paused
+-- (`always`: it runs even then, untimed).
+function Perf.Wrap(kind, name, fn, always)
+	if type(fn) ~= "function" then return fn end
+	return function(...)
+		if paused then
+			if always then fn(...) end
+			return
+		end
+		local started = Perf.Start(kind, name)
+		if paused then return end   -- this very Start paused Accord
+		fn(...)
+		Perf.Stop(kind, name, started)
+	end
+end
+
+-- "Sync.lua:931" for the line that called the function calling this (the label of a timer); "?" without debugstack.
+function Perf.Caller(level)
+	if type(debugstack) ~= "function" then return "?" end
+	local text = debugstack(level or 2, 1, 0)   -- level 1 is this function
+	if type(text) ~= "string" then return "?" end
+	local file, line = text:match("([%w_]+%.lua)[^:]*:(%d+)")
+	return file and (file .. ":" .. line) or "?"
+end
+
+-- AceEvent on `target`, with every handler it registers timed as "event <NAME>" and silent while Accord is paused.
+function ns.EmbedEvents(target)
+	LibStub("AceEvent-3.0"):Embed(target)
+	local register = target.RegisterEvent
+	target.RegisterEvent = function(self, event, handler, ...)
+		if type(handler) == "function" then handler = Perf.Wrap("event", tostring(event), handler, Perf.ALWAYS[event]) end
+		return register(self, event, handler, ...)
+	end
+	return target
+end
+
+-- One entry, or nil: { n, total, worst, slow, verySlow, unfinished } (the tests and other modules' debug lines).
+function Perf.Get(kind, name)
+	return stats[kind] and stats[kind][name] or nil
+end
+
+function Perf.Reset()
+	stats, since = {}, nil
+	activeKind, activeName, activeAt = nil, nil, nil
+	windowAt, windowMs, windowsOver = nil, 0, 0
+	unfinishedAt, unfinishedCount = nil, 0
+	paused = nil
+end
+
+function Perf.DebugLines()
+	if type(debugprofilestop) ~= "function" then return { "Performance: the client has no debugprofilestop, nothing measured" } end
+	local list = {}
+	local slow, verySlow, unfinished = 0, 0, 0
+	for kind, byName in pairs(stats) do
+		for name, s in pairs(byName) do
+			list[#list + 1] = { label = kind .. " " .. name, s = s }
+			slow, verySlow, unfinished = slow + s.slow, verySlow + s.verySlow, unfinished + s.unfinished
+		end
+	end
+	sort(list, function(a, b)
+		if a.s.unfinished ~= b.s.unfinished then return a.s.unfinished > b.s.unfinished end
+		if a.s.total ~= b.s.total then return a.s.total > b.s.total end
+		return a.label < b.label
+	end)
+	local seconds = since and (debugprofilestop() - since) / 1000 or 0
+	local lines = {
+		("Performance: %d entr(ies) measured over %d s; times include what each one calls"):format(#list, seconds),
+		paused and ("  PAUSED ITSELF after %d s (%s, last: %s): timers, events and messages do nothing until /reload"):format(
+			paused.at, paused.why == "budget" and ("more than %d ms in %d s, twice in a row"):format(Perf.BUDGET, Perf.WINDOW)
+				or ("%d scripts did not finish within %d s"):format(Perf.UNFINISHED_MAX, Perf.UNFINISHED_WINDOW), paused.label)
+			or "  overload guard: not paused",
+		("  calls over %d ms: %d; over %d ms (a visible freeze): %d; did not finish (stopped by the game, or over %d ms): %d"):format(
+			Perf.SLOW, slow, Perf.VERY_SLOW, verySlow, Perf.UNFINISHED, unfinished),
+	}
+	for i = 1, math.min(#list, Perf.TOP) do
+		local e = list[i]
+		lines[#lines + 1] = ("  %s: %d call(s), %.1f ms in all, worst %.1f ms, %d over %d ms, %d over %d ms, %d unfinished"):format(
+			e.label, e.s.n, e.s.total, e.s.worst, e.s.slow, Perf.SLOW, e.s.verySlow, Perf.VERY_SLOW, e.s.unfinished)
+	end
+	return lines
+end
+
+if ns.addon then
+	ns.addon.Perf = Perf
+	if ns.addon.AddDebugSection then ns.addon:AddDebugSection("Performance", function() return Perf.DebugLines() end) end
+end
