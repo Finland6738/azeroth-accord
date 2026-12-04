@@ -1173,6 +1173,11 @@ L["ACT_OPS_NOTE_ONE"] = "%d 条备注需在游戏中更改"
 L["ACT_OPS_NOTE"] = "%d 条备注需在游戏中更改"
 L["ACT_ABSENCE_BACK"] = "%s 回来了（曾缺席至 %s）"
 L["ACT_ABSENCE_ENDS"] = "你的缺席将于 %s 结束"
+L["ACT_OPEN_POLL"] = "打开投票"
+L["ACT_QUICK_ACCEPT_TIP"] = "不附留言邀请 %s。要写留言，请打开该行。"
+L["ACT_QUICK_ACCEPT_ASK"] = "按“确认”不附留言邀请 %s。"
+L["ACT_QUICK_FULFILL_ASK"] = "按“确认”标记为已完成：该申请将永久关闭。"
+L["ACT_QUICK_CHANGED"] = "该申请已有变化：请打开后回复。"
 
 -- The notification centre (M9.3, SPEC-13 §3)
 L["NOTICE_PAGE"] = "通知"

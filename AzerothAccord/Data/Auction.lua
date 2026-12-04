@@ -773,7 +773,8 @@ function Auction:ActionRows(t)
 		local id = row.id
 		local function add(prefix, urgency, who, title)
 			out[#out + 1] = { key = prefix .. ":" .. id, urgency = urgency, time = row.ends, who = who, title = title,
-				mark = row.state, open = openAuction(id) }
+				mark = row.state, open = openAuction(id),
+				quick = ns.ActionsQuick and ns.ActionsQuick.Auction(row, prefix) or nil }
 		end
 		local what = L["ORD_ITEM"]:format(row.count, row.itemName)
 		if row.mine and row.state == "ended" then

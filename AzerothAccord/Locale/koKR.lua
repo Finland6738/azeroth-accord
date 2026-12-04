@@ -1173,6 +1173,11 @@ L["ACT_OPS_NOTE_ONE"] = "게임에서 바꿀 메모 %d건"
 L["ACT_OPS_NOTE"] = "게임에서 바꿀 메모 %d건"
 L["ACT_ABSENCE_BACK"] = "%s님이 돌아왔습니다 (%s까지 부재)"
 L["ACT_ABSENCE_ENDS"] = "내 부재가 %s에 끝납니다"
+L["ACT_OPEN_POLL"] = "투표 열기"
+L["ACT_QUICK_ACCEPT_TIP"] = "메시지 없이 %s 님을 초대합니다. 메시지를 쓰려면 줄을 여세요."
+L["ACT_QUICK_ACCEPT_ASK"] = "확인을 누르면 메시지 없이 %s 님을 초대합니다."
+L["ACT_QUICK_FULFILL_ASK"] = "확인을 누르면 처리 완료로 표시되며 요청이 완전히 닫힙니다."
+L["ACT_QUICK_CHANGED"] = "요청이 바뀌었습니다. 열어서 답하세요."
 
 -- The notification centre (M9.3, SPEC-13 §3)
 L["NOTICE_PAGE"] = "알림"

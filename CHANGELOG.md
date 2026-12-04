@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (Action Center quick actions, #490)
+
+- Some lines of the Action Center have a **button that acts from the list**, the same action as on its page with the same permissions and confirmations: **Accept** a request to your group (invites without a message), **Approve** and **Fulfilled** a bank request (officers; the four-eyes rule holds), **Open poll**, **Accept**, **Handed over** and **Received** for craft orders, **Sold to …** and **Deal done** for auctions. Other lines are unchanged.
+- New texts in all nine languages.
+- A new file is in the TOC: **restart the game** (a `/reload` is not enough). Checked in the tests, **not in the real client**: the layout, the column at narrow widths and the invitation from the button.
+
 ### Added (restore defaults, #491, review U-15)
 
 - *Settings* has a **Restore defaults** button on the cards that hold options (Appearance, Notices, Roster columns, Saved data) and, in *Community*, on the cards with your switches and on the officers' guild card. It restores only that card, after a second click, and is off while everything is at its default. Data (contacts, main character, absence, saved data) is never touched. The old *Default columns* button of that page is now this button.

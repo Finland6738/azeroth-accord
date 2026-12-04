@@ -19,9 +19,12 @@
 --           who,      -- optional: the name to show
 --           mark,     -- optional: string or number that changes when the thing itself changes (the login digest)
 --           open,     -- function(): opens the view that resolves the row
---           dismiss } -- optional: function(), only for local reminders the player closes by hand
+--           dismiss,  -- optional: function(), only for local reminders the player closes by hand
+--           quick }   -- optional (issue #490): one action the row's page has, done from the row (UI/ActionsQuick.lua):
+--                     -- { id, label, press, icon?, tip?, ask?, armed?, disarm? }. press() calls the page's own function
+--                     -- and returns "armed" while it waits for its Confirm
 --
--- A provider (or its `visible`, or a row's `open` / `dismiss`) that raises is caught with pcall, skipped for that read and
+-- A provider (or its `visible`, or a row's `open` / `dismiss` / `quick`) that raises is caught with pcall, skipped for that read and
 -- recorded for /accord debug. While the switch `actions` is off the list is empty and no timer runs.
 -- Bus: ACTIONS_CHANGED() when the list changed (the keys, urgencies and titles).
 local ADDON_NAME, ns = ...
@@ -131,6 +134,11 @@ function Actions.Before(a, b)
 	return a.provider < b.provider
 end
 
+local function cleanQuick(q)
+	if type(q) ~= "table" or type(q.id) ~= "string" or type(q.label) ~= "string" or type(q.press) ~= "function" then return nil end
+	return q
+end
+
 -- The row of a provider as the list keeps it, or nil for one that is not well formed.
 local function clean(def, r)
 	if type(r) ~= "table" then return nil end
@@ -144,7 +152,7 @@ local function clean(def, r)
 		detail = type(r.detail) == "string" and r.detail ~= "" and Actions.Cut(r.detail, Actions.DETAIL_MAX) or nil,
 		who = type(r.who) == "string" and r.who ~= "" and r.who or nil,
 		mark = (type(r.mark) == "string" or type(r.mark) == "number") and r.mark or nil,
-		open = r.open, dismiss = type(r.dismiss) == "function" and r.dismiss or nil,
+		open = r.open, dismiss = type(r.dismiss) == "function" and r.dismiss or nil, quick = cleanQuick(r.quick),
 	}
 end
 
@@ -188,7 +196,9 @@ end
 
 local function fingerprint(rows)
 	local parts = {}
-	for i, r in ipairs(rows) do parts[i] = concat({ r.provider, r.key, r.urgency, r.title }, "\1") end
+	for i, r in ipairs(rows) do
+		parts[i] = concat({ r.provider, r.key, r.urgency, r.title, r.quick and r.quick.id or "" }, "\1")
+	end
 	return concat(parts, "\2")
 end
 
@@ -246,6 +256,29 @@ function Actions:Dismiss(row)
 	if not ok then record(row.provider, err) end
 	self:Refresh()
 	return ok
+end
+
+-- The quick action of a row (issue #490). The action is the page's: it checks who may do it and asks what it asks.
+-- Returns "armed" when it waits for a second press, true when it was done, false else; the list is read again after it.
+function Actions:Quick(row)
+	local q = type(row) == "table" and row.quick or nil
+	if not q then return false end
+	local ok, result = pcall(q.press)
+	if not ok then
+		record(row.provider, result)
+		result = false
+	end
+	if result ~= "armed" then self:Refresh() end
+	return result
+end
+
+-- Whether the quick action of a row waits for its second press.
+function Actions:Armed(row)
+	local q = type(row) == "table" and row.quick or nil
+	if not (q and q.armed) then return false end
+	local ok, yes = pcall(q.armed)
+	if not ok then record(row.provider, yes) return false end
+	return yes == true
 end
 
 -- The role or the guild changed: what is listed may not be for this character any more, so it goes at once and the list

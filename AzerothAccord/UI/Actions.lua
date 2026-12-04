@@ -2,7 +2,8 @@
 --
 -- On top the chips of the providers (All, then one per provider present), under them the table: the mark of the urgency
 -- (err now, accent to do, text-3 reminder), what, the detail, who and since when. A click on a row opens the view that
--- resolves it; Done shows only on a local reminder. Above the chips, the card of the login digest (M9.5, SPEC-13 §5.3,
+-- resolves it; a row may carry one quick action of its page (issue #490, UI/ActionsQuick.lua), and Done shows only on a
+-- local reminder. Above the chips, the card of the login digest (M9.5, SPEC-13 §5.3,
 -- Data/Digest.lua) when there is one, and over it the Welcome card of a new member (UI/Onboarding.lua, M12.4). The page Notices (M9.3, SPEC-13 §3.3) lists the history of
 -- Data/Notify.lua, the newest first: All or Unread, Mark all read, Clear (two clicks); a click on a notice marks it read
 -- and opens its view, and the page's name carries the number of unread ones. Further pages register with View.AddPage.
@@ -13,6 +14,8 @@
 --   View.Chips()                the filter chips: { { id, text } }
 --   View.Text(row, column, t)   the text of a cell (plain, tested offline)
 --   View.TipLines(row)          the lines of a row's tooltip
+--   View:Quick(row)             a press of the row's quick action: "armed", true or false
+--   View:Disarm()               takes back the question of a quick action that waits for Confirm
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local View = {}
@@ -25,6 +28,7 @@ local type, ipairs, tostring = type, ipairs, tostring
 View.PAGER_HEIGHT = 44
 View.FILTER_HEIGHT = 44
 View.MARK_SIZE = 16          -- the icons of a row: its urgency and its module
+View.ACTION_WIDTH = 120      -- the column of the quick action or of Done; a longer label leaves its icon alone
 -- The urgency of a row as a shape and a colour (usability pass, 2026-11-30: a dot said it with the colour alone).
 View.URGENCY_ICON = { [2] = "warning", [3] = "error" }
 -- The modules of the Action Center that the notices have no picture for (UI/Toast.lua has the rest).
@@ -106,6 +110,46 @@ function View.DigestRows()
 end
 
 ---------------------------------------------------------------------------------------------------------------------
+-- Quick actions (issue #490)
+---------------------------------------------------------------------------------------------------------------------
+local function rowId(r) return r.provider .. "\1" .. r.key end
+
+function View:Disarm()
+	local q = self.armedQuick
+	self.armedQuick, self.armedRow = nil, nil
+	if q and q.disarm then pcall(q.disarm) end
+end
+
+-- One press of a row's quick action. A press just after one that was done is not taken: the rows under the mouse have
+-- moved, and the second click of a double click would act on the next one.
+function View:Quick(row)
+	if not (row and row.quick) then return false end
+	local t = GetTime()
+	if self.quickAt and t - self.quickAt < Widgets.CONFIRM_GUARD then return false end
+	if self.armedRow and self.armedRow ~= rowId(row) then self:Disarm() end
+	local result = ns.Actions:Quick(row)
+	if result == "armed" then
+		self.armedQuick, self.armedRow = row.quick, rowId(row)
+	else
+		self.armedQuick, self.armedRow, self.quickAt = nil, nil, t
+	end
+	self:Redraw()
+	return result
+end
+
+-- The lines of the button's tooltip: its name when it shows its icon only, then what it does or what it asks.
+function View.QuickTip(row, iconOnly)
+	local q = row and row.quick
+	if not q then return nil end
+	local armed = ns.Actions:Armed(row)
+	local tip = {}
+	if iconOnly then tip[1] = q.label end   -- the builders give safe texts
+	local line = armed and q.ask or (not armed and q.tip) or nil
+	if line then tip[#tip + 1] = line end
+	return #tip > 0 and tip or nil
+end
+
+---------------------------------------------------------------------------------------------------------------------
 -- Frames: the Inbox page
 ---------------------------------------------------------------------------------------------------------------------
 local function columns()
@@ -115,14 +159,14 @@ local function columns()
 		return opts
 	end
 	return {
-		-- the mark and the Done button are drawn by rowSetup and rowUpdate: their cells stay empty
+		-- the mark and the buttons (a quick action, or Done) are drawn by rowSetup and rowUpdate: their cells stay empty
 		col("mark", nil, { width = 48, text = function() return "" end }),
 		col("title", "ACT_COL_WHAT", { flex = 3 }),
 		col("detail", "ACT_COL_DETAIL", { flex = 2, token = function() return "text-3" end }),
 		col("who", "ACT_COL_WHO", { flex = 1 }),
 		col("age", "ACT_COL_AGE", { width = 80, mono = true, token = function() return "text-3" end,
 			value = function(r) return -r.time end }),
-		col("done", nil, { width = 80, text = function() return "" end }),
+		col("done", nil, { width = View.ACTION_WIDTH, text = function() return "" end }),
 	}
 end
 
@@ -137,6 +181,14 @@ local function setupRow(self, row)
 	end })
 	row.done:SetPoint("RIGHT", row, "RIGHT", -8, 0)
 	row.done:Hide()
+	row.quick = Widgets.Button(row, { style = "tonal", compact = true, icon = "check", height = Widgets.HEIGHT.small,
+		confirm = true, onClick = function()
+			if row.data then self:Quick(row.data) end
+		end })
+	row.quick:SetPoint("RIGHT", row, "RIGHT", -8, 0)
+	row.quick:SetFrameLevel((row:GetFrameLevel() or 1) + 2)
+	row.quick:Hide()
+	Widgets.Tooltip.Attach(row.quick, function(b) return View.QuickTip(row.data, b.iconOnly) end, "LEFT")
 	Widgets.Tooltip.Attach(row, function(r) return r.data and View.TipLines(r.data) or nil end, "LEFT")
 end
 
@@ -148,7 +200,17 @@ local function updateRow(row, data)
 		Theme.Tint(row.mark, View.URGENCY_TOKEN[data.urgency])
 	end
 	ns.Assets.SetIcon(row.module, View.ModuleIcon(data.provider))
-	row.done:SetShown(data.dismiss ~= nil)
+	local q = data.quick
+	-- one button a row: no provider gives both
+	row.done:SetShown(data.dismiss ~= nil and q == nil)
+	row.quick:SetShown(q ~= nil)
+	if not q then return end
+	local armed = ns.Actions:Armed(data)
+	if q.icon then row.quick:SetIconName(q.icon) end
+	row.quick:SetIconOnly(false)
+	row.quick:SetLabel(armed and L["CONFIRM_BUTTON"] or q.label)
+	-- an armed button always shows its word, so the question is seen
+	row.quick:SetIconOnly(not armed and q.icon ~= nil and row.quick:LabelledWidth() > View.ACTION_WIDTH - 8)
 end
 
 -- The card of the login digest: each line opens its view, Close takes the card away until the next login.
@@ -218,12 +280,17 @@ end
 
 local function buildInbox(f, self)
 	f.digest = digestCard(f, self)
+	f:SetScript("OnHide", function() self:Disarm() end)
 	f.chips = Widgets.ChipRow(f, function(id)
+		self:Disarm()
 		self.filter = id
 		self:Redraw()
 	end)
 	f.table = Widgets.DataTable(f, columns(), { emptyIcon = "check_circle", emptyText = L["ACT_EMPTY"], rowHeight = 36, memory = "actions.inbox",
-		onRowClick = function(r) ns.Actions:Open(r) end, member = function(r) return r.who end,
+		onRowClick = function(r)
+			self:Disarm()   -- before the page opens, so that it does not show a question asked here
+			ns.Actions:Open(r)
+		end, member = function(r) return r.who end,
 		rowSetup = function(row) setupRow(self, row) end, rowUpdate = updateRow })
 	placeInbox(f, 0)
 end
@@ -421,7 +488,10 @@ function View:Build(f)
 		ns.Actions:Refresh()   -- ACT-03: read again when the view opens
 		View:Redraw()
 	end)
-	f:SetScript("OnHide", function() watch(f, false) end)
+	f:SetScript("OnHide", function()
+		View:Disarm()
+		watch(f, false)
+	end)
 	watch(f, true)
 	ns.Actions:Refresh()
 	self:ShowPage(self.pageId)
@@ -449,6 +519,9 @@ if ns.addon then
 		ns.Bus:On("ACTIONS_CHANGED", function() View:Changed() end)
 		ns.Bus:On("NOTICES_CHANGED", function() View:Changed() end)
 		ns.Bus:On("DIGEST_CHANGED", function() View:Changed() end)
-		ns.Bus:On("GUILD_CHANGED", function() View.filter, View.noticeFilter = "all", "all" end)
+		ns.Bus:On("GUILD_CHANGED", function()
+			View:Disarm()
+			View.filter, View.noticeFilter = "all", "all"
+		end)
 	end
 end

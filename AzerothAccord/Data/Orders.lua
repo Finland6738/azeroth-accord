@@ -651,7 +651,8 @@ function Orders:ActionRows(t)
 		local id = row.id
 		local function add(prefix, urgency, who, title, dismiss)
 			out[#out + 1] = { key = prefix .. ":" .. id, urgency = urgency, time = row.changed, who = who, title = title,
-				mark = row.state, open = openOrder(id), dismiss = dismiss }
+				mark = row.state, open = openOrder(id), dismiss = dismiss,
+				quick = ns.ActionsQuick and ns.ActionsQuick.Order(row) or nil }
 		end
 		if row.forMe and row.state == "requested" then
 			add("new", 2, row.buyerName, L["ORD_ACT_NEW"]:format(row.buyerName, row.count, row.recipeName))

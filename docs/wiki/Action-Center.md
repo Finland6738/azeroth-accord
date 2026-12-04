@@ -4,7 +4,7 @@
 
 The **Action Center** is one list of the things that **wait for you**: you do not have to look through every view to find them. Open it with the **Home** icon, the first one of the rail of the Accord panel (it is the first page of Home), or with `/accord inbox`.
 
-It keeps nothing of its own and decides nothing for you. Every line is read from the view it belongs to: **click it** to open that view and act there. When the thing is done, the line is gone.
+It keeps nothing of its own and decides nothing for you. Every line is read from the view it belongs to: **click it** to open that view and act there, or use its [quick action](#quick-actions). When the thing is done, the line is gone.
 
 ## What is listed
 
@@ -31,6 +31,26 @@ It keeps nothing of its own and decides nothing for you. Every line is read from
 An officer who asks the bank for something sees the request twice: to decide it, and as their own reminder.
 
 A craft request is only a whisper that you send yourself (see [[Professions and Recipes|Professions-and-Recipes]]): the crafter is not told by the addon. The line is **your own reminder**, kept on your computer and never sent to anybody, at most 20 of them. It is also kept if you decide not to send the whisper: press **Done** to remove it. From `v0.13.0` **Request craft** places an [[order|Professions-and-Recipes]] that the crafter sees, and no new reminder of this kind is kept.
+
+## Quick actions
+
+> **New in the next version**. Nothing of it has been checked in the real game.
+
+Some lines have a button that does one thing from the list, without opening the page. It is **the same action as on its page**, with the same rules about who may do it; clicking anywhere else on the line still opens the page.
+
+| Line | Button | Asks to confirm | No button when |
+|---|---|---|---|
+| *… wants to join as …* | **Accept**: invites the player, **without a message** (open the line to write one) | yes | they asked several roles that are free (you choose on the page) or none is free, or they are on your [private blacklist](Personal) |
+| *Bank request: …* | **Approve** (officers) | no, as on the page | it is a request of your own account (the four-eyes rule; the Guild Master is not held to it) |
+| *Deliver: …* | **Fulfilled** (officers) | yes | the same |
+| *Vote: …* | **Open poll** | no | you vote on the poll's page |
+| An order that is new, to hand over or to confirm | **Accept**, **Handed over** or **Received** | yes | the order is closed (it has **Done**) |
+| An auction of yours that ended with a bid; an auction you won | **Sold to …**, **Deal done** | yes | nobody bid, or you are waiting for the winner |
+
+- A button that asks to confirm turns into **Confirm**: press it again. The mouse on it says what you are confirming. Opening a line, changing the filter or leaving the page takes the question back.
+- After the action the line changes or goes away. A second click right away does nothing, so a double click cannot act on the next line.
+- If the action is refused (for example, somebody else was faster), a chat line says why.
+- In a narrow column a long button shows its icon only; the mouse on it says its name.
 
 ## Welcome checklist
 

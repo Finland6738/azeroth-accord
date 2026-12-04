@@ -1690,6 +1690,7 @@ function Groups:ActionRows()
 				rows[#rows + 1] = { key = (id:match(":(%d+)$") or "0") .. ":" .. tostring(a.guid or a.name):sub(1, 48), urgency = 3,
 					time = a.at, mark = a.r .. a.at, who = who, title = ns.L[Groups.ApplicantKey(a.r)]:format(who),
 					detail = Groups.ActivityName(rec) .. (a.c and (" - " .. a.c) or ""),
+					quick = ns.ActionsQuick and ns.ActionsQuick.Group(id, a.name) or nil,
 					open = function() if ns.GroupsView then ns.GroupsView:ShowMine() end end }
 			end
 		end

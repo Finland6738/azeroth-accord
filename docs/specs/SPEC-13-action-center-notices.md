@@ -68,18 +68,19 @@ Una vista con le cose che **aspettano il giocatore**. Non salva nulla di suo: og
 | `visible()` | facoltativo: `false` = il fornitore non c'è per questo personaggio (per esempio i soli ufficiali) |
 | `items(now)` | restituisce l'elenco delle righe |
 
-Una **riga**: `{ key, urgency, time, title, detail, who, open, dismiss }`:
+Una **riga**: `{ key, urgency, time, title, detail, who, open, dismiss, quick }`:
 
 - `key` (stringa, al massimo 64 caratteri) unica nel fornitore; `urgency` 3, 2 o 1 (§2.2); `time` = l'ora del server da cui la cosa aspetta (apertura della richiesta, arrivo della candidatura);
 - `title` (al massimo 80 caratteri) e `detail` (facoltativo, 120) già nella lingua dell'interfaccia; `who` facoltativo, il nome da mostrare (tagliato con i puntini, SPEC-11 §6.6); `mark` facoltativo (stringa o numero), che cambia quando cambia la cosa stessa (§5.4);
-- `open()` apre la vista che risolve la riga (sempre presente); `dismiss()` solo per i **promemoria locali** (§2.3, `craft`), che il giocatore chiude a mano.
+- `open()` apre la vista che risolve la riga (sempre presente); `dismiss()` solo per i **promemoria locali** (§2.3, `craft`), che il giocatore chiude a mano;
+- `quick` facoltativo: l'**azione rapida** della riga (§2.5, issue #490).
 
 Regole:
 
 - **ACT-01** `items` legge e basta: non scrive record, non manda messaggi, non stampa. Un errore si prende con `pcall`: il fornitore si salta in quell'aggiornamento e l'errore va in `/accord debug` (come il Bus).
 - **ACT-02** Al massimo **50 righe per fornitore**: oltre, le prime 50 secondo §2.2 più una riga `and N more` che apre la stessa vista. Al massimo 200 righe in tutto.
 - **ACT-03** L'elenco si ricalcola dopo un evento di `events` (raccolti per 0,5 s), al cambio di ruolo o di gilda, all'apertura della vista e ogni 60 s (le urgenze che dipendono dall'ora). Emette `ACTIONS_CHANGED` solo se l'elenco è cambiato (impronta di chiavi, urgenze e titoli).
-- **ACT-04** Il Centro azioni non risolve nulla da sé: il clic apre la vista del modulo, dove il giocatore agisce. Fa eccezione solo `dismiss()` dei promemoria locali.
+- **ACT-04** Il Centro azioni non risolve nulla da sé: il clic apre la vista del modulo, dove il giocatore agisce. Fanno eccezione solo `dismiss()` dei promemoria locali e l'**azione rapida** (§2.5), che chiama la funzione della pagina del modulo: il Centro azioni non ha una sua strada per fare nulla.
 
 ### 2.2 Urgenza e ordine
 
@@ -111,7 +112,26 @@ Ordine: urgenza decrescente, poi `time` crescente (chi aspetta da più tempo pri
 
 ### 2.4 La vista
 
-Vista `actions` (*Action Center* / *Centro azioni*, ordine 5, prima di Roster), con due pagine nel selettore (come Officers): **Inbox** (questa sezione) e **Notices** (§3.3). La pagina Inbox: in cima la scheda del riepilogo (§5.3), poi i chip dei fornitori (*All* più uno per fornitore presente), poi la tabella: segno dell'urgenza (colore del tema: `danger` per 3, `accent` per 2, `text-3` per 1), titolo, dettaglio, chi, età (`Provenance.AgeText`). Clic su una riga = `open()`; il pulsante *Done* compare solo sulle righe con `dismiss`. Testo vuoto: `Nothing waits for you.` / `Non c'è niente in attesa.`
+Vista `actions` (*Action Center* / *Centro azioni*, ordine 5, prima di Roster), con due pagine nel selettore (come Officers): **Inbox** (questa sezione) e **Notices** (§3.3). La pagina Inbox: in cima la scheda del riepilogo (§5.3), poi i chip dei fornitori (*All* più uno per fornitore presente), poi la tabella: segno dell'urgenza (colore del tema: `danger` per 3, `accent` per 2, `text-3` per 1), titolo, dettaglio, chi, età (`Provenance.AgeText`). Clic su una riga = `open()`; il pulsante *Done* compare solo sulle righe con `dismiss`, e al suo posto il pulsante dell'azione rapida sulle righe che ne hanno una (§2.5). Testo vuoto: `Nothing waits for you.` / `Non c'è niente in attesa.`
+
+### 2.5 Le azioni rapide (issue #490, review U-11)
+
+Una riga può avere **un** pulsante che fa dalla riga una cosa che la sua pagina già fa. Il clic sulla riga apre la vista, come prima. Il codice è tutto in `UI/ActionsQuick.lua`; i fornitori mettono in `quick` ciò che i suoi costruttori restituiscono (`nil` = nessuna azione rapida).
+
+| Riga | Pulsante | Chiama | Conferma | Non c'è quando |
+|---|---|---|---|---|
+| `groups`: richiesta al proprio annuncio | *Accept* | `GroupsModel.Answer(nome, true)` (senza messaggio; `GroupsModel.Accept` con il finder spento) | *Confirm* con il finder acceso (è il *Send* della pagina, che invita); con il finder spento no, come la pagina | il richiedente chiede più ruoli con posto (la pagina fa scegliere) o nessuno, è nella lista nera privata (la pagina mostra il segno e il motivo), l'annuncio non è quello aperto |
+| `bank`, ufficiali: richiesta aperta | *Approve* | `BankRequestsView.Click(d, "approved")` | no, come la pagina | non è ufficiale; regola dei quattro occhi (BANK-30, #513) |
+| `bank`, ufficiali: richiesta approvata | *Fulfilled* | `BankRequestsView.Click(d, "fulfilled")` | *Confirm*, come la pagina | idem |
+| `polls`: sondaggio non votato | *Open poll* | `PollsView:Open(id)` | no | il voto non è un'azione rapida: serve una scelta e non si cambia |
+| `orders`: nuovo ordine, consegna da fare o da confermare | *Accept*, *Handed over*, *Received* | `OrdersView:Press(id, azione)` | *Confirm*, come la pagina | il passo successivo è un altro; l'ordine è chiuso (resta *Done*) |
+| `auctions`: asta finita con un vincitore; asta vinta | *Sold to …*, *Deal done* | `AuctionView:Press(id, azione, guid)` | *Confirm*, come la pagina | nessuna offerta (*Not sold* resta nella pagina); si aspetta il vincitore |
+
+- Le altre righe (`events` e `rally`: c'è una risposta da scegliere; `officer`, `trials`, `apps`, `welcome`, `handbook`: da fare nella pagina) restano senza azione rapida. `craft`, `recipes`, `setup` e gli ordini chiusi hanno già *Done*.
+- **ACT-05** I permessi si controllano di nuovo al clic, dalla funzione della pagina (`Req:Decide`, `Orders:Act`, `Auction:Act`, `Groups:Accept`): una riga vecchia non fa passare nulla. Un rifiuto si dice in chat.
+- **ACT-06** Dopo un'azione l'elenco si rilegge subito: la riga cambia o sparisce. Per `Widgets.CONFIRM_GUARD` (0,4 s) un altro clic non vale: le righe sotto il mouse si sono spostate. Anche il cambio d'etichetta di un pulsante (`confirm`) ha la stessa guardia.
+- **ACT-07** Una domanda in attesa (*Confirm*) si ritira aprendo una riga, cambiando filtro o pagina del Centro azioni, o nascondendo la vista: la pagina del modulo non la mostra. Il tooltip del pulsante armato fa la domanda.
+- La colonna del pulsante è larga 120; un'etichetta più lunga lascia la sola icona ([ui-icons](ui-icons.md)), con il nome nel tooltip; *Confirm* si scrive sempre.
 
 ## 3. Avvisi (M9.3)
 

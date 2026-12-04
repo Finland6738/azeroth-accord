@@ -283,6 +283,12 @@ Assets.ACTIONS = {
 	{ "open_in_new", "EVENTS_OPEN_GAME FDCP_OPEN POP_OUT OPS_OPEN_GUILD TRK_OPEN" },
 	{ "close_fullscreen", "POP_IN" },
 	{ "how_to_vote", "POLL_VOTE" },
+	-- the quick actions of the Action Center (issue #490) say what their page's button says
+	{ "person_check", "GRP_ACCEPT ORD_DO_ACCEPT" },
+	{ "done_all", "ORD_DO_HANDED" },
+	{ "check", "ORD_DO_RECEIVED AUC_DO_CONFIRM" },
+	{ "gavel", "AUC_DO_SELL" },
+	{ "ballot", "ACT_OPEN_POLL" },
 	{ "check", "OPS_MARK_DONE SANTA_MARK TRI_PASSED SEASON_SAVE BANKREQ_APPROVE APP_SEND" },
 	-- the buttons of a bank request's row (owner, 2026-11-30)
 	{ "cancel", "BANKREQ_CANCEL APP_WITHDRAW" },

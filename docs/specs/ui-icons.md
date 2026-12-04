@@ -74,7 +74,7 @@ direttamente, o che è nell'atlante senza uso.
 | `assignment` | Richiesta assegnata, compito; le quest del diario nei Progressi; la candidatura a una gilda: *Apply* e *My applications* (M22.2); un avviso di nuova candidatura (M22.3) | `action.APP_APPLY`, `action.BANKREQ_ASK`, `bankmode.requests`, `notice.apps`, `page.applications`, `page.officers:applications`, `progress.quests` |
 | `back_hand` | Rango della banca: mano tesa (BANK-28) | — |
 | `backup` | Copia di sicurezza (Backup) | — |
-| `ballot` | Sondaggi | `notice.polls`, `page.polls` |
+| `ballot` | Sondaggi | `action.ACT_OPEN_POLL`, `notice.polls`, `page.polls` |
 | `block` | La lista nera privata di Personal (M19.10): la pagina, la voce del menu e della scheda, il segno su una richiesta; blocca un candidato che manda candidature in massa (M22.3) | `action.APPDESK_BLOCK`, `action.BL_ADD`, `card.blacklist`, `page.blacklist` |
 | `bug_report` | Segnala un problema (Feedback) | — |
 | `language` | Lingua dell'interfaccia: il pulsante a globo della barra del titolo accanto a Segnala un problema (M23.6b) | — |
@@ -85,7 +85,7 @@ direttamente, o che è nell'atlante senza uso.
 | `cancel` | Annulla una richiesta (della banca); ritira una candidatura, e lo stato *Withdrawn* (M22.2) | `action.APP_WITHDRAW`, `action.BANKREQ_CANCEL` |
 | `celebration` | Community; il gioco di ruolo tra le attività della gilda (#397) | `activity.roleplay`, `nav.community`, `page.settings:community` |
 | `chat` | Sussurra, scrivi a qualcuno; sussurra al candidato dalla tabella degli ufficiali (M22.3) | `action.APPDESK_REPLY_SEND`, `action.APPDESK_WHISPER`, `action.NEW_WHISPER` |
-| `check` | Fatto, approva, conferma una scelta; spunta; la luce *Cleared* di Security, verificato o lecito (M21.5); manda la candidatura confermata (M22.2) | `action.APP_SEND`, `action.BANKREQ_APPROVE`, `action.OPS_MARK_DONE`, `action.SANTA_MARK`, `action.SEASON_SAVE`, `action.TRI_PASSED`, `cue.ok` |
+| `check` | Fatto, approva, conferma una scelta; spunta; la luce *Cleared* di Security, verificato o lecito (M21.5); manda la candidatura confermata (M22.2) | `action.APP_SEND`, `action.AUC_DO_CONFIRM`, `action.BANKREQ_APPROVE`, `action.OPS_MARK_DONE`, `action.ORD_DO_RECEIVED`, `action.SANTA_MARK`, `action.SEASON_SAVE`, `action.TRI_PASSED`, `cue.ok` |
 | `check_circle` | Esito riuscito (messaggi di stato); il reclutamento aperto (badge verde, #395) | `recruit.recruiting`, `tone.ok` |
 | `checklist` | Lista di cose da fare, requisiti, benvenuto; il *To-do* di Personal (M19.14) | `home.welcome`, `page.actions:inbox`, `page.todo`, `profile.requirements`, `todo.tasks` |
 | `chevron_right` | Apri, espandi (chiuso); avanti in un elenco | — |
@@ -100,7 +100,7 @@ direttamente, o che è nell'atlante senza uso.
 | `delete` | Elimina un contenuto (annunci, build, pagine, quiz…) | `action.BUILDS_REMOVE`, `action.DISC_REMOVE`, `action.GPED_LOGO_REMOVE`, `action.HANDBOOK_DELETE`, `action.KUDOS_DELETE`, `action.KUDOS_DELETE_ALL`, `action.MYCH_DELETE`, `action.NEWS_REMOVE`, `action.ONT_DELETE`, `action.QUIZ_DELETE`, `action.SEC_CLEAR_LABEL`, `action.TODO_REMOVE` |
 | `delete_sweep` | Svuota tutti gli avvisi | `action.NOTICE_CLEAR` |
 | `diamond` | Gemma; un oggetto epico nel *Diary* di Personal (M19.13); il collezionismo tra le attività della gilda (#397) | `activity.collecting`, `diary.epic` |
-| `done_all` | Segna tutto come letto, consegnata | `action.BANKREQ_FULFILL`, `action.HANDBOOK_MARK_ALL`, `action.NEWS_MARK_ALL`, `action.NOTICE_MARK_ALL` |
+| `done_all` | Segna tutto come letto, consegnata | `action.BANKREQ_FULFILL`, `action.HANDBOOK_MARK_ALL`, `action.NEWS_MARK_ALL`, `action.NOTICE_MARK_ALL`, `action.ORD_DO_HANDED` |
 | `download` | Aggiornamento disponibile | `notice.update` |
 | `dragon` | Raid, ovunque (disegno nostro) | `activity.raids`, `buildctx.raid`, `diary.boss`, `groupkind.raid`, `legacy.boss`, `nav.raid`, `page.raid`, `profile.raids` |
 | `eco` | Rango della banca: germoglio (BANK-28) | — |
@@ -120,7 +120,7 @@ direttamente, o che è nell'atlante senza uso.
 | `flag` | Obiettivi, traguardi; tipo di gruppo "altro" | `action.GOAL_CREATE`, `groupkind.other`, `notice.goals`, `page.goals` |
 | `format_size` | Dimensione dell'interfaccia | — |
 | `forum` | Social, contatti, messaggi; la risposta pronta al candidato (M22.3) | `action.APPDESK_REPLY`, `activity.social`, `card.social`, `profile.contact`, `repmode.social` |
-| `gavel` | Aste | `action.AUC_START_BUTTON`, `notice.auctions` |
+| `gavel` | Aste | `action.AUC_DO_SELL`, `action.AUC_START_BUTTON`, `notice.auctions` |
 | `grid_view` | Bingo | `bankmode.tabs`, `community.bingo`, `notice.bingo`, `page.bingo` |
 | `group` | Destinazione Gruppi, un gruppo, persone | `action.HANDBOOK_WRITERS`, `action.NEWS_WRITERS`, `card.account`, `nav.groups`, `page.groups:mine`, `quests.group` |
 | `group_add` | Pubblica un gruppo, recluta; invita il candidato nella gilda (M22.3); entrato nella gilda nella Timeline (#376) | `action.APPDESK_INVITE`, `page.groups:form`, `profile.recruitment`, `timeline.joined` |
@@ -161,7 +161,7 @@ direttamente, o che è nell'atlante senza uso.
 | `person` | Personale, io, solo le mie | `action.BANKREQ_ONLY_MINE`, `nav.personal`, `notice.personal`, `page.characters`, `questchip.mine` |
 | `person_add` | Aggiungi un amico o un contatto | — |
 | `person_cancel` | Rifiuta una richiesta di gruppo | — |
-| `person_check` | Invita, accetta, adatto a me | `group.fits`, `questchip.suited` |
+| `person_check` | Invita, accetta, adatto a me | `action.GRP_ACCEPT`, `action.ORD_DO_ACCEPT`, `group.fits`, `questchip.suited` |
 | `person_off` | Togli o nascondi una persona (mentori, schieramento, personaggi), inattivi; toglie il blocco a un candidato (M22.3) | `action.APPDESK_UNBLOCK`, `action.BL_REMOVE`, `action.LINEUP_REMOVE`, `action.MEN_REMOVE`, `action.MYCH_HIDE`, `page.officers:inactive` |
 | `person_search` | Cerca una persona: suggerisci, scopri la gilda di un giocatore (Discover) | `action.APP_ASK_NOW`, `action.DISC_ASK_TARGET`, `page.discover`, `repmode.new` |
 | `push_pin` | Fissa in cima | — |

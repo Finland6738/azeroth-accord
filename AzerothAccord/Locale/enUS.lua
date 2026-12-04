@@ -1172,6 +1172,11 @@ L["ACT_OPS_NOTE_ONE"] = "%d note to change in the game"
 L["ACT_OPS_NOTE"] = "%d notes to change in the game"
 L["ACT_ABSENCE_BACK"] = "%s is back (away until %s)"
 L["ACT_ABSENCE_ENDS"] = "Your absence ends on %s"
+L["ACT_OPEN_POLL"] = "Open poll"
+L["ACT_QUICK_ACCEPT_TIP"] = "Invites %s without a message. Open the row to write one."
+L["ACT_QUICK_ACCEPT_ASK"] = "Press Confirm to invite %s without a message."
+L["ACT_QUICK_FULFILL_ASK"] = "Press Confirm to mark it fulfilled: the request closes for good."
+L["ACT_QUICK_CHANGED"] = "The request has changed: open it to answer."
 
 -- The notification centre (M9.3, SPEC-13 §3)
 L["NOTICE_PAGE"] = "Notices"

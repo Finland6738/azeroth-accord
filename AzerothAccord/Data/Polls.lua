@@ -743,6 +743,7 @@ function Polls:ActionRows()
 		if r.status == "open" and r.you == "none" then
 			out[#out + 1] = { key = r.id, urgency = 1, time = r.created, title = L()["POLL_ACT_VOTE"]:format(r.q),
 				detail = L()["POLL_ACT_CLOSES"]:format(Polls.LeftText(r.closes - now())),
+				quick = ns.ActionsQuick and ns.ActionsQuick.Poll(r.id) or nil,
 				open = function() if ns.PollsView then ns.PollsView:Open(r.id) end end }
 		end
 	end
