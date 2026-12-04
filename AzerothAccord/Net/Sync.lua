@@ -131,6 +131,11 @@ Sync.PUSH_DELAY = { 0.5, 3 }
 Sync.REQ_DELAY = { 1, 5 }
 Sync.BATCH = 5                      -- seconds a local change waits, so several changes go out together
 Sync.HI_DELAY = { 2, 30 }         -- seconds before the answer to a first HELLO (the presence reply)
+Sync.BACKLOG = 40                   -- whispers waiting before a repeated one takes the place of the same one (#580)
+Sync.COMBAT_RETRY = 5               -- seconds a timer that ran out in combat waits more (#580)
+Sync.DEFER_MAX = 300                -- messages held during a fight
+Sync.DEFER_TICK = 0.5               -- after the fight: DEFER_PER_TICK of them every this many seconds
+Sync.DEFER_PER_TICK = 3
 Sync.HI_EVERY = 300               -- at most one presence reply to a sender in this many seconds
 Sync.HI_SET = "hi"                -- a REC of this unknown set with no record: only "I am here", for every release
 Sync.PRESENCE = 1500                -- a peer counts as online this long after its last message
@@ -189,6 +194,7 @@ local state
 local function resetState()
 	if state then
 		for _, t in pairs(state.timers or {}) do if t.Cancel then t:Cancel() end end
+		if state.deferTicker then state.deferTicker:Cancel() end
 	end
 	state = {
 		present = {},          -- sender name -> { guid, at, officer }
@@ -218,6 +224,7 @@ local function resetState()
 		paused = false,        -- the sync pauses in an instance (SPEC-02 §4.8); pausedAt: since when
 		pausedAt = nil,
 		batchTimer = nil, helloTimer = nil, timers = {},
+		deferred = {}, deferredBy = {}, deferTicker = nil,   -- messages that arrived in combat (#580)
 		groups = nil,          -- [restricted] = author -> group, kept up to date record by record (Sync:Groups)
 		owner = {},            -- "<set>|<id>" -> { author, restricted }: where each record sits in `groups`
 		pending = {}, pendingCount = 0, rebuild = true,   -- records changed since, or a full rebuild is due
@@ -227,7 +234,8 @@ local function resetState()
 			bhellosSent = 0, bhellosHeard = 0, digestsSent = 0, digestsHeard = 0, flood = 0, oversized = 0, quarantined = 0,
 			hbRequests = 0, hbAnswers = 0, sentBack = 0, hbServedSkipped = 0, bkRequests = 0, bkAnswers = 0,
 			bkGuideRequests = 0, bkGuideAsks = 0, bkGuideAnswers = 0,
-			pauses = 0, pausedRec = 0, pausedSkipped = 0, pausedHello = 0, resumes = 0 },
+			pauses = 0, pausedRec = 0, pausedSkipped = 0, pausedHello = 0, resumes = 0,
+			deferred = 0, deferredPeak = 0, deferredDropped = 0, postponed = 0 },
 	}
 	Sync.state = state
 	if ns.Transport and ns.Transport.PauseTypes then ns.Transport:PauseTypes(nil) end
@@ -784,8 +792,16 @@ local function sendRecords(entries, dist, target, keyPrefix)
 			local function flush()
 				if #batch == 0 then return end
 				part = part + 1
+				local key = keyPrefix and (keyPrefix .. "|" .. set .. "|" .. part) or nil
+				local same = not key and dist == "WHISPER" and ns.Transport ~= nil
+					and ns.Transport:Pending("WHISPER") >= Sync.BACKLOG
+				if same then   -- #580: the same records to the same character wait once, in the place of the first
+					local ids = {}
+					for i, rec in ipairs(batch) do ids[i] = tostring(rec.id) end
+					key = "W|" .. lowerName(target) .. "|" .. set .. "|" .. hash().Fast(table.concat(ids, ","))
+				end
 				send(dist, { t = "REC", s = set, r = batch }, {
-					target = target, key = keyPrefix and (keyPrefix .. "|" .. set .. "|" .. part) or nil,
+					target = target, key = key, keepPlace = same or nil,
 					officerOnly = store().IsOfficerTool(set) or nil,   -- never on GUILD, only to an officer (OFF-05)
 					prio = def.bulk and "BULK" or nil,
 				})
@@ -816,15 +832,32 @@ local function recordsOf(authors, class)
 	return entries
 end
 
--- A cancellable one-shot timer, remembered so a change of guild cancels it.
+local function fighting() return compat().InCombat() end
+
+-- A cancellable one-shot timer, remembered so a change of guild cancels it. One that runs out in combat waits
+-- COMBAT_RETRY seconds more, again and again until the fight is over (#580): HELLO, pushes, requests, the local batch.
 local function after(seconds, fn)
-	local timer
-	timer = compat().NewTimer(seconds, function()
-		if timer then state.timers[timer] = nil end
-		fn()
-	end)
-	if timer then state.timers[timer] = timer end
-	return timer
+	local handle = {}
+	local owner = state
+	local function arm(wait)
+		handle.timer = compat().NewTimer(wait, function()
+			if fighting() then
+				owner.stats.postponed = owner.stats.postponed + 1
+				arm(Sync.COMBAT_RETRY)
+				return
+			end
+			owner.timers[handle] = nil
+			fn()
+		end)
+		return handle.timer ~= nil
+	end
+	function handle:Cancel()
+		if self.timer and self.timer.Cancel then self.timer:Cancel() end
+		owner.timers[self] = nil
+	end
+	if not arm(seconds) then return nil end
+	owner.timers[handle] = handle
+	return handle
 end
 
 local function count(t)
@@ -1680,16 +1713,69 @@ local function onRec(msg, sender, dist)
 	end
 end
 
-function Sync:OnMessage(msg, sender, dist)
-	if type(msg) ~= "table" then return end
-	if not (ns.GuildKey and ns.GuildKey:Current()) then return end
-	if state.paused and Sync.PAUSED_TYPES[msg.t] then return end   -- Transport drops them before decoding (SPEC-02 §4.8)
+local function handle(msg, sender, dist)
 	if msg.t == "HELLO" and dist == "GUILD" then onHello(msg, sender)
 	elseif msg.t == "BHELLO" and dist == "GUILD" then onBlockHello(msg, sender)
 	elseif msg.t == "REQ" and dist == "WHISPER" then onReq(msg, sender)
 	elseif msg.t == "REC" then onRec(msg, sender, dist)
 	elseif msg.t == "OHELLO" and dist == "OFFICER" then onOfficerHello(msg, sender)
 	elseif msg.t == "DIGEST" and dist == "WHISPER" then onDigest(msg, sender) end
+end
+
+-- Combat (#580): comparing summaries, answering and storing records wait for the end of the fight. A REC of a
+-- short-lived set (a group listing) and the presence reply are handled at once. Of the summaries only the latest of a
+-- sender is kept. A message over DEFER_MAX is left out: the records stay with their author and come with a later HELLO.
+local SUMMARIES = { HELLO = true, BHELLO = true, OHELLO = true, DIGEST = true }
+
+local function deferrable(msg)
+	if SUMMARIES[msg.t] or msg.t == "REQ" then return true end
+	return msg.t == "REC" and msg.s ~= Sync.HI_SET and not store().IsVolatile(msg.s)
+end
+
+local function drain()
+	if fighting() then return end
+	for _ = 1, Sync.DEFER_PER_TICK do
+		local e = table.remove(state.deferred, 1)
+		if not e then break end
+		if e.key then state.deferredBy[e.key] = nil end
+		-- a summary or a request held from before an instance is not handled inside it (SPEC-02 §4.8)
+		if not (state.paused and Sync.PAUSED_TYPES[e.msg.t]) and not (ns.Transport and ns.Transport:IsQuarantined(e.sender)) then
+			local ok, err = pcall(handle, e.msg, e.sender, e.dist)
+			if not ok and ns.Diagnostics then ns.Diagnostics.Capture(err) end
+		end
+	end
+	if #state.deferred == 0 and state.deferTicker then
+		state.deferTicker:Cancel()
+		state.deferTicker = nil
+	end
+end
+
+local function defer(msg, sender, dist)
+	local key = SUMMARIES[msg.t] and (msg.t .. "|" .. lowerName(sender)) or nil
+	local old = key and state.deferredBy[key]
+	if old then
+		old.msg, old.sender, old.dist = msg, sender, dist
+		return
+	end
+	if #state.deferred >= Sync.DEFER_MAX then
+		state.stats.deferredDropped = state.stats.deferredDropped + 1
+		return
+	end
+	local e = { msg = msg, sender = sender, dist = dist, key = key }
+	state.deferred[#state.deferred + 1] = e
+	if key then state.deferredBy[key] = e end
+	state.stats.deferred = state.stats.deferred + 1
+	if #state.deferred > state.stats.deferredPeak then state.stats.deferredPeak = #state.deferred end
+	if not state.deferTicker then state.deferTicker = compat().NewTicker(Sync.DEFER_TICK, drain) end
+end
+
+function Sync:OnMessage(msg, sender, dist)
+	if type(msg) ~= "table" then return end
+	if not (ns.GuildKey and ns.GuildKey:Current()) then return end
+	if state.paused and Sync.PAUSED_TYPES[msg.t] then return end   -- Transport drops them before decoding (SPEC-02 §4.8)
+	-- while some are still waiting, the new ones wait behind them: the order of a sender is kept
+	if (fighting() or #state.deferred > 0) and deferrable(msg) then return defer(msg, sender, dist) end
+	handle(msg, sender, dist)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -2009,6 +2095,8 @@ function Sync:DebugLines()
 			s.digestsSent, s.digestsHeard),
 		("  limits: ignored for flooding %d, oversized REC %d, senders put in quarantine %d"):format(s.flood, s.oversized,
 			s.quarantined),
+		("  combat: %d message(s) held (%d waiting now, peak %d, left out %d), timers postponed %d"):format(s.deferred,
+			#state.deferred, s.deferredPeak, s.deferredDropped, s.postponed),
 		("  own records sent back to an author whose revisions were behind: %d"):format(s.sentBack),
 		("  handbook: requests %d, answers on GUILD %d, repeated requests skipped %d"):format(s.hbRequests, s.hbAnswers,
 			s.hbServedSkipped),

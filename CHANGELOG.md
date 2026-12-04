@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (less work in combat and in dungeons, #580 — effect on the frame rate not verified)
+
+- The guild **roster is no longer rebuilt in combat**, not even with an Accord page open: pages show the list from before the fight and refresh after it. Inside an instance the background rebuild waits 2 minutes instead of 30 seconds.
+- **Sync waits for the end of the fight**: comparing summaries, answering requests, storing received records, the periodic `HELLO` and the timed pushes. Group listings and presence replies are still handled at once. If more than 300 messages arrive in one fight the rest are left out and come again with a later sync.
+- When the send queue is backed up (40 whispers or more), records sent by whisper **replace the same ones still waiting**, in their place, instead of piling up as copies (a report showed 200 waiting).
+- `/accord debug` shows what Accord did: rebuild cost and stale reads (Roster), messages held in combat (Sync), queue peak and the time spent receiving in combat (Transport).
+- Only Lua changed: `/reload` is enough. Checked offline in the tests, **not in the real client**.
+
 ### Added (pause guild sync inside instances, related to #580 and #571)
 
 - New switch in **Settings → Saved data**: *Pause guild sync inside instances*, **off by default** (the owner's choice, SPEC-10 Q265). In a dungeon, raid, battleground, arena or scenario Accord sends no `HELLO`, pushes or requests, and drops the received summaries and requests **before decoding them**; nothing of the sync waits in the send queue.

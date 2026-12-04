@@ -2227,6 +2227,11 @@ function Menus.Modify(tag, fn)
 	return (pcall(modify, tag, fn)) and true or false
 end
 
+-- A millisecond clock for the costs /accord debug shows; nil when the function is missing.
+function Compat.Millis()
+	return type(debugprofilestop) == "function" and debugprofilestop() or nil
+end
+
 -- true while the player is in combat lockdown (UI changes are blocked); false when the function is missing.
 function Compat.InCombat()
 	return (first("InCombatLockdown")) and true or false

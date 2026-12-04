@@ -25,6 +25,9 @@
 --          online, lastOnlineHours, isSelf, clubMemberId, bnetAccountId, discord, discordSource,
 --          professions = { { id, name, rank, maxRank, source = "native"|"shared"|"own", time }, ... },
 --          hasAddon, addonVersion }
+-- In combat the list is never rebuilt (#580: one pass over a large guild takes more than a frame): readers get the list
+-- built before it (IsComplete answers false meanwhile) and the rebuild follows the fight. Only a client that holds no
+-- list yet builds one. In an instance the background rebuild waits INSTANCE_DELAY seconds instead.
 -- Bus: ROSTER_UPDATED(count) after every rebuild.
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -38,10 +41,12 @@ Roster.REQUEST_MIN = 15      -- seconds between two C_GuildInfo.GuildRoster() ca
 Roster.REBUILD_DELAY = 1     -- seconds a rebuild waits after the last change while a view is watching
 Roster.BACKGROUND_EVERY = 300   -- seconds between two background requests of the roster (no view open)
 Roster.BACKGROUND_DELAY = 30    -- seconds a background rebuild waits after a change
+Roster.INSTANCE_DELAY = 120     -- the same inside a dungeon, raid or battleground (#580)
 Roster.EVENTS = { "GUILD_ROSTER_UPDATE", "PLAYER_GUILD_UPDATE", "SKILL_LINES_CHANGED" }   -- a skill level up shows at once
 
 local state = {
 	list = {}, byGUID = {}, byName = {}, dirty = true, watchers = 0, timer = nil, lastRequest = nil,
+	stale = 0, lastMs = nil, maxMs = 0,
 	builds = 0, native = 0, shared = 0, online = 0, discord = 0, source = "none",
 }
 Roster.state = state
@@ -185,6 +190,7 @@ end
 -- Rebuilds the list from the client now. Returns the number of members.
 function Roster:Build()
 	local C = compat()
+	local started = C and C.Millis()
 	local list, byGUID, byName = {}, {}, {}
 	local rows = C and C.Guild.InGuild() and C.Guild.Roster() or {}
 	local club = (C and #rows > 0 and C.Club.GuildMembers()) or nil
@@ -273,15 +279,30 @@ function Roster:Build()
 		if discordCount > 0 then C:SetFeature("clubDiscord", "available", discordCount .. " member(s) filled") end
 	end
 	emit("ROSTER_UPDATED", #list)
+	if started then   -- the rebuild with everything its listeners did at once
+		state.lastMs = C.Millis() - started
+		if state.lastMs > state.maxMs then state.maxMs = state.lastMs end
+	end
 	return #list
 end
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Access
 ---------------------------------------------------------------------------------------------------------------------
+-- Rebuilds a stale list for a reader, except in combat while there is a list to give (#580).
+local function refresh(self)
+	if not state.dirty then return end
+	local C = compat()
+	if #state.list > 0 and C and C.InCombat() then
+		state.stale = state.stale + 1
+		return
+	end
+	self:Build()
+end
+
 -- The members (rebuilt first when something changed). Do not modify the list: copies are the caller's business.
 function Roster:Members()
-	if state.dirty then self:Build() end
+	refresh(self)
 	return state.list
 end
 
@@ -296,17 +317,18 @@ function Roster:IsComplete()
 	if not C then return false end
 	local have = self:Count()
 	local total = C.Guild.RosterCount()
+	if state.dirty then return false end   -- a list from before the fight: nothing is removed because of it
 	return have > 0 and type(total) == "number" and have >= total
 end
 
 function Roster:ByGUID(guid)
-	if state.dirty then self:Build() end
+	refresh(self)
 	return guid and state.byGUID[guid] or nil
 end
 
 -- By "Name" or "Name-Realm" (the roster's own spelling first, then the name without the realm when it is unambiguous).
 function Roster:ByName(name)
-	if state.dirty then self:Build() end
+	refresh(self)
 	if type(name) ~= "string" then return nil end
 	local e = state.byName[lower(name)]
 	if e then return e end
@@ -336,7 +358,8 @@ function Roster:Request(force)
 end
 
 -- While a view watches, a rebuild follows REBUILD_DELAY seconds after a change; with none, BACKGROUND_DELAY seconds
--- after it (a view that appears meanwhile reads Members, which rebuilds a stale list at once). A rebuild is never started in combat.
+-- after it, INSTANCE_DELAY in an instance (a view that appears meanwhile reads Members, which rebuilds a stale list at
+-- once). A rebuild is never started in combat.
 local function scheduleRebuild()
 	local C = compat()
 	if not (C and C.After) then return end
@@ -345,10 +368,12 @@ local function scheduleRebuild()
 	if state.timer or (not watched and state.bgTimer) then return end
 	local key = watched and "timer" or "bgTimer"
 	state[key] = true
-	local scheduled = C.After(watched and Roster.REBUILD_DELAY or Roster.BACKGROUND_DELAY, function()
+	local delay = watched and Roster.REBUILD_DELAY
+		or (C.InInstance and C.InInstance() and Roster.INSTANCE_DELAY or Roster.BACKGROUND_DELAY)
+	local scheduled = C.After(delay, function()
 		state[key] = nil
 		if not state.dirty then return end
-		if state.watchers <= 0 and C.InCombat and C.InCombat() then return scheduleRebuild() end
+		if C.InCombat and C.InCombat() then return scheduleRebuild() end
 		Roster:Build()
 	end)
 	if not scheduled then state[key] = nil end
@@ -397,6 +422,8 @@ function Roster:DebugLines()
 	if state.builds == 0 then return { "Roster: not built yet" .. watched } end
 	return {
 		("Roster: %d member(s), %d online, source %s, %d build(s)%s"):format(#state.list, state.online, state.source, state.builds, watched),
+		("  rebuild cost: last %.1f ms, worst %.1f ms; stale list read in combat %d time(s)"):format(state.lastMs or 0,
+			state.maxMs, state.stale),
 		("  professions: %d member(s) native, %d shared; Discord native for %d"):format(state.native, state.shared, state.discord),
 	}
 end

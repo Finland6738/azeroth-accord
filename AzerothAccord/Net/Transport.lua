@@ -124,7 +124,8 @@ local function newStats()
 		sent = 0, sentBytes = 0, failed = 0, throttled = 0, retried = 0, coalesced = 0, restored = 0, saved = 0,
 		dropped = 0, droppedBy = {}, demoRefused = 0,     -- send side: reason -> count; refused in demo mode (M7.4)
 		received = 0, rxDropped = 0, rxReasons = {}, rxNewer = 0, echoes = 0, quarantined = 0,
-		encodeFailed = 0, callbackErrors = 0,
+		encodeFailed = 0, callbackErrors = 0, queuePeak = 0,
+		combatReceived = 0, combatMs = 0, combatMaxMs = 0,   -- #580: what receiving cost during fights
 		sentBy = { GUILD = 0, OFFICER = 0, WHISPER = 0 }, bytesBy = { GUILD = 0, OFFICER = 0, WHISPER = 0 },
 	}
 end
@@ -339,7 +340,10 @@ function Transport:Held() return state.held end
 local function enqueue(item)
 	item.multi = Transport.Multipart(item.payload) or nil
 	local old = item.key and state.keys[item.key]
-	if old then drop(old, "replaced") end   -- only the latest message per key is kept
+	if old then
+		if item.keepPlace then item.seq = old.seq end   -- #580: sent again and again, it still gets its turn
+		drop(old, "replaced")   -- only the latest message per key is kept
+	end
 	local queue = state.queue
 	if #queue >= Transport.QUEUE_MAX then
 		-- the queue is sorted by priority then age: drop the oldest message of the lowest priority present
@@ -356,6 +360,7 @@ local function enqueue(item)
 		end
 	end
 	insertSorted(item)
+	if #queue > state.stats.queuePeak then state.stats.queuePeak = #queue end
 	ensureTicker()
 	return item
 end
@@ -681,7 +686,7 @@ function Transport:Send(dist, msg, opts)
 		rate = Transport.RATE[opts.rate] and opts.rate or msg.t,
 		attempts = 0, notBefore = 0, onSent = opts.onSent, onFail = opts.onFail,
 		guild = opts.guildless ~= true and guildKey() or nil, guildless = opts.guildless == true or nil,
-		officerOnly = opts.officerOnly == true or nil,
+		officerOnly = opts.officerOnly == true or nil, keepPlace = opts.keepPlace == true or nil,
 	})
 end
 
@@ -1024,8 +1029,21 @@ local function countDecoded(sender, bytes)
 	return false
 end
 
--- Called by AceComm with a whole (reassembled) text. Returns true when a message went to the Bus.
+-- Called by AceComm with a whole (reassembled) text; counts what it costs during a fight (#580).
 function Transport:OnReceive(text, dist, sender)
+	local C = compat()
+	local started = C.InCombat() and C.Millis()
+	local ok, reason = self:Receive(text, dist, sender)
+	if started then
+		local s, ms = state.stats, C.Millis() - started
+		s.combatReceived, s.combatMs = s.combatReceived + 1, s.combatMs + ms
+		if ms > s.combatMaxMs then s.combatMaxMs = ms end
+	end
+	return ok, reason
+end
+
+-- A whole (reassembled) text. Returns true when a message went to the Bus.
+function Transport:Receive(text, dist, sender)
 	local s = state.stats
 	s.received = s.received + 1
 	if ns.Demo and ns.Demo:IsActive() then   -- demo mode: what arrives is dropped, counted as "demo"
@@ -1121,6 +1139,7 @@ function Transport:Stats()
 		saved = s.saved, dropped = s.dropped, droppedBy = copyCounts(s.droppedBy), demoRefused = s.demoRefused,
 		received = s.received, rxDropped = s.rxDropped, rxReasons = copyCounts(s.rxReasons), rxNewer = s.rxNewer,
 		quarantined = s.quarantined, quarantinedNow = Transport:QuarantineCount(),
+		queuePeak = s.queuePeak, combatReceived = s.combatReceived, combatMs = s.combatMs, combatMaxMs = s.combatMaxMs,
 		echoes = s.echoes, encodeFailed = s.encodeFailed, callbackErrors = s.callbackErrors,
 		readOnly = state.readOnly, held = state.held, flagged = state.flagged, whisper = Transport:WhisperStats(),
 	}
@@ -1162,6 +1181,8 @@ function Transport:DebugLines()
 			st.coalesced, st.dropped, countsText(st.droppedBy)),
 		("  received %d, own echoes %d, rejected %d%s, newer protocol %d"):format(st.received, st.echoes, st.rxDropped,
 			countsText(st.rxReasons), st.rxNewer),
+		("  queue peak %d; received in combat %d, %.1f ms in all, worst %.1f ms"):format(st.queuePeak, st.combatReceived,
+			st.combatMs, st.combatMaxMs),
 		("  senders in quarantine: %d now, %d this session"):format(st.quarantinedNow, st.quarantined),
 		("  whispers the game could not deliver %d%s, their lines hidden %d, other such lines shown %d"):format(
 			st.whisper.misses, countsText(st.whisper.missBy), st.whisper.hidden, st.whisper.notOurs),
