@@ -2971,6 +2971,7 @@ L["AUC_ASK_BID"] = "Appuyez sur Confirmer pour offrir %s : une offre est une pro
 L["AUC_HAVE_GOLD"] = "Vous avez %s sur ce personnage."
 L["AUC_ASK_WITHDRAW"] = "Appuyez sur Confirmer pour retirer l'enchère : impossible de revenir en arrière."
 L["AUC_ASK_SELL"] = "N'appuyez sur Confirmer que si l'enchère est allée à %s : la guilde voit alors le marché."
+L["AUC_ASK_NEXT"] = "Confirmez si l'enchère est allée à %s, l'enchérisseur suivant, pour %s."
 L["AUC_ASK_UNSOLD"] = "Appuyez sur Confirmer pour marquer l'enchère comme non vendue."
 L["AUC_ASK_CONFIRM"] = "N'appuyez sur Confirmer qu'après avoir payé et reçu l'objet dans le jeu."
 L["AUC_ASK_UNCONFIRM"] = "Appuyez sur Confirmer pour reprendre votre confirmation."

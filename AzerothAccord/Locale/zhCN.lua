@@ -3076,6 +3076,7 @@ L["AUC_ASK_BID"] = "按“确认”出价 %s：出价是承诺，不能降低或
 L["AUC_HAVE_GOLD"] = "此角色现有 %s。"
 L["AUC_ASK_WITHDRAW"] = "按“确认”撤回拍卖：无法撤销。"
 L["AUC_ASK_SELL"] = "只有当拍卖归 %s 时才按“确认”：之后公会会看到这笔交易。"
+L["AUC_ASK_NEXT"] = "如果拍卖品以顺位出价归了 %s，价格 %s，请按确认。"
 L["AUC_ASK_UNSOLD"] = "按“确认”将拍卖标记为未售出。"
 L["AUC_ASK_CONFIRM"] = "只有在游戏中付款并拿到物品后才按“确认”。"
 L["AUC_ASK_UNCONFIRM"] = "按“确认”撤回你的确认。"

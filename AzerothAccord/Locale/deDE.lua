@@ -2971,6 +2971,7 @@ L["AUC_ASK_BID"] = "Drücke Bestätigen, um %s zu bieten: ein Gebot ist ein Vers
 L["AUC_HAVE_GOLD"] = "Du hast %s auf diesem Charakter."
 L["AUC_ASK_WITHDRAW"] = "Drücke Bestätigen, um die Auktion zurückzuziehen: das lässt sich nicht zurücknehmen."
 L["AUC_ASK_SELL"] = "Drücke Bestätigen nur, wenn die Auktion an %s ging: dann sieht die Gilde den Handel."
+L["AUC_ASK_NEXT"] = "Bestätige, wenn die Auktion an %s (nächstes Gebot) für %s ging."
 L["AUC_ASK_UNSOLD"] = "Drücke Bestätigen, um die Auktion als nicht verkauft zu markieren."
 L["AUC_ASK_CONFIRM"] = "Drücke Bestätigen erst, nachdem du im Spiel bezahlt und den Gegenstand erhalten hast."
 L["AUC_ASK_UNCONFIRM"] = "Drücke Bestätigen, um deine Bestätigung zurückzunehmen."

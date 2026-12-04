@@ -8,6 +8,8 @@
 --                                     (whole gold), step (the minimum raise, whole gold), ends (server time), note?,
 --                                     state = open | withdrawn | sold | unsold, with (the winner, with sold), price (gold,
 --                                     with sold) }
+--                                     A receiver takes a sold record only when it holds the bid it speaks of: of `with`, of
+--                                     at least `price`, made before `ends`; until then it waits for it (`wait`, AUC-06).
 --   B:<seller GUID>:<n>:<GUID>        the bid of a character on that auction, written only by its account: { amount
 --                                     (whole gold), at (server time of the click), state = bid | done }
 -- One bid per bidder and auction: a raise is a revision with a higher amount and a new `at`; a bid never goes down nor
@@ -30,16 +32,21 @@
 --            had when it logged out (ECO-01);
 --   seller   from the seller's Sold to <name> (or Not sold) record on, every client shows the seller's winner. The deal is
 --            closed with the two confirmations, as on the board: the auction sold to a character and that character's bid
---            done; a revision that takes one back more than Board.LOCK_GRACE seconds after the deal closed is refused.
+--            done; a revision that takes one back more than Board.LOCK_GRACE seconds after the deal closed is refused;
+--   next     after Not sold the seller may also sell to the next bidder (#469): the first bid of the order below the
+--            winner's, or below the last one the seller sold to (GuildKey:Data().econ.auc.tried, local), never of their
+--            accounts. It is an ordinary sold record, so older clients read it as any sale.
 -- No extension in the last minutes, no automatic bids, no deposits, no penalties (SPEC-10 Q64). No GDKP (SPEC-10 Q30):
 -- the item comes from the seller's bags, and a bound item cannot be listed. Accord never moves gold or items (ECO-01).
 --
 --   Auction.ValidRecord(rec, s), Auction.Transition(held, rec), Auction.Arrived(rec, ctx)   the store's rules
 --   Auction.Best(a, bids, eff)        the winning bid of the rule, or nil
+--   Auction.Next(valid, best, tried)  the next bidder after a "Not sold", or nil
 --   Auction:Row(a, t), :Get(id), :List(opts), :OpenCount(), :OfMember(guid)
 --   Auction:Post(spec)                spec = { item, count?, start, step?, hours?, note? }: the record, or nil and why
 --   Auction:Bid(id, amount)           the bid written, or nil and why
---   Auction:Act(id, action, guid)     "withdraw", "sell" (guid: the winner), "unsold", "confirm", "unconfirm"
+--   Auction:Act(id, action, guid)     "withdraw", "sell" (guid: the winner), "next" (guid: the next bidder), "unsold",
+--                                     "confirm", "unconfirm"
 --   Auction.BagItems()                { [item] = { free = n, bound = n } } of the bags of this character
 -- Switch: Core/Features.lua "auctions" (it also needs "econ"). Bus: AUCTION_CHANGED(id).
 local ADDON_NAME, ns = ...
@@ -130,6 +137,7 @@ Auction.AuctionIdOf = auctionIdOf
 -- Local data (GuildKey:Data().econ.auc: never sent)
 --   arrived[bid id] = { r = rev, t = server time }   when a bid was heard first hand on GUILD (the skew rule)
 --   frozen[auction id] = { w = winner GUID or false, p = amount }   the winner fixed at the end of the settling
+--   tried[auction id] = the bidder this seller last sold to (#469)
 --   told[key] = true   the notices given (without the Action Center); done[key] = true   rows closed by hand
 ---------------------------------------------------------------------------------------------------------------------
 local function econ()
@@ -175,7 +183,19 @@ local function validAuction(rec, s, seller)
 	if rec.state == "withdrawn" and t >= ends then return false end              -- only while it runs
 	if (rec.state == "sold" or rec.state == "unsold") and t < ends then return false end   -- only after the end
 	if rec.state ~= "sold" then return rec.with == nil and rec.price == nil end
-	return isGUID(rec.with) and not s:SameAccount(seller, rec.with) and int(rec.price, 1, Auction.GOLD_MAX)
+	return isGUID(rec.with) and not s:SameAccount(seller, rec.with) and int(rec.price, rec.start, Auction.GOLD_MAX)
+end
+
+-- AUC-06 (#469): the bid a sold record speaks of is the one of `with`, of at least its price (a raise this seller missed
+-- only makes it higher) and made before the end. It may be held, or still waiting for this very auction (AUC-04).
+local function placed(s, rec)
+	local bidId = Auction.BidId(rec.id, rec.with)
+	local function fits(b) return b ~= nil and b.amount >= rec.price and b.at <= rec.ends end
+	if fits(s:Get(Auction.SET, bidId)) then return true end
+	for _, w in ipairs(Auction.waiting) do
+		if w.rec.id == bidId and fits(w.rec) then return true end
+	end
+	return false
 end
 
 function Auction.ValidRecord(rec, s)
@@ -184,6 +204,7 @@ function Auction.ValidRecord(rec, s)
 	local kind, seller, _, bidder = Auction.Parse(rec.id)
 	if kind == "A" then
 		if not validAuction(rec, s, seller) or ns.Config.EstimateSize(rec) > Auction.AUCTION_BYTES then return false, "owner" end
+		if rec.state == "sold" and not placed(s, rec) then return false, "wait" end   -- AUC-06
 		return true
 	end
 	if kind ~= "B" then return false, "owner" end
@@ -260,29 +281,51 @@ function Auction.EffectiveAt(b)
 	return b.at
 end
 
--- AUC-04: the bids that arrived before their auction, tried again when it does.
+-- AUC-04, AUC-06: the bids that arrived before their auction and the sold records that arrived before their bid, tried
+-- again when what they wait for does.
 Auction.waiting = {}
+local retrying = {}   -- auction id -> true while a Retry started by Auction.Wait runs
+
+local function auctionOfWaiting(rec)
+	return Auction.Parse(rec.id) == "B" and auctionIdOf(rec.id) or rec.id
+end
 
 function Auction.Wait(rec, ctx)
 	local list = Auction.waiting
 	for i = #list, 1, -1 do
-		if list[i].rec.id == rec.id then table.remove(list, i) end
+		if list[i].rec.id == rec.id then
+			if store().Compare(list[i].rec, rec) > 0 then return end   -- the newer revision is the one waiting
+			table.remove(list, i)
+		end
 	end
 	list[#list + 1] = { rec = store().Copy(rec), sender = ctx and ctx.sender, dist = ctx and ctx.dist, at = compat().Now() }
 	while #list > Auction.WAIT_MAX do table.remove(list, 1) end
+	-- a bid that waits for an auction whose sold record waits for it: the two are tried together
+	local auctionId = auctionOfWaiting(rec)
+	if auctionId == rec.id or retrying[auctionId] then return end
+	for _, w in ipairs(list) do
+		if w.rec.id == auctionId then
+			retrying[auctionId] = true
+			Auction.Retry(auctionId)
+			retrying[auctionId] = nil
+			return
+		end
+	end
 end
 
+-- The bids first: a sold record reads them, held or still waiting.
 function Auction.Retry(auctionId)
 	local list, mine = Auction.waiting, {}
 	for i = #list, 1, -1 do
-		if auctionIdOf(list[i].rec.id) == auctionId then mine[#mine + 1] = table.remove(list, i) end
+		if auctionOfWaiting(list[i].rec) == auctionId then table.insert(mine, 1, table.remove(list, i)) end
 	end
 	local taken = 0
-	for i = #mine, 1, -1 do
-		local w = mine[i]
-		if compat().Now() - w.at <= Auction.WAIT
-			and store():Accept(Auction.SET, w.rec, { sender = w.sender, dist = w.dist }) == true then
-			taken = taken + 1
+	for _, kind in ipairs({ "B", "A" }) do
+		for _, w in ipairs(mine) do
+			if Auction.Parse(w.rec.id) == kind and compat().Now() - w.at <= Auction.WAIT
+				and store():Accept(Auction.SET, w.rec, { sender = w.sender, dist = w.dist }) == true then
+				taken = taken + 1
+			end
 		end
 	end
 	return taken
@@ -369,6 +412,26 @@ end
 
 function Auction.Best(a, bids, eff) return Auction.Valid(a, bids, eff)[1] end
 
+-- The next bidder after a "Not sold" (#469): the first of `valid` below the winner `best`, or below `tried` (the bidder
+-- the seller last sold to) when that one is further down; never a character of their accounts. Nil when there is none.
+function Auction.Next(valid, best, tried)
+	if not best then return nil end
+	local from, found = 0, false
+	for i, v in ipairs(valid) do
+		if v.guid == best.guid then found = true end
+		if v.guid == best.guid or v.guid == tried then from = i end
+	end
+	for i = from + 1, #valid do
+		local v = valid[i]
+		-- a winner fixed here whose bid no longer counts: only bids that do not beat it
+		if (found or v.amount <= best.amount) and not store():SameAccount(best.guid, v.guid)
+			and not (tried and store():SameAccount(tried, v.guid)) then
+			return v
+		end
+	end
+	return nil
+end
+
 ---------------------------------------------------------------------------------------------------------------------
 -- Reading
 ---------------------------------------------------------------------------------------------------------------------
@@ -411,15 +474,16 @@ local function frozenOf(a, best, t)
 	return held
 end
 
--- What the viewer may do with a row now: { { action, guid? } }.
+-- What the viewer may do with a row now: { { action, guid?, amount? } }.
 function Auction.Allowed(row)
 	local out = {}
-	local function add(action, guid) out[#out + 1] = { action = action, guid = guid } end
+	local function add(action, guid, amount) out[#out + 1] = { action = action, guid = guid, amount = amount } end
 	local st = row.state
 	if st == "withdrawn" or st == "closed" then return out end
 	if row.mine then
 		if st == "open" and row.bidCount == 0 then add("withdraw") end
 		if (st == "ended" or st == "unsold") and row.best then add("sell", row.best.guid) end
+		if st == "unsold" and row.nextBid then add("next", row.nextBid.guid, row.nextBid.amount) end
 		if st == "ended" or st == "sold" then add("unsold") end
 		return out
 	end
@@ -483,6 +547,10 @@ function Auction:Row(a, t, bids)
 		price = price, my = my, mine = own(seller), closedAt = closedAt, posted = a.time or 0,
 	}
 	row.minBid = best and (state == "open" or state == "closing") and best.amount + a.step or a.start
+	if row.mine and state == "unsold" then
+		local tried = local_("tried")
+		row.nextBid = Auction.Next(valid, best, tried and tried[a.id])
+	end
 	row.actions = Auction.Allowed(row)
 	return row
 end
@@ -674,8 +742,14 @@ function Auction:Act(id, action, guid)
 		if action == "withdraw" then fields.state = "withdrawn"
 		elseif action == "sell" then
 			fields.state, fields.with, fields.price = "sold", allowed.guid, row.best and row.best.amount or row.start
+		elseif action == "next" then
+			fields.state, fields.with, fields.price = "sold", allowed.guid, allowed.amount
 		else fields.state = "unsold" end
 		rec, w = put(id, fields)
+		if rec and fields.with then
+			local tried = local_("tried", true)
+			if tried then tried[id] = fields.with end
+		end
 	else
 		local bidId = Auction.BidId(id, allowed.guid)
 		local held = store():Get(Auction.SET, bidId)
@@ -882,7 +956,7 @@ local function onStoreChanged(set, id)
 	local kind = Auction.Parse(id)
 	if not kind then return emit("AUCTION_CHANGED", nil) end
 	local auctionId = kind == "B" and auctionIdOf(id) or id
-	if kind == "A" and #Auction.waiting > 0 then Auction.Retry(auctionId) end
+	if #Auction.waiting > 0 then Auction.Retry(auctionId) end
 	emit("AUCTION_CHANGED", auctionId)
 	Auction:Notices(auctionId)
 end

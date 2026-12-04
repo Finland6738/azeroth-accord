@@ -3064,6 +3064,7 @@ L["AUC_ASK_BID"] = "Premi Conferma per offrire %s: un'offerta è una promessa, n
 L["AUC_HAVE_GOLD"] = "Hai %s su questo personaggio."
 L["AUC_ASK_WITHDRAW"] = "Premi Conferma per ritirare l'asta: non si torna indietro."
 L["AUC_ASK_SELL"] = "Premi Conferma solo se l'asta è andata a %s: la gilda vedrà l'affare."
+L["AUC_ASK_NEXT"] = "Premi Conferma se l'asta è andata a %s, il prossimo offerente, per %s."
 L["AUC_ASK_UNSOLD"] = "Premi Conferma per segnare l'asta come non venduta."
 L["AUC_ASK_CONFIRM"] = "Premi Conferma solo dopo aver pagato e ricevuto l'oggetto nel gioco."
 L["AUC_ASK_UNCONFIRM"] = "Premi Conferma per ritirare la tua conferma."

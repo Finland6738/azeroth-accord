@@ -2,7 +2,8 @@
 -- SPEC-17 §9.5). Lua 5.1.
 -- The Board mode (UI/Board.lua) shows this part when its chip "Auctions" is chosen: a table of the auctions (item, best
 -- bid and bidder, bids, time left, seller) and, under it, the bar of the selected one: the amount (filled with the best
--- bid plus the minimum raise) and Bid, or the seller's Sold to <name> / Not sold / Withdraw, or the winner's Deal done.
+-- bid plus the minimum raise) and Bid, or the seller's Sold to <name> / Not sold / Withdraw (after Not sold also Sold to
+-- the next bidder, #469), or the winner's Deal done.
 -- Every step asks once: the second click (Confirm) writes it. A line warns that Accord does not trade, until "Got it".
 -- Only with the switch "auctions". Nothing here changes the game (ECO-01).
 --   View.StatusText(row), View.StatusToken(row), View.LeftText(row), View.TipLines(row), View.GoldText(n)   tested offline
@@ -65,7 +66,9 @@ function View.StatusText(row)
 		return L["AUC_ST_CLOSED"]:format(escape(row.sellerName), escape(row.winnerName), View.GoldText(row.price))
 	end
 	if st == "sold" then
-		if row.my and row.my.state == "done" then return L["BRD_HALF"]:format(escape(row.winnerName), escape(row.sellerName)) end
+		if row.my and row.my.state == "done" and row.my.guid == row.winner then
+			return L["BRD_HALF"]:format(escape(row.winnerName), escape(row.sellerName))
+		end
 		return L["AUC_ST_SOLD"]:format(escape(row.winnerName), View.GoldText(row.price))
 	end
 	if st == "ended" then
@@ -115,7 +118,7 @@ function View.ErrorText(why, row)
 end
 
 function View.ActionText(row, action, name)
-	if action == "sell" then return L["AUC_DO_SELL"]:format(escape(name or "?")) end
+	if action == "sell" or action == "next" then return L["AUC_DO_SELL"]:format(escape(name or "?")) end
 	return L["AUC_DO_" .. action:upper()]
 end
 
@@ -302,8 +305,12 @@ local function drawBar(part, row)
 	if View.error then say(bar.detail, View.error, "err")
 	elseif armed then
 		local amount = tonumber(part.amount:GetText()) or 0
+		local price = nil
+		for _, step in ipairs(row.actions) do
+			if step.action == armed.action and step.guid == armed.guid then price = step.amount end
+		end
 		say(bar.detail, L["AUC_ASK_" .. armed.action:upper()]:format(armed.action == "bid" and View.GoldText(amount)
-			or escape(A().NameOf(armed.guid))), "warn")
+			or escape(A().NameOf(armed.guid)), View.GoldText(price)), "warn")
 		if armed.action == "bid" then
 			local text, token = View.HaveGold(amount)
 			if text then say(bar.gold, text, token) end

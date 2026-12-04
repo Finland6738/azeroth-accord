@@ -2970,6 +2970,7 @@ L["AUC_ASK_BID"] = "Pulsa Confirmar para pujar %s: una puja es una promesa, no s
 L["AUC_HAVE_GOLD"] = "Tienes %s en este personaje."
 L["AUC_ASK_WITHDRAW"] = "Pulsa Confirmar para retirar la subasta: no se puede deshacer."
 L["AUC_ASK_SELL"] = "Pulsa Confirmar solo cuando la subasta fue a %s: entonces la hermandad ve el trato."
+L["AUC_ASK_NEXT"] = "Pulsa Confirmar si la subasta fue a %s, siguiente en pujar, por %s."
 L["AUC_ASK_UNSOLD"] = "Pulsa Confirmar para marcar la subasta como no vendida."
 L["AUC_ASK_CONFIRM"] = "Pulsa Confirmar solo después de haber pagado y recibido el objeto en el juego."
 L["AUC_ASK_UNCONFIRM"] = "Pulsa Confirmar para retirar tu confirmación."

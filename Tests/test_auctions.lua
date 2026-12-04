@@ -3,7 +3,7 @@
 -- seller's Sold record; the two confirmations; bids only go up; the seller and the alts do not bid; withdraw only without
 -- bids; owner, shape, rate and a bid before its auction; the bags (no bound item); notices once and the Action Center;
 -- the Auctions chip of the Board mode; the summary `au`; the switch "auctions"; between clients, a v0.14 client and the
--- shared traffic.
+-- shared traffic. The sale to the next bidder after "Not sold" (#469, AUC-06).
 local function A() return AzerothAccord end
 local function S() return AzerothAccord.Store end
 local function U() return AzerothAccord.Auction end
@@ -425,6 +425,201 @@ describe("the steps of the seller and of the bidders", function()
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
+describe("the sale to the next bidder after Not sold (#469)", function()
+	before_boot(setup())
+
+	-- an own auction with the bids of `list` ({ guid, amount, seconds before now }), ended and settled
+	local function ended(list)
+		local rec = must(U():Post({ item = LINEN, start = 10, hours = 1 }))
+		local t = now()
+		for _, b in ipairs(list) do
+			truthy(accept(bid(rec.id, b[1], b[2], { at = t - (b[3] or 0), time = t - (b[3] or 0) }), OFF, "WHISPER"), b[1])
+		end
+		Mock.Advance(HOUR + U().SETTLE + 1)
+		return rec
+	end
+
+	local function steps(id)
+		local out = {}
+		for _, a in ipairs(U():Get(id).actions) do
+			out[#out + 1] = a.guid and (a.action .. " " .. NAME[a.guid]) or a.action
+		end
+		return table.concat(out, ", ")
+	end
+
+	-- the seller's record of `a` in a later revision
+	local function revision(a, rev, fields)
+		local f = { rev = rev, ends = a.ends }
+		for k, v in pairs(fields) do f[k] = v end
+		return auction(BOB, 1, f)
+	end
+
+	it("goes down the order of the bids, one bidder at a time, and never past a bid that does not count", function()
+		local rec = ended({ { CAT, 40 }, { OFF, 30 }, { ANN, 30, 10 }, { ALT, 9 } })
+		-- clicked after the end: never a bidder of this auction
+		truthy(accept(bid(rec.id, BOB, 35, { at = rec.ends + 5, time = now() }), OFF, "WHISPER"))
+		eq(steps(rec.id), "sell Cat, unsold", "nothing to pass on to before Not sold")
+		truthy(U():Act(rec.id, "unsold"))
+		eq(steps(rec.id), "sell Cat, next Ann", "the same amount as the officer's, earlier")
+		eq(select(2, U():Act(rec.id, "next", OFF)), "state", "only the next one")
+		truthy(U():Act(rec.id, "next", ANN))
+		local row = U():Get(rec.id)
+		eq(row.state, "sold")
+		eq(row.winner, ANN)
+		eq(row.price, 30)
+		eq(U():ActionRows()[1].key, "wait:" .. rec.id)
+		truthy(U():Act(rec.id, "unsold"))
+		eq(steps(rec.id), "sell Cat, next Officer", "below the one just sold to")
+		truthy(U():Act(rec.id, "next", OFF))
+		truthy(U():Act(rec.id, "unsold"))
+		eq(steps(rec.id), "sell Cat", "nobody left")
+		-- the winner again, and the order starts over under them
+		truthy(U():Act(rec.id, "sell", CAT))
+		truthy(U():Act(rec.id, "unsold"))
+		eq(steps(rec.id), "sell Cat, next Ann")
+		eq(#Mock.errors, 0)
+	end)
+
+	it("breaks a tie with the GUID, skips the winner's alts and keeps a bid whose Deal done was taken back", function()
+		local rec = ended({ { OFF, 40 }, { ALT, 35 }, { CAT, 30, 5 }, { ANN, 30, 5 } })
+		linkAccounts(OFF, ALT)
+		truthy(U():Act(rec.id, "unsold"))
+		eq(steps(rec.id), "sell Officer, next Ann", "A77 < CA7; the alt of the winner is not another bidder")
+		local held = S():Get("auction", U().BidId(rec.id, ANN))
+		truthy(accept(bid(rec.id, ANN, 30, { rev = 2, at = held.at, time = now(), state = "done" })))
+		truthy(accept(bid(rec.id, ANN, 30, { rev = 3, at = held.at, time = now() })))
+		eq(steps(rec.id), "sell Officer, next Ann", "a bid cannot be withdrawn (AUC-03)")
+	end)
+
+	it("offers nothing with one bidder or on a withdrawn auction", function()
+		local rec = ended({ { CAT, 40 } })
+		truthy(U():Act(rec.id, "unsold"))
+		eq(steps(rec.id), "sell Cat")
+		local gone = must(U():Post({ item = LINEN, start = 10 }))
+		truthy(U():Act(gone.id, "withdraw"))
+		eq(steps(gone.id), "")
+	end)
+
+	it("is the seller's step only", function()
+		local a = auction(BOB, 1, { ends = now() + HOUR })
+		truthy(accept(a))
+		must(U():Bid(a.id, 20))
+		truthy(accept(bid(a.id, ANN, 30)))
+		Mock.Advance(HOUR + U().SETTLE + 1)
+		truthy(accept(revision(a, 2, { state = "unsold" })))
+		eq(steps(a.id), "")
+		eq(select(2, U():Act(a.id, "next", ME)), "state")
+		refused(revision(a, 3, { state = "sold", with = ME, price = 20 }), CAT, "relay")
+		refused(revision(a, 3, { author = CAT, state = "sold", with = ME, price = 20 }), CAT, "owner")
+		eq(U():Get(a.id).state, "unsold")
+	end)
+
+	it("takes a sale only to somebody who really bid that much (AUC-06)", function()
+		local a = auction(BOB, 1, { ends = now() + HOUR })
+		truthy(accept(a))
+		truthy(accept(bid(a.id, ANN, 20)))
+		truthy(accept(bid(a.id, CAT, 30)))
+		Mock.Advance(HOUR + U().SETTLE + 1)
+		truthy(accept(bid(a.id, ALT, 50, { at = a.ends + 5, time = now() }), OFF, "WHISPER"))
+		truthy(accept(revision(a, 2, { state = "unsold" })))
+		refused(revision(a, 3, { state = "sold", with = OFF, price = 20 }), BOB, "wait")
+		refused(revision(a, 3, { state = "sold", with = ANN, price = 21 }), BOB, "wait")
+		refused(revision(a, 3, { state = "sold", with = ALT, price = 50 }), BOB, "wait")
+		refused(revision(a, 3, { state = "sold", with = ANN, price = 9 }), BOB, "owner")
+		refused(revision(a, 3, { state = "sold", with = BOB, price = 20 }), BOB, "owner")
+		eq(U():Get(a.id).state, "unsold")
+		truthy(accept(revision(a, 4, { state = "sold", with = ANN, price = 20 })))
+		eq(U():Get(a.id).winner, ANN)
+		eq(#Mock.errors, 0)
+	end)
+
+	it("keeps a sale that arrives before its bid, also on a client that has neither (AUC-04, AUC-06)", function()
+		local a = auction(BOB, 1, { ends = now() + HOUR })
+		truthy(accept(a))
+		Mock.Advance(HOUR + U().SETTLE + 1)
+		local sold = revision(a, 2, { state = "sold", with = ANN, price = 20 })
+		local its = bid(a.id, ANN, 20, { at = a.ends - 60, time = a.ends - 60 })
+		refused(sold, BOB, "wait")
+		eq(#U().waiting, 1)
+		truthy(accept(its, OFF, "WHISPER"))
+		eq(S():Get("auction", a.id).state, "sold")
+		eq(#U().waiting, 0)
+		-- a newcomer, the sale first: the auction waits for the bid and the bid for the auction
+		clear()
+		refused(sold, BOB, "wait")
+		accept(its, OFF, "WHISPER")
+		eq(S():Get("auction", a.id).state, "sold")
+		truthy(S():Get("auction", its.id))
+		eq(#U().waiting, 0)
+		-- and the bid first
+		clear()
+		refused(its, ANN, "wait")
+		truthy(accept(sold))
+		truthy(S():Get("auction", its.id))
+		eq(#U().waiting, 0)
+		-- a forged one stays out, whatever else arrives
+		clear()
+		refused(revision(a, 3, { state = "sold", with = CAT, price = 20 }), BOB, "wait")
+		accept(its, OFF, "WHISPER")
+		isNil(S():Get("auction", a.id))
+		eq(#Mock.errors, 0)
+	end)
+
+	-- an older client knows only the fields and the states of M13.10: a new one would be refused and held against us
+	it("writes an ordinary sold record, as older clients know it", function()
+		local rec = ended({ { CAT, 40 }, { ANN, 30 } })
+		truthy(U():Act(rec.id, "unsold"))
+		truthy(U():Act(rec.id, "next", ANN))
+		local known = { id = true, author = true, rev = true, time = true, item = true, count = true, start = true,
+			step = true, ends = true, note = true, state = true, with = true, price = true }
+		local written = S():Get("auction", rec.id)
+		for k in pairs(written) do truthy(known[k], "new field " .. k) end
+		eq(written.state, "sold")
+		eq(written.with, ANN)
+		eq(written.price, 30)
+	end)
+
+	it("tells the next bidder what it tells a winner, and lets them close the deal", function()
+		local a = auction(BOB, 1, { ends = now() + HOUR })
+		truthy(accept(a))
+		must(U():Bid(a.id, 20))
+		truthy(accept(bid(a.id, ANN, 30)))
+		Mock.Advance(HOUR + U().SETTLE + 70)
+		local function won()
+			local n = 0
+			for _, e in ipairs(A().Notify:Entries()) do if e.module == "auctions" and e.kind == "won" then n = n + 1 end end
+			return n
+		end
+		eq(won(), 0)
+		truthy(accept(revision(a, 2, { state = "unsold" })))
+		truthy(accept(revision(a, 3, { state = "sold", with = ME, price = 20 })))
+		eq(won(), 1)
+		eq(U():ActionRows()[1].key, "won:" .. a.id)
+		eq(U():Get(a.id).actions[1].action, "confirm")
+		truthy(U():Act(a.id, "confirm"))
+		eq(U():Get(a.id).state, "closed")
+		eq(#Mock.errors, 0)
+	end)
+
+	it("asks once, with the name and the price, and then writes", function()
+		local rec = ended({ { CAT, 40 }, { ANN, 30 } })
+		truthy(U():Act(rec.id, "unsold"))
+		truthy(A().MarketView:Open("board"))
+		Mock.Advance(2)
+		truthy(V():Open(rec.id))
+		local foot = A().BoardView.frame.auctions.foot
+		truthy(foot.buttons.next:IsShown())
+		eq(V():Press(rec.id, "next", ANN), "armed")
+		contains(foot.detail:GetText(), "Ann")
+		contains(foot.detail:GetText(), "30g")
+		truthy(V():Press(rec.id, "next", ANN))
+		eq(S():Get("auction", rec.id).with, ANN)
+		falsy(foot.buttons.next:IsShown())
+		eq(#Mock.errors, 0)
+	end)
+end)
+
+---------------------------------------------------------------------------------------------------------------------
 describe("the notices and the Action Center (SPEC-17 §9.5)", function()
 	before_boot(setup())
 
@@ -729,6 +924,31 @@ describe("the auctions between clients", function()
 			for why in pairs(sim:client(i):addon().Store.stats.reasons) do eq(why, "wait", "client " .. i) end
 			eq(sim:client(i):addon().Sync.state.stats.refused, 0, "client " .. i)
 		end
+	end)
+
+	it("brings the sale to the next bidder to every client, and to one that was away", function()
+		local sim = Sim.new{ clients = 5, officers = { 1 }, offline = { 5 }, setup = simulated, accounts = true, seed = 153 }
+		sim:advance(120)
+		local seller = sim:client(2)
+		local rec = must(seller:addon().Auction:Post({ item = LINEN, start = 10, hours = 1 }))
+		sim:advance(60)
+		must(sim:client(3):addon().Auction:Bid(rec.id, 12))
+		sim:advance(60)
+		must(sim:client(4):addon().Auction:Bid(rec.id, 20))
+		sim:advance(HOUR + 400)
+		truthy(seller:addon().Auction:Act(rec.id, "unsold"))
+		sim:advance(60)
+		local second = sim:client(3):guid()
+		truthy(seller:addon().Auction:Act(rec.id, "next", second))
+		sim:advance(60)
+		for i = 1, 4 do
+			local w, st = winner(sim, i, rec.id)
+			eq(w, second, "client " .. i)
+			eq(st, "sold")
+		end
+		sim:client(5):login()
+		truthy(sim:advanceUntil(function() return winner(sim, 5, rec.id) == second end, 25 * 60), "the one away")
+		for i = 1, 5 do eq(sim:client(i):addon().Sync.state.stats.refused, 0, "client " .. i) end
 	end)
 
 	-- A client released before M13.10 (v0.14) does not know the set: here it is switched off in it, after every login.

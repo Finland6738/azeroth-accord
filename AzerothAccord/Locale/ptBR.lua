@@ -2970,6 +2970,7 @@ L["AUC_ASK_BID"] = "Pressione Confirmar para dar lance de %s: um lance é uma pr
 L["AUC_HAVE_GOLD"] = "Você tem %s neste personagem."
 L["AUC_ASK_WITHDRAW"] = "Pressione Confirmar para retirar o leilão: não dá para desfazer."
 L["AUC_ASK_SELL"] = "Pressione Confirmar só quando o leilão foi para %s: então a guilda vê o negócio."
+L["AUC_ASK_NEXT"] = "Confirme se o leilão foi para %s, o próximo da fila, por %s."
 L["AUC_ASK_UNSOLD"] = "Pressione Confirmar para marcar o leilão como não vendido."
 L["AUC_ASK_CONFIRM"] = "Pressione Confirmar só depois de pagar e receber o item no jogo."
 L["AUC_ASK_UNCONFIRM"] = "Pressione Confirmar para desfazer a sua confirmação."

@@ -3075,6 +3075,7 @@ L["AUC_ASK_BID"] = "Press Confirm to bid %s: a bid is a promise, it cannot be lo
 L["AUC_HAVE_GOLD"] = "You have %s on this character."
 L["AUC_ASK_WITHDRAW"] = "Press Confirm to withdraw the auction: it cannot be taken back."
 L["AUC_ASK_SELL"] = "Press Confirm only when the auction went to %s: then the guild sees the deal."
+L["AUC_ASK_NEXT"] = "Press Confirm if the auction went to %s, the next bidder, for %s."
 L["AUC_ASK_UNSOLD"] = "Press Confirm to mark the auction not sold."
 L["AUC_ASK_CONFIRM"] = "Press Confirm only after you paid and got the item in the game."
 L["AUC_ASK_UNCONFIRM"] = "Press Confirm to take your confirmation back."

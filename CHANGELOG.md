@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (auctions: sell to the next bidder, #469)
+
+- After **Not sold** the seller gets a second **Sold to ...** button for the **next bidder**: the highest bid below the winner's, in the order every client uses (amount, then server time, then GUID), at that bidder's own amount, with **Confirm**. Alts of the winner are skipped. After another **Not sold** it moves on to the one after. The next bidder gets the winner's notice and the Action Center row, and closes the deal with **Deal done**. New text in all nine languages.
+- A **Sold to** record is now accepted only when the receiver has that member's bid, of at least that price, made before the end; otherwise it waits for the bid (not counted against the sender).
+- **Older versions are not affected**: no new state or field. They show a sale to the next bidder as an ordinary sale, the next bidder gets "You won" there too and can press **Deal done**. They do not have the new button, nor the new check.
+- Where the seller got to in the list is kept **only on the seller's computer**. Only Lua changed: `/reload` is enough. Checked in the tests, **not in the real client**.
+
 ### Changed (profession route: crafted intermediates and loot, #470, #471)
 
 - The route now **counts what its own steps make**: bolts, bars and other intermediates crafted by an earlier step are used by the later steps instead of being bought again, so the **Cheapest** cost is no longer too high and can be lower than before; a later step may also pick a different recipe. **Fewest crafts** keeps the same number of crafts; its cost and missing materials leave out what was made too. The materials table of a step still shows what you own **now**.
