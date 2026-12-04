@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (traffic limits of the tests)
+
+- Four limits of the simulator tests are raised, with no change to the addon ([SPEC-10 Q122](docs/specs/SPEC-10-risks-open-questions.md)): the busiest client of the availability map (2048 to 2560 B/min with the guild in step, 2560 to 3072 in the first exchange), the busiest client of the handbook's first exchange (3072 to 3584) and the question about open rallies after a login (1500 to 1800 B). Over five simulator seeds, before and after the send queue change (#474), the per-client averages stay inside their limits.
+
 ### Fixed (full test run before 1.0.0)
 
 - *What is new*: the line about the realm catalogue showed an arrow that the game's fonts do not have; it now reads *Officers > Public profile > Publish*, in the nine languages.

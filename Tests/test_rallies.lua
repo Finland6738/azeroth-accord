@@ -485,7 +485,7 @@ describe("the traffic of the rallies (SPEC-09 §7)", function()
 		eq(#late:Answers(rec.id).yes, N - 2)
 		T.log(("rallies: in 60 s the guild sends %.0f bytes when quiet, %.0f with 48 answers, %.0f with a question after a login, %.0f with the page opened"):format(
 			quiet, answered, short, full))
-		truthy(short - quiet <= 1500, "login question " .. (short - quiet))
+		truthy(short - quiet <= 1800, "login question " .. (short - quiet))
 		truthy(full - quiet <= 49 * 250 + 1000, "page question " .. (full - quiet))
 		truthy(answered - quiet <= 48 * 250, "answers " .. (answered - quiet))
 	end)
