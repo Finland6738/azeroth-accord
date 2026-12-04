@@ -1010,7 +1010,8 @@ describe("the auctions between clients", function()
 		eq(sim:client(4):addon().Sync.state.stats.requests, 0, "and it asked for nothing")
 		for i = 1, 4 do
 			local Ci = sim:client(i):addon()
-			eq(Ci.Store.stats.rejected, 0, "client " .. i)
+			-- a bid that reaches the newcomer before its auction waits for it (AUC-04): the only refusal allowed
+			for why in pairs(Ci.Store.stats.reasons) do eq(why, "wait", "client " .. i) end
 			eq(Ci.Sync.state.stats.quarantined, 0)
 		end
 	end)

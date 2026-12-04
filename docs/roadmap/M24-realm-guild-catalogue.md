@@ -156,3 +156,4 @@ The owner opened the question in issue #530 (2026-12-03) and decided on 2026-12-
   - [x] The checklist exists: [docs/checklists/M24.md](../checklists/M24.md), with the switch `catalog` on and the wiki and READMEs up to date.
   - [ ] The in-game checks pass and the owner tags `v0.24.0`.
   - [ ] Then the full release check runs, with the full tests and CI green, and the owner tags `v1.0.0`.
+- Before `v1.0.0`: the full test run found an arrow in the *What is new* line of the officers' switch, replaced (the game's fonts do not have it).

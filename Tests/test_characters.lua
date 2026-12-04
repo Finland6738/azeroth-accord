@@ -15,6 +15,7 @@ local function setup(features)
 		M.features = features or { personal = true, econ = true }
 		M.player.faction, M.player.race, M.player.raceFile, M.player.raceId = "Alliance", "Human", "Human", 1
 		M.player.classFile, M.player.classId = "PALADIN", 2
+		M.containers.Set(0, {})   -- every character has a backpack: with no bag slot at all nothing is read (#563)
 		M.player.name, M.player.level = "Aria", 42
 		M.guild.Set{ name = "Accord", myRank = 3, members = {
 			{ name = "Aria", rank = 3, guid = ME, level = 42, class = "PALADIN", online = true },

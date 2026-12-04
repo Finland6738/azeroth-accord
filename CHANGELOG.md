@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (full test run before 1.0.0)
+
+- *What is new*: the line about the realm catalogue showed an arrow that the game's fonts do not have; it now reads *Officers > Public profile > Publish*, in the nine languages.
+- Tests only: the character registry test gives its character a backpack (with no bag slot nothing is read since #563), and the test of an older client with the auctions accepts the one refusal that is expected, a bid that arrives before its auction (it is stored as soon as the auction does).
+
 ## [0.24.0] - 2026-12-04
 
 ### Added (realm guild catalogue switched on, checklist and release prep, M24.7, #530)
