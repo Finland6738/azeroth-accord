@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (realm guild catalogue, who answers, M24.4, #530)
+
+- **Nothing to see yet**: still behind the switch `catalog`, off until M24.7.
+- With it on, a member answers an automatic request only when their guild chose the catalogue and has a published profile; any other stays silent, and a right-click right after still gets its answer. The limits of *Discover guild* do not change.
+- A character without a guild keeps an automatic answer only when it says the guild is listed and names the guild the game shows for that player: an older Accord that answers anyway adds nothing. The copy is marked as from the catalogue, *Apply* can reach that member, and no logo is downloaded.
+- Measured in the simulator with 200 guilds in a capital: 60 B sent per guild and about 650 B per new profile received (48 B for an unchanged one a day later).
+- Only Lua changed: `/reload` is enough. Checked in the tests and the network simulator, **not in the real client**.
+
 ### Added (realm guild catalogue, automatic requests, M24.3, #530)
 
 - **Nothing to see yet**: still behind the switch `catalog`, off until M24.7.

@@ -23,6 +23,7 @@
 --   echo      the sender also receives its own GUILD / OFFICER message, as the client does (default true)
 --   offline   list of client indexes that start logged out (they never ran: no SavedVariables)
 --   names     list of character names by client index (default Sim.nameOf(i)); a Forever full name may have a space
+--   only      function(fileName) -> true for the addon files the clients load (default: all, or Sim.lean with `lean`)
 --   lean      clients load only the libraries, Core, the guild key and the network layer (Sim.lean): a guild of a
 --             thousand clients fits in memory (the 1000-login scenario of SPEC-11 §6.5)
 --   sync      the guild sync starts by itself after login, as in the game (default true)
@@ -412,7 +413,8 @@ local function shareDecoding(sim, E)
 end
 
 local function bootClient(sim, i, opts)
-	local world = H.newWorld(sim.lean and { only = Sim.lean } or nil)
+	local only = opts.only or (sim.lean and Sim.lean) or nil
+	local world = H.newWorld(only and { only = only } or nil)
 	H.worlds[#H.worlds + 1] = world
 	world.autoSync = sim.sync
 	world.autoAccounts = sim.accounts

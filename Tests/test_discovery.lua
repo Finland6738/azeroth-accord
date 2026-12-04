@@ -708,3 +708,85 @@ describe("the discovered guilds with the catalogue (M24.2)", function()
 		eq(#Mock.errors, 0)
 	end)
 end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- Who answers an automatic request (M24.4; SPEC-25 §16.5, CAT-01): only a guild that chose the catalogue, with c = 1.
+local function putCatalog(on)
+	A().Store:Records("gcat")["catalog"] = { id = "catalog", author = "Player-1-00000C0C", rev = 1, time = GetServerTime(),
+		on = on, since = 20261204 }
+end
+
+describe("answering an automatic request (SPEC-25 §16.5)", function()
+	before_boot(member({ discovery = true, catalog = true }))
+
+	it("answers data and same with c = 1 for a listed guild; a request by hand never carries c", function()
+		local rec = putRecord()
+		putCatalog(true)
+		truthy(A().GuildCatalog:Listed())
+		local sent = capture()
+		truthy(deliver("Auto-Far", { k = "ask", a = 1, n = "Accord" }))
+		local msg = wire(gprof(sent)[1].msg)
+		eq(msg.k, "data"); eq(msg.c, 1); eq(msg.g, "Accord")
+		isNil(msg.p.disc, "only the parts switched on, as by hand")
+		truthy(deliver("Held-Far", { k = "ask", a = 1, h = GP().Answer(rec).h }))
+		msg = wire(gprof(sent)[2].msg)
+		eq(msg.k, "same"); eq(msg.c, 1)
+		truthy(deliver("Hand-Far", { k = "ask" }))
+		isNil(gprof(sent)[3].msg.c)
+		contains(table.concat(D():DebugLines(), "\n"), "heard 2, answered 2")
+	end)
+
+	it("stays silent without the switch on a published profile, and a right-click after it is still answered", function()
+		local sent = capture()
+		local function silent(why, sender)
+			deliver(sender, { k = "ask", a = 1, n = "Accord" })
+			eq(#gprof(sent), 0, why)
+		end
+		silent("no record at all", "A-Far")
+		putRecord()
+		silent("a published profile, no choice of the officers", "B-Far")
+		putCatalog(false)
+		silent("switched off", "C-Far")
+		putCatalog(true)
+		putRecord({ on = false })
+		silent("the profile taken back", "D-Far")
+		A().Store:Records("gprofile")["profile"] = nil
+		A().Sync.Settled = function() return true end
+		silent("no profile: not even a `none`", "E-Far")
+		eq(next(D().state().answered), nil, "nothing remembered")
+		contains(table.concat(D():DebugLines(), "\n"), "unlisted 5")
+		putRecord()
+		putCatalog(false)
+		silent("off again", "F-Far")
+		deliver("F-Far", { k = "ask" })
+		eq(gprof(sent)[1].msg.k, "data", "the same player by right-click")
+	end)
+
+	it("counts automatic and manual requests in the same limits (SPEC-25 §6.3)", function()
+		local rec = putRecord()
+		putCatalog(true)
+		local sent = capture()
+		deliver("One-Far", { k = "ask", a = 1 })
+		deliver("One-Far", { k = "ask" })
+		eq(#gprof(sent), 1, "one answer per sender in 10 minutes")
+		for i = 1, 30 do deliver("Asker" .. i .. "-Far", { k = "ask", a = i % 2 == 0 and 1 or nil }) end
+		eq(#gprof(sent), 20, "20 profiles an hour in all")
+		local h = GP().Answer(rec).h
+		for i = 31, 60 do deliver("Asker" .. i .. "-Far", { k = "ask", a = 1, h = h }) end
+		eq(#gprof(sent), 40, "40 answers an hour in all")
+	end)
+end)
+
+describe("an automatic request with the switch `catalog` off", function()
+	before_boot(member())
+
+	it("is not answered, whatever the store holds", function()
+		putRecord()
+		putCatalog(true)
+		local sent = capture()
+		deliver("Auto-Far", { k = "ask", a = 1 })
+		eq(#gprof(sent), 0)
+		deliver("Auto-Far", { k = "ask" })
+		eq(gprof(sent)[1].msg.k, "data")
+	end)
+end)

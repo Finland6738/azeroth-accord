@@ -675,10 +675,17 @@ Il **sonno** di ogni gilda (`asked` = l'ora dell'ultima richiesta automatica) si
 
 ### 16.9 Traffico
 
-- **Chi non ha gilda**: al più una richiesta automatica ogni 5 s (circa 40 B) e una per gilda al giorno; una risposta `data` di 1–2,5 KB per gilda nuova, `same` (circa 30 B) per una già tenuta e non cambiata. In una capitale con 200 gilde della fazione, il primo giorno al più 200 risposte (circa 400 KB in tutto, distribuiti nei minuti in cui le incontra), poi solo quelle cambiate.
-- **Chi risponde**: i limiti di §6.3, quindi al più circa 50 KB/ora nel caso peggiore, come oggi (§10).
+- **Chi non ha gilda**: al più una richiesta automatica ogni 5 s (circa 60 B) e una per gilda al giorno; una risposta `data` per gilda nuova, `same` (circa 50 B) per una già tenuta e non cambiata. Una risposta `data` è di circa 650 B per un profilo ricco senza statistiche, e arriva a 3,3 KB con le descrizioni al massimo e i numeri di una gilda grande (§6.7, Q247). In una capitale con 200 gilde della fazione, il primo giorno al più 200 risposte (da circa 130 a 650 KB in tutto, distribuiti nei minuti in cui le incontra), poi solo quelle cambiate.
+- **Chi risponde**: i limiti di §6.3, quindi al più 20 `data` all'ora (circa 50–65 KB/ora nel caso peggiore), come oggi (§10).
 - **La gilda**: solo il record `gcat` (≤ 128 B) a ogni cambio; il budget di [SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10) non cambia.
 - Nessun messaggio periodico: senza incontri M24 non aggiunge traffico.
+
+**Misura di M24.4** (`Tests/test_catalog_auto.lua`, simulatore): un personaggio senza gilda e 200 membri di 200 gilde, tutte in catalogo, incontrati uno ogni 6 s (1230 s). Byte sul filo, con il prefisso; profilo con tutte le parti accese e una descrizione di circa 330 caratteri, senza statistiche (gilde di un membro).
+
+| | Chi cerca manda | Chi cerca riceve (tutte le risposte) | Ogni membro manda |
+|---|---|---|---|
+| Primo giorno (`data`) | 200 whisper, 12 000 B (60 B per gilda) | 129 592 B (circa 6,3 KB/min) | 3 whisper, 647–651 B |
+| Il giorno dopo (`same`) | 200 whisper, 14 400 B (72 B per gilda, con `h`) | 9 600 B | 1 whisper, 48 B |
 
 ### 16.10 Guild Finder: che cosa si prende
 
@@ -729,3 +736,16 @@ Le richieste automatiche di §16.4, con l'interruttore `catalog` ancora spento. 
 - **Una alla volta**: la successiva parte almeno 5 s dopo, e mai prima di 15 s se la precedente è senza risposta; poi il client riguarda le unità ancora presenti. Venti gilde in un'incursione partono una a una; venti passate sotto il mouse in un secondo ne fanno partire una, le altre al prossimo incontro.
 - **`/accord debug`**, sezione *Discovery*, con `catalog` acceso: chieste, senza risposta, risposte per tipo e salti per motivo (`sleep`, `wait`, `combat`, `boss`, `instance`, `held`, `login`, `recent`, `hidden`, `send`). Mai un nome o una gilda.
 - **Resta** (M24.4): tenere le risposte solo con `c = 1`, marcarle `cat`, controllare la gilda dell'unità, e dare a `AskedFor` (le candidature) anche i membri chiesti da soli. Provato solo nei test, **non nel client vero** [verify].
+
+### 16.15 Fatto in M24.4
+
+Chi risponde e che cosa si tiene, con l'interruttore `catalog` ancora spento.
+
+- **Chi risponde** (`Net/Discovery.lua`): a un `ask` con `a` risponde solo con `GuildCatalog:Listed()` (interruttore degli ufficiali e profilo pubblicato), con `data` o `same` e `c = 1`; mai `none`. Altrimenti silenzio, e **non si segna il mittente**: un clic destro subito dopo riceve risposta. I limiti di §6.3 sono quelli di prima e contano insieme richieste automatiche e a mano. Con `catalog` spento nessuna richiesta automatica ha risposta.
+- **Che cosa si tiene**: solo una risposta con `c = 1`, della gilda e della fazione che il gioco ha dato per l'unità; la copia ha `cat` ed è confermata; `same` vale solo per l'impronta mandata. Il resto si scarta (`unlisted`, `guild`, `faction`, `shape`, `same`) e la gilda dorme 24 ore. Nulla in chat, nessun toast, **nessun logo chiesto** (un logo tenuto con la stessa impronta resta).
+- **Clic destro che sorpassa la richiesta automatica**: il membro manda una sola risposta ogni 10 minuti, quella alla richiesta automatica; la prende la richiesta a mano, il pannello la mostra e la gilda è marcata `cat` (§16.6). Valgono la gilda dell'unità e l'impronta mandata dalla richiesta automatica, anche per un clic destro dalla chat.
+- **Candidature**: `Discovery:AskedFor` dà anche i membri la cui risposta automatica è stata tenuta (in memoria, per la sessione), quindi *Apply* funziona anche dal catalogo.
+- `/accord debug`: la riga *automatic* conta anche, per chi risponde, le richieste automatiche ricevute e risposte.
+- **Resta** (M24.5): *(1)* il logo «all'apertura della pagina» (§16.3): oggi un membro manda `logo` solo entro 60 s dalla sua risposta (§6.7) e chi cerca non conserva il nome del membro (Q147), quindi aprendo la pagina più tardi non c'è a chi chiederlo; M24.5 deve decidere come. *(2)* Un clic destro **dopo** che la risposta automatica è arrivata, entro 10 minuti, non riceve risposta (limiti di §6.3): il pannello dice *No answer* e mostra sotto la copia appena arrivata; la pagina potrebbe mostrare direttamente quella copia.
+- Provato nei test e nel simulatore (anche con un membro che ignora `a`, come fino alla `0.23`), **non nel client vero** [verify].
+

@@ -6,8 +6,8 @@
 -- only as the answer to a request, only by whisper, only to the player who asked.
 --
 --   asker (no guild)                              the player asked (in a guild with Accord)
---   ask   { h = held fingerprint, n = guild }  ->
---                                              <- data { g, f, p, st, rp, gs, h, at, lg } | same { h, st, rp, gs, lg } | none { g }
+--   ask   { h = held fingerprint, n = guild[, a = 1 automatic] }  ->
+--                       <- data { g, f, p, st, rp, gs, h, at, lg[, c] } | same { h, st, rp, gs, lg[, c] } | none { g }
 --   lask  { h = the logo's fingerprint `lg` }  ->   (only after a data or same, only when the logo is not held yet)
 --                                              <- logo { h, c = the logo's code } (#401, SPEC-25 §6.7)
 --
@@ -43,8 +43,12 @@
 -- at a time (WAIT seconds or the answer), at least AUTO_EVERY seconds apart, never in combat, during the boss silence,
 -- inside an instance while the pause is on, while the client blocks messages, in a guild, or in the first
 -- Transport.GUILDLESS_GRACE seconds after login (IsInGuild may lag). A guild skipped is asked at the next meeting; when
--- a request ends, the units still there (target, mouseover, group) are looked at again, so no name is queued. The answer
--- is counted and not kept yet: who answers and what is kept is M24.4. UPDATE_MOUSEOVER_UNIT with GetGuildInfo("mouseover")
+-- a request ends, the units still there (target, mouseover, group) are looked at again, so no name is queued.
+-- Who answers an automatic request (M24.4; SPEC-25 §16.5, CAT-01): only a member whose guild chose the catalogue
+-- (GuildCatalog:Listed(): the officers' switch and a published profile), with the same data or same answer and `c = 1`,
+-- inside the limits above; any other stays silent and keeps no trace of it. What is kept (§16.3, §16.7, Q278): only an
+-- answer with `c = 1` (a member up to 0.23 ignores `a` and answers as to a right-click) from the guild the game gave
+-- for the unit, marked `cat`; silent, and the logo is not asked. UPDATE_MOUSEOVER_UNIT with GetGuildInfo("mouseover")
 -- for a player of another guild, and many short whispers in a capital, are not proven in the real client [verify].
 -- Switch: Features.On("discovery"). Off: no request leaves, none is answered, whatever arrives is dropped.
 -- Bus: DISCOVERY_UPDATED(request) a request changed (asked, answered, no answer, the game's information read).
@@ -91,13 +95,15 @@ local function resetState()
 		inspectAt = nil, -- when Accord last started an inspect
 		auto = nil,      -- the latest automatic request (the pace of M24.3)
 		autos = {},      -- form key of the name asked automatically -> its request, while an answer may count
+		members = {},    -- form key of a member whose automatic answer was kept -> that request (for AskedFor)
 		seq = 0,
 	}
 end
 local function resetStats()
 	stats = { asks = 0, refused = {}, answersIn = {}, dropped = {}, heard = 0, ignored = {}, sent = {}, inspects = 0,
 		noAnswer = 0, logosAsked = 0, logosIn = 0,
-		autoSent = 0, autoSilent = 0, autoIn = {}, autoSkipped = {} }
+		autoSent = 0, autoSilent = 0, autoIn = {}, autoSkipped = {},
+		autoHeard = 0, autoOut = 0 }   -- as the member asked: automatic requests heard and answered
 end
 resetState()
 resetStats()
@@ -370,16 +376,24 @@ function D:Ask(spec, quiet)
 end
 
 -- The names of the players asked in this session whose answer named guild `g` (data, same or none), newest first: the
--- members an application to that guild goes to (M22.1, Q228). In memory only, like the requests.
+-- members an application to that guild goes to (M22.1, Q228). By hand, or on their own when the answer was kept
+-- (M24.4: a catalogue guild too can be applied to). In memory only, like the requests.
 function D:AskedFor(g)
 	local out = {}
 	if type(g) ~= "string" then return out end
-	local list = {}
-	for _, r in pairs(state.requests) do
-		if r.guildName and lower(r.guildName) == lower(g) and (r.status == "data" or r.status == "none") then
-			list[#list + 1] = r
+	local newest = {}   -- form key of the name -> its latest request naming the guild
+	local function take(requests)
+		for key, r in pairs(requests) do
+			if r.guildName and lower(r.guildName) == lower(g) and (r.status == "data" or r.status == "none")
+				and not (newest[key] and newest[key].at >= r.at) then
+				newest[key] = r
+			end
 		end
 	end
+	take(state.requests)
+	take(state.members)
+	local list = {}
+	for _, r in pairs(newest) do list[#list + 1] = r end
 	table.sort(list, function(a, b) return a.at > b.at end)
 	for _, r in ipairs(list) do out[#out + 1] = r.name end
 	return out
@@ -475,6 +489,7 @@ function D:Auto(unit, quiet)
 	if not item then return skip("send") end
 	ns.Discovered:Asked(guild, mine, t)
 	local key = formKey(u.name)
+	request.key = key
 	sweep(state.autos, D.ACCEPT + 1, request.at, "at")
 	state.autos[key], state.auto = request, request
 	stats.autoSent = stats.autoSent + 1
@@ -502,15 +517,6 @@ function D:AutoLook()
 	return self:Auto("target", true) or self:Auto("mouseover", true) or self:AutoGroup(true)
 end
 
--- The answer to an automatic request: counted, and the wait ends. Keeping it (only with `c = 1`) is M24.4.
-local function onAutoAnswer(msg, request)
-	if request.heard then return false, "again" end
-	request.heard = true
-	count(stats.autoIn, msg.k)
-	if state.auto == request then lookLater() end
-	return false, "auto"
-end
-
 local function dropIn(reason) count(stats.dropped, reason) return false, reason end
 
 local function GL() return ns.GuildLogo end
@@ -521,6 +527,51 @@ local function keptLogo(g, f, lg)
 	local old = D:Held(g, f)
 	if old and old.lc and old.lh == lg then return old.lc, old.lh end
 	return nil
+end
+
+-- The wait of an automatic request is over: any answer from the name asked, kept or not.
+local function endAutoWait(msg, request)
+	request.heard = true
+	count(stats.autoIn, msg.k)
+	if state.auto == request then lookLater() end
+end
+
+-- The answer to an automatic request (SPEC-25 §16.3, §16.7). The wait ends whatever it is; it is kept only with `c = 1`
+-- (the member's guild chose the catalogue: one up to 0.23 ignores `a` and answers as to a right-click, Q278) and only
+-- for the guild the game gave for the unit. Kept: marked `cat`, confirmed by the game. Nothing in the chat, no logo
+-- asked (it is asked when the page opens, M24.5). A refused answer leaves the guild asleep (`asked`).
+local function onAutoAnswer(msg, request)
+	if request.heard then return dropIn("again") end
+	endAutoWait(msg, request)
+	if msg.c ~= 1 then return dropIn("unlisted") end
+	local mine = compat().Player.Faction()
+	local entry
+	if msg.k == "data" then
+		local g = D.CleanName(msg.g)
+		if not g then return dropIn("shape") end
+		if not mine or msg.f ~= mine then return dropIn("faction") end
+		if lower(g) ~= lower(request.gameGuild) then return dropIn("guild") end
+		local p = D.CleanProfile(msg.p)
+		if not p then return dropIn("shape") end
+		local lc, lh = keptLogo(g, mine, msg.lg)
+		local at = type(msg.at) == "number" and msg.at == floor(msg.at) and msg.at >= 0 and msg.at or p.upd
+		entry = hold({ g = g, f = mine, p = p, h = ns.GuildProfile.Print(p), at = at,
+			st = ns.GuildStats and ns.GuildStats.ForAnswer(msg.st) or nil, rp = msg.rp, gs = msg.gs,
+			got = serverNow(), confirmed = true, cat = true, lc = lc, lh = lh })
+	elseif msg.k == "same" then
+		local held = D:Held(request.gameGuild)
+		if not (held and isPrint(msg.h) and msg.h == held.h and held.h == request.heldPrint) then return dropIn("same") end
+		local lc, lh = keptLogo(held.g, held.f, msg.lg)
+		entry = hold({ g = held.g, f = held.f, p = held.p, at = held.at, st = msg.st, rp = msg.rp, gs = msg.gs,
+			got = serverNow(), confirmed = true, cat = true, lc = lc, lh = lh })
+	else
+		return dropIn("kind")
+	end
+	if not entry then return dropIn("shape") end   -- also a guild the player took out meanwhile (Discovered:Put)
+	request.status, request.guildName, request.held, request.answeredAt = "data", entry.g, entry, entry.got
+	state.members[request.key] = request
+	emit("DISCOVERY_UPDATED", request)
+	return true
 end
 
 -- After a data or same answer: asks the same player for the logo `lg` when this player shows logos and does not hold it.
@@ -567,9 +618,17 @@ local function onAnswer(msg, sender)
 		if D.SameName(r.name, sender) and now() - r.at <= D.ACCEPT then auto = r break end
 	end
 	-- a request by hand still waiting for this player takes the answer; else it is the automatic one's
-	if auto and not (request and (request.status == "asking" or request.status == "noanswer")
-		and now() - request.at <= D.ACCEPT) then
-		return onAutoAnswer(msg, auto)
+	local byHand = request and (request.status == "asking" or request.status == "noanswer") and now() - request.at <= D.ACCEPT
+	if auto and not byHand then return onAutoAnswer(msg, auto) end
+	-- `c = 1` answers an automatic request: a right-click that overtook it takes the answer (the member sends only one
+	-- in ANSWER_EVERY), the automatic wait ends too and the guild is marked as one of the catalogue (§16.6)
+	local fromCatalog
+	if auto and msg.c == 1 then
+		fromCatalog = true
+		if not auto.heard then endAutoWait(msg, auto) end
+		-- what the automatic request knew from its unit holds for this answer too (a right-click from the chat)
+		request.gameGuild = request.gameGuild or auto.gameGuild
+		request.heldPrint = request.heldPrint or auto.heldPrint
 	end
 	if not request then return dropIn("unasked") end
 	request.heard = true   -- any answer from the name asked, kept or dropped, keeps its place in ASK_LIMIT
@@ -593,7 +652,7 @@ local function onAnswer(msg, sender)
 		local at = type(msg.at) == "number" and msg.at == floor(msg.at) and msg.at >= 0 and msg.at or p.upd
 		local lc, lh = keptLogo(g, f, msg.lg)
 		local entry = hold({ g = g, f = f, p = p, h = ns.GuildProfile.Print(p), at = at, st = st, rp = msg.rp, gs = msg.gs,
-			got = serverNow(), confirmed = request.gameGuild ~= nil, lc = lc, lh = lh })
+			got = serverNow(), confirmed = request.gameGuild ~= nil, cat = fromCatalog, lc = lc, lh = lh })
 		if not entry then return dropIn("shape") end
 		wantLogo(request, entry, msg.lg, sender)
 		request.status, request.guildName, request.held, request.answeredAt = "data", g, entry, entry.got
@@ -605,7 +664,7 @@ local function onAnswer(msg, sender)
 		if not (held and isPrint(msg.h) and msg.h == held.h and held.h == request.heldPrint) then return dropIn("same") end
 		local lc, lh = keptLogo(held.g, held.f, msg.lg)
 		held = hold({ g = held.g, f = held.f, p = held.p, at = held.at, st = msg.st, rp = msg.rp, gs = msg.gs,
-			got = serverNow(), confirmed = held.confirmed, lc = lc, lh = lh }) or held
+			got = serverNow(), confirmed = held.confirmed, cat = fromCatalog, lc = lc, lh = lh }) or held
 		wantLogo(request, held, msg.lg, sender)
 		request.status, request.guildName, request.held, request.answeredAt = "data", held.g, held, held.got
 		count(stats.answersIn, "same")
@@ -624,10 +683,15 @@ end
 local function ignore(reason) count(stats.ignored, reason) return false, reason end
 
 -- An ask from `sender` (anyone, inside or outside the roster): the answer from this player's own copy of the record.
+-- An automatic one (`a`, SPEC-25 §16.5) is answered only by a guild that chose the catalogue (CAT-01), with `c = 1`;
+-- otherwise silence, and nothing is remembered of it, so a request by hand right after is still answered.
 local function onAsk(msg, sender)
 	stats.heard = stats.heard + 1
+	local auto = msg.a ~= nil
+	if auto then stats.autoHeard = stats.autoHeard + 1 end
 	if demo() then return ignore("demo") end
 	if not inGuild() then return ignore("guildless") end
+	if auto and not (ns.GuildCatalog and ns.GuildCatalog:Listed()) then return ignore("unlisted") end
 	local GP = ns.GuildProfile
 	local rec = GP:Get()
 	if not rec and not (ns.Sync and ns.Sync.Settled and ns.Sync:Settled()) then return ignore("sync") end
@@ -646,6 +710,7 @@ local function onAsk(msg, sender)
 	local g = C.Guild.GuildName()
 	local out
 	if not answer then
+		if auto then return ignore("unlisted") end   -- never a `none` on its own
 		out = { k = "none", g = g }
 	elseif isPrint(msg.h) and msg.h == answer.h then
 		out = { k = "same", h = answer.h, st = answer.st, rp = answer.rp, gs = answer.gs, lg = lg }
@@ -655,6 +720,7 @@ local function onAsk(msg, sender)
 			h = answer.h, at = answer.at, lg = lg }
 	end
 	out.t = D.TYPE
+	if auto then out.c = 1 end
 	local item = ns.Transport:Send("WHISPER", out, { target = sender, prio = "NORMAL", ttl = D.ANSWER_TTL,
 		key = D.TYPE .. "|answer|" .. key })
 	if not item then return ignore("send") end
@@ -663,6 +729,7 @@ local function onAsk(msg, sender)
 	state.allLog[#state.allLog + 1] = t
 	if out.k == "data" then state.dataLog[#state.dataLog + 1] = t end
 	count(stats.sent, out.k)
+	if auto then stats.autoOut = stats.autoOut + 1 end
 	return true, out.k
 end
 
@@ -747,8 +814,8 @@ function D:DebugLines()
 		("  requests heard %d, answered: %s, ignored: %s; inspects %d; copies held %d"):format(s.heard, countsText(s.sent),
 			countsText(s.ignored), s.inspects, ns.Discovered and ns.Discovered:Count() or 0),
 		("  logos asked %d, received %d"):format(s.logosAsked, s.logosIn),
-		D.CatalogEnabled() and ("  automatic: asked %d, no answer %d, answers in: %s, skipped: %s"):format(s.autoSent,
-			s.autoSilent, countsText(s.autoIn), countsText(s.autoSkipped)) or nil,
+		D.CatalogEnabled() and ("  automatic: asked %d, no answer %d, answers in: %s, skipped: %s; heard %d, answered %d")
+			:format(s.autoSent, s.autoSilent, countsText(s.autoIn), countsText(s.autoSkipped), s.autoHeard, s.autoOut) or nil,
 	}
 end
 

@@ -103,10 +103,12 @@ The owner opened the question in issue #530 (2026-12-03) and decided on 2026-12-
   - the asker keeps an automatic answer only with `c = 1` (Q278), marks it `cat`, and checks the guild name against the unit;
   - the logo is not asked automatically.
 - Done when:
-  - [ ] A guild without `gcat` never enters the list on its own, also when the member runs an older Accord that ignores `a` (simulated).
-  - [ ] An answer of another guild than the unit's is dropped.
-  - [ ] A simulator with 200 guilds in a capital measures the asker's and the answerers' bytes against SPEC-25 §16.9; the numbers are written in the spec.
+  - [x] A guild without `gcat` never enters the list on its own, also when the member runs an older Accord that ignores `a` (simulated).
+  - [x] An answer of another guild than the unit's is dropped.
+  - [x] A simulator with 200 guilds in a capital measures the asker's and the answerers' bytes against SPEC-25 §16.9; the numbers are written in the spec.
+- Done as (SPEC-25 §16.15): a kept automatic answer also gives *Apply* its contact; a right-click that overtakes an automatic request takes its answer. Left to M24.5: how the logo is asked when the page opens (no member's name is kept, and a member sends it only within 60 s of its answer), and the *No answer* a right-click gets within 10 minutes of an automatic answer.
 - Tests: `Tests/test_discovery.lua`, `Tests/test_catalog_auto.lua`.
+- Docs: CHANGELOG, SPEC-25 §16.9 and §16.15.
 
 ## M24.5 — Find a guild
 - Branch: `step/m24-5-browse`
