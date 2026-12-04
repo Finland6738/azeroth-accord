@@ -19,6 +19,8 @@ Autore valido: il personaggio stesso (`id` = `author`), che deve comparire in `c
 
 **Campi controllati in ricezione** (revisione DAT-01, `Accounts.ValidRecord`): `token` testo di al più 64 byte, `main` un GUID o assente, al più 64 voci in `chars`; ogni voce è un GUID o una tabella con `guid` valido, `name` di al più 48 byte senza caratteri di controllo né `|` (o assente), `level` e `classID` interi o assenti (`realm`, `guild`, `seen` e `inGuild` si ripuliscono dove si leggono, come da M7.3). I client di prima scrivevano gli stessi campi, quindi i loro record passano. Chi legge un record già tenuto da prima forza i tipi e raddoppia `|` nel nome (`Accounts.SafeName`).
 
+Conservazione: il record si toglie 30 giorni dopo che il personaggio e tutto il suo account hanno lasciato la gilda (issue #473, [SPEC-02 §6](SPEC-02-network-protocol.md#6-fiducia-e-integrità), [SPEC-10](SPEC-10-risks-open-questions.md) Q267); lo stesso vale per `contacts` (§2) e `recipes` (§3).
+
 ## 2. Contatti (`contacts`)
 
 Un record per personaggio (`id` = GUID), scritto da lui o da un suo alt; i contatti di un account sono il record più recente tra i suoi personaggi.

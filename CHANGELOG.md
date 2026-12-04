@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (what members who left shared now expires, #473)
+
+- The `accounts`, `contacts` and `recipes` records of a character are **dropped 30 days** after a complete guild roster lists neither it nor any character of its account (before: kept for ever, up to 12 KB per character on every client). SPEC-10 Q267: **30 days is a proposal**.
+- Kept: everything while the roster is incomplete or not loaded, an account with an alt still in the guild (also linked on one side only, or by the same BattleTag), a member who comes back in time, and this client's own account. Other data sets are not touched.
+- After dropping them a client refuses those records if somebody sends them again (not counted against the sender), until that character, or one of its account, is back in the guild. Older versions still keep them and offer them again: some sync traffic until they update.
+- `/accord debug` (Store) says how many left characters are waiting and how many were dropped. Only Lua changed: `/reload` is enough. Checked in the tests, **not in the real client**.
+
 ### Performance (blacklist, #467)
 
 - The blacklist is **matched through an index** by GUID and by name, built when the list changes, instead of comparing every roster member with every entry. Same matches and notices. Only Lua changed: `/reload` is enough. Checked in the tests, **not in the real client**.

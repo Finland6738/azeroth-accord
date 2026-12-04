@@ -57,6 +57,8 @@ For members without the addon, a public guild note written as `main: <name>` (my
 
 The grouping cannot be faked: two characters count as one player only if **both** list each other, so listing someone else's character changes nothing.
 
+**When a member leaves the guild.** What their addon shared about their characters (the account's list of characters, the contacts and the shared recipes) is removed from your computer **30 days** after the guild roster lists none of that player's characters. While one of their characters is still in the guild, everything stays; if they come back within the 30 days, nothing is lost. Your own characters are never removed. Somebody who comes back later shares their data again as before.
+
 ## Contacts
 
 The card shows the **BattleTag** and the **Discord** name of members who use the addon (the Discord name also for everybody when the game provides it, marked *from the game*). **Click a contact** to open a small window with the text already selected: press Ctrl+C to copy it, then Esc (or *Close*). **Add friend** (in the row of buttons) sends the game's own BattleTag friend request; it works even if the other player does not use the addon. When the player is **already your Battle.net friend**, the *Contacts* box says so and there is no *Add friend* button. A player who is only on your **character friend list** is marked as such and keeps the button. The game gives no date of a friendship, so none is shown; if the game does not say whether you are friends, the button stays.

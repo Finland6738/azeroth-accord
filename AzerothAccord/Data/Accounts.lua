@@ -367,6 +367,17 @@ function Accounts:Prune()
 	return removed
 end
 
+-- Every character this account has listed, on every realm: { [guid] = true }.
+function Accounts:OwnGUIDs()
+	local db, out = accountDB(), {}
+	for _, list in pairs(db and type(db.chars) == "table" and db.chars or {}) do
+		if type(list) == "table" then
+			for guid in pairs(list) do if isGUID(guid) then out[guid] = true end end
+		end
+	end
+	return out
+end
+
 -- Drops a character from the account's list (Personal: Characters:Delete, SPEC-23 §3.6, Q106), on every realm; never
 -- the logged-in one. The own record goes out again without it at the next publication. Returns true when it was listed.
 function Accounts:Forget(guid)

@@ -120,6 +120,9 @@
 -- A post of the board and its answers go 7 days after its end, or after the deal closed (SPEC-17 §6.1).
 -- A trial is kept forever, closed or not (SPEC-16 §4.1, Q35); a deleted trial note expires after 60 days. A left mentor
 -- offer expires after 60 days.
+-- Members who left (#473): the `accounts`, `contacts` and `recipes` records of a character go LEFT_DAYS after a
+-- complete roster read listed neither it nor any character linked to it (Store:SweepLeft); a record that arrives for it
+-- later is refused ("expired") until it, or one of its account, is in the guild again. This client's own account stays.
 --
 -- Bus: STORE_CHANGED(set, id, origin) with origin "local" (a write of this client) or "remote" (an accepted record).
 local ADDON_NAME, ns = ...
@@ -337,6 +340,7 @@ end
 Store.SETS = {
 	accounts = {   -- one record per character: id = its GUID, { token, chars = { { guid, ... }, ... }, main, addonVersion }
 		maxBytes = 4096,
+		character = function(rec) return rec.id end,   -- whose data it is: it goes after that character left (#473)
 		owner = function(rec)   -- the fields of `chars` are checked too (review DAT-01): Data/Accounts.lua ValidRecord
 			if ns.Accounts and ns.Accounts.ValidRecord then return ns.Accounts.ValidRecord(rec) end
 			return rec.id == rec.author and type(rec.token) == "string" and Store.Lists(rec, rec.author)
@@ -344,10 +348,12 @@ Store.SETS = {
 	},
 	contacts = {   -- one record per character: id = its GUID, { account = token, battleTag, discord }; the newest
 		maxBytes = 512, -- record of an account's characters is the account's contacts
+		character = function(rec) return rec.id end,
 		owner = function(rec, s) return s:SameAccount(rec.id, rec.author) end,
 	},
 	recipes = {    -- one record per character and profession: id = "<GUID>:<skillLine>", { char, skillLine, ids, ... }
 		maxBytes = 8192,
+		character = function(rec) return rec.char end,
 		owner = function(rec, s)
 			return type(rec.char) == "string" and type(rec.skillLine) == "number" and rec.id == rec.char .. ":" .. rec.skillLine
 				and (not ns.Recipes or ns.Recipes.ValidMeta(rec))   -- rank, maxRank and name (review DAT-01)
@@ -945,6 +951,7 @@ function Store:Check(set, rec, ctx)
 	if not def or not Store.IsActive(set) then return false, "set" end
 	local bad = validShape(rec, def)
 	if bad then return false, bad end
+	if self:IsDropped(set, rec) then return false, "expired" end   -- a member who left long ago (#473)
 	if def.restricted and def.restricted(rec) and not (ns.Role and ns.Role:IsOfficer()) then return false, "restricted" end
 	local member = ctx.member
 	if member == nil then
@@ -1152,6 +1159,126 @@ function Store:Prune()
 	return removed
 end
 
+---------------------------------------------------------------------------------------------------------------------
+-- Members who left (#473, review M-14, SPEC-02 §6)
+---------------------------------------------------------------------------------------------------------------------
+-- As the quest logs (Data/QuestLog.lua, §4.6), only a complete roster read says who left; unlike them the records wait
+-- LEFT_DAYS: contacts and recipes stay true, and a member who is soon back is found with them even while offline.
+-- The store's `left` table: [GUID] = { t = the first complete read without it, d = true once its records are gone }.
+Store.LEFT_DAYS = 30            -- SPEC-10 Q267
+
+-- true when `rec` of `set` is of a character whose records this client dropped and that is still not in the roster.
+function Store:IsDropped(set, rec)
+	local def = Store.SETS[set]
+	if not (def and def.character) or type(rec) ~= "table" then return false end
+	local r = root(false)
+	local guid = def.character(rec)
+	local mark = r and type(r.left) == "table" and guid and r.left[guid]
+	return type(mark) == "table" and mark.d == true and self:MemberByGUID(guid) == nil
+end
+
+-- The characters linked to a character in the guild or of this account: { [guid] = true }. Links are read generously,
+-- since a link here only keeps data: an accounts record naming a character (one side is enough) and the same BattleTag.
+local function keptCharacters(sets, inGuild)
+	local parent = {}
+	local function find(x)
+		if not parent[x] then parent[x] = x end
+		while parent[x] ~= x do
+			parent[x] = parent[parent[x]]
+			x = parent[x]
+		end
+		return x
+	end
+	local function link(a, b)
+		local x, y = find(a), find(b)
+		if x ~= y then parent[x] = y end
+	end
+	for id, rec in pairs(sets.accounts or {}) do
+		find(id)
+		for _, c in ipairs(type(rec) == "table" and type(rec.chars) == "table" and rec.chars or {}) do
+			local guid = c
+			if type(c) == "table" then guid = c.guid end
+			if type(guid) == "string" then link(id, guid) end
+		end
+	end
+	local tags = {}
+	for id, rec in pairs(sets.contacts or {}) do
+		local tag = ns.Contacts and type(rec) == "table" and ns.Contacts.ValidateBattleTag(rec.battleTag)
+		if tag then
+			if tags[tag] then link(tags[tag], id) else tags[tag] = id end
+		end
+	end
+	local own = ns.Accounts and ns.Accounts:OwnGUIDs() or {}
+	own[ownGUID()] = true
+	for guid in pairs(own) do find(guid) end
+	local all, roots = {}, {}
+	for guid in pairs(parent) do all[#all + 1] = guid end
+	for _, guid in ipairs(all) do
+		if own[guid] or inGuild(guid) then roots[find(guid)] = true end
+	end
+	return function(guid) return inGuild(guid) or own[guid] == true or (parent[guid] ~= nil and roots[find(guid)] == true) end
+end
+
+-- After a complete roster read: marks the characters that left, forgets the mark of those that are back (or whose
+-- account is), and drops the records of those marked LEFT_DAYS ago. Nothing without a complete roster that gives every
+-- member's GUID and lists this character. Returns the number of records removed.
+function Store:SweepLeft()
+	local r, me = root(false), ownGUID()
+	if not (r and me) or (ns.Demo and ns.Demo:IsActive()) then return 0 end
+	local R = ns.Roster
+	if not (R and R:IsComplete()) then return 0 end
+	for _, m in ipairs(R:Members()) do
+		if not m.guid then return 0 end   -- a member nobody can tell apart: nobody is known to have left
+	end
+	local function inGuild(guid)
+		local e = R:ByGUID(guid)
+		if e and not e.notInGuild then return true end
+		return self:MemberByGUID(guid) ~= nil
+	end
+	if not inGuild(me) then return 0 end
+
+	local held = {}   -- character -> { { records, id }, ... }
+	for set, def in pairs(Store.SETS) do
+		local records = def.character and r.sets[set]
+		for id, rec in pairs(type(records) == "table" and records or {}) do
+			local guid = type(rec) == "table" and def.character(rec)
+			if type(guid) == "string" then
+				local list = held[guid]
+				if not list then list = {} held[guid] = list end
+				list[#list + 1] = { records, id }
+			end
+		end
+	end
+	if type(r.left) ~= "table" then r.left = {} end
+	local kept = keptCharacters(r.sets, inGuild)
+
+	-- a mark with nothing to drop goes; one of a dropped character stays, to refuse what arrives later
+	local forget = {}
+	for guid, mark in pairs(r.left) do
+		if type(mark) ~= "table" or kept(guid) or not (mark.d or held[guid]) then forget[#forget + 1] = guid end
+	end
+	for _, guid in ipairs(forget) do r.left[guid] = nil end
+
+	local t, removed = now(), 0
+	for guid, list in pairs(held) do
+		if not kept(guid) then
+			local mark = r.left[guid]
+			if not mark then
+				mark = { t = t }
+				r.left[guid] = mark
+			end
+			if mark.d or t - (tonumber(mark.t) or t) >= Store.LEFT_DAYS * DAY then
+				mark.d = true
+				for _, x in ipairs(list) do x[1][x[2]] = nil end
+				removed = removed + #list
+			end
+		end
+	end
+	stats.pruned = stats.pruned + removed
+	if removed > 0 and ns.Sync and ns.Sync.Invalidate then ns.Sync:Invalidate() end
+	return removed
+end
+
 -- NET-02 (review 2026-12-02): retention runs at login, at every change of guild (at login the guild may be known only
 -- later, Core/Role.lua) and then every PRUNE_EVERY seconds, so a long session prunes too.
 Store.PRUNE_EVERY = 3600
@@ -1176,12 +1303,17 @@ function Store:DebugLines()
 	local reasons = {}
 	for k, v in pairs(stats.reasons) do reasons[#reasons + 1] = k .. " " .. v end
 	table.sort(reasons)
+	local r, marked, dropped = root(false), 0, 0
+	for _, mark in pairs(r and type(r.left) == "table" and r.left or {}) do
+		if mark.d then dropped = dropped + 1 else marked = marked + 1 end
+	end
 	return {
 		("Store: %s"):format(#parts > 0 and table.concat(parts, ", ") or "no guild data"),
 		("  accepted %d, unchanged %d, written %d, pruned %d, refused %d%s"):format(stats.accepted, stats.unchanged,
 			stats.written, stats.pruned, stats.rejected, #reasons > 0 and (" (" .. table.concat(reasons, ", ") .. ")") or ""),
 		("  own records given the next revision %d, records of an author whose revisions were behind %d"):format(
 			stats.rebased, stats.behind),
+		("  characters that left: %d waiting, %d with their records dropped"):format(marked, dropped),
 	}
 end
 
@@ -1193,6 +1325,7 @@ if ns.addon then
 	Store:RegisterEvent("PLAYER_GUILD_UPDATE", function() Store:RosterChanged() end)
 	Store:RegisterEvent("GUILD_RANKS_UPDATE", function() Store:RosterChanged() end)   -- NET-06: a rank's permissions changed
 	if ns.Bus then
+		ns.Bus:On("ROSTER_UPDATED", function() Store:SweepLeft() end)   -- #473
 		ns.Bus:On("GUILD_CHANGED", function(key)
 			Store:RosterChanged()
 			if key then Store:Prune() end   -- NET-02
