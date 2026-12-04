@@ -12,7 +12,11 @@ GitHub marks the pull request as merged because its head commit is now on main.
 
 Usage, from the repository root, on the step branch (never on main):
   python -I -X utf8 tools/ship_step.py --title "M1: transport and codec" --body-file pr.md [--commit "message"]
-  --commit "message"   commit every pending change first (git add -A) with this message
+  --commit "message"   commit every pending change first (git add -A) with this message; its whole text (subject,
+                       body, trailers) also goes into the squashed commit on main, below --title
+  --co-author "Name <email>"
+                       the Co-Authored-By trailer to add when the --commit message has none. Without it the default
+                       is used (the environment variable AZACCORD_CO_AUTHOR, else Claude Opus 5.5)
   --no-merge           stop after the pull request is open and CI is green
   --skip-tests         run only tools/check_docs.py locally (not Tests/run_tests.py) and do not wait for CI: main is
                        fast-forwarded right after the pull request opens. CI still runs, for information only.
@@ -23,7 +27,8 @@ Steps:
   1. refuses to run on main or with a dirty tree (unless --commit);
   2. runs the local checks: tools/check_docs.py and, when it exists, Tests/run_tests.py;
   3. merges origin/main into the branch if main moved (a conflict stops the script);
-  4. squashes the branch into one commit on top of origin/main, message = --title, noreply author and committer;
+  4. squashes the branch into one commit on top of origin/main, message = --title and the --commit message,
+     noreply author and committer;
   5. pushes the branch (--force-with-lease: the squash rewrites it) and opens the pull request (or reuses it);
   6. waits for the CI checks of the pull request (gh pr checks --watch);
   7. fast-forwards main to the checked commit (git push origin <sha>:main), stopping if main moved meanwhile,
@@ -32,6 +37,7 @@ The wiki is published by the "Wiki sync" workflow after the push to main, not by
 """
 import argparse
 import os
+import re
 import subprocess
 import sys
 import time
@@ -59,6 +65,41 @@ def out(cmd):
     return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True).stdout.strip()
 
 
+def co_author_line(value):
+    """--co-author takes "Name <email>" or the whole "Co-Authored-By: Name <email>" line."""
+    value = (value or "").strip()
+    if not value:
+        return CO_AUTHOR
+    return value if value.lower().startswith("co-authored-by:") else "Co-Authored-By: " + value
+
+
+def commit_message(message, co_author=None, title=None):
+    """The text of a commit: `title` (when given) above `message`, with its co-author trailers kept and not repeated.
+
+    A trailer is added only when the message has none: --co-author, else the default. A message whose first line is
+    the title does not repeat it.
+    """
+    lines, seen = [], set()
+    for line in (message or "").replace("\r\n", "\n").strip().split("\n"):
+        if re.match(r"co-authored-by:", line, re.IGNORECASE):
+            key = " ".join(line.lower().split())
+            if key in seen:
+                continue
+            seen.add(key)
+        lines.append(line.rstrip())
+    if title and lines[0].strip() == title.strip():
+        del lines[0]
+    text = "\n".join(lines).strip("\n")
+    if title:
+        text = title + ("\n\n" + text if text else "")
+    if seen:
+        return text
+    last = text.split("\n\n")[-1]
+    # join an existing trailer block (Signed-off-by: ...); a subject such as "Tools: ..." has no hyphen
+    in_block = all(re.match(r"[A-Za-z]+(-[A-Za-z]+)+: ", line) for line in last.split("\n"))
+    return text + ("\n" if in_block else "\n\n") + co_author_line(co_author)
+
+
 def local_checks(dry, skip_tests=False):
     run([sys.executable, "-I", "-X", "utf8", "tools/check_docs.py"], capture=False, dry=dry)
     if skip_tests:
@@ -71,12 +112,13 @@ def local_checks(dry, skip_tests=False):
         run([sys.executable, "-X", "utf8", tests], capture=False, dry=dry)
 
 
-def squash(title, dry):
+def squash(title, message, co_author, dry):
     """Leaves the branch as origin/main plus exactly one noreply commit with the same tree."""
     if not dry and out(["git", "rev-list", "--count", "origin/main..HEAD"]) in ("", "0"):
         sys.exit("Stopped: the branch has no change compared with origin/main.")
     run(["git", "reset", "--soft", "origin/main"], dry=dry)
-    run(["git", *IDENTITY, "commit", "--author", f"{NAME} <{EMAIL}>", "-m", title + "\n\n" + CO_AUTHOR], dry=dry)
+    run(["git", *IDENTITY, "commit", "--author", f"{NAME} <{EMAIL}>", "-m",
+         commit_message(message, co_author, title)], dry=dry)
 
 
 def open_pr(branch, title, body_file, dry):
@@ -127,6 +169,7 @@ def main(argv):
     ap.add_argument("--title", required=True)
     ap.add_argument("--body-file", required=True)
     ap.add_argument("--commit")
+    ap.add_argument("--co-author")
     ap.add_argument("--no-merge", action="store_true")
     ap.add_argument("--skip-tests", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
@@ -144,7 +187,7 @@ def main(argv):
             sys.exit("Stopped: there are uncommitted changes. Commit them or pass --commit \"message\".")
         local_checks(dry, a.skip_tests)
         run(["git", "add", "-A"], dry=dry)
-        run(["git", *IDENTITY, "commit", "-m", a.commit + "\n\n" + CO_AUTHOR], dry=dry)
+        run(["git", *IDENTITY, "commit", "-m", commit_message(a.commit, a.co_author)], dry=dry)
     else:
         local_checks(dry, a.skip_tests)
 
@@ -155,7 +198,7 @@ def main(argv):
             run(["git", "merge", "--abort"], check=False, dry=dry)
             sys.exit("Stopped: merging origin/main gives conflicts. Resolve them by hand, run the checks, ship again.")
         local_checks(dry, a.skip_tests)
-    squash(a.title, dry)
+    squash(a.title, a.commit, a.co_author, dry)
 
     run(["git", "push", "--force-with-lease", "-u", "origin", branch], dry=dry)
     number = open_pr(branch, a.title, a.body_file, dry)

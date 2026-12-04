@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (tools: shipping a step)
+
+- `tools/ship_step.py` keeps the whole `--commit` message (subject, body, trailers) in the commit on `main`, below the title; before, only the title and the co-author line arrived.
+- The co-author line is the one of the message, else the new optional `--co-author`, else the default as before, and it is never written twice. Self-test: `python -I -X utf8 tools/test_ship_step.py`.
+
 ### Added (realm guild catalogue, Find a guild, M24.5, #530)
 
 - **Nothing to see yet**: still behind the switch `catalog`, off until M24.7.
