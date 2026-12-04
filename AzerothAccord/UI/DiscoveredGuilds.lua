@@ -88,7 +88,7 @@ function View.Choices(id)
 		return maskChoices("DISC_F_ROLE_ANY", out)
 	elseif id == "langs" then
 		local out = {}
-		for i = 1, E().LANGUAGE_COUNT do out[#out + 1] = { id = E().LanguageBit(i), text = E().LanguageLabel(i) } end
+		for _, i in ipairs(E().LanguageOrder()) do out[#out + 1] = { id = E().LanguageBit(i), text = E().LanguageLabel(i) } end
 		return maskChoices("DISC_F_LANG_ANY", out)
 	elseif id == "paces" then
 		local out = {}
@@ -245,7 +245,9 @@ function View.build(f)
 	end
 	f.selects = {}
 	for i, s in ipairs(View.SELECTS) do
-		local sel = Widgets.Select(f, { width = View.SELECT_WIDTH, choices = View.Choices(s.id), onSelect = function(v)
+		local find = s.id == "langs"   -- 29 languages: a list to search (#406)
+		local sel = Widgets.Select(f, { width = View.SELECT_WIDTH, choices = View.Choices(s.id), filter = find,
+			filterHint = find and L["GRPC_TYPE_TO_FILTER"] or nil, onSelect = function(v)
 			if s.id == "timeFrom" or s.id == "timeTo" then View:SetFilter(s.id, v >= 0 and v or nil)
 			else View:SetFilter(s.id, v) end
 		end })

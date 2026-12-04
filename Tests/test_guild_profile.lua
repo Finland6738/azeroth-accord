@@ -88,6 +88,36 @@ describe("the public profile's lists and texts, ported from Guild Finder", funct
 		eq(#Mock.errors, 0)
 	end)
 
+	it("round-trips every language code through the record, and drops one of a newer client (#406)", function()
+		local D = A().Discovery
+		for i = 1, E().LANGUAGE_COUNT do
+			local bit = E().LanguageBit(i)
+			local clean = GP().Sanitize(content({ lang1 = i, lang = bit }))
+			eq(clean.lang1, i, E().LANGUAGES[i].key); eq(clean.lang, bit, E().LANGUAGES[i].key)
+			local seen = D.CleanProfile(full({ lang1 = i, lang = bit }))
+			eq(seen.lang1, i, E().LANGUAGES[i].key); eq(seen.lang, bit, E().LANGUAGES[i].key)
+			truthy(E().LanguageLabel(i) ~= nil and E().LanguageShort(i) ~= nil)
+		end
+		local newer = 2 ^ E().LANGUAGE_COUNT   -- the first bit this client does not know
+		local mixed = D.CleanProfile(full({ lang1 = E().LANGUAGE_COUNT + 1, lang = 16 + newer }))
+		eq(mixed.lang, 16, "the known ones stay"); eq(mixed.lang1, 5)
+		local only = D.CleanProfile(full({ lang1 = E().LANGUAGE_COUNT + 1, lang = newer }))
+		isNil(only.lang); isNil(only.lang1); eq(only.sub, "Friendly raiders", "the rest of the profile is read")
+		eq(#Mock.errors, 0)
+	end)
+
+	it("offers every language once in the filter and the application form, to be searched (#406)", function()
+		local filter, form = A().DiscoveredView.Choices("langs"), A().ApplyModel.LanguageChoices()
+		eq(#filter, E().LANGUAGE_COUNT + 1); eq(#form, E().LANGUAGE_COUNT + 1)
+		local seen = {}
+		for n, i in ipairs(E().LanguageOrder()) do
+			eq(form[n + 1].id, i); eq(filter[n + 1].id, E().LanguageBit(i))
+			falsy(seen[i]); seen[i] = true
+		end
+		eq(form[#form].id, E().OTHER_LANGUAGE)
+		eq(#Mock.errors, 0)
+	end)
+
 	it("counts and cuts UTF-8 characters, and folds names for sorting", function()
 		eq(N().Utf8Len("àèì"), 3); eq(N().Utf8Sub("àèìòù", 2, 3), "èì")
 		eq(N().SortKey("Ærø Ünïon"), "aerounion")

@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (profile languages, #406)
+
+- The language menus of *Discovered guilds* (filter) and of the application form can be **searched** by typing, and list the 29 languages like the profile editor: your game's language first, then by name, *Other* last.
+- Only Lua changed: `/reload` is enough. Checked in the tests, **not in the real client**.
+
 ### Added (Action Center quick actions, #490)
 
 - Some lines of the Action Center have a **button that acts from the list**, the same action as on its page with the same permissions and confirmations: **Accept** a request to your group (invites without a message), **Approve** and **Fulfilled** a bank request (officers; the four-eyes rule holds), **Open poll**, **Accept**, **Handed over** and **Received** for craft orders, **Sold to …** and **Deal done** for auctions. Other lines are unchanged.

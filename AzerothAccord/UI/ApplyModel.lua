@@ -191,12 +191,12 @@ function Model.RoleChoices()
 	return out
 end
 
--- The languages of the form's menu: "Not said" first (Q233).
+-- The languages of the form's menu: "Not said" first (Q233), then in the profile's order (E.LanguageOrder, #406).
 function Model.LanguageChoices()
 	local out = { { id = 0, text = L("APP_FORM_LANG_NONE") } }
 	local En = E()
 	if not En then return out end
-	for i = 1, En.LANGUAGE_COUNT do out[#out + 1] = { id = i, text = En.LanguageLabel(i) } end
+	for _, i in ipairs(En.LanguageOrder()) do out[#out + 1] = { id = i, text = En.LanguageLabel(i) } end
 	return out
 end
 

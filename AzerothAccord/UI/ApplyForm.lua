@@ -239,7 +239,8 @@ local function build()
 	d.rolesLabel:SetText(L["APP_FORM_ROLES"])
 	d.chips = {}
 	d.langLabel = Widgets.Text(card, "Small", "text-2", "LEFT")
-	d.lang = Widgets.Select(card, { width = 200, choices = M().LanguageChoices(), onSelect = function(v) Form:SetLanguage(v) end })
+	d.lang = Widgets.Select(card, { width = 200, choices = M().LanguageChoices(), filter = true,
+		filterHint = L["GRPC_TYPE_TO_FILTER"], onSelect = function(v) Form:SetLanguage(v) end })
 	Widgets.Tooltip.Attach(d.lang, { L["APP_FORM_LANG"], L["APP_FORM_LANG_TIP"] }, "BOTTOM")
 	d.langLabel:SetText(L["APP_FORM_LANG"])
 	-- step 2

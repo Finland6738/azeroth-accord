@@ -46,7 +46,7 @@ A guild that uses Accord but has not published a profile answers *uses Accord bu
 
 ### Discovered guilds
 
-Every guild you ask about stays in **Discovered guilds**, a table on your computer: emblem, name, faction, commitment, activities, recruiting, whether you meet the requirements, when you discovered it and how old your copy is. Click a column to sort, click a row to read the profile in **Discover**, and use **Remove** (click twice) to take a guild out. It keeps up to 100 guilds, shows the ones of your realm, and marks a copy older than 30 days. **Filters** narrow the list: *Recruiting only*, *Looking for my class*, *Requirements met*, *New player friendly*, and menus for role, language, commitment, activity, day and play time.
+Every guild you ask about stays in **Discovered guilds**, a table on your computer: emblem, name, faction, commitment, activities, recruiting, whether you meet the requirements, when you discovered it and how old your copy is. Click a column to sort, click a row to read the profile in **Discover**, and use **Remove** (click twice) to take a guild out. It keeps up to 100 guilds, shows the ones of your realm, and marks a copy older than 30 days. **Filters** narrow the list: *Recruiting only*, *Looking for my class*, *Requirements met*, *New player friendly*, and menus for role, language, commitment, activity, day and play time. The language menus here and on the application form can be searched by typing, with your game's language first and *Other* last. A language added by a newer version of the addon is not shown until you update.
 
 The list is kept in your personal file, **not** in the guild's data, and it is never sent or exported.
 
