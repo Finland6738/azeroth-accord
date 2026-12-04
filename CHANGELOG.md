@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (handbook traffic limit)
+
+- The test limit for the **first exchange of a handbook** (50 simulated clients) goes from 620 to **48,000 B/min** on average, the ceiling of ChatThrottleLib (800 B/s), by the owner's decision (SPEC-10 Q122): the test now fails only if Accord reaches the game's own pacing. The other traffic limits are unchanged. It measured 628: the handbook's own share (about 60 B/min) did not grow, the base traffic of the features added since did (568 B/min without the handbook, 543 when the limit was set). No addon code changed.
+
 ### Added (backup: to-dos and blacklist, #523)
 
 - The **personal backup** now carries your **to-do list** and your **blacklist** (review I-28): they were the only things you write by hand that a new computer could not get back.
