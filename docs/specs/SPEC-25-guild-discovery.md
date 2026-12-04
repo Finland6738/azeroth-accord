@@ -641,9 +641,9 @@ Sul client di **chi non ha gilda**, con `discovery` e `catalog` accesi, fuori da
    - **non in elenco** → si chiede;
    - **in elenco**, aggiornata più di **24 ore** fa e non chiesta nelle ultime 24 ore → si chiede **una volta** (`h` = l'impronta tenuta: la risposta è `same` se non è cambiata);
    - altrimenti nulla: la gilda **dorme** fino a 24 ore dopo l'ultima richiesta automatica, con o senza risposta (CAT-05).
-4. **Una richiesta alla volta**: mentre una richiesta automatica aspetta (15 s, §6.3), nessun'altra parte; tra due richieste automatiche almeno **5 s** (Q278, deciso: in una capitale il mouseover tocca decine di gilde al minuto, e così sono al più 12 whisper al minuto di circa 40 B). Una gilda saltata per questo si chiede al prossimo incontro.
+4. **Una richiesta alla volta**: mentre una richiesta automatica aspetta (15 s, §6.3), nessun'altra parte; tra due richieste automatiche almeno **5 s** (Q278, deciso: in una capitale il mouseover tocca decine di gilde al minuto, e così sono al più 12 whisper al minuto di circa 40 B). Una gilda saltata per questo si chiede al prossimo incontro; un incontro che **dura ancora** (bersaglio, mouseover, membro del gruppo) conta: quando una richiesta automatica finisce (risposta o 15 s), il client riguarda quelle unità, senza tenere una coda di nomi.
 5. **Senza risposta** entro 15 s: nessun messaggio a chi gioca (era automatica); la gilda dorme 24 ore. La richiesta automatica **non** conta nei limiti delle richieste a mano (`ASK_LIMIT`, `ASK_EVERY` di §6.3): il clic destro funziona sempre.
-6. **Mai** in combattimento, durante il silenzio dei boss, dentro un'istanza con la pausa accesa (Q265), o con il personaggio in una gilda.
+6. **Mai** in combattimento, durante il silenzio dei boss, dentro un'istanza con la pausa accesa (Q265), o con il personaggio in una gilda; nemmeno mentre il client blocca i messaggi (la richiesta scadrebbe in coda e la gilda dormirebbe senza essere stata chiesta) e nei primi **30 s dopo l'accesso** (`IsInGuild` può arrivare in ritardo, come in [SPEC-02 §5](SPEC-02-network-protocol.md)).
 
 Il **sonno** di ogni gilda (`asked` = l'ora dell'ultima richiesta automatica) si tiene nel file personale, così vale anche dopo un `/reload` o un altro accesso; si tiene **per gilda**, mai il nome del giocatore chiesto.
 
@@ -718,3 +718,14 @@ L'interruttore `catalog` (spento, richiede `discovery`), l'insieme `gcat` e i ca
 - **L'elenco** (`Data/Discovered.lua`): le voci hanno in più `cat` e `asked`. Una **nota** senza profilo, `{ g, f, r, asked, hidden }`, ricorda una gilda chiesta senza risposta (esce quando il sonno di 24 ore è finito) o tolta (`hidden`, che resta e non porta il profilo); `Get`, `Find`, `List` e `Count` non la danno mai. `Discovered:Asked(nome, fazione)` scrive il sonno, `Discovered:Note` lo legge. `Put` conserva `found`, `asked` e `cat`, e non riporta in elenco una gilda `hidden` con un'entrata arrivata da sola (`cat`).
 - **Il limite di 100** vale ancora con `catalog` spento (CAT-06 parte con l'interruttore).
 - **Resta**: *Remove* che nasconde invece di cancellare (M24.5); provato solo nei test, non nel client vero.
+
+### 16.14 Fatto in M24.3
+
+Le richieste automatiche di §16.4, con l'interruttore `catalog` ancora spento. Le risposte si contano e **non si tengono**: chi risponde e che cosa si tiene è M24.4.
+
+- **`Discovery:Auto(unità)`** (`Net/Discovery.lua`): vale solo per `target`, `mouseover`, `party1..4` e `raid1..40` (una barra dei nomi è rifiutata). Restituisce la richiesta, o `false` e il motivo. Gli eventi si registrano solo con `catalog` acceso. Nulla in chat, nessun inspect, e la richiesta non è quella del pannello *Discover*.
+- **La richiesta**: `ask` con `a = 1`, `n` e, per una copia tenuta, `h`; `guildless`, scadenza 15 s. `asked` si scrive con `Discovered:Asked` quando il messaggio entra in coda.
+- **A parte dalle richieste a mano**: non entrano in `ASK_LIMIT` né in `ASK_EVERY`. In più si salta (`recent`) un giocatore chiesto a mano negli ultimi 10 minuti, o una gilda con una richiesta a mano in attesa. Una gilda `hidden` non si chiede mai da sola.
+- **Una alla volta**: la successiva parte almeno 5 s dopo, e mai prima di 15 s se la precedente è senza risposta; poi il client riguarda le unità ancora presenti. Venti gilde in un'incursione partono una a una; venti passate sotto il mouse in un secondo ne fanno partire una, le altre al prossimo incontro.
+- **`/accord debug`**, sezione *Discovery*, con `catalog` acceso: chieste, senza risposta, risposte per tipo e salti per motivo (`sleep`, `wait`, `combat`, `boss`, `instance`, `held`, `login`, `recent`, `hidden`, `send`). Mai un nome o una gilda.
+- **Resta** (M24.4): tenere le risposte solo con `c = 1`, marcarle `cat`, controllare la gilda dell'unità, e dare a `AskedFor` (le candidature) anche i membri chiesti da soli. Provato solo nei test, **non nel client vero** [verify].

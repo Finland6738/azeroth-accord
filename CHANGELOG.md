@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (realm guild catalogue, automatic requests, M24.3, #530)
+
+- **Nothing to see yet**: still behind the switch `catalog`, off until M24.7.
+- With it on, a character without a guild asks on its own for a guild's public profile when they meet one of its members (target, mouse over, party or raid; never nameplates): same faction only, once a day per guild, one request at a time and at least 5 s apart, never in combat, during a boss, inside an instance with the pause on, or in the first 30 s after login. The requests write nothing in the chat and do not count against *Discover guild*'s limits. `/accord debug` shows counts only. The answers are not kept yet (M24.4).
+- Only Lua changed: `/reload` is enough. Checked in the tests, **not in the real client**.
+
 ### Fixed (Russian, Korean and Chinese shown as empty boxes, #605)
 
 - Accord ships **Noto Sans**, **Noto Sans KR** and **Noto Sans SC** (SIL OFL 1.1, [ADR 0045](docs/adr/0045-bundled-noto-fonts-for-cyrillic-hangul-and-han.md)) and uses them for the three languages and their names in the menus; a client of that language keeps the game's font. The addon grows by about 4.9 MB (about 2.4 MB compressed).

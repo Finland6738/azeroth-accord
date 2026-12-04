@@ -86,10 +86,11 @@ The owner opened the question in issue #530 (2026-12-03) and decided on 2026-12-
   - `a = 1` in the `ask`; automatic requests outside the manual limits;
   - the *Discovery* section of `/accord debug` (counts only).
 - Done when:
-  - [ ] Mouseover of two members of one guild sends one request; a third one within 24 hours sends none.
-  - [ ] A guild with no answer sleeps 24 hours; the sleep survives a reload.
-  - [ ] Twenty guilds met within a second leave one by one, at least 5 s apart, and a manual right-click still works meanwhile.
-  - [ ] No request goes to the other faction, to a nameplate, or from a character in a guild.
+  - [x] Mouseover of two members of one guild sends one request; a third one within 24 hours sends none.
+  - [x] A guild with no answer sleeps 24 hours; the sleep survives a reload.
+  - [x] Twenty guilds met within a second leave one by one, at least 5 s apart, and a manual right-click still works meanwhile.
+  - [x] No request goes to the other faction, to a nameplate, or from a character in a guild.
+- Done as (SPEC-25 §16.14): no name is queued. When a request ends, the units still there (target, mouseover, group) are looked at again, so a raid's guilds leave one by one; a guild no longer shown is asked at its next meeting. Also never in the first 30 s after login or while the client blocks messages.
 - Tests: `Tests/test_discovery.lua` (or a new `Tests/test_catalog_auto.lua`).
 - Real client: `UPDATE_MOUSEOVER_UNIT` and `GetGuildInfo("mouseover")` for other guilds (left to M24.7).
 

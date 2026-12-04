@@ -35,6 +35,17 @@
 -- Nothing of a request is saved: the limits are in memory (with the names asked, never written, never in /accord debug).
 -- The copies received are kept on this computer in AzerothAccordPersonalDB.discovered (Data/Discovered.lua, M20.5, Q147),
 -- without the name of the player asked; Discovery:Held reads them.
+-- Automatic requests of the realm guild catalogue (M24.3; SPEC-25 §16.4; ADR 0044; switch "catalog"): Discovery:Auto,
+-- on a character without a guild, at PLAYER_TARGET_CHANGED, UPDATE_MOUSEOVER_UNIT and GROUP_ROSTER_UPDATE (never a
+-- nameplate). The unit is another player of the same faction with a guild the game gives; the guild is not in the list,
+-- or its copy is older than a day, and it was not asked for a day (the sleep is Discovered's `asked`, written when the
+-- request leaves). The same `ask` with `a = 1`, silent in the chat, apart from the manual requests and their limits: one
+-- at a time (WAIT seconds or the answer), at least AUTO_EVERY seconds apart, never in combat, during the boss silence,
+-- inside an instance while the pause is on, while the client blocks messages, in a guild, or in the first
+-- Transport.GUILDLESS_GRACE seconds after login (IsInGuild may lag). A guild skipped is asked at the next meeting; when
+-- a request ends, the units still there (target, mouseover, group) are looked at again, so no name is queued. The answer
+-- is counted and not kept yet: who answers and what is kept is M24.4. UPDATE_MOUSEOVER_UNIT with GetGuildInfo("mouseover")
+-- for a player of another guild, and many short whispers in a capital, are not proven in the real client [verify].
 -- Switch: Features.On("discovery"). Off: no request leaves, none is answered, whatever arrives is dropped.
 -- Bus: DISCOVERY_UPDATED(request) a request changed (asked, answered, no answer, the game's information read).
 local ADDON_NAME, ns = ...
@@ -43,7 +54,7 @@ local D = {}
 ns.Discovery, ns.modules = D, ns.modules or {}
 ns.modules.Discovery = D
 
-local type, pairs, ipairs, tostring, next = type, pairs, ipairs, tostring, next
+local type, pairs, ipairs, tostring, next, pcall = type, pairs, ipairs, tostring, next, pcall
 local floor, ceil, max = math.floor, math.ceil, math.max
 local lower, gsub, format = string.lower, string.gsub, string.format
 
@@ -65,6 +76,7 @@ D.LOGO_AFTER = 60            -- answerer: a logo only to a sender answered (data
 D.LOGO_EVERY = 600           -- answerer: one logo per sender in 10 minutes
 D.LOGO_LIMIT = { 20, 3600 }  -- answerer: at most 20 logos an hour
 D.LOGO_TTL = 30              -- answerer: a logo that has not left within 30 s is dropped
+D.AUTO_EVERY = 5             -- asker: at least 5 s between two automatic requests (SPEC-25 §16.4, Q278)
 
 local state, stats
 local function resetState()
@@ -77,12 +89,15 @@ local function resetState()
 		logoAnswered = {}, logoLog = {},   -- the logos sent: per sender (LOGO_EVERY), their times (LOGO_LIMIT)
 		inspect = nil,   -- { at, guid, unit, request, done }
 		inspectAt = nil, -- when Accord last started an inspect
+		auto = nil,      -- the latest automatic request (the pace of M24.3)
+		autos = {},      -- form key of the name asked automatically -> its request, while an answer may count
 		seq = 0,
 	}
 end
 local function resetStats()
 	stats = { asks = 0, refused = {}, answersIn = {}, dropped = {}, heard = 0, ignored = {}, sent = {}, inspects = 0,
-		noAnswer = 0, logosAsked = 0, logosIn = 0 }
+		noAnswer = 0, logosAsked = 0, logosIn = 0,
+		autoSent = 0, autoSilent = 0, autoIn = {}, autoSkipped = {} }
 end
 resetState()
 resetStats()
@@ -95,6 +110,7 @@ local function L(key) return ns.L and ns.L[key] or key end
 local function say(text) if ns.addon and text then ns.addon:Print(text) end end
 local function emit(event, ...) if ns.Bus then ns.Bus:Emit(event, ...) end end
 local function demo() return ns.Demo ~= nil and ns.Demo:IsActive() end
+local loginAt   -- when the addon was enabled (the automatic requests wait for the game to know the guild)
 local function inGuild() return ns.GuildKey ~= nil and ns.GuildKey:Current() ~= nil end
 local function count(t, key) t[key] = (t[key] or 0) + 1 end
 
@@ -125,11 +141,11 @@ local function prune(log, window, t)
 	return #log
 end
 
--- Drops the senders of `map` whose time is out of the window: called on insert (review M-25), so the answer limits keep
--- the table small.
-local function sweep(map, window, t)
-	for key, at in pairs(map) do
-		if t - at >= window then map[key] = nil end
+-- Drops the senders of `map` whose time (the value, or its `field`) is out of the window: called on insert (review
+-- M-25), so the answer limits keep the table small.
+local function sweep(map, window, t, field)
+	for key, v in pairs(map) do
+		if t - (field and v[field] or v) >= window then map[key] = nil end
 	end
 end
 
@@ -373,6 +389,128 @@ end
 function D:Current() return state.current end
 function D:Request(name) return state.requests[formKey(name)] end
 
+---------------------------------------------------------------------------------------------------------------------
+-- Automatic requests from units (M24.3, SPEC-25 §16.4)
+---------------------------------------------------------------------------------------------------------------------
+function D.CatalogEnabled() return ns.Features ~= nil and ns.Features.On("catalog") end
+
+-- The unit tokens that are a meeting; never a nameplate.
+local function meetingUnit(unit)
+	if type(unit) ~= "string" then return false end
+	return unit == "target" or unit == "mouseover" or unit:match("^party%d$") ~= nil or unit:match("^raid%d%d?$") ~= nil
+end
+
+-- Why no automatic request may leave now, whatever the unit: nil when one may.
+local function autoBlocked()
+	local C = compat()
+	if C.InCombat() then return "combat" end
+	if ns.Transport.BossSilence() then return "boss" end
+	if ns.Sync and ns.Sync.PauseEnabled() and (C.InInstance()) then return "instance" end
+	if not C.Chat.CanSend() then return "held" end   -- the ask would expire in the queue and the guild would sleep
+	if loginAt and now() - loginAt < ns.Transport.GUILDLESS_GRACE then return "login" end
+	return nil
+end
+
+-- Seconds until the next automatic request may leave: AUTO_EVERY after the latest, and WAIT while it has no answer.
+local function autoPace()
+	local a = state.auto
+	if not a then return 0 end
+	return max(0, a.at + (a.heard and D.AUTO_EVERY or max(D.AUTO_EVERY, D.WAIT)) - now())
+end
+
+-- true when this player asked `name`, or somebody of `guild`, by hand a moment ago: that request is enough.
+local function askedByHand(name, guild)
+	local t = now()
+	local r = state.requests[formKey(name)]
+	if r and t - r.at < D.ASK_EVERY then return true end
+	for _, other in pairs(state.requests) do
+		if other.status == "asking" and other.gameGuild and lower(other.gameGuild) == lower(guild) then return true end
+	end
+	return false
+end
+
+-- An automatic request ended (answered, or silent after WAIT): once the pace allows, the units still there are looked
+-- at again. A guild met while it waited is asked then, if the game still shows one of its members.
+local function lookLater()
+	local s = state
+	compat().After(autoPace() + 0.1, function()
+		if state == s then D:AutoLook() end
+	end)
+end
+
+-- The unit `unit` was met (target, mouseover, a party or raid member): asks for its guild's public profile on its own
+-- when SPEC-25 §16.4 allows it. Returns the request, or false plus a reason. Nothing is written in the chat. `quiet`:
+-- a look again, its skips are not counted.
+function D:Auto(unit, quiet)
+	if not (D.Enabled() and D.CatalogEnabled()) then return false, "off" end
+	if demo() then return false, "demo" end
+	local C = compat()
+	if inGuild() or C.Guild.InGuild() then return false, "guild" end
+	if not meetingUnit(unit) then return false, "unit" end
+	local function skip(reason)
+		if not quiet then count(stats.autoSkipped, reason) end
+		return false, reason
+	end
+	local blocked = autoBlocked()
+	if blocked then return skip(blocked) end
+	local u = C.Unit.Player(unit)   -- another player, never oneself
+	if not u then return false, "unit" end
+	local mine = C.Player.Faction()
+	if not mine or u.faction ~= mine then return false, "faction" end
+	local guild = D.CleanName(u.guild)
+	if not guild then return false, "noguild" end
+	local note = ns.Discovered:Note(guild, mine)
+	local t = serverNow()
+	if note then
+		if note.hidden then return skip("hidden") end
+		if note.asked and t - note.asked < ns.Discovered.SLEEP then return skip("sleep") end
+		if note.p and t - (note.got or 0) < ns.Discovered.SLEEP then return skip("sleep") end
+	end
+	if askedByHand(u.name, guild) then return skip("recent") end
+	if autoPace() > 0 then return skip("wait") end
+	local request = { name = u.name, at = now(), gameGuild = guild, heldPrint = note and note.p and note.h or nil }
+	local item = ns.Transport:Send("WHISPER",
+		{ t = D.TYPE, k = "ask", a = 1, h = request.heldPrint, n = guild },
+		{ target = u.name, guildless = true, ttl = D.WAIT, key = D.TYPE .. "|auto" })
+	if not item then return skip("send") end
+	ns.Discovered:Asked(guild, mine, t)
+	local key = formKey(u.name)
+	sweep(state.autos, D.ACCEPT + 1, request.at, "at")
+	state.autos[key], state.auto = request, request
+	stats.autoSent = stats.autoSent + 1
+	local s = state
+	C.After(D.WAIT, function()
+		if state ~= s or request.heard then return end
+		stats.autoSilent = stats.autoSilent + 1
+		if state.auto == request then lookLater() end
+	end)
+	return request
+end
+
+-- The party or raid members, one request at most.
+function D:AutoGroup(quiet)
+	if not (D.Enabled() and D.CatalogEnabled()) or autoPace() > 0 or compat().InCombat() then return false end
+	for _, unit in ipairs(compat().Group.Units()) do
+		local request = self:Auto(unit, quiet)
+		if request then return request end
+	end
+	return false
+end
+
+-- The units still there, after an automatic request.
+function D:AutoLook()
+	return self:Auto("target", true) or self:Auto("mouseover", true) or self:AutoGroup(true)
+end
+
+-- The answer to an automatic request: counted, and the wait ends. Keeping it (only with `c = 1`) is M24.4.
+local function onAutoAnswer(msg, request)
+	if request.heard then return false, "again" end
+	request.heard = true
+	count(stats.autoIn, msg.k)
+	if state.auto == request then lookLater() end
+	return false, "auto"
+end
+
 local function dropIn(reason) count(stats.dropped, reason) return false, reason end
 
 local function GL() return ns.GuildLogo end
@@ -423,6 +561,15 @@ local function onAnswer(msg, sender)
 	local request
 	for _, r in pairs(state.requests) do
 		if D.SameName(r.name, sender) then request = r break end
+	end
+	local auto
+	for _, r in pairs(state.autos) do
+		if D.SameName(r.name, sender) and now() - r.at <= D.ACCEPT then auto = r break end
+	end
+	-- a request by hand still waiting for this player takes the answer; else it is the automatic one's
+	if auto and not (request and (request.status == "asking" or request.status == "noanswer")
+		and now() - request.at <= D.ACCEPT) then
+		return onAutoAnswer(msg, auto)
 	end
 	if not request then return dropIn("unasked") end
 	request.heard = true   -- any answer from the name asked, kept or dropped, keeps its place in ASK_LIMIT
@@ -600,6 +747,8 @@ function D:DebugLines()
 		("  requests heard %d, answered: %s, ignored: %s; inspects %d; copies held %d"):format(s.heard, countsText(s.sent),
 			countsText(s.ignored), s.inspects, ns.Discovered and ns.Discovered:Count() or 0),
 		("  logos asked %d, received %d"):format(s.logosAsked, s.logosIn),
+		D.CatalogEnabled() and ("  automatic: asked %d, no answer %d, answers in: %s, skipped: %s"):format(s.autoSent,
+			s.autoSilent, countsText(s.autoIn), countsText(s.autoSkipped)) or nil,
 	}
 end
 
@@ -618,6 +767,12 @@ if ns.addon then
 		ns.OnEnable(function()
 			if not D.Enabled() then return end
 			D:RegisterEvent("INSPECT_READY", function(_, guid) D:OnInspectReady(guid) end)
+			if D.CatalogEnabled() then   -- M24.3: the meetings; never a nameplate (SPEC-25 §16.4)
+				loginAt = now()
+				pcall(D.RegisterEvent, D, "PLAYER_TARGET_CHANGED", function() D:Auto("target") end)
+				pcall(D.RegisterEvent, D, "UPDATE_MOUSEOVER_UNIT", function() D:Auto("mouseover") end)
+				pcall(D.RegisterEvent, D, "GROUP_ROSTER_UPDATE", function() D:AutoGroup() end)
+			end
 			if ns.addon.AddDebugSection then ns.addon:AddDebugSection("Discovery", function() return D:DebugLines() end) end
 		end)
 	end
