@@ -9,7 +9,8 @@
 -- The draft stays on this computer (AzerothAccordCharDB.gprofileDraft[guild key], Q161) and is never sent: only Publish
 -- and Save changes write the record (GuildProfile:Commit, one revision with the parts switched on); Take back is the
 -- one other write. Only with the switch `discovery`, and only for the officers (Q141); the demo mode shows an invented
--- profile and writes nothing (SPEC-25 §13).
+-- profile and writes nothing (SPEC-25 §13). With the switch `catalog`, the Publish page also has *List in the realm
+-- catalogue* (M24.6, SPEC-25 §16.2): not part of the draft, it writes `gcat` at once, only with the profile published.
 --
 --   Editor:Open([step])       the Officers destination on this page (and on a page of the form)
 --   Editor:Load()             the draft, else the record held, else a new profile (the tabard's emblem when there is one)
@@ -18,6 +19,7 @@
 --   Editor:Commit()           Publish / Save changes; returns the record, or nil and why
 --   Editor:TakeBack()         the first click asks, the second takes the profile back (it stays for the next Publish)
 --   Editor:Discard()          the draft is dropped, the record held comes back
+--   Editor:SetCatalog(on)     *List in the realm catalogue*; returns the record, or nil and why
 --   Editor.PreviewLines(card, ctx)  the lines the preview shows (plain, tested offline)
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -47,6 +49,7 @@ Editor.showPreview = false
 local function M() return ns.ProfileEditorModel end
 local function GP() return ns.GuildProfile end
 local function E() return ns.ProfileEnums end
+local function GC() return ns.GuildCatalog end
 local function now() return ns.Compat.ServerTime() end
 local function demo() return ns.Demo ~= nil and ns.Demo:IsActive() end
 
@@ -238,6 +241,20 @@ function Editor:TakeBack()
 	end
 	self:Redraw()
 	return out, why
+end
+
+-- The officers' choice of the realm catalogue, written at once (SPEC-25 §16.2). A refusal leaves the switch as the
+-- record says (the redraw) and says why.
+function Editor:SetCatalog(on)
+	if self.readOnly or not GC() then return nil, "off" end
+	local rec, why = GC():Set(on and true or false)
+	if rec then
+		self.status = { text = L[rec.on and "GPED_CATALOG_ON" or "GPED_CATALOG_OFF"], token = "ok" }
+	else
+		self.status = { text = why == "rate" and L["GPED_CATALOG_RATE"] or M().Explain(why), token = "err" }
+	end
+	self:Redraw()
+	return rec, why
 end
 
 -- "Discard changes" drops the draft for good: "press, then Confirm".
@@ -1237,6 +1254,27 @@ function Pages.publish.Build(p)
 		p.parts[i] = row
 		y = y + 44
 	end
+	-- the realm catalogue, under the parts (M24.6): only with the switch `catalog`
+	if GC() and GC().Enabled() then
+		local row = CreateFrame("Frame", nil, p)
+		row:SetHeight(44)
+		row:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -y)
+		row:SetPoint("RIGHT", p, "RIGHT", 0, 0)
+		row.switch = Widgets.Switch(row, { onChange = function(on)
+			if not p.filling then Editor:SetCatalog(on) end
+		end })
+		row.switch:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
+		if row.switch.SetMotionScriptsWhileDisabled then row.switch:SetMotionScriptsWhileDisabled(true) end   -- the tooltip
+		row.name = text(row, "Body", "text-1")
+		row.name:SetPoint("TOPLEFT", row.switch, "TOPRIGHT", 10, -2)
+		row.name:SetText(L["GPED_CATALOG"])
+		row.what = text(row, "Small", "text-3")
+		row.what:SetPoint("TOPLEFT", row.name, "BOTTOMLEFT", 0, -2)
+		row.what:SetPoint("RIGHT", row, "RIGHT", 0, 0)
+		Widgets.Tooltip.Attach(row.switch, function() return { L["GPED_CATALOG"], L["GPED_CATALOG_TIP"] } end)
+		p.catalog = row
+		y = y + 44
+	end
 	y = y + Editor.GAP
 	y = label(p, "GPED_CHECKLIST", y)
 	p.checkY = y
@@ -1276,6 +1314,12 @@ function Pages.publish.Fill(p, fields)
 	for _, row in ipairs(p.parts) do
 		row.switch:SetOn(M().PartOn(fields, row.key), true)
 		row.switch:SetEnabled(row.key ~= "identity" and not Editor.readOnly)
+	end
+	if p.catalog then
+		local published = not demo() and GP():IsPublished()
+		p.catalog.switch:SetOn(not demo() and GC():On(), true)
+		p.catalog.switch:SetEnabled(published and not Editor.readOnly and GC():CanWrite())
+		p.catalog.what:SetText(L[(published or demo()) and "GPED_CATALOG_WHAT" or "GPED_CATALOG_NEED"])
 	end
 	p.filling = nil
 	local view = M().View(fields)
@@ -1569,6 +1613,9 @@ if ns.addon then
 			if Editor.frame and Editor.frame:IsVisible() then Editor:Redraw() end
 		end
 		ns.Bus:On("GPROFILE_CHANGED", changed)
+		ns.Bus:On("GCATALOG_CHANGED", function()
+			if Editor.frame and Editor.frame:IsVisible() then Editor:Redraw() end
+		end)
 		ns.Bus:On("GLOGO_CHANGED", changed)   -- the custom logo (#401), saved here or by another officer
 		ns.Bus:On("SETTINGS_CHANGED", function(key) if key == "logos" then changed() end end)
 		ns.Bus:On("TABARD_UPDATED", changed)

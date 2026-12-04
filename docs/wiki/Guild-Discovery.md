@@ -78,6 +78,16 @@ Officers and the Guild Master write the profile in **Officers → Public profile
 - At most 20 revisions an hour per officer.
 - Until you publish, an outsider's request is answered *uses Accord but has not published a profile*.
 
+### List the guild in the realm catalogue
+
+> **From `v0.24.0`** (the realm guild catalogue).
+
+In **Officers → Public profile → Publish**, under the part switches, **List in the realm catalogue** puts your guild in **Find a guild** of players without a guild without their asking. It is **off** until an officer switches it on, and it can be switched only while the profile is published.
+
+- On: a player without a guild, of your faction, who targets, mouses over or groups with one of your members with Accord receives your public profile (the parts switched on, nothing more) in a private whisper. Members answer as soon as they have received the change.
+- It is saved at once, apart from the profile's draft; at most 10 changes an hour per officer.
+- Off again, or **Take back**: members stop answering on their own. After a Take back the choice is kept, so publishing again lists the guild again. Copies that players already hold stay with them until they remove them.
+
 ### A custom logo
 
 The Guild Master and the officers can put **their own image** in the emblem shield instead of the tabard. An addon cannot open image files, so the image becomes a text code first:

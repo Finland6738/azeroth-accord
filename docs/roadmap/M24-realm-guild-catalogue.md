@@ -140,8 +140,9 @@ The owner opened the question in issue #530 (2026-12-03) and decided on 2026-12-
   - writing `gcat`;
   - the new texts in the nine locale tables.
 - Done when:
-  - [ ] Switching on makes every member's client answer automatic requests once it has the record.
-  - [ ] Switching off, or taking the profile back, makes them stay silent again.
+  - [x] Switching on makes every member's client answer automatic requests once it has the record.
+  - [x] Switching off, or taking the profile back, makes them stay silent again.
+- Done as (SPEC-25 §16.17): the switch is saved at once, apart from the draft; a taken-back profile keeps the choice, shown on a disabled switch.
 - Tests: `Tests/test_profile_editor.lua`, `Tests/test_guild_catalog.lua`.
 - Docs: the wiki page *Guild Discovery* (the officers' part), CHANGELOG.
 

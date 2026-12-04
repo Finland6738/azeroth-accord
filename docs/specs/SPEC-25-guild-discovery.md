@@ -773,3 +773,13 @@ Chi risponde e che cosa si tiene, con l'interruttore `catalog` ancora spento.
 - **Il clic destro dopo una risposta automatica** (proprietario, 2026-12-04, Q280; `Net/Discovery.lua`): per 10 minuti dalla risposta (il tempo in cui il membro non risponde, §6.3) non parte nulla; il pannello mostra quella risposta come se fosse del clic destro, apre la pagina e la scrive in chat. Vale anche per il pulsante *Discover* del bersaglio, per `/accord guild Nome` e per *Ask now* delle candidature, e non conta nei limiti delle richieste. Un membro fino a `0.23` risponde senza `c` (§16.3): la risposta non entra da sola, ma al clic destro si mostra e la gilda entra **a mano**. Entro 60 s dalla risposta il clic destro chiede anche il logo (§6.7). La memoria è della sessione: dopo un `/reload` il clic destro entro i 10 minuti dice ancora *No answer*, con la copia sotto.
 - ***What I share*** (§16.8): senza gilda la riga *Guild catalogue* e un'introduzione propria.
 - **Resta**: il segno `cat` non si toglie quando una gilda esce dal catalogo (una risposta al clic destro non porta `c`), anche se §16.6 dice *finché la sua gilda è in catalogo*. Provato nei test, **non nel client vero** [verify].
+
+### 16.17 Fatto in M24.6
+
+L'interruttore degli ufficiali di §16.2, con l'interruttore `catalog` ancora spento (spento, la pagina *Publish* non lo mostra).
+
+- **Dove** (`UI/ProfileEditor.lua`): sotto gli interruttori delle parti, *List in the realm catalogue*, con il tooltip di §16.2 (anche da spento) e una riga sotto il nome (*Publish the profile first* finché il profilo non è pubblicato).
+- **Si salva subito** (`Editor:SetCatalog`, `GuildCatalog:Set`): non fa parte della bozza né di *Publish* / *Save changes*. Si usa solo con il profilo pubblicato; oltre 10 revisioni in un'ora lo dice e l'interruttore resta com'era.
+- **Profilo ritirato**: l'interruttore è disattivato e mostra la scelta, che resta; nessuno risponde (`GuildCatalog:Listed()`). Pubblicando di nuovo, la gilda torna in catalogo.
+- In modalità demo è spento e disattivato. `UI/ProfileEditorModel.lua` non è cambiato. Nessuna icona nuova.
+- Provato nei test e nel simulatore, **non nel client vero** [verify].

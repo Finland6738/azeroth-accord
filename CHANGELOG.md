@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (realm guild catalogue, the officers' switch, M24.6, #530)
+
+- **Nothing to see yet**: still behind the switch `catalog`, off until M24.7.
+- With it on, **Officers → Public profile → Publish** has **List in the realm catalogue**, under the parts: off by default, usable only while the profile is published, with a tooltip that says what it means. It is saved at once (the set `gcat`), apart from the profile's draft. Switching it off, or taking the profile back, stops members answering automatic requests; the choice is kept for the next publication.
+- Texts in the nine languages. Only Lua changed: `/reload` is enough. Checked in the tests, **not in the real client**.
+
 ### Fixed (tools: shipping a step)
 
 - `tools/ship_step.py` keeps the whole `--commit` message (subject, body, trailers) in the commit on `main`, below the title; before, only the title and the co-author line arrived.
