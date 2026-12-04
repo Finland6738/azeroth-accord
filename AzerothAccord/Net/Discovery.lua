@@ -52,10 +52,11 @@
 -- for a player of another guild, and many short whispers in a capital, are not proven in the real client [verify].
 -- A right-click right after such an answer (M24.5, SPEC-25 §16.16): the member does not answer again for ANSWER_EVERY, so
 -- nothing leaves and what just arrived is shown (the copy kept, or the answer of an older client, now asked by hand).
--- Load full profile (M24.5, owner 2026-12-04): a guild that arrived on its own has no logo; the button on its page sends a
--- request by hand, with its limits, to the player targeted when they are of that guild, else to a member who answered in
--- this session (their name only in memory), and the logo follows as after Discover guild. D:LogoWaiting(entry),
--- D:LoadTarget(entry), D:LoadFull(entry).
+-- Load full profile (M24.5, owner 2026-12-04): the logo of a guild of the catalogue is asked only by the button on its
+-- page, never by a right-click or by an answer on its own. The button asks only for the logo a member who answered less
+-- than LOGO_AFTER ago (`lask`); else it sends a request by hand, with its limits, to the player targeted when they are of
+-- that guild, or to a member who answered in this session (their name only in memory), and the logo follows.
+-- D:LogoWaiting(entry), D:LoadTarget(entry), D:LoadFull(entry).
 -- Switch: Features.On("discovery"). Off: no request leaves, none is answered, whatever arrives is dropped.
 -- Bus: DISCOVERY_UPDATED(request) a request changed (asked, answered, no answer, the game's information read).
 local ADDON_NAME, ns = ...
@@ -103,6 +104,7 @@ local function resetState()
 		autos = {},      -- form key of the name asked automatically -> its request, while an answer may count
 		members = {},    -- form key of a member whose automatic answer was kept -> that request (for AskedFor)
 		recent = {},     -- form key of a member who answered on their own -> what arrived, for ANSWER_EVERY (M24.5)
+		logoFrom = {},   -- guild name in lower case -> the latest answer naming a logo: { sender, at, lg, asked }
 		seq = 0,
 	}
 end
@@ -346,6 +348,13 @@ end
 -- Defined with the answers below: asks for the logo of a copy received.
 local wantLogo
 
+-- The member who named the logo `lg` of guild `g` (their name in memory only): they send it for LOGO_AFTER after that.
+local function noteLogo(g, sender, lg)
+	if not (g and sender and type(lg) == "string") then return end
+	sweep(state.logoFrom, D.LOGO_AFTER, now(), "at")
+	state.logoFrom[lower(g)] = { sender = sender, at = now(), lg = lg }
+end
+
 -- A request answered without asking: `request.show` opens the Discover page once, as a new request does (Q167).
 local function showAnswer(request, quiet)
 	state.current = request
@@ -392,9 +401,9 @@ local function bringBack(target, quiet)
 end
 
 -- Asks the player `spec` ({ unit = token } or { name = "Name-Surname" [, server] } or a name) for their guild's public
--- profile. Returns the request, or false plus a reason of D.Target / CanAsk / the transport and the seconds left. Tells
+-- profile. `loadLogo`: the click of *Load full profile*, which also brings the logo of a guild of the catalogue. Returns the request, or false plus a reason of D.Target / CanAsk / the transport and the seconds left. Tells
 -- the player in the chat what happened.
-function D:Ask(spec, quiet)
+function D:Ask(spec, quiet, loadLogo)
 	local target, why = D.Target(spec)
 	if not target then
 		if not quiet then say(L(why == "self" and "DISC_SELF" or "DISC_NO_TARGET")) end
@@ -423,7 +432,7 @@ function D:Ask(spec, quiet)
 	local key = formKey(target.name)
 	state.seq = state.seq + 1
 	local request = { id = state.seq, name = target.name, key = key, at = now(), asked = serverNow(), unit = target.unit,
-		guid = target.guid, gameGuild = target.guild, status = "asking" }
+		guid = target.guid, gameGuild = target.guild, status = "asking", loadLogo = loadLogo or nil }
 	local held = target.guild and self:Held(target.guild)
 	request.heldPrint = held and held.h or nil
 	local item, err = sendAsk(request, request.heldPrint)
@@ -489,13 +498,22 @@ function D.LogoWaiting(entry)
 		and entry.lh ~= entry.lg and ns.GuildLogo ~= nil and ns.GuildLogo.Shown() == true
 end
 
--- Whom *Load full profile* would ask for `entry`: a target for D:Ask, or nil and why ("asking", "busy", "demo", "none":
--- no member can be asked now). The player targeted comes first, then the members who answered in this session, newest
--- first. A member who answered less than ANSWER_EVERY ago does not answer again; while LOGO_AFTER lasts they still send
--- the logo.
+-- Whom *Load full profile* would ask for `entry`, or nil and why ("asking", "busy", "demo", "none": no member can be
+-- asked now): { logoFrom } for a member who answered less than LOGO_AFTER ago (only the logo is asked: no request, so no
+-- limit of requests), else a target for D:Ask: the player targeted first, then the members who answered in this session,
+-- newest first. A member who answered on their own less than ANSWER_EVERY ago does not answer again.
 function D:LoadTarget(entry)
 	if type(entry) ~= "table" or type(entry.g) ~= "string" then return nil, "none" end
+	if demo() then return nil, "demo" end
 	local guild = lower(entry.g)
+	local from = state.logoFrom[guild]
+	if from and from.lg == entry.lg then
+		if from.asked then
+			if now() - from.asked < D.WAIT then return nil, "asking" end
+		elseif now() - from.at < D.LOGO_AFTER then
+			return { logoFrom = from }
+		end
+	end
 	for _, r in pairs(state.requests) do
 		if r.status == "asking" and r.gameGuild and lower(r.gameGuild) == guild and now() - r.at < D.WAIT then
 			return nil, "asking"
@@ -509,23 +527,39 @@ function D:LoadTarget(entry)
 	for _, name in ipairs(self:AskedFor(entry.g)) do candidates[#candidates + 1] = { name = name, guild = entry.g } end
 	local why = "none"
 	for _, c in ipairs(candidates) do
-		local recent = recentFrom(c)
-		if not recent or now() - recent.at < D.LOGO_AFTER then
+		if not recentFrom(c) then
 			local ok, reason = self:CanAsk(c)
-			if ok or (recent and reason == "busy") then return c end
-			if reason == "demo" then return nil, reason end
+			if ok then return c end
 			if reason == "busy" then why = reason end
 		end
 	end
 	return nil, why
 end
 
--- The click of *Load full profile*: a request by hand to D:LoadTarget, silent in the chat (the player did not pick the
--- member, whose name is never shown; the page says how it goes). Returns the request, or false and why.
+-- The logo alone, from a member who answered a moment ago: it is received as the logo of a request of theirs.
+local function loadLogo(entry, from)
+	local key = formKey(from.sender)
+	local request = state.requests[key]
+	if not (request and request.status == "data") then
+		state.seq = state.seq + 1
+		request = { id = state.seq, name = from.sender, key = key, at = from.at, status = "data", gameGuild = entry.g,
+			guildName = entry.g, heard = true }
+	end
+	request.held, request.loadLogo, request.logoWant = entry, true, nil
+	wantLogo(request, entry, from.lg, from.sender)
+	if not request.logoWant then return false, "send" end
+	state.requests[key], from.asked = request, now()
+	return request
+end
+
+-- The click of *Load full profile*: the logo from a member who answered a moment ago, else a request by hand to
+-- D:LoadTarget; silent in the chat (the player did not pick the member, whose name is never shown; the page says how it
+-- goes). Returns the request, or false and why.
 function D:LoadFull(entry)
 	local c, why = self:LoadTarget(entry)
 	if not c then return false, why end
-	return self:Ask(c.unit and { unit = c.unit } or { name = c.name, guild = c.guild }, true)
+	if c.logoFrom then return loadLogo(entry, c.logoFrom) end
+	return self:Ask(c.unit and { unit = c.unit } or { name = c.name, guild = c.guild }, true, true)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -696,6 +730,7 @@ local function remember(request, sender, msg, copy)
 	sweep(state.recent, D.ANSWER_EVERY, now(), "at")
 	state.recent[request.key] = { sender = sender, at = now(), got = serverNow(), guild = request.gameGuild,
 		none = copy.none, copy = not copy.none and copy or nil, lg = isPrint(msg.lg) and msg.lg or nil }
+	if not copy.none then noteLogo(copy.g, sender, copy.lg) end
 end
 
 -- The answer to an automatic request (SPEC-25 §16.3, §16.7). The wait ends whatever it is; it is kept only with `c = 1`
@@ -723,8 +758,10 @@ local function onAutoAnswer(msg, request, sender)
 end
 
 -- After a data or same answer: asks the same player for the logo `lg` when this player shows logos and does not hold it.
+-- The logo of a guild of the catalogue is asked only by *Load full profile* (`request.loadLogo`, owner 2026-12-04).
 function wantLogo(request, entry, lg, sender)
 	if not (isPrint(lg) and entry and GL() and GL().Shown()) then return end
+	if entry.cat and D.CatalogEnabled() and not request.loadLogo then return end
 	if entry.lh == lg then return end
 	local item = ns.Transport:Send("WHISPER", { t = D.TYPE, k = "lask", h = lg },
 		{ target = sender or request.name, guildless = true, ttl = D.WAIT, key = D.TYPE .. "|lask|" .. request.key })
@@ -804,6 +841,7 @@ local function onAnswer(msg, sender)
 			got = serverNow(), confirmed = request.gameGuild ~= nil, cat = fromCatalog, lg = isPrint(msg.lg) and msg.lg or nil,
 			lc = lc, lh = lh }, true)
 		if not entry then return dropIn("shape") end
+		noteLogo(entry.g, sender, entry.lg)
 		wantLogo(request, entry, msg.lg, sender)
 		request.status, request.guildName, request.held, request.answeredAt = "data", g, entry, entry.got
 		count(stats.answersIn, "data")
@@ -816,6 +854,7 @@ local function onAnswer(msg, sender)
 		held = hold({ g = held.g, f = held.f, p = held.p, at = held.at, st = msg.st, rp = msg.rp, gs = msg.gs,
 			got = serverNow(), confirmed = held.confirmed, cat = fromCatalog, lg = isPrint(msg.lg) and msg.lg or nil,
 			lc = lc, lh = lh }, true) or held
+		noteLogo(held.g, sender, held.lg)
 		wantLogo(request, held, msg.lg, sender)
 		request.status, request.guildName, request.held, request.answeredAt = "data", held.g, held, held.got
 		count(stats.answersIn, "same")

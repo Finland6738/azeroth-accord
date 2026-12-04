@@ -60,7 +60,7 @@ Joining a guild brings the usual rail back; leaving one shows this home again.
 
 - **All · Discovered · Catalogue** above the filters: *Discovered* are the guilds you asked for with *Discover guild*, *Catalogue* the ones that arrived on their own. Every filter works on both.
 - A guild of the catalogue has a megaphone and the word **Catalogue** in the **Source** column, and shows its emblem, not its custom logo, in the list.
-- Opening the page or a guild asks nobody for anything. If a guild of the catalogue has a custom logo, its page has **Load full profile**: it asks the member you target, when they are of that guild, or a member who answered since you logged in, with the same limits as *Discover guild*. When nobody can be asked, the button is greyed out and its tooltip tells you to right-click a member and choose **Discover guild**.
+- Opening the page or a guild asks nobody for anything. The custom logo of a guild of the catalogue is downloaded **only** by **Load full profile** on its page, never by a right-click. The button asks the member who has just answered, or else the member you target, when they are of that guild, or a member who answered since you logged in, with the same limits as *Discover guild*. When nobody can be asked, the button is greyed out and its tooltip tells you to right-click a member and choose **Discover guild**.
 - The line under the filters says how many guilds arrived **since you last looked**. There is no pop-up for a new guild.
 - There is **no limit** on the number of guilds and none leaves with age; a copy older than 30 days is still marked.
 - **Remove** (click twice) takes a guild out for good: it does **not** come back on its own. A right-click on one of its members and *Discover guild* brings it back.
