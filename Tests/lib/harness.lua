@@ -147,6 +147,10 @@ function H.boot(opts)
 	function Mock.ReadDoc(name)
 		return cfg.readfile((cfg.harnessPath:gsub("Tests[/\\]lib[/\\]harness%.lua$", "docs/" .. name)))
 	end
+	-- The bytes of a file of the addon that the TOC does not load ("Media/Fonts/NotoSans-Regular.ttf"), for Tests/test_fonts.lua.
+	function Mock.ReadAddonFile(name)
+		return cfg.readfile((cfg.harnessPath:gsub("Tests[/\\]lib[/\\]harness%.lua$", "AzerothAccord/" .. name)))
+	end
 	-- The text of a file in Tests/fixtures/ ("TalentTrees-sample.lua"): test files have no `io`. A missing file fails.
 	function Mock.ReadFixture(name)
 		return cfg.readfile((cfg.harnessPath:gsub("lib([/\\])harness%.lua$", "fixtures%1" .. name)))

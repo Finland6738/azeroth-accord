@@ -940,7 +940,7 @@ describe("assets table", function()
 		end
 	end)
 
-	it("has the twenty-eight textures, six logos, seventeen emblem parts, six banners and six fonts of Media/, each file once", function()
+	it("has the twenty-eight textures, six logos, seventeen emblem parts, six banners and nine fonts of Media/, each file once", function()
 		local A = AzerothAccord.Assets
 		local n = 0
 		for _ in pairs(A.textures) do n = n + 1 end
@@ -955,7 +955,7 @@ describe("assets table", function()
 		n = 0
 		for _ in pairs(A.banners) do n = n + 1 end
 		eq(n, 6)   -- the drawn banners of the guild page
-		eq(#A.AllPaths(), 28 + 6 + 17 + 6 + 6)
+		eq(#A.AllPaths(), 28 + 6 + 17 + 6 + 9)
 		eq(#A.TexturePaths(), 28 + 6 + 17 + 6)
 		local seen = {}
 		for _, p in ipairs(A.AllPaths()) do falsy(seen[p], "duplicate " .. p); seen[p] = true end

@@ -15,8 +15,13 @@ Dragon Credit Points (FDCP, same owner, GPL-3.0; [ADR 0021](adr/0021-interface-f
 | **Outfit** (The Outfit Project Authors) | `Outfit-Regular.ttf`, `Outfit-Medium.ttf`, `Outfit-SemiBold.ttf` | SIL Open Font License 1.1, text in `Outfit-OFL.txt` | Static instances cut from the variable font and reduced to the Latin subset by FDCP's `tools/make_fonts.py`. No Reserved Font Name. |
 | **JetBrains Mono** (The JetBrains Mono Project Authors) | `JetBrainsMono-Regular.ttf`, `JetBrainsMono-Medium.ttf` | SIL Open Font License 1.1, text in `JetBrainsMono-OFL.txt` | Same treatment. No Reserved Font Name. |
 | **Orbitron** (Matt McInerney, The League of Moveable Type) | `Orbitron-Bold.ttf`, `Orbitron-OFL.txt` | SIL Open Font License 1.1, text in `Orbitron-OFL.txt` | Declares the Reserved Font Name "Orbitron", so the file ships **whole and unmodified**. Used for window titles, in capitals. |
+| **Noto Sans** (The Noto Project Authors) | `NotoSans-Regular.ttf`, `NotoSans-OFL.txt` | SIL Open Font License 1.1, text in `NotoSans-OFL.txt` | Weight 400 of the variable font, cut to Latin, Greek and Cyrillic. No Reserved Font Name. |
+| **Noto Sans KR** (Adobe) | `NotoSansKR-Regular.ttf`, `NotoSansKR-OFL.txt` | SIL Open Font License 1.1, text in `NotoSansKR-OFL.txt` | Weight 400, cut to Latin, Cyrillic, Jamo, every Hangul syllable and CJK punctuation. Reserved Font Name "Source", not used. |
+| **Noto Sans SC** (Adobe) | `NotoSansSC-Regular.ttf`, `NotoSansSC-OFL.txt` | SIL Open Font License 1.1, text in `NotoSansSC-OFL.txt` | Weight 400, cut to Latin, Cyrillic, CJK punctuation and the 6763 hanzi of GB 2312. Reserved Font Name "Source", not used. |
 
-Accord's `tools/make_fonts.py` copies these files **byte for byte** from FDCP's `Media/Fonts/` (the output of FDCP's own
+The three Noto families ([ADR 0045](adr/0045-bundled-noto-fonts-for-cyrillic-hangul-and-han.md)) are made by `tools/make_script_fonts.py` from the official repository [google/fonts](https://github.com/google/fonts), commit `968634d4d33dfa242e85beec3f738fbe5db237c4` (`ofl/notosans`, `ofl/notosanskr`, `ofl/notosanssc`); the tool checks the SHA-256 of every source. Hinting and layout features are dropped.
+
+For the other three families, Accord's `tools/make_fonts.py` copies these files **byte for byte** from FDCP's `Media/Fonts/` (the output of FDCP's own
 tool, which downloads and cuts them), so Accord's fonts are identical to FDCP's and the tool needs no network.
 
 The OFL allows bundling the fonts in software under any licence provided the fonts are not sold on their own, the licence

@@ -315,6 +315,10 @@ end)
 describe("a client that cannot draw Cyrillic, Hangul or Han", function()
 	before_boot(function(M)
 		M.missingScripts.cyrillic, M.missingScripts.hangul, M.missingScripts.han = true, true, true
+		-- and the addon's Noto files do not load (new files before a restart of the game): the game fonts are probed
+		for _, name in ipairs({ "NotoSans", "NotoSansKR", "NotoSansSC" }) do
+			M.missingFonts["Interface\\AddOns\\AzerothAccord\\Media\\Fonts\\" .. name .. "-Regular.ttf"] = true
+		end
 	end)
 
 	it("hides Russian, Korean and Chinese even when their tables are complete (LANG-32, LANG-43)", function()
@@ -345,14 +349,22 @@ describe("a client that draws every script", function()
 			end
 			truthy(Lc.Offered(code), code)
 		end
-		-- the fonts of a non-Latin language (SPEC-27 §5): every face a game font object on an English client
+		-- the fonts of a non-Latin language (SPEC-27 §5, ADR 0045): every face the Noto file on an English client
 		Lc.current = "ruRU"
 		A.Theme.SetupFonts()
 		eq(A.Theme.fontScript, "cyrillic")
 		for id, obj in pairs(A.Theme.fontObjects) do
+			eq(A.Theme.fontStatus[id], "addon", id)
+			eq(obj:GetFont(), A.Assets.fonts.notoCyrillic.path, id)
+		end
+		-- a Noto file the client has not read yet (a new file needs a restart): a game font object, and the width probe
+		Mock.missingFonts[A.Assets.fonts.notoCyrillic.path] = true
+		A.Theme.SetupFonts()
+		for id, obj in pairs(A.Theme.fontObjects) do
 			eq(A.Theme.fontStatus[id], "game", id)
 			truthy(obj:GetFontObject() ~= nil, id .. " inherits a game font object")
 		end
+		Mock.missingFonts[A.Assets.fonts.notoCyrillic.path] = nil
 		Lc.current = "enUS"
 		A.Theme.SetupFonts()
 		eq(A.Theme.fontStatus.Body, "addon")
@@ -496,7 +508,7 @@ describe("the Russian plural forms (SPEC-27 LANG-65)", function()
 end)
 
 describe("the language names in the Language menu (SPEC-27 LANG-34)", function()
-	it("are drawn with the game font of their script, whatever the language of Accord", function()
+	it("are drawn with the font of their script, whatever the language of Accord", function()
 		local A = AzerothAccord
 		local Lc = A.Locales
 		eq(Lc.current, "enUS")
@@ -516,9 +528,7 @@ describe("the language names in the Language menu (SPEC-27 LANG-34)", function()
 			if b.choice and b.choice.id == "ruRU" then row = b end
 		end
 		truthy(row, "the Russian row is in the menu")
-		local gameFont = Lc.GameFontObject(13)
-		truthy(gameFont ~= nil)
-		eq(row.label:GetFontObject(), gameFont, "Cyrillic: a game font object on an English client")
+		eq(row.label:GetFont(), A.Assets.fonts.notoCyrillic.path, "Cyrillic: the addon's Noto file on an English client")
 		-- Korean and Chinese (M23.6): their rows come from Locales.LANGS like the Russian one
 		eq(byId.koKR.script, "hangul")
 		eq(byId.koKR.text, "한국어")
@@ -531,7 +541,7 @@ describe("the language names in the Language menu (SPEC-27 LANG-34)", function()
 				if b.choice and b.choice.id == code then r = b end
 			end
 			truthy(r, code .. ": its row is in the menu")
-			eq(r.label:GetFontObject(), gameFont, code .. ": a game font object on an English client")
+			eq(r.label:GetFont(), A.Assets.fonts[A.Assets.scriptFonts[byId[code].script]].path, code .. ": the addon's Noto file")
 		end
 		for _, b in ipairs(select.list.rows) do
 			if b.choice and b.choice.script == "latin" then

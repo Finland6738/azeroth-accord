@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-02 (M23.1; owner's decisions of 2026-11-30)
 - Extends: [ADR 0015](0015-interface-and-documentation-languages.md)
+- Amended by: [ADR 0045](0045-bundled-noto-fonts-for-cyrillic-hangul-and-han.md) (decision 5: Russian, Korean and Chinese use bundled Noto fonts)
 
 ## Context
 

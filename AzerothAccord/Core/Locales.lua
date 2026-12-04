@@ -18,7 +18,7 @@
 --   Locales.Resolve(choice, client)  the table at load and the choice kept when it cannot be used now (LANG-32)
 --   Locales.current          the table in use after Apply ("enUS" before)
 --   Locales.scripts          { latin = true, cyrillic = bool, hangul = bool, han = bool } after the probe
---   Locales.ApplyScriptFont(target, script, size)  gives a font string or font object a game font that draws `script`
+--   Locales.ApplyScriptFont(target, script, size)  gives a font string or font object a font that draws `script`
 --   Locales.NonSpaceWrap(code)  true for a table written without spaces between words (Chinese, LANG-62, M23.6)
 --   Locales.Sentences(...)  whole translated sentences joined with the table's separator (LANG-67)
 local ADDON_NAME, ns = ...
@@ -199,29 +199,40 @@ function Locales.GameFontObject(size)
 	return nil
 end
 
--- Gives `target` (a FontString or a font object) a game font that draws `script` at about `size` points. On a client
--- of that script the game's own file draws it (STANDARD_TEXT_FONT, at the exact size); on any other client the target
--- inherits a game font object (LANG-42). Returns true when a font was set.
+-- Gives `target` (a FontString or a font object) a font that draws `script` at about `size` points (LANG-41/42,
+-- ADR 0045). On a client of that script the game's own file draws it (STANDARD_TEXT_FONT): it also has the letters of
+-- the names the game gives. On any other client, the addon's Noto file of the script; if that does not load (a new file
+-- needs a restart of the game, not a /reload), a game font object. Returns true and "game" or "addon" when a font was set.
 function Locales.ApplyScriptFont(target, script, size)
 	if Locales.Script(Locales.ClientTable()) == script then
 		local path = _G.STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
-		return target:SetFont(path, size or 13, "") and true or false
+		return target:SetFont(path, size or 13, "") and true or false, "game"
 	end
+	local Assets = ns.Assets
+	local key = Assets and Assets.scriptFonts and Assets.scriptFonts[script]
+	local face = key and Assets.fonts[key]
+	if face and target:SetFont(face.path, size or 13, "") then return true, "addon" end
 	local obj = Locales.GameFontObject(size)
 	if not obj then return false end
 	target:SetFontObject(obj)
-	return true
+	return true, "game"
 end
 
--- LANG-43: a hidden FontString with the game font of each non-Latin script draws two sample letters and two characters
--- no font has; a width of zero, or the width of the missing characters, means the client cannot draw that script.
+-- LANG-43: a hidden FontString with the font of each non-Latin script. The addon's own file, once loaded, has the letters
+-- (Tests/test_fonts.lua), so the script is drawable. With a game font it draws two sample letters and two characters no
+-- font has; a width of zero, or the width of the missing characters, means the client cannot draw that script. (The
+-- widths are not compared for the addon's files: the missing glyph of a CJK font is as wide as a hanzi.)
 function Locales.ProbeScripts()
 	local scripts = { latin = true }
 	local holder = type(CreateFrame) == "function" and CreateFrame("Frame") or nil
 	local fs = holder and holder.CreateFontString and holder:CreateFontString(nil, "OVERLAY") or nil
 	for script, sample in pairs(Locales.SAMPLES) do
 		local ok = false
-		if fs and Locales.ApplyScriptFont(fs, script, 13) then
+		local set, source
+		if fs then set, source = Locales.ApplyScriptFont(fs, script, 13) end
+		if set and source == "addon" then
+			ok = true
+		elseif set then
 			fs:SetText(Locales.BOXES)
 			local none = fs:GetStringWidth() or 0
 			fs:SetText(sample)

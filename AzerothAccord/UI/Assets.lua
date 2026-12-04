@@ -148,11 +148,15 @@ Assets.fonts = {
 	textSemiBold = { path = "Interface\\AddOns\\AzerothAccord\\Media\\Fonts\\Outfit-SemiBold.ttf",       fallback = "STANDARD" },
 	mono         = { path = "Interface\\AddOns\\AzerothAccord\\Media\\Fonts\\JetBrainsMono-Regular.ttf", fallback = "STANDARD" },
 	monoMedium   = { path = "Interface\\AddOns\\AzerothAccord\\Media\\Fonts\\JetBrainsMono-Medium.ttf",  fallback = "STANDARD" },
+	-- Cyrillic, Hangul and Han (issue #605, ADR 0045): one weight each, made by tools/make_script_fonts.py
+	notoCyrillic = { path = "Interface\\AddOns\\AzerothAccord\\Media\\Fonts\\NotoSans-Regular.ttf",          fallback = "STANDARD" },
+	notoHangul   = { path = "Interface\\AddOns\\AzerothAccord\\Media\\Fonts\\NotoSansKR-Regular.ttf",        fallback = "STANDARD" },
+	notoHan      = { path = "Interface\\AddOns\\AzerothAccord\\Media\\Fonts\\NotoSansSC-Regular.ttf",        fallback = "STANDARD" },
 }
--- The faces per script of the interface language (SPEC-27 §5, M23.2). The files above have Latin letters only (no
--- Cyrillic, Hangul or Han), so under Russian, Korean and Chinese every face is a game font that draws the script
--- (Core/Locales.lua ApplyScriptFont, LANG-41/42): "addon" is the files above, "game" the game's fonts.
-Assets.scriptFonts = { latin = "addon", cyrillic = "game", hangul = "game", han = "game" }
+-- The faces per script of the interface language (SPEC-27 §5, ADR 0045). The six faces above have Latin letters only, so
+-- for another script every face is one of the Noto files, which also have Latin letters: "addon" is the faces above,
+-- any other value a key of Assets.fonts (Core/Locales.lua ApplyScriptFont).
+Assets.scriptFonts = { latin = "addon", cyrillic = "notoCyrillic", hangul = "notoHangul", han = "notoHan" }
 
 -- The pieces of the guild emblem drawn by the addon (SPEC-25 §3.5, M20.3): the shield, the six border styles and the eight
 -- symbols, copied from Azeroth Guild Finder (Media/, made by its tools/make_media.py), same owner, GPL-3.0 (ADR 0018). White

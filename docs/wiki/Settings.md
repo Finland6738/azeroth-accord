@@ -52,8 +52,8 @@ Accord speaks the language of your game client by default (**Automatic**). The m
 - **Names that come from the game stay in the game's language**: classes, races, zones, items, recipes, ranks and quests are written by the game, not by Accord.
 - A language is listed only when its translation is **complete** and your game client can **draw its letters**. The French, German, Spanish, Portuguese, Russian, Korean and Chinese texts are a **first translation** made for Accord (with the words of the game's own interface) and not yet reviewed by native speakers: if one reads wrong or unnatural, or is too long for its box, please report it with the *Translation report* issue template on GitHub (the glossaries are in `docs/translations/` of the repository).
 - One table serves the variants of a language: a Mexican Spanish client uses Spanish, a Portuguese client Brazilian Portuguese, and a Traditional Chinese client Simplified Chinese.
-- The names of the languages in the menu are each written with the game's font of their own script, so a Korean player finds *한국어* even when Accord is in English.
-- Russian, Korean and Chinese use the game's own fonts (Accord's fonts have Latin letters only). If your client cannot draw one of these scripts, that language is not listed; if you had chosen it, Accord goes back to Automatic and says so once in the chat.
+- The names of the languages in the menu are each written with a font of their own script, so a Korean player finds *한국어* even when Accord is in English.
+- Russian, Korean and Chinese use the Noto fonts that come with Accord (restart the game once after the update; see [Languages](Languages)), or the game's own font on a client of that language. The *Font* choice does not change them.
 - Wrong or clumsy translation? Report it with the [Translation report](https://github.com/Finland6738/azeroth-accord/issues/new?template=translation.yml) form.
 
 ### Colour vision

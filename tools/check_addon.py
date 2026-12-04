@@ -38,7 +38,7 @@ def _path(base, rel):
     return os.path.join(base, *re.split(r"[\\/]", rel.strip()))
 
 
-FONT_FAMILIES = ("Outfit", "JetBrainsMono", "Orbitron")
+FONT_FAMILIES = ("Outfit", "JetBrainsMono", "Orbitron", "NotoSans", "NotoSansKR", "NotoSansSC")
 MEDIA_PATH = re.compile(r"Media[\\/]+([A-Za-z0-9_.\\/-]+?)(?=[\"'\s]|$)")
 
 

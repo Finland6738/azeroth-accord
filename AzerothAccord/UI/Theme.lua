@@ -585,11 +585,12 @@ end
 -- load falls back to the game font for that object. Returns the number of objects that use the game font.
 function Theme.SetupFonts(source)
 	source = source or (ns.Config and ns.Config.db and ns.Config:Get("account.settings.font")) or "addon"
-	-- the script of the interface language (SPEC-27 §5, M23.2): a non-Latin one uses the game's fonts for every face
+	-- the script of the interface language (SPEC-27 §5, ADR 0045): a non-Latin one uses one font of that script for every
+	-- face, whatever `source` says
 	local script = ns.Locales and ns.Locales.Script() or "latin"
 	-- LANG-46 (review L10N-01): a Russian, Korean or Chinese client gives its names (classes, zones, items, players) in its
-	-- own script even when Accord is in a Latin language, and the files of Media/Fonts have no Cyrillic, Hangul or Han:
-	-- on such a client every face uses the game's fonts, which draw Latin as well
+	-- own script even when Accord is in a Latin language, and the six faces have no Cyrillic, Hangul or Han: on such a
+	-- client every face uses the game's own file, which draws Latin as well
 	if script == "latin" and ns.Locales and ns.Locales.ClientTable then
 		script = ns.Locales.Script(ns.Locales.ClientTable())
 	end
@@ -604,25 +605,20 @@ function Theme.SetupFonts(source)
 			Theme.fontObjects[id] = obj
 		end
 		local ok = false
-		if byScript == "game" then
-			-- LANG-41/42: the client's own file of that script, or a game font object (a family with every alphabet)
-			if ns.Locales.ApplyScriptFont(obj, script, size) then
-				Theme.fontStatus[id] = "game"
-				fallbacks = fallbacks + 1
-				ok = nil
-			end
+		local status
+		if byScript ~= "addon" then
+			local set, from = ns.Locales.ApplyScriptFont(obj, script, size)
+			if set then ok, status = true, from end
 		elseif source ~= "game" then
 			ok = obj:SetFont(asset.path, size, "") and true or false
+			status = ok and "addon" or nil
 		end
-		if ok == nil then   -- set above
-			ok = true
-		elseif not ok then
+		if not ok then
 			obj:SetFont(gameFontPath(asset.fallback), size, "")
-			Theme.fontStatus[id] = "game"
-			fallbacks = fallbacks + 1
-		else
-			Theme.fontStatus[id] = "addon"
+			status = "game"
 		end
+		Theme.fontStatus[id] = status
+		if status == "game" then fallbacks = fallbacks + 1 end
 	end
 	return fallbacks
 end
@@ -649,10 +645,10 @@ function Theme.NewText(parent, id, token, layer)
 	return fs
 end
 
--- Draws `fs` with the game font of `script` (the name of a language in the Language menu, SPEC-27 LANG-34): the name of
+-- Draws `fs` with the font of `script` (the name of a language in the Language menu, SPEC-27 LANG-34): the name of
 -- Korean is read in Hangul even when Accord is in English. A Latin script, or a client that cannot set the font, gets the
 -- face of `id` back, so a row that is reused for another choice never keeps the font of the last one. Returns true when
--- the game font of the script was set. The scripts come from Locales.LANGS (one row per language, M23.6 adds its own).
+-- the font of the script was set. The scripts come from Locales.LANGS (one row per language, M23.6 adds its own).
 function Theme.SetScriptFont(fs, id, script)
 	if script and script ~= "latin" and ns.Locales and ns.Locales.ApplyScriptFont then
 		local spec = Theme.fontSpecs[Theme.FontId(id)]

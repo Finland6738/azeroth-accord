@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (Russian, Korean and Chinese shown as empty boxes, #605)
+
+- Accord ships **Noto Sans**, **Noto Sans KR** and **Noto Sans SC** (SIL OFL 1.1, [ADR 0045](docs/adr/0045-bundled-noto-fonts-for-cyrillic-hangul-and-han.md)) and uses them for the three languages and their names in the menus; a client of that language keeps the game's font. The addon grows by about 4.9 MB (about 2.4 MB compressed).
+- With a Latin interface, names typed by players in those alphabets are still not covered.
+- New files: **restart the game** (a `/reload` is not enough). Checked in the tests (every character of the three tables is in its font), **not in the real client**.
+
 ### Documentation (realm guild catalogue, M24.1, #530)
 
 - Design and plan of **M24**, an opt-in catalogue of the realm's guilds for players without a guild, to build before `v1.0.0`: [SPEC-25 §16](docs/specs/SPEC-25-guild-discovery.md#16-il-catalogo-delle-gilde-del-reame-m24), [M24 roadmap](docs/roadmap/M24-realm-guild-catalogue.md), open questions Q270–Q278 and risks R59–R60 in SPEC-10. Docs only: the addon does not change.
