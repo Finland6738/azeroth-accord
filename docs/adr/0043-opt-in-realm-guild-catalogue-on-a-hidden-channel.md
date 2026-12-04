@@ -1,6 +1,6 @@
 # 0043. An opt-in realm guild catalogue: officers announce a summary on a hidden channel (amends 0035)
 
-- Status: Accepted (design; built in M24)
+- Status: Superseded by [ADR 0044](0044-realm-guild-catalogue-by-proximity-no-channel.md) the same day (the owner's answers: no channel, no announcements, the catalogue grows by proximity)
 - Date: 2026-12-04 (M24.1, issue #530; the owner decided on 2026-12-04 to build it before v1.0.0)
 - Amends: [ADR 0035](0035-public-guild-profile-only-on-request-only-by-whisper.md), point 3 ("no public channel, no catalog, no periodic message")
 

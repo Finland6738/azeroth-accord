@@ -5,7 +5,7 @@ Specifica della milestone M20 ([roadmap](../roadmap/M20-guild-discovery.md)): un
 **Le decisioni del proprietario del 2026-11-30:**
 
 1. **La regola della riservatezza resta.** "Nessun dato esce dalla gilda" ([ADR 0001](../adr/0001-client-only-addon-guild-only-data.md), [SPEC-00 §3](SPEC-00-vision-scope.md#3-cosa-resta-fuori-sempre)) vale per tutto ciò che Accord ha oggi. M20 aggiunge **nuove schede di informazioni pubbliche**, prese da Guild Finder; è pubblico solo ciò che esse contengono. Roster, note, banca, like e ogni altro insieme restano privati. L'eccezione, stretta, è in [ADR 0035](../adr/0035-public-guild-profile-only-on-request-only-by-whisper.md).
-2. **Solo su richiesta.** Nessun canale pubblico e nessun catalogo condiviso di tutte le gilde: il profilo si chiede con il clic destro su un giocatore e viaggia in whisper di addon tra i due client. Il catalogo di Guild Finder sul canale nascosto non si porta (§12.2); il canale pubblico di OneForAll è stato rifiutato dal server e poi spento quando lo usavano in molti. **Modificata il 2026-12-04** (issue #530, [ADR 0043](../adr/0043-opt-in-realm-guild-catalogue-on-a-hidden-channel.md)): da M24 una gilda **può scegliere** di annunciare un riassunto del profilo su un canale nascosto del reame (§16); senza quella scelta vale tutto ciò che è scritto qui.
+2. **Solo su richiesta.** Nessun canale pubblico e nessun catalogo condiviso di tutte le gilde: il profilo si chiede con il clic destro su un giocatore e viaggia in whisper di addon tra i due client. Il catalogo di Guild Finder sul canale nascosto non si porta (§12.2); il canale pubblico di OneForAll è stato rifiutato dal server e poi spento quando lo usavano in molti. **Da M24** (issue #530, [ADR 0044](../adr/0044-realm-guild-catalogue-by-proximity-no-channel.md)): una gilda **può scegliere** di essere chiesta da sola quando un giocatore senza gilda incontra un suo membro (§16); sempre in whisper, sempre senza canale.
 3. **Due schede per chi non ha gilda:** *Discover*, la gilda del giocatore chiesto; *Discovered guilds*, le gilde chieste prima, tenute su questo computer.
 4. **Nessun whisper diretto dal profilo.** Chi cerca una gilda non può sussurrare ai membri dal profilo. Il contatto passa dalla candidatura di M22, e rispondono gli ufficiali.
 5. **Prendere tutto ciò che serve dai sorgenti di Guild Finder**, rifare la grafica nello stile di Accord e lasciare il vecchio repository come storia.
@@ -17,15 +17,15 @@ Guild Finder (`azeroth-guild-finder`) è dello stesso proprietario e ha la stess
 
 **Criterio di uscita** (M20.6, nel gioco): un personaggio senza gilda fa clic destro su un membro di una gilda che usa Accord. Si apre un pannello laterale con il profilo che gli ufficiali hanno scelto, e nient'altro della gilda. La gilda compare poi in *Discovered guilds*. Il clic destro su un giocatore la cui gilda non ha Accord mostra ciò che dà il gioco e dice che dalla gilda non è arrivata nessuna risposta di Accord.
 
-Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione italiana in `itIT.lua`, [ADR 0015](../adr/0015-interface-and-documentation-languages.md)). Le scelte ancora aperte sono in [SPEC-10](SPEC-10-risks-open-questions.md) (Q141–Q180, e Q127 per la destinazione Personale senza gilda; le candidature di M22 Q224–Q229; il catalogo di M24 Q270–Q277), ciascuna con una proposta che si applica in attesa della risposta.
+Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione italiana in `itIT.lua`, [ADR 0015](../adr/0015-interface-and-documentation-languages.md)). Le scelte ancora aperte sono in [SPEC-10](SPEC-10-risks-open-questions.md) (Q141–Q180, e Q127 per la destinazione Personale senza gilda; le candidature di M22 Q224–Q229; il catalogo di M24 Q270–Q278), ciascuna con una proposta che si applica in attesa della risposta.
 
 ## 1. Principi
 
 | # | Regola | Che cosa vuol dire qui |
 |---|---|---|
 | DIS-01 | **Solo le schede pubbliche escono** | Una risposta porta solo le parti del profilo accese dagli ufficiali (§3), costruite da un elenco chiuso di campi. Nessun altro insieme, nessun nome di membro, nessuna nota, nessun dato del roster (§6.5). |
-| DIS-02 | **Solo su richiesta** | Il profilo parte solo come risposta a un `GPROF` arrivato in whisper; mai su un canale pubblico, mai senza una domanda, mai a più persone insieme. Da M24 l'unica eccezione è il **riassunto** di una gilda che ha scelto il catalogo (§16.3, CAT-01). |
-| DIS-03 | **Solo in whisper** | Richiesta e risposta sono whisper di addon tra due client. Nessun inoltro a terzi. Il canale e il catalogo di M24 (§16) portano solo i riassunti delle gilde che li scelgono; il profilo intero resta in whisper. |
+| DIS-02 | **Solo su richiesta** | Il profilo parte solo come risposta a un `GPROF` arrivato in whisper; mai su un canale pubblico, mai senza una domanda, mai a più persone insieme. Da M24 la domanda può partire da sola, da un'unità, per le gilde che hanno scelto il catalogo (§16.4, CAT-01). |
+| DIS-03 | **Solo in whisper** | Richiesta e risposta sono whisper di addon tra due client. Nessun canale nuovo, nessun inoltro a terzi; anche il catalogo di M24 (§16) passa solo in whisper. |
 | DIS-04 | **Spento finché gli ufficiali non pubblicano** | Una gilda non ha profilo finché un ufficiale non lo pubblica; ogni parte ha il suo interruttore (§3.2). Senza profilo la risposta è `none`. |
 | DIS-05 | **Scrivono il GM e gli ufficiali** | Il record `gprofile` si accetta solo da un ufficiale secondo il roster di chi lo riceve (NET-12), come il manuale (§4). |
 | DIS-06 | **Nessun whisper ai membri** | Il pannello non offre mai *Whisper* né i nomi dei membri; il contatto è la candidatura di M22 (decisione 4). |
@@ -422,8 +422,8 @@ Ogni pagina nuova (editor del profilo, *Discover*, *Discovered guilds*) ha nella
 
 | Modulo | Perché |
 |---|---|
-| `Net/Channel.lua` | il canale nascosto pubblico: contro la decisione 2 e ADR 0035. **Da M24** si porta (§16.4, §16.10), per il catalogo che le gilde scelgono |
-| `Data/Catalog.lua`, `Net/Sync.lua` | il catalogo di tutte le gilde e la sua sincronizzazione sul canale: nessun catalogo (decisione 2). Da M24 di `Data/Catalog.lua` si portano solo le età e le regole INT-04 e INT-05; `Net/Sync.lua` (le elezioni e il catalogo rimandato da tutti) resta fuori (§16.10) |
+| `Net/Channel.lua` | il canale nascosto pubblico: contro la decisione 2 e ADR 0035 (anche M24 non ha un canale, §16.10) |
+| `Data/Catalog.lua`, `Net/Sync.lua` | il catalogo di tutte le gilde e la sua sincronizzazione sul canale: nessun catalogo condiviso (decisione 2; il catalogo di M24 è per prossimità, §16) |
 | `Data/Seed.lua` | annunci finti per il catalogo; la demo di Accord inventa le sue gilde scoperte (§13) |
 | `Net/Ping.lua` | il controllo del canale |
 | `Data/OwnListing.lua` | la copia della gilda solo dal GM e la pubblicazione `ANN`/`GLIST`: al suo posto l'insieme `gprofile` e la sincronizzazione di Accord |
@@ -586,169 +586,123 @@ sent ──(un ufficiale la registra)──> received ──> accepted | decline
 
 ## 16. Il catalogo delle gilde del reame (M24)
 
-Specifica di M24 ([roadmap](../roadmap/M24-realm-guild-catalogue.md)), scritta in M24.1 (issue #530). Il proprietario ha deciso il 2026-12-04 di farlo **prima della `v1.0.0`**. Le gilde che lo **scelgono** annunciano un **riassunto** del loro profilo pubblico su un **canale nascosto del reame**; i giocatori senza gilda con Accord vedono così le gilde del reame in un elenco, come il *Find a Guild* di Guild Finder, senza dover prima incontrare un loro membro. Il clic destro *Discover guild* (§6–§8) resta, e resta il solo modo di avere il profilo **confermato**. L'eccezione alla decisione 2 e ad [ADR 0035](../adr/0035-public-guild-profile-only-on-request-only-by-whisper.md) (punto 3: nessun canale, nessun catalogo) è in [ADR 0043](../adr/0043-opt-in-realm-guild-catalogue-on-a-hidden-channel.md).
+Specifica di M24 ([roadmap](../roadmap/M24-realm-guild-catalogue.md)), scritta in M24.1 (issue #530) e **rifatta lo stesso giorno con le risposte del proprietario** (2026-12-04, Q270–Q277). Il proprietario ha deciso di farlo **prima della `v1.0.0`**. Le gilde che lo **scelgono** entrano da sole nell'elenco dei giocatori senza gilda **per prossimità**: quando un giocatore senza gilda con Accord **incontra** un membro di quella gilda (bersaglio, mouseover, gruppo), il suo client chiede da solo il profilo pubblico a quel membro, da client a client, con il `GPROF` di §6. Nessun canale, nessun annuncio, nessun messaggio periodico. La decisione è in [ADR 0044](../adr/0044-realm-guild-catalogue-by-proximity-no-channel.md), che sostituisce [ADR 0043](../adr/0043-opt-in-realm-guild-catalogue-on-a-hidden-channel.md) (il canale nascosto della prima versione di questa sezione).
 
-**Interruttore.** Tutto M24 sta dietro l'interruttore `catalog` di `Core/Features.lua`, che **richiede** `discovery` (`Features.REQUIRES`) ed è **spento fino a M24.7**. Spento: nessun client entra nel canale, nessun annuncio parte o si accetta, l'insieme `gcat` non si scrive né si sincronizza, e *Discovered guilds* è quella di §9.3.
+**Le decisioni del proprietario del 2026-12-04** (risposte a Q270–Q277):
 
-**Criterio di uscita** (M24.7, nel gioco): un ufficiale accende *List in the realm catalogue*; un personaggio senza gilda dello stesso reame e della stessa fazione, che non ha mai incontrato un membro di quella gilda, la vede nell'elenco entro un'ora con l'etichetta *Not confirmed*; quando prende come bersaglio l'ufficiale che l'ha annunciata, l'etichetta sparisce. L'ufficiale spegne l'interruttore e la gilda esce dall'elenco al prossimo accesso di chi guarda.
+1. **Prima della `v1.0.0`**, come M24.
+2. **Lo scelgono gli ufficiali**: un interruttore, spento di predefinito, salvato in un insieme nuovo `gcat` (Q270).
+3. **Nessuno annuncia** (Q271) e **nessun canale** (Q272, Q276 non servono più).
+4. **Per prossimità, da client a client** (Q273): chi non ha gilda incontra un membro con Accord di una gilda che **non ha in elenco** e la chiede; se la gilda è già in elenco, la aggiorna **al più una volta al giorno**, poi quella gilda dorme 24 ore. **Incontrare** vuol dire che il gioco dà un'unità: bersaglio, mouseover, gruppo o incursione (non le barre dei nomi).
+5. **Nessun limite** al numero di gilde e nessuna scadenza; **solo la fazione** (Q273).
+6. Ci si candida solo dal **profilo intero** (Q274): qui ogni copia è già intera.
+7. *Discovered guilds* diventa **Find a guild**, con il filtro *All · Discovered · Catalogue* (Q275).
+
+**Interruttore.** Tutto M24 sta dietro l'interruttore `catalog` di `Core/Features.lua`, che **richiede** `discovery` (`Features.REQUIRES`) ed è **spento fino a M24.7**. Spento: nessuna richiesta automatica parte, nessuna si accetta, l'insieme `gcat` non si scrive né si sincronizza, e *Discovered guilds* è quella di §9.3.
+
+**Criterio di uscita** (M24.7, nel gioco): un ufficiale accende *List in the realm catalogue*. Un personaggio senza gilda della stessa fazione passa il mouse su un membro con Accord di quella gilda, senza clic destro: entro pochi secondi la gilda è in *Find a guild* sotto *Catalogue*, confermata. Lo stesso personaggio che passa il mouse su un altro membro della stessa gilda nelle 24 ore seguenti non manda nulla. Una gilda che non ha acceso l'interruttore non entra mai da sola.
 
 ### 16.1 Principi
 
 | # | Regola | Che cosa vuol dire qui |
 |---|---|---|
-| CAT-01 | **Solo chi sceglie** | Una gilda è nel catalogo solo se un ufficiale accende l'interruttore (§16.2), **spento** di predefinito, e solo mentre il profilo è pubblicato (DIS-04). Spegnere l'uno o l'altro ritira l'annuncio. |
-| CAT-02 | **Solo un riassunto delle parti accese** | L'annuncio si costruisce da un elenco chiuso di campi delle parti accese (§16.3), come `GuildProfile.Public`: mai un campo di una parte spenta, mai un testo lungo, mai un nome di membro. |
-| CAT-03 | **Annunciano gli ufficiali** | Solo il client del GM e degli ufficiali di una gilda in catalogo entra nel canale per annunciare; i membri no (§16.4, Q271). |
-| CAT-04 | **Chi cerca ascolta** | Il giocatore senza gilda ascolta; manda al più una domanda breve, senza nulla di suo (§16.5). Un personaggio che il server non lascia scrivere nel canale riceve lo stesso. |
-| CAT-05 | **Non confermato finché il gioco non lo dice** | Un annuncio è *Not confirmed* finché il gioco non mostra che il mittente, o un giocatore chiesto con *Discover guild*, è in quella gilda (§16.7). |
-| CAT-06 | **Nessun nome salvato** | I nomi di chi annuncia restano in memoria per la sessione e non si mostrano mai; il catalogo salvato ha solo i riassunti (§16.8). |
-| CAT-07 | **Poco traffico, e misurato** | Un annuncio per gilda all'ora, con la soppressione tra ufficiali; limiti per mittente e per gilda; il simulatore misura il canale (§16.6). |
-| CAT-08 | **Si spegne da solo se il server non vuole** | Un canale rifiutato, limitato o bandito non si forza: il client riprova con calma o resta in ascolto (§16.4, R59). |
+| CAT-01 | **Solo chi sceglie** | Un membro risponde a una richiesta automatica solo se la sua gilda ha acceso l'interruttore (§16.2) e ha il profilo pubblicato (DIS-04). Il clic destro *Discover guild* (§8) resta per ogni gilda, come prima. |
+| CAT-02 | **Solo il profilo pubblico** | La risposta è la stessa `data` di §6.1: solo le parti accese, da un elenco chiuso (DIS-01). Mai un nome di membro. |
+| CAT-03 | **Nessun canale, nessun annuncio** | Tutto passa in whisper tra due client, come §6 (DIS-02, DIS-03); senza incontri non parte nulla. |
+| CAT-04 | **Solo con un'unità** | Una richiesta automatica parte solo da un'unità che il gioco dà (bersaglio, mouseover, gruppo, incursione), quindi il nome della gilda è sempre confermato dal gioco (§6.4): nessuna copia *non confermata*. |
+| CAT-05 | **Una volta al giorno per gilda** | Una gilda già in elenco si aggiorna al più una volta ogni 24 ore; una gilda chiesta senza risposta dorme 24 ore anche lei (§16.4). |
+| CAT-06 | **Nessun limite, solo la fazione** | L'elenco non ha un numero massimo né una scadenza; entrano solo le gilde della propria fazione (Q273). |
+| CAT-07 | **Ciò che si trova resta qui** | Come DIS-08: nel file personale, mai mandato, mai nel backup. |
 
 ### 16.2 L'interruttore degli ufficiali
 
-- **Dove**: nella pagina *Publish* del profilo pubblico (§4), sotto gli interruttori delle parti: **List in the realm catalogue** (*Mostra nel catalogo del reame*), **spento** di predefinito; si accende solo con il profilo pubblicato. Il tooltip dice che cosa esce (il riassunto di §16.3), a chi (ogni giocatore con Accord del reame e della fazione nel canale) e che i personaggi degli ufficiali online si vedono nel canale (§16.9).
-- **Dove si salva**: un insieme nuovo **`gcat`**, un record `catalog` = `{ on = true | false, since = giorno }` (`since`: la prima accensione, per *Listed since*), scritto e passato solo dal GM e dagli ufficiali (NET-12, `authorAny`, come `gprofile`), al più **10 revisioni di un autore all'ora**, ≤ 128 B. Un **tipo di voci suo** in `Sync.OWN` (`kind = "gcat"`, campo `gc`, `gcb` nel `BHELLO`, 1 blocco, `sparse`: una gilda che non lo accende non paga nulla; il prefisso si sceglie in M24.2 tra quelli liberi); mai `"extra"`.
-- **Perché non un campo di `gprofile`** (Q270): un client fino a 0.23 rifiuta un record `gprofile` con un campo che non conosce (Q230) e perderebbe tutto il profilo; un record nuovo in `guildcfg` lo rifiuterebbe con `owner` e conterebbe i rifiuti per la quarantena (`Sync.REFUSED_LIMIT`). Un insieme che il client vecchio non conosce si ignora (§5).
-- **Spegnerlo** manda un ritiro (§16.5, `del`) dal client di chi lo spegne, se è nel canale; ogni altro ufficiale smette di annunciare quando riceve il record.
+- **Dove**: nella pagina *Publish* del profilo pubblico (§4), sotto gli interruttori delle parti: **List in the realm catalogue** (*Mostra nel catalogo del reame*), **spento** di predefinito; si accende solo con il profilo pubblicato. Il tooltip dice che cosa vuol dire: *Players without a guild who meet one of your members with Accord (target, mouse over, group) receive your public profile on their own, without asking.*
+- **Dove si salva** (Q270, deciso): un insieme nuovo **`gcat`**, un record `catalog` = `{ on = true | false, since = giorno }` (`since`: la prima accensione, per *Listed since* se servirà), scritto e passato solo dal GM e dagli ufficiali (NET-12, `authorAny`, come `gprofile`), al più **10 revisioni di un autore all'ora**, ≤ 128 B. Un **tipo di voci suo** in `Sync.OWN` (`kind = "gcat"`, campo `gc`, `gcb` nel `BHELLO`, 1 blocco, `sparse`: una gilda che non lo accende non paga nulla; il prefisso si sceglie in M24.2 tra quelli liberi); mai `"extra"`.
+- **Perché non un campo di `gprofile`**: un client fino a 0.23 rifiuta un record `gprofile` con un campo che non conosce (Q230) e perderebbe tutto il profilo; un record nuovo in `guildcfg` lo rifiuterebbe con `owner` e conterebbe i rifiuti per la quarantena (`Sync.REFUSED_LIMIT`). Un insieme che il client vecchio non conosce si ignora (§5).
+- **Spegnerlo** basta: i membri smettono di rispondere alle richieste automatiche appena ricevono il record. Le copie già tenute da chi non ha gilda restano finché non le toglie (CAT-06); al prossimo aggiornamento la risposta `none` o il silenzio non le cancella.
 
-### 16.3 Che cosa si annuncia
+### 16.3 Che cosa viaggia
 
-Il riassunto `s` è costruito da `GuildCatalog.Summary(record, gcat)` copiando **solo** questi campi, e solo se la loro parte è accesa (§3.2):
+La **stessa risposta** del clic destro: `data`, `same` o `none` di §6.1, con le parti accese e le statistiche, i raid e i numeri se le loro parti sono accese. Non c'è un riassunto a parte (Q277 non serve più): chi trova una gilda ha subito la pagina intera, e *Apply* funziona come da *Discover* (Q274).
 
-| Campo | Parte | Note |
-|---|---|---|
-| `sub`, `emb` | Identity | il sottotitolo e lo stemma (≤ 48 B); **mai** il logo personalizzato (fino a 15000 caratteri, §3.8): chi apre la pagina lo chiede con il profilo intero (§16.8) |
-| `lang` | About | la maschera delle lingue; **mai** `desc` |
-| `pace`, `tags`, `days`, `t0`, `t1` | Activity | |
-| `rec`, `want`, `newb` | Recruitment | servono a *Recruiting only* e *Looking for my class* |
-| `minL`, `minI` | Requirements | **mai** `note` |
-| `m`, `a7` | Members | solo se la parte è accesa e con almeno 5 attivi (§3.4), dal calcolo dell'ora già in memoria |
+- **La richiesta automatica** è un `GPROF` `ask` con un campo in più: `a = 1` (automatica).
+- **La risposta a una richiesta automatica** porta `c = 1` (la gilda è in catalogo); un client aggiornato la manda solo con `gcat.on` (§16.5).
+- **Client vecchi**: un membro con Accord fino a 0.23 non conosce `a` e risponde come a un clic destro, anche se la sua gilda non ha scelto il catalogo. Per tenere la scelta degli ufficiali, **chi chiede tiene una risposta automatica solo se porta `c = 1`**; le altre si scartano e la gilda dorme 24 ore (proposta, Q278). Costa una risposta scartata finché i membri non aggiornano.
+- **Il logo** (§6.7) non si chiede da solo: `lask` parte solo quando chi guarda apre la pagina della gilda (proposta, Q278), così un passaggio in città non scarica loghi da 11 KB.
 
-Accanto al riassunto, nel messaggio: `g` = nome della gilda (dal gioco, sul client di chi annuncia), `f` = fazione, `h` = l'impronta della risposta intera di §6.1 (`GuildProfile.Print` della risposta filtrata, così chi ha già la copia di *Discovered guilds* sa se è la stessa), `at` = `upd`, `first` = *Listed since* (`since` di `gcat`).
+### 16.4 Quando parte una richiesta automatica
 
-- **Mai**: `desc`, `note`, `disc` (Contact), i progressi nei raid e i numeri dell'attività (§3.6, §3.7), il logo, `cls`, `u7lo`/`u7hi`, `max`, nessun nome, GUID o grado, nulla di un altro insieme. Restano nella pagina intera, che si chiede in whisper (§16.8).
-- **Misura**: il messaggio al più **512 B** di CBOR prima della compressione (proposta: con ogni campo al massimo circa 330 B; si misura in M24.2), quindi 2 pezzi di AceComm nel caso peggiore; chi riceve scarta oltre **768 B**.
-- **Validazione**: `GuildProfile.Sanitize` sui campi del riassunto, la stessa di §3.3 (testi senza controlli, `|` raddoppiato, limiti, elenchi chiusi); un campo fuori dall'elenco chiuso si **toglie** (non rende l'annuncio non valido: un client più nuovo può aggiungere campi); `g` come in `Discovery.CleanName`; `f` deve essere la fazione del canale e di chi riceve.
+Sul client di **chi non ha gilda**, con `discovery` e `catalog` accesi, fuori dalla modalità demo (`Net/Discovery.lua`, `Discovery:Auto(unità)`):
 
-### 16.4 Il canale
+1. **Gli eventi**: `PLAYER_TARGET_CHANGED` (`target`), `UPDATE_MOUSEOVER_UNIT` (`mouseover`), `GROUP_ROSTER_UPDATE` (ogni `party1..4` e `raid1..40`). Mai le barre dei nomi (decisione 4).
+2. **L'unità vale** se è un altro giocatore (`UnitIsPlayer`, mai sé stessi), della **propria fazione** (`UnitFactionGroup`), e il gioco dà una gilda (`GetGuildInfo(unità)`).
+3. **La gilda**: con l'id di `Discovery.GuildId` (reame, fazione, nome della gilda):
+   - **non in elenco** → si chiede;
+   - **in elenco**, aggiornata più di **24 ore** fa e non chiesta nelle ultime 24 ore → si chiede **una volta** (`h` = l'impronta tenuta: la risposta è `same` se non è cambiata);
+   - altrimenti nulla: la gilda **dorme** fino a 24 ore dopo l'ultima richiesta automatica, con o senza risposta (CAT-05).
+4. **Una richiesta alla volta**: mentre una richiesta automatica aspetta (15 s, §6.3), nessun'altra parte; tra due richieste automatiche almeno **5 s** (proposta, Q278: in una capitale il mouseover tocca decine di gilde al minuto, e così sono al più 12 whisper al minuto di circa 40 B). Una gilda saltata per questo si chiede al prossimo incontro.
+5. **Senza risposta** entro 15 s: nessun messaggio a chi gioca (era automatica); la gilda dorme 24 ore. La richiesta automatica **non** conta nei limiti delle richieste a mano (`ASK_LIMIT`, `ASK_EVERY` di §6.3): il clic destro funziona sempre.
+6. **Mai** in combattimento, durante il silenzio dei boss, dentro un'istanza con la pausa accesa (Q265), o con il personaggio in una gilda.
 
-- **Nome**: `AzAccordGuildsA` per l'Alleanza e `AzAccordGuildsH` per l'Orda (proposta, Q272). Un canale personalizzato vive già per reame; la fazione nel nome tiene separate le due anche se su Forever i canali personalizzati fossero comuni alle fazioni **[verificare]**. Il nome **non cambia più dopo il rilascio** (il gioco ricorda i canali abbandonati, R4 di Guild Finder); il formato cambia con il tipo e la versione del messaggio, mai con il canale.
-- **Canale permanente**, mai temporaneo: un canale temporaneo non accetta messaggi degli addon (Guild Finder, SPEC-02 §1 di quel progetto).
-- **Chi entra**: (1) il client del **GM e degli ufficiali** di una gilda con `gcat.on` e il profilo pubblicato; (2) ogni personaggio **senza gilda** con `catalog` acceso (CAT-04). Nessun altro: un membro, o un ufficiale di una gilda non in catalogo, non entra (R59: il canale di OneForAll è stato spento quando lo usavano in molti).
-- **Entrata** (portata da `Net/Channel.lua` di Guild Finder): 5 s dopo l'ingresso nel mondo (il client entra prima in General e nei canali della zona), `JoinChannelByName` (nel dump) e attesa di 5 s dell'avviso `YOU_JOINED`; se il canale c'è già (dopo un `/reload`) si adotta. Il canale si toglie da tutte le finestre della chat (`ChatFrame_RemoveChannel`, nel dump) subito, dopo 1 s e dopo 5 s e a ogni schermata di caricamento; si sposta in fondo (`C_ChatInfo.SwapChatChannelsByChannelIndex`, nel dump) fuori dal combattimento, così `/1` resta General; gli avvisi di entrata e uscita e le righe del canale si nascondono con i filtri della chat.
-- **Limite dei canali**: il client ne ammette 10 **[verificare su Forever]**. Con 10 canali Accord **non chiede** l'entrata (stamperebbe un errore), lo dice **una volta** per sessione (*The guild catalogue needs a free chat channel: leave one with /leave*) e riprova ogni 60 s. Non lascia mai un canale del giocatore.
-- **Rifiuti**: un avviso `THROTTLED`, `BANNED` o un nome rifiutato, o nessuna risposta, si riprova dopo **60 s**, e dopo **5 fallimenti** di fila solo al prossimo accesso. Se l'invio nel canale fallisce (il server non lascia scrivere i personaggi di livello basso, R1 di Guild Finder, o un risultato di `SendAddonMessage` diverso da `Success`), il client resta **in ascolto** per la sessione: chi annuncia non annuncia più, chi cerca non manda più `ask`, e `/accord debug` lo dice.
-- **Uscita** (`LeaveChannelByName`, nel dump): quando il personaggio non è più tra chi entra (entra in una gilda non in catalogo o senza esserne ufficiale, l'ufficiale perde il grado, la gilda spegne `gcat` o ritira il profilo, l'interruttore `catalog` è spento). Un canale lasciato dal giocatore con `/leave` si riprende solo al prossimo accesso.
-- **Pausa nelle istanze** (Q265): con la pausa accesa gli annunci periodici aspettano l'uscita; il canale resta.
+Il **sonno** di ogni gilda (`asked` = l'ora dell'ultima richiesta automatica) si tiene nel file personale, così vale anche dopo un `/reload` o un altro accesso; si tiene **per gilda**, mai il nome del giocatore chiesto.
 
-### 16.5 Il messaggio `GCAT`
+### 16.5 Chi risponde
 
-Un tipo nuovo di [SPEC-02 §2](SPEC-02-network-protocol.md#2-formato), con il prefisso `AzAccord` e il formato di Accord (non quello di Guild Finder, §16.10), distribuzione `CHANNEL` sul canale di §16.4:
+- Il **giocatore chiesto**, con le regole di §6.2, risponde a un `ask` con `a = 1` **solo** se la sua gilda ha `gcat.on` e il profilo pubblicato; altrimenti **in silenzio** (una gilda che non ha scelto non dice nemmeno di usare Accord). A un `ask` senza `a` risponde come oggi.
+- **I suoi limiti non cambiano** (§6.3): una risposta per mittente ogni 10 minuti, 20 `data` e 40 risposte all'ora; le richieste automatiche contano con le altre. Proteggono chi risponde, non chi cerca, quindi restano anche con "nessun limite" (decisione 5): una risposta saltata per il limite fa solo dormire quella gilda 24 ore per chi chiede.
 
-| `k` | Da → a | Campi | Priorità |
-|---|---|---|---|
-| `ann` | un ufficiale → il canale | `g`, `f`, `s` (§16.3), `h`, `at`, `first` | `BULK` |
-| `del` | un ufficiale → il canale | `g`, `f`, `at` (il ritiro dell'annuncio) | `NORMAL` |
-| `ask` | chi cerca → il canale | nulla (la domanda "chi c'è?"; il nome del mittente lo dà il server) | `BULK` |
+### 16.6 Find a guild
 
-**Quando si annuncia** (`Net/CatalogNet.lua`):
+- *Discovered guilds* (§9.3) diventa **Find a guild** (*Trova una gilda*, Q275): una lista sola, una riga per gilda, con un comando a segmenti **All · Discovered · Catalogue** (predefinito *All*) e gli stessi filtri. *Discovered* sono le gilde chieste con il clic destro; *Catalogue* quelle arrivate da sole (§16.3, `c = 1`). Una gilda chiesta anche a mano resta *Catalogue* finché la sua gilda è in catalogo.
+- **Le righe** come §9.3, con l'icona `campaign` e la parola *Catalogue* per le gilde arrivate da sole; mai il nome del giocatore chiesto.
+- **Nessun limite** (CAT-06): `Discovered.MAX` (100) non vale più; la tabella scorre e si ordina come oggi. Una gilda non aggiornata da 30 giorni ha ancora l'età nel colore di avviso (§9.3); *Remove* la toglie, e una gilda tolta **non torna da sola** (`hidden`, nel file personale) finché chi guarda non la chiede con il clic destro.
+- **Avviso**: una gilda nuova arrivata da sola non fa un toast (sarebbe rumore in città); la riga di stato della pagina dice *N new guilds since you last looked* (proposta, Q278).
+- **Stati vuoti**: *No guild yet. Guilds that list themselves appear here when you meet one of their members (target, mouse over or group); right-click a player and choose Discover guild for any other guild.*
+- **Accessibilità**: le regole di §11; *Catalogue* ha l'icona, la parola e il tooltip, mai solo il colore.
 
-1. **Al turno**: ogni ufficiale nel canale arma un turno a **60 min ± 15 min** (ritardo estratto di nuovo a ogni turno; il primo da 2 a 10 minuti dopo l'entrata, così l'annuncio non dice l'ora esatta dell'accesso). Al turno annuncia solo se, da quando l'ha armato, **non ha sentito** un `ann` della propria gilda con la stessa `h` o più nuovo (soppressione, come Guild Finder SPEC-02 §5): con 5 ufficiali online la gilda manda circa un annuncio all'ora, non cinque.
-2. **Dopo una modifica**: l'ufficiale che pubblica, salva il profilo con contenuto nuovo o accende `gcat` annuncia dopo 5–30 s; gli altri aspettano il loro turno.
-3. **Su domanda**: un `ask` sentito arma una risposta dopo **2–10 s** casuali, che salta se nel frattempo è passato un `ann` della gilda; ogni gilda risponde alle domande al più **una volta ogni 30 minuti** (in tutto, al più circa 3 annunci all'ora per gilda).
+### 16.7 Fiducia e spam
 
-**Chi cerca** manda `ask` 10–20 s dopo l'entrata nel canale e quando apre la pagina (§16.8), al più **una volta ogni 15 minuti**. Chi annuncia ignora più di un `ask` per mittente ogni 10 minuti e più di **20** `ask` all'ora in tutto.
+- **Confermato sempre**: la richiesta parte solo da un'unità, quindi il nome della gilda della risposta si confronta con `GetGuildInfo(unità)` come in §6.4, e una risposta di un'altra gilda si scarta. Resta ciò che §6.4 dice già: chi cerca non può provare che il profilo l'abbia scritto un ufficiale.
+- **Gilde finte**: impossibili senza un'unità del gioco in quella gilda; un client modificato può solo mentire sul profilo della propria gilda, come oggi (ADR 0035).
+- **Spam**: chi chiede manda al più una richiesta automatica ogni 5 s e una per gilda al giorno; chi risponde ha i limiti di §6.3 e la quarantena di `Transport` per chi inonda.
 
-**Ritiro**: `del` parte quando un ufficiale spegne `gcat` o ritira il profilo. Chi riceve lo accetta solo se il mittente ha annunciato la stessa gilda in questa sessione (memoria) o se la gilda è confermata da quel mittente (§16.7); un `ann` con `at` più nuovo la riporta. Senza `del` ricevuto, l'annuncio scade da solo (§16.6).
+### 16.8 Riservatezza
 
-### 16.6 Limiti, scadenza e traffico
+- **Chi non ha gilda** fa sapere al membro incontrato, una volta al giorno per gilda, che ha Accord e nessuna gilda: il client di chi risponde non lo mostra e non lo salva (conta solo in `/accord debug`), come per il clic destro (§6.5). *What I share* (riga *Guild catalogue*, solo senza gilda) lo dice. Nessun interruttore del giocatore (ADR 0031).
+- **La gilda in catalogo** manda il suo profilo pubblico a chi la incontra senza che lo chieda con un clic: è ciò che gli ufficiali scelgono (CAT-01), e il tooltip dell'interruttore lo dice.
+- **Nessun nome** di membro esce, nessun canale mostra chi gioca, nulla si manda a terzi.
 
-| Regola | Valore (proposta, Q273) |
-|---|---|
-| Un mittente annuncia **una sola gilda** in 24 ore; il secondo `ann` di un'altra gilda lo fa ignorare per 24 ore, con le sue gilde non confermate (INT-04 di Guild Finder) | 1 gilda / 24 h |
-| `ann` accettati per mittente | 6 all'ora, poi ignorato per l'ora |
-| Gilde tenute per reame e fazione | 500; esce quella sentita meno di recente, mai una confermata prima di una non confermata |
-| *May be inactive* (l'età nel colore di avviso) | 7 giorni senza `ann` |
-| Nascosta dall'elenco | 14 giorni senza `ann` |
-| Tolta dal file | 30 giorni senza `ann` |
-| Quarantena | più di 3 `ann` non validi in 10 minuti: il mittente si ignora per la sessione; la quarantena di `Transport` per chi inonda il decodificatore ([SPEC-11 §6.3](SPEC-11-data-trust.md)) vale anche nel canale |
+### 16.9 Traffico
 
-**Traffico** (da misurare nel simulatore in M24.4, `Tests/test_catalog_sim.lua`): un annuncio è di circa 300–500 B (2 pezzi). Con **100 gilde** in catalogo, 1 annuncio all'ora per gilda più quelli su domanda (al più 2 in più all'ora), il canale porta da circa **0,6 a 2 KB/min** che **ogni** client nel canale riceve; ogni ufficiale ne manda al più circa **25 B/min**, molto sotto il limite del client più carico (2 KB/min, [SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10)); chi cerca manda al più un `ask` di circa 20 B ogni 15 minuti. I limiti di invio di ChatThrottleLib (800 B/s) e il limite del server per prefisso **[verificare su Forever]** valgono come per ogni messaggio di Accord. Nel canale vale inoltre un **intervallo minimo di 1,2 s** tra due invii dello stesso client (dato pratico di OneForAll, NET-01 di Guild Finder). Il traffico della gilda non cambia, salvo il record `gcat` (≤ 128 B) a ogni cambio.
+- **Chi non ha gilda**: al più una richiesta automatica ogni 5 s (circa 40 B) e una per gilda al giorno; una risposta `data` di 1–2,5 KB per gilda nuova, `same` (circa 30 B) per una già tenuta e non cambiata. In una capitale con 200 gilde della fazione, il primo giorno al più 200 risposte (circa 400 KB in tutto, distribuiti nei minuti in cui le incontra), poi solo quelle cambiate.
+- **Chi risponde**: i limiti di §6.3, quindi al più circa 50 KB/ora nel caso peggiore, come oggi (§10).
+- **La gilda**: solo il record `gcat` (≤ 128 B) a ogni cambio; il budget di [SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10) non cambia.
+- Nessun messaggio periodico: senza incontri M24 non aggiunge traffico.
 
-### 16.7 Fiducia, spam e conferma
+### 16.10 Guild Finder: che cosa si prende
 
-Senza un server e senza firme, chiunque abbia un Accord modificato può annunciare una gilda falsa o una gilda vera con un testo falso. Accord **non** prova che l'annuncio sia della gilda; lo dice:
-
-- **Non confermato** (*Not confirmed*, icona `warning` e la frase *Not confirmed in game yet: target one of its members to confirm*): ogni gilda che arriva solo dal canale.
-- **Confermato** quando il gioco lo mostra, in uno di questi modi:
-  1. una risposta `GPROF` da un giocatore chiesto con un'unità, con il nome della gilda uguale a quello del gioco (§6.4, il `confirmed` di §9.3);
-  2. un'unità (bersaglio, mouseover, gruppo) il cui nome è quello di **chi ha annunciato** la gilda in questa sessione (memoria) e per cui `GetGuildInfo(unità)` dà lo stesso nome della gilda (`UNIT_TARGET`, `UPDATE_MOUSEOVER_UNIT`, `GROUP_ROSTER_UPDATE`); vedere un membro qualsiasi della gilda prova solo che la gilda esiste, non che l'annuncio è suo, quindi non basta.
-- **Impronte diverse**: se la risposta `GPROF` di un membro confermato ha un'impronta diversa da quella annunciata con lo stesso `at`, vince la copia del membro; chi ha annunciato quella gilda si ignora per la sessione e le sue gilde non confermate si nascondono.
-- **Gilde inventate**: restano non confermate, scadono dopo 14 giorni senza annunci e costano un personaggio per gilda al giorno (§16.6). Chi guarda può toglierle (*Remove*, §9.3): una gilda tolta non torna per 30 giorni (`hidden`, nel file personale).
-- **Candidature**: *Apply* (M22) resta solo nella pagina intera ricevuta in whisper da un membro (§16.8, §15), mai da un riassunto del canale (Q274).
-- **Ordine**: l'elenco segue l'ordine scelto da chi guarda (§9.3); nessuna classifica, nessuna gilda messa in evidenza.
-
-### 16.8 Come si sfoglia
-
-- **Una pagina sola**: *Discovered guilds* (§9.3) diventa **Find a guild** (*Trova una gilda*, Q275) e mostra **le gilde scoperte e quelle del catalogo** insieme, una riga per gilda, con un comando a segmenti **All · Discovered · Listed** (predefinito *All*) e gli stessi filtri (`UI/FilterModel.lua`); i filtri che vogliono un campo che il riassunto non ha (nessuno, nella proposta di §16.3) trattano il dato mancante come "non so" e non nascondono la riga.
-- **Le righe**: stemma, nome, impegno, attività, reclutamento, requisiti, *Listed since*, età; un'icona `campaign` con la parola *Listed* per le gilde del catalogo, `warning` con *Not confirmed* per quelle non confermate; mai il nome di chi ha annunciato.
-- **Una gilda in tutte e due** (scoperta e nel catalogo): la riga è quella della copia di *Discovered guilds* (il profilo intero) con l'etichetta *Listed*; se `h` annunciata è diversa, la riga dice *Updated: open to refresh*.
-- **Aprire una gilda solo del catalogo**: la pagina della gilda (§9.2) con il riassunto, le sezioni che non ha vuote con *Not in the listing*, e il pulsante **Load full profile**: un `GPROF ask` (§6) a **chi ha annunciato** quella gilda in questa sessione, scelto in memoria e mai mostrato, con i limiti di §6.3. La risposta va in *Discovered guilds* come ogni scoperta (con `confirmed` solo con un'unità). Senza un mittente sentito in questa sessione: *Full profile: right-click one of its members and choose Discover guild, or open this page again when an officer is online*.
-- ***Discover guild*** (§8) **non cambia**: resta il modo di vedere la gilda di un giocatore incontrato, anche se la gilda non è nel catalogo, ed è il modo di confermare.
-- **Stati vuoti**: nessun canale (*The guild catalogue is not available: …* con il motivo di §16.4), nessuna gilda ancora (*No guild of this realm is listed yet. Guilds appear here when one of their officers is online*), filtri che nascondono tutto (§11).
-- **Accessibilità**: le regole di §11; *Listed* e *Not confirmed* hanno l'icona, la parola e il tooltip, mai solo il colore.
-
-### 16.9 Riservatezza
-
-| Che cosa esce | A chi | Perché si accetta |
-|---|---|---|
-| Il riassunto di §16.3 | chi è nel canale del reame e della fazione | la gilda l'ha scelto (CAT-01); sono parti già pubbliche del profilo (§3) |
-| Il **nome del personaggio** di chi annuncia e che è online, e che è un ufficiale di quella gilda | chi è nel canale; con `/join` del nome chiunque, anche senza Accord, vede i messaggi e l'elenco dei membri del canale | inevitabile in un canale; il tooltip dell'interruttore lo dice (§16.2); il primo annuncio non dice l'ora esatta dell'accesso (§16.5) |
-| Il nome di **chi cerca**, che è senza gilda e ha Accord | chi è nel canale (l'elenco dei membri del canale) | inevitabile in un canale; la pagina lo dice in *What I share* (riga *Guild catalogue*, solo senza gilda) |
-
-- **Non esce**: nessun nome di membro, nessun testo libero lungo, nessun dato di un altro insieme; l'`ask` non porta nulla.
-- **Non si salva**: i nomi sentiti nel canale (né in `AzerothAccordPersonalDB`, né nella coda di fine sessione, né in `/accord debug`, che conta solo); le gilde del catalogo sono nel **file personale** e non entrano nel backup, in un'esportazione o in un messaggio (DIS-08).
-- **Il giocatore senza gilda non ha un interruttore** per non entrare (ADR 0031); un personaggio che non vuole il canale lo lascia con `/leave` e Accord non lo riprende fino al prossimo accesso (Q276).
-
-### 16.10 Il formato di Guild Finder: non si riusa
-
-Guild Finder usava il canale `AzGuildFinder`, il prefisso `AzGF` e i messaggi `ANN`, `DEL`, `CATREQ`, `CATACK`, `CAT`, `DETREQ`, `DETACK`, `DET`. Accord **non** li riusa:
-
-- **Il modello è diverso**: in Guild Finder ogni membro annunciava e ogni client rimandava il suo catalogo agli altri con un'elezione (`CATREQ`/`CATACK`, 959 righe di `Net/Sync.lua`); in Accord annunciano solo gli ufficiali e nessuno rimanda le gilde degli altri (ogni annuncio è di prima mano, §16.7).
-- **I campi sono diversi**: l'annuncio di Guild Finder porta `own` (proprietario), `cont` (personaggi da contattare: nomi, contro DIS-06) e il dettaglio a parte; Accord ha un record solo (§3.1) e il dettaglio viaggia con `GPROF`.
-- **Nessun client da servire**: Guild Finder resta come storia (decisione 5) e non si pubblica più; entrare nel suo canale mescolerebbe due protocolli che si scartano a vicenda (le regole INT-03 e INT-04 di Guild Finder ignorerebbero i mittenti di Accord).
-- **Si porta invece** ciò che non dipende dal formato: l'entrata, il nascondere e lo spostare del canale, il limite dei canali e i filtri della chat (`Net/Channel.lua`); la soppressione degli annunci periodici (SPEC-02 §5 di Guild Finder); le regole d'integrità INT-04 e INT-05 e le età (`Data/Catalog.lua`, con valori nuovi, §16.6).
+Nulla del canale (`Net/Channel.lua`), del catalogo (`Data/Catalog.lua`) o della sua sincronizzazione (`Net/Sync.lua`): restano fuori come in §12.2. La lista e i filtri vengono già da Guild Finder (§12.1). Il nome della pagina *Find a guild* è quello di Guild Finder.
 
 ### 16.11 Che cosa cambia nel codice
 
 | File | Che cosa | Passo |
 |---|---|---|
 | `Core/Features.lua` | l'interruttore `catalog`, `REQUIRES = { "discovery" }`, spento fino a M24.7 | M24.2 |
-| `Data/GuildCatalog.lua` (nuovo) | l'insieme `gcat` (record, autorità, limiti); `Summary` (l'elenco chiuso di §16.3) e `CleanSummary`; il catalogo nel file personale con le età, i limiti di §16.6, la conferma e le gilde nascoste | M24.2 |
+| `Data/GuildCatalog.lua` (nuovo) | l'insieme `gcat` (record, autorità, limiti); `GuildCatalog:Listed()` per chi risponde | M24.2 |
 | `Net/Store.lua`, `Net/Sync.lua` | la definizione di `gcat` e il suo tipo di voci in `Sync.OWN` | M24.2 |
-| `Net/Channel.lua` (nuovo, da Guild Finder) | entrata, uscita, nascondere, spostare, filtri, limite dei canali, rifiuti, modo in ascolto | M24.3 |
-| `Core/Compat.lua` | `JoinChannelByName`, `LeaveChannelByName`, `GetChannelName`, `GetChannelList`, `ChatFrame_RemoveChannel`, `C_ChatInfo.SwapChatChannelsByChannelIndex`, i filtri della chat | M24.3 |
-| `Net/Transport.lua` | la distribuzione `CHANNEL` (il numero del canale chiesto a ogni invio, l'intervallo di 1,2 s, mai nella coda di fine sessione, accettata solo per `GCAT`) | M24.3 |
-| `Net/CatalogNet.lua` (nuovo) | il tipo `GCAT`: turni, soppressione, risposte agli `ask`, ritiri; la ricezione e i limiti; la conferma passiva dalle unità | M24.4 |
-| `Net/Discovery.lua` | `Ask` verso chi ha annunciato (il nome dalla memoria del catalogo, mai mostrato) | M24.5 |
-| `UI/DiscoveredGuilds.lua` e il suo modello, `UI/Discover.lua`, `UI/DiscoverModel.lua` | *Find a guild*: le due fonti, il segmento, le etichette, *Load full profile*, gli stati vuoti | M24.5 |
+| `Data/Discovered.lua` | senza `MAX`; i campi `cat` (arrivata da sola), `asked` (sonno), `hidden` (tolta) | M24.2 |
+| `Net/Discovery.lua` | `Discovery:Auto(unità)` con le regole di §16.4 (eventi, sonno, una alla volta, 5 s); `a` nell'`ask` e `c` nella risposta; chi risponde segue §16.5 | M24.3, M24.4 |
+| `UI/DiscoveredGuilds.lua` e il suo modello, `UI/Discover.lua` | *Find a guild*: il segmento, *Catalogue*, la riga delle gilde nuove, *Remove* che nasconde, gli stati vuoti; il logo chiesto all'apertura | M24.5 |
 | `UI/ProfileEditor.lua`, `UI/ProfileEditorModel.lua` | l'interruttore di §16.2 nella pagina *Publish* | M24.6 |
-| `UI/Settings*` (*What I share*), `Locale/*.lua` | la riga *Guild catalogue*; i testi nuovi nelle nove lingue | M24.5, M24.6 |
-| `/accord debug` | la sezione *Catalog*: stato del canale, motivo dell'ultimo rifiuto, annunci mandati, sentiti, accettati e scartati per motivo, gilde tenute; mai un nome | M24.3, M24.4 |
+| *What I share*, `Locale/*.lua`, `docs/specs/ui-icons.md` | la riga *Guild catalogue*; i testi nuovi nelle nove lingue; `campaign` per *Catalogue* | M24.5, M24.6 |
+| `/accord debug`, sezione *Discovery* | richieste automatiche mandate, saltate (sonno, una alla volta, combattimento), risposte, silenzi; mai un nome o una gilda | M24.3, M24.4 |
 
-**SavedVariables**:
-
-- `AzerothAccordPersonalDB.catalog[<reame>|<fazione>][<id della gilda>]` = `{ g, f, s, h, at, first, heard, seen, confirmed }` (`id` come `Discovery.GuildId`; `heard` l'ultimo `ann`, `seen` il primo), e `AzerothAccordPersonalDB.catalogHidden[<id>]` = giorno in cui chi guarda l'ha tolta; per tutto l'account, fuori dai dati della gilda, come `discovered` (§9.3). Ogni voce letta dal file si rifà sicura con `CleanSummary`.
-- Nel file della gilda: l'insieme `gcat` come ogni insieme.
-- Nessuna impostazione nuova del giocatore. Lo schema di salvataggio non cambia (le chiavi nuove nascono vuote); una versione vecchia che legge il file personale non le tocca.
+**SavedVariables**: in `AzerothAccordPersonalDB.discovered[id]` i campi nuovi `cat`, `asked`, `hidden` (le voci vecchie restano valide); nel file della gilda l'insieme `gcat`. Nessuna impostazione nuova del giocatore; lo schema di salvataggio non cambia.
 
 ### 16.12 Da verificare nel gioco
 
 | Che cosa | Perché | Passo |
 |---|---|---|
-| `JoinChannelByName` di un canale permanente, l'avviso `YOU_JOINED`, `ChatFrame_RemoveChannel`, lo spostamento e i filtri | nel dump, provati solo con il client finto (Guild Finder li aveva scritti ma il canale non è stato provato a lungo con molti client) | M24.3, M24.7 |
-| I messaggi degli addon su `CHANNEL` accettati dal server, e da quale livello del personaggio | R1 di Guild Finder: OneForAll ha visto i personaggi di livello basso rifiutati | M24.7 |
-| I canali personalizzati per fazione o comuni, e per reame | il nome con la fazione funziona in tutti e due i casi; l'id del reame dal nome del mittente | M24.7 |
-| Il limite di 10 canali | Guild Finder lo aveva da confermare | M24.7 |
-| Il limite del server per prefisso e per canale, e se il canale viene limitato o spento con molti client | R59 | dopo l'uscita |
+| `UPDATE_MOUSEOVER_UNIT` e `GetGuildInfo("mouseover")` per un giocatore di un'altra gilda, e il nome con il cognome di Forever in `UnitFullName` | §16.4; provati solo con il client finto | M24.3, M24.7 |
+| Molti whisper di addon brevi verso giocatori diversi in una capitale (uno ogni 5 s) senza righe "not found" né limiti del server | §16.4, [SPEC-02 §1.1](SPEC-02-network-protocol.md#11-destinatari-dei-whisper) | M24.7 |
+| La risposta di un membro con la versione 0.23 a una richiesta automatica (scartata perché senza `c`) | §16.3, Q278 | M24.7 |
