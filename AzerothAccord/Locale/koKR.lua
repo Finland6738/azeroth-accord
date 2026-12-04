@@ -5026,6 +5026,32 @@ L["DISC_LIST_EMPTY"] = "아직 알아본 길드가 없습니다. 플레이어를
 L["DISC_LIST_NO_MATCH"] = "필터에 맞는 길드가 없습니다."
 L["DISC_LIST_COUNT"] = "길드 %d / %d개"
 
+-- Find a guild: the realm guild catalogue (M24.5, SPEC-25 §16.6, §16.8)
+L["VIEW_FIND_GUILD"] = "길드 찾기"
+L["PAGEHELP_FIND_GUILD"] = "찾은 길드로, 이 컴퓨터에 보관되며 절대 보내지 않습니다. 길드 알아보기로 물어본 길드와, 길드원을 대상으로 지정하거나 마우스를 올리거나 함께 파티를 할 때 저절로 들어오는 서버 길드 목록의 길드입니다. 줄을 클릭하면 프로필을 읽고, 거르고 정렬해 비교하세요."
+L["DISC_SEG_ALL"] = "전체"
+L["DISC_SEG_DISCOVERED"] = "알아본 길드"
+L["DISC_SEG_CATALOGUE"] = "목록 등록"
+L["DISC_COL_SOURCE"] = "출처"
+L["DISC_COL_SOURCE_TIP"] = "목록 등록: 길드가 스스로 목록에 올려 저절로 들어왔습니다. 빈칸: 길드 알아보기로 직접 물어본 길드입니다."
+L["DISC_CATALOGUE_TIP"] = "목록 등록: 스스로 목록에 올린 길드로, 길드원을 만났을 때 들어왔습니다."
+L["DISC_REMOVE_HIDE_TIP"] = "이 목록에서 길드를 뺍니다. 저절로 다시 들어오지 않으며, 길드원을 오른쪽 클릭하면 돌아옵니다. 한 번 더 클릭해 확인하세요."
+L["DISC_NEW_ONE"] = "지난번에 본 뒤 새 길드 1개"
+L["DISC_NEW_MANY"] = "지난번에 본 뒤 새 길드 %d개"
+L["DISC_FIND_EMPTY"] = "아직 길드가 없습니다. 목록에 올린 길드는 길드원을 만나면(대상, 마우스 올리기, 파티) 여기에 나타납니다. 다른 길드는 플레이어를 오른쪽 클릭해 길드 알아보기를 고르세요."
+L["DISC_FIND_EMPTY_DISCOVERED"] = "아직 직접 알아본 길드가 없습니다. 플레이어를 오른쪽 클릭해 길드 알아보기를 고르세요."
+L["DISC_FIND_EMPTY_CATALOGUE"] = "아직 목록에서 온 길드가 없습니다. 목록에 올린 길드는 길드원을 만나면(대상, 마우스 올리기, 파티) 여기에 나타납니다."
+L["DISC_LOAD_FULL"] = "전체 프로필 불러오기"
+L["DISC_LOAD_FULL_TIP"] = "길드원에게 길드 프로필을 로고와 함께 다시 요청합니다. 길드 알아보기와 같은 요청이며 같은 제한이 있습니다."
+L["DISC_LOAD_NONE"] = "지금은 이 길드의 누구에게도 요청할 수 없습니다. 길드원을 오른쪽 클릭해 길드 알아보기를 고르세요."
+L["DISC_LOAD_ASKING"] = "요청을 보내는 중입니다."
+L["DISC_LOAD_NOANSWER"] = "응답이 없습니다. 나중에 다시 시도하거나 길드원을 오른쪽 클릭해 길드 알아보기를 고르세요."
+L["SHARE_INTRO_GUILDLESS"] = "길드가 없으면 이 캐릭터는 길드에 아무것도 공개하지 않습니다. 다음은 저절로 보내는 것입니다."
+L["SHARE_CATALOGUE"] = "길드 목록"
+L["SHARE_TO_CATALOGUE"] = "대상: 만난 길드원, 귓속말로"
+L["SHARE_WHEN_CATALOGUE"] = "길드원을 대상으로 지정하거나 마우스를 올리거나 함께 파티를 할 때, 길드당 하루 한 번까지 보냄"
+L["SHARE_CATALOGUE_TEXT"] = "클라이언트가 그 길드원에게 길드의 공개 프로필을 요청합니다. 상대는 당신이 Accord를 쓰고 길드가 없다는 것을 알게 됩니다. 상대의 클라이언트는 이를 표시하지도 저장하지도 않습니다."
+
 -- M21.3: guild security, the alternation suggestion (SPEC-26 §3.8)
 L["SEC_PROBABLY_ALT"] = "%s의 부캐릭터일 가능성"
 

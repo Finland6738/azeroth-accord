@@ -398,6 +398,17 @@ Ogni pagina nuova (editor del profilo, *Discover*, *Discovered guilds*) ha nella
 - *Stati vuoti*: *Discover* senza richieste dice come chiedere e i ripieghi; in attesa i secondi; *none*, nessuna risposta e il limite dicono perché e che fare; *Discovered guilds* vuoto dice come scoprire una gilda; con i filtri che nascondono tutto, *No guild matches the filters* e *Reset filters*; la pagina dei membri dice *Not published* e chi può pubblicarlo.
 - Da provare nel gioco (M20.6): le scale dell'interfaccia 0,64 e 1,15, i tre temi, 1024 × 768, il fuoco del campo Discord.
 
+**Revisione di M24.5 (*Find a guild*, la riga *Guild catalogue* di *What I share*)**, fuori dal gioco:
+
+- *Contrasto*: solo i token del tema; il segmento è quello del kit (il segmento scelto ha il fondo `control-active` e la spunta), *Catalogue* è in `text-2`, la riga del conteggio in `text-3`. Nessun testo sugli stemmi.
+- *Mai solo il colore*: *Catalogue* ha l'icona `campaign` **e** la parola, e il tooltip della riga la spiega; il segmento scelto ha la spunta; le gilde nuove sono una frase con il numero.
+- *Misura dei caratteri*: nessun testo sotto `Small`; le frasi degli stati vuoti vanno a capo.
+- *Tastiera*: `Esc` chiude la finestra, `PagSu` e `PagGiù` scorrono la tabella con il puntatore sopra; il segmento, i filtri e *Remove* si usano col puntatore, come le altre barre dell'addon; ogni gilda si può chiedere anche con `/accord guild Nome`.
+- *Tooltip*: il titolo della colonna *Source* dice che cosa vuol dire la cella vuota; *Remove* dice che la gilda non torna da sola e che il clic destro la riporta; la riga di una gilda del catalogo dice perché è lì; *Load full profile* dice che cosa fa e, spento, perché (il tooltip compare anche da spento).
+- *Load full profile*: icona **e** parole; l'esito è una riga di testo con l'icona (`schedule`, `warning`), mai il solo colore.
+- *Schermi piccoli*: il segmento ha la sua riga sopra i filtri, che vanno a capo; con la finestra stretta le colonne fisse si restringono e il testo tagliato si legge nel tooltip. La colonna *Source* si aggiunge alle altre: **da provare nel gioco** a 720 punti e alle scale 0,64 e 1,15.
+- *Stati vuoti*: nessuna gilda; nessuna gilda *Discovered*; nessuna dal catalogo; nessuna che passi i filtri (con *Reset filters*). Ognuno dice perché e il passo seguente.
+
 ## 12. Inventario di Guild Finder
 
 ### 12.1 Che cosa si porta
@@ -597,7 +608,7 @@ Specifica di M24 ([roadmap](../roadmap/M24-realm-guild-catalogue.md)), scritta i
 5. **Nessun limite** al numero di gilde e nessuna scadenza; **solo la fazione** (Q273).
 6. Ci si candida solo dal **profilo intero** (Q274): qui ogni copia è già intera.
 7. *Discovered guilds* diventa **Find a guild**, con il filtro *All · Discovered · Catalogue* (Q275).
-8. **I dettagli** (Q278, stesso giorno): almeno 5 s tra due richieste automatiche, una alla volta, fuori dai limiti del clic destro; una risposta automatica si tiene solo con `c = 1`; il logo solo all'apertura della pagina; nessun toast per una gilda nuova; una gilda tolta non torna da sola.
+8. **I dettagli** (Q278, stesso giorno): almeno 5 s tra due richieste automatiche, una alla volta, fuori dai limiti del clic destro; una risposta automatica si tiene solo con `c = 1`; il logo solo all'apertura della pagina (poi cambiato: Q279, il pulsante *Load full profile*); nessun toast per una gilda nuova; una gilda tolta non torna da sola.
 
 **Interruttore.** Tutto M24 sta dietro l'interruttore `catalog` di `Core/Features.lua`, che **richiede** `discovery` (`Features.REQUIRES`) ed è **spento fino a M24.7**. Spento: nessuna richiesta automatica parte, nessuna si accetta, l'insieme `gcat` non si scrive né si sincronizza, e *Discovered guilds* è quella di §9.3.
 
@@ -629,7 +640,7 @@ La **stessa risposta** del clic destro: `data`, `same` o `none` di §6.1, con le
 - **La richiesta automatica** è un `GPROF` `ask` con un campo in più: `a = 1` (automatica).
 - **La risposta a una richiesta automatica** porta `c = 1` (la gilda è in catalogo); un client aggiornato la manda solo con `gcat.on` (§16.5).
 - **Client vecchi**: un membro con Accord fino a 0.23 non conosce `a` e risponde come a un clic destro, anche se la sua gilda non ha scelto il catalogo. Per tenere la scelta degli ufficiali, **chi chiede tiene una risposta automatica solo se porta `c = 1`**; le altre si scartano e la gilda dorme 24 ore (Q278, deciso). Costa una risposta scartata finché i membri non aggiornano.
-- **Il logo** (§6.7) non si chiede da solo: `lask` parte solo quando chi guarda apre la pagina della gilda (Q278, deciso), così un passaggio in città non scarica loghi da 11 KB.
+- **Il logo** (§6.7) non si chiede da solo, così un passaggio in città non scarica loghi da 11 KB. Una gilda arrivata da sola (`cat`) **non mostra il logo nell'elenco**, e il logo si chiede solo quando chi guarda preme **Load full profile** sulla sua pagina, mai all'apertura (Q279, deciso dal proprietario il 2026-12-04; sostituisce il punto 3 di Q278, *all'apertura della pagina*: allora non c'era a chi chiederlo, §16.16).
 
 ### 16.4 Quando parte una richiesta automatica
 
@@ -655,8 +666,10 @@ Il **sonno** di ogni gilda (`asked` = l'ora dell'ultima richiesta automatica) si
 ### 16.6 Find a guild
 
 - *Discovered guilds* (§9.3) diventa **Find a guild** (*Trova una gilda*, Q275): una lista sola, una riga per gilda, con un comando a segmenti **All · Discovered · Catalogue** (predefinito *All*) e gli stessi filtri. *Discovered* sono le gilde chieste con il clic destro; *Catalogue* quelle arrivate da sole (§16.3, `c = 1`). Una gilda chiesta anche a mano resta *Catalogue* finché la sua gilda è in catalogo.
-- **Le righe** come §9.3, con l'icona `campaign` e la parola *Catalogue* per le gilde arrivate da sole; mai il nome del giocatore chiesto.
+- **Le righe** come §9.3, con l'icona `campaign` e la parola *Catalogue* per le gilde arrivate da sole; mai il nome del giocatore chiesto. Una gilda arrivata da sola mostra lo stemma, non il logo (Q279).
+- **Load full profile** (Q279), sulla pagina di una gilda arrivata da sola la cui risposta ha nominato un logo che non si tiene (con i loghi accesi): al clic una richiesta **a mano** di §6, con i suoi limiti, al giocatore bersagliato se è di quella gilda, altrimenti a un membro che ha risposto in questa sessione; il logo segue come dopo *Discover guild* (§6.7). Il nome del membro sta solo in memoria. Se non si può chiedere a nessuno, il pulsante è spento e il tooltip dice di fare clic destro su un membro (*Discover guild*).
 - **Nessun limite** (CAT-06): `Discovered.MAX` (100) non vale più; la tabella scorre e si ordina come oggi. Una gilda non aggiornata da 30 giorni ha ancora l'età nel colore di avviso (§9.3); *Remove* la toglie, e una gilda tolta **non torna da sola** (`hidden`, nel file personale) finché chi guarda non la chiede con il clic destro.
+- **Il clic destro dopo una risposta automatica** (Q280, deciso dal proprietario, 2026-12-04): per 10 minuti il membro non risponde di nuovo, quindi il pannello mostra la copia appena arrivata, non *No answer* (§16.16).
 - **Avviso**: una gilda nuova arrivata da sola non fa un toast (sarebbe rumore in città); la riga di stato della pagina dice *N new guilds since you last looked* (Q278, deciso).
 - **Stati vuoti**: *No guild yet. Guilds that list themselves appear here when you meet one of their members (target, mouse over or group); right-click a player and choose Discover guild for any other guild.*
 - **Accessibilità**: le regole di §11; *Catalogue* ha l'icona, la parola e il tooltip, mai solo il colore.
@@ -700,7 +713,7 @@ Nulla del canale (`Net/Channel.lua`), del catalogo (`Data/Catalog.lua`) o della 
 | `Net/Store.lua`, `Net/Sync.lua` | la definizione di `gcat` e il suo tipo di voci in `Sync.OWN` | M24.2 |
 | `Data/Discovered.lua` | senza `MAX`; i campi `cat` (arrivata da sola), `asked` (sonno), `hidden` (tolta) | M24.2 |
 | `Net/Discovery.lua` | `Discovery:Auto(unità)` con le regole di §16.4 (eventi, sonno, una alla volta, 5 s); `a` nell'`ask` e `c` nella risposta; chi risponde segue §16.5 | M24.3, M24.4 |
-| `UI/DiscoveredGuilds.lua` e il suo modello, `UI/Discover.lua` | *Find a guild*: il segmento, *Catalogue*, la riga delle gilde nuove, *Remove* che nasconde, gli stati vuoti; il logo chiesto all'apertura | M24.5 |
+| `UI/DiscoveredGuilds.lua` e il suo modello, `UI/Discover.lua` | *Find a guild*: il segmento, *Catalogue*, la riga delle gilde nuove, *Remove* che nasconde, gli stati vuoti; *Load full profile* per il logo | M24.5 |
 | `UI/ProfileEditor.lua`, `UI/ProfileEditorModel.lua` | l'interruttore di §16.2 nella pagina *Publish* | M24.6 |
 | *What I share*, `Locale/*.lua`, `docs/specs/ui-icons.md` | la riga *Guild catalogue*; i testi nuovi nelle nove lingue; `campaign` per *Catalogue* | M24.5, M24.6 |
 | `/accord debug`, sezione *Discovery* | richieste automatiche mandate, saltate (sonno, una alla volta, combattimento), risposte, silenzi; mai un nome o una gilda | M24.3, M24.4 |
@@ -746,6 +759,17 @@ Chi risponde e che cosa si tiene, con l'interruttore `catalog` ancora spento.
 - **Clic destro che sorpassa la richiesta automatica**: il membro manda una sola risposta ogni 10 minuti, quella alla richiesta automatica; la prende la richiesta a mano, il pannello la mostra e la gilda è marcata `cat` (§16.6). Valgono la gilda dell'unità e l'impronta mandata dalla richiesta automatica, anche per un clic destro dalla chat.
 - **Candidature**: `Discovery:AskedFor` dà anche i membri la cui risposta automatica è stata tenuta (in memoria, per la sessione), quindi *Apply* funziona anche dal catalogo.
 - `/accord debug`: la riga *automatic* conta anche, per chi risponde, le richieste automatiche ricevute e risposte.
-- **Resta** (M24.5): *(1)* il logo «all'apertura della pagina» (§16.3): oggi un membro manda `logo` solo entro 60 s dalla sua risposta (§6.7) e chi cerca non conserva il nome del membro (Q147), quindi aprendo la pagina più tardi non c'è a chi chiederlo; M24.5 deve decidere come. *(2)* Un clic destro **dopo** che la risposta automatica è arrivata, entro 10 minuti, non riceve risposta (limiti di §6.3): il pannello dice *No answer* e mostra sotto la copia appena arrivata; la pagina potrebbe mostrare direttamente quella copia.
+- **Lasciato a M24.5** e deciso lì dal proprietario (§16.16): *(1)* il logo «all'apertura della pagina», che non aveva a chi essere chiesto (un membro manda `logo` solo entro 60 s dalla sua risposta, §6.7, e chi cerca non conserva il suo nome, Q147); *(2)* il clic destro entro 10 minuti da una risposta automatica, che non riceveva risposta.
 - Provato nei test e nel simulatore (anche con un membro che ignora `a`, come fino alla `0.23`), **non nel client vero** [verify].
 
+### 16.16 Fatto in M24.5
+
+*Find a guild* di §16.6, con l'interruttore `catalog` ancora spento (spento, la pagina è quella di §9.3 e *Remove* cancella come prima).
+
+- **La pagina** (`UI/DiscoveredGuilds.lua`, `UI/DiscoverModel.lua`): il nome *Find a guild*; il segmento *All · Discovered · Catalogue* (per la sessione) sopra i filtri, che valgono per tutte le righe e che *Reset filters* azzera senza toccare il segmento; la colonna *Source* con `campaign` e *Catalogue* per le gilde `cat` (vuota per le altre); la riga *N new guilds since you last looked* (le gilde `cat` trovate dopo l'ultimo sguardo: l'ora dell'apertura e della chiusura della pagina in `discoveredSeen` del file personale); gli stati vuoti.
+- ***Remove*** (`Data/Discovered.lua`): lascia la nota `hidden` (§16.13). La gilda non si chiede e non rientra da sola, nemmeno con un logo arrivato tardi. La riporta il clic destro su un suo membro, anche su uno chiesto o sentito meno di 10 minuti prima (torna la copia tenuta in memoria, senza mandare nulla).
+- **Il logo** (proprietario, 2026-12-04, Q279): nessun logo nell'elenco per le righe `cat` e nessuna richiesta all'apertura di una pagina. La voce tiene `lg`, l'impronta del logo nominata dall'ultima risposta; *Load full profile* (`Discovery:LoadTarget`, `LoadFull`; icona `download`) compare solo quando `lg` non è il logo tenuto. Chi si chiede, in ordine: il **bersaglio** di quella gilda; poi i membri che hanno risposto in questa sessione (`AskedFor`, i più recenti prima). Chi ha risposto da meno di 10 minuti non risponde di nuovo: entro 60 s manda ancora il logo (parte il solo `lask`), dopo si passa al successivo. La richiesta conta nei limiti a mano, porta `n` e l'impronta tenuta, e per un membro chiesto per nome vale solo una risposta della gilda della pagina. È **silenziosa in chat** (il membro non l'ha scelto chi gioca): la pagina resta sulla gilda e scrive *in viaggio* o *nessuna risposta*. Dopo un `/reload` non ci sono membri in memoria: il pulsante è spento finché non si bersaglia un membro. Un clic destro *Discover guild* su un membro porta il logo come sempre, anche per una gilda del catalogo.
+- **Una richiesta apre la pagina *Discover* una volta sola**: l'ispezione che arriva dopo non riporta più la pagina sull'ultima richiesta (succedeva anche con *Ask now*, #481).
+- **Il clic destro dopo una risposta automatica** (proprietario, 2026-12-04, Q280; `Net/Discovery.lua`): per 10 minuti dalla risposta (il tempo in cui il membro non risponde, §6.3) non parte nulla; il pannello mostra quella risposta come se fosse del clic destro, apre la pagina e la scrive in chat. Vale anche per il pulsante *Discover* del bersaglio, per `/accord guild Nome` e per *Ask now* delle candidature, e non conta nei limiti delle richieste. Un membro fino a `0.23` risponde senza `c` (§16.3): la risposta non entra da sola, ma al clic destro si mostra e la gilda entra **a mano**. Entro 60 s dalla risposta il clic destro chiede anche il logo (§6.7). La memoria è della sessione: dopo un `/reload` il clic destro entro i 10 minuti dice ancora *No answer*, con la copia sotto.
+- ***What I share*** (§16.8): senza gilda la riga *Guild catalogue* e un'introduzione propria.
+- **Resta**: il segno `cat` non si toglie quando una gilda esce dal catalogo (una risposta al clic destro non porta `c`), anche se §16.6 dice *finché la sua gilda è in catalogo*. Provato nei test, **non nel client vero** [verify].

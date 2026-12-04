@@ -47,6 +47,9 @@ function Panel.Refresh(f)
 	if not info then return end
 	local rows = ns.ShareModel.Describe()
 	info.rows = rows
+	-- without a guild nothing is published to one: the intro says so when there is something to show (M24.5)
+	local guildless = ns.Shell ~= nil and ns.Shell.Guildless() and #rows > 0
+	info.intro:SetText(L[guildless and "SHARE_INTRO_GUILDLESS" or "SHARE_INTRO"])
 	for _, k in pairs(info.cards) do k.card:Hide() end
 	info.empty:SetShown(#rows == 0)
 	for _, row in ipairs(rows) do

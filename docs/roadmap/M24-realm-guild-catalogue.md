@@ -33,7 +33,7 @@ The owner opened the question in issue #530 (2026-12-03) and decided on 2026-12-
 9. **The details** (Q278, the same day):
    - at least 5 s between two automatic requests, one at a time, outside the right-click limits;
    - an automatic answer is kept only with `c = 1`;
-   - the logo only when the page opens;
+   - the logo only when the page opens (replaced in M24.5 by Q279: only when the player presses **Load full profile**);
    - no toast for a new guild, only *N new guilds since you last looked* on the page;
    - a removed guild does not come back on its own.
 
@@ -117,16 +117,18 @@ The owner opened the question in issue #530 (2026-12-03) and decided on 2026-12-
 - Scope:
   - *Discovered guilds* becomes **Find a guild**: the segment *All · Discovered · Catalogue*, the label *Catalogue* with `campaign`, and the line *N new guilds since you last looked*;
   - *Remove* hides a guild until the player asks for it by right-click;
-  - the logo is asked when the page opens;
+  - no logo in the list for a guild that arrived on its own, and **Load full profile** on its page to load it (owner, 2026-12-04, Q279; nothing is asked when a page opens);
+  - a right-click within 10 minutes of an automatic answer shows what just arrived (owner, 2026-12-04, Q280);
   - the empty states;
   - the row *Guild catalogue* in *What I share* (only without a guild);
   - the new texts in the nine locale tables;
   - the icon use added in `docs/specs/ui-icons.md`.
 - Done when:
-  - [ ] Every filter works on both kinds of rows; the segment shows the right rows.
-  - [ ] A removed guild does not come back on its own; a right-click brings it back.
-  - [ ] The accessibility review of §11 is in the PR.
-- Tests: `Tests/test_discovery.lua` (or a new file for the page model), `Tests/test_locales.lua`, `Tests/test_icon_rules.lua`.
+  - [x] Every filter works on both kinds of rows; the segment shows the right rows.
+  - [x] A removed guild does not come back on its own; a right-click brings it back.
+  - [x] The accessibility review of §11 is in the PR.
+- Done as (SPEC-25 §16.16): all behind `catalog`; the page opening asks nobody; *Load full profile* shows only when the last answer named a logo not held.
+- Tests: `Tests/test_find_guild.lua`, `Tests/test_locales.lua`, `Tests/test_icon_rules.lua`.
 - Docs: the wiki page *Guild Discovery*, CHANGELOG.
 
 ## M24.6 — The officers' switch

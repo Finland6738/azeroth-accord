@@ -5026,6 +5026,32 @@ L["DISC_LIST_EMPTY"] = "尚未了解任何公会。右键点击玩家并选择�
 L["DISC_LIST_NO_MATCH"] = "没有公会符合筛选条件。"
 L["DISC_LIST_COUNT"] = "%d / %d 个公会"
 
+-- Find a guild: the realm guild catalogue (M24.5, SPEC-25 §16.6, §16.8)
+L["VIEW_FIND_GUILD"] = "寻找公会"
+L["PAGEHELP_FIND_GUILD"] = "你找到的公会，保存在此电脑上，从不发送：用“了解公会”询问到的公会，以及服务器名录中的公会——当你将其成员设为目标、鼠标指向或与其组队时会自动出现。点击一行阅读资料；可筛选和排序进行比较。"
+L["DISC_SEG_ALL"] = "全部"
+L["DISC_SEG_DISCOVERED"] = "已了解"
+L["DISC_SEG_CATALOGUE"] = "名录"
+L["DISC_COL_SOURCE"] = "来源"
+L["DISC_COL_SOURCE_TIP"] = "名录：该公会自行登记并自动出现。空白：你用“了解公会”询问到的公会。"
+L["DISC_CATALOGUE_TIP"] = "名录：该公会自行登记，在你遇到其成员时出现。"
+L["DISC_REMOVE_HIDE_TIP"] = "将该公会移出此列表：它不会自动回来。右键点击其成员即可找回。再次点击以确认。"
+L["DISC_NEW_ONE"] = "自上次查看以来新增 1 个公会"
+L["DISC_NEW_MANY"] = "自上次查看以来新增 %d 个公会"
+L["DISC_FIND_EMPTY"] = "还没有公会。已登记的公会会在你遇到其成员（设为目标、鼠标指向或组队）时出现在这里；其他公会请右键点击玩家并选择“了解公会”。"
+L["DISC_FIND_EMPTY_DISCOVERED"] = "你还没有询问过任何公会。右键点击玩家并选择“了解公会”。"
+L["DISC_FIND_EMPTY_CATALOGUE"] = "还没有来自名录的公会。已登记的公会会在你遇到其成员（设为目标、鼠标指向或组队）时出现在这里。"
+L["DISC_LOAD_FULL"] = "加载完整资料"
+L["DISC_LOAD_FULL_TIP"] = "再次向成员询问公会资料及其自定义徽标。这与“了解公会”是同样的请求，限制相同。"
+L["DISC_LOAD_NONE"] = "目前没有可询问的该公会成员：请右键点击其成员并选择“了解公会”。"
+L["DISC_LOAD_ASKING"] = "请求正在发送中。"
+L["DISC_LOAD_NOANSWER"] = "没有回应。请稍后再试，或右键点击其成员并选择“了解公会”。"
+L["SHARE_INTRO_GUILDLESS"] = "没有公会时，此角色不向任何公会发布内容。以下是它自动发送的内容。"
+L["SHARE_CATALOGUE"] = "公会名录"
+L["SHARE_TO_CATALOGUE"] = "发送给：你遇到的公会成员，通过密语"
+L["SHARE_WHEN_CATALOGUE"] = "当你将其设为目标、鼠标指向或与其组队时发送，每个公会每天最多一次"
+L["SHARE_CATALOGUE_TEXT"] = "你的客户端向其询问公会的公开资料：对方会得知你使用 Accord 且没有公会。对方的客户端既不显示也不保存。"
+
 -- M21.3: guild security, the alternation suggestion (SPEC-26 §3.8)
 L["SEC_PROBABLY_ALT"] = "可能是 %s 的小号"
 

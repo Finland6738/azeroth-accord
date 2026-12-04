@@ -5025,6 +5025,32 @@ L["DISC_LIST_EMPTY"] = "No guild discovered yet. Right-click a player and choose
 L["DISC_LIST_NO_MATCH"] = "No guild matches the filters."
 L["DISC_LIST_COUNT"] = "%d of %d guilds"
 
+-- Find a guild: the realm guild catalogue (M24.5, SPEC-25 §16.6, §16.8)
+L["VIEW_FIND_GUILD"] = "Find a guild"
+L["PAGEHELP_FIND_GUILD"] = "The guilds you found, kept on this computer and never sent: the ones you asked for with Discover guild, and those of the realm catalogue, which arrive on their own when you target, mouse over or group with one of their members. Click a row to read its profile; filter and sort to compare them."
+L["DISC_SEG_ALL"] = "All"
+L["DISC_SEG_DISCOVERED"] = "Discovered"
+L["DISC_SEG_CATALOGUE"] = "Catalogue"
+L["DISC_COL_SOURCE"] = "Source"
+L["DISC_COL_SOURCE_TIP"] = "Catalogue: the guild lists itself and arrived on its own. Empty: you asked for it with Discover guild."
+L["DISC_CATALOGUE_TIP"] = "Catalogue: this guild lists itself and arrived when you met one of its members."
+L["DISC_REMOVE_HIDE_TIP"] = "Takes the guild out of this list: it does not come back on its own. A right-click on one of its members brings it back. Click again to confirm."
+L["DISC_NEW_ONE"] = "1 new guild since you last looked"
+L["DISC_NEW_MANY"] = "%d new guilds since you last looked"
+L["DISC_FIND_EMPTY"] = "No guild yet. Guilds that list themselves appear here when you meet one of their members (target, mouse over or group); right-click a player and choose Discover guild for any other guild."
+L["DISC_FIND_EMPTY_DISCOVERED"] = "No guild you asked for yet. Right-click a player and choose Discover guild."
+L["DISC_FIND_EMPTY_CATALOGUE"] = "No guild from the catalogue yet. Guilds that list themselves appear here when you meet one of their members (target, mouse over or group)."
+L["DISC_LOAD_FULL"] = "Load full profile"
+L["DISC_LOAD_FULL_TIP"] = "Asks a member for the guild's profile again, with its custom logo. It is a request like Discover guild, with the same limits."
+L["DISC_LOAD_NONE"] = "No member of this guild can be asked now: right-click one of its members and choose Discover guild."
+L["DISC_LOAD_ASKING"] = "The request is on its way."
+L["DISC_LOAD_NOANSWER"] = "No answer. Try again later, or right-click one of its members and choose Discover guild."
+L["SHARE_INTRO_GUILDLESS"] = "Without a guild, this character publishes nothing to a guild. This is what it sends on its own."
+L["SHARE_CATALOGUE"] = "Guild catalogue"
+L["SHARE_TO_CATALOGUE"] = "To: a member of a guild you meet, in a whisper"
+L["SHARE_WHEN_CATALOGUE"] = "sent when you target, mouse over or group with them, at most once a day per guild"
+L["SHARE_CATALOGUE_TEXT"] = "Your client asks them for their guild's public profile: they learn that you use Accord and have no guild. Their client neither shows nor saves it."
+
 -- M21.3: guild security, the alternation suggestion (SPEC-26 §3.8)
 L["SEC_PROBABLY_ALT"] = "Probably an alt of %s"
 

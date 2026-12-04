@@ -46,6 +46,7 @@ local function collect()
 	each("timeline", a.OfficersView.TIMELINE_ICONS)
 	each("buildctx", a.BuildsShell.CONTEXT_ICONS)
 	each("quests", a.QuestsView.ICONS)
+	each("find", a.DiscoveredView.ICONS)   -- Find a guild (M24.5)
 	-- the filters of the Quests page (issue #383), by their English label
 	for id, icon in pairs(a.QuestsView.CHIP_ICONS) do add("questchip", id, icon, L[a.QuestsView.CHIPS[id]]) end
 	each("rares", a.RaresView.ICONS)

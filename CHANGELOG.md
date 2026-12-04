@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (realm guild catalogue, Find a guild, M24.5, #530)
+
+- **Nothing to see yet**: still behind the switch `catalog`, off until M24.7.
+- With it on, *Discovered guilds* becomes **Find a guild**: one list with **All · Discovered · Catalogue** and the same filters for every row. A guild that arrived on its own has the megaphone and the word *Catalogue*, and no logo in the list. The page says how many arrived since you last looked.
+- **Remove** now keeps a guild out: it does not come back on its own, and a right-click on one of its members brings it back.
+- A right-click on a member who answered on their own in the last 10 minutes shows what they just sent, instead of *No answer* (they do not answer again in that time).
+- Opening the page or a guild never asks anybody for anything, no logo either. On a guild of the catalogue with a custom logo, **Load full profile** loads it: a request like *Discover guild*, to the member you target or to one who answered in this session (their name stays in memory only); greyed out when nobody can be asked.
+- Fixed on the way: the page *Discover* no longer jumps back to the latest request when the game's information arrives (it happened with *Ask now* too).
+- Without a guild, *What I share* has the row **Guild catalogue**, which says what an automatic request tells the member met.
+- Texts in the nine languages. Only Lua changed: `/reload` is enough. Checked in the tests, **not in the real client** (layout and column widths included).
+
 ### Changed (builds traffic limit)
 
 - The test limits for the **first exchange of the typical use of the builds** (50 simulated clients) go from 600 to **620 B/min** on average and from 2560 to **3072 B/min** for the busiest client, by the owner's decision ([SPEC-10 Q115](docs/specs/SPEC-10-risks-open-questions.md)). The test measured 602 and 2718: no extra traffic (over seven simulator seeds the average is 585, as before), only another random run after the send queue change (#474). The other traffic limits are unchanged. No addon code changed.
@@ -316,7 +327,6 @@ All notable changes to this project are documented here. The format follows [Kee
 - **Member card**: **Request craft** under each profession of another member opens the **New order** window with that member chosen; you pick the recipe there, from the list known for the profession, with a box to filter it. Not offered under Herbalism, Skinning, Fishing and Archaeology.
 - **Member card**, officers: **Passed** and **Not passed** in the *Trial* box close an open trial, after a second click on **Confirm**. A promotion is still queued only from the trial's window.
 - Four new strings in the nine language tables. No new Lua or media file: `/reload` is enough. Not checked in the real client.
-
 
 ### Removed (unused interface strings, #478)
 

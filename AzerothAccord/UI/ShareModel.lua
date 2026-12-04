@@ -6,6 +6,7 @@
 --                                rev (the highest), updated (the newest `time`), age (text), always = bool | nil }
 --   ShareModel.Add(id, def)   another data set (M9.9, the addon list): def = { order, title, to, when, always,
 --                                build(me, at) -> lines, records }
+-- Without a guild only the rows with `guildless` show (M24.5: Guild catalogue), with a guild only the others.
 -- The page only shows: it has no switch (owner, 2026-11-30, ADR 0031). `always` marks a row the addon sends with no
 -- choice of the player.
 -- A row with `visible` shows only while that function says true. A row with `feature` shows only while that switch of
@@ -273,14 +274,17 @@ function Model.Add(id, def)
 	return true
 end
 
+-- With a guild, the sets it publishes there; without one, only what a character without a guild sends (`guildless`).
 function Model.Describe(at)
 	at = at or now()
 	local guid = me()
 	local rows = {}
-	if not (guid and S() and ns.GuildKey and ns.GuildKey:Current()) then return rows end
+	if not (guid and S()) then return rows end
+	local guildless = not (ns.GuildKey and ns.GuildKey:Current())
 	for _, id in ipairs(Model.ORDER) do
 		local def = Model.DEFS[id]
-		local visible = (not def.officersOnly or (ns.Role ~= nil and ns.Role:IsOfficer()))
+		local visible = (def.guildless == true) == guildless
+			and (not def.officersOnly or (ns.Role ~= nil and ns.Role:IsOfficer()))
 			and (def.visible == nil or def.visible() == true)
 			and (def.feature == nil or (ns.Features ~= nil and ns.Features.On(def.feature)))
 		if visible then
@@ -799,6 +803,12 @@ builders.gstats = function(guid)
 end
 Model.Add("gstats", { set = "gstats", feature = "discovery", build = builders.gstats, title = "SHARE_GSTATS",
 	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_GSTATS", always = true })
+
+-- the realm guild catalogue (M24.5, SPEC-25 §16.8), only without a guild: what the automatic request tells the member met
+Model.Add("catalog", { feature = "catalog", guildless = true, title = "SHARE_CATALOGUE", to = "SHARE_TO_CATALOGUE",
+	when = "SHARE_WHEN_CATALOGUE", always = true,
+	visible = function() return ns.Discovery ~= nil and ns.Discovery.Enabled() end,
+	build = function() return { L["SHARE_CATALOGUE_TEXT"] }, {} end })
 
 -- added after the sets above, under the recipes (SPEC-13 §8.3)
 Model.Add("addons", { set = "addons", feature = "census", build = builders.addons, order = 3, title = "SHARE_ADDONS",

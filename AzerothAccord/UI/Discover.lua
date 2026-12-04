@@ -8,6 +8,8 @@
 -- doing (asking, no answer with the game's information, uses Accord but published nothing, the wait of the limits). A
 -- request opens this page (Q167). Above the panel the fallback of SPEC-25 §8: with a player targeted, the button
 -- *Discover <name>'s guild*, kept current on PLAYER_TARGET_CHANGED. Never a whisper, never a member's name (DIS-06).
+-- On a guild of the realm catalogue whose logo was not loaded (M24.5): *Load full profile*, disabled with the reason in
+-- its tooltip when no member can be asked.
 --
 -- Public profile (destination Guild, for every member while the switch is on, Q159): the same panel on the guild's own
 -- profile, drawn from the answer an outsider would receive (GuildProfile.Answer), with *This is what players outside the
@@ -15,6 +17,7 @@
 --
 --   View:Open([entryId])   the Discover page, on a guild of the list when given
 --   View:Ask()             the target button: Discovery:Ask on the target
+--   View:Load()            Load full profile: Discovery:LoadFull on the guild shown, which stays shown
 --   View:State()           { panel = DiscoverModel.Panel, notes, card, lines, view }: what the page draws (tests)
 --   Member:State()         the same for the members' page
 local ADDON_NAME, ns = ...
@@ -32,6 +35,8 @@ View.TOOLBAR = 44
 View.TICK = 1          -- seconds: the countdown while asking
 -- why the target button cannot ask (Discovery:CanAsk), in its tooltip; "wait" opens the copy held instead
 View.WHY = { faction = "DISC_FACTION", guild = "DISC_IN_GUILD", demo = "DISC_DEMO", busy = "DISC_ASK_LIMIT_TIP" }
+-- why Load full profile cannot ask (Discovery:LoadTarget)
+View.WHY_LOAD = { asking = "DISC_LOAD_ASKING", busy = "DISC_ASK_LIMIT_TIP", demo = "DISC_DEMO", none = "DISC_LOAD_NONE" }
 
 local function M() return ns.DiscoverModel end
 local function PM() return ns.ProfileEditorModel end
@@ -106,6 +111,14 @@ function View:State()
 			add(notes, note("held", "Small", "text-3", L["DISC_PANEL_HELD"]:format(PM().DayText(panel.entry.got)), 10, "history"))
 		end
 	end
+	-- how the request of Load full profile goes, while the guild it asked for is shown (M24.5)
+	local load, shown = self.loadRequest, panel.entry
+	if load and shown and load.gameGuild and load.gameGuild:lower() == shown.g:lower() then
+		if load.status == "asking" then add(notes, note("load", "BodyMedium", "text-2", L["DISC_LOAD_ASKING"], 4, "schedule"))
+		elseif load.status == "noanswer" then
+			add(notes, note("load", "BodyMedium", "warn", L["DISC_LOAD_NOANSWER"], 4, "warning"))
+		end
+	end
 	local card, lines, view
 	if panel.entry then card, lines, view = profileOf(panel.entry, "outsider") end
 	return { panel = panel, notes = notes, card = card, lines = lines or {}, view = view, entry = panel.entry }
@@ -139,6 +152,37 @@ function View:Open(entryId)
 	return shown
 end
 
+-- The tooltip of Load full profile: what it does, or why it cannot now.
+function View.LoadTip()
+	local entry = View.drawn and View.drawn.entry
+	local target, why = nil, "none"
+	if entry then target, why = D():LoadTarget(entry) end
+	if target then return { L["DISC_LOAD_FULL"], L["DISC_LOAD_FULL_TIP"] } end
+	return { L["DISC_LOAD_FULL"], { text = L[View.WHY_LOAD[why] or "DISC_LOAD_NONE"], token = "warn" } }
+end
+
+function View:Load()
+	local entry = self.drawn and self.drawn.entry
+	if not (entry and D() and D().LogoWaiting(entry)) then return false end
+	self.opened, self.refused = ns.Discovered.IdOf(entry), nil
+	self.loading = true   -- the request keeps this page
+	local request, why = D():LoadFull(entry)
+	self.loading = false
+	self.loadRequest = request or nil
+	self:Redraw()
+	return request, why
+end
+
+local function refreshLoad(f, entry)
+	local wanted = entry ~= nil and D().LogoWaiting(entry)
+	f.load:SetShown(wanted)
+	f.load:ClearAllPoints()
+	if f.back:IsShown() then f.load:SetPoint("TOPRIGHT", f.back, "TOPLEFT", -8, 0)
+	else f.load:SetPoint("TOPRIGHT", f, "TOPRIGHT", -4, -8) end
+	f.hint:SetPoint("RIGHT", f, "RIGHT", wanted and -(172 + (f.load:GetWidth() or 0)) or -160, 0)
+	if wanted then f.load:SetEnabled(D():LoadTarget(entry) ~= nil) end
+end
+
 local function refreshButton(f)
 	local u = View.Target()
 	f.ask:SetShown(u ~= nil)
@@ -158,6 +202,7 @@ function View:Redraw()
 	refreshButton(f)
 	local state = self:State()
 	self.drawn = state
+	refreshLoad(f, state.entry)
 	if f.apply then f.apply:Update(state.entry or false) end   -- the Apply area in the page's slot (M22.2, UI/ApplyForm.lua)
 	f.panel:Draw({ notes = state.notes, view = state.view })
 	-- the countdown runs only while a request waits
@@ -190,6 +235,11 @@ function View.build(f)
 	f.back = Widgets.GlossButton(f, { text = L["DISC_BACK_LATEST"], icon = ns.Assets.ActionIcon("DISC_BACK_LATEST"), kind = "tonal",
 		size = "sm", onClick = function() View.opened = nil View:Redraw() end })
 	f.back:SetPoint("TOPRIGHT", f, "TOPRIGHT", -4, -8)
+	f.load = Widgets.GlossButton(f, { text = L["DISC_LOAD_FULL"], icon = ns.Assets.ActionIcon("DISC_LOAD_FULL"), kind = "tonal",
+		size = "sm", onClick = function() View:Load() end })
+	if f.load.SetMotionScriptsWhileDisabled then f.load:SetMotionScriptsWhileDisabled(true) end   -- the tooltip says why
+	Widgets.Tooltip.Attach(f.load, View.LoadTip, "BOTTOM")
+	f.load:Hide()
 	f.panel = ns.GuildPage.Create(f)
 	f.panel:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -View.TOOLBAR)
 	f.panel:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
@@ -279,10 +329,12 @@ if ns.addon then
 	ns.addon.GuildProfileView = Member
 	if ns.Bus then
 		ns.Bus:On("DISCOVERY_UPDATED", function(request)
-			-- a new request opens the page (Q167); its answer redraws it
-			-- *Ask now* of the Apply area (#481) keeps the guild shown
-			if type(request) == "table" and request.status == "asking" and View.Visible()
-				and not (ns.ApplyModel and ns.ApplyModel.asking) then
+			-- a new request opens the page (Q167), once: what it reads of the game later does not. So does a right-click
+			-- answered with what had just arrived (`show`, M24.5). *Ask now* of the Apply area (#481) and *Load full
+			-- profile* (M24.5) keep the guild shown
+			local new = type(request) == "table" and ((request.status == "asking" and not request.paged) or request.show == true)
+			if type(request) == "table" then request.show, request.paged = nil, true end
+			if new and View.Visible() and not View.loading and not (ns.ApplyModel and ns.ApplyModel.asking) then
 				View.opened, View.refused = nil, nil
 				if ns.Shell then ns.Shell:OpenView("discover") end
 			end
@@ -296,7 +348,7 @@ if ns.addon then
 		end)
 		ns.Bus:On("DEMO_CHANGED", function() Member:Redraw() end)
 		ns.Bus:On("GUILD_CHANGED", function()
-			View.opened, View.refused = nil, nil
+			View.opened, View.refused, View.loadRequest = nil, nil, nil
 			View:Redraw()
 			Member:Redraw()
 		end)

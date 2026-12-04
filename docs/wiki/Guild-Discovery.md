@@ -52,6 +52,20 @@ The list is kept in your personal file, **not** in the guild's data, and it is n
 
 Joining a guild brings the usual rail back; leaving one shows this home again.
 
+### Find a guild
+
+> **From `v0.24.0`** (the realm guild catalogue). Until then the page is *Discovered guilds*, as above.
+
+*Discovered guilds* becomes **Find a guild**. Guilds that chose to be listed arrive on their own: when you **target**, **mouse over** or **group with** one of their members who has Accord, your Accord asks them for the public profile in a private whisper, without a right-click. Nameplates do not count, only your own faction, and a guild is asked at most once a day. The member learns that you use Accord and have no guild; their Accord neither shows nor saves it. *Settings → What I share* says the same in its **Guild catalogue** row.
+
+- **All · Discovered · Catalogue** above the filters: *Discovered* are the guilds you asked for with *Discover guild*, *Catalogue* the ones that arrived on their own. Every filter works on both.
+- A guild of the catalogue has a megaphone and the word **Catalogue** in the **Source** column, and shows its emblem, not its custom logo, in the list.
+- Opening the page or a guild asks nobody for anything. If a guild of the catalogue has a custom logo, its page has **Load full profile**: it asks the member you target, when they are of that guild, or a member who answered since you logged in, with the same limits as *Discover guild*. When nobody can be asked, the button is greyed out and its tooltip tells you to right-click a member and choose **Discover guild**.
+- The line under the filters says how many guilds arrived **since you last looked**. There is no pop-up for a new guild.
+- There is **no limit** on the number of guilds and none leaves with age; a copy older than 30 days is still marked.
+- **Remove** (click twice) takes a guild out for good: it does **not** come back on its own. A right-click on one of its members and *Discover guild* brings it back.
+- A right-click on a member whose Accord has just answered on its own shows that answer at once: in the 10 minutes after it, they do not answer again.
+
 ## If you are an officer
 
 Officers and the Guild Master write the profile in **Officers → Public profile**. A step by step editor has **Identity** (with the **emblem**: taken from the guild tabard, or designed; and the **banner**: *Default* or one of six pictures, shown at the top of the guild's page), **About**, **Activity**, **Recruitment**, **Requirements**, **Contact** and **Publish**, and a **preview** beside it, built from the very answer an outsider receives.

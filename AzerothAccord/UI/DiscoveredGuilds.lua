@@ -5,7 +5,12 @@
 -- updated (age, in the warning colour after 30 days). Every column sorts (ui-style §9.9); a click on a row opens the
 -- guild's profile on *Discover*; *Remove* takes a row out at the second click. Above the table the filters of Guild
 -- Finder's model (UI/DiscoverModel.lua), all off by default, and *Reset*. No whisper anywhere (DIS-06).
---   View:Rows(), View:SetFilter(id, value), View:ToggleFilter(id), View:ResetFilters(), View:Remove(id) (two clicks)
+-- With the switch `catalog` on (M24.5, SPEC-25 §16.6, SPEC-10 Q275, Q278) the page is *Find a guild*: the segment *All ·
+-- Discovered · Catalogue* above the filters, which work on every kind of row; a guild that arrived on its own has
+-- `campaign` and the word *Catalogue* and no logo in the list; the line under the filters says how many arrived since the
+-- last look; a guild removed does not come back on its own. The page never asks anything of anybody, no logo either.
+--   View:Rows(), View:SetFilter(id, value), View:ToggleFilter(id), View:ResetFilters(), View:Remove(id) (two clicks),
+--   View:SetSegment(id), View:Look() / View:Leave() (the page opens and closes: what is new counts from the look before)
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local View = {}
@@ -20,15 +25,20 @@ View.EMBLEM = 28
 View.CHIP_HEIGHT = 32
 View.SELECT_WIDTH = 150
 View.COL_REMOVE = 112
+View.COL_SOURCE = 112
+View.ICONS = { catalog = "campaign" }   -- a guild that arrived on its own (docs/specs/ui-icons.md)
 
 local function M() return ns.DiscoverModel end
 local function PM() return ns.ProfileEditorModel end
 local function E() return ns.ProfileEnums end
 local function Dd() return ns.Discovered end
 local function now() return ns.Compat.ServerTime() end
+local function catalog() return ns.Discovery ~= nil and ns.Discovery.CatalogEnabled() end
 
 View.filters = nil    -- the state of the filters, for the session (Q177)
 View.armed = nil      -- the id of the row whose Remove asks for its second click
+View.segment = "all"  -- "all" | "discovered" | "catalog", for the session (Find a guild)
+View.since = nil      -- the look before this one: what arrived on its own later is new
 
 function View.Visible() return ns.DiscoverView ~= nil and ns.DiscoverView.Visible() end
 
@@ -52,10 +62,63 @@ function View:ResetFilters()
 	self:Redraw()
 end
 
+function View:SetSegment(id)
+	for _, s in ipairs(M().SEGMENTS) do
+		if s == id then
+			self.segment, self.armed = id, nil
+			self:Redraw()
+			return true
+		end
+	end
+	return false
+end
+
+-- The rows shown, how many guilds the segment holds, the entries of the whole list.
 function View:Rows()
 	local entries = Dd() and Dd():List() or {}
-	return M().Rows(entries, { player = M().Player(), now = now(), offset = PM().LocalOffset(), state = self:Filters() }),
-		#entries
+	local on = catalog()
+	local rows = M().Rows(entries, { player = M().Player(), now = now(), offset = PM().LocalOffset(), state = self:Filters(),
+		catalog = on, segment = self.segment })
+	local total = #entries
+	if on and self.segment ~= "all" then
+		total = 0
+		for _, e in ipairs(entries) do if M().InSegment(e, self.segment) then total = total + 1 end end
+	end
+	return rows, total, entries
+end
+
+-- The page opens: what is new is counted from the look before. It closes: what arrived meanwhile was seen.
+function View:Look()
+	if self.looking or not (catalog() and Dd()) then return end
+	self.looking, self.since = true, Dd():Look()
+end
+
+function View:Leave()
+	if not self.looking then return end
+	self.looking = false
+	if Dd() then Dd():Look() end
+end
+
+-- What the line under the filters says: how many rows of how many, and the guilds new since the last look.
+function View.CountText(shown, total, entries, since)
+	local text = total > 0 and L["DISC_LIST_COUNT"]:format(shown, total) or ""
+	local new = catalog() and M().NewCount(entries, since) or 0
+	if new > 0 then
+		local line = new == 1 and L["DISC_NEW_ONE"] or L["DISC_NEW_MANY"]:format(new)
+		text = text == "" and line or (text .. " · " .. line)
+	end
+	return text
+end
+
+-- The empty list says why and what to do next (SPEC-25 §11): no guild at all, none of this kind, none past the filters.
+function View.EmptyText(shown, total, all)
+	if shown > 0 then return nil end
+	if not catalog() then return L[total == 0 and "DISC_LIST_EMPTY" or "DISC_LIST_NO_MATCH"] end
+	if all == 0 then return L["DISC_FIND_EMPTY"] end
+	if total == 0 then
+		return L[View.segment == "catalog" and "DISC_FIND_EMPTY_CATALOGUE" or "DISC_FIND_EMPTY_DISCOVERED"]
+	end
+	return L["DISC_LIST_NO_MATCH"]
 end
 
 -- Remove: the first click asks (the button says Confirm), the second takes the row out.
@@ -124,12 +187,15 @@ View.SELECTS = { { id = "roles", key = "DISC_F_ROLE" }, { id = "langs", key = "D
 ---------------------------------------------------------------------------------------------------------------------
 local function reqsToken(r) return r.reqs == true and "ok" or r.reqs == false and "err" or "text-3" end
 
+-- "campaign Catalogue" for a guild that arrived on its own: the icon and the word, never the colour alone.
+local function sourceText() return L["DISC_SEG_CATALOGUE"] end
+
 local function columns()
 	local function col(id, key, opts)
 		opts.id, opts.title = id, key and L[key] or ""
 		return opts
 	end
-	return {
+	local list = {
 		col("emblem", nil, { width = View.EMBLEM + 12, sortable = false, text = function() return "" end }),
 		col("name", "DISC_COL_NAME", { flex = 1.3, text = function(r) return r.name end, token = function() return "text-1" end }),
 		col("faction", "DISC_COL_FACTION", { width = 84, text = function(r) return r.factionText end,
@@ -158,17 +224,39 @@ local function columns()
 			value = function(r) return -(r.updated or 0) end, token = function(r) return r.stale and "warn" or "text-2" end }),
 		col("remove", nil, { width = View.COL_REMOVE, sortable = false, text = function() return "" end }),
 	}
+	if catalog() then
+		table.insert(list, 3, col("source", "DISC_COL_SOURCE", { width = View.COL_SOURCE, tip = L["DISC_COL_SOURCE_TIP"],
+			text = function(r) return r.cat and sourceText() or "" end, value = function(r) return r.cat and 1 or 2 end,
+			token = function() return "text-2" end,
+			render = function(cell, r)
+				local text = ""
+				if r.cat then
+					local red, green, blue = Theme.Color("text-2")
+					text = ns.Assets.IconText(View.ICONS.catalog, 14, true, red, green, blue) .. " " .. sourceText()
+				end
+				cell:SetText(text)
+				Theme.Text(cell, "text-2")
+			end }))
+	end
+	return list
 end
 
 local function rowSetup(row)
 	row.emblem = ns.Emblem.Create(row, View.EMBLEM)
 	row.remove = Widgets.Button(row, { text = L["DISC_REMOVE"], icon = ns.Assets.ActionIcon("DISC_REMOVE"), style = "text",
 		height = Widgets.HEIGHT.small, onClick = function() if row.data then View:Remove(row.data.id) end end })
-	Widgets.Tooltip.Attach(row.remove, function() return { L["DISC_REMOVE"], L["DISC_REMOVE_TIP"] } end, "LEFT")
+	Widgets.Tooltip.Attach(row.remove, function()
+		return { L["DISC_REMOVE"], L[catalog() and "DISC_REMOVE_HIDE_TIP" or "DISC_REMOVE_TIP"] }
+	end, "LEFT")
 	Widgets.Tooltip.Attach(row, function(r)
 		local d = r.data
 		if not d then return nil end
 		local lines = { d.name, { text = d.factionText .. (d.paceText ~= "" and (" · " .. d.paceText) or ""), token = "text-2" } }
+		if d.cat then
+			local red, green, blue = Theme.Color("text-2")
+			lines[#lines + 1] = { text = ns.Assets.IconText(View.ICONS.catalog, 14, true, red, green, blue) .. " "
+				.. L["DISC_CATALOGUE_TIP"], token = "text-2" }
+		end
 		if d.stale then lines[#lines + 1] = { text = L["DISC_STALE_TIP"], token = "warn" } end
 		lines[#lines + 1] = { text = L["DISC_ROW_TIP"], token = "text-3" }
 		return lines
@@ -198,7 +286,13 @@ local function place(f)
 	for _, c in ipairs(f.chips) do items[#items + 1] = c end
 	for _, s in ipairs(f.selects) do items[#items + 1] = s end
 	if f.reset:IsShown() then items[#items + 1] = f.reset end
-	local used = Widgets.Flow(f, items, width, View.CHIP_HEIGHT, 8, 0, 0)
+	local top = 0
+	if f.segment then   -- Find a guild: the segment has its own line above the filters
+		f.segment:ClearAllPoints()
+		f.segment:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
+		top = View.CHIP_HEIGHT + 8
+	end
+	local used = top + Widgets.Flow(f, items, width, View.CHIP_HEIGHT, 8, 0, top)
 	f.count:ClearAllPoints()
 	f.count:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -(used + 8))
 	f.count:SetPoint("RIGHT", f, "RIGHT", 0, 0)
@@ -220,21 +314,27 @@ function View:Redraw()
 	local active = M().Count(state)
 	f.reset:SetShown(active > 0)
 	place(f)
-	local rows, total = self:Rows()
+	if f.segment then f.segment:Select(self.segment) end
+	local rows, total, entries = self:Rows()
 	self.rows, self.total = rows, total
-	if total == 0 then
-		f.table:SetEmptyText(L["DISC_LIST_EMPTY"])
-		f.table.emptyButton:Hide()
-	elseif #rows == 0 then
-		f.table:SetEmptyText(L["DISC_LIST_NO_MATCH"])
+	local empty = View.EmptyText(#rows, total, #entries)
+	if empty then
+		f.table:SetEmptyText(empty)
+		if total == 0 then f.table.emptyButton:Hide() end
 	end
 	f.canReset = total > 0 and #rows == 0
-	Widgets.Say(f.count, total > 0 and L["DISC_LIST_COUNT"]:format(#rows, total) or "", "text-3")
+	self.counted = View.CountText(#rows, total, entries, self.since)
+	Widgets.Say(f.count, self.counted, "text-3")
 	f.table:SetData(rows, true)
 end
 
 function View.build(f)
 	View.frame = f
+	if catalog() then
+		f.segment = Widgets.Segmented(f, { { id = "all", text = L["DISC_SEG_ALL"] },
+			{ id = "discovered", text = L["DISC_SEG_DISCOVERED"] }, { id = "catalog", text = L["DISC_SEG_CATALOGUE"] } },
+			function(id) if id ~= View.segment then View:SetSegment(id) end end)
+	end
 	f.chips = {}
 	for i, c in ipairs(View.CHIPS) do
 		local chip = Widgets.Chip(f, { text = L[c.key], onClick = function() View:ToggleFilter(c.id) end,
@@ -265,17 +365,26 @@ function View.build(f)
 		rowSetup = rowSetup,
 		rowUpdate = function(row, data) rowUpdate(f.table, row, data) end,
 		onRefresh = function(t) if not f.canReset then t.emptyButton:Hide() end end })
-	f:SetScript("OnShow", function() View.armed = nil View:Redraw() end)
+	f:SetScript("OnShow", function() View.armed = nil View:Look() View:Redraw() end)
+	f:SetScript("OnHide", function() View:Leave() end)
 	f:SetScript("OnSizeChanged", function() View:Redraw() end)
 end
 
-if ns.Shell then
-	ns.Shell:RegisterView("discovered", { label = L["VIEW_DISCOVERED"], order = 71, dest = "guilds", guildless = true,
-		visible = View.Visible,
-		build = function(f)
-			View.build(f)
-			View:Redraw()
-		end })
+local def = { label = L["VIEW_DISCOVERED"], order = 71, dest = "guilds", guildless = true, visible = View.Visible,
+	build = function(f)
+		View.build(f)
+		if f:IsVisible() then View:Look() end
+		View:Redraw()
+	end }
+if ns.Shell then ns.Shell:RegisterView("discovered", def) end
+
+-- The switches are known when the addon is enabled: with the realm catalogue the page is *Find a guild* (Q275).
+if ns.OnEnable then
+	ns.OnEnable(function()
+		local on = catalog()
+		def.label = L[on and "VIEW_FIND_GUILD" or "VIEW_DISCOVERED"]
+		if ns.Shell then ns.Shell.PAGE_HELP.discovered = on and "PAGEHELP_FIND_GUILD" or "PAGEHELP_DISCOVERED" end
+	end)
 end
 
 if ns.addon then

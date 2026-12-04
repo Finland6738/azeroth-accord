@@ -213,6 +213,7 @@ Config.rules = {
 	["personal.seeded"] = { type = "boolean", optional = true },
 	["personal.inventory"] = { type = "table", optional = true },   -- moved from account.inventory in M19.3 (Data/Inventory.lua, Q107)
 	["personal.discovered"] = { type = "table", optional = true },  -- the guilds discovered without a guild (M20.5, Data/Discovered.lua, Q147)
+	["personal.discoveredSeen"] = { type = "number", min = 0, integer = true, optional = true },  -- the last look at Find a guild (M24.5)
 	["personal.applications"] = { type = "table", optional = true },  -- the account's guild applications (M22.1, Data/Applications.lua)
 	["personal.gold"] = { type = "table", optional = true },        -- the daily gold per character (M19.11, Data/GoldHistory.lua)
 	["personal.goldMail"] = { type = "table", optional = true },    -- the daily gold in mail per character (#453, same file)

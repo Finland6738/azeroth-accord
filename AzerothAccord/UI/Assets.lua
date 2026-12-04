@@ -328,6 +328,7 @@ Assets.ACTIONS = {
 	{ "group_eye", "QUESTS_FIND_GROUP" },
 	{ "refresh", "TIERS_RESET COLUMNS_RESET SET_TOAST_RESET SET_RESTORE GRP_UPDATE DISC_F_RESET APP_SEND_AGAIN ROSTER_CLEAR PAGE_REFRESH" },
 	{ "person_search", "DISC_ASK_TARGET APP_ASK_NOW" },
+	{ "download", "DISC_LOAD_FULL" },
 	{ "eye", "HANDBOOK_PREVIEW OPS_REVIEW MYCH_SHOW MYCH_SHOW_HIDDEN" },
 	{ "person_off", "MYCH_HIDE MEN_REMOVE LINEUP_REMOVE BL_REMOVE" },
 	-- the private blacklist (M19.10): the menu of a player and the member card

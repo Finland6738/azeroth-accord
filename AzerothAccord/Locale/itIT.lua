@@ -5014,6 +5014,32 @@ L["DISC_LIST_EMPTY"] = "Nessuna gilda scoperta per ora. Fai clic destro su un gi
 L["DISC_LIST_NO_MATCH"] = "Nessuna gilda corrisponde ai filtri."
 L["DISC_LIST_COUNT"] = "%d di %d gilde"
 
+-- Find a guild: the realm guild catalogue (M24.5, SPEC-25 §16.6, §16.8)
+L["VIEW_FIND_GUILD"] = "Trova una gilda"
+L["PAGEHELP_FIND_GUILD"] = "Le gilde che hai trovato, tenute su questo computer e mai mandate: quelle che hai chiesto con Scopri la gilda e quelle del catalogo del reame, che arrivano da sole quando prendi come bersaglio, passi il mouse o sei in gruppo con un loro membro. Fai clic su una riga per leggere il profilo; filtra e ordina per confrontarle."
+L["DISC_SEG_ALL"] = "Tutte"
+L["DISC_SEG_DISCOVERED"] = "Scoperte"
+L["DISC_SEG_CATALOGUE"] = "Catalogo"
+L["DISC_COL_SOURCE"] = "Origine"
+L["DISC_COL_SOURCE_TIP"] = "Catalogo: la gilda si è messa in elenco ed è arrivata da sola. Vuoto: l'hai chiesta tu con Scopri la gilda."
+L["DISC_CATALOGUE_TIP"] = "Catalogo: questa gilda si è messa in elenco ed è arrivata quando hai incontrato un suo membro."
+L["DISC_REMOVE_HIDE_TIP"] = "Toglie la gilda da questo elenco: non torna da sola. Un clic destro su un suo membro la riporta. Fai clic di nuovo per confermare."
+L["DISC_NEW_ONE"] = "1 gilda nuova dall'ultima volta che hai guardato"
+L["DISC_NEW_MANY"] = "%d gilde nuove dall'ultima volta che hai guardato"
+L["DISC_FIND_EMPTY"] = "Nessuna gilda per ora. Le gilde che si mettono in elenco compaiono qui quando incontri un loro membro (bersaglio, mouse sopra o gruppo); per ogni altra gilda fai clic destro su un giocatore e scegli Scopri la gilda."
+L["DISC_FIND_EMPTY_DISCOVERED"] = "Nessuna gilda chiesta da te per ora. Fai clic destro su un giocatore e scegli Scopri la gilda."
+L["DISC_FIND_EMPTY_CATALOGUE"] = "Nessuna gilda dal catalogo per ora. Le gilde che si mettono in elenco compaiono qui quando incontri un loro membro (bersaglio, mouse sopra o gruppo)."
+L["DISC_LOAD_FULL"] = "Carica il profilo intero"
+L["DISC_LOAD_FULL_TIP"] = "Chiede di nuovo a un membro il profilo della gilda, con il suo logo. È una richiesta come Scopri la gilda, con gli stessi limiti."
+L["DISC_LOAD_NONE"] = "Ora non si può chiedere a nessun membro di questa gilda: fai clic destro su un suo membro e scegli Scopri la gilda."
+L["DISC_LOAD_ASKING"] = "La richiesta è in viaggio."
+L["DISC_LOAD_NOANSWER"] = "Nessuna risposta. Riprova più tardi, oppure fai clic destro su un suo membro e scegli Scopri la gilda."
+L["SHARE_INTRO_GUILDLESS"] = "Senza gilda, questo personaggio non pubblica nulla per una gilda. Questo è ciò che manda da solo."
+L["SHARE_CATALOGUE"] = "Catalogo delle gilde"
+L["SHARE_TO_CATALOGUE"] = "A chi: un membro di gilda che incontri, in un sussurro"
+L["SHARE_WHEN_CATALOGUE"] = "mandato quando lo prendi come bersaglio, passi il mouse o sei in gruppo con lui, al più una volta al giorno per gilda"
+L["SHARE_CATALOGUE_TEXT"] = "Il tuo client gli chiede il profilo pubblico della sua gilda: viene a sapere che usi Accord e non hai una gilda. Il suo client non lo mostra e non lo salva."
+
 -- M21.3: guild security, the alternation suggestion (SPEC-26 §3.8)
 L["SEC_PROBABLY_ALT"] = "Probabilmente un alt di %s"
 

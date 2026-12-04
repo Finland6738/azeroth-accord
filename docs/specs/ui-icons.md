@@ -81,7 +81,7 @@ direttamente, o che è nell'atlante senza uso.
 | `build` | Destinazione Build e kit delle build | `nav.build`, `notice.buildkit`, `page.build` |
 | `calendar_add_on` | Crea un evento | `action.EVENTS_CREATE` |
 | `calendar_month` | Calendario, eventi, date | `action.LINEUP_WRITE`, `action.RH_PUSH`, `activity.events`, `home.events`, `page.events`, `profile.activity` |
-| `campaign` | Annunci, chiedere a tutta la gilda, pubblicare | `action.RECRUIT_BUTTON`, `action.SHOP_ASK_GUILD`, `notice.news`, `page.news`, `profile.publish` |
+| `campaign` | Annunci, chiedere a tutta la gilda, pubblicare; in *Find a guild* una gilda arrivata dal catalogo del reame, con la parola *Catalogue* (M24.5) | `action.RECRUIT_BUTTON`, `action.SHOP_ASK_GUILD`, `find.catalog`, `notice.news`, `page.news`, `profile.publish` |
 | `cancel` | Annulla una richiesta (della banca); ritira una candidatura, e lo stato *Withdrawn* (M22.2) | `action.APP_WITHDRAW`, `action.BANKREQ_CANCEL` |
 | `celebration` | Community; il gioco di ruolo tra le attività della gilda (#397) | `activity.roleplay`, `nav.community`, `page.settings:community` |
 | `chat` | Sussurra, scrivi a qualcuno; sussurra al candidato dalla tabella degli ufficiali (M22.3) | `action.APPDESK_REPLY_SEND`, `action.APPDESK_WHISPER`, `action.NEW_WHISPER` |
@@ -101,7 +101,7 @@ direttamente, o che è nell'atlante senza uso.
 | `delete_sweep` | Svuota tutti gli avvisi | `action.NOTICE_CLEAR` |
 | `diamond` | Gemma; un oggetto epico nel *Diary* di Personal (M19.13); il collezionismo tra le attività della gilda (#397) | `activity.collecting`, `diary.epic` |
 | `done_all` | Segna tutto come letto, consegnata | `action.BANKREQ_FULFILL`, `action.HANDBOOK_MARK_ALL`, `action.NEWS_MARK_ALL`, `action.NOTICE_MARK_ALL`, `action.ORD_DO_HANDED` |
-| `download` | Aggiornamento disponibile | `notice.update` |
+| `download` | Aggiornamento disponibile; *Load full profile*: scarica il profilo intero di una gilda del catalogo, con il logo (M24.5) | `action.DISC_LOAD_FULL`, `notice.update` |
 | `dragon` | Raid, ovunque (disegno nostro) | `activity.raids`, `buildctx.raid`, `diary.boss`, `groupkind.raid`, `legacy.boss`, `nav.raid`, `page.raid`, `profile.raids` |
 | `eco` | Rango della banca: germoglio (BANK-28) | — |
 | `edit` | Modifica | `action.BL_EDIT`, `action.BUILDS_EDIT`, `action.GOAL_EDIT`, `action.HANDBOOK_EDIT`, `action.LEGACY_EDIT`, `action.LOOT_CHANGE`, `action.MEN_EDIT`, `action.NEWS_EDIT`, `action.RALLY_CHANGE`, `action.SANTA_EDIT`, `action.TODO_EDIT`, `action.TRI_NOTE_WRITE` |

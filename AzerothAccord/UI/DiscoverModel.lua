@@ -16,6 +16,9 @@
 --   Model.Defaults() / Reset() / Sanitize(raw, player) / Count(state) / ActiveList(state) / Compile(state, ctx)
 --                                          the filters of Discovered guilds (Guild Finder's model; all off by default)
 --   Model.Rows(entries, ctx)               the rows of the list: { id, name, faction, pace, acts, rec, reqs, found, updated }
+--   Model.InSegment(entry, segment) / Model.NewCount(entries, since)
+--                                          Find a guild (M24.5, SPEC-25 §16.6): "all" | "discovered" | "catalog", and the
+--                                          guilds that arrived on their own since the last look
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local Model = {}
@@ -380,7 +383,25 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- The rows of Discovered guilds
 ---------------------------------------------------------------------------------------------------------------------
--- entries = Discovered:List(); ctx: player, now, offset, state (the filters). Each row: { id, name, faction, factionText,
+-- The segment of Find a guild: *Catalogue* are the guilds that arrived on their own (`cat`), *Discovered* the others.
+Model.SEGMENTS = { "all", "discovered", "catalog" }
+function Model.InSegment(entry, segment)
+	if segment == "catalog" then return entry.cat == true end
+	if segment == "discovered" then return entry.cat ~= true end
+	return true
+end
+
+-- How many guilds of `entries` arrived on their own after `since` (Q278).
+function Model.NewCount(entries, since)
+	local n = 0
+	for _, e in ipairs(entries or {}) do
+		if e.cat == true and (e.found or 0) > (since or 0) then n = n + 1 end
+	end
+	return n
+end
+
+-- entries = Discovered:List(); ctx: player, now, offset, state (the filters), catalog (Find a guild: `segment` narrows
+-- the rows, and a guild of the catalogue shows no logo in the list). Each row: { id, name, faction, factionText,
 -- emb, logo (#401), pace, paceText, acts, rec, recText, reqs (true | false | nil), reqsText, found, foundText, updated, updatedText,
 -- stale, entry }; only the rows the filters keep.
 function Model.Rows(entries, ctx)
@@ -392,8 +413,12 @@ function Model.Rows(entries, ctx)
 	local out = {}
 	for _, e in ipairs(entries or {}) do
 		local p = e.p or {}
-		if not keep or keep(p) then
-			local row = { id = e.id, name = e.g, faction = e.f, emb = p.emb, logo = e.lc, pace = p.pace, rec = p.rec, entry = e }
+		if (not keep or keep(p)) and (not ctx.catalog or Model.InSegment(e, ctx.segment)) then
+			local logo = e.lc
+			-- owner, 2026-12-04: a guild that entered on its own shows no logo in the list
+			if ctx.catalog and e.cat == true then logo = nil end
+			local row = { id = e.id, name = e.g, faction = e.f, emb = p.emb, logo = logo, pace = p.pace, rec = p.rec, entry = e }
+			row.cat = ctx.catalog == true and e.cat == true
 			row.factionText = e.f == "Horde" and tr("GPED_FACTION_HORDE") or tr("GPED_FACTION_ALLIANCE")
 			row.paceText = E().PaceLabel(p.pace) or ""
 			local acts = {}

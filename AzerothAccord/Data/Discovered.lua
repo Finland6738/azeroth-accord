@@ -6,6 +6,7 @@
 --                  h = its fingerprint, at = when the guild last changed it, st = the statistics or nil,
 --                  got = when it was last received, found = when it was first discovered, confirmed = the game gave the
 --                  same guild name for the player asked, lc = the custom logo's code or nil, lh = its fingerprint (#401),
+--                  lg = the fingerprint of the logo the last answer named (M24.5: a copy without it can be loaded),
 --                  cat = true when it arrived on its own from the realm catalogue, asked = when an automatic request
 --                  last asked for it (M24, SPEC-25 §16.4, §16.6) }
 --   or a note without a profile, { g, f, r, asked, hidden }: a guild asked that did not answer (it sleeps SLEEP from
@@ -23,7 +24,10 @@
 --   Discovered:Find(name, faction) / :Get(id) -> entry or nil
 --   Discovered:Note(name, faction) -> what is held, an entry or a note, or nil
 --   Discovered:Asked(name, faction[, time]) -> the entry or note with its new `asked`, or nil
---   Discovered:Put(entry) -> the entry kept (found, asked and cat kept from before), Discovered:Remove(id) -> true
+--   Discovered:Put(entry[, byHand]) -> the entry kept (found, asked and cat kept from before); byHand: the player asked
+--   for it, so a guild taken out comes back
+--   Discovered:Remove(id) -> true: with `catalog` on the guild leaves a `hidden` note (M24.5), off it is deleted
+--   Discovered:Look() -> when Find a guild was looked at last (0: never), and records now as the latest look
 --   Discovered:List([realm]) -> the entries of a realm (default: the character's), newest first
 --   Discovered:Count(), Discovered.Clean(entry, id) -> a safe copy or nil
 -- Bus: DISCOVERED_CHANGED(id) after an entry was added, renewed or removed.
@@ -79,6 +83,8 @@ function Discovered.Clean(e, id)
 	out.got = isTime(e.got) and e.got or 0
 	out.found = isTime(e.found) and e.found or out.got
 	out.confirmed = e.confirmed == true
+	-- the logo the last answer named (M24.5): a fingerprint, 8 hexadecimal digits
+	out.lg = type(e.lg) == "string" and e.lg:match("^%x%x%x%x%x%x%x%x$") or nil
 	-- the custom logo (#401): the code as received (checked again in full when it is drawn) and its fingerprint
 	local lc = ns.GuildLogo and ns.GuildLogo.Plausible(e.lc)
 	if lc then out.lc, out.lh = lc, ns.GuildLogo.Print(lc) end
@@ -176,17 +182,18 @@ end
 
 -- Keeps `entry` ({ g, f, p, h, at, st, got, confirmed, cat }): the first discovery's date, the last automatic request and
 -- the mark of the catalogue stay; the oldest entry leaves when the list is full (only with `catalog` off). A guild the
--- player took out never comes back on its own (an entry with `cat`); an answer asked by hand brings it back. An answer
+-- player took out never comes back on its own (an entry with `cat`); an answer asked by hand brings it back, also when
+-- it carries the mark of the catalogue (`byHand`). An answer
 -- the game did not confirm (a request by name) never replaces a confirmed copy (review APP-02: it could name any guild);
 -- `confirmed` comes only from the request that brought the entry. Returns the entry kept (the confirmed copy, in that
 -- case), or nil when it is not valid.
-function Discovered:Put(entry)
+function Discovered:Put(entry, byHand)
 	local list = checked()
 	local clean = Discovered.Clean(entry)
 	if not (clean and clean.p) then return nil end
 	local id = Discovered.IdOf(clean)
 	local old = list[id]
-	if old and old.hidden and clean.cat then return nil end
+	if old and old.hidden and clean.cat and not byHand then return nil end
 	if old and old.p then
 		if old.confirmed and not clean.confirmed then return old end
 		clean.found = old.found or clean.found
@@ -207,12 +214,30 @@ function Discovered:Put(entry)
 	return clean
 end
 
+-- With the realm catalogue on, a note stays in its place: the guild does not come back on its own (SPEC-25 §16.6).
 function Discovered:Remove(id)
 	local list = checked()
-	if not (type(id) == "string" and list[id]) then return false end
-	list[id] = nil
+	local e = type(id) == "string" and list[id] or nil
+	if not (e and e.p) then return false end
+	if ns.Features and ns.Features.On("catalog") then
+		list[id] = { g = e.g, f = e.f, r = e.r, asked = e.asked, hidden = true }
+	else
+		list[id] = nil
+	end
 	emit(id)
 	return true
+end
+
+-- When the player looked at the list last (server time, 0 when never), recording now as the latest look: the page says
+-- how many guilds arrived on their own since then (Q278).
+function Discovered:Look()
+	local personal = ns.Config and ns.Config.db and ns.Config.db.personal
+	local writable = type(personal) == "table" and not (ns.Config.IsReadOnly and ns.Config:IsReadOnly("personal"))
+	local last = state.seen
+	if type(personal) == "table" and last == nil then last = personal.discoveredSeen end
+	local t = floor(compat().ServerTime())
+	if writable then personal.discoveredSeen, state.seen = t, nil else state.seen = t end
+	return isTime(last) and last or 0
 end
 
 -- The entries of `realm` (a realm key; default the character's), each with its `id`, newest first.
@@ -234,7 +259,7 @@ function Discovered:List(realm)
 end
 
 -- Forgets the session's state (a new Config load in the tests).
-function Discovered:Reset() state.memory, state.checked = nil, false end
+function Discovered:Reset() state.memory, state.checked, state.seen = nil, false, nil end
 
 if ns.addon then
 	ns.addon.Discovered = Discovered
