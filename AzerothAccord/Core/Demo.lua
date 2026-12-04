@@ -271,6 +271,7 @@ function Demo:Enter()
 	local now = C.ServerTime()
 	local ok, data = pcall(ns.DemoData.Build, now)
 	if not ok then
+		if ns.Diagnostics then ns.Diagnostics.Capture(data) end
 		if geterrorhandler then geterrorhandler()(data) end
 		return false, "data"
 	end
@@ -285,6 +286,7 @@ function Demo:Enter()
 		Config.db.account, Config.db.char = state.real.account, state.real.char
 		Config.readOnly.account, Config.readOnly.char = state.readOnly.account, state.readOnly.char
 		state.real, state.data = nil, nil
+		if ns.Diagnostics then ns.Diagnostics.Capture("Demo overlay: " .. tostring(why)) end
 		if geterrorhandler then geterrorhandler()("Demo overlay: " .. tostring(why)) end
 		return false, "data"
 	end

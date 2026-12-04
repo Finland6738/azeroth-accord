@@ -841,7 +841,10 @@ function Theme.Rescale()
 	Theme.RefreshOutlines()
 	for _, fn in ipairs(scaleListeners) do
 		local ok, err = pcall(fn)
-		if not ok and type(geterrorhandler) == "function" then geterrorhandler()(err) end
+		if not ok then
+			if ns.Diagnostics then ns.Diagnostics.Capture(err) end
+			if geterrorhandler then geterrorhandler()(err) end
+		end
 	end
 end
 

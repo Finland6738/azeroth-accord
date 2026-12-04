@@ -279,7 +279,7 @@ Il Deflate non si può fermare a metà: il limite vero contro una "bomba" è il 
 | revisione ripetuta (la stessa `rev` e lo stesso contenuto) o più vecchia | `same` / `older`: nulla cambia, non è un errore |
 | stessa `rev` dell'autore con contenuto diverso | vince il `time` più recente, poi l'autore; solo l'account dell'autore o un ufficiale può mandarla (fiducia) |
 | `rev` = `Store.MAX_REV` da un client che vuole "bloccare" un id | `rev`: oltre il limite di `Store.RevCap` (i secondi dal 2025-01-01 al `time` del record, almeno 1 000 000; correzione NET-07 della revisione del 2026-12-02). La `rev` più alta permessa si sostituisce di nuovo un secondo dopo: nessun id resta congelato |
-| un errore Lua in un gestore | preso dal `Bus` (xpcall), registrato per `/accord debug` e passato al gestore degli errori del gioco (`geterrorhandler`) con lo stack, una volta per testo e per sessione (al massimo 50 testi diversi); il messaggio successivo si elabora |
+| un errore Lua in un gestore | preso dal `Bus` (xpcall), registrato per `/accord debug` e passato al gestore degli errori del gioco (`geterrorhandler`) con lo stack, una volta per testo e per sessione (al massimo 50 testi diversi); il messaggio successivo si elabora. Il gestore del gioco **non** viene avvolto (`seterrorhandler`, #571): un involucro gira per ogni errore dell'intera interfaccia e il gioco addebita ad Accord il tempo di esecuzione; *Last errors* elenca quindi solo gli errori che Accord intercetta da sé (`Diagnostics.Capture`) |
 
 Nessuno di questi casi blocca la coda in uscita: ricevere e inviare sono indipendenti.
 

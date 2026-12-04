@@ -178,11 +178,13 @@ function ACC:OnInitialize()
 end
 
 function ACC:OnEnable()
-	if ns.Diagnostics then ns.Diagnostics.Install() end   -- keeps the addon's own Lua errors for /accord debug
 	if ns.Compat then ns.Compat:Probe() end               -- PLAYER_LOGIN: the capability table (SPEC-01 §5)
 	for _, module in ipairs(ns.onEnable or {}) do        -- modules that start at login register here
 		local ok, err = pcall(module)
-		if not ok and geterrorhandler then geterrorhandler()(err) end
+		if not ok then
+			if ns.Diagnostics then ns.Diagnostics.Capture(err) end
+			if geterrorhandler then geterrorhandler()(err) end
+		end
 	end
 end
 

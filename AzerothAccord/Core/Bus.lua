@@ -180,6 +180,7 @@ end
 -- errors) reads the stack of the failing listener. A handler that raises is ignored.
 local function report(err)
 	local text = tostring(err)
+	if ns.Diagnostics then ns.Diagnostics.Capture(err) end   -- Last errors of /accord debug
 	if not reported[text] and reportedCount < MAX_REPORTED and type(geterrorhandler) == "function" then
 		reported[text], reportedCount = true, reportedCount + 1
 		pcall(function() geterrorhandler()(err) end)

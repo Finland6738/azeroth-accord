@@ -274,6 +274,7 @@ function Partners:Refresh(force)
 		local ok, result = coroutine.resume(co)
 		if not ok then
 			state.job = nil
+			if ns.Diagnostics then ns.Diagnostics.Capture(result) end
 			if geterrorhandler then geterrorhandler()(result) end
 			return
 		end

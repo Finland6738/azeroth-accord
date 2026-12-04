@@ -153,6 +153,7 @@ local function callUser(fn, ...)
 	local ok, err = pcall(fn, ...)
 	if not ok then
 		state.stats.callbackErrors = state.stats.callbackErrors + 1
+		if ns.Diagnostics then ns.Diagnostics.Capture(err) end
 		local handler = geterrorhandler and geterrorhandler()
 		if handler then handler(err) end
 	end

@@ -1096,6 +1096,7 @@ function View:Refresh()
 		passes = passes + 1
 		local ok, err = pcall(self.Draw, self)
 		if not ok then
+			if ns.Diagnostics then ns.Diagnostics.Capture(err) end
 			if geterrorhandler then geterrorhandler()(err) end
 			break
 		end

@@ -350,6 +350,7 @@ function GuildTab:Attach()
 	if not ok then
 		self.tab, self.panel = nil, nil
 		setFeature("missing", "could not attach: " .. tostring(err):sub(1, 80))
+		if ns.Diagnostics then ns.Diagnostics.Capture(err) end
 		if geterrorhandler then geterrorhandler()(err) end
 		return false
 	end

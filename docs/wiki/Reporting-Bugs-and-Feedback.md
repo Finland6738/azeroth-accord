@@ -24,7 +24,7 @@ The report starts with the facts the *Bug report* form asks for, under the same 
 After that it lists:
 
 - whether the addon can send right now (or waits because of a chat lockdown or a restriction, for example during a boss);
-- the last errors of the addon, with the folders of your computer removed;
+- the last errors the addon caught itself, with the folders of your computer removed (not every error: for one that is missing, copy the game's own error message too);
 - **Features**: which parts of the game the addon could use on your client (`available`), could not (`missing`), or has not been able to check yet (`unknown`, for example the guild bank before you open it);
 - **APIs**: every game function the addon uses and whether it worked;
 - **Saved data**: the size of the saved data (account, character and the current guild, per kind of data) and **Memory**: the memory the game says the addon uses;

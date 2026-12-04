@@ -818,6 +818,7 @@ local function buildView(content, view)
 	frame:SetAllPoints(content.body)
 	view.frame = frame
 	local ok, err = xpcall(view.build, function(e)
+		if ns.Diagnostics then ns.Diagnostics.Capture(e) end
 		if geterrorhandler then pcall(geterrorhandler(), e) end
 		return e
 	end, frame)
@@ -971,7 +972,10 @@ function Shell:RedrawPage()
 	end
 	if draw then
 		local ok, err = pcall(draw)
-		if not ok and geterrorhandler then geterrorhandler()(err) end
+		if not ok then
+			if ns.Diagnostics then ns.Diagnostics.Capture(err) end
+			if geterrorhandler then geterrorhandler()(err) end
+		end
 	end
 	self:UpdateBadges()
 	self:UpdateStatus()
@@ -1006,7 +1010,10 @@ function Shell:RefreshPage()
 	end
 	if type(view.onRefresh) == "function" then
 		local ok, err = pcall(view.onRefresh)
-		if not ok and geterrorhandler then geterrorhandler()(err) end
+		if not ok then
+			if ns.Diagnostics then ns.Diagnostics.Capture(err) end
+			if geterrorhandler then geterrorhandler()(err) end
+		end
 	end
 	self:RedrawPage()
 	if asking then

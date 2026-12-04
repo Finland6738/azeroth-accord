@@ -322,6 +322,7 @@ function Locales.Apply()
 			if not ok then
 				for k, v in pairs(english) do rawset(app, k, v) end   -- a broken file: English, never half a table
 				code = "enUS"
+				if ns.Diagnostics then ns.Diagnostics.Capture(err) end
 				if geterrorhandler then geterrorhandler()(err) end
 			end
 		end

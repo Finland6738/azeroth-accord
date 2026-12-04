@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (execution time limit errors, #571 — cause not confirmed)
+
+- Accord **no longer wraps the game's error handler**. The wrapper ran for every error of the whole interface, so the game could charge Accord's name and execution-time budget for showing errors that were not Accord's own (`Core/Diagnostics.lua … exceeded execution limit`).
+- *Last errors* in `/accord debug` still lists the errors Accord catches itself (event listeners, modules starting, views and redraws, sends). An error raised in a frame script or a timer is no longer listed there; the game still shows it.
+- This is hardening: the errors were not reproduced and the real consumer of the time is not known, so the issue stays open. Only Lua changed: `/reload` is enough. Checked in the tests, not in the real client.
+
 ### Fixed (bank requests: the missing Fulfilled button)
 
 - On an officer's or the Guild Master's **own open request** the row showed only *Cancel*, *Approve* and *Reject*: **Fulfilled** was missing, as a row had three buttons. It now shows all four (disabled where the four-eyes rule applies). Only Lua changed: `/reload` is enough. Checked in the tests, not in the real client.

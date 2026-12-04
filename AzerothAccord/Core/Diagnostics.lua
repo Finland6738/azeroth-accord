@@ -18,7 +18,6 @@ Diag.MAX_LENGTH = 300       -- characters kept of one error
 Diag.MAX_COUNT = 9999
 
 local errors = {}           -- { { text, count, at }, ... } oldest first
-local installed, inside = false, false
 Diag.errors = errors
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -61,24 +60,13 @@ end
 function Diag.Errors() return errors end
 function Diag.ClearErrors() for i = #errors, 1, -1 do errors[i] = nil end end
 
--- Wraps the game's error handler once: an error whose text names this addon is kept, then goes on to the previous
--- handler unchanged. Errors of other addons are not recorded.
-function Diag.Install()
-	if installed or type(geterrorhandler) ~= "function" or type(seterrorhandler) ~= "function" then return false end
-	installed = true
-	local previous = geterrorhandler()
-	seterrorhandler(function(message, ...)
-		if not inside then
-			inside = true
-			pcall(function()
-				if tostring(message):find(ADDON_NAME, 1, true) then Diag.Record(message) end
-			end)
-			inside = false
-		end
-		if previous then return previous(message, ...) end
-		return message
-	end)
-	return true
+-- Keeps an error Accord caught itself (a Bus listener, a module's start, a view that would not draw...). The caller still
+-- hands it to the game's error handler. Never raises.
+-- The game's error handler is NOT wrapped (issue #571): a wrapper runs for every error of the whole interface, and the
+-- game then charges Accord's name and execution-time budget for showing errors that are not its own. So an error raised
+-- outside these catch points (a frame script, a timer) is not listed.
+function Diag.Capture(message)
+	pcall(Diag.Record, message)
 end
 
 ---------------------------------------------------------------------------------------------------------------------

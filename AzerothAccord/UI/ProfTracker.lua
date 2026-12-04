@@ -601,7 +601,10 @@ end
 function Tracker:Refresh()
 	if not (self.frame and self.frame:IsShown()) then return end
 	local ok, err = pcall(self.Draw, self)
-	if not ok and geterrorhandler then geterrorhandler()(err) end
+	if not ok then
+		if ns.Diagnostics then ns.Diagnostics.Capture(err) end
+		if geterrorhandler then geterrorhandler()(err) end
+	end
 end
 
 -- Shows the tracker for own crafting profession `line` (not in combat: it waits for the end of the fight).
