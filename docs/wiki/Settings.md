@@ -121,14 +121,14 @@ Shows how big the addon's saved data is on your computer (estimates of the saved
 
 ### Pause guild sync inside instances
 
-The switch under the sizes, **on by default**, saved per account. While you are in a dungeon, raid, battleground, arena or scenario, Accord stops exchanging guild data with your guildmates, so it costs the game less in a fight:
+The switch under the sizes, **off by default**, saved per account. Switch it on to use the pause. While you are in a dungeon, raid, battleground, arena or scenario, Accord stops exchanging guild data with your guildmates, so it costs the game less in a fight:
 
 - Your own changes are **saved as usual** and sent when you leave. What your guildmates changed meanwhile reaches you then: a few seconds to a minute after the loading screen (not all at once, so a whole raid leaving together does not flood the guild chat channel).
 - Some things **keep working inside**: raid events and sign-ups, the season, the officers' loot choice, group listings and rallies, what you ask for by hand (a guildmate's recipes, the build guides), likes, kudos, polls and the other features you use with a click. The silence during boss fights stays as it is.
 - While it pauses, the top bar of the Accord window says *sync paused in this instance*, and this card says *Paused now*.
 - Off, the sync runs inside instances too, as before.
 
-This setting is new (2026-12-04): whether it should be on by default is still open, and the owner may change it.
+This setting is new (2026-12-04) and is off by default.
 
 ## What I share
 

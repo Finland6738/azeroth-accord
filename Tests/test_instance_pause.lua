@@ -14,8 +14,10 @@ local function has(c, author, n)
 	return rec ~= nil and rec.n == n
 end
 
--- The loading screen of an instance (Mock.world.inInstance, read by IsInInstance) and of the way out.
-local function enter(c, kind)
+-- The loading screen of an instance (Mock.world.inInstance, read by IsInInstance) and of the way out. The setting is
+-- off by default (owner, 2026-12-04, SPEC-10 Q265): `enter` switches it on, unless `keep` leaves it as it is.
+local function enter(c, kind, keep)
+	if not keep then truthy(c:addon().SettingsModel.Set("syncPause", true)) end
 	c.Mock.world.inInstance, c.Mock.world.instanceType = true, kind or "party"
 	c.Mock.Fire("PLAYER_ENTERING_WORLD", false, false)
 end
@@ -223,7 +225,7 @@ describe("the setting", function()
 		sim:advance(60)
 		local a, b = sim:client(1), sim:client(2)
 		truthy(a:addon().SettingsModel.Set("syncPause", false))
-		enter(a)
+		enter(a, nil, true)
 		falsy(a:addon().Sync:Paused())
 		write(a, 7)
 		sim:advance(10)
@@ -231,13 +233,16 @@ describe("the setting", function()
 		eq(a:addon().Transport:Stats().rxReasons.paused, nil)
 	end)
 
-	it("is on by default, and switching it off inside resumes at once", function()
+	it("is off by default; switched on, it pauses, and switching it off inside resumes at once", function()
 		local sim = Sim.new{ clients = 2, seed = 29 }
 		for i = 1, 2 do write(sim:client(i), 0) end
 		sim:advance(60)
 		local a, b = sim:client(1), sim:client(2)
-		eq(a:addon().SettingsModel.Get("syncPause"), true)
-		enter(a)
+		eq(a:addon().SettingsModel.Get("syncPause"), false)
+		enter(a, nil, true)
+		falsy(a:addon().Sync:Paused(), "off by default: no pause")
+		truthy(a:addon().SettingsModel.Set("syncPause", true))
+		truthy(a:addon().Sync:Paused())
 		write(a, 8)
 		sim:advance(30)
 		falsy(has(b, a, 8))
@@ -250,6 +255,7 @@ describe("the setting", function()
 		T.boot(function() Mock.guild.Set{ name = "Accord", myRank = 3 } end)
 		notNil(AzerothAccord.GuildKey:Current(), "in a guild")
 		falsy(AzerothAccord.Shell.StatusText():find("paused", 1, true))
+		truthy(AzerothAccord.SettingsModel.Set("syncPause", true))
 		Mock.world.inInstance = true
 		Mock.Fire("PLAYER_ENTERING_WORLD", false, false)
 		truthy(AzerothAccord.Sync:Paused())

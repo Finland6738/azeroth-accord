@@ -112,7 +112,7 @@ Config.defaults = {
 			theme = "nebula", effects = true, animations = true, font = "addon", vision = "normal",   -- the look (M6.10), UI/Theme.lua
 			language = "auto",      -- the interface language (SPEC-27 §4, M23.2): "auto" or a table code; Core/Locales.lua
 			windowScale = 100,      -- the size of the Accord window in percent (UI/Window.lua, owner 2026-11-30)
-			syncPause = true,       -- pause the guild sync inside instances (Net/Sync.lua, SPEC-02 §4.8, owner 2026-12-04)
+			syncPause = false,      -- pause the guild sync inside instances (Net/Sync.lua, SPEC-02 §4.8): off by default (owner 2026-12-04)
 			logos = true,           -- show the guilds' custom logos (Data/GuildLogo.lua, #401); off: the standard emblem
 			railLabels = false,     -- the name under each icon of the rail (UI/Shell.lua, owner 2026-11-30); off by default since 2026-12-01 (owner: icons only, the name in a tooltip)
 			minimapButton = true,   -- the minimap button (UI/Minimap.lua, issue #451)

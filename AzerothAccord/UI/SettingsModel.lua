@@ -8,7 +8,7 @@
 --   notifyDecision  a chat line when a bank request of the player was approved, rejected or fulfilled
 --   floatIcon       the floating notification icon on screen (officers: applications; without a guild: Guild Finder)
 --   floatPending    the officers' icon only while an application waits for an answer
---   syncPause       pause the guild sync inside instances (Net/Sync.lua, SPEC-02 §4.8): on by default (owner 2026-12-04)
+--   syncPause       pause the guild sync inside instances (Net/Sync.lua, SPEC-02 §4.8): off by default (owner 2026-12-04)
 -- Nothing the addon shares has an option: it is always on (owner, 2026-11-30, ADR 0031). The pause in instances only
 -- delays it: what waited goes out after the instance.
 -- The look (theme, effects, animations, font: account.settings.*, M6.14) has its own small table, Model.LOOK, read by the
