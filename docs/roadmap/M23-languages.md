@@ -2,7 +2,7 @@
 
 **Goal:** Accord's interface speaks **nine languages**: English (the default), Italian, French, German, Spanish, Portuguese, Russian, Korean and Chinese. Accord follows the game client's language and can be set to another one in Settings.
 
-The owner asked for it on 2026-11-30 and answered the design questions the same day (below). It was planned as M22; on 2026-12-01 the owner put guild security in as [M21](M21-guild-security.md), so applications became [M22](M22-guild-applications.md) and the languages M23, which ships as `v0.23.0`. It is the last planned milestone: its last step also runs the full release check, with the full tests and CI green, and then the owner tags `v1.0.0` (owner, 2026-11-30: "la v1 la facciamo alla fine dopo tutte le milestone").
+The owner asked for it on 2026-11-30 and answered the design questions the same day (below). It was planned as M22; on 2026-12-01 the owner put guild security in as [M21](M21-guild-security.md), so applications became [M22](M22-guild-applications.md) and the languages M23, which ships as `v0.23.0`. It was the last planned milestone, and its last step was to run the full release check, with the full tests and CI green, and then the owner tags `v1.0.0` (owner, 2026-11-30: "la v1 la facciamo alla fine dopo tutte le milestone"). On 2026-12-04 the owner added [M24](M24-realm-guild-catalogue.md), the realm guild catalogue, before `v1.0.0`: the full release check and `v1.0.0` now close M24.
 
 **What exists today ([ADR 0015](../adr/0015-interface-and-documentation-languages.md)):**
 - every visible string is an AceLocale key;
@@ -136,3 +136,4 @@ So a new language is one more file with no code change. The work is in four othe
   - [x] The checklist exists: [docs/checklists/M23.md](../checklists/M23.md), with the wiki page *Languages*, the nine languages in both READMEs and the rule in `CLAUDE.md` (2026-12-02).
   - [ ] The in-game checks pass and the owner tags `v0.23.0`.
   - [ ] The full release check passes, CI is green, and the owner tags `v1.0.0`.
+  - *Moved (2026-12-04):* the owner added [M24](M24-realm-guild-catalogue.md), the realm guild catalogue, before `v1.0.0`; the full release check and `v1.0.0` now close M24.7.

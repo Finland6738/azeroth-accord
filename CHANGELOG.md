@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Documentation (realm guild catalogue, M24.1, #530)
+
+- Design and plan of **M24**, an opt-in catalogue of the realm's guilds for players without a guild, to build before `v1.0.0`: [SPEC-25 §16](docs/specs/SPEC-25-guild-discovery.md#16-il-catalogo-delle-gilde-del-reame-m24), [ADR 0043](docs/adr/0043-opt-in-realm-guild-catalogue-on-a-hidden-channel.md) (amends ADR 0035), [M24 roadmap](docs/roadmap/M24-realm-guild-catalogue.md), open questions Q270–Q277 and risks R59–R60 in SPEC-10. Docs only: the addon does not change.
+
 ### Changed (profile languages, #406)
 
 - The language menus of *Discovered guilds* (filter) and of the application form can be **searched** by typing, and list the 29 languages like the profile editor: your game's language first, then by name, *Other* last.

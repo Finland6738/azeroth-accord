@@ -1,6 +1,6 @@
 # 0035. Public guild profile: only the public tabs leave the guild, only on request, only by whisper
 
-- Status: Accepted (point 4 amended by [ADR 0038](0038-guild-applications-through-a-discovered-member-to-the-officers.md): `GAPPLY` is also accepted from outside the roster)
+- Status: Accepted (point 4 amended by [ADR 0038](0038-guild-applications-through-a-discovered-member-to-the-officers.md): `GAPPLY` is also accepted from outside the roster; point 3 amended by [ADR 0043](0043-opt-in-realm-guild-catalogue-on-a-hidden-channel.md): guilds that opt in announce a summary on a hidden realm channel)
 - Date: 2026-12-01 (M20.1; owner's decisions of 2026-11-30)
 
 ## Context
