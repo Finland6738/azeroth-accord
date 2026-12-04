@@ -389,7 +389,7 @@ function View:Redraw()
 		if row.pinned then pinned = pinned + 1 end
 	end
 	local sentence = View.Sentence(summary.total)
-	if pinned > 0 then sentence = sentence .. "  " .. L["ADDONS_PINNED_N"]:format(pinned) end
+	if pinned > 0 then sentence = ns.Locales.Sentences(sentence, L["ADDONS_PINNED_N"]:format(pinned)) end
 	local failed = self.message and self.message.head
 	Widgets.Say(f.sentence, failed and self.message.text or sentence, failed and self.message.token or "text-2")
 	refreshDetail(self, f, byFolder)

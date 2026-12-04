@@ -554,7 +554,7 @@ function Tracker:Draw()
 		f.possible:SetText(L["TRK_POSSIBLE"]:format(d.possible))
 		y = stack(f, f.possible, y + 2, 14)
 	elseif d then
-		local text = d.state == "train" and (d.trainText .. ". " .. L["LVL_TRAIN_HINT"])
+		local text = d.state == "train" and ns.Locales.Sentences(L["SENTENCE_STOP"]:format(d.trainText), L["LVL_TRAIN_HINT"])
 			or d.state == "computing" and L["LVL_COMPUTING"] or d.state == "done" and L["LVL_DONE"]
 			or (d.stop == "recipes" and L["LVL_NOTHING_SEEN"]) or L["LVL_NO_STEPS"]
 		f.message:SetText(text)

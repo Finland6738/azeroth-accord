@@ -595,7 +595,7 @@ function View.LineupConfirmText(plan)
 	local parts = { L["LINEUP_CONFIRM"]:format(plan.members) }
 	if plan.total > plan.members then parts[#parts + 1] = L["RH_CONFIRM_MORE"]:format(plan.total - plan.members) end
 	parts[#parts + 1] = L["RH_CONFIRM_PRESS"]
-	return concat(parts, " ")
+	return ns.Locales.Sentences(unpack(parts))
 end
 
 -- What the second click confirms: this version of this event's line-up (a changed one is confirmed again).
@@ -630,7 +630,7 @@ function View.FillConfirmText(plan)
 	local parts = { L["LINEUP_FILL_CONFIRM"]:format(plan.raid, plan.bench) }
 	if plan.left > 0 then parts[#parts + 1] = L["LINEUP_FILL_LEFT"]:format(plan.left) end
 	parts[#parts + 1] = L["RH_CONFIRM_PRESS"]
-	return concat(parts, " ")
+	return ns.Locales.Sentences(unpack(parts))
 end
 
 -- What the second click confirms: these places in this event (a changed plan is confirmed again).
@@ -697,7 +697,7 @@ function View.ConfirmText(plan)
 	if plan.total > plan.members then parts[#parts + 1] = L["RH_CONFIRM_MORE"]:format(plan.total - plan.members) end
 	if plan.other then parts[#parts + 1] = L["RH_CONFIRM_OTHER"]:format(plan.other) end
 	parts[#parts + 1] = L["RH_CONFIRM_PRESS"]
-	return concat(parts, " ")
+	return ns.Locales.Sentences(unpack(parts))
 end
 
 -- "Put into the game calendar": the first click says what will happen, the second does it.

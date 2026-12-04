@@ -148,10 +148,12 @@ describe("the locale tables", function()
 			for k, v in pairs(loadLocale(code)) do
 				matches(k, "^[A-Z][A-Z0-9_]*$", code .. " key")
 				eq(type(v), "string", code .. " " .. k)
-				truthy(v ~= "", code .. " " .. k .. " is empty")
+				-- SENTENCE_SEP is the separator itself: a space, or nothing in Chinese (LANG-67)
+				local sep = k == "SENTENCE_SEP"
+				truthy(sep or v ~= "", code .. " " .. k .. " is empty")
 				-- ASCII spaces only: %s follows the C locale, which may take the last byte of "à" for a space
 				local last = v:byte(-1)
-				falsy(last == 32 or (last >= 9 and last <= 13), code .. " " .. k .. " ends with a space")
+				falsy(not sep and (last == 32 or (last >= 9 and last <= 13)), code .. " " .. k .. " ends with a space")
 			end
 		end
 	end)
@@ -938,5 +940,29 @@ describe("texts sent between clients (SPEC-27 LANG-80)", function()
 		local desc = AzerothAccord.RaidHelper.CALENDAR_DESCRIPTION
 		eq(desc, "Imported from Raid-Helper")
 		falsy(Mock.ReadSource("AzerothAccord/Data/RaidHelper.lua"):find("description%s*=%s*ns%.L"), "no translated description")
+	end)
+end)
+
+describe("sentences joined (LANG-67, #485)", function()
+	it("take a space in English and nothing in Chinese, skipping empty parts", function()
+		local A = AzerothAccord
+		eq(A.Locales.Sentences("One.", nil, "", "Two."), "One. Two.")
+		local zh = loadLocale("zhCN")
+		eq(zh.SENTENCE_SEP, "")
+		eq(loadLocale("koKR").SENTENCE_SEP, " ")
+		eq(zh.SENTENCE_STOP:format("甲"), "甲。")
+		local L = A.Locales.root.L
+		local old = L.SENTENCE_SEP
+		L.SENTENCE_SEP = zh.SENTENCE_SEP
+		eq(A.Locales.Sentences("一。", "二。"), "一。二。")
+		L.SENTENCE_SEP = old
+	end)
+
+	it("the language setting lists Automatic and then Locales.LANGS, in order (#484)", function()
+		local A = AzerothAccord
+		local want = { "auto" }
+		for _, lang in ipairs(A.Locales.LANGS) do want[#want + 1] = lang.code end
+		deepEq(A.Config.LANGUAGES, want)
+		deepEq(want, { "auto", "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN" })
 	end)
 end)

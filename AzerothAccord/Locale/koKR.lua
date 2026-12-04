@@ -5383,4 +5383,7 @@ L["SET_FLOAT_PENDING"] = "대기 중인 것이 있을 때만"
 L["SET_FLOAT_PENDING_TIP"] = "길드 관리자: 지원서가 답변을 기다리는 동안에만 아이콘이 보입니다."
 L["ACT_PROVIDER_APPS"] = "지원서"
 L["ACT_APPS_OPEN"] = "답변을 기다리는 길드 지원서: %d"
+-- whole sentences joined (LANG-67, #485): the separator between two of them, and a sentence closed with its full stop
+L["SENTENCE_SEP"] = " "
+L["SENTENCE_STOP"] = "%s."
 end)

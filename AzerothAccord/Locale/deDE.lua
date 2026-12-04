@@ -5220,4 +5220,7 @@ L["SET_FLOAT_PENDING"] = "Nur wenn etwas offen ist"
 L["SET_FLOAT_PENDING_TIP"] = "Offiziere: Das Symbol erscheint nur, solange eine Bewerbung auf Antwort wartet."
 L["ACT_PROVIDER_APPS"] = "Bewerbungen"
 L["ACT_APPS_OPEN"] = "Gildenbewerbungen, die auf Antwort warten: %d"
+-- whole sentences joined (LANG-67, #485): the separator between two of them, and a sentence closed with its full stop
+L["SENTENCE_SEP"] = " "
+L["SENTENCE_STOP"] = "%s."
 end)

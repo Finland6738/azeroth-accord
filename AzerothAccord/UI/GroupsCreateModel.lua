@@ -460,7 +460,7 @@ end
 
 local function listInGame(rec, text)
 	local ok = ns.GameFinder:List(rec.id)
-	return text .. " " .. L[ok and "GRP_GAME_LISTED" or "GRPC_GAME_FAILED"]
+	return ns.Locales.Sentences(text, L[ok and "GRP_GAME_LISTED" or "GRPC_GAME_FAILED"])
 end
 
 -- The click on Create, Save or Replace. Returns true, text and what happened ("posted", "saved"), or false and a

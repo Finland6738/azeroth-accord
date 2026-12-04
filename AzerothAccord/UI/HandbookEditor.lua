@@ -216,7 +216,7 @@ function Editor:Paint()
 		local at = conflict.time or 0
 		local who, when = B.NameOf(conflict.author), ns.Dates.Noted(ns.Dates.Time(at), at)
 		local text = L[conflict.del and "HANDBOOK_DELETED_BY" or "HANDBOOK_CHANGED_BY"]:format(who, when)
-		say(p.status, why and (text .. " " .. why) or text, "warn")
+		say(p.status, ns.Locales.Sentences(text, why), "warn")
 	elseif e.armed then say(p.status, L["HANDBOOK_CANCEL_ASK"], "warn")
 	elseif e.error then say(p.status, e.error, "err")
 	elseif why then say(p.status, why, (over or check.reason ~= "title_empty") and "err" or "text-2")

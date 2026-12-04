@@ -268,7 +268,7 @@ local function fillPlayer(c, cur)
 	if cur.mine then info = L["QUIZ_YOURS"]:format(escape(cur.mine)) .. (info ~= "" and " · " .. info or "") end
 	if cur.ended then
 		info = (info ~= "" and info .. "\n" or "") .. L["QUIZ_RIGHT"]:format(escape(cur.ended.a or "?"), cur.ended.w)
-		if cur.ended.f then info = info .. " " .. L["QUIZ_FIRST"]:format(escape(cur.ended.f)) end
+		if cur.ended.f then info = ns.Locales.Sentences(info, L["QUIZ_FIRST"]:format(escape(cur.ended.f))) end
 	end
 	say(c.info, info, (cur.result == "late" or cur.result == "dup") and "warn" or "text-2")
 	local can = cur.open and cur.result ~= "ok"

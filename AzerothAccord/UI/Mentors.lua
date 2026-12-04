@@ -207,7 +207,7 @@ function View:OpenDialog(joining)
 	for id, chip in pairs(d.chips) do chip:SetSelected(d.topics[id] == true) end
 	d.note:SetText(rec and rec.note or "")
 	byteCount(d)
-	say(d.status, L["MEN_TOPICS_NEEDED"] .. " " .. L["MEN_PAIRS_NOTE"])
+	say(d.status, ns.Locales.Sentences(L["MEN_TOPICS_NEEDED"], L["MEN_PAIRS_NOTE"]))
 	d:Open()
 	return d
 end

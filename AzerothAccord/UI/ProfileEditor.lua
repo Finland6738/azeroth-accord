@@ -631,7 +631,7 @@ function Pages.identity.LogoState()
 	else
 		out.line = L["GPED_LOGO_NONE"]
 	end
-	if out.preview and not Logo.Shown() then out.line = out.line .. " " .. L["GPED_LOGO_HIDDEN"] end
+	if out.preview and not Logo.Shown() then out.line = ns.Locales.Sentences(out.line, L["GPED_LOGO_HIDDEN"]) end
 	out.remove = can and saved ~= nil
 	return out
 end
@@ -914,9 +914,9 @@ function Pages.activity.Fill(p, fields, width)
 	y = y + 32 + 6
 	local zone = L["GPED_TIME_ZONE"]:format(M().OffsetText(Editor.Offset()))
 	if clean.t0 and clean.t1 and clean.t0 ~= clean.t1 then
-		zone = zone .. " " .. L["GPED_TIME_STORED"]:format(M().FormatMinutes(clean.t0), M().FormatMinutes(clean.t1))
+		zone = ns.Locales.Sentences(zone, L["GPED_TIME_STORED"]:format(M().FormatMinutes(clean.t0), M().FormatMinutes(clean.t1)))
 	elseif p.pendingFrom or p.pendingTo then
-		zone = zone .. " " .. L["GPED_TIME_HALF"]
+		zone = ns.Locales.Sentences(zone, L["GPED_TIME_HALF"])
 	end
 	p.zone:ClearAllPoints()
 	p.zone:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -y)

@@ -259,7 +259,7 @@ function Inbox:OnRequest(id)
 			N:Post("bank", "decision", { key = id .. ":" .. rec.status, text = key, args = args, view = "bank", page = "requests" })
 		else
 			local text = L[key]:format(what, by)
-			if note then text = text .. " " .. L["BANKREQ_NOTE"]:format(note) end
+			if note then text = ns.Locales.Sentences(text, L["BANKREQ_NOTE"]:format(note)) end
 			queue(text)
 		end
 	end

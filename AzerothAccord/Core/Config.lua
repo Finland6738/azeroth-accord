@@ -67,7 +67,8 @@ Config.VIEWS = { "actions", "roster", "professions", "reputation", "bank", "mark
 Config.THEMES = { "nebula", "aurora", "accord" }
 Config.FONT_SOURCES = { "addon", "game" }
 -- the language setting (SPEC-27 §4, M23.2): "auto" follows the client, or one of the nine tables
-Config.LANGUAGES = { "auto", "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN" }
+Config.LANGUAGES = { "auto" }   -- the codes come from Locales.LANGS, the single list (#484)
+for _, lang in ipairs(ns.Locales.LANGS) do Config.LANGUAGES[#Config.LANGUAGES + 1] = lang.code end
 -- Colour vision (docs/specs/ui-style.md §10): the colours that carry a meaning for a red-green or a blue-yellow deficiency
 Config.VISIONS = { "normal", "rg", "by" }
 

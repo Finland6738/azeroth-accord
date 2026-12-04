@@ -5382,3 +5382,6 @@ L["SET_FLOAT_PENDING"] = "Only when something is pending"
 L["SET_FLOAT_PENDING_TIP"] = "Officers: the icon shows only while an application waits for an answer."
 L["ACT_PROVIDER_APPS"] = "Applications"
 L["ACT_APPS_OPEN"] = "Guild applications waiting for an answer: %d"
+-- whole sentences joined (LANG-67, #485): the separator between two of them, and a sentence closed with its full stop
+L["SENTENCE_SEP"] = " "
+L["SENTENCE_STOP"] = "%s."

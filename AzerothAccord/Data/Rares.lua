@@ -326,7 +326,7 @@ local function ask(s, key)
 	state.asked[key] = s.at
 	local notice = ns.Notify and ns.Notify:Post(Rares.MODULE, "ask", { key = id, text = "RARES_NOTICE_ASK",
 		args = { s.n, s.z }, view = "rares", still = function() return Rares:Pending(id) ~= nil end })
-	if not notice then say(L()["RARES_NOTICE_ASK"]:format(s.n, s.z) .. " " .. L()["RARES_ASK_HOW"]) end
+	if not notice then say(ns.Locales.Sentences(L()["RARES_NOTICE_ASK"]:format(s.n, s.z), L()["RARES_ASK_HOW"])) end
 	emit("RARE_SEEN")
 end
 

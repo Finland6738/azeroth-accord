@@ -5237,4 +5237,7 @@ L["SET_FLOAT_PENDING"] = "Только когда что-то ждёт"
 L["SET_FLOAT_PENDING_TIP"] = "Офицерам: значок виден, только пока заявка ждёт ответа."
 L["ACT_PROVIDER_APPS"] = "Заявки"
 L["ACT_APPS_OPEN"] = "Заявок в гильдию ждут ответа: %d"
+-- whole sentences joined (LANG-67, #485): the separator between two of them, and a sentence closed with its full stop
+L["SENTENCE_SEP"] = " "
+L["SENTENCE_STOP"] = "%s."
 end)

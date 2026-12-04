@@ -376,11 +376,11 @@ function Absence.SavedText(day, sent)
 	local L = ns.L
 	local text = day == 0 and L["ABS_CLEARED"] or L["ABS_SAVED_UNTIL"]:format(Absence.DayText(day))
 	if sent == nil then
-		if not ns.Officer.ChannelProven() then text = text .. " " .. L["TL_LOCAL_ONLY"] end
+		if not ns.Officer.ChannelProven() then text = ns.Locales.Sentences(text, L["TL_LOCAL_ONLY"]) end
 	elseif sent > 0 then
-		text = text .. " " .. L["ABS_SENT"]:format(sent)
+		text = ns.Locales.Sentences(text, L["ABS_SENT"]:format(sent))
 	else
-		text = text .. " " .. L["ABS_UNSENT"]
+		text = ns.Locales.Sentences(text, L["ABS_UNSENT"])
 	end
 	return text
 end

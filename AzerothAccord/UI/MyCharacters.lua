@@ -150,8 +150,8 @@ function View.TipLines(row)
 		if type(a.at) == "number" then
 			add(L["MYCH_PART_AGE"]:format(label, age(a.at, t)), View.AgeToken(a.at, t) or "text-2")
 		else
-			local how = View.HOW[a.part] and (" " .. L[View.HOW[a.part]]) or ""
-			add(L["MYCH_PART_NEVER"]:format(label) .. how, "text-3")
+			local how = View.HOW[a.part] and L[View.HOW[a.part]]
+			add(ns.Locales.Sentences(L["MYCH_PART_NEVER"]:format(label), how), "text-3")
 		end
 	end
 	for _, p in ipairs(row.profs or {}) do

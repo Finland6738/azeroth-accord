@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (languages, #484, #485)
+
+- Chinese: whole sentences are joined without a space (and the two places that added a full stop use `。`). The other languages look as before, except that the Addons view now puts one space, not two, before the pinned count.
+- The language setting takes its codes from `Locales.LANGS`, the one list of the nine languages.
+- Only Lua changed: `/reload` is enough. Checked in the tests, **not in the real client**.
+
 ### Changed (slash commands, #480)
 
 - `/accord <page id>` opens any page of the window, Personal and Builds included (for example `/accord characters`, `/accord talents`, `/accord officers:queue`). Existing commands keep their meaning.

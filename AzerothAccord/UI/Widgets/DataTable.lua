@@ -185,7 +185,7 @@ Widgets.EMPTY = { icon = 32, top = 24, gap = 12, tall = 120 }
 -- with the addon must not read it as broken. "N online now" are the other guildmates with Accord.
 function Widgets.CountedOnly(text)
 	local n = ns.Sync and ns.Sync:Status().peers or 0
-	return text .. " " .. ns.L["ADDON_ONLY_COUNTED"]:format(n)
+	return ns.Locales.Sentences(text, ns.L["ADDON_ONLY_COUNTED"]:format(n))
 end
 
 function Widgets.DataTable(parent, columns, opts)

@@ -5383,4 +5383,7 @@ L["SET_FLOAT_PENDING"] = "仅在有待处理事项时"
 L["SET_FLOAT_PENDING_TIP"] = "军官：仅在有申请等待答复时显示图标。"
 L["ACT_PROVIDER_APPS"] = "申请"
 L["ACT_APPS_OPEN"] = "等待答复的公会申请：%d"
+-- whole sentences joined (LANG-67, #485): the separator between two of them, and a sentence closed with its full stop
+L["SENTENCE_SEP"] = ""
+L["SENTENCE_STOP"] = "%s。"
 end)

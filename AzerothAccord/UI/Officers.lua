@@ -134,7 +134,7 @@ end
 -- The state of the officer channel, with what it means for what this client writes (SPEC-12 §1.4).
 function View.ChannelText()
 	if ns.Officer.ChannelProven() then return L["TL_CHANNEL_OK"] end
-	return L["TL_CHANNEL_NO"] .. ". " .. L["TL_LOCAL_ONLY"]
+	return ns.Locales.Sentences(L["SENTENCE_STOP"]:format(L["TL_CHANNEL_NO"]), L["TL_LOCAL_ONLY"])
 end
 
 ---------------------------------------------------------------------------------------------------------------------

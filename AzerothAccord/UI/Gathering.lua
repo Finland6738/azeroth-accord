@@ -289,7 +289,7 @@ local function skinModel(rank, learned)
 	local parts = {}
 	if orange then parts[#parts + 1] = L["GATH_SKIN_ORANGE"]:format(range(orange, top)) end
 	if here then parts[#parts + 1] = L["GATH_SKIN_WHERE"]:format(here.range) .. whereText(here.zones) end
-	model.now = concat(parts, " ")
+	model.now = ns.Locales.Sentences(unpack(parts))
 	if after then
 		model.next = L["GATH_SKIN_NEXT"]:format(after.range, after.req) .. whereText(after.zones)
 	else

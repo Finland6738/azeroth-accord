@@ -20,6 +20,7 @@
 --   Locales.scripts          { latin = true, cyrillic = bool, hangul = bool, han = bool } after the probe
 --   Locales.ApplyScriptFont(target, script, size)  gives a font string or font object a game font that draws `script`
 --   Locales.NonSpaceWrap(code)  true for a table written without spaces between words (Chinese, LANG-62, M23.6)
+--   Locales.Sentences(...)  whole translated sentences joined with the table's separator (LANG-67)
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local Locales = {}
@@ -79,6 +80,17 @@ end
 Locales.NO_SPACES = { han = true }
 function Locales.NonSpaceWrap(code)
 	return Locales.NO_SPACES[Locales.Script(code)] == true
+end
+
+-- LANG-67: joins whole translated sentences with L.SENTENCE_SEP (" ", nothing in Chinese); nil and "" are skipped.
+-- Only for sentences: a name and a title, a number and its unit keep their own space.
+function Locales.Sentences(...)
+	local parts = {}
+	for i = 1, select("#", ...) do
+		local s = select(i, ...)
+		if s ~= nil and s ~= "" then parts[#parts + 1] = s end
+	end
+	return table.concat(parts, ns.L["SENTENCE_SEP"])
 end
 
 function Locales.Name(code)

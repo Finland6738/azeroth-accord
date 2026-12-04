@@ -113,7 +113,7 @@ function Box:OpenExport()
 	fill(f, text, true)
 	local size = L["BACKUP_EXPORT_SIZE"]:format(info.length, info.chars, info.records)
 	if info.todo > 0 or info.blacklist > 0 then
-		size = size .. " " .. L["BACKUP_EXPORT_PERSONAL"]:format(info.todo, info.blacklist)
+		size = ns.Locales.Sentences(size, L["BACKUP_EXPORT_PERSONAL"]:format(info.todo, info.blacklist))
 	end
 	say(f.status, size, "text-3")
 	return text
@@ -173,9 +173,9 @@ function Box:Apply()
 	fill(f, "", true)
 	local done = L["BACKUP_DONE"]:format(summary.chars, summary.settings, summary.records)
 	if summary.todo > 0 or summary.blacklist > 0 then
-		done = done .. " " .. L["BACKUP_DONE_PERSONAL"]:format(summary.todo, summary.blacklist)
+		done = ns.Locales.Sentences(done, L["BACKUP_DONE_PERSONAL"]:format(summary.todo, summary.blacklist))
 	end
-	if summary.over > 0 then done = done .. " " .. L["BACKUP_DONE_OVER"]:format(summary.over) end
+	if summary.over > 0 then done = ns.Locales.Sentences(done, L["BACKUP_DONE_OVER"]:format(summary.over)) end
 	say(f.status, done, summary.over > 0 and "warn" or "ok")
 	step(f, "done")
 	return summary
