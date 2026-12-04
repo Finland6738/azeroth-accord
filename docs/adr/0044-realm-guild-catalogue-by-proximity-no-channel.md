@@ -1,7 +1,7 @@
 # 0044. The realm guild catalogue grows by proximity: guildless players ask on their own, no channel (supersedes 0043)
 
 - Status: Accepted (design; built in M24)
-- Date: 2026-12-04 (M24.1, issue #530; the owner's answers to SPEC-10 Q270–Q277 the same day)
+- Date: 2026-12-04 (M24.1, issue #530; the owner's answers to SPEC-10 Q270–Q278 the same day)
 - Supersedes: [ADR 0043](0043-opt-in-realm-guild-catalogue-on-a-hidden-channel.md)
 - Amends: [ADR 0035](0035-public-guild-profile-only-on-request-only-by-whisper.md), point 3 (a request may leave on its own, for guilds that opt in)
 

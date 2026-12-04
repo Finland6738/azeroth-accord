@@ -586,7 +586,7 @@ sent ──(un ufficiale la registra)──> received ──> accepted | decline
 
 ## 16. Il catalogo delle gilde del reame (M24)
 
-Specifica di M24 ([roadmap](../roadmap/M24-realm-guild-catalogue.md)), scritta in M24.1 (issue #530) e **rifatta lo stesso giorno con le risposte del proprietario** (2026-12-04, Q270–Q277). Il proprietario ha deciso di farlo **prima della `v1.0.0`**. Le gilde che lo **scelgono** entrano da sole nell'elenco dei giocatori senza gilda **per prossimità**: quando un giocatore senza gilda con Accord **incontra** un membro di quella gilda (bersaglio, mouseover, gruppo), il suo client chiede da solo il profilo pubblico a quel membro, da client a client, con il `GPROF` di §6. Nessun canale, nessun annuncio, nessun messaggio periodico. La decisione è in [ADR 0044](../adr/0044-realm-guild-catalogue-by-proximity-no-channel.md), che sostituisce [ADR 0043](../adr/0043-opt-in-realm-guild-catalogue-on-a-hidden-channel.md) (il canale nascosto della prima versione di questa sezione).
+Specifica di M24 ([roadmap](../roadmap/M24-realm-guild-catalogue.md)), scritta in M24.1 (issue #530) e **rifatta lo stesso giorno con le risposte del proprietario** (2026-12-04, Q270–Q278). Il proprietario ha deciso di farlo **prima della `v1.0.0`**. Le gilde che lo **scelgono** entrano da sole nell'elenco dei giocatori senza gilda **per prossimità**: quando un giocatore senza gilda con Accord **incontra** un membro di quella gilda (bersaglio, mouseover, gruppo), il suo client chiede da solo il profilo pubblico a quel membro, da client a client, con il `GPROF` di §6. Nessun canale, nessun annuncio, nessun messaggio periodico. La decisione è in [ADR 0044](../adr/0044-realm-guild-catalogue-by-proximity-no-channel.md), che sostituisce [ADR 0043](../adr/0043-opt-in-realm-guild-catalogue-on-a-hidden-channel.md) (il canale nascosto della prima versione di questa sezione).
 
 **Le decisioni del proprietario del 2026-12-04** (risposte a Q270–Q277):
 
@@ -597,6 +597,7 @@ Specifica di M24 ([roadmap](../roadmap/M24-realm-guild-catalogue.md)), scritta i
 5. **Nessun limite** al numero di gilde e nessuna scadenza; **solo la fazione** (Q273).
 6. Ci si candida solo dal **profilo intero** (Q274): qui ogni copia è già intera.
 7. *Discovered guilds* diventa **Find a guild**, con il filtro *All · Discovered · Catalogue* (Q275).
+8. **I dettagli** (Q278, stesso giorno): almeno 5 s tra due richieste automatiche, una alla volta, fuori dai limiti del clic destro; una risposta automatica si tiene solo con `c = 1`; il logo solo all'apertura della pagina; nessun toast per una gilda nuova; una gilda tolta non torna da sola.
 
 **Interruttore.** Tutto M24 sta dietro l'interruttore `catalog` di `Core/Features.lua`, che **richiede** `discovery` (`Features.REQUIRES`) ed è **spento fino a M24.7**. Spento: nessuna richiesta automatica parte, nessuna si accetta, l'insieme `gcat` non si scrive né si sincronizza, e *Discovered guilds* è quella di §9.3.
 
@@ -627,8 +628,8 @@ La **stessa risposta** del clic destro: `data`, `same` o `none` di §6.1, con le
 
 - **La richiesta automatica** è un `GPROF` `ask` con un campo in più: `a = 1` (automatica).
 - **La risposta a una richiesta automatica** porta `c = 1` (la gilda è in catalogo); un client aggiornato la manda solo con `gcat.on` (§16.5).
-- **Client vecchi**: un membro con Accord fino a 0.23 non conosce `a` e risponde come a un clic destro, anche se la sua gilda non ha scelto il catalogo. Per tenere la scelta degli ufficiali, **chi chiede tiene una risposta automatica solo se porta `c = 1`**; le altre si scartano e la gilda dorme 24 ore (proposta, Q278). Costa una risposta scartata finché i membri non aggiornano.
-- **Il logo** (§6.7) non si chiede da solo: `lask` parte solo quando chi guarda apre la pagina della gilda (proposta, Q278), così un passaggio in città non scarica loghi da 11 KB.
+- **Client vecchi**: un membro con Accord fino a 0.23 non conosce `a` e risponde come a un clic destro, anche se la sua gilda non ha scelto il catalogo. Per tenere la scelta degli ufficiali, **chi chiede tiene una risposta automatica solo se porta `c = 1`**; le altre si scartano e la gilda dorme 24 ore (Q278, deciso). Costa una risposta scartata finché i membri non aggiornano.
+- **Il logo** (§6.7) non si chiede da solo: `lask` parte solo quando chi guarda apre la pagina della gilda (Q278, deciso), così un passaggio in città non scarica loghi da 11 KB.
 
 ### 16.4 Quando parte una richiesta automatica
 
@@ -640,7 +641,7 @@ Sul client di **chi non ha gilda**, con `discovery` e `catalog` accesi, fuori da
    - **non in elenco** → si chiede;
    - **in elenco**, aggiornata più di **24 ore** fa e non chiesta nelle ultime 24 ore → si chiede **una volta** (`h` = l'impronta tenuta: la risposta è `same` se non è cambiata);
    - altrimenti nulla: la gilda **dorme** fino a 24 ore dopo l'ultima richiesta automatica, con o senza risposta (CAT-05).
-4. **Una richiesta alla volta**: mentre una richiesta automatica aspetta (15 s, §6.3), nessun'altra parte; tra due richieste automatiche almeno **5 s** (proposta, Q278: in una capitale il mouseover tocca decine di gilde al minuto, e così sono al più 12 whisper al minuto di circa 40 B). Una gilda saltata per questo si chiede al prossimo incontro.
+4. **Una richiesta alla volta**: mentre una richiesta automatica aspetta (15 s, §6.3), nessun'altra parte; tra due richieste automatiche almeno **5 s** (Q278, deciso: in una capitale il mouseover tocca decine di gilde al minuto, e così sono al più 12 whisper al minuto di circa 40 B). Una gilda saltata per questo si chiede al prossimo incontro.
 5. **Senza risposta** entro 15 s: nessun messaggio a chi gioca (era automatica); la gilda dorme 24 ore. La richiesta automatica **non** conta nei limiti delle richieste a mano (`ASK_LIMIT`, `ASK_EVERY` di §6.3): il clic destro funziona sempre.
 6. **Mai** in combattimento, durante il silenzio dei boss, dentro un'istanza con la pausa accesa (Q265), o con il personaggio in una gilda.
 
@@ -656,7 +657,7 @@ Il **sonno** di ogni gilda (`asked` = l'ora dell'ultima richiesta automatica) si
 - *Discovered guilds* (§9.3) diventa **Find a guild** (*Trova una gilda*, Q275): una lista sola, una riga per gilda, con un comando a segmenti **All · Discovered · Catalogue** (predefinito *All*) e gli stessi filtri. *Discovered* sono le gilde chieste con il clic destro; *Catalogue* quelle arrivate da sole (§16.3, `c = 1`). Una gilda chiesta anche a mano resta *Catalogue* finché la sua gilda è in catalogo.
 - **Le righe** come §9.3, con l'icona `campaign` e la parola *Catalogue* per le gilde arrivate da sole; mai il nome del giocatore chiesto.
 - **Nessun limite** (CAT-06): `Discovered.MAX` (100) non vale più; la tabella scorre e si ordina come oggi. Una gilda non aggiornata da 30 giorni ha ancora l'età nel colore di avviso (§9.3); *Remove* la toglie, e una gilda tolta **non torna da sola** (`hidden`, nel file personale) finché chi guarda non la chiede con il clic destro.
-- **Avviso**: una gilda nuova arrivata da sola non fa un toast (sarebbe rumore in città); la riga di stato della pagina dice *N new guilds since you last looked* (proposta, Q278).
+- **Avviso**: una gilda nuova arrivata da sola non fa un toast (sarebbe rumore in città); la riga di stato della pagina dice *N new guilds since you last looked* (Q278, deciso).
 - **Stati vuoti**: *No guild yet. Guilds that list themselves appear here when you meet one of their members (target, mouse over or group); right-click a player and choose Discover guild for any other guild.*
 - **Accessibilità**: le regole di §11; *Catalogue* ha l'icona, la parola e il tooltip, mai solo il colore.
 

@@ -30,7 +30,12 @@ The owner opened the question in issue #530 (2026-12-03) and decided on 2026-12-
    - no new player switch for sharing ([ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md));
    - no personal data in the repository.
 
-The remaining details are proposals, applied as written until the owner answers (SPEC-10 Q278).
+9. **The details** (Q278, the same day):
+   - at least 5 s between two automatic requests, one at a time, outside the right-click limits;
+   - an automatic answer is kept only with `c = 1`;
+   - the logo only when the page opens;
+   - no toast for a new guild, only *N new guilds since you last looked* on the page;
+   - a removed guild does not come back on its own.
 
 ## M24.1 — Specification
 - Branch: `step/m24-1-catalogue-spec`, then `step/m24-1-proximity` (the owner's answers)
