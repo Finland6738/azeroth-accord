@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (the game at 2 fps after login: timers that could not be cancelled, #618, #580)
+
+- **Cause of the freeze found** with the new Performance section of `/accord debug`: in the owner's report the ticker of the send queue had run **113,493 times in 53 seconds** (it should run 5 times a second). On WoW Forever `C_Timer.NewTimer` and `C_Timer.NewTicker` return an object that is not a Lua table (the API dump calls it `cbObject`); Accord took that for "no timer" and kept no handle, although the timer was running. So no timer or ticker could ever be cancelled, and every part that keeps "its one timer" made another each time. The send queue did it at every pass, and each new ticker made more: the count doubled while a message waited. The same defect explains the roster read 348 times in an older report.
+- Every timer and ticker now comes with **a handle of Accord's own**: cancelling marks it and its callback does nothing more, whatever the client's object is and whether or not the client cancels it. The send queue also numbers its ticker, so only the current one can run the queue.
+- New tests (`Tests/test_timer_handles.lua`) give the mock the same kind of handle; on the code before the fix they never end. Only Lua changed: `/reload` is enough. **Not checked in the real client**: that the handle is not a table is read from the dump and from the number of passes, not seen directly.
+
 ### Fixed (an officer no longer builds a whole archive in one frame; where the time goes, #580, #618)
 
 - **Records are sent as a stream.** When a guildmate with little or no data says hello, the officer who relays to it used to turn every record of the guild into messages in one frame, and the send queue (200 messages) threw most of them away at once: offline, 1807 messages built and 1607 dropped for one newcomer, and an owner's report showed 200 waiting and 516 dropped. Now a list of more than 30 records is built **4 messages a second, only while fewer than 40 messages wait**, shared among all the lists being sent, never in combat, and not at all inside an instance while the pause is on. Nothing is thrown away, and the same push is not started twice while it runs. A newcomer gets everything in minutes instead of a tenth of it every 15–20 minutes.

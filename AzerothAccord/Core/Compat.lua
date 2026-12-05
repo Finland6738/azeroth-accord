@@ -2400,24 +2400,47 @@ end
 -- when timers are not available (the caller must cope: no timer, no sending).
 -- Every timer of Accord is timed in /accord debug under the line that set it, and does nothing while the overload
 -- guard has paused Accord (Core/Perf.lua). Level 4: Perf.Caller, this function, the wrapper below, its caller.
-local function timed(fn) return ns.Perf and ns.Perf.Wrap("timer", ns.Perf.Caller(4), fn) or fn end
+local function timed(fn, level) return ns.Perf and ns.Perf.Wrap("timer", ns.Perf.Caller(level or 4), fn) or fn end
 
 function Compat.After(seconds, fn)
 	local state = Compat.Call("C_Timer.After", seconds, timed(fn))
 	return state == AVAILABLE
 end
 
--- C_Timer.NewTimer(seconds, fn) -> a handle with :Cancel(), or nil.
+-- A timer or ticker of the client behind a handle of Accord's own (fix of 2026-12-05). The client's handle is NOT a
+-- Lua table on WoW Forever (the dump calls it a `cbObject`): the check `type(handle) == "table"` gave nil for a timer
+-- that was running, so nobody could cancel it and every caller that kept "the ticker" made a new one each time. The
+-- send queue did that at every pass: 113493 passes in 53 seconds in the owner's report, the game at 2 fps.
+-- So the handle returned is always this table: Cancel marks it and the callback then does nothing, whatever the
+-- client's own handle is and whether or not it can be cancelled; the client's Cancel is called too when it has one.
+local function clientTimer(path, seconds, fn)
+	local handle = { cancelled = false }
+	local function guarded(...)
+		if handle.cancelled then return end
+		return fn(...)
+	end
+	local state, native = Compat.Call(path, seconds, timed(guarded, 5))   -- level 5: the caller of NewTimer / NewTicker
+	if state ~= AVAILABLE then return nil end
+	function handle:Cancel()
+		if self.cancelled then return end
+		self.cancelled = true
+		if native ~= nil then pcall(function() native:Cancel() end) end
+	end
+	function handle:IsCancelled() return self.cancelled end
+	return handle
+end
+
+-- C_Timer.NewTimer(seconds, fn) -> a handle with :Cancel(), or nil when the client has no timers.
 function Compat.NewTimer(seconds, fn)
-	local state, handle = Compat.Call("C_Timer.NewTimer", seconds, timed(fn))
-	if state == AVAILABLE and type(handle) == "table" then return handle end
-	return nil
+	if type(fn) ~= "function" then return nil end
+	local handle = clientTimer("C_Timer.NewTimer", seconds, fn)   -- not a tail call: the label counts the levels
+	return handle
 end
 
 function Compat.NewTicker(seconds, fn)
-	local state, handle = Compat.Call("C_Timer.NewTicker", seconds, timed(fn))
-	if state == AVAILABLE and type(handle) == "table" then return handle end
-	return nil
+	if type(fn) ~= "function" then return nil end
+	local handle = clientTimer("C_Timer.NewTicker", seconds, fn)   -- not a tail call: the label counts the levels
+	return handle
 end
 
 local function enum(name, key)

@@ -268,8 +268,14 @@ local function removeFromQueue(item)
 	return false
 end
 
+-- The ticker is known by a number too: a pass of a ticker that is not the current one does nothing, so a ticker the
+-- client would not cancel can never run the queue (fix of 2026-12-05: hundreds of tickers ran it at once).
 local function stopTicker()
-	if state.ticker then state.ticker:Cancel() state.ticker = nil end
+	state.tickerId = (state.tickerId or 0) + 1
+	if state.ticker then
+		if state.ticker ~= true then state.ticker:Cancel() end
+		state.ticker = nil
+	end
 end
 
 local function stopSleep()
@@ -281,7 +287,12 @@ local pass   -- forward
 local function ensureTicker()
 	if state.ticker or #state.queue == 0 then return end
 	stopSleep()
-	state.ticker = compat().NewTicker(Transport.TICK, function() pass() end)
+	state.tickerId = (state.tickerId or 0) + 1
+	local id, owner = state.tickerId, state
+	-- `true` when the client gave no handle: there is still one ticker, never a second one
+	state.ticker = compat().NewTicker(Transport.TICK, function()
+		if state == owner and state.tickerId == id then pass() end
+	end) or true
 end
 
 -- A message that leaves the transport without having been sent (or after a final refusal).

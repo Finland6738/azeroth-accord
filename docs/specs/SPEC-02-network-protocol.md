@@ -141,6 +141,8 @@ Verificato offline (`Tests/test_record_stream.lua`), non nel client reale.
 
 ## 5. Coda e lockdown
 
+**Maniglie dei timer** (correzione del 2026-12-05, #618): su WoW Forever `C_Timer.NewTimer` e `NewTicker` restituiscono un oggetto che non è una tabella Lua (`cbObject` nel dump). `Compat.NewTimer` e `Compat.NewTicker` lo scambiavano per "nessun timer" e restituivano `nil` con il timer in funzione: nessuno poteva annullarlo, e la coda creava un ticker nuovo a ogni passata (113.493 passate in 53 secondi nel rapporto del proprietario, gioco a 2 fps). Ora restituiscono sempre una maniglia di Accord: `Cancel` la segna e la funzione del timer non fa più nulla, qualunque cosa sia l'oggetto del client. Il ticker della coda ha anche un numero: solo quello corrente fa passare la coda. `nil` resta solo per un client senza timer.
+
 La coda di `Transport` rispetta ChatThrottleLib e un intervallo minimo per distribuzione (`GUILD` e `OFFICER` 1 s, `WHISPER` 0,25 s, da rivedere con S5); durante `C_ChatInfo.InChatMessagingLockdown()` o con le restrizioni attive i messaggi aspettano e partono dopo (NET-05). Nulla si perde finché il client resta acceso; alla disconnessione la coda si salva (`AzerothAccordCharDB.outbox`) e riparte al prossimo accesso.
 
 - Il ticker della coda (5 Hz) gira solo se qualcosa può partire entro 2 s; altrimenti un solo timer aspetta la prossima scadenza (nuovo tentativo, limite di frequenza, scadenza) o, con lockdown, restrizioni, silenzio del boss o gilda ignota, ricontrolla ogni 0,4 s; un nuovo messaggio, la risposta di un invio e gli eventi `ENCOUNTER_END`, `ADDON_RESTRICTION_STATE_CHANGED` e `GUILD_CHANGED` lo riavviano. I messaggi scritti per una gilda si scartano dopo 30 s senza gilda (#474).
