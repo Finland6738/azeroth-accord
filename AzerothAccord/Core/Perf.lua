@@ -38,6 +38,7 @@ Perf.WINDOW = 5              -- seconds of one window of the guard
 Perf.BUDGET = 2500           -- ms of Accord's own time in one window: two windows in a row over it pause Accord
 Perf.UNFINISHED_MAX = 5      -- unfinished scripts within UNFINISHED_WINDOW seconds that pause Accord
 Perf.UNFINISHED_WINDOW = 30
+Perf.LISTENER = 1            -- ms from which one listener of a Bus event is listed by itself (Core/Bus.lua)
 Perf.GUARD = true            -- false: measure only, never pause (the tests of other modules that fake the clock)
 Perf.ALWAYS = { PLAYER_LOGOUT = true }   -- game events handled even while paused: the saved data
 
@@ -110,6 +111,15 @@ function Perf.Stop(kind, name, started)
 		if windowMs > Perf.BUDGET and windowsOver >= 1 then pause("budget", kind .. " " .. name, t) end
 	end
 	return ms
+end
+
+-- Adds one measured call that was timed elsewhere (a listener of a Bus event, a provider of the Action Center).
+function Perf.Note(kind, name, ms)
+	local s = entry(kind, name)
+	s.n, s.total = s.n + 1, s.total + ms
+	if ms > s.worst then s.worst = ms end
+	if ms > Perf.VERY_SLOW then s.verySlow = s.verySlow + 1
+	elseif ms > Perf.SLOW then s.slow = s.slow + 1 end
 end
 
 -- `fn` as a function that is timed under kind / name each time it runs, and does nothing while Accord is paused

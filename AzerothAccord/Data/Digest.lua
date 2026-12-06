@@ -147,9 +147,16 @@ function Digest:Touch()
 	d.pending = pending
 	local money = ns.Bank and ns.Bank:Money()
 	if money then d.money = money.money end
-	local moves = {}
-	for tab, list in pairs(movesSince(t - Digest.GRACE)) do moves[tab] = ns.BankLog.Encode(list) end
-	d.moves = moves
+	-- The bank logs are read again only when a bank record changed since the last touch (2026-12-06: this ran every
+	-- TOUCH seconds for the whole session, about 29 ms each time in the owner's report, for logs that had not moved).
+	-- Entries that grew older than GRACE meanwhile stay in the picture: the next login leaves them out by their time.
+	if state.movesStale ~= false or type(d.moves) ~= "table" then
+		local moves = {}
+		for tab, list in pairs(movesSince(t - Digest.GRACE)) do moves[tab] = ns.BankLog.Encode(list) end
+		d.moves = moves
+		state.movesStale = false
+		state.movesRead = (state.movesRead or 0) + 1
+	end
 	return true
 end
 
@@ -489,7 +496,8 @@ end
 -- Phase and counts only: never a name.
 function Digest:DebugLines()
 	local card = self:Card()
-	return { ("Digest: %s, %d line(s) on the card"):format(state.phase or "before the login", card and #card.rows or 0) }
+	return { ("Digest: %s, %d line(s) on the card; bank logs read for the picture %d time(s)"):format(
+		state.phase or "before the login", card and #card.rows or 0, state.movesRead or 0) }
 end
 
 if ns.Notify then
@@ -502,7 +510,12 @@ if ns.addon then
 	ns.addon.Digest = Digest
 	if ns.Bus then
 		local function changed() Digest:Changed() end
-		ns.Bus:On("STORE_CHANGED", changed)
+		ns.Bus:On("STORE_CHANGED", function(set)
+			if set == "bank" or set == nil then state.movesStale = true end
+			Digest:Changed()
+		end)
+		ns.Bus:On("BACKUP_IMPORTED", function() state.movesStale = true end)
+		ns.Bus:On("DEMO_CHANGED", function() state.movesStale = true end)
 		ns.Bus:On("NOTICES_CHANGED", changed)
 		ns.Bus:On("ACTIONS_CHANGED", changed)
 		ns.Bus:On("ROLE_CHANGED", changed)

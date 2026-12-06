@@ -141,9 +141,16 @@ Sync.STREAM_STEP = 4                -- REC messages built per step, all streams 
 Sync.STREAM_EVERY = 1               -- seconds between two steps
 Sync.STREAM_ROOM = 40               -- messages waiting in the send queue above which a step builds nothing
 Sync.STREAMS_MAX = 12               -- streams waiting at most; one more is left out (the next HELLO compares again)
+-- Traffic of one client (2026-12-06, the owner's report as Guild Master: 1648 whispers and 3459 REC in 4 h 21 min, 130
+-- pushes for 181 HELLO heard, the queue at 200 and 547 messages dropped):
+Sync.PUSH_AGAIN = 6 * 3600          -- seconds before the same push (same author, same two summaries) goes to the same
+                                    -- peer again: a push that changed nothing there is not repeated at every HELLO
+Sync.PUSH_TRIES = 2                 -- times the same push goes before it waits PUSH_AGAIN (a lost message gets a second)
+Sync.ANSWER_SERVED = 60             -- seconds an author's records answered on GUILD are not answered again (everybody
+                                    -- online received them)
 Sync.DEFER_MAX = 300                -- messages held during a fight
 Sync.DEFER_TICK = 0.5               -- after the fight: DEFER_PER_TICK of them every this many seconds
-Sync.DEFER_PER_TICK = 3
+Sync.DEFER_PER_TICK = 1             -- 3 until 2026-12-06: three REC handled in one frame took up to 47 ms after a fight
 Sync.HI_EVERY = 300               -- at most one presence reply to a sender in this many seconds
 Sync.HI_SET = "hi"                -- a REC of this unknown set with no record: only "I am here", for every release
 Sync.PRESENCE = 1500                -- a peer counts as online this long after its last message
@@ -233,6 +240,8 @@ local function resetState()
 		pausedAt = nil,
 		batchTimer = nil, helloTimer = nil, timers = {},
 		streams = {}, streamTimer = nil, streamAt = 0,   -- record lists being sent a few messages at a time
+		pushed = {},           -- lower-case peer -> { [group key] = { sig, at } }: what was pushed to it (PUSH_AGAIN)
+		answered = {},         -- group key -> when its records were last answered on GUILD (ANSWER_SERVED)
 		deferred = {}, deferredBy = {}, deferTicker = nil,   -- messages that arrived in combat (#580)
 		groups = nil,          -- [restricted] = author -> group, kept up to date record by record (Sync:Groups)
 		owner = {},            -- "<set>|<id>" -> { author, restricted }: where each record sits in `groups`
@@ -246,7 +255,7 @@ local function resetState()
 			pauses = 0, pausedRec = 0, pausedSkipped = 0, pausedHello = 0, resumes = 0,
 			deferred = 0, deferredPeak = 0, deferredDropped = 0, postponed = 0,
 			streamsStarted = 0, streamsDone = 0, streamsSame = 0, streamsDropped = 0, streamsPeak = 0, streamSteps = 0,
-			streamMessages = 0 },
+			streamMessages = 0, pushRepeats = 0, pushRepeatSets = {}, answersServed = 0 },
 	}
 	Sync.state = state
 	if ns.Transport and ns.Transport.PauseTypes then ns.Transport:PauseTypes(nil) end
@@ -913,6 +922,44 @@ local function sendRecords(entries, dist, target, keyPrefix, streamKey)
 	return 1
 end
 
+-- Several lists, each with its own queue key, as one answer: at once when they are short together, else one stream.
+-- `parts` = { { entries, keyPrefix }, ... }. Returns the number of messages built now, or 1 for a stream started.
+local function sendParts(parts, dist, target, streamKey)
+	local total = 0
+	for _, p in ipairs(parts) do total = total + #p[1] end
+	if total == 0 then return 0 end
+	if total <= Sync.STREAM_OVER then
+		local n = 0
+		for _, p in ipairs(parts) do n = n + buildRecords(p[1], dist, target, p[2]) end
+		return n
+	end
+	local streams = state.streams
+	for _, job in ipairs(streams) do
+		if job.key == streamKey then
+			state.stats.streamsSame = state.stats.streamsSame + 1
+			return 0
+		end
+	end
+	if #streams >= Sync.STREAMS_MAX then
+		state.stats.streamsDropped = state.stats.streamsDropped + 1
+		return 0
+	end
+	local job = { key = streamKey, records = total }
+	job.co = coroutine.create(function()
+		local function pause()
+			state.stats.streamMessages = state.stats.streamMessages + 1
+			job.budget.left = job.budget.left - 1
+			if job.budget.left <= 0 or not streamRoom() then coroutine.yield() end
+		end
+		for _, p in ipairs(parts) do buildRecords(p[1], dist, target, p[2], pause) end
+	end)
+	streams[#streams + 1] = job
+	state.stats.streamsStarted = state.stats.streamsStarted + 1
+	if #streams > state.stats.streamsPeak then state.stats.streamsPeak = #streams end
+	if not state.streamTimer then state.streamTimer = after(0, streamStep) end
+	return 1
+end
+
 local function recordsOf(authors, class)
 	local groups, entries = Sync:Groups(class), {}
 	for author in pairs(authors) do
@@ -1296,8 +1343,35 @@ local function onHello(msg, sender)
 	local accountsOnline = onlineAccounts()
 	local isDesignated = nil
 
-	-- push what the sender lacks and this client may deliver
+	-- push what the sender lacks and this client may deliver; not what was pushed to it already with the same two
+	-- summaries less than PUSH_AGAIN ago (it changed nothing there: a set that client does not keep, a record it refuses)
 	local pushAuthors = {}
+	local peerKey, t = lowerName(sender), now()
+	local memory = state.pushed[peerKey]
+	if not memory then memory = {} state.pushed[peerKey] = memory end
+	local function again(g)
+		local theirsOf = theirs[g.key]
+		local sig = g.d .. ":" .. g.t .. "|" .. (theirsOf and (theirsOf.d .. ":" .. theirsOf.t) or "-")
+		local m = memory[g.key]
+		if m and m.sig == sig and t - m.at < Sync.PUSH_AGAIN and m.n < Sync.PUSH_TRIES then
+			m.n = m.n + 1
+			return false
+		end
+		if m and m.sig == sig and t - m.at < Sync.PUSH_AGAIN then
+			local s = state.stats
+			s.pushRepeats = s.pushRepeats + 1
+			local seen = {}
+			for _, e in ipairs(g.records) do
+				if not seen[e[1]] then
+					seen[e[1]] = true
+					s.pushRepeatSets[e[1]] = (s.pushRepeatSets[e[1]] or 0) + 1
+				end
+			end
+			return true
+		end
+		memory[g.key] = { sig = sig, at = t, n = 1 }
+		return false
+	end
 	for name, g in pairs(groups) do
 		if ((g.extra == nil and not legacy) or (g.extra == true and more ~= nil) or (g.extra == RC and recipes ~= nil)
 			or (g.extra == EC and economy ~= nil) or (g.extra == MN and mentors ~= nil)
@@ -1306,11 +1380,11 @@ local function onHello(msg, sender)
 			local author = g.author
 			local targetsOwn = author == target or S:SameAccount(author, target)
 			if me and S:SameAccount(me, author) and not targetsOwn then
-				pushAuthors[name] = true
+				if not again(g) then pushAuthors[name] = true end
 			elseif targetsOwn or not accountsOnline[author] then
 				-- an offline author, or the sender's own records that it lost (a new computer): one officer relays
 				if isDesignated == nil then isDesignated = designated(target) end
-				if isDesignated then pushAuthors[name] = true end
+				if isDesignated and not again(g) then pushAuthors[name] = true end
 			end
 		end
 	end
@@ -1716,6 +1790,7 @@ local function onReq(msg, sender)
 	for author, g in pairs(groups) do byKey[g.key] = author end
 	local officer = iAmOfficer()
 	local count = 0
+	local parts, t = {}, now()
 	for i, key in ipairs(msg.a) do
 		if i > (single and 20 or 500) then break end
 		local author = type(key) == "number" and byKey[key]
@@ -1728,10 +1803,19 @@ local function onReq(msg, sender)
 				-- a request for one set came from a view that needs it now: the answer goes to that client only
 				if #entries > 0 then count = count + sendRecords(entries, "WHISPER", sender) end
 			else
-				count = count + sendRecords(entries, "GUILD", nil, "REC|" .. key)
+				-- an answer on GUILD reaches everybody online: the same author is not answered again for a while, and
+				-- the authors of one request go out as one stream, never all at once (the queue overflowed)
+				local last = state.answered[key]
+				if last and t - last < Sync.ANSWER_SERVED then
+					state.stats.answersServed = state.stats.answersServed + 1
+				else
+					state.answered[key] = t
+					parts[#parts + 1] = { entries, "REC|" .. key }
+				end
 			end
 		end
 	end
+	if #parts > 0 then count = count + sendParts(parts, "GUILD", nil, "A|" .. lowerName(sender)) end
 	if count > 0 then
 		if single then state.stats.asksAnswered = state.stats.asksAnswered + 1
 		else state.stats.answers = state.stats.answers + 1 end
@@ -2187,6 +2271,13 @@ function Sync:DebugLines()
 			s.quarantined),
 		("  combat: %d message(s) held (%d waiting now, peak %d, left out %d), timers postponed %d"):format(s.deferred,
 			#state.deferred, s.deferredPeak, s.deferredDropped, s.postponed),
+		("  pushes not repeated to the same peer (nothing changed there since the last one): %d%s; authors not answered again on GUILD within %d s: %d"):format(
+			s.pushRepeats, (function()
+				local list = {}
+				for set, n in pairs(s.pushRepeatSets) do list[#list + 1] = set .. " " .. n end
+				sort(list)
+				return #list > 0 and (" (sets in them: " .. concat(list, ", ") .. ")") or ""
+			end)(), Sync.ANSWER_SERVED, s.answersServed),
 		("  record streams: %d started, %d done, %d running now (peak %d); %d step(s), %d message(s) built; not started: %d same one running, %d left out"):format(
 			s.streamsStarted, s.streamsDone, #state.streams, s.streamsPeak, s.streamSteps, s.streamMessages, s.streamsSame, s.streamsDropped),
 		("  own records sent back to an author whose revisions were behind: %d"):format(s.sentBack),

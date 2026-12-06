@@ -146,12 +146,21 @@ Bus.errorCount = 0
 local reported, reportedCount = {}, 0   -- error text -> true: already sent to the game's error handler
 
 -- Subscribes `fn` to `event`. The same function is registered once per event. Returns true when added.
+-- The list of an event is never changed in place: On and Off put a new one. So Emit walks the list it took without
+-- copying it first (2026-12-06: a copy of up to 71 listeners was made for every record received).
+local sites = {}       -- listener -> "File.lua:123", where it was registered (the label of a slow listener)
+
 function Bus:On(event, fn)
 	if type(event) ~= "string" or type(fn) ~= "function" then return false end
-	local list = listeners[event]
-	if not list then list = {} listeners[event] = list end
-	for _, f in ipairs(list) do if f == fn then return false end end
-	list[#list + 1] = fn
+	local list = listeners[event] or {}
+	local new = {}
+	for i, f in ipairs(list) do
+		if f == fn then return false end
+		new[i] = f
+	end
+	new[#new + 1] = fn
+	listeners[event] = new
+	if ns.Perf and ns.Perf.Caller and not sites[fn] then sites[fn] = ns.Perf.Caller(3) end
 	return true
 end
 
@@ -160,14 +169,13 @@ function Bus:Off(event, fn)
 	local list = listeners[event]
 	if not list then return false end
 	if fn == nil then listeners[event] = nil return true end
-	for i, f in ipairs(list) do
-		if f == fn then
-			table.remove(list, i)
-			if #list == 0 then listeners[event] = nil end
-			return true
-		end
+	local new, found = {}, false
+	for _, f in ipairs(list) do
+		if f == fn and not found then found = true else new[#new + 1] = f end
 	end
-	return false
+	if not found then return false end
+	listeners[event] = #new > 0 and new or nil
+	return true
 end
 
 local function record(event, message)
@@ -193,14 +201,21 @@ end
 function Bus:Emit(event, ...)
 	local list = listeners[event]
 	if not list then return 0 end
-	local copy, ok = {}, 0
-	for i, f in ipairs(list) do copy[i] = f end
+	local ok = 0
 	local Perf = ns.Perf
 	if Perf and Perf.Paused() then return 0 end   -- the overload guard: Accord paused itself (Core/Perf.lua)
 	local started = Perf and Perf.Start("bus", event)   -- /accord debug: the time of every event's listeners
-	for _, f in ipairs(copy) do
+	local clock = started and debugprofilestop or nil
+	for i = 1, #list do   -- `list` is never changed in place (see On)
+		local f = list[i]
+		local t0 = clock and clock()
 		local success, err = xpcall(f, report, ...)   -- the client's xpcall forwards the arguments
 		if success then ok = ok + 1 else record(event, err) end
+		if t0 then
+			local ms = clock() - t0
+			-- a listener that took a millisecond or more is listed by itself, under the line that registered it
+			if ms >= Perf.LISTENER then Perf.Note("listener", event .. " @ " .. (sites[f] or "?"), ms) end
+		end
 	end
 	if started then Perf.Stop("bus", event, started) end
 	return ok

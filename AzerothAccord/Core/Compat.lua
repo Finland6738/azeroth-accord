@@ -451,16 +451,25 @@ function Guild.EventLog()
 	return out
 end
 
--- Every roster row (at most MAX_ROSTER).
+-- Every roster row (at most MAX_ROSTER). The rows are kept for KEEP seconds (2026-12-06): after one roster event of the
+-- game the store's index, the roster list, the login summary and the officers' observers each read the whole roster
+-- within a few seconds (811 and 618 reads by the observers alone in the owner's 5 h 39 min). They now share one read.
+-- Callers must not change the rows. Guild.Forget() drops what is kept; the offline tests set KEEP to 0.
+Guild.KEEP = 5
+local kept, keptAt = nil, nil
+function Guild.Forget() kept, keptAt = nil, nil end
 function Guild.Roster()
 	local rows = {}
 	if not Guild.InGuild() then return rows end
+	local t = Guild.KEEP > 0 and Compat.Now() or nil
+	if t and kept and t - keptAt < Guild.KEEP then return kept end
 	local total = Guild.RosterCount()
 	total = min(tonumber(total) or 0, Guild.MAX_ROSTER)
 	for i = 1, total do
 		local row = Guild.RosterRow(i)
 		if row then rows[#rows + 1] = row end
 	end
+	if t then kept, keptAt = rows, t end
 	return rows
 end
 

@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (stutters that grow in a long session, and too much traffic from one client)
+
+From three `/accord debug` reports of one session of the owner on `v0.24.1` (Guild Master, 71 members, 10 to 12 other clients with Accord, 4 h 21 min): 25 calls over 50 ms, 621 over 16 ms, 1648 whispers and 3459 `REC` sent, the send queue at 200 with 547 messages dropped.
+
+- **Traffic, pushes**: the client pushed its records to a guildmate at almost every `HELLO` it heard (130 pushes for 181), also when the same push had changed nothing there the time before. The same push (same author, same two summaries) now goes to the same peer **twice at most**, then not again for 6 hours or until either side changes. `/accord debug` counts the pushes left out and names the sets that were in them, which is how the stuck sets will be found: **why those guildmates stay behind is not known yet**.
+- **Traffic, answers**: a request for many authors was answered with every author's records at once on GUILD, which is what filled the queue and dropped messages. The answer is now one stream (a few messages a second), and an author answered on GUILD is not answered again for 60 seconds: everybody online received it.
+- **Roster**: without an Accord page open the list is rebuilt at most every **2 minutes** (30 seconds before: 389 rebuilds in that session). A rebuild no longer reads the guild club for every member each time (once every 5 minutes, and at once when somebody joins or leaves), nor the shared professions unless a record changed.
+- **Login summary**: its picture, saved every 5 minutes for the whole session, read all the bank logs each time (about 29 ms, 52 times). It reads them only when a bank record changed. The first diagnosis blamed the summary's recalculation: the report's line was this periodic save.
+- **One read of the game's roster for everybody**: after a roster event the store's index, the roster list, the login summary and the officers' observers each read the whole roster within a few seconds (811 and 618 reads by the two observers alone in 5 h 39 min). One read is now shared for 5 seconds.
+- **After a fight**: the sync messages held during it are handled one per half second, not three (three in one frame took up to 47 ms).
+- **Action Center**: read at most once every **30 seconds** in a burst (10 before: 908 reads).
+- **Internal events**: no copy of the listeners is made at every event any more (up to 71 for every record received).
+- **`/accord debug`, Performance**: a listener of an internal event, or a provider of the Action Center, that takes 1 ms or more is listed by itself (`listener ROSTER_UPDATED @ File.lua:123`, `actions bank`).
+- Not changed, waiting for data: the cost of a received message (worst 67 ms) and the memory (45, 56, 66, then 52 MB in a later report: it goes down again, so much of it is garbage and not kept data). The regions of the theme grew to 3831: offline, opening each of the 50 pages creates about 250 regions once and none of them creates more afterwards, so it looks like pages opened for the first time; not confirmed in the game.
+- Only Lua changed: `/reload` is enough. Checked offline (`Tests/test_read_gaps.lua`, `Tests/test_record_stream.lua`, the simulator); **not checked in the real client**.
+
 ## [0.24.1] - 2026-12-06
 
 ### Pre-release (read first)

@@ -40,7 +40,7 @@ Actions.FEATURE = "actions"
 Actions.PER_PROVIDER = 50    -- ACT-02: more rows become one "and N more" row
 Actions.TOTAL = 200
 Actions.DELAY = 0.5          -- seconds the events are collected before the list is read again (ACT-03)
-Actions.MIN_GAP = 10         -- seconds between two reads caused by events (2026-12-06: 87 reads in 280 s in the owner's
+Actions.MIN_GAP = 30         -- seconds between two reads caused by events (2026-12-06: 87 reads in 280 s in the owner's
                              -- report, one every 3 s while the sync brought records). The offline tests set it to 0.
 Actions.TICK = 60            -- and read again this often: the urgencies that depend on the hour
 Actions.KEY_MAX = 64
@@ -160,7 +160,13 @@ end
 
 -- The rows of one provider, sorted, at most PER_PROVIDER plus the "and N more" row.
 local function rowsOf(def, t)
+	local clock = ns.Perf and type(debugprofilestop) == "function" and debugprofilestop or nil
+	local t0 = clock and clock()
 	local ok, list = pcall(def.items, t)
+	if t0 then   -- /accord debug: a provider that takes a millisecond or more is listed by its id
+		local ms = clock() - t0
+		if ms >= ns.Perf.LISTENER then ns.Perf.Note("actions", def.id, ms) end
+	end
 	if not ok then record(def.id, list) return {} end
 	if type(list) ~= "table" then record(def.id, "items() returned no list") return {} end
 	local rows, seen = {}, {}

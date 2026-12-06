@@ -40,18 +40,25 @@ local type, pairs, ipairs, tostring = type, pairs, ipairs, tostring
 Roster.REQUEST_MIN = 15      -- seconds between two C_GuildInfo.GuildRoster() calls (ROS-03)
 Roster.REBUILD_DELAY = 1     -- seconds a rebuild waits after the last change while a view is watching
 Roster.BACKGROUND_EVERY = 300   -- seconds between two background requests of the roster (no view open)
-Roster.BACKGROUND_DELAY = 30    -- seconds a background rebuild waits after a change
+Roster.BACKGROUND_DELAY = 120   -- seconds a background rebuild waits after a change (30 until 2026-12-06: 389
+                                -- rebuilds in 4 h 21 min in the owner's report, with no page open most of the time)
 Roster.INSTANCE_DELAY = 120     -- the same inside a dungeon, raid or battleground (#580)
 -- A reader does not rebuild a stale list by itself sooner than this after the last rebuild (2026-12-06: the owner's
 -- report showed 39 rebuilds in 280 seconds, most of them started by a reader a moment after a roster event or a
 -- received record). It gets the list as it is and the rebuild already set follows. The offline tests set both to 0.
-Roster.READ_MIN = 30            -- seconds, while no view watches (the background delay)
+Roster.READ_MIN = 120           -- seconds, while no view watches (the background delay)
+-- What a rebuild reads besides the roster itself is kept between rebuilds (2026-12-06): the guild club (professions
+-- and Discord of every member, the most expensive read) for CLUB_EVERY seconds, and the professions the members
+-- shared until a record of `recipes`, `accounts` or `contacts` changes. The offline tests set CLUB_EVERY to 0.
+Roster.CLUB_EVERY = 300
+Roster.SHARED_KEEP = true       -- false in the offline tests, which write records without the Store's event
 Roster.WATCHED_MIN = 5          -- seconds, while a view watches
 Roster.EVENTS = { "GUILD_ROSTER_UPDATE", "PLAYER_GUILD_UPDATE", "SKILL_LINES_CHANGED" }   -- a skill level up shows at once
 
 local state = {
 	list = {}, byGUID = {}, byName = {}, dirty = true, watchers = 0, timer = nil, lastRequest = nil,
 	stale = 0, held = 0, lastMs = nil, maxMs = 0,
+	club = nil, clubAt = nil, clubReads = 0, sharedProfs = nil, sharedReads = 0,   -- kept between rebuilds
 	builds = 0, native = 0, shared = 0, online = 0, discord = 0, source = "none",
 }
 Roster.state = state
@@ -198,13 +205,26 @@ function Roster:Build()
 	local started = C and C.Millis()
 	local list, byGUID, byName = {}, {}, {}
 	local rows = C and C.Guild.InGuild() and C.Guild.Roster() or {}
-	local club = (C and #rows > 0 and C.Club.GuildMembers()) or nil
+	local club
+	if C and #rows > 0 then
+		local t = C.Now()
+		-- read again after CLUB_EVERY, and at once when the number of members changed (somebody joined or left)
+		if not state.club or not state.clubAt or t - state.clubAt >= Roster.CLUB_EVERY or state.clubRows ~= #rows then
+			state.club, state.clubAt, state.clubRows = C.Club.GuildMembers() or false, t, #rows
+			state.clubReads = state.clubReads + 1
+		end
+		club = state.club or nil
+	end
 	local clubByGUID, clubByName = {}, {}
 	for _, info in ipairs(club or {}) do
 		if type(info.guid) == "string" then clubByGUID[info.guid] = info end
 		if type(info.name) == "string" then clubByName[lower(info.name)] = info end
 	end
-	local shared = sharedProfessions()
+	if not state.sharedProfs or not Roster.SHARED_KEEP then
+		state.sharedProfs = sharedProfessions()
+		state.sharedReads = state.sharedReads + 1
+	end
+	local shared = state.sharedProfs
 	local S, classTbl = ns.Store, classTable()
 	local nativeCount, sharedCount, onlineCount, discordCount = 0, 0, 0, 0
 	local myGUID = C and C.Player.GUID()
@@ -240,7 +260,8 @@ function Roster:Build()
 			nativeCount = nativeCount + 1
 			if e.guid and shared[e.guid] then Roster.MergeRanks(e.professions, shared[e.guid]) end
 		elseif e.guid and shared[e.guid] then
-			e.professions = shared[e.guid]
+			e.professions = {}
+			for k, p in ipairs(shared[e.guid]) do e.professions[k] = p end   -- a copy: the kept list is not changed
 			sharedCount = sharedCount + 1
 		end
 		if e.guid and S then
@@ -427,9 +448,11 @@ function Roster:StartBackground()
 	return state.ticker ~= nil
 end
 
--- The roster, the club or the shared records changed: the list is stale.
-function Roster:MarkDirty()
+-- The roster, the club or the shared records changed: the list is stale. `rosterOnly`: a roster event of the game, the
+-- shared records did not change (what is kept of them stays).
+function Roster:MarkDirty(rosterOnly)
 	state.dirty = true
+	if rosterOnly ~= true then state.sharedProfs = nil end
 	scheduleRebuild()
 end
 
@@ -447,6 +470,7 @@ end
 
 function Roster:Reset()
 	state.list, state.byGUID, state.byName, state.dirty = {}, {}, {}, true
+	state.club, state.clubAt, state.sharedProfs = nil, nil, nil
 end
 
 function Roster:DebugLines()
@@ -457,6 +481,7 @@ function Roster:DebugLines()
 		("  rebuild cost: last %.1f ms, worst %.1f ms; stale list read in combat %d time(s), a moment after a rebuild %d time(s)"):format(
 			state.lastMs or 0, state.maxMs, state.stale, state.held),
 		("  professions: %d member(s) native, %d shared; Discord native for %d"):format(state.native, state.shared, state.discord),
+		("  read for the rebuilds: the guild club %d time(s), the shared professions %d time(s)"):format(state.clubReads, state.sharedReads),
 	}
 end
 
@@ -465,7 +490,11 @@ if ns.addon then
 	if ns.addon.AddDebugSection then ns.addon:AddDebugSection("Roster", function() return Roster:DebugLines() end) end
 	ns.EmbedEvents(Roster)
 	for _, event in ipairs(Roster.EVENTS) do
-		Roster:RegisterEvent(event, function() Roster:MarkDirty() end)
+		-- a skill of this character changed: the club is read again too
+		Roster:RegisterEvent(event, function()
+			if event == "SKILL_LINES_CHANGED" then state.club = nil end
+			Roster:MarkDirty(event == "GUILD_ROSTER_UPDATE")
+		end)
 	end
 	if ns.Bus then
 		ns.Bus:On("GUILD_CHANGED", function() Roster:Reset() end)

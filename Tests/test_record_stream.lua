@@ -267,3 +267,72 @@ describe("the overload guard", function()
 		eq(Perf.Paused(), false)
 	end)
 end)
+
+describe("the traffic of one client (2026-12-06)", function()
+	before_boot(guild)
+
+	it("does not repeat a push that changed nothing at the peer", function()
+		local Sync = A().Sync
+		Mock.Advance(120)
+		populate(10)
+		local function hello()
+			Mock.Advance(Sync.HELLO_EVERY + 1)
+			newcomer("Bob")   -- the same empty summary every time: what was pushed did not stay there
+			Mock.Advance(Sync.PUSH_DELAY[2] + 0.1)
+		end
+		hello()
+		local first = Sync.state.stats.pushes
+		truthy(first >= 1)
+		hello()
+		eq(Sync.state.stats.pushes, first + 1, "a second try: the first may have been lost")
+		for _ = 1, 5 do hello() end
+		eq(Sync.state.stats.pushes, first + 1, "then not again")
+		truthy(Sync.state.stats.pushRepeats >= 5 * 10, "counted: " .. Sync.state.stats.pushRepeats)
+		truthy(Sync.state.stats.pushRepeatSets.contacts ~= nil, "with the sets that were in them")
+		truthy(table.concat(Sync:DebugLines(), "\n"):find("sets in them: contacts", 1, true))
+		Mock.Advance(Sync.PUSH_AGAIN)
+		hello()
+		eq(Sync.state.stats.pushes, first + 2, "after PUSH_AGAIN it is tried again")
+	end)
+
+	it("pushes again as soon as either side changed", function()
+		local Sync, S = A().Sync, S()
+		Mock.Advance(120)
+		populate(10)
+		for _ = 1, 4 do
+			Mock.Advance(Sync.HELLO_EVERY + 1)
+			newcomer("Bob")
+			Mock.Advance(Sync.PUSH_DELAY[2] + 0.1)
+		end
+		local pushes = Sync.state.stats.pushes
+		local rec = S:Records("contacts")[guid(1)]
+		rec.rev, rec.time = rec.rev + 1, rec.time + 50
+		Sync:Invalidate()
+		Mock.Advance(Sync.HELLO_EVERY + 1)
+		newcomer("Bob")
+		Mock.Advance(Sync.PUSH_DELAY[2] + 0.1)
+		eq(Sync.state.stats.pushes, pushes + 1, "a changed author is pushed")
+	end)
+
+	it("answers a request for many authors as one stream and never overruns the queue", function()
+		local Sync, Tr = A().Sync, A().Transport
+		Mock.Advance(120)
+		populate(400)
+		local keys = {}
+		for _, g in pairs(Sync:Groups()) do keys[#keys + 1] = g.key end
+		table.sort(keys)
+		local before = Tr:Stats()
+		Sync:OnMessage({ t = "REQ", s = "*", a = keys }, "Bob", "WHISPER")
+		truthy(Tr:Pending() <= Sync.STREAM_ROOM + Sync.STREAM_STEP, "nothing built at once: " .. Tr:Pending())
+		eq(Sync.state.stats.streamsStarted, 1)
+		Sync:OnMessage({ t = "REQ", s = "*", a = keys }, "Cat", "WHISPER")
+		eq(Sync.state.stats.streamsStarted, 1, "the same authors were just answered on GUILD")
+		truthy(Sync.state.stats.answersServed >= 400)
+		for _ = 1, 600 do
+			Mock.Advance(1)
+			if #Sync.state.streams == 0 and Tr:Pending() == 0 then break end
+		end
+		eq((Tr:Stats().droppedBy.overflow or 0) - (before.droppedBy.overflow or 0), 0, "nothing thrown away")
+		eq(#Sync.state.streams, 0)
+	end)
+end)

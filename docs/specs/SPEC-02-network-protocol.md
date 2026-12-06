@@ -139,6 +139,14 @@ Una lista lunga di record non diventa mai messaggi tutta insieme. Prima un uffic
 
 Verificato offline (`Tests/test_record_stream.lua`), non nel client reale.
 
+### 4.10 Traffico di un client (2026-12-06)
+
+Dal rapporto del proprietario come Guild Master (4 h 21 min: 1648 whisper, 3459 `REC`, 130 spinte per 181 `HELLO` sentiti, coda a 200, 547 messaggi scartati):
+
+- **Una spinta che non ha cambiato nulla non si ripete.** Per ogni pari e ogni autore si ricorda la coppia dei due riepiloghi (il proprio e quello del pari) con cui si è spinto: la stessa coppia si spinge al massimo `PUSH_TRIES` (2) volte, poi non prima di `PUSH_AGAIN` (6 ore). Appena uno dei due riepiloghi cambia si spinge di nuovo. Il pari può sempre chiedere con `REQ`. `/accord debug` conta le spinte lasciate e gli insiemi che contenevano: perché quei client restino indietro **non è ancora noto**.
+- **Le risposte a una `REQ` di molti autori** sono un solo flusso (§4.9), mai tutte insieme; un autore già risposto su `GUILD` non si risponde di nuovo per `ANSWER_SERVED` (60) secondi.
+- Il formato dei messaggi non cambia.
+
 ## 5. Coda e lockdown
 
 **Maniglie dei timer** (correzione del 2026-12-05, #618): su WoW Forever `C_Timer.NewTimer` e `NewTicker` restituiscono un oggetto che non è una tabella Lua (`cbObject` nel dump). `Compat.NewTimer` e `Compat.NewTicker` lo scambiavano per "nessun timer" e restituivano `nil` con il timer in funzione: nessuno poteva annullarlo, e la coda creava un ticker nuovo a ogni passata (113.493 passate in 53 secondi nel rapporto del proprietario, gioco a 2 fps). Ora restituiscono sempre una maniglia di Accord: `Cancel` la segna e la funzione del timer non fa più nulla, qualunque cosa sia l'oggetto del client. Il ticker della coda ha anche un numero: solo quello corrente fa passare la coda. `nil` resta solo per un client senza timer.
