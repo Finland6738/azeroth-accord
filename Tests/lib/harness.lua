@@ -181,6 +181,8 @@ function H.boot(opts)
 	end
 	if addonObject and addonObject.Actions then addonObject.Actions.MIN_GAP = 0 end
 	if addonObject and addonObject.Digest then addonObject.Digest.REFRESH_MIN = 0 end
+	-- no sample of the diagnostics every five minutes: the tests count timers and saved tables (Tests/test_diag_log.lua)
+	if addonObject and addonObject.DiagLog then addonObject.DiagLog.AUTO = false end
 	-- Likewise Data/Accounts.lua publishes the character's own record by itself after login (Sim.new option `accounts`).
 	if addonObject and addonObject.Accounts then addonObject.Accounts.AUTO = H.autoAccounts == true end
 	if addonObject and addonObject.Contacts then addonObject.Contacts.AUTO = H.autoContacts == true end

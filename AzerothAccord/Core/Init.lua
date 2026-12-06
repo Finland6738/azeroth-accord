@@ -112,6 +112,21 @@ function ACC:OnDebugCommand(input)
 	if arg and arg:lower() == "talents" and ns.TalentShape and ns.Features and ns.Features.On("community") then
 		return ns.TalentShape.ShowSnapshot()
 	end
+	-- the diagnostics that stay on disk (Core/DiagLog.lua). Their lines are in English, as the report is.
+	local word = arg and arg:lower() or nil
+	if word == "save" and ns.DiagLog then
+		local chars = ns.DiagLog.SaveReport()
+		if chars > 0 then
+			return self:Print(("full report kept (%d characters, no cut) with a sample of the counters. It is written to disk at /reload or logout."):format(chars))
+		end
+		return self:Print("the report could not be built.")
+	end
+	if word == "gc" and ns.DiagLog then
+		local r = ns.DiagLog.Collect()
+		local function mb(kb) return kb and ("%.1f MB"):format(kb / 1024) or "?" end
+		return self:Print(("garbage collected. Lua memory of the whole interface: %s -> %s. Accord, the game's figure: %s -> %s. What came back was garbage; what stays is kept data."):format(
+			mb(r.luaBefore), mb(r.luaAfter), mb(r.addonBefore), mb(r.addonAfter)))
+	end
 	if ns.Diagnostics and ns.Diagnostics.Show then return ns.Diagnostics.Show() end
 	self:PrintDebug()
 end

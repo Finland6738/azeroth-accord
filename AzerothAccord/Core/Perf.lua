@@ -32,6 +32,7 @@ local pairs, ipairs, type, sort, tostring = pairs, ipairs, type, table.sort, tos
 
 Perf.SLOW = 16               -- ms: one frame at 60 fps
 Perf.VERY_SLOW = 50          -- ms: one frame at 20 fps
+Perf.TOP_ALLOC = 8           -- entries listed by the memory they allocated
 Perf.TOP = 16                -- entries listed in /accord debug, the most expensive first
 Perf.UNFINISHED = 500        -- ms after its start a script that never stopped counts as unfinished
 Perf.WINDOW = 5              -- seconds of one window of the guard
@@ -45,6 +46,7 @@ Perf.ALWAYS = { PLAYER_LOGOUT = true }   -- game events handled even while pause
 local stats = {}             -- kind -> name -> { n, total, worst, slow, verySlow, unfinished }
 local since                  -- debugprofilestop() at the first measure
 local activeKind, activeName, activeAt          -- the outermost script running now (or the one that never stopped)
+local activeMem                                 -- collectgarbage("count") when it started: what it allocated
 local windowAt, windowMs, windowsOver = nil, 0, 0
 local unfinishedAt, unfinishedCount = nil, 0
 local paused                 -- nil, or { why, at (ms since the first measure), label }
@@ -87,7 +89,10 @@ function Perf.Start(kind, name)
 			if paused then return nil end
 		end
 	end
-	if not activeAt then activeKind, activeName, activeAt = kind, name, t end
+	if not activeAt then
+		activeKind, activeName, activeAt = kind, name, t
+		activeMem = collectgarbage("count")
+	end
 	return t
 end
 
@@ -102,6 +107,10 @@ function Perf.Stop(kind, name, started)
 	elseif ms > Perf.SLOW then s.slow = s.slow + 1 end
 	if activeAt == started and activeKind == kind and activeName == name then   -- the outermost one: Accord's own time
 		activeAt = nil
+		-- the memory it allocated (KB), with all it called: the growth of the interface's Lua memory while it ran. A
+		-- collection that ran meanwhile makes it negative: then nothing is counted. This is where the garbage comes from.
+		local grown = activeMem and (collectgarbage("count") - activeMem) or 0
+		if grown > 0 then s.alloc = (s.alloc or 0) + grown end
 		if not windowAt or t - windowAt > Perf.WINDOW * 1000 then
 			if windowAt and t - windowAt <= Perf.WINDOW * 2000 and windowMs > Perf.BUDGET then windowsOver = windowsOver + 1
 			else windowsOver = 0 end
@@ -159,6 +168,39 @@ function ns.EmbedEvents(target)
 	return target
 end
 
+-- The n entries with the most time ("total") or the most memory allocated ("alloc"): { label, n, total, worst, alloc }.
+function Perf.Top(n, by)
+	by = by == "alloc" and "alloc" or "total"
+	local list = {}
+	for kind, byName in pairs(stats) do
+		for name, s in pairs(byName) do
+			if (s[by] or 0) > 0 then
+				list[#list + 1] = { label = kind .. " " .. name, n = s.n, total = s.total, worst = s.worst, alloc = s.alloc or 0 }
+			end
+		end
+	end
+	sort(list, function(a, b)
+		if a[by] ~= b[by] then return a[by] > b[by] end
+		return a.label < b.label
+	end)
+	for i = #list, (n or Perf.TOP) + 1, -1 do list[i] = nil end
+	return list
+end
+
+-- The counts of the whole session: { entries, slow, verySlow, unfinished, seconds }.
+function Perf.Totals()
+	local out = { entries = 0, slow = 0, verySlow = 0, unfinished = 0, seconds = 0 }
+	for _, byName in pairs(stats) do
+		for _, s in pairs(byName) do
+			out.entries = out.entries + 1
+			if not s.detail then out.slow, out.verySlow = out.slow + s.slow, out.verySlow + s.verySlow end
+			out.unfinished = out.unfinished + s.unfinished
+		end
+	end
+	if since and type(debugprofilestop) == "function" then out.seconds = (debugprofilestop() - since) / 1000 end
+	return out
+end
+
 -- One entry, or nil: { n, total, worst, slow, verySlow, unfinished } (the tests and other modules' debug lines).
 function Perf.Get(kind, name)
 	return stats[kind] and stats[kind][name] or nil
@@ -166,7 +208,7 @@ end
 
 function Perf.Reset()
 	stats, since = {}, nil
-	activeKind, activeName, activeAt = nil, nil, nil
+	activeKind, activeName, activeAt, activeMem = nil, nil, nil, nil
 	windowAt, windowMs, windowsOver = nil, 0, 0
 	unfinishedAt, unfinishedCount = nil, 0
 	paused = nil
@@ -202,6 +244,14 @@ function Perf.DebugLines()
 		local e = list[i]
 		lines[#lines + 1] = ("  %s: %d call(s), %.1f ms in all, worst %.1f ms, %d over %d ms, %d over %d ms, %d unfinished"):format(
 			e.label, e.s.n, e.s.total, e.s.worst, e.s.slow, Perf.SLOW, e.s.verySlow, Perf.VERY_SLOW, e.s.unfinished)
+	end
+	-- where the garbage comes from: the outermost calls by the memory they allocated
+	local hungry = Perf.Top(Perf.TOP_ALLOC, "alloc")
+	if #hungry > 0 then
+		lines[#lines + 1] = "  memory allocated while each ran (with what it called; a collection in between is not counted):"
+		for _, e in ipairs(hungry) do
+			lines[#lines + 1] = ("    %s: %.0f KB in %d call(s)"):format(e.label, e.alloc, e.n)
+		end
 	end
 	return lines
 end

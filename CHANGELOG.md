@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (diagnostics that stay on disk)
+
+The report of `/accord debug` is cut at 30,000 characters and says nothing about how the numbers moved during a session. An addon cannot write a file, but the game writes its saved variables at `/reload` and at logout, so:
+
+- A new saved table of its own, **`AzerothAccordDiagDB`**, never mixed with the guild's data, holds a **sample every 5 minutes** (the last 288, a day): memory (the whole interface's Lua memory and the game's figure for Accord), the counts of slow calls, the entries of the performance meter that used most time and those that allocated most memory, the send queue and what was sent and dropped by channel, the regions of the theme, the roster rebuilds. One more sample is taken at logout.
+- **`/accord debug save`** keeps the **whole** report there, with no cut (the last 3), with a sample.
+- **`/accord debug gc`** runs one full garbage collection and says the memory before and after: what comes back was garbage, what stays is kept data. The collection itself can take a moment.
+- **Performance** now says how much memory each outermost call allocated (with all it called) and lists the hungriest: this is where the garbage comes from.
+- **Privacy**: numbers and the labels of the meter (Accord's own file names and line numbers, event names) only; the full report is the same text as `/accord debug`, with no player, guild, BattleTag or Discord name. A test checks that no member name or GUID is in the table.
+- The file is `AzerothAccord.lua` under `<WoW folder>/WTF/Account/<account>/SavedVariables/`, written when you `/reload` or log out. The lines of the two new commands are in English, as the report is.
+- A new file and a new saved variable: **restart the game** (a `/reload` is not enough). Checked offline (`Tests/test_diag_log.lua`); **not checked in the real client**.
+
 ### Fixed (`/accord debug`: slow calls counted twice)
 
 - The totals of the Performance section ("calls over 16 ms", "over 50 ms") counted a slow listener of an internal event twice, once by itself and once inside its event, since the listeners are listed by themselves. They count each call once again. A test of the meter failed for this on `main` after the change before; it passes.

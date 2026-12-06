@@ -43,6 +43,8 @@ Type them in the chat box. `/acc` works everywhere `/accord` does.
 | `/accord backup` | Opens the **Backup** card of the Settings page: export your own data to a text, or import it on another computer (see *Backup and restore* in [[Settings]]) |
 | `/accord demo` | Fills every view with an **invented guild**, to try the addon without a guild or to show it. Nothing is sent and nothing is saved; type it again to leave (see [Demo mode](#demo-mode)) |
 | `/accord debug` | Opens a diagnostic report, already selected: press Ctrl+C and paste it into a bug report. It contains no player, guild, BattleTag or Discord names |
+| `/accord debug save` | Keeps the **whole** report (no cut at 30,000 characters) and a sample of the counters in `AzerothAccordDiagDB`, a saved table of its own. The game writes it to disk at the next `/reload` or logout. Accord also takes a sample by itself every 5 minutes. Numbers only, no names |
+| `/accord debug gc` | Collects the garbage once and prints the memory before and after, to tell garbage from data that is kept. It can freeze the game for a moment |
 | `/accord debug talents` | Shows the talent trees as your client gives them (numbers only, no names), to copy into a bug report about the trees of [Guild builds](Guild-Builds) *(M15.6, from `v0.15.0`)* |
 | `/accord <page>` | Opens the page of the window with that id: see [Pages by id](#pages-by-id) |
 | `/accord help` | Lists the commands in the chat |

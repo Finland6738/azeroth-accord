@@ -64,6 +64,8 @@ Il co-play è l'ottanta per cento del file ([SPEC-10 R6](SPEC-10-risks-open-ques
 
 ## 6. Diagnostica e segnalazioni (M6.4)
 
+**Diagnostica su disco** (2026-12-07, `Core/DiagLog.lua`): una tabella salvata a parte, `AzerothAccordDiagDB`, mai mescolata ai dati della gilda. Contiene un campione ogni 5 minuti (gli ultimi 288) con soli numeri e le etichette del misuratore (nomi di file e righe di Accord, nomi di eventi), e gli ultimi 3 rapporti completi di `/accord debug save`, che sono lo stesso testo di `/accord debug` senza il taglio a 30.000 caratteri: nessun nome di giocatore, gilda, BattleTag o Discord. `Tests/test_diag_log.lua` controlla che nella tabella non compaia il nome né il GUID di un membro. `/accord debug gc` fa una raccolta completa della spazzatura e ne misura l'effetto.
+
 `/accord debug` ([SPEC-04 §4](SPEC-04-ui-guild-tab-shell.md)) apre il rapporto (`Core/Diagnostics.lua`, `UI/DiagnosticsBox.lua`) in una casella a sola lettura, già selezionata, con il numero di righe e di caratteri. Regole:
 
 - **Nessun nome.** Il rapporto si costruisce solo da parole fisse e numeri: nessun nome di giocatore, di gilda o di reame, nessun BattleTag o nome Discord, nessun token dell'account, nessun GUID, nessuna cartella del PC. `Tests/test_report.lua` riempie una gilda di nomi (roster, note, account, contatti, richieste con testo, registri) e verifica che nessuno compaia. L'unico testo libero è il messaggio degli errori dell'addon: `Diag.Redact` sostituisce con `<player>` e `<guild>` ogni nome che il client conosce (personaggio, gilda, compagni, BattleTag, Discord, anche nella forma `Nome-Reame`, solo parole intere, almeno 3 caratteri) e qualunque cosa abbia la forma di un BattleTag.
