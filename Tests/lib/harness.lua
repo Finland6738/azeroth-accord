@@ -172,6 +172,11 @@ function H.boot(opts)
 	-- traffic counts stay exact); the simulator switches it on for its clients (Sim.new option `sync`).
 	local addonObject = E.AzerothAccord
 	if addonObject and addonObject.Sync then addonObject.Sync.AUTO = H.autoSync == true end
+	-- The gaps that keep the roster, the Action Center and the login summary from reading again a moment after their
+	-- last read (2026-12-06) are off: the tests change something and look at once. Tests/test_read_gaps.lua sets them.
+	if addonObject and addonObject.Roster then addonObject.Roster.READ_MIN, addonObject.Roster.WATCHED_MIN = 0, 0 end
+	if addonObject and addonObject.Actions then addonObject.Actions.MIN_GAP = 0 end
+	if addonObject and addonObject.Digest then addonObject.Digest.REFRESH_MIN = 0 end
 	-- Likewise Data/Accounts.lua publishes the character's own record by itself after login (Sim.new option `accounts`).
 	if addonObject and addonObject.Accounts then addonObject.Accounts.AUTO = H.autoAccounts == true end
 	if addonObject and addonObject.Contacts then addonObject.Contacts.AUTO = H.autoContacts == true end

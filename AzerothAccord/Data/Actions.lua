@@ -40,6 +40,8 @@ Actions.FEATURE = "actions"
 Actions.PER_PROVIDER = 50    -- ACT-02: more rows become one "and N more" row
 Actions.TOTAL = 200
 Actions.DELAY = 0.5          -- seconds the events are collected before the list is read again (ACT-03)
+Actions.MIN_GAP = 10         -- seconds between two reads caused by events (2026-12-06: 87 reads in 280 s in the owner's
+                             -- report, one every 3 s while the sync brought records). The offline tests set it to 0.
 Actions.TICK = 60            -- and read again this often: the urgencies that depend on the hour
 Actions.KEY_MAX = 64
 Actions.TITLE_MAX = 80
@@ -204,6 +206,8 @@ end
 
 -- Reads the list again and says so when it changed. Returns the rows.
 function Actions:Refresh(t)
+	local C = compat()
+	state.readAt = C and C.Now() or nil
 	local rows = self:Compute(t)
 	local print_ = fingerprint(rows)
 	local before = state.print or ""
@@ -233,7 +237,14 @@ function Actions:Changed()
 	if state.timer or not Actions.Enabled() then return end
 	state.timer = true
 	local epoch = state.epoch
-	local scheduled = compat() and compat().After(Actions.DELAY, function()
+	-- the first change of a quiet spell is read after DELAY; in a burst, MIN_GAP after the read before
+	local delay = Actions.DELAY
+	local C = compat()
+	if C and state.readAt and Actions.MIN_GAP > 0 then
+		local left = Actions.MIN_GAP - (C.Now() - state.readAt)
+		if left > delay then delay = left end
+	end
+	local scheduled = C and C.After(delay, function()
 		if epoch ~= state.epoch then return end
 		state.timer = false
 		Actions:Refresh()

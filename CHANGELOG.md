@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (three small stutters after login: roster, Action Center, login summary)
+
+After the fix of the 2 fps freeze, the owner's `/accord debug` (280 seconds after a login, six guildmates syncing) showed what was left: Accord used under 1% of the time, with three things done far too often.
+
+- **Roster**: 39 rebuilds in 280 seconds, 13 to 25 ms each, most of them started by a part of Accord that read the list a moment after a roster event or a received record. A reader no longer starts a rebuild sooner than **30 seconds** after the last one (**5 seconds** while an Accord page is open): it gets the list as it is, and the rebuild already set follows. The first list is still built at once, and nothing is removed while the list is behind.
+- **Action Center**: 87 reads, one every 3 seconds. In a burst of events it is now read at most once every **10 seconds**; a change after a quiet spell is still read after half a second, and your own clicks at once.
+- **Login summary**: 26 reads of about 25 ms (one of 74 ms, the only call over 50 ms in that report) during the two and a half minutes after login. Now at most one every **20 seconds**; the last read, which writes the chat line, is unchanged.
+- `/accord debug`, Roster: how many times a reader got the list a moment after a rebuild.
+- Only Lua changed: `/reload` is enough. Checked offline (`Tests/test_read_gaps.lua`); **not checked in the real client**. The other offline tests run with the three gaps at 0.
+
 ## [0.24.0] - 2026-12-06
 
 ### Pre-release (read first)

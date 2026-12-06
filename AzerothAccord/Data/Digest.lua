@@ -38,6 +38,9 @@ Digest.RUN_DELAY = 10         -- seconds after the first complete read of the ro
 Digest.RUN_MAX = 60           -- seconds after the login at the latest
 Digest.CATCH_UP = 150         -- seconds after the login while what the sync brings still counts
 Digest.REFRESH = 2            -- seconds a change waits for the rest of its burst
+Digest.REFRESH_MIN = 20       -- seconds between two reads during the catch-up (2026-12-06: 26 reads of about 25 ms in
+                              -- the owner's report, one of 74 ms). The last read, at CATCH_UP, is not held by it.
+                              -- The offline tests set it to 0.
 Digest.TOUCH = 300            -- `at` and the picture are renewed this often
 Digest.ROSTER_GAP = 30        -- seconds between two saved pictures of the roster
 Digest.ROSTER_MAX = 1000
@@ -339,6 +342,7 @@ local function compute()
 	local d = saved(true)
 	local base = state.base
 	if not (d and base) then return false end
+	state.computedAt = compat().Now()
 	if not state.diff then
 		local map, n = readRoster()
 		if map then
@@ -453,7 +457,12 @@ end
 function Digest:Changed()
 	if state.phase ~= "run" or state.timer then return end
 	state.timer = true
-	after(Digest.REFRESH, function()
+	local delay = Digest.REFRESH
+	if state.computedAt and Digest.REFRESH_MIN > 0 then
+		local left = Digest.REFRESH_MIN - (compat().Now() - state.computedAt)
+		if left > delay then delay = left end
+	end
+	after(delay, function()
 		state.timer = false
 		if state.phase == "run" and ns.GuildKey:Current() == state.guild then compute() end
 	end)

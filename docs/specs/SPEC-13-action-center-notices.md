@@ -79,6 +79,7 @@ Regole:
 
 - **ACT-01** `items` legge e basta: non scrive record, non manda messaggi, non stampa. Un errore si prende con `pcall`: il fornitore si salta in quell'aggiornamento e l'errore va in `/accord debug` (come il Bus).
 - **ACT-02** Al massimo **50 righe per fornitore**: oltre, le prime 50 secondo §2.2 più una riga `and N more` che apre la stessa vista. Al massimo 200 righe in tutto.
+- **ACT-03, intervallo** (2026-12-06): in una raffica di eventi l'elenco si ricalcola al massimo ogni `Actions.MIN_GAP` (10 s); il primo evento dopo una pausa resta a 0,5 s e i clic del giocatore ricalcolano subito. Nel rapporto del proprietario c'erano 87 ricalcoli in 280 secondi. Allo stesso modo il riepilogo all'accesso (§5) durante il recupero si rilegge al massimo ogni `Digest.REFRESH_MIN` (20 s); l'ultima lettura, a 150 s, non cambia. I test offline tengono i due valori a 0.
 - **ACT-03** L'elenco si ricalcola dopo un evento di `events` (raccolti per 0,5 s), al cambio di ruolo o di gilda, all'apertura della vista e ogni 60 s (le urgenze che dipendono dall'ora). Emette `ACTIONS_CHANGED` solo se l'elenco è cambiato (impronta di chiavi, urgenze e titoli).
 - **ACT-04** Il Centro azioni non risolve nulla da sé: il clic apre la vista del modulo, dove il giocatore agisce. Fanno eccezione solo `dismiss()` dei promemoria locali e l'**azione rapida** (§2.5), che chiama la funzione della pagina del modulo: il Centro azioni non ha una sua strada per fare nulla.
 

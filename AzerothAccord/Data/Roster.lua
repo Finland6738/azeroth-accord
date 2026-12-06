@@ -42,11 +42,16 @@ Roster.REBUILD_DELAY = 1     -- seconds a rebuild waits after the last change wh
 Roster.BACKGROUND_EVERY = 300   -- seconds between two background requests of the roster (no view open)
 Roster.BACKGROUND_DELAY = 30    -- seconds a background rebuild waits after a change
 Roster.INSTANCE_DELAY = 120     -- the same inside a dungeon, raid or battleground (#580)
+-- A reader does not rebuild a stale list by itself sooner than this after the last rebuild (2026-12-06: the owner's
+-- report showed 39 rebuilds in 280 seconds, most of them started by a reader a moment after a roster event or a
+-- received record). It gets the list as it is and the rebuild already set follows. The offline tests set both to 0.
+Roster.READ_MIN = 30            -- seconds, while no view watches (the background delay)
+Roster.WATCHED_MIN = 5          -- seconds, while a view watches
 Roster.EVENTS = { "GUILD_ROSTER_UPDATE", "PLAYER_GUILD_UPDATE", "SKILL_LINES_CHANGED" }   -- a skill level up shows at once
 
 local state = {
 	list = {}, byGUID = {}, byName = {}, dirty = true, watchers = 0, timer = nil, lastRequest = nil,
-	stale = 0, lastMs = nil, maxMs = 0,
+	stale = 0, held = 0, lastMs = nil, maxMs = 0,
 	builds = 0, native = 0, shared = 0, online = 0, discord = 0, source = "none",
 }
 Roster.state = state
@@ -290,12 +295,29 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Access
 ---------------------------------------------------------------------------------------------------------------------
--- Rebuilds a stale list for a reader, except in combat while there is a list to give (#580).
+local scheduleRebuild   -- below
+
+-- Seconds a rebuild must still wait after the last one (0 when it may run now).
+local function rebuildWait()
+	local C = compat()
+	local gap = state.watchers > 0 and Roster.WATCHED_MIN or Roster.READ_MIN
+	if gap <= 0 or #state.list == 0 or not (C and state.builtAt) then return 0 end
+	local left = gap - (C.Now() - state.builtAt)
+	return left > 0 and left or 0
+end
+
+-- Rebuilds a stale list for a reader, except in combat while there is a list to give (#580), and except a moment after
+-- the last rebuild (READ_MIN, WATCHED_MIN): then the reader gets the list as it is and the rebuild set follows.
 local function refresh(self)
 	if not state.dirty then return end
 	local C = compat()
 	if #state.list > 0 and C and C.InCombat() then
 		state.stale = state.stale + 1
+		return
+	end
+	if rebuildWait() > 0 then
+		state.held = state.held + 1
+		scheduleRebuild()
 		return
 	end
 	self:Build()
@@ -367,7 +389,7 @@ end
 -- While a view watches, a rebuild follows REBUILD_DELAY seconds after a change; with none, BACKGROUND_DELAY seconds
 -- after it, INSTANCE_DELAY in an instance (a view that appears meanwhile reads Members, which rebuilds a stale list at
 -- once). A rebuild is never started in combat.
-local function scheduleRebuild()
+scheduleRebuild = function(soon)   -- `soon`: only the gap after the last rebuild is waited for
 	local C = compat()
 	if not (C and C.After) then return end
 	local watched = state.watchers > 0
@@ -375,12 +397,15 @@ local function scheduleRebuild()
 	if state.timer or (not watched and state.bgTimer) then return end
 	local key = watched and "timer" or "bgTimer"
 	state[key] = true
-	local delay = watched and Roster.REBUILD_DELAY
-		or (C.InInstance and C.InInstance() and Roster.INSTANCE_DELAY or Roster.BACKGROUND_DELAY)
+	local delay = soon and 0 or (watched and Roster.REBUILD_DELAY
+		or (C.InInstance and C.InInstance() and Roster.INSTANCE_DELAY or Roster.BACKGROUND_DELAY))
+	local wait = rebuildWait()
+	if wait > delay then delay = wait + 0.05 end   -- never sooner than the gap after the last rebuild
 	local scheduled = C.After(delay, function()
 		state[key] = nil
 		if not state.dirty then return end
 		if C.InCombat and C.InCombat() then return scheduleRebuild() end
+		if rebuildWait() > 0 then return scheduleRebuild(true) end   -- a reader rebuilt it meanwhile: after the gap
 		Roster:Build()
 	end)
 	if not scheduled then state[key] = nil end
@@ -429,8 +454,8 @@ function Roster:DebugLines()
 	if state.builds == 0 then return { "Roster: not built yet" .. watched } end
 	return {
 		("Roster: %d member(s), %d online, source %s, %d build(s)%s"):format(#state.list, state.online, state.source, state.builds, watched),
-		("  rebuild cost: last %.1f ms, worst %.1f ms; stale list read in combat %d time(s)"):format(state.lastMs or 0,
-			state.maxMs, state.stale),
+		("  rebuild cost: last %.1f ms, worst %.1f ms; stale list read in combat %d time(s), a moment after a rebuild %d time(s)"):format(
+			state.lastMs or 0, state.maxMs, state.stale, state.held),
 		("  professions: %d member(s) native, %d shared; Discord native for %d"):format(state.native, state.shared, state.discord),
 	}
 end
