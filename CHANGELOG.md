@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.24.1] - 2026-12-06
+
+### Pre-release (read first)
+
+- **`v0.24.1` is a fix release of `v0.24.0`, published as a pre-release like it** (the owner asked for this release on 2026-12-06; it stays a pre-release because `v0.24.0` is one): it comes before the in-game checks ([M24](docs/checklists/M24.md) and the [release check](docs/checklists/release.md)), which stay open.
+- Coming from `v0.24.0`, `/reload` is enough (only Lua changed); from an older version **restart the game**.
+- **Tests.** The files named in the entry below passed; the whole offline suite and CI were not run again for this version.
+
 ### Fixed (three small stutters after login: roster, Action Center, login summary)
 
 After the fix of the 2 fps freeze, the owner's `/accord debug` (280 seconds after a login, six guildmates syncing) showed what was left: Accord used under 1% of the time, with three things done far too often.
