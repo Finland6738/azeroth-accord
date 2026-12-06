@@ -116,6 +116,7 @@ end
 -- Adds one measured call that was timed elsewhere (a listener of a Bus event, a provider of the Action Center).
 function Perf.Note(kind, name, ms)
 	local s = entry(kind, name)
+	s.detail = true   -- a part of a call that is measured as a whole too: not counted twice in the totals
 	s.n, s.total = s.n + 1, s.total + ms
 	if ms > s.worst then s.worst = ms end
 	if ms > Perf.VERY_SLOW then s.verySlow = s.verySlow + 1
@@ -178,7 +179,8 @@ function Perf.DebugLines()
 	for kind, byName in pairs(stats) do
 		for name, s in pairs(byName) do
 			list[#list + 1] = { label = kind .. " " .. name, s = s }
-			slow, verySlow, unfinished = slow + s.slow, verySlow + s.verySlow, unfinished + s.unfinished
+			if not s.detail then slow, verySlow = slow + s.slow, verySlow + s.verySlow end
+			unfinished = unfinished + s.unfinished
 		end
 	end
 	sort(list, function(a, b)

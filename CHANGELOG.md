@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (`/accord debug`: slow calls counted twice)
+
+- The totals of the Performance section ("calls over 16 ms", "over 50 ms") counted a slow listener of an internal event twice, once by itself and once inside its event, since the listeners are listed by themselves. They count each call once again. A test of the meter failed for this on `main` after the change before; it passes.
+
 ### Fixed (stutters that grow in a long session, and too much traffic from one client)
 
 From three `/accord debug` reports of one session of the owner on `v0.24.1` (Guild Master, 71 members, 10 to 12 other clients with Accord, 4 h 21 min): 25 calls over 50 ms, 621 over 16 ms, 1648 whispers and 3459 `REC` sent, the send queue at 200 with 547 messages dropped.
