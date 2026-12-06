@@ -154,6 +154,7 @@ The owner opened the question in issue #530 (2026-12-03) and decided on 2026-12-
   - the wiki and both READMEs up to date.
 - Done when:
   - [x] The checklist exists: [docs/checklists/M24.md](../checklists/M24.md), with the switch `catalog` on and the wiki and READMEs up to date.
-  - [ ] The in-game checks pass and the owner tags `v0.24.0`.
-  - [ ] Then the full release check runs, with the full tests and CI green, and the owner tags `v1.0.0`.
+  - [x] `v0.24.0` is published as a **pre-release** on 2026-12-06, before the in-game checks, with the fixes for the 2 fps freeze (owner, 2026-12-04). It is not folded into `v1.0.0`.
+  - [ ] The in-game checks of M24 and of [docs/checklists/release.md](../checklists/release.md) pass. **Claude cannot run them: they stay open.**
+  - [ ] Then the full release check runs, with the full tests and CI green, and `v1.0.0` is tagged.
 - Before `v1.0.0`: the full test run found an arrow in the *What is new* line of the officers' switch, replaced (the game's fonts do not have it).

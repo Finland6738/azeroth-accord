@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-06
+
+### Pre-release (read first)
+
+- **`v0.24.0` is published as a pre-release** (owner's decision, 2026-12-04): it comes before the in-game checks ([M24](docs/checklists/M24.md) and the [release check](docs/checklists/release.md)), which nobody has run on WoW Forever, and it carries the fixes for the **game at 2 fps after login** (#618, #580), so that they can be tried in the real client. `v1.0.0` follows once they have, together with more tests. It replaces the earlier plan to fold `v0.24.0` into `v1.0.0`.
+- **Restart the game** after installing it (there are new files; a `/reload` is not enough). If the game slows down, `/accord debug` has a new *Performance* section: send that.
+- **Tests.** The whole offline suite (179 files, 4413 tests) passed on the owner's computer on 2026-12-04, before the fixes for the 2 fps freeze. The tests after those fixes were **skipped on purpose** for this pre-release (owner, 2026-12-06): they are for the days before `v1.0.0`.
+
+### Known issues of this pre-release
+
+- **The CI of `main` is red after the fixes for the freeze**, for two reasons that were not looked into: one of the eight parts of the addon tests ran past its 45 minutes (it needed about 15 before), and the test of the availability map measures 146 B/min added per client, over its limit of 120 (before the fixes: 105). Whether the new code is slower or sends more is open; both are to be measured before `v1.0.0`.
+- **The long scenario of the 1000 logins is still red** and gives the same figures as before the record stream (busiest client 3525 B/min against 3072, the officers' send queue full at 200 messages, about 1340 messages dropped; the guild still converges in 940 s). It is the same in every release since `v0.13.0`. Only a guild of about a thousand members logging in within a minute is affected.
+- Nothing of this release was checked in the real client.
+
 ### Fixed (the game at 2 fps after login: timers that could not be cancelled, #618, #580)
 
 - **Cause of the freeze found** with the new Performance section of `/accord debug`: in the owner's report the ticker of the send queue had run **113,493 times in 53 seconds** (it should run 5 times a second). On WoW Forever `C_Timer.NewTimer` and `C_Timer.NewTicker` return an object that is not a Lua table (the API dump calls it `cbObject`); Accord took that for "no timer" and kept no handle, although the timer was running. So no timer or ticker could ever be cancelled, and every part that keeps "its one timer" made another each time. The send queue did it at every pass, and each new ticker made more: the count doubled while a message waited. The same defect explains the roster read 348 times in an older report.
@@ -30,14 +44,12 @@ All notable changes to this project are documented here. The format follows [Kee
 - *What is new*: the line about the realm catalogue showed an arrow that the game's fonts do not have; it now reads *Officers > Public profile > Publish*, in the nine languages.
 - Tests only: the character registry test gives its character a backpack (with no bag slot nothing is read since #563), and the test of an older client with the auctions accepts the one refusal that is expected, a bid that arrives before its auction (it is stored as soon as the auction does).
 
-## [0.24.0] - 2026-12-04
-
 ### Added (realm guild catalogue switched on, checklist and release prep, M24.7, #530)
 
 - The switch **`catalog` is on**: the realm guild catalogue of M24.2–M24.6 (the entries below) is now visible and active. Without a guild, **Find a guild** replaces *Discovered guilds* and guilds that list themselves arrive when you meet one of their members; officers have **List in the realm catalogue** on *Publish*, off until they switch it on. The list of discovered guilds no longer stops at 100.
 - [docs/checklists/M24.md](docs/checklists/M24.md): the in-game check of the catalogue. The wiki and both READMEs are up to date.
 - *What is new* (the Info page and the notice after the update) tells of the catalogue, the search, the fonts and the minimap button, in the nine languages.
-- Only Lua changed in this step: `/reload` is enough (coming from `v0.23.0`, **restart the game**: there are new files). **Not checked in the real game.** `v0.24.0` is tagged by the owner after the check; the full tests and CI were not waited for.
+- Only Lua changed in this step: `/reload` is enough (coming from `v0.23.0`, **restart the game**: there are new files). **Not checked in the real game.** `v0.24.0` is published as a pre-release before the check (see *Pre-release* above); the full tests and CI were not waited for.
 
 ### Added (realm guild catalogue, the officers' switch, M24.6, #530)
 
