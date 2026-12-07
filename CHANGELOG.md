@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (tools: Ed25519 benchmark for SPEC-28 section 10)
+
+- **`tools/bench/AccordBench/`**, a separate developer addon (never packaged, not loaded by Azeroth Accord) that measures how long one Ed25519 signature verification takes in pure Lua 5.1 inside the real WoW Forever client: `/accordbench` runs the verifications in slices so that the client's script time limit is not hit and prints the median, mean, minimum and maximum, where the time goes, the first (cold) verification, SHA-256 of 2 KB and SHA-512, and the verdict against the 5 ms limit of SPEC-28; `/accordbench single` runs one verification in one piece. It first checks RFC 8032 vectors and known digests, so a client whose `bit` library differs says so instead of giving timings. Original code: SHA-256 and SHA-512 with 64-bit words as two halves, Ed25519 on 15 limbs of 17 bits in doubles. Measured outside the game: about 12 to 13 ms per verification on an idle machine, 20 ms and more when the PC is busy; **not run in the real client**. The README in the folder tells how to install and run it. Tests: `Tests/test_bench_ed25519.lua`; the test harness gets `Mock.ReadRepoFile`.
+
 ### Changed (docs: M25, sync v2 planned)
 
 - [SPEC-28](docs/specs/SPEC-28-sync-v2.md) is approved by the owner (2026-12-07) with all recommended options, and becomes milestone **M25** ([plan](docs/roadmap/M25-sync-v2.md), steps M25.0–M25.8 and the side step M25.S, the Ed25519 measurement). New [ADR 0046](docs/adr/0046-sync-v2-any-member-transports-vouched-fingerprints.md): any member transports data, only the author, an alt or an officer vouches for a 128-bit fingerprint (amends NET-11).

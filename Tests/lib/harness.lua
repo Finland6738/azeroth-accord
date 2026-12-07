@@ -151,6 +151,11 @@ function H.boot(opts)
 	function Mock.ReadAddonFile(name)
 		return cfg.readfile((cfg.harnessPath:gsub("Tests[/\\]lib[/\\]harness%.lua$", "AzerothAccord/" .. name)))
 	end
+	-- The text of any file of the repository by its path from the root ("tools/bench/AccordBench/Sha.lua"): the developer
+	-- tools are tested without being part of the addon.
+	function Mock.ReadRepoFile(name)
+		return cfg.readfile((cfg.harnessPath:gsub("Tests[/\\]lib[/\\]harness%.lua$", name)))
+	end
 	-- The text of a file in Tests/fixtures/ ("TalentTrees-sample.lua"): test files have no `io`. A missing file fails.
 	function Mock.ReadFixture(name)
 		return cfg.readfile((cfg.harnessPath:gsub("lib([/\\])harness%.lua$", "fixtures%1" .. name)))

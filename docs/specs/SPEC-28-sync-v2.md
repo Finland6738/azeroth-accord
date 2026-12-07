@@ -115,11 +115,14 @@ Nessuna compatibilità con la v1 e nessun ritorno alla v1 quando un client v2 ne
 
 Firmare i record con una chiave per account (Ed25519) toglierebbe anche il limite SYN-15. Non entra nella prima versione perché:
 
-- il client non espone, per quanto risulta dal dump, una firma nativa; una verifica in Lua 5.1 puro costa, a stima **non misurata**, decine o centinaia di millisecondi, e questo client interrompe gli script troppo lunghi;
+- il client non espone, per quanto risulta dal dump, una firma nativa; una verifica in Lua 5.1 puro costa, **misurata fuori dal gioco**, circa 12 ms a macchina libera (la stima iniziale era di decine o centinaia), e questo client interrompe gli script troppo lunghi;
 - le chiavi starebbero nelle SavedVariables, che non si sincronizzano tra due computer dello stesso giocatore e si possono perdere: servirebbero esportazione, rotazione, revoca e recupero;
 - i dati di chi ha lasciato la gilda non verrebbero mai rifirmati.
 
 **Prova di un giorno** (decisione al §12, punto 2: si fa, in parallelo): misurare una verifica Ed25519 in Lua nel client reale. Sotto i 5 ms per verifica, con un manifest firmato per autore e non un record alla volta, le firme si possono aggiungere sopra lo stesso trasporto. Altrimenti la questione è chiusa.
+
+**Stato della prova** (2026-12-07). Strumento pronto: `tools/bench/AccordBench/` (addon di sviluppo a parte, mai nel pacchetto; `README.md` nella cartella dice come si installa e si lancia). Misurato fuori dal gioco, con il Lua 5.1 del banco di prova: **circa 12-13 ms per verifica** di un manifest di 200 byte a macchina libera, 20 ms e più con il PC occupato; la sola curva circa 9 ms, il resto è l'hash (SHA-512 di 264 byte: circa 1 ms con le chiamate a `bit` al costo di una chiamata nativa, 4 ms con la versione a tabelle usata se manca `bit`); SHA-256 di 2 KB circa 4 ms (stessa stima). Il dump non ha nessuna funzione nativa di hash, HMAC o firma: `C_EncodingUtil` ha solo Base64, esadecimale, CBOR, JSON e compressione, quindi anche l'impronta SYN-10 resta SHA-256 in Lua (come `Core/Hash.lua`). **Misura nel client reale: in attesa.** Fuori dal gioco la soglia di 5 ms è superata di oltre il doppio; il verdetto resta quello del gioco.
+
 
 ## 11. Come si misura il successo
 

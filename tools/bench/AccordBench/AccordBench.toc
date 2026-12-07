@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Accord Bench (developer tool)
+## Notes: One-day measurement for SPEC-28 section 10: how long does an Ed25519 verification take in pure Lua here? Not part of Azeroth Accord.
+## Author: Finland6738
+## Version: 0.1.0
+## SavedVariables: AccordBenchDB
+
+Sha.lua
+Ed25519.lua
+Vectors.lua
+Bench.lua
+Ui.lua
