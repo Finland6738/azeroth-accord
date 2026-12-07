@@ -25,16 +25,16 @@ Rules for every step: one pull request, with its tests; no step starts before th
 
 ## M25.0 — Measured session (step 0 of SPEC-28)
 - Branch: none (the owner's session); findings in `docs/specs/SPEC-28-sync-v2.md` §1 or an issue
-- Status: the on-disk diagnostics (#630) shipped; **the owner's measured session is still to come.**
+- Status: **done (2026-12-07).** The owner played 6 h 43 min as Guild Master (five logins or reloads, 11:18–18:22) with the on-disk diagnostics (#630); the findings are in [SPEC-28 §1.1](../specs/SPEC-28-sync-v2.md): the third cause, the traffic, the slow calls, the memory and the M25.1 recommendation.
 - Scope: the owner plays a normal evening with `v0.24.1` or later and sends the saved report and samples (`/accord debug save`, `/reload`); Claude reads them and names which sets stay behind between clients, and why.
 - Done when:
-  - [ ] The cause of the clients that stay behind and receive the same pushes every round is written down (the third cause of SPEC-28 §1), with numbers.
+  - [x] The cause of the clients that stay behind and receive the same pushes every round is written down (the third cause of SPEC-28 §1), with numbers. **Result:** the summary keeps one 24-bit digest per author over all its sets, the Store accepts record by record with rules the summary does not know, a refusal never goes back to the sender, and a push or an answer sends the author's whole group; so one record a receiver will not take keeps that author different for ever. 174 push decisions for 188 HELLOs heard (125 pushes, 49 identical ones left out by #628); the left-out pushes named in the reports are all of the one group that holds `bankreq` (a set ordered by status, whose records change author at each officer decision); 82% and 78% of the records the Guild Master received were already held. Also found: the diagnostics sample itself (`UpdateAddOnMemoryUsage` every 5 minutes) causes 8 of the 10 calls over 50 ms in the long report, and `Digest.lua:88` allocates 3.4–3.8 MB per call but only in the first 150 s after a real login.
 - Suggested: Opus, high (reading data, no code).
 
 ## M25.1 — Fix the cause found in step 0, in today's protocol
 - Branch: `step/m25-1-<cause>`
 - Depends on: M25.0
-- Scope: the smallest fix of the cause found, in the v1 protocol.
+- Scope: the smallest fix of the cause found, in the v1 protocol. Recommended by M25.0 (SPEC-28 §1.1): push only the records newer than the receiver's newest time for that author; when the newest times are equal and the digests differ, push the whole group once and bind the push memory of #628 to the two newest times instead of the digests, with no 6-hour expiry (the same for the equal-time requests of `behindOn`); print the Store refusals per set (`Store.stats.bySet`) and the records received that were already held, per set, in `/accord debug`. Before the next measured session, the diagnostics sample must stop calling `UpdateAddOnMemoryUsage` on its 5-minute tick.
 - Done when:
   - [ ] Repeated pushes fall towards zero in a session (compare several simulator seeds, never one).
 - Tests: the sync and traffic test files you touch (`test_<file>` filters).

@@ -22,7 +22,58 @@ Due cause di fondo:
 1. **Un solo client lavora per tutti.** Un record di un autore che non è online può essere consegnato solo da un ufficiale ([NET-11](SPEC-02-network-protocol.md)), e tra gli ufficiali online solo da quello designato. Con uno o due ufficiali collegati è quasi sempre il Guild Master.
 2. **Il lavoro si fa tutto insieme.** Un messaggio ricevuto, una risposta, una ricostruzione si eseguono per intero nel fotogramma in cui arrivano.
 
-Una terza causa **non è ancora nota**: alcuni client restano indietro di continuo e ricevono le stesse spinte a ogni giro. Va trovata con i dati del §3 prima di cambiare il protocollo, perché potrebbe essere un difetto semplice.
+Una terza causa, trovata con la sessione misurata del passo M25.0 (§1.1):
+
+3. **Una differenza non si chiude mai.** Il riassunto confronta un'impronta per autore che mescola tutti i suoi set; il Store decide record per record con regole che il riassunto non conosce; un rifiuto non torna al mittente. Un client che non prende anche un solo record di un autore resta diverso per sempre e riceve di nuovo **tutto il gruppo** di quell'autore a ogni giro.
+
+### 1.1 La sessione misurata (passo M25.0, 2026-12-07)
+
+Il proprietario, Guild Master (71 membri, `v0.24.1+dev`), ha giocato dalle 11:18 alle 18:22 con la diagnostica su disco (#630): 96 campioni, uno ogni 5 minuti, nella tabella `AzerothAccordDiagDB` del file `<WoW folder>/WTF/Account/<account>/SavedVariables/AzerothAccord.lua`, e due rapporti completi (2498 s, salvato alle 14:59, e 6011 s, salvato alle 18:22). Cinque accessi o `/reload`, 6 h 43 min in tutto. Il rapporto di 224 s e i campioni dalle 01:11 alle 01:51 vengono da un accesso di prova della notte prima: non sono contati, salvo la nota su `Digest.lua:88` più sotto. Il file è di un solo client: ciò che hanno rifiutato gli altri non si vede.
+
+**Traffico** (somma dei cinque accessi; l'ultima colonna è la sessione del §1, 5 h 39 min):
+
+| Misura | 2026-12-07 | all'ora | §1, all'ora |
+|---|---|---|---|
+| Messaggi inviati | 3155 (1,75 MB, 4,4 KB/min) | 470 | 643 (−27%) |
+| di cui whisper | 1711 | 255 | 358 (−29%) |
+| `REC` inviati | 3026 | 451 | 795 (−43%; 3459 in 4 h 21 min) |
+| `HELLO` sentiti; spinte fatte; spinte uguali lasciate fuori (#628) | 188; 125; 49 | | |
+| Coda di invio | picco 40 nei campioni, 49 e 50 nei rapporti | | picco 200 |
+| Scartati per traboccamento | 0 | | 547 in tutto |
+
+L'accesso più pesante è l'ultimo (16:42–18:22): 1063 messaggi, 607 whisper, 1011 `REC`, 68 `HELLO` sentiti, 34 spinte; fra le 17:52 e le 18:17 (26 `HELLO` in 25 minuti) 619 messaggi, di cui 458 whisper.
+
+**La terza causa nei dati.**
+
+- 174 decisioni di spinta per 188 `HELLO` sentiti (93%): 125 spinte fatte e 49 lasciate fuori perché uguali alle due precedenti (stesso autore, stessi due riassunti). Una spinta lasciata fuori vuol dire che il destinatario, dopo due spinte, aveva ancora lo stesso riassunto di quell'autore: non aveva preso quello che gli era stato mandato.
+- I due rapporti nominano i set delle spinte lasciate fuori (3 e 2): ogni volta `accounts, avail, bank, bankreq, contacts, coplay, recipes`. Fra i 54 autori del Store questo insieme è di **un solo gruppo**, quello di un ufficiale che ha deciso delle richieste alla banca: l'unico con `bankreq` (4 record, due dei quali aperti da altri membri e passati a lui con la sua decisione). I 14 gruppi con gli stessi set meno `bankreq` non compaiono in nessuna delle due liste (per le altre 44 spinte lasciate fuori i set non sono noti: quegli accessi non hanno un rapporto). Il gruppo che resta indietro è quindi quello che contiene `bankreq`; quale record il destinatario rifiuti, e quale destinatario sia, il file del Guild Master non lo dice (i rifiuti per set, `Store.stats.bySet`, sono in memoria ma il rapporto non li stampa).
+- Lo stesso succede dal lato del Guild Master: dei record che ha ricevuto erano nuovi solo il 14% (233 su 1653, rapporto di 6011 s) e il 19% (36 su 189, rapporto di 2498 s); l'82% e il 78% li aveva già (`unchanged`: uguali o più vecchi); il resto rifiutato (`owner` 30, `wait` 36; `owner` 4, `wait` 1). Nel rapporto di 6011 s ha dato 19 risposte su GUILD e ne ha lasciate cadere 96 per un autore appena mandato (`ANSWER_SERVED`): chi aveva appena ricevuto quell'autore chiedeva ancora.
+
+**Il meccanismo nel codice** (`Net/Sync.lua`, `Net/Store.lua`):
+
+1. Il riassunto ha **un'impronta di 24 bit per autore** su tutti i suoi record di undici set (`finishGroup`: set, id, `rev`, ora), e un client è "avanti" anche quando l'ora più recente è la stessa e l'impronta è diversa (`ahead`, `newer`). Non dice quale record manca né chi ha la versione giusta.
+2. Il Store decide **record per record** con regole che il riassunto non conosce (`Store:Accept`): prima la `rev` e poi l'ora (`Store.Compare`); per `bankreq` prima lo stato (`BankRequests.Compare`), e così per `legacy`; `transition`, `immutable`, `admit`; regole del proprietario che dipendono dai dati e dalla versione di chi riceve (il `wait` del catalogo ricette finché manca la lista dell'autore, la regola dei quattro occhi di `bankreq`, `SameAccount` di `recipes` e `contacts`); `IsDropped` (un personaggio uscito da tempo), che `place` non applica al riassunto di chi spinge.
+3. **Un rifiuto non torna indietro**: "same", "older" ed "expired" sono `QUIET`, non si contano e nessuno risponde. Al prossimo `HELLO` di chi riceve, chi spinge lo vede ancora diverso.
+4. La spinta e la risposta a una richiesta mandano **tutto il gruppo dell'autore**, tutti i set e tutti i record (`recordsOf`, `onReq`), non ciò che manca. La memoria di #628 (`PUSH_AGAIN`) ferma solo la stessa coppia di impronte dopo due tentativi, per 6 ore: ogni cambiamento di un qualsiasi record di quell'autore, da una parte o dall'altra, la fa ripartire.
+
+`bankreq` mostra il caso in piccolo: ogni decisione di un ufficiale riscrive la richiesta con lui come autore, così il record passa dal gruppo di chi l'ha aperta a quello di chi l'ha approvata e poi a quello di chi l'ha rifiutata; il riassunto ordina per autore e ora, il Store per stato e `rev`. Basta che chi riceve tenga una versione diversa di uno solo di quei record, o lo rifiuti, perché le due impronte non coincidano più e il gruppo intero torni a ogni giro. Un gruppo mediano è di 8 record (circa 2,5 KB), il più grande di 35 (circa 10 KB): ogni spinta inutile ne manda tutto.
+
+**Chiamate lente** (cinque accessi): 185 oltre 16 ms (27,6 all'ora, −80% rispetto ai 139 all'ora del §1) e 26 oltre 50 ms (3,9 all'ora, −24% rispetto a 5,1).
+
+- La voce che blocca di più è **la diagnostica stessa**: il campione ogni 5 minuti (`timer DiagLog.lua:152`) legge la memoria di Accord con `Compat.Addon.MemoryKB`, cioè `UpdateAddOnMemoryUsage`, che percorre tutti gli addon installati (il commento in `Core/Compat.lua` dice di non chiamarla mai in un ciclo). Peggiore fra 36 e 66 ms in ogni accesso; 8 dei 10 blocchi oltre 50 ms e 12 degli 81 oltre 16 ms nel rapporto di 6011 s, 3 dei 3 oltre 50 ms in quello di 2498 s. Va tolto prima di ripetere la misura del §11, o la misura conta i propri blocchi.
+- Gli altri oltre 16 ms del rapporto di 6011 s: la ricostruzione del roster (62 chiamate, 19 oltre 16 ms, peggiore 32,6 ms) con `ROSTER_UPDATED` (14) e `timer Roster.lua:425` (9), il Centro azioni (`Actions.lua:253` e `:314`, 5), lo smaltimento dei messaggi tenuti in combattimento (`Sync.lua:1943`, 2), un messaggio ricevuto (1, peggiore 17,4 ms contro 67 ms del §1). All'accesso: `SKILL_LINES_CHANGED` (fino a 61 ms), `GUILD_CHANGED` (fino a 59 ms) e il riassunto all'accesso.
+
+**Memoria e raccolta.** La cifra del gioco per Accord oscilla fra 24 e 41 MB, a dente di sega, in tutti gli accessi, e la memoria Lua di tutta l'interfaccia fra 190 e 370 MB senza salire: è spazzatura che si raccoglie, non dati tenuti (il salvataggio è di 1,4 MB). Solo alla fine dell'ultimo accesso Accord sale a 51–57 MB, insieme all'ondata di traffico delle 17:52–18:17. Le voci che allocano di più (rapporto di 6011 s): `timer Security.lua:614` 61 MB in 225 chiamate, il messaggio ricevuto 52 MB in 1714 (circa 30 KB l'uno), `timer Timeline.lua:622` 34 MB, `timer Roster.lua:425` 26 MB, `timer Digest.lua:88` 23 MB, il Centro azioni 21 MB, `GUILD_ROSTER_UPDATE` 21 MB, `timer Progress.lua:223` 19,5 MB: circa 260 MB in 100 minuti, 43 KB al secondo.
+
+**`timer Digest.lua:88`** (il riassunto all'accesso, `Data/Digest.lua`) è confermato per chiamata e smentito come crescita: 3,4–3,8 MB per chiamata (21,6 MB in 6 nel rapporto di prova, 28,0 MB in 8, 23,1 MB in 6), peggiore fra 54 e 65 ms; ma gira solo nei primi 150 secondi dopo un accesso vero (`RUN_DELAY`, `RUN_MAX`, `CATCH_UP`; dopo un `/reload` no) e manca del tutto negli accessi che erano `/reload`. Non cresce con la durata della sessione. Per M25.1 non conta, perché non è sincronizzazione; per M25.2 è una voce da passare all'esecutore a rate, insieme al campione della diagnostica e alla ricostruzione del roster.
+
+**Raccomandazione per M25.1**, la correzione più piccola nel protocollo v1 (nessun messaggio nuovo, nessun campo nuovo):
+
+1. **Spingere per ora, non per gruppo.** Quando il riassunto di chi riceve ha per un autore un'ora più vecchia, si spingono solo i record con un'ora più recente della sua (`theirs.t`), non tutto il gruppo. Un buco più vecchio lascia "stessa ora, impronta diversa" e passa al punto 2.
+2. **Stessa ora, impronta diversa: il gruppo intero una volta sola.** È il caso di chi tiene lo stesso record più recente e differisce su uno più vecchio, quasi sempre un rifiuto e non un messaggio perso. La memoria delle spinte (#628) si lega alle due ore più recenti (`mine.t`, `theirs.t`), non alle impronte, e non scade dopo 6 ore: una spinta riparte solo quando una delle due parti ha un record più recente, cioè quando c'è qualcosa di nuovo da mandare. Lo stesso per le richieste di "stessa ora, impronta diversa" all'account dell'autore (`behindOn`).
+3. **Contare per set.** `/accord debug` stampa i rifiuti per set (`Store.stats.bySet`, già raccolti) e, per i record ricevuti, quanti erano già tenuti, per set: la sessione dopo M25.1 dice quale record resta indietro senza indovinare.
+
+Effetto atteso: un gruppo che non converge costa una spinta per coppia di ore, non una a ogni giro; una spinta normale manda i pochi record nuovi, non il gruppo. Da misurare nel simulatore con più semi (M25.1) e poi nella sessione del §11, dopo aver tolto il blocco del campione della diagnostica.
 
 ## 2. Principi
 
@@ -169,6 +220,8 @@ Stessa sessione del §1 (Guild Master, sera di gioco, 4–6 ore), con la diagnos
 | Quota delle richieste servite da membri non ufficiali | 0% | oltre la metà |
 
 Gli obiettivi sono proposte, non risultati. In più: tempo perché un nuovo arrivato abbia il livello "sempre", numero medio di fornitori provati per richiesta, tempo massimo di verifica di un'impronta.
+
+La colonna "Oggi" è la sessione del §1, prima di #628. La sessione misurata del §1.1 (dopo #628–#630, 6 h 43 min) dà già 0 scartati, picco della coda 50 e −80% di chiamate oltre 16 ms all'ora; all'ora i whisper sono scesi del 29% e i `REC` del 43%. Le misure si confrontano all'ora, perché le sessioni non durano uguale. Prima di ripetere la sessione va tolto il blocco del campione della diagnostica (§1.1), o le chiamate oltre 50 ms contano la misura stessa.
 
 ## 12. Decisioni del proprietario (2026-12-07)
 
