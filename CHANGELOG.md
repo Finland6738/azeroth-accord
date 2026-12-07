@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (tests: the request flood limit)
+
+- `Tests/test_hardening.lua`, *REQ of every set: 10 per sender per minute*, was red since #628: it expected ten answers to ten identical requests, while an author already answered on `GUILD` is not answered again for 60 seconds. It now checks both limits. Tests only: nothing in the addon changes.
+
 ### Fixed (M25.1: stop repeated pushes)
 
 The cause found in the measured session ([SPEC-28 §1.1](docs/specs/SPEC-28-sync-v2.md)): one record a guildmate will not take brought that author's whole group back at every round. Same protocol, no new message, nothing stored changes, and it works next to clients of `v0.24`.
