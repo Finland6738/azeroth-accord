@@ -11,8 +11,16 @@
 --             authors whose account has nobody online, but only the one officer designated for that sender (the
 --             smallest hash of officer GUID and sender GUID among the officers heard recently), so officers never
 --             answer twice.
+--             What goes (M25.1, SPEC-28 §1.1): to a sender whose newest time for the author is older, only the records
+--             newer than it; to one that lacks the author, every record; to one with the same newest time and another
+--             digest, every record this client has not pushed to it yet. The two newest times of a push that went are remembered per
+--             sender and group, with the versions of the records in it: the same pair is never pushed again in the
+--             session, nor, for the same newest time, the same version of a record. So a record the other will not take
+--             (a refusal does not come back) costs one push, not one at every HELLO. The OHELLO and DIGEST pushes follow
+--             the same rules.
 --   REQ       (WHISPER) a client that sees a HELLO from someone AHEAD of it, who may deliver that author (same account
---             or officer), asks for that author after a random 1-5 s, unless the records arrived meanwhile.
+--             or officer), asks for that author after a random 1-5 s, unless the records arrived meanwhile. "As new but
+--             different" is asked only of the author's own account, and once per newest time.
 --   REC       records of one set. Answers to REQ go on GUILD with a queue key per author and set, so the same request
 --             from many clients goes out once and everyone who missed it catches up; local changes go on GUILD after a
 --             5-second batch; pushes go by WHISPER.
@@ -120,7 +128,7 @@ local Sync = {}
 ns.Sync, ns.modules = Sync, ns.modules or {}
 ns.modules.Sync = Sync
 
-local type, pairs, ipairs, tostring, tonumber, next = type, pairs, ipairs, tostring, tonumber, next
+local type, pairs, ipairs, tostring, tonumber, next, select = type, pairs, ipairs, tostring, tonumber, next, select
 local floor, random, min, max = math.floor, math.random, math.min, math.max
 local byte, char, sort, concat = string.byte, string.char, table.sort, table.concat
 
@@ -143,9 +151,6 @@ Sync.STREAM_ROOM = 40               -- messages waiting in the send queue above 
 Sync.STREAMS_MAX = 12               -- streams waiting at most; one more is left out (the next HELLO compares again)
 -- Traffic of one client (2026-12-06, the owner's report as Guild Master: 1648 whispers and 3459 REC in 4 h 21 min, 130
 -- pushes for 181 HELLO heard, the queue at 200 and 547 messages dropped):
-Sync.PUSH_AGAIN = 6 * 3600          -- seconds before the same push (same author, same two summaries) goes to the same
-                                    -- peer again: a push that changed nothing there is not repeated at every HELLO
-Sync.PUSH_TRIES = 2                 -- times the same push goes before it waits PUSH_AGAIN (a lost message gets a second)
 Sync.ANSWER_SERVED = 60             -- seconds an author's records answered on GUILD are not answered again (everybody
                                     -- online received them)
 Sync.DEFER_MAX = 300                -- messages held during a fight
@@ -240,7 +245,9 @@ local function resetState()
 		pausedAt = nil,
 		batchTimer = nil, helloTimer = nil, timers = {},
 		streams = {}, streamTimer = nil, streamAt = 0,   -- record lists being sent a few messages at a time
-		pushed = {},           -- lower-case peer -> { [group key] = { sig, at } }: what was pushed to it (PUSH_AGAIN)
+		pushed = {},           -- lower-case peer -> { [scope .. group key] = "<mine t>|<theirs t>", ["<set>|<id>"] =
+		                       -- "<rev>:<time>" }: the pushes that went and the versions of the records in them
+		askedEqual = {},       -- lower-case peer -> { [group key] = t }: asked as new but different, at that newest time
 		answered = {},         -- group key -> when its records were last answered on GUILD (ANSWER_SERVED)
 		deferred = {}, deferredBy = {}, deferTicker = nil,   -- messages that arrived in combat (#580)
 		groups = nil,          -- [restricted] = author -> group, kept up to date record by record (Sync:Groups)
@@ -255,7 +262,7 @@ local function resetState()
 			pauses = 0, pausedRec = 0, pausedSkipped = 0, pausedHello = 0, resumes = 0,
 			deferred = 0, deferredPeak = 0, deferredDropped = 0, postponed = 0,
 			streamsStarted = 0, streamsDone = 0, streamsSame = 0, streamsDropped = 0, streamsPeak = 0, streamSteps = 0,
-			streamMessages = 0, pushRepeats = 0, pushRepeatSets = {}, answersServed = 0 },
+			streamMessages = 0, pushRepeats = 0, pushRepeatSets = {}, reqRepeats = 0, answersServed = 0 },
 	}
 	Sync.state = state
 	if ns.Transport and ns.Transport.PauseTypes then ns.Transport:PauseTypes(nil) end
@@ -863,6 +870,10 @@ local function streamStep()
 	local streams = state.streams
 	if state.paused then
 		state.stats.streamsDropped = state.stats.streamsDropped + #streams
+		for _, job in ipairs(streams) do   -- a push left halfway may go again: forget what was remembered of that peer
+			local peer = job.key and job.key:match("^[PO]|(.+)$")
+			if peer then state.pushed[peer] = nil end
+		end
 		state.streams = {}
 		return
 	end
@@ -960,13 +971,99 @@ local function sendParts(parts, dist, target, streamKey)
 	return 1
 end
 
-local function recordsOf(authors, class)
-	local groups, entries = Sync:Groups(class), {}
-	for author in pairs(authors) do
-		local g = groups[author]
-		if g then for _, e in ipairs(g.records) do entries[#entries + 1] = e end end
+---------------------------------------------------------------------------------------------------------------------
+-- What a push carries (M25.1, SPEC-28 §1.1)
+---------------------------------------------------------------------------------------------------------------------
+-- A push is { [group name] = item }, item = { since, equal, at, sig }: the records newer than `since` (WHOLE: every
+-- record), remembered under `at` with the two newest times `sig` once it went. A summary keeps one digest per author, the
+-- Store accepts record by record by rules the summary does not know, and a refusal does not come back: so what was
+-- pushed for a pair of newest times is not pushed again for the same pair, however long ago. Only a newer record on
+-- either side starts a push again. `equal` (the same newest time, another digest: somewhere older one of the two has
+-- something else) takes every record whose version did not go to that peer yet: one that went and left the digest
+-- different was refused, or the difference is on the other side.
+local WHOLE = -1
+
+local function versionOf(rec) return tostring(rec.rev) .. ":" .. tostring(rec.time) end
+
+local function goes(e, item, memory)
+	if item.equal then return memory[e[4]] ~= versionOf(e[2]) end
+	return item.since == WHOLE or (e[2].time or 0) > item.since
+end
+
+local function memoryOf(sender)
+	local key = lowerName(sender)
+	local m = state.pushed[key]
+	if not m then m = {} state.pushed[key] = m end
+	return m
+end
+
+local function recordsOf(authors, class, sender)
+	local groups, entries, memory = Sync:Groups(class), {}, memoryOf(sender)
+	for name, item in pairs(authors) do
+		local g = groups[name]
+		if g then
+			for _, e in ipairs(g.records) do
+				if goes(e, item, memory) then entries[#entries + 1] = e end
+			end
+		end
 	end
 	return entries
+end
+
+-- Adds the group `g` (`name` in its class) to the push `into` for `sender`, whose summary says `theirs` of it. `scope`
+-- keeps apart the classes of records, which share the keys of their authors. A sender with an older newest time gets
+-- the records newer than it; one without the author gets them all; one with the same newest time and another digest gets
+-- those it was not pushed yet.
+local function offer(into, sender, scope, name, g, theirs)
+	local item = { since = (theirs and theirs.t < g.t) and theirs.t or WHOLE, equal = theirs ~= nil and theirs.t >= g.t,
+		at = scope .. g.key, sig = g.t .. "|" .. (theirs and theirs.t or "-") }
+	local memory = memoryOf(sender)
+	local fresh = memory[item.at] ~= item.sig
+	if fresh and item.equal then
+		fresh = false
+		for _, e in ipairs(g.records) do
+			if goes(e, item, memory) then fresh = true break end
+		end
+	end
+	if fresh then
+		into[name] = item
+		return
+	end
+	local s = state.stats
+	s.pushRepeats = s.pushRepeats + 1
+	local seen = {}
+	for _, e in ipairs(g.records) do
+		if not seen[e[1]] and (item.since == WHOLE or (e[2].time or 0) > item.since) then
+			seen[e[1]] = true
+			s.pushRepeatSets[e[1]] = (s.pushRepeatSets[e[1]] or 0) + 1
+		end
+	end
+end
+
+-- The groups of `from` added to those waiting in `into`: the older `since` of the two wins.
+local function merge(into, from)
+	for name, item in pairs(from) do
+		local old = into[name]
+		if not old then
+			into[name] = item
+		else
+			old.since = min(old.since, item.since)
+			old.equal = old.equal and item.equal
+			if item.at then old.at, old.sig = item.at, item.sig end
+		end
+	end
+end
+
+-- The push of `entries` to `sender` went: the versions of its records and its pairs of newest times are remembered
+-- (`...`: one or more tables of items).
+local function remember(sender, entries, ...)
+	local memory = memoryOf(sender)
+	for _, e in ipairs(entries) do memory[e[4]] = versionOf(e[2]) end
+	for i = 1, select("#", ...) do
+		for _, item in pairs((select(i, ...))) do
+			if item.at then memory[item.at] = item.sig end
+		end
+	end
 end
 
 local function fighting() return compat().InCombat() end
@@ -1084,7 +1181,7 @@ end
 -- The refresh button (#569): what this client asked for lately may be asked for again at once. The answerers keep their
 -- own limits (ASK_RATE, GUIDES_RATE).
 function Sync:ForgetWaits()
-	state.asked, state.guidesAsked = {}, {}
+	state.asked, state.guidesAsked, state.askedEqual = {}, {}, {}
 end
 
 local function scheduleHello(range)
@@ -1120,7 +1217,7 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Receiving
 ---------------------------------------------------------------------------------------------------------------------
--- Pushes the records of `authors` to `sender` by WHISPER after PUSH_DELAY (one batch per sender).
+-- Pushes the groups of `authors` (items, above) to `sender` by WHISPER after PUSH_DELAY (one batch per sender).
 local function schedulePush(sender, authors)
 	if not next(authors) then return end
 	local entry = state.push[sender]
@@ -1130,11 +1227,27 @@ local function schedulePush(sender, authors)
 		entry.timer = after(between(Sync.PUSH_DELAY), function()
 			state.push[sender] = nil
 			if state.paused then state.stats.pausedSkipped = state.stats.pausedSkipped + 1 return end   -- SPEC-02 §4.8
-			local n = sendRecords(recordsOf(entry.authors), "WHISPER", sender, nil, "P|" .. lowerName(sender))
-			if n > 0 then state.stats.pushes = state.stats.pushes + 1 end
+			local records = recordsOf(entry.authors, nil, sender)
+			local n = sendRecords(records, "WHISPER", sender, nil, "P|" .. lowerName(sender))
+			if n > 0 then
+				state.stats.pushes = state.stats.pushes + 1
+				remember(sender, records, entry.authors)
+			end
 		end)
 	end
-	for a in pairs(authors) do entry.authors[a] = true end
+	merge(entry.authors, authors)
+end
+
+-- The requests "as new but different" that went to `sender` are remembered with that newest time (`byKey`: this
+-- client's groups, `list`: the keys asked for, `theirs`: the sender's entries).
+local function rememberAsked(sender, list, byKey, theirs)
+	local key = lowerName(sender)
+	local memory = state.askedEqual[key]
+	if not memory then memory = {} state.askedEqual[key] = memory end
+	for _, k in ipairs(list) do
+		local mine, other = byKey[k], theirs[k]
+		if mine and other and other.t == mine.t then memory[k] = mine.t end
+	end
 end
 
 -- Asks `sender` (REQ by WHISPER after REQ_DELAY) for the author keys in `wanted` that `theirs` (its summary, or the part
@@ -1157,7 +1270,9 @@ local function scheduleReq(sender, theirs, wanted)
 			end
 			if #list == 0 then return end
 			sort(list)
-			send("WHISPER", { t = "REQ", s = "*", a = list }, { target = sender })
+			if send("WHISPER", { t = "REQ", s = "*", a = list }, { target = sender }) then
+				rememberAsked(sender, list, byKey, entry.theirs)
+			end
 			state.stats.requests = state.stats.requests + 1
 		end)
 	end
@@ -1195,7 +1310,9 @@ local function scheduleGuildReq(set, tag, sender, theirs, wanted)
 			end
 			if #list == 0 then return end
 			sort(list)
-			send("WHISPER", { t = "REQ", s = set, g = 1, a = list }, { target = sender })
+			if send("WHISPER", { t = "REQ", s = set, g = 1, a = list }, { target = sender }) then
+				rememberAsked(sender, list, byKey, entry.theirs)
+			end
 			if set == "handbook" then state.stats.hbRequests = state.stats.hbRequests + 1
 			else state.stats.bkRequests = state.stats.bkRequests + 1 end
 		end)
@@ -1209,7 +1326,8 @@ local function scheduleHandbookReq(sender, theirs, wanted) scheduleGuildReq("han
 
 -- The keys of `theirs` (key -> { d, t }) that this client is behind on and `member` may deliver (the same author, its
 -- account, or `member` is an officer), compared with `groups` (this client's summary, or the part a DIGEST covers).
-local function behindOn(theirs, member, groups)
+-- "As new but different" is not asked of `sender` again for the same newest time (M25.1: what it sent was not taken).
+local function behindOn(theirs, member, groups, sender)
 	local S, target = store(), member.guid
 	local myKeys = {}
 	for author, g in pairs(groups) do myKeys[g.key] = author end
@@ -1218,7 +1336,7 @@ local function behindOn(theirs, member, groups)
 	-- was never asked for those records, which waited for the newcomer's next HELLO (up to HELLO_PERIOD)
 	local ownKeys = {}
 	for _, k in ipairs(Sync.OWN) do ownKeys[Sync.KeyOf(Sync.OwnName(k.kind, target))] = true end
-	local wanted = {}
+	local wanted, asked = {}, state.askedEqual[lowerName(sender)]
 	for key, entryTheirs in pairs(theirs) do
 		local name = myKeys[key]
 		local mine = name and groups[name]
@@ -1232,7 +1350,13 @@ local function behindOn(theirs, member, groups)
 				or ownKeys[key] or (mine ~= nil and S:SameAccount(target, mine.author))
 			-- this includes the client's own records: after a lost or older saved file it gets its versions back,
 			-- so its next write does not start again from rev 1
-			if canDeliver then wanted[key] = true end
+			if canDeliver then
+				if asked and mine and entryTheirs.t == mine.t and asked[key] == mine.t then
+					state.stats.reqRepeats = state.stats.reqRepeats + 1
+				else
+					wanted[key] = true
+				end
+			end
 		end
 	end
 	return wanted
@@ -1343,35 +1467,8 @@ local function onHello(msg, sender)
 	local accountsOnline = onlineAccounts()
 	local isDesignated = nil
 
-	-- push what the sender lacks and this client may deliver; not what was pushed to it already with the same two
-	-- summaries less than PUSH_AGAIN ago (it changed nothing there: a set that client does not keep, a record it refuses)
+	-- push what the sender lacks and this client may deliver (what goes, and what was pushed already: `offer`)
 	local pushAuthors = {}
-	local peerKey, t = lowerName(sender), now()
-	local memory = state.pushed[peerKey]
-	if not memory then memory = {} state.pushed[peerKey] = memory end
-	local function again(g)
-		local theirsOf = theirs[g.key]
-		local sig = g.d .. ":" .. g.t .. "|" .. (theirsOf and (theirsOf.d .. ":" .. theirsOf.t) or "-")
-		local m = memory[g.key]
-		if m and m.sig == sig and t - m.at < Sync.PUSH_AGAIN and m.n < Sync.PUSH_TRIES then
-			m.n = m.n + 1
-			return false
-		end
-		if m and m.sig == sig and t - m.at < Sync.PUSH_AGAIN then
-			local s = state.stats
-			s.pushRepeats = s.pushRepeats + 1
-			local seen = {}
-			for _, e in ipairs(g.records) do
-				if not seen[e[1]] then
-					seen[e[1]] = true
-					s.pushRepeatSets[e[1]] = (s.pushRepeatSets[e[1]] or 0) + 1
-				end
-			end
-			return true
-		end
-		memory[g.key] = { sig = sig, at = t, n = 1 }
-		return false
-	end
 	for name, g in pairs(groups) do
 		if ((g.extra == nil and not legacy) or (g.extra == true and more ~= nil) or (g.extra == RC and recipes ~= nil)
 			or (g.extra == EC and economy ~= nil) or (g.extra == MN and mentors ~= nil)
@@ -1380,20 +1477,22 @@ local function onHello(msg, sender)
 			local author = g.author
 			local targetsOwn = author == target or S:SameAccount(author, target)
 			if me and S:SameAccount(me, author) and not targetsOwn then
-				if not again(g) then pushAuthors[name] = true end
+				offer(pushAuthors, sender, "", name, g, theirs[g.key])
 			elseif targetsOwn or not accountsOnline[author] then
 				-- an offline author, or the sender's own records that it lost (a new computer): one officer relays
 				if isDesignated == nil then isDesignated = designated(target) end
-				if isDesignated and not again(g) then pushAuthors[name] = true end
+				if isDesignated then offer(pushAuthors, sender, "", name, g, theirs[g.key]) end
 			end
 		end
 	end
 	schedulePush(sender, pushAuthors)
 
 	-- ask for what the sender has newer and may deliver
-	scheduleReq(sender, theirs, behindOn(theirs, member, groups))
-	if pages then scheduleHandbookReq(sender, pages, behindOn(pages, member, groups)) end
-	for k, part in pairs(askedFor) do scheduleGuildReq(k.set, k.field, sender, part, behindOn(part, member, groups)) end
+	scheduleReq(sender, theirs, behindOn(theirs, member, groups, sender))
+	if pages then scheduleHandbookReq(sender, pages, behindOn(pages, member, groups, sender)) end
+	for k, part in pairs(askedFor) do
+		scheduleGuildReq(k.set, k.field, sender, part, behindOn(part, member, groups, sender))
+	end
 end
 
 -- A BHELLO (SPEC-11 §6.4): when blocks differ, the designated officer answers with every author of those blocks, a
@@ -1593,16 +1692,18 @@ local function onDigest(msg, sender)
 	-- push what this client is ahead in and may deliver: its own account always, everything when it is an officer
 	local officer, pushAuthors = iAmOfficer(), {}
 	for name, g in pairs(part) do
-		if ahead(g, theirs[g.key]) and (officer or (me and S:SameAccount(me, g.author))) then pushAuthors[name] = true end
+		if ahead(g, theirs[g.key]) and (officer or (me and S:SameAccount(me, g.author))) then
+			offer(pushAuthors, sender, "", name, g, theirs[g.key])
+		end
 	end
 	schedulePush(sender, pushAuthors)
-	scheduleReq(sender, theirs, behindOn(theirs, member, part))
+	scheduleReq(sender, theirs, behindOn(theirs, member, part, sender))
 	-- the handbook: asked for, never pushed; a block this client has and the other lacks shows only in its own BHELLO
-	if next(hbBlocks) then scheduleHandbookReq(sender, theirsHb, behindOn(theirsHb, member, partHb)) end
+	if next(hbBlocks) then scheduleHandbookReq(sender, theirsHb, behindOn(theirsHb, member, partHb, sender)) end
 	for field, theirsPart in pairs(theirsAsked) do
 		if next(ownBlocks[field]) then
 			local k = ownByField[field]
-			scheduleGuildReq(k.set, field, sender, theirsPart, behindOn(theirsPart, member, partAsked[field] or {}))
+			scheduleGuildReq(k.set, field, sender, theirsPart, behindOn(theirsPart, member, partAsked[field] or {}, sender))
 		end
 	end
 end
@@ -1621,10 +1722,10 @@ local function onOfficerHello(msg, sender)
 	for author, g in pairs(groups) do
 		if ahead(g, theirs[g.key]) then
 			if me and S:SameAccount(me, author) and author ~= target and not S:SameAccount(author, target) then
-				pushAuthors[author] = true
+				offer(pushAuthors, sender, "r", author, g, theirs[g.key])
 			else
 				if isDesignated == nil then isDesignated = designated(target) end
-				if isDesignated and author ~= target then pushAuthors[author] = true end
+				if isDesignated and author ~= target then offer(pushAuthors, sender, "r", author, g, theirs[g.key]) end
 			end
 		end
 	end
@@ -1636,7 +1737,7 @@ local function onOfficerHello(msg, sender)
 		for name, g in pairs(Sync:Groups("officer")) do
 			if ahead(g, mine[g.key]) then
 				if isDesignated == nil then isDesignated = designated(target) end
-				if isDesignated then pushGroups[name] = true end
+				if isDesignated then offer(pushGroups, sender, "m", name, g, mine[g.key]) end
 			end
 		end
 	end
@@ -1648,7 +1749,7 @@ local function onOfficerHello(msg, sender)
 		for name, g in pairs(Sync:Groups("sec")) do
 			if ahead(g, theirsSc[g.key]) then
 				if isDesignated == nil then isDesignated = designated(target) end
-				if isDesignated then pushSec[name] = true end
+				if isDesignated then offer(pushSec, sender, "s", name, g, theirsSc[g.key]) end
 			end
 		end
 	end
@@ -1659,7 +1760,7 @@ local function onOfficerHello(msg, sender)
 		for name, g in pairs(Sync:Groups("app")) do
 			if ahead(g, theirsAp[g.key]) then
 				if isDesignated == nil then isDesignated = designated(target) end
-				if isDesignated then pushApp[name] = true end
+				if isDesignated then offer(pushApp, sender, "a", name, g, theirsAp[g.key]) end
 			end
 		end
 	end
@@ -1671,20 +1772,24 @@ local function onOfficerHello(msg, sender)
 		state.push[key] = entry
 		entry.timer = after(between(Sync.PUSH_DELAY), function()
 			state.push[key] = nil
-			local records = recordsOf(entry.authors, true)
-			if proven() then
-				for _, e in ipairs(recordsOf(entry.groups, "officer")) do records[#records + 1] = e end
-				for _, e in ipairs(recordsOf(entry.sec, "sec")) do records[#records + 1] = e end
-				for _, e in ipairs(recordsOf(entry.app, "app")) do records[#records + 1] = e end
+			local records, tools = recordsOf(entry.authors, true, sender), proven()
+			if tools then
+				for _, e in ipairs(recordsOf(entry.groups, "officer", sender)) do records[#records + 1] = e end
+				for _, e in ipairs(recordsOf(entry.sec, "sec", sender)) do records[#records + 1] = e end
+				for _, e in ipairs(recordsOf(entry.app, "app", sender)) do records[#records + 1] = e end
 			end
 			local n = sendRecords(records, "WHISPER", sender, nil, "O|" .. lowerName(sender))
-			if n > 0 then state.stats.pushes = state.stats.pushes + 1 end
+			if n > 0 then
+				state.stats.pushes = state.stats.pushes + 1
+				if tools then remember(sender, records, entry.authors, entry.groups, entry.sec, entry.app)
+				else remember(sender, records, entry.authors) end
+			end
 		end)
 	end
-	for a in pairs(pushAuthors) do entry.authors[a] = true end
-	for name in pairs(pushGroups) do entry.groups[name] = true end
-	for name in pairs(pushSec) do entry.sec[name] = true end
-	for name in pairs(pushApp) do entry.app[name] = true end
+	merge(entry.authors, pushAuthors)
+	merge(entry.groups, pushGroups)
+	merge(entry.sec, pushSec)
+	merge(entry.app, pushApp)
 end
 
 -- true while `sender` has not used up its share of set requests (ASK_RATE).
@@ -1844,7 +1949,7 @@ local function sendBack(sender, set, behind)
 			if designatedFor == nil then designatedFor = designated(member.guid) end
 			mayDeliver = designatedFor
 		end
-		if mayDeliver then authors[Sync.GroupName(set, author)] = true end
+		if mayDeliver then authors[Sync.GroupName(set, author)] = { since = WHOLE } end
 	end
 	if not next(authors) then return end
 	state.sentBack[key] = t
@@ -2271,13 +2376,14 @@ function Sync:DebugLines()
 			s.quarantined),
 		("  combat: %d message(s) held (%d waiting now, peak %d, left out %d), timers postponed %d"):format(s.deferred,
 			#state.deferred, s.deferredPeak, s.deferredDropped, s.postponed),
-		("  pushes not repeated to the same peer (nothing changed there since the last one): %d%s; authors not answered again on GUILD within %d s: %d"):format(
+		("  pushes not repeated to the same peer (nothing newer on either side since the last one): %d%s; authors not answered again on GUILD within %d s: %d"):format(
 			s.pushRepeats, (function()
 				local list = {}
 				for set, n in pairs(s.pushRepeatSets) do list[#list + 1] = set .. " " .. n end
 				sort(list)
 				return #list > 0 and (" (sets in them: " .. concat(list, ", ") .. ")") or ""
 			end)(), Sync.ANSWER_SERVED, s.answersServed),
+		("  requests for \"as new but different\" not repeated to the same peer: %d"):format(s.reqRepeats),
 		("  record streams: %d started, %d done, %d running now (peak %d); %d step(s), %d message(s) built; not started: %d same one running, %d left out"):format(
 			s.streamsStarted, s.streamsDone, #state.streams, s.streamsPeak, s.streamSteps, s.streamMessages, s.streamsSame, s.streamsDropped),
 		("  own records sent back to an author whose revisions were behind: %d"):format(s.sentBack),

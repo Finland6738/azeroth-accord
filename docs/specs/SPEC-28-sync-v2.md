@@ -75,6 +75,14 @@ L'accesso più pesante è l'ultimo (16:42–18:22): 1063 messaggi, 607 whisper, 
 
 Effetto atteso: un gruppo che non converge costa una spinta per coppia di ore, non una a ogni giro; una spinta normale manda i pochi record nuovi, non il gruppo. Da misurare nel simulatore con più semi (M25.1) e poi nella sessione del §11, dopo aver tolto il blocco del campione della diagnostica.
 
+**Stato (M25.1, 2026-12-07): fatto**, con i tre punti qui sopra e il campione della diagnostica senza `UpdateAddOnMemoryUsage`. Precisazioni rispetto alla raccomandazione:
+
+- "il gruppo intero una volta sola" è per record: la coppia di ore cambia a ogni nuovo record dell'autore, e nel simulatore il gruppo intero rimandato a ogni cambio era più di un terzo di ciò che restava; con "stessa ora, impronta diversa" vanno solo le versioni di record non ancora spinte a quel pari nella sessione;
+- le due regole valgono anche per le spinte dopo un `DIGEST` e un `OHELLO` (che non avevano alcuna memoria); il rimando di NET-01 manda sempre il gruppo intero;
+- una spinta si ricorda solo quando parte davvero, e un flusso interrotto da un'istanza si dimentica;
+- nel simulatore, su 5 semi (`Tests/test_sync_repeats.lua`: 10 client per 2 ore, ognuno rifiuta qualche record degli altri): i record spinti per whisper scendono da 10.654 a 4122 (−61%), quelli già mandati a quel client da 8974 a 2040 (−77%) e, di questi, quelli rimandati dallo stesso mittente nella stessa sessione da 6724 a 1; i whisper da 5444 a 2863 (−47%, da 713 a 331 KB, −54%) e il traffico su `GUILD` da 441 a 357 KB; tutto ciò che un client accetta arriva come prima. Ciò che ancora si ripete viene da un altro ufficiale o da una nuova sessione, che non sanno che cosa era già stato spinto;
+- **resta aperto**, per la sessione misurata: se il record rifiutato è il **più recente** di un autore, chi riceve resta "indietro per ora" e lo richiede con `REQ` a ogni `HELLO` di chi può consegnarlo (la risposta va su `GUILD` con il gruppo intero, frenata solo da `ANSWER_SERVED`). I contatori per set di `/accord debug` dicono se succede.
+
 ## 2. Principi
 
 - **SYN-01** Chi trasporta un dato non è chi ne garantisce l'autenticità. Qualsiasi membro può trasportare; solo l'autore o un ufficiale può garantire.
@@ -93,6 +101,7 @@ Effetto atteso: un gruppo che non converge costa una spinta per coppia di ore, n
 | #626 | Intervalli minimi per roster, Centro azioni e riepilogo all'accesso |
 | #628, #629 | Spinta non ripetuta se non ha cambiato nulla; risposte a una richiesta in un solo flusso; roster ricostruito più di rado e con meno letture; una lettura condivisa del roster del gioco; listener lenti elencati per nome |
 | #630 | Diagnostica su disco: campione dei contatori ogni 5 minuti, rapporto completo, memoria allocata per voce, raccolta della spazzatura misurata |
+| M25.1 | Causa 3 del §1: spinte solo dei record più nuovi, mai ripetute per la stessa coppia di ore; rifiuti e record invariati per set in `/accord debug`; campione della diagnostica senza la memoria dell'addon (§1.1) |
 
 Questi interventi riducono i sintomi. Non tolgono la causa 1 del §1.
 

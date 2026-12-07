@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (M25.1: stop repeated pushes)
+
+The cause found in the measured session ([SPEC-28 §1.1](docs/specs/SPEC-28-sync-v2.md)): one record a guildmate will not take brought that author's whole group back at every round. Same protocol, no new message, nothing stored changes, and it works next to clients of `v0.24`.
+
+- A push to a guildmate who is behind sends **only the records newer than their newest one** for that author; the whole group goes to who has nothing of the author. With the same newest time and something different, only the records not yet pushed to them in this session go, so the whole group travels once.
+- **The same push is never repeated**: Accord remembers the two newest times it pushed for, with no expiry, and starts again only when either side has something newer. The request for "as new but different" follows the same rule. This replaces the two tries every six hours of before.
+- **`/accord debug`** counts, set by set, the records refused and the ones received that changed nothing (the same, an older version, a copy not kept), and the requests not repeated.
+- **Stutter fix in the diagnostics**: the 5-minute sample no longer asks the game for Accord's memory (`UpdateAddOnMemoryUsage` walks every addon installed and froze the game for 36–66 ms). `/accord debug save`, `/accord debug gc` and logout still read it.
+- In the simulator, over 5 seeds (`Tests/test_sync_repeats.lua`: 10 clients for 2 hours, each refusing a few records of the others): records pushed by whisper fall from 10,654 to 4,122 (−61%), those already sent to that client from 8,974 to 2,040 (−77%) and, of these, those sent again by the same sender in the same session from 6,724 to 1; whisper messages fall from 5,444 to 2,863 (−47%) and their size from 713 to 331 KB (−54%), and everything a client accepts still arrives. What is still sent twice comes from another officer or a new session, which cannot know what was pushed before.
+- Checked offline; **not checked in the real client**.
+
 ### Changed (docs: M25.0 measured session)
 
 - The owner's measured session as Guild Master (2026-12-07, 6 h 43 min, 71 members, `v0.24.1+dev`, the on-disk diagnostics of #630) is read in [SPEC-28 §1.1](docs/specs/SPEC-28-sync-v2.md). **The third cause** of the clients that stay behind: the summary has one digest per author over all its sets, the Store takes record by record with rules the summary does not know, a refusal never goes back, and a push sends the author's whole group, so one record a guildmate will not take brings that author's whole group back at every round (174 push decisions for 188 HELLOs heard, 49 of them identical and left out; the ones the reports name are all of the one group that holds bank requests; 82% of the records received were already held). Per hour, against the session of SPEC-28 §1: whispers −29%, `REC` −43%, calls over 16 ms −80%, none dropped for overflow. Also found: the diagnostics sample itself blocks up to 66 ms every 5 minutes (8 of the 10 calls over 50 ms in the long report), and the login summary's 3.6 MB per call happens only in the first 150 s after a login. The recommended M25.1 fix (push by time, equal times once, refusals per set in `/accord debug`) is in the M25 plan. Docs only; the data is the owner's real session, nothing was changed in the code.

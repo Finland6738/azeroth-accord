@@ -67,12 +67,34 @@ describe("the record stream", function()
 		newcomer("Bob")
 		Mock.Advance(Sync.PUSH_DELAY[2] + 0.1)
 		eq(#Sync.state.streams, 1)
+		-- by the next HELLO a hundred authors have something newer, while the stream still runs
+		local contacts = S():Records("contacts")
+		for i = 1, 100 do
+			local rec = contacts[guid(i)]
+			rec.rev, rec.time = rec.rev + 1, rec.time + 50
+		end
+		Sync:Invalidate()
 		Mock.Advance(Sync.HELLO_EVERY)
 		eq(#Sync.state.streams, 1, "still running")
 		newcomer("Bob")
 		Mock.Advance(Sync.PUSH_DELAY[2] + 0.1)
 		eq(Sync.state.stats.streamsStarted, 1)
 		eq(Sync.state.stats.streamsSame, 1, "the second HELLO starts nothing")
+		truthy(Sync.state.stats.pushRepeats >= RECORDS - 100, "and the unchanged authors were pushed already")
+	end)
+
+	it("forgets the pushes of a stream that an instance cut short", function()
+		local Sync = A().Sync
+		Mock.Advance(120)
+		populate(RECORDS)
+		newcomer("Bob")
+		Mock.Advance(Sync.PUSH_DELAY[2] + 0.1)
+		truthy(next(Sync.state.pushed.bob) ~= nil, "remembered")
+		Sync.state.paused = true
+		Mock.Advance(Sync.STREAM_EVERY + 0.1)
+		eq(#Sync.state.streams, 0)
+		isNil(Sync.state.pushed.bob, "it did not all arrive: it may go again")
+		Sync.state.paused = false
 	end)
 
 	it("shares the step among several streams", function()
@@ -283,19 +305,115 @@ describe("the traffic of one client (2026-12-06)", function()
 		hello()
 		local first = Sync.state.stats.pushes
 		truthy(first >= 1)
-		hello()
-		eq(Sync.state.stats.pushes, first + 1, "a second try: the first may have been lost")
-		for _ = 1, 5 do hello() end
-		eq(Sync.state.stats.pushes, first + 1, "then not again")
-		truthy(Sync.state.stats.pushRepeats >= 5 * 10, "counted: " .. Sync.state.stats.pushRepeats)
+		for _ = 1, 6 do hello() end
+		eq(Sync.state.stats.pushes, first, "once")
+		truthy(Sync.state.stats.pushRepeats >= 6 * 10, "counted: " .. Sync.state.stats.pushRepeats)
 		truthy(Sync.state.stats.pushRepeatSets.contacts ~= nil, "with the sets that were in them")
 		truthy(table.concat(Sync:DebugLines(), "\n"):find("sets in them: contacts", 1, true))
-		Mock.Advance(Sync.PUSH_AGAIN)
+		Mock.Advance(7 * 3600)
 		hello()
-		eq(Sync.state.stats.pushes, first + 2, "after PUSH_AGAIN it is tried again")
+		eq(Sync.state.stats.pushes, first, "nor hours later: nothing is newer on either side")
 	end)
 
-	it("pushes again as soon as either side changed", function()
+	-- Bob's summary of one author, as another client would encode it
+	local function entry(key, d, t)
+		local function be(n, bytes)
+			local out = {}
+			for i = bytes, 1, -1 do out[i] = string.char(n % 256) n = math.floor(n / 256) end
+			return table.concat(out)
+		end
+		return be(key, 4) .. be(d, 3) .. be(t, 4)
+	end
+
+	-- Three records of one author who is offline, a minute apart; returns the ids a push built now holds.
+	local function author()
+		local t = GetServerTime() - 600
+		local g = guid(1)
+		local coplay = S():Records("coplay")
+		for k = 1, 3 do
+			local id = g .. ":2025120" .. k
+			coplay[id] = { id = id, author = g, observer = g, rev = 1, day = 20251200 + k, time = t + 60 * k, pairs = {} }
+		end
+		A().Sync:Invalidate()
+		return g, t
+	end
+
+	local function pushedRecords(Sync, summary)
+		local sent, Tr = {}, A().Transport
+		local send = Tr.Send
+		Tr.Send = function(self, dist, msg, opts)
+			if dist == "WHISPER" and msg.t == "REC" then for _, r in ipairs(msg.r) do sent[#sent + 1] = r.id end end
+			return send(self, dist, msg, opts)
+		end
+		Mock.Advance(Sync.HELLO_EVERY + 1)
+		Sync:OnMessage({ t = "HELLO", d = {}, s = summary, av = "1.0.0" }, "Bob", "GUILD")
+		Mock.Advance(Sync.PUSH_DELAY[2] + 0.1)
+		Tr.Send = send
+		table.sort(sent)
+		return sent
+	end
+
+	it("pushes only the records newer than the peer's newest time for that author", function()
+		local Sync = A().Sync
+		Mock.Advance(120)
+		local g, t = author()
+		local sent = pushedRecords(Sync, entry(Sync.KeyOf(g), 1, t + 60))
+		deepEq(sent, { g .. ":20251202", g .. ":20251203" })
+	end)
+
+	it("pushes the whole group once when the newest times are equal and the digests differ", function()
+		local Sync = A().Sync
+		Mock.Advance(120)
+		local g, t = author()
+		eq(#pushedRecords(Sync, entry(Sync.KeyOf(g), 1, t + 180)), 3, "the whole group")
+		eq(#pushedRecords(Sync, entry(Sync.KeyOf(g), 1, t + 180)), 0, "once")
+		eq(#pushedRecords(Sync, entry(Sync.KeyOf(g), 2, t + 180)), 0, "the peer's digest changed, not its newest time")
+		local rec = S():Records("coplay")[g .. ":20251201"]
+		rec.rev = 2
+		Sync:Invalidate()
+		eq(#pushedRecords(Sync, entry(Sync.KeyOf(g), 2, t + 180)), 0, "nor does a change here that is not newer")
+		local id = g .. ":20251204"
+		S():Records("coplay")[id] = { id = id, author = g, observer = g, rev = 1, day = 20251204, time = t + 240, pairs = {} }
+		Sync:Invalidate()
+		deepEq(pushedRecords(Sync, entry(Sync.KeyOf(g), 2, t + 180)), { id }, "a newer record: that one only")
+		-- Bob took it: the newest times are equal again and the digests still differ, so what did not go yet goes
+		deepEq(pushedRecords(Sync, entry(Sync.KeyOf(g), 2, t + 240)), { g .. ":20251201" }, "only the version Bob was not sent")
+		eq(#pushedRecords(Sync, entry(Sync.KeyOf(g), 3, t + 240)), 0)
+		-- the author writes again: Bob takes it from GUILD, and nothing older travels again
+		id = g .. ":20251205"
+		S():Records("coplay")[id] = { id = id, author = g, observer = g, rev = 1, day = 20251205, time = t + 300, pairs = {} }
+		Sync:Invalidate()
+		deepEq(pushedRecords(Sync, entry(Sync.KeyOf(g), 4, t + 300)), { id }, "the whole group went once")
+	end)
+
+	it("asks only once for an author as new but different, per newest time", function()
+		local Sync = A().Sync
+		Mock.Advance(120)
+		local t = GetServerTime() - 600
+		local bob = "Player-1-0000B002"
+		S():Records("contacts")[bob] = { id = bob, author = bob, rev = 1, time = t, battleTag = "Bob#1" }
+		Sync:Invalidate()
+		local function hello(d, at)
+			Mock.Advance(Sync.HELLO_EVERY + 1)
+			Sync:OnMessage({ t = "HELLO", d = {}, s = entry(Sync.KeyOf(bob), d, at), av = "1.0.0" }, "Bob", "GUILD")
+			Mock.Advance(Sync.REQ_DELAY[2] + 0.1)
+		end
+		local s = Sync.state.stats
+		hello(1, t)
+		eq(s.requests, 1)
+		hello(1, t)
+		hello(2, t)
+		eq(s.requests, 1, "the same newest time: what Bob sent was not taken")
+		eq(s.reqRepeats, 2)
+		truthy(table.concat(Sync:DebugLines(), "\n"):find("not repeated to the same peer: 2", 1, true))
+		Sync:ForgetWaits()   -- the refresh button asks again
+		hello(2, t)
+		eq(s.requests, 2)
+		hello(2, t + 60)
+		eq(s.requests, 3, "Bob has something newer")
+	end)
+
+	it("pushes again as soon as either side has a newer record", function()
 		local Sync, S = A().Sync, S()
 		Mock.Advance(120)
 		populate(10)

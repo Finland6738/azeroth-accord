@@ -39,6 +39,19 @@ describe("the diagnostics on disk", function()
 		eq(AzerothAccordDB.samples, nil, "nothing of it in the guild's data")
 	end)
 
+	it("does not ask the game for Accord's memory on the periodic sample (M25.1)", function()
+		local asked = 0
+		local real = UpdateAddOnMemoryUsage
+		UpdateAddOnMemoryUsage = function(...) asked = asked + 1 return real(...) end
+		local s = Log().Sample("tick")
+		eq(asked, 0, "reading it froze the game every five minutes")
+		isNil(s.addonKB)
+		Log().SaveReport()
+		truthy(asked > 0, "asked for by hand")
+		eq(type(AzerothAccordDiagDB.samples[#AzerothAccordDiagDB.samples].addonKB), "number")
+		UpdateAddOnMemoryUsage = real
+	end)
+
 	it("holds no name: numbers and the labels of the meter only", function()
 		Mock.Advance(60)
 		A().Roster:Members()

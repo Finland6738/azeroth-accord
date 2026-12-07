@@ -215,6 +215,28 @@ describe("NET-13: co-play observations", function()
 	end)
 end)
 
+describe("/accord debug, set by set (M25.1)", function()
+	before_boot(function(M) guild() end)
+
+	it("counts the refused records and the ones received that changed nothing", function()
+		local function lines() return table.concat(S():DebugLines(), "; ") end
+		local text = lines()
+		contains(text, "refused by set: nothing")
+		contains(text, "(the same / an older version / a copy not kept): nothing")
+		local rec = acct(BOB)
+		rec.rev = 2
+		truthy(accept("accounts", rec, "Bob"))
+		falsy(accept("accounts", rec, "Bob"))
+		falsy(accept("accounts", acct(BOB), "Bob"))
+		falsy(accept("accounts", acct(MAL), "Bob"))   -- a relay by a member who is not an officer
+		deepEq(S().stats.held.accounts, { same = 1, older = 1, aside = 0 })
+		eq(S().stats.bySet.accounts.relay, 1)
+		text = lines()
+		contains(text, "refused by set: accounts (relay 1)")
+		contains(text, "(the same / an older version / a copy not kept): accounts 1/1/0")
+	end)
+end)
+
 describe("versions", function()
 	before_boot(function(M) guild() end)
 

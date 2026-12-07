@@ -4,10 +4,12 @@
 -- and at logout. The report of /accord debug is cut at 30000 characters and says nothing about how the numbers moved
 -- during the session. So, in a table of its own (AzerothAccordDiagDB, never mixed with the guild's data):
 --
---   * a SAMPLE every EVERY seconds: the memory, the counters of the performance meter (with the entries that used most
+--   * a SAMPLE every EVERY seconds: the Lua memory of the whole interface, the counters of the performance meter (with the entries that used most
 --     time and those that allocated most memory), the send queue and what was sent and dropped by channel, the regions
 --     of the theme, the roster rebuilds. A ring of SAMPLES entries (a day at one every five minutes).
 --   * /accord debug save: the FULL report (no cut) plus a sample. The last REPORTS are kept.
+--     The game's figure for Accord alone is NOT in the periodic sample (M25.1): reading it (UpdateAddOnMemoryUsage walks
+--     every addon installed) froze the game for 36-66 ms every five minutes. It is read at save, gc and logout only.
 --   * /accord debug gc: one full garbage collection, measured before and after. Memory that comes back was garbage
 --     (allocation churn); memory that stays is kept by something (a leak, or data).
 --
@@ -68,7 +70,9 @@ function Log.Build(note)
 		s.up = round(now - state.startedAt)
 	end
 	s.luaKB = round(collectgarbage("count"))                       -- the whole interface's Lua memory
-	s.addonKB = C and C.Addon and round(C.Addon.MemoryKB()) or nil   -- the game's figure for Accord
+	if note ~= "tick" and C and C.Addon then
+		s.addonKB = round(C.Addon.MemoryKB())   -- the game's figure for Accord: never on the periodic sample (see above)
+	end
 	local Perf = ns.Perf
 	if Perf and Perf.Totals then
 		local totals = Perf.Totals()

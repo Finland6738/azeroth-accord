@@ -36,7 +36,7 @@ Rules for every step: one pull request, with its tests; no step starts before th
 - Depends on: M25.0
 - Scope: the smallest fix of the cause found, in the v1 protocol. Recommended by M25.0 (SPEC-28 §1.1): push only the records newer than the receiver's newest time for that author; when the newest times are equal and the digests differ, push the whole group once and bind the push memory of #628 to the two newest times instead of the digests, with no 6-hour expiry (the same for the equal-time requests of `behindOn`); print the Store refusals per set (`Store.stats.bySet`) and the records received that were already held, per set, in `/accord debug`. Before the next measured session, the diagnostics sample must stop calling `UpdateAddOnMemoryUsage` on its 5-minute tick.
 - Done when:
-  - [ ] Repeated pushes fall towards zero in a session (compare several simulator seeds, never one).
+  - [x] Repeated pushes fall towards zero in a session (compare several simulator seeds, never one). **In the simulator** (`Tests/test_sync_repeats.lua`, 5 seeds): records sent again by the same sender in the same session from 6724 to 1, all records sent again −77%, whisper messages −47%. The measured session of the owner stays open.
 - Tests: the sync and traffic test files you touch (`test_<file>` filters).
 - Suggested: Sonnet, medium.
 

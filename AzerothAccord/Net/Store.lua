@@ -835,8 +835,17 @@ Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "l
 -- Storage
 ---------------------------------------------------------------------------------------------------------------------
 local stats = { accepted = 0, unchanged = 0, rejected = 0, reasons = {}, bySet = {}, written = 0, pruned = 0, rebased = 0,
-	behind = 0 }
+	behind = 0, held = {} }
 Store.stats = stats
+
+-- A received record of `set` that changed nothing, for /accord debug (M25.1): `how` is "same" (held as it is), "older"
+-- (a version that wins over it is held) or "aside" (a copy the set does not keep).
+local function unchanged(set, how)
+	stats.unchanged = stats.unchanged + 1
+	local by = stats.held[set]
+	if not by then by = { same = 0, older = 0, aside = 0 } stats.held[set] = by end
+	by[how] = by[how] + 1
+end
 
 -- The store table of the current guild ({ sets = { [set] = { [id] = record } } }), or nil without a guild.
 local function root(create)
@@ -1038,7 +1047,7 @@ function Store:Accept(set, rec, ctx)
 	if held and Store.SETS[set].immutable then
 		-- append-only: the entry held stays; the same entry again is nothing to do, a different one is refused
 		if Store.Compare(rec, held) == 0 then
-			stats.unchanged = stats.unchanged + 1
+			unchanged(set, "same")
 			return false, "same"
 		end
 		return reject("immutable", set)
@@ -1047,7 +1056,7 @@ function Store:Accept(set, rec, ctx)
 	-- NET-01: this client's own record came back with a higher rev but an earlier time than the one it holds (it wrote
 	-- again after losing its saved data, or on another computer): its own newer content stays and takes the next rev
 	if held and self:Rebase(set, def, held, rec) then
-		stats.unchanged = stats.unchanged + 1
+		unchanged(set, "older")
 		return false, "older"
 	end
 	if held and def.transition then
@@ -1056,7 +1065,7 @@ function Store:Accept(set, rec, ctx)
 	end
 	local cmp = def.compare and held and def.compare(rec, held) or Store.Compare(rec, held)
 	if cmp <= 0 then
-		stats.unchanged = stats.unchanged + 1
+		unchanged(set, cmp == 0 and "same" or "older")
 		-- NET-01: the author's own account sent a version that loses by rev but was written later than the one held: its
 		-- client counts revisions from lower than the guild. Net/Sync.lua sends that author's records back to it.
 		if cmp < 0 and held and Store.Rebasable(def) and held.author == rec.author and rec.rev < held.rev
@@ -1072,7 +1081,7 @@ function Store:Accept(set, rec, ctx)
 	-- a set that keeps only some copies (the weeks of M21: the 3 observers with the most coverage, SEC-24): a copy that
 	-- does not make it is not newer for this client, never an error of its sender
 	if def.admit and not def.admit(rec, records) then
-		stats.unchanged = stats.unchanged + 1
+		unchanged(set, "aside")
 		return false, "older"
 	end
 	if def.replaced and held then def.replaced(held, rec, "remote") end
@@ -1316,6 +1325,18 @@ function Store:DebugLines()
 	local reasons = {}
 	for k, v in pairs(stats.reasons) do reasons[#reasons + 1] = k .. " " .. v end
 	table.sort(reasons)
+	-- set by set (M25.1): which records a client keeps refusing, or receives again and again
+	local refused, held = {}, {}
+	for _, set in ipairs(Store.SET_ORDER) do
+		local by, kept = stats.bySet[set], stats.held[set]
+		if by then
+			local list = {}
+			for why, n in pairs(by) do list[#list + 1] = why .. " " .. n end
+			table.sort(list)
+			refused[#refused + 1] = set .. " (" .. table.concat(list, ", ") .. ")"
+		end
+		if kept then held[#held + 1] = ("%s %d/%d/%d"):format(set, kept.same, kept.older, kept.aside) end
+	end
 	local r, marked, dropped = root(false), 0, 0
 	for _, mark in pairs(r and type(r.left) == "table" and r.left or {}) do
 		if mark.d then dropped = dropped + 1 else marked = marked + 1 end
@@ -1324,6 +1345,9 @@ function Store:DebugLines()
 		("Store: %s"):format(#parts > 0 and table.concat(parts, ", ") or "no guild data"),
 		("  accepted %d, unchanged %d, written %d, pruned %d, refused %d%s"):format(stats.accepted, stats.unchanged,
 			stats.written, stats.pruned, stats.rejected, #reasons > 0 and (" (" .. table.concat(reasons, ", ") .. ")") or ""),
+		("  refused by set: %s"):format(#refused > 0 and table.concat(refused, ", ") or "nothing"),
+		("  received and unchanged by set (the same / an older version / a copy not kept): %s"):format(
+			#held > 0 and table.concat(held, ", ") or "nothing"),
 		("  own records given the next revision %d, records of an author whose revisions were behind %d"):format(
 			stats.rebased, stats.behind),
 		("  characters that left: %d waiting, %d with their records dropped"):format(marked, dropped),
