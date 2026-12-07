@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (docs: M25.S in-game result, signatures closed)
+
+- The owner ran `/accordbench` in the real client (1.60.1, idle PC): one Ed25519 verification costs about **15.2 ms** (median 15.15–15.36), 3.0–3.1 times the 5 ms limit, so per-account signatures are **closed for M25** and the vouched fingerprints stay ([SPEC-28 §10](docs/specs/SPEC-28-sync-v2.md), decision 2 resolved). SHA-256 costs about 4.8 ms per KB, so the fingerprints of SYN-10 are kept incrementally per author and set and computed in executor slices (note added to SPEC-28 §4 and M25.4). Docs only.
+
 ### Added (tools: Ed25519 benchmark for SPEC-28 section 10)
 
 - **`tools/bench/AccordBench/`**, a separate developer addon (never packaged, not loaded by Azeroth Accord) that measures how long one Ed25519 signature verification takes in pure Lua 5.1 inside the real WoW Forever client: `/accordbench` runs the verifications in slices so that the client's script time limit is not hit and prints the median, mean, minimum and maximum, where the time goes, the first (cold) verification, SHA-256 of 2 KB and SHA-512, and the verdict against the 5 ms limit of SPEC-28; `/accordbench single` runs one verification in one piece. It first checks RFC 8032 vectors and known digests, so a client whose `bit` library differs says so instead of giving timings. Original code: SHA-256 and SHA-512 with 64-bit words as two halves, Ed25519 on 15 limbs of 17 bits in doubles. Measured outside the game: about 12 to 13 ms per verification on an idle machine, 20 ms and more when the PC is busy; **not run in the real client**. The README in the folder tells how to install and run it. Tests: `Tests/test_bench_ed25519.lua`; the test harness gets `Mock.ReadRepoFile`.

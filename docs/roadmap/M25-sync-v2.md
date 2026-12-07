@@ -61,7 +61,7 @@ Rules for every step: one pull request, with its tests; no step starts before th
 - Branch: `step/m25-4-manifest`
 - Depends on: M25.3
 - Spec: SPEC-28 §4 (SYN-10), the open point on sets with their own rules
-- Scope: per author and set a row `author, set, record count, latest time, fingerprint` (SHA-256 of id, `rev`, time and canonical content, cut to 128 bits), kept up to date and recomputable at any moment; defined for the sets with `immutable`, `admit`, `compare` or waiting records, or those sets stay on today's model (decide and write it in SPEC-28). Not used on the network yet.
+- Scope: per author and set a row `author, set, record count, latest time, fingerprint` (SHA-256 of id, `rev`, time and canonical content, cut to 128 bits), kept up to date and recomputable at any moment; defined for the sets with `immutable`, `admit`, `compare` or waiting records, or those sets stay on today's model (decide and write it in SPEC-28). Not used on the network yet. **Cost note (M25.S):** SHA-256 in Lua costs about 4.8 ms per KB in the real client, so fingerprints are kept incrementally per author and set (recompute only what changed), computed through the executor in slices under its per-frame cap, never over a whole set in one frame; weigh a cheaper canonical form or caching per-record hashes and combining them.
 - Done when:
   - [ ] The manifest is equal on two aligned clients in the simulator; computing it respects the executor cap.
 - Tests: new `Tests/test_manifest.lua`.
@@ -112,5 +112,5 @@ Rules for every step: one pull request, with its tests; no step starts before th
 - Branch: none, or `chore/m25-s-ed25519-bench`; runs in parallel with M25.0–M25.8 and blocks none of them
 - Scope: measure one Ed25519 verification in pure Lua 5.1 in the real client, for one signed manifest per author (not one per record).
 - Done when:
-  - [ ] The cost is written in SPEC-28 §10. **Under 5 ms:** signatures may be added later on the same transport (a new ADR and step then). **Otherwise:** the question is closed.
+  - [x] The cost is written in SPEC-28 §10. **Result (owner's run in the real client, 2026-12-07): about 15.2 ms per verification, 3.0–3.1 times the limit, so the question is closed: no signatures in M25.** SHA-256 costs about 4.8 ms per KB (see M25.4). **Under 5 ms:** signatures may be added later on the same transport (a new ADR and step then). **Otherwise:** the question is closed.
 - Suggested: Opus, high.
