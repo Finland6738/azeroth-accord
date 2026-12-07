@@ -1,0 +1,116 @@
+# M25 — Sync v2
+
+**Goal:** no client is a mandatory pass-through for the guild's data and no work of Accord holds a frame beyond its cap. Any member carries a record; only the author, an alt of the author or an officer vouches for it, through a 128-bit fingerprint. Three sync levels (always, on request, paused). One work executor with a per-frame time cap. Protocol v2, with no compatibility with v1.
+
+It comes from the owner's session of 2026-12 (guild of about 70, 10–14 clients online, up to 5 h 39 min): 3635 messages sent by the Guild Master's client, 2024 of them whispers, 547 messages dropped by queue overflow, 787 calls over 16 ms. The design is [SPEC-28](../specs/SPEC-28-sync-v2.md) (Italian) and [ADR 0046](../adr/0046-sync-v2-any-member-transports-vouched-fingerprints.md); the owner approved it on 2026-12-07. M25 ships as `v0.25.0`, and then the owner tags `v1.0.0`.
+
+**Exit criterion:** the owner repeats the measured session of SPEC-28 §11 (Guild Master, an evening of 4–6 hours, diagnostics on disk) and:
+- whispers and `REC` sent by the Guild Master are down by at least 70%;
+- no message is dropped for overflow and the send queue peaks at 60 at most;
+- calls over 50 ms are 5 at most, calls over 16 ms are down by at least 80%;
+- no record is accepted without a vouched fingerprint, and more than half of the requests are served by members who are not officers.
+
+## Owner's decisions (2026-12-07, SPEC-28 §12)
+
+1. **Trust:** vouched fingerprints (SYN-10…SYN-15), not signatures. The limit of SYN-15 is accepted.
+2. **Signatures:** the one-day Ed25519 measurement of SPEC-28 §10 is done **in parallel** (M25.S). Under 5 ms per verification of one signed manifest per author in the real client: signatures may be added later on the same transport; otherwise it is closed.
+3. **Levels:** *always* is the narrowest: client presence, `accounts`, and what raises a notice that must arrive (bank requests, applications, raid events, gatherings, announcements). Everything else is on request.
+4. **Fingerprint:** 128 bits.
+5. **Pause:** in an instance and in combat, always on. In flight and on transports only if the client reports them reliably (checked in the dump `../WoW-Addons/docs/api.json` and in game); otherwise left out.
+6. **Release:** `v0.25.0` ([ADR 0020](../adr/0020-one-version-per-milestone.md)), with the notice that the whole guild must update together. `v1.0.0` moves to after M25.
+
+Rules for every step: one pull request, with its tests; no step starts before the previous one is on `main` and measured (SPEC-28 §13). No new player switch ([ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md)). The new texts go in the nine locale tables. Stored data is never rewritten (SPEC-28 §9).
+
+## M25.0 — Measured session (step 0 of SPEC-28)
+- Branch: none (the owner's session); findings in `docs/specs/SPEC-28-sync-v2.md` §1 or an issue
+- Status: the on-disk diagnostics (#630) shipped; **the owner's measured session is still to come.**
+- Scope: the owner plays a normal evening with `v0.24.1` or later and sends the saved report and samples (`/accord debug save`, `/reload`); Claude reads them and names which sets stay behind between clients, and why.
+- Done when:
+  - [ ] The cause of the clients that stay behind and receive the same pushes every round is written down (the third cause of SPEC-28 §1), with numbers.
+- Suggested: Opus, high (reading data, no code).
+
+## M25.1 — Fix the cause found in step 0, in today's protocol
+- Branch: `step/m25-1-<cause>`
+- Depends on: M25.0
+- Scope: the smallest fix of the cause found, in the v1 protocol.
+- Done when:
+  - [ ] Repeated pushes fall towards zero in a session (compare several simulator seeds, never one).
+- Tests: the sync and traffic test files you touch (`test_<file>` filters).
+- Suggested: Sonnet, medium.
+
+## M25.2 — Work executor with a per-frame cap
+- Branch: `step/m25-2-executor`
+- Depends on: M25.1
+- Spec: SPEC-28 §8 (SYN-03, SYN-50…SYN-54)
+- Scope: three queues (received messages, fingerprint checks, Store writes and module notices) and one executor with a per-frame budget (start 2 ms out of combat, 0 in combat and in instances, adjustable from diagnostics); every unit of work fits the cap on its own (a message of 100 records is written in groups, `STORE_CHANGED` is emitted in groups); roster rebuild, summary and Action Center go through the same executor; the overload protection of #623 stays.
+- Done when:
+  - [ ] No call over 16 ms in those entries in the simulator and in a session.
+- Tests: new `Tests/test_executor.lua`, plus the files of the entries moved.
+- Suggested: Opus, high (cuts across modules).
+
+## M25.3 — Pause in instances and combat; flight and transports if reliable
+- Branch: `step/m25-3-pause`
+- Depends on: M25.2
+- Spec: SPEC-28 §5 (SYN-20), §12 point 5
+- Scope: the pause in an instance and in combat is always on, with a random delay after it; check in the dump `../WoW-Addons/docs/api.json` whether the client reports flight and transports (taxi, vehicle, boat, zeppelin) reliably, and in game; add them only if it does, and write the result in SPEC-28 either way.
+- Done when:
+  - [ ] Tests for the pause and the delayed resume; the dump check is written down. **Claude cannot verify flight and transports in game: that stays open for the owner.**
+- Suggested: Sonnet, medium.
+
+## M25.4 — Manifest with 128-bit fingerprints
+- Branch: `step/m25-4-manifest`
+- Depends on: M25.3
+- Spec: SPEC-28 §4 (SYN-10), the open point on sets with their own rules
+- Scope: per author and set a row `author, set, record count, latest time, fingerprint` (SHA-256 of id, `rev`, time and canonical content, cut to 128 bits), kept up to date and recomputable at any moment; defined for the sets with `immutable`, `admit`, `compare` or waiting records, or those sets stay on today's model (decide and write it in SPEC-28). Not used on the network yet.
+- Done when:
+  - [ ] The manifest is equal on two aligned clients in the simulator; computing it respects the executor cap.
+- Tests: new `Tests/test_manifest.lua`.
+- Suggested: Opus, high.
+
+## M25.5 — Protocol v2
+- Branch: `step/m25-5-protocol`
+- Depends on: M25.4
+- Spec: SPEC-28 §4, §6 (SYN-11…SYN-15, SYN-30…SYN-32), §14
+- Scope: `HELLO2`, `MANIFEST`, `REQ2`, `REC2`, `NACK2`; acceptance only when the records give a vouched fingerprint (author, an alt, an officer of the receiver's roster); officer-only sets, `firstHandOnly` sets and co-play as today (SYN-14); no unrequested push (SYN-32); no v1 compatibility, a v1 client sees the newest protocol notice; rejected senders counted (SPEC-11 §6.3); update SPEC-02 §4–§6 and SPEC-11.
+- Done when:
+  - [ ] Every test of SPEC-28 §14 passes and the simulator converges with the traffic limits of §11.
+- Tests: new `Tests/test_sync_v2.lua`, the network and trust test files you touch.
+- Suggested: Opus, high (the largest step).
+
+## M25.6 — Choice of provider and service limits
+- Branch: `step/m25-6-providers`
+- Depends on: M25.5
+- Spec: SPEC-28 §7 (SYN-40…SYN-44)
+- Scope: one provider per request (the author or an alt if online, then a hash of requester and fingerprint); `NACK2` or 15 s of silence moves to the next, three tries then growing waits; a client serves at most N requests at a time (start 2, to measure); priority to who needs most, not to rank.
+- Done when:
+  - [ ] In the simulator no client serves more than twice the average.
+- Tests: new `Tests/test_sync_providers.lua`.
+- Suggested: Sonnet, high.
+
+## M25.7 — Sync levels and loading state
+- Branch: `step/m25-7-levels`
+- Depends on: M25.6
+- Spec: SPEC-28 §5 (SYN-21, SYN-22), §12 point 3
+- Scope: the level *always* (client presence, `accounts`, bank requests, applications, raid events, gatherings, announcements) within 15–30 minutes of login; every other set only when the page that shows it opens; a page that waits says so and shows what it has ([SPEC-09](../specs/SPEC-09-quality-release.md)); a newcomer no longer receives the whole archive. New texts in the nine locale tables.
+- Done when:
+  - [ ] A newcomer in the simulator receives only the *always* level; each page shows its loading state.
+- Tests: new `Tests/test_sync_levels.lua`, `Tests/test_locales.lua`.
+- Suggested: Opus, medium.
+
+## M25.8 — Release `v0.25.0`
+- Branch: `step/m25-8-release`
+- Depends on: M25.7
+- Scope: `docs/checklists/M25.md`; release notes with the **notice that the whole guild must update together**; wiki, both READMEs, `docs/RELEASING.md`; the update notice for coordinated updates; the full test run per file (4 at a time) and CI.
+- Done when:
+  - [ ] The checklist exists and the docs are up to date.
+  - [ ] `v0.25.0` is published.
+  - [ ] The owner repeats the measured session of SPEC-28 §11 and the exit criterion holds. **Claude cannot run it: it stays open.**
+  - [ ] Then the full release check runs, with the full tests and CI green, and `v1.0.0` is tagged.
+- Suggested: Sonnet, medium (docs), Opus for the review of the numbers.
+
+## M25.S — Ed25519 measurement (SPEC-28 §10), side step
+- Branch: none, or `chore/m25-s-ed25519-bench`; runs in parallel with M25.0–M25.8 and blocks none of them
+- Scope: measure one Ed25519 verification in pure Lua 5.1 in the real client, for one signed manifest per author (not one per record).
+- Done when:
+  - [ ] The cost is written in SPEC-28 §10. **Under 5 ms:** signatures may be added later on the same transport (a new ADR and step then). **Otherwise:** the question is closed.
+- Suggested: Opus, high.

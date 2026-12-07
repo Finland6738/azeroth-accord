@@ -1,6 +1,6 @@
 # SPEC-28: Sincronizzazione v2 (trasporto distribuito, impronte garantite, lavoro a rate)
 
-**Stato: proposta, in attesa delle decisioni del proprietario (§12).** Nulla di questa specifica è nel codice, tranne ciò che il §3 elenca come già fatto. Sostituirà le parti di [SPEC-02 §4–§6](SPEC-02-network-protocol.md) che cambia, quando sarà approvata.
+**Stato: approvata dal proprietario il 2026-12-07 (decisioni al §12); milestone [M25](../roadmap/M25-sync-v2.md).** Nulla di questa specifica è nel codice, tranne ciò che il §3 elenca come già fatto. Sostituisce le parti di [SPEC-02 §4–§6](SPEC-02-network-protocol.md) che cambia, passo per passo: [ADR 0046](../adr/0046-sync-v2-any-member-transports-vouched-fingerprints.md).
 
 ## 1. Perché
 
@@ -119,7 +119,7 @@ Firmare i record con una chiave per account (Ed25519) toglierebbe anche il limit
 - le chiavi starebbero nelle SavedVariables, che non si sincronizzano tra due computer dello stesso giocatore e si possono perdere: servirebbero esportazione, rotazione, revoca e recupero;
 - i dati di chi ha lasciato la gilda non verrebbero mai rifirmati.
 
-**Prova di un giorno** (decisione al §12): misurare una verifica Ed25519 in Lua nel client reale. Sotto i 5 ms per verifica, con un manifest firmato per autore e non un record alla volta, le firme si possono aggiungere sopra lo stesso trasporto. Altrimenti la questione è chiusa.
+**Prova di un giorno** (decisione al §12, punto 2: si fa, in parallelo): misurare una verifica Ed25519 in Lua nel client reale. Sotto i 5 ms per verifica, con un manifest firmato per autore e non un record alla volta, le firme si possono aggiungere sopra lo stesso trasporto. Altrimenti la questione è chiusa.
 
 ## 11. Come si misura il successo
 
@@ -138,22 +138,24 @@ Stessa sessione del §1 (Guild Master, sera di gioco, 4–6 ore), con la diagnos
 
 Gli obiettivi sono proposte, non risultati. In più: tempo perché un nuovo arrivato abbia il livello "sempre", numero medio di fornitori provati per richiesta, tempo massimo di verifica di un'impronta.
 
-## 12. Decisioni del proprietario
+## 12. Decisioni del proprietario (2026-12-07)
 
-1. **Fiducia.** Impronte garantite (questa specifica, SYN-15) oppure firme per account (§10)?
-2. **Prova delle firme.** Si fa la misura di un giorno del §10?
-3. **Livelli.** Quali insiemi stanno in "sempre" (§5): la proposta è la più stretta possibile.
-4. **Impronta a 128 bit.** Va bene, o si vuole l'intero SHA-256 (32 byte per riga invece di 16)?
-5. **Volo e trasporti.** Se il client non li segnala in modo affidabile, la pausa resta solo in istanza e in combattimento?
-6. **Rilascio.** La v2 come `v0.25.0`, con l'avviso che tutta la gilda deve aggiornare insieme?
+Il proprietario ha approvato la specifica e ha scelto in tutto le opzioni consigliate.
+
+1. **Fiducia.** Impronte garantite (SYN-10…SYN-15), non firme per account. Il limite SYN-15 è accettato.
+2. **Prova delle firme.** La misura di un giorno del §10 **si fa, in parallelo** al resto ([M25.S](../roadmap/M25-sync-v2.md)). Se la verifica di un manifest firmato per autore costa meno di 5 ms nel client reale, le firme si potranno aggiungere più avanti sopra lo stesso trasporto; altrimenti la questione è chiusa.
+3. **Livelli.** In "sempre" il minimo: la presenza dei client, `accounts` e ciò che genera un avviso che deve arrivare (richieste alla banca, candidature, eventi di raid, raduni, annunci). Tutto il resto è a richiesta.
+4. **Impronta.** 128 bit (16 byte per riga).
+5. **Pausa.** In istanza e in combattimento sempre attiva. In volo e sui trasporti solo se il client li segnala in modo affidabile, da verificare sul dump (`../WoW-Addons/docs/api.json`) e nel gioco; altrimenti restano fuori.
+6. **Rilascio.** La v2 esce come `v0.25.0` ([ADR 0020](../adr/0020-one-version-per-milestone.md)), con l'avviso che tutta la gilda deve aggiornare insieme. La `v1.0.0` passa a **dopo M25**: la rottura del protocollo deve venire prima della v1.
 
 ## 13. Piano a passi
 
-Ogni passo è una PR con i suoi test; nessun passo comincia prima che il precedente sia sul ramo principale e misurato.
+Ogni passo (M25.0…M25.8 nella [milestone](../roadmap/M25-sync-v2.md)) è una PR con i suoi test; nessun passo comincia prima che il precedente sia sul ramo principale e misurato.
 
 | Passo | Contenuto | Fatto quando |
 |---|---|---|
-| 0 | Diagnostica su disco (#630, fatta) e una sessione misurata del proprietario | si sa quali insiemi restano indietro tra i client, e perché |
+| 0 | Diagnostica su disco (#630, **fatta**) e una sessione misurata del proprietario (**ancora da fare**) | si sa quali insiemi restano indietro tra i client, e perché |
 | 1 | Correzione della causa del passo 0 nel protocollo di oggi | le spinte non ripetute scendono verso zero in una sessione |
 | 2 | Esecutore con tetto per fotogramma (§8), applicato a ricezione, scrittura, roster, riepilogo, Centro azioni | nessuna chiamata oltre 16 ms in quelle voci nel simulatore e in una sessione |
 | 3 | Pausa in istanza sempre attiva; volo e trasporti se verificati (SYN-20) | test; verificato nel gioco |

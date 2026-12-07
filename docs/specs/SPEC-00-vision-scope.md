@@ -34,7 +34,7 @@ La finestra della Gilda di WoW Forever è scarna: un elenco di nomi, gradi e not
 | Banca | foto per scheda, ricerca, registri, donazioni, richieste di prelievo/deposito/donazione con approvazione degli ufficiali | M5 |
 | Rilascio | impostazioni, inglese e italiano, pacchetto, wiki (anche in italiano fino al 2026-12-01, poi solo in inglese: ADR 0015), l'aspetto di Finland Dragon Credit Points, la pagina Informazioni con i crediti | M6 |
 
-### Seconda parte: M7–M23 (da `v0.7.0` a `v0.23.0`, poi `v1.0.0`)
+### Seconda parte: M7–M25 (da `v0.7.0` a `v0.25.0`, poi `v1.0.0`)
 
 | Area | Contenuto | Milestone |
 |---|---|---|

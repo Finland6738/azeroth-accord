@@ -40,6 +40,10 @@ The owner added milestone **M17** (professions assistant, [M17](../roadmap/M17-p
 
 The same day the owner added **M18** (guild group finder like the game's, [M18](../roadmap/M18-group-finder.md)) and moved `v1.0.0` after it: M17 is `v0.17.0`, M18 `v0.18.0`, and M18's last step runs the full release check before `v1.0.0`.
 
+## Update (2026-12-07): sync v2 as M25, `v1.0.0` after M25
+
+The owner approved [SPEC-28](../specs/SPEC-28-sync-v2.md): sync v2 is milestone **M25**, released as `v0.25.0`, and the whole guild must update together (the protocol has no v1 compatibility, [ADR 0046](0046-sync-v2-any-member-transports-vouched-fingerprints.md)). `v1.0.0` now follows M25, because the protocol break must come before v1. M25's last step (M25.8) runs the full release check, and the owner then tags `v1.0.0`.
+
 ## Update (2026-11-30): `v1.0.0` after M22
 
 After M18 the owner added M19 (personal), M20 (guild discovery), M21 (guild applications) and M22 (nine interface languages), first planned as `v1.1.0` to `v1.4.0`. On 2026-11-30, after `v0.18.0`, the owner decided: "la v1 la facciamo alla fine dopo tutte le milestone". Point 3 now reads "up to M22":

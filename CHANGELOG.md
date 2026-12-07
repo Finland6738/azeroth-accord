@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (docs: M25, sync v2 planned)
+
+- [SPEC-28](docs/specs/SPEC-28-sync-v2.md) is approved by the owner (2026-12-07) with all recommended options, and becomes milestone **M25** ([plan](docs/roadmap/M25-sync-v2.md), steps M25.0–M25.8 and the side step M25.S, the Ed25519 measurement). New [ADR 0046](docs/adr/0046-sync-v2-any-member-transports-vouched-fingerprints.md): any member transports data, only the author, an alt or an officer vouches for a 128-bit fingerprint (amends NET-11).
+- Release plan: sync v2 ships as `v0.25.0`, which the whole guild must install together; **`v1.0.0` now follows M25**, because the protocol break must come before v1.
+- Docs only: nothing of it is in the code, nothing checked in the game.
+
 ### Added (diagnostics that stay on disk)
 
 The report of `/accord debug` is cut at 30,000 characters and says nothing about how the numbers moved during a session. An addon cannot write a file, but the game writes its saved variables at `/reload` and at logout, so:
