@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (docs: M25 vouching and upgrade rules)
+
+- [SPEC-28](docs/specs/SPEC-28-sync-v2.md) now says exactly **who vouches and how the vouch reaches the receiver** (SYN-16…SYN-19): the author, an alt of the author's account or an officer of the receiver's roster; a row is vouched only when the game-authenticated sender is the voucher, so a relay never gains authority and a forwarded row is only a hint; no rollback to an older vouched row; the author beats an officer on conflict; carried records wait in a holding area outside the Store until the fingerprint matches, else they are discarded and counted. And it says how the **upgrade is made safe without relying on a notice** (SYN-33, SYN-34, SYN-60…SYN-64): a new addon prefix and an explicit version, incompatible messages dropped before parsing, no change to stored data and an automatic backup at the first v2 start, a migration phase (officers see who still uses v1), recovery for late updaters, and a command that resets only the sync state. New rows in the test table; M25.4, M25.5 and M25.8 and ADR 0046 updated, with decision 7 in §12. Owner's decision of 2026-12-07. Docs only: nothing of it is in the code and nothing was checked in the game.
+
 ### Changed (docs: M25.S in-game result, signatures closed)
 
 - The owner ran `/accordbench` in the real client (1.60.1, idle PC): one Ed25519 verification costs about **15.2 ms** (median 15.15–15.36), 3.0–3.1 times the 5 ms limit, so per-account signatures are **closed for M25** and the vouched fingerprints stay ([SPEC-28 §10](docs/specs/SPEC-28-sync-v2.md), decision 2 resolved). SHA-256 costs about 4.8 ms per KB, so the fingerprints of SYN-10 are kept incrementally per author and set and computed in executor slices (note added to SPEC-28 §4 and M25.4). Docs only.

@@ -19,6 +19,8 @@ It comes from the owner's session of 2026-12 (guild of about 70, 10–14 clients
 5. **Pause:** in an instance and in combat, always on. In flight and on transports only if the client reports them reliably (checked in the dump `../WoW-Addons/docs/api.json` and in game); otherwise left out.
 6. **Release:** `v0.25.0` ([ADR 0020](../adr/0020-one-version-per-milestone.md)), with the notice that the whole guild must update together. `v1.0.0` moves to after M25.
 
+7. **Vouching and upgrade rules** (added 2026-12-07, owner-approved, SPEC-28 §4 and §9): only the author, an alt or an officer of the receiver's roster vouches, and only when the authenticated sender of the message is the voucher (SYN-16…SYN-19); the upgrade does not rely on a notice: new addon prefix, explicit version, incompatible messages dropped before parsing, an automatic backup at the first v2 start, a migration phase, recovery for late updaters (SYN-33, SYN-34, SYN-60…SYN-64).
+
 Rules for every step: one pull request, with its tests; no step starts before the previous one is on `main` and measured (SPEC-28 §13). No new player switch ([ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md)). The new texts go in the nine locale tables. Stored data is never rewritten (SPEC-28 §9).
 
 ## M25.0 — Measured session (step 0 of SPEC-28)
@@ -60,7 +62,7 @@ Rules for every step: one pull request, with its tests; no step starts before th
 ## M25.4 — Manifest with 128-bit fingerprints
 - Branch: `step/m25-4-manifest`
 - Depends on: M25.3
-- Spec: SPEC-28 §4 (SYN-10), the open point on sets with their own rules
+- Spec: SPEC-28 §4 (SYN-10), the open point on sets with their own rules; SYN-61 and SYN-64 (the manifest lives in a table of its own, outside the Store, and is recomputable at any moment)
 - Scope: per author and set a row `author, set, record count, latest time, fingerprint` (SHA-256 of id, `rev`, time and canonical content, cut to 128 bits), kept up to date and recomputable at any moment; defined for the sets with `immutable`, `admit`, `compare` or waiting records, or those sets stay on today's model (decide and write it in SPEC-28). Not used on the network yet. **Cost note (M25.S):** SHA-256 in Lua costs about 4.8 ms per KB in the real client, so fingerprints are kept incrementally per author and set (recompute only what changed), computed through the executor in slices under its per-frame cap, never over a whole set in one frame; weigh a cheaper canonical form or caching per-record hashes and combining them.
 - Done when:
   - [ ] The manifest is equal on two aligned clients in the simulator; computing it respects the executor cap.
@@ -70,8 +72,8 @@ Rules for every step: one pull request, with its tests; no step starts before th
 ## M25.5 — Protocol v2
 - Branch: `step/m25-5-protocol`
 - Depends on: M25.4
-- Spec: SPEC-28 §4, §6 (SYN-11…SYN-15, SYN-30…SYN-32), §14
-- Scope: `HELLO2`, `MANIFEST`, `REQ2`, `REC2`, `NACK2`; acceptance only when the records give a vouched fingerprint (author, an alt, an officer of the receiver's roster); officer-only sets, `firstHandOnly` sets and co-play as today (SYN-14); no unrequested push (SYN-32); no v1 compatibility, a v1 client sees the newest protocol notice; rejected senders counted (SPEC-11 §6.3); update SPEC-02 §4–§6 and SPEC-11.
+- Spec: SPEC-28 §4, §6, §9 (SYN-11…SYN-19, SYN-30…SYN-34, SYN-60…SYN-64), §14
+- Scope: `HELLO2`, `MANIFEST`, `REQ2`, `REC2`, `NACK2`; acceptance only when the records give a vouched fingerprint (author, an alt, an officer of the receiver's roster); officer-only sets, `firstHandOnly` sets and co-play as today (SYN-14); no unrequested push (SYN-32); no v1 compatibility. **Vouching (SYN-16…SYN-19):** a row is vouched only when the game-authenticated sender is the voucher (author, alt, or an officer of the receiver's roster at the moment of use; a row from someone no longer an officer lapses); a forwarded row is only a hint; the newest vouched row per author and set is kept and an older one never replaces it; the author beats an officer on conflict; carried records wait in a holding area outside the Store (in memory, time limit proposed at 10 minutes) until their fingerprint matches, else they are discarded and counted (`fingerprint`, `timeout`). **Upgrade (SYN-33, SYN-34, SYN-60…SYN-64):** a new addon prefix and the protocol version in every message, anything incompatible dropped after reading the header only; the `UPGRADE` header-only signal on the v1 prefix so that a v1 client still sees the newest-protocol notice (`PROTOCOL_NEWER`, already in the code); v1 peers recognised from the v1 prefix and sent nothing; an automatic backup (`Backup:Export`, M7.5) at the first v2 start before anything changes; the recovery command `/accord sync reset` that resets and recomputes only the sync state, never data. Rejected senders counted (SPEC-11 §6.3); update SPEC-02 §4–§6 and SPEC-11 (§6.3 reasons `fingerprint` and `timeout`).
 - Done when:
   - [ ] Every test of SPEC-28 §14 passes and the simulator converges with the traffic limits of §11.
 - Tests: new `Tests/test_sync_v2.lua`, the network and trust test files you touch.
@@ -100,7 +102,7 @@ Rules for every step: one pull request, with its tests; no step starts before th
 ## M25.8 — Release `v0.25.0`
 - Branch: `step/m25-8-release`
 - Depends on: M25.7
-- Scope: `docs/checklists/M25.md`; release notes with the **notice that the whole guild must update together**; wiki, both READMEs, `docs/RELEASING.md`; the update notice for coordinated updates; the full test run per file (4 at a time) and CI.
+- Scope: `docs/checklists/M25.md`; release notes with the **notice that the whole guild must update together**; the **migration notice for officers** ("N members still use the old version", with the names, from the v1 peers heard on the v1 prefix, SYN-62; texts in the nine locale tables); wiki, both READMEs, `docs/RELEASING.md`; the update notice for coordinated updates; the full test run per file (4 at a time) and CI.
 - Done when:
   - [ ] The checklist exists and the docs are up to date.
   - [ ] `v0.25.0` is published.

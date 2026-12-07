@@ -56,6 +56,17 @@ Oggi il gioco autentica il **mittente** di ogni messaggio addon, e da lì viene 
 - **SYN-14 Ciò che non cambia.** Gli insiemi riservati agli ufficiali (NET-12, BANK-02, strumenti degli ufficiali, sicurezza, candidature) viaggiano solo tra ufficiali come oggi. Gli insiemi `firstHandOnly` non si ritrasmettono. Il co-play resta dell'osservatore (NET-13).
 - **SYN-15 Limite dichiarato.** Per accettare i dati di un autore assente serve che un ufficiale, o un alt dell'autore, sia online a garantire la riga. Manda pochi byte, non i dati. È il compromesso rispetto alle firme (§10).
 
+Le quattro regole seguenti (proprietario, 2026-12-07, §12 punto 7) dicono **esattamente chi garantisce e come la garanzia arriva a chi riceve**, così che un client che inoltra non acquisti mai autorità. Precisano SYN-11 e SYN-12.
+
+- **SYN-16 Chi garantisce e come arriva la garanzia.**
+  - *Chi.* Solo: (a) l'**autore**; (b) un **personaggio dello stesso account** dell'autore, con l'elenco reciproco di NET-10; (c) un **ufficiale secondo il roster di chi riceve nel momento in cui usa la riga**. Una riga garantita da chi non è più ufficiale quando viene usata **decade**: non conta più, e i dati già scritti con essa restano dov'erano (si erano accettati mentre valeva).
+  - *Come.* Una riga è garantita **solo se il mittente del messaggio, autenticato dal gioco, è il garante stesso**. Una riga inoltrata da chiunque altro non è mai garantita: è solo un **suggerimento** su dove chiedere i dati (SYN-40). **Trasportare non dà mai il potere di garantire.** Chi riceve registra con la riga chi l'ha garantita e in che veste (autore, alt, ufficiale), e il momento.
+- **SYN-17 Niente passi indietro.** Per ogni autore e insieme chi riceve tiene la riga garantita **più recente** (prima il tempo più recente, poi il numero di record). Una riga garantita più vecchia non ne sostituisce una più nuova. Per poter far decadere la riga di un ufficiale (SYN-16) senza perdere quella dell'autore, si tengono al massimo **due righe** per autore e insieme: la più recente garantita dall'autore o da un suo alt e la più recente garantita da un ufficiale; vale la più recente delle due, e se quella dell'ufficiale decade resta l'altra.
+- **SYN-18 Conflitti.** Se l'autore (o un suo alt) e un ufficiale garantiscono righe **diverse per lo stesso istante**, **vale quella dell'autore**. Quando due righe garantite non si accordano e nessuna è dell'autore (per esempio due ufficiali), chi riceve **non accetta record per quella riga** e chiede all'**account dell'autore**, se è online (`REQ2` all'autore o a un suo alt); i record già tenuti non si toccano.
+- **SYN-19 Area di attesa.** I record trasportati da altri restano in un'**area di attesa separata, mai nello Store**, finché l'impronta calcolata su **tutti i record di quell'autore in quell'insieme** (quelli già tenuti più quelli in attesa, come sarebbero dopo la scrittura) non è uguale a una riga garantita valida. Se non lo è **entro 10 minuti** (valore proposto, da misurare in M25.5) dal primo record in attesa per quell'autore e insieme, i record in attesa si **scartano** e il **rifiuto si conta** ([SPEC-11 §6.3](SPEC-11-data-trust.md)): motivo `fingerprint` se l'impronta non coincide, `timeout` se nessuna riga garantita è arrivata; come `expired` e `roster` oggi, `timeout` non porta in quarantena chi trasportava, perché non è colpa sua (la tabella di SPEC-11 §6.3 si aggiorna in M25.5). L'area vive **solo in memoria** (un `/reload` la svuota) e ha un tetto di dimensione dentro il budget per mittente di §6.3. Nulla si scrive nello Store prima dell'ultimo controllo (SYN-31).
+
+**Perché contano solo le righe garantite.** 128 bit impediscono collisioni praticabili, ma **non impediscono a un membro di inventare un contenuto e la sua impronta**: l'impronta di un contenuto falso è un'impronta valida come un'altra. Ciò che dà fiducia non è l'impronta, è **chi** l'ha garantita e **come** è arrivata (SYN-16): per questo una riga non garantita non è mai un'autorizzazione.
+
 **Vincolo di costo (misura M25.S, §10).** SHA-256 in Lua costa circa **4,8 ms per KB** nel client reale. L'impronta non si ricalcola quindi mai su un insieme intero in un solo frame: si tiene **in modo incrementale per autore e insieme** (si ricalcola solo l'autore e l'insieme che sono cambiati), con il lavoro dato all'esecutore a fette sotto il tetto per frame (SYN-51/52). Da valutare in M25.4: una forma canonica più economica, oppure l'hash di ogni record in cache e poi combinato (per esempio sommando o concatenando gli hash dei record in ordine) invece di rifare l'hash dei contenuti.
 
 Da verificare nella progettazione di dettaglio: gli insiemi con regole proprie (`immutable`, `admit`, `compare`, record che aspettano un altro record) hanno un'impronta che dipende da ciò che ogni client tiene. Per questi l'impronta va definita insieme alla regola, oppure restano con il modello di oggi.
@@ -76,7 +87,7 @@ Quali insiemi stanno in quale livello è una decisione del proprietario (§12).
 
 ## 6. Protocollo v2
 
-Nessuna compatibilità con la v1 e nessun ritorno alla v1 quando un client v2 ne incontra uno v1 (proprietario, 2026-12-04: prima della `v1.0.0` si può rompere). Un client v1 vede l'avviso di protocollo più nuovo che esiste già.
+Nessuna compatibilità con la v1 e nessun ritorno alla v1 quando un client v2 ne incontra uno v1 (proprietario, 2026-12-04: prima della `v1.0.0` si può rompere). **L'aggiornamento non si affida a un avviso**: la versione è esplicita, i messaggi incompatibili si rifiutano prima di leggerli, i dati locali non si toccano, c'è una fase di migrazione e una via di recupero per chi aggiorna tardi (SYN-33, SYN-34 e SYN-60…SYN-64 al §9).
 
 | Messaggio | Canale | Contenuto |
 |---|---|---|
@@ -86,10 +97,13 @@ Nessuna compatibilità con la v1 e nessun ritorno alla v1 quando un client v2 ne
 | `REC2` | WHISPER | i record chiesti; chi riceve verifica l'impronta prima di scrivere (SYN-12) |
 | `NACK2` | WHISPER | "non li ho più" o "sono occupato": chi chiede passa al fornitore seguente |
 | `OFFICER…` | OFFICER | gli strumenti degli ufficiali, come oggi |
+| `UPGRADE` | GUILD, sul **prefisso della v1** | solo intestazione, nessun dato: fa comparire a un client v1 l'avviso di protocollo più nuovo (SYN-34) |
 
 - **SYN-30** Un cambiamento locale si annuncia con la sola riga di manifest su GUILD (pochi byte); i record li chiede chi ne ha bisogno. I messaggi urgenti (`ALERT`) restano immediati.
 - **SYN-31** La sequenza di chi riceve: forma e dimensioni, mittente, impronta, revisioni, regole dell'insieme, scrittura, aggiornamento del proprio manifest. Nulla entra nello Store prima dell'ultimo controllo.
 - **SYN-32** Una spinta non richiesta non esiste più: si annuncia e si aspetta la richiesta. È ciò che toglie i whisper del §1.
+- **SYN-33 Versione esplicita, prefisso nuovo.** La v2 usa un **prefisso addon nuovo**, diverso da `AzAccord` (oggi `Codec.PREFIX`, 8 caratteri; il testo di ogni messaggio comincia con `<versione>|<tipo>|`), registrato con `C_ChatInfo.RegisterAddonMessagePrefix`: un client v1 non lo ascolta nemmeno. Il dump (`../WoW-Addons/docs/api.json`) descrive la funzione (argomento `cstring`, risultato `RegisterAddonMessagePrefixResult`) ma **non dà il limite di lunghezza**: il limite noto del client è di 16 byte, quindi il prefisso (per esempio `AzAccord2`, 9 byte) ne usa al massimo 16 e M25.5 controlla nel gioco il risultato della registrazione e che il limite di 255 byte per messaggio conti il prefisso (oggi `Transport.maxWire` lo sottrae già, per prudenza). Ogni messaggio v2 porta anche la **versione del protocollo** nell'intestazione in chiaro (`2|…`): chi riceve legge **solo** l'intestazione e scarta **prima di qualsiasi decodifica in dati o scrittura** un messaggio con versione diversa da quella che parla, con tipo sconosciuto o con forma sbagliata, e lo conta (motivo `version`, `type`, `shape`).
+- **SYN-34 Segnale ai client v1.** Poiché un client v1 non sente il prefisso nuovo, non vedrebbe mai l'avviso "esiste un protocollo più nuovo" (`PROTOCOL_NEWER`, `UPDATE_NOTE_PROTOCOL`: oggi scatta quando sul prefisso `AzAccord` arriva un messaggio con versione maggiore di 1 e **c'è già nel codice**, `Net/Codec.lua` e `Net/Transport.lua`). Un client v2 manda quindi, **sul prefisso della v1**, in GUILD, un messaggio `2|UPGRADE|` di sola intestazione (nessun dato, un client v1 lo rifiuta come "newer" prima di decodificarlo) all'accesso e poi ogni 30 minuti al massimo. È un'informazione, **non un passaggio da cui dipende la sicurezza**: non cambia ciò che un client v1 accetta (nulla, SYN-60).
 
 ## 7. Scelta del fornitore
 
@@ -110,8 +124,19 @@ Nessuna compatibilità con la v1 e nessun ritorno alla v1 quando un client v2 ne
 ## 9. Migrazione
 
 - I dati salvati restano come sono: nessun record va riscritto o rifirmato. Al primo avvio con la v2 ogni client calcola il proprio manifest dai record che tiene.
-- Lo Store resta `insieme → id → record`. Si aggiunge il manifest, ricalcolabile in ogni momento.
+- Lo Store resta `insieme → id → record`. Si aggiunge il manifest, ricalcolabile in ogni momento, **in una tabella a parte** (come `AzerothAccordDiagDB`): un ritorno alla v1 trova lo Store com'era.
 - La v2 esce come una versione sola, da installare in tutta la gilda: finché convivono v1 e v2 i due gruppi non si scambiano dati. Va scritto nelle note di rilascio.
+
+L'avviso nelle note di rilascio **non basta** (proprietario, 2026-12-07, §12 punto 7). Le regole seguenti rendono l'aggiornamento sicuro anche per chi non lo legge:
+
+- **SYN-60 Versione esplicita e messaggi incompatibili rifiutati.** Prefisso nuovo, versione in ogni messaggio, scarto prima di ogni decodifica o scrittura: SYN-33. Un client v1 e uno v2 non si scambiano nulla; un client v2 non risponde mai a un messaggio v1 e non ne scrive il contenuto.
+- **SYN-61 Nessun danno ai dati locali.**
+  - Lo Store non si riscrive (sopra) e l'area di attesa e il manifest sono fuori dallo Store.
+  - Al **primo avvio con la v2**, prima di cambiare qualsiasi cosa, il client fa **una copia di sicurezza automatica** con il backup personale di M7.5 ([SPEC-11 §4](SPEC-11-data-trust.md), `Data/Backup.lua`, `Backup:Export()`): il testo si tiene nelle variabili salvate dell'account in un solo posto (sostituito solo da un altro primo avvio di una versione maggiore) e **non si manda mai**. Il backup di M7.5 contiene solo i dati **propri** del giocatore (non i record degli altri, che la sincronizzazione riporta): è il limite della copia, ed è sufficiente perché ciò che il giocatore non può riavere altrove è proprio questo. Se il testo supera il limite di dimensione delle variabili salvate, il client lo dice e rimanda al backup manuale (la scheda Backup delle Impostazioni, SPEC-11 §4.3); non blocca l'avvio.
+  - Il manifest si può **ricalcolare in ogni momento** dai record (SYN-63).
+- **SYN-62 Fase di migrazione.** Un client v2 riconosce chi parla ancora la v1 **sentendo il prefisso della v1** (di cui, dopo l'aggiornamento, legge solo il mittente e l'intestazione in chiaro, mai il contenuto, SYN-60): ne tiene l'elenco in memoria, con l'ultimo momento in cui li ha sentiti, e **non manda nulla a quei client**. Gli **ufficiali** vedono un avviso "N membri usano ancora la versione vecchia" **con i nomi**, finché ce ne sono (un avviso come gli altri degli ufficiali, senza nuovi interruttori, [ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md); testi nelle nove lingue, M25.8). I client v1 vedono già l'avviso "esiste un protocollo più nuovo" (SYN-34, `UPDATE_NOTE_PROTOCOL`), perché un client v2 manda loro il segnale di sola intestazione sul prefisso della v1.
+- **SYN-63 Chi aggiorna tardi.** Un client che aggiorna giorni dopo **tiene tutti i suoi dati**, calcola il proprio manifest dal proprio Store e si allinea come ogni altro (livello "sempre" al primo `HELLO2`, il resto a richiesta, §5): nessun passaggio speciale. Le modifiche fatte mentre era ancora alla v1 (i suoi record, cambiati con la v1) si annunciano con le righe del suo manifest come ogni cambiamento locale (SYN-30); i record degli altri che teneva e che nel frattempo sono cambiati si sostituiscono con quelli garantiti, con le regole di revisione di sempre.
+- **SYN-64 Recupero.** Un comando (nome proposto: `/accord sync reset`) **azzera solo lo stato di sincronizzazione**, cioè manifest, righe garantite, area di attesa e stato dei fornitori (contatori di attesa, elenco dei client v1), e **lo ricalcola** dai record con l'esecutore a fette (SYN-51). **Non cancella nessun dato**: né lo Store, né le impostazioni, né la coda in uscita, né i dati personali. Dice cosa ha fatto e quanti insiemi ha ricalcolato. Serve a chi ha un manifest fuori sincrono e a chi vuole ripartire senza reinstallare.
 
 ## 10. Firme digitali: fuori dalla prima versione
 
@@ -155,6 +180,7 @@ Il proprietario ha approvato la specifica e ha scelto in tutto le opzioni consig
 4. **Impronta.** 128 bit (16 byte per riga).
 5. **Pausa.** In istanza e in combattimento sempre attiva. In volo e sui trasporti solo se il client li segnala in modo affidabile, da verificare sul dump (`../WoW-Addons/docs/api.json`) e nel gioco; altrimenti restano fuori.
 6. **Rilascio.** La v2 esce come `v0.25.0` ([ADR 0020](../adr/0020-one-version-per-milestone.md)), con l'avviso che tutta la gilda deve aggiornare insieme. La `v1.0.0` passa a **dopo M25**: la rottura del protocollo deve venire prima della v1.
+7. **Precisazioni dopo la revisione della specifica** (proprietario, 2026-12-07, regole proposte e approvate). (a) *Chi garantisce e come:* solo l'autore, un suo alt o un ufficiale secondo il roster di chi riceve al momento dell'uso, e una riga è garantita solo se il mittente autenticato del messaggio è il garante; una riga inoltrata è solo un suggerimento; niente passi indietro; l'autore vince sull'ufficiale; area di attesa fuori dallo Store (SYN-16…SYN-19). (b) *Aggiornamento:* l'avviso da solo non basta; versione esplicita con prefisso nuovo e messaggi incompatibili scartati prima di ogni decodifica, nessun danno ai dati locali con copia di sicurezza automatica al primo avvio, fase di migrazione con l'elenco dei client v1 agli ufficiali, recupero per chi aggiorna tardi e comando che azzera solo lo stato di sincronizzazione (SYN-33, SYN-34, SYN-60…SYN-64).
 
 ## 13. Piano a passi
 
@@ -167,10 +193,10 @@ Ogni passo (M25.0…M25.8 nella [milestone](../roadmap/M25-sync-v2.md)) è una P
 | 2 | Esecutore con tetto per fotogramma (§8), applicato a ricezione, scrittura, roster, riepilogo, Centro azioni | nessuna chiamata oltre 16 ms in quelle voci nel simulatore e in una sessione |
 | 3 | Pausa in istanza sempre attiva; volo e trasporti se verificati (SYN-20) | test; verificato nel gioco |
 | 4 | Manifest con impronta a 128 bit, calcolato e tenuto aggiornato, ancora senza usarlo in rete | uguale tra due client allineati nel simulatore |
-| 5 | `HELLO2`, `MANIFEST`, `REQ2`, `REC2`, `NACK2` e regole SYN-10…SYN-15; rimozione delle spinte | i test del §14; il simulatore converge con il traffico del §11 |
+| 5 | `HELLO2`, `MANIFEST`, `REQ2`, `REC2`, `NACK2`, prefisso nuovo e segnale ai client v1, regole SYN-10…SYN-19, copia di sicurezza al primo avvio e comando di recupero (SYN-33, SYN-34, SYN-60, SYN-61, SYN-64); rimozione delle spinte | i test del §14; il simulatore converge con il traffico del §11 |
 | 6 | Scelta del fornitore e limiti di servizio (§7) | nel simulatore nessun client serve più del doppio della media |
 | 7 | Livelli "sempre" e "a richiesta" (§5), con lo stato di caricamento delle pagine | un nuovo arrivato nel simulatore riceve solo il livello "sempre" |
-| 8 | Rilascio: note, wiki, avviso di aggiornamento coordinato | la sessione del §11 rifatta dal proprietario |
+| 8 | Rilascio: note, wiki, avviso di aggiornamento coordinato, avviso agli ufficiali sui client ancora alla v1 (SYN-62) | la sessione del §11 rifatta dal proprietario |
 
 ## 14. Test obbligatori
 
@@ -187,6 +213,21 @@ Ogni passo (M25.0…M25.8 nella [milestone](../roadmap/M25-sync-v2.md)) è una P
 | Insieme riservato agli ufficiali da un membro | scartato |
 | Insieme `firstHandOnly` inoltrato | scartato |
 | Client v1 verso client v2 | nulla accettato, avviso di protocollo |
+| Una riga di manifest inoltrata da un membro che non è il garante (SYN-16) | ignorata come garanzia: serve solo da suggerimento su dove chiedere |
+| Un ufficiale garantisce una riga, poi viene degradato nel roster di chi riceve | la riga decade: i record in attesa per quella riga non si accettano; quelli già scritti restano |
+| Arriva una riga garantita più vecchia di quella tenuta (SYN-17) | ignorata: non sostituisce la più recente |
+| L'autore e un ufficiale garantiscono righe diverse per lo stesso istante (SYN-18) | vale quella dell'autore |
+| Due ufficiali garantiscono righe diverse e l'autore è assente | nessun record accettato per quella riga; si chiede all'account dell'autore quando è online |
+| Record in attesa che non danno l'impronta entro il tempo limite (SYN-19) | scartati, nulla nello Store, rifiuto contato (`fingerprint` o `timeout`) |
+| Un membro inventa un contenuto e ne manda anche l'impronta | non accettato: nessuna riga garantita lo copre |
+| Un messaggio sul prefisso della v1 arriva a un client v2 | mai decodificato in dati né scritto (SYN-60); se è v1 il mittente entra nell'elenco della migrazione |
+| Un messaggio v2 con versione diversa, tipo sconosciuto o forma sbagliata | scartato leggendo solo l'intestazione, contato |
+| Un client v2 manda il segnale `UPGRADE` sul prefisso della v1 (SYN-34) | un client v1 mostra l'avviso di protocollo più nuovo, una volta per sessione |
+| Un ufficiale con client v2 sente un client v1 | lo vede nell'elenco "N membri usano ancora la versione vecchia" con il nome; nulla gli viene mandato |
+| Primo avvio con la v2 (SYN-61) | una copia di sicurezza fatta prima di cambiare nulla; lo Store invariato; manifest calcolato |
+| Un client torna alla v1 dopo la v2 | trova lo Store com'era |
+| Un client aggiorna giorni dopo (SYN-63) | tiene i suoi dati, annuncia le modifiche fatte alla v1 con il manifest e si allinea |
+| Comando di recupero (SYN-64) | manifest, righe garantite, area di attesa e stato dei fornitori azzerati e ricalcolati; Store, impostazioni, coda e dati personali invariati |
 | Messaggi troncati, troppo grandi, duplicati | scartati senza errori; limiti per mittente di SPEC-11 §6.3 |
 | Cento record in un `REC2` | nessuna unità di lavoro oltre il tetto (SYN-52) |
 | Più semi del simulatore | i limiti di traffico tengono su tutti, non su uno solo |
