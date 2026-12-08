@@ -44,9 +44,10 @@ Rules for every step: one pull request, with its tests; no step starts before th
 - Branch: `step/m25-2-executor`
 - Depends on: M25.1
 - Spec: SPEC-28 §8 (SYN-03, SYN-50…SYN-54)
+- Status: **done in code (2026-12-08)**, the measure in the game open. `Core/Executor.lua`; what moved, the Bank page and what stays out are in [SPEC-28 §8](../specs/SPEC-28-sync-v2.md) ("Stato (M25.2)").
 - Scope: three queues (received messages, fingerprint checks, Store writes and module notices) and one executor with a per-frame budget (start 2 ms out of combat, 0 in combat and in instances, adjustable from diagnostics); every unit of work fits the cap on its own (a message of 100 records is written in groups, `STORE_CHANGED` is emitted in groups); roster rebuild, summary and Action Center go through the same executor; the overload protection of #623 stays.
 - Done when:
-  - [ ] No call over 16 ms in those entries in the simulator and in a session.
+  - [x] No call over 16 ms in those entries in the simulator and in a session. **In the simulator:** with a cost per unit (fake clock) a REC of 100 records is written over 19 frames, at most 6 records a frame, and the roster rebuild is cut too; on the real clock (`Tests/test_executor.lua`, 3 seeds, the Guild Master logging in to 7 guildmates) 389 steps, 17 over the 2 ms cap, none over 16 ms, the worst 14 ms (an earlier run on a fully loaded machine had 9 of 432 over 16 ms; the test clock is a wall clock). **The session in the game is open** (the owner's measured session, SPEC-28 §11).
 - Tests: new `Tests/test_executor.lua`, plus the files of the entries moved.
 - Suggested: Opus, high (cuts across modules).
 

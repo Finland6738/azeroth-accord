@@ -28,6 +28,10 @@
 -- In combat the list is never rebuilt (#580: one pass over a large guild takes more than a frame): readers get the list
 -- built before it (IsComplete answers false meanwhile) and the rebuild follows the fight. Only a client that holds no
 -- list yet builds one. In an instance the background rebuild waits INSTANCE_DELAY seconds instead.
+-- The background rebuild (M25.2) is a job of the executor (Core/Executor.lua, SPEC-28 SYN-53): the reads, then the rows
+-- one at a time, then the listeners of ROSTER_UPDATED one at a time, a little in each frame under its cap. The list read
+-- meanwhile is the one before; a change that comes during the rebuild leaves the list stale (a generation counter), so
+-- it is not lost; a reader's rebuild that finishes first wins over a slower one started before it.
 -- Bus: ROSTER_UPDATED(count) after every rebuild.
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -58,6 +62,7 @@ Roster.EVENTS = { "GUILD_ROSTER_UPDATE", "PLAYER_GUILD_UPDATE", "SKILL_LINES_CHA
 local state = {
 	list = {}, byGUID = {}, byName = {}, dirty = true, watchers = 0, timer = nil, lastRequest = nil,
 	stale = 0, held = 0, lastMs = nil, maxMs = 0,
+	gen = 0, listGen = -1, discarded = 0,   -- changes counted; the change the list was built after; slower builds dropped
 	club = nil, clubAt = nil, clubReads = 0, sharedProfs = nil, sharedReads = 0,   -- kept between rebuilds
 	builds = 0, native = 0, shared = 0, online = 0, discord = 0, source = "none",
 }
@@ -199,12 +204,17 @@ function Roster.MergeRanks(known, levels, force)
 	end
 end
 
--- Rebuilds the list from the client now. Returns the number of members.
-function Roster:Build()
+local scheduleRebuild   -- below
+
+-- Rebuilds the list from the client now. Returns the number of members. `yield` (a job of the executor): called
+-- between the reads and the rows, it may put the rest off to the next frame.
+function Roster:Build(yield)
 	local C = compat()
-	local started = C and C.Millis()
+	local started = not yield and C and C.Millis() or nil   -- a rebuild in slices is timed by the executor
+	local gen = state.gen
 	local list, byGUID, byName = {}, {}, {}
 	local rows = C and C.Guild.InGuild() and C.Guild.Roster() or {}
+	if yield then yield() end
 	local club
 	if C and #rows > 0 then
 		local t = C.Now()
@@ -220,10 +230,12 @@ function Roster:Build()
 		if type(info.guid) == "string" then clubByGUID[info.guid] = info end
 		if type(info.name) == "string" then clubByName[lower(info.name)] = info end
 	end
+	if yield then yield() end
 	if not state.sharedProfs or not Roster.SHARED_KEEP then
 		state.sharedProfs = sharedProfessions()
 		state.sharedReads = state.sharedReads + 1
 	end
+	if yield then yield() end
 	local shared = state.sharedProfs
 	local S, classTbl = ns.Store, classTable()
 	local nativeCount, sharedCount, onlineCount, discordCount = 0, 0, 0, 0
@@ -231,6 +243,7 @@ function Roster:Build()
 	local sourceName = "none"
 
 	for i, row in ipairs(rows) do
+		if yield and i > 1 then yield() end
 		local short, realm = Roster.SplitName(row.name)
 		local info = (type(row.guid) == "string" and clubByGUID[row.guid]) or clubByName[lower(row.name)]
 		if not info and short then info = clubByName[lower(short)] end
@@ -294,7 +307,12 @@ function Roster:Build()
 		me.addonVersion = type(v) == "string" and v or nil
 	end
 
-	state.list, state.byGUID, state.byName, state.dirty = list, byGUID, byName, false
+	if state.listGen > gen then   -- a reader rebuilt it after this one started: that list is newer
+		state.discarded = state.discarded + 1
+		return #state.list
+	end
+	state.list, state.byGUID, state.byName, state.dirty = list, byGUID, byName, state.gen ~= gen
+	state.listGen = gen
 	state.builds, state.native, state.shared, state.online, state.discord = state.builds + 1, nativeCount, sharedCount, onlineCount, discordCount
 	state.source = club and #club > 0 and (sourceName .. "+club") or sourceName
 	state.builtAt = C and C.Now() or nil
@@ -304,7 +322,8 @@ function Roster:Build()
 		if nativeCount > 0 then C:SetFeature("clubProfessions", "available", nativeCount .. " member(s) filled") end
 		if discordCount > 0 then C:SetFeature("clubDiscord", "available", discordCount .. " member(s) filled") end
 	end
-	emit("ROSTER_UPDATED", #list)
+	if yield and ns.Bus then ns.Bus:EmitPaced(yield, "ROSTER_UPDATED", #list) else emit("ROSTER_UPDATED", #list) end
+	if state.dirty then scheduleRebuild() end   -- something changed while it was being built
 	if started then   -- the rebuild with everything its listeners did at once
 		state.lastMs = C.Millis() - started
 		if ns.Perf then ns.Perf.Stop("roster", "rebuild", started) end
@@ -316,7 +335,6 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Access
 ---------------------------------------------------------------------------------------------------------------------
-local scheduleRebuild   -- below
 
 -- Seconds a rebuild must still wait after the last one (0 when it may run now).
 local function rebuildWait()
@@ -427,7 +445,13 @@ scheduleRebuild = function(soon)   -- `soon`: only the gap after the last rebuil
 		if not state.dirty then return end
 		if C.InCombat and C.InCombat() then return scheduleRebuild() end
 		if rebuildWait() > 0 then return scheduleRebuild(true) end   -- a reader rebuilt it meanwhile: after the gap
-		Roster:Build()
+		-- in slices, under the executor's cap (SPEC-28 SYN-53)
+		if ns.Executor then
+			ns.Executor:Run("write", "roster rebuild", function(yield) if state.dirty then Roster:Build(yield) end end,
+				{ key = "roster" })
+		else
+			Roster:Build()
+		end
 	end)
 	if not scheduled then state[key] = nil end
 end
@@ -452,6 +476,7 @@ end
 -- shared records did not change (what is kept of them stays).
 function Roster:MarkDirty(rosterOnly)
 	state.dirty = true
+	state.gen = state.gen + 1
 	if rosterOnly ~= true then state.sharedProfs = nil end
 	scheduleRebuild()
 end
@@ -471,6 +496,8 @@ end
 function Roster:Reset()
 	state.list, state.byGUID, state.byName, state.dirty = {}, {}, {}, true
 	state.club, state.clubAt, state.sharedProfs = nil, nil, nil
+	state.gen = state.gen + 1
+	state.listGen = state.gen   -- a rebuild started before is of the old guild: it is dropped
 end
 
 function Roster:DebugLines()

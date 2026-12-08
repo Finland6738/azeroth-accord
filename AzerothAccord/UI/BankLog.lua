@@ -36,9 +36,31 @@ function Mode.KindText(kind)
 	return L[key] ~= key and L[key] or tostring(kind)
 end
 
--- The merged log as rows: { when (text), tab, tabName, name, kind, text, detail, t }. opts.search filters by name, item
--- name or kind text.
-function Mode.LogRows(opts)
+-- The texts of a row of the log are made when they are first read (M25.2): a table draws the rows it shows, and a merged
+-- log of a guild where many read the bank holds thousands of entries (the owner's Bank page took up to 113 ms and 9 MB
+-- a redraw). Nor is an item the page does not show asked of the client.
+local function detailOf(row)
+	local Log = ns.BankLog
+	if Log and row.tab == Log.MONEY_TAB then return View.MoneyText(row.count) end
+	local info = View.ItemInfo(row.itemID)
+	return (info.name or L["BANK_ITEM_LOADING"]:format(row.itemID)) .. (row.count > 1 and (" x" .. row.count) or "")
+end
+local LAZY = {
+	when = function(row) return ns.Shell and ns.Shell.Ago(max(0, now() - row.t)) or "" end,
+	text = function(row) return Mode.KindText(row.kind) end,
+	detail = detailOf,
+}
+local lazyRow = { __index = function(row, key)
+	local make = LAZY[key]
+	if not make then return nil end
+	local v = make(row)
+	rawset(row, key, v)
+	return v
+end }
+
+-- The merged log as rows: { when (text), tab, tabName, name, kind, text, detail, t, itemID, count }. opts.search filters
+-- by name, item name or kind text. `yield` (a job of the executor, M25.2): called between two entries.
+function Mode.LogRows(opts, yield)
 	opts = opts or {}
 	local Log, Bank = ns.BankLog, ns.Bank
 	if not (Log and Bank) then return {} end
@@ -47,20 +69,12 @@ function Mode.LogRows(opts)
 	local query = Fold(opts.search)
 	local out = {}
 	for _, e in ipairs(Log:Entries()) do
-		local detail
-		if e.tab == Log.MONEY_TAB then
-			detail = View.MoneyText(e.count)
-		else
-			local info = View.ItemInfo(e.itemID)
-			detail = (info.name or L["BANK_ITEM_LOADING"]:format(e.itemID)) .. (e.count > 1 and (" x" .. e.count) or "")
-		end
-		local kind = Mode.KindText(e.kind)
-		if query == "" or Fold(e.name):find(query, 1, true) or Fold(detail):find(query, 1, true) or Fold(kind):find(query, 1, true) then
-			out[#out + 1] = {
-				t = e.t, when = ns.Shell and ns.Shell.Ago(max(0, now() - e.t)) or "", tab = e.tab,
-				tabName = e.tab == Log.MONEY_TAB and L["BANKLOG_MONEY"] or (tabNames[e.tab] or L["BANK_TAB_N"]:format(e.tab)),
-				name = e.name, kind = e.kind, text = kind, detail = detail,
-			}
+		if yield then yield() end
+		local row = setmetatable({ t = e.t, tab = e.tab, name = e.name, kind = e.kind, itemID = e.itemID, count = e.count,
+			tabName = e.tab == Log.MONEY_TAB and L["BANKLOG_MONEY"] or (tabNames[e.tab] or L["BANK_TAB_N"]:format(e.tab)) }, lazyRow)
+		if query == "" or Fold(e.name):find(query, 1, true) or Fold(row.detail):find(query, 1, true)
+			or Fold(row.text):find(query, 1, true) then
+			out[#out + 1] = row
 		end
 	end
 	return out
@@ -92,9 +106,14 @@ local function listMode(def)
 		f.table:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
 	end
 
-	function mode.refresh(f)
+	-- the rows in slices before a redraw that follows a change of the data (View:Changed, through the executor)
+	function mode.prepare(f, yield)
+		return { search = View.search, rows = def.rows(yield) }
+	end
+
+	function mode.refresh(f, prepared)
 		if def.beforeRefresh then def.beforeRefresh(f) end
-		local rows = def.rows()
+		local rows = prepared and prepared.search == View.search and prepared.rows or def.rows()
 		f.table:SetEmptyText(def.empty())
 		f.table:SetData(rows, true)
 		View.rowsShown = f.table:GetData()
@@ -121,10 +140,11 @@ local logMode = listMode({
 			token = function() return "text-2" end },
 	},
 	sort = { id = "when", desc = true }, memory = "bank.log", icon = "receipt_long",
-	rows = function() return Mode.LogRows({ search = View.search }) end,
+	rows = function(yield) return Mode.LogRows({ search = View.search }, yield) end,
 	empty = function() return View.search ~= "" and L["BANK_NO_MATCH"] or L["BANKLOG_EMPTY"] end,
 })
-View.AddMode("log", { label = L["BANK_MODE_LOG"], icon = "receipt_long", order = 30, build = logMode.build, refresh = logMode.refresh, search = true })
+View.AddMode("log", { label = L["BANK_MODE_LOG"], icon = "receipt_long", order = 30, build = logMode.build, refresh = logMode.refresh,
+	prepare = logMode.prepare, search = true })
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Donations

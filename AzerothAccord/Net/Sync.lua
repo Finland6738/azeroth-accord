@@ -153,9 +153,7 @@ Sync.STREAMS_MAX = 12               -- streams waiting at most; one more is left
 -- pushes for 181 HELLO heard, the queue at 200 and 547 messages dropped):
 Sync.ANSWER_SERVED = 60             -- seconds an author's records answered on GUILD are not answered again (everybody
                                     -- online received them)
-Sync.DEFER_MAX = 300                -- messages held during a fight
-Sync.DEFER_TICK = 0.5               -- after the fight: DEFER_PER_TICK of them every this many seconds
-Sync.DEFER_PER_TICK = 1             -- 3 until 2026-12-06: three REC handled in one frame took up to 47 ms after a fight
+Sync.DEFER_MAX = 300                -- messages waiting in the executor (in a fight, or a burst); one more is left out
 Sync.HI_EVERY = 300               -- at most one presence reply to a sender in this many seconds
 Sync.HI_SET = "hi"                -- a REC of this unknown set with no record: only "I am here", for every release
 Sync.PRESENCE = 1500                -- a peer counts as online this long after its last message
@@ -214,7 +212,6 @@ local state
 local function resetState()
 	if state then
 		for _, t in pairs(state.timers or {}) do if t.Cancel then t:Cancel() end end
-		if state.deferTicker then state.deferTicker:Cancel() end
 	end
 	state = {
 		present = {},          -- sender name -> { guid, at, officer }
@@ -249,7 +246,7 @@ local function resetState()
 		                       -- "<rev>:<time>" }: the pushes that went and the versions of the records in them
 		askedEqual = {},       -- lower-case peer -> { [group key] = t }: asked as new but different, at that newest time
 		answered = {},         -- group key -> when its records were last answered on GUILD (ANSWER_SERVED)
-		deferred = {}, deferredBy = {}, deferTicker = nil,   -- messages that arrived in combat (#580)
+		held = 0,              -- messages waiting in the executor (Core/Executor.lua; in combat, #580)
 		groups = nil,          -- [restricted] = author -> group, kept up to date record by record (Sync:Groups)
 		owner = {},            -- "<set>|<id>" -> { author, restricted }: where each record sits in `groups`
 		pending = {}, pendingCount = 0, rebuild = true,   -- records changed since, or a full rebuild is due
@@ -441,7 +438,7 @@ end
 
 -- Puts record `id` of `set` (as the store holds it now) in its group; returns the key of the group (the author, or the
 -- group name of an officer tool) and its class, or nil.
-local function place(groups, set, id, rec)
+local function place(groups, set, id, rec, owner)
 	local author = type(rec) == "table" and rec.author
 	if type(author) ~= "string" or not store().IsActive(set) or store().IsVolatile(set) then return nil end   -- GRP-03
 	-- NET-02 (review 2026-12-02): a record retention drops is in no summary and never sent, also before this client
@@ -470,23 +467,53 @@ local function place(groups, set, id, rec)
 	if not g then g = { byId = {}, author = author, extra = extra } into[key] = g end
 	local k = ownerKey(set, id)
 	g.byId[k] = { set, rec, id, k }
-	state.owner[k] = { key, class }
+	local owners = owner or state.owner
+	owners[k] = { key, class }
 	return key, class
 end
 
 -- Every group again from the whole store: at the first use, before every HELLO sent, after a change of many records.
-local function rebuildGroups()
+-- `yield` (a job of the executor, M25.2): the ids of a set are taken first, then the records placed and the groups
+-- finished one at a time with yield() between them; the result replaces the groups only when nothing changed meanwhile
+-- (state.version), else it is dropped (the next reader rebuilds at once). Returns true when it replaced them.
+local function rebuildGroups(yield)
 	local S = store()
 	local groups = { [false] = {}, [true] = {}, officer = {}, sec = {}, app = {} }
-	state.owner = {}
+	local owner = {}
+	local st, version = state, state.version
+	local function moved()
+		yield()
+		return st ~= state or state.version ~= version
+	end
 	for _, set in ipairs(S.SET_ORDER) do
-		for id, rec in pairs(S:Records(set)) do place(groups, set, id, rec) end
+		local records = S:Records(set)
+		if yield then
+			local ids = {}
+			for id in pairs(records) do ids[#ids + 1] = id end
+			for _, id in ipairs(ids) do
+				if moved() then return false end
+				local rec = records[id]
+				if rec ~= nil then place(groups, set, id, rec, owner) end
+			end
+		else
+			for id, rec in pairs(records) do place(groups, set, id, rec, owner) end
+		end
 	end
 	for _, r in ipairs(CLASSES) do
-		for author, g in pairs(groups[r]) do finishGroup(author, g) end
+		for author, g in pairs(groups[r]) do
+			if yield and moved() then return false end
+			finishGroup(author, g)
+		end
 	end
-	state.groups, state.rebuild = groups, false
+	state.groups, state.owner, state.rebuild = groups, owner, false
 	state.pending, state.pendingCount = {}, 0
+	state.fresh = state.version   -- what a HELLO sent now may use as it is
+	return true
+end
+
+-- The groups read again from the whole store in slices, in a job of the executor (see rebuildGroups).
+function Sync:RebuildGroups(yield)
+	return rebuildGroups(yield)
 end
 
 -- Only the groups of the records that changed (their old author and their new one) are computed again.
@@ -1124,7 +1151,10 @@ function Sync:SendHello(click)
 	end
 	local version = ns.addon and C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON_NAME, "Version")
 	local av = type(version) == "string" and version:sub(1, 20) or nil
-	Sync:Invalidate()   -- the summary sent is read from the whole store (a change without its event cannot linger)
+	-- the summary sent is read from the whole store (a change without its event cannot linger), unless a rebuild in
+	-- slices has just done it and nothing changed since (the scheduled HELLO, M25.2)
+	if state.fresh == nil or state.fresh ~= state.version or state.rebuild then Sync:Invalidate() end
+	state.fresh = nil
 	local groups = self:Groups()
 	local authors, extra, hb, rc = authorCount(groups), speaksExtra(), speaksHandbook(), speaksCatalogue()
 	local ec, mn, bt, au = speaksEcon(), speaksMentor(), speaksBulletin(), speaksAuction()
@@ -1192,8 +1222,15 @@ local function scheduleHello(range)
 			state.stats.pausedHello = state.stats.pausedHello + 1
 			return
 		end
-		Sync:SendHello()
 		scheduleHello(Sync.HELLO_PERIOD)
+		-- the summary is read in slices first (the executor, M25.2), then the HELLO goes
+		if not ns.Executor then return Sync:SendHello() end
+		local st = state
+		ns.Executor:Run("check", "sync HELLO sent", function(yield)
+			if st ~= state or state.paused then return end
+			rebuildGroups(yield)
+			if st == state and not state.paused then Sync:SendHello() end
+		end, { key = "sync.hello" })
 	end)
 end
 
@@ -1957,7 +1994,9 @@ local function sendBack(sender, set, behind)
 	schedulePush(sender, authors)
 end
 
-local function onRec(msg, sender, dist)
+-- `yield` (a job of the executor): the records are written one at a time, with a pause between them when the frame is
+-- full (SPEC-28 SYN-52); a change of guild meanwhile stops the rest.
+local function onRec(msg, sender, dist, yield)
 	-- in an instance only the answers to this player's own requests (WHISPER) and the instance sets are stored (SPEC-02 §4.8)
 	if state.paused and dist ~= "WHISPER" and not Sync.InInstanceSet(msg.s) then
 		state.stats.pausedRec = state.stats.pausedRec + 1
@@ -1980,7 +2019,12 @@ local function onRec(msg, sender, dist)
 	-- the officer asked for the guides answered: nobody else is asked (Sync:RequestGuides)
 	local chain = state.guideChain
 	if chain and msg.s == "buildkit" and dist == "WHISPER" and chain.target == lowerName(sender) then state.guideChain = nil end
-	local accepted, refused, behind = S:Receive(msg.s, msg.r, sender, dist)
+	local pace
+	if yield then
+		local st = state
+		pace = function() yield() return st == state end
+	end
+	local accepted, refused, behind = S:Receive(msg.s, msg.r, sender, dist, pace)
 	state.stats.recReceived = state.stats.recReceived + 1
 	state.stats.accepted = state.stats.accepted + accepted
 	state.stats.refused = state.stats.refused + refused
@@ -1992,69 +2036,72 @@ local function onRec(msg, sender, dist)
 	end
 end
 
-local function handle(msg, sender, dist)
+local function handle(msg, sender, dist, yield)
 	if msg.t == "HELLO" and dist == "GUILD" then onHello(msg, sender)
 	elseif msg.t == "BHELLO" and dist == "GUILD" then onBlockHello(msg, sender)
 	elseif msg.t == "REQ" and dist == "WHISPER" then onReq(msg, sender)
-	elseif msg.t == "REC" then onRec(msg, sender, dist)
+	elseif msg.t == "REC" then onRec(msg, sender, dist, yield)
 	elseif msg.t == "OHELLO" and dist == "OFFICER" then onOfficerHello(msg, sender)
 	elseif msg.t == "DIGEST" and dist == "WHISPER" then onDigest(msg, sender) end
 end
 
--- Combat (#580): comparing summaries, answering and storing records wait for the end of the fight. A REC of a
--- short-lived set (a group listing) and the presence reply are handled at once. Of the summaries only the latest of a
--- sender is kept. A message over DEFER_MAX is left out: the records stay with their author and come with a later HELLO.
+-- The executor (Core/Executor.lua, SPEC-28 §8, M25.2): comparing summaries ("check"), answering requests ("receive") and
+-- storing records ("write", record by record, the listeners of each record's STORE_CHANGED one by one) go through it,
+-- under its cap per frame: nothing while the player fights (#580), the rest after, a little in each frame. The REC of a
+-- short-lived set (a group listing) and the presence reply are handled at once. In an instance (SPEC-02 §4.8) only what
+-- may be stored there is kept, as `instance` work. Of the summaries only the latest of a sender waits. Past DEFER_MAX
+-- messages waiting a new one is left out: the records stay with their author and come with a later HELLO.
 local SUMMARIES = { HELLO = true, BHELLO = true, OHELLO = true, DIGEST = true }
+local QUEUE_OF = { HELLO = "check", BHELLO = "check", OHELLO = "check", DIGEST = "check", REQ = "receive", REC = "write" }
 
 local function deferrable(msg)
 	if SUMMARIES[msg.t] or msg.t == "REQ" then return true end
 	return msg.t == "REC" and msg.s ~= Sync.HI_SET and not store().IsVolatile(msg.s)
 end
 
-local function drain()
-	if fighting() then return end
-	for _ = 1, Sync.DEFER_PER_TICK do
-		local e = table.remove(state.deferred, 1)
-		if not e then break end
-		if e.key then state.deferredBy[e.key] = nil end
-		-- a summary or a request held from before an instance is not handled inside it (SPEC-02 §4.8)
-		if not (state.paused and Sync.PAUSED_TYPES[e.msg.t]) and not (ns.Transport and ns.Transport:IsQuarantined(e.sender)) then
-			local ok, err = pcall(handle, e.msg, e.sender, e.dist)
-			if not ok and ns.Diagnostics then ns.Diagnostics.Capture(err) end
-		end
-	end
-	if #state.deferred == 0 and state.deferTicker then
-		state.deferTicker:Cancel()
-		state.deferTicker = nil
-	end
-end
-
-local function defer(msg, sender, dist)
-	local key = SUMMARIES[msg.t] and (msg.t .. "|" .. lowerName(sender)) or nil
-	local old = key and state.deferredBy[key]
-	if old then
-		old.msg, old.sender, old.dist = msg, sender, dist
-		return
-	end
-	if #state.deferred >= Sync.DEFER_MAX then
-		state.stats.deferredDropped = state.stats.deferredDropped + 1
-		return
-	end
-	local e = { msg = msg, sender = sender, dist = dist, key = key }
-	state.deferred[#state.deferred + 1] = e
-	if key then state.deferredBy[key] = e end
-	state.stats.deferred = state.stats.deferred + 1
-	if #state.deferred > state.stats.deferredPeak then state.stats.deferredPeak = #state.deferred end
-	if not state.deferTicker then state.deferTicker = compat().NewTicker(Sync.DEFER_TICK, drain) end
-end
+-- The messages of the sync that wait in the executor now.
+function Sync:Held() return state.held end
 
 function Sync:OnMessage(msg, sender, dist)
 	if type(msg) ~= "table" then return end
 	if not (ns.GuildKey and ns.GuildKey:Current()) then return end
 	if state.paused and Sync.PAUSED_TYPES[msg.t] then return end   -- Transport drops them before decoding (SPEC-02 §4.8)
-	-- while some are still waiting, the new ones wait behind them: the order of a sender is kept
-	if (fighting() or #state.deferred > 0) and deferrable(msg) then return defer(msg, sender, dist) end
-	handle(msg, sender, dist)
+	local E = ns.Executor
+	if not (E and deferrable(msg)) then return handle(msg, sender, dist) end
+	-- in an instance a REC that would not be stored there is not kept waiting (onRec counts it)
+	if state.paused and msg.t == "REC" and dist ~= "WHISPER" and not Sync.InInstanceSet(msg.s) then
+		return handle(msg, sender, dist)
+	end
+	local st = state
+	local key = SUMMARIES[msg.t] and ("sync|" .. msg.t .. "|" .. lowerName(sender)) or nil
+	if st.held >= Sync.DEFER_MAX and not (key and E:Waiting(key)) then
+		st.stats.deferredDropped = st.stats.deferredDropped + 1
+		return
+	end
+	local queued = false
+	local function job(yield)
+		if st ~= state then return end   -- another guild meanwhile: what it held is not this guild's
+		-- a summary or a request held from before an instance is not handled inside it (SPEC-02 §4.8)
+		if state.paused and Sync.PAUSED_TYPES[msg.t] then return end
+		if ns.Transport and ns.Transport:IsQuarantined(sender) then return end
+		-- a summary is compared with the groups: when they must be read whole again, that is done in slices first
+		if SUMMARIES[msg.t] and (state.rebuild or not state.groups) then rebuildGroups(yield) end
+		if st ~= state then return end
+		handle(msg, sender, dist, yield)
+	end
+	local result = E:Run(QUEUE_OF[msg.t] or "receive", "sync " .. msg.t, job, {
+		key = key, instance = state.paused or nil,
+		onStart = function() if queued then st.held = st.held - 1 queued = false end end,
+		onDrop = function() if queued then st.held = st.held - 1 queued = false end end,
+	})
+	if result == "queued" then
+		queued = true
+		st.held = st.held + 1
+		st.stats.deferred = st.stats.deferred + 1
+		if st.held > st.stats.deferredPeak then st.stats.deferredPeak = st.held end
+	elseif result == "dropped" then
+		st.stats.deferredDropped = st.stats.deferredDropped + 1
+	end
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -2374,8 +2421,8 @@ function Sync:DebugLines()
 			s.digestsSent, s.digestsHeard),
 		("  limits: ignored for flooding %d, oversized REC %d, senders put in quarantine %d"):format(s.flood, s.oversized,
 			s.quarantined),
-		("  combat: %d message(s) held (%d waiting now, peak %d, left out %d), timers postponed %d"):format(s.deferred,
-			#state.deferred, s.deferredPeak, s.deferredDropped, s.postponed),
+		("  combat and bursts: %d message(s) waited in the executor (%d waiting now, peak %d, left out %d), timers postponed %d"):format(
+			s.deferred, state.held, s.deferredPeak, s.deferredDropped, s.postponed),
 		("  pushes not repeated to the same peer (nothing newer on either side since the last one): %d%s; authors not answered again on GUILD within %d s: %d"):format(
 			s.pushRepeats, (function()
 				local list = {}

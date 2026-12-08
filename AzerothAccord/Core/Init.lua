@@ -121,6 +121,14 @@ function ACC:OnDebugCommand(input)
 		end
 		return self:Print("the report could not be built.")
 	end
+	-- the executor's cap per frame (Core/Executor.lua, SPEC-28 SYN-51), for this session: tuned with the diagnostics
+	if word == "cap" and ns.Executor then
+		local _, _, value = self:GetArgs(input or "", 3)
+		local set = ns.Executor:SetCap(value)
+		if set then return self:Print(("executor cap out of combat: %.1f ms per frame, for this session."):format(set)) end
+		return self:Print(("executor cap out of combat: %.1f ms per frame. Type /accord debug cap <ms> (%.1f to %.1f) to change it for this session."):format(
+			ns.Executor.CAP, ns.Executor.CAP_MIN, ns.Executor.CAP_MAX))
+	end
 	if word == "gc" and ns.DiagLog then
 		local r = ns.DiagLog.Collect()
 		local function mb(kb) return kb and ("%.1f MB"):format(kb / 1024) or "?" end

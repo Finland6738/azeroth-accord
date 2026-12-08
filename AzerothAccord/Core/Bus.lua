@@ -221,6 +221,32 @@ function Bus:Emit(event, ...)
 	return ok
 end
 
+-- Emit inside a job of the executor (Core/Executor.lua, SPEC-28 SYN-52): `yield` is called between two listeners, so
+-- the listeners of one event may be spread over frames. The event's whole time is not one entry of /accord debug (it may
+-- span frames): the job's slices are, and a listener of a millisecond or more is listed by itself as with Emit. Without
+-- `yield` this is Emit.
+function Bus:EmitPaced(yield, event, ...)
+	if type(yield) ~= "function" then return self:Emit(event, ...) end
+	local list = listeners[event]
+	if not list then return 0 end
+	local Perf = ns.Perf
+	if Perf and Perf.Paused() then return 0 end
+	local clock = Perf and type(debugprofilestop) == "function" and debugprofilestop or nil
+	local ok = 0
+	for i = 1, #list do   -- `list` is never changed in place (see On)
+		local f = list[i]
+		local t0 = clock and clock()
+		local success, err = xpcall(f, report, ...)
+		if success then ok = ok + 1 else record(event, err) end
+		if t0 then
+			local ms = clock() - t0
+			if ms >= Perf.LISTENER then Perf.Note("listener", event .. " @ " .. (sites[f] or "?"), ms) end
+		end
+		if i < #list then yield() end
+	end
+	return ok
+end
+
 function Bus:ListenerCount(event)
 	local list = listeners[event]
 	return list and #list or 0

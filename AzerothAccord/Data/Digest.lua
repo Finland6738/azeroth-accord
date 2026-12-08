@@ -24,6 +24,9 @@
 -- module `digest`) is said once, at the summary, or at the end of the catch-up when there was nothing before; it waits
 -- like a notice in combat, in instances and in the quiet hours (Notify:WhenFree), not in the grouping window of the login.
 -- While the switch `actions` is off nothing here reads, saves, prints or listens.
+-- The work of its timers (the summary, the reads of the catch-up, the picture every TOUCH seconds) is a job of the
+-- executor (Core/Executor.lua, SPEC-28 SYN-53, M25.2): in slices under its cap per frame, never in combat or in an
+-- instance; the slices are cut between the roster, the providers of the Action Center, the bank and the notices.
 -- Bus: DIGEST_CHANGED() the card changed (new lines, closed, another guild).
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -83,9 +86,14 @@ local function saved(create)
 	return data.digest
 end
 
+-- fn(yield) after `seconds`, as a job of the executor.
 local function after(seconds, fn)
 	local epoch = state.epoch
-	compat().After(seconds, function() if epoch == state.epoch then fn() end end)
+	compat().After(seconds, function()
+		if epoch ~= state.epoch then return end
+		if not ns.Executor then return fn() end
+		ns.Executor:Run("write", "login summary", function(yield) if epoch == state.epoch then fn(yield) end end)
+	end)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -134,7 +142,8 @@ local function movesSince(from)
 end
 
 -- Renews `at` and the picture (not the roster: only a complete read does that). Not before the summary of this login ran.
-function Digest:Touch()
+-- `yield`: a job of the executor (see the header).
+function Digest:Touch(yield)
 	if state.phase ~= "run" and state.phase ~= "done" then return false end
 	local d = saved(true)
 	if not d then return false end
@@ -145,6 +154,7 @@ function Digest:Touch()
 		if row.urgency >= ns.Actions.TODO then pending[pendingKey(row)] = pendingMark(row) end
 	end
 	d.pending = pending
+	if yield then yield() end
 	local money = ns.Bank and ns.Bank:Money()
 	if money then d.money = money.money end
 	-- The bank logs are read again only when a bank record changed since the last touch (2026-12-06: this ran every
@@ -208,14 +218,16 @@ local function newMoves(base)
 end
 
 -- The lines now, against the picture `base`: an array in the order of SPEC-13 §5.2, and whether anything changed.
-function Digest:Lines(base, diff)
+-- `yield`: a job of the executor (see the header).
+function Digest:Lines(base, diff, yield)
 	local out, changed = {}, false
 	if diff then rosterLines(out, diff, serverTime() - base.at > Digest.OLD) end
 	changed = #out > 0
 
 	if ns.Actions then
 		local n, news = 0, false
-		for _, row in ipairs(ns.Actions:Refresh()) do
+		if yield then yield() end
+		for _, row in ipairs(ns.Actions:Refresh(nil, yield)) do
 			if row.urgency >= ns.Actions.TODO then
 				n = n + 1
 				if (base.pending or {})[pendingKey(row)] ~= pendingMark(row) then news = true end
@@ -231,6 +243,7 @@ function Digest:Lines(base, diff)
 		changed = true
 	end
 
+	if yield then yield() end
 	local money = ns.Bank and ns.Bank:Money()
 	local gold
 	if money and (money.time or 0) > base.at and type(base.money) == "number" and money.money ~= base.money then
@@ -242,6 +255,7 @@ function Digest:Lines(base, diff)
 		changed = true
 	end
 
+	if yield then yield() end
 	local unread = 0
 	for _, e in ipairs(ns.Notify:Entries(true)) do
 		local def = ns.Notify:Module(e.module)
@@ -345,11 +359,12 @@ local function say()
 end
 
 -- Reads the lines again and puts them on the card; none while nothing changed.
-local function compute()
+local function compute(yield)
 	local d = saved(true)
 	local base = state.base
 	if not (d and base) then return false end
 	state.computedAt = compat().Now()
+	local epoch = state.epoch
 	if not state.diff then
 		local map, n = readRoster()
 		if map then
@@ -357,7 +372,8 @@ local function compute()
 			saveRoster(d, map, n)
 		end
 	end
-	local rows, changed = Digest:Lines(base, state.diff)
+	local rows, changed = Digest:Lines(base, state.diff, yield)
+	if epoch ~= state.epoch or saved(false) ~= d then return false end   -- another guild while it read
 	if changed then
 		d.card = { since = base.at, rows = rows, closed = d.card and d.card.closed or nil }
 		emit("DIGEST_CHANGED")
@@ -373,8 +389,8 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- The login
 ---------------------------------------------------------------------------------------------------------------------
--- The summary (once per login).
-function Digest:Run()
+-- The summary (once per login). `yield`: a job of the executor (see the header).
+function Digest:Run(yield)
 	if state.phase ~= "login" or not state.base then return false end
 	if not active() or ns.GuildKey:Current() ~= state.guild then return false end
 	if not state.base.at then   -- the first time in this guild: the picture only
@@ -386,20 +402,20 @@ function Digest:Run()
 		return false
 	end
 	state.phase = "run"
-	local changed = compute()
-	self:Touch()
+	local changed = compute(yield)
+	self:Touch(yield)
 	if changed then say() end
 	return changed
 end
 
 -- The end of the catch-up: the last read, and the chat line when nothing was said yet.
-local function finish()
+local function finish(yield)
 	if state.phase == "login" then
-		Digest:Run()
+		Digest:Run(yield)
 		if state.phase == "login" then state.phase = "done" end   -- no guild known by now: no summary for this login
 	end
 	if state.phase ~= "run" then return end
-	if ns.GuildKey:Current() == state.guild and compute() then say() end
+	if ns.GuildKey:Current() == state.guild and compute(yield) then say() end
 	state.phase, state.base, state.diff = "done", nil, nil
 end
 
@@ -407,7 +423,7 @@ end
 local function arm()
 	if state.phase ~= "login" or state.armed or not state.base or not readRoster() then return end
 	state.armed = true
-	after(Digest.RUN_DELAY, function() Digest:Run() end)
+	after(Digest.RUN_DELAY, function(yield) Digest:Run(yield) end)
 end
 
 -- Takes the picture to compare with, once the guild is known. The card of the last session goes.
@@ -432,7 +448,7 @@ function Digest:OnEnteringWorld(isLogin)
 	if not Digest.Enabled() then return end
 	if isLogin and state.phase == nil then
 		state.phase = "login"
-		after(Digest.RUN_MAX, function() Digest:Run() end)
+		after(Digest.RUN_MAX, function(yield) Digest:Run(yield) end)
 		after(Digest.CATCH_UP, finish)
 		begin()
 	elseif state.phase == nil then
@@ -469,9 +485,9 @@ function Digest:Changed()
 		local left = Digest.REFRESH_MIN - (compat().Now() - state.computedAt)
 		if left > delay then delay = left end
 	end
-	after(delay, function()
+	after(delay, function(yield)
 		state.timer = false
-		if state.phase == "run" and ns.GuildKey:Current() == state.guild then compute() end
+		if state.phase == "run" and ns.GuildKey:Current() == state.guild then compute(yield) end
 	end)
 end
 
@@ -490,7 +506,10 @@ end
 
 function Digest:Start()
 	if state.ticker or not Digest.Enabled() then return end
-	state.ticker = compat().NewTicker(Digest.TOUCH, function() Digest:Touch() end)
+	state.ticker = compat().NewTicker(Digest.TOUCH, function()
+		if not ns.Executor then return Digest:Touch() end
+		ns.Executor:Run("write", "login summary picture", function(yield) Digest:Touch(yield) end, { key = "digest.touch" })
+	end)
 end
 
 -- Phase and counts only: never a name.

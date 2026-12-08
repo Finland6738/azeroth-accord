@@ -52,25 +52,27 @@ describe("combat and instances (#580)", function()
 		for _ = 1, 5 do Sync:OnMessage({ t = "REC", s = "accounts", r = {} }, "Bob", "GUILD") end
 		Sync:OnMessage({ t = "HELLO", s = "" }, "Bob", "GUILD")
 		Sync:OnMessage({ t = "HELLO", s = "" }, "Bob", "GUILD")
-		eq(#Sync.state.deferred, 6, "one summary of a sender is kept")
+		eq(Sync:Held(), 6, "one summary of a sender is kept")
 		Mock.Advance(30)
 		eq(Sync.state.stats.recReceived, received, "nothing handled in combat")
 		Mock.world.inCombat = false
 		Mock.Advance(5)
-		eq(#Sync.state.deferred, 0)
+		eq(Sync:Held(), 0)
 		eq(Sync.state.stats.recReceived, received + 5)
-		eq(Sync.state.deferTicker, nil)
+		eq(A().Executor:Count(), 0, "they waited in the executor (M25.2), which is empty again")
 	end)
 
 	it("handles the presence reply at once and bounds what it holds", function()
 		local Sync = A().Sync
 		Mock.world.inCombat = true
 		Sync:OnMessage({ t = "REC", s = Sync.HI_SET, r = {} }, "Bob", "WHISPER")
-		eq(#Sync.state.deferred, 0)
+		eq(Sync:Held(), 0)
 		for _ = 1, Sync.DEFER_MAX + 4 do Sync:OnMessage({ t = "REC", s = "accounts", r = {} }, "Bob", "GUILD") end
-		eq(#Sync.state.deferred, Sync.DEFER_MAX)
+		eq(Sync:Held(), Sync.DEFER_MAX)
 		eq(Sync.state.stats.deferredDropped, 4)
 		Mock.world.inCombat = false
+		Mock.Advance(10)
+		eq(Sync:Held(), 0)
 	end)
 
 	it("shows the costs in /accord debug", function()
@@ -79,7 +81,7 @@ describe("combat and instances (#580)", function()
 		text = table.concat(A().Roster:DebugLines(), "\n") .. table.concat(A().Sync:DebugLines(), "\n")
 			.. table.concat(A().Transport:DebugLines(), "\n")
 		contains(text, "rebuild cost")
-		contains(text, "combat:")
+		contains(text, "combat and bursts:")
 		contains(text, "queue peak")
 	end)
 end)

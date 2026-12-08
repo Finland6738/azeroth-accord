@@ -114,14 +114,17 @@ end
 
 -- One row per item over the visible tabs, with its total and where it is:
 --   { itemID, name (nil while not loaded), quality, icon, total, tabs = { { tab, name, count }, ... } }
--- opts.search keeps the rows whose item name, item id or tab name contains the text; opts.sort = "name" | "total".
-function View.ItemRows(opts)
+-- opts.search keeps the rows whose item name, item id or tab name contains the text; opts.sort = "name" | "total";
+-- opts.unsorted leaves them in the order of the tabs (a table that sorts them itself). `yield` (a job of the executor,
+-- M25.2): called between two items.
+function View.ItemRows(opts, yield)
 	opts = opts or {}
 	local Bank = ns.Bank
 	if not Bank then return {} end
 	local byID, list = {}, {}
 	for _, tab in ipairs(Bank:Tabs()) do
 		for _, it in ipairs(tab.items) do
+			if yield then yield() end
 			local row = byID[it.itemID]
 			if not row then
 				local info = View.ItemInfo(it.itemID)
@@ -151,6 +154,7 @@ function View.ItemRows(opts)
 		end
 		if keep then out[#out + 1] = row end
 	end
+	if opts.unsorted then return out end
 	local byTotal = opts.sort == "total"
 	sort(out, function(a, b)
 		if byTotal and a.total ~= b.total then return a.total > b.total end
@@ -403,8 +407,15 @@ function requests.build(f)
 	f.table:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
 end
 
-function requests.refresh(f)
-	local rows = View.ItemRows({ search = View.search })
+-- The rows in slices before a redraw that follows a change of the data (View:Changed, through the executor).
+function requests.prepare(f, yield)
+	return { search = View.search, rows = View.ItemRows({ search = View.search, unsorted = f.table.sortId ~= nil }, yield) }
+end
+
+function requests.refresh(f, prepared)
+	-- the table sorts the rows itself when it has a sort: ItemRows does not sort them twice (M25.2)
+	local p = prepared
+	local rows = p and p.search == View.search and p.rows or View.ItemRows({ search = View.search, unsorted = f.table.sortId ~= nil })
 	f.table:SetEmptyText(View.search ~= "" and L["BANK_NO_MATCH"] or L["BANK_EMPTY"])
 	f.table:SetData(rows, true)
 	View.rowsShown = f.table:GetData()
@@ -412,7 +423,7 @@ function requests.refresh(f)
 end
 
 View.AddMode("requests", { label = L["BANK_MODE_REQUESTS"], icon = "assignment", order = 20, build = requests.build,
-	refresh = requests.refresh, search = true })
+	refresh = requests.refresh, prepare = requests.prepare, search = true })
 
 ---------------------------------------------------------------------------------------------------------------------
 -- The view
@@ -482,7 +493,9 @@ function View:Redraw()
 			current.build(current.frame)
 		end
 		current.frame:Show()
-		if current.refresh then current.refresh(current.frame) end
+		local prepared = current.prepared   -- what a paced redraw read in slices for this mode (redrawJob, M25.2)
+		current.prepared = nil
+		if current.refresh then current.refresh(current.frame, prepared) end
 	end
 	if panel then panel:Refresh() end
 	self.drawn = (self.drawn or 0) + 1
@@ -505,13 +518,27 @@ function View:SetSearch(text)
 	self:Redraw()
 end
 
--- The data changed: one redraw after the burst, only while the view is visible.
+-- The data changed: one redraw after the burst, only while the view is visible. It is a job of the executor (M25.2,
+-- SPEC-28 SYN-53): never in combat, one waiting at a time, the slow part of a mode (`prepare(frame, yield)`: the rows of
+-- the Requests page) in slices first.
+local function redrawJob(yield)
+	if not (View.frame and View.frame:IsVisible()) then return end
+	local mode = View.mode
+	local m = View.modes[mode]
+	local prepared = m and m.prepare and m.frame and m.prepare(m.frame, yield) or nil
+	if not (View.frame and View.frame:IsVisible()) then return end
+	if m and View.mode == mode then m.prepared = prepared end
+	View:Redraw()
+end
+
 function View:Changed()
 	if self.refreshTimer or not (self.frame and self.frame:IsVisible()) then return end
 	self.refreshTimer = true
 	local scheduled = ns.Compat and ns.Compat.After(View.REFRESH_DELAY, function()
 		View.refreshTimer = nil
-		if View.frame and View.frame:IsVisible() then View:Redraw() end
+		if not (View.frame and View.frame:IsVisible()) then return end
+		if ns.Executor then ns.Executor:Run("write", "bank page", redrawJob, { key = "bank.page" })
+		else View:Redraw() end
 	end)
 	if not scheduled then self.refreshTimer = nil self:Redraw() end
 end

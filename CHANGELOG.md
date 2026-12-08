@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (M25.2: background work in slices, under a cap per frame)
+
+Stutters: Accord's background work no longer runs whole in the frame where it arrives ([SPEC-28 §8](docs/specs/SPEC-28-sync-v2.md)). Same protocol, nothing stored changes.
+
+- **One executor with three queues** (records written into the Store and the modules told; the comparison of summaries; requests) and **a cap of 2 ms of each frame** out of combat. **Nothing runs in combat** (the login summary and the Action Center now wait for the end of a fight too, and the work starts again within half a second of it); in an instance, while the sync pauses there, only what the raid needs there. A small piece of work still runs at once when nothing waits.
+- **Every piece is cut small**: a message of a hundred records is written one record at a time, and the modules hear of each record one listener at a time; the roster is rebuilt a row at a time, the Action Center a provider at a time, the login summary and the sync's summary in slices too. A change that comes while the roster is being rebuilt is no longer lost.
+- **The Bank page** (measured in the owner's session after M25.1 at up to 113 ms and 9 MB a redraw): on top of the one-pass merge of the bank logs (the fix just below), its redraw after a change of the data is a job of the executor, with the rows read a little at a time first; the rows of the log make their texts only when shown (an item the page does not show is no longer asked of the game), and the Requests page no longer sorts its items twice. Offline, with ten guildmates' logs of nine tabs (4,869 entries), a redraw of the log fell from 1.3–1.5 s and 28 MB to 25–100 ms and 3.4 MB with both changes; the table's own sort of a log that long is still one piece over the cap.
+- **`/accord debug cap <ms>`** sets the cap for the session (0.5 to 16 ms), and the new *Executor* section of `/accord debug` shows how the work waited and its longest step. The overload guard of #623 is unchanged.
+- In the simulator: with a cost per unit, a message of 100 records is written over 19 frames, at most 6 records a frame; on the real clock (3 seeds, a Guild Master logging in to 7 guildmates), 389 steps, 17 over the 2 ms cap and none over 16 ms, the worst 14 ms. The clock of the test machine is a wall clock: on a fully loaded machine an earlier run showed 9 of 432 steps over 16 ms, which no later run repeated.
+- Addresses #618 (the game's time limit hit while the chat parsed a slash command, the frame already spent): left open until the owner's measured session. Checked offline only; **not checked in the real client**.
 ### Fixed (the bank page froze the game)
 
 - **Every read of the guild bank logs merged all the copies again from the start**: one copy per guildmate who opened the vault, two at a time, building text keys at every comparison. In the owner's guild (39 log copies, 1,028 entries, 99 events) one read took 56 to 81 ms on their PC, and the bank page, the login summary, the guild goals and the bank requests all read it; their session showed redraws of the page up to 113 ms.

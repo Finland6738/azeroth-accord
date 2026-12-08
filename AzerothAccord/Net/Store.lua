@@ -1089,7 +1089,8 @@ function Store:Accept(set, rec, ctx)
 	stats.accepted = stats.accepted + 1
 	-- a set that keeps how a record came (the auctions' skew rule, SPEC-17 §9.3: a bid heard first hand on GUILD)
 	if def.arrived then def.arrived(records[rec.id], ctx, held) end
-	emit("STORE_CHANGED", set, rec.id, "remote")
+	if ctx.pace and ns.Bus then ns.Bus:EmitPaced(ctx.pace, "STORE_CHANGED", set, rec.id, "remote")   -- SYN-52: in groups
+	else emit("STORE_CHANGED", set, rec.id, "remote") end
 	return true
 end
 
@@ -1124,11 +1125,15 @@ local QUIET = { same = true, older = true, expired = true, roster = true }
 -- that were simply not newer count as neither, nor does one that waits for another in a set with `quietWait`, nor the
 -- QUIET reasons) and the authors whose own account sent a version the guild holds with a higher rev (NET-01: the set
 -- { [author GUID] = true }, or nil).
-function Store:Receive(set, records, sender, dist)
+-- `pace` (a job of the executor, Core/Executor.lua, SPEC-28 SYN-52): called between two records and between two
+-- listeners of a record's STORE_CHANGED, it may put the rest off to the next frame; when it returns false (the guild
+-- changed meanwhile) the records left are not written.
+function Store:Receive(set, records, sender, dist, pace)
 	if type(records) ~= "table" then return 0, 1 end
-	local ctx = { sender = sender, dist = dist }
+	local ctx = { sender = sender, dist = dist, pace = pace }
 	local accepted, rejected = 0, 0
-	for _, rec in ipairs(records) do
+	for i, rec in ipairs(records) do
+		if pace and i > 1 and pace() == false then break end
 		local ok, why = self:Accept(set, rec, ctx)
 		if ok then accepted = accepted + 1
 		elseif not QUIET[why] and not (why == "wait" and Store.SETS[set] and Store.SETS[set].quietWait) then

@@ -189,12 +189,13 @@ local function rowsOf(def, t)
 	return rows
 end
 
--- Reads every provider now.
-function Actions:Compute(t)
+-- Reads every provider now. `yield` (a job of the executor, SPEC-28 SYN-53): called between two providers.
+function Actions:Compute(t, yield)
 	local out = {}
 	if not (Actions.Enabled() and inGuild()) then return out end
 	t = t or compat().ServerTime()
-	for _, def in ipairs(self:Providers()) do
+	for i, def in ipairs(self:Providers()) do
+		if yield and i > 1 then yield() end
 		for _, row in ipairs(rowsOf(def, t)) do out[#out + 1] = row end
 	end
 	sort(out, Actions.Before)
@@ -210,16 +211,28 @@ local function fingerprint(rows)
 	return concat(parts, "\2")
 end
 
--- Reads the list again and says so when it changed. Returns the rows.
-function Actions:Refresh(t)
+-- Reads the list again and says so when it changed. Returns the rows. `yield`: in slices (see Compute); the listeners
+-- of ACTIONS_CHANGED are called one at a time then too.
+function Actions:Refresh(t, yield)
 	local C = compat()
 	state.readAt = C and C.Now() or nil
-	local rows = self:Compute(t)
+	local epoch = state.epoch
+	local rows = self:Compute(t, yield)
+	if epoch ~= state.epoch then return state.rows or {} end   -- a change of role or guild while it read: read again then
 	local print_ = fingerprint(rows)
 	local before = state.print or ""
 	state.rows, state.print = rows, print_
-	if print_ ~= before and ns.Bus then ns.Bus:Emit("ACTIONS_CHANGED") end
+	if print_ ~= before and ns.Bus then ns.Bus:EmitPaced(yield, "ACTIONS_CHANGED") end
 	return rows
+end
+
+-- The reads of the timers go through the executor (Core/Executor.lua, SPEC-28 SYN-53): one waiting at a time.
+local function refreshPaced()
+	if ns.Executor then
+		ns.Executor:Run("write", "actions", function(yield) Actions:Refresh(nil, yield) end, { key = "actions" })
+	else
+		Actions:Refresh()
+	end
 end
 
 -- The list as last read (read now when it never was).
@@ -253,7 +266,7 @@ function Actions:Changed()
 	local scheduled = C and C.After(delay, function()
 		if epoch ~= state.epoch then return end
 		state.timer = false
-		Actions:Refresh()
+		refreshPaced()
 	end)
 	if not scheduled then state.timer = false self:Refresh() end
 end
@@ -311,7 +324,7 @@ end
 
 function Actions:Start()
 	if state.ticker or not Actions.Enabled() or not compat() then return end
-	state.ticker = compat().NewTicker(Actions.TICK, function() Actions:Refresh() end)
+	state.ticker = compat().NewTicker(Actions.TICK, refreshPaced)
 end
 
 -- Ids and counts only: never a name or a title.
