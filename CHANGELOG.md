@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (the bank page froze the game)
+
+- **Every read of the guild bank logs merged all the copies again from the start**: one copy per guildmate who opened the vault, two at a time, building text keys at every comparison. In the owner's guild (39 log copies, 1,028 entries, 99 events) one read took 56 to 81 ms on their PC, and the bank page, the login summary, the guild goals and the bank requests all read it; their session showed redraws of the page up to 113 ms.
+- The copies are now merged in one pass and the result is kept until a log record changes: on the same data the first read takes 9 to 17 ms and the next ones 0.05 ms. What is shown and what is stored are the same as before (checked against the old code on the owner's records and on 4,000 random cases).
+- Checked offline; **not yet checked in the real client**.
+
 ### Fixed (the guild catalogue never asked on WoW Forever)
 
 - **The automatic requests of the realm guild catalogue never left in the game** (M24.3): they waited whenever the client said addon messages are restricted, and WoW Forever says so all the time while the messages go through. In the owner's 2-hour session without a guild: 0 requests, 3,271 meetings skipped as "held" (and 2,365 in combat). They now follow the rule of the send queue: lockdown, an active restriction, or a send the client really refused in the last 60 s. `Chat.CanSend`, which counted the flag alone and had no other caller, is removed.

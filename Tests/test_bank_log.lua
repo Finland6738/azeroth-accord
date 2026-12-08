@@ -115,6 +115,38 @@ describe("entries: time, text and merge", function()
 		eq(Log().Encode(Log().Merge(a, b)), Log().Encode(Log().Merge(b, a)))
 	end)
 
+	it("many copies merged at once give what merging them one after another gives", function()
+		local lists = {
+			{ entry("deposit", "Bob", LINEN, 20, 10 * HOUR), entry("deposit", "Bob", LINEN, 20, 10 * HOUR), entry("withdraw", "Ann", POTION, 1, 2 * DAY) },
+			{ entry("deposit", "Bob", LINEN, 20, 11 * HOUR), entry("deposit", "Ann", LINEN, 5, 12 * HOUR) },
+			{ entry("deposit", "Bob", LINEN, 20, 30 * HOUR), entry("withdraw", "Ann", POTION, 1, 3 * DAY) },
+		}
+		local one = {}
+		for _, list in ipairs(lists) do one = Log().Merge(one, list) end
+		local all = Log().MergeAll(lists, 1)
+		eq(Log().Encode(all), Log().Encode(one))
+		eq(all[1].tab, 1)
+	end)
+
+	it("the merged log is made again only when a record of it changes", function()
+		logRec(BOB, 1, { entry("deposit", "Bob", LINEN, 20, 10 * HOUR) })
+		logRec(ANN, 0, { entry("deposit", "Ann", 0, 500, 10 * HOUR) })
+		local made, mergeAll = 0, Log().MergeAll
+		Log().MergeAll = function(...) made = made + 1 return mergeAll(...) end
+		eq(#Log():Entries(), 2)
+		eq(made, 2, "one per log")
+		local list = Log():Entries()
+		eq(made, 2, "the same records: kept")
+		table.remove(list)
+		eq(#Log():Entries(), 2, "the list is the caller's")
+		logRec(BOB, 1, { entry("deposit", "Bob", LINEN, 20, 10 * HOUR), entry("withdraw", "Bob", POTION, 1, 11 * HOUR) })
+		eq(#Log():Entries(), 3)
+		eq(made, 4, "a record changed: made again")
+		S():Records("bank")[BOB .. ":log:1"].del = true
+		eq(#Log():Entries(), 1, "a record removed")
+		Log().MergeAll = mergeAll
+	end)
+
 	it("a log record is valid with its own id, a tab 0..8 and entries that decode", function()
 		local rec = logRec(ME, 1, { entry("deposit", "Bob", LINEN, 20, 3600) })
 		truthy(A().Bank.ValidRecord(rec))

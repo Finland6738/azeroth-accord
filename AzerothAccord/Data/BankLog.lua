@@ -88,15 +88,23 @@ end
 local function keyOf(e) return concat({ e.kind, e.name, e.itemID, e.count, e.t }, "|") end
 Log.KeyOf = keyOf
 
-local function order(a, b)
-	if a.t ~= b.t then return a.t > b.t end
-	return keyOf(a) < keyOf(b)
+-- Newest first, then by tab (the merged log of all tabs), then by the whole key. The times are coarse, so many entries share
+-- one: the key of each entry is built once per sort, never at every comparison.
+local function sortNewest(list)
+	local keys = {}
+	for i = 1, #list do keys[list[i]] = keyOf(list[i]) end
+	sort(list, function(a, b)
+		if a.t ~= b.t then return a.t > b.t end
+		local x, y = a.tab or -1, b.tab or -1   -- the entries of one record carry none
+		if x ~= y then return x < y end
+		return keys[a] < keys[b]
+	end)
 end
 
 function Log.Encode(entries)
 	local list = {}
 	for _, e in ipairs(entries) do list[#list + 1] = e end
-	sort(list, order)
+	sortNewest(list)
 	local parts = {}
 	for i, e in ipairs(list) do parts[i] = ("%s,%s,%d,%d,%d"):format(e.kind, e.name, e.itemID, e.count, e.t) end
 	return concat(parts, ";")
@@ -123,47 +131,66 @@ local function unitOf(t)
 	return 3600
 end
 
--- The merge of two lists of entries (the same events seen in two captures, or by two guildmates): an entry counts as often
--- as the list that has it most often, never the sum. Two entries are the same event when kind, name, item and count agree
--- and their times are within one bucket (the game's own times are coarse and shift by an hour or a day from one capture
--- to the next); the merged entry keeps the earlier time. Deterministic: the lists are matched in time order.
-function Log.Merge(a, b)
-	local groups, bases = {}, {}
-	local function add(list, which)
-		for _, e in ipairs(list or {}) do
-			local base = concat({ e.kind, e.name, e.itemID, e.count }, "|")
+-- The times of one event in two lists, both in time order: the times within one bucket are one, with the earlier time.
+local function mergeTimes(a, b)
+	local times, i, j = {}, 1, 1
+	while i <= #a and j <= #b do
+		local ta, tb = a[i], b[j]
+		if math.abs(ta - tb) <= max(unitOf(ta), unitOf(tb)) then
+			times[#times + 1] = min(ta, tb); i = i + 1; j = j + 1
+		elseif ta < tb then
+			times[#times + 1] = ta; i = i + 1
+		else
+			times[#times + 1] = tb; j = j + 1
+		end
+	end
+	while i <= #a do times[#times + 1] = a[i]; i = i + 1 end
+	while j <= #b do times[#times + 1] = b[j]; j = j + 1 end
+	return times
+end
+
+-- The merge of lists of entries (the same events seen in several captures, or by several guildmates): an entry counts as
+-- often as the list that has it most often, never the sum. Two entries are the same event when kind, name, item and count
+-- agree and their times are within one bucket (the game's own times are coarse and shift by an hour or a day from one
+-- capture to the next); the merged entry keeps the earlier time. The lists are taken in the order given, each event on its
+-- own, in one pass: the result is that of merging them two at a time, without building a whole log at each step.
+-- `tab`, when given, is written in every entry returned.
+function Log.MergeAll(lists, tab)
+	local groups, all = {}, {}
+	for l = 1, #lists do
+		local touched = {}
+		for _, e in ipairs(lists[l]) do
+			local base = e.kind .. "|" .. e.name .. "|" .. e.itemID .. "|" .. e.count
 			local g = groups[base]
 			if not g then
-				g = { A = {}, B = {}, kind = e.kind, name = e.name, itemID = e.itemID, count = e.count }
+				g = { kind = e.kind, name = e.name, itemID = e.itemID, count = e.count }
 				groups[base] = g
-				bases[#bases + 1] = base
+				all[#all + 1] = g
 			end
-			g[which][#g[which] + 1] = e.t
+			if not g.add then
+				g.add = {}
+				touched[#touched + 1] = g
+			end
+			g.add[#g.add + 1] = e.t
+		end
+		for _, g in ipairs(touched) do
+			sort(g.add)
+			g.times = g.times and mergeTimes(g.times, g.add) or g.add
+			g.add = nil
 		end
 	end
-	add(a, "A"); add(b, "B")
 	local out = {}
-	for _, base in ipairs(bases) do
-		local g = groups[base]
-		sort(g.A); sort(g.B)
-		local times, i, j = {}, 1, 1
-		while i <= #g.A and j <= #g.B do
-			local ta, tb = g.A[i], g.B[j]
-			if math.abs(ta - tb) <= max(unitOf(ta), unitOf(tb)) then
-				times[#times + 1] = min(ta, tb); i = i + 1; j = j + 1
-			elseif ta < tb then
-				times[#times + 1] = ta; i = i + 1
-			else
-				times[#times + 1] = tb; j = j + 1
-			end
+	for _, g in ipairs(all) do
+		for _, t in ipairs(g.times) do
+			out[#out + 1] = { tab = tab, kind = g.kind, name = g.name, itemID = g.itemID, count = g.count, t = t }
 		end
-		while i <= #g.A do times[#times + 1] = g.A[i]; i = i + 1 end
-		while j <= #g.B do times[#times + 1] = g.B[j]; j = j + 1 end
-		for _, t in ipairs(times) do out[#out + 1] = { kind = g.kind, name = g.name, itemID = g.itemID, count = g.count, t = t } end
 	end
-	sort(out, order)
+	sortNewest(out)
 	return out
 end
+
+-- The merge of two lists (either may be nil).
+function Log.Merge(a, b) return Log.MergeAll({ a or {}, b or {} }) end
 
 -- The shape rule of a log record (Bank.ValidRecord).
 function Log.ValidRecord(rec)
@@ -216,36 +243,61 @@ local function entriesOf(rec)
 	return list
 end
 
+-- The merged log of each question, kept while the records it was made from are the same: reading the guild's logs took
+-- 56 to 81 ms in a guild with 39 of them, and the bank page, the login summary, the goals and the requests all ask.
+local merged = {}   -- opts.tab or "all" -> { ids, texts, list }
+
+local function sameRecords(held, records)
+	if not held or #held.ids ~= #records then return false end
+	for i, rec in ipairs(records) do
+		if held.ids[i] ~= rec.id or held.texts[i] ~= rec.e then return false end
+	end
+	return true
+end
+
+local function mergeRecords(records)
+	local ids, texts, list = {}, {}, {}
+	local i = 1
+	while i <= #records do
+		local tab, lists = records[i].tab, {}
+		while records[i] and records[i].tab == tab do
+			lists[#lists + 1] = entriesOf(records[i])
+			ids[i], texts[i] = records[i].id, records[i].e
+			i = i + 1
+		end
+		for _, e in ipairs(Log.MergeAll(lists, tab)) do list[#list + 1] = e end
+	end
+	sortNewest(list)
+	return { ids = ids, texts = texts, list = list }
+end
+
 -- Every entry this client may see, newest first, each event once: { tab, kind, name, itemID, count, t }. For tab 0 (the
 -- money log) `count` is the amount in copper. The records of each log (one per guildmate who read it) are merged with
--- Log.Merge in the order of their ids. opts.tab keeps one log.
+-- Log.MergeAll in the order of their ids. opts.tab keeps one log. The list is the caller's; the entries in it are shared
+-- with the next call, so they are only read.
 function Log:Entries(opts)
 	opts = opts or {}
 	local S, Bank = ns.Store, ns.Bank
 	if not (S and Bank) then return {} end
-	local byTab = {}
+	local records = {}
 	for _, rec in pairs(S:Records("bank")) do
 		if type(rec) == "table" and rec.kind == "log" and type(rec.tab) == "number" and rec.del ~= true
 			and (opts.tab == nil or opts.tab == rec.tab) and (rec.tab == Log.MONEY_TAB or Bank:CanSee(rec)) then
-			local list = byTab[rec.tab]
-			if not list then list = {} byTab[rec.tab] = list end
-			list[#list + 1] = rec
+			records[#records + 1] = rec
 		end
+	end
+	sort(records, function(x, y)
+		if x.tab ~= y.tab then return x.tab < y.tab end
+		return x.id < y.id
+	end)
+	local key = opts.tab or "all"
+	local held = merged[key]
+	if not sameRecords(held, records) then
+		held = mergeRecords(records)
+		merged[key] = held
 	end
 	local out = {}
-	for tab, records in pairs(byTab) do
-		sort(records, function(x, y) return x.id < y.id end)
-		local merged = {}
-		for _, rec in ipairs(records) do merged = Log.Merge(merged, entriesOf(rec)) end
-		for _, e in ipairs(merged) do
-			out[#out + 1] = { tab = tab, kind = e.kind, name = e.name, itemID = e.itemID, count = e.count, t = e.t }
-		end
-	end
-	sort(out, function(a, b)
-		if a.t ~= b.t then return a.t > b.t end
-		if a.tab ~= b.tab then return a.tab < b.tab end
-		return keyOf(a) < keyOf(b)
-	end)
+	for i = 1, #held.list do out[i] = held.list[i] end
 	return out
 end
 
@@ -409,7 +461,7 @@ if ns.addon then
 				if rec and rec.kind == "money" then Log:RecordMoney(rec) end
 			end
 		end)
-		ns.Bus:On("GUILD_CHANGED", function() decoded = {} end)
+		ns.Bus:On("GUILD_CHANGED", function() decoded, merged = {}, {} end)
 	end
 	if ns.OnEnable then ns.OnEnable(function() if ns.GuildKey and ns.GuildKey:Current() then Log:Ingest() end end) end
 end
