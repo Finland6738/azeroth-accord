@@ -1,6 +1,7 @@
--- The pause of the guild sync inside instances (SPEC-02 §4.8, owner 2026-12-04, #580 #571): no sync traffic in a dungeon,
--- the received summaries dropped before decoding, the catch-up after leaving, spread over RESUME_DELAY, the exceptions
--- (the raid's sets, the answers to the player's own requests, the other modules' messages) and the setting switched off.
+-- The pause of the guild sync (SPEC-02 §4.8, SPEC-28 SYN-20; M25.3), always on. In an instance, on a flight and in a
+-- vehicle: no sync traffic, the received summaries dropped before decoding, the catch-up afterwards, spread over
+-- RESUME_DELAY, the exceptions (the raid's sets, the answers to the player's own requests, the other modules'
+-- messages). In combat: nothing is dropped, everything waits, and goes on a random COMBAT_RESUME after the fight.
 
 -- Every client writes its own account record through its Store (as in test_sync_sim.lua).
 local function write(c, extra)
@@ -14,10 +15,8 @@ local function has(c, author, n)
 	return rec ~= nil and rec.n == n
 end
 
--- The loading screen of an instance (Mock.world.inInstance, read by IsInInstance) and of the way out. The setting is
--- off by default (owner, 2026-12-04, SPEC-10 Q265): `enter` switches it on, unless `keep` leaves it as it is.
-local function enter(c, kind, keep)
-	if not keep then truthy(c:addon().SettingsModel.Set("syncPause", true)) end
+-- The loading screen of an instance (Mock.world.inInstance, read by IsInInstance) and of the way out.
+local function enter(c, kind)
 	c.Mock.world.inInstance, c.Mock.world.instanceType = true, kind or "party"
 	c.Mock.Fire("PLAYER_ENTERING_WORLD", false, false)
 end
@@ -218,44 +217,137 @@ describe("what keeps working inside an instance", function()
 	end)
 end)
 
-describe("the setting", function()
-	it("switched off, the sync runs inside an instance as before", function()
-		local sim = Sim.new{ clients = 2, seed = 28 }
+describe("on a flight and in a vehicle", function()
+	local function fly(c, on)
+		c.Mock.world.onTaxi = on
+		c.Mock.Fire(on and "PLAYER_CONTROL_LOST" or "PLAYER_CONTROL_GAINED")
+	end
+
+	it("pauses on a flight and catches up after the landing, not at once", function()
+		local sim = Sim.new{ clients = 2, seed = 31 }
 		for i = 1, 2 do write(sim:client(i), 0) end
 		sim:advance(60)
 		local a, b = sim:client(1), sim:client(2)
-		truthy(a:addon().SettingsModel.Set("syncPause", false))
-		enter(a, nil, true)
+		fly(a, true)
+		truthy(a:addon().Sync:Paused())
+		eq(a:addon().Sync.state.pauseReason, "flight")
+		write(a, 1)
+		sim:advance(60)
+		falsy(has(b, a, 1))
+		fly(a, false)
 		falsy(a:addon().Sync:Paused())
-		write(a, 7)
-		sim:advance(10)
-		truthy(has(b, a, 7), "the change went out after the batch")
-		eq(a:addon().Transport:Stats().rxReasons.paused, nil)
+		local ok, took = sim:advanceUntil(function() return has(b, a, 1) end, 400)
+		truthy(ok, "converged after landing")
+		truthy(took >= a:addon().Sync.RESUME_DELAY[1], "after the resume delay, took " .. took)
 	end)
 
-	it("is off by default; switched on, it pauses, and switching it off inside resumes at once", function()
-		local sim = Sim.new{ clients = 2, seed = 29 }
+	it("sees a flight the client reports a moment after its event, and a landing without one", function()
+		local sim = Sim.new{ clients = 2, seed = 32 }
+		sim:advance(60)
+		local a = sim:client(1)
+		a.Mock.Fire("PLAYER_CONTROL_LOST")   -- not on the taxi yet
+		falsy(a:addon().Sync:Paused())
+		a.Mock.world.onTaxi = true
+		sim:advance(a:addon().Sync.CONTROL_CHECK + 1)
+		truthy(a:addon().Sync:Paused())
+		a.Mock.world.onTaxi = false   -- the landing's event is lost
+		sim:advance(a:addon().Sync.RIDE_CHECK + 1)
+		falsy(a:addon().Sync:Paused())
+	end)
+
+	it("pauses in a vehicle of the player, not of another unit", function()
+		local sim = Sim.new{ clients = 2, seed = 33 }
+		sim:advance(60)
+		local a = sim:client(1)
+		a.Mock.world.inVehicle = true
+		a.Mock.Fire("UNIT_ENTERED_VEHICLE", "party1")
+		falsy(a:addon().Sync:Paused())
+		a.Mock.Fire("UNIT_ENTERED_VEHICLE", "player")
+		truthy(a:addon().Sync:Paused())
+		eq(a:addon().Sync.state.pauseReason, "vehicle")
+		a.Mock.world.inVehicle = false
+		a.Mock.Fire("UNIT_EXITED_VEHICLE", "player")
+		falsy(a:addon().Sync:Paused())
+	end)
+end)
+
+describe("in combat", function()
+	local function fight(c, on)
+		c.Mock.world.inCombat = on
+		c.Mock.Fire(on and "PLAYER_REGEN_DISABLED" or "PLAYER_REGEN_ENABLED")
+	end
+
+	it("sends nothing, then waits a random moment after the fight", function()
+		local sim = Sim.new{ clients = 2, seed = 34 }
 		for i = 1, 2 do write(sim:client(i), 0) end
 		sim:advance(60)
 		local a, b = sim:client(1), sim:client(2)
-		eq(a:addon().SettingsModel.Get("syncPause"), false)
-		enter(a, nil, true)
-		falsy(a:addon().Sync:Paused(), "off by default: no pause")
-		truthy(a:addon().SettingsModel.Set("syncPause", true))
-		truthy(a:addon().Sync:Paused())
-		write(a, 8)
+		local Sync = a:addon().Sync
+		fight(a, true)
+		local from = #a.Mock.chat.sent
+		write(a, 1)
+		sim:advance(120)
+		for _, t in ipairs(SYNC) do isNil(typesSince(a, from)[t], t .. " sent in the fight") end
+		fight(a, false)
+		truthy(Sync:Holding())
+		local wait = Sync.state.calmAt - a:addon().Compat.Now()
+		truthy(wait >= Sync.COMBAT_RESUME[1] and wait <= Sync.COMBAT_RESUME[2], "drawn in the range: " .. wait)
+		sim:advance(Sync.COMBAT_RESUME[1] - 1)
+		for _, t in ipairs(SYNC) do isNil(typesSince(a, from)[t], t .. " sent too soon") end
+		local ok = sim:advanceUntil(function() return has(b, a, 1) end, 120)
+		truthy(ok, "the change went out afterwards")
+		falsy(Sync:Holding())
+	end)
+
+	it("draws a different pause on each client of a raid", function()
+		local sim = Sim.new{ clients = 6, seed = 35 }
+		sim:advance(60)
+		for i = 1, 6 do fight(sim:client(i), true) end
+		local lo, hi = math.huge, -math.huge
+		for i = 1, 6 do
+			fight(sim:client(i), false)
+			local at = sim:client(i):addon().Sync.state.calmAt
+			lo, hi = math.min(lo, at), math.max(hi, at)
+		end
+		truthy(hi - lo > 1, "spread, " .. (hi - lo))
+	end)
+
+	it("keeps what is already queued, except what the player asked for by hand", function()
+		local sim = Sim.new{ clients = 2, seed = 36 }
+		sim:advance(60)
+		local a = sim:client(1)
+		local T = a:addon().Transport
+		a.Mock.world.inCombat = true
+		local from = #a.Mock.chat.sent
+		truthy(T:Send("GUILD", { t = "HELLO", s = "" }, { key = "HELLO", rate = "HELLO_CLICK" }))
+		truthy(T:Send("GUILD", { t = "REQ", s = "accounts", a = {} }, { byHand = true }))
+		truthy(T:Send("GUILD", { t = "GASK", h = "" }))
 		sim:advance(30)
-		falsy(has(b, a, 8))
-		truthy(a:addon().SettingsModel.Set("syncPause", false))
-		falsy(a:addon().Sync:Paused())
-		truthy(sim:advanceUntil(function() return has(b, a, 8) end, 120), "the waiting change went out")
+		local sent = typesSince(a, from)
+		isNil(sent.HELLO, "the summary waits")
+		eq(sent.REQ, 1, "the request by hand went")
+		eq(sent.GASK, 1, "another module's message went")
+		a.Mock.world.inCombat = false
+		sim:advance(10)
+		eq(typesSince(a, from).HELLO, 1, "and it goes after the fight, not lost")
+	end)
+end)
+
+describe("the pause has no switch", function()
+	it("a switch saved by an older version is ignored", function()
+		local sim = Sim.new{ clients = 2, seed = 29 }
+		sim:advance(60)
+		local a = sim:client(1)
+		a:addon().Config.db.account.settings.syncPause = false
+		enter(a)
+		truthy(a:addon().Sync:Paused())
+		isNil(a:addon().SettingsModel.Get("syncPause"))
 	end)
 
 	it("the status line says the sync is paused", function()
 		T.boot(function() Mock.guild.Set{ name = "Accord", myRank = 3 } end)
 		notNil(AzerothAccord.GuildKey:Current(), "in a guild")
 		falsy(AzerothAccord.Shell.StatusText():find("paused", 1, true))
-		truthy(AzerothAccord.SettingsModel.Set("syncPause", true))
 		Mock.world.inInstance = true
 		Mock.Fire("PLAYER_ENTERING_WORLD", false, false)
 		truthy(AzerothAccord.Sync:Paused())

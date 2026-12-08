@@ -713,6 +713,7 @@ function Transport:Send(dist, msg, opts)
 		attempts = 0, notBefore = 0, onSent = opts.onSent, onFail = opts.onFail,
 		guild = opts.guildless ~= true and guildKey() or nil, guildless = opts.guildless == true or nil,
 		officerOnly = opts.officerOnly == true or nil, keepPlace = opts.keepPlace == true or nil,
+		byHand = opts.byHand == true or nil,   -- the player asked for it: it does not wait for the end of a fight
 	})
 end
 
@@ -810,6 +811,12 @@ local function freeLane(item)
 	if lane and lane.item == item then state.lanes[key] = nil end
 end
 
+-- true for a message another module keeps in the queue for now: Transport.HoldFilter, the sync's pause in combat
+-- (SPEC-02 §4.8, Net/Sync.lua).
+local function heldBack(item)
+	return Transport.HoldFilter ~= nil and Transport.HoldFilter(item) == true
+end
+
 -- The first message that may go now, in priority order; nil when none may. During a boss encounter only ALERT goes.
 -- A message in pieces waits while another one is leaving on its lane (NET-03).
 local function pick(t, current, boss)
@@ -818,6 +825,7 @@ local function pick(t, current, boss)
 		local last = state.lastAt[item.dist]
 		local ok = item.notBefore <= t and (state.holdUntil[item.dist] or 0) <= t
 			and (not boss or item.prio == "ALERT")
+			and not heldBack(item)
 			and (last == nil or t - last >= gap - 1e-9)
 			and (item.guild == nil or item.guild == current)
 		if ok and item.multi and laneBusy(item, t) then ok = false end
@@ -837,7 +845,7 @@ local function nextDeadline(t, current, boss, closed)
 		if item.ttl then consider(item.bornAt + item.ttl) end
 		if item.guild and state.guildlessSince then consider(state.guildlessSince + Transport.GUILDLESS_GRACE) end
 		if not closed then
-			if (item.guild and item.guild ~= current) or (boss and item.prio ~= "ALERT") then
+			if (item.guild and item.guild ~= current) or (boss and item.prio ~= "ALERT") or heldBack(item) then
 				consider(t + Transport.GATE_RECHECK)
 			else
 				local last = state.lastAt[item.dist]
@@ -1285,7 +1293,7 @@ function Transport:DebugLines()
 	elseif st.flagged then mode = mode .. ", the client says restricted but sends go through" end
 	if st.held then mode = mode .. ", held (" .. tostring(st.held) .. ")" end
 	if state.boss then mode = mode .. ", boss encounter (only ALERT messages go)" end   -- NET-04
-	if state.pausedTypes then mode = mode .. ", sync paused in an instance (its messages dropped before decoding)" end
+	if state.pausedTypes then mode = mode .. ", sync paused (its messages dropped before decoding)" end
 	local lines = {
 		("Transport: %s, prefix %s, registered %s"):format(mode, tostring(Transport.PREFIX), Transport.registered and "yes" or "no"),
 		("  queued %d (guild %d, officer %d, whisper %d), in flight %d, restored at login %d"):format(st.queued,

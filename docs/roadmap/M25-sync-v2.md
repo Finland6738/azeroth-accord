@@ -55,9 +55,10 @@ Rules for every step: one pull request, with its tests; no step starts before th
 - Branch: `step/m25-3-pause`
 - Depends on: M25.2
 - Spec: SPEC-28 §5 (SYN-20), §12 point 5
+- Status: **done in code (2026-12-08)**, the check in the game open. Always on in instances, in combat (nothing dropped; sends again 3–15 s after the fight), on a flight path and in a vehicle. Boats and zeppelins left out: the client has no function for them ([SPEC-28 §5](../specs/SPEC-28-sync-v2.md)).
 - Scope: the pause in an instance and in combat is always on, with a random delay after it; check in the dump `../WoW-Addons/docs/api.json` whether the client reports flight and transports (taxi, vehicle, boat, zeppelin) reliably, and in game; add them only if it does, and write the result in SPEC-28 either way.
 - Done when:
-  - [ ] Tests for the pause and the delayed resume; the dump check is written down. **Claude cannot verify flight and transports in game: that stays open for the owner.**
+  - [x] Tests for the pause and the delayed resume; the dump check is written down. **Claude cannot verify flight and transports in game: that stays open for the owner.**
 - Suggested: Sonnet, medium.
 
 ## M25.4 — Manifest with 128-bit fingerprints

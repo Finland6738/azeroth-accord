@@ -578,7 +578,7 @@ local function autoBlocked()
 	local C = compat()
 	if C.InCombat() then return "combat" end
 	if ns.Transport.BossSilence() then return "boss" end
-	if ns.Sync and ns.Sync.PauseEnabled() and (C.InInstance()) then return "instance" end
+	if (C.InInstance()) then return "instance" end
 	if ns.Transport.Blocked() then return "held" end   -- the ask would expire in the queue and the guild would sleep
 	if loginAt and now() - loginAt < ns.Transport.GUILDLESS_GRACE then return "login" end
 	return nil

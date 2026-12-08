@@ -1023,6 +1023,16 @@ function Compat.InInstance()
 	return values[1] and true or false, str(values[2])
 end
 
+-- UnitOnTaxi and UnitInVehicle (system Unit): on a flight path, in a vehicle; false when the function is missing. The
+-- client has none for boats and zeppelins (SPEC-28 §5).
+function Compat.OnTaxi()
+	return (first("UnitOnTaxi", "player")) and true or false
+end
+
+function Compat.InVehicle()
+	return (first("UnitInVehicle", "player")) and true or false
+end
+
 -- GetInstanceInfo (system Instance): { name, kind, difficulty } of the instance the player is in, nil outside (M19.13).
 function Compat.InstanceInfo()
 	local v = all("GetInstanceInfo")

@@ -138,13 +138,25 @@ Da verificare nella progettazione di dettaglio: gli insiemi con regole proprie (
 |---|---|---|
 | **Sempre** | presenza dei client, `accounts`, ciò che genera un avviso che deve arrivare (richieste alla banca, candidature, eventi di raid, raduni, annunci) | in background, entro 15–30 minuti dall'accesso |
 | **A richiesta** | ricette, banca, missioni, manuale, build, sondaggi, statistiche e tutto il resto | quando il giocatore apre la pagina che li mostra, e solo quell'insieme |
-| **Mai adesso** | tutto tranne i messaggi urgenti | in istanza, in volo, su una nave o uno zeppelin, in combattimento; riprende dopo, con un ritardo casuale |
+| **Mai adesso** | tutto tranne i messaggi urgenti | in istanza, in volo, in un veicolo, in combattimento (navi e zeppelin no: il client non li segnala); riprende dopo, con un ritardo casuale |
 
 - **SYN-20** La pausa in istanza è sempre attiva, senza interruttore (proprietario, 2026-12-04). Estesa a volo e trasporti **se il client li segnala in modo affidabile**: da verificare sul dump e nel gioco.
 - **SYN-21** Una pagina che aspetta i suoi dati lo dice (stato di caricamento, [SPEC-09](SPEC-09-quality-release.md)) e mostra quelli che ha.
 - **SYN-22** Un nuovo arrivato non riceve più l'archivio intero: riceve il livello "sempre" e poi ciò che apre.
 
 Quali insiemi stanno in quale livello è una decisione del proprietario (§12).
+
+**Stato di SYN-20 (M25.3, 2026-12-08): fatto nel codice, da provare nel gioco.** Le regole sono in [SPEC-02 §4, punto 8](SPEC-02-network-protocol.md#4-sincronizzazione). La pausa in istanza non ha più l'interruttore. In combattimento nulla si scarta: Sync non manda nulla e riprende 3–15 s (a caso) dopo la fine. All'uscita da un'istanza, da un volo o da un veicolo riprende dopo 5–60 s.
+
+Controllo del dump del client (`../WoW-Addons/docs/api.json`, versione 1.60.1, build 70170):
+
+| Caso | Cosa dice il client | Esito |
+|---|---|---|
+| Volo (taxi) | `UnitOnTaxi("player")` (booleano, mai nil); eventi `PLAYER_CONTROL_LOST` e `PLAYER_CONTROL_GAINED` | **in pausa** |
+| Veicolo | `UnitInVehicle("player")`; eventi `UNIT_ENTERED_VEHICLE` e `UNIT_EXITED_VEHICLE` | **in pausa** (nei contenuti di oggi di veicoli forse non ce ne sono) |
+| Nave, zeppelin | nessuna funzione e nessun evento dice che il giocatore è su un trasporto | **fuori** |
+
+Dedurre una nave dalla posizione che cambia a velocità zero non è affidabile e non si fa. Il dump dice solo che le funzioni esistono: che rispondano giusto nel gioco lo deve provare il proprietario.
 
 ## 6. Protocollo v2
 
@@ -185,7 +197,7 @@ Nessuna compatibilità con la v1 e nessun ritorno alla v1 quando un client v2 ne
 **Stato (M25.2, 2026-12-08): fatto nel codice, da misurare nel gioco** (`Core/Executor.lua`).
 
 - **Le tre code** (SYN-50): `write` (i record scritti nello Store e gli avvisi ai moduli: la ricostruzione del roster, il Centro azioni, il riepilogo all'accesso, la pagina Banca ridisegnata dopo un cambiamento dei dati), `check` (il confronto dei riassunti `HELLO`, `BHELLO`, `OHELLO`, `DIGEST` e la lettura del riassunto prima di un `HELLO` mandato; le impronte di M25.4 verranno qui), `receive` (le richieste `REQ`). Si svuotano in quest'ordine, ognuna nell'ordine di arrivo.
-- **Il tetto** (SYN-51): 2 ms di lavoro per fotogramma fuori dal combattimento, 0 in combattimento; in istanza, mentre la sincronizzazione vi è in pausa (SPEC-02 §4.8: l'impostazione di oggi, sempre attiva da M25.3), girano solo i lavori che il raid vi serve (i `REC` che vi si scrivono), con il tetto normale. Un lavoro gira subito, nel fotogramma in cui arriva, finché nulla aspetta e il fotogramma ha ancora posto; altrimenti aspetta i fotogrammi dopo. Mentre nulla di ciò che aspetta può girare (in combattimento, in istanza, Accord in pausa) l'esecutore non controlla a ogni fotogramma ma ogni 0,5 s; anche il riepilogo all'accesso e il Centro azioni aspettano quindi la fine del combattimento. `/accord debug cap <ms>` cambia il tetto per la sessione (da 0,5 a 16 ms) e la sezione *Executor* di `/accord debug` dice lavori, attese, picchi delle code e il passo peggiore.
+- **Il tetto** (SYN-51): 2 ms di lavoro per fotogramma fuori dal combattimento, 0 in combattimento; in istanza, mentre la sincronizzazione vi è in pausa (SPEC-02 §4.8, sempre attiva da M25.3; in volo e in un veicolo il tetto resta quello normale), girano solo i lavori che il raid vi serve (i `REC` che vi si scrivono), con il tetto normale. Un lavoro gira subito, nel fotogramma in cui arriva, finché nulla aspetta e il fotogramma ha ancora posto; altrimenti aspetta i fotogrammi dopo. Mentre nulla di ciò che aspetta può girare (in combattimento, in istanza, Accord in pausa) l'esecutore non controlla a ogni fotogramma ma ogni 0,5 s; anche il riepilogo all'accesso e il Centro azioni aspettano quindi la fine del combattimento. `/accord debug cap <ms>` cambia il tetto per la sessione (da 0,5 a 16 ms) e la sezione *Executor* di `/accord debug` dice lavori, attese, picchi delle code e il passo peggiore.
 - **Le unità** (SYN-52): un lavoro è una coroutine che chiama `yield()` fra le sue unità, e `yield()` rimanda il resto al fotogramma dopo solo quando il tetto è raggiunto. Le unità: un record ricevuto, un ascoltatore di `STORE_CHANGED`, `ROSTER_UPDATED` e `ACTIONS_CHANGED` (`Bus:EmitPaced`), una riga del roster, un fornitore del Centro azioni, un record e un gruppo del riassunto di Sync, un oggetto o una voce del registro della pagina Banca. `yield()` non si chiama mai dentro un `pcall` del lavoro (Lua 5.1 non lo permette): una funzione che può fermarsi riceve `yield` come argomento, gli altri chiamanti non lo passano. Un cambiamento di gilda ferma ciò che resta; il riassunto di Sync letto a rate si tiene solo se nulla è cambiato nel frattempo.
 - **Roster** (SYN-53): una generazione conta i cambiamenti; uno arrivato durante la ricostruzione lascia la lista vecchia (`IsStale`) e non si perde, e la ricostruzione di un lettore finita prima vince su una più lenta.
 - **Limiti** (SYN-54): 300 lavori per coda; i messaggi di Sync in attesa fino a `DEFER_MAX` (300), di ogni riassunto solo l'ultimo del mittente, il resto lasciato fuori e contato. L'esecutore non fa nulla mentre la protezione #623 ha messo Accord in pausa.

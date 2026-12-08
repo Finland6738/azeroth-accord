@@ -32,11 +32,10 @@ local function changeAll()
 	M().Set("notifyDecision", false)
 	M().SetToastSeconds(10)
 	M().SetQuiet("on", true)
-	M().Set("syncPause", true)
 	M().ToggleColumn("zone")
 end
 
-local GROUPS = { "look", "notices", "columns", "data" }
+local GROUPS = { "look", "notices", "columns" }
 
 describe("restore defaults, card by card", function()
 	before_boot(guild(3))
@@ -89,9 +88,9 @@ describe("restore defaults, card by card", function()
 	it("leaves the data alone", function()
 		local f = open()
 		A().Contacts:SetDiscord("bob_the_mage")
-		M().Set("syncPause", true)
-		confirm(f.restore.data)
-		eq(M().Get("syncPause"), false)
+		M().SetLook("effects", false)
+		confirm(f.restore.look)
+		eq(M().GetLook("effects"), true)
 		eq(A().Contacts:OwnDiscord(), "bob_the_mage")
 	end)
 

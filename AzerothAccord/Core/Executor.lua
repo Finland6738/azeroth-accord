@@ -80,7 +80,7 @@ local function paused() return ns.Perf ~= nil and ns.Perf.Paused() end
 function Executor:Cap()
 	local C = compat()
 	if C and C.InCombat() then return Executor.CAP_COMBAT, false end
-	if C and C.InInstance() and not (ns.Sync and ns.Sync.PauseEnabled and not ns.Sync.PauseEnabled()) then
+	if C and C.InInstance() then
 		return Executor.CAP_INSTANCE > 0 and Executor.CAP_INSTANCE or Executor.CAP, true
 	end
 	return Executor.CAP, false

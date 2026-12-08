@@ -111,15 +111,21 @@
 -- ones simply not newer) put the sender in quarantine (Transport:Quarantine). The first HELLO after login waits
 -- HELLO_DELAY[1] + random(0, HELLO_DELAY[2] + authors / 10) seconds, so a thousand logins after a restart spread out.
 --
--- The pause in instances (SPEC-02 §4.8, owner 2026-12-04, #580 #571): while the player is in a dungeon, raid, battleground,
--- arena or scenario (Compat.InInstance) and the setting `syncPause` is on (the default), the sync starts no work of its
--- own. Transport drops the received HELLO, BHELLO, OHELLO, DIGEST and REQ before decoding them, and the ones still
--- waiting to be sent (PAUSED_TYPES); no HELLO, push or request goes out (their timers do nothing). A REC is decoded (its
--- set is in the body) and stored only when it came by WHISPER (the answer to something the player asked for by hand:
--- RequestSet, RequestGuides, a group listing) or its set is an instance set (Sync.InInstanceSet: the short-lived sets and
--- INSTANCE_SETS, what the raid needs inside the raid). Local changes are saved as usual; those of the instance sets
--- go out after the batch, the others wait in `dirty`. On leaving, after a random RESUME_DELAY (a raid of 40 leaving
--- together does not send at once), the waiting changes go out and a normal HELLO starts the catch-up.
+-- The pause (SPEC-02 §4.8, SPEC-28 SYN-20; M25.3), always on, in two forms.
+-- Away (Sync:Paused): in a dungeon, raid, battleground, arena or scenario (Compat.InInstance), on a flight path
+-- (Compat.OnTaxi) or in a vehicle (Compat.InVehicle), the sync starts no work of its own. Transport drops the received
+-- HELLO, BHELLO, OHELLO, DIGEST and REQ before decoding them, and the ones still waiting to be sent (PAUSED_TYPES); no
+-- HELLO, push or request goes out (their timers do nothing). A REC is decoded (its set is in the body) and stored only
+-- when it came by WHISPER (the answer to something the player asked for by hand: RequestSet, RequestGuides, a group
+-- listing) or its set is an instance set (Sync.InInstanceSet: the short-lived sets and INSTANCE_SETS, what the raid needs
+-- inside the raid). Local changes are saved as usual; those of the instance sets go out after the batch, the others wait
+-- in `dirty`. When it ends, after a random RESUME_DELAY (a raid of 40 leaving together does not send at once), the
+-- waiting changes go out and a normal HELLO starts the catch-up. Boats and zeppelins are not here: the client has no
+-- function that says the player is on one (SPEC-28 §5).
+-- Combat (Sync:Holding): nothing is dropped, everything waits. The sync's timers wait, the messages already queued stay
+-- in the send queue (Sync.HoldsMessage, Transport.HoldFilter; not what the player asked for by hand), the received ones
+-- wait in the executor (Core/Executor.lua). It goes on after a random COMBAT_RESUME from the end of the fight, so the
+-- clients of a raid do not all send in the same second.
 -- Not paused: the other modules' messages (likes, kudos, polls, rallies' RASK, the group finder's GASK and GAPP, the
 -- item level's GEAR, ...), which a player sends by hand; the boss silence of Transport (SPEC-14 §10) stays as it is.
 local ADDON_NAME, ns = ...
@@ -141,6 +147,9 @@ Sync.BATCH = 5                      -- seconds a local change waits, so several 
 Sync.HI_DELAY = { 2, 30 }         -- seconds before the answer to a first HELLO (the presence reply)
 Sync.BACKLOG = 40                   -- whispers waiting before a repeated one takes the place of the same one (#580)
 Sync.COMBAT_RETRY = 5               -- seconds a timer that ran out in combat waits more (#580)
+Sync.COMBAT_RESUME = { 3, 15 }      -- seconds after a fight before the sync sends again (SPEC-02 §4.8)
+Sync.RIDE_CHECK = 10                -- seconds between two looks while a flight or a vehicle pauses the sync
+Sync.CONTROL_CHECK = 1              -- the client may say "on a flight" a moment after its event
 -- The record stream (2026-12-04): many records are never turned into messages at once. A list of more than
 -- STREAM_OVER records is built STREAM_STEP messages at a time, every STREAM_EVERY seconds, and only while fewer than
 -- STREAM_ROOM messages wait in the send queue: the queue is never overrun and no frame builds a whole archive.
@@ -195,6 +204,8 @@ Sync.HB_SERVED = 60                 -- seconds an answer of one author's pages i
 Sync.RESUME_DELAY = { 5, 60 }       -- seconds after leaving an instance before the waiting changes and the HELLO (SPEC-02 §4.8)
 -- the types Transport drops before decoding while the sync pauses (SPEC-02 §4.8): the summaries and the requests
 Sync.PAUSED_TYPES = { HELLO = true, BHELLO = true, OHELLO = true, DIGEST = true, REQ = true }
+-- the types of the sync that stay in the send queue in combat (SPEC-02 §4.8): all of them, RECs too
+Sync.COMBAT_TYPES = { HELLO = true, BHELLO = true, OHELLO = true, DIGEST = true, REQ = true, REC = true }
 -- the sets that keep travelling inside an instance, with the short-lived ones (Store.IsVolatile): the raid's events and
 -- sign-ups, its season roster and the guild settings of the loot (M10, M11)
 Sync.INSTANCE_SETS = { raidev = true, season = true, guildcfg = true }
@@ -238,8 +249,11 @@ local function resetState()
 		digested = {},         -- lower-case sender -> true: its DIGEST to the current BHELLO was handled
 		sentBack = {},         -- lower-case sender -> when its own records were last sent back to it (NET-01)
 		bhelloAt = nil,        -- when this client last sent a BHELLO
-		paused = false,        -- the sync pauses in an instance (SPEC-02 §4.8); pausedAt: since when
+		paused = false,        -- the sync pauses: instance, flight, vehicle (SPEC-02 §4.8); pausedAt: since when
 		pausedAt = nil,
+		pauseReason = nil,     -- "instance", "flight" or "vehicle" while paused
+		rideWatch = false,     -- a look at the flight or the vehicle is already scheduled
+		calmAt = nil,          -- after a fight: the sync sends again from this time (COMBAT_RESUME)
 		batchTimer = nil, helloTimer = nil, timers = {},
 		streams = {}, streamTimer = nil, streamAt = 0,   -- record lists being sent a few messages at a time
 		pushed = {},           -- lower-case peer -> { [scope .. group key] = "<mine t>|<theirs t>", ["<set>|<id>"] =
@@ -256,7 +270,7 @@ local function resetState()
 			bhellosSent = 0, bhellosHeard = 0, digestsSent = 0, digestsHeard = 0, flood = 0, oversized = 0, quarantined = 0,
 			hbRequests = 0, hbAnswers = 0, sentBack = 0, hbServedSkipped = 0, bkRequests = 0, bkAnswers = 0,
 			bkGuideRequests = 0, bkGuideAsks = 0, bkGuideAnswers = 0,
-			pauses = 0, pausedRec = 0, pausedSkipped = 0, pausedHello = 0, resumes = 0,
+			pauses = 0, pausedRec = 0, pausedSkipped = 0, pausedHello = 0, resumes = 0, combatResumes = 0,
 			deferred = 0, deferredPeak = 0, deferredDropped = 0, postponed = 0,
 			streamsStarted = 0, streamsDone = 0, streamsSame = 0, streamsDropped = 0, streamsPeak = 0, streamSteps = 0,
 			streamMessages = 0, pushRepeats = 0, pushRepeatSets = {}, reqRepeats = 0, answersServed = 0 },
@@ -1094,17 +1108,20 @@ local function remember(sender, entries, ...)
 end
 
 local function fighting() return compat().InCombat() end
+-- in a fight, or in the random pause after it (SPEC-02 §4.8)
+local function holding() return fighting() or (state.calmAt ~= nil and now() < state.calmAt) end
 
 -- A cancellable one-shot timer, remembered so a change of guild cancels it. One that runs out in combat waits
--- COMBAT_RETRY seconds more, again and again until the fight is over (#580): HELLO, pushes, requests, the local batch.
+-- COMBAT_RETRY seconds more, again and again until the fight is over (#580), and then to the end of the random pause
+-- after it: HELLO, pushes, requests, the local batch.
 after = function(seconds, fn)
 	local handle = {}
 	local owner = state
 	local function arm(wait)
 		handle.timer = compat().NewTimer(wait, function()
-			if fighting() then
+			if holding() then
 				owner.stats.postponed = owner.stats.postponed + 1
-				arm(Sync.COMBAT_RETRY)
+				arm(fighting() and Sync.COMBAT_RETRY or state.calmAt - now() + 0.05)
 				return
 			end
 			owner.timers[handle] = nil
@@ -2201,7 +2218,7 @@ function Sync:OnGuildChanged(key)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
--- The pause in instances (SPEC-02 §4.8)
+-- The pause (SPEC-02 §4.8): instances, flights, vehicles, combat
 ---------------------------------------------------------------------------------------------------------------------
 -- true for a set that keeps travelling inside an instance: a short-lived one or one of INSTANCE_SETS.
 function Sync.InInstanceSet(set)
@@ -2209,27 +2226,42 @@ function Sync.InInstanceSet(set)
 	return Sync.INSTANCE_SETS[set] == true or (store() ~= nil and store().IsVolatile(set) and true or false)
 end
 
--- The setting (account.settings.syncPause): on unless switched off.
-function Sync.PauseEnabled()
-	local v = ns.Config and ns.Config.db and ns.Config:Get("account.settings.syncPause")
-	return v ~= false
-end
-
--- true when the sync should pause now: in a guild, the setting on, inside an instance.
-function Sync.PauseWanted()
-	if not (ns.GuildKey and ns.GuildKey:Current()) then return false end
-	if not Sync.PauseEnabled() then return false end
-	return (compat().InInstance()) and true or false
+-- Why the sync should pause now: "instance", "flight" or "vehicle"; nil when it should not (or outside a guild).
+function Sync.PauseReason()
+	if not (ns.GuildKey and ns.GuildKey:Current()) then return nil end
+	local C = compat()
+	if (C.InInstance()) then return "instance" end
+	if C.OnTaxi() then return "flight" end
+	if C.InVehicle() then return "vehicle" end
+	return nil
 end
 
 function Sync:Paused() return state.paused == true end
 
--- After the instance: the changes that waited go out and a HELLO starts the catch-up, after a random RESUME_DELAY.
+-- true in a fight and in the random pause after it: the sync sends nothing then.
+function Sync:Holding() return holding() end
+
+-- Transport.HoldFilter: whether a queued message waits because of a fight. What the player asked for by hand goes.
+function Sync.HoldsMessage(item)
+	return Sync.COMBAT_TYPES[item.t] == true and not item.byHand and holding()
+end
+
+-- PLAYER_REGEN_DISABLED / ENABLED. The end of a fight draws the random pause before the sync goes on.
+function Sync:OnCombat(started)
+	if started then
+		state.calmAt = nil
+	else
+		state.calmAt = now() + between(Sync.COMBAT_RESUME)
+		state.stats.combatResumes = state.stats.combatResumes + 1
+	end
+end
+
+-- After the pause: the changes that waited go out and a HELLO starts the catch-up, after a random RESUME_DELAY.
 local function resume()
 	if state.helloTimer then state.helloTimer:Cancel() end
 	state.helloTimer = after(between(Sync.RESUME_DELAY), function()
 		state.helloTimer = nil
-		if state.paused then return end   -- back in an instance meanwhile: the next resume schedules it
+		if state.paused then return end   -- paused again meanwhile: the next resume schedules it
 		if next(state.dirty) and not state.batchTimer then flushLocal() end
 		if Sync.AUTO and not (ns.Demo and ns.Demo:IsActive()) then
 			Sync:SendHello()
@@ -2238,10 +2270,26 @@ local function resume()
 	end)
 end
 
--- Reads the instance and the setting again (a loading screen, a new zone, the setting changed). Returns whether paused.
+-- While a flight or a vehicle pauses the sync, look again from time to time: a lost event must not leave it paused.
+local function watchRide()
+	if state.rideWatch or not state.paused or state.pauseReason == "instance" then return end
+	local owner = state
+	owner.rideWatch = compat().After(Sync.RIDE_CHECK, function()
+		owner.rideWatch = false
+		if owner == state then Sync:UpdatePause() end
+	end) and true or false
+end
+
+-- Reads the instance, the flight and the vehicle again (a loading screen, a new zone, control lost or gained). Returns
+-- whether paused.
 function Sync:UpdatePause()
-	local want = Sync.PauseWanted()
-	if want == state.paused then return want end
+	local reason = Sync.PauseReason()
+	local want = reason ~= nil
+	state.pauseReason = reason
+	if want == state.paused then
+		watchRide()
+		return want
+	end
 	state.paused = want
 	if want then
 		state.pausedAt = now()
@@ -2253,6 +2301,7 @@ function Sync:UpdatePause()
 		if ns.Transport and ns.Transport.PauseTypes then ns.Transport:PauseTypes(nil) end
 		resume()
 	end
+	watchRide()
 	emit("SYNC_PAUSED", want)
 	return want
 end
@@ -2288,7 +2337,7 @@ function Sync:RequestSet(set, author)
 	local sentTo
 	for _, name in ipairs(targets) do
 		if send("WHISPER", { t = "REQ", s = set, a = { Sync.KeyOf(Sync.GroupName(set, author)) } },
-			{ target = name, key = "ASK|" .. key .. "|" .. name }) then
+			{ target = name, key = "ASK|" .. key .. "|" .. name, byHand = true }) then
 			sentTo = sentTo or name
 		end
 	end
@@ -2343,7 +2392,7 @@ function Sync:RequestGuides(cls, force)
 		end
 		chain.target = lowerName(o.name)
 		local ok = send("WHISPER", { t = "REQ", s = "buildkit", gd = held, gc = cls },
-			{ target = o.name, key = "GUIDES|" .. cls .. "|" .. o.name })
+			{ target = o.name, key = "GUIDES|" .. cls .. "|" .. o.name, byHand = true })
 		after(Sync.GUIDES_WAIT, ask)
 		return ok and o.name or nil
 	end
@@ -2438,10 +2487,11 @@ function Sync:DebugLines()
 			s.hbServedSkipped),
 		("  builds kit: requests %d, answers on GUILD %d; guides asked %d, requests heard %d, answered by WHISPER %d"):format(
 			s.bkRequests, s.bkAnswers, s.bkGuideRequests, s.bkGuideAsks, s.bkGuideAnswers),
-		("  instance pause: setting %s, %s; paused %d, resumed %d; REC left out %d, HELLO not sent %d, pushes and requests not sent %d"):format(
-			Sync.PauseEnabled() and "on" or "off",
-			state.paused and ("PAUSED for %d s, local changes waiting in %d set(s)"):format(now() - (state.pausedAt or now()), count(state.dirty))
+		("  pause: %s; paused %d, resumed %d; REC left out %d, HELLO not sent %d, pushes and requests not sent %d"):format(
+			state.paused and ("PAUSED (%s) for %d s, local changes waiting in %d set(s)"):format(tostring(state.pauseReason),
+				now() - (state.pausedAt or now()), count(state.dirty))
 				or "not paused", s.pauses, s.resumes, s.pausedRec, s.pausedHello, s.pausedSkipped),
+		("  combat: %s; pauses after a fight %d"):format(holding() and "holding" or "not holding", s.combatResumes),
 	}
 end
 
@@ -2469,13 +2519,26 @@ if ns.addon then
 		ns.Bus:On("BACKUP_IMPORTED", function() Sync:Invalidate() end)
 		ns.Bus:On("SETTINGS_CHANGED", function(key)
 			if key == "clear" then Sync:Invalidate() end
-			if key == "syncPause" then Sync:UpdatePause() end
 		end)
 	end
-	-- the pause in instances (SPEC-02 §4.8): an instance is entered and left through a loading screen
+	-- the pause (SPEC-02 §4.8): an instance is entered and left through a loading screen, a flight takes the control
+	-- of the character away and gives it back, a vehicle says so; a fight starts and ends
 	ns.EmbedEvents(Sync)
-	Sync:RegisterEvent("PLAYER_ENTERING_WORLD", function() Sync:UpdatePause() end)
-	Sync:RegisterEvent("ZONE_CHANGED_NEW_AREA", function() Sync:UpdatePause() end)
+	local function update() Sync:UpdatePause() end
+	local function updateTwice()
+		Sync:UpdatePause()
+		compat().After(Sync.CONTROL_CHECK, update)
+	end
+	local function vehicle(_, unit) if unit == "player" then updateTwice() end end
+	Sync:RegisterEvent("PLAYER_ENTERING_WORLD", update)
+	Sync:RegisterEvent("ZONE_CHANGED_NEW_AREA", update)
+	Sync:RegisterEvent("PLAYER_CONTROL_LOST", updateTwice)
+	Sync:RegisterEvent("PLAYER_CONTROL_GAINED", updateTwice)
+	Sync:RegisterEvent("UNIT_ENTERED_VEHICLE", vehicle)
+	Sync:RegisterEvent("UNIT_EXITED_VEHICLE", vehicle)
+	Sync:RegisterEvent("PLAYER_REGEN_DISABLED", function() Sync:OnCombat(true) end)
+	Sync:RegisterEvent("PLAYER_REGEN_ENABLED", function() Sync:OnCombat(false) end)
+	if ns.Transport then ns.Transport.HoldFilter = Sync.HoldsMessage end
 	if ns.OnEnable then
 		ns.OnEnable(function() if ns.GuildKey and ns.GuildKey:Current() then Sync:Start() end end)
 	end

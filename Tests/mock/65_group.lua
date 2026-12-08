@@ -127,6 +127,8 @@ function UnitClass(unit)
 	return playerClass(unit)
 end
 
+function UnitOnTaxi(unit) return unit == "player" and W.onTaxi == true end
+function UnitInVehicle(unit) return unit == "player" and W.inVehicle == true end
 function IsInInstance() return W.inInstance == true, W.inInstance and (W.instanceType or "party") or "none" end
 -- name, instanceType, difficultyID, difficultyName (M19.13): Mock.world.instanceName, .difficultyName
 function GetInstanceInfo()

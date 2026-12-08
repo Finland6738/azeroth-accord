@@ -190,11 +190,10 @@ describe("an automatic request (SPEC-25 §16.4)", function()
 		A().Compat.encounter = A().Compat.Now()
 		mouse(1, "Fighters")
 		A().Compat.encounter = nil
-		A().Config:Set("account.settings.syncPause", true)
 		Mock.world.inInstance = true
 		mouse(1, "Fighters")
 		Mock.chat.lockdown = true
-		A().Config:Set("account.settings.syncPause", false)
+		Mock.world.inInstance = false
 		mouse(1, "Fighters")
 		Mock.chat.lockdown = false
 		eq(#sent, 0)

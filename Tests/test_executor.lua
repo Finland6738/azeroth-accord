@@ -111,7 +111,6 @@ describe("the executor (SPEC-28 §8)", function()
 
 	it("in an instance runs only the work the raid needs there", function()
 		E():Reset()
-		A().Config:Set("account.settings.syncPause", true)   -- the sync pauses in instances (always from M25.3)
 		Mock.world.inInstance, Mock.world.instanceType = true, "raid"
 		local ran, raid = 0, 0
 		eq(E():Run("write", "roster", function() ran = ran + 1 end), "queued")
@@ -122,7 +121,6 @@ describe("the executor (SPEC-28 §8)", function()
 		Mock.world.inInstance = false
 		Mock.Advance(E().RECHECK + 0.2)
 		eq(ran, 1)
-		A().Config:Set("account.settings.syncPause", false)
 	end)
 
 	it("keeps one waiting job per key: the newer replaces it", function()

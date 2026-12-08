@@ -12,7 +12,7 @@ The cards fill the width of the window: **three columns** in a wide window, two 
 
 ## Restore defaults
 
-*(next version)* The cards that hold options (**Appearance**, **Notifications**, **Roster columns**, **Saved data**, and on the **Community** page the cards with your own switches) have a **Restore defaults** button. It puts back **that card only**: press it, then press **Confirm**. It is off while everything there is already at its default. It never touches your data (contacts, main character, absence, saved data, backup), and it changes only what you can change: the officers' guild card on the Community page has its own button, which only officers see, and switches every feature on again for the whole guild. In **Notifications** it also restores the quiet hours, how long the on-screen notices stay and their place.
+*(next version)* The cards that hold options (**Appearance**, **Notifications**, **Roster columns**, and on the **Community** page the cards with your own switches) have a **Restore defaults** button. It puts back **that card only**: press it, then press **Confirm**. It is off while everything there is already at its default. It never touches your data (contacts, main character, absence, saved data, backup), and it changes only what you can change: the officers' guild card on the Community page has its own button, which only officers see, and switches every feature on again for the whole guild. In **Notifications** it also restores the quiet hours, how long the on-screen notices stay and their place.
 
 ## Appearance
 
@@ -125,16 +125,15 @@ Click the chips of the columns the Roster table shows (a filled chip is shown); 
 
 Shows how big the addon's saved data is on your computer (estimates of the saved file): the account, this character and the current guild, with one line per kind of data of the guild and its number of records. It contains no names.
 
-### Pause guild sync inside instances
+### When the guild sync waits
 
-The switch under the sizes, **off by default**, saved per account. Switch it on to use the pause. While you are in a dungeon, raid, battleground, arena or scenario, Accord stops exchanging guild data with your guildmates, so it costs the game less in a fight:
+*(next version)* The sync pauses by itself so that raids and fights are not disturbed. There is no switch.
 
-- Your own changes are **saved as usual** and sent when you leave. What your guildmates changed meanwhile reaches you then: a few seconds to a minute after the loading screen (not all at once, so a whole raid leaving together does not flood the guild chat channel).
-- Some things **keep working inside**: raid events and sign-ups, the season, the officers' loot choice, group listings and rallies, what you ask for by hand (a guildmate's recipes, the build guides), likes, kudos, polls and the other features you use with a click. The silence during boss fights stays as it is.
-- While it pauses, the top bar of the Accord window says *sync paused in this instance*, and this card says *Paused now*.
-- Off, the sync runs inside instances too, as before.
-
-This setting is new (2026-12-04) and is off by default.
+- **In a dungeon, raid, battleground, arena or scenario, on a flight path and in a vehicle** Accord stops exchanging guild data. Your own changes are **saved as usual** and sent afterwards, and what your guildmates changed meanwhile reaches you then: a few seconds to a minute later (not all at once, so a whole raid leaving together does not flood the guild channel).
+- **In combat** nothing is sent and nothing is lost: the sync goes on a few seconds after the fight.
+- Some things **keep working**: raid events and sign-ups, the season, the officers' loot choice, group listings and rallies, what you ask for by hand (a guildmate's recipes, the build guides), likes, kudos, polls and the other features you use with a click. The silence during boss fights stays as it is.
+- **On a boat or a zeppelin the sync does not pause**: the game does not tell an addon that you are on one.
+- While it pauses outside combat, the top bar of the Accord window says *sync paused for now*, and this card says *Paused now*.
 
 ## What I share
 

@@ -867,7 +867,6 @@ end
 
 local function buildData(f, page)
 	local card = stackCard(page)
-	local M = Model()
 	f.dataTitle = title(card, L["SET_DATA_TITLE"], "database")
 	f.dataText = card:Add(text(card, "Body", "text-2"), 8)
 	f.dataText:SetText(L["SET_DATA_TEXT"])
@@ -878,12 +877,8 @@ local function buildData(f, page)
 	f.unhide = card:Add(Widgets.Button(card, { text = L["SET_BOARD_UNHIDE"]:format(0), style = "text", width = 320,
 		onClick = function() if ns.Board then ns.Board:UnhideAll() end View:Refresh() end }), 10)
 	f.unhide:Hide()
-	-- the pause of the guild sync inside instances (SPEC-02 §4.8): the switch and a line while it pauses now
-	local o = M.OPTION.syncPause
-	f.checks[o.key] = card:Add(switchRow(card, L[o.label], { L[o.label], L[o.tip] },
-		function(on) M.Set(o.key, on) end), 14)
-	f.syncPauseLine = card:Add(text(card, "Small", "text-3"), 6)
-	restoreButton(f, card, "data")
+	-- the pause of the guild sync (SPEC-02 §4.8, always on): when it waits, and a line while it pauses now
+	f.syncPauseLine = card:Add(text(card, "Small", "text-3"), 14)
 	return card
 end
 

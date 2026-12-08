@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (M25.3: the guild sync pauses in instances and combat, always)
+
+So that raids and fights are not disturbed ([SPEC-28 §5](docs/specs/SPEC-28-sync-v2.md), SYN-20). Same protocol; no stored data is rewritten.
+
+- **The switch *Pause guild sync inside instances* is gone**: the pause is always on. *Settings → Saved data* keeps a line that says when the sync waits; that card no longer has *Restore defaults*, as it has no options left.
+- **In combat** the sync sends nothing, also what was already queued, and goes on a random 3 to 15 seconds after the fight, so a raid does not send in the same second. Nothing is thrown away; what you ask for by hand still goes.
+- **On a flight path and in a vehicle** it pauses as in an instance and catches up 5 to 60 seconds after. **Boats and zeppelins are not covered**: the game does not tell an addon that you are on one.
+- Checked offline; **not checked in the real client** (flight and vehicle detection in particular).
+
+
 ### Fixed (M25.2: background work in slices, under a cap per frame)
 
 Stutters: Accord's background work no longer runs whole in the frame where it arrives ([SPEC-28 §8](docs/specs/SPEC-28-sync-v2.md)). Same protocol, nothing stored changes.
