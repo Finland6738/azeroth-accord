@@ -150,6 +150,8 @@ Config.rules = {
 	-- the first run (Data/FirstRun.lua, Data/Updates.lua): the welcome line still to say (false) or not (true), the last
 	-- release whose news were announced, and the pages opened once
 	["account.welcome"] = { type = "boolean", optional = true },
+	-- the copy made at the first start with sync protocol 2 (Net/Upgrade.lua, SPEC-28 SYN-61): { proto, at, addon, text, length, reason }
+	["account.syncBackup"] = { type = "table", optional = true },
 	["account.seenVersion"] = { type = "string", optional = true, maxLen = 20, pattern = "^%d+%.%d+%.%d+$" },
 	["account.seenPages"] = { type = "table", validate = function(v)
 		for key, yes in pairs(v) do

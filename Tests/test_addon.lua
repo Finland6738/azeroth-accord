@@ -122,7 +122,7 @@ describe("slash commands", function()
 		for i, c in ipairs(AzerothAccord.commands) do names[i] = c.name end
 		eq(table.concat(names, " "), "inbox news motd polls kudos rares legacy bingo quiz santa builds roster professions "
 			.. "reputation bank market goals shopping level groups quests season events availability raid handbook recruit "
-			.. "welcome addons blacklist guild settings resetwindow away about backup demo debug help")
+			.. "welcome addons blacklist guild settings resetwindow away about backup sync demo debug help")
 	end)
 
 	it("a command with no handler yet says so", function()

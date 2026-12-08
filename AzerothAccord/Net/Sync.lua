@@ -103,7 +103,11 @@
 -- BULK. A client without the set ignores the fields: its summaries do not change.
 --
 -- Received records always go through Store:Receive, so a client that is not allowed to pass something on is simply
--- refused by the others. Every timer is cancelled on a change of guild. Bus: SYNC_HELLO(sent), SYNC_RECEIVED(set, n).
+-- refused by the others. Sync v2 (SPEC-28 §4, SYN-12; M25.5): a member who is not an officer may carry another author's
+-- records; they are not refused but wait in the holding area of Net/Vouch.lua until a vouched manifest row matches them.
+-- A set request (RequestSet) may then go to a member when no voucher is online but this client holds a valid row for it
+-- (SYN-15), and a member answers it with what it holds. MANIFEST messages (rows, questions) go to Net/Vouch.lua through
+-- the same pause, combat and executor rules as the summaries. Every timer is cancelled on a change of guild. Bus: SYNC_HELLO(sent), SYNC_RECEIVED(set, n).
 --
 -- Limits per sender against a bad or broken client (SPEC-11 §6.1, §6.3; the counters start again at a change of guild):
 -- a REC with more than MAX_REC records is dropped whole; one HELLO or BHELLO per HELLO_EVERY seconds is handled, the
@@ -203,9 +207,10 @@ Sync.HB_REQ_AFTER = 600             -- seconds after login before the first hand
 Sync.HB_SERVED = 60                 -- seconds an answer of one author's pages is not repeated
 Sync.RESUME_DELAY = { 5, 60 }       -- seconds after leaving an instance before the waiting changes and the HELLO (SPEC-02 §4.8)
 -- the types Transport drops before decoding while the sync pauses (SPEC-02 §4.8): the summaries and the requests
-Sync.PAUSED_TYPES = { HELLO = true, BHELLO = true, OHELLO = true, DIGEST = true, REQ = true }
+Sync.PAUSED_TYPES = { HELLO = true, BHELLO = true, OHELLO = true, DIGEST = true, REQ = true, MANIFEST = true }
 -- the types of the sync that stay in the send queue in combat (SPEC-02 §4.8): all of them, RECs too
-Sync.COMBAT_TYPES = { HELLO = true, BHELLO = true, OHELLO = true, DIGEST = true, REQ = true, REC = true }
+Sync.COMBAT_TYPES = { HELLO = true, BHELLO = true, OHELLO = true, DIGEST = true, REQ = true, REC = true, MANIFEST = true,
+	UPGRADE = true }
 -- the sets that keep travelling inside an instance, with the short-lived ones (Store.IsVolatile): the raid's events and
 -- sign-ups, its season roster and the guild settings of the loot (M10, M11)
 Sync.INSTANCE_SETS = { raidev = true, season = true, guildcfg = true }
@@ -1232,6 +1237,14 @@ function Sync:ForgetWaits()
 	state.asked, state.guidesAsked, state.askedEqual = {}, {}, {}
 end
 
+-- /accord sync reset (SPEC-28 SYN-64): every memory of what was pushed, asked or answered and the summary go; the store,
+-- the settings and the send queue stay as they are. The next HELLO compares from scratch.
+function Sync:ResetMemory()
+	Sync:ForgetWaits()
+	state.pushed, state.answered, state.served, state.sentBack, state.greeted = {}, {}, {}, {}, {}
+	Sync:Invalidate()
+end
+
 local function scheduleHello(range)
 	if state.helloTimer then state.helloTimer:Cancel() end
 	state.helloTimer = after(between(range), function()
@@ -1954,7 +1967,9 @@ local function onReq(msg, sender)
 	for i, key in ipairs(msg.a) do
 		if i > (single and 20 or 500) then break end
 		local author = type(key) == "number" and byKey[key]
-		if author and (officer or (me and S:SameAccount(me, groups[author].author))) then
+		-- a request for one set may be answered by any member, who carries (SPEC-28 SYN-12): the asker checks the records
+		-- against a vouched row before writing them
+		if author and (single or officer or (me and S:SameAccount(me, groups[author].author))) then
 			local entries = {}
 			for _, e in ipairs(groups[author].records) do
 				if not single or e[1] == single then entries[#entries + 1] = e end
@@ -2042,7 +2057,9 @@ local function onRec(msg, sender, dist, yield)
 		local st = state
 		pace = function() yield() return st == state end
 	end
-	local accepted, refused, behind = S:Receive(msg.s, msg.r, sender, dist, pace)
+	-- SYN-12: a member's carried records wait for a vouched row (Net/Vouch.lua)
+	local carry = ns.Vouch and function(set, rec) ns.Vouch:Hold(set, rec, sender) end or nil
+	local accepted, refused, behind = S:Receive(msg.s, msg.r, sender, dist, pace, carry)
 	state.stats.recReceived = state.stats.recReceived + 1
 	state.stats.accepted = state.stats.accepted + accepted
 	state.stats.refused = state.stats.refused + refused
@@ -2060,7 +2077,11 @@ local function handle(msg, sender, dist, yield)
 	elseif msg.t == "REQ" and dist == "WHISPER" then onReq(msg, sender)
 	elseif msg.t == "REC" then onRec(msg, sender, dist, yield)
 	elseif msg.t == "OHELLO" and dist == "OFFICER" then onOfficerHello(msg, sender)
-	elseif msg.t == "DIGEST" and dist == "WHISPER" then onDigest(msg, sender) end
+	elseif msg.t == "DIGEST" and dist == "WHISPER" then onDigest(msg, sender)
+	elseif msg.t == "MANIFEST" and (dist == "WHISPER" or dist == "GUILD") then
+		touch(sender)
+		if ns.Vouch then ns.Vouch:OnManifest(msg, sender, dist) end
+	end
 end
 
 -- The executor (Core/Executor.lua, SPEC-28 §8, M25.2): comparing summaries ("check"), answering requests ("receive") and
@@ -2070,10 +2091,11 @@ end
 -- may be stored there is kept, as `instance` work. Of the summaries only the latest of a sender waits. Past DEFER_MAX
 -- messages waiting a new one is left out: the records stay with their author and come with a later HELLO.
 local SUMMARIES = { HELLO = true, BHELLO = true, OHELLO = true, DIGEST = true }
-local QUEUE_OF = { HELLO = "check", BHELLO = "check", OHELLO = "check", DIGEST = "check", REQ = "receive", REC = "write" }
+local QUEUE_OF = { HELLO = "check", BHELLO = "check", OHELLO = "check", DIGEST = "check", REQ = "receive", REC = "write",
+	MANIFEST = "check" }
 
 local function deferrable(msg)
-	if SUMMARIES[msg.t] or msg.t == "REQ" then return true end
+	if SUMMARIES[msg.t] or msg.t == "REQ" or msg.t == "MANIFEST" then return true end
 	return msg.t == "REC" and msg.s ~= Sync.HI_SET and not store().IsVolatile(msg.s)
 end
 
@@ -2321,18 +2343,25 @@ function Sync:RequestSet(set, author)
 	local t = now()
 	local last = state.asked[key]
 	if last and t - last < Sync.ASK_COOLDOWN then return "recent" end
-	local own, officers = {}, {}
+	local own, officers, members = {}, {}, {}
 	for name, p in pairs(presentPeers()) do
+		local rank = hash().Fast((p.guid or "") .. (me or ""))
 		if p.guid == author or S:SameAccount(p.guid, author) then own[#own + 1] = name
-		elseif p.officer then officers[#officers + 1] = { name = name, rank = hash().Fast((p.guid or "") .. (me or "")) } end
+		elseif p.officer then officers[#officers + 1] = { name = name, rank = rank }
+		else members[#members + 1] = { name = name, rank = rank } end
 	end
+	local function byRank(a, b) if a.rank ~= b.rank then return a.rank < b.rank end return a.name < b.name end
 	local targets = {}
 	if #own > 0 then
 		sort(own)
 		targets[1] = own[1]
-	else
-		sort(officers, function(a, b) if a.rank ~= b.rank then return a.rank < b.rank end return a.name < b.name end)
+	elseif #officers > 0 then
+		sort(officers, byRank)
 		for i = 1, min(Sync.ASK_OFFICERS, #officers) do targets[i] = officers[i].name end
+	elseif ns.Vouch and ns.Manifest and ns.Manifest.Covers(set) and ns.Vouch:Valid(author, set) then
+		-- SYN-15: nobody who vouches is online, but a row vouched earlier is known: any member may carry the records
+		sort(members, byRank)
+		for i = 1, min(Sync.ASK_OFFICERS, #members) do targets[i] = members[i].name end
 	end
 	if #targets == 0 then return "nobody" end
 	local sentTo
@@ -2540,6 +2569,13 @@ if ns.addon then
 	Sync:RegisterEvent("PLAYER_REGEN_DISABLED", function() Sync:OnCombat(true) end)
 	Sync:RegisterEvent("PLAYER_REGEN_ENABLED", function() Sync:OnCombat(false) end)
 	if ns.Transport then ns.Transport.HoldFilter = Sync.HoldsMessage end
+	-- the carried records the holding area drops for a wrong fingerprint count against their carriers (SPEC-11 §6.3)
+	if ns.Vouch then
+		ns.Vouch.onRefused = function(sender, n)
+			state.stats.refused = state.stats.refused + n
+			refusedBy(sender, n)
+		end
+	end
 	if ns.OnEnable then
 		ns.OnEnable(function() if ns.GuildKey and ns.GuildKey:Current() then Sync:Start() end end)
 	end

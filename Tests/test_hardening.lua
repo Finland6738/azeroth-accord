@@ -36,8 +36,8 @@ end
 local function text(t, fields) return assert(Codec():Encode(t, fields)) end
 local function arrive(t, fields, sender, dist) return Tr():OnReceive(text(t, fields), dist or "GUILD", sender) end
 local function arriveRaw(raw, sender, dist) return Tr():OnReceive(raw, dist or "GUILD", sender) end
--- "1|<T>|" + Base64(flag .. payload): any bytes, as a broken or hostile client could send them.
-local function wrap(t, flag, payload) return "1|" .. t .. "|" .. C_EncodingUtil.EncodeBase64(flag .. payload) end
+-- "2|<T>|" + Base64(flag .. payload): any bytes, as a broken or hostile client could send them.
+local function wrap(t, flag, payload) return "2|" .. t .. "|" .. C_EncodingUtil.EncodeBase64(flag .. payload) end
 local function cbor(v) return C_EncodingUtil.SerializeCBOR(v) end
 local function deflate(s) return C_EncodingUtil.CompressString(s) end
 
@@ -83,7 +83,7 @@ describe("sizes (SPEC-11 §6.1)", function()
 
 	it("a text over Codec.MAX_TEXT is dropped before any decoding", function()
 		local before = snapshot()
-		local ok, why = arriveRaw("1|REC|" .. ("A"):rep(Codec().MAX_TEXT), "Bob")
+		local ok, why = arriveRaw("2|REC|" .. ("A"):rep(Codec().MAX_TEXT), "Bob")
 		falsy(ok); eq(why, "size")
 		eq(snapshot(), before)
 		queueMoves()
@@ -154,11 +154,11 @@ describe("malformed messages (SPEC-11 §6.2)", function()
 
 	it("each broken form is dropped by the codec with its reason", function()
 		local good = text("REC", { s = "accounts", r = { acct(BOB) } })
-		local body = good:match("^1|REC|(.*)$")
+		local body = good:match("^2|REC|(.*)$")
 		local cases = {
-			{ "1|REC|@@@@", "base64" },                                           -- not Base64
+			{ "2|REC|@@@@", "base64" },                                           -- not Base64
 			{ good:sub(1, #good - 5), nil },                                       -- truncated (base64, cbor or inflate)
-			{ "1|REC|" .. body:sub(1, 8), nil },                                   -- truncated hard
+			{ "2|REC|" .. body:sub(1, 8), nil },                                   -- truncated hard
 			{ wrap("REC", "\2", cbor({ s = "accounts", r = {} })), "flag" },      -- unknown format byte
 			{ wrap("REC", "\0", "\255\255\255"), "cbor" },                        -- broken CBOR
 			{ wrap("REC", "\1", "not deflate at all"), "inflate" },              -- broken compression
@@ -189,7 +189,7 @@ describe("malformed messages (SPEC-11 §6.2)", function()
 			local bytes = {}
 			for j = 1, rnd(300) + 1 do bytes[j] = string.char(rnd(256)) end
 			arriveRaw(table.concat(bytes), "Mallory")
-			arriveRaw("1|REC|" .. table.concat(bytes), "Mallory")
+			arriveRaw("2|REC|" .. table.concat(bytes), "Mallory")
 			local pos = rnd(#good) + 1
 			arriveRaw(good:sub(1, pos - 1) .. string.char(rnd(256)) .. good:sub(pos + 1), "Bob")
 			arriveRaw(good:sub(1, rnd(#good)), "Bob")
@@ -225,24 +225,29 @@ describe("malformed messages (SPEC-11 §6.2)", function()
 		local long = text("REC", { s = "accounts", r = { acct(BOB, nil, { pad = table.concat(pad) }) } })
 		local chunks = Tr().Frame(long)
 		truthy(#chunks >= 3)
-		Mock.chat.Receive("AzAccord", chunks[1], "GUILD", "Bob")
-		Mock.chat.Receive("AzAccord", chunks[2], "GUILD", "Bob")   -- the last part never comes
+		Mock.chat.Receive("AzAccord2", chunks[1], "GUILD", "Bob")
+		Mock.chat.Receive("AzAccord2", chunks[2], "GUILD", "Bob")   -- the last part never comes
 		eq(#seen, 0)
-		Mock.chat.Receive("AzAccord", "\003garbage-last", "GUILD", "Mallory")
-		Mock.chat.Receive("AzAccord", "\002orphan-middle", "GUILD", "Mallory")
+		Mock.chat.Receive("AzAccord2", "\003garbage-last", "GUILD", "Mallory")
+		Mock.chat.Receive("AzAccord2", "\002orphan-middle", "GUILD", "Mallory")
 		eq(#seen, 0)
-		Mock.chat.Receive("AzAccord", text("REQ", { s = "accounts" }), "GUILD", "Bobalt")
+		Mock.chat.Receive("AzAccord2", text("REQ", { s = "accounts" }), "GUILD", "Bobalt")
 		eq(#seen, 1, "the next whole message goes through")
 		queueMoves()
 	end)
 
-	it("a forged author is refused as a relay; the true author's record stays", function()
+	it("a forged author is never written: it waits for a vouched row, then goes (SPEC-28 SYN-12, SYN-19)", function()
 		truthy(arrive("REC", { s = "accounts", r = { acct(BOB) } }, "Bob"))
 		local before = snapshot()
 		local forged = acct(BOB, { BOB, MAL }, { rev = 2, time = GetServerTime() + 5 })
 		arrive("REC", { s = "accounts", r = { forged } }, "Mallory")
 		eq(snapshot(), before)
-		eq(S().stats.reasons.relay, 1)
+		eq(A().Vouch:Waiting(), 1, "carried: held aside, never in the store")
+		Mock.Advance(A().Vouch.HOLD_TTL + 1)
+		eq(A().Vouch:Waiting(), 0)
+		eq(snapshot(), before)
+		eq(S().stats.reasons.timeout, 1, "no vouched row came")
+		falsy(Tr():IsQuarantined("Mallory"), "a timeout is not counted against the carrier")
 	end)
 
 	it("an accounts record that lists somebody else's character joins nothing", function()
@@ -398,7 +403,9 @@ describe("floods (SPEC-11 §6.3)", function()
 	it("more than 50 refused records in 10 minutes put the sender in quarantine", function()
 		local function forged(n)
 			local list = {}
-			for i = 1, n do list[i] = acct(BOB, nil, { rev = i }) end   -- Bob's records from Mallory: relay
+			-- Mallory's own records an hour and more ahead: refused ("future"). Somebody else's records are carried now
+			-- (SPEC-28 SYN-12): they count only when a vouched row says they are wrong (Tests/test_sync_v2.lua)
+			for i = 1, n do list[i] = acct(MAL, nil, { rev = i, time = GetServerTime() + 7200 }) end
 			return list
 		end
 		for _ = 1, 5 do arrive("REC", { s = "accounts", r = forged(10) }, "Mallory") end
@@ -436,7 +443,7 @@ describe("floods (SPEC-11 §6.3)", function()
 		local calls = {}
 		Tr().wire = function(prio, txt, dist, target, done) calls[#calls + 1] = dist done(0) end
 		Tr():Send("GUILD", { t = "REQ", s = "accounts" })
-		for _ = 1, 200 do arriveRaw("1|REC|@@@@", "Mallory") end
+		for _ = 1, 200 do arriveRaw("2|REC|@@@@", "Mallory") end
 		for _ = 1, 30 do arrive("HELLO", { s = "" }, "Bob") end
 		Tr():Send("OFFICER", { t = "SALT", k = "q" })
 		Mock.Advance(3)

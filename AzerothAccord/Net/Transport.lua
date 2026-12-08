@@ -37,7 +37,15 @@
 --     (Transport:PauseTypes): a received message of those types is dropped before decoding, its type read from the
 --     plain-text header (reason "paused"), and the ones of those types still waiting to be sent are dropped.
 --
--- Bus events: NET_MESSAGE(msg, sender, dist), PROTOCOL_NEWER(dist) once per session (GUILD or OFFICER), TRANSPORT_READ_ONLY(active).
+--   * protocol 2 (SPEC-28 §6, §9, SYN-33, SYN-34, SYN-60, SYN-62; M25.5): every message goes on the new prefix
+--     (Codec.PREFIX). The prefix of protocol 1 (Codec.V1_PREFIX) is still registered, but of what arrives there only the
+--     plain-text header is read, never the body: a sender whose header says protocol 1 joins the list of the clients that
+--     still speak it (Transport:V1Peers, in memory, with when it was last heard), and nothing is ever whispered to it (the
+--     message is dropped as it leaves, reason "v1"). Any message of that sender on the new prefix takes it off the list.
+--     Transport:SendSignal puts the header-only UPGRADE signal on the old prefix (Net/Upgrade.lua); it is never saved.
+--
+-- Bus events: NET_MESSAGE(msg, sender, dist), PROTOCOL_NEWER(dist) once per session (GUILD or OFFICER), TRANSPORT_READ_ONLY(active),
+-- PROTOCOL_V1_HEARD(sender) the first time a client of protocol 1 is heard in the session (Net/Upgrade.lua).
 -- Sender names go to the Bus and nowhere else: never printed, never stored here.
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -70,7 +78,9 @@ Transport.SAVED_MAX_AGE = 86400   -- a saved message older than this (server tim
 Transport.RATE = { HELLO = { 1, 300 }, BHELLO = { 1, 300 }, OHELLO = { 1, 300 }, DIGEST = { 1, 2 }, GASK = { 1, 600 },
 	RASK = { 2, 600 },   -- RASK: the rallies' question, with the answers or without (SPEC-14 §9)
 	-- what the page's refresh button sends (#569), counted apart from the automatic ones: opts.rate names the entry
-	HELLO_CLICK = { 1, 60 }, GASK_CLICK = { 1, 10 }, RASK_CLICK = { 1, 10 } }
+	HELLO_CLICK = { 1, 60 }, GASK_CLICK = { 1, 10 }, RASK_CLICK = { 1, 10 },
+	-- the rows of this client's own records announced on GUILD (Net/Vouch.lua, SPEC-28 SYN-30): the latest waits with its key
+	MANIFEST_OWN = { 1, 120 } }
 Transport.FLOOD = { 262144, 60 }  -- decoded bytes a sender may make this client decode per window of seconds
 -- NET-03 (review 2026-12-02): a message in several pieces waits while another one in several pieces is still leaving on
 -- the same lane (a distribution, or one whisper target), at most LANE_HOLD seconds. ChatThrottleLib sends the pieces of
@@ -114,14 +124,14 @@ local MSG_MULTI_FIRST, MSG_MULTI_NEXT, MSG_MULTI_LAST, MSG_ESCAPE = "\001", "\00
 -- The client limit is 255 bytes of text; until M0 measures whether the prefix counts, the chunks stay below 255 minus
 -- the prefix: a few bytes lost per chunk, no risk of InvalidMessage.
 Transport.WIRE_LIMIT = 255
-local function maxWire() return Transport.WIRE_LIMIT - #(Transport.PREFIX or "") end
+local function maxWire(prefix) return Transport.WIRE_LIMIT - #(prefix or Transport.PREFIX or "") end
 
 -- true when Frame splits `text` in more than one piece.
-function Transport.Multipart(text)
+function Transport.Multipart(text, prefix)
 	if type(text) ~= "string" then return false end
 	local len = #text
 	if match(text, "^[\001-\009]") then len = len + 1 end
-	return len > maxWire()
+	return len > maxWire(prefix)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -132,6 +142,7 @@ local function newStats()
 		sent = 0, sentBytes = 0, failed = 0, throttled = 0, retried = 0, coalesced = 0, restored = 0, saved = 0,
 		dropped = 0, droppedBy = {}, demoRefused = 0,     -- send side: reason -> count; refused in demo mode (M7.4)
 		received = 0, rxDropped = 0, rxReasons = {}, rxNewer = 0, echoes = 0, quarantined = 0,
+		v1Received = 0, v1Other = 0, signals = 0,          -- the prefix of protocol 1: heard, not protocol 1, signals sent
 		encodeFailed = 0, callbackErrors = 0, queuePeak = 0,
 		combatReceived = 0, combatMs = 0, combatMaxMs = 0,   -- #580: what receiving cost during fights
 		sentBy = { GUILD = 0, OFFICER = 0, WHISPER = 0 }, bytesBy = { GUILD = 0, OFFICER = 0, WHISPER = 0 },
@@ -152,6 +163,7 @@ local function resetState()
 		newerNotified = false,
 		flood = {}, quarantine = {},                 -- lower-case sender -> { start, bytes } / time the quarantine ends
 		pausedTypes = nil,                           -- type -> true: dropped before decoding while the sync pauses (SPEC-02 §4.8)
+		v1 = {},                                     -- peer id -> { name, at }: clients heard on the prefix of protocol 1 (SYN-62)
 		stats = newStats(),
 	}
 	Transport.state = state
@@ -182,9 +194,9 @@ end
 -- The wire: ChatThrottleLib with the AceComm framing
 ---------------------------------------------------------------------------------------------------------------------
 
--- The chunks of `text` in the AceComm-3.0 wire format (chunk size: see maxWire).
-function Transport.Frame(text)
-	local MAX_WIRE = maxWire()
+-- The chunks of `text` in the AceComm-3.0 wire format (chunk size: see maxWire; `prefix` when not Transport.PREFIX).
+function Transport.Frame(text, prefix)
+	local MAX_WIRE = maxWire(prefix)
 	local len = #text
 	local forceMultipart = false
 	if match(text, "^[\001-\009]") then
@@ -202,14 +214,16 @@ function Transport.Frame(text)
 	return chunks
 end
 
--- Default wire: wire(prio, text, dist, target, done). `done(result)` is called once: the result code of the client
+-- Default wire: wire(prio, text, dist, target, done, prefix). `done(result)` is called once: the result code of the client
 -- (0 = accepted), the first refusal of a multipart message, or a string when the message never reached the client.
+-- `prefix` is nil for every message but the signal on the prefix of protocol 1 (Transport:SendSignal).
 -- Messages are handed to ChatThrottleLib directly (not through AceComm's send) because AceComm's callback loses the
 -- result code. The test suite and the network simulator replace this function.
-function Transport.wire(prio, text, dist, target, done)
+function Transport.wire(prio, text, dist, target, done, prefix)
 	local CTL = compat().Resolve("ChatThrottleLib")
 	if type(CTL) ~= "table" or type(CTL.SendAddonMessage) ~= "function" then return done("nolib") end
-	local chunks = Transport.Frame(text)
+	prefix = prefix or Transport.PREFIX
+	local chunks = Transport.Frame(text, prefix)
 	local reported, count = false, 0
 	local function onChunk(_, didSend, sendResult)
 		if reported then return end
@@ -228,9 +242,9 @@ function Transport.wire(prio, text, dist, target, done)
 			return done(CODES.Success)
 		end
 	end
-	local queueName = Transport.PREFIX .. "\t" .. dist
+	local queueName = prefix .. "\t" .. dist
 	for _, chunk in ipairs(chunks) do
-		local ok, err = pcall(CTL.SendAddonMessage, CTL, prio, Transport.PREFIX, chunk, dist, target, queueName, onChunk, #chunk)
+		local ok, err = pcall(CTL.SendAddonMessage, CTL, prio, prefix, chunk, dist, target, queueName, onChunk, #chunk)
 		if not ok then
 			if not reported then reported = true; done("error: " .. tostring(err):sub(1, 80)) end
 			return
@@ -364,7 +378,7 @@ function Transport:Held() return state.held end
 
 -- Adds a ready item (from Send or from the saved outbox) to the queue, applying the key and the size bound.
 local function enqueue(item)
-	item.multi = Transport.Multipart(item.payload) or nil
+	item.multi = Transport.Multipart(item.payload, item.prefix) or nil
 	local old = item.key and state.keys[item.key]
 	if old then
 		if item.keepPlace then item.seq = old.seq end   -- #580: sent again and again, it still gets its turn
@@ -717,6 +731,28 @@ function Transport:Send(dist, msg, opts)
 	})
 end
 
+-- Queues `text` as it is (no encoding) on the addon prefix `prefix`: the header-only UPGRADE signal on the prefix of
+-- protocol 1 (SPEC-28 SYN-34, Net/Upgrade.lua). Never saved at logout. Returns the pending item, or nil plus a reason.
+function Transport:SendSignal(dist, text, prefix, opts)
+	if ns.Demo and ns.Demo:IsActive() then
+		state.stats.demoRefused = state.stats.demoRefused + 1
+		return nil, "demo"
+	end
+	opts = type(opts) == "table" and opts or {}
+	if dist ~= "GUILD" and dist ~= "OFFICER" then return nil, "dist" end
+	if type(text) ~= "string" or text == "" or #text > Transport.WIRE_LIMIT then return nil, "shape" end
+	if type(prefix) ~= "string" or prefix == "" then return nil, "prefix" end
+	local t = ns.Codec and select(2, ns.Codec.Header(text)) or nil
+	t = type(t) == "string" and #t <= 16 and t or "SIGNAL"
+	state.seq = state.seq + 1
+	return enqueue({
+		seq = state.seq, dist = dist, t = t, payload = text, size = #text, prefix = prefix, signal = true,
+		prio = "BULK", rank = RANK.BULK, key = type(opts.key) == "string" and opts.key or nil,
+		bornAt = now(), bornServer = serverNow(), ttl = Transport.BULK_TTL, rate = t, attempts = 0, notBefore = 0,
+		guild = guildKey(), onSent = opts.onSent, onFail = opts.onFail,
+	})
+end
+
 -- Withdraws a message that is still waiting. Returns true when it was.
 function Transport:Cancel(item)
 	if type(item) ~= "table" or not removeFromQueue(item) then return false end
@@ -896,6 +932,7 @@ local function onResult(item, result)
 	local t, s, c = now(), state.stats, codes()
 	if result == c.AddOnMessageLockdown then state.refusedAt = t end   -- the client really refused: hold (see pass)
 	if result == c.Success then
+		if item.signal then s.signals = s.signals + 1 end
 		s.sent, s.sentBytes = s.sent + 1, s.sentBytes + item.size
 		s.sentBy[item.dist] = s.sentBy[item.dist] + 1
 		s.bytesBy[item.dist] = s.bytesBy[item.dist] + item.size
@@ -952,7 +989,7 @@ local function dispatch(item, t)
 		if answered then return end
 		answered = true
 		onResult(item, result)
-	end)
+	end, item.prefix)
 end
 
 -- The client's gate at `t`: why it holds ("lockdown" or a restriction kind, or nil), read only, and its restricted flag.
@@ -996,6 +1033,8 @@ pass = function()
 			if item.dist == "WHISPER" then target, why = Transport.WhisperTarget(item.target) end
 			if item.officerOnly and not officerAllowed(item.dist, item.target) then
 				drop(item, "officerOnly")   -- checked again as it leaves: the target may have been demoted while it waited
+			elseif item.dist == "WHISPER" and Transport:IsV1Peer(item.target) then
+				drop(item, "v1")   -- a client of protocol 1 never gets anything (SPEC-28 SYN-60, SYN-62)
 			elseif item.dist == "WHISPER" and not target then
 				local s = peers().stats
 				if why == "unreachable" then s.unreachable = s.unreachable + 1 end
@@ -1042,7 +1081,7 @@ function Transport:SaveQueue()
 		-- a note of a kudos (SPEC-18 BUL-03: only its target keeps it; the sender's queue tries again) or a rare sighting
 		-- (SPEC-19 §3.4: never saved), nor a GPROF request or answer (SPEC-25 §6.5: forgotten after its wait), nor a
 		-- GAPPLY message (SPEC-25 §15.3: the applications and the members holding them send again from their own data)
-		if not item.officerOnly and item.t ~= "KUDOS" and item.t ~= "RARE" and item.t ~= "GPROF" and item.t ~= "GAPPLY"
+		if not item.officerOnly and not item.signal and item.t ~= "KUDOS" and item.t ~= "RARE" and item.t ~= "GPROF" and item.t ~= "GAPPLY"
 			and (ttlLeft == nil or ttlLeft > 0) then
 			box[#box + 1] = { dist = item.dist, target = item.target, t = item.t, payload = item.payload, prio = item.prio,
 				key = item.key, guild = item.guild, saved = server, born = item.bornServer, ttl = ttlLeft and math.floor(ttlLeft) or nil }
@@ -1147,6 +1186,53 @@ local function countDecoded(sender, bytes)
 	return false
 end
 
+---------------------------------------------------------------------------------------------------------------------
+-- The prefix of protocol 1 (SPEC-28 SYN-60, SYN-62)
+---------------------------------------------------------------------------------------------------------------------
+-- A whole text that arrived on the prefix of protocol 1. Only its plain-text header is read (Codec.Header), never the
+-- body: a header of protocol 1 puts the sender on the list of the clients that still speak it. Nothing goes to the Bus
+-- but PROTOCOL_V1_HEARD, the first time a sender is heard in the session. Returns true when the sender was a v1 client.
+function Transport:OnV1Receive(text, dist, sender)
+	if not Transport.DISTS[dist] or type(sender) ~= "string" or sender == "" or compat().IsSecret(sender) then return false end
+	if Transport.IsSelf(sender) then return false end   -- the echo of this client's own signal
+	if ns.Demo and ns.Demo:IsActive() then return false end
+	local version = ns.Codec and ns.Codec.Header(text)
+	local s = state.stats
+	if version ~= (ns.Codec and ns.Codec.V1_PROTO or 1) then
+		s.v1Other = s.v1Other + 1   -- another v2 client's signal, or something that is not Accord's
+		return false
+	end
+	s.v1Received = s.v1Received + 1
+	local id = Transport.PeerId(sender)
+	local known = state.v1[id] ~= nil
+	state.v1[id] = { name = sender, at = now() }
+	if not known then emit("PROTOCOL_V1_HEARD", sender) end
+	return true
+end
+
+-- true when `name` is a client heard on the prefix of protocol 1 and not since on the new one.
+function Transport:IsV1Peer(name)
+	if type(name) ~= "string" or name == "" or not next(state.v1) then return false end
+	return state.v1[(Transport.PeerId(name))] ~= nil
+end
+
+-- The clients of protocol 1 heard in this session: a list of { name, at } (names only for the officers' list of M25.8,
+-- never printed by /accord debug).
+function Transport:V1Peers()
+	local out = {}
+	for _, p in pairs(state.v1) do out[#out + 1] = { name = p.name, at = p.at } end
+	sort(out, function(a, b) return a.at > b.at end)
+	return out
+end
+
+-- Forgets the list (a change of guild, /accord sync reset). Returns how many were on it.
+function Transport:ResetV1Peers()
+	local n = 0
+	for _ in pairs(state.v1) do n = n + 1 end
+	state.v1 = {}
+	return n
+end
+
 -- Called by AceComm with a whole (reassembled) text; counts what it costs during a fight (#580).
 function Transport:OnReceive(text, dist, sender)
 	local C = compat()
@@ -1224,6 +1310,7 @@ function Transport:Receive(text, dist, sender)
 		compat():SetFeature("officerAddonChannel", "available", "an OFFICER message arrived")
 	end
 	Transport.Heard(sender)   -- the spelling the game gave works: whispers to this character go to it
+	if next(state.v1) then state.v1[(Transport.PeerId(sender))] = nil end   -- it speaks protocol 2 now (SYN-62)
 	emit("NET_MESSAGE", msg, sender, dist)
 	return true
 end
@@ -1236,6 +1323,11 @@ function Transport:Register()
 	AceComm.RegisterComm(Transport, Transport.PREFIX, function(_, text, dist, sender)
 		Transport:OnReceive(text, dist, sender)
 	end)
+	-- the prefix of protocol 1: header only (SPEC-28 SYN-60, SYN-62)
+	local v1 = ns.Codec and ns.Codec.V1_PREFIX
+	if v1 and v1 ~= Transport.PREFIX then
+		AceComm.RegisterComm(Transport, v1, function(_, text, dist, sender) Transport:OnV1Receive(text, dist, sender) end)
+	end
 	Transport.registered = true
 	return true
 end
@@ -1263,6 +1355,7 @@ function Transport:Stats()
 		quarantined = s.quarantined, quarantinedNow = Transport:QuarantineCount(),
 		queuePeak = s.queuePeak, combatReceived = s.combatReceived, combatMs = s.combatMs, combatMaxMs = s.combatMaxMs,
 		echoes = s.echoes, encodeFailed = s.encodeFailed, callbackErrors = s.callbackErrors,
+		v1Received = s.v1Received, v1Other = s.v1Other, signals = s.signals, v1Now = #Transport:V1Peers(),
 		readOnly = state.readOnly, held = state.held, flagged = state.flagged, whisper = Transport:WhisperStats(),
 	}
 end
@@ -1296,6 +1389,8 @@ function Transport:DebugLines()
 	if state.pausedTypes then mode = mode .. ", sync paused (its messages dropped before decoding)" end
 	local lines = {
 		("Transport: %s, prefix %s, registered %s"):format(mode, tostring(Transport.PREFIX), Transport.registered and "yes" or "no"),
+		("  protocol %s on prefix %s; the prefix of protocol 1: %d message(s) of %d client(s) of protocol 1 heard (only the header read), %d other, %d signal(s) sent"):format(
+			tostring(ns.Codec and ns.Codec.PROTO), tostring(Transport.PREFIX), st.v1Received, st.v1Now, st.v1Other, st.signals),
 		("  queued %d (guild %d, officer %d, whisper %d), in flight %d, restored at login %d"):format(st.queued,
 			st.queuedBy.GUILD, st.queuedBy.OFFICER, st.queuedBy.WHISPER, st.inflight, st.restored),
 		("  sent %d (%d bytes; guild %d, officer %d, whisper %d), failed %d, throttled %d, retried %d, replaced by key %d, dropped %d%s"):format(
@@ -1360,6 +1455,7 @@ if ns.addon then
 	if ns.Bus then ns.Bus:On("GUILD_CHANGED", function()
 		Transport:ResetFlood()
 		Transport:ResetPeers()
+		Transport:ResetV1Peers()
 		ensureTicker()   -- the guild is known, or gone (#474)
 	end) end
 	if ns.OnEnable then ns.OnEnable(function() Transport:RestoreQueue() end) end

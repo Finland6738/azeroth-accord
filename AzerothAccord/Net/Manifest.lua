@@ -1,5 +1,5 @@
 -- Manifest: per author and set, the row `author, set, record count, latest time, fingerprint` of sync v2 (SPEC-28 §4,
--- SYN-10; M25.4). Lua 5.1. Not used on the network yet: protocol v2 (M25.5) exchanges and vouches for these rows.
+-- SYN-10; M25.4). Lua 5.1. Protocol v2 (M25.5) exchanges and vouches for these rows: Net/Vouch.lua.
 --
 -- The fingerprint of a row is SHA-256 cut to 128 bits (16 bytes, 32 hex characters), made in two levels so that a change
 -- costs only what changed (the cost note of M25.S: SHA-256 in Lua costs about 4.8 ms per KB in the real client):
@@ -600,6 +600,17 @@ function Manifest:Row(author, rowSet)
 	return state.db.rows[rowKey(rowSet, author)]
 end
 
+-- The leaf kept for record `id` of `set` when it is for this very version of `rec` (its rev and time), else nil: the
+-- holding area of Net/Vouch.lua hashes again only what the manifest does not hold already.
+function Manifest:KnownLeaf(set, id, rec)
+	local leaves = state.db and state.db.leaves[set]
+	local leaf = type(leaves) == "table" and leaves[id]
+	if type(leaf) == "table" and type(rec) == "table" and leaf[L_REV] == rec.rev and leaf[L_TIME] == rec.time then
+		return leaf[L_HEX]
+	end
+	return nil
+end
+
 function Manifest:Stats() return stats end
 
 function Manifest:ResetStats() stats = newStats() end
@@ -613,7 +624,7 @@ function Manifest:DebugLines()
 	end
 	local pendingN = state.pendingN - state.pendingAt + 1
 	return {
-		("Manifest (SPEC-28 SYN-10, not used on the network yet): %d row(s), %d record(s); %s"):format(rows, records,
+		("Manifest (SPEC-28 SYN-10): %d row(s), %d record(s); %s"):format(rows, records,
 			self:IsReady() and "up to date" or (state.scan and "checking every record" or "updating")),
 		("  leaves made %d (%.1f KB hashed), kept %d; rows combined %d (%.1f KB); jobs %d, full checks %d, %.1f ms of work; waiting %d record(s), %d row(s)"):format(
 			stats.leaves, stats.leafBytes / 1024, stats.reused, stats.rows, stats.rowBytes / 1024, stats.jobs, stats.scans,

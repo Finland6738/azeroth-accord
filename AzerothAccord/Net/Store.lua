@@ -14,6 +14,12 @@
 --                      client cannot claim somebody else's character as its alt, because that character's own record
 --                      would have to list it back.
 --   NET-11 relay       a record of another author is accepted only when the sender is an officer in this client's roster.
+--   SYN-12 carry       (sync v2, SPEC-28 §4, M25.5) a record of another author from a member who is not an officer, when the
+--                      caller gives `ctx.carry` and the record could be vouched (Store.Carriable: a set with manifest
+--                      rows, not `firstHandOnly`, not the officers' restricted records), is not refused: it is handed to
+--                      ctx.carry and waits in the holding area of Net/Vouch.lua ("carry", never counted against the
+--                      sender). Once a vouched row matches, Net/Vouch.lua writes it with `ctx.voucher` = the voucher's
+--                      { guid, officer }: every rule below is then checked as if the voucher had sent it (SYN-13).
 --   NET-12 authority   records that need an authority (the likes ledger, bank request decisions, restricted bank tabs)
 --                      are accepted only when both the sender and the author are officers. The likes ledger is the
 --                      exception for the author: an entry stays valid after its notary left the guild or was demoted
@@ -975,7 +981,7 @@ function Store:Check(set, rec, ctx)
 	if bad then return false, bad end
 	if self:IsDropped(set, rec) then return false, "expired" end   -- a member who left long ago (#473)
 	if def.restricted and def.restricted(rec) and not (ns.Role and ns.Role:IsOfficer()) then return false, "restricted" end
-	local member = ctx.member
+	local member = ctx.voucher or ctx.member   -- SYN-12: a carried record is checked as if its voucher had sent it
 	if member == nil then
 		member = self:Member(ctx.sender) or false
 		ctx.member = member
@@ -989,7 +995,12 @@ function Store:Check(set, rec, ctx)
 	if def.authority and def.authority(rec) then
 		if not senderOfficer then
 			local char = ctx.dist == "WHISPER" and def.firstHand and def.firstHand(rec)
-			if not (char and self:SameAccount(senderGUID, char)) then return false, "authority" end
+			if not (char and self:SameAccount(senderGUID, char)) then
+				if ctx.carry and not self:SameAccount(senderGUID, rec.author) and Store.Carriable(set, rec) then
+					return false, "carry"   -- an officer's row may vouch for it (Net/Vouch.lua)
+				end
+				return false, "authority"
+			end
 		elseif not def.authorAny then
 			local author = self:MemberByGUID(rec.author)
 			if not (author and author.officer) then return false, "authority" end
@@ -1006,7 +1017,9 @@ function Store:Check(set, rec, ctx)
 	local firstHand = self:SameAccount(senderGUID, rec.author)
 	if not firstHand and (not senderOfficer or def.firstHandOnly) then
 		-- somebody else's record from a member who is not an officer: a relay (NET-11) or a forged author (NET-10); a set
-		-- that only travels first hand (the group finder, GRP-02) takes no relay, not even from an officer
+		-- that only travels first hand (the group finder, GRP-02) takes no relay, not even from an officer. Sync v2
+		-- (SYN-12): a member may carry it, and it waits for a vouched row (Net/Vouch.lua) instead
+		if ctx.carry and not senderOfficer and Store.Carriable(set, rec) then return false, "carry" end
 		return false, "relay"
 	end
 	-- a set with writers (the handbook, HBK-01): first hand, the author must be a writer in this client's roster now; an
@@ -1031,10 +1044,31 @@ function Store:Check(set, rec, ctx)
 	return true
 end
 
+-- true when a record of `set` may be carried by any member and vouched by its row (SPEC-28 SYN-12, SYN-14): a set with
+-- manifest rows (Net/Manifest.lua: not the officer tools, the short-lived sets nor `admit`), not one that travels first
+-- hand only, and not one of the officers' restricted records.
+function Store.Carriable(set, rec)
+	local def = Store.SETS[set]
+	if not def or def.firstHandOnly or def.officerTool or def.volatile or def.admit then return false end
+	if def.restricted and def.restricted(rec) then return false end
+	local M = ns.Manifest
+	return M ~= nil and M.Covers(set) and M.RowSet(set, rec) ~= nil
+end
+
+-- Counts `n` records of `set` refused for `reason` outside Store:Accept (Net/Vouch.lua: `fingerprint`, `timeout`).
+function Store:CountRefused(reason, set, n)
+	for _ = 1, (n or 1) do reject(reason, set) end
+end
+
 -- Stores one received record when the trust rules allow it and it is newer than the one held. Returns true when it
--- changed the store, or false plus a reason ("older" and "same" are not errors: nothing to do).
+-- changed the store, or false plus a reason ("older" and "same" are not errors: nothing to do; "carry": handed to
+-- ctx.carry, SYN-12).
 function Store:Accept(set, rec, ctx)
 	local ok, why = self:Check(set, rec, ctx)
+	if why == "carry" then
+		ctx.carry(set, rec)
+		return false, "carry"
+	end
 	if not ok then
 		-- a record that waits for another one (a season entry before its season, SPEC-14 SEA-03) is kept aside by its module
 		local def = Store.SETS[set]
@@ -1119,7 +1153,7 @@ end
 
 -- The reasons of a refused record that are never counted against its sender: nothing to do ("same", "older"), a record
 -- retention drops ("expired": the sender has not pruned yet, NET-02), a roster not loaded yet ("roster", NET-06).
-local QUIET = { same = true, older = true, expired = true, roster = true }
+local QUIET = { same = true, older = true, expired = true, roster = true, carry = true }
 
 -- A batch of records of one set from `sender` (as AceComm gives it) over `dist`. Returns accepted, rejected (records
 -- that were simply not newer count as neither, nor does one that waits for another in a set with `quietWait`, nor the
@@ -1128,9 +1162,11 @@ local QUIET = { same = true, older = true, expired = true, roster = true }
 -- `pace` (a job of the executor, Core/Executor.lua, SPEC-28 SYN-52): called between two records and between two
 -- listeners of a record's STORE_CHANGED, it may put the rest off to the next frame; when it returns false (the guild
 -- changed meanwhile) the records left are not written.
-function Store:Receive(set, records, sender, dist, pace)
+-- `carry` (SPEC-28 SYN-12): function(set, rec) for the records a member carries (see the head); `voucher`: the roster
+-- entry { guid, officer } that vouched for the records (Net/Vouch.lua), checked in place of the sender.
+function Store:Receive(set, records, sender, dist, pace, carry, voucher)
 	if type(records) ~= "table" then return 0, 1 end
-	local ctx = { sender = sender, dist = dist, pace = pace }
+	local ctx = { sender = sender, dist = dist, pace = pace, carry = carry, voucher = voucher, carried = voucher ~= nil or nil }
 	local accepted, rejected = 0, 0
 	for i, rec in ipairs(records) do
 		if pace and i > 1 and pace() == false then break end

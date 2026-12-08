@@ -201,7 +201,7 @@ describe("SALT messages", function()
 
 	it("the whole path: an encoded SALT from an officer reaches the ring", function()
 		local text = A().Codec:Encode("SALT", { k = "s", s = { { b = saltB64(5), at = 1000 } } })
-		Mock.chat.Receive("AzAccord", text, "OFFICER", "Ann")
+		Mock.chat.Receive("AzAccord2", text, "OFFICER", "Ann")
 		eq(N():Count(), 1)
 		eq(A().Compat:Feature("officerAddonChannel"), "available", "an OFFICER message proves the channel")
 	end)

@@ -191,6 +191,9 @@ function H.boot(opts)
 	-- the manifest of sync v2 (M25.4) is not kept by itself: its jobs would change what the executor's tests count; the
 	-- simulator switches it on (Sim.new option `manifest`), Tests/test_manifest.lua by hand
 	if addonObject and addonObject.Manifest then addonObject.Manifest.AUTO = H.autoManifest == true end
+	-- the move to sync protocol 2 (M25.5): no signal on the old prefix and no copy at the first start, which would change
+	-- what the tests count; the simulator switches it on (Sim.new option `upgrade`), Tests/test_sync_v2.lua by hand
+	if addonObject and addonObject.Upgrade then addonObject.Upgrade.AUTO = H.autoUpgrade == true end
 	-- Likewise Data/Accounts.lua publishes the character's own record by itself after login (Sim.new option `accounts`).
 	if addonObject and addonObject.Accounts then addonObject.Accounts.AUTO = H.autoAccounts == true end
 	if addonObject and addonObject.Contacts then addonObject.Contacts.AUTO = H.autoContacts == true end

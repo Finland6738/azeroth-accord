@@ -5,7 +5,14 @@
 --   message = { v = <version>, t = "<TYPE>", ...fields of body }
 --
 -- The version and the type are plain text, so a client reads them before decoding anything: a higher version or an
--- unknown type is ignored, never an error (NET-01). Decode never raises: it returns the message, or nil plus a reason
+-- unknown type is ignored, never an error (NET-01).
+--
+-- Protocol 2 (sync v2, SPEC-28 §6, SYN-33, SYN-60; M25.5): a new addon prefix, PREFIX, so a client of protocol 1 does not
+-- even hear it, and the version in every message. A message whose version is not PROTO is dropped after reading the
+-- header only: an older one ("version"), a newer one ("newer", the notice of a newer protocol). Protocol 1 kept the old
+-- prefix, V1_PREFIX: a v2 client reads there only the plain-text header, never the body (Net/Transport.lua), and sends
+-- there only the header-only signal UPGRADE_TEXT, which a v1 client refuses as "newer" before decoding it and so shows its
+-- notice of a newer protocol (SYN-34). Decode never raises: it returns the message, or nil plus a reason
 -- ("size", "shape", "version", "newer", "type", "base64", "flag", "inflate", "cbor", "depth", "invalid"); the third result
 -- is the number of bytes it decoded (the CBOR after decompression, or the text when it stopped before), which the
 -- transport counts per sender (SPEC-11 §6.3). Unknown fields are kept untouched; deep validation of records belongs to
@@ -19,8 +26,11 @@ ns.modules.Codec = Codec
 local type, pairs, tostring, tonumber, floor = type, pairs, tostring, tonumber, math.floor
 local sub, find, match = string.sub, string.find, string.match
 
-Codec.PROTO = 1
-Codec.PREFIX = "AzAccord"
+Codec.PROTO = 2
+Codec.PREFIX = "AzAccord2"    -- 9 bytes; the client takes up to 16 (SPEC-28 SYN-33)
+Codec.V1_PREFIX = "AzAccord"  -- the prefix of protocol 1: heard header-only, written only with UPGRADE_TEXT
+Codec.V1_PROTO = 1
+Codec.UPGRADE_TEXT = Codec.PROTO .. "|UPGRADE|"   -- header only, no data (SYN-34)
 Codec.COMPRESS_OVER = 120   -- CBOR longer than this is deflated (when that makes it shorter)
 Codec.MAX_DECODED = 16384   -- largest accepted CBOR after decompression
 Codec.MAX_DEPTH = 8         -- deepest accepted table of a decoded message, the message itself being level 1 (SPEC-11 §6.1)
@@ -40,6 +50,7 @@ Codec.SCHEMA = {
 	OHELLO = { s = "string" },                -- HELLO of the officers' records on OFFICER: s = the restricted bank tabs, m = the officer tools (SPEC-12), sc = the guild security (SPEC-26 §6.2)
 	DIGEST = { d = "table" },                 -- the answer to a HELLO, by whisper
 	REQ    = { s = "string" },                -- records of one data set: the set, then authors / buckets (Net/Sync.lua)
+	MANIFEST = {},                            -- vouched manifest rows `r`, or a question `q` for them (Net/Vouch.lua, M25.5)
 	REC    = { s = "string", r = "table" },   -- one or more records of data set s
 	VOTE   = { g = "string" },                -- a like for the notary: g = target GUID, n = nonce (Data/Likes.lua)
 	LEDGER = { g = "string", r = "string" },  -- the notary's receipt: target, result, e = the new ledger entry
@@ -128,7 +139,7 @@ function Codec:Decode(text)
 	if type(text) ~= "string" or text == "" or #text > Codec.MAX_TEXT then return reject("size", size) end
 	local version, t, body = Codec.Header(text)
 	if not version then return reject(t, size) end
-	if version < 1 then return reject("version", size) end
+	if version < Codec.PROTO then return reject("version", size) end   -- protocol 1 on the new prefix: never read (SYN-60)
 	if version > Codec.PROTO then
 		Codec.newerSeen = true
 		return reject("newer", size)

@@ -91,6 +91,7 @@ ACC.commands = {
 	{ name = "away", help = L["HELP_AWAY"], handler = function(self, input) if ns.Absence then ns.Absence.Command(input) end end },
 	{ name = "about", help = L["HELP_ABOUT"], handler = function(self, input) if ns.About then ns.About.Command(input) end end },
 	{ name = "backup", help = L["HELP_BACKUP"], handler = function(self, input) if ns.Backup then ns.Backup.Command(input) end end },
+	{ name = "sync", help = L["HELP_SYNC"], handler = function(self, input) if ns.Upgrade then ns.Upgrade.Command(input) end end },
 	{ name = "demo", help = L["HELP_DEMO"], handler = function(self, input) if ns.Demo then ns.Demo.Command(input) end end },
 	{ name = "debug", help = L["HELP_DEBUG"], handler = function(self, input) self:OnDebugCommand(input) end },
 	{ name = "help", help = L["HELP_HELP"], handler = function(self, input) self:PrintHelp((input or ""):match("^%s*%S+%s+(.-)%s*$")) end },

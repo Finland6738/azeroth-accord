@@ -6,6 +6,8 @@
 local function Tr() return AzerothAccord.Transport end
 local function Bus() return AzerothAccord.Bus end
 local function Codec() return AzerothAccord.Codec end
+-- the addon prefix of protocol 2 (SPEC-28 SYN-33); the prefix of protocol 1 is heard header-only (M25.5)
+local PREFIX, V1_PREFIX = "AzAccord2", "AzAccord"
 -- the game is not built yet when this file loads: look the codes up when a test runs
 local R = setmetatable({}, { __index = function(_, name) return Enum.SendAddonMessageResult[name] end })
 
@@ -17,8 +19,9 @@ local function hello() return { t = "HELLO", s = "" } end
 -- unanswered (call W.answer(n, code) later); anything left over answers Success.
 local function fakeWire(results)
 	local W = { calls = {}, results = results or {}, open = {} }
-	Tr().wire = function(prio, text, dist, target, done)
-		W.calls[#W.calls + 1] = { prio = prio, text = text, dist = dist, target = target, time = GetTime(), bytes = #text }
+	Tr().wire = function(prio, text, dist, target, done, prefix)
+		W.calls[#W.calls + 1] = { prio = prio, text = text, dist = dist, target = target, time = GetTime(), bytes = #text,
+			prefix = prefix }
 		local r = table.remove(W.results, 1)
 		if r == "hold" then W.open[#W.calls] = done return end
 		done(r == nil and R.Success or r)
@@ -439,7 +442,7 @@ describe("the saved queue (SPEC-02 §5)", function()
 		eq(Tr():Stats().restored, 2)
 		Mock.chat.lockdown = false
 		Mock.Advance(10)
-		local out = Mock.chat.SentWithPrefix("AzAccord")
+		local out = Mock.chat.SentWithPrefix(PREFIX)
 		eq(#out, 2)
 		local types = {}
 		for _, e in ipairs(out) do
@@ -487,7 +490,7 @@ describe("the saved queue (SPEC-02 §5)", function()
 		Mock.guild.Set{ name = "Beta", myRank = 3 }
 		Mock.chat.lockdown = false
 		Mock.Advance(3)
-		eq(#Mock.chat.SentWithPrefix("AzAccord"), 0)
+		eq(#Mock.chat.SentWithPrefix(PREFIX), 0)
 		eq(Tr():Stats().droppedBy.guild, 1)
 	end)
 
@@ -513,7 +516,7 @@ describe("receive path", function()
 
 	it("decodes a message from AceComm and puts it on the Bus with the sender and the distribution", function()
 		local seen = listen("NET_MESSAGE")
-		truthy(Mock.chat.Receive("AzAccord", text("REQ", { s = "accounts" }), "GUILD", "Sender-Realm"))
+		truthy(Mock.chat.Receive(PREFIX, text("REQ", { s = "accounts" }), "GUILD", "Sender-Realm"))
 		eq(#seen, 1)
 		eq(seen[1][1].t, "REQ"); eq(seen[1][1].s, "accounts")
 		eq(seen[1][2], "Sender-Realm")
@@ -525,32 +528,32 @@ describe("receive path", function()
 		local seen = listen("NET_MESSAGE")
 		local C = AzerothAccord.Compat
 		eq(C:Feature("officerAddonChannel"), "unknown")
-		Mock.chat.Receive("AzAccord", text("REQ", { s = "x" }), "GUILD", "Testchar-TestRealm")
+		Mock.chat.Receive(PREFIX, text("REQ", { s = "x" }), "GUILD", "Testchar-TestRealm")
 		eq(C:Feature("officerAddonChannel"), "unknown")
-		Mock.chat.Receive("AzAccord", text("SALT", { k = "q" }), "OFFICER", "Testchar")
+		Mock.chat.Receive(PREFIX, text("SALT", { k = "q" }), "OFFICER", "Testchar")
 		eq(#seen, 0)
 		eq(Tr():Stats().echoes, 2)
 		eq(C:Feature("officerAddonChannel"), "available")
 	end)
 
 	it("an OFFICER message from someone else also proves the channel", function()
-		Mock.chat.Receive("AzAccord", text("SALT", { k = "q" }), "OFFICER", "Officer-TestRealm")
+		Mock.chat.Receive(PREFIX, text("SALT", { k = "q" }), "OFFICER", "Officer-TestRealm")
 		eq(AzerothAccord.Compat:Feature("officerAddonChannel"), "available")
 	end)
 
 	it("a namesake on another realm is not the player", function()
 		local seen = listen("NET_MESSAGE")
-		Mock.chat.Receive("AzAccord", text("REQ", { s = "x" }), "GUILD", "Testchar-OtherRealm")
+		Mock.chat.Receive(PREFIX, text("REQ", { s = "x" }), "GUILD", "Testchar-OtherRealm")
 		eq(#seen, 1)
 	end)
 
 	it("drops invalid, unknown and foreign-distribution messages silently", function()
 		local seen = listen("NET_MESSAGE")
 		Mock.ClearOutput()
-		Mock.chat.Receive("AzAccord", "###", "GUILD", "S-R")
-		Mock.chat.Receive("AzAccord", "1|LATER|AAAA", "GUILD", "S-R")
-		Mock.chat.Receive("AzAccord", text("REQ", { s = "x" }), "PARTY", "S-R")
-		Mock.chat.Receive("AzAccord", "", "GUILD", "S-R")
+		Mock.chat.Receive(PREFIX, "###", "GUILD", "S-R")
+		Mock.chat.Receive(PREFIX, "2|LATER|AAAA", "GUILD", "S-R")
+		Mock.chat.Receive(PREFIX, text("REQ", { s = "x" }), "PARTY", "S-R")
+		Mock.chat.Receive(PREFIX, "", "GUILD", "S-R")
 		eq(#seen, 0)
 		local st = Tr():Stats()
 		eq(st.rxDropped, 4)
@@ -561,17 +564,77 @@ describe("receive path", function()
 
 	it("announces a newer protocol once per session and does not deliver it", function()
 		local seen, newer = listen("NET_MESSAGE"), listen("PROTOCOL_NEWER")
-		local future = "2|REQ|" .. C_EncodingUtil.EncodeBase64("\0" .. C_EncodingUtil.SerializeCBOR({ s = "x" }))
-		Mock.chat.Receive("AzAccord", future, "GUILD", "S-R")
-		Mock.chat.Receive("AzAccord", future, "GUILD", "S-R")
+		local future = "3|REQ|" .. C_EncodingUtil.EncodeBase64("\0" .. C_EncodingUtil.SerializeCBOR({ s = "x" }))
+		Mock.chat.Receive(PREFIX, future, "GUILD", "S-R")
+		Mock.chat.Receive(PREFIX, future, "GUILD", "S-R")
 		eq(#seen, 0)
 		eq(#newer, 1)
 		eq(Tr():Stats().rxNewer, 2)
 	end)
 
+	it("reads only the header on the prefix of protocol 1 and never delivers it (SPEC-28 SYN-60, SYN-62)", function()
+		local seen, heard = listen("NET_MESSAGE"), listen("PROTOCOL_V1_HEARD")
+		local old = "1|REQ|" .. C_EncodingUtil.EncodeBase64("\0" .. C_EncodingUtil.SerializeCBOR({ s = "x" }))
+		Mock.chat.Receive(V1_PREFIX, old, "GUILD", "Oldie-R")
+		Mock.chat.Receive(V1_PREFIX, "1|HELLO|not even base64 ###", "GUILD", "Oldie-R")   -- the body is never read
+		Mock.chat.Receive(V1_PREFIX, old, "GUILD", "Other-R")
+		eq(#seen, 0, "nothing of protocol 1 reaches the Bus as a message")
+		eq(#heard, 2, "each v1 client once")
+		truthy(Tr():IsV1Peer("Oldie-R")); truthy(Tr():IsV1Peer("Other-R"))
+		eq(#Tr():V1Peers(), 2)
+		eq(Tr():Stats().v1Received, 3)
+		eq(Codec().stats.decoded, 0, "never decoded")
+		-- the same message on the new prefix is refused before decoding, and is not a v1 client either
+		Mock.chat.Receive(PREFIX, old, "GUILD", "Third-R")
+		eq(Tr():Stats().rxReasons.version, 1)
+		falsy(Tr():IsV1Peer("Third-R"))
+		-- another v2 client's signal on the old prefix: not a v1 client
+		Mock.chat.Receive(V1_PREFIX, "2|UPGRADE|", "GUILD", "Fourth-R")
+		falsy(Tr():IsV1Peer("Fourth-R"))
+		eq(Tr():Stats().v1Other, 1)
+		eq(#Mock.errors, 0)
+	end)
+
+	it("sends nothing to a v1 client and forgets it once it speaks protocol 2", function()
+		Mock.guild.Set({ name = "G", myRank = 1 })
+		local W = fakeWire()
+		Mock.chat.Receive(V1_PREFIX, "1|HELLO|AAAA", "GUILD", "Oldie-R")
+		Tr():Send("WHISPER", req(), { target = "Oldie-R" })
+		Mock.Advance(2)
+		eq(#W.calls, 0, "a whisper to a v1 client never leaves")
+		eq(Tr():Stats().droppedBy.v1, 1)
+		Mock.chat.Receive(PREFIX, text("REQ", { s = "x" }), "GUILD", "Oldie-R")   -- it updated
+		falsy(Tr():IsV1Peer("Oldie-R"))
+		Tr():Send("WHISPER", req(), { target = "Oldie-R" })
+		Mock.Advance(2)
+		eq(#W.calls, 1)
+	end)
+
+	it("puts the header-only signal on the prefix of protocol 1, never saved (SYN-34)", function()
+		Mock.guild.Set({ name = "G", myRank = 3 })
+		local W = fakeWire()
+		truthy(Tr():SendSignal("GUILD", Codec().UPGRADE_TEXT, V1_PREFIX))
+		isNil(Tr():SendSignal("WHISPER", Codec().UPGRADE_TEXT, V1_PREFIX), "only GUILD or OFFICER")
+		Mock.Advance(2)
+		eq(#W.calls, 1)
+		eq(W.calls[1].text, "2|UPGRADE|")
+		eq(W.calls[1].prefix, V1_PREFIX)
+		eq(Tr():Stats().signals, 1)
+		truthy(Tr():SendSignal("GUILD", Codec().UPGRADE_TEXT, V1_PREFIX))
+		Tr():SaveQueue()
+		eq(#AzerothAccordCharDB.outbox, 0, "the signal is not kept for the next session")
+	end)
+
+	it("a v1 client takes the signal as its newer-protocol notice (SYN-34)", function()
+		-- what a client of protocol 1 does with the text: its codec reads the header and stops at "newer"
+		local version, t, rest = Codec().Header("2|UPGRADE|")
+		eq(version, 2); eq(t, "UPGRADE"); eq(rest, "")
+		truthy(version > Codec().V1_PROTO, "newer than protocol 1: refused before decoding, with the notice")
+	end)
+
 	it("never writes the sender anywhere it can be read", function()
-		Mock.chat.Receive("AzAccord", text("REQ", { s = "x" }), "GUILD", "Hidden-Realm")
-		Mock.chat.Receive("AzAccord", "###", "GUILD", "Hidden-Realm")
+		Mock.chat.Receive(PREFIX, text("REQ", { s = "x" }), "GUILD", "Hidden-Realm")
+		Mock.chat.Receive(PREFIX, "###", "GUILD", "Hidden-Realm")
 		Mock.ClearOutput()
 		Mock.Slash("/accord debug")
 		local out = table.concat(Mock.PlainOutput(), "\n")
@@ -591,14 +654,14 @@ describe("through ChatThrottleLib and the mock client", function()
 		Tr():Send("OFFICER", { t = "SALT", k = "q" }, { onSent = function() sent[#sent + 1] = "officer" end })
 		Tr():Send("WHISPER", req(), { target = "Friend-Realm", onSent = function() sent[#sent + 1] = "whisper" end })
 		Mock.Advance(3)
-		local out = Mock.chat.SentWithPrefix("AzAccord")
+		local out = Mock.chat.SentWithPrefix(PREFIX)
 		eq(#out, 3)
 		local byType = {}
 		for _, e in ipairs(out) do byType[e.chatType] = e end
 		eq(byType.WHISPER.target, "Friend-Realm")
 		eq(Codec():Decode(byType.OFFICER.message).t, "SALT")
 		eq(#sent, 3)
-		truthy(C_ChatInfo.IsAddonMessagePrefixRegistered("AzAccord"))
+		truthy(C_ChatInfo.IsAddonMessagePrefixRegistered(PREFIX))
 	end)
 
 	it("splits a long message like AceComm and AceComm puts it back together", function()
@@ -611,7 +674,7 @@ describe("through ChatThrottleLib and the mock client", function()
 		end
 		Tr():Send("GUILD", { t = "REC", s = "accounts", r = recs })
 		Mock.Advance(5)
-		local out = Mock.chat.SentWithPrefix("AzAccord")
+		local out = Mock.chat.SentWithPrefix(PREFIX)
 		truthy(#out >= 3, "chunks " .. #out)
 		eq(out[1].message:sub(1, 1), "\1")
 		eq(out[#out].message:sub(1, 1), "\3")
@@ -619,7 +682,7 @@ describe("through ChatThrottleLib and the mock client", function()
 		eq(Tr():Stats().sent, 1)
 
 		local seen = listen("NET_MESSAGE")
-		for _, e in ipairs(out) do Mock.chat.Receive("AzAccord", e.message, "GUILD", "Other-Realm") end
+		for _, e in ipairs(out) do Mock.chat.Receive(PREFIX, e.message, "GUILD", "Other-Realm") end
 		eq(#seen, 1)
 		deepEq(seen[1][1].r, recs)
 	end)
@@ -667,7 +730,7 @@ describe("whisper targets and the game's not-found lines (SPEC-02 §1.1)", funct
 		return function() GetNormalizedRealmName, GetRealmName, UnitFullName = a, b, c end
 	end
 	local function text(t, fields) return Codec():Encode(t, fields) end
-	local function hear(sender) Mock.chat.Receive("AzAccord", text("REQ", { s = "x" }), "GUILD", sender) end
+	local function hear(sender) Mock.chat.Receive(PREFIX, text("REQ", { s = "x" }), "GUILD", sender) end
 	local function warm() Mock.Advance(6) end
 	local function whisperTargets()
 		local out = {}
@@ -802,7 +865,7 @@ describe("whisper targets and the game's not-found lines (SPEC-02 §1.1)", funct
 		Tr():Send("GUILD", rec())
 		Mock.Advance(2)
 		eq(#whisperTargets(), 0, "the whisper waits")
-		eq(#Mock.chat.SentWithPrefix("AzAccord"), 1, "the guild message does not")
+		eq(#Mock.chat.SentWithPrefix(PREFIX), 1, "the guild message does not")
 		Mock.Advance(Tr().LOADING_HOLD)
 		eq(#whisperTargets(), 1)
 		eq(W().holds, 1)

@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (M25.5, first part: sync protocol 2, the upgrade and vouched carrying)
+
+**Breaking for the guild:** an Accord with this change and an older one exchange nothing. The whole guild must update together (the release `v0.25.0` says so); before that release this is only on `main`. Nothing stored is rewritten ([SPEC-28 §4, §6, §9](docs/specs/SPEC-28-sync-v2.md)).
+
+- **Protocol 2 on a new addon prefix**, `AzAccord2`, with the version in every message. A message of another version, an unknown type or a wrong shape is dropped after reading its plain-text header only, and counted. The old prefix is still heard, **header only, never the content**: whoever still speaks protocol 1 is listed (in memory) and is never sent anything.
+- **A signal for the guildmates still on the old version**: a header-only `2|UPGRADE|` on the old prefix, once after login, then only after an old client was heard and at most every 30 minutes. An older Accord refuses it before reading it and shows its usual notice that a newer version is in use.
+- **A copy at the first start with protocol 2**, before anything changes: the personal backup of the Settings' Backup card (your own data only), kept once in your saved variables and never sent. If it cannot be made you are told to make one by hand; the start goes on.
+- **`/accord sync reset`** forgets and computes again only the sync state (the manifest of fingerprints, the vouched rows, the records waiting, the list of old clients, what the sync asked and answered); never your data, settings, send queue or personal data.
+- **Any member may carry another author's records** ([SPEC-28 §4](docs/specs/SPEC-28-sync-v2.md), SYN-11…SYN-19). A member who is not an officer is no longer refused for passing on somebody else's record: the record waits **aside, in memory, never in the store**, until the row of that author and set (record count, newest time, 128-bit fingerprint) computed as after the write equals a row **vouched** by the author, a character of the author's account or an officer of your roster, sent **by the voucher itself** (a row forwarded by anybody else is only a hint). The newest vouched row is kept per author and set, an older one never replaces it, the author's wins over an officer's for the same time, an officer's lapses when the officer is demoted, and two officers who disagree for the same time block that row until the author's account vouches. What does not match within 10 minutes is dropped and counted: `fingerprint` (counted against the carrier, towards its quarantine) or `timeout` (no vouched row came; not the carrier's fault). Officer-only sets, first-hand-only sets and co-play stay as they were.
+- **New message `MANIFEST`**: vouched rows, or a question for them by whisper (to the author's account if online, else one officer). A client announces the rows of its own records on GUILD after a local change. A set a page asks for may now be asked of a member when no voucher is online but a vouched row is known, and a member answers such a request with what it holds.
+- *Vouch* and *Upgrade* sections in `/accord debug` (counts only, never names).
+- **Not in this part** (M25.5 continues): the exchange itself still uses today's summaries, pushes and answers (`HELLO`, `REQ`, `REC`), so the traffic of the Guild Master's client does not fall yet; `HELLO2`, `REQ2`, `REC2`, `NACK2` and the end of unrequested pushes come in the second part. Checked offline and in the simulator; **not checked in the real client** (the registration of the new prefix, the signal and the copy in particular).
+
 ### Added (M25.4: the manifest of the next sync, 128-bit fingerprints)
 
 The base of sync v2 ([SPEC-28 §4](docs/specs/SPEC-28-sync-v2.md), SYN-10). **Not used on the network yet**: protocol v2 (M25.5) will exchange these rows and have them vouched for. Nothing stored is rewritten.

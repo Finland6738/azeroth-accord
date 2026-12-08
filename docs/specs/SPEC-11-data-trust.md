@@ -303,7 +303,8 @@ Contatori per mittente (nome dato dal server), azzerati a ogni cambio di gilda:
 | `REQ` di tutti gli insiemi (`*`) | 10 al minuto | ignorati |
 | `REQ` di un insieme | 20 al minuto | esiste |
 | testo decodificato | **256 KB al minuto** (un client onesto, frenato da ChatThrottleLib a circa 800 B/s, ne manda meno di 50 KB di testo, che decompressi restano sotto 200 KB) | il mittente è **in quarantena** |
-| record rifiutati (non `same`/`older`, né `expired` o `roster`: un record che il mittente non ha ancora potato o un roster che chi riceve non ha ancora letto non sono colpa sua, correzioni NET-02 e NET-06 della revisione del 2026-12-02) | 50 in 10 minuti | il mittente è **in quarantena** |
+| record rifiutati (non `same`/`older`, né `expired` o `roster`: un record che il mittente non ha ancora potato o un roster che chi riceve non ha ancora letto non sono colpa sua, correzioni NET-02 e NET-06 della revisione del 2026-12-02; né `carry` o `timeout`, M25.5: un record trasportato che aspetta, o per cui nessuna riga garantita è arrivata; `fingerprint` invece conta) | 50 in 10 minuti | il mittente è **in quarantena** |
+| record trasportati in attesa (M25.5, [SPEC-28](SPEC-28-sync-v2.md) SYN-19) | 500 per mittente, 2000 in tutto; 10 minuti dal primo record di quell'autore e insieme | oltre il tetto non si tengono (`full`); allo scadere si scartano: `fingerprint` se è arrivata una riga garantita e non coincide (conta come rifiutato per chi li trasportava), `timeout` se non ne è arrivata nessuna (non conta) |
 
 **Quarantena**: per 10 minuti ogni messaggio di quel mittente si scarta prima della decodifica; `/accord debug` mostra quanti mittenti lo sono (mai i nomi, [SPEC-09 §6](SPEC-09-quality-release.md#6-diagnostica-e-segnalazioni-m64)). Alla fine la sincronizzazione ripara ciò che si è perso. Un ufficiale in quarantena resta ufficiale: la quarantena tocca solo i messaggi.
 

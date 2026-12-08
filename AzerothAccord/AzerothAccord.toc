@@ -46,8 +46,10 @@ Core\DiagLog.lua
 Data\GuildKey.lua
 Net\Codec.lua
 Net\Transport.lua
+Net\Upgrade.lua
 Net\Store.lua
 Net\Manifest.lua
+Net\Vouch.lua
 Net\Sync.lua
 Data\Actions.lua
 Data\FirstRun.lua
