@@ -2141,11 +2141,6 @@ function Chat.RestrictionAny()
 	return nil
 end
 
--- Sending is allowed: no lockdown, no restriction, not read only.
-function Chat.CanSend()
-	return not Chat.InChatLockdown() and not Chat.OutgoingAddonRestricted() and Chat.RestrictionAny() == nil
-end
-
 -- Opens the chat box with a whisper to `name` and `text` typed in (the player reads it, changes it if they like and sends
 -- it: the addon never sends a whisper). A name with a space (a Forever full name, SPEC-11 §6.6) cannot go through
 -- "/w Name text" (the chat would read the second word as the text): it goes through ChatFrame_SendTellWithMessage /

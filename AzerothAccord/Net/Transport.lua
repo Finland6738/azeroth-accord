@@ -947,6 +947,24 @@ local function dispatch(item, t)
 	end)
 end
 
+-- The client's gate at `t`: why it holds ("lockdown" or a restriction kind, or nil), read only, and its restricted flag.
+-- WoW Forever answers true to AreOutgoingAddonChatMessagesRestricted outside any instance while a send to GUILD still
+-- succeeds (owner's test, 2026-11-27: SendAddonMessage returned 0). The flag alone does not hold: Accord sends, and
+-- holds for REFUSED_HOLD seconds only after the client refused a send (AddOnMessageLockdown) while the flag is up.
+local function gate(t)
+	local Chat = compat().Chat
+	local held = (Chat.InChatLockdown() and "lockdown") or Chat.RestrictionAny() or nil
+	local flagged = Chat.OutgoingAddonRestricted()
+	local readOnly = flagged and state.refusedAt ~= nil and t - state.refusedAt < Transport.REFUSED_HOLD
+	return held, readOnly, flagged
+end
+
+-- true while a message queued now would wait for the client. Read now, not from the last pass (an idle queue makes none).
+function Transport.Blocked()
+	local held, readOnly = gate(now())
+	return (held or readOnly) and true or false
+end
+
 -- One pass of the queue: expiry, the guild check, the client gate (lockdown, restrictions), then what may go.
 pass = function()
 	if ns.Demo and ns.Demo:IsActive() then   -- the queue waits for the exit from demo mode (SPEC-11 §3.1)
@@ -957,15 +975,8 @@ pass = function()
 	local current = guildKey()
 	guildCheck(current)
 	guildlessCheck(t)
-	local Chat = compat().Chat
-	local held = (Chat.InChatLockdown() and "lockdown") or Chat.RestrictionAny() or nil
-	-- WoW Forever answers true to AreOutgoingAddonChatMessagesRestricted outside any instance while a send to GUILD still
-	-- succeeds (owner's test, 2026-11-27: SendAddonMessage returned 0). The flag alone no longer holds the queue: Accord
-	-- sends, and holds for REFUSED_HOLD seconds only after the client refused a send (AddOnMessageLockdown) while the flag
-	-- is up.
-	local flagged = Chat.OutgoingAddonRestricted()
+	local held, readOnly, flagged = gate(t)
 	state.flagged = flagged
-	local readOnly = flagged and state.refusedAt ~= nil and t - state.refusedAt < Transport.REFUSED_HOLD
 	setGate(held, readOnly)
 	local boss = Transport.BossSilence()
 	state.boss = boss

@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (the guild catalogue never asked on WoW Forever)
+
+- **The automatic requests of the realm guild catalogue never left in the game** (M24.3): they waited whenever the client said addon messages are restricted, and WoW Forever says so all the time while the messages go through. In the owner's 2-hour session without a guild: 0 requests, 3,271 meetings skipped as "held" (and 2,365 in combat). They now follow the rule of the send queue: lockdown, an active restriction, or a send the client really refused in the last 60 s. `Chat.CanSend`, which counted the flag alone and had no other caller, is removed.
+- Checked offline; **not yet checked in the real client**.
+
 ### Fixed (tests: the request flood limit)
 
 - `Tests/test_hardening.lua`, *REQ of every set: 10 per sender per minute*, was red since #628: it expected ten answers to ten identical requests, while an author already answered on `GUILD` is not answered again for 60 seconds. It now checks both limits. Tests only: nothing in the addon changes.

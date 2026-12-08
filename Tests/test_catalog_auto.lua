@@ -161,6 +161,26 @@ describe("an automatic request (SPEC-25 §16.4)", function()
 		eq(#Mock.errors, 0)
 	end)
 
+	it("goes although the client says sends are restricted (WoW Forever), not after it refused one", function()
+		settle()
+		local sent = capture()
+		Mock.chat.restricted = true
+		Mock.chat.QueueResults(0)   -- Forever: the flag is up and the send succeeds
+		mouse(1, "Iron Wolves")
+		eq(#sent, 1)
+		Mock.Advance(20)
+		eq(#Mock.chat.sent, 1, "it went")
+		mouse(2, "Second Ones")     -- the mock refuses this one, as the flag says: Accord holds for a minute
+		eq(#sent, 2)
+		Mock.Advance(20)
+		mouse(3, "Third Ones")
+		eq(#sent, 2, "held")
+		isNil(DD():Note("Third Ones"), "a skipped guild does not sleep")
+		contains(debugText(), "held 1")
+		Mock.chat.restricted = false
+		eq(#Mock.errors, 0)
+	end)
+
 	it("never in combat, during a boss, in an instance with the pause on, in a lockdown, or in demo mode", function()
 		settle()
 		local sent = capture()

@@ -576,14 +576,12 @@ describe("restrictions", function()
 		truthy(active); eq(state, 2)
 		falsy((C.Chat.RestrictionActive("Combat")))
 		eq(C.Chat.RestrictionAny(), "Encounter")
-		falsy(C.Chat.CanSend())
 	end)
 
 	it("no enum or no function means no restriction", function()
 		Enum.AddOnRestrictionType = nil
 		falsy((compat().Chat.RestrictionActive("Combat")))
 		eq(compat().Chat.RestrictionAny(), nil)
-		truthy(compat().Chat.CanSend())
 	end)
 
 	it("an erroring state function counts as restricted; IsAddOnRestrictionActive is the fallback", function()
@@ -681,7 +679,7 @@ describe("every [verify] API degrades without errors", function()
 		{ "GetGuildBankTransaction", function(C) return C.Bank.ItemLog(1) end },
 		{ "GetGuildBankMoneyTransaction", function(C) return C.Bank.MoneyLog() end },
 		{ "GetGuildBankItemInfo", function(C) return C.Bank.Item(1, 1) end },
-		{ "C_ChatInfo.InChatMessagingLockdown", function(C) return C.Chat.CanSend() end },
+		{ "C_ChatInfo.InChatMessagingLockdown", function(C) return C.Chat.InChatLockdown() end },
 	}
 	local KINDS = {
 		missing = function() return nil end,
