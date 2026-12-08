@@ -188,6 +188,9 @@ function H.boot(opts)
 	if addonObject and addonObject.Digest then addonObject.Digest.REFRESH_MIN = 0 end
 	-- no sample of the diagnostics every five minutes: the tests count timers and saved tables (Tests/test_diag_log.lua)
 	if addonObject and addonObject.DiagLog then addonObject.DiagLog.AUTO = false end
+	-- the manifest of sync v2 (M25.4) is not kept by itself: its jobs would change what the executor's tests count; the
+	-- simulator switches it on (Sim.new option `manifest`), Tests/test_manifest.lua by hand
+	if addonObject and addonObject.Manifest then addonObject.Manifest.AUTO = H.autoManifest == true end
 	-- Likewise Data/Accounts.lua publishes the character's own record by itself after login (Sim.new option `accounts`).
 	if addonObject and addonObject.Accounts then addonObject.Accounts.AUTO = H.autoAccounts == true end
 	if addonObject and addonObject.Contacts then addonObject.Contacts.AUTO = H.autoContacts == true end

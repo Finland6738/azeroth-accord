@@ -100,14 +100,19 @@ local function compress(b, H, block, w)
 end
 
 -- The 32-byte SHA-256 digest of the string `msg`, or nil and a reason when the client has no `bit` library.
-function Hash.SHA256(msg)
+-- `yield` (optional, a job of the executor, Core/Executor.lua): called after every 64-byte block, so a long message is
+-- hashed in slices under the cap per frame (SPEC-28 SYN-52; about 0.3 ms a block in the real client, M25.S).
+function Hash.SHA256(msg, yield)
 	if type(msg) ~= "string" then msg = tostring(msg) end
 	local b = lib()
 	if not b then return nil, "no bit library" end
 	local H = { H0[1], H0[2], H0[3], H0[4], H0[5], H0[6], H0[7], H0[8] }
 	local w = {}
 	local data = pad(msg)
-	for p = 1, #data, 64 do compress(b, H, sub(data, p, p + 63), w) end
+	for p = 1, #data, 64 do
+		compress(b, H, sub(data, p, p + 63), w)
+		if yield then yield() end
+	end
 	local out = {}
 	for i = 1, 8 do
 		local v = H[i]

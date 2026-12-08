@@ -559,6 +559,7 @@ end
 function Sync:Invalidate()
 	state.rebuild = true
 	state.version = state.version + 1
+	if ns.Manifest then ns.Manifest:Invalidate() end   -- the manifest of sync v2 (M25.4) checks every record again too
 end
 
 -- author GUID -> { key, d, t, h, records = { { set, rec, id }, ... } } over every data set of the current guild. The

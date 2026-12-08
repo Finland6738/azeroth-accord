@@ -67,7 +67,7 @@ Rules for every step: one pull request, with its tests; no step starts before th
 - Spec: SPEC-28 §4 (SYN-10), the open point on sets with their own rules; SYN-61 and SYN-64 (the manifest lives in a table of its own, outside the Store, and is recomputable at any moment)
 - Scope: per author and set a row `author, set, record count, latest time, fingerprint` (SHA-256 of id, `rev`, time and canonical content, cut to 128 bits), kept up to date and recomputable at any moment; defined for the sets with `immutable`, `admit`, `compare` or waiting records, or those sets stay on today's model (decide and write it in SPEC-28). Not used on the network yet. **Cost note (M25.S):** SHA-256 in Lua costs about 4.8 ms per KB in the real client, so fingerprints are kept incrementally per author and set (recompute only what changed), computed through the executor in slices under its per-frame cap, never over a whole set in one frame; weigh a cheaper canonical form or caching per-record hashes and combining them.
 - Done when:
-  - [ ] The manifest is equal on two aligned clients in the simulator; computing it respects the executor cap.
+  - [x] The manifest is equal on two aligned clients in the simulator; computing it respects the executor cap. **Done (2026-12-08):** `Net/Manifest.lua`, saved apart in `AzerothAccordSyncDB`; equal on 4 clients in the simulator, also after a logout and a new revision; no step over the cap by more than one SHA-256 block; the sets with rules of their own are decided in SPEC-28 §4 ("Stato (M25.4)").
 - Tests: new `Tests/test_manifest.lua`.
 - Suggested: Opus, high.
 

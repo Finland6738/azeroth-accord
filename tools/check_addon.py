@@ -30,7 +30,7 @@ INTERFACE = "16001"
 REQUIRED_TOC_KEYS = ("Title", "Author", "Version", "SavedVariables", "SavedVariablesPerCharacter",
                      "AddonCompartmentFunc")
 # AzerothAccordPersonalDB: the Personal section's own file (M19.1, SPEC-23 §3.1)
-SAVED = {"SavedVariables": "AzerothAccordDB, AzerothAccordPersonalDB, AzerothAccordDiagDB", "SavedVariablesPerCharacter": "AzerothAccordCharDB"}
+SAVED = {"SavedVariables": "AzerothAccordDB, AzerothAccordPersonalDB, AzerothAccordDiagDB, AzerothAccordSyncDB", "SavedVariablesPerCharacter": "AzerothAccordCharDB"}
 LUA_DIRS = ("Core", "Data", "Net", "UI")
 
 

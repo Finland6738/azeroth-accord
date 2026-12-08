@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (M25.4: the manifest of the next sync, 128-bit fingerprints)
+
+The base of sync v2 ([SPEC-28 §4](docs/specs/SPEC-28-sync-v2.md), SYN-10). **Not used on the network yet**: protocol v2 (M25.5) will exchange these rows and have them vouched for. Nothing stored is rewritten.
+
+- **Per author and set, one row**: how many records, the latest time and a fingerprint, SHA-256 cut to 128 bits. Each record has a fingerprint of its own (its id, `rev`, time and content in one canonical form, the same on every client and in every game language), kept with it; a row is the fingerprint of its records' ones. A change hashes only the record that changed and its row again.
+- **Which sets**: those the sync shares with the members. The officer tools stay on today's model (they travel only between officers, who vouch by themselves), and so do the short-lived group listings and any set that keeps only some copies; the officers' bank tabs are a row of their own; what retention drops is left out. Append-only sets and sets with an order of their own are covered as they are; records that wait for another one count once they are written.
+- **Kept apart, in `AzerothAccordSyncDB`** (a new saved table, never the guild's data): a login does not hash the whole store again, and the manifest can be recomputed from the records at any moment.
+- **In slices**: all the work is a job of the executor (M25.2), one record or one 64-byte block at a time, and hands over after 10 ms of work so other checks are not held up. With the real client's cost of SHA-256 (M25.S: 4.8 ms per KB), 126 KB of records take about 0.6 s of work spread over about 290 frames, no step over the 2 ms cap by more than one block. *Manifest* section in `/accord debug`.
+- Checked offline and in the simulator (the same manifest on 4 clients, after a logout and after a new revision); **not checked in the real client**.
+
 ### Changed (M25.3: the guild sync pauses in instances and combat, always)
 
 So that raids and fights are not disturbed ([SPEC-28 §5](docs/specs/SPEC-28-sync-v2.md), SYN-20). Same protocol; no stored data is rewritten.
