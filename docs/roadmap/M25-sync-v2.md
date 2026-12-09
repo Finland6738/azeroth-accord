@@ -114,6 +114,28 @@ Rules for every step: one pull request, with its tests; no step starts before th
   - [ ] Then the full release check runs, with the full tests and CI green, and `v1.0.0` is tagged.
 - Suggested: Sonnet, medium (docs), Opus for the review of the numbers.
 
+## M25.9 — Officer channel on sync v2 (measure first)
+- Branch: `step/m25-9-officer-v2`
+- Depends on: M25.8
+- Spec: SPEC-28 §6, "Il canale degli ufficiali" (SYN-70…SYN-72), SYN-14
+- Why: M25.5–M25.7 moved the members' sync to the v2 model, but the officer channel stayed on SYN-14. Every `OHELLO` carries per-group summaries (`s`, `m`, `sc`, `ap`), and the designated officer pushes the records of a group by whisper whenever it is ahead, also at "same time, different digest". So cause 3 of SPEC-28 §1 still lives there, for `timeline`, `absence`, `onotes`, `trials`, `secwatch`, `seclabel`, `gapp`, `gblock`, `ocfg` and the restricted `bank!` records.
+- Scope: first measure, per channel, what the busiest officer spends on `OFFICER` and the officers' whispers against `GUILD` (50 clients, and several seeds). If the share is negligible, write the finding and stop. Otherwise:
+  - manifest rows for the officer classes;
+  - an `OHELLO` with rows;
+  - `REQ`/`REC`/`NACK` with `h`/`f` between officers, with no pushes;
+  - the M25.6 provider choice among online officers.
+
+  `secwatch` (`admit`) would need "seen" fingerprints. Left out on purpose: `groups`, `rally` (GRP-02) and the `wait` records.
+- Done when:
+  - [x] The per-channel breakdown exists and the decision is written. **Done (2026-12-09): measured negligible, nothing built.** `Sim:watchChannels` in `Tests/sim/sim.lua` counts each client's bytes per channel class (`GUILD`, `OFFICER`, whispers with officers' records, other whispers).
+    - 50 clients with the levels (seed 42): the busiest officer stays at **1072 B/min**, and its officer channel is **4 B/min (0.3%)**, the `OHELLO`s only.
+    - New case in `Tests/test_sync_repeats.lua`: 4 officers of 10 clients write notes and absences, observe the guild, and log out and in for 2 hours; 5 seeds. The busiest officer of a seed sends 74–90 B/min, of which **37–52 B/min** go on the officer channel (`OFFICER` 18–25, whispers 14–30). Of 139 officers' records received by whisper, 48 were already held. Removing every officer whisper (the most v2 could remove) would save at most 30 B/min, under 3% of 1072.
+    - Decisions in SPEC-28 (SYN-70…SYN-72): the officer channel stays on SYN-14, and the question opens again above 100 B/min for one officer (the new case checks it) or above 10% of the busiest officer in the measured session of §11. `secwatch` stays on today's model. `groups`/`rally` and the `wait` records are left out on purpose.
+    - No officer misses a note or an absence in the new case.
+    - Not verified in the real client: the owner's measured session (§11) will show the real share.
+- Tests: `Tests/test_sync_repeats.lua` (new case), `Tests/test_sync_sim.lua` (breakdown in the log).
+- Suggested: Opus, medium.
+
 ## M25.S — Ed25519 measurement (SPEC-28 §10), side step
 - Branch: none, or `chore/m25-s-ed25519-bench`; runs in parallel with M25.0–M25.8 and blocks none of them
 - Scope: measure one Ed25519 verification in pure Lua 5.1 in the real client, for one signed manifest per author (not one per record).

@@ -313,6 +313,7 @@ local function fiftyClients(levels, seed)
 	local sim = Sim.new{ clients = N, officers = OFFICERS, offline = offline, latency = { 0.05, 0.5 }, loss = 0.01,
 		seed = seed or 42, levels = levels }
 	sim:setStep(0.5)
+	sim:watchChannels()   -- M25.9: what the officers send on the officer channel (SPEC-28 §6, SYN-70)
 	local rand = function() return Sim.draw(sim) end
 	local writes, lockUntil = {}, {}
 	local function writeNext(c)
@@ -357,6 +358,19 @@ local function fiftyClients(levels, seed)
 		local officers = {}
 		for _, i in ipairs(OFFICERS) do officers[#officers + 1] = ("%d: %.0f"):format(i, churn.perClient[i].bytesPerMinute) end
 		T.log("officers in the churn (B/min): " .. table.concat(officers, ", "))
+		-- M25.9 (SPEC-28 §6, SYN-70): each officer's bytes by channel class; the officer channel is OFFICER plus the officers'
+		-- records and exchange by whisper
+		local parts, top = {}, { total = -1 }
+		for _, i in ipairs(OFFICERS) do
+			local p = churn.perClient[i]
+			local ch = p.channels
+			parts[#parts + 1] = ("%d: GUILD %.0f, OFFICER %.0f, officers' whispers %.0f, other whispers %.0f"):format(i, ch.guild,
+				ch.officer, ch.owhisper, ch.whisper)
+			if p.bytesPerMinute > top.total then top = { total = p.bytesPerMinute, i = i, ch = ch } end
+		end
+		T.log("officers in the churn by channel (B/min): " .. table.concat(parts, "; "))
+		T.log(("the busiest officer (%d): %.0f B/min, of which the officer channel %.0f (%.1f%%)"):format(top.i, top.total,
+			top.ch.officer + top.ch.owhisper, 100 * (top.ch.officer + top.ch.owhisper) / math.max(top.total, 1)))
 		local types = {}
 		for _, e in ipairs(sim:client(bi).Mock.chat.sent) do
 			if e.chatType == "WHISPER" then

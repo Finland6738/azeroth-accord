@@ -119,7 +119,7 @@ Oggi il gioco autentica il **mittente** di ogni messaggio addon, e da lì viene 
 - **SYN-11 Chi garantisce.** Una riga di manifest è **garantita** quando arriva, con il mittente autenticato dal gioco, da: l'autore; un personaggio dello stesso account dell'autore (elenco reciproco, NET-10); un ufficiale secondo il roster di chi riceve. Sono le stesse tre figure di oggi.
 - **SYN-12 Chi trasporta.** I record di un autore si accettano da **qualsiasi membro** se, insieme a quelli già tenuti, danno un'impronta uguale a una riga garantita. Altrimenti si scartano senza scriverli e il mittente è contato tra i rifiuti ([SPEC-11 §6.3](SPEC-11-data-trust.md)).
 - **SYN-13 Nessun privilegio nuovo.** Trasportare non dà il diritto di scrivere: le regole del proprietario di ogni insieme (chi può scrivere che cosa) restano quelle di [SPEC-02 §6](SPEC-02-network-protocol.md).
-- **SYN-14 Ciò che non cambia.** Gli insiemi riservati agli ufficiali (NET-12, BANK-02, strumenti degli ufficiali, sicurezza, candidature) viaggiano solo tra ufficiali come oggi. Gli insiemi `firstHandOnly` non si ritrasmettono. Il co-play resta dell'osservatore (NET-13).
+- **SYN-14 Ciò che non cambia.** Gli insiemi riservati agli ufficiali (NET-12, BANK-02, strumenti degli ufficiali, sicurezza, candidature) viaggiano solo tra ufficiali come oggi. Gli insiemi `firstHandOnly` non si ritrasmettono. Il co-play resta dell'osservatore (NET-13). Il canale degli ufficiali è stato misurato in M25.9 e resta così (SYN-70…SYN-72, §6).
 - **SYN-15 Limite dichiarato.** Per accettare i dati di un autore assente serve che un ufficiale, o un alt dell'autore, sia online a garantire la riga. Manda pochi byte, non i dati. È il compromesso rispetto alle firme (§10).
 
 Le quattro regole seguenti (proprietario, 2026-12-07, §12 punto 7) dicono **esattamente chi garantisce e come la garanzia arriva a chi riceve**, così che un client che inoltra non acquisti mai autorità. Precisano SYN-11 e SYN-12.
@@ -232,6 +232,23 @@ Nessuna compatibilità con la v1 e nessun ritorno alla v1 quando un client v2 ne
 - **Un record garantito che aspetta** un altro record (`wait`) si riprova come mandato dal suo garante (`ctx.voucher`, con il suo nome), mai da chi lo ha trasportato.
 - **Nel simulatore** (`Tests/test_sync_repeats.lua`, 5 semi, 10 client con 3 ufficiali, 2 ore di scritture, uscite e rientri, poi 40 minuti tutti online; il client 1 è il Guild Master): rispetto allo stesso test con lo scambio della prima parte, il Guild Master manda **96 whisper invece di 556 (−83%)** e **110 `REC` invece di 637 (−83%)**; tutti i client insieme 1101 whisper invece di 2890 e 356 KB su `GUILD` invece di 415; nessun record mancante su nessun seme. Per seme i whisper scendono dell'80–85% e i `REC` del 66–90% (un seme su cinque a −66%): l'obiettivo vale sulla somma dei semi, come il §11 misura una serata intera. Le richieste vanno per il 97% all'account dell'autore (in quella prova gli autori sono quasi sempre online), il resto a ufficiali (2%) e membri (1%). Nei 50 client di SPEC-09 §2 (uscite, rientri e lockdown ogni 30 s, 1% di perdite) il churn costa 392 B/min per client in media (budget 500) e 1,6 KB/min al più (tetto 2 KB); dopo l'accesso di massa tutti si allineano in 655 s, 4,0 KB per accesso. Le righe proprie si annunciano non prima di 5 minuti dall'accesso e al più ogni 10 minuti (raccolte insieme), così l'accesso non pesa di più (SPEC-02 §4: un accesso tardivo con una lista di 400 ricette costa 6,1 KB a tutta la gilda). A parità d'ora con digest diversi vale la versione dell'account dell'autore, o la più diffusa; le righe si chiedono solo da chi ha chiesto i record a un membro, raccolte in un messaggio per garante ogni secondo; una copia che non coincide non fa chiedere altro (aspetta il suo tempo, poi il gruppo va all'autore o a un ufficiale). **Non verificato nel client reale**: la misura che conta è la sessione del §11 (M25.8).
 
+### Il canale degli ufficiali (M25.9, 2026-12-09): misurato, lasciato com'è
+
+M25.5–M25.7 hanno portato la sincronizzazione dei membri al modello v2; il canale degli ufficiali è rimasto quello di SYN-14: ogni `OHELLO` porta i riepiloghi per gruppo `s` (le schede della banca riservate, `bank!`), `m` (`timeline`, `absence`, `onotes`, `trials`, `ocfg`), `sc` (`secwatch`, `seclabel`) e `ap` (`gapp`, `gblock`), e l'ufficiale designato per chi lo manda gli spinge per WHISPER i record dei gruppi in cui è più avanti, anche a "stessa ora, impronta diversa". È la causa 3 del §1 rimasta su questo canale. Prima di costruire righe di manifest, `OMANIFEST` e richieste fra ufficiali, M25.9 ha misurato quanto pesa.
+
+**Misura** (simulatore, `Sim:watchChannels`: i byte di ogni client per classe di canale, `GUILD`, `OFFICER`, i whisper con record degli ufficiali o del loro scambio, gli altri whisper).
+
+| Prova | Ufficiale più carico | Canale degli ufficiali (`OFFICER` + whisper degli ufficiali) |
+|---|---|---|
+| `Tests/test_sync_sim.lua`, 50 client con i livelli, seme 42, 45 minuti di ricambio | 1072 B/min (invariato) | **4 B/min (0,3%)**: solo gli `OHELLO`; GUILD 759, altri whisper 309. Senza i livelli: 1874 B/min, canale 4 B/min (0,2%) |
+| `Tests/test_sync_repeats.lua`, nuovo caso: 10 client di cui 4 ufficiali che scrivono note e assenze e osservano la gilda (sicurezza accesa), uscite e rientri per 2 ore, poi 40 minuti tutti online; 5 semi | 74–90 B/min | **37–52 B/min** (`OFFICER` 18–25, whisper 14–30); in media per ufficiale 27 su 62 B/min |
+
+Nei 5 semi gli ufficiali hanno ricevuto per WHISPER 139 record degli ufficiali, 48 dei quali già tenuti a quella versione o più nuova: lo spreco della causa 3 è di circa 10 record per ufficiale in 2 ore e 40 minuti, perché la memoria delle spinte di M25.1 (§1.1) vale anche qui. Togliendo **tutti** i whisper degli ufficiali (il massimo che il modello v2 potrebbe togliere: gli `OHELLO` e i `REC` su `OFFICER` dei cambiamenti locali restano) l'ufficiale più carico risparmierebbe al più 30 B/min, meno del 3% dei suoi 1072.
+
+- **SYN-70 Il canale degli ufficiali resta su SYN-14.** Riepiloghi `OHELLO` per gruppo, spinte dell'ufficiale designato con la memoria di M25.1, record solo fra ufficiali (su `OFFICER` una volta provato, altrimenti per whisper). Il modello v2 (righe, richieste con `h`/`f`, nessuna spinta, un fornitore fra gli ufficiali online) costerebbe un secondo scambio da tenere e provare per un guadagno sotto il rumore di un seme. La questione si riapre se una misura mostra il canale degli ufficiali sopra **100 B/min** per un ufficiale (il caso nuovo di `Tests/test_sync_repeats.lua` lo controlla) o sopra il 10% del traffico dell'ufficiale più carico nella sessione misurata del §11.
+- **SYN-71 `secwatch` resta sul modello di oggi.** Con `admit` (SEC-24) ogni ufficiale tiene copie diverse, quindi un'impronta comune non esiste; le impronte "già viste" (chi riceve ricorda le foglie giudicate, tenute o no, e le esclude dalle richieste) servirebbero solo dentro lo scambio di SYN-70, che non si fa. Le settimane in corso escono al più una volta l'ora (§6.2 di SPEC-26) e la prova del canale le comprende.
+- **SYN-72 Fuori di proposito.** Gli insiemi di breve vita di prima mano (`groups`, `rally`): GRP-02 vieta di ritrasmetterli, sono piccoli e scadono. I record che aspettano un altro record (`wait`: ordini, bacheca, aste, votazioni, tombola, Babbo Natale segreto, stagione, catalogo delle ricette): una volta scritti sono già nel manifest, e le richieste chiedono già prima il record padre (§4).
+
 ## 7. Scelta del fornitore
 
 - **SYN-40** Chi ha bisogno di `autore / insieme / impronta` sa dai manifest sentiti quali client li tengono. Ne sceglie uno, non tutti.
@@ -341,7 +358,7 @@ Il proprietario ha approvato la specifica e ha scelto in tutto le opzioni consig
 
 ## 13. Piano a passi
 
-Ogni passo (M25.0…M25.8 nella [milestone](../roadmap/M25-sync-v2.md)) è una PR con i suoi test; nessun passo comincia prima che il precedente sia sul ramo principale e misurato.
+Ogni passo (M25.0…M25.9 nella [milestone](../roadmap/M25-sync-v2.md)) è una PR con i suoi test; nessun passo comincia prima che il precedente sia sul ramo principale e misurato.
 
 | Passo | Contenuto | Fatto quando |
 |---|---|---|
@@ -354,6 +371,7 @@ Ogni passo (M25.0…M25.8 nella [milestone](../roadmap/M25-sync-v2.md)) è una P
 | 6 | Scelta del fornitore e limiti di servizio (§7) | nel simulatore nessun client serve più del doppio della media |
 | 7 | Livelli "sempre" e "a richiesta" (§5), con lo stato di caricamento delle pagine | un nuovo arrivato nel simulatore riceve solo il livello "sempre" |
 | 8 | Rilascio: note, wiki, avviso di aggiornamento coordinato, avviso agli ufficiali sui client ancora alla v1 (SYN-62) | la sessione del §11 rifatta dal proprietario |
+| 9 | Canale degli ufficiali sulla v2 (aggiunto il 2026-12-09): prima la misura per canale; costruire solo se la quota non è trascurabile | **misurato: trascurabile, lasciato su SYN-14** (SYN-70…SYN-72, §6) |
 
 ## 14. Test obbligatori
 

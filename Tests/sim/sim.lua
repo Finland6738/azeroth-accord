@@ -136,6 +136,8 @@ end
 function Client:stats()
 	local sim = self.sim
 	local minutes = math.max((sim.time - sim.statsFrom) / 60, 1e-9)
+	local channels = {}
+	for k, v in pairs(self.channels) do channels[k] = v / minutes end
 	local sent, recv = { msgs = 0, bytes = 0 }, { msgs = 0, bytes = 0 }
 	for _, d in ipairs(DISTS) do
 		sent.msgs, sent.bytes = sent.msgs + self.sent[d].msgs, sent.bytes + self.sent[d].bytes
@@ -145,11 +147,13 @@ function Client:stats()
 		sent = sent, received = recv, byDist = self.sent, receivedByDist = self.recv,
 		msgsPerMinute = sent.msgs / minutes, bytesPerMinute = sent.bytes / minutes,
 		receivedBytesPerMinute = recv.bytes / minutes,
+		channels = channels,   -- bytes per minute by channel class (Sim:watchChannels)
 	}
 end
 
 local function resetClientStats(c)
 	c.sent, c.recv = newCounters(), newCounters()
+	c.channels = { guild = 0, officer = 0, owhisper = 0, whisper = 0 }
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -216,10 +220,58 @@ local function typeOf(sim, from, entry)
 	return t
 end
 
+-- The channel classes of Sim:watchChannels (M25.9, SPEC-28 §6, SYN-70): "guild" (GUILD), "officer" (OFFICER), "owhisper" (a
+-- WHISPER of the officer channel: a REC of the officers' records, or a message of the officers' exchange, which carries
+-- `o`) and "whisper" (every other WHISPER). The parts of a whisper are put together and decoded once, by the sender's
+-- codec.
+local function officerWhisper(from, text)
+	local a = from:addon()
+	local msg = a and a.Codec:Decode(text)
+	if type(msg) ~= "table" then return false end
+	if msg.o ~= nil then return true end
+	if msg.t ~= "REC" or type(msg.s) ~= "string" then return false end
+	local S = a.Store
+	if S.IsOfficerTool(msg.s) then return true end
+	for _, rec in ipairs(type(msg.r) == "table" and msg.r or {}) do
+		if S.IsRestricted(msg.s, rec) then return true end
+	end
+	return false
+end
+
+local function countChannel(sim, from, entry, size)
+	local ch = from.channels
+	if entry.chatType == "GUILD" then ch.guild = ch.guild + size return end
+	if entry.chatType == "OFFICER" then ch.officer = ch.officer + size return end
+	if entry.chatType ~= "WHISPER" then return end
+	local m, key = entry.message, from.index .. "|" .. tostring(entry.target)
+	local first = m:byte(1)
+	local part = sim.whisperParts[key]
+	if first == 1 then
+		sim.whisperParts[key] = { text = m:sub(2), size = size }
+		return
+	elseif first == 2 or first == 3 then
+		if not part then return end
+		part.text, part.size = part.text .. m:sub(2), part.size + size
+		if first == 2 then return end
+		sim.whisperParts[key] = nil
+		m, size = part.text, part.size
+	elseif first == 4 then
+		m = m:sub(2)
+	end
+	local class = officerWhisper(from, m) and "owhisper" or "whisper"
+	ch[class] = ch[class] + size
+end
+
+-- From now on every message sent is counted by channel class too (Client:stats().channels, in bytes per minute).
+function Sim:watchChannels()
+	self.channelsOn = true
+end
+
 local function route(sim, from, entry)
 	local size = #entry.message + #entry.prefix
 	local counters = from.sent[entry.chatType]
 	if counters then counters.msgs, counters.bytes = counters.msgs + 1, counters.bytes + size end
+	if sim.channelsOn then countChannel(sim, from, entry, size) end
 	if not from.online then sim.lost = sim.lost + 1 return end
 	local t = sim.skip and typeOf(sim, from, entry)
 	for _, to in ipairs(receivers(sim, from, entry)) do
@@ -473,7 +525,7 @@ function Sim.new(opts)
 		rngState = (opts.seed or 1) % 2147483648, statsFrom = 0, delivered = 0, lost = 0, sync = opts.sync ~= false, accounts = opts.accounts == true, contacts = opts.contacts == true, coplay = opts.coplay == true, availability = opts.availability == true, rallies = opts.rallies == true,
 		notary = opts.notary == true, timeline = opts.timeline == true, security = opts.security == true, manifest = opts.manifest ~= false and opts.lean ~= true, upgrade = opts.upgrade == true, levels = opts.levels == true, lean = opts.lean == true, names = opts.names, likes = opts.likes == true, officerChannel = opts.officerChannel ~= false,
 		officer = {}, size = opts.clients or 2, epoch = 1767225600, ready = opts.ready, memo = { size = 0 },
-		skip = opts.skip, skipped = 0, pieceType = {},
+		skip = opts.skip, skipped = 0, pieceType = {}, whisperParts = {},
 	}, Sim)
 	for _, i in ipairs(opts.officers or {}) do sim.officer[i] = true end
 	sim.realmKey = sim.realm:gsub("[%s%-']", "")

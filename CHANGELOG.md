@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (M25.9: the officer channel, measured)
+
+- **The officer channel stays as it is, because it costs almost nothing** ([SPEC-28 §6](docs/specs/SPEC-28-sync-v2.md), SYN-70…SYN-72). Before moving the officers' sync to the v2 model, M25.9 measured it per channel in the simulator.
+  - In the 50-client run, the busiest officer sends 1072 B/min, of which 4 B/min (0.3%) go to the officer channel.
+  - In a new case with 4 officers who write notes and absences and observe the guild (5 seeds), the busiest officer spends 37–52 B/min on it. Removing every officers' whisper would save at most 30 B/min.
+  - Nothing in the addon changes. The guild security's weeks (`secwatch`), the short-lived group listings and rallies, and the records that wait for another one also stay as they are.
+  - New for the tests: `Sim:watchChannels` counts the bytes of each client by channel. Not verified in the real client.
+
 ### Documentation
 
 - **Documentation is in English only.** `README.it.md` is removed, and so is the rule that asked for an Italian twin of the README; `tools/check_docs.py` now fails if the file comes back. The specification in `docs/specs/` stays in Italian for now. The addon interface keeps its nine languages ([ADR 0047](docs/adr/0047-documentation-in-english-only.md), amends [ADR 0015](docs/adr/0015-interface-and-documentation-languages.md)).

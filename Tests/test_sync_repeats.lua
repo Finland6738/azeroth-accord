@@ -158,6 +158,141 @@ local function run(seed)
 	return got
 end
 
+-- The officer channel (M25.9, SPEC-28 §6, SYN-70). Four officers of ten clients write notes and absences, observe the guild (the
+-- guild security: a week keeps at most three observers, SEC-24, so four officers never hold the same copies of it), log
+-- out and in, and the members write as above. Counted for every officer, in bytes per minute: what it sends on GUILD, on
+-- OFFICER and by whisper with the officers' records or their exchange (Sim:watchChannels). Several seeds, never one.
+local OFFICERS = { 1, 2, 3, 4 }
+local OFFICER_SETS = { "onotes", "absence" }
+
+local function runOfficers(seed)
+	local sim = Sim.new{ clients = CLIENTS, officers = OFFICERS, latency = { 0.05, 0.3 }, seed = seed, security = true }
+	sim:setStep(2)
+	local rand = function() return Sim.draw(sim) end
+	local isOfficer = {}
+	for _, i in ipairs(OFFICERS) do isOfficer[i] = true end
+	local function contacts(c, n)
+		truthy(c:addon().Store:Put("contacts", c:guid(), { battleTag = c.name .. "#" .. c.index, n = n }))
+	end
+	for i = 1, CLIENTS do
+		local c = sim:client(i)
+		truthy(c:addon().Store:Put("accounts", c:guid(), { token = "T" .. i, chars = { { guid = c:guid() } } }))
+		contacts(c, 0)
+	end
+	-- the officers' records that reach an officer by WHISPER, and of those the ones it already held at that version or
+	-- newer: what a push sends for nothing (SPEC-28 §1, cause 3)
+	local pushed = { records = 0, useless = 0 }
+	local function watch(i)
+		if not isOfficer[i] then return end
+		local S = sim:client(i):addon().Store
+		local accept = S.Accept
+		S.Accept = function(self, set, rec, ctx)
+			if ctx.dist == "WHISPER" and (S.IsOfficerTool(set) or S.IsRestricted(set, rec)) then
+				pushed.records = pushed.records + 1
+				local held = S:Get(set, rec.id)
+				if held and (held.rev or 0) >= (rec.rev or 0) then pushed.useless = pushed.useless + 1 end
+			end
+			return accept(self, set, rec, ctx)
+		end
+	end
+	sim:advance(120)
+	sim:resetStats()
+	sim:watchChannels()
+	for i = 1, CLIENTS do watch(i) end
+	local notes, absences = 0, 0
+	for round = 1, ROUNDS do
+		for i = 1, CLIENTS do
+			local c, r = sim:client(i), rand()
+			if c.online then
+				local target = Sim.guidOf(1 + math.floor(rand() * CLIENTS))
+				if isOfficer[i] and r < 0.25 then
+					truthy(c:addon().OfficerNotes:Set(target, ("note %d of %d"):format(round, i)))
+					notes = notes + 1
+				elseif isOfficer[i] and r < 0.3 then
+					local day = c:addon().Timeline.DayOf(c.E.GetServerTime() + (1 + round % 5) * 86400)   -- YYYYMMDD
+					truthy(c:addon().Absence:SetFor(target, day))
+					absences = absences + 1
+				elseif r < 0.4 then contacts(c, round)
+				elseif r < 0.47 and i > 1 then c:logout() end
+			elseif r < 0.35 then
+				c:login()
+				watch(i)
+			end
+		end
+		sim:advance(ROUND)
+	end
+	for i = 1, CLIENTS do
+		if not sim:client(i).online then
+			sim:client(i):login()
+			watch(i)
+		end
+	end
+	sim:advance(40 * 60)   -- everybody online: two OHELLOs each at least
+	local st = sim:stats()
+	-- every officer holds the newest version of every note and absence an officer holds
+	local missing, newest = 0, {}
+	for _, set in ipairs(OFFICER_SETS) do
+		newest[set] = {}
+		for _, i in ipairs(OFFICERS) do
+			for id, rec in pairs(sim:client(i):addon().Store:Records(set)) do
+				local n = newest[set][id]
+				if not n or rec.rev > n then newest[set][id] = rec.rev end
+			end
+		end
+		for id, rev in pairs(newest[set]) do
+			for _, i in ipairs(OFFICERS) do
+				local held = sim:client(i):addon().Store:Get(set, id)
+				if not held or held.rev ~= rev then missing = missing + 1 end
+			end
+		end
+	end
+	local out = { missing = missing, notes = notes, absences = absences, officers = {}, watch = 0, pushed = pushed.records,
+		useless = pushed.useless }
+	for _, i in ipairs(OFFICERS) do
+		local s = st.perClient[i]
+		out.officers[i] = { total = s.bytesPerMinute, guild = s.channels.guild, officer = s.channels.officer,
+			owhisper = s.channels.owhisper, whisper = s.channels.whisper }
+		out.watch = out.watch + sim:client(i):addon().Store:Count("secwatch")
+	end
+	return out
+end
+
+describe("the officer channel (SPEC-28 §6, SYN-70, M25.9)", function()
+	it("officers who write notes and absences and observe the guild: what the officer channel costs them", function()
+		local sum = { total = 0, guild = 0, officer = 0, owhisper = 0, whisper = 0 }
+		local busiest, missing, n, pushed, useless, worst = { total = -1 }, 0, 0, 0, 0, 0
+		for _, seed in ipairs(SEEDS) do
+			local g = runOfficers(seed)
+			missing = missing + g.missing
+			pushed, useless = pushed + g.pushed, useless + g.useless
+			local top = { total = -1 }
+			for _, i in ipairs(OFFICERS) do
+				local o = g.officers[i]
+				for k in pairs(sum) do sum[k] = sum[k] + o[k] end
+				n = n + 1
+				worst = math.max(worst, o.officer + o.owhisper)
+				if o.total > top.total then top = o top.i = i end
+			end
+			if top.total > busiest.total then busiest = top busiest.seed = seed end
+			T.log(("seed %d: %d notes, %d absences, %d weeks held by the officers; busiest officer %d: %.0f B/min (GUILD %.0f, OFFICER %.0f, officers' whispers %.0f, other whispers %.0f); officers' records by whisper %d, already held %d; missing %d")
+				:format(seed, g.notes, g.absences, g.watch, top.i, top.total, top.guild, top.officer, top.owhisper, top.whisper,
+				g.pushed, g.useless, g.missing))
+		end
+		T.log(("%d seeds, an officer on average: %.0f B/min (GUILD %.0f, OFFICER %.0f, officers' whispers %.0f, other whispers %.0f): the officer channel %.0f%%")
+			:format(#SEEDS, sum.total / n, sum.guild / n, sum.officer / n, sum.owhisper / n, sum.whisper / n,
+			100 * (sum.officer + sum.owhisper) / math.max(sum.total, 1)))
+		T.log(("the busiest officer (seed %d): %.0f B/min, the officer channel %.0f (OFFICER %.0f, whispers %.0f)")
+			:format(busiest.seed, busiest.total, busiest.officer + busiest.owhisper, busiest.officer, busiest.owhisper))
+		T.log(("%d seeds: officers' records received by whisper %d, of which already held at that version or newer %d")
+			:format(#SEEDS, pushed, useless))
+		eq(missing, 0, "every officer holds the newest note and absence")
+		-- SYN-70 (M25.9): the officer channel stays on the model of SYN-14 because it is small next to the rest; measured
+		-- on these 5 seeds: about 50 B/min at most for one officer (seed 47: OFFICER 22, whispers 30), 48 of 139 records by whisper
+		-- already held. Above 100 B/min the question of SYN-70 opens again.
+		truthy(worst <= 100, "the officer channel of the busiest officer: " .. worst)
+	end)
+end)
+
 describe("repeated pushes (SPEC-28 §1.1)", function()
 	it("a record a client will not take does not make its author's group travel at every round", function()
 		local total = { records = 0, again = 0, same = 0, pushes = 0, left = 0, missing = 0, whisper = 0, whisperBytes = 0, guildBytes = 0,
