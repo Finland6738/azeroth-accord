@@ -1,6 +1,6 @@
 # Instructions for development sessions
 
-The owner speaks Italian: talk to them in Italian. Code, commits, pull requests, issues, README and ADRs are in English; `README.md` has an Italian twin `README.it.md`; the wiki in `docs/wiki/` is **English only** (no `-it` pages since 2026-12-01; `tools/check_docs.py` fails on one); the addon interface is in nine languages (M23): English, Italian, French, German, Spanish, Portuguese (Brazil), Russian, Korean and Simplified Chinese, and **every step writes its new keys in all nine locale tables** (`AzerothAccord/Locale/`; `Tests/test_locales.lua` checks that every table has exactly the English keys, with the same placeholders); the specification in `docs/specs/` is in Italian ([ADR 0015](docs/adr/0015-interface-and-documentation-languages.md)).
+The owner speaks Italian: talk to them in Italian. Code, commits, pull requests, issues, README and ADRs are in English; the wiki in `docs/wiki/` is **English only** (no `-it` pages since 2026-12-01; `tools/check_docs.py` fails on one); the addon interface is in nine languages (M23): English, Italian, French, German, Spanish, Portuguese (Brazil), Russian, Korean and Simplified Chinese, and **every step writes its new keys in all nine locale tables** (`AzerothAccord/Locale/`; `Tests/test_locales.lua` checks that every table has exactly the English keys, with the same placeholders); the specification in `docs/specs/` is in Italian ([ADR 0015](docs/adr/0015-interface-and-documentation-languages.md)).
 
 ## Where things are
 
@@ -14,7 +14,7 @@ The owner speaks Italian: talk to them in Italian. Code, commits, pull requests,
 For every milestone step or fix:
 
 1. Branch from an up-to-date `main`: `step/m<N>-<k>-<name>` (or `fix/…`, `docs/…`, `chore/…`). Never commit to `main`.
-2. Do the work. In the same branch update `CHANGELOG.md`, the affected specs/ADRs (and the ADR index), `README.md` + `README.it.md` when features or status change, and `docs/wiki/` for anything user-visible.
+2. Do the work. In the same branch update `CHANGELOG.md`, the affected specs/ADRs (and the ADR index), `README.md` when features or status change, and `docs/wiki/` for anything user-visible.
 3. Run `python -I -X utf8 tools/check_docs.py` and the test files you touched (`python -X utf8 Tests/run_tests.py <filter>`). Do not run the whole suite or the long tests: the owner deferred them until all milestone steps are done (2026-11-25, ADR 0012 point 9).
 4. Write the pull request body (what and why, what was **not** verified in the real client, and that the full tests and CI were not waited for) and ship **without asking**:
    `python -I -X utf8 tools/ship_step.py --skip-tests --title "M<N>: <summary>" --body-file <file> --commit "<message>"`

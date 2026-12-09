@@ -101,6 +101,12 @@ def check_english_only(problems):
             problems.append(f"docs/wiki/{f}: the wiki is English only (ADR 0015), remove the Italian page")
 
 
+def check_no_readme_twin(problems):
+    """Documentation is English only (ADR 0047): the Italian README twin must not come back."""
+    if os.path.exists(os.path.join(ROOT, "README.it.md")):
+        problems.append("README.it.md: documentation is English only (ADR 0047), remove the Italian README")
+
+
 def check_adr_index(problems):
     folder = os.path.join(ROOT, "docs", "adr")
     files = sorted(f for f in os.listdir(folder) if re.match(r"^\d{4}-.+\.md$", f))
@@ -162,6 +168,7 @@ def main():
     check_links([f for f in files if f.endswith(".md")], problems)
     check_wiki(problems)
     check_english_only(problems)
+    check_no_readme_twin(problems)
     check_adr_index(problems)
     check_text_files(files, problems)
     check_rules(problems)

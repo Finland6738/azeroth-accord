@@ -18,7 +18,7 @@ import sys
 ADDON_DIRS = ("AzerothAccord/",)
 ADDON_PREFIX = "AzerothAccord_"
 CHANGELOG = "CHANGELOG.md"
-DOC_FILES = ("README.md", "README.it.md", "ROADMAP.md")
+DOC_FILES = ("README.md", "ROADMAP.md")
 DOC_DIRS = ("docs/",)   # includes docs/specs/, docs/adr/ and docs/wiki/
 SKIP_LABEL = "no-docs-needed"
 
@@ -46,7 +46,7 @@ def evaluate(files, labels):
         missing.append(
             "at least one documentation file, whichever describes what you changed: docs/specs/ (the specification), "
             "docs/adr/ (a decision), docs/wiki/ (the user manual: required for any user-visible change), "
-            "README.md and README.it.md (features, commands, status) or ROADMAP.md.")
+            "README.md (features, commands, status) or ROADMAP.md.")
     if not missing:
         return True, "The PR changes the addon and also updates CHANGELOG.md and the documentation."
     shown = ", ".join(addon[:5]) + (f" and {len(addon) - 5} more" if len(addon) > 5 else "")

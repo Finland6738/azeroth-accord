@@ -1,6 +1,6 @@
 # 0015. Interface in English and Italian; documentation languages
 
-- Status: Accepted
+- Status: Accepted (documentation languages amended by [ADR 0047](0047-documentation-in-english-only.md))
 - Date: 2026-11-18
 
 ## Context
@@ -35,3 +35,7 @@ The owner decided to simplify: the user manual is written in English only. The 3
 ## Extended (2026-12-02): nine languages
 
 [ADR 0039](0039-nine-interface-languages-client-language-or-account-setting.md) extends rule 1 from two interface languages to nine (M23), with the client's language or a choice per account, English as fallback, and the game's fonts for Russian, Korean and Chinese. Rules 2 to 4 are unchanged.
+
+## Amendment (2026-12-09): English only
+
+[ADR 0047](0047-documentation-in-english-only.md) removes `README.it.md`: repository documentation is English only. Rule 2 above no longer lists an Italian front page.

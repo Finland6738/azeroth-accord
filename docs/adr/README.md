@@ -54,3 +54,4 @@ They record *why* the project is built a certain way. A decision that changes is
 | [0044](0044-realm-guild-catalogue-by-proximity-no-channel.md) | The realm guild catalogue grows by proximity: a guildless player's client asks on its own when it meets a member of a guild that opted in, once a day per guild, no channel (supersedes 0043, amends 0035) | accepted (design, M24) |
 | [0045](0045-bundled-noto-fonts-for-cyrillic-hangul-and-han.md) | Bundled Noto fonts for Russian, Korean and Chinese (amends 0039) | accepted |
 | [0046](0046-sync-v2-any-member-transports-vouched-fingerprints.md) | Sync v2: any member transports, only the author, an alt or an officer vouches for a fingerprint (amends SPEC-02 NET-11; `v0.25.0`, `v1.0.0` after M25) | accepted |
+| [0047](0047-documentation-in-english-only.md) | Repository documentation in English only: README.it.md removed (amends 0015) | accepted |
