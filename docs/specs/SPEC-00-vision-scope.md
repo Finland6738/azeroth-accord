@@ -1,84 +1,84 @@
-# SPEC-00: Visione, ambito e ruoli
+# SPEC-00: Vision, scope and roles
 
-## 1. Problema
+## 1. Problem
 
-La finestra della Gilda di WoW Forever è scarna: un elenco di nomi, gradi e note. Non dice chi sa fare cosa, chi è l'alt di chi, come contattare un compagno fuori dal gioco, cosa c'è in banca, né se la gilda gioca davvero insieme o si divide in gruppetti. Accord aggiunge queste informazioni **dentro la finestra della Gilda**, con una scheda in più.
+The WoW Forever Guild window is bare: a list of names, ranks and notes. It does not say who can do what, whose alt is whose, how to reach a guildmate outside the game, what is in the bank, or whether the guild really plays together or splits into little cliques. Accord adds this information **inside the Guild window**, with one more tab.
 
-## 2. Obiettivi
+## 2. Goals
 
-1. Ogni membro trova in pochi secondi **chi sa creare un oggetto** e gli chiede di farlo.
-2. Cliccando su un personaggio si vedono **tutti i personaggi dello stesso account** sul reame, senza chiedere.
-3. Il roster mostra i **contatti** Battle.net e Discord di chi usa l'addon.
-4. La gilda vede la **banca** anche lontano dal forziere, con richieste di prelievo e deposito e lo storico delle donazioni.
-5. I membri si danno **like** (apprezzamento) e il GM vede un **indice sociale** che dice chi gioca con tanti compagni diversi e se si formano gruppetti.
-6. Tutto resta **dentro la gilda**: nessun server esterno, nessun dato fuori dal gioco ([ADR 0001](../adr/0001-client-only-addon-guild-only-data.md)). Da M20 c'è una sola eccezione stretta: il profilo pubblico che gli ufficiali scelgono, mandato in whisper a chi lo chiede ([ADR 0035](../adr/0035-public-guild-profile-only-on-request-only-by-whisper.md)).
+1. Every member finds in a few seconds **who can craft an item** and asks them to do it.
+2. Clicking a character shows **all the characters of the same account** on the realm, without asking.
+3. The roster shows the **contacts** (Battle.net and Discord) of those who use the addon.
+4. The guild sees the **bank** even away from the vault, with withdrawal and deposit requests and the donation history.
+5. Members give each other **likes** (appreciation) and the GM sees a **social index** that says who plays with many different guildmates and whether cliques form.
+6. Everything stays **inside the guild**: no external server, no data outside the game ([ADR 0001](../adr/0001-client-only-addon-guild-only-data.md)). From M20 there is one narrow exception: the public profile that the officers choose, sent by whisper to whoever asks for it ([ADR 0035](../adr/0035-public-guild-profile-only-on-request-only-by-whisper.md)).
 
-## 3. Cosa resta fuori (sempre)
+## 3. What stays out (always)
 
-- Nessun server esterno, nessun collegamento a internet, nessuna telemetria.
-- Nessuna azione automatica sulla banca o sui gradi: l'addon mostra, propone e registra; prelievi, depositi, inviti e promozioni restano azioni del giocatore nel gioco.
-- Nessun dato condiviso fuori dalla propria gilda, tranne le parti del profilo pubblico che gli ufficiali accendono, solo su richiesta e solo in whisper (M20, [ADR 0035](../adr/0035-public-guild-profile-only-on-request-only-by-whisper.md)); mai un canale pubblico né un catalogo delle gilde.
+- No external server, no internet connection, no telemetry.
+- No automatic action on the bank or on ranks: the addon shows, proposes and records; withdrawals, deposits, invitations and promotions remain the player's actions in the game.
+- No data shared outside one's own guild, except the parts of the public profile that the officers turn on, only on request and only by whisper (M20, [ADR 0035](../adr/0035-public-guild-profile-only-on-request-only-by-whisper.md)); never a public channel and never a guild catalogue.
 
-## 4. Ambito per versione
+## 4. Scope by version
 
-### Prima parte: M1–M6 (da `v0.1.0` a `v0.6.0`)
+### First part: M1–M6 (from `v0.1.0` to `v0.6.0`)
 
-| Area | Contenuto | Milestone |
+| Area | Content | Milestone |
 |---|---|---|
-| Scheda Accord | tab nella finestra Gilda, pannello con navigazione, finestra autonoma, `/accord` | M1 |
-| Roster esteso | tabella ordinabile e filtrabile: nome, livello, classe, grado, zona, ultimo accesso, professione 1 e 2, like, indice sociale, contatti | M2 |
-| Alt | personaggi dello stesso account sul reame, main scelto dal giocatore | M2 |
-| Contatti | BattleTag e Discord sempre condivisi, copia con un clic, richiesta d'amicizia BattleTag nativa | M2 |
-| Professioni | clic sulla professione di un membro → elenco delle sue ricette; ricerca "chi sa fare X"; richiesta di crafting | M3 |
-| Reputazione | like da account ad account, irrevocabili e anonimi; indice sociale; mappa dei gruppi; compagni suggeriti | M4 |
-| Banca | foto per scheda, ricerca, registri, donazioni, richieste di prelievo/deposito/donazione con approvazione degli ufficiali | M5 |
-| Rilascio | impostazioni, inglese e italiano, pacchetto, wiki (anche in italiano fino al 2026-12-01, poi solo in inglese: ADR 0015), l'aspetto di Finland Dragon Credit Points, la pagina Informazioni con i crediti | M6 |
+| Accord tab | tab in the Guild window, panel with navigation, standalone window, `/accord` | M1 |
+| Extended roster | sortable and filterable table: name, level, class, rank, zone, last online, profession 1 and 2, likes, social index, contacts | M2 |
+| Alts | characters of the same account on the realm, main chosen by the player | M2 |
+| Contacts | BattleTag and Discord always shared, one-click copy, native BattleTag friend request | M2 |
+| Professions | click on a member's profession → list of their recipes; "who can craft X" search; crafting request | M3 |
+| Reputation | likes from account to account, irrevocable and anonymous; social index; map of the groups; suggested companions | M4 |
+| Bank | snapshot per tab, search, logs, donations, withdrawal/deposit/donation requests with officer approval | M5 |
+| Release | settings, English and Italian, package, wiki (also in Italian until 2026-12-01, English only afterwards: ADR 0015), the look of Finland Dragon Credit Points, the About page with the credits | M6 |
 
-### Seconda parte: M7–M25 (da `v0.7.0` a `v0.25.0`, poi `v1.0.0`)
+### Second part: M7–M25 (from `v0.7.0` to `v0.25.0`, then `v1.0.0`)
 
-| Area | Contenuto | Milestone |
+| Area | Content | Milestone |
 |---|---|---|
-| Fiducia nei dati | fonte ed età di ogni dato, gilda degli alt fuori gilda, modalità demo, backup personale, pannello "cosa condivido", difese contro peer scorretti | M7 |
-| Strumenti per ufficiali | cronologia del roster, inattività per account, pulizia guidata senza azioni automatiche, coda di azioni manuali, note estese, export | M8 |
-| Centro azioni | una casella per ciò che aspetta il giocatore, storico degli avvisi, ore di silenzio, riepilogo all'accesso; ricerca di gruppo solo per la gilda (dungeon, raid, quest, aiuto) con ruoli e inviti; tabella degli addon usati dai membri con i conteggi ([SPEC-13](SPEC-13-action-center-notices.md)) | M9 |
-| Calendario e raid | roster della season della gilda (MS1, MS2, OS, nota) da Accord o da FDCP, una sola fonte per dato; iscrizioni sul calendario del gioco; eventi di Raid-Helper da Discord incollati in gioco; panchina e composizione, disponibilità, raduni; addon di raid e loot riconosciuti; nessuna presenza ([SPEC-14](SPEC-14-calendar-raids-season.md)) | M10 |
-| Loot e manuale | pagine del manuale di gilda modificabili dagli ufficiali (info, regolamento, FAQ, raid, roster, loot); il loot è descritto con il suo addon, riconosciuto nei client della gilda, e FDCP si legge dalla sua API pubblica; nessun motore di loot ([SPEC-15](SPEC-15-guild-handbook-loot.md)) | M11 |
-| Reclutamento | testo di reclutamento dai buchi della season, prove, accoglienza, mentori ([SPEC-16](SPEC-16-recruitment-trials-mentors.md)) | M12 |
-| Economia | ordini di crafting con stati, materiali, lista della spesa con posseduti/necessari, lista dei desideri, bacheca compro/vendo con doppia conferma manuale, obiettivi di gilda; l'addon non sposta mai oro né oggetti ([SPEC-17](SPEC-17-guild-economy.md)) | M13 |
-| Bacheca e sondaggi | annunci, storico del MOTD, sondaggi con un voto per account attraverso il notaio, like con un motivo che legge solo il destinatario ([SPEC-18](SPEC-18-board-polls-kudos.md)) | M14 |
-| Comunità | avvistamenti di rari solo con la zona e l'ora, storia della gilda, bingo e taglie, quiz in whisper, Secret Santa con un'estrazione sola, build di gilda copiate con un codice di Accord; tutto facoltativo, niente azzardo, nessun talento applicato ([SPEC-19](SPEC-19-community.md)) | M15 |
-| Missioni della gilda | le missioni attive nei diari di tutti i personaggi della gilda, online e offline, una riga per missione con il livello ideale; chi ce l'ha, con Sussurra e Invita (proprietario, 2026-11-26; [SPEC-20](SPEC-20-guild-quests.md)) | M16 |
-| Assistente delle professioni | un percorso 1–300 calcolato da Accord con dati aperti, i materiali come posseduti/necessari (borse, banca, alt, posta; banca di gilda a parte), una finestrella con Crea; raccolta e abilità di Forever; nessun rimando a siti esterni (proprietario, 2026-11-27; [SPEC-21](SPEC-21-professions-assistant.md)) | M17 |
-| Cercagruppi di gilda | semplice come il *Looking For Group* del gioco: una scheda divisa in due, i gruppi attivi a sinistra e *Create group* (o il proprio gruppo con le richieste) a destra; dimensione automatica (5, 10, 20, 40 o Flex) con i modelli dei ruoli; richiesta con un ruolo e un messaggio, risposta del capo con un messaggio, avvisi nei due sensi; nessun livello per ruolo né classe consigliata (proprietario, 2026-11-30; [SPEC-22](SPEC-22-group-finder.md)) | M18 |
-| Personale | tutti i personaggi dell'account WoW in una destinazione, su ogni reame e fazione: oro, livelli, professioni, borse, banche, posta, tempi di recupero, lockout e reset, reputazioni, valute e missioni, con l'età di ogni dato; tooltip degli oggetti con chi li tiene; tutto solo su questo computer, tranne il livello degli oggetti sempre condiviso (proprietario, 2026-11-28; [SPEC-23](SPEC-23-personal.md)) | M19 |
-| Personale extra | i compagni di gilda con cui hanno giocato i personaggi dell'account e il loro grafo, una lista nera privata con un motivo obbligatorio e i suoi avvisi, oro e tempo giocato nelle settimane, un diario per personaggio, una lista di cose da fare con i promemoria; tutto solo su questo computer (proprietario, 2026-12-01; [SPEC-23 §2.6–§2.11](SPEC-23-personal.md)) | M19 extra (`v0.19.1`, prima di M20.6) |
-| Scoperta delle gilde | per chi non ha gilda: clic destro su un giocatore per vedere il profilo pubblico della sua gilda, scelto dagli ufficiali, in whisper e solo su richiesta; schede *Discover* e *Discovered guilds*; annuncio, editor e stemmi di Guild Finder rifatti nello stile di Accord; nessun whisper ai membri dal profilo (proprietario, 2026-11-30; [SPEC-25](SPEC-25-guild-discovery.md)) | M20 |
-| Sicurezza della gilda | per gli ufficiali, un rilevatore di alt e spie: un'analisi passiva di sessioni, livelli per ora online, zone, tempo in gruppo e account, numero dei messaggi in chat di gilda (mai il testo), alternanza con un membro, presenza durante i raid; un punteggio 0–100 con una luce verde/gialla/rossa e i fatti in un tooltip; etichette manuali; solo aggregati compatti; osserva e suggerisce, non agisce mai (proprietario, 2026-12-01; [roadmap](../roadmap/M21-guild-security.md), [SPEC-26](SPEC-26-guild-security.md), [ADR 0037](../adr/0037-guild-security-officers-observe-compact-aggregates-never-chat-text.md)) | M21 |
-| Candidature | una candidatura con un messaggio per giocatore e gilda, consegnata a un ufficiale online; la tabella degli ufficiali con *Whisper*, *Invite* e una risposta pronta (proprietario, 2026-11-30; [roadmap](../roadmap/M22-guild-applications.md)) | M22 |
-| Lingue | l'interfaccia in nove lingue, l'inglese come base; la lingua del gioco o una scelta nelle Impostazioni (proprietario, 2026-11-30; [roadmap](../roadmap/M23-languages.md)) | M23 |
+| Trust in the data | source and age of every datum, alts' guild outside the guild, demo mode, personal backup, "what I share" panel, defences against misbehaving peers | M7 |
+| Officer tools | roster history, inactivity per account, guided cleanup without automatic actions, queue of manual actions, extended notes, export | M8 |
+| Action Center | one inbox for what is waiting for the player, notice history, quiet hours, summary at login; guild-only group finder (dungeon, raid, quest, help) with roles and invitations; table of the addons used by members with counts ([SPEC-13](SPEC-13-action-center-notices.md)) | M9 |
+| Calendar and raids | season roster of the guild (MS1, MS2, OS, note) from Accord or from FDCP, one source per datum; sign-ups on the game calendar; Raid-Helper events from Discord pasted in the game; bench and composition, availability, gatherings; raid and loot addons recognised; no attendance ([SPEC-14](SPEC-14-calendar-raids-season.md)) | M10 |
+| Loot and handbook | guild handbook pages that officers can edit (info, rules, FAQ, raid, roster, loot); loot is described with its addon, recognised on the guild's clients, and FDCP is read from its public API; no loot engine ([SPEC-15](SPEC-15-guild-handbook-loot.md)) | M11 |
+| Recruitment | recruitment text from the season's gaps, trials, welcome, mentors ([SPEC-16](SPEC-16-recruitment-trials-mentors.md)) | M12 |
+| Economy | crafting orders with states, materials, shopping list with owned/needed, wish list, buy/sell board with double manual confirmation, guild goals; the addon never moves gold or items ([SPEC-17](SPEC-17-guild-economy.md)) | M13 |
+| Board and polls | announcements, MOTD history, polls with one vote per account through the notary, likes with a reason that only the recipient reads ([SPEC-18](SPEC-18-board-polls-kudos.md)) | M14 |
+| Community | rare sightings with only the zone and the time, guild history, bingo and bounties, quizzes in whisper, Secret Santa with a single draw, guild builds copied with an Accord code; everything optional, no gambling, no talents applied ([SPEC-19](SPEC-19-community.md)) | M15 |
+| Guild quests | the active quests in the logs of all the guild's characters, online and offline, one row per quest with the ideal level; who has it, with Whisper and Invite (owner, 2026-11-26; [SPEC-20](SPEC-20-guild-quests.md)) | M16 |
+| Professions assistant | a 1–300 path calculated by Accord with open data, materials as owned/needed (bags, bank, alts, mail; guild bank apart), a small window with Create; gathering and skill from Forever; no links to external sites (owner, 2026-11-27; [SPEC-21](SPEC-21-professions-assistant.md)) | M17 |
+| Guild group finder | as simple as the game's *Looking For Group*: a tab split in two, the active groups on the left and *Create group* (or one's own group with the requests) on the right; automatic size (5, 10, 20, 40 or Flex) with role templates; request with a role and a message, leader's answer with a message, notices both ways; no level per role and no recommended class (owner, 2026-11-30; [SPEC-22](SPEC-22-group-finder.md)) | M18 |
+| Personal | all the characters of the WoW account in one destination, on every realm and faction: gold, levels, professions, bags, banks, mail, cooldowns, lockouts and resets, reputations, currencies and quests, with the age of every datum; item tooltips with who holds them; everything only on this computer, except the item level, which is always shared (owner, 2026-11-28; [SPEC-23](SPEC-23-personal.md)) | M19 |
+| Personal extra | the guildmates the account's characters have played with and their graph, a private blacklist with a mandatory reason and its warnings, gold and time played over the weeks, a diary per character, a to-do list with reminders; everything only on this computer (owner, 2026-12-01; [SPEC-23 §2.6–§2.11](SPEC-23-personal.md)) | M19 extra (`v0.19.1`, before M20.6) |
+| Guild discovery | for those without a guild: right-click a player to see the public profile of their guild, chosen by the officers, by whisper and only on request; *Discover* and *Discovered guilds* tabs; Guild Finder's announcement, editor and crests redone in Accord's style; no whisper to members from the profile (owner, 2026-11-30; [SPEC-25](SPEC-25-guild-discovery.md)) | M20 |
+| Guild security | for officers, an alt and spy detector: a passive analysis of sessions, levels per hour online, zones, time in group and accounts, number of guild chat messages (never the text), alternation with a member, presence during raids; a 0–100 score with a green/yellow/red light and the facts in a tooltip; manual labels; only compact aggregates; it observes and suggests, never acts (owner, 2026-12-01; [roadmap](../roadmap/M21-guild-security.md), [SPEC-26](SPEC-26-guild-security.md), [ADR 0037](../adr/0037-guild-security-officers-observe-compact-aggregates-never-chat-text.md)) | M21 |
+| Applications | one application with one message per player and guild, delivered to an online officer; the officers' table with *Whisper*, *Invite* and a ready-made answer (owner, 2026-11-30; [roadmap](../roadmap/M22-guild-applications.md)) | M22 |
+| Languages | the interface in nine languages, English as the base; the game's language or a choice in Settings (owner, 2026-11-30; [roadmap](../roadmap/M23-languages.md)) | M23 |
 
-Ogni milestone rilascia `v0.<milestone>.0`; le correzioni alzano l'ultimo numero; `v1.0.0` arriva quando tutte le milestone sono finite ([ADR 0020](../adr/0020-one-version-per-milestone.md)). Idee non pianificate e cosa resta fuori: [docs/roadmap/V2-backlog.md](../roadmap/V2-backlog.md).
+Every milestone releases `v0.<milestone>.0`; fixes raise the last number; `v1.0.0` arrives when all the milestones are finished ([ADR 0020](../adr/0020-one-version-per-milestone.md)). Unplanned ideas and what stays out: [docs/roadmap/V2-backlog.md](../roadmap/V2-backlog.md).
 
-## 5. Ruoli
+## 5. Roles
 
-Il ruolo si ricava dal client e si aggiorna a ogni `PLAYER_GUILD_UPDATE`, `GUILD_ROSTER_UPDATE` e `GUILD_RANKS_UPDATE`.
+The role is derived from the client and updated at every `PLAYER_GUILD_UPDATE`, `GUILD_ROSTER_UPDATE` and `GUILD_RANKS_UPDATE`.
 
-| Ruolo | Come si riconosce | Cosa aggiunge |
+| Role | How it is recognised | What it adds |
 |---|---|---|
-| Membro | `IsInGuild()` | tutte le viste in lettura, like, richieste in banca, richieste di crafting |
-| Ufficiale | `C_GuildInfo.IsGuildOfficer()` | notaio dei like, approvazione delle richieste in banca, foto delle schede riservate, indice sociale di tutta la gilda, strumenti per ufficiali (M8, [SPEC-12](SPEC-12-officer-tools.md)) |
-| GM | `IsGuildLeader()` | come l'ufficiale, più la creazione del segreto di gilda se nessun ufficiale lo ha ancora |
+| Member | `IsInGuild()` | all the read views, likes, bank requests, crafting requests |
+| Officer | `C_GuildInfo.IsGuildOfficer()` | likes notary, approval of bank requests, snapshot of restricted tabs, social index of the whole guild, officer tools (M8, [SPEC-12](SPEC-12-officer-tools.md)) |
+| GM | `IsGuildLeader()` | like the officer, plus creation of the guild secret if no officer has it yet |
 
-Senza gilda la scheda non compare; `/accord` dice "You are not in a guild".
+Without a guild the tab does not appear; `/accord` says "You are not in a guild".
 
-## 6. Registro delle decisioni
+## 6. Decision log
 
-| # | Decisione | Fonte |
+| # | Decision | Source |
 |---|---|---|
-| D1 | Like **da account ad account**: un solo like per account verso ciascun altro account; il totale si vede su tutti i personaggi del destinatario; mai a se stessi né ai propri alt | proprietario, 2026-11-18 |
-| D2 | Like **anonimi**: si mostra solo il totale | proprietario, 2026-11-18 |
-| D3 | Elenco degli alt, BattleTag e Discord **sempre condivisi** con la gilda (nessuna opzione per spegnerli) | proprietario, 2026-11-18 |
-| D4 | Ordine delle milestone: roster → professioni → reputazione → banca | proprietario, 2026-11-18 |
-| D5 | Nome **Azeroth Accord**, repository `azeroth-accord`, licenza GPL-3.0 | proprietario, 2026-11-18 |
-| D6 | Registrazione del gioco di gruppo attiva **già da M2**, anche se l'indice sociale si vede da M4, così lo storico esiste quando arriva la vista | proposta, approvata con il piano |
-| D7 | Nomi tecnici proposti: cartella `AzerothAccord`, prefisso `AzAccord`, comandi `/accord` e `/acc` | proposta, da confermare (Q1 in [SPEC-10](SPEC-10-risks-open-questions.md)) |
+| D1 | Likes **from account to account**: one like per account towards each other account; the total is shown on all the recipient's characters; never to oneself or to one's own alts | owner, 2026-11-18 |
+| D2 | **Anonymous** likes: only the total is shown | owner, 2026-11-18 |
+| D3 | List of alts, BattleTag and Discord **always shared** with the guild (no option to turn them off) | owner, 2026-11-18 |
+| D4 | Milestone order: roster → professions → reputation → bank | owner, 2026-11-18 |
+| D5 | Name **Azeroth Accord**, repository `azeroth-accord`, GPL-3.0 licence | owner, 2026-11-18 |
+| D6 | Recording of group play on **from M2**, even though the social index is seen from M4, so that the history exists when the view arrives | proposal, approved with the plan |
+| D7 | Proposed technical names: folder `AzerothAccord`, prefix `AzAccord`, commands `/accord` and `/acc` | proposal, to be confirmed (Q1 in [SPEC-10](SPEC-10-risks-open-questions.md)) |

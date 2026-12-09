@@ -2,7 +2,7 @@
 
 **Goal:** guilds that **choose** it enter the guild list of players without a guild **by proximity**. When a guildless player with Accord meets a member with Accord of such a guild (target, mouseover, party or raid), their client asks the member for the guild's public profile on its own, peer to peer. It uses the same whisper request as *Discover guild*. There is no channel and no announcement. The guilds found this way show on *Find a guild* (until now *Discovered guilds*), with the same filters.
 
-The owner opened the question in issue #530 (2026-12-03) and decided on 2026-12-04 to build it **before `v1.0.0`**. The first design used a hidden channel ([ADR 0043](../adr/0043-opt-in-realm-guild-catalogue-on-a-hidden-channel.md)). The owner's answers the same day replaced it with proximity: [ADR 0044](../adr/0044-realm-guild-catalogue-by-proximity-no-channel.md), [SPEC-25 §16](../specs/SPEC-25-guild-discovery.md#16-il-catalogo-delle-gilde-del-reame-m24) (Italian). M24 ships as `v0.24.0`, and then the owner tags `v1.0.0`.
+The owner opened the question in issue #530 (2026-12-03) and decided on 2026-12-04 to build it **before `v1.0.0`**. The first design used a hidden channel ([ADR 0043](../adr/0043-opt-in-realm-guild-catalogue-on-a-hidden-channel.md)). The owner's answers the same day replaced it with proximity: [ADR 0044](../adr/0044-realm-guild-catalogue-by-proximity-no-channel.md), [SPEC-25 §16](../specs/SPEC-25-guild-discovery.md#16-the-realm-guild-catalogue-m24) (Italian). M24 ships as `v0.24.0`, and then the owner tags `v1.0.0`.
 
 **Switched off until complete.** It ships behind a new switch `catalog` in `AzerothAccord/Core/Features.lua`. That switch needs `discovery`, and the last step turns it on.
 

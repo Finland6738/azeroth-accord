@@ -30,7 +30,7 @@ Issues, pull requests, commit messages and public documentation are in **English
 
 ## 3. Changing the code
 
-- Modules are isolated and talk through the internal event bus ([SPEC-01 §3](docs/specs/SPEC-01-platform-architecture.md#3-moduli)).
+- Modules are isolated and talk through the internal event bus ([SPEC-01 §3](docs/specs/SPEC-01-platform-architecture.md#3-modules)).
 - Every game API call goes through `Core/Compat.lua`.
 - Every visible string goes through AceLocale (`L["KEY"]`) and exists in `enUS` and `itIT`.
 - Saved data changes need a schema migration ([ADR 0011](docs/adr/0011-embedded-ace3-savedvariables-and-schema-versions.md)).
