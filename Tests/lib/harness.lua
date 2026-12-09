@@ -384,6 +384,11 @@ function H.run()
 	local files = 0
 	for _, file in ipairs(cfg.testFiles) do
 		local root = T._reset()
+		-- A file with simulations of 50 clients leaves gigabytes of garbage, and Lua 5.1 starts its next collection cycle
+		-- only when the heap has doubled: on the 16 GB runners of CI the part with several such files was shut down
+		-- ("The runner has received a shutdown signal", 2026-12-10). Collected between files and before each simulation
+		-- (Tests/sim/sim.lua); the heap after each file is printed, to see which one grows.
+		collectgarbage("collect")
 		local ok, err = pcall(function() loadChunk(file.path, file.name, testEnv)() end)
 		cfg.log(file.name .. "\n")
 		files = files + 1
@@ -393,6 +398,7 @@ function H.run()
 		else
 			walk(root, "", {}, file.name, totals)
 		end
+		cfg.log(("  (Lua heap %.0f MB)\n"):format(collectgarbage("count") / 1024))
 	end
 	if totals.passed + totals.failed == 0 then
 		cfg.log(cfg.filter ~= "" and ("No test matches '" .. cfg.filter .. "'.\n") or "No tests found.\n")

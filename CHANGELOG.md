@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Tests and CI
 
 - **The eight parts of the addon tests on CI now take about the same time.** The files went to the parts one by one in name order, so the part with the slowest ones ran past its 45 minutes and was cancelled. They are now shared out by their run time on CI (`Tests/shard_weights.json`, longest first to the lightest part; no test is dropped, and a file missing from the table gets an average weight).
+- **The tests free memory between files and between simulations.** A part with several 50-client simulations ran its CI runner out of memory and was shut down; the harness now collects garbage before each file and each simulation, and prints the Lua heap after each file. The run times in `Tests/shard_weights.json` are those of the first run with balanced parts.
 
 ## [0.25.1] - 2026-12-09
 

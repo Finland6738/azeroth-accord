@@ -519,6 +519,7 @@ end
 
 function Sim.new(opts)
 	opts = opts or {}
+	collectgarbage("collect")   -- the previous simulation of the test goes before this one is built (Tests/lib/harness.lua)
 	local sim = setmetatable({
 		time = 0, slot = 0, step = opts.step or 0.1, latency = opts.latency or 0.1, loss = opts.loss or 0,
 		echo = opts.echo ~= false, realm = opts.realm or "Test Realm", clients = {}, inflight = {}, lastSlot = {},
