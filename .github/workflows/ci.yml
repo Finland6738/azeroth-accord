@@ -19,7 +19,9 @@ concurrency:
 jobs:
   # The offline addon tests, in eight parts side by side: the whole suite in one job outgrew its 20 minutes (from
   # 2026-11-27 every run was cancelled), and with four parts the one holding the 50-client simulations still ran past
-  # 30 minutes (2026-11-30). Together the parts are the whole suite (Tests/run_tests.py --shard K/N).
+  # 30 minutes (2026-11-30). Dealt one by one in name order, one part then ran past 45 minutes (2026-12-09), so the
+  # files are shared out by run time (Tests/shard_weights.json). Together the parts are the whole suite
+  # (Tests/run_tests.py --shard K/N). Refresh the weights when a part gets near the limit.
   addon-tests:
     name: Addon tests (part ${{ matrix.part }} of 8)
     runs-on: ubuntu-24.04

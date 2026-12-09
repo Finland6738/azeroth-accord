@@ -2,8 +2,10 @@
 
 Usage: python -X utf8 Tests/run_tests.py [filter] [-v] [--long] [--shard K/N]
   filter   run only the tests whose "file > group > test" name contains this text (case-insensitive)
-  --shard K/N  run only part K of N of the test files (1 <= K <= N): the files in name order, every N-th from the K-th.
-           CI runs the parts side by side (.github/workflows/ci.yml); together they are the whole suite.
+  --shard K/N  run only part K of N of the test files (1 <= K <= N). The parts have about the same run time: the files
+           go, longest first, to the lightest part, by the seconds of Tests/shard_weights.json (a file missing there
+           counts as DEFAULT_WEIGHT). CI runs the parts side by side (.github/workflows/ci.yml); together they are the
+           whole suite.
   -v       print a traceback under every failure
   --long   also run the long scenarios (the 1000 logins of SPEC-11 §6.5: 3-5 GB of memory and a few minutes); the
            same as the environment variable AZACCORD_LONG=1. The "Long tests" workflow runs them
@@ -166,6 +168,28 @@ def bitop(op, a, b):
     return a & b if op == 1 else a | b if op == 2 else a ^ b
 
 
+DEFAULT_WEIGHT = 25   # seconds on a CI runner of a test file that Tests/shard_weights.json does not list (the median is about 20)
+
+
+def shard_files(test_files, part, parts):
+    """The files of part `part` of `parts` (both from 1), in name order. Every file is in exactly one part; the parts are
+    balanced by the run time per file on CI (Tests/shard_weights.json: {"test_x.lua": seconds}). Before this the files went
+    round-robin by name and one part (the one with the slow census, bingo and handbook files) ran past the 45 minutes of
+    its job (2026-12-09)."""
+    try:
+        with open(os.path.join(HERE, "shard_weights.json"), encoding="utf-8") as f:
+            weights = json.load(f)
+    except (OSError, ValueError):
+        weights = {}
+    loads = [0.0] * parts
+    chosen = [[] for _ in range(parts)]
+    for f in sorted(test_files, key=lambda f: (-weights.get(f["name"], DEFAULT_WEIGHT), f["name"])):
+        lightest = min(range(parts), key=lambda i: (loads[i], i))
+        loads[lightest] += weights.get(f["name"], DEFAULT_WEIGHT)
+        chosen[lightest].append(f)
+    return sorted(chosen[part - 1], key=lambda f: f["name"])
+
+
 def main(argv):
     flt, verbose, long_runs = "", False, os.environ.get("AZACCORD_LONG") == "1"
     shard = None
@@ -205,7 +229,7 @@ def main(argv):
     test_files = [{"path": os.path.join(HERE, n), "name": n}
                   for n in sorted(os.listdir(HERE)) if re.match(r"^test_.*\.lua$", n)]
     if shard:
-        test_files = [f for i, f in enumerate(test_files) if i % shard[1] == shard[0] - 1]
+        test_files = shard_files(test_files, *shard)
     saved_vars = [v.strip() for key in ("SavedVariables", "SavedVariablesPerCharacter")
                   for v in fields.get(key, "").split(",") if v.strip()]
     events = load_events()
