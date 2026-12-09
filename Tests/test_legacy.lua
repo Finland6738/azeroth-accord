@@ -483,6 +483,7 @@ describe("the guild legacy between clients", function()
 			for j = 1, 40 do if j ~= i then members[#members + 1] = who[j] end end
 			M.world.inInstance, M.world.instanceType = true, "raid"
 			M.group.Set{ raid = true, members = members }
+			M.Fire("PLAYER_ENTERING_WORLD", false, false)   -- the loading screen into the raid: the sync pauses (M25.3)
 		end
 		for boss = 1, BOSSES do
 			for i = 1, 40 do kill(sim:client(i).Mock, 600 + boss, "Boss " .. boss) end
@@ -505,6 +506,12 @@ describe("the guild legacy between clients", function()
 		eq(first.Store:Count("legacy"), BOSSES)
 		T.log(("legacy: %d bosses, %d REC on the wire (%.1f per boss), %d B"):format(BOSSES, puts, puts / BOSSES, bytes))
 		truthy(puts / BOSSES <= 3, "writes per boss: " .. puts / BOSSES)
+		-- the raid ends (outside the instance the others answer again, M25.3), then the one that was away logs in
+		for i = 1, 40 do
+			local M = sim:client(i).Mock
+			M.world.inInstance, M.world.instanceType = false, "none"
+			M.Fire("PLAYER_ENTERING_WORLD", false, false)
+		end
 		sim:client(41):login()
 		truthy(sim:advanceUntil(function() return sim:client(41):addon().Store:Count("legacy") == BOSSES end, 40 * 60),
 			"the one that was away")

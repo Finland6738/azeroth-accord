@@ -7,7 +7,9 @@
 --     after a v1 client was heard, and at most once per SIGNAL_EVERY seconds. It is information, never a step security
 --     depends on: a v1 client accepts nothing from a v2 one either way (SYN-60).
 --   * The clients of protocol 1 (SYN-62) are heard by Net/Transport.lua (header only) and never get anything from this
---     one; their list is Transport:V1Peers (the officers' notice with their names is M25.8).
+--     one; their list is Transport:V1Peers. Officers see it (M25.8): a row of the Action Center "N members still use the
+--     old version" with the names, while there are any, and one notice (module `officer`, kind `v1`) after the first ones
+--     are heard, again only when more are heard. No new switch (ADR 0031); members see neither.
 --   * The copy at the first start with protocol 2 (SYN-61): before anything changes, the personal backup of M7.5
 --     (Backup:Export, the player's own data only) is kept in AzerothAccordDB.syncBackup, one place, replaced only by the
 --     first start of a later protocol. It is never sent. When it cannot be made (too big for the saved variables, an
@@ -27,6 +29,8 @@ Upgrade.AUTO = true                 -- the offline tests switch the signal and t
 Upgrade.SIGNAL_DELAY = { 20, 60 }   -- seconds after login before the first signal
 Upgrade.SIGNAL_AFTER_V1 = { 5, 30 } -- seconds after a v1 client was heard (when the last signal is old enough)
 Upgrade.SIGNAL_EVERY = 1800         -- at most one signal per 30 minutes (SYN-34)
+Upgrade.OLD_NAMES = 6               -- names written in the officers' notice and row; the rest as "and N more"
+Upgrade.OLD_NOTICE_WAIT = 60        -- seconds after a v1 client is heard before the officers' notice (one per burst)
 
 -- A text of the locale tables, read at the moment it is shown (the language may change in the session).
 local function phrase(key)
@@ -40,7 +44,8 @@ local function between(r) return r[1] + (r[2] - r[1]) * random() end
 local function inDemo() return ns.Demo ~= nil and ns.Demo:IsActive() end
 local function say(text) if ns.addon and ns.addon.Print then ns.addon:Print(text) end end
 
-local state = { lastSignal = nil, timer = nil, started = false, stats = { signals = 0, v1Heard = 0, resets = 0 } }
+local state = { lastSignal = nil, timer = nil, started = false, noticeTimer = nil, noticed = 0,
+	stats = { signals = 0, v1Heard = 0, resets = 0, notices = 0 } }
 Upgrade.state = state
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -72,6 +77,7 @@ end
 -- A client of protocol 1 was heard (Transport's PROTOCOL_V1_HEARD): it gets the signal, at most once per SIGNAL_EVERY.
 function Upgrade:OnV1Heard()
 	state.stats.v1Heard = state.stats.v1Heard + 1
+	Upgrade:ScheduleOldNotice()
 	if not Upgrade.AUTO then return end
 	local last = state.lastSignal
 	if last and now() - last < Upgrade.SIGNAL_EVERY then
@@ -79,6 +85,72 @@ function Upgrade:OnV1Heard()
 	else
 		schedule(between(Upgrade.SIGNAL_AFTER_V1))
 	end
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- The officers' notice of the members still on protocol 1 (SYN-62, M25.8)
+---------------------------------------------------------------------------------------------------------------------
+local function isOfficer() return ns.Role ~= nil and ns.Role:IsOfficer() == true end
+
+-- For an officer: the guildmates heard on the prefix of protocol 1 in this session and not since on the new one, newest
+-- first, as { name, at } with the roster's short name when the roster knows them. Empty for a member.
+function Upgrade:OldClients()
+	local T = ns.Transport
+	if not (isOfficer() and T and T.V1Peers) then return {} end
+	local out = {}
+	for _, p in ipairs(T:V1Peers()) do
+		local e = ns.Roster and ns.Roster.ByName and ns.Roster:ByName(p.name)
+		out[#out + 1] = { name = e and (e.short or e.name) or p.name, at = p.at }
+	end
+	return out
+end
+
+-- "Ann, Bob" or, past OLD_NAMES, "Ann, Bob, … and 3 more".
+function Upgrade.NamesText(list)
+	local names, n = {}, #list
+	for i = 1, math.min(n, Upgrade.OLD_NAMES) do names[i] = list[i].name end
+	local text = table.concat(names, ", ")
+	if n > Upgrade.OLD_NAMES then text = phrase("SYNC_OLD_MORE"):format(text, n - Upgrade.OLD_NAMES) end
+	return text
+end
+
+local function openOld()
+	if ns.Shell then ns.Shell:OpenView("actions") end
+end
+
+-- The Action Center row (provider `officer`, Data/OfficerOps.lua) while any member is still heard on protocol 1.
+function Upgrade:ActionRows()
+	local list = self:OldClients()
+	if #list == 0 then return {} end
+	local L = ns.L
+	return { { key = "v1clients", urgency = 2, time = list[#list].at, mark = #list,
+		title = L["SYNC_OLD_CLIENTS"]:format(#list), detail = L["SYNC_OLD_CLIENTS_DETAIL"]:format(Upgrade.NamesText(list)),
+		open = openOld } }
+end
+
+-- Posts the officers' notice when more members are on protocol 1 than the last notice said. Returns true when it posted.
+function Upgrade:OldNotice()
+	local N = ns.Notify
+	if inDemo() or not (N and N.Enabled and N.Enabled()) then return false end
+	local list = self:OldClients()
+	if #list == 0 then state.noticed = 0 return false end
+	if #list <= state.noticed then return false end
+	local entry = N:Post("officer", "v1", { key = "v1clients", text = "SYNC_OLD_CLIENTS_NOTE",
+		args = { #list, Upgrade.NamesText(list) }, view = "actions",
+		still = function() return #Upgrade:OldClients() > 0 end })
+	state.noticed = #list
+	if entry then state.stats.notices = state.stats.notices + 1 end
+	return entry ~= nil
+end
+
+-- One notice per burst of logins: OLD_NOTICE_WAIT seconds after the first v1 client of the burst is heard.
+function Upgrade:ScheduleOldNotice()
+	if state.noticeTimer or not isOfficer() then return false end
+	state.noticeTimer = compat().NewTimer(Upgrade.OLD_NOTICE_WAIT, function()
+		state.noticeTimer = nil
+		Upgrade:OldNotice()
+	end)
+	return true
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -132,6 +204,7 @@ function Upgrade:Reset()
 	end
 	if ns.Vouch then out.held = ns.Vouch:Reset() end
 	if ns.Transport and ns.Transport.ResetV1Peers then out.v1 = ns.Transport:ResetV1Peers() end
+	state.noticed = 0
 	if ns.Sync and ns.Sync.ResetMemory then ns.Sync:ResetMemory() end
 	state.stats.resets = state.stats.resets + 1
 	return out
@@ -181,9 +254,10 @@ function Upgrade:DebugLines()
 	end
 	local v1 = ns.Transport and ns.Transport.V1Peers and #ns.Transport:V1Peers() or 0
 	return {
-		("Upgrade (SPEC-28 §9): protocol %s; v1 clients heard now %d (%d time(s) this session); signals sent %d%s; copy at the first v2 start: %s; resets %d"):format(
+		("Upgrade (SPEC-28 §9): protocol %s; v1 clients heard now %d (%d time(s) this session); signals sent %d%s; copy at the first v2 start: %s; resets %d; officers' notices %d"):format(
 			tostring(ns.Codec and ns.Codec.PROTO), v1, state.stats.v1Heard, state.stats.signals,
-			state.lastSignal and (", the last %d s ago"):format(now() - state.lastSignal) or "", copyText, state.stats.resets),
+			state.lastSignal and (", the last %d s ago"):format(now() - state.lastSignal) or "", copyText, state.stats.resets,
+			state.stats.notices),
 	}
 end
 

@@ -4,6 +4,34 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-09
+
+### Read first: the whole guild must update together
+
+- **`v0.25.0` and older versions no longer exchange any data.** This release brings sync v2, a new sync protocol on a new addon prefix ([SPEC-28](docs/specs/SPEC-28-sync-v2.md), owner's decision of 2026-12-07). **Update the whole guild on the same day.** A member still on `v0.24` keeps its own data, sees nothing new from the guild and is told that a newer version is used in the guild; officers on `v0.25.0` see who is still on the old version, with their names, in the Action Center. Nothing you saved is lost: at the first start Accord keeps a copy of your own data first.
+- **Restart the game** after installing it (new files; a `/reload` is not enough).
+- **Not checked in the real client.** The in-game check is [docs/checklists/M25.md](docs/checklists/M25.md); its exit criterion is the owner's measured session of SPEC-28 §11, still to do. `v1.0.0` comes only after it, the full tests and green CI.
+- **Tests.** The whole offline suite ran on 2026-12-09, one process per file, 4 at a time (191 files, about 4600 tests; the `--long` scenarios not run). Every file passes but one: in `Tests/test_addons_census.lua` the case *works with block summaries too* fails. With block summaries (only in a guild with more than 200 authors in its summary), a newcomer who never heard an offline author's rows does not get that author's census list: it learns of a member holding it, whose copy it cannot check, and not of the officer who holds it. It is caused by sync v2 (it passed before M25) and is open. The failures this milestone caused elsewhere are fixed (see *Fixed* below). CI was not waited for.
+
+### Known issues (from earlier releases)
+
+- The long scenario of the 1000 logins (`--long`) is still red, as in every release since `v0.13.0` (not run this time).
+- The CI of `main` had one of its eight parts over its 45 minutes and the availability map's traffic test over its limit (146 B/min against 120) since `v0.24.0`; both were not looked into for this release (the availability test passes locally).
+
+### Added (M25.8: release `v0.25.0`, the officers' list of old clients)
+
+- **Officers see who is still on the old version** ([SPEC-28 §9](docs/specs/SPEC-28-sync-v2.md), SYN-62). While guildmates are heard on the sync prefix of protocol 1 in this session, officers and the Guild Master have an Action Center line *N members still use the old version of Accord* with their names (six, then "and N more"), and one notice of the module *Officers* about a minute after the first of them are heard, updated (not repeated) when more are heard. A click opens the Action Center. A guildmate leaves the list at its first message on protocol 2; `/accord sync reset` empties it. Members see neither. No new switch ([ADR 0031](docs/adr/0031-no-player-switches-for-features-and-sharing.md)). `/accord debug`, *Upgrade*, counts the notices. Five new texts in the nine languages.
+- **The news of the release** (the Info page, and the notice after the update) say first that the whole guild must update together; five new lines in the nine languages replace those of `v0.24.0`.
+- `docs/checklists/M25.md`, the in-game check of sync v2; the wiki (Action Center, Installation, FAQ, Home), both READMEs and `docs/RELEASING.md` (a release that breaks the protocol is a coordinated update).
+
+### Fixed (M25.8: found by the full test run)
+
+- **A raid's firsts were lost after the fifth boss.** Inside an instance the sync pauses (M25.3), so the guild's firsts (`legacy`) no longer reached the rest of the raid: every member wrote its own entry of each boss, and once merged after the raid one author's entries went over the limit of 5 an hour (LEG-04) and were refused everywhere. `legacy` now keeps travelling inside an instance, like the raid's events, its season roster and the guild settings of the loot (one or two writes per boss, as before M25).
+- **The refresh button asks again at once** (#569): since M25.5 and M25.6 it no longer did for a group already asked for, or whose providers had stayed silent. It now forgets those pairs and tries too.
+- **A provider that stayed silent or said NACK is skipped for the round (10 minutes), not for good** (M25.6): with a single holder of a group, one lost answer left the group never asked for again until something of that holder arrived.
+- `/accord debug`, *Store*: the lines set by set (M25.1) no longer name a set whose switch is off.
+- Tests brought to the rules of sync v2: a record in another member's name is held aside, not refused (`test_bank_requests`, `test_likes`); a catalogue that comes before its author's list waits (`test_recipe_catalogue`); the raid of `test_legacy` enters and leaves its instance with a loading screen, as in the game; the officers' notice module now has outputs (`test_notify`).
+
 ### Changed (M25.7: sync levels and loading state)
 
 A client no longer downloads the guild's whole archive after login ([SPEC-28 §5](docs/specs/SPEC-28-sync-v2.md), SYN-21, SYN-22, §12 point 3). Still protocol 2. Nothing stored is rewritten.

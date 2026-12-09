@@ -429,7 +429,15 @@ describe("likes in the network simulator", function()
 		for i = 1, 4 do
 			if i ~= 3 then eq(sim:client(i):addon().Likes:Total(target), 1, "client " .. i) end
 		end
-		truthy(sim:client(4):addon().Store.stats.reasons.authority >= 1)
+		-- sync v2 (SPEC-28 §4): a record in an officer's name carried by a member is not written; it waits aside, never in the
+		-- Store, until a vouched row matches (none will), so no client holds it
+		for i = 1, 4 do
+			if i ~= 3 then
+				local c = sim:client(i):addon()
+				isNil(c.Store:Get("likes", fake.id), "client " .. i .. " did not write the forged entry")
+				truthy((c.Store.stats.reasons.authority or 0) + c.Vouch:Stats().held >= 1, "client " .. i .. " refused or held it")
+			end
+		end
 	end)
 end)
 

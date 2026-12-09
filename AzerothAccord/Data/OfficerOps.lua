@@ -420,13 +420,15 @@ function Ops:DebugLine()
 		counts.expired, counts.cancelled)
 end
 
--- The provider `officer`: the queue (officers) and the absences (officers, and the member's own one).
+-- The provider `officer`: the queue (officers), the absences (officers, and the member's own one) and the members still on
+-- sync protocol 1 (officers, Net/Upgrade.lua).
 if ns.Actions then
 	ns.Actions:Register("officer", { label = "ACT_PROVIDER_OFFICER", order = 30,
-		events = { "OPS_CHANGED", "STORE_CHANGED", "ROSTER_UPDATED", "ACCOUNTS_UPDATED", "OFFICER_PURGED" },
+		events = { "OPS_CHANGED", "STORE_CHANGED", "ROSTER_UPDATED", "ACCOUNTS_UPDATED", "OFFICER_PURGED", "PROTOCOL_V1_HEARD" },
 		items = function(t)
 			local rows = Ops:ActionRows(t)
 			for _, row in ipairs(ns.Absence and ns.Absence:ActionRows(t) or {}) do rows[#rows + 1] = row end
+			for _, row in ipairs(ns.Upgrade and ns.Upgrade:ActionRows() or {}) do rows[#rows + 1] = row end
 			return rows
 		end })
 end

@@ -343,7 +343,10 @@ end
 if ns.Notify then
 	ns.Notify:Register("officer", { label = "NOTICE_MODULE_OFFICER", order = 30, open = openInactive,
 		check = function() Absence:Notice() end,
-		kinds = { { id = "back", level = "quiet", group = "NOTICE_BACK_MANY" } } })
+		kinds = { { id = "back", level = "quiet", group = "NOTICE_BACK_MANY" },
+			-- members still on sync protocol 1 (Net/Upgrade.lua, SYN-62): opens the Action Center, where its row is
+			{ id = "v1", level = "normal", group = "SYNC_OLD_CLIENTS_MANY",
+				open = function() if ns.Shell then ns.Shell:OpenView("actions") end end } } })
 end
 
 ---------------------------------------------------------------------------------------------------------------------

@@ -783,7 +783,11 @@ describe("one catalogue reaches the guild (simulator)", function()
 		eq(sim:client(4):addon().Sync.state.stats.requests, 0, "and it asked for nothing")
 		for i = 1, 4 do
 			local Ci = sim:client(i):addon()
-			eq(Ci.Store.stats.rejected, 0, "client " .. i)
+			-- sync v2 asks for the sets of a group in any order: a catalogue that comes before its author's list waits for
+			-- it (`wait`, the rule of M17), which is not a refusal
+			local why = {}
+			for k, v in pairs(Ci.Store.stats.reasons) do why[#why + 1] = k .. "=" .. v end
+			eq(Ci.Store.stats.rejected - (Ci.Store.stats.reasons.wait or 0), 0, "client " .. i .. " " .. table.concat(why, " "))
 			eq(Ci.Sync.state.stats.quarantined, 0)
 		end
 	end)

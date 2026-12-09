@@ -13,4 +13,8 @@ The interface follows the language of your game client when Accord is translated
 
 *Design previews, not screenshots: drawn from the addon's own layout and texts with invented characters and items, because the addon has not been run in the game yet ([all previews](https://github.com/Finland6738/azeroth-accord/blob/main/docs/specs/mockups/previews/README.md)).*
 
+## Updating to `v0.25.0`: the whole guild together
+
+`v0.25.0` changes how the guild's addons talk to each other (sync protocol 2). **`v0.25.0` and older versions no longer exchange any data**, so the whole guild should update on the same day. Nothing you saved is lost: at the first start Accord keeps a copy of your own data first, and an older Accord keeps its data and catches up once it updates. Members on the old version are told that a newer version is used in the guild; officers see their names in the [[Action Center|Action-Center]]. See also the [[FAQ|FAQ]].
+
 Every member who installs it adds their own data (characters, contacts, recipes): the more guildmates use it, the more complete it is.

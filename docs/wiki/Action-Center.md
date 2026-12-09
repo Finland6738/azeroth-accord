@@ -26,6 +26,7 @@ It keeps nothing of its own and decides nothing for you. Every line is read from
 | *Trial of … ended on …: decide* and *… left the guild during the trial* *(from `v0.12.0`)* | officers and the Guild Master, from the end day | the **Trials** page of the [Officers tab](Guild-Roster), on that trial | an officer closes or extends the trial |
 | *Welcome checklist: 2 of 4 done* *(from `v0.12.0`)* | you, as a new member | the [welcome checklist](#welcome-checklist), on top of the same page | every item is done, you press **Dismiss**, or 30 days after you joined |
 | *Guild applications waiting for an answer: 2* *(next version)* | officers and the Guild Master, while applications wait | the **Applications** page of the Officers destination ([Guild applications](Guild-Applications)) | no application waits any more |
+| *3 members still use the old version of Accord* *(from `v0.25.0`)* | officers and the Guild Master, while guildmates are heard on the old sync protocol in this session; the names are in the line, and one notice comes when the first of them are heard (again only when more are) | the Action Center itself: tell them to update | they update (their next message uses the new protocol), or `/accord sync reset` |
 | *Set up Accord for your guild* | officers and the Guild Master, while the guild is not set up | the next of the three setup pages you have not opened: **Officers → Public profile**, **Season** (where the season roster comes from), **Settings → Community** | you have opened them, another officer has published the profile and chosen the roster source, or you press **Done** |
 
 An officer who asks the bank for something sees the request twice: to decide it, and as their own reminder.
@@ -147,7 +148,9 @@ A dark box with a bright **orange border** and a glow that pulses when it arrive
 
 > **New in `v0.15.0`**. Nothing of it has been checked in the real game.
 
-An addon cannot reach the internet, so Accord learns from the guild that a newer version exists: when **two accounts of the guild** run a higher one than yours (or a guild message comes from a newer protocol), one notice tells you to **update it from CurseForge**, once per version. There are no links. Development copies do not count. Switch it off with *Notify me of new versions* in [[Settings|Settings]].
+An addon cannot reach the internet, so Accord learns from the guild that a newer version exists: when **two accounts of the guild** run a higher one than yours (or a guild message comes from a newer protocol), one notice tells you to **update it from CurseForge**, once per version.
+
+**A coordinated update** *(from `v0.25.0`)*: when a release changes the sync protocol, as `v0.25.0` does, the old and the new version exchange no data, so **the whole guild must update together**. The new version sends a short signal on the old channel (no data, at most every 30 minutes), and an older Accord answers it with its usual notice that a newer version is used in your guild. Officers on the new version see who is still on the old one (the line above). There are no links. Development copies do not count. Switch it off with *Notify me of new versions* in [[Settings|Settings]].
 
 ## What is new after an update
 

@@ -214,8 +214,14 @@ describe("the requests in the network simulator", function()
 		T:Send("GUILD", { t = "REC", s = "bankreq", r = { forged("cancelled", Sim.guidOf(3), 4) } })
 		sim:advance(60)
 		for i = 1, 5 do eq(sim:client(i):addon().Store:Get("bankreq", id).status, "open", "client " .. i .. " still sees it open") end
-		truthy((sim:client(1):addon().Store.stats.reasons.authority or 0) >= 2, "officers refused the decisions")
-		truthy((sim:client(1):addon().Store.stats.reasons.relay or 0) >= 1, "and the cancel in somebody else's name")
+		-- sync v2 (SPEC-28 §4, SYN-11…SYN-19): the approval in the member's own name is refused; the two records in other
+		-- names are carried, so they wait aside, never in the Store, until a vouched row matches: none ever will
+		local officer = sim:client(1):addon()
+		truthy((officer.Store.stats.reasons.authority or 0) >= 1, "officers refused the member's own decision")
+		truthy(officer.Vouch:Stats().held >= 2, "the decision and the cancel in other names wait aside")
+		sim:advance(11 * 60)
+		eq(officer.Vouch:Waiting(), 0, "and are dropped when no vouched row matches")
+		for i = 1, 5 do eq(sim:client(i):addon().Store:Get("bankreq", id).status, "open", "client " .. i .. " still sees it open") end
 	end)
 
 	it("a decision and a cancel written at the same moment end the same everywhere: the decision", function()

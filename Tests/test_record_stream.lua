@@ -351,6 +351,8 @@ describe("the traffic of one client (2026-12-06)", function()
 		Sync:ForgetWaits()   -- the refresh button asks again
 		hello(2, t)
 		eq(s.requests, 2)
+		-- Bob stayed silent: since M25.6 a silent provider is skipped for the round (REQ_TRIES_RESET)
+		Mock.Advance(Sync.REQ_TRIES_RESET)
 		hello(2, t + 60)
 		eq(s.requests, 3, "Bob has something newer")
 	end)

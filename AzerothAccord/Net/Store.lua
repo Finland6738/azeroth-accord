@@ -1389,10 +1389,12 @@ function Store:DebugLines()
 	local reasons = {}
 	for k, v in pairs(stats.reasons) do reasons[#reasons + 1] = k .. " " .. v end
 	table.sort(reasons)
-	-- set by set (M25.1): which records a client keeps refusing, or receives again and again
+	-- set by set (M25.1): which records a client keeps refusing, or receives again and again. A set whose switch is off is
+	-- not named (its records are refused as "off", counted in the reasons above): with its switch off there is nothing of it.
 	local refused, held = {}, {}
 	for _, set in ipairs(Store.SET_ORDER) do
-		local by, kept = stats.bySet[set], stats.held[set]
+		local active = Store.IsActive(set)
+		local by, kept = active and stats.bySet[set], active and stats.held[set]
 		if by then
 			local list = {}
 			for why, n in pairs(by) do list[#list + 1] = why .. " " .. n end

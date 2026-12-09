@@ -23,8 +23,8 @@ How a version of Azeroth Accord is built and published. The workflow is [release
 | `v0.24.0` | end of M24: **a pre-release** published on 2026-12-06, **before** its check and together with the fixes for the 2 fps freeze (owner, 2026-12-04); never folded into `v1.0.0` | [M24](checklists/M24.md), open |
 | `v0.24.1` | the first fix release of M24 (2026-12-06): the roster, the Action Center and the login summary were read too often after login; a pre-release like `v0.24.0` | [M24](checklists/M24.md), open |
 | `v0.<N>.<F>` | the F-th fix release of milestone N (`v0.6.1`, `v0.6.2`, …) | the checks the fix touches |
-| `v0.25.0` | end of M25: sync v2, protocol v2 with no v1 compatibility; **the whole guild must update together** (owner, 2026-12-07) | the milestone's own checklist, written in its last step |
-| `v1.0.0` | after `v0.25.0` has been tried in the real client and more tests have run (owner, 2026-12-04 and 2026-12-07); every planned milestone, up to M25, is done (owner, 2026-11-30, 2026-12-04 and 2026-12-07) | [the release check](checklists/release.md), run again over everything |
+| `v0.25.0` | end of M25 (2026-12-09): sync v2, protocol v2 with no v1 compatibility; **the whole guild must update together** (owner, 2026-12-07). Tagged before its in-game check, like the milestones before it | [M25](checklists/M25.md), open (the measured session of SPEC-28 §11 is the owner's) |
+| `v1.0.0` | after `v0.25.0` has been tried in the real client: the owner's measured session of SPEC-28 §11, then the full tests and green CI (owner, 2026-12-04, 2026-12-07 and 2026-12-08); after `v0.25.0` Claude decides between `v1.0.0` and more `v0.26.0`+ milestones (owner, 2026-12-08); every planned milestone, up to M25, is done | [the release check](checklists/release.md), run again over everything |
 
 Every milestone is released as `v0.<milestone>.0`, and its fixes raise only the last number ([ADR 0020](adr/0020-one-version-per-milestone.md)). The checks are cumulative: the one of a later version repeats nothing of an earlier one, so run them in order, or all together on one build.
 
@@ -81,6 +81,8 @@ Until steps 2 and 4 are both done, tags only publish on GitHub.
    git tag -a v0.6.0 -m "Azeroth Accord 0.6.0"
    git push origin v0.6.0
    ```
+
+   **A release that breaks the sync protocol** (as `v0.25.0` did: a new addon prefix, `Codec.PROTO` raised) is a **coordinated update**: the old and the new version exchange nothing. Its changelog section starts with a bold *the whole guild must update together*, its news (`FirstRun.NEWS`) say it first, and the code keeps the two notices of SPEC-28 §9: the header-only signal on the old prefix, which an older client answers with its notice of a newer protocol (SYN-34), and the officers' list of the members still on the old version (SYN-62). Check them on two clients, one per version, before the tag when possible.
 
 4. Watch the run in the Actions tab, then open the GitHub Release (and CurseForge) and download the zip once: the folder must be `AzerothAccord/` with the TOC inside.
 5. Wrong release? Delete the GitHub Release and the tag (`gh release delete vX --cleanup-tag --yes`), remove the file on CurseForge, fix, and tag again with a new patch number; do not reuse a tag that was public.

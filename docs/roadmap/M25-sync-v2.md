@@ -108,8 +108,8 @@ Rules for every step: one pull request, with its tests; no step starts before th
 - Depends on: M25.7
 - Scope: `docs/checklists/M25.md`; release notes with the **notice that the whole guild must update together**; the **migration notice for officers** ("N members still use the old version", with the names, from the v1 peers heard on the v1 prefix, SYN-62; texts in the nine locale tables); wiki, both READMEs, `docs/RELEASING.md`; the update notice for coordinated updates; the full test run per file (4 at a time) and CI.
 - Done when:
-  - [ ] The checklist exists and the docs are up to date.
-  - [ ] `v0.25.0` is published.
+  - [x] The checklist exists and the docs are up to date. **Done (2026-12-09):** [docs/checklists/M25.md](../checklists/M25.md); the officers' list of old clients (`Net/Upgrade.lua`, an Action Center line and one notice, five texts in the nine languages, `Tests/test_sync_migration.lua`); the news of the release; wiki, READMEs, `docs/RELEASING.md`. Not verified in the real client.
+  - [x] `v0.25.0` is published. **Tagged on the merged `main` commit (2026-12-09)**, before the in-game check like the milestones before it; the full test run per file is in the changelog section of `0.25.0`: 190 of 191 files pass; `Tests/test_addons_census.lua`, *works with block summaries too*, fails since M25 (a newcomer in a guild of more than 200 authors does not get an offline author's census list; open). The other failures M25 caused are fixed in this step (the guild's firsts in a raid, the refresh button, a silent provider skipped for good).
   - [ ] The owner repeats the measured session of SPEC-28 §11 and the exit criterion holds. **Claude cannot run it: it stays open.**
   - [ ] Then the full release check runs, with the full tests and CI green, and `v1.0.0` is tagged.
 - Suggested: Sonnet, medium (docs), Opus for the review of the numbers.

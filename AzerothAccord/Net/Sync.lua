@@ -229,8 +229,10 @@ Sync.PAUSED_TYPES = { HELLO = true, BHELLO = true, OHELLO = true, DIGEST = true,
 Sync.COMBAT_TYPES = { HELLO = true, BHELLO = true, OHELLO = true, DIGEST = true, REQ = true, REC = true, MANIFEST = true,
 	UPGRADE = true, NACK = true }
 -- the sets that keep travelling inside an instance, with the short-lived ones (Store.IsVolatile): the raid's events and
--- sign-ups, its season roster and the guild settings of the loot (M10, M11)
-Sync.INSTANCE_SETS = { raidev = true, season = true, guildcfg = true }
+-- sign-ups, its season roster and the guild settings of the loot (M10, M11), and the guild's firsts (M15.3): a boss kill is
+-- written by one or two of the raid after a random wait only when the others hear it (LEG-03); paused, all 40 wrote their
+-- own and, merged after the raid, one author's entries went over LEG-04's 5 an hour (M25.8)
+Sync.INSTANCE_SETS = { raidev = true, season = true, guildcfg = true, legacy = true }
 Sync.REQ_TRIES = 3                  -- providers tried for one group (NACK, SYN-42) ...
 Sync.REQ_TRIES_RESET = 600          -- ... in this many seconds
 Sync.REQ_AGAIN = 600                -- seconds before the same pair of versions is asked for again (an answer may be lost)
@@ -1426,13 +1428,16 @@ end
 -- own limits (ASK_RATE, GUIDES_RATE).
 function Sync:ForgetWaits()
 	state.asked, state.guidesAsked, state.askedEqual = {}, {}, {}
+	-- the pairs of versions asked for already (M25.5) and the providers that failed or the waits after them (M25.6): the
+	-- refresh button asks again at once (M25.8)
+	for _, tr in pairs(state.tries) do if tr.timer then tr.timer:Cancel() end end
+	state.reqDone, state.tries = {}, {}
 end
 
 -- /accord sync reset (SPEC-28 SYN-64): every memory of what was pushed, asked or answered and the summary go; the store,
 -- the settings and the send queue stay as they are. The next HELLO compares from scratch.
 function Sync:ResetMemory()
 	Sync:ForgetWaits()
-	for _, tr in pairs(state.tries) do if tr.timer then tr.timer:Cancel() end end
 	state.pushed, state.answered, state.served, state.sentBack, state.greeted = {}, {}, {}, {}, {}
 	state.holders, state.wanted, state.tries, state.reqDone, state.heardFor = {}, {}, {}, {}, {}
 	state.heardFrom = {}
@@ -1544,6 +1549,8 @@ local function chooseProvider(key, best, mine, noMembers)
 	local present, cands = presentPeers(), {}
 	local h = state.holders[key] or {}
 	local tries = state.tries[key]
+	-- a provider that said NACK or stayed silent is skipped for the round (REQ_TRIES_RESET), not for good (M25.8)
+	if tries and not tries.timer and now() - tries.at > Sync.REQ_TRIES_RESET then tries = nil end
 	for lk, x in pairs(h) do
 		local p = present[x.name]
 		if not p then h[lk] = nil

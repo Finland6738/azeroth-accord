@@ -108,6 +108,7 @@ Config.defaults = {
 				update = { chat = true, toast = true, sound = false, off = {} },    -- a newer Accord (Data/Updates.lua)
 				addons = { chat = true, toast = true, sound = false, off = {} },    -- a request to install a pinned addon
 				apps = { chat = true, toast = true, sound = false, off = {} },      -- a new guild application, officers only (M22.3)
+				officer = { chat = true, toast = true, sound = false, off = {} },   -- members still on the old sync protocol, officers only (M25.8)
 			},
 			quiet = { on = false, from = 23, to = 8, instances = true },   -- quiet hours, local time (SPEC-13 §4)
 			toastSeconds = 6,       -- how long an on-screen notice stays (UI/Toast.lua, #491); 0: until closed
