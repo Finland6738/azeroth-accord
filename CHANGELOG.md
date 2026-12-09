@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.25.1] - 2026-12-09
+
+### Read first
+
+- **A fix release on top of `v0.25.0`**: the sync protocol is the same (protocol 2), so `v0.25.0` and `v0.25.1` talk to each other. As with `v0.25.0`, versions up to `v0.24` exchange nothing with them: **the whole guild must update together**. Only Lua changed: `/reload` is enough after the update.
+- **Not checked in the real client.** The in-game check of sync v2 ([docs/checklists/M25.md](docs/checklists/M25.md)) and the owner's measured session of SPEC-28 §11 are still open; `v1.0.0` comes only after them. The full test suite and CI were not run for this release; the files touched by the fix were.
+- The CurseForge upload is skipped (no API key): the changelog for CurseForge, covering `v0.25.0` and `v0.25.1` together, is [docs/releases/curseforge-v0.25.1.md](docs/releases/curseforge-v0.25.1.md).
+
 ### Changed (M25.9: the officer channel, measured)
 
 - **The officer channel stays as it is, because it costs almost nothing** ([SPEC-28 §6](docs/specs/SPEC-28-sync-v2.md), SYN-70…SYN-72). Before moving the officers' sync to the v2 model, M25.9 measured it per channel in the simulator.
