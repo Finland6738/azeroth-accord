@@ -4,7 +4,7 @@ Specification of milestone M19 ([roadmap](../roadmap/M19-personal.md)): a **Pers
 
 **The owner's decisions of 2026-11-28** (after the analysis of Altoholic, DataStore, BagSync, TradeSkillMaster and SavedInstances):
 
-1. **A Personal section**, the ninth destination of the bar ([ui-style §9.11](ui-style.md#911-navigazione-due-livelli-proprietario-2026-11-27)). Everything it contains stays on this computer and is never sent, except the item level (point 2).
+1. **A Personal section**, the ninth destination of the bar ([ui-style §9.11](ui-style.md#911-navigation-two-levels-owner-2026-11-27)). Everything it contains stays on this computer and is never sent, except the item level (point 2).
 2. **The item level, always shared.** The average item level of every character goes in its `accounts` record, always on, for the member card, the season composition (M10) and the group finder (M18). The **full equipment** of a companion is sent only on request and only after the other accepts.
 3. **One WoW account only.** The characters stay grouped by account as the roster already does (reciprocal list, `main:` / `alt:` notes). There is no code to link a second account.
 4. **After M18**, with two corrections inside M19.1: the bank re-read at closing and when a bank tab changes without `BAG_UPDATE`; nothing relies on the surname from `GetPlayerInfoByGUID`.
@@ -40,7 +40,7 @@ Code names, fields and interface texts in English (with the Italian translation 
 
 | Page | Step | Content |
 |---|---|---|
-| **My characters** (*I miei personaggi*) | M19.2 | one row per character: level, class, faction, realm, guild, gold, free bag slots, profession levels and recipes read, rest, last login; the account's total gold; sortable columns ([ui-style §9.9](ui-style.md#99-tabelle-sempre-ordinabili-proprietario-2026-11-27)); a click selects the row and shows *Hide* (or *Show*) and *Delete* (the second click confirms; never the connected character), and the *Show hidden* chip in the toolbar (§2.1) |
+| **My characters** (*I miei personaggi*) | M19.2 | one row per character: level, class, faction, realm, guild, gold, free bag slots, profession levels and recipes read, rest, last login; the account's total gold; sortable columns ([ui-style §9.9](ui-style.md#99-always-sortable-tables-owner-2026-11-27)); a click selects the row and shows *Hide* (or *Show*) and *Delete* (the second click confirms; never the connected character), and the *Show hidden* chip in the toolbar (§2.1) |
 | **Search** (*Cerca*) | M19.3 | search in the bags, banks and mail of every character and in the photo of the guild bank (M5) (§2.2) |
 | **Timers** (*Tempi*) | M19.4 | profession cooldowns, mail about to return or vanish, saved instances with the bosses killed, time to the daily and weekly resets |
 | **Progress** (*Progressi*) | M19.5 | grid of reputations per character, currencies, quest diary |
@@ -135,7 +135,7 @@ View `progress` (`UI/Progress.lua`, icon `trending_up`), data from `Data/Progres
 - Every column is sortable (a character's column by rank and reputation, or by quantity). The bar's search filters by faction, currency, header, quest or zone; a character's name keeps all rows.
 - In demo mode the page shows three invented characters, three factions, two currencies and three quests, and neither reads nor writes anything (PER-08).
 
-No third level ([ui-style §9.11](ui-style.md#911-navigazione-due-livelli-proprietario-2026-11-27)): the filters by realm, faction and guild are chips or a *Show* menu, not tabs.
+No third level ([ui-style §9.11](ui-style.md#911-navigation-two-levels-owner-2026-11-27)): the filters by realm, faction and guild are chips or a *Show* menu, not tabs.
 
 ### 2.6 The Played with page (M19.9)
 
@@ -158,7 +158,7 @@ AzerothAccordPersonalDB.partners = {
 
 Every day older than **30 days** (`Partners.ROLL_AFTER`; it was 80 until the revision of 2026-12-02, PER-03: an absence of more than 10 days lost the days that left the records before being summed; with 30 an absence of up to 60 days loses nothing) and newer than `upto` is summed once only (then `upto` advances): so a day never counts twice, and the page sums this table and the days after `upto` still in the records. At most 500 companions per guild (the one with the oldest last day leaves). The sum is done at login (100 s later, `Partners.START_DELAY`), at most once a day, in steps like the social index (SOC-06): the reading of the records runs in a coroutine, 40 records per frame. The details that the specification did not say (the days of the sum per character, the guilds of before per character, the late day, the hidden characters) are in Q193.
 
-**The list** (mode *Partners*, key `guildmates`, icon `list`; Q194): one row per account of companions, sortable ([ui-style §9.9](ui-style.md#99-tabelle-sempre-ordinabili-proprietario-2026-11-27)), with the bar's search:
+**The list** (mode *Partners*, key `guildmates`, icon `list`; Q194): one row per account of companions, sortable ([ui-style §9.9](ui-style.md#99-always-sortable-tables-owner-2026-11-27)), with the bar's search:
 
 | Column | What | Sorts by |
 |---|---|---|
@@ -512,9 +512,9 @@ The whole registry and its parts: names, realms, factions, races, levels, guilds
 - M19.1–M19.5 send nothing: the traffic does not change.
 - **The extra** (M19.9–M19.14) sends nothing: **0 B/min**. M19.9 proves it with a traffic test (two characters of the account with different companions, no new message), M19.10 with a whisper from a name on the list that gives a notice and no message.
 - `il` adds about 8 B to every publication of the `accounts` record, plus one publication for an equipment change at most every 10 minutes. Estimate: **less than 5 B/min** on average per client (a typical 400 B `accounts` record republished about once every two hours of play for an equipment change).
-- **Measure of M19.6** (`Tests/test_item_level.lua`, 10 clients for 60 minutes, **one equipment change every 20 minutes per client**, far more than normal play): 19.1 B/min on average per client without `il`, 35.5 with, **+16.4 B/min**, that is about 330 B per published change. With a change every two hours of play it is about 3 B/min, within the estimate; the worst possible case (a published change every 10 minutes) would be about 33 B/min. The limit does not go up ([SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10)).
+- **Measure of M19.6** (`Tests/test_item_level.lua`, 10 clients for 60 minutes, **one equipment change every 20 minutes per client**, far more than normal play): 19.1 B/min on average per client without `il`, 35.5 with, **+16.4 B/min**, that is about 330 B per published change. With a change every two hours of play it is about 3 B/min, within the estimate; the worst possible case (a published change every 10 minutes) would be about 33 B/min. The limit does not go up ([SPEC-09 §7](SPEC-09-quality-release.md#7-shared-traffic-budget-m10)).
 - `GEAR` goes only in whisper, on request and acceptance, at most once every 10 minutes per pair: outside the steady state.
-- The limit of the average does not go up (450 B/min when this specification was written, 500 since 2026-11-30, [SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10)).
+- The limit of the average does not go up (450 B/min when this specification was written, 500 since 2026-11-30, [SPEC-09 §7](SPEC-09-quality-release.md#7-shared-traffic-budget-m10)).
 - **Measure of M19.7** (2026-12-01, switch on): `Tests/test_sync_sim.lua` 12/12, with the churn at **456 B/min** on average per client (1377 the most loaded client), the mass login at **5.6 KB per login** in 260 s and the steady state at 69 B/min, as in M18.14: the simulator writes the `accounts` records by itself, without the module that publishes `il`, so the field does not enter. The measure of `il` stays that of `Tests/test_item_level.lua` (16/16): +16.4 B/min in the case of a change every 20 minutes per client; added to the churn it makes at most about 472 B/min, under 500.
 
 ## 9. What the game allows

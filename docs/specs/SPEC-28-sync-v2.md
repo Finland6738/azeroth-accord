@@ -186,7 +186,7 @@ Quali insiemi stanno in quale livello è una decisione del proprietario (§12).
 - **Il punto aperto di M25.6.** Trovato in parte: con i livelli una risposta parziale segnata "filtrata" non serviva più gli altri (ogni nuovo arrivato riceveva la sua) e la risposta di presenza elencava tutti i gruppi diversi per i soli `contacts`, in più parti per whisper; corretti entrambi. Resta un'ipotesi non verificata per il carico degli ufficiali senza livelli: chi sente su `GUILD` la risposta di un membro tiene i record in attesa senza una riga garantita, resta indietro e chiede a un ufficiale (`chooseProvider` senza riga sceglie solo ufficiali).
 - **Non verificato nel client reale.**
 
-**Stato di SYN-20 (M25.3, 2026-12-08): fatto nel codice, da provare nel gioco.** Le regole sono in [SPEC-02 §4, punto 8](SPEC-02-network-protocol.md#4-sincronizzazione). La pausa in istanza non ha più l'interruttore. In combattimento nulla si scarta: Sync non manda nulla e riprende 3–15 s (a caso) dopo la fine. All'uscita da un'istanza, da un volo o da un veicolo riprende dopo 5–60 s.
+**Stato di SYN-20 (M25.3, 2026-12-08): fatto nel codice, da provare nel gioco.** Le regole sono in [SPEC-02 §4, punto 8](SPEC-02-network-protocol.md#4-synchronisation). La pausa in istanza non ha più l'interruttore. In combattimento nulla si scarta: Sync non manda nulla e riprende 3–15 s (a caso) dopo la fine. All'uscita da un'istanza, da un volo o da un veicolo riprende dopo 5–60 s.
 
 Controllo del dump del client (`../WoW-Addons/docs/api.json`, versione 1.60.1, build 70170):
 

@@ -8,7 +8,7 @@
 ## Context
 
 The owner wants the Guild Master and the officers to put **their own image** in the guild emblem's shield (the Guild
-Finder metal shield of the guild page, [SPEC-25 §3.5](../specs/SPEC-25-guild-discovery.md#35-lo-stemma)). The first idea of
+Finder metal shield of the guild page, [SPEC-25 §3.5](../specs/SPEC-25-guild-discovery.md#35-the-crest)). The first idea of
 #401, a catalogue of logos shipped with the addon, was only an example (the NEBULA logo) and was replaced by the owner on
 2026-12-02.
 

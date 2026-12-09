@@ -5,7 +5,7 @@
 
 ## Context
 
-The *Guild addons* page shows what members use ([SPEC-13 §8](../specs/SPEC-13-action-center-notices.md#8-censimento-degli-addon-m99)). The owner asked that officers can mark the addons everybody should have, shown first with a star, and that they can remind who lacks one, with a notice and a whisper.
+The *Guild addons* page shows what members use ([SPEC-13 §8](../specs/SPEC-13-action-center-notices.md#8-addon-census-m99)). The owner asked that officers can mark the addons everybody should have, shown first with a star, and that they can remind who lacks one, with a notice and a whisper.
 
 This is new data synced to the whole guild, written by officers only, and a new message that makes another player's screen show something. Released clients must keep comparing the same sync summaries.
 

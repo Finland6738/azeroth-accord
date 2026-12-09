@@ -8,7 +8,7 @@ Code names, fields and interface texts are in English (with the Italian translat
 
 ## 1. Principles
 
-The trust rules of [ADR 0005](../adr/0005-trust-first-hand-records-and-officer-relays.md) apply, and so does what always stays out ([SPEC-00 §3](SPEC-00-vision-scope.md#3-cosa-resta-fuori-sempre)). In addition:
+The trust rules of [ADR 0005](../adr/0005-trust-first-hand-records-and-officer-relays.md) apply, and so does what always stays out ([SPEC-00 §3](SPEC-00-vision-scope.md#3-what-stays-out-always)). In addition:
 
 | # | Rule | What it means here |
 |---|---|---|
@@ -17,7 +17,7 @@ The trust rules of [ADR 0005](../adr/0005-trust-first-hand-records-and-officer-r
 | BUL-03 | **The reason of a kudos belongs to the recipient** | the text travels only in a whisper, never on `GUILD` or in a record; only the computer of the person who receives it keeps it; the sender's name is not shown unless they sign it (§6) |
 | BUL-04 | **Everyone writes their own record** | an announcement is written only by the account of its author; officers do not change another person's text, they **remove** it with a record of their own (§3.3); the poll ballots are written by the notary (NET-12), like the like ledger |
 | BUL-05 | **No invented data** | the MOTD history contains only texts that a client read from the game; when a client does not know the exact time of a change it says so ("between … and …"), it does not guess |
-| BUL-06 | **Shared traffic does not rise** | M14 adds four small sets written by clicks (or by a MOTD change) and two whisper messages (§9); the limit of [SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10) stays what it is today |
+| BUL-06 | **Shared traffic does not rise** | M14 adds four small sets written by clicks (or by a MOTD change) and two whisper messages (§9); the limit of [SPEC-09 §7](SPEC-09-quality-release.md#7-shared-traffic-budget-m10) stays what it is today |
 
 ## 2. Modules, switch, local data
 
@@ -42,7 +42,7 @@ All of M14 sits behind a new switch, **`bulletin`**, in [`Core/Features.lua`](..
 
 `Data/Board.lua` and `UI/Board.lua` are already the buy/sell board of M13 ([SPEC-17 §6](SPEC-17-guild-economy.md#6-the-buysell-board-m135)): so as not to confuse them, the M14 board is called **Announcements** in the interface and `news` in the code.
 
-**The views** (registered like the others, `Shell:RegisterView`, with the map destination of [ui-style §9.11](ui-style.md#911-navigazione-due-livelli-proprietario-2026-11-27)):
+**The views** (registered like the others, `Shell:RegisterView`, with the map destination of [ui-style §9.11](ui-style.md#911-navigation-two-levels-owner-2026-11-27)):
 
 | View (`Config.VIEWS`) | Destination | Page | Command |
 |---|---|---|---|
@@ -109,7 +109,7 @@ The choice lives **in the `news` set**, not in `guildcfg`: a `v0.13` client reje
 
 ### 3.6 The *Announcements* page
 
-A list of **cards** (not a table: every announcement has a long text), therefore with the **Sort by** menu of [ui-style §9.9](ui-style.md#99-tabelle-sempre-ordinabili-proprietario-2026-11-27) (`Widgets.SortMenu`: *Newest*, *Expires soon*, *Author*; ascending or descending; pinned ones stay on top in every order). Each card: the title (Title medium), the `push_pin` icon if pinned, a *New* or *Updated* badge, the author in class colour, the date and "Expires in 5 days", the text. The panel search filters title, text and author.
+A list of **cards** (not a table: every announcement has a long text), therefore with the **Sort by** menu of [ui-style §9.9](ui-style.md#99-always-sortable-tables-owner-2026-11-27) (`Widgets.SortMenu`: *Newest*, *Expires soon*, *Author*; ascending or descending; pinned ones stay on top in every order). Each card: the title (Title medium), the `push_pin` icon if pinned, a *New* or *Updated* badge, the author in class colour, the date and "Expires in 5 days", the text. The panel search filters title, text and author.
 
 - **Writers**: *New announcement* (the page's filled button) opens the window with *Title*, *Text*, *Pin to the top*, *Expires after* (segmented 3, 7, 14, 30 days, or *Other* with a number of days up to 60) and *Post* (filled). On their own card *Edit* and *Withdraw* (text buttons; *Withdraw* asks for **Confirm**).
 - **Officers**: on every card *Remove* (text button, with an optional reason and **Confirm**); at the bottom *Who can post* (the ranks, like the handbook's *Writers*).
@@ -159,7 +159,7 @@ An entry is deleted **180 days** after `at`; the page shows the 100 most recent 
 
 ### 4.6 The *MOTD history* page
 
-A sortable `Widgets.DataTable` ([ui-style §9.9](ui-style.md#99-tabelle-sempre-ordinabili-proprietario-2026-11-27); by date by default, descending): *Date* ("2026-11-12 21:04", or "between 2026-11-10 and 2026-11-12" with `after`), *Message* (the text on one line, in full in the tooltip), *Status* (*Current* in `accent-text` for the current message). The row tooltip: who recorded it, *Seen here too*, the merged entries. The search filters the text. Officers, on the chosen row, *Hide entry* (with **Confirm**) or *Show again*. A row at the bottom says since when the history starts ("History since 2026-11-28") and that Accord does not know who wrote a message.
+A sortable `Widgets.DataTable` ([ui-style §9.9](ui-style.md#99-always-sortable-tables-owner-2026-11-27); by date by default, descending): *Date* ("2026-11-12 21:04", or "between 2026-11-10 and 2026-11-12" with `after`), *Message* (the text on one line, in full in the tooltip), *Status* (*Current* in `accent-text` for the current message). The row tooltip: who recorded it, *Seen here too*, the merged entries. The search filters the text. Officers, on the chosen row, *Hide entry* (with **Confirm**) or *Show again*. A row at the bottom says since when the history starts ("History since 2026-11-28") and that Accord does not know who wrote a message.
 
 No notice: the game already shows the new MOTD in chat.
 
@@ -285,7 +285,7 @@ A sortable `Widgets.DataTable` of the received kudos: *Date*, *Note*, *From* (*A
   - **Notes with likes** / *Motivi dei like*: *the person you like, through one officer*; "Signed only if you choose.";
   - **Notes you received** / *Kudos ricevuti*: *only on this computer*;
   - for the writers, **Announcements** / *Annunci* (`news`): *the whole guild*; for the officers, **Polls** / *Sondaggi* (`polls`): *the whole guild*.
-- **Appearance**: everything according to [ui-style §9](ui-style.md#9-le-regole-di-material-3-adr-0027) (Material 3, [ADR 0027](../adr/0027-material-3-rules-adapted-to-accord.md)). The pages are tabs of the Home and Community row (§9.11), without a third level: the polls' *Open* / *Closed* are filter chips; the choices (*Expires after*, *Closes after*, *Show results*) are segmented selectors. Every column list is a sortable `Widgets.DataTable` with the chosen row in `secondary-container` (§9.9); announcements are cards with the *Sort by* menu. At most **one filled button** per page or dialog (*New announcement*, *Post*, *Vote*, *Create poll*); repeated actions on cards and rows are text or tonal buttons; the *New* and *Updated* badges are informative (16 % of the `accent` tint), *Current* is `accent-text` text; the totals bars are `Widgets.ThinBar`; confirmations are dialogs. Icons are Material Symbols (§9.10): `push_pin` for a pinned announcement; the empty-state symbols (`campaign`, `history`, `how_to_vote`; for *Kudos* the like's `heart`, already in the atlas, in place of `volunteer_activism`) are confirmed in each page's step and added to the atlas with `tools/make_icons.py` (a new icon needs a game restart, not just `/reload`). `Tests/test_ui_m3.lua` opens the new pages.
+- **Appearance**: everything according to [ui-style §9](ui-style.md#9-the-material-3-rules-adr-0027) (Material 3, [ADR 0027](../adr/0027-material-3-rules-adapted-to-accord.md)). The pages are tabs of the Home and Community row (§9.11), without a third level: the polls' *Open* / *Closed* are filter chips; the choices (*Expires after*, *Closes after*, *Show results*) are segmented selectors. Every column list is a sortable `Widgets.DataTable` with the chosen row in `secondary-container` (§9.9); announcements are cards with the *Sort by* menu. At most **one filled button** per page or dialog (*New announcement*, *Post*, *Vote*, *Create poll*); repeated actions on cards and rows are text or tonal buttons; the *New* and *Updated* badges are informative (16 % of the `accent` tint), *Current* is `accent-text` text; the totals bars are `Widgets.ThinBar`; confirmations are dialogs. Icons are Material Symbols (§9.10): `push_pin` for a pinned announcement; the empty-state symbols (`campaign`, `history`, `how_to_vote`; for *Kudos* the like's `heart`, already in the atlas, in place of `volunteer_activism`) are confirmed in each page's step and added to the atlas with `tools/make_icons.py` (a new icon needs a game restart, not just `/reload`). `Tests/test_ui_m3.lua` opens the new pages.
 - **`/accord debug`**: for `news`, `motd`, `polls` and `ballots` the number of records and the rejections by reason; for the MOTD the last read (time, not the text) and how many entries this client wrote and how many it avoided because they had already arrived; for votes and kudos how many are queued, how many notaries that speak M14 are heard, the receipt outcomes by type; the `give` messages ignored (KUD-01). Never names, GUIDs, texts, choices or pseudonyms (SPEC-09 §6).
 - **Demo** (M7.4, `Data/Demo.lua`, only with `bulletin` on): M14.2 four announcements (one pinned, one new, one that expires tomorrow); M14.3 five MOTD entries (one "between", one hidden by an officer); M14.4 three polls (one open and not voted, one open with live totals, one closed with the results); M14.5 three received kudos (one signed). In the demo nothing is sent and no vote goes to a notary.
 - **Backup** (M7.5): only the received kudos (§2.4), in `guilds[key].kudos` (a list of `{ e, r, s, day, at }`), with their form rule in the validation of SPEC-11 §4.4. A backup **with** kudos is of format **2** (an older addon rejects it with "newer" instead of saying "unusable"); without kudos it stays format 1, which earlier versions read. An import adds the kudos that are missing and does not change those that exist.
@@ -306,7 +306,7 @@ For the 50-client guild of [SPEC-02 §4](SPEC-02-network-protocol.md#4-synchroni
 | `BALLOT`, `KUDOS` | `WHISPER` | a vote and the receipt about 80 B; a kudos 4 messages of about 100–200 B; once per vote or per like |
 | `bt` digest | `HELLO`, `BHELLO`, `DIGEST` | 11 bytes per author who has M14 records (the writers, whoever recorded a MOTD, the notaries), only from whoever has `bulletin` on |
 
-**The first exchange.** The day `bulletin` is turned on no M14 record exists, except the first MOTD entry (§4.3, point 3): they are born from clicks, spread over the following days. M14 **does not add** to the first exchanges of M10–M13 and the limit **does not rise** (BUL-06): with an aligned guild the average is at most **450 B/min** and the busiest client **2 KB/min**; for the first exchange the ceilings accepted with SPEC-10 Q26 and Q39 remain ([SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10)).
+**The first exchange.** The day `bulletin` is turned on no M14 record exists, except the first MOTD entry (§4.3, point 3): they are born from clicks, spread over the following days. M14 **does not add** to the first exchanges of M10–M13 and the limit **does not rise** (BUL-06): with an aligned guild the average is at most **450 B/min** and the busiest client **2 KB/min**; for the first exchange the ceilings accepted with SPEC-10 Q26 and Q39 remain ([SPEC-09 §7](SPEC-09-quality-release.md#7-shared-traffic-budget-m10)).
 
 ### 9.2 The `bt` digest
 

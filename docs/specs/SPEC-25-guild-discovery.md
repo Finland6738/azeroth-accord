@@ -119,7 +119,7 @@ Guild Finder's engine (`Data/Emblems.lua`, `Data/TabardParts.lua`, `UI/Emblem.lu
 - `emb = { t = 1 (from the tabard) or 2 (drawn), e, b, g = indices 0–1023, ec, bc, gc = colours 0–0xFFFFFF }`, under 48 bytes.
 - **From the tabard** (preferred): `C_GuildInfo.GetGuildTabardInfo("player")` (in the dump, with the optional unit) at the moment of the change; nothing changes by itself when the tabard changes, the editor proposes it.
 - **Drawn**: the crest editor (`UI/EmblemDesigner.lua`), redone in Accord's style: background, border (style and colour), emblem (pages of 16 pieces and colour), *Random*, *Reset*; *Done* passes the crest to the draft, *Cancel* and `Esc` change nothing. A new profile starts with the tabard's crest if the game provides it (Q163).
-- **Fallbacks**: a piece that the viewer's client does not load becomes the border drawn by the addon or the guild's initial; an invalid crest becomes the default crest. Guild Finder's border and symbol textures (`Media/emblem_*`, ours, GPL-3.0) are ported. In the lists, in the editor and in the preview the shield sits in the container of [ui-style §9.3](ui-style.md#93-forme) with the theme's colours (Q163); on the **guild page** (§9.2, M20.7) the large crest (150) has Guild Finder's metal frame and gloss (`emblem_frame`, `emblem_gloss`), as the owner approved on 2026-12-02.
+- **Fallbacks**: a piece that the viewer's client does not load becomes the border drawn by the addon or the guild's initial; an invalid crest becomes the default crest. Guild Finder's border and symbol textures (`Media/emblem_*`, ours, GPL-3.0) are ported. In the lists, in the editor and in the preview the shield sits in the container of [ui-style §9.3](ui-style.md#93-shapes) with the theme's colours (Q163); on the **guild page** (§9.2, M20.7) the large crest (150) has Guild Finder's metal frame and gloss (`emblem_frame`, `emblem_gloss`), as the owner approved on 2026-12-02.
 - **The custom logo** (#401, §3.8), when the guild has a valid one and the viewer has not turned logos off, is drawn in place of the tabard pieces in the same shield; otherwise the crest above is seen.
 
 ### 3.6 Raid progress (Raids part)
@@ -352,7 +352,7 @@ A member has no face: their client never shows the icon.
 
 ### 9.3 The Discovered guilds tab
 
-- **One row per discovered guild**: crest, name, faction, commitment, activities, recruitment, requirements met or not, discovered (date), updated (age). Sortable columns ([ui-style §9.9](ui-style.md#99-tabelle-sempre-ordinabili-proprietario-2026-11-27)); a click opens the held profile in *Discover*; *Remove* removes the row (the second click confirms).
+- **One row per discovered guild**: crest, name, faction, commitment, activities, recruitment, requirements met or not, discovered (date), updated (age). Sortable columns ([ui-style §9.9](ui-style.md#99-always-sortable-tables-owner-2026-11-27)); a click opens the held profile in *Discover*; *Remove* removes the row (the second click confirms).
 - **Filters** from Guild Finder's model (`UI/FilterModel.lua`): *Recruiting only*, *Looking for my class*, role, *Requirements met*, *New player friendly*, language, commitment, activity, days, time window; all off by default (the list is short and made by the viewer); *Reset*.
 - **Where it lives**: in the personal file `AzerothAccordPersonalDB` (`discovered`), for the whole account and per realm and faction, because it belongs to no guild and *Delete guild data* must not remove it; at most **100 guilds** (the oldest leaves); a guild not updated for 30 days has its age in the warning colour. It does not enter the personal backup or an export and is never sent (DIS-08, Q147).
 - Only the filtered answer, its fingerprint and the dates are kept; **not** the name of the player asked.
@@ -360,7 +360,7 @@ A member has no face: their client never shows the icon.
 
 ## 10. Traffic
 
-- **In the guild**: a `gprofile` record (≤ 2.5 KB, Q158) on `GUILD` at every publication or change, then like every data set; the `gp` summary costs 11 bytes per author only in the guilds that publish (`sparse`). The budget of [SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10) does not change. **M20.2 measure** (`Tests/test_guild_profile.lua`): a save and a publication of a complete profile go in a single send, **408 B in 2 messages** on `GUILD`; the `BHELLO` of 1000 authors with `gpb` 669 B (limit 720 B, Q117).
+- **In the guild**: a `gprofile` record (≤ 2.5 KB, Q158) on `GUILD` at every publication or change, then like every data set; the `gp` summary costs 11 bytes per author only in the guilds that publish (`sparse`). The budget of [SPEC-09 §7](SPEC-09-quality-release.md#7-shared-traffic-budget-m10) does not change. **M20.2 measure** (`Tests/test_guild_profile.lua`): a save and a publication of a complete profile go in a single send, **408 B in 2 messages** on `GUILD`; the `BHELLO` of 1000 authors with `gpb` 669 B (limit 720 B, Q117).
 - **Outside the guild**: a request is about 40 B; a `data` answer 1–2.5 KB (4–12 pieces), `same` and `none` about 30 B. In the worst case a much-asked player sends 20 `data` answers an hour: about 50 KB/hour, 0.8 KB/min, under the limit of the most loaded client (2 KB/min) and only for them; whoever asks has at most 6 requests counted (§6.3): 6 every 10 minutes if they answer, at most 6 every 2 minutes, all from a click of theirs, if none answers.
 - No periodic message: without requests M20 adds no traffic outside the guild.
 
@@ -368,9 +368,9 @@ A member has no face: their client never shows the icon.
 
 Every new page (profile editor, *Discover*, *Discovered guilds*) has in its step's PR a review with these rules (the profile editor: M20.3 review at the end of the paragraph):
 
-- **Contrast** of [ui-style §4.2](ui-style.md#42-contrasto) in all three themes; text over crests and images only with its container.
-- **Never colour alone** ([ui-style §10.3](ui-style.md#103-mai-solo-il-colore)): ✓ and ✗ of the requirements with the icon and the word, the recruitment state with the text, the class bar with the number in the tooltip; in the red-green and blue-yellow modes the marks of §10.
-- **Font size**: never below the smallest scale of [ui-style §9.4](ui-style.md#94-tipografia); the panel reads at the game's interface scales between 0.64 and 1.15.
+- **Contrast** of [ui-style §4.2](ui-style.md#42-contrast) in all three themes; text over crests and images only with its container.
+- **Never colour alone** ([ui-style §10.3](ui-style.md#103-never-colour-alone)): ✓ and ✗ of the requirements with the icon and the word, the recruitment state with the text, the class bar with the number in the tooltip; in the red-green and blue-yellow modes the marks of §10.
+- **Font size**: never below the smallest scale of [ui-style §9.4](ui-style.md#94-typography); the panel reads at the game's interface scales between 0.64 and 1.15.
 - **Keyboard**: `Esc` closes, `Enter` in the search box and in the editor fields confirms, `Tab` moves to the next editor field; every action also has a command (`/accord guild`).
 - **Tooltips** on every icon (classes, roles, activities, languages written as `EN`, `IT`…), on the commitment (the explanation) and on the estimated statistics.
 - **Small screens**: the panel and the list work at 1024 × 768 with the smallest window; long text wraps and the column scrolls.
@@ -690,7 +690,7 @@ The **sleep** of every guild (`asked` = the time of the last automatic request) 
 
 - **Someone without a guild**: at most one automatic request every 5 s (about 60 B) and one per guild per day; a `data` answer for a new guild, `same` (about 50 B) for one already held and unchanged. A `data` answer is about 650 B for a rich profile without statistics, and reaches 3.3 KB with the descriptions at their maximum and the numbers of a large guild (§6.7, Q247). In a capital with 200 guilds of the faction, the first day at most 200 answers (from about 130 to 650 KB in all, spread over the minutes in which they are met), then only the changed ones.
 - **Whoever answers**: the limits of §6.3, so at most 20 `data` an hour (about 50–65 KB/hour in the worst case), as today (§10).
-- **The guild**: only the `gcat` record (≤ 128 B) at every change; the budget of [SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10) does not change.
+- **The guild**: only the `gcat` record (≤ 128 B) at every change; the budget of [SPEC-09 §7](SPEC-09-quality-release.md#7-shared-traffic-budget-m10) does not change.
 - No periodic message: without meetings M24 adds no traffic.
 
 **M24.4 measure** (`Tests/test_catalog_auto.lua`, simulator): a character without a guild and 200 members of 200 guilds, all in the catalogue, met one every 6 s (1230 s). Bytes on the wire, with the prefix; profile with all the parts on and a description of about 330 characters, without statistics (guilds of one member).

@@ -17,7 +17,7 @@ The owner looked at the real client on 2026-11-26 and 2026-11-27. Several screen
    - the component **measurements**;
    - which component fits which job.
 
-   Where the two disagree on structure, Material 3 wins. The rules are in [ui-style §9](../specs/ui-style.md#9-le-regole-di-material-3-adr-0027).
+   Where the two disagree on structure, Material 3 wins. The rules are in [ui-style §9](../specs/ui-style.md#9-the-material-3-rules-adr-0027).
 2. **Colour roles over the existing tokens.** Accord's tokens are mapped to M3 roles (surface, the surface containers, on-surface, on-surface-variant, outline, outline-variant, primary, on-primary, error, scrim). Accord adds only the roles it lacks: `secondary-container` and `on-secondary-container` (the tonal fill of filter chips, segmented buttons, tonal buttons and selected rows), `inverse-surface` and `inverse-on-surface` (plain tooltips, snackbars), and `on-error`. Each theme gets values that pass the contrast rules of ui-style §4.2.
 3. **States as M3 state layers.** The overlay takes the colour of the element's content, not white: hover 8 %, focus 10 %, pressed 10 %, dragged 16 %. Disabled shows the content at 38 % and the container at 12 %. This replaces the white 8 % / 12 % layers of M6.11.
 4. **The M3 shape scale.** Radii are 0, 4, 8, 12, 16, 28 or full, mapped per component in ui-style §9.3. The missing slices (4, 16, 28) are added to the media.

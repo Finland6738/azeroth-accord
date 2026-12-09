@@ -8,7 +8,7 @@
 
 [ADR 0035](0035-public-guild-profile-only-on-request-only-by-whisper.md) lets a player without a guild see a guild's public profile only by right-clicking one of its members (*Discover guild*). It rejected the hidden channel and catalogue of Azeroth Guild Finder ([ADR 0018](0018-reuse-azeroth-guild-finder-foundations.md)): the owner did not want a public channel, and OneForAll's public channel was refused by the server and then shut once many players used it.
 
-With that rule a guildless player only finds guilds whose members they already met. Issue #530 asked whether guilds that **choose** it could be listed for every guildless player of the realm, like Guild Finder's *Find a Guild*. On 2026-12-04 the owner decided to build it before v1.0.0. The design is in [SPEC-25 §16](../specs/SPEC-25-guild-discovery.md#16-il-catalogo-delle-gilde-del-reame-m24).
+With that rule a guildless player only finds guilds whose members they already met. Issue #530 asked whether guilds that **choose** it could be listed for every guildless player of the realm, like Guild Finder's *Find a Guild*. On 2026-12-04 the owner decided to build it before v1.0.0. The design is in [SPEC-25 §16](../specs/SPEC-25-guild-discovery.md#16-the-realm-guild-catalogue-m24).
 
 ## Decision
 

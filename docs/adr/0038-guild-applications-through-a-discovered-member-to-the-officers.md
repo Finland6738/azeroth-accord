@@ -5,7 +5,7 @@
 
 ## Context
 
-M22 lets a player **without a guild** apply to a guild they discovered in M20 ([docs/roadmap/M22-guild-applications.md](../roadmap/M22-guild-applications.md), [SPEC-25 §15](../specs/SPEC-25-guild-discovery.md#15-le-candidature-m22)). The application must reach the guild's GM or officers, also when none of them is online, and the applicant must learn what happened to it.
+M22 lets a player **without a guild** apply to a guild they discovered in M20 ([docs/roadmap/M22-guild-applications.md](../roadmap/M22-guild-applications.md), [SPEC-25 §15](../specs/SPEC-25-guild-discovery.md#15-applications-m22)). The application must reach the guild's GM or officers, also when none of them is online, and the applicant must learn what happened to it.
 
 [ADR 0035](0035-public-guild-profile-only-on-request-only-by-whisper.md) made `GPROF` the only message type accepted from a sender outside the roster, and it keeps every member's name inside the guild: the public profile carries no contact names, and there is no channel or catalog. Azeroth Guild Finder (same owner, GPL-3.0, [ADR 0018](0018-reuse-azeroth-guild-finder-foundations.md)) delivered applications by whisper to the officers it heard on its public channel (`Net/Delivery.lua`) and kept the officers' inboxes in step over officer chat (`Net/InboxSync.lua`). Accord has no such channel, so the applicant does not know who the officers are.
 

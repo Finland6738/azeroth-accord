@@ -13,7 +13,7 @@ The owner asked for a **Builds** destination in the navigation rail ([docs/roadm
 
 Members read them, copy the talent code and see which recommended items they already own. An officer can also import a link of Wowhead's talent calculator for WoW Forever.
 
-The guild builds of M15 ([ADR 0030](0030-community-opt-in-sets-with-own-summaries-builds-as-shared-codes.md), [SPEC-19 §8](../specs/SPEC-19-community.md#8-le-build-di-gilda-m156m157)) are already on released clients `v0.15`–`v0.18`:
+The guild builds of M15 ([ADR 0030](0030-community-opt-in-sets-with-own-summaries-builds-as-shared-codes.md), [SPEC-19 §8](../specs/SPEC-19-community.md#8-the-guild-builds-m156m157)) are already on released clients `v0.15`–`v0.18`:
 - the `builds` set with its own summary `bd`;
 - Accord's code `ACB1`;
 - a validation that rejects any field or context it does not know.

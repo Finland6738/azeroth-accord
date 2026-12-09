@@ -1,7 +1,7 @@
 # 0006. Account identity: an account token and an always-shared character list
 
 - Status: Accepted
-- Date: 2026-11-18 ([SPEC-05 §3](../specs/SPEC-05-roster-alts-contacts.md#3-personaggi-dello-stesso-account))
+- Date: 2026-11-18 ([SPEC-05 §3](../specs/SPEC-05-roster-alts-contacts.md#3-characters-of-the-same-account))
 
 ## Context
 
@@ -33,7 +33,7 @@ The token is also the input of the likes' pseudonyms (ADR 0007). Because it is p
 
 ## Note (M7.1): the guild of each listed character
 
-By the owner's decision of 2026-11-20, the guild of each listed character is shared too, so that an alt outside the guild shows "Other guild: <name>" or "No guild" instead of a bare "not in guild". From M7.3 each entry of the list for a character that is **not** in the record's guild carries `guild` (the guild name, or empty for no guild) and `seen` (the day of that character's last login with the addon, rounded to the UTC day so that exact login times are not shared). Like the list, it is always shared (D3) and has no switch. It is as old as that character's last login, and the other guild never sees anything of Accord's data. Characters known only from a public note show no guild. Older clients ignore the two fields, and the record keeps the size limit of the set that older clients enforce (characters in the roster are kept first, because mutual listing needs them). Details: [SPEC-11 §2](../specs/SPEC-11-data-trust.md#2-la-gilda-degli-alt-fuori-dalla-gilda-m73).
+By the owner's decision of 2026-11-20, the guild of each listed character is shared too, so that an alt outside the guild shows "Other guild: <name>" or "No guild" instead of a bare "not in guild". From M7.3 each entry of the list for a character that is **not** in the record's guild carries `guild` (the guild name, or empty for no guild) and `seen` (the day of that character's last login with the addon, rounded to the UTC day so that exact login times are not shared). Like the list, it is always shared (D3) and has no switch. It is as old as that character's last login, and the other guild never sees anything of Accord's data. Characters known only from a public note show no guild. Older clients ignore the two fields, and the record keeps the size limit of the set that older clients enforce (characters in the roster are kept first, because mutual listing needs them). Details: [SPEC-11 §2](../specs/SPEC-11-data-trust.md#2-the-guild-of-alts-outside-the-guild-m73).
 
 ## Consequences
 

@@ -1,7 +1,7 @@
 # 0005. Trust: first-hand records, relays only from officers
 
 - Status: Accepted
-- Date: 2026-11-18 ([SPEC-02 §6](../specs/SPEC-02-network-protocol.md#6-fiducia-e-integrità))
+- Date: 2026-11-18 ([SPEC-02 §6](../specs/SPEC-02-network-protocol.md#6-trust-and-integrity))
 
 ## Context
 

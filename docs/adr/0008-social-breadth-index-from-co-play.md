@@ -1,7 +1,7 @@
 # 0008. The social breadth index, computed from minutes played together
 
 - Status: Accepted
-- Date: 2026-11-18 ([SPEC-07 §3](../specs/SPEC-07-reputation-social.md#3-indice-sociale))
+- Date: 2026-11-18 ([SPEC-07 §3](../specs/SPEC-07-reputation-social.md#3-social-index))
 - Update 2026-11-30 ([ADR 0031](0031-no-player-switches-for-features-and-sharing.md)): the switch *Record time played together* (M7.6) is removed: co-play is always recorded and shared.
 
 ## Context

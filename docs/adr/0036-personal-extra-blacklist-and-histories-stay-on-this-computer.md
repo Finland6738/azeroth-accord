@@ -61,6 +61,6 @@ The to-do list and the blacklist are the only hand-written personal data that a 
 - The backup text carries the to-do list (not what the reminders said) and the blacklist (not when each player was last noticed). The other histories of this ADR stay out.
 - Nothing new is sent: the text leaves the computer only if the player copies it. While the blacklist is not empty, the Backup card and the export box say that it holds data about other people.
 - The two parts sit beside the existing ones and do not raise the backup format: an older addon imports the rest and leaves them out.
-- An import keeps every local entry and adds the missing ones ([SPEC-11 §4.5](../specs/SPEC-11-data-trust.md#45-anteprima-e-applicazione)).
+- An import keeps every local entry and adds the missing ones ([SPEC-11 §4.5](../specs/SPEC-11-data-trust.md#45-preview-and-application)).
 
 Consequence: whoever gets a backup text can read the blacklist and its reasons, besides the account token it already held.

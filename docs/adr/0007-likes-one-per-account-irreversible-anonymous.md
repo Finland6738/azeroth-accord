@@ -1,7 +1,7 @@
 # 0007. Likes: one per account to account, irreversible, anonymous totals
 
 - Status: Accepted
-- Date: 2026-11-18 ([SPEC-07 §2](../specs/SPEC-07-reputation-social.md#2-like))
+- Date: 2026-11-18 ([SPEC-07 §2](../specs/SPEC-07-reputation-social.md#2-likes))
 
 ## Context
 

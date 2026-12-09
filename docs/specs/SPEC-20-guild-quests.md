@@ -8,7 +8,7 @@ Code names, fields and interface texts are in English (with the Italian translat
 
 ## 1. Principles
 
-The trust rules of [ADR 0005](../adr/0005-trust-first-hand-records-and-officer-relays.md), what always stays out ([SPEC-00 §3](SPEC-00-vision-scope.md#3-cosa-resta-fuori-sempre)) and the rule of [SPEC-19](SPEC-19-community.md) COM-09 (no other addon) apply. In addition:
+The trust rules of [ADR 0005](../adr/0005-trust-first-hand-records-and-officer-relays.md), what always stays out ([SPEC-00 §3](SPEC-00-vision-scope.md#3-what-stays-out-always)) and the rule of [SPEC-19](SPEC-19-community.md) COM-09 (no other addon) apply. In addition:
 
 | # | Rule | What it means here |
 |---|---|---|
@@ -18,7 +18,7 @@ The trust rules of [ADR 0005](../adr/0005-trust-first-hand-records-and-officer-r
 | QST-04 | **Always aligned** | accepting, completing or abandoning a quest is published at once (§4.4) and a completed quest disappears; the records of offline characters stay on every client and pass to whoever arrives later (§4.5); whoever leaves the guild disappears (§4.6) |
 | QST-05 | **Nothing depends on an open view** | reading the log, publishing and cleaning up former members start from game events even with no Accord window open (the lesson of PR #210: the roster and the guild key arrive in the background, [SPEC-13](SPEC-13-action-center-notices.md) and `Data/Role.lua`) |
 | QST-06 | **Accord does not touch the log** | Accord reads the log and does not change it: it does not accept, abandon or share quests, does not track or untrack, does not open or close headers (§3.3). The tests replace the calls that change the log with functions that fail the test |
-| QST-07 | **Shared traffic does not rise** | M16 adds one set written by log events (§11); the limit of [SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10) stays what it is today; if the measurement exceeds it, first the pace is reduced (§4.4), then the owner is asked (Q83) |
+| QST-07 | **Shared traffic does not rise** | M16 adds one set written by log events (§11); the limit of [SPEC-09 §7](SPEC-09-quality-release.md#7-shared-traffic-budget-m10) stays what it is today; if the measurement exceeds it, first the pace is reduced (§4.4), then the owner is asked (Q83) |
 | QST-08 | **A digest of its own** | the `quests` set has a **digest type of its own** (§11.2), never the census's `summary = "extra"` nor those of M13–M15 |
 | QST-09 | **No linked site** | as in M15 (COM-06): the page shows no site addresses; the titles come from the game (§6), with no external sources |
 
@@ -45,7 +45,7 @@ Off: nothing of M16 is visible (neither the *Quests* page nor the *What I share*
 
 ### 2.3 The view
 
-Registered like the others (`Shell:RegisterView`), in the **Groups** destination of the map of [ui-style §9.11](ui-style.md#911-navigazione-due-livelli-proprietario-2026-11-27), which already provides for it ("Quest (M16)"). No new icon in the bar.
+Registered like the others (`Shell:RegisterView`), in the **Groups** destination of the map of [ui-style §9.11](ui-style.md#911-navigation-two-levels-owner-2026-11-27), which already provides for it ("Quest (M16)"). No new icon in the bar.
 
 | View (`Config.VIEWS`) | Page | Command | Visible |
 |---|---|---|---|
@@ -221,7 +221,7 @@ No external source: nothing to add to the credits or to `docs/third-party.md` (Q
 | −3, −4 | orange | hard |
 | −5 and below | red | the character is too low |
 
-The table is **a single constant** (`Quests.COLOURS`, with thresholds), so changing it means changing one line. The colours are the theme's tones ([ui-style §9](ui-style.md#9-le-regole-di-material-3-adr-0027)), with the contrast of the Material 3 rules on every background; colour is never the only sign: the column also says the level, and the tooltip says the band in words.
+The table is **a single constant** (`Quests.COLOURS`, with thresholds), so changing it means changing one line. The colours are the theme's tones ([ui-style §9](ui-style.md#9-the-material-3-rules-adr-0027)), with the contrast of the Material 3 rules on every background; colour is never the only sign: the column also says the level, and the tooltip says the band in words.
 
 The "player" is the **connected character** (`UnitLevel("player")`); the colour is recomputed at `PLAYER_LEVEL_UP`. In the panel (§9) each character row has the colour computed with **that character's** level.
 
@@ -314,7 +314,7 @@ The owner (2026-12-02) wants the characters **inside the table**. A switch in th
 
 ## 10. Appearance, diagnostics, demo, backup
 
-- **Appearance**: everything according to [ui-style §9](ui-style.md#9-le-regole-di-material-3-adr-0027) (Material 3, [ADR 0027](../adr/0027-material-3-rules-adapted-to-accord.md)). The page is a tab of the Groups row; the list is a sortable `Widgets.DataTable`; the filters are chips. Icons are Material Symbols (§9.10): M16.4 used those already in the atlas (§8.6), none new. `Tests/test_ui_m3.lua` opens the page and the panel in the three themes.
+- **Appearance**: everything according to [ui-style §9](ui-style.md#9-the-material-3-rules-adr-0027) (Material 3, [ADR 0027](../adr/0027-material-3-rules-adapted-to-accord.md)). The page is a tab of the Groups row; the list is a sortable `Widgets.DataTable`; the filters are chips. Icons are Material Symbols (§9.10): M16.4 used those already in the atlas (§8.6), none new. `Tests/test_ui_m3.lua` opens the page and the panel in the three themes.
 - **`/accord debug`**: the `quests` records held, how many characters and how many distinct quests; rejections by reason (`relay`, `shape`, `left`, `rate`, `size`); one's own publications of the last hour and those avoided because they were equal; the title requests to the client and the answers. Never names, GUIDs, titles or zones (SPEC-09 §6).
 - **Demo** (M7.4, `Data/Demo.lua`, only with `quests` on): M16.4 gives made-up logs to about ten characters of the fake guild (some quests in common, an elite group one, a daily, one ready to turn in, offline characters with different ages); the titles are made up, not from the table. In the demo nothing is read from the real log and nothing is sent.
 - **Backup** (M7.5): nothing (§2.5).
@@ -335,7 +335,7 @@ For the 50-client guild of [SPEC-02 §4](SPEC-02-network-protocol.md#4-synchroni
 | The first exchange | `WHISPER` (send) or `GUILD` (answer to the request) | a new client receives all the records: with 100 characters about 40–60 KB once, like the M15.6 builds (68 KB measured) |
 | `qs` digest | `HELLO`, `BHELLO`, `DIGEST` | 11 bytes per author with a `quests` record, plus the field name |
 
-Today's average with the guild on the move is close to the 450 B/min limit ([SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10)): the roughly 50 B/min of M16 is the biggest item since M10. QST-07: if the M16.2 measurement exceeds the limit, first the pace is reduced (at most one publication every 3 minutes after the first of a period of changes; the first stays "immediate"), then the owner is asked (Q83).
+Today's average with the guild on the move is close to the 450 B/min limit ([SPEC-09 §7](SPEC-09-quality-release.md#7-shared-traffic-budget-m10)): the roughly 50 B/min of M16 is the biggest item since M10. QST-07: if the M16.2 measurement exceeds the limit, first the pace is reduced (at most one publication every 3 minutes after the first of a period of changes; the first stays "immediate"), then the owner is asked (Q83).
 
 ### 11.2 The `qs` digest
 
@@ -353,7 +353,7 @@ The key character is confirmed at the step among the unused ones (today `+ # % $
 
 ### 11.3 Measurements
 
-M16.2 measures in the simulator (`Tests/test_sync_sim.lua`, the M10.8 scenario: 50 clients, 45 minutes, logins and logouts) with 15 characters doing quests, one change every 3 minutes each; and a new client receiving 100 records while their characters are offline (only the designated officer and the accounts deliver). The test enforces the limits of [SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10), checks that a client without `quests` (or a fake `v0.15.0`) neither receives nor sends anything of the set beyond the `REC`s on `GUILD`, which it ignores, and that its earlier digests stay equal to those of a new client; it measures the 1000-author `BHELLO` with all the digests, `qsb` included. The measured numbers replace the estimates of §11.1 in this section.
+M16.2 measures in the simulator (`Tests/test_sync_sim.lua`, the M10.8 scenario: 50 clients, 45 minutes, logins and logouts) with 15 characters doing quests, one change every 3 minutes each; and a new client receiving 100 records while their characters are offline (only the designated officer and the accounts deliver). The test enforces the limits of [SPEC-09 §7](SPEC-09-quality-release.md#7-shared-traffic-budget-m10), checks that a client without `quests` (or a fake `v0.15.0`) neither receives nor sends anything of the set beyond the `REC`s on `GUILD`, which it ignores, and that its earlier digests stay equal to those of a new client; it measures the 1000-author `BHELLO` with all the digests, `qsb` included. The measured numbers replace the estimates of §11.1 in this section.
 
 **M16.6 measurement, with the switch on** (2026-11-29, fake client logs **empty**; in brackets the same tests with `quests` off): the QST-07 limit is **exceeded** in the simulator. It stays open (Q83): no pace or limit was changed.
 
