@@ -989,18 +989,18 @@ end
 
 -- true when this client is the peer designated to answer a BHELLO of `targetGUID` with a DIGEST (sync v2: any member, not
 -- only officers; the smallest hash of peer GUID and sender GUID among the peers heard recently, this client included).
+-- The second value: whether that peer is an officer.
 local function designatedPeer(targetGUID)
 	local me = myGUID()
-	if not me then return false end
-	local H = hash()
-	local best, bestGUID = Sync.Rank(me .. "|" .. targetGUID), me
+	if not me then return false, false end
+	local best, bestGUID, bestOfficer = Sync.Rank(me .. "|" .. targetGUID), me, iAmOfficer()
 	for _, p in pairs(presentPeers()) do
 		if p.guid ~= targetGUID then
 			local v = Sync.Rank(p.guid .. "|" .. targetGUID)
-			if v < best or (v == best and p.guid < bestGUID) then best, bestGUID = v, p.guid end
+			if v < best or (v == best and p.guid < bestGUID) then best, bestGUID, bestOfficer = v, p.guid, p.officer == true end
 		end
 	end
-	return bestGUID == me
+	return bestGUID == me, bestOfficer
 end
 
 -- The keys of every group a character's own account holds first hand (one per summary kind), cached.
@@ -2225,7 +2225,10 @@ local function onBlockHello(msg, sender)
 	local differOwn = {}
 	for _, k in ipairs(speaking) do differOwn[k.field] = differing(msg[k.bfield], k.field) end
 	if not any then return end
-	local all = designatedPeer(target)   -- sync v2: any member, not only officers
+	local all, peerOfficer = designatedPeer(target)   -- sync v2: any member, not only officers
+	-- a newcomer without vouched rows cannot take a member's copy of an absent author's group (SYN-15): when the peer chosen
+	-- is a member, the officer designated for the sender (NET-04) answers too, so it learns an officer who holds those groups
+	if not all and not peerOfficer and designated(target) then all = true end
 	local own = not all and me ~= nil and me ~= target and S:SameAccount(me, target)
 	if not (all or own) then return end
 	local byOwn = {}

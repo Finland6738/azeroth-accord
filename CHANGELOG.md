@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - **Documentation is in English only.** `README.it.md` is removed, and so is the rule that asked for an Italian twin of the README; `tools/check_docs.py` now fails if the file comes back. The specification in `docs/specs/` stays in Italian for now. The addon interface keeps its nine languages ([ADR 0047](docs/adr/0047-documentation-in-english-only.md), amends [ADR 0015](docs/adr/0015-interface-and-documentation-languages.md)).
 
+### Fixed
+
+- **A newcomer in a large guild got no data of an offline member** (the open test of `v0.25.0`, `Tests/test_addons_census.lua`, *works with block summaries too*). With block summaries (more than 200 authors), the answer to a newcomer's `BHELLO` came from one client chosen by hash; when that was a member, the newcomer, without vouched rows, could not take its copy of an offline author's groups and learnt of no officer holding them, so it asked nobody. When the client chosen is a member, the officer designated for the newcomer now answers too ([SPEC-28 §7](docs/specs/SPEC-28-sync-v2.md)). No change for guilds under 200 authors (they use `HELLO`).
+
 ## [0.25.0] - 2026-12-09
 
 ### Read first: the whole guild must update together
