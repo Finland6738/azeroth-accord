@@ -277,7 +277,7 @@ M16 adds no Action Center rows and no notices: a companion's quest is not someth
 
 ### 9.1 The rows
 
-A click on a row opens the panel on the right, like the member card ([SPEC-05 §2](SPEC-05-roster-alts-contacts.md#2-scheda-membro)), with the title, the level and the ideal range of the quest, and **one row per character** that has it (owner):
+A click on a row opens the panel on the right, like the member card ([SPEC-05 §2](SPEC-05-roster-alts-contacts.md#2-member-card)), with the title, the level and the ideal range of the quest, and **one row per character** that has it (owner):
 
 - **name**, **level** (in the colour of §7 for that character) and **class** (the class colour), from the roster;
 - **online** or **offline**; the **zone** if online (`GetGuildRosterInfo`, which the game already gives for every member: Accord does not send it);

@@ -42,7 +42,7 @@ atlas of §9.10) plus the NEBULA logos
 
 FDCP saves them per character; **Accord saves them per account**, because theme and font are tastes of the person, not of the
 character, and Accord's personal settings (notifications, Discord) are already there
-([SPEC-04 §6](SPEC-04-ui-guild-tab-shell.md#6-impostazioni-m61)).
+([SPEC-04 §6](SPEC-04-ui-guild-tab-shell.md#6-settings-m61)).
 
 | Key | Values | Default |
 |---|---|---|
@@ -66,7 +66,7 @@ character, and Accord's personal settings (notifications, Discord) are already t
 ## 3. The views as tabs
 
 The five views become the horizontal **tabs** of FDCP §6 (they replace the navigation on the left of
-[SPEC-04 §2](SPEC-04-ui-guild-tab-shell.md#2-il-pannello)):
+[SPEC-04 §2](SPEC-04-ui-guild-tab-shell.md#2-the-panel)):
 
 | Tab | View | Notes |
 |---|---|---|
@@ -91,7 +91,7 @@ the badges (bank requests) sit on the title of the tab.
 | Frame | own window as FDCP §6: **52 pt title bar** (logo, "AZEROTH ACCORD" in Orbitron, synchronisation status, Guild window, feedback, close), radius 12, shadow, movable, Esc | the Guild window **dressed in the theme** while the Accord tab is open (M6.18, below): themed frame with radius 12 and shadow, the guild name in place of the title, the theme's cross, the tabs as tiles; the panel fills the content area of `CommunitiesFrame` |
 | Tabs | 48 pt tab bar under the title, with the 3 pt indicator (§9.6) | the same tab bar, at the top of the panel |
 | Page search | to the right of the tab bar | same |
-| Global search ([SPEC-04 §9](SPEC-04-ui-guild-tab-shell.md#9-ricerca-globale-486-revisione-u-03), #486) | button with the magnifier in the title bar | icon at the end of the tab row |
+| Global search ([SPEC-04 §9](SPEC-04-ui-guild-tab-shell.md#9-global-search-486-review-u-03), #486) | button with the magnifier in the title bar | icon at the end of the tab row |
 | Size | 1380 × 720 by default since 2026-11-27 (it was 920 × 600, too narrow for the Roster in game), never wider or taller than the screen and always fully inside (2026-11-29: it moves as much as the pointer moves, stops at the edge and comes straight back; position saved from the centre); minimum 720 × 460, resizable (confirmed in M6.12; it was 640 × 400 in SPEC-04 §3) | that of Blizzard's area, without resizing |
 | Memory | position and size per character | none |
 
@@ -1046,7 +1046,7 @@ Not tried in the real client.
 
 ### 9.14 The groups graph (owner, 2026-11-30)
 
-The map of the groups (Reputation → *Groups*, [SPEC-07 §3.3](SPEC-07-reputation-social.md#33-mappa-dei-gruppi)) is a graph
+The map of the groups (Reputation → *Groups*, [SPEC-07 §3.3](SPEC-07-reputation-social.md#33-group-map)) is a graph
 **like Obsidian's graph view**: graphite canvas, thin grey lines all alike, dots in the colours of Obsidian's
 groups, the purple on the dot under the pointer. It has its own tokens, in all three themes (the two dark ones alike):
 

@@ -237,7 +237,7 @@ Solo sul client di un ufficiale o del Guild Master (`Mentors.PAIRS_VISIBLE_TO = 
 
 - **I nuovi membri** (dal punto di vista dell'ufficiale): gli account con una prova aperta (§4) e quelli con un evento `join` nella cronologia degli ufficiali ([SPEC-12 §2.2](SPEC-12-officer-tools.md#22-eventi-e-record)) negli ultimi `Mentors.NEW_DAYS` = 30 giorni, ancora nel roster. La lista dell'accoglienza (§5) non serve: è solo sul client del membro.
 - **I mentori**: gli account con un'offerta viva (§6.1), nel roster, diversi dal nuovo membro e che non sono a loro volta nuovi membri.
-- **Il punteggio** viene dal grafo sociale di [SPEC-07 §3](SPEC-07-reputation-social.md#3-indice-sociale) (minuti di gioco insieme per coppia di account negli ultimi 30 giorni, lo stesso dell'indice sociale e della mappa dei gruppi), in quest'ordine:
+- **Il punteggio** viene dal grafo sociale di [SPEC-07 §3](SPEC-07-reputation-social.md#3-social-index) (minuti di gioco insieme per coppia di account negli ultimi 30 giorni, lo stesso dell'indice sociale e della mappa dei gruppi), in quest'ordine:
   1. **insieme** = i minuti tra mentore e nuovo membro (già si conoscono);
   2. **in comune** = la somma, sui compagni `c` di entrambi, di `min(minuti(mentore, c), minuti(nuovo, c))` (giocano con le stesse persone);
   3. **stesso gruppo** della mappa dei gruppi (SOC-10) prima degli altri;

@@ -8,7 +8,7 @@ Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione ita
 
 ### 1.1 Fonti
 
-Ogni valore mostrato porta una **fonte** e, quando la fonte la conosce, l'ora in cui il valore è stato osservato (`observedAt`, ora del server in secondi). Le quattro fonti sono quelle che `Data/Roster.lua` già dà alle professioni ([SPEC-05 §1](SPEC-05-roster-alts-contacts.md#1-tabella-dei-membri)), più le note:
+Ogni valore mostrato porta una **fonte** e, quando la fonte la conosce, l'ora in cui il valore è stato osservato (`observedAt`, ora del server in secondi). Le quattro fonti sono quelle che `Data/Roster.lua` già dà alle professioni ([SPEC-05 §1](SPEC-05-roster-alts-contacts.md#1-members-table)), più le note:
 
 | Fonte | Significato | `observedAt` | Esempi |
 |---|---|---|---|
@@ -21,7 +21,7 @@ Regole:
 
 - Il **valore nativo vince** sempre (ADR 0010): l'etichetta è quella della fonte che ha dato il valore mostrato, non di tutte quelle che lo conoscono.
 - Un valore `shared` tiene anche l'**autore** del record (`author`, GUID). Il mittente che l'ha ripassato (un ufficiale, NET-11) non si salva e non si mostra.
-- Un record `shared` si riscrive solo quando cambia (nessuna `rev` nuova per un record identico, [SPEC-05 §3](SPEC-05-roster-alts-contacts.md#3-personaggi-dello-stesso-account)): la sua età è quindi "da quanto il valore non cambia", non "da quanto nessuno lo controlla". I testi lo dicono così ("updated 40 d ago", "aggiornato 40 g fa").
+- Un record `shared` si riscrive solo quando cambia (nessuna `rev` nuova per un record identico, [SPEC-05 §3](SPEC-05-roster-alts-contacts.md#3-characters-of-the-same-account)): la sua età è quindi "da quanto il valore non cambia", non "da quanto nessuno lo controlla". I testi lo dicono così ("updated 40 d ago", "aggiornato 40 g fa").
 
 ### 1.2 L'età
 
@@ -49,7 +49,7 @@ Un solo widget per tutte le viste: `Widgets.Provenance(parent)` con `SetSource(i
 
 **Scheda del membro** (proprietario, 2026-11-30): una riga con fonte `native` **non mostra l'etichetta** `game`, che è il caso normale; la provenienza è nel tooltip della riga. Le altre etichette restano. Le altre viste non cambiano.
 
-Il **nome dell'autore** nel tooltip è, nell'ordine: il nome nel roster (`Store:MemberByGUID`), il nome che l'autore dà a se stesso nel proprio record `accounts`, altrimenti `a former guild member` / `un ex membro della gilda`. Mai il GUID. Il nome passa per la stessa pulizia dei contatti (il carattere `|` raddoppiato, [SPEC-05 §4](SPEC-05-roster-alts-contacts.md#4-contatti)).
+Il **nome dell'autore** nel tooltip è, nell'ordine: il nome nel roster (`Store:MemberByGUID`), il nome che l'autore dà a se stesso nel proprio record `accounts`, altrimenti `a former guild member` / `un ex membro della gilda`. Mai il GUID. Il nome passa per la stessa pulizia dei contatti (il carattere `|` raddoppiato, [SPEC-05 §4](SPEC-05-roster-alts-contacts.md#4-contacts)).
 
 Dove compare (criterio di M7.2): celle delle professioni nella tabella del Roster (solo nel tooltip della cella, per non allargare la colonna), scheda del membro (ogni professione, ogni contatto, ogni alt, la versione dell'addon), intestazione dell'elenco ricette, totale dei like (fonte `shared`, età della voce più recente del libro che riguarda l'account) e foto della banca (per scheda, accanto al nome di chi l'ha letta).
 
@@ -86,7 +86,7 @@ Oggi un personaggio uscito da una gilda tiene la chiave vecchia (si passa `nil` 
 
 ### 2.2 Campi del record `accounts`
 
-Ogni voce di `chars` ([SPEC-03 §1](SPEC-03-data-model.md#1-account-e-personaggi-accounts)) può avere due campi nuovi, **solo per i personaggi fuori dalla gilda del record** (`inGuild = false`):
+Ogni voce di `chars` ([SPEC-03 §1](SPEC-03-data-model.md#1-accounts-and-characters-accounts)) può avere due campi nuovi, **solo per i personaggi fuori dalla gilda del record** (`inGuild = false`):
 
 | Campo | Valore | Assente |
 |---|---|---|

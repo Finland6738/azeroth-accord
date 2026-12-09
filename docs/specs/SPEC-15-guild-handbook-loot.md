@@ -92,7 +92,7 @@ A write that exceeds a limit does not go out (`Handbook:Save` answers `nil, "siz
 
 ### 3.3 Who writes
 
-The **writers** are: the **Guild Master**, the **officers** (the rank with officer chat listening, `Compat.Guild.RankIsOfficer`, the same roster `officer` that NET-12 uses) and the **ranks chosen** by the guild. The choice is a third `guildcfg` record ([SPEC-03 §8](SPEC-03-data-model.md#8-impostazioni-della-gilda-guildcfg)):
+The **writers** are: the **Guild Master**, the **officers** (the rank with officer chat listening, `Compat.Guild.RankIsOfficer`, the same roster `officer` that NET-12 uses) and the **ranks chosen** by the guild. The choice is a third `guildcfg` record ([SPEC-03 §8](SPEC-03-data-model.md#8-guild-settings-guildcfg)):
 
 | Record | Fields | Who writes |
 |---|---|---|
@@ -200,7 +200,7 @@ Every member with the addon sees all the live, non-`tpl` pages, even offline, fr
 
 ### 5.2 The *Handbook* view
 
-- **On the left, the list** of pages by `order`, then title: the title, the *Updated* mark (§5.4) and, for writers, *Template* or *Over the limit*. The search box is the panel's, to the right of the tabs, as in the other views ([SPEC-04 §2](SPEC-04-ui-guild-tab-shell.md#2-il-pannello)); with at least 2 characters the results take the place of the list; at the bottom, for writers, *New page* and, for officers, *Writers* (§3.3). The up and down arrows next to a page (writers) change `order` by writing a revision of the page.
+- **On the left, the list** of pages by `order`, then title: the title, the *Updated* mark (§5.4) and, for writers, *Template* or *Over the limit*. The search box is the panel's, to the right of the tabs, as in the other views ([SPEC-04 §2](SPEC-04-ui-guild-tab-shell.md#2-the-panel)); with at least 2 characters the results take the place of the list; at the bottom, for writers, *New page* and, for officers, *Writers* (§3.3). The up and down arrows next to a page (writers) change `order` by writing a revision of the page.
 - **On the right, the reader**: the title, below "Updated <date> by <name>", then the text (§4.2), in a scrolling area. For writers *Edit*, *Revisions*, *Delete* (with a second click **Confirm**: "Delete this page for the whole guild?").
 - **Without pages**: "No handbook pages yet." for members; for writers also *Create the default pages* (§7.1), until seeding has happened.
 - **The loot page** (`P:loot`) has above the text the fixed part of §8.
