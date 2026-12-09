@@ -1,475 +1,474 @@
-# Stile dell'interfaccia: la famiglia di FDCP
+# Interface style: the FDCP family
 
-> Specifica del passo **M6.8**. Vale per M6.9 (media e font), M6.10 (tema), M6.11 (widget), M6.12 (finestra e schede),
-> M6.13 e M6.14 (viste), M6.15 (Info e crediti), M6.16 (anteprime). Decisione in
+> Specification of step **M6.8**. It applies to M6.9 (media and fonts), M6.10 (theme), M6.11 (widgets), M6.12 (window and
+> tabs), M6.13 and M6.14 (views), M6.15 (About and credits), M6.16 (previews). Decision in
 > [ADR 0021](../adr/0021-interface-follows-the-ecosystem-style-of-fdcp.md).
 >
-> **Dal 2026-11-27** la struttura (ruoli di colore, stati, forme, tipografia, misure dei componenti) segue le regole di
-> **Material 3** di [§9](#9-le-regole-di-material-3-adr-0027) ([ADR 0027](../adr/0027-material-3-rules-adapted-to-accord.md)):
-> dove §3 dice altro su misure e stati, vale §9.
+> **Since 2026-11-27** the structure (colour roles, states, shapes, typography, component sizes) follows the rules of
+> **Material 3** in [§9](#9-the-material-3-rules-adr-0027) ([ADR 0027](../adr/0027-material-3-rules-adapted-to-accord.md)):
+> where §3 says otherwise about sizes and states, §9 applies.
 
-## 0. Base e come si legge
+## 0. Base and how to read it
 
-La **base** è `docs/specs/ui-style.md` di Finland Dragon Credit Points (FDCP), nel repository fratello
-`../finland-dragon-credit-points`: lo stesso proprietario, GPL-3.0, lo stile del sito della community NEBULA. Questo
-documento **non lo ripete**: scrive solo le **differenze**. Dove qui non si dice nulla, vale FDCP così com'è: token
-(§2), componenti e come si costruiscono in gioco (§3), font e licenze (§4), verdetti di fattibilità (§5), forme,
-ombre, movimento e spaziatura (§2.2), texture e prestazioni (§7).
+The **base** is `docs/specs/ui-style.md` of Finland Dragon Credit Points (FDCP), in the sibling repository
+`../finland-dragon-credit-points`: the same owner, GPL-3.0, the style of the NEBULA community site. This
+document **does not repeat it**: it writes only the **differences**. Where nothing is said here, FDCP applies as it is: tokens
+(§2), components and how they are built in game (§3), fonts and licences (§4), feasibility verdicts (§5), shapes,
+shadows, motion and spacing (§2.2), textures and performance (§7).
 
-FDCP si **legge soltanto**: non si modifica mai e non diventa una libreria condivisa. I suoi file si **copiano e si
-adattano** ai nomi di Accord ([ADR 0021](../adr/0021-interface-follows-the-ecosystem-style-of-fdcp.md)). Regole che
-restano quelle di sempre: nessuna arte di Blizzard nel repository, nessun testo scritto nel codice (ogni stringa è
-una chiave di locale, `enUS` e `itIT`), nessun colore scritto fuori da `UI/Theme.lua`.
+FDCP is **read only**: it is never modified and never becomes a shared library. Its files are **copied and
+adapted** to Accord's names ([ADR 0021](../adr/0021-interface-follows-the-ecosystem-style-of-fdcp.md)). Rules that
+stay as ever: no Blizzard art in the repository, no text written in the code (every string is
+a locale key, `enUS` and `itIT`), no colour written outside `UI/Theme.lua`.
 
-## 1. Nomi e prefissi
+## 1. Names and prefixes
 
-| Cosa | FDCP | Azeroth Accord |
+| What | FDCP | Azeroth Accord |
 |---|---|---|
-| Cartella dell'addon e percorso dei media | `FinlandDragonCreditPoints/Media/` | `AzerothAccord/Media/` (`Interface\AddOns\AzerothAccord\Media\`) |
-| Tabella globale dei dati salvati | `FDCPDB` | `AzerothAccordDB` (account) e `AzerothAccordCharDB` (personaggio), come in [SPEC-03](SPEC-03-data-model.md) |
-| Oggetti font (`CreateFont`) | `FDCPFont<Id>` | `AzerothAccordFont<Id>` (`Display`, `Title`, `Body`, `Medium`, `SemiBold`, `Mono`, `MonoMedium`, `Eyebrow`, `Header`…, gli stessi `<Id>` di FDCP) |
-| Spazio dei nomi del codice | `FDCP.Theme`, `FDCP.Assets`… | `ns.Theme`, `ns.Assets`, `ns.Motion` e, per i widget, `ns.Widgets` (fino a M6.14 si chiamava `ns.Kit`; `ns.addon.Theme`… per i test, come in FDCP) |
-| Nomi dei frame globali | `FDCP…` | `AzerothAccord…` |
-| Chiavi di locale | quelle di FDCP | quelle di Accord (`Locale/enUS.lua`, `itIT.lua`); i testi nuovi di questa famiglia (temi, Aspetto, Info, crediti) hanno chiavi proprie e un test controlla che nulla arrivi a schermo senza chiave (M6.14) |
-| Slash command | `/fdcp` | `/accord`, `/acc` (invariati, [SPEC-04 §4](SPEC-04-ui-guild-tab-shell.md)) |
+| Addon folder and media path | `FinlandDragonCreditPoints/Media/` | `AzerothAccord/Media/` (`Interface\AddOns\AzerothAccord\Media\`) |
+| Global table of saved data | `FDCPDB` | `AzerothAccordDB` (account) and `AzerothAccordCharDB` (character), as in [SPEC-03](SPEC-03-data-model.md) |
+| Font objects (`CreateFont`) | `FDCPFont<Id>` | `AzerothAccordFont<Id>` (`Display`, `Title`, `Body`, `Medium`, `SemiBold`, `Mono`, `MonoMedium`, `Eyebrow`, `Header`…, the same `<Id>` as FDCP) |
+| Code namespace | `FDCP.Theme`, `FDCP.Assets`… | `ns.Theme`, `ns.Assets`, `ns.Motion` and, for the widgets, `ns.Widgets` (until M6.14 it was called `ns.Kit`; `ns.addon.Theme`… for the tests, as in FDCP) |
+| Global frame names | `FDCP…` | `AzerothAccord…` |
+| Locale keys | those of FDCP | those of Accord (`Locale/enUS.lua`, `itIT.lua`); the new texts of this family (themes, Appearance, About, credits) have their own keys and a test checks that nothing reaches the screen without a key (M6.14) |
+| Slash command | `/fdcp` | `/accord`, `/acc` (unchanged, [SPEC-04 §4](SPEC-04-ui-guild-tab-shell.md)) |
 
-I file media hanno gli stessi nomi di FDCP (`rr_fill_8`, `shadow`, `glow_s`, `logo_256`…; per le icone, da M13.6, l'atlante
-`symbols` di §9.10) più i loghi NEBULA
-(§5). `UI/Assets.lua` resta la tabella unica di texture e font; `tools/check_addon.py` controlla che ogni file di
-`Media/` sia in tabella e in `docs/third-party.md` (M6.9).
+The media files have the same names as FDCP (`rr_fill_8`, `shadow`, `glow_s`, `logo_256`…; for the icons, since M13.6, the `symbols`
+atlas of §9.10) plus the NEBULA logos
+(§5). `UI/Assets.lua` remains the single table of textures and fonts; `tools/check_addon.py` checks that every file in
+`Media/` is in the table and in `docs/third-party.md` (M6.9).
 
-## 2. Dove si salvano le impostazioni dell'aspetto
+## 2. Where the appearance settings are saved
 
-FDCP le salva per personaggio; **Accord le salva per account**, perché tema e font sono gusti della persona, non del
-personaggio, e le impostazioni personali di Accord (notifiche, Discord) stanno già lì
+FDCP saves them per character; **Accord saves them per account**, because theme and font are tastes of the person, not of the
+character, and Accord's personal settings (notifications, Discord) are already there
 ([SPEC-04 §6](SPEC-04-ui-guild-tab-shell.md#6-impostazioni-m61)).
 
-| Chiave | Valori | Predefinito |
+| Key | Values | Default |
 |---|---|---|
 | `account.settings.theme` | `nebula`, `aurora`, `accord` | `nebula` |
-| `account.settings.effects` | booleano: bagliori e testo neon | `true` |
-| `account.settings.animations` | booleano: tutto il movimento di `Motion` | `true` |
-| `account.settings.font` | `addon` (Orbitron, Outfit, JetBrains Mono) o `game` (font del gioco) | `addon` |
-| `account.settings.vision` | `normal`, `rg` (rosso-verde), `by` (blu-giallo): la visione dei colori, §10 | `normal` |
+| `account.settings.effects` | boolean: glows and neon text | `true` |
+| `account.settings.animations` | boolean: all the motion of `Motion` | `true` |
+| `account.settings.font` | `addon` (Orbitron, Outfit, JetBrains Mono) or `game` (game font) | `addon` |
+| `account.settings.vision` | `normal`, `rg` (red-green), `by` (blue-yellow): colour vision, §10 | `normal` |
 
-- Le chiavi entrano in `Config.SCHEMA` con tipo ed enumerazione (un valore sbagliato torna al predefinito), e in
-  `Config` nasce una **migrazione di schema da 1 a 2** (M6.10): aggiunge i quattro valori agli account esistenti senza
-  toccare altro ([ADR 0011](../adr/0011-embedded-ace3-savedvariables-and-schema-versions.md)). Un account con schema
-  più nuovo resta in sola lettura, come oggi.
-- Le legge `Theme` (`Theme.Load`, `Theme.EffectsOn`, `Theme.AnimationsOn`) all'accesso. Il cambio si vede **subito**,
-  senza `/reload`, tranne il font: un file di font nuovo si legge solo al riavvio del client, e il manuale lo dice.
-- Si cambiano dalla scheda **Aspetto** di Settings (M6.14). Una modifica emette `SETTINGS_CHANGED` come le altre.
-- La posizione e la dimensione della finestra restano per personaggio (`char.ui`), come ora.
+- The keys enter `Config.SCHEMA` with type and enumeration (a wrong value goes back to the default), and in
+  `Config` a **schema migration from 1 to 2** is born (M6.10): it adds the four values to the existing accounts without
+  touching anything else ([ADR 0011](../adr/0011-embedded-ace3-savedvariables-and-schema-versions.md)). An account with a
+  newer schema stays read-only, as today.
+- `Theme` reads them (`Theme.Load`, `Theme.EffectsOn`, `Theme.AnimationsOn`) at login. The change is seen **at once**,
+  without `/reload`, except for the font: a new font file is read only when the client restarts, and the manual says so.
+- They are changed from the **Appearance** tab of Settings (M6.14). A change emits `SETTINGS_CHANGED` like the others.
+- The position and size of the window stay per character (`char.ui`), as now.
 
-**Stato (M6.10).** Fatto: le quattro chiavi sono in `Config` (regole con enumerazione, predefiniti, migrazione 1 → 2 idempotente per l'account; il passo 2 del personaggio non cambia nulla e porta solo la versione a 2). `Config:Set` emette `CONFIG_CHANGED(percorso)` sul Bus e `UI/Theme.lua` lo ascolta: tema, effetti e font si vedono subito (il font, come detto sopra, si rilegge davvero solo al riavvio); `Theme.Apply` emette `THEME_CHANGED(idTema)`. `Theme.Set(id)` salva e applica un tema; `Theme.EffectsOn()` e `Theme.AnimationsOn()` leggono gli interruttori (rispondono «sì» finché i dati non sono caricati). Gli `<Id>` dei font sono quelli di FDCP: `Display`, `DisplaySmall`, `H1`, `H2`, `Body`, `BodyMedium`, `Small`, `Eyebrow`, `Th`, `Tab`, `Button`, `Mono`, `MonoMedium`, `MonoSmall` (oggetti `AzerothAccordFont<Id>`). La scheda Aspetto che li cambia e il relativo `SETTINGS_CHANGED` sono arrivati con M6.14 (vedi lo stato di M6.14 in §3).
+**Status (M6.10).** Done: the four keys are in `Config` (rules with enumeration, defaults, an idempotent 1 → 2 migration for the account; step 2 of the character changes nothing and only brings the version to 2). `Config:Set` emits `CONFIG_CHANGED(path)` on the Bus and `UI/Theme.lua` listens to it: theme, effects and font are seen at once (the font, as said above, is really re-read only on restart); `Theme.Apply` emits `THEME_CHANGED(themeId)`. `Theme.Set(id)` saves and applies a theme; `Theme.EffectsOn()` and `Theme.AnimationsOn()` read the switches (they answer "yes" until the data is loaded). The font `<Id>`s are those of FDCP: `Display`, `DisplaySmall`, `H1`, `H2`, `Body`, `BodyMedium`, `Small`, `Eyebrow`, `Th`, `Tab`, `Button`, `Mono`, `MonoMedium`, `MonoSmall` (`AzerothAccordFont<Id>` objects). The Appearance tab that changes them and the related `SETTINGS_CHANGED` arrived with M6.14 (see the status of M6.14 in §3).
 
-## 3. Le viste come schede
+## 3. The views as tabs
 
-Le cinque viste diventano le **schede** orizzontali di FDCP §6 (sostituiscono la navigazione a sinistra di
+The five views become the horizontal **tabs** of FDCP §6 (they replace the navigation on the left of
 [SPEC-04 §2](SPEC-04-ui-guild-tab-shell.md#2-il-pannello)):
 
-| Scheda | Vista | Note |
+| Tab | View | Notes |
 |---|---|---|
-| **Roster** | Roster, scheda membro | selettore a pillole per raggruppato / tabella dove serve |
-| **Professions** | professioni, ricette, "who can craft" | |
-| **Reputation** | like, indice sociale, mappa dei gruppi | |
-| **Bank** | i sette modi della banca | |
-| **Settings** | Impostazioni | **selettore a pillole** a due segmenti: *Settings* e *Info* (crediti, [M6.15](../roadmap/M6-release.md)); l'Aspetto è una card della prima |
+| **Roster** | Roster, member card | pill selector for grouped / table where needed |
+| **Professions** | professions, recipes, "who can craft" | |
+| **Reputation** | likes, social index, map of the groups | |
+| **Bank** | the seven modes of the bank | |
+| **Settings** | Settings | **pill selector** with two segments: *Settings* and *Info* (credits, [M6.15](../roadmap/M6-release.md)); Appearance is a card of the first |
 
-**Da M13.7** le viste non sono più schede in alto: sono le pagine delle destinazioni della barra di navigazione a sinistra
-([§9.11](#911-navigazione-due-livelli-proprietario-2026-11-27)), e la riga in alto ha le schede delle pagine di una sola
-destinazione.
+**Since M13.7** the views are no longer tabs at the top: they are the pages of the destinations of the navigation rail on the left
+([§9.11](#911-navigation-two-levels-owner-2026-11-27)), and the row at the top has the tabs of the pages of a single
+destination.
 
-Restano vere le regole attuali: una vista non ancora pronta non compare, la scheda scelta per ultima si ricorda per
-personaggio (`char.ui.lastView`), una vista che solleva un errore mostra il suo testo di errore e non toglie le altre,
-i badge (richieste della banca) stanno sul titolo della scheda.
+The current rules remain true: a view that is not ready does not appear, the tab chosen last is remembered per
+character (`char.ui.lastView`), a view that raises an error shows its error text and does not remove the others,
+the badges (bank requests) sit on the title of the tab.
 
-**Lo stesso pannello in due contenitori** ([ADR 0003](../adr/0003-accord-tab-in-the-guild-window.md)):
+**The same panel in two containers** ([ADR 0003](../adr/0003-accord-tab-in-the-guild-window.md)):
 
-| | Finestra autonoma | Dentro la finestra Gilda |
+| | Standalone window | Inside the Guild window |
 |---|---|---|
-| Cornice | finestra propria come FDCP §6: **barra del titolo di 52 pt** (logo, "AZEROTH ACCORD" in Orbitron, stato della sincronizzazione, Finestra gilda, feedback, chiudi), raggio 12, ombra, mobile, Esc | la finestra Gilda **vestita del tema** finché la linguetta Accord è aperta (M6.18, sotto): cornice tematica con raggio 12 e ombra, il nome della gilda al posto del titolo, la croce del tema, le linguette come tessere; il pannello riempie l'area dei contenuti di `CommunitiesFrame` |
-| Schede | barra delle schede da 48 pt sotto il titolo, con l'indicatore da 3 pt (§9.6) | la stessa barra delle schede, in cima al pannello |
-| Ricerca della pagina | a destra della barra delle schede | uguale |
-| Ricerca globale ([SPEC-04 §9](SPEC-04-ui-guild-tab-shell.md#9-ricerca-globale-486-revisione-u-03), #486) | pulsante con la lente nella barra del titolo | icona in fondo alla riga delle schede |
-| Dimensione | 1380 × 720 predefinita dal 2026-11-27 (era 920 × 600, troppo stretta per il Roster nel gioco), mai più larga né più alta dello schermo e sempre tutta dentro (2026-11-29: si sposta di quanto si sposta il puntatore, si ferma sul bordo e torna subito indietro; posizione salvata dal centro); minimo 720 × 460, ridimensionabile (confermata in M6.12; era 640 × 400 in SPEC-04 §3) | quella dell'area di Blizzard, senza ridimensionare |
-| Ricordo | posizione e dimensione per personaggio | nessuno |
+| Frame | own window as FDCP §6: **52 pt title bar** (logo, "AZEROTH ACCORD" in Orbitron, synchronisation status, Guild window, feedback, close), radius 12, shadow, movable, Esc | the Guild window **dressed in the theme** while the Accord tab is open (M6.18, below): themed frame with radius 12 and shadow, the guild name in place of the title, the theme's cross, the tabs as tiles; the panel fills the content area of `CommunitiesFrame` |
+| Tabs | 48 pt tab bar under the title, with the 3 pt indicator (§9.6) | the same tab bar, at the top of the panel |
+| Page search | to the right of the tab bar | same |
+| Global search ([SPEC-04 §9](SPEC-04-ui-guild-tab-shell.md#9-ricerca-globale-486-revisione-u-03), #486) | button with the magnifier in the title bar | icon at the end of the tab row |
+| Size | 1380 × 720 by default since 2026-11-27 (it was 920 × 600, too narrow for the Roster in game), never wider or taller than the screen and always fully inside (2026-11-29: it moves as much as the pointer moves, stops at the edge and comes straight back; position saved from the centre); minimum 720 × 460, resizable (confirmed in M6.12; it was 640 × 400 in SPEC-04 §3) | that of Blizzard's area, without resizing |
+| Memory | position and size per character | none |
 
-**La finestra Gilda nel tema (M6.18, `UI/GuildSkin.lua`).** Il proprietario ha chiesto che tutto ciò che il giocatore vede
-sia nel nuovo aspetto, anche il nome, la cornice e le linguette a lato: finché il pannello Accord è aperto, la finestra
-`CommunitiesFrame` è vestita del tema. L'addon **non sostituisce né chiama funzioni di Blizzard** (nessuna
-`SetDisplayMode`, nessun `hooksecurefunc` in più: ADR 0003, GT-04): rende **trasparenti** (`SetAlpha(0)`, il valore vecchio è
-ricordato e rimesso) le parti grafiche della cornice di Blizzard e disegna dietro e sopra frame propri.
+**The Guild window in the theme (M6.18, `UI/GuildSkin.lua`).** The owner asked that everything the player sees
+be in the new look, also the name, the frame and the tabs on the side: while the Accord panel is open, the
+`CommunitiesFrame` window is dressed in the theme. The addon **does not replace or call Blizzard functions** (no
+`SetDisplayMode`, no extra `hooksecurefunc`: ADR 0003, GT-04): it makes the graphic parts of Blizzard's frame **transparent** (`SetAlpha(0)`, the old value is
+remembered and put back) and draws its own frames behind and above.
 
-- *Cornice.* Si azzerano l'alfa delle texture della finestra, di `NineSlice`, `TitleContainer`, `PortraitContainer` e, nell'`Inset`,
-  di `NineSlice` e `Bg`; dietro si disegna un frame dell'addon (`Theme.Panel`: riempimento `bg`, anello `border`, raggio 12,
-  ombra e luce alta), con il logo da 24 pt e il **nome della gilda** in `H1` `text-1` e una linea `border-subtle` sotto
-  (44 pt di titolo).
-- *Croce.* Il pulsante di chiusura di Blizzard resta quello che chiude (le sue texture diventano trasparenti); sopra di esso un
-  frame senza mouse porta la croce dell'icona `cross` (`text-2`, `text-1` al passaggio).
-- *Linguette a lato.* Le quattro di Blizzard (finché la linguetta Accord è aperta) e la nostra (sempre) hanno una **tessera** da
-  44 pt (`surface-2`, anello `border`; scelta: `secondary-container` senza anello né bagliore, M12.8): delle linguette di Blizzard si
-  rendono trasparenti tutte le texture tranne l'icona, che resta (è ciò che la linguetta fa). La nostra è un pulsante semplice
-  con il logo tondo, senza il modello di linguetta di Blizzard, e porta il segno con il conteggio delle richieste.
-- *Quando.* La veste si mette quando si apre il pannello Accord e si toglie (alfa ripristinato, frame nascosti) quando si
-  sceglie una linguetta di Blizzard, si chiude la finestra o si cambia comunità: i contenuti di Blizzard (chat, roster, vantaggi)
-  restano sulla loro grafica. Il tema cambiato si vede subito.
-- *Prudenza.* Ogni parte è cercata per nome sotto `pcall`: una finestra con un'altra struttura fa perdere una parte
-  dell'aspetto, mai un errore; `/accord debug` (sezione "Guild window skin") dice quante parti ha trovato. **Non verificato nel
-  client**: i nomi delle parti (§7).
+- *Frame.* The alpha of the window's textures, of `NineSlice`, `TitleContainer`, `PortraitContainer` and, in the `Inset`,
+  of `NineSlice` and `Bg` is zeroed; behind it an addon frame is drawn (`Theme.Panel`: `bg` fill, `border` ring, radius 12,
+  shadow and top light), with the 24 pt logo and the **guild name** in `H1` `text-1` and a `border-subtle` line below
+  (44 pt title).
+- *Cross.* Blizzard's close button remains the one that closes (its textures become transparent); above it a
+  frame without mouse carries the cross of the `cross` icon (`text-2`, `text-1` on hover).
+- *Side tabs.* The four of Blizzard (while the Accord tab is open) and ours (always) have a 44 pt **tile** (`surface-2`, `border` ring; chosen: `secondary-container` without ring or glow, M12.8): of Blizzard's tabs
+  all the textures except the icon are made transparent, and the icon stays (it is what the tab does). Ours is a simple button
+  with the round logo, without Blizzard's tab template, and carries the mark with the count of requests.
+- *When.* The dress is put on when the Accord panel opens and taken off (alpha restored, frames hidden) when a
+  Blizzard tab is chosen, the window is closed or the community is changed: Blizzard's contents (chat, roster, perks)
+  stay on their own graphics. A changed theme is seen at once.
+- *Prudence.* Every part is looked up by name under `pcall`: a window with a different structure loses a part
+  of the look, never causes an error; `/accord debug` ("Guild window skin" section) says how many parts it found. **Not verified in the
+  client**: the names of the parts (§7).
 
-L'area dentro la finestra Gilda è stretta: le tabelle usano le
-colonne scelte dal giocatore e il pulsante **Pop out** apre la stessa vista nella finestra autonoma, più larga.
+The area inside the Guild window is narrow: the tables use the
+columns chosen by the player and the **Pop out** button opens the same view in the standalone window, which is wider.
 
-Densità: come FDCP (righe di 36-40 pt, testo 13 pt). Una gilda di 1000 membri resta sulle righe riciclate da un pool
-(DataTable, M6.11): nessuna regione creata durante un aggiornamento.
+Density: as FDCP (rows of 36-40 pt, 13 pt text). A guild of 1000 members stays on rows recycled from a pool
+(DataTable, M6.11): no region is created during an update.
 
-**Stato (M6.11).** Fatto: i widget di FDCP §3 sono in `UI/Widgets/` (`Core.lua`: Button, Card, Badge, Tabs, Segmented,
+**Status (M6.11).** Done: the widgets of FDCP §3 are in `UI/Widgets/` (`Core.lua`: Button, Card, Badge, Tabs, Segmented,
 Chip, TitleBar, Dialog, EditBox, ChoiceList; `Controls.lua`: Switch, Slider, Select, Snackbar, Skeleton, ClassMark;
-`DataTable.lua`, `ThinBar.lua`, `Tooltip.lua`). Scelte, tutte da provare in gioco:
+`DataTable.lua`, `ThinBar.lua`, `Tooltip.lua`). Choices, all to be tried in game:
 
-- **Nome.** Il vecchio aspetto (`UI/Widgets/Base.lua`, usato da tutte le viste) teneva `ns.Widgets` fino a M6.14, e i
-  nomi coincidevano (`Button`…): i widget nuovi stavano in **`ns.Kit`**. M6.14 ha tolto `Base.lua` e rinominato `Kit` in
-  `Widgets` (vedi lo stato di M6.14); qui sotto i nomi `Kit.` sono quelli di allora.
-- **DataTable senza ScrollBox.** Come in FDCP la tabella è un pool proprio di righe, con la **rotellina**, che si
-  comporta allo stesso modo su ogni client: non serve né `ScrollBox`/`DataProvider` né il ripiego `FauxScrollFrame` (la
-  riga «ScrollBox + DataProvider» del verdetto di §5 si legge così). L'intestazione sta fuori dalla lista, la colonna
-  ordinata ha freccia e `accent-text`, un indicatore sottile a destra mostra dove si è in una lista lunga (non si trascina).
-  Un ordinamento calcola la chiave di ogni riga una volta sola; un aggiornamento o uno scorrimento riempie al massimo il
-  pool (40 righe, che cresce fino a 100 solo se la finestra si fa più alta) e non crea regioni. Le colonne fisse e
-  flessibili restano; le colonne **fisse a sinistra e a destra come liste sincronizzate** non sono state fatte (nessuna
-  vista di Accord ne ha bisogno: i pannelli sono stretti e le colonne le sceglie il giocatore).
-- **Schede.** *Superato da [§9.6](#96-componenti) con M12.7: niente riquadri, tinta né badge `accent`.* Dal 2026-11-27 (proprietario) le schede delle viste sono **riquadri arrotondati** (`surface-2`, anello
-  `border-subtle`) con l'**icona** della vista (dall'atlante delle icone, [§9.10](#910-icone-material-symbols-proprietario-2026-11-27), `Shell.VIEW_ICONS`) prima del nome;
-  i riquadri sono tutti uguali e quella attiva si distingue solo come nelle schede di Material Design 3: la
-  **sottolineatura `accent` da 2 pt** in fondo al suo riquadro (scorre da una scheda all'altra) e nome e icona in
-  `accent-text` invece di `text-2` / `text-3` (prima `text-1`: il proprietario non la distingueva, "non è arancione"), con
-  il riquadro velato d'`accent` al 18 %; niente bagliore né anello colorato (`Widgets.Tabs(..., { boxed = true })`). Le
-  pagine della Banca stanno in una card `surface-1` con anello `border-subtle`, a 14 pt dal bordo, e l'elenco degli
-  oggetti ha un'intestazione come la DataTable. Senza `boxed` resta la barra con l'indicatore da 2 pt, che **scorre** da una
-  scheda all'altra in 200 ms (`Translation`, poi si posa) e si dissolve solo alla prima comparsa; una scheda può avere un **badge con il conteggio** (le richieste in attesa della
-  Banca: `Tabs:SetBadge(id, testo|nil, tono)`; il testo lo passa il chiamante).
-- **Tooltip.** *Le due forme di oggi sono in [§9.6](#96-componenti) (M12.7).* Un solo frame proprio dell'addon (`AzerothAccordTooltip`, strato `TOOLTIP`, creato al primo uso): dal
-  2026-11-27 un riquadro scuro, fondo `surface-1` con anello `border`, il titolo in `accent-text` e le righe in `text-1`
-  (prima era invertito: fondo `text-1`, testo `bg`); i conteggi di una o due cifre sono pallini tondi; larghezza fino a 280 pt, il mouse lo attraversa. `Tooltip.Attach(frame, testo|righe|funzione)`;
-  il `GameTooltip` del gioco solo per gli oggetti (`Tooltip.Item`, `AttachItem`) e mai riskinnato.
-- **Testi e colori.** Un widget non contiene frasi: ogni testo lo passa il chiamante già tradotto; ogni colore è un
-  token del tema, tranne il bianco dello strato di passaggio del mouse (`-- theme-ok`). `tools/check_addon.py` fallisce
-  su un testo o un colore scritti dentro i cinque file.
-- **Segno di classe.** Il quadratino con bagliore resta nascosto finché `PaintClassMark` non gli dà il colore del
-  gioco (che `Theme.Apply` non tocca); `ClearClassMark` lo nasconde di nuovo per le righe riciclate.
+- **Name.** The old look (`UI/Widgets/Base.lua`, used by all the views) held `ns.Widgets` until M6.14, and the
+  names coincided (`Button`…): the new widgets lived in **`ns.Kit`**. M6.14 removed `Base.lua` and renamed `Kit` to
+  `Widgets` (see the status of M6.14); below, the `Kit.` names are those of the time.
+- **DataTable without ScrollBox.** As in FDCP the table is its own pool of rows, with the **mouse wheel**, which
+  behaves the same on every client: neither `ScrollBox`/`DataProvider` nor the `FauxScrollFrame` fallback is needed (the
+  "ScrollBox + DataProvider" row of the verdict in §5 reads this way). The header sits outside the list, the sorted
+  column has an arrow and `accent-text`, a thin indicator on the right shows where one is in a long list (it is not dragged).
+  A sort computes each row's key only once; an update or a scroll fills at most the
+  pool (40 rows, which grows to 100 only if the window gets taller) and creates no regions. Fixed and
+  flexible columns remain; **columns fixed on the left and on the right as synchronised lists** were not made (no
+  Accord view needs them: the panels are narrow and the player chooses the columns).
+- **Tabs.** *Superseded by [§9.6](#96-components) with M12.7: no tiles, tint or `accent` badge.* Since 2026-11-27 (owner) the tabs of the views are **rounded tiles** (`surface-2`, `border-subtle`
+  ring) with the view's **icon** (from the icon atlas, [§9.10](#910-icons-material-symbols-owner-2026-11-27), `Shell.VIEW_ICONS`) before the name;
+  the tiles are all alike and the active one is distinguished only as in the tabs of Material Design 3: the
+  **2 pt `accent` underline** at the bottom of its tile (it slides from one tab to the other) and name and icon in
+  `accent-text` instead of `text-2` / `text-3` (before `text-1`: the owner could not tell it apart, "it is not orange"), with
+  the tile veiled with `accent` at 18 %; no glow or coloured ring (`Widgets.Tabs(..., { boxed = true })`). The
+  pages of the Bank sit in a `surface-1` card with a `border-subtle` ring, 14 pt from the edge, and the list of
+  items has a header like the DataTable. Without `boxed` the bar with the 2 pt indicator remains, which **slides** from one
+  tab to the other in 200 ms (`Translation`, then it settles) and fades in only at first appearance; a tab can have a **badge with the count** (the pending requests of the
+  Bank: `Tabs:SetBadge(id, text|nil, tone)`; the caller passes the text).
+- **Tooltip.** *Today's two forms are in [§9.6](#96-components) (M12.7).* A single addon-owned frame (`AzerothAccordTooltip`, `TOOLTIP` strata, created on first use): since
+  2026-11-27 a dark box, `surface-1` background with `border` ring, the title in `accent-text` and the rows in `text-1`
+  (before it was inverted: `text-1` background, `bg` text); counts of one or two digits are round dots; width up to 280 pt, the mouse passes through it. `Tooltip.Attach(frame, text|rows|function)`;
+  the game's `GameTooltip` only for items (`Tooltip.Item`, `AttachItem`) and never reskinned.
+- **Texts and colours.** A widget contains no phrases: every text is passed by the caller already translated; every colour is a
+  theme token, except the white of the mouse-over layer (`-- theme-ok`). `tools/check_addon.py` fails
+  on a text or a colour written inside the five files.
+- **Class mark.** The little square with glow stays hidden until `PaintClassMark` gives it the game's
+  colour (which `Theme.Apply` does not touch); `ClearClassMark` hides it again for recycled rows.
 
-**Stato (M6.12).** Fatto: `UI/Window.lua` e `UI/Shell.lua` usano il kit e il tema; le proposte di M6.8 sono confermate
-(920 × 600, minimo 720 × 460; ricerca a destra delle schede; nessuna barra del titolo nella finestra Gilda). Scelte:
+**Status (M6.12).** Done: `UI/Window.lua` and `UI/Shell.lua` use the kit and the theme; the proposals of M6.8 are confirmed
+(920 × 600, minimum 720 × 460; search to the right of the tabs; no title bar in the Guild window). Choices:
 
-- **Stato della sincronizzazione.** Nella finestra autonoma è il sottotitolo mono della barra del titolo; nella finestra
-  Gilda, che non ha barra del titolo, è una riga sottile (24 pt, `MonoSmall`, `text-3`) in fondo al pannello.
-- **Finestra gilda** (proprietario, 2026-11-30; prima *Pop in*, visibile solo con la finestra Gilda aperta). Pulsante di
-  testo a sinistra del feedback, visibile a **ogni personaggio in gilda**: un clic apre la finestra Gilda del gioco, se è
-  chiusa (mai in combattimento: una riga in chat lo dice), e chiude la finestra autonoma; con *Apri Accord nella finestra
-  della gilda* acceso il pannello torna lì. L'addon non apre la finestra senza un clic (ADR 0003, aggiornamento
-  2026-11-30). Anche un clic sulla linguetta chiude la finestra autonoma: il pannello non resta mai in due posti, né la
-  finestra aperta e vuota. Non provato nel client vero.
-- **Feedback** (proprietario, 2026-11-30). Un pulsante icona denso con `bug_report` e il tooltip *Send feedback*: nella
-  finestra autonoma a sinistra della chiusura (*Finestra gilda* alla sua sinistra); nella finestra Gilda, che non ha barra del
-  titolo, in fondo alla riga delle schede, a destra di Pop out. Non sta sulla barra di navigazione, che ha solo
-  destinazioni (§9.11). Apre un dialog largo 480 (`UI/Feedback.lua`): perché i feedback contano, il grazie, GitHub
-  Issues (canale principale e più rapido) e i commenti di CurseForge, ognuno in una casella da copiare
-  (`CopyBox.Link`, la stessa della pagina Info), il suggerimento Ctrl+C, `/accord debug`; Esc e *Chiudi* lo chiudono.
-  I due indirizzi sono chiesti dal proprietario; non provato nel client vero.
-- **Ricerca.** Un `EditBox` del kit (segnaposto *Search*), 200 pt nella finestra e 150 pt nella finestra Gilda; visibile
-  solo mentre la vista aperta ha `search = true` (Settings non ce l'ha). Pop out (secondario) le sta a destra, solo nella
-  finestra Gilda.
-- **Schede.** `Kit.Tabs` prende le schede quando nasce: una vista che si registra dopo fa nascere una barra nuova. Il
-  conteggio della Banca è un badge `accent` (`99+` oltre 99), non più "(n)" nel nome. Un clic sulla scheda di una vista
-  fallita la ricostruisce.
-- **Cornici.** Finestra: `Theme.Panel` raggio 12, riempimento `bg`, bordo `border`, ombra, linea di luce in alto.
-  Finestra Gilda: una texture quadrata `bg` (gli angoli dell'area di Blizzard restano coperti), nessun bordo. La maniglia
-  di ridimensionamento è l'icona `dashed` (`south_east`, [§9.10](#910-icone-material-symbols-proprietario-2026-11-27); `text-3`, `accent-text` sotto il mouse), nessuna
-  texture di Blizzard.
-- **Linguetta.** Icona invariata (SPEC-10 Q2); il badge delle richieste è il badge del kit (`err` / `on-error`, M12.8).
-- Le viste (corpo del pannello) restano col vecchio aspetto fino a M6.13-M6.14 (M6.13 ha fatto Roster, scheda e Professions): ognuna riceve un frame semplice che
-  riempie il corpo, con 16 pt di margine.
+- **Synchronisation status.** In the standalone window it is the mono subtitle of the title bar; in the Guild
+  window, which has no title bar, it is a thin row (24 pt, `MonoSmall`, `text-3`) at the bottom of the panel.
+- **Guild window** (owner, 2026-11-30; before *Pop in*, visible only with the Guild window open). Text button to the left of
+  feedback, visible to **every character in a guild**: one click opens the game's Guild window, if it is
+  closed (never in combat: a line in chat says so), and closes the standalone window; with *Open Accord in the guild
+  window* on, the panel goes back there. The addon does not open the window without a click (ADR 0003, update
+  2026-11-30). A click on the tab also closes the standalone window: the panel is never in two places, nor is the
+  window left open and empty. Not tried in the real client.
+- **Feedback** (owner, 2026-11-30). A dense icon button with `bug_report` and the tooltip *Send feedback*: in the
+  standalone window to the left of the close button (*Guild window* to its left); in the Guild window, which has no title
+  bar, at the end of the tab row, to the right of Pop out. It is not on the navigation rail, which has only
+  destinations (§9.11). It opens a 480-wide dialog (`UI/Feedback.lua`): why feedback matters, the thanks, GitHub
+  Issues (main and fastest channel) and the CurseForge comments, each in a box to copy
+  (`CopyBox.Link`, the same as the About page), the Ctrl+C hint, `/accord debug`; Esc and *Close* close it.
+  The two addresses were asked for by the owner; not tried in the real client.
+- **Search.** A kit `EditBox` (placeholder *Search*), 200 pt in the window and 150 pt in the Guild window; visible
+  only while the open view has `search = true` (Settings does not). Pop out (secondary) sits to its right, only in the
+  Guild window.
+- **Tabs.** `Kit.Tabs` takes the tabs when it is born: a view that registers later makes a new bar. The
+  Bank count is an `accent` badge (`99+` beyond 99), no longer "(n)" in the name. A click on the tab of a failed
+  view rebuilds it.
+- **Frames.** Window: `Theme.Panel` radius 12, `bg` fill, `border` edge, shadow, light line at the top.
+  Guild window: a square `bg` texture (the corners of Blizzard's area stay covered), no border. The resize handle
+  is the `dashed` icon (`south_east`, [§9.10](#910-icons-material-symbols-owner-2026-11-27); `text-3`, `accent-text` under the mouse), no
+  Blizzard texture.
+- **Tab (side).** Icon unchanged (SPEC-10 Q2); the requests badge is the kit's badge (`err` / `on-error`, M12.8).
+- The views (panel body) stay with the old look until M6.13-M6.14 (M6.13 did Roster, card and Professions): each receives a plain frame that
+  fills the body, with a 16 pt margin.
 
-**Stato (M6.13).** Fatto: Roster, scheda membro e Professions usano il kit (`UI/Roster.lua`, `UI/MemberCard.lua`,
-`UI/CopyBox.lua`, `UI/Professions.lua`; nessuno usa più `ns.Widgets` né `ns.Skin`). Il kit è cresciuto di due cose
-(restano compatibili con i test di M6.11):
+**Status (M6.13).** Done: Roster, member card and Professions use the kit (`UI/Roster.lua`, `UI/MemberCard.lua`,
+`UI/CopyBox.lua`, `UI/Professions.lua`; none uses `ns.Widgets` or `ns.Skin` any more). The kit has grown by two things
+(they remain compatible with the tests of M6.11):
 
-- **`DataTable` con ordinamento del chiamante e colonne variabili.** `opts.onSort(id)`: il clic su un'intestazione
-  chiama il chiamante, `SetData` conserva l'ordine ricevuto e il punto di scorrimento, `SetSortMark(id, discendente)`
-  disegna la freccia (il Roster ordina nel proprio modello, che raggruppa per account). `SetColumns(colonne)`: un altro
-  insieme di colonne riusando intestazioni e celle (il selettore delle colonne del Roster). `SetData(lista, true)`
-  conserva il punto di scorrimento anche in una tabella che ordina da sola (Professions). Il testo vuoto va a capo.
-- **`Kit.Menu`** (`Controls.lua`): un elenco a comparsa di voci con la spunta (`checked`, `keepOpen`, `header`), senza
-  `UIDropDownMenu`; sostituisce `W.ShowMenu` nelle viste di M6.13 (e in Settings da M6.14).
+- **`DataTable` with caller-side sorting and variable columns.** `opts.onSort(id)`: a click on a header
+  calls the caller, `SetData` keeps the order received and the scroll position, `SetSortMark(id, descending)`
+  draws the arrow (the Roster sorts in its own model, which groups by account). `SetColumns(columns)`: another
+  draws the arrow (the Roster sorts in its own model, which groups by account). `SetColumns(columns)`: another
+  set of columns reusing headers and cells (the Roster's column selector). `SetData(list, true)`
+  keeps the scroll position even in a table that sorts by itself (Professions). Empty text wraps.
+- **`Kit.Menu`** (`Controls.lua`): a pop-up list of entries with a tick (`checked`, `keepOpen`, `header`), without
+  `UIDropDownMenu`; it replaces `W.ShowMenu` in the views of M6.13 (and in Settings since M6.14).
 
-I filtri a scelta singola sono `Kit.Select` (la prima voce è "tutti"), quelli sì/no `Kit.Chip`. Scelte: la riga del Roster è alta 28 pt (era 18) e la tabella mostra meno righe, ma si legge; la barra degli strumenti
-va a capo se non c'è posto (pannello stretto, scheda aperta); la scheda scorre con la rotellina e con la barra di
-§9.9 (le sezioni sono in un frame che taglia). **Non provato nel client:** l'aspetto reale (9-slice, bagliori, quadratino di classe), il taglio dei
-figli (`SetClipsChildren`) nella scheda, la rotellina sulla scheda e sulle liste, il popup del `Kit.Menu` e dei `Kit.Select`
-sopra la finestra Gilda, la larghezza della barra con le schede in italiano, il tooltip dell'addon sulle righe.
+Single-choice filters are `Kit.Select` (the first entry is "all"), yes/no ones `Kit.Chip`. Choices: the Roster row is 28 pt tall (it was 18) and the table shows fewer rows, but it reads well; the toolbar
+wraps if there is no room (narrow panel, open card); the card scrolls with the wheel and with the bar of
+§9.9 (the sections are in a frame that clips). **Not tried in the client:** the real look (9-slice, glows, class square), the clipping of
+children (`SetClipsChildren`) in the card, the wheel on the card and on the lists, the popup of `Kit.Menu` and of `Kit.Select`
+above the Guild window, the width of the bar with the tabs in Italian, the addon tooltip on the rows.
 
-**Stato (M6.14).** Fatto: tutte le viste usano il kit e il tema; `UI/Skin.lua` e `UI/Widgets/Base.lua` non esistono più
-e il kit si chiama **`ns.Widgets`** (`AzerothAccord.Widgets` nei test; nei file la variabile locale è `Widgets`).
+**Status (M6.14).** Done: all the views use the kit and the theme; `UI/Skin.lua` and `UI/Widgets/Base.lua` no longer exist
+and the kit is called **`ns.Widgets`** (`AzerothAccord.Widgets` in the tests; in the files the local variable is `Widgets`).
 
-- **Reputation** (like, indice sociale, mappa dei gruppi, compagni suggeriti) e **Bank** (le sette modalità): le
-  modalità sono una fila di **chip** (`Widgets.ChipRow`, nuovo: uno selezionato, `:SetItems`, `:Select`, `.buttons`),
-  e così le schede della banca, il periodo e l'ordine delle donazioni e il tipo di richiesta. Gli elenchi restano pool di
-  righe propri (righe da 28-30 pt, `Widgets.RowHover`, l'ultima riga tagliata da `SetClipsChildren`); i like hanno
-  l'intestazione della `DataTable` (Th, `text-3`, la colonna ordinata in `accent-text`). La mappa dei gruppi è una card;
-  i colori dei gruppi sono token (`Theme.SERIES`: `accent`, `neon`, `ok`, `warn`, `accent-2`, `grad-4`, `err`,
-  `text-3`). Le caselle della banca sono quadrati arrotondati `surface-2` con il bordo `accent` al passaggio del mouse;
-  il grafico del denaro è una card con barre `accent`; il modulo delle richieste è una card con tre `Widgets.EditBox` e
-  i due filtri sono chip. Il tooltip di una richiesta è quello dell'addon; quello degli oggetti resta quello del gioco.
-- **Settings**: card che prendono l'altezza di ciò che mostrano (`stackCard`), in colonne (§9.13), con la nuova card **Aspetto**
-  per prima: tema (un `Widgets.Segmented` Nebula / Aurora / Accord), effetti neon e animazioni (`Widgets.Switch`), font
-  (Segmented: font di Accord / font del gioco). Ogni modifica passa da `SettingsModel.SetLook(chiave, valore)`:
-  `Config:Set` (che emette `CONFIG_CHANGED`, così `Theme` ridipinge subito) e poi `SETTINGS_CHANGED(chiave)`. Le notifiche
-  sono interruttori, le colonne del Roster chip; il menu del main è `Widgets.Menu`. `SettingsView.AddPage(id, def)`
-  prepara le sotto-pagine (il selettore a pillole compare dalla seconda pagina: M6.15 aggiunge *Info*).
-- **Diagnostica**: la finestra di `/accord debug` è un `Widgets.Dialog` come la `CopyBox`.
-- **Scheda nella finestra Gilda**: l'icona è il logo dell'addon (SPEC-10 Q2) e il tooltip quello dell'addon.
-- **Colori**: `tools/check_addon.py` ha `check_ui_colours` (come FDCP): nessun colore esadecimale, codice `|c`, numero dato
-  a un `Set…Color`/`SetColorTexture`/`SetGradient`/`CreateColor` o riga di tooltip colorata con numeri fuori da
-  `UI/Theme.lua`; `-- theme-ok` esenta una riga. I colori del tooltip del gioco (bianco, grigio, oro) vengono da
-  `Theme.GameColor`; il colore di classe da `Widgets.PaintName` (`Theme.ClassText`), quello di qualità da `Theme.TextRGB`. Sui temi chiari
-  `Theme.TextRGB` scrive la tinta leggibile di `Theme.Readable` (2026-11-30): il colore del gioco scurito, a parità di
-  tonalità, fino a 4,5:1 sulla superficie più scura di una riga (`secondary-container`); il bianco di un oggetto comune
-  diventa `text-1` (sul bianco era 1,0:1, il verde 1,3:1). Sui temi scuri il colore del gioco resta com'è. Allo stesso
-  modo, ma a 3:1 e senza passare a `text-1`, si scuriscono il quadratino di classe (`Widgets.PaintClassMark`) e l'icona
-  del ruolo del Roster e della scheda (sostituisce il fattore 0,7). Le icone dentro un testo passano da
-  `Assets.SurfaceIconText` (colore del testo), mai bianche.
-- **Testi**: `Tests/test_ui_texts.lua` controlla che nessun file di `UI/` dia a un widget una parola propria e che un
-  client italiano mostri, in ogni vista, modalità, scheda e finestra, solo pezzi di stringhe italiane e i dati della
-  gilda (nomi, oggetti, gradi, zone, classi del gioco, nomi degli insiemi di dati salvati).
+- **Reputation** (likes, social index, map of the groups, suggested companions) and **Bank** (the seven modes): the
+  modes are a row of **chips** (`Widgets.ChipRow`, new: one selected, `:SetItems`, `:Select`, `.buttons`),
+  and so are the bank tabs, the period and the order of the donations and the type of request. The lists remain pools of
+  their own rows (28-30 pt rows, `Widgets.RowHover`, the last row clipped by `SetClipsChildren`); the likes have
+  the `DataTable` header (Th, `text-3`, the sorted column in `accent-text`). The map of the groups is a card;
+  the colours of the groups are tokens (`Theme.SERIES`: `accent`, `neon`, `ok`, `warn`, `accent-2`, `grad-4`, `err`,
+  `text-3`). The bank slots are `surface-2` rounded squares with the `accent` border on mouse-over;
+  the money chart is a card with `accent` bars; the request form is a card with three `Widgets.EditBox` and
+  the two filters are chips. The tooltip of a request is the addon's; that of the items remains the game's.
+- **Settings**: cards that take the height of what they show (`stackCard`), in columns (§9.13), with the new **Appearance** card
+  first: theme (a `Widgets.Segmented` Nebula / Aurora / Accord), neon effects and animations (`Widgets.Switch`), font
+  (Segmented: Accord font / game font). Every change goes through `SettingsModel.SetLook(key, value)`:
+  `Config:Set` (which emits `CONFIG_CHANGED`, so `Theme` repaints at once) and then `SETTINGS_CHANGED(key)`. The notifications
+  are switches, the Roster columns chips; the main's menu is `Widgets.Menu`. `SettingsView.AddPage(id, def)`
+  prepares the sub-pages (the pill selector appears from the second page: M6.15 adds *Info*).
+- **Diagnostics**: the `/accord debug` window is a `Widgets.Dialog` like the `CopyBox`.
+- **Tab in the Guild window**: the icon is the addon's logo (SPEC-10 Q2) and the tooltip is the addon's.
+- **Colours**: `tools/check_addon.py` has `check_ui_colours` (as FDCP): no hexadecimal colour, `|c` code, number given
+  to a `Set…Color`/`SetColorTexture`/`SetGradient`/`CreateColor` or coloured tooltip row with numbers outside
+  `UI/Theme.lua`; `-- theme-ok` exempts a row. The colours of the game tooltip (white, grey, gold) come from
+  `Theme.GameColor`; the class colour from `Widgets.PaintName` (`Theme.ClassText`), the quality colour from `Theme.TextRGB`. On light themes
+  `Theme.TextRGB` writes the readable tint of `Theme.Readable` (2026-11-30): the game's colour darkened, at the same
+  hue, up to 4.5:1 on the darkest surface of a row (`secondary-container`); the white of a common item
+  becomes `text-1` (on white it was 1.0:1, green 1.3:1). On dark themes the game's colour stays as it is. In the same
+  way, but at 3:1 and without switching to `text-1`, the class square (`Widgets.PaintClassMark`) and the role icon
+  of the Roster and of the card are darkened (it replaces the 0.7 factor). Icons inside a text go through
+  `Assets.SurfaceIconText` (text colour), never white.
+- **Texts**: `Tests/test_ui_texts.lua` checks that no `UI/` file gives a widget a word of its own and that an
+  Italian client shows, in every view, mode, tab and window, only pieces of Italian strings and the guild's data
+  (names, items, ranks, zones, game classes, names of saved data sets).
 
-**Non provato nel client:** l'aspetto reale di tutte queste viste (9-slice, chip, interruttori, card che si adattano
-all'altezza del testo: in gioco `GetStringHeight` dipende dal font), lo scorrimento e il taglio degli elenchi, il
-cambio di tema, effetti, animazioni e font dalla card Aspetto senza `/reload`, la pagina nella finestra Impostazioni del
-gioco (sfondo `bg` dentro la cornice di Blizzard), il logo come icona della scheda della finestra Gilda.
+**Not tried in the client:** the real look of all these views (9-slice, chips, switches, cards that adapt
+to the height of the text: in game `GetStringHeight` depends on the font), scrolling and clipping of the lists, the
+change of theme, effects, animations and font from the Appearance card without `/reload`, the page in the game's Settings
+window (`bg` background inside Blizzard's frame), the logo as the icon of the tab of the Guild window.
 
-## 4. I tre temi
+## 4. The three themes
 
-- **Nebula** (predefinito, scuro) e **Aurora** (chiaro): **i token di FDCP §2.1, invariati**. Le due famiglie devono
-  sembrare una sola, quindi nessun valore cambia.
-- **Accord** (scuro): terzo tema, dalla palette del logo dell'addon (`assets/logo-source.webp`: fondo verde-petrolio
-  scuro con nebbia verde, cornice e stendardo oro, bagliori menta), come il tema "Drago" di FDCP nasce dal suo logo.
-  **Prende il posto di "Drago"**: Accord non ha un tema Drago. I **nomi dei token sono quelli di FDCP** (la tabella dei
-  token è la stessa, cambia solo una colonna di valori).
+- **Nebula** (default, dark) and **Aurora** (light): **the tokens of FDCP §2.1, unchanged**. The two families must
+  look like one, so no value changes.
+- **Accord** (dark): a third theme, from the palette of the addon's logo (`assets/logo-source.webp`: dark teal
+  background with green mist, gold frame and banner, mint glows), just as FDCP's "Dragon" theme is born from its logo.
+  **It takes the place of "Dragon"**: Accord has no Dragon theme. The **token names are those of FDCP** (the table of
+  tokens is the same, only one column of values changes).
 
-### 4.1 Token del tema Accord
+### 4.1 Tokens of the Accord theme
 
-| Token | Accord | Uso (come in FDCP §2.1) |
+| Token | Accord | Use (as in FDCP §2.1) |
 |---|---|---|
-| `bg` | `#04171A` | fondo della finestra |
-| `surface-1` | `#0A2327` | card, barra del titolo, schede |
-| `surface-2` | `#102E31` | intestazioni di tabella, campi, riga al passaggio del mouse |
-| `surface-3` | `#16393B` | chip, pastiglia del totale, pulsante secondario |
-| `raised` | `#1D4546` | segmento selezionato, toast |
-| `border-subtle` | `rgba(232,243,236,.08)` | divisori di riga, bordo card |
-| `border` | `rgba(232,243,236,.14)` | bordo finestra, campi |
-| `border-strong` | `rgba(232,243,236,.26)` | card aperta o al passaggio del mouse |
-| `text-1` / `text-2` / `text-3` | `#E8F3EC` / `#BFD6CB` / `#8FB0A3` | testo principale, secondario, attenuato |
-| `on-accent` | `#261C00` | testo sul pulsante principale |
-| `accent` | `#D9B54E` | l'oro dello stendardo: selezione, indicatore della scheda, pulsante principale |
-| `accent-hover` | `#E8CB72` | passaggio del mouse sull'accento |
-| `accent-text` | `#D9B54E` | numeri, sopratitoli, colonna ordinata |
-| `accent-2` | `#4FBF8E` | secondo colore del gradiente del pulsante (verde menta) |
-| `neon` / `neon-core` | `#7DE8B5` / `#3FB07F` | un solo elemento neon per vista: il bagliore menta del logo |
-| `ok` / `warn` / `err` | `#5CCB8D` / `#F2B33D` / `#FF877C` | stati, annullamenti |
-| `highlight` | `rgba(255,255,255,.06)` | riga di luce di 1 px in cima alla card |
-| `scrim` | `rgba(1,10,12,.72)` | velo dei dialog |
-| `grad-1` … `grad-4` | `#D9B54E → #9FE3A8 → #4FBF8E → #1F7A64` | barre sottili, timer (oro → menta → verde) |
+| `bg` | `#04171A` | window background |
+| `surface-1` | `#0A2327` | card, title bar, tabs |
+| `surface-2` | `#102E31` | table headers, fields, row on mouse-over |
+| `surface-3` | `#16393B` | chip, total pill, secondary button |
+| `raised` | `#1D4546` | selected segment, toast |
+| `border-subtle` | `rgba(232,243,236,.08)` | row dividers, card border |
+| `border` | `rgba(232,243,236,.14)` | window border, fields |
+| `border-strong` | `rgba(232,243,236,.26)` | open card or on mouse-over |
+| `text-1` / `text-2` / `text-3` | `#E8F3EC` / `#BFD6CB` / `#8FB0A3` | main, secondary, muted text |
+| `on-accent` | `#261C00` | text on the primary button |
+| `accent` | `#D9B54E` | the gold of the banner: selection, tab indicator, primary button |
+| `accent-hover` | `#E8CB72` | mouse-over on the accent |
+| `accent-text` | `#D9B54E` | numbers, eyebrows, sorted column |
+| `accent-2` | `#4FBF8E` | second colour of the button gradient (mint green) |
+| `neon` / `neon-core` | `#7DE8B5` / `#3FB07F` | a single neon element per view: the mint glow of the logo |
+| `ok` / `warn` / `err` | `#5CCB8D` / `#F2B33D` / `#FF877C` | states, cancellations |
+| `highlight` | `rgba(255,255,255,.06)` | 1 px light line at the top of the card |
+| `scrim` | `rgba(1,10,12,.72)` | veil of the dialogs |
+| `grad-1` … `grad-4` | `#D9B54E → #9FE3A8 → #4FBF8E → #1F7A64` | thin bars, timers (gold → mint → green) |
 
-I valori sono stati scelti guardando il logo (l'oro `#C9B562` e il fondo `#031D1E` sono i colori dominanti dell'immagine):
-l'oro è più chiaro e saturo del colore medio dello stendardo per reggere il testo, il fondo è più scuro di quello del
-logo per dare ai gradini di superficie lo spazio che hanno in Nebula. Il tema è scuro: effetti neon, bagliori `ADD` e
-testo neon del titolo come in Nebula; i colori di classe restano quelli del gioco.
+The values were chosen by looking at the logo (the gold `#C9B562` and the background `#031D1E` are the dominant colours of the image):
+the gold is lighter and more saturated than the banner's average colour to hold the text, the background is darker than the
+logo's to give the surface steps the room they have in Nebula. The theme is dark: neon effects, `ADD` glows and
+neon title text as in Nebula; the class colours remain those of the game.
 
-### 4.2 Contrasto
+### 4.2 Contrast
 
-Calcolato con la formula WCAG 2.x (luminanza relativa, `(L1+0,05)/(L2+0,05)`), con le stesse regole di
-`Tests/test_theme.lua` di FDCP, che il test di Accord (M6.10) ripete per i tre temi. Il valore è il **peggiore** fra
-le superfici indicate:
+Computed with the WCAG 2.x formula (relative luminance, `(L1+0.05)/(L2+0.05)`), with the same rules as
+FDCP's `Tests/test_theme.lua`, which Accord's test (M6.10) repeats for the three themes. The value is the **worst** among
+the surfaces indicated:
 
-| Regola | Minimo | Peggiore caso (Accord) |
+| Rule | Minimum | Worst case (Accord) |
 |---|---|---|
-| `text-1` e `text-2` su ogni superficie (`bg`, `surface-1/2/3`, `raised`) | 4,5:1 | `text-2` su `raised`: **6,88** (`text-1`: 9,27) |
-| `text-3` su `bg`, `surface-1`, `surface-2` | 3:1 | **6,11** |
-| `accent-text` su `bg`, `surface-1`, `surface-2` | 4,5:1 | **7,32** |
-| `on-accent` su `accent` | 4,5:1 | **8,55** |
-| `ok`, `warn`, `err` su `surface-1` | 4,5:1 | `err`: **7,02** (`ok` 8,09, `warn` 8,80) |
-| `ok`, `warn`, `err` su `surface-3` e `raised` | 4,5:1 | `err`: **4,52** (`ok` 5,21, `warn` 5,67) |
-| testi `ok`, `warn`, `err` su `bg`, `surface-1/2/3` e `raised`, nei tre temi e in ogni modalità di §10 (#495) | 4,5:1 | **≥ 4,5** |
-| badge `err` (tono al 16 % sotto il suo testo) su `bg`, `surface-1`, `surface-2`, idem (#495) | 4,5:1 | **≥ 4,5** |
-| badge `ok` e `warn` (tono al 16 % su una base piena `surface-1`), nei tre temi e in ogni modalità (#495) | 4,5:1 | **≥ 4,5** |
-| testi `ok`, `warn`, `err`, `text-3` su una riga scelta: scritti in `on-secondary-container` (`Theme.OnSelection`, #495) | 4,5:1 | **8,24** |
-| `accent` su `bg` (elementi non testuali) | 3:1 | **9,34** |
+| `text-1` and `text-2` on every surface (`bg`, `surface-1/2/3`, `raised`) | 4.5:1 | `text-2` on `raised`: **6.88** (`text-1`: 9.27) |
+| `text-3` on `bg`, `surface-1`, `surface-2` | 3:1 | **6.11** |
+| `accent-text` on `bg`, `surface-1`, `surface-2` | 4.5:1 | **7.32** |
+| `on-accent` on `accent` | 4.5:1 | **8.55** |
+| `ok`, `warn`, `err` on `surface-1` | 4.5:1 | `err`: **7.02** (`ok` 8.09, `warn` 8.80) |
+| `ok`, `warn`, `err` on `surface-3` and `raised` | 4.5:1 | `err`: **4.52** (`ok` 5.21, `warn` 5.67) |
+| `ok`, `warn`, `err` texts on `bg`, `surface-1/2/3` and `raised`, in the three themes and in every mode of §10 (#495) | 4.5:1 | **≥ 4.5** |
+| `err` badge (16 % tone under its text) on `bg`, `surface-1`, `surface-2`, same (#495) | 4.5:1 | **≥ 4.5** |
+| `ok` and `warn` badge (16 % tone on a solid `surface-1` base), in the three themes and in every mode (#495) | 4.5:1 | **≥ 4.5** |
+| `ok`, `warn`, `err`, `text-3` texts on a chosen row: written in `on-secondary-container` (`Theme.OnSelection`, #495) | 4.5:1 | **8.24** |
+| `accent` on `bg` (non-text elements) | 3:1 | **9.34** |
 
-Tutte le regole sono rispettate con margine; nessun valore va corretto. I valori sono ricalcolati dal test
-reale di M6.10 (`Tests/test_theme.lua`: tabella di questa pagina e `UI/Theme.lua` dicono la stessa cosa, e i peggiori casi sono quelli della tabella).
+All the rules are met with margin; no value needs correcting. The values are recomputed by the real test
+of M6.10 (`Tests/test_theme.lua`: the table of this page and `UI/Theme.lua` say the same thing, and the worst cases are those of the table).
 
-## 5. Logo e crediti
+## 5. Logo and credits
 
-| Elemento | Dove |
+| Element | Where |
 |---|---|
-| Logo dell'addon (`assets/logo-source.webp`) | barra del titolo, voce nell'AddOn Compartment e icona della finestra; texture `logo_256` e `logo_64` generate da `tools/make_media.py` (M6.9). Proposta al proprietario per l'icona della linguetta nella finestra Gilda: [SPEC-10 Q2](SPEC-10-risks-open-questions.md), il logo al posto dello stendardo del client |
-| Illustrazione di Guild Finder (`assets/guild-finder-icon.webp`, del proprietario, #529) | la destinazione *Guilds* senza gilda e l'icona sullo schermo senza gilda; texture `guild_finder_128` e `guild_finder_64` ritagliate a cerchio da `tools/make_media.py`; mai tinte ([ui-icons §5](ui-icons.md), [SPEC-25 §9.4](SPEC-25-guild-discovery.md)) |
-| Loghi NEBULA (`assets/nebula-logo-dark.png`, `assets/nebula-logo-light.png`) | solo nei crediti (Info, M6.15): quello scuro nei temi scuri (Nebula, Accord), quello chiaro in Aurora; usati con il permesso della gilda |
-| Crediti | "Created and designed by Finland", "Made with the Italian guild NEBULA", link alla pagina di NEBULA, Ko-fi, repository e segnalazioni (caselle di sola lettura da copiare), licenza GPL-3.0, `docs/third-party.md`, avviso di fan-made non affiliato a Blizzard |
+| Addon logo (`assets/logo-source.webp`) | title bar, entry in the AddOn Compartment and window icon; `logo_256` and `logo_64` textures generated by `tools/make_media.py` (M6.9). Proposal to the owner for the tab icon in the Guild window: [SPEC-10 Q2](SPEC-10-risks-open-questions.md), the logo in place of the client's banner |
+| Guild Finder illustration (`assets/guild-finder-icon.webp`, the owner's, #529) | the *Guilds* destination without a guild and the on-screen icon without a guild; `guild_finder_128` and `guild_finder_64` textures cropped to a circle by `tools/make_media.py`; never tinted ([ui-icons §5](ui-icons.md), [SPEC-25 §9.4](SPEC-25-guild-discovery.md)) |
+| NEBULA logos (`assets/nebula-logo-dark.png`, `assets/nebula-logo-light.png`) | only in the credits (About, M6.15): the dark one on the dark themes (Nebula, Accord), the light one in Aurora; used with the guild's permission |
+| Credits | "Created and designed by Finland", "Made with the Italian guild NEBULA", link to the NEBULA page, Ko-fi, repository and reports (read-only boxes to copy), GPL-3.0 licence, `docs/third-party.md`, notice that it is fan-made and not affiliated with Blizzard |
 
-Nessuna arte di Blizzard nel repository. Il nome pubblico è solo "Finland": nessun nome reale, e-mail o percorso
-personale in nessun file ([CLAUDE.md](../../CLAUDE.md), privacy).
+No Blizzard art in the repository. The public name is only "Finland": no real name, e-mail or personal path
+in any file ([CLAUDE.md](../../CLAUDE.md), privacy).
 
-## 6. Quale sezione di FDCP usa ogni passo
+## 6. Which FDCP section each step uses
 
-| Passo | Sezioni di FDCP `ui-style.md` | Sezioni di questo documento |
+| Step | Sections of FDCP `ui-style.md` | Sections of this document |
 |---|---|---|
-| **M6.9** media, font, licenze | §4 (font e licenze), §7 (texture e prestazioni), §3 "Icone" | §1, §5 |
-| **M6.10** tema, asset, movimento | §2 (token, forme, movimento, tipografia), §7, §9 (Glow, TextGlow, Px, Motion) | §1, §2, §4 |
-| **M6.11** widget | §3 (tutta la tabella dei componenti), §5 (verdetti) | §1 |
-| **M6.12** finestra, barra del titolo, schede | §6 (finestra e schede), §3 "Finestra", "Barra del titolo", "Schede" | §3 |
-| **M6.13** viste 1: Roster, scheda membro, Professions | §3 (Tabella, Card, Badge, Chip, Nome di classe), §6 | §3 |
-| **M6.14** viste 2: Reputation, Bank, Settings, rimozione del vecchio aspetto | §3 (Switch, campi, slider, Dialog, Tooltip), §9 ("Colori solo nel tema") | §2, §3 |
-| **M6.15** Info e crediti | §3 (Card, pillole), `UI/Windows/About.lua` | §5 |
-| **M6.16** anteprime e controllo del rilascio | §8 (anteprime) | §4, §5, §8 |
+| **M6.9** media, fonts, licences | §4 (fonts and licences), §7 (textures and performance), §3 "Icons" | §1, §5 |
+| **M6.10** theme, assets, motion | §2 (tokens, shapes, motion, typography), §7, §9 (Glow, TextGlow, Px, Motion) | §1, §2, §4 |
+| **M6.11** widgets | §3 (the whole table of components), §5 (verdicts) | §1 |
+| **M6.12** window, title bar, tabs | §6 (window and tabs), §3 "Window", "Title bar", "Tabs" | §3 |
+| **M6.13** views 1: Roster, member card, Professions | §3 (Table, Card, Badge, Chip, Class name), §6 | §3 |
+| **M6.14** views 2: Reputation, Bank, Settings, removal of the old look | §3 (Switch, fields, slider, Dialog, Tooltip), §9 ("Colours only in the theme") | §2, §3 |
+| **M6.15** About and credits | §3 (Card, pills), `UI/Windows/About.lua` | §5 |
+| **M6.16** previews and release check | §8 (previews) | §4, §5, §8 |
 
-## 7. Cosa non è verificato nel client
+## 7. What is not verified in the client
 
-Questa specifica è solo documentazione: **nulla è stato provato nel client vero**. Come in FDCP §7, da provare in
-gioco ancora prima di fidarsi dei dettagli: caricamento di TGA e font su Forever (M6.9); qualità del 9-slice a scala
-frazionaria e `Px()` a più scale dell'interfaccia; fusione `ADD` dei bagliori; propagazione del colore degli oggetti
-font; menu senza `UIDropDownMenu` (il template `ScrollBox` e il ripiego `FauxScrollFrame` non servono più: DataTable è un pool
-proprio, §3). In più, per Accord:
+This specification is documentation only: **nothing has been tried in the real client**. As in FDCP §7, to be tried in
+game before trusting the details: loading of TGA and fonts on Forever (M6.9); quality of the 9-slice at
+fractional scale and `Px()` at several interface scales; `ADD` blending of the glows; propagation of the colour of font
+objects; menus without `UIDropDownMenu` (the `ScrollBox` template and the `FauxScrollFrame` fallback are no longer needed: DataTable is its own
+pool, §3). In addition, for Accord:
 
-- la **veste della finestra Gilda** (M6.18): i nomi delle parti di `CommunitiesFrame` che si rendono trasparenti (`NineSlice`, `TitleContainer`, `PortraitContainer`, `CloseButton`, le texture proprie), se Blizzard le rimostra da sé, l'aspetto delle tessere delle linguette e che nessun taint compaia;
-- il pannello a tinte di tema **dentro** `CommunitiesFrame` (sfondo, ordine degli strati sopra `Inset`, clic, ridimensionamento della finestra Gilda) senza taint e senza nuovi errori in combattimento;
-- l'aspetto del tema **Accord** su schermo (i colori sono scelti da un'immagine, non da una prova);
-- la dimensione della finestra autonoma, la ricerca accanto alle schede e lo spazio delle cinque schede (anche in italiano) con ricerca e Pop out nell'area stretta della finestra Gilda (scelte in M6.12);
-- il logo come icona del Compartment e della linguetta;
-- la leggibilità di Orbitron e degli accenti italiani nel titolo.
+- the **dress of the Guild window** (M6.18): the names of the parts of `CommunitiesFrame` that are made transparent (`NineSlice`, `TitleContainer`, `PortraitContainer`, `CloseButton`, the own textures), whether Blizzard shows them again by itself, the look of the tab tiles and that no taint appears;
+- the theme-tinted panel **inside** `CommunitiesFrame` (background, order of the layers above `Inset`, clicks, resizing of the Guild window) without taint and without new errors in combat;
+- the look of the **Accord** theme on screen (the colours are chosen from an image, not from a test);
+- the size of the standalone window, the search next to the tabs and the room for the five tabs (also in Italian) with search and Pop out in the narrow area of the Guild window (choices of M6.12);
+- the logo as the icon of the Compartment and of the tab;
+- the legibility of Orbitron and of the Italian accents in the title.
 
-Le anteprime ([ADR 0019](../adr/0019-design-previews-original-art-invented-data.md)) sono ridisegnate nel nuovo
-aspetto (M6.16, §8) e restano disegni, non screenshot.
+The previews ([ADR 0019](../adr/0019-design-previews-original-art-invented-data.md)) are redrawn in the new
+look (M6.16, §8) and remain drawings, not screenshots.
 
-## 8. Anteprime e confronto con FDCP (M6.16)
+## 8. Previews and comparison with FDCP (M6.16)
 
-Le anteprime di progetto ([`mockups/`](mockups/README.md), [ADR 0019](../adr/0019-design-previews-original-art-invented-data.md)) sono
-disegnate nel nuovo aspetto, con gli strumenti di FDCP adattati (`tools/make_mockups.py`, `mockup_lib.py`, `mockup_scenes*.py`,
-`mockup_spec.py`; sola lettura, ADR 0021):
+The design previews ([`mockups/`](mockups/README.md), [ADR 0019](../adr/0019-design-previews-original-art-invented-data.md)) are
+drawn in the new look, with FDCP's tools adapted (`tools/make_mockups.py`, `mockup_lib.py`, `mockup_scenes*.py`,
+`mockup_spec.py`; read only, ADR 0021):
 
-- **Foglio di stile.** `mockups/html/accord.css` è **generato** da `tools/mockup_lib.py` (`--spec`): i token dei tre temi (gli stessi di
-  `UI/Theme.lua`, §4) come variabili CSS (`:root` è Nebula, `[data-theme="aurora"]` e `[data-theme="accord"]` gli altri) e, per ogni
-  componente del kit, la regola che lo disegna con quei token (§9): pulsanti (pieno, tonale, contornato, di testo), chip filtro e badge, segmentati,
-  lista a discesa, campi, interruttore, badge, card, tabella (intestazione in maiuscolo su barra arrotondata, colonna ordinata nel colore
-  d'accento, righe da 32 punti, riga scelta in `secondary-container`), quadrato di classe, slot della banca. Il nome di classe è nel colore della classe
-  nei temi scuri e nel colore del testo in Aurora, come nell'addon. I font sono quelli dell'addon (`Media/Fonts/`, SIL OFL 1.1): nessun
-  font del gioco e nessuna risorsa dalla rete.
-- **Che cosa si disegna.** Il layout reale: schede lungo il bordo alto (con il conteggio sulla Banca), ricerca e Pop out a destra, riga
-  di stato in fondo nella finestra Gilda, barra del titolo con logo, nome in Orbitron e stato nella finestra autonoma (920 × 600), la
-  pagina Impostazioni e la pagina Info come colonna di card larga 520 con il selettore segmentato in alto. Tutti i testi sono letti dai
-  file di lingua (inglese, e italiano per le anteprime in italiano). La finestra Gilda è disegnata come l'addon la veste (§3, M6.18): cornice tematica, nome della gilda, croce e linguette come tessere, con icone a linee generiche al posto di quelle del gioco (nessuna arte di Blizzard).
-- **Quali anteprime.** Le 24 di M6.6 ridisegnate in Nebula (la scheda Accord, Roster in tabella e raggruppato, scheda membro, ricette e
-  *chi può creare*, like, indice sociale, mappa dei gruppi, *qualcuno di nuovo*, i sette modi della Banca, Impostazioni in due parti con la
-  scheda Aspetto, la scatola di diagnostica, la finestra autonoma, tre in italiano) più: la pagina **Info** in Nebula (logo NEBULA scuro) e
-  in Aurora (logo chiaro), una in italiano; il Roster e le richieste della Banca in **Aurora**; la scheda membro e gli oggetti della Banca
-  in **Accord**. Le quattro pagine annotate (`mockups/img/`) mostrano la scheda Accord, la scheda membro, le richieste e il sistema di
-  design (i tre temi e il kit).
-- **Confronto.** `mockups/compare/accord-vs-fdcp.webp` (`tools/make_compare.py`) mette le anteprime di Accord accanto a quelle di FDCP
-  per lo stesso tipo di schermata (tabella, card e interruttori, pagina Info, tema chiaro, tema del logo, token): serve a vedere a colpo
-  d'occhio se i due addon sono ancora una famiglia. È un'immagine committata; si rifà a mano quando cambiano le anteprime di uno dei due.
-- **Controllo.** `tools/check_docs.py` costruisce ogni scena dai file di lingua (un testo rimosso o rinominato rompe l'anteprima che lo
-  usa) e fallisce se manca un'anteprima, se il foglio di stile o una pagina annotata non sono aggiornati, se esiste un'immagine che nessuna
-  scena produce o se manca il foglio di confronto. Nel wiki e nei README non resta alcuna nota "aspetto precedente".
+- **Style sheet.** `mockups/html/accord.css` is **generated** by `tools/mockup_lib.py` (`--spec`): the tokens of the three themes (the same as
+  `UI/Theme.lua`, §4) as CSS variables (`:root` is Nebula, `[data-theme="aurora"]` and `[data-theme="accord"]` the others) and, for each
+  component of the kit, the rule that draws it with those tokens (§9): buttons (filled, tonal, outlined, text), filter chips and badges, segmented,
+  drop-down list, fields, switch, badge, card, table (uppercase header on a rounded bar, sorted column in the accent
+  colour, 32 point rows, chosen row in `secondary-container`), class square, bank slot. The class name is in the class colour
+  on the dark themes and in the text colour in Aurora, as in the addon. The fonts are those of the addon (`Media/Fonts/`, SIL OFL 1.1): no
+  game font and no resource from the network.
+- **What is drawn.** The real layout: tabs along the top edge (with the count on the Bank), search and Pop out on the right, status row
+  at the bottom in the Guild window, title bar with logo, name in Orbitron and status in the standalone window (920 × 600), the
+  Settings page and the About page as a column of cards 520 wide with the segmented selector at the top. All the texts are read from the
+  language files (English, and Italian for the previews in Italian). The Guild window is drawn as the addon dresses it (§3, M6.18): themed frame, guild name, cross and tabs as tiles, with generic line icons in place of those of the game (no Blizzard art).
+- **Which previews.** The 24 of M6.6 redrawn in Nebula (the Accord tab, Roster as a table and grouped, member card, recipes and
+  *who can craft*, likes, social index, map of the groups, *someone new*, the seven modes of the Bank, Settings in two parts with the
+  Appearance tab, the diagnostics box, the standalone window, three in Italian) plus: the **About** page in Nebula (dark NEBULA logo) and
+  in Aurora (light logo), one in Italian; the Roster and the Bank requests in **Aurora**; the member card and the Bank items
+  in **Accord**. The four annotated pages (`mockups/img/`) show the Accord tab, the member card, the requests and the
+  design system (the three themes and the kit).
+- **Comparison.** `mockups/compare/accord-vs-fdcp.webp` (`tools/make_compare.py`) puts the Accord previews next to those of FDCP
+  for the same kind of screen (table, card and switches, About page, light theme, logo theme, tokens): it serves to see at a
+  glance whether the two addons are still a family. It is a committed image; it is redone by hand when the previews of either change.
+- **Check.** `tools/check_docs.py` builds every scene from the language files (a removed or renamed text breaks the preview that
+  uses it) and fails if a preview is missing, if the style sheet or an annotated page is out of date, if an image exists that no
+  scene produces or if the comparison sheet is missing. In the wiki and in the READMEs no "previous look" note remains.
 
-Restano disegni nel browser, **non screenshot**: ogni immagine lo dice nella striscia in basso. Quando il proprietario avrà gli
-screenshot veri, sostituiscono le anteprime vista per vista (ADR 0019, regola 6), e il controllo del rilascio
-([`release.md`](../checklists/release.md), passo 7) confronta lo schermo con l'anteprima e con FDCP.
+They remain drawings in the browser, **not screenshots**: every image says so in the strip at the bottom. When the owner has the real
+screenshots, they replace the previews view by view (ADR 0019, rule 6), and the release check
+([`release.md`](../checklists/release.md), step 7) compares the screen with the preview and with FDCP.
 
-## 9. Le regole di Material 3 (ADR 0027)
+## 9. The Material 3 rules (ADR 0027)
 
-Dal 2026-11-27 la **struttura** dell'interfaccia segue Material Design 3 ([m3.material.io](https://m3.material.io)),
-adattato a un addon usato con il mouse dentro il gioco ([ADR 0027](../adr/0027-material-3-rules-adapted-to-accord.md)).
-L'**aspetto** resta quello di FDCP (§0–§4: i tre temi, i loro valori, i font). Dove questa sezione e le precedenti dicono
-cose diverse su misure, stati, forme o componenti, vale **questa**. Le misure di M3 sono in dp; qui sono in **punti** del
-gioco. I valori di M3 citati sono stati letti sul sito il 2026-11-27 (ruoli di colore, stati, forme, tipografia, schede,
-pulsanti, chip, liste, dialog, menu, tooltip, badge, side sheet, pulsanti segmentati).
+Since 2026-11-27 the **structure** of the interface follows Material Design 3 ([m3.material.io](https://m3.material.io)),
+adapted to an addon used with the mouse inside the game ([ADR 0027](../adr/0027-material-3-rules-adapted-to-accord.md)).
+The **look** remains that of FDCP (§0–§4: the three themes, their values, the fonts). Where this section and the previous ones say
+different things about sizes, states, shapes or components, **this one** applies. The M3 sizes are in dp; here they are in game
+**points**. The M3 values quoted were read on the site on 2026-11-27 (colour roles, states, shapes, typography, tabs,
+buttons, chips, lists, dialogs, menus, tooltips, badges, side sheets, segmented buttons).
 
-### 9.1 Ruoli di colore
+### 9.1 Colour roles
 
-Ogni parte di un widget usa un **ruolo**, mai un token scelto a occhio. Le coppie si usano solo come M3 le prevede: un
-colore *on-…* va sul suo contenitore, e la coppia rispetta 3:1 per gli elementi e 4,5:1 per il testo (§4.2).
+Every part of a widget uses a **role**, never a token chosen by eye. The pairs are used only as M3 intends: an
+*on-…* colour goes on its container, and the pair meets 3:1 for elements and 4.5:1 for text (§4.2).
 
-| Ruolo M3 | Token di Accord | Uso |
+| M3 role | Accord token | Use |
 |---|---|---|
-| surface | `bg` | fondo della finestra e del corpo delle viste |
-| surface container lowest / low | `bg` / `surface-1` | card piene, barra del titolo, side sheet |
-| surface container | `surface-2` | intestazioni di tabella, menu, campi |
-| surface container high | `surface-3` | contenitori annidati, tooltip ricchi |
-| surface container highest | `raised` | card piene in evidenza, binario dell'interruttore spento |
-| on surface | `text-1` | testo e icone principali |
-| on surface variant | `text-2` | testo secondario, etichette inattive delle schede, icone |
-| *(aggiunto da Accord)* | `text-3` | metadati e testo attenuato (ore, conteggi), mai per testo che si deve leggere per agire |
-| outline | `outline` (2026-11-30) | bordo dei campi, dei menu, dei chip, dei pulsanti contornati e segmentati e dell'interruttore spento: 3:1 sulle superfici (WCAG 1.4.11); al passaggio dei campi `text-2` |
-| outline variant | `border` (divisori: `border-subtle`) | divisori, card contornate, finestra |
-| primary / on primary | `accent` / `on-accent` | pulsante pieno, indicatore della scheda |
-| *(aggiunto da Accord)* controllo attivo | **`control-active`** (#437) | casella spuntata, chip e segmento scelti, interruttore acceso, cursore, Select aperto e voce scelta, focus e testo selezionato dei campi |
-| primary come testo | `accent-text` | etichetta della scheda attiva, colonna ordinata, pulsanti di testo, link |
-| secondary container / on secondary container | **nuovi**: `secondary-container` / `on-secondary-container` | pulsante tonale, riga selezionata di una lista o di una tabella |
-| tertiary | `accent-2` | accenti di complemento (gradiente del titolo con gli effetti) |
-| error / on error | `err` / **nuovo** `on-error` | errori, badge da azione (richieste della banca) |
-| inverse surface / inverse on surface | **nuovi**: `inverse-surface` / `inverse-on-surface` | tooltip semplici, snackbar |
-| scrim | `scrim` | velo dei dialog |
+| surface | `bg` | background of the window and of the body of the views |
+| surface container lowest / low | `bg` / `surface-1` | filled cards, title bar, side sheet |
+| surface container | `surface-2` | table headers, menus, fields |
+| surface container high | `surface-3` | nested containers, rich tooltips |
+| surface container highest | `raised` | highlighted filled cards, track of the off switch |
+| on surface | `text-1` | main text and icons |
+| on surface variant | `text-2` | secondary text, inactive tab labels, icons |
+| *(added by Accord)* | `text-3` | metadata and muted text (hours, counts), never for text that must be read in order to act |
+| outline | `outline` (2026-11-30) | border of fields, menus, chips, outlined and segmented buttons and of the off switch: 3:1 on the surfaces (WCAG 1.4.11); on hover of the fields `text-2` |
+| outline variant | `border` (dividers: `border-subtle`) | dividers, outlined cards, window |
+| primary / on primary | `accent` / `on-accent` | filled button, tab indicator |
+| *(added by Accord)* active control | **`control-active`** (#437) | ticked box, chosen chip and segment, switch on, slider, open Select and chosen entry, focus and selected text of the fields |
+| primary as text | `accent-text` | label of the active tab, sorted column, text buttons, links |
+| secondary container / on secondary container | **new**: `secondary-container` / `on-secondary-container` | tonal button, selected row of a list or table |
+| tertiary | `accent-2` | complementary accents (gradient of the title with the effects) |
+| error / on error | `err` / **new** `on-error` | errors, action badges (bank requests) |
+| inverse surface / inverse on surface | **new**: `inverse-surface` / `inverse-on-surface` | simple tooltips, snackbar |
+| scrim | `scrim` | veil of the dialogs |
 
-I token nuovi hanno un valore per tema (Nebula, Aurora, Accord), scelto nel passo M12.6 e controllato da
-`Tests/test_theme.lua` con le regole di §4.2: `on-secondary-container` su `secondary-container` e `inverse-on-surface`
-su `inverse-surface` almeno 4,5:1, `secondary-container` distinguibile da `surface-1` (almeno 1,3:1, è un riempimento,
-non un bordo). `ok` e `warn` restano ruoli di Accord per gli stati, come oggi.
+The new tokens have a value per theme (Nebula, Aurora, Accord), chosen in step M12.6 and checked by
+`Tests/test_theme.lua` with the rules of §4.2: `on-secondary-container` on `secondary-container` and `inverse-on-surface`
+on `inverse-surface` at least 4.5:1, `secondary-container` distinguishable from `surface-1` (at least 1.3:1, it is a fill,
+not a border). `ok` and `warn` remain Accord roles for the states, as today.
 
-I valori scelti in M12.6 (`UI/Theme.lua`), con il contrasto calcolato da `Tests/test_theme.lua`:
+The values chosen in M12.6 (`UI/Theme.lua`), with the contrast computed by `Tests/test_theme.lua`:
 
 | Token | Nebula | Aurora | Accord |
 |---|---|---|---|
-| `secondary-container` | `#3B2A52` (prugna spenta) | `#C8DAF0` (azzurro chiaro) | `#3D4426` (oro oliva scuro, l'oro dello stendardo spento) |
+| `secondary-container` | `#3B2A52` (muted plum) | `#C8DAF0` (light blue) | `#3D4426` (dark olive gold, the banner's gold muted) |
 | `on-secondary-container` | `#EBDDF8` | `#0A2A4F` | `#F1E7BE` |
 | `inverse-surface` | `#E9E2F0` | `#24303D` | `#DDEBE3` |
 | `inverse-on-surface` | `#251B30` | `#EEF3F7` | `#10292A` |
 | `on-error` | `#3D0509` | `#FFFFFF` | `#3D0702` |
-| `control-active` (controllo attivo, #437, 2026-12-02) | `#2EC4A6` (verde acqua, scelto dal proprietario) | `#00695F` (verde acqua scuro) | `#3DD9BA` (verde acqua chiaro) |
+| `control-active` (active control, #437, 2026-12-02) | `#2EC4A6` (teal, chosen by the owner) | `#00695F` (dark teal) | `#3DD9BA` (light teal) |
 
-| Regola | Minimo | Nebula | Aurora | Accord |
+| Rule | Minimum | Nebula | Aurora | Accord |
 |---|---|---|---|---|
-| `on-secondary-container` su `secondary-container` | 4,5:1 | 9,90 | 10,12 | **8,24** |
-| `inverse-on-surface` su `inverse-surface` | 4,5:1 | 12,99 | **12,01** | 12,43 |
-| `on-error` su `err` | 4,5:1 | **5,92** | 6,73 | 6,72 |
-| `secondary-container` su `surface-1` | 1,3:1 | 1,51 | **1,42** | 1,60 |
-| `inverse-surface` su `bg` (il tooltip si stacca dalla finestra) | 3:1 | 15,83 | **12,58** | 14,94 |
+| `on-secondary-container` on `secondary-container` | 4.5:1 | 9.90 | 10.12 | **8.24** |
+| `inverse-on-surface` on `inverse-surface` | 4.5:1 | 12.99 | **12.01** | 12.43 |
+| `on-error` on `err` | 4.5:1 | **5.92** | 6.73 | 6.72 |
+| `secondary-container` on `surface-1` | 1.3:1 | 1.51 | **1.42** | 1.60 |
+| `inverse-surface` on `bg` (the tooltip stands out from the window) | 3:1 | 15.83 | **12.58** | 14.94 |
 
-In grassetto il caso peggiore, che il test controlla. Sui temi scuri `inverse-surface` è chiaro e `on-error` è un
-inchiostro scuro (come in M3 scuro); su Aurora il contrario.
+The worst case is in bold, and the test checks it. On the dark themes `inverse-surface` is light and `on-error` is a
+dark ink (as in dark M3); on Aurora the opposite.
 
-**Il controllo attivo** (`control-active`, #437, proprietario, 2026-12-02; sostituisce `filter-on` di #390): ogni
-**controllo di un modulo** in uso ha un verde acqua del tema che **non è il colore di nessuna classe** (nell'addon nomi e
-righe sono dipinti nei colori di classe, quindi un controllo azzurro o arancione sembrava «del mago» o «del druido»):
-casella spuntata, chip e segmento scelti, interruttore acceso, cursore, Select aperto e la sua voce scelta, anello del
-focus e testo selezionato di campi e aree di testo, spunta delle cose da fare, tessera scelta nell'editor dello stemma e
-del banner. **`accent` resta com'è** per schede, pulsanti pieni e menu. Regole, controllate da `Tests/test_theme.lua` in
-ogni tema e modo di visione:
+**The active control** (`control-active`, #437, owner, 2026-12-02; it replaces `filter-on` of #390): every
+**form control** in use has a theme teal that **is not the colour of any class** (in the addon names and
+rows are painted in class colours, so a blue or orange control looked "the mage's" or "the druid's"):
+ticked box, chosen chip and segment, switch on, slider, open Select and its chosen entry, focus ring and selected text of fields and text areas, tick of the to-do items, chosen tile in the crest and
+banner editor. **`accent` stays as it is** for tabs, filled buttons and menus. Rules, checked by `Tests/test_theme.lua` in
+every theme and vision mode:
 
-- almeno 4,5:1 su `bg`, `surface-1…3` e `raised`; quello che sta sopra (spunta, etichetta, maniglia) è `surface-1`,
-  almeno 4,5:1 sul colore;
-- almeno **15** di distanza (CIEDE2000) da ogni colore di classe (Guerriero, Paladino, Cacciatore, Ladro, Sacerdote,
-  Sciamano, Mago, Stregone, Druido), anche nella versione scurita del tema chiaro;
-- la voce scelta di un menu è un velo di `control-active` al 24 % (il testo resta `text-1`, o del colore di classe), con
-  la spunta in `control-active`; il testo selezionato di un campo è lo stesso colore al 40 %.
+- at least 4.5:1 on `bg`, `surface-1…3` and `raised`; what sits on top (tick, label, handle) is `surface-1`,
+  at least 4.5:1 on the colour;
+- at least **15** of distance (CIEDE2000) from every class colour (Warrior, Paladin, Hunter, Rogue, Priest,
+  Shaman, Mage, Warlock, Druid), also in the darkened version of the light theme;
+- the chosen entry of a menu is a veil of `control-active` at 24 % (the text stays `text-1`, or in the class colour), with
+  the tick in `control-active`; the selected text of a field is the same colour at 40 %.
 
-Non è un token dei modi di visione: in Normale e nei modi `rg` e `by` resta lo stesso, e lo stato non è mai detto dal
-solo colore (la spunta, la maniglia spostata).
+It is not a token of the vision modes: in Normal and in the `rg` and `by` modes it stays the same, and the state is never conveyed by
+colour alone (the tick, the moved handle).
 
-**I colori dei livelli delle missioni** (M16.4, [SPEC-20 §7](SPEC-20-guild-quests.md#7-livello-ideale-e-colori-m164)): cinque
-token in più, uguali nel significato nei tre temi, con almeno 4,5:1 su `bg`, `surface-1…3`, `raised` e
-`secondary-container` (`Tests/test_theme.lua`). Il colore non è mai l'unico segno: la cella dice il livello e il tooltip la
-fascia a parole.
+**The colours of the quest levels** (M16.4, [SPEC-20 §7](SPEC-20-guild-quests.md#7-livello-ideale-e-colori-m164)): five
+more tokens, the same in meaning in the three themes, with at least 4.5:1 on `bg`, `surface-1…3`, `raised` and
+`secondary-container` (`Tests/test_theme.lua`). The colour is never the only mark: the cell says the level and the tooltip
+the band in words.
 
 | Token | Nebula | Aurora | Accord |
 |---|---|---|---|
@@ -479,803 +478,802 @@ fascia a parole.
 | `quest-orange` | `#FF9A3D` | `#973B00` | `#FF9A3D` |
 | `quest-red` | `#FF737A` | `#B01F26` | `#FF9189` |
 
-### 9.2 Stati
+### 9.2 States
 
-Uno **strato di stato** sta tra il contenitore e il contenuto, ha il **colore del contenuto** (il ruolo *on-…*, oppure
-il colore dell'etichetta o dell'icona se non c'è contenitore) e un'opacità fissa:
+A **state layer** sits between the container and the content, has the **colour of the content** (the *on-…* role, or
+the colour of the label or icon if there is no container) and a fixed opacity:
 
-| Stato | Opacità |
+| State | Opacity |
 |---|---|
-| passaggio del mouse | 8 % |
-| focus (tastiera, campo attivo) | 10 % |
-| pressione | 10 % |
-| trascinamento | 16 % |
-| disattivato | contenuto al 38 %, contenitore al 12 % di `text-1`, nessuno strato |
+| mouse-over | 8 % |
+| focus (keyboard, active field) | 10 % |
+| press | 10 % |
+| drag | 16 % |
+| disabled | content at 38 %, container at 12 % of `text-1`, no layer |
 
-Un solo strato per volta. Sostituisce gli strati **bianchi** all'8 % e al 12 % di M6.11 (`Widgets.HOVER`,
-`Widgets.PRESSED`): sul tema chiaro Aurora il bianco non si vedeva. La pressione resta anche come lieve rimpicciolimento
-(`Motion.Press`) se le animazioni sono accese.
+One layer at a time. It replaces the **white** layers at 8 % and 12 % of M6.11 (`Widgets.HOVER`,
+`Widgets.PRESSED`): on the light theme Aurora the white was not visible. The press remains also as a slight shrinking
+(`Motion.Press`) if animations are on.
 
-Nel codice (M12.6): le opacità sono `Theme.STATE`; il kit ha un aiuto condiviso, `Widgets.StateLayer(frame, token, opts)`
-(una texture fra contenitore e contenuto, del colore del contenuto, con la forma del componente), `Widgets.SetState(layer,
-stato)` e `Widgets.TrackState(frame, layer)` (passaggio e pressione agganciati). Lo usano il pulsante (colore
-dell'etichetta, sfumato in 120 ms), il chip, i segmenti, le schede, il pulsante di chiusura della barra del titolo, le
-righe di `Widgets.RowHover`, della tabella e del menu (strato di `text-1`). `Widgets.HOVER` e `Widgets.PRESSED` restano
-come nomi, con i valori 0,08 e 0,10. Il disattivato del pulsante, del chip e dei segmenti segue la riga della tabella
-(prima era tutto il widget al 45 % o al 55 %).
+In the code (M12.6): the opacities are `Theme.STATE`; the kit has a shared helper, `Widgets.StateLayer(frame, token, opts)`
+(a texture between container and content, of the content's colour, with the component's shape), `Widgets.SetState(layer,
+state)` and `Widgets.TrackState(frame, layer)` (hover and press hooked up). It is used by the button (label
+colour, faded in 120 ms), the chip, the segments, the tabs, the close button of the title bar, the
+rows of `Widgets.RowHover`, of the table and of the menu (layer of `text-1`). `Widgets.HOVER` and `Widgets.PRESSED` remain
+as names, with the values 0.08 and 0.10. The disabled state of the button, the chip and the segments follows the table row
+(before it was the whole widget at 45 % or 55 %).
 
-### 9.3 Forme
+### 9.3 Shapes
 
-La scala di M3: **0, 4, 8, 12, 16, 28, piena**. Ai media si aggiungono le fette mancanti (`rr_fill_4`, `rr_ring_4`,
-`rr_fill_16`, `rr_ring_16`, `rr_fill_28`, `rr_ring_28`); la "piena" è la pillola che c'è già.
+The M3 scale: **0, 4, 8, 12, 16, 28, full**. The missing slices are added to the media (`rr_fill_4`, `rr_ring_4`,
+`rr_fill_16`, `rr_ring_16`, `rr_fill_28`, `rr_ring_28`); "full" is the pill that already exists.
 
-| Raggio | Componenti |
+| Radius | Components |
 |---|---|
-| 0 | tabelle (righe), divisori, barre |
-| 0 (contorno piatto, #436) | caselle, chip di scelta, campi e aree di testo, Select e il suo menu |
-| 4 | tooltip semplici, snackbar, riga selezionata |
-| 8 | intestazione delle tabelle, piccoli contenitori |
-| 12 | card, finestra di Accord, tessere delle linguette nella finestra Gilda, tooltip ricchi |
-| 16 | side sheet (la scheda del membro) |
+| 0 | tables (rows), dividers, bars |
+| 0 (flat outline, #436) | boxes, choice chips, text fields and areas, Select and its menu |
+| 4 | simple tooltips, snackbar, selected row |
+| 8 | table header, small containers |
+| 12 | cards, Accord window, tab tiles in the Guild window, rich tooltips |
+| 16 | side sheet (the member card) |
 | 28 | dialog |
-| piena | pulsanti, pulsanti segmentati, badge, interruttori, indicatore della scheda (in alto) |
+| full | buttons, segmented buttons, badges, switches, tab indicator (at the top) |
 
-Nel codice (M12.6): `Theme.SHAPES` dà i nomi di M3 (`none` 0, `extra-small` 4, `small` 8, `medium` 12, `large` 16,
-`extra-large` 28, `full`) e `Theme.ShapeSlice(forma, "fill" | "ring")` la fetta dei media (`large` → `rr_fill_16`,
-`full` → `pill`, senza anello); `Theme.Panel` accetta anche il nome della forma. Da M12.7 card e dialog sono a 12 e 28;
-i raggi 18 e 20 (`rr_fill_20`, `rr_ring_20`) disegnano la forma piena dei controlli alti 36 e 40 (`Widgets.FullRadius`:
-la `pill` è esatta solo a 32 e non ha l'anello).
+In the code (M12.6): `Theme.SHAPES` gives the M3 names (`none` 0, `extra-small` 4, `small` 8, `medium` 12, `large` 16,
+`extra-large` 28, `full`) and `Theme.ShapeSlice(shape, "fill" | "ring")` the slice of the media (`large` → `rr_fill_16`,
+`full` → `pill`, without ring); `Theme.Panel` also accepts the name of the shape. Since M12.7 cards and dialogs are at 12 and 28;
+the radii 18 and 20 (`rr_fill_20`, `rr_ring_20`) draw the full shape of controls 36 and 40 tall (`Widgets.FullRadius`:
+the `pill` is exact only at 32 and has no ring).
 
-**Contorni piatti** (#436, 2026-12-02): un controllo di un modulo è un rettangolo **piatto**, senza anelli morbidi:
-riempimento quadrato pieno (`Theme.Flat`) e quattro lati pieni (`Theme.Outline`), ciascuno un numero intero di **pixel
-fisici** alla scala effettiva (almeno uno), senza l'aggancio del motore. Un anello a 9 sezioni di 1 punto cadeva fra due
-pixel alle scale frazionarie: un lato netto, un altro mezzo sparito. I contorni si rimisurano quando compaiono, cambiano
-misura o cambiano la scala dell'interfaccia, la risoluzione o la grandezza della finestra (`Theme.RefreshOutlines`).
-Restano ad anello solo le forme curve (pulsanti e segmentati a pillola, chip tondi) e i contenitori decorativi con raggio
-8 o più.
+**Flat outlines** (#436, 2026-12-02): a form control is a **flat** rectangle, without soft rings:
+a solid square fill (`Theme.Flat`) and four solid sides (`Theme.Outline`), each a whole number of **physical
+pixels** at the effective scale (at least one), without the engine's snapping. A 9-slice ring of 1 point fell between two
+pixels at fractional scales: one side sharp, another half gone. The outlines are re-measured when they appear, change
+size or when the interface scale, the resolution or the window size change (`Theme.RefreshOutlines`).
+Only the curved shapes (pill buttons and segments, round chips) and the decorative containers with radius
+8 or more remain ring-based.
 
-### 9.4 Tipografia
+### 9.4 Typography
 
-I ruoli di M3, con i font di FDCP e, per testo e etichette, **un punto sotto** M3: è la misura del testo del gioco.
+The M3 roles, with FDCP's fonts and, for text and labels, **one point below** M3: it is the size of the game's text.
 
-| Ruolo M3 (misura M3) | Font di Accord | Misura in Accord | Uso |
+| M3 role (M3 size) | Accord font | Size in Accord | Use |
 |---|---|---|---|
-| Headline small (24) | `Display` (Orbitron) | 22 | il titolo "AZEROTH ACCORD" |
-| Title large (22) | `H1` | 18 | titolo dei dialog e della scheda del membro |
-| Title medium (16, medio) | `H1` | 16 | titoli delle card |
-| Title small (14, medio) | `Tab`, `H2` | 14 | etichette delle schede, titoli delle sezioni |
-| Body large (16) | `Body` | 14 | testo lungo (manuale) |
-| Body medium (14) | `Body`, `BodyMedium` | 13 | testo e celle delle tabelle |
-| Body small (12) | `Small` | 11 | testo di aiuto, sottotitoli, tooltip |
-| Label large (14, medio) | `Button` | 13 | pulsanti, chip |
-| Label medium (12, medio) | `Eyebrow` | 11 | sopratitoli, intestazioni delle colonne |
-| Label small (11, medio) | `Th`, `MonoSmall` | 10 | badge, piccole etichette |
+| Headline small (24) | `Display` (Orbitron) | 22 | the "AZEROTH ACCORD" title |
+| Title large (22) | `H1` | 18 | title of the dialogs and of the member card |
+| Title medium (16, medium) | `H1` | 16 | card titles |
+| Title small (14, medium) | `Tab`, `H2` | 14 | tab labels, section titles |
+| Body large (16) | `Body` | 14 | long text (handbook) |
+| Body medium (14) | `Body`, `BodyMedium` | 13 | text and cells of the tables |
+| Body small (12) | `Small` | 11 | help text, subtitles, tooltip |
+| Label large (14, medium) | `Button` | 13 | buttons, chips |
+| Label medium (12, medium) | `Eyebrow` | 11 | eyebrows, column headers |
+| Label small (11, medium) | `Th`, `MonoSmall` | 10 | badges, small labels |
 
-Nel codice (M12.6): `Theme.TYPE_ROLES` lega ogni ruolo (`"title-large"`, `"body-medium"`…) a un oggetto font;
-`Theme.Font`, `Theme.NewText` e `Widgets.Text` accettano il nome del ruolo come un id. Si aggiungono `TitleLarge`
-(SemiBold 18) e `BodyLarge` (14); `MonoSmall` passa da 11 a 10 come dice la tabella. Gli id esistenti restano.
+In the code (M12.6): `Theme.TYPE_ROLES` binds each role (`"title-large"`, `"body-medium"`…) to a font object;
+`Theme.Font`, `Theme.NewText` and `Widgets.Text` accept the name of the role like an id. `TitleLarge`
+(SemiBold 18) and `BodyLarge` (14) are added; `MonoSmall` goes from 11 to 10 as the table says. The existing ids remain.
 
-Gli stili "enfatizzati" di M3 (più pesanti) servono solo per la scelta attiva: la scheda attiva, la riga selezionata,
-l'azione principale.
+The "emphasized" styles of M3 (heavier) are used only for the active choice: the active tab, the selected row,
+the main action.
 
-### 9.5 Spaziatura, densità ed elevazione
+### 9.5 Spacing, density and elevation
 
-- **Griglia di 4 punti**: margini e spazi sono multipli di 4 (4, 8, 12, 16, 24). Margine della vista 16, spazio tra
-  card 12, padding delle card 16.
-- **Densità**: M3 toglie 4 punti per ogni gradino di densità. Accord usa il **gradino −2** per le tabelle, le barre degli
-  strumenti e i menu: controlli da 32 a 36 punti, righe di tabella da 32 a 36 (la riga di lista di M3 è di 56: troppo per
-  una gilda di 60 membri). L'area minima di clic è **32 punti**: i 48 di M3 sono per il dito.
-- **Elevazione tonale**: i livelli si fanno con i contenitori di superficie (§9.1), non con le ombre. L'**ombra** resta
-  solo per ciò che galleggia: la finestra di Accord, la scheda del membro, i menu, i dialog e i tooltip ricchi.
+- **4-point grid**: margins and spaces are multiples of 4 (4, 8, 12, 16, 24). View margin 16, space between
+  cards 12, card padding 16.
+- **Density**: M3 takes away 4 points for every step of density. Accord uses **step −2** for tables, toolbars and
+  menus: controls from 32 to 36 points, table rows from 32 to 36 (M3's list row is 56: too much for
+  a guild of 60 members). The minimum click area is **32 points**: M3's 48 are for the finger.
+- **Tonal elevation**: the levels are made with the surface containers (§9.1), not with shadows. The **shadow** remains
+  only for what floats: the Accord window, the member card, menus, dialogs and rich tooltips.
 
-### 9.6 Componenti
+### 9.6 Components
 
-| Componente | Misure (punti) | Colori e forma | Quando si usa |
+| Component | Sizes (points) | Colours and shape | When it is used |
 |---|---|---|---|
-| **Schede** (primarie) | alte 48; indicatore di 3 sotto l'etichetta, arrotondato in alto (3, 3, 0, 0), largo almeno 24 e rientrato di 2 per lato; divisore di 1 sotto la barra | etichetta attiva `accent-text`, inattive `text-2`; indicatore `accent`; divisore `border`; strato di stato sulla scheda; **nessun bagliore, nessun riempimento** | le pagine di una destinazione (la riga in alto, §9.11) |
-| **Pulsante pieno** | alto 40 (36 nelle barre degli strumenti), padding 24 (16 con icona), etichetta Label large | `accent` / `on-accent`, forma piena; con gli effetti accesi il bagliore dell'accento | **una sola** azione principale per vista o dialog |
-| **Pulsante tonale** | come il pieno | `secondary-container` / `on-secondary-container` | azioni secondarie importanti (Esporta, Colonne) |
-| **Pulsante contornato** | come il pieno, bordo di 1 | bordo `border`, etichetta `text-2` | azioni alternative, "Annulla" |
-| **Pulsante di testo** | alto 40, padding 12 | etichetta `accent-text`, nessun contenitore | azioni minori nelle card e nei dialog |
-| **Pulsante icona** | 40 (32 denso), icona 20 | icona `text-2`, strato di stato rotondo | chiudi, mostra di più, cuore dei like |
-| **Filtro** (a casella, #390, 2026-12-02) | alto 32; casella quadrata 18 a 8 dal bordo, icona 18 a 6 dalla casella, etichetta a 8, 12 dopo | **nessun riempimento, nessun bordo**; spento: casella con contorno piatto di 2 in `text-3` (più marcato di `outline`; al passaggio `text-2`), etichetta `text-2`; acceso: casella piena `control-active` con la spunta in `surface-1`, etichetta e icona (piena) `control-active`; al passaggio uno strato di stato dietro tutto il filtro. La larghezza **non cambia** con lo stato | i filtri sì/no delle viste (Online, Solo main, Mostra anche i chiusi…) |
-| **Chip di scelta** | alto 32, padding 16 (8 con icona), icona 18, spazio 8 | rettangolo piatto (#436; i tondi restano cerchi). Spento: contorno di 1 `outline`, etichetta `text-2`; scelto: `control-active`, nessun bordo, **spunta** a sinistra, etichetta `surface-1`. Con un'icona propria: l'icona resta a sinistra nei due stati, senza spunta; **piena** quando è scelto (nel cercagruppi piena anche da spento, §9.10) | una scelta fra più voci (`Widgets.ChipRow`: modi, periodi) e le vere etichette (`style = "chip"`); i chip tondi |
-| **Pulsanti segmentati** | alti 40 (32 densi), bordo 1, padding minimo 12, spazio 8 | segmento scelto `control-active` con spunta, testo `surface-1`; forma piena (una sola sagoma, #440) | scelte esclusive da 2 a 5 voci (tema, font, modi di una vista) |
-| **Menu** (Select, #387) | largo da 112 a 280 (almeno quanto il campo), voce alta 32 su una riga, padding 12 | **piatto** (#436): `surface-3`, contorno di 1 in `outline`, nessuna ombra, nessun raggio, 4 sotto il campo; voce scelta velata di `control-active` (24 %) con la spunta a destra in `control-active` | i menu a tendina (Tutte le classi…) |
-| **Campo di testo** | alto 40 (denso), rettangolo piatto | contorno di 1 `outline` (al passaggio `text-2`), al focus 2 punti `control-active`, testo selezionato in `control-active` al 40 %; etichetta Body | ricerca, Discord, editor |
-| **Card** | padding 16, raggio 12 | piena `surface-1`, contornata `bg` + bordo `border`; ombra solo se galleggia | gruppi di contenuto |
-| **Tabella** (DataTable) | righe da 32 a 36, intestazione 32 | intestazione `surface-2` raggio 8, testo Label medium `text-3`; riga al passaggio: strato 8 % di `text-1`; riga scelta `secondary-container`, con i testi di stato e `text-3` in `on-secondary-container` (#495) | elenchi lunghi (roster, banca, registri) |
-| **Side sheet** (scheda del membro) | largo fino a 400 (oggi 340), padding 24 (16 denso), intestazione 72 | `surface-1`, raggio 16, ombra | il dettaglio di un elemento accanto alla lista |
-| **Dialog** | largo da 280 a 560, padding 24, spazio 8 tra i pulsanti | `surface-3`, raggio 28, `scrim` dietro; titolo Title large | conferme, scelte che bloccano |
-| **Tooltip** (una forma sola, #391, 2026-12-02) | padding 12, largo fino a 280, alto almeno 32; 6 sotto il titolo, 4 tra le righe | `surface-3`, anello di 1 in `border`, ombra, raggio 8; titolo Body medio `text-1`, righe `text-1`, righe secondarie `text-2`; una riga di un tipo (`ok`, `warn`, `err`) ha l'icona del tipo (14) nel suo colore e il testo in `text-1` | ogni tooltip dell'addon, da una riga o da molte |
-| **Badge** | piccolo: punto di 6; grande: alto 16, largo fino a 34, padding 4 | `err` / `on-error`, forma piena | cose da fare (richieste della banca, conteggi) |
-| **Interruttore** | binario 40 × 20 in un'area di clic 40 × 32; maniglia 12 spenta, 14 accesa (proprietario, 2026-11-30) | acceso: binario `control-active`, maniglia `surface-1`; spento: binario `raised`, bordo 2 `outline`; il binario è la texture `pill` intera, **mai a 9 sezioni** | impostazioni sì/no |
-| **Barra di avanzamento** (ThinBar) | binario 4 | `accent` su `surface-3` | caricamenti, timer |
-| **Snackbar** | raggio 4 | `inverse-surface` / `inverse-on-surface` | conferme brevi |
-| **Avviso sullo schermo** (toast) | largo 360, alto almeno 72, raggio 16 | `toast-surface` con anello di 2 in `toast-accent` (§9.12) | gli avvisi del centro notifiche |
-| **Divisore** | 1 | `border-subtle` | separare righe e sezioni |
+| **Tabs** (primary) | 48 tall; 3 indicator under the label, rounded at the top (3, 3, 0, 0), at least 24 wide and inset 2 per side; 1 divider under the bar | active label `accent-text`, inactive `text-2`; indicator `accent`; divider `border`; state layer on the tab; **no glow, no fill** | the pages of a destination (the row at the top, §9.11) |
+| **Filled button** | 40 tall (36 in toolbars), padding 24 (16 with icon), Label large label | `accent` / `on-accent`, full shape; with effects on, the accent glow | **a single** primary action per view or dialog |
+| **Tonal button** | as the filled | `secondary-container` / `on-secondary-container` | important secondary actions (Export, Columns) |
+| **Outlined button** | as the filled, border 1 | border `border`, label `text-2` | alternative actions, "Cancel" |
+| **Text button** | 40 tall, padding 12 | label `accent-text`, no container | minor actions in cards and dialogs |
+| **Icon button** | 40 (32 dense), icon 20 | icon `text-2`, round state layer | close, show more, the likes heart |
+| **Filter** (checkbox type, #390, 2026-12-02) | 32 tall; square box 18 at 8 from the edge, icon 18 at 6 from the box, label at 8, 12 after | **no fill, no border**; off: box with flat outline of 2 in `text-3` (stronger than `outline`; on hover `text-2`), label `text-2`; on: box filled `control-active` with the tick in `surface-1`, label and icon (filled) `control-active`; on hover a state layer behind the whole filter. The width **does not change** with the state | the yes/no filters of the views (Online, Only mains, Also show closed…) |
+| **Choice chip** | 32 tall, padding 16 (8 with icon), icon 18, space 8 | flat rectangle (#436; the round ones remain circles). Off: 1 outline `outline`, label `text-2`; chosen: `control-active`, no border, **tick** on the left, label `surface-1`. With an icon of its own: the icon stays on the left in both states, with no tick; **filled** when chosen (in the group finder filled also when off, §9.10) | a choice among several entries (`Widgets.ChipRow`: modes, periods) and the true labels (`style = "chip"`); the round chips |
+| **Segmented buttons** | 40 tall (32 dense), border 1, minimum padding 12, space 8 | chosen segment `control-active` with tick, text `surface-1`; full shape (a single silhouette, #440) | exclusive choices of 2 to 5 entries (theme, font, modes of a view) |
+| **Menu** (Select, #387) | 112 to 280 wide (at least as wide as the field), entry 32 tall on one row, padding 12 | **flat** (#436): `surface-3`, 1 outline in `outline`, no shadow, no radius, 4 below the field; chosen entry veiled with `control-active` (24 %) with the tick on the right in `control-active` | the drop-down menus (All classes…) |
+| **Text field** | 40 tall (dense), flat rectangle | 1 outline `outline` (on hover `text-2`), on focus 2 points `control-active`, selected text in `control-active` at 40 %; Body label | search, Discord, editor |
+| **Card** | padding 16, radius 12 | filled `surface-1`, outlined `bg` + `border` border; shadow only if it floats | groups of content |
+| **Table** (DataTable) | rows 32 to 36, header 32 | header `surface-2` radius 8, Label medium text `text-3`; row on hover: 8 % layer of `text-1`; chosen row `secondary-container`, with the state texts and `text-3` in `on-secondary-container` (#495) | long lists (roster, bank, logs) |
+| **Side sheet** (member card) | up to 400 wide (today 340), padding 24 (16 dense), header 72 | `surface-1`, radius 16, shadow | the detail of an element next to the list |
+| **Dialog** | 280 to 560 wide, padding 24, space 8 between buttons | `surface-3`, radius 28, `scrim` behind; Title large title | confirmations, choices that block |
+| **Tooltip** (a single form, #391, 2026-12-02) | padding 12, up to 280 wide, at least 32 tall; 6 below the title, 4 between rows | `surface-3`, ring of 1 in `border`, shadow, radius 8; Body medium title `text-1`, rows `text-1`, secondary rows `text-2`; a row of a type (`ok`, `warn`, `err`) has the type's icon (14) in its colour and the text in `text-1` | every tooltip of the addon, of one row or many |
+| **Badge** | small: 6 dot; large: 16 tall, up to 34 wide, padding 4 | `err` / `on-error`, full shape | things to do (bank requests, counts) |
+| **Switch** | track 40 × 20 in a 40 × 32 click area; handle 12 off, 14 on (owner, 2026-11-30) | on: track `control-active`, handle `surface-1`; off: track `raised`, 2 border `outline`; the track is the whole `pill` texture, **never 9-slice** | yes/no settings |
+| **Progress bar** (ThinBar) | track 4 | `accent` on `surface-3` | loading, timers |
+| **Snackbar** | radius 4 | `inverse-surface` / `inverse-on-surface` | brief confirmations |
+| **On-screen notice** (toast) | 360 wide, at least 72 tall, radius 16 | `toast-surface` with a ring of 2 in `toast-accent` (§9.12) | the notices of the notification centre |
+| **Divider** | 1 | `border-subtle` | separate rows and sections |
 
-**Stato (M12.7).** Il kit (`UI/Widgets/`) e la scheda del membro seguono la tabella; `Tests/test_widgets.lua` controlla
-misure, ruoli e stati di ogni componente. Dove una regola è stata adattata, e perché:
+**Status (M12.7).** The kit (`UI/Widgets/`) and the member card follow the table; `Tests/test_widgets.lua` checks
+sizes, roles and states of every component. Where a rule was adapted, and why:
 
-- **Stili dei pulsanti.** I nomi di M6.11 (`primary`, `secondary`, `ghost`, `neon`) non ci sono più (M12.8): le viste
-  chiedono `filled`, `tonal` (il predefinito), `outlined` o `text`. Il gradiente non c'è più (i pulsanti sono piatti,
+- **Button styles.** The M6.11 names (`primary`, `secondary`, `ghost`, `neon`) are gone (M12.8): the views
+  ask for `filled`, `tonal` (the default), `outlined` or `text`. The gradient is gone (buttons are flat,
   ADR 0027).
-- **Pulsanti segmentati densi di norma** (32, 40 con `dense = false`): in Accord stanno solo in barre, selettori di
-  pagina e moduli (§9.5). Ogni segmento tiene sempre il posto della spunta, così la scelta non sposta nulla.
-- **Una sola sagoma a pillola** (#440, 2026-12-03): contorno, riempimento del segmento scelto e strato di stato chiudono
-  le estremità della fila con lo **stesso semicerchio** (`circle`; per il contorno `circle_ring_32` e `circle_ring_40`,
-  anello di 1 punto, uniti sopra e sotto da due linee), **mai a 9 sezioni**: il client disegnava il contorno con angoli
-  più squadrati della scelta.
-- **Campo dei menu a tendina** alto 32 (la tabella dice solo il menu): sta nelle barre degli strumenti. Stati (#387,
-  2026-12-02): al passaggio il bordo `text-2` e uno strato di stato di `text-1` (8 %, premuto 10 %), aperto 2 punti di
-  `control-active` e la freccia in su, disattivato al 38 %. Il suo menu è largo quanto il campo, anche oltre 280, come fa M3 per
-  un menu legato a un campo; più largo, fino a 280, per una voce lunga. Il menu è figlio dello schermo sullo strato
-  `FULLSCREEN_DIALOG`, sopra tutto (anche sui controlli di un dialog); con il menu aperto Su e Giù muovono una riga,
-  Invio la sceglie ed **Esc chiude solo il menu**, non la finestra (fuori dal combattimento; gli altri tasti vanno al
-  gioco). Una voce sta su una riga: tagliata, si legge intera nel tooltip. Il filtro mentre si scrive è #382.
-- **Menu a tendina con la barra** (proprietario, 2026-11-30; `Widgets.Select`): il menu mostra al massimo **5 voci**
-  (`Widgets.MENU_ROWS`). Con più voci ha a destra una **barra di scorrimento** sempre visibile (binario
-  `border-subtle`, cursore `text-3` come in §9.9, larga 6, risponde su 16): si trascina, un clic sul binario porta lì, la rotella
-  muove di una riga. Il menu si apre sulla voce scelta e non perde il posto se le voci cambiano mentre è aperto. Una
-  voce che è una **classe** è scritta nel colore della classe, anche nel campo chiuso (nel tema chiaro in `text-1`, come
-  i nomi). Usata nel filtro *Classe* del roster e nel dialogo delle build.
-- **Altezze nelle viste** (M12.8): tre misure, `Widgets.HEIGHT`: 40 nei dialog e nelle pagine, 36 (`dense`) nelle
-  barre degli strumenti e nelle righe dei moduli (pulsanti e campi), 32 per un pulsante dentro la riga di un elenco.
-  Chip, menu a tendina e segmentati restano a 32.
-- **Badge.** Il badge `err` è per le cose da fare (4 punti per lato, al più 34). Le etichette di stato (Online, Main,
-  versione, conteggi che informano soltanto) sono lo stesso widget nella tinta dello stato al 16 % (le tinte `ok` e `warn`
-  su una base piena `surface-1`, così il contrasto non dipende dalla superficie sotto, #495), con 8 punti per lato
-  e senza larghezza massima: un badge rosso direbbe di agire.
-- **Dialog**: il minimo di 280 vale sempre; il massimo di 560 vale per conferme e scelte, non per le finestre con un
-  testo lungo o una tabella (diagnostica, esportazione, copia di sicurezza, reclutamento, revisione), che sarebbero
-  illeggibili.
-- **Tooltip** (#391, 2026-12-02; sostituisce le due forme di M12.7 e il titolo in `accent-text` del 2026-11-27): una
-  forma sola, scura e in rilievo in ogni tema (anche Aurora), così un suggerimento da una riga e uno da cinque hanno la
-  stessa forma e nessuno abbaglia. Il titolo è in `text-1` di peso medio, mai arancione (l'arancione dice "azione"); una
-  riga secondaria è `text-2`, mai `text-3`; i token d'accento si leggono come testo. Il significato non è mai solo nel
-  colore: una riga `ok`, `warn` o `err` ha l'icona del tipo (`check_circle`, `warning`, `error`, §9.10). I testi interi
-  delle celle tagliate di una tabella sono tutti uguali, senza titolo. Il `GameTooltip` del gioco serve solo per oggetti e
-  incantesimi, sempre attraverso `Tooltip.Item` e `Tooltip.Spell`, con le righe dell'addon nei colori del gioco
-  (`Theme.GameColor`); nessuna vista lo chiama da sé (`Tests/test_widgets.lua`), tranne il pulsante del menu degli addon
-  (`Core/Init.lua`), che quell'API richiede. Ritardo di comparsa ed Esc sul tooltip: non fatti (il tooltip si mostra
-  subito e sparisce quando il mouse esce).
-- **Card**: resta la riga di luce in cima dei temi scuri (è aspetto FDCP, §0); la card piena non ha più il bordo.
-- **Snackbar**: nessun segno colorato del tono (sui colori inversi non reggerebbe il contrasto). Il toast delle
-  notifiche (`UI/Toast.lua`) ha seguito queste regole da M12.8 al 2026-11-29; ora ha le sue (§9.12).
-- **Filtri** (#390, proprietario, 2026-12-02; sostituisce il chip filtro di M12.7): `Widgets.Chip` è di norma un
-  filtro **a casella**, senza riempimento e senza bordo; la casella c'è sempre, così un clic non sposta la fila (prima il
-  chip scelto si allargava della spunta e la fila si ridisponeva). `style = "chip"` tiene il chip di M3 per le scelte fra
-  più voci (`Widgets.ChipRow`) e le vere etichette; il chip scelto si allarga della spunta e chi li dispone per
-  larghezza li ridispone (`onResize`). I chip tondi (solo icona) restano chip.
-- **Chip nel colore di un ruolo** (issue #382, `Widgets.Chip` con `hue = { r, g, b }`): sempre pieno in quel colore del gioco, attenuato da spento (28 %), pieno da acceso con l'icona bianca, quasi trasparente da disabilitato; nessun bordo. Solo per i ruoli (`Assets.ROLE_COLORS`, i colori dei pulsanti dei ruoli del gioco); l'icona resta il segno che non dipende dal colore.
-- **Menu che si filtra scrivendo** (issue #382, `Widgets.Select` con `filter`): un campo di ricerca in cima al menu prende la tastiera quando si apre; scrivere tiene le voci che contengono il testo (maiuscole e minuscole uguali, senza colori né icone), Invio prende la prima, Esc chiude. Per le liste lunghe (le istanze di *Create group*).
+- **Segmented buttons dense by default** (32, 40 with `dense = false`): in Accord they sit only in bars, page selectors
+  and forms (§9.5). Every segment always keeps the place of the tick, so the choice moves nothing.
+- **A single pill silhouette** (#440, 2026-12-03): outline, fill of the chosen segment and state layer close
+  the ends of the row with the **same semicircle** (`circle`; for the outline `circle_ring_32` and `circle_ring_40`,
+  ring of 1 point, joined above and below by two lines), **never 9-slice**: the client drew the outline with corners
+  squarer than the choice.
+- **Drop-down field** 32 tall (the table only says the menu): it sits in toolbars. States (#387,
+  2026-12-02): on hover the `text-2` border and a state layer of `text-1` (8 %, pressed 10 %), open 2 points of
+  `control-active` and the arrow up, disabled at 38 %. Its menu is as wide as the field, even beyond 280, as M3 does for
+  a menu tied to a field; wider, up to 280, for a long entry. The menu is a child of the screen on the `FULLSCREEN_DIALOG`
+  strata, above everything (also above the controls of a dialog); with the menu open Up and Down move one row,
+  Enter chooses it and **Esc closes only the menu**, not the window (out of combat; the other keys go to the
+  game). An entry sits on one row: when cut, it is read in full in the tooltip. The filter while typing is #382.
+- **Drop-down menu with the bar** (owner, 2026-11-30; `Widgets.Select`): the menu shows at most **5 entries**
+  (`Widgets.MENU_ROWS`). With more entries it has on the right an always visible **scroll bar** (`border-subtle`
+  track, `text-3` thumb as in §9.9, 6 wide, responds over 16): it is dragged, a click on the track takes you there, the wheel
+  moves one row. The menu opens on the chosen entry and does not lose its place if the entries change while it is open. An
+  entry that is a **class** is written in the class colour, even in the closed field (in the light theme in `text-1`, like
+  names). Used in the *Class* filter of the roster and in the build dialog.
+- **Heights in the views** (M12.8): three sizes, `Widgets.HEIGHT`: 40 in dialogs and pages, 36 (`dense`) in
+  toolbars and form rows (buttons and fields), 32 for a button inside a list row.
+  Chips, drop-downs and segmented buttons stay at 32.
+- **Badge.** The `err` badge is for things to do (4 points per side, at most 34). Status labels (Online, Main,
+  version, counts that only inform) are the same widget in the tint of the state at 16 % (the `ok` and `warn` tints
+  on a solid `surface-1` base, so the contrast does not depend on the surface below, #495), with 8 points per side
+  and no maximum width: a red badge would say to act.
+- **Dialog**: the minimum of 280 always applies; the maximum of 560 applies to confirmations and choices, not to windows with a
+  long text or a table (diagnostics, export, backup, recruitment, review), which would be
+  unreadable.
+- **Tooltip** (#391, 2026-12-02; it replaces the two forms of M12.7 and the `accent-text` title of 2026-11-27): a
+  single form, dark and raised in every theme (also Aurora), so a one-line hint and a five-line one have the
+  same form and none dazzles. The title is in `text-1` of medium weight, never orange (orange says "action"); a
+  secondary row is `text-2`, never `text-3`; the accent tokens are read as text. The meaning is never in colour alone:
+  an `ok`, `warn` or `err` row has the type's icon (`check_circle`, `warning`, `error`, §9.10). The full texts
+  of the cut cells of a table are all alike, without a title. The game's `GameTooltip` serves only for items and
+  spells, always through `Tooltip.Item` and `Tooltip.Spell`, with the addon's rows in the game's colours
+  (`Theme.GameColor`); no view calls it by itself (`Tests/test_widgets.lua`), except the addon menu button
+  (`Core/Init.lua`), which that API requires. Appearance delay and Esc on the tooltip: not done (the tooltip shows
+  at once and disappears when the mouse leaves).
+- **Card**: the light line at the top of the dark themes remains (it is FDCP's look, §0); the filled card no longer has the border.
+- **Snackbar**: no coloured mark of the tone (on the inverse colours the contrast would not hold). The notification
+  toast (`UI/Toast.lua`) followed these rules from M12.8 to 2026-11-29; it now has its own (§9.12).
+- **Filters** (#390, owner, 2026-12-02; it replaces the filter chip of M12.7): `Widgets.Chip` is by default a
+  **checkbox** filter, without fill and without border; the box is always there, so a click does not move the row (before, the
+  chosen chip widened by the tick and the row rearranged itself). `style = "chip"` keeps the M3 chip for choices among
+  several entries (`Widgets.ChipRow`) and the true labels; the chosen chip widens by the tick and whoever lays them out by
+  width lays them out again (`onResize`). The round chips (icon only) remain chips.
+- **Chip in the colour of a role** (issue #382, `Widgets.Chip` with `hue = { r, g, b }`): always filled in that game colour, dimmed when off (28 %), filled when on with the white icon, nearly transparent when disabled; no border. Only for the roles (`Assets.ROLE_COLORS`, the colours of the game's role buttons); the icon remains the mark that does not depend on colour.
+- **Menu filtered by typing** (issue #382, `Widgets.Select` with `filter`): a search field at the top of the menu takes the keyboard when it opens; typing keeps the entries that contain the text (case-insensitive, without colours or icons), Enter takes the first, Esc closes. For long lists (the instances of *Create group*).
 
-**Stato (M12.8).** Le viste usano il kit secondo la tabella; `Tests/test_ui_m3.lua` apre ogni vista, pagina e i
-dialog principali della gilda inventata e controlla **al più un pulsante pieno** e le altezze. Le scelte:
+**Status (M12.8).** The views use the kit according to the table; `Tests/test_ui_m3.lua` opens every view, page and the
+main dialogs of the invented guild and checks **at most one filled button** and the heights. The choices:
 
-- **Il pulsante pieno** è l'azione che conclude il lavoro della vista (Salva la dichiarazione, Mi iscrivo, Chiama il
-  raduno, Candidati, Pubblica, Invia la richiesta, Rivedi). Dove un pulsante si ripete su ogni riga (Accetta, Invita,
-  Approva) è tonale; la pagina Impostazioni non ha un'azione principale e non ha pulsanti pieni. In un dialog il pieno
-  è a destra, "Annulla" e le alternative sono contornati, "Chiudi" accanto a un'azione è di testo.
-- **Riga scelta** in `secondary-container`: la tabella (`isSelected`) in Roster, Gruppi e Addon della gilda, e
-  `Widgets.Selection` nelle liste disegnate dalle viste (manuale e revisioni, richiesta aperta dal Centro azioni,
-  persona scelta nello schieramento). La barretta e la tinta d'accento di M6.14 non ci sono più.
-- **Righe**: 32 nelle tabelle e nelle liste; 36 quando contengono un pulsante (il pulsante è alto 32); 44 nelle righe
-  a due righe di testo. Gli elenchi di solo testo (Season, Eventi, Raduni, Disponibilità, Raid) non sono tabelle e
-  restano a 20 punti; le celle della mappa di disponibilità (26 × 20) sono un grafico.
-- **Campi a più righe** (`Widgets.TextArea`): lo stesso aspetto del campo di testo. **Chip** disposti a capo con
-  `Widgets.Flow` dove la larghezza non è fissa (colonne del roster, temi dei mentori, tipi dei gruppi).
-- **Toast** (`UI/Toast.lua`): le regole della snackbar (superate il 2026-11-29 da §9.12). **Finestra Gilda**: la tessera della linguetta scelta è
-  `secondary-container`, senza bagliore; il suo contatore è il badge del kit.
-- **Dialog**: il titolo è `:SetTitle` (title large); i pulsanti stanno a 24 punti dai bordi.
+- **The filled button** is the action that concludes the view's work (Save the declaration, Sign up, Call the
+  rally, Apply, Publish, Send the request, Review). Where a button repeats on every row (Accept, Invite,
+  Approve) it is tonal; the Settings page has no primary action and has no filled buttons. In a dialog the filled one
+  is on the right, "Cancel" and the alternatives are outlined, "Close" next to an action is text.
+- **Chosen row** in `secondary-container`: the table (`isSelected`) in Roster, Groups and guild Addons, and
+  `Widgets.Selection` in the lists drawn by the views (handbook and revisions, request opened from the Action Centre,
+  person chosen in the line-up). The little bar and the accent tint of M6.14 are gone.
+- **Rows**: 32 in tables and lists; 36 when they contain a button (the button is 32 tall); 44 in rows
+  of two lines of text. Text-only lists (Season, Events, Rallies, Availability, Raid) are not tables and
+  stay at 20 points; the cells of the availability map (26 × 20) are a chart.
+- **Multi-line fields** (`Widgets.TextArea`): the same look as the text field. **Chips** laid out wrapping with
+  `Widgets.Flow` where the width is not fixed (roster columns, mentor topics, group types).
+- **Toast** (`UI/Toast.lua`): the snackbar rules (superseded on 2026-11-29 by §9.12). **Guild window**: the tile of the chosen tab is
+  `secondary-container`, without glow; its counter is the kit's badge.
+- **Dialog**: the title is `:SetTitle` (title large); the buttons sit 24 points from the edges.
 
-Nulla di questo è provato nel client vero.
+None of this has been tried in the real client.
 
-**Revisione 2026-12-02 (UI-01, UI-03, UI-05, UI-11, UI-12), nei widget condivisi:**
+**Revision 2026-12-02 (UI-01, UI-03, UI-05, UI-11, UI-12), in the shared widgets:**
 
-- **Un Esc, uno strato.** L'Esc del gioco nasconde in un colpo tutti i frame visibili di `UISpecialFrames`. Un dialog con
-  nome, il menu (`Widgets.Menu`) e il pannello laterale della richiesta di banca, mentre sono aperti, tolgono dall'elenco
-  gli altri frame di Accord visibili (`Widgets.HoldEscape`) e li rimettono un frame dopo essersi chiusi: il primo Esc
-  chiude solo lo strato in cima, il secondo quello sotto, l'ultimo la finestra. Il dialog all'apertura si porta in primo
-  piano (`Raise`) e il velo ferma anche la rotella.
-- **Conferma con il secondo clic.** Un pulsante "premi, poi Confirm" sullo stesso posto si crea con `confirm = true`: un
-  clic che arriva entro `Widgets.CONFIRM_GUARD` (0,4 s) dal cambio della sua etichetta non vale, così un doppio clic
-  non conferma (voto e annullamento di un sondaggio, cancellazione dei kudos, *Clear* degli avvisi, Save/Cancel/Remove
-  dell'editor dei talenti, *Take back* e *Remove logo* del profilo pubblico).
-- **Una sola regola per le azioni distruttive** (revisione U-07, #488): ciò che cancella, rimuove, annulla o azzera e non
-  si rifà con un clic chiede il secondo clic (*Confirm*, `CONFIRM_BUTTON`, con `Widgets.Confirmed`, stessa guardia di
-  0,4 s): *Cancel* e *Fulfilled* delle richieste di banca, *Remove label*, *Clear absence* (ufficiali), *Delete the note*,
-  *Cancel entry*, *Close season*, *Reset to defaults* delle soglie di inattività, *Discard changes* del profilo pubblico e
-  *Reset* del testo di risposta alle candidature. Da un menu del clic destro la voce vale come primo clic: *Confirm*
-  appare sul pulsante della riga o nel dialog. Ciò che si rifà subito (togliere una riga dalla lista della spesa o dai
-  desideri, chiudere un gruppo o un raduno, la propria assenza, le colonne) resta a un clic.
-- **Limiti in byte.** `Widgets.EditBox` con `maxBytes` ferma il testo al limite in byte dei dati, a un carattere intero
+- **One Esc, one layer.** The game's Esc hides in one go all the visible frames of `UISpecialFrames`. A named dialog, the menu (`Widgets.Menu`) and the side panel of the bank request, while they are open, remove from the list
+  the other visible Accord frames (`Widgets.HoldEscape`) and put them back one frame after closing: the first Esc
+  closes only the top layer, the second the one below, the last the window. The dialog on opening brings itself to the
+  front (`Raise`) and the veil also stops the wheel.
+- **Confirmation with the second click.** A "press, then Confirm" button in the same place is created with `confirm = true`: a
+  click that arrives within `Widgets.CONFIRM_GUARD` (0.4 s) of the change of its label does not count, so a double click
+  does not confirm (vote and cancellation of a poll, deleting kudos, *Clear* of the notices, Save/Cancel/Remove
+  of the talent editor, *Take back* and *Remove logo* of the public profile).
+- **A single rule for destructive actions** (review U-07, #488): what deletes, removes, cancels or zeroes and cannot be
+  redone with a click asks for the second click (*Confirm*, `CONFIRM_BUTTON`, with `Widgets.Confirmed`, the same guard of
+  0.4 s): *Cancel* and *Fulfilled* of the bank requests, *Remove label*, *Clear absence* (officers), *Delete the note*,
+  *Cancel entry*, *Close season*, *Reset to defaults* of the inactivity thresholds, *Discard changes* of the public profile and
+  *Reset* of the application reply text. From a right-click menu the entry counts as the first click: *Confirm*
+  appears on the row's button or in the dialog. What can be redone at once (removing a row from the shopping list or from the
+  wish list, closing a group or a rally, one's own absence, the columns) stays at one click.
+- **Limits in bytes.** `Widgets.EditBox` with `maxBytes` stops the text at the data's limit in bytes, at a whole character
   ([SPEC-27 LANG-63](SPEC-27-languages.md)).
-- **Larghezze.** Una larghezza data a un pulsante è un minimo: un'etichetta più lunga (una traduzione) lo allarga, con o
-  senza icona. Il titolo di una colonna sta nella colonna (meno lo spazio della freccia), su una riga, tagliato con i
-  puntini e intero nel tooltip; è in maiuscolo con `Normalize.Upper` (accenti e cirillico compresi).
-- **Ordinamento.** Una cella il cui testo si legge come un numero si ordina come numero solo se è finito: "nan" e "inf"
-  (un giocatore che si chiama Nan) restano testi, e un valore NaN conta come vuoto.
+- **Widths.** A width given to a button is a minimum: a longer label (a translation) widens it, with or
+  without icon. The title of a column sits in the column (minus the room for the arrow), on one row, cut with
+  ellipsis and whole in the tooltip; it is in capitals with `Normalize.Upper` (accents and Cyrillic included).
+- **Sorting.** A cell whose text reads as a number sorts as a number only if it is finite: "nan" and "inf"
+  (a player named Nan) remain texts, and a NaN value counts as empty.
 
-### 9.9 Tabelle sempre ordinabili (proprietario, 2026-11-27)
+### 9.9 Always-sortable tables (owner, 2026-11-27)
 
-**La corsia di scorrimento** (#388, #386, 2026-12-02): ogni tabella tiene a destra una corsia di 12 punti
-(`Widgets.TABLE_LANE`) dove sta la barra di scorrimento; righe e colonne finiscono prima, così un pulsante (anche le
-icone di riga di #442), un numero o un testo dell'ultima colonna non vanno mai sotto la barra. La corsia c'è anche
-quando l'elenco non scorre (le colonne non si spostano quando comincia a scorrere); solo le tabelle senza barra
-(`noScrollbar`, dentro una pagina che scorre) non la tengono.
+**The scroll lane** (#388, #386, 2026-12-02): every table keeps on the right a 12-point lane
+(`Widgets.TABLE_LANE`) where the scroll bar sits; rows and columns end before it, so a button (also the
+row icons of #442), a number or a text of the last column never go under the bar. The lane is there even when
+the list does not scroll (the columns do not move when it starts to scroll); only tables without a bar
+(`noScrollbar`, inside a page that scrolls) do not keep it.
 
-**La barra di scorrimento** (#460, revisione A-01, 2026-12-03; sostituisce l'indicatore di 4 punti che non si poteva
-trascinare). È la stessa barra di elenchi di scelta, menu laterali e scheda del membro (`Widgets.ScrollBar`; nella
-scheda scorre a punti, sta nel margine destro e il clic sul binario sfoglia a pagine, senza Pag Su e Pag Giù):
+**The scroll bar** (#460, review A-01, 2026-12-03; it replaces the 4-point indicator that could not be
+dragged). It is the same bar as choice lists, side menus and the member card (`Widgets.ScrollBar`; in the
+card it scrolls in points, sits in the right margin and a click on the track pages, without Page Up and Page Down):
 
-| Aspetto | Regola |
+| Aspect | Rule |
 |---|---|
-| Quando c'è | solo se le righe sono più di quelle visibili; altrimenti è nascosta |
-| Misure | binario e cursore larghi 6 (`Widgets.SCROLL_WIDTH`) al centro della corsia; **risponde su tutti i 12 punti** della corsia e non oltre, quindi mai sui pulsanti delle righe |
-| Cursore | alto quanto la parte visibile dell'elenco, almeno 24; la posizione dice dove si è |
-| Trascinare | il cursore si tiene dove è stato preso e porta alla riga corrispondente |
-| Clic sul binario | **una pagina** (le righe visibili) verso il puntatore, una per clic. Nei menu a tendina e laterali resta il salto di §9.6 |
-| Rotella | tre righe, come prima, anche sopra la barra |
-| Pag Su / Pag Giù | una pagina, con il puntatore sopra la tabella (sotto) |
-| Colori (`Widgets.SCROLL_TOKENS`) | binario `border-subtle`, cursore `text-3`; al passaggio `text-2`, mentre è tenuto `text-1`. Valgono per **tutte** le barre dell'addon (prima il cursore era `outline`, sotto 3:1 sul binario) |
-| Dimensione dell'interfaccia | trascinamento e clic leggono il puntatore nelle unità della barra (§9.15), quindi valgono a ogni scala |
+| When it is there | only if the rows are more than the visible ones; otherwise it is hidden |
+| Sizes | track and thumb 6 wide (`Widgets.SCROLL_WIDTH`) in the centre of the lane; **it responds over all 12 points** of the lane and no further, so never on the row buttons |
+| Thumb | as tall as the visible part of the list, at least 24; the position says where one is |
+| Dragging | the thumb stays where it was grabbed and takes you to the corresponding row |
+| Click on the track | **one page** (the visible rows) toward the pointer, one per click. In drop-down and side menus the jump of §9.6 remains |
+| Wheel | three rows, as before, also above the bar |
+| Page Up / Page Down | one page, with the pointer over the table (below) |
+| Colours (`Widgets.SCROLL_TOKENS`) | track `border-subtle`, thumb `text-3`; on hover `text-2`, while held `text-1`. They apply to **all** the bars of the addon (before the thumb was `outline`, below 3:1 on the track) |
+| Interface size | dragging and clicking read the pointer in the bar's units (§9.15), so they hold at every scale |
 
-Contrasto del cursore sul binario (il binario composto sulla superficie sotto; WCAG 1.4.11, minimo 3:1), il caso
-peggiore tra `bg`, `surface-1`, `surface-2`, `surface-3` e `raised`; la modalità di visione dei colori (§10) non cambia
-questi token:
+Contrast of the thumb on the track (the track composed on the surface below; WCAG 1.4.11, minimum 3:1), the worst
+case among `bg`, `surface-1`, `surface-2`, `surface-3` and `raised`; the colour-vision mode (§10) does not change
+these tokens:
 
-| Tema | `text-3` (a riposo) | `text-2` (passaggio) | `text-1` (tenuto) |
+| Theme | `text-3` (at rest) | `text-2` (hover) | `text-1` (held) |
 |---|---|---|---|
-| Nebula | 4,14 | 6,66 | 11,04 |
-| Aurora | 4,33 | 6,09 | 12,37 |
-| Accord | 3,60 | 5,54 | 7,46 |
+| Nebula | 4.14 | 6.66 | 11.04 |
+| Aurora | 4.33 | 6.09 | 12.37 |
+| Accord | 3.60 | 5.54 | 7.46 |
 
-**Tasti.** Le tabelle non hanno un fuoco della tastiera (nel kit ce l'hanno solo i campi di testo), quindi Pag Su e
-Pag Giù valgono **con il puntatore sopra la tabella**. La tastiera è presa solo allora, solo mentre la barra si vede
-(`t.keys` è suo figlio) e **mai in combattimento**: il gioco protegge `SetPropagateKeyboardInput` in combattimento, e
-senza di lui il frame tratterrebbe tutti i tasti. Gli altri tasti (Esc compreso) vanno al gioco; con un campo di testo
-attivo i tasti vanno al campo. La prova del puntatore è geometrica (`IsMouseOver`): un riquadro disegnato sopra la
-tabella non la ferma. Non provato nel client vero.
+**Keys.** Tables have no keyboard focus (in the kit only the text fields have it), so Page Up and
+Page Down apply **with the pointer over the table**. The keyboard is taken only then, only while the bar is visible
+(`t.keys` is its child) and **never in combat**: the game protects `SetPropagateKeyboardInput` in combat, and
+without it the frame would hold all the keys. The other keys (Esc included) go to the game; with a text field
+active the keys go to the field. The pointer test is geometric (`IsMouseOver`): a box drawn over the
+table does not stop it. Not tried in the real client.
 
-**Larghezza minima di una colonna** (#389, 2026-12-02): una colonna flessibile con `minWidth` prende quella larghezza
-prima che le altre si dividano il resto; su una colonna di nomi sostituisce la misura dei 30 caratteri. La colonna
-*Oggetto* delle richieste della banca è almeno 160 e prende la parte più grande dello spazio libero (2,4 contro 1,4 del
-richiedente e 1,0 dei dettagli).
+**Minimum width of a column** (#389, 2026-12-02): a flexible column with `minWidth` takes that width
+before the others share the rest; on a column of names it replaces the measure of 30 characters. The
+*Item* column of the bank requests is at least 160 and takes the larger part of the free space (2.4 against 1.4 for the
+requester and 1.0 for the details).
 
-**Colonna dei nomi** (proprietario, 2026-12-01): una colonna con i nomi dei giocatori è larga almeno quanto un'icona, due spazi e 30 caratteri del font Body (`Widgets.NameWidth()`). `Widgets.DataTable` la riconosce dall'id (`Widgets.PERSON_IDS`: `name`, `who`, `author`, `by`, `from`…) o da `person = true`; `person = false` la esclude. Una colonna fissa di nomi non si restringe sotto quella misura; una flessibile la prende prima che le altre si dividano il resto.
+**Names column** (owner, 2026-12-01): a column with player names is at least as wide as an icon, two spaces and 30 characters of the Body font (`Widgets.NameWidth()`). `Widgets.DataTable` recognises it by the id (`Widgets.PERSON_IDS`: `name`, `who`, `author`, `by`, `from`…) or by `person = true`; `person = false` excludes it. A fixed column of names does not shrink below that size; a flexible one takes it before the others share the rest.
 
-- **Ogni elenco a colonne** è una `Widgets.DataTable` con l'**intestazione**. Il clic su una colonna ordina **crescente**, un secondo clic **decrescente**, e la colonna ordinata ha la freccia e il colore `accent-text`. Nessun elenco a colonne fatto a mano.
-- Una colonna che non ha senso ordinare (un pulsante, un'icona d'azione) non ha clic, e la sua intestazione resta vuota o porta il nome senza freccia.
-- **Gli elenchi a card senza colonne** (pagine del manuale, annunci della bacheca) hanno un menu **"Ordina per"** con lo stesso comportamento: la voce scelta e poi crescente o decrescente.
-- L'ordinamento scelto si ricorda per vista e personaggio, come nel Roster.
+- **Every list with columns** is a `Widgets.DataTable` with the **header**. A click on a column sorts **ascending**, a second click **descending**, and the sorted column has the arrow and the `accent-text` colour. No hand-made list with columns.
+- A column that makes no sense to sort (a button, an action icon) has no click, and its header stays empty or carries the name without an arrow.
+- **Card lists without columns** (handbook pages, board announcements) have a **"Sort by"** menu with the same behaviour: the chosen entry and then ascending or descending.
+- The chosen sort is remembered per view and character, as in the Roster.
 
-**Realizzazione (M13.8).**
+**Implementation (M13.8).**
 
-- **Tabella** (`Widgets.DataTable`): un clic ordina crescente, il secondo decrescente; le righe senza valore (vuoto) vanno
-  **in fondo nei due versi**; a parità resta l'ordine dato dalla vista. Con `memory` la scelta è salvata in
-  `char.ui.tableSort[<tabella>]`; il Roster continua con `char.ui.sort`. `sort` è l'ordine iniziale con la sua freccia;
-  senza, vale l'ordine dei dati, senza freccia. `level` tiene le righe annidate sotto la propria (i creatori sotto la
-  ricetta, gli account sotto la fascia nella revisione).
-- **Senza clic**: le colonne dei pulsanti, delle icone senza titolo e il posto in classifica (`#` di Like e Donazioni,
-  che segue l'ordine scelto).
-- **Menu "Ordina per"** (`Widgets.SortMenu`): le pagine del manuale (ordine del manuale, titolo, ultima modifica; le
-  frecce per spostare una pagina ci sono solo nell'ordine del manuale) e i mentori suggeriti (suggeriti, nome, entrata).
-- **Pagine miste** (`Widgets.Sheet`): Season, Eventi, Raid, Raduni, l'indice Sociale e la Mappa dei gruppi sono pagine
-  di righe di testo in cui ogni elenco a colonne è una tabella alta quanto le righe che mostra; la rotella scorre la
-  pagina intera. La pagina del loot ha la tabella dei costi.
-- **Non sono tabelle**: i paragrafi di nomi separati da virgole (risposte, formazione, chi manca, disponibilità), le
-  schede, il riepilogo all'accesso, la lista di benvenuto e le impostazioni (moduli, non elenchi). La griglia della
-  disponibilità è un grafico.
-- La lista delle richieste in banca (*Inbox*, per tutti dal 2026-12-01) non ha chip di ordinamento e sta su una riga per
-  richiesta.
+- **Table** (`Widgets.DataTable`): a click sorts ascending, the second descending; rows without a value (empty) go
+  **to the bottom in both directions**; on a tie the order given by the view remains. With `memory` the choice is saved in
+  `char.ui.tableSort[<table>]`; the Roster continues with `char.ui.sort`. `sort` is the initial order with its arrow;
+  without it, the order of the data applies, without an arrow. `level` keeps nested rows under their own (the crafters under the
+  recipe, the accounts under the band in the review).
+- **Without a click**: the columns of buttons, of icons without a title and the rank place (`#` of Likes and Donations,
+  which follows the chosen order).
+- **"Sort by" menu** (`Widgets.SortMenu`): the handbook pages (handbook order, title, last edit; the
+  arrows to move a page exist only in the handbook order) and the suggested mentors (suggested, name, joined).
+- **Mixed pages** (`Widgets.Sheet`): Season, Events, Raid, Rallies, the Social index and the Map of the groups are pages
+  of text rows in which every list with columns is a table as tall as the rows it shows; the wheel scrolls the
+  whole page. The loot page has the cost table.
+- **They are not tables**: paragraphs of names separated by commas (answers, line-up, who is missing, availability), the
+  cards, the login summary, the welcome list and the settings (forms, not lists). The availability grid
+  is a chart.
+- The list of bank requests (*Inbox*, for everyone since 2026-12-01) has no sort chips and sits on one row per
+  request.
 
-Non provato nel client vero.
+Not tried in the real client.
 
-### 9.10 Icone: Material Symbols (proprietario, 2026-11-27)
+### 9.10 Icons: Material Symbols (owner, 2026-11-27)
 
-- **Tutte le icone dell'interfaccia propria di Accord** vengono da **Material Symbols Rounded** di Google (licenza **Apache 2.0**, compatibile con GPL-3, citata in `docs/third-party.md` e nei crediti). Sono **vuote** (outlined) di norma, **piene** (filled) per lo stato attivo: la vista scelta, l'interruttore acceso, il filtro scelto. **Due eccezioni, sempre piene** (proprietario, 2026-11-29): le icone delle pagine della destinazione **Gruppi** (il tipo di un gruppo, i segni di una missione, i ruoli) e le **tre icone dei ruoli** in tutto l'addon.
-- **Un solo insieme di icone dei ruoli** (proprietario, 2026-11-29): `shield` (tank), `medical_services` (guaritore) e `swords` (danni), quelle del roster, piene. Ogni posto che mostra un ruolo usa queste; nessun'altra immagine, lettera, texture o atlante del gioco sta per un ruolo. **Posti del cercagruppi** (issue #557, [SPEC-22 §7.4](SPEC-22-group-finder.md#74-lelenco); prende il posto della regola di M18.3, «il posto libero è l'icona vuota»): le icone sono **sempre piene**, **bianche** se il posto è libero e **nel colore del ruolo** (`Assets.RoleColor`, quello dei pulsanti Tank, Healer e Damage) se è occupato. Perché il bianco e i colori si vedano nel tema chiaro e sulla riga scelta, ogni icona di posto ha dietro un **fondo scuro** (`bg` nei temi scuri, `text-1` in quello chiaro); una riga chiusa le attenua al 45%. **Solo nelle modalità di visione dei colori** rosso-verde e blu-giallo il posto libero è anche l'icona **vuota** (`Assets.SetSlotIcon`), l'unico caso di un ruolo vuoto, così libero e occupato differiscono per la forma e non solo per il colore. Un annuncio di M9, senza ruoli, resta con la persona nel colore del testo.
-- Le icone si costruiscono con uno strumento in `tools/` in **un solo atlante** che contiene solo le icone usate, con i nomi di Material Symbols (`groups`, `inventory_2`, `menu_book`…). Il foglio di icone disegnato da Accord (`Media/icons.tga`) va via.
-- Misure: 20 punti nei pulsanti e nelle schede, 24 nella barra di navigazione, 18 nei chip; colore del ruolo del contenuto (§9.1).
-- **Un'eccezione a Material Symbols: il drago** (proprietario, 2026-11-30). I raid hanno `dragon`, la testa di un drago di profilo **disegnata da noi** (Material Symbols non ne ha), con la licenza GPL-3 del resto dell'addon: poligoni sulla griglia di 24 unità in `OWN_GLYPHS` di `tools/make_icons.py`, supercampionati come gli altri glifi; piena è la sagoma con l'occhio vuoto, vuota è un tratto di 1,6 unità lungo il bordo interno con l'occhio pieno. Sta per i raid: la destinazione *Raid*, la scheda *Raid e loot* e i boss uccisi della *Legacy*. Le spade restano il ruolo danni (e il tipo PvP di un gruppo).
-- **Restano le icone del gioco** dove dicono una cosa del gioco: classi, oggetti, ricette, istanze.
-- Un'icona sola, senza testo, ha **sempre un tooltip** con il suo nome.
+- **All the icons of Accord's own interface** come from Google's **Material Symbols Rounded** (**Apache 2.0** licence, compatible with GPL-3, cited in `docs/third-party.md` and in the credits). They are **outlined** by default, **filled** for the active state: the chosen view, the switch on, the chosen filter. **Two exceptions, always filled** (owner, 2026-11-29): the icons of the pages of the **Groups** destination (the type of a group, the marks of a quest, the roles) and the **three role icons** throughout the addon.
+- **A single set of role icons** (owner, 2026-11-29): `shield` (tank), `medical_services` (healer) and `swords` (damage), those of the roster, filled. Every place that shows a role uses these; no other image, letter, texture or game atlas stands for a role. **Group finder slots** (issue #557, [SPEC-22 §7.4](SPEC-22-group-finder.md#74-lelenco); it takes the place of the M18.3 rule, "the free slot is the outlined icon"): the icons are **always filled**, **white** if the slot is free and **in the role colour** (`Assets.RoleColor`, that of the Tank, Healer and Damage buttons) if it is taken. So that the white and the colours show in the light theme and on the chosen row, every slot icon has a **dark background** behind it (`bg` in the dark themes, `text-1` in the light one); a closed row dims them to 45 %. **Only in the red-green and blue-yellow colour-vision modes** the free slot is also the **outlined** icon (`Assets.SetSlotIcon`), the only case of an outlined role, so free and taken differ by shape and not only by colour. An M9 announcement, without roles, stays with the person in the text colour.
+- The icons are built with a tool in `tools/` into **a single atlas** that contains only the icons used, with the Material Symbols names (`groups`, `inventory_2`, `menu_book`…). The icon sheet drawn by Accord (`Media/icons.tga`) goes away.
+- Sizes: 20 points in buttons and tabs, 24 in the navigation rail, 18 in chips; colour of the content's role (§9.1).
+- **An exception to Material Symbols: the dragon** (owner, 2026-11-30). The raids have `dragon`, a dragon's head in profile **drawn by us** (Material Symbols has none), under the GPL-3 licence of the rest of the addon: polygons on the 24-unit grid in `OWN_GLYPHS` of `tools/make_icons.py`, supersampled like the other glyphs; the filled one is the silhouette with the empty eye, the outlined one is a stroke 1.6 units wide along the inner edge with the filled eye. It stands for the raids: the *Raid* destination, the *Raid and loot* tab and the killed bosses of the *Legacy*. The swords remain the damage role (and the PvP type of a group).
+- **The game's icons remain** where they say something of the game: classes, items, recipes, instances.
+- A lone icon, without text, **always has a tooltip** with its name.
 
-**Realizzazione (M13.6).**
+**Implementation (M13.6).**
 
-- **Fonte**: il font variabile `MaterialSymbolsRounded[FILL,GRAD,opsz,wght].ttf` del repository ufficiale
+- **Source**: the variable font `MaterialSymbolsRounded[FILL,GRAD,opsz,wght].ttf` from the official repository
   `google/material-design-icons`, commit `10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7` (2026-10-23). `tools/make_icons.py`
-  lo scarica in `tools/.cache/` (non versionata), ne controlla lo SHA-256 e disegna i glifi con peso 400, grado 0,
-  dimensione ottica 24. Il font non si distribuisce.
-- **Atlante**: `Media/symbols.tga`, 1024 × 1024 (da M18.8; prima 1024 × 512, e prima ancora 512 × 512), celle di 48 px,
-  21 per riga (21 righe, 441 posti): 131 glifi vuoti (dal 2026-11-29 anche quelli degli avvisi, §9.12; dal 2026-11-30 quelli di
-  pulsanti, schede, filtri, stati, card, del cercagruppi, l'insetto `bug_report` del feedback e la campana barrata `notifications_off` degli avvisi e i badge dei like, [SPEC-07](SPEC-07-reputation-social.md), e dal menu laterale della Banca `inbox`, `assignment` e `receipt_long`, e `cancel` dei pulsanti delle richieste, e `hub` del menu della Reputazione), poi 79 pieni (le nove
-  destinazioni di §9.11, le icone delle schede, il cuore, il punto, i tre ruoli, le icone delle pagine di Gruppi, quelle del menu della Banca, `forum` e `hub` di quello della Reputazione e `heart_broken`, perché tutti i badge dei like sono pieni). Il testo di Apache 2.0 è in
-  `Media/symbols-LICENSE.txt`. Con le icone dei ranghi della banca (`eco`, `back_hand`, `savings`, `money_bag`,
-  [BANK-28](SPEC-08-guild-bank.md)) l'atlante di 1024 × 512 era **pieno** (210 di 210); M18.8 lo porta a 1024 × 1024 per le icone della destinazione Build (`build`, `park`, `apparel`, `analytics`, vuote e piene, [SPEC-24 §2.2](SPEC-24-builds.md#22-the-destination-and-its-five-pages)): 135 vuote e 83 piene, 218 di 441. Il file è di 4 MB (TGA non compresso); un'icona nuova vuole il riavvio del gioco.
-- **Ricerca, filtri e Stacca** (2026-11-30): la casella di ricerca ha la lente `search` a sinistra e, quando c'è
-  testo, la croce che la svuota (`opts.search` di `Widgets.EditBox`); i filtri a chip hanno la loro icona (`sensors`
-  in linea, `switch_account` per account, `person` solo le mie, `inventory_2` anche le chiuse, `handyman` posso
-  aiutare), piena quando il chip è acceso, senza spunta; *Stacca* è solo icona (`open_in_new`) con il tooltip.
-- **Pagine vuote** (2026-11-30): una tabella vuota mostra al centro l'icona del modulo (32, `text-3`), la frase e, dove
-  c'è un passo ovvio, un pulsante tonale (`emptyIcon` ed `emptyAction` di `Widgets.DataTable`: *Pubblica un gruppo*
-  nel cercagruppi, *Ricette della gilda* negli Ordini). Una tabella più bassa di 120 mostra solo la frase. Dal #459 (revisione
-  U-05) ogni tabella con una frase ha l'icona, e il pulsante c'è dove la frase nomina un'azione (*Tutte le ricette* nel
-  catalogo, *Nuova richiesta* nell'Inbox della banca, *Azzera i filtri* nel Roster). Dove le righe arrivano dai compagni di
-  gilda (ricette, gruppi, dichiarazioni di season) la frase aggiunge che contano solo quelli con Accord e quanti sono online
-  ora (`Widgets.CountedOnly`, U-04).
-- **Titoli delle card** (2026-11-30): ogni card delle Impostazioni (anche della pagina Comunità) e ogni sezione della
-  scheda del membro ha la sua icona in `accent-text` prima del titolo (`Card.SECTION_ICONS`).
-- **Messaggi di esito** (2026-11-30): una riga di stato che dice fatto, attenzione o errore comincia con la sua icona
-  (`check_circle`, `warning`, `error`) nel colore del tono, così non lo dice il solo colore (`Widgets.Say`; nei test
-  `said(testo)` rilegge le parole senza l'icona).
-- **Dimensione dell'interfaccia** (2026-11-30): *Impostazioni → Aspetto*, un menu da 80 % a 130 % (a passi di 10) che
-  scala la finestra di Accord intera (`Window.Scale`, `account.settings.windowScale`); resta sullo schermo e il pannello
-  nella finestra della gilda non cambia. È un menu e non un cursore perché il cursore si muoverebbe sotto il puntatore.
-  Dal 2026-12-03 (#457) scala anche dialoghi, menu, tooltip, avvisi e icone fluttuanti: [§9.15](#915-accessibilità-la-dimensione-dellinterfaccia-issue-457-revisione-a-02-2026-12-03).
-- **Bersagli** (2026-11-30): il segno di un gruppo nel Roster per account è un'icona (`chevron_right`, aperto
-  `expand_more`) in un'area di 32 × 32 (era il carattere "+"/"−" largo 18); la maniglia di ridimensionamento risponde su
-  24 × 24 con il segno di 14; le scelte di un sondaggio sono alte 32 (erano 22) e il dettaglio cresce con loro.
-- **Parole dell'interfaccia in italiano** (proprietario, 2026-11-30): *inserzione* nel Mercato e *annuncio* in Home;
-  *Primati* (Legacy), *Registro roster* (Timeline degli ufficiali), *Storico MOTD*; *Community*, *Rimuovi*, *Healer*,
+  downloads it into `tools/.cache/` (not versioned), checks its SHA-256 and draws the glyphs with weight 400, grade 0,
+  optical size 24. The font is not distributed.
+- **Atlas**: `Media/symbols.tga`, 1024 × 1024 (since M18.8; before 1024 × 512, and before that 512 × 512), cells of 48 px,
+  21 per row (21 rows, 441 places): 131 outlined glyphs (since 2026-11-29 also those of the notices, §9.12; since 2026-11-30 those of
+  buttons, tabs, filters, states, cards, of the group finder, the `bug_report` bug of the feedback and the crossed-out bell `notifications_off` of the notices and the likes badges, [SPEC-07](SPEC-07-reputation-social.md), and from the Bank's side menu `inbox`, `assignment` and `receipt_long`, and `cancel` of the request buttons, and `hub` of the Reputation menu), then 79 filled (the nine
+  destinations of §9.11, the tab icons, the heart, the dot, the three roles, the icons of the Groups pages, those of the Bank menu, `forum` and `hub` of that of Reputation and `heart_broken`, because all the likes badges are filled). The text of Apache 2.0 is in
+  `Media/symbols-LICENSE.txt`. With the bank rank icons (`eco`, `back_hand`, `savings`, `money_bag`,
+  [BANK-28](SPEC-08-guild-bank.md)) the 1024 × 512 atlas was **full** (210 of 210); M18.8 takes it to 1024 × 1024 for the icons of the Builds destination (`build`, `park`, `apparel`, `analytics`, outlined and filled, [SPEC-24 §2.2](SPEC-24-builds.md#22-the-destination-and-its-five-pages)): 135 outlined and 83 filled, 218 of 441. The file is 4 MB (uncompressed TGA); a new icon needs a game restart.
+- **Search, filters and Detach** (2026-11-30): the search box has the `search` magnifier on the left and, when there is
+  text, the cross that clears it (`opts.search` of `Widgets.EditBox`); the chip filters have their own icon (`sensors`
+  online, `switch_account` by account, `person` only mine, `inventory_2` also the closed, `handyman` I can
+  help), filled when the chip is on, without a tick; *Detach* is icon only (`open_in_new`) with the tooltip.
+- **Empty pages** (2026-11-30): an empty table shows in the centre the module's icon (32, `text-3`), the sentence and, where
+  there is an obvious step, a tonal button (`emptyIcon` and `emptyAction` of `Widgets.DataTable`: *Publish a group*
+  in the group finder, *Guild recipes* in the Orders). A table shorter than 120 shows only the sentence. Since #459 (review
+  U-05) every table with a sentence has the icon, and the button is there where the sentence names an action (*All recipes* in the
+  catalogue, *New request* in the bank Inbox, *Reset filters* in the Roster). Where the rows come from guild
+  mates (recipes, groups, season declarations) the sentence adds that only those with Accord count and how many are online
+  now (`Widgets.CountedOnly`, U-04).
+- **Card titles** (2026-11-30): every card of the Settings (also of the Community page) and every section of the
+  member card has its icon in `accent-text` before the title (`Card.SECTION_ICONS`).
+- **Outcome messages** (2026-11-30): a status row that says done, warning or error begins with its icon
+  (`check_circle`, `warning`, `error`) in the colour of the tone, so colour alone does not say it (`Widgets.Say`; in the tests
+  `said(text)` re-reads the words without the icon).
+- **Interface size** (2026-11-30): *Settings → Appearance*, a menu from 80 % to 130 % (in steps of 10) that
+  scales the whole Accord window (`Window.Scale`, `account.settings.windowScale`); it stays on screen and the panel
+  in the guild window does not change. It is a menu and not a slider because the slider would move under the pointer.
+  Since 2026-12-03 (#457) it also scales dialogs, menus, tooltips, notices and floating icons: [§9.15](#915-accessibility-the-interface-size-issue-457-review-a-02-2026-12-03).
+- **Targets** (2026-11-30): the mark of a group in the Roster by account is an icon (`chevron_right`, open
+  `expand_more`) in a 32 × 32 area (it was the "+"/"−" character 18 wide); the resize handle responds over
+  24 × 24 with the mark of 14; the choices of a poll are 32 tall (they were 22) and the detail grows with them.
+- **Interface words in Italian** (owner, 2026-11-30): *inserzione* in the Market and *annuncio* in Home;
+  *Primati* (Legacy), *Registro roster* (officers' Timeline), *Storico MOTD*; *Community*, *Rimuovi*, *Healer*,
   *Raid*, *Segna tutto come letto*.
-- **Contrasto** (proprietario, 2026-11-30; cambia i valori ereditati da FDCP, §4): il token nuovo `outline` per il
-  bordo dei controlli (Nebula `#6D637D`, Aurora `#748493`, Accord `#65867F`: almeno 3:1 su `bg` e `surface-1…3`;
-  prima 1,3–1,5:1), e in Aurora `ok` `#176A46` e `warn` `#835300` (le etichette di stato erano a 3,8:1 e 4,0:1, ora
-  almeno 4,5:1). `Tests/test_theme.lua` li controlla.
-- **Strumenti ufficiali negli Eventi** (2026-11-30): le righe degli ufficiali (nuovo evento, Raid-Helper, nomi da
-  abbinare, schieramento) stanno sotto il pulsante *Strumenti ufficiali* (`shield_person`), che le apre e le chiude
-  (`expand_more` / `chevron_right`); aperte di norma, la scelta è del personaggio (`char.ui.eventsTools`).
-- **Aiuto sulle pagine** (2026-11-30; **dal 2026-12-02**, #381, in fondo a destra della riga delle pagine, sempre nello
-  stesso posto con o senza la casella di ricerca, che sta alla sua sinistra; nella finestra Gilda a sinistra di Stacca,
-  lingua e Feedback): il pulsante `help` dice a
-  parole a cosa serve la pagina, sotto il mouse e al clic (`Shell.PAGE_HELP`; una pagina nuova aggiunge la sua frase,
-  e un test lo controlla).
-- **Icone dei pulsanti** (2026-11-30): la stessa azione ha la stessa icona ovunque, dalla tabella `Assets.ACTIONS` di
-  `UI/Assets.lua` (chiave del testo → icona; `Assets.ActionIcon`): nuovo `add`, modifica `edit`, elimina `delete`,
-  salva `save`, indietro `arrow_back`, esporta `file_export`, importa `upload_file`, sussurra `chat`, condividi
-  `share`, apri il gioco o un altro addon e *Stacca* `open_in_new`, e così via. Annulla, Chiudi, Avanti e Conferma non
-  ne hanno; la lista della spesa ha le icone del carrello (proprietario, 2026-11-30): aggiungere `add_shopping_cart`
-  (anche *Aggiungi alla lista* in una riga delle ricette), togliere `remove_shopping_cart`, svuotare
-  `shopping_cart_off`; un pulsante in una riga stretta di un elenco resta di solo testo, **tranne** quelli delle richieste
-  alla banca (proprietario, 2026-11-30): *Approva* `check`, *Rifiuta* `close`, *Consegnata* `done_all`, *Annulla*
-  `cancel`, in un pulsante compatto (icona 16); quando le etichette non stanno nella colonna restano le sole icone, con
-  il nome nel tooltip. Un pulsante a larghezza fissa, con o senza
-  icona, si allarga se il contenuto non ci sta (UI-11).
-- **Icone dei gruppi** (proprietario, 2026-11-30): `group` la destinazione Gruppi sulla barra (proprietario, 2026-11-30: `group_eye` era uguale a quella del cercagruppi), `group_eye` il cercagruppi (avvisi e *Trova un gruppo*), `group_add` pubblica un
-  gruppo, `group` un gruppo in elenco (vuota) e un gruppo **pieno** (piena), `group_remove` chiudere un gruppo e un
-  gruppo uscito dall'elenco, `person_check` invitare o accettare in gruppo, `person_cancel` rifiutare una richiesta,
-  `person_add` aggiungere un amico (e i contatti BattleTag e Discord nella scheda del membro).
-- **Nomi**: `UI/Assets.lua` ripete le liste dello strumento (`tools/check_addon.py` le confronta). `IconCoords(nome,
-  filled)` accetta i nomi di Accord (`cross`, `bell`, `hammer` → `construction`…) e quelli di Material Symbols; un'icona
-  senza variante piena risponde con quella vuota. I nove nomi della mappa di §9.11 **sono confermati**: esistono tutti.
-- **Ruoli**: `role_tank` (`shield`), `role_damage` (`swords`), `role_healer` (`medical_services`: `healing`, i cerotti
-  incrociati, a 14–16 px si confonde con le spade), **sempre pieni** (`IconCoords` risponde con la cella piena anche se
-  chiesta vuota; il nome `heal` porta allo stesso glifo e `health_and_safety` è uscito dall'atlante). Il **roster** (M13.8, proprietario, 2026-11-27) li usa
-  al posto del quadratino prima del nome: icona piena (proprietario, 2026-11-28) da 14 nel colore della classe (più scuro nel tema chiaro). Il ruolo
-  è la **prima parola di ruolo** della nota pubblica, parola intera, maiuscole o minuscole: `tank` → tank; `heal`,
-  `healer`, `healing`, `cura`, `curatore`, `guaritore` → guaritore; `dps`, `dd`, `melee`, `ranged`, `caster`, `damage` →
-  danni. Senza, vale il ruolo di MS1 della dichiarazione del personaggio per la season corrente (solo con Accord come
-  fonte, [Q55](SPEC-10-risks-open-questions.md)); senza nessuno dei due resta il quadratino. La riga del roster e la
-  scheda del membro dicono il ruolo e da dove viene; la stessa icona (16) sta accanto al nome nella scheda (2026-11-28).
-- **Dove si vedono i ruoli** (2026-11-29). Le funzioni sono in `UI/Assets.lua` (`RoleIcon`, `RoleText`, `RoleLabel`):
-  accettano i nomi dei dati (`tank`, `healer`, `damage`, `melee`, `ranged`; `t`/`h`/`d` del cercagruppi; `TANK`/`HEALER`/
-  `DAMAGER` di FDCP) e `melee`/`ranged` hanno le spade. **Roster** (riga, scheda e tooltip): nel **colore della classe**.
-  Altrove l'icona sta prima della parola, nel colore del testo (`text-1`): cercagruppi (ruoli cercati, candidati, scelta
-  del ruolo, campi del modulo), Season (conteggi, dichiarazioni, menu), Eventi (nomi con ruolo, conteggi, schieramento,
-  menu), Raid (colonna Ruolo), *Cosa condivido*. Le tabelle ordinano per la parola. Restano solo parole i testi che escono
-  dall'interfaccia (chat, esportazioni, testo di reclutamento), gli avvisi e le etichette dell'obiettivo di composizione
-  della Season (non c'è posto per l'icona). Mentori, Prove, Disponibilità e Missioni non mostrano ruoli.
-- **Un'icona che l'atlante non ha** lascia la texture vuota (`Assets.SetIcon`), senza errori; `tools/check_addon.py`
-  fallisce se il codice nomina un'altra immagine di un ruolo.
-- **Gruppi**: piene sono le icone **dentro** le sue pagine; le sue schede seguono la regola delle altre (§9.11: piena
-  solo la pagina aperta). La barra di navigazione resta com'è (piena solo la destinazione attiva).
-- **Stato attivo**: la scheda della vista scelta ha l'icona piena. Interruttori e chip non hanno un'icona propria oltre
-  alla spunta, che è uguale nelle due varianti. Fanno eccezione i chip con un'icona (`opts.icon` di `Widgets.Chip`:
-  *Fits my level* e i tre ruoli del cercagruppi, proprietario, 2026-11-29), che la mostrano al posto della spunta e non
-  cambiano larghezza: piena quando il chip è acceso, ma quelli del cercagruppi, che sta in Gruppi, l'hanno piena anche da
-  spenti (`opts.filled` per *Fits my level*; le icone dei ruoli lo sono sempre).
-- **Misure**: 20 punti in schede e pulsanti (anche il cuore dei like e la croce sulla finestra della gilda), 18 nei chip
-  e nei menu, 14 le icone dentro un testo, 12 la freccia dell'ordinamento.
+- **Contrast** (owner, 2026-11-30; it changes the values inherited from FDCP, §4): the new token `outline` for the
+  border of controls (Nebula `#6D637D`, Aurora `#748493`, Accord `#65867F`: at least 3:1 on `bg` and `surface-1…3`;
+  before 1.3–1.5:1), and in Aurora `ok` `#176A46` and `warn` `#835300` (the status labels were at 3.8:1 and 4.0:1, now
+  at least 4.5:1). `Tests/test_theme.lua` checks them.
+- **Officer tools in Events** (2026-11-30): the officers' rows (new event, Raid-Helper, names to
+  match, line-up) sit under the *Officer tools* button (`shield_person`), which opens and closes them
+  (`expand_more` / `chevron_right`); open by default, the choice is the character's (`char.ui.eventsTools`).
+- **Help on pages** (2026-11-30; **since 2026-12-02**, #381, at the bottom right of the page row, always in the
+  same place with or without the search box, which sits to its left; in the Guild window to the left of Detach,
+  language and Feedback): the `help` button says in
+  words what the page is for, under the mouse and on click (`Shell.PAGE_HELP`; a new page adds its sentence,
+  and a test checks it).
+- **Button icons** (2026-11-30): the same action has the same icon everywhere, from the `Assets.ACTIONS` table of
+  `UI/Assets.lua` (text key → icon; `Assets.ActionIcon`): new `add`, edit `edit`, delete `delete`,
+  save `save`, back `arrow_back`, export `file_export`, import `upload_file`, whisper `chat`, share
+  `share`, open the game or another addon and *Detach* `open_in_new`, and so on. Cancel, Close, Next and Confirm have
+  none; the shopping list has the cart icons (owner, 2026-11-30): add `add_shopping_cart`
+  (also *Add to the list* in a recipe row), remove `remove_shopping_cart`, empty
+  `shopping_cart_off`; a button in a narrow row of a list stays text only, **except** those of the bank
+  requests (owner, 2026-11-30): *Approve* `check`, *Reject* `close`, *Fulfilled* `done_all`, *Cancel*
+  `cancel`, in a compact button (icon 16); when the labels do not fit in the column only the icons remain, with
+  the name in the tooltip. A fixed-width button, with or without
+  icon, widens if the content does not fit (UI-11).
+- **Group icons** (owner, 2026-11-30): `group` the Groups destination on the rail (owner, 2026-11-30: `group_eye` was the same as the group finder's), `group_eye` the group finder (notices and *Find a group*), `group_add` publish a
+  group, `group` a group in a list (outlined) and a **full** group (filled), `group_remove` close a group and a
+  group that left the list, `person_check` invite or accept into a group, `person_cancel` decline a request,
+  `person_add` add a friend (and the BattleTag and Discord contacts in the member card).
+- **Names**: `UI/Assets.lua` repeats the lists of the tool (`tools/check_addon.py` compares them). `IconCoords(name,
+  filled)` accepts Accord's names (`cross`, `bell`, `hammer` → `construction`…) and those of Material Symbols; an icon
+  without a filled variant answers with the outlined one. The nine names of the map in §9.11 **are confirmed**: they all exist.
+- **Roles**: `role_tank` (`shield`), `role_damage` (`swords`), `role_healer` (`medical_services`: `healing`, the crossed
+  plasters, at 14–16 px is confused with the swords), **always filled** (`IconCoords` answers with the filled cell even if
+  asked outlined; the name `heal` leads to the same glyph and `health_and_safety` has left the atlas). The **roster** (M13.8, owner, 2026-11-27) uses them
+  in place of the little square before the name: filled icon (owner, 2026-11-28) of 14 in the class colour (darker in the light theme). The role
+  is the **first role word** of the public note, a whole word, upper or lower case: `tank` → tank; `heal`,
+  `healer`, `healing`, `cura`, `curatore`, `guaritore` → healer; `dps`, `dd`, `melee`, `ranged`, `caster`, `damage` →
+  damage. Without it, the MS1 role of the character's declaration for the current season applies (only with Accord as
+  source, [Q55](SPEC-10-risks-open-questions.md)); with neither the little square remains. The roster row and the
+  member card say the role and where it comes from; the same icon (16) sits next to the name in the card (2026-11-28).
+- **Where the roles are seen** (2026-11-29). The functions are in `UI/Assets.lua` (`RoleIcon`, `RoleText`, `RoleLabel`):
+  they accept the data names (`tank`, `healer`, `damage`, `melee`, `ranged`; `t`/`h`/`d` of the group finder; `TANK`/`HEALER`/
+  `DAMAGER` of FDCP) and `melee`/`ranged` have the swords. **Roster** (row, card and tooltip): in the **class colour**.
+  Elsewhere the icon sits before the word, in the text colour (`text-1`): group finder (roles sought, candidates, choice
+  of the role, form fields), Season (counts, declarations, menu), Events (names with role, counts, line-up,
+  menu), Raid (Role column), *What I share*. The tables sort by the word. Only words remain in the texts that leave the
+  interface (chat, exports, recruitment text), the notices and the labels of the Season's composition
+  goal (there is no room for the icon). Mentors, Trials, Availability and Quests do not show roles.
+- **An icon that the atlas does not have** leaves the texture empty (`Assets.SetIcon`), without errors; `tools/check_addon.py`
+  fails if the code names another image of a role.
+- **Groups**: the icons **inside** its pages are filled; its tabs follow the rule of the others (§9.11: filled
+  only the open page). The navigation rail stays as it is (filled only the active destination).
+- **Active state**: the tab of the chosen view has the filled icon. Switches and chips have no icon of their own besides
+  the tick, which is the same in both variants. The exception is chips with an icon (`opts.icon` of `Widgets.Chip`:
+  *Fits my level* and the three roles of the group finder, owner, 2026-11-29), which show it in place of the tick and do not
+  change width: filled when the chip is on, but those of the group finder, which sits in Groups, have it filled also when
+  off (`opts.filled` for *Fits my level*; the role icons always are).
+- **Sizes**: 20 points in tabs and buttons (also the likes heart and the cross on the guild window), 18 in chips
+  and menus, 14 the icons inside a text, 12 the sorting arrow.
 
-Non provato nel client vero.
+Not tried in the real client.
 
-### 9.11 Navigazione: due livelli (proprietario, 2026-11-27)
+### 9.11 Navigation: two levels (owner, 2026-11-27)
 
-- **Livello 1, le viste**: una **barra di navigazione verticale** a sinistra (la *navigation rail* di M3), icone di 24 su elementi alti 56 **con il nome sotto l'icona** (proprietario, 2026-11-30); con le sole icone gli elementi sono alti **46** (`Shell.RAIL_ITEM_ICONS`, #393, 2026-12-02: il cerchio di 40 e 6 di spazio, come il menu laterale stretto). **Dal 2026-12-01** (proprietario) di default **solo le icone**: la barra è larga 64, lo sfondo sotto il mouse è un **cerchio** di 40 e il nome è nel tooltip a destra, sulla superficie del tema, nel colore dell'icona (`accent-text` se attiva, altrimenti `text-2`); *Impostazioni → Aspetto → Nomi nella barra laterale* (spento di default) rimette i nomi sotto le icone e la larghezza di 80. La destinazione attiva ha l'icona piena nel colore `accent-text` (quello della scheda attiva) e **nessuno sfondo**; uno sfondo compare solo sotto il mouse, su qualsiasi voce, e sparisce quando il mouse esce (proprietario, 2026-11-27: sostituisce l'indicatore a pillola di M3). Le voci hanno i badge di M3. La barra contiene tutte le viste, quindi non c'è più "Altro".
-- **Livello 2, le pagine di una vista**: **una sola** riga di schede in cima al contenuto, uguale in tutte le viste (schede primarie di §9.6), con il **nome della vista** a sinistra della riga, così si sa sempre dove si è. Una vista con una sola pagina mostra solo il nome. Ogni scheda ha la sua **icona** (proprietario, 2026-11-30; `Shell.PAGE_ICONS`, le stesse degli avvisi dove il modulo ne ha una), piena sulla pagina aperta; quando la riga non basta si toglie prima lo spazio tra le schede, poi **le icone**, e solo allora le ultime schede vanno dietro *Altro*.
-- **Nessun terzo livello di navigazione.** Le sotto-categorie diventano **filtri** (chip nella barra degli strumenti) o un **menu** "Categoria". Il selettore segmentato serve solo per **scelte**, non per navigare. **Eccezioni** (proprietario, 2026-11-30): la **Banca** di gilda e la **Reputazione** hanno le loro modalità, e le **Ricette** della gilda e il **Livellamento** le professioni, in un **menu laterale** a sinistra della pagina (sotto).
-- Vale nella finestra di Accord e nel pannello dentro la finestra della gilda.
+- **Level 1, the views**: a **vertical navigation rail** on the left (M3's *navigation rail*), icons of 24 on elements 56 tall **with the name under the icon** (owner, 2026-11-30); with icons only the elements are **46** tall (`Shell.RAIL_ITEM_ICONS`, #393, 2026-12-02: the circle of 40 and 6 of space, like the narrow side menu). **Since 2026-12-01** (owner) by default **icons only**: the rail is 64 wide, the background under the mouse is a **circle** of 40 and the name is in the tooltip on the right, on the theme's surface, in the icon's colour (`accent-text` if active, otherwise `text-2`); *Settings → Appearance → Names in the side bar* (off by default) puts the names back under the icons and the width of 80. The active destination has the filled icon in the `accent-text` colour (that of the active tab) and **no background**; a background appears only under the mouse, on any entry, and disappears when the mouse leaves (owner, 2026-11-27: it replaces M3's pill indicator). The entries have M3's badges. The rail contains all the views, so there is no more "More".
+- **Level 2, the pages of a view**: **a single** row of tabs at the top of the content, the same in all the views (primary tabs of §9.6), with the **name of the view** on the left of the row, so one always knows where one is. A view with a single page shows only the name. Every tab has its **icon** (owner, 2026-11-30; `Shell.PAGE_ICONS`, the same as the notices where the module has one), filled on the open page; when the row is not enough the space between the tabs is removed first, then **the icons**, and only then the last tabs go behind *More*.
+- **No third level of navigation.** The sub-categories become **filters** (chips in the toolbar) or a **menu** "Category". The segmented selector serves only for **choices**, not for navigating. **Exceptions** (owner, 2026-11-30): the guild **Bank** and **Reputation** have their modes, and the guild **Recipes** and **Levelling** the professions, in a **side menu** on the left of the page (below).
+- It applies in the Accord window and in the panel inside the guild window.
 
-**La mappa delle destinazioni** (proprietario, 2026-11-27). Le 15 viste di oggi e quelle delle milestone future stanno in **8 icone** più le Impostazioni; i nomi delle icone sono quelli di Material Symbols (tranne `dragon`) e si confermano nel passo delle icone (M13.6). Il proprietario ha aggiunto la **nona**, *Personale*, il 2026-11-28 (M19, [SPEC-23 §2](SPEC-23-personal.md#2-the-destination-and-its-pages)), e la **decima**, *Build*, il 2026-11-30 (M18 extra, [SPEC-24 §2](SPEC-24-builds.md#2-the-destination-the-switch-the-files)):
+**The map of the destinations** (owner, 2026-11-27). Today's 15 views and those of future milestones sit in **8 icons** plus Settings; the icon names are those of Material Symbols (except `dragon`) and are confirmed in the icons step (M13.6). The owner added the **ninth**, *Personal*, on 2026-11-28 (M19, [SPEC-23 §2](SPEC-23-personal.md#2-the-destination-and-its-pages)), and the **tenth**, *Builds*, on 2026-11-30 (M18 extra, [SPEC-24 §2](SPEC-24-builds.md#2-the-destination-the-switch-the-files)):
 
-| # | Destinazione (icona) | Pagine |
+| # | Destination (icon) | Pages |
 |---|---|---|
-| 1 | **Home** (`home`) | Centro azioni; lista di benvenuto (M12.4); bacheca degli annunci e storico del MOTD (M14) |
-| 2 | **Gilda** (`groups`) | Roster; Reputazione (like, indice sociale, mappa dei gruppi); Mentori; Addon della gilda |
-| 3 | **Raid** (`dragon`, nostro disegno, §9.10; proprietario, 2026-11-30, prima `swords`) | Season; Eventi; Raid e loot (FDCP); Disponibilità |
-| 4 | **Gruppi** (`group`, proprietario, 2026-11-30; prima `group_eye`, e prima ancora `group_add`) | Cercagruppi (M18 sostituisce quello di M9); Quest (M16, [SPEC-20 §2.3](SPEC-20-guild-quests.md#23-la-vista)); Raduni |
-| 5 | **Professioni** (`construction`) | Ricette e "chi crea"; Ordini; Lista della spesa; Livellamento (M17, [SPEC-21 §2.3](SPEC-21-professions-assistant.md#23-la-vista)) |
-| 6 | **Economia** (`account_balance`) | Banca (le sue modalità in un menu laterale dal 2026-11-30, prima in un menu "Mostra"; non in schede); Mercato (compro/vendo, desideri, domanda); Obiettivi di gilda |
-| 7 | **Community** (`celebration`) | Manuale; Sondaggi e kudos (M14); build di gilda, storia della gilda, bingo, quiz, Secret Santa, avvistamenti (M15, [SPEC-19 §2.4](SPEC-19-community.md#24-the-views)) |
-| 8 | **Build** (`build`, proprietario, 2026-11-30; posto proposto, [SPEC-10](SPEC-10-risks-open-questions.md) Q111), dietro l'interruttore `buildkit` | *Builds* `build`; *Talent trees* `park`; *Equipment* `apparel`; *Stats* `analytics`; *Guides* `school` (icone del proprietario): per classe (menu laterale delle classi con le icone del client; un menu nel pannello stretto), contenuto (*Raid*, *PvP*, *Questing*) e spec (chip). La pagina delle build di M15 lascia Community |
-| 9 | **Personale** (`person`, proprietario, 2026-11-28; icona e posto proposti, [SPEC-10](SPEC-10-risks-open-questions.md) Q105) | I miei personaggi (M19.2); Cerca (M19.3); Tempi (M19.4); Progressi (M19.5): tutti i personaggi dell'account WoW, solo su questo computer |
-| 10 | **Ufficiali** (`shield_person`), solo per chi può | Strumenti degli ufficiali; Reclutamento e prove; coda delle azioni manuali |
-| in fondo | **Impostazioni** (`settings`) | Impostazioni; Cosa condivido; Info e crediti |
+| 1 | **Home** (`home`) | Action Centre; welcome list (M12.4); announcement board and MOTD history (M14) |
+| 2 | **Guild** (`groups`) | Roster; Reputation (likes, social index, map of the groups); Mentors; Guild addons |
+| 3 | **Raid** (`dragon`, our drawing, §9.10; owner, 2026-11-30, before `swords`) | Season; Events; Raid and loot (FDCP); Availability |
+| 4 | **Groups** (`group`, owner, 2026-11-30; before `group_eye`, and before that `group_add`) | Group finder (M18 replaces that of M9); Quests (M16, [SPEC-20 §2.3](SPEC-20-guild-quests.md#23-la-vista)); Rallies |
+| 5 | **Professions** (`construction`) | Recipes and "who crafts"; Orders; Shopping list; Levelling (M17, [SPEC-21 §2.3](SPEC-21-professions-assistant.md#23-la-vista)) |
+| 6 | **Economy** (`account_balance`) | Bank (its modes in a side menu since 2026-11-30, before in a "Show" menu; not in tabs); Market (I buy/I sell, wishes, demand); Guild goals |
+| 7 | **Community** (`celebration`) | Handbook; Polls and kudos (M14); guild builds, guild history, bingo, quiz, Secret Santa, sightings (M15, [SPEC-19 §2.4](SPEC-19-community.md#24-the-views)) |
+| 8 | **Builds** (`build`, owner, 2026-11-30; proposed place, [SPEC-10](SPEC-10-risks-open-questions.md) Q111), behind the `buildkit` switch | *Builds* `build`; *Talent trees* `park`; *Equipment* `apparel`; *Stats* `analytics`; *Guides* `school` (the owner's icons): by class (side menu of the classes with the client's icons; a menu in the narrow panel), content (*Raid*, *PvP*, *Questing*) and spec (chips). The builds page of M15 leaves Community |
+| 9 | **Personal** (`person`, owner, 2026-11-28; icon and place proposed, [SPEC-10](SPEC-10-risks-open-questions.md) Q105) | My characters (M19.2); Search (M19.3); Times (M19.4); Progress (M19.5): all the characters of the WoW account, only on this computer |
+| 10 | **Officers** (`shield_person`), only for those who can | Officer tools; Recruitment and trials; queue of manual actions |
+| at the bottom | **Settings** (`settings`) | Settings; What I share; About and credits |
 
-Un membro vede 9 icone più le Impostazioni (gli interruttori `buildkit` e `personal` sono accesi da M18.14 e M19.7; *Build* sta tra Community e Personale). Una milestone nuova aggiunge **pagine** a una destinazione, non icone: una destinazione nuova si aggiunge solo con il consenso del proprietario.
+A member sees 9 icons plus Settings (the `buildkit` and `personal` switches are on since M18.14 and M19.7; *Builds* sits between Community and Personal). A new milestone adds **pages** to a destination, not icons: a new destination is added only with the owner's consent.
 
-**Realizzazione (M13.7).** `UI/Shell.lua`: `Shell.DESTINATIONS` (le nove della mappa, nell'ordine; *Personale* si aggiunge in M19.2 con la sua prima pagina, dietro l'interruttore `personal`) e `Shell.VIEW_DEST` (la
-destinazione di ogni vista; una vista può dire la sua con `dest`). Le viste si registrano come prima (`Shell:RegisterView`);
-una vista con pagine proprie le dà alla shell (`pages`, `showPage`, `page`, `pageBadge`) e ogni pagina è una scheda della riga.
+**Implementation (M13.7).** `UI/Shell.lua`: `Shell.DESTINATIONS` (the nine of the map, in order; *Personal* is added in M19.2 with its first page, behind the `personal` switch) and `Shell.VIEW_DEST` (the
+destination of each view; a view can say its own with `dest`). The views register as before (`Shell:RegisterView`);
+a view with pages of its own gives them to the shell (`pages`, `showPage`, `page`, `pageBadge`) and every page is a tab of the row.
 
-- **Barra**: larga 80, elementi alti 56, icona di 24 al centro (l'icona attiva è piena, in `accent-text`: arancione in
-  Nebula, blu in Aurora, oro in Accord, almeno 4,5:1 sul fondo della barra; le altre vuote in `text-2`); **nessun
-  indicatore** dietro la voce attiva; l'unico sfondo è lo strato di stato sotto il mouse (§9.2), una pillola 56 × 32 nel
-  colore dell'icona, anche sulla voce appena cliccata. Un cambio di colore dello strato ne conserva l'opacità
-  (`Theme.Ink`: nel gioco `SetVertexColor` e `SetAlpha` sono lo stesso valore; prima restava una pillola chiara);
-  tooltip semplice a destra con il nome; badge `err` in alto a destra dell'icona con la **somma** dei conteggi delle viste
-  della destinazione. Una destinazione senza viste visibili non ha l'icona (Ufficiali per un membro; Economia resta per la
-  Banca). Impostazioni sta in fondo. Un clic apre la pagina della destinazione vista per ultima, altrimenti la prima.
-- **Ordine delle destinazioni** (proprietario, 2026-12-01; `Shell.DESTINATIONS`): Home, Personale, Gilda, Gruppi, Professioni,
-  Economia, Build, Raid, Community, Ufficiali; Impostazioni in fondo.
-- **Divisore** (proprietario, 2026-11-30): sopra Impostazioni una linea da 1 punto (§9.6) separa le destinazioni di gilda.
-  È in `border` (`border-subtle`, a 8%, è troppo tenue per una linea così corta), rientrata di 16 dai bordi della barra,
-  in una fascia di 9. **Barra bassa** (finestra al minimo, finestra della gilda): gli elementi si abbassano in parti
-  uguali perché non si sovrappongano; sotto 56 icona e nome stanno più vicini, e sotto 42 restano le sole icone, con il
-  nome nel tooltip.
-- **Riga**: il nome della destinazione in Title large, poi le schede primarie di §9.6 (con la loro icona dal 2026-11-30),
-  la ricerca e *Stacca* a destra. Le pagine con un conteggio hanno il badge sulla loro scheda (Il mio gruppo, Coda,
-  Centro azioni, Avvisi: il conteggio non è più nel nome). *Adattamento*: se la riga non ha spazio per tutte le schede
-  (il pannello stretto della finestra Gilda), le ultime vanno ancora dietro **Altro** (la regola toglie "Altro" dalla barra,
-  dove ci sono tutte le icone; senza "Altro" una scheda della riga sarebbe irraggiungibile).
-- **Le pagine della mappa** come sono oggi: Home = Centro azioni, Avvisi; Gilda = Roster, Reputazione, Mentori, Addon della
-  gilda; Raid = Season, Eventi, Raid, Disponibilità; Gruppi = Cercagruppi, Pubblica un gruppo, Il mio gruppo, Raduni;
-  Professioni = Ricette, Ordini, Lista della spesa; Economia = Banca, Mercato, Obiettivi (M13.9); Community = Manuale; Ufficiali = Inattivi,
-  Coda, Cronologia, Prove; Impostazioni = Generali, Cosa condivido, Info. *Adattamenti*: le tre pagine della vista Gruppi di
-  M9 sono tre schede (la mappa dice "Cercagruppi": M18 lo sostituisce); i Raduni lasciano la vista Eventi, i Mentori la
-  Reputazione, gli Ordini il Mercato e la Lista della spesa la vista Professioni: ora sono viste a sé. Gli Avvisi restano
-  una pagina di Home (la mappa non li nomina; stanno con il Centro azioni da M9.3). La pagina *Impostazioni* si chiama
-  **Generali**, per non ripetere il nome della destinazione.
-- **Nessun terzo livello**: i modi del Mercato (e fino al 2026-11-30 quelli di Banca e Reputazione) sono un menu **Mostra** (`Widgets.ModeMenu`, una
-  `Widgets.Select` con la sua etichetta, con le stesse chiamate di `Widgets.ChipRow`). Restano chip i filtri veri (le
-  schede della banca del gioco, Per me / I miei / Tutti degli Ordini, i temi dei Mentori, le tre liste delle Prove). Restano
-  segmentati le scelte (Gilda / Le mie della Disponibilità, la fonte della Season, le durate). La finestra delle
-  impostazioni del gioco, che non ha la riga della shell, tiene il suo selettore di pagine.
-- **Menu laterale della Banca** (proprietario, 2026-11-30, su un mockup con dati inventati; `Widgets.SideMenu`, con le
-  stesse chiamate di `Widgets.ModeMenu`): al posto del menu *Mostra*, a sinistra della pagina un pannello `surface-1` di
-  raggio 12, largo **188** e alto quanto la pagina, con le modalità in righe alte **40**, a 6 l'una dall'altra, icona 20
-  e nome: *Schede* `grid_view`, *Oggetti* `inventory_2`, *In arrivo* `inbox` (solo ufficiali), *Richieste*
-  `assignment`, *Registro* `receipt_long`, *Donazioni* `send_money` (proprietario, 2026-12-01; prima `volunteer_activism`, che è dei kudos), *Denaro* `paid`. La modalità aperta ha una
-  pillola `secondary-container` e l'icona piena; quante cose aspettano è un badge `err` sulla sua riga (*In arrivo*). La
-  card della modalità sta accanto, a 12. Nel **pannello dentro la finestra della gilda** e in una pagina **più stretta
-  di 700** il menu è largo **56** e mostra solo le icone, con il nome nel tooltip e il badge sull'angolo dell'icona. In
-  una pagina bassa si stringono prima gli spazi e poi le righe: le sette modalità stanno nella finestra minima
-  (720 × 460). Nella card stretta il modulo delle richieste accorcia le sue caselle. Il Mercato tiene il menu *Mostra*
-  finché il proprietario non chiede altro.
-- **Menu delle professioni** (proprietario, 2026-11-30, su un mockup con dati inventati): nelle **Ricette** della gilda
-  lo stesso `Widgets.SideMenu` prende il posto del menu a tendina della professione. Largo **224**, ogni riga ha
-  l'**icona del gioco** (§9.10; 22 punti, senza la sua cornice), il nome e a destra il numero di ricette del catalogo; le
-  professioni di cui non è condiviso nulla sono **spente** (icona grigia, testo `text-3`), in fondo, sotto una linea. Nel
-  pannello della finestra della gilda e sotto i 700 il menu mostra solo le icone, con nome e numero nel tooltip, e anche
-  *Shopping list* è solo icona. In una pagina bassa si stringono prima gli spazi, poi le righe fino a **32**, poi il menu
-  **scorre** (rotella e barra trascinabile, quella di `Widgets.ChoiceList`; largo **64** quando è stretto) e la
-  professione scelta viene portata in vista (`opts.scroll`). Una voce `compact` è una **riga figlia** (#372, le spec di
-  una classe nelle Build): alta **28**, immagine di **16**, nome `label-medium`, rientrata sotto la riga madre. Quando
-  `SetItems` ricostruisce la lista, nessuna riga tiene lo stato di passaggio del mouse della riga che si è spostata: solo
-  la voce attiva ha la pillola. **Menu delle classi delle Build** (proprietario, issue #443, cambia #372): la voce attiva è
-  la **classe aperta**, che ha la pillola; la **spec scelta** non ha fondo e ha nome in `control-active` (voce `picked`,
-  con `keep`: il clic non sposta la pillola); al passaggio del mouse una riga delle spec ha un **velo di
-  `control-active`** al 16 % (24 % premuta; voce `tint`, `Widgets.SIDE_TINT`; SPEC-10 Q263). Gli altri menu laterali
-  non cambiano. Accanto, a 12, una card `surface-1` con titolo e fonte in
-  alto a sinistra, *Shopping list* in alto a destra, il filtro con il conteggio e la tabella.
-- **Menu laterale della Reputazione** (proprietario, 2026-11-30): lo stesso widget e le stesse misure, con *Like*
-  `favorite`, *Sociale* `forum`, *Gruppi* `hub` (solo ufficiali) e *Qualcuno di nuovo* `person_search`. Nel pannello
-  stretto la tabella dei Like lascia fuori anche la colonna *Ultimo accesso*.
-- **Menu laterale del Livellamento** (proprietario, 2026-11-30, su un mockup; Professioni → Livellamento): lo stesso widget, largo 240, con l'immagine della professione del gioco, il nome e il livello (`47/75`); sotto una riga, spente ma cliccabili, le professioni non imparate. Accanto, in una card `surface-1` come nelle Ricette, il contenuto. Sotto 700 pt di pagina e nella finestra Gilda il menu è di sole icone. Una card più stretta di 600 pt toglie colonne e accorcia le parole; se è più bassa di 500 pt (o stretta) i chip vanno dietro il pulsante *Options* (un menu di spunte), l'intestazione è una riga, riepilogo e avvisi una riga con il tooltip, le righe delle tabelle sono alte 28 (`DataTable:SetMetrics`) e i due pulsanti stanno in fondo, alti 32. Non provato nel client vero.
-- **Una sola pagina**: la riga mostra solo il nome della destinazione (Community, Economia con la sola Banca).
-- **Ultima pagina**: `char.ui.lastView` è un id di vista o `vista:pagina` (`officers:queue`, `settings:info`); gli id di
-  prima di M13.7 restano validi (`events` apre Raid → Eventi). `/accord <vista>` funziona come prima.
+- **Rail**: 80 wide, elements 56 tall, icon of 24 in the centre (the active icon is filled, in `accent-text`: orange in
+  Nebula, blue in Aurora, gold in Accord, at least 4.5:1 on the rail's background; the others outlined in `text-2`); **no
+  indicator** behind the active entry; the only background is the state layer under the mouse (§9.2), a 56 × 32 pill in the
+  icon's colour, also on the entry just clicked. A colour change of the layer keeps its opacity
+  (`Theme.Ink`: in the game `SetVertexColor` and `SetAlpha` are the same value; before, a light pill remained);
+  simple tooltip on the right with the name; `err` badge at the top right of the icon with the **sum** of the counts of the views
+  of the destination. A destination without visible views has no icon (Officers for a member; Economy stays for the
+  Bank). Settings sits at the bottom. A click opens the page of the destination seen last, otherwise the first.
+- **Order of the destinations** (owner, 2026-12-01; `Shell.DESTINATIONS`): Home, Personal, Guild, Groups, Professions,
+  Economy, Builds, Raid, Community, Officers; Settings at the bottom.
+- **Divider** (owner, 2026-11-30): above Settings a 1-point line (§9.6) separates the guild destinations.
+  It is in `border` (`border-subtle`, at 8 %, is too faint for such a short line), inset 16 from the edges of the rail,
+  in a band of 9. **Low rail** (window at the minimum, guild window): the elements are lowered in equal
+  parts so they do not overlap; under 56 icon and name sit closer, and under 42 only the icons remain, with the
+  name in the tooltip.
+- **Row**: the name of the destination in Title large, then the primary tabs of §9.6 (with their icon since 2026-11-30),
+  the search and *Detach* on the right. The pages with a count have the badge on their tab (My group, Queue,
+  Action Centre, Notices: the count is no longer in the name). *Adaptation*: if the row has no room for all the tabs
+  (the narrow panel of the Guild window), the last ones still go behind **More** (the rule removes "More" from the rail,
+  where all the icons are; without "More" a tab of the row would be unreachable).
+- **The pages of the map** as they are today: Home = Action Centre, Notices; Guild = Roster, Reputation, Mentors, Guild
+  addons; Raid = Season, Events, Raid, Availability; Groups = Group finder, Publish a group, My group, Rallies;
+  Professions = Recipes, Orders, Shopping list; Economy = Bank, Market, Goals (M13.9); Community = Handbook; Officers = Inactive,
+  Queue, Timeline, Trials; Settings = General, What I share, About. *Adaptations*: the three pages of the Groups view of
+  M9 are three tabs (the map says "Group finder": M18 replaces it); the Rallies leave the Events view, the Mentors the
+  Reputation, the Orders the Market and the Shopping list the Professions view: they are now views of their own. The Notices remain
+  a page of Home (the map does not name them; they sit with the Action Centre since M9.3). The *Settings* page is called
+  **General**, so as not to repeat the name of the destination.
+- **No third level**: the modes of the Market (and until 2026-11-30 those of Bank and Reputation) are a **Show** menu (`Widgets.ModeMenu`, a
+  `Widgets.Select` with its label, with the same calls as `Widgets.ChipRow`). The true filters remain chips (the
+  game bank's tabs, For me / Mine / All of the Orders, the Mentors' topics, the three lists of the Trials). The
+  choices remain segmented (Guild / Mine of Availability, the source of the Season, the durations). The game's settings
+  window, which has no shell row, keeps its page selector.
+- **Side menu of the Bank** (owner, 2026-11-30, on a mockup with invented data; `Widgets.SideMenu`, with the
+  same calls as `Widgets.ModeMenu`): in place of the *Show* menu, on the left of the page a `surface-1` panel of
+  radius 12, **188** wide and as tall as the page, with the modes in rows **40** tall, 6 from one another, icon 20
+  and name: *Tabs* `grid_view`, *Items* `inbox`, *Incoming* `inbox` (officers only), *Requests*
+  `assignment`, *Log* `receipt_long`, *Donations* `send_money` (owner, 2026-12-01; before `volunteer_activism`, which is the kudos'), *Money* `paid`. The open mode has a
+  `secondary-container` pill and the filled icon; how many things are waiting is an `err` badge on its row (*Incoming*). The
+  card of the mode sits next to it, at 12. In the **panel inside the guild window** and in a page **narrower
+  than 700** the menu is **56** wide and shows only the icons, with the name in the tooltip and the badge on the corner of the icon. In
+  a low page the spaces are tightened first and then the rows: the seven modes fit in the minimum window
+  (720 × 460). In the narrow card the requests form shortens its boxes. The Market keeps the *Show* menu
+  until the owner asks otherwise.
+- **Professions menu** (owner, 2026-11-30, on a mockup with invented data): in the guild **Recipes**
+  the same `Widgets.SideMenu` takes the place of the profession drop-down menu. **224** wide, each row has
+  the **game icon** (§9.10; 22 points, without its frame), the name and on the right the number of recipes in the catalogue; the
+  professions of which nothing is shared are **dimmed** (grey icon, `text-3` text), at the bottom, under a line. In the
+  guild window panel and under 700 the menu shows only the icons, with name and number in the tooltip, and
+  *Shopping list* too is icon only. In a low page the spaces are tightened first, then the rows down to **32**, then the menu
+  **scrolls** (wheel and draggable bar, that of `Widgets.ChoiceList`; **64** wide when narrow) and the
+  chosen profession is brought into view (`opts.scroll`). A `compact` entry is a **child row** (#372, the specs of
+  a class in the Builds): **28** tall, image of **16**, `label-medium` name, indented under the parent row. When
+  `SetItems` rebuilds the list, no row keeps the mouse-over state of the row that moved: only
+  the active entry has the pill. **Class menu of the Builds** (owner, issue #443, changes #372): the active entry is
+  the **open class**, which has the pill; the **chosen spec** has no background and has its name in `control-active` (`picked` entry,
+  with `keep`: the click does not move the pill); on mouse-over a spec row has a **veil of
+  `control-active`** at 16 % (24 % pressed; `tint` entry, `Widgets.SIDE_TINT`; SPEC-10 Q263). The other side menus
+  do not change. Next to it, at 12, a `surface-1` card with title and source at the
+  top left, *Shopping list* at the top right, the filter with the count and the table.
+- **Side menu of Reputation** (owner, 2026-11-30): the same widget and the same sizes, with *Likes*
+  `favorite`, *Social* `forum`, *Groups* `hub` (officers only) and *Someone new* `person_search`. In the narrow
+  panel the Likes table also leaves out the *Last login* column.
+- **Side menu of Levelling** (owner, 2026-11-30, on a mockup; Professions → Levelling): the same widget, 240 wide, with the image of the game's profession, the name and the level (`47/75`); below a line, dimmed but clickable, the professions not learned. Next to it, in a `surface-1` card as in the Recipes, the content. Under 700 pt of page and in the Guild window the menu is icons only. A card narrower than 600 pt removes columns and shortens words; if it is lower than 500 pt (or narrow) the chips go behind the *Options* button (a menu of ticks), the header is one row, summary and warnings one row with the tooltip, the table rows are 28 tall (`DataTable:SetMetrics`) and the two buttons sit at the bottom, 32 tall. Not tried in the real client.
+- **A single page**: the row shows only the name of the destination (Community, Economy with the Bank alone).
+- **Last page**: `char.ui.lastView` is a view id or `view:page` (`officers:queue`, `settings:info`); the ids from
+  before M13.7 remain valid (`events` opens Raid → Events). `/accord <view>` works as before.
 
-Non provato nel client vero.
+Not tried in the real client.
 
-### 9.12 Avvisi sullo schermo (proprietario, 2026-11-29)
+### 9.12 On-screen notices (owner, 2026-11-29)
 
-Il riquadro chiaro in alto al centro (la snackbar di M12.8) non si notava: il proprietario lo vuole **in basso a sinistra**,
-in tono con l'addon ma **luminoso**, con il bordo arancione e le icone, "perché deve essere notato". È la sola eccezione
-alla regola di §9.6 sulla snackbar, che resta per le conferme dentro la finestra.
+The light box at the top centre (the snackbar of M12.8) went unnoticed: the owner wants it **at the bottom left**,
+in tune with the addon but **luminous**, with the orange border and the icons, "because it must be noticed". It is the only exception
+to the rule of §9.6 on the snackbar, which remains for confirmations inside the window.
 
-- **Colori.** Quattro token, uno per tema, perché su Aurora (chiaro) l'accento è blu e `warn` è un marrone da fondo
-  chiaro: il riquadro è **scuro in tutti e tre i temi** e l'arancione è vivo ovunque. `Tests/test_theme.lua` controlla
-  4,5:1 per le tre coppie.
+- **Colours.** Four tokens, one per theme, because on Aurora (light) the accent is blue and `warn` is a brown for a light
+  background: the box is **dark in all three themes** and the orange is vivid everywhere. `Tests/test_theme.lua` checks
+  4.5:1 for the three pairs.
 
-| Token | Nebula | Aurora | Accord | Uso |
+| Token | Nebula | Aurora | Accord | Use |
 |---|---|---|---|---|
-| `toast-surface` | `#251735` | `#182636` | `#12373A` | fondo |
-| `toast-text` | `#F8F2FC` | `#F2F7FB` | `#F1FAF4` | testo, croce |
-| `toast-accent` | `#FC8C46` | `#FF9A3D` | `#FF9A3D` | anello, bagliore, cerchio dell'icona, nome del modulo, *View* |
-| `toast-on-accent` | `#1A0710` | `#1F0E00` | `#231000` | icona nel cerchio, testo del pulsante pieno |
+| `toast-surface` | `#251735` | `#182636` | `#12373A` | background |
+| `toast-text` | `#F8F2FC` | `#F2F7FB` | `#F1FAF4` | text, cross |
+| `toast-accent` | `#FC8C46` | `#FF9A3D` | `#FF9A3D` | ring, glow, icon circle, module name, *View* |
+| `toast-on-accent` | `#1A0710` | `#1F0E00` | `#231000` | icon in the circle, text of the filled button |
 
-| Regola | Minimo | Nebula | Aurora | Accord |
+| Rule | Minimum | Nebula | Aurora | Accord |
 |---|---|---|---|---|
-| `toast-text` su `toast-surface` | 4,5:1 | 15,25 | 14,22 | **12,07** |
-| `toast-accent` su `toast-surface` | 4,5:1 | 7,17 | 7,26 | **6,09** |
-| `toast-on-accent` su `toast-accent` | 4,5:1 | **8,30** | 8,87 | 8,68 |
+| `toast-text` on `toast-surface` | 4.5:1 | 15.25 | 14.22 | **12.07** |
+| `toast-accent` on `toast-surface` | 4.5:1 | 7.17 | 7.26 | **6.09** |
+| `toast-on-accent` on `toast-accent` | 4.5:1 | **8.30** | 8.87 | 8.68 |
 
-- **Forma.** Largo 360, alto almeno 72, raggio 16, anello di 2 (`rr_ring2_16`), ombra, bagliore (`glow_s`) di 22 punti
-  intorno. A sinistra un cerchio di 40 in `toast-accent` con l'**icona del modulo** (24); in alto il nome del modulo (Label
-  medium, `toast-accent`) e la **croce** (con accanto, dove il modulo lo offre, la campana barrata che spegne quel tipo di avviso, M18.5); sotto il testo (Body large); in basso a destra **View** (testo) e, per un tipo
-  con un'azione, il suo pulsante pieno (alto 32). Lo strato di stato di §9.2 sul riquadro.
-- **Icone** (Material Symbols, §9.10): gruppi `group_eye` (dal 2026-11-30), banca `account_balance`, ordini `handyman`, aste `gavel`, bacheca
-  `storefront`, annunci `campaign`, sondaggi `ballot`, like `favorite`, kudos `volunteer_activism` (2026-12-01), mentori `school`, obiettivi `flag`, manuale `menu_book`,
-  prove `hourglass_top` (`group_add` è "pubblica un gruppo"), ufficiali `shield_person`, raduni `location_on` (il drago è Raid, le spade sono il ruolo danni), rari `visibility` (2026-12-01), storia della gilda `crown`, bingo
-  `grid_view`, quiz `quiz`, Secret Santa `redeem`, build `account_tree`, riepilogo `history`, versione nuova `download`;
-  il riquadro di somma, di prova e un modulo senza icona `notifications`. Se l'atlante non si carica il cerchio resta vuoto. Ogni icona segue [ui-icons.md](ui-icons.md).
-- **Arrivo.** Dissolvenza (320 ms) e bagliore che **pulsa** per 2,4 s, poi fermo a 0,45. Con *Animazioni: spente* il
-  riquadro compare e basta; con *Effetti neon: spenti* niente bagliore né ombra, resta l'anello.
-- **Posto.** In basso a sinistra, a 32 dal bordo e **300** dal fondo, sopra la chat predefinita; se la chat in
-  quell'angolo è più alta, 40 sopra il suo bordo (al massimo metà schermo). Si **trascina** un riquadro: si sposta la
-  pila, il posto è dell'account (`account.settings.toastPos`). Nella metà alta dello schermo la pila cresce verso il basso.
-  In Settings, carta *Notices*: **Mostra un avviso di prova** (resta 20 s) e **Ripristina la posizione**.
-- **Pila.** Al massimo **3** insieme, a 12 l'uno dall'altro, il più nuovo più lontano dall'angolo; 3 in attesa, oltre si
-  sommano. 6 s ciascuno, o 4, 10 s o fino alla chiusura a scelta (#491; l'azione ha la sua durata); il tempo **si ferma sotto il mouse** e, finché il mouse è su un
-  riquadro, quelli sullo schermo non si spostano.
+- **Shape.** 360 wide, at least 72 tall, radius 16, ring of 2 (`rr_ring2_16`), shadow, glow (`glow_s`) of 22 points
+  around. On the left a circle of 40 in `toast-accent` with the **module's icon** (24); at the top the module's name (Label
+  medium, `toast-accent`) and the **cross** (with next to it, where the module offers it, the crossed-out bell that turns off that type of notice, M18.5); below the text (Body large); at the bottom right **View** (text) and, for a type
+  with an action, its filled button (32 tall). The state layer of §9.2 on the box.
+- **Icons** (Material Symbols, §9.10): groups `group_eye` (since 2026-11-30), bank `account_balance`, orders `handyman`, auctions `gavel`, board
+  `storefront`, announcements `campaign`, polls `ballot`, likes `favorite`, kudos `volunteer_activism` (2026-12-01), mentors `school`, goals `flag`, handbook `menu_book`,
+  trials `hourglass_top` (`group_add` is "publish a group"), officers `shield_person`, rallies `location_on` (the dragon is Raid, the swords are the damage role), rares `visibility` (2026-12-01), guild history `crown`, bingo
+  `grid_view`, quiz `quiz`, Secret Santa `redeem`, builds `account_tree`, summary `history`, new version `download`;
+  the summary box, the test box and a module without an icon `notifications`. If the atlas does not load the circle stays empty. Every icon follows [ui-icons.md](ui-icons.md).
+- **Arrival.** Fade-in (320 ms) and a glow that **pulses** for 2.4 s, then still at 0.45. With *Animations: off* the
+  box simply appears; with *Neon effects: off* no glow or shadow, the ring remains.
+- **Place.** At the bottom left, 32 from the edge and **300** from the bottom, above the default chat; if the chat in
+  that corner is taller, 40 above its edge (at most half the screen). A box is **dragged**: the
+  stack moves, the place belongs to the account (`account.settings.toastPos`). In the upper half of the screen the stack grows downward.
+  In Settings, *Notices* card: **Show a test notice** (stays 20 s) and **Restore the position**.
+- **Stack.** At most **3** together, 12 from one another, the newest farthest from the corner; 3 waiting, beyond that they are
+  summed. 6 s each, or 4, 10 s or until closed by choice (#491; the action has its own duration); the time **stops under the mouse** and, as long as the mouse is on a
+  box, those on the screen do not move.
 
-Non provato nel client vero.
+Not tried in the real client.
 
-### 9.13 Pagine delle Impostazioni a tutta larghezza (proprietario, 2026-11-30)
+### 9.13 Full-width Settings pages (owner, 2026-11-30)
 
-Con una colonna larga 520 la finestra restava vuota per più di metà. Le quattro pagine (**Generali**, **Cosa condivido**,
-**Community**, **Info**) mettono le card in **colonne che riempiono la larghezza** (`View.Grid` in `UI/Settings.lua`):
+With a column 520 wide the window stayed empty for more than half. The four pages (**General**, **What I share**,
+**Community**, **About**) put the cards in **columns that fill the width** (`View.Grid` in `UI/Settings.lua`):
 
-| Larghezza della pagina | Colonne |
+| Page width | Columns |
 |---|---|
-| da 1292 punti | 3 |
-| da 856 a 1291 | 2 |
-| meno (pannello nella finestra della gilda, finestra Impostazioni del gioco) | 1, larga quanto la pagina |
+| from 1292 points | 3 |
+| from 856 to 1291 | 2 |
+| less (panel in the guild window, game's Settings window) | 1, as wide as the page |
 
-- Nessuna colonna è più stretta di 420 se sono due o più; tra le card 16 punti in entrambe le direzioni. **Info** ha
-  quattro card e si ferma a 2 colonne.
-- Le card restano nell'ordine di prima e ognuna va nella **colonna più corta** (a parità, quella più a sinistra). La
-  disposizione si rifà quando la pagina cambia misura.
-- Il contenuto segue la card: testi, righe, chip, campi dei link. Un'etichetta con un controllo segmentato che non ci
-  stanno affiancati vanno **una sopra l'altro**; i pulsanti di *Assenza* e degli avvisi di prova vanno a capo.
-- In *Cosa condivido* il testo introduttivo occupa tutta la larghezza, sopra le colonne.
+- No column is narrower than 420 if there are two or more; between cards 16 points in both directions. **About** has
+  four cards and stops at 2 columns.
+- The cards stay in the previous order and each goes in the **shortest column** (on a tie, the leftmost). The
+  layout is redone when the page changes size.
+- The content follows the card: texts, rows, chips, link fields. A label with a segmented control that do not
+  fit side by side go **one above the other**; the buttons of *Absence* and of the test notices wrap.
+- In *What I share* the introductory text takes the full width, above the columns.
 
-Non provato nel client vero.
+Not tried in the real client.
 
-### 9.14 Il grafo dei gruppi (proprietario, 2026-11-30)
+### 9.14 The groups graph (owner, 2026-11-30)
 
-La mappa dei gruppi (Reputazione → *Gruppi*, [SPEC-07 §3.3](SPEC-07-reputation-social.md#33-mappa-dei-gruppi)) è un grafo
-**come la vista grafo di Obsidian**: tela grafite, linee grigie sottili tutte uguali, punti nei colori dei gruppi di
-Obsidian, il viola sul punto sotto il puntatore. Ha token propri, in tutti e tre i temi (i due scuri uguali):
+The map of the groups (Reputation → *Groups*, [SPEC-07 §3.3](SPEC-07-reputation-social.md#33-mappa-dei-gruppi)) is a graph
+**like Obsidian's graph view**: graphite canvas, thin grey lines all alike, dots in the colours of Obsidian's
+groups, the purple on the dot under the pointer. It has its own tokens, in all three themes (the two dark ones alike):
 
-| Token | Nebula, Accord | Aurora | Uso |
+| Token | Nebula, Accord | Aurora | Use |
 |---|---|---|---|
-| `graph-bg` | `#1E1E1E` | `#FAFAFA` | la tela |
-| `graph-line` | bianco al 13 % | nero al 16 % | le linee (al 27 % di sé sotto un passaggio del mouse altrove) |
-| `graph-text` | `#A0A0A0` | `#5C5C5C` | i nomi, il suggerimento in basso |
-| `graph-text-hi` | `#EDEDED` | `#111111` | il nome sotto il puntatore, i pulsanti − / + |
-| `graph-accent` | `#9B7BF7` | `#7A55E8` | il punto sotto il puntatore e le sue linee |
-| `graph-1` … `graph-9` | rosso, oro, lime, verde, acqua, azzurro, indaco, viola, rosa | gli stessi più scuri | i gruppi (`Theme.GRAPH`), anche il numero nella tabella |
+| `graph-bg` | `#1E1E1E` | `#FAFAFA` | the canvas |
+| `graph-line` | white at 13 % | black at 16 % | the lines (at 27 % of themselves under a mouse-over elsewhere) |
+| `graph-text` | `#A0A0A0` | `#5C5C5C` | the names, the hint at the bottom |
+| `graph-text-hi` | `#EDEDED` | `#111111` | the name under the pointer, the − / + buttons |
+| `graph-accent` | `#9B7BF7` | `#7A55E8` | the dot under the pointer and its lines |
+| `graph-1` … `graph-9` | red, gold, lime, green, teal, light blue, indigo, purple, pink | the same, darker | the groups (`Theme.GRAPH`), also the number in the table |
 
-- **Contrasto** (provato da `test_theme`): punti e viola almeno 3:1 sulla tela (WCAG 1.4.11), nomi almeno 4,5:1.
-- **Accessibilità**: il colore non è l'unico segno del gruppo (il tooltip e la tabella dicono il numero); la tabella
-  sotto il grafo ha gli stessi dati in forma ordinabile; i pulsanti di zoom hanno un tooltip; l'area di un punto è
-  almeno 12 punti anche quando il punto è più piccolo.
-- **Costo**: la disposizione si calcola solo quando cambiano i dati; uno zoom riposiziona i punti una volta, un
-  trascinamento sposta un solo riquadro, un passaggio del mouse ricolora una volta; nessun calcolo in `OnUpdate`.
+- **Contrast** (proved by `test_theme`): dots and purple at least 3:1 on the canvas (WCAG 1.4.11), names at least 4.5:1.
+- **Accessibility**: colour is not the only mark of the group (the tooltip and the table say the number); the table
+  under the graph has the same data in sortable form; the zoom buttons have a tooltip; the area of a dot is
+  at least 12 points even when the dot is smaller.
+- **Cost**: the layout is computed only when the data change; a zoom repositions the dots once, a
+  drag moves a single box, a mouse-over recolours once; no computation in `OnUpdate`.
 
-Non provato nel client vero.
+Not tried in the real client.
 
-### 9.15 Accessibilità: la dimensione dell'interfaccia (issue #457, revisione A-02, 2026-12-03)
+### 9.15 Accessibility: the interface size (issue #457, review A-02, 2026-12-03)
 
-*Impostazioni → Aspetto → Dimensione dell'interfaccia* (80–130 %, `account.settings.windowScale`) vale per **tutto ciò
-che Accord disegna sullo schermo**, non solo per la finestra. Il valore ha un solo punto di lettura
-(`Theme.UIScale`, e `Window.Scale` lo ripete).
+*Settings → Appearance → Interface size* (80–130 %, `account.settings.windowScale`) applies to **everything
+Accord draws on the screen**, not only the window. The value has a single reading point
+(`Theme.UIScale`, and `Window.Scale` repeats it).
 
-| Elemento | Come prende la scala |
+| Element | How it takes the scale |
 |---|---|
-| La finestra di Accord | `Window:ApplyScale` |
-| Dialoghi sullo schermo (`Widgets.Dialog` senza genitore o su `UIParent`) | `Theme.ScalePopup`; il velo copre comunque tutto lo schermo |
-| Menu a discesa (`Widgets.Select`), menu (`Widgets.Menu`), tooltip di Accord | `Theme.ScalePopup` |
-| Avvisi sullo schermo (§9.12), icone fluttuanti e la loro lista | `Theme.ScalePopup` |
-| Elementi **dentro** un altro riquadro (dialogo sulla finestra, scheda laterale, snackbar) | ereditano la scala del riquadro, senza applicarla due volte |
-| Il pannello nella finestra della gilda e la pagina nelle Impostazioni del gioco | restano alla misura del gioco |
-| `GameTooltip` (oggetti, magie, pulsante della minimappa) | **mai**: è un solo riquadro per il gioco e per tutti gli addon, una scala resterebbe sui loro tooltip, e le righe di Accord non si possono ingrandire da sole |
+| The Accord window | `Window:ApplyScale` |
+| On-screen dialogs (`Widgets.Dialog` without a parent or on `UIParent`) | `Theme.ScalePopup`; the veil still covers the whole screen |
+| Drop-down menus (`Widgets.Select`), menus (`Widgets.Menu`), Accord tooltips | `Theme.ScalePopup` |
+| On-screen notices (§9.12), floating icons and their list | `Theme.ScalePopup` |
+| Elements **inside** another box (dialog on the window, side sheet, snackbar) | inherit the box's scale, without applying it twice |
+| The panel in the guild window and the page in the game's Settings | stay at the game's size |
+| `GameTooltip` (items, spells, minimap button) | **never**: it is a single box for the game and for all the addons, a scale would remain on their tooltips, and Accord's rows cannot be enlarged on their own |
 
-- **Un cambio della misura aggiorna subito** anche ciò che è aperto (`Theme.Rescale`), come un cambio di scala o di
-  risoluzione del gioco.
-- **Carattere minimo**: come disegnato, nessun testo scende sotto **9 punti** (`Theme.MIN_FONT`). Un oggetto font ha
-  la misura `max(misura del ruolo, 9 / scala)`, a quarti di punto (`Theme.FontSize`): all'80 % i testi da 10 e 11
-  punti diventano 11,25; dal 90 % in su valgono le misure di §9.4. Gli oggetti font sono comuni a tutta l'interfaccia:
-  sotto il 90 % quei testi crescono anche nel pannello della finestra della gilda.
-- **Sullo schermo**: finestra, toast, tooltip e menu restano bloccati dentro lo schermo (`SetClampedToScreen`). Un
-  dialogo la cui scheda non ci starebbe alla misura scelta si disegna più piccolo, mai sotto il **90 %**
-  (`Theme.FIT_MIN`) né sotto la misura scelta, se è minore. La pila dei toast che uscirebbe dallo schermo si sposta
-  dentro di quanto sporge, senza salvare il posto.
-- **Posti salvati** (finestra, toast, icona fluttuante) in unità dello schermo: cambiare misura non li sposta.
-- **Tooltip accanto a un nome** (ancora a un punto): lo scostamento, misurato nelle unità del proprietario, si converte
-  in quelle del tooltip, anche per `GameTooltip`.
-- **Non scalato**: il riquadro *Mestiere* a schermo (`UI/ProfTracker.lua`).
+- **A change of size updates at once** also what is open (`Theme.Rescale`), like a change of the game's scale or
+  resolution.
+- **Minimum font**: as drawn, no text goes below **9 points** (`Theme.MIN_FONT`). A font object has
+  the size `max(size of the role, 9 / scale)`, in quarters of a point (`Theme.FontSize`): at 80 % the texts of 10 and 11
+  points become 11.25; from 90 % up the sizes of §9.4 apply. The font objects are common to the whole interface:
+  under 90 % those texts also grow in the guild window panel.
+- **On screen**: window, toast, tooltip and menu stay locked inside the screen (`SetClampedToScreen`). A
+  dialog whose card would not fit at the chosen size is drawn smaller, never below **90 %**
+  (`Theme.FIT_MIN`) nor below the chosen size, if that is smaller. The toast stack that would leave the screen moves
+  inside by as much as it sticks out, without saving the place.
+- **Saved places** (window, toast, floating icon) in screen units: changing size does not move them.
+- **Tooltip next to a name** (anchored to a point): the offset, measured in the owner's units, is converted
+  into those of the tooltip, also for `GameTooltip`.
+- **Not scaled**: the on-screen *Profession* box (`UI/ProfTracker.lua`).
 
-Non provato nel client vero.
+Not tried in the real client.
 
-### 9.16 Accessibilità: scorrere le tabelle (issue #460, revisione A-01, 2026-12-03)
+### 9.16 Accessibility: scrolling the tables (issue #460, review A-01, 2026-12-03)
 
-Una tabella non si scorre solo con la rotella: la barra si trascina, il binario sfoglia a pagine, Pag Su e Pag Giù
-fanno lo stesso dalla tastiera. Il cursore, unico segno che ci sono altre righe quando non si usa la rotella, sta sopra
-3:1 in ogni tema. Misure, colori, contrasto e limiti dei tasti: §9.9, «La barra di scorrimento».
+A table is not scrolled only with the wheel: the bar is dragged, the track pages, Page Up and Page Down
+do the same from the keyboard. The thumb, the only sign that there are more rows when the wheel is not used, sits above
+3:1 in every theme. Sizes, colours, contrast and limits of the keys: §9.9, "The scroll bar".
 
-### 9.17 I clic sulle righe delle tabelle (issue #487, revisione U-06, 2026-12-03)
+### 9.17 Clicks on table rows (issue #487, review U-06, 2026-12-03)
 
-Una regola sola in tutte le tabelle, applicata da `Widgets.DataTable` (opzioni `member` e `menu`, anche nelle tabelle
-di `Widgets.Sheet`):
+A single rule in all the tables, applied by `Widgets.DataTable` (options `member` and `menu`, also in the tables
+of `Widgets.Sheet`):
 
-| Riga | Clic sinistro | Clic destro |
+| Row | Left click | Right click |
 |---|---|---|
-| un membro, o ne nomina uno (Roster, Inattivi, Sicurezza, Timeline, richieste e registri di banca, reputazione, mentori, nuovi, «con chi ho giocato», desideri, rari, tabelle di raid e stagione, artigiani sotto una ricetta, personaggi sotto una missione, capogruppo nell'elenco della ricerca di gruppi, candidati di un gruppo, addon di gilda) | la **scheda del membro** (che sta sulla pagina Roster: la vista cambia) | il menu: azioni della riga, `Open member card`, `Whisper`, `Invite` |
-| un'altra cosa con un proprio significato (ordine, asta, annuncio, sondaggio, quiz, bingo, kudos, prova, coda manuale, build, revisione del manuale, radunata, voce della lista nera, voce dell'Action Center) | resta quello di prima (apre o sceglie la riga) | se nomina membri, il menu con le loro schede (`Member card: Nome` quando sono più di uno) |
+| a member, or it names one (Roster, Inactive, Security, Timeline, bank requests and logs, reputation, mentors, new ones, "who I played with", wishes, rares, raid and season tables, crafters under a recipe, characters under a quest, group leader in the group search list, candidates of a group, guild addons) | the **member card** (which sits on the Roster page: the view changes) | the menu: row actions, `Open member card`, `Whisper`, `Invite` |
+| another thing with a meaning of its own (order, auction, announcement, poll, quiz, bingo, kudos, trial, manual queue, build, handbook revision, rally, blacklist entry, Action Centre entry) | stays as before (opens or chooses the row) | if it names members, the menu with their cards (`Member card: Name` when there is more than one) |
 
-- `Whisper` e `Invite` solo per un altro membro della gilda. Chi non ha una scheda (uscito dalla gilda) non apre nulla e
-  non ha voci di menu.
-- Il tooltip di una riga di membro termina con `Left click: member card. Right click: menu.`
-- Eccezione: la **revisione** degli ufficiali (finestra modale, la scheda resterebbe sotto il velo): i due clic su un
-  personaggio aprono il suo menu, senza scheda.
-- I pulsanti dentro una riga fanno la loro azione; quelli sulle celle di professione e sicurezza del Roster passano il
-  clic destro alla riga.
+- `Whisper` and `Invite` only for another guild member. Whoever has no card (left the guild) opens nothing and
+  has no menu entries.
+- The tooltip of a member row ends with `Left click: member card. Right click: menu.`
+- Exception: the officers' **review** (modal window, the card would stay under the veil): the two clicks on a
+  character open its menu, without a card.
+- Buttons inside a row do their own action; those on the profession and security cells of the Roster pass the
+  right click to the row.
 
-### 9.18 Date e ore (issue #489, revisione U-10, 2026-12-03)
+### 9.18 Dates and times (issue #489, review U-10, 2026-12-03)
 
-Un solo formattatore, `Core/Dates.lua`, per ogni data e ora mostrata. Cambia solo la visualizzazione: ciò che si salva,
-si invia e si esporta resta com'era.
+A single formatter, `Core/Dates.lua`, for every date and time shown. Only the display changes: what is saved,
+sent and exported stays as it was.
 
-**Orologio: quello del reame**, il riferimento comune della gilda (lo stesso del calendario di gioco).
+**Clock: the realm's**, the guild's common reference (the same as the game's calendar).
 
-| Dato | Com'è salvato | Come si mostra |
+| Datum | How it is saved | How it is shown |
 |---|---|---|
-| un istante (`GetServerTime`, secondi UTC): sondaggi, storico del MOTD, manuale, diario, banca, timeline, radunate… | secondi | ora del reame = istante + scarto (`Dates.Offset`: calendario del reame meno ora del server, al quarto d'ora) |
-| l'inizio di un evento (`Calendar.Stamp`: ora del reame letta come UTC) | secondi | così com'è |
-| un giorno `YYYYMMDD`, o un istante che vale un giorno UTC intero (progresso di raid) | giorno | il giorno, senza conversione |
+| an instant (`GetServerTime`, UTC seconds): polls, MOTD history, handbook, diary, bank, timeline, rallies… | seconds | realm time = instant + offset (`Dates.Offset`: the realm's calendar minus the server time, to the quarter hour) |
+| the start of an event (`Calendar.Stamp`: realm time read as UTC) | seconds | as it is |
+| a day `YYYYMMDD`, or an instant that stands for a whole UTC day (raid progress) | day | the day, without conversion |
 
-- Un client senza orologio del reame (`C_DateAndTime.GetCurrentCalendarTime`) mostra l'ora del computer e non dice
-  nulla sull'orologio.
-- Limite noto: lo scarto è quello di adesso; un'ora che sta oltre un passaggio da o per l'ora legale risulta spostata di
-  un'ora.
+- A client without a realm clock (`C_DateAndTime.GetCurrentCalendarTime`) shows the computer's time and says
+  nothing about the clock.
+- Known limit: the offset is the current one; a time that lies beyond a switch to or from daylight saving time is shifted by
+  an hour.
 
-**Assoluto o relativo**: assoluto (data, o data e ora) per un momento da pianificare o da citare (eventi, chiusure, voci
-di storico, «aggiornato il»); relativo (`2 h ago`, scala di [SPEC-11 §1.2](SPEC-11-data-trust.md#12-letà), `Dates.Age`)
-per dire quanto è vecchio un dato o una richiesta.
+**Absolute or relative**: absolute (date, or date and time) for a moment to plan or to quote (events, closures, history
+entries, "updated on"); relative (`2 h ago`, the scale of [SPEC-11 §1.2](SPEC-11-data-trust.md#12-letà), `Dates.Age`)
+to say how old a datum or a request is.
 
-**Formato**: il giorno nell'ordine della lingua (chiave `DATE_FORMAT` con `{y}`, `{m}`, `{d}`):
-`2026-12-03` (enUS, koKR, zhCN), `03/12/2026` (itIT, frFR, esES, ptBR), `03.12.2026` (deDE, ruRU); l'ora sempre a 24 ore
-`HH:MM`. I campi da scrivere e le esportazioni restano `YYYY-MM-DD [HH:MM]` (`Dates.IsoDay`, `Dates.IsoStamp`).
+**Format**: the day in the order of the language (key `DATE_FORMAT` with `{y}`, `{m}`, `{d}`):
+`2026-12-03` (enUS, koKR, zhCN), `03/12/2026` (itIT, frFR, esES, ptBR), `03.12.2026` (deDE, ruRU); the time always in 24 hours
+`HH:MM`. The fields to type and the exports stay `YYYY-MM-DD [HH:MM]` (`Dates.IsoDay`, `Dates.IsoStamp`).
 
-**Dire che è l'ora del reame**:
+**Saying that it is realm time**:
 
-- dove si vede un'ora del giorno, un tooltip dice `Realm time`, oppure `Realm time — your time: %s` quando l'ora del
-  computer è diversa (con la data se è un altro giorno); nelle tabelle il titolo della colonna dice `Realm time` e la
-  riga dà la propria ora;
-- dove un tooltip non c'è (toast, righe del centro azioni e del pannello privacy, qualche riga di testo) si aggiunge
-  `(realm time)` solo quando le due ore sono diverse;
-- una data senza ora non ha tooltip.
+- where a time of day is shown, a tooltip says `Realm time`, or `Realm time — your time: %s` when the
+  computer's time is different (with the date if it is another day); in the tables the column title says `Realm time` and the
+  row gives its own time;
+- where there is no tooltip (toast, rows of the action centre and of the privacy panel, some text rows) `(realm time)`
+  is added only when the two times are different;
+- a date without a time has no tooltip.
 
-### 9.19 Accessibilità: la tastiera in dialog e moduli (issue #494, revisione A-03, 2026-12-03)
+### 9.19 Accessibility: the keyboard in dialogs and forms (issue #494, review A-03, 2026-12-03)
 
-Un meccanismo solo, in `UI/Widgets/Core.lua`: un dialog o un modulo dichiara **l'ordine di Tab** (i campi di testo) e il
-**pulsante predefinito** con `Widgets.FormKeys(campi, pulsante)`; `Widgets.DefaultButton(campo, pulsante)` ne dà un
-altro a un campo solo. Layout e testi non cambiano.
+A single mechanism, in `UI/Widgets/Core.lua`: a dialog or a form declares **the Tab order** (the text fields) and the
+**default button** with `Widgets.FormKeys(fields, button)`; `Widgets.DefaultButton(field, button)` gives
+another to a single field. Layout and texts do not change.
 
-| Tasto | Cosa fa |
+| Key | What it does |
 |---|---|
-| Tab | il campo seguente; dall'ultimo torna al primo |
-| Maiusc+Tab | il campo precedente; dal primo va all'ultimo |
-| Invio, campo di una riga | clic sul pulsante predefinito, se è visibile e acceso; altrimenti nulla (il campo tiene la tastiera) |
-| Invio, testo di più righe | una riga nuova, come sempre |
-| Esc | invariato (lascia il campo o chiude, con la conferma della candidatura di #481) |
+| Tab | the next field; from the last it returns to the first |
+| Shift+Tab | the previous field; from the first it goes to the last |
+| Enter, single-line field | click on the default button, if it is visible and enabled; otherwise nothing (the field keeps the keyboard) |
+| Enter, multi-line text | a new line, as always |
+| Esc | unchanged (leaves the field or closes, with the application's confirmation of #481) |
 
-- Tab salta i campi nascosti o spenti e porta in vista il campo scorso fuori da un riquadro che scorre.
-- Il pulsante predefinito è quello principale (*Salva*, *Pubblica*, *Invia*…) e può essere quello del momento (il
-  manuale: *Save* o *Keep mine*). Un pulsante «premi, poi Confirm» conserva la conferma: Invio vale come un clic.
-- Negli editor di build, talenti, equipaggiamento, priorità e guide Invio su un campo di una riga salva.
-- **Solo Tab**, senza pulsante predefinito: la creazione di un gruppo (si fa con un clic, SPEC-22 §4.5), l'editor del
-  profilo di gilda (Invio conferma il campo, SPEC-25 §11) e le finestre di soli campi da copiare.
-- **Eccezioni**: in Raid-Helper Invio preme *Check*, l'importazione resta un clic; nella richiesta di banca, con la lista
-  degli oggetti aperta, Invio la chiude e non invia; l'indirizzo da importare nell'editor dei talenti preme *Import*.
-- Menu (§9.6) e ricerca restano con i propri tasti.
+- Tab skips hidden or disabled fields and brings into view the field scrolled out of a scrolling box.
+- The default button is the main one (*Save*, *Publish*, *Send*…) and can be the one of the moment (the
+  handbook: *Save* or *Keep mine*). A "press, then Confirm" button keeps the confirmation: Enter counts as a click.
+- In the build, talent, equipment, priority and guide editors Enter on a single-line field saves.
+- **Tab only**, without a default button: creating a group (done with a click, SPEC-22 §4.5), the guild
+  profile editor (Enter confirms the field, SPEC-25 §11) and the windows of fields only to copy.
+- **Exceptions**: in Raid-Helper Enter presses *Check*, the import remains a click; in the bank request, with the list
+  of items open, Enter closes it and does not send; the address to import in the talent editor presses *Import*.
+- Menus (§9.6) and search keep their own keys.
 
-Non provato nel client vero.
+Not tried in the real client.
 
-### 9.7 Cosa non si prende da M3
+### 9.7 What is not taken from M3
 
-- I **colori dinamici** e la palette di base di M3: valgono i tre temi di §4.
-- **Roboto**: restano i font di FDCP (M3 permette un carattere del marchio).
-- Le aree di clic da 48 e le righe di lista da 56: Accord è denso (§9.5).
-- Le animazioni "a molla" di M3 Expressive: restano le dissolvenze brevi di `Motion` (100–250 ms), spente con le animazioni.
-- Il pulsante "elevato" e il FAB: Accord non li usa.
+- M3's **dynamic colours** and base palette: the three themes of §4 apply.
+- **Roboto**: FDCP's fonts remain (M3 allows a brand typeface).
+- The 48 click areas and the 56 list rows: Accord is dense (§9.5).
+- M3 Expressive's "spring" animations: the brief fades of `Motion` remain (100–250 ms), turned off with the animations.
+- The "elevated" button and the FAB: Accord does not use them.
 
-### 9.8 Come si applica
+### 9.8 How it is applied
 
-1. **M12.6, base**: i token nuovi in `UI/Theme.lua` per i tre temi (con i test di contrasto); gli strati di stato con
-   il colore del contenuto; le fette di forma 4, 16 e 28 (`tools/make_media.py`); i ruoli tipografici di §9.4.
-2. **M12.7, componenti**: `UI/Widgets/` secondo §9.6 (schede, pulsanti con i quattro tipi, chip filtro, segmentati,
-   menu, campi, card, tabella, side sheet, dialog, tooltip, badge, interruttore, snackbar); i test dei widget.
-3. **M12.8, viste** (fatto): ogni vista usa il componente giusto (un solo pulsante pieno, i filtri come chip, la riga
-   scelta in `secondary-container`), le anteprime di §8 e il wiki rifatti.
+1. **M12.6, base**: the new tokens in `UI/Theme.lua` for the three themes (with the contrast tests); the state layers with
+   the content's colour; the shape slices 4, 16 and 28 (`tools/make_media.py`); the typographic roles of §9.4.
+2. **M12.7, components**: `UI/Widgets/` according to §9.6 (tabs, buttons with the four types, filter chips, segmented,
+   menus, fields, cards, table, side sheet, dialog, tooltip, badge, switch, snackbar); the widget tests.
+3. **M12.8, views** (done): every view uses the right component (a single filled button, filters as chips, the chosen
+   row in `secondary-container`), the previews of §8 and the wiki redone.
 
-Le regole §9.9–§9.11 (tabelle, icone, navigazione) si applicano nei passi M13.6–M13.8 della [roadmap di M13](../roadmap/M13-economy.md).
+The rules §9.9–§9.11 (tables, icons, navigation) apply in steps M13.6–M13.8 of the [M13 roadmap](../roadmap/M13-economy.md).
 
-Da questo momento ogni modifica grafica, anche una correzione, segue questa sezione. Una regola che il gioco non permette
-si annota qui, con il motivo.
+From now on every graphic change, even a fix, follows this section. A rule that the game does not allow
+is noted here, with the reason.
 
-## 10. Visione dei colori (proprietario, 2026-12-01)
+## 10. Colour vision (owner, 2026-12-01)
 
-Un'impostazione a parte dal tema, **Impostazioni → Aspetto → Visione dei colori**, salvata per account
-(`account.settings.vision`, §2) e applicata subito, senza `/reload`: `Theme.ApplyVision` ridipinge ogni regione
-registrata (`Theme.Apply`) ed emette `VISION_CHANGED(modalità)` perché le viste ridisegnino i segni nei loro testi.
+A setting apart from the theme, **Settings → Appearance → Colour vision**, saved per account
+(`account.settings.vision`, §2) and applied at once, without `/reload`: `Theme.ApplyVision` repaints every registered
+region (`Theme.Apply`) and emits `VISION_CHANGED(mode)` so the views redraw the marks in their texts.
 
-| Modalità | Per chi | Successo | Attenzione | Errore | Neutro |
+| Mode | For whom | Success | Warning | Error | Neutral |
 |---|---|---|---|---|---|
-| **Normale** (`normal`, predefinita) | tutti | il tema com'è | il tema com'è | il tema com'è | il tema com'è |
-| **Rosso-verde** (`rg`) | deuteranopia, protanopia | blu | ambra-giallo | vermiglione | grigio |
-| **Blu-giallo** (`by`) | tritanopia | verde acqua | rosa | rosso | grigio |
+| **Normal** (`normal`, default) | everyone | the theme as it is | the theme as it is | the theme as it is | the theme as it is |
+| **Red-green** (`rg`) | deuteranopia, protanopia | blue | amber-yellow | vermilion | grey |
+| **Blue-yellow** (`by`) | tritanopia | teal | pink | red | grey |
 
-### 10.1 Cosa cambia
+### 10.1 What changes
 
-- **Solo i token che portano un significato** (`Theme.VISION_TOKENS`): `ok`, `warn`, `err`, i livelli delle missioni
-  `quest-gray…quest-red`, la difficoltà delle ricette `prof-gray…prof-orange` (gli stessi valori dei primi quattro
-  livelli, come nei temi) e i nove colori delle comunità del grafo `graph-1…graph-9`. Sfondi, testi, accento, bordi e
-  avvisi restano quelli del tema. Le sostituzioni stanno in `Theme.vision[tema][modalità]`; `Theme.Color(token, tema,
-  modalità)` le legge prima del tema.
-- **Normale è il tema esatto**: nessun colore e **nessun segno** in più (proprietario, 2026-12-01). I test lo
-  verificano token per token.
-- **I colori delle classi** vengono dal gioco e non cambiano; accanto c'è già il nome o l'icona della classe.
+- **Only the tokens that carry a meaning** (`Theme.VISION_TOKENS`): `ok`, `warn`, `err`, the quest levels
+  `quest-gray…quest-red`, the recipe difficulty `prof-gray…prof-orange` (the same values as the first four
+  levels, as in the themes) and the nine colours of the graph's communities `graph-1…graph-9`. Backgrounds, texts, accent, borders and
+  notices remain those of the theme. The substitutions live in `Theme.vision[theme][mode]`; `Theme.Color(token, theme,
+  mode)` reads them before the theme.
+- **Normal is the exact theme**: no colour and **no mark** added (owner, 2026-12-01). The tests
+  verify it token by token.
+- **The class colours** come from the game and do not change; next to them there is already the name or the icon of the class.
 
-### 10.2 Come sono stati scelti
+### 10.2 How they were chosen
 
-Le scale (livelli, ricette) e i nove colori del grafo sono ricavati dalle tinte del proprietario con una ricerca su
-una griglia OKLCH: per ogni tema e modalità i colori devono rispettare il contrasto WCAG (testo 4,5:1 sulle superfici,
-compresa la riga scelta `secondary-container`; i punti del grafo 3:1 su `graph-bg`; `on-error` 4,5:1 su `err`; sul
-tema chiaro anche il badge al 16 %) e restare il più lontani possibile fra loro (CIEDE2000) sia con la vista normale sia
-con la deficienza simulata (matrici di Machado, Oliveira e Fernandes 2009, gravità 1, in RGB lineare).
+The scales (levels, recipes) and the nine colours of the graph are derived from the owner's tints with a search on
+an OKLCH grid: for each theme and mode the colours must meet the WCAG contrast (text 4.5:1 on the surfaces,
+including the chosen row `secondary-container`; the graph's dots 3:1 on `graph-bg`; `on-error` 4.5:1 on `err`; on the
+light theme also the badge at 16 %) and stay as far as possible from one another (CIEDE2000) both with normal vision and
+with the simulated deficiency (Machado, Oliveira and Fernandes 2009 matrices, severity 1, in linear RGB).
 
-| Gruppo | Distanza minima richiesta | Valori ottenuti |
+| Group | Minimum distance required | Values obtained |
 |---|---|---|
-| Stati (ok, attenzione, errore) | 10 | 10,9–36,6 |
-| Livelli delle missioni e ricette | 7 | 7,8–22,3 |
-| Comunità del grafo | 10 | 10,8–23,6 |
+| States (ok, warning, error) | 10 | 10.9–36.6 |
+| Quest and recipe levels | 7 | 7.8–22.3 |
+| Graph communities | 10 | 10.8–23.6 |
 
-Il caso più stretto è Aurora in rosso-verde: sul fondo chiaro il contrasto 4,5:1 lega i passi della scala a una banda
-stretta di chiarezza, e i toni sono più spenti (l'errore è un mattone, il livello rosso quasi marrone). Per questo le
-scale hanno sempre il loro secondo segno (§10.3).
+The tightest case is Aurora in red-green: on the light background the 4.5:1 contrast ties the steps of the scale to a narrow
+band of lightness, and the tones are more muted (the error is a brick, the red level almost brown). For this reason the
+scales always have their second mark (§10.3).
 
-`tools/check_colour_vision.py` rilegge `Theme.vision` e rifà la simulazione (lo chiama `tools/check_docs.py`, quindi
-la CI); `Tests/test_theme.lua` controlla il contrasto in ogni tema × modalità.
+`tools/check_colour_vision.py` re-reads `Theme.vision` and redoes the simulation (`tools/check_docs.py` calls it, hence
+the CI); `Tests/test_theme.lua` checks the contrast in every theme × mode.
 
-### 10.3 Mai solo il colore
+### 10.3 Never colour alone
 
-In una modalità per il daltonismo (`Theme.VisionOn()`) ogni colore che porta un significato ha un secondo segno;
-`Theme.Cue(token)` lo dà come testo («» in Normale), `Theme.WithCue(token, testo)` lo mette davanti al testo:
+In a colour-blindness mode (`Theme.VisionOn()`) every colour that carries a meaning has a second mark;
+`Theme.Cue(token)` gives it as text ("" in Normal), `Theme.WithCue(token, text)` puts it before the text:
 
-- **stati**: un'icona di forma diversa nel colore dello stato: spunta (`ok`), triangolo (`warn`), croce (`err`);
-- **livello delle missioni**: da una a cinque tacche (banale → molto difficile), piene nel colore del livello, vuote
+- **states**: an icon of a different shape in the state's colour: tick (`ok`), triangle (`warn`), cross (`err`);
+- **quest level**: from one to five notches (trivial → very hard), filled in the level's colour, empty
   in `outline`;
-- **difficoltà delle ricette**: da zero a tre tacche (nessun punto → sicuro).
+- **recipe difficulty**: from zero to three notches (no dots → safe).
 
-Revisione delle viste (2026-12-01): dove lo stato si leggeva **solo** dal colore.
+Review of the views (2026-12-01): where the state could be read **only** from the colour.
 
-| Vista | Prima | Ora, in una modalità per il daltonismo |
+| View | Before | Now, in a colour-blindness mode |
 |---|---|---|
-| Missioni, colonna Livello | il colore del livello | le tacche davanti al livello |
-| Missioni, scheda di chi ha la missione | il colore del livello | le tacche davanti al livello |
-| Professioni, catalogo delle ricette | il colore del nome | le tacche davanti al nome |
+| Quests, Level column | the level's colour | the notches before the level |
+| Quests, card of who has the quest | the level's colour | the notches before the level |
+| Professions, recipe catalogue | the name's colour | the notches before the name |
 
-Non cambiano, perché hanno già un testo o una forma: lo stato in linea del roster (la parola), la raccolta e il
-livellamento (la colonna con il nome del colore), le barre di avanzamento (la lunghezza), le spunte dell'accoglienza e
-dell'equipaggiamento (la forma), i messaggi di attenzione ed errore (il testo), il badge di conteggio (il numero), la
-mappa dei gruppi (le comunità sono raggruppate nello spazio e il suggerimento dice il numero della comunità).
+These do not change, because they already have a text or a shape: the roster's online state (the word), gathering and
+levelling (the column with the colour's name), the progress bars (the length), the ticks of the welcome and
+of the equipment (the shape), the warning and error messages (the text), the count badge (the number), the
+map of the groups (the communities are grouped in space and the hint says the community's number).
 
-**Non verificato nel client**: le tacche e le icone sono texture dentro il testo (`|T…|t`) con la tinta; la loro
-dimensione e il loro allineamento si guardano in gioco.
+**Not verified in the client**: the notches and icons are textures inside the text (`|T…|t`) with the tint; their
+size and alignment are looked at in game.

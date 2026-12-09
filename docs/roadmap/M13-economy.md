@@ -61,7 +61,7 @@ The addon never moves gold or items. Release: `v0.13.0`.
 
 ### M13.6 — Interface: Material Symbols icons
 - Branch: `step/m13-6-icons`
-- Spec: [ui-style §9.10](../specs/ui-style.md#910-icone-material-symbols-proprietario-2026-11-27)
+- Spec: [ui-style §9.10](../specs/ui-style.md#910-icons-material-symbols-owner-2026-11-27)
 - Scope (owner, 2026-11-27): every icon of the addon's own interface comes from Google's **Material Symbols Rounded** (Apache 2.0), outlined, and filled for the active state:
   - a tool in `tools/` builds one atlas with only the icons used, from the official font or SVGs, with the licence in `docs/third-party.md` and the credits;
   - `UI/Assets.lua` maps names to cells;
@@ -72,7 +72,7 @@ The addon never moves gold or items. Release: `v0.13.0`.
 
 ### M13.7 — Interface: navigation rail and two levels
 - Branch: `step/m13-7-navigation`
-- Spec: [ui-style §9.11](../specs/ui-style.md#911-navigazione-due-livelli-proprietario-2026-11-27)
+- Spec: [ui-style §9.11](../specs/ui-style.md#911-navigation-two-levels-owner-2026-11-27)
 - Scope (owner, 2026-11-27):
   - the views move from the top tab bar to a vertical **navigation rail** on the left: icons only, the name in a tooltip on hover, the active one filled with the indicator (replaced on 2026-11-27: filled and in the accent, a background only under the mouse, ui-style §9.11);
   - the 15 views are grouped into the **8 destinations** of the map in ui-style §9.11 (Home, Guild, Raid, Groups, Professions, Economy, Community, Officers) plus Settings, each with its pages (owner, 2026-11-27);
@@ -84,7 +84,7 @@ The addon never moves gold or items. Release: `v0.13.0`.
 
 ### M13.8 — Interface: sortable tables everywhere
 - Branch: `step/m13-8-tables`
-- Spec: [ui-style §9.9](../specs/ui-style.md#99-tabelle-sempre-ordinabili-proprietario-2026-11-27)
+- Spec: [ui-style §9.9](../specs/ui-style.md#99-always-sortable-tables-owner-2026-11-27)
 - Scope (owner, 2026-11-27):
   - every list with columns uses `Widgets.DataTable` with a header whose click sorts ascending, then descending, with the arrow;
   - the hand-made lists (Bank, Bank log and requests, Events, Rallies, Mentors, Demand, Board, Raid, Season and the others) are migrated;

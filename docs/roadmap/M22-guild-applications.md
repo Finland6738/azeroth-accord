@@ -7,7 +7,7 @@ The owner asked for it on 2026-11-30, after the M20 design. It reuses Azeroth Gu
 - the officers' inbox kept in sync over officer chat;
 - the closing cases.
 
-All of it is restyled in Accord's look ([ui-style §9](../specs/ui-style.md#9-le-regole-di-material-3-adr-0027)). It was planned as M21; on 2026-12-01 the owner put guild security right after M20 as [M21](M21-guild-security.md), so applications became M22 and ship as `v0.22.0`.
+All of it is restyled in Accord's look ([ui-style §9](../specs/ui-style.md#9-the-material-3-rules-adr-0027)). It was planned as M21; on 2026-12-01 the owner put guild security right after M20 as [M21](M21-guild-security.md), so applications became M22 and ship as `v0.22.0`.
 
 **Switched off until complete.** It ships behind a new switch `applications` in `AzerothAccord/Core/Features.lua`, which the last step turns on. That switch needs `discovery`.
 

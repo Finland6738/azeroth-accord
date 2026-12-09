@@ -61,7 +61,7 @@ python -I -X utf8 tools/check_package.py --list
 
 ## Setting up CurseForge (once)
 
-CurseForge is **optional and off** ([SPEC-09 §4](specs/SPEC-09-quality-release.md#4-rilascio)): whether Azeroth Accord goes there at all, and under which project, is an open decision of the owner ([SPEC-10 Q9](specs/SPEC-10-risks-open-questions.md)). Nothing is set up for it: the TOC has the project line commented out and the repository has no `CF_API_KEY` secret, so a tag publishes on GitHub only and the workflow says *CurseForge skipped*. To switch it on once decided:
+CurseForge is **optional and off** ([SPEC-09 §4](specs/SPEC-09-quality-release.md#4-release)): whether Azeroth Accord goes there at all, and under which project, is an open decision of the owner ([SPEC-10 Q9](specs/SPEC-10-risks-open-questions.md)). Nothing is set up for it: the TOC has the project line commented out and the repository has no `CF_API_KEY` secret, so a tag publishes on GitHub only and the workflow says *CurseForge skipped*. To switch it on once decided:
 
 1. Create a project on [CurseForge](https://www.curseforge.com/wow/addons) for World of Warcraft addons: name *Azeroth Accord*, licence GPL-3.0, the unofficial notice and the privacy summary on the description. Make sure the project's game versions include **WoW Forever**.
 2. Copy the **Project ID** (a number, on the project's *About* panel) into the TOC: in `AzerothAccord/AzerothAccord.toc` replace the commented line `# ## X-Curse-Project-ID: 0` with `## X-Curse-Project-ID: 12345` (your number, two `#` signs, no space in front). Ship that in a normal pull request.

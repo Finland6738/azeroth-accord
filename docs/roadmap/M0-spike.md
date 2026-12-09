@@ -1,6 +1,6 @@
 # M0 — Spike in the real client
 
-**Goal:** answer, in the real WoW Forever client, the questions the design cannot answer offline ([SPEC-09 §1](../specs/SPEC-09-quality-release.md#1-spike-tecnico-m0)).
+**Goal:** answer, in the real WoW Forever client, the questions the design cannot answer offline ([SPEC-09 §1](../specs/SPEC-09-quality-release.md#1-technical-spike-m0)).
 
 **Who:** the owner in game, with a guild character (ideally an officer and a plain member, two accounts or a second player); the session prepares the probe and reads the results.
 

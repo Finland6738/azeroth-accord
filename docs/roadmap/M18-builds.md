@@ -16,7 +16,7 @@ It grows out of the guild builds of M15.6–M15.7 ([SPEC-19 §8](../specs/SPEC-1
 
 ## Owner's decisions (2026-11-30)
 
-1. **A destination of its own**, *Builds* (`build`), with five pages as tabs ([ui-style §9.11](../specs/ui-style.md#911-navigazione-due-livelli-proprietario-2026-11-27): a new destination needs the owner's consent, and this is the owner's request). The builds page leaves Community. Proposed place: after Community, before Personal (SPEC-10 Q111).
+1. **A destination of its own**, *Builds* (`build`), with five pages as tabs ([ui-style §9.11](../specs/ui-style.md#911-navigation-two-levels-owner-2026-11-27): a new destination needs the owner's consent, and this is the owner's request). The builds page leaves Community. Proposed place: after Community, before Personal (SPEC-10 Q111).
 2. **Contents: Raid, PvP, Questing.** *Dungeons* is no longer offered. The builds already written for `dungeon` keep their record, because `ctx` cannot change (BLD-03) and older clients reject an unknown value. They stay readable under a *Dungeons* chip that shows only while such builds exist (SPEC-10 Q112). *Questing* is the `level` context of M15.
 3. **Guides are texts written in Accord by the officers**, like the handbook pages: headings and paragraphs, per class, spec (or all specs) and content. They contain no links: nothing in the addon points to a website, except the feedback page.
 4. **Import a Wowhead talent-calculator link.** An officer pastes a link of the Wowhead talent calculator for WoW Forever, for example `https://www.wowhead.com/forever/talent-calc/druid/…`. Accord reads the class and the ranks from it and makes the build, saved as Accord's own code (`ACB1`).
@@ -39,7 +39,7 @@ It grows out of the guild builds of M15.6–M15.7 ([SPEC-19 §8](../specs/SPEC-1
   So everything follows the client's language (M23).
 - **Item records hold IDs only**, never names or links.
 - **No copied guides, lists or priorities from websites or other addons.** The officers write their own (COM-09: other addons are inspiration only, never read or used).
-- **Traffic within [SPEC-09 §7](../specs/SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10).** Talent builds stay in the `builds` set, so `v0.15`–`v0.18` clients keep seeing them. Gear sets, stat priorities and guides go into **one new set** with a summary of its own, under the guild switch `builds`. It is one set, not three, because the `BHELLO` of 1000 authors was already 617 B of 640 in M15.6. They are delivered like the handbook pages (one `GUILD` answer for everyone waiting for the same author) if the first exchange exceeds the caps.
+- **Traffic within [SPEC-09 §7](../specs/SPEC-09-quality-release.md#7-shared-traffic-budget-m10).** Talent builds stay in the `builds` set, so `v0.15`–`v0.18` clients keep seeing them. Gear sets, stat priorities and guides go into **one new set** with a summary of its own, under the guild switch `builds`. It is one set, not three, because the `BHELLO` of 1000 authors was already 617 B of 640 in M15.6. They are delivered like the handbook pages (one `GUILD` answer for everyone waiting for the same author) if the first exchange exceeds the caps.
 - **Switched off until complete.** A new switch in `Core/Features.lua` (proposed `buildkit`) hides the destination. While it is off, the M15 page stays in Community exactly as today. M18.14 turns it on.
 
 **Exit criterion:** in game:

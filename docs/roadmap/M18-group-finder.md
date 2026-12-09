@@ -73,7 +73,7 @@ These replace the earlier per-role design of 2026-11-27. Its level range per rol
    - The "new group for you" notice: on by default, only for a **new** group that fits the player's level and role, never on a change, and quick to mute.
 9. **Compatibility.** Clients on an older Accord get and show a **simple listing**, so nobody is cut out.
 
-The look follows the Material 3 rules of [ui-style §9](../specs/ui-style.md#9-le-regole-di-material-3-adr-0027): filter chips, icon toggles for the roles, a dense list with role icons, and the right half as a fixed side panel.
+The look follows the Material 3 rules of [ui-style §9](../specs/ui-style.md#9-the-material-3-rules-adr-0027): filter chips, icon toggles for the roles, a dense list with role icons, and the right half as a fixed side panel.
 
 ## M18.1 — Specification
 - Branch: `step/m18-1-spec`

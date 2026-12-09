@@ -48,6 +48,6 @@
 ## Conventions
 
 - **MUST / SHOULD / MAY**: mandatory / recommended / optional.
-- The APIs marked **[verify]** do not appear in the dump or their behaviour on Forever's servers has not yet been observed: they must be confirmed in the spike ([SPEC-09](SPEC-09-quality-release.md#1-spike-tecnico-m0)).
+- The APIs marked **[verify]** do not appear in the dump or their behaviour on Forever's servers has not yet been observed: they must be confirmed in the spike ([SPEC-09](SPEC-09-quality-release.md#1-technical-spike-m0)).
 - Every requirement has an identifier (`GT-xx`, `NET-xx`, `ROS-xx`, `PRO-xx`, `LIKE-xx`, `SOC-xx`, `BANK-xx`…) to be quoted in issues and PRs.
 - Final decisions are recorded as ADRs in [`docs/adr/`](../adr/README.md).

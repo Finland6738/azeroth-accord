@@ -43,7 +43,7 @@ After an analysis of OneForAll (a WoW Forever addon), the owner decided:
   - **the data sources**: for each table (recipe thresholds; gathering bands and zones; Lockpicking, Camping and Merchant's Favor), an open source with its licence, or "gathered in game" with how. The proposal goes to the owner as a SPEC-10 question before M17.2. A tool in `tools/` builds each table, never by hand.
   - what the game gives on Forever: the whole recipe list and its reagents (`C_TradeSkillUI`); the recipe colours in the open window; the skill levels (`C_SkillInfo`); item counts (`C_Item.GetItemCount`); the mail; whether crafting from an addon is allowed, and with what.
   - the route algorithm: the cheapest by materials owned and prices, else by the fewest crafts, and how it chooses among orange and yellow recipes; how "best now" corrects it;
-  - the views: the levelling page in the **Professions** tab, the tracker as an M3 side sheet ([ui-style §9](../specs/ui-style.md#9-le-regole-di-material-3-adr-0027)), owned/needed bars;
+  - the views: the levelling page in the **Professions** tab, the tracker as an M3 side sheet ([ui-style §9](../specs/ui-style.md#9-the-material-3-rules-adr-0027)), owned/needed bars;
   - what is local and what is shared (nothing of the route is sent);
   - new SPEC-10 questions for what is still open.
 - Done when:

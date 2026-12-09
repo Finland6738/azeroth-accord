@@ -51,7 +51,7 @@
 
 ### M12.6 — Material 3: the base
 - Branch: `step/m12-6-m3-base`
-- Spec: [ui-style §9](../specs/ui-style.md#9-le-regole-di-material-3-adr-0027); [ADR 0027](../adr/0027-material-3-rules-adapted-to-accord.md)
+- Spec: [ui-style §9](../specs/ui-style.md#9-the-material-3-rules-adr-0027); [ADR 0027](../adr/0027-material-3-rules-adapted-to-accord.md)
 - Scope:
   - the new colour roles in `UI/Theme.lua` for the three themes: `secondary-container`, `on-secondary-container`, `inverse-surface`, `inverse-on-surface` and `on-error`, with their contrast tests;
   - state layers in the content's colour (hover 8 %, focus and pressed 10 %, dragged 16 %, disabled 38 % / 12 %) in place of the white layers;
