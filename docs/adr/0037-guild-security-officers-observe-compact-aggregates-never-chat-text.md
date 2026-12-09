@@ -81,7 +81,7 @@ This is the first Accord feature that **watches members' behaviour over time** a
   - the data kept are bounded per character and do not grow with time, only with new characters;
   - members can read exactly what is observed.
 - Negative:
-  - **False positives** are expected. Bank alts and quiet players look like spies until they are linked to an account, alternate visibly, or are labelled *Legitimate* ([SPEC-10 R52](../specs/SPEC-10-risks-open-questions.md#1-rischi)).
+  - **False positives** are expected. Bank alts and quiet players look like spies until they are linked to an account, alternate visibly, or are labelled *Legitimate* ([SPEC-10 R52](../specs/SPEC-10-risks-open-questions.md#1-risks)).
   - **Coverage bias.** Characters who play when no officer is online get grey lights or fewer facts (R54).
   - **Missed short sessions.** Without the game's online and offline lines, sessions shorter than the roster interval can be missed. These lines are not in the API dump and are to be verified on Forever (R53). The signal then underestimates, never overestimates.
   - **Alternation coincidences** in large guilds are possible (R55). Pairs seen online together are dropped, and a suggestion needs repeats on several days.
