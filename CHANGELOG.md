@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (M25.6: choice of provider and service limits)
+
+How a client that is behind picks and changes the guildmate it asks, and how much a guildmate serves at once ([SPEC-28 §7](docs/specs/SPEC-28-sync-v2.md), SYN-42…SYN-44). Still protocol 2. Nothing stored is rewritten.
+
+- **A provider that says nothing is left after 15 seconds.** If no record of the group and nothing at all came from the guildmate asked, the next one is asked, as for a `NACK`. A guildmate that is sending other records is alive and keeps its place. A late `NACK` of one already left does not count against the one asked now.
+- **Three providers, then growing waits.** After three failed providers the group waits 5, then 10, then 15 minutes (and so on) before a new round with every guildmate open again, instead of waiting for the next summary. Records of the group from anybody end the search and the wait.
+- **A guildmate serves at most 2 requests at a time.** A third waits up to 8 seconds for a place (at most 3 wait); then, or if a bigger one comes, it gets a `NACK` marked busy and the asker moves on, keeping that guildmate as a holder for later. A request for one set that a page needs now is not held back.
+- **Priority goes to who needs most**, measured in records to send, not to rank: an officer who asks for little waits after a member who asks for a lot.
+- `/accord debug` (Sync section) has a new line with the requests served, those that waited, the `NACK` sent when full, the silences and the waits. Counts only.
+- In the simulator (`Tests/test_sync_providers.lua`: 8 clients with the data and 4 newcomers, two seeds) the busiest client serves at most 1.5 times the average, with all authors online and with four gone; the newcomers miss nothing.
+- **A cost for officers, said plainly.** In the 50-client simulation the busiest client, an officer, sends 1874 B/min instead of 1554 on the previous step (+20%, still under the 2 KB cap; the average is 397 B/min per client, budget 500), and in the Guild Master's evening of SPEC-28 §11 it sends 87 whispers instead of 96 but 118 `REC` instead of 110. With shorter waits (30–600 s) the officer reached 2.2–2.8 KB/min, so they are 5, 10 and 15 minutes. **The root cause is not found**; it is an open point of M25.7.
+- Checked offline and in the simulator; **not checked in the real client**. The value 2 for the places is a starting point, to be measured in the game.
+
 ### Changed (M25.5, second part: the exchange of sync v2, no pushes, any member serves)
 
 The Guild Master's addon no longer sends the guild's data to everybody ([SPEC-28 §6, §7](docs/specs/SPEC-28-sync-v2.md), SYN-30…SYN-32, SYN-40…SYN-42). Still protocol 2: an older Accord and this one exchange nothing. Nothing stored is rewritten.

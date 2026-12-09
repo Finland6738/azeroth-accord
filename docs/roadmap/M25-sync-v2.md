@@ -88,7 +88,7 @@ Rules for every step: one pull request, with its tests; no step starts before th
 - Spec: SPEC-28 §7 (SYN-40…SYN-44)
 - Scope: one provider per request (the author or an alt if online, then a hash of requester and fingerprint); `NACK2` or 15 s of silence moves to the next, three tries then growing waits; a client serves at most N requests at a time (start 2, to measure); priority to who needs most, not to rank.
 - Done when:
-  - [ ] In the simulator no client serves more than twice the average.
+  - [x] In the simulator no client serves more than twice the average. **Done (2026-12-09):** `Net/Sync.lua`; silence of 15 s, three providers then waits of 300, 600 and 900 s, at most 2 requests served at a time with the one that needs most first ([SPEC-28 §7](../specs/SPEC-28-sync-v2.md), "Stato (M25.6)"). In the simulator (8 clients with the data, 4 newcomers, 2 seeds) the busiest serves 1.4–1.5 times the average. The value of N is to be measured in the game (M25.8). **Cost for officers, stated plainly:** in the 50-client simulation the busiest officer goes from 1554 B/min on main to 1874 B/min (+20%, cap 2048) and the Guild Master sends 118 `REC` instead of 110 in §11; the root cause is **not found** (see SPEC-28 §7, "Stato (M25.6)").
 - Tests: new `Tests/test_sync_providers.lua`.
 - Suggested: Sonnet, high.
 
@@ -96,6 +96,7 @@ Rules for every step: one pull request, with its tests; no step starts before th
 - Branch: `step/m25-7-levels`
 - Depends on: M25.6
 - Spec: SPEC-28 §5 (SYN-21, SYN-22), §12 point 3
+- **Open point from M25.6:** find why requests after a silence or a `NACK` concentrate on officers (busiest officer +20% in the 50-client run, 645 vs 350 `REC` in one run), and measure it on several seeds, not one.
 - Scope: the level *always* (client presence, `accounts`, bank requests, applications, raid events, gatherings, announcements) within 15–30 minutes of login; every other set only when the page that shows it opens; a page that waits says so and shows what it has ([SPEC-09](../specs/SPEC-09-quality-release.md)); a newcomer no longer receives the whole archive. New texts in the nine locale tables.
 - Done when:
   - [ ] A newcomer in the simulator receives only the *always* level; each page shows its loading state.

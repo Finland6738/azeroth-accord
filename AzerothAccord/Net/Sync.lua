@@ -234,6 +234,12 @@ Sync.INSTANCE_SETS = { raidev = true, season = true, guildcfg = true }
 Sync.REQ_TRIES = 3                  -- providers tried for one group (NACK, SYN-42) ...
 Sync.REQ_TRIES_RESET = 600          -- ... in this many seconds
 Sync.REQ_AGAIN = 600                -- seconds before the same pair of versions is asked for again (an answer may be lost)
+Sync.REQ_SILENCE = 15               -- seconds without a word from the provider (no record, no NACK) before the next one (SYN-42)
+Sync.REQ_BACKOFF = { 300, 600, 900 }   -- waits after REQ_TRIES providers failed: they grow, the last one repeats (SYN-42)
+Sync.SERVE_MAX = 2                  -- requests served at the same time (SYN-43, M25.6: the start value, to be measured)
+Sync.SERVE_WAIT = 8                 -- seconds a request waits for a free place before it is answered NACK (< REQ_SILENCE)
+Sync.SERVE_WAIT_MAX = 3             -- requests that may wait; a request that needs more takes the place of the one that needs least
+Sync.SERVE_HOLD_MAX = 20            -- seconds a place stays taken by a short answer at most (about its messages at GAP.GUILD)
 Sync.HOLDERS_MAX = 12               -- peers remembered per group as holding it
 Sync.BUSY_QUEUE = 10                -- messages waiting in the send queue from which this client is busy (SYN-43): it does not
                                     -- offer itself to a newcomer and says NACK to requests, so the next provider serves
@@ -298,6 +304,11 @@ local function resetState()
 		tries = {},            -- group key -> { n, at }: providers tried (NACK, SYN-42)
 		reqDone = {},          -- group key -> { sig = "<newest t>|<d>|<held t>|<d>", at }: that pair was asked for already
 		heardFor = {},         -- group key -> when records of that group last arrived (an answer came, or the GUILD's)
+		heardFrom = {},        -- lower-case sender -> when a REC of it last arrived (the provider is alive: SYN-42)
+		serving = {},          -- lower-case asker -> { untilT }: the requests being served (SYN-43); a record stream of its
+		                       -- answer ("A|<asker>") keeps the place until it ends
+		serveWait = {},        -- requests waiting for a place: { msg, sender, lk, need, at } (SYN-44: the one that needs most first)
+		serveTimer = nil,
 		reqTimer = nil,
 		held = 0,              -- messages waiting in the executor (Core/Executor.lua; in combat, #580)
 		groups = nil,          -- [restricted] = author -> group, kept up to date record by record (Sync:Groups)
@@ -314,7 +325,8 @@ local function resetState()
 			streamsStarted = 0, streamsDone = 0, streamsSame = 0, streamsDropped = 0, streamsPeak = 0, streamSteps = 0,
 				streamMessages = 0, pushRepeats = 0, pushRepeatSets = {}, reqRepeats = 0, answersServed = 0,
 			reqToOwn = 0, reqToMembers = 0, reqToOfficers = 0, nacksSent = 0, nacksHeard = 0, hints = 0, tooManyTries = 0,
-			hiSent = 0, hiSkipped = 0, answersWhole = 0, answersNewer = 0, recAnswers = 0, noVoucher = 0 },
+			hiSent = 0, hiSkipped = 0, answersWhole = 0, answersNewer = 0, recAnswers = 0, noVoucher = 0,
+			silences = 0, backoffs = 0, reqServed = 0, serveQueued = 0, serveWaited = 0, serveFull = 0, serveEvicted = 0 },
 	}
 	Sync.state = state
 	if ns.Transport and ns.Transport.PauseTypes then ns.Transport:PauseTypes(nil) end
@@ -1317,8 +1329,10 @@ end
 -- the settings and the send queue stay as they are. The next HELLO compares from scratch.
 function Sync:ResetMemory()
 	Sync:ForgetWaits()
+	for _, tr in pairs(state.tries) do if tr.timer then tr.timer:Cancel() end end
 	state.pushed, state.answered, state.served, state.sentBack, state.greeted = {}, {}, {}, {}, {}
 	state.holders, state.wanted, state.tries, state.reqDone, state.heardFor = {}, {}, {}, {}, {}
+	state.heardFrom = {}
 	Sync:Invalidate()
 end
 
@@ -1495,6 +1509,64 @@ local function bestVersion(key)
 	return own or best
 end
 
+local armRequests   -- below
+
+-- A provider failed for group `key` (NACK, or silence): the next one is tried, at most REQ_TRIES per round; then the group
+-- waits REQ_BACKOFF[round] seconds (growing) before a new round with every holder open again (SYN-42). Records of the
+-- group arriving from anybody end it all (onRec).
+local function failProvider(key, lk)
+	local t = now()
+	local tr = state.tries[key]
+	if not tr then
+		tr = { n = 0, at = t, nacked = {}, rounds = 0 }
+		state.tries[key] = tr
+	elseif not tr.timer and t - tr.at > Sync.REQ_TRIES_RESET then
+		tr.n, tr.at, tr.nacked = 0, t, {}
+	end
+	state.reqDone[key] = nil   -- not served: the same pair may be asked of the next provider
+	if tr.timer then return end   -- waiting for the next round
+	tr.n = tr.n + 1
+	tr.nacked[lk] = true
+	if tr.n < Sync.REQ_TRIES then
+		state.wanted[key] = true
+		return
+	end
+	state.stats.tooManyTries = state.stats.tooManyTries + 1
+	tr.rounds = tr.rounds + 1
+	local wait = Sync.REQ_BACKOFF[min(tr.rounds, #Sync.REQ_BACKOFF)]
+	tr.timer = after(wait, function()
+		tr.timer = nil
+		tr.n, tr.at, tr.nacked = 0, now(), {}
+		state.stats.backoffs = state.stats.backoffs + 1
+		state.wanted[key] = true
+		armRequests()
+	end)
+end
+
+-- REQ_SILENCE seconds after a request: a group asked of `name` that is still outstanding, with no record of it heard and
+-- nothing at all heard from `name`, goes to the next provider as if `name` had said NACK (SYN-42).
+local function armSilence(name, keys)
+	local lk, sentAt = lowerName(name), now()
+	for _, key in ipairs(keys) do
+		local d = state.reqDone[key]
+		if d then d.to, d.sentAt = lk, sentAt end
+	end
+	after(Sync.REQ_SILENCE, function()
+		if state.paused then return end
+		if (state.heardFrom[lk] or -1) >= sentAt then return end   -- it is alive and sending
+		local failed
+		for _, key in ipairs(keys) do
+			local d = state.reqDone[key]
+			if d and d.to == lk and d.sentAt == sentAt and (state.heardFor[key] or -1) < sentAt then
+				state.stats.silences = state.stats.silences + 1
+				failProvider(key, lk)
+				failed = true
+			end
+		end
+		if failed then armRequests() end
+	end)
+end
+
 -- One round of requests: every group wanted that some holder has newer goes to its provider, one REQ per provider, with
 -- `w` the newest time expected of each group (a provider that holds it older answers NACK).
 local function fireRequests()
@@ -1569,6 +1641,7 @@ local function fireRequests()
 		end
 		if send("WHISPER", { t = "REQ", s = "*", a = p.keys, w = w, h = have, f = fps }, { target = name }) then
 			rememberAsked(name, p.keys, byKey, p.theirs)
+			armSilence(name, p.keys)
 			s.requests = s.requests + 1
 			if p.kind == "own" then s.reqToOwn = s.reqToOwn + 1
 			elseif p.kind == "officer" then s.reqToOfficers = s.reqToOfficers + 1
@@ -1577,7 +1650,7 @@ local function fireRequests()
 	end
 end
 
-local function armRequests()
+armRequests = function()
 	if state.reqTimer or not next(state.wanted) then return end
 	state.reqTimer = after(between(Sync.REQ_DELAY), fireRequests)
 end
@@ -1596,20 +1669,16 @@ end
 -- group in REQ_TRIES_RESET seconds.
 local function onNack(msg, sender)
 	if type(msg.a) ~= "table" then return end
-	local lk, t = lowerName(sender), now()
+	local lk = lowerName(sender)
 	state.stats.nacksHeard = state.stats.nacksHeard + 1
 	for i, key in ipairs(msg.a) do
 		if i > 500 then break end
 		if type(key) == "number" then
 			local h = state.holders[key]
-			if h then h[lk] = nil end
-			local tr = state.tries[key]
-			if not tr or t - tr.at > Sync.REQ_TRIES_RESET then tr = { n = 0, at = t, nacked = {} } state.tries[key] = tr end
-			tr.n = tr.n + 1
-			tr.nacked[lk] = true
-			state.reqDone[key] = nil   -- not served: the same pair may be asked of the next provider
-			if tr.n < Sync.REQ_TRIES then state.wanted[key] = true
-			else state.stats.tooManyTries = state.stats.tooManyTries + 1 end
+			if h and not msg.b then h[lk] = nil end
+			-- a late NACK of a provider already given up for silence says nothing about the one asked now
+			local d = state.reqDone[key]
+			if not (d and d.to and d.to ~= lk) then failProvider(key, lk) end
 		end
 	end
 	armRequests()
@@ -2270,7 +2339,84 @@ local function onGuideReq(msg, sender)
 	end
 end
 
-local function onReq(msg, sender)
+-- Requests served at the same time (SPEC-28 SYN-43, SYN-44, M25.6). A place is taken by an answer from its start until its
+-- record stream ends, or, for a short answer, for as long as its messages need on GUILD (SERVE_HOLD_MAX at most). A
+-- request that finds every place (SERVE_MAX) taken waits up to SERVE_WAIT seconds, at most SERVE_WAIT_MAX of them, and the
+-- one that needs MOST (the most records to send, not the rank of the asker) is served first when a place frees; the
+-- others are answered NACK and their askers try the next provider.
+local onReq   -- below
+
+local function servingNow()
+	local t, n, streams = now(), 0, {}
+	for _, job in ipairs(state.streams) do if job.key then streams[job.key] = true end end
+	for lk, slot in pairs(state.serving) do
+		if t < slot.untilT or streams["A|" .. lk] then n = n + 1 else state.serving[lk] = nil end
+	end
+	return n
+end
+
+function Sync:Serving() return servingNow() end
+
+local function nackKeys(msg, sender)
+	local keys = {}
+	for i, key in ipairs(msg.a) do
+		if i > 500 then break end
+		if type(key) == "number" then keys[#keys + 1] = key end
+	end
+	if #keys > 0 and send("WHISPER", { t = "NACK", a = keys, b = 1 }, { target = sender, key = "NACK|" .. lowerName(sender) }) then
+		state.stats.nacksSent = state.stats.nacksSent + 1
+	end
+end
+
+local function drainWaiting()
+	state.serveTimer = nil
+	local list, t = state.serveWait, now()
+	for i = #list, 1, -1 do
+		local w = list[i]
+		if t - w.at >= Sync.SERVE_WAIT then
+			table.remove(list, i)
+			state.stats.serveFull = state.stats.serveFull + 1
+			nackKeys(w.msg, w.sender)
+		end
+	end
+	while #list > 0 and servingNow() < Sync.SERVE_MAX do
+		local top, at = list[1], 1
+		for i, w in ipairs(list) do
+			if w.need > top.need or (w.need == top.need and w.at < top.at) then top, at = w, i end
+		end
+		table.remove(list, at)
+		if presentPeers()[top.sender] then
+			state.stats.serveWaited = state.stats.serveWaited + 1
+			onReq(top.msg, top.sender, true)
+		end
+	end
+	if #list > 0 then state.serveTimer = after(1, drainWaiting) end
+end
+
+-- The request waits for a place: false when it does not (the list is full of requests that need more).
+local function holdForPlace(msg, sender, need)
+	local lk, list = lowerName(sender), state.serveWait
+	for i, w in ipairs(list) do
+		if w.lk == lk then table.remove(list, i) break end   -- the newest request of an asker replaces its older one
+	end
+	if #list >= Sync.SERVE_WAIT_MAX then
+		local low, at
+		for i, w in ipairs(list) do
+			if not low or w.need < low.need or (w.need == low.need and w.at > low.at) then low, at = w, i end
+		end
+		if need <= low.need then return false end
+		table.remove(list, at)
+		state.stats.serveEvicted = state.stats.serveEvicted + 1
+		nackKeys(low.msg, low.sender)
+	end
+	list[#list + 1] = { msg = msg, sender = sender, lk = lk, need = need, at = now() }
+	state.stats.serveQueued = state.stats.serveQueued + 1
+	if not state.serveTimer then state.serveTimer = after(1, drainWaiting) end
+	return true
+end
+
+-- `fromQueue`: a request that waited for a place, answered now (its rate was counted and its NACKs sent when it came).
+onReq = function(msg, sender, fromQueue)
 	if msg.s == "buildkit" and msg.gd ~= nil then
 		if touch(sender) then onGuideReq(msg, sender) end
 		return
@@ -2287,7 +2433,7 @@ local function onReq(msg, sender)
 		state.stats.asksLimited = state.stats.asksLimited + 1
 		return
 	end
-	if not single and not within("reqall", sender, Sync.REQ_ALL_RATE) then   -- SPEC-11 §6.3
+	if not single and not fromQueue and not within("reqall", sender, Sync.REQ_ALL_RATE) then   -- SPEC-11 §6.3
 		state.stats.flood = state.stats.flood + 1
 		return
 	end
@@ -2296,6 +2442,7 @@ local function onReq(msg, sender)
 	for author, g in pairs(groups) do byKey[g.key] = author end
 	local count = 0
 	local parts, t, nack = {}, now(), {}
+	local need, covered, fullNack = 0, false, false   -- the records to send (SYN-44), and: the request asked for nothing this client must send
 	-- SYN-43: a client whose send queue is full says NACK ("busy"): the asker goes to the next provider
 	local isBusy = not single and busy()
 	if isBusy then state.stats.busyNacks = (state.stats.busyNacks or 0) + 1 end
@@ -2346,21 +2493,44 @@ local function onReq(msg, sender)
 				local last = state.answered[key]
 				if type(last) == "table" and t - last.at < Sync.ANSWER_SERVED and last.since <= since and not last.filtered then
 					state.stats.answersServed = state.stats.answersServed + 1
+					covered = true
 				elseif #entries > 0 then
-					state.answered[key] = { at = t, since = since, filtered = theirRows ~= nil or nil }
-					parts[#parts + 1] = { entries, "REC|" .. key .. "|" .. since }
-					if since < 0 then state.stats.answersWhole = state.stats.answersWhole + 1
-					else state.stats.answersNewer = state.stats.answersNewer + 1 end
+					parts[#parts + 1] = { entries, "REC|" .. key .. "|" .. since, key = key, since = since, filtered = theirRows ~= nil or nil }
+					need = need + #entries
+				else
+					covered = true
 				end
 			end
 		end
 	end
+	local lk = lowerName(sender)
+	if fromQueue and not isBusy then nack = {} end   -- the groups this client does not hold were answered NACK when the request came
+	if #parts > 0 and not single and not state.serving[lk] and servingNow() >= Sync.SERVE_MAX then
+		-- SYN-43, SYN-44: every place is taken. The request waits for one (the first time), or its groups are answered NACK
+		if fromQueue or not holdForPlace(msg, sender, need) then
+			state.stats.serveFull = state.stats.serveFull + 1
+			fullNack = true
+			for _, p in ipairs(parts) do nack[#nack + 1] = p.key end
+		end
+		parts = {}
+	end
 	if #parts > 0 then
-		local n = sendParts(parts, "GUILD", nil, "A|" .. lowerName(sender))
+		for _, p in ipairs(parts) do
+			state.answered[p.key] = { at = t, since = p.since, filtered = p.filtered }
+			if p.since < 0 then state.stats.answersWhole = state.stats.answersWhole + 1
+			else state.stats.answersNewer = state.stats.answersNewer + 1 end
+		end
+		local n = sendParts(parts, "GUILD", nil, "A|" .. lk)
 		count = count + n
 		state.stats.recAnswers = state.stats.recAnswers + n
+		if n > 0 then
+			local gap = ns.Transport and ns.Transport.GAP and ns.Transport.GAP.GUILD or 1
+			state.serving[lk] = { untilT = t + min(Sync.SERVE_HOLD_MAX, max(1, n * gap)) }
+		end
 	end
-	if #nack > 0 and send("WHISPER", { t = "NACK", a = nack }, { target = sender, key = "NACK|" .. lowerName(sender) }) then
+	if not single and (#parts > 0 or covered) then state.stats.reqServed = state.stats.reqServed + 1 end
+	-- `b`: busy, not "I do not hold it": the asker keeps this client as a holder for later
+	if #nack > 0 and send("WHISPER", { t = "NACK", a = nack, b = (isBusy or fullNack) and 1 or nil }, { target = sender, key = "NACK|" .. lk }) then
 		state.stats.nacksSent = state.stats.nacksSent + 1
 	end
 	if count > 0 then
@@ -2455,9 +2625,16 @@ local function onRec(msg, sender, dist, yield)
 	for i, rec in ipairs(msg.r) do
 		if i > Sync.MAX_REC then break end
 		if type(rec) == "table" and type(rec.author) == "string" then
-			state.heardFor[Sync.KeyOf(Sync.GroupName(msg.s, rec.author))] = t
+			local key = Sync.KeyOf(Sync.GroupName(msg.s, rec.author))
+			state.heardFor[key] = t
+			local tr = state.tries[key]   -- the group came, from anybody: no more providers to try, no waiting (SYN-42)
+			if tr then
+				if tr.timer then tr.timer:Cancel() end
+				state.tries[key] = nil
+			end
 		end
 	end
+	state.heardFrom[lowerName(sender)] = t
 	state.stats.recReceived = state.stats.recReceived + 1
 	state.stats.accepted = state.stats.accepted + accepted
 	state.stats.refused = state.stats.refused + refused
@@ -2914,6 +3091,8 @@ function Sync:DebugLines()
 		("  requests for \"as new but different\" not repeated: %d"):format(s.reqRepeats),
 		("  sync v2: requests to the author's account %d, to members %d, to officers %d; presence replies sent %d, not sent %d, heard with groups ahead %d; NACK sent %d, heard %d, groups given up after %d providers %d"):format(
 			s.reqToOwn, s.reqToMembers, s.reqToOfficers, s.hiSent, s.hiSkipped, s.hints, s.nacksSent, s.nacksHeard, Sync.REQ_TRIES, s.tooManyTries),
+		("  sync v2 limits (M25.6): requests served %d (at most %d at a time, %d now), waited for a place %d, answered NACK when full %d, evicted from the wait by a bigger need %d; providers silent for %d s: %d, waits after %d providers failed: %d"):format(
+			s.reqServed, Sync.SERVE_MAX, servingNow(), s.serveWaited, s.serveFull, s.serveEvicted, Sync.REQ_SILENCE, s.silences, Sync.REQ_TRIES, s.backoffs),
 		("  record streams: %d started, %d done, %d running now (peak %d); %d step(s), %d message(s) built; not started: %d same one running, %d left out"):format(
 			s.streamsStarted, s.streamsDone, #state.streams, s.streamsPeak, s.streamSteps, s.streamMessages, s.streamsSame, s.streamsDropped),
 		("  own records sent back to an author whose revisions were behind: %d"):format(s.sentBack),
