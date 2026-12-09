@@ -177,13 +177,13 @@ Un modulo pubblica con `Notify:Post(module, kind, n)`, `n = { key, level, text, 
 - **NTF-02** Le due opzioni di M5 funzionano come oggi: `notifyOfficer` e `notifyDecision` restano le chiavi, con lo stesso predefinito (acceso) e lo stesso testo; la riga in chat ha le stesse parole di M5. La carta *Notices* di Settings mostra, per modulo, le tre uscite e sotto gli interruttori dei tipi. `BankInbox` smette di stampare da sé e chiama `Notify:Post`; con l'interruttore `actions` spento, stampa come oggi.
 - Il tipo `quiet` non ha uscite da scegliere.
 
-Da M15.2 un modulo può dichiarare i suoi avvisi **della sessione** (`session` = secondi): la cronologia li toglie al logout, al login e dopo quel tempo, così non restano nelle variabili salvate (gli avvistamenti dei rari, [SPEC-19 §3.4](SPEC-19-community.md#34-regole-di-fiducia-rare-01rare-04)). Un tipo può dichiarare un'**azione** (`action`: nome, durata, `valid`, `run`): il riquadro mostra il suo pulsante finché vale e resta per la durata detta.
+Da M15.2 un modulo può dichiarare i suoi avvisi **della sessione** (`session` = secondi): la cronologia li toglie al logout, al login e dopo quel tempo, così non restano nelle variabili salvate (gli avvistamenti dei rari, [SPEC-19 §3.4](SPEC-19-community.md#34-trust-rules-rare-01rare-04)). Un tipo può dichiarare un'**azione** (`action`: nome, durata, `valid`, `run`): il riquadro mostra il suo pulsante finché vale e resta per la durata detta.
 
-Da M15.3 il modulo `legacy` (interruttore `community`) ha il tipo `new` (livello `normal`, un avviso per voce nuova della storia della gilda, scritta da non più di 7 giorni, [SPEC-19 §4.5](SPEC-19-community.md#45-la-pagina-legacy)).
+Da M15.3 il modulo `legacy` (interruttore `community`) ha il tipo `new` (livello `normal`, un avviso per voce nuova della storia della gilda, scritta da non più di 7 giorni, [SPEC-19 §4.5](SPEC-19-community.md#45-the-legacy-page)).
 
-Da M15.5 il modulo `quiz` (interruttore `community`) ha il tipo `start` (comincia una partita) e il modulo `santa` i tipi `open` (un evento nuovo) e `drawn` (la propria coppia si apre; il nome si legge nella pagina), tutti di livello `normal` ([SPEC-19 §6.4](SPEC-19-community.md#64-la-pagina-quiz), [§7.7](SPEC-19-community.md#77-la-pagina-secret-santa)).
+Da M15.5 il modulo `quiz` (interruttore `community`) ha il tipo `start` (comincia una partita) e il modulo `santa` i tipi `open` (un evento nuovo) e `drawn` (la propria coppia si apre; il nome si legge nella pagina), tutti di livello `normal` ([SPEC-19 §6.4](SPEC-19-community.md#64-the-quiz-page), [§7.7](SPEC-19-community.md#77-the-secret-santa-page)).
 
-Da M15.4 il modulo `bingo` (interruttore `community`) ha i tipi `done` (un compagno fa bingo o completa la scheda, una volta per persona e settimana), `bounty` (una taglia nuova) e `award` (a chi è nominato vincitore), tutti di livello `normal` ([SPEC-19 §5.5](SPEC-19-community.md#55-la-pagina-bingo)).
+Da M15.4 il modulo `bingo` (interruttore `community`) ha i tipi `done` (un compagno fa bingo o completa la scheda, una volta per persona e settimana), `bounty` (una taglia nuova) e `award` (a chi è nominato vincitore), tutti di livello `normal` ([SPEC-19 §5.5](SPEC-19-community.md#55-the-bingo-page)).
 
 ### 3.3 Cronologia
 

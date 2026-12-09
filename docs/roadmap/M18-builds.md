@@ -10,7 +10,7 @@ The members read them, copy the talent code and see which recommended items they
 
 The owner asked for it on 2026-11-30, with a picture of a talent calculator: a class list on the left, the three trees side by side with their art, ranks such as `5/5`, arrows between talents, and a bar with Level, Available, Spent and Remaining points. The pages and their Material Symbols icons are the owner's: **Builds** `build`, **Talent trees** `park`, **Equipment** `apparel`, **Stats** `analytics`, **Guides** `school`.
 
-It grows out of the guild builds of M15.6–M15.7 ([SPEC-19 §8](../specs/SPEC-19-community.md#8-le-build-di-gilda-m156m157)). Those are today one page of Community: a sortable list with a narrow side sheet, where the tree does not look like the game's.
+It grows out of the guild builds of M15.6–M15.7 ([SPEC-19 §8](../specs/SPEC-19-community.md#8-the-guild-builds-m156m157)). Those are today one page of Community: a sortable list with a narrow side sheet, where the tree does not look like the game's.
 
 **When.** "Subito, come extra di M18, prima di M19" (owner, 2026-11-30). The steps continue M18's numbering (M18.7–M18.14) and run **before M19.2**. M19.1 is already on `main` behind the switch `personal`, which stays off. The release at the end is asked of the owner (proposal `v0.18.1`; [ADR 0020](../adr/0020-one-version-per-milestone.md): any tag other than a milestone's is asked first). `v1.0.0` stays after M22.
 
@@ -27,7 +27,7 @@ It grows out of the guild builds of M15.6–M15.7 ([SPEC-19 §8](../specs/SPEC-1
 
 ## Rules kept from M15 and the project
 
-- **Accord never changes a talent and never equips an item.** The calls of [SPEC-19 §8.6](../specs/SPEC-19-community.md#86-accord-non-applica-i-talenti) stay forbidden, and so do `EquipItemByName`, `C_EquipmentSet.UseEquipmentSet` and the other equip calls.
+- **Accord never changes a talent and never equips an item.** The calls of [SPEC-19 §8.6](../specs/SPEC-19-community.md#86-accord-does-not-apply-talents) stay forbidden, and so do `EquipItemByName`, `C_EquipmentSet.UseEquipmentSet` and the other equip calls.
   - One change for M18.7 to decide: `C_ClassTalents.InitializeViewLoadout` prepares the game's *view* configuration, which is the way the game shows another class's tree. It does not touch the character's talents.
   - It could give the trees of the **other classes** (R29). M18.7 decides whether to move it from the forbidden list to the allowed one, and M18.14 checks it in the game.
 - **No game art, names or texts are shipped.** The following are read from the client at run time:
