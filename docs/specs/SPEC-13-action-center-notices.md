@@ -162,9 +162,9 @@ Un modulo pubblica con `Notify:Post(module, kind, n)`, `n = { key, level, text, 
 | `groups.leader` (M18.5, interruttore `groupfinder`) | `normal` | l'annuncio chiuso perché non guida più ([SPEC-22 §8](SPEC-22-group-finder.md#8-gli-avvisi)); `groups.proposal` è tolto dal 2026-11-30 | chat, toast | `notify.groups.off.leader` |
 | `addons.pin` (interruttore `census`, §8.8) | `alert` | un ufficiale chiede di installare un addon fissato | chat, toast | `notify.addons.off.pin` |
 | `rally.called` (M10.9, interruttore `season`) | `alert` | tutti tranne chi chiama: un raduno nuovo ([SPEC-14 §9](SPEC-14-calendar-raids-season.md#9-raduni-pvp-e-nel-mondo-m109)) | chat | `notify.rally.off.called` |
-| `orders.new`, `.state`, `.delivered` (M13.2) | `normal` | gli ordini di crafting ([SPEC-17 §3.7](SPEC-17-guild-economy.md#37-centro-azioni-e-avvisi)) | chat, toast | `notify.orders.off.<tipo>` |
-| `board.want`, `.confirm`, `.expired` | `normal` | la bacheca compro/vendo ([SPEC-17 §6.4](SPEC-17-guild-economy.md#64-gli-avvisi-della-bacheca)) | chat, toast | `notify.board.off.<tipo>` |
-| `auctions.bid`, `.outbid`, `.won`, `.ended` (M13.10) | `normal` | le aste ([SPEC-17 §9.5](SPEC-17-guild-economy.md#95-la-pagina-e-gli-avvisi)) | chat, toast | `notify.auctions.off.<tipo>` |
+| `orders.new`, `.state`, `.delivered` (M13.2) | `normal` | gli ordini di crafting ([SPEC-17 §3.7](SPEC-17-guild-economy.md#37-action-center-and-notices)) | chat, toast | `notify.orders.off.<tipo>` |
+| `board.want`, `.confirm`, `.expired` | `normal` | la bacheca compro/vendo ([SPEC-17 §6.4](SPEC-17-guild-economy.md#64-the-board-notices)) | chat, toast | `notify.board.off.<tipo>` |
+| `auctions.bid`, `.outbid`, `.won`, `.ended` (M13.10) | `normal` | le aste ([SPEC-17 §9.5](SPEC-17-guild-economy.md#95-the-page-and-the-notices)) | chat, toast | `notify.auctions.off.<tipo>` |
 | `update.new` | `normal` | chiunque: una versione più nuova di Accord (§3.8) | chat, toast | `notify.update.off.new` |
 | `update.whatsnew` (#451) | `normal` | chiunque, dopo un aggiornamento: le novità ([SPEC-04 §8.3](SPEC-04-ui-guild-tab-shell.md#83-le-novità-dopo-un-aggiornamento)) | chat, toast | `notify.update.off.whatsnew` |
 | `mentors.removed` (M12.5, interruttore `recruit`) | `alert` | chi si era offerto: un ufficiale lo ha tolto dai mentori ([SPEC-16 MEN-05](SPEC-16-recruitment-trials-mentors.md#61-linsieme-mentor)) | chat, toast | `notify.mentors.off.removed` |

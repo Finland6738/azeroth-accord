@@ -40,7 +40,7 @@ Tutto M14 è dietro un interruttore nuovo, **`bulletin`**, in [`Core/Features.lu
 | `Data/Kudos.lua` | il motivo del like, il messaggio `KUDOS`, i kudos ricevuti (§6) | M14.5 |
 | `UI/Kudos.lua` | la pagina *Kudos* di Community; il campo del motivo nella conferma del like (`UI/Reputation.lua`, `UI/MemberCard.lua`) | M14.5 |
 
-`Data/Board.lua` e `UI/Board.lua` sono già la bacheca compro/vendo di M13 ([SPEC-17 §6](SPEC-17-guild-economy.md#6-la-bacheca-comprovendo-m135)): per non confonderle, la bacheca di M14 si chiama **Announcements** nell'interfaccia e `news` nel codice.
+`Data/Board.lua` e `UI/Board.lua` sono già la bacheca compro/vendo di M13 ([SPEC-17 §6](SPEC-17-guild-economy.md#6-the-buysell-board-m135)): per non confonderle, la bacheca di M14 si chiama **Announcements** nell'interfaccia e `news` nel codice.
 
 **Le viste** (registrate come le altre, `Shell:RegisterView`, con la destinazione della mappa di [ui-style §9.11](ui-style.md#911-navigazione-due-livelli-proprietario-2026-11-27)):
 
@@ -171,7 +171,7 @@ Un record per sondaggio, scritto dagli **ufficiali e dal Guild Master** (`Polls.
 
 | Campo | Valori | Note |
 |---|---|---|
-| id | `Q:<n>` | `n` è l'ora della creazione in secondi (come `G:<n>` degli obiettivi, [SPEC-17 §7.1](SPEC-17-guild-economy.md#71-linsieme-goals)) |
+| id | `Q:<n>` | `n` è l'ora della creazione in secondi (come `G:<n>` degli obiettivi, [SPEC-17 §7.1](SPEC-17-guild-economy.md#71-the-goals-set)) |
 | `q` | 1–120 byte | la domanda |
 | `o` | da 2 a `Polls.MAX_OPTIONS` = 6 scelte, ognuna 1–40 byte, tutte diverse | l'ordine è quello scritto |
 | `closes` | ora | da 1 ora a `Polls.MAX_DAYS` = 14 giorni dopo la creazione; 3 giorni di predefinito |
