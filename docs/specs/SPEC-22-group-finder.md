@@ -1,486 +1,486 @@
-# SPEC-22: Cercagruppi di gilda
+# SPEC-22: Guild group finder
 
-Specifica della milestone M18 ([roadmap](../roadmap/M18-group-finder.md)): il cercagruppi della gilda di M9 ([SPEC-13 §6](SPEC-13-action-center-notices.md#6-guild-group-finder-m96m97)) diventa **semplice come il *Looking For Group* del gioco**, solo per i membri della gilda. Una scheda sola, **divisa in due**: a sinistra i gruppi attivi, a destra *Create group*; quando il gruppo del giocatore è pubblicato, la parte di creazione si riduce a un riepilogo compatto e lo spazio che libera mostra le **richieste di unirsi**.
+Specification of milestone M18 ([roadmap](../roadmap/M18-group-finder.md)): the guild group finder of M9 ([SPEC-13 §6](SPEC-13-action-center-notices.md#6-guild-group-finder-m96m97)) becomes **as simple as the game's *Looking For Group***, for guild members only. A single tab, **split in two**: the active groups on the left, *Create group* on the right; when the player's group is published, the creation part shrinks to a compact summary and the space it frees shows the **requests to join**.
 
-**Le decisioni del proprietario del 2026-11-30** ("semplice come quello del gioco", PR #249 e #251) **sostituiscono** il disegno per ruolo del 2026-11-27: non ci sono più l'intervallo di livello per ruolo, le classi consigliate e il modulo in tre passi. Un desiderio come "druido feral" va nella nota del capo.
+**The owner's decisions of 2026-11-30** ("as simple as the game's", PR #249 and #251) **replace** the per-role design of 2026-11-27: there is no longer a level range per role, no recommended classes and no three-step form. A wish such as "feral druid" goes in the leader's note.
 
-**Criterio di uscita** (M18.6, nel gioco):
+**Exit criterion** (M18.6, in the game):
 
-- un capo crea un gruppo da 5 per una spedizione come guaritore;
-- si cercano allora un tank e tre danni, senza che il capo li scelga;
-- un membro del livello giusto vede il gruppo, chiede di unirsi come tank con un messaggio, e il capo riceve un avviso;
-- il capo accetta; l'invito parte dal clic del capo, e il membro riceve un avviso;
-- la richiesta di un altro membro è rifiutata con un messaggio, che il membro legge nel suo avviso;
-- un giocatore fuori dalla fascia di livello dell'attività vede la richiesta spenta;
-- un gruppo *Flex* prende qualunque ruolo;
-- un membro con un Accord più vecchio vede il gruppo come un annuncio semplice.
+- a leader creates a group of 5 for a dungeon as a healer;
+- a tank and three damage dealers are then sought, without the leader choosing them;
+- a member of the right level sees the group, asks to join as a tank with a message, and the leader receives a notice;
+- the leader accepts; the invitation starts from the leader's click, and the member receives a notice;
+- another member's request is declined with a message, which the member reads in their notice;
+- a player outside the activity's level range sees the request disabled;
+- a *Flex* group takes any role;
+- a member with an older Accord sees the group as a simple listing.
 
-Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione italiana in `itIT.lua`, [ADR 0015](../adr/0015-interface-and-documentation-languages.md)). M18.1 scrive solo questa specifica: **nessun codice cambia**. **M18.2** scrive i dati (`Data/Groups.lua`, `Data/GroupActivities.lua`, `Compat.Group.Roles` e `Compat.Group.Leads`), dietro l'interruttore spento; dove il codice ha insegnato qualcosa, la sezione lo dice (*In M18.2*).
+Code names, fields and interface texts are in English (with the Italian translation in `itIT.lua`, [ADR 0015](../adr/0015-interface-and-documentation-languages.md)). M18.1 writes only this specification: **no code changes**. **M18.2** writes the data (`Data/Groups.lua`, `Data/GroupActivities.lua`, `Compat.Group.Roles` and `Compat.Group.Leads`), behind the switch that is off; where the code taught something, the section says so (*In M18.2*).
 
-## 1. Principi
+## 1. Principles
 
-Valgono le regole di M9 così come sono: GRP-01…GRP-07 ([SPEC-13 §6.1](SPEC-13-action-center-notices.md#61-principles), §6.5, §6.6) e LFG-01…LFG-07 ([SPEC-13 §7.2](SPEC-13-action-center-notices.md#72-rules)). In più:
+The M9 rules apply as they are: GRP-01…GRP-07 ([SPEC-13 §6.1](SPEC-13-action-center-notices.md#61-principles), §6.5, §6.6) and LFG-01…LFG-07 ([SPEC-13 §7.2](SPEC-13-action-center-notices.md#72-rules)). In addition:
 
-| # | Regola | Che cosa vuol dire qui |
+| # | Rule | What it means here |
 |---|---|---|
-| GFD-01 | **Semplice come il gioco** | per creare bastano l'attività e il proprio ruolo: la dimensione e i ruoli cercati vengono da soli (§3.2, §3.3). Nessun livello per ruolo, nessuna classe consigliata, nessuna specializzazione |
-| GFD-02 | **Solo il capo scrive e risponde** | l'annuncio è sempre scritto dal personaggio che guida il gruppo del gioco (`author`, GRP-02); le risposte alle richieste partono solo dal suo client. Chi non guida il gruppo non crea (§5) |
-| GFD-03 | **L'invito solo dal clic** | *Accept* invita nel gestore del clic del capo, come GRP-07: Accord non accetta da solo, non invita da solo e non converte mai il gruppo in incursione |
-| GFD-04 | **Un client più vecchio non resta fuori** | ogni annuncio di M18 resta un annuncio **valido** per un client di M9: campi nuovi solo facoltativi, nessun valore nuovo nei campi che M9 controlla (`kind`, `status`, `why`, le chiavi di `need`), un record entro il limite di 384 B che M9 applica (§3.6); un client di M9 lo mostra come un annuncio semplice (§3.7) |
-| GFD-05 | **Il client del capo controlla di nuovo** | una richiesta si controlla anche sul client del capo: la fascia di livello dal roster del gioco, un posto libero per il ruolo, l'attesa dopo un rifiuto (§4.3); un pulsante spento sul client del candidato non basta |
-| GFD-06 | **Mai attraverso altri addon** | come [SPEC-21](SPEC-21-professions-assistant.md) PRF-03: Accord non legge altri addon né i loro messaggi |
-| GFD-07 | **Lo stesso traffico** | nessun insieme nuovo e nessun riepilogo nuovo: l'insieme `groups` resta volatile (GRP-03), `GASK` resta com'è; i campi nuovi costano pochi byte (§10) |
+| GFD-01 | **As simple as the game** | to create, the activity and one's own role are enough: the size and the roles sought come by themselves (§3.2, §3.3). No level per role, no recommended class, no specialisation |
+| GFD-02 | **Only the leader writes and answers** | the listing is always written by the character who leads the game group (`author`, GRP-02); the answers to requests start only from their client. Whoever does not lead the group does not create (§5) |
+| GFD-03 | **The invitation only from the click** | *Accept* invites in the leader's click handler, like GRP-07: Accord does not accept on its own, does not invite on its own and never converts the group to a raid |
+| GFD-04 | **An older client is not left out** | every M18 listing stays a **valid** listing for an M9 client: new fields only optional, no new value in the fields M9 checks (`kind`, `status`, `why`, the keys of `need`), a record within the 384 B limit that M9 applies (§3.6); an M9 client shows it as a simple listing (§3.7) |
+| GFD-05 | **The leader's client checks again** | a request is also checked on the leader's client: the level range from the game roster, a free slot for the role, the wait after a decline (§4.3); a disabled button on the applicant's client is not enough |
+| GFD-06 | **Never through other addons** | like [SPEC-21](SPEC-21-professions-assistant.md) PRF-03: Accord does not read other addons or their messages |
+| GFD-07 | **The same traffic** | no new set and no new summary: the `groups` set stays volatile (GRP-03), `GASK` stays as it is; the new fields cost a few bytes (§10) |
 
-## 2. Moduli, interruttore, dati locali
+## 2. Modules, switch, local data
 
-### 2.1 L'interruttore `groupfinder`
+### 2.1 The `groupfinder` switch
 
-Tutto M18 è dietro un interruttore nuovo, **`groupfinder`**, in [`Core/Features.lua`](../../AzerothAccord/Core/Features.lua), che **vuole** `groups` (`Features.REQUIRES`, come `auctions` vuole `econ`). È stato **spento** nei passi M18.2–M18.5 ed è **acceso da M18.6**, quando la vista di M9 ha lasciato il posto a quella nuova. M18.1 lo scrive qui; lo aggiunge M18.2. I test di M9 (`Tests/test_groups.lua`, `Tests/test_groups_view.lua`) lo spengono da sé: controllano il cercagruppi di M9, che è quello di un client prima di M18.
+All of M18 is behind a new switch, **`groupfinder`**, in [`Core/Features.lua`](../../AzerothAccord/Core/Features.lua), which **requires** `groups` (`Features.REQUIRES`, as `auctions` requires `econ`). It was **off** in steps M18.2–M18.5 and is **on from M18.6**, when the M9 view gave way to the new one. M18.1 writes it here; M18.2 adds it. The M9 tests (`Tests/test_groups.lua`, `Tests/test_groups_view.lua`) turn it off themselves: they check the M9 group finder, which is that of a client before M18.
 
-- **Spento**: il cercagruppi è quello di M9 in tutto. `Groups:Post` scrive record di M9; i campi nuovi (`lr`, `fx`, `ps`), e i campi nuovi di `GAPP` (`m`, `w`, `a`) non partono.
-- **Sempre**, anche spento: un client di M18 **legge** i campi nuovi di un annuncio e di un `GAPP` (non costa nulla e lascia provare un client con l'interruttore acceso in mezzo agli altri).
+- **Off**: the group finder is M9's in every respect. `Groups:Post` writes M9 records; the new fields (`lr`, `fx`, `ps`), and the new fields of `GAPP` (`m`, `w`, `a`) are not sent.
+- **Always**, even when off: an M18 client **reads** the new fields of a listing and of a `GAPP` (it costs nothing and lets a client with the switch on be tried among the others).
 
-### 2.2 File
+### 2.2 Files
 
-| File | Che cosa cambia |
+| File | What changes |
 |---|---|
-| `Data/Groups.lua` | dimensione automatica, modelli dei ruoli, Flex, `lr`, `ps`, i controlli della richiesta sul client del capo, i messaggi delle risposte, l'attesa dopo un rifiuto (M18.2); gli avvisi (M18.5) |
-| `Data/GroupActivities.lua` | le categorie della vista (*Dungeon*, *Raid*, *Quest*, *PvP*, *Other*) e la dimensione di ogni istanza, come oggi |
-| `Core/Compat.lua` | `Compat.Group.Roles()`: il ruolo di ogni membro del gruppo del gioco (`UnitGroupRolesAssigned`, nel dump) e il suo capo (`UnitIsGroupLeader`) |
-| `UI/Groups.lua`, `UI/GroupsFinder.lua`, `UI/GroupsModel.lua` | la scheda divisa in due (M18.3 in `GroupsFinder.lua`, che sostituisce le tre pagine di M9 solo con l'interruttore acceso; M18.4 in `UI/GroupsCreate.lua`, con il suo modello `UI/GroupsCreateModel.lua`); il modello resta quello che si prova senza cornici |
-| `Locales/enUS.lua`, `Locales/itIT.lua` | i testi nuovi |
+| `Data/Groups.lua` | automatic size, role templates, Flex, `lr`, `ps`, the request checks on the leader's client, the answer messages, the wait after a decline (M18.2); the notices (M18.5) |
+| `Data/GroupActivities.lua` | the view categories (*Dungeon*, *Raid*, *Quest*, *PvP*, *Other*) and the size of each instance, as today |
+| `Core/Compat.lua` | `Compat.Group.Roles()`: the role of each member of the game group (`UnitGroupRolesAssigned`, in the dump) and its leader (`UnitIsGroupLeader`) |
+| `UI/Groups.lua`, `UI/GroupsFinder.lua`, `UI/GroupsModel.lua` | the tab split in two (M18.3 in `GroupsFinder.lua`, which replaces the three M9 pages only with the switch on; M18.4 in `UI/GroupsCreate.lua`, with its model `UI/GroupsCreateModel.lua`); the model remains what is tested without frames |
+| `Locales/enUS.lua`, `Locales/itIT.lua` | the new texts |
 
-### 2.3 Dati locali
+### 2.3 Local data
 
-| Chiave | Che cosa |
+| Key | What |
 |---|---|
-| `char.groups.declined[id][nome] = ora` | il capo: chi ha rifiutato per un proprio annuncio, per l'attesa di §4.4; si cancella con l'annuncio |
-| `char.groups.roles[nome] = { r, at, joined }` | il capo: il ruolo con cui un candidato accettato è entrato, per i modelli (§3.3) finché resta nel gruppo. *In M18.2*: chi è accettato ma non è ancora nel gruppo del gioco tiene il suo posto per `Groups.INVITE_WAIT` (**300 s**), poi il posto torna libero; chi è entrato (`joined`) e poi esce si dimentica |
-| `char.groups.shifts[id] = { t, h, d }` | il capo: i posti spostati tra i ruoli (§3.3), come differenza dal modello; si cancella con l'annuncio o con un cambio di dimensione |
-| `account.settings.groupFilter.roles` | i ruoli scelti nella riga in alto (§7.2), come oggi (nessun passo di schema). *In M18.3*: la chiave facoltativa `chosen` dice che il giocatore li ha scelti (anche «nessuno»); finché manca e la lista è vuota valgono i predefiniti di §7.2, che non si salvano |
+| `char.groups.declined[id][name] = time` | the leader: who was declined for their own listing, for the wait of §4.4; deleted with the listing |
+| `char.groups.roles[name] = { r, at, joined }` | the leader: the role with which an accepted applicant joined, for the templates (§3.3) while they stay in the group. *In M18.2*: someone accepted but not yet in the game group keeps their place for `Groups.INVITE_WAIT` (**300 s**), then the place becomes free again; someone who joined (`joined`) and then leaves is forgotten |
+| `char.groups.shifts[id] = { t, h, d }` | the leader: the slots moved between roles (§3.3), as a difference from the template; deleted with the listing or on a size change |
+| `account.settings.groupFilter.roles` | the roles chosen in the top row (§7.2), as today (no schema step). *In M18.3*: the optional key `chosen` says the player chose them (even «none»); while it is missing and the list is empty the defaults of §7.2 apply, which are not saved |
 
-Nessuno di questi va nel backup né viaggia, come `char.groups.apps` e `char.groups.mine` di M9.
+None of these goes in the backup or travels, like `char.groups.apps` and `char.groups.mine` of M9.
 
-## 3. L'annuncio
+## 3. The listing
 
-### 3.1 I campi
+### 3.1 The fields
 
-Il record resta quello di [SPEC-13 §6.2](SPEC-13-action-center-notices.md#62-the-groups-set) (id `<GUID del capo>:<n>`, `author` = il capo, `kind`, `act`, `min`, `max`, `size`, `need`, `have`, `note`, `meet`, `created`, `ends`, `status`, `why`), con **tre campi facoltativi nuovi** dalle chiavi corte (il limite di §3.6 conta ogni byte):
+The record stays that of [SPEC-13 §6.2](SPEC-13-action-center-notices.md#62-the-groups-set) (id `<leader GUID>:<n>`, `author` = the leader, `kind`, `act`, `min`, `max`, `size`, `need`, `have`, `note`, `meet`, `created`, `ends`, `status`, `why`), with **three new optional fields** under short keys (the limit of §3.6 counts every byte):
 
-| Campo | Tipo | Regola |
+| Field | Type | Rule |
 |---|---|---|
-| `lr` | stringa | il ruolo del capo: `t`, `h` o `d`. Scritto da ogni annuncio di M18; manca in un annuncio di M9 |
-| `fx` | booleano | `true` per un gruppo **Flex** (§3.4); manca per una dimensione fissa |
-| `ps` | stringa | lo stile di gioco, facoltativo: `r` (*Relaxed*), `l` (*Learning*), `c` (*Competitive*); manca se il capo non lo sceglie ([SPEC-10](SPEC-10-risks-open-questions.md) Q99) |
-| `la` | stringa | dall'issue #382: gli **altri ruoli del capo**, 1 o 2 lettere tra `t`, `h`, `d`, nessuna due volte e mai `lr` ("hd"); manca se il capo ne sceglie uno solo. Il capo conta in `lr` e passa a uno di `la` quando gli altri membri tengono già tutti i posti di `lr` e uno di `la` ne ha uno libero (`Groups.PlaceLeader`, [SPEC-10](SPEC-10-risks-open-questions.md) Q250). Un client più vecchio lo ignora |
+| `lr` | string | the leader's role: `t`, `h` or `d`. Written by every M18 listing; missing in an M9 listing |
+| `fx` | boolean | `true` for a **Flex** group (§3.4); missing for a fixed size |
+| `ps` | string | the play style, optional: `r` (*Relaxed*), `l` (*Learning*), `c` (*Competitive*); missing if the leader does not choose it ([SPEC-10](SPEC-10-risks-open-questions.md) Q99) |
+| `la` | string | from issue #382: the leader's **other roles**, 1 or 2 letters among `t`, `h`, `d`, none twice and never `lr` ("hd"); missing if the leader chooses only one. The leader counts in `lr` and moves to one of `la` when the other members already hold all the places of `lr` and one of `la` has a free one (`Groups.PlaceLeader`, [SPEC-10](SPEC-10-risks-open-questions.md) Q250). An older client ignores it |
 
-- **La regola del proprietario** (`Groups.ValidRecord`) accetta i tre campi solo con questi valori; un record di M9 senza di loro resta valido. Un client di M9 non li controlla e li tiene come sono (§3.7).
-- **Il capo** è sempre l'autore di un annuncio (GFD-02): nessun campo lo dice. (Il campo `spec.leads` di M18 non c'è più dal 2026-11-30, §5.)
-- **`meet`** (il punto d'incontro di M9) non è nel modulo nuovo: il punto d'incontro va nella nota, come nel gioco. Un annuncio di M9 che lo ha lo mostra nel tooltip della riga.
-- **`ends`**: il modulo nuovo non chiede la durata. Un annuncio dura il massimo che M9 accetta, **4 ore** da `created`, e si chiude prima con *Delist*, quando è pieno o quando il capo esce (§6.3 di SPEC-13).
+- **The owner's rule** (`Groups.ValidRecord`) accepts the three fields only with these values; an M9 record without them stays valid. An M9 client does not check them and keeps them as they are (§3.7).
+- **The leader** is always the author of a listing (GFD-02): no field says so. (The M18 field `spec.leads` has not existed since 2026-11-30, §5.)
+- **`meet`** (the M9 meeting point) is not in the new form: the meeting point goes in the note, as in the game. An M9 listing that has it shows it in the row tooltip.
+- **`ends`**: the new form does not ask for the duration. A listing lasts the maximum M9 accepts, **4 hours** from `created`, and closes earlier with *Delist*, when it is full or when the leader leaves (§6.3 of SPEC-13).
 
-### 3.2 La dimensione automatica
+### 3.2 The automatic size
 
-La dimensione è una tra **5, 10, 20, 40** e **Flex**:
+The size is one of **5, 10, 20, 40** and **Flex**:
 
-| Attività | Dimensione proposta | Che cosa può scegliere il capo |
+| Activity | Proposed size | What the leader can choose |
 |---|---|---|
-| spedizione (`dungeon`) | quella della tabella di `Data/GroupActivities.lua`: 5 (10 per la Blackrock Spire, che la tabella di M9 ha a 10 per la parte alta) | la stessa, oppure Flex fino a quella dimensione |
-| incursione (`raid`) | quella della tabella, che il gioco corregge alla prima lettura (`maxNumPlayers` di `C_LFGList`, SPEC-13 §6.4): 10, 20 o 40 | la stessa, oppure Flex fino a quella dimensione |
-| missione, PvP e ogni altra attività | 5 | 5, 10, 20, 40 o Flex (2–40) |
+| dungeon (`dungeon`) | that of the `Data/GroupActivities.lua` table: 5 (10 for Blackrock Spire, which the M9 table has at 10 for the upper part) | the same, or Flex up to that size |
+| raid (`raid`) | that of the table, which the game corrects at the first read (`maxNumPlayers` of `C_LFGList`, SPEC-13 §6.4): 10, 20 or 40 | the same, or Flex up to that size |
+| quest, PvP and every other activity | 5 | 5, 10, 20, 40 or Flex (2–40) |
 
-- Come in M9, un'istanza non accetta una dimensione più grande della sua (`Groups:Post`, motivo `size`).
-- **Una dimensione di M9 fuori da 5/10/20/40** (per esempio 3 o 15, che un client di M9 può ancora pubblicare) si mostra come Flex, con il conteggio (§3.7).
+- As in M9, an instance does not accept a size larger than its own (`Groups:Post`, reason `size`).
+- **An M9 size outside 5/10/20/40** (for example 3 or 15, which an M9 client can still publish) is shown as Flex, with the count (§3.7).
 
-### 3.3 I modelli dei ruoli
+### 3.3 The role templates
 
-Ogni dimensione fissa ha il suo **modello** (proposta della roadmap, [SPEC-10](SPEC-10-risks-open-questions.md) Q101):
+Each fixed size has its **template** (proposal of the roadmap, [SPEC-10](SPEC-10-risks-open-questions.md) Q101):
 
-| Dimensione | Tank | Guaritori | Danno |
+| Size | Tank | Healers | Damage |
 |---|---|---|---|
 | 5 | 1 | 1 | 3 |
 | 10 | 2 | 2 | 6 |
 | 20 | 2 | 4 | 14 |
 | 40 | 4 | 8 | 28 |
 
-**Il calcolo di `need`** (in `Groups:Post` e a ogni cambio del gruppo del gioco), uguale su ogni client che lo rifà:
+**The computation of `need`** (in `Groups:Post` and at every change of the game group), the same on every client that redoes it:
 
-1. **chi c'è già**: il capo con il suo ruolo (`lr`), più ogni membro del gruppo del gioco con il ruolo assegnato dal gioco (`UnitGroupRolesAssigned`); per chi non ne ha (`NONE`), il ruolo con cui è entrato da una richiesta di Accord (`char.groups.roles`); altrimenti l'unico ruolo della sua classe (`Groups.CLASS_ROLES`, per esempio *Hunter* = danno); altrimenti danno;
-2. per ogni ruolo `need[r] = max(0, modello[r] − presenti[r])`;
-3. i posti liberi sono `size − have`. Se la somma di `need` li supera (un ruolo ha più presenti del modello), si toglie dal danno, poi dai guaritori, poi dai tank, finché la somma è uguale ai posti liberi. La somma non è mai minore: ogni posto libero ha un ruolo.
+1. **who is already there**: the leader with their role (`lr`), plus every member of the game group with the role assigned by the game (`UnitGroupRolesAssigned`); for those without one (`NONE`), the role with which they joined from an Accord request (`char.groups.roles`); otherwise the only role of their class (`Groups.CLASS_ROLES`, for example *Hunter* = damage); otherwise damage;
+2. for each role `need[r] = max(0, template[r] − present[r])`;
+3. the free slots are `size − have`. If the sum of `need` exceeds them (a role has more present than the template), it is removed from damage, then healers, then tanks, until the sum equals the free slots. The sum is never smaller: every free slot has a role.
 
-Esempio: spedizione da 5, capo guaritore da solo → `need = { t = 1, d = 3 }` (le chiavi a zero non si scrivono, §3.6). Con un tank e un altro tank già nel gruppo: presenti t 2, h 1; posti liberi 2 → `need = { d = 2 }`.
+Example: dungeon of 5, leader healer alone → `need = { t = 1, d = 3 }` (zero keys are not written, §3.6). With a tank and another tank already in the group: present t 2, h 1; free slots 2 → `need = { d = 2 }`.
 
-- **Spostare un posto**: il capo può spostare un posto da un ruolo a un altro (in *Edit*, §7.7), sempre con la somma uguale ai posti liberi. Lo spostamento resta finché il capo non cambia di nuovo la dimensione; un cambio del gruppo del gioco riparte dal modello **più gli spostamenti** del capo.
-- **Accettare** abbassa di uno `need` del ruolo accettato e alza `have`, come in M9 (SPEC-13 §6.6); quando un membro lascia il gruppo del gioco, il calcolo si rifà.
-- *In M18.2*: il calcolo si rifà a ogni `GROUP_ROSTER_UPDATE` e `PARTY_LEADER_CHANGED` e a ogni passo della pulizia (60 s), e si scrive solo se `have` o `need` cambiano, con l'attesa di M9 (`REWRITE_GAP`). Il capo sposta i posti con `Groups:Update(id, { need = … })`: la somma deve essere uguale ai posti liberi, e si salva come spostamento dal modello (`char.groups.shifts`), così un cambio del gruppo la tiene.
-- **Raid da 20 e 40**: lo stesso calcolo; la vista raggruppa i posti per ruolo con i numeri (§7.7).
+- **Moving a slot**: the leader can move a slot from one role to another (in *Edit*, §7.7), always with the sum equal to the free slots. The move stays until the leader changes the size again; a change of the game group restarts from the template **plus the moves** of the leader.
+- **Accepting** lowers `need` of the accepted role by one and raises `have`, as in M9 (SPEC-13 §6.6); when a member leaves the game group, the computation is redone.
+- *In M18.2*: the computation is redone at every `GROUP_ROSTER_UPDATE` and `PARTY_LEADER_CHANGED` and at every cleanup step (60 s), and written only if `have` or `need` change, with the M9 wait (`REWRITE_GAP`). The leader moves slots with `Groups:Update(id, { need = … })`: the sum must equal the free slots, and it is saved as a move from the template (`char.groups.shifts`), so a change of the group keeps it.
+- **Raids of 20 and 40**: the same computation; the view groups the slots by role with the numbers (§7.7).
 
 ### 3.4 Flex
 
-Un gruppo **Flex** ha `fx = true` e una dimensione scelta dal capo da 2 a 40 (per un'istanza, fino alla sua): **nessuna regola dei ruoli**. Qualunque ruolo può chiedere; il capo cambia il numero quando vuole (*Edit*).
+A **Flex** group has `fx = true` and a size chosen by the leader from 2 to 40 (for an instance, up to its own): **no role rules**. Any role can ask; the leader changes the number whenever they like (*Edit*).
 
-- **Per un client di M9**, che legge solo `size`, `need` e `have`, `need` resta valido e utile: i posti liberi `size − have` si dividono tra i ruoli, `t = floor(liberi / 3)`, `h = floor((liberi + 1) / 3)`, `d = il resto` (1 libero: un danno; 2: un guaritore e un danno; 7: 2, 2 e 3). Così la somma è uguale ai posti liberi, l'annuncio si mostra aperto finché c'è posto, e un client di M9 può chiedere con ogni ruolo che ha un posto (il danno sempre, il guaritore da 2 liberi, il tank da 3).
-- **Un client di M18** con `fx = true` non legge i ruoli di `need`: mostra solo il conteggio (*4/10, any role*) e accetta qualunque ruolo finché `have < size`. Dopo ogni accettazione il client del capo riscrive la divisione.
+- **For an M9 client**, which reads only `size`, `need` and `have`, `need` stays valid and useful: the free slots `size − have` are divided among the roles, `t = floor(free / 3)`, `h = floor((free + 1) / 3)`, `d = the rest` (1 free: one damage; 2: a healer and a damage; 7: 2, 2 and 3). Thus the sum equals the free slots, the listing shows open while there is room, and an M9 client can ask with every role that has a slot (damage always, healer from 2 free, tank from 3).
+- **An M18 client** with `fx = true` does not read the roles of `need`: it shows only the count (*4/10, any role*) and accepts any role while `have < size`. After every acceptance the leader's client rewrites the division.
 
-### 3.5 La fascia di livello
+### 3.5 The level range
 
-Un gruppo ha la **fascia dell'attività**: per un'istanza `min` e `max` della tabella (`max` mai oltre il livello massimo del gioco); per le altre attività da 1 al livello massimo. Un annuncio nuovo parte con quella fascia. Il capo la può **restringere** (alzare `min`, abbassare `max`).
+A group has the **activity's range**: for an instance `min` and `max` of the table (`max` never above the game's maximum level); for the other activities from 1 to the maximum level. A new listing starts with that range. The leader can **narrow** it (raise `min`, lower `max`).
 
-**Dall'issue #549** (proprietario, 2026-12-03) in una **spedizione** il capo può anche **alzare `max` fino a 60** (`Groups.DUNGEON_TOP`, mai oltre il livello massimo del gioco; `Groups.Limits`); `min` non scende sotto quello della tabella. **Le incursioni restano com'erano**: quelle del gioco finiscono già a 60 e si fanno al livello massimo, quindi per loro non c'è né allargamento né avviso (decisione di questo passo). La regola vale quando si scrive o si cambia il proprio annuncio (`Groups:Post`, `Groups:Update`); chi riceve controlla solo che i livelli stiano tra 1 e il massimo del gioco (`ValidRecord`, com'è da M9), quindi **anche un client più vecchio accetta** un annuncio con `max` oltre la fascia: lo mostra con quei livelli, senza avviso, e non può scriverne uno simile.
+**From issue #549** (owner, 2026-12-03) in a **dungeon** the leader can also **raise `max` up to 60** (`Groups.DUNGEON_TOP`, never above the game's maximum level; `Groups.Limits`); `min` does not go below that of the table. **Raids stay as they were**: those of the game already end at 60 and are done at the maximum level, so for them there is neither widening nor warning (decision of this step). The rule applies when one writes or changes one's own listing (`Groups:Post`, `Groups:Update`); whoever receives only checks that the levels are between 1 and the game's maximum (`ValidRecord`, as since M9), so **even an older client accepts** a listing with `max` beyond the range: it shows it with those levels, without a warning, and cannot write a similar one.
 
-**L'avviso «niente esperienza»** (solo spedizioni; non blocca mai nulla):
+**The «no experience» warning** (dungeons only; it never blocks anything):
 
-- **la regola** (`Groups.NoXP`): un personaggio non prende esperienza quando anche le creature più alte della spedizione, prese uguali al `max` della sua fascia, per lui sono grigie. `Groups.GrayLevel(livello)` dà il livello di creatura più alto che è grigio: per il **livello del giocatore** lo dice il gioco (`UnitQuestTrivialLevelRange("player")`: grigia sotto `livello − intervallo`); per gli altri livelli, che il gioco non permette di chiedere, la regola del gioco da 1 a 60 (1–5 nessuna; 6–39 `livello − 5 − floor(livello/10)`; 40–59 `livello − 1 − floor(livello/5)`; 60 `livello − 9`). **[verificare]** su Forever ([SPEC-10](SPEC-10-risks-open-questions.md) Q266). Esempi: Miniere della Morte (23) dal livello 31, Monastero Scarlatto (45) dal 57, Abissi di Roccianera (60) mai;
-- **dove** (`Model.NoXPText`): sotto le caselle dei livelli (nella forma compatta sopra *Create*, se lì non c'è già un altro messaggio) e nel tooltip delle caselle, quando il `max` scelto ci arriva o il livello del capo è già oltre; nel tooltip di una riga; nella casella di *Request to join* a chi non ne prende; per il capo nel tooltip della richiesta di chi non ne prende. A chi è oltre il testo parla di lui, agli altri dice da quale livello.
+- **the rule** (`Groups.NoXP`): a character gets no experience when even the tallest creatures of the dungeon, taken equal to the `max` of its range, are grey for them. `Groups.GrayLevel(level)` gives the highest creature level that is grey: for the **player's level** the game says so (`UnitQuestTrivialLevelRange("player")`: grey below `level − range`); for the other levels, which the game does not let one ask, the game rule from 1 to 60 (1–5 none; 6–39 `level − 5 − floor(level/10)`; 40–59 `level − 1 − floor(level/5)`; 60 `level − 9`). **[to verify]** on Forever ([SPEC-10](SPEC-10-risks-open-questions.md) Q266). Examples: The Deadmines (23) from level 31, Scarlet Monastery (45) from 57, Blackrock Depths (60) never;
+- **where** (`Model.NoXPText`): under the level boxes (in the compact form above *Create*, if there is no other message there) and in the boxes' tooltip, when the chosen `max` reaches it or the leader's level is already beyond; in a row's tooltip; in the *Request to join* box for someone who gets none; for the leader in the tooltip of the request of someone who gets none. For someone beyond it the text speaks of them, to the others it says from which level.
 
-- Fuori dalla fascia la richiesta è **spenta** (§7.5) e il client del capo la rifiuta (§4.3).
-- *Fits my level* (acceso di predefinito, come oggi; è l'inverso di *Show all level ranges* del gioco) nasconde i gruppi fuori dalla fascia; spento, si vedono con la richiesta spenta.
+- Outside the range the request is **disabled** (§7.5) and the leader's client declines it (§4.3).
+- *Fits my level* (on by default, as today; it is the inverse of the game's *Show all level ranges*) hides the groups outside the range; off, they are shown with the request disabled.
 
-### 3.6 Il limite della dimensione del record
+### 3.6 The record size limit
 
-Ogni client controlla un record di `groups` con `Config.EstimateSize` contro `maxBytes = 384` ([SPEC-13 §6.2](SPEC-13-action-center-notices.md#62-the-groups-set)), sia quando lo scrive sia quando lo riceve (`Store`, motivo `size`). Un client di M9 **rifiuta** un record più grande: non lo vede affatto.
+Every client checks a `groups` record with `Config.EstimateSize` against `maxBytes = 384` ([SPEC-13 §6.2](SPEC-13-action-center-notices.md#62-the-groups-set)), both when it writes it and when it receives it (`Store`, reason `size`). An M9 client **rejects** a larger record: it does not see it at all.
 
-**Che cosa costa un annuncio** (calcolato con le regole di `EstimateSize`: un testo vale la sua lunghezza + 2, un numero 8, ogni campo 4 in più della chiave e del valore; un GUID di 20 caratteri):
+**What a listing costs** (computed with the `EstimateSize` rules: a text is worth its length + 2, a number 8, each field 4 more than the key and the value; a GUID of 20 characters):
 
-| Annuncio aperto | Senza nota | Spazio per la nota (384 meno il resto, meno 12 della chiave) |
+| Open listing | Without a note | Room for the note (384 minus the rest, minus 12 for the key) |
 |---|---|---|
-| spedizione di M9 (`need` con le tre chiavi) | 324 B | 48 caratteri |
-| spedizione di M18 (`lr`, `ps`, le chiavi a zero di `need` tolte) | 331 B | 41 caratteri |
-| spedizione Flex di M18 (`fx` in più) | 344 B | 28 caratteri |
-| attività scritta di 40 caratteri, M18 | 363 B | 9 caratteri |
+| M9 dungeon (`need` with the three keys) | 324 B | 48 characters |
+| M18 dungeon (`lr`, `ps`, the zero keys of `need` removed) | 331 B | 41 characters |
+| M18 Flex dungeon (`fx` added) | 344 B | 28 characters |
+| written activity of 40 characters, M18 | 363 B | 9 characters |
 
-**Una scoperta di M18.1** ([SPEC-10](SPEC-10-risks-open-questions.md) R41): il modulo di M9 promette una nota di 80 caratteri e un punto d'incontro di 40, ma già in M9 un annuncio con una nota lunga supera i 384 B e `Groups:Post` risponde `size`. Il calcolo è dal codice; nel client non è stato provato.
+**A finding of M18.1** ([SPEC-10](SPEC-10-risks-open-questions.md) R41): the M9 form promises a note of 80 characters and a meeting point of 40, but already in M9 a listing with a long note exceeds 384 B and `Groups:Post` answers `size`. The computation is from the code; it was not tried in the client.
 
-Regole di M18 (proposta, [SPEC-10](SPEC-10-risks-open-questions.md) Q102):
+M18 rules (proposal, [SPEC-10](SPEC-10-risks-open-questions.md) Q102):
 
-- **Il limite resta 384 B** in `v0.18.0` e `v1.0.0`, così ogni annuncio arriva anche a un client di M9 (GFD-04).
-- **La nota ha il posto che resta**: `Groups.NoteRoom(spec)` misura il record con `EstimateSize` e dà i caratteri che restano (al massimo `MAX_NOTE` = 80). Il contatore della nota (§7.6) mostra quel numero e il modulo non scrive oltre; `Groups:Post` taglia la nota al posto che resta invece di rispondere `size`.
-- **I byte si risparmiano** dove M9 lo permette: le chiavi a zero di `need` non si scrivono (M9 legge `need[r] or 0`), `ps` e `fx` solo quando servono, nessun `meet`.
-- *In M18.2*: un annuncio aperto può riscriversi con una chiave di `need` in più (un Flex che si svuota, un posto spostato), e la chiusura aggiunge `why` (*replaced* costa 19 B). Per questo `NoteRoom` misura il record **con tutte e tre le chiavi** di `need`, e la chiusura e *full* scrivono `need` vuoto (con l'interruttore acceso; un client di M9 non legge `need` di un annuncio chiuso o pieno). Così nessuna riscrittura supera i 384 B. Il posto della nota è allora un po' più piccolo della tabella sopra: con un GUID di 20 caratteri circa **38** caratteri per una spedizione, 27 con lo stile, 25 per un Flex.
-- Alzare il limite (per esempio a 512 B) taglierebbe fuori dai gruppi con la nota lunga chi ha ancora M9: è una scelta del proprietario per dopo `v1.0.0`, quando nessuno nella gilda usa più un Accord prima di M18.
+- **The limit stays 384 B** in `v0.18.0` and `v1.0.0`, so every listing also reaches an M9 client (GFD-04).
+- **The note gets the room that is left**: `Groups.NoteRoom(spec)` measures the record with `EstimateSize` and gives the characters left (at most `MAX_NOTE` = 80). The note counter (§7.6) shows that number and the form does not write beyond it; `Groups:Post` cuts the note to the room left instead of answering `size`.
+- **Bytes are saved** where M9 allows: the zero keys of `need` are not written (M9 reads `need[r] or 0`), `ps` and `fx` only when needed, no `meet`.
+- *In M18.2*: an open listing can be rewritten with one more key of `need` (a Flex that empties, a moved slot), and the closing adds `why` (*replaced* costs 19 B). For this `NoteRoom` measures the record **with all three keys** of `need`, and the closing and *full* write an empty `need` (with the switch on; an M9 client does not read `need` of a closed or full listing). So no rewrite exceeds 384 B. The room for the note is then a little smaller than the table above: with a GUID of 20 characters about **38** characters for a dungeon, 27 with the style, 25 for a Flex.
+- Raising the limit (for example to 512 B) would cut out of the groups with a long note whoever still has M9: it is a choice for the owner for after `v1.0.0`, when nobody in the guild uses an Accord from before M18 any more.
 
-### 3.7 Un client di M9 e un annuncio di M18, e viceversa
+### 3.7 An M9 client and an M18 listing, and vice versa
 
-| Chi legge | Che cosa vede |
+| Who reads | What they see |
 |---|---|
-| **M9 legge M18** | un annuncio valido: tipo, attività, livelli, `size`, `need`, `have`, nota. Ignora `lr`, `fx` e `ps`. Un gruppo fisso si vede con i ruoli cercati veri; un Flex con la divisione di §3.4. Il client di M9 chiede con il suo modulo di M9 (ruolo con `need` > 0, commento), e il capo di M18 lo tratta come ogni richiesta (§4.3) |
-| **M18 legge M9** | un annuncio senza `lr`: i posti occupati si mostrano senza ruolo (icona neutra, *Role unknown* nel tooltip), i ruoli cercati da `need`; una `size` fuori da 5/10/20/40 si mostra come Flex con il conteggio; `meet` nel tooltip. Le richieste vanno al capo di M9 come in M9: le sue risposte non hanno messaggio |
+| **M9 reads M18** | a valid listing: type, activity, levels, `size`, `need`, `have`, note. It ignores `lr`, `fx` and `ps`. A fixed group is seen with the true roles sought; a Flex with the division of §3.4. The M9 client asks with its M9 form (role with `need` > 0, comment), and the M18 leader treats it like every request (§4.3) |
+| **M18 reads M9** | a listing without `lr`: the occupied slots are shown without a role (neutral icon, *Role unknown* in the tooltip), the roles sought from `need`; a `size` outside 5/10/20/40 is shown as Flex with the count; `meet` in the tooltip. Requests go to the M9 leader as in M9: its answers have no message |
 
-La versione del protocollo resta 1: i campi nuovi sono campi in più, che `Codec` lascia passare (controlla solo i campi richiesti) e che un client vecchio non legge.
+The protocol version stays 1: the new fields are extra fields, which `Codec` lets through (it checks only the required fields) and which an old client does not read.
 
-### 3.8 Cambiare l'annuncio
+### 3.8 Changing the listing
 
-- ***Edit***: riapre la parte di creazione già compilata (§7.6). La dimensione, i posti per ruolo, la fascia, la nota e lo stile si cambiano sullo **stesso annuncio** (`Groups:Update`, che in M18 prende anche `size`, `fx`, `lr` e `ps`), con le richieste in attesa che restano.
-- **Cambiare l'attività** pubblica un annuncio nuovo: quello vecchio si chiude (`replaced`, come in M9) e le richieste in attesa ricevono `full`. Il pulsante lo dice prima: *2 requests waiting will be closed.*
-- ***Delist***: chiude l'annuncio (`closed`/`leader`), come *Close* di M9, e toglie l'annuncio privato del gioco nello stesso clic (LFG-05).
-- **Il capo cambia**: quando il gioco passa la guida a un altro (`PARTY_LEADER_CHANGED`, nel dump), il client del vecchio capo chiude il proprio annuncio (`closed`/`leader`: nessun valore nuovo di `why`, GFD-04) e gli dice perché (§8). Il nuovo capo, se ha Accord, può pubblicarne uno suo da *Create group* ([SPEC-10](SPEC-10-risks-open-questions.md) Q100).
+- ***Edit***: reopens the creation part already filled in (§7.6). The size, the slots per role, the range, the note and the style are changed on the **same listing** (`Groups:Update`, which in M18 also takes `size`, `fx`, `lr` and `ps`), with the pending requests staying.
+- **Changing the activity** publishes a new listing: the old one closes (`replaced`, as in M9) and the pending requests receive `full`. The button says so beforehand: *2 requests waiting will be closed.*
+- ***Delist***: closes the listing (`closed`/`leader`), like M9's *Close*, and removes the game's private listing in the same click (LFG-05).
+- **The leader changes**: when the game passes the lead to another (`PARTY_LEADER_CHANGED`, in the dump), the old leader's client closes its own listing (`closed`/`leader`: no new value of `why`, GFD-04) and tells them why (§8). The new leader, if they have Accord, can publish one of their own from *Create group* ([SPEC-10](SPEC-10-risks-open-questions.md) Q100).
 
-## 4. Richiesta e risposta
+## 4. Request and answer
 
-### 4.1 Il messaggio `GAPP`
+### 4.1 The `GAPP` message
 
-Il messaggio di M9 ([SPEC-13 §6.5](SPEC-13-action-center-notices.md#65-applications-the-gapp-message)), solo in `WHISPER`, priorità `ALERT`, con **tre campi facoltativi nuovi**:
+The M9 message ([SPEC-13 §6.5](SPEC-13-action-center-notices.md#65-applications-the-gapp-message)), only in `WHISPER`, priority `ALERT`, with **three new optional fields**:
 
-| `k` | Da → a | Campi |
+| `k` | From → to | Fields |
 |---|---|---|
-| `apply` | candidato → capo | `r` = ruolo (`t`, `h`, `d`), `c` = messaggio facoltativo (0–60 caratteri), `l` = livello, come M9; nuovo `a = 1`: "questo client legge il messaggio della risposta"; dall'issue #382 `rs` = **tutti i ruoli** della richiesta nel loro ordine ("th"), solo quando sono più di uno: `r` resta il primo |
-| `cancel` | candidato → capo | — |
-| `accept` | capo → candidato | nuovo `m` = messaggio facoltativo (0–60 caratteri); dall'issue #382 `r` = il ruolo con cui il capo prende una richiesta di più ruoli (solo a chi ha mandato `a = 1` e `rs`) |
-| `decline` | capo → candidato | nuovo `m` = messaggio facoltativo (0–60 caratteri); nuovo `w` = perché, quando il rifiuto è del client e non del capo: `level` (fuori dalla fascia), `wait` (rifiutato da meno di 10 minuti), `role` (un ruolo che la classe non fa) |
-| `full` | capo → candidato | come M9 (l'annuncio si è riempito o chiuso); nuovo `w = "role"`: il gruppo è aperto ma non ha più posto per quel ruolo |
+| `apply` | applicant → leader | `r` = role (`t`, `h`, `d`), `c` = optional message (0–60 characters), `l` = level, as M9; new `a = 1`: "this client reads the answer's message"; from issue #382 `rs` = **all the roles** of the request in their order ("th"), only when there is more than one: `r` stays the first |
+| `cancel` | applicant → leader | — |
+| `accept` | leader → applicant | new `m` = optional message (0–60 characters); from issue #382 `r` = the role with which the leader takes a request of several roles (only to whoever sent `a = 1` and `rs`) |
+| `decline` | leader → applicant | new `m` = optional message (0–60 characters); new `w` = why, when the decline is the client's and not the leader's: `level` (outside the range), `wait` (declined less than 10 minutes ago), `role` (a role the class does not do) |
+| `full` | leader → applicant | as M9 (the listing filled up or closed); new `w = "role"`: the group is open but has no more room for that role |
 
-- **Testi** (`c` e `m`): le regole di M9, la stessa `Groups.CleanText`: niente caratteri di controllo, niente `|` (le sequenze di escape del gioco), uno spazio tra le parole, niente spazi agli estremi, al massimo **60 byte** senza tagliare un carattere. Un `m` che non rispetta le regole si pulisce e, vuoto, si ignora.
-- **Un `w` sconosciuto** si legge come un rifiuto senza motivo.
-- **Lunghezza**: con un id di 23 caratteri, `apply` e `decline` con un messaggio pieno stanno sotto i 200 B codificati di M9 (SPEC-13 §6.8).
+- **Texts** (`c` and `m`): the M9 rules, the same `Groups.CleanText`: no control characters, no `|` (the game's escape sequences), one space between words, no spaces at the ends, at most **60 bytes** without cutting a character. An `m` that does not follow the rules is cleaned and, if empty, ignored.
+- **An unknown `w`** is read as a decline without a reason.
+- **Length**: with an id of 23 characters, `apply` and `decline` with a full message stay under the 200 B encoded of M9 (SPEC-13 §6.8).
 
-### 4.2 Che cosa fa un client più vecchio
+### 4.2 What an older client does
 
-- **Un candidato di M9** riceve `accept` o `decline` con `m`: `Codec` accetta i campi in più, e il client di M9 legge solo `g` e `k`. La risposta arriva, **il messaggio no**. Per questo il candidato di M18 manda `a = 1`: senza `a`, la casella del messaggio del capo resta spenta con il testo *This player's Accord is older: the answer reaches them without a message.*
-- **Un capo di M9** riceve una richiesta di M18 con `a`: lo ignora e risponde come in M9, senza messaggio. Il candidato di M18 mostra la risposta senza messaggio.
-- **`w`** non arriva mai a un client di M9 come motivo da leggere: per lui è un `decline` o un `full` come gli altri.
-- **Più ruoli** (issue #382, [SPEC-10](SPEC-10-risks-open-questions.md) Q251): un capo più vecchio legge solo `r`, il primo ruolo della richiesta, e la tratta come oggi; un candidato più vecchio manda un ruolo solo, che il capo nuovo legge come una richiesta di un ruolo. Il capo nuovo accetta una richiesta di più ruoli se **uno** di loro va (la classe lo fa e ha un posto libero): rifiuta con `w = "role"` solo se la classe non ne fa nessuno, risponde `full` con `w = "role"` solo se nessuno ha posto. Con l'interruttore spento parte solo il primo ruolo.
+- **An M9 applicant** receives `accept` or `decline` with `m`: `Codec` accepts the extra fields, and the M9 client reads only `g` and `k`. The answer arrives, **the message does not**. For this the M18 applicant sends `a = 1`: without `a`, the leader's message box stays off with the text *This player's Accord is older: the answer reaches them without a message.*
+- **An M9 leader** receives an M18 request with `a`: it ignores it and answers as in M9, without a message. The M18 applicant shows the answer without a message.
+- **`w`** never reaches an M9 client as a reason to read: for it, it is a `decline` or a `full` like the others.
+- **Several roles** (issue #382, [SPEC-10](SPEC-10-risks-open-questions.md) Q251): an older leader reads only `r`, the first role of the request, and treats it as today; an older applicant sends one role only, which the new leader reads as a one-role request. The new leader accepts a multi-role request if **one** of them fits (the class does it and there is a free slot): it declines with `w = "role"` only if the class does none of them, and answers `full` with `w = "role"` only if none has room. With the switch off only the first role is sent.
 
-### 4.3 I controlli del capo (GFD-05)
+### 4.3 The leader's checks (GFD-05)
 
-Il client del capo accetta una richiesta solo se valgono tutte le regole di M9 (GRP-06: mittente nel roster e di un altro account, annuncio proprio e aperto, 10 `GAPP` al minuto per mittente, 40 richieste in attesa per annuncio) **e in più**:
+The leader's client accepts a request only if all the M9 rules hold (GRP-06: sender in the roster and of another account, own and open listing, 10 `GAPP` per minute per sender, 40 pending requests per listing) **and in addition**:
 
-1. **la fascia**: il livello del mittente nel roster del gioco (il dato del gioco vince sul campo `l` del messaggio, che resta di riserva quando il roster non lo ha) è tra `min` e `max`; altrimenti `decline` con `w = "level"`, senza avviso per il capo;
-2. **il ruolo**: è uno di quelli che la classe del mittente (dal roster) può fare (`Groups.CLASS_ROLES`); altrimenti `decline` con `w = "role"`, senza avviso;
-3. **un posto libero**: per una dimensione fissa `need[r] > 0`; per Flex `have < size`; altrimenti `full` con `w = "role"` (fissa) o `full` (Flex);
-4. **l'attesa**: il mittente non è stato rifiutato per questo annuncio negli ultimi 10 minuti (§4.4); altrimenti `decline` con `w = "wait"`, senza avviso.
+1. **the range**: the sender's level in the game roster (the game's datum wins over the `l` field of the message, which stays as a fallback when the roster does not have it) is between `min` and `max`; otherwise `decline` with `w = "level"`, with no notice for the leader;
+2. **the role**: it is one of those the sender's class (from the roster) can do (`Groups.CLASS_ROLES`); otherwise `decline` with `w = "role"`, with no notice;
+3. **a free slot**: for a fixed size `need[r] > 0`; for Flex `have < size`; otherwise `full` with `w = "role"` (fixed) or `full` (Flex);
+4. **the wait**: the sender has not been declined for this listing in the last 10 minutes (§4.4); otherwise `decline` with `w = "wait"`, with no notice.
 
-Le risposte automatiche di 1, 2 e 4 non contano tra le richieste in attesa e non hanno mai un messaggio del capo.
+The automatic answers of 1, 2 and 4 do not count among the pending requests and never carry a message from the leader.
 
-*In M18.2* (`Groups:CheckRequest`): prima di tutto l'annuncio dev'essere aperto (altrimenti `full`, come M9); un livello o una classe che né il roster né il messaggio dicono non bloccano la richiesta; una richiesta già in attesa che cambia a un ruolo che non va più si toglie, con la risposta automatica. Il capo scrive il messaggio solo a chi ha mandato `a = 1` (`Groups:CanMessage`); senza, `m` non parte.
+*In M18.2* (`Groups:CheckRequest`): first of all the listing must be open (otherwise `full`, as M9); a level or a class that neither the roster nor the message gives does not block the request; a request already pending that changes to a role that no longer fits is removed, with the automatic answer. The leader writes the message only to whoever sent `a = 1` (`Groups:CanMessage`); without it, `m` is not sent.
 
-### 4.4 L'attesa dopo un rifiuto
+### 4.4 The wait after a decline
 
-`Groups.DECLINE_WAIT` di M9 (**600 s**) resta: dopo un `decline` il candidato non chiede di nuovo allo **stesso annuncio** per 10 minuti (il pulsante resta spento con il tempo che manca), contati da quando ha ricevuto la risposta. In M18 lo conta **anche il capo** (`char.groups.declined`, §2.3), dal suo clic su *Decline*: una richiesta dentro l'attesa riceve `decline` con `w = "wait"`. Un annuncio nuovo dello stesso capo è un altro annuncio: l'attesa non vale.
+M9's `Groups.DECLINE_WAIT` (**600 s**) stays: after a `decline` the applicant does not ask again for the **same listing** for 10 minutes (the button stays off with the time left), counted from when they received the answer. In M18 **the leader also counts it** (`char.groups.declined`, §2.3), from their click on *Decline*: a request within the wait receives `decline` with `w = "wait"`. A new listing by the same leader is another listing: the wait does not apply.
 
-### 4.5 Accettare e rifiutare
+### 4.5 Accepting and declining
 
-- ***Accept*** (con il messaggio facoltativo): i controlli e l'invito di GRP-07 nello stesso gestore del clic (`Compat.Group.CanInvite`, posto nel gruppo del gioco, *Convert your party to a raid first.* per un gruppo da 5 con `size` > 5, poi `Compat.Group.Invite`); se il gioco rifiuta l'invito (`ADDON_ACTION_BLOCKED` / `_FORBIDDEN`, `Compat.Protected`, [SPEC-01 §5.1](SPEC-01-platform-architecture.md#51-azioni-protette-e-la-porta-di-whisper-e-invite-review-m-02-m-03-issue-455)) `Groups:Accept` risponde `blocked`: nessun `GAPP accept` parte, la richiesta resta e una riga in chat dice perché e cosa fare (issue #455); altrimenti `GAPP accept` con `m`; il calcolo di §3.3; `char.groups.roles[nome]` = il ruolo accettato.
-- ***Decline*** (con il messaggio facoltativo): `GAPP decline` con `m`; `char.groups.declined[id][nome]` = adesso.
-- Il messaggio si scrive in una casella sotto la richiesta, che si apre con il pulsante (*Accept…* e *Decline…* aprono la casella, *Send* risponde; un clic diretto con Maiusc risponde senza messaggio). L'invito parte **solo** dal clic su *Send* o dal clic con Maiusc: sempre un clic del capo.
+- ***Accept*** (with the optional message): the checks and the invitation of GRP-07 in the same click handler (`Compat.Group.CanInvite`, place in the game group, *Convert your party to a raid first.* for a group of 5 with `size` > 5, then `Compat.Group.Invite`); if the game refuses the invitation (`ADDON_ACTION_BLOCKED` / `_FORBIDDEN`, `Compat.Protected`, [SPEC-01 §5.1](SPEC-01-platform-architecture.md#51-protected-actions-and-the-whisper-and-invite-gateway-review-m-02-m-03-issue-455)) `Groups:Accept` answers `blocked`: no `GAPP accept` is sent, the request stays and a chat line says why and what to do (issue #455); otherwise `GAPP accept` with `m`; the computation of §3.3; `char.groups.roles[name]` = the accepted role.
+- ***Decline*** (with the optional message): `GAPP decline` with `m`; `char.groups.declined[id][name]` = now.
+- The message is written in a box under the request, which opens with the button (*Accept…* and *Decline…* open the box, *Send* answers; a direct click with Shift answers without a message). The invitation starts **only** from the click on *Send* or from the click with Shift: always a click of the leader.
 
-*In M18.4*: nella casella di *Accept* il tasto Invio **non** invita (dice *Click Send to invite.*); in quella di *Decline* Invio manda, come *Send*. Esc chiude le due. La casella è una alla volta, il testo resta mentre arrivano altre richieste.
+*In M18.4*: in the *Accept* box the Enter key does **not** invite (it says *Click Send to invite.*); in the *Decline* one Enter sends, like *Send*. Esc closes both. The box is one at a time, the text stays while other requests arrive.
 
-## 5. Chi crea senza guidare
+## 5. Creating without leading
 
-**Non si può** (proprietario, 2026-11-30): il giocatore che è in un gruppo del gioco e non lo guida vede il modulo con ***Create*** spento e il motivo scritto sopra (*Only the group leader can list it.*). Da solo, il giocatore guida sempre.
+**It is not possible** (owner, 2026-11-30): a player who is in a game group and does not lead it sees the form with ***Create*** disabled and the reason written above (*Only the group leader can list it.*). Alone, the player always leads.
 
-Fino alla `v0.18.0` (M18) chi non guidava mandava al capo con Accord una **proposta** (messaggio `GPRO`, avviso `groups.proposal`, fascia *Review* / *Dismiss*, interruttore *I lead* nel modulo; decisione 4.3 e [SPEC-10](SPEC-10-risks-open-questions.md) Q100). Tutto questo è stato tolto: nessuno manda più `GPRO` e il tipo non è registrato, quindi un client nuovo ignora il `GPRO` di un client vecchio, come ogni tipo sconosciuto; chi lo ha mandato dalla `v0.18.0` resta in attesa finché la ritira o scade dopo un'ora. `char.groups.proposal` rimasto nei dati salvati non si legge.
+Until `v0.18.0` (M18) whoever did not lead sent the leader with Accord a **proposal** (message `GPRO`, notice `groups.proposal`, *Review* / *Dismiss* band, *I lead* switch in the form; decision 4.3 and [SPEC-10](SPEC-10-risks-open-questions.md) Q100). All this was removed: nobody sends `GPRO` any more and the type is not registered, so a new client ignores the `GPRO` of an old client, like every unknown type; whoever sent it from `v0.18.0` stays pending until they withdraw it or it expires after an hour. `char.groups.proposal` left in the saved data is not read.
 
-## 6. Le regole di fiducia, in breve
+## 6. The trust rules, in brief
 
-| Che cosa | Chi | Dove si controlla |
+| What | Who | Where it is checked |
 |---|---|---|
-| scrivere, cambiare, chiudere l'annuncio | solo il capo, di prima mano (GRP-02, GFD-02) | la regola del proprietario e `firstHandOnly` di `Store`, su ogni client |
-| rispondere a una richiesta | solo il personaggio `author` (GRP-05) | il client del candidato accetta una risposta solo da lui e solo per una richiesta che ha mandato |
-| la fascia e il posto | il candidato prima di mandare, il capo quando riceve (GFD-05) | §4.3 |
-| l'invito | il clic del capo (GRP-07, GFD-03) | `Groups:Accept` solo dal gestore del clic |
-| i testi di un altro (nota, messaggi) | chiunque | `Groups.CleanText` prima di mostrarli; nessun `|` arriva mai allo schermo |
+| writing, changing, closing the listing | only the leader, first hand (GRP-02, GFD-02) | the owner's rule and `firstHandOnly` of `Store`, on every client |
+| answering a request | only the `author` character (GRP-05) | the applicant's client accepts an answer only from them and only for a request it sent |
+| the range and the slot | the applicant before sending, the leader on receiving (GFD-05) | §4.3 |
+| the invitation | the leader's click (GRP-07, GFD-03) | `Groups:Accept` only from the click handler |
+| another player's texts (note, messages) | anyone | `Groups.CleanText` before showing them; no `|` ever reaches the screen |
 
-## 7. La vista
+## 7. The view
 
-Una scheda sola, *Groups* nella destinazione **Gruppi** ([ui-style §9.11](ui-style.md#911-navigazione-due-livelli-proprietario-2026-11-27), riga 4): con l'interruttore acceso le tre pagine di M9 (*Groups*, *Post a group*, *My group*) diventano **una pagina divisa in due**. Lo stile segue le regole di Material 3 di [ui-style §9](ui-style.md#9-le-regole-di-material-3-adr-0027): chip dei filtri, interruttori a icona per i ruoli, un elenco denso con le icone dei ruoli e la metà destra come pannello laterale fisso.
+A single tab, *Groups* in the **Groups** destination ([ui-style §9.11](ui-style.md#911-navigation-two-levels-owner-2026-11-27), row 4): with the switch on the three M9 pages (*Groups*, *Post a group*, *My group*) become **a page split in two**. The style follows the Material 3 rules of [ui-style §9](ui-style.md#9-the-material-3-rules-adr-0027): filter chips, icon toggles for the roles, a dense list with the role icons and the right half as a fixed side panel.
 
-### 7.1 La pagina divisa
+### 7.1 The split page
 
-- **A sinistra (circa 60%)**: la riga dei ruoli, i filtri e l'elenco dei gruppi attivi (§7.2–§7.4).
-- **A destra (circa 40%)**, un pannello laterale fisso con il suo sfondo (`surface-container`):
-  - senza un gruppo pubblicato: ***Create group*** (§7.6);
-  - con il proprio gruppo pubblicato: il **riepilogo** compatto in alto e le **richieste** sotto (§7.7).
-- **Finestra stretta** (sotto la larghezza in cui la metà destra scende sotto i 280 px): la metà destra diventa una seconda scheda della pagina (*Find* / *My group*), con il numero delle richieste in attesa sul nome, come le schede di M9.
+- **On the left (about 60%)**: the roles row, the filters and the list of active groups (§7.2–§7.4).
+- **On the right (about 40%)**, a fixed side panel with its own background (`surface-container`):
+  - without a published group: ***Create group*** (§7.6);
+  - with one's own group published: the compact **summary** at the top and the **requests** below (§7.7).
+- **Narrow window** (below the width at which the right half drops under 280 px): the right half becomes a second tab of the page (*Find* / *My group*), with the number of pending requests on the name, like the M9 tabs.
 
-*In M18.3*: la metà destra c'è ma è vuota (la riempie M18.4). Ha il 40% della pagina, mai così tanto da lasciare all'elenco meno di 480 punti; quando le resterebbero meno di 280 (pagina sotto i 772 punti) non si disegna e l'elenco prende tutta la larghezza. La seconda scheda *Find* / *My group* arriva con M18.4, quando ha qualcosa da mostrare. `ShowMine`, `Compose` (pagina Missioni) e le pagine `form` e `mine` portano alla pagina unica; l'attività scritta da `Compose` resta in attesa del modulo di M18.4.
+*In M18.3*: the right half is there but empty (M18.4 fills it). It takes 40% of the page, never so much as to leave the list less than 480 points; when it would be left with less than 280 (page under 772 points) it is not drawn and the list takes the whole width. The second tab *Find* / *My group* arrives with M18.4, when it has something to show. `ShowMine`, `Compose` (Quests page) and the `form` and `mine` pages lead to the single page; the activity written by `Compose` waits for the M18.4 form.
 
-*In M18.4*: la metà destra è piena, e in una finestra stretta una riga di due chip, *Find* e *My group* (con il numero delle richieste), sceglie quale metà si vede. La pagina vuota senza gruppi offre *Create group*.
+*In M18.4*: the right half is full, and in a narrow window a row of two chips, *Find* and *My group* (with the number of requests), chooses which half is seen. The empty page with no groups offers *Create group*.
 
-### 7.2 I ruoli in alto
+### 7.2 The roles at the top
 
-Tre interruttori a icona, **Tank**, **Healer** e **Damage** (`role_tank`, `role_healer`, `role_damage`, pieni da accesi), ognuno con il suo tooltip, come la riga dei ruoli del *Looking For Group* del gioco. Una riga sola fa due cose (decisione 7 del proprietario):
+Three icon toggles, **Tank**, **Healer** and **Damage** (`role_tank`, `role_healer`, `role_damage`, filled when on), each with its tooltip, like the roles row of the game's *Looking For Group*. A single row does two things (owner's decision 7):
 
-- **filtra** l'elenco: con almeno un ruolo acceso si vedono i gruppi con un posto libero per uno dei ruoli accesi (Flex: ogni ruolo);
-- **imposta il ruolo della richiesta** (§7.5).
+- it **filters** the list: with at least one role on, the groups with a free slot for one of the roles on are shown (Flex: every role);
+- it **sets the role of the request** (§7.5).
 
-I tre ci sono per ogni classe (proprietario, 2026-11-29); un ruolo che la classe non fa resta acceso per filtrare ma non si offre nella richiesta ([SPEC-10](SPEC-10-risks-open-questions.md) Q103). Il predefinito, alla prima apertura: i ruoli salvati nel Group Finder del gioco (`C_LFGListRoles.GetSavedRoles`), altrimenti quelli della classe. Si salvano in `account.settings.groupFilter.roles`.
+All three are there for every class (owner, 2026-11-29); a role the class does not do stays on for filtering but is not offered in the request ([SPEC-10](SPEC-10-risks-open-questions.md) Q103). The default, at first opening: the roles saved in the game's Group Finder (`C_LFGListRoles.GetSavedRoles`), otherwise those of the class. They are saved in `account.settings.groupFilter.roles`.
 
-Dall'issue #382 i tre interruttori sono **tondi, nei colori dei ruoli del gioco** (blu tank, verde guaritore, rosso danni, `Assets.ROLE_COLORS`, [SPEC-10](SPEC-10-risks-open-questions.md) Q252): spenti il colore è attenuato, accesi è pieno con l'icona bianca; l'icona del ruolo resta il segno che non dipende dal colore (modalità colore comprese, la modalità Normale non cambia).
+From issue #382 the three toggles are **round, in the colours of the game's roles** (blue tank, green healer, red damage, `Assets.ROLE_COLORS`, [SPEC-10](SPEC-10-risks-open-questions.md) Q252): off the colour is dimmed, on it is full with the white icon; the role icon remains the sign that does not depend on colour (colour modes included; Normal mode does not change).
 
-### 7.3 I filtri
+### 7.3 The filters
 
-Come deciso il 2026-11-29: i chip ***All***, ***Dungeon***, ***Raid***, ***Quest*** e ***PvP***; ***Fits my level*** con l'icona `person_check`; la riga dei ruoli di §7.2.
+As decided on 2026-11-29: the chips ***All***, ***Dungeon***, ***Raid***, ***Quest*** and ***PvP***; ***Fits my level*** with the `person_check` icon; the roles row of §7.2.
 
-**Dall'issue #382** (proprietario, 2026-12-02): niente più *All* né il menu *All activities*. I tipi sono **filtri a spunta con la loro icona** (*Dungeon* `skull`, *Raid* `dragon`, *Quest* `menu_book`, *PvP* `swords`, come `groupkind` di [ui-icons](ui-icons.md)), se ne spuntano più di uno insieme e **nessuna spunta mostra tutto**; *Fits my level* è un filtro dello stesso tipo. Il controllo è il chip condiviso (`Widgets.Chip`), che l'issue #390 rende una spunta senza fondo né bordo in tutto l'addon. L'attività scelta della sessione resta nel modello (la usa *Show all*), senza un menu che la mostri. I tipi di dettaglio (*Elite*, *Farming*, *Professions*, *Help*, *Other*) si vedono con *All*; nel modulo stanno sotto *Other*. La ricerca nel testo e l'attività scelta valgono per la sessione, come in M9.
+**From issue #382** (owner, 2026-12-02): no more *All* and no *All activities* menu. The types are **check filters with their icon** (*Dungeon* `skull`, *Raid* `dragon`, *Quest* `menu_book`, *PvP* `swords`, like `groupkind` in [ui-icons](ui-icons.md)), several can be ticked together and **no tick shows everything**; *Fits my level* is a filter of the same kind. The control is the shared chip (`Widgets.Chip`), which issue #390 makes a tick without background or border across the addon. The activity chosen for the session stays in the model (*Show all* uses it), with no menu to show it. The detail types (*Elite*, *Farming*, *Professions*, *Help*, *Other*) are seen with *All*; in the form they sit under *Other*. The text search and the chosen activity are valid for the session, as in M9.
 
-### 7.4 L'elenco
+### 7.4 The list
 
-Una riga densa per gruppo attivo, il più recente in alto:
+A dense row per active group, the most recent at the top:
 
-- l'**attività** (icona del tipo e nome) e la sua **fascia** (*13–18*);
-- il **capo** nel colore della sua classe, con il nome scritto (mai solo il colore);
-- la **dimensione** e i **posti per ruolo**: un'icona piena per posto, bianca se libero e nel colore del ruolo se occupato (issue #557), raggruppate per ruolo; per un 20 o un 40 un'icona per ruolo con il numero (*Healer 3/8*); per Flex il conteggio (*4/10*) con *Any role*;
-- lo **stile** (*Relaxed*, *Learning*, *Competitive*), se c'è, come un piccolo chip;
-- l'**età** (*12 min*);
-- ***Request to join***, oppure lo stato della propria richiesta: *Requested as tank, waiting* con *Withdraw*, *Accepted: watch for the invitation*, *Declined* con il tempo dell'attesa.
+- the **activity** (type icon and name) and its **range** (*13–18*);
+- the **leader** in their class colour, with the name written (never the colour alone);
+- the **size** and the **slots per role**: a filled icon per slot, white if free and in the role colour if occupied (issue #557), grouped by role; for a 20 or a 40 one icon per role with the number (*Healer 3/8*); for Flex the count (*4/10*) with *Any role*;
+- the **style** (*Relaxed*, *Learning*, *Competitive*), if there is one, as a small chip;
+- the **age** (*12 min*);
+- ***Request to join***, or the state of one's own request: *Requested as tank, waiting* with *Withdraw*, *Accepted: watch for the invitation*, *Declined* with the time of the wait.
 
-Il tooltip della riga ha la nota, il punto d'incontro di un annuncio di M9 e i membri già presenti con classe e livello quando il capo li ha nel gruppo. I chiusi restano grigi 10 minuti, come in M9, **tranne quelli tolti dall'elenco** (`closed`/`leader`: *Delist*, o la guida del gruppo passata a un altro): escono subito da ogni elenco, dal capo e dagli altri client appena la chiusura arriva (issue #548, proprietario 2026-12-03). Il record resta 10 minuti, così la chiusura si propaga; chi aveva una richiesta in attesa riceve l'avviso `groups.answer` (§8).
+The row tooltip has the note, the meeting point of an M9 listing and the members already present with class and level when the leader has them in the group. Closed ones stay grey for 10 minutes, as in M9, **except those taken off the list** (`closed`/`leader`: *Delist*, or the group lead passed to another): they leave every list at once, from the leader and the other clients as soon as the closing arrives (issue #548, owner 2026-12-03). The record stays 10 minutes, so the closing propagates; whoever had a pending request receives the `groups.answer` notice (§8).
 
-*In M18.3*: la riga è una riga di `Widgets.DataTable` alta 44, su due righe di testo: sopra l'attività con la fascia, sotto il capo, lo stile, l'età e lo stato. Le colonne ordinabili sono l'attività, i posti (per posti liberi) e l'età; l'età ha la sua colonna quando la tabella è larga almeno 580 punti, altrimenti sta sotto, dopo il capo. Con i ruoli accesi restano solo gli annunci aperti con un posto per uno di loro, **più** il proprio e quelli a cui si è chiesto di unirsi (così la risposta resta visibile; *Fits my level* non li toglie). Dall'issue #557 un posto libero è l'icona del ruolo piena e **bianca**, uno occupato è piena nel colore del ruolo, su un fondo scuro; solo nelle modalità di visione dei colori il posto libero è anche vuoto ([ui-style §9.10](ui-style.md#910-icone-material-symbols-proprietario-2026-11-27)). I posti occupati per ruolo sono il modello meno i ruoli cercati, aggiustati perché sommino a `have`. Un annuncio di M9 da 20 o 40, o di una dimensione senza modello, mostra i numeri dei ruoli cercati. L'annuncio non porta l'elenco dei membri: il tooltip li mostra solo quando il proprio client è in quel gruppo del gioco; il capo vi ha classe e livello.
+*In M18.3*: the row is a `Widgets.DataTable` row 44 high, on two lines of text: above the activity with the range, below the leader, the style, the age and the state. The sortable columns are the activity, the slots (by free slots) and the age; the age has its own column when the table is at least 580 points wide, otherwise it sits below, after the leader. With roles on, only open listings with a slot for one of them remain, **plus** one's own and those to which one asked to join (so the answer stays visible; *Fits my level* does not remove them). From issue #557 a free slot is the role icon filled and **white**, an occupied one is filled in the role colour, on a dark background; only in the colour vision modes is the free slot also empty ([ui-style §9.10](ui-style.md#910-icons-material-symbols-owner-2026-11-27)). The occupied slots per role are the template minus the roles sought, adjusted so that they sum to `have`. An M9 listing of 20 or 40, or of a size without a template, shows the numbers of the roles sought. The listing does not carry the member list: the tooltip shows them only when one's own client is in that game group; the leader has class and level there.
 
 ### 7.5 *Request to join*
 
-Il clic apre, sotto la riga, una piccola casella:
+The click opens, under the row, a small box:
 
-- il **ruolo**, già scelto: il primo ruolo acceso in alto che il gruppo ha libero e la classe fa; si cambia tra i ruoli liberi che la classe fa (Flex: tutti quelli della classe);
-- il **messaggio** facoltativo (0–60 caratteri, con il contatore);
-- ***Send***; Esc chiude.
+- the **role**, already chosen: the first role on at the top that the group has free and the class can do; it is changed among the free roles the class can do (Flex: all those of the class);
+- the optional **message** (0–60 characters, with the counter);
+- ***Send***; Esc closes.
 
-Il pulsante è **spento**, con il motivo nel tooltip, quando: il livello è fuori dalla fascia (*Your level is outside 13–18.*); non c'è posto per nessun ruolo che la classe fa (*No free slot for your roles.*); è il gruppo del proprio account; il capo è offline; l'attesa dopo un rifiuto non è finita (*You can ask again in 6 min.*); ci sono già 3 richieste in attesa (M9).
+The button is **disabled**, with the reason in the tooltip, when: the level is outside the range (*Your level is outside 13–18.*); there is no room for any role the class does; it is the group of one's own account; the leader is offline; the wait after a decline is not over (*You can ask again in 6 min.*); there are already 3 pending requests (M9).
 
-*In M18.3*: la casella è una card che galleggia sotto la riga (sopra, vicino al fondo), con anche *Cancel*; il fuoco va sul messaggio, così Invio manda ed Esc chiude. Se la riga esce dallo schermo o non accetta più richieste, la casella si chiude (e dice perché).
+*In M18.3*: the box is a card that floats under the row (above, near the bottom), also with *Cancel*; the focus goes to the message, so Enter sends and Esc closes. If the row leaves the screen or no longer accepts requests, the box closes (and says why).
 
-**Dall'issue #382**: la richiesta può offrire **più ruoli** (*I can tank or heal*). Nella casella i ruoli offerti sono interruttori nei colori dei ruoli che si accendono e spengono uno per uno (l'ultimo acceso resta); già accesi quelli accesi in alto che il gruppo ha liberi, altrimenti la preferenza di sempre. Il messaggio porta `rs` (§4.1); la riga dice *Requested as Tank / Healer, waiting* e, dopo l'accettazione, *Accepted as Healer*.
+**From issue #382**: the request can offer **several roles** (*I can tank or heal*). In the box the offered roles are toggles in the role colours that are switched on and off one by one (the last one on stays); already on are those on at the top that the group has free, otherwise the usual preference. The message carries `rs` (§4.1); the row says *Requested as Tank / Healer, waiting* and, after acceptance, *Accepted as Healer*.
 
 ### 7.6 *Create group*
 
-Su una schermata sola, dall'alto (com'è dal 2026-11-30, richieste del proprietario):
+On a single screen, from the top (as since 2026-11-30, owner's requests):
 
-1. **l'attività**: un **menu con le icone** per la categoria (*Dungeon*, *Raid*, *Quest*, *PvP*, *Other*), poi l'istanza con la sua fascia (le istanze adatte al livello del giocatore in cima, come in M9); per le altre categorie un testo di 1–40 caratteri (per *Other* anche il menu, con le icone, del tipo di dettaglio);
-2. **il proprio ruolo**: **tre pulsanti tondi** (*Tank*, *Healer*, *Damage*) nei colori dei ruoli del gioco; dall'issue #382 **se ne accende più di uno** quando la classe li fa (l'ultimo acceso resta; il capo conta nel primo, gli altri vanno in `la`, §3.1); quelli che la classe non fa sono **spenti** e il tooltip lo dice in rosso (*Your class cannot take this role.*); i nomi di quelli scelti sono scritti accanto;
-3. **la dimensione**, già scelta (§3.2), in **pulsanti tondi**, con i ruoli che cercherà (*Looking for 1 tank, 3 damage*); si cambia tra quelle permesse;
-4. la **fascia**, già quella dell'attività, che si può restringere; per una spedizione il massimo si può alzare fino a 60, con l'avviso «niente esperienza» (§3.5, issue #549);
-5. lo **stile**, facoltativo: *Relaxed* (`local_cafe`), *Learning* (`school`), *Competitive* (`emoji_events`), nessuno acceso, un secondo clic lo toglie; dove i tre chip con icona e nome non stanno in una riga diventano pulsanti tondi con il nome di quello scelto accanto;
-6. la **nota** facoltativa, con il contatore del posto che resta (§3.6);
-7. *Also list privately in the game's Group Finder* (M9.8, con il tooltip di LFG-06), solo per spedizioni e incursioni con un'attività del gioco e solo per chi guida;
+1. **the activity**: a **menu with icons** for the category (*Dungeon*, *Raid*, *Quest*, *PvP*, *Other*), then the instance with its range (the instances suited to the player's level at the top, as in M9); for the other categories a text of 1–40 characters (for *Other* also the menu, with icons, of the detail type);
+2. **one's own role**: **three round buttons** (*Tank*, *Healer*, *Damage*) in the colours of the game's roles; from issue #382 **more than one can be switched on** when the class does them (the last one on stays; the leader counts in the first, the others go in `la`, §3.1); those the class does not do are **off** and the tooltip says so in red (*Your class cannot take this role.*); the names of the chosen ones are written beside;
+3. **the size**, already chosen (§3.2), in **round buttons**, with the roles it will seek (*Looking for 1 tank, 3 damage*); it is changed among those allowed;
+4. the **range**, already that of the activity, which can be narrowed; for a dungeon the maximum can be raised up to 60, with the «no experience» warning (§3.5, issue #549);
+5. the **style**, optional: *Relaxed* (`local_cafe`), *Learning* (`school`), *Competitive* (`emoji_events`), none on, a second click removes it; where the three chips with icon and name do not fit in a row they become round buttons with the name of the chosen one beside;
+6. the optional **note**, with the counter of the room left (§3.6);
+7. *Also list privately in the game's Group Finder* (M9.8, with the tooltip of LFG-06), only for dungeons and raids with a game activity and only for whoever leads;
 8. ***Create*** (§5).
 
-**Il modulo sta sempre sullo schermo**: nessuno scorrimento e nessun pulsante *More below*. Prende la prima forma che entra nella metà destra: con il titolo e i nomi dei blocchi; senza il titolo; **compatta**, anche alla finestra minima (720×460): senza i nomi (restano nei tooltip e nel testo della casella della nota), ruolo e fascia sulla stessa riga, i ruoli cercati accanto alla dimensione (in figure con il numero dove le parole non stanno), stile in pulsanti tondi, il Group Finder del gioco come pulsante tondo (`group_eye`) accanto a *Create*, e in una metà larga almeno 440 punti categoria e attività sulla stessa riga. La risposta di un clic prende il posto della riga sopra il pulsante.
+**The form is always on screen**: no scrolling and no *More below* button. It takes the first shape that fits in the right half: with the title and the block names; without the title; **compact**, even at the minimum window (720×460): without the names (they stay in the tooltips and in the text of the note box), role and range on the same row, the roles sought next to the size (in figures with the number where words do not fit), style in round buttons, the game's Group Finder as a round button (`group_eye`) next to *Create*, and in a half at least 440 points wide category and activity on the same row. The answer to a click takes the place of the row above the button.
 
-Con *Edit* (§3.8) la stessa schermata torna compilata, con ***Save*** e ***Cancel***, e in più i posti per ruolo: tre contatori in una riga, con la somma uguale ai posti liberi (*1 slot left to place*).
+With *Edit* (§3.8) the same screen returns filled in, with ***Save*** and ***Cancel***, and in addition the slots per role: three counters in a row, with the sum equal to the free slots (*1 slot left to place*).
 
-**Dall'issue #382**: la categoria e l'attività stanno **sulla stessa riga** appena la metà è larga almeno 300 punti (la categoria prende circa un terzo, tra 112 e 170 punti, l'attività il resto) e si allargano con il pannello, senza più la larghezza fissa di 256; il menu delle istanze **si filtra scrivendo** (un campo in cima al menu prende la tastiera quando si apre, Invio prende la prima scelta, Esc chiude: `Widgets.Select` con `filter`). Dalla pagina Quest (issue #383) *Find a group for this quest* apre il modulo con il tipo *Quest*, la quest come attività, la fascia ideale della quest (dentro quella dell'attività) e il ruolo del personaggio: resta da premere *Create*.
+**From issue #382**: the category and the activity sit **on the same row** as soon as the half is at least 300 points wide (the category takes about a third, between 112 and 170 points, the activity the rest) and widen with the panel, without the fixed width of 256; the instance menu **filters as you type** (a field at the top of the menu takes the keyboard when it opens, Enter takes the first choice, Esc closes: `Widgets.Select` with `filter`). From the Quest page (issue #383) *Find a group for this quest* opens the form with the type *Quest*, the quest as the activity, the quest's ideal range (inside that of the activity) and the character's role: only *Create* remains to be pressed.
 
-*In M18.4* (superato il 2026-11-30, sotto): un solo ruolo, tra quelli della classe. *I lead* è un interruttore sempre bloccato, che dice che cosa succede (acceso da soli o da capo, spento altrimenti): non c'è nulla da scegliere. Quando la finestra è bassa il modulo **non** usa una cornice a scorrimento (taglierebbe i menu): la rotella o il pulsante *More below* / *Back to top* lo spostano un blocco alla volta, e il pulsante *Create* resta fermo in basso con il motivo scritto sopra quando è spento. Cambiare l'attività in *Edit* trasforma *Save* in *Replace my group*, con l'avviso e il numero delle richieste che si chiudono. La proposta di §5 è una fascia sopra la metà destra (*Review*, *Dismiss*; per chi l'ha mandata *Withdraw*, poi *OK* dopo il rifiuto). *Compose* della pagina Missioni compila il modulo anche sopra un gruppo pubblicato, con *Cancel* per tornare.
+*In M18.4* (superseded on 2026-11-30, below): a single role, among those of the class. *I lead* is an always-locked switch, which says what happens (on when alone or as leader, off otherwise): there is nothing to choose. When the window is low the form **does not** use a scrolling frame (it would cut the menus): the wheel or the *More below* / *Back to top* button moves it one block at a time, and the *Create* button stays fixed at the bottom with the reason written above when it is off. Changing the activity in *Edit* turns *Save* into *Replace my group*, with the warning and the number of requests that close. The proposal of §5 is a band above the right half (*Review*, *Dismiss*; for whoever sent it *Withdraw*, then *OK* after the decline). *Compose* of the Quests page fills the form even over a published group, with *Cancel* to go back.
 
-### 7.7 Il proprio gruppo e le richieste
+### 7.7 One's own group and the requests
 
-Quando il gruppo del giocatore è pubblicato, la parte di creazione si riduce a **un blocco** in alto:
+When the player's group is published, the creation part shrinks to **one block** at the top:
 
-- l'attività e la fascia, la dimensione;
-- i **posti per ruolo**, colorati se occupati e bianchi se liberi, come nell'elenco (§7.4; classe e livello dei membri nel tooltip); per un 20 o un 40 raggruppati per ruolo con i numeri; per Flex il conteggio;
-- ***Edit*** e ***Delist***, più il pulsante dell'annuncio privato del gioco (M9.8).
+- the activity and the range, the size;
+- the **slots per role**, coloured if occupied and white if free, as in the list (§7.4; class and level of the members in the tooltip); for a 20 or a 40 grouped by role with the numbers; for Flex the count;
+- ***Edit*** and ***Delist***, plus the button of the game's private listing (M9.8).
 
-Sotto, lo spazio che resta è delle **richieste**, la più recente in alto. Ognuna mostra il nome nel colore della classe, l'icona e il nome del ruolo, il livello, la classe, il messaggio e l'età, con ***Accept*** e ***Decline*** (§4.5). Dall'issue #382 una richiesta di più ruoli li mostra tutti (*Tank / Healer*) e la casella di *Accept* chiede con quale prenderla, tra quelli che hanno ancora un posto (già scelto il primo della richiesta che ne ha uno); il ruolo scelto va al candidato con `accept` (§4.1). Il numero delle richieste in attesa sta anche sul nome della destinazione, come in M9, e nel Centro azioni (fornitore `groups`, una riga per richiesta).
+Below, the space that remains is for the **requests**, the most recent at the top. Each shows the name in the class colour, the role icon and name, the level, the class, the message and the age, with ***Accept*** and ***Decline*** (§4.5). From issue #382 a request of several roles shows them all (*Tank / Healer*) and the *Accept* box asks with which to take it, among those that still have a slot (the first of the request that has one already chosen); the chosen role goes to the applicant with `accept` (§4.1). The number of pending requests also sits on the destination's name, as in M9, and in the Action Center (provider `groups`, one row per request).
 
-*In M18.4*: la richiesta è una card con nome, ruolo con icona, livello e classe, il messaggio su al massimo due righe (intero nel tooltip), l'età e i due pulsanti; la rotella scorre l'elenco, e quando non ci stanno tutte un conteggio (*1-2 of 5*) dice dove si è. Sotto i 360 punti di altezza il riepilogo è **compatto** (senza le icone dei posti e senza la nota, che va nel tooltip) e, se la casella di risposta non ci sta, prende il suo posto finché è aperta. Il posto di chi è accettato si vede subito, anche mentre la riscrittura dell'annuncio aspetta i 10 secondi di M9 (`Groups:Pending`). Il tooltip del riepilogo elenca il capo, i membri del gruppo del gioco e chi è invitato e non è ancora entrato, con classe, livello e ruolo. Un gruppo pieno resta in vista (icona `group` piena, *Create another*) finché il capo non ne crea un altro o l'annuncio esce dall'elenco.
+*In M18.4*: the request is a card with name, role with icon, level and class, the message on at most two lines (whole in the tooltip), the age and the two buttons; the wheel scrolls the list, and when they do not all fit a count (*1-2 of 5*) says where one is. Under 360 points of height the summary is **compact** (without the slot icons and without the note, which goes in the tooltip) and, if the answer box does not fit, it takes its place while open. The place of whoever is accepted is seen at once, even while the rewrite of the listing waits for M9's 10 seconds (`Groups:Pending`). The summary tooltip lists the leader, the members of the game group and whoever is invited and not yet in, with class, level and role. A full group stays in view (filled `group` icon, *Create another*) until the leader creates another or the listing leaves the list.
 
-### 7.8 Le pagine vuote
+### 7.8 The empty pages
 
-Con l'icona, una riga di testo e, dove c'è, l'azione (lo schema delle pagine vuote del giro di usabilità):
+With the icon, a line of text and, where there is one, the action (the empty-pages scheme of the usability round):
 
-| Dove | Testo | Azione |
+| Where | Text | Action |
 |---|---|---|
-| elenco senza gruppi | *No guild groups right now.* | *Create group* (porta il fuoco a destra) |
-| elenco senza gruppi per i filtri | *No groups match your filters.* | *Show all* (spegne i filtri, non *Fits my level*) |
-| elenco con *Fits my level* e gruppi solo di altri livelli | *No groups for your level. Switch off Fits my level to see all.* | — |
-| richieste del proprio gruppo | *No requests yet. Members who ask to join will appear here.* | — |
-| prima della risposta di `GASK` | *Asking the guild for open groups…* (al massimo 5 s) | — |
+| list with no groups | *No guild groups right now.* | *Create group* (moves the focus to the right) |
+| list with no groups because of the filters | *No groups match your filters.* | *Show all* (switches off the filters, not *Fits my level*) |
+| list with *Fits my level* and only groups of other levels | *No groups for your level. Switch off Fits my level to see all.* | — |
+| requests of one's own group | *No requests yet. Members who ask to join will appear here.* | — |
+| before the `GASK` answer | *Asking the guild for open groups…* (at most 5 s) | — |
 
-**Caricamento (#556)**: nei secondi della domanda, e solo se la pagina non ha nessun annuncio, l'elenco mostra la clessidra (`hourglass_top`, che pulsa; ferma con le animazioni spente) e il modulo *Create group* non compare ancora; nella finestra stretta la metà *My group* mostra lo stesso segno. Il proprio gruppo e un modulo chiesto da un'altra pagina non aspettano. Il modulo aspetta solo all'apertura della pagina, mai dopo che è comparso. Nessun ridisegno successivo chiude un menu aperto o cambia ciò che il giocatore sta scegliendo.
+**Loading (#556)**: in the seconds of the query, and only if the page has no listing, the list shows the hourglass (`hourglass_top`, which pulses; still with animations off) and the *Create group* form does not appear yet; in the narrow window the *My group* half shows the same sign. One's own group and a form requested from another page do not wait. The form waits only when the page opens, never after it has appeared. No later redraw closes an open menu or changes what the player is choosing.
 
-*In M18.3*: l'azione *Create group* della pagina vuota arriva con M18.4, che mette il modulo a destra. *Show all* svuota anche l'attività scelta e la ricerca.
+*In M18.3*: the *Create group* action of the empty page arrives with M18.4, which puts the form on the right. *Show all* also clears the chosen activity and the search.
 
-### 7.9 Accessibilità (revisione di M18.1)
+### 7.9 Accessibility (review of M18.1)
 
-- **Mai solo il colore**: il capo e i candidati hanno il nome scritto oltre al colore della classe; un posto occupato e uno libero si distinguono per colore (bianco o colore del ruolo) e, nelle modalità di visione dei colori, anche per la **forma** (icona piena o vuota); i numeri sono anche scritti (*2/5*); lo stato della richiesta è una frase.
-- **Mai solo l'icona**: ogni icona dei ruoli, del tipo e dello stile ha il tooltip; nelle richieste il ruolo ha icona **e** nome; i pulsanti hanno il testo.
-- **Contrasto**: i colori vengono dai token del tema di [ui-style §9.1](ui-style.md#91-ruoli-di-colore), con i controlli di `Tests/test_theme.lua`; il testo grigio dei chiusi resta sopra il contrasto minimo del tema.
-- **Bersagli**: gli interruttori dei ruoli e i pulsanti di una riga hanno almeno l'altezza piccola dei pulsanti di Accord (`Widgets.HEIGHT.small`), con lo spazio tra l'uno e l'altro, anche nell'elenco denso.
-- **Tastiera**: nelle caselle del messaggio Invio manda, Esc chiude, Tab passa al campo dopo; il fuoco torna alla riga dopo l'invio.
-- **Testo**: le righe seguono la dimensione del testo scelta in Settings; i nomi lunghi si tagliano con i puntini e si leggono interi nel tooltip.
-- **Avvisi**: un avviso resta nella cronologia dopo il toast, il toast si ferma sotto il mouse ([ui-style §9.12](ui-style.md#912-avvisi-sullo-schermo-proprietario-2026-11-29)), e il messaggio di un avviso si legge intero nella cronologia.
-- **Movimento**: nessuna animazione oltre a quelle del tema.
+- **Never colour alone**: the leader and the applicants have the name written besides the class colour; an occupied and a free slot differ by colour (white or role colour) and, in the colour vision modes, also by **shape** (filled or empty icon); the numbers are also written (*2/5*); the state of the request is a sentence.
+- **Never the icon alone**: every role, type and style icon has a tooltip; in the requests the role has icon **and** name; the buttons have text.
+- **Contrast**: the colours come from the theme tokens of [ui-style §9.1](ui-style.md#91-colour-roles), with the checks of `Tests/test_theme.lua`; the grey text of the closed ones stays above the theme's minimum contrast.
+- **Targets**: the role toggles and the buttons of a row have at least the small height of Accord's buttons (`Widgets.HEIGHT.small`), with space between one and the other, even in the dense list.
+- **Keyboard**: in the message boxes Enter sends, Esc closes, Tab moves to the next field; the focus returns to the row after sending.
+- **Text**: the rows follow the text size chosen in Settings; long names are cut with dots and read whole in the tooltip.
+- **Notices**: a notice stays in the history after the toast, the toast stops under the mouse ([ui-style §9.12](ui-style.md#912-on-screen-notices-owner-2026-11-29)), and the message of a notice is read whole in the history.
+- **Motion**: no animation beyond those of the theme.
 
-**Revisione di M18.3** (sull'elenco, nei test; non nel gioco):
+**Review of M18.3** (on the list, in tests; not in the game):
 
-- **contrasto**: i testi usano `text-1` e `text-2` (grigi `text-3` solo nei chiusi) e `on-secondary-container` sulla riga scelta, dove il pulsante tonale ha un anello per staccarsi dallo sfondo; i token sono quelli che `Tests/test_theme.lua` controlla nei tre temi;
-- **bersagli**: chip, pulsanti di riga e della casella alti 32, righe da 44 (12 punti tra due pulsanti);
-- **tooltip**: la riga (posti a parole, stile, nota, messaggio del capo), i tre ruoli, *Fits my level*, e il motivo su un *Request to join* spento, che risponde al mouse anche da spento;
-- **tastiera**: Invio ed Esc nella casella; chiusa la vista, il fuoco si lascia;
-- **pagine vuote**: le quattro di §7.8;
-- **finestre piccole**: alla larghezza minima (circa 608 punti di pagina) l'elenco ha tutta la pagina, i filtri vanno a capo e la casella, che galleggia, può coprirli.
+- **contrast**: the texts use `text-1` and `text-2` (grey `text-3` only in the closed ones) and `on-secondary-container` on the chosen row, where the tonal button has a ring to stand out from the background; the tokens are those `Tests/test_theme.lua` checks in the three themes;
+- **targets**: chips, row buttons and box buttons 32 high, rows of 44 (12 points between two buttons);
+- **tooltips**: the row (slots in words, style, note, the leader's message), the three roles, *Fits my level*, and the reason on a disabled *Request to join*, which answers to the mouse even when disabled;
+- **keyboard**: Enter and Esc in the box; with the view closed, the focus is released;
+- **empty pages**: the four of §7.8;
+- **small windows**: at the minimum width (about 608 points of page) the list has the whole page, the filters wrap and the box, which floats, can cover them.
 
-**Revisione di M18.4** (sulla metà destra, dal codice e nei test; non nel gioco):
+**Review of M18.4** (on the right half, from the code and in tests; not in the game):
 
-- **contrasto**: testi in `text-1` e `text-2` su `surface-1`, `surface-2` e `surface-3`, avvisi in `warn`: token dei temi controllati da `Tests/test_theme.lua`; `text-3` solo nell'icona della pagina vuota;
-- **bersagli**: chip, pulsanti, icone più e meno e interruttori alti almeno 32; un solo pulsante pieno (*Create* o *Save*): il *Send* di *Request to join* è diventato tonale;
-- **mai solo il colore o l'icona**: i ruoli hanno icona e nome, i posti i numeri, i pulsanti a sola icona un tooltip;
-- **motivi**: un *Create* spento dice sempre perché, in parole, sopra il pulsante;
-- **tastiera**: Invio ed Esc nelle caselle (Invio non invita), il fuoco sul messaggio all'apertura. **Non** c'è un ordine di Tab tra i campi del modulo né l'uso senza mouse di chip e pulsanti, come nel resto di Accord;
-- **finestre piccole**: alla larghezza minima del pannello (256 punti utili) le righe vanno a capo; sotto la soglia della metà destra le due metà sono le schede *Find* e *My group* con il numero delle richieste. Che i testi italiani più lunghi ci stiano **[verificare]** nel gioco.
+- **contrast**: texts in `text-1` and `text-2` on `surface-1`, `surface-2` and `surface-3`, warnings in `warn`: theme tokens checked by `Tests/test_theme.lua`; `text-3` only in the empty page icon;
+- **targets**: chips, buttons, plus and minus icons and toggles at least 32 high; only one filled button (*Create* or *Save*): the *Send* of *Request to join* became tonal;
+- **never colour or icon alone**: the roles have icon and name, the slots the numbers, the icon-only buttons a tooltip;
+- **reasons**: a disabled *Create* always says why, in words, above the button;
+- **keyboard**: Enter and Esc in the boxes (Enter does not invite), the focus on the message at opening. There is **no** Tab order between the form fields nor mouse-free use of chips and buttons, as in the rest of Accord;
+- **small windows**: at the panel's minimum width (256 useful points) the rows wrap; below the right half's threshold the two halves are the *Find* and *My group* tabs with the number of requests. That the longest Italian texts fit is **[to verify]** in the game.
 
-### 7.10 Le icone (proprietario, 2026-11-30)
+### 7.10 The icons (owner, 2026-11-30)
 
-Il proprietario ha scelto queste icone il 2026-11-30, tutte di **Material Symbols Rounded**, come ogni icona di Accord ([ui-style §9.10](ui-style.md#910-icone-material-symbols-proprietario-2026-11-27)). Sono già tutte nell'atlante: `group_eye`, `group_remove` e `person_cancel` sono arrivate con il giro di usabilità, le altre c'erano già (`tools/make_icons.py`, vuote e piene).
+The owner chose these icons on 2026-11-30, all from **Material Symbols Rounded**, like every Accord icon ([ui-style §9.10](ui-style.md#910-icons-material-symbols-owner-2026-11-27)). They are all already in the atlas: `group_eye`, `group_remove` and `person_cancel` arrived with the usability round, the others were already there (`tools/make_icons.py`, empty and filled).
 
-| Dove | Icona | Note |
+| Where | Icon | Notes |
 |---|---|---|
-| il cercagruppi (*LFG*): i suoi avvisi e i suoi toast | `group_eye` | dal 2026-11-30 la destinazione Gruppi sulla barra laterale ha `group`, per non ripetere l'icona del cercagruppi ([ui-style §9.11](ui-style.md#911-navigazione-due-livelli-proprietario-2026-11-27), riga 4) |
-| *Create group* (§7.6): il titolo della metà destra e il pulsante *Create* | `group_add` | |
-| una riga dell'elenco con un gruppo pubblicato e aperto (§7.4), e il riepilogo del proprio gruppo (§7.7) | `group` **vuota** | |
-| un gruppo **pieno** (`full`), nell'elenco e nel riepilogo | `group` **piena** | |
-| *Delist* (§3.8), cioè togliere il proprio gruppo dall'elenco | `group_remove` | |
-| *Accept*, che **invita** (§4.5) | `person_check` | |
+| the group finder (*LFG*): its notices and its toasts | `group_eye` | since 2026-11-30 the Groups destination on the sidebar has `group`, so as not to repeat the group finder icon ([ui-style §9.11](ui-style.md#911-navigation-two-levels-owner-2026-11-27), row 4) |
+| *Create group* (§7.6): the title of the right half and the *Create* button | `group_add` | |
+| a list row with a published and open group (§7.4), and the summary of one's own group (§7.7) | `group` **empty** | |
+| a **full** group (`full`), in the list and in the summary | `group` **filled** | |
+| *Delist* (§3.8), that is, removing one's own group from the list | `group_remove` | |
+| *Accept*, which **invites** (§4.5) | `person_check` | |
 | *Decline* (§4.5) | `person_cancel` | |
 
-- **Mai solo l'icona** (§7.9): ogni pulsante ha il testo accanto all'icona, e una riga piena dice anche *Full* a parole. La differenza tra un gruppo aperto e uno pieno non è affidata solo al riempimento dell'icona.
-- **Due punti da confermare** ([SPEC-10](SPEC-10-risks-open-questions.md) Q104):
-  - le due voci `group` (un gruppo pubblicato e un gruppo pieno) hanno lo stesso nome nella lista del proprietario: qui si leggono come vuota = pubblicato e piena = pieno;
-  - `person_check` è anche l'icona del chip *Fits my level* (§7.3, decisione del 2026-11-29). Proposta: si tengono tutte e due, perché il chip e il pulsante *Accept* stanno in parti diverse della scheda e hanno ognuno il suo testo.
-- `person_add` (aggiungere un amico dai contatti Battle.net o Discord) non è del cercagruppi: appartiene ai contatti di [SPEC-05](SPEC-05-roster-alts-contacts.md).
+- **Never the icon alone** (§7.9): every button has the text beside the icon, and a full row also says *Full* in words. The difference between an open and a full group is not entrusted to the icon fill alone.
+- **Two points to confirm** ([SPEC-10](SPEC-10-risks-open-questions.md) Q104):
+  - the two `group` entries (a published group and a full group) have the same name in the owner's list: here they are read as empty = published and filled = full;
+  - `person_check` is also the icon of the *Fits my level* chip (§7.3, decision of 2026-11-29). Proposal: both are kept, because the chip and the *Accept* button sit in different parts of the tab and each has its own text.
+- `person_add` (adding a friend from the Battle.net or Discord contacts) does not belong to the group finder: it belongs to the contacts of [SPEC-05](SPEC-05-roster-alts-contacts.md).
 
-## 8. Gli avvisi
+## 8. The notices
 
-I tipi del modulo `groups` di `Notify` ([SPEC-13 §3.2](SPEC-13-action-center-notices.md#32-modules-kinds-and-switches), §6.10), con i toast di [SPEC-13 §3.7](SPEC-13-action-center-notices.md#37-toasts-turned-on-for-those-who-already-play-schema-5) e di [ui-style §9.12](ui-style.md#912-avvisi-sullo-schermo-proprietario-2026-11-29):
+The types of the `groups` module of `Notify` ([SPEC-13 §3.2](SPEC-13-action-center-notices.md#32-modules-kinds-and-switches), §6.10), with the toasts of [SPEC-13 §3.7](SPEC-13-action-center-notices.md#37-toasts-turned-on-for-those-who-already-play-schema-5) and of [ui-style §9.12](ui-style.md#912-on-screen-notices-owner-2026-11-29):
 
-| Tipo | A chi | Quando | Testo (inglese) | Predefinito |
+| Type | To whom | When | Text (English) | Default |
 |---|---|---|---|---|
-| `groups.applicant` | il capo | una richiesta nuova, o che cambia ruolo | *Bob wants to join as healer: "can stay two hours"* (senza messaggio, senza la seconda parte); il pulsante del toast è *Open*, che apre la metà destra | acceso (`alert`) |
-| `groups.answer` | il candidato | la risposta del capo | *Ann accepted you: "meet at the gate"*, con *Watch for the invitation.*; *Ann declined: "we need more damage"*; con `w`, il motivo (*Your level is outside the group's range.*); se l'annuncio viene tolto dall'elenco con la richiesta in attesa, *Ann's group was taken off the list.* (anche con `groupfinder` spento) | acceso (`alert`) |
-| `groups.match` (*New group for you*) | chiunque | un gruppo **nuovo** che va bene per il livello e ha un posto per uno dei ruoli accesi in alto (tra quelli della classe); **mai** per un cambio | *New group for you: The Deadmines (Ann)* | acceso (dalla migrazione 5) |
-| `groups.leader` | il vecchio capo | il gioco ha passato la guida a un altro (§3.8) | *You no longer lead the group: your listing is closed.* | acceso (`normal`) |
-| `groups.game` | il capo | come M9.8 | come M9.8 | acceso |
+| `groups.applicant` | the leader | a new request, or one that changes role | *Bob wants to join as healer: "can stay two hours"* (without a message, without the second part); the toast button is *Open*, which opens the right half | on (`alert`) |
+| `groups.answer` | the applicant | the leader's answer | *Ann accepted you: "meet at the gate"*, with *Watch for the invitation.*; *Ann declined: "we need more damage"*; with `w`, the reason (*Your level is outside the group's range.*); if the listing is taken off the list with the request pending, *Ann's group was taken off the list.* (also with `groupfinder` off) | on (`alert`) |
+| `groups.match` (*New group for you*) | anyone | a **new** group that suits the level and has a slot for one of the roles on at the top (among those of the class); **never** for a change | *New group for you: The Deadmines (Ann)* | on (from migration 5) |
+| `groups.leader` | the old leader | the game passed the lead to another (§3.8) | *You no longer lead the group: your listing is closed.* | on (`normal`) |
+| `groups.game` | the leader | as M9.8 | as M9.8 | on |
 
-- **Il messaggio** di un altro giocatore si mostra tra virgolette, pulito con `Groups.CleanText`, intero nella cronologia e, se serve, tagliato con i puntini nel toast.
-- ***New group for you*** guarda un annuncio una volta sola, quando lo vede aperto (come M9: la prima volta solo la fotografia, al massimo uno ogni 5 minuti, trattenuto nelle ore di quiete e in combattimento). Se i ruoli in alto sono tutti spenti, valgono i ruoli della classe.
-- **Zittire**: ogni avviso si zittisce **dall'avviso stesso** e da **Settings**:
-  - il toast e la riga della cronologia hanno un pulsante a icona (campanello barrato, con il tooltip *Stop these notices*) che spegne quel tipo (`settings.notify.groups.off.<tipo> = true`) e lo dice con un toast breve: *Group notices of this kind are off. Settings can turn them on again.*;
-  - in Settings, la sezione degli avvisi ha un interruttore per ogni tipo della tabella, come oggi.
-  Un tipo spento resta nella cronologia come *muted* (NTF-01); `groups.match` spento non conta nel riepilogo all'accesso (`optIn`, come oggi).
+- **The message** of another player is shown in quotation marks, cleaned with `Groups.CleanText`, whole in the history and, if needed, cut with dots in the toast.
+- ***New group for you*** looks at a listing only once, when it sees it open (as M9: the first time only the snapshot, at most one every 5 minutes, held during quiet hours and in combat). If the roles at the top are all off, the class roles apply.
+- **Muting**: every notice is muted **from the notice itself** and from **Settings**:
+  - the toast and the history row have an icon button (crossed-out bell, with the tooltip *Stop these notices*) that switches off that type (`settings.notify.groups.off.<type> = true`) and says so with a short toast: *Group notices of this kind are off. Settings can turn them on again.*;
+  - in Settings, the notices section has a switch for every type of the table, as today.
+  A type that is off stays in the history as *muted* (NTF-01); `groups.match` off does not count in the login summary (`optIn`, as today).
 
-*In M18.5* (tutto dietro `groupfinder`; da spento gli avvisi sono quelli di M9):
+*In M18.5* (all behind `groupfinder`; with it off the notices are M9's):
 
-- **Testi**: `applicant` senza messaggio resta la frase di M9. `answer` senza messaggio e senza `w` pure; il motivo è *Ann's group: your level is outside the group's range.* (e simili per `role` e `wait`). Anche un `full` con `w = "role"` avvisa il candidato (*Ann's group: no free slot for your role any more.*); un `full` senza `w` (annuncio pieno o chiuso) no, salvo l'annuncio tolto dall'elenco (§8, sopra). Ogni risposta è un avviso suo (la chiave ha l'ora).
-- ***New group for you*** legge i posti come l'elenco (Flex: ogni ruolo). I chip dei tipi salvati e il limite di uno ogni 5 minuti valgono come in M9. Se i ruoli accesi sono solo ruoli che la classe non fa (scelti dal giocatore), non avvisa. Un *Edit* che cambia l'attività pubblica un annuncio nuovo (§3.8), che quindi può avvisare.
-- **Zittire**: il pulsante c'è per ogni tipo del modulo `groups`, sul toast e nella colonna *muted* della riga di *Notices* (icona `notifications_off`, nuova nell'atlante: serve riavviare il gioco). Gli avvisi dello stesso tipo ancora in attesa, anche trattenuti o raggruppati dopo l'accesso, diventano *muted* e i loro riquadri spariscono. In Settings l'interruttore di `leader` si vede solo con `groupfinder` acceso.
-- **Finestra chiusa**: gli avvisi nascono in `Data/Groups.lua` e non dipendono dalla vista; *Open* e il clic aprono la finestra sulla metà destra.
-- Dopo l'accesso vale la finestra di NTF-05 ([SPEC-13 §3.5](SPEC-13-action-center-notices.md#35-flood-protection)): nei primi minuti anche una richiesta esce raggruppata alla fine della finestra.
+- **Texts**: `applicant` without a message stays the M9 sentence. `answer` without a message and without `w` as well; the reason is *Ann's group: your level is outside the group's range.* (and similar for `role` and `wait`). A `full` with `w = "role"` also notifies the applicant (*Ann's group: no free slot for your role any more.*); a `full` without `w` (full or closed listing) does not, except the listing taken off the list (§8, above). Every answer is a notice of its own (the key has the time).
+- ***New group for you*** reads the slots like the list (Flex: every role). The saved type chips and the limit of one every 5 minutes apply as in M9. If the roles on are only roles the class does not do (chosen by the player), it does not notify. An *Edit* that changes the activity publishes a new listing (§3.8), which can therefore notify.
+- **Muting**: the button is there for every type of the `groups` module, on the toast and in the *muted* column of the *Notices* row (icon `notifications_off`, new in the atlas: the game must be restarted). The notices of the same type still pending, even held or grouped after login, become *muted* and their boxes disappear. In Settings the `leader` switch is seen only with `groupfinder` on.
+- **Window closed**: the notices originate in `Data/Groups.lua` and do not depend on the view; *Open* and the click open the window on the right half.
+- After login the NTF-05 window applies ([SPEC-13 §3.5](SPEC-13-action-center-notices.md#35-flood-protection)): in the first minutes even a request comes out grouped at the end of the window.
 
-## 9. Che cosa permette il gioco su Forever
+## 9. What the game allows on Forever
 
-| Che cosa | Dump di Forever 1.60.1 | Uso in M18 |
+| What | Forever 1.60.1 dump | Use in M18 |
 |---|---|---|
-| invitare | `C_PartyInfo.InviteUnit`, `C_PartyInfo.CanInvite`, `UnitIsGroupLeader` (nel dump; il vecchio `InviteUnit` globale no) | solo dal clic del capo (GRP-07); se funziona da un addon e dentro un'istanza durante il lockdown della chat **[verificare]** (checklist di M9.10, di nuovo in M18.6) |
-| convertire in incursione | `ConvertToRaid` | **mai** chiamato: il testo *Convert your party to a raid first.* |
-| i ruoli del gruppo | `UnitGroupRolesAssigned` (nel dump) | i presenti di §3.3; se nel gioco di Forever un gruppo fatto a mano ha ruoli assegnati, o solo `NONE` **[verificare]** (R42) |
-| il cambio di capo | `PARTY_LEADER_CHANGED`, `GROUP_ROSTER_UPDATE` (nel dump) | §3.8 e il calcolo di §3.3 |
-| il livello e la classe del candidato | `GetGuildRosterInfo` (nel dump), il roster di Accord | §4.3 |
-| da dove non si prende esperienza (issue #549) | `UnitQuestTrivialLevelRange` (nel dump), solo per un'unità presente: per il proprio livello | §3.5; per gli altri livelli la regola del gioco 1–60, **[verificare]** (Q266) |
-| l'annuncio privato del gioco | `C_LFGList.CreateListing` con `isPrivateGroup` (M9.8) | come M9.8, LFG-01…LFG-07 invariate: dal clic su *Create* o sul pulsante del riepilogo; per incursioni da 10, 20 e 40 l'attività del gioco con lo stesso `mapID` |
-| lo stile di gioco | `LfgListingCreateData.playstyle` e `generalPlaystyle` (tipi `LFGEntryPlaystyle`, `LFGEntryGeneralPlaystyle`, i valori non sono nel dump) | **non** si manda al gioco: LFG-01 vuole un annuncio del gioco senza nient'altro che `isPrivateGroup`. Lo stile è solo un campo di Accord (`ps`) |
+| inviting | `C_PartyInfo.InviteUnit`, `C_PartyInfo.CanInvite`, `UnitIsGroupLeader` (in the dump; the old global `InviteUnit` is not) | only from the leader's click (GRP-07); whether it works from an addon and inside an instance during the chat lockdown **[to verify]** (M9.10 checklist, again in M18.6) |
+| converting to a raid | `ConvertToRaid` | **never** called: the text *Convert your party to a raid first.* |
+| the group's roles | `UnitGroupRolesAssigned` (in the dump) | the present of §3.3; whether in Forever's game a hand-made group has assigned roles, or only `NONE` **[to verify]** (R42) |
+| the leader change | `PARTY_LEADER_CHANGED`, `GROUP_ROSTER_UPDATE` (in the dump) | §3.8 and the computation of §3.3 |
+| the applicant's level and class | `GetGuildRosterInfo` (in the dump), Accord's roster | §4.3 |
+| from where no experience is gained (issue #549) | `UnitQuestTrivialLevelRange` (in the dump), only for a present unit: for one's own level | §3.5; for the other levels the game rule 1–60, **[to verify]** (Q266) |
+| the game's private listing | `C_LFGList.CreateListing` with `isPrivateGroup` (M9.8) | as M9.8, LFG-01…LFG-07 unchanged: from the click on *Create* or on the summary button; for raids of 10, 20 and 40 the game activity with the same `mapID` |
+| the play style | `LfgListingCreateData.playstyle` and `generalPlaystyle` (types `LFGEntryPlaystyle`, `LFGEntryGeneralPlaystyle`, the values are not in the dump) | it is **not** sent to the game: LFG-01 wants a game listing with nothing but `isPrivateGroup`. The style is only an Accord field (`ps`) |
 
-Le richieste che arrivano dal Group Finder del gioco si gestiscono nella finestra del gioco, come in M9.8: Accord vede solo `have`.
+The requests that arrive from the game's Group Finder are handled in the game's window, as in M9.8: Accord sees only `have`.
 
-## 10. Traffico
+## 10. Traffic
 
-Nel budget di [SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10): **il limite della media non sale per M18.**
+Within the budget of [SPEC-09 §7](SPEC-09-quality-release.md#7-shared-traffic-budget-m10): **the average limit does not rise for M18.**
 
-- **Annunci**: ogni scrittura costa al più ~35 B in più (`lr`, `fx`, `ps`) e qualche byte in meno (le chiavi a zero di `need`, nessun `meet`). Il ritmo resta quello di M9 (una riscrittura ogni 10 s al massimo, unite); il calcolo di §3.3 dopo un cambio del gruppo del gioco passa per la stessa attesa.
-- **`GAPP`**: le risposte con un messaggio pieno costano ~62 B in più; le risposte automatiche di §4.3 sono una per richiesta sbagliata, con i limiti di M9 (10 al minuto per mittente).
-- **`GASK`**: invariato; con i record più grandi di ~10% la risposta con 49 annunci aperti passa da 12,6 KB a circa 14 KB per tutta la gilda, sotto il limite di 16 KB di SPEC-13 §6.8.
-- **Stima**: nel simulatore di M9.6 (`Tests/test_groups.lua`, 50 client) gli annunci costano 62 B/min di media durante accessi e uscite e 4 B/min a regime; M18 aggiunge meno del 10%, cioè meno di 7 B/min. **M18.2 lo misura** con lo stesso simulatore e scrive qui il numero; se non sta nel limite, prima si riduce (meno riscritture), poi si chiede al proprietario.
-- **Misura di M18.2** (lo stesso simulatore, 50 client, 50 annunci aperti, la stessa sequenza casuale; tutto il traffico del cercagruppi, richieste e `GASK` compresi): nei 45 minuti di accessi, uscite, riscritture e richieste la media passa da **134 a 146 B/min** per client (+12 B/min, +9%), il client più carico da 206 a 286 B/min; a regime resta **35 B/min** di media e 62 per il più carico; una risposta a `GASK` con 49 annunci passa da 12,6 a **13,3 KB** per tutta la gilda. Tutto sotto i limiti del test (400 e 2048 B/min nel movimento, 100 e 200 a regime, 16 KB per `GASK`): **il limite non sale**. I +12 B/min superano la stima di 7 perché gli annunci della misura hanno note più lunghe (il posto che resta) e più risposte automatiche; restano sotto il 10%.
+- **Listings**: every write costs at most ~35 B more (`lr`, `fx`, `ps`) and a few bytes less (the zero keys of `need`, no `meet`). The pace stays M9's (one rewrite every 10 s at most, merged); the computation of §3.3 after a change of the game group goes through the same wait.
+- **`GAPP`**: answers with a full message cost ~62 B more; the automatic answers of §4.3 are one per wrong request, within the M9 limits (10 per minute per sender).
+- **`GASK`**: unchanged; with records ~10% bigger the answer with 49 open listings goes from 12.6 KB to about 14 KB for the whole guild, under the 16 KB limit of SPEC-13 §6.8.
+- **Estimate**: in the M9.6 simulator (`Tests/test_groups.lua`, 50 clients) listings cost 62 B/min on average during logins and logouts and 4 B/min at steady state; M18 adds less than 10%, that is less than 7 B/min. **M18.2 measures it** with the same simulator and writes the number here; if it does not fit the limit, it is first reduced (fewer rewrites), then the owner is asked.
+- **Measurement of M18.2** (the same simulator, 50 clients, 50 open listings, the same random sequence; all the group finder traffic, requests and `GASK` included): in the 45 minutes of logins, logouts, rewrites and requests the average goes from **134 to 146 B/min** per client (+12 B/min, +9%), the busiest client from 206 to 286 B/min; at steady state it stays **35 B/min** on average and 62 for the busiest; an answer to `GASK` with 49 listings goes from 12.6 to **13.3 KB** for the whole guild. All under the test limits (400 and 2048 B/min in motion, 100 and 200 at steady state, 16 KB for `GASK`): **the limit does not rise**. The +12 B/min exceed the estimate of 7 because the listings of the measurement have longer notes (the room that is left) and more automatic answers; they stay under 10%.
 
-## 11. Test per passo
+## 11. Tests per step
 
-| Passo | Test |
+| Step | Test |
 |---|---|
-| M18.2 | `Tests/test_groups.lua`: dimensione da istanza e da scelta; i modelli e il calcolo di §3.3 (capo solo, gruppo con un ruolo in più, membri senza ruolo); Flex e la sua divisione per M9; `ValidRecord` con `lr`, `fx`, `ps` (e valori sbagliati); il limite di §3.6 e `NoteRoom`; `GAPP` con `m`, `w`, `a` e un client di M9 simulato che li ignora; i controlli di §4.3 e l'attesa del capo; chi non guida non pubblica; l'interruttore spento scrive record di M9; il simulatore del traffico |
-| M18.3 | `Tests/test_groups_view.lua`: la pagina divisa, la riga dei ruoli che filtra e imposta il ruolo, i chip, *Fits my level*, la riga di un gruppo fisso, di un 40 e di un Flex, *Request to join* spento con il motivo |
-| M18.4 | *Create group* per una spedizione, un'incursione da 40 e un Flex; *Create* spento in un gruppo non guidato; il modulo intero alle misure minime; il riepilogo e le richieste; *Accept* che invita solo nel clic (mock dell'hardware); *Decline* con il messaggio; un candidato senza `a` |
-| M18.5 | `Tests/test_groups_view.lua`: nessun avviso per un cambio; zittire dal toast e da *Notices*; il messaggio nel testo dell'avviso; `groups.leader`; la finestra chiusa; l'interruttore spento |
+| M18.2 | `Tests/test_groups.lua`: size from instance and from choice; the templates and the computation of §3.3 (leader alone, group with one more role, members without a role); Flex and its division for M9; `ValidRecord` with `lr`, `fx`, `ps` (and wrong values); the limit of §3.6 and `NoteRoom`; `GAPP` with `m`, `w`, `a` and a simulated M9 client that ignores them; the checks of §4.3 and the leader's wait; whoever does not lead does not publish; the switch off writes M9 records; the traffic simulator |
+| M18.3 | `Tests/test_groups_view.lua`: the split page, the roles row that filters and sets the role, the chips, *Fits my level*, the row of a fixed group, of a 40 and of a Flex, *Request to join* disabled with the reason |
+| M18.4 | *Create group* for a dungeon, a raid of 40 and a Flex; *Create* disabled in a group not led; the whole form at the minimum measures; the summary and the requests; *Accept* that invites only in the click (hardware mock); *Decline* with the message; an applicant without `a` |
+| M18.5 | `Tests/test_groups_view.lua`: no notice for a change; muting from the toast and from *Notices*; the message in the notice text; `groups.leader`; the window closed; the switch off |
 
-## 12. Che cosa resta da verificare nel client
+## 12. What remains to verify in the client
 
-- L'invito da un addon e dentro un'istanza (GRP-07), come in M9.10.
-- `UnitGroupRolesAssigned` in un gruppo fatto a mano su Forever (R42).
-- `PARTY_LEADER_CHANGED` quando il capo passa la guida o esce.
-- Il limite di §3.6 con un GUID vero di Forever (la sua lunghezza cambia il posto della nota).
-- L'annuncio privato del gioco per incursioni da 10, 20 e 40.
-- Un membro con `v0.17.0` vede un annuncio fisso e un Flex di M18 e chiede di unirsi (criterio di uscita).
+- The invitation from an addon and inside an instance (GRP-07), as in M9.10.
+- `UnitGroupRolesAssigned` in a hand-made group on Forever (R42).
+- `PARTY_LEADER_CHANGED` when the leader passes the lead or leaves.
+- The limit of §3.6 with a real Forever GUID (its length changes the room for the note).
+- The game's private listing for raids of 10, 20 and 40.
+- A member with `v0.17.0` sees an M18 fixed listing and a Flex and asks to join (exit criterion).
 
-## 13. Domande aperte
+## 13. Open questions
 
-In [SPEC-10](SPEC-10-risks-open-questions.md), con la risposta proposta, applicata così finché il proprietario non risponde:
+In [SPEC-10](SPEC-10-risks-open-questions.md), with the proposed answer, applied so until the owner answers:
 
-- **Q99** lo stile di gioco: un chip facoltativo dell'annuncio;
-- **Q100** chi crea senza guidare (chiusa dal proprietario il 2026-11-30: non si può, §5) e il capo che cambia;
-- **Q101** i modelli dei ruoli esatti;
-- **Q102** il limite della dimensione e il posto della nota;
-- **Q103** i dettagli della vista (ruoli che la classe non fa, durata, *Edit* che cambia l'attività);
-- **Q104** le icone: `group` vuota e piena, `person_check` in due posti.
+- **Q99** the play style: an optional chip of the listing;
+- **Q100** who creates without leading (closed by the owner on 2026-11-30: not possible, §5) and the leader who changes;
+- **Q101** the exact role templates;
+- **Q102** the size limit and the room for the note;
+- **Q103** the view details (roles the class does not do, duration, *Edit* that changes the activity);
+- **Q104** the icons: `group` empty and filled, `person_check` in two places.
 
-Rischi nuovi: **R41** (il limite di 384 B taglia già la nota di M9) e **R42** (i ruoli del gruppo del gioco su Forever).
+New risks: **R41** (the 384 B limit already cuts the M9 note) and **R42** (the roles of the game group on Forever).

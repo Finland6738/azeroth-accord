@@ -197,7 +197,7 @@ Measures (the tests, `Tests/test_guild_logo.lua`): the test star at 64 × 86 is 
 
 ### 6.1 The message
 
-A new type of [SPEC-02 §2](SPEC-02-network-protocol.md#2-formato), `WHISPER` only:
+A new type of [SPEC-02 §2](SPEC-02-network-protocol.md#2-format), `WHISPER` only:
 
 | `k` | From → to | Fields |
 |---|---|---|
@@ -225,10 +225,10 @@ Silence tells an abuser nothing; whoever asks honestly sees the held copy or the
 
 ### 6.4 Transport and trust outside the guild
 
-Today every message carries the guild key and waits until the guild is known, and a sender who is not in the roster is discarded ([SPEC-02 §5–§6](SPEC-02-network-protocol.md#6-fiducia-e-integrità)). For `GPROF` only:
+Today every message carries the guild key and waits until the guild is known, and a sender who is not in the roster is discarded ([SPEC-02 §5–§6](SPEC-02-network-protocol.md#6-trust-and-integrity)). For `GPROF` only:
 
 - **Outgoing**, the request of someone without a guild leaves **without a guild key** (it does not wait for a guild and is discarded if the character joins a guild while waiting); the answer carries the key of the answerer's guild like every message.
-- **The recipient's spelling** is the one the menu gives (`Name-Surname` from the chat link, the name and realm of the unit) or the one written in `/accord guild`; for the answer, the sender that the game gave. Never a truncated name. The filter of the "not found" lines and the wait of [SPEC-02 §1.1](SPEC-02-network-protocol.md#11-destinatari-dei-whisper) apply as for the other whispers.
+- **The recipient's spelling** is the one the menu gives (`Name-Surname` from the chat link, the name and realm of the unit) or the one written in `/accord guild`; for the answer, the sender that the game gave. Never a truncated name. The filter of the "not found" lines and the wait of [SPEC-02 §1.1](SPEC-02-network-protocol.md#11-whisper-recipients) apply as for the other whispers.
 - **Incoming**, `GPROF` is the **only type** accepted from a sender outside the roster (from M22.1 also `GAPPLY`, the applications: §15.3, [ADR 0038](../adr/0038-guild-applications-through-a-discovered-member-to-the-officers.md)): `ask` from anyone (with the limits of §6.3), `data`/`same`/`none` only as an answer to one's own request. Every other type from outside the roster is discarded as today.
 - **What cannot be proved**: the seeker has no roster, so cannot check that the profile was written by an officer; they see what the asked player's client says. When they have a unit, the guild name of the answer is compared with `GetGuildInfo(unit)` and an answer from another guild is discarded; from the chat (no unit) the panel writes *Guild name as given by this player's Accord* until a unit confirms it (Q150).
 - No request between different factions: a whisper does not cross them; the menu entry does not appear for a player of the other faction (Q152).
@@ -506,7 +506,7 @@ Fields (the same short names on both sides and in the message):
 
 ### 15.3 Delivery (`GAPPLY`)
 
-A new type of [SPEC-02 §2](SPEC-02-network-protocol.md#2-formato), `WHISPER` only, carried by Guild Finder's `Net/Delivery.lua`:
+A new type of [SPEC-02 §2](SPEC-02-network-protocol.md#2-format), `WHISPER` only, carried by Guild Finder's `Net/Delivery.lua`:
 
 | `k` | From → to | Fields |
 |---|---|---|
@@ -519,7 +519,7 @@ A new type of [SPEC-02 §2](SPEC-02-network-protocol.md#2-formato), `WHISPER` on
 
 - **Who it goes to.** The seeker does not know the officers (no catalogue, no name in the profile: DIS-01, DIS-06). The application goes **to the discovered member** (the players asked with `GPROF` in this session, `Discovery:AskedFor`, or the one indicated by M22.2), then, after the first answer, to the **officers who answered**. The member's client, if it is an officer, handles it at once; otherwise it passes it to an **online officer** of its roster (`r`) and waits for `rk` for 10 s, then the next one; with nobody it **holds** it (`GuildKey:Data().appRelay`, at most 20, for 30 days; when full the oldest leaves: the applicant's client asks for it again after 3 hours, review APP-05) and answers `s = sent, q = 1`. It passes them to the **first officer it hears** (any message from an officer, at most once every 10 s) or finds online every 5 minutes, even after the online officer has not answered in 10 s (review APP-06). An application or a withdrawal held by a member is asked for again after 3 hours, not at once (review APP-04). The officer answers the applicant **directly** (`o = 1`) and becomes their contact (Q225).
 - **A new contact** (review M-12, #454). A `sent` application whose members do not come back online does not stay without an exit: when the applicant **rediscovers the same guild** from another member (a `data` or `none` answer to `GPROF` with that guild name), that member becomes the **first contact** of every open application of the account to that guild (`via`, at most 3, the newest first: `Applications:AddContact`); the next delivery tries them first. In *My applications* **Send again** (*Send again through this member*, icon `refresh`) on a `sent` application, when in this session a member of that guild was reached (`Discovery:AskedFor`, the most recent), **sends it again at once** through them (`Applications:SendAgain`, event `APPLICATION_RESEND`: the work forgets the wait for the in-flight target, the 3 hours of a held application and that member's delay). It is **the same application**: the same id, the same `at` (the same 30-day expiry), the same token; it is not a new record, it does not count for APP-02 or APP-06, and the withdrawal, the 7 days, the "never again" and the blocks do not change. At most once a minute per application (`soon`). No new message: an officer who already has it answers its status (`AppInbox:Receive` by id), a member of any version holds or passes it as before (the held item is keyed by the id), so no duplicates in the officers' table. A `received` application is already with an officer: no button.
-- **The applicant** (the jobs of `Applications:Outbox`): `a` for a `sent` application, `p` for a `received` one at most once an hour, `w` for an unconfirmed withdrawal. One target at a time, 30 s wait for the answer; a silent target waits 60 s, then double at every silence up to **2 hours** ("delivered again hours later"); an application held by a member asks again after 3 hours. At most 6 whispers a minute. The messages leave **without a guild key** (`Transport` `guildless`, like `GPROF`) and the filter of the "not found" lines and the wait for an unreachable name of [SPEC-02 §1.1](SPEC-02-network-protocol.md#11-destinatari-dei-whisper) apply. `Transport:SaveQueue` never keeps a `GAPPLY`: at login the jobs restart from the records.
+- **The applicant** (the jobs of `Applications:Outbox`): `a` for a `sent` application, `p` for a `received` one at most once an hour, `w` for an unconfirmed withdrawal. One target at a time, 30 s wait for the answer; a silent target waits 60 s, then double at every silence up to **2 hours** ("delivered again hours later"); an application held by a member asks again after 3 hours. At most 6 whispers a minute. The messages leave **without a guild key** (`Transport` `guildless`, like `GPROF`) and the filter of the "not found" lines and the wait for an unreachable name of [SPEC-02 §1.1](SPEC-02-network-protocol.md#11-whisper-recipients) apply. `Transport:SaveQueue` never keeps a `GAPPLY`: at login the jobs restart from the records.
 - **Whoever receives** `a`/`p`/`w` (anyone, even outside the roster: ADR 0038): only with `applications` on, in a guild, outside demo, for the **name of their own guild**, from someone not in the roster; at most **6 messages per sender every 10 minutes** and **60 an hour** in all, then silence; `Transport`'s quarantine applies as always. An officer takes `r` only from a member of their roster and answers the same status for the same application at most once every 5 s.
 - **The applicant accepts** `s` only for an id of theirs, from a target they whispered or from an officer (`o`): only the guild knows the id.
 - **Profile off.** A member or an officer whose copy of the profile says "not published" (or `apps = false`) answers `refused`, `closed`; a client **without** a copy of the profile does not refuse (Q228).
@@ -725,7 +725,7 @@ Nothing of the channel (`Net/Channel.lua`), of the catalogue (`Data/Catalog.lua`
 | What | Why | Step |
 |---|---|---|
 | `UPDATE_MOUSEOVER_UNIT` and `GetGuildInfo("mouseover")` for a player of another guild, and the name with Forever's surname in `UnitFullName` | §16.4; tried only with the fake client | M24.3, M24.7 |
-| Many short addon whispers to different players in a capital (one every 5 s) without "not found" lines or server limits | §16.4, [SPEC-02 §1.1](SPEC-02-network-protocol.md#11-destinatari-dei-whisper) | M24.7 |
+| Many short addon whispers to different players in a capital (one every 5 s) without "not found" lines or server limits | §16.4, [SPEC-02 §1.1](SPEC-02-network-protocol.md#11-whisper-recipients) | M24.7 |
 | The answer of a member with version 0.23 to an automatic request (discarded because it has no `c`) | §16.3, Q278 | M24.7 |
 
 ### 16.13 Done in M24.2

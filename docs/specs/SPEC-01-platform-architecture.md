@@ -12,7 +12,7 @@ Addon only, data only inside the guild ([ADR 0001](../adr/0001-client-only-addon
 
 1. reads from the game what it can (roster, `C_Club`, professions, group, bank when it is open);
 2. publishes to the guild its own first-hand data (characters, contacts, recipes, group-play observations, bank snapshots);
-3. receives and merges the data of the others according to the trust rules ([SPEC-02 §6](SPEC-02-network-protocol.md#6-fiducia-e-integrità));
+3. receives and merges the data of the others according to the trust rules ([SPEC-02 §6](SPEC-02-network-protocol.md#6-trust-and-integrity));
 4. computes the derived views locally (like totals, social index, groups).
 
 ## 3. Modules

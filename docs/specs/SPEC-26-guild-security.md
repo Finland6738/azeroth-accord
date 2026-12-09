@@ -1,234 +1,234 @@
-# SPEC-26: Sicurezza della gilda
+# SPEC-26: Guild security
 
-Specifica della milestone M21 ([roadmap](../roadmap/M21-guild-security.md)): il GM e gli ufficiali ricevono un'**analisi passiva del comportamento** dei personaggi della gilda. Serve a distinguere un giocatore con poco tempo da un alt o da una spia di una gilda rivale. Gli ufficiali vedono **fatti oggettivi** e un **indicatore di rischio**, e con questi puliscono il roster **a mano**. Accord **osserva e suggerisce, non agisce mai** ([ADR 0023](../adr/0023-officer-tools-observe-and-suggest-officer-data-stays-among-officers.md), [ADR 0037](../adr/0037-guild-security-officers-observe-compact-aggregates-never-chat-text.md)).
+Specification of milestone M21 ([roadmap](../roadmap/M21-guild-security.md)): the GM and the officers receive a **passive analysis of behaviour** of the guild's characters. It serves to tell a player with little time from an alt or from a spy of a rival guild. Officers see **objective facts** and a **risk indicator**, and with these they clean the roster **by hand**. Accord **observes and suggests, never acts** ([ADR 0023](../adr/0023-officer-tools-observe-and-suggest-officer-data-stays-among-officers.md), [ADR 0037](../adr/0037-guild-security-officers-observe-compact-aggregates-never-chat-text.md)).
 
-**Le decisioni del proprietario del 2026-12-01** sono nella [roadmap](../roadmap/M21-guild-security.md#owners-decisions-2026-12-01) e qui non si cambiano:
+**The owner's decisions of 2026-12-01** are in the [roadmap](../roadmap/M21-guild-security.md#owners-decisions-2026-12-01) and are not changed here:
 
-- solo per gli ufficiali, in una pagina della destinazione *Officers* e in una colonna della vista ufficiali del roster;
-- un punteggio da 0 a 100 con una luce verde, gialla o rossa, un segnale neutro e i fatti in un tooltip;
-- i **sette segnali**: sessioni, livelli fermi per ora online, zone, tempo in gruppo e account, numero dei messaggi in chat di gilda (**mai il testo**), alternanza con un membro, presenza durante un raid di gilda fuori dal gruppo; i prelievi dalla banca no;
-- conservazione **per sempre**, ma solo come **indice compatto**, mai ogni evento grezzo;
-- osservano e salvano **solo i client degli ufficiali**;
-- quattro **etichette manuali**: *Sospetto*, *Verificato*, *Lecito*, *Meschino*;
-- **trasparenza**: i membri sanno che cosa vedono gli ufficiali;
-- **nessun filtro di fiducia**: Accord non nasconde i suoi dati ai gradi nuovi o non verificati;
-- prima di tutto facile da usare, con una revisione di accessibilità per ogni vista nuova.
+- only for officers, in a page of the *Officers* destination and in a column of the roster's officer view;
+- a score from 0 to 100 with a green, yellow or red light, a neutral signal and the facts in a tooltip;
+- the **seven signals**: sessions, stalled levels per online hour, zones, time in a group and account, number of guild chat messages (**never the text**), alternation with a member, presence during a guild raid outside the group; bank withdrawals do not count;
+- retention **forever**, but only as a **compact index**, never every raw event;
+- **only the officers' clients** observe and save;
+- four **manual labels**: *Suspected*, *Verified*, *Legitimate*, *Malicious*;
+- **transparency**: members know what officers see;
+- **no trust filter**: Accord does not hide its data from new or unverified ranks;
+- above all easy to use, with an accessibility review for every new view.
 
-**Interruttore.** Tutto M21 sta dietro l'interruttore nuovo `security` di `AzerothAccord/Core/Features.lua`, **acceso** da M21.6 (fino a M21.5 era spento). Spento: il modulo non parte, nulla si osserva né si salva, gli insiemi `secwatch` e `seclabel` non si scrivono né si sincronizzano, la pagina e la colonna non ci sono. M21 esce come `v0.21.0` ([ADR 0020](../adr/0020-one-version-per-milestone.md)).
+**Switch.** All of M21 sits behind the new `security` switch of `AzerothAccord/Core/Features.lua`, **on** from M21.6 (until M21.5 it was off). Off: the module does not start, nothing is observed or saved, the `secwatch` and `seclabel` sets are neither written nor synchronised, the page and the column are not there. M21 ships as `v0.21.0` ([ADR 0020](../adr/0020-one-version-per-milestone.md)).
 
-**Criterio di uscita** (M21.6, nel gioco): un ufficiale apre la pagina *Security* e vede, per ogni personaggio della gilda, un punteggio 0–100 con la sua luce e i fatti che lo spiegano. Un personaggio che entra molte volte alla settimana per due minuti, non sale di livello e non lascia mai la capitale è rosso. Un membro che fa raid, gioca in gruppo con la gilda e scrive in chat è verde. Un alt dichiarato da un membro con Accord mostra il collegamento. Un personaggio segnato *Verificato* o *Lecito* da un ufficiale non dà più il segnale. Il client di un membro non salva nulla di questi dati, e il membro può leggere in Accord e nel wiki che cosa vedono gli ufficiali.
+**Exit criterion** (M21.6, in the game): an officer opens the *Security* page and sees, for every guild character, a score of 0–100 with its light and the facts that explain it. A character who logs in many times a week for two minutes, does not level and never leaves the capital is red. A member who raids, plays in a group with the guild and writes in chat is green. An alt declared by a member with Accord shows the link. A character marked *Verified* or *Legitimate* by an officer no longer gives the signal. A member's client saves nothing of this data, and the member can read in Accord and in the wiki what officers see.
 
-Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione italiana in `itIT.lua`, [ADR 0015](../adr/0015-interface-and-documentation-languages.md)). Le ore sono ore del server in secondi (`Compat.ServerTime()`). Le scelte ancora aperte sono in [SPEC-10](SPEC-10-risks-open-questions.md) (Q203–Q220, rischi R52–R55), ciascuna con una proposta che si applica in attesa della risposta.
+Code names, fields and interface texts are in English (with the Italian translation in `itIT.lua`, [ADR 0015](../adr/0015-interface-and-documentation-languages.md)). Times are server times in seconds (`Compat.ServerTime()`). The choices still open are in [SPEC-10](SPEC-10-risks-open-questions.md) (Q203–Q220, risks R52–R55), each with a proposal that applies pending the answer.
 
-## 1. Principi e limiti
+## 1. Principles and limits
 
-- **SEC-01 Osserva e suggerisce.** Il punteggio e le etichette non fanno nulla da soli: nessuna espulsione, nessun cambio di grado o di nota, nessun messaggio al personaggio, nessuna voce aggiunta da sé alla coda delle azioni di [SPEC-12 §4](SPEC-12-officer-tools.md#4-revisione-guidata-e-coda-delle-azioni-manuali-m84). OPS-01 vale anche qui e il suo test statico copre i file nuovi.
-- **SEC-02 Solo i client degli ufficiali osservano.** Il modulo parte solo quando l'interruttore è acceso e il personaggio connesso è ufficiale (`Role:IsOfficer()`, [SPEC-12 §1.1](SPEC-12-officer-tools.md#11-ruoli)), fuori dalla demo. Il client di un membro non registra eventi, non tiene sessioni, non conta messaggi e rifiuta i record degli insiemi di M21 (OFF-01). Un test controlla che un client di membro, dopo una settimana simulata di accessi, zone e chat, non abbia nulla di M21 nelle SavedVariables.
-- **SEC-03 Mai il testo della chat.** Di `CHAT_MSG_GUILD` si legge solo il mittente (GUID, altrimenti nome). Il testo non si legge, non si confronta, non si salva e non si manda. Un test cerca nelle SavedVariables simulate il testo dei messaggi mandati.
-- **SEC-04 Solo aggregati.** Si salvano solo contatori per personaggio e settimana (§4), mai un elenco di accessi con l'ora, mai la posizione, mai i nomi delle zone visitate (solo i minuti per classe di zona e l'indice della zona nota più frequente, §3.5).
-- **SEC-05 Un indizio, non una prova.** Il punteggio dice *quanto è insolita l'attività osservata*, non *chi è una spia*. I testi non usano mai *spy*, *spia*, *traitor*, *cheater* o simili; la parola più forte è *Unusual activity* / *Attività insolita* (§5.3). Ogni tooltip finisce con `A hint, not proof: check before acting.` / `Un indizio, non una prova: controlla prima di agire.`
-- **SEC-06 Copertura onesta.** Accord vede solo ciò che succede mentre almeno un ufficiale con Accord è online (§3.4). Con troppo poco osservato il punteggio non c'è (luce grigia, §5.3), e la copertura si mostra sempre accanto ai fatti.
-- **SEC-07 Nessun filtro di fiducia** (decisione 10). M21 non cambia ciò che un grado nuovo o in prova riceve dagli altri insiemi.
-- **SEC-08 Trasparenza** (decisione 9, cambiata il 2026-12-02, #417). Il wiki ([Guild security](../wiki/Guild-Security.md)) dice a ogni membro che cosa osservano gli ufficiali (§9); il pannello "What I share" non ha più la voce "What officers observe" né, per gli ufficiali, "Guild security". Il punteggio, i fatti e le etichette restano solo degli ufficiali.
+- **SEC-01 Observes and suggests.** The score and the labels do nothing by themselves: no expulsion, no rank or note change, no message to the character, no entry added by itself to the action queue of [SPEC-12 §4](SPEC-12-officer-tools.md#4-revisione-guidata-e-coda-delle-azioni-manuali-m84). OPS-01 holds here too and its static test covers the new files.
+- **SEC-02 Only the officers' clients observe.** The module starts only when the switch is on and the connected character is an officer (`Role:IsOfficer()`, [SPEC-12 §1.1](SPEC-12-officer-tools.md#11-ruoli)), outside the demo. A member's client records no events, keeps no sessions, counts no messages and rejects the records of the M21 sets (OFF-01). A test checks that a member's client, after a simulated week of logins, zones and chat, has nothing of M21 in the SavedVariables.
+- **SEC-03 Never the chat text.** Of `CHAT_MSG_GUILD` only the sender is read (GUID, otherwise name). The text is not read, not compared, not saved and not sent. A test searches the simulated SavedVariables for the text of the messages sent.
+- **SEC-04 Aggregates only.** Only counters per character and week are saved (§4), never a list of logins with the time, never the position, never the names of the zones visited (only the minutes per zone class and the index of the most frequent known zone, §3.5).
+- **SEC-05 A hint, not proof.** The score says *how unusual the observed activity is*, not *who is a spy*. The texts never use *spy*, *traitor*, *cheater* or the like; the strongest wording is *Unusual activity* / *Attività insolita* (§5.3). Every tooltip ends with `A hint, not proof: check before acting.` / `Un indizio, non una prova: controlla prima di agire.`
+- **SEC-06 Honest coverage.** Accord sees only what happens while at least one officer with Accord is online (§3.4). With too little observed the score is not there (grey light, §5.3), and the coverage is always shown beside the facts.
+- **SEC-07 No trust filter** (decision 10). M21 does not change what a new or probationary rank receives from the other sets.
+- **SEC-08 Transparency** (decision 9, changed on 2026-12-02, #417). The wiki ([Guild security](../wiki/Guild-Security.md)) tells every member what officers observe (§9); the "What I share" panel no longer has the "What officers observe" entry nor, for officers, "Guild security". The score, the facts and the labels stay officers' only.
 
-## 2. Moduli e passi
+## 2. Modules and steps
 
-| File | Contenuto | Passo |
+| File | Content | Step |
 |---|---|---|
-| `Data/SecurityZones.lua` | le classi delle zone costruite all'avvio dai nomi del client (§3.5) | M21.2 |
-| `Data/Security.lua` | osservazione: sessioni, zone, livelli, conteggio della chat, copertura, aggregati settimanali, piega nei totali di sempre (§3, §4) | M21.2 |
-| `Data/SecurityCross.lua` | tempo in gruppo dall'indice sociale, collegamento all'account, alternanza, tempo di raid (§3.8) | M21.3 |
-| `Data/SecurityScore.lua` | punteggio, luci, caso neutro, testo dei fatti; etichette; insiemi e unione delle copie (§5, §6, §7) | M21.4 |
-| `UI/Security.lua` | pagina *Security*, colonna del roster, sezione della scheda del membro, tooltip (§8) | M21.5 |
+| `Data/SecurityZones.lua` | the zone classes built at start from the client's names (§3.5) | M21.2 |
+| `Data/Security.lua` | observation: sessions, zones, levels, chat count, coverage, weekly aggregates, fold into the all-time totals (§3, §4) | M21.2 |
+| `Data/SecurityCross.lua` | time in a group from the social index, account link, alternation, raid time (§3.8) | M21.3 |
+| `Data/SecurityScore.lua` | score, lights, neutral case, text of the facts; labels; sets and merge of the copies (§5, §6, §7) | M21.4 |
+| `UI/Security.lua` | *Security* page, roster column, member card section, tooltip (§8) | M21.5 |
 
-Il modulo si avvia al primo `ROLE_CHANGED` verso ufficiale o all'accesso di un ufficiale, e si ferma al passaggio a membro. Gli eventi si registrano solo mentre gira: il client di un membro non registra nemmeno `CHAT_MSG_GUILD` per M21.
+The module starts at the first `ROLE_CHANGED` to officer or at an officer's login, and stops on the change to member. The events are registered only while it runs: a member's client does not even register `CHAT_MSG_GUILD` for M21.
 
-## 3. Osservazione
+## 3. Observation
 
-### 3.1 Chi osserva e quando
+### 3.1 Who observes and when
 
-- Osserva ogni client di un **ufficiale** (o del GM) connesso, con l'interruttore acceso, fuori dalla demo: un **osservatore**. Più ufficiali online osservano le stesse cose: le loro copie si uniscono (§6.3).
-- Si osservano **tutti** i personaggi del roster, compresi gli ufficiali e il GM (Q215). Un personaggio dello stesso account dell'osservatore si osserva come gli altri.
-- L'osservatore legge il roster da sé, senza dipendere da una vista aperta (come la cronologia, TL-01): chiede `C_GuildInfo.GuildRoster()` ogni **60 s** (`Security.POLL`, sempre entro il limite di 15 s di ROS-03) e legge a ogni `GUILD_ROSTER_UPDATE`, con 2 s di attesa e al più una lettura ogni 20 s. Una lettura incompleta (TL-01) non cambia nulla. Il costo della lettura di 1000 righe con 300 in linea è circa 5 ms nelle prove di M21.2 (da verificare nel gioco): l'intervallo resta 60 s, e l'osservazione non si ferma in combattimento (Q217).
+- Every client of a connected **officer** (or the GM) observes, with the switch on, outside the demo: an **observer**. Several officers online observe the same things: their copies are merged (§6.3).
+- **All** the roster's characters are observed, officers and the GM included (Q215). A character of the same account as the observer is observed like the others.
+- The observer reads the roster by itself, without depending on an open view (like the history, TL-01): it asks `C_GuildInfo.GuildRoster()` every **60 s** (`Security.POLL`, always within the 15 s limit of ROS-03) and reads at every `GUILD_ROSTER_UPDATE`, with a 2 s wait and at most one read every 20 s. An incomplete read (TL-01) changes nothing. The cost of reading 1000 rows with 300 online is about 5 ms in the M21.2 tests (to verify in the game): the interval stays 60 s, and the observation does not stop in combat (Q217).
 
-### 3.2 Le fonti
+### 3.2 The sources
 
-| Segnale | Fonte | API | Nel dump (`api.json`, build 70170) |
+| Signal | Source | API | In the dump (`api.json`, build 70170) |
 |---|---|---|---|
-| Sessioni | il roster: in linea sì o no a ogni lettura | `GetGuildRosterInfo` (campo `online`), ripiego `C_Club.GetMemberInfo` (`presence`) | sì (globale `GetGuildRosterInfo`; `ClubMemberInfo.presence`, `ClubMemberPresence` Online = 1, Offline = 3) |
-| Sessioni, all'istante | le righe di sistema "è entrato", "è uscito" | `CHAT_MSG_SYSTEM` (`text`, `playerName`, `guid`) con i modelli `ERR_FRIEND_ONLINE_SS`, `ERR_FRIEND_OFFLINE_S` | l'evento sì; **le stringhe globali no: [verificare]** che esistano su Forever e che il server mandi le righe per i membri della gilda |
-| Sessioni, all'istante | il cambio di presenza di un membro del club della gilda | `CLUB_MEMBER_PRESENCE_UPDATED` (`clubId`, `memberId`, `presence`), `C_Club.GetGuildClubId` | sì; **[verificare]** che arrivi per il club della gilda su Forever |
-| Livelli | il roster: livello a ogni lettura | `GetGuildRosterInfo` (campo `level`); livello massimo da `GetMaxPlayerLevel` | sì |
-| Zone | il roster: la zona dei personaggi in linea | `GetGuildRosterInfo` (campo `zone`), `ClubMemberInfo.zone` | sì; **[verificare]** che cosa dice per un personaggio in un'istanza (il nome dell'istanza o la zona fuori) |
-| Classi delle zone | i nomi del client | `C_Map.GetMapInfo(uiMapID).name`, `GetRealZoneText(mapID)`, `GetInstanceInfo` | sì; **[verificare]** gli `uiMapID` delle capitali e delle zone iniziali su Forever (§3.5) e i nomi di `C_Map.GetMapChildrenInfo` (il suo enum `UIMapType` non è nel dump) |
-| Chat di gilda | il mittente di ogni messaggio | `CHAT_MSG_GUILD` (`playerName`, `guid`; il `text` non si legge) | sì |
-| Tempo in gruppo | l'indice sociale ([SPEC-07 §3](SPEC-07-reputation-social.md#3-social-index)) | i record `coplay` già nell'archivio | — (dati di Accord) |
-| Account | gli account di Accord ([ADR 0006](../adr/0006-account-token-and-always-shared-character-list.md)) e le note `main:`/`alt:` (ACC-05) | `Accounts:GroupOf`, `Accounts:AccountKey` | — (dati di Accord) |
-| Alternanza | gli inizi e le fini delle sessioni qui sopra | — | — |
-| Raid di gilda | il gruppo di raid dell'osservatore; il calendario del gioco e gli eventi di Accord (M10, [SPEC-14 §5](SPEC-14-calendar-raids-season.md#5-events-and-sign-ups-on-the-games-calendar-m105)) | `IsInRaid`, `GetNumGroupMembers`, `GetRaidRosterInfo`, `UnitIsInMyGuild`; `C_Calendar.GetNumDayEvents`, `GetDayEvent` (`calendarType`, `eventType`) | sì (globali `IsInRaid`, `GetRaidRosterInfo`, `UnitIsInMyGuild`; `CalendarDayEvent` ha `calendarType` ed `eventType`) |
+| Sessions | the roster: online or not at every read | `GetGuildRosterInfo` (field `online`), fallback `C_Club.GetMemberInfo` (`presence`) | yes (global `GetGuildRosterInfo`; `ClubMemberInfo.presence`, `ClubMemberPresence` Online = 1, Offline = 3) |
+| Sessions, instantly | the system lines "has come online", "has gone offline" | `CHAT_MSG_SYSTEM` (`text`, `playerName`, `guid`) with the patterns `ERR_FRIEND_ONLINE_SS`, `ERR_FRIEND_OFFLINE_S` | the event yes; **the global strings no: [to verify]** that they exist on Forever and that the server sends the lines for guild members |
+| Sessions, instantly | the presence change of a member of the guild club | `CLUB_MEMBER_PRESENCE_UPDATED` (`clubId`, `memberId`, `presence`), `C_Club.GetGuildClubId` | yes; **[to verify]** that it arrives for the guild club on Forever |
+| Levels | the roster: level at every read | `GetGuildRosterInfo` (field `level`); maximum level from `GetMaxPlayerLevel` | yes |
+| Zones | the roster: the zone of online characters | `GetGuildRosterInfo` (field `zone`), `ClubMemberInfo.zone` | yes; **[to verify]** what it says for a character in an instance (the instance name or the zone outside) |
+| Zone classes | the client's names | `C_Map.GetMapInfo(uiMapID).name`, `GetRealZoneText(mapID)`, `GetInstanceInfo` | yes; **[to verify]** the `uiMapID` of the capitals and starting zones on Forever (§3.5) and the names of `C_Map.GetMapChildrenInfo` (its `UIMapType` enum is not in the dump) |
+| Guild chat | the sender of every message | `CHAT_MSG_GUILD` (`playerName`, `guid`; the `text` is not read) | yes |
+| Time in a group | the social index ([SPEC-07 §3](SPEC-07-reputation-social.md#3-social-index)) | the `coplay` records already in the archive | — (Accord data) |
+| Account | Accord accounts ([ADR 0006](../adr/0006-account-token-and-always-shared-character-list.md)) and the `main:`/`alt:` notes (ACC-05) | `Accounts:GroupOf`, `Accounts:AccountKey` | — (Accord data) |
+| Alternation | the starts and ends of the sessions above | — | — |
+| Guild raid | the observer's raid group; the game calendar and Accord events (M10, [SPEC-14 §5](SPEC-14-calendar-raids-season.md#5-events-and-sign-ups-on-the-games-calendar-m105)) | `IsInRaid`, `GetNumGroupMembers`, `GetRaidRosterInfo`, `UnitIsInMyGuild`; `C_Calendar.GetNumDayEvents`, `GetDayEvent` (`calendarType`, `eventType`) | yes (globals `IsInRaid`, `GetRaidRosterInfo`, `UnitIsInMyGuild`; `CalendarDayEvent` has `calendarType` and `eventType`) |
 
-`GetGuildRosterLastOnline` (nel dump, [verificare] la precisione, R11) non serve alle sessioni: dà ore, non minuti. Le funzioni si chiamano da `Compat`, come sempre.
+`GetGuildRosterLastOnline` (in the dump, [to verify] the precision, R11) is not needed by the sessions: it gives hours, not minutes. The functions are called through `Compat`, as always.
 
-### 3.3 Le sessioni
+### 3.3 The sessions
 
-Una **sessione** è un periodo in linea di un personaggio. Esiste come sessione **aperta** solo mentre il personaggio è in linea (§4.1); quando si chiude diventa solo contatori della settimana.
+A **session** is an online period of a character. It exists as an **open** session only while the character is online (§4.1); when it closes it becomes only counters of the week.
 
-- **SEC-10 Inizio.** L'ora della riga di sistema "è entrato" o del cambio di presenza a *Online*, se arriva; altrimenti la prima lettura che lo vede in linea, meno metà dell'intervallo tra quella lettura e la precedente.
-- **SEC-11 Fine.** L'ora della riga "è uscito" o del cambio a *Offline*; altrimenti la prima lettura che lo vede fuori linea, meno metà dell'intervallo.
-- **SEC-12 Sessioni tagliate.** Una sessione è **tagliata** (`cut`) quando l'osservatore non ne ha visto un capo: il personaggio era già in linea alla prima lettura dell'osservatore, l'osservatore esce mentre il personaggio è in linea, oppure tra le due letture intorno al capo sono passati più di **180 s** (per esempio uno schermo di caricamento lungo) senza una riga di sistema. Una sessione tagliata conta come sessione e i suoi minuti contano, ma la sua durata **non entra** nell'istogramma delle durate: una sessione vista per 2 minuti di cui non si conosce l'inizio non è una "sessione breve". Così il segnale delle sessioni brevi può solo sottostimare, mai inventare.
-- **SEC-13 Istogramma** delle durate delle sessioni complete, cinque contenitori: sotto 2 minuti, 2–5, 5–30, 30–120, 120 e oltre. *Breve* = sotto 5 minuti (i primi due), *lunga* = 30 minuti e oltre.
-- **Una riga di sistema** vale solo per un nome che è nel roster: la stessa riga arriva per un amico fuori dalla gilda, che si ignora. Il modello si costruisce all'avvio dalla stringa globale del client (i `%s` diventano un'acquisizione, il resto si protegge), mai da un testo inglese scritto nel codice; senza la stringa globale questa fonte si spegne e restano il roster e la presenza del club.
-- **Senza righe di sistema né presenza del club**, una sessione più breve dell'intervallo di lettura (60 s) può non essere vista: il segnale delle sessioni brevi conta meno sessioni di quelle vere (mai di più), e la pagina lo dice (`Short logins may be missed: the game does not announce them.` / `Gli accessi brevi possono sfuggire: il gioco non li annuncia.`).
-- **Un `/reload` o un cambio di personaggio** dell'osservatore non chiude le sessioni aperte se la lettura successiva arriva entro 180 s (§4.1).
+- **SEC-10 Start.** The time of the "has come online" system line or of the presence change to *Online*, if it arrives; otherwise the first read that sees them online, minus half the interval between that read and the previous one.
+- **SEC-11 End.** The time of the "has gone offline" line or of the change to *Offline*; otherwise the first read that sees them offline, minus half the interval.
+- **SEC-12 Cut sessions.** A session is **cut** (`cut`) when the observer did not see one end of it: the character was already online at the observer's first read, the observer leaves while the character is online, or between the two reads around the end more than **180 s** passed (for example a long loading screen) without a system line. A cut session counts as a session and its minutes count, but its duration **does not enter** the duration histogram: a session seen for 2 minutes whose start is unknown is not a "short session". So the short-sessions signal can only underestimate, never invent.
+- **SEC-13 Histogram** of the durations of complete sessions, five bins: under 2 minutes, 2–5, 5–30, 30–120, 120 and over. *Short* = under 5 minutes (the first two), *long* = 30 minutes and over.
+- **A system line** counts only for a name that is in the roster: the same line arrives for a friend outside the guild, who is ignored. The pattern is built at start from the client's global string (the `%s` become a capture, the rest is escaped), never from an English text written in the code; without the global string this source switches off and the roster and the club presence remain.
+- **Without system lines or club presence**, a session shorter than the read interval (60 s) may not be seen: the short-sessions signal counts fewer sessions than the real ones (never more), and the page says so (`Short logins may be missed: the game does not announce them.` / `Gli accessi brevi possono sfuggire: il gioco non li annuncia.`).
+- **A `/reload` or a character change** of the observer does not close the open sessions if the next read arrives within 180 s (§4.1).
 
-### 3.4 La copertura
+### 3.4 Coverage
 
-La **copertura** di un osservatore è il numero di minuti in cui il suo modulo ha osservato davvero: con una lettura completa del roster negli ultimi 180 s. Si conta per settimana (`cov` del record, §4.2).
+The **coverage** of an observer is the number of minutes in which its module really observed: with a complete read of the roster in the last 180 s. It is counted per week (`cov` of the record, §4.2).
 
-- Ciò che succede mentre **nessun ufficiale** è online non si vede: accessi, zone, livelli, chat. Un giocatore che entra solo di notte, quando gli ufficiali dormono, ha poche sessioni osservate e una luce grigia, non verde e non rossa.
-- **SEC-14 Copertura della gilda** in una settimana = la massima tra le copie di quella settimana (§6.3); nella finestra del punteggio (§5) è la somma delle settimane. La pagina la dice sempre: `Observed 31 h of the last 4 weeks (5%)` / `Osservate 31 h delle ultime 4 settimane (5%)`.
-- La copertura **non** dice per quanto tempo il personaggio è stato osservato: per questo il caso neutro guarda anche le sessioni e i minuti osservati del personaggio (§5.3).
-- Il bias è dichiarato ([SPEC-10 R54](SPEC-10-risks-open-questions.md#1-risks)): chi gioca negli stessi orari degli ufficiali ha più fatti, chi no ne ha meno.
+- What happens while **no officer** is online is not seen: logins, zones, levels, chat. A player who logs in only at night, when the officers sleep, has few observed sessions and a grey light, not green and not red.
+- **SEC-14 Guild coverage** in a week = the maximum among the copies of that week (§6.3); in the score window (§5) it is the sum of the weeks. The page always says it: `Observed 31 h of the last 4 weeks (5%)` / `Osservate 31 h delle ultime 4 settimane (5%)`.
+- Coverage does **not** say for how long the character was observed: for this the neutral case also looks at the sessions and observed minutes of the character (§5.3).
+- The bias is declared ([SPEC-10 R54](SPEC-10-risks-open-questions.md#1-risks)): whoever plays at the same hours as the officers has more facts, whoever does not has fewer.
 
-### 3.5 Le classi delle zone
+### 3.5 The zone classes
 
-Quattro classi, costruite all'avvio dai **nomi che dà il client** (così funziona in ogni lingua e non serve una tabella esterna di nomi):
+Four classes, built at start from the **names given by the client** (so it works in every language and no external table of names is needed):
 
-| Classe | Codice | Come si riconosce |
+| Class | Code | How it is recognised |
 |---|---|---|
-| Capitale | `c` | il nome di una delle sei capitali: `C_Map.GetMapInfo(id).name` per gli `uiMapID` di `SecurityZones.CAPITALS` (Stormwind City 1453, Ironforge 1455, Darnassus 1457, Orgrimmar 1454, Thunder Bluff 1456, Undercity 1458) |
-| Zona iniziale | `n` | il nome di una delle sei zone di partenza: `SecurityZones.STARTING` (Dun Morogh 1426, Elwynn Forest 1429, Teldrassil 1438, Durotar 1411, Mulgore 1412, Tirisfal Glades 1420) |
-| Istanza | `i` | il nome di un'istanza: `GetRealZoneText(mapID)` per ogni riga di `GroupActivities.BASE` (le spedizioni e le incursioni, M9.6, già nel codice), più il nome di `GetInstanceInfo` quando l'osservatore stesso è in un'istanza e i nomi delle istanze salvate (`GetSavedInstanceInfo`, M19) |
-| Mondo aperto | `w` | ogni altro nome, e un nome vuoto |
+| Capital | `c` | the name of one of the six capitals: `C_Map.GetMapInfo(id).name` for the `uiMapID` of `SecurityZones.CAPITALS` (Stormwind City 1453, Ironforge 1455, Darnassus 1457, Orgrimmar 1454, Thunder Bluff 1456, Undercity 1458) |
+| Starting zone | `n` | the name of one of the six starting zones: `SecurityZones.STARTING` (Dun Morogh 1426, Elwynn Forest 1429, Teldrassil 1438, Durotar 1411, Mulgore 1412, Tirisfal Glades 1420) |
+| Instance | `i` | the name of an instance: `GetRealZoneText(mapID)` for every row of `GroupActivities.BASE` (dungeons and raids, M9.6, already in the code), plus the name from `GetInstanceInfo` when the observer itself is in an instance and the names of the saved instances (`GetSavedInstanceInfo`, M19) |
+| Open world | `w` | every other name, and an empty name |
 
-- Gli `uiMapID` sono una lista **nostra** di dodici numeri, non una tabella copiata, e sono **[verificare]** su Forever (M21.6): un id che non risponde si salta e la pagina lo conta in `/accord debug`. Un ripiego: se `C_Map.GetMapInfo` non risponde, `GetRealZoneText` con gli id delle mappe delle stesse città (Q212).
-- Il confronto è sul testo intero del nome, dopo aver tolto gli spazi agli estremi. Un nome del roster mai visto si classifica al primo incontro e si ricorda per la sessione.
-- **Le istanze contano come gioco vero** (decisione 5.3). Se il roster dice la zona fuori dall'istanza invece del suo nome ([verificare]), quei minuti finiscono nel mondo aperto: il segnale delle zone sottostima, mai sovrastima.
-- **Zona nota più frequente**: per ogni personaggio e settimana si tiene l'indice (1–12) della capitale o zona iniziale con più minuti, `0` se nessuna; il tooltip la nomina con il nome del client (`always in Orgrimmar`). Nessun altro nome di zona si salva (SEC-04).
-- **Campionamento**: a ogni lettura completa (ogni 60 s, Q217), per ogni personaggio in linea, i minuti trascorsi dalla lettura precedente o dall'inizio della sessione (al più 3) vanno alla classe della sua zona; i minuti tra l'ultima lettura e la fine della sessione vanno all'ultima classe letta.
-- **Zona nota più frequente**, calcolo: un voto di maggioranza sui minuti (`zt` con il peso `zq`, Q218), esatto quando una zona ha più della metà dei minuti in capitale e in zona iniziale.
+- The `uiMapID` are a list of **ours** of twelve numbers, not a copied table, and are **[to verify]** on Forever (M21.6): an id that does not answer is skipped and the page counts it in `/accord debug`. A fallback: if `C_Map.GetMapInfo` does not answer, `GetRealZoneText` with the ids of the maps of the same cities (Q212).
+- The comparison is on the whole text of the name, after trimming the spaces at the ends. A roster name never seen is classified at first sight and remembered for the session.
+- **Instances count as real play** (decision 5.3). If the roster gives the zone outside the instance instead of its name ([to verify]), those minutes end up in the open world: the zones signal underestimates, never overestimates.
+- **Most frequent known zone**: for every character and week the index (1–12) of the capital or starting zone with the most minutes is kept, `0` if none; the tooltip names it with the client's name (`always in Orgrimmar`). No other zone name is saved (SEC-04).
+- **Sampling**: at every complete read (every 60 s, Q217), for every online character, the minutes elapsed since the previous read or since the start of the session (at most 3) go to the class of their zone; the minutes between the last read and the end of the session go to the last class read.
+- **Most frequent known zone**, computation: a majority vote on the minutes (`zt` with the weight `zq`, Q218), exact when a zone has more than half of the minutes in capital and starting zone.
 
-### 3.6 Le fasce dei livelli
+### 3.6 The level bands
 
-Il segnale dei **livelli fermi** si misura **per ora in linea**, non per giorno di calendario: un personaggio che non entra mai non è fermo, è inattivo, e lo conta già M8 ([SPEC-12 §3](SPEC-12-officer-tools.md#3-inattività-per-account-m83)). Le ore per livello sono una **nostra stima** del passo di un giocatore normale; nessuna tabella dell'esperienza è copiata.
+The **stalled levels** signal is measured **per online hour**, not per calendar day: a character who never logs in is not stalled, it is inactive, and M8 already counts that ([SPEC-12 §3](SPEC-12-officer-tools.md#3-inattività-per-account-m83)). The hours per level are an **estimate of ours** of the pace of a normal player; no experience table is copied.
 
-| Fascia | Ore in linea per livello attese (`h`) |
+| Band | Expected online hours per level (`h`) |
 |---|---|
-| 1–9 | 0,25 |
-| 10–19 | 0,6 |
-| 20–29 | 1,2 |
+| 1–9 | 0.25 |
+| 10–19 | 0.6 |
+| 20–29 | 1.2 |
 | 30–39 | 2 |
 | 40–49 | 3 |
-| 50 – massimo − 1 | 4,5 |
-| livello massimo (`GetMaxPlayerLevel`, ripiego 60) | segnale spento; il suo peso va alle zone (§5.1) |
+| 50 – maximum − 1 | 4.5 |
+| maximum level (`GetMaxPlayerLevel`, fallback 60) | signal off; its weight goes to the zones (§5.1) |
 
-Livelli attesi nella finestra `E = H / h` (`H` = ore in linea osservate, `h` della fascia del livello all'inizio della finestra); livelli guadagnati `G` = livello alla fine meno livello all'inizio. Il segnale è `max(0, 1 − G / E)` solo con `E ≥ 1` (abbastanza ore per aspettarsi almeno un livello), altrimenti 0. Le fasce si tarano in M21.4 con i profili di prova (§5.5) e restano in un punto solo (`Security.BANDS`, M21.2, con `Security.Stagnation` e `Security.LevelsPerHour`; Q211).
+Expected levels in the window `E = H / h` (`H` = online hours observed, `h` of the band of the level at the start of the window); levels gained `G` = level at the end minus level at the start. The signal is `max(0, 1 − G / E)` only with `E ≥ 1` (enough hours to expect at least one level), otherwise 0. The bands are tuned in M21.4 with the test profiles (§5.5) and stay in one place only (`Security.BANDS`, M21.2, with `Security.Stagnation` and `Security.LevelsPerHour`; Q211).
 
-### 3.7 La chat di gilda
+### 3.7 Guild chat
 
-- **SEC-15** A ogni `CHAT_MSG_GUILD` il contatore della settimana del mittente cresce di uno. Il mittente è il `guid` del messaggio; senza GUID, il nome intero cercato nel roster; se non si trova, il messaggio non si conta. Il gestore dell'evento non legge il primo argomento (`text`), e il test lo prova (SEC-03).
-- L'osservatore conta solo ciò che riceve mentre è in linea: la chat ha la stessa copertura delle sessioni (§3.4). I messaggi dell'osservatore stesso si contano come gli altri.
-- Si contano anche i messaggi scritti da un personaggio di un membro con Accord: non c'è nessuna differenza tra chi usa l'addon e chi no.
+- **SEC-15** At every `CHAT_MSG_GUILD` the sender's counter for the week grows by one. The sender is the `guid` of the message; without a GUID, the whole name looked up in the roster; if not found, the message is not counted. The event handler does not read the first argument (`text`), and the test proves it (SEC-03).
+- The observer counts only what it receives while online: chat has the same coverage as the sessions (§3.4). The observer's own messages are counted like the others.
+- Messages written by a character of a member with Accord are also counted: there is no difference between whoever uses the addon and whoever does not.
 
-### 3.8 I segnali incrociati (M21.3)
+### 3.8 The crossed signals (M21.3)
 
-- **Tempo in gruppo.** I minuti in gruppo con membri di **altri account**, dalla finestra dell'indice sociale (record `coplay`, il massimo tra gli osservatori, NET-13). Si **leggono** quando si calcola il punteggio e non si registrano una seconda volta (decisione 5.4). Alla piega di una settimana (§4.4) i minuti di quella settimana entrano nei totali di sempre, finché i record `coplay` ci sono (90 giorni). Il tempo in gruppo c'è solo per i membri con Accord e i loro compagni di gruppo: un membro senza Accord che gioca solo con altri senza Accord ha 0 minuti, e il peso di questo segnale va solo verso il basso (§5.1), quindi non lo penalizza. M21.3 lo conta **per personaggio** (le coppie del personaggio con personaggi di un altro account, non tutto l'account: un alt della banca non prende i minuti del suo main), con i giorni del regno della finestra presi come giorni UTC (`SecurityCross:GroupWindow`, `GroupWeek`; Q219).
-- **Account.** Il personaggio è nello stesso account **provato** (elenco reciproco, ADR 0006) di un altro personaggio della gilda: è un alt dichiarato da un membro con Accord. Un'unione solo da nota pubblica `main:`/`alt:` (ACC-05) conta meno, perché nessuno la verifica (§5.1). Un account provato i cui altri personaggi sono tutti fuori dalla gilda non dà collegamento (`SecurityCross:AccountLink`, Q219).
-- **Alternanza** (decisione 5.6). Una **alternanza** è: un personaggio A esce e un personaggio B entra entro **120 s** (o il contrario). Ogni osservatore tiene, per personaggio, al più **3 compagni candidati** con il numero di alternanze e i giorni in cui sono avvenute. Un candidato si **scarta** quando i due personaggi si vedono **in linea insieme** in una lettura (non possono essere lo stesso account di gioco), o quando sono già nello stesso account provato. Un candidato diventa un **suggerimento** con almeno **3 alternanze in almeno 2 giorni diversi** nella finestra del punteggio. Il suggerimento **abbassa** il punteggio e dice agli ufficiali `Probably an alt of <Name>` / `Probabilmente un alt di <Nome>`. M21.3 ha confermato i numeri (Q213) e fissato il resto (Q219): contano solo un inizio e una fine **visti** (mai un capo tagliato, SEC-12); un inizio può stare fino a 30 s prima dell'altra fine (sono stime a metà dell'intervallo); un'alternanza si scrive per **tutti e due** i personaggi; con 3 candidati pieni lascia il posto, nell'ordine, un candidato senza alternanze nella finestra, uno visto insieme, uno con una sola alternanza nella finestra, altrimenti la nuova alternanza si perde (`dropped`). I candidati stanno **per personaggio, non per settimana** (§4.2).
-- **Tempo di raid** (decisione 5.7). Un **raid di gilda** è il tempo in cui l'osservatore è in un gruppo di raid con almeno **10 membri della gilda** (o almeno metà del gruppo, se il gruppo è più piccolo). In quel tempo, a ogni lettura, ogni personaggio della gilda in linea va a `ri` (minuti dentro il raid) se è nel gruppo, a `ro` (minuti in linea fuori dal raid) se no. Un evento del calendario del gioco della gilda (`calendarType` `GUILD_EVENT` con `eventType` raid) o un evento di Accord (`raidev`) in corso **senza** un osservatore nel raid non dà nulla: nessuno vede il gruppo (copertura, Q214). Un evento del calendario **non** allarga la definizione (Q219): con un osservatore nel raid basta il gruppo, senza nessuno nel raid non si sa nulla, e un membro senza ruolo di ufficiale non riferisce nulla (SEC-02). Il gruppo si legge dai nomi del roster del raid (`GetRaidRosterInfo`) e dalla lettura del gruppo di [SPEC-07 §3.1](SPEC-07-reputation-social.md#3-social-index) (`CoPlay:GuildMembersInGroup`); se un posto del raid non si legge (un valore segreto, S7), in quella lettura nessun minuto va a `ro`: il segnale sottostima, non inventa un'assenza.
+- **Time in a group.** The minutes in a group with members of **other accounts**, from the social index window (`coplay` records, the maximum among the observers, NET-13). They are **read** when the score is computed and not recorded a second time (decision 5.4). When a week is folded (§4.4) the minutes of that week enter the all-time totals, as long as the `coplay` records exist (90 days). Time in a group exists only for members with Accord and their group companions: a member without Accord who plays only with others without Accord has 0 minutes, and the weight of this signal goes only downward (§5.1), so it does not penalise them. M21.3 counts it **per character** (the pairs of the character with characters of another account, not the whole account: a bank alt does not take the minutes of its main), with the days of the window's realm taken as UTC days (`SecurityCross:GroupWindow`, `GroupWeek`; Q219).
+- **Account.** The character is in the same **proven** account (reciprocal list, ADR 0006) as another guild character: it is an alt declared by a member with Accord. A union only from a public `main:`/`alt:` note (ACC-05) counts less, because nobody verifies it (§5.1). A proven account whose other characters are all outside the guild gives no link (`SecurityCross:AccountLink`, Q219).
+- **Alternation** (decision 5.6). An **alternation** is: a character A leaves and a character B enters within **120 s** (or the reverse). Every observer keeps, per character, at most **3 candidate companions** with the number of alternations and the days on which they happened. A candidate is **discarded** when the two characters are seen **online together** in a read (they cannot be the same game account), or when they are already in the same proven account. A candidate becomes a **suggestion** with at least **3 alternations on at least 2 different days** in the score window. The suggestion **lowers** the score and tells officers `Probably an alt of <Name>` / `Probabilmente un alt di <Nome>`. M21.3 confirmed the numbers (Q213) and fixed the rest (Q219): only a **seen** start and end count (never a cut end, SEC-12); a start may be up to 30 s before the other end (they are estimates at the middle of the interval); an alternation is written for **both** characters; with 3 full candidates it makes room, in order, a candidate with no alternations in the window, one seen together, one with a single alternation in the window, otherwise the new alternation is lost (`dropped`). The candidates are kept **per character, not per week** (§4.2).
+- **Raid time** (decision 5.7). A **guild raid** is the time in which the observer is in a raid group with at least **10 guild members** (or at least half the group, if the group is smaller). In that time, at every read, every online guild character goes to `ri` (minutes inside the raid) if in the group, to `ro` (minutes online outside the raid) if not. A game calendar event of the guild (`calendarType` `GUILD_EVENT` with raid `eventType`) or an Accord event (`raidev`) in progress **without** an observer in the raid gives nothing: nobody sees the group (coverage, Q214). A calendar event does **not** widen the definition (Q219): with an observer in the raid the group is enough, with nobody in the raid nothing is known, and a member with no officer role reports nothing (SEC-02). The group is read from the names of the raid roster (`GetRaidRosterInfo`) and from the group read of [SPEC-07 §3.1](SPEC-07-reputation-social.md#3-social-index) (`CoPlay:GuildMembersInGroup`); if a raid slot cannot be read (a secret value, S7), in that read no minute goes to `ro`: the signal underestimates, it does not invent an absence.
 
-## 4. L'indice compatto
+## 4. The compact index
 
-### 4.1 La sessione aperta
+### 4.1 The open session
 
-Una sessione aperta esiste solo mentre il personaggio è in linea: `{ g = GUID, b = inizio, cut = vero se l'inizio non è stato visto, z = minuti per classe finora, l0 = livello all'inizio }`, in memoria. Per non perdere le sessioni con un `/reload`, l'elenco delle aperte si salva anche in `GuildKey:Data().officer.secOpen` con l'ora dell'ultima lettura: all'avvio, se quell'ora è di meno di 180 s fa, le sessioni continuano; altrimenti si chiudono come tagliate a quell'ora. Alla chiusura la sessione diventa contatori della sua settimana (§4.2) e sparisce.
+An open session exists only while the character is online: `{ g = GUID, b = start, cut = true if the start was not seen, z = minutes per class so far, l0 = level at the start }`, in memory. To avoid losing sessions on a `/reload`, the list of open ones is also saved in `GuildKey:Data().officer.secOpen` with the time of the last read: at start, if that time is less than 180 s ago, the sessions continue; otherwise they close as cut at that time. At closing the session becomes counters of its week (§4.2) and disappears.
 
-### 4.2 Gli aggregati settimanali
+### 4.2 The weekly aggregates
 
-Per ogni settimana l'osservatore tiene un **record suo** (insieme `secwatch`, §6.1) con un aggregato per ogni personaggio che ha visto in linea in quella settimana. I personaggi mai visti in linea non hanno riga.
+For every week the observer keeps a **record of its own** (set `secwatch`, §6.1) with an aggregate for every character it saw online in that week. Characters never seen online have no row.
 
-| Campo | Contenuto |
+| Field | Content |
 |---|---|
-| `c` | sessioni tagliate |
-| `h1`–`h5` | sessioni complete per durata: sotto 2 min, 2–5, 5–30, 30–120, 120 e oltre |
-| `m` | minuti in linea osservati |
-| `zc`, `zn`, `zw`, `zi` | minuti in capitale, in zona iniziale, nel mondo aperto, in istanza |
-| `zt` | indice della capitale o zona iniziale con più minuti (`0` nessuna) |
-| `g` | messaggi in chat di gilda |
-| `l0`, `l1` | livello alla prima e all'ultima lettura della settimana |
-| `ro`, `ri` | minuti in linea durante un raid di gilda fuori dal gruppo e dentro |
-| `zq` | il peso del voto di `zt` (minuti, Q218) |
+| `c` | cut sessions |
+| `h1`–`h5` | complete sessions by duration: under 2 min, 2–5, 5–30, 30–120, 120 and over |
+| `m` | online minutes observed |
+| `zc`, `zn`, `zw`, `zi` | minutes in a capital, in a starting zone, in the open world, in an instance |
+| `zt` | index of the capital or starting zone with the most minutes (`0` none) |
+| `g` | guild chat messages |
+| `l0`, `l1` | level at the first and at the last read of the week |
+| `ro`, `ri` | minutes online during a guild raid outside the group and inside |
+| `zq` | the weight of the `zt` vote (minutes, Q218) |
 
-Una riga si scrive come una stringa di numeri in base 36 separati da virgole, nell'ordine della tabella (`Security.FIELDS`; uno zero è vuoto e gli zeri in fondo si omettono: circa 35 byte), con il GUID come chiave. I **compagni di alternanza** non stanno nella riga settimanale ma in un campo **per personaggio** (`sec.alt[GUID]`, M21.3, Q219): fino a 3 candidati `chiave,n,t,g1.g2…` separati da `;`, con la chiave = il GUID senza `Player-`, `n` = alternanze di sempre, `t` = 1 se visti insieme, e i numeri dei giorni (base 36, giorni dal 1970-01-01 UTC) delle ultime **6** alternanze. Così il loro peso non cresce con le settimane, e `n` è anche il dato di sempre di §4.4. I totali di sempre (§4.4) sono una riga dello stesso tipo nell'ordine di `Security.LIFE`. Fino a M21.4 le righe stanno solo nei dati dell'ufficiale (`officer.sec`, Q218). Una sessione che passa la mezzanotte della fine della settimana si divide tra le due settimane (i minuti), e conta come sessione nella settimana del suo inizio.
+A row is written as a string of base-36 numbers separated by commas, in the order of the table (`Security.FIELDS`; a zero is empty and trailing zeros are omitted: about 35 bytes), with the GUID as key. The **alternation companions** are not in the weekly row but in a field **per character** (`sec.alt[GUID]`, M21.3, Q219): up to 3 candidates `key,n,t,g1.g2…` separated by `;`, with the key = the GUID without `Player-`, `n` = all-time alternations, `t` = 1 if seen together, and the day numbers (base 36, days since 1970-01-01 UTC) of the last **6** alternations. So their weight does not grow with the weeks, and `n` is also the all-time datum of §4.4. The all-time totals (§4.4) are a row of the same kind in the order of `Security.LIFE`. Until M21.4 the rows are only in the officer's data (`officer.sec`, Q218). A session that crosses midnight at the end of the week is split between the two weeks (the minutes), and counts as a session in the week of its start.
 
-### 4.3 La settimana
+### 4.3 The week
 
-Una settimana va dal **lunedì alle 00:00 UTC** alla domenica alle 23:59 UTC e si scrive `AAAASS` (settimana ISO). È la stessa per ogni ufficiale, in ogni fuso orario, e non dipende da una funzione del client: così le copie di più ufficiali si uniscono per la stessa chiave. Il reset settimanale del gioco (`C_DateAndTime.GetSecondsUntilWeeklyReset`, nel dump) cambia con la regione e il server; M21.2 ha tenuto la settimana ISO in UTC (Q217): il reset del gioco cambia con la regione.
+A week goes from **Monday 00:00 UTC** to Sunday 23:59 UTC and is written `YYYYWW` (ISO week). It is the same for every officer, in every time zone, and does not depend on a client function: so the copies of several officers merge under the same key. The game's weekly reset (`C_DateAndTime.GetSecondsUntilWeeklyReset`, in the dump) changes with region and server; M21.2 kept the ISO week in UTC (Q217): the game's reset changes with the region.
 
-### 4.4 La piega nei totali di sempre e il decadimento
+### 4.4 The fold into the all-time totals and the decay
 
-- **Finestra viva**: la settimana in corso e le **7** precedenti restano come aggregati settimanali (8 settimane). Il punteggio usa le ultime **4** (§5).
-- **Piega**: quando una settimana esce dalle 8, un osservatore la **piega** nei **totali di sempre** dei suoi personaggi: le copie della settimana si uniscono (§6.3) e i numeri si sommano al record del personaggio nell'insieme `secwatch` (`life:<n>`, §6.1). Poi la settimana si cancella (scadenza di `Store:Prune` 9 settimane dopo la sua fine, uguale su ogni client, così i riepiloghi convergono).
-- **Totali di sempre** per personaggio: settimane osservate, prima e ultima settimana, sessioni (tagliate e complete), sessioni brevi e lunghe, minuti in linea, minuti per classe di zona, messaggi in chat, livello più alto visto, `ro`, `ri`, minuti in gruppo con membri (`gm`, sommati una volta alla piega da `SecurityCross:Fold`), il compagno di alternanza con più alternanze e il suo numero (il candidato con `n` più alto in `sec.alt`, §4.2), e il **punteggio di lungo periodo**.
-- **Decadimento**: il punteggio di lungo periodo è una media che decade con una **mezza vita di 8 settimane**: a ogni settimana piegata `L ← 0,917 · L + 0,083 · S_w`, dove `S_w` è il punteggio (§5.2) della sola settimana piegata. Si mostra nel tooltip (`Long-term: 23`) e non decide la luce: la luce è delle ultime 4 settimane. Una settimana senza osservazioni del personaggio non si piega e non fa decadere nulla. M21.4 (Q220): `S_w` è la formula di §5.2 sulla sola riga della settimana, con i minuti in gruppo di quella settimana, l'account e l'alternanza alla fine della settimana; una settimana con meno di 3 sessioni o 30 minuti del personaggio non ha `S_w` e non fa decadere nulla.
-- I totali di sempre restano **per sempre** (decisione 6), anche per un personaggio uscito dalla gilda (§6.5).
+- **Live window**: the current week and the **7** before it stay as weekly aggregates (8 weeks). The score uses the last **4** (§5).
+- **Fold**: when a week leaves the 8, an observer **folds** it into the **all-time totals** of its characters: the copies of the week are merged (§6.3) and the numbers are added to the character's record in the `secwatch` set (`life:<n>`, §6.1). Then the week is deleted (expiry of `Store:Prune` 9 weeks after its end, the same on every client, so the summaries converge).
+- **All-time totals** per character: weeks observed, first and last week, sessions (cut and complete), short and long sessions, online minutes, minutes per zone class, chat messages, highest level seen, `ro`, `ri`, minutes in a group with members (`gm`, added once at the fold by `SecurityCross:Fold`), the alternation companion with the most alternations and its number (the candidate with the highest `n` in `sec.alt`, §4.2), and the **long-term score**.
+- **Decay**: the long-term score is an average that decays with a **half-life of 8 weeks**: at every folded week `L ← 0.917 · L + 0.083 · S_w`, where `S_w` is the score (§5.2) of the folded week alone. It is shown in the tooltip (`Long-term: 23`) and does not decide the light: the light belongs to the last 4 weeks. A week without observations of the character is not folded and decays nothing. M21.4 (Q220): `S_w` is the formula of §5.2 on the row of the week alone, with that week's minutes in a group, the account and the alternation at the end of the week; a week with fewer than 3 sessions or 30 minutes of the character has no `S_w` and decays nothing.
+- The all-time totals stay **forever** (decision 6), even for a character who left the guild (§6.5).
 
-### 4.5 Il budget di byte
+### 4.5 The byte budget
 
-- **SEC-16 Budget per personaggio**: al più **1024 B** per una copia di tutto ciò che si tiene di un personaggio: le 8 righe settimanali, la riga dei totali di sempre e l'etichetta, misurati con `Config.EstimateSize`. Stima: una riga settimanale circa 60 B (75 con un compagno), la riga di sempre circa 80 B, un'etichetta con motivo al più 200 B: circa 760 B nel caso pieno. Il test di M21.2 simula un anno di settimane e controlla che un personaggio stia sotto il budget (le settimane oltre le 8 sono piegate). **Misura di M21.2**: dopo un anno di settimane simulate (due giorni a settimana con cinque accessi di ogni durata, zone di ogni classe, chat) un personaggio pesa **574 B**; il caso peggiore (ogni campo grande come una settimana intera di minuti) è circa 90 B per riga e **838 B** con 8 settimane e i totali di sempre, senza etichetta. **Misura di M21.3**: i candidati di alternanza pesano circa 50 B con un compagno (circa 625 B per il personaggio dell'anno simulato) e al più **150 B** con 3 compagni pieni: il caso peggiore senza etichetta diventa **988 B**, sotto il budget. Con un'etichetta piena (*Malicious* con 120 B di motivo) il caso peggiore impossibile (ogni campo pieno insieme) lo supera; M21.4 misura l'etichetta con i record (Q219).
-- **Copie**: per ogni settimana chiusa si tengono al più **3 copie** di osservatori diversi (§6.3), quindi un personaggio pesa al più circa 2,2 KB in tutto; la settimana in corso tiene la copia di ogni osservatore (Q220).
-- **Misura di M21.4** (`Tests/test_security_score.lua`): un'etichetta *Malicious* con 120 B di motivo pesa **242 B** come record; un personaggio con 4 settimane e quell'etichetta pesa **439 B**; il caso peggiore impossibile (ogni campo pieno insieme) arriva a **1230 B** con l'etichetta (988 B senza): il budget di 1024 B vale per il caso plausibile, e si accetta (Q220).
-- **Una gilda**: 300 personaggi attivi a settimana, 3 copie, 8 settimane: circa 450 KB di aggregati, più circa 25 KB di totali di sempre per 300 personaggi (che crescono solo con i personaggi nuovi, non con il tempo). Solo i client degli ufficiali li tengono. La misura va in [SPEC-10 R6](SPEC-10-risks-open-questions.md#1-risks) con M21.4.
-- **Una parte** di record `secwatch` sta sotto gli 8192 B stimati come gli altri insiemi degli ufficiali: un record settimanale ha al più **8 parti** (circa 1000 personaggi attivi; con le righe più piene di M21.4 ne stanno 947); oltre, i personaggi con meno minuti si lasciano fuori e si contano (`dropped`, `/accord debug`). Un record `life:<n>` oltre gli 8192 B lascia fuori i personaggi visti da più tempo (il `lw` più vecchio), contati anche loro (Q220).
+- **SEC-16 Budget per character**: at most **1024 B** for a copy of everything kept about a character: the 8 weekly rows, the all-time row and the label, measured with `Config.EstimateSize`. Estimate: a weekly row about 60 B (75 with a companion), the all-time row about 80 B, a label with a reason at most 200 B: about 760 B in the full case. The M21.2 test simulates a year of weeks and checks that a character stays under the budget (the weeks beyond 8 are folded). **M21.2 measurement**: after a year of simulated weeks (two days a week with five logins of every duration, zones of every class, chat) a character weighs **574 B**; the worst case (every field as large as a whole week of minutes) is about 90 B per row and **838 B** with 8 weeks and the all-time totals, without a label. **M21.3 measurement**: the alternation candidates weigh about 50 B with one companion (about 625 B for the character of the simulated year) and at most **150 B** with 3 full companions: the worst case without a label becomes **988 B**, under the budget. With a full label (*Malicious* with 120 B of reason) the impossible worst case (every field full together) exceeds it; M21.4 measures the label with the records (Q219).
+- **Copies**: for every closed week at most **3 copies** from different observers are kept (§6.3), so a character weighs at most about 2.2 KB in all; the current week keeps every observer's copy (Q220).
+- **M21.4 measurement** (`Tests/test_security_score.lua`): a *Malicious* label with 120 B of reason weighs **242 B** as a record; a character with 4 weeks and that label weighs **439 B**; the impossible worst case (every field full together) reaches **1230 B** with the label (988 B without): the 1024 B budget holds for the plausible case, and is accepted (Q220).
+- **A guild**: 300 characters active per week, 3 copies, 8 weeks: about 450 KB of aggregates, plus about 25 KB of all-time totals for 300 characters (which grow only with new characters, not with time). Only the officers' clients keep them. The measurement goes in [SPEC-10 R6](SPEC-10-risks-open-questions.md#1-risks) with M21.4.
+- **A part** of a `secwatch` record stays under the 8192 B estimated like the other officer sets: a weekly record has at most **8 parts** (about 1000 active characters; with the fuller rows of M21.4, 947 fit); beyond that, the characters with the fewest minutes are left out and counted (`dropped`, `/accord debug`). A `life:<n>` record beyond 8192 B leaves out the characters seen for the longest time (the oldest `lw`), counted too (Q220).
 
-## 5. Il punteggio
+## 5. The score
 
-### 5.1 I segnali e i pesi
+### 5.1 The signals and the weights
 
-Si calcola sulla **finestra** delle ultime 4 settimane (la corrente e le 3 prima), con le righe unite di §6.3. Ogni segnale che **alza** vale da 0 a 1 e si moltiplica per il suo peso; la somma dei pesi che alzano è 100. I segnali che **abbassano** sottraggono punti.
+It is computed on the **window** of the last 4 weeks (the current one and the 3 before), with the merged rows of §6.3. Every signal that **raises** is worth from 0 to 1 and is multiplied by its weight; the sum of the weights that raise is 100. The signals that **lower** subtract points.
 
-| Segnale | Direzione | Peso | Valore |
+| Signal | Direction | Weight | Value |
 |---|---|---|---|
-| Sessioni brevi | alza | 35 | con almeno 3 sessioni complete: `(brevi / complete) · min(1, brevi / 6) · f`, `f` = 1 senza sessioni lunghe, 0,5 con una, 0 con due o più |
-| Livelli fermi per ora in linea | alza | 15 (0 al livello massimo) | §3.6 |
-| Zone ferme | alza | 25 (40 al livello massimo) | con almeno 30 minuti osservati: quota dei minuti in capitale e in zona iniziale; i minuti in zona iniziale contano solo se nella finestra il personaggio non ha guadagnato livelli |
-| Silenzio in chat di gilda | alza | 15 | con almeno 3 sessioni (complete o tagliate): `max(0, 1 − messaggi / sessioni)` |
-| In linea durante un raid di gilda, fuori dal gruppo | alza | 10 | con almeno 30 minuti `ro`: `min(1, ro / 90)`, per 0,25 se ha anche minuti `ri` |
-| Tempo in gruppo con membri di altri account | abbassa | fino a 40 | 1 punto ogni 15 minuti nella finestra |
-| Alt dichiarato di un membro con Accord | abbassa | 60 (25 se unito solo da una nota) | §3.8 |
-| Alternanza con un membro (suggerimento) | abbassa | 30 | §3.8 |
-| Minuti dentro un raid di gilda | abbassa | fino a 20 | 1 punto ogni 30 minuti `ri` |
+| Short sessions | raises | 35 | with at least 3 complete sessions: `(short / complete) · min(1, short / 6) · f`, `f` = 1 with no long sessions, 0.5 with one, 0 with two or more |
+| Stalled levels per online hour | raises | 15 (0 at maximum level) | §3.6 |
+| Stalled zones | raises | 25 (40 at maximum level) | with at least 30 minutes observed: share of the minutes in a capital and starting zone; the minutes in a starting zone count only if in the window the character gained no levels |
+| Silence in guild chat | raises | 15 | with at least 3 sessions (complete or cut): `max(0, 1 − messages / sessions)` |
+| Online during a guild raid, outside the group | raises | 10 | with at least 30 minutes of `ro`: `min(1, ro / 90)`, times 0.25 if it also has `ri` minutes |
+| Time in a group with members of other accounts | lowers | up to 40 | 1 point per 15 minutes in the window |
+| Alt declared by a member with Accord | lowers | 60 (25 if joined only by a note) | §3.8 |
+| Alternation with a member (suggestion) | lowers | 30 | §3.8 |
+| Minutes inside a guild raid | lowers | up to 20 | 1 point per 30 minutes of `ri` |
 
-### 5.2 La formula
+### 5.2 The formula
 
-`S = clamp(round(Σ peso · valore dei segnali che alzano − Σ punti dei segnali che abbassano), 0, 100)`.
+`S = clamp(round(Σ weight · value of the raising signals − Σ points of the lowering signals), 0, 100)`.
 
-Esempi (da provare in M21.4 come profili, §5.5):
+Examples (to be tested in M21.4 as profiles, §5.5):
 
-- 14 accessi di 2 minuti e mezzo in 4 settimane, nessun livello, sempre in capitale, nessun messaggio, livello 30: sessioni 35, zone 25, chat 15; i livelli fermi valgono 0, perché 0,6 ore in linea non bastano ad aspettarsi un livello a quella fascia (`E` = 0,3 < 1): **75, rosso**. Lo stesso al livello 1 (`E` = 2,3): 90. Al livello massimo: `35 + 40 + 15` = 90.
-- Un raider al livello massimo: nessuna sessione breve, il 15% del tempo in capitale (6), scrive in chat (0), 10 ore in gruppo (−40), 6 ore nei raid (−12): **0, verde**.
-- Un giocatore casual al livello 25: 12 sessioni di 40–90 minuti, 3 livelli in 12 ore (`E = 10`, 0,7 · 15 = 10,5), il 20% in capitale (5), silenzioso (15): **31, verde**.
-- Un personaggio della banca di un membro con Accord: come il primo esempio, 90 − 60 = **30, verde**. Lo stesso personaggio senza Accord ma con 4 alternanze in 3 giorni con il suo membro: 90 − 30 = **60, giallo**, con `Probably an alt of <Nome>`. Senza nessuno dei due: **rosso**, ed è un falso positivo che l'etichetta *Lecito* chiude ([SPEC-10 R52](SPEC-10-risks-open-questions.md#1-risks)).
+- 14 logins of 2 and a half minutes in 4 weeks, no levels, always in a capital, no messages, level 30: sessions 35, zones 25, chat 15; stalled levels are worth 0, because 0.6 online hours are not enough to expect a level at that band (`E` = 0.3 < 1): **75, red**. The same at level 1 (`E` = 2.3): 90. At maximum level: `35 + 40 + 15` = 90.
+- A raider at maximum level: no short sessions, 15% of the time in a capital (6), writes in chat (0), 10 hours in a group (−40), 6 hours in raids (−12): **0, green**.
+- A casual player at level 25: 12 sessions of 40–90 minutes, 3 levels in 12 hours (`E = 10`, 0.7 · 15 = 10.5), 20% in a capital (5), silent (15): **31, green**.
+- A bank character of a member with Accord: like the first example, 90 − 60 = **30, green**. The same character without Accord but with 4 alternations in 3 days with their member: 90 − 30 = **60, yellow**, with `Probably an alt of <Name>`. With neither: **red**, and it is a false positive that the *Legitimate* label closes ([SPEC-10 R52](SPEC-10-risks-open-questions.md#1-risks)).
 
-Pesi e soglie stanno in un punto solo (`SecurityScore.WEIGHTS`, `SecurityScore.LIGHTS`) e si tarano in M21.4 (Q205). **M21.4** li ha provati con i profili di §5.5 sulle righe unite di 4 settimane (`Tests/test_security_score.lua`) e li tiene **senza modifiche** (Q220): alt spia **74, rosso** (35 + 24,3 zone + 15 chat; la copertura di prova è 20 h, e con 8 h è grigio), raider **0, verde**, casual **31, verde**, personaggio della banca con Accord **30, verde** (90 − 60), alt non dichiarato **60, giallo** con `Probably an alt of <Nome>` (90 − 30), lo stesso senza collegamento e senza alternanza **90, rosso** (il falso positivo di R52 che chiude un'etichetta).
+Weights and thresholds are in one place only (`SecurityScore.WEIGHTS`, `SecurityScore.LIGHTS`) and are tuned in M21.4 (Q205). **M21.4** tested them with the profiles of §5.5 on the merged rows of 4 weeks (`Tests/test_security_score.lua`) and keeps them **unchanged** (Q220): spy alt **74, red** (35 + 24.3 zones + 15 chat; the test coverage is 20 h, and with 8 h it is grey), raider **0, green**, casual **31, green**, bank character with Accord **30, green** (90 − 60), undeclared alt **60, yellow** with `Probably an alt of <Name>` (90 − 30), the same with no link and no alternation **90, red** (the R52 false positive that a label closes).
 
-### 5.3 Le luci e il caso neutro
+### 5.3 The lights and the neutral case
 
-| Luce | Punteggio | Parola (EN / IT) | Forma |
+| Light | Score | Word (EN / IT) | Shape |
 |---|---|---|---|
-| verde | 0–39 | `Usual activity` / `Attività consueta` | cerchio pieno |
-| giallo | 40–64 | `Worth a look` / `Da guardare` | triangolo |
-| rosso | 65–100 | `Unusual activity` / `Attività insolita` | ottagono |
-| grigio | nessuno | `Not enough data` / `Dati insufficienti` | cerchio vuoto |
+| green | 0–39 | `Usual activity` / `Attività consueta` | filled circle |
+| yellow | 40–64 | `Worth a look` / `Da guardare` | triangle |
+| red | 65–100 | `Unusual activity` / `Attività insolita` | octagon |
+| grey | none | `Not enough data` / `Dati insufficienti` | empty circle |
 
-- **SEC-17 Caso neutro.** La luce è grigia, **senza numero**, quando nella finestra: il personaggio ha meno di **3 sessioni** osservate (complete o tagliate) **o** meno di **30 minuti** osservati, **oppure** la copertura della gilda è sotto le **10 ore**. Il tooltip dice perché (`Seen online 1 time in the last 4 weeks.` / `Officers observed 6 h in the last 4 weeks.`) e il punteggio di lungo periodo, se c'è.
-- Un personaggio **mai visto in linea** nella finestra ha la luce grigia con `Not seen online` / `Non visto online`: l'inattività è di M8, e la pagina rimanda alla pagina *Inactive*.
-- **La parola accompagna sempre la luce**, e la forma cambia con la luce (decisione 11): la luce non si legge mai dal solo colore, anche nei modi per i colori ([ui-style](ui-style.md)). Le icone scelte in M21.5 ([ui-icons](ui-icons.md), Q222): `fiber_manual_record` (verde), `warning` (giallo), `report` (rosso), `radio_button_unchecked` (grigio), `check` (*Cleared*), `dangerous` (*Malicious*); la pagina e la scheda hanno `security`.
-- **Nessuna parola** dice *spy*, *spia*, *suspect* o *sospetto*: *Suspected* è solo un'etichetta messa da un ufficiale (§7), mai un risultato del calcolo.
+- **SEC-17 Neutral case.** The light is grey, **without a number**, when in the window: the character has fewer than **3 sessions** observed (complete or cut) **or** fewer than **30 minutes** observed, **or** the guild coverage is under **10 hours**. The tooltip says why (`Seen online 1 time in the last 4 weeks.` / `Officers observed 6 h in the last 4 weeks.`) and the long-term score, if there is one.
+- A character **never seen online** in the window has the grey light with `Not seen online` / `Non visto online`: inactivity is M8's, and the page points to the *Inactive* page.
+- **The word always accompanies the light**, and the shape changes with the light (decision 11): the light is never read from colour alone, even in the colour modes ([ui-style](ui-style.md)). The icons chosen in M21.5 ([ui-icons](ui-icons.md), Q222): `fiber_manual_record` (green), `warning` (yellow), `report` (red), `radio_button_unchecked` (grey), `check` (*Cleared*), `dangerous` (*Malicious*); the page and the card have `security`.
+- **No word** says *spy* or *suspect*: *Suspected* is only a label put by an officer (§7), never a result of the computation.
 
-### 5.4 I fatti
+### 5.4 The facts
 
-Il tooltip (e la sezione della scheda del membro) dice i fatti della finestra, sempre con la copertura. Le righe senza dati si omettono.
+The tooltip (and the member card section) states the facts of the window, always with the coverage. Rows without data are omitted.
 
 ```
 Unusual activity · 75/100
@@ -246,133 +246,135 @@ Label: Suspected · by <officer>, 2026-12-10
 A hint, not proof: check before acting.
 ```
 
-I fatti di decisione 4 ci sono tutti: accessi, durata media, livelli guadagnati e per ora in linea, zone, ore in linea, minuti in gruppo, messaggi in chat, tempo in linea durante un raid fuori dal gruppo, il membro con cui alterna. Il testo è nella lingua dell'interfaccia; i numeri con `Locale` come altrove.
+The facts of decision 4 are all there: logins, average duration, levels gained and per online hour, zones, online hours, minutes in a group, chat messages, time online during a raid outside the group, the member with whom it alternates. The text is in the interface language; the numbers with `Locale` as elsewhere.
 
-### 5.5 Profili di prova
+### 5.5 Test profiles
 
-M21.4 prova il calcolo con cinque profili inventati di 4 settimane, in `Tests/test_security_score.lua`: un **casual** (verde), un **raider** (verde), un **personaggio della banca** con l'account di Accord (verde), un **alt spia** (rosso), un **alt non dichiarato** di un membro che alterna con lui (giallo, con il compagno). Più due casi limite: un personaggio con 2 sessioni (grigio) e uno *Lecito* (nessun segnale).
+M21.4 tests the computation with five invented 4-week profiles, in `Tests/test_security_score.lua`: a **casual** (green), a **raider** (green), a **bank character** with the Accord account (green), a **spy alt** (red), an **undeclared alt** of a member who alternates with it (yellow, with the companion). Plus two edge cases: a character with 2 sessions (grey) and a *Legitimate* one (no signal).
 
-## 6. Insiemi solo per ufficiali e sincronizzazione
+## 6. Officer-only sets and synchronisation
 
-### 6.1 Gli insiemi
+### 6.1 The sets
 
-M21 aggiunge due insiemi a `Store.SETS` (in coda a `Store.SET_ORDER`), entrambi **riservati** con `officerTool = true`, con le regole di [SPEC-12 §1.2](SPEC-12-officer-tools.md#12-insiemi-solo-per-ufficiali) (OFF-01…OFF-03), del trasporto (OFF-04, OFF-05) e del canale non provato (OFF-07…OFF-09).
+M21 adds two sets to `Store.SETS` (at the end of `Store.SET_ORDER`), both **restricted** with `officerTool = true`, with the rules of [SPEC-12 §1.2](SPEC-12-officer-tools.md#12-insiemi-solo-per-ufficiali) (OFF-01…OFF-03), of the transport (OFF-04, OFF-05) and of the unproven channel (OFF-07…OFF-09).
 
-| Insieme | Id | Contenuto | Autore ammesso | `maxBytes` | Conservazione |
+| Set | Id | Content | Author admitted | `maxBytes` | Retention |
 |---|---|---|---|---|---|
-| `secwatch` | `w:<GUID osservatore>:<AAAASS>:<p>` (`p` = 1–8) | gli aggregati di una settimana visti da un osservatore (§4.2), con `cov` | l'osservatore stesso, ufficiale | 8192 | 9 settimane dopo la fine della settimana |
-| `secwatch` | `life:<n>`, `n` = `Hash.Fast(GUID) % 16` | i totali di sempre dei personaggi del gruppo `n` (§4.4), con `upto` = l'ultima settimana piegata | un ufficiale | 8192 | nessuna: per sempre |
+| `secwatch` | `w:<observer GUID>:<YYYYWW>:<p>` (`p` = 1–8) | the aggregates of a week seen by an observer (§4.2), with `cov` | the observer itself, an officer | 8192 | 9 weeks after the end of the week |
+| `secwatch` | `life:<n>`, `n` = `Hash.Fast(GUID) % 16` | the all-time totals of the characters of group `n` (§4.4), with `upto` = the last folded week | an officer | 8192 | none: forever |
+| `seclabel` | `<character GUID>` | the label (§7) | an officer | 512 | a removed label (`l = ""`) expires after 60 days; the others forever |
 
-La forma dei record (M21.4, `Data/SecurityScore.lua`): una parte della settimana è `{ o = osservatore, wk = AAAASS, p, cov = minuti, r = { [GUID] = riga }, a = { [GUID] = candidati di alternanza } }`, con `a` solo nella settimana in corso (i candidati sono per personaggio, §4.2); un record di sempre è `{ n, upto, r = { [GUID] = riga di sempre } }`. L'autore di una parte deve essere il suo osservatore (`o`); un'etichetta è `{ l, r = motivo }`. Fino a M21.4 la piega andava in `officer.sec.life`; ora va nei record `life:<n>` e `officer.sec.life` resta solo come ripiego senza gli insiemi (la funzione non è mai stata accesa in una versione pubblicata: nessuna migrazione).
-| `seclabel` | `<GUID personaggio>` | l'etichetta (§7) | un ufficiale | 512 | un'etichetta tolta (`l = ""`) scade dopo 60 giorni; le altre per sempre |
+The shape of the records (M21.4, `Data/SecurityScore.lua`): a part of the week is `{ o = observer, wk = YYYYWW, p, cov = minutes, r = { [GUID] = row }, a = { [GUID] = alternation candidates } }`, with `a` only in the current week (the candidates are per character, §4.2); an all-time record is `{ n, upto, r = { [GUID] = all-time row } }`. The author of a part must be its observer (`o`); a label is `{ l, r = reason }`. Until M21.4 the fold went into `officer.sec.life`; now it goes into the `life:<n>` records and `officer.sec.life` remains only as a fallback without the sets (the function was never turned on in a published version: no migration).
 
-- **SEC-20** Un record `life:<n>` ha `rev` = `upto` come numero (`AAAASS`): vince sempre la piega più recente; due ufficiali che piegano la stessa settimana danno la stessa `rev` e vince il `time` più recente (regola di sempre). Chi piega legge prima il record che ha e piega solo le settimane dopo `upto`.
-- **SEC-21** Gli insiemi di M21 non entrano nel riepilogo `HELLO`/`BHELLO`, né in `s` né in `m` di `OHELLO`: un insieme che un client già rilasciato non conosce non entra mai in un tipo di riepilogo esistente ([SPEC-02 §4](SPEC-02-network-protocol.md#4-sincronizzazione)). Hanno un **riepilogo proprio** (§6.2), mai `"extra"` né un altro tipo esistente.
-- **SEC-22** Il client di un membro li rifiuta da chiunque (OFF-01); un ufficiale li accetta solo da un mittente ufficiale nel proprio roster (OFF-02, `authorAny`); viaggiano solo su `OFFICER` o in whisper a un ufficiale (OFF-04, OFF-05) e restano su questo computer finché il canale non è provato (OFF-07). Un client senza M21 li ignora.
+- **SEC-20** A `life:<n>` record has `rev` = `upto` as a number (`YYYYWW`): the most recent fold always wins; two officers who fold the same week give the same `rev` and the most recent `time` wins (the usual rule). Whoever folds first reads the record they have and folds only the weeks after `upto`.
+- **SEC-21** The M21 sets do not enter the `HELLO`/`BHELLO` summary, neither in `s` nor in `m` of `OHELLO`: a set that an already released client does not know never enters an existing summary type ([SPEC-02 §4](SPEC-02-network-protocol.md#4-synchronisation)). They have a **summary of their own** (§6.2), never `"extra"` nor another existing type.
+- **SEC-22** A member's client rejects them from anyone (OFF-01); an officer accepts them only from an officer sender in their own roster (OFF-02, `authorAny`); they travel only on `OFFICER` or by whisper to an officer (OFF-04, OFF-05) and stay on this computer until the channel is proven (OFF-07). A client without M21 ignores them.
 
-### 6.2 Il riepilogo `sc`
+### 6.2 The `sc` summary
 
-Un campo nuovo **`sc`** di `OHELLO`, per **gruppo** come `m` ([SPEC-12 §1.5](SPEC-12-officer-tools.md#15-sincronizzazione-tra-ufficiali)):
+A new **`sc`** field of `OHELLO`, per **group** like `m` ([SPEC-12 §1.5](SPEC-12-officer-tools.md#15-sincronizzazione-tra-ufficiali)):
 
-| Gruppo | Contenuto | Gruppi al massimo |
+| Group | Content | Groups at most |
 |---|---|---|
-| `secwatch:<AAAASS>` | i record settimanali di quella settimana | 9 |
-| `seclife:<n>` | il record `life:<n>` | 16 |
-| `seclabel:<n>`, `n` = `Hash.Fast(GUID) % 8` | le etichette | 8 |
+| `secwatch:<YYYYWW>` | the weekly records of that week | 9 |
+| `seclife:<n>` | the `life:<n>` record | 16 |
+| `seclabel:<n>`, `n` = `Hash.Fast(GUID) % 8` | the labels | 8 |
 
-Ogni gruppo è una voce di 11 byte come quelle di `m`: al massimo 33 voci, circa 360 B. La risposta in whisper dell'ufficiale designato, i pezzi di 2,5 KB e la coda `O|<mittente>` sono quelli di SPEC-12 §1.5. Un `OHELLO` senza `sc` (un client senza M21) non riceve mai record di questi insiemi.
+Every group is an 11-byte entry like those of `m`: at most 33 entries, about 360 B. The designated officer's whisper answer, the 2.5 KB pieces and the `O|<sender>` queue are those of SPEC-12 §1.5. An `OHELLO` without `sc` (a client without M21) never receives records of these sets.
 
-- **Pubblicazione**: un osservatore con il canale provato manda il record della settimana in corso al più **una volta ogni 60 minuti** e all'uscita, solo se è cambiato (il record cresce a ogni lettura e si rimanda intero, come la cronologia); una settimana chiusa una volta; una piega e un'etichetta dopo i 5 s di sempre. M21.4: il record si scrive dopo ogni lettura completa del roster, ma la settimana in corso al più una volta ogni 60 minuti e solo nelle parti cambiate; una settimana chiusa quando è diversa da ciò che è già scritto; all'uscita (`PLAYER_LOGOUT`) la settimana in corso si scrive comunque e arriva agli altri con il riepilogo successivo. Prima che il canale sia provato i record restano su questo computer (OFF-07) e partono con il confronto di `sc` (OFF-09).
+- **Publication**: an observer with the proven channel sends the record of the current week at most **once every 60 minutes** and on exit, only if it changed (the record grows at every read and is resent whole, like the history); a closed week once; a fold and a label after the usual 5 s. M21.4: the record is written after every complete read of the roster, but the current week at most once every 60 minutes and only in the changed parts; a closed week when it differs from what is already written; on exit (`PLAYER_LOGOUT`) the current week is written anyway and reaches the others with the next summary. Before the channel is proven the records stay on this computer (OFF-07) and go out with the comparison of `sc` (OFF-09).
 
-### 6.3 L'unione delle osservazioni di più ufficiali
+### 6.3 Merging the observations of several officers
 
-Più ufficiali online insieme osservano le stesse sessioni: le loro copie **non si sommano**.
+Several officers online together observe the same sessions: their copies **are not added**.
 
-- **SEC-23 Per personaggio e settimana vince una copia**: quella con più minuti osservati del personaggio (`m`); a parità la copia con più copertura (`cov`); poi quella con il più piccolo hash del GUID dell'osservatore. Tutti i campi del personaggio (sessioni, zone, chat, livelli, raid, compagni) vengono da quella copia, così restano coerenti tra loro. Stessi record, stesso risultato su ogni client.
-- **Copertura della gilda** in una settimana: la `cov` più alta tra le copie (SEC-14).
-- **SEC-24 Al più 3 copie per settimana**: un client tiene i 3 record settimanali con la `cov` più alta (a parità il più piccolo hash dell'osservatore) e scarta gli altri, anche alla ricezione. La regola è uguale su ogni client, quindi i riepiloghi convergono. Una copia con poca copertura conta poco comunque. **M21.4** (Q220): la regola vale per le settimane **chiuse**; la settimana in corso tiene la copia di ogni osservatore, perché la sua `cov` cresce su ogni client in momenti diversi e la regola faceva scartare a turno le copie degli altri a ogni scrittura (misura: 579 B/min per ufficiale e circa 700 copie scartate in 6 ore, contro 56 B/min senza). L'unione conta comunque al più 3 copie di ogni settimana. Una copia non tenuta alla ricezione non è un errore del mittente.
-- **I compagni di alternanza** (M21.4, Q220): ogni osservatore manda i suoi nel campo `a` della settimana in corso; per personaggio e compagno vince la copia con più alternanze nella finestra, e un compagno visto *in linea insieme* da un osservatore qualsiasi si scarta (prova che non è lo stesso account di gioco).
-- **Il limite dell'unione**: due ufficiali che hanno osservato due metà diverse della stessa settimana non danno una settimana intera; vince la metà più lunga. Giorni separati per copia costerebbero sette volte i byte; la copertura mostrata lo rende visibile (R54, Q208).
+- **SEC-23 One copy wins per character and week**: the one with the most observed minutes of the character (`m`); on a tie the copy with more coverage (`cov`); then the one with the smallest hash of the observer's GUID. All the character's fields (sessions, zones, chat, levels, raid, companions) come from that copy, so they stay consistent with each other. Same records, same result on every client.
+- **Guild coverage** in a week: the highest `cov` among the copies (SEC-14).
+- **SEC-24 At most 3 copies per week**: a client keeps the 3 weekly records with the highest `cov` (on a tie the smallest observer hash) and discards the others, even on receipt. The rule is the same on every client, so the summaries converge. A copy with little coverage counts little anyway. **M21.4** (Q220): the rule holds for **closed** weeks; the current week keeps every observer's copy, because its `cov` grows on every client at different times and the rule made the others' copies be discarded in turn at every write (measurement: 579 B/min per officer and about 700 copies discarded in 6 hours, against 56 B/min without). The merge still counts at most 3 copies of each week. A copy not kept on receipt is not an error of the sender.
+- **The alternation companions** (M21.4, Q220): every observer sends theirs in the `a` field of the current week; per character and companion the copy with the most alternations in the window wins, and a companion seen *online together* by any observer is discarded (proof that it is not the same game account).
+- **The limit of the merge**: two officers who observed two different halves of the same week do not give a whole week; the longer half wins. Separate days per copy would cost seven times the bytes; the coverage shown makes it visible (R54, Q208).
 
-### 6.4 Un ufficiale retrocesso
+### 6.4 A demoted officer
 
-Come OFF-10 ([SPEC-12 §1.6](SPEC-12-officer-tools.md#16-un-ufficiale-retrocesso)): quando nessun personaggio dell'account nella gilda è più ufficiale, il client cancella i record di `secwatch` e `seclabel`, le sessioni aperte (`secOpen`) e i dati in memoria, e smette di osservare. Non tiene nulla, nemmeno i totali di sempre: il file di salvataggio si potrebbe leggere fuori dal gioco. Se viene promosso di nuovo, le 8 settimane, i totali di sempre e le etichette gli tornano dagli altri ufficiali con la sincronizzazione (Q209).
+Like OFF-10 ([SPEC-12 §1.6](SPEC-12-officer-tools.md#16-un-ufficiale-retrocesso)): when no character of the account in the guild is an officer any more, the client deletes the `secwatch` and `seclabel` records, the open sessions (`secOpen`) and the data in memory, and stops observing. It keeps nothing, not even the all-time totals: the save file could be read outside the game. If promoted again, the 8 weeks, the all-time totals and the labels come back to them from the other officers with synchronisation (Q209).
 
-### 6.5 Un personaggio che esce, rientra o cambia nome
+### 6.5 A character who leaves, returns or changes name
 
-- **Esce**: niente più settimane nuove; le sue righe settimanali scadono come le altre e la piega le porta nei totali di sempre; i totali e l'etichetta restano **per sempre** (decisione 6, come le note estese degli ex membri). La pagina lo mostra solo con il filtro `Former members` / `Ex membri`, con `left on <data>` dalla cronologia (`gone`, SPEC-12 §2.1).
-- **Rientra** con lo stesso GUID: la storia continua (totali, etichetta, lungo periodo) e il tooltip dice `Back in the guild since <data>`. Un'etichetta *Meschino* di prima si vede subito.
-- **Cambia nome** (stesso GUID): nulla cambia, la pagina mostra il nome attuale. Un personaggio ricreato ha un GUID nuovo e riparte da zero (Q210).
+- **Leaves**: no new weeks; their weekly rows expire like the others and the fold carries them into the all-time totals; the totals and the label stay **forever** (decision 6, like the extended notes of former members). The page shows them only with the `Former members` filter, with `left on <date>` from the history (`gone`, SPEC-12 §2.1).
+- **Returns** with the same GUID: the history continues (totals, label, long term) and the tooltip says `Back in the guild since <date>`. A *Malicious* label from before is seen at once.
+- **Changes name** (same GUID): nothing changes, the page shows the current name. A recreated character has a new GUID and starts from zero (Q210).
 
-## 7. Le etichette
+## 7. The labels
 
-| Etichetta (IT) | Nome nell'interfaccia (EN) | Significato | Effetto |
+| Label (Italian) | Name in the interface (EN) | Meaning | Effect |
 |---|---|---|---|
-| Sospetto | `Suspected` | un ufficiale vuole che gli altri lo tengano d'occhio | il punteggio resta quello calcolato; la riga ha l'etichetta e il filtro `Suspected` la trova; nessun'altra conseguenza |
-| Verificato | `Verified` | un ufficiale ha controllato chi è (per esempio un alt noto di un membro, un amico fidato) | **esclude dal segnale**: la luce diventa `Cleared` / `Verificato` (forma: spunta, colore neutro), il punteggio si mostra attenuato solo nel tooltip |
-| Lecito | `Legitimate` | l'attività è insolita ma ha una spiegazione (un personaggio della banca, un giocatore con poco tempo) | **esclude dal segnale**, come *Verificato*, con la parola `Cleared` |
-| Meschino | `Malicious` | **confermato ostile**: un ufficiale ha controllato e il personaggio agisce contro la gilda (per esempio passa informazioni a una gilda rivale, truffa i membri) | la luce **resta rossa** qualunque sia il punteggio, con la parola `Malicious` / `Meschino` al posto di quella della luce; l'etichetta si vede a **ogni ufficiale** nella pagina, nella colonna e nella scheda del membro, anche dopo un'uscita e un rientro; **nessuna** azione automatica (SEC-01) |
+| Sospetto | `Suspected` | an officer wants the others to keep an eye on them | the score stays the computed one; the row has the label and the `Suspected` filter finds it; no other consequence |
+| Verificato | `Verified` | an officer has checked who it is (for example a known alt of a member, a trusted friend) | **excludes from the signal**: the light becomes `Cleared` / `Verificato` (shape: tick, neutral colour), the score is shown dimmed only in the tooltip |
+| Lecito | `Legitimate` | the activity is unusual but has an explanation (a bank character, a player with little time) | **excludes from the signal**, like *Verified*, with the word `Cleared` |
+| Meschino | `Malicious` | **confirmed hostile**: an officer has checked and the character acts against the guild (for example passes information to a rival guild, scams members) | the light **stays red** whatever the score, with the word `Malicious` / `Meschino` in place of that of the light; the label is seen by **every officer** on the page, in the column and in the member card, even after a departure and a return; **no** automatic action (SEC-01) |
 
-- **SEC-25** Solo un ufficiale mette, cambia o toglie un'etichetta, dalla pagina e dalla scheda del membro (M21.5). Un'etichetta tiene **chi** l'ha messa (l'autore del record) e **quando** (`time`); si mostra sempre così (`by <ufficiale>, <data>`; un autore non più nel roster è `a former officer`). Vince la scrittura più recente (`rev`), come le note estese.
-- **Motivo**: facoltativo, al più 120 byte (testo pulito come le note estese, ONT-02), **obbligatorio per *Meschino***: un'accusa grave deve dire perché. Il motivo si vede agli ufficiali nel tooltip.
-- **Togliere** un'etichetta scrive `l = ""` (una revisione nuova, così arriva a tutti), che scade dopo 60 giorni.
-- Un'etichetta vale per il **personaggio**, non per l'account: un alt non la eredita. La scheda del membro mostra però le etichette degli altri personaggi dell'account.
-- Un'etichetta non entra nelle esportazioni (EXP-01 vale anche per M21: né punteggi, né fatti, né etichette).
+- **SEC-25** Only an officer sets, changes or removes a label, from the page and from the member card (M21.5). A label keeps **who** set it (the record's author) and **when** (`time`); it is always shown so (`by <officer>, <date>`; an author no longer in the roster is `a former officer`). The most recent write (`rev`) wins, like the extended notes.
+- **Reason**: optional, at most 120 bytes (text cleaned like the extended notes, ONT-02), **mandatory for *Malicious***: a serious accusation must say why. The reason is seen by officers in the tooltip.
+- **Removing** a label writes `l = ""` (a new revision, so it reaches everyone), which expires after 60 days.
+- A label holds for the **character**, not for the account: an alt does not inherit it. The member card does show the labels of the account's other characters.
+- A label does not enter the exports (EXP-01 holds for M21 too: no scores, no facts, no labels).
 
-## 8. Le viste (M21.5)
+## 8. The views (M21.5)
 
-### 8.1 La pagina *Security*
+### 8.1 The *Security* page
 
-Nome: **Security** / **Sicurezza** (non *Audit*: dice a che cosa serve, Q203). Una pagina della destinazione *Officers*, dopo *Timeline*, visibile solo a un ufficiale (e nella demo).
+Name: **Security** / **Sicurezza** (not *Audit*: it says what it is for, Q203). A page of the *Officers* destination, after *Timeline*, visible only to an officer (and in the demo).
 
-- In alto: la copertura delle ultime 4 settimane, lo stato del canale degli ufficiali (`Officer channel: working` / `no message seen yet`, come SPEC-12 §1.4) e la frase `A hint, not proof: check before acting.`
-- **Tabella** ordinabile, una riga per personaggio della gilda: personaggio (colore della classe), main o account (`Accounts:MainOf`), luce con parola e punteggio, accessi e durata media nella finestra, livelli per ora in linea, quota in capitale e zona iniziale, messaggi in chat, copertura del personaggio (minuti osservati), etichetta. Ordine predefinito: punteggio decrescente, i grigi in fondo, gli esclusi (*Verified*, *Legitimate*) dopo i grigi.
-- **Filtri**: luce (`All`, `Unusual`, `Worth a look`, `Usual`, `Not enough data`), etichetta (`Any`, `No label`, ognuna delle quattro), `Show cleared` (spento), `Former members` (spento).
-- Il clic sinistro su una riga apre la scheda del membro; il clic destro un menu con `Set label…`, `Clear label`, `Open member card`, `Whisper`, `Invite` ([ui-style §9.17](ui-style.md#917-i-clic-sulle-righe-delle-tabelle-issue-487-revisione-u-06-2026-12-03), #487).
-- **Stato vuoto**: prima di abbastanza copertura la pagina dice `Accord is still observing. Scores appear after about 10 hours of officer time online.` / `Accord sta ancora osservando. I punteggi compaiono dopo circa 10 ore di ufficiali online.`; con il modulo spento (un membro, la demo senza dati) non c'è.
+- At the top: the coverage of the last 4 weeks, the state of the officer channel (`Officer channel: working` / `no message seen yet`, like SPEC-12 §1.4) and the sentence `A hint, not proof: check before acting.`
+- A sortable **table**, one row per guild character: character (class colour), main or account (`Accounts:MainOf`), light with word and score, logins and average duration in the window, levels per online hour, share in a capital and starting zone, chat messages, the character's coverage (observed minutes), label. Default order: score descending, the greys at the bottom, the excluded (*Verified*, *Legitimate*) after the greys.
+- **Filters**: light (`All`, `Unusual`, `Worth a look`, `Usual`, `Not enough data`), label (`Any`, `No label`, each of the four), `Show cleared` (off), `Former members` (off).
+- A left click on a row opens the member card; a right click a menu with `Set label…`, `Clear label`, `Open member card`, `Whisper`, `Invite` ([ui-style §9.17](ui-style.md#917-clicks-on-table-rows-issue-487-review-u-06-2026-12-03), #487).
+- **Empty state**: before enough coverage the page says `Accord is still observing. Scores appear after about 10 hours of officer time online.` / `Accord sta ancora osservando. I punteggi compaiono dopo circa 10 ore di ufficiali online.`; with the module off (a member, the demo without data) it is not there.
 
-### 8.2 La colonna del roster
+### 8.2 The roster column
 
-Nella vista ufficiali del roster una colonna **Security** / **Sicurezza**, stretta: l'icona della luce e il punteggio (o l'icona sola per grigio, *Cleared*, *Malicious*), ordinabile, con il tooltip dei fatti (§5.4). Si vede solo a un ufficiale, come le altre colonne degli ufficiali.
+In the roster's officer view a **Security** / **Sicurezza** column, narrow: the light icon and the score (or the icon alone for grey, *Cleared*, *Malicious*), sortable, with the facts tooltip (§5.4). Seen only by an officer, like the other officer columns.
 
-### 8.3 La scheda del membro
+### 8.3 The member card
 
-Una sezione **Security** solo per gli ufficiali: i fatti di §5.4 per il personaggio, sotto le righe brevi degli altri personaggi dell'account, e i comandi dell'etichetta.
+A **Security** section for officers only: the facts of §5.4 for the character, below the short rows of the account's other characters, and the label commands.
 
-### 8.4 Accessibilità
+### 8.4 Accessibility
 
-Ogni vista nuova ha la sua revisione (decisione 11), con le regole di [ui-style](ui-style.md) e di SPEC-25 §11: la luce sempre con la forma, il numero e la parola, mai il solo colore; contrasto dei testi e delle icone nei tre temi e nei modi per i colori; la misura dei caratteri scelta dal giocatore; tutto ciò che è nel tooltip anche nella scheda del membro (che si apre con la tastiera); schermi piccoli: le colonne meno importanti (zone, chat) si nascondono prima del nome e della luce; stati vuoti chiari.
+Every new view has its own review (decision 11), with the rules of [ui-style](ui-style.md) and of SPEC-25 §11: the light always with the shape, the number and the word, never colour alone; contrast of texts and icons in the three themes and in the colour modes; the character size chosen by the player; everything that is in the tooltip also in the member card (which opens with the keyboard); small screens: the less important columns (zones, chat) hide before the name and the light; clear empty states.
 
-## 9. Trasparenza
+## 9. Transparency
 
-Il wiki ([Guild security](../wiki/Guild-Security.md)) lo dice a **ogni membro** (il pannello "What I share" non lo dice più: il proprietario ha tolto la voce `secobs` e, per gli ufficiali, `security` il 2026-12-02, #417; il wiki non ha più la pagina Privacy and data, tolta il 2026-12-02):
+The wiki ([Guild security](../wiki/Guild-Security.md)) tells **every member** (the "What I share" panel no longer says it: the owner removed the `secobs` entry and, for officers, `security` on 2026-12-02, #417; the wiki no longer has the Privacy and data page, removed on 2026-12-02):
 
 > **What officers observe.** When an officer with Accord is online, their Accord notes when your characters come online and go offline, the kind of zone they are in, their level, and how many messages they write in guild chat, **never the text**. It also uses your group time with guildmates and your declared alts. From these, officers get a hint about unusual activity, which stays with them and is never shown to members. Accord never kicks anyone or changes ranks: officers decide by hand.
 
+The same notice in Italian (the Italian-locale text):
+
 > **Che cosa osservano gli ufficiali.** Quando un ufficiale con Accord è online, il suo Accord registra quando i tuoi personaggi entrano ed escono, il tipo di zona in cui sono, il loro livello e quanti messaggi scrivono nella chat di gilda, **mai il testo**. Usa anche il tempo in gruppo con i compagni di gilda e i tuoi alt dichiarati. Da questo gli ufficiali ricevono un indizio sull'attività insolita, che resta a loro e non si mostra mai ai membri. Accord non espelle nessuno e non cambia i gradi: decidono gli ufficiali, a mano.
 
-- Il membro non salva né invia nulla di questo (SEC-02): non c'è nulla da spegnere e nessuna riga nel pannello.
-- L'avviso sta **solo nel wiki** (più il testo del rilascio), mai nel riepilogo all'accesso né una volta sola (Q215 non vuole righe di sicurezza nel riepilogo).
+- The member saves and sends nothing of this (SEC-02): there is nothing to switch off and no row in the panel.
+- The notice is **only in the wiki** (plus the release text), never in the login summary nor shown once only (Q215 does not want security lines in the summary).
 
-## 10. Traffico e spazio
+## 10. Traffic and space
 
-- **Spazio** (§4.5): budget di 1024 B per personaggio per copia, al più 3 copie per settimana, totali di sempre che crescono solo con i personaggi nuovi. Una sessione aperta vive solo mentre il personaggio è in linea, in `secOpen` (che sopravvive a un `/reload`).
-- **Traffico** (misurato in M21.4 in `Tests/test_sync_sim.lua`, scenario di SPEC-12 §1.5 con 5 ufficiali): **budget** di **100 B/min in media per ufficiale** per gli insiemi di M21, oltre ai 150 B/min degli strumenti di M8; il client più carico resta entro i 2 KB/min di SPEC-02 §4; nessun record di M21 su `GUILD` o in whisper a un membro (il simulatore lo controlla su ogni messaggio); un membro non riceve nulla. Stima: un record settimanale di 150 personaggi attivi è circa 10 KB prima della compressione del codec, mandato al più una volta all'ora: circa 170 B/min prima della compressione, intorno a 60–80 B/min dopo. Se la misura supera il budget, la settimana in corso si manda ogni 2 ore. **Misura di M21.4**: 5 ufficiali che osservano gli stessi 150 personaggi per 6 ore, con la settimana che cresce ogni 10 minuti e 5 etichette, mandano **56 B/min in media per ufficiale** per M21 (i `REC` di `secwatch` e `seclabel` più il campo `sc`, contato prima della compressione); il client più carico manda 106 B/min in tutto; nessun record di M21 su `GUILD` o al membro, che non tiene nulla; ogni ufficiale tiene le stesse copie e le 5 etichette. La settimana in corso resta a una volta all'ora.
-- **Un ufficiale nuovo** riceve le 8 settimane (al più 3 copie l'una), i 16 record di sempre e le etichette, a pezzi, con il limite di trasferimento di SPEC-12 §1.5 se serve.
+- **Space** (§4.5): budget of 1024 B per character per copy, at most 3 copies per week, all-time totals that grow only with new characters. An open session lives only while the character is online, in `secOpen` (which survives a `/reload`).
+- **Traffic** (measured in M21.4 in `Tests/test_sync_sim.lua`, scenario of SPEC-12 §1.5 with 5 officers): **budget** of **100 B/min on average per officer** for the M21 sets, on top of the 150 B/min of the M8 tools; the busiest client stays within the 2 KB/min of SPEC-02 §4; no M21 record on `GUILD` or by whisper to a member (the simulator checks it on every message); a member receives nothing. Estimate: a weekly record of 150 active characters is about 10 KB before codec compression, sent at most once an hour: about 170 B/min before compression, around 60–80 B/min after. If the measurement exceeds the budget, the current week is sent every 2 hours. **M21.4 measurement**: 5 officers observing the same 150 characters for 6 hours, with the week growing every 10 minutes and 5 labels, send **56 B/min on average per officer** for M21 (the `REC` of `secwatch` and `seclabel` plus the `sc` field, counted before compression); the busiest client sends 106 B/min in all; no M21 record on `GUILD` or to the member, who keeps nothing; every officer keeps the same copies and the 5 labels. The current week stays at once an hour.
+- **A new officer** receives the 8 weeks (at most 3 copies each), the 16 all-time records and the labels, in pieces, with the transfer limit of SPEC-12 §1.5 if needed.
 
-## 11. Demo, diagnostica, prove
+## 11. Demo, diagnostics, tests
 
-- **Demo** (M7.4): la gilda inventata riceve 8 settimane di aggregati inventati da due ufficiali inventati, i cinque profili di §5.5, una etichetta per tipo e un personaggio uscito. Nella demo nulla si osserva né si invia.
-- **`/accord debug`**, sezione `Security`: modulo acceso o no e perché, stato del canale, fonti delle sessioni attive (roster, righe di sistema, presenza del club), id delle zone che non rispondono, sessioni aperte, record per insieme, copie scartate (SEC-24), personaggi lasciati fuori (`dropped`), dimensione stimata. Mai nomi, GUID, zone o testi (SPEC-09 §6).
-- **Prove** (offline): `Tests/test_security.lua` (sessioni da roster simulato con e senza righe di sistema, sessioni tagliate, istogramma, zone dai nomi simulati del client, livelli, conteggio della chat senza il testo, settimana UTC, piega, budget dopo un anno, un membro non salva nulla), `Tests/test_security_cross.lua` (tempo in gruppo letto, account, alternanza vera e coincidenza, raid), `Tests/test_security_score.lua` (profili, luci, caso neutro, etichette, unione delle copie), lo scenario in `Tests/test_sync_sim.lua`, e il test statico di OPS-01 sui file nuovi.
+- **Demo** (M7.4): the invented guild receives 8 weeks of invented aggregates from two invented officers, the five profiles of §5.5, one label per type and a character who left. In the demo nothing is observed or sent.
+- **`/accord debug`**, `Security` section: module on or not and why, channel state, active session sources (roster, system lines, club presence), ids of zones that do not answer, open sessions, records per set, copies discarded (SEC-24), characters left out (`dropped`), estimated size. Never names, GUIDs, zones or texts (SPEC-09 §6).
+- **Tests** (offline): `Tests/test_security.lua` (sessions from a simulated roster with and without system lines, cut sessions, histogram, zones from the client's simulated names, levels, chat count without the text, UTC week, fold, budget after a year, a member saves nothing), `Tests/test_security_cross.lua` (time in a group read, account, true alternation and coincidence, raid), `Tests/test_security_score.lua` (profiles, lights, neutral case, labels, merge of the copies), the scenario in `Tests/test_sync_sim.lua`, and the static OPS-01 test on the new files.
 
-## 12. Che cosa dice il dump e che cosa resta da verificare
+## 12. What the dump says and what remains to verify
 
-Il dump (`../WoW-Addons/docs/api.json`, Forever 1.60.1, build 70170) ha: gli eventi `CHAT_MSG_SYSTEM`, `CHAT_MSG_GUILD` (con `guid`), `GUILD_ROSTER_UPDATE`, `CLUB_MEMBER_PRESENCE_UPDATED`, `CALENDAR_UPDATE_EVENT_LIST`, `GROUP_ROSTER_UPDATE`; le funzioni `C_GuildInfo.GuildRoster`, `C_Club.GetGuildClubId`, `C_Club.GetMemberInfo` (con `presence` e `zone`), `C_Map.GetMapInfo`, `C_Map.GetMapChildrenInfo`, `C_DateAndTime.GetSecondsUntilWeeklyReset`, `GetMaxPlayerLevel`, `GetRealZoneText`, `C_Calendar.GetNumDayEvents`, `C_Calendar.GetDayEvent`, e tra le globali `GetGuildRosterInfo`, `GetGuildRosterLastOnline`, `GetRaidRosterInfo`, `IsInRaid`, `GetNumGroupMembers`, `UnitIsInMyGuild`. Restano **[verificare]** nel gioco (lista dei controlli di M21.6):
+The dump (`../WoW-Addons/docs/api.json`, Forever 1.60.1, build 70170) has: the events `CHAT_MSG_SYSTEM`, `CHAT_MSG_GUILD` (with `guid`), `GUILD_ROSTER_UPDATE`, `CLUB_MEMBER_PRESENCE_UPDATED`, `CALENDAR_UPDATE_EVENT_LIST`, `GROUP_ROSTER_UPDATE`; the functions `C_GuildInfo.GuildRoster`, `C_Club.GetGuildClubId`, `C_Club.GetMemberInfo` (with `presence` and `zone`), `C_Map.GetMapInfo`, `C_Map.GetMapChildrenInfo`, `C_DateAndTime.GetSecondsUntilWeeklyReset`, `GetMaxPlayerLevel`, `GetRealZoneText`, `C_Calendar.GetNumDayEvents`, `C_Calendar.GetDayEvent`, and among the globals `GetGuildRosterInfo`, `GetGuildRosterLastOnline`, `GetRaidRosterInfo`, `IsInRaid`, `GetNumGroupMembers`, `UnitIsInMyGuild`. These remain **[to verify]** in the game (M21.6 checklist):
 
-- le righe di sistema dei membri che entrano ed escono: le stringhe globali `ERR_FRIEND_ONLINE_SS` e `ERR_FRIEND_OFFLINE_S` non sono nel dump, e il server di Forever potrebbe non mandarle per la gilda;
-- `CLUB_MEMBER_PRESENCE_UPDATED` per il club della gilda;
-- che cosa dice la zona del roster per un personaggio in un'istanza;
-- gli `uiMapID` delle capitali e delle zone iniziali e i nomi che `C_Map.GetMapInfo` e `C_Map.GetMapChildrenInfo` danno su Forever (l'enum `UIMapType` non è nel dump);
-- il costo della lettura del roster ogni 60 s in una gilda grande (M21.2);
-- `OFFICER` per i messaggi addon (S5): senza, ogni ufficiale vede solo ciò che ha osservato lui (R3).
+- the system lines of members coming online and going offline: the global strings `ERR_FRIEND_ONLINE_SS` and `ERR_FRIEND_OFFLINE_S` are not in the dump, and Forever's server may not send them for the guild;
+- `CLUB_MEMBER_PRESENCE_UPDATED` for the guild club;
+- what the roster zone says for a character in an instance;
+- the `uiMapID` of the capitals and starting zones and the names that `C_Map.GetMapInfo` and `C_Map.GetMapChildrenInfo` give on Forever (the `UIMapType` enum is not in the dump);
+- the cost of reading the roster every 60 s in a large guild (M21.2);
+- `OFFICER` for addon messages (S5): without it, every officer sees only what they observed themselves (R3).

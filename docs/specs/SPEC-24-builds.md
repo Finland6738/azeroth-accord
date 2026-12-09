@@ -218,7 +218,7 @@ Sets, priorities and guides live in **a single new set**, `buildkit`, with its s
 
 The id of a set and of a priority is **fixed** per class, spec and content: two officers writing the set of the same spec at the same time write the same record, and `Store.Compare` wins (§7.5), instead of leaving two sets. `<ctx>` is `raid`, `pvp` or `level` (never `dungeon`, §4.1).
 
-`id`, `author`, `rev` and `time` are those of every record ([SPEC-02 §3](SPEC-02-network-protocol.md#3-insiemi-di-dati)): `rev` is the record's revision, as for the handbook pages. A record with fields the type does not have is refused (`owner`).
+`id`, `author`, `rev` and `time` are those of every record ([SPEC-02 §3](SPEC-02-network-protocol.md#3-data-sets)): `rev` is the record's revision, as for the handbook pages. A record with fields the type does not have is refused (`owner`).
 
 ### 7.2 The equipment set
 
@@ -413,7 +413,7 @@ The exit criterion checks it: a mock `v0.18.0` in the simulator receives the bui
 
 ### 12.2 The `bk` summary
 
-A set that an already released client does not know never enters an existing summary type ([SPEC-02 §4](SPEC-02-network-protocol.md#4-sincronizzazione), COM-07), so `buildkit` has **its own**:
+A set that an already released client does not know never enters an existing summary type ([SPEC-02 §4](SPEC-02-network-protocol.md#4-synchronisation), COM-07), so `buildkit` has **its own**:
 
 | Set | `summary` in `Net/Store.lua` | Field in `HELLO` and `DIGEST` | Field in `BHELLO` | Author key (proposal) | Born in |
 |---|---|---|---|---|---|
@@ -427,7 +427,7 @@ Like the others of `Sync.OWN`: the field is sent **even empty** if the client is
 
 ### 12.3 Estimate and measurements
 
-For the guild of 50 clients of [SPEC-02 §4](SPEC-02-network-protocol.md#4-sincronizzazione):
+For the guild of 50 clients of [SPEC-02 §4](SPEC-02-network-protocol.md#4-synchronisation):
 
 | Part | Where it travels | Estimate |
 |---|---|---|

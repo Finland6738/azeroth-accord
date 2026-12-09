@@ -135,7 +135,7 @@ By default Accord **asks**: when it recognises a rare, a notice of the `rares` m
 
 A sighting **never goes on `GUILD`**: a message on `GUILD` reaches every client of the guild, even those who did not choose, and a modified addon would read it. It goes in **`WHISPER`** (`RARE` message) to the online members who chose it:
 
-1. Whoever has `rares` on says so in their own `HELLO` or `BHELLO` and in the presence reply to whoever has just come in ([SPEC-02 §4](SPEC-02-network-protocol.md#4-sincronizzazione)) with the field **`rs = 1`** (a `v0.14` client ignores it); a message of those without the field removes the peer. Whoever chooses to join in the middle of a session is known to the others at their next `HELLO` (at most 20 minutes). The sender keeps in memory the peers heard with `rs` in the last 2 hours and still online in the roster.
+1. Whoever has `rares` on says so in their own `HELLO` or `BHELLO` and in the presence reply to whoever has just come in ([SPEC-02 §4](SPEC-02-network-protocol.md#4-synchronisation)) with the field **`rs = 1`** (a `v0.14` client ignores it); a message of those without the field removes the peer. Whoever chooses to join in the middle of a session is known to the others at their next `HELLO` (at most 20 minutes). The sender keeps in memory the peers heard with `rs` in the last 2 hours and still online in the roster.
 2. The sender sends the `RARE` to the most recent ones up to `Rares.FANOUT` = **25** recipients (SPEC-10 Q67); in a guild with more members who chose, the others do not receive it from them. A recipient who receives a sighting **does not forward it**: a forward would bring the message to someone the sender did not choose.
 3. The `RARE` lives 60 s, priority `BULK`, and is not saved for the login afterwards. It respects the silence during bosses ([SPEC-14 §10](SPEC-14-calendar-raids-season.md#10-silence-during-bosses)).
 
@@ -432,7 +432,7 @@ Built in M15.7 (`UI/Builds.lua`, `UI/TalentTree.lua`). With `buildkit` on (M18 e
 
 ### 10.1 Estimate
 
-For the 50-client guild of [SPEC-02 §4](SPEC-02-network-protocol.md#4-sincronizzazione):
+For the 50-client guild of [SPEC-02 §4](SPEC-02-network-protocol.md#4-synchronisation):
 
 | Part | Where it travels | Estimate |
 |---|---|---|

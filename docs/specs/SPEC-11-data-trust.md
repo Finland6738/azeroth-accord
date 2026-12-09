@@ -25,7 +25,7 @@ Regole:
 
 ### 1.2 L'età
 
-`age = max(0, ServerTime() - observedAt)`: un `time` fino a un'ora nel futuro è ammesso dalla forma ([SPEC-02 §6](SPEC-02-network-protocol.md#6-fiducia-e-integrità)) e vale come età zero. Il testo riusa le chiavi `AGO_*` che già esistono e la stessa scala di `RosterModel.LastOnlineText`, spostata in una funzione unica, `Dates.Age(seconds)` (`Core/Dates.lua`, [ui-style §9.18](ui-style.md#918-date-e-ore-issue-489-revisione-u-10-2026-12-03)), che `Provenance.AgeText`, `Shell.Ago` e il profilo di gilda usano:
+`age = max(0, ServerTime() - observedAt)`: un `time` fino a un'ora nel futuro è ammesso dalla forma ([SPEC-02 §6](SPEC-02-network-protocol.md#6-trust-and-integrity)) e vale come età zero. Il testo riusa le chiavi `AGO_*` che già esistono e la stessa scala di `RosterModel.LastOnlineText`, spostata in una funzione unica, `Dates.Age(seconds)` (`Core/Dates.lua`, [ui-style §9.18](ui-style.md#918-date-e-ore-issue-489-revisione-u-10-2026-12-03)), che `Provenance.AgeText`, `Shell.Ago` e il profilo di gilda usano:
 
 | Età | Testo (inglese / italiano) |
 |---|---|
@@ -178,7 +178,7 @@ AZACCORD1:<checksum>:<corpo>
 ```
 
 - `AZACCORD` è l'intestazione fissa, `1` la **versione del formato** (un intero; cresce quando il contenuto cambia in modo che un addon vecchio non capirebbe).
-- `<corpo>` = Base64 (lo stesso di `Codec`, alfabeto `A–Z a–z 0–9 + /`, con `=`) di un byte di formato seguito dal CBOR del contenuto, compresso con Deflate quando accorcia (byte `1`) o no (byte `0`): la stessa codifica dei messaggi di rete ([SPEC-02 §2](SPEC-02-network-protocol.md#2-formato)), con le stesse librerie.
+- `<corpo>` = Base64 (lo stesso di `Codec`, alfabeto `A–Z a–z 0–9 + /`, con `=`) di un byte di formato seguito dal CBOR del contenuto, compresso con Deflate quando accorcia (byte `1`) o no (byte `0`): la stessa codifica dei messaggi di rete ([SPEC-02 §2](SPEC-02-network-protocol.md#2-format)), con le stesse librerie.
 - `<checksum>` = le prime **8 cifre esadecimali minuscole** dello SHA-256 (`Hash`) del testo `<corpo>`. Non è una protezione contro chi falsifica (chiunque può ricalcolarla): serve a riconoscere un testo tagliato o cambiato nella copia.
 - Il testo è su una sola riga; all'importazione spazi e a capo si tolgono prima di leggerlo. Lunghezza massima **256 KB** (262 144 caratteri) sia in uscita sia in entrata.
 
@@ -243,7 +243,7 @@ L'importazione scrive in `AzerothAccordDB` e, per le parti `personal`, in `Azero
 
 ## 5. Pannello "Cosa condivido" (M7.6)
 
-Una sotto-pagina di Settings (`SettingsView.AddPage("share", ...)`, selettore *Settings · What I share · Info*), titolo `What I share` / `Cosa condivido`. Dal 2026-12-02 (#417) la pagina non ha più la scheda dei personaggi dell'account (`accounts`) né quelle della sicurezza della gilda (`secobs`, `security`): il record dell'account parte comunque. Per ogni insieme di dati che **questo personaggio** pubblica: chi lo riceve, quando parte, il contenuto attuale. La pagina **non ha interruttori** (proprietario, 2026-11-30, [ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md)). Il contenuto viene dai record che il client tiene con `author` = questo personaggio, cioè gli stessi che ha mandato o che aspettano nella coda (ogni scrittura locale esce come `REC`, [SPEC-02 §4](SPEC-02-network-protocol.md#4-sincronizzazione)); per ognuno si mostrano `rev` e l'età (`updated 2 h ago`). Un modello senza frame, `ShareModel.Describe()`, dà le righe; il test confronta il modello con `Store` (`Tests/test_settings.lua`).
+Una sotto-pagina di Settings (`SettingsView.AddPage("share", ...)`, selettore *Settings · What I share · Info*), titolo `What I share` / `Cosa condivido`. Dal 2026-12-02 (#417) la pagina non ha più la scheda dei personaggi dell'account (`accounts`) né quelle della sicurezza della gilda (`secobs`, `security`): il record dell'account parte comunque. Per ogni insieme di dati che **questo personaggio** pubblica: chi lo riceve, quando parte, il contenuto attuale. La pagina **non ha interruttori** (proprietario, 2026-11-30, [ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md)). Il contenuto viene dai record che il client tiene con `author` = questo personaggio, cioè gli stessi che ha mandato o che aspettano nella coda (ogni scrittura locale esce come `REC`, [SPEC-02 §4](SPEC-02-network-protocol.md#4-synchronisation)); per ognuno si mostrano `rev` e l'età (`updated 2 h ago`). Un modello senza frame, `ShareModel.Describe()`, dà le righe; il test confronta il modello con `Store` (`Tests/test_settings.lua`).
 
 | Insieme | A chi | Contenuto mostrato | Scelta del giocatore |
 |---|---|---|---|
@@ -310,7 +310,7 @@ Contatori per mittente (nome dato dal server), azzerati a ogni cambio di gilda:
 
 ### 6.4 Riepilogo a blocchi per le gilde grandi
 
-Il riepilogo per autore cresce di 11 B per autore ([SPEC-02 §4](SPEC-02-network-protocol.md#4-sincronizzazione)): con 1000 autori un `HELLO` sarebbe di 11 KB (45 pezzi) e 1000 accessi insieme ne manderebbero 11 MB sul canale. Per questo:
+Il riepilogo per autore cresce di 11 B per autore ([SPEC-02 §4](SPEC-02-network-protocol.md#4-synchronisation)): con 1000 autori un `HELLO` sarebbe di 11 KB (45 pezzi) e 1000 accessi insieme ne manderebbero 11 MB sul canale. Per questo:
 
 - **Soglia**: un client che tiene più di **200 autori** (non riservati) manda `BHELLO` invece di `HELLO`. Sotto la soglia nulla cambia.
 - **`BHELLO`** (nuovo tipo su `GUILD`, registrato con `Codec:RegisterType("BHELLO", { b = "string" })`): `b` = **96 blocchi** da 3 byte (288 B), `n` = numero di autori, `av` = versione. Un autore sta nel blocco `floor(m / 2^32 × 96)`, dove `m` = (chiave × 2654435761) mod 2^32 (hash di Fibonacci, calcolato esatto a metà da 16 bit: `Sync.BlockOf`); il digest di un blocco è la somma modulo 2^24 di `Hash.Fast` di chiave, digest e ora di ogni suo autore (0 per un blocco vuoto). Un client precedente ignora il tipo (NET-01).
@@ -342,7 +342,7 @@ Nei giri misurati: 2000 `BHELLO` e 132 `DIGEST` (Windows), 2175 e 152 (Linux) in
 
 **Con il riepilogo della destinazione Build il limite è 720 B** ([ADR 0034](../adr/0034-builds-destination-talent-builds-stay-kit-in-one-new-set.md), [SPEC-10 Q117](SPEC-10-risks-open-questions.md), applicata in attesa della risposta; sempre 3 pezzi): con `bkb` il `BHELLO` di 1000 autori con tutti i riepiloghi misura **661 B**, 649 B senza (M18.10, `Tests/test_buildkit.lua`). Con `gpb` del profilo pubblico (M20.2, `Tests/test_guild_profile.lua`) **669 B**, dentro i 720 B; `gpb` c'è solo con l'interruttore `discovery` acceso.
 
-**Margine stretto sulla convergenza**: su Linux l'ultima scrittura si ripara 20 s prima del limite. È il caso previsto da [SPEC-02 §4](SPEC-02-network-protocol.md#4-sincronizzazione): un messaggio perso (1%) aspetta il `BHELLO` successivo di chi lo ha (15–20 minuti), e con i blocchi la riparazione passa dall'ufficiale designato, quindi a volte servono due periodi parziali. Il test non è cambiato; se un passo futuro lo fa fallire su questo punto, la scelta tra alzare il limite (con una nota in [SPEC-10](SPEC-10-risks-open-questions.md)) e accorciare la riparazione spetta al proprietario ([SPEC-10 R9](SPEC-10-risks-open-questions.md)).
+**Margine stretto sulla convergenza**: su Linux l'ultima scrittura si ripara 20 s prima del limite. È il caso previsto da [SPEC-02 §4](SPEC-02-network-protocol.md#4-synchronisation): un messaggio perso (1%) aspetta il `BHELLO` successivo di chi lo ha (15–20 minuti), e con i blocchi la riparazione passa dall'ufficiale designato, quindi a volte servono due periodi parziali. Il test non è cambiato; se un passo futuro lo fa fallire su questo punto, la scelta tra alzare il limite (con una nota in [SPEC-10](SPEC-10-risks-open-questions.md)) e accorciare la riparazione spetta al proprietario ([SPEC-10 R9](SPEC-10-risks-open-questions.md)).
 
 Se lo scenario non sta nei limiti, M7.7 cambia i parametri di questa sezione (soglia, blocchi, ritardi) e lo scrive qui; un limite si alza solo con una nota in [SPEC-10](SPEC-10-risks-open-questions.md).
 
@@ -361,7 +361,7 @@ Su Forever un personaggio può avere un nome completo con uno spazio (`Name Surn
 
 - Il nome si separa dal reame solo all'**ultimo** trattino che segue (`^(.-)%-([^%-]+)$`); un nome senza trattino è del reame del giocatore. Vale in `Store:Member`, `Transport.IsSelf`, `Roster` e nei bersagli dei whisper: una sola funzione, `Compat.SplitName`.
 - **Whisper e inviti** del giocatore (i pulsanti del co-play, la richiesta di una ricetta): un nome con lo spazio è un nome valido (`Compat.PlainName`: niente `|`, caratteri di controllo, spazi agli estremi o doppi). Il whisper non passa da `/w Nome Cognome testo`, che il gioco leggerebbe come un whisper a `Nome`, ma da `ChatFrame_SendTellWithMessage` (o `ChatFrame_SendTell` senza testo), che prendono il nome intero; senza queste funzioni non si apre nulla.
-- **Whisper degli addon**: Accord manda ogni whisper alla grafia che il gioco ha dato per ultima nel mittente di quel personaggio, poi al nome del roster e alla sua forma da link (`Nome-Cognome`), mai al solo nome; `/accord debug` conta le grafie rifiutate per formato, mai per nome ([SPEC-02 §1.1](SPEC-02-network-protocol.md#11-destinatari-dei-whisper)).
+- **Whisper degli addon**: Accord manda ogni whisper alla grafia che il gioco ha dato per ultima nel mittente di quel personaggio, poi al nome del roster e alla sua forma da link (`Nome-Cognome`), mai al solo nome; `/accord debug` conta le grafie rifiutate per formato, mai per nome ([SPEC-02 §1.1](SPEC-02-network-protocol.md#11-whisper-recipients)).
 - **Note pubbliche** (ACC-05): dopo `main:` o `alt:` si prova il prefisso di **3, poi 2, poi 1 parola** (separatori `, ; | /` e fine nota) che corrisponde a un nome del roster, senza maiuscole: `alt: Name Surname, tank` trova `Name Surname`.
 - **Diagnostica**: `Diag.Redact` sostituisce il nome intero e poi ogni sua parola di almeno 3 caratteri.
 - **Interfaccia**: i nomi lunghi si tagliano con i puntini nelle colonne, mai a capo; il tooltip ha il nome intero.

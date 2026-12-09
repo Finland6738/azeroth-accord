@@ -401,7 +401,7 @@ For the next bidder (#469): the order, at equal amount and time, the winner's al
 
 ### 10.1 Estimate
 
-For the guild of 50 clients of [SPEC-02 §4](SPEC-02-network-protocol.md#4-sincronizzazione):
+For the guild of 50 clients of [SPEC-02 §4](SPEC-02-network-protocol.md#4-synchronisation):
 
 | Part | Where it travels | Estimate |
 |---|---|---|

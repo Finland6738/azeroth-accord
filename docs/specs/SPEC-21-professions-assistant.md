@@ -1,421 +1,421 @@
-# SPEC-21: Assistente delle professioni
+# SPEC-21: Professions assistant
 
-Specifica della milestone M17 ([roadmap](../roadmap/M17-professions.md)): un assistente che porta **ogni professione da 1 a 300 dentro Accord**. Per ogni tratto dice che cosa creare (o dove raccogliere) e i materiali come **posseduti/necessari**; una piccola finestra mobile, il **tracker**, segue il giocatore mentre crea, con un pulsante **Create**. Le decisioni del proprietario sono del 2026-11-27 (il disegno) e del 2026-11-28 (le fonti dei dati e "mai attraverso altri addon"). Ogni sezione dice il passo che la realizza (M17.2–M17.6; M17.7 è la prova e il rilascio `v0.17.0`). Le scelte ancora aperte sono in [SPEC-10](SPEC-10-risks-open-questions.md) (R35–R39, Q87–Q98), ognuna con una proposta.
+Specification of milestone M17 ([roadmap](../roadmap/M17-professions.md)): an assistant that takes **every profession from 1 to 300 inside Accord**. For each stretch it says what to craft (or where to gather) and shows the materials as **owned/needed**; a small movable window, the **tracker**, follows the player while crafting, with a **Create** button. The owner's decisions are from 2026-11-27 (the design) and 2026-11-28 (the data sources and "never through other addons"). Each section names the step that delivers it (M17.2–M17.6; M17.7 is the test and the `v0.17.0` release). The choices still open are in [SPEC-10](SPEC-10-risks-open-questions.md) (R35–R39, Q87–Q98), each with a proposal.
 
-**Le fonti dei dati sono decise.** Il proprietario aveva scelto CMaNGOS per gli allenatori e QuestieDB Forever per la provenienza delle ricette (2026-11-28). Il controllo di M17.1 (§4) ha detto che **nessuna delle due è solo GPL-3** per il contenuto del gioco, e che le soglie gialla e verde delle ricette non sono in nessuna fonte aperta. Il proprietario ha risposto a Q87–Q94 il 2026-11-29: **"Yes, all as proposed"**. Quindi Classic-DB solo per numeri e id, niente da QuestieDB, e il resto dal gioco; M17.2 ha costruito le tabelle (§4.9).
+**The data sources are decided.** The owner had chosen CMaNGOS for trainers and QuestieDB Forever for where recipes come from (2026-11-28). The M17.1 check (§4) found that **neither is GPL-3 only** for the game content, and that the yellow and green thresholds of the recipes are in no open source. The owner answered Q87–Q94 on 2026-11-29: **"Yes, all as proposed"**. So: Classic-DB for numbers and ids only, nothing from QuestieDB, and the rest from the game; M17.2 built the tables (§4.9).
 
-**Criterio di uscita** (M17.7, nel gioco): un giocatore apre la finestra di una professione di creazione e vede il tratto attuale del percorso e i suoi materiali come posseduti/necessari, contando borse, banca e un alt. Crea fino al livello successivo e l'assistente passa da solo al tratto dopo. I materiali che mancano vanno alla lista della spesa (M13.4) con un clic.
+**Exit criterion** (M17.7, in the game): a player opens the window of a crafting profession and sees the current stretch of the route and its materials as owned/needed, counting bags, bank and an alt. They craft up to the next level and the assistant moves on to the following stretch by itself. The missing materials go to the shopping list (M13.4) with one click.
 
-Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione italiana in `itIT.lua`, [ADR 0015](../adr/0015-interface-and-documentation-languages.md)). I nomi di ricette, oggetti, PNG e zone si leggono **dal client**, nella lingua del giocatore: le tabelle di Accord hanno solo numeri e id (§4.1).
+Code names, fields and interface texts are in English (with the Italian translation in `itIT.lua`, [ADR 0015](../adr/0015-interface-and-documentation-languages.md)). The names of recipes, items, NPCs and zones are read **from the client**, in the player's language: Accord's tables hold only numbers and ids (§4.1).
 
-## 1. Principi
+## 1. Principles
 
-Valgono quanto resta fuori sempre ([SPEC-00 §3](SPEC-00-vision-scope.md#3-cosa-resta-fuori-sempre)), la regola di [SPEC-19](SPEC-19-community.md) COM-09 (nessun altro addon) e ECO-01 di [SPEC-17](SPEC-17-guild-economy.md) (l'addon non sposta mai oro né oggetti). In più:
+What always stays out applies ([SPEC-00 §3](SPEC-00-vision-scope.md#3-what-stays-out-always)), as do the rule of [SPEC-19](SPEC-19-community.md) COM-09 (no other addon) and ECO-01 of [SPEC-17](SPEC-17-guild-economy.md) (the addon never moves gold or items). In addition:
 
-| # | Regola | Che cosa vuol dire qui |
+| # | Rule | What it means here |
 |---|---|---|
-| PRF-01 | **Tutto dentro Accord, nessun sito** | Accord non mostra l'indirizzo di nessun sito e non ne apre nessuno (proprietario, 2026-11-27); nemmeno i crediti delle fonti mostrano indirizzi nel gioco (§4.7) |
-| PRF-02 | **Nessuna guida copiata** | le guide di altri siti non hanno licenza: tutti i diritti riservati. Percorsi, testi e tabelle di quelle guide restano fuori, salvo un permesso scritto dell'autore (che il proprietario può chiedere; con il permesso, un percorso si aggiunge come opzione, con il credito in *About*). Accord **calcola** il suo percorso (§6) |
-| PRF-03 | **Mai attraverso altri addon** | Accord non legge altri addon né i loro messaggi, e non chiede di installarne (proprietario, 2026-11-28). I prezzi sono solo quelli propri di Accord ([SPEC-17 §5.7](SPEC-17-guild-economy.md#57-accords-own-prices), SPEC-10 Q76) |
-| PRF-04 | **Prima il gioco, poi le tabelle** | ciò che il client dà (elenco delle ricette, materiali, colori, livelli, allenatori visti) vince sempre su una tabella compresa in Accord; una tabella serve solo per ciò che il client non dà (§3.2) |
-| PRF-05 | **Tabelle da uno strumento, con la licenza** | ogni tabella si costruisce con uno strumento in `tools/`, **mai a mano**, da una copia locale di una fonte con la licenza scritta in `docs/third-party.md`, nei crediti e in un file `-LICENSE.txt` accanto; le parti che vengono da Wowhead restano fuori; si prendono solo **numeri e id**, mai testi del gioco (§4) |
-| PRF-06 | **Il percorso resta su questo computer** | nulla del percorso, delle soglie osservate, del tracker o delle scelte del giocatore si manda alla gilda: nessun insieme nuovo, nessun riepilogo, nessun traffico (§9) |
-| PRF-07 | **Nulla dipende da una vista aperta** | il livello delle abilità, le osservazioni dei colori, il passaggio al tratto successivo e il tracker partono dagli eventi del gioco anche senza nessuna finestra di Accord aperta (la lezione della PR #210, come QST-05 di SPEC-20) |
-| PRF-08 | **Create solo dal clic** | Accord crea un oggetto solo dal clic del giocatore su *Create*, mai da solo, mai in combattimento; non compra dagli allenatori né dai mercanti, non mette all'asta (§7.3) |
+| PRF-01 | **Everything inside Accord, no website** | Accord shows the address of no website and opens none (owner, 2026-11-27); not even the source credits show addresses in the game (§4.7) |
+| PRF-02 | **No copied guides** | the guides of other sites have no licence: all rights reserved. Routes, texts and tables from those guides stay out, unless the author gives written permission (which the owner may ask for; with permission, a route is added as an option, with the credit in *About*). Accord **computes** its own route (§6) |
+| PRF-03 | **Never through other addons** | Accord does not read other addons or their messages, and does not ask to install any (owner, 2026-11-28). Prices are only Accord's own ([SPEC-17 §5.7](SPEC-17-guild-economy.md#57-accords-own-prices), SPEC-10 Q76) |
+| PRF-04 | **The game first, then the tables** | what the client gives (list of recipes, materials, colours, levels, trainers seen) always wins over a table shipped in Accord; a table is used only for what the client does not give (§3.2) |
+| PRF-05 | **Tables from a tool, with the licence** | every table is built with a tool in `tools/`, **never by hand**, from a local copy of a source whose licence is written in `docs/third-party.md`, in the credits and in a `-LICENSE.txt` file next to it; the parts that come from Wowhead stay out; only **numbers and ids** are taken, never game texts (§4) |
+| PRF-06 | **The route stays on this computer** | nothing of the route, the observed thresholds, the tracker or the player's choices is sent to the guild: no new set, no summary, no traffic (§9) |
+| PRF-07 | **Nothing depends on an open view** | skill levels, colour observations, the move to the next stretch and the tracker start from game events even with no Accord window open (the lesson of PR #210, like QST-05 of SPEC-20) |
+| PRF-08 | **Create only from the click** | Accord crafts an item only from the player's click on *Create*, never on its own, never in combat; it does not buy from trainers or vendors, and does not auction (§7.3) |
 
-## 2. Moduli, interruttore, dati locali
+## 2. Modules, switch, local data
 
-### 2.1 L'interruttore `professions`
+### 2.1 The `professions` switch
 
-Tutto M17 è dietro un interruttore nuovo, **`professions`**, in [`Core/Features.lua`](../../AzerothAccord/Core/Features.lua), **spento** nei passi M17.2–M17.6 e **acceso da M17.7** (2026-11-30; prova nel gioco non eseguita, [checklist](../checklists/M17.md)). M17.1 lo scrive qui e non cambia codice; lo aggiunge M17.2, con la riga del commento in testa a `Core/Features.lua`.
+All of M17 is behind a new switch, **`professions`**, in [`Core/Features.lua`](../../AzerothAccord/Core/Features.lua), **off** in steps M17.2–M17.6 and **on from M17.7** (2026-11-30; in-game test not run, [checklist](../checklists/M17.md)). M17.1 writes it here and changes no code; M17.2 adds it, with the comment line at the top of `Core/Features.lua`.
 
-Spento: non si vede nulla di M17 (né la pagina *Levelling*, né il tracker, né la riga di *What I share*); `/accord level` risponde come un comando sconosciuto; nessuna osservazione dei colori si registra; le tabelle di `Data/` restano nel pacchetto ma nessun modulo le legge.
+Off: nothing of M17 is visible (no *Levelling* page, no tracker, no *What I share* row); `/accord level` answers like an unknown command; no colour observation is recorded; the tables in `Data/` stay in the package but no module reads them.
 
-`professions` **vuole** `econ` (`Features.REQUIRES`, come `auctions`): i posseduti (`Data/Inventory.lua`), i prezzi propri (`Data/Prices.lua`) e la lista della spesa sono moduli di M13. Con `econ` spento anche `professions` è spento. Non ne accende altri. I moduli chiedono `Features.On("professions")` quando agiscono, mai una volta sola al caricamento.
+`professions` **requires** `econ` (`Features.REQUIRES`, like `auctions`): owned items (`Data/Inventory.lua`), own prices (`Data/Prices.lua`) and the shopping list are M13 modules. With `econ` off, `professions` is off too. It turns no others on. The modules ask `Features.On("professions")` when they act, never once only at load.
 
-### 2.2 File nuovi
+### 2.2 New files
 
-| File | Contenuto | Passo |
+| File | Content | Step |
 |---|---|---|
-| `tools/make_prof_tables.py` | lo strumento che costruisce le tabelle da una copia **locale** delle fonti approvate (non scarica nulla, come `tools/make_talent_trees.py`); scrive la fonte, il commit e la licenza in testa a ogni tabella | M17.2 |
-| `Data/ProfTables.lua` | le tabelle generate (§4), compatte come la codifica delle ricette (`Recipes.Encode`) | M17.2 |
-| `Data/ProfTables-LICENSE.txt` | le licenze e le note delle fonti, copiate dallo strumento | M17.2 |
-| `Data/ProfData.lua` | il lettore delle tabelle (decodifica pigra, solo con `professions` acceso; nil e un motivo per una tabella rovinata) e le regole del core CMaNGOS (fasce della raccolta, livello per scuoiare, probabilità della pesca) | M17.2 |
-| `Data/ProfSkills.lua` | le abilità del personaggio da `C_SkillInfo` (§3.1), l'elenco delle professioni di §5, gli eventi | M17.3 |
-| `Data/SkillThresholds.lua` | le soglie di ogni ricetta: dal client, dalla tabella, dai colori osservati (§4.2) | M17.3 |
-| `Data/ProfRoute.lua` | il motore del percorso e *best recipe now* (§6) | M17.3 |
-| `UI/Levelling.lua` | la pagina *Levelling* (§7.1) | M17.4 |
-| `UI/ProfTracker.lua` | il tracker e *Create* (§7.2, §7.3) | M17.5 |
-| `Data/ProfSeen.lua` | ciò che il gioco mostra di nodi, casse chiuse e abilità di Forever, imparato in background (§4.5–§4.7) | M17.6 |
-| `UI/Gathering.lua` | le parti della pagina per raccolta, pesca e abilità di Forever (§8) | M17.6 |
-| `Tests/mock/91_professions.lua` | un client finto: la finestra di una professione con colori che cambiano con il livello, `C_SkillInfo`, la finestra di un allenatore, `CraftRecipe` che riesce o è bloccata | M17.3 |
-| `Tests/mock/92_gathering.lua` | un client finto: tooltip dell'oggetto sotto il puntatore e degli oggetti, bottino, nomi di zona | M17.6 |
+| `tools/make_prof_tables.py` | the tool that builds the tables from a **local** copy of the approved sources (it downloads nothing, like `tools/make_talent_trees.py`); writes the source, the commit and the licence at the top of every table | M17.2 |
+| `Data/ProfTables.lua` | the generated tables (§4), compact like the recipe encoding (`Recipes.Encode`) | M17.2 |
+| `Data/ProfTables-LICENSE.txt` | the licences and notes of the sources, copied by the tool | M17.2 |
+| `Data/ProfData.lua` | the table reader (lazy decoding, only with `professions` on; nil and a reason for a damaged table) and the CMaNGOS core rules (gathering bands, skinning level, fishing probability) | M17.2 |
+| `Data/ProfSkills.lua` | the character's skills from `C_SkillInfo` (§3.1), the list of professions of §5, the events | M17.3 |
+| `Data/SkillThresholds.lua` | the thresholds of every recipe: from the client, from the table, from the observed colours (§4.2) | M17.3 |
+| `Data/ProfRoute.lua` | the route engine and *best recipe now* (§6) | M17.3 |
+| `UI/Levelling.lua` | the *Levelling* page (§7.1) | M17.4 |
+| `UI/ProfTracker.lua` | the tracker and *Create* (§7.2, §7.3) | M17.5 |
+| `Data/ProfSeen.lua` | what the game shows of nodes, locked boxes and Forever skills, learned in the background (§4.5–§4.7) | M17.6 |
+| `UI/Gathering.lua` | the page parts for gathering, fishing and Forever skills (§8) | M17.6 |
+| `Tests/mock/91_professions.lua` | a fake client: a profession window with colours that change with the level, `C_SkillInfo`, a trainer window, `CraftRecipe` that succeeds or is blocked | M17.3 |
+| `Tests/mock/92_gathering.lua` | a fake client: tooltip of the object under the cursor and of items, loot, zone names | M17.6 |
 
-### 2.3 La vista
+### 2.3 The view
 
-Registrata come le altre (`Shell:RegisterView`), nella destinazione **Professioni** della mappa di [ui-style §9.11](ui-style.md#911-navigazione-due-livelli-proprietario-2026-11-27), che la prevede già ("Livellamento (M17)"). Nessuna icona nuova nella barra.
+Registered like the others (`Shell:RegisterView`), in the **Professions** destination of the map in [ui-style §9.11](ui-style.md#911-navigation-two-levels-owner-2026-11-27), which already foresees it ("Levelling (M17)"). No new icon in the rail.
 
-| Vista (`Config.VIEWS`) | Pagina | Comando | Si vede |
+| View (`Config.VIEWS`) | Page | Command | Visible |
 |---|---|---|---|
-| `levelling` | *Levelling* / *Livellamento*, dopo la lista della spesa | `/accord level` (`/accord level <professione>` apre la pagina su quella professione) | con `professions` acceso |
+| `levelling` | *Levelling*, after the shopping list | `/accord level` (`/accord level <profession>` opens the page on that profession) | with `professions` on |
 
-Una pagina sola per tutte le professioni: la professione si sceglie in un **menu laterale** a sinistra della pagina (proprietario, 2026-11-30; eccezione di ui-style §9.11). Per le professioni di raccolta, la pesca e le abilità di Forever la stessa pagina mostra le fasce invece del percorso (§8).
+One page for all professions: the profession is chosen in a **side menu** to the left of the page (owner, 2026-11-30; an exception to ui-style §9.11). For the gathering professions, fishing and the Forever skills the same page shows the bands instead of the route (§8).
 
-### 2.4 Eventi del Bus
+### 2.4 Bus events
 
-`PROF_SKILLS_CHANGED(skillLine, prima, dopo)` (il livello o il massimo di un'abilità del personaggio è cambiato; da M17.6 con il livello di prima, assente alla prima lettura, e quello nuovo), `PROF_SEEN_CHANGED(what, skillLine)` (M17.6: ciò che si è visto di nodi, casse o abilità di Forever è cambiato, o è arrivato un nome), `PROF_ROUTE_CHANGED(skillLine, what)` (il percorso di una professione va ricalcolato, `"stale"`, o è stato ricalcolato, `"done"`) e `PROF_THRESHOLDS_CHANGED(skillLine)` (un'osservazione ha cambiato le soglie di qualche ricetta, o sono cambiate le ricette imparate). Si aggiungono all'intestazione di `Core/Bus.lua`.
+`PROF_SKILLS_CHANGED(skillLine, before, after)` (the level or the maximum of a character skill changed; from M17.6 with the previous level, absent at the first read, and the new one), `PROF_SEEN_CHANGED(what, skillLine)` (M17.6: what has been seen of nodes, boxes or Forever skills changed, or a name arrived), `PROF_ROUTE_CHANGED(skillLine, what)` (the route of a profession must be recomputed, `"stale"`, or has been recomputed, `"done"`) and `PROF_THRESHOLDS_CHANGED(skillLine)` (an observation changed the thresholds of some recipes, or the learned recipes changed). They are added to the header of `Core/Bus.lua`.
 
-### 2.5 Dati locali
+### 2.5 Local data
 
-Nessuna migrazione di schema: le chiavi nuove si aggiungono dove mancano, al primo uso. Nulla di questo è un record della gilda.
+No schema migration: the new keys are added where missing, on first use. None of this is a guild record.
 
-| Chiave | Contenuto | Predefinito |
+| Key | Content | Default |
 |---|---|---|
-| `account.prof.obs[recipeID]` | ciò che la finestra ha mostrato di una ricetta (§4.2): la professione `l`, la soglia grigia `grey`, l'arancione del client `o` se lo dà, i punti per creazione `k` (se più di 1), i limiti dei colori `yLo`, `yHi`, `gLo`, `gHi` e la build del client (M17.3) | vuoto |
-| `account.prof.trainers[npcKey]` | gli allenatori visti da un personaggio dell'account (§4.4): professione, servizi con costo e livelli richiesti, zona, fazione, ora | vuoto |
-| `account.prof.nodes[nodeName]` | i nodi di raccolta visti (§4.5): la professione `l`, il livello richiesto `req` se il gioco l'ha mostrato, il limite superiore `max` di un nodo solo raccolto, gli oggetti ricevuti `items`, l'ora; al più 500 (M17.6) | vuoto |
-| `account.prof.boxes[itemID]` | le casse chiuse viste (§4.6), per oggetto perché il nome cambia con la lingua: il livello richiesto `req` e l'ora (M17.6) | vuoto |
-| `account.prof.skillLog[skillLine]` | per Camping e Merchant's Favor, che cosa ha preceduto ogni aumento (§4.7): ora, livello prima e dopo, incantesimo, tipo di finestra, zona; ultime 200 voci | vuoto |
-| `account.prof.craftBlocked` | la build del client in cui `CraftRecipe` è risultata bloccata (§7.3) | assente |
-| `account.prof.tracker` | posizione del tracker (`point`, `relPoint`, `x`, `y`) e *Keep the tracker visible* (`keep`); l'altezza segue il contenuto e la larghezza è fissa (M17.5) | accanto alla finestra della professione |
-| `char.levelling` | `learned[skillLine]`: le ricette imparate dal personaggio, lette dalla finestra (M17.3); `options`: il criterio (§6.3) e le opzioni `alts`, `mail`, `trainer`, `fishing` (M17.3); la professione scelta nella pagina (M17.4); `tracked`, l'ultima professione del tracker, che con *Keep the tracker visible* torna all'accesso (M17.5) | la prima professione di creazione del personaggio, *Cheapest* |
+| `account.prof.obs[recipeID]` | what the window showed of a recipe (§4.2): the profession `l`, the grey threshold `grey`, the client's orange `o` if it gives it, the points per craft `k` (if more than 1), the colour limits `yLo`, `yHi`, `gLo`, `gHi` and the client build (M17.3) | empty |
+| `account.prof.trainers[npcKey]` | the trainers seen by a character of the account (§4.4): profession, services with cost and required levels, zone, faction, time | empty |
+| `account.prof.nodes[nodeName]` | the gathering nodes seen (§4.5): the profession `l`, the required level `req` if the game showed it, the upper limit `max` of a node only gathered, the items received `items`, the time; at most 500 (M17.6) | empty |
+| `account.prof.boxes[itemID]` | the locked boxes seen (§4.6), by item because the name changes with the language: the required level `req` and the time (M17.6) | empty |
+| `account.prof.skillLog[skillLine]` | for Camping and Merchant's Favor, what preceded each increase (§4.7): time, level before and after, spell, window type, zone; last 200 entries | empty |
+| `account.prof.craftBlocked` | the client build in which `CraftRecipe` turned out to be blocked (§7.3) | absent |
+| `account.prof.tracker` | tracker position (`point`, `relPoint`, `x`, `y`) and *Keep the tracker visible* (`keep`); the height follows the content and the width is fixed (M17.5) | next to the profession window |
+| `char.levelling` | `learned[skillLine]`: the recipes learned by the character, read from the window (M17.3); `options`: the criterion (§6.3) and the options `alts`, `mail`, `trainer`, `fishing` (M17.3); the profession chosen on the page (M17.4); `tracked`, the last profession of the tracker, which with *Keep the tracker visible* returns at login (M17.5) | the character's first crafting profession, *Cheapest* |
 
-*Cancella i dati della gilda* (M6.1) non tocca nulla di M17 (non sono dati di una gilda). Il **backup personale** (M7.5) non prende nulla: le osservazioni si rifanno giocando, il resto si rilegge dal gioco. Il formato del backup non cambia.
+*Delete guild data* (M6.1) touches nothing of M17 (it is not guild data). The **personal backup** (M7.5) takes nothing: observations are redone by playing, the rest is re-read from the game. The backup format does not change.
 
-## 3. Che cosa dà il gioco (M17.3)
+## 3. What the game gives (M17.3)
 
-### 3.1 Le chiamate, controllate sul dump di Forever
+### 3.1 The calls, checked against the Forever dump
 
-Controllate il 2026-11-29 sul dump `1.60.1` build 70170 (`../WoW-Addons/docs/api.json`, [ADR 0002](../adr/0002-wow-forever-target-and-api-dump.md)). Accord le chiama attraverso `Compat` (`Compat.TradeSkill`, `Compat.Skill`, `Compat.Trainer`), così i test e la demo le sostituiscono. "Verificato" vuol dire visto su Forever nel `/accord debug` del proprietario.
+Checked on 2026-11-29 against the dump `1.60.1` build 70170 (`../WoW-Addons/docs/api.json`, [ADR 0002](../adr/0002-wow-forever-target-and-api-dump.md)). Accord calls them through `Compat` (`Compat.TradeSkill`, `Compat.Skill`, `Compat.Trainer`), so tests and the demo replace them. "Verified" means seen on Forever in the owner's `/accord debug`.
 
-| Chiamata o evento | Nel dump | Che cosa dà | Uso |
+| Call or event | In the dump | What it gives | Use |
 |---|---|---|---|
-| `C_TradeSkillUI.GetAllRecipeIDs()` | **no** | l'elenco **intero** della professione aperta, imparate e no (**verificato** il 2026-11-27: 593 id per Leatherworking; [SPEC-06 §1.5](SPEC-06-professions-recipes.md)) | le ricette candidate del percorso; il catalogo della gilda (`recipecat`) le dà anche per una professione che il giocatore non ha aperto |
-| `C_TradeSkillUI.GetRecipeInfo(recipeSpellID)` | sì (la struttura `TradeSkillRecipeInfo` senza campi) | **verificato** il 2026-11-27: `learned`, `craftable`, `disabled`, `relativeDifficulty`, `maxTrivialLevel`, `numSkillUps`, `canSkillUp`, `categoryID`, `isEnchantingRecipe`, `isGatheringRecipe`, `firstCraft`… **nessun livello richiesto** | il colore attuale (`relativeDifficulty`: 0 arancione, 1 giallo, 2 verde, 3 grigio), la soglia **grigia** (`maxTrivialLevel`), i punti per creazione (`numSkillUps`) |
-| `C_TradeSkillUI.GetRecipeSchematic(recipeSpellID, false)` | sì (struttura senza campi) | i materiali di base e l'oggetto creato, già letti e tenuti in cache da M13.3 (`Data/Reagents.lua`); i campi **[verificare]** (R21) | i materiali di ogni tratto |
-| `C_TradeSkillUI.GetCraftableCount(recipeSpellID)` | sì | quante creazioni si possono fare **ora** (con le borse) | *Possible now* del tracker |
-| `C_TradeSkillUI.CraftRecipe(recipeSpellID, numCasts)` | sì | crea; se un addon la può chiamare, e con quali condizioni (clic, finestra aperta), è **[verificare]** (R37) | *Create* (§7.3) |
-| `C_TradeSkillUI.OpenRecipe(recipeID)` | sì | sceglie la ricetta nella finestra aperta | il ripiego di *Create* |
-| `C_TradeSkillUI.GetBaseProfessionInfo()`, `GetProfessionInfoBySkillLineID`, `GetTradeSkillDisplayName`, `IsNPCCrafting`, `OpenTradeSkill(skillLine)` | sì | quale professione è aperta, il nome, se la finestra è di un altro giocatore | il tracker si mostra solo per la propria professione |
-| Eventi `TRADE_SKILL_SHOW`, `TRADE_SKILL_CLOSE`, `TRADE_SKILL_LIST_UPDATE`, `TRADE_SKILL_CRAFT_BEGIN`, `UPDATE_TRADESKILL_CAST_STOPPED`, `TRADE_SKILL_ITEM_CRAFTED_RESULT`, `NEW_RECIPE_LEARNED` | sì | la finestra, le creazioni, le ricette nuove | tracker, osservazioni, ricalcolo |
-| `C_SkillInfo.GetNumSkillLines()`, `GetSkillLineInfo(index)`, `GetSkillLineInfoByID(id)`; evento `SKILL_LINES_CHANGED` | sì | `SkillLineAttributes`: `skillID`, `name`, `isHeader`, `rank`, `tempPoints`, `modifier`, `maxRank`, `skillLineCategoryID`, `description` | il livello e il massimo di ogni abilità, anche raccolta, pesca, Lockpicking e le abilità di Forever (§5); già letti per `accounts.profs` (PR #210) |
-| `GetProfessions()`, `GetProfessionInfo(index)` | sì (globali, firma non nel dump) | le professioni del personaggio | controllo incrociato; **[verificare]** |
-| `C_Item.GetItemCount(itemInfo, includeBank, includeUses, includeReagentBank, includeAccountBank)` | sì | il conteggio del client per il personaggio connesso | controllo incrociato delle borse; i posseduti vengono da `Inventory:Count` di M13.4 |
-| `GetNumTrainerServices`, `GetTrainerServiceInfo`, `GetTrainerServiceCost`, `GetTrainerServiceSkillReq`, `GetTrainerServiceLevelReq`, `GetTrainerServiceSkillLine`, `IsTradeskillTrainer`, `GetTrainerTradeskillRankValues`; eventi `TRAINER_SHOW`, `TRAINER_UPDATE`, `TRAINER_CLOSED` | sì (globali, firme non nel dump) | i servizi dell'allenatore aperto: ricetta, costo, livello di abilità e del personaggio richiesti | gli allenatori visti (§4.4) e la soglia arancione delle ricette d'allenatore; **[verificare]** le firme |
-| `C_Map.GetBestMapForUnit`, `GetMapInfo`, `GetAreaInfo(areaID)`, `GetMapPosFromWorldPos`, `GetMapInfoAtPosition`; `GetZoneText`, `GetRealZoneText`, `GetSubZoneText` | sì | i nomi delle zone nella lingua del client, la zona di un punto del mondo | i luoghi delle tabelle (§4.4–§4.6); **[verificare]** che gli id delle aree e le coordinate corrispondano (R38) |
-| `C_Spell.GetSpellName`, `C_Item.GetItemNameByID`, `C_Item.GetItemInfoInstant` | sì | nomi e icone di ricette e oggetti | tutte le righe |
-| `C_TooltipInfo.GetItemByID(itemID)` | sì | le righe del tooltip di un oggetto | il livello richiesto di un oggetto ricetta o di una cassa (§4.2, §4.6), letto con lo schema della stringa globale del client (`ITEM_MIN_SKILL`, "Requires %s (%d)"), così vale in ogni lingua; **[verificare]** |
-| Eventi `CHAT_MSG_SKILL`, `UNIT_SPELLCAST_SUCCEEDED`, `LOOT_OPENED`, `PLAYER_INTERACTION_MANAGER_FRAME_SHOW` | sì | un aumento di abilità, l'incantesimo appena lanciato, il bottino, il tipo di finestra aperta | le osservazioni delle abilità di raccolta e di Forever (§4.5–§4.7) |
+| `C_TradeSkillUI.GetAllRecipeIDs()` | **no** | the **whole** list of the open profession, learned and not (**verified** on 2026-11-27: 593 ids for Leatherworking; [SPEC-06 §1.5](SPEC-06-professions-recipes.md)) | the candidate recipes of the route; the guild catalogue (`recipecat`) gives them also for a profession the player has not opened |
+| `C_TradeSkillUI.GetRecipeInfo(recipeSpellID)` | yes (the `TradeSkillRecipeInfo` structure without fields) | **verified** on 2026-11-27: `learned`, `craftable`, `disabled`, `relativeDifficulty`, `maxTrivialLevel`, `numSkillUps`, `canSkillUp`, `categoryID`, `isEnchantingRecipe`, `isGatheringRecipe`, `firstCraft`… **no required level** | the current colour (`relativeDifficulty`: 0 orange, 1 yellow, 2 green, 3 grey), the **grey** threshold (`maxTrivialLevel`), the points per craft (`numSkillUps`) |
+| `C_TradeSkillUI.GetRecipeSchematic(recipeSpellID, false)` | yes (structure without fields) | the base materials and the crafted item, already read and cached by M13.3 (`Data/Reagents.lua`); the fields are **[to verify]** (R21) | the materials of every stretch |
+| `C_TradeSkillUI.GetCraftableCount(recipeSpellID)` | yes | how many crafts can be done **now** (with the bags) | *Possible now* of the tracker |
+| `C_TradeSkillUI.CraftRecipe(recipeSpellID, numCasts)` | yes | crafts; whether an addon may call it, and under which conditions (click, open window), is **[to verify]** (R37) | *Create* (§7.3) |
+| `C_TradeSkillUI.OpenRecipe(recipeID)` | yes | selects the recipe in the open window | the fallback of *Create* |
+| `C_TradeSkillUI.GetBaseProfessionInfo()`, `GetProfessionInfoBySkillLineID`, `GetTradeSkillDisplayName`, `IsNPCCrafting`, `OpenTradeSkill(skillLine)` | yes | which profession is open, the name, whether the window is another player's | the tracker shows only for the player's own profession |
+| Events `TRADE_SKILL_SHOW`, `TRADE_SKILL_CLOSE`, `TRADE_SKILL_LIST_UPDATE`, `TRADE_SKILL_CRAFT_BEGIN`, `UPDATE_TRADESKILL_CAST_STOPPED`, `TRADE_SKILL_ITEM_CRAFTED_RESULT`, `NEW_RECIPE_LEARNED` | yes | the window, the crafts, the new recipes | tracker, observations, recomputation |
+| `C_SkillInfo.GetNumSkillLines()`, `GetSkillLineInfo(index)`, `GetSkillLineInfoByID(id)`; event `SKILL_LINES_CHANGED` | yes | `SkillLineAttributes`: `skillID`, `name`, `isHeader`, `rank`, `tempPoints`, `modifier`, `maxRank`, `skillLineCategoryID`, `description` | the level and maximum of every skill, also gathering, fishing, Lockpicking and the Forever skills (§5); already read for `accounts.profs` (PR #210) |
+| `GetProfessions()`, `GetProfessionInfo(index)` | yes (globals, signature not in the dump) | the character's professions | cross-check; **[to verify]** |
+| `C_Item.GetItemCount(itemInfo, includeBank, includeUses, includeReagentBank, includeAccountBank)` | yes | the client's count for the connected character | cross-check of the bags; owned items come from `Inventory:Count` of M13.4 |
+| `GetNumTrainerServices`, `GetTrainerServiceInfo`, `GetTrainerServiceCost`, `GetTrainerServiceSkillReq`, `GetTrainerServiceLevelReq`, `GetTrainerServiceSkillLine`, `IsTradeskillTrainer`, `GetTrainerTradeskillRankValues`; events `TRAINER_SHOW`, `TRAINER_UPDATE`, `TRAINER_CLOSED` | yes (globals, signatures not in the dump) | the services of the open trainer: recipe, cost, required skill and character level | the trainers seen (§4.4) and the orange threshold of trainer recipes; **[to verify]** the signatures |
+| `C_Map.GetBestMapForUnit`, `GetMapInfo`, `GetAreaInfo(areaID)`, `GetMapPosFromWorldPos`, `GetMapInfoAtPosition`; `GetZoneText`, `GetRealZoneText`, `GetSubZoneText` | yes | zone names in the client language, the zone of a point in the world | the places in the tables (§4.4–§4.6); **[to verify]** that area ids and coordinates match (R38) |
+| `C_Spell.GetSpellName`, `C_Item.GetItemNameByID`, `C_Item.GetItemInfoInstant` | yes | names and icons of recipes and items | all rows |
+| `C_TooltipInfo.GetItemByID(itemID)` | yes | the tooltip lines of an item | the required level of a recipe item or a box (§4.2, §4.6), read with the pattern of the client's global string (`ITEM_MIN_SKILL`, "Requires %s (%d)"), so it works in every language; **[to verify]** |
+| Events `CHAT_MSG_SKILL`, `UNIT_SPELLCAST_SUCCEEDED`, `LOOT_OPENED`, `PLAYER_INTERACTION_MANAGER_FRAME_SHOW` | yes | a skill increase, the spell just cast, the loot, the type of window opened | the observations of the gathering and Forever skills (§4.5–§4.7) |
 
-**Che cosa Accord non chiama mai**: `BuyTrainerService` (non impara ricette al posto del giocatore), `C_SkillInfo.AbandonSkill`, `ExpandSkillHeader`, `CollapseSkillHeader`, `SetSelectedSkill`, `C_TradeSkillUI.SetSourceTypeFilter`, `SetShowLearned`, `SetShowUnlearned` (cambierebbero la finestra o le abilità del giocatore), `CraftEnchant`, `CraftSalvage`, `RecraftRecipe` e le funzioni degli ordini di crafting del gioco. I test le sostituiscono con funzioni che fanno fallire il test.
+**What Accord never calls**: `BuyTrainerService` (it does not learn recipes in place of the player), `C_SkillInfo.AbandonSkill`, `ExpandSkillHeader`, `CollapseSkillHeader`, `SetSelectedSkill`, `C_TradeSkillUI.SetSourceTypeFilter`, `SetShowLearned`, `SetShowUnlearned` (they would change the player's window or skills), `CraftEnchant`, `CraftSalvage`, `RecraftRecipe` and the functions of the game's crafting orders. The tests replace them with functions that make the test fail.
 
-### 3.2 Che cosa il client non dà
+### 3.2 What the client does not give
 
-- **La soglia arancione** (il livello a cui una ricetta si impara): `GetRecipeInfo` non la dà (verificato, SPEC-06 §1.5). La dà la finestra dell'allenatore per le sue ricette (`GetTrainerServiceSkillReq`) e il tooltip di un oggetto ricetta che il giocatore vede; per tutte le altre serve una tabella (§4.2).
-- **Le soglie gialla e verde**: il client dà solo il **colore attuale** di ogni ricetta al livello attuale, con la finestra aperta. Che lo dia anche per le ricette non imparate è **[verificare]** (R39).
-- **Da dove viene una ricetta** (allenatore, mercante, bottino, missione), gli allenatori che non si sono visti e i loro costi.
-- **Le fasce della raccolta**: il livello richiesto dei nodi (minerali, erbe), dove sono, il livello delle zone per la pesca, le casse per Lockpicking.
-- **Camping e Merchant's Favor**, abilità di Forever: il dump non le conosce (non c'è nessun nome né funzione; `PLAYER_CAMPING` è l'uscita dal gioco). Il client le elenca solo tra le abilità di `C_SkillInfo`.
+- **The orange threshold** (the level at which a recipe is learned): `GetRecipeInfo` does not give it (verified, SPEC-06 §1.5). The trainer window gives it for its recipes (`GetTrainerServiceSkillReq`), and so does the tooltip of a recipe item the player sees; for all the others a table is needed (§4.2).
+- **The yellow and green thresholds**: the client gives only the **current colour** of each recipe at the current level, with the window open. Whether it also gives it for unlearned recipes is **[to verify]** (R39).
+- **Where a recipe comes from** (trainer, vendor, drop, quest), the trainers that have not been seen and their costs.
+- **The gathering bands**: the required level of the nodes (ores, herbs), where they are, the level of the fishing zones, the boxes for Lockpicking.
+- **Camping and Merchant's Favor**, Forever skills: the dump does not know them (no name or function; `PLAYER_CAMPING` is leaving the game). The client lists them only among the `C_SkillInfo` skills.
 
-## 4. Le fonti dei dati e le licenze (M17.2)
+## 4. The data sources and the licences (M17.2)
 
-### 4.1 Le fonti controllate il 2026-11-29
+### 4.1 The sources checked on 2026-11-29
 
-Le licenze sono state lette dai repository pubblici (file di licenza, README, note sul copyright) il 2026-11-29.
+The licences were read from the public repositories (licence file, README, copyright notes) on 2026-11-29.
 
-| Fonte | Licenza dichiarata | Note | Esito (proprietario, 2026-11-29: come proposto) |
+| Source | Declared licence | Notes | Outcome (owner, 2026-11-29: as proposed) |
 |---|---|---|---|
-| **CMaNGOS Classic-DB** (`cmangos/classic-db`: il database del contenuto per `mangos-classic`, patch 1.12, build 5875–6141) | **GPL-3.0** (`LICENSE.md`, che deve accompagnare ogni copia) | il README e `COPYRIGHT.md` dicono che il database **contiene materiale protetto che non è sotto la GPL-3**: il contenuto di World of Warcraft è di Blizzard, *tutti i diritti riservati*; CMaNGOS dichiara un *fair use* non commerciale e che quel materiale "non si può modificare o alterare" senza il permesso di Blizzard. È per la 1.12, non per Forever (R36) | **sì, solo numeri e id** (Q87): costi, livelli richiesti, id di ricette, oggetti, PNG e missioni, coordinate; **nessun testo** (nomi, commenti, le tabelle `locales`) |
-| **CMaNGOS core** (`cmangos/mangos-classic`) | **GPL-2.0 o successiva** (intestazione dei file sorgente), quindi compatibile con la GPL-3 | contiene le **regole** del gioco come le emula: la probabilità di un aumento per colore (`Player::SkillGainChance`, `UpdateCraftSkill`: verde = metà tra giallo e grigio), le fasce della raccolta (`UpdateGatherSkill`: giallo +25, verde +50, grigio +100 dal livello richiesto), il livello richiesto per scuoiare (`SpellEffects.cpp`: livello < 10 → 1, < 20 → (livello − 10) × 10, altrimenti livello × 5) | **sì, come regole scritte nel codice di Accord**, con il credito; nessun codice copiato |
-| **QuestieDB Forever** (`Questie/QuestieDB`, cartella `data/Forever`: oggetti con `vendors`, `npcDrops`, `objectDrops`, `questRewards`; PNG con le zone) | **nessuna licenza unica** (GitHub: *NOASSERTION*): `LICENSE.md` dice che il contenuto storico importato da Questie non ha mai avuto una licenza chiara, "in caso di dubbio" è *tutti i diritti riservati*; il gruppo di Questie accetta copie alle condizioni della GPL-3 ma non può prometterlo per tutti i contributori | è la stessa fonte e lo stesso dubbio di SPEC-10 Q79, dove il proprietario ha scelto i dati del gioco; ha dati **di Forever**, che Classic-DB non ha; alcune correzioni citano Wowhead | **no** (Q89) |
-| **Skillet-Classic** (`b-morgan/Skillet-Classic`, `SkillLevelData*.lua`) | GPL-3.0 | le soglie arancione/gialla/verde/grigia ci sono, ma vengono da uno script che **legge Wowhead** (`ScrapeWowhead.js`): dati di Wowhead | **no** (PRF-05) |
-| Guide di siti (percorsi 1–300) | nessuna | tutti i diritti riservati | **no** (PRF-02) |
-| I file del client (DBC: `SkillLineAbility`, `Lock`, `FactionTemplate`) | di Blizzard | Accord non li legge né li distribuisce, nemmeno estratti da altri | **no** |
+| **CMaNGOS Classic-DB** (`cmangos/classic-db`: the content database for `mangos-classic`, patch 1.12, builds 5875–6141) | **GPL-3.0** (`LICENSE.md`, which must accompany every copy) | the README and `COPYRIGHT.md` say the database **contains protected material that is not under the GPL-3**: the content of World of Warcraft belongs to Blizzard, *all rights reserved*; CMaNGOS claims a non-commercial *fair use* and says that material "cannot be modified or altered" without Blizzard's permission. It is for 1.12, not for Forever (R36) | **yes, numbers and ids only** (Q87): costs, required levels, ids of recipes, items, NPCs and quests, coordinates; **no text** (names, comments, the `locales` tables) |
+| **CMaNGOS core** (`cmangos/mangos-classic`) | **GPL-2.0 or later** (source file headers), so compatible with the GPL-3 | contains the game **rules** as it emulates them: the probability of a skill-up by colour (`Player::SkillGainChance`, `UpdateCraftSkill`: green = halfway between yellow and grey), the gathering bands (`UpdateGatherSkill`: yellow +25, green +50, grey +100 from the required level), the level required to skin (`SpellEffects.cpp`: level < 10 → 1, < 20 → (level − 10) × 10, otherwise level × 5) | **yes, as rules written in Accord's code**, with the credit; no code copied |
+| **QuestieDB Forever** (`Questie/QuestieDB`, folder `data/Forever`: items with `vendors`, `npcDrops`, `objectDrops`, `questRewards`; NPCs with zones) | **no single licence** (GitHub: *NOASSERTION*): `LICENSE.md` says the historical content imported into Questie never had a clear licence, "in case of doubt" it is *all rights reserved*; the Questie group accepts copies under GPL-3 terms but cannot promise it for all contributors | it is the same source and the same doubt as SPEC-10 Q79, where the owner chose game data; it has **Forever** data, which Classic-DB does not; some corrections cite Wowhead | **no** (Q89) |
+| **Skillet-Classic** (`b-morgan/Skillet-Classic`, `SkillLevelData*.lua`) | GPL-3.0 | the orange/yellow/green/grey thresholds are there, but they come from a script that **reads Wowhead** (`ScrapeWowhead.js`): Wowhead data | **no** (PRF-05) |
+| Site guides (routes 1–300) | none | all rights reserved | **no** (PRF-02) |
+| Client files (DBC: `SkillLineAbility`, `Lock`, `FactionTemplate`) | Blizzard's | Accord neither reads nor distributes them, not even extracts from others | **no** |
 
-**Che cosa si prende da Classic-DB** (Q87, sì): solo colonne di numeri e id. Lo strumento legge una copia locale (un `git clone` superficiale fuori dal repository, passato con `--source`; il dump `Full_DB/*.sql.gz` si legge compresso), annota il commit, e scrive `Data/ProfTables.lua` con la fonte e il commit in testa; `Data/ProfTables-LICENSE.txt` ha `LICENSE.md` e `COPYRIGHT.md` di Classic-DB e la nota che Accord prende solo fatti numerici. I nomi si leggono dal client a ogni uso (PRF-04): una riga il cui id il client non conosce non si mostra.
+**What is taken from Classic-DB** (Q87, yes): only number and id columns. The tool reads a local copy (a shallow `git clone` outside the repository, passed with `--source`; the `Full_DB/*.sql.gz` dump is read compressed), notes the commit, and writes `Data/ProfTables.lua` with the source and the commit at the top; `Data/ProfTables-LICENSE.txt` has Classic-DB's `LICENSE.md` and `COPYRIGHT.md` and the note that Accord takes only numeric facts. Names are read from the client at each use (PRF-04): a row whose id the client does not know is not shown.
 
-Le sezioni che seguono dicono, tabella per tabella, la fonte candidata, che cosa si raccoglie nel gioco e che cosa resta fuori. Ogni tabella ha una domanda di SPEC-10.
+The sections that follow state, table by table, the candidate source, what is gathered in the game and what stays out. Each table has a SPEC-10 question.
 
-### 4.2 Le soglie delle ricette (Q88)
+### 4.2 The recipe thresholds (Q88)
 
-Le quattro soglie di una ricetta: **arancione** dal livello a cui si impara, **gialla**, **verde**, **grigia** (nessun aumento).
+The four thresholds of a recipe: **orange** from the level at which it is learned, **yellow**, **green**, **grey** (no skill-up).
 
-| Soglia | Da dove | Come |
+| Threshold | From where | How |
 |---|---|---|
-| Grigia | **il client** | `maxTrivialLevel` di `GetRecipeInfo` (verificato su Forever) |
-| Arancione | **il client**, poi **Classic-DB** | la finestra dell'allenatore (`GetTrainerServiceSkillReq`) per le ricette d'allenatore viste; il tooltip di un oggetto ricetta visto (`ITEM_MIN_SKILL`); altrimenti Classic-DB: `npc_trainer.reqskillvalue` (e `npc_trainer_template`) per le ricette d'allenatore, `item_template.RequiredSkillRank` dell'oggetto che insegna la ricetta (`spellid_2` con `spelltrigger_2` = 6) per le altre |
-| Gialla | **raccolta nel gioco** | in nessuna fonte aperta (sta nel file `SkillLineAbility` del client; Skillet-Classic la prende da Wowhead). Accord osserva i colori: a ogni `TRADE_SKILL_LIST_UPDATE` e a ogni cambio di livello con la finestra aperta, per ogni ricetta, il colore al livello `r` stringe i limiti (arancione → gialla > `r`; gialla → gialla ≤ `r` e verde > `r`; verde → verde ≤ `r`). Finché i limiti non la fissano, una **stima** prudente: gialla = arancione + ⌊(grigia − arancione) / 4⌋, dentro i limiti osservati |
-| Verde | **regola** | metà tra gialla e grigia, ⌊(gialla + grigia) / 2⌋ (la regola di CMaNGOS core), dentro i limiti osservati |
+| Grey | **the client** | `maxTrivialLevel` of `GetRecipeInfo` (verified on Forever) |
+| Orange | **the client**, then **Classic-DB** | the trainer window (`GetTrainerServiceSkillReq`) for the trainer recipes seen; the tooltip of a recipe item seen (`ITEM_MIN_SKILL`); otherwise Classic-DB: `npc_trainer.reqskillvalue` (and `npc_trainer_template`) for trainer recipes, `item_template.RequiredSkillRank` of the item that teaches the recipe (`spellid_2` with `spelltrigger_2` = 6) for the others |
+| Yellow | **gathered in the game** | in no open source (it is in the client's `SkillLineAbility` file; Skillet-Classic takes it from Wowhead). Accord observes the colours: at every `TRADE_SKILL_LIST_UPDATE` and at every level change with the window open, for each recipe, the colour at level `r` tightens the limits (orange → yellow > `r`; yellow → yellow ≤ `r` and green > `r`; green → green ≤ `r`). Until the limits fix it, a prudent **estimate**: yellow = orange + ⌊(grey − orange) / 4⌋, within the observed limits |
+| Green | **rule** | halfway between yellow and grey, ⌊(yellow + grey) / 2⌋ (the CMaNGOS core rule), within the observed limits |
 
-- Le osservazioni stanno in `account.prof.obs` (per account, con la build del client). Un'osservazione che **contraddice** i limiti tenuti (una build nuova, o un cambio del gioco) li azzera per quella ricetta e resta da sola (M17.3: la regola vale con qualunque build, così una contraddizione non resta mai). Non viaggiano (PRF-06, Q95).
-- L'arancione, in ordine (M17.3): il livello richiesto che dà il client (`Compat.TradeSkill.RequiredLevel`), poi il catalogo della gilda (`recipecat`, che tiene i livelli dati dai client), poi Classic-DB (`ProfData.Orange`). Senza nessuno dei tre, 1, segnato *estimated*: è il lato prudente (la gialla arriva presto, quindi più creazioni attese).
-- La finestra si legge una volta sola: la lettura della scansione delle ricette (`RecipeScan:Read`, a ogni `TRADE_SKILL_SHOW` e `TRADE_SKILL_LIST_UPDATE`, raccolti per 2 s) passa a `SkillThresholds:Observe` anche le tabelle di `GetRecipeInfo`; un livello nuovo con la finestra aperta chiede una lettura nuova (M17.3).
-- Una soglia **stimata** si segna nella pagina ("estimated") e nel tooltip; il percorso la usa con la sua stima, e la finestra la corregge appena il giocatore ci arriva (§6.5).
-- Una ricetta senza soglia grigia (il client non la dà e non è nel catalogo) non entra nel percorso; la pagina dice quante sono.
+- The observations are kept in `account.prof.obs` (per account, with the client build). An observation that **contradicts** the limits held (a new build, or a game change) resets them for that recipe and stands alone (M17.3: the rule holds with any build, so a contradiction never lingers). They do not travel (PRF-06, Q95).
+- The orange, in order (M17.3): the required level the client gives (`Compat.TradeSkill.RequiredLevel`), then the guild catalogue (`recipecat`, which keeps the levels given by clients), then Classic-DB (`ProfData.Orange`). With none of the three, 1, marked *estimated*: it is the prudent side (yellow arrives early, so more crafts are expected).
+- The window is read once only: the recipe scan read (`RecipeScan:Read`, at every `TRADE_SKILL_SHOW` and `TRADE_SKILL_LIST_UPDATE`, collected for 2 s) also passes the `GetRecipeInfo` tables to `SkillThresholds:Observe`; a new level with the window open asks for a new read (M17.3).
+- An **estimated** threshold is marked on the page ("estimated") and in the tooltip; the route uses it with its estimate, and the window corrects it as soon as the player gets there (§6.5).
+- A recipe without a grey threshold (the client does not give it and it is not in the catalogue) does not enter the route; the page says how many there are.
 
-### 4.3 La provenienza delle ricette (Q89)
+### 4.3 Where recipes come from (Q89)
 
-Che cosa la pagina dice accanto a una ricetta che il giocatore non ha: *Trainer*, *Vendor*, *Drop*, *Quest*, con i luoghi. Il proprietario aveva scelto QuestieDB Forever (2026-11-28); le opzioni, dopo il controllo di §4.1:
+What the page says next to a recipe the player does not have: *Trainer*, *Vendor*, *Drop*, *Quest*, with the places. The owner had chosen QuestieDB Forever (2026-11-28); the options, after the check of §4.1:
 
-- **(a) Classic-DB, solo numeri e id** (proposta): `npc_trainer` (allenatori), `npc_vendor` (mercanti, con `maxcount` > 0 per le scorte limitate), `creature_loot_template` e `gameobject_loot_template` (bottino: si dice solo *Drop*, e *World drop* oltre 10 creature diverse, senza nomi di creature), `quest_template` (le ricompense: l'id della missione, il titolo dal client come in SPEC-20 §6.3). I luoghi sono le coordinate delle `creature` (mappa, x, y), che il client trasforma nel nome della zona (`C_Map.GetMapPosFromWorldPos`, poi `GetMapInfoAtPosition`, **[verificare]**, R38). Il limite: è la 1.12, e Forever può aver cambiato ricette e mercanti (R36).
-- **(b) QuestieDB Forever, solo id**: ha i dati di Forever, ma con il dubbio di licenza di Q79; si lascerebbero fuori le righe e le correzioni che citano Wowhead.
-- **(c) Solo il gioco**: gli allenatori e i mercanti che un personaggio dell'account apre (le loro finestre), gli oggetti ricetta che vede. Pulito, ma all'inizio quasi tutto "Source unknown".
+- **(a) Classic-DB, numbers and ids only** (proposal): `npc_trainer` (trainers), `npc_vendor` (vendors, with `maxcount` > 0 for limited stock), `creature_loot_template` and `gameobject_loot_template` (loot: it says only *Drop*, and *World drop* above 10 different creatures, without creature names), `quest_template` (the rewards: the quest id, the title from the client as in SPEC-20 §6.3). The places are the coordinates of the `creature` rows (map, x, y), which the client turns into the zone name (`C_Map.GetMapPosFromWorldPos`, then `GetMapInfoAtPosition`, **[to verify]**, R38). The limit: it is 1.12, and Forever may have changed recipes and vendors (R36).
+- **(b) QuestieDB Forever, ids only**: it has Forever's data, but with the licence doubt of Q79; the rows and corrections that cite Wowhead would be left out.
+- **(c) The game only**: the trainers and vendors that a character of the account opens (their windows), the recipe items it sees. Clean, but at first almost everything is "Source unknown".
 
-In tutte le opzioni ciò che il gioco ha mostrato vince (PRF-04).
+In all options what the game has shown wins (PRF-04).
 
-**Fazione.** La fazione di un PNG in Classic-DB è un id di `FactionTemplate` del client, che Accord non ha: lo strumento non sa dire se un allenatore è dell'Alleanza o dell'Orda. Proposta: un luogo si mostra con la fazione solo se il gioco l'ha vista (l'allenatore aperto); gli altri con *Either faction*, e prima quelli della zona del giocatore. Misurato in M17.2: **non si ricava**. `creature_template.Faction` è un id di `FactionTemplate`, e senza quel file del client nessun altro numero di Classic-DB dice la fazione; una lista scritta a mano resta fuori. Le tabelle non hanno fazione.
+**Faction.** The faction of an NPC in Classic-DB is a `FactionTemplate` id of the client, which Accord does not have: the tool cannot say whether a trainer belongs to the Alliance or the Horde. Proposal: a place is shown with the faction only if the game has seen it (the trainer opened); the others with *Either faction*, and first those in the player's zone. Measured in M17.2: it **cannot be derived**. `creature_template.Faction` is a `FactionTemplate` id, and without that client file no other Classic-DB number gives the faction; a hand-written list stays out. The tables have no faction.
 
-### 4.4 Gli allenatori e i costi (Q90)
+### 4.4 Trainers and costs (Q90)
 
-- **Gioco**: a `TRAINER_SHOW` di un allenatore di professione (`IsTradeskillTrainer`), Accord legge i servizi (`GetTrainerServiceInfo`, `GetTrainerServiceCost`, `GetTrainerServiceSkillReq`, `GetTrainerServiceLevelReq`, `GetTrainerServiceSkillLine`) e li tiene in `account.prof.trainers` con il nome del PNG (`UnitName("npc")`), la zona, la fazione del personaggio e l'ora. Nessun acquisto (`BuyTrainerService` mai chiamata).
-- **Classic-DB**: `npc_trainer` e `npc_trainer_template` (ricetta, `spellcost`, `reqskill`, `reqskillvalue`, `reqlevel`) e i ranghi (*Apprentice*, *Journeyman*, *Expert*, *Artisan*: gli incantesimi che alzano il massimo, con il livello del personaggio richiesto e il costo). I luoghi come in §4.3.
-- Il percorso usa il costo per scegliere tra una ricetta da imparare e una già nota (§6.3), e inserisce un tratto *Train Journeyman* quando il livello arriva al massimo del rango (§6.2).
+- **Game**: at `TRAINER_SHOW` of a profession trainer (`IsTradeskillTrainer`), Accord reads the services (`GetTrainerServiceInfo`, `GetTrainerServiceCost`, `GetTrainerServiceSkillReq`, `GetTrainerServiceLevelReq`, `GetTrainerServiceSkillLine`) and keeps them in `account.prof.trainers` with the NPC name (`UnitName("npc")`), the zone, the character's faction and the time. No purchase (`BuyTrainerService` is never called).
+- **Classic-DB**: `npc_trainer` and `npc_trainer_template` (recipe, `spellcost`, `reqskill`, `reqskillvalue`, `reqlevel`) and the ranks (*Apprentice*, *Journeyman*, *Expert*, *Artisan*: the spells that raise the maximum, with the required character level and the cost). The places as in §4.3.
+- The route uses the cost to choose between a recipe to learn and one already known (§6.3), and inserts a *Train Journeyman* stretch when the level reaches the rank maximum (§6.2).
 
-### 4.5 La raccolta: Mining, Herbalism, Skinning (Q91)
+### 4.5 Gathering: Mining, Herbalism, Skinning (Q91)
 
-| Dato | Da dove |
+| Datum | From where |
 |---|---|
-| Le fasce di colore | **regola** di CMaNGOS core: dal livello richiesto `L`, arancione fino a `L` + 25, gialla fino a `L` + 50, verde fino a `L` + 100, poi grigia |
-| Il livello richiesto di un nodo (minerale, erba) | **raccolta nel gioco**: Classic-DB non lo ha (sta nel file `Lock` del client). Accord legge il tooltip del nodo al passaggio del mouse e il messaggio d'errore di un tentativo con un livello troppo basso, con le stringhe globali del client **[verificare]**; un nodo raccolto dice che il suo livello è ≤ quello del giocatore. Tiene il livello per nome del nodo in `account.prof.nodes` |
-| Il livello richiesto per scuoiare | **regola** di CMaNGOS core, dal livello della creatura |
-| Dove sono i nodi e le creature da scuoiare | **Classic-DB** (Q91): le posizioni di `gameobject` (per oggetto raccolto, sui due continenti) e di `creature` con `SkinningLootId` (per fascia di livello); lo strumento le raggruppa per luogo e tiene i 5 luoghi più fitti per tipo, come (mappa, x, y, quanti); il client dà il nome della zona |
+| The colour bands | **rule** of CMaNGOS core: from the required level `L`, orange up to `L` + 25, yellow up to `L` + 50, green up to `L` + 100, then grey |
+| The required level of a node (ore, herb) | **gathered in the game**: Classic-DB does not have it (it is in the client's `Lock` file). Accord reads the node tooltip on mouse-over and the error message of an attempt with too low a level, with the client's global strings **[to verify]**; a gathered node says that its level is ≤ the player's. It keeps the level by node name in `account.prof.nodes` |
+| The level required to skin | **rule** of CMaNGOS core, from the creature level |
+| Where the nodes and the creatures to skin are | **Classic-DB** (Q91): the positions of `gameobject` (per gathered item, on the two continents) and of `creature` with `SkinningLootId` (per level band); the tool groups them by place and keeps the 5 densest places per type, as (map, x, y, how many); the client gives the zone name |
 
-Mining comprende anche la **fusione** (*Smelting*), che si fa nella finestra di una professione: per quella vale "best recipe now" dai colori (§6.5), senza un percorso suo.
+Mining also includes **smelting** (*Smelting*), which is done in a profession window: for that, "best recipe now" from the colours applies (§6.5), with no route of its own.
 
-**Come è fatto in M17.6** (`Data/ProfSeen.lua`; le chiamate in `Compat.Tooltip`, `Compat.Loot`, `Compat.Map.ZoneAt`). Tutto **[verificare]** nel gioco.
+**How it is done in M17.6** (`Data/ProfSeen.lua`; the calls in `Compat.Tooltip`, `Compat.Loot`, `Compat.Map.ZoneAt`). All **[to verify]** in the game.
 
-- Il **tooltip** dell'oggetto sotto il puntatore: a `WORLD_CURSOR_TOOLTIP_UPDATE`, `C_TooltipInfo.GetWorldCursor()` (entrambi nel dump; nessun hook sul tooltip del gioco). Un'unità sotto il puntatore non conta. La prima riga è il nome del nodo; una riga che nomina Mining o Herbalism (con il nome dell'abilità nella lingua del client) lo rende un nodo, una con il livello lo dà. Le frasi riconosciute sono le stringhe globali del client: `ITEM_MIN_SKILL`, `ERR_USE_LOCKED_WITH_SPELL_KNOWN_SI`, `SPELL_FAILED_MIN_SKILL` con il livello; `LOCKED_WITH_SPELL`, `LOCKED_WITH_SPELL_KNOWN`, `ERR_USE_LOCKED_WITH_SPELL_S` senza.
-- Il **tentativo rifiutato**: `UI_ERROR_MESSAGE` con una frase con il livello vale per il nodo visto sotto il puntatore negli ultimi 30 secondi, o per quello a cui è stato mandato il lancio.
-- Il **nodo raccolto**: `UNIT_SPELLCAST_SENT` (il nome del bersaglio) e poi `LOOT_OPENED` da un oggetto del mondo (`GetLootSourceInfo`), con un incantesimo di raccolta (un incantesimo di grado della tabella `rank`, o uno con lo stesso nome) o un nodo già noto; senza il nome del bersaglio vale il nodo sotto il puntatore, solo dopo l'incantesimo di raccolta della sua professione. Il limite superiore è il livello del personaggio **con i bonus** (equipaggiamento e talenti).
-- L'osservazione più recente vince su quella che contraddice. Nulla si impara in demo.
+- The **tooltip** of the object under the cursor: at `WORLD_CURSOR_TOOLTIP_UPDATE`, `C_TooltipInfo.GetWorldCursor()` (both in the dump; no hook on the game's tooltip). A unit under the cursor does not count. The first line is the node name; a line that names Mining or Herbalism (with the skill name in the client language) makes it a node, one with the level gives it. The phrases recognised are the client's global strings: `ITEM_MIN_SKILL`, `ERR_USE_LOCKED_WITH_SPELL_KNOWN_SI`, `SPELL_FAILED_MIN_SKILL` with the level; `LOCKED_WITH_SPELL`, `LOCKED_WITH_SPELL_KNOWN`, `ERR_USE_LOCKED_WITH_SPELL_S` without.
+- The **refused attempt**: `UI_ERROR_MESSAGE` with a phrase carrying the level counts for the node seen under the cursor in the last 30 seconds, or for the one the cast was sent to.
+- The **gathered node**: `UNIT_SPELLCAST_SENT` (the target name) and then `LOOT_OPENED` from a world object (`GetLootSourceInfo`), with a gathering spell (a rank spell of the `rank` table, or one with the same name) or an already known node; without the target name, the node under the cursor counts, only after the gathering spell of its profession. The upper limit is the character's level **with bonuses** (equipment and talents).
+- The most recent observation wins over the one it contradicts. Nothing is learned in the demo.
 
-### 4.6 Pesca e Lockpicking (Q92, Q93)
+### 4.6 Fishing and Lockpicking (Q92, Q93)
 
-- **Fishing**: Classic-DB `skill_fishing_base_level` (id dell'area → livello minimo per pescare senza perdere la presa) e `fishing_loot_template` (area → pesci), confermati sulla copia locale in M17.2 (§4.9). La regola del core (`GameObject::Use`): sotto il livello base nulla, poi probabilità = livello − base + 5, presa sicura da base + 95; il livello base può essere negativo. Il nome dell'area dal client (`C_Map.GetAreaInfo`, **[verificare]** che gli id coincidano, R38). Le fasce di colore della pesca non sono quelle della raccolta: la pagina mostra il livello minimo di ogni zona e le zone adatte al livello del giocatore.
-- **Fishing + Cooking** (proprietario): nel percorso di Cooking, un'opzione che usa solo le ricette di pesce i cui pesci il giocatore può pescare al suo livello, e dice dove (da `fishing_loot_template`). In M17.3: un pesce è un oggetto della tabella `fish`; si può pescare se un'area che lo dà ha la base ≤ il livello di pesca del personaggio; ogni tratto dice le 3 aree con la base più bassa; i pesci **non costano** (si pescano, non si comprano) e non contano tra i mancanti; le ricette senza pesce restano fuori.
-- **Lockpicking**: le casse e i forzieri hanno un `lockid` in Classic-DB, ma il livello richiesto sta nel file `Lock` del client. Proposta: **raccolta nel gioco**: le casse che l'account ha visto (borse, banca, posta, bottino) con il livello richiesto letto dal loro tooltip (`ITEM_MIN_SKILL`), e il livello del giocatore. Nessuna tabella. In M17.6: gli oggetti dell'inventario di M13.4 e del bottino, 20 per fotogramma, mai in combattimento, ogni oggetto una volta per sessione.
+- **Fishing**: Classic-DB `skill_fishing_base_level` (area id → minimum level to fish without losing the catch) and `fishing_loot_template` (area → fish), confirmed on the local copy in M17.2 (§4.9). The core rule (`GameObject::Use`): below the base level nothing, then probability = level − base + 5, sure catch from base + 95; the base level can be negative. The area name from the client (`C_Map.GetAreaInfo`, **[to verify]** that the ids match, R38). The fishing colour bands are not those of gathering: the page shows the minimum level of each zone and the zones suited to the player's level.
+- **Fishing + Cooking** (owner): in the Cooking route, an option that uses only the fish recipes whose fish the player can catch at their level, and says where (from `fishing_loot_template`). In M17.3: a fish is an item of the `fish` table; it can be caught if an area that gives it has a base ≤ the character's fishing level; every stretch names the 3 areas with the lowest base; the fish **do not cost** (they are caught, not bought) and do not count among the missing; recipes without fish stay out.
+- **Lockpicking**: boxes and chests have a `lockid` in Classic-DB, but the required level is in the client's `Lock` file. Proposal: **gathered in the game**: the boxes the account has seen (bags, bank, mail, loot) with the required level read from their tooltip (`ITEM_MIN_SKILL`), and the player's level. No table. In M17.6: the items of the M13.4 inventory and of the loot, 20 per frame, never in combat, each item once per session.
 
-### 4.7 Camping e Merchant's Favor (Q94)
+### 4.7 Camping and Merchant's Favor (Q94)
 
-Abilità di Forever: non sono in Classic-DB (la 1.12 non le ha), non sono nel dump, e il 2026-11-29 non si è trovata nessuna fonte aperta. Proposta: **solo dal gioco**:
+Forever skills: they are not in Classic-DB (1.12 does not have them), not in the dump, and on 2026-11-29 no open source was found. Proposal: **from the game only**:
 
-- il livello, il massimo e la descrizione da `C_SkillInfo` (`description` di `SkillLineAttributes`, se il client la riempie);
-- un registro locale di **che cosa ha preceduto ogni aumento** (`account.prof.skillLog`): l'incantesimo lanciato negli ultimi 10 secondi (`UNIT_SPELLCAST_SUCCEEDED`), il tipo di finestra aperta (`PLAYER_INTERACTION_MANAGER_FRAME_SHOW`, per esempio un mercante), la zona; la pagina lo mostra come *What raised it for you*;
-- gli id di queste abilità si fissano dal `/accord debug` del proprietario (che elenca ogni abilità con il suo id), non dal nome, che cambia con la lingua. In M17.6 quel `/accord debug` non c'era: le due abilità si riconoscono **dal nome inglese** (*Camping*, *Merchant's Favor*) **[verificare]**, e `/accord debug` ora elenca ogni altra abilità con id e nome, così M17.7 fissa gli id. Il registro prende l'incantesimo degli ultimi 10 secondi, la finestra aperta o chiusa da meno di 10 secondi e la zona.
+- the level, the maximum and the description from `C_SkillInfo` (`description` of `SkillLineAttributes`, if the client fills it);
+- a local log of **what preceded each increase** (`account.prof.skillLog`): the spell cast in the last 10 seconds (`UNIT_SPELLCAST_SUCCEEDED`), the type of window open (`PLAYER_INTERACTION_MANAGER_FRAME_SHOW`, for example a vendor), the zone; the page shows it as *What raised it for you*;
+- the ids of these skills are fixed from the owner's `/accord debug` (which lists every skill with its id), not from the name, which changes with the language. In M17.6 that `/accord debug` was not there: the two skills are recognised **by their English name** (*Camping*, *Merchant's Favor*) **[to verify]**, and `/accord debug` now lists every other skill with id and name, so M17.7 fixes the ids. The log takes the spell of the last 10 seconds, the window opened or closed less than 10 seconds ago and the zone.
 
-Il proprietario ha risposto "come proposto" (Q94, 2026-11-29) e per ora non ha dato un testo della progressione: se lo darà (un testo suo, non copiato), Accord lo mostrerà nella pagina.
+The owner answered "as proposed" (Q94, 2026-11-29) and has not yet given a progression text: if they do (a text of their own, not copied), Accord will show it on the page.
 
-### 4.8 Crediti
+### 4.8 Credits
 
-Per ogni fonte approvata: una riga in `docs/third-party.md` (fonte, commit, licenza, che cosa si prende), il testo delle licenze in `Data/ProfTables-LICENSE.txt` e il nome nella pagina *About*, solo con `professions` acceso ("Profession data from CMaNGOS Classic-DB (GPL-3.0); rules after CMaNGOS core (mangos-classic), GPL-2.0-or-later (only numbers and ids)."), **senza indirizzi** (PRF-01): gli indirizzi stanno nei file di licenza e nella documentazione del repository, non nel gioco. `tools/check_addon.py` controlla che ogni tabella di `Data/ProfTables.lua` abbia la sua licenza (criterio di M17.2), che le tabelle siano quelle dello strumento, che il file non abbia testi (solo i campi dello strumento e Base64) e che non sia stato toccato a mano: la prima riga è lo SHA-256 del resto, e il controllo lo ricalcola.
+For every approved source: a line in `docs/third-party.md` (source, commit, licence, what is taken), the licence text in `Data/ProfTables-LICENSE.txt` and the name on the *About* page, only with `professions` on ("Profession data from CMaNGOS Classic-DB (GPL-3.0); rules after CMaNGOS core (mangos-classic), GPL-2.0-or-later (only numbers and ids)."), **without addresses** (PRF-01): the addresses are in the licence files and in the repository documentation, not in the game. `tools/check_addon.py` checks that every table of `Data/ProfTables.lua` has its licence (M17.2 criterion), that the tables are those of the tool, that the file has no texts (only the tool's fields and Base64) and that it was not touched by hand: the first line is the SHA-256 of the rest, and the check recomputes it.
 
-### 4.9 Le tabelle costruite (M17.2)
+### 4.9 The tables built (M17.2)
 
-`tools/make_prof_tables.py --source <copia di classic-db> --date <data del commit>` dal commit `04bc47631b680b99cdfeee88488dafb5e871c207` (2026-11-27) di Classic-DB; `--check` rifà le tabelle e dice se differiscono (stessa copia, stesso file). Il parser lascia cadere ogni valore tra virgolette mentre legge, e una colonna che non è numerica non si può chiedere: nessun testo arriva alle tabelle. Ogni tabella è un elenco di righe di numeri interi, la prima colonna crescente (differenze), le colonne con segno a zigzag, ogni valore un varint, i byte in Base64, come `Recipes.Encode`.
+`tools/make_prof_tables.py --source <copy of classic-db> --date <commit date>` from commit `04bc47631b680b99cdfeee88488dafb5e871c207` (2026-11-27) of Classic-DB; `--check` rebuilds the tables and says whether they differ (same copy, same file). The parser drops every quoted value while reading, and a column that is not numeric cannot be requested: no text reaches the tables. Each table is a list of rows of integers, the first column ascending (differences), signed columns zigzag-encoded, each value a varint, the bytes in Base64, like `Recipes.Encode`.
 
-| Tabella | Colonne | Righe | Byte | Uso |
+| Table | Columns | Rows | Bytes | Use |
 |---|---|---|---|---|
-| `trainer` | spell, skill, req, cost, level | 422 | 3214 | le ricette degli allenatori: la ricetta (non l'incantesimo "impara" dell'allenatore), il livello richiesto più basso (arancione), il costo e il livello del personaggio più bassi (§4.2, §4.4) |
-| `rank` | skill, max, req, level, cost, spell | 43 | 385 | i ranghi (*Apprentice* … *Artisan*): quelli dei libri e delle missioni (per esempio *Expert* di Cooking e First Aid) sono in `item` o mancano (§6.2) |
-| `trainerNpc` | npc, skill | 252 | 788 | quali allenatori insegnano una professione |
-| `item` | item, spell, skill, req, src | 822 | 6962 | gli oggetti ricetta: la ricetta, il livello richiesto (arancione), la provenienza a bit (1 mercante, 2 scorta limitata, 4 bottino, 8 bottino del mondo, oltre 10 creature; 16 missione) |
-| `vendor` | item, npc, limited | 594 | 2420 | i mercanti di un oggetto ricetta |
-| `quest` | item, quest | 74 | 234 | le missioni che lo danno |
-| `npc` | npc, map, x, y | 464 | 2928 | dove sta un allenatore o un mercante (il primo punto di comparsa), in iarde del mondo |
-| `fishing` | area, base | 57 | 155 | il livello base della pesca di un'area o sotto-area |
-| `fish` | area, item | 452 | 1352 | i pesci di un'area che una ricetta usa e che nessun incantesimo crea (Fishing + Cooking) |
-| `node` | item, skill, map, x, y, count | 175 | 1627 | vene ed erbe per oggetto raccolto, i 5 luoghi più fitti in quadrati di 250 iarde, sui due continenti |
-| `skin` | band, map, x, y, count | 65 | 464 | le creature da scuoiare per fascia di 5 livelli, i 5 luoghi più fitti |
+| `trainer` | spell, skill, req, cost, level | 422 | 3214 | the trainer recipes: the recipe (not the trainer's "learn" spell), the lowest required level (orange), the lowest cost and character level (§4.2, §4.4) |
+| `rank` | skill, max, req, level, cost, spell | 43 | 385 | the ranks (*Apprentice* … *Artisan*): those of books and quests (for example *Expert* of Cooking and First Aid) are in `item` or missing (§6.2) |
+| `trainerNpc` | npc, skill | 252 | 788 | which trainers teach a profession |
+| `item` | item, spell, skill, req, src | 822 | 6962 | the recipe items: the recipe, the required level (orange), the source as bits (1 vendor, 2 limited stock, 4 drop, 8 world drop, over 10 creatures; 16 quest) |
+| `vendor` | item, npc, limited | 594 | 2420 | the vendors of a recipe item |
+| `quest` | item, quest | 74 | 234 | the quests that give it |
+| `npc` | npc, map, x, y | 464 | 2928 | where a trainer or vendor is (the first spawn point), in world yards |
+| `fishing` | area, base | 57 | 155 | the fishing base level of an area or subarea |
+| `fish` | area, item | 452 | 1352 | the fish of an area that a recipe uses and that no spell creates (Fishing + Cooking) |
+| `node` | item, skill, map, x, y, count | 175 | 1627 | veins and herbs per gathered item, the 5 densest places in squares of 250 yards, on the two continents |
+| `skin` | band, map, x, y, count | 65 | 464 | the creatures to skin per band of 5 levels, the 5 densest places |
 
-Il file è di 31,5 KB e si decodifica solo quando un modulo chiede una tabella, con `professions` acceso. Come lo strumento riconosce i nodi senza i file del client: un'**erba** è un oggetto di commercio della sottoclasse delle erbe; un **minerale** è un materiale degli incantesimi di fusione, cioè di quelli che vogliono lo stesso fuoco degli incantesimi di fusione insegnati dagli allenatori di Mining (così c'è anche *Smelt Copper*, che si impara con l'abilità), tolti i lingotti (creati da un incantesimo). Restano fuori i minerali che nessuna fusione usa (per esempio l'Incendicite) e i nodi dentro le istanze: per quelli valgono i dati raccolti nel gioco (M17.6). Classic-DB **non** ha, e viene solo dal gioco: le soglie gialla e verde, il livello richiesto dei nodi, Lockpicking, Camping e Merchant's Favor, la fazione dei PNG (§4.3).
+The file is 31.5 KB and is decoded only when a module asks for a table, with `professions` on. How the tool recognises nodes without the client files: an **herb** is a trade item of the herb subclass; an **ore** is a material of the smelting spells, that is, of those that need the same fire as the smelting spells taught by the Mining trainers (so *Smelt Copper*, which is learned with the skill, is included too), minus the bars (created by a spell). Left out are the ores no smelting uses (for example Incendicite) and the nodes inside instances: for those the data gathered in the game apply (M17.6). Classic-DB does **not** have, and these come from the game only: the yellow and green thresholds, the required level of nodes, Lockpicking, Camping and Merchant's Favor, the NPC faction (§4.3).
 
-## 5. Le professioni
+## 5. The professions
 
-| Gruppo | Professioni | Che cosa ha |
+| Group | Professions | What it has |
 |---|---|---|
-| Creazione | Alchemy, Blacksmithing, Enchanting, Engineering, Leatherworking, Tailoring, Cooking (con l'opzione Fishing + Cooking), First Aid | il percorso 1–300 (§6), il tracker e *Create* (§7.2), *Missing to the shopping list* |
-| Raccolta | Mining (con la fusione), Herbalism, Skinning | le fasce, il livello del giocatore e la fascia dopo, dove andare (§8) |
-| Secondaria | Fishing | il livello minimo delle zone, le zone adatte, i pesci (§4.6) |
-| Abilità di Forever e Lockpicking | Lockpicking, Camping, Merchant's Favor | la progressione (§4.6, §4.7) |
+| Crafting | Alchemy, Blacksmithing, Enchanting, Engineering, Leatherworking, Tailoring, Cooking (with the Fishing + Cooking option), First Aid | the 1–300 route (§6), the tracker and *Create* (§7.2), *Missing to the shopping list* |
+| Gathering | Mining (with smelting), Herbalism, Skinning | the bands, the player's level and the band after, where to go (§8) |
+| Secondary | Fishing | the minimum level of the zones, the suited zones, the fish (§4.6) |
+| Forever skills and Lockpicking | Lockpicking, Camping, Merchant's Favor | the progression (§4.6, §4.7) |
 
-Le professioni del personaggio connesso vengono da `C_SkillInfo` (§3.1) in background, all'accesso e a `SKILL_LINES_CHANGED` (PRF-07); il menu della pagina mostra prima le sue con il livello, poi sotto una riga, spente, le altre (per prepararsi a una professione nuova, con i dati del catalogo della gilda). Gli alt dell'account: il loro livello dalla loro ultima lettura (`accounts.profs`, PR #210), in sola lettura (Q98).
+The professions of the connected character come from `C_SkillInfo` (§3.1) in the background, at login and at `SKILL_LINES_CHANGED` (PRF-07); the page menu shows first its own with the level, then below a line, greyed out, the others (to prepare for a new profession, with data from the guild catalogue). The account's alts: their level from their last read (`accounts.profs`, PR #210), read only (Q98).
 
-**Enchanting** crea su un oggetto: il percorso c'è, ma *Create* sceglie solo la ricetta (§7.3), perché `CraftEnchant` vuole un bersaglio. Che su Forever Enchanting usi la stessa finestra (`C_TradeSkillUI`) delle altre è **[verificare]** (R39).
+**Enchanting** crafts onto an item: the route exists, but *Create* only selects the recipe (§7.3), because `CraftEnchant` needs a target. That on Forever Enchanting uses the same window (`C_TradeSkillUI`) as the others is **[to verify]** (R39).
 
-## 6. Il percorso (M17.3)
+## 6. The route (M17.3)
 
-### 6.1 Che cosa entra
+### 6.1 What goes in
 
-Per la professione `P` del personaggio, al livello `r` con il massimo del rango `m`:
+For the character's profession `P`, at level `r` with rank maximum `m`:
 
-- **le ricette candidate**: le imparate (`learned`); con *Include trainer recipes* (acceso) anche quelle d'allenatore non imparate, con il loro costo; mai quelle da comprare, da bottino o da missione che il giocatore non ha (si mostrano nella pagina come *Other recipes for this range*, con la provenienza, senza entrare nel percorso; Q96);
-- per ognuna: le soglie (§4.2), i materiali dalla cache di M13.3 (una ricetta senza materiali noti resta fuori, e la pagina dice di aprire la professione una volta), i punti per aumento (`numSkillUps`, almeno 1), l'oggetto creato e quanti (`made`);
-- i **posseduti** di `Inventory:Count` (borse, banca, alt e posta secondo le opzioni; la banca di gilda a parte e mai consumata dal calcolo), i **prezzi** di `Prices:Get` (propri di Accord, SPEC-17 §5.7).
+- **the candidate recipes**: the learned ones (`learned`); with *Include trainer recipes* (on) also the trainer ones not learned, with their cost; never those to buy, from loot or from a quest that the player does not have (they are shown on the page as *Other recipes for this range*, with the source, without entering the route; Q96);
+- for each: the thresholds (§4.2), the materials from the M13.3 cache (a recipe without known materials stays out, and the page says to open the profession once), the points per skill-up (`numSkillUps`, at least 1), the crafted item and how many (`made`);
+- the **owned items** from `Inventory:Count` (bags, bank, alts and mail according to the options; the guild bank separately and never consumed by the computation), the **prices** from `Prices:Get` (Accord's own, SPEC-17 §5.7).
 
-### 6.2 La probabilità di un aumento
+### 6.2 The probability of a skill-up
 
-Al livello `s`, per una ricetta con gialla `Y` e grigia `G`: arancione (`s` < `Y`) → 1; tra `Y` e `G` → (`G` − `s`) / (`G` − `Y`); grigia (`s` ≥ `G`) → 0. È il modello lineare del gioco come lo descrive la comunità (un fatto delle regole, non un dato copiato); CMaNGOS core usa invece gradini fissi (giallo 75%, verde 25%). Il modello è **una costante** (`Route.CHANCE`, a una riga), scelta con Q96; `/accord debug` conta le creazioni e gli aumenti per colore, così il modello si confronta con il gioco.
+At level `s`, for a recipe with yellow `Y` and grey `G`: orange (`s` < `Y`) → 1; between `Y` and `G` → (`G` − `s`) / (`G` − `Y`); grey (`s` ≥ `G`) → 0. It is the game's linear model as the community describes it (a fact of the rules, not copied data); CMaNGOS core instead uses fixed steps (yellow 75%, green 25%). The model is **a constant** (`Route.CHANCE`, one line), chosen with Q96; `/accord debug` counts crafts and skill-ups by colour, so the model can be compared with the game.
 
-Il numero atteso di creazioni per un punto è 1 / probabilità; con `numSkillUps` = `k` un aumento vale `k` punti.
+The expected number of crafts for one point is 1 / probability; with `numSkillUps` = `k` one skill-up is worth `k` points.
 
-**I ranghi.** Quando `s` arriva al massimo del rango (75, 150, 225), il percorso inserisce un tratto *Train <rango>* con il livello del personaggio richiesto e il costo (§4.4); se il personaggio è troppo basso, il percorso si ferma lì e lo dice.
+**The ranks.** When `s` reaches the rank maximum (75, 150, 225), the route inserts a *Train <rank>* stretch with the required character level and the cost (§4.4); if the character is too low, the route stops there and says so.
 
-### 6.3 La scelta, punto per punto
+### 6.3 The choice, point by point
 
-Il percorso va da `r` a 300 (o al massimo raggiungibile) un punto alla volta. Per ogni punto sceglie la ricetta con il **costo atteso per punto** più basso:
+The route goes from `r` to 300 (or to the maximum reachable) one point at a time. For each point it chooses the recipe with the lowest **expected cost per point**:
 
-1. **Cheapest** (predefinito): costo = creazioni attese × costo dei materiali **mancanti** al prezzo d'asta proprio; i posseduti costano 0 e si consumano nell'ordine del percorso (come la riserva della lista della spesa, SPEC-17 §5.3), così il primo tratto usa ciò che il giocatore ha e i tratti dopo comprano; il costo di una ricetta d'allenatore si aggiunge una volta, al tratto in cui entra. Se un materiale mancante **non ha prezzo**, la ricetta si confronta per numero di creazioni dopo quelle con un prezzo noto (il criterio di riserva della roadmap: "else by the fewest crafts").
-2. **Fewest crafts**: costo = creazioni attese; a pari creazioni, meno materiali mancanti.
+1. **Cheapest** (default): cost = expected crafts × cost of the **missing** materials at Accord's own auction price; owned items cost 0 and are consumed in the order of the route (like the shopping list reserve, SPEC-17 §5.3), so the first stretch uses what the player has and the later stretches buy; the cost of a trainer recipe is added once, at the stretch where it enters. If a missing material **has no price**, the recipe is compared by number of crafts after those with a known price (the roadmap's fallback criterion: "else by the fewest crafts").
+2. **Fewest crafts**: cost = expected crafts; with equal crafts, fewer missing materials.
 
-**I prodotti dei tratti** (#471, revisione M-11, proprietario 2026-12-04). Quando un tratto finisce, ciò che le sue creazioni producono (creazioni attese × il minimo prodotto da una creazione) **si aggiunge alla riserva**: i tratti dopo usano i rotoli, le barre e gli altri intermedi già creati invece di comprarli o rifarli, e la ricetta del punto in cui il tratto finisce si sceglie già con quella riserva. Vale per **tutti e due i criteri**, perché la riserva è la stessa: *Cheapest* non sovrastima più il costo, e in *Fewest crafts* le creazioni restano quelle, ma un intermedio già creato non conta più tra i materiali mancanti (nello spareggio, nei mancanti e nel costo). La tabella dei materiali del tratto (§7) continua a mostrare ciò che il giocatore **possiede ora**.
+**The products of the stretches** (#471, review M-11, owner 2026-12-04). When a stretch ends, what its crafts produce (expected crafts × the minimum produced by one craft) **is added to the reserve**: the later stretches use the bolts, bars and other intermediates already made instead of buying or remaking them, and the recipe of the point where the stretch ends is already chosen with that reserve. It holds for **both criteria**, because the reserve is the same: *Cheapest* no longer overestimates the cost, and in *Fewest crafts* the crafts remain those, but an intermediate already made no longer counts among the missing materials (in the tie-break, in the missing and in the cost). The stretch's materials table (§7) keeps showing what the player **owns now**.
 
-**Arancione o gialla.** Un'arancione dà un punto per creazione, una gialla meno: a parità di costo dei materiali vince l'arancione; una gialla vince solo quando il suo costo diviso per la probabilità è più basso. A pari costo: arancione prima di gialla prima di verde, poi meno materiali diversi, poi l'id più basso (stessa scelta su ogni computer).
+**Orange or yellow.** An orange gives one point per craft, a yellow fewer: at equal material cost the orange wins; a yellow wins only when its cost divided by the probability is lower. At equal cost: orange before yellow before green, then fewer different materials, then the lowest id (same choice on every computer).
 
-I punti consecutivi con la stessa ricetta fanno un **tratto**: `{ da, a, ricetta, creazioni attese (arrotondate per eccesso), materiali, costo, colore all'inizio }`. Con *Break down intermediate materials* (l'interruttore di SPEC-17 §5.3) gli intermedi mancanti si scompongono nei loro materiali, e il costo del tratto li comprende; gli aumenti che gli intermedi danno non si contano in anticipo: arrivano come livello più alto, e il percorso si ricalcola (§6.4).
+Consecutive points with the same recipe make a **stretch**: `{ from, to, recipe, expected crafts (rounded up), materials, cost, colour at the start }`. With *Break down intermediate materials* (the switch of SPEC-17 §5.3) missing intermediates are broken down into their materials, and the stretch cost includes them; the skill-ups that intermediates give are not counted in advance: they arrive as a higher level, and the route is recomputed (§6.4).
 
-Il calcolo è a pezzi di **25 punti per frame** (`Route.CHUNK`: 300 punti per un centinaio di candidate in 12 frame), mai in combattimento (aspetta la fine e riprova ogni 2 s). M17.3 ha scelto un numero fisso di punti invece di una misura in millisecondi: non chiama il cronometro del client a ogni punto.
+The computation is in chunks of **25 points per frame** (`Route.CHUNK`: 300 points for a hundred candidates in 12 frames), never in combat (it waits for the end and retries every 2 s). M17.3 chose a fixed number of points instead of a measure in milliseconds: it does not call the client's clock at every point.
 
-**Come è fatto in M17.3.** Il costo di una ricetta d'allenatore conta una volta sola nel costo del tratto in cui entra; nella scelta di un punto si divide per i punti che la ricetta può ancora dare (grigia − `s`), così una ricetta da imparare non perde sempre al primo punto. Con *Break down intermediate materials* un intermedio mancante vale il costo dei suoi materiali (ricorsivo, al più `Shopping.DEPTH` livelli, mai attraverso un oggetto già sul ramo), se tutti hanno un prezzo; altrimenti il suo prezzo d'asta. I materiali di un tratto restano quelli della ricetta: la scomposizione per la spesa la fa la lista della spesa (§7.4). Un'opzione che manca dal personaggio vale il predefinito (`Route.OPTIONS`); l'interruttore della scomposizione è quello della lista della spesa.
+**How it is done in M17.3.** The cost of a trainer recipe counts only once in the cost of the stretch where it enters; in the choice of a point it is divided by the points the recipe can still give (grey − `s`), so a recipe to learn does not always lose at the first point. With *Break down intermediate materials* a missing intermediate is worth the cost of its materials (recursive, at most `Shopping.DEPTH` levels, never through an item already on the branch), if all have a price; otherwise its auction price. The materials of a stretch remain those of the recipe: the breakdown for shopping is done by the shopping list (§7.4). An option missing from the character takes the default (`Route.OPTIONS`); the breakdown switch is the shopping list's.
 
-### 6.4 Quando si ricalcola
+### 6.4 When it is recomputed
 
-Il percorso si ricalcola, raccolto per 0,5 s, a: `SKILL_LINES_CHANGED` con un livello o un massimo diverso (`PROF_SKILLS_CHANGED`); un conteggio diverso di un materiale del percorso (vedi sotto); un prezzo nuovo; i materiali di una ricetta letti (`REAGENTS_CHANGED`); `NEW_RECIPE_LEARNED` (la ricetta entra tra le imparate, poi `PROF_THRESHOLDS_CHANGED`); `PROF_THRESHOLDS_CHANGED`; un cambio di opzioni o dell'interruttore della scomposizione. Il **tratto attuale** è quello che contiene `r`: un aumento lo fa avanzare da solo (criterio di M17.3), senza una vista aperta (PRF-07). Il calcolo stesso si fa quando qualcuno lo chiede (la pagina, il tracker), con gli ingressi tenuti sempre aggiornati in background.
+The route is recomputed, collected for 0.5 s, at: `SKILL_LINES_CHANGED` with a different level or maximum (`PROF_SKILLS_CHANGED`); a different count of a route material (see below); a new price; the materials of a recipe read (`REAGENTS_CHANGED`); `NEW_RECIPE_LEARNED` (the recipe enters among the learned, then `PROF_THRESHOLDS_CHANGED`); `PROF_THRESHOLDS_CHANGED`; a change of options or of the breakdown switch. The **current stretch** is the one that contains `r`: a skill-up advances it by itself (M17.3 criterion), with no view open (PRF-07). The computation itself is done when someone asks for it (the page, the tracker), with the inputs always kept up to date in the background.
 
-**L'inventario** (#470, revisione M-10). A `INVENTORY_CHANGED` Accord aspetta 1 s senza altri cambi (`Route.LOOT_DELAY`: un'intera finestra del bottino fa un solo controllo), poi conta di nuovo i materiali letti nell'ultimo calcolo di ogni percorso (i reagenti di tutte le candidate, con le stesse scelte per alt e posta; i pesci gratuiti no) e ricalcola **solo** i percorsi in cui un conteggio è cambiato: un oggetto che non è un materiale non fa calcolare nulla. L'insieme si rifà a ogni calcolo. `SHOPPING_CHANGED`, che segue anche ogni cambio dell'inventario e della banca di gilda, conta solo quando cambia l'interruttore della scomposizione: il percorso non legge altro dalla lista della spesa.
+**The inventory** (#470, review M-10). At `INVENTORY_CHANGED` Accord waits 1 s with no other changes (`Route.LOOT_DELAY`: a whole loot window makes a single check), then counts again the materials read in the last computation of each route (the reagents of all candidates, with the same choices for alts and mail; free fish not) and recomputes **only** the routes in which a count changed: an item that is not a material triggers no computation. The set is rebuilt at every computation. `SHOPPING_CHANGED`, which also follows every change of the inventory and of the guild bank, counts only when the breakdown switch changes: the route reads nothing else from the shopping list.
 
-In M17.3: si ricalcolano in background solo i percorsi **già chiesti una volta** nella sessione (nessun calcolo per una professione che nessuno guarda); il tratto attuale si legge dal livello di `ProfSkills` **subito**, sul percorso tenuto, anche prima che il calcolo nuovo finisca. Nulla del percorso si salva: si rifà al primo uso dopo l'accesso.
+In M17.3: only the routes **already requested once** in the session are recomputed in the background (no computation for a profession nobody looks at); the current stretch is read from the `ProfSkills` level **immediately**, on the held route, even before the new computation finishes. Nothing of the route is saved: it is redone at first use after login.
 
 ### 6.5 *Best recipe now*
 
-Con la finestra della professione aperta, dai colori che il gioco mostra: tra le ricette imparate che danno ancora aumenti (`relativeDifficulty` < 3) e si possono creare ora (`GetCraftableCount` > 0), la prima per colore (arancione, poi gialla, poi verde), poi per creazioni possibili, poi per il costo del criterio scelto. Il tracker la mostra quando è diversa dal tratto del percorso ("Now: Heavy Armor Kit, orange, 6 possible").
+With the profession window open, from the colours the game shows: among the learned recipes that still give skill-ups (`relativeDifficulty` < 3) and can be crafted now (`GetCraftableCount` > 0), the first by colour (orange, then yellow, then green), then by possible crafts, then by the cost of the chosen criterion. The tracker shows it when it differs from the route stretch ("Now: Heavy Armor Kit, orange, 6 possible").
 
-**Come corregge il percorso**: il colore della finestra è un'osservazione (§4.2). Se la ricetta del tratto risulta più facile del previsto (verde dove la stima diceva gialla), le soglie si stringono e il percorso si ricalcola; se il tratto non si può creare ora, *best recipe now* è l'alternativa del momento, e il percorso resta il piano.
+**How it corrects the route**: the window colour is an observation (§4.2). If the stretch's recipe turns out easier than expected (green where the estimate said yellow), the thresholds tighten and the route is recomputed; if the stretch cannot be crafted now, *best recipe now* is the alternative of the moment, and the route remains the plan.
 
-## 7. Le viste (M17.4, M17.5)
+## 7. The views (M17.4, M17.5)
 
-Tutto secondo [ui-style §9](ui-style.md#9-le-regole-di-material-3-adr-0027) (Material 3, [ADR 0027](../adr/0027-material-3-rules-adapted-to-accord.md)): al più un pulsante pieno per pagina, chip per i filtri, il colore mai unico segno, icone di Material Symbols già nell'atlante dove ci sono (M17.4 dice quali nuove servono).
+All according to [ui-style §9](ui-style.md#9-the-material-3-rules-adr-0027) (Material 3, [ADR 0027](../adr/0027-material-3-rules-adapted-to-accord.md)): at most one filled button per page, chips for filters, Material Symbols icons already in the atlas where they exist (M17.4 says which new ones are needed).
 
-### 7.1 La pagina *Levelling* (M17.4)
+### 7.1 The *Levelling* page (M17.4)
 
-- **Menu laterale** (proprietario, 2026-11-30): le professioni di §5 con l'immagine del gioco, il nome e il livello. A destra, in una card, il titolo *Levelling - <professione>* e la **barra degli strumenti**: il selettore segmentato *Cheapest* / *Fewest crafts* (una scelta, non una navigazione); i chip *Count alts* e *Count mail* (accesi), *Include trainer recipes* (acceso), *Break down intermediate materials*, *Fishing + Cooking* (solo per Cooking).
-- **Intestazione**: la professione, `87 / 150` con una barra, il rango; il riepilogo del percorso ("To 300: 14 steps, ≈ 410 crafts, ≈ 38g at auction prices, oldest price 3 h ago"); le righe d'avviso: ricette senza materiali noti, soglie stimate, prezzi mancanti.
-- **I tratti**, in ordine (un percorso non si ordina: è un elenco, non una tabella di §9.9): l'intervallo `87–110`, l'icona e il nome della ricetta nel colore che ha all'inizio del tratto (con la parola: *orange*, *yellow*…), `≈ 23 crafts`, il costo, la provenienza se da imparare (*Trainer, 50s*), lo stato (*done*, *current*, *next*). Il tratto attuale è aperto: i suoi materiali con la **barra posseduti/necessari** (`Widgets.ThinBar`, `ok` quando è piena), `12 / 40` in mono, *Missing 28*, la colonna *Guild bank* (attenuata con l'età) e il prezzo, come la lista della spesa (SPEC-17 §5.6). Gli altri tratti si aprono con un clic.
-- **Missing to the shopping list** (§7.4): tonale, nel tratto e in fondo per tutto il percorso. La pagina non ha un pulsante pieno.
-- Le professioni di raccolta e le altre di §5 mostrano qui le loro parti (§8).
+- **Side menu** (owner, 2026-11-30): the professions of §5 with the game image, the name and the level. On the right, in a card, the title *Levelling - <profession>* and the **toolbar**: the segmented selector *Cheapest* / *Fewest crafts* (a choice, not a navigation); the chips *Count alts* and *Count mail* (on), *Include trainer recipes* (on), *Break down intermediate materials*, *Fishing + Cooking* (only for Cooking).
+- **Header**: the profession, `87 / 150` with a bar, the rank; the route summary ("To 300: 14 steps, ≈ 410 crafts, ≈ 38g at auction prices, oldest price 3 h ago"); the warning lines: recipes without known materials, estimated thresholds, missing prices.
+- **The stretches**, in order (a route is not sorted: it is a list, not a table of §9.9): the range `87–110`, the icon and name of the recipe in the colour it has at the start of the stretch (with the word: *orange*, *yellow*…), `≈ 23 crafts`, the cost, the source if to be learned (*Trainer, 50s*), the state (*done*, *current*, *next*). The current stretch is open: its materials with the **owned/needed bar** (`Widgets.ThinBar`, `ok` when full), `12 / 40` in mono, *Missing 28*, the *Guild bank* column (dimmed with age) and the price, like the shopping list (SPEC-17 §5.6). The other stretches open with a click.
+- **Missing to the shopping list** (§7.4): tonal, in the stretch and at the bottom for the whole route. The page has no filled button.
+- The gathering professions and the others of §5 show their parts here (§8).
 
-**Come è fatta in M17.4** (`UI/Levelling.lua`, vista `levelling`, pagina 26 di Professioni).
+**How it is done in M17.4** (`UI/Levelling.lua`, view `levelling`, page 26 of Professions).
 
-- I tratti sono una tabella con l'intestazione e **nessuna colonna che si ordina**; la tabella dei materiali del tratto aperto si ordina (§9.9, `char.ui.tableSort["levelling.materials"]`), come quella delle altre ricette. Il tratto aperto sta sotto l'elenco, con il suo titolo, *Missing to the shopping list* e *Other recipes (N)*; segue il livello finché il giocatore non ne apre un altro.
-- I posseduti di ogni tratto sono i conteggi **interi** di `Inventory:Count` (criterio di M17.4), non ciò che resta dopo i tratti prima: il tooltip dice quanti ne usano i tratti tra l'attuale e quello aperto.
-- *Whole route to the shopping list* somma le creazioni di una ricetta presente in più tratti; `Shopping:AddAtLeast` tiene il numero più grande, così due clic non raddoppiano.
-- *Other recipes*: le ricette viste nella finestra, non imparate, non d'allenatore, insegnate da un oggetto, con le soglie nell'intervallo del tratto; si dice solo il tipo di provenienza (*Vendor*, *Drop*, *World drop*, *Quest*). **I luoghi** dei mercanti (§4.3) si dicono da M17.6, con i nomi delle zone.
-- Una professione **non imparata** ha un percorso di anteprima dal livello 1 con il primo rango (`route.preview`): solo le ricette d'allenatore viste su questo computer.
-- La demo (§10) mette Leatherworking 87 con soglie, materiali e ricette inventati; `Compat.Skill` è nell'overlay.
-- **Pagina piccola** (proprietario, 2026-11-30; misure in [ui-style §9.11](ui-style.md#911-navigazione-due-livelli-proprietario-2026-11-27)): menu di sole icone; i chip dietro *Options*; intestazione e riepilogo di una riga ciascuno (avvisi e alt nel tooltip); senza le colonne *Source* e *State* (nel tooltip della riga; il tratto attuale ha l'intervallo nel colore d'accento) e senza *estimated*; materiali senza barra e prezzo (nel tooltip); pulsanti *Add missing* e *Whole route*. Alla finestra minima si vedono tre tratti e due materiali.
-- Le icone sono quelle già nell'atlante (`menu_book` per un rango da imparare) e quelle del gioco per ricette e oggetti: nessuna nuova. I colori sono i token `prof-*`, con i valori dei `quest-*`.
+- The stretches are a table with a header and **no sortable column**; the materials table of the open stretch is sortable (§9.9, `char.ui.tableSort["levelling.materials"]`), like the other recipes' ones. The open stretch sits below the list, with its title, *Missing to the shopping list* and *Other recipes (N)*; it follows the level until the player opens another.
+- The owned items of each stretch are the **whole** counts of `Inventory:Count` (M17.4 criterion), not what is left after the earlier stretches: the tooltip says how many the stretches between the current one and the open one use.
+- *Whole route to the shopping list* adds up the crafts of a recipe present in several stretches; `Shopping:AddAtLeast` keeps the larger number, so two clicks do not double it.
+- *Other recipes*: the recipes seen in the window, not learned, not trainer ones, taught by an item, with thresholds in the range of the stretch; only the type of source is said (*Vendor*, *Drop*, *World drop*, *Quest*). **The places** of the vendors (§4.3) are given from M17.6, with zone names.
+- A profession **not learned** has a preview route from level 1 with the first rank (`route.preview`): only the trainer recipes seen on this computer.
+- The demo (§10) puts Leatherworking 87 with invented thresholds, materials and recipes; `Compat.Skill` is in the overlay.
+- **Small page** (owner, 2026-11-30; measures in [ui-style §9.11](ui-style.md#911-navigation-two-levels-owner-2026-11-27)): icon-only menu; the chips behind *Options*; header and summary of one line each (warnings and alts in the tooltip); without the *Source* and *State* columns (in the row tooltip; the current stretch has the range in the accent colour) and without *estimated*; materials without bar and price (in the tooltip); buttons *Add missing* and *Whole route*. At the minimum window three stretches and two materials are visible.
+- The icons are those already in the atlas (`menu_book` for a rank to learn) and the game's own for recipes and items: none new. The colours are the `prof-*` tokens, with the values of the `quest-*` ones.
 
-### 7.2 Il tracker (M17.5)
+### 7.2 The tracker (M17.5)
 
-Un piccolo **side sheet** di M3 staccato, mobile, che si mostra a `TRADE_SKILL_SHOW` per una professione **propria** del personaggio (non la finestra di un altro giocatore né quella di un PNG, `IsNPCCrafting`) e si nasconde a `TRADE_SKILL_CLOSE`; con *Keep the tracker visible* resta anche a finestra chiusa (per raccogliere i materiali). Si mostra anche se la finestra di Accord non è mai stata aperta nella sessione (PRF-07).
+A small detached, movable M3 **side sheet**, shown at `TRADE_SKILL_SHOW` for a **own** profession of the character (not another player's window nor an NPC's, `IsNPCCrafting`) and hidden at `TRADE_SKILL_CLOSE`; with *Keep the tracker visible* it stays also with the window closed (to gather materials). It shows even if Accord's window has never been opened in the session (PRF-07).
 
-- **Contenuto**: la professione e `87 / 150`; il tratto attuale (ricetta, colore, *Craft 6 more*, una barra fino alla fine del tratto); i materiali come posseduti/necessari, con a parte **quanti sono nelle borse** (si crea solo da lì); *Possible now: 4* (`GetCraftableCount`); la riga *best recipe now* quando è diversa (§6.5); la riga del tratto dopo.
-- **Pulsanti**: **Create** (pieno, l'unico), *Missing to the shopping list* (di testo), *Open in Accord* (di testo: apre la pagina sul tratto).
-- **Posto**: la prima volta accanto alla finestra della professione; si trascina dalla testata e ricorda posto e dimensione per account (`account.prof.tracker`, criterio di M17.5); torna dentro lo schermo se la risoluzione cambia. Durante il combattimento non si sposta e *Create* è spento.
+- **Content**: the profession and `87 / 150`; the current stretch (recipe, colour, *Craft 6 more*, a bar to the end of the stretch); the materials as owned/needed, with **how many are in the bags** shown apart (crafting happens only from there); *Possible now: 4* (`GetCraftableCount`); the *best recipe now* line when different (§6.5); the line of the next stretch.
+- **Buttons**: **Create** (filled, the only one), *Missing to the shopping list* (text), *Open in Accord* (text: opens the page on the stretch).
+- **Place**: the first time next to the profession window; it is dragged by the header and remembers place and size per account (`account.prof.tracker`, M17.5 criterion); it comes back inside the screen if the resolution changes. During combat it does not move and *Create* is off.
 
 ### 7.3 *Create*
 
-- **Crea quando il gioco lo permette**: dal clic, con la finestra aperta sulla stessa professione, fuori dal combattimento e senza un lancio in corso, Accord chiama `C_TradeSkillUI.CraftRecipe(ricetta, n)` con `n` = il minimo tra le creazioni che restano nel tratto e quelle possibili ora; con Maiusc `n` = 1 (Q97). Nessuna creazione parte da sola, nemmeno la successiva.
-- **Altrimenti sceglie la ricetta**: se la chiamata non c'è, dà un errore (protetta con `pcall`) o il gioco la blocca (`ADDON_ACTION_BLOCKED` per Accord), Accord chiama `OpenRecipe(ricetta)`, così il giocatore preme *Create* nella finestra del gioco; da quel momento e per la build del client tiene `account.prof.craftBlocked` e il pulsante dice *Select*. Per Enchanting e per le ricette che vogliono un bersaglio sceglie sempre. Il criterio di M17.5: *Create* non dà mai un errore quando il gioco rifiuta.
-- **Le creazioni** (`TRADE_SKILL_ITEM_CRAFTED_RESULT`, `UPDATE_TRADESKILL_CAST_STOPPED`) aggiornano il tracker; il livello nuovo arriva da `SKILL_LINES_CHANGED` (§6.4).
+- **It crafts when the game allows it**: from the click, with the window open on the same profession, out of combat and with no cast in progress, Accord calls `C_TradeSkillUI.CraftRecipe(recipe, n)` with `n` = the minimum of the crafts that remain in the stretch and those possible now; with Shift `n` = 1 (Q97). No craft starts on its own, not even the next one.
+- **Otherwise it selects the recipe**: if the call does not exist, gives an error (protected with `pcall`) or the game blocks it (`ADDON_ACTION_BLOCKED` for Accord), Accord calls `OpenRecipe(recipe)`, so the player presses *Create* in the game's window; from then on and for that client build it keeps `account.prof.craftBlocked` and the button says *Select*. For Enchanting and for recipes that need a target it always selects. The M17.5 criterion: *Create* never raises an error when the game refuses.
+- **The crafts** (`TRADE_SKILL_ITEM_CRAFTED_RESULT`, `UPDATE_TRADESKILL_CAST_STOPPED`) update the tracker; the new level arrives from `SKILL_LINES_CHANGED` (§6.4).
 
-**Come è fatto in M17.5** (`UI/ProfTracker.lua`; le chiamate in `Compat.TradeSkill`: `Craft`, `SelectRecipe`, `Casting`, `WindowCorner`, e `Compat.ShiftDown`).
+**How it is done in M17.5** (`UI/ProfTracker.lua`; the calls in `Compat.TradeSkill`: `Craft`, `SelectRecipe`, `Casting`, `WindowCorner`, and `Compat.ShiftDown`).
 
-- **Il dump** (`1.60.1` build 70170, controllato il 2026-11-29): `C_TradeSkillUI.CraftRecipe(recipeSpellID, numCasts, …)` e `OpenRecipe(recipeID)` ci sono, con l'evento `OPEN_RECIPE_RESPONSE`; `SetRecipeItemSelection` e `SetSelectedRecipeID` **non ci sono**, quindi il ripiego è solo `OpenRecipe`; gli eventi `ADDON_ACTION_BLOCKED` e `ADDON_ACTION_FORBIDDEN` (sistema `RestrictedActions`, con `isTainted` e `function`) ci sono; `ProfessionsFrame_LoadUI` dice che la finestra del gioco è `ProfessionsFrame` **[verificare]**. Il dump non dice se `CraftRecipe` è protetta (R37): **[verificare]**.
-- **Il tracker** è un riquadro di Accord su `UIParent` (strato `MEDIUM`, raggio *medium*, `surface-1`, largo 300), mai ancorato a una finestra del gioco: la prima volta Accord **legge soltanto** l'angolo in alto a destra della finestra della professione (`GetRight`, `GetTop`, la scala) e si mette lì accanto, altrimenti a destra del centro. Nessun hook, nessuna funzione del gioco sostituita, nessuna finestra del gioco toccata.
-- **Il tratto attuale** è quello di `Route:Current` (il livello vivo, quindi un aumento lo fa avanzare subito, prima del ricalcolo; criterio di M17.5). *Craft ≈ N more* sono le creazioni attese dal livello alla fine del tratto, con `Route.CHANCE` e le soglie della ricetta (senza soglie, quelle del tratto in proporzione). I materiali sono quelli della ricetta (`Reagents`, ciò che *Create* prende dalle borse) per quelle creazioni, posseduti dai conteggi di M13.4 con le opzioni della pagina, e *bags N* a parte; al più 6 righe, poi una riga che rimanda alla pagina.
-- **In combattimento**: un tracker già sullo schermo resta, non si trascina e *Create* è spento; una finestra aperta in combattimento mostra il tracker solo a `PLAYER_REGEN_ENABLED`, se è ancora aperta.
-- ***Create***: dal clic (`OnClick`, un evento hardware), con la finestra aperta su quella professione, fuori dal combattimento (`InCombatLockdown`) e senza un lancio in corso (`UnitCastingInfo("player")`). `ADDON_ACTION_BLOCKED` o `_FORBIDDEN` con il nome di Accord **durante** la chiamata, o entro 3 secondi con `CraftRecipe` nel nome della funzione, contano come rifiuto. Il pulsante dice *Select* anche quando le borse non bastano per una creazione (`GetCraftableCount` = 0): allora sceglie senza segnare `craftBlocked`. Una build nuova del client prova di nuovo a creare.
-- **La croce** nasconde il tracker fino alla prossima finestra (#364: un `TRADE_SKILL_SHOW` ripetuto con la finestra aperta non lo riporta; si azzera a `TRADE_SKILL_CLOSE`); **la puntina** è *Keep the tracker visible*, accesa con un disco tonale `secondary-container` dietro. Croce e puntina stanno sopra la testata che si trascina. Accanto alla puntina c'è **il lucchetto** (proprietario, 2026-12-02, #419): chiuso (`lock`, con lo stesso disco tonale) il tracker resta dov'è e la testata non si trascina; aperto (`lock_open`, il valore iniziale) si sposta come prima. Si ricorda per account (`account.prof.tracker.locked`). Le righe lunghe (ricetta, creazioni, *Now*, *Next*) vanno a capo; *Missing to the shopping list* e *Open in Accord* stanno una sotto l'altra e, se una traduzione è più larga del tracker, mostrano solo l'icona con il nome nel tooltip. La dimensione non si cambia a mano (l'altezza segue il contenuto): lo scostamento da "posto e dimensione" di §7.2 è voluto, per tenerlo piccolo.
-- **Demo**: `Craft` e `SelectRecipe` dell'overlay non chiamano il gioco e il pulsante è spento (*Demo mode: nothing is crafted*).
-- **Test**: `Tests/test_prof_tracker.lua` (27 casi), con `CraftRecipe` del client finto che crea, manca, dà errore, blocca, vieta o blocca un frame dopo, e blocca sempre fuori da un clic.
+- **The dump** (`1.60.1` build 70170, checked on 2026-11-29): `C_TradeSkillUI.CraftRecipe(recipeSpellID, numCasts, …)` and `OpenRecipe(recipeID)` exist, with the event `OPEN_RECIPE_RESPONSE`; `SetRecipeItemSelection` and `SetSelectedRecipeID` **do not exist**, so the fallback is only `OpenRecipe`; the events `ADDON_ACTION_BLOCKED` and `ADDON_ACTION_FORBIDDEN` (system `RestrictedActions`, with `isTainted` and `function`) exist; `ProfessionsFrame_LoadUI` says the game window is `ProfessionsFrame` **[to verify]**. The dump does not say whether `CraftRecipe` is protected (R37): **[to verify]**.
+- **The tracker** is an Accord panel on `UIParent` (`MEDIUM` strata, *medium* radius, `surface-1`, 300 wide), never anchored to a game window: the first time Accord **only reads** the top-right corner of the profession window (`GetRight`, `GetTop`, the scale) and places itself next to it, otherwise to the right of the centre. No hook, no game function replaced, no game window touched.
+- **The current stretch** is that of `Route:Current` (the live level, so a skill-up advances it at once, before the recomputation; M17.5 criterion). *Craft ≈ N more* are the expected crafts from the level to the end of the stretch, with `Route.CHANCE` and the recipe's thresholds (without thresholds, those of the stretch in proportion). The materials are those of the recipe (`Reagents`, what *Create* takes from the bags) for those crafts, owned from the M13.4 counts with the page options, and *bags N* apart; at most 6 rows, then a row that points to the page.
+- **In combat**: a tracker already on screen stays, is not dragged and *Create* is off; a window opened in combat shows the tracker only at `PLAYER_REGEN_ENABLED`, if it is still open.
+- ***Create***: from the click (`OnClick`, a hardware event), with the window open on that profession, out of combat (`InCombatLockdown`) and with no cast in progress (`UnitCastingInfo("player")`). `ADDON_ACTION_BLOCKED` or `_FORBIDDEN` with Accord's name **during** the call, or within 3 seconds with `CraftRecipe` in the function name, count as a refusal. The button says *Select* also when the bags are not enough for one craft (`GetCraftableCount` = 0): then it selects without marking `craftBlocked`. A new client build tries to craft again.
+- **The cross** hides the tracker until the next window (#364: a repeated `TRADE_SKILL_SHOW` with the window open does not bring it back; it resets at `TRADE_SKILL_CLOSE`); **the pin** is *Keep the tracker visible*, on with a tonal `secondary-container` disc behind it. Cross and pin sit above the draggable header. Next to the pin there is **the lock** (owner, 2026-12-02, #419): closed (`lock`, with the same tonal disc) the tracker stays where it is and the header is not draggable; open (`lock_open`, the initial value) it moves as before. It is remembered per account (`account.prof.tracker.locked`). Long rows (recipe, crafts, *Now*, *Next*) wrap; *Missing to the shopping list* and *Open in Accord* sit one under the other and, if a translation is wider than the tracker, show only the icon with the name in the tooltip. The size is not changed by hand (the height follows the content): the deviation from "place and size" of §7.2 is intended, to keep it small.
+- **Demo**: the overlay's `Craft` and `SelectRecipe` do not call the game and the button is off (*Demo mode: nothing is crafted*).
+- **Test**: `Tests/test_prof_tracker.lua` (27 cases), with the fake client's `CraftRecipe` that crafts, is missing, errors, blocks, forbids or blocks a frame later, and always blocks outside a click.
 
-### 7.4 I materiali mancanti
+### 7.4 The missing materials
 
-*Missing to the shopping list* aggiunge alla lista della spesa di M13.4 le **ricette** del tratto (o di tutti i tratti che restano) con il **numero di creazioni** atteso, come farebbe il giocatore con *Add to list* (la lista somma i materiali e calcola i mancanti; una ricetta già in lista prende la quantità più grande); oltre `Shopping.MAX_RECIPES` (50) si tengono i primi tratti e una riga dice quanti restano fuori. Da lì valgono *Ask the guild* (la lista dei desideri) e *Ask the bank* (la richiesta alla banca) di [SPEC-17 §5.8](SPEC-17-guild-economy.md#58-ask-the-guild-and-ask-the-bank), con le loro conferme: M17 non scrive direttamente nella lista dei desideri né nelle richieste.
+*Missing to the shopping list* adds to the M13.4 shopping list the **recipes** of the stretch (or of all remaining stretches) with the expected **number of crafts**, as the player would with *Add to list* (the list adds up the materials and computes the missing; a recipe already on the list takes the larger quantity); beyond `Shopping.MAX_RECIPES` (50) the first stretches are kept and a line says how many stay out. From there *Ask the guild* (the wish list) and *Ask the bank* (the request to the bank) of [SPEC-17 §5.8](SPEC-17-guild-economy.md#58-ask-the-guild-and-ask-the-bank) apply, with their confirmations: M17 does not write directly into the wish list or the requests.
 
-## 8. Raccolta, pesca e abilità di Forever (M17.6)
+## 8. Gathering, fishing and Forever skills (M17.6)
 
-Nella stessa pagina, scelta la professione nel menu:
+On the same page, with the profession chosen in the menu:
 
-- **Mining, Herbalism**: una riga per tipo di nodo con il livello richiesto (*not seen yet* finché il gioco non l'ha mostrato, §4.5), la fascia di colore per il livello del giocatore, i luoghi (nomi di zona dal client); in cima la fascia del giocatore e **la fascia dopo** ("Next: Mithril Deposit at 175, in …"). Il criterio di M17.6: ogni abilità mostra la fascia del livello del giocatore e quella dopo.
-- **Skinning**: "you can skin creatures up to level N" dalla regola, le fasce di livello delle creature e i luoghi.
-- **Fishing**: le zone con il loro livello minimo, quelle adatte al giocatore in cima; i pesci per zona.
-- **Lockpicking**: il livello, le casse viste con il loro livello richiesto e il colore.
-- **Camping, Merchant's Favor**: il livello e il massimo, la descrizione del client se c'è, *What raised it for you* (§4.7) e il testo del proprietario se lo dà (Q94).
+- **Mining, Herbalism**: one row per node type with the required level (*not seen yet* until the game has shown it, §4.5), the colour band for the player's level, the places (zone names from the client); at the top the player's band and **the band after** ("Next: Mithril Deposit at 175, in …"). The M17.6 criterion: every skill shows the band of the player's level and the one after.
+- **Skinning**: "you can skin creatures up to level N" from the rule, the creature level bands and the places.
+- **Fishing**: the zones with their minimum level, those suited to the player at the top; the fish per zone.
+- **Lockpicking**: the level, the boxes seen with their required level and the colour.
+- **Camping, Merchant's Favor**: the level and the maximum, the client's description if there is one, *What raised it for you* (§4.7) and the owner's text if they give it (Q94).
 
-Nessuna di queste parti mostra un indirizzo né una mappa con coordinate (PRF-01): solo nomi di zona.
+None of these parts shows an address or a map with coordinates (PRF-01): only zone names.
 
-**Come è fatta in M17.6** (`UI/Gathering.lua`, nella pagina *Levelling* al posto del percorso).
+**How it is done in M17.6** (`UI/Gathering.lua`, in the *Levelling* page in place of the route).
 
-- Sopra la tabella tre righe: la **fascia** del livello del personaggio (per nodi e casse dalla regola: quali livelli richiesti sono arancioni, gialli e verdi, anche quando nessun nodo è ancora noto), ciò che c'è **ora** in quella fascia e **la prossima**.
-- **Nodi**: le righe sono gli oggetti della tabella `node` (il minerale o l'erba), con il nodo che il gioco ha mostrato dare quell'oggetto; un nodo visto ma non ancora raccolto ha una riga sua. *Needs*: il livello, `≤ n` per un nodo solo raccolto, *not seen yet*.
-- **Scuoiare**: le fasce di 5 livelli della tabella `skin` con l'abilità richiesta. **Pesca**: il livello con i bonus; le aree con il nome del client (quelle con lo stesso nome e livello insieme).
-- Un'abilità non imparata si mostra dal livello 1 senza colori; Camping e Merchant's Favor solo quando il personaggio le ha (il nome viene dal client).
-- La riga di fusione di Mining è *best recipe now* (§6.5) con la finestra aperta.
-- Le *Other recipes* (§7.1) dicono le zone dei mercanti (`npc`, con `C_Map`).
-- Le zone si ricavano con `C_Map.GetMapPosFromWorldPos` e `GetMapInfoAtPosition`; un continente non è una zona, e senza nome il luogo non si mostra (R38).
+- Above the table three rows: the **band** of the character's level (for nodes and boxes from the rule: which required levels are orange, yellow and green, even when no node is yet known), what is there **now** in that band and **the next one**.
+- **Nodes**: the rows are the items of the `node` table (the ore or herb), with the node the game has shown to give that item; a node seen but not yet gathered has a row of its own. *Needs*: the level, `≤ n` for a node only gathered, *not seen yet*.
+- **Skinning**: the 5-level bands of the `skin` table with the required skill. **Fishing**: the level with bonuses; the areas with the client's name (those with the same name and level together).
+- A skill not learned is shown from level 1 without colours; Camping and Merchant's Favor only when the character has them (the name comes from the client).
+- The Mining smelting row is *best recipe now* (§6.5) with the window open.
+- The *Other recipes* (§7.1) give the vendors' zones (`npc`, with `C_Map`).
+- Zones are derived with `C_Map.GetMapPosFromWorldPos` and `GetMapInfoAtPosition`; a continent is not a zone, and without a name the place is not shown (R38).
 
-## 9. Che cosa è locale e che cosa è condiviso
+## 9. What is local and what is shared
 
-| Che cosa | Dove sta | Viaggia? |
+| What | Where it is | Does it travel? |
 |---|---|---|
-| Il percorso, i tratti, il tratto attuale, *best recipe now* | calcolato su questo computer | **no** |
-| Le soglie osservate, gli allenatori visti, i nodi e le casse viste, il registro delle abilità di Forever | `account.prof` | **no** (Q95 propone di tenerle così) |
-| Le opzioni della pagina, il posto del tracker | `char.levelling`, `account.prof.tracker` | no |
-| I posseduti, i prezzi | i moduli di M13.4 (SPEC-17 §5.4, §5.7) | no |
-| Il livello delle professioni | `accounts.profs`, già pubblicato da PR #210 | sì, **come oggi**: M17 non lo cambia |
-| I materiali mancanti | solo se il giocatore preme *Ask the guild* o *Ask the bank* dalla lista della spesa | come in SPEC-17 |
+| The route, the stretches, the current stretch, *best recipe now* | computed on this computer | **no** |
+| The observed thresholds, the trainers seen, the nodes and boxes seen, the Forever skill log | `account.prof` | **no** (Q95 proposes keeping them so) |
+| The page options, the tracker place | `char.levelling`, `account.prof.tracker` | no |
+| Owned items, prices | the M13.4 modules (SPEC-17 §5.4, §5.7) | no |
+| The profession level | `accounts.profs`, already published by PR #210 | yes, **as today**: M17 does not change it |
+| The missing materials | only if the player presses *Ask the guild* or *Ask the bank* from the shopping list | as in SPEC-17 |
 
-**What I share** ([SPEC-11 §5](SPEC-11-data-trust.md#5-pannello-cosa-condivido-m76)), con `def.feature = "professions"`: la riga *Profession levelling* / *Livellamento delle professioni*, *only on this computer*: "Your route, what you have seen of recipes, trainers and nodes, and the tracker. Nothing is sent." Nessun interruttore (non c'è nulla da spegnere).
+**What I share** ([SPEC-11 §5](SPEC-11-data-trust.md#5-pannello-cosa-condivido-m76)), with `def.feature = "professions"`: the row *Profession levelling*, *only on this computer*: "Your route, what you have seen of recipes, trainers and nodes, and the tracker. Nothing is sent." No switch (there is nothing to turn off).
 
-## 10. Aspetto, diagnostica, demo, traffico
+## 10. Look, diagnostics, demo, traffic
 
-- **Aspetto**: §7; `Tests/test_ui_m3.lua` apre la pagina e il tracker nei tre temi. I colori delle ricette sono quelli del gioco tradotti in token del tema (`prof-orange`, `prof-yellow`, `prof-green`, `prof-gray`), con almeno 4,5:1 su ogni superficie (`Tests/test_theme.lua`); la parola del colore accompagna sempre il colore.
-- **`/accord debug`**: per professione, le ricette candidate, con materiali noti, con soglie osservate o stimate; il tempo dell'ultimo calcolo; creazioni e aumenti per colore (§6.2); gli allenatori visti; se `CraftRecipe` è bloccata; le abilità di `C_SkillInfo` con il loro id (per fissare quelli di Forever, §4.7). Mai nomi di personaggi né GUID (SPEC-09 §6).
-- **Demo** (M7.4, solo con `professions` acceso): un personaggio finto a Leatherworking 87 con un percorso inventato dalle ricette e dall'inventario finto della demo; nulla si legge dal gioco vero e *Create* non chiama il gioco.
-- **Traffico**: **zero**. M17 non aggiunge insiemi, riepiloghi, messaggi né campi; il budget di [SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10) non cambia. Se il proprietario sceglie di condividere le soglie osservate (Q95), la stima e la misura vanno fatte prima, in M17.3.
+- **Look**: §7; `Tests/test_ui_m3.lua` opens the page and the tracker in the three themes. The recipe colours are the game's translated into theme tokens (`prof-orange`, `prof-yellow`, `prof-green`, `prof-gray`), with at least 4.5:1 on every surface (`Tests/test_theme.lua`); the colour word always accompanies the colour.
+- **`/accord debug`**: per profession, the candidate recipes, with known materials, with observed or estimated thresholds; the time of the last computation; crafts and skill-ups by colour (§6.2); the trainers seen; whether `CraftRecipe` is blocked; the `C_SkillInfo` skills with their id (to fix those of Forever, §4.7). Never character names or GUIDs (SPEC-09 §6).
+- **Demo** (M7.4, only with `professions` on): a fake Leatherworking 87 character with a route invented from the demo's recipes and fake inventory; nothing is read from the real game and *Create* does not call the game.
+- **Traffic**: **zero**. M17 adds no sets, summaries, messages or fields; the budget of [SPEC-09 §7](SPEC-09-quality-release.md#7-shared-traffic-budget-m10) does not change. If the owner chooses to share the observed thresholds (Q95), the estimate and the measurement must be done first, in M17.3.
 
-## 11. Che cosa resta fuori
+## 11. What stays out
 
-- Percorsi, testi e tabelle di guide di altri siti (PRF-02); dati di Wowhead; i file del client (DBC).
-- Qualunque lettura di altri addon, anche dei prezzi (PRF-03).
-- Comprare materiali, imparare ricette, mettere all'asta: Accord indica, il giocatore fa (PRF-08).
-- Una mappa con punti o coordinate, frecce, percorsi di raccolta (solo nomi di zona).
-- Le professioni oltre 300 e le specializzazioni (*Gnomish*, *Goblin*, *Dragonscale*…): solo come ricette, senza scelta guidata.
-- La condivisione delle osservazioni con la gilda, finché il proprietario non la sceglie (Q95).
+- Routes, texts and tables of guides from other sites (PRF-02); Wowhead data; the client files (DBC).
+- Any reading of other addons, even of prices (PRF-03).
+- Buying materials, learning recipes, auctioning: Accord points, the player acts (PRF-08).
+- A map with points or coordinates, arrows, gathering routes (only zone names).
+- Professions beyond 300 and specialisations (*Gnomish*, *Goblin*, *Dragonscale*…): only as recipes, with no guided choice.
+- Sharing the observations with the guild, until the owner chooses it (Q95).
 
-## 12. Test per passo
+## 12. Tests per step
 
-| Passo | File | Casi |
+| Step | File | Cases |
 |---|---|---|
-| M17.2 | `Tests/test_prof_tables.lua`, `tools/check_addon.py`, `tools/make_prof_tables.py --check` | le tabelle si decodificano nelle righe dello strumento; ogni tabella ha fonte, commit e licenza; nessun testo del gioco nelle tabelle (solo numeri e id); una tabella rovinata dà nil e un motivo, mai un errore; spento (o con `econ` spento) non si decodifica nulla; i lettori (allenatori, ranghi, oggetti ricetta, provenienza, luoghi, pesca, nodi, scuoiatura); le regole del core; il credito in *About* senza indirizzo; lo strumento rifà le stesse tabelle dalla stessa copia; il file non è toccato a mano; nessuna riga da Wowhead né da QuestieDB |
-| M17.3 | `Tests/test_prof_route.lua`, `Tests/test_features.lua` | il percorso di una professione finta arriva a 300 solo con ricette che le soglie permettono (criterio di M17.3); un aumento passa al tratto dopo, senza vista aperta; arancione e gialla secondo §6.3; i posseduti consumati nell'ordine; senza prezzi il criterio di riserva; i ranghi e il livello del personaggio; le osservazioni stringono le soglie e la stima resta nei limiti; *best recipe now*; Fishing + Cooking; le chiamate vietate di §3.1 fanno fallire il test; `professions` spento e `econ` spento |
-| M17.4 | `Tests/test_levelling.lua`, `Tests/test_ui_m3.lua` | posseduti/necessari uguali ai conteggi di M13.4 (criterio di M17.4); la banca di gilda a parte; *Missing to the shopping list* porta i mancanti nella lista; la pagina nei tre temi; la demo |
-| M17.5 | `Tests/test_prof_tracker.lua` | il tracker passa al tratto dopo al livello successivo; *Create* con la chiamata che riesce, che manca, che dà errore e bloccata: mai un errore, il ripiego sceglie la ricetta (criterio di M17.5); Maiusc; spento in combattimento; il posto ricordato; il tracker si mostra senza la finestra di Accord aperta |
-| M17.6 | `Tests/test_gathering.lua` | ogni abilità mostra la fascia del livello e quella dopo (criterio di M17.6); le fasce della regola; il nodo *not seen yet*; il registro delle abilità di Forever; nessun indirizzo in nessun testo |
+| M17.2 | `Tests/test_prof_tables.lua`, `tools/check_addon.py`, `tools/make_prof_tables.py --check` | the tables decode into the tool's rows; every table has source, commit and licence; no game text in the tables (only numbers and ids); a damaged table gives nil and a reason, never an error; off (or with `econ` off) nothing is decoded; the readers (trainers, ranks, recipe items, sources, places, fishing, nodes, skinning); the core rules; the credit in *About* without an address; the tool rebuilds the same tables from the same copy; the file is not touched by hand; no row from Wowhead or QuestieDB |
+| M17.3 | `Tests/test_prof_route.lua`, `Tests/test_features.lua` | the route of a fake profession reaches 300 only with recipes the thresholds allow (M17.3 criterion); a skill-up moves to the next stretch, with no view open; orange and yellow according to §6.3; owned items consumed in order; without prices the fallback criterion; the ranks and the character level; observations tighten the thresholds and the estimate stays within the limits; *best recipe now*; Fishing + Cooking; the calls forbidden by §3.1 make the test fail; `professions` off and `econ` off |
+| M17.4 | `Tests/test_levelling.lua`, `Tests/test_ui_m3.lua` | owned/needed equal to the M13.4 counts (M17.4 criterion); the guild bank apart; *Missing to the shopping list* brings the missing into the list; the page in the three themes; the demo |
+| M17.5 | `Tests/test_prof_tracker.lua` | the tracker moves to the next stretch at the next level; *Create* with the call that succeeds, that is missing, that errors and blocked: never an error, the fallback selects the recipe (M17.5 criterion); Shift; off in combat; the remembered place; the tracker shows without Accord's window open |
+| M17.6 | `Tests/test_gathering.lua` | every skill shows the band of the level and the one after (M17.6 criterion); the rule bands; the *not seen yet* node; the Forever skill log; no address in any text |
 
-## 13. Cosa resta da verificare nel client
+## 13. What remains to verify in the client
 
-Nella prova di M17.7 (`docs/checklists/M17.md`):
+In the M17.7 test (`docs/checklists/M17.md`):
 
-- il criterio di uscita: una professione di creazione dal suo livello al tratto dopo, con borse, banca e un alt;
-- `GetRecipeInfo` per le ricette **non imparate**: `relativeDifficulty` e `maxTrivialLevel` ci sono? (R39);
-- `CraftRecipe` da un pulsante di Accord: crea, è bloccata, vuole il clic? Il gioco mostra il riquadro "addon bloccato" con `ADDON_ACTION_FORBIDDEN`? E `OpenRecipe` sceglie la ricetta nella finestra del gioco (R37); quale finestra mostra Forever (`ProfessionsFrame` o `TradeSkillFrame`) e se il tracker le si mette accanto;
-- la finestra dell'allenatore: le firme di `GetTrainerServiceInfo`, `GetTrainerServiceCost`, `GetTrainerServiceSkillReq`;
-- il tooltip di un oggetto ricetta e di una cassa con `C_TooltipInfo.GetItemByID`, e il tooltip e l'errore di un nodo di raccolta (§4.5);
-- `C_Map.GetMapPosFromWorldPos` e `GetAreaInfo` con le coordinate e gli id di Classic-DB (R38);
-- Enchanting e la fusione nella stessa finestra delle altre professioni (R39);
-- gli id, il nome e la descrizione di Camping e Merchant's Favor in `C_SkillInfo` (§4.7);
-- `WORLD_CURSOR_TOOLTIP_UPDATE` e le righe di `C_TooltipInfo.GetWorldCursor` per un nodo (il campo `leftText`), quali stringhe globali usa il client nel tooltip, nell'errore e per le casse, e il bersaglio e l'incantesimo di `UNIT_SPELLCAST_SENT` in una raccolta (§4.5, M17.6);
-- la finestra dell'allenatore (§4.4) **non è letta**: nessun passo fino a M17.7 la realizza, quindi `account.prof.trainers` resta vuoto, e i costi e i livelli vengono dalle tabelle e da ciò che mostra la finestra della professione;
-- alcune soglie stimate contro i colori del gioco (R35), e la probabilità per colore (§6.2).
+- the exit criterion: a crafting profession from its level to the next stretch, with bags, bank and an alt;
+- `GetRecipeInfo` for **unlearned** recipes: are `relativeDifficulty` and `maxTrivialLevel` there? (R39);
+- `CraftRecipe` from an Accord button: does it craft, is it blocked, does it want the click? Does the game show the "addon blocked" box with `ADDON_ACTION_FORBIDDEN`? And does `OpenRecipe` select the recipe in the game's window (R37); which window Forever shows (`ProfessionsFrame` or `TradeSkillFrame`) and whether the tracker sits next to it;
+- the trainer window: the signatures of `GetTrainerServiceInfo`, `GetTrainerServiceCost`, `GetTrainerServiceSkillReq`;
+- the tooltip of a recipe item and of a box with `C_TooltipInfo.GetItemByID`, and the tooltip and error of a gathering node (§4.5);
+- `C_Map.GetMapPosFromWorldPos` and `GetAreaInfo` with the Classic-DB coordinates and ids (R38);
+- Enchanting and smelting in the same window as the other professions (R39);
+- the ids, name and description of Camping and Merchant's Favor in `C_SkillInfo` (§4.7);
+- `WORLD_CURSOR_TOOLTIP_UPDATE` and the lines of `C_TooltipInfo.GetWorldCursor` for a node (the `leftText` field), which global strings the client uses in the tooltip, in the error and for boxes, and the target and spell of `UNIT_SPELLCAST_SENT` in a gathering (§4.5, M17.6);
+- the trainer window (§4.4) is **not read**: no step until M17.7 delivers it, so `account.prof.trainers` stays empty, and the costs and levels come from the tables and from what the profession window shows;
+- some estimated thresholds against the game's colours (R35), and the probability per colour (§6.2).

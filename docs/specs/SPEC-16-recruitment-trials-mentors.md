@@ -211,7 +211,7 @@ Un insieme sincronizzato su `GUILD` come gli altri, un record per account che si
 | `topics` | da 1 a 6 (dal 2026-12-01; un'offerta più vecchia senza argomenti si accetta ancora) tra `raids`, `dungeons`, `pvp`, `professions`, `leveling`, `addons` | gli argomenti su cui aiuta |
 | `note` | 0–80 byte | testo libero, senza `|`, a capo né caratteri di controllo |
 
-Esattamente uno tra `on` e `off`. `maxBytes = 384` (la stima di un record con tutti gli argomenti e la nota più lunga supera i 256 byte previsti in M12.1). L'insieme ha un **riepilogo a parte tutto suo** (`summary = "mentor"`: `mn` del `HELLO` e del `DIGEST`, `mnb` del `BHELLO`, [SPEC-02 §4](SPEC-02-network-protocol.md#4-sincronizzazione)): un'offerta nuova o cambiata non fa richiedere gli altri dati del suo autore, e un client che non conosce l'insieme (fino alla `v0.11.0`) vede gli stessi riepiloghi di prima. Nella `v0.12.0` stava nel riepilogo a parte del censimento degli addon (`c`), che un client della `v0.11.0` calcola senza le offerte: i due si riparavano a vicenda per sempre (corretto dopo la `v0.12.0`). Un record `off` scade 60 giorni dopo il suo `time` (come una nota estesa cancellata); un record `on` non scade, ma conta solo se il personaggio è nel roster.
+Esattamente uno tra `on` e `off`. `maxBytes = 384` (la stima di un record con tutti gli argomenti e la nota più lunga supera i 256 byte previsti in M12.1). L'insieme ha un **riepilogo a parte tutto suo** (`summary = "mentor"`: `mn` del `HELLO` e del `DIGEST`, `mnb` del `BHELLO`, [SPEC-02 §4](SPEC-02-network-protocol.md#4-synchronisation)): un'offerta nuova o cambiata non fa richiedere gli altri dati del suo autore, e un client che non conosce l'insieme (fino alla `v0.11.0`) vede gli stessi riepiloghi di prima. Nella `v0.12.0` stava nel riepilogo a parte del censimento degli addon (`c`), che un client della `v0.11.0` calcola senza le offerte: i due si riparavano a vicenda per sempre (corretto dopo la `v0.12.0`). Un record `off` scade 60 giorni dopo il suo `time` (come una nota estesa cancellata); un record `on` non scade, ma conta solo se il personaggio è nel roster.
 
 **Regole di fiducia (MEN-01…MEN-04):**
 
@@ -260,7 +260,7 @@ I minuti di gioco insieme sono dati che ogni client riceve (`coplay` va a tutta 
 
 ## 7. Traffico
 
-Stima per la gilda di 50 client di [SPEC-02 §4](SPEC-02-network-protocol.md#4-sincronizzazione):
+Stima per la gilda di 50 client di [SPEC-02 §4](SPEC-02-network-protocol.md#4-synchronisation):
 
 | Parte | Dove viaggia | Stima |
 |---|---|---|
