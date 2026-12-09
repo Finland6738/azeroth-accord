@@ -106,7 +106,7 @@ No schema migration: the new keys are added where missing, on first use.
 |---|---|---|
 | `GuildKey:Data().community` | `{ me, rares, bingo, quiz, santa, notified }`: the player switches; the sightings received (memory only, §3.4: here only the last hours of who sent them, for the pace); the progress of the cards per character (`bingo[week][GUID]`, 5 weeks) and `bingoAsked` (the question about sharing has been answered; the switch is `me.bingoShare`); the question decks of the host (`quiz.decks`; the answers in progress only in memory, §6.3); the Secret Santa (`santa`, §7.4): `keys` (the key of whoever joins), `sent` (whether the organiser received it), `secret` and `got` (the secret and the keys received, only on the organiser's computer and only until the draw), `marked` (*Mark as sent*), `told` (the notices already given); the notice book | §3–§7 |
 
-`GuildKey:Data()` is shared by the characters of the account on the same computer. *Delete guild data* (M6.1) removes `community`. The **personal backup** (M7.5, [SPEC-11 §4.2](SPEC-11-data-trust.md#42-contenuto)) takes only the **quiz decks** (which no other computer has) and the **Secret Santa key** of an event that is not closed (without it, the giver loses the recipient when they change computer), in `guilds[key].community = { decks, santa }`; the rest comes back from synchronisation or is rebuilt. **Never** the organiser's secret or the keys they received: an organiser who changes computer before the draw cannot draw (§7.4) and cancels the event.
+`GuildKey:Data()` is shared by the characters of the account on the same computer. *Delete guild data* (M6.1) removes `community`. The **personal backup** (M7.5, [SPEC-11 §4.2](SPEC-11-data-trust.md#42-content)) takes only the **quiz decks** (which no other computer has) and the **Secret Santa key** of an event that is not closed (without it, the giver loses the recipient when they change computer), in `guilds[key].community = { decks, santa }`; the rest comes back from synchronisation or is rebuilt. **Never** the organiser's secret or the keys they received: an organiser who changes computer before the draw cannot draw (§7.4) and cancels the event.
 
 ## 3. The rare sightings (M15.2)
 
@@ -416,7 +416,7 @@ Built in M15.7 (`UI/Builds.lua`, `UI/TalentTree.lua`). With `buildkit` on (M18 e
 
 ## 9. *What I share*, look, diagnostics, demo
 
-- **What I share** ([SPEC-11 §5](SPEC-11-data-trust.md#5-pannello-cosa-condivido-m76)), with `ShareModel.Add` and `def.feature = "community"`:
+- **What I share** ([SPEC-11 §5](SPEC-11-data-trust.md#5-what-i-share-panel-m76)), with `ShareModel.Add` and `def.feature = "community"`:
   - **Rare sightings** / *Avvistamenti dei rari*: *members who chose to receive them*; "The rare's name, the zone name and the time. Never where you are in the zone.";
   - **Guild legacy** / *Storia della gilda* (`legacy`): *the whole guild*; "Guild firsts you were part of, with your name.";
   - **Bingo** (`bingo`): *the whole guild*, only with sharing on; "Only when you complete a line or the card.";
@@ -473,7 +473,7 @@ The characters of the keys are confirmed at the step among the unused ones (toda
 
 **Measure of M15.3** (`Tests/test_legacy.lua`): 42 clients, a 40-player raid with 8 bosses: **22 `REC` on the wire for 8 entries** (2.8 per boss, 5.2 KB in total), a single entry per boss on every client; a `BHELLO` of 1000 authors with `lgb` is **573 B**.
 
-**The `BHELLO`.** In M14.2 a `BHELLO` of 1000 authors with all the summaries measured **537 B**, and the limit rose to **640 B** (SPEC-10 Q62, [SPEC-11 §6.5](SPEC-11-data-trust.md#65-la-prova-dei-1000-accessi)); M13.10 added `aub`. The six new fields add about 7 bytes each. M15.2 redoes the measure with all the summaries (`Tests/test_community.lua`) and every step that adds a field repeats it: in M15.2, with `cmb` and `rs`, **561 B**, so Q75 is not needed for now. If it exceeds 640 B, the proposal of SPEC-10 Q75 applies: the fields of the blocks of sets with few authors (`cmb`, `qzb`, `ssb`) are sent only when they are not empty, like `hb` of the handbook; no existing summary changes shape.
+**The `BHELLO`.** In M14.2 a `BHELLO` of 1000 authors with all the summaries measured **537 B**, and the limit rose to **640 B** (SPEC-10 Q62, [SPEC-11 §6.5](SPEC-11-data-trust.md#65-the-1000-logins-test)); M13.10 added `aub`. The six new fields add about 7 bytes each. M15.2 redoes the measure with all the summaries (`Tests/test_community.lua`) and every step that adds a field repeats it: in M15.2, with `cmb` and `rs`, **561 B**, so Q75 is not needed for now. If it exceeds 640 B, the proposal of SPEC-10 Q75 applies: the fields of the blocks of sets with few authors (`cmb`, `qzb`, `ssb`) are sent only when they are not empty, like `hb` of the handbook; no existing summary changes shape.
 
 ### 10.3 Measures
 

@@ -22,8 +22,8 @@ Code names, fields and interface texts are in English (with the Italian translat
 
 ## 1. Principles and limits
 
-- **SEC-01 Observes and suggests.** The score and the labels do nothing by themselves: no expulsion, no rank or note change, no message to the character, no entry added by itself to the action queue of [SPEC-12 §4](SPEC-12-officer-tools.md#4-revisione-guidata-e-coda-delle-azioni-manuali-m84). OPS-01 holds here too and its static test covers the new files.
-- **SEC-02 Only the officers' clients observe.** The module starts only when the switch is on and the connected character is an officer (`Role:IsOfficer()`, [SPEC-12 §1.1](SPEC-12-officer-tools.md#11-ruoli)), outside the demo. A member's client records no events, keeps no sessions, counts no messages and rejects the records of the M21 sets (OFF-01). A test checks that a member's client, after a simulated week of logins, zones and chat, has nothing of M21 in the SavedVariables.
+- **SEC-01 Observes and suggests.** The score and the labels do nothing by themselves: no expulsion, no rank or note change, no message to the character, no entry added by itself to the action queue of [SPEC-12 §4](SPEC-12-officer-tools.md#4-guided-review-and-manual-action-queue-m84). OPS-01 holds here too and its static test covers the new files.
+- **SEC-02 Only the officers' clients observe.** The module starts only when the switch is on and the connected character is an officer (`Role:IsOfficer()`, [SPEC-12 §1.1](SPEC-12-officer-tools.md#11-roles)), outside the demo. A member's client records no events, keeps no sessions, counts no messages and rejects the records of the M21 sets (OFF-01). A test checks that a member's client, after a simulated week of logins, zones and chat, has nothing of M21 in the SavedVariables.
 - **SEC-03 Never the chat text.** Of `CHAT_MSG_GUILD` only the sender is read (GUID, otherwise name). The text is not read, not compared, not saved and not sent. A test searches the simulated SavedVariables for the text of the messages sent.
 - **SEC-04 Aggregates only.** Only counters per character and week are saved (§4), never a list of logins with the time, never the position, never the names of the zones visited (only the minutes per zone class and the index of the most frequent known zone, §3.5).
 - **SEC-05 A hint, not proof.** The score says *how unusual the observed activity is*, not *who is a spy*. The texts never use *spy*, *traitor*, *cheater* or the like; the strongest wording is *Unusual activity* / *Attività insolita* (§5.3). Every tooltip ends with `A hint, not proof: check before acting.` / `Un indizio, non una prova: controlla prima di agire.`
@@ -110,7 +110,7 @@ Four classes, built at start from the **names given by the client** (so it works
 
 ### 3.6 The level bands
 
-The **stalled levels** signal is measured **per online hour**, not per calendar day: a character who never logs in is not stalled, it is inactive, and M8 already counts that ([SPEC-12 §3](SPEC-12-officer-tools.md#3-inattività-per-account-m83)). The hours per level are an **estimate of ours** of the pace of a normal player; no experience table is copied.
+The **stalled levels** signal is measured **per online hour**, not per calendar day: a character who never logs in is not stalled, it is inactive, and M8 already counts that ([SPEC-12 §3](SPEC-12-officer-tools.md#3-inactivity-per-account-m83)). The hours per level are an **estimate of ours** of the pace of a normal player; no experience table is copied.
 
 | Band | Expected online hours per level (`h`) |
 |---|---|
@@ -256,7 +256,7 @@ M21.4 tests the computation with five invented 4-week profiles, in `Tests/test_s
 
 ### 6.1 The sets
 
-M21 adds two sets to `Store.SETS` (at the end of `Store.SET_ORDER`), both **restricted** with `officerTool = true`, with the rules of [SPEC-12 §1.2](SPEC-12-officer-tools.md#12-insiemi-solo-per-ufficiali) (OFF-01…OFF-03), of the transport (OFF-04, OFF-05) and of the unproven channel (OFF-07…OFF-09).
+M21 adds two sets to `Store.SETS` (at the end of `Store.SET_ORDER`), both **restricted** with `officerTool = true`, with the rules of [SPEC-12 §1.2](SPEC-12-officer-tools.md#12-officers-only-sets) (OFF-01…OFF-03), of the transport (OFF-04, OFF-05) and of the unproven channel (OFF-07…OFF-09).
 
 | Set | Id | Content | Author admitted | `maxBytes` | Retention |
 |---|---|---|---|---|---|
@@ -272,7 +272,7 @@ The shape of the records (M21.4, `Data/SecurityScore.lua`): a part of the week i
 
 ### 6.2 The `sc` summary
 
-A new **`sc`** field of `OHELLO`, per **group** like `m` ([SPEC-12 §1.5](SPEC-12-officer-tools.md#15-sincronizzazione-tra-ufficiali)):
+A new **`sc`** field of `OHELLO`, per **group** like `m` ([SPEC-12 §1.5](SPEC-12-officer-tools.md#15-synchronisation-between-officers)):
 
 | Group | Content | Groups at most |
 |---|---|---|
@@ -296,7 +296,7 @@ Several officers online together observe the same sessions: their copies **are n
 
 ### 6.4 A demoted officer
 
-Like OFF-10 ([SPEC-12 §1.6](SPEC-12-officer-tools.md#16-un-ufficiale-retrocesso)): when no character of the account in the guild is an officer any more, the client deletes the `secwatch` and `seclabel` records, the open sessions (`secOpen`) and the data in memory, and stops observing. It keeps nothing, not even the all-time totals: the save file could be read outside the game. If promoted again, the 8 weeks, the all-time totals and the labels come back to them from the other officers with synchronisation (Q209).
+Like OFF-10 ([SPEC-12 §1.6](SPEC-12-officer-tools.md#16-a-demoted-officer)): when no character of the account in the guild is an officer any more, the client deletes the `secwatch` and `seclabel` records, the open sessions (`secOpen`) and the data in memory, and stops observing. It keeps nothing, not even the all-time totals: the save file could be read outside the game. If promoted again, the 8 weeks, the all-time totals and the labels come back to them from the other officers with synchronisation (Q209).
 
 ### 6.5 A character who leaves, returns or changes name
 

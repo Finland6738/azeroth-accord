@@ -65,7 +65,7 @@ No schema migration: the new keys are added where missing, on first use.
 |---|---|---|
 | `GuildKey:Data().bulletin` | `{ next, read, notified, motdSeen, motdAt, voted, pending, kudosOut, kudos }`: the announcement id counter; the announcements read (`read[id] = rev`); the notices ledger; the last MOTD this account read from the game and when (`motdSeen`, `motdAt`, to say "between … and …"); the polls voted by this account with the choice (`voted[pollId] = { o, at }`); the votes queued for the notary (`pending`); the queued reasons (`kudosOut`); the received kudos (`kudos`) | §3–§6 |
 
-`GuildKey:Data()` is shared by all the characters of the account on the same computer (like `likes`, SPEC-07 §2.2): a vote given by one character hides the button on all the others. The choice of a vote and the received kudos exist **only here** (BUL-02, BUL-03). *Delete guild data* (M6.1) removes `bulletin`. The received kudos go into the personal backup (M7.5, [SPEC-11 §4.2](SPEC-11-data-trust.md#42-contenuto)) because no other computer has them; the rest of `bulletin` does not (the *read* state and the queue are rebuilt, the sets come back from synchronisation).
+`GuildKey:Data()` is shared by all the characters of the account on the same computer (like `likes`, SPEC-07 §2.2): a vote given by one character hides the button on all the others. The choice of a vote and the received kudos exist **only here** (BUL-02, BUL-03). *Delete guild data* (M6.1) removes `bulletin`. The received kudos go into the personal backup (M7.5, [SPEC-11 §4.2](SPEC-11-data-trust.md#42-content)) because no other computer has them; the rest of `bulletin` does not (the *read* state and the queue are rebuilt, the sets come back from synchronisation).
 
 ## 3. The announcements board (M14.2)
 
@@ -119,7 +119,7 @@ A list of **cards** (not a table: every announcement has a long text), therefore
 
 ### 4.1 Reading from the game
 
-The guild message is read with `C_GuildInfo.GetMOTD()` (in the Forever dump: returns `motd`, a string), otherwise with `GetGuildRosterMOTD()` (global, in the dump without a signature), through `Compat.Guild.Motd()`. The change arrives with the `GUILD_MOTD` event (in the dump, with `motdText`). Who changed it the game **does not say**: the dump has no API that gives it, and the guild event log ([SPEC-16 §5.1](SPEC-16-recruitment-trials-mentors.md#51-chi-è-nuovo), R19) does not list MOTDs. The history therefore says **when** a client saw each message, not who wrote it. **[to verify]** in M14.6: whether `GUILD_MOTD` also arrives at login (many clients send it to show the message in chat) and to all online members together.
+The guild message is read with `C_GuildInfo.GetMOTD()` (in the Forever dump: returns `motd`, a string), otherwise with `GetGuildRosterMOTD()` (global, in the dump without a signature), through `Compat.Guild.Motd()`. The change arrives with the `GUILD_MOTD` event (in the dump, with `motdText`). Who changed it the game **does not say**: the dump has no API that gives it, and the guild event log ([SPEC-16 §5.1](SPEC-16-recruitment-trials-mentors.md#51-who-is-new), R19) does not list MOTDs. The history therefore says **when** a client saw each message, not who wrote it. **[to verify]** in M14.6: whether `GUILD_MOTD` also arrives at login (many clients send it to show the message in chat) and to all online members together.
 
 - **Change seen live**: a `GUILD_MOTD` more than 60 s after login with a text different from `bulletin.motdSeen`. The time of the change is the event's time.
 - **Change discovered at login**: 120 s after the first exchange of digests (so that the others' history has already arrived) the client reads the MOTD; if it differs from `motdSeen`, the change happened between `motdAt` (the last time this account saw the old text) and now.
@@ -279,7 +279,7 @@ A sortable `Widgets.DataTable` of the received kudos: *Date*, *Note*, *From* (*A
 
 ## 8. *What I share*, appearance, diagnostics, demo
 
-- **What I share** ([SPEC-11 §5](SPEC-11-data-trust.md#5-pannello-cosa-condivido-m76)), with `ShareModel.Add` and `def.feature = "bulletin"`:
+- **What I share** ([SPEC-11 §5](SPEC-11-data-trust.md#5-what-i-share-panel-m76)), with `ShareModel.Add` and `def.feature = "bulletin"`:
   - **MOTD history** / *Storico del MOTD* (`motd`): *the whole guild*; "The guild messages this computer saw, with when it saw them.";
   - **Poll votes** / *Voti dei sondaggi* (`ballots`): *one officer (the notary)*; "Your choice goes to one officer, who publishes it without your name. Only you see what you voted.";
   - **Notes with likes** / *Motivi dei like*: *the person you like, through one officer*; "Signed only if you choose.";
@@ -294,7 +294,7 @@ A sortable `Widgets.DataTable` of the received kudos: *Date*, *Note*, *From* (*A
 
 ### 9.1 Estimate
 
-For the 50-client guild of [SPEC-02 §4](SPEC-02-network-protocol.md#4-sincronizzazione):
+For the 50-client guild of [SPEC-02 §4](SPEC-02-network-protocol.md#4-synchronisation):
 
 | Part | Where it travels | Estimate |
 |---|---|---|
@@ -312,7 +312,7 @@ For the 50-client guild of [SPEC-02 §4](SPEC-02-network-protocol.md#4-sincroniz
 
 The sets `news`, `motd`, `polls` and `ballots` do not exist for any already released client (up to `v0.13.0`): by the rule of SPEC-02 §4 ("a set that an already released client does not know never enters an existing digest type") they have a **digest type of their own**, a single one for the four (`summary = "bulletin"` in the `Net/Store.lua` definitions; key of `"~" .. GUID`, `Sync.BulletinName`), in `bt` of the `HELLO` and of the `DIGEST` and in `btb` of the `BHELLO` (1 block, `Sync.BT_BLOCKS = 1`). **Never** the census's `summary = "extra"`, nor `econ`: a `v0.13.0` client computes `c` with the census only and `ec` with the M13 sets only, and a digest with the M14 sets inside would never equal its own (the errors fixed with the catalogue and mentors digests, SPEC-02 §4). It is sent only with `bulletin` on (even empty, so that whoever knows the sets is distinguished from whoever does not, and it is the sign that an officer can act as notary for the polls, §5.2); sending, requesting and relaying are those of §4.2 and §4.3 of SPEC-02, as for `ec`. The four sets are born together in `v0.14.0` and are turned on together: the type is born with M14.2 (the first set) and the others join it at their steps.
 
-**The `BHELLO` is full.** In M13.2 a `BHELLO` of 1000 authors with the digests of the time measured **509 B** against the **512 B** limit of [SPEC-11 §6.5](SPEC-11-data-trust.md#65-la-prova-dei-1000-accessi), and that test did not yet count the mentors' `mnb`. `btb` adds 3 bytes and its name. M14.2 redoes the measurement with **all** the digests (`b`, `cb`, `hbb`, `rcb`, `ecb`, `mnb`, `btb`, `Tests/test_news.lua`). If it exceeds 512 B, the SPEC-10 Q62 proposal applies: the limit goes to **640 B**, still **3 pieces** of AceComm (a 3-piece `BHELLO` carries about 730), with the note in SPEC-11 §6.5 and the risk R25; no existing digest changes form, because a `v0.13` client must keep comparing them.
+**The `BHELLO` is full.** In M13.2 a `BHELLO` of 1000 authors with the digests of the time measured **509 B** against the **512 B** limit of [SPEC-11 §6.5](SPEC-11-data-trust.md#65-the-1000-logins-test), and that test did not yet count the mentors' `mnb`. `btb` adds 3 bytes and its name. M14.2 redoes the measurement with **all** the digests (`b`, `cb`, `hbb`, `rcb`, `ecb`, `mnb`, `btb`, `Tests/test_news.lua`). If it exceeds 512 B, the SPEC-10 Q62 proposal applies: the limit goes to **640 B**, still **3 pieces** of AceComm (a 3-piece `BHELLO` carries about 730), with the note in SPEC-11 §6.5 and the risk R25; no existing digest changes form, because a `v0.13` client must keep comparing them.
 
 **M14.2 measurement** (`Tests/test_news.lua`, 1000 authors, all the digests with `mnb` and `btb`): **537 B**, over 512. Q62 therefore applies: the `BHELLO` limit is **640 B**, still 3 pieces.
 

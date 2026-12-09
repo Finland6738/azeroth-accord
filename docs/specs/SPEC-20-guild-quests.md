@@ -162,7 +162,7 @@ The character's level, class, online status and zone are **not** in the record: 
 
 ### 4.5 Offline characters
 
-Every client keeps the records it receives on `GUILD`, so whoever was online sees the characters who leave with their quests. Whoever arrives later (or has a new computer) receives them from the synchronisation of [SPEC-02 §4](SPEC-02-network-protocol.md#4-sincronizzazione): from the character's account, if one of its characters is online, otherwise from the **designated officer** (NET-04, NET-11).
+Every client keeps the records it receives on `GUILD`, so whoever was online sees the characters who leave with their quests. Whoever arrives later (or has a new computer) receives them from the synchronisation of [SPEC-02 §4](SPEC-02-network-protocol.md#4-synchronisation): from the character's account, if one of its characters is online, otherwise from the **designated officer** (NET-04, NET-11).
 
 The owner asked that "every client relay the records". With the trust rules a member who is not an officer **cannot** relay another account's record: the receiver could not tell it from a false record (QREC-01, the M16.2 criterion). The limit: in a guild without an officer with Accord online, a new client sees an offline character only when that character or one of its alts comes back online. The proposal is to keep the rule (SPEC-10 Q81).
 
@@ -176,7 +176,7 @@ No expiry by age while the character is in the guild (proposal, Q85): the log do
 
 - **Always on, no switch** (owner, 2026-11-30, [ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md); before: `account.settings.shareQuests`, Q85). A saved value is ignored.
 - A `del` from a previous version is accepted; on one's own characters the next read (at login or at the first log change) publishes again.
-- **What I share** ([SPEC-11 §5](SPEC-11-data-trust.md#5-pannello-cosa-condivido-m76)), with `ShareModel.Add` and `def.feature = "quests"`: **Quest log** / *Diario delle missioni*, *the whole guild*; the content: how many quests, the first 5 with their level, when the last record went out; the text "Your active quests, with their level and zone header. Never your objectives or where you are."; *always shared*.
+- **What I share** ([SPEC-11 §5](SPEC-11-data-trust.md#5-what-i-share-panel-m76)), with `ShareModel.Add` and `def.feature = "quests"`: **Quest log** / *Diario delle missioni*, *the whole guild*; the content: how many quests, the first 5 with their level, when the last record went out; the text "Your active quests, with their level and zone header. Never your objectives or where you are."; *always shared*.
 
 ## 6. Titles (M16.3)
 
@@ -282,7 +282,7 @@ A click on a row opens the panel on the right, like the member card ([SPEC-05 §
 - **name**, **level** (in the colour of §7 for that character) and **class** (the class colour), from the roster;
 - **online** or **offline**; the **zone** if online (`GetGuildRosterInfo`, which the game already gives for every member: Accord does not send it);
 - **Ready to turn in** / *Pronta da consegnare*, and *Failed* if failed;
-- **the age of the data**: for an online character "now"; for an offline one the time since the record (`time`), with the age widget of [SPEC-11 §1.2](SPEC-11-data-trust.md#12-letà) ("2 h ago", "3 days ago");
+- **the age of the data**: for an online character "now"; for an offline one the time since the record (`time`), with the age widget of [SPEC-11 §1.2](SPEC-11-data-trust.md#12-the-age) ("2 h ago", "3 days ago");
 - the note *Some quests are hidden in a collapsed header* if its record has `part` (§3.3).
 
 Order: online first, then by level close to the player's, then by name. Alts of the same account are shown as separate rows (QST-01) with the account mark of SPEC-05.
@@ -323,7 +323,7 @@ The owner (2026-12-02) wants the characters **inside the table**. A switch in th
 
 ### 11.1 Estimate
 
-For the 50-client guild of [SPEC-02 §4](SPEC-02-network-protocol.md#4-sincronizzazione):
+For the 50-client guild of [SPEC-02 §4](SPEC-02-network-protocol.md#4-synchronisation):
 
 | Part | Where it travels | Estimate |
 |---|---|---|
@@ -347,7 +347,7 @@ The `quests` set does not exist for any already released client (up to `v0.15.0`
 
 The key character is confirmed at the step among the unused ones (today `+ # % $ & ~ ^ = ! * ? @ <`). **Never** the census's `summary = "extra"`, nor `econ`, `bulletin`, `auction` or the six of M15. Sending, requesting and relaying are those of SPEC-02 §4.2 and §4.3 (`Sync.OWN`, like M15), with sending by `WHISPER` (unlike the handbook): the records are small.
 
-**The blocks.** Unlike the M15 sets, `quests` has **one author per character** with Accord, and the records change often: with a single block, every change in a large guild would make everyone send the `DIGEST` of all the authors. For this reason the proposal is 6 blocks (the census has 12). But the 1000-author `BHELLO` measured **617 B** in M15.6 against the **640 B** limit ([SPEC-11 §6.5](SPEC-11-data-trust.md#65-la-prova-dei-1000-accessi)), and 6 blocks add about 30 bytes: it goes over. M16.2 measures the `BHELLO` with `qsb`; if it exceeds 640 B the SPEC-10 Q75 proposal applies first (the blocks of `cmb`, `qzb`, `ssb` only when not empty), and if that is not enough the limit goes to **720 B** (still 3 AceComm pieces) as proposed in Q75 and Q82. No existing digest changes form.
+**The blocks.** Unlike the M15 sets, `quests` has **one author per character** with Accord, and the records change often: with a single block, every change in a large guild would make everyone send the `DIGEST` of all the authors. For this reason the proposal is 6 blocks (the census has 12). But the 1000-author `BHELLO` measured **617 B** in M15.6 against the **640 B** limit ([SPEC-11 §6.5](SPEC-11-data-trust.md#65-the-1000-logins-test)), and 6 blocks add about 30 bytes: it goes over. M16.2 measures the `BHELLO` with `qsb`; if it exceeds 640 B the SPEC-10 Q75 proposal applies first (the blocks of `cmb`, `qzb`, `ssb` only when not empty), and if that is not enough the limit goes to **720 B** (still 3 AceComm pieces) as proposed in Q75 and Q82. No existing digest changes form.
 
 **M16.2 measurement** (`Tests/test_questlog.lua`, 1000 authors all with a log and every other digest full): without `qsb` the `BHELLO` is **617 B**, with 6 blocks **645 B** (over 640), with **4 blocks 637 B**. Q75 (`cmb`, `qzb`, `ssb` only when not empty) does not lower the worst case, where those digests are not empty, and would ask the receiver to read an absent field as empty; the 720 B limit is not needed. `qsb` therefore has **4 blocks**: a change in a large guild makes a quarter of the authors' `DIGEST` be requested.
 

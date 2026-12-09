@@ -82,7 +82,7 @@ The **Settings** view (`/accord settings`) and an **Azeroth Accord** panel in th
 
 ### 6.1 What I share (M7.6)
 
-The **What I share** page (`UI/SharePanel.lua`, `UI/ShareModel.lua`) is the second page of the selector, between Settings and Info (`AddPage("share", …)`, order 15). It lists, for each data set that this character publishes, who it goes to, when it goes out and the content of the records the client sent last; the content and the rows are in [SPEC-11 §5](SPEC-11-data-trust.md#5-pannello-cosa-condivido-m76). The page **only shows**: it has no switches, and no Settings page turns off a share (owner, 2026-11-30, [ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md)).
+The **What I share** page (`UI/SharePanel.lua`, `UI/ShareModel.lua`) is the second page of the selector, between Settings and Info (`AddPage("share", …)`, order 15). It lists, for each data set that this character publishes, who it goes to, when it goes out and the content of the records the client sent last; the content and the rows are in [SPEC-11 §5](SPEC-11-data-trust.md#5-what-i-share-panel-m76). The page **only shows**: it has no switches, and no Settings page turns off a share (owner, 2026-11-30, [ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md)).
 
 ## 7. Information (M6.15)
 

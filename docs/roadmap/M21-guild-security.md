@@ -48,7 +48,7 @@ The owner asked for it on 2026-12-01, with a written proposal, and answered the 
 - Scope:
   - write a new **SPEC-26** ("Sicurezza della gilda"), in Italian, covering:
     - the purpose and the limits: observe and suggest, nothing automatic, nothing a member's client stores, nothing of the text of the chat;
-    - the **observation**: who observes (the officers' clients, the roles of [SPEC-12 §1.1](../specs/SPEC-12-officer-tools.md#11-ruoli)), the sources of each signal (roster, `CHAT_MSG_SYSTEM`, `CHAT_MSG_GUILD`, the social index, the accounts, the calendar and the raid group), and what is missed while no officer is online (the **coverage**);
+    - the **observation**: who observes (the officers' clients, the roles of [SPEC-12 §1.1](../specs/SPEC-12-officer-tools.md#11-roles)), the sources of each signal (roster, `CHAT_MSG_SYSTEM`, `CHAT_MSG_GUILD`, the social index, the accounts, the calendar and the raid group), and what is missed while no officer is online (the **coverage**);
     - the **zone classes** (capital, starting zone, open world, instance) built at runtime from the client's names;
     - the **level bands** and their hours per level, our own estimate;
     - the **compact index**: the open session, the weekly aggregates, the fold into lifetime totals, the decay, and the byte budget per character;
@@ -115,7 +115,7 @@ The owner asked for it on 2026-12-01, with a written proposal, and answered the 
 - Scope:
   - the **score** 0–100 from the aggregates and the cross signals, its three lights and the neutral case, with the facts that explain it (the tooltip's text, built here);
   - the **labels**: *Verificato* and *Lecito* exclude the character from the signal, and every label keeps who set it and when;
-  - the **officer-only set** with its own summary kind: on `OFFICER` once the channel is proven, otherwise local only (ADR 0023, [SPEC-12 §1.4](../specs/SPEC-12-officer-tools.md#14-il-canale-degli-ufficiali-non-ancora-provato-s5)); the merge rule of SPEC-26;
+  - the **officer-only set** with its own summary kind: on `OFFICER` once the channel is proven, otherwise local only (ADR 0023, [SPEC-12 §1.4](../specs/SPEC-12-officer-tools.md#14-the-officer-channel-not-yet-proven-s5)); the merge rule of SPEC-26;
   - the **traffic** and the bytes per character measured in `Tests/test_sync_sim.lua`, within the simulator's limits.
 - Open questions to settle here:
   - the weights and thresholds, checked against mock profiles (a casual player, a raider, a bank alt, a spy alt, an undeclared alt of a member);

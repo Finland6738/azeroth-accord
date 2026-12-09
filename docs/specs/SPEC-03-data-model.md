@@ -1,6 +1,6 @@
 # SPEC-03: Data model
 
-All records have `id`, `author` (GUID of the character that writes), `rev`, `time` ([SPEC-02 §3](SPEC-02-network-protocol.md#3-insiemi-di-dati)). The data lives in `AzerothAccordDB.guilds[<realm>/<guild>]`.
+All records have `id`, `author` (GUID of the character that writes), `rev`, `time` ([SPEC-02 §3](SPEC-02-network-protocol.md#3-data-sets)). The data lives in `AzerothAccordDB.guilds[<realm>/<guild>]`.
 
 ## 1. Accounts and characters (`accounts`)
 
@@ -9,17 +9,17 @@ One record **per character**: `id` = the character's GUID, written only by it (o
 | Field | Type | Notes |
 |---|---|---|
 | `token` | random 16-byte string (Base64) | created once per account, never changed |
-| `chars` | list of `{guid, name, realm, classID, level, inGuild, guild, seen}` | all the account's characters that entered with the addon on this realm (and those seen in the same guild on another one), at most 40 and within 3600 estimated B; `inGuild` says whether they are in the roster. Since M7.3, only for those with `inGuild = false`: `guild` = the name of its guild or `""` for no guild (absent = unknown) and `seen` = the day of its last login with the addon (server time rounded to the start of the UTC day); earlier clients ignore them. Order and cut when the list does not fit: [SPEC-11 §2](SPEC-11-data-trust.md#2-la-gilda-degli-alt-fuori-dalla-gilda-m73) |
+| `chars` | list of `{guid, name, realm, classID, level, inGuild, guild, seen}` | all the account's characters that entered with the addon on this realm (and those seen in the same guild on another one), at most 40 and within 3600 estimated B; `inGuild` says whether they are in the roster. Since M7.3, only for those with `inGuild = false`: `guild` = the name of its guild or `""` for no guild (absent = unknown) and `seen` = the day of its last login with the addon (server time rounded to the start of the UTC day); earlier clients ignore them. Order and cut when the list does not fit: [SPEC-11 §2](SPEC-11-data-trust.md#2-the-guild-of-alts-outside-the-guild-m73) |
 | `main` | GUID | chosen by the player; default: highest level, then the character added first |
 | `addonVersion` | string | for diagnostics |
 | `profs` | list of `{id, r, m, n}` | since 2026-11-28: the character's primary professions (at most 2) with the **level** from the game's Skills panel (`C_SkillInfo`): `id` = skill line, `r` = level, `m` = maximum, `n` = name in the writer's language (at most 32 characters). Read at every publication, so it reaches the guild without opening any window; the reader discards an entry that is not a level (1-1000) and cleans the name like any text from others. Earlier clients ignore it. Counts within the 3600 estimated B together with `chars` |
 | `il` | integer 1–1000 | since M19.6 ([SPEC-23 §6.1](SPEC-23-personal.md#61-the-il-field-of-the-accounts-record)): the average level of the items **worn** (`GetAverageItemLevel`, 2nd value, rounded down), read 10 s after login and after an equipment change, published at most once every 10 minutes for a change; with no player switch, behind the `personal` development switch until M19.7; the reader discards a value that is not an integer 1–1000 (`Accounts.ItemLevelOf`). Earlier clients ignore it |
 
-Valid author: the character itself (`id` = `author`), which must appear in `chars`. Two characters are of the **same account** only if each one's record lists the other (reciprocal listing, [SPEC-02 §6](SPEC-02-network-protocol.md#6-fiducia-e-integrità)): the `token` travels in the clear and could be copied, so it only serves to group, never to prove. For grouping, the `battleTag` of the `contacts` record (§2) also counts: characters with the same BattleTag are a single player ([SPEC-05 §3](SPEC-05-roster-alts-contacts.md), correction of 2026-11-30). This holds for groups and for "one per player"; who may write a character's records (owner rule, `Store:SameAccount`) remains the reciprocal listing, and the contacts and bank deliveries follow only the proven characters (`Accounts:ProofChars`, review DAT-06, [SPEC-10](SPEC-10-risks-open-questions.md) Q261).
+Valid author: the character itself (`id` = `author`), which must appear in `chars`. Two characters are of the **same account** only if each one's record lists the other (reciprocal listing, [SPEC-02 §6](SPEC-02-network-protocol.md#6-trust-and-integrity)): the `token` travels in the clear and could be copied, so it only serves to group, never to prove. For grouping, the `battleTag` of the `contacts` record (§2) also counts: characters with the same BattleTag are a single player ([SPEC-05 §3](SPEC-05-roster-alts-contacts.md), correction of 2026-11-30). This holds for groups and for "one per player"; who may write a character's records (owner rule, `Store:SameAccount`) remains the reciprocal listing, and the contacts and bank deliveries follow only the proven characters (`Accounts:ProofChars`, review DAT-06, [SPEC-10](SPEC-10-risks-open-questions.md) Q261).
 
 **Fields checked on receipt** (review DAT-01, `Accounts.ValidRecord`): `token` text of at most 64 bytes, `main` a GUID or absent, at most 64 entries in `chars`; each entry is a GUID or a table with a valid `guid`, `name` of at most 48 bytes with no control characters or `|` (or absent), `level` and `classID` integers or absent (`realm`, `guild`, `seen` and `inGuild` are cleaned where they are read, as per M7.3). Earlier clients wrote the same fields, so their records pass. Whoever reads a record already held from before forces the types and doubles `|` in the name (`Accounts.SafeName`).
 
-Retention: the record is removed 30 days after the character and its whole account have left the guild (issue #473, [SPEC-02 §6](SPEC-02-network-protocol.md#6-fiducia-e-integrità), [SPEC-10](SPEC-10-risks-open-questions.md) Q267); the same goes for `contacts` (§2) and `recipes` (§3).
+Retention: the record is removed 30 days after the character and its whole account have left the guild (issue #473, [SPEC-02 §6](SPEC-02-network-protocol.md#6-trust-and-integrity), [SPEC-10](SPEC-10-risks-open-questions.md) Q267); the same goes for `contacts` (§2) and `recipes` (§3).
 
 ## 2. Contacts (`contacts`)
 
@@ -49,7 +49,7 @@ The **source** is not a field: the records of this set are always shared (from a
 
 ### 3.1 Recipe catalogue (`recipecat`, 2026-11-27)
 
-One record per profession: `id` = the skill line as text (for example `"165"`; a different `id` is rejected), with **all** the profession's recipes read from the game window, learned or not ([SPEC-06 §1.5](SPEC-06-professions-recipes.md#15-the-guild-recipe-catalogue-datarecipecataloguelua-2026-11-27)). It can be written by whoever has that profession (their `recipes` record for that line, or the roster); an officer can relaunch it. **Its own** summary (`summary = "catalogue"`, fields `rc`/`rcb`, [SPEC-02 §4](SPEC-02-network-protocol.md#4-sincronizzazione)), not the census one: `v0.11.0` computes `c` with the census alone. Never expired.
+One record per profession: `id` = the skill line as text (for example `"165"`; a different `id` is rejected), with **all** the profession's recipes read from the game window, learned or not ([SPEC-06 §1.5](SPEC-06-professions-recipes.md#15-the-guild-recipe-catalogue-datarecipecataloguelua-2026-11-27)). It can be written by whoever has that profession (their `recipes` record for that line, or the roster); an officer can relaunch it. **Its own** summary (`summary = "catalogue"`, fields `rc`/`rcb`, [SPEC-02 §4](SPEC-02-network-protocol.md#4-synchronisation)), not the census one: `v0.11.0` computes `c` with the census alone. Never expired.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -68,7 +68,7 @@ The record **only grows** (union with the one held) and is rewritten only when t
 |---|---|---|
 | `day` | number `YYYYMMDD` (realm calendar) | |
 | `pairs` | map `"<guidA>:<guidB>" → minutes` (sorted GUIDs) | characters, not accounts: the merge into accounts is done at calculation time |
-| `observer` | GUID | must appear in at least one pair ([SPEC-02 §6](SPEC-02-network-protocol.md#6-fiducia-e-integrità)) |
+| `observer` | GUID | must appear in at least one pair ([SPEC-02 §6](SPEC-02-network-protocol.md#6-trust-and-integrity)) |
 
 Record id: `<observer GUID>:<day>:<n>`; a day with more than 100 pairs is split into pieces (n = 1, 2, ...), each with at least one pair of the observer.
 
@@ -94,7 +94,7 @@ Each record belongs to whoever wrote it (the id starts with their GUID: nobody w
 | Money | `<GUID>:money` | `kind = "money"`, `money` (copper) |
 | Log | `<GUID>:log:<tab>` | `kind = "log"`, `tab` (0 = money, 1-8), `rank`, `restricted` (item tabs only), `e` (entries `type,name,item,quantity,time` separated by `;`, at most 150), `n`, `h` ([SPEC-08 §8](SPEC-08-guild-bank.md)) |
 
-Retention: snapshots and money 90 days, logs 365 ([SPEC-02 §6](SPEC-02-network-protocol.md#6-fiducia-e-integrità)).
+Retention: snapshots and money 90 days, logs 365 ([SPEC-02 §6](SPEC-02-network-protocol.md#6-trust-and-integrity)).
 
 ## 7. Bank requests (`bankreq`)
 
@@ -137,11 +137,11 @@ Behind the `season` switch (M10.3; before, `raid`): with `raid` off only the `ra
 
 ## 9. Officer tools (`timeline`, `absence`, `onotes`, `ocfg`)
 
-Since M8. Four officer-only sets: the observed history of the roster (one record per observer and day), the declared absences (by the member or by an officer), the extended notes per character and the inactivity bands. Shape, owner rules, retention and channels are in [SPEC-12 §1.2](SPEC-12-officer-tools.md#12-insiemi-solo-per-ufficiali); the roster snapshot and the queue of manual actions stay only on the officer's computer (`AzerothAccordDB.guilds[<key>].officer`).
+Since M8. Four officer-only sets: the observed history of the roster (one record per observer and day), the declared absences (by the member or by an officer), the extended notes per character and the inactivity bands. Shape, owner rules, retention and channels are in [SPEC-12 §1.2](SPEC-12-officer-tools.md#12-officers-only-sets); the roster snapshot and the queue of manual actions stay only on the officer's computer (`AzerothAccordDB.guilds[<key>].officer`).
 
 ## 10. Group announcements (`groups`) and addon census (`addons`)
 
-Since M9, in [SPEC-13](SPEC-13-action-center-notices.md): `groups` ([§6.2](SPEC-13-action-center-notices.md#62-the-groups-set)) is a **volatile** set, one record per announcement (`<leader GUID>:<n>`), written only by the leader, outside the sync summaries and removed 10 minutes after the end; `addons` ([§8.2](SPEC-13-action-center-notices.md#82-the-addons-set)) has one record per character with the loaded addons, at most 120, kept 60 days. `addonpins` ([§8.8](SPEC-13-action-center-notices.md#88-pinned-addons-owner-2026-11-30-adr-0033)) has a single record, `pins`, with at most 20 pinned addons, written only by officers, with no expiry. Since M18 ([SPEC-22 §3](SPEC-22-group-finder.md#3-lannuncio)) a `groups` announcement has three more optional fields (`lr` the leader's role, `fx` Flex, `ps` the style), which an M9 client ignores, and stays within 384 B. The Action Center, the notices and the digest do not write shared records: their data lives in the guild's local store (`GuildKey:Data().notify`, `.digest`, `.craftAsks`).
+Since M9, in [SPEC-13](SPEC-13-action-center-notices.md): `groups` ([§6.2](SPEC-13-action-center-notices.md#62-the-groups-set)) is a **volatile** set, one record per announcement (`<leader GUID>:<n>`), written only by the leader, outside the sync summaries and removed 10 minutes after the end; `addons` ([§8.2](SPEC-13-action-center-notices.md#82-the-addons-set)) has one record per character with the loaded addons, at most 120, kept 60 days. `addonpins` ([§8.8](SPEC-13-action-center-notices.md#88-pinned-addons-owner-2026-11-30-adr-0033)) has a single record, `pins`, with at most 20 pinned addons, written only by officers, with no expiry. Since M18 ([SPEC-22 §3](SPEC-22-group-finder.md#3-the-listing)) a `groups` announcement has three more optional fields (`lr` the leader's role, `fx` Flex, `ps` the style), which an M9 client ignores, and stays within 384 B. The Action Center, the notices and the digest do not write shared records: their data lives in the guild's local store (`GuildKey:Data().notify`, `.digest`, `.craftAsks`).
 
 ## 11. Season, events, availability and rallies (`season`, `raidev`, `avail`, `rally`)
 
@@ -153,7 +153,7 @@ Since M11, in [SPEC-15 §3](SPEC-15-guild-handbook-loot.md#3-the-handbook-set-m1
 
 ## 13. Trials and mentors (`trials`, `mentor`)
 
-Since M12, in [SPEC-16](SPEC-16-recruitment-trials-mentors.md), behind the `recruit` switch: `trials` ([§4.1](SPEC-16-recruitment-trials-mentors.md#41-linsieme-trials)) is an **officer-only** set with the rules of §9 (the trials `T:<GUID>:<start>`, 256 bytes, extended or closed and never reopened, reason `locked`; the notes `N:<GUID>:<start>:<officer GUID>`, one per officer, with the limits of the extended notes), with no expiry like the other officer data; `mentor` ([§6.1](SPEC-16-recruitment-trials-mentors.md#61-linsieme-mentor)) has one record per account that offers itself (`M:<GUID>`, `on` with topics and note, or `off`, 384 bytes, in the separate summary with the addon census, written only by the character's account; an `off` expires after 60 days). The recruitment text and the suggested pairs are not saved data; the welcome list and the officer's local rows stay in the guild's store (`GuildKey:Data().onboarding`, `.recruit`).
+Since M12, in [SPEC-16](SPEC-16-recruitment-trials-mentors.md), behind the `recruit` switch: `trials` ([§4.1](SPEC-16-recruitment-trials-mentors.md#41-the-trials-set)) is an **officer-only** set with the rules of §9 (the trials `T:<GUID>:<start>`, 256 bytes, extended or closed and never reopened, reason `locked`; the notes `N:<GUID>:<start>:<officer GUID>`, one per officer, with the limits of the extended notes), with no expiry like the other officer data; `mentor` ([§6.1](SPEC-16-recruitment-trials-mentors.md#61-the-mentor-set)) has one record per account that offers itself (`M:<GUID>`, `on` with topics and note, or `off`, 384 bytes, in the separate summary with the addon census, written only by the character's account; an `off` expires after 60 days). The recruitment text and the suggested pairs are not saved data; the welcome list and the officer's local rows stay in the guild's store (`GuildKey:Data().onboarding`, `.recruit`).
 
 ## 14. Economy (`orders`, `wish`, `board`, `goals`)
 
@@ -173,7 +173,7 @@ Since M16, in [SPEC-20](SPEC-20-guild-quests.md), behind the `quests` switch, wi
 
 ## 18. Professions assistant (local only)
 
-Since M17, in [SPEC-21](SPEC-21-professions-assistant.md), behind the `professions` switch: **no guild set**. On the player's computer, per account, `account.prof` keeps the observed recipe thresholds (`obs`), the trainers seen (`trainers`), the level of the nodes and chests seen (`nodes`), Forever's skill log (`skillLog`), the build in which *Create* is blocked (`craftBlocked`) and the tracker's position (`tracker`); per character `char.levelling` the recipes learned, the options and the profession chosen on the page ([§2.5](SPEC-21-professions-assistant.md#25-dati-locali)). The generated tables are in `Data/ProfTables.lua`, with the licence next to it. None of this enters the backup or travels.
+Since M17, in [SPEC-21](SPEC-21-professions-assistant.md), behind the `professions` switch: **no guild set**. On the player's computer, per account, `account.prof` keeps the observed recipe thresholds (`obs`), the trainers seen (`trainers`), the level of the nodes and chests seen (`nodes`), Forever's skill log (`skillLog`), the build in which *Create* is blocked (`craftBlocked`) and the tracker's position (`tracker`); per character `char.levelling` the recipes learned, the options and the profession chosen on the page ([§2.5](SPEC-21-professions-assistant.md#25-local-data)). The generated tables are in `Data/ProfTables.lua`, with the licence next to it. None of this enters the backup or travels.
 
 ## 19. Personal (local only, except `il`)
 

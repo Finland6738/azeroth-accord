@@ -376,7 +376,7 @@ None of these parts shows an address or a map with coordinates (PRF-01): only zo
 | The profession level | `accounts.profs`, already published by PR #210 | yes, **as today**: M17 does not change it |
 | The missing materials | only if the player presses *Ask the guild* or *Ask the bank* from the shopping list | as in SPEC-17 |
 
-**What I share** ([SPEC-11 §5](SPEC-11-data-trust.md#5-pannello-cosa-condivido-m76)), with `def.feature = "professions"`: the row *Profession levelling*, *only on this computer*: "Your route, what you have seen of recipes, trainers and nodes, and the tracker. Nothing is sent." No switch (there is nothing to turn off).
+**What I share** ([SPEC-11 §5](SPEC-11-data-trust.md#5-what-i-share-panel-m76)), with `def.feature = "professions"`: the row *Profession levelling*, *only on this computer*: "Your route, what you have seen of recipes, trainers and nodes, and the tracker. Nothing is sent." No switch (there is nothing to turn off).
 
 ## 10. Look, diagnostics, demo, traffic
 

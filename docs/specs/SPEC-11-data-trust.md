@@ -1,378 +1,378 @@
-# SPEC-11: Fiducia nei dati
+# SPEC-11: Data trust
 
-Specifica della milestone M7 ([roadmap](../roadmap/M7-data-trust.md)): ogni valore dice da dove viene e quanto è vecchio, gli alt fuori dalla gilda mostrano la loro gilda, e arrivano la modalità demo, il backup personale, il pannello "cosa condivido" e i limiti contro i client malevoli e le gilde molto grandi. Ogni sezione dice il passo che la realizza; i passi M7.2–M7.7 non hanno scelte di progetto da fare oltre a queste.
+Specification of milestone M7 ([roadmap](../roadmap/M7-data-trust.md)): every value says where it comes from and how old it is, alts outside the guild show their guild, and the demo mode, the personal backup, the "what I share" panel and the limits against malicious clients and very large guilds arrive. Each section names the step that delivers it; steps M7.2–M7.7 have no design choices to make beyond these.
 
-Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione italiana nel file di lingua `itIT.lua`, [ADR 0015](../adr/0015-interface-and-documentation-languages.md)).
+Code names, fields and interface texts are in English (with the Italian translation in the language file `itIT.lua`, [ADR 0015](../adr/0015-interface-and-documentation-languages.md)).
 
-## 1. Etichette di provenienza (M7.2)
+## 1. Provenance labels (M7.2)
 
-### 1.1 Fonti
+### 1.1 Sources
 
-Ogni valore mostrato porta una **fonte** e, quando la fonte la conosce, l'ora in cui il valore è stato osservato (`observedAt`, ora del server in secondi). Le quattro fonti sono quelle che `Data/Roster.lua` già dà alle professioni ([SPEC-05 §1](SPEC-05-roster-alts-contacts.md#1-members-table)), più le note:
+Every value shown carries a **source** and, when the source knows it, the time at which the value was observed (`observedAt`, server time in seconds). The four sources are the ones `Data/Roster.lua` already gives to professions ([SPEC-05 §1](SPEC-05-roster-alts-contacts.md#1-members-table)), plus the notes:
 
-| Fonte | Significato | `observedAt` | Esempi |
+| Source | Meaning | `observedAt` | Examples |
 |---|---|---|---|
-| `native` | letto adesso da un'API del gioco ([ADR 0010](../adr/0010-native-data-first-shared-data-as-fallback.md)) | nessuno: il valore è attuale | roster, professioni e Discord del club, ricette native (lì `observedAt` = l'ora della risposta del server) |
-| `shared` | da un record di un altro giocatore ricevuto dalla sincronizzazione | `time` del record (l'ora in cui il client dell'autore ha scritto quella versione) | professioni e ricette condivise, contatti, elenco degli alt, foto della banca, like |
-| `own` | letto dal personaggio del giocatore, su questo computer | `time` del record proprio, oppure l'ora della lettura | le proprie professioni e ricette, i propri alt |
-| `note` | dedotto dalla nota pubblica di un membro (ACC-05) | nessuno | "declared in the note" |
+| `native` | read now from a game API ([ADR 0010](../adr/0010-native-data-first-shared-data-as-fallback.md)) | none: the value is current | roster, professions and Discord of the club, native recipes (there `observedAt` = the time of the server's answer) |
+| `shared` | from a record of another player received through synchronisation | `time` of the record (the time at which the author's client wrote that version) | shared professions and recipes, contacts, list of alts, bank snapshot, likes |
+| `own` | read from the player's character, on this computer | `time` of the own record, or the time of the reading | the player's own professions and recipes, own alts |
+| `note` | inferred from a member's public note (ACC-05) | none | "declared in the note" |
 
-Regole:
+Rules:
 
-- Il **valore nativo vince** sempre (ADR 0010): l'etichetta è quella della fonte che ha dato il valore mostrato, non di tutte quelle che lo conoscono.
-- Un valore `shared` tiene anche l'**autore** del record (`author`, GUID). Il mittente che l'ha ripassato (un ufficiale, NET-11) non si salva e non si mostra.
-- Un record `shared` si riscrive solo quando cambia (nessuna `rev` nuova per un record identico, [SPEC-05 §3](SPEC-05-roster-alts-contacts.md#3-characters-of-the-same-account)): la sua età è quindi "da quanto il valore non cambia", non "da quanto nessuno lo controlla". I testi lo dicono così ("updated 40 d ago", "aggiornato 40 g fa").
+- The **native value always wins** (ADR 0010): the label is the one of the source that gave the value shown, not of all those that know it.
+- A `shared` value also keeps the **author** of the record (`author`, GUID). The sender that relayed it (an officer, NET-11) is not saved and not shown.
+- A `shared` record is rewritten only when it changes (no new `rev` for an identical record, [SPEC-05 §3](SPEC-05-roster-alts-contacts.md#3-characters-of-the-same-account)): its age is therefore "how long the value has not changed", not "how long nobody has checked it". The texts say so ("updated 40 d ago").
 
-### 1.2 L'età
+### 1.2 The age
 
-`age = max(0, ServerTime() - observedAt)`: un `time` fino a un'ora nel futuro è ammesso dalla forma ([SPEC-02 §6](SPEC-02-network-protocol.md#6-trust-and-integrity)) e vale come età zero. Il testo riusa le chiavi `AGO_*` che già esistono e la stessa scala di `RosterModel.LastOnlineText`, spostata in una funzione unica, `Dates.Age(seconds)` (`Core/Dates.lua`, [ui-style §9.18](ui-style.md#918-date-e-ore-issue-489-revisione-u-10-2026-12-03)), che `Provenance.AgeText`, `Shell.Ago` e il profilo di gilda usano:
+`age = max(0, ServerTime() - observedAt)`: a `time` up to one hour in the future is allowed by the shape rules ([SPEC-02 §6](SPEC-02-network-protocol.md#6-trust-and-integrity)) and counts as age zero. The text reuses the `AGO_*` keys that already exist and the same scale as `RosterModel.LastOnlineText`, moved into a single function, `Dates.Age(seconds)` (`Core/Dates.lua`, [ui-style §9.18](ui-style.md#918-dates-and-times-issue-489-review-u-10-2026-12-03)), which `Provenance.AgeText`, `Shell.Ago` and the guild profile use:
 
-| Età | Testo (inglese / italiano) |
+| Age | Text (English / Italian) |
 |---|---|
-| meno di 60 s | `just now` / `adesso` |
-| meno di 1 h | `%d min ago` |
-| meno di 24 h | `%d h ago` |
-| meno di 60 giorni | `%d d ago` |
-| meno di 730 giorni | `%d mo ago` (mesi di 30 giorni) |
-| oltre | `%d y ago` |
+| less than 60 s | `just now` / `adesso` |
+| less than 1 h | `%d min ago` |
+| less than 24 h | `%d h ago` |
+| less than 60 days | `%d d ago` |
+| less than 730 days | `%d mo ago` (months of 30 days) |
+| beyond | `%d y ago` |
 
-### 1.3 Il widget
+### 1.3 The widget
 
-Un solo widget per tutte le viste: `Widgets.Provenance(parent)` con `SetSource(info)`, dove `info = { source, observedAt, author, set }` (gli ultimi due solo per `shared`). È un testo piccolo (`text-3`, dimensione `small` di [`ui-style.md`](ui-style.md)) accanto al valore, senza colori scritti nel file:
+A single widget for all views: `Widgets.Provenance(parent)` with `SetSource(info)`, where `info = { source, observedAt, author, set }` (the last two only for `shared`). It is a small text (`text-3`, `small` size of [`ui-style.md`](ui-style.md)) next to the value, with no colours written in the file:
 
-| Fonte | Etichetta | Tooltip (prima riga) |
+| Source | Label | Tooltip (first line) |
 |---|---|---|
 | `native` | `game` / `gioco` | `From the game, read now.` |
-| `shared` | l'età (`3 d ago`); senza data `guildmate` / `da un membro` | `Shared by <autore>, updated <età>.` |
-| `own` | `your data` / `dati tuoi` | `Read from your own character, <età>.` |
-| `note` | `public note` / `nota pubblica` | `Declared in <membro>'s public note. Accord cannot check it.` |
+| `shared` | the age (`3 d ago`); without a date `guildmate` / `da un membro` | `Shared by <author>, updated <age>.` |
+| `own` | `your data` / `dati tuoi` | `Read from your own character, <age>.` |
+| `note` | `public note` / `nota pubblica` | `Declared in <member>'s public note. Accord cannot check it.` |
 
-**Scheda del membro** (proprietario, 2026-11-30): una riga con fonte `native` **non mostra l'etichetta** `game`, che è il caso normale; la provenienza è nel tooltip della riga. Le altre etichette restano. Le altre viste non cambiano.
+**Member card** (owner, 2026-11-30): a row with source `native` **does not show the `game` label**, which is the normal case; the provenance is in the row's tooltip. The other labels stay. The other views do not change.
 
-Il **nome dell'autore** nel tooltip è, nell'ordine: il nome nel roster (`Store:MemberByGUID`), il nome che l'autore dà a se stesso nel proprio record `accounts`, altrimenti `a former guild member` / `un ex membro della gilda`. Mai il GUID. Il nome passa per la stessa pulizia dei contatti (il carattere `|` raddoppiato, [SPEC-05 §4](SPEC-05-roster-alts-contacts.md#4-contacts)).
+The **author's name** in the tooltip is, in order: the name in the roster (`Store:MemberByGUID`), the name the author gives to themself in their own `accounts` record, otherwise `a former guild member` / `un ex membro della gilda`. Never the GUID. The name goes through the same cleaning as contacts (the `|` character doubled, [SPEC-05 §4](SPEC-05-roster-alts-contacts.md#4-contacts)).
 
-Dove compare (criterio di M7.2): celle delle professioni nella tabella del Roster (solo nel tooltip della cella, per non allargare la colonna), scheda del membro (ogni professione, ogni contatto, ogni alt, la versione dell'addon), intestazione dell'elenco ricette, totale dei like (fonte `shared`, età della voce più recente del libro che riguarda l'account) e foto della banca (per scheda, accanto al nome di chi l'ha letta).
+Where it appears (M7.2 criterion): profession cells in the Roster table (only in the cell's tooltip, so as not to widen the column), member card (every profession, every contact, every alt, the addon version), header of the recipe list, total of likes (source `shared`, age of the most recent entry of the book that concerns the account) and the bank snapshot (per tab, next to the name of whoever read it).
 
-### 1.4 Attenuazione dei valori condivisi vecchi
+### 1.4 Dimming of old shared values
 
-Un valore `shared` più vecchio della soglia del suo tipo si mostra **attenuato** (valore ed etichetta in `text-3`) e il tooltip aggiunge una seconda riga: `Not updated for <N> days: it may be out of date.` I valori `native`, `own` e `note` non si attenuano mai.
+A `shared` value older than the threshold of its type is shown **dimmed** (value and label in `text-3`) and the tooltip adds a second line: `Not updated for <N> days: it may be out of date.` `native`, `own` and `note` values are never dimmed.
 
-| Dato | Soglia | Perché |
+| Data | Threshold | Why |
 |---|---|---|
-| foto di una scheda della banca, denaro | **7 giorni** | la banca cambia ogni giorno; una richiesta fatta su una scorta di una settimana fa sbaglia spesso. Chi apre la banca riscrive la foto, quindi una gilda attiva non vede quasi mai l'attenuazione |
-| professioni e ricette condivise | **60 giorni** | una lista di ricette cambia poco: si riscrive solo quando il membro apre la professione e qualcosa è cambiato (PRO-06). Due mesi sono più di una fase di livellamento e meno della conservazione del co-play (90 giorni): oltre, il membro probabilmente non usa più quella professione |
-| altra gilda di un alt (§2) | **30 giorni** dal `seen` | la gilda è quella dell'ultimo accesso dell'alt: dopo un mese può essere cambiata senza che nessuno lo sappia |
-| versione dell'addon (`addonVersion`) | **30 giorni** | un rilascio per milestone ([ADR 0020](../adr/0020-one-version-per-milestone.md)): una versione più vecchia di un mese è probabilmente superata |
-| BattleTag, Discord | **180 giorni** | cambiano raramente e il client dell'autore li rilegge a ogni accesso: un valore così vecchio viene da un membro che non entra da mesi |
-| registri della banca, like, co-play | **nessuna** | sono storia (voci che non cambiano) o somme, non foto di uno stato |
+| snapshot of a bank tab, money | **7 days** | the bank changes every day; a request made on a week-old stock is often wrong. Whoever opens the bank rewrites the snapshot, so an active guild almost never sees the dimming |
+| shared professions and recipes | **60 days** | a recipe list changes little: it is rewritten only when the member opens the profession and something has changed (PRO-06). Two months is more than a levelling phase and less than the co-play retention (90 days): beyond that, the member probably no longer uses that profession |
+| other guild of an alt (§2) | **30 days** from `seen` | the guild is the one of the alt's last login: after a month it may have changed without anyone knowing |
+| addon version (`addonVersion`) | **30 days** | one release per milestone ([ADR 0020](../adr/0020-one-version-per-milestone.md)): a version older than a month is probably outdated |
+| BattleTag, Discord | **180 days** | they rarely change and the author's client rereads them at every login: such an old value comes from a member who has not logged in for months |
+| bank logs, likes, co-play | **none** | they are history (entries that do not change) or sums, not snapshots of a state |
 
-Le soglie stanno in una tabella sola, `Provenance.DIM_DAYS = { bank = 7, recipes = 60, altGuild = 30, addonVersion = 30, contacts = 180 }`, così un cambio tocca una riga. Test (`Tests/test_provenance.lua`): testo dell'età ai bordi della scala, un'ora nel futuro, ogni fonte nel widget, ogni soglia un secondo prima e un secondo dopo, il nome dell'autore nei tre casi, l'italiano.
+The thresholds live in a single table, `Provenance.DIM_DAYS = { bank = 7, recipes = 60, altGuild = 30, addonVersion = 30, contacts = 180 }`, so a change touches one line. Tests (`Tests/test_provenance.lua`): age text at the edges of the scale, one hour in the future, every source in the widget, every threshold one second before and one second after, the author's name in the three cases, Italian.
 
-## 2. La gilda degli alt fuori dalla gilda (M7.3)
+## 2. The guild of alts outside the guild (M7.3)
 
-Decisione del proprietario del 2026-11-20 ([ADR 0006](../adr/0006-account-token-and-always-shared-character-list.md), nota di M7.1): la gilda di ogni personaggio elencato si condivide, insieme al giorno del suo ultimo accesso con l'addon. Come l'elenco, è sempre condivisa (D3) e non ha interruttori.
+Owner's decision of 2026-11-20 ([ADR 0006](../adr/0006-account-token-and-always-shared-character-list.md), note of M7.1): the guild of every listed character is shared, together with the day of its last login with the addon. Like the list, it is always shared (D3) and has no switches.
 
-### 2.1 Dato locale
+### 2.1 Local data
 
-`AzerothAccordDB.chars[<reame>][<GUID>]` ha già `guild` (la chiave di gilda `<reame>/<gilda>`) e `seen`. M7.3 cambia la lettura a ogni accesso del personaggio (`Accounts:RegisterSelf`):
+`AzerothAccordDB.chars[<realm>][<GUID>]` already has `guild` (the guild key `<realm>/<guild>`) and `seen`. M7.3 changes the reading at every login of the character (`Accounts:RegisterSelf`):
 
-| Situazione al login | `guild` locale | nuovo campo `guildAt` |
+| Situation at login | local `guild` | new field `guildAt` |
 |---|---|---|
-| in una gilda e il nome è noto (`GuildKey:Current()`) | la chiave di gilda | ora della lettura |
-| `Compat.Guild.InGuild()` dice `false` | `""` (nessuna gilda) | ora della lettura |
-| in una gilda ma il nome non è ancora arrivato | invariato | invariato |
+| in a guild and the name is known (`GuildKey:Current()`) | the guild key | time of the reading |
+| `Compat.Guild.InGuild()` says `false` | `""` (no guild) | time of the reading |
+| in a guild but the name has not arrived yet | unchanged | unchanged |
 
-Oggi un personaggio uscito da una gilda tiene la chiave vecchia (si passa `nil` e il valore resta): per questo una voce **senza `guildAt`** (scritta prima di M7.3) non condivide nessuna gilda finché quel personaggio non entra una volta con la M7.3.
+Today a character that left a guild keeps the old key (`nil` is passed and the value stays): for this reason an entry **without `guildAt`** (written before M7.3) shares no guild until that character logs in once with M7.3.
 
-### 2.2 Campi del record `accounts`
+### 2.2 Fields of the `accounts` record
 
-Ogni voce di `chars` ([SPEC-03 §1](SPEC-03-data-model.md#1-accounts-and-characters-accounts)) può avere due campi nuovi, **solo per i personaggi fuori dalla gilda del record** (`inGuild = false`):
+Every entry of `chars` ([SPEC-03 §1](SPEC-03-data-model.md#1-accounts-and-characters-accounts)) can have two new fields, **only for characters outside the guild of the record** (`inGuild = false`):
 
-| Campo | Valore | Assente |
+| Field | Value | Absent |
 |---|---|---|
-| `guild` | il nome della gilda (la parte dopo `/` della chiave, massimo 24 caratteri come nel gioco; più lungo si taglia) oppure `""` = nessuna gilda | gilda sconosciuta (voce vecchia, o client precedente) |
-| `seen` | il giorno dell'ultimo accesso con l'addon, come ora del server arrotondata all'inizio del giorno UTC (`seen - seen % 86400`) | sconosciuto |
+| `guild` | the guild name (the part after `/` of the key, at most 24 characters as in the game; longer is cut) or `""` = no guild | guild unknown (old entry, or earlier client) |
+| `seen` | the day of the last login with the addon, as server time rounded to the start of the UTC day (`seen - seen % 86400`) | unknown |
 
-- I personaggi nel roster (`inGuild = true`) non li portano: la loro gilda è questa e il loro ultimo accesso lo dice il gioco (`GetGuildRosterLastOnline`, nativo).
-- `seen` è arrotondato al giorno per non condividere l'ora esatta dei collegamenti di un alt, e perché "visto 3 giorni fa" basta: così un record cambia al massimo una volta al giorno per alt.
-- Un cambio di `guild` o `seen` è un cambio del record: il confronto che evita le `rev` inutili (`sameChars`) li considera.
+- Characters in the roster (`inGuild = true`) do not carry them: their guild is this one and their last login is told by the game (`GetGuildRosterLastOnline`, native).
+- `seen` is rounded to the day so as not to share the exact time of an alt's logins, and because "seen 3 days ago" is enough: this way a record changes at most once a day per alt.
+- A change of `guild` or `seen` is a change of the record: the comparison that avoids useless `rev`s (`sameChars`) takes them into account.
 
-### 2.3 Dimensione
+### 2.3 Size
 
-Il record deve restare entro il limite dell'insieme che hanno **anche i client precedenti** (`Store.SETS.accounts.maxBytes` = 4096 B stimati con `Config.EstimateSize`): un client vecchio rifiuta un record più grande (`size`), quindi il limite non si alza. La lista `chars` resta entro `Accounts.MAX_BYTES` = 3600 B (il resto del record ne usa circa 210).
+The record must stay within the limit of the set that **earlier clients also have** (`Store.SETS.accounts.maxBytes` = 4096 B estimated with `Config.EstimateSize`): an old client rejects a bigger record (`size`), so the limit is not raised. The `chars` list stays within `Accounts.MAX_BYTES` = 3600 B (the rest of the record uses about 210).
 
-Stima per voce (GUID di 20 caratteri, nome di 12, reame di 10): oggi circa 151 B; fuori gilda con la gilda (fino a 24 caratteri) e `seen` fino a 206 B; nel roster resta 151 B. Una lista di 23 personaggi nel roster sta nel limite, una tipica (8 nel roster e 10 fuori) ne usa circa 3,3 KB.
+Estimate per entry (GUID of 20 characters, name of 12, realm of 10): today about 151 B; outside the guild with the guild (up to 24 characters) and `seen` up to 206 B; in the roster it stays 151 B. A list of 23 characters in the roster fits the limit, a typical one (8 in the roster and 10 outside) uses about 3.3 KB.
 
-Se la lista non ci sta, l'ordine dice chi resta:
+If the list does not fit, the order says who stays:
 
-1. il personaggio stesso (sempre, è la regola del proprietario);
-2. i personaggi nel roster della gilda, per livello e poi nome (servono all'**elenco reciproco**: toglierne uno spezzerebbe l'account);
-3. i personaggi fuori dalla gilda, per `seen` più recente, poi livello e nome.
+1. the character itself (always, it is the owner's rule);
+2. the characters in the guild roster, by level and then name (they are needed for the **mutual list**: removing one would break the account);
+3. the characters outside the guild, by most recent `seen`, then level and name.
 
-Si tolgono voci intere dalla fine finché la lista non sta (come oggi); il massimo di 40 voci resta. Test: un account di 40 personaggi con nomi e gilde lunghi produce un record ≤ 4096 B che un client della versione precedente (il `Store` di oggi) accetta.
+Whole entries are removed from the end until the list fits (as today); the maximum of 40 entries stays. Test: an account of 40 characters with long names and guilds produces a record ≤ 4096 B that a client of the previous version (today's `Store`) accepts.
 
-### 2.4 Lettura e interfaccia
+### 2.4 Reading and interface
 
-- Un personaggio fuori gilda elencato da più record dello stesso account prende `guild` e `seen` dalla voce con il **`seen` più alto** (l'alt che ha giocato più di recente sa la cosa più nuova). A parità, il record con il `time` più recente.
-- Testi (scheda del membro, righe degli alt nel Roster raggruppato, al posto di `not in guild`):
+- A character outside the guild listed by several records of the same account takes `guild` and `seen` from the entry with the **highest `seen`** (the alt that played most recently knows the newest thing). On a tie, the record with the most recent `time`.
+- Texts (member card, alt rows in the grouped Roster, in place of `not in guild`):
 
-| Dato | Testo inglese | Testo italiano |
+| Data | English text | Italian text |
 |---|---|---|
-| `guild` = nome | `Other guild: <name> · seen <age>` | `Altra gilda: <nome> · visto <età>` |
+| `guild` = name | `Other guild: <name> · seen <age>` | `Altra gilda: <nome> · visto <età>` |
 | `guild` = `""` | `No guild · seen <age>` | `Nessuna gilda · visto <età>` |
-| `guild` assente | `Not in guild` (come oggi) | `Non in gilda` |
-| `seen` assente | la stessa riga senza `· seen <age>` | |
+| `guild` absent | `Not in guild` (as today) | `Non in gilda` |
+| `seen` absent | the same row without `· seen <age>` | |
 
-  `<age>` con la scala di §1.2, a giorni (`today` / `oggi` per il giorno in corso). La riga ha l'etichetta `shared` con l'autore del record scelto, e si attenua dopo 30 giorni (§1.4).
-- I personaggi noti **solo da una nota pubblica** (ACC-05, `hint = true`) non mostrano nessuna gilda, solo `declared in the note`.
-- Il nome della gilda è un testo altrui: passa per la pulizia dei contatti (niente caratteri di controllo, `|` raddoppiato) e non è mai un link.
-- Il cambio di gilda di un alt si vede dopo che quell'alt è entrato (aggiorna `AzerothAccordDB.chars`) **e** un personaggio dell'account che è in questa gilda ha pubblicato di nuovo il proprio record (al suo accesso, o subito se è lui stesso in gilda). Il wiki lo spiega: l'informazione è vecchia quanto l'ultimo accesso dell'alt, e la gilda dell'alt non vede nulla dei dati di Accord di questa gilda.
-- **Client precedenti**: ignorano `guild` e `seen` (`Accounts.Rebuild` legge solo i campi che conosce) e continuano a mostrare `not in guild`.
+  `<age>` with the scale of §1.2, in days (`today` / `oggi` for the current day). The row has the `shared` label with the author of the chosen record, and is dimmed after 30 days (§1.4).
+- Characters known **only from a public note** (ACC-05, `hint = true`) show no guild, only `declared in the note`.
+- The guild name is someone else's text: it goes through the contact cleaning (no control characters, `|` doubled) and is never a link.
+- The guild change of an alt is seen after that alt has logged in (it updates `AzerothAccordDB.chars`) **and** a character of the account that is in this guild has published its own record again (at its login, or immediately if it is itself in the guild). The wiki explains it: the information is as old as the alt's last login, and the alt's guild sees nothing of the Accord data of this guild.
+- **Earlier clients**: they ignore `guild` and `seen` (`Accounts.Rebuild` reads only the fields it knows) and keep showing `not in guild`.
 
-## 3. Modalità demo (M7.4)
+## 3. Demo mode (M7.4)
 
-`/accord demo` riempie ogni vista con una **gilda inventata**. Serve per provare l'addon senza gilda, per mostrarlo, per i test e per le immagini.
+`/accord demo` fills every view with an **invented guild**. It is for trying the addon without a guild, for showing it, for tests and for images.
 
-### 3.1 Comportamento
+### 3.1 Behaviour
 
-- `/accord demo` entra; di nuovo `/accord demo` (o `/accord demo off`, o il pulsante della striscia) esce. Si entra anche senza gilda e senza rete. Un `/reload` o un'uscita dal gioco chiudono la demo: non resta mai accesa.
-- Una **striscia** in cima al pannello (finestra autonoma e tab della finestra Gilda), sopra le schede, con il colore `warning` del tema: `Demo: invented guild. Nothing is sent or saved.` / `Demo: gilda inventata. Non si invia né si salva nulla.` e il pulsante `Exit demo` / `Esci dalla demo`. La barra del titolo e la riga dello stato di sincronizzazione dicono `Demo` invece del numero di compagni.
-- **Non si invia nulla**: `Transport:Send` rifiuta ogni messaggio con il motivo `demo` e la coda resta com'era (i messaggi in attesa partono dopo l'uscita); i messaggi che arrivano si scartano (contati come `demo` in `/accord debug`). Sync ferma i timer come a un cambio di gilda. Ciò che si perde nel frattempo lo ripara la sincronizzazione dopo l'uscita (il primo `HELLO` parte 10–30 s dopo, come all'accesso).
-- **Non si salva nulla**: all'ingresso `Config.db.account` e `Config.db.char` puntano a **copie** profonde delle tabelle salvate; le variabili globali `AzerothAccordDB` e `AzerothAccordCharDB` (quelle che il gioco scrive) non si toccano. Tutto ciò che si fa nella demo (un like, una richiesta alla banca, un main, il tema) va nelle copie, che all'uscita si buttano. `GuildKey:Data()` per la gilda della demo dà una tabella in memoria che non entra mai in `guilds`.
-- I dati del giocatore non si vedono: anche il personaggio del giocatore è inventato (§3.2).
-- All'uscita tornano le tabelle vere, la gilda vera (evento `GUILD_CHANGED` con la chiave vera: le viste si ridisegnano come a un cambio di gilda) e la sincronizzazione riparte.
+- `/accord demo` enters; `/accord demo` again (or `/accord demo off`, or the strip's button) exits. You can enter even without a guild and without a network. A `/reload` or leaving the game ends the demo: it never stays on.
+- A **strip** at the top of the panel (standalone window and tab of the Guild window), above the tabs, in the theme's `warning` colour: `Demo: invented guild. Nothing is sent or saved.` / `Demo: gilda inventata. Non si invia né si salva nulla.` and the button `Exit demo` / `Esci dalla demo`. The title bar and the sync status row say `Demo` instead of the number of guildmates.
+- **Nothing is sent**: `Transport:Send` refuses every message with the reason `demo` and the queue stays as it was (waiting messages leave after the exit); incoming messages are discarded (counted as `demo` in `/accord debug`). Sync stops the timers as at a guild change. What is lost in the meantime is repaired by synchronisation after the exit (the first `HELLO` leaves 10–30 s later, as at login).
+- **Nothing is saved**: on entry `Config.db.account` and `Config.db.char` point to deep **copies** of the saved tables; the global variables `AzerothAccordDB` and `AzerothAccordCharDB` (the ones the game writes) are not touched. Everything done in the demo (a like, a bank request, a main, the theme) goes into the copies, which are thrown away at the exit. `GuildKey:Data()` for the demo guild gives an in-memory table that never enters `guilds`.
+- The player's data are not seen: the player's character too is invented (§3.2).
+- At the exit the real tables come back, the real guild (event `GUILD_CHANGED` with the real key: the views redraw as at a guild change) and synchronisation restarts.
 
-### 3.2 Il livello sopra Compat
+### 3.2 The layer above Compat
 
-Le viste leggono il gioco solo da `Compat`. M7.4 aggiunge `Compat:SetOverlay(overlay)` / `Compat:ClearOverlay()`: finché un overlay è attivo, le funzioni di `Compat.Player` (GUID, nome, reame, classe, livello) e `Compat.Guild` (roster, `InGuild`, `GuildName`, `GuildRealm`, `PlayerRank`, `RankIsOfficer`, `RequestRoster` che non fa nulla) rispondono dall'overlay e non chiamano il gioco. Le fonti native facoltative (professioni e Discord del club, ricette native della gilda, banca, BattleTag) rispondono "non disponibile", così le viste usano i dati condivisi della demo come quando il server non li dà. Le capacità (`Compat:Feature`) non cambiano durante la demo. Solo `Core/Demo.lua` usa l'overlay.
+Views read the game only through `Compat`. M7.4 adds `Compat:SetOverlay(overlay)` / `Compat:ClearOverlay()`: while an overlay is active, the functions of `Compat.Player` (GUID, name, realm, class, level) and `Compat.Guild` (roster, `InGuild`, `GuildName`, `GuildRealm`, `PlayerRank`, `RankIsOfficer`, `RequestRoster` which does nothing) answer from the overlay and do not call the game. The optional native sources (professions and Discord of the club, native recipes of the guild, bank, BattleTag) answer "not available", so the views use the demo's shared data as when the server does not give them. Capabilities (`Compat:Feature`) do not change during the demo. Only `Core/Demo.lua` uses the overlay.
 
-### 3.3 La gilda inventata
+### 3.3 The invented guild
 
-`Data/Demo.lua` costruisce i dati con un generatore deterministico (seme fisso: due ingressi danno gli stessi dati) e **senza chiamate al client**, così si carica anche fuori dal gioco. Contenuto minimo, perché ogni vista abbia qualcosa:
+`Data/Demo.lua` builds the data with a deterministic generator (fixed seed: two entries give the same data) and **without client calls**, so it also loads outside the game. Minimum content, so that every view has something:
 
-| Dato | Contenuto |
+| Data | Content |
 |---|---|
-| gilda | nome `Demo Guild`, reame `Demo`; 5 gradi (Guild Master, Officer, Veteran, Member, Initiate), i primi due ufficiali |
-| roster | 60 membri con nomi **inventati** da un elenco fisso nel file (nessun nome di giocatore reale, [ADR 0019](../adr/0019-design-previews-original-art-invented-data.md)), tutte le classi, livelli da 10 al massimo, zone, 15 online, ultimi accessi fino a 90 giorni; due nomi con lo spazio (nome e cognome, §6.6) |
-| il giocatore | un membro della demo, ufficiale, con tre personaggi: così si vedono anche le viste degli ufficiali |
-| account | 20 account con l'addon, 1–4 personaggi ciascuno; tra gli alt uno in un'altra gilda (`Wandering Stars`, visto 3 giorni fa), uno senza gilda, uno visto 45 giorni fa (attenuato), e un membro con `alt: <nome>` nella nota |
-| contatti | BattleTag nella forma `Name#1234` e nomi Discord inventati |
-| ricette | 3 professioni con liste di spellID veri del gioco (i nomi li dà il client), una con `observedAt` di 70 giorni fa (attenuata) |
-| co-play | 30 giorni di osservazioni tra i membri con l'addon, con almeno due gruppetti visibili nella mappa |
-| like | 40 voci del libro |
-| banca | 3 schede (una solo per ufficiali) con itemID veri, denaro, registri di 30 giorni, 6 richieste in ogni stato |
-| impostazioni della gilda | `guildcfg` predefinito (raid `accord`, loot `none`) |
+| guild | name `Demo Guild`, realm `Demo`; 5 ranks (Guild Master, Officer, Veteran, Member, Initiate), the first two officers |
+| roster | 60 members with **invented** names from a fixed list in the file (no real player name, [ADR 0019](../adr/0019-design-previews-original-art-invented-data.md)), all classes, levels from 10 to the maximum, zones, 15 online, last logins up to 90 days; two names with a space (first and last name, §6.6) |
+| the player | a member of the demo, an officer, with three characters: so the officer views are seen too |
+| accounts | 20 accounts with the addon, 1–4 characters each; among the alts one in another guild (`Wandering Stars`, seen 3 days ago), one without a guild, one seen 45 days ago (dimmed), and a member with `alt: <name>` in the note |
+| contacts | BattleTags in the form `Name#1234` and invented Discord names |
+| recipes | 3 professions with lists of real game spellIDs (the names are given by the client), one with `observedAt` 70 days ago (dimmed) |
+| co-play | 30 days of observations among the members with the addon, with at least two small groups visible in the map |
+| likes | 40 entries of the book |
+| bank | 3 tabs (one officers-only) with real itemIDs, money, 30-day logs, 6 requests in every state |
+| guild settings | default `guildcfg` (raid `accord`, loot `none`) |
 
-I record della demo rispettano le regole di forma e del proprietario di `Store` (i test li fanno passare da `Store:Check`). Gli strumenti delle anteprime di [ADR 0019](../adr/0019-design-previews-original-art-invented-data.md) (`tools/make_mockups.py`) possono caricare `Data/Demo.lua` con lupa e prendere nomi e valori da lì invece di averne di propri; M7.4 non lo richiede.
+The demo records respect the shape rules and the owner rules of `Store` (tests pass them through `Store:Check`). The preview tools of [ADR 0019](../adr/0019-design-previews-original-art-invented-data.md) (`tools/make_mockups.py`) can load `Data/Demo.lua` with Lupa and take names and values from there instead of having their own; M7.4 does not require it.
 
-Test (`Tests/test_demo.lua`): ogni vista, la scheda, la pagina Settings e `/accord debug` si aprono nella demo senza gilda e senza rete e senza errori; dopo azioni che scriverebbero (like, richiesta, main, tema, nome Discord) l'uscita lascia `AzerothAccordDB` e `AzerothAccordCharDB` identici a prima (confronto della serializzazione) e il contatore degli invii di `Transport` invariato; un messaggio ricevuto durante la demo non entra in nessuno dei due archivi.
+Tests (`Tests/test_demo.lua`): every view, the card, the Settings page and `/accord debug` open in the demo without a guild, without a network and without errors; after actions that would write (like, request, main, theme, Discord name) the exit leaves `AzerothAccordDB` and `AzerothAccordCharDB` identical to before (serialisation comparison) and the `Transport` send counter unchanged; a message received during the demo enters neither of the two stores.
 
-## 4. Backup personale (M7.5)
+## 4. Personal backup (M7.5)
 
-Un testo da copiare che porta i dati **propri** del giocatore su un altro computer.
+A text to copy that carries the player's **own** data to another computer.
 
-### 4.1 Formato
+### 4.1 Format
 
 ```
-AZACCORD1:<checksum>:<corpo>
+AZACCORD1:<checksum>:<body>
 ```
 
-- `AZACCORD` è l'intestazione fissa, `1` la **versione del formato** (un intero; cresce quando il contenuto cambia in modo che un addon vecchio non capirebbe).
-- `<corpo>` = Base64 (lo stesso di `Codec`, alfabeto `A–Z a–z 0–9 + /`, con `=`) di un byte di formato seguito dal CBOR del contenuto, compresso con Deflate quando accorcia (byte `1`) o no (byte `0`): la stessa codifica dei messaggi di rete ([SPEC-02 §2](SPEC-02-network-protocol.md#2-format)), con le stesse librerie.
-- `<checksum>` = le prime **8 cifre esadecimali minuscole** dello SHA-256 (`Hash`) del testo `<corpo>`. Non è una protezione contro chi falsifica (chiunque può ricalcolarla): serve a riconoscere un testo tagliato o cambiato nella copia.
-- Il testo è su una sola riga; all'importazione spazi e a capo si tolgono prima di leggerlo. Lunghezza massima **256 KB** (262 144 caratteri) sia in uscita sia in entrata.
+- `AZACCORD` is the fixed header, `1` the **format version** (an integer; it grows when the content changes in a way an old addon would not understand).
+- `<body>` = Base64 (the same as `Codec`, alphabet `A–Z a–z 0–9 + /`, with `=`) of a format byte followed by the CBOR of the content, compressed with Deflate when it shortens (byte `1`) or not (byte `0`): the same encoding as network messages ([SPEC-02 §2](SPEC-02-network-protocol.md#2-format)), with the same libraries.
+- `<checksum>` = the first **8 lowercase hexadecimal digits** of the SHA-256 (`Hash`) of the `<body>` text. It is not a protection against forgers (anyone can recompute it): it serves to recognise a text cut or changed in the copy.
+- The text is on a single line; at import, spaces and line breaks are removed before reading it. Maximum length **256 KB** (262,144 characters) both on output and on input.
 
-### 4.2 Contenuto
+### 4.2 Content
 
-Il CBOR è una tabella `{ v = 1, made = <ora del server>, addon = <versione>, account = {...}, guilds = {...} }`:
+The CBOR is a table `{ v = 1, made = <server time>, addon = <version>, account = {...}, guilds = {...} }`:
 
-| Parte | Cosa | Da dove |
+| Part | What | From where |
 |---|---|---|
-| `account.token` | il token dell'account | `AzerothAccordDB.token` |
-| `account.chars` | i personaggi dell'account, per reame, con i campi locali (`name`, `classID`, `level`, `guild`, `guildAt`, `seen`, `added`, `answered`) | `AzerothAccordDB.chars` |
-| `account.mains` | il main scelto per ogni reame | `AzerothAccordDB.mains` |
-| `account.settings` | le impostazioni dell'account (aspetto, notifiche, nome Discord) | `AzerothAccordDB.settings` |
-| `guilds[<chiave>]` | per ogni gilda conosciuta: i **record propri** degli insiemi `accounts`, `contacts` e `recipes`, cioè quelli il cui `id` (o `char` per le ricette) è un personaggio dell'account | `GuildKey:Data(chiave).store` |
-| `guilds[<chiave>].kudos` | (M14.5) i **kudos ricevuti**, `{ e, r, s, day, at }`, che nessun altro computer ha ([SPEC-18 §8](SPEC-18-board-polls-kudos.md)); un backup che li contiene è del formato **2** (`v = 2`), senza resta del formato 1 | `GuildKey:Data(chiave).bulletin.kudos` |
-| `guilds[<chiave>].community` | (M15.5) `{ decks, santa }`: i **mazzi dei quiz** e le **chiavi del Secret Santa** dell'account, che nessun altro computer ha ([SPEC-19 §2.6](SPEC-19-community.md#26-local-data)); mai il segreto dell'organizzatore né le chiavi ricevute. Un backup che li contiene è del formato **3** (`v = 3`); un import aggiunge ciò che manca e non cambia ciò che c'è | `GuildKey:Data(chiave).community.quiz.decks`, `.santa.keys` |
-| `personal.todo` | (#523) le **cose da fare** di Personal ([SPEC-23 §2.11](SPEC-23-personal.md)): `{ t, c?, due?, done?, at }`, al più 200; non i segni di ciò che i promemoria hanno già detto, e non quelle spuntate da oltre 30 giorni | `AzerothAccordPersonalDB.todo.list` |
-| `personal.blacklist` | (#523) la **lista nera** ([SPEC-23 §2.7](SPEC-23-personal.md#27-the-blacklist-page-m1910)): `{ name, realm, why, guid?, by?, at, upd }`, al più 500; non `seen`. Sono **dati su altre persone**: mai mandati, solo nel testo che il giocatore copia | `AzerothAccordPersonalDB.blacklist.list` |
+| `account.token` | the account token | `AzerothAccordDB.token` |
+| `account.chars` | the characters of the account, by realm, with the local fields (`name`, `classID`, `level`, `guild`, `guildAt`, `seen`, `added`, `answered`) | `AzerothAccordDB.chars` |
+| `account.mains` | the main chosen for each realm | `AzerothAccordDB.mains` |
+| `account.settings` | the account settings (appearance, notifications, Discord name) | `AzerothAccordDB.settings` |
+| `guilds[<key>]` | for each known guild: the **own records** of the sets `accounts`, `contacts` and `recipes`, that is those whose `id` (or `char` for recipes) is a character of the account | `GuildKey:Data(key).store` |
+| `guilds[<key>].kudos` | (M14.5) the **kudos received**, `{ e, r, s, day, at }`, which no other computer has ([SPEC-18 §8](SPEC-18-board-polls-kudos.md)); a backup that contains them is of format **2** (`v = 2`), without them it stays format 1 | `GuildKey:Data(key).bulletin.kudos` |
+| `guilds[<key>].community` | (M15.5) `{ decks, santa }`: the account's **quiz decks** and **Secret Santa keys**, which no other computer has ([SPEC-19 §2.6](SPEC-19-community.md#26-local-data)); never the organiser's secret nor the received keys. A backup that contains them is of format **3** (`v = 3`); an import adds what is missing and does not change what is there | `GuildKey:Data(key).community.quiz.decks`, `.santa.keys` |
+| `personal.todo` | (#523) the **to-dos** of Personal ([SPEC-23 §2.11](SPEC-23-personal.md)): `{ t, c?, due?, done?, at }`, at most 200; not the marks of what the reminders have already said, and not the ones ticked off more than 30 days ago | `AzerothAccordPersonalDB.todo.list` |
+| `personal.blacklist` | (#523) the **blacklist** ([SPEC-23 §2.7](SPEC-23-personal.md#27-the-blacklist-page-m1910)): `{ name, realm, why, guid?, by?, at, upd }`, at most 500; not `seen`. These are **data about other people**: never sent, only in the text the player copies | `AzerothAccordPersonalDB.blacklist.list` |
 
-`personal` sta accanto ad `account` e `guilds` e **non alza il formato** (`v` resta quello di prima): un addon più vecchio non guarda le chiavi del contenuto che non conosce, quindi importa il resto e lascia fuori queste due parti. Un backup senza `personal` si importa come sempre. I limiti di testo (256 KB) e di contenuto (1 MB) sono quelli di prima: con le due liste piene il testo ci sta.
+`personal` sits next to `account` and `guilds` and **does not raise the format** (`v` stays what it was): an older addon does not look at the content keys it does not know, so it imports the rest and leaves out these two parts. A backup without `personal` imports as always. The text (256 KB) and content (1 MB) limits are the same as before: with both lists full the text fits.
 
-Non entrano **mai** (la lista nera non è un record di altri: è ciò che il giocatore ha scritto): i record di altri giocatori (anche se l'autore è un ufficiale che ha ripassato i miei), co-play (sono osservazioni che nominano altri), foto e registri della banca (sono dati della gilda), richieste alla banca (portano decisioni degli ufficiali; tornano dalla sincronizzazione), il libro dei like e la coda e l'elenco dei like dati su questo computer (nominano altri; dopo il ripristino un secondo voto per lo stesso account viene rifiutato dal notaio come già dato, `dup`, perché il token ripristinato dà lo stesso pseudonimo), il salt dei like, le impostazioni della gilda, le impostazioni per personaggio (`AzerothAccordCharDB`: la posizione della finestra è del computer), la coda in uscita. Test: in un'esportazione da una gilda piena non compare nessun GUID e nessun nome che non sia di un personaggio dell'account.
+The following **never** go in (the blacklist is not a record of others: it is what the player wrote): records of other players (even if the author is an officer who relayed mine), co-play (these are observations that name others), bank snapshots and logs (they are guild data), bank requests (they carry officers' decisions; they come back through synchronisation), the like book and the queue and list of likes given on this computer (they name others; after the restore a second vote for the same account is rejected by the notary as already given, `dup`, because the restored token gives the same pseudonym), the like salt, the guild settings, the per-character settings (`AzerothAccordCharDB`: the window position belongs to the computer), the outgoing queue. Test: in an export from a full guild no GUID and no name that is not of a character of the account appears.
 
-L'esportazione dice, sopra la casella: `Keep this text private: it holds your account token. Someone who publishes your token blocks your likes until they stop.` (il rischio noto di [SPEC-07 §2](SPEC-07-reputation-social.md), `conflict`).
+The export says, above the box: `Keep this text private: it holds your account token. Someone who publishes your token blocks your likes until they stop.` (the known risk of [SPEC-07 §2](SPEC-07-reputation-social.md), `conflict`).
 
-**Dati su altre persone** (#523, decisione del proprietario del 2026-12-03, Q264): quando la lista nera non è vuota, sotto lo stesso avviso compare, **prima di esportare** (nella card di Settings) e sopra il testo (nella casella): `It also holds data about other people: your blacklist (players: %d), with your reasons. Do not share it.`
+**Data about other people** (#523, owner's decision of 2026-12-03, Q264): when the blacklist is not empty, under the same notice there appears, **before exporting** (in the Settings card) and above the text (in the box): `It also holds data about other people: your blacklist (players: %d), with your reasons. Do not share it.`
 
-### 4.3 Interfaccia
+### 4.3 Interface
 
-Una card **Backup** nella pagina Settings con due pulsanti: **Export** apre una casella a più righe di sola lettura con il testo già selezionato (Ctrl+C); **Import** apre una casella vuota in cui incollare (Ctrl+V) e il pulsante **Check**. Anche `/accord backup` apre la card. Nella demo e con i dati in sola lettura (schema più nuovo, [ADR 0011](../adr/0011-embedded-ace3-savedvariables-and-schema-versions.md)) l'importazione non c'è e la card dice perché; l'esportazione nella demo non c'è.
+A **Backup** card in the Settings page with two buttons: **Export** opens a read-only multi-line box with the text already selected (Ctrl+C); **Import** opens an empty box in which to paste (Ctrl+V) and the **Check** button. `/accord backup` also opens the card. In the demo and with read-only data (newer schema, [ADR 0011](../adr/0011-embedded-ace3-savedvariables-and-schema-versions.md)) import is not available and the card says why; export in the demo is not available.
 
-### 4.4 Validazione
+### 4.4 Validation
 
-In questo ordine; al primo errore il testo si rifiuta **tutto**, nulla cambia, e la casella dice il motivo:
+In this order; at the first error the text is rejected **entirely**, nothing changes, and the box says the reason:
 
-| # | Controllo | Messaggio (inglese) |
+| # | Check | Message (English) |
 |---|---|---|
-| 1 | vuoto, oltre 256 KB, o senza `AZACCORD<n>:<8 hex>:` | `This is not an Azeroth Accord backup.` |
-| 2 | versione maggiore di quella che l'addon conosce | `This backup was made by a newer version of Azeroth Accord. Update the addon and try again.` |
-| 3 | checksum diversa | `The backup is damaged or incomplete: copy the whole text again.` |
-| 4 | Base64, Deflate o CBOR non leggibili, oltre 1 MB decompresso, `v` diverso dall'intestazione | stesso messaggio del 3 |
-| 5 | forma: token come la regola di `Config` (24 caratteri Base64), reami e GUID validi (`Player-…`), nomi di 1–48 caratteri, impostazioni secondo `Config.rules` (un valore sconosciuto o sbagliato è un errore, non un ripristino del predefinito), ogni record con la forma e la regola del proprietario di `Store` e il suo personaggio nell'elenco del backup; le parti `personal` (#523): ogni cosa da fare e ogni voce della lista nera con la forma e i limiti del suo modulo (testo e motivo 1–120 byte, motivo obbligatorio, al più 200 e 500 voci); una chiave o un campo sconosciuto di `personal` si ignora | `This backup contains data Accord cannot use (<parte>). Nothing was changed.` |
-| 6 | **di un altro account**: il token è diverso da quello di questo computer **e** questo computer conosce almeno un personaggio, oltre a quello connesso, che il backup non elenca | `This backup belongs to another account. Nothing was changed.` |
+| 1 | empty, over 256 KB, or without `AZACCORD<n>:<8 hex>:` | `This is not an Azeroth Accord backup.` |
+| 2 | version greater than the one the addon knows | `This backup was made by a newer version of Azeroth Accord. Update the addon and try again.` |
+| 3 | different checksum | `The backup is damaged or incomplete: copy the whole text again.` |
+| 4 | Base64, Deflate or CBOR unreadable, over 1 MB decompressed, `v` different from the header | same message as 3 |
+| 5 | shape: token as the `Config` rule (24 Base64 characters), valid realms and GUIDs (`Player-…`), names of 1–48 characters, settings according to `Config.rules` (an unknown or wrong value is an error, not a restore of the default), every record with the shape and owner rule of `Store` and its character in the backup's list; the `personal` parts (#523): every to-do and every blacklist entry with the shape and limits of its module (text and reason 1–120 bytes, reason required, at most 200 and 500 entries); an unknown key or field of `personal` is ignored | `This backup contains data Accord cannot use (<part>). Nothing was changed.` |
+| 6 | **of another account**: the token is different from this computer's **and** this computer knows at least one character, besides the connected one, that the backup does not list | `This backup belongs to another account. Nothing was changed.` |
 
-Un computer nuovo (solo il personaggio connesso, token appena creato) accetta il backup del proprio account; se il personaggio connesso non è nel backup, l'anteprima lo dice e lo aggiunge.
+A new computer (only the connected character, newly created token) accepts the backup of its own account; if the connected character is not in the backup, the preview says so and adds it.
 
-### 4.5 Anteprima e applicazione
+### 4.5 Preview and application
 
-Un testo valido mostra prima un'**anteprima** delle differenze, poi **Import** / **Cancel**:
+A valid text first shows a **preview** of the differences, then **Import** / **Cancel**:
 
-- token: `kept` o `replaced` (con la nota che i like continuano con lo pseudonimo del backup);
-- personaggi: quelli aggiunti (nome e reame), quelli già presenti; per un personaggio presente vale la voce con `seen` più recente;
-- main per reame: quello del backup, se diverso, con il nome vecchio e quello nuovo;
-- impostazioni: ogni chiave diversa, `vecchio → nuovo`;
-- record propri: per gilda, quanti si ripristinano (il backup ha una `rev` più alta, o il computer non li ha) e quanti restano (il computer ne ha uno più nuovo: `Store.Compare`). Un record non si ripristina mai con una versione più vecchia.
+- token: `kept` or `replaced` (with the note that likes continue with the backup's pseudonym);
+- characters: those added (name and realm), those already present; for a present character the entry with the most recent `seen` wins;
+- main per realm: the backup's, if different, with the old and the new name;
+- settings: every different key, `old → new`;
+- own records: per guild, how many are restored (the backup has a higher `rev`, or the computer does not have them) and how many stay (the computer has a newer one: `Store.Compare`). A record is never restored with an older version.
 
-- cose da fare e lista nera (#523): quante si aggiungono, quante sono già qui, quante non ci stanno.
+- to-dos and blacklist (#523): how many are added, how many are already here, how many do not fit.
 
-**Come si uniscono** (#523): la regola dei mazzi e dei kudos, **ciò che è qui resta, ciò che manca si aggiunge**; nulla di locale si cambia o si toglie. Una voce della lista nera è la stessa persona per GUID quando entrambe l'hanno, e allora solo per GUID, altrimenti per nome e reame senza maiuscole (mai un *maybe*): il motivo locale resta. Una cosa da fare è la stessa quando coincidono, nell'ordine, ora di scrittura, personaggio e testo; testo, personaggio e data; ora di scrittura e personaggio (testo cambiato dopo): ogni voce locale risponde a una sola voce del backup. Una voce tolta dopo l'esportazione torna con l'importazione. Quando la lista è piena (200 o 500) ciò che non ci sta **non si importa**, e l'anteprima e il risultato lo dicono. Con il file personale non scrivibile (schema più nuovo) il resto si importa e l'anteprima dice che queste due parti no. Una cosa da fare di un personaggio che non ha ancora fatto l'accesso su questo computer mostra il nome dall'elenco dell'account.
+**How they merge** (#523): the rule of the decks and kudos, **what is here stays, what is missing is added**; nothing local is changed or removed. A blacklist entry is the same person by GUID when both have it, and then only by GUID, otherwise by name and realm case-insensitively (never a *maybe*): the local reason stays. A to-do is the same when they coincide, in order, on write time, character and text; text, character and date; write time and character (text changed afterwards): every local entry answers to a single backup entry. An entry removed after the export comes back with the import. When the list is full (200 or 500) what does not fit is **not imported**, and the preview and the result say so. With the personal file not writable (newer schema) the rest is imported and the preview says that these two parts are not. A to-do of a character that has not yet logged in on this computer shows the name from the account's list.
 
-L'importazione scrive in `AzerothAccordDB` e, per le parti `personal`, in `AzerothAccordPersonalDB` (mai nella coda di rete), poi ricalcola gli account (`ACCOUNTS_UPDATED`), ridisegna il tema e ripubblica il proprio record `accounts` e i contatti se sono cambiati: la `rev` riparte da quella ripristinata. Il risultato si dice in una riga (`Backup imported: 3 characters, 2 settings, 5 records.`). Nota di realizzazione (M7.5): il modulo è `Data/Backup.lua`, la casella `UI/BackupBox.lua`. Delle impostazioni si applicano solo le chiavi presenti nel backup (una chiave che il backup non ha, come un nome Discord tolto, resta com'è su questo computer). Un personaggio presente nei due posti prende la voce del backup solo se il suo `seen` è più recente. Test (`Tests/test_backup.lua`): andata e ritorno su un client vuoto danno gli stessi dati; ogni rifiuto della tabella con il suo messaggio; un testo con un carattere cambiato; un backup di un altro account; un'anteprima con `rev` più vecchie; nessun dato di altri nell'esportazione; l'italiano.
+The import writes into `AzerothAccordDB` and, for the `personal` parts, into `AzerothAccordPersonalDB` (never into the network queue), then recomputes the accounts (`ACCOUNTS_UPDATED`), redraws the theme and republishes its own `accounts` record and the contacts if they changed: the `rev` restarts from the restored one. The result is said in one line (`Backup imported: 3 characters, 2 settings, 5 records.`). Implementation note (M7.5): the module is `Data/Backup.lua`, the box `UI/BackupBox.lua`. Of the settings only the keys present in the backup are applied (a key the backup does not have, like a removed Discord name, stays as it is on this computer). A character present in both places takes the backup's entry only if its `seen` is more recent. Tests (`Tests/test_backup.lua`): round trip on an empty client gives the same data; every rejection of the table with its message; a text with one character changed; a backup of another account; a preview with older `rev`s; no data of others in the export; Italian.
 
-## 5. Pannello "Cosa condivido" (M7.6)
+## 5. "What I share" panel (M7.6)
 
-Una sotto-pagina di Settings (`SettingsView.AddPage("share", ...)`, selettore *Settings · What I share · Info*), titolo `What I share` / `Cosa condivido`. Dal 2026-12-02 (#417) la pagina non ha più la scheda dei personaggi dell'account (`accounts`) né quelle della sicurezza della gilda (`secobs`, `security`): il record dell'account parte comunque. Per ogni insieme di dati che **questo personaggio** pubblica: chi lo riceve, quando parte, il contenuto attuale. La pagina **non ha interruttori** (proprietario, 2026-11-30, [ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md)). Il contenuto viene dai record che il client tiene con `author` = questo personaggio, cioè gli stessi che ha mandato o che aspettano nella coda (ogni scrittura locale esce come `REC`, [SPEC-02 §4](SPEC-02-network-protocol.md#4-synchronisation)); per ognuno si mostrano `rev` e l'età (`updated 2 h ago`). Un modello senza frame, `ShareModel.Describe()`, dà le righe; il test confronta il modello con `Store` (`Tests/test_settings.lua`).
+A sub-page of Settings (`SettingsView.AddPage("share", ...)`, selector *Settings · What I share · Info*), title `What I share` / `Cosa condivido`. Since 2026-12-02 (#417) the page no longer has the tab of the account's characters (`accounts`) nor those of guild security (`secobs`, `security`): the account record is sent anyway. For every data set that **this character** publishes: who receives it, when it leaves, the current content. The page **has no switches** (owner, 2026-11-30, [ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md)). The content comes from the records the client keeps with `author` = this character, that is the same ones it has sent or that wait in the queue (every local write leaves as `REC`, [SPEC-02 §4](SPEC-02-network-protocol.md#4-synchronisation)); for each the `rev` and the age (`updated 2 h ago`) are shown. A model without frames, `ShareModel.Describe()`, gives the rows; the test compares the model with `Store` (`Tests/test_settings.lua`).
 
-| Insieme | A chi | Contenuto mostrato | Scelta del giocatore |
+| Set | To whom | Content shown | Player's choice |
 |---|---|---|---|
-| Contatti (`contacts`) | tutta la gilda | BattleTag, nome Discord | no, sempre condiviso (D3) |
-| Ricette (`recipes`) | tutta la gilda | per professione: nome, grado, numero di ricette | no: sono la funzione stessa (Q12) |
-| Gioco di gruppo (`coplay`) | tutta la gilda | gli ultimi 7 giorni: per giorno quante coppie e quanti minuti; la riga dice che le coppie nominano i compagni (per GUID) | no (fino al 2026-11-30 c'era un interruttore, Q12) |
-| Foto della banca (`bank`) | tutta la gilda; le schede che solo gli ufficiali vedono solo agli ufficiali | le schede lette (nome, numero di oggetti), il denaro, i registri, con l'età | no: si scrivono solo aprendo la banca |
-| Richieste alla banca (`bankreq`) | tutta la gilda | le proprie richieste aperte e chiuse (numero, le ultime 5, con la mancia) | no |
-| Like | solo al notaio, in whisper | quanti like ha dato questo account (tenuto solo su questo computer); la gilda vede solo totali anonimi | no |
-| Riepilogo della sincronizzazione (`HELLO`) | tutta la gilda | la versione dell'addon e un'impronta di quali record si hanno, mai il contenuto | no |
-| Solo per ufficiali: voci del libro dei like scritte come notaio, impostazioni della gilda (`guildcfg`), il salt dei like | ufficiali (le voci del libro, che sono pseudonime, a tutta la gilda) | conteggi e la scelta delle fonti | no |
+| Contacts (`contacts`) | the whole guild | BattleTag, Discord name | no, always shared (D3) |
+| Recipes (`recipes`) | the whole guild | per profession: name, rank, number of recipes | no: they are the feature itself (Q12) |
+| Group play (`coplay`) | the whole guild | the last 7 days: per day how many pairs and how many minutes; the row says the pairs name the companions (by GUID) | no (until 2026-11-30 there was a switch, Q12) |
+| Bank snapshots (`bank`) | the whole guild; the tabs only officers see, only to officers | the tabs read (name, number of items), the money, the logs, with the age | no: they are written only by opening the bank |
+| Bank requests (`bankreq`) | the whole guild | own open and closed requests (number, the last 5, with the tip) | no |
+| Likes | only to the notary, in whisper | how many likes this account has given (kept only on this computer); the guild sees only anonymous totals | no |
+| Synchronisation summary (`HELLO`) | the whole guild | the addon version and a fingerprint of which records one has, never the content | no |
+| Officers only: like-book entries written as notary, guild settings (`guildcfg`), the like salt | officers (the book entries, which are pseudonymous, to the whole guild) | counts and the choice of sources | no |
 
-- Le righe dei personaggi degli **altri** personaggi dell'account non si mostrano come pubblicate da questo: una riga dice `Your other characters publish their own records when they log in.`
-- Quando arriveranno altri insiemi si aggiungono con `ShareModel.Add(id, def)`, come le sezioni della scheda; `def.always` segna la riga *sempre condiviso*. *Fatto in M9.9*: la riga `addons` (*Loaded addons*, quarta, solo con l'interruttore di funzione `census` acceso: `def.feature`) con quanti addon e i primi 5 e la nota sui nomi (Q17) ([SPEC-13 §8](SPEC-13-action-center-notices.md#8-addon-census-m99)).
-- **Nessun interruttore** (proprietario, 2026-11-30, [ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md), che supera la risposta a Q12 e quelle a Q11, Q23 e Q85 per la parte dell'interruttore): gioco di gruppo, elenco degli addon, mappa della disponibilità e diario delle missioni sono sempre condivisi, come D3 (alt, BattleTag, Discord) e le funzioni stesse. Le chiavi `account.settings.shareCoplay`, `shareAddons`, `shareAvailability` e `shareQuests` salvate da una versione precedente restano nel file e si ignorano (`Config.RETIRED`; un backup che le contiene si accetta senza di esse); un record ritirato (`del`) da una versione precedente si ripubblica al controllo successivo. Restano scelte del giocatore, fatte altrove: gli avvistamenti dei rari e la condivisione del bingo ([SPEC-19 §2.2](SPEC-19-community.md#22-the-guild-and-player-switches)) e l'offerta da mentore ([SPEC-16 §6](SPEC-16-recruitment-trials-mentors.md)).
+- The rows for the characters of the account's **other** characters are not shown as published by this one: a row says `Your other characters publish their own records when they log in.`
+- When more sets arrive they are added with `ShareModel.Add(id, def)`, like the sections of the card; `def.always` marks the *always shared* row. *Done in M9.9*: the `addons` row (*Loaded addons*, fourth, only with the `census` feature switch on: `def.feature`) with how many addons and the first 5 and the note on the names (Q17) ([SPEC-13 §8](SPEC-13-action-center-notices.md#8-addon-census-m99)).
+- **No switch** (owner, 2026-11-30, [ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md), which supersedes the answer to Q12 and those to Q11, Q23 and Q85 for the switch part): group play, the addon list, the availability map and the quest diary are always shared, like D3 (alts, BattleTag, Discord) and the features themselves. The keys `account.settings.shareCoplay`, `shareAddons`, `shareAvailability` and `shareQuests` saved by an earlier version stay in the file and are ignored (`Config.RETIRED`; a backup that contains them is accepted without them); a record withdrawn (`del`) by an earlier version is republished at the next check. What remain player choices, made elsewhere: rare sightings and bingo sharing ([SPEC-19 §2.2](SPEC-19-community.md#22-the-guild-and-player-switches)) and the mentor offer ([SPEC-16 §6](SPEC-16-recruitment-trials-mentors.md)).
 
-## 6. Limiti contro i client malevoli e le gilde grandi (M7.7)
+## 6. Limits against malicious clients and large guilds (M7.7)
 
-Cosa esiste già: la forma dei messaggi (`Codec`: 16 KB decompressi al massimo, tipi e versioni sconosciuti ignorati), la forma e la fiducia dei record (`Store`: id, autore, `rev`, ora, dimensione per insieme, prima mano, ufficiali, regole del proprietario), i limiti di invio (`Transport`: coda di 200, intervalli per distribuzione) e delle richieste su misura (20 al minuto per mittente). M7.7 aggiunge i limiti sotto e li prova.
+What already exists: the shape of messages (`Codec`: 16 KB decompressed at most, unknown types and versions ignored), the shape and trust of records (`Store`: id, author, `rev`, time, size per set, first hand, officers, owner rules), the send limits (`Transport`: queue of 200, intervals per distribution) and of custom requests (20 per minute per sender). M7.7 adds the limits below and tests them.
 
-### 6.1 Dimensioni
+### 6.1 Sizes
 
-| Limite | Valore | Dove |
+| Limit | Value | Where |
 |---|---|---|
-| testo di un messaggio prima della decodifica | `Codec.MAX_TEXT` (circa 21,9 KB) | esiste |
-| CBOR dopo la decompressione | 16 KB (`Codec.MAX_DECODED`) | esiste |
-| record in un `REC` | **al massimo 100**; oltre, il messaggio si scarta intero (`count`) e conta come un record rifiutato (§6.3); chi invia divide a 100 | `Sync` (M7.7) |
-| autori chiesti in un `REQ` | 500 (`*`) o 20 (un insieme) | esiste |
-| voci in un riepilogo | 2000 | esiste |
-| un record | `maxBytes` del suo insieme | esiste |
-| profondità di una tabella decodificata | **8 livelli** (il messaggio è il livello 1); più profonda si scarta (`depth`) | `Codec` (M7.7) |
+| text of a message before decoding | `Codec.MAX_TEXT` (about 21.9 KB) | exists |
+| CBOR after decompression | 16 KB (`Codec.MAX_DECODED`) | exists |
+| records in a `REC` | **at most 100**; beyond, the whole message is discarded (`count`) and counts as one rejected record (§6.3); the sender splits at 100 | `Sync` (M7.7) |
+| authors asked in a `REQ` | 500 (`*`) or 20 (one set) | exists |
+| entries in a summary | 2000 | exists |
+| a record | `maxBytes` of its set | exists |
+| depth of a decoded table | **8 levels** (the message is level 1); deeper is discarded (`depth`) | `Codec` (M7.7) |
 
-Il Deflate non si può fermare a metà: il limite vero contro una "bomba" è il testo in entrata (circa 16 KB compressi) più il budget per mittente di §6.3.
+Deflate cannot be stopped halfway: the real limit against a "bomb" is the incoming text (about 16 KB compressed) plus the per-sender budget of §6.3.
 
-### 6.2 Messaggi malformati, autori falsi, revisioni ripetute
+### 6.2 Malformed messages, fake authors, repeated revisions
 
-| Caso | Risposta attesa |
+| Case | Expected response |
 |---|---|
-| testo non Base64, troncato, byte di formato sconosciuto, CBOR rotto, campo richiesto mancante o del tipo sbagliato | scartato da `Codec` con il motivo, nessun errore Lua |
-| record di un altro autore da un membro non ufficiale (autore falso) | `relay` (NET-10/11) |
-| un `accounts` che elenca un personaggio altrui | accettato come record del mittente, ma non unisce nulla (elenco reciproco) |
-| record con `author` che non ha la forma di un GUID, `rev` non intera, `time` oltre un'ora nel futuro | `author`, `rev`, `future` |
-| revisione ripetuta (la stessa `rev` e lo stesso contenuto) o più vecchia | `same` / `older`: nulla cambia, non è un errore |
-| stessa `rev` dell'autore con contenuto diverso | vince il `time` più recente, poi l'autore; solo l'account dell'autore o un ufficiale può mandarla (fiducia) |
-| `rev` = `Store.MAX_REV` da un client che vuole "bloccare" un id | `rev`: oltre il limite di `Store.RevCap` (i secondi dal 2025-01-01 al `time` del record, almeno 1 000 000; correzione NET-07 della revisione del 2026-12-02). La `rev` più alta permessa si sostituisce di nuovo un secondo dopo: nessun id resta congelato |
-| un errore Lua in un gestore | preso dal `Bus` (xpcall), registrato per `/accord debug` e passato al gestore degli errori del gioco (`geterrorhandler`) con lo stack, una volta per testo e per sessione (al massimo 50 testi diversi); il messaggio successivo si elabora. Il gestore del gioco **non** viene avvolto (`seterrorhandler`, #571): un involucro gira per ogni errore dell'intera interfaccia e il gioco addebita ad Accord il tempo di esecuzione; *Last errors* elenca quindi solo gli errori che Accord intercetta da sé (`Diagnostics.Capture`) |
+| text not Base64, truncated, unknown format byte, broken CBOR, required field missing or of the wrong type | discarded by `Codec` with the reason, no Lua error |
+| record of another author from a non-officer member (fake author) | `relay` (NET-10/11) |
+| an `accounts` that lists someone else's character | accepted as the sender's record, but merges nothing (mutual list) |
+| record with `author` that does not have the shape of a GUID, non-integer `rev`, `time` more than one hour in the future | `author`, `rev`, `future` |
+| repeated revision (same `rev` and same content) or older | `same` / `older`: nothing changes, it is not an error |
+| same `rev` of the author with different content | the most recent `time` wins, then the author; only the author's account or an officer can send it (trust) |
+| `rev` = `Store.MAX_REV` from a client that wants to "lock" an id | `rev`: beyond the limit of `Store.RevCap` (the seconds from 2025-01-01 to the record's `time`, at least 1,000,000; NET-07 fix of the 2026-12-02 review). The highest `rev` allowed is replaced again one second later: no id stays frozen |
+| a Lua error in a handler | caught by the `Bus` (xpcall), logged for `/accord debug` and passed to the game's error handler (`geterrorhandler`) with the stack, once per text and per session (at most 50 different texts); the next message is processed. The game's handler is **not** wrapped (`seterrorhandler`, #571): a wrapper runs for every error of the whole interface and the game charges the execution time to Accord; *Last errors* therefore lists only the errors that Accord catches itself (`Diagnostics.Capture`) |
 
-Nessuno di questi casi blocca la coda in uscita: ricevere e inviare sono indipendenti.
+None of these cases blocks the outgoing queue: receiving and sending are independent.
 
-### 6.3 Inondazioni
+### 6.3 Floods
 
-Contatori per mittente (nome dato dal server), azzerati a ogni cambio di gilda:
+Per-sender counters (name given by the server), reset at every guild change:
 
-| Limite per mittente | Valore | Oltre |
+| Limit per sender | Value | Beyond |
 |---|---|---|
-| `HELLO` / `BHELLO` elaborati | 1 ogni 60 s (un client onesto ne manda 1 ogni 5 minuti, ma dopo un `/reload` o un nuovo accesso ne manda un altro entro il minuto) | contati `flood`; si tiene solo l'ultimo, elaborato allo scadere del minuto (M7.7: scartarlo faceva aspettare 15–20 minuti a chi rientra subito), gli altri si ignorano |
-| `REQ` di tutti gli insiemi (`*`) | 10 al minuto | ignorati |
-| `REQ` di un insieme | 20 al minuto | esiste |
-| testo decodificato | **256 KB al minuto** (un client onesto, frenato da ChatThrottleLib a circa 800 B/s, ne manda meno di 50 KB di testo, che decompressi restano sotto 200 KB) | il mittente è **in quarantena** |
-| record rifiutati (non `same`/`older`, né `expired` o `roster`: un record che il mittente non ha ancora potato o un roster che chi riceve non ha ancora letto non sono colpa sua, correzioni NET-02 e NET-06 della revisione del 2026-12-02; né `carry` o `timeout`, M25.5: un record trasportato che aspetta, o per cui nessuna riga garantita è arrivata; `fingerprint` invece conta) | 50 in 10 minuti | il mittente è **in quarantena** |
-| record trasportati in attesa (M25.5, [SPEC-28](SPEC-28-sync-v2.md) SYN-19) | 500 per mittente, 2000 in tutto; 10 minuti dal primo record di quell'autore e insieme | oltre il tetto non si tengono (`full`); allo scadere si scartano: `fingerprint` se è arrivata una riga garantita e non coincide (conta come rifiutato per chi li trasportava), `timeout` se non ne è arrivata nessuna (non conta) |
+| `HELLO` / `BHELLO` processed | 1 every 60 s (an honest client sends 1 every 5 minutes, but after a `/reload` or a new login it sends another within the minute) | counted `flood`; only the last is kept, processed when the minute expires (M7.7: discarding it made whoever re-enters at once wait 15–20 minutes), the others are ignored |
+| `REQ` of all sets (`*`) | 10 per minute | ignored |
+| `REQ` of one set | 20 per minute | exists |
+| decoded text | **256 KB per minute** (an honest client, throttled by ChatThrottleLib to about 800 B/s, sends less than 50 KB of text, which decompressed stay under 200 KB) | the sender is **quarantined** |
+| rejected records (not `same`/`older`, nor `expired` or `roster`: a record the sender has not yet pruned or a roster the receiver has not yet read are not its fault, NET-02 and NET-06 fixes of the 2026-12-02 review; nor `carry` or `timeout`, M25.5: a carried record that is waiting, or for which no guaranteed row has arrived; `fingerprint` instead counts) | 50 in 10 minutes | the sender is **quarantined** |
+| carried records waiting (M25.5, [SPEC-28](SPEC-28-sync-v2.md) SYN-19) | 500 per sender, 2000 in total; 10 minutes from the first record of that author and set | beyond the cap they are not kept (`full`); on expiry they are discarded: `fingerprint` if a guaranteed row arrived and does not match (counts as rejected for whoever carried them), `timeout` if none arrived (does not count) |
 
-**Quarantena**: per 10 minuti ogni messaggio di quel mittente si scarta prima della decodifica; `/accord debug` mostra quanti mittenti lo sono (mai i nomi, [SPEC-09 §6](SPEC-09-quality-release.md#6-diagnostica-e-segnalazioni-m64)). Alla fine la sincronizzazione ripara ciò che si è perso. Un ufficiale in quarantena resta ufficiale: la quarantena tocca solo i messaggi.
+**Quarantine**: for 10 minutes every message from that sender is discarded before decoding; `/accord debug` shows how many senders are in it (never the names, [SPEC-09 §6](SPEC-09-quality-release.md#6-diagnostics-and-reports-m64)). At the end synchronisation repairs what was lost. An officer in quarantine stays an officer: the quarantine touches only messages.
 
-### 6.4 Riepilogo a blocchi per le gilde grandi
+### 6.4 Block summary for large guilds
 
-Il riepilogo per autore cresce di 11 B per autore ([SPEC-02 §4](SPEC-02-network-protocol.md#4-synchronisation)): con 1000 autori un `HELLO` sarebbe di 11 KB (45 pezzi) e 1000 accessi insieme ne manderebbero 11 MB sul canale. Per questo:
+The per-author summary grows by 11 B per author ([SPEC-02 §4](SPEC-02-network-protocol.md#4-synchronisation)): with 1000 authors a `HELLO` would be 11 KB (45 pieces) and 1000 logins together would send 11 MB on the channel. For this reason:
 
-- **Soglia**: un client che tiene più di **200 autori** (non riservati) manda `BHELLO` invece di `HELLO`. Sotto la soglia nulla cambia.
-- **`BHELLO`** (nuovo tipo su `GUILD`, registrato con `Codec:RegisterType("BHELLO", { b = "string" })`): `b` = **96 blocchi** da 3 byte (288 B), `n` = numero di autori, `av` = versione. Un autore sta nel blocco `floor(m / 2^32 × 96)`, dove `m` = (chiave × 2654435761) mod 2^32 (hash di Fibonacci, calcolato esatto a metà da 16 bit: `Sync.BlockOf`); il digest di un blocco è la somma modulo 2^24 di `Hash.Fast` di chiave, digest e ora di ogni suo autore (0 per un blocco vuoto). Un client precedente ignora il tipo (NET-01).
-  - *Cambiato in M7.7* (§6.5 lo permette): la specifica diceva 128 blocchi presi dai 7 bit alti della chiave. Due misure del simulatore l'hanno smentita: (1) `Hash.Fast` dà quasi gli stessi bit alti a GUID che differiscono solo nelle ultime cifre, come i personaggi di uno stesso reame, quindi gli autori finivano in pochi blocchi (un `BHELLO` di 1000 autori si comprimeva a 69 B: quasi tutti i blocchi vuoti); (2) con 128 blocchi distribuiti davvero il `BHELLO` pesa 565 B, oltre il limite di 512 B di §6.5. Con 96 blocchi e l'hash di Fibonacci pesa circa 440 B (2 pezzi) e ogni blocco tiene circa 10 dei 1000 autori.
-- **Risposta**: chi riceve un `BHELLO` calcola i propri blocchi. Se uno o più differiscono, rispondono solo (a) l'**ufficiale designato** per il mittente (la regola di oggi, punto 2 di SPEC-02 §4) con gli autori di quei blocchi, e (b) un personaggio dello stesso account del mittente che sia online, con i soli autori del proprio account (e il campo `o`, così il mittente confronta solo quelli). La risposta è un `DIGEST` (il tipo riservato) in `WHISPER`: `d = { [blocco] = riepilogo per autore di quel blocco }` (un blocco vuoto è la stringa vuota), priorità `NORMAL`, chiave di coda `DIGEST|<mittente>`. Chi risponde mette al massimo **1400 voci** (11 B ciascuna: il messaggio resta sotto i 16 KB di `Codec.MAX_DECODED`; i blocchi che non entrano aspettano il `BHELLO` successivo); chi riceve ne accetta al massimo 2000. Un `DIGEST` senza un proprio `BHELLO` negli ultimi 10 minuti, o il secondo dello stesso mittente per lo stesso `BHELLO`, si ignora (nessuno può farsi mandare record senza averli chiesti).
-- **Dopo il `DIGEST`**: il mittente confronta autore per autore, come con un `HELLO` di oggi: chiede con `REQ` ciò in cui l'altro è più avanti, e se può consegnare (proprio account, o è ufficiale) manda in whisper ciò in cui è più avanti lui, compresi gli autori che l'altro non ha.
-- **Compatibilità**: un client usa `BHELLO` solo se ogni ufficiale sentito negli ultimi 25 minuti ha mandato una versione (`av`) che lo conosce (dalla `v0.7.0`); altrimenti manda il `HELLO` per autore come oggi. Un client nuovo risponde sempre anche ai `HELLO` per autore.
-  - *Precisato in M7.7*: conta solo un ufficiale di cui si è già sentito un `HELLO` o `BHELLO` (e quindi `av`). Un ufficiale sentito finora solo per altri messaggi (un `REC` con cui ha risposto prima del suo primo saluto, come dopo un riavvio del server) non conta ancora: altrimenti, nella prova dei 1000 accessi, quasi ogni membro tornava al `HELLO` per autore (11 KB, letto da tutti). Un client precedente manda `av` nel suo `HELLO`, quindi si riconosce al suo primo saluto (al più 20 minuti in cui un ufficiale vecchio non risponde a un `BHELLO`).
-- **Accessi distribuiti**: il primo `HELLO` o `BHELLO` dopo l'accesso parte dopo `10 + random(0, 20 + autori / 10)` secondi (1000 autori: da 10 a 130 s), non più 10–30 s; il periodo resta 15–20 minuti. Un ufficiale manda al massimo un `DIGEST` ogni 2 s (gli altri aspettano in coda con la loro chiave, così due `BHELLO` dello stesso mittente danno una risposta sola).
+- **Threshold**: a client that holds more than **200 authors** (non-reserved) sends `BHELLO` instead of `HELLO`. Below the threshold nothing changes.
+- **`BHELLO`** (new type on `GUILD`, registered with `Codec:RegisterType("BHELLO", { b = "string" })`): `b` = **96 blocks** of 3 bytes (288 B), `n` = number of authors, `av` = version. An author is in block `floor(m / 2^32 × 96)`, where `m` = (key × 2654435761) mod 2^32 (Fibonacci hash, computed exactly in 16-bit halves: `Sync.BlockOf`); the digest of a block is the sum modulo 2^24 of `Hash.Fast` of key, digest and time of each of its authors (0 for an empty block). An earlier client ignores the type (NET-01).
+  - *Changed in M7.7* (§6.5 allows it): the specification said 128 blocks taken from the 7 high bits of the key. Two measurements of the simulator disproved it: (1) `Hash.Fast` gives almost the same high bits to GUIDs that differ only in the last digits, like the characters of one realm, so authors ended up in few blocks (a `BHELLO` of 1000 authors compressed to 69 B: almost all blocks empty); (2) with 128 truly distributed blocks the `BHELLO` weighs 565 B, over the 512 B limit of §6.5. With 96 blocks and the Fibonacci hash it weighs about 440 B (2 pieces) and each block holds about 10 of the 1000 authors.
+- **Response**: whoever receives a `BHELLO` computes its own blocks. If one or more differ, only these answer: (a) the **designated officer** for the sender (today's rule, point 2 of SPEC-02 §4) with the authors of those blocks, and (b) a character of the same account as the sender that is online, with only the authors of its own account (and the field `o`, so the sender compares only those). The response is a `DIGEST` (the reserved type) in `WHISPER`: `d = { [block] = per-author summary of that block }` (an empty block is the empty string), priority `NORMAL`, queue key `DIGEST|<sender>`. The responder puts at most **1400 entries** (11 B each: the message stays under the 16 KB of `Codec.MAX_DECODED`; blocks that do not fit wait for the next `BHELLO`); the receiver accepts at most 2000. A `DIGEST` without an own `BHELLO` in the last 10 minutes, or the second one from the same sender for the same `BHELLO`, is ignored (nobody can get records sent without having asked for them).
+- **After the `DIGEST`**: the sender compares author by author, as with a `HELLO` today: it asks with `REQ` for what the other is ahead in, and if it can deliver (own account, or is an officer) it sends in whisper what it is ahead in, including the authors the other does not have.
+- **Compatibility**: a client uses `BHELLO` only if every officer heard in the last 25 minutes has sent a version (`av`) that knows it (from `v0.7.0`); otherwise it sends the per-author `HELLO` as today. A new client also always answers the per-author `HELLO`s.
+  - *Clarified in M7.7*: only an officer of whom a `HELLO` or `BHELLO` (and therefore `av`) has already been heard counts. An officer heard so far only for other messages (a `REC` with which it answered before its first greeting, as after a server restart) does not count yet: otherwise, in the 1000-logins test, almost every member went back to the per-author `HELLO` (11 KB, read by everyone). An earlier client sends `av` in its `HELLO`, so it is recognised at its first greeting (at most 20 minutes in which an old officer does not answer a `BHELLO`).
+- **Distributed logins**: the first `HELLO` or `BHELLO` after login leaves after `10 + random(0, 20 + authors / 10)` seconds (1000 authors: from 10 to 130 s), no longer 10–30 s; the period stays 15–20 minutes. An officer sends at most one `DIGEST` every 2 s (the others wait in the queue with their key, so two `BHELLO`s from the same sender give a single answer).
 
-### 6.5 La prova dei 1000 accessi
+### 6.5 The 1000-logins test
 
-Il simulatore (`Tests/sim/sim.lua`) aggiunge uno scenario: **1000 membri**, tutti con l'addon (il caso peggiore), 10 ufficiali, tutti allineati prima di un riavvio del server, poi tutti entrano entro 60 secondi; nei primi 10 minuti 50 autori scrivono qualcosa; 1% di messaggi persi, latenza 0,05–0,5 s; si misurano i primi 30 minuti. Limiti (il budget di traffico di SPEC-02 §4, più quelli della raffica):
+The simulator (`Tests/sim/sim.lua`) adds a scenario: **1000 members**, all with the addon (the worst case), 10 officers, all aligned before a server restart, then all log in within 60 seconds; in the first 10 minutes 50 authors write something; 1% of messages lost, latency 0.05–0.5 s; the first 30 minutes are measured. Limits (the traffic budget of SPEC-02 §4, plus those of the burst):
 
-| Misura | Limite | Misurato (M7.7), Windows | Misurato (M7.7), CI Linux |
+| Measure | Limit | Measured (M7.7), Windows | Measured (M7.7), CI Linux |
 |---|---|---|---|
-| un `BHELLO` sul filo | ≤ 512 B (3 pezzi) | 437 B, 2 pezzi | 437 B, 2 pezzi |
-| invio medio per client nei 30 minuti | ≤ 400 B/min | 32 B/min | 32 B/min |
-| client più carico (un ufficiale) | ≤ 3 KB/min | 965 B/min | 981 B/min |
-| coda di `Transport` di ogni client | mai oltre 100 messaggi; nessun `BULK` scartato | al massimo 22; nulla scartato né scaduto | al massimo 14; nulla scartato né scaduto |
-| convergenza dopo l'ultima scrittura | ≤ 25 minuti (1500 s) | 730 s (circa 12 minuti) | **1480 s** (circa 25 minuti) |
-| tempo di CPU del simulatore per un `BHELLO` ricevuto (blocchi propri in cache) | ≤ 1 ms offline | 0,008 ms | 0,005 ms |
+| a `BHELLO` on the wire | ≤ 512 B (3 pieces) | 437 B, 2 pieces | 437 B, 2 pieces |
+| average send per client over the 30 minutes | ≤ 400 B/min | 32 B/min | 32 B/min |
+| busiest client (an officer) | ≤ 3 KB/min | 965 B/min | 981 B/min |
+| `Transport` queue of every client | never over 100 messages; no `BULK` discarded | at most 22; nothing discarded or expired | at most 14; nothing discarded or expired |
+| convergence after the last write | ≤ 25 minutes (1500 s) | 730 s (about 12 minutes) | **1480 s** (about 25 minutes) |
+| simulator CPU time for a received `BHELLO` (own blocks cached) | ≤ 1 ms offline | 0.008 ms | 0.005 ms |
 
-Nei giri misurati: 2000 `BHELLO` e 132 `DIGEST` (Windows), 2175 e 152 (Linux) in 30 minuti; circa 4 minuti e mezzo su Windows e un minuto e mezzo su Linux, 3–5 GB di memoria offline. Le due piattaforme fanno percorsi casuali diversi con lo stesso seme (le dimensioni dei pezzi compressi cambiano i tempi).
+In the measured runs: 2000 `BHELLO`s and 132 `DIGEST`s (Windows), 2175 and 152 (Linux) in 30 minutes; about 4 and a half minutes on Windows and a minute and a half on Linux, 3–5 GB of memory offline. The two platforms take different random paths with the same seed (the sizes of compressed pieces change the timings).
 
-**Da M14.2 il limite del `BHELLO` è 640 B** (sempre 3 pezzi, che ne portano circa 730; [SPEC-10 Q62](SPEC-10-risks-open-questions.md), applicata in attesa della risposta): con tutti i riepiloghi per tipo, compresi `mnb` dei mentori e `btb` di M14, un `BHELLO` di 1000 autori misura 537 B ([SPEC-18 §9.2](SPEC-18-board-polls-kudos.md#92-the-bt-digest), `Tests/test_news.lua`). Nessun riepilogo esistente cambia forma.
+**From M14.2 the `BHELLO` limit is 640 B** (still 3 pieces, which carry about 730; [SPEC-10 Q62](SPEC-10-risks-open-questions.md), applied pending the answer): with all the per-type summaries, including `mnb` of the mentors and `btb` of M14, a `BHELLO` of 1000 authors measures 537 B ([SPEC-18 §9.2](SPEC-18-board-polls-kudos.md#92-the-bt-digest), `Tests/test_news.lua`). No existing summary changes shape.
 
-**Con gli addon fissati il limite è 660 B** ([ADR 0033](../adr/0033-pinned-addons-one-officer-record-requests-by-hand.md), 2026-11-30; sempre 3 pezzi): il riepilogo `pnb` porta il `BHELLO` di 1000 autori con tutti i riepiloghi a circa 650 B.
+**With pinned addons the limit is 660 B** ([ADR 0033](../adr/0033-pinned-addons-one-officer-record-requests-by-hand.md), 2026-11-30; still 3 pieces): the `pnb` summary brings the `BHELLO` of 1000 authors with all summaries to about 650 B.
 
-**Con il riepilogo della destinazione Build il limite è 720 B** ([ADR 0034](../adr/0034-builds-destination-talent-builds-stay-kit-in-one-new-set.md), [SPEC-10 Q117](SPEC-10-risks-open-questions.md), applicata in attesa della risposta; sempre 3 pezzi): con `bkb` il `BHELLO` di 1000 autori con tutti i riepiloghi misura **661 B**, 649 B senza (M18.10, `Tests/test_buildkit.lua`). Con `gpb` del profilo pubblico (M20.2, `Tests/test_guild_profile.lua`) **669 B**, dentro i 720 B; `gpb` c'è solo con l'interruttore `discovery` acceso.
+**With the Build destination summary the limit is 720 B** ([ADR 0034](../adr/0034-builds-destination-talent-builds-stay-kit-in-one-new-set.md), [SPEC-10 Q117](SPEC-10-risks-open-questions.md), applied pending the answer; still 3 pieces): with `bkb` the `BHELLO` of 1000 authors with all summaries measures **661 B**, 649 B without (M18.10, `Tests/test_buildkit.lua`). With `gpb` of the public profile (M20.2, `Tests/test_guild_profile.lua`) **669 B**, within the 720 B; `gpb` is there only with the `discovery` switch on.
 
-**Margine stretto sulla convergenza**: su Linux l'ultima scrittura si ripara 20 s prima del limite. È il caso previsto da [SPEC-02 §4](SPEC-02-network-protocol.md#4-synchronisation): un messaggio perso (1%) aspetta il `BHELLO` successivo di chi lo ha (15–20 minuti), e con i blocchi la riparazione passa dall'ufficiale designato, quindi a volte servono due periodi parziali. Il test non è cambiato; se un passo futuro lo fa fallire su questo punto, la scelta tra alzare il limite (con una nota in [SPEC-10](SPEC-10-risks-open-questions.md)) e accorciare la riparazione spetta al proprietario ([SPEC-10 R9](SPEC-10-risks-open-questions.md)).
+**Tight margin on convergence**: on Linux the last write is repaired 20 s before the limit. It is the case foreseen by [SPEC-02 §4](SPEC-02-network-protocol.md#4-synchronisation): a lost message (1%) waits for the next `BHELLO` of whoever has it (15–20 minutes), and with blocks the repair goes through the designated officer, so sometimes two partial periods are needed. The test has not changed; if a future step makes it fail on this point, the choice between raising the limit (with a note in [SPEC-10](SPEC-10-risks-open-questions.md)) and shortening the repair belongs to the owner ([SPEC-10 R9](SPEC-10-risks-open-questions.md)).
 
-Se lo scenario non sta nei limiti, M7.7 cambia i parametri di questa sezione (soglia, blocchi, ritardi) e lo scrive qui; un limite si alza solo con una nota in [SPEC-10](SPEC-10-risks-open-questions.md).
+If the scenario does not fit the limits, M7.7 changes the parameters of this section (threshold, blocks, delays) and writes it here; a limit is raised only with a note in [SPEC-10](SPEC-10-risks-open-questions.md).
 
-**Come gira (M7.7).** Lo scenario è in `Tests/test_hardening.lua` ("the 1000 logins"). Mille copie dell'addon in un solo processo non stanno in un test normale, per questo:
+**How it runs (M7.7).** The scenario is in `Tests/test_hardening.lua` ("the 1000 logins"). A thousand copies of the addon in a single process do not fit in a normal test, for this reason:
 
-- i client del simulatore sono **leggeri** (opzione `lean` di `Sim.new`): caricano le librerie, `Core`, `GuildKey` e lo strato di rete, cioè tutto ciò che manda messaggi in questo scenario; le viste e gli altri moduli di dati non ci sono;
-- i record allineati sono le stesse tabelle in ogni archivio (ognuno ha il proprio indice), le righe del roster del mock sono condivise, e le funzioni pure di decodifica del mock (Base64, Deflate, CBOR) memorizzano il risultato per lo stesso testo, che arriva a mille client; il roster non cambia durante la raffica, quindi la risposta del server a una richiesta del roster (`GUILD_ROSTER_UPDATE`) non c'è;
-- un membro che non è ufficiale né dello stesso account del mittente non fa nulla di un `BHELLO` (§6.4: non risponde), e in questa gilda ogni personaggio è il proprio account: il simulatore non gli consegna i `BHELLO` degli altri membri (opzione `skip`, contati a parte), mentre quelli degli ufficiali arrivano a tutti (ne leggono la versione); quanto costa a un membro leggerne uno è la misura "tempo di CPU" sotto;
-- anche così servono alcuni GB e qualche minuto: lo scenario gira con `Tests/run_tests.py --long` (o `AZACCORD_LONG=1`) e nel workflow **Long tests** (`.github/workflows/long-tests.yml`: a ogni pull request che tocca lo strato di rete, il simulatore o questi test, ogni lunedì e a richiesta), non nella suite di ogni passo.
+- the simulator's clients are **lean** (option `lean` of `Sim.new`): they load the libraries, `Core`, `GuildKey` and the network layer, that is everything that sends messages in this scenario; the views and the other data modules are not there;
+- the aligned records are the same tables in every store (each has its own index), the mock's roster rows are shared, and the mock's pure decoding functions (Base64, Deflate, CBOR) memoise the result for the same text, which reaches a thousand clients; the roster does not change during the burst, so the server's answer to a roster request (`GUILD_ROSTER_UPDATE`) does not exist;
+- a member that is neither an officer nor of the same account as the sender does nothing with a `BHELLO` (§6.4: it does not answer), and in this guild every character is its own account: the simulator does not deliver to them the `BHELLO`s of the other members (option `skip`, counted separately), while those of the officers reach everyone (they read the version from them); what it costs a member to read one is the "CPU time" measure below;
+- even so several GB and a few minutes are needed: the scenario runs with `Tests/run_tests.py --long` (or `AZACCORD_LONG=1`) and in the **Long tests** workflow (`.github/workflows/long-tests.yml`: on every pull request that touches the network layer, the simulator or these tests, every Monday and on request), not in the suite of every step.
 
-Le misure portano a due cambi dell'addon, oltre ai parametri di §6.4: il riepilogo per autore si tiene aggiornato record per record (prima ogni record ricevuto faceva ricalcolare l'hash di tutti gli autori: con 1000 autori e mille client era il costo maggiore, e in gioco un lavoro inutile per ogni record), e un `BHELLO` uguale ai propri blocchi si riconosce confrontando una stringa.
+The measurements lead to two changes of the addon, besides the parameters of §6.4: the per-author summary is kept up to date record by record (before, every received record made the hash of all authors be recomputed: with 1000 authors and a thousand clients it was the largest cost, and in the game a useless job for every record), and a `BHELLO` equal to the own blocks is recognised by comparing a string.
 
-### 6.6 Nomi con lo spazio
+### 6.6 Names with a space
 
-Su Forever un personaggio può avere un nome completo con uno spazio (`Name Surname`); il mittente arriva come `Name Surname` o `Name Surname-Realm`. Regole che M7.7 prova in ogni insieme di dati:
+On Forever a character can have a full name with a space (`Name Surname`); the sender arrives as `Name Surname` or `Name Surname-Realm`. Rules that M7.7 tests in every data set:
 
-- Il nome si separa dal reame solo all'**ultimo** trattino che segue (`^(.-)%-([^%-]+)$`); un nome senza trattino è del reame del giocatore. Vale in `Store:Member`, `Transport.IsSelf`, `Roster` e nei bersagli dei whisper: una sola funzione, `Compat.SplitName`.
-- **Whisper e inviti** del giocatore (i pulsanti del co-play, la richiesta di una ricetta): un nome con lo spazio è un nome valido (`Compat.PlainName`: niente `|`, caratteri di controllo, spazi agli estremi o doppi). Il whisper non passa da `/w Nome Cognome testo`, che il gioco leggerebbe come un whisper a `Nome`, ma da `ChatFrame_SendTellWithMessage` (o `ChatFrame_SendTell` senza testo), che prendono il nome intero; senza queste funzioni non si apre nulla.
-- **Whisper degli addon**: Accord manda ogni whisper alla grafia che il gioco ha dato per ultima nel mittente di quel personaggio, poi al nome del roster e alla sua forma da link (`Nome-Cognome`), mai al solo nome; `/accord debug` conta le grafie rifiutate per formato, mai per nome ([SPEC-02 §1.1](SPEC-02-network-protocol.md#11-whisper-recipients)).
-- **Note pubbliche** (ACC-05): dopo `main:` o `alt:` si prova il prefisso di **3, poi 2, poi 1 parola** (separatori `, ; | /` e fine nota) che corrisponde a un nome del roster, senza maiuscole: `alt: Name Surname, tank` trova `Name Surname`.
-- **Diagnostica**: `Diag.Redact` sostituisce il nome intero e poi ogni sua parola di almeno 3 caratteri.
-- **Interfaccia**: i nomi lunghi si tagliano con i puntini nelle colonne, mai a capo; il tooltip ha il nome intero.
-- **Dati**: i nomi con lo spazio fanno andata e ritorno in `accounts`, nei registri della banca (`tipo,nome,…`), nelle richieste, nel backup (§4), nella demo (§3.3) e nei suggerimenti del co-play.
-- **[verificare]** in gioco il formato del mittente di `CHAT_MSG_ADDON` per un nome con lo spazio, un whisper addon verso un nome così, `ChatFrame_SendTellWithMessage` e `C_PartyInfo.InviteUnit` con un nome con lo spazio.
+- The name is separated from the realm only at the **last** hyphen that follows (`^(.-)%-([^%-]+)$`); a name without a hyphen belongs to the player's realm. It applies in `Store:Member`, `Transport.IsSelf`, `Roster` and in whisper targets: a single function, `Compat.SplitName`.
+- **Whispers and invites** of the player (the co-play buttons, the request for a recipe): a name with a space is a valid name (`Compat.PlainName`: no `|`, control characters, spaces at the ends or double). The whisper does not go through `/w Name Surname text`, which the game would read as a whisper to `Name`, but through `ChatFrame_SendTellWithMessage` (or `ChatFrame_SendTell` without text), which take the whole name; without these functions nothing opens.
+- **Addon whispers**: Accord sends every whisper to the spelling that the game gave last in the sender of that character, then to the roster name and its link form (`Name-Surname`), never to the name alone; `/accord debug` counts the rejected spellings by format, never by name ([SPEC-02 §1.1](SPEC-02-network-protocol.md#11-whisper-recipients)).
+- **Public notes** (ACC-05): after `main:` or `alt:` the prefix of **3, then 2, then 1 word** (separators `, ; | /` and end of note) that matches a roster name is tried, case-insensitively: `alt: Name Surname, tank` finds `Name Surname`.
+- **Diagnostics**: `Diag.Redact` replaces the whole name and then each of its words of at least 3 characters.
+- **Interface**: long names are cut with ellipses in the columns, never wrapped; the tooltip has the whole name.
+- **Data**: names with a space round-trip in `accounts`, in the bank logs (`type,name,…`), in requests, in the backup (§4), in the demo (§3.3) and in co-play suggestions.
+- **[to verify]** in the game the format of the `CHAT_MSG_ADDON` sender for a name with a space, an addon whisper to such a name, `ChatFrame_SendTellWithMessage` and `C_PartyInfo.InviteUnit` with a name with a space.
 
-Test (`Tests/test_hardening.lua` e lo scenario del simulatore): ogni caso di §6.2 e §6.3 si rifiuta senza errori e senza fermare la coda; la raffica rispetta §6.5; i nomi con lo spazio fanno andata e ritorno.
+Tests (`Tests/test_hardening.lua` and the simulator scenario): every case of §6.2 and §6.3 is rejected without errors and without stopping the queue; the burst respects §6.5; names with a space round-trip.
 
-## 7. Cosa resta da verificare nel client
+## 7. What remains to verify in the client
 
-- `GetGuildInfo("player")` di un alt in un'altra gilda al login, e la grafia di nomi di gilda con spazi e accenti (M7.3).
-- Che le copie di `Config.db` della demo non arrivino mai nel file salvato dopo un `/logout` fatto nella demo (M7.4).
-- Il copia e incolla di un testo di 256 KB in una casella del gioco, e il tempo che serve (M7.5).
-- Il formato del mittente con nomi con lo spazio, il whisper e l'invito a un nome così, e la reale velocità di ChatThrottleLib su Forever per i limiti di §6.3 (M7.7).
+- `GetGuildInfo("player")` of an alt in another guild at login, and the spelling of guild names with spaces and accents (M7.3).
+- That the demo's `Config.db` copies never reach the saved file after a `/logout` done in the demo (M7.4).
+- Copy and paste of a 256 KB text in a game box, and the time it takes (M7.5).
+- The sender format with names with a space, the whisper and the invite to such a name, and the real speed of ChatThrottleLib on Forever for the limits of §6.3 (M7.7).

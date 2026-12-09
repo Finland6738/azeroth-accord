@@ -1,311 +1,311 @@
-# SPEC-16: Reclutamento, prove e mentori
+# SPEC-16: Recruitment, trials and mentors
 
-Specifica della milestone M12 ([roadmap](../roadmap/M12-recruitment.md)): il **testo di reclutamento**, costruito dalle mancanze del roster della season (M10, [SPEC-14](SPEC-14-calendar-raids-season.md)) e da una breve descrizione della gilda presa dal manuale (M11, [SPEC-15](SPEC-15-guild-handbook-loot.md)), da copiare a mano; le **prove** dei nuovi membri, seguite dagli ufficiali con note riservate e un promemoria alla fine; l'**accoglienza**, una lista di cose da fare per chi è appena entrato, che si spunta da sola; i **mentori**, un elenco di volontari, con le coppie suggerite agli ufficiali dal gioco di gruppo e dal grafo sociale. Ogni sezione dice il passo che la realizza (M12.2–M12.5; M12.9 è la prova e il rilascio `v0.12.0`). Le scelte che spettano al proprietario sono in [SPEC-10](SPEC-10-risks-open-questions.md) (Q34–Q38), con una proposta che il codice applica finché il proprietario non risponde. La decisione di architettura è [ADR 0026](../adr/0026-recruitment-copied-by-hand-trials-among-officers-mentors-opt-in.md).
+Specification of milestone M12 ([roadmap](../roadmap/M12-recruitment.md)): the **recruitment text**, built from the gaps of the season roster (M10, [SPEC-14](SPEC-14-calendar-raids-season.md)) and from a short description of the guild taken from the handbook (M11, [SPEC-15](SPEC-15-guild-handbook-loot.md)), to be copied by hand; the **trials** of new members, followed by officers with private notes and a reminder at the end; the **welcome**, a to-do list for whoever has just joined, which ticks itself off; the **mentors**, a list of volunteers, with pairs suggested to officers from group play and the social graph. Each section names the step that delivers it (M12.2–M12.5; M12.9 is the test and the `v0.12.0` release). The choices that belong to the owner are in [SPEC-10](SPEC-10-risks-open-questions.md) (Q34–Q38), with a proposal that the code applies until the owner answers. The architecture decision is [ADR 0026](../adr/0026-recruitment-copied-by-hand-trials-among-officers-mentors-opt-in.md).
 
-Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione italiana in `itIT.lua`, [ADR 0015](../adr/0015-interface-and-documentation-languages.md)). Le ore dei record sono ore del server in secondi (`Compat.ServerTime()`); un **giorno** è il giorno UTC scritto `AAAAMMGG`, come in [SPEC-12](SPEC-12-officer-tools.md). Le lunghezze sono in **byte** UTF-8 (una lettera accentata italiana conta 2).
+Code names, fields and interface texts are in English (with the Italian translation in `itIT.lua`, [ADR 0015](../adr/0015-interface-and-documentation-languages.md)). Record times are server times in seconds (`Compat.ServerTime()`); a **day** is the UTC day written `YYYYMMDD`, as in [SPEC-12](SPEC-12-officer-tools.md). Lengths are in UTF-8 **bytes** (an Italian accented letter counts 2).
 
-## 1. Principi
+## 1. Principles
 
-Valgono le regole di integrazione del proprietario ([SPEC-14 §1](SPEC-14-calendar-raids-season.md#1-principles)) e quelle degli strumenti per ufficiali ([ADR 0023](../adr/0023-officer-tools-observe-and-suggest-officer-data-stays-among-officers.md)). In più:
+The owner's integration rules ([SPEC-14 §1](SPEC-14-calendar-raids-season.md#1-principles)) and those of the officer tools ([ADR 0023](../adr/0023-officer-tools-observe-and-suggest-officer-data-stays-among-officers.md)) apply. In addition:
 
-| # | Regola | Che cosa vuol dire qui |
+| # | Rule | What it means here |
 |---|---|---|
-| RC-01 | **L'addon non scrive in nessun canale** | il testo di reclutamento si mostra in una casella da copiare; nessuna chiamata a `SendChatMessage`, `C_ChatInfo.SendChatMessage`, `BNSendWhisper` o simili, in nessun modulo di M12; un messaggio automatico in un canale pubblico sarebbe anche contrario alle regole del gioco (§3.4) |
-| RC-02 | **Osserva e suggerisce** | una prova non cambia il grado e non espelle; una coppia di mentore e nuovo membro non avvisa nessuno; gli ufficiali agiscono a mano nel gioco |
-| RC-03 | **I dati degli ufficiali restano tra ufficiali** | le prove e le loro note sono un insieme solo per ufficiali, con tutte le regole OFF-01…OFF-10 di [SPEC-12 §1](SPEC-12-officer-tools.md#1-chi-vede-cosa-e-dove-vanno-i-dati-degli-ufficiali) |
-| RC-04 | **Mentore solo chi lo sceglie** | nessun membro compare come mentore senza il proprio clic; si esce dall'elenco quando si vuole, con un clic; le coppie suggerite le vedono solo gli ufficiali |
-| RC-05 | **Locale dove basta** | il testo di reclutamento, la lista dell'accoglienza e le coppie suggerite si calcolano sul client e non viaggiano |
-| RC-06 | **Il traffico condiviso non sale** | M12 aggiunge due insiemi piccoli (§7); il limite di [SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10) resta quello di oggi, con il picco del primo scambio accettato in SPEC-10 Q26 e R17 come tetto |
+| RC-01 | **The addon writes to no channel** | the recruitment text is shown in a box to copy; no call to `SendChatMessage`, `C_ChatInfo.SendChatMessage`, `BNSendWhisper` or similar, in any M12 module; an automatic message in a public channel would also be against the game's rules (§3.4) |
+| RC-02 | **Observe and suggest** | a trial does not change the rank and does not kick; a pair of mentor and new member notifies nobody; officers act by hand in the game |
+| RC-03 | **Officer data stays among officers** | trials and their notes are an officers-only set, with all the rules OFF-01…OFF-10 of [SPEC-12 §1](SPEC-12-officer-tools.md#1-who-sees-what-and-where-officer-data-goes) |
+| RC-04 | **Mentor only who chooses it** | no member appears as a mentor without their own click; one leaves the list whenever one wants, with one click; the suggested pairs are seen only by officers |
+| RC-05 | **Local where enough** | the recruitment text, the welcome list and the suggested pairs are computed on the client and do not travel |
+| RC-06 | **Shared traffic does not rise** | M12 adds two small sets (§7); the limit of [SPEC-09 §7](SPEC-09-quality-release.md#7-shared-traffic-budget-m10) stays today's, with the peak of the first exchange accepted in SPEC-10 Q26 and R17 as the ceiling |
 
-## 2. Moduli, interruttore, dati locali
+## 2. Modules, switch, local data
 
-### 2.1 L'interruttore `recruit`
+### 2.1 The `recruit` switch
 
-Tutto M12 è dietro un interruttore nuovo, **`recruit`**, in [`Core/Features.lua`](../../AzerothAccord/Core/Features.lua), **acceso** da M12.9 (2026-11-27), per `v0.12.0`; la prova in gioco ([checklist](../checklists/M12.md)) è ancora da fare. Spento: non si vede nulla di M12 (né il pulsante del testo di reclutamento, né la pagina *Trials*, né la carta dell'accoglienza, né la modalità *Mentors*), i comandi `/accord recruit` e `/accord welcome` rispondono come comandi sconosciuti, gli insiemi `trials` e `mentor` non si scrivono, non si accettano e non si mandano (`feature = "recruit"` nella definizione di `Net/Store.lua`), il fornitore `trials` del Centro azioni non c'è e nessun avviso parte.
+All of M12 is behind a new switch, **`recruit`**, in [`Core/Features.lua`](../../AzerothAccord/Core/Features.lua), turned **on** by M12.9 (2026-11-27), for `v0.12.0`; the in-game test ([checklist](../checklists/M12.md)) is still to be done. Off: nothing of M12 is seen (neither the recruitment text button, nor the *Trials* page, nor the welcome card, nor the *Mentors* mode), the commands `/accord recruit` and `/accord welcome` answer as unknown commands, the sets `trials` and `mentor` are not written, not accepted and not sent (`feature = "recruit"` in the definition of `Net/Store.lua`), the `trials` provider of the Action Center is absent and no notice leaves.
 
-`recruit` **non** accende altri interruttori (nessuna voce in `Features.IMPLIES`): ogni parte che usa M10 o M11 chiede il proprio interruttore e, se è spento, la parte manca e lo dice (le mancanze vogliono `season`, la descrizione `raid`, la riga del Centro azioni `actions`). Oggi sono tutti accesi. Come gli altri interruttori, i moduli chiedono `Features.On("recruit")` quando agiscono, mai una volta sola al caricamento. I test lo accendono e lo spengono (`Tests/test_features.lua` e i test di ogni passo, §9).
+`recruit` does **not** turn on other switches (no entry in `Features.IMPLIES`): every part that uses M10 or M11 asks for its own switch and, if it is off, the part is missing and says so (the gaps need `season`, the description `raid`, the Action Center row `actions`). Today they are all on. Like the other switches, the modules ask `Features.On("recruit")` when they act, never once only at load. Tests turn it on and off (`Tests/test_features.lua` and the tests of every step, §9).
 
-### 2.2 File nuovi
+### 2.2 New files
 
-| File | Contenuto | Passo |
+| File | Content | Step |
 |---|---|---|
-| `Data/Recruit.lua` | il testo di reclutamento: parti, formati, limiti (§3) | M12.2 |
-| `UI/Recruit.lua` | la finestra del testo con la casella da copiare | M12.2 |
-| `Data/Trials.lua` | l'insieme `trials`, il fornitore `trials` del Centro azioni, l'avviso della fine (§4) | M12.3 |
-| `UI/Trials.lua` | la pagina *Trials* della scheda *Officers* e la sezione *Trial* della scheda del membro | M12.3 |
-| `Data/Onboarding.lua` | chi è nuovo, le voci della lista e il loro stato (§5) | M12.4 |
-| `UI/Onboarding.lua` | la carta *Welcome* e `/accord welcome` | M12.4 |
-| `Data/Mentors.lua` | l'insieme `mentor`, le coppie suggerite (§6) | M12.5 |
-| `UI/Mentors.lua` | la modalità *Mentors* della vista *Reputation* e i suggerimenti nella pagina *Trials* | M12.5 |
+| `Data/Recruit.lua` | the recruitment text: parts, formats, limits (§3) | M12.2 |
+| `UI/Recruit.lua` | the text window with the box to copy | M12.2 |
+| `Data/Trials.lua` | the `trials` set, the `trials` provider of the Action Center, the end notice (§4) | M12.3 |
+| `UI/Trials.lua` | the *Trials* page of the *Officers* tab and the *Trial* section of the member card | M12.3 |
+| `Data/Onboarding.lua` | who is new, the list entries and their state (§5) | M12.4 |
+| `UI/Onboarding.lua` | the *Welcome* card and `/accord welcome` | M12.4 |
+| `Data/Mentors.lua` | the `mentor` set, the suggested pairs (§6) | M12.5 |
+| `UI/Mentors.lua` | the *Mentors* mode of the *Reputation* view and the suggestions in the *Trials* page | M12.5 |
 
-Nessuna vista nuova in `Config.VIEWS`: il testo di reclutamento si apre dalla vista *Season* (e da `/accord recruit`), le prove sono una pagina della scheda *Officers* (`View.AddPage("trials", …)`, ordine 40, dopo *Timeline*), i mentori una modalità della vista *Reputation* (`View.AddMode("mentors", …)`), l'accoglienza una carta del Centro azioni.
+No new view in `Config.VIEWS`: the recruitment text opens from the *Season* view (and from `/accord recruit`), trials are a page of the *Officers* tab (`View.AddPage("trials", …)`, order 40, after *Timeline*), mentors a mode of the *Reputation* view (`View.AddMode("mentors", …)`), the welcome a card of the Action Center.
 
-### 2.3 Eventi del Bus
+### 2.3 Bus events
 
-`TRIALS_CHANGED(guid)` (una prova o una nota arrivata o scritta; `guid` nil = più personaggi), `ONBOARDING_CHANGED()` (una voce della lista è cambiata, o la lista è comparsa o chiusa), `MENTORS_CHANGED()` (un'offerta di mentore arrivata, scritta o ritirata). Si aggiungono all'intestazione di `Core/Bus.lua`. Il testo di reclutamento non ha un evento suo: si ricostruisce dopo `SEASON_CHANGED`, `SOURCES_CHANGED`, `FDCP_CHANGED` e `HANDBOOK_CHANGED` (§3.5).
+`TRIALS_CHANGED(guid)` (a trial or a note arrived or written; `guid` nil = several characters), `ONBOARDING_CHANGED()` (a list entry changed, or the list appeared or closed), `MENTORS_CHANGED()` (a mentor offer arrived, written or withdrawn). They are added to the header of `Core/Bus.lua`. The recruitment text has no event of its own: it is rebuilt after `SEASON_CHANGED`, `SOURCES_CHANGED`, `FDCP_CHANGED` and `HANDBOOK_CHANGED` (§3.5).
 
-### 2.4 Dati locali
+### 2.4 Local data
 
-Nessuna migrazione di schema: le chiavi nuove si aggiungono dove mancano, al primo uso.
+No schema migration: the new keys are added where missing, at first use.
 
-| Chiave | Contenuto | Sezione |
+| Key | Content | Section |
 |---|---|---|
-| `GuildKey:Data().recruit` | `{ contact, extra, format }`: la riga del contatto e la riga in più scritte da questo ufficiale, l'ultimo formato scelto | §3.3 |
-| `GuildKey:Data().onboarding` | `{ [GUID] = { joined, how, known, done = { [voce] = ora }, dismissed, notified, completed } }` o `{ none = true }`: la lista dell'accoglienza di ogni personaggio dell'account in questa gilda | §5 |
+| `GuildKey:Data().recruit` | `{ contact, extra, format }`: the contact row and the extra row written by this officer, the last format chosen | §3.3 |
+| `GuildKey:Data().onboarding` | `{ [GUID] = { joined, how, known, done = { [entry] = time }, dismissed, notified, completed } }` or `{ none = true }`: the welcome list of every character of the account in this guild | §5 |
 
-Niente di questo si manda, ed entrambe le chiavi restano fuori dai backup personali (M7.5). Le prove (`trials`) e le offerte dei mentori (`mentor`) sono insiemi sincronizzati (§4.1, §6.1).
+None of this is sent, and both keys stay out of the personal backups (M7.5). Trials (`trials`) and mentor offers (`mentor`) are synchronised sets (§4.1, §6.1).
 
-## 3. Il testo di reclutamento (M12.2)
+## 3. The recruitment text (M12.2)
 
-### 3.1 Chi lo vede
+### 3.1 Who sees it
 
-Gli **ufficiali e il Guild Master** (`Recruit.VISIBLE_TO = "officers"`, un solo punto, SPEC-10 Q34): il pulsante *Recruitment text* compare nella vista *Season* accanto alle mancanze (SPEC-14 §4.5) e `/accord recruit` apre la stessa finestra. Il testo usa solo dati che ogni membro vede già (le mancanze sono numeri del roster, il manuale è della gilda): la regola serve a non avere un annuncio diverso da ogni membro in un canale pubblico, non a nascondere dati. Con `"members"` lo vedrebbero tutti.
+The **officers and the Guild Master** (`Recruit.VISIBLE_TO = "officers"`, a single point, SPEC-10 Q34): the *Recruitment text* button appears in the *Season* view next to the gaps (SPEC-14 §4.5) and `/accord recruit` opens the same window. The text uses only data that every member already sees (the gaps are roster numbers, the handbook belongs to the guild): the rule serves to avoid a different announcement from every member in a public channel, not to hide data. With `"members"` everyone would see it.
 
-### 3.2 Le parti
+### 3.2 The parts
 
-Il testo si costruisce ogni volta da quattro parti, nell'ordine, nella lingua dell'interfaccia di chi lo apre:
+The text is built each time from four parts, in order, in the interface language of whoever opens it:
 
-1. **Testa**: il nome della gilda, la fazione e il reame (`<Gilda> (<Alleanza|Orda>, <reame>)`), dal gioco.
-2. **Descrizione**: dal manuale (`raid` acceso), la pagina `P:info` (*Guild info*, SPEC-15 §7.1), se esiste, è viva e non è più un modello: il **primo paragrafo sotto la prima intestazione** (nei modelli è *About us*), o il primo paragrafo se la pagina non ha intestazioni. Sotto la prima intestazione si guarda solo fino alla successiva; vale il primo paragrafo (o elenco) che, ridotto a testo, non è vuoto, e un elenco subito sotto il paragrafo, senza righe vuote in mezzo, ne fa parte. Passa dal lettore del testo (`HandbookText`, SPEC-15 §4): i collegamenti `[[slug|testo]]` diventano il testo, `[[slug]]` il titolo della pagina, `[[season]]` e `[[loot]]` spariscono, gli elenchi diventano frasi separate da `; `. Si taglia sull'ultima parola intera entro il limite del formato (§3.3) e finisce con `…`. Senza pagina, con la pagina ancora un modello o con un paragrafo vuoto la parte manca e la finestra lo dice: "Write the first paragraph of the handbook's Guild info page to add a description."
-3. **Mancanze**: dalla fonte scelta per la season (`season` acceso; Accord o FDCP, SPEC-14 §3.1), con le stesse righe della vista (`Composition.Count`, `Composition.Gaps`): per ogni ruolo con `obiettivo − MS1 > 0` il numero e il ruolo, nell'ordine tank, healer, melee, ranged ("Looking for: 2 tanks, 1 healer, 3 ranged"). Si usano le mancanze di **MS1**: la copertura di MS2 è un ripiego interno del raid, non un posto libero (SPEC-10 Q34). Con FDCP la season conta come aperta finché FDCP non la dice chiusa (`CLOSED`); senza un roster leggibile da FDCP su questo computer la parte manca e la finestra lo dice. Senza season aperta, senza composizione obiettivo (`guildcfg` `target`) o senza mancanze la parte manca e la finestra dice perché ("No open season", "Set a target composition first", "No gaps against the target").
-4. **Contatto e riga in più**: di predefinito "Whisper <nome del personaggio>" (il personaggio che apre la finestra); l'ufficiale lo può sostituire con un suo testo (`recruit.contact`, 0–48 byte, per esempio un nome Discord) e aggiungere una riga sua (`recruit.extra`, 0–100 byte, per esempio gli orari dei raid). Le due righe restano **solo su questo computer**: non sono dati della gilda e non viaggiano.
+1. **Head**: the guild name, the faction and the realm (`<Guild> (<Alliance|Horde>, <realm>)`), from the game.
+2. **Description**: from the handbook (`raid` on), the page `P:info` (*Guild info*, SPEC-15 §7.1), if it exists, is live and is no longer a template: the **first paragraph under the first heading** (in the templates it is *About us*), or the first paragraph if the page has no headings. Under the first heading only up to the next one is looked at; the first paragraph (or list) that, reduced to text, is not empty counts, and a list right under the paragraph, with no blank lines in between, is part of it. It goes through the text reader (`HandbookText`, SPEC-15 §4): `[[slug|text]]` links become the text, `[[slug]]` the page title, `[[season]]` and `[[loot]]` disappear, lists become sentences separated by `; `. It is cut at the last whole word within the format's limit (§3.3) and ends with `…`. Without a page, with the page still a template or with an empty paragraph the part is missing and the window says so: "Write the first paragraph of the handbook's Guild info page to add a description."
+3. **Gaps**: from the source chosen for the season (`season` on; Accord or FDCP, SPEC-14 §3.1), with the same rows as the view (`Composition.Count`, `Composition.Gaps`): for every role with `target − MS1 > 0` the number and the role, in the order tank, healer, melee, ranged ("Looking for: 2 tanks, 1 healer, 3 ranged"). The gaps of **MS1** are used: the MS2 coverage is an internal fallback of the raid, not a free place (SPEC-10 Q34). With FDCP the season counts as open until FDCP says it is closed (`CLOSED`); without a roster readable from FDCP on this computer the part is missing and the window says so. Without an open season, without a target composition (`guildcfg` `target`) or without gaps the part is missing and the window says why ("No open season", "Set a target composition first", "No gaps against the target").
+4. **Contact and extra line**: by default "Whisper <character name>" (the character that opens the window); the officer can replace it with their own text (`recruit.contact`, 0–48 bytes, for example a Discord name) and add a line of their own (`recruit.extra`, 0–100 bytes, for example the raid times). The two lines stay **only on this computer**: they are not guild data and do not travel.
 
-Le parti non contengono mai `|`, a capo dentro una parte o caratteri di controllo: le righe scritte dall'ufficiale passano dalla pulizia di SPEC-15 §4.4 al salvataggio, i nomi del gioco non ne hanno.
+The parts never contain `|`, line breaks inside a part or control characters: the lines written by the officer go through the cleaning of SPEC-15 §4.4 when saved, the game's names have none.
 
-### 3.3 I due formati
+### 3.3 The two formats
 
-| Formato | Forma | Limite | Taglio |
+| Format | Form | Limit | Cut |
 |---|---|---|---|
-| `chat` | una sola riga, parti separate da ` – ` | **255 byte** (il limite di un messaggio di chat del gioco) | prima si accorcia la descrizione (fino a 0), poi la riga in più; testa, mancanze e contatto non si tagliano |
-| `discord` | più righe: la testa in grassetto (`**…**`), la descrizione (fino a 600 byte), "Looking for:" con un ruolo per riga, la riga in più, il contatto | **1900 caratteri** (sotto i 2000 di un messaggio di Discord, come [SPEC-12 §6.4](SPEC-12-officer-tools.md#64-testo-per-discord)) | come `chat` |
+| `chat` | a single line, parts separated by ` – ` | **255 bytes** (the limit of a game chat message) | first the description is shortened (down to 0), then the extra line; head, gaps and contact are not cut |
+| `discord` | several lines: the head in bold (`**…**`), the description (up to 600 bytes), "Looking for:" with one role per line, the extra line, the contact | **1900 characters** (under the 2000 of a Discord message, like [SPEC-12 §6.4](SPEC-12-officer-tools.md#64-text-for-discord)) | as `chat` |
 
-`Recruit.Build(format)` restituisce il testo e l'elenco delle parti mancanti con il motivo (per la finestra e per i test). Il formato scelto per ultimo si ricorda (`recruit.format`).
+`Recruit.Build(format)` returns the text and the list of missing parts with the reason (for the window and for the tests). The format chosen last is remembered (`recruit.format`).
 
-### 3.4 La finestra e il "mai inviato"
+### 3.4 The window and the "never sent"
 
-Una finestra piccola (`UI/Recruit.lua`) con: la scelta del formato (*Chat line* / *Discord*), le due caselle del contatto e della riga in più, la casella del testo e il conteggio ("212 / 255 bytes"). La casella del testo è di **sola lettura** e si seleziona tutta al clic, come la casella di copia (`UI/CopyBox.lua`): il giocatore copia con Ctrl+C e incolla dove vuole. Sopra: "Copy this text and post it yourself. Accord never posts it." Nessun pulsante manda il testo.
+A small window (`UI/Recruit.lua`) with: the choice of format (*Chat line* / *Discord*), the two boxes for the contact and the extra line, the text box and the count ("212 / 255 bytes"). The text box is **read-only** and gets fully selected on click, like the copy box (`UI/CopyBox.lua`): the player copies with Ctrl+C and pastes wherever they want. Above: "Copy this text and post it yourself. Accord never posts it." No button sends the text.
 
-- **REC-01** Nessun modulo di M12 chiama una funzione che manda un messaggio di chat o di Battle.net; il test di M12.2 sostituisce quelle funzioni nel client finto con versioni che falliscono il test se chiamate, e apre la finestra con ogni combinazione di parti.
-- **REC-02** Il testo non si salva (si ricostruisce) e non è un record: nessun traffico.
-- **REC-03** Le parti vengono solo dai dati della gilda che il client tiene e dalle due righe locali dell'ufficiale; nessun indirizzo web si aggiunge da sé.
+- **REC-01** No M12 module calls a function that sends a chat or Battle.net message; the M12.2 test replaces those functions in the mock client with versions that fail the test if called, and opens the window with every combination of parts.
+- **REC-02** The text is not saved (it is rebuilt) and is not a record: no traffic.
+- **REC-03** The parts come only from the guild data the client holds and from the officer's two local lines; no web address is added by itself.
 
-Il gioco vieta di mandare in automatico messaggi nei canali pubblici e i canali di commercio e di ricerca hanno regole proprie: per questo il testo si copia e basta, e la frase sopra la casella lo dice.
+The game forbids automatically sending messages in public channels and the trade and search channels have their own rules: for this reason the text is only copied, and the sentence above the box says so.
 
-### 3.5 Quando cambia
+### 3.5 When it changes
 
-La finestra aperta si ricostruisce dopo `SEASON_CHANGED` (una dichiarazione o una season), `SOURCES_CHANGED` (la fonte o la composizione obiettivo, che è un record di `guildcfg`), `FDCP_CHANGED` (con FDCP come fonte) e `HANDBOOK_CHANGED` (la pagina `P:info`), raccolti per 0,5 s, e quando l'ufficiale cambia formato o una delle sue righe; la finestra si chiude se il personaggio non può più vederla o cambia gilda. È il criterio di M12.2: il testo cambia quando cambiano le mancanze. Se il giocatore ha appena selezionato il testo, la selezione si perde: il conteggio lampeggia per dire che il testo è nuovo.
+The open window is rebuilt after `SEASON_CHANGED` (a declaration or a season), `SOURCES_CHANGED` (the source or the target composition, which is a `guildcfg` record), `FDCP_CHANGED` (with FDCP as source) and `HANDBOOK_CHANGED` (the `P:info` page), collected for 0.5 s, and when the officer changes format or one of their lines; the window closes if the character can no longer see it or changes guild. It is the M12.2 criterion: the text changes when the gaps change. If the player has just selected the text, the selection is lost: the count flashes to say that the text is new.
 
-## 4. Le prove (M12.3)
+## 4. Trials (M12.3)
 
-Una **prova** dice che un personaggio è in prova dal giorno `start` per `days` giorni: gli ufficiali la segnano, scrivono le loro impressioni, e alla fine il Centro azioni ricorda di decidere. La decisione si prende a mano nel gioco (un grado nuovo, un saluto): Accord la registra soltanto.
+A **trial** says that a character is on trial from day `start` for `days` days: officers mark it, write their impressions, and at the end the Action Center reminds them to decide. The decision is taken by hand in the game (a new rank, a greeting): Accord only records it.
 
-### 4.1 L'insieme `trials`
+### 4.1 The `trials` set
 
-Un insieme **solo per ufficiali** come quelli di M8 ([SPEC-12 §1.2](SPEC-12-officer-tools.md#12-insiemi-solo-per-ufficiali)): `restricted` per ogni record, `officerTool = true`, in coda a `Store.SET_ORDER`. Due tipi di record:
+An **officers-only** set like those of M8 ([SPEC-12 §1.2](SPEC-12-officer-tools.md#12-officers-only-sets)): `restricted` for every record, `officerTool = true`, at the end of `Store.SET_ORDER`. Two record types:
 
-| Record | Id | Campi | Chi scrive | `maxBytes` |
+| Record | Id | Fields | Who writes | `maxBytes` |
 |---|---|---|---|---|
-| Prova | `T:<GUID>:<start>` (`GUID` = il personaggio in prova, `start` = il giorno d'inizio) | `char` (GUID), `start` (giorno), `days` (1–`Trials.MAX_DAYS`), `ends` (giorno, `start` + `days`; cresce con una proroga), `state` = `open` \| `passed` \| `failed` \| `cancelled`, `closed` (giorno, con uno stato diverso da `open`) | un ufficiale (`authorAny`) | 256 |
-| Nota | `N:<GUID>:<start>:<GUID ufficiale>` | `char`, `text` | l'ufficiale del suo id, solo lui | 1280 |
+| Trial | `T:<GUID>:<start>` (`GUID` = the character on trial, `start` = the start day) | `char` (GUID), `start` (day), `days` (1–`Trials.MAX_DAYS`), `ends` (day, `start` + `days`; grows with an extension), `state` = `open` \| `passed` \| `failed` \| `cancelled`, `closed` (day, with a state other than `open`) | an officer (`authorAny`) | 256 |
+| Note | `N:<GUID>:<start>:<officer GUID>` | `char`, `text` | the officer of its id, only them | 1280 |
 
-- **Lunghezza**: predefinita `Trials.DEFAULT_DAYS` = 14 giorni, da 1 a `Trials.MAX_DAYS` = 60; una **proroga** sposta `ends` più avanti (al massimo `start` + 120 giorni) e si può fare finché la prova è aperta. `start` non più di 30 giorni nel passato né più di 14 nel futuro rispetto al giorno della scrittura (SPEC-10 Q35).
-- **Una nota per ufficiale e per prova**, con le regole di [SPEC-12 §5](SPEC-12-officer-tools.md#5-note-estese-m85) (ONT-02): al massimo 500 caratteri, 1000 byte e 20 righe, niente caratteri di controllo tranne l'a capo, il `|` raddoppiato nella visualizzazione; *Delete* scrive `text = ""` e il record vuoto scade dopo 60 giorni. Ogni ufficiale scrive solo la propria nota; quelle degli altri si leggono.
-- **Una prova chiusa non si riapre**: per una seconda prova dello stesso personaggio se ne scrive una nuova, con un altro `start`. Le prove chiuse restano come storia nella scheda del membro.
-- **Conservazione**: come la cronologia e le note estese, **nessun limite di età** (risposta del proprietario a SPEC-10 Q14, confermata per le prove con Q35 il 2026-11-26); restano i limiti di dimensione. Sparisce solo con OFF-10 (un ufficiale retrocesso).
+- **Length**: default `Trials.DEFAULT_DAYS` = 14 days, from 1 to `Trials.MAX_DAYS` = 60; an **extension** moves `ends` further (at most `start` + 120 days) and can be done while the trial is open. `start` no more than 30 days in the past nor more than 14 in the future relative to the day of writing (SPEC-10 Q35).
+- **One note per officer and per trial**, with the rules of [SPEC-12 §5](SPEC-12-officer-tools.md#5-extended-notes-m85) (ONT-02): at most 500 characters, 1000 bytes and 20 lines, no control characters except the line break, the `|` doubled in the display; *Delete* writes `text = ""` and the empty record expires after 60 days. Each officer writes only their own note; the others' are read.
+- **A closed trial is not reopened**: for a second trial of the same character a new one is written, with another `start`. Closed trials stay as history in the member card.
+- **Retention**: like the history and extended notes, **no age limit** (owner's answer to SPEC-10 Q14, confirmed for trials with Q35 on 2026-11-26); the size limits stay. It disappears only with OFF-10 (a demoted officer).
 
-### 4.2 Regole di fiducia (TRI-01…TRI-05)
+### 4.2 Trust rules (TRI-01…TRI-05)
 
-- **TRI-01 Solo ufficiali.** Valgono OFF-01…OFF-03: un client che non è di un ufficiale rifiuta ogni record di `trials` (`restricted`); un ufficiale lo accetta solo se il mittente è ufficiale nel proprio roster; l'autore deve essere stato ufficiale quando l'ha scritto (`authorAny`). Nessuna eccezione per il membro in prova: non scrive e non riceve nulla della propria prova.
-- **TRI-02 Solo il canale degli ufficiali.** Valgono OFF-04…OFF-09: i record viaggiano solo su `OFFICER` o in whisper a un ufficiale, con il doppio controllo `officerOnly` di `Sync` e `Transport`; finché il canale non è provato (S5) restano su questo computer, con la riga *Only on this computer until the officer channel works.* Nel riepilogo `m` di `OHELLO` l'insieme è un gruppo solo, `trials` (le voci passano da 47 a 48, circa 530 B).
-- **TRI-03 Forma.** Id, campi e limiti di §4.1 (giorni validi, `ends ≥ start + 1`, `ends ≤ start + 120`, `state` tra i quattro, `closed` solo con uno stato chiuso); una nota con un autore diverso dal GUID del suo id si rifiuta. Altrimenti `owner`.
-- **TRI-04 Transizioni.** Una revisione nuova di una prova può: prorogarla (`ends` più grande, stato `open`) o chiuderla (`open` → uno stato chiuso). Non può riaprirla, accorciarla, cambiare `char` o `start`: si rifiuta con il motivo `locked`, come una season chiusa (SEA-03).
-- **TRI-05 Un ufficiale retrocesso** perde le prove e le note con gli altri dati degli ufficiali: M12.3 aggiunge `trials` all'elenco di OFF-10.
+- **TRI-01 Officers only.** OFF-01…OFF-03 apply: a client that is not an officer's rejects every `trials` record (`restricted`); an officer accepts it only if the sender is an officer in their own roster; the author must have been an officer when they wrote it (`authorAny`). No exception for the member on trial: they neither write nor receive anything about their own trial.
+- **TRI-02 Only the officer channel.** OFF-04…OFF-09 apply: records travel only on `OFFICER` or in whisper to an officer, with the double `officerOnly` check of `Sync` and `Transport`; until the channel is proven (S5) they stay on this computer, with the row *Only on this computer until the officer channel works.* In the `m` summary of `OHELLO` the set is a single group, `trials` (the entries go from 47 to 48, about 530 B).
+- **TRI-03 Shape.** Ids, fields and limits of §4.1 (valid days, `ends ≥ start + 1`, `ends ≤ start + 120`, `state` among the four, `closed` only with a closed state); a note with an author different from the GUID in its id is rejected. Otherwise `owner`.
+- **TRI-04 Transitions.** A new revision of a trial can: extend it (larger `ends`, state `open`) or close it (`open` → a closed state). It cannot reopen it, shorten it, change `char` or `start`: it is rejected with the reason `locked`, like a closed season (SEA-03).
+- **TRI-05 A demoted officer** loses trials and notes along with the other officer data: M12.3 adds `trials` to the list of OFF-10.
 
-Il motivo di rifiuto (`restricted`, `authority`, `owner`, `locked`) arriva al contatore di `/accord debug` attraverso `Net/Store.lua`. Un client `v0.11` non conosce l'insieme e lo ignora (SPEC-02 §6), senza contarlo come rifiutato.
+The rejection reason (`restricted`, `authority`, `owner`, `locked`) reaches the `/accord debug` counter through `Net/Store.lua`. A `v0.11` client does not know the set and ignores it (SPEC-02 §6), without counting it as rejected.
 
-### 4.3 Chi vede
+### 4.3 Who sees
 
-Solo **ufficiali e Guild Master** (`Officer.VISIBLE_TO.trials = "officers"`, la tabella di SPEC-12 §1.1, SPEC-10 Q35). Il membro in prova non vede nulla della prova in Accord: il gioco può già dirlo con il nome del grado, se la gilda ha un grado per le prove. Due ufficiali che segnano insieme la stessa persona scrivono due prove aperte con `start` diversi o la stessa con `start` uguale (vince la più recente, `Store.Compare`); la vista mostra una riga per personaggio, la prova aperta con `ends` più lontano, e dice quante altre ne ha aperte ("2 open trials").
+Only **officers and the Guild Master** (`Officer.VISIBLE_TO.trials = "officers"`, the table of SPEC-12 §1.1, SPEC-10 Q35). The member on trial sees nothing of the trial in Accord: the game can already say it with the rank name, if the guild has a rank for trials. Two officers who mark the same person together write two open trials with different `start`s or the same with the same `start` (the most recent wins, `Store.Compare`); the view shows one row per character, the open trial with the furthest `ends`, and says how many others it has open ("2 open trials").
 
-### 4.4 Il promemoria alla fine
+### 4.4 The reminder at the end
 
-- **Il fornitore `trials`** del Centro azioni ([SPEC-13 §2.1](SPEC-13-action-center-notices.md#21-the-provider)), registrato da `Data/Trials.lua` con `feature = "recruit"` e `visible()` = `Officer.CanSee("trials")`: per ogni prova **aperta** con `ends` uguale o precedente al giorno di oggi una riga "Trial of <nome> ended on <data>: decide" (`urgency` 2, `time` = l'inizio del giorno `ends`, `who` = il nome), che apre la pagina *Trials* su quella prova e sparisce quando un ufficiale la chiude (o la proroga). Se il personaggio non è più nel roster la riga dice "<nome> left the guild during the trial" (`urgency` 1) e resta finché un ufficiale non la chiude (*Cancel*). Nessuna riga prima del giorno della fine.
-- **L'avviso** `trials.ended` (livello `normal`, chat, interruttore del tipo `notify.trials.off.ended`), **una volta** per prova e per giorno della fine: la chiave dell'avviso è `<id della prova>:<ends>`, quindi lo stesso promemoria non torna a ogni accesso né con un `/reload`, e una proroga ne dà uno nuovo alla nuova fine. Parte il giorno della fine al primo aggiornamento del fornitore (all'accesso, o allo scoccare del giorno mentre si gioca); un ufficiale che entra tre giorni dopo vede la riga del Centro azioni e l'avviso una volta. È il criterio di M12.3: "il promemoria compare una volta, il giorno della fine".
-- **Il riepilogo all'accesso** (M9.5) conta le prove finite da decidere nella riga del fornitore, come gli altri.
+- **The `trials` provider** of the Action Center ([SPEC-13 §2.1](SPEC-13-action-center-notices.md#21-the-provider)), registered by `Data/Trials.lua` with `feature = "recruit"` and `visible()` = `Officer.CanSee("trials")`: for every **open** trial with `ends` equal to or before today's day a row "Trial of <name> ended on <date>: decide" (`urgency` 2, `time` = the start of day `ends`, `who` = the name), which opens the *Trials* page on that trial and disappears when an officer closes it (or extends it). If the character is no longer in the roster the row says "<name> left the guild during the trial" (`urgency` 1) and stays until an officer closes it (*Cancel*). No row before the day of the end.
+- **The notice** `trials.ended` (level `normal`, chat, type switch `notify.trials.off.ended`), **once** per trial and per end day: the notice key is `<trial id>:<ends>`, so the same reminder does not return at every login nor with a `/reload`, and an extension gives a new one at the new end. It leaves on the end day at the provider's first refresh (at login, or when the day turns while playing); an officer who logs in three days later sees the Action Center row and the notice once. It is the M12.3 criterion: "the reminder appears once, on the end day".
+- **The login summary** (M9.5) counts the finished trials to decide in the provider's row, like the others.
 
-### 4.5 L'interfaccia
+### 4.5 The interface
 
-- **Pagina *Trials*** della scheda *Officers*: le prove aperte (nome, grado, inizio, fine, giorni che mancano, numero di note) e sotto, in un selettore, quelle chiuse degli ultimi 90 giorni (più vecchie dalla scheda del membro). Pulsanti: *Start trial* (un menu dei membri del roster, con la lunghezza e l'inizio, oggi di predefinito), *Extend* (giorni in più), *Passed*, *Not passed*, *Cancel*, ognuno con un secondo clic **Confirm**. La stessa pagina mostra, in un terzo selettore *Suggested mentors*, i mentori suggeriti ai nuovi membri (§6.4).
-- **Sezione *Trial*** della scheda del membro, solo per gli ufficiali: con una prova aperta, i pulsanti *Passed* e *Not passed* (#479) la chiudono con un secondo clic **Confirm** (la protezione dal doppio clic di UI-03), senza mettere promozioni in coda (resta nella finestra della prova); la prova aperta o l'ultima chiusa, le note degli ufficiali (la propria modificabile, nella finestra a più righe delle note estese, `UI/OfficerNotes.lua`, le altre in sola lettura con autore ed età, M7.2).
-- **Passed** propone, con un riquadro da spuntare (spento di predefinito), di aggiungere alla propria coda delle azioni manuali ([SPEC-12 §4.2](SPEC-12-officer-tools.md#42-la-coda)) una promozione da fare nel gioco; Accord non promuove (RC-02).
+- ***Trials* page** of the *Officers* tab: the open trials (name, rank, start, end, days left, number of notes) and below, in a selector, the closed ones of the last 90 days (older ones from the member card). Buttons: *Start trial* (a menu of roster members, with the length and the start, today by default), *Extend* (more days), *Passed*, *Not passed*, *Cancel*, each with a second click **Confirm**. The same page shows, in a third selector *Suggested mentors*, the mentors suggested for new members (§6.4).
+- ***Trial* section** of the member card, officers only: with an open trial, the buttons *Passed* and *Not passed* (#479) close it with a second click **Confirm** (the double-click protection of UI-03), without queueing promotions (that stays in the trial window); the open trial or the last closed one, the officers' notes (one's own editable, in the multi-line window of the extended notes, `UI/OfficerNotes.lua`, the others read-only with author and age, M7.2).
+- **Passed** offers, with a checkbox (off by default), to add to one's own manual action queue ([SPEC-12 §4.2](SPEC-12-officer-tools.md#42-the-queue)) a promotion to do in the game; Accord does not promote (RC-02).
 
-### 4.6 Come è fatto (M12.3)
+### 4.6 How it is built (M12.3)
 
-- `Data/Trials.lua` (`ns.Trials`) e `UI/Trials.lua` (`ns.TrialsView`). L'insieme ha `maxBytes` 1280 (la nota); una prova oltre 256 byte la rifiuta `Trials.ValidRecord`. La finestra dell'inizio (30 giorni indietro, 14 avanti) si controlla quando un ufficiale scrive (`Trials:Start`), non quando un record arriva: una prova vecchia resta valida.
-- TRI-04 guarda solo una revisione **più nuova** di quella tenuta (`Store.Compare`); una più vecchia passa e il deposito la scarta come `older`, senza contarla tra i rifiuti. Una revisione con la **stessa `rev`** (due ufficiali che hanno scritto senza vedersi, per esempio chiudendo la stessa prova con esiti diversi) non è bloccata: decide `Store.Compare`, uguale su tutti i client qualunque arrivi prima (RAID-02 della revisione del 2026-12-02). Anche `days` non cambia: una proroga sposta solo `ends`.
-- *Passed* con l'interruttore acceso aggiunge alla coda di M8.4 una voce `promote` verso il grado subito sopra quello del membro tra quelli che l'ufficiale può dare (`OfficerOps:RankChoices`); senza un grado possibile, o con il membro fuori dal roster, la prova si chiude lo stesso e la finestra dice perché.
-- Il nome di un personaggio uscito dalla gilda viene dal roster, poi dall'account, poi dall'ultimo evento della cronologia (§2 di SPEC-12); la riga "<nome> left the guild during the trial" compare solo dopo una lettura del roster non vuota.
-- L'avviso usa il libro di `Notify:Seen("trials")`: una chiave `<id>:<ends>` per prova finita; una chiave che non è più da ricordare (prova chiusa o prorogata) si toglie dal libro, e non torna perché `ends` non diminuisce mai. Il fornitore del Centro azioni ha ordine 32 e la riga ha `mark` = la revisione della prova.
-- La pagina *Trials* è registrata con `View.AddPage("trials", { order = 40, visible = … })`: una pagina con `visible()` falso non è nel selettore della scheda *Officers* (l'interruttore spento). Il menu dei membri di *Start trial* è un `Widgets.Select` con il roster in ordine di nome. La nota di una prova si scrive nella finestra delle note estese, a cui `OfficerNotesView:Open(guid, name, backend)` passa da dove leggere e scrivere.
-- La demo (§8) aggiunge le tre prove e le due note a `D.recruit.trials`, messe al loro posto solo con `recruit` acceso.
+- `Data/Trials.lua` (`ns.Trials`) and `UI/Trials.lua` (`ns.TrialsView`). The set has `maxBytes` 1280 (the note); a trial over 256 bytes is rejected by `Trials.ValidRecord`. The start window (30 days back, 14 forward) is checked when an officer writes (`Trials:Start`), not when a record arrives: an old trial stays valid.
+- TRI-04 looks only at a revision **newer** than the one held (`Store.Compare`); an older one passes and the store discards it as `older`, without counting it among the rejections. A revision with the **same `rev`** (two officers who wrote without seeing each other, for example closing the same trial with different outcomes) is not blocked: `Store.Compare` decides, the same on every client whichever arrives first (RAID-02 of the 2026-12-02 review). `days` also does not change: an extension moves only `ends`.
+- *Passed* with the switch on adds to the M8.4 queue a `promote` entry to the rank right above the member's among those the officer can give (`OfficerOps:RankChoices`); without a possible rank, or with the member outside the roster, the trial closes anyway and the window says why.
+- The name of a character who left the guild comes from the roster, then from the account, then from the last event of the history (§2 of SPEC-12); the row "<name> left the guild during the trial" appears only after a non-empty roster reading.
+- The notice uses the book of `Notify:Seen("trials")`: one key `<id>:<ends>` per finished trial; a key that is no longer worth remembering (trial closed or extended) is removed from the book, and does not come back because `ends` never decreases. The Action Center provider has order 32 and the row has `mark` = the trial's revision.
+- The *Trials* page is registered with `View.AddPage("trials", { order = 40, visible = … })`: a page with false `visible()` is not in the selector of the *Officers* tab (the switch off). The *Start trial* members menu is a `Widgets.Select` with the roster in name order. A trial's note is written in the extended-notes window, to which `OfficerNotesView:Open(guid, name, backend)` passes where to read and write.
+- The demo (§8) adds the three trials and the two notes to `D.recruit.trials`, put in place only with `recruit` on.
 
-## 5. L'accoglienza (M12.4)
+## 5. The welcome (M12.4)
 
-### 5.1 Chi è nuovo
+### 5.1 Who is new
 
-La lista compare **solo sul client del nuovo membro** e solo se il client sa che il personaggio è entrato **dopo** che l'addon, nella gilda, vedeva già il roster: chi era in gilda quando la gilda ha installato Accord non la riceve, come la prima lettura della cronologia non "fa entrare" tutta la gilda (TL-02). Un personaggio è **nuovo** se vale ONB-01 e nessuna delle esclusioni ONB-02, ONB-03:
+The list appears **only on the new member's client** and only if the client knows the character joined **after** the addon, in the guild, was already seeing the roster: whoever was in the guild when the guild installed Accord does not get it, as the first reading of the history does not "make the whole guild join" (TL-02). A character is **new** if ONB-01 holds and neither of the exclusions ONB-02, ONB-03 applies:
 
-- **ONB-01 L'ingresso è noto.** Uno dei due segni:
-  1. **visto da questo client** (`how = "seen"`): il client legge la gilda del personaggio (`AzerothAccordDB.chars[reame][GUID].guild`, aggiornata a ogni lettura da `Data/Accounts.lua`) e il valore tenuto era un'altra gilda o nessuna (`""`); l'ora dell'ingresso è l'ora della lettura. Vale per chi aveva Accord prima di entrare. Non vale se l'account aveva già i dati di quella gilda (creati più di `Onboarding.KNOWN_MARGIN` = 60 s prima): la conosceva, quindi non è un primo ingresso, e una lettura "nessuna gilda" fatta mentre il gioco non era pronto non fa passare per nuovo un vecchio membro.
-  2. **dal registro della gilda** (`how = "log"`, **[verificare]**): il registro degli eventi della gilda del gioco (`QueryGuildEventLog`, poi `GetNumGuildEvents` e `GetGuildEventInfo` globali, che il dump di Forever `1.60.1` non elenca: c'è solo l'evento `GUILD_EVENT_LOG_UPDATE`; le funzioni con lo stesso nome del dump sono quelle di `C_Calendar`) ha un ingresso (`join`) del proprio personaggio negli ultimi `Onboarding.NEW_DAYS` = 14 giorni; l'ora dell'ingresso è adesso meno l'età dell'evento. Vale per chi installa Accord dopo essere entrato. Si legge una volta, 60 s dopo il primo accesso nella gilda senza una voce in `onboarding`; senza le funzioni il segno manca e resta solo il primo.
-- **ONB-02 L'addon c'era prima.** Il client tiene almeno un record di questa gilda scritto da un **altro account** con `time` precedente all'ingresso (la prova che un client di Accord della gilda vedeva il roster prima). Senza, il personaggio non è nuovo: è la gilda che comincia a usare Accord.
-- **ONB-03 Non è un alt.** Un altro personaggio dello stesso account (`AzerothAccordDB.chars`) era già in questa gilda prima dell'ingresso (la sua gilda letta è questa, da prima: `guildSince`, l'ora da cui il client legge quella gilda per quel personaggio, aggiunta in M12.4 perché `guildAt` si aggiorna a ogni lettura; senza, `guildAt`): chi porta un alt nella gilda non è un membro nuovo.
+- **ONB-01 The join is known.** One of two signs:
+  1. **seen by this client** (`how = "seen"`): the client reads the character's guild (`AzerothAccordDB.chars[realm][GUID].guild`, updated at every reading by `Data/Accounts.lua`) and the value held was another guild or none (`""`); the join time is the reading time. It applies to whoever had Accord before joining. It does not apply if the account already had that guild's data (created more than `Onboarding.KNOWN_MARGIN` = 60 s earlier): it knew it, so it is not a first join, and a "no guild" reading made while the game was not ready does not make an old member look new.
+  2. **from the guild log** (`how = "log"`, **[to verify]**): the game's guild event log (`QueryGuildEventLog`, then the global `GetNumGuildEvents` and `GetGuildEventInfo`, which the Forever dump `1.60.1` does not list: there is only the event `GUILD_EVENT_LOG_UPDATE`; the functions with the same name in the dump are those of `C_Calendar`) has a join (`join`) of the own character in the last `Onboarding.NEW_DAYS` = 14 days; the join time is now minus the age of the event. It applies to whoever installs Accord after joining. It is read once, 60 s after the first login in the guild without an entry in `onboarding`; without the functions the sign is missing and only the first remains.
+- **ONB-02 The addon was already there.** The client holds at least one record of this guild written by **another account** with a `time` earlier than the join (the proof that an Accord client of the guild was seeing the roster before). Without it, the character is not new: it is the guild starting to use Accord.
+- **ONB-03 Not an alt.** Another character of the same account (`AzerothAccordDB.chars`) was already in this guild before the join (its read guild is this one, since earlier: `guildSince`, the time since which the client reads that guild for that character, added in M12.4 because `guildAt` is updated at every reading; without it, `guildAt`): whoever brings an alt into the guild is not a new member.
 
-Il segno si scrive una volta in `onboarding[GUID] = { joined, how }`; un personaggio senza i segni, o un alt (ONB-03), ha `onboarding[GUID] = { none = true }` e non si controlla più. La chiave è per gilda: ogni gilda ha la sua voce, e chi esce e rientra nella stessa tiene quella di prima.
+The sign is written once in `onboarding[GUID] = { joined, how }`; a character without the signs, or an alt (ONB-03), has `onboarding[GUID] = { none = true }` and is no longer checked. The key is per guild: every guild has its own entry, and whoever leaves and re-enters the same one keeps the earlier one.
 
-ONB-02 al momento dell'ingresso non si può ancora sapere: i record della gilda arrivano con la sincronizzazione, minuti dopo. La voce nasce quindi da confermare e il personaggio è **nuovo** dal primo record che la soddisfa (`known`, una volta per tutte): prima di allora non si vede nulla, e senza quel record la voce resta così fino alla scadenza.
+ONB-02 cannot yet be known at the time of joining: the guild's records arrive with synchronisation, minutes later. The entry is therefore born as to be confirmed and the character is **new** from the first record that satisfies it (`known`, once and for all): before that nothing is seen, and without that record the entry stays so until expiry.
 
-### 5.2 Le voci
+### 5.2 The entries
 
-Quattro voci fisse, nell'ordine; ognuna **si spunta da sola** quando il dato c'è (ONB-04) e si rilegge dopo gli eventi del modulo che la riguarda. Una voce che non si può fare in questa gilda **non si mostra**:
+Four fixed entries, in order; each **ticks itself off** when the data is there (ONB-04) and is reread after the events of the module concerned. An entry that cannot be done in this guild is **not shown**:
 
-| Voce | Si spunta quando | Non si mostra se | Il clic apre |
+| Entry | Ticks when | Not shown if | The click opens |
 |---|---|---|---|
-| `read` *Read the guild info and rules* | l'account ha letto (`handbook.read`, SPEC-15 §5.4) la pagina `P:info` e la pagina `P:rules`, ciascuna se esiste ed è visibile | `raid` spento, o nessuna delle due pagine esiste o è visibile | il manuale sulla prima non letta |
-| `main` *Choose your main* | l'account ha un main **scelto** (`Accounts:Main()` = `"chosen"`, [SPEC-05](SPEC-05-roster-alts-contacts.md)), oppure ha un solo personaggio | — | la carta *Main character* di *Settings* (la scheda del proprio membro non offre di scegliere il personaggio che è già il main di predefinito) |
-| `discord` *Add your Discord name* | il proprio record `contacts` ha un nome Discord, condiviso o letto dal gioco | — | la carta del nome Discord in *Settings* |
-| `season` *Declare for the season* | con la fonte Accord, l'account ha una dichiarazione nella season aperta (anche *Not sure yet*); con FDCP, `GetMember` di FDCP trova un personaggio dell'account nel pool (**[verificare]** sul client di un membro) | `season` spento, o nessuna season aperta (compare quando un ufficiale la apre), o con FDCP non caricato | la vista *Season*, o FDCP |
+| `read` *Read the guild info and rules* | the account has read (`handbook.read`, SPEC-15 §5.4) the page `P:info` and the page `P:rules`, each if it exists and is visible | `raid` off, or neither of the two pages exists or is visible | the handbook at the first unread one |
+| `main` *Choose your main* | the account has a **chosen** main (`Accounts:Main()` = `"chosen"`, [SPEC-05](SPEC-05-roster-alts-contacts.md)), or has a single character | — | the *Main character* card of *Settings* (the player's own member card does not offer choosing the character that is already the main by default) |
+| `discord` *Add your Discord name* | the own `contacts` record has a Discord name, shared or read from the game | — | the Discord name card in *Settings* |
+| `season` *Declare for the season* | with the Accord source, the account has a declaration in the open season (even *Not sure yet*); with FDCP, FDCP's `GetMember` finds a character of the account in the pool (**[to verify]** on a member's client) | `season` off, or no open season (it appears when an officer opens it), or with FDCP not loaded | the *Season* view, or FDCP |
 
-Una voce spuntata resta spuntata (`done[voce]` = ora) anche se il dato poi cambia: la lista accoglie, non sorveglia. Quando tutte le voci mostrate sono spuntate la carta dice "All done. Welcome to <gilda>!" per il resto della sessione (`completed`), poi non compare più.
+A ticked entry stays ticked (`done[entry]` = time) even if the data later changes: the list welcomes, it does not watch. When all the shown entries are ticked the card says "All done. Welcome to <guild>!" for the rest of the session (`completed`), then no longer appears.
 
-### 5.3 Dove e per quanto
+### 5.3 Where and for how long
 
-- **La carta *Welcome*** in cima alla pagina *Inbox* del Centro azioni (sopra la carta del riepilogo, SPEC-13 §2.4), con le voci, il numero ("2 of 4 done") e *Dismiss*; e una riga del fornitore `welcome` (urgenza 1, "Welcome checklist: 2 of 4 done") che la apre. Senza l'interruttore `actions` la carta non c'è, e la lista si apre solo con `/accord welcome`.
-- **Una riga in chat**, una volta (`notified`), quando il personaggio risulta nuovo: "Welcome to <gilda>! Accord has a short checklist for new members: /accord welcome".
-- **Dismiss** la chiude per sempre per quel personaggio (`dismissed`, criterio di M12.4: si può chiudere); la lista sparisce comunque `Onboarding.SHOW_DAYS` = 30 giorni dopo l'ingresso.
-- **`/accord welcome`** apre la lista a chiunque, anche a chi non è nuovo o l'ha chiusa, in una finestra piccola con la stessa carta: senza voce in `onboarding` mostra le stesse voci con il loro stato, senza riga del Centro azioni e senza scrivere nulla.
-- La riga in chat esce dopo le ore di quiete (`Notify:WhenFree`). *Cancella i dati della gilda* (M6.1) tiene `onboarding`, così una lista chiusa resta chiusa.
+- **The *Welcome* card** at the top of the Action Center's *Inbox* page (above the summary card, SPEC-13 §2.4), with the entries, the count ("2 of 4 done") and *Dismiss*; and a row of the `welcome` provider (urgency 1, "Welcome checklist: 2 of 4 done") that opens it. Without the `actions` switch the card is not there, and the list opens only with `/accord welcome`.
+- **A chat line**, once (`notified`), when the character turns out to be new: "Welcome to <guild>! Accord has a short checklist for new members: /accord welcome".
+- **Dismiss** closes it forever for that character (`dismissed`, M12.4 criterion: it can be closed); the list disappears anyway `Onboarding.SHOW_DAYS` = 30 days after the join.
+- **`/accord welcome`** opens the list to anyone, even those who are not new or have closed it, in a small window with the same card: without an entry in `onboarding` it shows the same entries with their state, without an Action Center row and without writing anything.
+- The chat line comes out after the quiet hours (`Notify:WhenFree`). *Delete guild data* (M6.1) keeps `onboarding`, so a closed list stays closed.
 
-### 5.4 Come è fatta (M12.4)
+### 5.4 How it is built (M12.4)
 
-- `Data/Onboarding.lua` (`ns.Onboarding`) e `UI/Onboarding.lua` (`ns.OnboardingView`); `UI/Actions.lua` chiede alla vista la carta in cima all'*Inbox*; `UI/Settings.lua` ha `View:ShowCard("main" | "contacts")`.
-- `Data/Accounts.lua` emette `CHARACTER_GUILD_CHANGED(guid, da, a)` quando la gilda letta per un personaggio cambia: è il segno `seen`. Il registro si legge con `Compat.Guild.QueryEventLog` e, 10 s dopo, `Compat.Guild.EventLog`.
-- Tutto il deposito si guarda una volta per voce e per sessione (ONB-02); poi basta il record che arriva (`STORE_CHANGED`). Le voci si rileggono 0,5 s dopo gli eventi dei loro moduli.
+- `Data/Onboarding.lua` (`ns.Onboarding`) and `UI/Onboarding.lua` (`ns.OnboardingView`); `UI/Actions.lua` asks the view for the card at the top of the *Inbox*; `UI/Settings.lua` has `View:ShowCard("main" | "contacts")`.
+- `Data/Accounts.lua` emits `CHARACTER_GUILD_CHANGED(guid, from, to)` when the guild read for a character changes: it is the `seen` sign. The log is read with `Compat.Guild.QueryEventLog` and, 10 s later, `Compat.Guild.EventLog`.
+- The whole store is looked at once per entry and per session (ONB-02); after that the arriving record is enough (`STORE_CHANGED`). The entries are reread 0.5 s after the events of their modules.
 
-### 5.5 Solo su questo computer
+### 5.5 Only on this computer
 
-La lista non scrive record e non manda nulla: legge dati che il client ha già. Gli ufficiali **non** vedono l'avanzamento di un nuovo membro (SPEC-10 Q36): servirebbe un insieme nuovo con un messaggio per ogni voce, e la lista è un aiuto per chi entra, non un controllo. Chi vuole sapere se un nuovo membro ha scelto il main o dichiarato lo vede già nel roster e nella season.
+The list writes no records and sends nothing: it reads data the client already has. Officers do **not** see a new member's progress (SPEC-10 Q36): it would need a new set with a message for every entry, and the list is a help for whoever joins, not a control. Whoever wants to know whether a new member has chosen the main or declared already sees it in the roster and in the season.
 
-## 6. I mentori (M12.5)
+## 6. Mentors (M12.5)
 
-### 6.1 L'insieme `mentor`
+### 6.1 The `mentor` set
 
-Un insieme sincronizzato su `GUILD` come gli altri, un record per account che si offre:
+A set synchronised on `GUILD` like the others, one record per account that offers itself:
 
-| Campo | Valori | Note |
+| Field | Values | Notes |
 |---|---|---|
-| id | `M:<GUID>` | il personaggio con cui il mentore vuole essere contattato |
-| `on` | `true` | l'offerta è valida |
-| `off` | `true` | il mentore ha lasciato l'elenco: nessun altro campo (salvo una rimozione) |
-| `removed`, `reason` | `true`, 1–120 byte | dal 2026-12-01: un ufficiale ha tolto l'offerta, con un messaggio al giocatore (con `off`) |
-| `topics` | da 1 a 6 (dal 2026-12-01; un'offerta più vecchia senza argomenti si accetta ancora) tra `raids`, `dungeons`, `pvp`, `professions`, `leveling`, `addons` | gli argomenti su cui aiuta |
-| `note` | 0–80 byte | testo libero, senza `|`, a capo né caratteri di controllo |
+| id | `M:<GUID>` | the character the mentor wants to be contacted with |
+| `on` | `true` | the offer is valid |
+| `off` | `true` | the mentor left the list: no other field (except a removal) |
+| `removed`, `reason` | `true`, 1–120 bytes | since 2026-12-01: an officer removed the offer, with a message to the player (with `off`) |
+| `topics` | from 1 to 6 (since 2026-12-01; an older offer without topics is still accepted) among `raids`, `dungeons`, `pvp`, `professions`, `leveling`, `addons` | the topics they help with |
+| `note` | 0–80 bytes | free text, without `|`, line breaks or control characters |
 
-Esattamente uno tra `on` e `off`. `maxBytes = 384` (la stima di un record con tutti gli argomenti e la nota più lunga supera i 256 byte previsti in M12.1). L'insieme ha un **riepilogo a parte tutto suo** (`summary = "mentor"`: `mn` del `HELLO` e del `DIGEST`, `mnb` del `BHELLO`, [SPEC-02 §4](SPEC-02-network-protocol.md#4-synchronisation)): un'offerta nuova o cambiata non fa richiedere gli altri dati del suo autore, e un client che non conosce l'insieme (fino alla `v0.11.0`) vede gli stessi riepiloghi di prima. Nella `v0.12.0` stava nel riepilogo a parte del censimento degli addon (`c`), che un client della `v0.11.0` calcola senza le offerte: i due si riparavano a vicenda per sempre (corretto dopo la `v0.12.0`). Un record `off` scade 60 giorni dopo il suo `time` (come una nota estesa cancellata); un record `on` non scade, ma conta solo se il personaggio è nel roster.
+Exactly one of `on` and `off`. `maxBytes = 384` (the estimate of a record with all topics and the longest note exceeds the 256 bytes foreseen in M12.1). The set has a **summary entirely of its own** (`summary = "mentor"`: `mn` of the `HELLO` and `DIGEST`, `mnb` of the `BHELLO`, [SPEC-02 §4](SPEC-02-network-protocol.md#4-synchronisation)): a new or changed offer does not make the other data of its author be requested, and a client that does not know the set (up to `v0.11.0`) sees the same summaries as before. In `v0.12.0` it was in the separate summary of the addon census (`c`), which a `v0.11.0` client computes without the offers: the two repaired each other forever (fixed after `v0.12.0`). An `off` record expires 60 days after its `time` (like a deleted extended note); an `on` record does not expire, but counts only if the character is in the roster.
 
-**Regole di fiducia (MEN-01…MEN-04):**
+**Trust rules (MEN-01…MEN-04):**
 
-- **MEN-01 Solo la propria offerta.** Un record `M:<GUID>` si accetta solo se l'autore è `GUID` o un personaggio dello stesso account con l'elenco reciproco (NET-10), o se lo ritrasmette un ufficiale (NET-11) con il contenuto dell'autore; nessuno, ufficiali compresi, mette un altro nell'elenco (`owner`), come SEA-01.
-- **MEN-02 Forma.** Campi e limiti sopra; un argomento sconosciuto, una nota con `|` o un record con altri campi si rifiutano (`owner`).
-- **MEN-03 Uno per account.** `Mentors:Join` rifiuta (`account`) l'offerta di un secondo personaggio dell'account (prima si lascia quella vecchia); se arrivano offerte vive di due personaggi dello stesso account, la vista mostra quella con il `time` più vecchio (a parità il GUID minore), senza rifiutare l'altra, come SEA-05.
-- **MEN-05 Rimozione da parte di un ufficiale (2026-12-01).** Un record `{ off, removed, reason }` su `M:<GUID>` si accetta da qualunque autore che sia ufficiale (NET-12, `authority`, `authorAny`), con un messaggio di 1–120 byte senza `|` né caratteri di controllo. Toglie l'offerta dall'elenco di tutti; il client del giocatore, quando la riceve, pubblica l'avviso `mentors.removed` (Data/Notify.lua) con il nome dell'ufficiale e il messaggio. Il giocatore può offrirsi di nuovo. Un client fino alla `v0.19.x` rifiuta il record (`owner`) e continua a mostrare l'offerta finché non si aggiorna.
-- **MEN-04 Ritmo.** Al massimo 10 revisioni all'ora per autore si accettano da chi riceve (`rate`): entrare e uscire di continuo non inonda la gilda. Un `off` che segue un'offerta valida tenuta da chi riceve si accetta sempre (si esce quando si vuole); anche il client dell'autore rifiuta di entrare o modificare oltre il limite, mai di uscire.
+- **MEN-01 Only the own offer.** A record `M:<GUID>` is accepted only if the author is `GUID` or a character of the same account with the mutual list (NET-10), or if an officer relays it (NET-11) with the author's content; nobody, officers included, puts another in the list (`owner`), like SEA-01.
+- **MEN-02 Shape.** Fields and limits above; an unknown topic, a note with `|` or a record with other fields are rejected (`owner`).
+- **MEN-03 One per account.** `Mentors:Join` rejects (`account`) the offer of a second character of the account (the old one is left first); if live offers of two characters of the same account arrive, the view shows the one with the oldest `time` (on a tie the lower GUID), without rejecting the other, like SEA-05.
+- **MEN-05 Removal by an officer (2026-12-01).** A record `{ off, removed, reason }` on `M:<GUID>` is accepted from any author who is an officer (NET-12, `authority`, `authorAny`), with a message of 1–120 bytes without `|` or control characters. It removes the offer from everyone's list; the player's client, when it receives it, publishes the notice `mentors.removed` (Data/Notify.lua) with the officer's name and the message. The player can offer again. A client up to `v0.19.x` rejects the record (`owner`) and keeps showing the offer until it updates.
+- **MEN-04 Pace.** At most 10 revisions per hour per author are accepted by whoever receives (`rate`): entering and leaving continuously does not flood the guild. An `off` that follows a valid offer held by the receiver is always accepted (one leaves whenever one wants); the author's client too refuses to enter or modify beyond the limit, never to leave.
 
-### 6.2 Entrare e uscire
+### 6.2 Joining and leaving
 
-- **Solo dal clic** (RC-04): *Offer to mentor new members* nella pagina *Mentors* apre il dialogo dell'offerta; *Save* mette nell'elenco solo con **almeno un argomento** scelto (`notopic`, dal 2026-12-01; prima bastava il clic) (la riga di *What I share*, §8, la mostra soltanto dal 2026-11-30, [ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md)). Nessun record esiste prima del clic: l'offerta è **spenta di predefinito** (SPEC-10 Q37).
-- **Lasciare** (*Leave the mentor list*) scrive subito `off` (una revisione nuova, così arriva a tutti) e l'account sparisce dall'elenco e dalle coppie di ogni client al suo arrivo; chi riceve un `off` toglie le coppie già mostrate al prossimo ridisegno. Si può tornare quando si vuole (un `on` nuovo). È il criterio di M12.5.
-- **Chi esce dalla gilda** non compare più (non è nel roster); il suo record resta finché non scade o non lo cambia.
+- **Only from the click** (RC-04): *Offer to mentor new members* in the *Mentors* page opens the offer dialog; *Save* puts in the list only with **at least one topic** chosen (`notopic`, since 2026-12-01; before, the click was enough) (the *What I share* row, §8, only shows it since 2026-11-30, [ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md)). No record exists before the click: the offer is **off by default** (SPEC-10 Q37).
+- **Leaving** (*Leave the mentor list*) writes `off` at once (a new revision, so it reaches everyone) and the account disappears from the list and from the pairs of every client on its arrival; whoever receives an `off` removes the pairs already shown at the next redraw. One can return whenever one wants (a new `on`). It is the M12.5 criterion.
+- **Whoever leaves the guild** no longer appears (is not in the roster); their record stays until it expires or they change it.
 
-### 6.3 L'elenco dei mentori
+### 6.3 The mentor list
 
-La modalità *Mentors* della vista *Reputation* mostra a **tutti** i membri l'elenco delle offerte vive (nome del personaggio, main dell'account, argomenti, nota, online o no) con il pulsante *Whisper* (apre la casella della chat con `/w Nome `, come SOC-20: l'addon non manda nulla). Filtro per argomento. In cima, per il giocatore, la propria offerta con *Edit* e *Leave*. L'elenco è pubblico perché chi si offre vuole essere trovato; le **coppie** no (§6.4).
+The *Mentors* mode of the *Reputation* view shows **all** members the list of live offers (character name, account main, topics, note, online or not) with the *Whisper* button (opens the chat box with `/w Name `, like SOC-20: the addon sends nothing). Filter by topic. At the top, for the player, their own offer with *Edit* and *Leave*. The list is public because whoever offers wants to be found; the **pairs** are not (§6.4).
 
-### 6.4 Le coppie suggerite
+### 6.4 The suggested pairs
 
-Solo sul client di un ufficiale o del Guild Master (`Mentors.PAIRS_VISIBLE_TO = "officers"`, un solo punto, SPEC-10 Q37), calcolate quando si apre la pagina *Trials* o la scheda di un nuovo membro, **mai salvate e mai mandate** (RC-05).
+Only on the client of an officer or the Guild Master (`Mentors.PAIRS_VISIBLE_TO = "officers"`, a single point, SPEC-10 Q37), computed when the *Trials* page or the card of a new member is opened, **never saved and never sent** (RC-05).
 
-- **I nuovi membri** (dal punto di vista dell'ufficiale): gli account con una prova aperta (§4) e quelli con un evento `join` nella cronologia degli ufficiali ([SPEC-12 §2.2](SPEC-12-officer-tools.md#22-eventi-e-record)) negli ultimi `Mentors.NEW_DAYS` = 30 giorni, ancora nel roster. La lista dell'accoglienza (§5) non serve: è solo sul client del membro.
-- **I mentori**: gli account con un'offerta viva (§6.1), nel roster, diversi dal nuovo membro e che non sono a loro volta nuovi membri.
-- **Il punteggio** viene dal grafo sociale di [SPEC-07 §3](SPEC-07-reputation-social.md#3-social-index) (minuti di gioco insieme per coppia di account negli ultimi 30 giorni, lo stesso dell'indice sociale e della mappa dei gruppi), in quest'ordine:
-  1. **insieme** = i minuti tra mentore e nuovo membro (già si conoscono);
-  2. **in comune** = la somma, sui compagni `c` di entrambi, di `min(minuti(mentore, c), minuti(nuovo, c))` (giocano con le stesse persone);
-  3. **stesso gruppo** della mappa dei gruppi (SOC-10) prima degli altri;
-  4. **ore in comune** della mappa della disponibilità ([SPEC-14 §8](SPEC-14-calendar-raids-season.md#8-availability-map-m108)), con `season` acceso: le caselle in cui entrambi giocano di solito (livello 2 o più), se l'ufficiale vede i nomi (Q23);
-  5. a parità il livello più alto del main del mentore, poi il nome.
-  Stessi dati, stesse coppie su ogni client di ufficiale.
-- **Quante**: per ogni nuovo membro al massimo 3 mentori; un mentore compare come **prima scelta** di al massimo `Mentors.MAX_PER_MENTOR` = 3 nuovi membri, assegnati in ordine di ingresso (il più vecchio prima): oltre, la prima scelta passa al successivo, così un mentore molto giocato non riceve tutti.
-- **Che cosa si mostra**: accanto a ogni nuovo membro i mentori con il motivo ("2 h together", "plays with the same people", "same group", "usually online at the same hours"), o "No play together yet" quando il grafo non dice nulla; *Whisper* per il mentore e per il nuovo membro. Nessuna coppia si accetta o si registra: l'ufficiale parla con i due nel gioco.
-- **Solo chi si è offerto**: il calcolo parte dall'elenco delle offerte vive al momento del calcolo; un account senza offerta, o con `off`, non è mai un mentore suggerito (criterio di M12.5).
+- **The new members** (from the officer's point of view): the accounts with an open trial (§4) and those with a `join` event in the officers' history ([SPEC-12 §2.2](SPEC-12-officer-tools.md#22-events-and-records)) in the last `Mentors.NEW_DAYS` = 30 days, still in the roster. The welcome list (§5) is not needed: it is only on the member's client.
+- **The mentors**: the accounts with a live offer (§6.1), in the roster, different from the new member and who are not themselves new members.
+- **The score** comes from the social graph of [SPEC-07 §3](SPEC-07-reputation-social.md#3-social-index) (minutes of play together per pair of accounts in the last 30 days, the same as the social index and the group map), in this order:
+  1. **together** = the minutes between mentor and new member (they already know each other);
+  2. **in common** = the sum, over the companions `c` of both, of `min(minutes(mentor, c), minutes(new, c))` (they play with the same people);
+  3. **same group** of the group map (SOC-10) before the others;
+  4. **common hours** of the availability map ([SPEC-14 §8](SPEC-14-calendar-raids-season.md#8-availability-map-m108)), with `season` on: the cells in which both usually play (level 2 or more), if the officer sees the names (Q23);
+  5. on a tie the higher level of the mentor's main, then the name.
+  Same data, same pairs on every officer client.
+- **How many**: for each new member at most 3 mentors; a mentor appears as the **first choice** of at most `Mentors.MAX_PER_MENTOR` = 3 new members, assigned in order of joining (the oldest first): beyond that, the first choice goes to the next, so a heavily played mentor does not get everyone.
+- **What is shown**: next to each new member the mentors with the reason ("2 h together", "plays with the same people", "same group", "usually online at the same hours"), or "No play together yet" when the graph says nothing; *Whisper* for the mentor and for the new member. No pair is accepted or recorded: the officer talks to the two in the game.
+- **Only who offered**: the computation starts from the list of live offers at the moment of the computation; an account without an offer, or with `off`, is never a suggested mentor (M12.5 criterion).
 
-I minuti di gioco insieme sono dati che ogni client riceve (`coplay` va a tutta la gilda, SPEC-03 §4): tenere le coppie per gli ufficiali è una **regola dell'interfaccia**, come i nomi del censimento (SPEC-10 Q17) e la mappa dei gruppi (Q3), e *What I share* lo dice (§8). Il co-play non ha interruttori ([ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md)).
+The minutes of play together are data that every client receives (`coplay` goes to the whole guild, SPEC-03 §4): keeping the pairs for officers is an **interface rule**, like the census names (SPEC-10 Q17) and the group map (Q3), and *What I share* says so (§8). Co-play has no switches ([ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md)).
 
-### 6.5 Come è fatta (M12.5)
+### 6.5 How it is built (M12.5)
 
-- `Data/Mentors.lua` (`ns.Mentors`) e `UI/Mentors.lua` (`ns.MentorsView`). *Offer to mentor new members* scrive subito un'offerta senza argomenti; *Edit* apre la finestra con gli argomenti e la nota (a capo e caratteri di controllo diventano spazi, il `|` si toglie, oltre 80 byte non si salva). *Leave* scrive `off` per ogni offerta viva dell'account. Da un altro personaggio dell'account *Edit* e *Leave* agiscono sull'offerta esistente.
-- La modalità *Mentors* è la quinta della vista *Reputation* (ordine 50), con la casella di ricerca per nome. La riga di *What I share* mostra l'offerta senza interruttori (dal 2026-11-30, [ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md)): ci si offre e ci si ritira nella pagina *Mentors*.
-- Le coppie: `Mentors:Newcomers` (prove aperte e ingressi degli ultimi 30 giorni; l'ordine d'ingresso è il primo ingresso recente, altrimenti l'inizio della prova), `Mentors:Pairs` (calcolo a ogni apertura sul grafo di `Social:Result()`; finché il grafo non è calcolato la pagina lo dice), `Availability:Common` per le ore in comune. I motivi mostrati sono tutti quelli veri; *No play together yet* quando il grafo non dice nulla. Un mentore che è già la prima scelta di 3 può comparire come secondo o terzo.
-- Limite noto: un account con un ingresso recente conta come nuovo anche se quell'ingresso è di un alt di un membro di vecchia data (la regola di §6.4 guarda la cronologia, non l'accoglienza), e in quei 30 giorni non è suggerito come mentore.
-- La demo (§8) aggiunge cinque offerte a `D.recruit.mentor`.
+- `Data/Mentors.lua` (`ns.Mentors`) and `UI/Mentors.lua` (`ns.MentorsView`). *Offer to mentor new members* writes at once an offer without topics; *Edit* opens the window with topics and the note (line breaks and control characters become spaces, the `|` is removed, over 80 bytes it is not saved). *Leave* writes `off` for every live offer of the account. From another character of the account *Edit* and *Leave* act on the existing offer.
+- The *Mentors* mode is the fifth of the *Reputation* view (order 50), with the search box by name. The *What I share* row shows the offer without switches (since 2026-11-30, [ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md)): one offers and withdraws in the *Mentors* page.
+- The pairs: `Mentors:Newcomers` (open trials and joins of the last 30 days; the order of joining is the first recent join, otherwise the start of the trial), `Mentors:Pairs` (computed at every opening on the graph of `Social:Result()`; until the graph is computed the page says so), `Availability:Common` for the common hours. The reasons shown are all the true ones; *No play together yet* when the graph says nothing. A mentor who is already the first choice of 3 can appear as the second or third.
+- Known limit: an account with a recent join counts as new even if that join is of an alt of a long-standing member (the rule of §6.4 looks at the history, not at the welcome), and in those 30 days it is not suggested as a mentor.
+- The demo (§8) adds five offers to `D.recruit.mentor`.
 
-## 7. Traffico
+## 7. Traffic
 
-Stima per la gilda di 50 client di [SPEC-02 §4](SPEC-02-network-protocol.md#4-synchronisation):
+Estimate for the 50-client guild of [SPEC-02 §4](SPEC-02-network-protocol.md#4-synchronisation):
 
-| Parte | Dove viaggia | Stima |
+| Part | Where it travels | Estimate |
 |---|---|---|
-| Testo di reclutamento | da nessuna parte | 0 |
-| Accoglienza | da nessuna parte | 0 |
-| Coppie suggerite | da nessuna parte (calcolate sui dati che il client ha) | 0 |
-| `trials` | solo `OFFICER` e whisper tra ufficiali (TRI-02) | una prova circa 120 B sul filo, una nota fino a circa 900 B; qualche scrittura a settimana; una voce di 11 byte nel riepilogo `m` di `OHELLO`: meno di **2 B/min** per ufficiale |
-| `mentor` | `GUILD`, nel riepilogo a parte suo (`mn`/`mnb`; nella `v0.12.0` con il censimento degli addon) | circa 150 B sul filo per record, scritto solo da un clic; a gilda allineata il costo misurato è sotto il rumore della misura; al primo scambio vedi sotto |
+| Recruitment text | nowhere | 0 |
+| Welcome | nowhere | 0 |
+| Suggested pairs | nowhere (computed on the data the client has) | 0 |
+| `trials` | only `OFFICER` and whisper between officers (TRI-02) | a trial about 120 B on the wire, a note up to about 900 B; a few writes a week; an entry of 11 bytes in the `m` summary of `OHELLO`: less than **2 B/min** per officer |
+| `mentor` | `GUILD`, in its own summary (`mn`/`mnb`; in `v0.12.0` with the addon census) | about 150 B on the wire per record, written only by a click; with the guild aligned the measured cost is below the measurement noise; at the first exchange see below |
 
-**Il primo scambio.** Il giorno in cui si accende `recruit` nessun record di `trials` o `mentor` esiste: le offerte e le prove nascono dai clic, sparse nei giorni seguenti, quindi M12 **non si somma** al primo scambio delle mappe della disponibilità né a quello del manuale. Il tetto resta quello accettato dal proprietario per il primo scambio (SPEC-10 Q26, R17): la media fino a circa **550 B/min** e il client più carico al picco misurato (2,3 KB/min); a gilda allineata la media al massimo **450 B/min** e il client più carico **2 KB/min** ([SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10)). Il limite **non sale per M12**.
+**The first exchange.** On the day `recruit` is turned on no `trials` or `mentor` record exists: offers and trials are born from clicks, scattered over the following days, so M12 **does not add** to the first exchange of the availability maps nor to that of the handbook. The ceiling stays the one the owner accepted for the first exchange (SPEC-10 Q26, R17): the average up to about **550 B/min** and the busiest client at the measured peak (2.3 KB/min); with the guild aligned the average at most **450 B/min** and the busiest client **2 KB/min** ([SPEC-09 §7](SPEC-09-quality-release.md#7-shared-traffic-budget-m10)). The limit **does not rise for M12**.
 
-**Misurato in M12.5** (`Tests/test_mentors.lua`, `recruit` acceso, lo scenario di M10.8: 50 client, 45 minuti, un account su dieci che entra nell'elenco dei mentori e ne esce, cioè dieci scritture, molte più delle poche a settimana attese). A gilda allineata: media **318 B/min** (324 senza mentori), il più carico 774 B/min, dentro i limiti. Al primo scambio delle mappe: media **560 B/min** (530 senza), il più carico 2667 (2353); sui semi 42–45 media 543–583 B/min, il più carico fino a 2667. La riduzione prevista (il riepilogo a parte) è applicata e abbassa il picco del più carico (da 3353 a 2667) ma non la media: supera di poco i 550 B/min accettati per il primo scambio con Q26. Il proprietario ha accettato per questo scenario fino a **600 B/min** di media e **2816 B/min** per il client più carico (2026-11-26, [SPEC-10 Q39](SPEC-10-risks-open-questions.md)), e il test li fa rispettare; il resto dei limiti non cambia. M12.3 misura le prove nel simulatore degli ufficiali di M8.2 (`Tests/test_sync_sim.lua`): nessun record su `GUILD` né in whisper a un membro, e il traffico degli insiemi degli ufficiali sotto i 150 B/min per ufficiale di SPEC-12 §1.5.
+**Measured in M12.5** (`Tests/test_mentors.lua`, `recruit` on, the M10.8 scenario: 50 clients, 45 minutes, one account in ten that enters the mentor list and leaves it, that is ten writes, many more than the few a week expected). With the guild aligned: average **318 B/min** (324 without mentors), the busiest 774 B/min, within the limits. At the first exchange of the maps: average **560 B/min** (530 without), the busiest 2667 (2353); on seeds 42–45 average 543–583 B/min, the busiest up to 2667. The foreseen reduction (the separate summary) is applied and lowers the peak of the busiest (from 3353 to 2667) but not the average: it slightly exceeds the 550 B/min accepted for the first exchange with Q26. For this scenario the owner accepted up to **600 B/min** average and **2816 B/min** for the busiest client (2026-11-26, [SPEC-10 Q39](SPEC-10-risks-open-questions.md)), and the test enforces them; the rest of the limits do not change. M12.3 measures the trials in the officers' simulator of M8.2 (`Tests/test_sync_sim.lua`): no record on `GUILD` nor in whisper to a member, and the traffic of the officers' sets under the 150 B/min per officer of SPEC-12 §1.5.
 
-**Dal 2026-11-30** ([SPEC-10 Q122](SPEC-10-risks-open-questions.md)) i tetti di questo primo scambio sono **650 B/min** di media e **3072 B/min** per il client più carico (misurati 603 e 2824).
+**Since 2026-11-30** ([SPEC-10 Q122](SPEC-10-risks-open-questions.md)) the ceilings of this first exchange are **650 B/min** average and **3072 B/min** for the busiest client (measured 603 and 2824).
 
-## 8. *What I share*, diagnostica, demo, backup
+## 8. *What I share*, diagnostics, demo, backup
 
-- **What I share** ([SPEC-11 §5](SPEC-11-data-trust.md#5-pannello-cosa-condivido-m76)), con `ShareModel.Add` e `def.feature = "recruit"`:
-  - riga **Mentor offer** / *Offerta di mentore* (`mentor`): a chi *the whole guild*; il contenuto: offerta valida o no, argomenti, nota, con `rev` ed età; l'interruttore è l'offerta stessa (*Offer to mentor new members* / *Offriti come mentore ai nuovi membri*, spento di predefinito); la nota dice: "Officers may see you suggested as a mentor for new members, from the time you played together." Con l'offerta spenta e un record `off` la riga dice che l'uscita è stata mandata;
-  - riga **Welcome checklist** / *Lista di benvenuto*: *only on this computer*, nessun interruttore (non si manda nulla);
-  - per gli ufficiali, la riga *Officer tools* di SPEC-12 §7 aggiunge le prove scritte da questo personaggio e le sue note di prova (**conteggi**, mai il testo), a chi *officers, on the officer channel* (o *only on this computer* finché il canale non è provato);
-  - il testo di reclutamento non compare: non si condivide (le due righe dell'ufficiale restano sul computer).
-- **`/accord debug`**: per `trials` e `mentor` il numero di record e i rifiuti per motivo; per l'accoglienza il segno usato (`seen`, `log`, `none`) e se le funzioni del registro della gilda ci sono. Mai nomi, GUID o testi (SPEC-09 §6).
-- **Demo** (M7.4, `Data/Demo.lua`): ogni passo aggiunge la sua parte alla gilda inventata: M12.2 una season aperta con le sue dichiarazioni, una composizione obiettivo con due mancanze e la pagina *Guild info* (solo con `recruit` acceso); M12.3 tre prove (una che finisce oggi, una prorogata, una chiusa) con due note; M12.4 la lista di un personaggio nuovo con due voci spuntate; M12.5 cinque offerte di mentore e i nuovi membri con le coppie. Nella demo nulla si manda.
-- **Backup** (M7.5): nessuna delle parti di M12 entra nel backup personale; l'offerta di mentore torna dalla sincronizzazione (la tengono gli altri client), le prove sono dati degli ufficiali, la lista è locale.
+- **What I share** ([SPEC-11 §5](SPEC-11-data-trust.md#5-what-i-share-panel-m76)), with `ShareModel.Add` and `def.feature = "recruit"`:
+  - row **Mentor offer** / *Offerta di mentore* (`mentor`): to whom *the whole guild*; the content: offer valid or not, topics, note, with `rev` and age; the switch is the offer itself (*Offer to mentor new members* / *Offriti come mentore ai nuovi membri*, off by default); the note says: "Officers may see you suggested as a mentor for new members, from the time you played together." With the offer off and an `off` record the row says that the exit was sent;
+  - row **Welcome checklist** / *Lista di benvenuto*: *only on this computer*, no switch (nothing is sent);
+  - for officers, the *Officer tools* row of SPEC-12 §7 adds the trials written by this character and their trial notes (**counts**, never the text), to whom *officers, on the officer channel* (or *only on this computer* until the channel is proven);
+  - the recruitment text does not appear: it is not shared (the officer's two lines stay on the computer).
+- **`/accord debug`**: for `trials` and `mentor` the number of records and the rejections by reason; for the welcome the sign used (`seen`, `log`, `none`) and whether the guild log functions are there. Never names, GUIDs or texts (SPEC-09 §6).
+- **Demo** (M7.4, `Data/Demo.lua`): each step adds its part to the invented guild: M12.2 an open season with its declarations, a target composition with two gaps and the *Guild info* page (only with `recruit` on); M12.3 three trials (one ending today, one extended, one closed) with two notes; M12.4 the list of a new character with two entries ticked; M12.5 five mentor offers and the new members with the pairs. In the demo nothing is sent.
+- **Backup** (M7.5): none of the M12 parts goes into the personal backup; the mentor offer comes back from synchronisation (the other clients hold it), trials are officer data, the list is local.
 
-## 9. Test per passo
+## 9. Tests per step
 
-| Passo | File | Casi |
+| Step | File | Cases |
 |---|---|---|
-| M12.2 | `Tests/test_recruit.lua` | il testo cambia quando cambiano le mancanze (una dichiarazione, l'obiettivo, la fonte FDCP); mancanze di MS1, non di MS2; descrizione dal primo paragrafo di `P:info`, con i collegamenti ridotti a testo, tagliata sulla parola; parti mancanti con il motivo (nessuna season, nessun obiettivo, nessuna mancanza, pagina assente o modello, `raid` o `season` spenti); `chat` entro 255 byte e `discord` entro 1900 caratteri anche con testo italiano; nessun `|`; nessuna funzione di invio chiamata (REC-01); solo ufficiali; interruttore spento |
-| M12.3 | `Tests/test_trials.lua` | solo ufficiali scrivono e ricevono; un membro rifiuta ogni record, anche il proprio; mai su `GUILD` né in whisper a un membro (ogni messaggio del simulatore), solo su questo computer senza S5; proroga sì, riapertura e accorciamento no (`locked`); una nota per ufficiale, solo il suo autore; il promemoria compare il giorno della fine, una volta, anche dopo un `/reload` e un secondo accesso, e di nuovo dopo una proroga; la riga sparisce alla chiusura; chi esce dalla gilda; OFF-10 cancella le prove; interruttore spento |
-| M12.4 | `Tests/test_onboarding.lua` | un personaggio entrato con Accord già installato ha la lista; uno che era in gilda quando la gilda ha cominciato a usare Accord no (ONB-02); un alt di un account già in gilda no (ONB-03); il segno del registro della gilda con il client finto e senza le funzioni; ogni voce si spunta da sola e non torna indietro; voci nascoste quando non si possono fare; *Dismiss* per sempre; 30 giorni; nulla si manda; `/accord welcome` per chiunque |
-| M12.5 | `Tests/test_mentors.lua` | solo la propria offerta (MEN-01), uno per account, ritmo; si esce in ogni momento e l'uscita arriva a tutti; solo chi si è offerto è suggerito; punteggio e ordine deterministici sullo stesso grafo; al massimo 3 per nuovo membro e 3 prime scelte per mentore; le coppie solo sul client di un ufficiale, mai in un record o in un messaggio; traffico nel simulatore (§7); interruttore spento |
+| M12.2 | `Tests/test_recruit.lua` | the text changes when the gaps change (a declaration, the target, the FDCP source); gaps of MS1, not of MS2; description from the first paragraph of `P:info`, with links reduced to text, cut on the word; missing parts with the reason (no season, no target, no gap, page absent or template, `raid` or `season` off); `chat` within 255 bytes and `discord` within 1900 characters even with Italian text; no `|`; no send function called (REC-01); officers only; switch off |
+| M12.3 | `Tests/test_trials.lua` | only officers write and receive; a member rejects every record, even their own; never on `GUILD` nor in whisper to a member (every message of the simulator), only on this computer without S5; extension yes, reopening and shortening no (`locked`); one note per officer, only its author; the reminder appears on the end day, once, even after a `/reload` and a second login, and again after an extension; the row disappears on closing; whoever leaves the guild; OFF-10 deletes the trials; switch off |
+| M12.4 | `Tests/test_onboarding.lua` | a character that joined with Accord already installed has the list; one who was in the guild when the guild started using Accord does not (ONB-02); an alt of an account already in the guild does not (ONB-03); the guild log sign with the mock client and without the functions; each entry ticks itself off and does not go back; entries hidden when they cannot be done; *Dismiss* forever; 30 days; nothing is sent; `/accord welcome` for anyone |
+| M12.5 | `Tests/test_mentors.lua` | only the own offer (MEN-01), one per account, pace; one leaves at any moment and the exit reaches everyone; only who offered is suggested; deterministic score and order on the same graph; at most 3 per new member and 3 first choices per mentor; the pairs only on an officer's client, never in a record or in a message; traffic in the simulator (§7); switch off |
 
-## 10. Cosa resta da verificare nel client
+## 10. What remains to verify in the client
 
-Nella prova di M12.9 (`docs/checklists/M12.md`):
+In the M12.9 test (`docs/checklists/M12.md`):
 
-- il criterio di uscita: un ufficiale copia un testo di reclutamento costruito dalle mancanze della season; un membro in prova compare nel Centro azioni quando la prova finisce; un nuovo membro vede la lista di benvenuto;
-- che la riga `chat` di 255 byte, con lettere accentate, entri intera nella casella della chat del gioco e in un canale, e il testo `discord` incollato in Discord;
-- il registro degli eventi della gilda su Forever: se `QueryGuildEventLog`, `GetNumGuildEvents` e `GetGuildEventInfo` globali esistono, se un membro semplice li può leggere, se l'ingresso del proprio personaggio c'è e con quale età; senza, solo chi aveva Accord prima di entrare vede la lista da sola (SPEC-10 R19);
-- che la gilda del personaggio si legga subito dopo l'ingresso (`GUILD_CHANGED`, `PLAYER_GUILD_UPDATE`) e il segno `seen` nasca al momento giusto;
-- il canale degli ufficiali (S5) per le prove e le note, e un membro che non le riceve;
-- il giorno della fine di una prova: il promemoria parte alle 00:00 UTC del giorno `ends` (l'una o le due di notte in Italia), con l'ora del server; da controllare che la data mostrata, UTC come nella cronologia, sia quella che l'ufficiale si aspetta;
-- con FDCP come fonte, che `GetMember` sul client di un membro dica se il suo personaggio è nel pool (voce `season` dell'accoglienza);
-- le coppie suggerite con il gioco di gruppo reale di una gilda (una serata di dungeon con un nuovo membro);
-- *Whisper* dalla modalità *Mentors* e dai suggerimenti (anche con un nome con lo spazio), e l'aspetto della modalità, della finestra dell'offerta e del terzo selettore della pagina *Trials*.
+- the exit criterion: an officer copies a recruitment text built from the season's gaps; a member on trial appears in the Action Center when the trial ends; a new member sees the welcome list;
+- that the 255-byte `chat` line, with accented letters, fits whole in the game's chat box and in a channel, and the `discord` text pasted in Discord;
+- the guild event log on Forever: whether the global `QueryGuildEventLog`, `GetNumGuildEvents` and `GetGuildEventInfo` exist, whether a plain member can read them, whether the own character's join is there and with which age; without them, only whoever had Accord before joining sees the list by itself (SPEC-10 R19);
+- that the character's guild is read right after the join (`GUILD_CHANGED`, `PLAYER_GUILD_UPDATE`) and the `seen` sign is born at the right moment;
+- the officer channel (S5) for trials and notes, and a member who does not receive them;
+- the end day of a trial: the reminder leaves at 00:00 UTC of day `ends` (one or two in the morning in Italy), with the server time; to check that the date shown, UTC as in the history, is the one the officer expects;
+- with FDCP as source, that `GetMember` on a member's client says whether their character is in the pool (the `season` entry of the welcome);
+- the suggested pairs with the real group play of a guild (a dungeon evening with a new member);
+- *Whisper* from the *Mentors* mode and from the suggestions (also with a name with a space), and the look of the mode, of the offer window and of the third selector of the *Trials* page.

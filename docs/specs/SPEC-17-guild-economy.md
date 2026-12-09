@@ -432,7 +432,7 @@ Every step that writes a set measures it in the simulator (`Tests/test_sync_sim.
 
 ## 11. *What I share*, appearance, diagnostics, demo
 
-- **What I share** ([SPEC-11 §5](SPEC-11-data-trust.md#5-pannello-cosa-condivido-m76)), with `ShareModel.Add` and `def.feature = "econ"`:
+- **What I share** ([SPEC-11 §5](SPEC-11-data-trust.md#5-what-i-share-panel-m76)), with `ShareModel.Add` and `def.feature = "econ"`:
   - **Craft orders** / *Ordini di crafting* (`orders`): to whom *the whole guild*; the content: one's own orders and one's own crafter parts, with state, price and note; no switch (orders are made with a click);
   - **Wishlist** / *Lista dei desideri* (`wish`): *the whole guild*; the entries with quantity and expiry;
   - **Buy and sell posts** / *Annunci compro/vendo* (`board`): *the whole guild*; the ads and the replies;
