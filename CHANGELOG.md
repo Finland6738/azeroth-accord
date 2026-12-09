@@ -14,7 +14,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Documentation
 
-- **Documentation is in English only.** `README.it.md` is removed, and so is the rule that asked for an Italian twin of the README; `tools/check_docs.py` now fails if the file comes back. The specification in `docs/specs/` stays in Italian for now. The addon interface keeps its nine languages ([ADR 0047](docs/adr/0047-documentation-in-english-only.md), amends [ADR 0015](docs/adr/0015-interface-and-documentation-languages.md)).
+- **Documentation is in English only.** `README.it.md` is removed, and so is the rule that asked for an Italian twin of the README; `tools/check_docs.py` now fails if the file comes back. The specification in `docs/specs/` is translated to English too, so all repository documentation is English. The addon interface keeps its nine languages ([ADR 0047](docs/adr/0047-documentation-in-english-only.md), amends [ADR 0015](docs/adr/0015-interface-and-documentation-languages.md)).
 
 ### Fixed
 

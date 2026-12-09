@@ -13,7 +13,7 @@
 1. **Repository documentation is English only.** `README.it.md` is removed and no file may replace it. The README, the wiki, the ADRs, the changelog, issues and pull requests are in English.
 2. `tools/check_docs.py` fails if `README.it.md` exists, as it already fails on an Italian wiki page `docs/wiki/<Page>-it.md`. The rule that a step updates the Italian README is removed from `CLAUDE.md`, `ROADMAP.md`, the pull request template, `docs/RELEASING.md` and `tools/check_pr_docs.py`.
 3. **The addon interface stays in nine languages** ([ADR 0039](0039-nine-interface-languages-client-language-or-account-setting.md)); nothing changes in `AzerothAccord/Locale/`.
-4. The specification in `docs/specs/` stays in Italian until the owner decides otherwise.
+4. The specification in `docs/specs/` was in Italian at first; the owner decided on 2026-12-09 to translate it as well, so it is now in English too and all repository documentation is English only. Translating the headings changed their anchors, and the links to them were updated.
 
 ## Consequences
 

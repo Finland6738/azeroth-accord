@@ -4,7 +4,7 @@ Thank you for your interest! This guide explains how to report problems, propose
 
 ## Language
 
-Issues, pull requests, commit messages and public documentation are in **English**. The internal specification in `docs/specs/` is in Italian ([ADR 0015](docs/adr/0015-interface-and-documentation-languages.md)).
+Issues, pull requests, commit messages and public documentation are in **English**. The specification in `docs/specs/` is in English too ([ADR 0047](docs/adr/0047-documentation-in-english-only.md)).
 
 ## Contents
 
@@ -51,7 +51,7 @@ python -X utf8 Tests/run_tests.py          # all offline tests, from M1.2
 
 - One branch per step or fix from an up-to-date `main`: `step/m<N>-<k>-<name>`, `fix/<name>`, `docs/<name>`, `chore/<name>`.
 - Small commits with clear messages in English.
-- Every pull request updates **in the same PR**: `CHANGELOG.md` ("Unreleased"), the affected docs (specs, ADRs and the ADR index, both READMEs) and **the wiki pages in `docs/wiki/` for any user-visible change**. The *Docs rule* check enforces it for changes to the addon ([ADR 0014](docs/adr/0014-automatic-rules-ci-docs-rule-wiki-sync.md)).
+- Every pull request updates **in the same PR**: `CHANGELOG.md` ("Unreleased"), the affected docs (specs, ADRs and the ADR index, the README) and **the wiki pages in `docs/wiki/` for any user-visible change**. The *Docs rule* check enforces it for changes to the addon ([ADR 0014](docs/adr/0014-automatic-rules-ci-docs-rule-wiki-sync.md)).
 - The wiki is **never edited on GitHub**: it is published from `docs/wiki/` after every merge ([ADR 0013](docs/adr/0013-github-wiki-generated-from-docs-wiki.md)).
 - A pull request reaches `main` as one squashed commit when `Tests` and `Docs rule` are green; the maintainer squashes external contributions the same way, keeping the contributor as co-author.
 - The maintainer's steps are shipped with `tools/ship_step.py` ([ADR 0012](docs/adr/0012-git-flow-and-automated-shipping.md)).
