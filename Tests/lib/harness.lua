@@ -177,6 +177,9 @@ function H.boot(opts)
 	-- traffic counts stay exact); the simulator switches it on for its clients (Sim.new option `sync`).
 	local addonObject = E.AzerothAccord
 	if addonObject and addonObject.Sync then addonObject.Sync.AUTO = H.autoSync == true end
+	-- The sync levels (M25.7, SPEC-28 SYN-22): off unless a test asks (Sim.new option `levels`, Tests/test_sync_levels.lua),
+	-- so a single-client test still asks for every set it is behind on, as before the levels.
+	if addonObject and addonObject.Sync then addonObject.Sync.LEVELS = H.syncLevels == true end
 	-- The gaps that keep the roster, the Action Center and the login summary from reading again a moment after their
 	-- last read (2026-12-06) are off: the tests change something and look at once. Tests/test_read_gaps.lua sets them.
 	if addonObject and addonObject.Roster then

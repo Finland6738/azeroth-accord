@@ -261,6 +261,12 @@ function Store:MemberByGUID(guid)
 	return roster.byGUID[guid]
 end
 
+-- The roster by GUID (guid -> entry), to read only: the map of the sync's group keys (Net/Sync.lua, sync levels, M25.7).
+function Store:RosterGUIDs()
+	if roster.dirty then self:IndexRoster() end
+	return roster.byGUID
+end
+
 -- The account token a character published about itself (its own `accounts` record), or nil. For grouping and display
 -- only: the token is public, so it proves nothing (see SameAccount).
 function Store:TokenOf(guid)

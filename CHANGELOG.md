@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (M25.7: sync levels and loading state)
+
+A client no longer downloads the guild's whole archive after login ([SPEC-28 §5](docs/specs/SPEC-28-sync-v2.md), SYN-21, SYN-22, §12 point 3). Still protocol 2. Nothing stored is rewritten.
+
+- **The level "always"** is synced in the background, within 15–30 minutes of login (usually much sooner): who is online with Accord, `accounts`, bank requests, raid events and announcements (`news`, `motd`), and the guild's switches (`guildcfg`, `community`), which every module reads. Gatherings are short-lived and still go out live; applications are an officers' set and keep their own exchange.
+- **Every other set is asked for when a page that shows it opens** (recipes, the bank, quests, the handbook, builds, polls and the rest), then kept up to date for the rest of the session. A newcomer receives only the level "always" until it opens a page.
+- **A page that waits says so** ([SPEC-09](docs/specs/SPEC-09-quality-release.md)): it shows what it already has, the sync line says "loading this page from the guild", and its refresh button shows an hourglass (still clickable). Two new texts in the nine languages.
+- **How it travels.** A request for groups of which a client syncs only some sets carries `ls` (those sets, once) and `lh` (for each group, the newest time it holds of each of them). The provider sends only their newer records, or answers `NACK` with `n` ("nothing newer"), which counts as an answer: no next provider, no silence, no repeat until a newer version is heard. An answer for some sets serves a later request for the same sets within a minute, as whole answers already did. The presence reply to a newcomer lists only the groups in which the replier holds newer records of the level "always". The handbook and the builds kit are asked for only once their page opened (no more `HB_REQ_AFTER` wait then).
+- `/accord debug` (Sync section) has a new line: the levels, the sets opened by a page, the groups not asked for or asked for some sets, and the "nothing newer" answers. Counts only.
+- In the simulator (`Tests/test_sync_levels.lua`) a newcomer receives the accounts of the others and none of their contacts until the roster opens, then the contacts within a minute; a provider with nothing newer says so and nobody counts as silent. In the 50-client run of `Tests/test_sync_sim.lua` (seed 42, the same churn as M25.6) with the levels: **busiest officer 1072 B/min instead of 1874** (the open point of M25.6), average 334 B/min instead of 397, steady state 79 B/min; the level "always" of everyone converges after the mass login in 956 s (one record waits for an officer or its author: no vouched row), 8.8 KB per login. The run without the levels is unchanged. Other seeds of earlier drafts of this step gave 1152–1173 B/min for the busiest officer. Not verified in the real client.
+
 ### Changed (M25.6: choice of provider and service limits)
 
 How a client that is behind picks and changes the guildmate it asks, and how much a guildmate serves at once ([SPEC-28 §7](docs/specs/SPEC-28-sync-v2.md), SYN-42…SYN-44). Still protocol 2. Nothing stored is rewritten.

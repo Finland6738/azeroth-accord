@@ -245,6 +245,16 @@ Sync.BUSY_QUEUE = 10                -- messages waiting in the send queue from w
                                     -- offer itself to a newcomer and says NACK to requests, so the next provider serves
 Sync.OFFICER_REPLIERS = 2           -- officers chosen by hash who answer a newcomer for the groups of others too (sync v2)
 Sync.HI_REPLIERS = 1                -- peers chosen by hash who answer a newcomer for the groups of others (sync v2)
+-- Sync levels (SPEC-28 §5, SYN-21, SYN-22; M25.7). The level "always" is synced in the background after login: the sets
+-- of ALWAYS (the client presence is the HELLO itself; the gatherings, `rally`, are short-lived and go out live; the
+-- applications, `gapp`, are an officers' set of OHELLO, which the levels do not touch). Every other set is synced only
+-- once a page that shows it opened in this session (Sync:Want, called by UI/Shell.lua). `guildcfg` and `community` are
+-- in "always" too: they are the guild's switches, which every module reads, not the data of a page. LEVELS is false
+-- only in the offline tests that do not ask for it (Tests/lib/harness.lua): there every set is wanted, as before.
+Sync.LEVELS = true
+Sync.ALWAYS = { accounts = true, bankreq = true, raidev = true, news = true, motd = true, guildcfg = true, community = true }
+Sync.LOAD_MAX = 60                  -- seconds a request keeps its page "loading" at most (no answer, no NACK)
+Sync.KINDS_EVERY = 60               -- seconds before the map of group keys is built again for a key it does not know
 
 if ns.Codec then
 	ns.Codec:RegisterType("BHELLO", { b = "string" })
@@ -309,6 +319,10 @@ local function resetState()
 		                       -- answer ("A|<asker>") keeps the place until it ends
 		serveWait = {},        -- requests waiting for a place: { msg, sender, lk, need, at } (SYN-44: the one that needs most first)
 		serveTimer = nil,
+		open = {},             -- set -> when a page that shows it first opened in this session (sync levels, SYN-22)
+		later = {},            -- "<set>|<sender>" -> { theirs, keys }: handbook or builds kit behind, kept for when its page opens
+		pendingKey = {},       -- group key -> when it was last asked for (a page waits for it: Sync:Loading)
+		keyKinds = nil, keyKindsAt = nil, keyKindsN = nil,   -- group key -> summary kind, from the roster (kindOfKey)
 		reqTimer = nil,
 		held = 0,              -- messages waiting in the executor (Core/Executor.lua; in combat, #580)
 		groups = nil,          -- [restricted] = author -> group, kept up to date record by record (Sync:Groups)
@@ -326,7 +340,8 @@ local function resetState()
 				streamMessages = 0, pushRepeats = 0, pushRepeatSets = {}, reqRepeats = 0, answersServed = 0,
 			reqToOwn = 0, reqToMembers = 0, reqToOfficers = 0, nacksSent = 0, nacksHeard = 0, hints = 0, tooManyTries = 0,
 			hiSent = 0, hiSkipped = 0, answersWhole = 0, answersNewer = 0, recAnswers = 0, noVoucher = 0,
-			silences = 0, backoffs = 0, reqServed = 0, serveQueued = 0, serveWaited = 0, serveFull = 0, serveEvicted = 0 },
+			silences = 0, backoffs = 0, reqServed = 0, serveQueued = 0, serveWaited = 0, serveFull = 0, serveEvicted = 0,
+			levelSkipped = 0, levelPartial = 0, nothingNewSent = 0, nothingNewHeard = 0, pagesOpened = 0 },
 	}
 	Sync.state = state
 	if ns.Transport and ns.Transport.PauseTypes then ns.Transport:PauseTypes(nil) end
@@ -475,6 +490,94 @@ local function speaksAuction() return speaks("auction") end
 -- (the sets of M13), "mn" (the mentor offers), "bt" (the sets of M14), "au" (the auctions), nil (the summary per author).
 local HB, RC, EC, MN, BT, AU = "hb", "rc", "ec", "mn", "bt", "au"
 local function sameKind(g, extra) return (g.extra or false) == (extra or false) end
+
+---------------------------------------------------------------------------------------------------------------------
+-- Sync levels (SPEC-28 §5, SYN-21, SYN-22; M25.7)
+---------------------------------------------------------------------------------------------------------------------
+-- A group holds the records of one summary kind of one author: "base" (the summary per author), "extra", "handbook",
+-- "catalogue", "econ", "mentor", "bulletin", "auction" or a kind of Sync.OWN. The key alone does not say which (a hash),
+-- so the kinds of the keys are read from the roster: for every member, the key of each kind's group name.
+local PREFIXES = { { "", "base" }, { "+", "extra" }, { "#", "handbook" }, { "%", "catalogue" }, { "$", "econ" },
+	{ "&", "mentor" }, { "~", "bulletin" }, { "^", "auction" } }
+for _, k in ipairs(Sync.OWN) do PREFIXES[#PREFIXES + 1] = { k.prefix, k.kind } end
+local KIND_OF_EXTRA = { [true] = "extra", hb = "handbook", rc = "catalogue", ec = "econ", mn = "mentor", bt = "bulletin",
+	au = "auction" }
+
+-- The summary kind of one of this client's groups.
+local function kindOfGroup(g)
+	if g.extra == nil then return "base" end
+	if KIND_OF_EXTRA[g.extra] then return KIND_OF_EXTRA[g.extra] end
+	local own = ownByField[g.extra]
+	return own and own.kind or nil
+end
+
+-- The summary kind of group `key` (`mine`: this client's group of that key, when it holds one), or nil for an author
+-- who is not in the roster (who left the guild: an archive nobody asks for any more).
+local function kindOfKey(key, mine)
+	if mine then return kindOfGroup(mine) end
+	local map = state.keyKinds
+	local kind = map and map[key]
+	if kind then return kind end
+	local S, t = store(), now()
+	local guids = S.RosterGUIDs and S:RosterGUIDs() or {}
+	local n = 0
+	for _ in pairs(guids) do n = n + 1 end
+	-- built again when the roster grew, or a key is unknown and the last build is old enough
+	if map and n == state.keyKindsN and state.keyKindsAt and t - state.keyKindsAt < Sync.KINDS_EVERY then return nil end
+	map = {}
+	for guid in pairs(guids) do
+		for _, p in ipairs(PREFIXES) do map[Sync.KeyOf(p[1] .. guid)] = p[2] end
+	end
+	state.keyKinds, state.keyKindsAt, state.keyKindsN = map, t, n
+	return map[key]
+end
+
+-- The sets of each summary kind that enter a summary (not the short-lived ones nor the officer tools), in order.
+local kindSetsCache
+local function kindSets(kind)
+	if not kindSetsCache then
+		kindSetsCache = {}
+		local S = store()
+		for _, set in ipairs(S.SET_ORDER) do
+			if S.SETS[set] and not S.IsVolatile(set) and not S.IsOfficerTool(set) then
+				local k = S.SummaryKind(set) or "base"
+				kindSetsCache[k] = kindSetsCache[k] or {}
+				local list = kindSetsCache[k]
+				list[#list + 1] = set
+			end
+		end
+	end
+	return kindSetsCache[kind] or {}
+end
+
+-- true when this client syncs `set` now: its level is "always", or a page that shows it opened (or the levels are off).
+function Sync.Wanted(set)
+	if not Sync.LEVELS then return true end
+	return Sync.ALWAYS[set] == true or (state.open[set] ~= nil)
+end
+
+-- The sets of `kind` this client syncs now (active ones), and how many active sets the kind has.
+local function wantedOf(kind)
+	local S, want, total = store(), {}, 0
+	for _, set in ipairs(kindSets(kind)) do
+		if S.IsActive(set) then
+			total = total + 1
+			if Sync.Wanted(set) then want[#want + 1] = set end
+		end
+	end
+	return want, total
+end
+
+-- The newest time of this client's records of each set in `sets` in group `g` (-1 for a set it holds none of).
+local function heldPerSet(g, sets)
+	local out = {}
+	for _, set in ipairs(sets) do out[set] = -1 end
+	for _, e in ipairs(g and g.records or {}) do
+		local t = out[e[1]]
+		if t and (e[2].time or 0) > t then out[e[1]] = e[2].time or 0 end
+	end
+	return out
+end
 
 -- The groups of `groups` that are authors of the older sets (what decides between HELLO and BHELLO).
 local function authorCount(groups)
@@ -1510,6 +1613,7 @@ local function bestVersion(key)
 end
 
 local armRequests   -- below
+local aheadInAlways   -- below
 
 -- A provider failed for group `key` (NACK, or silence): the next one is tried, at most REQ_TRIES per round; then the group
 -- waits REQ_BACKOFF[round] seconds (growing) before a new round with every holder open again (SYN-42). Records of the
@@ -1581,13 +1685,27 @@ local function fireRequests()
 	local per, order = {}, {}
 	for key in pairs(state.wanted) do
 		local mine = byKey[key]
+		-- sync levels (SYN-22): a group of a kind none of whose sets this client syncs now is not asked for (its holders are
+		-- kept: Sync:Want asks when its page opens); one of a kind it syncs only some sets of asks for those sets (`l`)
+		local levels, skip = nil, false
+		if Sync.LEVELS then
+			local kind = kindOfKey(key, mine)
+			local want, total = {}, 0
+			if kind then want, total = wantedOf(kind) end
+			if #want == 0 then skip = true
+			elseif #want < total then levels = want end
+		end
+		if skip then state.stats.levelSkipped = state.stats.levelSkipped + 1 else
 		local best = bestVersion(key)
 		-- M25.1's rule, in v2: the same pair of versions (the newest known, the one held) is asked for once; when an answer
 		-- came and this client is still behind by the same pair, what came was not taken (a Store rule) and asking again
 		-- would bring the same. Only a newer version on either side asks again, or REQ_AGAIN later (an answer lost).
 		-- A member's copy that could not be checked (no vouched row) does not count: the author's account or an officer
 		-- is asked for the same pair then.
-		local sig = best and (best.t .. "|" .. best.d .. "|" .. (mine and (mine.t .. "|" .. mine.d) or "-"))
+		-- a request for some sets only leaves this client behind on the group: that pair is done until the newest version
+		-- or the sets wanted change, whatever this client holds then
+		local sig = best and (best.t .. "|" .. best.d .. "|" .. (levels and ("L|" .. concat(levels, ","))
+			or (mine and (mine.t .. "|" .. mine.d) or "-")))
 		local done = state.reqDone[key]
 		if done and (done.sig ~= sig or (now() - done.at >= Sync.REQ_AGAIN and (state.heardFor[key] or -1) < done.at)) then
 			done = nil   -- another pair, or nothing of the group came in REQ_AGAIN: the answer was lost
@@ -1611,13 +1729,18 @@ local function fireRequests()
 				end
 				p.keys[#p.keys + 1] = key
 				p.theirs[key] = best
+				if levels then
+					p.levels = p.levels or {}
+					p.levels[key] = levels
+				end
 				if kind == "own" then p.kind = "own" end
 			end
+		end
 		end
 	end
 	state.wanted = {}
 	sort(order)
-	local s = state.stats
+	local s, sent = state.stats, false
 	for _, name in ipairs(order) do
 		local p = per[name]
 		sort(p.keys)
@@ -1626,12 +1749,23 @@ local function fireRequests()
 		-- newest time with another digest: the difference is older)
 		-- `f` (REQ2's fingerprints, SPEC-28 §6): for a group held as new but different, the fingerprints of this client's
 		-- manifest rows of that author, so the provider sends only the sets whose rows differ
-		local w, have, fps = {}, {}, nil
+		-- sync levels (M25.7): for the groups of which this client syncs only some sets, `ls` lists those sets once (all such
+		-- groups of the request together) and `lh[i]` the newest time it holds of each of them in group i, in the order of
+		-- `ls` (-1: none held, or a set of another kind); `lh[i]` = -2 for a whole group. The provider sends only the newer
+		-- records of those sets, or says there is nothing newer (NACK `n`)
+		local w, have, fps, held, union = {}, {}, nil, nil, nil
 		for i, k in ipairs(p.keys) do
 			w[i] = p.theirs[k].t
 			local mine = byKey[k]
+			local sets = p.levels and p.levels[k]
 			have[i] = (mine and mine.t < p.theirs[k].t) and mine.t or -1
-			if mine and have[i] < 0 then
+			if sets then
+				have[i] = -1
+				held, union = held or {}, union or {}
+				held[i] = heldPerSet(mine, sets)
+				for _, set in ipairs(sets) do union[set] = true end
+				s.levelPartial = s.levelPartial + 1
+			elseif mine and have[i] < 0 then
 				local rows = rowsOfAuthor(mine.author)
 				if rows then
 					fps = fps or {}
@@ -1639,15 +1773,34 @@ local function fireRequests()
 				end
 			end
 		end
-		if send("WHISPER", { t = "REQ", s = "*", a = p.keys, w = w, h = have, f = fps }, { target = name }) then
+		local ls, lh
+		if held then
+			ls, lh = {}, {}
+			for set in pairs(union) do ls[#ls + 1] = set end
+			sort(ls)
+			for i = 1, #p.keys do
+				if held[i] then
+					local row = {}
+					for j, set in ipairs(ls) do row[j] = held[i][set] or -1 end
+					lh[i] = row
+				else
+					lh[i] = -2
+				end
+			end
+		end
+		if send("WHISPER", { t = "REQ", s = "*", a = p.keys, w = w, h = have, f = fps, ls = ls, lh = lh }, { target = name }) then
 			rememberAsked(name, p.keys, byKey, p.theirs)
 			armSilence(name, p.keys)
+			local at = now()
+			for _, k in ipairs(p.keys) do state.pendingKey[k] = at end
+			sent = true
 			s.requests = s.requests + 1
 			if p.kind == "own" then s.reqToOwn = s.reqToOwn + 1
 			elseif p.kind == "officer" then s.reqToOfficers = s.reqToOfficers + 1
 			else s.reqToMembers = s.reqToMembers + 1 end
 		end
 	end
+	if sent then emit("SYNC_LOADING") end   -- a page that waits says so (SYN-21, UI/Shell.lua)
 end
 
 armRequests = function()
@@ -1668,8 +1821,27 @@ end
 -- NACK2 (SPEC-28 §6, SYN-42): `sender` cannot serve the keys of msg.a: the next provider is tried, at most REQ_TRIES per
 -- group in REQ_TRIES_RESET seconds.
 local function onNack(msg, sender)
-	if type(msg.a) ~= "table" then return end
 	local lk = lowerName(sender)
+	-- `n` (sync levels, M25.7): the groups asked for some sets only, of which the provider holds nothing newer than this
+	-- client: answered, as if their records had come (no next provider, no silence, the page stops waiting)
+	if type(msg.n) == "table" then
+		local t = now()
+		state.stats.nothingNewHeard = state.stats.nothingNewHeard + 1
+		for i, key in ipairs(msg.n) do
+			if i > 500 then break end
+			if type(key) == "number" then
+				state.heardFor[key] = t
+				local tr = state.tries[key]
+				if tr then
+					if tr.timer then tr.timer:Cancel() end
+					state.tries[key] = nil
+				end
+			end
+		end
+		state.heardFrom[lk] = t
+		emit("SYNC_LOADING")
+	end
+	if type(msg.a) ~= "table" or not msg.a[1] then return end
 	state.stats.nacksHeard = state.stats.nacksHeard + 1
 	for i, key in ipairs(msg.a) do
 		if i > 500 then break end
@@ -1691,12 +1863,25 @@ end
 local function scheduleGuildReq(set, tag, sender, theirs, wanted)
 	if not next(wanted) then return end
 	local at = set .. "|" .. sender
+	-- sync levels (SYN-22): the handbook and the builds kit are asked for only once their page opened; until then what
+	-- `sender` holds newer is kept (Sync:Want asks for it then)
+	if not Sync.Wanted(set) then
+		local later = state.later[at]
+		if not later then later = { tag = tag, keys = {}, theirs = {} } state.later[at] = later end
+		for key in pairs(wanted) do
+			later.keys[key] = true
+			later.theirs[key] = theirs[key]
+		end
+		state.stats.levelSkipped = state.stats.levelSkipped + 1
+		return
+	end
 	local entry = state.hbreq[at]
 	if not entry then
 		entry = { keys = {}, theirs = {} }
 		state.hbreq[at] = entry
 		local wait = between(Sync.HB_REQ_DELAY)
-		if state.startedAt and Sync.HB_REQ_AFTER > 0 then
+		-- a page opened asks now; without the levels, not before HB_REQ_AFTER from the start
+		if state.startedAt and Sync.HB_REQ_AFTER > 0 and not (Sync.LEVELS and state.open[set]) then
 			wait = max(wait, Sync.HB_REQ_AFTER - (now() - state.startedAt))
 		end
 		entry.timer = after(wait, function()
@@ -1714,6 +1899,9 @@ local function scheduleGuildReq(set, tag, sender, theirs, wanted)
 			sort(list)
 			if send("WHISPER", { t = "REQ", s = set, g = 1, a = list }, { target = sender }) then
 				rememberAsked(sender, list, byKey, entry.theirs)
+				local t = now()
+				for _, key in ipairs(list) do state.pendingKey[key] = t end
+				emit("SYNC_LOADING")
 			end
 			if set == "handbook" then state.stats.hbRequests = state.stats.hbRequests + 1
 			else state.stats.bkRequests = state.stats.bkRequests + 1 end
@@ -1839,6 +2027,18 @@ local function officerReplier(targetGUID)
 	return true
 end
 
+-- Sync levels (M25.7): the presence reply only speeds up the level "always" (a page's sets are asked for when it opens,
+-- of the holders heard in the HELLOs), so it lists a group only when this client holds records of that level newer than
+-- the newcomer's newest record of the group. Without the levels every group ahead.
+aheadInAlways = function(g, theirs)
+	if not Sync.LEVELS then return true end
+	local since = theirs and theirs.t or -1
+	for _, e in ipairs(g.records or {}) do
+		if Sync.ALWAYS[e[1]] and (e[2].time or 0) > since then return true end
+	end
+	return false
+end
+
 local function greet(msg, sender, ahead, member)
 	if msg.j ~= 1 or not state.joined then return end
 	local key, t = lowerName(sender), now()
@@ -1949,7 +2149,7 @@ local function onHello(msg, sender)
 			if ((g.extra == nil and not legacy) or (g.extra == true and more ~= nil) or (g.extra == RC and recipes ~= nil)
 				or (g.extra == EC and economy ~= nil) or (g.extra == MN and mentors ~= nil)
 				or (g.extra == BT and bulletin ~= nil) or (g.extra == AU and auctions ~= nil)
-				or own[g.extra] ~= nil) and ahead(g, theirs[g.key]) then
+				or own[g.extra] ~= nil) and ahead(g, theirs[g.key]) and aheadInAlways(g, theirs[g.key]) then
 				aheadOf[#aheadOf + 1] = g
 			end
 		end
@@ -2454,6 +2654,34 @@ onReq = function(msg, sender, fromQueue)
 			if type(x) == "table" and type(x.k) == "number" and type(x.f) == "table" then askerRows[x.k] = x.f end
 		end
 	end
+	-- `ls`, `lh` (sync levels, M25.7): for group i with a list lh[i], only the sets of `ls`, each newer than its time there
+	local askerSets, levelSets
+	if not single and type(msg.ls) == "table" and type(msg.lh) == "table" then
+		levelSets = {}
+		for i, set in ipairs(msg.ls) do
+			if i > 60 then break end
+			levelSets[i] = type(set) == "string" and S.SETS[set] and set or false
+		end
+	end
+	if levelSets then
+		askerSets = {}
+		for i, key in ipairs(msg.a) do
+			if i > 500 then break end
+			local row = msg.lh[i]
+			if type(key) == "number" and type(row) == "table" then
+				local sets, low = {}, nil
+				for j, set in ipairs(levelSets) do
+					local t = tonumber(row[j]) or -1
+					if set then
+						sets[set] = t
+						if not low or t < low then low = t end
+					end
+				end
+				if low then askerSets[key] = { sets = sets, low = low } end
+			end
+		end
+	end
+	local none = {}   -- groups asked for some sets only, with nothing newer to send (NACK `n`)
 	for i, key in ipairs(msg.a) do
 		if i > (single and 20 or 500) then break end
 		local author = type(key) == "number" and byKey[key]
@@ -2468,11 +2696,16 @@ onReq = function(msg, sender, fromQueue)
 			-- `h` (sync v2): the newest time the asker holds of the group; only the newer records go. `f`: for a whole
 			-- group, the asker's row fingerprints: the sets whose rows are the same as this client's do not go
 			local since = not single and type(msg.h) == "table" and tonumber(msg.h[i]) or -1
-			local theirRows = since < 0 and askerRows and askerRows[key] or nil
+			local part = askerSets and askerSets[key]
+			if part then since = part.low end
+			local theirRows = since < 0 and not part and askerRows and askerRows[key] or nil
 			local M = ns.Manifest
 			local entries = {}
 			for _, e in ipairs(groups[author].records) do
-				if (not single or e[1] == single) and (since < 0 or (e[2].time or 0) > since) then
+				local from = part and part.sets[e[1]]
+				if part and from == nil then
+					-- a set the asker does not sync now: left out
+				elseif (not single or e[1] == single) and ((from or since) < 0 or (e[2].time or 0) > (from or since)) then
 					local same = false
 					if theirRows and M then
 						local rowSet = M.RowSet(e[1], e[2])
@@ -2491,14 +2724,27 @@ onReq = function(msg, sender, fromQueue)
 				-- not again within ANSWER_SERVED when the last answer on GUILD held at least these records (its `h` was
 				-- the same or older)
 				local last = state.answered[key]
-				if type(last) == "table" and t - last.at < Sync.ANSWER_SERVED and last.since <= since and not last.filtered then
+				-- an answer for some sets (`l`) serves a later request for some sets when it held each of them from as
+				-- early or earlier; a whole answer serves any
+				local served = type(last) == "table" and t - last.at < Sync.ANSWER_SERVED
+				if served and part then
+					for set, from in pairs(part.sets) do
+						local had = last.part and last.part[set] or (not last.filtered and last.since) or nil
+						if had == nil or had > from then served = false break end
+					end
+				elseif served then
+					served = last.since <= since and not last.filtered
+				end
+				if served then
 					state.stats.answersServed = state.stats.answersServed + 1
-					covered = true
+					covered = true   -- not "nothing newer": the asker may have lost that answer, its silence moves it on
 				elseif #entries > 0 then
-					parts[#parts + 1] = { entries, "REC|" .. key .. "|" .. since, key = key, since = since, filtered = theirRows ~= nil or nil }
+					parts[#parts + 1] = { entries, "REC|" .. key .. "|" .. since .. (part and "|L" or ""), key = key, since = since,
+						filtered = (theirRows ~= nil or part ~= nil) or nil, part = part and part.sets or nil }
 					need = need + #entries
 				else
 					covered = true
+					if part then none[#none + 1] = key end
 				end
 			end
 		end
@@ -2516,7 +2762,7 @@ onReq = function(msg, sender, fromQueue)
 	end
 	if #parts > 0 then
 		for _, p in ipairs(parts) do
-			state.answered[p.key] = { at = t, since = p.since, filtered = p.filtered }
+			state.answered[p.key] = { at = t, since = p.since, filtered = p.filtered, part = p.part }
 			if p.since < 0 then state.stats.answersWhole = state.stats.answersWhole + 1
 			else state.stats.answersNewer = state.stats.answersNewer + 1 end
 		end
@@ -2530,8 +2776,10 @@ onReq = function(msg, sender, fromQueue)
 	end
 	if not single and (#parts > 0 or covered) then state.stats.reqServed = state.stats.reqServed + 1 end
 	-- `b`: busy, not "I do not hold it": the asker keeps this client as a holder for later
-	if #nack > 0 and send("WHISPER", { t = "NACK", a = nack, b = (isBusy or fullNack) and 1 or nil }, { target = sender, key = "NACK|" .. lk }) then
-		state.stats.nacksSent = state.stats.nacksSent + 1
+	if (#nack > 0 or #none > 0) and send("WHISPER", { t = "NACK", a = nack, b = (#nack > 0 and (isBusy or fullNack)) and 1 or nil,
+		n = #none > 0 and none or nil }, { target = sender, key = "NACK|" .. lk }) then
+		if #nack > 0 then state.stats.nacksSent = state.stats.nacksSent + 1 end
+		if #none > 0 then state.stats.nothingNewSent = state.stats.nothingNewSent + 1 end
 	end
 	if count > 0 then
 		if single then state.stats.asksAnswered = state.stats.asksAnswered + 1
@@ -2961,6 +3209,87 @@ end
 -- officer at a time, the next after GUIDES_WAIT seconds without an answer (at most GUIDES_TRIES). Returns "sent" and the
 -- name asked first, "recent" (the class within GUIDES_COOLDOWN, unless `force`), "nobody" (no other
 -- officer online), "off", "guild" or "blocked".
+-- A page that shows `sets` opened (UI/Shell.lua; SPEC-28 SYN-21, SYN-22): from now on, for the rest of the session, this
+-- client syncs them. The groups of their kinds that a holder heard holds newer are asked for at once (after REQ_DELAY),
+-- and the handbook's or the builds kit's that were kept for this. Returns true when a set was not synced before.
+function Sync:Want(sets)
+	if type(sets) ~= "table" or not Sync.LEVELS then return false end
+	local S, t, kinds, added = store(), now(), {}, false
+	for _, set in ipairs(sets) do
+		if S.SETS[set] and not Sync.Wanted(set) then
+			state.open[set] = t
+			kinds[S.SummaryKind(set) or "base"] = true
+			added = true
+		end
+	end
+	if not added then return false end
+	state.stats.pagesOpened = state.stats.pagesOpened + 1
+	if state.paused then return true end   -- asked at the HELLO after the instance (SPEC-02 §4.8)
+	local byKey = {}
+	for _, g in pairs(Sync:Groups()) do byKey[g.key] = g end
+	for key in pairs(state.holders) do
+		local mine = byKey[key]
+		local kind = kindOfKey(key, mine)
+		if kind and kinds[kind] then
+			local best = bestVersion(key)
+			if best and newer(best, mine) then state.wanted[key] = true end
+		end
+	end
+	local later = {}
+	for at in pairs(state.later) do later[#later + 1] = at end
+	sort(later)
+	for _, at in ipairs(later) do
+		local set, sender = at:match("^([^|]+)|(.+)$")
+		local l = state.later[at]
+		if set and Sync.Wanted(set) then
+			state.later[at] = nil
+			scheduleGuildReq(set, l.tag, sender, l.theirs, l.keys)
+		end
+	end
+	armRequests()
+	emit("SYNC_LOADING")
+	return true
+end
+
+-- true while a page that shows `sets` waits for their records (SYN-21): a group of their kinds is to be asked for, or was
+-- asked for less than LOAD_MAX seconds ago and nothing of it came since (no record, no "nothing newer"). Not in the
+-- pause, nor without the levels.
+function Sync:Loading(sets)
+	if type(sets) ~= "table" or not Sync.LEVELS or state.paused then return false end
+	local S, t, kinds = store(), now(), {}
+	for _, set in ipairs(sets) do
+		if S.SETS[set] and S.IsActive(set) and not S.IsVolatile(set) and not S.IsOfficerTool(set) and Sync.Wanted(set) then
+			kinds[S.SummaryKind(set) or "base"] = true
+		end
+	end
+	if not next(kinds) then return false end
+	for at in pairs(state.hbreq) do
+		local set = at:match("^([^|]+)|")
+		if set and kinds[S.SummaryKind(set) or "base"] then return true end
+	end
+	for key in pairs(state.wanted) do
+		if kinds[kindOfKey(key) or ""] then return true end
+	end
+	local loading = false
+	for key, at in pairs(state.pendingKey) do
+		if t - at >= Sync.LOAD_MAX or (state.heardFor[key] or -1) >= at then
+			state.pendingKey[key] = nil
+		elseif not loading then
+			local tr = state.tries[key]
+			if not (tr and tr.timer) and kinds[kindOfKey(key) or ""] then loading = true end
+		end
+	end
+	return loading
+end
+
+-- The sets a page opened in this session (sync levels), in order: /accord debug and the tests.
+function Sync:OpenSets()
+	local list = {}
+	for set in pairs(state.open) do list[#list + 1] = set end
+	sort(list)
+	return list
+end
+
 function Sync:RequestGuides(cls, force)
 	if not (ns.GuildKey and ns.GuildKey:Current()) then return "guild" end
 	local S, BK = store(), ns.BuildKit
@@ -3105,6 +3434,11 @@ function Sync:DebugLines()
 				now() - (state.pausedAt or now()), count(state.dirty))
 				or "not paused", s.pauses, s.resumes, s.pausedRec, s.pausedHello, s.pausedSkipped),
 		("  combat: %s; pauses after a fight %d"):format(holding() and "holding" or "not holding", s.combatResumes),
+		("  levels (M25.7): %s; sets opened by a page: %s; groups not asked for (level) %d, asked for some sets %d; \"nothing newer\" sent %d, heard %d"):format(
+			Sync.LEVELS and "on" or "off", (function()
+				local list = Sync:OpenSets()
+				return #list > 0 and concat(list, ", ") or "none"
+			end)(), s.levelSkipped, s.levelPartial, s.nothingNewSent, s.nothingNewHeard),
 	}
 end
 

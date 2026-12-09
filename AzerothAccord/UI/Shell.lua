@@ -147,6 +147,22 @@ Shell.PAGE_ICONS = {
 	discover = "person_search", discovered = "list", profile = "workspace_premium", applications = "assignment",
 }
 
+-- The sets each page shows, by the key of its tab or by its view (SPEC-28 §5, SYN-21, SYN-22; M25.7): opening the page
+-- asks the guild for them (Sync:Want), and the page says it is loading while they come (Shell.PageLoading). The level
+-- "always" (Sync.ALWAYS) syncs by itself; a page without an entry reads only that, this computer or short-lived sets.
+Shell.PAGE_SETS = {
+	roster = { "contacts", "coplay", "likes" }, reputation = { "likes" }, mentors = { "mentor" },
+	addons = { "addons", "addonpins" }, profile = { "gprofile", "glogo", "gstats", "gcat" },
+	season = { "season" }, events = { "raidev", "season" }, raid = { "raidev", "season", "avail" },
+	availability = { "avail" }, quests = { "quests" },
+	professions = { "recipes", "recipecat" }, orders = { "orders", "recipecat" }, shopping = { "orders", "wish", "recipecat" },
+	levelling = { "recipes" }, bank = { "bank", "bankreq" }, market = { "auction", "board" }, goals = { "goals" },
+	handbook = { "handbook" }, polls = { "polls", "ballots" }, kudos = { "likes" }, legacy = { "legacy" },
+	bingo = { "bingo" }, quiz = { "quiz" }, santa = { "santa" }, builds = { "builds" },
+	build = { "builds", "buildkit" }, talents = { "builds" }, gear = { "buildkit" }, stats = { "buildkit" },
+	guides = { "buildkit" },
+}
+
 -- Keys of before that open a page which moved (SPEC-24 §2.1): used when the old view does not show and the new one does.
 Shell.ALIASES = { builds = "talents", ["community:builds"] = "talents" }
 
@@ -326,12 +342,35 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 function Shell.Ago(seconds) return ns.Provenance.AgeText(seconds) end   -- one scale for every age (SPEC-11 §1.2)
 
+-- The sets of the page on screen (Shell.PAGE_SETS), or nil.
+function Shell:PageSets()
+	if not self.selected then return nil end
+	return Shell.PAGE_SETS[self:KeyOf(self.selected)] or Shell.PAGE_SETS[self.selected]
+end
+
+-- true while the page on screen waits for the records of its sets from the guild (SPEC-28 SYN-21): it shows what it has
+-- meanwhile, and the sync state and its refresh button say it is loading.
+function Shell.PageLoading()
+	if (ns.Demo and ns.Demo:IsActive()) or Shell.Guildless() then return false end
+	local sets = Shell:PageSets()
+	return sets ~= nil and ns.Sync ~= nil and ns.Sync.Loading ~= nil and ns.Sync:Loading(sets) == true
+end
+
+-- The page on screen opened: the guild is asked for its sets (Sync:Want, once per set and session), and its loading
+-- state is shown.
+function Shell:WantPage()
+	local sets = self:PageSets()
+	if sets and not (ns.Demo and ns.Demo:IsActive()) and ns.Sync and ns.Sync.Want then ns.Sync:Want(sets) end
+	self:UpdateLoading()
+end
+
 function Shell.StatusText()
 	if ns.Demo and ns.Demo:IsActive() then return L["DEMO_STATUS"] end   -- the sync state means nothing in the demo
 	if Shell.Guildless() then return L["GUILDLESS_STATUS"] end            -- no guild, nothing to sync
 	local status = ns.Sync and ns.Sync.Status and ns.Sync:Status() or { peers = 0 }
 	local peers = L["STATUS_PEERS"]:format(status.peers or 0)
 	if status.paused then return peers .. " · " .. L["STATUS_PAUSED"] end   -- in an instance (SPEC-02 §4.8)
+	if Shell.PageLoading() then return peers .. " · " .. L["STATUS_LOADING_PAGE"] end   -- SYN-21
 	if not status.lastReceived then return peers .. " · " .. L["STATUS_NEVER"] end
 	local now = ns.Compat and ns.Compat.ServerTime() or time()
 	return peers .. " · " .. L["STATUS_UPDATED"]:format(Shell.Ago(now - status.lastReceived))
@@ -377,7 +416,8 @@ local function buildBar(content)
 	if bar.refresh.SetMotionScriptsWhileDisabled then bar.refresh:SetMotionScriptsWhileDisabled(true) end
 	if Widgets.Tooltip then
 		Widgets.Tooltip.Attach(bar.refresh, function()
-			return { L["PAGE_REFRESH"], L[Shell.refreshing and "PAGE_REFRESH_WAIT" or "PAGE_REFRESH_TIP"] }
+			return { L["PAGE_REFRESH"], L[Shell.refreshing and "PAGE_REFRESH_WAIT"
+				or (Shell.loading and "PAGE_LOADING_TIP" or "PAGE_REFRESH_TIP")] }
 		end, "BOTTOM")
 	end
 	-- "what is this page": its sentence under the mouse, and on a click
@@ -791,6 +831,8 @@ local function showRow(self, content)
 	end
 	for id, item in pairs(content.rail.items) do item:SetActive(id == dest) end
 	if dest then self.destLast[dest] = self:KeyOf(self.selected) end
+	-- sync levels (M25.7): the page on screen asks the guild for its sets, and says while it waits for them
+	if self.selected and content:IsVisible() then self:WantPage() end
 	-- the "new" dot of the pages never opened (Data/FirstRun.lua): the page on screen is opened now
 	local first = ns.FirstRun
 	if not first then return end
@@ -1005,8 +1047,21 @@ local function setRefreshing(self, on)
 	self.refreshing = on or nil
 	local button = self.content and self.content.bar.refresh
 	if not button then return end
-	button:SetIcon(on and "hourglass_top" or ns.Assets.ActionIcon("PAGE_REFRESH"))
+	button:SetIcon((on or self.loading) and "hourglass_top" or ns.Assets.ActionIcon("PAGE_REFRESH"))
 	button:SetEnabled(not on)
+end
+
+-- The loading state of the page on screen (SYN-21): the refresh button shows the hourglass (still a button: a click asks
+-- again at once) and its tooltip says the page is loading; the sync state says it too (Shell.StatusText).
+function Shell:UpdateLoading()
+	local loading = self.content ~= nil and self.content:IsVisible() and Shell.PageLoading() or false
+	if (self.loading or false) == loading then return end
+	self.loading = loading or nil
+	local button = self.content and self.content.bar.refresh
+	if button and not self.refreshing then
+		button:SetIcon(loading and "hourglass_top" or ns.Assets.ActionIcon("PAGE_REFRESH"))
+	end
+	self:UpdateStatus()
 end
 
 -- A click on the refresh button: the page is read again now; with a guild page the guild is asked at once, whatever
@@ -1070,7 +1125,7 @@ end
 
 function Shell:StartStatus()
 	if self.statusTicker then return end
-	self.statusTicker = ns.Compat and ns.Compat.NewTicker(Shell.STATUS_REFRESH, function() Shell:UpdateStatus() end)
+	self.statusTicker = ns.Compat and ns.Compat.NewTicker(Shell.STATUS_REFRESH, function() Shell:UpdateLoading() Shell:UpdateStatus() end)
 end
 
 function Shell:StopStatus()
@@ -1210,6 +1265,9 @@ if ns.addon then
 		ns.Bus:On("SYNC_RECEIVED", update)
 		ns.Bus:On("SYNC_HELLO", update)
 		ns.Bus:On("SYNC_PAUSED", update)
+		-- a page that waits for its sets says so, and stops when they came (sync levels, M25.7)
+		ns.Bus:On("SYNC_LOADING", function() Shell:UpdateLoading() end)
+		ns.Bus:On("SYNC_RECEIVED", function() Shell:UpdateLoading() end)
 		ns.Bus:On("DEMO_CHANGED", function() Shell:Refresh() end)
 		ns.Bus:On("SETTINGS_CHANGED", function(key) if key == "railLabels" then Shell:Refresh() end end)
 		ns.Bus:On("ROLE_CHANGED", function()   -- a view may be for officers only, the guild window's button for members

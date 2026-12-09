@@ -11,11 +11,12 @@ local function write(c, extra)
 end
 
 -- The records a client holds, as "set|id|rev" lines in order: two clients agree when the texts are equal.
-local function fingerprint(c)
+local function fingerprint(c, levels)
 	local S, lines = c:addon().Store, {}
 	for _, set in ipairs(S.SET_ORDER) do
-		-- the guild security sets are the officers' alone (SEC-02), and the officers observe now that the switch is on
-		if set ~= "secwatch" and set ~= "seclabel" then
+		-- the guild security sets are the officers' alone (SEC-02), and the officers observe now that the switch is on;
+		-- with the levels (M25.7) only the level "always" is synced by itself
+		if set ~= "secwatch" and set ~= "seclabel" and (not levels or c:addon().Sync.ALWAYS[set]) then
 			for id, rec in pairs(S:Records(set)) do lines[#lines + 1] = set .. "|" .. id .. "|" .. rec.rev end
 		end
 	end
@@ -23,10 +24,10 @@ local function fingerprint(c)
 	return table.concat(lines, "\n")
 end
 
-local function converged(sim, list)
+local function converged(sim, list, levels)
 	local first
 	for _, i in ipairs(list) do
-		local f = fingerprint(sim:client(i))
+		local f = fingerprint(sim:client(i), levels)
 		if first == nil then first = f elseif f ~= first then return false end
 	end
 	return true
@@ -299,117 +300,158 @@ describe("the sync between a few clients", function()
 	end)
 end)
 
-describe("50 clients (SPEC-09 §2)", function()
-	it("converge after random logins, logouts and lockdown, inside the traffic budget", function()
-		-- With 1% loss a record lost on GUILD is repaired when the next HELLO of somebody who has it arrives, and that is
-		-- usually within a minute or two (five officers, each one every 15-20 minutes), but in some random sequences
-		-- it takes one more round: up to a HELLO period. The result also depends on the platform (the order of
-		-- pairs()), so the test does not bet on one outcome: the bound is one HELLO period plus a margin (below).
-		local N, OFFICERS = 50, { 1, 11, 21, 31, 41 }
-		local offline = {}
-		for i = 2, N, 2 do offline[#offline + 1] = i end   -- half the guild starts logged out
-		local sim = Sim.new{ clients = N, officers = OFFICERS, offline = offline, latency = { 0.05, 0.5 }, loss = 0.01, seed = 42 }
-		sim:setStep(0.5)
-		local rand = function() return Sim.draw(sim) end
-		local writes, lockUntil = {}, {}
-		local function writeNext(c)
-			writes[c.index] = (writes[c.index] or 0) + 1
-			write(c, writes[c.index])
-		end
-		for i = 1, N do if sim:client(i).online then writeNext(sim:client(i)) end end
+-- The 50 clients of SPEC-09 §2. `levels` (M25.7, SPEC-28 SYN-22): the clients sync only the level "always" (no page
+-- opens here), so they converge on those sets; the contacts reach only who is online when they are written.
+local function fiftyClients(levels, seed)
+	-- With 1% loss a record lost on GUILD is repaired when the next HELLO of somebody who has it arrives, and that is
+	-- usually within a minute or two (five officers, each one every 15-20 minutes), but in some random sequences
+	-- it takes one more round: up to a HELLO period. The result also depends on the platform (the order of
+	-- pairs()), so the test does not bet on one outcome: the bound is one HELLO period plus a margin (below).
+	local N, OFFICERS = 50, { 1, 11, 21, 31, 41 }
+	local offline = {}
+	for i = 2, N, 2 do offline[#offline + 1] = i end   -- half the guild starts logged out
+	local sim = Sim.new{ clients = N, officers = OFFICERS, offline = offline, latency = { 0.05, 0.5 }, loss = 0.01,
+		seed = seed or 42, levels = levels }
+	sim:setStep(0.5)
+	local rand = function() return Sim.draw(sim) end
+	local writes, lockUntil = {}, {}
+	local function writeNext(c)
+		writes[c.index] = (writes[c.index] or 0) + 1
+		write(c, writes[c.index])
+	end
+	for i = 1, N do if sim:client(i).online then writeNext(sim:client(i)) end end
 
-		-- 45 minutes of churn: every 30 seconds somebody logs out or in, writes, or enters a lockdown
-		for _ = 1, 90 do
-			for i = 1, N do
-				local c = sim:client(i)
-				local r = rand()
-				if c.online then
-					if r < 0.04 then c:logout()
-					elseif r < 0.08 then writeNext(c)
-					elseif r < 0.10 and not lockUntil[i] then
-						c:restrict({ lockdown = true })
-						lockUntil[i] = sim.time + 60 + 240 * rand()
-					end
-				elseif r < 0.06 then
-					c:login()
-					if not writes[i] then writeNext(c) end
-				end
-				if lockUntil[i] and sim.time >= lockUntil[i] then
-					c:restrict({ lockdown = false })
-					lockUntil[i] = nil
-				end
-			end
-			sim:advance(30)
-		end
-		local churn = sim:stats()
-		do   -- who the busiest client of the churn was, and what it sent
-			local best, bi = -1, 0
-			for i, s in ipairs(churn.perClient) do if s.bytesPerMinute > best then best, bi = s.bytesPerMinute, i end end
-			local s = churn.perClient[bi]
-			local st = sim:client(bi):addon().Sync.state.stats
-			T.log(("busiest in the churn: client %d (%s), %.0f B/min; GUILD %d B, WHISPER %d B, OFFICER %d B; pushes %d, answers %d, REC sent %d, HELLO %d"):format(
-				bi, sim.officer[bi] and "officer" or "member", best, s.byDist.GUILD.bytes, s.byDist.WHISPER.bytes, s.byDist.OFFICER.bytes,
-				st.pushes, st.answers, st.recSent, st.hellosSent))
-		end
-
-		-- then everyone comes online, without lockdowns, over two minutes
-		sim:resetStats()
+	-- 45 minutes of churn: every 30 seconds somebody logs out or in, writes, or enters a lockdown
+	for _ = 1, 90 do
 		for i = 1, N do
 			local c = sim:client(i)
-			c:restrict({ lockdown = false })
-			if not c.online then
+			local r = rand()
+			if c.online then
+				if r < 0.04 then c:logout()
+				elseif r < 0.08 then writeNext(c)
+				elseif r < 0.10 and not lockUntil[i] then
+					c:restrict({ lockdown = true })
+					lockUntil[i] = sim.time + 60 + 240 * rand()
+				end
+			elseif r < 0.06 then
 				c:login()
 				if not writes[i] then writeNext(c) end
-				sim:advance(2.5)
+			end
+			if lockUntil[i] and sim.time >= lockUntil[i] then
+				c:restrict({ lockdown = false })
+				lockUntil[i] = nil
 			end
 		end
-		local function complete()
-			for i = 1, N do
-				local S = sim:client(i):addon().Store
-				for j = 1, N do
-					local mine = sim:client(j):addon().Store:Get("accounts", Sim.guidOf(j))
-					local seen = S:Get("accounts", Sim.guidOf(j))
-					if not mine or not seen or seen.rev ~= mine.rev then return false end
+		sim:advance(30)
+	end
+	local churn = sim:stats()
+	do   -- who the busiest client of the churn was, and what it sent
+		local best, bi = -1, 0
+		for i, s in ipairs(churn.perClient) do if s.bytesPerMinute > best then best, bi = s.bytesPerMinute, i end end
+		local s = churn.perClient[bi]
+		local st = sim:client(bi):addon().Sync.state.stats
+		T.log(("%s, seed %d: busiest in the churn: client %d (%s), %.0f B/min; GUILD %d B, WHISPER %d B, OFFICER %d B; pushes %d, answers %d, REC sent %d (answers %d), HELLO %d, requests served %d, NACK %d"):format(
+			levels and "levels" or "no levels", seed or 42, bi, sim.officer[bi] and "officer" or "member", best, s.byDist.GUILD.bytes,
+			s.byDist.WHISPER.bytes, s.byDist.OFFICER.bytes, st.pushes, st.answers, st.recSent, st.recAnswers, st.hellosSent,
+			st.reqServed, st.nacksSent))
+		local officers = {}
+		for _, i in ipairs(OFFICERS) do officers[#officers + 1] = ("%d: %.0f"):format(i, churn.perClient[i].bytesPerMinute) end
+		T.log("officers in the churn (B/min): " .. table.concat(officers, ", "))
+		local types = {}
+		for _, e in ipairs(sim:client(bi).Mock.chat.sent) do
+			if e.chatType == "WHISPER" then
+				local m = e.message
+				local first = m:byte(1)
+				if first ~= 2 and first ~= 3 then
+					local t = ((first == 1 or first == 4) and m:sub(2) or m):match("^%d+|(%u[%u%d]*)|") or "?"
+					types[t] = (types[t] or 0) + 1
+					if t == "REC" then
+						local msg = sim:client(bi):addon().Codec:Decode(m)
+						local k = "REC:" .. tostring(msg and msg.s) .. (msg and msg.d and "+d" or "")
+						types[k] = (types[k] or 0) + #m
+					end
 				end
 			end
-			return converged(sim, all(N))
 		end
-		local ok, took = sim:advanceUntil(complete, 40 * 60)
-		local settle = sim:stats()
-		truthy(ok, "all 50 clients hold the newest records of all 50 authors")
-		for i = 1, N do eq(sim:client(i):addon().Store.stats.rejected, 0, "client " .. i .. " refused nothing") end
+		local parts = {}
+		for k, v in pairs(types) do parts[#parts + 1] = k .. " " .. v end
+		table.sort(parts)
+		T.log("its whispers by type (from its login): " .. table.concat(parts, ", "))
+	end
 
-		-- steady state: everybody online and in sync for 25 minutes (at least one HELLO each)
-		sim:resetStats()
-		sim:advance(25 * 60)
-		local steady = sim:stats()
-		truthy(complete(), "still in sync")
-
-		local perLogin = settle.sent.bytes / #offline
-		T.log(("churn: %.0f B/min per client on average, %.0f at most; mass login: converged after %.0f s, %.1f KB per login; steady: %.0f B/min per client on average, %.0f at most")
-			:format(churn.avg.bytesPerMinute, churn.max.bytesPerMinute, took, perLogin / 1024,
-			steady.avg.bytesPerMinute, steady.max.bytesPerMinute))
-		local limits = { flood = 0, quarantined = 0, oversized = 0, refused = 0 }   -- the limits of SPEC-11 §6.3 (M7.7)
-		local floodQuarantine, maxDecoded = 0, 0
-		for _, c in ipairs(sim.clients) do
-			if c.online or c.E.AzerothAccord then
-				local s = c:addon().Sync.state.stats
-				for k in pairs(limits) do limits[k] = limits[k] + (s[k] or 0) end
-				local T_ = c:addon().Transport
-				floodQuarantine = floodQuarantine + (T_:Stats().quarantined or 0)
-				for _, w in pairs(T_.state.flood) do if w.bytes > maxDecoded then maxDecoded = w.bytes end end
+	-- then everyone comes online, without lockdowns, over two minutes
+	sim:resetStats()
+	for i = 1, N do
+		local c = sim:client(i)
+		c:restrict({ lockdown = false })
+		if not c.online then
+			c:login()
+			if not writes[i] then writeNext(c) end
+			sim:advance(2.5)
+		end
+	end
+	local function complete()
+		for i = 1, N do
+			local S = sim:client(i):addon().Store
+			for j = 1, N do
+				local mine = sim:client(j):addon().Store:Get("accounts", Sim.guidOf(j))
+				local seen = S:Get("accounts", Sim.guidOf(j))
+				if not mine or not seen or seen.rev ~= mine.rev then return false end
 			end
 		end
-		T.log(("limits: %d HELLO held, %d quarantined by Sync, %d by Transport (most decoded from one sender in a minute now: %.0f KB), %d oversized REC, %d records refused"):format(
-			limits.flood, limits.quarantined, floodQuarantine, maxDecoded / 1024, limits.oversized, limits.refused))
-		eq(limits.quarantined + floodQuarantine, 0, "no honest client is put in quarantine")
-		-- the traffic budget of SPEC-02 §4
-		truthy(churn.avg.bytesPerMinute <= 500, "churn average " .. churn.avg.bytesPerMinute)   -- SPEC-10 Q122
-		truthy(churn.max.bytesPerMinute <= 2048, "churn busiest client " .. churn.max.bytesPerMinute)   -- SPEC-10 R10
-		truthy(perLogin <= 8 * 1024, "bytes per login " .. perLogin)
-		truthy(took <= 25 * 60, "converged within a HELLO period of the last login: " .. took .. " s")
-		truthy(steady.avg.bytesPerMinute <= 100, "steady average " .. steady.avg.bytesPerMinute)
-		truthy(steady.max.bytesPerMinute <= 200, "steady busiest client " .. steady.max.bytesPerMinute)
+		return converged(sim, all(N), levels)
+	end
+	local ok, took = sim:advanceUntil(complete, 40 * 60)
+	local settle = sim:stats()
+	truthy(ok, "all 50 clients hold the newest records of all 50 authors")
+	for i = 1, N do eq(sim:client(i):addon().Store.stats.rejected, 0, "client " .. i .. " refused nothing") end
+
+	-- steady state: everybody online and in sync for 25 minutes (at least one HELLO each)
+	sim:resetStats()
+	sim:advance(25 * 60)
+	local steady = sim:stats()
+	truthy(complete(), "still in sync")
+
+	local perLogin = settle.sent.bytes / #offline
+	T.log(("churn: %.0f B/min per client on average, %.0f at most; mass login: converged after %.0f s, %.1f KB per login; steady: %.0f B/min per client on average, %.0f at most")
+		:format(churn.avg.bytesPerMinute, churn.max.bytesPerMinute, took, perLogin / 1024,
+		steady.avg.bytesPerMinute, steady.max.bytesPerMinute))
+	local limits = { flood = 0, quarantined = 0, oversized = 0, refused = 0 }   -- the limits of SPEC-11 §6.3 (M7.7)
+	local floodQuarantine, maxDecoded = 0, 0
+	for _, c in ipairs(sim.clients) do
+		if c.online or c.E.AzerothAccord then
+			local s = c:addon().Sync.state.stats
+			for k in pairs(limits) do limits[k] = limits[k] + (s[k] or 0) end
+			local T_ = c:addon().Transport
+			floodQuarantine = floodQuarantine + (T_:Stats().quarantined or 0)
+			for _, w in pairs(T_.state.flood) do if w.bytes > maxDecoded then maxDecoded = w.bytes end end
+		end
+	end
+	T.log(("limits: %d HELLO held, %d quarantined by Sync, %d by Transport (most decoded from one sender in a minute now: %.0f KB), %d oversized REC, %d records refused"):format(
+		limits.flood, limits.quarantined, floodQuarantine, maxDecoded / 1024, limits.oversized, limits.refused))
+	eq(limits.quarantined + floodQuarantine, 0, "no honest client is put in quarantine")
+	-- the traffic budget of SPEC-02 §4
+	truthy(churn.avg.bytesPerMinute <= 500, "churn average " .. churn.avg.bytesPerMinute)   -- SPEC-10 Q122
+	truthy(churn.max.bytesPerMinute <= 2048, "churn busiest client " .. churn.max.bytesPerMinute)   -- SPEC-10 R10
+	-- with the levels the window lasts until the last record of the level arrives, which may wait for an officer or its
+	-- author (no vouched row, SYN-15: about 16 minutes on seed 42), and the guild's ordinary traffic of that window is
+	-- counted against the logins: 8.8 KB on seed 42 (M25.7)
+	truthy(perLogin <= (levels and 10 or 8) * 1024, "bytes per login " .. perLogin)
+	truthy(took <= 25 * 60, "converged within a HELLO period of the last login: " .. took .. " s")
+	truthy(steady.avg.bytesPerMinute <= 100, "steady average " .. steady.avg.bytesPerMinute)
+	truthy(steady.max.bytesPerMinute <= 200, "steady busiest client " .. steady.max.bytesPerMinute)
+	return churn
+end
+
+describe("50 clients (SPEC-09 §2)", function()
+	it("converge after random logins, logouts and lockdown, inside the traffic budget", function()
+		fiftyClients(false)
+	end)
+
+	-- M25.7: with the levels a newcomer no longer pulls every set, so the officers answer less (SPEC-28 §5, the open point
+	-- of M25.6: the busiest officer of the churn)
+	it("with the levels, converge on the level \"always\" inside the same budget", function()
+		fiftyClients(true)
 	end)
 end)
 

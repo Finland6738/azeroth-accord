@@ -42,6 +42,8 @@
 --             which the voucher reads from its manifest
 --   upgrade   the move to protocol 2 runs by itself (Net/Upgrade.lua, M25.5: the signal on the old prefix, the copy at the
 --             first start), default false
+--   levels    the sync levels (M25.7, SPEC-28 SYN-22): a client syncs only the level "always" and the sets of the pages
+--             opened (Sync:Want), as in the game; default false (every set, as before the levels)
 --   officerChannel  false: OFFICER addon messages reach nobody, not even the sender's echo (S5 failing); default true
 --   setup     function(Mock, i, client) called after the mock client is built, before the addon loads
 --   loginWithin  seconds: every client logs in (boots) for the first time at a random moment of this window instead of
@@ -433,6 +435,7 @@ local function bootClient(sim, i, opts)
 	world.autoSecurity = sim.security
 	world.autoManifest = sim.manifest
 	world.autoUpgrade = sim.upgrade
+	world.syncLevels = sim.levels
 	local c = setmetatable({
 		sim = sim, index = i, world = world, E = world.E, Mock = world.Mock, name = sim:charName(i), realmKey = sim.realmKey,
 		online = true, cursor = 0,
@@ -468,7 +471,7 @@ function Sim.new(opts)
 		time = 0, slot = 0, step = opts.step or 0.1, latency = opts.latency or 0.1, loss = opts.loss or 0,
 		echo = opts.echo ~= false, realm = opts.realm or "Test Realm", clients = {}, inflight = {}, lastSlot = {},
 		rngState = (opts.seed or 1) % 2147483648, statsFrom = 0, delivered = 0, lost = 0, sync = opts.sync ~= false, accounts = opts.accounts == true, contacts = opts.contacts == true, coplay = opts.coplay == true, availability = opts.availability == true, rallies = opts.rallies == true,
-		notary = opts.notary == true, timeline = opts.timeline == true, security = opts.security == true, manifest = opts.manifest ~= false and opts.lean ~= true, upgrade = opts.upgrade == true, lean = opts.lean == true, names = opts.names, likes = opts.likes == true, officerChannel = opts.officerChannel ~= false,
+		notary = opts.notary == true, timeline = opts.timeline == true, security = opts.security == true, manifest = opts.manifest ~= false and opts.lean ~= true, upgrade = opts.upgrade == true, levels = opts.levels == true, lean = opts.lean == true, names = opts.names, likes = opts.likes == true, officerChannel = opts.officerChannel ~= false,
 		officer = {}, size = opts.clients or 2, epoch = 1767225600, ready = opts.ready, memo = { size = 0 },
 		skip = opts.skip, skipped = 0, pieceType = {},
 	}, Sim)

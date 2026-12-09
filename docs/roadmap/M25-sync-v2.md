@@ -99,7 +99,7 @@ Rules for every step: one pull request, with its tests; no step starts before th
 - **Open point from M25.6:** find why requests after a silence or a `NACK` concentrate on officers (busiest officer +20% in the 50-client run, 645 vs 350 `REC` in one run), and measure it on several seeds, not one.
 - Scope: the level *always* (client presence, `accounts`, bank requests, applications, raid events, gatherings, announcements) within 15–30 minutes of login; every other set only when the page that shows it opens; a page that waits says so and shows what it has ([SPEC-09](../specs/SPEC-09-quality-release.md)); a newcomer no longer receives the whole archive. New texts in the nine locale tables.
 - Done when:
-  - [ ] A newcomer in the simulator receives only the *always* level; each page shows its loading state.
+  - [x] A newcomer in the simulator receives only the *always* level; each page shows its loading state. **Done (2026-12-09):** `Net/Sync.lua` (`Sync.ALWAYS`, `Sync:Want`, `Sync:Loading`, REQ `ls`/`lh`, NACK `n`), `UI/Shell.lua` (`Shell.PAGE_SETS`, the hourglass and the sync line), two texts in the nine languages ([SPEC-28 §5](../specs/SPEC-28-sync-v2.md), "Stato di SYN-21 e SYN-22"). `Tests/test_sync_levels.lua` passes. 50 clients with the levels (seed 42): busiest officer 1072 B/min instead of 1874, average 334 instead of 397. `guildcfg` and `community` are in "always" by this step's choice: to confirm. Not verified in the real client.
 - Tests: new `Tests/test_sync_levels.lua`, `Tests/test_locales.lua`.
 - Suggested: Opus, medium.
 
