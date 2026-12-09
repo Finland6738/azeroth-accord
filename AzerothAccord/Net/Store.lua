@@ -1055,9 +1055,21 @@ function Store.Carriable(set, rec)
 	return M ~= nil and M.Covers(set) and M.RowSet(set, rec) ~= nil
 end
 
--- Counts `n` records of `set` refused for `reason` outside Store:Accept (Net/Vouch.lua: `fingerprint`, `timeout`).
+-- Counts `n` records of `set` refused for `reason` outside Store:Accept (Net/Vouch.lua: `fingerprint`, `timeout`). A
+-- `timeout` (no vouched row came in time, SPEC-28 SYN-19) is nobody's refusal: it is counted by reason and set, never in
+-- `rejected`, which says what this client refused of what others sent.
 function Store:CountRefused(reason, set, n)
-	for _ = 1, (n or 1) do reject(reason, set) end
+	n = n or 1
+	if reason ~= "timeout" then
+		for _ = 1, n do reject(reason, set) end
+		return
+	end
+	stats.reasons[reason] = (stats.reasons[reason] or 0) + n
+	if Store.SETS[set] then
+		local by = stats.bySet[set]
+		if not by then by = {} stats.bySet[set] = by end
+		by[reason] = (by[reason] or 0) + n
+	end
 end
 
 -- Stores one received record when the trust rules allow it and it is newer than the one held. Returns true when it
@@ -1072,7 +1084,12 @@ function Store:Accept(set, rec, ctx)
 	if not ok then
 		-- a record that waits for another one (a season entry before its season, SPEC-14 SEA-03) is kept aside by its module
 		local def = Store.SETS[set]
-		if why == "wait" and def and def.wait then def.wait(rec, ctx) end
+		-- a carried record written with its voucher (SYN-12) waits as if the voucher had sent it: the module tries it again
+		-- later with that sender, never with its carrier (who would be refused as a relay)
+		if why == "wait" and def and def.wait then
+			local v = ctx.voucher
+			def.wait(rec, (v and type(v.name) == "string") and { sender = v.name, dist = "WHISPER" } or ctx)
+		end
 		return reject(why, set)
 	end
 	local records = root(true) and self:Records(set)

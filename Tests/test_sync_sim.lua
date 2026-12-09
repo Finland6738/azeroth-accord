@@ -71,7 +71,7 @@ describe("the sync between a few clients", function()
 		for i = 1, 4 do eq(sim:client(i):addon().Sync.state.stats.quarantined, 0, "client " .. i) end
 	end)
 
-	it("an officer relays the data of an author who is offline, and only one officer answers", function()
+	it("the data of an author who is offline reaches a newcomer from one provider, without pushes", function()
 		local sim = Sim.new{ clients = 5, officers = { 1, 2 }, offline = { 5 }, seed = 9 }
 		for i = 1, 4 do write(sim:client(i)) end
 		sim:advance(40)
@@ -84,26 +84,29 @@ describe("the sync between a few clients", function()
 		end, 120)
 		truthy(ok, "the offline member's record reached the newcomer")
 		sim:advance(20)
-		local pushes = 0
-		for i = 1, 2 do pushes = pushes + sim:client(i):addon().Sync.state.stats.pushes end
-		truthy(pushes >= 1)
-		local relays = 0
-		for i = 1, 2 do
-			-- each officer pushes its own records too; count the officers that sent client 4's record
-			relays = relays + (sim:client(i):addon().Sync.state.stats.pushes > 0 and 1 or 0)
+		-- sync v2 (SPEC-28 SYN-32, SYN-41): nobody pushes; the newcomer asks one provider per group (an officer, or a member
+		-- whose copy it checks against a vouched row)
+		local pushes, answers = 0, 0
+		for i = 1, 4 do
+			pushes = pushes + sim:client(i):addon().Sync.state.stats.pushes
+			answers = answers + sim:client(i):addon().Sync.state.stats.answers
 		end
-		truthy(relays >= 1)
+		eq(pushes, 0, "nothing pushed")
+		truthy(sim:client(5):addon().Sync.state.stats.requests >= 1, "the newcomer asked")
+		truthy(answers >= 1)
 		truthy(converged(sim, { 1, 2, 3, 5 }))
 	end)
 
-	it("a member never relays another member's records, so without an officer the newcomer waits for the author", function()
+	-- sync v2 (SPEC-28 SYN-12, SYN-15): a member may carry, but without a vouched row (no manifest here, no officer) its copy
+	-- only waits aside; the author's return fixes it
+	it("a member's copy of another member's records waits for a voucher, so without an officer the newcomer waits for the author", function()
 		local sim = Sim.new{ clients = 4, offline = { 4 }, seed = 11 }
 		for i = 1, 3 do write(sim:client(i)) end
 		sim:advance(40)
 		sim:client(3):logout()
 		sim:client(4):login()
 		sim:advance(90)
-		isNil(sim:client(4):addon().Store:Get("accounts", sim:client(3):guid()), "nobody may pass it on")
+		isNil(sim:client(4):addon().Store:Get("accounts", sim:client(3):guid()), "nothing written without a voucher")
 		eq(sim:client(4):addon().Store.stats.rejected, 0, "and nobody tried")
 		sim:client(3):login()
 		local ok = sim:advanceUntil(function() return converged(sim, all(4)) end, 120)
@@ -258,11 +261,30 @@ describe("the sync between a few clients", function()
 			A.Sync:OnMessage({ t = "HELLO", s = "", av = av }, sim:client(i):fullName(), "GUILD")
 			sim:advance(5)
 		end
-		local pushes = A.Sync.state.stats.pushes
-		helloFrom(2, "0.9.0")
-		eq(A.Sync.state.stats.pushes, pushes, "nothing pushed to a v0.9 client from the summary per author")
-		helloFrom(3, "0.10.0")
-		eq(A.Sync.state.stats.pushes, pushes + 1, "a v0.10 client is compared as before")
+		-- sync v2 pushes nothing: the comparison only decides what the officer asks for. A summary that shows an author
+		-- newer than the officer holds is not read from a v0.9 client, and is from a v0.10 one
+		local key, t = A.Sync.KeyOf(sim:client(2):guid()), A.Compat.ServerTime() + 30
+		local function be(n, bytes)
+			local out = {}
+			for k = bytes, 1, -1 do out[k] = string.char(n % 256) n = math.floor(n / 256) end
+			return table.concat(out)
+		end
+		local newer = be(key, 4) .. be(1234, 3) .. be(t, 4)
+		local function summaryFrom(i, av)
+			A.Sync:OnMessage({ t = "HELLO", s = newer, av = av }, sim:client(i):fullName(), "GUILD")
+			sim:advance(8)
+		end
+		-- read as a holder of that author (asked of it, and its NACK may have come back already)
+		local function holds(i)
+			local lk = sim:client(i):fullName():lower()
+			local h, tr = A.Sync.state.holders[key], A.Sync.state.tries[key]
+			return (h ~= nil and h[lk] ~= nil) or (tr ~= nil and tr.nacked[lk] == true)
+		end
+		summaryFrom(2, "0.9.0")
+		falsy(holds(2), "nothing read from the summary per author of a v0.9 client")
+		summaryFrom(3, "0.10.0")
+		truthy(holds(3), "a v0.10 client is compared as before: it holds that author newer")
+		eq(A.Sync.state.stats.pushes, 0, "nothing pushed")
 	end)
 
 	it("the summary per author holds exactly the sets released clients put in it (NET-05)", function()

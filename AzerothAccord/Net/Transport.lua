@@ -80,7 +80,7 @@ Transport.RATE = { HELLO = { 1, 300 }, BHELLO = { 1, 300 }, OHELLO = { 1, 300 },
 	-- what the page's refresh button sends (#569), counted apart from the automatic ones: opts.rate names the entry
 	HELLO_CLICK = { 1, 60 }, GASK_CLICK = { 1, 10 }, RASK_CLICK = { 1, 10 },
 	-- the rows of this client's own records announced on GUILD (Net/Vouch.lua, SPEC-28 SYN-30): the latest waits with its key
-	MANIFEST_OWN = { 1, 120 } }
+	MANIFEST_OWN = { 1, 600 } }
 Transport.FLOOD = { 262144, 60 }  -- decoded bytes a sender may make this client decode per window of seconds
 -- NET-03 (review 2026-12-02): a message in several pieces waits while another one in several pieces is still leaving on
 -- the same lane (a distribution, or one whisper target), at most LANE_HOLD seconds. ChatThrottleLib sends the pieces of

@@ -322,6 +322,7 @@ describe("questions and announcements (SYN-30, SYN-40)", function()
 		M():Start()
 		Ex():Flush()
 		Mock.chat.sent = {}
+		V().startedAt = -10000   -- long after the login (ANNOUNCE_AFTER_LOGIN)
 		truthy(S():Put("contacts", ME, { battleTag = "Me#1" }))
 		for _ = 1, 20 do Mock.Advance(1) Ex():Flush() end
 		local rows
@@ -511,6 +512,176 @@ describe("protocol 1 and the upgrade (SYN-33, SYN-34, SYN-60…SYN-64)", functio
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
+-- The exchange of the second part (SYN-30…SYN-32, SYN-40…SYN-42): no push, one provider, NACK.
+-- A summary entry as a HELLO carries it: key (4 bytes), digest (3), newest time (4).
+local function entry(key, d, t)
+	local function be(n, bytes)
+		local out = {}
+		for i = bytes, 1, -1 do out[i] = string.char(n % 256) n = math.floor(n / 256) end
+		return table.concat(out)
+	end
+	return be(key, 4) .. be(d, 3) .. be(t, 4)
+end
+
+local function sentTo(name, t)
+	local out = {}
+	for _, e in ipairs(sent()) do if e.target == name and (not t or e.t == t) then out[#out + 1] = e end end
+	return out
+end
+
+describe("the exchange (SYN-32, SYN-40…SYN-42)", function()
+	before_boot(function() guild() end)
+
+	it("pushes nothing to a HELLO it is ahead of; a first HELLO gets only the groups ahead in the presence reply", function()
+		carry("Bob", "contacts", { contact(BOB, "Bob#1") })
+		Sy().HI_REPLIERS = 10   -- this client is among those who answer a newcomer for others' groups (chosen by hash)
+		Sy():SendHello()
+		Mock.Advance(6)
+		Mock.chat.sent = {}
+		arrive("HELLO", { s = "" }, "Ann", "GUILD")   -- a HELLO of the session, not the first
+		Mock.Advance(40)
+		eq(#sentTo("Ann"), 0, "nothing goes to a sender this client is ahead of (SYN-32)")
+		Mock.Advance(61)
+		arrive("HELLO", { s = "", j = 1 }, "Mallory", "GUILD")   -- Mallory's first HELLO of the session
+		Mock.Advance(40)
+		local out = sentTo("Mallory")
+		eq(#out, 1, "one presence reply")
+		eq(out[1].t, "REC"); eq(out[1].msg.s, Sy().HI_SET); eq(#out[1].msg.r, 0, "no record")
+		local theirs = Sy().DecodeSummary(out[1].msg.d)
+		notNil(theirs[Sy().KeyOf(BOB)], "the group it is ahead in, as a summary entry")
+	end)
+
+	it("asks one provider: nobody a voucher could check without a row, an officer, a member with a row, the author first; NACK moves on", function()
+		local key, t = Sy().KeyOf(BOB), GetServerTime() - 100
+		local function reqs()
+			local out = {}
+			for _, e in ipairs(sent()) do if e.t == "REQ" then out[#out + 1] = e end end
+			return out
+		end
+		Mock.Advance(6)
+		-- members only and no vouched row: a member's copy could not be checked (SYN-15), so nobody is asked yet
+		for _, name in ipairs({ "Ann", "Mallory" }) do arrive("HELLO", { s = entry(key, 77, t) }, name, "GUILD") end
+		Mock.chat.sent = {}
+		Mock.Advance(6)
+		eq(#reqs(), 0, "it waits for the author or an officer")
+		truthy(Sy().state.stats.noVoucher >= 1)
+		-- an officer holds that version: it is asked, and only it
+		Mock.Advance(61)
+		arrive("HELLO", { s = entry(key, 77, t) }, "Officer", "GUILD")
+		Mock.Advance(6)
+		local r = reqs()
+		eq(#r, 1, "one provider, not every holder")
+		eq(r[1].target, "Officer")
+		deepEq(r[1].msg.a, { key }); deepEq(r[1].msg.w, { t })
+		-- a row of the author's comes, so a member's copy can be checked; the officer cannot serve
+		vouch("Bob", { rowOf("contacts", BOB, { contact(BOB, "Bob#1", 1, t) }) })
+		Mock.chat.sent = {}
+		arrive("NACK", { a = { key } }, "Officer", "WHISPER")
+		Mock.Advance(6)
+		r = reqs()
+		eq(#r, 1)
+		truthy(r[1].target == "Ann" or r[1].target == "Mallory", "a member now: " .. tostring(r[1].target))
+		local member = r[1].target
+		-- the author comes online with the same version: it goes first
+		Mock.Advance(61)
+		arrive("HELLO", { s = entry(key, 77, t) }, "Bob", "GUILD")
+		Mock.chat.sent = {}
+		arrive("NACK", { a = { key } }, member, "WHISPER")
+		Mock.Advance(6)
+		r = reqs()
+		eq(#r, 1); eq(r[1].target, "Bob")
+		eq(Sy().state.stats.nacksHeard, 2)
+	end)
+
+	it("of three holders, one officer among them, only one is asked", function()
+		local key, t = Sy().KeyOf(BOB), GetServerTime() - 100
+		Mock.Advance(6)
+		for _, name in ipairs({ "Ann", "Mallory", "Officer" }) do arrive("HELLO", { s = entry(key, 77, t) }, name, "GUILD") end
+		Mock.chat.sent = {}
+		Mock.Advance(6)
+		local n = 0
+		for _, e in ipairs(sent()) do if e.t == "REQ" then n = n + 1 end end
+		eq(n, 1, "one provider among the three")
+	end)
+
+	it("gives up a group after three providers said NACK", function()
+		local key, t = Sy().KeyOf(BOB), GetServerTime() - 100
+		Mock.Advance(6)
+		for _, name in ipairs({ "Ann", "Mallory", "Officer", "Second" }) do arrive("HELLO", { s = entry(key, 77, t) }, name, "GUILD") end
+		Mock.Advance(6)
+		for _ = 1, 3 do
+			local last
+			for _, e in ipairs(sent()) do if e.t == "REQ" then last = e end end
+			arrive("NACK", { a = { key } }, last.target, "WHISPER")
+			Mock.Advance(6)
+		end
+		eq(Sy().state.stats.tooManyTries, 1)
+	end)
+
+	it("a member answers a request for a group it holds, on GUILD, and says NACK for the rest", function()
+		local rec = contact(BOB, "Bob#1")
+		carry("Bob", "contacts", { rec })
+		Mock.Advance(6)
+		Mock.chat.sent = {}
+		arrive("REQ", { s = "*", a = { Sy().KeyOf(BOB), Sy().KeyOf(ANN), Sy().KeyOf(BOB .. "x") }, w = { rec.time, 1, 1 } }, "Mallory", "WHISPER")
+		Mock.Advance(10)
+		local recs, nack = {}, nil
+		for _, e in ipairs(sent()) do
+			if e.t == "REC" and e.dist == "GUILD" then recs[#recs + 1] = e end
+			if e.t == "NACK" then nack = e end
+		end
+		eq(#recs, 1, "the group it holds, on GUILD: one sending for everybody who waits")
+		eq(recs[1].msg.r[1].battleTag, "Bob#1")
+		notNil(nack); eq(nack.target, "Mallory"); eq(#nack.msg.a, 2, "the groups it does not hold")
+		-- asked for a newer version than the one held: NACK
+		Mock.chat.sent = {}
+		arrive("REQ", { s = "*", a = { Sy().KeyOf(BOB) }, w = { rec.time + 50 } }, "Ann", "WHISPER")
+		Mock.Advance(6)
+		local n2
+		for _, e in ipairs(sent()) do if e.t == "NACK" then n2 = e end end
+		notNil(n2, "it holds an older version than the one asked")
+	end)
+end)
+
+describe("kept rows and waiting records (the open points of the first part)", function()
+	before_boot(function() guild() end)
+
+	it("vouched rows are kept across a reload; an officer's still lapses when it is used after a demotion", function()
+		local a, b = contact(BOB, "Bob#1"), contact(ANN, "Ann#1")
+		vouch("Bob", { rowOf("contacts", BOB, { a }) })
+		vouch("Officer", { rowOf("contacts", ANN, { b }) })
+		Mock.Reload()
+		eq(V():Valid(BOB, "contacts").role, "author", "the author's row came back")
+		eq(V():Valid(ANN, "contacts").role, "officer")
+		truthy((V():KeyTime(Sy().KeyOf(BOB)) or 0) >= a.time)
+		carry("Mallory", "contacts", { a })
+		eq(S():Get("contacts", BOB).battleTag, "Bob#1", "checked against a row of before the reload (SYN-15)")
+		guild(3, 3)
+		S():IndexRoster()
+		isNil(V():Valid(ANN, "contacts"), "the officer's row lapses when used: it was demoted")
+		Mock.Slash("/accord sync reset")
+		isNil(V():Valid(BOB, "contacts"), "the reset forgets the kept rows (SYN-64)")
+	end)
+
+	it("a vouched record that waits for another one is tried again as from its voucher, never its carrier", function()
+		local def = S().SETS.contacts
+		local owner, wait = def.owner, def.wait
+		local seen
+		def.owner = function() return false, "wait" end
+		def.wait = function(rec, ctx) seen = ctx end
+		local rec = contact(BOB, "Bob#1")
+		vouch("Bob", { rowOf("contacts", BOB, { rec }) })
+		carry("Mallory", "contacts", { rec })
+		def.owner, def.wait = owner, wait
+		notNil(seen, "it waited")
+		eq(seen.sender, "Bob", "the voucher, not the carrier")
+		eq(seen.dist, "WHISPER")
+		-- tried again with that sender, it is accepted
+		truthy(S():Accept("contacts", rec, seen))
+	end)
+end)
+
+---------------------------------------------------------------------------------------------------------------------
 -- The simulator: an author, an officer, a member who carries and a newcomer that missed the author's records.
 local blocking = true
 describe("in the simulator", function()
@@ -525,7 +696,7 @@ describe("in the simulator", function()
 			local author, member, newcomer = sim:client(1), sim:client(3), sim:client(4)
 			local guid1 = Sim.guidOf(1)
 			truthy(author:addon().Store:Put("contacts", guid1, { battleTag = "Author#1" }))
-			sim:advance(180)
+			sim:advance(360)   -- the rows are announced no sooner than ANNOUNCE_AFTER_LOGIN after the login
 			notNil(member:addon().Store:Get("contacts", guid1), "seed " .. seed .. ": the member got it first hand")
 			isNil(newcomer:addon().Store:Get("contacts", guid1), "seed " .. seed .. ": the newcomer missed it")
 			notNil(newcomer:addon().Vouch:Valid(guid1, "contacts"), "seed " .. seed .. ": the row announced by its author")

@@ -600,6 +600,12 @@ function Manifest:Row(author, rowSet)
 	return state.db.rows[rowKey(rowSet, author)]
 end
 
+-- The saved table of the current guild (AzerothAccordSyncDB.guilds[key]; in memory in the demo), or nil before the saved
+-- variables are read or without a guild. Net/Vouch.lua keeps its vouched rows there (`vouched`).
+function Manifest:GuildTable()
+	return bind()
+end
+
 -- The leaf kept for record `id` of `set` when it is for this very version of `rec` (its rev and time), else nil: the
 -- holding area of Net/Vouch.lua hashes again only what the manifest does not hold already.
 function Manifest:KnownLeaf(set, id, rec)

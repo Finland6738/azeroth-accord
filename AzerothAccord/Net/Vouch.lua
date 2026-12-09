@@ -30,6 +30,13 @@
 -- client answers only with the rows it vouches for (its own account's, or all when it is an officer), from its manifest.
 -- A local change is announced on GUILD with the rows of this client's own records (SYN-30), once the manifest has them.
 --
+-- Kept (M25.5, second part): the vouched rows are saved with the manifest, in AzerothAccordSyncDB (per guild, never the
+-- Store), with who vouched them, in which role and when (server time), at most ROWS_KEEP entries (the oldest go). SYN-16
+-- is checked when a row is USED, not when it was stored: an officer's row from a past session counts only while one of
+-- its vouchers is an officer in the roster now, so keeping them gives no authority back. It lets a carried record be
+-- checked against what a voucher said earlier, when no voucher is online (SYN-15), and the provider choice of Net/Sync.lua
+-- reads it (Vouch:KeyTime). /accord sync reset forgets them (SYN-64). The hints and the holding area stay in memory.
+--
 -- Not in this module: the officer tools, the short-lived sets and `admit` sets have no rows (Manifest.Covers) and stay on
 -- today's model (SYN-14); the officers' restricted records ("bank!") are never carried.
 local ADDON_NAME, ns = ...
@@ -47,13 +54,17 @@ Vouch.HOLD_MAX = 2000           -- records waiting at most, all carriers togethe
 Vouch.HOLD_PER_SENDER = 500     -- records of one carrier waiting at most (inside the budget of SPEC-11 §6.3)
 Vouch.ROWS_MAX = 200            -- rows read from one MANIFEST
 Vouch.ASK_MAX = 50              -- rows asked for in one question
+Vouch.ASK_BATCH = 1             -- seconds the questions to one voucher are collected in one message
 Vouch.ASK_EVERY = 60            -- seconds before the row of one author and set is asked for again
 Vouch.ANSWER_RATE = { 10, 60 }  -- questions answered per sender in so many seconds
 Vouch.ANNOUNCE_DELAY = { 3, 10 } -- seconds after a local change before its rows are announced
 Vouch.ANNOUNCE_WAIT = 2         -- seconds between two looks while the manifest is not ready yet
 Vouch.ANNOUNCE_TRIES = 30
+Vouch.ANNOUNCE_AFTER_LOGIN = 300 -- seconds after login before the first announcement: rows are not urgent, the login burst is
+                                 -- not made bigger (SPEC-02 §4, the cost of a login); Transport.RATE.MANIFEST_OWN spaces the next
 Vouch.HINTS_MAX = 4             -- carriers remembered as hints per author and set
 Vouch.RECHECK = 2               -- seconds before a check the manifest or the store interrupted runs again
+Vouch.ROWS_KEEP = 4000          -- vouched rows kept per guild in AzerothAccordSyncDB (the oldest go first)
 
 local HEX32 = "^[0-9a-f]+$"
 
@@ -79,12 +90,14 @@ local function resetState()
 	local stats = state and state.stats or newStats()
 	state = {
 		gen = (state and state.gen or 0) + 1,
-		rows = {},        -- "<row set>|<author>" -> { own = row, off = row, conflict = { t } }
+		memRows = {},     -- the rows while no saved table is bound (no guild yet): see rowsTable
+		keyTimes = nil,   -- Sync group key -> the newest valid row time (KeyTime), made again when rows change
 		hints = {},       -- the same key -> { [lower-case name] = { name, t, f, at } }: rows not vouched
 		hold = {},        -- the same key -> { set, rowSet, author, since, recs = { [id] = { rec, sender } }, n, mismatch }
 		holdN = 0, bySender = {},
 		dirty = {}, dirtyList = {}, dirtyN = 0, dirtyAt = 1, scheduled = false,
 		asked = {},       -- key -> when its row was asked for
+		askBatch = {},    -- voucher name -> { q }: questions collected for one message (ASK_BATCH)
 		answering = {},   -- lower-case sender -> { start, count }
 		announce = {},    -- row set -> a mark: this client's own rows to announce (the mark tells a newer change apart)
 		announceTimer = nil, announceTries = 0,
@@ -96,6 +109,33 @@ end
 resetState()
 
 local function rowKey(rowSet, author) return rowSet .. "|" .. author end
+
+-- The table of the vouched rows: "<row set>|<author>" -> { own = row, off = row, conflict = { t } }, saved with the
+-- manifest of the current guild (in memory in the demo, or before the saved variables are read).
+local function rowsTable()
+	local M = ns.Manifest
+	local g = M and M.GuildTable and M:GuildTable()
+	if type(g) ~= "table" then return state.memRows end
+	if type(g.vouched) ~= "table" then g.vouched = {} end
+	return g.vouched
+end
+
+local function serverNow2() return compat().ServerTime() end
+
+-- Keeps at most ROWS_KEEP rows: the ones vouched longest ago go first.
+local function trimRows(rows)
+	local list = {}
+	for key, e in pairs(rows) do
+		if type(e) ~= "table" then rows[key] = nil
+		else
+			local at = math.max(type(e.own) == "table" and e.own.at or 0, type(e.off) == "table" and e.off.at or 0)
+			list[#list + 1] = { key = key, at = at }
+		end
+	end
+	if #list <= Vouch.ROWS_KEEP then return end
+	sort(list, function(a, b) return a.at < b.at end)
+	for i = 1, #list - Vouch.ROWS_KEEP do rows[list[i].key] = nil end
+end
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Rows
@@ -145,9 +185,19 @@ local schedule   -- forward
 -- Takes row `r` (checked) as vouched by `member` in `role`. Returns "new", "same", "older" or "conflict".
 local function vouched(r, member, role)
 	local key = rowKey(r.s, r.a)
-	local e = state.rows[key]
-	if not e then e = {} state.rows[key] = e end
-	local row = { n = r.n, t = r.t, f = r.f, by = member.guid, role = role, at = now() }
+	local rows = rowsTable()
+	local e = rows[key]
+	if type(e) ~= "table" then
+		e = {}
+		rows[key] = e
+		state.added = (state.added or 0) + 1
+		if state.added >= 200 then
+			state.added = 0
+			trimRows(rows)
+		end
+	end
+	state.keyTimes = nil
+	local row = { n = r.n, t = r.t, f = r.f, by = member.guid, role = role, at = serverNow2() }
 	if role ~= "officer" then
 		local own = e.own
 		if own then
@@ -192,10 +242,12 @@ end
 -- The valid vouched row of `author` in `rowSet` now: { n, t, f, by, role, at }, or nil plus "none" / "conflict".
 function Vouch:Valid(author, rowSet)
 	if type(author) ~= "string" or type(rowSet) ~= "string" then return nil, "none" end
-	local e = state.rows[rowKey(rowSet, author)]
-	if not e then return nil, "none" end
+	local e = rowsTable()[rowKey(rowSet, author)]
+	if type(e) ~= "table" then return nil, "none" end
+	if (e.own ~= nil and type(e.own) ~= "table") or (e.off ~= nil and type(e.off) ~= "table") then return nil, "none" end
 	if e.off and not stillOfficer(e.off) then   -- SYN-16: a row of someone no longer an officer lapses
 		e.off, e.conflict = nil, nil
+		state.keyTimes = nil
 		state.stats.lapsed = state.stats.lapsed + 1
 	end
 	local own, off = e.own, e.off
@@ -210,6 +262,33 @@ function Vouch:Valid(author, rowSet)
 	local row = own or off
 	if row then return row end
 	return nil, "none"
+end
+
+-- The newest time of a vouched row for the records of Sync group `key` (Sync.KeyOf(Sync.GroupName(set, author))), or nil:
+-- the provider choice of Net/Sync.lua asks a member only for a group this client can check (SYN-15, SYN-41). Officers'
+-- rows are not checked for a lapse here (only a hint of whom to ask); Vouch:Valid checks them when they are used.
+function Vouch:KeyTime(key)
+	local times = state.keyTimes
+	if not times then
+		times = {}
+		local Sy = ns.Sync
+		if Sy and Sy.KeyOf and Sy.GroupName then
+			for rk, e in pairs(rowsTable()) do
+				if type(e) == "table" and type(rk) == "string" then
+					local rowSet, author = rk:match("^(.-)|(.*)$")
+					local set = rowSet and realSet(rowSet)
+					local S = store()
+					if set and S.SETS[set] then
+						local k = Sy.KeyOf(Sy.GroupName(set, author))
+						local t = math.max(type(e.own) == "table" and e.own.t or -1, type(e.off) == "table" and e.off.t or -1)
+						if t >= 0 and (times[k] == nil or t > times[k]) then times[k] = t end
+					end
+				end
+			end
+		end
+		state.keyTimes = times
+	end
+	return times[key]
 end
 
 -- The hint rows of an author and set: a list of { name, t, f, at }, newest first (SYN-16: where to ask, nothing more).
@@ -256,7 +335,7 @@ local function voucherFor(author, authorOnly)
 	for name, p in pairs(Sy:Peers()) do
 		if p.guid == author or S:SameAccount(p.guid, author) then own[#own + 1] = name
 		elseif p.officer and not authorOnly then
-			officers[#officers + 1] = { name = name, rank = ns.Hash.Fast((p.guid or "") .. me) }
+			officers[#officers + 1] = { name = name, rank = Sy.Rank and Sy.Rank((p.guid or "") .. "|" .. me) or ns.Hash.Fast((p.guid or "") .. me) }
 		end
 	end
 	if #own > 0 then
@@ -276,11 +355,25 @@ function Vouch:Ask(author, rowSet, authorOnly)
 	if last and t - last < Vouch.ASK_EVERY then return nil end
 	local target = voucherFor(author, authorOnly)
 	if not target then return nil end
-	if not send("WHISPER", { t = "MANIFEST", q = { { a = author, s = rowSet } } }, { target = target, key = "VQ|" .. key }) then
-		return nil
-	end
 	state.asked[key] = t
-	state.stats.asks = state.stats.asks + 1
+	-- the questions to one voucher within ASK_BATCH seconds go in one message (the sets of one answer come together)
+	local batch = state.askBatch[target]
+	if not batch then
+		batch = { q = {} }
+		state.askBatch[target] = batch
+		local gen = state.gen
+		local function flush()
+			if state.gen ~= gen or state.askBatch[target] ~= batch then return end
+			state.askBatch[target] = nil
+			local q = {}
+			for i = 1, math.min(#batch.q, Vouch.ASK_MAX) do q[i] = batch.q[i] end
+			if send("WHISPER", { t = "MANIFEST", q = q }, { target = target, key = "VQ|" .. lowerName(target) }) then
+				state.stats.asks = state.stats.asks + 1
+			end
+		end
+		if not compat().NewTimer(Vouch.ASK_BATCH, flush) then flush() end
+	end
+	batch.q[#batch.q + 1] = { a = author, s = rowSet }
 	return target
 end
 
@@ -306,10 +399,18 @@ local function ownRows(wanted)
 		if i > Vouch.ASK_MAX then break end
 		if type(q) == "table" and type(q.a) == "string" and type(q.s) == "string" then
 			local mine = q.a == me or S:SameAccount(me, q.a)
-			local _, restricted = realSet(q.s)
-			local row = not restricted and (mine or officer) and M:Row(q.a, q.s)
-			if row then
-				out[#out + 1] = { a = row.a, s = row.s, n = row.n, t = row.t, f = row.f }
+			if q.s == "*" and (mine or officer) then   -- every row of the author
+				for _, row in pairs(M:Rows()) do
+					if type(row) == "table" and row.a == q.a and #out < Vouch.ROWS_MAX and not select(2, realSet(row.s)) then
+						out[#out + 1] = { a = row.a, s = row.s, n = row.n, t = row.t, f = row.f }
+					end
+				end
+			else
+				local _, restricted = realSet(q.s)
+				local row = not restricted and (mine or officer) and M:Row(q.a, q.s)
+				if row then
+					out[#out + 1] = { a = row.a, s = row.s, n = row.n, t = row.t, f = row.f }
+				end
 			end
 		end
 	end
@@ -384,13 +485,24 @@ function Vouch:Expire()
 end
 
 -- A carried record of `set` from `sender` (Store:Accept said "carry"): it waits for a vouched row. Returns true when it
--- is held.
-function Vouch:Hold(set, rec, sender)
+-- is held. `mayAsk`: this client asked for these records (a whisper answer, or a request of its own to that provider):
+-- only then a voucher is asked for the row; records overheard on GUILD only wait for a row this client gets anyway.
+function Vouch:Hold(set, rec, sender, mayAsk)
 	local M, S = manifest(), store()
 	local rowSet = M and M.RowSet(set, rec)
 	if not rowSet then return false end
 	local lk = lowerName(sender)
 	local key = rowKey(rowSet, rec.author)
+	-- a record not newer than the one held changes nothing: it does not even wait (an answer on GUILD reaches everybody)
+	local held = S:Get(set, rec.id)
+	if held then
+		local def = S.SETS[set] or {}
+		local cmp = def.compare and def.compare(rec, held) or S.Compare(rec, held)
+		if cmp <= 0 or def.immutable then
+			state.stats.unchanged = state.stats.unchanged + 1
+			return true
+		end
+	end
 	local h = state.hold[key]
 	local item = h and h.recs[rec.id]
 	if not item and (state.holdN >= Vouch.HOLD_MAX or (state.bySender[lk] or 0) >= Vouch.HOLD_PER_SENDER) then
@@ -401,6 +513,7 @@ function Vouch:Hold(set, rec, sender)
 		h = { set = set, rowSet = rowSet, author = rec.author, since = now(), recs = {}, n = 0, ver = 0 }
 		state.hold[key] = h
 	end
+	if mayAsk ~= false then h.mayAsk = true end
 	if item then
 		local def = S.SETS[set] or {}
 		local cmp = def.compare and def.compare(rec, item.rec) or S.Compare(rec, item.rec)
@@ -424,7 +537,7 @@ function Vouch:Hold(set, rec, sender)
 	if row then
 		markDirty(key)
 		schedule()
-	else
+	elseif h.mayAsk then
 		Vouch:Ask(rec.author, rowSet, why == "conflict")
 	end
 	return true
@@ -450,7 +563,7 @@ local function check(key, yield)
 	if not def or not S.IsActive(h.set) then return dropEntry(key, nil) end
 	local row, why = Vouch:Valid(h.author, h.rowSet)
 	if not row then
-		if why == "conflict" then Vouch:Ask(h.author, h.rowSet, true) end
+		if why == "conflict" and h.mayAsk then Vouch:Ask(h.author, h.rowSet, true) end
 		return
 	end
 	state.stats.checks = state.stats.checks + 1
@@ -514,6 +627,9 @@ local function check(key, yield)
 	if f ~= row.f then
 		h.mismatch = row.f
 		state.stats.mismatches = state.stats.mismatches + 1
+		-- no new question here: a row is asked for once per author a minute when the records arrive; a copy that still does
+		-- not match waits out its time, and Net/Sync.lua asks the author's account or an officer next (whose records need
+		-- no row). Asking again at every mismatch cost more than the data (the 50 clients of Tests/test_sync_sim.lua)
 		return
 	end
 	-- SYN-12: written with the voucher standing in for the sender; every other rule of the set applies (SYN-13)
@@ -639,6 +755,12 @@ local function announceNow()
 	state.announceTimer = nil
 	local M = manifest()
 	if not (M and next(state.announce)) then return end
+	local wait = (Vouch.startedAt or 0) + Vouch.ANNOUNCE_AFTER_LOGIN - now()
+	if wait > 0 then
+		local gen = state.gen
+		state.announceTimer = compat().NewTimer(wait + 0.1, function() if state.gen == gen then announceNow() end end)
+		return
+	end
 	if not M:IsReady() then
 		state.announceTries = state.announceTries + 1
 		if state.announceTries > Vouch.ANNOUNCE_TRIES then
@@ -710,8 +832,16 @@ end
 -- Returns how many records were waiting.
 function Vouch:Reset()
 	local n = state.holdN
+	local M = ns.Manifest
+	local g = M and M.GuildTable and M:GuildTable()
+	if type(g) == "table" then g.vouched = {} end   -- the saved rows too (SYN-64)
 	resetState()
 	return n
+end
+
+-- A change of guild: what waits and the questions go; the saved rows stay with their guild.
+function Vouch:OnGuildChanged()
+	resetState()
 end
 
 function Vouch:Stats() return state.stats end
@@ -727,10 +857,12 @@ end
 function Vouch:DebugLines()
 	local s = state.stats
 	local own, off, conflicts = 0, 0, 0
-	for _, e in pairs(state.rows) do
-		if e.own then own = own + 1 end
-		if e.off then off = off + 1 end
-		if e.conflict then conflicts = conflicts + 1 end
+	for _, e in pairs(rowsTable()) do
+		if type(e) == "table" then
+			if e.own then own = own + 1 end
+			if e.off then off = off + 1 end
+			if e.conflict then conflicts = conflicts + 1 end
+		end
 	end
 	return {
 		("Vouched rows (SPEC-28 SYN-16…SYN-18): %d by authors or alts, %d by officers, %d in conflict; taken %d, same %d, older ignored %d, conflicts %d, lapsed %d, malformed %d, hints %d"):format(
@@ -742,11 +874,13 @@ function Vouch:DebugLines()
 	}
 end
 
+Vouch.startedAt = ns.Compat and ns.Compat.Now and ns.Compat.Now() or 0   -- the load of the addon: a login or a /reload
+
 if ns.addon then
 	ns.addon.Vouch = Vouch
 	if ns.addon.AddDebugSection then ns.addon:AddDebugSection("Vouch", function() return Vouch:DebugLines() end) end
 	if ns.Bus then
 		ns.Bus:On("STORE_CHANGED", function(set, id, origin) Vouch:OnStoreChanged(set, id, origin) end)
-		ns.Bus:On("GUILD_CHANGED", function() Vouch:Reset() end)
+		ns.Bus:On("GUILD_CHANGED", function() Vouch:OnGuildChanged() end)
 	end
 end

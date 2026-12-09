@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (M25.5, second part: the exchange of sync v2, no pushes, any member serves)
+
+The Guild Master's addon no longer sends the guild's data to everybody ([SPEC-28 §6, §7](docs/specs/SPEC-28-sync-v2.md), SYN-30…SYN-32, SYN-40…SYN-42). Still protocol 2: an older Accord and this one exchange nothing. Nothing stored is rewritten.
+
+- **Nothing is pushed any more.** A client that hears a guildmate's summary and is ahead of it sends it nothing. A guildmate who has just logged in gets, in the small presence reply, the list of the groups others are ahead in (a few bytes each, no data): from the authors for their own records, and for the rest from one guildmate and two officers chosen by a hash; the others stay silent.
+- **One provider per request, not the designated officer.** What a client is behind on is asked of one guildmate among those heard holding the newest version: the author's own account first (its records need no check), then any member, chosen by a hash so that different askers ask different guildmates, when the client holds a vouched row to check the copy; without such a row an officer that holds that version, or nobody yet (a member's copy could not be checked: the group waits for the author or such an officer). Any member answers what it holds.
+- **Only what is missing travels**: a request says the newest version the asker holds of each author, and the answer carries only the records newer than it; for "as new but different" the request carries the asker's row fingerprints and only the sets whose rows differ are sent. The same pair of versions is asked for once (a record refused by the asker is not asked for again at every summary), again after 10 minutes only when nothing of that group arrived meanwhile (an answer lost, not a refusal).
+- **NACK**: a guildmate that no longer holds the version asked says so, and the next one is asked; after three, the group waits for the next summary. A guildmate whose send queue is full (10 messages waiting) is busy: it says NACK and does not offer itself to a newcomer, so the next one serves.
+- **Vouched rows are kept** in `AzerothAccordSyncDB` with the manifest, so a carried record can be checked against what its author or an officer vouched for in an earlier session; an officer's row still counts only while that officer is an officer. `/accord sync reset` forgets them.
+- **Questions for rows are few**: only a client that asked a member for records asks a voucher for the rows, collected in one message per voucher; a copy that does not match is not followed by more questions. In the 50 simulated clients of SPEC-09 §2 the churn costs 392 B/min per client on average (budget 500) and 1.6 KB/min at most (cap 2 KB); after the mass login they agree in 655 s, 4.0 KB per login.
+- **Your own rows are announced later and less often**: no sooner than 5 minutes after login, at most every 10 minutes, collected together, so a login costs no more than before (a late login with a 400-recipe list in the guild: 6.1 KB for everybody).
+- **A vouched record that waits for another one** (an order's part before its order, and so on) is tried again as from its voucher, not from the guildmate who carried it.
+- In the simulator: 5 seeds of `Tests/test_sync_repeats.lua` (10 clients, 3 officers, 2 hours of writes, logouts and logins, then 40 minutes all online), against the same test on the exchange of the first part: the Guild Master sends **96 whispers instead of 556 (−83%)** and **110 `REC` instead of 637 (−83%)**; all clients together 1101 whispers instead of 2890; nothing missing on any seed. The officers' own sets (OFFICER) are exchanged as before.
+- Checked offline and in the simulator; **not checked in the real client**.
+
 ### Changed (M25.5, first part: sync protocol 2, the upgrade and vouched carrying)
 
 **Breaking for the guild:** an Accord with this change and an older one exchange nothing. The whole guild must update together (the release `v0.25.0` says so); before that release this is only on `main`. Nothing stored is rewritten ([SPEC-28 §4, §6, §9](docs/specs/SPEC-28-sync-v2.md)).

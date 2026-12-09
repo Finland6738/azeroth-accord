@@ -5,6 +5,8 @@
 -- WHISPER (the pushes), of those the ones it had already been sent, and of these the ones sent again by the same sender
 -- in the same session, which is what a client alone can avoid (another officer, or a client that logged in again, does
 -- not know what was pushed before). Several seeds, never one.
+-- Sync v2 (M25.5): nothing is pushed any more; the same run measures the Guild Master's traffic (SPEC-28 §11) and the
+-- requests by provider.
 
 local CLIENTS, DAYS, ROUNDS, ROUND = 10, 6, 24, 300   -- two hours in rounds of five minutes
 local SEEDS = { 3, 11, 29, 47, 71 }
@@ -18,7 +20,8 @@ local function pairKey(a, b)
 end
 
 local function run(seed)
-	local sim = Sim.new{ clients = CLIENTS, officers = { 1, 2, 3 }, latency = { 0.05, 0.3 }, seed = seed }
+	-- the manifest runs as in the game (sync v2 vouches with its rows, M25.5); client 1 is the Guild Master (SPEC-28 §11)
+	local sim = Sim.new{ clients = CLIENTS, officers = { 1, 2, 3 }, latency = { 0.05, 0.3 }, seed = seed, manifest = true }
 	sim:setStep(2)
 	local rand = function() return Sim.draw(sim) end
 	-- the records each client will not take: one record of about a third of the others
@@ -30,7 +33,8 @@ local function run(seed)
 		end
 	end
 	local sent = {}   -- receiver -> "set|id|rev" -> who sent it by WHISPER (name and its session)
-	local got = { records = 0, again = 0, same = 0, pushes = 0, left = 0 }
+	local got = { records = 0, again = 0, same = 0, pushes = 0, left = 0, reqOwn = 0, reqMembers = 0, reqOfficers = 0,
+		announced = 0, rowsTaken = 0, asks = 0, discarded = 0, gmHi = 0, gmWhole = 0, gmNewer = 0, gmRecAnswers = 0 }
 	local session = {}   -- name -> how many times it has logged in
 	local function watch(i)
 		local name = sim:charName(i)
@@ -59,6 +63,16 @@ local function run(seed)
 	local function count(i)   -- the counters of a session, before it ends
 		local s = sim:client(i):addon().Sync.state.stats
 		got.pushes, got.left = got.pushes + s.pushes, got.left + s.pushRepeats
+		got.reqOwn, got.reqMembers, got.reqOfficers = got.reqOwn + s.reqToOwn, got.reqMembers + s.reqToMembers,
+			got.reqOfficers + s.reqToOfficers
+		local v = sim:client(i):addon().Vouch:Stats()
+		got.announced, got.rowsTaken, got.asks = got.announced + v.announced, got.rowsTaken + v.rows, got.asks + v.asks
+		got.discarded = got.discarded + v.discarded.fingerprint + v.discarded.timeout
+		if i == 1 then
+			got.gmHi = got.gmHi + s.hiSent
+			got.gmWhole, got.gmNewer, got.gmRecAnswers = got.gmWhole + s.answersWhole, got.gmNewer + s.answersNewer,
+				got.gmRecAnswers + s.recAnswers
+		end
 	end
 	local function contacts(c, n)
 		truthy(c:addon().Store:Put("contacts", c:guid(), { battleTag = c.name .. "#" .. c.index, n = n }))
@@ -80,6 +94,7 @@ local function run(seed)
 	sim:advance(60)
 	sim:resetStats()
 	got.records, got.again, got.same = 0, 0, 0
+	local gmRecFrom = sim:client(1):addon().Sync.state.stats.recSent
 	for round = 1, ROUNDS do
 		for i = 1, CLIENTS do
 			local c, r = sim:client(i), rand()
@@ -121,6 +136,23 @@ local function run(seed)
 	end
 	local st = sim:stats()
 	got.missing = missing
+	local gm = sim:client(1)
+	got.gmWhisper, got.gmRec = gm.sent.WHISPER.msgs, gm:addon().Sync.state.stats.recSent - gmRecFrom
+	got.gmBytes = gm.sent.WHISPER.bytes + gm.sent.GUILD.bytes + gm.sent.OFFICER.bytes
+	-- what the Guild Master whispered, by type (since the start)
+	got.gmTypes = {}
+	for _, e in ipairs(gm.Mock.chat.sent) do
+		if e.chatType == "WHISPER" then
+			local m = e.message
+			local first = m:byte(1)
+			if first ~= 2 and first ~= 3 then
+				local t = ((first == 1 or first == 4) and m:sub(2) or m):match("^%d+|(%u[%u%d]*)|") or "?"
+				got.gmTypes[t] = (got.gmTypes[t] or 0) + 1
+			end
+		end
+	end
+	got.carried = 0
+	for i = 1, CLIENTS do got.carried = got.carried + sim:client(i):addon().Vouch:Stats().carried end
 	got.whisper, got.whisperBytes = st.byDist.WHISPER.msgs, st.byDist.WHISPER.bytes
 	got.guildBytes = st.byDist.GUILD.bytes
 	return got
@@ -128,17 +160,38 @@ end
 
 describe("repeated pushes (SPEC-28 §1.1)", function()
 	it("a record a client will not take does not make its author's group travel at every round", function()
-		local total = { records = 0, again = 0, same = 0, pushes = 0, left = 0, missing = 0, whisper = 0, whisperBytes = 0, guildBytes = 0 }
+		local total = { records = 0, again = 0, same = 0, pushes = 0, left = 0, missing = 0, whisper = 0, whisperBytes = 0, guildBytes = 0,
+			gmWhisper = 0, gmRec = 0, gmBytes = 0, carried = 0, reqOwn = 0, reqMembers = 0, reqOfficers = 0, announced = 0,
+			rowsTaken = 0, asks = 0, discarded = 0, gmHi = 0, types = {} }
 		for _, seed in ipairs(SEEDS) do
 			local g = run(seed)
-			T.log(("seed %d: pushes %d (left out %d); records by WHISPER %d, sent again %d (by the same sender and session %d); WHISPER %d msgs %.1f KB; GUILD %.1f KB; missing %d")
-				:format(seed, g.pushes, g.left, g.records, g.again, g.same, g.whisper, g.whisperBytes / 1024, g.guildBytes / 1024, g.missing))
-			for k, v in pairs(g) do total[k] = total[k] + v end
+			T.log(("seed %d: pushes %d (left out %d); records by WHISPER %d, sent again %d (by the same sender and session %d); WHISPER %d msgs %.1f KB; GUILD %.1f KB; missing %d; Guild Master: WHISPER %d, REC %d, %.1f KB; carried and vouched %d")
+				:format(seed, g.pushes, g.left, g.records, g.again, g.same, g.whisper, g.whisperBytes / 1024, g.guildBytes / 1024, g.missing,
+				g.gmWhisper, g.gmRec, g.gmBytes / 1024, g.carried))
+			for k, v in pairs(g) do
+				if type(v) == "number" then total[k] = (total[k] or 0) + v end
+			end
+			for k, v in pairs(g.gmTypes) do total.types[k] = (total.types[k] or 0) + v end
 		end
+		T.log(("%d seeds, the Guild Master (SPEC-28 §11): WHISPER %d, REC %d, %.1f KB sent; records carried and vouched %d")
+			:format(#SEEDS, total.gmWhisper, total.gmRec, total.gmBytes / 1024, total.carried))
+		T.log(("%d seeds, the Guild Master's presence replies: %d; its answers on GUILD: whole groups %d, newer records only %d, %d REC in them")
+			:format(#SEEDS, total.gmHi, total.gmWhole or 0, total.gmNewer or 0, total.gmRecAnswers or 0))
+		local parts = {}
+		for k, v in pairs(total.types) do parts[#parts + 1] = k .. " " .. v end
+		table.sort(parts)
+		T.log("the Guild Master's whispers by type (from its login): " .. table.concat(parts, ", "))
+		T.log(("%d seeds, sync v2: requests to the author's account %d, to members %d, to officers %d; own rows announced %d, rows vouched %d, rows asked %d, carried records dropped %d")
+			:format(#SEEDS, total.reqOwn, total.reqMembers, total.reqOfficers, total.announced, total.rowsTaken, total.asks, total.discarded))
 		T.log(("%d seeds: pushes %d (left out %d); records by WHISPER %d, sent again %d (by the same sender and session %d); WHISPER %d msgs %.1f KB; GUILD %.1f KB; missing %d")
 			:format(#SEEDS, total.pushes, total.left, total.records, total.again, total.same, total.whisper, total.whisperBytes / 1024,
 			total.guildBytes / 1024, total.missing))
 		eq(total.missing, 0, "everything that is not refused arrived")
+		-- SPEC-28 §11 in the simulator (M25.5): the Guild Master's whispers and REC at least 70% under the exchange of the
+		-- first part of M25.5 (pushes, the designated officer), measured on these 5 seeds with the manifest on: 556 whispers,
+		-- 637 REC
+		truthy(total.gmWhisper <= 556 * 0.3, "the Guild Master's whispers: " .. total.gmWhisper)
+		truthy(total.gmRec <= 637 * 0.3, "the Guild Master's REC: " .. total.gmRec)
 		-- before M25.1: about 6 in 10 records by WHISPER had already been sent by the same sender in the same session
 		truthy(total.same <= total.records / 100, "a client does not push the same record twice to the same peer: " .. total.same)
 	end)

@@ -181,7 +181,9 @@ describe("asking for one set of one author (Sync:RequestSet)", function()
 		eq(Sync:RequestSet("recipes", sim:client(3):guid()), "own")
 	end)
 
-	it("with the author offline an officer is asked and answers from the copy it holds", function()
+	-- sync v2 (SPEC-28 SYN-12, SYN-15, SYN-41): with the author offline, the guildmate asked is chosen by a hash among those
+	-- present (an officer, or a member whose copy is checked against the author's vouched row)
+	it("with the author offline one guildmate is asked and answers from the copy it holds", function()
 		local sim = Sim.new{ clients = 5, officers = { 2 }, seed = 35, loss = deaf(4) }
 		recipeRecord(sim:client(1), numbers(30))
 		sim:advance(60)
@@ -191,20 +193,21 @@ describe("asking for one set of one author (Sync:RequestSet)", function()
 		local c4 = sim:client(4):addon()
 		isNil(c4.Store:Get("recipes", sim:client(1):guid() .. ":171"))
 		local status, name = c4.Sync:RequestSet("recipes", sim:client(1):guid())
-		eq(status, "sent"); eq(name, Sim.nameOf(2))
-		local ok = sim:advanceUntil(function() return c4.Store:Get("recipes", sim:client(1):guid() .. ":171") ~= nil end, 10)
-		truthy(ok, "relayed by the officer")
+		eq(status, "sent"); notNil(name)
+		local ok = sim:advanceUntil(function() return c4.Store:Get("recipes", sim:client(1):guid() .. ":171") ~= nil end, 30)
+		truthy(ok, "carried by " .. tostring(name))
 		eq(c4.Store.stats.rejected, 0)
 	end)
 
 	it("nobody online that may deliver means nothing is sent, and the next try is not held back", function()
-		local sim = Sim.new{ clients = 3, seed = 37, loss = deaf(3) }
+		-- without the manifest nobody vouches a row, so a member's copy could not be checked (SPEC-28 SYN-15)
+		local sim = Sim.new{ clients = 3, seed = 37, loss = deaf(3), manifest = false }
 		recipeRecord(sim:client(1), numbers(10))
 		sim:advance(40)
 		sim:client(1):logout()
 		sim:advance(40)
 		local Sync = sim:client(3):addon().Sync
-		eq(Sync:RequestSet("recipes", sim:client(1):guid()), "nobody", "client 2 is a member, not an officer: it never relays")
+		eq(Sync:RequestSet("recipes", sim:client(1):guid()), "nobody", "client 2 is a member and no row of the author is known")
 		sim:resetStats()
 		sim:advance(5)
 		eq(sim:stats().byDist.WHISPER.msgs, 0)
@@ -213,7 +216,8 @@ describe("asking for one set of one author (Sync:RequestSet)", function()
 		eq(Sync:RequestSet("recipes", sim:client(1):guid()), "sent")
 	end)
 
-	it("a member that is not an officer does not answer for somebody else's records", function()
+	-- sync v2 (SPEC-28 SYN-12): any member answers with what it holds; the asker checks it against a vouched row
+	it("a member that is not an officer answers for somebody else's records", function()
 		local sim = Sim.new{ clients = 3, seed = 39 }
 		recipeRecord(sim:client(1), numbers(10))
 		sim:advance(40)
@@ -224,7 +228,7 @@ describe("asking for one set of one author (Sync:RequestSet)", function()
 		Transport:Send("WHISPER", { t = "REQ", s = "recipes", a = { sim:client(3):addon().Sync.KeyOf(sim:client(1):guid()) } },
 			{ target = Sim.nameOf(2) })
 		sim:advance(10)
-		eq(sim:client(2):addon().Sync.state.stats.asksAnswered, 0)
+		eq(sim:client(2):addon().Sync.state.stats.asksAnswered, 1)
 	end)
 
 	it("answers at most 20 set requests per minute to one sender", function()

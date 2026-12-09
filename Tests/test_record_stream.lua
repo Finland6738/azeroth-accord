@@ -25,8 +25,12 @@ local function populate(n)
 	A().Sync:Invalidate()
 end
 
-local function newcomer(name)
-	A().Sync:OnMessage({ t = "HELLO", d = {}, s = "", av = "1.0.0" }, name, "GUILD")
+-- Sync v2 (M25.5): nothing is pushed any more; a long list of records goes out as the answer to a request (REQ of
+-- every set), on GUILD. `ask` makes `name` ask for the authors `from`..`to` of populate.
+local function ask(name, from, to)
+	local keys = {}
+	for i = from, to do keys[#keys + 1] = A().Sync.KeyOf(guid(i)) end
+	A().Sync:OnMessage({ t = "REQ", s = "*", a = keys }, name, "WHISPER")
 end
 
 describe("the record stream", function()
@@ -37,12 +41,10 @@ describe("the record stream", function()
 		Mock.Advance(120)
 		populate(RECORDS)
 		local before = Tr:Stats()
-		newcomer("Bob")
-		Mock.Advance(Sync.PUSH_DELAY[2] + 0.1)
+		ask("Bob", 1, 500)
 		local s = Sync.state.stats
-		eq(s.streamsStarted, 1, "the push is a stream")
-		-- the push timer runs 0.5 to 3 s after the HELLO: at most three steps fit before this look
-		truthy(s.streamMessages <= Sync.STREAM_STEP * 4, "a few messages only after the push timer, built " .. s.streamMessages)
+		eq(s.streamsStarted, 1, "the answer is a stream")
+		truthy(Tr:Pending() <= Sync.STREAM_ROOM + Sync.STREAM_STEP, "a few messages only at once: " .. Tr:Pending())
 		local peak = 0
 		for _ = 1, 600 do
 			Mock.Advance(1)
@@ -55,55 +57,29 @@ describe("the record stream", function()
 		truthy(peak <= Sync.STREAM_ROOM + Sync.STREAM_STEP, "the queue stayed short, peak " .. peak)
 		local after = Tr:Stats()
 		eq((after.droppedBy.overflow or 0) - (before.droppedBy.overflow or 0), 0, "nothing thrown away")
-		eq(after.sentBy.WHISPER - before.sentBy.WHISPER, s.streamMessages, "every message built was sent")
-		truthy(s.streamMessages > 100, "many messages: " .. s.streamMessages)
+		eq(after.sentBy.GUILD - before.sentBy.GUILD, s.streamMessages, "every message built was sent")
+		truthy(s.streamMessages > 30, "many messages: " .. s.streamMessages)
 		eq(#Mock.errors, 0)
 	end)
 
-	it("does not start the same push twice", function()
+	it("does not start a second answer stream to the same asker while one runs", function()
 		local Sync = A().Sync
 		Mock.Advance(120)
 		populate(RECORDS)
-		newcomer("Bob")
-		Mock.Advance(Sync.PUSH_DELAY[2] + 0.1)
+		ask("Bob", 1, 500)
 		eq(#Sync.state.streams, 1)
-		-- by the next HELLO a hundred authors have something newer, while the stream still runs
-		local contacts = S():Records("contacts")
-		for i = 1, 100 do
-			local rec = contacts[guid(i)]
-			rec.rev, rec.time = rec.rev + 1, rec.time + 50
-		end
-		Sync:Invalidate()
-		Mock.Advance(Sync.HELLO_EVERY)
-		eq(#Sync.state.streams, 1, "still running")
-		newcomer("Bob")
-		Mock.Advance(Sync.PUSH_DELAY[2] + 0.1)
+		ask("Bob", 501, 1000)
+		eq(#Sync.state.streams, 1, "still one")
 		eq(Sync.state.stats.streamsStarted, 1)
-		eq(Sync.state.stats.streamsSame, 1, "the second HELLO starts nothing")
-		truthy(Sync.state.stats.pushRepeats >= RECORDS - 100, "and the unchanged authors were pushed already")
-	end)
-
-	it("forgets the pushes of a stream that an instance cut short", function()
-		local Sync = A().Sync
-		Mock.Advance(120)
-		populate(RECORDS)
-		newcomer("Bob")
-		Mock.Advance(Sync.PUSH_DELAY[2] + 0.1)
-		truthy(next(Sync.state.pushed.bob) ~= nil, "remembered")
-		Sync.state.paused = true
-		Mock.Advance(Sync.STREAM_EVERY + 0.1)
-		eq(#Sync.state.streams, 0)
-		isNil(Sync.state.pushed.bob, "it did not all arrive: it may go again")
-		Sync.state.paused = false
+		eq(Sync.state.stats.streamsSame, 1, "the second request starts nothing while the first answer runs")
 	end)
 
 	it("shares the step among several streams", function()
 		local Sync = A().Sync
 		Mock.Advance(120)
 		populate(RECORDS)
-		newcomer("Bob")
-		newcomer("Cat")
-		Mock.Advance(Sync.PUSH_DELAY[2] + 0.1)
+		ask("Bob", 1, 500)
+		ask("Cat", 501, 1000)
 		eq(#Sync.state.streams, 2)
 		local built = Sync.state.stats.streamMessages
 		Mock.Advance(10 * Sync.STREAM_EVERY)
@@ -114,8 +90,8 @@ describe("the record stream", function()
 		local Sync = A().Sync
 		Mock.Advance(120)
 		populate(RECORDS)
-		newcomer("Bob")
-		Mock.Advance(Sync.PUSH_DELAY[2] + 2)
+		ask("Bob", 1, 500)
+		Mock.Advance(2)
 		Mock.world.inCombat = true
 		Mock.Advance(Sync.STREAM_EVERY + 0.1)
 		local built = Sync.state.stats.streamMessages
@@ -130,10 +106,9 @@ describe("the record stream", function()
 		local Sync = A().Sync
 		Mock.Advance(120)
 		populate(10)
-		newcomer("Bob")
-		Mock.Advance(Sync.PUSH_DELAY[2] + 0.1)
+		ask("Bob", 1, 10)
 		eq(Sync.state.stats.streamsStarted, 0)
-		truthy(Sync.state.stats.pushes >= 1)
+		truthy(Sync.state.stats.answers >= 1)
 	end)
 
 	it("is in /accord debug", function()
@@ -293,26 +268,17 @@ end)
 describe("the traffic of one client (2026-12-06)", function()
 	before_boot(guild)
 
-	it("does not repeat a push that changed nothing at the peer", function()
+	it("pushes nothing to a HELLO it is ahead of, however often (SPEC-28 SYN-32)", function()
 		local Sync = A().Sync
 		Mock.Advance(120)
 		populate(10)
-		local function hello()
+		for _ = 1, 4 do
 			Mock.Advance(Sync.HELLO_EVERY + 1)
-			newcomer("Bob")   -- the same empty summary every time: what was pushed did not stay there
+			Sync:OnMessage({ t = "HELLO", d = {}, s = "", av = "1.0.0" }, "Bob", "GUILD")
 			Mock.Advance(Sync.PUSH_DELAY[2] + 0.1)
 		end
-		hello()
-		local first = Sync.state.stats.pushes
-		truthy(first >= 1)
-		for _ = 1, 6 do hello() end
-		eq(Sync.state.stats.pushes, first, "once")
-		truthy(Sync.state.stats.pushRepeats >= 6 * 10, "counted: " .. Sync.state.stats.pushRepeats)
-		truthy(Sync.state.stats.pushRepeatSets.contacts ~= nil, "with the sets that were in them")
-		truthy(table.concat(Sync:DebugLines(), "\n"):find("sets in them: contacts", 1, true))
-		Mock.Advance(7 * 3600)
-		hello()
-		eq(Sync.state.stats.pushes, first, "nor hours later: nothing is newer on either side")
+		eq(Sync.state.stats.pushes, 0)
+		eq(Sync.state.stats.recSent, 0, "no record goes to a sender that did not ask")
 	end)
 
 	-- Bob's summary of one author, as another client would encode it
@@ -338,52 +304,28 @@ describe("the traffic of one client (2026-12-06)", function()
 		return g, t
 	end
 
-	local function pushedRecords(Sync, summary)
+	-- The records of an answer to Bob's request for author `g` (REQ2: `h` the newest time Bob holds, -1 for the whole group).
+	local function answered(Sync, g, h)
 		local sent, Tr = {}, A().Transport
 		local send = Tr.Send
 		Tr.Send = function(self, dist, msg, opts)
-			if dist == "WHISPER" and msg.t == "REC" then for _, r in ipairs(msg.r) do sent[#sent + 1] = r.id end end
+			if msg.t == "REC" then for _, r in ipairs(msg.r) do sent[#sent + 1] = r.id end end
 			return send(self, dist, msg, opts)
 		end
-		Mock.Advance(Sync.HELLO_EVERY + 1)
-		Sync:OnMessage({ t = "HELLO", d = {}, s = summary, av = "1.0.0" }, "Bob", "GUILD")
-		Mock.Advance(Sync.PUSH_DELAY[2] + 0.1)
+		Mock.Advance(Sync.ANSWER_SERVED + 1)
+		Sync:OnMessage({ t = "REQ", s = "*", a = { Sync.KeyOf(g) }, h = { h } }, "Bob", "WHISPER")
+		Mock.Advance(1)
 		Tr.Send = send
 		table.sort(sent)
 		return sent
 	end
 
-	it("pushes only the records newer than the peer's newest time for that author", function()
+	it("answers only the records newer than the asker's newest time for that author (h)", function()
 		local Sync = A().Sync
 		Mock.Advance(120)
 		local g, t = author()
-		local sent = pushedRecords(Sync, entry(Sync.KeyOf(g), 1, t + 60))
-		deepEq(sent, { g .. ":20251202", g .. ":20251203" })
-	end)
-
-	it("pushes the whole group once when the newest times are equal and the digests differ", function()
-		local Sync = A().Sync
-		Mock.Advance(120)
-		local g, t = author()
-		eq(#pushedRecords(Sync, entry(Sync.KeyOf(g), 1, t + 180)), 3, "the whole group")
-		eq(#pushedRecords(Sync, entry(Sync.KeyOf(g), 1, t + 180)), 0, "once")
-		eq(#pushedRecords(Sync, entry(Sync.KeyOf(g), 2, t + 180)), 0, "the peer's digest changed, not its newest time")
-		local rec = S():Records("coplay")[g .. ":20251201"]
-		rec.rev = 2
-		Sync:Invalidate()
-		eq(#pushedRecords(Sync, entry(Sync.KeyOf(g), 2, t + 180)), 0, "nor does a change here that is not newer")
-		local id = g .. ":20251204"
-		S():Records("coplay")[id] = { id = id, author = g, observer = g, rev = 1, day = 20251204, time = t + 240, pairs = {} }
-		Sync:Invalidate()
-		deepEq(pushedRecords(Sync, entry(Sync.KeyOf(g), 2, t + 180)), { id }, "a newer record: that one only")
-		-- Bob took it: the newest times are equal again and the digests still differ, so what did not go yet goes
-		deepEq(pushedRecords(Sync, entry(Sync.KeyOf(g), 2, t + 240)), { g .. ":20251201" }, "only the version Bob was not sent")
-		eq(#pushedRecords(Sync, entry(Sync.KeyOf(g), 3, t + 240)), 0)
-		-- the author writes again: Bob takes it from GUILD, and nothing older travels again
-		id = g .. ":20251205"
-		S():Records("coplay")[id] = { id = id, author = g, observer = g, rev = 1, day = 20251205, time = t + 300, pairs = {} }
-		Sync:Invalidate()
-		deepEq(pushedRecords(Sync, entry(Sync.KeyOf(g), 4, t + 300)), { id }, "the whole group went once")
+		deepEq(answered(Sync, g, t + 60), { g .. ":20251202", g .. ":20251203" })
+		eq(#answered(Sync, g, -1), 3, "the whole group when the asker holds none, or the same newest time")
 	end)
 
 	it("asks only once for an author as new but different, per newest time", function()
@@ -405,31 +347,12 @@ describe("the traffic of one client (2026-12-06)", function()
 		hello(2, t)
 		eq(s.requests, 1, "the same newest time: what Bob sent was not taken")
 		eq(s.reqRepeats, 2)
-		truthy(table.concat(Sync:DebugLines(), "\n"):find("not repeated to the same peer: 2", 1, true))
+		truthy(table.concat(Sync:DebugLines(), "\n"):find("not repeated: 2", 1, true))
 		Sync:ForgetWaits()   -- the refresh button asks again
 		hello(2, t)
 		eq(s.requests, 2)
 		hello(2, t + 60)
 		eq(s.requests, 3, "Bob has something newer")
-	end)
-
-	it("pushes again as soon as either side has a newer record", function()
-		local Sync, S = A().Sync, S()
-		Mock.Advance(120)
-		populate(10)
-		for _ = 1, 4 do
-			Mock.Advance(Sync.HELLO_EVERY + 1)
-			newcomer("Bob")
-			Mock.Advance(Sync.PUSH_DELAY[2] + 0.1)
-		end
-		local pushes = Sync.state.stats.pushes
-		local rec = S:Records("contacts")[guid(1)]
-		rec.rev, rec.time = rec.rev + 1, rec.time + 50
-		Sync:Invalidate()
-		Mock.Advance(Sync.HELLO_EVERY + 1)
-		newcomer("Bob")
-		Mock.Advance(Sync.PUSH_DELAY[2] + 0.1)
-		eq(Sync.state.stats.pushes, pushes + 1, "a changed author is pushed")
 	end)
 
 	it("answers a request for many authors as one stream and never overruns the queue", function()

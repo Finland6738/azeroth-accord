@@ -102,6 +102,23 @@
 -- A REC of a set with `aloneOver` carries one record alone when it is bigger than that (a long page); `bulk` sets go as
 -- BULK. A client without the set ignores the fields: its summaries do not change.
 --
+-- Sync v2, the exchange (SPEC-28 §6, §7, SYN-30…SYN-32, SYN-40…SYN-42; M25.5, second part). The messages keep their
+-- names on the wire: the "2" of HELLO2, REQ2 and REC2 is the version in their header (`2|HELLO|`, Net/Codec.lua), which no
+-- client of protocol 1 reads. What changed:
+--   * no push nobody asked for (SYN-32): a client that hears a HELLO (or a DIGEST) and is ahead of its sender sends it
+--     nothing; only the presence reply to a first HELLO of a session carries, in `d`, the summary entries of the groups
+--     this client is ahead in (a few bytes each, no data), so a newcomer knows at once whom to ask;
+--   * no designated officer: what a client is behind on is asked of ONE provider among the peers heard holding the newest
+--     version (`state.holders`, from HELLO, DIGEST and the presence replies): the author's own account first (it sends first
+--     hand); else, when this client holds a vouched row as new for that author (Net/Vouch.lua: KeyTime), any member, chosen
+--     by a hash of this client, the group and the peer, so different askers spread over different peers (SYN-41); without
+--     such a row an officer is preferred, whose records need no row. Any member answers what it holds (`REQ` of every set
+--     still on GUILD, once per author within ANSWER_SERVED: one sending reaches everybody who waits, NET-04);
+--   * NACK (NACK2): a request for a group the provider no longer holds at the version asked (`w`, the newest time the asker
+--     expects) is answered by WHISPER with the keys it cannot serve; the asker tries the next provider, at most
+--     REQ_TRIES times per group in REQ_TRIES_RESET seconds;
+--   * the officers' summary OHELLO and its records stay as they were (SYN-14, officers only), and so does the sending back
+--     of NET-01 (an author's own records whose revisions fell behind).
 -- Received records always go through Store:Receive, so a client that is not allowed to pass something on is simply
 -- refused by the others. Sync v2 (SPEC-28 §4, SYN-12; M25.5): a member who is not an officer may carry another author's
 -- records; they are not refused but wait in the holding area of Net/Vouch.lua until a vouched manifest row matches them.
@@ -207,15 +224,26 @@ Sync.HB_REQ_AFTER = 600             -- seconds after login before the first hand
 Sync.HB_SERVED = 60                 -- seconds an answer of one author's pages is not repeated
 Sync.RESUME_DELAY = { 5, 60 }       -- seconds after leaving an instance before the waiting changes and the HELLO (SPEC-02 §4.8)
 -- the types Transport drops before decoding while the sync pauses (SPEC-02 §4.8): the summaries and the requests
-Sync.PAUSED_TYPES = { HELLO = true, BHELLO = true, OHELLO = true, DIGEST = true, REQ = true, MANIFEST = true }
+Sync.PAUSED_TYPES = { HELLO = true, BHELLO = true, OHELLO = true, DIGEST = true, REQ = true, MANIFEST = true, NACK = true }
 -- the types of the sync that stay in the send queue in combat (SPEC-02 §4.8): all of them, RECs too
 Sync.COMBAT_TYPES = { HELLO = true, BHELLO = true, OHELLO = true, DIGEST = true, REQ = true, REC = true, MANIFEST = true,
-	UPGRADE = true }
+	UPGRADE = true, NACK = true }
 -- the sets that keep travelling inside an instance, with the short-lived ones (Store.IsVolatile): the raid's events and
 -- sign-ups, its season roster and the guild settings of the loot (M10, M11)
 Sync.INSTANCE_SETS = { raidev = true, season = true, guildcfg = true }
+Sync.REQ_TRIES = 3                  -- providers tried for one group (NACK, SYN-42) ...
+Sync.REQ_TRIES_RESET = 600          -- ... in this many seconds
+Sync.REQ_AGAIN = 600                -- seconds before the same pair of versions is asked for again (an answer may be lost)
+Sync.HOLDERS_MAX = 12               -- peers remembered per group as holding it
+Sync.BUSY_QUEUE = 10                -- messages waiting in the send queue from which this client is busy (SYN-43): it does not
+                                    -- offer itself to a newcomer and says NACK to requests, so the next provider serves
+Sync.OFFICER_REPLIERS = 2           -- officers chosen by hash who answer a newcomer for the groups of others too (sync v2)
+Sync.HI_REPLIERS = 1                -- peers chosen by hash who answer a newcomer for the groups of others (sync v2)
 
-if ns.Codec then ns.Codec:RegisterType("BHELLO", { b = "string" }) end
+if ns.Codec then
+	ns.Codec:RegisterType("BHELLO", { b = "string" })
+	ns.Codec:RegisterType("NACK", { a = "table" })   -- NACK2 (SPEC-28 §6): the keys a provider cannot serve
+end
 
 local function compat() return ns.Compat end
 local function store() return ns.Store end
@@ -263,8 +291,14 @@ local function resetState()
 		streams = {}, streamTimer = nil, streamAt = 0,   -- record lists being sent a few messages at a time
 		pushed = {},           -- lower-case peer -> { [scope .. group key] = "<mine t>|<theirs t>", ["<set>|<id>"] =
 		                       -- "<rev>:<time>" }: the pushes that went and the versions of the records in them
-		askedEqual = {},       -- lower-case peer -> { [group key] = t }: asked as new but different, at that newest time
+		askedEqual = {},       -- "*" -> { [group key] = { t, at } }: asked as new but different, at that newest time
 		answered = {},         -- group key -> when its records were last answered on GUILD (ANSWER_SERVED)
+		holders = {},          -- group key -> { [lower-case peer] = { name, e = summary entry, at } }: who holds what (SYN-40)
+		wanted = {},           -- group key -> true: to ask for at the next round of requests
+		tries = {},            -- group key -> { n, at }: providers tried (NACK, SYN-42)
+		reqDone = {},          -- group key -> { sig = "<newest t>|<d>|<held t>|<d>", at }: that pair was asked for already
+		heardFor = {},         -- group key -> when records of that group last arrived (an answer came, or the GUILD's)
+		reqTimer = nil,
 		held = 0,              -- messages waiting in the executor (Core/Executor.lua; in combat, #580)
 		groups = nil,          -- [restricted] = author -> group, kept up to date record by record (Sync:Groups)
 		owner = {},            -- "<set>|<id>" -> { author, restricted }: where each record sits in `groups`
@@ -278,7 +312,9 @@ local function resetState()
 			pauses = 0, pausedRec = 0, pausedSkipped = 0, pausedHello = 0, resumes = 0, combatResumes = 0,
 			deferred = 0, deferredPeak = 0, deferredDropped = 0, postponed = 0,
 			streamsStarted = 0, streamsDone = 0, streamsSame = 0, streamsDropped = 0, streamsPeak = 0, streamSteps = 0,
-			streamMessages = 0, pushRepeats = 0, pushRepeatSets = {}, reqRepeats = 0, answersServed = 0 },
+				streamMessages = 0, pushRepeats = 0, pushRepeatSets = {}, reqRepeats = 0, answersServed = 0,
+			reqToOwn = 0, reqToMembers = 0, reqToOfficers = 0, nacksSent = 0, nacksHeard = 0, hints = 0, tooManyTries = 0,
+			hiSent = 0, hiSkipped = 0, answersWhole = 0, answersNewer = 0, recAnswers = 0, noVoucher = 0 },
 	}
 	Sync.state = state
 	if ns.Transport and ns.Transport.PauseTypes then ns.Transport:PauseTypes(nil) end
@@ -825,6 +861,46 @@ local function designated(targetGUID)
 	return bestGUID == me
 end
 
+-- A rank for the choices by hash (who answers, who serves): Hash.Fast of the text, then mixed with Fibonacci hashing as in
+-- Sync.BlockOf. GUIDs of one realm differ only in their last digits, and Hash.Fast alone ordered them almost the same for
+-- every asker, so one client was chosen by nearly everybody (measured in the 50 clients of Tests/test_sync_sim.lua).
+function Sync.Rank(text)
+	local key = hash().Fast(text)
+	local lo, hi = key % 65536, floor(key / 65536)
+	return (lo * 2654435761 + (hi * 2654435761 % 65536) * 65536) % 4294967296
+end
+
+-- true when this client is the peer designated to answer a BHELLO of `targetGUID` with a DIGEST (sync v2: any member, not
+-- only officers; the smallest hash of peer GUID and sender GUID among the peers heard recently, this client included).
+local function designatedPeer(targetGUID)
+	local me = myGUID()
+	if not me then return false end
+	local H = hash()
+	local best, bestGUID = Sync.Rank(me .. "|" .. targetGUID), me
+	for _, p in pairs(presentPeers()) do
+		if p.guid ~= targetGUID then
+			local v = Sync.Rank(p.guid .. "|" .. targetGUID)
+			if v < best or (v == best and p.guid < bestGUID) then best, bestGUID = v, p.guid end
+		end
+	end
+	return bestGUID == me
+end
+
+-- The keys of every group a character's own account holds first hand (one per summary kind), cached.
+local ownKeysCache = {}
+local function ownKeysOf(guid)
+	local keys = ownKeysCache[guid]
+	if keys then return keys end
+	keys = {}
+	for _, name in ipairs({ guid, Sync.ExtraName(guid), Sync.HandbookName(guid), Sync.CatalogueName(guid), Sync.EconName(guid),
+		Sync.MentorName(guid), Sync.BulletinName(guid), Sync.AuctionName(guid) }) do
+		keys[Sync.KeyOf(name)] = true
+	end
+	for _, k in ipairs(Sync.OWN) do keys[Sync.KeyOf(Sync.OwnName(k.kind, guid))] = true end
+	ownKeysCache[guid] = keys
+	return keys
+end
+
 -- true when `mine` (a group or nil) is ahead of `theirs` (a summary entry or nil).
 local function ahead(mine, theirs)
 	if not mine then return false end
@@ -1242,6 +1318,7 @@ end
 function Sync:ResetMemory()
 	Sync:ForgetWaits()
 	state.pushed, state.answered, state.served, state.sentBack, state.greeted = {}, {}, {}, {}, {}
+	state.holders, state.wanted, state.tries, state.reqDone, state.heardFor = {}, {}, {}, {}, {}
 	Sync:Invalidate()
 end
 
@@ -1306,48 +1383,236 @@ local function schedulePush(sender, authors)
 	merge(entry.authors, authors)
 end
 
--- The requests "as new but different" that went to `sender` are remembered with that newest time (`byKey`: this
--- client's groups, `list`: the keys asked for, `theirs`: the sender's entries).
-local function rememberAsked(sender, list, byKey, theirs)
-	local key = lowerName(sender)
+-- The requests "as new but different" that went out are remembered with that newest time (`byKey`: this client's
+-- groups, `list`: the keys asked for, `theirs`: the entries asked for). Sync v2: whoever was asked, since the provider of
+-- a group is chosen among its holders and is not the sender of the HELLO any more.
+local function rememberAsked(_, list, byKey, theirs)
+	local key = "*"
 	local memory = state.askedEqual[key]
 	if not memory then memory = {} state.askedEqual[key] = memory end
 	for _, k in ipairs(list) do
 		local mine, other = byKey[k], theirs[k]
-		if mine and other and other.t == mine.t then memory[k] = mine.t end
+		if mine and other and other.t == mine.t then memory[k] = { t = mine.t, at = now() } end
 	end
 end
 
--- Asks `sender` (REQ by WHISPER after REQ_DELAY) for the author keys in `wanted` that `theirs` (its summary, or the part
--- of it a DIGEST gave) has newer, unless they arrived meanwhile.
+-- `sender` holds the groups of `theirs` (key -> summary entry) at those versions: remembered as a holder (SYN-40).
+local function noteHolders(sender, theirs, keys)
+	local lk, t = lowerName(sender), now()
+	for key in pairs(keys or theirs) do
+		local e = theirs[key]
+		if e then
+			local h = state.holders[key]
+			if not h then h = {} state.holders[key] = h end
+			if not h[lk] then
+				local n, oldest, oldestKey = 0, nil, nil
+				for k, x in pairs(h) do
+					n = n + 1
+					if not oldest or x.at < oldest then oldest, oldestKey = x.at, k end
+				end
+				if n >= Sync.HOLDERS_MAX and oldestKey then h[oldestKey] = nil end
+			end
+			h[lk] = { name = sender, e = e, at = t }
+		end
+	end
+end
+
+-- The provider for group `key`, whose newest known version is `best` (a summary entry), this client holding `mine` (a
+-- group or nil): one of the peers present that hold exactly that version. The author's own account first; then, when this
+-- client holds a vouched row as new for the group (Net/Vouch.lua), any of them by a hash of this client, the group and
+-- the peer (SYN-41); without one an officer, whose records need no row (SYN-15). Returns name, kind ("own" | "member" |
+-- "officer") or nil.
+local function chooseProvider(key, best, mine, noMembers)
+	local S, me = store(), myGUID() or ""
+	local present, cands = presentPeers(), {}
+	local h = state.holders[key] or {}
+	local tries = state.tries[key]
+	for lk, x in pairs(h) do
+		local p = present[x.name]
+		if not p then h[lk] = nil
+		elseif x.e.t == best.t and x.e.d == best.d and not (tries and tries.nacked and tries.nacked[lk]) then
+			cands[#cands + 1] = { name = x.name, guid = p.guid, officer = p.officer == true }
+		end
+	end
+	if #cands == 0 then return nil end
+	for _, c in ipairs(cands) do
+		if ownKeysOf(c.guid)[key] or (mine and S:SameAccount(c.guid, mine.author)) then return c.name, "own" end
+	end
+	local covered = ns.Vouch ~= nil and ns.Vouch.KeyTime ~= nil and (ns.Vouch:KeyTime(key) or -1) >= best.t
+	local pool = cands
+	if not covered or noMembers then
+		-- without a vouched row a member's copy could not be checked (SYN-15): an officer who holds that version, or
+		-- nobody for now (the group is asked again when the author or such an officer is heard)
+		local officers = {}
+		for _, c in ipairs(cands) do if c.officer then officers[#officers + 1] = c end end
+		if #officers == 0 then
+			state.stats.noVoucher = state.stats.noVoucher + 1
+			return nil
+		end
+		pool = officers
+	end
+	local pick, pickHash
+	for _, c in ipairs(pool) do
+		local v = Sync.Rank(me .. "|" .. key .. "|" .. c.guid)
+		if not pickHash or v < pickHash or (v == pickHash and c.name < pick.name) then pick, pickHash = c, v end
+	end
+	return pick.name, pick.officer and "officer" or "member"
+end
+
+-- The fingerprints of this client's manifest rows of `author`: row set -> fingerprint, or nil (no manifest yet).
+local function rowsOfAuthor(author)
+	local M = ns.Manifest
+	if not (M and M.AUTO and M:IsReady()) or type(author) ~= "string" then return nil end
+	local out, any = {}, false
+	for _, row in pairs(M:Rows()) do
+		if type(row) == "table" and row.a == author and type(row.s) == "string" then
+			out[row.s] = row.f
+			any = true
+		end
+	end
+	return any and out or nil
+end
+
+-- The newest version of group `key` among its holders: the newest time; at the same time (the holders differ on an older
+-- record, often one somebody refused) the version the author's own account holds, else the one most holders have.
+local function bestVersion(key)
+	local h = state.holders[key]
+	if not h then return nil end
+	local present, top = presentPeers(), nil
+	for _, x in pairs(h) do
+		if not top or x.e.t > top then top = x.e.t end
+	end
+	local counts, own, best, bestN = {}, nil, nil, -1
+	for _, x in pairs(h) do
+		if x.e.t == top then
+			local p = present[x.name]
+			if p and ownKeysOf(p.guid)[key] then own = x.e end
+			local c = (counts[x.e.d] or 0) + 1
+			counts[x.e.d] = c
+			if c > bestN or (c == bestN and x.e.d < best.d) then best, bestN = x.e, c end
+		end
+	end
+	return own or best
+end
+
+-- One round of requests: every group wanted that some holder has newer goes to its provider, one REQ per provider, with
+-- `w` the newest time expected of each group (a provider that holds it older answers NACK).
+local function fireRequests()
+	state.reqTimer = nil
+	if state.paused then   -- SPEC-02 §4.8: what was wanted is asked after the instance, at the next HELLO heard
+		state.stats.pausedSkipped = state.stats.pausedSkipped + 1
+		state.wanted = {}
+		return
+	end
+	local byKey = {}
+	for _, g in pairs(Sync:Groups()) do byKey[g.key] = g end
+	local per, order = {}, {}
+	for key in pairs(state.wanted) do
+		local mine = byKey[key]
+		local best = bestVersion(key)
+		-- M25.1's rule, in v2: the same pair of versions (the newest known, the one held) is asked for once; when an answer
+		-- came and this client is still behind by the same pair, what came was not taken (a Store rule) and asking again
+		-- would bring the same. Only a newer version on either side asks again, or REQ_AGAIN later (an answer lost).
+		-- A member's copy that could not be checked (no vouched row) does not count: the author's account or an officer
+		-- is asked for the same pair then.
+		local sig = best and (best.t .. "|" .. best.d .. "|" .. (mine and (mine.t .. "|" .. mine.d) or "-"))
+		local done = state.reqDone[key]
+		if done and (done.sig ~= sig or (now() - done.at >= Sync.REQ_AGAIN and (state.heardFor[key] or -1) < done.at)) then
+			done = nil   -- another pair, or nothing of the group came in REQ_AGAIN: the answer was lost
+		end
+		local name, kind
+		if best and newer(best, mine) and not (done and (done.own or done.officer)) then
+			name, kind = chooseProvider(key, best, mine, done ~= nil)
+		end
+		if best and newer(best, mine) and not name and done then
+			state.stats.reqRepeats = state.stats.reqRepeats + 1
+		elseif name then
+			done = done or { sig = sig, at = now() }
+			done[kind] = true
+			state.reqDone[key] = done
+			if name then
+				local p = per[name]
+				if not p then
+					p = { keys = {}, theirs = {}, kind = kind }
+					per[name] = p
+					order[#order + 1] = name
+				end
+				p.keys[#p.keys + 1] = key
+				p.theirs[key] = best
+				if kind == "own" then p.kind = "own" end
+			end
+		end
+	end
+	state.wanted = {}
+	sort(order)
+	local s = state.stats
+	for _, name in ipairs(order) do
+		local p = per[name]
+		sort(p.keys)
+		-- `w`: the newest time expected of each group (a provider holding it older says NACK); `h`: the newest time this
+		-- client holds of it, so only the newer records come (M25.1), or -1 for the whole group (none held, or the same
+		-- newest time with another digest: the difference is older)
+		-- `f` (REQ2's fingerprints, SPEC-28 §6): for a group held as new but different, the fingerprints of this client's
+		-- manifest rows of that author, so the provider sends only the sets whose rows differ
+		local w, have, fps = {}, {}, nil
+		for i, k in ipairs(p.keys) do
+			w[i] = p.theirs[k].t
+			local mine = byKey[k]
+			have[i] = (mine and mine.t < p.theirs[k].t) and mine.t or -1
+			if mine and have[i] < 0 then
+				local rows = rowsOfAuthor(mine.author)
+				if rows then
+					fps = fps or {}
+					fps[#fps + 1] = { k = k, f = rows }
+				end
+			end
+		end
+		if send("WHISPER", { t = "REQ", s = "*", a = p.keys, w = w, h = have, f = fps }, { target = name }) then
+			rememberAsked(name, p.keys, byKey, p.theirs)
+			s.requests = s.requests + 1
+			if p.kind == "own" then s.reqToOwn = s.reqToOwn + 1
+			elseif p.kind == "officer" then s.reqToOfficers = s.reqToOfficers + 1
+			else s.reqToMembers = s.reqToMembers + 1 end
+		end
+	end
+end
+
+local function armRequests()
+	if state.reqTimer or not next(state.wanted) then return end
+	state.reqTimer = after(between(Sync.REQ_DELAY), fireRequests)
+end
+
+-- `sender` holds the author keys in `wanted` newer than this client (`theirs`: its summary, or the part a DIGEST or a
+-- presence reply gave): they are asked for after REQ_DELAY, of the provider chosen then among every holder heard (SYN-40,
+-- SYN-41), unless they arrived meanwhile.
 local function scheduleReq(sender, theirs, wanted)
 	if not next(wanted) then return end
-	local entry = state.req[sender]
-	if not entry then
-		entry = { keys = {}, theirs = {} }
-		state.req[sender] = entry
-		entry.timer = after(between(Sync.REQ_DELAY), function()
-			state.req[sender] = nil
-			if state.paused then state.stats.pausedSkipped = state.stats.pausedSkipped + 1 return end   -- SPEC-02 §4.8
-			local still, list = Sync:Groups(), {}
-			local byKey = {}
-			for _, g in pairs(still) do byKey[g.key] = g end
-			for key in pairs(entry.keys) do
-				local mine, other = byKey[key], entry.theirs[key]
-				if other and newer(other, mine) then list[#list + 1] = key end
-			end
-			if #list == 0 then return end
-			sort(list)
-			if send("WHISPER", { t = "REQ", s = "*", a = list }, { target = sender }) then
-				rememberAsked(sender, list, byKey, entry.theirs)
-			end
-			state.stats.requests = state.stats.requests + 1
-		end)
+	noteHolders(sender, theirs, wanted)
+	for key in pairs(wanted) do state.wanted[key] = true end
+	armRequests()
+end
+
+-- NACK2 (SPEC-28 §6, SYN-42): `sender` cannot serve the keys of msg.a: the next provider is tried, at most REQ_TRIES per
+-- group in REQ_TRIES_RESET seconds.
+local function onNack(msg, sender)
+	if type(msg.a) ~= "table" then return end
+	local lk, t = lowerName(sender), now()
+	state.stats.nacksHeard = state.stats.nacksHeard + 1
+	for i, key in ipairs(msg.a) do
+		if i > 500 then break end
+		if type(key) == "number" then
+			local h = state.holders[key]
+			if h then h[lk] = nil end
+			local tr = state.tries[key]
+			if not tr or t - tr.at > Sync.REQ_TRIES_RESET then tr = { n = 0, at = t, nacked = {} } state.tries[key] = tr end
+			tr.n = tr.n + 1
+			tr.nacked[lk] = true
+			state.reqDone[key] = nil   -- not served: the same pair may be asked of the next provider
+			if tr.n < Sync.REQ_TRIES then state.wanted[key] = true
+			else state.stats.tooManyTries = state.stats.tooManyTries + 1 end
+		end
 	end
-	for key in pairs(wanted) do
-		entry.keys[key] = true
-		entry.theirs[key] = theirs[key]
-	end
+	armRequests()
 end
 
 -- The handbook's pages are asked for, never pushed (SPEC-15 §3.6): REQ { s = "handbook", g = 1 } by WHISPER to `sender`
@@ -1404,22 +1669,23 @@ local function behindOn(theirs, member, groups, sender)
 	-- was never asked for those records, which waited for the newcomer's next HELLO (up to HELLO_PERIOD)
 	local ownKeys = {}
 	for _, k in ipairs(Sync.OWN) do ownKeys[Sync.KeyOf(Sync.OwnName(k.kind, target))] = true end
-	local wanted, asked = {}, state.askedEqual[lowerName(sender)]
+	local wanted, asked = {}, state.askedEqual["*"]
 	for key, entryTheirs in pairs(theirs) do
 		local name = myKeys[key]
 		local mine = name and groups[name]
 		-- as new but different counts only from the author's own account, which cannot be the one that lacks a record
 		-- (anybody else may be: asking it would spend traffic for nothing)
 		if newer(entryTheirs, mine) and (mine == nil or entryTheirs.t > mine.t or S:SameAccount(target, mine.author)) then
-			local canDeliver = senderOfficer or key == Sync.KeyOf(target) or key == Sync.KeyOf(Sync.ExtraName(target))
-				or key == Sync.KeyOf(Sync.HandbookName(target)) or key == Sync.KeyOf(Sync.CatalogueName(target))
-				or key == Sync.KeyOf(Sync.EconName(target)) or key == Sync.KeyOf(Sync.MentorName(target))
-				or key == Sync.KeyOf(Sync.BulletinName(target)) or key == Sync.KeyOf(Sync.AuctionName(target))
-				or ownKeys[key] or (mine ~= nil and S:SameAccount(target, mine.author))
+			-- sync v2 (SPEC-28 SYN-12): any member may deliver; the provider is chosen among the holders (chooseProvider)
+			local canDeliver = true
 			-- this includes the client's own records: after a lost or older saved file it gets its versions back,
 			-- so its next write does not start again from rev 1
 			if canDeliver then
-				if asked and mine and entryTheirs.t == mine.t and asked[key] == mine.t then
+				-- once per newest time; again after REQ_AGAIN only when nothing of that group arrived since (the answer was
+				-- lost: sync v2 asks one provider). Records that came and left it different were refused: not again
+				local a = asked and asked[key]
+				if mine and entryTheirs.t == mine.t and type(a) == "table" and a.t == mine.t
+					and (now() - a.at < Sync.REQ_AGAIN or (state.heardFor[key] or -1) >= a.at) then
 					state.stats.reqRepeats = state.stats.reqRepeats + 1
 				else
 					wanted[key] = true
@@ -1447,16 +1713,92 @@ end
 -- The presence reply (2026-11-28): somebody who has just logged in or reloaded knows nobody until a message reaches
 -- them, and a client with nothing to push or ask stays silent. So the first HELLO of a session is answered with one tiny
 -- whisper after a random pause. Not by a client whose own first HELLO is still to come: that one tells them anyway.
-local function greet(msg, sender)
+-- Sync v2 (SYN-32): instead of pushing, the reply carries in `d` the summary entries (11 bytes each, no data) of the
+-- groups this client is ahead of the newcomer in (`ahead`, a list of groups), and then goes after PUSH_DELAY: the newcomer
+-- asks for them at once, of the provider it chooses among all who said so.
+local function encodeEntries(list)
+	sort(list, function(a, b) return a.key < b.key end)
+	local out = {}
+	for i, g in ipairs(list) do
+		if i > Sync.DIGEST_MAX then break end
+		out[i] = be(g.key, 4) .. be(g.d, 3) .. be(max(0, min(floor(g.t), 4294967295)), 4)
+	end
+	return concat(out)
+end
+
+-- true when this client is among the HI_REPLIERS peers (itself included) with the smallest hash of the newcomer's GUID
+-- and theirs: the few who answer a newcomer for the groups of others (SYN-41: spread without coordination).
+local function busy()
+	return ns.Transport ~= nil and ns.Transport:Pending() >= Sync.BUSY_QUEUE
+end
+
+local function amongRepliers(targetGUID)
+	if busy() then return false end
+	local me = myGUID()
+	if not me or type(targetGUID) ~= "string" then return true end
+	local H = hash()
+	local mine, before = Sync.Rank(targetGUID .. "|" .. me), 0
+	for _, p in pairs(presentPeers()) do
+		if p.guid ~= targetGUID and p.guid ~= me then
+			local v = Sync.Rank(targetGUID .. "|" .. p.guid)
+			if v < mine or (v == mine and p.guid < me) then
+				before = before + 1
+				if before >= Sync.HI_REPLIERS then return false end
+			end
+		end
+	end
+	return true
+end
+
+-- true when this client is an officer and among the OFFICER_REPLIERS officers heard recently with the smallest rank for
+-- the newcomer: they answer for the groups of others too, so a newcomer without vouched rows learns officers that hold
+-- them (a member's copy could not be checked, SYN-15), and its requests are shared between them.
+local function officerReplier(targetGUID)
+	if busy() then return false end
+	local me = myGUID()
+	if not (me and iAmOfficer() and type(targetGUID) == "string") then return false end
+	local mine, before = Sync.Rank(targetGUID .. "|" .. me), 0
+	for _, p in pairs(presentPeers()) do
+		if p.officer and p.guid ~= targetGUID and p.guid ~= me then
+			local v = Sync.Rank(targetGUID .. "|" .. p.guid)
+			if v < mine or (v == mine and p.guid < me) then
+				before = before + 1
+				if before >= Sync.OFFICER_REPLIERS then return false end
+			end
+		end
+	end
+	return true
+end
+
+local function greet(msg, sender, ahead, member)
 	if msg.j ~= 1 or not state.joined then return end
 	local key, t = lowerName(sender), now()
 	local last = state.greeted[key]
-	if last and t - last < Sync.HI_EVERY then return end
+	local recent = last ~= nil and t - last < Sync.HI_EVERY
+	-- sync v2: the groups of this client's own account always (it serves them first hand); those of others only from the
+	-- HI_REPLIERS chosen by hash; a client with nothing to say and not chosen stays silent, unless the newcomer must hear
+	-- that it takes rare sightings (SPEC-19 §3.3)
+	local chosen = amongRepliers(member and member.guid) or officerReplier(member and member.guid)
+	local me, S = myGUID(), store()
+	local list = {}
+	for _, g in ipairs(ahead or {}) do
+		if chosen or (me and S:SameAccount(me, g.author)) then list[#list + 1] = g end
+	end
+	local rs = ns.Rares and ns.Rares.Flag() or nil
+	-- the bare presence reply at most once per HI_EVERY; one with groups ahead whenever there are some (the first HELLO of
+	-- a session is handled at most once a minute per sender anyway)
+	if #list == 0 and (recent or (not chosen and not rs)) then
+		state.stats.hiSkipped = state.stats.hiSkipped + 1
+		return
+	end
 	state.greeted[key] = t
-	after(between(Sync.HI_DELAY), function()
+	local d = #list > 0 and encodeEntries(list) or nil
+	after(between(d and Sync.PUSH_DELAY or Sync.HI_DELAY), function()
 		if state.paused then return end
-		send("WHISPER", { t = "REC", s = Sync.HI_SET, r = {}, rs = ns.Rares and ns.Rares.Flag() or nil },
-			{ target = sender, key = "HI|" .. key })
+		if send("WHISPER", { t = "REC", s = Sync.HI_SET, r = {}, rs = ns.Rares and ns.Rares.Flag() or nil, d = d },
+			{ target = sender, key = "HI|" .. key }) then
+			state.stats.hiSent = state.stats.hiSent + 1
+		end
 	end)
 end
 
@@ -1528,38 +1870,30 @@ local function onHello(msg, sender)
 	if not helloAllowed(msg, sender, onHello) then return end
 	state.stats.hellosHeard = state.stats.hellosHeard + 1
 	heardHello(msg, sender, member)
-	greet(msg, sender)
-	local target, S = member.guid, store()
-	local me = myGUID()
 	local groups = Sync:Groups()
-	local accountsOnline = onlineAccounts()
-	local isDesignated = nil
 
-	-- push what the sender lacks and this client may deliver (what goes, and what was pushed already: `offer`)
-	local pushAuthors = {}
-	for name, g in pairs(groups) do
-		if ((g.extra == nil and not legacy) or (g.extra == true and more ~= nil) or (g.extra == RC and recipes ~= nil)
-			or (g.extra == EC and economy ~= nil) or (g.extra == MN and mentors ~= nil)
-			or (g.extra == BT and bulletin ~= nil) or (g.extra == AU and auctions ~= nil)
-			or own[g.extra] ~= nil) and ahead(g, theirs[g.key]) then
-			local author = g.author
-			local targetsOwn = author == target or S:SameAccount(author, target)
-			if me and S:SameAccount(me, author) and not targetsOwn then
-				offer(pushAuthors, sender, "", name, g, theirs[g.key])
-			elseif targetsOwn or not accountsOnline[author] then
-				-- an offline author, or the sender's own records that it lost (a new computer): one officer relays
-				if isDesignated == nil then isDesignated = designated(target) end
-				if isDesignated then offer(pushAuthors, sender, "", name, g, theirs[g.key]) end
+	-- SYN-32: nothing is pushed. The groups this client is ahead in go, as summary entries only, in the presence reply to
+	-- a first HELLO of a session; the others learn it from this client's own HELLO
+	local aheadOf = {}
+	if msg.j == 1 then
+		for _, g in pairs(groups) do
+			if ((g.extra == nil and not legacy) or (g.extra == true and more ~= nil) or (g.extra == RC and recipes ~= nil)
+				or (g.extra == EC and economy ~= nil) or (g.extra == MN and mentors ~= nil)
+				or (g.extra == BT and bulletin ~= nil) or (g.extra == AU and auctions ~= nil)
+				or own[g.extra] ~= nil) and ahead(g, theirs[g.key]) then
+				aheadOf[#aheadOf + 1] = g
 			end
 		end
 	end
-	schedulePush(sender, pushAuthors)
+	greet(msg, sender, aheadOf, member)
+	noteHolders(sender, theirs)
 
 	-- ask for what the sender has newer and may deliver
 	scheduleReq(sender, theirs, behindOn(theirs, member, groups, sender))
 	if pages then scheduleHandbookReq(sender, pages, behindOn(pages, member, groups, sender)) end
 	for k, part in pairs(askedFor) do
-		scheduleGuildReq(k.set, k.field, sender, part, behindOn(part, member, groups, sender))
+		-- the builds kit is answered by officers (and its authors, officers too): asked of one only (onGuildReq)
+		if member.officer then scheduleGuildReq(k.set, k.field, sender, part, behindOn(part, member, groups, sender)) end
 	end
 end
 
@@ -1572,7 +1906,7 @@ local function onBlockHello(msg, sender)
 	if not helloAllowed(msg, sender, onBlockHello) then return end
 	state.stats.bhellosHeard = state.stats.bhellosHeard + 1
 	heardHello(msg, sender, member)
-	greet(msg, sender)
+	greet(msg, sender, nil, member)
 	local extra = speaksExtra() and type(msg.cb) == "string" and #msg.cb == Sync.EXTRA_BLOCKS * 3
 	local hb = speaksHandbook() and type(msg.hbb) == "string" and #msg.hbb == Sync.HB_BLOCKS * 3
 	local rc = speaksCatalogue() and type(msg.rcb) == "string" and #msg.rcb == Sync.RC_BLOCKS * 3
@@ -1615,7 +1949,7 @@ local function onBlockHello(msg, sender)
 	local differOwn = {}
 	for _, k in ipairs(speaking) do differOwn[k.field] = differing(msg[k.bfield], k.field) end
 	if not any then return end
-	local all = designated(target)
+	local all = designatedPeer(target)   -- sync v2: any member, not only officers
 	local own = not all and me ~= nil and me ~= target and S:SameAccount(me, target)
 	if not (all or own) then return end
 	local byOwn = {}
@@ -1757,21 +2091,17 @@ local function onDigest(msg, sender)
 			else part[name] = g end
 		end
 	end
-	-- push what this client is ahead in and may deliver: its own account always, everything when it is an officer
-	local officer, pushAuthors = iAmOfficer(), {}
-	for name, g in pairs(part) do
-		if ahead(g, theirs[g.key]) and (officer or (me and S:SameAccount(me, g.author))) then
-			offer(pushAuthors, sender, "", name, g, theirs[g.key])
-		end
-	end
-	schedulePush(sender, pushAuthors)
+	-- SYN-32: nothing is pushed; what this client is behind on is asked for
+	noteHolders(sender, theirs)
 	scheduleReq(sender, theirs, behindOn(theirs, member, part, sender))
 	-- the handbook: asked for, never pushed; a block this client has and the other lacks shows only in its own BHELLO
 	if next(hbBlocks) then scheduleHandbookReq(sender, theirsHb, behindOn(theirsHb, member, partHb, sender)) end
 	for field, theirsPart in pairs(theirsAsked) do
 		if next(ownBlocks[field]) then
 			local k = ownByField[field]
-			scheduleGuildReq(k.set, field, sender, theirsPart, behindOn(theirsPart, member, partAsked[field] or {}, sender))
+			if member.officer then   -- the builds kit: of an officer only (onGuildReq)
+				scheduleGuildReq(k.set, field, sender, theirsPart, behindOn(theirsPart, member, partAsked[field] or {}, sender))
+			end
 		end
 	end
 end
@@ -1887,7 +2217,10 @@ local function onGuildReq(msg, sender, set, tag)
 	for i, key in ipairs(msg.a) do
 		if i > 50 then break end
 		local g = type(key) == "number" and byKey[key]
-		if g and (officer or (me and S:SameAccount(me, g.author))) then
+		-- sync v2: the handbook's pages from any member who holds them (the receivers check carried records, SYN-12); the
+		-- builds kit (officers' records) from the author's account or an officer as before: its manifest rows hold the
+		-- guides too, which no summary and no answer carry, so a member's copy could never match a row
+		if g and (set == "handbook" or officer or (me and S:SameAccount(me, g.author))) then
 			local last = state.served[key]
 			if last and t - last < Sync.HB_SERVED then
 				state.stats.hbServedSkipped = state.stats.hbServedSkipped + 1
@@ -1961,18 +2294,46 @@ local function onReq(msg, sender)
 	local groups = Sync:Groups()
 	local byKey = {}
 	for author, g in pairs(groups) do byKey[g.key] = author end
-	local officer = iAmOfficer()
 	local count = 0
-	local parts, t = {}, now()
+	local parts, t, nack = {}, now(), {}
+	-- SYN-43: a client whose send queue is full says NACK ("busy"): the asker goes to the next provider
+	local isBusy = not single and busy()
+	if isBusy then state.stats.busyNacks = (state.stats.busyNacks or 0) + 1 end
+	local askerRows   -- key -> { [row set] = fingerprint } (REQ2's `f`)
+	if not single and type(msg.f) == "table" and ns.Manifest and ns.Manifest.AUTO and ns.Manifest:IsReady() then
+		askerRows = {}
+		for i, x in ipairs(msg.f) do
+			if i > 50 then break end
+			if type(x) == "table" and type(x.k) == "number" and type(x.f) == "table" then askerRows[x.k] = x.f end
+		end
+	end
 	for i, key in ipairs(msg.a) do
 		if i > (single and 20 or 500) then break end
 		local author = type(key) == "number" and byKey[key]
-		-- a request for one set may be answered by any member, who carries (SPEC-28 SYN-12): the asker checks the records
-		-- against a vouched row before writing them
-		if author and (single or officer or (me and S:SameAccount(me, groups[author].author))) then
+		-- sync v2 (SPEC-28 SYN-12, SYN-42): any member answers what it holds, and says NACK for a group it does not hold
+		-- at the version asked (`w`, the newest time the asker expects)
+		local wantT = not single and type(msg.w) == "table" and tonumber(msg.w[i]) or nil
+		if type(key) == "number" and not single and (isBusy or not author or (wantT and groups[author].t < wantT)) then
+			nack[#nack + 1] = key
+			author = nil
+		end
+		if author then
+			-- `h` (sync v2): the newest time the asker holds of the group; only the newer records go. `f`: for a whole
+			-- group, the asker's row fingerprints: the sets whose rows are the same as this client's do not go
+			local since = not single and type(msg.h) == "table" and tonumber(msg.h[i]) or -1
+			local theirRows = since < 0 and askerRows and askerRows[key] or nil
+			local M = ns.Manifest
 			local entries = {}
 			for _, e in ipairs(groups[author].records) do
-				if not single or e[1] == single then entries[#entries + 1] = e end
+				if (not single or e[1] == single) and (since < 0 or (e[2].time or 0) > since) then
+					local same = false
+					if theirRows and M then
+						local rowSet = M.RowSet(e[1], e[2])
+						local mineRow = rowSet and M:Row(groups[author].author, rowSet)
+						same = mineRow ~= nil and theirRows[rowSet] == mineRow.f
+					end
+					if not same then entries[#entries + 1] = e end
+				end
 			end
 			if single then
 				-- a request for one set came from a view that needs it now: the answer goes to that client only
@@ -1980,17 +2341,28 @@ local function onReq(msg, sender)
 			else
 				-- an answer on GUILD reaches everybody online: the same author is not answered again for a while, and
 				-- the authors of one request go out as one stream, never all at once (the queue overflowed)
+				-- not again within ANSWER_SERVED when the last answer on GUILD held at least these records (its `h` was
+				-- the same or older)
 				local last = state.answered[key]
-				if last and t - last < Sync.ANSWER_SERVED then
+				if type(last) == "table" and t - last.at < Sync.ANSWER_SERVED and last.since <= since and not last.filtered then
 					state.stats.answersServed = state.stats.answersServed + 1
-				else
-					state.answered[key] = t
-					parts[#parts + 1] = { entries, "REC|" .. key }
+				elseif #entries > 0 then
+					state.answered[key] = { at = t, since = since, filtered = theirRows ~= nil or nil }
+					parts[#parts + 1] = { entries, "REC|" .. key .. "|" .. since }
+					if since < 0 then state.stats.answersWhole = state.stats.answersWhole + 1
+					else state.stats.answersNewer = state.stats.answersNewer + 1 end
 				end
 			end
 		end
 	end
-	if #parts > 0 then count = count + sendParts(parts, "GUILD", nil, "A|" .. lowerName(sender)) end
+	if #parts > 0 then
+		local n = sendParts(parts, "GUILD", nil, "A|" .. lowerName(sender))
+		count = count + n
+		state.stats.recAnswers = state.stats.recAnswers + n
+	end
+	if #nack > 0 and send("WHISPER", { t = "NACK", a = nack }, { target = sender, key = "NACK|" .. lowerName(sender) }) then
+		state.stats.nacksSent = state.stats.nacksSent + 1
+	end
 	if count > 0 then
 		if single then state.stats.asksAnswered = state.stats.asksAnswered + 1
 		else state.stats.answers = state.stats.answers + 1 end
@@ -2035,8 +2407,17 @@ local function onRec(msg, sender, dist, yield)
 		state.stats.pausedRec = state.stats.pausedRec + 1
 		return
 	end
-	touch(sender)
+	local member = touch(sender)
 	local S = store()
+	-- the presence reply with the groups its sender is ahead in (sync v2, SYN-32): asked for, of their providers
+	if msg.s == Sync.HI_SET then
+		local theirs = type(msg.d) == "string" and member and Sync.DecodeSummary(msg.d)
+		if theirs and next(theirs) then
+			state.stats.hints = state.stats.hints + 1
+			scheduleReq(sender, theirs, behindOn(theirs, member, Sync:Groups(), sender))
+		end
+		return
+	end
 	-- an unknown set, or the set of a feature that is switched off, is ignored without counting against the sender
 	if not S.IsActive(msg.s) then return end
 	if type(msg.r) ~= "table" or count(msg.r) > Sync.MAX_REC then   -- dropped whole (SPEC-11 §6.1, `count`)
@@ -2057,9 +2438,26 @@ local function onRec(msg, sender, dist, yield)
 		local st = state
 		pace = function() yield() return st == state end
 	end
-	-- SYN-12: a member's carried records wait for a vouched row (Net/Vouch.lua)
-	local carry = ns.Vouch and function(set, rec) ns.Vouch:Hold(set, rec, sender) end or nil
+	-- SYN-12: a member's carried records wait for a vouched row (Net/Vouch.lua). The voucher is asked for the row only by a
+	-- client that asked for them (a whisper answer, or its own request to that provider): one overheard on GUILD waits for a
+	-- row it gets anyway, so a member's answer does not make every listener ask the officers
+	local carry = ns.Vouch and function(set, rec)
+		local asked = dist == "WHISPER"
+		if not asked then
+			local d = state.reqDone[Sync.KeyOf(Sync.GroupName(set, rec.author))]
+			asked = d ~= nil and d.member == true and now() - d.at < Sync.REQ_AGAIN
+		end
+		ns.Vouch:Hold(set, rec, sender, asked)
+	end or nil
 	local accepted, refused, behind = S:Receive(msg.s, msg.r, sender, dist, pace, carry)
+	-- what came for which group (accepted or not): a request for it was answered (fireRequests, behindOn)
+	local t = now()
+	for i, rec in ipairs(msg.r) do
+		if i > Sync.MAX_REC then break end
+		if type(rec) == "table" and type(rec.author) == "string" then
+			state.heardFor[Sync.KeyOf(Sync.GroupName(msg.s, rec.author))] = t
+		end
+	end
 	state.stats.recReceived = state.stats.recReceived + 1
 	state.stats.accepted = state.stats.accepted + accepted
 	state.stats.refused = state.stats.refused + refused
@@ -2078,6 +2476,9 @@ local function handle(msg, sender, dist, yield)
 	elseif msg.t == "REC" then onRec(msg, sender, dist, yield)
 	elseif msg.t == "OHELLO" and dist == "OFFICER" then onOfficerHello(msg, sender)
 	elseif msg.t == "DIGEST" and dist == "WHISPER" then onDigest(msg, sender)
+	elseif msg.t == "NACK" and dist == "WHISPER" then
+		touch(sender)
+		onNack(msg, sender)
 	elseif msg.t == "MANIFEST" and (dist == "WHISPER" or dist == "GUILD") then
 		touch(sender)
 		if ns.Vouch then ns.Vouch:OnManifest(msg, sender, dist) end
@@ -2096,7 +2497,7 @@ local QUEUE_OF = { HELLO = "check", BHELLO = "check", OHELLO = "check", DIGEST =
 
 local function deferrable(msg)
 	if SUMMARIES[msg.t] or msg.t == "REQ" or msg.t == "MANIFEST" then return true end
-	return msg.t == "REC" and msg.s ~= Sync.HI_SET and not store().IsVolatile(msg.s)
+	return msg.t == "REC" and (msg.s ~= Sync.HI_SET or msg.d ~= nil) and not store().IsVolatile(msg.s)
 end
 
 -- The messages of the sync that wait in the executor now.
@@ -2355,13 +2756,14 @@ function Sync:RequestSet(set, author)
 	if #own > 0 then
 		sort(own)
 		targets[1] = own[1]
+	elseif ns.Vouch and ns.Manifest and ns.Manifest.Covers(set) and ns.Vouch:Valid(author, set) then
+		-- sync v2 (SYN-12, SYN-41): a vouched row is known, so any member may carry the records: by hash, officers too
+		for _, o in ipairs(officers) do members[#members + 1] = o end
+		sort(members, byRank)
+		for i = 1, min(Sync.ASK_OFFICERS, #members) do targets[i] = members[i].name end
 	elseif #officers > 0 then
 		sort(officers, byRank)
 		for i = 1, min(Sync.ASK_OFFICERS, #officers) do targets[i] = officers[i].name end
-	elseif ns.Vouch and ns.Manifest and ns.Manifest.Covers(set) and ns.Vouch:Valid(author, set) then
-		-- SYN-15: nobody who vouches is online, but a row vouched earlier is known: any member may carry the records
-		sort(members, byRank)
-		for i = 1, min(Sync.ASK_OFFICERS, #members) do targets[i] = members[i].name end
 	end
 	if #targets == 0 then return "nobody" end
 	local sentTo
@@ -2509,7 +2911,9 @@ function Sync:DebugLines()
 				sort(list)
 				return #list > 0 and (" (sets in them: " .. concat(list, ", ") .. ")") or ""
 			end)(), Sync.ANSWER_SERVED, s.answersServed),
-		("  requests for \"as new but different\" not repeated to the same peer: %d"):format(s.reqRepeats),
+		("  requests for \"as new but different\" not repeated: %d"):format(s.reqRepeats),
+		("  sync v2: requests to the author's account %d, to members %d, to officers %d; presence replies sent %d, not sent %d, heard with groups ahead %d; NACK sent %d, heard %d, groups given up after %d providers %d"):format(
+			s.reqToOwn, s.reqToMembers, s.reqToOfficers, s.hiSent, s.hiSkipped, s.hints, s.nacksSent, s.nacksHeard, Sync.REQ_TRIES, s.tooManyTries),
 		("  record streams: %d started, %d done, %d running now (peak %d); %d step(s), %d message(s) built; not started: %d same one running, %d left out"):format(
 			s.streamsStarted, s.streamsDone, #state.streams, s.streamsPeak, s.streamSteps, s.streamMessages, s.streamsSame, s.streamsDropped),
 		("  own records sent back to an author whose revisions were behind: %d"):format(s.sentBack),

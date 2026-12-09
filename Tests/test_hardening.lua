@@ -537,7 +537,9 @@ describe("block summary (SPEC-11 §6.4)", function()
 		truthy(a:addon().Sync:BlocksAllowed())
 	end)
 
-	it("only the designated officer answers a BHELLO, and the sender catches up", function()
+	-- sync v2 (SPEC-28 SYN-41): the peer designated by hash among all (members too) answers with the DIGEST; the sender asks
+	-- for what it lacks and checks a member's copy against a vouched row
+	it("only the designated peer answers a BHELLO, and the sender catches up", function()
 		-- client 1 lacks author 3 and has an older author 4; the officers (2, 3) hold everything
 		local sim = Sim.new{ clients = 4, officers = { 2, 3 }, sync = false, seed = 7 }
 		fill(sim, 12, { [1] = { [3] = true } })
@@ -555,7 +557,7 @@ describe("block summary (SPEC-11 §6.4)", function()
 		sim:advance(30)
 		local digests = 0
 		for i = 2, 4 do digests = digests + sim:client(i):addon().Sync.state.stats.digestsSent end
-		eq(digests, 1, "one officer answered")
+		eq(digests, 1, "one peer answered")
 		eq(a:addon().Sync.state.stats.digestsHeard, 1)
 		sim:advance(30)
 		local S1 = a:addon().Store
