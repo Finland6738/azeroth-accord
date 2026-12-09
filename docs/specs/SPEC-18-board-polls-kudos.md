@@ -1,352 +1,352 @@
-# SPEC-18: Bacheca, sondaggi e riconoscimenti
+# SPEC-18: Board, polls and kudos
 
-Specifica della milestone M14 ([roadmap](../roadmap/M14-board-polls.md)): la **bacheca degli annunci** che gli scrittori scelti dalla gilda pubblicano, fissano in cima e fanno scadere; lo **storico del messaggio della gilda** (MOTD), condiviso, così chi era offline vede anche i messaggi vecchi; i **sondaggi** degli ufficiali con una chiusura, **un voto per account** attraverso il notaio dei like ([SPEC-07 §2](SPEC-07-reputation-social.md#2-like)) e solo i totali in vista; i **kudos**, un breve motivo facoltativo che accompagna un like, viaggia in whisper fino al destinatario e resta solo da lui. Ogni sezione dice il passo che la realizza (M14.2–M14.5; M14.6 è la prova e il rilascio `v0.14.0`). Le scelte che spettano al proprietario sono in [SPEC-10](SPEC-10-risks-open-questions.md) (Q57–Q62), con una proposta che il codice applica finché il proprietario non risponde. La decisione di architettura è [ADR 0029](../adr/0029-board-motd-history-polls-through-the-notary-kudos-kept-by-the-target.md).
+Specification of milestone M14 ([roadmap](../roadmap/M14-board-polls.md)): the **announcements board** that the writers chosen by the guild publish, pin to the top and let expire; the shared **guild message history** (MOTD), so that whoever was offline also sees the old messages; the officers' **polls** with a closing time, **one vote per account** through the like notary ([SPEC-07 §2](SPEC-07-reputation-social.md#2-like)) and only the totals in view; **kudos**, a short optional reason that goes with a like, travels in a whisper to the recipient and stays only with them. Each section names the step that delivers it (M14.2–M14.5; M14.6 is the trial and the `v0.14.0` release). The choices that belong to the owner are in [SPEC-10](SPEC-10-risks-open-questions.md) (Q57–Q62), with a proposal that the code applies until the owner answers. The architecture decision is [ADR 0029](../adr/0029-board-motd-history-polls-through-the-notary-kudos-kept-by-the-target.md).
 
-**Criterio di uscita** (M14.6, nel gioco): un ufficiale apre un sondaggio; due personaggi dello stesso account possono votare una volta sola; ogni client mostra gli stessi totali.
+**Exit criterion** (M14.6, in the game): an officer opens a poll; two characters of the same account can vote only once; every client shows the same totals.
 
-Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione italiana in `itIT.lua`, [ADR 0015](../adr/0015-interface-and-documentation-languages.md)). Le ore dei record sono ore del server in secondi (`Compat.ServerTime()`); un **giorno** è il giorno UTC scritto `AAAAMMGG`, come in [SPEC-12](SPEC-12-officer-tools.md). Le lunghezze sono in **byte** UTF-8 (una lettera accentata italiana conta 2). Ogni testo scritto da un giocatore passa dalla pulizia di [SPEC-15 §4.4](SPEC-15-guild-handbook-loot.md) (niente `|` né caratteri di controllo); gli a capo valgono solo dove lo dice la sezione.
+Code names, fields and interface texts are in English (with the Italian translation in `itIT.lua`, [ADR 0015](../adr/0015-interface-and-documentation-languages.md)). Record times are server times in seconds (`Compat.ServerTime()`); a **day** is the UTC day written `YYYYMMDD`, as in [SPEC-12](SPEC-12-officer-tools.md). Lengths are in UTF-8 **bytes** (an Italian accented letter counts 2). Every text written by a player goes through the cleaning of [SPEC-15 §4.4](SPEC-15-guild-handbook-loot.md) (no `|` and no control characters); line breaks are valid only where the section says so.
 
-## 1. Principi
+## 1. Principles
 
-Valgono le regole di fiducia di [ADR 0005](../adr/0005-trust-first-hand-records-and-officer-relays.md) e quanto resta fuori sempre ([SPEC-00 §3](SPEC-00-vision-scope.md#3-cosa-resta-fuori-sempre)). In più:
+The trust rules of [ADR 0005](../adr/0005-trust-first-hand-records-and-officer-relays.md) apply, and so does what always stays out ([SPEC-00 §3](SPEC-00-vision-scope.md#3-cosa-resta-fuori-sempre)). In addition:
 
-| # | Regola | Che cosa vuol dire qui |
+| # | Rule | What it means here |
 |---|---|---|
-| BUL-01 | **Il gioco resta la fonte del MOTD** | Accord **legge** il messaggio della gilda e ne tiene lo storico; non lo cambia mai (`GuildSetMOTD` non si chiama in nessun modulo di M14: il test lo sostituisce nel client finto con una funzione che fa fallire il test se chiamata) |
-| BUL-02 | **Un voto per account, chi ha votato non si vede** | il voto di un sondaggio passa dal notaio dei like come un like: viaggia in whisper a un ufficiale, mai su `GUILD`; nel record pubblicato c'è uno **pseudonimo per sondaggio**, mai un nome o un GUID; l'interfaccia mostra solo i totali (§5) |
-| BUL-03 | **Il motivo di un kudos è del destinatario** | il testo viaggia solo in whisper, mai su `GUILD` né in un record; lo tiene solo il computer di chi lo riceve; il nome di chi lo manda non si mostra se non lo firma (§6) |
-| BUL-04 | **Ognuno scrive il proprio record** | un annuncio lo scrive solo l'account del suo autore; gli ufficiali non cambiano il testo di un altro, lo **tolgono** con un record loro (§3.3); le schede dei sondaggi le scrive il notaio (NET-12), come il libro dei like |
-| BUL-05 | **Nessun dato inventato** | lo storico del MOTD contiene solo testi che un client ha letto dal gioco; quando un client non sa l'ora esatta di un cambio lo dice ("between … and …"), non la indovina |
-| BUL-06 | **Il traffico condiviso non sale** | M14 aggiunge quattro insiemi piccoli scritti da clic (o da un cambio del MOTD) e due messaggi in whisper (§9); il limite di [SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10) resta quello di oggi |
+| BUL-01 | **The game stays the source of the MOTD** | Accord **reads** the guild message and keeps its history; it never changes it (`GuildSetMOTD` is not called in any M14 module: the test replaces it in the fake client with a function that fails the test if called) |
+| BUL-02 | **One vote per account, who voted is not visible** | a poll vote goes through the like notary like a like: it travels in a whisper to an officer, never on `GUILD`; the published record holds a **pseudonym per poll**, never a name or a GUID; the interface shows only the totals (§5) |
+| BUL-03 | **The reason of a kudos belongs to the recipient** | the text travels only in a whisper, never on `GUILD` or in a record; only the computer of the person who receives it keeps it; the sender's name is not shown unless they sign it (§6) |
+| BUL-04 | **Everyone writes their own record** | an announcement is written only by the account of its author; officers do not change another person's text, they **remove** it with a record of their own (§3.3); the poll ballots are written by the notary (NET-12), like the like ledger |
+| BUL-05 | **No invented data** | the MOTD history contains only texts that a client read from the game; when a client does not know the exact time of a change it says so ("between … and …"), it does not guess |
+| BUL-06 | **Shared traffic does not rise** | M14 adds four small sets written by clicks (or by a MOTD change) and two whisper messages (§9); the limit of [SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10) stays what it is today |
 
-## 2. Moduli, interruttore, dati locali
+## 2. Modules, switch, local data
 
-### 2.1 L'interruttore `bulletin`
+### 2.1 The `bulletin` switch
 
-Tutto M14 è dietro un interruttore nuovo, **`bulletin`**, in [`Core/Features.lua`](../../AzerothAccord/Core/Features.lua), **acceso** da M14.6 (spento nei passi M14.2–M14.5). Spento: non si vede nulla di M14 (né le pagine *Announcements* e *MOTD history* di Home, né *Polls* e *Kudos* di Community, né il campo del motivo nella conferma del like, né le righe del Centro azioni e di *What I share*); i comandi `/accord news`, `/accord motd`, `/accord polls` e `/accord kudos` rispondono come comandi sconosciuti; gli insiemi `news`, `motd`, `polls` e `ballots` non si scrivono, non si accettano e non si mandano (`feature = "bulletin"` nella definizione di `Net/Store.lua`); il riepilogo `bt` non si manda (§9.2); i messaggi `BALLOT` e `KUDOS` non si mandano e quelli che arrivano si ignorano; il MOTD non si registra. Il like resta quello di M4.
+All of M14 sits behind a new switch, **`bulletin`**, in [`Core/Features.lua`](../../AzerothAccord/Core/Features.lua), **turned on** by M14.6 (off in steps M14.2–M14.5). Off: nothing of M14 is visible (neither the *Announcements* and *MOTD history* pages of Home, nor *Polls* and *Kudos* of Community, nor the reason field in the like confirmation, nor the Action Center and *What I share* rows); the commands `/accord news`, `/accord motd`, `/accord polls` and `/accord kudos` answer like unknown commands; the sets `news`, `motd`, `polls` and `ballots` are not written, not accepted and not sent (`feature = "bulletin"` in the `Net/Store.lua` definition); the `bt` digest is not sent (§9.2); the `BALLOT` and `KUDOS` messages are not sent and incoming ones are ignored; the MOTD is not recorded. The like stays what M4 made it.
 
-`bulletin` **non** accende altri interruttori (nessuna voce in `Features.IMPLIES`): le righe del Centro azioni e gli avvisi vogliono anche `actions`. Come gli altri interruttori, i moduli chiedono `Features.On("bulletin")` quando agiscono, mai una volta sola al caricamento. I test lo accendono e lo spengono (`Tests/test_features.lua` e i test di ogni passo, §11).
+`bulletin` does **not** turn on other switches (no entry in `Features.IMPLIES`): the Action Center rows and the notices also need `actions`. Like the other switches, the modules ask `Features.On("bulletin")` when they act, never once only at load time. The tests turn it on and off (`Tests/test_features.lua` and the tests of each step, §11).
 
-### 2.2 File nuovi
+### 2.2 New files
 
-| File | Contenuto | Passo |
+| File | Content | Step |
 |---|---|---|
-| `Data/News.lua` | l'insieme `news` (annunci, scrittori, rimozioni), lo stato *letto*, gli avvisi (§3) | M14.2 |
-| `UI/News.lua` | la pagina *Announcements* di Home e la finestra *New announcement* | M14.2 |
-| `Data/MotdHistory.lua` | la lettura del MOTD, l'insieme `motd`, chi registra e quando (§4) | M14.3 |
-| `UI/MotdHistory.lua` | la pagina *MOTD history* di Home | M14.3 |
-| `Data/Polls.lua` | gli insiemi `polls` e `ballots`, il voto (`BALLOT`), la parte del notaio, i totali, il fornitore del Centro azioni (§5) | M14.4 |
-| `UI/Polls.lua` | la pagina *Polls* di Community e la finestra *New poll* | M14.4 |
-| `Data/Kudos.lua` | il motivo del like, il messaggio `KUDOS`, i kudos ricevuti (§6) | M14.5 |
-| `UI/Kudos.lua` | la pagina *Kudos* di Community; il campo del motivo nella conferma del like (`UI/Reputation.lua`, `UI/MemberCard.lua`) | M14.5 |
+| `Data/News.lua` | the `news` set (announcements, writers, removals), the *read* state, the notices (§3) | M14.2 |
+| `UI/News.lua` | the *Announcements* page of Home and the *New announcement* window | M14.2 |
+| `Data/MotdHistory.lua` | reading the MOTD, the `motd` set, who records and when (§4) | M14.3 |
+| `UI/MotdHistory.lua` | the *MOTD history* page of Home | M14.3 |
+| `Data/Polls.lua` | the `polls` and `ballots` sets, the vote (`BALLOT`), the notary's part, the totals, the Action Center provider (§5) | M14.4 |
+| `UI/Polls.lua` | the *Polls* page of Community and the *New poll* window | M14.4 |
+| `Data/Kudos.lua` | the like reason, the `KUDOS` message, the received kudos (§6) | M14.5 |
+| `UI/Kudos.lua` | the *Kudos* page of Community; the reason field in the like confirmation (`UI/Reputation.lua`, `UI/MemberCard.lua`) | M14.5 |
 
-`Data/Board.lua` e `UI/Board.lua` sono già la bacheca compro/vendo di M13 ([SPEC-17 §6](SPEC-17-guild-economy.md#6-the-buysell-board-m135)): per non confonderle, la bacheca di M14 si chiama **Announcements** nell'interfaccia e `news` nel codice.
+`Data/Board.lua` and `UI/Board.lua` are already the buy/sell board of M13 ([SPEC-17 §6](SPEC-17-guild-economy.md#6-the-buysell-board-m135)): so as not to confuse them, the M14 board is called **Announcements** in the interface and `news` in the code.
 
-**Le viste** (registrate come le altre, `Shell:RegisterView`, con la destinazione della mappa di [ui-style §9.11](ui-style.md#911-navigazione-due-livelli-proprietario-2026-11-27)):
+**The views** (registered like the others, `Shell:RegisterView`, with the map destination of [ui-style §9.11](ui-style.md#911-navigazione-due-livelli-proprietario-2026-11-27)):
 
-| Vista (`Config.VIEWS`) | Destinazione | Pagina | Comando |
+| View (`Config.VIEWS`) | Destination | Page | Command |
 |---|---|---|---|
-| `news` | **Home** | *Announcements* / *Annunci*, dopo il Centro azioni e gli Avvisi | `/accord news` |
-| `motd` | **Home** | *MOTD history* / *Storico del MOTD*, dopo *Announcements* | `/accord motd` |
-| `polls` | **Community** | *Polls* / *Sondaggi*, dopo il Manuale | `/accord polls` |
-| `kudos` | **Community** | *Kudos*, dopo *Polls* | `/accord kudos` |
+| `news` | **Home** | *Announcements* / *Annunci*, after the Action Center and the Notices | `/accord news` |
+| `motd` | **Home** | *MOTD history* / *Storico del MOTD*, after *Announcements* | `/accord motd` |
+| `polls` | **Community** | *Polls* / *Sondaggi*, after the Handbook | `/accord polls` |
+| `kudos` | **Community** | *Kudos*, after *Polls* | `/accord kudos` |
 
-Nessuna icona nuova nella barra: M14 aggiunge **pagine** a due destinazioni che ci sono già (ui-style §9.11: "una milestone nuova aggiunge pagine a una destinazione, non icone"). Con quattro pagine la riga di Home e quella di Community possono non stare nel pannello stretto della finestra Gilda: le ultime vanno dietro *Altro* come oggi.
+No new icon in the bar: M14 adds **pages** to two destinations that already exist (ui-style §9.11: "a new milestone adds pages to a destination, not icons"). With four pages the Home row and the Community row may not fit in the narrow panel of the Guild window: the last ones go behind *More* as they do today.
 
-### 2.3 Eventi del Bus
+### 2.3 Bus events
 
-`NEWS_CHANGED(id)`, `MOTD_CHANGED(text)` (il gioco ha un MOTD diverso da quello letto prima), `MOTD_HISTORY_CHANGED()`, `POLLS_CHANGED(id)` (un sondaggio o una scheda arrivati o scritti; `id` nil = più sondaggi), `KUDOS_RECEIVED(entryId)`. Si aggiungono all'intestazione di `Core/Bus.lua`.
+`NEWS_CHANGED(id)`, `MOTD_CHANGED(text)` (the game has a MOTD different from the one read before), `MOTD_HISTORY_CHANGED()`, `POLLS_CHANGED(id)` (a poll or a ballot arrived or written; `id` nil = several polls), `KUDOS_RECEIVED(entryId)`. They are added to the header of `Core/Bus.lua`.
 
-### 2.4 Dati locali
+### 2.4 Local data
 
-Nessuna migrazione di schema: le chiavi nuove si aggiungono dove mancano, al primo uso.
+No schema migration: the new keys are added where missing, on first use.
 
-| Chiave | Contenuto | Sezione |
+| Key | Content | Section |
 |---|---|---|
-| `GuildKey:Data().bulletin` | `{ next, read, notified, motdSeen, motdAt, voted, pending, kudosOut, kudos }`: il contatore degli id degli annunci; gli annunci letti (`read[id] = rev`); il libro degli avvisi; l'ultimo MOTD che questo account ha letto dal gioco e quando (`motdSeen`, `motdAt`, per dire "between … and …"); i sondaggi votati da questo account con la scelta (`voted[pollId] = { o, at }`); i voti in coda per il notaio (`pending`); i motivi in coda (`kudosOut`); i kudos ricevuti (`kudos`) | §3–§6 |
+| `GuildKey:Data().bulletin` | `{ next, read, notified, motdSeen, motdAt, voted, pending, kudosOut, kudos }`: the announcement id counter; the announcements read (`read[id] = rev`); the notices ledger; the last MOTD this account read from the game and when (`motdSeen`, `motdAt`, to say "between … and …"); the polls voted by this account with the choice (`voted[pollId] = { o, at }`); the votes queued for the notary (`pending`); the queued reasons (`kudosOut`); the received kudos (`kudos`) | §3–§6 |
 
-`GuildKey:Data()` è comune a tutti i personaggi dell'account sullo stesso computer (come `likes`, SPEC-07 §2.2): un voto dato da un personaggio nasconde il pulsante a tutti gli altri. La scelta di un voto e i kudos ricevuti esistono **solo qui** (BUL-02, BUL-03). *Cancella i dati della gilda* (M6.1) toglie `bulletin`. I kudos ricevuti entrano nel backup personale (M7.5, [SPEC-11 §4.2](SPEC-11-data-trust.md#42-contenuto)) perché nessun altro computer li ha; il resto di `bulletin` no (lo stato *letto* e la coda si rifanno, gli insiemi tornano dalla sincronizzazione).
+`GuildKey:Data()` is shared by all the characters of the account on the same computer (like `likes`, SPEC-07 §2.2): a vote given by one character hides the button on all the others. The choice of a vote and the received kudos exist **only here** (BUL-02, BUL-03). *Delete guild data* (M6.1) removes `bulletin`. The received kudos go into the personal backup (M7.5, [SPEC-11 §4.2](SPEC-11-data-trust.md#42-contenuto)) because no other computer has them; the rest of `bulletin` does not (the *read* state and the queue are rebuilt, the sets come back from synchronisation).
 
-## 3. La bacheca degli annunci (M14.2)
+## 3. The announcements board (M14.2)
 
-### 3.1 L'insieme `news`
+### 3.1 The `news` set
 
-Un insieme sincronizzato su `GUILD`, con tre tipi di record:
+A set synchronised on `GUILD`, with three record types:
 
-| Record | Id | Campi | Chi scrive | `maxBytes` |
+| Record | Id | Fields | Who writes | `maxBytes` |
 |---|---|---|---|---|
-| Annuncio | `N:<GUID autore>:<n>` | `title` (1–60 byte), `body` (0–600 byte, al massimo 12 righe: gli a capo valgono), `pin` (`true` o assente: fissato in cima), `until` (giorno di scadenza), `created`, `edited` (ora dell'ultima modifica del testo, se c'è), `state` = `open` \| `withdrawn` | l'account dell'autore, se è uno **scrittore** (§3.2) | 1024 |
-| Scrittori | `W` | `r` = da 0 a 10 gradi `{ i = indice del grado, n = nome del grado }` | ufficiali e Guild Master | 768 |
-| Rimozione | `X:<id dell'annuncio>` | `why` (0–80 byte, facoltativo: lo vede solo l'autore e gli ufficiali) | ufficiali e Guild Master | 256 |
+| Announcement | `N:<author GUID>:<n>` | `title` (1–60 bytes), `body` (0–600 bytes, at most 12 lines: line breaks are valid), `pin` (`true` or absent: pinned to the top), `until` (expiry day), `created`, `edited` (time of the last text change, if any), `state` = `open` \| `withdrawn` | the author's account, if it is a **writer** (§3.2) | 1024 |
+| Writers | `W` | `r` = from 0 to 10 ranks `{ i = rank index, n = rank name }` | officers and Guild Master | 768 |
+| Removal | `X:<announcement id>` | `why` (0–80 bytes, optional: only the author and the officers see it) | officers and Guild Master | 256 |
 
-Le grandezze sono stime di `Config.EstimateSize`, che conta anche i nomi dei campi, confermate in M14.2 con i campi al massimo (`Tests/test_news.lua`; il record `W` con 9 gradi dai nomi di 32 byte supera i 512 stimati in M14.1: 768). Il numero `n` cresce per autore (`bulletin.next`, mai sotto il più alto tenuto). `until` è da 1 a `News.MAX_DAYS` = 60 giorni dopo il giorno di `created`, `News.DAYS` = 14 di predefinito: ogni annuncio scade (il criterio di M14.2).
+The sizes are estimates from `Config.EstimateSize`, which also counts the field names, confirmed in M14.2 with the fields at their maximum (`Tests/test_news.lua`; the `W` record with 9 ranks with 32-byte names exceeds the 512 estimated in M14.1: 768). The number `n` grows per author (`bulletin.next`, never below the highest one kept). `until` is from 1 to `News.MAX_DAYS` = 60 days after the day of `created`, `News.DAYS` = 14 by default: every announcement expires (the M14.2 criterion).
 
-### 3.2 Chi scrive
+### 3.2 Who writes
 
-Gli **scrittori** sono il Guild Master, gli ufficiali (lo stesso `officer` del roster che usa NET-12) e i **gradi scelti** dalla gilda nel record `W`, con la stessa forma e le stesse regole degli scrittori del manuale ([SPEC-15 §3.3](SPEC-15-guild-handbook-loot.md)): un grado vale solo se nel roster di chi riceve l'indice `i` ha ancora il nome `n`. Senza record valgono gli ufficiali e il Guild Master: il predefinito è **una sola costante**, `News.WRITERS = "officers"` (SPEC-10 Q57). `News.IsWriter(member)` è l'unico punto che decide, per l'interfaccia e per le regole di fiducia. La scelta dei gradi è in fondo alla pagina, solo per gli ufficiali (*Who can post*).
+The **writers** are the Guild Master, the officers (the same roster `officer` that NET-12 uses) and the **ranks chosen** by the guild in the `W` record, with the same form and the same rules as the handbook writers ([SPEC-15 §3.3](SPEC-15-guild-handbook-loot.md)): a rank counts only if, in the roster of whoever receives it, the index `i` still has the name `n`. Without a record the officers and the Guild Master count: the default is **a single constant**, `News.WRITERS = "officers"` (SPEC-10 Q57). `News.IsWriter(member)` is the only point that decides, for the interface and for the trust rules. The rank choice is at the bottom of the page, for officers only (*Who can post*).
 
-La scelta sta **nell'insieme `news`**, non in `guildcfg`: un client `v0.13` rifiuta un record di `guildcfg` con un id che non conosce (motivo `owner`, [SPEC-03 §8](SPEC-03-data-model.md#8-impostazioni-della-gilda-guildcfg)) e lo conterebbe contro l'ufficiale che lo manda; un insieme sconosciuto invece lo ignora senza contarlo (SPEC-02 §6).
+The choice lives **in the `news` set**, not in `guildcfg`: a `v0.13` client rejects a `guildcfg` record with an id it does not know (reason `owner`, [SPEC-03 §8](SPEC-03-data-model.md#8-impostazioni-della-gilda-guildcfg)) and would count it against the officer who sends it; an unknown set instead is ignored without being counted (SPEC-02 §6).
 
-### 3.3 Regole di fiducia (NEWS-01…NEWS-05)
+### 3.3 Trust rules (NEWS-01…NEWS-05)
 
-- **NEWS-01 Solo scrittori.** Un annuncio si accetta se l'autore è uno scrittore secondo il roster di chi riceve e arriva di prima mano (il suo account, NET-10), o se lo ritrasmette un ufficiale (NET-11) con il contenuto dell'autore. L'id deve cominciare con il GUID dell'autore (`owner`): un annuncio lo modifica e lo ritira solo il personaggio che l'ha scritto (SPEC-10 Q63). L'autore può aver perso il grado dopo (`authorAny`): l'annuncio resta valido fino alla scadenza, ma una sua revisione nuova arriva da un non scrittore e si rifiuta (`authority`). È il criterio di M14.2 ("only writers chosen by the guild can post").
-- **NEWS-02 Forma.** Campi e limiti di §3.1; `until` tra il giorno di `created` e 60 giorni dopo, non già passato alla prima scrittura; `created` non dopo il `time` del record; nessun campo oltre quelli di §3.1. Altrimenti `owner`.
-- **NEWS-03 Passaggi.** L'autore cambia `title`, `body`, `pin` e `until` (sempre entro 60 giorni da `created`); `created` non cambia (`locked`). `open` → `withdrawn`, mai indietro (`locked`): per ripubblicare se ne scrive uno nuovo.
-- **NEWS-04 Rimozione.** Un record `X:` si accetta solo da un ufficiale o dal Guild Master (NET-12, `authorAny`), con l'id di un annuncio (anche non ancora arrivato: vale quando arriva). Un annuncio con il suo `X:` non si mostra a nessuno, tranne all'autore e agli ufficiali, che vedono "Removed by an officer" e il motivo. Nessuno cambia il testo di un altro (BUL-04). `W` e `X:` di un non ufficiale: `authority`.
-- **NEWS-05 Ritmo e limiti.** Al massimo `News.MAX_OPEN` = 10 annunci aperti per autore (con il suo account) e 20 revisioni all'ora per autore (`rate`); `News:Post` rifiuta oltre (`limit`). In vista al massimo 30 annunci, i più recenti; al massimo **3 fissati** in cima (i più recenti tra quelli con `pin`; gli altri si mostrano come gli annunci normali, e l'autore lo sa nella finestra).
+- **NEWS-01 Writers only.** An announcement is accepted if the author is a writer according to the roster of whoever receives it and it arrives first-hand (their account, NET-10), or if an officer relays it (NET-11) with the author's content. The id must begin with the author's GUID (`owner`): an announcement is modified and withdrawn only by the character who wrote it (SPEC-10 Q63). The author may have lost the rank afterwards (`authorAny`): the announcement stays valid until it expires, but a new revision of it arrives from a non-writer and is rejected (`authority`). This is the M14.2 criterion ("only writers chosen by the guild can post").
+- **NEWS-02 Form.** Fields and limits of §3.1; `until` between the day of `created` and 60 days after, not already past at the first write; `created` not after the record's `time`; no field beyond those of §3.1. Otherwise `owner`.
+- **NEWS-03 Transitions.** The author changes `title`, `body`, `pin` and `until` (always within 60 days of `created`); `created` does not change (`locked`). `open` → `withdrawn`, never back (`locked`): to republish, a new one is written.
+- **NEWS-04 Removal.** An `X:` record is accepted only from an officer or the Guild Master (NET-12, `authorAny`), with the id of an announcement (even one that has not arrived yet: it applies when it arrives). An announcement with its `X:` is shown to nobody, except the author and the officers, who see "Removed by an officer" and the reason. Nobody changes another person's text (BUL-04). `W` and `X:` from a non-officer: `authority`.
+- **NEWS-05 Pace and limits.** At most `News.MAX_OPEN` = 10 open announcements per author (with their account) and 20 revisions per hour per author (`rate`); `News:Post` refuses beyond that (`limit`). In view at most 30 announcements, the most recent; at most **3 pinned** at the top (the most recent among those with `pin`; the others are shown like normal announcements, and the author knows it in the window).
 
-### 3.4 Scadenza e conservazione
+### 3.4 Expiry and retention
 
-- Un annuncio **sparisce da solo** il giorno dopo `until`, su ogni client, dalla data e senza scrivere nulla (il criterio di M14.2, "expired posts disappear").
-- Il record di un annuncio si cancella **7 giorni dopo la fine del giorno `until`**, anche se è ritirato o rimosso: fino ad allora resta (nascosto), così un client che era offline non lo riporta in vita. Un `X:` si cancella 70 giorni dopo il suo `time`, più a lungo di qualsiasi annuncio che può nominare (anche di uno non ancora arrivato). `W` non scade.
-- Un autore che esce dalla gilda: i suoi annunci restano fino alla scadenza, con il nome attenuato.
+- An announcement **disappears by itself** the day after `until`, on every client, from the date and without writing anything (the M14.2 criterion, "expired posts disappear").
+- The record of an announcement is deleted **7 days after the end of the `until` day**, even if it is withdrawn or removed: until then it stays (hidden), so that a client that was offline does not bring it back to life. An `X:` is deleted 70 days after its `time`, longer than any announcement it can name (even one that has not arrived yet). `W` does not expire.
+- An author who leaves the guild: their announcements stay until they expire, with the name dimmed.
 
-### 3.5 Nuovi, letti, avvisi
+### 3.5 New, read, notices
 
-- **Nuovo** è un annuncio aperto che questo account non ha letto, o letto in una `rev` più vecchia ("Updated"). Si segna letto quando la sua card resta in vista per 2 secondi o con *Mark all as read*. La prima volta che `bulletin` si accende, gli annunci creati da più di 7 giorni contano come letti.
-- Il badge della scheda *Announcements* conta i nuovi; la barra somma i badge delle pagine di Home (ui-style §9.11).
-- **Avviso** `news.new` (livello `normal`, una volta per annuncio, chiave `<id>`; interruttore del tipo `notify.news.off.new`): "New announcement from Alice: <titolo>". Una modifica non lo ripete. Con `actions` spento esce una riga in chat. Il fornitore del Centro azioni non c'è (un annuncio non chiede un'azione).
+- **New** is an open announcement that this account has not read, or read in an older `rev` ("Updated"). It is marked read when its card stays in view for 2 seconds or with *Mark all as read*. The first time `bulletin` is turned on, announcements created more than 7 days ago count as read.
+- The badge of the *Announcements* tab counts the new ones; the bar adds up the badges of the Home pages (ui-style §9.11).
+- **Notice** `news.new` (level `normal`, once per announcement, key `<id>`; type switch `notify.news.off.new`): "New announcement from Alice: <title>". An edit does not repeat it. With `actions` off a line goes to chat. There is no Action Center provider (an announcement does not ask for an action).
 
-### 3.6 La pagina *Announcements*
+### 3.6 The *Announcements* page
 
-Un elenco a **card** (non una tabella: ogni annuncio ha un testo lungo), quindi con il menu **Sort by** di [ui-style §9.9](ui-style.md#99-tabelle-sempre-ordinabili-proprietario-2026-11-27) (`Widgets.SortMenu`: *Newest*, *Expires soon*, *Author*; crescente o decrescente; i fissati restano in cima in ogni ordine). Ogni card: il titolo (Title medium), l'icona `push_pin` se fissato, un badge *New* o *Updated*, l'autore nel colore di classe, la data e "Expires in 5 days", il testo. La ricerca del pannello filtra titolo, testo e autore.
+A list of **cards** (not a table: every announcement has a long text), therefore with the **Sort by** menu of [ui-style §9.9](ui-style.md#99-tabelle-sempre-ordinabili-proprietario-2026-11-27) (`Widgets.SortMenu`: *Newest*, *Expires soon*, *Author*; ascending or descending; pinned ones stay on top in every order). Each card: the title (Title medium), the `push_pin` icon if pinned, a *New* or *Updated* badge, the author in class colour, the date and "Expires in 5 days", the text. The panel search filters title, text and author.
 
-- **Scrittori**: *New announcement* (il pulsante pieno della pagina) apre la finestra con *Title*, *Text*, *Pin to the top*, *Expires after* (segmentato 3, 7, 14, 30 giorni, o *Other* con un numero di giorni fino a 60) e *Post* (pieno). Sulla propria card *Edit* e *Withdraw* (pulsanti di testo; *Withdraw* chiede **Confirm**).
-- **Ufficiali**: su ogni card *Remove* (pulsante di testo, con un motivo facoltativo e **Confirm**); in fondo *Who can post* (i gradi, come *Writers* del manuale).
-- Senza annunci: uno stato vuoto ("No announcements yet." e, per gli scrittori, il pulsante).
+- **Writers**: *New announcement* (the page's filled button) opens the window with *Title*, *Text*, *Pin to the top*, *Expires after* (segmented 3, 7, 14, 30 days, or *Other* with a number of days up to 60) and *Post* (filled). On their own card *Edit* and *Withdraw* (text buttons; *Withdraw* asks for **Confirm**).
+- **Officers**: on every card *Remove* (text button, with an optional reason and **Confirm**); at the bottom *Who can post* (the ranks, like the handbook's *Writers*).
+- Without announcements: an empty state ("No announcements yet." and, for the writers, the button).
 
-## 4. Lo storico del MOTD (M14.3)
+## 4. The MOTD history (M14.3)
 
-### 4.1 Lettura dal gioco
+### 4.1 Reading from the game
 
-Il messaggio della gilda si legge con `C_GuildInfo.GetMOTD()` (nel dump di Forever: restituisce `motd`, una stringa), altrimenti con `GetGuildRosterMOTD()` (globale, nel dump senza firma), attraverso `Compat.Guild.Motd()`. Il cambio arriva con l'evento `GUILD_MOTD` (nel dump, con `motdText`). Chi lo ha cambiato il gioco **non lo dice**: il dump non ha un'API che lo dia, e il registro degli eventi della gilda ([SPEC-16 §5.1](SPEC-16-recruitment-trials-mentors.md#51-chi-è-nuovo), R19) non elenca i MOTD. Lo storico dice quindi **quando** un client ha visto ogni messaggio, non chi lo ha scritto. **[verificare]** in M14.6: se `GUILD_MOTD` arriva anche all'accesso (molti client lo mandano per mostrare il messaggio in chat) e a tutti i membri online insieme.
+The guild message is read with `C_GuildInfo.GetMOTD()` (in the Forever dump: returns `motd`, a string), otherwise with `GetGuildRosterMOTD()` (global, in the dump without a signature), through `Compat.Guild.Motd()`. The change arrives with the `GUILD_MOTD` event (in the dump, with `motdText`). Who changed it the game **does not say**: the dump has no API that gives it, and the guild event log ([SPEC-16 §5.1](SPEC-16-recruitment-trials-mentors.md#51-chi-è-nuovo), R19) does not list MOTDs. The history therefore says **when** a client saw each message, not who wrote it. **[to verify]** in M14.6: whether `GUILD_MOTD` also arrives at login (many clients send it to show the message in chat) and to all online members together.
 
-- **Cambio visto dal vivo**: un `GUILD_MOTD` più di 60 s dopo l'accesso con un testo diverso da `bulletin.motdSeen`. L'ora del cambio è quella dell'evento.
-- **Cambio scoperto all'accesso**: 120 s dopo il primo scambio dei riepiloghi (così lo storico degli altri è già arrivato) il client legge il MOTD; se è diverso da `motdSeen`, il cambio è avvenuto tra `motdAt` (l'ultima volta che questo account ha visto il testo vecchio) e adesso.
-- Un `GUILD_MOTD` nei primi 60 s si confronta solo dopo: finché il controllo dell'accesso non è fatto, `motdSeen` e `motdAt` restano quelli della sessione di prima (altrimenti il cambio avvenuto mentre l'account era via si perderebbe). Alla fine del primo minuto un client senza eventi legge il messaggio (senza scrivere nulla), così un cambio successivo ha un termine di confronto.
-- Dopo il controllo dell'accesso ogni lettura aggiorna `motdSeen` e `motdAt`, anche all'uscita (`PLAYER_LOGOUT`, se il testo è quello già visto). Un testo vuoto è un MOTD **tolto** e si registra come tale ("(cleared)"); un client che legge un testo vuoto senza aver mai visto nulla non registra niente.
+- **Change seen live**: a `GUILD_MOTD` more than 60 s after login with a text different from `bulletin.motdSeen`. The time of the change is the event's time.
+- **Change discovered at login**: 120 s after the first exchange of digests (so that the others' history has already arrived) the client reads the MOTD; if it differs from `motdSeen`, the change happened between `motdAt` (the last time this account saw the old text) and now.
+- A `GUILD_MOTD` in the first 60 s is compared only later: until the login check is done, `motdSeen` and `motdAt` stay those of the previous session (otherwise a change that happened while the account was away would be lost). At the end of the first minute a client without events reads the message (without writing anything), so that a later change has something to be compared with.
+- After the login check every read updates `motdSeen` and `motdAt`, also at logout (`PLAYER_LOGOUT`, if the text is the one already seen). An empty text is a MOTD that was **cleared** and is recorded as such ("(cleared)"); a client that reads an empty text without ever having seen anything records nothing.
 
-### 4.2 L'insieme `motd`
+### 4.2 The `motd` set
 
-| Record | Id | Campi | Chi scrive | `maxBytes` |
+| Record | Id | Fields | Who writes | `maxBytes` |
 |---|---|---|---|---|
-| Voce | `M:<8 cifre esadecimali di Hash.Fast(testo)>:<giorno di at>` | `text` (0–255 byte, il testo come lo dà il gioco dopo la pulizia: via i codici di colore e dei collegamenti, di cui resta l'etichetta, poi i caratteri di controllo e i `\|`, una riga sola, tagliata a 255 byte), `at` (ora in cui il client lo ha visto per primo), `after` (facoltativo: ora prima della quale il testo era ancora quello vecchio, per un cambio scoperto all'accesso) | **ogni membro** con l'addon che ha visto il cambio (§4.3) | 512 |
-| Voce nascosta | `X:<id della voce>` | nessuno | ufficiali e Guild Master | 192 |
+| Entry | `M:<8 hex digits of Hash.Fast(text)>:<day of at>` | `text` (0–255 bytes, the text as the game gives it after cleaning: colour and link codes removed, leaving the label, then control characters and `\|`, a single line, cut to 255 bytes), `at` (time the client first saw it), `after` (optional: time before which the text was still the old one, for a change discovered at login) | **every member** with the addon who saw the change (§4.3) | 512 |
+| Hidden entry | `X:<entry id>` | none | officers and Guild Master | 192 |
 
-L'id viene dal contenuto (come le voci dei like): due client che vedono lo stesso cambio lo stesso giorno scrivono **lo stesso id**, e il deposito ne tiene **uno** (`Store.Compare`: a parità di `rev` il `time` più recente, poi il GUID dell'autore maggiore; uguale su ogni client). È il criterio di M14.3 ("two clients that saw the same change keep one entry").
+The id comes from the content (like the like entries): two clients that see the same change on the same day write **the same id**, and the store keeps **one** (`Store.Compare`: with equal `rev` the most recent `time`, then the greater author GUID; the same on every client). This is the M14.3 criterion ("two clients that saw the same change keep one entry").
 
-### 4.3 Chi registra e quando
+### 4.3 Who records and when
 
-Un cambio lo vedono tutti i membri online insieme: perché la gilda non scriva cinquanta voci uguali, ognuno aspetta e scrive solo se nessun altro lo ha già fatto.
+A change is seen by all online members together: so that the guild does not write fifty identical entries, everyone waits and writes only if nobody else has already done so.
 
-1. **Dal vivo**: un ufficiale aspetta 2–10 s casuali, un membro 20–90 s; se intanto arriva una voce con lo stesso id, non scrive nulla. Due scritture che si incrociano danno lo stesso id (§4.2).
-2. **All'accesso**: il client scrive solo se il testo è diverso da `motdSeen` e nessuna voce che tiene ha lo stesso testo con `at` negli ultimi 30 giorni; la voce ha `at` = l'ora della lettura e `after` = `motdAt`, dopo la stessa attesa del punto 1. Chi era online quando è cambiato ha già scritto la voce esatta, che arriva con la sincronizzazione prima della lettura. Un computer senza `motdSeen` (membro nuovo, computer nuovo) non scrive se la voce più recente che tiene ha già quel testo.
-3. **Prima volta**: un client che non tiene nessuna voce registra il MOTD di quel momento, senza `after` se non ha visto un testo diverso prima; lo storico parte da lì (Accord non sa nulla dei messaggi di prima, e la pagina lo dice con "History since …").
-4. Un client che ha già 3 voci sue per quel giorno (MOTD-03) non ne scrive altre: gli altri le rifiuterebbero, e le scrive un altro client che aspetta di più.
+1. **Live**: an officer waits 2–10 random seconds, a member 20–90 s; if in the meantime an entry with the same id arrives, they write nothing. Two crossing writes give the same id (§4.2).
+2. **At login**: the client writes only if the text differs from `motdSeen` and no entry it holds has the same text with `at` in the last 30 days; the entry has `at` = the time of the read and `after` = `motdAt`, after the same wait as in point 1. Whoever was online when it changed has already written the exact entry, which arrives through synchronisation before the read. A computer without `motdSeen` (new member, new computer) does not write if the most recent entry it holds already has that text.
+3. **First time**: a client that holds no entry records the MOTD of that moment, without `after` if it had not seen a different text before; the history starts from there (Accord knows nothing about earlier messages, and the page says so with "History since …").
+4. A client that already has 3 entries of its own for that day (MOTD-03) does not write more: the others would reject them, and another client that waits longer writes them.
 
-Un testo uguale scritto in due giorni diversi (lo stesso messaggio rimesso, o un cambio a cavallo della mezzanotte UTC visto da un client dopo) dà due voci: la pagina mostra **una riga sola** per due voci consecutive con lo stesso testo, con la prima ora, e il tooltip dice tutte e due. La regola è dell'interfaccia: i dati restano gli stessi su ogni client.
+An equal text written on two different days (the same message put back, or a change straddling UTC midnight seen later by a client) gives two entries: the page shows **a single row** for two consecutive entries with the same text, with the first time, and the tooltip tells both. The rule belongs to the interface: the data stay the same on every client.
 
-### 4.4 Regole di fiducia (MOTD-01…MOTD-04)
+### 4.4 Trust rules (MOTD-01…MOTD-04)
 
-- **MOTD-01 Ogni membro.** Una voce si scrive una volta (`rev` 1) e il suo testo non cambia (`locked`). Una voce si accetta di prima mano da qualsiasi membro (NET-10) o ritrasmessa da un ufficiale (NET-11); l'id deve essere quello che il testo e il giorno di `at` danno (`owner`). Chi la scrive è l'**autore** del record: la pagina lo dice nel tooltip ("Recorded by Carol"), non come chi ha cambiato il messaggio.
-- **MOTD-02 Forma.** `at` non dopo il `time` del record e non più di 24 ore prima; `after` prima di `at`; nessun altro campo (`owner`). Un testo che contiene `|` dopo la pulizia non c'è: la pulizia lo toglie prima di calcolare l'id, su ogni client nello stesso modo.
-- **MOTD-03 Ritmo.** Al massimo 3 voci al giorno e 10 all'ora per autore (`rate`): un client onesto ne scrive una per cambio.
-- **MOTD-04 Voci false.** Un membro con un addon modificato può scrivere un testo che il gioco non ha mai mostrato. Non lo si può escludere offline (il gioco non dà lo storico); per questo (SPEC-10 Q58): la riga del MOTD di adesso è segnata *Current* quando il testo è quello che il gioco mostra; una voce che anche questo client ha visto ha *Seen here too* nel tooltip; un ufficiale **nasconde** una voce falsa con un record `X:` (NET-12, `authorAny`), che vale su ogni client e impedisce che la stessa voce torni (un client che riscrive lo stesso id lo vede già nascosto). Le voci nascoste restano visibili, attenuate, solo agli ufficiali.
+- **MOTD-01 Every member.** An entry is written once (`rev` 1) and its text does not change (`locked`). An entry is accepted first-hand from any member (NET-10) or relayed by an officer (NET-11); the id must be the one that the text and the day of `at` give (`owner`). Whoever writes it is the **author** of the record: the page says so in the tooltip ("Recorded by Carol"), not as the person who changed the message.
+- **MOTD-02 Form.** `at` not after the record's `time` and not more than 24 hours before; `after` before `at`; no other field (`owner`). A text that contains `|` after cleaning does not exist: the cleaning removes it before computing the id, the same way on every client.
+- **MOTD-03 Pace.** At most 3 entries per day and 10 per hour per author (`rate`): an honest client writes one per change.
+- **MOTD-04 False entries.** A member with a modified addon can write a text that the game never showed. This cannot be excluded offline (the game gives no history); for that reason (SPEC-10 Q58): the row of the current MOTD is marked *Current* when the text is the one the game shows; an entry that this client also saw has *Seen here too* in the tooltip; an officer **hides** a false entry with an `X:` record (NET-12, `authorAny`), which applies on every client and prevents the same entry from coming back (a client that rewrites the same id already sees it hidden). Hidden entries stay visible, dimmed, only to officers.
 
-### 4.5 Conservazione
+### 4.5 Retention
 
-Una voce si cancella **180 giorni** dopo `at`; la pagina mostra le 100 voci più recenti (SPEC-10 Q58). Un `X:` si cancella con la sua voce (il giorno è nell'id; *Show again* è lo stesso record con `del`, che resta fino ad allora). Nulla del MOTD entra nel backup.
+An entry is deleted **180 days** after `at`; the page shows the 100 most recent entries (SPEC-10 Q58). An `X:` is deleted together with its entry (the day is in the id; *Show again* is the same record with `del`, which stays until then). Nothing of the MOTD goes into the backup.
 
-### 4.6 La pagina *MOTD history*
+### 4.6 The *MOTD history* page
 
-Una `Widgets.DataTable` ordinabile ([ui-style §9.9](ui-style.md#99-tabelle-sempre-ordinabili-proprietario-2026-11-27); di predefinito per data, decrescente): *Date* ("2026-11-12 21:04", o "between 2026-11-10 and 2026-11-12" con `after`), *Message* (il testo su una riga, intero nel tooltip), *Status* (*Current* in `accent-text` per il messaggio di adesso). Il tooltip della riga: chi lo ha registrato, *Seen here too*, le voci unite. La ricerca filtra il testo. Gli ufficiali, sulla riga scelta, *Hide entry* (con **Confirm**) o *Show again*. Una riga in fondo dice da quando parte lo storico ("History since 2026-11-28") e che Accord non sa chi ha scritto un messaggio.
+A sortable `Widgets.DataTable` ([ui-style §9.9](ui-style.md#99-tabelle-sempre-ordinabili-proprietario-2026-11-27); by date by default, descending): *Date* ("2026-11-12 21:04", or "between 2026-11-10 and 2026-11-12" with `after`), *Message* (the text on one line, in full in the tooltip), *Status* (*Current* in `accent-text` for the current message). The row tooltip: who recorded it, *Seen here too*, the merged entries. The search filters the text. Officers, on the chosen row, *Hide entry* (with **Confirm**) or *Show again*. A row at the bottom says since when the history starts ("History since 2026-11-28") and that Accord does not know who wrote a message.
 
-Nessun avviso: il gioco mostra già il MOTD nuovo in chat.
+No notice: the game already shows the new MOTD in chat.
 
-## 5. I sondaggi (M14.4)
+## 5. Polls (M14.4)
 
-### 5.1 L'insieme `polls`
+### 5.1 The `polls` set
 
-Un record per sondaggio, scritto dagli **ufficiali e dal Guild Master** (`Polls.WRITERS = "officers"`, un solo punto, SPEC-10 Q59), come gli obiettivi di gilda (NET-12 con `authorAny`: resta valido se l'autore perde il grado):
+One record per poll, written by the **officers and the Guild Master** (`Polls.WRITERS = "officers"`, a single point, SPEC-10 Q59), like the guild goals (NET-12 with `authorAny`: it stays valid if the author loses the rank):
 
-| Campo | Valori | Note |
+| Field | Values | Notes |
 |---|---|---|
-| id | `Q:<n>` | `n` è l'ora della creazione in secondi (come `G:<n>` degli obiettivi, [SPEC-17 §7.1](SPEC-17-guild-economy.md#71-the-goals-set)) |
-| `q` | 1–120 byte | la domanda |
-| `o` | da 2 a `Polls.MAX_OPTIONS` = 6 scelte, ognuna 1–40 byte, tutte diverse | l'ordine è quello scritto |
-| `closes` | ora | da 1 ora a `Polls.MAX_DAYS` = 14 giorni dopo la creazione; 3 giorni di predefinito |
-| `results` | `end` \| `live` | quando si vedono i totali per scelta (§5.4); `end` di predefinito |
-| `created` | ora | |
-| `state` | `open` \| `cancelled` | *chiuso* non si scrive: lo è dopo `closes` |
+| id | `Q:<n>` | `n` is the creation time in seconds (like `G:<n>` of the goals, [SPEC-17 §7.1](SPEC-17-guild-economy.md#71-the-goals-set)) |
+| `q` | 1–120 bytes | the question |
+| `o` | 2 to `Polls.MAX_OPTIONS` = 6 choices, each 1–40 bytes, all different | the order is the written one |
+| `closes` | time | from 1 hour to `Polls.MAX_DAYS` = 14 days after creation; 3 days by default |
+| `results` | `end` \| `live` | when the totals per choice are visible (§5.4); `end` by default |
+| `created` | time | |
+| `state` | `open` \| `cancelled` | *closed* is not written: it is so after `closes` |
 
-`maxBytes = 768` (confermato in M14.4: un sondaggio con 6 scelte di 40 byte e la domanda di 120 sta sotto). Due sondaggi aperti nello stesso secondo da questo client prendono il secondo libero dopo (`created` può precedere di qualche secondo la scrittura); due ufficiali che li aprono nello stesso secondo danno lo stesso id e ne resta uno, come per gli obiettivi. Al massimo `Polls.MAX_OPEN` = 5 sondaggi aperti per gilda (`Polls:Create` rifiuta oltre, `limit`). Forma sbagliata: `owner`; un mittente che non è ufficiale: `authority`. Dopo la creazione cambiano solo `closes` (solo più avanti, fino a 14 giorni dalla creazione, e solo prima della chiusura) e `state` (`open` → `cancelled`, mai indietro); `q`, `o`, `results` e `created` restano quelli (`locked`): una domanda sbagliata si annulla e se ne scrive una nuova. Due scritture della stessa `rev` seguono `Store.Compare`.
+`maxBytes = 768` (confirmed in M14.4: a poll with 6 choices of 40 bytes and the 120-byte question fits). Two polls opened in the same second by this client take the next free second (`created` may precede the write by a few seconds); two officers who open them in the same second give the same id and one remains, as for the goals. At most `Polls.MAX_OPEN` = 5 open polls per guild (`Polls:Create` refuses beyond that, `limit`). Wrong form: `owner`; a sender who is not an officer: `authority`. After creation only `closes` (only later, up to 14 days from creation, and only before closing) and `state` (`open` → `cancelled`, never back) change; `q`, `o`, `results` and `created` stay as they are (`locked`): a wrong question is cancelled and a new one is written. Two writes of the same `rev` follow `Store.Compare`.
 
-**Conservazione**: un sondaggio e le sue schede si cancellano **30 giorni** dopo `closes` (o dopo l'annullamento); la pagina mostra tra i chiusi quelli di quei 30 giorni.
+**Retention**: a poll and its ballots are deleted **30 days** after `closes` (or after cancellation); the page shows among the closed ones those of those 30 days.
 
-### 5.2 Il voto, attraverso il notaio
+### 5.2 The vote, through the notary
 
-Il voto segue il percorso del like ([SPEC-07 §2.2](SPEC-07-reputation-social.md#22-voti-e-libro-datalikeslua-m42)), con un messaggio suo, **`BALLOT`**, perché un notaio `v0.13` non lo scambi per un like:
+The vote follows the like's path ([SPEC-07 §2.2](SPEC-07-reputation-social.md#22-voti-e-libro-datalikeslua-m42)), with a message of its own, **`BALLOT`**, so that a `v0.13` notary does not mistake it for a like:
 
-1. **Coda del votante.** `Polls:Vote(pollId, option)` mette il voto nella coda di questo computer (`bulletin.pending`, comune ai personaggi dell'account) e nasconde *Vote* su tutti i personaggi dell'account. Ogni 15 s i voti in coda vanno in `WHISPER` (`BALLOT`, `k = "v"`, `p` = id del sondaggio, `o` = la scelta, `n` = numero casuale del voto) al notaio scelto da `Notary:Choose`, **tra i soli ufficiali che parlano M14** (il loro `HELLO` porta il campo `bt`, §9.2). Nessuno disponibile: il voto aspetta (*pending*). Un `BALLOT` vive 40 s e non si salva per l'accesso dopo (la coda sì). Un voto ancora in coda alla chiusura si toglie, e la riga lo dice ("The poll closed before an officer could count your vote").
-2. **Controlli del notaio** (POLL-03): mittente nel roster; account noto (il suo record `accounts` con il token); sondaggio noto (altrimenti `unknown`, si riprova), aperto e non annullato secondo l'ora del notaio (`closed`); scelta tra quelle del sondaggio (`option`); nessuna scheda dello stesso account per quel sondaggio (`dup`, sotto); nessun personaggio fuori dall'account del votante che pubblichi lo stesso token (`conflict`, come i like); al massimo 20 voti al minuto per mittente (`rate`). Un ufficiale con un salt fa da notaio ai propri voti, senza messaggi. Il codice è quello dei like: `Notary:Choose` (con un filtro: solo i pari il cui `HELLO` porta `bt`, `Sync:Peers()` → `bulletin`), `Likes:AccountChars`, `Likes.TokensOf` e `Likes:TokenConflict`.
-3. **Ricevuta.** Il notaio risponde in `WHISPER` con `BALLOT` `k = "r"` (`p`, `n`, `r` = esito). `ok` e `dup` segnano il sondaggio come votato da questo account (`bulletin.voted`); `closed`, `option` e `conflict` tolgono il voto dalla coda e lo dicono; `unknown`, `nosalt` e `rate` riprovano più tardi (le stesse attese dei like). Una ricevuta conta solo se viene da un ufficiale del proprio roster e porta il numero del voto. Con `dup` la scelta non è nota qui (ha votato un altro personaggio dell'account da un altro computer): la riga dice "Your account already voted, from another computer". **Senza ricevuta** entro 45 s il voto torna **una volta allo stesso notaio** (`Polls.SAME_NOTARY = 2`) prima di passare al successivo: il voto può essere arrivato e la ricevuta essersi persa, e un altro notaio non vedrebbe quella scheda prima della pubblicazione (punto 4) per dire `dup` (lo ha trovato la misura di §9.3).
-4. **Pubblicazione.** Il notaio mette la scheda nel suo `Store` e la manda su `GUILD` come `REC` dell'insieme `ballots`, **raccolta con le altre e con un ritardo casuale di 60–300 s** (`publishDelay = { 60, 300 }` nella definizione di `Net/Store.lua`, che `Net/Sync.lua` rispetta per le scritture locali; il `time` lo mette `stamp`, §5.3; non subito: chi guarda i messaggi su `GUILD` non lega una scheda a chi è appena entrato nel gioco).
+1. **Voter's queue.** `Polls:Vote(pollId, option)` puts the vote in this computer's queue (`bulletin.pending`, shared by the account's characters) and hides *Vote* on all the account's characters. Every 15 s the queued votes go by `WHISPER` (`BALLOT`, `k = "v"`, `p` = poll id, `o` = the choice, `n` = random vote number) to the notary chosen by `Notary:Choose`, **among the officers who speak M14 only** (their `HELLO` carries the `bt` field, §9.2). None available: the vote waits (*pending*). A `BALLOT` lives 40 s and is not saved for the next login (the queue is). A vote still in the queue at closing is removed, and the row says so ("The poll closed before an officer could count your vote").
+2. **Notary checks** (POLL-03): sender in the roster; known account (its `accounts` record with the token); known poll (otherwise `unknown`, retry), open and not cancelled according to the notary's time (`closed`); choice among those of the poll (`option`); no ballot of the same account for that poll (`dup`, below); no character outside the voter's account publishing the same token (`conflict`, like the likes); at most 20 votes per minute per sender (`rate`). An officer with a salt acts as notary for their own votes, without messages. The code is that of the likes: `Notary:Choose` (with a filter: only peers whose `HELLO` carries `bt`, `Sync:Peers()` → `bulletin`), `Likes:AccountChars`, `Likes.TokensOf` and `Likes:TokenConflict`.
+3. **Receipt.** The notary answers by `WHISPER` with `BALLOT` `k = "r"` (`p`, `n`, `r` = outcome). `ok` and `dup` mark the poll as voted by this account (`bulletin.voted`); `closed`, `option` and `conflict` remove the vote from the queue and say so; `unknown`, `nosalt` and `rate` retry later (the same waits as the likes). A receipt counts only if it comes from an officer of one's own roster and carries the vote number. With `dup` the choice is not known here (another character of the account voted from another computer): the row says "Your account already voted, from another computer". **Without a receipt** within 45 s the vote goes back **once to the same notary** (`Polls.SAME_NOTARY = 2`) before moving to the next one: the vote may have arrived and the receipt been lost, and another notary would not see that ballot before publication (point 4) to say `dup` (found by the measurement of §9.3).
+4. **Publication.** The notary puts the ballot in its `Store` and sends it on `GUILD` as a `REC` of the `ballots` set, **collected with the others and with a random delay of 60–300 s** (`publishDelay = { 60, 300 }` in the `Net/Store.lua` definition, which `Net/Sync.lua` respects for local writes; the `time` is set by `stamp`, §5.3; not immediately: whoever watches the messages on `GUILD` does not link a ballot to someone who just entered the game).
 
-Il voto **non si cambia e non si ritira** (SPEC-10 Q59), come un like: il libro delle schede è solo aggiunte.
+The vote **cannot be changed or withdrawn** (SPEC-10 Q59), like a like: the ballot ledger is append-only.
 
-### 5.3 L'insieme `ballots`
+### 5.3 The `ballots` set
 
-| Campo | Valori | Note |
+| Field | Values | Notes |
 |---|---|---|
-| id | `B:<n del sondaggio>:<a>` | `a` = le prime 16 cifre esadecimali di `HMAC-SHA256(salt, "poll:" .. pollId .. ":acct:" .. chiave dell'account)`; la chiave dell'account è il GUID più piccolo tra i personaggi dell'account provati dall'elenco reciproco (`Accounts:AccountKey`) |
-| `poll` | id del sondaggio | |
-| `o` | 1–6 | la scelta |
-| `p` | 32 cifre esadecimali | `HMAC-SHA256(salt, "poll:" .. pollId .. ":tok:" .. token del votante)` |
-| `t` | 16 cifre esadecimali | `HMAC-SHA256(salt, "poll:" .. pollId .. ":char:" .. GUID del personaggio che vota)` |
+| id | `B:<n of the poll>:<a>` | `a` = the first 16 hex digits of `HMAC-SHA256(salt, "poll:" .. pollId .. ":acct:" .. account key)`; the account key is the smallest GUID among the account's characters proven by the mutual list (`Accounts:AccountKey`) |
+| `poll` | poll id | |
+| `o` | 1–6 | the choice |
+| `p` | 32 hex digits | `HMAC-SHA256(salt, "poll:" .. pollId .. ":tok:" .. voter's token)` |
+| `t` | 16 hex digits | `HMAC-SHA256(salt, "poll:" .. pollId .. ":char:" .. GUID of the character who votes)` |
 
-Il `time` del record è il `created` del sondaggio, non l'ora del voto (così nemmeno il record dice quando si è votato). `maxBytes = 256`. Autore = il notaio. Il salt è quello corrente dell'anello (SPEC-07 §2.1).
+The record's `time` is the poll's `created`, not the time of the vote (so not even the record says when it was voted). `maxBytes = 256`. Author = the notary. The salt is the ring's current one (SPEC-07 §2.1).
 
-- **Pseudonimi per sondaggio.** `a`, `p` e `t` contengono l'id del sondaggio: le schede di uno stesso account in due sondaggi diversi non si legano tra loro, né con le voci dei like.
-- **Doppio voto** (il criterio di M14.4, "a second vote from an alt is refused"). Il notaio confronta, con **ogni** salt dell'anello, la `a` dell'account, la `p` di ogni token dei personaggi del votante e la `t` di ognuno dei suoi personaggi con le schede di quel sondaggio che tiene: una che coincide è `dup`. Così un alt, un altro computer (un token nuovo) o un account a cui si è unito un personaggio dopo non votano due volte.
-- **Due notai insieme.** Un main e un alt che votano nello stesso momento verso due notai diversi danno **lo stesso id** (la chiave dell'account è la stessa): ogni client tiene la scheda dell'autore con il GUID **maggiore** (stessa `rev` 1, stesso `time`), anche se l'altra è arrivata prima. È l'unica sostituzione ammessa nel libro, ed è diversa dai like (dove la prima voce non si sostituisce mai): serve perché i totali siano uguali su ogni client.
+- **Pseudonyms per poll.** `a`, `p` and `t` contain the poll id: the ballots of the same account in two different polls are not linked to each other, nor to the like entries.
+- **Double vote** (the M14.4 criterion, "a second vote from an alt is refused"). The notary compares, with **every** salt of the ring, the account's `a`, the `p` of each token of the voter's characters and the `t` of each of their characters with the ballots of that poll that it holds: one that matches is `dup`. So an alt, another computer (a new token) or an account that a character joined later cannot vote twice.
+- **Two notaries together.** A main and an alt voting at the same moment toward two different notaries give **the same id** (the account key is the same): every client keeps the ballot of the author with the **greater** GUID (same `rev` 1, same `time`), even if the other arrived first. It is the only replacement allowed in the ledger, and it differs from the likes (where the first entry is never replaced): it is needed so that the totals are equal on every client.
 
-### 5.4 Regole di fiducia (POLL-01…POLL-06)
+### 5.4 Trust rules (POLL-01…POLL-06)
 
-- **POLL-01 Sondaggi solo da ufficiali.** Come §5.1 (`authority`, `owner`, `locked`).
-- **POLL-02 Schede solo da ufficiali.** Lo `Store` accetta una scheda solo da un ufficiale (NET-12; l'autore può non esserlo più, `authorAny`), solo con `rev` 1, con l'id che comincia con il numero del suo `poll` e `a` di 16 cifre, `p` di 32 e `t` di 16 cifre esadecimali (`owner`); a parte la regola dei due notai (§5.3), non sostituisce mai una scheda che ha (`immutable`).
-- **POLL-03 Controlli del notaio**: quelli di §5.2. La chiusura la controlla **il notaio**, con la sua ora: chi riceve una scheda non la giudica dall'ora d'arrivo (un client offline la riceve giorni dopo e deve contare come gli altri).
-- **POLL-04 Una scheda che arriva prima del suo sondaggio** aspetta (`wait`, al massimo 10 minuti e 200 record, non contata contro il mittente, come ORD-05). Una scheda con una scelta oltre quelle del sondaggio: `owner`. Le schede di un sondaggio annullato restano fino alla cancellazione ma non si contano.
-- **POLL-05 I totali.** Per ogni scelta, il numero delle schede del sondaggio con quella `o`. Stessi record, stessi numeri: con il deposito che converge, **ogni client mostra gli stessi totali** (il criterio di uscita). Una scheda conta anche se il votante ha lasciato la gilda dopo (non si sa chi è).
-- **POLL-06 Chi vede che cosa** (SPEC-10 Q59 e Q60): il **numero dei votanti** si vede sempre; i totali per scelta con `results = "end"` solo dopo `closes` (per tutti, ufficiali compresi); con `live` subito, ma solo da **5 schede** in su (con meno, un totale che cambia dice troppo su chi ha appena votato). **Nessuna vista** dice chi ha votato né che cosa: il votante vede la propria scelta, tenuta solo sul suo computer ("You voted: Saturday").
+- **POLL-01 Polls only from officers.** As §5.1 (`authority`, `owner`, `locked`).
+- **POLL-02 Ballots only from officers.** The `Store` accepts a ballot only from an officer (NET-12; the author may no longer be one, `authorAny`), only with `rev` 1, with the id beginning with the number of its `poll` and `a` of 16, `p` of 32 and `t` of 16 hex digits (`owner`); apart from the two-notaries rule (§5.3), it never replaces a ballot it has (`immutable`).
+- **POLL-03 Notary checks**: those of §5.2. Closing is checked by **the notary**, with its time: whoever receives a ballot does not judge it by the arrival time (an offline client receives it days later and must count like the others).
+- **POLL-04 A ballot that arrives before its poll** waits (`wait`, at most 10 minutes and 200 records, not counted against the sender, like ORD-05). A ballot with a choice beyond those of the poll: `owner`. The ballots of a cancelled poll stay until deletion but are not counted.
+- **POLL-05 The totals.** For each choice, the number of the poll's ballots with that `o`. Same records, same numbers: with the converging store, **every client shows the same totals** (the exit criterion). A ballot counts even if the voter left the guild afterwards (it is not known who they are).
+- **POLL-06 Who sees what** (SPEC-10 Q59 and Q60): the **number of voters** is always visible; the totals per choice with `results = "end"` only after `closes` (for everyone, officers included); with `live` immediately, but only from **5 ballots** up (with fewer, a changing total says too much about who just voted). **No view** says who voted or what: the voter sees their own choice, kept only on their computer ("You voted: Saturday").
 
-**Limiti noti** (scritti nella wiki, come per i like; SPEC-10 Q60): il notaio vede chi vota e che cosa nel momento in cui riceve il voto; un ufficiale che ha il salt, con un addon modificato, può ricalcolare la `a` di ogni account (le chiavi degli account sono GUID pubblici) e quindi sapere chi ha votato che cosa; un ufficiale con un addon modificato può inventare schede. Un membro senza il salt non lega nessuna scheda a nessuno. Due ufficiali con un salt corrente diverso nello stesso momento (l'anello non ancora allineato dopo un accesso) possono contare due volte un account che vota con due personaggi da due notai nello stesso istante, o un votante la cui ricevuta si è persa due volte e che passa a un secondo notaio: raro, e scritto qui. L'anello resta disallineato finché uno dei due ufficiali non rientra (il notaio chiede i salt dopo l'accesso, SPEC-07 §2.1).
+**Known limits** (written in the wiki, as for the likes; SPEC-10 Q60): the notary sees who votes and what at the moment it receives the vote; an officer who has the salt, with a modified addon, can recompute the `a` of every account (the account keys are public GUIDs) and so know who voted what; an officer with a modified addon can invent ballots. A member without the salt links no ballot to anyone. Two officers with a different current salt at the same moment (the ring not yet aligned after a login) can count twice an account that votes with two characters through two notaries at the same instant, or a voter whose receipt got lost twice and who moves to a second notary: rare, and written here. The ring stays misaligned until one of the two officers comes back (the notary asks for the salts after login, SPEC-07 §2.1).
 
-### 5.5 Centro azioni e avvisi
+### 5.5 Action Center and notices
 
-- **Il fornitore `polls`** ([SPEC-13 §2.1](SPEC-13-action-center-notices.md#21-il-fornitore)), registrato da `Data/Polls.lua` con `feature = "bulletin"`: ogni sondaggio aperto che questo account non ha votato ("Vote: <domanda>", urgenza 1, con la chiusura); la riga apre la pagina *Polls* sul sondaggio e sparisce con il voto o alla chiusura.
-- **Gli avvisi** del modulo `polls` (livello `normal`, interruttori `notify.polls.off.<tipo>`): `new` (un sondaggio nuovo, una volta), `results` (i totali di un sondaggio votato da questo account si vedono, una volta, alla chiusura). La prima volta tutto ciò che c'è già conta come visto.
-- Il badge della scheda *Polls* conta i sondaggi aperti non votati.
+- **The `polls` provider** ([SPEC-13 §2.1](SPEC-13-action-center-notices.md#21-il-fornitore)), registered by `Data/Polls.lua` with `feature = "bulletin"`: every open poll that this account has not voted ("Vote: <question>", urgency 1, with the closing); the row opens the *Polls* page on the poll and disappears with the vote or at closing.
+- **The notices** of the `polls` module (level `normal`, switches `notify.polls.off.<type>`): `new` (a new poll, once), `results` (the totals of a poll voted by this account are visible, once, at closing). The first time, everything already there counts as seen.
+- The badge of the *Polls* tab counts the open polls not voted.
 
-### 5.6 La pagina *Polls*
+### 5.6 The *Polls* page
 
-Le chip *Open* e *Closed* (filtri, ui-style §9.11). Una `Widgets.DataTable` ordinabile: *Question*, *Closes* (o *Closed*, con la data), *Votes* (il numero dei votanti), *You* (*Voted*, *Pending*, *Not voted*; vuoto per i chiusi non votati). La riga scelta apre sotto la tabella il **dettaglio**:
+The *Open* and *Closed* chips (filters, ui-style §9.11). A sortable `Widgets.DataTable`: *Question*, *Closes* (or *Closed*, with the date), *Votes* (the number of voters), *You* (*Voted*, *Pending*, *Not voted*; empty for closed unvoted ones). The chosen row opens the **detail** under the table:
 
-- **Aperto, non votato**: le scelte come pulsanti radio e *Vote* (il pulsante pieno della pagina; chiede **Confirm**: "A vote cannot be changed"); il testo dice che il voto passa da un ufficiale e che nessuno vede chi ha votato che cosa.
-- **Votato, o totali visibili**: per ogni scelta il testo, una `Widgets.ThinBar` (`accent` su `surface-3`; la scelta più votata in `ok` a sondaggio chiuso), il numero e la percentuale in mono; la propria scelta ha il segno *Your vote*. Totali non ancora visibili: "Results when the poll closes (in 2 days)" o "Results from 5 votes".
-- **Ufficiali**: *New poll* (pulsante tonale nella barra degli strumenti; nella finestra il pulsante pieno è *Create poll*: domanda, da 2 a 6 scelte con *Add option*, *Closes after* segmentato 1, 3, 7 giorni o una data fino a 14, *Show results* segmentato *When it closes* / *Live*); sul sondaggio scelto *Extend* e *Cancel poll* (con **Confirm**). Se negli ultimi 7 giorni nessun altro ufficiale con M14 è stato sentito, la finestra lo dice: "Votes are counted by an officer with this version: until another one is online, only you can count them" (R27).
+- **Open, not voted**: the choices as radio buttons and *Vote* (the page's filled button; asks for **Confirm**: "A vote cannot be changed"); the text says that the vote goes through an officer and that nobody sees who voted what.
+- **Voted, or totals visible**: for each choice the text, a `Widgets.ThinBar` (`accent` on `surface-3`; the most voted choice in `ok` once the poll is closed), the number and the percentage in mono; one's own choice has the *Your vote* mark. Totals not yet visible: "Results when the poll closes (in 2 days)" or "Results from 5 votes".
+- **Officers**: *New poll* (tonal button in the toolbar; in the window the filled button is *Create poll*: question, 2 to 6 choices with *Add option*, *Closes after* segmented 1, 3, 7 days or a date up to 14, *Show results* segmented *When it closes* / *Live*); on the chosen poll *Extend* and *Cancel poll* (with **Confirm**). If in the last 7 days no other officer with M14 has been heard, the window says so: "Votes are counted by an officer with this version: until another one is online, only you can count them" (R27).
 
-## 6. I kudos: un motivo con il like (M14.5)
+## 6. Kudos: a reason with the like (M14.5)
 
-### 6.1 Che cosa sono
+### 6.1 What they are
 
-Un **kudos** è un testo facoltativo di al massimo `Kudos.MAX` = 120 byte (una riga, senza a capo) che accompagna un **like nuovo**: "Thanks for the Onyxia run!". Lo riceve solo il destinatario; il like resta quello di SPEC-07 (anonimo, irrevocabile, un per account). Il destinatario lo vede **senza il nome** di chi lo manda, a meno che chi lo manda non scelga *Sign it with my name* (spento di predefinito). Il motivo **non viaggia mai su `GUILD`** né in un record (BUL-03; il criterio di M14.5).
+A **kudos** is an optional text of at most `Kudos.MAX` = 120 bytes (one line, no line breaks) that accompanies a **new like**: "Thanks for the Onyxia run!". Only the recipient receives it; the like stays what SPEC-07 made it (anonymous, irrevocable, one per account). The recipient sees it **without the name** of the sender, unless the sender chooses *Sign it with my name* (off by default). The reason **never travels on `GUILD`** nor in a record (BUL-03; the M14.5 criterion).
 
-Un motivo va solo con un like dato da M14 in poi (SPEC-10 Q61): un like già dato non ha più un pulsante, e un motivo senza like aprirebbe un canale di messaggi anonimi.
+A reason goes only with a like given from M14 onwards (SPEC-10 Q61): a like already given no longer has a button, and a reason without a like would open a channel of anonymous messages.
 
-### 6.2 Il percorso, attraverso il notaio
+### 6.2 The path, through the notary
 
-Il motivo non va dal votante al destinatario **direttamente**: un whisper porta il nome del mittente, dato dal server, e un addon modificato del destinatario lo leggerebbe. Passa dal **notaio**, che il nome lo vede già quando riceve il like (SPEC-07, limiti noti), e arriva al destinatario con il nome del notaio come mittente.
+The reason does not go from the voter to the recipient **directly**: a whisper carries the sender's name, supplied by the server, and a modified addon of the recipient would read it. It goes through the **notary**, who already sees the name when it receives the like (SPEC-07, known limits), and reaches the recipient with the notary's name as sender.
 
-1. **Con il like.** Con `bulletin` acceso la conferma del like (il secondo clic di SPEC-07 §2.3) diventa un **dialog** (ui-style §9: le conferme sono dialog), aperto dal pulsante *Like* della pagina Reputazione e della scheda del membro: "A like cannot be taken back", il campo *Add a reason (only <nome> will read it)*, l'interruttore *Sign it with my name* (spento) e *Like*, il pulsante pieno. Il motivo resta nella coda di questo computer (`bulletin.kudosOut[GUID del destinatario] = { r, s, n, at, e, next }`) con un numero casuale; la coda si scrive **prima** del like, perché un ufficiale con il salt registra il proprio like subito, senza messaggi (`Kudos:Give`). Un `Kudos.Clean` toglie `|`, i caratteri di controllo e gli spazi in più; oltre 120 byte il dialog lo dice e non dà il like.
-2. **Dopo la ricevuta.** Quando il like ha la ricevuta `ok` (la voce del libro, `e`: `LIKE_RESULT` porta ora l'id della voce come terzo argomento), il client manda in `WHISPER` a un notaio che parla M14 `KUDOS` `k = "send"`: `e` = l'id della voce del like, `r` = il motivo, `s` = `true` se firmato, `n` = un numero casuale. Con `dup` (like già dato) il motivo si toglie e la conferma lo diceva già (il pulsante c'è solo se il like non è dato).
-3. **Il notaio controlla** (KUD-02): la voce `e` è nel suo libro; con un salt dell'anello lo pseudonimo della voce è quello di un token del mittente, o il `tag` quello di un suo personaggio (il like è del mittente); il destinatario della voce ha un personaggio online con Accord che parla M14 (sentito di recente); al massimo 10 kudos all'ora per mittente (`rate`). Poi manda al personaggio online del destinatario `KUDOS` `k = "give"`: `e`, `r`, `n` (un numero suo), `l` (la voce del libro, così il destinatario la ha subito e la controlla come ogni record) e, solo se firmato, `s` = il nome del personaggio che ha votato (quello del roster, non scritto dal mittente: un `s` che non sia `true` è `bad`). Il notaio **non tiene nulla**: per 30 s, in memoria, solo i due numeri e i due nomi per girare la risposta; mai il motivo. Senza salt, o senza la voce `e` (non ancora arrivata), risponde `unknown`, e il mittente riprova dopo 60 s.
-4. **Il destinatario** risponde `KUDOS` `k = "ack"` al notaio (`n`, `r` = `ok` \| `bad`), che risponde al mittente `KUDOS` `k = "r"` (`n`, `r` = `ok` \| `offline` \| `bad` \| `rate` \| `unknown`). `ok` e `bad` tolgono il motivo dalla coda (`bad` lo dice in chat); `offline` (nessun personaggio del destinatario online, o il destinatario non ha risposto entro 30 s) e `rate` riprovano dopo 15 minuti, con un notaio qualsiasi, per al massimo **14 giorni** dal like; poi il motivo si toglie e il client lo dice una volta ("Your note to Bob could not be delivered").
+1. **With the like.** With `bulletin` on, the like confirmation (the second click of SPEC-07 §2.3) becomes a **dialog** (ui-style §9: confirmations are dialogs), opened by the *Like* button of the Reputation page and of the member card: "A like cannot be taken back", the *Add a reason (only <name> will read it)* field, the *Sign it with my name* switch (off) and *Like*, the filled button. The reason stays in this computer's queue (`bulletin.kudosOut[recipient GUID] = { r, s, n, at, e, next }`) with a random number; the queue is written **before** the like, because an officer with the salt records their own like immediately, without messages (`Kudos:Give`). A `Kudos.Clean` removes `|`, control characters and extra spaces; beyond 120 bytes the dialog says so and does not give the like.
+2. **After the receipt.** When the like has the `ok` receipt (the ledger entry, `e`: `LIKE_RESULT` now carries the entry id as third argument), the client sends by `WHISPER` to a notary that speaks M14 `KUDOS` `k = "send"`: `e` = the id of the like entry, `r` = the reason, `s` = `true` if signed, `n` = a random number. With `dup` (like already given) the reason is removed and the confirmation already said so (the button exists only if the like is not given).
+3. **The notary checks** (KUD-02): the entry `e` is in its ledger; with a ring salt the entry's pseudonym is that of one of the sender's tokens, or the `tag` that of one of their characters (the like is the sender's); the entry's recipient has an online character with Accord that speaks M14 (heard recently); at most 10 kudos per hour per sender (`rate`). Then it sends to the recipient's online character `KUDOS` `k = "give"`: `e`, `r`, `n` (a number of its own), `l` (the ledger entry, so that the recipient has it at once and checks it like any record) and, only if signed, `s` = the name of the character who voted (the roster one, not written by the sender: an `s` that is not `true` is `bad`). The notary **keeps nothing**: for 30 s, in memory, only the two numbers and the two names to route the answer; never the reason. Without a salt, or without the entry `e` (not yet arrived), it answers `unknown`, and the sender retries after 60 s.
+4. **The recipient** answers `KUDOS` `k = "ack"` to the notary (`n`, `r` = `ok` \| `bad`), which answers the sender `KUDOS` `k = "r"` (`n`, `r` = `ok` \| `offline` \| `bad` \| `rate` \| `unknown`). `ok` and `bad` remove the reason from the queue (`bad` says so in chat); `offline` (no character of the recipient online, or the recipient did not answer within 30 s) and `rate` retry after 15 minutes, with any notary, for at most **14 days** from the like; then the reason is removed and the client says so once ("Your note to Bob could not be delivered").
 
-Un `KUDOS` vive 40 s e **non si salva** per l'accesso dopo, nemmeno se è ancora in coda all'uscita dal gioco (`Transport:SaveQueue` lo salta: il motivo non entra nelle variabili salvate del mittente né del notaio; la coda `kudosOut` del mittente sì, e riprova). Senza ufficiali che parlano M14 il motivo aspetta come un voto. Senza risposta del notaio entro 45 s quel notaio si salta per 5 minuti e il motivo riprova dopo 60 s.
+A `KUDOS` lives 40 s and is **not saved** for the next login, not even if it is still queued when leaving the game (`Transport:SaveQueue` skips it: the reason does not enter the saved variables of the sender or of the notary; the sender's `kudosOut` queue does, and retries). Without officers that speak M14 the reason waits like a vote. Without an answer from the notary within 45 s that notary is skipped for 5 minutes and the reason retries after 60 s.
 
-### 6.3 Regole di fiducia (KUD-01…KUD-04)
+### 6.3 Trust rules (KUD-01…KUD-04)
 
-- **KUD-01 Solo dal notaio.** Il destinatario accetta un `give` solo da un ufficiale del proprio roster; un membro che manda un `give` direttamente si ignora (e si conta in `/accord debug`).
-- **KUD-02 Solo di chi ha dato il like.** Il notaio inoltra solo il motivo del votante della voce `e` (§6.2 punto 3); un membro non attacca un motivo al like di un altro.
-- **KUD-03 Uno per like.** Il destinatario tiene **un** motivo per voce del libro: un `give` con un `e` che ha già si ignora; la voce `e` deve esistere nel suo `likes` (se non è ancora arrivata il motivo aspetta 10 minuti, poi si scarta) e avere come destinatario un personaggio del suo account. Così un client modificato non manda dieci motivi con un like.
-- **KUD-04 Forma.** `r` da 1 a 120 byte dopo la pulizia, una riga; `s` solo un nome di personaggio del roster. Altrimenti `bad`.
+- **KUD-01 Only from the notary.** The recipient accepts a `give` only from an officer of its own roster; a member who sends a `give` directly is ignored (and counted in `/accord debug`).
+- **KUD-02 Only from the one who gave the like.** The notary forwards only the reason of the voter of entry `e` (§6.2 point 3); a member does not attach a reason to someone else's like.
+- **KUD-03 One per like.** The recipient keeps **one** reason per ledger entry: a `give` with an `e` it already has is ignored; the entry `e` must exist in its `likes` (if it has not arrived yet the reason waits 10 minutes, then is discarded) and have as recipient a character of its account. So a modified client does not send ten reasons with one like.
+- **KUD-04 Form.** `r` from 1 to 120 bytes after cleaning, one line; `s` only a character name from the roster. Otherwise `bad`.
 
-**Limiti noti**: il notaio vede il motivo e chi lo manda mentre lo inoltra; un ufficiale con un addon modificato può tenerlo o inventarne uno (come può inventare un like). Il destinatario, con un addon modificato, legge il nome del notaio, non quello del votante.
+**Known limits**: the notary sees the reason and who sends it while forwarding it; an officer with a modified addon can keep it or invent one (as they can invent a like). The recipient, with a modified addon, reads the notary's name, not the voter's.
 
-### 6.4 I kudos ricevuti
+### 6.4 Received kudos
 
-`bulletin.kudos[e] = { r, s, day, at }`: al massimo 100 (i più vecchi escono), solo su questo computer, mai in un record né in un messaggio. Si cancellano uno per uno (*Delete*) o tutti. Un **avviso** `kudos.got` (livello `normal`, una volta per voce) dice "Someone left you a note with a like: <testo>" (o "Alice left you …" se firmato).
+`bulletin.kudos[e] = { r, s, day, at }`: at most 100 (the oldest drop out), only on this computer, never in a record or a message. They are deleted one by one (*Delete*) or all. A **notice** `kudos.got` (level `normal`, once per entry) says "Someone left you a note with a like: <text>" (or "Alice left you …" if signed).
 
-### 6.5 La pagina *Kudos*
+### 6.5 The *Kudos* page
 
-Una `Widgets.DataTable` ordinabile dei kudos ricevuti: *Date*, *Note*, *From* (*Anonymous* in `text-3`, o il nome firmato nel colore di classe). Sopra, una riga: "Notes that came with your likes. Only you can see them; they are kept on this computer." Sulla riga scelta *Delete* (con **Confirm**). Senza kudos: lo stato vuoto con la spiegazione di come si danno (dal pulsante *Like* della scheda di un membro o della pagina Reputazione).
+A sortable `Widgets.DataTable` of the received kudos: *Date*, *Note*, *From* (*Anonymous* in `text-3`, or the signed name in class colour). Above, a line: "Notes that came with your likes. Only you can see them; they are kept on this computer." On the chosen row *Delete* (with **Confirm**). Without kudos: the empty state with the explanation of how they are given (from the *Like* button of a member card or of the Reputation page).
 
-## 7. Accanto
+## 7. Alongside
 
-- La **scheda del membro** (SPEC-05) non cambia, salvo il campo del motivo nella conferma del like (M14.5). Nessuna sezione dice i kudos di un altro né i suoi voti.
-- La **pagina Reputazione** (like) ha lo stesso campo del motivo nella conferma.
-- Il **Centro azioni** ha le righe dei sondaggi (§5.5); gli annunci hanno un avviso, non una riga.
+- The **member card** (SPEC-05) does not change, except for the reason field in the like confirmation (M14.5). No section tells another person's kudos or their votes.
+- The **Reputation page** (likes) has the same reason field in the confirmation.
+- The **Action Center** has the poll rows (§5.5); announcements have a notice, not a row.
 
-## 8. *What I share*, aspetto, diagnostica, demo
+## 8. *What I share*, appearance, diagnostics, demo
 
-- **What I share** ([SPEC-11 §5](SPEC-11-data-trust.md#5-pannello-cosa-condivido-m76)), con `ShareModel.Add` e `def.feature = "bulletin"`:
+- **What I share** ([SPEC-11 §5](SPEC-11-data-trust.md#5-pannello-cosa-condivido-m76)), with `ShareModel.Add` and `def.feature = "bulletin"`:
   - **MOTD history** / *Storico del MOTD* (`motd`): *the whole guild*; "The guild messages this computer saw, with when it saw them.";
   - **Poll votes** / *Voti dei sondaggi* (`ballots`): *one officer (the notary)*; "Your choice goes to one officer, who publishes it without your name. Only you see what you voted.";
   - **Notes with likes** / *Motivi dei like*: *the person you like, through one officer*; "Signed only if you choose.";
   - **Notes you received** / *Kudos ricevuti*: *only on this computer*;
-  - per gli scrittori, **Announcements** / *Annunci* (`news`): *the whole guild*; per gli ufficiali, **Polls** / *Sondaggi* (`polls`): *the whole guild*.
-- **Aspetto**: tutto secondo [ui-style §9](ui-style.md#9-le-regole-di-material-3-adr-0027) (Material 3, [ADR 0027](../adr/0027-material-3-rules-adapted-to-accord.md)). Le pagine sono schede della riga di Home e di Community (§9.11), senza un terzo livello: *Open* / *Closed* dei sondaggi sono chip-filtro; le scelte (*Expires after*, *Closes after*, *Show results*) sono selettori segmentati. Ogni elenco a colonne è una `Widgets.DataTable` ordinabile con la riga scelta in `secondary-container` (§9.9); gli annunci sono card con il menu *Sort by*. Al più **un pulsante pieno** per pagina o dialog (*New announcement*, *Post*, *Vote*, *Create poll*); le azioni ripetute sulle card e sulle righe sono pulsanti di testo o tonali; i badge *New* e *Updated* sono informativi (16 % della tinta `accent`), *Current* è testo `accent-text`; le barre dei totali sono `Widgets.ThinBar`; le conferme sono dialog. Le icone sono di Material Symbols (§9.10): `push_pin` per un annuncio fissato; i simboli degli stati vuoti (`campaign`, `history`, `how_to_vote`; per *Kudos* il cuore `heart` del like, già nell'atlante, al posto di `volunteer_activism`) si confermano nel passo di ogni pagina e si aggiungono all'atlante con `tools/make_icons.py` (un'icona nuova vuole il riavvio del gioco, non solo `/reload`). `Tests/test_ui_m3.lua` apre le pagine nuove.
-- **`/accord debug`**: per `news`, `motd`, `polls` e `ballots` il numero di record e i rifiuti per motivo; per il MOTD l'ultima lettura (ora, non il testo) e quante voci questo client ha scritto e quante ne ha evitate perché già arrivate; per i voti e i kudos quanti in coda, quanti notai che parlano M14 sono sentiti, gli esiti delle ricevute per tipo; i `give` ignorati (KUD-01). Mai nomi, GUID, testi, scelte o pseudonimi (SPEC-09 §6).
-- **Demo** (M7.4, `Data/Demo.lua`, solo con `bulletin` acceso): M14.2 quattro annunci (uno fissato, uno nuovo, uno che scade domani); M14.3 cinque voci del MOTD (una "between", una nascosta per un ufficiale); M14.4 tre sondaggi (uno aperto e non votato, uno aperto con i totali dal vivo, uno chiuso con i risultati); M14.5 tre kudos ricevuti (uno firmato). Nella demo nulla si manda e nessun voto va a un notaio.
-- **Backup** (M7.5): solo i kudos ricevuti (§2.4), in `guilds[chiave].kudos` (un elenco di `{ e, r, s, day, at }`), con la loro regola di forma nella validazione di SPEC-11 §4.4. Un backup **con** kudos è del formato **2** (un addon più vecchio lo rifiuta con "newer" invece di dire "unusable"); senza kudos resta del formato 1, che le versioni di prima leggono. Un import aggiunge i kudos che mancano e non cambia quelli che ci sono.
+  - for the writers, **Announcements** / *Annunci* (`news`): *the whole guild*; for the officers, **Polls** / *Sondaggi* (`polls`): *the whole guild*.
+- **Appearance**: everything according to [ui-style §9](ui-style.md#9-le-regole-di-material-3-adr-0027) (Material 3, [ADR 0027](../adr/0027-material-3-rules-adapted-to-accord.md)). The pages are tabs of the Home and Community row (§9.11), without a third level: the polls' *Open* / *Closed* are filter chips; the choices (*Expires after*, *Closes after*, *Show results*) are segmented selectors. Every column list is a sortable `Widgets.DataTable` with the chosen row in `secondary-container` (§9.9); announcements are cards with the *Sort by* menu. At most **one filled button** per page or dialog (*New announcement*, *Post*, *Vote*, *Create poll*); repeated actions on cards and rows are text or tonal buttons; the *New* and *Updated* badges are informative (16 % of the `accent` tint), *Current* is `accent-text` text; the totals bars are `Widgets.ThinBar`; confirmations are dialogs. Icons are Material Symbols (§9.10): `push_pin` for a pinned announcement; the empty-state symbols (`campaign`, `history`, `how_to_vote`; for *Kudos* the like's `heart`, already in the atlas, in place of `volunteer_activism`) are confirmed in each page's step and added to the atlas with `tools/make_icons.py` (a new icon needs a game restart, not just `/reload`). `Tests/test_ui_m3.lua` opens the new pages.
+- **`/accord debug`**: for `news`, `motd`, `polls` and `ballots` the number of records and the rejections by reason; for the MOTD the last read (time, not the text) and how many entries this client wrote and how many it avoided because they had already arrived; for votes and kudos how many are queued, how many notaries that speak M14 are heard, the receipt outcomes by type; the `give` messages ignored (KUD-01). Never names, GUIDs, texts, choices or pseudonyms (SPEC-09 §6).
+- **Demo** (M7.4, `Data/Demo.lua`, only with `bulletin` on): M14.2 four announcements (one pinned, one new, one that expires tomorrow); M14.3 five MOTD entries (one "between", one hidden by an officer); M14.4 three polls (one open and not voted, one open with live totals, one closed with the results); M14.5 three received kudos (one signed). In the demo nothing is sent and no vote goes to a notary.
+- **Backup** (M7.5): only the received kudos (§2.4), in `guilds[key].kudos` (a list of `{ e, r, s, day, at }`), with their form rule in the validation of SPEC-11 §4.4. A backup **with** kudos is of format **2** (an older addon rejects it with "newer" instead of saying "unusable"); without kudos it stays format 1, which earlier versions read. An import adds the kudos that are missing and does not change those that exist.
 
-## 9. Traffico
+## 9. Traffic
 
-### 9.1 Stima
+### 9.1 Estimate
 
-Per la gilda di 50 client di [SPEC-02 §4](SPEC-02-network-protocol.md#4-sincronizzazione):
+For the 50-client guild of [SPEC-02 §4](SPEC-02-network-protocol.md#4-sincronizzazione):
 
-| Parte | Dove viaggia | Stima |
+| Part | Where it travels | Estimate |
 |---|---|---|
-| Stato *letto*, scelta del proprio voto, kudos ricevuti, code | da nessuna parte | 0 |
-| `news` | `GUILD`, riepilogo `bt` | un annuncio da 150 a 700 B sul filo; qualche annuncio alla settimana con le modifiche: meno di **1 B/min** per client |
-| `motd` | `GUILD`, riepilogo `bt` | una voce circa 150–350 B, una per cambio (al più 2–3 se le attese si incrociano); qualche cambio alla settimana: trascurabile |
-| `polls` | `GUILD`, riepilogo `bt` | un sondaggio circa 400 B; qualche sondaggio al mese: trascurabile |
-| `ballots` | `GUILD`, riepilogo `bt` | una scheda circa 140 B sul filo, raccolte dal notaio in un `REC`; 40 votanti = circa 6 KB in tutto per sondaggio, sparsi nei giorni: meno di **1 B/min** |
-| `BALLOT`, `KUDOS` | `WHISPER` | un voto e la ricevuta circa 80 B; un kudos 4 messaggi da circa 100–200 B; una volta per voto o per like |
-| Riepilogo `bt` | `HELLO`, `BHELLO`, `DIGEST` | 11 byte per autore che ha record di M14 (gli scrittori, chi ha registrato un MOTD, i notai), solo da chi ha `bulletin` acceso |
+| *Read* state, one's own vote choice, received kudos, queues | nowhere | 0 |
+| `news` | `GUILD`, `bt` digest | an announcement of 150 to 700 B on the wire; a few announcements a week with the edits: less than **1 B/min** per client |
+| `motd` | `GUILD`, `bt` digest | an entry about 150–350 B, one per change (at most 2–3 if the waits cross); a few changes a week: negligible |
+| `polls` | `GUILD`, `bt` digest | a poll about 400 B; a few polls a month: negligible |
+| `ballots` | `GUILD`, `bt` digest | a ballot about 140 B on the wire, collected by the notary into one `REC`; 40 voters = about 6 KB in all per poll, spread over the days: less than **1 B/min** |
+| `BALLOT`, `KUDOS` | `WHISPER` | a vote and the receipt about 80 B; a kudos 4 messages of about 100–200 B; once per vote or per like |
+| `bt` digest | `HELLO`, `BHELLO`, `DIGEST` | 11 bytes per author who has M14 records (the writers, whoever recorded a MOTD, the notaries), only from whoever has `bulletin` on |
 
-**Il primo scambio.** Il giorno in cui si accende `bulletin` nessun record di M14 esiste, salvo la prima voce del MOTD (§4.3, punto 3): nascono dai clic, sparsi nei giorni dopo. M14 **non si somma** ai primi scambi di M10–M13 e il limite **non sale** (BUL-06): a gilda allineata la media al massimo **450 B/min** e il client più carico **2 KB/min**; per il primo scambio restano i tetti accettati con SPEC-10 Q26 e Q39 ([SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10)).
+**The first exchange.** The day `bulletin` is turned on no M14 record exists, except the first MOTD entry (§4.3, point 3): they are born from clicks, spread over the following days. M14 **does not add** to the first exchanges of M10–M13 and the limit **does not rise** (BUL-06): with an aligned guild the average is at most **450 B/min** and the busiest client **2 KB/min**; for the first exchange the ceilings accepted with SPEC-10 Q26 and Q39 remain ([SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10)).
 
-### 9.2 Il riepilogo `bt`
+### 9.2 The `bt` digest
 
-Gli insiemi `news`, `motd`, `polls` e `ballots` non esistono per nessun client già rilasciato (fino alla `v0.13.0`): per la regola di SPEC-02 §4 ("un insieme che un client già rilasciato non conosce non entra mai in un tipo di riepilogo esistente") hanno un **tipo di riepilogo loro**, uno solo per i quattro (`summary = "bulletin"` nelle definizioni di `Net/Store.lua`; chiave di `"~" .. GUID`, `Sync.BulletinName`), in `bt` del `HELLO` e del `DIGEST` e in `btb` del `BHELLO` (1 blocco, `Sync.BT_BLOCKS = 1`). **Mai** il `summary = "extra"` del censimento, né `econ`: un client `v0.13.0` calcola `c` con il solo censimento ed `ec` con i soli insiemi di M13, e un riepilogo con dentro gli insiemi di M14 non sarebbe mai uguale al suo (gli errori corretti con i riepiloghi del catalogo e dei mentori, SPEC-02 §4). Si manda solo con `bulletin` acceso (anche vuoto, così chi conosce gli insiemi si distingue da chi no, ed è il segno che un ufficiale può fare da notaio ai sondaggi, §5.2); invio, richiesta e ritrasmissione sono quelli di §4.2 e §4.3 di SPEC-02, come per `ec`. I quattro insiemi nascono insieme in `v0.14.0` e si accendono insieme: il tipo nasce con M14.2 (il primo insieme) e gli altri vi entrano ai loro passi.
+The sets `news`, `motd`, `polls` and `ballots` do not exist for any already released client (up to `v0.13.0`): by the rule of SPEC-02 §4 ("a set that an already released client does not know never enters an existing digest type") they have a **digest type of their own**, a single one for the four (`summary = "bulletin"` in the `Net/Store.lua` definitions; key of `"~" .. GUID`, `Sync.BulletinName`), in `bt` of the `HELLO` and of the `DIGEST` and in `btb` of the `BHELLO` (1 block, `Sync.BT_BLOCKS = 1`). **Never** the census's `summary = "extra"`, nor `econ`: a `v0.13.0` client computes `c` with the census only and `ec` with the M13 sets only, and a digest with the M14 sets inside would never equal its own (the errors fixed with the catalogue and mentors digests, SPEC-02 §4). It is sent only with `bulletin` on (even empty, so that whoever knows the sets is distinguished from whoever does not, and it is the sign that an officer can act as notary for the polls, §5.2); sending, requesting and relaying are those of §4.2 and §4.3 of SPEC-02, as for `ec`. The four sets are born together in `v0.14.0` and are turned on together: the type is born with M14.2 (the first set) and the others join it at their steps.
 
-**Il `BHELLO` è pieno.** In M13.2 un `BHELLO` di 1000 autori con i riepiloghi di allora misurava **509 B** sul limite di **512 B** di [SPEC-11 §6.5](SPEC-11-data-trust.md#65-la-prova-dei-1000-accessi), e quel test non contava ancora `mnb` dei mentori. `btb` aggiunge 3 byte e il suo nome. M14.2 rifà la misura con **tutti** i riepiloghi (`b`, `cb`, `hbb`, `rcb`, `ecb`, `mnb`, `btb`, `Tests/test_news.lua`). Se supera 512 B, si applica la proposta di SPEC-10 Q62: il limite passa a **640 B**, sempre **3 pezzi** di AceComm (un `BHELLO` di 3 pezzi ne porta circa 730), con la nota in SPEC-11 §6.5 e il rischio R25; nessun riepilogo esistente cambia forma, perché un client `v0.13` deve continuare a confrontarli.
+**The `BHELLO` is full.** In M13.2 a `BHELLO` of 1000 authors with the digests of the time measured **509 B** against the **512 B** limit of [SPEC-11 §6.5](SPEC-11-data-trust.md#65-la-prova-dei-1000-accessi), and that test did not yet count the mentors' `mnb`. `btb` adds 3 bytes and its name. M14.2 redoes the measurement with **all** the digests (`b`, `cb`, `hbb`, `rcb`, `ecb`, `mnb`, `btb`, `Tests/test_news.lua`). If it exceeds 512 B, the SPEC-10 Q62 proposal applies: the limit goes to **640 B**, still **3 pieces** of AceComm (a 3-piece `BHELLO` carries about 730), with the note in SPEC-11 §6.5 and the risk R25; no existing digest changes form, because a `v0.13` client must keep comparing them.
 
-**Misura di M14.2** (`Tests/test_news.lua`, 1000 autori, tutti i riepiloghi con `mnb` e `btb`): **537 B**, oltre 512. Vale quindi Q62: il limite del `BHELLO` è **640 B**, sempre 3 pezzi.
+**M14.2 measurement** (`Tests/test_news.lua`, 1000 authors, all the digests with `mnb` and `btb`): **537 B**, over 512. Q62 therefore applies: the `BHELLO` limit is **640 B**, still 3 pieces.
 
-### 9.3 Misure
+### 9.3 Measurements
 
-Ogni passo che scrive un insieme lo misura nel simulatore (`Tests/test_sync_sim.lua`, lo scenario di M10.8: 50 client, 45 minuti, accessi e uscite), con un carico più alto del reale: M14.2 un annuncio nuovo o modificato ogni 5 minuti con il testo al massimo; M14.3 un cambio del MOTD ogni 10 minuti visto da tutti i client online (la misura dice anche quante voci si scrivono per cambio: l'obiettivo è una); M14.4 due sondaggi e 40 voti attraverso i notai. Il test fa rispettare i limiti di sopra e controlla che un client senza `bulletin` (o una `v0.13.0` finta) non riceva né mandi nulla di M14 oltre ai `REC` su `GUILD`, che ignora, e che i suoi riepiloghi `c`, `ec` e `mn` restino uguali a quelli di un client nuovo.
+Every step that writes a set measures it in the simulator (`Tests/test_sync_sim.lua`, the M10.8 scenario: 50 clients, 45 minutes, logins and logouts), with a load higher than the real one: M14.2 a new or modified announcement every 5 minutes with the text at its maximum; M14.3 a MOTD change every 10 minutes seen by all online clients (the measurement also says how many entries are written per change: the target is one); M14.4 two polls and 40 votes through the notaries. The test enforces the limits above and checks that a client without `bulletin` (or a fake `v0.13.0`) neither receives nor sends anything of M14 beyond the `REC`s on `GUILD`, which it ignores, and that its `c`, `ec` and `mn` digests stay equal to those of a new client.
 
-**Misura di M14.4** (`Tests/test_polls.lua`, 44 client con 2 ufficiali, perdita dell'1 %, due sondaggi e 40 voti, uno ogni 15 s, attraverso i notai, 25 minuti): media **157 B/min** per client, il più carico (un notaio) **1716 B/min**; ogni client conta 20 e 20 votanti con gli stessi totali.
+**M14.4 measurement** (`Tests/test_polls.lua`, 44 clients with 2 officers, 1 % loss, two polls and 40 votes, one every 15 s, through the notaries, 25 minutes): average **157 B/min** per client, the busiest (a notary) **1716 B/min**; every client counts 20 and 20 voters with the same totals.
 
-**Misura di M14.3** (`Tests/test_motd_history.lua`, 50 client, 45 minuti, un cambio ogni 10 minuti con il testo di circa 240 byte): **una voce per cambio** (5 cambi, 5 voci; a volte due client scrivono prima di ricevere la voce dell'altro, con lo stesso id, e se ne tiene una); media 230 B/min per client (205 senza i cambi), il più carico 821 B/min.
+**M14.3 measurement** (`Tests/test_motd_history.lua`, 50 clients, 45 minutes, one change every 10 minutes with a text of about 240 bytes): **one entry per change** (5 changes, 5 entries; sometimes two clients write before receiving the other's entry, with the same id, and one is kept); average 230 B/min per client (205 without the changes), the busiest 821 B/min.
 
-## 10. Che cosa resta fuori
+## 10. What stays out
 
-- **Nessun MOTD scritto da Accord** (BUL-01) e nessuna pubblicazione di un annuncio nella chat della gilda: chi vuole lo copia a mano.
-- **Nessun sondaggio a più scelte, pesato o con voto modificabile** in M14 (SPEC-10 Q59); nessun sondaggio dei membri.
-- **Nessuna risposta ai kudos** e nessun elenco dei kudos dati: un messaggio anonimo con risposta sarebbe una chat anonima.
-- **Nessun commento sotto gli annunci** (la chat della gilda c'è già).
+- **No MOTD written by Accord** (BUL-01) and no publication of an announcement in the guild chat: whoever wants can copy it by hand.
+- **No multi-choice, weighted or changeable-vote polls** in M14 (SPEC-10 Q59); no member polls.
+- **No replies to kudos** and no list of kudos given: an anonymous message with a reply would be an anonymous chat.
+- **No comments under announcements** (the guild chat already exists).
 
-## 11. Test per passo
+## 11. Tests per step
 
-| Passo | File | Casi |
+| Step | File | Cases |
 |---|---|---|
-| M14.2 | `Tests/test_news.lua` | solo gli scrittori pubblicano, anche contro un client falsificato, un grado scelto e uno rinominato (criterio); un annuncio scaduto sparisce da solo su ogni client (criterio); un ritirato non torna; la rimozione di un ufficiale, anche prima dell'annuncio; i fissati al massimo 3; nuovo, letto, aggiornato; l'avviso una volta; forma, ritmo, limiti; il riepilogo `bt` nasce, un client `v0.13` finto vede `c` ed `ec` uguali a prima e non riceve nulla; il `BHELLO` di 1000 autori con tutti i riepiloghi (§9.2); traffico; interruttore spento |
-| M14.3 | `Tests/test_motd_history.lua` | due client che vedono lo stesso cambio tengono una voce (criterio), anche con le scritture incrociate; chi arriva dopo vede le voci vecchie; il cambio scoperto all'accesso con "between"; un MOTD tolto; un testo con `|`; voci consecutive uguali in una riga; una voce falsa nascosta da un ufficiale e non riscritta; ritmo; `GuildSetMOTD` mai chiamata (BUL-01); conservazione e massimo; traffico (quante voci per cambio); interruttore spento |
-| M14.4 | `Tests/test_polls.lua` | un ufficiale apre un sondaggio, un membro no (`authority`); un secondo voto di un alt si rifiuta (`dup`, criterio), anche con un token nuovo e da un personaggio unito dopo; main e alt insieme verso due notai: una scheda sola su ogni client; i totali uguali su ogni client, anche per uno che arriva giorni dopo (criterio); nessuna vista né record con il nome o il GUID del votante (criterio); `results` `end` e `live` con la soglia di 5; un voto dopo la chiusura (`closed`); un notaio `v0.13` non riceve mai un `BALLOT`; la coda senza ufficiali e la chiusura con il voto in coda; scheda prima del sondaggio (`wait`); contenuto bloccato; il fornitore del Centro azioni e gli avvisi; traffico; interruttore spento |
-| M14.5 | `Tests/test_kudos.lua` | il motivo non viaggia mai su `GUILD` né in un record (criterio: si guardano tutti i messaggi del simulatore); arriva dal notaio senza il nome, con il nome solo se firmato (criterio); un `give` mandato da un membro si ignora; un motivo per un like di un altro si rifiuta; uno per like; destinatario offline, nuovo tentativo e i 14 giorni; con `dup` nessun motivo parte; i kudos ricevuti solo su questo computer e nel backup; interruttore spento |
+| M14.2 | `Tests/test_news.lua` | only writers publish, even against a forged client, a chosen rank and a renamed one (criterion); an expired announcement disappears by itself on every client (criterion); a withdrawn one does not come back; an officer's removal, even before the announcement; pinned ones at most 3; new, read, updated; the notice once; form, pace, limits; the `bt` digest is born, a fake `v0.13` client sees `c` and `ec` equal to before and receives nothing; the 1000-author `BHELLO` with all the digests (§9.2); traffic; switch off |
+| M14.3 | `Tests/test_motd_history.lua` | two clients that see the same change keep one entry (criterion), even with crossing writes; whoever arrives later sees the old entries; the change discovered at login with "between"; a cleared MOTD; a text with `|`; consecutive equal entries in one row; a false entry hidden by an officer and not rewritten; pace; `GuildSetMOTD` never called (BUL-01); retention and maximum; traffic (how many entries per change); switch off |
+| M14.4 | `Tests/test_polls.lua` | an officer opens a poll, a member does not (`authority`); a second vote from an alt is refused (`dup`, criterion), even with a new token and from a character joined later; main and alt together toward two notaries: a single ballot on every client; the totals equal on every client, even for one that arrives days later (criterion); no view or record with the voter's name or GUID (criterion); `results` `end` and `live` with the threshold of 5; a vote after closing (`closed`); a `v0.13` notary never receives a `BALLOT`; the queue without officers and closing with the vote in the queue; ballot before the poll (`wait`); locked content; the Action Center provider and the notices; traffic; switch off |
+| M14.5 | `Tests/test_kudos.lua` | the reason never travels on `GUILD` or in a record (criterion: all the simulator's messages are inspected); it arrives from the notary without the name, with the name only if signed (criterion); a `give` sent by a member is ignored; a reason for someone else's like is refused; one per like; offline recipient, retry and the 14 days; with `dup` no reason leaves; the received kudos only on this computer and in the backup; switch off |
 
-## 12. Cosa resta da verificare nel client
+## 12. What remains to verify in the client
 
-Nella prova di M14.6 (`docs/checklists/M14.md`):
+In the M14.6 trial (`docs/checklists/M14.md`):
 
-- il criterio di uscita: un ufficiale apre un sondaggio; un main e il suo alt provano a votare e il secondo voto si rifiuta; due altri client mostrano gli stessi totali dopo la chiusura;
-- il MOTD: `C_GuildInfo.GetMOTD` e `GetGuildRosterMOTD` su Forever, se `GUILD_MOTD` arriva all'accesso e a tutti i membri online, quanto è lungo al massimo un MOTD del gioco, se il testo porta codici di colore o collegamenti (SPEC-10 R26);
-- che uno stesso cambio visto da due client dia una voce sola, e un cambio fatto mentre un client era offline compaia con "between" al suo accesso;
-- i voti e i kudos in whisper tra due computer con un `/reload` in mezzo, con il notaio su un terzo; un kudos firmato e uno no; il destinatario offline e il nuovo tentativo;
-- la riga di Home e di Community con quattro pagine nel pannello stretto della finestra Gilda (*Altro*);
-- l'aspetto delle quattro pagine e delle loro finestre nei tre temi.
+- the exit criterion: an officer opens a poll; a main and their alt try to vote and the second vote is refused; two other clients show the same totals after closing;
+- the MOTD: `C_GuildInfo.GetMOTD` and `GetGuildRosterMOTD` on Forever, whether `GUILD_MOTD` arrives at login and to all online members, how long a game MOTD can be at most, whether the text carries colour codes or links (SPEC-10 R26);
+- that the same change seen by two clients gives a single entry, and a change made while a client was offline appears with "between" at its login;
+- votes and kudos in whispers between two computers with a `/reload` in between, with the notary on a third; a signed kudos and an unsigned one; the offline recipient and the retry;
+- the Home and Community row with four pages in the narrow panel of the Guild window (*More*);
+- the look of the four pages and of their windows in the three themes.

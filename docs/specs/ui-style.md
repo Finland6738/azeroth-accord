@@ -465,7 +465,7 @@ every theme and vision mode:
 It is not a token of the vision modes: in Normal and in the `rg` and `by` modes it stays the same, and the state is never conveyed by
 colour alone (the tick, the moved handle).
 
-**The colours of the quest levels** (M16.4, [SPEC-20 §7](SPEC-20-guild-quests.md#7-livello-ideale-e-colori-m164)): five
+**The colours of the quest levels** (M16.4, [SPEC-20 §7](SPEC-20-guild-quests.md#7-ideal-level-and-colours-m164)): five
 more tokens, the same in meaning in the three themes, with at least 4.5:1 on `bg`, `surface-1…3`, `raised` and
 `secondary-container` (`Tests/test_theme.lua`). The colour is never the only mark: the cell says the level and the tooltip
 the band in words.
@@ -894,7 +894,7 @@ Not tried in the real client.
 | 1 | **Home** (`home`) | Action Centre; welcome list (M12.4); announcement board and MOTD history (M14) |
 | 2 | **Guild** (`groups`) | Roster; Reputation (likes, social index, map of the groups); Mentors; Guild addons |
 | 3 | **Raid** (`dragon`, our drawing, §9.10; owner, 2026-11-30, before `swords`) | Season; Events; Raid and loot (FDCP); Availability |
-| 4 | **Groups** (`group`, owner, 2026-11-30; before `group_eye`, and before that `group_add`) | Group finder (M18 replaces that of M9); Quests (M16, [SPEC-20 §2.3](SPEC-20-guild-quests.md#23-la-vista)); Rallies |
+| 4 | **Groups** (`group`, owner, 2026-11-30; before `group_eye`, and before that `group_add`) | Group finder (M18 replaces that of M9); Quests (M16, [SPEC-20 §2.3](SPEC-20-guild-quests.md#23-the-view)); Rallies |
 | 5 | **Professions** (`construction`) | Recipes and "who crafts"; Orders; Shopping list; Levelling (M17, [SPEC-21 §2.3](SPEC-21-professions-assistant.md#23-la-vista)) |
 | 6 | **Economy** (`account_balance`) | Bank (its modes in a side menu since 2026-11-30, before in a "Show" menu; not in tabs); Market (I buy/I sell, wishes, demand); Guild goals |
 | 7 | **Community** (`celebration`) | Handbook; Polls and kudos (M14); guild builds, guild history, bingo, quiz, Secret Santa, sightings (M15, [SPEC-19 §2.4](SPEC-19-community.md#24-the-views)) |

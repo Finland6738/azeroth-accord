@@ -336,7 +336,7 @@ Il simulatore (`Tests/sim/sim.lua`) aggiunge uno scenario: **1000 membri**, tutt
 
 Nei giri misurati: 2000 `BHELLO` e 132 `DIGEST` (Windows), 2175 e 152 (Linux) in 30 minuti; circa 4 minuti e mezzo su Windows e un minuto e mezzo su Linux, 3–5 GB di memoria offline. Le due piattaforme fanno percorsi casuali diversi con lo stesso seme (le dimensioni dei pezzi compressi cambiano i tempi).
 
-**Da M14.2 il limite del `BHELLO` è 640 B** (sempre 3 pezzi, che ne portano circa 730; [SPEC-10 Q62](SPEC-10-risks-open-questions.md), applicata in attesa della risposta): con tutti i riepiloghi per tipo, compresi `mnb` dei mentori e `btb` di M14, un `BHELLO` di 1000 autori misura 537 B ([SPEC-18 §9.2](SPEC-18-board-polls-kudos.md#92-il-riepilogo-bt), `Tests/test_news.lua`). Nessun riepilogo esistente cambia forma.
+**Da M14.2 il limite del `BHELLO` è 640 B** (sempre 3 pezzi, che ne portano circa 730; [SPEC-10 Q62](SPEC-10-risks-open-questions.md), applicata in attesa della risposta): con tutti i riepiloghi per tipo, compresi `mnb` dei mentori e `btb` di M14, un `BHELLO` di 1000 autori misura 537 B ([SPEC-18 §9.2](SPEC-18-board-polls-kudos.md#92-the-bt-digest), `Tests/test_news.lua`). Nessun riepilogo esistente cambia forma.
 
 **Con gli addon fissati il limite è 660 B** ([ADR 0033](../adr/0033-pinned-addons-one-officer-record-requests-by-hand.md), 2026-11-30; sempre 3 pezzi): il riepilogo `pnb` porta il `BHELLO` di 1000 autori con tutti i riepiloghi a circa 650 B.
 

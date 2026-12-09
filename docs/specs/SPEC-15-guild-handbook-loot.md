@@ -1,380 +1,380 @@
-# SPEC-15: Manuale di gilda e loot
+# SPEC-15: Guild handbook and loot
 
-Specifica della milestone M11 ([roadmap](../roadmap/M11-loot-handbook.md)): il **manuale di gilda**, pagine di testo che gli scrittori della gilda (gli ufficiali, salvo scelta diversa) scrivono nel gioco e che ogni membro con l'addon legge anche offline; le **pagine predefinite** (informazioni, regolamento, FAQ, gestione dei raid, del roster e del loot); la **pagina del loot**, che dice quale sistema usa la gilda e con quale addon, mostra chi lo ha caricato e, con FDCP, il riassunto delle sue regole. Il loot è **descritto, non calcolato** (SPEC-10 Q6). Ogni sezione dice il passo che la realizza (M11.2–M11.6; M11.7 è già fatto, M11.8 è la prova e il rilascio `v0.11.0`). Le scelte che spettano al proprietario sono in [SPEC-10](SPEC-10-risks-open-questions.md) (Q27–Q33), con una proposta che il codice applica finché il proprietario non risponde. La decisione di architettura è [ADR 0025](../adr/0025-guild-handbook-pages-shared-on-guild-revisions-local.md).
+Specification of milestone M11 ([roadmap](../roadmap/M11-loot-handbook.md)): the **guild handbook**, text pages that the guild's writers (the officers, unless chosen otherwise) write in the game and that every member with the addon reads even offline; the **default pages** (information, rules, FAQ, raid, roster and loot management); the **loot page**, which says which system the guild uses and with which addon, shows who has loaded it and, with FDCP, the summary of its rules. Loot is **described, not computed** (SPEC-10 Q6). Each section names the step that delivers it (M11.2–M11.6; M11.7 is already done, M11.8 is the trial and the `v0.11.0` release). The choices that belong to the owner are in [SPEC-10](SPEC-10-risks-open-questions.md) (Q27–Q33), with a proposal that the code applies until the owner answers. The architecture decision is [ADR 0025](../adr/0025-guild-handbook-pages-shared-on-guild-revisions-local.md).
 
-Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione italiana in `itIT.lua`, [ADR 0015](../adr/0015-interface-and-documentation-languages.md)). Le ore dei record sono ore del server in secondi (`Compat.ServerTime()`). Le lunghezze sono in **byte** UTF-8 (una lettera accentata italiana conta 2).
+Code names, fields and interface texts are in English (with the Italian translation in `itIT.lua`, [ADR 0015](../adr/0015-interface-and-documentation-languages.md)). Record times are server times in seconds (`Compat.ServerTime()`). Lengths are in UTF-8 **bytes** (an Italian accented letter counts 2).
 
-## 1. Principi
+## 1. Principles
 
-Le regole di integrazione del proprietario (2026-11-24, [M10](../roadmap/M10-calendar-raids.md#integration-rules-owner-2026-11-24), RAID-01…RAID-08 di [SPEC-14 §1](SPEC-14-calendar-raids-season.md#1-principi)) valgono anche qui. In più:
+The owner's integration rules (2026-11-24, [M10](../roadmap/M10-calendar-raids.md#integration-rules-owner-2026-11-24), RAID-01…RAID-08 of [SPEC-14 §1](SPEC-14-calendar-raids-season.md#1-principi)) apply here too. In addition:
 
-| # | Regola | Che cosa vuol dire qui |
+| # | Rule | What it means here |
 |---|---|---|
-| HB-01 | **Il loot si descrive, non si calcola** | nessun punteggio, priorità, asta o assegnazione; la pagina del loot è testo degli scrittori più due scelte (sistema e addon) e ciò che l'addon scelto pubblica (§8) |
-| HB-02 | **Scrive chi la gilda sceglie** | solo i gradi scelti dagli ufficiali, ufficiali e Guild Master sempre (§3.3); una pagina di chi non è scrittore si rifiuta |
-| HB-03 | **Nessun testo della gilda nell'addon** | i modelli delle pagine predefinite hanno solo titoli e intestazioni (§7); il suggerimento di FDCP è un testo della lingua dell'interfaccia, non un dato della gilda (§8.5) |
-| HB-04 | **Si legge offline** | ogni pagina ricevuta resta sul client e si legge senza nessuno online (§5) |
-| HB-05 | **Il traffico è condiviso** | i testi viaggiano su `GUILD` una volta per tutti quelli che li aspettano, mai in whisper a ciascuno (§3.6); le revisioni passate non viaggiano (§3.5); il budget di [SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10) non sale (§3.7) |
-| HB-06 | **Niente che esegua o porti fuori** | il testo non contiene codici del gioco (`|`), non si esegue, e un indirizzo web è solo testo da copiare (§4, §8.4) |
+| HB-01 | **Loot is described, not computed** | no score, priority, auction or assignment; the loot page is the writers' text plus two choices (system and addon) and what the chosen addon publishes (§8) |
+| HB-02 | **Whoever the guild chooses writes** | only the ranks chosen by the officers, officers and Guild Master always (§3.3); a page from a non-writer is rejected |
+| HB-03 | **No guild text in the addon** | the default page templates have only titles and headings (§7); the FDCP suggestion is a text in the interface language, not guild data (§8.5) |
+| HB-04 | **It can be read offline** | every page received stays on the client and is read with nobody online (§5) |
+| HB-05 | **Traffic is shared** | the texts travel on `GUILD` once for all those waiting for them, never by whisper to each one (§3.6); past revisions do not travel (§3.5); the budget of [SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10) does not rise (§3.7) |
+| HB-06 | **Nothing that executes or takes outside** | the text contains no game codes (`|`), is not executed, and a web address is only text to copy (§4, §8.4) |
 
-## 2. Moduli, interruttore, dati locali
+## 2. Modules, switch, local data
 
-### 2.1 L'interruttore `raid`
+### 2.1 The `raid` switch
 
-Tutto M11 è dietro l'interruttore **`raid`** di [`Core/Features.lua`](../../AzerothAccord/Core/Features.lua), **acceso** da M11.8 (2026-11-26); `raid` acceso accende anche `season` (`Features.IMPLIES`). In M11 `raid` copre:
+All of M11 sits behind the **`raid`** switch of [`Core/Features.lua`](../../AzerothAccord/Core/Features.lua), **turned on** by M11.8 (2026-11-26); `raid` on also turns on `season` (`Features.IMPLIES`). In M11 `raid` covers:
 
-- quello che copre già da M11.7: la vista *Raid*, `/accord raid`, la scelta della fonte `loot`, *Loot (FDCP)* nella scheda del membro, il riassunto delle regole di FDCP, le callback di FDCP per la fonte `loot`;
-- l'insieme `handbook` (M11.2): con `raid` spento non si scrive, non si accetta e non si manda (`feature = "raid"` nella definizione di `Net/Store.lua`), e il suo riepilogo a parte (§3.6) non entra nei `HELLO`;
-- i record `handbook` e `loot` di `guildcfg` (§3.3, §8.1): con `raid` spento si rifiutano (`owner`) come oggi, mentre `sources` e `target` restano accettati (sono di `season`);
-- la vista *Handbook* (M11.3, M11.4), `/accord handbook`, i modelli delle pagine predefinite (M11.5) e la pagina del loot (M11.6), con il loro avviso e la riga del Centro azioni (§3.5).
+- what it already covers since M11.7: the *Raid* view, `/accord raid`, the choice of the `loot` source, *Loot (FDCP)* in the member card, the FDCP rules summary, the FDCP callbacks for the `loot` source;
+- the `handbook` set (M11.2): with `raid` off it is not written, not accepted and not sent (`feature = "raid"` in the `Net/Store.lua` definition), and its separate digest (§3.6) does not enter the `HELLO`s;
+- the `handbook` and `loot` records of `guildcfg` (§3.3, §8.1): with `raid` off they are rejected (`owner`) as today, while `sources` and `target` stay accepted (they belong to `season`);
+- the *Handbook* view (M11.3, M11.4), `/accord handbook`, the default page templates (M11.5) and the loot page (M11.6), with their notice and the Action Center row (§3.5).
 
-M11.8 ha acceso `raid`, con M11 completa nel codice, per `v0.11.0`; la prova in gioco ([checklist](../checklists/M11.md)) è ancora da fare. I test lo accendono e lo spengono, e `Tests/test_features.lua` e `Tests/test_handbook.lua` controllano che spento non si veda e non si mandi nulla. Come gli altri interruttori, i moduli chiedono `Features.On("raid")` quando agiscono.
+M11.8 turned `raid` on, with M11 complete in the code, for `v0.11.0`; the in-game trial ([checklist](../checklists/M11.md)) is still to be done. The tests turn it on and off, and `Tests/test_features.lua` and `Tests/test_handbook.lua` check that with it off nothing is visible and nothing is sent. Like the other switches, the modules ask `Features.On("raid")` when they act.
 
-### 2.2 File nuovi
+### 2.2 New files
 
-| File | Contenuto | Passo |
+| File | Content | Step |
 |---|---|---|
-| `Data/Handbook.lua` | l'insieme `handbook`, gli scrittori, le revisioni locali, i conflitti, il segno "letto"; i limiti prima del salvataggio, l'ordine, la bozza | M11.2, M11.4 |
-| `Data/HandbookText.lua` | il lettore del testo (§4): blocchi, collegamenti, ricerca, pulizia | M11.3 |
-| `UI/Handbook.lua` | la vista *Handbook*: elenco, lettore, ricerca | M11.3 |
-| `UI/HandbookEditor.lua` | quello che vede in più uno scrittore: editor, anteprima, revisioni, pagine eliminate, *New page*, *Writers*, frecce | M11.4 |
-| `Data/HandbookDefaults.lua` | i modelli delle pagine predefinite e la loro semina una volta (§7) | M11.5 |
-| `Data/Loot.lua` | il record `loot` di `guildcfg`, chi ha l'addon scelto, l'indirizzo di download (§8) | M11.6 |
-| `UI/LootPage.lua` | la parte fissa della pagina del loot nel lettore (§8) | M11.6 |
+| `Data/Handbook.lua` | the `handbook` set, the writers, local revisions, conflicts, the "read" mark; limits before saving, order, the draft | M11.2, M11.4 |
+| `Data/HandbookText.lua` | the text reader (§4): blocks, links, search, cleaning | M11.3 |
+| `UI/Handbook.lua` | the *Handbook* view: list, reader, search | M11.3 |
+| `UI/HandbookEditor.lua` | what a writer sees in addition: editor, preview, revisions, deleted pages, *New page*, *Writers*, arrows | M11.4 |
+| `Data/HandbookDefaults.lua` | the default page templates and their one-time seeding (§7) | M11.5 |
+| `Data/Loot.lua` | the `loot` record of `guildcfg`, who has the chosen addon, the download address (§8) | M11.6 |
+| `UI/LootPage.lua` | the fixed part of the loot page in the reader (§8) | M11.6 |
 
-`Config.VIEWS` aggiunge `handbook` (dopo `raid`). Comando: `/accord handbook [pagina]` (con l'interruttore spento risponde come un comando sconosciuto).
+`Config.VIEWS` adds `handbook` (after `raid`). Command: `/accord handbook [page]` (with the switch off it answers like an unknown command).
 
-### 2.3 Eventi del Bus
+### 2.3 Bus events
 
-`HANDBOOK_CHANGED(id)` (una pagina arrivata, scritta, cancellata o seminata; `id` nil = più pagine), `HANDBOOK_CONFLICT(id)` (la propria modifica è stata sostituita, §3.5), `HANDBOOK_READ(id)`, `LOOT_CHANGED()` (record `loot` cambiato, o chi ha l'addon). Si aggiungono all'intestazione di `Core/Bus.lua`.
+`HANDBOOK_CHANGED(id)` (a page arrived, written, deleted or seeded; `id` nil = several pages), `HANDBOOK_CONFLICT(id)` (one's own edit was replaced, §3.5), `HANDBOOK_READ(id)`, `LOOT_CHANGED()` (`loot` record changed, or who has the addon). They are added to the header of `Core/Bus.lua`.
 
-### 2.4 Dati locali
+### 2.4 Local data
 
-Nessuna migrazione di schema: le chiavi nuove si aggiungono dove mancano, al primo uso.
+No schema migration: the new keys are added where missing, on first use.
 
-| Chiave | Contenuto | Sezione |
+| Key | Content | Section |
 |---|---|---|
-| `GuildKey:Data().handbook.revs` | `{ [id] = { { rev, author, time, title, body, lost? } } }`, le ultime `Handbook.KEEP_REVISIONS` (5) versioni viste da questo client per ogni pagina | §3.5 |
-| `GuildKey:Data().handbook.read` | `{ [id] = rev }`: l'ultima versione letta da questo **account** | §5.4 |
-| `GuildKey:Data().handbook.draft` | `{ id, base, title, body, at }`: la bozza non salvata dell'editor, una sola | §6 |
+| `GuildKey:Data().handbook.revs` | `{ [id] = { { rev, author, time, title, body, lost? } } }`, the last `Handbook.KEEP_REVISIONS` (5) versions seen by this client for each page | §3.5 |
+| `GuildKey:Data().handbook.read` | `{ [id] = rev }`: the last version read by this **account** | §5.4 |
+| `GuildKey:Data().handbook.draft` | `{ id, base, title, body, at }`: the editor's unsaved draft, only one | §6 |
 
-Niente di questo si manda. Le revisioni locali e le bozze non entrano nei backup (M7.5); le pagine sì, come gli altri insiemi.
+None of this is sent. Local revisions and drafts do not go into the backups (M7.5); the pages do, like the other sets.
 
-## 3. L'insieme `handbook` (M11.2)
+## 3. The `handbook` set (M11.2)
 
-### 3.1 I record
+### 3.1 The records
 
-Un insieme sincronizzato su `GUILD`, con un tipo di record:
+A set synchronised on `GUILD`, with one record type:
 
-| Campo | Valori | Note |
+| Field | Values | Notes |
 |---|---|---|
-| id | `P:<slug>` | `slug` di 1–24 caratteri `a-z`, `0-9`, `-`; le pagine predefinite hanno slug fissi (§7): `info`, `rules`, `faq`, `raid`, `roster`, `loot`; una pagina nuova prende lo slug dal titolo (lettere senza accenti, spazi in `-`), con un numero se c'è già |
-| `title` | 1–40 byte | senza `|`, a capo né caratteri di controllo |
-| `body` | 0–`Handbook.BODY_MAX` (4000) byte | il testo nel formato di §4 |
-| `order` | intero 1–99 | la posizione nell'elenco; a parità, il titolo |
-| `tpl` | `true` o assente | pagina predefinita ancora come il modello (§7): nessun membro la vede finché uno scrittore non la salva |
-| `del` | `true` | pagina cancellata: nessun altro campo; il record resta per sempre (circa 60 byte) così la pagina non torna (§7.2) |
+| id | `P:<slug>` | `slug` of 1–24 characters `a-z`, `0-9`, `-`; the default pages have fixed slugs (§7): `info`, `rules`, `faq`, `raid`, `roster`, `loot`; a new page takes the slug from the title (letters without accents, spaces to `-`), with a number if one already exists |
+| `title` | 1–40 bytes | without `|`, line breaks or control characters |
+| `body` | 0–`Handbook.BODY_MAX` (4000) bytes | the text in the format of §4 |
+| `order` | integer 1–99 | the position in the list; at equal order, the title |
+| `tpl` | `true` or absent | default page still as the template (§7): no member sees it until a writer saves it |
+| `del` | `true` | deleted page: no other field; the record stays forever (about 60 bytes) so that the page does not come back (§7.2) |
 
-`id`, `author`, `rev` e `time` sono quelli di ogni record ([SPEC-02 §3](SPEC-02-network-protocol.md#3-insiemi-di-dati)): `rev` è la **revisione della pagina** (`Store:Put` scrive la `rev` tenuta più uno, chiunque sia l'autore della precedente), e vince la `rev` più alta, poi il `time`, poi l'autore (`Store.Compare`). Un record con altri campi si rifiuta (`owner`). Dimensione massima stimata di un record 6 KB (`maxBytes = 6144`: il corpo più i campi e il margine della stima).
+`id`, `author`, `rev` and `time` are those of every record ([SPEC-02 §3](SPEC-02-network-protocol.md#3-insiemi-di-dati)): `rev` is the **page revision** (`Store:Put` writes the kept `rev` plus one, whoever the author of the previous one), and the highest `rev` wins, then the `time`, then the author (`Store.Compare`). A record with other fields is rejected (`owner`). Estimated maximum size of a record 6 KB (`maxBytes = 6144`: the body plus the fields and the estimate margin).
 
-### 3.2 Limiti
+### 3.2 Limits
 
-| Limite | Valore | Costante |
+| Limit | Value | Constant |
 |---|---|---|
-| Corpo di una pagina | 4000 byte | `Handbook.BODY_MAX` |
-| Titolo | 40 byte | `Handbook.TITLE_MAX` |
-| Pagine vive (non cancellate) | 20 | `Handbook.MAX_PAGES` |
-| Tutti i corpi insieme | 32 000 byte | `Handbook.TOTAL_MAX` |
-| Revisioni tenute su ogni client per pagina | 5 | `Handbook.KEEP_REVISIONS` |
-| Scritture di un account | al massimo 30 all'ora | `Handbook.WRITES_PER_HOUR` |
+| Body of a page | 4000 bytes | `Handbook.BODY_MAX` |
+| Title | 40 bytes | `Handbook.TITLE_MAX` |
+| Live pages (not deleted) | 20 | `Handbook.MAX_PAGES` |
+| All bodies together | 32 000 bytes | `Handbook.TOTAL_MAX` |
+| Revisions kept on every client per page | 5 | `Handbook.KEEP_REVISIONS` |
+| Writes of an account | at most 30 an hour | `Handbook.WRITES_PER_HOUR` |
 
-Una scrittura che supera un limite non parte (`Handbook:Save` risponde `nil, "size"` o `"pages"`), e l'editor lo dice prima (§6). Chi riceve una pagina oltre `BODY_MAX` o `TITLE_MAX` la rifiuta (`size`); oltre `MAX_PAGES` o `TOTAL_MAX` la tiene (lo stato deve convergere su tutti i client), ma la vista mostra solo le prime 20 per `order` e lo dice agli scrittori ("The handbook is over its limit: N pages are hidden"). Sono i valori di SPEC-10 Q29.
+A write that exceeds a limit does not go out (`Handbook:Save` answers `nil, "size"` or `"pages"`), and the editor says so beforehand (§6). Whoever receives a page beyond `BODY_MAX` or `TITLE_MAX` rejects it (`size`); beyond `MAX_PAGES` or `TOTAL_MAX` it keeps it (the state must converge on all clients), but the view shows only the first 20 by `order` and tells the writers ("The handbook is over its limit: N pages are hidden"). These are the values of SPEC-10 Q29.
 
-### 3.3 Chi scrive
+### 3.3 Who writes
 
-Gli **scrittori** sono: il **Guild Master**, gli **ufficiali** (il grado con l'ascolto della chat degli ufficiali, `Compat.Guild.RankIsOfficer`, lo stesso `officer` del roster che usa NET-12) e i **gradi scelti** dalla gilda. La scelta è un terzo record di `guildcfg` ([SPEC-03 §8](SPEC-03-data-model.md#8-impostazioni-della-gilda-guildcfg)):
+The **writers** are: the **Guild Master**, the **officers** (the rank with officer chat listening, `Compat.Guild.RankIsOfficer`, the same roster `officer` that NET-12 uses) and the **ranks chosen** by the guild. The choice is a third `guildcfg` record ([SPEC-03 §8](SPEC-03-data-model.md#8-impostazioni-della-gilda-guildcfg)):
 
-| Record | Campi | Chi scrive |
+| Record | Fields | Who writes |
 |---|---|---|
-| `handbook` | `ranks = { { i = indice del grado 1–9, n = nome del grado 1–32 byte } }` (al massimo 9) | solo ufficiali e Guild Master (NET-12, `authorAny`, come `sources`) |
+| `handbook` | `ranks = { { i = rank index 1–9, n = rank name 1–32 bytes } }` (at most 9) | only officers and Guild Master (NET-12, `authorAny`, like `sources`) |
 
-Senza record valgono gli ufficiali e il Guild Master: è il predefinito, in **una sola costante**, `Handbook.WRITERS = "officers"` (SPEC-10 Q27). Un grado vale solo se nel roster di chi riceve l'indice `i` ha ancora il nome `n`: se la gilda rinomina o riordina i gradi, il grado scelto non vale più finché un ufficiale non lo sceglie di nuovo (la vista *Handbook* lo dice agli ufficiali). `Handbook.IsWriter(member)` è l'unico punto che decide, e lo usano sia l'editor sia le regole di fiducia. La scelta dei gradi è in fondo alla vista *Handbook*, solo per gli ufficiali.
+Without a record the officers and the Guild Master count: this is the default, in **a single constant**, `Handbook.WRITERS = "officers"` (SPEC-10 Q27). A rank counts only if, in the roster of whoever receives it, the index `i` still has the name `n`: if the guild renames or reorders the ranks, the chosen rank no longer counts until an officer chooses it again (the *Handbook* view says so to the officers). `Handbook.IsWriter(member)` is the only point that decides, and both the editor and the trust rules use it. The rank choice is at the bottom of the *Handbook* view, for officers only.
 
-### 3.4 Regole di fiducia (HBK-01…HBK-06)
+### 3.4 Trust rules (HBK-01…HBK-06)
 
-- **HBK-01 Solo scrittori.** Una pagina si accetta se l'autore è uno scrittore secondo il roster di chi riceve e arriva di prima mano (il suo account, NET-10), oppure se la ritrasmette un ufficiale (NET-11). L'autore può aver perso il grado dopo (`authorAny`): la pagina resta valida, ma una sua revisione nuova arriva di prima mano da un non scrittore e si rifiuta (`authority`). Una pagina di un non scrittore si rifiuta con il motivo `authority`, anche se dice di essere una revisione di una pagina valida.
-- **HBK-02 Forma.** Id, campi e limiti di §3.1 e §3.2; il titolo e il corpo passano la pulizia di §4.4 (un corpo con `|` o caratteri di controllo si rifiuta, `owner`: il client che scrive lo pulisce prima, quindi solo un client scorretto lo manda).
-- **HBK-03 Cancellazione.** `del = true` si accetta come ogni revisione (HBK-01). Dopo una cancellazione una pagina con lo stesso id ritorna solo con una `rev` più alta scritta da uno scrittore, cioè solo se qualcuno la riscrive di proposito (*Restore* di §6.3); la semina dei modelli non lo fa mai (§7.2).
-- **HBK-04 Ordine dei record.** Vince `Store.Compare` (§3.1). Due modifiche della **stessa revisione** (stessa `rev`, autori diversi) tengono **la più recente** (`time`; a parità l'autore maggiore), così tutti i client tengono la stessa; la perdente resta come revisione locale (§3.5) e il suo autore è avvisato.
-- **HBK-05 Ritmo.** Al più `WRITES_PER_HOUR` revisioni all'ora per autore sono accettate da chi riceve; le altre si scartano (`rate`), come i limiti di SPEC-11 §6.3.
-- **HBK-06 Nessun'altra fonte.** Nessuna pagina arriva da fuori del gioco: niente importazioni di testo da altri addon, niente lettura di SavedVariables altrui (ADR 0022 punto 2). Uno scrittore può incollare un testo nell'editor, che passa dalla pulizia come ogni testo scritto.
+- **HBK-01 Writers only.** A page is accepted if the author is a writer according to the roster of whoever receives it and it arrives first-hand (their account, NET-10), or if an officer relays it (NET-11). The author may have lost the rank afterwards (`authorAny`): the page stays valid, but a new revision of it arrives first-hand from a non-writer and is rejected (`authority`). A page from a non-writer is rejected with the reason `authority`, even if it claims to be a revision of a valid page.
+- **HBK-02 Form.** Id, fields and limits of §3.1 and §3.2; the title and body pass the cleaning of §4.4 (a body with `|` or control characters is rejected, `owner`: the writing client cleans it first, so only a faulty client sends it).
+- **HBK-03 Deletion.** `del = true` is accepted like any revision (HBK-01). After a deletion a page with the same id comes back only with a higher `rev` written by a writer, i.e. only if someone rewrites it on purpose (*Restore* of §6.3); seeding the templates never does it (§7.2).
+- **HBK-04 Record order.** `Store.Compare` wins (§3.1). Two edits of the **same revision** (same `rev`, different authors) keep **the more recent** (`time`; at equal time the greater author), so all clients keep the same one; the loser stays as a local revision (§3.5) and its author is notified.
+- **HBK-05 Pace.** At most `WRITES_PER_HOUR` revisions an hour per author are accepted by whoever receives them; the others are discarded (`rate`), like the limits of SPEC-11 §6.3.
+- **HBK-06 No other source.** No page comes from outside the game: no text imports from other addons, no reading of others' SavedVariables (ADR 0022 point 2). A writer can paste a text into the editor, which goes through cleaning like any written text.
 
-Il motivo di rifiuto (`authority`, `owner`, `size`, `rate`) arriva al contatore di `/accord debug` attraverso `Net/Store.lua`, come per `season`.
+The rejection reason (`authority`, `owner`, `size`, `rate`) reaches the `/accord debug` counter through `Net/Store.lua`, as for `season`.
 
-Come è fatto (M11.2): la definizione dell'insieme in `Net/Store.lua` ha tre regole proprie, `writer` (HBK-01, controllata di prima mano dopo la regola del rilancio: `Handbook.IsWriter` sulla voce del roster dell'**autore**), `rate` (HBK-05: conta solo le revisioni con un `time` dell'ultima ora, così le pagine vecchie di una prima sincronizzazione non contano; il contatore è in memoria, per sessione) e `replaced` (il record sostituito passa a `Data/Handbook.lua` prima di essere sovrascritto: revisioni locali e conflitti, §3.5), più `keepDeleted` (la pulizia dei 60 giorni non toglie i `del` di `handbook`). Il record `handbook` di `guildcfg` è accettato da `Integrations.ValidRecord` solo con `raid` acceso; per lui `guildcfg` passa da 256 a 768 byte stimati per record (9 gradi con un nome di 32 byte).
+How it is built (M11.2): the set definition in `Net/Store.lua` has three rules of its own, `writer` (HBK-01, checked first-hand after the relay rule: `Handbook.IsWriter` on the roster entry of the **author**), `rate` (HBK-05: counts only revisions with a `time` within the last hour, so the old pages of a first synchronisation do not count; the counter is in memory, per session) and `replaced` (the replaced record goes to `Data/Handbook.lua` before being overwritten: local revisions and conflicts, §3.5), plus `keepDeleted` (the 60-day cleanup does not remove the `del`s of `handbook`). The `handbook` record of `guildcfg` is accepted by `Integrations.ValidRecord` only with `raid` on; for it `guildcfg` goes from 256 to 768 estimated bytes per record (9 ranks with a 32-byte name).
 
-### 3.5 Revisioni e conflitti
+### 3.5 Revisions and conflicts
 
-**Le revisioni passate non viaggiano** (SPEC-10 Q28): ogni client, quando una pagina che tiene è sostituita da una revisione nuova, mette la vecchia (`rev`, autore, ora, titolo, corpo) in `GuildKey:Data().handbook.revs[id]` e tiene le ultime `KEEP_REVISIONS` (5). Così la storia non costa traffico, e la cronologia di una pagina è quella che **questo** client ha visto: chi era offline durante due modifiche ne ha solo l'ultima. L'editor lo dice ("Revisions seen on this computer"). La revisione corrente è sempre la prima della lista.
+**Past revisions do not travel** (SPEC-10 Q28): every client, when a page it holds is replaced by a new revision, puts the old one (`rev`, author, time, title, body) in `GuildKey:Data().handbook.revs[id]` and keeps the last `KEEP_REVISIONS` (5). So history costs no traffic, and a page's history is the one that **this** client saw: whoever was offline during two edits has only the last. The editor says so ("Revisions seen on this computer"). The current revision is always first in the list.
 
-**Modifica sopra una revisione che è cambiata.** L'editor ricorda la `rev` da cui è partito (`base`). Al salvataggio, se la pagina tenuta ha ora una `rev` diversa da `base` (un altro scrittore ha salvato nel frattempo), l'editor non scrive: mostra "This page changed while you were editing (by <nome>, <ora>)", con il testo nuovo in anteprima e due scelte, **Keep mine** (scrive la propria versione sopra, `rev` = quella tenuta + 1) o **Discard mine** (la propria resta come revisione locale segnata `lost`). Nessuna scrittura sostituisce in silenzio una revisione già arrivata.
+**Edit on top of a revision that changed.** The editor remembers the `rev` it started from (`base`). On saving, if the page held now has a `rev` different from `base` (another writer saved in the meantime), the editor does not write: it shows "This page changed while you were editing (by <name>, <time>)", with the new text in preview and two choices, **Keep mine** (writes one's own version on top, `rev` = the held one + 1) or **Discard mine** (one's own stays as a local revision marked `lost`). No write replaces an already arrived revision silently.
 
-**Conflitto vero.** Due scrittori salvano dalla stessa `base` prima di vedere l'uno la modifica dell'altro: entrambi scrivono la stessa `rev`. Tutti i client tengono la più recente (HBK-04). Il client dell'autore della **perdente**, quando la sua versione è sostituita da una con la stessa `rev` di un altro autore:
+**A real conflict.** Two writers save from the same `base` before either sees the other's edit: both write the same `rev`. All clients keep the more recent one (HBK-04). The client of the **loser's** author, when its version is replaced by one with the same `rev` from another author:
 
-1. mette la propria versione tra le revisioni locali, segnata `lost`, così non si perde;
-2. manda `HANDBOOK_CONFLICT(id)`, un avviso (modulo `handbook`, tipo `conflict`, livello `alert` di [SPEC-13 §3.2](SPEC-13-action-center-notices.md#32-moduli-tipi-e-interruttori)): "Your edit of <titolo> was replaced by <nome>'s edit of the same revision. Your text is kept in the page's revisions on this computer.";
-3. aggiunge una riga nel Centro azioni (fornitore `handbook`, urgenza 2) che apre le **revisioni** della pagina (§6) sulla propria versione persa, finché lo scrittore non sceglie *Restore* (una revisione nuova) o *Dismiss*.
+1. puts its own version among the local revisions, marked `lost`, so it is not lost;
+2. sends `HANDBOOK_CONFLICT(id)`, a notice (module `handbook`, type `conflict`, level `alert` of [SPEC-13 §3.2](SPEC-13-action-center-notices.md#32-moduli-tipi-e-interruttori)): "Your edit of <title> was replaced by <name>'s edit of the same revision. Your text is kept in the page's revisions on this computer.";
+3. adds a row in the Action Center (provider `handbook`, urgency 2) that opens the page's **revisions** (§6) on one's own lost version, until the writer chooses *Restore* (a new revision) or *Dismiss*.
 
-Lo stesso quando la versione propria è sostituita da una revisione **più nuova** dello stesso autore di una versione della stessa `rev` arrivata dopo e perdente qui, e il testo che arriva non è il proprio (RAID-04 della revisione del 2026-12-02): quello scrittore ha continuato dalla sua versione (per esempio spostando la pagina subito dopo averla salvata), non dalla propria. Il client lo ricorda solo in memoria (`Handbook.Rival`, il `transition` dell'insieme, che non rifiuta mai); nessun campo nuovo viaggia, così i client di prima non rifiutano le pagine.
+The same when one's own version is replaced by a **newer** revision from the same author than a version of the same `rev` that arrived later and lost here, and the text that arrives is not one's own (RAID-04 of the 2026-12-02 revision): that writer continued from their version (for example by moving the page right after saving it), not from their own. The client remembers it only in memory (`Handbook.Rival`, the set's `transition`, which never rejects); no new field travels, so earlier clients do not reject the pages.
 
-Solo l'autore della perdente è avvisato; il vincitore e i lettori no. Se il client dell'autore era offline quando è arrivata la vincitrice, il confronto si fa quando arriva (la propria versione è ancora in `revs` o nel record tenuto).
+Only the loser's author is notified; the winner and the readers are not. If the author's client was offline when the winner arrived, the comparison is made when it arrives (one's own version is still in `revs` or in the held record).
 
-### 3.6 Sincronizzazione
+### 3.6 Synchronisation
 
-Le pagine sono record come gli altri, ma tre regole tengono basso il traffico e non disturbano i client che non conoscono l'insieme (SPEC-10 R18, [ADR 0025](../adr/0025-guild-handbook-pages-shared-on-guild-revisions-local.md)):
+The pages are records like the others, but three rules keep traffic low and do not disturb the clients that do not know the set (SPEC-10 R18, [ADR 0025](../adr/0025-guild-handbook-pages-shared-on-guild-revisions-local.md)):
 
-1. **Riepilogo a parte.** I record di `handbook` non entrano nel riepilogo per autore di [SPEC-02 §4](SPEC-02-network-protocol.md#4-sincronizzazione), né in quello del censimento, ma in una voce propria per autore (chiave di `"#" .. GUID`), mandata nel campo `hb` del `HELLO`, `hbb` del `BHELLO` (un solo blocco di 3 byte: gli scrittori sono pochi; con 12 blocchi come `cb` il `BHELLO` di una gilda di 1000 autori misurava 533 B, oltre i 512 di [SPEC-11 §6.5](SPEC-11-data-trust.md), e così il `DIGEST` di risposta porta tutte le voci delle pagine) e `hb` del `DIGEST`. Un client `v0.10` non conosce i campi e li ignora: i suoi riepiloghi non cambiano e non chiede nulla all'infinito. Costo: 11 byte nel `HELLO` per ogni scrittore che ha scritto pagine.
-2. **Mai in whisper a ciascuno.** Chi è più avanti **non** manda le pagine in whisper a chi manda un `HELLO` (il punto 2 di SPEC-02 §4 non vale per `handbook`). È chi è indietro che chiede, con un `REQ` con `s = "handbook"` e la chiave dell'autore (punto 3), a chi può consegnare (l'account dell'autore o un ufficiale), dopo 5–20 s casuali; la risposta va su **`GUILD`** con la chiave di coda per autore e insieme, così la stessa richiesta di più client parte una volta e **tutti** quelli che aspettano le stesse pagine le prendono dallo stesso invio. Chi risponde ignora per 60 s un'altra richiesta dello stesso autore e insieme dopo averla servita; un client che vede passare su `GUILD` le pagine che stava per chiedere non chiede più.
-3. **Testi lunghi in parti.** Un `REC` di `handbook` porta **una pagina** se la pagina supera 1 KB, altrimenti più pagine fino ai 2,5 KB di SPEC-02 §4; il messaggio è compresso (formato `1` di SPEC-02 §2) e AceComm lo divide in parti di al massimo 255 byte, mandate in `BULK` attraverso ChatThrottleLib. Una parte persa fa perdere quel messaggio: la pagina mancante si richiede al prossimo `HELLO` di chi ce l'ha (al più 25 minuti). Una pagina di 4000 byte di testo italiano compresso pesa circa 2,7 KB sul filo, cioè circa 11 parti.
+1. **Separate digest.** The `handbook` records do not enter the per-author digest of [SPEC-02 §4](SPEC-02-network-protocol.md#4-sincronizzazione), nor that of the census, but a voice of their own per author (key of `"#" .. GUID`), sent in the `hb` field of the `HELLO`, `hbb` of the `BHELLO` (a single block of 3 bytes: the writers are few; with 12 blocks like `cb` the `BHELLO` of a 1000-author guild measured 533 B, over the 512 of [SPEC-11 §6.5](SPEC-11-data-trust.md), and so the answering `DIGEST` carries all the voices of the pages) and `hb` of the `DIGEST`. A `v0.10` client does not know the fields and ignores them: its digests do not change and it does not ask for anything forever. Cost: 11 bytes in the `HELLO` for every writer who has written pages.
+2. **Never by whisper to each one.** Whoever is ahead does **not** send the pages by whisper to whoever sends a `HELLO` (point 2 of SPEC-02 §4 does not apply to `handbook`). It is whoever is behind that asks, with a `REQ` with `s = "handbook"` and the author's key (point 3), to whoever can deliver (the author's account or an officer), after 5–20 random s; the answer goes on **`GUILD`** with the queue key per author and set, so the same request from several clients goes out once and **all** those waiting for the same pages take them from the same send. Whoever answers ignores for 60 s another request for the same author and set after serving it; a client that sees on `GUILD` the pages it was about to ask for no longer asks.
+3. **Long texts in parts.** A `REC` of `handbook` carries **one page** if the page exceeds 1 KB, otherwise several pages up to the 2.5 KB of SPEC-02 §4; the message is compressed (format `1` of SPEC-02 §2) and AceComm splits it into parts of at most 255 bytes, sent in `BULK` through ChatThrottleLib. A lost part loses that message: the missing page is requested at the next `HELLO` of whoever has it (at most 25 minutes). A 4000-byte page of compressed Italian text weighs about 2.7 KB on the wire, i.e. about 11 parts.
 
-Il `REQ` delle pagine porta `g = 1` (risposta su `GUILD`); senza `g` è la richiesta su misura di `Sync:RequestSet`, con la risposta in whisper. Nel `HELLO` il campo `hb` c'è solo se il client tiene pagine (una voce per scrittore); nel `BHELLO` `hbb` c'è sempre con l'interruttore acceso (`Sync.HB_BLOCKS = 1`); il `DIGEST` di risposta a un `BHELLO` porta in `hb` le voci dei blocchi diversi, e anche lì chi è indietro chiede invece di ricevere. Costanti in `Net/Sync.lua`: `HB_REQ_DELAY` (5–20 s), `HB_REQ_AFTER` (600 s, §3.7), `HB_SERVED` (60 s). Le modifiche locali escono come `REC` su `GUILD`, accumulate per 5 s come le altre. Una pagina scritta mentre il silenzio dei boss è attivo ([SPEC-14 §10](SPEC-14-calendar-raids-season.md#10-silenzio-durante-i-boss)) aspetta la fine dell'incontro. Le pagine entrano nelle richieste su misura (`Sync:RequestSet("handbook", autore)`, SPEC-02 §4 punto 7) quando la vista apre una pagina che l'indice dice esistere ma che il client non ha ancora, con la risposta in whisper solo a chi chiede.
+The pages' `REQ` carries `g = 1` (answer on `GUILD`); without `g` it is the tailored request of `Sync:RequestSet`, with the answer by whisper. In the `HELLO` the `hb` field is present only if the client holds pages (one voice per writer); in the `BHELLO` `hbb` is always present with the switch on (`Sync.HB_BLOCKS = 1`); the `DIGEST` answering a `BHELLO` carries in `hb` the voices of the differing blocks, and there too whoever is behind asks instead of receiving. Constants in `Net/Sync.lua`: `HB_REQ_DELAY` (5–20 s), `HB_REQ_AFTER` (600 s, §3.7), `HB_SERVED` (60 s). Local changes go out as `REC` on `GUILD`, accumulated for 5 s like the others. A page written while the boss silence is active ([SPEC-14 §10](SPEC-14-calendar-raids-season.md#10-silenzio-durante-i-boss)) waits for the end of the encounter. The pages enter the tailored requests (`Sync:RequestSet("handbook", author)`, SPEC-02 §4 point 7) when the view opens a page that the index says exists but that the client does not have yet, with the answer by whisper only to whoever asks.
 
-### 3.7 Traffico
+### 3.7 Traffic
 
-Stima per la gilda di 50 client di SPEC-02 §4: un manuale tipico di 6 pagine da circa 1,5 KB (9 KB di testo, circa 6 KB sul filo); il manuale massimo (32 KB di testo) circa 22 KB sul filo.
+Estimate for the 50-client guild of SPEC-02 §4: a typical handbook of 6 pages of about 1.5 KB (9 KB of text, about 6 KB on the wire); the maximum handbook (32 KB of text) about 22 KB on the wire.
 
-| Situazione | Stima |
+| Situation | Estimate |
 |---|---|
-| Gilda allineata, una decina di modifiche a settimana | ogni modifica si manda una volta su `GUILD` (al più 2,7 KB); meno di **1 B/min** per client in media |
-| Il giorno in cui si accende `raid` (primo scambio): nessuno ha pagine | ogni pagina va su `GUILD` una volta per ondata di richieste (regola 2): circa 6 KB per il manuale tipico, 22 KB per il massimo, per **tutta la gilda**, più una copia per ogni ondata di arrivi successivi; nei 45 minuti dello scenario di SPEC-02 §4 meno di **20 B/min** per client in media con il manuale tipico, meno di 60 con il massimo |
-| Un membro nuovo | il manuale intero una volta: 6–22 KB sul filo, a pagine, in `BULK` |
-| Il `HELLO` | 11 byte in più per scrittore |
+| Aligned guild, about ten edits a week | each edit is sent once on `GUILD` (at most 2.7 KB); less than **1 B/min** per client on average |
+| The day `raid` is turned on (first exchange): nobody has pages | each page goes on `GUILD` once per wave of requests (rule 2): about 6 KB for the typical handbook, 22 KB for the maximum, for the **whole guild**, plus a copy for each wave of later arrivals; in the 45 minutes of the SPEC-02 §4 scenario less than **20 B/min** per client on average with the typical handbook, less than 60 with the maximum |
+| A new member | the whole handbook once: 6–22 KB on the wire, in pages, in `BULK` |
+| The `HELLO` | 11 bytes more per writer |
 
-Il limite di [SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10) **non sale per M11**: la media resta al massimo 450 B/min a gilda in movimento, e circa 550 B/min solo nel primo scambio delle mappe della disponibilità accettato dal proprietario (SPEC-10 Q26, R17); il client più carico al massimo 2 KB/min. M11.2 misura nel simulatore (`Tests/test_handbook.lua`, con `raid` acceso, lo scenario di M10.8 con e senza il manuale massimo): se il primo scambio del manuale si somma a quello delle mappe oltre i 550 B/min, prima si riduce (il primo `REQ` di `handbook` parte solo 10 minuti dopo l'accesso, dopo il primo scambio delle mappe), poi si chiede al proprietario.
+The limit of [SPEC-09 §7](SPEC-09-quality-release.md#7-budget-di-traffico-condiviso-m10) **does not rise for M11**: the average stays at most 450 B/min with the guild on the move, and about 550 B/min only in the first exchange of the availability maps accepted by the owner (SPEC-10 Q26, R17); the busiest client at most 2 KB/min. M11.2 measures in the simulator (`Tests/test_handbook.lua`, with `raid` on, the M10.8 scenario with and without the maximum handbook): if the first exchange of the handbook adds to that of the maps beyond 550 B/min, first it is reduced (the first `REQ` of `handbook` goes out only 10 minutes after login, after the first exchange of the maps), then the owner is asked.
 
-**Misurato in M11.2** (`Tests/test_handbook.lua`, 50 client, 45 minuti di ingressi e uscite, metà gilda mai entrata, le mappe della disponibilità al primo scambio, il manuale massimo di 20 pagine da 1600 byte scritto da un ufficiale all'inizio): senza attesa il manuale lasciava la media a 529 B/min ma portava il client più carico (lo scrittore, che risponde alle richieste) da 2353 a circa 2940 B/min. Con l'attesa di 10 minuti (`Sync.HB_REQ_AFTER = 600`, quindi applicata) la media è **531 B/min** (530 senza il manuale) e il client più carico **1842 B/min**: dentro il limite di SPEC-10 Q26. Il testo del simulatore si comprime meglio dell'italiano vero (circa il 65% di §3.6): in gioco i byte delle pagine saranno di più, da guardare nella prova di M11.8.
+**Measured in M11.2** (`Tests/test_handbook.lua`, 50 clients, 45 minutes of logins and logouts, half the guild never entered, the availability maps at first exchange, the maximum handbook of 20 pages of 1600 bytes written by an officer at the start): without the wait the handbook left the average at 529 B/min but took the busiest client (the writer, who answers the requests) from 2353 to about 2940 B/min. With the 10-minute wait (`Sync.HB_REQ_AFTER = 600`, therefore applied) the average is **531 B/min** (530 without the handbook) and the busiest client **1842 B/min**: within the SPEC-10 Q26 limit. The simulator's text compresses better than real Italian (about 65% of §3.6): in the game the pages' bytes will be more, to be watched in the M11.8 trial.
 
-**Dal 2026-11-30** ([SPEC-10 Q122](SPEC-10-risks-open-questions.md)) il limite in questo primo scambio è **620 B/min** di media e **3072 B/min** per il client più carico (con le funzioni di M12–M18 la stessa misura senza il manuale era salita a 543) e la media a gilda in movimento è al massimo 500.
+**Since 2026-11-30** ([SPEC-10 Q122](SPEC-10-risks-open-questions.md)) the limit in this first exchange is **620 B/min** on average and **3072 B/min** for the busiest client (with the M12–M18 features the same measurement without the handbook had risen to 543) and the average with the guild on the move is at most 500.
 
-## 4. Il formato del testo (M11.3)
+## 4. The text format (M11.3)
 
-Un testo semplice, scritto a mano nell'editor, pensato per essere letto anche nella casella dell'editor così com'è. `Data/HandbookText.lua` lo divide in **blocchi**, riga per riga:
+A simple text, written by hand in the editor, designed to be read in the editor box as it is. `Data/HandbookText.lua` splits it into **blocks**, line by line:
 
-| Riga | Blocco |
+| Line | Block |
 |---|---|
-| `# Titolo` | intestazione di livello 1 |
-| `## Titolo` | intestazione di livello 2 (non ci sono altri livelli: `###` è testo) |
-| `- testo` o `* testo` | voce di elenco puntato; due spazi prima del segno = secondo livello (massimo 2) |
-| `1. testo` | voce di elenco numerato (il numero si scrive com'è) |
-| riga vuota | fine del paragrafo |
-| altro | testo del paragrafo; le righe consecutive si uniscono |
+| `# Title` | level 1 heading |
+| `## Title` | level 2 heading (there are no other levels: `###` is text) |
+| `- text` or `* text` | bullet list item; two spaces before the sign = second level (maximum 2) |
+| `1. text` | numbered list item (the number is written as is) |
+| empty line | end of paragraph |
+| other | paragraph text; consecutive lines are joined |
 
-Dentro un blocco:
+Inside a block:
 
-- **Collegamenti tra pagine**: `[[slug]]` (il testo è il titolo della pagina) o `[[slug|testo]]` (nel testo salvato il separatore è `¦`: lo scrittore digita `|`, che non si salva mai, e la pulizia di §4.4 lo scrive `¦`; il lettore riconosce quello). Un collegamento a una pagina che non c'è, è cancellata o è ancora un modello si mostra come testo grigio, non cliccabile.
-- **Sezione di una pagina**: `[[slug#titolo]]` apre la pagina e scorre all'intestazione con quel testo (senza maiuscole).
-- **Collegamento alla pagina della season**: `[[season]]` apre la vista *Season* di M10 (o, con FDCP come fonte, mostra la riga di §8.6); `[[loot]]` è la pagina del loot. Nessun'altra vista si apre da un collegamento.
-- **Indirizzi web**: restano testo. Il lettore li mostra come testo selezionabile e, cliccandoli, li mette in una casella di copia (`UI/CopyBox.lua`), come la pagina *About*; il gioco non apre il browser.
+- **Links between pages**: `[[slug]]` (the text is the page title) or `[[slug|text]]` (in the saved text the separator is `¦`: the writer types `|`, which is never saved, and the cleaning of §4.4 writes it as `¦`; the reader recognises that). A link to a page that does not exist, is deleted or is still a template is shown as gray text, not clickable.
+- **Section of a page**: `[[slug#title]]` opens the page and scrolls to the heading with that text (case-insensitive).
+- **Link to the season page**: `[[season]]` opens the M10 *Season* view (or, with FDCP as source, shows the row of §8.6); `[[loot]]` is the loot page. No other view opens from a link.
+- **Web addresses**: stay text. The reader shows them as selectable text and, when clicked, puts them in a copy box (`UI/CopyBox.lua`), like the *About* page; the game does not open the browser.
 
-### 4.1 Niente codici del gioco
+### 4.1 No game codes
 
-Il carattere `|` introduce nel gioco colori, icone e link (`|c`, `|T`, `|H`): un testo con codici potrebbe fingere un link o un'icona. Il testo salvato **non contiene mai `|`** né caratteri di controllo (tranne l'a capo): l'editor, al salvataggio, toglie i link agli oggetti e le icone lasciando il nome tra parentesi quadre (`[Thunderfury]`), toglie i colori e scrive un `|` rimasto come `¦`. Chi riceve rifiuta un corpo con `|` (HBK-02), quindi il lettore non deve raddoppiare nulla.
+The `|` character introduces colours, icons and links in the game (`|c`, `|T`, `|H`): a text with codes could pretend to be a link or an icon. The saved text **never contains `|`** nor control characters (except the line break): the editor, on saving, removes item links and icons leaving the name in square brackets (`[Thunderfury]`), removes colours and writes a leftover `|` as `¦`. Whoever receives rejects a body with `|` (HBK-02), so the reader does not need to double anything.
 
-### 4.2 Come si mostra
+### 4.2 How it is shown
 
-Il lettore mette **un `SimpleHTML` per blocco**, uno sotto l'altro (`SimpleHTMLAPI` è nel dump di Forever `1.60.1`, solo consultato): così conosce l'altezza di ogni blocco (`GetContentHeight`, con una stima finché il gioco non la dà) e può scorrere a un'intestazione o a una riga. Ogni blocco è `<h1>`, `<h2>` o `<p>`; le voci di elenco sono `<p>` con `•` o il numero, il secondo livello rientrato. I collegamenti che si possono seguire sono `<a href="acc:<n>">` (il numero indica la destinazione nel blocco) con `OnHyperlinkClick`; gli altri sono testo grigio. Il testo passa dall'escape HTML (`&`, `<`, `>`) prima della conversione: nessun tag scritto dallo scrittore arriva al gioco. I caratteri e i colori sono quelli del tema ([ui-style](ui-style.md)) con `SetFontObject` per ogni tipo di testo. **[verificare]** nel client che SimpleHTML mostri i caratteri dell'addon, i collegamenti e l'altezza del testo; se non va, si ripiega su un `FontString` per blocco e pulsanti trasparenti per i collegamenti, con lo stesso formato del testo (M11.8).
+The reader puts **one `SimpleHTML` per block**, one under the other (`SimpleHTMLAPI` is in the Forever `1.60.1` dump, only consulted): so it knows the height of each block (`GetContentHeight`, with an estimate until the game gives it) and can scroll to a heading or a line. Each block is `<h1>`, `<h2>` or `<p>`; list items are `<p>` with `•` or the number, the second level indented. The links that can be followed are `<a href="acc:<n>">` (the number indicates the destination in the block) with `OnHyperlinkClick`; the others are gray text. The text goes through HTML escaping (`&`, `<`, `>`) before conversion: no tag written by the writer reaches the game. The fonts and colours are those of the theme ([ui-style](ui-style.md)) with `SetFontObject` for each text type. **[to verify]** in the client that SimpleHTML shows the addon's fonts, the links and the text height; if it does not work, fall back to a `FontString` per block and transparent buttons for the links, with the same text format (M11.8).
 
-### 4.3 Ricerca
+### 4.3 Search
 
-`HandbookText.Search(query)`: almeno 2 caratteri, senza maiuscole e senza accenti (le vocali accentate italiane valgono la vocale), su titoli e corpi delle pagine che il giocatore vede (§5.1). Risultati: la pagina, l'intestazione più vicina sopra la riga trovata e la riga, al massimo 50; un clic apre la pagina a quella riga. Si cerca anche nella parte fissa della pagina del loot (§8): il nome del sistema e dell'addon.
+`HandbookText.Search(query)`: at least 2 characters, case-insensitive and accent-insensitive (Italian accented vowels count as the vowel), over titles and bodies of the pages the player sees (§5.1). Results: the page, the nearest heading above the found line and the line, at most 50; a click opens the page at that line. The fixed part of the loot page (§8) is also searched: the system's and the addon's name.
 
-### 4.4 Pulizia
+### 4.4 Cleaning
 
-Ogni testo che entra (scritto, incollato, ricevuto da uno scrittore) passa da `HandbookText.Clean`: toglie i codici di §4.1, i caratteri di controllo tranne `\n`, gli spazi in fondo alle righe, più di due righe vuote di fila, e normalizza `\r\n` in `\n`. Un titolo perde anche gli a capo. Il risultato deve stare nei limiti di §3.2 **dopo** la pulizia.
+Every text that comes in (written, pasted, received from a writer) goes through `HandbookText.Clean`: it removes the codes of §4.1, control characters except `\n`, trailing spaces on lines, more than two consecutive empty lines, and normalises `\r\n` to `\n`. A title also loses its line breaks. The result must fit the limits of §3.2 **after** cleaning.
 
-## 5. Il lettore (M11.3)
+## 5. The reader (M11.3)
 
-### 5.1 Chi vede che cosa
+### 5.1 Who sees what
 
-Ogni membro con l'addon vede tutte le pagine vive e non `tpl`, anche offline, dall'ultima sincronizzazione (HB-04). Gli scrittori vedono in più le pagine `tpl` (segnate *Template, not yet published*) e i pulsanti dell'editor. Non ci sono pagine per soli ufficiali: il manuale è della gilda, e i record arrivano a tutti (una pagina riservata sarebbe solo una regola dell'interfaccia, come in SPEC-10 Q17); chi vuole tenere un testo fra ufficiali usa le note estese di M8.
+Every member with the addon sees all the live, non-`tpl` pages, even offline, from the last synchronisation (HB-04). Writers also see the `tpl` pages (marked *Template, not yet published*) and the editor buttons. There are no officers-only pages: the handbook belongs to the guild, and the records arrive to everyone (a reserved page would be only an interface rule, as in SPEC-10 Q17); whoever wants to keep a text among officers uses the extended notes of M8.
 
-### 5.2 La vista *Handbook*
+### 5.2 The *Handbook* view
 
-- **A sinistra, l'elenco** delle pagine per `order`, poi titolo: il titolo, il segno *Updated* (§5.4) e, per gli scrittori, *Template* o *Over the limit*. La casella di ricerca è quella del pannello, a destra delle schede, come nelle altre viste ([SPEC-04 §2](SPEC-04-ui-guild-tab-shell.md#2-il-pannello)); con almeno 2 caratteri i risultati prendono il posto dell'elenco; in fondo, per gli scrittori, *New page* e, per gli ufficiali, *Writers* (§3.3). Le frecce su e giù accanto a una pagina (scrittori) cambiano `order` scrivendo una revisione della pagina.
-- **A destra, il lettore**: il titolo, sotto "Updated <data> by <nome>", poi il testo (§4.2), in un'area che scorre. Per gli scrittori *Edit*, *Revisions*, *Delete* (con un secondo clic **Confirm**: "Delete this page for the whole guild?").
-- **Senza pagine**: "No handbook pages yet." per i membri; per gli scrittori anche *Create the default pages* (§7.1), finché la semina non è avvenuta.
-- **La pagina del loot** (`P:loot`) ha sopra il testo la parte fissa di §8.
-- `/accord handbook <slug>` apre la vista su una pagina; `/accord handbook` sull'ultima letta o sulla prima.
-- **Fatto in M11.3**: elenco, ricerca, segni, *Mark all as read*, il lettore con *Back*, il comando.
-- **Fatto in M11.4**: *New page* e *Writers* sotto l'elenco; le frecce sono sulla pagina **scelta**, al posto del suo segno; *Edit*, *Revisions* e *Delete* sono sotto il testo. Una pagina nuova va dopo l'ultima (`order` + 5). Spostare scrive di norma **una** revisione (della pagina o della vicina, con un `order` che la mette al suo posto); solo se gli `order` uguali non lasciano posto le pagine si rinumerano (`Handbook:MovePlan`). *Writers* è un menu dei gradi 1–9: quelli degli ufficiali si leggono ma non si tolgono.
-- **Fatto in M11.5**: *Create the default pages* al centro della vista vuota (§7). La parte fissa della pagina del loot è arrivata con M11.6 (§8).
+- **On the left, the list** of pages by `order`, then title: the title, the *Updated* mark (§5.4) and, for writers, *Template* or *Over the limit*. The search box is the panel's, to the right of the tabs, as in the other views ([SPEC-04 §2](SPEC-04-ui-guild-tab-shell.md#2-il-pannello)); with at least 2 characters the results take the place of the list; at the bottom, for writers, *New page* and, for officers, *Writers* (§3.3). The up and down arrows next to a page (writers) change `order` by writing a revision of the page.
+- **On the right, the reader**: the title, below "Updated <date> by <name>", then the text (§4.2), in a scrolling area. For writers *Edit*, *Revisions*, *Delete* (with a second click **Confirm**: "Delete this page for the whole guild?").
+- **Without pages**: "No handbook pages yet." for members; for writers also *Create the default pages* (§7.1), until seeding has happened.
+- **The loot page** (`P:loot`) has above the text the fixed part of §8.
+- `/accord handbook <slug>` opens the view on a page; `/accord handbook` on the last read or the first.
+- **Done in M11.3**: list, search, marks, *Mark all as read*, the reader with *Back*, the command.
+- **Done in M11.4**: *New page* and *Writers* under the list; the arrows are on the **chosen** page, in place of its mark; *Edit*, *Revisions* and *Delete* are under the text. A new page goes after the last (`order` + 5). Moving normally writes **one** revision (of the page or of its neighbour, with an `order` that puts it in place); only if equal `order`s leave no room are the pages renumbered (`Handbook:MovePlan`). *Writers* is a menu of ranks 1–9: those of the officers can be read but not removed.
+- **Done in M11.5**: *Create the default pages* in the middle of the empty view (§7). The fixed part of the loot page arrived with M11.6 (§8).
 
-### 5.3 Storia della navigazione
+### 5.3 Navigation history
 
-*Back* torna alla pagina precedente aperta da un collegamento (al massimo 20 passi, solo in memoria).
+*Back* returns to the previous page opened from a link (at most 20 steps, in memory only).
 
-### 5.4 Il segno "aggiornata"
+### 5.4 The "updated" mark
 
-Una pagina è **aggiornata** quando la sua `rev` è più alta di `handbook.read[id]` dell'account e l'ultima revisione non è stata scritta da un personaggio dell'account stesso. Si toglie quando la pagina resta aperta nel lettore per 2 secondi (non con un passaggio veloce nell'elenco) o con *Mark all as read*. Al primo uso (nessun `read`) tutte le pagine sono aggiornate: un membro nuovo vede che c'è da leggere. Il numero delle pagine aggiornate compare sul pulsante della vista e, se l'interruttore `actions` è acceso, come una riga del Centro azioni (fornitore `handbook`, urgenza 1: "N handbook pages updated"); nessun avviso in chat per una pagina aggiornata. È il criterio di uscita di M11: un ufficiale cambia il regolamento, un membro che entra dopo lo legge segnato come aggiornato.
+A page is **updated** when its `rev` is higher than the account's `handbook.read[id]` and the last revision was not written by a character of the account itself. It is removed when the page stays open in the reader for 2 seconds (not with a quick pass in the list) or with *Mark all as read*. On first use (no `read`) all pages are updated: a new member sees there is something to read. The number of updated pages appears on the view's button and, if the `actions` switch is on, as an Action Center row (provider `handbook`, urgency 1: "N handbook pages updated"); no chat notice for an updated page. This is the M11 exit criterion: an officer changes the rules, a member who joins later reads them marked as updated.
 
-## 6. L'editor (M11.4)
+## 6. The editor (M11.4)
 
-Solo per gli scrittori (`Handbook.IsWriter`), dentro la vista *Handbook* (`UI/HandbookEditor.lua`, M11.4). L'editor prende tutta la vista finché è aperto; chi smette di essere scrittore lo perde subito (la bozza resta).
+Only for writers (`Handbook.IsWriter`), inside the *Handbook* view (`UI/HandbookEditor.lua`, M11.4). The editor takes the whole view while it is open; whoever stops being a writer loses it at once (the draft stays).
 
-- **Titolo** (una riga) e **testo** (casella a più righe che scorre, `EditBox` con `SetMultiLine`). Le caselle **non** hanno `SetMaxBytes` né `SetMaxLetters`: taglierebbero in silenzio un testo incollato, anche uno che dopo la pulizia ci sta (un link a un oggetto è molto più lungo del suo nome). Il limite si vede dal conteggio e da **Save** spento.
-- **Lunghezza contro il limite**, sempre visibile e dopo la pulizia di §4.4: "3 120 / 4 000 bytes", e il totale del manuale "21 400 / 32 000". Oltre il limite il numero diventa del colore di errore e **Save** è spento, con il motivo ("Too long by 120 bytes"). Spengono **Save** anche il titolo vuoto o oltre `TITLE_MAX`, il totale del manuale e le 20 pagine (`Handbook:Check`).
-- **Preview**: un pulsante alterna la casella e l'anteprima del lettore (§4.2), con i collegamenti a pagine mancanti segnati.
-- **Save** scrive la revisione (§3.5 per la modifica sopra una revisione cambiata; anche una cancellazione arrivata nel frattempo si mostra così). Senza modifiche non scrive nulla, salvo pubblicare un modello. **Keep mine** scrive sopra la revisione mostrata: se ne arriva un'altra prima del clic, si mostra quella. **Cancel** chiede conferma (un secondo clic) se il testo è cambiato. La **bozza** si tiene in `handbook.draft` a ogni cambio (una sola, per account; id `new` per una pagina nuova): se il gioco si chiude, all'apertura dell'editor sulla stessa pagina c'è *Restore draft*; una bozza offerta e non ripresa resta anche se si annulla una modifica fatta nel frattempo.
-- **Revisions**: l'elenco delle revisioni viste da questo client (§3.5): numero, autore, data, lunghezza, *lost* per quelle perse in un conflitto. Scegliendone una si vede l'anteprima; **Restore** la scrive come **revisione nuova** (`rev` = quella tenuta + 1), mai riportando indietro il numero: tutti i client la ricevono come una modifica qualsiasi.
-- Una pagina cancellata non compare nell'elenco, ma se il client ne ha le revisioni gli scrittori la trovano in *Deleted pages* (in fondo all'elenco), con *Restore*.
-- L'editor non si apre in combattimento; il salvataggio è sempre un clic.
+- **Title** (one line) and **text** (multi-line scrolling box, `EditBox` with `SetMultiLine`). The boxes do **not** have `SetMaxBytes` nor `SetMaxLetters`: they would silently cut a pasted text, even one that fits after cleaning (an item link is much longer than its name). The limit is seen in the count and in **Save** turned off.
+- **Length against the limit**, always visible and after the cleaning of §4.4: "3 120 / 4 000 bytes", and the handbook total "21 400 / 32 000". Beyond the limit the number takes the error colour and **Save** is off, with the reason ("Too long by 120 bytes"). **Save** is also turned off by an empty title or one beyond `TITLE_MAX`, by the handbook total and by the 20 pages (`Handbook:Check`).
+- **Preview**: a button toggles the box and the reader's preview (§4.2), with links to missing pages marked.
+- **Save** writes the revision (§3.5 for editing on top of a changed revision; a deletion that arrived in the meantime is also shown this way). Without changes it writes nothing, except publishing a template. **Keep mine** writes on top of the revision shown: if another arrives before the click, that one is shown. **Cancel** asks for confirmation (a second click) if the text changed. The **draft** is kept in `handbook.draft` at every change (only one, per account; id `new` for a new page): if the game closes, on opening the editor on the same page there is *Restore draft*; a draft offered and not taken up stays even if an edit made in the meantime is cancelled.
+- **Revisions**: the list of revisions seen by this client (§3.5): number, author, date, length, *lost* for those lost in a conflict. Choosing one shows the preview; **Restore** writes it as a **new revision** (`rev` = the held one + 1), never bringing the number back: all clients receive it like any edit.
+- A deleted page does not appear in the list, but if the client has its revisions the writers find it in *Deleted pages* (at the bottom of the list), with *Restore*.
+- The editor does not open in combat; saving is always one click.
 
-## 7. Le pagine predefinite (M11.5)
+## 7. The default pages (M11.5)
 
-### 7.1 I modelli
+### 7.1 The templates
 
-Sei pagine, con slug, `order` e titolo fissi; il corpo ha **solo intestazioni** e, sotto ognuna, una riga vuota (HB-03). I modelli sono in `Data/HandbookDefaults.lua`; titoli, intestazioni e testo del collegamento sono stringhe dell'interfaccia (`HANDBOOK_TPL_*` in `Locale`), quindi nella lingua dello scrittore che semina (inglese o italiano). Le intestazioni sono di livello 1 (`# `); nessuna parola della gilda del proprietario.
+Six pages, with fixed slug, `order` and title; the body has **only headings** and, under each, an empty line (HB-03). The templates are in `Data/HandbookDefaults.lua`; titles, headings and link text are interface strings (`HANDBOOK_TPL_*` in `Locale`), therefore in the language of the writer who seeds (English or Italian). The headings are level 1 (`# `); no word from the owner's guild.
 
-| Slug | `order` | Titolo (en / it) | Intestazioni (en) |
+| Slug | `order` | Title (en / it) | Headings (en) |
 |---|---|---|---|
 | `info` | 10 | Guild info / Informazioni sulla gilda | About us; Schedule; Communication; Officers |
 | `rules` | 20 | Rules / Regolamento | General; Chat; Raids and dungeons; Guild bank; Sanctions |
-| `faq` | 30 | FAQ / Domande frequenti | (una sola intestazione) Questions |
+| `faq` | 30 | FAQ / Domande frequenti | (a single heading) Questions |
 | `raid` | 40 | Raid management / Gestione dei raid | Schedule; Sign-ups; Composition and bench; Preparation; During the raid |
 | `roster` | 50 | Roster management / Gestione del roster | The season roster; Ranks; Alts; Inactivity |
 | `loot` | 60 | Loot management / Gestione del loot | Loot system; Rules; Questions |
 
-La pagina `roster`, sotto *The season roster*, ha una riga fissa del modello: `[[season]]`, il collegamento alla vista della season di M10 che, secondo la fonte `raid` scelta dagli ufficiali, mostra il roster di Accord o quello di FDCP (§8.6). La pagina `loot`, sotto *Loot system*, ha `[[season]]` con il testo "Loot follows the declared spec" / "Il loot segue la specializzazione dichiarata" (roadmap M11.6). Sono le uniche righe non vuote dei modelli: collegamenti, non testo della gilda.
+The `roster` page, under *The season roster*, has a fixed template line: `[[season]]`, the link to the M10 season view that, according to the `raid` source chosen by the officers, shows Accord's roster or FDCP's (§8.6). The `loot` page, under *Loot system*, has `[[season]]` with the text "Loot follows the declared spec" / "Il loot segue la specializzazione dichiarata" (roadmap M11.6). These are the only non-empty lines of the templates: links, not guild text.
 
-### 7.2 Una volta sola
+### 7.2 Only once
 
-- **Chi semina**: uno scrittore, con un clic su *Create the default pages* nella vista vuota (non in automatico all'accesso: due scrittori che entrano insieme non scrivono due volte, e una gilda che non vuole i modelli non li riceve). Il clic scrive le sei pagine con `tpl = true` e il record `seeded` (§7.3).
-- **Mai più**: il pulsante c'è solo se il client non vede né il record `seeded` né nessuna pagina (viva o cancellata). Una pagina predefinita cancellata resta un record `del` per sempre (§3.1), con una `rev` di almeno 2. Una semina tardiva (un client che non aveva ancora ricevuto né `seeded` né il `del`) scrive i modelli con `rev` 1, che perdono contro il `del` su ogni client che lo tiene, e il `del` arriva anche a lei con la sincronizzazione: la pagina non torna. Due semine contemporanee scrivono gli stessi id con `rev` 1 e vince la più recente, senza doppioni; un modello sostituito da un altro modello **non è un conflitto** (§3.5): nessuno ha perso un testo, quindi nessun avviso. M11.5 prova tutto nel simulatore.
-- **Un modello diventa pagina** al primo salvataggio di uno scrittore, che toglie `tpl`. Un modello non salvato non si mostra ai membri e non conta nei limiti delle pagine vive per i membri (conta per `MAX_PAGES` e `TOTAL_MAX`).
+- **Who seeds**: a writer, with a click on *Create the default pages* in the empty view (not automatically at login: two writers who enter together do not write twice, and a guild that does not want the templates does not receive them). The click writes the six pages with `tpl = true` and the `seeded` record (§7.3).
+- **Never again**: the button exists only if the client sees neither the `seeded` record nor any page (live or deleted). A deleted default page stays a `del` record forever (§3.1), with a `rev` of at least 2. A late seeding (a client that had not yet received either `seeded` or the `del`) writes the templates with `rev` 1, which lose against the `del` on every client that holds it, and the `del` also reaches it through synchronisation: the page does not come back. Two simultaneous seedings write the same ids with `rev` 1 and the more recent wins, without duplicates; a template replaced by another template **is not a conflict** (§3.5): nobody lost a text, so no notice. M11.5 tests everything in the simulator.
+- **A template becomes a page** at the first save by a writer, which removes `tpl`. An unsaved template is not shown to members and does not count in the live-page limits for members (it counts for `MAX_PAGES` and `TOTAL_MAX`).
 
-### 7.3 Il record `seeded`
+### 7.3 The `seeded` record
 
-Nell'insieme `handbook`, id `seeded`: `{ at = ora della semina, by = versione dell'addon }`, scritto da uno scrittore, mai cancellato, stesse regole di HBK-01. Serve a chi non ha ancora ricevuto le pagine (riepilogo per autore) a non proporre la semina; per non seminare prima della sincronizzazione il pulsante aspetta `HandbookDefaults.SEED_WAIT` (120 s) dall'accesso (anche dopo un `/reload`) o dall'ingresso in una gilda, il tempo in cui il primo `HELLO` ha di norma avuto risposta; il client non controlla la risposta in sé.
+In the `handbook` set, id `seeded`: `{ at = seeding time, by = addon version }`, written by a writer, never deleted, same rules as HBK-01. It serves whoever has not yet received the pages (per-author digest) not to propose seeding; so as not to seed before synchronisation the button waits `HandbookDefaults.SEED_WAIT` (120 s) from login (also after a `/reload`) or from entering a guild, the time in which the first `HELLO` has normally been answered; the client does not check the answer itself.
 
-## 8. La pagina del loot (M11.6)
+## 8. The loot page (M11.6)
 
-La pagina `P:loot` è una pagina come le altre (testo degli scrittori, modello di §7.1) con, sopra il testo, una **parte fissa** costruita da `UI/LootPage.lua` con i dati di `guildcfg` e del riconoscimento degli addon. Se la pagina `loot` è stata cancellata, la parte fissa resta raggiungibile dalla vista *Raid* (sezione *Loot*), così le scelte degli ufficiali non si perdono.
+The `P:loot` page is a page like the others (the writers' text, template of §7.1) with, above the text, a **fixed part** built by `UI/LootPage.lua` with the data from `guildcfg` and from addon recognition. If the `loot` page has been deleted, the fixed part stays reachable from the *Raid* view (*Loot* section), so the officers' choices are not lost.
 
-### 8.1 Il record `loot` di `guildcfg`
+### 8.1 The `loot` record of `guildcfg`
 
-Un quarto record di `guildcfg`, scritto solo da ufficiali e Guild Master (NET-12, `authorAny`), dietro `raid`:
+A fourth `guildcfg` record, written only by officers and Guild Master (NET-12, `authorAny`), behind `raid`:
 
-| Campo | Valori | Note |
+| Field | Values | Notes |
 |---|---|---|
-| `system` | `rolls` \| `softres` \| `council` \| `dkp` \| `credits` \| `other` \| `none` | il **sistema di loot** della gilda; predefinito `none` (non detto) |
-| `systemName` | 1–32 byte | solo con `system = other` |
-| `addon` | un id di `Integrations.KNOWN` di tipo `loot` o `both` \| `other` \| `none` | l'**addon del loot**; predefinito `none` |
-| `addonName` | 1–32 byte | solo con `addon = other` |
-| `addonFolder` | 1–64 byte, lettere, cifre, `_`, `-` e `.` | solo con `addon = other`: la cartella dell'addon, per il riconoscimento (§8.3) |
-| `url` | indirizzo CurseForge, 1–120 byte | solo con `addon = other` (§8.4) |
+| `system` | `rolls` \| `softres` \| `council` \| `dkp` \| `credits` \| `other` \| `none` | the guild's **loot system**; default `none` (not said) |
+| `systemName` | 1–32 bytes | only with `system = other` |
+| `addon` | an id of `Integrations.KNOWN` of type `loot` or `both` \| `other` \| `none` | the **loot addon**; default `none` |
+| `addonName` | 1–32 bytes | only with `addon = other` |
+| `addonFolder` | 1–64 bytes, letters, digits, `_`, `-` and `.` | only with `addon = other`: the addon's folder, for recognition (§8.3) |
+| `url` | CurseForge address, 1–120 bytes | only with `addon = other` (§8.4) |
 
-Un record con altri campi o valori si rifiuta (`owner`). Senza record vale `none` e `none`; se però la fonte `loot` di `sources` è già `fdcp` (scelta fatta prima di M11.6) l'addon conta come FDCP, perché è la stessa scelta. Con `other` i tre campi sono tutti obbligatori. I nomi dei sistemi nell'interfaccia: *Rolls (MS/OS)*, *Soft reserve*, *Loot council*, *DKP*, *Credits*, *Other*; nessun sistema d'asta d'oro (GDKP, vietato su Forever secondo la nota del sondaggio, [M11](../roadmap/M11-loot-handbook.md#addons-on-wow-forever)), che si può scrivere solo come *Other* dalla gilda.
+A record with other fields or values is rejected (`owner`). Without a record `none` and `none` apply; if however the `loot` source of `sources` is already `fdcp` (a choice made before M11.6) the addon counts as FDCP, because it is the same choice. With `other` the three fields are all mandatory. The system names in the interface: *Rolls (MS/OS)*, *Soft reserve*, *Loot council*, *DKP*, *Credits*, *Other*; no gold auction system (GDKP, forbidden on Forever according to the poll note, [M11](../roadmap/M11-loot-handbook.md#addons-on-wow-forever)), which the guild can write only as *Other*.
 
-**Qualunque addon di CurseForge** (risposta del proprietario a SPEC-10 Q30, 2026-11-26). Oltre agli addon di `KNOWN`, la gilda può scegliere come addon del loot qualunque addon di loot pubblicato su CurseForge, con `addon = other`: un ufficiale scrive il nome (`addonName`), la cartella (`addonFolder`) e l'indirizzo CurseForge (`url`). Per un addon così Accord fa solo il **livello 0**: lo stato su questo client (`Integrations:Detect` sulla cartella data) e chi lo ha caricato (§8.3). Il **livello 1**, la lettura dei suoi dati, resta per gli addon con un'API pubblica documentata e un provider nel codice di Accord, oggi solo FDCP (regole d'integrazione di [M10](../roadmap/M10-calendar-raids.md#integration-rules-owner-2026-11-24)); un addon che ne pubblica una si aggiunge a `KNOWN` con un passo suo.
+**Any CurseForge addon** (owner's answer to SPEC-10 Q30, 2026-11-26). Beyond the `KNOWN` addons, the guild can choose as loot addon any loot addon published on CurseForge, with `addon = other`: an officer writes the name (`addonName`), the folder (`addonFolder`) and the CurseForge address (`url`). For such an addon Accord does only **level 0**: the state on this client (`Integrations:Detect` on the data folder) and who has loaded it (§8.3). **Level 1**, reading its data, stays for addons with a documented public API and a provider in Accord's code, today only FDCP (integration rules of [M10](../roadmap/M10-calendar-raids.md#integration-rules-owner-2026-11-24)); an addon that publishes one is added to `KNOWN` with a step of its own.
 
-**Una sola fonte per dato.** La fonte `loot` di `sources` (`none` | `fdcp`, M10.2) dice da dove Accord legge i crediti e le regole; l'addon del loot dice che cosa usa la gilda. Da M11.6 si scelgono **insieme**, nella parte fissa della pagina del loot (la vista *Raid* mostra la scelta e rimanda lì): scegliere FDCP come addon scrive anche `sources.loot = fdcp`, scegliere un altro addon o nessuno scrive `sources.loot = none`, nella stessa operazione (due record, lo stesso clic). Finché c'è un record `loot`, è lui a decidere la fonte (`Integrations:Source("loot")`): un client che riceve `sources.loot = fdcp` con `loot.addon ≠ fdcp` (due ufficiali insieme) mostra l'addon e non legge FDCP, e con `loot.addon = fdcp` lo legge. È la proposta di SPEC-10 Q30.
+**One source per datum.** The `loot` source of `sources` (`none` | `fdcp`, M10.2) says where Accord reads credits and rules from; the loot addon says what the guild uses. From M11.6 they are chosen **together**, in the fixed part of the loot page (the *Raid* view shows the choice and points there): choosing FDCP as addon also writes `sources.loot = fdcp`, choosing another addon or none writes `sources.loot = none`, in the same operation (two records, the same click). While there is a `loot` record, it decides the source (`Integrations:Source("loot")`): a client that receives `sources.loot = fdcp` with `loot.addon ≠ fdcp` (two officers together) shows the addon and does not read FDCP, and with `loot.addon = fdcp` it reads it. This is the SPEC-10 Q30 proposal.
 
-### 8.2 La parte fissa
+### 8.2 The fixed part
 
-Dall'alto:
+From the top:
 
-1. **Loot system**: il nome del sistema (o "Not set" per gli scrittori; per i membri la riga non c'è).
-2. **Loot addon**: il nome dell'addon scelto, con lo stato su **questo** client: *Loaded* (con la versione), *Not loaded*, *Not installed* o *Folder not confirmed* (dal riconoscimento di M10.2, `Integrations:Detect`); per FDCP anche *Open FDCP*.
-3. **Download**: l'indirizzo in una casella di sola lettura da copiare (§8.4), se l'addon non è caricato su questo client o sempre per gli scrittori.
+1. **Loot system**: the system name (or "Not set" for writers; for members the row is absent).
+2. **Loot addon**: the name of the chosen addon, with the state on **this** client: *Loaded* (with the version), *Not loaded*, *Not installed* or *Folder not confirmed* (from the M10.2 recognition, `Integrations:Detect`); for FDCP also *Open FDCP*.
+3. **Download**: the address in a read-only box to copy (§8.4), if the addon is not loaded on this client or always for writers.
 4. **Who has it** (§8.3).
-5. **FDCP rules** (§8.6), solo con `sources.loot = fdcp`.
-6. Senza addon scelto, solo il suggerimento di §8.5.
+5. **FDCP rules** (§8.6), only with `sources.loot = fdcp`.
+6. Without a chosen addon, only the suggestion of §8.5.
 
-Gli ufficiali vedono *Change* accanto a sistema e addon (senza addon scelto: *Choose a loot addon*, accanto a *Choose FDCP*): un modulo con un menu dei valori di §8.1 e, per *Other*, il nome (del sistema, o dell'addon con cartella e indirizzo). Il cambio è un clic su *Save* (nessuna conferma: si può sempre cambiare di nuovo).
+Officers see *Change* next to system and addon (without a chosen addon: *Choose a loot addon*, next to *Choose FDCP*): a form with a menu of the values of §8.1 and, for *Other*, the name (of the system, or of the addon with folder and address). The change is a click on *Save* (no confirmation: it can always be changed again).
 
-**Fatto in M11.6** (`Data/Loot.lua`, `UI/LootPage.lua`). La parte fissa scorre insieme al testo. La vista *Raid* la ospita (pulsante *Loot page*) ogni volta che il personaggio non può leggere `P:loot`: cancellata, mai creata, o ancora un modello per un membro; altrimenti il pulsante apre la pagina del manuale.
+**Done in M11.6** (`Data/Loot.lua`, `UI/LootPage.lua`). The fixed part scrolls together with the text. The *Raid* view hosts it (*Loot page* button) whenever the character cannot read `P:loot`: deleted, never created, or still a template for a member; otherwise the button opens the handbook page.
 
-### 8.3 Chi ha l'addon
+### 8.3 Who has the addon
 
-Dal censimento degli addon di M9.9 attraverso `Integrations:Holders(id)` (M10.2, [SPEC-14 §3.4](SPEC-14-calendar-raids-season.md#34-chi-ha-gli-addon-in-gilda-m102)), per l'addon scelto (di `KNOWN`; con `other` si cerca la cartella `addonFolder`, senza maiuscole, tra le cartelle del censimento, e se non si trova la riga lo dice):
+From the addon census of M9.9 through `Integrations:Holders(id)` (M10.2, [SPEC-14 §3.4](SPEC-14-calendar-raids-season.md#34-chi-ha-gli-addon-in-gilda-m102)), for the chosen addon (from `KNOWN`; with `other` the `addonFolder` folder is searched, case-insensitively, among the census folders, and if not found the row says so):
 
-- **tutti** vedono il conteggio: "14 of 22 members who share their list have it loaded", con le versioni più usate;
-- **ufficiali e Guild Master** vedono **chi** lo ha, con la versione, e **chi non ce l'ha**: gli account della gilda che condividono l'elenco e non lo hanno caricato, e a parte quanti non condividono o non hanno Accord (mai contati come mancanti); ognuno vede sempre la propria riga. È la regola di `Census:Who` (`Census.NAMES_VISIBLE_TO`, SPEC-10 Q11, Q17), non una nuova: SPEC-10 Q31.
-- Con il censimento spento, nessuno che condivide, o il giocatore che non condivide, una riga lo dice invece di una tabella vuota.
-- **Senza addon scelto non si controlla nulla**: nessuna chiamata a `Integrations:Holders` e nessuna riga (criterio di M11.6).
+- **everyone** sees the count: "14 of 22 members who share their list have it loaded", with the most used versions;
+- **officers and Guild Master** see **who** has it, with the version, and **who does not**: the guild's accounts that share the list and have not loaded it, and separately how many do not share or do not have Accord (never counted as missing); everyone always sees their own row. This is the rule of `Census:Who` (`Census.NAMES_VISIBLE_TO`, SPEC-10 Q11, Q17), not a new one: SPEC-10 Q31.
+- With the census off, nobody sharing, or the player not sharing, a row says so instead of an empty table.
+- **Without a chosen addon nothing is checked**: no call to `Integrations:Holders` and no row (M11.6 criterion).
 
-La parte non scrive e non manda nulla: legge il censimento che c'è già.
+The part writes and sends nothing: it reads the census that already exists.
 
-### 8.4 L'indirizzo di download
+### 8.4 The download address
 
-- Per un addon di `KNOWN` l'indirizzo è **dell'addon Accord**, non della gilda: un campo `url` nuovo di `Integrations.KNOWN` (la pagina pubblica del progetto: CurseForge, GitHub, Wago o WoWInterface), scritto e controllato nel codice. FDCP: `https://github.com/Finland6738/finland-dragon-credit-points/releases`; Gargul, RaidCore e TLC - Loot Council: la loro pagina di CurseForge (`/wow/addons/gargul`, `/raidcore`, `/tlc-loot-council`, trovate con una ricerca il 2026-11-26, da aprire in M11.8). Un addon di `KNOWN` senza `url` non mostra la casella. La cartella di TLC (`TLC`) è un'ipotesi non confermata.
-- Per `other` l'indirizzo lo scrive un ufficiale, e si accetta solo se comincia con `https://` e il nome del sito è uno di `Loot.URL_HOSTS` = `www.curseforge.com`, `curseforge.com`: **solo CurseForge** (risposta del proprietario a SPEC-10 Q32, 2026-11-26); altrimenti il record si rifiuta (`owner`), sia da chi scrive sia da chi riceve. Niente spazi, `|` o caratteri di controllo.
-- La casella è di **sola lettura** (come in *About*: si seleziona al clic e torna com'era se il giocatore ci scrive); il gioco non apre il browser. Sopra: "Copy this address into your browser. Install addons only from sources you trust."
+- For a `KNOWN` addon the address belongs to **the Accord addon**, not to the guild: a new `url` field of `Integrations.KNOWN` (the project's public page: CurseForge, GitHub, Wago or WoWInterface), written and checked in the code. FDCP: `https://github.com/Finland6738/finland-dragon-credit-points/releases`; Gargul, RaidCore and TLC - Loot Council: their CurseForge page (`/wow/addons/gargul`, `/raidcore`, `/tlc-loot-council`, found with a search on 2026-11-26, to be opened in M11.8). A `KNOWN` addon without `url` shows no box. The TLC folder (`TLC`) is an unconfirmed guess.
+- For `other` the address is written by an officer, and is accepted only if it begins with `https://` and the site name is one of `Loot.URL_HOSTS` = `www.curseforge.com`, `curseforge.com`: **CurseForge only** (owner's answer to SPEC-10 Q32, 2026-11-26); otherwise the record is rejected (`owner`), both by the writer and by the receiver. No spaces, `|` or control characters.
+- The box is **read-only** (as in *About*: it is selected on click and goes back as it was if the player types in it); the game does not open the browser. Above: "Copy this address into your browser. Install addons only from sources you trust."
 
-### 8.5 Il suggerimento di FDCP
+### 8.5 The FDCP suggestion
 
-Con `addon = none` la parte fissa **non mostra nulla sugli addon** (nessuno stato, conteggio o casella) e, **solo agli scrittori** (SPEC-10 Q33), una riga della lingua dell'interfaccia: "No loot addon chosen. Finland Dragon Credit Points (FDCP), from the same family as Accord, keeps loot credits and can be read here." / "Nessun addon del loot scelto. Finland Dragon Credit Points (FDCP), della stessa famiglia di Accord, tiene i crediti del loot e si può leggere qui.", con l'indirizzo di FDCP nella casella di §8.4 e *Choose FDCP* per gli ufficiali. È una chiave di `Locale` (`LOOT_SUGGEST_FDCP`), non un dato della gilda: non si manda, non si salva e non entra nel testo della pagina.
+With `addon = none` the fixed part **shows nothing about addons** (no state, count or box) and, **only to writers** (SPEC-10 Q33), a line in the interface language: "No loot addon chosen. Finland Dragon Credit Points (FDCP), from the same family as Accord, keeps loot credits and can be read here." / "Nessun addon del loot scelto. Finland Dragon Credit Points (FDCP), della stessa famiglia di Accord, tiene i crediti del loot e si può leggere qui.", with FDCP's address in the box of §8.4 and *Choose FDCP* for officers. It is a `Locale` key (`LOOT_SUGGEST_FDCP`), not guild data: it is not sent, not saved and does not enter the page text.
 
-### 8.6 FDCP accanto alla pagina
+### 8.6 FDCP next to the page
 
-Già fatto in M11.7 ([ADR 0022](../adr/0022-integrations-with-raid-and-loot-addons.md), `Data/FDCP.lua`, `UI/Raid.lua`): con la fonte `loot` = `fdcp` e FDCP al livello 1 (`API_VERSION == 1`) la vista *Raid* mostra il **riassunto delle regole** (`FDCP.Rules()`: preset, metrica, crediti iniziali, costi per categoria e numero di partecipanti o *council*, moltiplicatore della risposta, ingresso tardivo, effetto della panchina, penalità, modo di assegnazione) e i propri crediti e posto in coda, e la scheda del membro *Loot (FDCP)*.
+Already done in M11.7 ([ADR 0022](../adr/0022-integrations-with-raid-and-loot-addons.md), `Data/FDCP.lua`, `UI/Raid.lua`): with the `loot` source = `fdcp` and FDCP at level 1 (`API_VERSION == 1`) the *Raid* view shows the **rules summary** (`FDCP.Rules()`: preset, metric, starting credits, costs per category and number of participants or *council*, response multiplier, late entry, bench effect, penalties, assignment mode) and one's own credits and queue position, and the *Loot (FDCP)* member card.
 
-**Che cosa si sposta in M11.6:**
+**What moves in M11.6:**
 
-- il **riassunto delle regole** passa dalla vista *Raid* alla parte fissa della pagina del loot (punto 5 di §8.2), in sola lettura, **mai copiato nel testo della pagina** (non entra in `body`, non si manda: si rilegge da FDCP a ogni apertura); sul client di un membro è il preset predefinito del Patto, e la riga lo dice ("FDCP shows members the preset's default rules; officers see the guild's", finché FDCP non dà le regole della gilda, richiesta F5);
-- i **propri crediti e posto in coda** compaiono anche nella parte fissa, sotto le regole;
-- la vista *Raid* tiene la scelta della fonte `raid`, il pool, la formazione e la panchina, e al posto del riassunto un collegamento "Loot rules are on the handbook's loot page";
-- la scelta della fonte `loot` si sposta nella pagina del loot (§8.1);
-- al livello 0 (FDCP presente ma API sconosciuta) la parte fissa mostra solo stato, versione e *Open FDCP*; FDCP assente: *Not installed* e la casella di download.
+- the **rules summary** moves from the *Raid* view to the fixed part of the loot page (point 5 of §8.2), read-only, **never copied into the page text** (it does not enter `body`, is not sent: it is re-read from FDCP at every opening); on a member's client it is the Pact's default preset, and the row says so ("FDCP shows members the preset's default rules; officers see the guild's", until FDCP gives the guild's rules, request F5);
+- **one's own credits and queue position** also appear in the fixed part, under the rules;
+- the *Raid* view keeps the choice of the `raid` source, the pool, the lineup and the bench, and in place of the summary a link "Loot rules are on the handbook's loot page";
+- the choice of the `loot` source moves to the loot page (§8.1);
+- at level 0 (FDCP present but API unknown) the fixed part shows only state, version and *Open FDCP*; FDCP absent: *Not installed* and the download box.
 
-Le callback di FDCP restano registrate solo finché FDCP è una fonte (ADR 0022 punto 8); `RULES_CHANGED` e `CREDITS_CHANGED` ridisegnano la parte fissa se è aperta.
+FDCP's callbacks stay registered only while FDCP is a source (ADR 0022 point 8); `RULES_CHANGED` and `CREDITS_CHANGED` redraw the fixed part if it is open.
 
-## 9. FDCP: che cosa dà al client di un membro e di un ufficiale
+## 9. FDCP: what it gives to a member's and an officer's client
 
-Dall'API pubblica di FDCP (`FinlandDragonCreditPointsAPI`, `API_VERSION` 1, passo M8-1 di FDCP, sua ADR 0009). Il client di un ufficiale legge il registro di FDCP (`GetSource() = "LEDGER"`); quello di un membro solo la fotografia dei crediti che un ufficiale ha mandato (`"SNAPSHOT"`).
+From FDCP's public API (`FinlandDragonCreditPointsAPI`, `API_VERSION` 1, step M8-1 of FDCP, its ADR 0009). An officer's client reads the FDCP ledger (`GetSource() = "LEDGER"`); a member's only the snapshot of credits that an officer sent (`"SNAPSHOT"`).
 
-| Dato | Funzione | Client di un membro | Client di un ufficiale | Dove in Accord |
+| Datum | Function | Member's client | Officer's client | Where in Accord |
 |---|---|---|---|---|
-| Stato, versione, fonte | `IsReady`, `GetVersion`, `GetSource` | sì | sì | livello (M10.2), righe di stato |
-| Season | `GetSeason` | sì | sì | vista *Season* |
-| Pool: main, fazione, classe, ruolo, MS1, stato, alt | `GetPool`, `GetMember` | solo i main che giocano | tutti | vista *Season*, conteggi |
-| MS2, OS, gemello (`twin`), disponibilità dichiarata (`avail`) | `GetPool` | **no** (richiesta F1) | sì | conteggi, mappa della disponibilità |
-| Crediti, posto in coda | `GetCredits`, `GetCreditList` | sì, gli stessi | sì | scheda del membro, pagina del loot |
-| Serata: formazione e panchina | `GetNight` | **no** (`nil`, richiesta F2) | sì | vista *Events*, vista *Raid* |
-| Regole della gilda | `GetRules` | **no**: i predefiniti del preset Patto (`source = "DEFAULT"`, richiesta F5) | sì (`source = "GUILD"`) | pagina del loot (§8.6) |
-| Callback | `RegisterCallback` | sì | sì | ridisegno, solo finché FDCP è una fonte |
-| Presenze e assenze, nota del roster, registro, audit, consiglio | — | mai | mai (non esposti) | — |
+| State, version, source | `IsReady`, `GetVersion`, `GetSource` | yes | yes | level (M10.2), state rows |
+| Season | `GetSeason` | yes | yes | *Season* view |
+| Pool: main, faction, class, role, MS1, state, alt | `GetPool`, `GetMember` | only the mains who play | all | *Season* view, counts |
+| MS2, OS, twin (`twin`), declared availability (`avail`) | `GetPool` | **no** (request F1) | yes | counts, availability map |
+| Credits, queue position | `GetCredits`, `GetCreditList` | yes, the same | yes | member card, loot page |
+| Night: lineup and bench | `GetNight` | **no** (`nil`, request F2) | yes | *Events* view, *Raid* view |
+| Guild rules | `GetRules` | **no**: the Pact preset defaults (`source = "DEFAULT"`, request F5) | yes (`source = "GUILD"`) | loot page (§8.6) |
+| Callbacks | `RegisterCallback` | yes | yes | redraw, only while FDCP is a source |
+| Attendance and absences, roster note, ledger, audit, council | — | never | never (not exposed) | — |
 
-Accord non chiede a FDCP nulla di nuovo per M11: le richieste di [FDCP-API-requests](../integrations/FDCP-API-requests.md) restano quelle (F5 è quella che serve alla pagina del loot). Accord non salva e non manda nulla di ciò che legge da FDCP (ADR 0022 punto 9).
+Accord asks FDCP for nothing new for M11: the requests of [FDCP-API-requests](../integrations/FDCP-API-requests.md) stay those (F5 is the one the loot page needs). Accord saves and sends nothing of what it reads from FDCP (ADR 0022 point 9).
 
-## 10. Gli addon di loot e di roster su Forever
+## 10. Loot and roster addons on Forever
 
-Il sondaggio è nel file della milestone ([M11, Addons on WoW Forever](../roadmap/M11-loot-handbook.md#addons-on-wow-forever)), aggiornato in M11.1 (2026-11-26) dalle pagine pubbliche. In breve:
+The survey is in the milestone file ([M11, Addons on WoW Forever](../roadmap/M11-loot-handbook.md#addons-on-wow-forever)), updated in M11.1 (2026-11-26) from the public pages. In brief:
 
-- **Nessun addon di loot** oltre a FDCP ha un'API pubblica documentata per altri addon: tutti restano al **livello 0** (ADR 0022 punto 3).
-- Confermati su Forever dalla loro pagina: **Gargul** (file Forever del 2026-11-24), **RaidCore** (Interface 16001, 2026-10-26), e il nuovo **TLC - Loot Council** (2026-11-19, "built and tested" per Forever), che M11.6 aggiunge a `Integrations.KNOWN` con la cartella non confermata.
-- **WLC**, **Forever Loot Manager**, **NostalgiaForeverLC** e **RollForMe** non sono stati ritrovati in questo sondaggio: restano in `KNOWN` (un addon con una cartella sbagliata semplicemente non si trova) finché la prova in gioco di M11.8 non dice altro.
-- Non girano su Forever (nessuna versione Forever sulla pagina): l'estensione Loot Council di Gargul, MeltdownLC, LootReserve; RCLootCouncil resta senza file Forever.
-- Le cartelle confermate restano solo quella di FDCP; le altre si confermano in gioco (M11.8, come previsto da M10.2).
+- **No loot addon** besides FDCP has a documented public API for other addons: all stay at **level 0** (ADR 0022 point 3).
+- Confirmed on Forever from their page: **Gargul** (Forever file of 2026-11-24), **RaidCore** (Interface 16001, 2026-10-26), and the new **TLC - Loot Council** (2026-11-19, "built and tested" for Forever), which M11.6 adds to `Integrations.KNOWN` with the folder unconfirmed.
+- **WLC**, **Forever Loot Manager**, **NostalgiaForeverLC** and **RollForMe** were not found in this survey: they stay in `KNOWN` (an addon with a wrong folder is simply not found) until the M11.8 in-game trial says otherwise.
+- They do not run on Forever (no Forever version on the page): the Loot Council extension of Gargul, MeltdownLC, LootReserve; RCLootCouncil stays without a Forever file.
+- The confirmed folders remain only FDCP's; the others are confirmed in the game (M11.8, as planned by M10.2).
 
-## 11. Test per passo
+## 11. Tests per step
 
-| Passo | File | Casi |
+| Step | File | Cases |
 |---|---|---|
-| M11.2 | `Tests/test_handbook.lua` | una pagina di un non scrittore si rifiuta (`authority`), anche come revisione; un grado scelto scrive, un grado rinominato no; un ex scrittore: le pagine restano, le revisioni nuove no; due modifiche della stessa revisione tengono la più recente su tutti i client e l'autore della perdente ha l'avviso e la revisione `lost`; salvare sopra una revisione cambiata non sostituisce in silenzio; limiti (corpo, titolo, pagine, totale, ritmo); revisioni locali (5) senza traffico; riepilogo a parte ignorato da un client che non lo conosce; richieste servite una volta su `GUILD` a più client; traffico nel simulatore (§3.7); interruttore spento |
-| M11.3 | `Tests/test_handbook_view.lua` (testo e vista) | blocchi, elenchi, collegamenti (vivi, mancanti, a sezione, `[[season]]`), escape HTML, nessun `|`; ricerca senza maiuscole e accenti; lettura offline; il segno "aggiornata" si toglie leggendo e non per le proprie modifiche |
-| M11.4 | `Tests/test_handbook_editor.lua` | un testo oltre il limite non si salva (dopo la pulizia); anteprima; bozza; *Restore* crea una revisione nuova; pagina cancellata ripristinata |
-| M11.5 | `Tests/test_handbook_defaults.lua` | una gilda nuova riceve i modelli una volta; due semine insieme non fanno doppioni; una pagina cancellata non torna, nemmeno da un client che semina dopo; i modelli non hanno testo oltre a intestazioni e collegamenti; i membri non vedono i modelli |
-| M11.6 | `Tests/test_loot_page.lua` | sistema e addon scritti solo da ufficiali; addon e fonte `loot` scritti insieme; chi lo ha (ufficiali) e i conteggi (tutti); senza addon nessun controllo; il suggerimento è una chiave di `Locale` e solo per gli scrittori; indirizzo `other` solo dai siti ammessi; regole di FDCP accanto alla pagina e mai nel testo; FDCP assente o al livello 0 |
+| M11.2 | `Tests/test_handbook.lua` | a page from a non-writer is rejected (`authority`), also as a revision; a chosen rank writes, a renamed rank does not; a former writer: the pages stay, new revisions do not; two edits of the same revision keep the more recent on all clients and the loser's author has the notice and the `lost` revision; saving over a changed revision does not replace silently; limits (body, title, pages, total, pace); local revisions (5) without traffic; separate digest ignored by a client that does not know it; requests served once on `GUILD` to several clients; traffic in the simulator (§3.7); switch off |
+| M11.3 | `Tests/test_handbook_view.lua` (text and view) | blocks, lists, links (live, missing, section, `[[season]]`), HTML escaping, no `|`; search insensitive to case and accents; offline reading; the "updated" mark is removed by reading and not for one's own edits |
+| M11.4 | `Tests/test_handbook_editor.lua` | a text beyond the limit is not saved (after cleaning); preview; draft; *Restore* creates a new revision; deleted page restored |
+| M11.5 | `Tests/test_handbook_defaults.lua` | a new guild receives the templates once; two seedings together make no duplicates; a deleted page does not come back, not even from a client that seeds later; the templates have no text besides headings and links; members do not see the templates |
+| M11.6 | `Tests/test_loot_page.lua` | system and addon written only by officers; addon and `loot` source written together; who has it (officers) and the counts (everyone); without an addon no check; the suggestion is a `Locale` key and only for writers; `other` address only from the allowed sites; FDCP rules next to the page and never in the text; FDCP absent or at level 0 |
 
-## 12. Cosa resta da verificare nel client
+## 12. What remains to verify in the client
 
-Nella prova di M11.8 (`docs/checklists/M11.md`):
+In the M11.8 trial (`docs/checklists/M11.md`):
 
-- SimpleHTML con i caratteri dell'addon, i collegamenti cliccabili e lo scorrimento di una pagina lunga;
-- la casella a più righe con 4000 byte, l'incolla di un testo lungo (nessun taglio) e il cursore che resta visibile scorrendo;
-- che un link a un oggetto incollato nell'editor diventi `[Nome]` al salvataggio;
-- una pagina di 4000 byte che arriva intera a un membro (circa 11 parti) durante una serata normale, e senza rifiuti per limite di velocità con FDCP caricato;
-- il criterio di uscita: un ufficiale cambia il regolamento, un membro che entra dopo lo vede segnato come aggiornato;
-- la pagina del loot con l'addon della gilda scelto e gli ufficiali che vedono chi lo ha caricato; le cartelle degli addon di loot su Forever (Gargul, RaidCore, TLC);
-- il riassunto delle regole di FDCP accanto alla pagina, sul client di un ufficiale e di un membro.
+- SimpleHTML with the addon's fonts, clickable links and scrolling of a long page;
+- the multi-line box with 4000 bytes, pasting a long text (no cut) and the cursor that stays visible while scrolling;
+- that an item link pasted into the editor becomes `[Name]` on saving;
+- a 4000-byte page that arrives whole to a member (about 11 parts) during a normal evening, and without rate-limit rejections with FDCP loaded;
+- the exit criterion: an officer changes the rules, a member who joins later sees them marked as updated;
+- the loot page with the guild's addon chosen and the officers who see who has loaded it; the folders of the loot addons on Forever (Gargul, RaidCore, TLC);
+- the FDCP rules summary next to the page, on an officer's and a member's client.
