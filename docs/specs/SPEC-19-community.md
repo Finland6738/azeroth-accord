@@ -137,7 +137,7 @@ A sighting **never goes on `GUILD`**: a message on `GUILD` reaches every client 
 
 1. Whoever has `rares` on says so in their own `HELLO` or `BHELLO` and in the presence reply to whoever has just come in ([SPEC-02 §4](SPEC-02-network-protocol.md#4-sincronizzazione)) with the field **`rs = 1`** (a `v0.14` client ignores it); a message of those without the field removes the peer. Whoever chooses to join in the middle of a session is known to the others at their next `HELLO` (at most 20 minutes). The sender keeps in memory the peers heard with `rs` in the last 2 hours and still online in the roster.
 2. The sender sends the `RARE` to the most recent ones up to `Rares.FANOUT` = **25** recipients (SPEC-10 Q67); in a guild with more members who chose, the others do not receive it from them. A recipient who receives a sighting **does not forward it**: a forward would bring the message to someone the sender did not choose.
-3. The `RARE` lives 60 s, priority `BULK`, and is not saved for the login afterwards. It respects the silence during bosses ([SPEC-14 §10](SPEC-14-calendar-raids-season.md#10-silenzio-durante-i-boss)).
+3. The `RARE` lives 60 s, priority `BULK`, and is not saved for the login afterwards. It respects the silence during bosses ([SPEC-14 §10](SPEC-14-calendar-raids-season.md#10-silence-during-bosses)).
 
 ### 3.4 Trust rules (RARE-01…RARE-04)
 
@@ -146,7 +146,7 @@ A sighting **never goes on `GUILD`**: a message on `GUILD` reaches every client 
 - **RARE-03 Pace.** At most one sighting every 2 minutes and 6 an hour per sender (outgoing, the client does not exceed them, and the times of the sends stay saved so a `/reload` does not reset the count; incoming, the others are discarded, with 60 s of tolerance because a `RARE` can wait in the queue as long as its life).
 - **RARE-04 Merged.** Two sightings with the same `u` and the same `z` within 15 minutes are **one row**, with the first who saw it and "also seen by Bob"; a `dead` after an `alive` changes the state of the row.
 
-The sightings received are **only in memory** for 2 hours (not in the saved variables, not in the backup, never retransmitted, and a `RARE` in the queue does not go into the saved queue): a rare from yesterday is of no use to anyone, and a saved list would say where a player was. Their notices are not saved either: the `rares` module declares them as of the session (`session`, [SPEC-13 §3.2](SPEC-13-action-center-notices.md#32-moduli-tipi-e-interruttori)), and the history removes them at logout and after 2 hours. A player who switches the feature off loses them at once.
+The sightings received are **only in memory** for 2 hours (not in the saved variables, not in the backup, never retransmitted, and a `RARE` in the queue does not go into the saved queue): a rare from yesterday is of no use to anyone, and a saved list would say where a player was. Their notices are not saved either: the `rares` module declares them as of the session (`session`, [SPEC-13 §3.2](SPEC-13-action-center-notices.md#32-modules-kinds-and-switches)), and the history removes them at logout and after 2 hours. A player who switches the feature off loses them at once.
 
 ### 3.5 The *Sightings* page
 

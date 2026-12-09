@@ -177,7 +177,7 @@ Un personaggio senza nessuna di queste è **sconosciuto**.
 - **Il membro** la dichiara nella card **Absence** / **Assenza** delle Settings (data di rientro, `Save`, `Clear`) o con `/accord away <AAAA-MM-GG>` e `/accord away off`. La card mostra solo l'assenza del proprio account (`:self`); quella scritta da un ufficiale il membro non la vede.
 - **Invio del membro**: a ogni scrittura, e una volta per accesso 60–120 s dopo il primo `HELLO` finché c'è un'assenza valida, il client manda i propri record `:self` in `WHISPER` (`REC`, `officerOnly`) a **fino a due ufficiali online** scelti per hash come in `Sync:RequestSet` (`Sync.ASK_OFFICERS`). Se nessun ufficiale è online non manda nulla e riprova al prossimo accesso. Gli ufficiali poi se lo passano su `OFFICER` (§1.5).
 - **L'ufficiale** la imposta dalla scheda del membro o dalla pagina Inactive (`Set absence…`) per qualunque personaggio della gilda: record `:off`.
-- **Nella vista Events** un ufficiale vede anche chi ha un'assenza che copre il giorno dell'evento scelto (`Absence:Covering`, [SPEC-14 §5.6](SPEC-14-calendar-raids-season.md#56-chi-non-ha-risposto-e-chi-è-assente-499-revisione-i-04), #499).
+- **Nella vista Events** un ufficiale vede anche chi ha un'assenza che copre il giorno dell'evento scelto (`Absence:Covering`, [SPEC-14 §5.6](SPEC-14-calendar-raids-season.md#56-who-has-not-answered-and-who-is-absent-499-review-i-04), #499).
 - **Conservazione**: un record si cancella 30 giorni dopo `until` (o 30 giorni dopo `time` se `until = 0`).
 
 ### 3.5 Pagina Inactive
@@ -250,7 +250,7 @@ Tre esportazioni, ognuna in **CSV** o in **testo per Discord**: `Roster`, `Inact
 
 **Realizzazione (M8.6).** `Data/Export.lua` (colonne, escape, parti per Discord, limite) e `UI/ExportBox.lua` (la casella, con lo stesso campo a più righe del backup: `CopyBox.Area` in `UI/CopyBox.lua`, usato da entrambe). La casella ricorda il formato scelto per la sessione (`CSV` all'inizio) e si chiude da sola alla retrocessione e al cambio di gilda. Nel Roster raggruppato per account l'esportazione comprende anche gli alt degli account chiusi (`RosterModel:Entries`). `Roster`: `class` è il valore di `classFile` così com'è (`MAGE`); `last_seen_date` e `days_inactive` sono del personaggio, `tier` e `away_until` del suo account (`away_until` solo finché l'assenza è valida). Un personaggio di un altro reame nelle colonne senza `realm` (`main` del Roster, `characters`, `last_seen_character`) si scrive `Nome-Reame`. Nel testo per Discord intestazioni, titolo ed eventi sono nella lingua dell'interfaccia (il CSV resta in inglese), `Last seen` è una data e un account assente non ha fascia, come nella pagina. Test: `Tests/test_export.lua`.
 
-Da M10.4 la stessa casella esporta anche il roster della season ([SPEC-14 §4.6](SPEC-14-calendar-raids-season.md#46-esportazione), colonne là).
+Da M10.4 la stessa casella esporta anche il roster della season ([SPEC-14 §4.6](SPEC-14-calendar-raids-season.md#46-export), colonne là).
 
 ### 6.2 Colonne CSV
 

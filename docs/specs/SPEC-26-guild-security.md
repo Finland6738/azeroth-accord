@@ -65,7 +65,7 @@ Il modulo si avvia al primo `ROLE_CHANGED` verso ufficiale o all'accesso di un u
 | Tempo in gruppo | l'indice sociale ([SPEC-07 §3](SPEC-07-reputation-social.md#3-indice-sociale)) | i record `coplay` già nell'archivio | — (dati di Accord) |
 | Account | gli account di Accord ([ADR 0006](../adr/0006-account-token-and-always-shared-character-list.md)) e le note `main:`/`alt:` (ACC-05) | `Accounts:GroupOf`, `Accounts:AccountKey` | — (dati di Accord) |
 | Alternanza | gli inizi e le fini delle sessioni qui sopra | — | — |
-| Raid di gilda | il gruppo di raid dell'osservatore; il calendario del gioco e gli eventi di Accord (M10, [SPEC-14 §5](SPEC-14-calendar-raids-season.md#5-eventi-e-iscrizioni-sul-calendario-del-gioco-m105)) | `IsInRaid`, `GetNumGroupMembers`, `GetRaidRosterInfo`, `UnitIsInMyGuild`; `C_Calendar.GetNumDayEvents`, `GetDayEvent` (`calendarType`, `eventType`) | sì (globali `IsInRaid`, `GetRaidRosterInfo`, `UnitIsInMyGuild`; `CalendarDayEvent` ha `calendarType` ed `eventType`) |
+| Raid di gilda | il gruppo di raid dell'osservatore; il calendario del gioco e gli eventi di Accord (M10, [SPEC-14 §5](SPEC-14-calendar-raids-season.md#5-events-and-sign-ups-on-the-games-calendar-m105)) | `IsInRaid`, `GetNumGroupMembers`, `GetRaidRosterInfo`, `UnitIsInMyGuild`; `C_Calendar.GetNumDayEvents`, `GetDayEvent` (`calendarType`, `eventType`) | sì (globali `IsInRaid`, `GetRaidRosterInfo`, `UnitIsInMyGuild`; `CalendarDayEvent` ha `calendarType` ed `eventType`) |
 
 `GetGuildRosterLastOnline` (nel dump, [verificare] la precisione, R11) non serve alle sessioni: dà ore, non minuti. Le funzioni si chiamano da `Compat`, come sempre.
 

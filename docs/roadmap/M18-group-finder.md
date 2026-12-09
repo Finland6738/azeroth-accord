@@ -144,7 +144,7 @@ The look follows the Material 3 rules of [ui-style §9](../specs/ui-style.md#9-t
 - Branch: `step/m18-5-notices`
 - Spec: SPEC-22; SPEC-13
 - Scope:
-  - **The leader's notice** on a request: who, the role and the message, plus a button that opens the right half. The toasts of [SPEC-13 §3.7](../specs/SPEC-13-action-center-notices.md#37-i-toast-accesi-per-chi-già-gioca-schema-5) carry this already; it now shows the message.
+  - **The leader's notice** on a request: who, the role and the message, plus a button that opens the right half. The toasts of [SPEC-13 §3.7](../specs/SPEC-13-action-center-notices.md#37-toasts-turned-on-for-those-who-already-play-schema-5) carry this already; it now shows the message.
   - **The player's notice** on the answer: accepted or declined, with the leader's message.
   - **"New group for you":** on by default (done early, owner 2026-11-28). It fires only when a new group fits the player's level and roles, never on a change.
   - Each notice can be muted from the notice itself and from Settings.

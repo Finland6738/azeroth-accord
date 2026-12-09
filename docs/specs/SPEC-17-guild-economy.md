@@ -6,7 +6,7 @@ Code names, fields and interface texts are in English (with the Italian translat
 
 ## 1. Principles
 
-The owner's integration rules apply ([SPEC-14 §1](SPEC-14-calendar-raids-season.md#1-principi), [ADR 0022](../adr/0022-integrations-with-raid-and-loot-addons.md)), and so does what always stays out ([SPEC-00 §3](SPEC-00-vision-scope.md#3-cosa-resta-fuori-sempre)). In addition:
+The owner's integration rules apply ([SPEC-14 §1](SPEC-14-calendar-raids-season.md#1-principles), [ADR 0022](../adr/0022-integrations-with-raid-and-loot-addons.md)), and so does what always stays out ([SPEC-00 §3](SPEC-00-vision-scope.md#3-cosa-resta-fuori-sempre)). In addition:
 
 | # | Rule | What it means here |
 |---|---|---|
@@ -126,7 +126,7 @@ The local *Request craft* reminders (`GuildKey:Data().craftAsks`, `{ guid, recip
 
 ### 3.7 Action Center and notices
 
-- **The `orders` provider** ([SPEC-13 §2.1](SPEC-13-action-center-notices.md#21-il-fornitore)), registered by `Data/Orders.lua` with `feature = "econ"`: to the crafter every *requested* order ("Alice ordered 2 × Flask of the Titans", urgency 2); to the buyer every *ready* order ("Bob has your Flask of the Titans ready", urgency 2); to both a delivery confirmed only by the other ("Confirm the delivery of …", urgency 2); to the buyer a declined or expired order, once (urgency 1, goes away with *Done*, remembered in `econ.done`). Each row opens the *Orders* mode on that order.
+- **The `orders` provider** ([SPEC-13 §2.1](SPEC-13-action-center-notices.md#21-the-provider)), registered by `Data/Orders.lua` with `feature = "econ"`: to the crafter every *requested* order ("Alice ordered 2 × Flask of the Titans", urgency 2); to the buyer every *ready* order ("Bob has your Flask of the Titans ready", urgency 2); to both a delivery confirmed only by the other ("Confirm the delivery of …", urgency 2); to the buyer a declined or expired order, once (urgency 1, goes away with *Done*, remembered in `econ.done`). Each row opens the *Orders* mode on that order.
 - **The notices** of the `orders` module (level `normal`, chat and toast, type switches `notify.orders.off.<type>`): `new` (to the crafter), `state` (to the buyer, when the part changes), `delivered` (to both, at closing). Once per order and state (key `<id>:<state>` in the `Notify:Seen("orders")` ledger); the first time everything already there counts as seen, as for the bank (SPEC-08 §10).
 - With `actions` off the rows are not there and the notices come out in chat like those of the bank before M9.
 

@@ -154,7 +154,7 @@ The character's level, class, online status and zone are **not** in the record: 
 
 ### 4.4 When it goes out
 
-- **Immediately, collected.** A log change (§3.4) makes one's own record be published after **10 seconds** with no other changes (turning in a quest and accepting the next go together), and at most **one publication every 60 seconds** per character (proposal, Q83). It goes out as a `REC` on `GUILD`, with the usual queue and the silence during bosses ([SPEC-14 §10](SPEC-14-calendar-raids-season.md#10-silenzio-durante-i-boss)).
+- **Immediately, collected.** A log change (§3.4) makes one's own record be published after **10 seconds** with no other changes (turning in a quest and accepting the next go together), and at most **one publication every 60 seconds** per character (proposal, Q83). It goes out as a `REC` on `GUILD`, with the usual queue and the silence during bosses ([SPEC-14 §10](SPEC-14-calendar-raids-season.md#10-silence-during-bosses)).
 - It is published **only if the content changes**: the list of ids, marks, zones and `part` (not the order of the log's rows).
 - **At login**: it is published if the log read differs from one's own record, if one's own record is missing (new computer, deleted data) or if it is older than **24 hours**; so the age shown (§9.1) is at most a day for a character who plays, and a login with the same log costs nothing in the other hours.
 - **An empty log is not a record** (correction before `v0.16.0`, §11.3): a character with no quests publishes nothing, neither at login nor afterwards; when the log becomes empty and one's own record had quests a single `del` goes out (small), and after that `del` a still-empty log sends nothing more, not even after 24 hours. Quests all under collapsed headers (`part`) are not an empty log and go out as before. For whoever looks nothing changes: a character with no quests has no rows in the page in either case.
@@ -290,12 +290,12 @@ Order: online first, then by level close to the player's, then by name. Alts of 
 ### 9.2 *Whisper* and *Invite*
 
 - **Whisper** / *Sussurra*: opens the chat line with the name (like the member card); for everyone, also offline (the game will say they are not connected).
-- **Invite** / *Invita*: invites to the group through `Compat` (the same call as the M9 group finder, [SPEC-13 §6.6](SPEC-13-action-center-notices.md#66-accettare-e-invitare)), **only for online characters** not already in the group, and never during combat (the M16.5 criterion). Absent for one's own character.
+- **Invite** / *Invita*: invites to the group through `Compat` (the same call as the M9 group finder, [SPEC-13 §6.6](SPEC-13-action-center-notices.md#66-accepting-and-inviting)), **only for online characters** not already in the group, and never during combat (the M16.5 criterion). Absent for one's own character.
 - At most **one filled button** per page (ui-style §9): in the rows *Invite* is tonal and *Whisper* is a text button.
 
 ### 9.3 *Find a group for this quest*
 
-At the bottom of the panel, only with `groups` on: opens the guild group finder ([SPEC-13 §6](SPEC-13-action-center-notices.md#6-cercagruppi-della-gilda-m96m97); in M18 the one that replaces it) with the type *quest* and the quest **title** already written, in the form of a new post. It publishes nothing by itself: the post goes out from the player's click.
+At the bottom of the panel, only with `groups` on: opens the guild group finder ([SPEC-13 §6](SPEC-13-action-center-notices.md#6-guild-group-finder-m96m97); in M18 the one that replaces it) with the type *quest* and the quest **title** already written, in the form of a new post. It publishes nothing by itself: the post goes out from the player's click.
 
 ### 9.4 How it is built (M16.5)
 

@@ -223,7 +223,7 @@ The record's `time` is the poll's `created`, not the time of the vote (so not ev
 
 ### 5.5 Action Center and notices
 
-- **The `polls` provider** ([SPEC-13 §2.1](SPEC-13-action-center-notices.md#21-il-fornitore)), registered by `Data/Polls.lua` with `feature = "bulletin"`: every open poll that this account has not voted ("Vote: <question>", urgency 1, with the closing); the row opens the *Polls* page on the poll and disappears with the vote or at closing.
+- **The `polls` provider** ([SPEC-13 §2.1](SPEC-13-action-center-notices.md#21-the-provider)), registered by `Data/Polls.lua` with `feature = "bulletin"`: every open poll that this account has not voted ("Vote: <question>", urgency 1, with the closing); the row opens the *Polls* page on the poll and disappears with the vote or at closing.
 - **The notices** of the `polls` module (level `normal`, switches `notify.polls.off.<type>`): `new` (a new poll, once), `results` (the totals of a poll voted by this account are visible, once, at closing). The first time, everything already there counts as seen.
 - The badge of the *Polls* tab counts the open polls not voted.
 

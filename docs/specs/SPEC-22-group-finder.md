@@ -1,6 +1,6 @@
 # SPEC-22: Cercagruppi di gilda
 
-Specifica della milestone M18 ([roadmap](../roadmap/M18-group-finder.md)): il cercagruppi della gilda di M9 ([SPEC-13 §6](SPEC-13-action-center-notices.md#6-cercagruppi-della-gilda-m96m97)) diventa **semplice come il *Looking For Group* del gioco**, solo per i membri della gilda. Una scheda sola, **divisa in due**: a sinistra i gruppi attivi, a destra *Create group*; quando il gruppo del giocatore è pubblicato, la parte di creazione si riduce a un riepilogo compatto e lo spazio che libera mostra le **richieste di unirsi**.
+Specifica della milestone M18 ([roadmap](../roadmap/M18-group-finder.md)): il cercagruppi della gilda di M9 ([SPEC-13 §6](SPEC-13-action-center-notices.md#6-guild-group-finder-m96m97)) diventa **semplice come il *Looking For Group* del gioco**, solo per i membri della gilda. Una scheda sola, **divisa in due**: a sinistra i gruppi attivi, a destra *Create group*; quando il gruppo del giocatore è pubblicato, la parte di creazione si riduce a un riepilogo compatto e lo spazio che libera mostra le **richieste di unirsi**.
 
 **Le decisioni del proprietario del 2026-11-30** ("semplice come quello del gioco", PR #249 e #251) **sostituiscono** il disegno per ruolo del 2026-11-27: non ci sono più l'intervallo di livello per ruolo, le classi consigliate e il modulo in tre passi. Un desiderio come "druido feral" va nella nota del capo.
 
@@ -19,7 +19,7 @@ Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione ita
 
 ## 1. Principi
 
-Valgono le regole di M9 così come sono: GRP-01…GRP-07 ([SPEC-13 §6.1](SPEC-13-action-center-notices.md#61-principi), §6.5, §6.6) e LFG-01…LFG-07 ([SPEC-13 §7.2](SPEC-13-action-center-notices.md#72-regole)). In più:
+Valgono le regole di M9 così come sono: GRP-01…GRP-07 ([SPEC-13 §6.1](SPEC-13-action-center-notices.md#61-principles), §6.5, §6.6) e LFG-01…LFG-07 ([SPEC-13 §7.2](SPEC-13-action-center-notices.md#72-rules)). In più:
 
 | # | Regola | Che cosa vuol dire qui |
 |---|---|---|
@@ -65,7 +65,7 @@ Nessuno di questi va nel backup né viaggia, come `char.groups.apps` e `char.gro
 
 ### 3.1 I campi
 
-Il record resta quello di [SPEC-13 §6.2](SPEC-13-action-center-notices.md#62-linsieme-groups) (id `<GUID del capo>:<n>`, `author` = il capo, `kind`, `act`, `min`, `max`, `size`, `need`, `have`, `note`, `meet`, `created`, `ends`, `status`, `why`), con **tre campi facoltativi nuovi** dalle chiavi corte (il limite di §3.6 conta ogni byte):
+Il record resta quello di [SPEC-13 §6.2](SPEC-13-action-center-notices.md#62-the-groups-set) (id `<GUID del capo>:<n>`, `author` = il capo, `kind`, `act`, `min`, `max`, `size`, `need`, `have`, `note`, `meet`, `created`, `ends`, `status`, `why`), con **tre campi facoltativi nuovi** dalle chiavi corte (il limite di §3.6 conta ogni byte):
 
 | Campo | Tipo | Regola |
 |---|---|---|
@@ -139,7 +139,7 @@ Un gruppo ha la **fascia dell'attività**: per un'istanza `min` e `max` della ta
 
 ### 3.6 Il limite della dimensione del record
 
-Ogni client controlla un record di `groups` con `Config.EstimateSize` contro `maxBytes = 384` ([SPEC-13 §6.2](SPEC-13-action-center-notices.md#62-linsieme-groups)), sia quando lo scrive sia quando lo riceve (`Store`, motivo `size`). Un client di M9 **rifiuta** un record più grande: non lo vede affatto.
+Ogni client controlla un record di `groups` con `Config.EstimateSize` contro `maxBytes = 384` ([SPEC-13 §6.2](SPEC-13-action-center-notices.md#62-the-groups-set)), sia quando lo scrive sia quando lo riceve (`Store`, motivo `size`). Un client di M9 **rifiuta** un record più grande: non lo vede affatto.
 
 **Che cosa costa un annuncio** (calcolato con le regole di `EstimateSize`: un testo vale la sua lunghezza + 2, un numero 8, ogni campo 4 in più della chiave e del valore; un GUID di 20 caratteri):
 
@@ -180,7 +180,7 @@ La versione del protocollo resta 1: i campi nuovi sono campi in più, che `Codec
 
 ### 4.1 Il messaggio `GAPP`
 
-Il messaggio di M9 ([SPEC-13 §6.5](SPEC-13-action-center-notices.md#65-candidature-il-messaggio-gapp)), solo in `WHISPER`, priorità `ALERT`, con **tre campi facoltativi nuovi**:
+Il messaggio di M9 ([SPEC-13 §6.5](SPEC-13-action-center-notices.md#65-applications-the-gapp-message)), solo in `WHISPER`, priorità `ALERT`, con **tre campi facoltativi nuovi**:
 
 | `k` | Da → a | Campi |
 |---|---|---|
@@ -404,7 +404,7 @@ Il proprietario ha scelto queste icone il 2026-11-30, tutte di **Material Symbol
 
 ## 8. Gli avvisi
 
-I tipi del modulo `groups` di `Notify` ([SPEC-13 §3.2](SPEC-13-action-center-notices.md#32-moduli-tipi-e-interruttori), §6.10), con i toast di [SPEC-13 §3.7](SPEC-13-action-center-notices.md#37-i-toast-accesi-per-chi-già-gioca-schema-5) e di [ui-style §9.12](ui-style.md#912-avvisi-sullo-schermo-proprietario-2026-11-29):
+I tipi del modulo `groups` di `Notify` ([SPEC-13 §3.2](SPEC-13-action-center-notices.md#32-modules-kinds-and-switches), §6.10), con i toast di [SPEC-13 §3.7](SPEC-13-action-center-notices.md#37-toasts-turned-on-for-those-who-already-play-schema-5) e di [ui-style §9.12](ui-style.md#912-avvisi-sullo-schermo-proprietario-2026-11-29):
 
 | Tipo | A chi | Quando | Testo (inglese) | Predefinito |
 |---|---|---|---|---|
@@ -427,7 +427,7 @@ I tipi del modulo `groups` di `Notify` ([SPEC-13 §3.2](SPEC-13-action-center-no
 - ***New group for you*** legge i posti come l'elenco (Flex: ogni ruolo). I chip dei tipi salvati e il limite di uno ogni 5 minuti valgono come in M9. Se i ruoli accesi sono solo ruoli che la classe non fa (scelti dal giocatore), non avvisa. Un *Edit* che cambia l'attività pubblica un annuncio nuovo (§3.8), che quindi può avvisare.
 - **Zittire**: il pulsante c'è per ogni tipo del modulo `groups`, sul toast e nella colonna *muted* della riga di *Notices* (icona `notifications_off`, nuova nell'atlante: serve riavviare il gioco). Gli avvisi dello stesso tipo ancora in attesa, anche trattenuti o raggruppati dopo l'accesso, diventano *muted* e i loro riquadri spariscono. In Settings l'interruttore di `leader` si vede solo con `groupfinder` acceso.
 - **Finestra chiusa**: gli avvisi nascono in `Data/Groups.lua` e non dipendono dalla vista; *Open* e il clic aprono la finestra sulla metà destra.
-- Dopo l'accesso vale la finestra di NTF-05 ([SPEC-13 §3.5](SPEC-13-action-center-notices.md#35-contro-le-inondazioni)): nei primi minuti anche una richiesta esce raggruppata alla fine della finestra.
+- Dopo l'accesso vale la finestra di NTF-05 ([SPEC-13 §3.5](SPEC-13-action-center-notices.md#35-flood-protection)): nei primi minuti anche una richiesta esce raggruppata alla fine della finestra.
 
 ## 9. Che cosa permette il gioco su Forever
 

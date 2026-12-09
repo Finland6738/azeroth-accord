@@ -6,7 +6,7 @@ Nomi di codice, campi e testi dell'interfaccia in inglese (con la traduzione ita
 
 ## 1. Principi
 
-Valgono le regole di integrazione del proprietario ([SPEC-14 §1](SPEC-14-calendar-raids-season.md#1-principi)) e quelle degli strumenti per ufficiali ([ADR 0023](../adr/0023-officer-tools-observe-and-suggest-officer-data-stays-among-officers.md)). In più:
+Valgono le regole di integrazione del proprietario ([SPEC-14 §1](SPEC-14-calendar-raids-season.md#1-principles)) e quelle degli strumenti per ufficiali ([ADR 0023](../adr/0023-officer-tools-observe-and-suggest-officer-data-stays-among-officers.md)). In più:
 
 | # | Regola | Che cosa vuol dire qui |
 |---|---|---|
@@ -129,7 +129,7 @@ Solo **ufficiali e Guild Master** (`Officer.VISIBLE_TO.trials = "officers"`, la 
 
 ### 4.4 Il promemoria alla fine
 
-- **Il fornitore `trials`** del Centro azioni ([SPEC-13 §2.1](SPEC-13-action-center-notices.md#21-il-fornitore)), registrato da `Data/Trials.lua` con `feature = "recruit"` e `visible()` = `Officer.CanSee("trials")`: per ogni prova **aperta** con `ends` uguale o precedente al giorno di oggi una riga "Trial of <nome> ended on <data>: decide" (`urgency` 2, `time` = l'inizio del giorno `ends`, `who` = il nome), che apre la pagina *Trials* su quella prova e sparisce quando un ufficiale la chiude (o la proroga). Se il personaggio non è più nel roster la riga dice "<nome> left the guild during the trial" (`urgency` 1) e resta finché un ufficiale non la chiude (*Cancel*). Nessuna riga prima del giorno della fine.
+- **Il fornitore `trials`** del Centro azioni ([SPEC-13 §2.1](SPEC-13-action-center-notices.md#21-the-provider)), registrato da `Data/Trials.lua` con `feature = "recruit"` e `visible()` = `Officer.CanSee("trials")`: per ogni prova **aperta** con `ends` uguale o precedente al giorno di oggi una riga "Trial of <nome> ended on <data>: decide" (`urgency` 2, `time` = l'inizio del giorno `ends`, `who` = il nome), che apre la pagina *Trials* su quella prova e sparisce quando un ufficiale la chiude (o la proroga). Se il personaggio non è più nel roster la riga dice "<nome> left the guild during the trial" (`urgency` 1) e resta finché un ufficiale non la chiude (*Cancel*). Nessuna riga prima del giorno della fine.
 - **L'avviso** `trials.ended` (livello `normal`, chat, interruttore del tipo `notify.trials.off.ended`), **una volta** per prova e per giorno della fine: la chiave dell'avviso è `<id della prova>:<ends>`, quindi lo stesso promemoria non torna a ogni accesso né con un `/reload`, e una proroga ne dà uno nuovo alla nuova fine. Parte il giorno della fine al primo aggiornamento del fornitore (all'accesso, o allo scoccare del giorno mentre si gioca); un ufficiale che entra tre giorni dopo vede la riga del Centro azioni e l'avviso una volta. È il criterio di M12.3: "il promemoria compare una volta, il giorno della fine".
 - **Il riepilogo all'accesso** (M9.5) conta le prove finite da decidere nella riga del fornitore, come gli altri.
 
@@ -241,7 +241,7 @@ Solo sul client di un ufficiale o del Guild Master (`Mentors.PAIRS_VISIBLE_TO = 
   1. **insieme** = i minuti tra mentore e nuovo membro (già si conoscono);
   2. **in comune** = la somma, sui compagni `c` di entrambi, di `min(minuti(mentore, c), minuti(nuovo, c))` (giocano con le stesse persone);
   3. **stesso gruppo** della mappa dei gruppi (SOC-10) prima degli altri;
-  4. **ore in comune** della mappa della disponibilità ([SPEC-14 §8](SPEC-14-calendar-raids-season.md#8-mappa-della-disponibilità-m108)), con `season` acceso: le caselle in cui entrambi giocano di solito (livello 2 o più), se l'ufficiale vede i nomi (Q23);
+  4. **ore in comune** della mappa della disponibilità ([SPEC-14 §8](SPEC-14-calendar-raids-season.md#8-availability-map-m108)), con `season` acceso: le caselle in cui entrambi giocano di solito (livello 2 o più), se l'ufficiale vede i nomi (Q23);
   5. a parità il livello più alto del main del mentore, poi il nome.
   Stessi dati, stesse coppie su ogni client di ufficiale.
 - **Quante**: per ogni nuovo membro al massimo 3 mentori; un mentore compare come **prima scelta** di al massimo `Mentors.MAX_PER_MENTOR` = 3 nuovi membri, assegnati in ordine di ingresso (il più vecchio prima): oltre, la prima scelta passa al successivo, così un mentore molto giocato non riceve tutti.
