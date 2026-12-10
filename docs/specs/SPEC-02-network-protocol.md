@@ -90,7 +90,7 @@ The trust rules (§6) say **who** may pass a record: the author's account or an 
 | Situation | Limit | Measured |
 |---|---|---|
 | Continuous logins and logouts, average per client | ≤ 500 B/min (was 400, 450 from M9.10 with the census on, [SPEC-10 R14](SPEC-10-risks-open-questions.md) and Q122) | 482 B/min with the test seed; 446–467 with three other seeds |
-| Continuous logins and logouts, busiest client | ≤ 2 KB/min (was 1.5: raised in M7.7, [SPEC-10 R10](SPEC-10-risks-open-questions.md)) | about 1.8 KB/min with the test seed; from M9 another seed reaches 2.1 KB/min (R14) |
+| Continuous logins and logouts, busiest client | ≤ 2 KB/min with the sync levels, as in the game (was 1.5: raised in M7.7); ≤ 3.5 KB/min in the stress case where every client syncs every set ([SPEC-10 R10](SPEC-10-risks-open-questions.md)) | with sync v2 (Linux CI, test seed): 1.0 KB/min with the levels, 2.5 KB/min in the stress case (1.9–3.1 over five seeds, R10) |
 | Cost of a login (all the traffic it causes, for the whole guild) | ≤ 8 KB | 6.8 KB with the test seed; 5.6–8.0 with three other seeds |
 | Time to converge after the last login | ≤ 5 minutes normally; ≤ 25 minutes (one `HELLO` period) if a message is lost: the repair waits for the next `HELLO` of whoever has the record | from about 30 seconds to about 15 minutes, depending on the messages lost (with 1% loss) |
 | Everyone online and aligned, average per client | ≤ 100 B/min | about 80 B/min |

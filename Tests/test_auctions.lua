@@ -1092,7 +1092,15 @@ describe("the auctions between clients", function()
 			local c = sim:client(i)
 			if c.online then
 				for why, n in pairs(c:addon().Store.stats.reasons) do
-					if why ~= "wait" then fail("client " .. i .. " refused " .. n .. " for " .. why) end
+					-- `timeout` is nobody's refusal (SPEC-28 SYN-19, Store:CountRefused): a record carried by a member waited 10
+					-- minutes for a vouched row and was dropped, to be asked for again. With sync v2 and the logouts of this
+					-- churn it happens (client 3, one record, on the Linux CI); more than a few would mean that rows do not
+					-- arrive, so a small bound stays.
+					if why == "timeout" then
+						truthy(n <= 3, "client " .. i .. " dropped " .. n .. " for timeout")
+					elseif why ~= "wait" then
+						fail("client " .. i .. " refused " .. n .. " for " .. why)
+					end
 				end
 				eq(c:addon().Sync.state.stats.quarantined, 0)
 			end
