@@ -71,6 +71,8 @@ local state = {
 	dirty = {}, dirtyList = {}, dirtyN = 0, dirtyAt = 1,
 	scheduled = false,
 	busy = false,     -- a unit is under way (cut in slices: its result is not written yet)
+	checking = nil,   -- { set, id } of the record under way: neither pending nor in rowIds while it is hashed
+	index = nil,      -- { rows = the db.rows it indexes, map = author -> { row set -> row } } (authorIndex, #671)
 }
 local stats
 
@@ -261,6 +263,7 @@ local function clearWork()
 	state.pending, state.pendingList, state.pendingN, state.pendingAt = {}, {}, 0, 1
 	state.dirty, state.dirtyList, state.dirtyN, state.dirtyAt = {}, {}, 0, 1
 	state.busy = false
+	state.checking = nil
 end
 
 -- Binds the manifest to the current guild (the demo guild in memory only). Returns the guild's table, or nil.
@@ -280,6 +283,38 @@ local function bind()
 	state.db = demo and { leaves = {}, rows = {} } or guildTable(key)
 	state.scan = { at = 0 }   -- the first check of every record (the leaves kept are used where still right)
 	return state.db
+end
+
+-- The rows by author, so that nothing walks every row for one of them (#671): made from db.rows when first asked, kept
+-- by setRow, made again when db.rows is another table (a new binding, Recompute).
+local function indexRow(map, key, row)
+	local rowSet, author = key:match("^(.-)|(.*)$")
+	if not author then return end
+	local rows = map[author]
+	if not rows then
+		if not row then return end
+		rows = {}
+		map[author] = rows
+	end
+	rows[rowSet] = row
+end
+
+local function authorIndex()
+	local rows = state.db.rows
+	local index = state.index
+	if index and index.rows == rows then return index.map end
+	index = { rows = rows, map = {} }
+	state.index = index
+	for key, row in pairs(rows) do
+		if type(row) == "table" then indexRow(index.map, key, row) end
+	end
+	return index.map
+end
+
+local function setRow(key, row)
+	local rows = state.db.rows
+	rows[key] = row
+	if state.index and state.index.rows == rows then indexRow(state.index.map, key, row) end
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -368,7 +403,7 @@ local function combine(key, pause)
 	local db, gen = state.db, state.gen
 	local r = state.rowIds[key]
 	if not r or r.n <= 0 then
-		db.rows[key] = nil
+		setRow(key, nil)
 		return
 	end
 	local rowSet, author = key:match("^(.-)|(.*)$")
@@ -386,7 +421,7 @@ local function combine(key, pause)
 	if state.gen ~= gen or state.db ~= db then return end
 	stats.rows, stats.rowBytes = stats.rows + 1, stats.rowBytes + (bytes or 0)
 	if not f then return end
-	db.rows[key] = { a = author, s = rowSet, n = n, t = latest, f = f }
+	setRow(key, { a = author, s = rowSet, n = n, t = latest, f = f })
 end
 
 -- One unit of the full check: a set started, one record, or a set finished.
@@ -410,7 +445,7 @@ local function scanStep(pause)
 			end
 			for key, row in pairs(state.db.rows) do
 				local r = state.rowIds[key]
-				if not r or r.n <= 0 then state.db.rows[key] = nil
+				if not r or r.n <= 0 then setRow(key, nil)
 				elseif type(row) ~= "table" or row.n ~= r.n then markDirty(key) end
 			end
 			for key in pairs(state.rowIds) do
@@ -457,7 +492,9 @@ local function scanStep(pause)
 		return
 	end
 	sc.seen[id] = true
+	state.checking = { sc.set, id }
 	checkRecord(sc.set, id, pause)
+	state.checking = nil
 end
 
 local function nextPending()
@@ -508,7 +545,9 @@ local function work(yield)
 		else
 			local e = nextPending()
 			if e then
+				state.checking = e
 				checkRecord(e[1], e[2], pause)
+				state.checking = nil
 			else
 				local key = nextDirty()
 				if not key then state.busy = false break end
@@ -525,6 +564,8 @@ local function work(yield)
 		pause()
 	end
 	stats.work = stats.work + used + (clock() - mark)
+	-- nothing left: the rows can be read (Net/Vouch.lua: the announcements a past session saved, #672)
+	if state.gen == gen and ns.Bus and Manifest:IsReady() then ns.Bus:Emit("MANIFEST_READY") end
 end
 
 schedule = function()
@@ -598,6 +639,37 @@ end
 function Manifest:Row(author, rowSet)
 	if not state.db or type(author) ~= "string" or type(rowSet) ~= "string" then return nil end
 	return state.db.rows[rowKey(rowSet, author)]
+end
+
+-- The rows of `author` by row set. Read only. Empty without a guild.
+function Manifest:AuthorRows(author)
+	if not state.db or type(author) ~= "string" then return {} end
+	return authorIndex()[author] or {}
+end
+
+-- The ids that may belong to the row of `author` in `rowSet`, a row set of `set`, as a new list: the ones of the row and
+-- every record of the set not checked yet. The caller reads each record (some are another's, or gone). nil while the
+-- manifest cannot say (off, no guild, a full check under way): then every record of the set must be read (#671).
+function Manifest:Ids(set, rowSet, author)
+	if not (Manifest.AUTO and state.db) or state.scan then return nil end
+	local out, seen = {}, {}
+	local function add(id)
+		if not seen[id] then
+			seen[id] = true
+			out[#out + 1] = id
+		end
+	end
+	local r = state.rowIds[rowKey(rowSet, author)]
+	if r then
+		for id in pairs(r.ids) do add(id) end
+	end
+	for i = state.pendingAt, state.pendingN do
+		local e = state.pending[state.pendingList[i]]
+		if e and e[1] == set then add(e[2]) end
+	end
+	local c = state.checking
+	if c and c[1] == set then add(c[2]) end
+	return out
 end
 
 -- The saved table of the current guild (AzerothAccordSyncDB.guilds[key]; in memory in the demo), or nil before the saved

@@ -369,6 +369,115 @@ describe("questions and announcements (SYN-30, SYN-40)", function()
 		eq(rows[1].a, ME); eq(rows[1].s, "contacts"); eq(rows[1].n, 1)
 		eq(rows[1].f, M():Row(ME, "contacts").f)
 	end)
+
+	-- #672: after 30 looks 2 s apart the marks were cleared; in an instance the manifest does not run at all
+	it("keeps the rows it cannot announce yet and announces them later", function()
+		M().AUTO = true
+		M():Start()
+		Ex():Flush()
+		V().startedAt = -10000
+		Mock.world.inInstance, Mock.world.instanceType = true, "raid"
+		Sy():UpdatePause()
+		Mock.chat.sent = {}
+		local function announced()
+			local rows
+			for _, e in ipairs(sent()) do if e.t == "MANIFEST" and e.dist == "GUILD" then rows = e.msg.r end end
+			return rows
+		end
+		truthy(S():Put("contacts", ME, { battleTag = "Me#1" }))
+		for _ = 1, 150 do Mock.Advance(1) end   -- the manifest waits for the end of the instance
+		isNil(M():Row(ME, "contacts"))
+		Ex():Flush()   -- even with the row ready, nothing goes while the sync pauses
+		for _ = 1, 40 do Mock.Advance(1) end
+		isNil(announced())
+		-- a /reload or a logout inside the instance does not lose them
+		Mock.Reload()
+		M().AUTO = true
+		V().startedAt = -10000
+		M():Start()
+		Mock.chat.sent = {}
+		Mock.world.inInstance = false
+		Sy():UpdatePause()
+		for _ = 1, 40 do Mock.Advance(1) Ex():Flush() end
+		local rows = announced()
+		notNil(rows, "announced once it can be")
+		eq(rows[1].s, "contacts")
+		-- forgotten once it went out
+		Mock.Reload()
+		isNil(M():GuildTable().announce)
+	end)
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+describe("work in proportion to what changed (SYN-52, #671)", function()
+	before_boot(function() guild() end)
+
+	it("checks carried records against the author's records, not every record of the set", function()
+		for i = 1, 40 do
+			local r = recipe(ANN, 100 + i)
+			S():Records("recipes")[r.id] = r
+		end
+		M().AUTO = true
+		M():Start()
+		Ex():Flush()
+		local a = recipe(BOB, 171)
+		vouch("Bob", { rowOf("recipes", BOB, { a }) })
+		local get, others = S().Get, 0
+		S().Get = function(self, set, id)
+			if type(id) == "string" and id:find(ANN, 1, true) then others = others + 1 end
+			return get(self, set, id)
+		end
+		carry("Mallory", "recipes", { a })
+		S().Get = get
+		notNil(S():Get("recipes", BOB .. ":171"))
+		eq(others, 0, "Ann's records are not read for Bob's row")
+	end)
+
+	it("keeps the time of the vouched rows row by row, through a newer one and a lapse", function()
+		local key = Sy().KeyOf(Sy().GroupName("contacts", BOB))
+		local old, new = contact(BOB, "Bob#1", 1, GetServerTime() - 900), contact(BOB, "Bob#2", 2, GetServerTime() - 60)
+		vouch("Bob", { rowOf("contacts", BOB, { old }) })
+		vouch("Ann", { rowOf("contacts", ANN, { contact(ANN, "Ann#1") }) })
+		eq(V():KeyTime(key), old.time)
+		local name, named = Sy().GroupName, 0
+		Sy().GroupName = function(...) named = named + 1 return name(...) end
+		vouch("Bob", { rowOf("contacts", BOB, { old }) })   -- heard again: nothing to read
+		eq(V():KeyTime(key), old.time)
+		eq(named, 0)
+		vouch("Officer", { rowOf("contacts", BOB, { new }) })
+		eq(V():KeyTime(key), new.time)
+		eq(named, 1, "only the row that changed")
+		Sy().GroupName = name
+		guild(3, 3)   -- the officer is a member now: its row lapses when used
+		S():IndexRoster()
+		V():Valid(BOB, "contacts")
+		eq(V():KeyTime(key), old.time)
+	end)
+
+	it("lists the rows of one author from an index that follows the rows", function()
+		M().AUTO = true
+		M():Start()
+		Ex():Flush()
+		local function sets(author)
+			local out = {}
+			for s in pairs(M():AuthorRows(author)) do out[#out + 1] = s end
+			table.sort(out)
+			return table.concat(out, ",")
+		end
+		eq(sets(BOB), "")
+		carry("Bob", "contacts", { contact(BOB, "Bob#1") })
+		carry("Bob", "recipes", { recipe(BOB, 171) })
+		Ex():Flush()
+		eq(sets(BOB), "contacts,recipes")
+		eq(sets(ANN), "")
+		S():Records("recipes")[BOB .. ":171"] = nil
+		M():Touch("recipes", BOB .. ":171")
+		Ex():Flush()
+		eq(sets(BOB), "contacts")
+		truthy(M():Recompute())
+		Ex():Flush()
+		eq(sets(BOB), "contacts")
+	end)
 end)
 
 describe("an officer answers questions", function()

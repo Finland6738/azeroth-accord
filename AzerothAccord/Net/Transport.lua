@@ -139,7 +139,7 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 local function newStats()
 	return {
-		sent = 0, sentBytes = 0, failed = 0, throttled = 0, retried = 0, coalesced = 0, restored = 0, saved = 0,
+		sent = 0, sentBytes = 0, failed = 0, throttled = 0, retried = 0, coalesced = 0, restored = 0, converted = 0, saved = 0,
 		dropped = 0, droppedBy = {}, demoRefused = 0,     -- send side: reason -> count; refused in demo mode (M7.4)
 		received = 0, rxDropped = 0, rxReasons = {}, rxNewer = 0, echoes = 0, quarantined = 0,
 		v1Received = 0, v1Other = 0, signals = 0,          -- the prefix of protocol 1: heard, not protocol 1, signals sent
@@ -1091,8 +1091,29 @@ function Transport:SaveQueue()
 	return #box
 end
 
--- Login: the saved messages go back in the queue, then the outbox is emptied. A message older than SAVED_MAX_AGE, or
--- one whose time to live ran out while the game was closed, is dropped.
+-- The messages of the sync that are made again from the store after a login: one saved by an older protocol is not sent.
+Transport.REBUILT = { HELLO = true, BHELLO = true, OHELLO = true, DIGEST = true, REQ = true, NACK = true, MANIFEST = true }
+
+-- The payload a saved entry goes out with, or nil when it must not go (#673): the first login after a protocol change
+-- finds in the outbox the messages of the old version, which every client of this one drops after the header.
+--   * one of this version: as it is;
+--   * the sync's own questions and summaries (REBUILT): not sent, they are made again;
+--   * REC: only the player's own changes, as Sync queues them (no key, on GUILD or OFFICER); an answer or a push is not
+--     sent, whoever still wants those records asks (SPEC-28 SYN-32);
+--   * any other message of a version with the same body (Codec.SAME_BODY): the same body under the new header;
+--   * else nothing.
+local function savedPayload(e)
+	local Codec = ns.Codec
+	local version, t = Codec.Header(e.payload)
+	if not version or version == Codec.PROTO then return e.payload end
+	if Transport.REBUILT[t] then return nil end
+	if t == "REC" and (e.dist == "WHISPER" or e.key ~= nil) then return nil end
+	return Codec.Reheader(e.payload)
+end
+
+-- Login: the saved messages go back in the queue, then the outbox is emptied. A message older than SAVED_MAX_AGE, one
+-- whose time to live ran out while the game was closed, or one of an older protocol that cannot go (savedPayload), is
+-- dropped.
 function Transport:RestoreQueue()
 	local box = outbox()
 	if not box or #box == 0 then return 0 end
@@ -1104,9 +1125,18 @@ function Transport:RestoreQueue()
 			local away = server - e.saved
 			local tooOld = server - (tonumber(e.born) or e.saved) > Transport.SAVED_MAX_AGE
 			local ttl = tonumber(e.ttl)
+			local payload
 			if not tooOld and (ttl == nil or ttl - away > 0) then
+				payload = savedPayload(e)
+				if not payload then
+					state.stats.dropped = state.stats.dropped + 1
+					state.stats.droppedBy.version = (state.stats.droppedBy.version or 0) + 1
+				end
+			end
+			if payload then
+				if payload ~= e.payload then state.stats.converted = state.stats.converted + 1 end
 				state.seq = state.seq + 1
-				if enqueue({ seq = state.seq, dist = e.dist, target = e.target, t = e.t, rate = e.t, payload = e.payload, size = #e.payload,
+				if enqueue({ seq = state.seq, dist = e.dist, target = e.target, t = e.t, rate = e.t, payload = payload, size = #payload,
 					prio = e.prio, rank = RANK[e.prio], key = type(e.key) == "string" and e.key or nil, bornAt = t,
 					bornServer = tonumber(e.born) or e.saved, ttl = ttl and (ttl - away) or nil, attempts = 0, notBefore = 0,
 					guild = type(e.guild) == "string" and e.guild or nil, restored = true }) then
@@ -1350,6 +1380,7 @@ function Transport:Stats()
 		queued = #state.queue, queuedBy = by, inflight = state.inflight,
 		sent = s.sent, sentBytes = s.sentBytes, sentBy = copyCounts(s.sentBy), bytesBy = copyCounts(s.bytesBy),
 		failed = s.failed, throttled = s.throttled, retried = s.retried, coalesced = s.coalesced, restored = s.restored,
+		converted = s.converted,
 		saved = s.saved, dropped = s.dropped, droppedBy = copyCounts(s.droppedBy), demoRefused = s.demoRefused,
 		received = s.received, rxDropped = s.rxDropped, rxReasons = copyCounts(s.rxReasons), rxNewer = s.rxNewer,
 		quarantined = s.quarantined, quarantinedNow = Transport:QuarantineCount(),
@@ -1391,8 +1422,8 @@ function Transport:DebugLines()
 		("Transport: %s, prefix %s, registered %s"):format(mode, tostring(Transport.PREFIX), Transport.registered and "yes" or "no"),
 		("  protocol %s on prefix %s; the prefix of protocol 1: %d message(s) of %d client(s) of protocol 1 heard (only the header read), %d other, %d signal(s) sent"):format(
 			tostring(ns.Codec and ns.Codec.PROTO), tostring(Transport.PREFIX), st.v1Received, st.v1Now, st.v1Other, st.signals),
-		("  queued %d (guild %d, officer %d, whisper %d), in flight %d, restored at login %d"):format(st.queued,
-			st.queuedBy.GUILD, st.queuedBy.OFFICER, st.queuedBy.WHISPER, st.inflight, st.restored),
+		("  queued %d (guild %d, officer %d, whisper %d), in flight %d, restored at login %d (%d of an older protocol, under this one's header)"):format(st.queued,
+			st.queuedBy.GUILD, st.queuedBy.OFFICER, st.queuedBy.WHISPER, st.inflight, st.restored, st.converted),
 		("  sent %d (%d bytes; guild %d, officer %d, whisper %d), failed %d, throttled %d, retried %d, replaced by key %d, dropped %d%s"):format(
 			st.sent, st.sentBytes, st.sentBy.GUILD, st.sentBy.OFFICER, st.sentBy.WHISPER, st.failed, st.throttled, st.retried,
 			st.coalesced, st.dropped, countsText(st.droppedBy)),

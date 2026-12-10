@@ -62,8 +62,9 @@ Vouch.ASK_BATCH = 1             -- seconds the questions to one voucher are coll
 Vouch.ASK_EVERY = 60            -- seconds before the row of one author and set is asked for again
 Vouch.ANSWER_RATE = { 10, 60 }  -- questions answered per sender in so many seconds
 Vouch.ANNOUNCE_DELAY = { 3, 10 } -- seconds after a local change before its rows are announced
-Vouch.ANNOUNCE_WAIT = 2         -- seconds between two looks while the manifest is not ready yet
-Vouch.ANNOUNCE_TRIES = 30
+Vouch.ANNOUNCE_WAIT = 2         -- seconds between two looks while the rows cannot be announced yet
+Vouch.ANNOUNCE_TRIES = 30       -- looks that close together, then one every ANNOUNCE_RETRY; never given up (#672)
+Vouch.ANNOUNCE_RETRY = 30
 Vouch.ANNOUNCE_AFTER_LOGIN = 300 -- seconds after login before the first announcement: rows are not urgent, the login burst is
                                  -- not made bigger (SPEC-02 §4, the cost of a login); Transport.RATE.MANIFEST_OWN spaces the next
 Vouch.HINTS_MAX = 4             -- carriers remembered as hints per author and set
@@ -95,7 +96,7 @@ local function resetState()
 	state = {
 		gen = (state and state.gen or 0) + 1,
 		memRows = {},     -- the rows while no saved table is bound (no guild yet): see rowsTable
-		keyTimes = nil,   -- Sync group key -> the newest valid row time (KeyTime), made again when rows change
+		index = nil,      -- the newest row time of each Sync group (KeyTime): see keyIndex
 		hints = {},       -- the same key -> { [lower-case name] = { name, t, f, at } }: rows not vouched
 		hold = {},        -- the same key -> { set, rowSet, author, since, recs = { [id] = { rec, sender } }, n, mismatch }
 		holdN = 0, bySender = {},
@@ -105,6 +106,7 @@ local function resetState()
 		answering = {},   -- lower-case sender -> { start, count }
 		announce = {},    -- row set -> a mark: this client's own rows to announce (the mark tells a newer change apart)
 		announceTimer = nil, announceTries = 0,
+		deferred = false, -- the marks could not go out once: they are kept across a logout (OnLogout)
 		timer = nil, timerAt = nil,   -- the expiry of the holding area
 		stats = stats,
 	}
@@ -126,6 +128,60 @@ end
 
 local function serverNow2() return compat().ServerTime() end
 
+-- The real set of a row set ("bank!" -> "bank").
+local function realSet(rowSet)
+	local suffix = manifest() and manifest().RESTRICTED or "!"
+	if rowSet:sub(-#suffix) == suffix then return rowSet:sub(1, -#suffix - 1), true end
+	return rowSet, false
+end
+
+-- The newest row time of each Sync group (KeyTime), kept row by row (#671: a rebuild reads up to ROWS_KEEP rows, so it
+-- is made once per table of rows, in the executor when it can):
+--   times   Sync group key -> the newest time
+--   members Sync group key -> the keys of its rows
+--   todo    the rows not read yet, from `at`
+local function groupKeyOf(rk)
+	local Sy, S = ns.Sync, store()
+	if not (Sy and Sy.KeyOf and Sy.GroupName and type(rk) == "string") then return nil end
+	local rowSet, author = rk:match("^(.-)|(.*)$")
+	local set = rowSet and realSet(rowSet)
+	if not (set and S.SETS[set]) then return nil end
+	return Sy.KeyOf(Sy.GroupName(set, author))
+end
+
+local function rowTime(e)
+	if type(e) ~= "table" then return -1 end
+	return math.max(type(e.own) == "table" and e.own.t or -1, type(e.off) == "table" and e.off.t or -1)
+end
+
+local function indexRow(index, rk)
+	local k = groupKeyOf(rk)
+	if not k then return end
+	local members = index.members[k]
+	if not members then
+		members = {}
+		index.members[k] = members
+	end
+	members[rk] = true
+	local t = rowTime(index.rows[rk])
+	if t >= 0 and (index.times[k] == nil or t > index.times[k]) then index.times[k] = t end
+end
+
+-- A row went or lost its time (a lapse, the trim): the time of its group alone is read again.
+local function retime(rows, rk)
+	local index = state.index
+	if not (index and index.rows == rows) then return end
+	local k = groupKeyOf(rk)
+	local members = k and index.members[k]
+	if not members then return end
+	local best
+	for other in pairs(members) do
+		local t = rowTime(rows[other])
+		if t >= 0 and (not best or t > best) then best = t end
+	end
+	index.times[k] = best
+end
+
 -- Keeps at most ROWS_KEEP rows: the ones vouched longest ago go first.
 local function trimRows(rows)
 	local list = {}
@@ -138,19 +194,15 @@ local function trimRows(rows)
 	end
 	if #list <= Vouch.ROWS_KEEP then return end
 	sort(list, function(a, b) return a.at < b.at end)
-	for i = 1, #list - Vouch.ROWS_KEEP do rows[list[i].key] = nil end
+	for i = 1, #list - Vouch.ROWS_KEEP do
+		rows[list[i].key] = nil
+		retime(rows, list[i].key)
+	end
 end
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Rows
 ---------------------------------------------------------------------------------------------------------------------
--- The real set of a row set ("bank!" -> "bank").
-local function realSet(rowSet)
-	local suffix = manifest() and manifest().RESTRICTED or "!"
-	if rowSet:sub(-#suffix) == suffix then return rowSet:sub(1, -#suffix - 1), true end
-	return rowSet, false
-end
-
 -- A row as it arrived, checked: { a, s, n, t, f } or nil.
 local function validRow(r)
 	if type(r) ~= "table" then return nil end
@@ -200,7 +252,6 @@ local function vouched(r, member, role)
 			trimRows(rows)
 		end
 	end
-	state.keyTimes = nil
 	local row = { n = r.n, t = r.t, f = r.f, by = member.guid, role = role, at = serverNow2() }
 	if role ~= "officer" then
 		local own = e.own
@@ -225,6 +276,7 @@ local function vouched(r, member, role)
 		end
 		e.off, e.conflict = row, nil
 	end
+	if state.index and state.index.rows == rows then indexRow(state.index, key) end
 	return "new"
 end
 
@@ -246,12 +298,13 @@ end
 -- The valid vouched row of `author` in `rowSet` now: { n, t, f, by, role, at }, or nil plus "none" / "conflict".
 function Vouch:Valid(author, rowSet)
 	if type(author) ~= "string" or type(rowSet) ~= "string" then return nil, "none" end
-	local e = rowsTable()[rowKey(rowSet, author)]
+	local rows = rowsTable()
+	local e = rows[rowKey(rowSet, author)]
 	if type(e) ~= "table" then return nil, "none" end
 	if (e.own ~= nil and type(e.own) ~= "table") or (e.off ~= nil and type(e.off) ~= "table") then return nil, "none" end
 	if e.off and not stillOfficer(e.off) then   -- SYN-16: a row of someone no longer an officer lapses
 		e.off, e.conflict = nil, nil
-		state.keyTimes = nil
+		retime(rows, rowKey(rowSet, author))
 		state.stats.lapsed = state.stats.lapsed + 1
 	end
 	local own, off = e.own, e.off
@@ -268,31 +321,42 @@ function Vouch:Valid(author, rowSet)
 	return nil, "none"
 end
 
+local function keyIndex()
+	local rows = rowsTable()
+	local index = state.index
+	if index and index.rows == rows then return index end
+	index = { rows = rows, times = {}, members = {}, todo = {}, at = 1 }
+	for rk in pairs(rows) do index.todo[#index.todo + 1] = rk end
+	state.index = index
+	return index
+end
+
+local function readIndex(index, yield)
+	while index.at <= #index.todo do
+		local rk = index.todo[index.at]
+		index.at = index.at + 1
+		indexRow(index, rk)
+		if yield then yield() end
+	end
+end
+
+-- Reads the saved rows into the index in slices, before the first request round needs it (Net/Sync.lua).
+function Vouch:Prepare()
+	local Ex = ns.Executor
+	local index = keyIndex()
+	if not Ex or index.at > #index.todo then return end
+	Ex:Run("check", "vouch index", function(yield)
+		if state.index == index then readIndex(index, yield) end
+	end, { key = "vouch.index" })
+end
+
 -- The newest time of a vouched row for the records of Sync group `key` (Sync.KeyOf(Sync.GroupName(set, author))), or nil:
 -- the provider choice of Net/Sync.lua asks a member only for a group this client can check (SYN-15, SYN-41). Officers'
 -- rows are not checked for a lapse here (only a hint of whom to ask); Vouch:Valid checks them when they are used.
 function Vouch:KeyTime(key)
-	local times = state.keyTimes
-	if not times then
-		times = {}
-		local Sy = ns.Sync
-		if Sy and Sy.KeyOf and Sy.GroupName then
-			for rk, e in pairs(rowsTable()) do
-				if type(e) == "table" and type(rk) == "string" then
-					local rowSet, author = rk:match("^(.-)|(.*)$")
-					local set = rowSet and realSet(rowSet)
-					local S = store()
-					if set and S.SETS[set] then
-						local k = Sy.KeyOf(Sy.GroupName(set, author))
-						local t = math.max(type(e.own) == "table" and e.own.t or -1, type(e.off) == "table" and e.off.t or -1)
-						if t >= 0 and (times[k] == nil or t > times[k]) then times[k] = t end
-					end
-				end
-			end
-		end
-		state.keyTimes = times
-	end
-	return times[key]
+	local index = keyIndex()
+	readIndex(index)   -- what Prepare has not read yet
+	return index.times[key]
 end
 
 -- The hint rows of an author and set: a list of { name, t, f, at }, newest first (SYN-16: where to ask, nothing more).
@@ -404,8 +468,8 @@ local function ownRows(wanted)
 		if type(q) == "table" and type(q.a) == "string" and type(q.s) == "string" then
 			local mine = q.a == me or S:SameAccount(me, q.a)
 			if q.s == "*" and (mine or officer) then   -- every row of the author
-				for _, row in pairs(M:Rows()) do
-					if type(row) == "table" and row.a == q.a and #out < Vouch.ROWS_MAX and not select(2, realSet(row.s)) then
+				for rowSet, row in pairs(M:AuthorRows(q.a)) do
+					if #out < Vouch.ROWS_MAX and not select(2, realSet(rowSet)) then
 						out[#out + 1] = { a = row.a, s = row.s, n = row.n, t = row.t, f = row.f }
 					end
 				end
@@ -589,9 +653,15 @@ local function check(key, yield)
 		state.stats.unchanged = state.stats.unchanged + h.n
 		return dropEntry(key, nil)
 	end
-	-- the row after the write: the records of this author in this row that stay, and the winners
-	local stay, ids = {}, {}
-	for id in pairs(S:Records(h.set)) do ids[#ids + 1] = id end
+	-- the row after the write: the records of this author in this row that stay, and the winners. The ids come from the
+	-- manifest's row; every record of the set only while it cannot say. Either way one record is a unit (#671)
+	local function moved() return state.gen ~= gen or state.hold[key] ~= h or h.ver ~= ver end
+	local stay = {}
+	local ids = M.Ids and M:Ids(h.set, h.rowSet, h.author)
+	if not ids then
+		ids = {}
+		for id in pairs(S:Records(h.set)) do ids[#ids + 1] = id end
+	end
 	local leaves = {}
 	for _, id in ipairs(ids) do
 		if not winners[id] then
@@ -600,8 +670,11 @@ local function check(key, yield)
 				stay[id] = { rec = rec, rev = rec.rev, time = rec.time }
 			end
 		end
+		if yield then
+			yield()
+			if moved() then return markDirty(key) end
+		end
 	end
-	local function moved() return state.gen ~= gen or state.hold[key] ~= h or h.ver ~= ver end
 	for id, e in pairs(stay) do
 		local leaf = leafOf(h.set, id, e.rec, yield)
 		if moved() then return markDirty(key) end
@@ -750,36 +823,66 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Announcing this client's own rows (SYN-30)
 ---------------------------------------------------------------------------------------------------------------------
-local function announceNow()
+-- The marks that could not go out before a logout or a /reload are saved with the manifest of the guild and taken back
+-- here (#672). Only those: announcing after the login every row a short session did not get to makes the logins slower to
+-- converge (a row vouched lets a member be asked, whose copy may not match and waits HOLD_TTL).
+local function savedTable()
+	local M = ns.Manifest
+	local g = M and M.GuildTable and M:GuildTable()
+	return type(g) == "table" and g or nil
+end
+
+-- Returns true when something was taken.
+local function takeSaved()
+	local g = savedTable()
+	if not (g and type(g.announce) == "table") then return false end
+	local taken = false
+	for rowSet in pairs(g.announce) do
+		state.announce[rowSet] = state.announce[rowSet] or {}
+		state.deferred, taken = true, true
+	end
+	g.announce = nil
+	return taken
+end
+
+-- true while the transport drops MANIFEST: in an instance, on a flight, in a vehicle (SPEC-02 §4.8).
+local function paused() return ns.Sync ~= nil and ns.Sync.Paused ~= nil and ns.Sync:Paused() end
+
+local announceNow   -- below
+
+local function armAnnounce(delay)
+	if state.announceTimer then return end
+	local gen = state.gen
+	state.announceTimer = compat().NewTimer(delay, function() if state.gen == gen then announceNow() end end)
+end
+
+-- The rows cannot go out now (the manifest is busy, the sync pauses, the message was dropped): the marks stay and are
+-- looked at again, often at first, then every ANNOUNCE_RETRY.
+local function retryAnnounce()
+	state.deferred = true
+	state.announceTries = state.announceTries + 1
+	armAnnounce(state.announceTries <= Vouch.ANNOUNCE_TRIES and Vouch.ANNOUNCE_WAIT or Vouch.ANNOUNCE_RETRY)
+end
+
+announceNow = function()
 	state.announceTimer = nil
 	local M = manifest()
-	if not (M and next(state.announce)) then return end
+	takeSaved()
+	local announce = state.announce
+	if not (M and next(announce)) then return end
 	local wait = (Vouch.startedAt or 0) + Vouch.ANNOUNCE_AFTER_LOGIN - now()
-	if wait > 0 then
-		local gen = state.gen
-		state.announceTimer = compat().NewTimer(wait + 0.1, function() if state.gen == gen then announceNow() end end)
-		return
-	end
-	if not M:IsReady() then
-		state.announceTries = state.announceTries + 1
-		if state.announceTries > Vouch.ANNOUNCE_TRIES then
-			state.announce, state.announceTries = {}, 0
-			return
-		end
-		local gen = state.gen
-		state.announceTimer = compat().NewTimer(Vouch.ANNOUNCE_WAIT, function() if state.gen == gen then announceNow() end end)
-		return
-	end
-	state.announceTries = 0
+	if wait > 0 then return armAnnounce(wait + 0.1) end
 	local me = compat().Player.GUID()
+	if not (me and M:IsReady()) or paused() then return retryAnnounce() end
+	state.announceTries = 0
 	local rows, included = {}, {}
-	for rowSet, mark in pairs(state.announce) do
-		local row = me and M:Row(me, rowSet)
+	for rowSet, mark in pairs(announce) do
+		local row = M:Row(me, rowSet)
 		if row then
 			rows[#rows + 1] = { a = row.a, s = row.s, n = row.n, t = row.t, f = row.f }
 			included[rowSet] = mark
 		else
-			state.announce[rowSet] = nil
+			announce[rowSet] = nil
 		end
 	end
 	if #rows == 0 then return end
@@ -787,13 +890,33 @@ local function announceNow()
 	-- at most one announcement per Transport.RATE.MANIFEST_OWN; one still waiting is replaced by this one, which holds its
 	-- rows too: a set is forgotten only once a message that carried it went out (and was not marked again since)
 	local gen = state.gen
-	send("GUILD", { t = "MANIFEST", r = rows }, { key = "MANIFEST|own", rate = "MANIFEST_OWN", onSent = function()
+	if not send("GUILD", { t = "MANIFEST", r = rows }, { key = "MANIFEST|own", rate = "MANIFEST_OWN", onSent = function()
 		if state.gen ~= gen then return end
 		state.stats.announced = state.stats.announced + 1
 		for rowSet, mark in pairs(included) do
-			if state.announce[rowSet] == mark then state.announce[rowSet] = nil end
+			if announce[rowSet] == mark then announce[rowSet] = nil end
 		end
-	end })
+		if not next(announce) then state.deferred = false end
+	end, onFail = function(reason)
+		if state.gen == gen and reason ~= "replaced" and reason ~= "cancelled" then retryAnnounce() end
+	end }) then retryAnnounce() end
+end
+
+-- MANIFEST_READY: the rows a past session saved are announced; the index of the saved vouched rows is read.
+function Vouch:OnManifestReady()
+	Vouch:Prepare()
+	if takeSaved() then armAnnounce(0.1) end
+end
+
+-- PLAYER_LOGOUT (a /reload too): the rows that cannot go out now are saved for the next session.
+function Vouch:OnLogout()
+	local M = manifest()
+	takeSaved()   -- what a past session left and nothing read yet
+	local g = savedTable()
+	if not (g and next(state.announce)) then return end
+	if not (state.deferred or paused() or not M:IsReady()) then return end
+	g.announce = {}
+	for rowSet in pairs(state.announce) do g.announce[rowSet] = true end
 end
 
 -- STORE_CHANGED: a local write of this client's own record is announced with its row; a record written from elsewhere
@@ -807,14 +930,8 @@ function Vouch:OnStoreChanged(set, id, origin)
 	if not rowSet then return end
 	if origin == "local" and rec.author == compat().Player.GUID() and M.AUTO and not rowSet:find("!", 1, true) then
 		if not (ns.Demo and ns.Demo:IsActive()) then
-			state.announceSeq = (state.announceSeq or 0) + 1
-			state.announce[rowSet] = state.announceSeq
-			if not state.announceTimer then
-				local gen = state.gen
-				state.announceTimer = compat().NewTimer(between(Vouch.ANNOUNCE_DELAY), function()
-					if state.gen == gen then announceNow() end
-				end)
-			end
+			state.announce[rowSet] = {}
+			if not state.announceTimer then armAnnounce(between(Vouch.ANNOUNCE_DELAY)) end
 		end
 	end
 	local key = rowKey(rowSet, rec.author)
@@ -881,5 +998,8 @@ if ns.addon then
 	if ns.Bus then
 		ns.Bus:On("STORE_CHANGED", function(set, id, origin) Vouch:OnStoreChanged(set, id, origin) end)
 		ns.Bus:On("GUILD_CHANGED", function() Vouch:OnGuildChanged() end)
+		ns.Bus:On("MANIFEST_READY", function() Vouch:OnManifestReady() end)
 	end
+	ns.EmbedEvents(Vouch)
+	Vouch:RegisterEvent("PLAYER_LOGOUT", function() Vouch:OnLogout() end)
 end

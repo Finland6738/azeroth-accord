@@ -31,6 +31,9 @@ Codec.PREFIX = "AzAccord2"    -- 9 bytes; the client takes up to 16 (SPEC-28 SYN
 Codec.V1_PREFIX = "AzAccord"  -- the prefix of protocol 1: heard header-only, written only with UPGRADE_TEXT
 Codec.V1_PROTO = 1
 Codec.UPGRADE_TEXT = Codec.PROTO .. "|UPGRADE|"   -- header only, no data (SYN-34)
+-- The older versions whose body is written as PROTO's: a message of one of them saved at logout can go out under PROTO's
+-- header (Net/Transport.lua, #673). A protocol change that alters the body leaves the version before it out.
+Codec.SAME_BODY = { [1] = true }
 Codec.COMPRESS_OVER = 120   -- CBOR longer than this is deflated (when that makes it shorter)
 Codec.MAX_DECODED = 16384   -- largest accepted CBOR after decompression
 Codec.MAX_DEPTH = 8         -- deepest accepted table of a decoded message, the message itself being level 1 (SPEC-11 §6.1)
@@ -129,6 +132,13 @@ function Codec.Header(text)
 	local version, t, body = match(text, "^(%d+)|([A-Z][A-Z0-9]*)|(.*)$")
 	if not version then return nil, "shape" end
 	return tonumber(version), t, body
+end
+
+-- `text` under the header of PROTO, for a version of SAME_BODY and a type this client knows; else nil.
+function Codec.Reheader(text)
+	local version, t, body = Codec.Header(text)
+	if not (version and Codec.SAME_BODY[version] and Codec.SCHEMA[t]) then return nil end
+	return Codec.PROTO .. "|" .. t .. "|" .. body
 end
 
 -- Returns the message table, nil and the decoded size; or nil, a reason and the size. Never raises.

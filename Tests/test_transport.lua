@@ -504,6 +504,44 @@ describe("the saved queue (SPEC-02 §5)", function()
 		eq(Tr():Pending(), 0)
 	end)
 
+	-- #673: the first login after the update found the v0.24 outbox, sent it as it was and every v2 client dropped it
+	it("sends a protocol 1 outbox under protocol 2: the player's own changes, not what is made again", function()
+		local function entry(version, dist, t, fields, key)
+			local payload = Codec():Encode(t, fields):gsub("^%d+|", version .. "|")
+			return { dist = dist, t = t, payload = payload, prio = "NORMAL", key = key, saved = GetServerTime(),
+				born = GetServerTime(), target = dist == "WHISPER" and "Friend-Realm" or nil }
+		end
+		local box = {
+			entry(1, "GUILD", "REC", { s = "accounts", r = { { id = "mine" } } }),            -- the player's own change
+			entry(1, "WHISPER", "VOTE", { g = "Player-1-00000B0B", n = "n1" }),
+			entry(1, "GUILD", "REC", { s = "accounts", r = { { id = "answer" } } }, "REC|g|accounts|1"),
+			entry(1, "WHISPER", "REC", { s = "accounts", r = { { id = "push" } } }),
+			entry(1, "GUILD", "HELLO", { s = "" }),
+			entry(1, "WHISPER", "REQ", { s = "accounts" }),
+			entry(3, "GUILD", "REC", { s = "accounts", r = { { id = "newer" } } }),
+		}
+		T.boot(function(M)
+			M.guild.Set{ name = "Alpha", myRank = 3 }
+			M.chat.lockdown = true
+			AzerothAccordCharDB = { schemaVersion = 1, outbox = box }
+		end)
+		eq(Tr():Pending(), 2)
+		eq(Tr():Stats().restored, 2)
+		eq(Tr():Stats().converted, 2)
+		eq(Tr():Stats().droppedBy.version, 5)
+		Mock.chat.lockdown = false
+		Mock.Advance(10)
+		local got = {}
+		for _, e in ipairs(Mock.chat.SentWithPrefix(PREFIX)) do
+			local msg, why = Codec():Decode(e.message)
+			notNil(msg, tostring(why))
+			got[msg.t] = msg
+		end
+		eq(got.REC.r[1].id, "mine")
+		eq(got.VOTE.n, "n1")
+		isNil(got.HELLO or got.REQ)
+	end)
+
 	it("ignores a damaged outbox", function()
 		T.boot(function() AzerothAccordCharDB = { schemaVersion = 1, outbox = { "x", { dist = "CHANNEL", payload = "y" }, { dist = "GUILD" } } } end)
 		eq(Tr():Pending(), 0)

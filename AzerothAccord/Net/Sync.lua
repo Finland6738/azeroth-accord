@@ -1691,11 +1691,9 @@ local function rowsOfAuthor(author)
 	local M = ns.Manifest
 	if not (M and M.AUTO and M:IsReady()) or type(author) ~= "string" then return nil end
 	local out, any = {}, false
-	for _, row in pairs(M:Rows()) do
-		if type(row) == "table" and row.a == author and type(row.s) == "string" then
-			out[row.s] = row.f
-			any = true
-		end
+	for rowSet, row in pairs(M:AuthorRows(author)) do   -- by the author's index: never every row (#671)
+		out[rowSet] = row.f
+		any = true
 	end
 	return any and out or nil
 end
