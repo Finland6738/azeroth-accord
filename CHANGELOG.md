@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.25.2] - 2026-12-10
+
+### Read first
+
+- **A fix release on top of `v0.25.1`**: the sync protocol is the same (protocol 2), so `v0.25.0`, `v0.25.1` and `v0.25.2` talk to each other. Versions up to `v0.24` exchange nothing with them: **the whole guild must be on `v0.25.x`**. Only Lua changed: `/reload` is enough after updating from `v0.25.0` or `v0.25.1`; restart the game when updating from `v0.24` or older.
+- **Not checked in the real client.** None of the fixes below was; the in-game check of sync v2 ([docs/checklists/M25.md](docs/checklists/M25.md)) and the owner's measured session of SPEC-28 §11 are still open, and `v1.0.0` comes only after them.
+- The CurseForge upload is skipped (no API key): the changelog for CurseForge is [docs/releases/curseforge-v0.25.2.md](docs/releases/curseforge-v0.25.2.md).
+
 ### Fixed
 
 - **A lost poll ballot is asked for again** ([SPEC-28 §1](docs/specs/SPEC-28-sync-v2.md)). The ballots of a poll all carry the poll's time, so the notary's records keep one newest time while new ballots are published. A client that missed some on the guild channel asked the notary once and then never again, because a request at the same newest time was remembered by time only, and its poll results stayed short. For the sets whose records take another record's time (today the ballots), the request is now remembered with the notary's digest too: when the notary has written something new at the same time, it is asked again. Every other set keeps the rule by time only, which keeps the steady traffic as it was. This was the intermittent red `test_polls` on CI (one client of 44 a few ballots behind); it fails the same way on every commit back to `0644e54`, so it was not caused by the sync v2 fixes. Not verified in the real client.
