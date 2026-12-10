@@ -881,3 +881,52 @@ describe("polls between clients", function()
 		truthy(st.max.bytesPerMinute <= 2048, "busiest client " .. st.max.bytesPerMinute)
 	end)
 end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- CI 2026-12-10 (the 44 clients above, some runs): the ballots carry their poll's time (`stamp`), so the notary's group
+-- keeps one newest time while new ballots are published. A client that lost some on GUILD and had asked the notary once
+-- for that time never asked again, and its totals stayed short.
+describe("a notary's group at one newest time", function()
+	before_boot(setup(3))
+
+	local function entry(key, d, t)
+		local function be(n, bytes)
+			local out = {}
+			for i = bytes, 1, -1 do out[i] = string.char(n % 256) n = math.floor(n / 256) end
+			return table.concat(out)
+		end
+		return be(key, 4) .. be(d, 3) .. be(t, 4)
+	end
+
+	it("is asked for again when the notary's digest changed at the same time, once per digest", function()
+		local Sync = A().Sync
+		Mock.Advance(120)
+		local t = now() - 600
+		local poll = { id = P().PollId(t), author = OFF, rev = 1, time = t, q = "Pizza?", o = { "Yes", "No" }, closes = t + 2 * HOUR,
+			results = "end" }
+		S():Records("polls")[poll.id] = poll
+		Sync:Invalidate()
+		local key = Sync.KeyOf(Sync.BulletinName(OFF))
+		local held
+		for _, g in pairs(Sync:Groups()) do if g.key == key then held = g end end
+		notNil(held, "the poll is in the notary's group")
+		eq(held.t, t)
+		local function hello(d)
+			Mock.Advance(Sync.HELLO_EVERY + 1)
+			Sync:OnMessage({ t = "HELLO", d = {}, s = "", bt = entry(key, d, t), av = "1.0.0" }, "Officer", "GUILD")
+			Mock.Advance(Sync.REQ_DELAY[2] + 0.1)
+			-- the notary answers (a record of its group): it is not a silent provider
+			Sync:OnMessage({ t = "REC", s = "polls", r = { poll } }, "Officer", "WHISPER")
+			Mock.Advance(1)
+		end
+		local s = Sync.state.stats
+		hello(1)
+		eq(s.requests, 1)
+		hello(1)
+		eq(s.requests, 1, "the same pair: not again")
+		hello(2)
+		eq(s.requests, 2, "the notary wrote ballots at the same time: asked again")
+		hello(2)
+		eq(s.requests, 2, "and only once for that digest")
+	end)
+end)

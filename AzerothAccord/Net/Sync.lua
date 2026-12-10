@@ -317,7 +317,8 @@ local function resetState()
 		streams = {}, streamTimer = nil, streamAt = 0,   -- record lists being sent a few messages at a time
 		pushed = {},           -- lower-case peer -> { [scope .. group key] = "<mine t>|<theirs t>", ["<set>|<id>"] =
 		                       -- "<rev>:<time>" }: the pushes that went and the versions of the records in them
-		askedEqual = {},       -- "*" -> { [group key] = { t, at } }: asked as new but different, at that newest time
+		askedEqual = {},       -- "*" -> { [group key] = { t, theirs, at } }: asked as new but different, at that newest
+		                       -- time, the author's digest being `theirs`
 		answered = {},         -- group key -> when its records were last answered on GUILD (ANSWER_SERVED)
 		holders = {},          -- group key -> { [lower-case peer] = { name, e = summary entry, at } }: who holds what (SYN-40)
 		wanted = {},           -- group key -> true: to ask for at the next round of requests
@@ -568,6 +569,21 @@ end
 function Sync.Wanted(set)
 	if not Sync.LEVELS then return true end
 	return Sync.ALWAYS[set] == true or (state.open[set] ~= nil)
+end
+
+-- true when a set of summary kind `kind` takes its records' time from another record (`stamp`: the ballots carry their
+-- poll's time), so its groups get new records without a newer time.
+local stampedCache
+local function stampedKind(kind)
+	if not stampedCache then
+		stampedCache = {}
+		local S = store()
+		for _, set in ipairs(S.SET_ORDER) do
+			local def = S.SETS[set]
+			if def and def.stamp then stampedCache[S.SummaryKind(set) or "base"] = true end
+		end
+	end
+	return stampedCache[kind] == true
 end
 
 -- The sets of `kind` this client syncs now (active ones), and how many active sets the kind has.
@@ -1578,7 +1594,7 @@ local function rememberAsked(_, list, byKey, theirs)
 	if not memory then memory = {} state.askedEqual[key] = memory end
 	for _, k in ipairs(list) do
 		local mine, other = byKey[k], theirs[k]
-		if mine and other and other.t == mine.t then memory[k] = { t = mine.t, at = now() } end
+		if mine and other and other.t == mine.t then memory[k] = { t = mine.t, theirs = other.d, at = now() } end
 	end
 end
 
@@ -2156,9 +2172,13 @@ local function behindOn(theirs, member, groups, sender)
 			-- so its next write does not start again from rev 1
 			if canDeliver then
 				-- once per newest time; again after REQ_AGAIN only when nothing of that group arrived since (the answer was
-				-- lost: sync v2 asks one provider). Records that came and left it different were refused: not again
+				-- lost: sync v2 asks one provider). Records that came and left it different were refused: not again.
+				-- For a kind whose records take another record's time (`stamp`: the ballots carry their poll's time), once
+				-- per digest of the author too: its group gets new records at the same newest time, and the time alone never
+				-- asked again for one that was lost on GUILD (CI 2026-12-10, test_polls)
 				local a = asked and asked[key]
 				if mine and entryTheirs.t == mine.t and type(a) == "table" and a.t == mine.t
+					and (a.theirs == entryTheirs.d or not stampedKind(kindOfGroup(mine)))
 					and (now() - a.at < Sync.REQ_AGAIN or (state.heardFor[key] or -1) >= a.at) then
 					state.stats.reqRepeats = state.stats.reqRepeats + 1
 				else
