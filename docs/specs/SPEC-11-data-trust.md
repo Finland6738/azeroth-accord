@@ -331,7 +331,7 @@ The simulator (`Tests/sim/sim.lua`) adds a scenario: **1000 members**, all with 
 | average send per client over the 30 minutes | ≤ 400 B/min | 32 B/min | 32 B/min |
 | busiest client (an officer) | ≤ 3 KB/min | 965 B/min | 981 B/min |
 | `Transport` queue of every client | never over 100 messages; no `BULK` discarded | at most 22; nothing discarded or expired | at most 14; nothing discarded or expired |
-| convergence after the last write | ≤ 25 minutes (1500 s) | 730 s (about 12 minutes) | **1480 s** (about 25 minutes) |
+| convergence after the last write | ≤ 30 minutes (1800 s; 25 minutes until 2026-12-10) | 730 s (about 12 minutes) | **1480 s** (about 25 minutes) |
 | simulator CPU time for a received `BHELLO` (own blocks cached) | ≤ 1 ms offline | 0.008 ms | 0.005 ms |
 
 In the measured runs: 2000 `BHELLO`s and 132 `DIGEST`s (Windows), 2175 and 152 (Linux) in 30 minutes; about 4 and a half minutes on Windows and a minute and a half on Linux, 3–5 GB of memory offline. The two platforms take different random paths with the same seed (the sizes of compressed pieces change the timings).
@@ -343,6 +343,8 @@ In the measured runs: 2000 `BHELLO`s and 132 `DIGEST`s (Windows), 2175 and 152 (
 **With the Build destination summary the limit is 720 B** ([ADR 0034](../adr/0034-builds-destination-talent-builds-stay-kit-in-one-new-set.md), [SPEC-10 Q117](SPEC-10-risks-open-questions.md), applied pending the answer; still 3 pieces): with `bkb` the `BHELLO` of 1000 authors with all summaries measures **661 B**, 649 B without (M18.10, `Tests/test_buildkit.lua`). With `gpb` of the public profile (M20.2, `Tests/test_guild_profile.lua`) **669 B**, within the 720 B; `gpb` is there only with the `discovery` switch on.
 
 **Tight margin on convergence**: on Linux the last write is repaired 20 s before the limit. It is the case foreseen by [SPEC-02 §4](SPEC-02-network-protocol.md#4-synchronisation): a lost message (1%) waits for the next `BHELLO` of whoever has it (15–20 minutes), and with blocks the repair goes through the designated officer, so sometimes two partial periods are needed. The test has not changed; if a future step makes it fail on this point, the choice between raising the limit (with a note in [SPEC-10](SPEC-10-risks-open-questions.md)) and shortening the repair belongs to the owner ([SPEC-10 R9](SPEC-10-risks-open-questions.md)).
+
+**Limit raised to 30 minutes (owner, 2026-12-10).** With sync v2 (M25) and the review fixes #666–#673 the Linux CI measured **1510 s**, 10 s over the 25 minutes, with nothing else out of budget (42 B/min on average, 1085 B/min at most, queue at most 59). The owner chose to raise the limit rather than shorten the repair: 30 minutes is two full periods of the summary that repairs a lost message, the case described above.
 
 If the scenario does not fit the limits, M7.7 changes the parameters of this section (threshold, blocks, delays) and writes it here; a limit is raised only with a note in [SPEC-10](SPEC-10-risks-open-questions.md).
 

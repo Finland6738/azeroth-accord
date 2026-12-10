@@ -908,8 +908,8 @@ describe("the 1000 logins (SPEC-11 §6.5)", function()
 		end
 		local st = sim:stats()
 		local tRun = Mock.RealClock()
-		-- then, if needed, until 25 minutes after the last write
-		while not done and sim.time < lastWrite + 25 * 60 do
+		-- then, if needed, until 30 minutes after the last write (25 until 2026-12-10, SPEC-11 §6.5)
+		while not done and sim.time < lastWrite + 30 * 60 do
 			sim:advance(30)
 			sample()
 			done = converged()
@@ -950,7 +950,7 @@ describe("the 1000 logins (SPEC-11 §6.5)", function()
 		truthy(maxQueue <= 100, "queue " .. maxQueue)
 		eq(dropped, 0, "nothing dropped for a full queue")
 		eq(bulk, 0, "no BULK message expired")
-		truthy(done, "converged within 25 minutes of the last write")
+		truthy(done, "converged within 30 minutes of the last write")
 		truthy(perBhello <= 1, "a BHELLO took " .. perBhello .. " ms")
 	end)
 end)
