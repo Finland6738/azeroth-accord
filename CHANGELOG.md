@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- **An honest member who passes on other members' records is no longer quarantined** ([#666](https://github.com/Finland6738/azeroth-accord/issues/666), [SPEC-28](docs/specs/SPEC-28-sync-v2.md) SYN-12, SYN-19; [SPEC-11 §6.3](docs/specs/SPEC-11-data-trust.md)). Records carried for an absent author wait until they give the author's vouched row. When they did not, they were counted against the member who carried them, and past 50 records in 10 minutes that member's messages were all dropped for 10 minutes (likes, groups, rallies, requests and answers). A mismatch does not prove a forgery, though: the row is computed with the receiver's own copy too, which may be behind or have a hole, and an answer may be partial on purpose. Such records are still never written and still counted as `fingerprint`, but never against the carrier. Not verified in the real client.
+
 ### Tests and CI
 
 - **The eight parts of the addon tests on CI now take about the same time.** The files went to the parts one by one in name order, so the part with the slowest ones ran past its 45 minutes and was cancelled. They are now shared out by their run time on CI (`Tests/shard_weights.json`, longest first to the lightest part; no test is dropped, and a file missing from the table gets an average weight).

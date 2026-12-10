@@ -140,7 +140,7 @@ end)
 describe("the holding area (SYN-12, SYN-19)", function()
 	before_boot(function() guild() end)
 
-	it("changed records are dropped after the time limit, nothing written, counted against the carrier", function()
+	it("changed records are dropped after the time limit, nothing written, never counted against the carrier", function()
 		local real = contact(BOB, "Bob#1")
 		vouch("Bob", { rowOf("contacts", BOB, { real }) })
 		local changed = contact(BOB, "Evil#666")
@@ -151,9 +151,47 @@ describe("the holding area (SYN-12, SYN-19)", function()
 		local refusedBefore = Sy().state.stats.refused
 		Mock.Advance(V().HOLD_TTL + 1)
 		eq(V():Waiting(), 0)
-		isNil(S():Get("contacts", BOB))
+		isNil(S():Get("contacts", BOB), "a forged record is refused: never written")
 		eq(S().stats.reasons.fingerprint, 1)
-		eq(Sy().state.stats.refused, refusedBefore + 1, "counted against the carrier (SPEC-11 §6.3)")
+		eq(Sy().state.stats.refused, refusedBefore, "a mismatch proves no forgery: not against the carrier (#666)")
+	end)
+
+	-- #666: the row as after the write comes from this client's own copy too; an honest carrier of part of a row, or a
+	-- listener whose copy is behind, gives a mismatch that is not the carrier's fault
+	it("an honest partial carry is dropped as fingerprint, never against the carrier", function()
+		local a, b = recipe(BOB, 171), recipe(BOB, 197)
+		vouch("Bob", { rowOf("recipes", BOB, { a, b }) })
+		local refusedBefore = Sy().state.stats.refused
+		carry("Ann", "recipes", { a })   -- Ann holds only `a`: honest, and this client lacks `b`
+		eq(V():Stats().mismatches, 1)
+		Mock.Advance(V().HOLD_TTL + 1)
+		eq(V():Waiting(), 0)
+		isNil(S():Get("recipes", BOB .. ":171"), "not vouched as a whole: not written")
+		eq(S().stats.reasons.fingerprint, 1)
+		eq(Sy().state.stats.refused, refusedBefore, "not counted against Ann")
+		falsy(Tr():IsQuarantined("Ann"))
+	end)
+
+	it("a carrier of 60 records of a row of 61 is never quarantined, by WHISPER or overheard on GUILD", function()
+		local full, part = {}, {}
+		for i = 1, 61 do full[i] = recipe(BOB, 2000 + i) end
+		for i = 1, 60 do part[i] = full[i] end
+		vouch("Bob", { rowOf("recipes", BOB, full) })
+		local refusedBefore = Sy().state.stats.refused
+		carry("Ann", "recipes", part)
+		Mock.Advance(V().HOLD_TTL + 1)
+		eq(S().stats.reasons.fingerprint, 60)
+		arrive("REC", { s = "recipes", r = part }, "Ann", "GUILD")   -- a REQ answer on GUILD, heard by a stale listener
+		Mock.Advance(V().HOLD_TTL + 1)
+		eq(S().stats.reasons.fingerprint, 120)
+		eq(Sy().state.stats.refused, refusedBefore, "never against Ann")
+		falsy(Tr():IsQuarantined("Ann"), "Ann's messages still arrive")
+		carry("Ann", "contacts", { contact(ANN, "Ann#1") })
+		eq(S():Get("contacts", ANN).battleTag, "Ann#1", "her own records are still accepted")
+		-- the whole row from the same honest carrier is accepted when it comes
+		carry("Ann", "recipes", full)
+		notNil(S():Get("recipes", BOB .. ":2061"))
+		notNil(S():Get("recipes", BOB .. ":2001"))
 	end)
 
 	it("a record older than the one held changes nothing and is not counted", function()

@@ -21,9 +21,13 @@
 -- when its count and fingerprint are the row's, the waiting records are written through Store:Receive with the
 -- voucher standing in for the sender (every other rule of the set still applies, SYN-13). Waiting records are dropped
 -- HOLD_TTL seconds after the first of their author and set arrived, and counted (SPEC-11 §6.3): `fingerprint` when a
--- valid row came and they never gave it (counted against the carriers, towards their quarantine), `timeout` when no
--- valid row came (not the carrier's fault: never counted against it). Waiting records that would change nothing (older
--- or the same) go quietly. A /reload empties the area.
+-- valid row came and they never gave it, `timeout` when no valid row came. Neither is counted against the carriers, nor
+-- towards their quarantine (#666): a mismatch does not prove a forgery, because the row as after the write is computed
+-- from this client's own copy too, which may be behind or have a hole (a set it does not sync, overheard on GUILD), a
+-- partial answer (REQ `h`), a record expired here or refused here by a set rule; and the vouched row itself may be an
+-- officer's or an alt's stale copy. A forged or altered record is still never written; the holding area's caps
+-- (HOLD_PER_SENDER, HOLD_MAX) and the flood limits of Net/Transport.lua bound what a forger costs. Waiting records that
+-- would change nothing (older or the same) go quietly. A /reload empties the area.
 --
 -- Messages (SPEC-28 §6): MANIFEST { r = { { a, s, n, t, f }, ... } } carries rows; MANIFEST { q = { { a, s }, ... } }
 -- asks for them. Asked by WHISPER: of the author's account when it is online, else of one officer heard recently. A
@@ -435,14 +439,9 @@ local function dropEntry(key, reason)
 	state.holdN = state.holdN - n
 	if reason and state.stats.discarded[reason] then
 		state.stats.discarded[reason] = state.stats.discarded[reason] + n
+		-- counted, never against the carriers: neither reason proves a carrier lied (#666, see the head of this file)
 		local S = store()
 		if S and S.CountRefused then S:CountRefused(reason, h.set, n) end
-		-- `fingerprint` is the carriers' fault (SPEC-11 §6.3); `timeout` is not
-		if reason == "fingerprint" and Vouch.onRefused then
-			local per = {}
-			for _, item in pairs(h.recs) do per[item.sender] = (per[item.sender] or 0) + 1 end
-			for sender, count in pairs(per) do pcall(Vouch.onRefused, sender, count) end
-		end
 	end
 	return n
 end

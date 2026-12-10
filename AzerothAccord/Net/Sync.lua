@@ -3496,13 +3496,6 @@ if ns.addon then
 	Sync:RegisterEvent("PLAYER_REGEN_DISABLED", function() Sync:OnCombat(true) end)
 	Sync:RegisterEvent("PLAYER_REGEN_ENABLED", function() Sync:OnCombat(false) end)
 	if ns.Transport then ns.Transport.HoldFilter = Sync.HoldsMessage end
-	-- the carried records the holding area drops for a wrong fingerprint count against their carriers (SPEC-11 §6.3)
-	if ns.Vouch then
-		ns.Vouch.onRefused = function(sender, n)
-			state.stats.refused = state.stats.refused + n
-			refusedBy(sender, n)
-		end
-	end
 	if ns.OnEnable then
 		ns.OnEnable(function() if ns.GuildKey and ns.GuildKey:Current() then Sync:Start() end end)
 	end
