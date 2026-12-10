@@ -235,6 +235,9 @@ Sync.COMBAT_TYPES = { HELLO = true, BHELLO = true, OHELLO = true, DIGEST = true,
 Sync.INSTANCE_SETS = { raidev = true, season = true, guildcfg = true, legacy = true }
 Sync.REQ_TRIES = 3                  -- providers tried for one group (NACK, SYN-42) ...
 Sync.REQ_TRIES_RESET = 600          -- ... in this many seconds
+Sync.REQ_BYTES = 3072               -- estimated bytes of one REQ at most: a round's request is split in parts (#670)
+Sync.REQ_PER_PROVIDER = 8           -- REQ to one provider per minute at most (it handles REQ_ALL_RATE from a sender)
+Sync.REQ_SPLIT_WAIT = 30            -- seconds before the parts that did not go are asked for in a new round (#670)
 Sync.REQ_AGAIN = 600                -- seconds before the same pair of versions is asked for again (an answer may be lost)
 Sync.REQ_SILENCE = 15               -- seconds without a word from the provider (no record, no NACK) before the next one (SYN-42)
 Sync.REQ_BACKOFF = { 300, 600, 900 }   -- waits after REQ_TRIES providers failed: they grow, the last one repeats (SYN-42)
@@ -251,10 +254,15 @@ Sync.HI_REPLIERS = 1                -- peers chosen by hash who answer a newcome
 -- of ALWAYS (the client presence is the HELLO itself; the gatherings, `rally`, are short-lived and go out live; the
 -- applications, `gapp`, are an officers' set of OHELLO, which the levels do not touch). Every other set is synced only
 -- once a page that shows it opened in this session (Sync:Want, called by UI/Shell.lua). `guildcfg` and `community` are
--- in "always" too: they are the guild's switches, which every module reads, not the data of a page. LEVELS is false
--- only in the offline tests that do not ask for it (Tests/lib/harness.lua): there every set is wanted, as before.
+-- in "always" too: they are the guild's switches, which every module reads, not the data of a page. The craft orders,
+-- the auctions, the board and the goals raise notices for a player (a new order, outbid, an answer, a goal reached): in
+-- "always" too (#668, SPEC-28 §12 point 3), so what happened while the player was offline tells them to open the page.
+-- LEVELS is false only in the offline tests that do not ask for it (Tests/lib/harness.lua): there every set is wanted.
 Sync.LEVELS = true
-Sync.ALWAYS = { accounts = true, bankreq = true, raidev = true, news = true, motd = true, guildcfg = true, community = true }
+Sync.ALWAYS = { accounts = true, bankreq = true, raidev = true, news = true, motd = true, guildcfg = true, community = true,
+	orders = true, auction = true, board = true, goals = true }
+Sync.PENDING_MAX = 500              -- records changed before the summary is read whole again (in slices, #669)
+Sync.REBUILD_TRIES = 3              -- reads in slices of the summary tried in one job before giving up (#669)
 Sync.LOAD_MAX = 60                  -- seconds a request keeps its page "loading" at most (no answer, no NACK)
 Sync.KINDS_EVERY = 60               -- seconds before the map of group keys is built again for a key it does not know
 
@@ -314,6 +322,7 @@ local function resetState()
 		holders = {},          -- group key -> { [lower-case peer] = { name, e = summary entry, at } }: who holds what (SYN-40)
 		wanted = {},           -- group key -> true: to ask for at the next round of requests
 		tries = {},            -- group key -> { n, at }: providers tried (NACK, SYN-42)
+		reqSent = {},          -- lower-case provider -> { at, n }: the REQ sent to it this minute (#670)
 		reqDone = {},          -- group key -> { sig = "<newest t>|<d>|<held t>|<d>", at }: that pair was asked for already
 		heardFor = {},         -- group key -> when records of that group last arrived (an answer came, or the GUILD's)
 		heardFrom = {},        -- lower-case sender -> when a REC of it last arrived (the provider is alive: SYN-42)
@@ -331,6 +340,8 @@ local function resetState()
 		owner = {},            -- "<set>|<id>" -> { author, restricted }: where each record sits in `groups`
 		pending = {}, pendingCount = 0, rebuild = true,   -- records changed since, or a full rebuild is due
 		version = 0, blocks = nil,
+		epoch = 0,             -- counts the invalidations: a summary read in slices is dropped only when one comes (#669)
+		readers = {},          -- the summaries being read in slices -> the records changed meanwhile (#669)
 		stats = { hellosSent = 0, hellosHeard = 0, pushes = 0, requests = 0, answers = 0, recSent = 0, recReceived = 0,
 			accepted = 0, refused = 0, asks = 0, asksAnswered = 0, asksLimited = 0,
 			bhellosSent = 0, bhellosHeard = 0, digestsSent = 0, digestsHeard = 0, flood = 0, oversized = 0, quarantined = 0,
@@ -341,7 +352,8 @@ local function resetState()
 			streamsStarted = 0, streamsDone = 0, streamsSame = 0, streamsDropped = 0, streamsPeak = 0, streamSteps = 0,
 				streamMessages = 0, pushRepeats = 0, pushRepeatSets = {}, reqRepeats = 0, answersServed = 0,
 			reqToOwn = 0, reqToMembers = 0, reqToOfficers = 0, nacksSent = 0, nacksHeard = 0, hints = 0, tooManyTries = 0,
-			hiSent = 0, hiSkipped = 0, answersWhole = 0, answersNewer = 0, recAnswers = 0, noVoucher = 0,
+			hiSent = 0, hiSkipped = 0, answersWhole = 0, answersNewer = 0, recAnswers = 0, noVoucher = 0, olderAsked = 0, futureClaims = 0,
+			rebuildsDropped = 0, reqSplit = 0, reqSplitLater = 0, reqNotSent = 0,
 			silences = 0, backoffs = 0, reqServed = 0, serveQueued = 0, serveWaited = 0, serveFull = 0, serveEvicted = 0,
 			levelSkipped = 0, levelPartial = 0, nothingNewSent = 0, nothingNewHeard = 0, pagesOpened = 0 },
 	}
@@ -644,63 +656,20 @@ local function place(groups, set, id, rec, owner)
 	return key, class
 end
 
--- Every group again from the whole store: at the first use, before every HELLO sent, after a change of many records.
--- `yield` (a job of the executor, M25.2): the ids of a set are taken first, then the records placed and the groups
--- finished one at a time with yield() between them; the result replaces the groups only when nothing changed meanwhile
--- (state.version), else it is dropped (the next reader rebuilds at once). Returns true when it replaced them.
-local function rebuildGroups(yield)
+-- Moves the records of `changes` ("<set>|<id>" -> { set, id }) to their groups as the store holds them now, in `groups`
+-- whose records sit where `owner` says, and finishes the groups they left or entered.
+local function applyChanges(groups, owner, changes)
+	local touched = { [false] = {}, [true] = {}, officer = {}, sec = {}, app = {} }
 	local S = store()
-	local groups = { [false] = {}, [true] = {}, officer = {}, sec = {}, app = {} }
-	local owner = {}
-	local st, version = state, state.version
-	local function moved()
-		yield()
-		return st ~= state or state.version ~= version
-	end
-	for _, set in ipairs(S.SET_ORDER) do
-		local records = S:Records(set)
-		if yield then
-			local ids = {}
-			for id in pairs(records) do ids[#ids + 1] = id end
-			for _, id in ipairs(ids) do
-				if moved() then return false end
-				local rec = records[id]
-				if rec ~= nil then place(groups, set, id, rec, owner) end
-			end
-		else
-			for id, rec in pairs(records) do place(groups, set, id, rec, owner) end
-		end
-	end
-	for _, r in ipairs(CLASSES) do
-		for author, g in pairs(groups[r]) do
-			if yield and moved() then return false end
-			finishGroup(author, g)
-		end
-	end
-	state.groups, state.owner, state.rebuild = groups, owner, false
-	state.pending, state.pendingCount = {}, 0
-	state.fresh = state.version   -- what a HELLO sent now may use as it is
-	return true
-end
-
--- The groups read again from the whole store in slices, in a job of the executor (see rebuildGroups).
-function Sync:RebuildGroups(yield)
-	return rebuildGroups(yield)
-end
-
--- Only the groups of the records that changed (their old author and their new one) are computed again.
-local function updateGroups()
-	local groups, touched = state.groups, { [false] = {}, [true] = {}, officer = {}, sec = {}, app = {} }
-	local S = store()
-	for k, e in pairs(state.pending) do
-		local was = state.owner[k]
+	for k, e in pairs(changes) do
+		local was = owner[k]
 		if was then
 			local g = groups[was[2]][was[1]]
 			if g then g.byId[k] = nil end
 			touched[was[2]][was[1]] = true
-			state.owner[k] = nil
+			owner[k] = nil
 		end
-		local key, class = place(groups, e[1], e[2], S:Get(e[1], e[2]))
+		local key, class = place(groups, e[1], e[2], S:Get(e[1], e[2]), owner)
 		if key then touched[class][key] = true end
 	end
 	for _, r in ipairs(CLASSES) do
@@ -710,14 +679,104 @@ local function updateGroups()
 			if g and next(g.byId) then finishGroup(key, g) else into[key] = nil end
 		end
 	end
+end
+
+-- Every group again from the whole store: at the first use, before every HELLO sent, after a change of many records.
+-- `yield` (a job of the executor, M25.2): the ids of a set are taken first, then the records placed and the groups
+-- finished one at a time with yield() between them. The records that change meanwhile are noted (state.readers) and
+-- moved to their groups at the end, so an ordinary change does not undo the work (#669): the result is dropped only
+-- after an invalidation (state.epoch: a set changed whole, a prune, a guild change) or when more than PENDING_MAX
+-- records changed meanwhile. Returns true when it replaced the groups.
+local function rebuildGroups(yield)
+	local S = store()
+	local groups = { [false] = {}, [true] = {}, officer = {}, sec = {}, app = {} }
+	local owner = {}
+	local st, epoch = state, state.epoch
+	local changed
+	if yield then
+		changed = { keys = {}, n = 0 }
+		state.readers[changed] = true
+	end
+	local function moved()
+		yield()
+		return st ~= state or state.epoch ~= epoch or changed.n > Sync.PENDING_MAX
+	end
+	local function drop()
+		st.readers[changed] = nil
+		return false
+	end
+	for _, set in ipairs(S.SET_ORDER) do
+		local records = S:Records(set)
+		if yield then
+			local ids = {}
+			for id in pairs(records) do ids[#ids + 1] = id end
+			for _, id in ipairs(ids) do
+				if moved() then return drop() end
+				local rec = records[id]
+				if rec ~= nil then place(groups, set, id, rec, owner) end
+			end
+		else
+			for id, rec in pairs(records) do place(groups, set, id, rec, owner) end
+		end
+	end
+	for _, r in ipairs(CLASSES) do
+		for author, g in pairs(groups[r]) do
+			if yield and moved() then return drop() end
+			finishGroup(author, g)
+		end
+	end
+	if changed then
+		state.readers[changed] = nil
+		if changed.n > 0 then applyChanges(groups, owner, changed.keys) end
+	end
+	state.groups, state.owner, state.rebuild = groups, owner, false
 	state.pending, state.pendingCount = {}, 0
+	state.fresh = state.version   -- what a HELLO sent now may use as it is
+	return true
+end
+
+-- The groups read again from the whole store in slices, in a job of the executor (see rebuildGroups): tried again at
+-- most REBUILD_TRIES times when an invalidation came meanwhile. Returns true when the groups are current.
+local function pacedRebuild(yield)
+	local st = state
+	for _ = 1, Sync.REBUILD_TRIES do
+		if rebuildGroups(yield) then return true end
+		if st ~= state then return false end
+	end
+	state.stats.rebuildsDropped = state.stats.rebuildsDropped + 1
+	return false
+end
+
+function Sync:RebuildGroups(yield)
+	return rebuildGroups(yield)
+end
+
+-- Only the groups of the records that changed (their old author and their new one) are computed again.
+local function updateGroups()
+	applyChanges(state.groups, state.owner, state.pending)
+	state.pending, state.pendingCount = {}, 0
+end
+
+-- A whole read is due (state.rebuild): it is done in slices by a job of the executor at once, so that the next reader
+-- (a request round, an answer, a page that opens) usually finds the groups current instead of reading the whole store
+-- in one frame (#669).
+local function scheduleRebuild()
+	local E = ns.Executor
+	if not (E and E.Run) or not state.groups then return end
+	local st = state
+	E:Run("check", "sync summary", function(yield)
+		if st ~= state or not state.rebuild then return end
+		pacedRebuild(yield)
+	end, { key = "sync.rebuild" })
 end
 
 -- The summary must be exact again: the next Groups() reads the whole store (a backup import, the demo, cleared data).
 function Sync:Invalidate()
 	state.rebuild = true
 	state.version = state.version + 1
+	state.epoch = state.epoch + 1
 	if ns.Manifest then ns.Manifest:Invalidate() end   -- the manifest of sync v2 (M25.4) checks every record again too
+	scheduleRebuild()
 end
 
 -- author GUID -> { key, d, t, h, records = { { set, rec, id }, ... } } over every data set of the current guild. The
@@ -1367,9 +1426,14 @@ function Sync:SendHello(click)
 	end
 	local version = ns.addon and C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON_NAME, "Version")
 	local av = type(version) == "string" and version:sub(1, 20) or nil
-	-- the summary sent is read from the whole store (a change without its event cannot linger), unless a rebuild in
-	-- slices has just done it and nothing changed since (the scheduled HELLO, M25.2)
-	if state.fresh == nil or state.fresh ~= state.version or state.rebuild then Sync:Invalidate() end
+	-- the summary sent is read from the whole store (a change without its event cannot linger), unless a read in slices
+	-- has done it since the last HELLO (the scheduled HELLO, M25.2): the records changed after it are in state.pending,
+	-- which Groups() applies exactly (#669). Reading it again is not an invalidation: the manifest is not checked again
+	if state.fresh == nil or state.rebuild then
+		state.rebuild = true
+		state.version = state.version + 1   -- the block sums cached for the old read go too
+		state.epoch = state.epoch + 1
+	end
 	state.fresh = nil
 	local groups = self:Groups()
 	local authors, extra, hb, rc = authorCount(groups), speaksExtra(), speaksHandbook(), speaksCatalogue()
@@ -1458,7 +1522,7 @@ local function scheduleHello(range)
 		local st = state
 		ns.Executor:Run("check", "sync HELLO sent", function(yield)
 			if st ~= state or state.paused then return end
-			rebuildGroups(yield)
+			pacedRebuild(yield)
 			if st == state and not state.paused then Sync:SendHello() end
 		end, { key = "sync.hello" })
 	end)
@@ -1521,8 +1585,14 @@ end
 -- `sender` holds the groups of `theirs` (key -> summary entry) at those versions: remembered as a holder (SYN-40).
 local function noteHolders(sender, theirs, keys)
 	local lk, t = lowerName(sender), now()
+	-- a time further ahead than any record the Store takes is no version anybody can deliver (#667)
+	local latest = compat().ServerTime() + store().MAX_FUTURE
 	for key in pairs(keys or theirs) do
 		local e = theirs[key]
+		if e and e.t > latest then
+			state.stats.futureClaims = state.stats.futureClaims + 1
+			e = nil
+		end
 		if e then
 			local h = state.holders[key]
 			if not h then h = {} state.holders[key] = h end
@@ -1540,47 +1610,80 @@ local function noteHolders(sender, theirs, keys)
 end
 
 -- The provider for group `key`, whose newest known version is `best` (a summary entry), this client holding `mine` (a
--- group or nil): one of the peers present that hold exactly that version. The author's own account first; then, when this
--- client holds a vouched row as new for the group (Net/Vouch.lua), any of them by a hash of this client, the group and
--- the peer (SYN-41); without one an officer, whose records need no row (SYN-15). Returns name, kind ("own" | "member" |
--- "officer") or nil.
-local function chooseProvider(key, best, mine, noMembers)
+-- group or nil): one of the peers present that hold a version newer than `mine`. The author's own account first; then, when
+-- this client holds a vouched row as new for the group (Net/Vouch.lua), any of them by a hash of this client, the group and
+-- the peer (SYN-41); without one an officer, whose records need no row (SYN-15). `best` is tried first; when nobody who
+-- may serve it holds it and the author's own account is present with an older version (a member claims a version newer
+-- than the author holds of its own records: a modified client or a version nobody can serve, #667), that version is
+-- asked of the author's account, unless `bestOnly` (that pair was asked for an older version already). Not of an
+-- officer or a member: in an honest guild their older copies are only behind, and asking them would spend traffic for
+-- nothing (with the sync levels, on every group that differs only in sets not synced). Never another version at the time
+-- of `best`: it differs on an older record, and holding it would leave this client "as new but different", which only
+-- the author's own summary asks for again (behindOn). Returns name, kind ("own" | "member" | "officer") and the version
+-- asked for, or nil.
+local function chooseProvider(key, best, mine, noMembers, bestOnly)
 	local S, me = store(), myGUID() or ""
-	local present, cands = presentPeers(), {}
+	local present = presentPeers()
 	local h = state.holders[key] or {}
 	local tries = state.tries[key]
 	-- a provider that said NACK or stayed silent is skipped for the round (REQ_TRIES_RESET), not for good (M25.8)
 	if tries and not tries.timer and now() - tries.at > Sync.REQ_TRIES_RESET then tries = nil end
+	local versions, byVersion = {}, {}
 	for lk, x in pairs(h) do
 		local p = present[x.name]
 		if not p then h[lk] = nil
-		elseif x.e.t == best.t and x.e.d == best.d and not (tries and tries.nacked and tries.nacked[lk]) then
-			cands[#cands + 1] = { name = x.name, guid = p.guid, officer = p.officer == true }
+		elseif newer(x.e, mine) and ((x.e.t == best.t and x.e.d == best.d) or (not bestOnly and x.e.t < best.t))
+			and not (tries and tries.nacked and tries.nacked[lk]) then
+			local vk = x.e.t .. "|" .. x.e.d
+			local v = byVersion[vk]
+			if not v then
+				v = { e = x.e, cands = {}, best = x.e.t == best.t and x.e.d == best.d }
+				byVersion[vk] = v
+				versions[#versions + 1] = v
+			end
+			v.cands[#v.cands + 1] = { name = x.name, guid = p.guid, officer = p.officer == true }
 		end
 	end
-	if #cands == 0 then return nil end
-	for _, c in ipairs(cands) do
-		if ownKeysOf(c.guid)[key] or (mine and S:SameAccount(c.guid, mine.author)) then return c.name, "own" end
-	end
-	local covered = ns.Vouch ~= nil and ns.Vouch.KeyTime ~= nil and (ns.Vouch:KeyTime(key) or -1) >= best.t
-	local pool = cands
-	if not covered or noMembers then
-		-- without a vouched row a member's copy could not be checked (SYN-15): an officer who holds that version, or
-		-- nobody for now (the group is asked again when the author or such an officer is heard)
-		local officers = {}
-		for _, c in ipairs(cands) do if c.officer then officers[#officers + 1] = c end end
-		if #officers == 0 then
-			state.stats.noVoucher = state.stats.noVoucher + 1
-			return nil
+	if #versions == 0 then return nil end
+	-- `best` first, then the others newest first (at the same time the one most holders have)
+	sort(versions, function(a, b)
+		if a.best ~= b.best then return a.best end
+		if a.e.t ~= b.e.t then return a.e.t > b.e.t end
+		if #a.cands ~= #b.cands then return #a.cands > #b.cands end
+		return a.e.d < b.e.d
+	end)
+	local keyTime = ns.Vouch ~= nil and ns.Vouch.KeyTime ~= nil and (ns.Vouch:KeyTime(key) or -1) or -1
+	for _, v in ipairs(versions) do
+		local cands = v.cands
+		for _, c in ipairs(cands) do
+			if ownKeysOf(c.guid)[key] or (mine and S:SameAccount(c.guid, mine.author)) then
+				if not v.best then state.stats.olderAsked = state.stats.olderAsked + 1 end
+				return c.name, "own", v.e
+			end
 		end
-		pool = officers
+		local pool = cands
+		if not v.best then
+			-- an older version only from the author's account (above): an officer's or a member's older copy is no reason
+			-- to ask, the newest comes when the author or an officer holding it is heard (SYN-15)
+			pool = {}
+		elseif keyTime < v.e.t or noMembers then
+			-- without a vouched row a member's copy could not be checked (SYN-15): an officer who holds that version, or
+			-- nobody for now (the group is asked again when the author or such an officer is heard)
+			pool = {}
+			for _, c in ipairs(cands) do if c.officer then pool[#pool + 1] = c end end
+		end
+		if #pool > 0 then
+			local pick, pickHash
+			for _, c in ipairs(pool) do
+				local r = Sync.Rank(me .. "|" .. key .. "|" .. c.guid)
+				if not pickHash or r < pickHash or (r == pickHash and c.name < pick.name) then pick, pickHash = c, r end
+			end
+			if not v.best then state.stats.olderAsked = state.stats.olderAsked + 1 end
+			return pick.name, pick.officer and "officer" or "member", v.e
+		end
 	end
-	local pick, pickHash
-	for _, c in ipairs(pool) do
-		local v = Sync.Rank(me .. "|" .. key .. "|" .. c.guid)
-		if not pickHash or v < pickHash or (v == pickHash and c.name < pick.name) then pick, pickHash = c, v end
-	end
-	return pick.name, pick.officer and "officer" or "member"
+	state.stats.noVoucher = state.stats.noVoucher + 1
+	return nil
 end
 
 -- The fingerprints of this client's manifest rows of `author`: row set -> fingerprint, or nil (no manifest yet).
@@ -1678,6 +1781,126 @@ local function armSilence(name, keys)
 	end)
 end
 
+local reqChunks, reqMessage, reqAllowance, noteReqSent
+
+-- The requests of one round to one provider, split under REQ_BYTES (#670): the keys in order, each part with the
+-- fingerprints of the groups held as new but different (`f`) and the sets of the groups wanted in part (`ls`), as the
+-- REQ of fireRequests carries them. The size is an estimate of the CBOR bytes (Net/Codec.lua refuses more than
+-- MAX_DECODED): a key costs its three times, a row of `lh` one time per set of `ls`, a fingerprint its set and 32 hex.
+-- A group whose fingerprints alone exceed the budget goes without them: the provider sends the whole group.
+reqChunks = function(p, byKey)
+	local chunks, cur = {}, nil
+	local budget = Sync.REQ_BYTES
+	local function estimate(c, n, nl, u, ub, fb)
+		return 16 + n * 18 + nl * (2 + 6 * u) + (c and (c.n - c.nl) or 0) + ub + fb
+	end
+	for _, k in ipairs(p.keys) do
+		local sets = p.levels and p.levels[k]
+		local mine = byKey[k]
+		local rows, fcost = nil, 0
+		if not sets and mine and not (mine.t < p.theirs[k].t) then
+			rows = rowsOfAuthor(mine.author)
+			if rows then
+				fcost = 8
+				for set in pairs(rows) do fcost = fcost + #set + 36 end
+				if fcost > budget / 2 then rows, fcost = nil, 0 end
+			end
+		end
+		local addU, addUB = 0, 0
+		if cur and sets then
+			for _, set in ipairs(sets) do
+				if not cur.union[set] then addU, addUB = addU + 1, addUB + #set + 2 end
+			end
+		end
+		if cur and estimate(cur, cur.n + 1, cur.nl + (sets and 1 or 0), cur.u + addU, cur.ub + addUB, cur.fb + fcost) > budget then
+			cur = nil
+		end
+		if not cur then
+			cur = { keys = {}, rows = {}, union = {}, n = 0, nl = 0, u = 0, ub = 0, fb = 0 }
+			chunks[#chunks + 1] = cur
+		end
+		cur.keys[#cur.keys + 1] = k
+		cur.n = cur.n + 1
+		cur.rows[k] = rows
+		cur.fb = cur.fb + fcost
+		if sets then
+			cur.nl = cur.nl + 1
+			for _, set in ipairs(sets) do
+				if not cur.union[set] then
+					cur.union[set] = true
+					cur.u, cur.ub = cur.u + 1, cur.ub + #set + 2
+				end
+			end
+		end
+	end
+	return chunks
+end
+
+-- The REQ of one part (reqChunks) to the provider of `p`.
+-- `w`: the newest time expected of each group (a provider holding it older says NACK); `h`: the newest time this
+-- client holds of it, so only the newer records come (M25.1), or -1 for the whole group (none held, or the same
+-- newest time with another digest: the difference is older)
+-- `f` (REQ2's fingerprints, SPEC-28 §6): for a group held as new but different, the fingerprints of this client's
+-- manifest rows of that author, so the provider sends only the sets whose rows differ
+-- sync levels (M25.7): for the groups of which this client syncs only some sets, `ls` lists those sets once (all such
+-- groups of the request together) and `lh[i]` the newest time it holds of each of them in group i, in the order of
+-- `ls` (-1: none held, or a set of another kind); `lh[i]` = -2 for a whole group. The provider sends only the newer
+-- records of those sets, or says there is nothing newer (NACK `n`)
+reqMessage = function(p, chunk, byKey)
+	local s = state.stats
+	local w, have, fps, held, union = {}, {}, nil, nil, nil
+	for i, k in ipairs(chunk.keys) do
+		w[i] = p.theirs[k].t
+		local mine = byKey[k]
+		local sets = p.levels and p.levels[k]
+		have[i] = (mine and mine.t < p.theirs[k].t) and mine.t or -1
+		if sets then
+			have[i] = -1
+			held, union = held or {}, union or {}
+			held[i] = heldPerSet(mine, sets)
+			for _, set in ipairs(sets) do union[set] = true end
+			s.levelPartial = s.levelPartial + 1
+		elseif chunk.rows[k] then
+			fps = fps or {}
+			fps[#fps + 1] = { k = k, f = chunk.rows[k] }
+		end
+	end
+	local ls, lh
+	if held then
+		ls, lh = {}, {}
+		for set in pairs(union) do ls[#ls + 1] = set end
+		sort(ls)
+		for i = 1, #chunk.keys do
+			if held[i] then
+				local row = {}
+				for j, set in ipairs(ls) do row[j] = held[i][set] or -1 end
+				lh[i] = row
+			else
+				lh[i] = -2
+			end
+		end
+	end
+	return { t = "REQ", s = "*", a = chunk.keys, w = w, h = have, f = fps, ls = ls, lh = lh }
+end
+
+-- How many REQ this client may still send to `name` in the current minute: fewer than the REQ_ALL_RATE its provider
+-- handles from one sender, so a request split in parts is not refused as a flood (#670).
+reqAllowance = function(name)
+	local r = state.reqSent[lowerName(name)]
+	if not r or now() - r.at >= Sync.REQ_ALL_RATE[2] then return Sync.REQ_PER_PROVIDER end
+	return max(0, Sync.REQ_PER_PROVIDER - r.n)
+end
+
+noteReqSent = function(name)
+	local lk, t = lowerName(name), now()
+	local r = state.reqSent[lk]
+	if not r or t - r.at >= Sync.REQ_ALL_RATE[2] then
+		r = { at = t, n = 0 }
+		state.reqSent[lk] = r
+	end
+	r.n = r.n + 1
+end
+
 -- One round of requests: every group wanted that some holder has newer goes to its provider, one REQ per provider, with
 -- `w` the newest time expected of each group (a provider that holds it older answers NACK).
 local function fireRequests()
@@ -1717,25 +1940,31 @@ local function fireRequests()
 		if done and (done.sig ~= sig or (now() - done.at >= Sync.REQ_AGAIN and (state.heardFor[key] or -1) < done.at)) then
 			done = nil   -- another pair, or nothing of the group came in REQ_AGAIN: the answer was lost
 		end
-		local name, kind
+		-- a pair asked of somebody for an older version only (#667, `older`) is asked again for `best` itself, of the
+		-- author's account or an officer as soon as one holds it, never for the same older version
+		local name, kind, chosen
 		if best and newer(best, mine) and not (done and (done.own or done.officer)) then
-			name, kind = chooseProvider(key, best, mine, done ~= nil)
+			name, kind, chosen = chooseProvider(key, best, mine, done ~= nil and done.member ~= nil, done ~= nil and done.older ~= nil)
 		end
 		if best and newer(best, mine) and not name and done then
 			state.stats.reqRepeats = state.stats.reqRepeats + 1
 		elseif name then
+			-- what the pair was before, to undo it when the request does not go (#670)
+			local flag = (chosen and (chosen.t ~= best.t or chosen.d ~= best.d)) and "older" or kind
+			local undo = { done = done, had = done and done[flag] }
 			done = done or { sig = sig, at = now() }
-			done[kind] = true
+			done[flag] = true
 			state.reqDone[key] = done
 			if name then
 				local p = per[name]
 				if not p then
-					p = { keys = {}, theirs = {}, kind = kind }
+					p = { keys = {}, theirs = {}, kind = kind, undo = {} }
 					per[name] = p
 					order[#order + 1] = name
 				end
 				p.keys[#p.keys + 1] = key
-				p.theirs[key] = best
+				p.theirs[key] = chosen or best
+				p.undo[key] = { undo.done, flag, undo.had }
 				if levels then
 					p.levels = p.levels or {}
 					p.levels[key] = levels
@@ -1747,65 +1976,48 @@ local function fireRequests()
 	end
 	state.wanted = {}
 	sort(order)
-	local s, sent = state.stats, false
+	local s, sent, later = state.stats, false, false
+	-- a group that did not go (#670): asked for again in a later round, as if this one had not taken it
+	local function putBack(p, keys)
+		for _, k in ipairs(keys) do
+			local u = p.undo[k]
+			if u[1] then u[1][u[2]] = u[3] else state.reqDone[k] = nil end
+			state.wanted[k] = true
+		end
+		later = true
+	end
 	for _, name in ipairs(order) do
 		local p = per[name]
 		sort(p.keys)
-		-- `w`: the newest time expected of each group (a provider holding it older says NACK); `h`: the newest time this
-		-- client holds of it, so only the newer records come (M25.1), or -1 for the whole group (none held, or the same
-		-- newest time with another digest: the difference is older)
-		-- `f` (REQ2's fingerprints, SPEC-28 §6): for a group held as new but different, the fingerprints of this client's
-		-- manifest rows of that author, so the provider sends only the sets whose rows differ
-		-- sync levels (M25.7): for the groups of which this client syncs only some sets, `ls` lists those sets once (all such
-		-- groups of the request together) and `lh[i]` the newest time it holds of each of them in group i, in the order of
-		-- `ls` (-1: none held, or a set of another kind); `lh[i]` = -2 for a whole group. The provider sends only the newer
-		-- records of those sets, or says there is nothing newer (NACK `n`)
-		local w, have, fps, held, union = {}, {}, nil, nil, nil
-		for i, k in ipairs(p.keys) do
-			w[i] = p.theirs[k].t
-			local mine = byKey[k]
-			local sets = p.levels and p.levels[k]
-			have[i] = (mine and mine.t < p.theirs[k].t) and mine.t or -1
-			if sets then
-				have[i] = -1
-				held, union = held or {}, union or {}
-				held[i] = heldPerSet(mine, sets)
-				for _, set in ipairs(sets) do union[set] = true end
-				s.levelPartial = s.levelPartial + 1
-			elseif mine and have[i] < 0 then
-				local rows = rowsOfAuthor(mine.author)
-				if rows then
-					fps = fps or {}
-					fps[#fps + 1] = { k = k, f = rows }
-				end
+		local chunks = reqChunks(p, byKey)
+		local allowed = reqAllowance(name)
+		for c, chunk in ipairs(chunks) do
+			if c > allowed then
+				state.stats.reqSplitLater = state.stats.reqSplitLater + 1
+				putBack(p, chunk.keys)
+			elseif send("WHISPER", reqMessage(p, chunk, byKey), { target = name }) then
+				noteReqSent(name)
+				rememberAsked(name, chunk.keys, byKey, p.theirs)
+				armSilence(name, chunk.keys)
+				local at = now()
+				for _, k in ipairs(chunk.keys) do state.pendingKey[k] = at end
+				sent = true
+				s.requests = s.requests + 1
+				if #chunks > 1 then s.reqSplit = s.reqSplit + 1 end
+				if p.kind == "own" then s.reqToOwn = s.reqToOwn + 1
+				elseif p.kind == "officer" then s.reqToOfficers = s.reqToOfficers + 1
+				else s.reqToMembers = s.reqToMembers + 1 end
+			else
+				state.stats.reqNotSent = state.stats.reqNotSent + 1
+				putBack(p, chunk.keys)
 			end
 		end
-		local ls, lh
-		if held then
-			ls, lh = {}, {}
-			for set in pairs(union) do ls[#ls + 1] = set end
-			sort(ls)
-			for i = 1, #p.keys do
-				if held[i] then
-					local row = {}
-					for j, set in ipairs(ls) do row[j] = held[i][set] or -1 end
-					lh[i] = row
-				else
-					lh[i] = -2
-				end
-			end
-		end
-		if send("WHISPER", { t = "REQ", s = "*", a = p.keys, w = w, h = have, f = fps, ls = ls, lh = lh }, { target = name }) then
-			rememberAsked(name, p.keys, byKey, p.theirs)
-			armSilence(name, p.keys)
-			local at = now()
-			for _, k in ipairs(p.keys) do state.pendingKey[k] = at end
-			sent = true
-			s.requests = s.requests + 1
-			if p.kind == "own" then s.reqToOwn = s.reqToOwn + 1
-			elseif p.kind == "officer" then s.reqToOfficers = s.reqToOfficers + 1
-			else s.reqToMembers = s.reqToMembers + 1 end
-		end
+	end
+	if later and not state.splitTimer then   -- after the window of the providers' REQ_ALL_RATE (#670)
+		state.splitTimer = after(Sync.REQ_SPLIT_WAIT, function()
+			state.splitTimer = nil
+			armRequests()
+		end)
 	end
 	if sent then emit("SYNC_LOADING") end   -- a page that waits says so (SYN-21, UI/Shell.lua)
 end
@@ -2961,7 +3173,7 @@ function Sync:OnMessage(msg, sender, dist)
 		if state.paused and Sync.PAUSED_TYPES[msg.t] then return end
 		if ns.Transport and ns.Transport:IsQuarantined(sender) then return end
 		-- a summary is compared with the groups: when they must be read whole again, that is done in slices first
-		if SUMMARIES[msg.t] and (state.rebuild or not state.groups) then rebuildGroups(yield) end
+		if SUMMARIES[msg.t] and (state.rebuild or not state.groups) then pacedRebuild(yield) end
 		if st ~= state then return end
 		handle(msg, sender, dist, yield)
 	end
@@ -3033,13 +3245,26 @@ end
 
 function Sync:OnStoreChanged(set, id, origin)
 	state.version = state.version + 1
-	if id == nil or not store().SETS[set] or state.pendingCount >= 500 then   -- many at once: read all again
+	if id == nil or not store().SETS[set] then   -- a whole set at once: read all again
 		state.rebuild = true
+		state.epoch = state.epoch + 1
+		scheduleRebuild()
 	else
 		local k = ownerKey(set, id)
-		if not state.pending[k] then
-			state.pending[k] = { set, id }
-			state.pendingCount = state.pendingCount + 1
+		for changed in pairs(state.readers) do   -- a read in slices under way moves it at its end (#669)
+			if not changed.keys[k] then
+				changed.keys[k] = { set, id }
+				changed.n = changed.n + 1
+			end
+		end
+		if not state.rebuild then   -- else a whole read is due: it takes this change too
+			if state.pendingCount >= Sync.PENDING_MAX then   -- many at once: read all again, in slices
+				state.rebuild = true
+				scheduleRebuild()
+			elseif not state.pending[k] then
+				state.pending[k] = { set, id }
+				state.pendingCount = state.pendingCount + 1
+			end
 		end
 	end
 	if origin ~= "local" then return end

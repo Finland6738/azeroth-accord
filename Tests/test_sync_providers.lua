@@ -362,3 +362,115 @@ describe("in the simulator (SPEC-28 §7: no client serves more than twice the av
 		end
 	end)
 end)
+
+---------------------------------------------------------------------------------------------------------------------
+describe("an inflated summary (#667)", function()
+	before_boot(function() guild() end)
+
+	it("a member's newer claim that nobody may serve does not stop the request to the author's account", function()
+		local key, t = Sy().KeyOf(BOB), GetServerTime() - 100
+		Mock.Advance(6)
+		arrive("HELLO", { s = entry(key, 77, t) }, "Bob", "GUILD")
+		-- Mallory claims the same group at a newer time with another digest: no vouched row covers it, no officer holds it
+		arrive("HELLO", { s = entry(key, 99, t + 50) }, "Mallory", "GUILD")
+		Mock.chat.sent = {}
+		Mock.Advance(6)
+		local r = reqs()
+		eq(#r, 1, "a request goes")
+		eq(r[1].target, "Bob", "to the author's account")
+		deepEq(r[1].msg.a, { key })
+		eq(r[1].msg.w[1], t, "for the version the author holds")
+		eq(Sy().state.stats.noVoucher, 0)
+		eq(Sy().state.stats.olderAsked, 1)
+	end)
+
+	it("a time beyond the Store's limit for the future makes nobody a holder", function()
+		local key, t = Sy().KeyOf(BOB), GetServerTime() - 100
+		Mock.Advance(6)
+		arrive("HELLO", { s = entry(key, 99, GetServerTime() + S().MAX_FUTURE + 600) }, "Mallory", "GUILD")
+		truthy(Sy().state.stats.futureClaims >= 1)
+		isNil((Sy().state.holders[key] or {}).mallory, "not a holder")
+		arrive("HELLO", { s = entry(key, 77, t) }, "Bob", "GUILD")
+		Mock.chat.sent = {}
+		Mock.Advance(6)
+		local r = reqs()
+		eq(#r, 1)
+		eq(r[1].target, "Bob")
+		eq(r[1].msg.w[1], t)
+	end)
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+describe("a request round larger than one message (#670)", function()
+	before_boot(function() guild() end)
+
+	-- the REQ handed to the transport (a part of 3 KB leaves in several whisper pieces, over several seconds)
+	local function capture()
+		local list, original = {}, Tr().Send
+		Tr().Send = function(self, dist, msg, opts)
+			if type(msg) == "table" and msg.t == "REQ" then list[#list + 1] = { msg = msg, target = opts and opts.target } end
+			return original(self, dist, msg, opts)
+		end
+		return list, function() Tr().Send = original end
+	end
+
+	local function summary(n, base)
+		local t, entries, keys, total = GetServerTime() - 100, {}, {}, 0
+		for i = 1, n do
+			local key = Sy().KeyOf(("Player-1-%08X"):format(base + i))
+			if not keys[key] then
+				keys[key] = true
+				total = total + 1
+				entries[#entries + 1] = entry(key, i % 16777216, t)
+			end
+		end
+		return table.concat(entries), keys, total
+	end
+
+	it("1200 groups asked of one officer go in parts the codec takes, every group once, within the provider's rate", function()
+		Mock.Advance(6)
+		local s, keys, total = summary(1200, 0x10000)
+		local list, restore = capture()
+		arrive("HELLO", { s = s }, "Officer", "GUILD")
+		Mock.Advance(6)
+		restore()
+		-- one REQ of 1200 groups is over the 16 KB of Codec.MAX_DECODED: before #670 nothing went at all
+		truthy(#list > 1, "split in parts: " .. #list)
+		truthy(#list <= Sy().REQ_PER_PROVIDER, "within the provider's rate: " .. #list)
+		local seen = 0
+		for _, e in ipairs(list) do
+			eq(e.target, "Officer")
+			local wire = Codec():Encode("REQ", e.msg)
+			truthy(wire and #wire <= Sy().REQ_BYTES * 2, "a part the codec takes: " .. (wire and #wire or "refused"))
+			for _, k in ipairs(e.msg.a) do
+				truthy(keys[k], "asked once: " .. k)
+				keys[k] = nil
+				seen = seen + 1
+			end
+		end
+		eq(seen, total, "every group asked for")
+		eq(Sy().state.stats.reqNotSent, 0)
+	end)
+
+	it("parts over the provider's rate wait for a later round instead of being lost", function()
+		Mock.Advance(6)
+		local saved = Sy().REQ_PER_PROVIDER
+		Sy().REQ_PER_PROVIDER = 2
+		local s, keys, total = summary(800, 0x30000)
+		local list, restore = capture()
+		arrive("HELLO", { s = s }, "Officer", "GUILD")
+		Mock.Advance(6)
+		eq(#list, 2, "two parts in the first minute")
+		truthy(Sy().state.stats.reqSplitLater >= 1)
+		for _ = 1, 30 do Mock.Advance(10) end
+		restore()
+		Sy().REQ_PER_PROVIDER = saved
+		local seen = 0
+		for _, e in ipairs(list) do
+			for _, k in ipairs(e.msg.a) do
+				if keys[k] then keys[k] = nil seen = seen + 1 end
+			end
+		end
+		eq(seen, total, "the rest went in the next minutes")
+	end)
+end)

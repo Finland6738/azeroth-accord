@@ -752,3 +752,76 @@ describe("in the simulator", function()
 		end
 	end)
 end)
+
+---------------------------------------------------------------------------------------------------------------------
+describe("the summary read in slices (#669)", function()
+	before_boot(function() guild() end)
+
+	-- 20 authors' contacts and Bob's, written straight into the store; returns how many records the store holds
+	local function fill()
+		for i = 1, 20 do
+			local g = ("Player-1-%08X"):format(0x20000 + i)
+			S():Records("contacts")[g] = contact(g, "Tag#" .. i)
+		end
+		S():Records("contacts")[BOB] = contact(BOB, "Bob#1", 1, GetServerTime() - 900)
+		local n = 0
+		for _, set in ipairs(S().SET_ORDER) do for _ in pairs(S():Records(set)) do n = n + 1 end end
+		return n
+	end
+
+	it("a record changed after it was read does not undo the read: it is moved to its group at the end", function()
+		local n = fill()
+		local calls, t = 0, GetServerTime() - 10
+		local function yield()
+			calls = calls + 1
+			if calls == n + 1 then   -- every record placed, the groups being finished: Bob's was read already
+				S():Records("contacts")[BOB] = contact(BOB, "Bob#2", 2, t)
+				Sy():OnStoreChanged("contacts", BOB)
+			end
+		end
+		truthy(Sy():RebuildGroups(yield), "the read is kept")
+		truthy(calls > n + 1, "the change came during the read")
+		local g = Sy():Groups()[BOB]
+		eq(g.t, t, "the newer record is in its group")
+		local d = g.d
+		Sy():Invalidate()
+		eq(Sy():Groups()[BOB].d, d, "the same as a whole read in one go")
+	end)
+
+	it("an invalidation meanwhile drops the read", function()
+		fill()
+		local calls = 0
+		falsy(Sy():RebuildGroups(function()
+			calls = calls + 1
+			if calls == 3 then Sy():Invalidate() end
+		end))
+	end)
+
+	it("the HELLO after it takes only the changes: no whole read in one frame, no new check of the manifest", function()
+		fill()
+		truthy(Sy():RebuildGroups(function() end))
+		local t = GetServerTime() - 5
+		S():Records("contacts")[BOB] = contact(BOB, "Bob#3", 3, t)
+		Sy():OnStoreChanged("contacts", BOB)
+		local inv, epoch, original = 0, Sy().state.epoch, M().Invalidate
+		M().Invalidate = function(...) inv = inv + 1 return original(...) end
+		Sy():SendHello()
+		M().Invalidate = original
+		eq(inv, 0, "the manifest is not checked again")
+		eq(Sy().state.epoch, epoch, "the summary was not read whole again")
+		eq(Sy():Groups()[BOB].t, t, "the change is in the summary sent")
+	end)
+
+	it("more changes at once than PENDING_MAX: read again by a job of the executor, not by the next reader", function()
+		fill()
+		Sy():Groups()
+		for i = 1, Sy().PENDING_MAX + 1 do
+			local g = ("Player-1-%08X"):format(0x40000 + i)
+			S():Records("contacts")[g] = contact(g, "New#" .. i)
+			Sy():OnStoreChanged("contacts", g)
+		end
+		Ex():Flush()
+		falsy(Sy().state.rebuild, "read whole again in slices")
+		notNil(Sy():Groups()[("Player-1-%08X"):format(0x40000 + 1)])
+	end)
+end)

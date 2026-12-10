@@ -44,6 +44,25 @@ describe("the levels in the simulator (SYN-22)", function()
 		eq(sim:client(4):addon().Store.stats.rejected, 0)
 	end)
 
+	-- #668: the notices of the orders, the auctions, the board and the goals (Data/Notify.lua) must arrive for what happened
+	-- while the player was offline, or nothing tells them to open the page
+	it("a craft order placed while its crafter was offline arrives at login, with no page opened", function()
+		local sim = Sim.new{ clients = 3, officers = { 1 }, offline = { 3 }, seed = 9, levels = true, accounts = true,
+			setup = function(M) M.features = { econ = true } end }
+		sim:advance(120)
+		local rec = sim:client(2):addon().Orders:Create({ crafter = sim:client(3):guid(), recipe = 2330, count = 1, item = 858 })
+		truthy(rec, "the order is placed")
+		sim:advance(60)
+		sim:client(3):login()
+		local crafter = sim:client(3):addon()
+		local ok = sim:advanceUntil(function() return crafter.Store:Get("orders", rec.id) ~= nil end, 25 * 60)
+		truthy(ok, "the order came with the level \"always\"")
+		isNil(crafter.Sync.state.open.orders, "no page asked for it")
+		local row = crafter.Orders:Get(rec.id)
+		eq(row and row.state, "requested")
+		truthy(row and row.forMe, "an order for this crafter")
+	end)
+
 	it("a provider with nothing newer in the sets asked for says so, and the asker does not ask again", function()
 		local sim = Sim.new{ clients = 3, officers = { 1 }, offline = { 3 }, seed = 21, levels = true }
 		for i = 1, 2 do write(sim:client(i)) end
@@ -77,9 +96,10 @@ end)
 
 ---------------------------------------------------------------------------------------------------------------------
 describe("the level \"always\" (SPEC-28 §12 point 3)", function()
-	it("holds the presence's records, bank requests, raid events and announcements, and the guild's switches", function()
+	it("holds the presence's records, bank requests, raid events and announcements, the guild's switches and what raises notices", function()
 		local Sync = A().Sync
-		for _, set in ipairs({ "accounts", "bankreq", "raidev", "news", "motd", "guildcfg", "community" }) do
+		for _, set in ipairs({ "accounts", "bankreq", "raidev", "news", "motd", "guildcfg", "community",
+			"orders", "auction", "board", "goals" }) do
 			truthy(Sync.ALWAYS[set], set)
 			notNil(A().Store.SETS[set], set .. " is a set")
 		end
