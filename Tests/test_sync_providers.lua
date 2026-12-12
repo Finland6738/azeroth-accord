@@ -73,6 +73,9 @@ describe("a provider that says nothing (SYN-42)", function()
 
 	-- Bob's group is held, at one version, by four peers; a vouched row of Bob's lets the members be asked too
 	local function setup()
+		-- the random wait before each request (1-5 s) at its middle: the waits of several requests in a row add up, and the
+		-- moments these tests look at are exact (one draw in fifteen missed them, 2026-12-12)
+		Sy().REQ_DELAY = { 3, 3 }
 		local key, t = Sy().KeyOf(BOB), GetServerTime() - 100
 		Mock.Advance(6)
 		arrive("MANIFEST", { r = { rowOf("contacts", BOB, { contact(BOB, "Bob#1", t) }) } }, "Bob", "WHISPER")
