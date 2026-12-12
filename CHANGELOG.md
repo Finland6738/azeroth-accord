@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.25.3] - 2026-12-12
+
+### Read first
+
+- **A fix release on top of `v0.25.2`**: the sync protocol is the same (protocol 2), so every `v0.25.x` version talks to the others. Versions up to `v0.24` exchange nothing with them: **the whole guild must be on `v0.25.x`**. Only Lua changed: `/reload` is enough after updating from any `v0.25.x`; restart the game when updating from `v0.24` or older.
+- **Not checked in the real client.** None of the fixes below was; the in-game check of sync v2 ([docs/checklists/M25.md](docs/checklists/M25.md)) and the owner's measured session of SPEC-28 §11 are still open, and `v1.0.0` comes only after them.
+- The CurseForge upload is skipped (no API key): the changelog for CurseForge is [docs/releases/curseforge-v0.25.3.md](docs/releases/curseforge-v0.25.3.md).
+
 ### Fixed
 
 - **The guild no longer gets lost for a moment, with a freeze and the sync starting over** ([#683](https://github.com/Finland6738/azeroth-accord/issues/683), [SPEC-01](docs/specs/SPEC-01-platform-architecture.md)). When the game answered "no guild", or a guild without a name, for an instant, Accord took it for a leave and then for a join: every part started again in one frame (up to 140 ms), the sync forgot who was online, and the records waiting to be vouched were dropped. Now a known guild counts as lost only when the game still does not give it after about 13 seconds. Until then nothing of the guild is sent, and the roster, the message of the day and the vault are not read. Another guild still counts at once. `/accord debug` (Role) counts these moments. The cause was deduced from a report and the code, and the fix was not checked in the real client.
@@ -11,6 +19,10 @@ All notable changes to this project are documented here. The format follows [Kee
 - **Opening a page or a notice no longer rebuilds the whole member list in one frame** ([#685](https://github.com/Finland6738/azeroth-accord/issues/685), [SPEC-05](docs/specs/SPEC-05-roster-alts-contacts.md), [SPEC-28 §8](docs/specs/SPEC-28-sync-v2.md) SYN-53). The rebuild in the background already ran a little per frame, but whatever read an old list still rebuilt it on the spot: 64 times in the owner's two hours, up to 32 ms. Now a reader gets the list as it is, at once, and the rebuild follows in slices from the next frame; only the first list after login is built on the spot. What decides on who is in the guild or on a rank (the officers' queue, trials, craft orders, likes and their notes, the four-eyes rule of the bank, requests to a group, the writes into the calendar, the deletion of the officer data after a demotion) asks the game for that member instead, so it no longer relies on a list up to two minutes old. Not checked in the real client.
 - **The Action Center no longer takes a long step in one frame** ([#686](https://github.com/Finland6738/azeroth-accord/issues/686), [SPEC-13 ACT-03](docs/specs/SPEC-13-action-center-notices.md), [SPEC-28 §8](docs/specs/SPEC-28-sync-v2.md) SYN-53). Its read in the background stopped only between two modules, so a module with many records ran whole: up to 22 ms in the owner's report. In that report the bank held 9 requests only and there were no orders or auctions, so most of the time was probably the member list and the account groups, rebuilt by whichever module asked first (the member list is fixed with #685). Now the account groups are rebuilt a little per frame before the read, and the bank requests, orders, auctions, polls, absences and applications are read a record at a time. What changes during the read is read again before the list is shown, so it never mixes old and new. A second read that had nothing new to find is skipped. In the offline test with 73 members the longest step went from 15 to 2 ms. `/accord debug` now always names the module that took most of the longest step. Not checked in the real client.
 - **The `/accord debug` box shows the whole report again** ([SPEC-09 §6](docs/specs/SPEC-09-quality-release.md#6-diagnostics-and-reports-m64)). The report had outgrown the 30,000 characters of the copy box, so its last sections were missing from what was pasted in a bug report. The box now holds 60,000. `/accord debug save` already kept the whole text and still does. Not checked in the real client.
+
+### Tests and CI
+
+- The test of a provider that says nothing (`test_sync_providers`) no longer depends on the random wait before a request (1 to 5 seconds): two long waits in a row made it fail about once in fifteen draws, in v0.25.2 too. The addon was right.
 
 ## [0.25.2] - 2026-12-10
 
