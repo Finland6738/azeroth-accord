@@ -57,6 +57,7 @@ local function now() return compat().ServerTime() end
 local function me() return compat() and compat().Player.GUID() or nil end
 local function emit(event, ...) if ns.Bus then ns.Bus:Emit(event, ...) end end
 local function inGuild() return ns.GuildKey ~= nil and ns.GuildKey:Current() ~= nil end
+local function unsure() return ns.Role ~= nil and ns.Role.Unsure ~= nil and ns.Role:Unsure() end   -- #683
 local function demo() return ns.Demo ~= nil and ns.Demo:IsActive() end
 local function officer() return ns.Role ~= nil and ns.Role:IsOfficer() end
 local function dayOf(t) return ns.Timeline.DayOf(t) end
@@ -194,8 +195,9 @@ local function newSession()
 end
 newSession()
 
--- The message the game gives, cleaned, or nil when the client does not say.
+-- The message the game gives, cleaned, or nil when the client does not say (or does not give the guild for a moment).
 local function read()
+	if unsure() then return nil end
 	local text = compat().Guild.Motd()
 	if text == nil then return nil end
 	stats.readAt = now()
@@ -275,7 +277,7 @@ end
 
 -- GUILD_MOTD (`arg`: the text the event carries).
 function Motd:OnMotd(arg)
-	if not (Motd.Enabled() and inGuild() and me()) or demo() then return end
+	if not (Motd.Enabled() and inGuild() and me()) or demo() or unsure() then return end
 	local text
 	if type(arg) == "string" then
 		stats.readAt = now()
@@ -370,7 +372,7 @@ function Motd:Reset() newSession() end
 function Motd:Current()
 	if not (Motd.Enabled() and inGuild()) then return nil end
 	local text = compat().Guild.Motd()
-	if text == nil then return session.current end
+	if text == nil or unsure() then return session.current end
 	return Motd.Clean(text)
 end
 

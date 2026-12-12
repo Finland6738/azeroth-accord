@@ -285,13 +285,14 @@ local function openRequest(id, mode)
 end
 
 -- The rows of the provider `bank`: for officers every request that waits for a decision or a delivery; for everybody the
--- own requests still open or approved. A closed request is not returned.
-function Inbox:ActionRows()
+-- own requests still open or approved. A closed request is not returned. `yield`: called between two requests (#686).
+function Inbox:ActionRows(yield)
 	local Req, View = ns.BankRequests, ns.BankRequestsView
 	local rows = {}
 	if not Req then return rows end
 	local officer = isOfficer()
-	for _, r in ipairs(Req:List({ status = { open = true, approved = true } })) do
+	for _, r in ipairs(Req:List({ status = { open = true, approved = true }, yield = yield })) do
+		if yield then yield() end
 		if officer or r.own then
 			local what = View and View.WhatText(r) or whatOf(r)
 			local detail = View and View.KindText(r.kind) or nil
@@ -344,7 +345,8 @@ end
 if ns.Actions then
 	ns.Actions:Register("bank", { label = "ACT_PROVIDER_BANK", order = 10,
 		events = { "STORE_CHANGED", "BANKREQ_CHANGED", "ROSTER_UPDATED", "ACCOUNTS_UPDATED" },
-		items = function() return Inbox:ActionRows() end })
+		sets = { bankreq = true, accounts = true, contacts = true },
+		items = function(_, yield) return Inbox:ActionRows(yield) end })
 end
 
 if ns.addon then

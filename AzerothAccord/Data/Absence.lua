@@ -291,18 +291,20 @@ end
 -- For officers: every account whose declared return date is today or at most BACK_ROWS days ago (the newest record of the
 -- account counts, INA-06; an account with nobody left in the guild is not listed): { char, name, day, number }. Nothing
 -- for a member.
-function Absence:Returned(t)
+function Absence:Returned(t, yield)
 	local out = {}
 	if not ns.Officer.CanSee("absences") then return out end
 	t = t or now()
 	local today = Absence.Today(t)
 	local newest, shown = {}, {}   -- account key -> its newest record, a character of it that is in the guild
-	for guid, rec in pairs(Absence.ByChar()) do
+	for guid, rec in pairs(Absence.ByChar()) do   -- a table made for this call
+		if yield then yield() end
 		local key = ns.Accounts and ns.Accounts:AccountKey(guid) or guid
 		if newer(rec, newest[key]) then newest[key] = rec end
 		if ns.Roster and ns.Roster:ByGUID(guid) and (not shown[key] or guid < shown[key]) then shown[key] = guid end
 	end
 	for key, rec in pairs(newest) do
+		if yield then yield() end
 		local a = Absence.Read(rec, t)
 		local n = a and timeline().DayNumber(a.day)
 		if n and n <= today and today - n <= Absence.BACK_ROWS then
@@ -353,11 +355,11 @@ end
 -- For officers: every account whose declared return date is today or at most BACK_ROWS days ago (the newest record of the
 -- account counts, INA-06; an account with nobody left in the guild is not listed). For everybody: the own declaration that
 -- ends within ENDING_ROWS days. It only reads.
-function Absence:ActionRows(t)
+function Absence:ActionRows(t, yield)
 	local L, rows = ns.L, {}
 	t = t or now()
 	local today = Absence.Today(t)
-	for _, r in ipairs(self:Returned(t)) do
+	for _, r in ipairs(self:Returned(t, yield)) do
 		rows[#rows + 1] = { key = "back:" .. r.char, urgency = 1, time = r.number * DAY, who = r.name,
 			title = L["ACT_ABSENCE_BACK"]:format(r.name, Absence.DayText(r.day)), open = openInactive }
 	end

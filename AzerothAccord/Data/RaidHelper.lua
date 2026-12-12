@@ -233,7 +233,7 @@ function RH:Prune()
 	local own = localData()
 	if own and ns.Roster and ns.Roster:Count() > 0 then
 		for name, guid in pairs(own.manual) do
-			if not ns.Roster:ByGUID(guid) then own.manual[name] = nil end
+			if not ns.Roster:Member(guid) then own.manual[name] = nil end
 		end
 	end
 	return dropped
@@ -706,7 +706,7 @@ function RH:Plan(id)
 	if not e and not Cal().CanCreate() then return nil, "nocreate" end
 	local queue = {}
 	for _, s in ipairs(rec.s) do
-		local m = ns.Roster:ByGUID(s.g)
+		local m = ns.Roster:Member(s.g)   -- in the guild now (#685)
 		if m then queue[#queue + 1] = { guid = s.g, name = m.name } end
 	end
 	local total = waiting(e, queue)
@@ -934,7 +934,7 @@ function RH:Push(id)
 	local rec = self:Get(id)
 	local queue = {}
 	for _, s in ipairs(rec.s) do
-		local m = ns.Roster:ByGUID(s.g)
+		local m = ns.Roster:Member(s.g)   -- in the guild now (#685)
 		if m then queue[#queue + 1] = { guid = s.g, name = m.name, status = RH.CALENDAR_STATUS[RH.ANSWER[s.st]] } end
 	end
 	local create

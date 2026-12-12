@@ -185,8 +185,12 @@ function H.boot(opts)
 	if addonObject and addonObject.Roster then
 		addonObject.Roster.READ_MIN, addonObject.Roster.WATCHED_MIN, addonObject.Roster.CLUB_EVERY = 0, 0, 0
 		addonObject.Roster.SHARED_KEEP = false
+		addonObject.Roster.PACED_READS = false   -- #685: a reader rebuilds at once; Tests/test_roster_paced.lua sets it
 		if addonObject.Compat and addonObject.Compat.Guild then addonObject.Compat.Guild.KEEP = 0 end
 	end
+	-- A lost guild key counts at once (#683): the tests leave the guild and look. Tests/test_guild_loss.lua sets the waits
+	-- of the game back.
+	if addonObject and addonObject.Role then addonObject.Role.LOSS_READS = {} end
 	if addonObject and addonObject.Actions then addonObject.Actions.MIN_GAP = 0 end
 	if addonObject and addonObject.Digest then addonObject.Digest.REFRESH_MIN = 0 end
 	-- no sample of the diagnostics every five minutes: the tests count timers and saved tables (Tests/test_diag_log.lua)

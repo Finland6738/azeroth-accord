@@ -1,7 +1,7 @@
 -- DiagLog: the diagnostics that stay on disk (2026-12-07, after the stutter reports of v0.24.1). Lua 5.1.
 --
 -- An addon cannot write a file. What it can leave on disk is a SavedVariables table, which the game writes at /reload
--- and at logout. The report of /accord debug is cut at 30000 characters and says nothing about how the numbers moved
+-- and at logout. The report of /accord debug is capped (Diag.MAX_CHARS) and says nothing about how the numbers moved
 -- during the session. So, in a table of its own (AzerothAccordDiagDB, never mixed with the guild's data):
 --
 --   * a SAMPLE every EVERY seconds: the Lua memory of the whole interface, the counters of the performance meter (with the entries that used most
@@ -29,7 +29,7 @@ Log.SCHEMA = 1
 Log.EVERY = 300          -- seconds between two samples
 Log.SAMPLES = 288        -- samples kept (the oldest goes first)
 Log.REPORTS = 3          -- full reports kept
-Log.REPORT_MAX = 400000  -- characters of one saved report (a report is about 40000)
+Log.REPORT_MAX = 400000  -- characters of one saved report (a report is 30000 to 40000: the three take about 100 KB of the file)
 Log.TOP = 8              -- entries of the meter in a sample, by time and by memory
 Log.AUTO = true          -- the offline tests switch the ticker off (Tests/lib/harness.lua)
 

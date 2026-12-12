@@ -47,6 +47,7 @@ Bank.WAIT = 4             -- seconds to wait for a tab to load before reading wh
 Bank.TABS_RETRY = 1.5     -- seconds before asking again for the tab count while the vault has not told it yet
 Bank.TABS_TRIES = 3
 Bank.REPUBLISH = 1800     -- seconds before an unchanged tab is published again
+Bank.UNSURE_RETRY = 1   -- seconds between two looks while the client does not give the guild for a moment (#683)
 Bank.MAX_TABS = 8
 Bank.MAX_SLOTS = 98
 Bank.MAX_ITEMS_TEXT = 3000
@@ -260,11 +261,20 @@ end
 
 local advance
 
+-- #683: the client does not give the guild for a moment: the vault may be another guild's, so nothing is read.
+local function unsure() return ns.Role ~= nil and ns.Role.Unsure ~= nil and ns.Role:Unsure() end
+
 -- The job `job` of `run` has its data (or ran out of time): read it, then go on after the pause.
 local function complete(run, how)
 	if run.cancelled or run ~= state.run then return end
 	local waiting = run.waiting
 	if not waiting then return end
+	if unsure() then   -- an event is dropped (the timeout reads what is there), the timeout waits
+		if how == "timeout" then
+			after(Bank.UNSURE_RETRY, function() if run.waiting == waiting then complete(run, how) end end)
+		end
+		return
+	end
 	run.waiting = nil
 	local C = compat()
 	if waiting.kind == "tab" then
@@ -346,6 +356,7 @@ advance = function(run)
 		state.run = nil
 		return
 	end
+	if unsure() and after(Bank.UNSURE_RETRY, function() advance(run) end) then return end
 	run.i = run.i + 1
 	local job = run.jobs[run.i]
 	if not job then
@@ -361,6 +372,7 @@ end
 -- Builds the job list from the tab count the vault gives now, and starts. `tries` counts the waits for the tab count.
 local function begin(tries)
 	if not state.open or state.run then return end
+	if unsure() and after(Bank.UNSURE_RETRY, function() begin(tries) end) then return end
 	local tabs = Bank:ReadTabs()
 	if #tabs == 0 then
 		if tries < Bank.TABS_TRIES and after(Bank.TABS_RETRY, function() begin(tries + 1) end) then return end
@@ -424,7 +436,7 @@ end
 
 -- The money changed while the vault is open and no capture runs: publish the new amount.
 function Bank:OnMoney()
-	if not state.open or state.run then return end
+	if not state.open or state.run or unsure() then return end
 	local money = compat().Bank.Money()
 	if money then Bank:PublishMoney(money) end
 end

@@ -7,9 +7,11 @@
 --   def = { label,    -- locale key of the provider's name (its filter chip, the tooltip of a row)
 --           order,    -- order among providers at equal urgency and time
 --           events,   -- Bus events after which the list is read again
+--           sets,     -- optional: { <set> = true }: of STORE_CHANGED, only the records of these sets count
 --           feature,  -- optional: a switch of Core/Features.lua; off, the provider is not there
 --           visible,  -- optional: function() -> false = the provider is not there for this character
---           items }   -- function(now) -> rows; it only reads (ACT-01)
+--           items }   -- function(now, yield) -> rows; it only reads (ACT-01). `yield` (nil when the list is read whole):
+--                     -- called between two units of work (a record, a row), see "In slices" below
 --
 --   row = { key,      -- unique in the provider, at most KEY_MAX characters
 --           urgency,  -- 3 now, 2 to do, 1 reminder (SPEC-13 §2.2)
@@ -27,6 +29,14 @@
 -- A provider (or its `visible`, or a row's `open` / `dismiss` / `quick`) that raises is caught with pcall, skipped for that read and
 -- recorded for /accord debug. While the switch `actions` is off the list is empty and no timer runs.
 -- Bus: ACTIONS_CHANGED() when the list changed (the keys, urgencies and titles).
+--
+-- In slices (SPEC-28 SYN-53, #686). The reads of the timers are a job of the executor, and a provider may spread its own
+-- read over frames. Its data can change between two slices, so a provider walks a list of the records made in one go,
+-- never the live table of the Store across a yield, and every event of a provider counts as a change: what was read of
+-- that provider before it is dropped and read again, and the new list replaces the old one only when, at one moment,
+-- nothing had changed since each provider was read. After PASSES tries (a sync that writes without a pause) what is
+-- still behind is read whole. A change of role or guild drops the read. The groups of the accounts, which the first
+-- provider that asked for them used to rebuild whole, are brought up to date before, in slices too.
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local Actions = {}
@@ -35,6 +45,7 @@ ns.modules.Actions = Actions
 
 local type, pairs, ipairs, tostring, pcall = type, pairs, ipairs, tostring, pcall
 local sort, concat = table.sort, table.concat
+local create, resume, status, suspend = coroutine.create, coroutine.resume, coroutine.status, coroutine.yield
 
 Actions.FEATURE = "actions"
 Actions.PER_PROVIDER = 50    -- ACT-02: more rows become one "and N more" row
@@ -48,9 +59,15 @@ Actions.TITLE_MAX = 80
 Actions.DETAIL_MAX = 120
 Actions.TODO = 2             -- the urgencies counted on the badge are this one and above
 Actions.MAX_ERRORS = 10
+Actions.PASSES = 3           -- tries of a read in slices before what changes all the time is read whole
+Actions.SLOWEST = 3          -- providers named in /accord debug by their slowest read
 
 Actions.providers = {}       -- id -> def
-local state = { rows = nil, print = nil, timer = false, ticker = nil, epoch = 0 }
+local state = { rows = nil, print = nil, timer = false, ticker = nil, epoch = 0,
+	changes = 0,              -- counts every change of a provider's data
+	everybody = 0,            -- of these, the ones that name no provider: they count for all
+	readChanges = -1,         -- `changes` when the list was last read: equal, nothing happened since
+	reread = 0, whole = 0 }   -- providers read again because of a change meanwhile; read whole after PASSES tries
 Actions.errors = {}          -- the last MAX_ERRORS: { id = , message = }
 Actions.errorCount = 0
 
@@ -73,7 +90,18 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Providers
 ---------------------------------------------------------------------------------------------------------------------
-local function onEvent() Actions:Changed() end
+local byEvent = {}   -- Bus event -> { [provider id] = true }
+
+local function onEvent(event, set)
+	local hit = false
+	for id in pairs(byEvent[event]) do
+		local def = Actions.providers[id]
+		if def and not (event == "STORE_CHANGED" and def.sets and set ~= nil and not def.sets[set]) then
+			def.changes, hit = (def.changes or 0) + 1, true
+		end
+	end
+	if hit then Actions:Changed(true) end
+end
 
 function Actions:Register(id, def)
 	if type(id) ~= "string" or id == "" or type(def) ~= "table" or type(def.items) ~= "function" then return false end
@@ -81,7 +109,13 @@ function Actions:Register(id, def)
 	def.order = def.order or 100
 	self.providers[id] = def
 	if ns.Bus then
-		for _, event in ipairs(def.events or {}) do ns.Bus:On(event, onEvent) end
+		for _, event in ipairs(def.events or {}) do
+			if not byEvent[event] then
+				byEvent[event] = {}
+				ns.Bus:On(event, function(...) onEvent(event, ...) end)
+			end
+			byEvent[event][id] = true
+		end
 	end
 	self:Changed()
 	return true
@@ -158,19 +192,66 @@ local function clean(def, r)
 	}
 end
 
--- The rows of one provider, sorted, at most PER_PROVIDER plus the "and N more" row.
-local function rowsOf(def, t)
-	local clock = ns.Perf and type(debugprofilestop) == "function" and debugprofilestop or nil
-	local t0 = clock and clock()
-	local ok, list = pcall(def.items, t)
-	if t0 then   -- /accord debug: a provider that takes a millisecond or more is listed by its id
-		local ms = clock() - t0
-		if ms >= ns.Perf.LISTENER then ns.Perf.Note("actions", def.id, ms) end
+local function clock()
+	return ns.Perf and type(debugprofilestop) == "function" and debugprofilestop() or nil
+end
+
+-- A yield that tells the executor whose work it was: /accord debug names the part that took most of the longest step.
+-- Returns the yield and the function to call at the end, which gives the ms of work in all (nil without a clock).
+local function pacer(name, yield)
+	local since, worked = clock(), 0
+	local function count()
+		local t = since and clock()
+		if not t then return nil end
+		local ms = t - since
+		worked = worked + ms
+		if yield and ns.Executor then ns.Executor:Part(name, ms) end
+		return worked
 	end
-	if not ok then record(def.id, list) return {} end
-	if type(list) ~= "table" then record(def.id, "items() returned no list") return {} end
+	if not yield then return nil, count end
+	return function()
+		count()
+		yield()
+		since = clock()
+	end, count
+end
+
+-- Counts of changes that concern `def`: equal at two moments, its data are the same.
+local function mark(def) return state.everybody + (def.changes or 0) end
+
+-- items() without letting it raise. With `pause` it runs in a coroutine of its own (Lua 5.1 cannot yield across a pcall):
+-- its yield comes back here, and from here to the executor. `behind()`: its data changed meanwhile, what it read is
+-- dropped: nil.
+local function itemsOf(def, t, pause, behind)
+	if not pause then return pcall(def.items, t) end
+	local co = create(def.items)
+	local ok, list = resume(co, t, suspend)
+	while ok and status(co) == "suspended" do
+		pause()
+		if behind() then return nil end
+		ok, list = resume(co)
+	end
+	return ok, list
+end
+
+-- The rows of one provider, sorted, at most PER_PROVIDER plus the "and N more" row. `yield`: in slices; nil when
+-- `behind()` says that its data changed meanwhile.
+local function rowsOf(def, t, yield, behind)
+	local pause, finish = pacer(def.id, yield)
+	local function done()
+		local ms = finish()
+		if not ms then return end
+		if ms > (def.slowest or 0) then def.slowest = ms end
+		-- /accord debug: a provider that takes a millisecond or more is listed by its id (in slices: its work in all)
+		if ms >= ns.Perf.LISTENER then ns.Perf.Note("actions", yield and def.id .. " (in slices)" or def.id, ms) end
+	end
+	local ok, list = itemsOf(def, t, pause, behind)
+	if ok == nil then done() return nil end
+	if not ok then record(def.id, list) done() return {} end
+	if type(list) ~= "table" then record(def.id, "items() returned no list") done() return {} end
 	local rows, seen = {}, {}
 	for _, r in ipairs(list) do
+		if pause then pause() end
 		local row = clean(def, r)
 		if row and not seen[row.key] then
 			seen[row.key] = true
@@ -186,21 +267,63 @@ local function rowsOf(def, t)
 		rows[#rows + 1] = { provider = def.id, order = def.order, label = def.label, key = "~more", urgency = first.urgency,
 			time = first.time, title = ns.L["ACT_MORE"]:format(extra), open = first.open, more = extra }
 	end
+	done()
 	return rows
 end
 
--- Reads every provider now. `yield` (a job of the executor, SPEC-28 SYN-53): called between two providers.
+-- The rows of every provider present, read in slices and all of one moment: { [provider id] = { rows =, mark = } } and
+-- `changes` at that moment; nil when the role or the guild changed meanwhile.
+local function readPaced(t, yield)
+	local epoch, read = state.epoch, {}
+	for pass = 1, Actions.PASSES + 1 do
+		local whole = pass > Actions.PASSES
+		if ns.Accounts then
+			if whole then ns.Accounts:Groups()
+			else
+				local pause, finish = pacer("accounts", yield)
+				ns.Accounts:Update(pause)
+				finish()
+			end
+		end
+		if epoch ~= state.epoch then return nil end
+		local fresh = true
+		for _, def in ipairs(Actions:Providers()) do
+			local held = read[def.id]
+			if not held or held.mark ~= mark(def) then
+				fresh = false
+				if not whole then yield() end
+				if epoch ~= state.epoch then return nil end
+				if held then state.reread = state.reread + 1 end
+				if whole then state.whole = state.whole + 1 end
+				local at = mark(def)
+				local rows = rowsOf(def, t, not whole and yield or nil, function() return epoch ~= state.epoch or mark(def) ~= at end)
+				if epoch ~= state.epoch then return nil end
+				read[def.id] = { rows = rows, mark = rows and at or -1 }
+			end
+		end
+		-- a pass that found nothing to read did not stop on its way: every provider is as it was read, at this moment
+		if fresh or whole then return read, state.changes end
+	end
+end
+
+-- Reads every provider now. `yield` (a job of the executor, SPEC-28 SYN-53): in slices, see the header. Returns the rows
+-- and the count of changes they are of, or nil when the role or the guild changed meanwhile (only in slices).
 function Actions:Compute(t, yield)
-	local out = {}
-	if not (Actions.Enabled() and inGuild()) then return out end
+	local out, changes = {}, state.changes
+	if not (Actions.Enabled() and inGuild()) then return out, changes end
 	t = t or compat().ServerTime()
-	for i, def in ipairs(self:Providers()) do
-		if yield and i > 1 then yield() end
-		for _, row in ipairs(rowsOf(def, t)) do out[#out + 1] = row end
+	local read
+	if yield then
+		read, changes = readPaced(t, yield)
+		if not read then return nil end
+	end
+	for _, def in ipairs(self:Providers()) do
+		local rows = read and read[def.id] and read[def.id].rows or not read and rowsOf(def, t) or {}
+		for _, row in ipairs(rows) do out[#out + 1] = row end
 	end
 	sort(out, Actions.Before)
 	for i = #out, Actions.TOTAL + 1, -1 do out[i] = nil end
-	return out
+	return out, changes
 end
 
 local function fingerprint(rows)
@@ -217,12 +340,17 @@ function Actions:Refresh(t, yield)
 	local C = compat()
 	state.readAt = C and C.Now() or nil
 	local epoch = state.epoch
-	local rows = self:Compute(t, yield)
-	if epoch ~= state.epoch then return state.rows or {} end   -- a change of role or guild while it read: read again then
+	local rows, changes = self:Compute(t, yield)
+	if not rows or epoch ~= state.epoch then return state.rows or {} end   -- a change of role or guild while it read: read again then
+	state.readChanges = changes
 	local print_ = fingerprint(rows)
 	local before = state.print or ""
 	state.rows, state.print = rows, print_
-	if print_ ~= before and ns.Bus then ns.Bus:EmitPaced(yield, "ACTIONS_CHANGED") end
+	if print_ ~= before and ns.Bus then
+		local pause, finish = pacer("listeners", yield)
+		ns.Bus:EmitPaced(pause, "ACTIONS_CHANGED")
+		finish()
+	end
 	return rows
 end
 
@@ -251,8 +379,11 @@ function Actions:Count()
 	return n
 end
 
--- Something changed: one read after the burst.
-function Actions:Changed()
+-- Something changed: one read after the burst. `counted`: an event, whose providers are marked already; without it the
+-- change counts for every provider.
+function Actions:Changed(counted)
+	state.changes = state.changes + 1
+	if not counted then state.everybody = state.everybody + 1 end
 	if state.timer or not Actions.Enabled() then return end
 	state.timer = true
 	local epoch = state.epoch
@@ -266,7 +397,8 @@ function Actions:Changed()
 	local scheduled = C and C.After(delay, function()
 		if epoch ~= state.epoch then return end
 		state.timer = false
-		refreshPaced()
+		-- the list was read meanwhile for another reason (the ticker, a view opened): nothing changed since
+		if state.readChanges ~= state.changes then refreshPaced() end
 	end)
 	if not scheduled then state.timer = false self:Refresh() end
 end
@@ -333,6 +465,15 @@ function Actions:DebugLines()
 	for _, def in ipairs(self:Providers()) do ids[#ids + 1] = def.id end
 	local lines = { ("Actions: %d row(s), %d to do, providers: %s, %d error(s)"):format(#(state.rows or {}), self:Count(),
 		#ids > 0 and concat(ids, ", ") or "none", self.errorCount) }
+	local slow = {}
+	for _, def in pairs(self.providers) do if (def.slowest or 0) > 0 then slow[#slow + 1] = def end end
+	sort(slow, function(a, b)
+		if a.slowest ~= b.slowest then return a.slowest > b.slowest end
+		return a.id < b.id
+	end)
+	for i = 1, math.min(#slow, Actions.SLOWEST) do slow[i] = ("%s %.1f ms"):format(slow[i].id, slow[i].slowest) end
+	lines[2] = ("  slowest read of a provider, in all its slices: %s; read again because of a change meanwhile %d, whole after %d tries %d"):format(
+		#slow > 0 and concat(slow, ", ", 1, math.min(#slow, Actions.SLOWEST)) or "none measured", state.reread, Actions.PASSES, state.whole)
 	for _, e in ipairs(self.errors) do lines[#lines + 1] = ("  error in %s: %s"):format(e.id, e.message) end
 	return lines
 end

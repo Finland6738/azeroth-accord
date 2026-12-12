@@ -168,7 +168,7 @@ end
 
 -- The Guild Master, as this client's own roster says (rank index 0), never what a sender claims.
 local function isGuildMaster(guid)
-	local e = ns.Roster and ns.Roster:ByGUID(guid)
+	local e = ns.Roster and ns.Roster:Member(guid)
 	if e then return e.rankIndex == 0 end
 	return guid == ownGUID() and ns.Role ~= nil and ns.Role:Get() == "gm"
 end
@@ -308,15 +308,19 @@ end
 --     when this player may not see it), reason, note, history, created, time, own, canCancel,
 --     moves = { "approved", ... } (what this officer may do next), blocked = { approved = true, fulfilled = true } on a
 --     request of the officer's own account (BANK-30), else nil }
+-- opts.yield (a job of the executor): called between two requests; the records are taken in one go before.
 function Req:List(opts)
 	opts = opts or {}
 	local S = ns.Store
 	if not S then return {} end
 	local officer = isOfficer()
 	local out = {}
-	for _, rec in pairs(S:Records("bankreq")) do
+	local records = {}
+	for _, rec in pairs(S:Records("bankreq")) do records[#records + 1] = rec end
+	for _, rec in ipairs(records) do
 		if type(rec) == "table" and rec.del ~= true and Req.STATUS_RANK[rec.status] and type(rec.requester) == "string"
 			and (opts.status == nil or opts.status[rec.status]) then
+			if opts.yield then opts.yield() end
 			local own = sameAccount(rec.requester)
 			if not opts.own or own then
 				local moves, blocked = {}, nil

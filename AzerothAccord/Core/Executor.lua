@@ -143,7 +143,7 @@ local function step(job, cap)
 		if job.key and byKey[job.key] == job then byKey[job.key] = nil end
 		if job.onStart then pcall(job.onStart) end
 	end
-	job.cap = cap
+	job.cap, job.parts = cap, nil
 	local Perf = ns.Perf
 	local started = Perf and Perf.Start("exec", job.label)
 	-- an urgent job may run inside another one (a listener of a record that is written): the outer slice is put back
@@ -162,7 +162,12 @@ local function step(job, cap)
 	if ms > (Perf and Perf.SLOW or 16) then stats.slow = stats.slow + 1 end
 	local ls = labelStats(job.label)
 	ls.steps, ls.total = ls.steps + 1, ls.total + ms
-	if ms > ls.worst then ls.worst = ms end
+	if ms > ls.worst then
+		ls.worst, ls.part, ls.partMs = ms, nil, nil
+		for name, took in pairs(job.parts or {}) do
+			if not ls.partMs or took > ls.partMs then ls.part, ls.partMs = name, took end
+		end
+	end
 	if not ok then report(err) return true end
 	if status(job.co) == "dead" then
 		ls.jobs = ls.jobs + 1
@@ -170,6 +175,15 @@ local function step(job, cap)
 		return true
 	end
 	return false
+end
+
+-- The running job says whose work `ms` of this slice was (a provider of the Action Center): the part that took most of
+-- the job's longest step is named in /accord debug (#686). A fixed word or an id, never a name of a player.
+function Executor:Part(name, ms)
+	local job = current
+	if not job or type(name) ~= "string" or type(ms) ~= "number" then return end
+	job.parts = job.parts or {}
+	job.parts[name] = (job.parts[name] or 0) + ms
 end
 
 -- The next job that may run now: the first of the first queue that has one (in an instance, of the `instance` jobs).
@@ -342,10 +356,12 @@ function Executor:DebugLines()
 		if a.s.total ~= b.s.total then return a.s.total > b.s.total end
 		return a.label < b.label
 	end)
-	for i = 1, min(#list, Executor.TOP) do
-		local e = list[i]
-		lines[#lines + 1] = ("  %s: %d job(s), %d step(s), %.1f ms in all, worst step %.1f ms"):format(e.label, e.s.jobs,
-			e.s.steps, e.s.total, e.s.worst)
+	for i, e in ipairs(list) do
+		-- past TOP only a job that names its parts: the Action Center is always there
+		if i <= Executor.TOP or e.s.part then
+			lines[#lines + 1] = ("  %s: %d job(s), %d step(s), %.1f ms in all, worst step %.1f ms%s"):format(e.label, e.s.jobs,
+				e.s.steps, e.s.total, e.s.worst, e.s.part and (" (%s %.1f ms)"):format(e.s.part, e.s.partMs) or "")
+		end
 	end
 	return lines
 end

@@ -576,7 +576,7 @@ function Bingo:OnEncounter(encounterID, success)
 	local guild = 0
 	for _, m in ipairs(C.Group.Members()) do
 		local known = m.inGuild
-		if known == nil and ns.Roster and m.guid then known = ns.Roster:ByGUID(m.guid) ~= nil end
+		if known == nil and ns.Roster and m.guid then known = ns.Roster:Member(m.guid) ~= nil end
 		if known then guild = guild + 1 end
 	end
 	if guild >= 2 then self:Count("gboss") end

@@ -177,6 +177,7 @@ end
 
 local function readLog(key, guid)
 	if not Onboarding.Enabled() or guildKey() ~= key or me() ~= guid or held(key, guid) then return end
+	if ns.Role and ns.Role:Unsure() then return end   -- #683: perhaps not this guild's log; read at the next login
 	local age = loggedJoin()
 	if age and age <= Onboarding.NEW_DAYS * DAY then write(key, guid, now() - age, "log") else write(key, guid, nil) end
 end

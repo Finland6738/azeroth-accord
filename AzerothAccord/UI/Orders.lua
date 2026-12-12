@@ -662,7 +662,8 @@ function View:OpenFor(crafter, skillLine)
 	d.pick:Show()
 	d.pick.value = nil
 	d.pick:SetChoices(recipeChoices(known.ids))
-	setCrafters(d, { { guid = crafter, name = O().NameOf(crafter), online = ns.Roster:ByGUID(crafter).online == true } }, crafter)
+	-- Member, as CanAsk: the list may not have a member who just joined
+	setCrafters(d, { { guid = crafter, name = O().NameOf(crafter), online = ns.Roster:Member(crafter).online == true } }, crafter)
 	return openDialog(d)
 end
 

@@ -307,6 +307,7 @@ function Orders:ResetRates() received, written = {}, {} end
 -- Reading
 ---------------------------------------------------------------------------------------------------------------------
 local function entryOf(guid) return ns.Roster and ns.Roster:ByGUID(guid) or nil end
+local function memberNow(guid) return ns.Roster and ns.Roster:Member(guid) or nil end   -- for a decision (#685)
 local function rosterRead() return ns.Roster ~= nil and ns.Roster:Count() > 0 end
 
 local function nameOf(guid)
@@ -376,12 +377,16 @@ local function visible(row)
 	return Orders.VISIBLE_TO == "everyone" or row.mine or row.forMe
 end
 
--- Every order held that this player is shown, unsorted.
-local function rows(t)
+-- Every order held that this player is shown, unsorted. `yield` (a job of the executor, #686): called between two orders;
+-- the records are taken in one go before.
+local function rows(t, yield)
 	local out = {}
 	if not (Orders.Enabled() and inGuild()) then return out end
 	t = t or now()
-	for _, rec in pairs(store():Records(Orders.SET)) do
+	local records = {}
+	for _, rec in pairs(store():Records(Orders.SET)) do records[#records + 1] = rec end
+	for _, rec in ipairs(records) do
+		if yield then yield() end
 		local row = Orders:Row(rec, t)
 		if row and visible(row) then out[#out + 1] = row end
 	end
@@ -450,7 +455,7 @@ end
 
 -- true when the player may order from `guid`: a member of the guild that is not a character of the own account.
 function Orders:CanOrder(guid)
-	return Orders.Enabled() and inGuild() and isGUID(guid) and entryOf(guid) ~= nil and not own(guid)
+	return Orders.Enabled() and inGuild() and isGUID(guid) and memberNow(guid) ~= nil and not own(guid)
 end
 
 -- Who can be asked for a recipe: the members who know it, online first, never the own account.
@@ -460,8 +465,8 @@ function Orders:CraftersOf(recipe, chosen)
 	local function add(guid)
 		if seen[guid] or not self:CanOrder(guid) then return end
 		seen[guid] = true
-		local e = entryOf(guid)
-		out[#out + 1] = { guid = guid, name = nameOf(guid), online = e.online == true }
+		local e = memberNow(guid)
+		out[#out + 1] = { guid = guid, name = e.short or e.name or "?", online = e.online == true }
 	end
 	for _, group in ipairs(ns.Crafters and (ns.Crafters:Who(recipe)) or {}) do
 		for _, m in ipairs(group.members) do add(m.guid) end
@@ -557,7 +562,7 @@ function Orders:Create(spec)
 	if not (buyer and inGuild()) then return nil, "guild" end
 	spec = type(spec) == "table" and spec or {}
 	local crafter = spec.crafter
-	if not (isGUID(crafter) and entryOf(crafter)) then return nil, "crafter" end
+	if not (isGUID(crafter) and memberNow(crafter)) then return nil, "crafter" end
 	if own(crafter) then return nil, "own" end
 	if not int(spec.recipe, 1, 2147483647) then return nil, "recipe" end
 	local count = spec.count == nil and 1 or tonumber(spec.count)
@@ -642,12 +647,13 @@ function Orders:Done(id)
 	return true
 end
 
-function Orders:ActionRows(t)
+function Orders:ActionRows(t, yield)
 	local L, out = ns.L, {}
 	t = t or now()
 	local data = inGuild() and ns.GuildKey:Data() or nil
 	local done = data and type(data.econ) == "table" and data.econ.done or {}
-	for _, row in ipairs(rows(t)) do
+	for _, row in ipairs(rows(t, yield)) do
+		if yield then yield() end
 		local id = row.id
 		local function add(prefix, urgency, who, title, dismiss)
 			out[#out + 1] = { key = prefix .. ":" .. id, urgency = urgency, time = row.changed, who = who, title = title,
@@ -797,7 +803,7 @@ end
 if ns.Actions then
 	ns.Actions:Register("orders", { label = "ACT_PROVIDER_ORDERS", order = 22, feature = "econ",
 		events = { "ORDERS_CHANGED", "ROSTER_UPDATED", "ACCOUNTS_UPDATED", "RECIPE_NAMES_UPDATED" },
-		items = function(t) return Orders:ActionRows(t) end })
+		items = function(t, yield) return Orders:ActionRows(t, yield) end })
 end
 
 if ns.Notify then

@@ -99,7 +99,7 @@ function CoPlay:GuildMembersInGroup()
 			local e = R:ByName(m.name)
 			guid = e and e.guid or nil
 		end
-		if inGuild == nil and guid and R then inGuild = R:ByGUID(guid) ~= nil end
+		if inGuild == nil and guid and R then inGuild = R:Member(guid) ~= nil end
 		if inGuild == false then
 			-- not a guild member: nothing to count
 		elseif not guid then

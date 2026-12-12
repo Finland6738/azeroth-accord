@@ -294,7 +294,7 @@ end
 -- reason of Store:Put.
 function Trials:Start(guid, days, start, t)
 	if not canWrite() then return nil, "officer" end
-	if not (isGUID(guid) and ns.Roster and ns.Roster:ByGUID(guid)) then return nil, "unknown" end
+	if not (isGUID(guid) and ns.Roster and ns.Roster:Member(guid)) then return nil, "unknown" end
 	days = days == nil and Trials.DEFAULT_DAYS or tonumber(days)
 	if not (isInt(days) and days >= 1 and days <= Trials.MAX_DAYS) then return nil, "days" end
 	local today = Trials.Number(Trials.Today(t))
@@ -351,7 +351,7 @@ function Trials:Close(id, state, promote, t)
 	local rec, why = store():Put(Trials.SET, id, fields)
 	if not rec then return nil, why end
 	if state ~= "passed" or not promote then return rec end
-	local entry = ns.Roster and ns.Roster:ByGUID(held.char)
+	local entry = ns.Roster and ns.Roster:Member(held.char)
 	if not entry then return rec, "gone" end
 	local rank = rankAbove(entry)
 	if not rank then return rec, "rank" end

@@ -10,7 +10,7 @@ In game, the **bug icon** (*Send feedback*, [[Interface tour|Interface-Tour]]) s
 
 For a problem that builds up over a long session (stutters, memory), type `/accord debug save` when it happens, then `/reload` or log out: the whole report and a sample of the counters every 5 minutes are then in the file `AzerothAccord.lua` under `<WoW folder>/WTF/Account/<account>/SavedVariables/` (the table `AzerothAccordDiagDB`), which you can attach. It holds numbers and no names.
 
-Type `/accord debug` in game. A box opens with the report already selected: press **Ctrl+C**, close the box, and paste the text into the form. It shows how many lines and characters it has; it is cut at 30,000 characters (the end is what is cut; the important sections come first).
+Type `/accord debug` in game. A box opens with the report already selected: press **Ctrl+C**, close the box, and paste the text into the form. It shows how many lines and characters it has; it is cut at 60,000 characters (the end is what is cut; the important sections come first).
 
 **It contains no player, guild, BattleTag or Discord names, no account token, no character ids, and no folders of your PC.** If an error message of the addon happens to name a guildmate, your guild or you, the name is replaced by `<player>` or `<guild>` before it goes in the report. Replace any other name you paste yourself with a placeholder such as `<player>`.
 

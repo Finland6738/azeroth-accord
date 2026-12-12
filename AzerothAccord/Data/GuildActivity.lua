@@ -267,7 +267,7 @@ function GA:OnGroup()
 	if state.group then return false end
 	for _, m in ipairs(C.Group.Members()) do
 		local known = m.inGuild
-		if known == nil and ns.Roster and m.guid then known = ns.Roster:ByGUID(m.guid) ~= nil end
+		if known == nil and ns.Roster and m.guid then known = ns.Roster:Member(m.guid) ~= nil end
 		if known == false then
 			state.group = true
 			return self:Count("gr")

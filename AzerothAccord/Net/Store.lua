@@ -182,7 +182,9 @@ local function short(name) return name and (split(name)) or nil end
 -- NET-06 (review 2026-12-02): a roster the client has not loaded yet (no row) is not kept: the index stays dirty and
 -- `ready` false, so a record that arrives meanwhile is refused as "roster" (not counted against its sender) instead of
 -- "sender"; and a rank whose permissions the client does not tell yet is asked again for each of its rows, never kept.
+-- While the client gives no guild for a moment (#683) the index held stays, and is read again later.
 function Store:IndexRoster()
+	if roster.ready and ns.Role and ns.Role:Unsure() then return end
 	local C = ns.Compat
 	roster.byName, roster.byShort, roster.byGUID, roster.byFirst = {}, {}, {}, {}
 	local officerRank, rows = {}, 0

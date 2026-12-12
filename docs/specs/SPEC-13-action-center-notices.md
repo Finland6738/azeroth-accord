@@ -64,9 +64,10 @@ A view with the things that **wait for the player**. It saves nothing of its own
 | `label` | key of the provider's text (filter chip, tooltip) |
 | `order` | order among providers at equal urgency and time |
 | `events` | Bus events after which to re-read (for example `STORE_CHANGED`, `OPS_CHANGED`, `ROLE_CHANGED`) |
+| `sets` | optional, for a provider that listens to `STORE_CHANGED`: only the records of these sets count (`{ bankreq = true }`) |
 | `feature` | optional: the name of a `Features` switch; when off, the provider does not exist |
 | `visible()` | optional: `false` = the provider does not exist for this character (for example officers only) |
-| `items(now)` | returns the list of rows |
+| `items(now, yield)` | returns the list of rows; `yield` only when the list is read in slices (ACT-03) |
 
 A **row**: `{ key, urgency, time, title, detail, who, open, dismiss, quick }`:
 
@@ -81,6 +82,7 @@ Rules:
 - **ACT-02** At most **50 rows per provider**: beyond that, the first 50 according to §2.2 plus an `and N more` row that opens the same view. At most 200 rows in total.
 - **ACT-03, interval** (2026-12-06): in a burst of events the list is recalculated at most every `Actions.MIN_GAP` (30 s since 2026-12-06, 10 before); the first event after a pause stays at 0.5 s and the player's clicks recalculate immediately. The owner's report had 87 recalculations in 280 seconds. In the same way the summary at login (§5) during recovery is re-read at most every `Digest.REFRESH_MIN` (20 s); the last read, at 150 s, does not change. Offline tests keep both values at 0. The summary snapshot, renewed every 5 minutes, re-reads the bank logs only if a `bank` record has changed (2026-12-06).
 - **ACT-03** The list is recalculated after an event in `events` (collected for 0.5 s), on a role or guild change, when the view is opened and every 60 s (urgencies that depend on the time). It emits `ACTIONS_CHANGED` only if the list has changed (fingerprint of keys, urgencies and titles).
+- **ACT-03, in slices** (#686, 2026-12-12): the reads of the timers are a job of the executor ([SPEC-28 §8](SPEC-28-sync-v2.md) SYN-53). `items(now, yield)` gets `yield` then and may call it between two units of work (a record, a row); `bank`, `orders`, `auctions`, `polls`, `officer` (the absences) and `apps` do. A provider never walks a live table of the Store across a `yield`: it takes the list of the records first. **Never a mix of old and new:** every event of a provider counts as a change of its data; what was read of it before is dropped and read again, and the new list replaces the old one only at a moment when nothing has changed since each provider was read. After 3 tries (`Actions.PASSES`: records that arrive without a pause) what is still behind is read whole. A change of role or guild drops the read. The groups of the accounts are brought up to date before the providers, in slices too (`Accounts:Update`). A read set by an event is skipped when the list was read meanwhile and nothing has changed since. `/accord debug` names the part that took most of the longest step (*Executor*: `worst step 12.0 ms (auctions 9.5 ms)`) and the three providers with the slowest read (*Actions*), whatever else the report lists.
 - **ACT-04** The Action Center resolves nothing by itself: the click opens the module's view, where the player acts. The only exceptions are `dismiss()` of local reminders and the **quick action** (§2.5), which calls the function of the module's page: the Action Center has no way of its own to do anything.
 
 ### 2.2 Urgency and order

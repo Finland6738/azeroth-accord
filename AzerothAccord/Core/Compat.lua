@@ -398,18 +398,49 @@ end
 -- One roster row: { name, rankName, rankIndex, level, classFile, classID, zone, note, officerNote, online, guid,
 -- lastOnlineHours, source } or nil. GetGuildRosterInfo first; the C_Club members when it is missing.
 -- `source` is "roster" or "club" (ADR 0010: the interface says where a value comes from).
-function Guild.RosterRow(index)
-	local values, _, state = readable("GetGuildRosterInfo", index)
-	if values and type(values[1]) == "string" then
-		local online = values[9] and true or false
-		return {
-			name = values[1], rankName = str(values[2]), rankIndex = num(values[3]), level = num(values[4]),
-			classFile = str(values[11]), zone = str(values[6]), note = str(values[7]), officerNote = str(values[8]),
-			online = online, guid = str(values[17]), lastOnlineHours = (not online) and Guild.LastOnline(index) or nil,
-			source = "roster",
-		}
+-- `held` (#684): { [GUID] = row } of the read before; the row of it that still says the same is given back, and then
+-- nothing is allocated: the answers of the client go through arguments, not tables (a roster of 73 members cost about
+-- 150 KB at every read, changed or not).
+local function lastOnlineOf(ok, ...)
+	if not ok then return nil end
+	for i = 1, select("#", ...) do if IsSecret((select(i, ...))) then return nil end end
+	local years, months, days, hours = ...
+	if years == nil and months == nil and days == nil and hours == nil then return nil end
+	return Compat.LastOnlineHours(years, months, days, hours)
+end
+
+-- true plus the row when the client answered (nil: no such row, or no readable name), false when the call did not run.
+local function rowOf(index, held, ok, name, rankName, rankIndex, level, _, zone, note, officerNote, online, _, classFile,
+	_, _, _, _, _, guid)
+	if not ok then return false end
+	name = Readable(name)
+	if type(name) ~= "string" then return true, nil end
+	rankName, rankIndex, level = str(Readable(rankName)), num(Readable(rankIndex)), num(Readable(level))
+	zone, note, officerNote = str(Readable(zone)), str(Readable(note)), str(Readable(officerNote))
+	classFile, guid, online = str(Readable(classFile)), str(Readable(guid)), Readable(online) and true or false
+	local hours
+	if not online then
+		local fn = Resolve("GetGuildRosterLastOnline")
+		if type(fn) == "function" then hours = lastOnlineOf(pcall(fn, index)) end
 	end
-	if values then return nil end   -- the client answered: no such row (or no readable name)
+	local r = held and guid and held[guid]
+	if r and r.name == name and r.online == online and r.zone == zone and r.level == level and r.rankIndex == rankIndex
+		and r.rankName == rankName and r.note == note and r.officerNote == officerNote and r.classFile == classFile
+		and r.lastOnlineHours == hours and r.source == "roster" then
+		return true, r
+	end
+	return true, {
+		name = name, rankName = rankName, rankIndex = rankIndex, level = level, classFile = classFile, zone = zone, note = note,
+		officerNote = officerNote, online = online, guid = guid, lastOnlineHours = hours, source = "roster",
+	}
+end
+
+function Guild.RosterRow(index, held)
+	local fn = Resolve("GetGuildRosterInfo")
+	if type(fn) == "function" then
+		local answered, row = rowOf(index, held, pcall(fn, index))
+		if answered then return row end
+	end
 	local ids, clubId = clubMemberIds()
 	local memberId = ids and ids[index]
 	if memberId == nil then return nil end
@@ -455,22 +486,44 @@ end
 -- game the store's index, the roster list, the login summary and the officers' observers each read the whole roster
 -- within a few seconds (811 and 618 reads by the observers alone in the owner's 5 h 39 min). They now share one read.
 -- Callers must not change the rows. Guild.Forget() drops what is kept; the offline tests set KEEP to 0.
+-- A later read asks the game again for every row, but gives back the row tables that still say the same, and the same
+-- list when none changed (#684): a reader may compare them (`==`) with the ones it had.
 Guild.KEEP = 5
 local kept, keptAt = nil, nil
-function Guild.Forget() kept, keptAt = nil, nil end
-function Guild.Roster()
-	local rows = {}
-	if not Guild.InGuild() then return rows end
+local last, lastByGUID = nil, nil   -- the rows of the last read, however old: only to be used again when unchanged
+function Guild.Forget() kept, keptAt, last, lastByGUID = nil, nil, nil, nil end
+-- `fresh`: the game is asked now, whatever is kept (Roster:Member, a decision on who is a member or on a rank).
+function Guild.Roster(fresh)
+	if not Guild.InGuild() then return {} end
 	local t = Guild.KEEP > 0 and Compat.Now() or nil
-	if t and kept and t - keptAt < Guild.KEEP then return kept end
+	if t and kept and not fresh and t - keptAt < Guild.KEEP then return kept end
 	local total = Guild.RosterCount()
 	total = min(tonumber(total) or 0, Guild.MAX_ROSTER)
+	local rows, n = nil, 0   -- `rows` is made at the first row that is not the one of the last read
 	for i = 1, total do
-		local row = Guild.RosterRow(i)
-		if row then rows[#rows + 1] = row end
+		local row = Guild.RosterRow(i, lastByGUID)
+		if row then
+			if not rows and not (last and last[n + 1] == row) then
+				rows = {}
+				for k = 1, n do rows[k] = last[k] end
+			end
+			n = n + 1
+			if rows then rows[n] = row end
+		end
 	end
-	if t then kept, keptAt = rows, t end
-	return rows
+	if not rows and not (last and #last == n) then   -- fewer rows than before, the first ones unchanged
+		rows = {}
+		for k = 1, n do rows[k] = last[k] end
+	end
+	if rows then
+		last, lastByGUID = rows, {}
+		for k = 1, n do
+			local guid = rows[k].guid
+			if guid then lastByGUID[guid] = rows[k] end
+		end
+	end
+	if t then kept, keptAt = last, t end
+	return last
 end
 
 local function shortName(name)
@@ -528,14 +581,16 @@ function Club.MemberInfo(clubId, memberId)
 	return info
 end
 
--- Every member of the guild club as plain tables; nil when the club API is missing.
-function Club.GuildMembers()
+-- Every member of the guild club as plain tables; nil when the club API is missing. `yield` (a job of the executor):
+-- called between two members; each is read by its own id, so a pause between them mixes nothing up.
+function Club.GuildMembers(yield)
 	local ids, clubId = clubMemberIds()
 	if not ids then return nil end
 	local out = {}
 	for i = 1, min(#ids, Guild.MAX_ROSTER) do
 		local info = Club.MemberInfo(clubId, ids[i])
 		if info then out[#out + 1] = info end
+		if yield then yield() end
 	end
 	return out
 end

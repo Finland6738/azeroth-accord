@@ -766,7 +766,7 @@ function Score:Publish(t, force)
 	local Sec = sec()
 	if not (Sec and Sec:IsRunning() and self:Shares()) then return 0 end
 	local me = myGUID()
-	local data = Sec:Peek()
+	local data = Sec:Peek(true)
 	if not (me and data and type(data.w) == "table") then return 0 end
 	t = t or now()
 	local current = Sec.WeekOf(t)
@@ -780,7 +780,10 @@ function Score:Publish(t, force)
 				if first and t - (first.time or 0) < Score.PUBLISH then due = false end
 			end
 			-- the alternation candidates travel with the week in progress: per character, not per week (§4.2)
-			if due then n = n + putWeek(self, me, code, w, code == current and type(data.alt) == "table" and data.alt or nil) end
+			if due then
+				Sec:Peek()   -- the rows of the last reads are written first
+				n = n + putWeek(self, me, code, w, code == current and type(data.alt) == "table" and data.alt or nil)
+			end
 		end
 	end
 	if n > 0 then
@@ -863,7 +866,7 @@ function Score:Fold(t)
 			codes[#codes + 1] = code
 		end
 	end
-	local data = Sec:Peek()
+	local data = Sec:Peek(true)
 	for code in pairs(data and type(data.w) == "table" and data.w or {}) do consider(code) end
 	for id in pairs(store():Records("secwatch")) do consider(weekOfId(id)) end
 	sort(codes)

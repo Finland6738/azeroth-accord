@@ -1413,7 +1413,7 @@ end
 -- answer ("decline" or "full") and its `w` (nil for a full or closed listing).
 function Groups:CheckRequest(rec, msg, member)
 	if self:Status(rec) ~= "open" then return "full", nil end
-	local entry = ns.Roster and ns.Roster:ByGUID(member.guid)
+	local entry = ns.Roster and ns.Roster:Member(member.guid)   -- the level as it is now (#685)
 	local level = entry and tonumber(entry.level) or (int(msg.l, 1, maxLevel()) and msg.l or nil)
 	if level and not Groups.LevelFits(rec, level) then return "decline", "level" end
 	-- issue #382: a request of several roles passes when one of them does

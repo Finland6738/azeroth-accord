@@ -182,7 +182,7 @@ function IL:CanAsk(guid)
 	if not IL.Enabled() then return false, "off" end
 	if demo() then return false, "demo" end
 	if type(guid) ~= "string" or guid == me() then return false, "self" end
-	local e = ns.Roster and ns.Roster:ByGUID(guid)
+	local e = ns.Roster and ns.Roster:Member(guid)
 	if not e or e.notInGuild or not e.name then return false, "member" end
 	if not (ns.Store and ns.Store:Get("accounts", guid)) then return false, "addon" end
 	if not e.online then return false, "offline" end
@@ -198,7 +198,7 @@ end
 function IL:Ask(guid)
 	local ok, why, left = self:CanAsk(guid)
 	if not ok then return false, why, left end
-	local e = ns.Roster:ByGUID(guid)
+	local e = ns.Roster:Member(guid)
 	local item, err = send(e.name, { k = "ask" })
 	if not item then return false, err end
 	local t = compat().Now()

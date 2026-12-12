@@ -102,12 +102,26 @@ describe("the report header and size", function()
 		end)
 		local text = A().Diagnostics.Report()
 		truthy(#text <= A().Diagnostics.MAX_CHARS + 80, "length " .. #text)
-		contains(text, "... report cut at 30000 characters")
+		contains(text, ("... report cut at %d characters"):format(A().Diagnostics.MAX_CHARS))
 		contains(text, "== Sending ==")
 		contains(text, "== Last errors ==")
 		falsy(text:find("line number 6000 ", 1, true))
 		-- the cut falls on a line boundary
 		falsy(text:find("line number %d+ of a very long sec\n"))
+	end)
+
+	-- the lines added for #683 had pushed the report over the old cap of 30000, and its last sections were missing
+	it("holds every section, with a third of the limit to spare", function()
+		Mock.Advance(60)
+		local D = A().Diagnostics
+		local text, titles = D.Report(), {}
+		for _, s in ipairs(A().debugSections) do titles[#titles + 1] = s.title end
+		truthy(#titles > 50, #titles .. " sections")
+		for _, title in ipairs(titles) do truthy(text:find("\n== " .. title .. " ==\n", 1, true), "missing: " .. title) end
+		falsy(text:find("report cut at", 1, true))
+		truthy(#text * 3 <= D.MAX_CHARS * 2, ("%d characters of %d: raise the limit, or shorten a section"):format(#text, D.MAX_CHARS))
+		truthy(D.MAX_CHARS < 65536, "an issue on GitHub takes 65536 characters")
+		T.log(("  %d characters in %d sections"):format(#text, #titles))
 	end)
 
 	it("the box shows how many lines and characters it holds", function()

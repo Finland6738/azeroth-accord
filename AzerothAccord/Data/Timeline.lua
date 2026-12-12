@@ -333,6 +333,12 @@ local function entryOf(row)
 	}
 end
 
+-- true when the snapshot's entry `e` says what entryOf(row) would: it is kept, not made again (#684).
+local function sameEntry(e, row)
+	return type(e) == "table" and e.r == row.rankIndex and e.l == row.level and e.n == clean(row.name, Timeline.NAME_MAX)
+		and e.rn == (row.rankName and clean(row.rankName, Timeline.RANK_MAX) or nil) and e.p == clean(row.note, Timeline.NOTE_MAX)
+end
+
 local function validIndex(r) return type(r) == "number" and r == floor(r) and r >= 0 and r <= 19 end
 local function validLevel(l) return type(l) == "number" and l == floor(l) and l >= 1 and l <= 200 end
 
@@ -353,6 +359,7 @@ end
 -- The roster read as the snapshot needs it: rows = { { guid, name, rankIndex, rankName, level, note } }, complete = true when
 -- the client's count equals the rows read and every row has a GUID (TL-01).
 function Timeline.ReadRoster()
+	if ns.Role and ns.Role:Unsure() then return {}, false end   -- #683: perhaps not the guild of the snapshot
 	local G = compat().Guild
 	local rows = G.Roster()
 	local total = tonumber((G.RosterCount())) or 0
@@ -383,11 +390,30 @@ function Timeline:Observe(rows, t, complete)
 	end
 	t = floor(t)
 	if ns.OfficerOps then ns.OfficerOps:CheckRoster(rows, t) end   -- OPS-02: before TL-04, which does not hold a tick back
+	local snap = O.snap
+	local heldEntries = type(snap) == "table" and type(snap.m) == "table" and snap.m or nil
+	if heldEntries then   -- the usual read: nobody joined, left or changed. Only the time moves on (#684)
+		local same, n = true, 0
+		for _, row in ipairs(rows) do
+			if type(row.guid) == "string" then
+				if not sameEntry(heldEntries[row.guid], row) then same = false break end
+				n = n + 1
+			end
+		end
+		if same and n == count(heldEntries) then
+			O.hold, snap.at = nil, t
+			if type(O.gone) == "table" then for guid in pairs(heldEntries) do O.gone[guid] = nil end else O.gone = {} end
+			state.stats.applied = state.stats.applied + 1
+			return "applied", 0
+		end
+	end
 	local current = {}
 	for _, row in ipairs(rows) do
-		if type(row.guid) == "string" then current[row.guid] = entryOf(row) end
+		if type(row.guid) == "string" then
+			local held = heldEntries and heldEntries[row.guid]
+			current[row.guid] = sameEntry(held, row) and held or entryOf(row)
+		end
 	end
-	local snap = O.snap
 	if type(snap) ~= "table" or type(snap.m) ~= "table" then
 		O.snap, O.gone, O.hold = { at = t, m = current }, O.gone or {}, nil
 		state.stats.bases = state.stats.bases + 1

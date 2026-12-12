@@ -32,6 +32,11 @@
 -- one at a time, then the listeners of ROSTER_UPDATED one at a time, a little in each frame under its cap. The list read
 -- meanwhile is the one before; a change that comes during the rebuild leaves the list stale (a generation counter), so
 -- it is not lost; a reader's rebuild that finishes first wins over a slower one started before it.
+-- A reader never rebuilds a list that exists (#685, 2026-12-12): it gets the list as it is, and a stale one past the gap
+-- after the last rebuild starts the same job in the next frame. Only the first list is built in the reader's frame.
+-- Whoever DECIDES on who is in the guild or on a rank (a write, a permission, data to delete) asks Roster:Member(guid)
+-- instead: one member as the game gives it now, without a rebuild. Removals for who left ask IsComplete first, which is
+-- false while the list is stale.
 -- Bus: ROSTER_UPDATED(count) after every rebuild.
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -57,13 +62,16 @@ Roster.READ_MIN = 120           -- seconds, while no view watches (the backgroun
 Roster.CLUB_EVERY = 300
 Roster.SHARED_KEEP = true       -- false in the offline tests, which write records without the Store's event
 Roster.WATCHED_MIN = 5          -- seconds, while a view watches
+Roster.PACED_READS = true       -- false in the offline tests, which change something and look at once: a reader rebuilds
 Roster.EVENTS = { "GUILD_ROSTER_UPDATE", "PLAYER_GUILD_UPDATE", "SKILL_LINES_CHANGED" }   -- a skill level up shows at once
 
 local state = {
 	list = {}, byGUID = {}, byName = {}, dirty = true, watchers = 0, timer = nil, lastRequest = nil,
-	stale = 0, held = 0, lastMs = nil, maxMs = 0,
+	stale = 0, held = 0, paced = 0, lastMs = nil, maxMs = 0,
+	fresh = nil, freshGen = nil, freshReads = 0,   -- GUID -> row of the game's roster read for Roster:Member
 	gen = 0, listGen = -1, discarded = 0,   -- changes counted; the change the list was built after; slower builds dropped
 	club = nil, clubAt = nil, clubReads = 0, sharedProfs = nil, sharedReads = 0,   -- kept between rebuilds
+	clubGen = 0, sharedGen = 0,   -- counted when they are dropped: a read in slices begun before is not kept
 	builds = 0, native = 0, shared = 0, online = 0, discord = 0, source = "none",
 }
 Roster.state = state
@@ -134,22 +142,32 @@ end
 -- guid -> { { id = skillLine, name, rank, maxRank, source = "shared", time }, ... } from the `recipes` records
 -- (M3 publishes them: one per character and profession) and the `profs` of the `accounts` records. A character whose
 -- own record lists its professions has those two (a `recipes` record of another profession is an old one: dropped);
--- for each, the rank of the newer source wins.
-local function sharedProfessions()
+-- for each, the rank of the newer source wins. `yield`: called between the records; the list of them is made first, a
+-- record written between two slices must not change the table that is walked.
+local function recordsOf(S, set)
+	local list = {}
+	for id, rec in pairs(S:Records(set)) do if type(rec) == "table" then list[#list + 1] = { id, rec } end end
+	return list
+end
+local function sharedProfessions(yield)
 	local out, count = {}, 0
 	local S = ns.Store
 	if not S then return out, 0 end
 	local fromAccounts = {}
 	if ns.Accounts and ns.Accounts.ProfsOf then
-		for id, rec in pairs(S:Records("accounts")) do
-			if type(rec) == "table" and rec.id == id and rec.author == id and rec.del ~= true then
+		for _, held in ipairs(recordsOf(S, "accounts")) do
+			local id, rec = held[1], held[2]
+			if yield then yield() end
+			if rec.id == id and rec.author == id and rec.del ~= true then
 				local list = ns.Accounts.ProfsOf(rec)
 				if #list > 0 then fromAccounts[id] = list end
 			end
 		end
 	end
-	for _, rec in pairs(S:Records("recipes")) do
-		if type(rec) == "table" and type(rec.char) == "string" and type(rec.skillLine) == "number" and rec.del ~= true
+	for _, held in ipairs(recordsOf(S, "recipes")) do
+		local rec = held[2]
+		if yield then yield() end
+		if type(rec.char) == "string" and type(rec.skillLine) == "number" and rec.del ~= true
 			and (not ns.Recipes or ns.Recipes.IsPrimary(rec.skillLine)) then
 			local list = out[rec.char]
 			if not list then list = {} out[rec.char] = list end
@@ -205,25 +223,31 @@ function Roster.MergeRanks(known, levels, force)
 end
 
 local scheduleRebuild   -- below
+local function unsure() return ns.Role ~= nil and ns.Role.Unsure ~= nil and ns.Role:Unsure() end
 
 -- Rebuilds the list from the client now. Returns the number of members. `yield` (a job of the executor): called
 -- between the reads and the rows, it may put the rest off to the next frame.
 function Roster:Build(yield)
+	if #state.list > 0 and unsure() then return #state.list end   -- #683: the client has no roster now, the list stays stale
 	local C = compat()
 	local started = not yield and C and C.Millis() or nil   -- a rebuild in slices is timed by the executor
 	local gen = state.gen
 	local list, byGUID, byName = {}, {}, {}
-	local rows = C and C.Guild.InGuild() and C.Guild.Roster() or {}
+	-- asked now, never the rows kept from before the event that made the list stale: it would pass for up to date
+	local rows = C and C.Guild.InGuild() and C.Guild.Roster(true) or {}
 	if yield then yield() end
 	local club
 	if C and #rows > 0 then
 		local t = C.Now()
 		-- read again after CLUB_EVERY, and at once when the number of members changed (somebody joined or left)
 		if not state.club or not state.clubAt or t - state.clubAt >= Roster.CLUB_EVERY or state.clubRows ~= #rows then
-			state.club, state.clubAt, state.clubRows = C.Club.GuildMembers() or false, t, #rows
+			local clubGen = state.clubGen
+			club = C.Club.GuildMembers(yield) or nil
 			state.clubReads = state.clubReads + 1
+			if state.clubGen == clubGen and not unsure() then state.club, state.clubAt, state.clubRows = club or false, t, #rows end
+		else
+			club = state.club or nil
 		end
-		club = state.club or nil
 	end
 	local clubByGUID, clubByName = {}, {}
 	for _, info in ipairs(club or {}) do
@@ -231,12 +255,17 @@ function Roster:Build(yield)
 		if type(info.name) == "string" then clubByName[lower(info.name)] = info end
 	end
 	if yield then yield() end
-	if not state.sharedProfs or not Roster.SHARED_KEEP then
-		state.sharedProfs = sharedProfessions()
+	local shared = Roster.SHARED_KEEP and state.sharedProfs or nil
+	if not shared then
+		local sharedGen = state.sharedGen
+		shared = sharedProfessions(yield)
 		state.sharedReads = state.sharedReads + 1
+		if state.sharedGen == sharedGen then state.sharedProfs = shared end
 	end
-	if yield then yield() end
-	local shared = state.sharedProfs
+	if yield then
+		yield()
+		if #state.list > 0 and unsure() then return #state.list end   -- #683, meanwhile: what was read last may be empty
+	end
 	local S, classTbl = ns.Store, classTable()
 	local nativeCount, sharedCount, onlineCount, discordCount = 0, 0, 0, 0
 	local myGUID = C and C.Player.GUID()
@@ -345,8 +374,9 @@ local function rebuildWait()
 	return left > 0 and left or 0
 end
 
--- Rebuilds a stale list for a reader, except in combat while there is a list to give (#580), and except a moment after
--- the last rebuild (READ_MIN, WATCHED_MIN): then the reader gets the list as it is and the rebuild set follows.
+-- A stale list for a reader: the reader gets it as it is, and the rebuild follows in slices: the one already set, in
+-- combat (#580) and a moment after the last rebuild (READ_MIN, WATCHED_MIN), else one from the next frame on (#685).
+-- Only a client that holds no list yet builds it here.
 local function refresh(self)
 	if not state.dirty then return end
 	local C = compat()
@@ -357,6 +387,11 @@ local function refresh(self)
 	if rebuildWait() > 0 then
 		state.held = state.held + 1
 		scheduleRebuild()
+		return
+	end
+	if Roster.PACED_READS and #state.list > 0 then
+		state.paced = state.paced + 1
+		scheduleRebuild(not unsure())   -- in doubt about the guild (#683) nothing can be built yet
 		return
 	end
 	self:Build()
@@ -385,6 +420,7 @@ function Roster:IsComplete()
 	if not C then return false end
 	local have = self:Count()
 	local total = C.Guild.RosterCount()
+	if unsure() then return false end   -- #683
 	if state.dirty then return false end   -- a list from before the fight: nothing is removed because of it
 	return have > 0 and type(total) == "number" and have >= total
 end
@@ -392,6 +428,40 @@ end
 function Roster:ByGUID(guid)
 	refresh(self)
 	return guid and state.byGUID[guid] or nil
+end
+
+-- One member as the game gives it now, or nil when it is not in the guild: for whoever decides on that or on a rank in
+-- the same call. The entry of the list while the list is up to date or says the same; else a copy of it with what the
+-- game says now (without the professions and the addon for somebody the list does not have yet). The roster of the game
+-- is read once for all the questions asked after one change, also in combat. The list answers when the game does not:
+-- no guild for a moment (#683), no rows, or fewer than it counts.
+local NOW = { "name", "rankIndex", "rankName", "level", "zone", "note", "officerNote", "online", "lastOnlineHours" }
+function Roster:Member(guid)
+	refresh(self)
+	if type(guid) ~= "string" then return nil end
+	local e = state.byGUID[guid]
+	local C = compat()
+	if not state.dirty or not C or unsure() then return e end
+	if state.freshGen ~= state.gen then
+		local rows = C.Guild.InGuild() and C.Guild.Roster(true) or {}
+		if #rows == 0 then return e end
+		local map = {}
+		for _, row in ipairs(rows) do if row.guid then map[row.guid] = row end end
+		state.fresh, state.freshGen, state.freshReads = map, state.gen, state.freshReads + 1
+		state.freshAll = #rows >= (tonumber((C.Guild.RosterCount())) or 0)
+	end
+	local row = state.fresh[guid]
+	if not row then return not state.freshAll and e or nil end
+	local same = e ~= nil
+	for _, field in ipairs(NOW) do if same and e[field] ~= row[field] then same = false end end
+	if same then return e end
+	local out = { professions = {}, guid = guid, classFile = row.classFile, classID = row.classID, source = row.source,
+		isSelf = guid == C.Player.GUID() }
+	for k, v in pairs(e or {}) do out[k] = v end
+	for _, field in ipairs(NOW) do out[field] = row[field] end
+	out.online = row.online == true
+	out.short, out.realm = Roster.SplitName(row.name)
+	return out
 end
 
 -- By "Name" or "Name-Realm" (the roster's own spelling first, then the name without the realm when it is unambiguous).
@@ -428,13 +498,17 @@ end
 -- While a view watches, a rebuild follows REBUILD_DELAY seconds after a change; with none, BACKGROUND_DELAY seconds
 -- after it, INSTANCE_DELAY in an instance (a view that appears meanwhile reads Members, which rebuilds a stale list at
 -- once). A rebuild is never started in combat.
-scheduleRebuild = function(soon)   -- `soon`: only the gap after the last rebuild is waited for
+-- `soon`: only the gap after the last rebuild is waited for (a reader asked, #685); it has a timer of its own, so it
+-- does not wait for the one already set.
+scheduleRebuild = function(soon)
 	local C = compat()
 	if not (C and C.After) then return end
 	local watched = state.watchers > 0
 	-- a watched change does not wait for a background rebuild that is already set (its timer then finds nothing to do)
-	if state.timer or (not watched and state.bgTimer) then return end
-	local key = watched and "timer" or "bgTimer"
+	if soon then
+		if state.soonTimer then return end
+	elseif state.timer or (not watched and state.bgTimer) then return end
+	local key = soon and "soonTimer" or watched and "timer" or "bgTimer"
 	state[key] = true
 	local delay = soon and 0 or (watched and Roster.REBUILD_DELAY
 		or (C.InInstance and C.InInstance() and Roster.INSTANCE_DELAY or Roster.BACKGROUND_DELAY))
@@ -444,11 +518,15 @@ scheduleRebuild = function(soon)   -- `soon`: only the gap after the last rebuil
 		state[key] = nil
 		if not state.dirty then return end
 		if C.InCombat and C.InCombat() then return scheduleRebuild() end
+		if #state.list > 0 and unsure() then return scheduleRebuild() end
 		if rebuildWait() > 0 then return scheduleRebuild(true) end   -- a reader rebuilt it meanwhile: after the gap
 		-- in slices, under the executor's cap (SPEC-28 SYN-53)
 		if ns.Executor then
-			ns.Executor:Run("write", "roster rebuild", function(yield) if state.dirty then Roster:Build(yield) end end,
-				{ key = "roster" })
+			ns.Executor:Run("write", "roster rebuild", function(yield)
+				if not state.dirty then return end
+				if rebuildWait() > 0 then return scheduleRebuild(true) end   -- another job rebuilt it while this one waited
+				Roster:Build(yield)
+			end, { key = "roster", instance = true })   -- also in an instance, where the readers rebuilt it until #685
 		else
 			Roster:Build()
 		end
@@ -477,7 +555,7 @@ end
 function Roster:MarkDirty(rosterOnly)
 	state.dirty = true
 	state.gen = state.gen + 1
-	if rosterOnly ~= true then state.sharedProfs = nil end
+	if rosterOnly ~= true then state.sharedProfs, state.sharedGen = nil, state.sharedGen + 1 end
 	scheduleRebuild()
 end
 
@@ -496,6 +574,8 @@ end
 function Roster:Reset()
 	state.list, state.byGUID, state.byName, state.dirty = {}, {}, {}, true
 	state.club, state.clubAt, state.sharedProfs = nil, nil, nil
+	state.clubGen, state.sharedGen = state.clubGen + 1, state.sharedGen + 1
+	state.fresh, state.freshGen = nil, nil
 	state.gen = state.gen + 1
 	state.listGen = state.gen   -- a rebuild started before is of the old guild: it is dropped
 end
@@ -505,8 +585,8 @@ function Roster:DebugLines()
 	if state.builds == 0 then return { "Roster: not built yet" .. watched } end
 	return {
 		("Roster: %d member(s), %d online, source %s, %d build(s)%s"):format(#state.list, state.online, state.source, state.builds, watched),
-		("  rebuild cost: last %.1f ms, worst %.1f ms; stale list read in combat %d time(s), a moment after a rebuild %d time(s)"):format(
-			state.lastMs or 0, state.maxMs, state.stale, state.held),
+		("  rebuild cost: last %.1f ms, worst %.1f ms; stale list read in combat %d time(s), a moment after a rebuild %d time(s), before one in slices %d; fresh reads %d"):format(
+			state.lastMs or 0, state.maxMs, state.stale, state.held, state.paced, state.freshReads),
 		("  professions: %d member(s) native, %d shared; Discord native for %d"):format(state.native, state.shared, state.discord),
 		("  read for the rebuilds: the guild club %d time(s), the shared professions %d time(s)"):format(state.clubReads, state.sharedReads),
 	}
@@ -519,7 +599,7 @@ if ns.addon then
 	for _, event in ipairs(Roster.EVENTS) do
 		-- a skill of this character changed: the club is read again too
 		Roster:RegisterEvent(event, function()
-			if event == "SKILL_LINES_CHANGED" then state.club = nil end
+			if event == "SKILL_LINES_CHANGED" then state.club, state.clubGen = nil, state.clubGen + 1 end
 			Roster:MarkDirty(event == "GUILD_ROSTER_UPDATE")
 		end)
 	end

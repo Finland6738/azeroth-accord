@@ -596,7 +596,7 @@ end
 -- places a recorded order instead and this whisper is an option of that window (SPEC-17 §3.5).
 function Recipes:CraftRequest(guid, recipeId)
 	local Ro, L = ns.Roster, ns.L
-	local e = Ro and type(guid) == "string" and Ro:ByGUID(guid)
+	local e = Ro and type(guid) == "string" and Ro:Member(guid)
 	if not e or type(e.name) ~= "string" then return nil, "member" end
 	if e.isSelf then return nil, "self" end
 	if e.online ~= true then return nil, "offline" end

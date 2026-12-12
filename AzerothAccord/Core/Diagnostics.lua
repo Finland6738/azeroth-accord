@@ -211,9 +211,11 @@ function Diag.Collect()
 	return { header = Diag.HeaderLines(), sections = sections }
 end
 
--- The text a bug report holds is capped: a box with hundreds of KB is slow and no issue needs it. The first sections
--- (header, sending, last errors) are the ones that matter, so the cut falls on the last ones.
-Diag.MAX_CHARS = 30000
+-- The text a bug report holds is capped: a box with hundreds of KB is slow, and an issue on GitHub takes 65,536
+-- characters at most. Today's whole report has room to spare: 31,000 to 34,000 characters in the owner's guild of 73
+-- (2026-12-10). Were it to grow past the cap, the cut falls on the last sections, never on the first ones (header,
+-- sending, last errors). /accord debug save does not go through here: it keeps the whole text (Core/DiagLog.lua).
+Diag.MAX_CHARS = 60000
 local NL = string.char(10)
 function Diag.Report()
 	local text = Diag.Format(Diag.Collect())

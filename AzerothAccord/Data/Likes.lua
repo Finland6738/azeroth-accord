@@ -247,7 +247,7 @@ function Likes:StateOf(guid)
 		for _, g in ipairs(chars) do if l.given[g] then return "given" end end
 		for _, g in ipairs(chars) do if l.queue[g] then return "pending" end end
 	end
-	if not (ns.Roster and ns.Roster:ByGUID(guid)) then return "nobody" end
+	if not (ns.Roster and ns.Roster:Member(guid)) then return "nobody" end
 	return "can"
 end
 

@@ -56,6 +56,14 @@ The modules talk to each other only through `Bus` and the public interfaces; no 
 
 The guild key is `<realm>/<guild name>`, with the guild's realm (on connected realms) without spaces, hyphens or apostrophes; a guild's data is reached only with `GuildKey:Data()`, so two guilds never mix and the data of a guild that was left stays intact. Every variable has a `schemaVersion` (3 since M7.6; 2 since M6.10 added the four look settings to the account, 3 added `shareCoplay`, a switch removed on 2026-11-30: [ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md)): migrations run at `ADDON_LOADED`, invalid values go back to the default (and `/accord debug` says so), a version newer than the addon's opens the data read-only ([ADR 0011](../adr/0011-embedded-ace3-savedvariables-and-schema-versions.md)).
 
+**A key lost for a moment** (#683). The client may answer "no guild", or a guild without a name, and give the same guild again a moment later. `Core/Role.lua` took the first answer for a leave and the second for a join: two `GUILD_CHANGED`, the sync at zero, and all its listeners in one frame. Now:
+
+- A known key that reads empty is a **doubt**: role and key stay, nothing is emitted, and the client is read again at every guild event, after 3 s and after 10 s more (`Role.LOSS_READS`). A loading screen starts the two waits again. If the key comes back, nothing happened. If every read agrees (a leave, a kick, a disband), `ROLE_CHANGED` and `GUILD_CHANGED(nil, old)` go out as before, about 13 s after the event.
+- The same guild name without the guild's own realm (connected realms, the name read from the club) is a doubt too. A **different guild** counts at once, also during a doubt; so do a new login (nothing is known before its first read) and the entry to and exit from demo mode.
+- While the doubt lasts (`Role:Unsure()`) the character may be in another guild already, so nothing crosses over: the guild's messages wait in the queue and are dropped if the guild changes; the roster list and the members' index keep what they had and nobody is judged to have left (`Roster:IsComplete` is false); the officers' observers, the message of the day, the guild log and the vault are not read. What the player's own client writes about itself stays in the old guild's table, as before the event.
+- `GUILD_CHANGED` with the same key twice comes only from `GuildKey:Clear`, on purpose.
+- `/accord debug`, section Role: how many times the known key read empty and which answer was missing, the last time, how many were ignored and the longest, how many confirmed, and the real changes.
+
 Growth limits (MUST): co-play kept 90 days; bank logs 365 days; recipes only as numeric IDs. `/accord debug` shows the estimated sizes of the three variables and of the current guild's data, per table.
 
 ## 5. Compat and capabilities

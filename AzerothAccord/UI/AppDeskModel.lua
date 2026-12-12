@@ -118,12 +118,13 @@ local function inFilter(row, filter)
 end
 
 -- The rows of `filter`, with the search of the panel on the name and the message; the first sort is by the table.
-function Desk.Rows(filter, search, now)
+function Desk.Rows(filter, search, now, yield)
 	local out = {}
 	if not (Desk.Enabled() and Inbox() and Ap()) then return out end
 	now = now or serverNow()
 	local needle = type(search) == "string" and search ~= "" and Fold(search) or nil
-	for _, rec in ipairs(Inbox():List()) do
+	for _, rec in ipairs(Inbox():List()) do   -- a list made for this call; `yield`: between two applications (#686)
+		if yield then yield() end
 		local row = rowOf(rec, now)
 		if inFilter(row, filter or "open") and (not needle
 			or Fold(row.who):find(needle, 1, true) or Fold(row.message):find(needle, 1, true)) then
@@ -345,11 +346,11 @@ end
 
 -- The Action Center (issue #529): one row while applications wait for an answer; it opens Officers > Applications. The
 -- row reads the inbox each time (ACT-04): a decided, withdrawn or expired application leaves it by itself.
-function Desk.ActionRows(now)
+function Desk.ActionRows(now, yield)
 	if not Desk.CanSee() then return {} end
 	now = now or serverNow()
 	local n, oldest = 0, nil
-	for _, row in ipairs(Desk.Rows("open", nil, now)) do
+	for _, row in ipairs(Desk.Rows("open", nil, now, yield)) do
 		n = n + 1
 		if not oldest or row.at < oldest then oldest = row.at end
 	end
@@ -362,7 +363,7 @@ if ns.Actions then
 	ns.Actions:Register("apps", { label = "ACT_PROVIDER_APPS", order = 31, feature = "applications",
 		visible = function() return Desk.CanSee() end,
 		events = { "APPINBOX_CHANGED", "APPINBOX_DECIDED", "STORE_CHANGED", "ROLE_CHANGED" },
-		items = function(t) return Desk.ActionRows(t) end })
+		items = function(t, yield) return Desk.ActionRows(t, yield) end })
 end
 
 function Desk:DebugLines()

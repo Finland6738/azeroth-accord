@@ -728,7 +728,7 @@ function Composition:Queue(key)
 	local rec, out = self:Lineup(key), {}
 	for _, where in ipairs(Composition.PLACES) do
 		for _, guid in ipairs(rec and rec[where] or {}) do
-			local member = ns.Roster:ByGUID(guid)
+			local member = ns.Roster:Member(guid)   -- a write into the calendar: who is in the guild now (#685)
 			if member then out[#out + 1] = { guid = guid, name = member.name, status = Composition.CALENDAR_STATUS[where] } end
 		end
 	end

@@ -376,10 +376,19 @@ function Auction:ResetRates() received, written = {}, {} end
 ---------------------------------------------------------------------------------------------------------------------
 -- The rule
 ---------------------------------------------------------------------------------------------------------------------
--- The bids held, by auction id.
-local function bidsByAuction()
+-- The records held, as a list of { id, record }: it does not change while a read in slices walks it (#686).
+local function heldRecords()
 	local out = {}
-	for id, rec in pairs(store():Records(Auction.SET)) do
+	for id, rec in pairs(store():Records(Auction.SET)) do out[#out + 1] = { id, rec } end
+	return out
+end
+
+-- The bids held, by auction id. `records`, `yield`: of a read in slices.
+local function bidsByAuction(records, yield)
+	local out = {}
+	for _, r in ipairs(records or heldRecords()) do
+		local id, rec = r[1], r[2]
+		if yield then yield() end
 		if Auction.Parse(id) == "B" then
 			local a = auctionIdOf(id)
 			out[a] = out[a] or {}
@@ -560,13 +569,16 @@ function Auction:Get(id)
 	return self:Row(store():Get(Auction.SET, id))
 end
 
-local function rows(t)
+-- Every auction held. `yield` (a job of the executor, #686): called between two records.
+local function rows(t, yield)
 	local out = {}
 	if not (Auction.Enabled() and inGuild()) then return out end
 	t = t or now()
-	local bids = bidsByAuction()
-	for id, rec in pairs(store():Records(Auction.SET)) do
-		local row = Auction:Row(rec, t, bids[id] or {})
+	local records = heldRecords()
+	local bids = bidsByAuction(records, yield)
+	for _, r in ipairs(records) do
+		if yield then yield() end
+		local row = Auction:Row(r[2], t, bids[r[1]] or {})
 		if row then out[#out + 1] = row end
 	end
 	return out
@@ -767,9 +779,10 @@ local function openAuction(id)
 	return function() if ns.AuctionView then ns.AuctionView:Open(id) end end
 end
 
-function Auction:ActionRows(t)
+function Auction:ActionRows(t, yield)
 	local L, out = ns.L, {}
-	for _, row in ipairs(rows(t)) do
+	for _, row in ipairs(rows(t, yield)) do
+		if yield then yield() end
 		local id = row.id
 		local function add(prefix, urgency, who, title)
 			out[#out + 1] = { key = prefix .. ":" .. id, urgency = urgency, time = row.ends, who = who, title = title,
@@ -966,7 +979,7 @@ if ns.Actions then
 	ns.Actions:Register("auctions", { label = "ACT_PROVIDER_AUCTIONS", order = 23, feature = "auctions",
 		visible = function() return Auction.Enabled() end,
 		events = { "AUCTION_CHANGED", "ROSTER_UPDATED", "ACCOUNTS_UPDATED" },
-		items = function(t) return Auction:ActionRows(t) end })
+		items = function(t, yield) return Auction:ActionRows(t, yield) end })
 end
 
 if ns.Notify then

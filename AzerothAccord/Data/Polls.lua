@@ -314,13 +314,18 @@ end
 -- Totals (POLL-05) and the rows the views show (POLL-06)
 ---------------------------------------------------------------------------------------------------------------------
 -- The number of voters and the ballots per choice of the poll `id`: n, { [o] = count }.
-function Polls:Totals(id)
+function Polls:Totals(id, yield)
 	local poll = store() and store():Get(Polls.SET, id)
 	local counts, n = {}, 0
 	if not (poll and Polls.ValidPoll(poll)) then return 0, counts end
 	for i = 1, #poll.o do counts[i] = 0 end
+	local ballots = {}   -- taken in one go: a read in slices (`yield`, #686) must not walk the live table
 	for _, rec in pairs(store():Records(Polls.BALLOTS)) do
-		if type(rec) == "table" and rec.poll == id and int(rec.o, 1, #poll.o) and Polls.ValidBallot(rec) then
+		if type(rec) == "table" and rec.poll == id then ballots[#ballots + 1] = rec end
+	end
+	for _, rec in ipairs(ballots) do
+		if yield then yield() end
+		if int(rec.o, 1, #poll.o) and Polls.ValidBallot(rec) then
 			counts[rec.o] = counts[rec.o] + 1
 			n = n + 1
 		end
@@ -334,10 +339,10 @@ local function authorName(guid)
 	return "?"
 end
 
-local function row(poll, t, book)
+local function row(poll, t, book, yield)
 	if poll.del or not Polls.ValidPoll(poll) then return nil end
 	local status = poll.state == "cancelled" and "cancelled" or (t >= poll.closes and "closed" or "open")
-	local voters, counts = Polls:Totals(poll.id)
+	local voters, counts = Polls:Totals(poll.id, yield)
 	local shown, why = false, nil
 	if status == "closed" then
 		shown = true
@@ -369,13 +374,16 @@ local function row(poll, t, book)
 	}
 end
 
-local function rows(t)
+local function rows(t, yield)
 	local out = {}
 	if not (Polls.Enabled() and inGuild()) then return out end
 	t = t or now()
 	local book = Polls.Book()
-	for _, rec in pairs(store():Records(Polls.SET)) do
-		local r = type(rec) == "table" and not Polls.Expired(rec, t) and row(rec, t, book)
+	local polls = {}
+	for _, rec in pairs(store():Records(Polls.SET)) do polls[#polls + 1] = rec end
+	for _, rec in ipairs(polls) do
+		if yield then yield() end
+		local r = type(rec) == "table" and not Polls.Expired(rec, t) and row(rec, t, book, yield)
 		if r then out[#out + 1] = r end
 	end
 	return out
@@ -737,9 +745,9 @@ function Polls.LeftText(seconds)
 	return L()["POLL_IN_MINUTE"]
 end
 
-function Polls:ActionRows()
+function Polls:ActionRows(yield)
 	local out = {}
-	for _, r in ipairs(rows()) do
+	for _, r in ipairs(rows(nil, yield)) do
 		if r.status == "open" and r.you == "none" then
 			out[#out + 1] = { key = r.id, urgency = 1, time = r.created, title = L()["POLL_ACT_VOTE"]:format(r.q),
 				detail = L()["POLL_ACT_CLOSES"]:format(Polls.LeftText(r.closes - now())),
@@ -810,7 +818,7 @@ end
 
 if ns.Actions then
 	ns.Actions:Register("polls", { label = "ACT_PROVIDER_POLLS", order = 26, feature = "bulletin",
-		events = { "POLLS_CHANGED" }, items = function() return Polls:ActionRows() end })
+		events = { "POLLS_CHANGED" }, items = function(_, yield) return Polls:ActionRows(yield) end })
 end
 
 ---------------------------------------------------------------------------------------------------------------------

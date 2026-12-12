@@ -147,7 +147,7 @@ function Ops:Resolve(draft, guid)
 	local choice = Ops.ChoiceOf(draft, guid)
 	local op = choice.action
 	if op == "keep" or op == nil then return nil, "keep" end
-	local e = ns.Roster and ns.Roster:ByGUID(guid)
+	local e = ns.Roster and ns.Roster:Member(guid)   -- the rank as it is now (#685)
 	if not e then return nil, "gone" end
 	local G = compat().Guild
 	local kind = op == "note" and (choice.noteKind == "officer" and "officer" or "public") or nil
@@ -425,9 +425,10 @@ end
 if ns.Actions then
 	ns.Actions:Register("officer", { label = "ACT_PROVIDER_OFFICER", order = 30,
 		events = { "OPS_CHANGED", "STORE_CHANGED", "ROSTER_UPDATED", "ACCOUNTS_UPDATED", "OFFICER_PURGED", "PROTOCOL_V1_HEARD" },
-		items = function(t)
+		sets = { absence = true, accounts = true, contacts = true },
+		items = function(t, yield)
 			local rows = Ops:ActionRows(t)
-			for _, row in ipairs(ns.Absence and ns.Absence:ActionRows(t) or {}) do rows[#rows + 1] = row end
+			for _, row in ipairs(ns.Absence and ns.Absence:ActionRows(t, yield) or {}) do rows[#rows + 1] = row end
 			for _, row in ipairs(ns.Upgrade and ns.Upgrade:ActionRows() or {}) do rows[#rows + 1] = row end
 			return rows
 		end })

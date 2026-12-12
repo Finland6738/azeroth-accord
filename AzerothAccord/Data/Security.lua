@@ -78,9 +78,10 @@ local function resetState()
 	state = {
 		running = false, ticker = nil, readTimer = nil, lastRead = nil,
 		rows = {},          -- week -> GUID -> decoded row (the saved strings, decoded at their first use)
-		dirty = {},         -- week -> GUID -> true: rows to encode again
+		dirty = {},         -- week -> GUID -> true: rows to encode again (at the next reader of the saved rows, or logout)
+		sec = nil,          -- the saved table `rows` and `dirty` belong to
 		names = {},         -- lower-case full and short names of the last complete read -> GUID (false when two share it)
-		known = {},         -- GUIDs of the last complete read
+		known = {},         -- GUID -> roster name of the last complete read
 		evOn = {},          -- GUID -> time of an announced start no read has confirmed yet
 		offAt = {},         -- GUID -> time of an announced end (a read that still says online right after is not believed)
 		stats = { reads = 0, incomplete = 0, opened = 0, closed = 0, cut = 0, system = 0, presence = 0, ignored = 0,
@@ -228,10 +229,14 @@ function Security:Data()
 	return sec, open
 end
 
--- The saved tables when they exist (never creates them).
-function Security:Peek()
+local flush   -- below
+
+-- The saved tables when they exist (never creates them). The rows that changed are written back first; `weeksOnly` (a
+-- caller at every read that looks at the weeks, not at their rows) leaves them waiting.
+function Security:Peek(weeksOnly)
 	local O = ns.Officer and ns.Officer:Peek()
 	if not O then return nil end
+	if not weeksOnly then flush() end
 	return type(O.sec) == "table" and O.sec or nil, type(O.secOpen) == "table" and O.secOpen or nil
 end
 
@@ -244,6 +249,10 @@ end
 
 -- The decoded row of a character in a week (created when missing).
 local function rowOf(sec, code, guid)
+	if state.sec ~= sec then   -- another saved table (a guild, an import): what was decoded is not of it
+		flush()
+		state.sec, state.rows = sec, {}
+	end
 	local cache = state.rows[code]
 	if not cache then cache = {} state.rows[code] = cache end
 	local r = cache[guid]
@@ -257,8 +266,12 @@ local function rowOf(sec, code, guid)
 	return r
 end
 
--- Writes the rows that changed back as strings.
-local function flush(sec)
+-- Writes the rows that changed back as strings. Not at every read (#684: a new string per member online, every 25
+-- seconds): the decoded rows are the truth while the module runs, and whoever reads the saved ones (Security:Peek), the
+-- fold, a stop and the logout, the only moment the game saves them, write them first.
+flush = function()
+	local sec = state.sec
+	if not sec or next(state.dirty) == nil then return end
 	for code, list in pairs(state.dirty) do
 		local w = sec.w[code]
 		local cache = state.rows[code]
@@ -364,7 +377,6 @@ end
 function Security:Roll(t)
 	local sec = self:Data()
 	if not sec then return 0 end
-	flush(sec)
 	-- M21.4: the old weeks fold, merged with the other observers' copies, into the shared lifetime records (SEC-20)
 	local SS = ns.SecurityScore
 	local shared = SS ~= nil and SS:Shares()
@@ -375,6 +387,7 @@ function Security:Roll(t)
 		if type(code) == "number" and current - Security.CodeIndex(code) >= Security.LIVE then old[#old + 1] = code end
 	end
 	if #old == 0 then return 0 end
+	flush()
 	sort(old)
 	for _, code in ipairs(old) do
 		if not shared and not (sec.upto and code <= sec.upto) then
@@ -397,7 +410,19 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 local function lower(s) return type(s) == "string" and s:lower() or nil end
 
+-- The names and the GUIDs of a complete read; the index is kept while the same characters have the same names (#684).
 local function indexNames(rows)
+	local n, same = 0, true
+	for _, row in ipairs(rows) do
+		if type(row.guid) == "string" then
+			if state.known[row.guid] ~= (row.name or true) then same = false break end
+			n = n + 1
+		end
+	end
+	if same then
+		for _ in pairs(state.known) do n = n - 1 end
+		if n == 0 then return end
+	end
 	local names, known = {}, {}
 	local function put(key, guid)
 		if not key or key == "" then return end
@@ -407,7 +432,7 @@ local function indexNames(rows)
 	for _, row in ipairs(rows) do
 		local guid = row.guid
 		if type(guid) == "string" then
-			known[guid] = true
+			known[guid] = row.name or true
 			local full = lower(row.name)
 			put(full, guid)
 			if full then put(full:match("^([^%-]+)%-"), guid) end
@@ -517,7 +542,6 @@ function Security:Observe(rows, t, complete)
 	for guid, off in pairs(state.offAt) do if t - off > CUT then state.offAt[guid] = nil end end
 	if X then X:OnOnline(onlineSet) end   -- two characters online together are not one game account
 	open.at = t
-	flush(sec)
 	local SS = ns.SecurityScore
 	if SS then SS:AfterRead(t) end   -- the week in progress goes to the set `secwatch` (at most once an hour, M21.4)
 	return "read", online
@@ -541,7 +565,6 @@ function Security:Announce(guid, isOnline, t)
 		end
 		state.evOn[guid], state.offAt[guid] = nil, t
 	end
-	flush(sec)
 	return true
 end
 
@@ -592,7 +615,6 @@ function Security:OnGuildChat(...)
 	local r = rowOf(sec, Security.WeekOf(now()), guid)
 	r.g = r.g + 1
 	state.stats.chat = state.stats.chat + 1
-	flush(sec)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -633,7 +655,6 @@ function Security:Resume(t)
 		close(sec, open, guid, at, true)
 		n = n + 1
 	end
-	flush(sec)
 	return n
 end
 
@@ -641,6 +662,7 @@ local EVENTS = {
 	GUILD_ROSTER_UPDATE = function() Security:OnRosterEvent() end,
 	CHAT_MSG_GUILD = function(_, ...) Security:OnGuildChat(...) end,
 	CHAT_MSG_SYSTEM = function(_, text) Security:OnSystem(text) end,
+	PLAYER_LOGOUT = function() flush() end,   -- the game saves the variables after it
 	CLUB_MEMBER_PRESENCE_UPDATED = function(_, clubId, memberId, presence) Security:OnPresence(clubId, memberId, presence) end,
 }
 
@@ -672,6 +694,7 @@ function Security:Stop()
 	for _, key in ipairs({ "readTimer", "ticker" }) do
 		if state[key] then state[key]:Cancel() end
 	end
+	flush()   -- into the table the rows came from, whatever the guild or the role is by now
 	local stats = state.stats
 	resetState()
 	state.stats = stats

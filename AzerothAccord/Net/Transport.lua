@@ -174,6 +174,7 @@ local function compat() return ns.Compat end
 local function now() return compat().Now() end
 local function serverNow() return compat().ServerTime() end
 local function guildKey() return ns.GuildKey and ns.GuildKey:Current() or nil end
+local function unsure() return ns.Role ~= nil and ns.Role.Unsure ~= nil and ns.Role:Unsure() end   -- #683
 
 local function callUser(fn, ...)
 	if type(fn) ~= "function" then return end
@@ -1018,6 +1019,7 @@ pass = function()
 	local t = now()
 	expire(t)
 	local current = guildKey()
+	if current and unsure() then current = nil end   -- #683: the guild's messages wait until the client gives the guild again
 	guildCheck(current)
 	guildlessCheck(t)
 	local held, readOnly, flagged = gate(t)

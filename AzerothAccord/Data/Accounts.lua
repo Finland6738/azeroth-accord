@@ -150,7 +150,8 @@ function Accounts.ValidRecord(rec)
 end
 
 local state = { dirty = true, groups = {}, byGUID = {}, list = {}, lastPublish = nil, publishedOnce = false,
-	proved = false, pruned = 0, stats = { published = 0, skipped = 0 } }
+	proved = false, gen = 0,   -- gen: counts the changes (see Rebuild)
+	 pruned = 0, stats = { published = 0, skipped = 0 } }
 Accounts.state = state
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -247,7 +248,8 @@ end
 
 -- The characters this account lists for the current guild: every character of this realm and the ones last seen in this
 -- guild on another realm; the logged-in one always first in line. Sorted by level, then name, then GUID.
-function Accounts:OwnChars()
+-- `fresh`: whether each is in the guild comes from the game now (Roster:Member), for a record or a decision.
+function Accounts:OwnChars(fresh)
 	local db, out = accountDB(), {}
 	if not db or type(db.chars) ~= "table" then return out end
 	local C = compat()
@@ -261,7 +263,7 @@ function Accounts:OwnChars()
 				if isGUID(guid) and validEntry(e) and (r == realm or (key ~= nil and e.guild == key)) then
 					local inGuild
 					if guid == me then inGuild = key ~= nil
-					elseif rosterLoaded then inGuild = R:ByGUID(guid) ~= nil
+					elseif rosterLoaded then inGuild = (fresh and R:Member(guid) or not fresh and R:ByGUID(guid) or nil) ~= nil
 					else inGuild = key ~= nil and e.guild == key end
 					out[#out + 1] = { guid = guid, name = e.name, realm = r, classID = e.classID, level = e.level, inGuild = inGuild,
 						added = e.added or 0, isSelf = guid == me, guildKey = e.guild, guildAt = e.guildAt, seen = e.seen }
@@ -393,7 +395,7 @@ function Accounts:Forget(guid)
 	end
 	if found then
 		state.dirtyOwn = true
-		state.dirty = true
+		Accounts:MarkDirty()
 	end
 	return found
 end
@@ -470,7 +472,7 @@ function Accounts:BuildRecord()
 	if not me or not db then return nil end
 	local token = ns.Config:Token()
 	if type(token) ~= "string" or token == "" then return nil end
-	local list = self:OwnChars()
+	local list = self:OwnChars(true)
 	local key = ns.GuildKey and ns.GuildKey:Current() or nil
 	local entries = {}
 	for i, e in ipairs(list) do
@@ -705,9 +707,13 @@ function Accounts.BattleTags(recs, rosterOf)
 	return out
 end
 
--- Rebuilds the groups from the store and the roster.
-function Accounts:Rebuild()
+-- Rebuilds the groups from the store and the roster. `yield` (a job of the executor, #686): called between two
+-- characters; the groups read meanwhile are the ones before, and a change that comes meanwhile, or a reader that
+-- rebuilt them first, drops this rebuild: nil.
+function Accounts:Rebuild(yield)
 	local S, R = ns.Store, ns.Roster
+	local gen = state.gen
+	local pause = yield or function() end
 	local recs = {}
 	for id, rec in pairs(S and S:Records("accounts") or {}) do
 		if type(rec) == "table" and rec.id == id and rec.author == id and type(rec.chars) == "table" and rec.del ~= true then recs[id] = rec end
@@ -723,6 +729,7 @@ function Accounts:Rebuild()
 	end
 	-- union-find over the proven links, so the grouping is transitive (A-B and B-C make one account A-B-C)
 	for guid, rec in pairs(recs) do
+		pause()
 		for _, c in ipairs(rec.chars) do
 			local other = type(c) == "table" and c.guid or c
 			if other ~= guid and recs[other] and S.Lists(recs[other], guid) then union(guid, other) end
@@ -750,6 +757,7 @@ function Accounts:Rebuild()
 	for guid in pairs(parent) do proof[guid] = find(parent, guid) end
 	local ownProof = ownAny and proof[ownAny] or nil
 	local firstOf = {}
+	pause()
 	for guid, tag in pairs(Accounts.BattleTags(recs, rosterOf)) do
 		if not parent[guid] then parent[guid] = guid end
 		if firstOf[tag] then union(firstOf[tag], guid) else firstOf[tag] = guid end
@@ -766,6 +774,7 @@ function Accounts:Rebuild()
 	local ownGroup
 	local ordered = {}
 	for root, comp in pairs(comps) do
+		pause()
 		table.sort(comp.guids)
 		local g = { id = root, members = {}, byGUID = {}, conflict = false, guids = comp.guids }
 		for _, guid in ipairs(comp.guids) do
@@ -790,6 +799,7 @@ function Accounts:Rebuild()
 	local claims, claimOrder = {}, {}
 	for _, g in ipairs(ordered) do
 		for _, guid in ipairs(g.guids) do
+			pause()
 			local rec = recs[guid]
 			for _, c in ipairs(rec and rec.chars or {}) do
 				local cg = type(c) == "table" and c.guid or nil
@@ -811,6 +821,7 @@ function Accounts:Rebuild()
 		return g.id < best.id
 	end
 	for _, cg in ipairs(claimOrder) do
+		pause()
 		local target, entry, bt, by
 		if own[cg] and ownGroup then
 			target, entry = ownGroup, claims[cg][ownGroup] and claims[cg][ownGroup].entry or own[cg]
@@ -839,6 +850,7 @@ function Accounts:Rebuild()
 
 	local key = ns.GuildKey and ns.GuildKey:Current() or nil
 	for _, g in ipairs(ordered) do
+		pause()
 		local newest = g.newest
 		-- the guild and last login of the members outside the guild (SPEC-11 §2.4); this client's own alts from its own list
 		for _, m in ipairs(g.members) do
@@ -875,7 +887,8 @@ function Accounts:Rebuild()
 		local function groupFor(guid)
 			for _, g in ipairs(groups) do if g.byGUID[guid] then return g end end
 		end
-		for _, e in ipairs(R:Members()) do
+		for _, e in ipairs(R:Members()) do   -- a rebuild of the roster makes a new list: this one does not change
+			pause()
 			if e.guid and not recs[e.guid] and not groupFor(e.guid) then
 				local kind, _, target = Accounts.ParseNote(e.note, function(name) return R:ByName(name) end)
 				if target and target.guid and target.guid ~= e.guid then
@@ -908,12 +921,26 @@ function Accounts:Rebuild()
 		end
 		list[#list + 1] = g
 	end
+	if yield and (state.gen ~= gen or not state.dirty) then return nil end
 	state.groups, state.byGUID, state.list, state.dirty = groups, byGUID, list, false
-	emit("ACCOUNTS_UPDATED", #list)
+	if yield and ns.Bus then ns.Bus:EmitPaced(yield, "ACCOUNTS_UPDATED", #list) else emit("ACCOUNTS_UPDATED", #list) end
 	return #list
 end
 
-function Accounts:MarkDirty() state.dirty = true end
+function Accounts:MarkDirty() state.dirty, state.gen = true, state.gen + 1 end
+
+-- Brings the groups up to date in slices, for a job that is about to ask for them (#686): a reader of stale groups
+-- rebuilds them whole, in its own frame. Nothing to do while nothing changed. After UPDATE_TRIES rebuilds dropped by a
+-- change meanwhile they stay stale. Returns true when they are up to date.
+Accounts.UPDATE_TRIES = 3
+function Accounts:Update(yield)
+	if not yield then self:Groups() return true end
+	for _ = 1, Accounts.UPDATE_TRIES do
+		if not state.dirty then break end
+		self:Rebuild(yield)
+	end
+	return not state.dirty
+end
 
 -- Every group, sorted by id (a hash of nothing: the order is stable, not meaningful); a caller sorts for display.
 function Accounts:Groups()
@@ -1061,7 +1088,8 @@ if ns.addon then
 			end
 		end)
 		ns.Bus:On("GUILD_CHANGED", function(key)
-			state.dirty, state.publishedOnce, state.lastPublish = true, false, nil
+			Accounts:MarkDirty()
+			state.publishedOnce, state.lastPublish = false, nil
 			Accounts:Start()
 		end)
 	end

@@ -424,7 +424,11 @@ function Kudos:Take(msg, sender)
 		if not (member and member.officer) then state.stats.ignoredGive = state.stats.ignoredGive + 1 return end   -- KUD-01
 	end
 	local signer = msg.s
-	if signer ~= nil and not (type(signer) == "string" and #signer <= 48 and ns.Roster and ns.Roster:ByName(signer)) then
+	local signed = type(signer) == "string" and #signer <= 48 and ns.Roster and ns.Roster:ByName(signer)
+	-- as the game says now (#685): the list may be behind, in both directions
+	if signed and signed.guid then signed = ns.Roster:Member(signed.guid)
+	elseif type(signer) == "string" and #signer <= 48 then signed = store():Member(signer) end
+	if signer ~= nil and not signed then
 		return ack("bad")
 	end
 	if not (Kudos.ValidNote(msg.r) and Kudos.ValidEntryId(msg.e)) then return ack("bad") end

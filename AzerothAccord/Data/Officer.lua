@@ -111,11 +111,12 @@ function Officer:CheckDemotion()
 	if not (C and R and A) then return false end
 	-- The role changes on the same GUILD_ROSTER_UPDATE that makes the roster stale, and which of the two is handled first
 	-- is not fixed: read the ranks afresh, or a list built earlier (the Action Center reads it) still shows an officer.
-	R:MarkDirty()
+	-- MarkDirty says the list may be behind; Roster:Member then asks the game (#685).
+	R:MarkDirty(true)
 	local seen = 0
-	for _, c in ipairs(A:OwnChars()) do
+	for _, c in ipairs(A:OwnChars(true)) do
 		if c.inGuild then
-			local entry = R:ByGUID(c.guid)
+			local entry = R:Member(c.guid)
 			local officer = entry and C.Guild.RankIsOfficer(entry.rankIndex)
 			if officer == nil or officer == true then return false end   -- not readable yet, or still an officer
 			seen = seen + 1

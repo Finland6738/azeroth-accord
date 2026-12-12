@@ -292,7 +292,7 @@ function Demo:Enter()
 	end
 	state.active = true
 	state.enters = state.enters + 1
-	ns.Role:Refresh()   -- the demo guild: ROLE_CHANGED and GUILD_CHANGED, so every module takes the demo data
+	ns.Role:Refresh(true)   -- the demo guild: ROLE_CHANGED and GUILD_CHANGED, so every module takes the demo data
 	if ns.Notary then ns.Notary:AddSalt(ns.Config.Base64(data.saltBytes), now - 100 * 86400) end   -- the player is an officer
 	emit("DEMO_CHANGED", true)
 	return true
@@ -307,7 +307,7 @@ function Demo:Exit()
 	Config.db.account, Config.db.char = state.real.account, state.real.char
 	Config.readOnly.account, Config.readOnly.char = state.readOnly.account, state.readOnly.char
 	state.real, state.readOnly, state.data = nil, nil, nil
-	ns.Role:Refresh()   -- the real guild (or none): GUILD_CHANGED, and Sync starts again
+	ns.Role:Refresh(true)   -- the real guild (or none): GUILD_CHANGED, and Sync starts again
 	emit("DEMO_CHANGED", false)
 	return true
 end
