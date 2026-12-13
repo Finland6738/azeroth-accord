@@ -442,7 +442,8 @@ end
 -- The leaves that a present officer's client should confirm now: { [leaf] = revision }. The good changes of people who are known
 -- not to be officers any more, and those that are confirmed already (`mine`: by this key), but for those that another valid
 -- revision names. Whether a revision is valid is asked here without the confirmations of this key, or the answer would change
--- with itself and the confirmation come and go for ever.
+-- with itself and the confirmation come and go for ever. Also returns, as { [set .. name] = true }, what is named by a revision of
+-- which the right is not known.
 function Writer:ToEndorse(mine)
 	local ledger, me, today = self.ledger, self.key.writer, self.ledger:Today()
 	local candidates = {}
@@ -456,20 +457,31 @@ function Writer:ToEndorse(mine)
 		if rev and ledger:EndorsedNow(leaf, rev, me) then look(leaf) end
 	end
 	if not self.old then for leaf in pairs(mine or {}) do look(leaf) end end   -- a file from long ago is no reason to go on
-	local named = {}
+	local named, doubt = {}, {}
 	for leaf, rev in pairs(candidates) do
 		for _, name in ipairs(rev.r or {}) do named[rev.s .. name] = true end
 		for other in pairs(ledger.at[rev.s] and ledger.at[rev.s][Revision.Tag(rev.s, rev.i)] or {}) do
 			local q = ledger.revs[other]
-			if q and other ~= leaf and q.s == rev.s and q.i == rev.i and q.r and ledger:Entry(other, q) and (not q.e or q.e >= today)
-				and ledger.host.rights(q) == true then
-				for _, name in ipairs(q.r) do named[q.s .. name] = true end
+			if q and other ~= leaf and q.s == rev.s and q.i == rev.i and q.r and ledger:Entry(other, q) and (not q.e or q.e >= today) then
+				local right = ledger.host.rights(q)
+				local into = right == true and named or right == nil and doubt
+				if into then for _, name in ipairs(q.r) do into[q.s .. name] = true end end
 			end
 		end
 	end
 	local out = {}
 	for leaf, rev in pairs(candidates) do if not named[rev.s .. Revision.Name(leaf)] then out[leaf] = rev end end
-	return out
+	return out, doubt
+end
+
+-- true when this key confirmed the leaf before, and a later list of it does not: another computer of the same key took it back.
+local function takenBack(self, target)
+	local ledger = self.ledger
+	for id in pairs(ledger.endorsers[target] or {}) do
+		local said = ledger.revs[id]
+		if said and said.w == self.key.writer and not ledger:Entry(id, said) then return true end
+	end
+	return false
 end
 
 -- Writes the endorsements that are missing and takes out those that are not needed any more. Returns true when a list changed.
@@ -483,9 +495,11 @@ function Writer:Endorse(yield)
 			if rev then mine[rev.i] = { leaf, shelf } end
 		end
 	end
-	local want = self:ToEndorse(mine)
+	local want, doubt = self:ToEndorse(mine)
 	for target, rev in pairs(want) do
-		if not mine[target] then
+		-- what another computer of this key took back is not written again while it may be right: it may know whose the newer
+		-- version is, and the two would go on for ever. A first confirmation never waits, or anybody could prevent it
+		if not mine[target] and not (doubt[rev.s .. Revision.Name(target)] and takenBack(self, target)) then
 			local shelf = Sets.Get(rev.s).shelf
 			if self:Write(Ledger.ENDORSE[shelf], target, { s = rev.s, g = Revision.Tag(rev.s, rev.i), w = rev.w }, nil, yield, rev.e or false) then changed = true end
 		end

@@ -170,6 +170,55 @@ describe("the policies", function()
 		local _, info = c.ledger:Heads("handbook", "r2")
 		eq(World.bodies(c, 2), "3") eq(info.waiting, 0)
 	end)
+
+	-- p0 has two computers with the same key. A page of p1, an officer no more, was confirmed and then replaced by p2, whose key
+	-- the second computer of p0 does not know.
+	local function twoComputers()
+		local pcs = world(3)
+		local a, b, c = pcs[1], pcs[2], pcs[3]
+		local a2 = setmetatable({ person = a.person }, World.PC)
+		a2:boot(World.snapshot(a))
+		b:write(2) a:pull(b, 0) a2:pull(b, 0) c:pull(b, 0)
+		local page
+		for leaf, rev in pairs(b.ledger.revs) do if rev.s == "handbook" then page = leaf end end
+		local host, unknown = a2.ledger.host, { [c.key.writer] = true }
+		local officer = host.officer
+		host.officer = function(writer) if unknown[writer] then return nil end return officer(writer) end
+		return a, a2, c, unknown, function(pc) return pc.ledger:EndorsedNow(page) end
+	end
+
+	-- Found by the random histories with keys (seed 202414): one took the confirmation back, the other wrote it again, for ever.
+	it("two computers of one key come to rest when only one knows who replaced the confirmed page", function()
+		local a, a2, c, unknown, confirmed = twoComputers()
+		World.state().officers.p1 = nil
+		a:endorse() c:pull(a, 0) a2:pull(a, 0) a:meet() a2:meet()
+		World.later() c:write(2)
+		local function round()
+			World.state().now = World.state().now + 1
+			for _, x in ipairs({ a, a2 }) do x:pull(c, 0) x:pull(x == a and a2 or a, 0) x:meet() x:endorse() end
+		end
+		for _ = 1, 4 do round() end
+		local before = World.state().endorsed
+		for _ = 1, 6 do round() end
+		eq(World.state().endorsed, before, "the confirmations rest")
+		eq(confirmed(a), false, "who knows the new version took it back") eq(confirmed(a2), false)
+		eq(World.bodies(a, 2), "2")
+		-- the second computer hears that the key is a plain member's: the page needs its confirmation again
+		unknown[c.key.writer] = nil
+		World.state().person[c.key.writer] = "p4"
+		a2:endorse()
+		eq(confirmed(a2), true) eq(World.bodies(a2, 2), "1")
+	end)
+
+	it("a version by a key that nobody knows does not stop the first confirmation of the page that it names", function()
+		local _, a2, c, _, confirmed = twoComputers()
+		World.later() c:write(2)
+		World.state().officers.p1 = nil
+		a2:pull(c, 0)
+		eq(select(2, a2.ledger:Heads("handbook", "r2")).waiting, 1, "the new version is here, and whose it is is not known")
+		a2:endorse()
+		eq(confirmed(a2), true)
+	end)
 end)
 
 describe("every set", function()
