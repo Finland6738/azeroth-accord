@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
-- **Measures for the new sync engine** ([M26](docs/roadmap/M26-engine-foundations.md), [steps](docs/checklists/M26.md)). `/accord measure` measures the real pace of the addon channels, the bytes a message may carry, the clock of another client and how long the game does not give the guild. It starts only by hand, is not in the help, sends on a prefix of its own, and keeps numbers without names in the diagnostics file. For testers; a player notices nothing. Not checked in the real client.
+- **Measures for the new sync engine** ([M26](docs/roadmap/M26-engine-foundations.md), [steps](docs/checklists/M26.md)). `/accord measure` measures the real pace of the addon channels, the bytes a message may carry, the clock of another client how long the game does not give the guild, and the time of the new engine's signatures. It starts only by hand, is not in the help, sends on a prefix of its own, and keeps numbers without names in the diagnostics file. For testers; a player notices nothing. Not checked in the real client.
 
 ### Fixed
 

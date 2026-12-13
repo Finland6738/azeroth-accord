@@ -13,6 +13,11 @@
 --   clock            how far the server clock of a client that listens is from this one (B-G).
 --   watch on | off   once a second, for at most WATCH_DAYS days and across logins: how long the client does not give each
 --                    source of the guild (B-G). It only reads.
+--   crypto           the signatures of Core/Ed25519.lua in the executor (B-V, B-S): the whole time of a check, of a signature,
+--                    of a new key and of the check of a key, and the longest step between two pauses.
+--   noise on | off   raw readings for the members' keys (B-K): at each of the next NOISE_LOGINS logins, the time between
+--                    frames and between movements of the mouse, NOISE_READINGS of each. How much they really vary is worked
+--                    out outside the game.
 --   stop             ends what runs.
 --
 -- It does not start in a fight, in an instance, during a lockdown, without a guild or in demo mode, and it stops by itself
@@ -39,6 +44,9 @@ M.PINGS = 20
 M.FIND = 6              -- seconds to find a client that listens
 M.WATCH_DAYS = 14
 M.RESULTS = 60          -- results kept
+M.ROUNDS = 10           -- times each operation of `crypto` is timed
+M.NOISE_LOGINS = 50
+M.NOISE_READINGS = 400
 M.BUCKETS = { 1, 5, 15, 60, 600 }   -- seconds: the lengths of the losses
 
 local state = { run = nil, listening = nil, registered = false, watch = nil }
@@ -47,7 +55,7 @@ M.state = state
 local function compat() return ns.Compat end
 local function now() return compat().Now() end
 local function say(text) if ns.addon then ns.addon:Print(text) end end
-local function round(n, places) local m = 10 ^ (places or 0) return floor(n * m + 0.5) / m end
+local function rounded(n, places) local m = 10 ^ (places or 0) return floor(n * m + 0.5) / m end
 
 -- The saved results: { runs = { ... }, watch = { ... } }.
 function M.DB()
@@ -165,8 +173,8 @@ local function pace(run, dist, target)
 		if try() then r.steady = r.steady + 1 end
 		if now() - start < M.PACE then return end
 		ticker:Cancel()
-		r.seconds = round(now() - start, 1)
-		r.perSecond = round(r.steady / max(r.seconds, 1), 2)
+		r.seconds = rounded(now() - start, 1)
+		r.perSecond = rounded(r.steady / max(r.seconds, 1), 2)
 		if dist == "WHISPER" then send("E|" .. run.id, dist, target) end   -- the partner says how many it heard
 		later(run, M.TAIL, function()
 			finish(run, ("%s: burst %d of %d, then %.2f packets a second for %.0f s, %d came back."):format(dist, r.burst, M.BURST,
@@ -294,9 +302,112 @@ local function clockBack(run, n, theirs)
 	run.sentAt[n] = nil
 	local r = run.result
 	r.answers = r.answers + 1
-	r.rtts[#r.rtts + 1] = round(now() - at[1], 3)
+	r.rtts[#r.rtts + 1] = rounded(now() - at[1], 3)
 	r.low = max(r.low, theirs - compat().ServerTime() - 1)
 	r.high = min(r.high, theirs - at[2] + 1)
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- The signatures (Core/Ed25519.lua)
+---------------------------------------------------------------------------------------------------------------------
+local function crypto(run)
+	local Ed, clock = ns.Ed25519, function() return compat().Millis() end
+	local r = { kind = "crypto", ops = {}, first = nil, wrong = 0, generated = Ed.generated == true }
+	run.result = r
+	local seed, text = rep("accord measure! ", 2), rep("list ", 40)   -- a key of everybody's: it signs nothing but this
+	local pk, sig
+	local OPS = {
+		{ "key", function(pause) pk = Ed.PublicKey(seed, pause) return pk ~= nil end },
+		{ "sign", function(pause) sig = Ed.Sign(text, seed, pk, pause) return sig ~= nil end },
+		{ "check", function(pause) return Ed.Verify(sig, text, pk, pause) end },
+		{ "check of a key", function(pause) return Ed.CheckKey(pk, pause) end },
+	}
+	every(run, 1, function() end)   -- a fight or an instance ends it
+	ns.Executor:Run("check", "measure crypto", function(yield)
+		for round = 1, M.ROUNDS do
+			for _, op in ipairs(OPS) do
+				if state.run ~= run then return end
+				local total, worst, at = 0, 0, clock()
+				local function lap()
+					local ms = clock() - at
+					total, worst = total + ms, max(worst, ms)
+				end
+				local ok = op[2](function()
+					lap()
+					yield()
+					at = clock()
+				end)
+				lap()
+				if not ok then r.wrong = r.wrong + 1 end
+				if round == 1 and op[1] == "key" then r.first = rounded(total, 2)   -- it also makes the table of the base point
+				else
+					local o = r.ops[op[1]]
+					if not o then o = { n = 0, ms = 0, worst = 0, step = 0 } r.ops[op[1]] = o end
+					o.n, o.ms, o.worst, o.step = o.n + 1, o.ms + total, max(o.worst, total), max(o.step, worst)
+				end
+				yield()
+			end
+		end
+		for _, o in pairs(r.ops) do o.ms, o.worst, o.step = rounded(o.ms / o.n, 2), rounded(o.worst, 2), rounded(o.step, 2) end
+		finish(run, ("one check %.2f ms, longest step %.2f ms; one signature %.2f ms; %d wrong."):format(r.ops.check.ms, r.ops.check.step,
+			r.ops.sign.ms, r.wrong))
+	end)
+	say("measuring the signatures, a little in each frame: some seconds.")
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- The noise for the members' keys
+---------------------------------------------------------------------------------------------------------------------
+-- The readings of this login: whole microseconds between two frames, and between two movements of the mouse.
+local function startNoise()
+	local saved = M.DB().noise
+	if type(saved) ~= "table" or saved.on ~= true or state.noise then return false end
+	if type(saved.logins) ~= "table" then saved.logins = {} end
+	if #saved.logins >= M.NOISE_LOGINS then saved.on = false return false end
+	local C = compat()
+	local frames, moves = {}, {}
+	local n = { frames = frames, moves = moves }
+	state.noise = n
+	local last, moved, x0, y0 = C.Millis(), nil, nil, nil
+	n.ticker = C.NewTicker(0, function()
+		if state.noise ~= n then return end
+		local t = C.Millis()
+		if #frames < M.NOISE_READINGS then frames[#frames + 1] = floor((t - last) * 1000) end
+		last = t
+		if type(GetCursorPosition) == "function" and #moves < M.NOISE_READINGS then
+			local x, y = GetCursorPosition()
+			if x ~= x0 or y ~= y0 then
+				if moved then moves[#moves + 1] = floor((t - moved) * 1000) end
+				moved, x0, y0 = t, x, y
+			end
+		end
+		if #frames >= M.NOISE_READINGS and #moves >= M.NOISE_READINGS then M.StopNoise() end
+	end)
+	return true
+end
+M.StartNoise = startNoise
+
+-- Keeps what this login gave (at the end of the readings, or at logout).
+function M.StopNoise()
+	local n = state.noise
+	if not n then return false end
+	if n.ticker then n.ticker:Cancel() end
+	state.noise = nil
+	local logins = M.DB().noise.logins
+	logins[#logins + 1] = { f = table.concat(n.frames, ","), m = table.concat(n.moves, ",") }
+	return true
+end
+
+function M.Noise(on)
+	if on then
+		M.DB().noise = { on = true, logins = {} }
+		state.noise = nil
+		startNoise()
+		return say(("reading the noise of the clock at the next %d logins. /accord measure noise off ends it."):format(M.NOISE_LOGINS))
+	end
+	M.StopNoise()
+	if type(M.DB().noise) == "table" then M.DB().noise.on = false end
+	say("the noise is not read any more; the readings stay on disk.")
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -388,13 +499,13 @@ function M.Look()
 		if there then
 			if not w.had[name] then
 				w.had[name] = true
-				s.first = max(s.first or 0, round(t - w.started, 1))   -- the slowest first answer after a login
+				s.first = max(s.first or 0, rounded(t - w.started, 1))   -- the slowest first answer after a login
 			end
 			local since = w.lost[name]
 			if since then
 				local lasted = t - since
 				w.lost[name] = nil
-				s.n, s.total, s.longest = s.n + 1, round(s.total + lasted, 1), max(s.longest, round(lasted, 1))
+				s.n, s.total, s.longest = s.n + 1, rounded(s.total + lasted, 1), max(s.longest, rounded(lasted, 1))
 				local b = bucket(lasted)
 				s.by[b] = (s.by[b] or 0) + 1
 				if w.world and since - w.world < 15 then s.afterLoading = (s.afterLoading or 0) + 1 end
@@ -445,9 +556,10 @@ M.KINDS = {
 	whisper = function(run) partner(run, function(sender) pace(run, "WHISPER", sender) end) end,
 	clock = function(run) partner(run, function(sender) clock(run, sender) end) end,
 	bytes = bytes,
+	crypto = crypto,
 }
 
-M.HELP = "/accord measure listen | guild | officer | whisper | bytes | clock | watch on | watch off | stop. The steps are in docs/checklists/M26.md of the repository."
+M.HELP = "/accord measure listen | guild | officer | whisper | bytes | clock | crypto | watch on | watch off | noise on | noise off | stop. The steps are in docs/checklists/M26.md of the repository."
 
 function M.Command(input)
 	local word, arg = (input or ""):lower():match("^%s*%S+%s+(%S+)%s*(%S*)")
@@ -457,6 +569,7 @@ function M.Command(input)
 		return
 	end
 	if word == "listen" then return M.Listen() end
+	if word == "noise" and (arg == "on" or arg == "off") then return M.Noise(arg == "on") end
 	if word == "watch" and (arg == "on" or arg == "off") then return M.Watch(arg == "on") end
 	local start = word and M.KINDS[word]
 	if not start then return say(M.HELP) end
@@ -485,6 +598,14 @@ local function line(r)
 	elseif r.kind == "clock" then
 		return head .. ("ahead by %s to %s s, %d of %d answers, there and back %s s (worst %s)"):format(tostring(r.low), tostring(r.high),
 			r.answers, r.pings, tostring(r.rttMedian), tostring(r.rttMax))
+	elseif r.kind == "crypto" then
+		local ops = {}
+		for name, o in pairs(r.ops or {}) do
+			ops[#ops + 1] = ("%s %s ms (worst %s, longest step %s)"):format(name, tostring(o.ms), tostring(o.worst), tostring(o.step))
+		end
+		table.sort(ops)
+		return head .. table.concat(ops, "; ") .. ("; the first %s ms, %d wrong, generated arithmetic %s"):format(tostring(r.first), r.wrong,
+			r.generated and "yes" or "no")
 	elseif r.kind == "listen" then
 		return head .. ("heard on GUILD %d, OFFICER %d, by whisper %d"):format(r.GUILD, r.OFFICER, r.WHISPER)
 	end
@@ -496,6 +617,10 @@ function M.DebugLines()
 	local out = { ("Measures (M26.3): %d result(s)%s%s"):format(#db.runs, state.run and ", running " .. state.run.kind or "",
 		state.listening and ", listening" or "") }
 	for i = max(1, #db.runs - 19), #db.runs do out[#out + 1] = line(db.runs[i]) end
+	if type(db.noise) == "table" and type(db.noise.logins) == "table" then
+		out[#out + 1] = ("  noise for the keys: %d login(s) of %d read%s"):format(#db.noise.logins, M.NOISE_LOGINS,
+			db.noise.on and ", reading" or "")
+	end
 	local w = db.watch
 	if type(w) == "table" and type(w.sources) == "table" then
 		out[#out + 1] = ("  the guild's sources: %s, %d look(s) in %d login(s); losses under 1, 5, 15, 60, 600 s and longer"):format(
@@ -516,12 +641,13 @@ end
 if ns.addon then
 	ns.addon.Measure = M
 	if ns.addon.AddDebugSection then ns.addon:AddDebugSection("Measures", function() return M.DebugLines() end) end
-	if ns.OnEnable then ns.OnEnable(function() startWatch() end) end
+	if ns.OnEnable then ns.OnEnable(function() startWatch() startNoise() end) end
 	if ns.EmbedEvents then
 		ns.EmbedEvents(M)
 		M:RegisterEvent("CHAT_MSG_ADDON", function(_, prefix, text, dist, sender)
 			if prefix == M.PREFIX then M.OnMessage(prefix, text, dist, sender) end
 		end)
+		M:RegisterEvent("PLAYER_LOGOUT", function() M.StopNoise() end)
 		M:RegisterEvent("PLAYER_ENTERING_WORLD", function() if state.watch then state.watch.world = now() end end)
 	end
 end

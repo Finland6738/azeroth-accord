@@ -81,7 +81,7 @@
 - Depends on: M26.1
 - Scope: `Core/Ed25519.lua` from the development tool `tools/bench/AccordBench`: check, sign and make a key, cut in steps of at most 1 ms by the executor; strict profile (no cofactor, only canonical values, no point of small order), one check at a time. Nothing uses it yet. `/accord measure` gains the times and the collection of noise for the members' keys.
 - Done when:
-  - [ ] The official vectors pass, and a second implementation in Python gives the same answer on valid, changed and malformed signatures. **Any download needs the owner's permission first.**
+  - [x] The official vectors pass, and a second implementation in Python gives the same answer on valid, changed and malformed signatures (`Tests/test_ed25519.lua`, `tools/ed25519_vectors.py`). The four examples of RFC 8032 §7.1 are there; an OpenSSL already on the computer gives the same answers on the 73 ordinary ones. **Nothing was downloaded**: the larger public collections (Wycheproof, libsodium) still need the owner's permission, before M31.4.
 - Tests: new `Tests/test_ed25519.lua`.
 - Real client: the times, on a modest computer too.
 - Suggested: Opus, high.

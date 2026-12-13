@@ -137,6 +137,46 @@ describe("/accord measure", function()
 	end)
 end)
 
+describe("the signatures and the noise", function()
+	before_boot(function() guild() end)
+
+	it("crypto: times every operation in the executor, with the right answers", function()
+		Mock.Slash("/accord measure crypto")
+		Mock.Advance(60)
+		local r = runs()[1]
+		eq(r.kind, "crypto"); eq(r.wrong, 0); eq(r.ops.check.n, M().ROUNDS); eq(r.ops.sign.n, M().ROUNDS)
+		notNil(r.ops["check of a key"].step)
+		contains(table.concat(M().DebugLines(), "\n"), "0 wrong")
+		eq(#sent(), 0, "nothing goes out")
+	end)
+
+	it("crypto stops with the command", function()
+		Mock.Slash("/accord measure crypto")
+		Mock.Slash("/accord measure stop")
+		Mock.Advance(30)
+		isNil(M().state.run)
+	end)
+
+	it("noise: numbers only, one entry for each login, never more than its logins, and off by itself", function()
+		M().NOISE_LOGINS = 2
+		Mock.Slash("/accord measure noise on")
+		Mock.Advance(M().NOISE_READINGS * 0.1 + 5)
+		Mock.Reload()
+		M().NOISE_LOGINS = 2
+		local saved = M().DB().noise
+		eq(#saved.logins, 1)
+		truthy(saved.logins[1].f:match("^[%d,]+$"))
+		truthy(saved.logins[1].m:match("^[%d,]*$"))
+		Mock.Advance(10)
+		Mock.Reload()
+		M().NOISE_LOGINS = 2
+		eq(#M().DB().noise.logins, 2)
+		M().state.noise = nil
+		falsy(M().StartNoise(), "the logins are over")
+		eq(M().DB().noise.on, false)
+	end)
+end)
+
 describe("a measure of two", function()
 	before_boot(function() guild() end)
 
