@@ -29,6 +29,7 @@
 - The officer who records your like can see that it came from you at the moment it arrives. As in the game itself, officers are trusted.
 - The addon remembers on **your computer** which players you already liked (so the button disappears on all their characters) and the likes still waiting. Nobody else receives that list.
 - A second like to the same player is refused, also from one of your alts, to one of their alts, or after you reinstalled the addon on another computer.
+- An officer who is demoted stops using the secret at once. It leaves their computer a few minutes later, when the addon is sure that none of their characters is an officer: nobody could rebuild a secret deleted by mistake.
 - If an officer leaves and nobody else holds the secret, a new one is made: the likes already given stay, but the check for a second like to the same player works only for likes given after that.
 - Likes cannot be invented by members: the guild's addons accept the list of likes only from officers, and an entry can never be changed or removed.
 

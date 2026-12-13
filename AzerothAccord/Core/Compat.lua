@@ -557,6 +557,17 @@ function Guild.RankIsOfficer(rankIndex)
 	return flags[Guild.OFFICER_LISTEN_FLAG] == true
 end
 
+-- true when the client has told the permissions of rank `rankIndex`: at least one is on. A table with everything off is
+-- what a client gives that has not received them yet [verify in game], or a rank that may not even read the guild chat:
+-- for a decision that cannot be undone both are "not known" (M26.4).
+function Guild.RankTold(rankIndex)
+	if type(rankIndex) ~= "number" then return false end
+	local flags, state = first("C_GuildInfo.GuildControlGetRankFlags", rankIndex + 1)
+	if state ~= AVAILABLE or type(flags) ~= "table" then return false end
+	for _, on in pairs(flags) do if on == true then return true end end
+	return false
+end
+
 -- true when the roster member called `name` is an officer according to this client's roster (SPEC-02 §6, NET-11).
 function Guild.MemberIsOfficer(name)
 	return Guild.RankIsOfficer(Guild.MemberRankIndex(name)) == true

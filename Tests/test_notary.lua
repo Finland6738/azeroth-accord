@@ -141,14 +141,18 @@ describe("the ring of salts", function()
 			eq(N():Salts()[8].at, 1008)
 		end)
 
-		it("forgets the salts when the character is demoted", function()
+		it("a demoted character has no salt any more, at once; the one on disk waits for the proof (M26.4)", function()
 			N():Create()
 			eq(N():Count(), 1)
+			local _, fp = N():Current()
 			Mock.guild.SetMyRank(3)
 			eq(A().Role:Get(), "member")
-			isNil(A().GuildKey:Data().salts)
+			eq(N():Count(), 0)
+			isNil(N():Current())
+			notNil(A().GuildKey:Data().salts, "one reading deletes nothing")
 			Mock.guild.SetMyRank(1)
-			eq(N():Count(), 0, "promoted again: it asks the others, it does not find the old salt")
+			local _, again = N():Current()
+			eq(again, fp, "a wrong reading, or promoted again before the proof: the salt is still there")
 		end)
 
 		it("keeps the salts of one guild away from another", function()
@@ -410,34 +414,164 @@ describe("officers in the network simulator", function()
 	end)
 end)
 
-describe("review DAT-07: salts left on disk by a demotion while offline", function()
+-- M26.4 (SPEC-07 §2.1): nobody can rebuild a salt, so it goes only when no character of the account in the guild is an
+-- officer, proven twice, at least PROOF_GAP seconds apart, with the guild certain and the roster whole.
+describe("the salts on disk are deleted only on proof (M26.4, review DAT-07)", function()
+	local ALT = ANN   -- an officer of the roster: in some tests another character of this account
 	local function stale()
 		local raw = string.rep(string.char(9), 32)
 		A().GuildKey:Data().salts = { [N().Fingerprint(raw)] = { k = A().Config.Base64(raw), at = 1000 } }
 	end
+	local function onDisk()
+		for _, data in pairs(AzerothAccordDB.guilds or {}) do if type(data) == "table" and data.salts then return true end end
+		return false
+	end
+	local function altOfMine()
+		A().Accounts:Register{ guid = ALT, name = "Ann", realm = A().Compat.Player.RealmKey(), classID = 5, level = 60,
+			guild = A().GuildKey:Current() }
+	end
+	local function login() N().AUTO, N().PROOF_RETRY = true, { 60, 90 } N():OnGuildChanged(A().GuildKey:Current()) end
+	local LONG = 400   -- seconds: longer than every wait of the checks here
 
-	describe("as a member", function()
-		before_boot(function() guild(3) end)
-
-		it("drops them a while after login, once the role and the own roster row both say member", function()
-			stale()
-			N().AUTO = true
-			N().DropLater()
-			notNil(A().GuildKey:Data().salts, "not at once: the guild data may still be loading")
-			Mock.Advance(N().DROP_DELAY + 1)
-			isNil(A().GuildKey:Data().salts)
-			falsy(N():DropIfMember(), "nothing left to drop")
-		end)
-	end)
+	-- What the client may answer for a while. Each returns the function that ends it.
+	local function swap(tbl, field, fn)
+		local real = tbl[field]
+		tbl[field] = fn
+		return function() tbl[field] = real end
+	end
+	local function notOfficer() return swap(C_GuildInfo, "IsGuildOfficer", function() return false end) end
+	local function both(x, y) return function() local a, b = x(), y() return function() b() a() end end end
+	local LOSSES = {
+		["no guild"] = function() return swap(_G, "IsInGuild", function() return false end) end,
+		["a guild without a name"] = both(function() return swap(_G, "GetGuildInfo", function() return nil end) end,
+			function() return swap(C_Club, "GetClubInfo", function() return nil end) end),
+		["not an officer"] = notOfficer,
+		["not an officer, and the ranks without their permissions"] = both(notOfficer, function()
+			return swap(C_GuildInfo, "GuildControlGetRankFlags", function()
+				local none = {}
+				for i = 1, 20 do none[i] = false end
+				return none
+			end) end),
+		["not an officer, and no answer about the ranks"] = both(notOfficer, function()
+			return swap(C_GuildInfo, "GuildControlGetRankFlags", function() return nil end) end),
+		["not an officer, and an empty roster"] = both(notOfficer, function()
+			return swap(_G, "GetNumGuildMembers", function() return 0, 0, 0 end) end),
+		["not an officer, and rows that the roster counts but does not give"] = both(notOfficer, function()
+			local real = GetGuildRosterInfo
+			return swap(_G, "GetGuildRosterInfo", function(i) if i > 1 then return nil end return real(i) end) end),
+	}
+	local names = {}
+	for name in pairs(LOSSES) do names[#names + 1] = name end
+	table.sort(names)
 
 	describe("as an officer", function()
 		before_boot(function() guild(1) end)
 
-		it("keeps them", function()
+		for _, name in ipairs(names) do
+			it("keeps them through 5, 70 and 600 s of: " .. name, function()
+				A().Role.LOSS_READS = { 3, 10 }
+				stale()
+				login()
+				for _, seconds in ipairs({ 5, 70, 600 }) do
+					local back = LOSSES[name]()
+					Mock.Fire("PLAYER_GUILD_UPDATE", "player")
+					Mock.Fire("GUILD_ROSTER_UPDATE")
+					Mock.Advance(seconds)
+					truthy(onDisk(), seconds .. " s")
+					back()
+					Mock.Fire("PLAYER_GUILD_UPDATE", "player")
+					Mock.Fire("GUILD_ROSTER_UPDATE")
+					Mock.Advance(LONG)
+					eq(A().Role:Get(), "officer")
+					eq(N():Count(), 1, seconds .. " s, afterwards")
+				end
+			end)
+		end
+
+		it("a real demotion deletes them, after two proofs", function()
 			stale()
-			falsy(N():DropIfMember())
-			notNil(A().GuildKey:Data().salts)
-			eq(N():Count(), 1)
+			login()
+			Mock.Advance(LONG)
+			truthy(onDisk())
+			Mock.guild.SetMyRank(3)
+			Mock.Advance(N().DROP_DELAY + 2)
+			truthy(onDisk(), "one proof is not enough")
+			Mock.Advance(N().PROOF_GAP + 2)
+			falsy(onDisk())
+		end)
+
+		it("promoted again between the two proofs: the count starts over", function()
+			stale()
+			login()
+			Mock.guild.SetMyRank(3)
+			Mock.Advance(N().DROP_DELAY + 2)
+			Mock.guild.SetMyRank(1)
+			Mock.Advance(5)
+			Mock.guild.SetMyRank(3)
+			Mock.Advance(N().DROP_DELAY + 2)
+			truthy(onDisk())
+			Mock.Advance(N().PROOF_GAP + 2)
+			falsy(onDisk())
+		end)
+	end)
+
+	describe("as a member", function()
+		before_boot(function() guild(3) end)
+
+		it("a demotion while offline: they go after the login, in two proofs", function()
+			stale()
+			login()
+			Mock.Advance(N().DROP_DELAY + 2)
+			truthy(onDisk(), "not at the first look")
+			Mock.Advance(N().PROOF_GAP + 2)
+			falsy(onDisk())
+			falsy(N():CheckProof(), "nothing left to delete")
+		end)
+
+		it("keeps them while another character of the account is an officer, and deletes them once it is not", function()
+			stale()
+			altOfMine()
+			login()
+			Mock.Advance(LONG)
+			truthy(onDisk(), "the officer of the account still needs them")
+			eq(N():Count(), 0, "this character has none")
+			for _, m in ipairs(Mock.guild.members) do if m.guid == ALT then m.rank = 3 end end
+			Mock.Fire("GUILD_ROSTER_UPDATE")
+			login()
+			Mock.Advance(LONG)
+			falsy(onDisk())
+		end)
+
+		it("keeps them while the roster does not show a character that the account has in this guild", function()
+			stale()
+			altOfMine()
+			local members = Mock.guild.members
+			Mock.guild.members = {}
+			for _, m in ipairs(members) do if m.guid ~= ALT then table.insert(Mock.guild.members, m) end end
+			Mock.Fire("GUILD_ROSTER_UPDATE")
+			login()
+			Mock.Advance(LONG)
+			truthy(onDisk(), "a partial roster says the same as somebody who left")
+			A().Accounts:Register{ guid = ALT, name = "Ann", realm = A().Compat.Player.RealmKey(), classID = 5, level = 60, guild = "" }
+			login()
+			Mock.Advance(LONG)
+			falsy(onDisk(), "it logged in without the guild: now it is known")
+		end)
+
+		it("keeps them in demo mode, and while the key on screen is in doubt", function()
+			stale()
+			local D = A().Demo
+			local real = D.IsActive
+			D.IsActive = function() return true end
+			login()
+			Mock.Advance(LONG)
+			truthy(onDisk())
+			D.IsActive = real
+		end)
+
+		it("says in the report that some wait for the proof, with no names", function()
+			stale()
+			contains(table.concat(N():DebugLines(), "\n"), "salts on this computer: 1")
 		end)
 	end)
 end)

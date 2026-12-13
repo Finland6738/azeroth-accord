@@ -72,7 +72,7 @@
 - Depends on: — (the owner approved it: decision 3)
 - Scope: the only correction of M25. Today one reading "not an officer", or a login with a member character of an officer's account, deletes secrets that nobody can rebuild: a like could then be given twice. They are deleted only when the guild is confirmed, the roster is complete and **no** character of the account is an officer, twice, at least 60 s apart. SPEC-07 §2 says *per account* (owner, 2026-12-12).
 - Done when:
-  - [ ] Losses of 5 to 600 s of each source delete nothing; a real demotion still does.
+  - [x] Losses of 5 to 600 s of each source delete nothing; a real demotion still does (`Tests/test_notary.lua`; not seen in the real client).
 - Tests: `test_notary`, `test_guild_loss`.
 - Suggested: Opus, medium.
 

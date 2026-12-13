@@ -4,11 +4,15 @@
 -- the ledger with HMAC-SHA256(salt, token) (Data/Likes.lua); members never hold the salt, so a pseudonym tells them
 -- nothing, while the account tokens themselves are public (ADR 0006).
 --
---   Who holds it   only officers and the Guild Master: a client keeps salts only while its character is an officer of
---                  the guild (GuildKey:Data().salts), drops them when it is demoted, and never answers or stores a salt
---                  for a sender who is not an officer in its own roster. A demotion while the character was offline is
---                  caught too (review DAT-07): DROP_DELAY seconds after login (or a change of guild or role) a client that
---                  is a member both for the game's role and for its own roster row drops the salts it still has on disk.
+--   Who holds it   only officers and the Guild Master: a client uses its salts only while its character is an officer of
+--                  the guild (GuildKey:Data().salts), and never answers or stores a salt for a sender who is not an
+--                  officer in its own roster.
+--   Deletion       nobody can rebuild a salt, so no single reading deletes one (M26.4, owner 2026-12-12 and 2026-12-13).
+--                  The salts belong to the ACCOUNT: they go only when no character of the account in the guild is an
+--                  officer, seen twice, at least PROOF_GAP seconds apart, with the guild certain, the roster whole and the
+--                  permissions of the ranks told (Notary:CheckProof). The first look comes DROP_DELAY seconds after the
+--                  login, or after a change of guild or role: a demotion while offline is caught too (review DAT-07).
+--                  "Not known" starts the count over and is asked again after PROOF_RETRY.
 --   Sharing        SALT messages on OFFICER. An officer asks 15-30 s after login ("q" with the fingerprints it holds);
 --                  an officer who holds salts the asker lacks shares them ("s") after 0.5-3 s, unless another officer's
 --                  share on OFFICER already covered them. S5 is not verified yet: while the client has not shown that
@@ -45,7 +49,9 @@ Notary.TTL = 60                   -- a SALT message that could not leave within 
 Notary.SALT_BYTES = 32
 Notary.MAX_SALTS = 8
 Notary.MAX_FUTURE = 3600
-Notary.DROP_DELAY = 60            -- seconds after login before a member's client drops the salts left on disk (DAT-07)
+Notary.DROP_DELAY = 60            -- seconds after login, or a demotion, before the first look at the salts on disk (DAT-07)
+Notary.PROOF_GAP = 60             -- seconds at least between the two looks that prove "no officer of the account" (M26.4)
+Notary.PROOF_RETRY = { 300, 900, 3600 }   -- seconds before the next look while the client does not tell (the last repeats)
 
 local function compat() return ns.Compat end
 local function now() return compat().ServerTime() end
@@ -152,15 +158,6 @@ function Notary:AddSalt(b64, at)
 	state.stats.added = state.stats.added + 1
 	emit("SALT_CHANGED", #list)
 	return true
-end
-
--- Forgets every salt of the current guild (a demoted officer).
-function Notary:Wipe()
-	local data = ns.GuildKey and ns.GuildKey:Data()
-	if data and data.salts ~= nil then
-		data.salts = nil
-		emit("SALT_CHANGED", 0)
-	end
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -363,56 +360,113 @@ function Notary:OnRoleChanged(role, key, oldRole, oldKey)
 	local officerNow = role == "officer" or role == "gm"
 	local officerBefore = oldRole == "officer" or oldRole == "gm"
 	if key and key == oldKey and officerBefore and not officerNow then
-		-- demoted: the salt is for officers only
+		-- demoted, or a wrong reading: no salt is used, asked or shared from now on; those on disk wait for the proof
 		resetState()
-		local data = ns.GuildKey and ns.GuildKey:Data(key)
-		if data then data.salts = nil end
 		emit("SALT_CHANGED", 0)
+		Notary.ProofLater(Notary.DROP_DELAY)
 	elseif officerNow and not officerBefore and key == oldKey then
+		state.proof = nil
+		if self:Count() > 0 then emit("SALT_CHANGED", self:Count()) end
 		self:Start()
 	end
 end
 
--- A character that is no officer any more still holding salts on disk (review DAT-07: demoted while offline, so the
--- change was never seen in a session): drops them. Only when two readings of the game agree that it is a member: the
--- role (C_GuildInfo.IsGuildOfficer, the Guild Master) and the rank of its own row in the roster (GuildControlGetRankFlags),
--- so a client whose guild data has not loaded yet never loses the salts of a real officer. Returns true when it dropped them.
-function Notary:DropIfMember()
-	local key = ns.GuildKey and ns.GuildKey:Current()
-	if not key or not (ns.Role and ns.Role.Compute) then return false end
-	local role, computedKey = ns.Role.Compute()
-	if role ~= "member" or computedKey ~= key then return false end
-	local me = compat().Player.GUID()
-	local row = me and ns.Store and ns.Store.MemberByGUID and ns.Store:MemberByGUID(me)
-	if not row or row.officer ~= false then return false end
-	local data = ns.GuildKey:Data(key)
-	if not (data and type(data.salts) == "table") then return false end
-	data.salts = nil
-	resetState()
-	emit("SALT_CHANGED", 0)
-	return true
+-- The salts saved for the current guild, whoever is logged in: the table, or nil when there is none.
+local function onDisk()
+	local salts = ring(false)
+	return salts and next(salts) ~= nil and salts or nil
 end
 
-local function dropLater()
-	if not Notary.AUTO then return end
-	after(Notary.DROP_DELAY, function() Notary:DropIfMember() end)
+-- What the client tells now about the characters of this account in the guild: "officer" (one is), "member" (every one is
+-- known not to be), or nil and why it is not known. Asks the game, never a list kept from before.
+function Notary.AccountRank()
+	local C = compat()
+	local key = ns.GuildKey and ns.GuildKey:Current()
+	if not key or not (C and ns.Role and ns.Role.Compute and ns.Accounts) then return nil, "guild" end
+	if ns.Demo and ns.Demo:IsActive() then return nil, "demo" end
+	if ns.Role:Unsure() then return nil, "guild" end
+	local role, computedKey = ns.Role.Compute()
+	if computedKey ~= key or role == "none" then return nil, "guild" end
+	if role ~= "member" then return "officer" end
+	local rows = C.Guild.Roster(true)
+	local total = tonumber((C.Guild.RosterCount())) or 0
+	if #rows == 0 or #rows < total then return nil, "roster" end
+	local byGUID, me = {}, C.Player.GUID()
+	for _, row in ipairs(rows) do if row.guid then byGUID[row.guid] = row end end
+	if not me or not byGUID[me] then return nil, "roster" end
+	local own, unknown = { [me] = true }, nil
+	for _, c in ipairs(ns.Accounts:OwnChars()) do
+		-- a character that was in this guild at its last login and is not in the roster left, or the roster is not whole:
+		-- the same answer from here, so it counts as not known until it logs in again
+		if byGUID[c.guid] then own[c.guid] = true elseif c.guildKey == key then unknown = "character" end
+	end
+	for guid in pairs(own) do
+		local officer = C.Guild.RankIsOfficer(byGUID[guid].rankIndex)
+		if officer then return "officer" end
+		-- a rank that may do nothing at all, not even read the guild chat: its permissions have not arrived
+		if officer == nil or not C.Guild.RankTold(byGUID[guid].rankIndex) then unknown = unknown or "rank" end
+	end
+	if unknown then return nil, unknown end
+	return "member"
 end
-Notary.DropLater = dropLater
+
+-- One look at the salts on disk of a character that is no officer. Returns true when it deleted them (the second look in a
+-- row that says "member", PROOF_GAP seconds after the first), else false and the seconds before the next look is useful:
+-- nil when this session needs none (no salt, or an officer in the account).
+function Notary:CheckProof()
+	if not onDisk() or isOfficer() then state.proof = nil return false end
+	local rank, why = Notary.AccountRank()
+	state.proofWhy = rank or why
+	if rank == "member" then
+		local t = compat().Now()
+		state.unknown = 0
+		if not state.proof then state.proof = t end
+		local left = Notary.PROOF_GAP - (t - state.proof)
+		if left > 0 then return false, left end
+		ns.GuildKey:Data().salts = nil
+		resetState()
+		emit("SALT_CHANGED", 0)
+		return true
+	end
+	state.proof = nil
+	if rank == "officer" then return false end
+	state.unknown = (state.unknown or 0) + 1
+	return false, Notary.PROOF_RETRY[math.min(state.unknown, #Notary.PROOF_RETRY)]
+end
+
+-- Looks after `seconds`, and again as long as a look says when. One timer at a time.
+function Notary.ProofLater(seconds)
+	if not Notary.AUTO then return end
+	if state.proofTimer then state.proofTimer:Cancel() state.timers[state.proofTimer] = nil end
+	state.proofTimer = after(seconds, function()
+		state.proofTimer = nil
+		local _, again = Notary:CheckProof()
+		if again then Notary.ProofLater(again) end
+	end)
+end
 
 function Notary:OnGuildChanged(key)
 	resetState()
-	if key then self:Start() dropLater() end
+	if key then self:Start() Notary.ProofLater(Notary.DROP_DELAY) end
 end
 
 function Notary:DebugLines()
 	local s = state.stats
 	local C = compat()
-	return {
+	local lines = {
 		("Notary: %s, %d salt(s) held; officer channel %s%s"):format(isOfficer() and "officer" or "not an officer", self:Count(),
 			C and C.Feature and tostring(C:Feature("officerAddonChannel")) or "?", Notary.UseWhisper() and " (salt also by whisper)" or ""),
 		("  asked %d, questions heard %d, shared %d, shares heard %d, whispers %d, created %d, added %d, ignored %d"):format(
 			s.queries, s.queriesHeard, s.shares, s.sharesHeard, s.whispers, s.created, s.added, s.ignored),
 	}
+	local kept = not isOfficer() and onDisk()
+	if kept then
+		local n = 0
+		for _ in pairs(kept) do n = n + 1 end
+		lines[#lines + 1] = ("  salts on this computer: %d, not used by this character; last look at the account's ranks: %s%s"):format(n,
+			state.proofWhy or "none yet", state.proof and ", proven once" or "")
+	end
+	return lines
 end
 
 if ns.addon then
@@ -426,5 +480,5 @@ if ns.addon then
 		ns.Bus:On("ROLE_CHANGED", function(...) Notary:OnRoleChanged(...) end)
 		ns.Bus:On("GUILD_CHANGED", function(key) Notary:OnGuildChanged(key) end)
 	end
-	if ns.OnEnable then ns.OnEnable(function() Notary:Start() dropLater() end) end
+	if ns.OnEnable then ns.OnEnable(function() Notary:Start() Notary.ProofLater(Notary.DROP_DELAY) end) end
 end
