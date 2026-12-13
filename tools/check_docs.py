@@ -13,6 +13,8 @@
      only once its tool exists, so the design-phase repository passes without them.
   8. The colour-vision overrides of the themes stay apart for their deficiency (tools/check_colour_vision.py,
      docs/specs/ui-style.md §10).
+  9. Every data set and every test of the present sync has its row for the new engine (tools/check_data_sets.py,
+     docs/specs/SPEC-29-data-sets.md and SPEC-29-tests-of-m25.md).
 
 Usage: python -I -X utf8 tools/check_docs.py      (exit code 0 = all good, 1 = problems, listed one per line)
 """
@@ -177,6 +179,7 @@ def main():
     check_optional("release_notes", problems)
     check_optional("make_mockups", problems)
     check_optional("check_colour_vision", problems)
+    check_optional("check_data_sets", problems)
     for p in problems:
         print(p)
     print(f"{len(files)} files checked, {len(problems)} problem(s).")

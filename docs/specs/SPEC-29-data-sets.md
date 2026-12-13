@@ -1,0 +1,106 @@
+# SPEC-29, annex A: the data sets of the new engine
+
+**Status: 2026-12-13, step [M26.2](../roadmap/M26-engine-foundations.md), for [SPEC-29 §8.5](SPEC-29-sync-engine.md#85-concurrent-revisions).** One row for each set of `Net/Store.lua`. `tools/check_data_sets.py` (part of `tools/check_docs.py`) compares the table with the code: a set without a row, a row without a set, another largest size, or a shelf that contradicts the code fails.
+
+The end dates come from what the modules do today. **Where a set has no end today, none was added**: the owner chose to proceed without questions (2026-12-13), and no end means that nothing is thrown away. An end can still be put before M27.4, set by set; §3 says what it would save.
+
+## 1. The table
+
+| Column | Meaning |
+|---|---|
+| **Shelf** | `now`: always in sync. `page`: when a page needs it. `officer`: officers only |
+| **Writes** | who may write, as today (NET-10 to NET-13 and the rules of each module) |
+| **Policy** | what happens to two concurrent revisions ([SPEC-29 §8.5](SPEC-29-sync-engine.md#85-concurrent-revisions)) |
+| **End** | the day after which a revision is valid for nobody. "After the last step" is counted from the stamp of the revision |
+| **Author left** | *stays*, *goes* some days after the officer's statement of the leaving, or *endorsement*: the rule of a former officer ([SPEC-29 §10.4](SPEC-29-sync-engine.md#104-officers-changes)) |
+| **Max** | the largest record, bytes (`maxBytes`) |
+| **Today** | records / writers / largest, in the owner's saved file on 2026-12-13 (guild of 77 members, 63 with the addon). Sizes are estimates of the text form. Empty: none |
+
+| Set | Shelf | Writes | Policy | End | Author left | Max | Today |
+|---|---|---|---|---|---|---:|---|
+| `accounts` | `now` | the character | own | none | goes 30 days after the leaving | 4096 | 63 / 63 / 1336 |
+| `contacts` | `page` | the character's account | own | none | goes 30 days after the leaving | 512 | 63 / 63 / 166 |
+| `recipes` | `page` | the character's account | own | none | goes 30 days after the leaving | 8192 | 178 / 56 / 404 |
+| `recipecat` | `page` | any member who has the profession | union | none | stays | 12288 | 13 / 12 / 1007 |
+| `coplay` | `page` | the observer | own | 90 days | stays until its end | 8192 | 162 / 42 / 914 |
+| `likes` | `page` | officers, as notaries | append (stamp, then leaf) | none | endorsement | 512 | 15 / 1 / 214 |
+| `bank` | `page`; `officer` for an officer's restricted sheets | who opened the vault | own | 90 days; logs 365 | stays until its end; a restricted one by endorsement | 12288 | 96 / 26 / 4276 |
+| `bankreq` | `now` | the requester opens and cancels, officers decide | steps | 90 days after the last step | stays until its end; a decision by endorsement | 1536 | 9 / 3 / 417 |
+| `guildcfg` | `now` | officers | review | none | endorsement | 768 | 1 / 1 / 97 |
+| `timeline` | `officer` | the observing officer | own | none (owner, SPEC-10 Q14) | endorsement | 8192 | 36 / 5 / 6092 |
+| `absence` | `officer` | the member (handed to an officer), or an officer | own for `:self`, review for `:off` | 30 days after `until` | stays until its end | 256 |  |
+| `onotes` | `officer` | officers | review | none (owner, SPEC-10 Q14) | endorsement | 1280 |  |
+| `ocfg` | `officer` | officers | review | none | endorsement | 256 |  |
+| `groups` | none (Ephemeral) | the leader | – | the listing's own | dropped | 384 |  |
+| `addons` | `page` | the character's account | own | 60 days | stays until its end | 6144 | 63 / 63 / 4063 |
+| `addonpins` | `page` | officers | review | none | endorsement | 3072 |  |
+| `season` | `page` | officers the season, each member the own entry | review for `S:`, own for `E:` | 730 days after the last change; the view shows the current and three before | entry: stays until its end; season: endorsement | 512 |  |
+| `raidev` | `now` | officers the events, each member the own answer and role | review for events, own for answers | 2 days after the event | answer: stays until its end; event: endorsement | 12288 |  |
+| `avail` | `page` | the character's account | own | 30 days | stays until its end | 256 | 57 / 57 / 137 |
+| `rally` | none (Ephemeral) | the caller, each member the own answer | – | the rally's own | dropped | 384 |  |
+| `handbook` | `page` | officers and the ranks they chose | review | none | endorsement | 6144 | 7 / 1 / 206 |
+| `trials` | `officer` | officers | steps for `T:`, review for notes | none (owner, SPEC-10 Q35) | endorsement | 1280 |  |
+| `mentor` | `page` | the member; officers remove | own; a removal is a mark | 180 days, written again while the offer lasts | goes 30 days after the leaving | 384 | 2 / 2 / 159 |
+| `orders` | `now` | buyer the order, crafter the own part | steps | 90 days after the last step | stays until its end | 512 |  |
+| `wish` | `page` | the character's account | own | 30 days after the last entry ends | stays until its end | 2560 | 1 / 1 / 304 |
+| `board` | `now` | author the post, each member the own answer | steps | 7 days after `until` | stays until its end | 448 |  |
+| `auction` | `now` | seller the auction, each member the own bid | steps | 7 days after the end and the settling | stays until its end | 416 |  |
+| `goals` | `now` | officers | review | 90 days after the end of the goal | endorsement | 448 |  |
+| `news` | `now` | the ranks that the officers chose; officers remove | review | 7 days after `until`; `W` none | endorsement | 1024 |  |
+| `motd` | `now` | who sees the change first; officers hide | append; hiding is review | 180 days after the day in the id | stays until its end | 512 | 12 / 10 / 299 |
+| `polls` | `page` | officers | review | 30 days after the closing | endorsement | 768 |  |
+| `ballots` | `page` | officers, as notaries | append (stamp, then leaf) | with the poll | endorsement | 256 |  |
+| `community` | `now` | officers | review | none | endorsement | 256 |  |
+| `legacy` | `page` | a member the automatic entries; officers write and hide | append by the date of the event, then leaf; the rest review | none | automatic: stays; an officer's: endorsement | 3072 | 8 / 7 / 159 |
+| `bingo` | `page` | a member the own card and claim; officers bounties and awards | own for cards and claims, review for the rest | 30 days after the week; a bounty 180 days after the last change | own: stays until its end; officers': endorsement | 768 | 1 / 1 / 124 |
+| `quiz` | `page` | the officer who hosted | append | 90 days | endorsement | 768 |  |
+| `santa` | `page` | the organiser the event and the draw, each member the own part | own for `J:` and `P:`, append for the draw, review for the event | as today: from the number of the event (at most 62 days) | own: stays until its end; officers': endorsement | 768 |  |
+| `builds` | `page` | officers | review | none | endorsement | 768 |  |
+| `quests` | `page` | the character's account | own | none | goes at the leaving | 6144 | 60 / 60 / 2896 |
+| `buildkit` | `page` | officers | review | none | endorsement | 4096 |  |
+| `gprofile` | `page` | officers | review | none | endorsement | 2560 | 1 / 1 / 809 |
+| `glogo` | `page` | officers | review | none | endorsement | 15360 | 1 / 1 / 7596 |
+| `gcat` | `page` | officers | review | none | endorsement | 128 |  |
+| `gstats` | `page` | the character | own | 60 days | stays until its end | 384 | 46 / 46 / 208 |
+| `secwatch` | `officer` | the observing officer; totals by any officer | own for the weeks, steps for the totals (§4) | 56 days after the week; totals none | endorsement | 8192 | 13 / 5 / 7681 |
+| `seclabel` | `officer` | officers | review | none | endorsement | 512 |  |
+| `gapp` | `officer` | the officer who received it; any officer decides | steps | 90 days after the last step; a decline none (owner, APP-04) | endorsement | 1536 |  |
+| `gblock` | `officer` | officers | review | none until *Unblock* | endorsement | 256 |  |
+
+In all 908 records, about 0.6 MB of text, no deletion mark. The lists of the engine would weigh about 27 KB.
+
+Besides these, the engine has three internal sets, on the `now` shelf unless said otherwise: `_bind` (keys confirmed; none; goes with the key), `_revoke` (keys revoked; none) and `_endorse` (good changes of former officers, on the shelf of what they endorse; until the endorsed revision ends). And one statement, `_left` (a character left the guild, with the day; written by an officer's client; 400 days).
+
+## 2. What changed from the first proposal, and why
+
+- **Every set whose records are closed or removed by somebody else has its end from the start.** [SPEC-29 §8.6](SPEC-29-sync-engine.md#86-deletions) says that what replaces a revision ends no earlier than it. An open request without an end could be closed only by a record without an end, for ever. So the end is a fixed time after **the last step**: every later step ends later by itself. What a page shows does not change: a module may hide a closed record earlier, as today.
+- **`bankreq`: an open request that nobody touches for 90 days ends.** Today it stays open for ever. The same holds for `orders` (today 60 days without a step close it, 30 more delete it) and for an open `bingo` bounty (180 days).
+- **`gapp`:** today an answered application goes 60 days after its answer, an open one 90 days after it came, and a decline stays. 90 days after the last step for both; the decline stays.
+- **`season`** today keeps the current season and the three before it. An end may not depend on other records, or two clients would disagree: 730 days after the last change, and the view goes on showing four seasons.
+- **`mentor`:** an offer had no end, so its removal would have been a mark for ever. 180 days, and the client writes it again while the player keeps it on.
+- **`bank` is two shelves.** An officer's restricted sheets go on `officer`, as a set of their own in the engine (`bank` and `bank!`), so that the shelf never depends on the content.
+- **`motd`, `quiz`, the draw of `santa`** are written once: *append*, not *review*.
+- **`absence`:** the member's own declaration and the officer's are two records with two ids, as today.
+- **Append sets and false dates** ([SPEC-29 §10.6](SPEC-29-sync-engine.md#106-who-may-attack-and-what-happens)): `likes`, `ballots` and `quiz` are written only by officers. `motd` carries its day in the id. The automatic entries of `legacy` can still be dated back by a member with a modified addon, as today (LEG-01); an officer hides them.
+
+## 3. Marks that stay for ever
+
+They can appear only in the sets with no end where somebody else may replace or remove: `onotes`, `trials` (notes), `handbook`, `builds`, `buildkit`, `seclabel`, `gblock`, `recipecat`, `legacy`, and the single-record sets (`guildcfg`, `ocfg`, `addonpins`, `community`, `gprofile`, `glogo`, `gcat`), which are replaced and never removed. The owner's file has **none** today. A guild that removes 100 of them a year for ten years would keep 1,000 marks, about 110 KB (ESTIMATE), if their writers never came back.
+
+## 4. Study: `secwatch`
+
+Each officer's client observes the whole guild and writes one record for each week and part (at most 8 KB), and somebody folds the old weeks in the totals. Today each client keeps only the three best copies of a closed week (SEC-24), so two honest clients hold different records and no common fingerprint exists: the reason why M25 left the set out of its model (SYN-71).
+
+In the new engine this is no obstacle. A line and a list say what its **writer** holds valid, never what a client holds (SPEC-29 §9.2). So a client may know of ten copies and fetch three, and nothing looks like a difference.
+
+| Point | Rule |
+|---|---|
+| Weekly records | policy *own*: one writer, one record for each week and part |
+| Which copies to fetch | each observer also writes a small record for the week, `h:<observer>:<week>` with the coverage (about 60 bytes). Every officer fetches all of these, orders them by coverage, then by GUID, and fetches the parts of the first three. Same data, same choice on every client |
+| The week in progress | all the copies, as today: their coverage still grows |
+| Limit | eight weeks × three copies × at most 8 KB for each part; the measured file has 13 records, 55 KB |
+| Totals | policy *steps*: the state is the last week folded (SEC-20). The highest wins, then the leaf |
+| End | 56 days after the week, as today; the totals have none |
+| Officer demoted | nothing more is fetched, and the data are deleted as today (OFF-10) |
+
+This needs one new kind of record in `Data/SecurityScore.lua`, in M30.3.

@@ -379,26 +379,27 @@ The last four show that the judge sees the mistakes. The model proves nothing ab
 
 Two revisions are concurrent when neither names the other. Each set has one **policy**. "First" and "newest" are always by `stamp`, then by leaf, never by arrival, or two clients would disagree.
 
-First proposal for the 48 sets of `Net/Store.lua`, to be checked one by one in M26.2:
+The 48 sets of `Net/Store.lua`, by policy. [Annex A](SPEC-29-data-sets.md) has one row for each, with the shelf, who writes, the end and what happens after the author left; where a set holds more than one kind of record, the annex says the policy of each kind.
 
 | Policy | Rule | Sets |
 |---|---|---|
 | **own** | one account owns the record: the newest of its revisions counts | `accounts`, `contacts`, `recipes`, `coplay`, `bank`, `addons`, `avail`, `wish`, `gstats`, `quests`, `mentor`, `timeline` |
-| **append** | written once: the first valid one counts | `likes`, `ballots`, automatic entries of `legacy` |
+| **append** | written once: the first valid one counts | `likes`, `ballots`, `quiz`, `motd`, automatic entries of `legacy` |
 | **union** | the contents are joined | `recipecat` |
 | **steps** | fixed order of states, as today | `bankreq`, `orders`, `board`, `auction`, `gapp`, `trials` |
-| **review** | all stay, the interface says so, an officer settles | `onotes`, `handbook`, `guildcfg`, `ocfg`, `goals`, `news`, `motd`, `polls`, `raidev`, `season`, `builds`, `buildkit`, `gprofile`, `glogo`, `gcat`, `community`, `bingo`, `quiz`, `santa`, `addonpins`, `absence`, `seclabel`, `gblock` |
-| none | `secwatch` keeps only a local choice of copies (SYN-71) and gets a study of its own in M26.2; `groups` and `rally` are short-lived and use Ephemeral | `secwatch`, `groups`, `rally` |
+| **review** | all stay, the interface says so, an officer settles | `onotes`, `handbook`, `guildcfg`, `ocfg`, `goals`, `news`, `polls`, `raidev`, `season`, `builds`, `buildkit`, `gprofile`, `glogo`, `gcat`, `community`, `bingo`, `santa`, `addonpins`, `absence`, `seclabel`, `gblock` |
+| none | `secwatch` is *own*, and each client fetches three copies of a week by a common rule ([annex A §4](SPEC-29-data-sets.md#4-study-secwatch)); `groups` and `rally` are short-lived and use Ephemeral | `secwatch`, `groups`, `rally` |
 
 - In a *review* set one revision is shown until the choice is made, the same on every client (newest), **with a mark that there is another**.
 - To settle is to write a revision that names all of them. Choosing one, joining them by hand and deleting are the same operation.
 - In the *steps* policy the losing revision is also kept until a later one names it.
 
-M26.2 also fixes, for each set:
+The annex also fixes, for each set:
 
-- **the shelf.** It is fixed by the protocol version. A set that holds both kinds (`bank` has sheets that only officers may see) is split in two, so that the shelf never depends on the content;
-- **what a revision is worth after its author left the guild**: it stays, it goes after some days, or it needs an endorsement;
-- **how a member's own record for the officers travels** (today `absence`): §9.3.
+- **the shelf.** It is fixed by the protocol version. `bank`, whose sheets may be for officers only, is two sets in the engine, so that the shelf never depends on the content;
+- **the end.** A set whose records are closed or removed by somebody else has an end from the start, counted from the last step: what replaces a revision ends no earlier than it (§8.6), so an open record without an end could be closed only for ever;
+- **what a revision is worth after its author left the guild**: it stays until its end, it goes some days after the leaving, or it needs an endorsement;
+- a member's own record for the officers (`absence`) travels as in §9.3.
 
 ### 8.6 Deletions
 
@@ -411,7 +412,7 @@ M26.2 also fixes, for each set:
 
 - If the deleted record has an end day, the mark goes that day.
 - If its writer comes back and changes their list, the mark goes.
-- If it has no end and its writer never returns, the mark stays for ever. ESTIMATE: 1,000 of them are 110 KB. M26.2 counts them on the owner's data.
+- If it has no end and its writer never returns, the mark stays for ever. ESTIMATE: 1,000 of them are 110 KB. The owner's data have none today ([annex A §3](SPEC-29-data-sets.md#3-marks-that-stay-for-ever)).
 
 **What replaces or deletes a revision ends no earlier than it does.** Otherwise the old one would reappear. Our client applies it when writing; a modified client that breaks it harms that record, visibly.
 
@@ -422,7 +423,7 @@ M26.2 also fixes, for each set:
 | The mark arrives before the record | kept: it names the revision, not a place |
 | Nobody online has the mark or the newer list | the record is shown until one of them returns (ENG-X1) |
 
-To have fewer permanent marks, M26.2 proposes an end (for example two years after the last change) for every *review* set where it makes sense; the owner chooses set by set.
+The sets that have no end today keep none (annex A): nothing is thrown away unless the owner says so. An end can still be added before M27.4.
 
 ### 8.7 Retention
 
@@ -712,7 +713,7 @@ With no officer online, a newcomer cannot judge old changes (ENG-X4, X5). They w
 | | takes another's key for their own | `INTRO` fails |
 | | carries old data | nothing changes: newer seals are known, or the next peer brings them |
 | | hides data | another peer gives them; alone online, not noticed (ENG-X12) |
-| | dates a change in the past | dates do not decide who may write: the names and the rights do. In an *append* set an earlier date wins: M26.2 checks that each of them is written only by who counts the entries, or gives it another policy |
+| | dates a change in the past | dates do not decide who may write: the names and the rights do. In an *append* set an earlier date wins: `likes`, `ballots` and `quiz` are written only by officers, `motd` carries its day in the id, and the automatic entries of `legacy` can be dated back as today, until an officer hides them |
 | | dates it in the future | over 5 minutes ahead it is not taken into the lines (PROPOSAL) |
 | | makes a thousand keys | four per character; unknown keys do not enter the lines beyond the limits of §9.6 |
 | | a change that claims to replace everything | counts only with the right to write that record: it can do no more than a deletion would |
@@ -887,7 +888,7 @@ So the change-over is the one step with a price, and it needs the owner's word g
 
 **Property checks in every simulator run:** at the end all the clients that may see a shelf agree; no record of another guild; nothing signed whose signature was not checked; no officers' data on `GUILD`; no request repeated without its wait.
 
-M25's tests of behaviour are sorted in M26.2 into three lists: *must still pass*, *rewritten for a new rule* (with the reason), *no longer meaningful*. None disappears without a line.
+M25's tests are sorted one by one in [annex B](SPEC-29-tests-of-m25.md): *still* (must hold on the new engine), *rewritten* for a new rule (with the reason), *gone* (with the reason). None disappears without a line.
 
 ### 12.3 Checks of the import
 
@@ -932,7 +933,7 @@ The work stops and comes back to the owner if:
 | **ENG-R3** | `OFFICER` also reaches members on Forever | B-O | Officers' data by whisper between officers, with more traffic |
 | **ENG-R4** | A mistake in our own signature code | Official test vectors, a second implementation (M26.5) | No signature is trusted before that |
 | **ENG-R5** | **Traffic while people log in and out all the time** (§9.5) | B-C first, then T30 | The gates stop the work; the choice is then the owner's: fewer sets in `now`, or longer waits |
-| **ENG-R6** | A rewrite loses rules that M25 learned in the field | The three lists of M26.2 | M27 does not start |
+| **ENG-R6** | A rewrite loses rules that M25 learned in the field | The lists of [annex B](SPEC-29-tests-of-m25.md) | M27 does not start |
 | **ENG-R7** | Months with two engines in the source | The milestones have an end for the old one | Stop and compare the costs at each milestone |
 | **ENG-R8** | A guild that is renamed, or closed and founded again with the same name: no unique id in the API dump | **[game]** | The statement of §10.2, by hand |
 | **ENG-R9** | The rules of validity. The first version was wrong, and its own model did not see it | T34, and the review of M27.7 | M28 does not start |

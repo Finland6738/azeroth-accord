@@ -52,8 +52,8 @@
 - Depends on: M26.1
 - Scope: one table, checked against `Net/Store.lua`: who writes, who sees, level (always, on a page, officers), what happens to two concurrent versions (own, append, union, steps, review), end date, largest size, today's records in the owner's file (counts only, no names). `secwatch` gets a study of its own. Also: the sets with both members' and officers' records (`bank`) are split, so that the level never depends on the content; what a version is worth after its author left the guild. M25's sync tests are sorted in three lists: *must still pass*, *rewritten* (with the reason), *no longer meaningful*.
 - Done when:
-  - [ ] No set and no test without a row; a script compares the table with the code.
-  - [ ] The owner has chosen the end dates of the sets that have none.
+  - [x] No set and no test without a row; a script compares the table with the code ([annex A](../specs/SPEC-29-data-sets.md), [annex B](../specs/SPEC-29-tests-of-m25.md), `tools/check_data_sets.py`).
+  - [x] The end dates of the sets that have none: the owner asked to proceed without questions (2026-12-13), so **no end was added** where none exists today; it can still be chosen before M27.4.
 - Suggested: Opus, medium.
 
 ## M26.3 — Measures inside Accord: channel, guild, text
