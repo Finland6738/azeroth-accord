@@ -8,12 +8,12 @@
 
 ## M27.1 — A version of a record
 - Branch: `step/m27-1-revisions`
-- Depends on: M26.6
-- Spec: SPEC-29, data
+- Depends on: M26.5 (M26.6 is left for the end)
+- Spec: [SPEC-29 §8.1](../specs/SPEC-29-sync-engine.md#81-a-revision)
 - Scope: `Engine/Revision.lua`: the fields (set, id, author, writer, stamp, session, names of the versions it replaces, end day, kind, content), one canonical form, the fingerprint. A version never changes.
 - Done when:
-  - [ ] The same bytes in Lua and in Python, and in clients of different languages.
-  - [ ] Wrong, huge or too deep content is refused with a reason and no error.
+  - [x] The same bytes in Lua and in Python, and in clients of different languages.
+  - [x] Wrong, huge or too deep content is refused with a reason and no error.
 - Tests: new `Tests/test_engine_revision.lua`, with vectors in `Tests/fixtures/`.
 - Suggested: Opus, high.
 

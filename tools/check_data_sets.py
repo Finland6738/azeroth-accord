@@ -2,7 +2,7 @@
 
   1. docs/specs/SPEC-29-data-sets.md has exactly one row for each set of Store.SETS (AzerothAccord/Net/Store.lua), with the
      same largest size; the officers' sets are on the shelf `officer`, the sets of Sync.ALWAYS on `now`, the short-lived
-     ones on none, and every column is filled.
+     ones on none, and every column is filled. Engine/Sets.lua has the same shelf, size and policy.
   2. docs/specs/SPEC-29-tests-of-m25.md has exactly one row for each test of the files it names, sorted as still, rewritten
      or gone, with a reason for the last two.
 
@@ -64,6 +64,25 @@ def check_sets(problems):
             problems.append(f"{TABLE}: {name} is on the shelf {row[1]}, the code says {want}")
 
 
+def check_engine(problems):
+    text = read("AzerothAccord/Engine/Sets.lua")
+    sets = {m[1]: m[2] for m in re.finditer(r"^\t(\w+) = \{(.*)\},", text, re.M)}
+    for line in read(TABLE).splitlines():
+        m = re.match(r"^\| `(\w+)` \|", line)
+        if not m:
+            continue
+        row, code = cells(line), sets.get(m[1])
+        if code is None:
+            problems.append(f"Engine/Sets.lua: no line for {m[1]}")
+            continue
+        shelf = re.match(r"`(\w+)`", row[1])
+        want = f'shelf = "{shelf[1]}"' if shelf else "ephemeral = true"
+        policy = re.match(r"(own|append|union|steps|review)", row[3])
+        for part in (f"max = {row[6]},", want, f'policy = "{policy[1]}"' if policy else "ephemeral"):
+            if part not in code:
+                problems.append(f"Engine/Sets.lua: {m[1]} does not say {part} as {TABLE} does")
+
+
 def test_names(path):
     """The (group, test) pairs of a test file, in order; a name made by the code is kept as its expression."""
     group, out = "", []
@@ -104,6 +123,7 @@ def check_tests(problems):
 
 def check(problems):
     check_sets(problems)
+    check_engine(problems)
     check_tests(problems)
 
 

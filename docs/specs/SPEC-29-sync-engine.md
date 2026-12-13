@@ -296,18 +296,19 @@ If M29.6 ends over these numbers, the design failed its own purpose, and that is
 |---|---:|---|
 | `set`, `id` | – | the record |
 | `author` | 9 | GUID of the character that acts |
-| `writer` | 8 | first 8 bytes of SHA-256 of the key |
+| `writer` | 9 | first 9 bytes of SHA-256 of the key |
 | `stamp` | 5 | server time in 1/64 s; always higher than the writer's previous one |
 | `session` | 3 | |
-| `names` | 8 each | **the revisions it replaces**: the first 8 bytes of their leaves |
+| `names` | 9 each | **the revisions it replaces**: the first 9 bytes of their leaves |
 | `ends` | 2 | day after which it is valid for nobody; 0 = no end |
 | `kind` | 1 | value or **deletion mark** |
 | `body` | – | the module's fields, as today |
 
 Its **leaf** is SHA-256 of the canonical form of all these fields, cut to 16 bytes.
 
-- Canonical form: one way only of writing numbers, text and keys, in byte order, the same on every client language.
-- *Why 16 bytes are enough:* to forge another's revision one must match a given leaf (2^128 attempts). Two own revisions with the same leaf need 2^64, and would only deceive about oneself. A name of 8 bytes that hits another's revision by design needs 2^64 attempts too, and gives no more than a deletion would: the right to write that record is needed anyway.
+- Canonical form: one way only of writing numbers, text and keys, in byte order, the same on every client language (`Engine/Revision.lua`, and a second implementation in `tools/engine_vectors.py`). Numbers that are not whole are a mantissa and a power of two: the decimal text of the C library differs between systems.
+- In memory and on disk fingerprints are text (Base64 without padding), so 9 bytes are 12 whole characters: the reason for 9 and not 8.
+- *Why 16 bytes are enough:* to forge another's revision one must match a given leaf (2^128 attempts). Two own revisions with the same leaf need 2^64, and would only deceive about oneself. A name of 9 bytes that hits another's revision by design needs 2^72 attempts, and gives no more than a deletion would: the right to write that record is needed anyway.
 - Nobody can name a revision that does not exist yet. So a writer can neither block future changes nor make two revisions replace each other.
 - No field is derived by the receiver: two clients never compute different leaves.
 
@@ -317,7 +318,7 @@ Its **leaf** is SHA-256 of the canonical form of all these fields, cut to 16 byt
 
 | Field | Bytes | Content |
 |---|---:|---|
-| guild, shelf, writer | 8 + 1 | the guild is in the signed text, not on the wire |
+| guild, shelf, writer | 9 + 1 | the guild is in the signed text, not on the wire |
 | `stamp`, `session` | 8 | the seal's own moment |
 | `count`, pages | 3 | |
 | signature | 64 | Ed25519 on all of it, on the fingerprints of the list pages and on the sessions known |
@@ -344,7 +345,7 @@ And one rule for who signs:
 
 > A writer leaves out of their list only what **they** replaced or ended. A revision replaced by **somebody else** stays listed.
 
-So if the other's change turns out not to be authorised, the earlier version is still there. The price is one entry and one name, 39 bytes.
+So if the other's change turns out not to be authorised, the earlier version is still there. The price is one entry and one name, 40 bytes.
 
 | Event | What happens |
 |---|---|
