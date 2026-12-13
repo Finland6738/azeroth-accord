@@ -1,0 +1,955 @@
+# SPEC-29: The new sync engine (immutable versions, signed lists)
+
+**Status: approved by the owner on 2026-12-13 (decisions in §14), step [M26.1](../roadmap/M26-engine-foundations.md). Nothing of it is in the code.** A new engine replaces the sync of M25, and the data of every member are signed: this point becomes final with the measures of M26.6. The values marked PROPOSAL are still to be measured or approved in their steps. The reasons and the alternatives are in [ADR 0048](../adr/0048-new-sync-engine-immutable-versions-lists-signed-by-each-writer.md).
+
+[SPEC-28](SPEC-28-sync-v2.md) stays valid for the published versions until the change-over of [M31.4](../roadmap/M31-engine-changeover.md).
+
+**How sure each statement is:**
+
+| Label | Meaning |
+|---|---|
+| **FACT** | read in the code, measured, or documented by the source named |
+| **MODEL** | result of a small Python model of this design (`tools/bench/sync_models/`), not of addon code |
+| **ESTIMATE** | computed from measured numbers |
+| **PROPOSAL** | a value to approve or to measure |
+| **[game]** | only the real client can answer |
+
+**Identifiers** all start with `ENG-`: `X` impossible, `C` conflict between requirements, `V` constraint, `F` function, `N` limit, `D` invariant of the data, `P` property of the exchange, `S` invariant of security, `T` test, `R` risk. The measures in the game are `B-…`.
+
+## 1. The design in short
+
+- A **revision** is one version of a record. It never changes.
+- Every computer has its own **key**. It signs one **seal** for each group of its records: "these are my valid revisions". One signature covers the whole list, not one record.
+- Anybody in the guild may **carry** seals and revisions. The signature proves who wrote them, so the author and the officers may be away.
+- A seal lists every revision. A client therefore knows **exactly which ones it lacks**, and asks only for those, from whoever has them. An interrupted transfer asks for what is still missing.
+- Each revision names the ones it replaces. Two officers who change the same record leave two revisions, and both stay until somebody writes a third that names them.
+- The roster of the game says who is an officer. A signature says who wrote. The two questions are never mixed.
+- While the guild is not certain, the engine waits. It sends and deletes nothing.
+
+| Word | Meaning |
+|---|---|
+| **Record** | a thing the players know: a note, a page, a recipe list. Identified by set and id |
+| **Revision** | one version of a record |
+| **Writer** | a key, so one computer of one player. It speaks for one or more characters |
+| **Session** | one run of the game on that computer: a random number of 3 bytes, new at every login or `/reload`, different from every session the saved file knows |
+| **Shelf** | the group of sets that a seal covers: `now` (always in sync), `page` (when a page needs it), `officer` |
+| **Seal** | the writer's signed list of their valid revisions on one shelf |
+| **Leaf** | the fingerprint of a revision |
+| **Line** | one writer and one shelf, as seen in the discovery (§9.2) |
+
+## 2. What no addon can guarantee
+
+Each line says what is promised in its place. ENG-X3, X4, X5 and X8 decide the shape of the design; the others only need honest words in the interface.
+
+| # | Impossible | Why | What is promised |
+|---|---|---|---|
+| **ENG-X1** | Clients that are never online together end with the same data | There is no server. Data move only between clients online at the same time, directly or through a chain of others | They agree as soon as such a chain exists. If the last copy of a revision is lost, the gap is **shown** ("known, missing") |
+| **ENG-X2** | No write is ever lost | The game writes SavedVariables only at logout or `/reload`. A crash loses everything since login | A write is safe once the file was saved **or** another client received it and saved it. After a crash a client takes its own data back from the others |
+| **ENG-X3** | No deleted record ever returns, **and** clients may be away for ever, **and** deletion marks are thrown away | Whoever throws a mark away cannot recognise the old record | Two of the three: a mark is kept as long as the deleted record could come back (§8.6) |
+| **ENG-X4** | Proof that somebody was an officer on a past date | The server signs nothing, and the roster shows only the present | Rights are judged on the roster of now. Older changes need the **endorsement** of a present officer (§10.4) |
+| **ENG-X5** | Trust with no first contact | A newcomer must learn once which key belongs to whom, and only the game's sender name proves it | Once for each key: its owner, or who may confirm it, has to be online together with the newcomer. Not at every change, as in M25 (SYN-15) |
+| **ENG-X6** | Noticing at once that somebody shows two different histories | It can be noticed only when the two meet | Both stay, the fork is reported |
+| **ENG-X7** | Protection from the computer itself | Every addon reads every other addon's data, SavedVariables are plain text, the player can change the addon | Signatures protect from other **members**, not from the owner of the computer or from an addon installed there |
+| **ENG-X8** | Provably strong random keys | The client documents no cryptographic source | Officers' keys are made outside the game (owner, 2026-12-11). Members' keys come from collected noise, if the measure B-K supports it: a weak one harms only that member's data |
+| **ENG-X9** | Never more than 2 ms in a frame | Lua cannot interrupt a native call (inflate, CBOR) or the garbage collector | Each unit of **our** work is bounded and tested, native calls are bounded by the size of their input, overruns are counted by name |
+| **ENG-X10** | Deleting data on other people's computers, or hiding officers' data from a former officer who already has them | The copies are theirs | Honest clients delete; new data are not sent |
+| **ENG-X11** | Exactly-once delivery, or a change of several records at once | Messages may be lost, doubled, late | Every operation may be repeated without harm; a record is the unit of change |
+| **ENG-X12** | Noticing a member who hides data, if they are the only one online | Silence and "I do not have it" look the same | Found out at the next honest peer |
+| **ENG-X13** | Knowing that an officer's key was really made outside the game | The receiver sees only 32 bytes | Our client asks for it and refuses a key made in the game for an officer; a modified client can lie, and harms the trust in its own officer only |
+
+## 3. Requirements that conflict
+
+| # | Conflict | Way out |
+|---|---|---|
+| **ENG-C1** | Old backups must not bring data back, **and** the file must stay small | A revision carries its own end date, and a mark lives only as long as what it deletes. One's own records need no mark: the writer's next list is enough. A permanent mark (about 110 bytes) remains only for a record without an end date whose writer never comes back |
+| **ENG-C2** | All the concurrent revisions are kept, **and** queues and files have a limit | One writer normally has one open revision per record, because their later one replaces their own: the number is limited by the people allowed to write it. **Never a cut in silence**: in the model a cut brought deleted records back |
+| **ENG-C3** | The origin can be checked, **and** the work stays in the frame's cap. One check takes 15.2 ms (FACT, real client), seven times the cap | Lists are signed, not records: 120–600 checks in place of 5,379. The work is cut in slices. What arrives first hand is shown at once and checked later |
+| **ENG-C4** | Any peer may give data, **and** officers' data are confidential | Any member for members' data, only officers for officers' data |
+| **ENG-C5** | Everybody ends with the same view, **and** the right to write is read from the roster of now. Two clients that saw a demotion at different moments would accept different changes | An officer's endorsement settles it. Until then everybody shows the earlier version, and officers see the change under *to review* |
+| **ENG-C6** | M25 gets no more corrections, **and** data can be lost today: one wrong reading may delete an officer's saved salts (FACT, offline) | Decision 3 of §14, step M26.4 |
+| **ENG-C7** | Simpler than M25, **and** strict guarantees for 48 data sets with rules of their own | One rule of validity for all the sets and five named policies. The engine must end smaller than today's (§7.2) |
+
+## 4. The real constraints
+
+| # | Constraint | Kind |
+|---|---|---|
+| **ENG-V1** | Lua 5.1. Whole numbers are exact up to 2^53. No threads. A coroutine cannot pause inside a native call or a `pcall` | FACT |
+| **ENG-V2** | 255 bytes per packet. For each prefix a reserve of 10 messages that refills by one a second; whispers outside instances are free of this rule; the server may change the numbers | FACT ([Warcraft Wiki](https://warcraft.wiki.gg/wiki/API_C_ChatInfo.SendAddonMessage)), **[game]** for Forever |
+| **ENG-V3** | The game tells who sent a message, by name. The GUID comes from the roster | FACT |
+| **ENG-V4** | SavedVariables are read at login and written only at logout or `/reload` | FACT |
+| **ENG-V5** | SHA-256 costs 4.8 ms per KB, 0.3 ms for each block of 64 bytes. One Ed25519 check costs 15.2 ms ([SPEC-28 §10](SPEC-28-sync-v2.md#10-digital-signatures-out-of-the-first-version)) | FACT, real client, one computer |
+| **ENG-V6** | Native: Base64, CBOR, Deflate. Not native: hashes, signatures, secure randomness | FACT, API dump |
+| **ENG-V7** | No unique id of a guild is documented. A missing reading happens in normal play (#683): on `v0.25.3` one was seen after a loading screen, 0.1 s long | FACT, one session |
+| **ENG-V8** | In an instance or a fight addon messages may be refused, and the player must not be disturbed | FACT / owner |
+| **ENG-V9** | Trial accounts cannot send addon messages | FACT (Warcraft Wiki) |
+| **ENG-V10** | The same player may use two computers, with separate saved files | FACT |
+
+**The channel is slower than M25 assumes.** M25 paces *messages*, one a second, and a message of 2.5 KB of records is five to ten packets. With ENG-V2 the real speed on `GUILD` would be about **180 useful bytes a second** for each sender. It would fit the 547 messages dropped in the session of SPEC-28 §1 (HYPOTHESIS). The plan for newcomers rests on this number, so M26.3 measures it first.
+
+| Giving 1 MB (about 5,000 records, compressed) to a newcomer | ESTIMATE |
+|---|---:|
+| one provider on `GUILD` | 95 minutes |
+| one provider by whisper | 35 minutes |
+| five providers by whisper | 7 minutes |
+
+So: one whisper stream for each provider, several providers at once, and the little that everybody needs first.
+
+## 5. Requirements
+
+### 5.1 Scope
+
+**New:** everything between a module's "save this record" and the same record on another computer: identity of the guild, keys, rights, discovery, transfer, checks, storage, deletions, conflicts, pace, diagnostics.
+
+**Kept:** the modules and their pages, the rules of the 48 data sets, the roster, the interface. They use the same calls as today (`Store:Put`, `Get`, `Records`, the event `STORE_CHANGED`): 77 files outside `Net/` use the Store (counted at `v0.25.3`), and changing them too would double the risk.
+
+**Out:** the group finder of the realm and the applications of players without a guild keep their own messages; they use only the new transport.
+
+**Not wanted:**
+
+- no server, no elected leader, no client that the others need;
+- no home-made cryptography, no cut of a list that decides what is valid;
+- no switch for the player to turn the sync off ([ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md));
+- no secrecy from other addons on the same computer (ENG-X7).
+
+M25 is evidence, not a model: a part is taken over only if a requirement asks for it.
+
+### 5.2 Functions
+
+The tests are those of §12.2.
+
+| # | Requirement | Met | Tests |
+|---|---|---|---|
+| **ENG-F1** | The author, who carries, and who authorises are three separate roles. Carrying gives no right | fully | T3, T26 |
+| **ENG-F2** | Every revision shows who wrote it and that nobody changed it, also when its author is away | fully, inside X5, X7, X8 | T3, T16, T26 |
+| **ENG-F3** | A missing revision can come from any peer allowed to hold it | fully | T2, T3 |
+| **ENG-F4** | A client away for any time ends with the same data as the others | fully, inside X1 | T5, T15, T18, T34 |
+| **ENG-F5** | A deleted or replaced record does not come back from an old computer or backup | fully, inside X1; some marks are permanent | T5, T8, T34 |
+| **ENG-F6** | Concurrent changes are both kept until somebody settles them | fully for the sets with policy *review*; the others follow a fixed rule (§8.5) | T6 |
+| **ENG-F7** | A cut transfer goes on with what is missing, and asks less and less when nothing can be had | fully | T2, T4 |
+| **ENG-F8** | The guild is *unknown*, *confirmed*, *uncertain* or *none*. Nothing is deleted outside *confirmed* | fully | T9, T10 |
+| **ENG-F9** | A refused revision is not asked for again | fully | T17 |
+| **ENG-F10** | Two clients with the same seals, revisions, endorsements and roster show the same data, whatever the order of arrival | fully | T6, T19, T20, T34 |
+| **ENG-F11** | Officers' data never go to a member or on `GUILD` | fully, inside X10 | T27 |
+| **ENG-F12** | Old data enter with their origin declared, never as signed by somebody who did not sign | fully | T29 |
+| **ENG-F13** | The engine says the state of a record: only here, on other computers, newer version missing, in conflict, waiting for an officer, old and unsigned | fully | T28 |
+
+### 5.3 Limits
+
+The traffic and time limits that the tests enforce today stay. None is raised for this work.
+
+| # | Measure | Limit | From | Tests |
+|---|---|---|---|---|
+| **ENG-N1** | Our work in a frame | 2 ms; 0 in a fight. One unit at most 1 ms in the real client | today; the unit is PROPOSAL | T33 |
+| **ENG-N2** | Sent per client at rest, average / busiest | 100 / 200 B/min | today | T30 |
+| **ENG-N3** | Sent with logins and logouts, average / busiest | 500 / 2,048 B/min | today | T30 |
+| **ENG-N4** | Cost of one login for the guild | 10 KB | today | T30 |
+| **ENG-N5** | A change reaches everybody online | 99% within 3 minutes with 1% of the packets lost | PROPOSAL; today up to 25 minutes | T30 |
+| **ENG-N6** | A newcomer sees the data of the pages they open first | 2 minutes with three peers online | PROPOSAL | T31 |
+| **ENG-N7** | Memory of the engine with 5,000 records | not over today's, measured the same way | PROPOSAL | T12 |
+| **ENG-N8** | Saved file | at most 1.5 times today's, without the 14 days of grace and the old data kept for safety | PROPOSAL | T12 |
+| **ENG-N9** | Queues, caches, waiting areas, peers | each has a number (§6.4) and a test that fills it | owner | T13, T14, T24 |
+| **ENG-N10** | Guild size: full comfort / still correct | 100 / 1,000 members | owner / today | T12, T35 |
+| **ENG-N11** | Calls over 16 ms caused by the engine in a 4-hour evening | 0 planned; native calls counted apart | PROPOSAL | T36 |
+
+### 5.4 The defects of M25 as requirements
+
+| Defect of M25 | Requirement | Tests |
+|---|---|---|
+| The vouched row of an author is wrong after a record expires | F3, F10: an expiry never changes or breaks a seal | T5, T34 |
+| Deletions are forgotten after 60 days | F5 | T5, T8 |
+| One of two officers' changes disappears in silence | F6 | T6 |
+| A record missing under a newer one is never asked for, or only from its author | F3, F7 | T2, T3 |
+| A cut transfer is not resumed | F7 | T4 |
+| One refused record blocks its whole batch | F9 | T17 |
+| An honest carrier is blamed (#666) | F1: blame only for a signature that is false | T26 |
+| A missing reading resets the sync, or records are written under another guild | F8 | T9, T10 |
+| Data deleted, or members judged, on one reading | F8 | T9 |
+| The work falls on whoever reads first (#684–#686) | N1, N11: no read builds anything | T32, T33 |
+
+## 6. Architecture
+
+### 6.1 The parts
+
+Every computer is the only one that can speak for what was written on it, and everybody can repeat what it said.
+
+```mermaid
+flowchart LR
+  APP["Modules and pages"] --> FAC["Facade<br/>same calls as today"]
+  FAC --> REV["Revisions<br/>and policies"]
+  REV --> VAULT[("Vault")]
+  REV --> SEAL["Seals"]
+  SEAL --> VAULT
+  GAME["Game API"] --> GUILD["Guild session<br/>and roster picture"]
+  GUILD --> AUTH["Authority<br/>keys and rights"]
+  WIRE["Wire"] --> GATE["Gate<br/>checks in order"]
+  AUTH --> GATE
+  GATE --> REV
+  GATE --> SEAL
+  SEAL --> GOSSIP["Gossip<br/>who lacks what"]
+  GOSSIP --> EXCH["Exchange<br/>ask and answer"]
+  EXCH --> WIRE
+  GOSSIP --> WIRE
+```
+
+Nothing calls back up: a lower part reports with a typed event that says *what* changed. The executor of SPEC-28 §8 and the diagnostics serve all the parts.
+
+"Never" is the rule that a test checks (T32). The interfaces are PROPOSAL.
+
+| Component | Responsibility | Interface | Never |
+|---|---|---|---|
+| **Guild session** | one state of the guild, with proofs (§10.2) | `State()`, `May(action)`, `Key()` | deletes; acts on one reading |
+| **Roster picture** | one numbered, unchangeable picture of the members, built in slices | `Current()`, `Member(guid)` → *officer / member / unknown / gone* | is built by whoever reads it |
+| **Authority** | keys, which character each key speaks for, rights of now, endorsements | `WriterOf(key)`, `MayWrite(writer, set, revision)` → *yes / no / not known* | takes the sender for the author |
+| **Revisions** | order of versions, concurrent versions, the policy of each set | `Write(set, id, body)`, `Heads(set, id)`, `View(set)` | chooses in silence in a *review* set |
+| **Seals** | builds and checks the signed lists | `Sign(shelf)`, `Listed(writer, shelf)`, `Missing(writer, shelf)` | says anything about another's revisions |
+| **Vault** | keeps revisions, seals, marks; versions of the saved file | `Put`, `Read`, `Iterate(budget)` | knows the network or the game |
+| **Retention** | end dates, compaction, limits of each set | `Sweep(budget)` | runs outside *confirmed* |
+| **Gate** | the only way in: shape → signature → key → right → policy | `Offer(message)` → *taken / wait (reason) / refused (reason)* | writes before the last check; asks for data |
+| **Gossip** | beacons and lines: finds who lacks what | `Differences()` | sends records |
+| **Exchange** | asks, answers, resumes; one answer for many | `Want(list)`, `Serve(want)` | trusts what it carries |
+| **Peers** | who is here, what each one costs or owes | `Present()`, `Budget(peer)` | gives trust |
+| **Wire** | packets, prefixes, pace, lockdown | `Send(type, data, lane)` | reads the content |
+| **Facade** | today's calls on top of the new parts | `Store:*`, `STORE_CHANGED` | has rules of its own |
+| **Importer** | M25's data, once (§11); removed later | `Preview()`, `Import()` | writes the old tables |
+
+Two small services share Wire and Gate: **Ephemeral** (short-lived data sent first hand, as the group listings and the rallies) and **Direct** (messages between two players: votes, receipts, applications). They have no seals, because nobody carries them.
+
+### 6.2 Four things with four lifetimes
+
+| Lifetime | What | Guild in doubt | Change proven |
+|---|---|---|---|
+| **Player** | key, own revisions | kept, nothing sent | kept with the guild they were written in |
+| **Guild** | seals, revisions, marks, endorsements | kept, read only | parked untouched |
+| **Peer** | presence, budgets, failures | kept | dropped |
+| **Transfer** | open requests, partial answers | paused | dropped: the next comparison finds the gap |
+
+### 6.3 The four main paths, and the rules of all
+
+- **A player writes.** Revision created and shown at once → after 5 s one seal for all the changes of that shelf → sent together with the new revisions.
+- **A revision arrives.** Shape and size → is it in a seal already checked? → right → policy → Vault → event. If it came first hand, it is shown while its seal waits to be checked, and it is not passed on before that.
+- **A client comes back.** One beacon → the others say which lines differ → seals of the changed lines → list of the missing revisions → asked for, the most useful first.
+- **The guild is uncertain.** The Wire holds, the Exchange pauses, writes go on locally. At the return: one beacon.
+
+Rules that hold everywhere:
+
+1. **Any message may be dropped, at any point, with no harm but time.** So every queue may be limited, and the answer to overload is always to drop and compare again later.
+2. Absence in a *peer's* data proves nothing. Only the writer's own signed list says what is valid.
+3. What can be computed is never sent as a fact and never compared between clients. M25 compared fingerprints that depended on each client's own rules: the origin of three of the defects of §5.4.
+4. A question has three answers: yes, no, not known yet. "Not known" waits; it never refuses and never deletes.
+5. Every refusal has a reason, a counter and a decision: ask again or never.
+
+### 6.4 Limits of every queue and cache
+
+PROPOSAL, to be confirmed by M29.5. "Full" says what goes.
+
+| What | Limit | Full |
+|---|---:|---|
+| Messages received, waiting to be decoded | 100 or 128 KB | beacons and lines first, then units: all come again |
+| Seals waiting to be checked | 256; 16 per sender | the sender's oldest |
+| Revisions waiting for a key or a right | 1,000 or 512 KB, saved | oldest first; asked for again later |
+| Own changes not sent yet | no limit: they are saved records | – |
+| Send queue, control / data | 20 / 60 packets | data stop being produced |
+| Open requests | 4 groups; 1 stream per provider | wait |
+| Peers | 200 | the one not heard for the longest time |
+| Open seals of one writer and shelf | 16 | the others wait, reported, until the writer joins them; none is dropped |
+| Sessions known by a writer | 500 | the oldest are taken as known (§8.4) |
+| Names in a revision | 200 | the change is refused with a reason; **never cut** |
+| Active keys per character | 4 | an officer has to confirm a fifth |
+| Refused revisions remembered | 1,000 per guild | oldest: one more request |
+| Unsolved differences remembered | 500 | oldest: one more exchange |
+| Content kept for grace | 14 days, 1 MB | oldest first |
+| Entries in one seal | 2,000, in pages of about 24 | the change is refused with a reason |
+
+## 7. Cost and size
+
+### 7.1 Cost
+
+ESTIMATE from ENG-V5, for a guild of 60 authors with 5,379 records. 2 ms per frame at 60 fps give 120 ms of work a second.
+
+| Work | Amount | Work time | Elapsed |
+|---|---|---:|---:|
+| First complete check of the seals | 120 × 15.2 ms | 1.8 s | 15 s |
+| The same with one signature for each record | 5,379 × 15.2 ms | 82 s | 11 min |
+| Fingerprints of all the records, once | 8 blocks each | 13 s | 108 s |
+| Lists inside the seals | 170 KB | 0.8 s | 7 s |
+| A changed line, for everybody else | one check and its list | 16–20 ms | about 10 frames |
+| Steady: 5 changed lines a minute in the guild | | 0.1 s a minute | 0.2% of the time |
+
+Memory and disk, ESTIMATE: 31 bytes per record in the lists, about 90 bytes per seal and up to 1.5 KB of known sessions per writer, about 100 bytes per record for its version. The saved file grows from 2.3 to about 3.2 MB, plus at most 1 MB of grace. During the safety period the old data stay beside it.
+
+### 7.2 Simpler, measured
+
+Today `Sync`, `Store`, `Vouch`, `Manifest`, `Transport`, `Codec` and `Executor` are 8,992 lines (counted at `v0.25.3`), with cycles between them and one state table of about 60 fields. Targets, PROPOSAL:
+
+- at most 6,500 lines for the same job, signatures included; no file over 600;
+- no cycle (T32);
+- each component can be tested alone, with fakes for its neighbours;
+- one way in, one rule of validity for all the sets.
+
+If M29.6 ends over these numbers, the design failed its own purpose, and that is said openly.
+
+## 8. The data
+
+### 8.1 A revision
+
+| Field | Bytes | Content |
+|---|---:|---|
+| `set`, `id` | – | the record |
+| `author` | 9 | GUID of the character that acts |
+| `writer` | 8 | first 8 bytes of SHA-256 of the key |
+| `stamp` | 5 | server time in 1/64 s; always higher than the writer's previous one |
+| `session` | 3 | |
+| `names` | 8 each | **the revisions it replaces**: the first 8 bytes of their leaves |
+| `ends` | 2 | day after which it is valid for nobody; 0 = no end |
+| `kind` | 1 | value or **deletion mark** |
+| `body` | – | the module's fields, as today |
+
+Its **leaf** is SHA-256 of the canonical form of all these fields, cut to 16 bytes.
+
+- Canonical form: one way only of writing numbers, text and keys, in byte order, the same on every client language.
+- *Why 16 bytes are enough:* to forge another's revision one must match a given leaf (2^128 attempts). Two own revisions with the same leaf need 2^64, and would only deceive about oneself. A name of 8 bytes that hits another's revision by design needs 2^64 attempts too, and gives no more than a deletion would: the right to write that record is needed anyway.
+- Nobody can name a revision that does not exist yet. So a writer can neither block future changes nor make two revisions replace each other.
+- No field is derived by the receiver: two clients never compute different leaves.
+
+**Which revisions are named.** Those the writer sees as current, and those they name in turn, as long as some seal still lists them. In practice one for each key that changed the record and did not come back to it. In the sets that only officers write, a name stays 90 days more, so that an officer's confirmation from an old file cannot bring back what was replaced. **The list is never cut.** Over 200 names the client refuses the change and says why.
+
+### 8.2 A seal
+
+| Field | Bytes | Content |
+|---|---:|---|
+| guild, shelf, writer | 8 + 1 | the guild is in the signed text, not on the wire |
+| `stamp`, `session` | 8 | the seal's own moment |
+| `count`, pages | 3 | |
+| signature | 64 | Ed25519 on all of it, on the fingerprints of the list pages and on the sessions known |
+
+**The list.** One entry of 31 bytes for each revision: set, record tag (4), leaf, stamp, session, end day. It is kept as it was signed. A record that ends does not change it, so a seal never becomes wrong with time.
+
+- It is divided in **pages of about 24 entries**, chosen by the leaf. Each page has its own fingerprint: a long list is sent, checked and resumed page by page, and one change touches one page. How a list grows to more pages is fixed in M27.2.
+- The record tag tells *which* record is missing, when a revision is listed and nobody has it.
+
+**The sessions known.** 3 bytes for each earlier session whose final file this computer loaded: it is *complete*. For a session seen only through the others (a crash, a copied computer), also the last moment seen. Up to 500.
+
+A seal **knows** a moment if it belongs to a complete session, to a seen one up to that moment, or to its own.
+
+### 8.3 When a revision is valid
+
+Four rules, the same for all the sets.
+
+1. **A seal is closed** when a newer seal of the same writer and shelf knows its moment.
+2. **A revision is listed** when an open seal lists it and no other open seal that knows it leaves it out; or when a present officer endorses it and its writer is no longer an officer (§10.4). In both cases only until its end day.
+3. **It is authorised** by the rule of its set and the roster of now, or by that endorsement. **Never by the memory** of having accepted it.
+4. **It is current** when it is listed, authorised, and no other listed and authorised revision names it.
+
+And one rule for who signs:
+
+> A writer leaves out of their list only what **they** replaced or ended. A revision replaced by **somebody else** stays listed.
+
+So if the other's change turns out not to be authorised, the earlier version is still there. The price is one entry and one name, 39 bytes.
+
+| Event | What happens |
+|---|---|
+| Crash: the computer is back at yesterday's file, others hold today's seal | The new seal does not know the lost session. Both stay open. The computer takes its data back and signs one list with both |
+| A backup of a year ago is put back | The others' newer seal knows the old sessions and leaves the deleted things out: they do not return |
+| The saved files are copied to a second computer, with the key | Two sessions that do not know each other: both stay, then they are joined |
+| The file is lost | New key, announced by the character. The right belongs to the character, not to the key |
+| A change by somebody who was demoted at once | Not authorised without endorsement: the previous version is current again |
+
+### 8.4 How these rules were tried
+
+**MODEL** (`tools/bench/sync_models/validity_model.py`): random histories of five players, with logouts, crashes, copied computers, old backups, lost files, long absences, promotions, demotions and 20% of the transfers lost; then everybody meets. The judge uses what each computer really knew, which the rules never read.
+
+| Rules | Histories | Result |
+|---|---:|---|
+| the first version | – | refused by an independent review: it lost data and brought deletions back in cases its own model could not see |
+| the second, before its last two corrections | 4,500 | replaced revisions back in 4: old confirmations by an officer with a file from long ago |
+| **the rules of §8.3 and §8.6** | 4,500 | **no violation** |
+| with the names cut to two | 100 | replaced revisions back in 33 |
+| with every deletion mark dropped at the next seal | 100 | replaced revisions back in 18 |
+| with acceptance by memory | 100 | clients disagree in 40 |
+| with replaced revisions left out of the list | 100 | data lost in 1 |
+
+The last four show that the judge sees the mistakes. The model proves nothing about the code: its histories become T34. **Not in the model:** revocation of keys, the 500 sessions, the 90 and 14 days, sizes, real messages. The corrected rules have **not** had a second independent review: M27.7 asks for it.
+
+**Two losses accepted openly:**
+
+- If everybody who held a revision loses it, it is lost (ENG-X1). The seal still names it. The page shows the previous version if it is still here, marked "a newer one exists, nobody has it". After 30 days its writer's computer takes it out of the list.
+- Beyond 500 sessions with changes (months of daily play), the oldest are taken as known. A crashed session that met nobody in all that time would then count as seen.
+
+### 8.5 Concurrent revisions
+
+Two revisions are concurrent when neither names the other. Each set has one **policy**. "First" and "newest" are always by `stamp`, then by leaf, never by arrival, or two clients would disagree.
+
+First proposal for the 48 sets of `Net/Store.lua`, to be checked one by one in M26.2:
+
+| Policy | Rule | Sets |
+|---|---|---|
+| **own** | one account owns the record: the newest of its revisions counts | `accounts`, `contacts`, `recipes`, `coplay`, `bank`, `addons`, `avail`, `wish`, `gstats`, `quests`, `mentor`, `timeline` |
+| **append** | written once: the first valid one counts | `likes`, `ballots`, automatic entries of `legacy` |
+| **union** | the contents are joined | `recipecat` |
+| **steps** | fixed order of states, as today | `bankreq`, `orders`, `board`, `auction`, `gapp`, `trials` |
+| **review** | all stay, the interface says so, an officer settles | `onotes`, `handbook`, `guildcfg`, `ocfg`, `goals`, `news`, `motd`, `polls`, `raidev`, `season`, `builds`, `buildkit`, `gprofile`, `glogo`, `gcat`, `community`, `bingo`, `quiz`, `santa`, `addonpins`, `absence`, `seclabel`, `gblock` |
+| none | `secwatch` keeps only a local choice of copies (SYN-71) and gets a study of its own in M26.2; `groups` and `rally` are short-lived and use Ephemeral | `secwatch`, `groups`, `rally` |
+
+- In a *review* set one revision is shown until the choice is made, the same on every client (newest), **with a mark that there is another**.
+- To settle is to write a revision that names all of them. Choosing one, joining them by hand and deleting are the same operation.
+- In the *steps* policy the losing revision is also kept until a later one names it.
+
+M26.2 also fixes, for each set:
+
+- **the shelf.** It is fixed by the protocol version. A set that holds both kinds (`bank` has sheets that only officers may see) is split in two, so that the shelf never depends on the content;
+- **what a revision is worth after its author left the guild**: it stays, it goes after some days, or it needs an endorsement;
+- **how a member's own record for the officers travels** (today `absence`): §9.3.
+
+### 8.6 Deletions
+
+| What is deleted | How | Cost |
+|---|---|---|
+| one's own revision, same key | the next list leaves it out | nothing |
+| another key's, also one's own older computer | a **deletion mark** that names it | about 110 bytes |
+
+**A mark lives as long as something it names is still listed by somebody else and has not ended** (in the officers' sets, 90 days more). Then nobody can bring the record back, and the mark goes by itself.
+
+- If the deleted record has an end day, the mark goes that day.
+- If its writer comes back and changes their list, the mark goes.
+- If it has no end and its writer never returns, the mark stays for ever. ESTIMATE: 1,000 of them are 110 KB. M26.2 counts them on the owner's data.
+
+**What replaces or deletes a revision ends no earlier than it does.** Otherwise the old one would reappear. Our client applies it when writing; a modified client that breaks it harms that record, visibly.
+
+| Question | Answer |
+|---|---|
+| A client away for 400 days | brings the old revision; the mark, the end day or the newer list refuses it |
+| An old backup of *everybody's* data | the same, for each writer |
+| The mark arrives before the record | kept: it names the revision, not a place |
+| Nobody online has the mark or the newer list | the record is shown until one of them returns (ENG-X1) |
+
+To have fewer permanent marks, M26.2 proposes an end (for example two years after the last change) for every *review* set where it makes sense; the owner chooses set by set.
+
+### 8.7 Retention
+
+- **14 days of grace.** A revision that was replaced or left out keeps its content for 14 days, and so does the last closed seal of each day. This makes a stolen key repairable (§10.3) and lets a page show the previous version.
+- "The character left" is a statement signed by an officer, with a date. Each client's own observation would differ by hours and make the lists disagree. From that date the retention of each set applies (today 30 days for accounts, contacts, recipes).
+- Officers' notes stay ([SPEC-12 §5.1](SPEC-12-officer-tools.md#51-format)).
+- The data of a guild the player left stay parked and untouched.
+
+### 8.8 What is saved
+
+One new file, `AzerothAccordVaultDB` (PROPOSAL). The engine does not write the present files.
+
+```text
+vault = { format = 1,
+  key = { secret, public },                       -- plain text (ENG-X7)
+  guilds = { [key] = {
+    seals   = { [writer] = { [shelf] = { open seals with their lists } } },
+    revs    = { [leaf] = revision },
+    writers = { [writer] = { public key, characters, how it is known } },
+    refused = { [leaf] = reason },
+    waiting = { ... }, grace, legacy, meta } } }
+```
+
+- `format` grows with each change; a newer format is opened read only by an older addon, as today.
+- At login the lists are checked against their own signed fingerprints, in slices. A damaged page is set aside, counted and asked for again; the rest works.
+- The saved tables are always up to date: at logout only small counters are copied.
+- **Plain Lua tables, or packed text for each group opened when needed?** The second should use less memory and start faster, but costs work at the first read. Not decided: the Vault hides it, and the measure B-D chooses (M27.6).
+
+### 8.9 Invariants
+
+| # | Invariant | Tests |
+|---|---|---|
+| **ENG-D1** | A revision with the same leaf has the same content everywhere | T20, T26 |
+| **ENG-D2** | What is current depends only on seals, revisions, endorsements, end days and the roster; never on the order of arrival, on who delivered, or on what this client accepted before | T6, T7, T34 |
+| **ENG-D3** | A seal speaks only for its own writer | T26 |
+| **ENG-D4** | Content leaves the Vault only when its grace is over after being replaced, left out by its writer or ended, or if it is refused by a right that is *known* | T9, T22 |
+| **ENG-D5** | Two current revisions in a *review* set are always shown as two | T6, T28 |
+| **ENG-D6** | No client ever re-signs another's content as its own without saying so | T29 |
+| **ENG-D7** | No list that decides what is valid is ever cut in silence | T24, T34 |
+
+## 9. The protocol
+
+### 9.1 On the wire
+
+- **Two prefixes**, `AzAccord3` for control and `AzAccord3d` for data (names are PROPOSAL). The rule of one packet a second is for each prefix, so a long transfer never delays a question. Not more than two: the Wiki warns that too much data on several prefixes can disconnect the client.
+- **The unit of cost is the packet of 255 bytes**, not the message. Everything that repeats fits in one packet. No message is over 6 packets: losing one packet loses the message.
+- Header in clear, `3|TYPE|`: an unknown type or version is dropped before decoding.
+- Seals, beacons and lines in a fixed binary form; records in CBOR, with Deflate when it helps; then Base64, or a denser text form (§9.5).
+- In a fight or an instance, as today: control and data wait, nothing is prepared.
+
+| Message | Channel | Content | Size |
+|---|---|---|---:|
+| `INTRO` | `GUILD` | public key, character, version, signature of "this key speaks for this character in this guild" | 1 packet |
+| `BEACON` | `GUILD`, `OFFICER` | 40 sums of 4 bytes over the lines of that audience: members' shelves on `GUILD`, the officers' shelf only on `OFFICER` | 1 packet |
+| `LINES` | `GUILD`, `OFFICER` | for the sums that differ: writer (4), shelf, newest stamp, short hash (4) | 14 B per line |
+| `WANT` | `GUILD`, `OFFICER` | lines or single revisions that are missing, and what is held | 1 packet, normally |
+| `UNIT` | `GUILD`, `OFFICER`, whisper | seal, changes of its list or whole pages of it, revisions | 1–6 packets |
+| `CLAIM` | `GUILD`, `OFFICER` | "I answer this request" (only for answers by whisper) | 1 packet |
+| `EPHEM` | `GUILD` | short-lived data | 1–2 packets |
+| `DIRECT` | whisper | messages between two players | – |
+
+Eight types, in place of the summaries and requests inside `HELLO`, `BHELLO`, `DIGEST`, `REQ`, `REC`, `NACK`, `MANIFEST` and `OHELLO`.
+
+### 9.2 Finding who lacks what
+
+A **line** is one writer and one shelf: the newest stamp and a hash of the open seals. All the clients know all the lines of their audience, also of shelves whose content they do not hold. So **what a client chose not to download never looks like a difference**.
+
+A line must not depend on what one client happens to know:
+
+- it needs a seal whose signature is right, **not** a key already confirmed. A newcomer that cannot judge a writer yet still has the line; only the view waits;
+- the public key travels with the seal when it is asked for;
+- refused revisions, rights and choices never change a line.
+
+```mermaid
+sequenceDiagram
+  participant N as Newcomer
+  participant G as Everybody on GUILD
+  N->>G: BEACON
+  Note over G: those who differ wait a random time;<br/>whoever hears the answer stays silent
+  G->>N: LINES of the sums that differ
+  Note over N: now it knows every writer it lacks,<br/>and the others know what only N has
+  N->>G: WANT, all in one message
+  G->>N: UNIT, each from whoever answers first
+  N->>N: checks seals, compares the lists
+  N->>G: WANT, only the single revisions still missing
+```
+
+Three rules keep it quiet:
+
+1. **Silence if somebody already said it.** A client sends its beacon at a random time, and not at all if it heard two equal to its own from two *different* senders. The interval grows from 60 s to 20 minutes while nothing changes, and returns to 60 s when something does (Trickle, [RFC 6206](https://www.rfc-editor.org/rfc/rfc6206)).
+2. **Random waits of exponential shape** before an answer: few answer early, the others hear it and stop.
+3. **One question for everything**, after a short wait to collect.
+
+**A difference that was talked about and not solved is remembered**, and waits 5 minutes, then 10, then 20, up to 6 hours. It wakes nobody meanwhile.
+
+After an hour without a beacon of its own a client sends one anyway (less often over 100 members, so that the guild stays under two a minute): nobody can keep the others silent with false beacons. This hourly beacon is **not** in the model; it adds about 4 B/min per client at rest (ESTIMATE).
+
+| Wait (PROPOSAL, from the model) | Value |
+|---|---:|
+| first beacon after a login | 10–30 s |
+| before `LINES` | up to 12 s |
+| before `WANT` | up to 10 s |
+| before `UNIT` | up to 25 s |
+| ask again if nothing came | 40 s, then doubled up to 20 min |
+
+### 9.3 Getting a revision
+
+- The seal comes first. It is small, and from then on the client knows the full list: what is missing has a name.
+- **Only differences travel:** "from the list you have, take out these, add these". The signed fingerprints of the pages tell whether the result is right; if not, only the wrong pages are asked for. A page is at most 750 bytes, so one message.
+- `now` shelf: answers on `GUILD`, one serves everybody.
+- `page` shelf: `WANT` on `GUILD`, the first to answer says `CLAIM`, the data go by whisper. With three askers or more, on `GUILD`.
+- `officer` shelf: everything on `OFFICER`, or by whisper between officers if the measure B-O fails.
+- **A member's own record for the officers** (today a declared absence) is a revision on that member's `officer` shelf. The member can neither hear `OFFICER` nor announce the line on `GUILD`, so the client hands seal and revision by whisper to one officer of the roster, and repeats, with growing waits, until that officer's client confirms with a `DIRECT` receipt. From there it is officers' data like the others.
+- A newcomer takes different lines from different peers, at most one stream from each.
+- Order: keys and endorsements, then `now`, then the page that is open, then the rest; newest first. The order has no effect on correctness.
+
+**Each revision can be checked alone:** its leaf is in a signed list. It is written at once, without waiting for the rest.
+
+### 9.4 Interruptions
+
+| What happens | Effect |
+|---|---|
+| Provider gone, packet lost, `/reload` of the receiver | What arrived is kept. The next `WANT` names only the rest |
+| A revision that is in no list here | Dropped, **with no blame**: the sender may have another list, or the packet with the seal was lost |
+| A seal with a false signature | Dropped and counted against the sender: nobody honest forwards a seal without checking it |
+| Nobody has a revision | It stays "known, missing", with its own doubling wait up to 6 hours, also when new peers come. After 30 days its writer takes it out |
+| The same refused revision comes again | Known as refused: not asked for, not checked again |
+| An officer's right is not known yet | The revision waits, saved. No new transfer when the right is known |
+| Queue full | Dropped. The next beacon finds it |
+
+No acknowledgement, no negative answer, no list of who holds what, no chosen provider (the receipt of §9.3 is the one exception, because nobody else can notice that gap). The state of a transfer is the list minus what is held, so it survives anything.
+
+**A request ends** when the revision is taken, refused for a lasting reason, replaced, or ended. Repetitions without a result double their wait.
+
+### 9.5 Traffic
+
+**MODEL** (`tools/bench/sync_models/gossip_model.py`), in the scenario of `Tests/test_sync_sim.lua`: 50 clients, 45 minutes with a login or logout every 30 seconds, a mass login, 25 minutes at rest; 1% of deliveries lost, 1 packet a second. A changed line weighs about 110 bytes of seal and list, plus for each changed revision 30 bytes of heading and its content: the tiny records of that test give about 260–310 bytes, ordinary ones 310–450.
+
+| Measure, B/min | Limit | M25 (FACT, its own simulator) | 310 bytes, 5 seeds | 450 bytes, 3 seeds |
+|---|---:|---:|---:|---:|
+| churn, average | 500 | 334 | 381–404 | **518–644** |
+| churn, busiest client | 2,048 | 1,072 | 667–780 | 976–1,273 |
+| mass login, KB per login | 10 | 8.8 | 2.0–3.5 | 3.1–5.8 |
+| everybody in step after it | 25 min | 956 s | 35–393 s | not noted |
+| at rest, average | 100 | 79 | 2–3 | 5–13 |
+
+| Other runs | MODEL |
+|---|---|
+| A change reaches all 50, 1% lost | half in 49 s, 99% in 109 s, worst 177 s |
+| the same, 5% lost | half in 52 s, 99% in 154 s |
+| One client can **never** accept one writer, at rest | 2 B/min on average, 21 the busiest. Without the memory of unsolved differences: 45 and 254, over the limit |
+| 5% lost, 310 bytes, churn | 488–550: at the limit and over |
+
+**What this says:**
+
+- At rest, for the busiest client and after a mass login the design is clearly better than M25.
+- **The average during continuous logins is worse than today's, and with ordinary records it goes over the limit.** It is the price of the signature (64 bytes for each changed line) and of the list entries. It is the weakest point of the design (ENG-R5).
+- A denser text form than Base64 takes about 20% off: 310 bytes then cost 303–323, and 450 cost 459–485, inside the limit. So the measure B-C is **needed**, not a refinement.
+
+The comparison with M25 is **not** a fair race: the model has no lockdowns, no officers' channel, no codec, and everybody wants everything. The scenario is also extreme: each client leaves every ten minutes. M29.6 measures it with the real code, and stops if the limit is exceeded.
+
+### 9.6 Failure and attack on the discovery
+
+| Case | Answer |
+|---|---|
+| False beacon, to make the others speak | Each sender's beacons count once a minute, and an unsolved difference waits. Nobody is ignored for it: an honest newcomer looks the same |
+| False beacon equal to ours, to keep us silent | Two different senders are needed; the hourly beacon goes anyway |
+| A line with an invented time | Not believed: a line enters only with a seal whose signature is right |
+| A member who invents many writers | One new writer an hour for each sender, 8 for each character of the roster; unconfirmed after 30 days, they go |
+| Flood of `WANT` | Budget per sender; the same answer not twice in 60 s |
+| Flood of false seals | Each costs 15 ms: cheap checks first, 16 waiting per sender, 10 false ones = ignored for 10 minutes |
+| Two halves of the guild that do not hear each other | Both work; the first common client joins them |
+| 1,000 members logging in together | The same beacon for all, so nearly all stay silent. To be proven by T35 |
+
+### 9.7 Properties to prove
+
+| # | Property | Tests |
+|---|---|---|
+| **ENG-P1** | Two clients in step send nothing but rare beacons | T1 |
+| **ENG-P2** | If one client online holds a valid revision that another may hold and wants, it arrives in a bounded number of rounds, with any cut in between | T2, T3, T4 |
+| **ENG-P3** | No cycle of messages without a change of state: every repeated request **and every unsolved difference** has a growing wait | T17, T21 |
+| **ENG-P4** | Losing any single message changes only the time | T4, T11 |
+| **ENG-P5** | The cost at rest does not grow with the number of clients | T1, T35 |
+
+## 10. Guild, keys and rights
+
+### 10.1 Where trust comes from
+
+Only two things are certain, and both come from the game's server: **who is sending** this message, now; and **who is in the guild and with which rank**, now. Everything else is built on them, in one step each.
+
+```mermaid
+flowchart LR
+  SRV["Server: sender, now"] -->|"first hand"| BIND["This key speaks<br/>for this character"]
+  ROS["Server: roster, now"] --> OFF["This character<br/>is an officer"]
+  OFF -->|"one step only"| CERT["An officer confirms<br/>the key of somebody away"]
+  BIND --> CERT
+  BIND --> AUT["Who wrote it"]
+  CERT --> AUT
+  OFF --> RIGHT["May it be accepted"]
+  AUT --> RIGHT
+```
+
+| Question | Answered by | Never by |
+|---|---|---|
+| Who wrote this? | the signature | who delivered it |
+| Is it whole? | the leaf in the signed list | the number of records |
+| Does this key belong to this character? | the character itself, through the server; or an officer who heard it | the character's friends; the key itself |
+| May they write this? | the rule of the set and the roster of now | the date in the revision |
+| They are no longer an officer: is the old change good? | the endorsement of a present officer | the date in the revision |
+
+### 10.2 The guild
+
+| Reading, with guild K known | State | It ends |
+|---|---|---|
+| K | confirmed | – |
+| in a guild, no name | uncertain | never by time: it is never an exit |
+| not in a guild | uncertain | *none* after `EXIT_CONFIRM` with every source agreeing |
+| another name | uncertain | a change after two equal readings and the player's own GUID in the new roster |
+| same name, other realm | uncertain | as above; the same club id means the same guild **[game]** |
+
+With no guild known yet in this login the state is *unknown*.
+
+| Action | confirmed | unknown, uncertain | none |
+|---|---|---|---|
+| send, answer, take in | yes | no: waits, or is dropped and asked for later | no |
+| write own data | yes | uncertain: yes, under K, sent at the return. Unknown, with no K yet: refused with a reason, as today | no |
+| act as an officer | if the roster says so | no | no |
+| delete, sweep, judge others | yes | **no** | no: K is parked untouched |
+
+`EXIT_CONFIRM` is 60 s, PROPOSAL, to be set from the losses measured in M26.6. The roster answers *officer, member, unknown, gone*; "gone" needs two complete pictures at least 60 s apart.
+
+**A guild that changes name** would make every seal worthless, because the guild is in the signed text, and absent authors could not sign again. **[game]** whether it can happen on Forever at all. If it can, the Guild Master's client signs one statement, "this guild was K until now", and the old seals count under the new name. The form is fixed in M28.1 (ENG-R8).
+
+### 10.3 Keys
+
+| Moment | Rule |
+|---|---|
+| **Birth** | one key for each saved file, so one per computer and account. **Officers:** made outside the game by a small program and pasted once (owner, 2026-12-11). **Members:** made in the game, when enough noise was collected. A member who is promoted needs a new key of the first kind before their officer's changes count |
+| **Announcement** | `INTRO`: public key, character, guild, and a signature of exactly that text. Without the signature somebody could claim another's key and pass for their alt |
+| **Same account** | two characters announced first hand with the same key are the same account. For two computers today's mutual list stays (NET-10) |
+| **Confirmation** | a normal record of the internal set `_bind`, on the `now` shelf: key, character, day. Used by whoever never heard the owner. A **member's** key needs one officer; an **officer's** key needs the Guild Master or two officers (decision 9 of §14). The confirmer must be known first hand: one step only, never a chain |
+| **Lost** | nothing to recover: a new key is made and announced. The new key has the character's rights, so it may replace the old records |
+| **Stolen or unknown** | at login a client lists the keys confirmed for its own characters. One it does not know is shown to the player, who can revoke it |
+| **Revoked** | a record of the internal set `_revoke`. It counts when it is heard **from the character itself** (the game's sender name), or when it is signed by who may confirm that key. **The signature of another key of the same character is not enough**: the stolen key could revoke the good one. It names the key and its **last good seal**. Later seals of that key count for nothing; that one and its list stay valid. Without a good seal nothing of the key is valid |
+| **Member left** | the key stays known, to check old data. It gains no new revisions |
+
+Officers' clients confirm on their own the keys and the revocations that they heard first hand.
+
+**Why the 14 days of grace matter.** A thief can sign one empty list and so take out everything of the victim, on every computer. The content and the last seal of each day are kept for 14 days, so a revocation within that time brings it back. After it, what only the victim had written is lost unless their own computer still has it. An unusually empty list (more than half of at least ten revisions gone) is shown to the player and to the officers at once.
+
+**Private keys are never exported, sent or put in the personal backup.** A lost key costs one new signature, so there is nothing to gain in copying it.
+
+### 10.4 Officers' changes
+
+1. The change is signed by its writer. The character must be an officer **in the roster of whoever looks at it, now**.
+2. When its writer is an officer no more, the change counts only with an **endorsement**: each present officer's client keeps a signed list of the good changes of former officers (internal set `_endorse`). The endorsement is on the **same shelf** as what it endorses, so that a member never sees even the leaf of an officers' record.
+3. An officer's client endorses by itself only what it saw as valid while the writer was an officer, confirmed by a complete roster read **after** the change arrived and at least 60 s later. Its own file must be younger than 90 days.
+4. Until the endorsement arrives, every client shows the earlier version. Nobody relies on "I had already accepted it": with that rule 40 histories in 100 ended with clients that disagreed (MODEL).
+5. A change that reaches the officers only after the demotion is endorsed by nobody alone. They see it under *to review*: endorse or delete.
+6. A former officer cannot spoil their old work: if they leave it out of their list after the demotion, the endorsement holds it.
+7. The endorsement never hides who wrote: "by A, confirmed by B". When A's own seal no longer lists the change, that A wrote it rests on B's word, and the page says so.
+8. If the endorser is demoted as well, the remaining officers' clients endorse again. With a single officer who leaves, the new one's client endorses what it saw as valid as a member.
+
+With no officer online, a newcomer cannot judge old changes (ENG-X4, X5). They wait.
+
+### 10.5 Algorithms
+
+| Need | Choice | Why |
+|---|---|---|
+| Fingerprint | SHA-256, 16 bytes in the lists, whole in the signed text | already written and tested in Accord |
+| Signature | Ed25519 ([RFC 8032](https://www.rfc-editor.org/rfc/rfc8032)), strict profile: no cofactor, only canonical values, no keys or points of small order, one check at a time | small (64 bytes), signing needs no randomness, official test vectors, already measured in the game. No faster home-made variant, no checks in groups |
+| Separation of meanings | each signed text begins with its purpose: `AzAccord/seal/3`, `AzAccord/intro/3` | a signature of one kind is worth nothing as another |
+| Secrecy | none added | the channel decides who hears. Encryption would not protect from the other addons of the same computer (ENG-X7) |
+
+**Randomness.** The key needs 32 unpredictable bytes, once.
+
+- `Hash.RandomBytes` mixes clocks, table addresses, the frame rate and `math.random` in a few milliseconds. Its quality cannot be shown, so it is **not** accepted as it is.
+- Proposal: collect for minutes the fine times of movements, clicks and frames, count each as very little (at most half a bit), and make the key after at least 512 of them.
+- The measure B-K saves the raw readings of many logins, and tells how much they really vary.
+- This is for members only. If it is not convincing, their keys are made outside the game too, like those of the officers.
+
+### 10.6 Who may attack, and what happens
+
+| Attacker | Attempt | Result |
+|---|---|---|
+| Member with a modified addon | writes in another's name | no signature: refused, counted against the sender |
+| | takes another's key for their own | `INTRO` fails |
+| | carries old data | nothing changes: newer seals are known, or the next peer brings them |
+| | hides data | another peer gives them; alone online, not noticed (ENG-X12) |
+| | dates a change in the past | dates do not decide who may write: the names and the rights do. In an *append* set an earlier date wins: M26.2 checks that each of them is written only by who counts the entries, or gives it another policy |
+| | dates it in the future | over 5 minutes ahead it is not taken into the lines (PROPOSAL) |
+| | makes a thousand keys | four per character; unknown keys do not enter the lines beyond the limits of §9.6 |
+| | a change that claims to replace everything | counts only with the right to write that record: it can do no more than a deletion would |
+| | floods | budgets per sender and full queues lose only time |
+| Officer who cheats | confirms a false key for a member who is away | possible; for an officer's key two would be needed. The owner's client notices at its return, and the interface names the officer who confirmed it |
+| | deletes or changes officers' data | it is their right. The name stays; undo is a new revision |
+| Former officer | goes on writing | refused by the roster of now |
+| | keeps what they had | not preventable (ENG-X10) |
+| Other addon on the same computer | reads the key | not preventable (ENG-X7). It can write as that player, or empty their list, until the key is revoked; 14 days to repair it |
+| | speaks as the character, while it is online | not preventable either: it can announce and revoke keys like the player. An officer's confirmation of the right key settles it |
+| Outsider | anything | not in the roster: dropped on arrival |
+
+Only one thing is blamed: a false signature. A revision that is in no list proves nothing, because lists travel at different moments: it is dropped with no penalty, or defect #666 would return.
+
+A list entry for an officers' set inside a seal of another shelf makes the whole seal invalid.
+
+### 10.7 Privacy
+
+- A seal shows how many records a writer has on a shelf, with no content. Officers' data have their own shelf, heard only on `OFFICER`.
+- A key links the characters of one account: the guild sees that already today ([ADR 0006](../adr/0006-account-token-and-always-shared-character-list.md)).
+- Votes stay anonymous: the officer who counts them signs the book, never the voter.
+- Reports hold no name, key or leaf.
+
+### 10.8 Invariants
+
+| # | Invariant | Tests |
+|---|---|---|
+| **ENG-S1** | Nothing enters the Vault as signed if its signature was not checked | T26 |
+| **ENG-S2** | Carrying, forwarding or answering never changes a right | T3, T26 |
+| **ENG-S3** | "Not known" never becomes "no" | T9 |
+| **ENG-S4** | No deletion outside *confirmed* | T9, T10 |
+| **ENG-S5** | A revision keeps the name of its real writer through every carrier, endorsement and import | T7, T29 |
+| **ENG-S6** | The officers' shelf never goes out on `GUILD`, nor in a whisper to somebody the roster does not call an officer | T27 |
+| **ENG-S7** | A right is judged on the roster of now and on endorsements, never on this client's memory | T7, T23, T34 |
+| **ENG-S8** | No key takes away another key of its character by its signature alone | T25 |
+
+## 11. Migration from M25
+
+The importer is apart from the engine and is removed when it is no longer needed.
+
+### 11.1 Principles
+
+1. **The old files are only read.** `AzerothAccordDB` and `AzerothAccordSyncDB` are never written by the importer or by the engine. The modules go on writing in `AzerothAccordDB` what is not synced, as settings.
+2. **Old data are not trusted because they are old.** Each record enters with an origin that says what is really known.
+3. The same import twice changes nothing.
+4. First a preview with numbers and reasons, then the import.
+5. Nothing of the old data is deleted without a separate word of the owner, also years later.
+
+**What M25 can prove: nothing durable.** A record has the GUID of an author, but no signature. It was checked when it arrived, and that check was not kept with the record. A stored record of somebody else is *what this computer holds*, not *what the author wrote*.
+
+### 11.2 Four classes
+
+| Class | Which | Enters as | Seen as |
+|---|---|---|---|
+| **A. Mine** | the author is a character of this account, and this computer's file has it | a signed revision of mine | normal |
+| **B. Mine as an officer** | the same for officers' sets, and the roster says officer now | a signed revision of mine | normal |
+| **C. Of others** | everything else that passes the checks | an **old record**: no signature, kept apart from the revisions | "old data, not signed" |
+| **D. Refused** | wrong shape, no right, ended, dated in the future, too big, deleted | not imported; counted by reason; still in the old file | only in the report |
+
+- Classes A and B keep their original time and are marked as imported.
+- **An imported revision never wins over a later old record.** If this computer, or an officer, holds a class C version of the same record with a later time, or a later step, the two are a conflict for an officer. *Example:* X wrote a page, Y improved it and left; X's old file must not bring the first version back.
+- Class C is replaced only by a **new** signed revision of that record, written after the change-over.
+- An author who comes back signs their own data from their own file. For a lively guild most of class C goes away in days by itself.
+
+### 11.3 Old records of authors who do not come back
+
+The handbook of a former Guild Master, old likes, notes of former officers.
+
+- An officer may **endorse** an old record: "this is what I hold", signed by the officer. The author is shown as *claimed*, with the officer's name beside it. It never becomes a signature of the author.
+- The fingerprint of an old record is computed from its old content, so two officers with the same copy endorse the same thing. Different copies are a conflict, settled by hand like any other.
+- The officer's client proposes the list; one look and one click for each set, not for each record.
+- **Window: 30 days** from the change-over (decision 5). Afterwards class C is closed. Class A is still accepted when an author returns, but in the sets that officers settle it goes to *to review* first: its deletion may be one that M25 forgot.
+- *Why a window:* an old record deleted more than 60 days ago may still be in somebody's file, and M25 has already thrown its mark away. No rule can recognise it. The officer's look is the only filter.
+
+### 11.4 Special data
+
+| Data | Rule |
+|---|---|
+| Deletions still marked in M25 | imported first. They refuse the old records they name |
+| Likes | class C with endorsement: the book belongs to the officers. The saved salts are **copied**, never recomputed: without them a like could be given twice |
+| Bank sheets, co-play, availability, census, activity | not imported from others when they would end within 30 days: they are made again alone |
+| Requests and orders still open | imported with their state. A quiet day for the change-over is better |
+| Records that wait for another record | after it |
+| Short-lived data | not imported |
+| Personal data (Personal section, to-do, blacklist) | not touched: another file, another owner |
+| Other guilds known to the account | prepared when that guild is entered, not before |
+
+### 11.5 The change-over and the way back
+
+```mermaid
+flowchart LR
+  A["Side by side<br/>new engine listens and computes,<br/>M25 decides"] --> B["Preview<br/>numbers and reasons"]
+  B --> C["Change-over<br/>the whole guild,<br/>one version"]
+  C --> D["Window<br/>30 days of endorsements"]
+  D --> E["M25 code removed,<br/>old file kept"]
+```
+
+1. **Side by side**, only on the owner's test clients: both engines run, the new one on its own prefixes. Every day a report compares what they would show, record by record.
+2. **Preview** on a copy of the real file: classes by set, conflicts, size, time.
+3. **Change-over** (decision 4). New prefix: the two engines cannot hear each other. A version-3 client sends on the old prefix only the "newer version" notice that M25 already understands, as M25 did for its own predecessor.
+4. Members who have not updated see their last data and the notice. Their changes made in the meantime stay in their file, and enter as class A when they update.
+
+| Going back | How |
+|---|---|
+| While side by side | turn it off. Nothing depends on it |
+| After the change-over | install the previous version: it finds its own file **as it was on the day of the change-over** |
+| What is lost going back | everything written with the new engine. It cannot be turned into M25 records of *others*: M25 would refuse them. Own records can be written again |
+
+So the change-over is the one step with a price, and it needs the owner's word given for that step alone.
+
+## 12. Tests and measures
+
+### 12.1 Rules
+
+- A test exists **before** the code it checks, and is seen to fail. The number of the requirement is in its name.
+- An estimate is never reported as a measure. What was not run is said.
+- Traffic is judged on at least five seeds, time in the real client.
+- Heavy runs only when the owner is not playing.
+- No limit of §5.3 is raised to make a test pass.
+
+| Level | What | Runs |
+|---|---|---|
+| L1 Units | one component with fakes for its neighbours | at every change |
+| L2 Vectors | canonical form, SHA-256, SHA-512, Ed25519, seals: the same bytes in Lua and in a second implementation in Python | at every change |
+| L3 Histories | the random histories of the model, on the real Lua code, with the judge that knows what each computer really saw; each rule is also switched off, to prove that the judge notices | 300 at every change, 20,000 before each approval |
+| L4 Cuts | every path stopped after each step: message lost, crash, `/reload`, guild in doubt | at every change |
+| L5 Simulator | complete clients, 4 to 50; 1,000 in the long tests | before each approval |
+| L6 Real client | two or more accounts, with written steps | M26.6, M28.1, M30.4, M31.3, M31.4 |
+
+### 12.2 The tests
+
+`ENG-T…`, cited above without the prefix. All the files are new, except `test_large_guild` and `test_sync_sim`.
+
+| # | Scenario | Passes if | Step | File `Tests/test_…` |
+|---|---|---|---|---|
+| **T1** | Two clients in step, then fifty | only beacons, and no more for a larger guild | M29.2 | `engine_discovery` |
+| **T2** | Any part of 100 revisions missing, also old ones under new ones | exactly those travel | M29.3 | `engine_transfer` |
+| **T3** | Author and officers away, one member online | complete, for members' data | M29.3 | `engine_transfer` |
+| **T4** | Cut after every packet | the rest arrives, nothing twice, inside the traffic limits | M29.3 | `engine_transfer` |
+| **T5** | Away 30, 100, 400 days; records that ended meanwhile | same view as the others, every seal still right | M27.4 | `engine_deletions` |
+| **T6** | Two officers change the same record, in every order of arrival | both are shown to all, until a third revision | M27.5 | `engine_policies` |
+| **T7** | Officer demoted: changes before, after, dated back | §10.4, and the same view on all | M28.5 | `engine_authority` |
+| **T8** | Deletion before the record; a backup of two years | does not come back | M27.4 | `engine_deletions` |
+| **T9** | Roster or guild missing, partial, without rights, for 5 to 600 s | nothing deleted, nobody judged | M28.1, M28.2 | `engine_guild`, `engine_roster` |
+| **T10** | Change of guild, exit, return | data apart; the return finds all | M28.1 | `engine_guild` |
+| **T11** | `/reload` and crash at every step | nothing lost that another client had; the file opens | M27.6, M29.3 | `engine_vault`, `engine_transfer` |
+| **T12** | 500 members, 25,000 records; 5,000 for memory and file | limits N1, N7, N8 | M27.6, M30.6 | `engine_vault`, `large_guild` |
+| **T13** | Broken, huge, too deep, unknown messages | dropped with a reason, no error | M28.6, M29.1 | `engine_gate`, `engine_wire` |
+| **T14** | Floods of each type | the others go on; queues inside their limits | M29.5 | `engine_limits` |
+| **T15** | Copied computer with the same key, both online; a session number that the file already knows | both sets of data stay; the number is drawn again | M27.3 | `engine_validity` |
+| **T16** | Key lost, key revoked, unknown key on one's own character | §10.3 | M28.3, M28.4 | `engine_keys` |
+| **T17** | One refused revision in each position of a group | the others enter; never asked for again in two hours | M29.3 | `engine_transfer` |
+| **T18** | Guild split in two halves, then one common client | all the same | M29.2 | `engine_discovery` |
+| **T19** | Clock of a client wrong by one day | its data wait or keep their order; nothing of others is lost | M28.6 | `engine_gate` |
+| **T20** | Mixed addon languages, Lua and Python | same leaves | M27.1 | `engine_revision` |
+| **T21** | A client that can never accept one writer | the guild stays silent at rest | M29.2 | `engine_discovery` |
+| **T22** | A stolen key signs an empty list; revoked after 1 and 13 days | everything is back | M28.4 | `engine_keys` |
+| **T23** | An officer's confirmation from a file of a year ago | brings nothing back | M28.5 | `engine_authority` |
+| **T24** | Every limit of §6.4 reached and passed | what the table says, and a counter; a test that never reaches its limit fails | M29.5 | `engine_limits` |
+| **T25** | The stolen key signs a revocation of the good one, carried by others | refused; the same words from the character itself are taken | M28.4 | `engine_keys` |
+| **T26** | Forged author, changed content, another's key claimed, a signature used for another purpose, an honest carrier of refused data | refused at the Gate; only the false signature is blamed | M28.6 | `engine_gate` |
+| **T27** | Every byte sent in every run of the simulator | no officers' data, line or leaf on `GUILD` or to a member; a member's absence reaches the officers | M29.4 | `engine_services` |
+| **T28** | The states of ENG-F13 on a page | the right words for each, in the nine languages | M30.4 | `engine_states` |
+| **T29** | The import (§12.3) | all its checks | M31.1, M31.2 | `engine_import` |
+| **T30** | 50 clients of `test_sync_sim`, both engines, five seeds | limits N2–N5 | M29.6 | `sync_sim` |
+| **T31** | A newcomer with 5,379 records and one, three, five providers | limit N6 | M29.6 | `engine_transfer` |
+| **T32** | The source itself: who refers to whom, who writes in the Vault, what a read does | one way, one entrance, no read that builds | M28.6, M30.1 | `engine_gate`, `engine_facade` |
+| **T33** | Every job of the engine on a fake clock with the costs of ENG-V5 | no unit over the cap, also with 25,000 records | every step | each file |
+| **T34** | Random histories (L3) | no data lost, nothing deleted back, every client agrees | M27.3, again in M28.5 | `engine_validity` |
+| **T35** | 1,000 clients logging in together | the limits of the long test | M29.5 | the long tests |
+| **T36** | An evening of 4 hours with the engine on | limit N11, read in `/accord debug` | M31.3 | real client |
+
+**Property checks in every simulator run:** at the end all the clients that may see a shelf agree; no record of another guild; nothing signed whose signature was not checked; no officers' data on `GUILD`; no request repeated without its wait.
+
+M25's tests of behaviour are sorted in M26.2 into three lists: *must still pass*, *rewritten for a new rule* (with the reason), *no longer meaningful*. None disappears without a line.
+
+### 12.3 Checks of the import
+
+- Count in = count out: A + B + C + D equals the records in the old file, for each set.
+- SHA-256 of the old files before and after: equal (offline, on copies).
+- Second run: no change. A cut at any point: the next start goes on or starts again, with the same result.
+- A file with false records added by hand: none becomes signed by somebody else.
+- Two officers with different files: the same final view on both.
+- An author with an old file against a later version by somebody who left: a conflict, never a silent return.
+
+### 12.4 Measures
+
+The measures in the game are commands inside Accord (`/accord measure`, M26.3 and M26.5), started only by hand.
+
+| Id | Question | Where | Decides | Goes on if (PROPOSAL) |
+|---|---|---|---|---|
+| **B-W** | real pace on `GUILD`, `OFFICER`, whisper; result codes; bytes allowed | **game**, 2 accounts | the whole plan of transfer | at least 0.8 packets a second on `GUILD`, 2 by whisper |
+| **B-O** | does `OFFICER` carry addon messages **only** to officers? That it carries them is known: on the owner's client its own message comes back (FACT, `/accord debug`) | **game**, 3 characters | officers' shelf | yes; otherwise whispers |
+| **B-V** | Ed25519 check cut in steps: longest step, total | **game**, also a modest computer | signatures | total under 25 ms (40 on the modest one), each step under 1 ms |
+| **B-S** | signing, key creation | **game** | the 5 s batch | signing under 20 ms |
+| **B-K** | how much the noise for the key really varies | **game**, 50 logins; analysis outside | how keys are born | at least 256 bits by a careful estimate; otherwise members' keys are made outside too |
+| **B-G** | what is missing, and for how long, when the guild is lost; club id; server clock | **game**, some normal evenings | `EXIT_CONFIRM`, time rules | measures for each source |
+| **B-D** | tables or packed text: file, login, memory, first page | offline, then **game** | form of the Vault | the better one on two of three measures, and none over N7–N8 |
+| **B-C** | CBOR + Deflate + Base64 against a denser text form | offline, then **game** | coding | gain over 15% with no unit over 1 ms. **Needed** for N3 |
+
+### 12.5 Stop rules
+
+The work stops and comes back to the owner if:
+
+1. B-V or B-K fails: the signatures fall back to ENG-R1;
+2. after two rounds of tuning a traffic limit is still exceeded;
+3. a random history shows lost data and no rule explains it;
+4. the new engine ends larger than the old one;
+5. the two engines side by side show differences that cannot be explained one by one.
+
+## 13. Risks not settled
+
+| # | Risk | Found out by | If it goes badly |
+|---|---|---|---|
+| **ENG-R1** | Signatures are too slow on modest computers, or cannot be cut in small steps | B-V, B-S | The same engine with today's kind of guarantee (a seal counts only when an officer or the author said it): F2 becomes partial, and ENG-X5 returns at every change |
+| **ENG-R2** | The randomness of the keys is weak | B-K, and a review by somebody who knows the subject | Members' keys made outside the game too |
+| **ENG-R3** | `OFFICER` also reaches members on Forever | B-O | Officers' data by whisper between officers, with more traffic |
+| **ENG-R4** | A mistake in our own signature code | Official test vectors, a second implementation (M26.5) | No signature is trusted before that |
+| **ENG-R5** | **Traffic while people log in and out all the time** (§9.5) | B-C first, then T30 | The gates stop the work; the choice is then the owner's: fewer sets in `now`, or longer waits |
+| **ENG-R6** | A rewrite loses rules that M25 learned in the field | The three lists of M26.2 | M27 does not start |
+| **ENG-R7** | Months with two engines in the source | The milestones have an end for the old one | Stop and compare the costs at each milestone |
+| **ENG-R8** | A guild that is renamed, or closed and founded again with the same name: no unique id in the API dump | **[game]** | The statement of §10.2, by hand |
+| **ENG-R9** | The rules of validity. The first version was wrong, and its own model did not see it | T34, and the review of M27.7 | M28 does not start |
+| **ENG-R10** | Officers do not paste their key, and their changes do not count | the preview of M31.3 says who has none | The change-over waits until every active officer has a key |
+
+## 14. Decisions of the owner
+
+| # | Question | Answer | What the other answer would have cost |
+|---|---|---|---|
+| 1 | Sign the data of every member, or only the officers' changes? | **Every member** (owner, 2026-12-13); final with the measures of M26.6 | the members' data could not be checked with their author away. If the measures fail: ENG-R1 |
+| 2 | How long does a deletion mark live? | **As long as the deleted record could; for ever only if it has no end date** (owner, 2026-12-13) | always for ever: a larger file. A fixed time: deleted records can return (ENG-X3) |
+| 3 | Does M25 get other corrections? | **Only the officers' salts (M26.4), because nobody can rebuild them** (owner, 2026-12-13) | none: a copy of the SavedVariables by hand |
+| 4 | How does the guild change over? | **Everybody on one day** (owner, 2026-12-13) | two engines side by side for weeks: double traffic |
+| 5 | Old data of absent authors? | **Only with an officer's confirmation, for 30 days, labelled as old and unsigned** (owner, 2026-12-13) | not at all: the handbook and the likes of who left are lost. Without a limit: forgotten deletions can return |
+| 6 | Who settles a conflict? | **Any officer** (owner, 2026-12-13) | only the Guild Master: conflicts wait for one person |
+| 7 | When does `v1.0.0` come? | **After the change-over** (owner, 2026-12-13) | before: a version 1 with a protocol about to be thrown away |
+| 8 | The key is saved in plain text on the player's computer, where every addon can read it | **Accept it and say it in the manual** (owner, 2026-12-13) | there is no alternative inside an addon: without it, no signatures |
+| 9 | Who confirms the key of an **officer** who is away? | **The Guild Master, or two officers** (owner, 2026-12-13) | one officer: simpler, but one dishonest officer can invent another |
+
+The steps are in the milestone files: [M26](../roadmap/M26-engine-foundations.md) rules and measures, [M27](../roadmap/M27-engine-data.md) data, [M28](../roadmap/M28-engine-guild-keys.md) guild, keys and rights, [M29](../roadmap/M29-engine-exchange.md) discovery and transfer, [M30](../roadmap/M30-engine-addon.md) the addon, [M31](../roadmap/M31-engine-changeover.md) migration and change-over.

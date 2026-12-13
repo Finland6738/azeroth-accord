@@ -39,7 +39,7 @@
 ## M29.4 — Officers' data, short-lived data, direct messages
 - Branch: `step/m29-4-services`
 - Depends on: M29.3
-- Scope: the officers' lists and beacons only on `OFFICER` (or the way chosen in M26.6); the short-lived sets (group listings, rallies) first hand; the messages between two players (votes, receipts, applications, quiz, equipment) on the new packets.
+- Scope: the officers' lists and beacons only on `OFFICER` (or the way chosen in M26.6); a member's own record for the officers (a declared absence) by whisper to one officer, until it is confirmed; the short-lived sets (group listings, rallies) first hand; the messages between two players (votes, receipts, applications, quiz, equipment) on the new packets.
 - Done when:
   - [ ] No officers' byte on `GUILD` or to a member in any run of the simulator.
 - Tests: new `Tests/test_engine_services.lua`.

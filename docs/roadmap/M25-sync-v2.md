@@ -17,7 +17,7 @@ It comes from the owner's session of 2026-12 (guild of about 70, 10–14 clients
 3. **Levels:** *always* is the narrowest: client presence, `accounts`, and what raises a notice that must arrive (bank requests, applications, raid events, gatherings, announcements). Everything else is on request.
 4. **Fingerprint:** 128 bits.
 5. **Pause:** in an instance and in combat, always on. In flight and on transports only if the client reports them reliably (checked in the dump `../WoW-Addons/docs/api.json` and in game); otherwise left out.
-6. **Release:** `v0.25.0` ([ADR 0020](../adr/0020-one-version-per-milestone.md)), with the notice that the whole guild must update together. `v1.0.0` moves to after M25.
+6. **Release:** `v0.25.0` ([ADR 0020](../adr/0020-one-version-per-milestone.md)), with the notice that the whole guild must update together. `v1.0.0` moves to after M25 (since 2026-12-13: after M31, [ADR 0048](../adr/0048-new-sync-engine-immutable-versions-lists-signed-by-each-writer.md)).
 
 7. **Vouching and upgrade rules** (added 2026-12-07, owner-approved, SPEC-28 §4 and §9): only the author, an alt or an officer of the receiver's roster vouches, and only when the authenticated sender of the message is the voucher (SYN-16…SYN-19); the upgrade does not rely on a notice: new addon prefix, explicit version, incompatible messages dropped before parsing, an automatic backup at the first v2 start, a migration phase, recovery for late updaters (SYN-33, SYN-34, SYN-60…SYN-64).
 
@@ -111,7 +111,7 @@ Rules for every step: one pull request, with its tests; no step starts before th
   - [x] The checklist exists and the docs are up to date. **Done (2026-12-09):** [docs/checklists/M25.md](../checklists/M25.md); the officers' list of old clients (`Net/Upgrade.lua`, an Action Center line and one notice, five texts in the nine languages, `Tests/test_sync_migration.lua`); the news of the release; wiki, READMEs, `docs/RELEASING.md`. Not verified in the real client.
   - [x] `v0.25.0` is published. **Tagged on the merged `main` commit (2026-12-09)**, before the in-game check like the milestones before it; the full test run per file is in the changelog section of `0.25.0`: 190 of 191 files pass; `Tests/test_addons_census.lua`, *works with block summaries too*, fails since M25 (a newcomer in a guild of more than 200 authors does not get an offline author's census list; open). The other failures M25 caused are fixed in this step (the guild's firsts in a raid, the refresh button, a silent provider skipped for good).
   - [ ] The owner repeats the measured session of SPEC-28 §11 and the exit criterion holds. **Claude cannot run it: it stays open.**
-  - [ ] Then the full release check runs, with the full tests and CI green, and `v1.0.0` is tagged.
+  - [ ] Then the full release check runs, with the full tests and CI green, and `v1.0.0` is tagged (since 2026-12-13 the tag comes after M31).
 - Suggested: Sonnet, medium (docs), Opus for the review of the numbers.
 
 ## M25.9 — Officer channel on sync v2 (measure first)

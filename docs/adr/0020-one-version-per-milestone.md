@@ -56,3 +56,7 @@ After M18 the owner added M19 (personal), M20 (guild discovery), M21 (guild appl
 The owner added **guild security** (an alt and spy detector for officers, [M21](../roadmap/M21-guild-security.md)) right after M20. The milestones after it moved by one, and point 3 now reads "up to M23":
 - M21 (guild security) is `v0.21.0`, M22 (guild applications, [M22](../roadmap/M22-guild-applications.md)) `v0.22.0` and M23 (nine interface languages, [M23](../roadmap/M23-languages.md)) `v0.23.0`.
 - M23's last step (M23.7) runs the full release check again over everything, with the full tests and CI green, and the owner then tags `v1.0.0`. The rest of the update of 2026-11-30 is unchanged.
+
+## Update (2026-12-13): `v1.0.0` after M31
+
+The new sync engine ([ADR 0048](0048-new-sync-engine-immutable-versions-lists-signed-by-each-writer.md)) adds M26–M31. The owner decided that `v1.0.0` comes after its change-over and the removal of M25 (M31.6). M27–M30 have no release of their own, because the engine stays off and a player sees nothing new; M26 has one, because M26.4 corrects a defect; the change-over is `v0.31.0`.

@@ -2,6 +2,8 @@
 
 **Status: approved by the owner on 2026-12-07 (decisions in §12); milestone [M25](../roadmap/M25-sync-v2.md).** Nothing in this specification is in the code, except what §3 lists as already done. It replaces the parts of [SPEC-02 §4–§6](SPEC-02-network-protocol.md) that it changes, step by step: [ADR 0046](../adr/0046-sync-v2-any-member-transports-vouched-fingerprints.md).
 
+**To be replaced (owner, 2026-12-13):** [SPEC-29](SPEC-29-sync-engine.md) is the new sync engine. This specification stays valid for the published versions until the change-over of [M31.4](../roadmap/M31-engine-changeover.md).
+
 ## 1. Why
 
 The owner, Guild Master of a guild of about 70 members with 10–14 Accord clients online, reported stutters that get worse with the length of the session and freezes of a few seconds. Four `/accord debug` reports from the same session on `v0.24.1` (up to 5 h 39 min) say:
@@ -328,7 +330,7 @@ Signing the records with a key per account (Ed25519) would also remove the limit
 
 **Status of the test** (2026-12-07). Tool ready: `tools/bench/AccordBench/` (a separate development addon, never in the package; the `README.md` in the folder says how to install and launch it). Measured outside the game, with the Lua 5.1 of the test bench: **about 12-13 ms per verification** of a 200-byte manifest on a free machine, 20 ms and more with the PC busy; the curve alone about 9 ms, the rest is the hash (SHA-512 of 264 bytes: about 1 ms with the `bit` calls at the cost of a native call, 4 ms with the table version used if `bit` is missing); SHA-256 of 2 KB about 4 ms (same estimate). The dump has no native hash, HMAC or signature function: `C_EncodingUtil` has only Base64, hexadecimal, CBOR, JSON and compression, so the SYN-10 fingerprint also remains SHA-256 in Lua (like `Core/Hash.lua`). **Measurement in the real client** (WoW Forever, client 1.60.1, free PC, 2026-12-07, tool launched by the owner with `/accordbench`: 5 series of 50, one of 200, a single verification without slices): Ed25519 verification of a 200-byte signed manifest, **median 15.15-15.36 ms**, mean 15.23-15.44, minimum 14.83, maximum 17.45; the single verification in one go 16.32 ms (the client did not interrupt it). Where the time goes (mean, ms): decoding 0.73, hash 2.3-2.4, table A 0.7, curve 10.8, encoding 0.7. First verification with the base-point table: 15.3-16.6 ms. No wrong answer; the `bit` library is there; the generated code for the field is true. SHA-256 of 2048 bytes: median 9.76-9.88 ms (minimum 9.55, maximum 10.32), that is **about 4.8 ms per KB**; SHA-512 of 264 bytes: median 2.14-2.21 ms. Outcome of the tool: **OVER the 5 ms limit, about 3.0-3.1 times.**
 
-**Conclusion.** By the owner's decision of 2026-12-07 (§12, point 2: under 5 ms, otherwise the question is closed) **digital signatures are closed for M25**; the vouched fingerprints remain (SYN-15).
+**Conclusion.** By the owner's decision of 2026-12-07 (§12, point 2: under 5 ms, otherwise the question is closed) **digital signatures are closed for M25**; the vouched fingerprints remain (SYN-15). The new engine opens them again with one signature for each writer's list and the check cut in steps ([SPEC-29 §10](SPEC-29-sync-engine.md#10-guild-keys-and-rights), [ADR 0048](../adr/0048-new-sync-engine-immutable-versions-lists-signed-by-each-writer.md)).
 
 
 ## 11. How success is measured

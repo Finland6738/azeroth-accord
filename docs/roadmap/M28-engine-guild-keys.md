@@ -37,7 +37,7 @@
 ## M28.4 — Confirmed and revoked keys
 - Branch: `step/m28-4-key-trust`
 - Depends on: M28.3
-- Scope: who never heard an author trusts a confirmation: one officer for a member's key, the Guild Master or two officers for an officer's key (to be confirmed by the owner in M26.1). An unknown key on one's own character is shown to the player. Revocation names the last good list, and gives back what a thief took out within 14 days.
+- Scope: who never heard an author trusts a confirmation: one officer for a member's key, the Guild Master or two officers for an officer's key (owner, 2026-12-13). An unknown key on one's own character is shown to the player. Revocation comes from the character itself or from who may confirm the key, never from another key alone, or a stolen key could revoke the good one; it names the last good list, and gives back what a thief took out within 14 days.
 - Done when:
   - [ ] A stolen key that signs an empty list, revoked after 1 and 13 days: everything is back.
 - Tests: `test_engine_keys`.

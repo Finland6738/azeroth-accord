@@ -20,7 +20,7 @@
 - A milestone starts only after the owner approved the previous one. Its last step is a report: what was shown, how, and what was not.
 - No limit of traffic, time or memory in SPEC-09 and SPEC-02 is raised to make a step pass.
 - Tests come before the code. Heavy runs only when the owner is not playing.
-- M26–M30 change nothing a player can see, so they are merged without a release of their own, except M26 if M26.4 is approved. The change-over is `v0.31.0`.
+- M26–M30 change nothing a player can see, so they are merged without a release of their own, except M26, because of M26.4 (decision 3). The change-over is `v0.31.0`.
 
 **Exit criterion:** the specification and the ADR are approved; the measures of M26.6 are written down and confirm the signatures, or the owner decided what to do instead.
 
@@ -29,27 +29,28 @@
 | # | Question | Answer |
 |---|---|---|
 | 1 | Sign the data of every member, or only the officers' changes? | **every member** (2026-12-13); final with the measures of M26.6 |
-| 2 | A deletion mark lives as long as the deleted record could; for ever only if the record has no end date | open; recommended |
-| 3 | M25 gets no other correction, except the officers' salts (M26.4) | open; recommended |
-| 4 | Change-over of the whole guild on one day | open; recommended |
-| 5 | Old data of absent authors only with an officer's confirmation, for 30 days, labelled as old and unsigned | open; recommended |
-| 6 | Any officer may settle a conflict | open; recommended |
-| 7 | `v1.0.0` after the change-over | open; recommended |
-| 8 | The key is saved in plain text on the player's computer, where every addon can read it | open; recommended: accept it and say it in the manual |
+| 2 | A deletion mark lives as long as the deleted record could; for ever only if the record has no end date | **yes** (2026-12-13) |
+| 3 | M25 gets no other correction, except the officers' salts (M26.4) | **yes** (2026-12-13) |
+| 4 | Change-over of the whole guild on one day | **yes** (2026-12-13) |
+| 5 | Old data of absent authors only with an officer's confirmation, for 30 days, labelled as old and unsigned | **yes** (2026-12-13) |
+| 6 | Any officer may settle a conflict | **yes** (2026-12-13) |
+| 7 | `v1.0.0` after the change-over | **yes** (2026-12-13) |
+| 8 | The key is saved in plain text on the player's computer, where every addon can read it | **accept it and say it in the manual** (2026-12-13) |
+| 9 | Who confirms the key of an **officer** who is away? | **the Guild Master, or two officers** (2026-12-13) |
 
 ## M26.1 — Specification and ADR
 - Branch: `docs/m26-1-engine-spec`
 - Depends on: —
-- Scope: the approved drafts become one specification (SPEC-29): what is impossible, requirements, components, data, protocol, security, migration, tests. A new ADR with status *Proposed*: signatures for every member, against SPEC-28 §10 and SYN-06. SPEC-28 stays valid for M25 until M31.4.
+- Scope: the approved drafts become one specification ([SPEC-29](../specs/SPEC-29-sync-engine.md)): what is impossible, requirements, components, data, protocol, security, migration, tests. A new ADR ([ADR 0048](../adr/0048-new-sync-engine-immutable-versions-lists-signed-by-each-writer.md)): signatures for every member, against SPEC-28 §10 and SYN-06. SPEC-28 stays valid for M25 until M31.4.
 - Done when:
-  - [ ] Every requirement has the number of the test that will show it; what cannot be guaranteed inside an addon is said first.
-  - [ ] The owner has answered questions 2–8.
+  - [x] Every requirement has the number of the test that will show it; what cannot be guaranteed inside an addon is said first.
+  - [x] The owner has answered questions 2–9.
 - Suggested: Opus, high.
 
 ## M26.2 — The 48 data sets, one by one
 - Branch: `docs/m26-2-data-sets`
 - Depends on: M26.1
-- Scope: one table, checked against `Net/Store.lua`: who writes, who sees, level (always, on a page, officers), what happens to two concurrent versions (own, append, union, steps, review), end date, largest size, today's records in the owner's file (counts only, no names). `secwatch` gets a study of its own. M25's sync tests are sorted in three lists: *must still pass*, *rewritten* (with the reason), *no longer meaningful*.
+- Scope: one table, checked against `Net/Store.lua`: who writes, who sees, level (always, on a page, officers), what happens to two concurrent versions (own, append, union, steps, review), end date, largest size, today's records in the owner's file (counts only, no names). `secwatch` gets a study of its own. Also: the sets with both members' and officers' records (`bank`) are split, so that the level never depends on the content; what a version is worth after its author left the guild. M25's sync tests are sorted in three lists: *must still pass*, *rewritten* (with the reason), *no longer meaningful*.
 - Done when:
   - [ ] No set and no test without a row; a script compares the table with the code.
   - [ ] The owner has chosen the end dates of the sets that have none.
@@ -68,7 +69,7 @@
 
 ## M26.4 — Salts of the likes are never deleted by one wrong reading
 - Branch: `fix/m26-4-keep-salts`
-- Depends on: the owner's answer to question 3
+- Depends on: — (the owner approved it: decision 3)
 - Scope: the only correction of M25. Today one reading "not an officer", or a login with a member character of an officer's account, deletes secrets that nobody can rebuild: a like could then be given twice. They are deleted only when the guild is confirmed, the roster is complete and **no** character of the account is an officer, twice, at least 60 s apart. SPEC-07 §2 says *per account* (owner, 2026-12-12).
 - Done when:
   - [ ] Losses of 5 to 600 s of each source delete nothing; a real demotion still does.
