@@ -391,7 +391,7 @@ The 48 sets of `Net/Store.lua`, by policy. [Annex A](SPEC-29-data-sets.md) has o
 | **review** | all stay, the interface says so, an officer settles | `onotes`, `handbook`, `guildcfg`, `ocfg`, `goals`, `news`, `polls`, `raidev`, `season`, `builds`, `buildkit`, `gprofile`, `glogo`, `gcat`, `community`, `bingo`, `santa`, `addonpins`, `absence`, `seclabel`, `gblock` |
 | none | `secwatch` is *own*, and each client fetches three copies of a week by a common rule ([annex A §4](SPEC-29-data-sets.md#4-study-secwatch)); `groups` and `rally` are short-lived and use Ephemeral | `secwatch`, `groups`, `rally` |
 
-- In a *review* set one revision is shown until the choice is made, the same on every client (newest), **with a mark that there is another**.
+- In a *review* set one revision is shown until the choice is made, the same on every client (newest), **with a mark that there is another**. A change made while somebody else deleted the record is shown, and asks for a choice: a deletion never hides it. The same content written twice is no conflict.
 - To settle is to write a revision that names all of them. Choosing one, joining them by hand and deleting are the same operation.
 - In the *steps* policy the losing revision is also kept until a later one names it.
 

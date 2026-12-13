@@ -52,7 +52,7 @@
 - Depends on: M27.3
 - Scope: the five policies of M26.2 (own, append, union, steps, review). In a *review* set both versions stay until a third names them.
 - Done when:
-  - [ ] Every order of arrival gives the same view on every client, and no change to a *review* set disappears.
+  - [x] Every order of arrival gives the same view on every client, and no change to a *review* set disappears (`Engine/Policy.lua`, `Tests/test_engine_policies.lua`).
 - Tests: new `Tests/test_engine_policies.lua`.
 - Suggested: Opus, high.
 

@@ -48,6 +48,7 @@ Engine\Sets.lua
 Engine\Revision.lua
 Engine\Seal.lua
 Engine\Ledger.lua
+Engine\Policy.lua
 Engine\Writer.lua
 Engine\Retention.lua
 Core\Normalize.lua
