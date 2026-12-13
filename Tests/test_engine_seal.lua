@@ -60,7 +60,7 @@ describe("a list", function()
 			end
 			local list = S().Edit(S().EmptyList(), add)
 			local seal = S().Sign(k, { guild = S().Guild(v.guild), shelf = AzerothAccord.Engine.Sets.SHELF[v.shelf], stamp = v.stamp,
-				session = v.session, full = v.full, part = v.part, list = list })
+				session = v.session, full = v.full, part = v.part, floor = v.floor, list = list })
 			eq(S().Text(seal, S().Guild(v.guild)), v.signed, "signed text " .. i)
 			eq(seal.g, v.sig, "signature " .. i)
 			eq(S().Verify(seal, pk, S().Guild(v.guild)), true)
@@ -130,6 +130,7 @@ describe("a seal", function()
 		changed(function(c) c.f[2] = 3 end, "signature")
 		changed(function(c) c.p[4] = 78 end, "signature")
 		changed(function(c) c.p = {} end, "signature")
+		changed(function(c) c.o = 4 end, "signature")
 		changed(function(c) c.g = c.g:gsub("^.", c.g:sub(1, 1) == "A" and "B" or "A") end, "signature")
 		changed(function(c) c.h = 1 end, "shelf")
 		changed(function(c) c.L = S().Edit(c.L, { entry(41) }) end, "signature")
@@ -177,9 +178,9 @@ describe("a seal", function()
 	end)
 
 	it("knows its own session up to now, the whole ones, and the others up to a moment", function()
-		local seal = { n = 5, t = 100, f = { 1, 3, 9, 12 }, p = { [7] = 50 } }
-		for _, c in ipairs({ { 5, 100, true }, { 5, 101, false }, { 1, 999, true }, { 12, 1, true }, { 3, 5, true }, { 9, 5, true }, { 2, 1, false },
-			{ 7, 50, true }, { 7, 51, false }, { 13, 1, false } }) do eq(S().Knows(seal, c[1], c[2]), c[3], c[1] .. " " .. c[2]) end
+		local seal = { n = 5, t = 100, f = { 1, 3, 9, 12 }, p = { [7] = 50 }, o = 10 }
+		for _, c in ipairs({ { 5, 100, true }, { 5, 101, false }, { 1, 999, true }, { 12, 1, true }, { 3, 5, true }, { 9, 5, true }, { 2, 11, false }, { 2, 10, true },
+			{ 7, 50, true }, { 7, 51, false }, { 13, 11, false } }) do eq(S().Knows(seal, c[1], c[2]), c[3], c[1] .. " " .. c[2]) end
 		deepEq(S().AddSession({ 1, 3 }, 2), { 1, 2, 3 })
 		deepEq(S().AddSession({}, 2), { 2 })
 		deepEq(S().AddSession({ 1 }, 2), { 1, 2 })

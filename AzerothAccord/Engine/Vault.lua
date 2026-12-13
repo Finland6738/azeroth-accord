@@ -76,10 +76,11 @@ function Vault.Guild(key, create)
 	return g
 end
 
--- Looks at the lists and at some of the revisions of a guild. Returns { lists = n, revisions = n } of what was set aside.
+-- Looks at the lists and at some of the revisions of a guild. Returns { lists = n, revisions = n, hurt = { [writer] = { [shelf] =
+-- true } } } of what was set aside. For the own key the caller then calls Writer:Forget: what that list knew is not known now.
 -- `g.looked` is where the next login goes on.
 function Vault.Check(g, yield)
-	local out = { lists = 0, revisions = 0 }
+	local out = { lists = 0, revisions = 0, hurt = {} }
 	for writer, shelves in pairs(g.seals) do
 		if type(shelves) ~= "table" or not Bytes.IsText(writer, Revision.WRITER) then g.seals[writer] = nil out.lists = out.lists + 1
 		else
@@ -89,8 +90,13 @@ function Vault.Check(g, yield)
 					local ok, prints = Seal.CheckShape(seal, yield)
 					ok = ok and seal.w == writer and seal.h == shelf and type(seal.L.q) == "table"
 					for i = 1, ok and 2 ^ seal.L.k or 0 do if seal.L.q[i] ~= prints[i] then ok = false end end
-					if ok and seal.d ~= Seal.Known(seal.f, seal.p, yield) then ok = false end
-					if ok then good[#good + 1] = seal else out.lists = out.lists + 1 end
+					if ok and seal.d ~= Seal.Known(seal.f, seal.p, seal.o, yield) then ok = false end
+					if ok then good[#good + 1] = seal
+					else
+						out.lists = out.lists + 1
+						out.hurt[writer] = out.hurt[writer] or {}
+						out.hurt[writer][shelf] = true
+					end
 					if yield then yield() end
 				end
 				shelves[shelf] = Sets.SHELF[shelf] and #good > 0 and good or nil

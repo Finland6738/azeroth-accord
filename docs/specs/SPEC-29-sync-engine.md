@@ -312,7 +312,7 @@ Its **leaf** is SHA-256 of the canonical form of all these fields, cut to 16 byt
 - Nobody can name a revision that does not exist yet. So a writer can neither block future changes nor make two revisions replace each other.
 - No field is derived by the receiver: two clients never compute different leaves.
 
-**Which revisions are named.** Those the writer sees as current, and those they name in turn, as long as some seal still lists them. In practice one for each key that changed the record and did not come back to it. In the sets that only officers write, a name stays 90 days more, so that an officer's confirmation from an old file cannot bring back what was replaced; of these, which no list holds any more, the newest 50 (without a bound an officer who saves a page every day would pass 200 in one season). **The names of what is still listed are never cut.** Over 200 names the client refuses the change and says why.
+**Which revisions are named.** Those the writer sees as current, those they name, and what these name in turn, as long as some seal may still list them. **What is not known counts as still listed**: only the own list of a revision's writer can say that it is out, and a computer that saw only half would otherwise bring the first version back. In practice one for each key that changed the record and did not come back to it. In the sets whose writers need a rank, a name that no list holds any more stays 400 days, the newest 50 of them, so that an officer's confirmation from an old file cannot bring back what was replaced. **The names of what a list here still holds are never cut**: over 200 of them the client refuses the change and says why.
 
 ### 8.2 A seal
 
@@ -330,14 +330,16 @@ Its **leaf** is SHA-256 of the canonical form of all these fields, cut to 16 byt
 
 **The sessions known.** 3 bytes for each earlier session whose final file this computer loaded: it is *complete*. For a session seen only through the others (a crash, a copied computer), also the last moment seen. Up to 500.
 
-A seal **knows** a moment if it belongs to a complete session, to a seen one up to that moment, or to its own.
+A seal **knows** a moment if it belongs to a complete session, to a seen one up to that moment, or to its own; or if it is before the moment up to which the writer gave the old sessions up.
+
+**What is known is kept for each shelf.** After a crash the list of one shelf may come back an hour before the other's: the first must not say that the second was seen. What was written and not signed yet is saved too, and signed at the next login. If the saved list of one's own is damaged, what it knew is forgotten, so that the next one does not close the good one that others hold.
 
 ### 8.3 When a revision is valid
 
 Four rules, the same for all the sets.
 
 1. **A seal is closed** when a newer seal of the same writer and shelf knows its moment.
-2. **A revision is listed** when an open seal lists it and no other open seal that knows it leaves it out; or when a present officer endorses it and its writer is no longer an officer (§10.4). In both cases only until its end day.
+2. **A revision is listed** when an open seal **of its own writer** lists it, as it is, and no other open seal of that writer that knows it leaves it out; or when a present officer endorses it and its writer is no longer an officer (§10.4). In both cases only until its end day. Of one writer the newest 4 revisions of a record count: normally there is one.
 3. **It is authorised** by the rule of its set and the roster of now, or by that endorsement. **Never by the memory** of having accepted it.
 4. **It is current** when it is listed, authorised, and no other listed and authorised revision names it.
 
@@ -346,6 +348,8 @@ And one rule for who signs:
 > A writer leaves out of their list only what **they** replaced or ended. A revision replaced by **somebody else** stays listed.
 
 So if the other's change turns out not to be authorised, the earlier version is still there. The price is one entry and one name, 40 bytes.
+
+**An entry is only a claim until the content is here.** Anybody can sign a list that names another's revision, or that says a set, a record or a day that are not true. What counts is what the revision's own writer says, on the shelf of its set, when it agrees with the content.
 
 | Event | What happens |
 |---|---|
@@ -369,12 +373,14 @@ So if the other's change turns out not to be authorised, the earlier version is 
 | with acceptance by memory | 100 | clients disagree in 40 |
 | with replaced revisions left out of the list | 100 | data lost in 1 |
 
-The last four show that the judge sees the mistakes. The model proves nothing about the code: its histories became T34 (`Tests/test_engine_validity.lua`, M27.3), which runs them on `Engine/Ledger.lua` and `Engine/Writer.lua`; there too each rule is switched off to prove that the judge notices. **Not in the model:** revocation of keys, the 500 sessions, the 90 and 14 days, sizes, real messages. The corrected rules have **not** had a second independent review: M27.7 asks for it.
+The last four show that the judge sees the mistakes. The model proves nothing about the code: its histories became T34 (`Tests/test_engine_validity.lua`, M27.3), which runs them on `Engine/Ledger.lua` and `Engine/Writer.lua`; there too each rule is switched off to prove that the judge notices. **Not in the model:** revocation of keys, the 500 sessions, the 90 and 14 days, sizes, real messages.
+
+**The second independent review** (M27.7, 2026-12-13) was given the code and the histories, and broke them in 18 ways: two let any member delete or replace other people's records, eight lost data or brought them back, the rest gave a wrong view, locks or endless work. All are corrected, each with a test of its own (`Tests/test_engine_review.lua`). The histories had seen none of them, so they were made harder: lists that arrive one shelf at a time, changes not signed yet, records on two shelves, two computers in the same second, every list verified as a stranger would, and confirmations that must come to rest. Run that way they found four more faults, corrected too.
 
 **Two losses accepted openly:**
 
-- If everybody who held a revision loses it, it is lost (ENG-X1). The seal still names it. The page shows the previous version if it is still here, marked "a newer one exists, nobody has it". After 400 days its writer's computer takes it out of the list. (It was 30 days: the histories of M27.4 showed that a change was lost when its writer had crashed and the only other holder was away for longer.)
-- Beyond 500 sessions with changes (months of daily play), the oldest are taken as known. A crashed session that met nobody in all that time would then count as seen.
+- If everybody who held a revision loses it, it is lost (ENG-X1). The seal still names it. The page shows the previous version if it is still here, marked "a newer one exists, nobody has it". After 400 days of play (not of the calendar: who comes back after a year meets the others first) its writer's computer takes it out of the list. (It was 30 days: the histories of M27.4 showed that a change was lost when its writer had crashed and the only other holder was away for longer.)
+- Beyond 400 sessions with changes (months of daily play), the oldest hundred are given up: the seal carries a moment up to which every session counts as known. A crashed session that met nobody in all that time would then count as seen.
 
 ### 8.5 Concurrent revisions
 
@@ -409,7 +415,7 @@ The annex also fixes, for each set:
 | one's own revision, same key | the next list leaves it out | nothing |
 | another key's, also one's own older computer | a **deletion mark** that names it | under 260 bytes on disk, about 110 on the wire |
 
-**A mark lives as long as something it names is still listed by somebody else and has not ended** (in the officers' sets, 90 days more). Then nobody can bring the record back, and the mark goes by itself.
+**A mark lives as long as something it names is still listed by somebody else and has not ended** (in the sets whose writers need a rank, 400 days more); what is not known counts as still listed. Then nobody can bring the record back, and the mark goes by itself.
 
 - If the deleted record has an end day, the mark goes that day.
 - If its writer comes back and changes their list, the mark goes.
@@ -429,7 +435,8 @@ The sets that have no end today keep none (annex A): nothing is thrown away unle
 ### 8.7 Retention
 
 - **A listed revision that has not ended keeps its content**, also when somebody else replaced it: if that change turns out not to be allowed, this one counts again.
-- **14 days of grace.** A revision that its writer left out, or that ended, keeps its content for 14 days. So does the last closed seal of each day, as the differences from the one after it. This makes a stolen key repairable (§10.3) and lets a page show the previous version.
+- **14 days of grace.** A revision that its writer left out, or that ended, keeps its content for 14 days. So do the first and the last closed seal of each day, and every one closed by a seal of less than half its length, as the differences from the one that closed it: a thief who signs many times in a day leaves the good one.
+- Over 1 MB of such contents the oldest of the writer who has most of them go first, so that nobody can push out another's. This makes a stolen key repairable (§10.3) and lets a page show the previous version.
 - "The character left" is a statement signed by an officer, with a date. Each client's own observation would differ by hours and make the lists disagree. From that date the retention of each set applies (today 30 days for accounts, contacts, recipes).
 - Officers' notes stay ([SPEC-12 §5.1](SPEC-12-officer-tools.md#51-format)).
 - The data of a guild the player left stay parked and untouched.
@@ -594,7 +601,7 @@ The comparison with M25 is **not** a fair race: the model has no lockdowns, no o
 | False beacon, to make the others speak | Each sender's beacons count once a minute, and an unsolved difference waits. Nobody is ignored for it: an honest newcomer looks the same |
 | False beacon equal to ours, to keep us silent | Two different senders are needed; the hourly beacon goes anyway |
 | A line with an invented time | Not believed: a line enters only with a seal whose signature is right |
-| A member who invents many writers | One new writer an hour for each sender, 8 for each character of the roster; unconfirmed after 30 days, they go |
+| A member who invents many writers | A writer that speaks for nobody known counts among at most 400, 100 an hour from one sender; after 30 days they go. (One an hour, as first written, would have stopped a newcomer, who meets all the writers of the guild at once.) Only a writer that speaks for somebody, or that two different senders named, enters the sums |
 | Flood of `WANT` | Budget per sender; the same answer not twice in 60 s |
 | Flood of false seals | Each costs 15 ms: cheap checks first, 16 waiting per sender, 10 false ones = ignored for 10 minutes |
 | Two halves of the guild that do not hear each other | Both work; the first common client joins them |
@@ -682,7 +689,9 @@ Officers' clients confirm on their own the keys and the revocations that they he
 
 1. The change is signed by its writer. The character must be an officer **in the roster of whoever looks at it, now**.
 2. When its writer is an officer no more, the change counts only with an **endorsement**: each present officer's client keeps a signed list of the good changes of former officers (internal set `_endorse`). The endorsement is on the **same shelf** as what it endorses, so that a member never sees even the leaf of an officers' record.
-3. An officer's client endorses by itself only what it saw as valid while the writer was an officer, confirmed by a complete roster read **after** the change arrived and at least 60 s later. Its own file must be younger than 90 days.
+3. An officer's client endorses by itself only what it saw as valid while the writer was an officer, confirmed by a complete roster read **after** the change arrived and at least 60 s later. It judges everything again at each login, so an officer who was away for long confirms like the others. What it remembered in a file older than 400 days does not count.
+   - It confirms also what the former officer took out of the list after the demotion: the last thing a demoted officer could do is to sign an empty list.
+   - Whether a change needs a confirmation is asked without the own one, or it would come and go for ever. A confirmation is taken back only on a known answer, never because something is not known for a moment.
 4. Until the endorsement arrives, every client shows the earlier version. Nobody relies on "I had already accepted it": with that rule 40 histories in 100 ended with clients that disagreed (MODEL).
 5. A change that reaches the officers only after the demotion is endorsed by nobody alone. They see it under *to review*: endorse or delete.
 6. A former officer cannot spoil their old work: if they leave it out of their list after the demotion, the endorsement holds it.

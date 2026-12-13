@@ -162,12 +162,13 @@ def seals():
             prints += h256(b"AzAccord/page/3\0", text(raw).encode())[:16]
         full = sorted(rnd.sample(range(2 ** 24), size % 5))
         part = {rnd.randrange(2 ** 24): rnd.randrange(2 ** 40) for _ in range(size % 4)}
-        known = h256(b"AzAccord/known/3\0", number(len(full), 2), b"".join(number(s, 3) for s in full),
+        before = size * 1000
+        known = h256(b"AzAccord/known/3\0", number(before, 5), number(len(full), 2), b"".join(number(s, 3) for s in full),
                      b"".join(number(s, 3) + number(part[s], 5) for s in sorted(part)))
         guild = h256(b"AzAccord/guild/3\0", b"Realm/Guild %d" % size)[:9]
         signed = (b"AzAccord/seal/3\0" + guild + number(shelf, 1) + writer + number(stamp, 5) + number(session, 3) + number(size, 3)
                   + number(k, 1) + h256(b"AzAccord/root/3\0", prints) + known)
-        out.append(dict(seed=seed, set=name, shelf=shelf, stamp=stamp, session=session, guild="Realm/Guild %d" % size, full=full,
+        out.append(dict(seed=seed, set=name, shelf=shelf, stamp=stamp, session=session, guild="Realm/Guild %d" % size, floor=before, full=full,
                         part=part, signed=signed, sig=text(ed.sign(signed, seed)),
                         entries=[dict(g=e["g"], l=text(e["l"]), t=e["t"], n=e["n"], e=e["e"], i=e["i"]) for e in entries]))
     return out

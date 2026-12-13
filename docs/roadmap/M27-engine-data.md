@@ -71,5 +71,6 @@
 - Depends on: M27.4, M27.5, M27.6
 - Scope: a reviewer who did not write the rules tries to break them, with scripts; the report for the owner.
 - Done when:
-  - [ ] Every finding is closed or written in SPEC-10; the owner approves M28.
+  - [x] Every finding is closed or written in SPEC-10. The review of 2026-12-13 found 18: two let any member delete or replace other people's records, eight lost data or brought them back, eight gave a wrong view, locks, endless or slow work. All are corrected, each with its test in `Tests/test_engine_review.lua`; the histories, which had seen none of them, were made harder and found four more.
+  - [x] M28 goes on (owner, 2026-12-13: without stopping).
 - Suggested: Opus, high, in a session of its own.

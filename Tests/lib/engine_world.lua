@@ -24,18 +24,34 @@ local function deep(t)
 end
 local function shallow(t) local out = {} for k, v in pairs(t) do out[k] = v end return out end
 
--- The records: 1-4 are officers' pages, 5-8 records that any member may write; the odd ones end.
-local function setOf(i) return i <= 4 and "handbook" or "recipecat" end
-local OFFICERS = { handbook = true, _endorse = true, ["_endorse!"] = true }
+-- The records: 1-4 are officers' pages, 5-8 records that any member may write, on the shelf `page`; 9-10 officers' records and
+-- 11-12 members' on the shelf `now`. The odd ones end.
+local RECORDS = 12
+local function setOf(i) return i <= 4 and "handbook" or i <= 8 and "recipecat" or i <= 10 and "goals" or "bankreq" end
+local function forOfficers(i) return i <= 4 or i == 9 or i == 10 end
+local OFFICERS = { handbook = true, goals = true, _endorse = true, ["_endorse!"] = true }
 
 local PC = {}
 PC.__index = PC
+
+-- The roster of the game, the same for everybody: every person is in it, with the rank of W.officers. "W.master" is the
+-- Guild Master; W.untold[guid] a member whose rank the client does not tell.
+local function guidOf(person) return "Player-1-" .. ("%08X"):format(tonumber(person:match("%d+"))) end
+local ROSTER = {}
+function ROSTER:Member(guid)
+	local person = "p" .. tonumber(guid:sub(-8), 16)
+	if W.untold and W.untold[guid] then return "unknown" end
+	if W.left and W.left[person] then return "gone" end
+	return W.officers[person] and "officer" or "member"
+end
+function ROSTER:Rank(guid) return W.master and guid == guidOf(W.master) and 0 or 3 end
 
 local function newKey(person)
 	W.keys = W.keys + 1
 	local pk = AzerothAccord.Ed25519.PublicKey(person .. W.keys)
 	local key = { pk = pk, seed = person .. W.keys, writer = E().Revision.Writer(pk) }
 	W.person[key.writer] = person
+	W.pks[key.writer] = pk
 	return key
 end
 
@@ -44,17 +60,13 @@ local function snapshot(pc)
 	local s, w = pc.ledger.saved, pc.writer.saved
 	local seals = {}
 	for writer, shelves in pairs(s.seals) do seals[writer] = shallow(shelves) end
-	local past = {}
-	for k, v in pairs(w.past) do past[k] = v end
-	return { key = pc.key, keep = deep(pc.keep.saved), ledger = { seals = seals, revs = shallow(s.revs) },
-		writer = { last = w.last, full = w.full, part = shallow(w.part), good = shallow(w.good), past = past, at = w.at }, saw = shallow(pc.saw) }
+	return { key = pc.key, writers = pc.auth and deep(pc.auth.writers) or nil, keep = deep(pc.keep.saved), ledger = { seals = seals, revs = shallow(s.revs) },
+		writer = deep(w), saw = shallow(pc.saw) }
 end
 local function copyFile(f)
 	local seals = {}
 	for writer, shelves in pairs(f.ledger.seals) do seals[writer] = shallow(shelves) end
-	return { key = f.key, keep = deep(f.keep), ledger = { seals = seals, revs = shallow(f.ledger.revs) }, saw = shallow(f.saw),
-		writer = { last = f.writer.last, full = f.writer.full, part = shallow(f.writer.part), good = shallow(f.writer.good),
-			past = shallow(f.writer.past), at = f.writer.at } }
+	return { key = f.key, writers = deep(f.writers), keep = deep(f.keep), ledger = { seals = seals, revs = shallow(f.ledger.revs) }, saw = shallow(f.saw), writer = deep(f.writer) }
 end
 
 function PC:boot(file)
@@ -65,22 +77,39 @@ function PC:boot(file)
 		now = function() return W.now end,
 		officer = function(writer) local p = W.person[writer] if not p then return nil end return W.officers[p] == true end,
 		random = function(n) return random(0, n - 1) end,
-		author = function() return "Player-1-" .. ("%08X"):format(tonumber(person:match("%d+"))) end,
+		author = function() return guidOf(person) end,
 		officersOnly = function(set) return OFFICERS[set] == true end,
+		standing = function(rev) return OFFICERS[rev.s] == true end,
 		ends = function() return W.ends end,
 		guild = W.guild,
 	}
 	host.rights = function(rev) if OFFICERS[rev.s] then return host.officer(rev.w) end return true end
+	if W.real then   -- the keys and the rights of Engine/Authority.lua, in place of the world's perfect knowledge
+		local auth = E().Authority.New({ roster = ROSTER, today = function() return E().Revision.Day(W.now) end,
+			sameAccount = function(a, b) return a == b end }, file.writers)
+		self.auth = auth
+		auth:Heard(file.key.writer, file.key.pk, guidOf(person))
+		host.officer = function(writer, guid) return auth:Officer(writer, guid) end
+		host.rights = function(rev) return auth:Rights(rev) end
+		host.officersOnly = function(set, id) return E().Sets.Standing(set, id) end
+		host.standing = function(rev) return auth:Standing(rev) end
+		host.limit = function(writer) return auth:RevokedAt(writer) end
+		host.content = function(leaf, rev, there) auth:Said(leaf, rev, there) end
+		host.plausible = function(writer, set) return auth:Plausible(writer, set) end
+	end
+	host.took = function(leaf, _, writer) if self.writer then self.writer:Took(leaf, writer) end end
 	host.closed = function(old, new) self.keep:Closed(old, new) end
 	self.ledger = E().Ledger.New(host, file.ledger)
+	if self.auth then self.auth:Attach(self.ledger) end
 	self.ledger:Load()
 	self.writer = E().Writer.New(self.ledger, file.key, file.writer, host)
 	self.keep = E().Retention.New(self.ledger, file.keep, self.writer)
+	self.writer:JudgeAll()
 end
 
 local function newPC(person)
 	local pc = setmetatable({ person = person }, PC)
-	pc:boot({ key = newKey(person), ledger = { seals = {}, revs = {} }, writer = { full = {}, part = {}, good = {}, past = {} }, saw = {} })
+	pc:boot({ key = newKey(person), ledger = { seals = {}, revs = {} }, writer = {}, saw = {} })
 	pc.file = snapshot(pc)
 	return pc
 end
@@ -101,14 +130,14 @@ end
 -- { [id] = heads }
 function PC:view()
 	local out = {}
-	for i = 1, 8 do
+	for i = 1, RECORDS do
 		local heads = self.ledger:Heads(setOf(i), "r" .. i)
 		if #heads > 0 then out[i] = heads end
 	end
 	return out
 end
 
-function PC:write(i, mark)
+function PC:write(i, mark, unsigned)
 	local heads = self.ledger:Heads(setOf(i), "r" .. i)
 	local replaced = {}
 	for _, h in ipairs(heads) do
@@ -122,12 +151,26 @@ function PC:write(i, mark)
 	truthy(leaf, rev)
 	W.revs[leaf], W.replaced[leaf] = rev, replaced
 	self.saw[leaf] = true
-	self.writer:SealAll()
+	if not unsigned then self.writer:SealAll() end
 end
 
 function PC:pull(other, lost)
-	for _, shelves in pairs(other.ledger.seals) do
-		for _, open in pairs(shelves) do for _, seal in ipairs(open) do self.ledger:AddSeal(seal) end end
+	if self.auth then
+		self:hear(other)
+		for writer, w in pairs(other.auth.writers) do self.auth:Know(writer, E().Bytes.FromText(w.pk)) end
+	end
+	for writer, shelves in pairs(other.ledger.seals) do
+		for _, open in pairs(shelves) do
+			for _, seal in ipairs(open) do
+				if random() >= lost then   -- each list comes or not on its own: one shelf today, the other tomorrow
+					if W.verify then
+						local pk = W.pks[writer]
+						eq(E().Seal.Verify(deep(seal), pk, W.guild), true, "a list that the others would refuse")
+					end
+					self.ledger:AddSeal(seal)
+				end
+			end
+		end
 	end
 	for pass = 1, 2 do   -- the endorsements first: they make others listed
 		for leaf, rev in pairs(other.ledger.revs) do
@@ -145,32 +188,44 @@ function PC:pull(other, lost)
 	for leaf in pairs(self.ledger.revs) do if W.revs[leaf] then self.saw[leaf] = true end end
 end
 
+-- The other computer is online too: its character announces its key. `first`: only then is it first hand.
+function PC:hear(other) if self.auth then self.auth:Heard(other.key.writer, other.key.pk, guidOf(other.person)) end end
+
+-- An officer's client confirms the keys it heard.
+function PC:confirm()
+	if not self.auth or self.auth:Officer(self.key.writer, guidOf(self.person)) ~= true then return end
+	local todo = self.auth:ToConfirm(self.key.writer)
+	for _, c in ipairs(todo) do self.writer:Write("_bind", c.writer .. ":" .. c.guid .. ":" .. self.key.writer, { k = "x" }) end
+	if #todo > 0 then self.writer:SealAll() end
+end
+
 function PC:meet() for shelf = 1, 3 do if self.writer:Meet(shelf) then W.joined = W.joined + 1 end end end
 function PC:endorse() if self.writer:Endorse() then W.endorsed = W.endorsed + 1 self.writer:SealAll() end end
 
 local DAY = 86400
-local function history(seed, steps)
+local function history(seed, steps, real)
 	seedWith(seed)
 	W = { now = 1800000000, keys = 0, person = {}, officers = { p0 = true, p1 = true, p2 = true }, revs = {}, replaced = {}, n = 0,
-		guild = E().Seal.Guild("Realm/Guild"), joined = 0, endorsed = 0, most = 0, gap = 0, crash = 0, concurrent = 0 }
+		pks = {}, verify = true, guild = E().Seal.Guild("Realm/Guild"), joined = 0, endorsed = 0, most = 0, gap = 0, crash = 0, concurrent = 0, real = real, waiting = 0 }
 	local P, away, old, copies = {}, {}, {}, 0
 	for i = 0, 4 do P[#P + 1] = newPC("p" .. i) end
 	for _ = 1, steps do
 		W.now = W.now + random(1, 4) * DAY / 4
 		local a, e = P[random(#P)], random()
 		if e < .33 then
-			local i = random(8)
-			if i > 4 or W.officers[a.person] then
+			local i = random(RECORDS)
+			if not forOfficers(i) or W.officers[a.person] then
 				local heads = a.ledger:Heads(setOf(i), "r" .. i)
 				local value = #heads > 0
 				for _, h in ipairs(heads) do if h.rev.k == 1 then value = false end end
-				a:write(i, value and random() < .3)
+				a:write(i, value and random() < .3, random() < .2)   -- one in five is not signed yet when the next thing happens
 			end
 		elseif e < .66 then
 			local b = P[random(#P)]
 			if a ~= b and not away[a] and not away[b] then
 				a:pull(b, .2) b:pull(a, .2)
-				a:meet() W.now = W.now + 1 b:meet()
+				a:meet() b:meet()
+				a:confirm() b:confirm()
 				a:endorse() b:endorse()
 			end
 		elseif e < .80 then
@@ -187,7 +242,8 @@ local function history(seed, steps)
 			copies = copies + 1
 		elseif e < .915 then
 			local c = newPC(a.person)
-			a.key, a.ledger, a.writer, a.saw, a.file = c.key, c.ledger, c.writer, c.saw, c.file
+			a.key, a.ledger, a.writer, a.saw, a.file, a.keep, a.auth = c.key, c.ledger, c.writer, c.saw, c.file, c.keep, c.auth
+			a.ledger.host.closed = function(x, y) a.keep:Closed(x, y) end
 		elseif e < .95 then away[a] = not away[a] or nil
 		elseif e < .97 then
 			local n = 0
@@ -206,23 +262,39 @@ local function history(seed, steps)
 			end
 		end
 	end
+	for _, p in ipairs(P) do p.writer:SealAll() end
 	for _ = 1, 10 do
 		for _, a in ipairs(P) do
 			for _, b in ipairs(P) do if a ~= b then a:pull(b, 0) end end
 			W.now = W.now + 1
-			a:endorse() a:meet()
+			a:confirm() a:endorse() a:meet()
 		end
 	end
-	for _ = 1, 4 do
-		for _, a in ipairs(P) do a:endorse() end
+	for round = 1, 4 do
+		for _, a in ipairs(P) do
+			local before = W.endorsed
+			a:endorse()
+			if round == 4 and W.endorsed ~= before then W.restless = true end   -- they must come to rest
+		end
 		for _, a in ipairs(P) do for _, b in ipairs(P) do if a ~= b then a:pull(b, 0) end end end
 	end
 	local bad = {}
+	W.P = P
+	-- a key that only some heard, with no officer who did (ENG-X5): those who do not know wait, and say so
+	local waits = {}
+	for i = 1, RECORDS do
+		for _, p in ipairs(P) do
+			local _, info = p.ledger:Heads(setOf(i), "r" .. i)
+			if info.waiting > 0 then waits[i] = true end
+		end
+		if waits[i] then W.waiting = W.waiting + 1 end
+	end
 	local function text(view)
 		local out = {}
-		for i = 1, 8 do for _, h in ipairs(view[i] or {}) do out[#out + 1] = i .. h.leaf end end
+		for i = 1, RECORDS do for _, h in ipairs(not waits[i] and view[i] or {}) do out[#out + 1] = i .. h.leaf end end
 		return table.concat(out, " ")
 	end
+	if W.restless then bad[#bad + 1] = "P4 the confirmations never end" end
 	local first, shown = text(P[1]:view()), {}
 	for i = 2, #P do if text(P[i]:view()) ~= first then bad[#bad + 1] = "P1 computers disagree" break end end
 	for _, heads in pairs(P[1]:view()) do
@@ -235,19 +307,19 @@ local function history(seed, steps)
 		return (not rev.e or rev.e >= today) and L:Authorised(leaf, rev) == true
 	end
 	local gone = {}   -- listed, and nobody has the content: the known gap (ENG-X1)
-	for leaf in pairs(L.listed) do if W.revs[leaf] and not content[leaf] then gone[#gone + 1] = leaf end end
+	for leaf in pairs(L.claims) do if W.revs[leaf] and not content[leaf] then gone[#gone + 1] = leaf end end
 	if #gone > 0 then W.gap = 1 end
 	for leaf in pairs(shown) do
 		local beside = false
 		for _, g in ipairs(gone) do if W.replaced[g][leaf] then beside = true end end
-		if not beside then
+		if not beside and not waits[tonumber(W.revs[leaf].i:sub(2))] then
 			for g in pairs(saw) do
 				if W.replaced[g][leaf] and content[g] and good(g) then bad[#bad + 1] = "P2 " .. W.revs[leaf].i .. " is back" break end
 			end
 		end
 	end
 	for leaf in pairs(held) do
-		if not shown[leaf] and W.revs[leaf].k ~= 1 and good(leaf) then
+		if not shown[leaf] and W.revs[leaf].k ~= 1 and good(leaf) and not waits[tonumber(W.revs[leaf].i:sub(2))] then
 			local why = false
 			for g, r in pairs(W.replaced) do if r[leaf] and good(g) then why = true break end end
 			if not why then bad[#bad + 1] = "P3 " .. W.revs[leaf].i .. " is lost" end
@@ -257,11 +329,11 @@ local function history(seed, steps)
 end
 
 -- Runs `n` histories from `seed`; returns how many break each property, and what they reached.
-local function run(n, seed, steps)
-	local broken, reached = {}, { joined = 0, endorsed = 0, most = 0, gap = 0, crash = 0, concurrent = 0 }
+local function run(n, seed, steps, real)
+	local broken, reached = {}, { joined = 0, endorsed = 0, most = 0, gap = 0, crash = 0, concurrent = 0, waiting = 0 }
 	local examples = {}
 	for s = seed, seed + n - 1 do
-		local bad, w = history(s, steps or 160)
+		local bad, w = history(s, steps or 160, real)
 		local seen = {}
 		for _, b in ipairs(bad) do
 			local p = b:sub(1, 2)
@@ -278,7 +350,7 @@ local function world(n, over)
 	Mock.FastCrypto()
 	seedWith(99)
 	W = { now = 1800000000, keys = 0, person = {}, officers = { p0 = true, p1 = true, p2 = true }, revs = {}, replaced = {}, n = 0,
-		guild = E().Seal.Guild("Realm/Guild"), joined = 0, endorsed = 0, most = 0 }
+		pks = {}, guild = E().Seal.Guild("Realm/Guild"), joined = 0, endorsed = 0, most = 0 }
 	for k, v in pairs(over or {}) do W[k] = v end
 	local P = {}
 	for i = 1, n do P[i] = newPC("p" .. i - 1) end
@@ -295,4 +367,4 @@ local function meet(a, b) a:pull(b, 0) b:pull(a, 0) a:meet() W.now = W.now + 1 b
 
 
 return { PC = PC, new = world, later = later, bodies = bodies, meet = meet, run = run, copyFile = copyFile, snapshot = snapshot, setOf = setOf,
-	random = random, state = function() return W end }
+	random = random, guidOf = guidOf, state = function() return W end }

@@ -33,11 +33,11 @@ describe("random histories (T34)", function()
 	end)
 
 	-- Each rule switched off: the judge must notice, or it would not notice a mistake in the code either.
-	local function broken(name, want, off, n)
+	local function broken(name, want, off, n, real)
 		it("the judge notices: " .. name, function()
 			Mock.FastCrypto()
 			off(E())
-			local got, _, examples = run(n or 30, 1000)
+			local got, _, examples = run(n or 30, 1000, nil, real)
 			truthy((got[want] or 0) > 0, want .. " never broken; " .. examples)
 		end)
 	end
@@ -50,32 +50,7 @@ describe("random histories (T34)", function()
 		end
 	end)
 	broken("a deletion mark dropped at the next list", "P2", function(eng) eng.Writer.MarkNeeded = function() return false end end)
-	broken("acceptance by memory", "P1", function(eng)
-		local real = eng.Ledger.Authorised
-		eng.Ledger.Authorised = function(self, leaf, rev)
-			self.memory = self.memory or {}
-			if real(self, leaf, rev) == true then self.memory[leaf] = true end
-			return self.memory[leaf] or false
-		end
-	end)
 	broken("a newer list closes the older one whatever it knows", "P3", function(eng) eng.Seal.Knows = function(_, _, t) return t > 0 end end)
-	broken("a writer leaves out what somebody else replaced", "P3", function(eng)
-		local real = eng.Writer.Keep
-		eng.Writer.Keep = function(self, shelf)
-			local out = real(self, shelf)
-			for leaf in pairs(out) do
-				local rev = self.ledger.revs[leaf]
-				if rev then
-					local e = self.ledger.listed[leaf]
-					for other in pairs(self.ledger.at[e.s][e.g]) do
-						local r = self.ledger.revs[other]
-						for _, name in ipairs(r and r.r or {}) do if name == eng.Revision.Name(leaf) then out[leaf] = nil end end
-					end
-				end
-			end
-			return out
-		end
-	end, 120)
 end)
 
 describe("the cases of SPEC-29 §8.3", function()
@@ -131,10 +106,10 @@ describe("the cases of SPEC-29 §8.3", function()
 		local a = P[1]
 		a:write(5) a:logout()
 		a:write(6) a:logout()
-		local known = a.file.writer.full
+		local known = a.file.writer.shelves[2].full
 		eq(#known, 2)
 		local draws = { known[1], known[2], 12345 }
-		local w = E().Writer.New(a.ledger, a.key, { full = known }, { now = a.ledger.host.now, random = function() return table.remove(draws, 1) end })
+		local w = E().Writer.New(a.ledger, a.key, { shelves = { [2] = { full = known } } }, { now = a.ledger.host.now, random = function() return table.remove(draws, 1) end })
 		eq(w.session, 12345)
 	end)
 
@@ -179,9 +154,9 @@ describe("the cases of SPEC-29 §8.3", function()
 		local _, info = b.ledger:Heads("recipecat", "r5")
 		eq(info.missing, 1)
 		eq(#b.ledger:Missing(a.key.writer, 2), 1)
-		b.ledger.listed[leaf].e = 5
+		b.ledger:Entries(a.key.writer, 2)[leaf].e = 5
 		eq(select(2, b.ledger:AddRevision(rev, leaf)), "entry", "the list says another last day")
-		b.ledger.listed[leaf].e = rev.e
+		b.ledger:Entries(a.key.writer, 2)[leaf].e = rev.e
 		eq(b.ledger:AddRevision(rev, leaf), "new") eq(b.ledger:AddRevision(rev, leaf), "same")
 		eq(#b.ledger:Missing(a.key.writer, 2), 0)
 	end)

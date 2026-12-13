@@ -10,7 +10,9 @@
 -- THE SEAL. A plain table too:
 --   w writer, h shelf (a number), t stamp, n session, L the list, g the signature
 --   f  the sessions of this writer that it knows whole, in order       p  { [session] = stamp }: those known up to a moment
---   d  the fingerprint of f and p (worked out again only when they change)
+--   o  the moment up to which every session counts as known (0 at first): a writer knows at most MAX_SESSIONS, and after years
+--      the oldest are given up this way. A crash of before that nobody met since would count as seen
+--   d  the fingerprint of f, p and o (worked out again only when they change)
 -- The signature covers the purpose, the guild, the shelf, the writer, t, n, the number of entries, the fingerprint of the
 -- pages' fingerprints, and d. So a list is checked page by page, and one wrong page can be asked for alone. A record that
 -- ends does not change the list: a seal never becomes wrong with time.
@@ -55,6 +57,10 @@ local function unpackAt(raw, at)
 		n = read(raw, at + 26, 3), e = last > 0 and last or nil }, set
 end
 
+-- One entry as bytes, and back.
+Seal.Pack = pack
+function Seal.ReadEntry(raw, at) return at + Seal.ENTRY - 1 <= #raw and unpackAt(raw, at) or nil end
+
 -- The page of a leaf among 2^k: the first 12 bits of the leaf are its first two characters.
 local DIGIT = {}
 for i = 1, 64 do DIGIT[byte("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", i)] = i - 1 end
@@ -68,6 +74,8 @@ local function exponent(count)
 	while count > Seal.PAGE * 2 ^ k do k = k + 1 end
 	return k
 end
+
+Seal.Exponent = exponent
 
 -- The entries of a page text, in order; nil when it is not one.
 local function openPage(text)
@@ -168,8 +176,8 @@ function Seal.Edit(list, add, remove, yield)
 	return out
 end
 
--- What turns `old` into `new`: the entries to add, and the leaves to take out as { [leaf] = true }. Pages with the same
--- fingerprint are not opened.
+-- What turns `old` into `new`: the entries to add (or to put in the place of one with the same leaf that said something else),
+-- and the leaves to take out as { [leaf] = true }. Pages with the same fingerprint are not opened.
 function Seal.Differences(old, new, yield)
 	local add, remove = {}, {}
 	local same = old.k == new.k
@@ -182,7 +190,10 @@ function Seal.Differences(old, new, yield)
 	local a, b = {}, {}
 	collect(old, new, a)
 	collect(new, old, b)
-	for leaf, e in pairs(b) do if not a[leaf] then add[#add + 1] = e end end
+	for leaf, e in pairs(b) do
+		local o = a[leaf]
+		if not o or o.s ~= e.s or o.g ~= e.g or o.t ~= e.t or o.n ~= e.n or o.e ~= e.e then add[#add + 1] = e end
+	end
 	for leaf in pairs(a) do if not b[leaf] then remove[leaf] = true end end
 	return add, remove
 end
@@ -191,13 +202,13 @@ end
 -- The seal
 ---------------------------------------------------------------------------------------------------------------------
 -- The fingerprint of the sessions known: 32 bytes as text.
-function Seal.Known(full, part, yield)
+function Seal.Known(full, part, floorAt, yield)
 	local out, parts = {}, {}
 	for i, s in ipairs(full) do out[i] = num(s, 3) end
 	for s in pairs(part) do parts[#parts + 1] = s end
 	sort(parts)
 	for i, s in ipairs(parts) do parts[i] = num(s, 3) .. num(part[s], 5) end
-	return Bytes.ToText(hash(Seal.KNOWN_TAG .. "\0" .. num(#full, 2) .. concat(out) .. concat(parts), yield))
+	return Bytes.ToText(hash(Seal.KNOWN_TAG .. "\0" .. num(floorAt or 0, 5) .. num(#full, 2) .. concat(out) .. concat(parts), yield))
 end
 
 -- The 9 bytes of a guild in the signed text.
@@ -216,12 +227,13 @@ function Seal.Text(seal, guild, yield)
 end
 
 -- Makes and signs a seal. `key`: { pk, seed, writer } (bytes, bytes, text). fields: guild, shelf (name), stamp, session, full,
--- part, list; `last`: the writer's seal before, whose d is used again when the sessions are the same tables.
+-- part, floor, list; `last`: the writer's seal before, whose d is used again when the sessions are the same tables.
 function Seal.Sign(key, fields, last, yield)
 	local full, part = fields.full or {}, fields.part or {}
 	if #full > Seal.MAX_SESSIONS then return nil, "sessions" end
-	local seal = { w = key.writer, h = Sets.SHELVES[fields.shelf], t = fields.stamp, n = fields.session, L = fields.list, f = full, p = part }
-	seal.d = last and last.f == full and last.p == part and last.d or Seal.Known(full, part, yield)
+	local seal = { w = key.writer, h = Sets.SHELVES[fields.shelf], t = fields.stamp, n = fields.session, L = fields.list, f = full, p = part,
+		o = fields.floor or 0 }
+	seal.d = last and last.f == full and last.p == part and last.o == seal.o and last.d or Seal.Known(full, part, seal.o, yield)
 	local sig, why = ns.Ed25519.Sign(Seal.Text(seal, fields.guild, yield), key.seed, key.pk, yield)
 	if not sig then return nil, why end
 	seal.g = Bytes.ToText(sig)
@@ -237,7 +249,7 @@ function Seal.CheckShape(seal, yield)
 		or not whole(seal.t, 1, Revision.MAX_STAMP) or not whole(seal.n, 0, Revision.MAX_SESSION) or not Bytes.IsText(seal.g, 86) then
 		return nil, "shape"
 	end
-	if type(seal.f) ~= "table" or type(seal.p) ~= "table" or #seal.f > Seal.MAX_SESSIONS then return nil, "sessions" end
+	if type(seal.f) ~= "table" or type(seal.p) ~= "table" or #seal.f > Seal.MAX_SESSIONS or not whole(seal.o, 0, Revision.MAX_STAMP) or seal.o >= seal.t then return nil, "sessions" end
 	local n = 0
 	for k in pairs(seal.f) do
 		n = n + 1
@@ -281,7 +293,7 @@ function Seal.Verify(seal, pk, guild, yield)
 	if not ok then return false, prints end
 	if Revision.Writer(pk) ~= seal.w then return false, "writer" end
 	local copy = { w = seal.w, h = seal.h, t = seal.t, n = seal.n, L = { k = seal.L.k, c = seal.L.c, q = prints },
-		d = Seal.Known(seal.f, seal.p, yield) }
+		d = Seal.Known(seal.f, seal.p, seal.o, yield) }
 	local good, why = ns.Ed25519.Verify(Bytes.FromText(seal.g) or "", Seal.Text(copy, guild, yield), pk, yield)
 	if not good then return false, why == "no bit library" and why or "signature" end
 	seal.L.q, seal.d = prints, copy.d
@@ -292,6 +304,7 @@ end
 -- known whole, or known up to then.
 function Seal.Knows(seal, n, t)
 	if n == seal.n then return t <= seal.t end
+	if t <= (seal.o or 0) then return true end
 	local till = seal.p[n]
 	if till and till >= t then return true end
 	local low, high = 1, #seal.f

@@ -3,21 +3,31 @@
 --
 -- Four rules, the same for all the sets:
 --   1  a seal is CLOSED when a newer seal of the same writer and shelf knows its moment (Seal.Knows);
---   2  a revision is LISTED when an open seal lists it and no other open seal that knows it leaves it out; or when a present
---      officer endorses it and its writer is an officer no more. In both cases until its last day;
+--   2  a revision is LISTED when an open seal OF ITS WRITER lists it, as it is, and no other open seal of that writer that knows
+--      it leaves it out; or when a present officer endorses it and its writer is an officer no more. In both cases until its last
+--      day. Of one writer the newest PER_WRITER revisions of a record count;
 --   3  it is AUTHORISED by the rule of its set and the roster of now, or by that endorsement. Never because this client
 --      accepted it before;
 --   4  it is CURRENT when it is listed, authorised, and no other listed and authorised revision names it.
 --
--- Nothing here depends on the order of arrival, on who delivered, or on what was accepted before (ENG-D2). What comes in was
--- checked before (the signature: Engine/Seal.lua; who may speak for whom: the authority of M28).
+-- Nothing here depends on the order of arrival, on who delivered, or on what was accepted before (ENG-D2).
+--
+-- Anybody can sign a list that names anything: another's revision, a set, a tag or a day that are not true. So an entry is only
+-- a CLAIM until the content is here; then it counts when it is in a list of the revision's own writer, on the shelf of its set,
+-- and says the same as the content. What others claim about it counts for nothing (the review of M27.7 could delete anybody's
+-- records through this).
 --
 -- The host is a table of functions that the ledger asks; the addon gives them from the game, the tests from a small world:
 --   now()             the server time in seconds
---   officer(writer)   true / false / nil (not known yet): an officer of the roster of now
+--   officer(writer, guid)  true / false / nil (not known yet): the character, speaking through this key, is an officer of the
+--                     roster of now
 --   rights(rev)       true / false / nil: may its writer write it, by the rule of its set and the roster of now
+--   plausible(writer, set)  optional: false when the writer can have nothing in this set; its claims are not missed
 --   changed(set, tag) optional: something about the records with this tag changed
 --   closed(old, new)  optional: an open list was closed by another
+--   content(leaf, rev, there)  optional: the content of a revision came or went
+--   took(leaf, entry) optional: its writer does not list it any more
+--   limit(writer)     optional: the stamp after which the writer's key is worth nothing (revoked), or nil
 local ADDON_NAME, ns = ...
 ns = ns or {}
 ns.Engine = ns.Engine or {}
@@ -26,45 +36,47 @@ Ledger.__index = Ledger
 ns.Engine.Ledger, ns.modules = Ledger, ns.modules or {}
 ns.modules.EngineLedger = Ledger
 
-local pairs, ipairs, next, setmetatable = pairs, ipairs, next, setmetatable
-local sort = table.sort
+local pairs, ipairs, next, type, setmetatable = pairs, ipairs, next, type, setmetatable
+local sort, tremove = table.sort, table.remove
 local Bytes, Sets, Revision, Seal = ns.Engine.Bytes, ns.Engine.Sets, ns.Engine.Revision, ns.Engine.Seal
 
 Ledger.OPEN_SEALS = 16   -- open lists of one writer and shelf (SPEC-29 §6.4): one for each crash or copy that nobody joined
+Ledger.PER_WRITER = 4    -- revisions of one record by one writer that count: one, and some for copies and crashes
 
 -- The two sets of the endorsements, by the shelf of what they endorse: an officers' leaf never goes on a members' shelf.
 Ledger.ENDORSE = { now = "_endorse", page = "_endorse", officer = "_endorse!" }
 local ENDORSEMENT = { _endorse = true, ["_endorse!"] = true }
+local NONE = {}
 
 -- `saved`: { seals = { [writer] = { [shelf] = { seal, ... } } }, revs = { [leaf] = revision } }, kept up to date here.
 function Ledger.New(host, saved)
 	saved = saved or {}
 	saved.seals, saved.revs = saved.seals or {}, saved.revs or {}
-	local self = setmetatable({ host = host, saved = saved, seals = saved.seals, revs = saved.revs,
-		listed = {},      -- leaf -> its entry, with w (writer) and h (shelf): what the open seals list (rule 2, first half)
-		at = {},          -- set -> tag -> { [leaf] = true }: listed or endorsed, whether or not the content is here
-		endorsers = {} }, -- leaf -> { [leaf of the endorsement] = true }: the endorsements whose content is here
+	return setmetatable({ host = host, saved = saved, seals = saved.seals, revs = saved.revs,
+		by = {},          -- writer -> shelf -> { [leaf] = entry }: what the open lists of each say (rule 2, first half)
+		claims = {},      -- leaf -> the number of lists that name it
+		at = {},          -- set -> tag -> { [leaf] = number of claims and endorsements }: where to look for a record
+		loose = {},       -- "set:tag" -> { [leaf] = true }: contents here that no list names (they are in their days of grace)
+		endorsers = {} }, -- leaf -> { [leaf of the endorsement] = { set, tag } }: the endorsements whose content is here
 		Ledger)
-	return self
-end
-
--- Reads the saved lists and revisions: to be called once after New. `yield`: a job of the executor.
-function Ledger:Load(yield)
-	for w, shelves in pairs(self.seals) do
-		for h in pairs(shelves) do
-			self:Relist(w, h, nil, yield)
-			if yield then yield() end
-		end
-	end
-	local n = 0
-	for leaf, rev in pairs(self.revs) do
-		if ENDORSEMENT[rev.s] then self:Endorsement(leaf, rev, true) end
-		n = n + 1
-		if yield and n % 50 == 0 then yield() end
-	end
 end
 
 function Ledger:Today() return Revision.Day(self.host.now()) end
+
+-- The entries of a writer on a shelf: { [leaf] = entry }. To read only.
+function Ledger:Entries(writer, shelf)
+	local shelves = self.by[writer]
+	return shelves and shelves[shelf] or NONE
+end
+
+-- What the writer of a revision says about it in its own lists, or nil: not listed, or listed as something that it is not.
+function Ledger:Entry(leaf, rev)
+	local shelves = self.by[rev.w]
+	local entries = shelves and shelves[Sets.SHELVES[Sets.Get(rev.s).shelf]]
+	local e = entries and entries[leaf]
+	if e and e.s == rev.s and e.t == rev.t and e.n == rev.n and e.e == rev.e and e.g == Revision.Tag(rev.s, rev.i) then return e end
+	return nil
+end
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Rule 1 and the first half of rule 2
@@ -96,62 +108,103 @@ end
 
 local function tell(self, set, tag) if self.host.changed then self.host.changed(set, tag) end end
 
-function Ledger:Put(leaf, e, writer, shelf)
-	e.w, e.h = writer, shelf
-	self.listed[leaf] = e
-	local bySet = self.at[e.s]
-	if not bySet then bySet = {} self.at[e.s] = bySet end
-	local leaves = bySet[e.g]
-	if not leaves then leaves = {} bySet[e.g] = leaves end
-	leaves[leaf] = true
-	tell(self, e.s, e.g)
-end
-
-function Ledger:Take(leaf)
-	local e = self.listed[leaf]
-	if not e then return end
-	self.listed[leaf] = nil
-	self:Forget(leaf, e.s, e.g)
-	tell(self, e.s, e.g)
-end
-
--- Takes a leaf out of `at` when nothing lists or endorses it any more.
-function Ledger:Forget(leaf, set, tag)
-	if self.listed[leaf] or self.endorsers[leaf] then return end
+local function point(self, set, tag, leaf, n)
 	local bySet = self.at[set]
-	local leaves = bySet and bySet[tag]
-	if leaves then
-		leaves[leaf] = nil
-		if next(leaves) == nil then bySet[tag] = nil end
+	if not bySet then bySet = {} self.at[set] = bySet end
+	local leaves = bySet[tag]
+	if not leaves then leaves = {} bySet[tag] = leaves end
+	local count = (leaves[leaf] or 0) + n
+	leaves[leaf] = count > 0 and count or nil
+	if next(leaves) == nil then bySet[tag] = nil end
+	tell(self, set, tag)
+end
+
+-- Keeps `loose` right for a content that is here.
+local function settle(self, leaf)
+	local rev = self.revs[leaf]
+	local key = rev and rev.s .. ":" .. Revision.Tag(rev.s, rev.i)
+	if not key then return end
+	local leaves = self.loose[key]
+	if self:Entry(leaf, rev) then
+		if leaves then leaves[leaf] = nil if next(leaves) == nil then self.loose[key] = nil end end
+	else
+		if not leaves then leaves = {} self.loose[key] = leaves end
+		leaves[leaf] = true
 	end
 end
 
--- Works out again what `writer` lists on `shelf`. `before`: the one open seal of before, when there was only one.
+-- The contents of a record that are here: { [leaf] = revision }, listed or not.
+function Ledger:Contents(set, tag)
+	local out = {}
+	for leaf in pairs(self.at[set] and self.at[set][tag] or NONE) do out[leaf] = self.revs[leaf] end
+	for leaf in pairs(self.loose[set .. ":" .. tag] or NONE) do out[leaf] = self.revs[leaf] end
+	return out
+end
+
+function Ledger:Put(leaf, e, writer, shelf)
+	local shelves = self.by[writer]
+	if not shelves then shelves = {} self.by[writer] = shelves end
+	local entries = shelves[shelf]
+	if not entries then entries = {} shelves[shelf] = entries end
+	if entries[leaf] then self:Take(leaf, writer, shelf, true) end
+	entries[leaf] = e
+	self.claims[leaf] = (self.claims[leaf] or 0) + 1
+	settle(self, leaf)
+	point(self, e.s, e.g, leaf, 1)
+end
+
+function Ledger:Take(leaf, writer, shelf, silent)
+	local entries = self:Entries(writer, shelf)
+	local e = entries[leaf]
+	if not e then return end
+	entries[leaf] = nil
+	local n = self.claims[leaf] - 1
+	self.claims[leaf] = n > 0 and n or nil
+	settle(self, leaf)
+	point(self, e.s, e.g, leaf, -1)
+	if self.host.took and not silent then self.host.took(leaf, e, writer) end
+end
+
+-- Works out again what `writer` lists on `shelf`. `before`: the one open seal of before, when there was only one. What the
+-- writer of this computer wrote and did not sign yet stays (`fresh`: { [leaf] = true }), unless a list of the same key that
+-- knows that moment leaves it out: signed by this key in a session that was lost, after the same file.
 function Ledger:Relist(writer, shelf, before, yield)
 	local open = self:OpenSeals(writer, shelf)
-	if before and #open == 1 then   -- the usual case: one list after another, only the pages that differ are opened
+	local fresh = self.fresh and self.fresh.writer == writer and self.fresh[shelf] or NONE
+	if before and #open == 1 and next(fresh) == nil then   -- the usual case: one list after another, only the pages that differ are opened
 		local add, remove = Seal.Differences(before.L, open[1].L, yield)
-		for leaf in pairs(remove) do self:Take(leaf) end
+		for leaf in pairs(remove) do self:Take(leaf, writer, shelf) end
 		for _, e in ipairs(add) do self:Put(e.l, e, writer, shelf) end
 		return
 	end
-	local now = together(open, yield)
-	for leaf, e in pairs(self.listed) do
-		if e.w == writer and e.h == shelf and not now[leaf] then now[leaf] = false end
+	local now, n = together(open, yield), 0
+	local gone = {}
+	for leaf, e in pairs(self:Entries(writer, shelf)) do
+		if not now[leaf] then
+			local stays = fresh[leaf]
+			for _, seal in ipairs(stays and open or NONE) do if Seal.Knows(seal, e.n, e.t) then stays, fresh[leaf] = nil, nil end end
+			if not stays then gone[#gone + 1] = leaf end
+		end
 	end
+	for _, leaf in ipairs(gone) do self:Take(leaf, writer, shelf) end
 	for leaf, e in pairs(now) do
-		if not e then self:Take(leaf) elseif not self.listed[leaf] then self:Put(leaf, e, writer, shelf) end
+		if not self:Entries(writer, shelf)[leaf] then self:Put(leaf, e, writer, shelf) end
+		n = n + 1
+		if yield and n % 50 == 0 then yield() end
 	end
 end
 
--- Takes a seal that was verified. Returns "new", "same" (it is here), "old" (an open one closes it) or "full" (too many open
--- ones: it is not taken, and the caller keeps asking until the writer has joined them; none is dropped).
+-- Takes a seal that was verified. Returns "new", "same" (it is here), "old" (an open one closes it), "revoked" (signed after
+-- the key was) or "full" (too many open ones: it is not taken, and the caller keeps asking until the writer has joined them; none is dropped).
 function Ledger:AddSeal(seal, yield)
 	local shelves = self.seals[seal.w]
 	if not shelves then shelves = {} self.seals[seal.w] = shelves end
 	local open = shelves[seal.h] or {}
+	local till = self.host.limit and self.host.limit(seal.w)
+	if till and seal.t > till then return "revoked" end
 	for _, other in ipairs(open) do
-		if other.t == seal.t and other.n == seal.n then return "same" end
+		-- two different lists of one moment are a fork (ENG-X6): both stay, and only what both say counts
+		if other.t == seal.t and other.n == seal.n and other.g == seal.g then return "same" end
 		if closes(other, seal) then return "old" end
 	end
 	local kept = {}
@@ -165,21 +218,68 @@ function Ledger:AddSeal(seal, yield)
 	return "new"
 end
 
+-- The key of `writer` is worth nothing after the stamp `t`: its later lists go, and the last good one of each shelf takes their
+-- place. `back(writer, shelf, t)` rebuilds it (Retention:BackBefore), already verified, or gives nil: then nothing of that
+-- shelf is valid until somebody brings the good list again. Returns the number of lists that went.
+function Ledger:Revoke(writer, t, back, yield)
+	local shelves, gone = self.seals[writer], 0
+	for shelf in pairs(Sets.SHELF) do
+		local open = shelves and shelves[shelf]
+		if open then
+			local kept, good = {}, nil
+			for _, seal in ipairs(open) do if seal.t <= t then kept[#kept + 1] = seal else gone = gone + 1 end end
+			if #kept < #open then
+				good = back and back(writer, shelf, t)
+				local there = false
+				for _, seal in ipairs(kept) do if good and (seal.t == good.t or closes(seal, good)) then there = true end end
+				if good and not there then
+					for i = #kept, 1, -1 do if closes(good, kept[i]) then tremove(kept, i) end end
+					kept[#kept + 1] = good
+				end
+				shelves[shelf] = #kept > 0 and kept or nil
+				self:Relist(writer, shelf, nil, yield)
+			end
+		end
+	end
+	return gone
+end
+
+-- Reads the saved lists and revisions: to be called once after New. `yield`: a job of the executor.
+function Ledger:Load(yield)
+	for w, shelves in pairs(self.seals) do
+		for h in pairs(shelves) do
+			self:Relist(w, h, nil, yield)
+			if yield then yield() end
+		end
+	end
+	local leaves = {}
+	for leaf in pairs(self.revs) do leaves[#leaves + 1] = leaf end
+	for n, leaf in ipairs(leaves) do
+		local rev = self.revs[leaf]
+		if rev then
+			settle(self, leaf)
+			if ENDORSEMENT[rev.s] then self:Endorsement(leaf, rev, true) end
+			if self.host.content then self.host.content(leaf, rev, true) end
+		end
+		if yield and n % 50 == 0 then yield() end
+	end
+end
+
 ---------------------------------------------------------------------------------------------------------------------
 -- Revisions and endorsements
 ---------------------------------------------------------------------------------------------------------------------
--- Takes the content of a revision that a list names. Returns "new" or "same", or nil and why not: "unlisted" (no list here
--- names it: no blame, lists travel at different moments), "entry" (the list says something else about it).
+-- Takes the content of a revision that its writer lists. Returns "new" or "same", or nil and why not: "unlisted" (no list of its
+-- writer names it here: no blame, lists travel at different moments), "entry" (its writer's own list says something else).
 function Ledger:AddRevision(rev, leaf)
 	if self.revs[leaf] then return "same" end
-	local e = self.listed[leaf]
-	if not e then
-		if not self:EndorsedNow(leaf) then return nil, "unlisted" end
-	elseif e.s ~= rev.s or e.g ~= Revision.Tag(rev.s, rev.i) or e.t ~= rev.t or e.n ~= rev.n or e.e ~= rev.e or e.w ~= rev.w then
-		return nil, "entry"
+	if not self:Entry(leaf, rev) and not self:EndorsedNow(leaf, rev) then
+		local shelf = Sets.SHELVES[Sets.Get(rev.s).shelf]
+		return nil, self:Entries(rev.w, shelf)[leaf] and "entry" or "unlisted"
 	end
 	self.revs[leaf] = rev
+	settle(self, leaf)
 	if ENDORSEMENT[rev.s] then self:Endorsement(leaf, rev, true) end
+	if self.host.content then self.host.content(leaf, rev, true) end
 	tell(self, rev.s, Revision.Tag(rev.s, rev.i))
 	return "new"
 end
@@ -189,57 +289,69 @@ function Ledger:DropRevision(leaf)
 	local rev = self.revs[leaf]
 	if not rev then return end
 	if ENDORSEMENT[rev.s] then self:Endorsement(leaf, rev, false) end
+	if self.host.content then self.host.content(leaf, rev, false) end
 	self.revs[leaf] = nil
+	local key = rev.s .. ":" .. Revision.Tag(rev.s, rev.i)
+	if self.loose[key] then
+		self.loose[key][leaf] = nil
+		if next(self.loose[key]) == nil then self.loose[key] = nil end
+	end
 end
 
--- An endorsement: { s = set, g = tag } of the revision whose leaf is its id.
+-- An endorsement: its id is the leaf it endorses, its content { s = set, g = tag, w = writer } of that revision.
 function Ledger:Endorsement(leaf, rev, there)
 	local target, b = rev.i, Revision.Body(rev)
 	if not Bytes.IsText(target, Revision.LEAF) or type(b) ~= "table" or type(b.s) ~= "string" or type(b.g) ~= "number" then return end
 	local set = Sets.Get(b.s)
-	if not set or Ledger.ENDORSE[set.shelf] ~= rev.s then return end   -- on the wrong shelf: worth nothing
+	if not set or Ledger.ENDORSE[set.shelf] ~= rev.s or ENDORSEMENT[b.s] then return end   -- on the wrong shelf: worth nothing
 	local by = self.endorsers[target]
 	if there then
 		if not by then by = {} self.endorsers[target] = by end
-		by[leaf] = true
-		local bySet = self.at[b.s]
-		if not bySet then bySet = {} self.at[b.s] = bySet end
-		bySet[b.g] = bySet[b.g] or {}
-		bySet[b.g][target] = true
-	elseif by then
+		if by[leaf] then return end
+		by[leaf] = { b.s, b.g }
+		point(self, b.s, b.g, target, 1)
+	elseif by and by[leaf] then
 		by[leaf] = nil
-		if next(by) == nil then self.endorsers[target] = nil self:Forget(target, b.s, b.g) end
+		if next(by) == nil then self.endorsers[target] = nil end
+		point(self, b.s, b.g, target, -1)
 	end
-	tell(self, b.s, b.g)
 end
 
--- true when a present officer endorses the leaf: the endorsement is in an open list, and who wrote it is an officer now.
-function Ledger:EndorsedNow(leaf)
+-- true when a present officer endorses the leaf: the endorsement is in a list of its writer, and who wrote it is an officer now.
+-- nil when it depends on somebody of whom that is not known yet, else false.
+-- `rev`: the content of the leaf, when it is here: an endorsement that says another set or record about it counts for nothing.
+-- `except`: a writer whose word is left out.
+function Ledger:EndorsedNow(leaf, rev, except)
 	local by = self.endorsers[leaf]
 	if not by then return false end
-	local today = self:Today()
-	for id in pairs(by) do
-		local e = self.listed[id]
-		if e and (not e.e or e.e >= today) and self.host.officer(e.w) == true then return true end
+	local today, maybe = self:Today(), false
+	for id, what in pairs(by) do
+		local said = self.revs[id]
+		if said and said.w ~= except and (not rev or (what[1] == rev.s and what[2] == Revision.Tag(rev.s, rev.i))) then
+			local e = self:Entry(id, said)
+			if e and (not e.e or e.e >= today) then
+				local officer = self.host.officer(said.w, said.a)
+				if officer == true then return true elseif officer == nil then maybe = true end
+			end
+		end
 	end
+	if maybe then return nil end
 	return false
 end
 
--- Rule 2: is the revision listed now? `rev` may be nil when only its entry is here.
+-- Rule 2, but for the number of revisions of one writer. `rev` is the content.
 function Ledger:IsListed(leaf, rev)
-	local e = self.listed[leaf]
-	local last = e and e.e or rev and rev.e
-	if last and last < self:Today() then return false end
-	if e then return true end
+	if rev.e and rev.e < self:Today() then return false end
+	if self:Entry(leaf, rev) then return true end
 	-- endorsed, and its writer is known not to be an officer any more
-	return rev ~= nil and self.host.officer(rev.w) == false and self:EndorsedNow(leaf)
+	return self.host.officer(rev.w, rev.a) == false and self:EndorsedNow(leaf, rev)
 end
 
 -- Rule 3: true, false, or nil when it is not known yet.
 function Ledger:Authorised(leaf, rev)
 	local right = self.host.rights(rev)
 	if right == true then return true end
-	if self.host.officer(rev.w) == false and self:EndorsedNow(leaf) then return true end
+	if right == false and self.host.officer(rev.w, rev.a) == false then return self:EndorsedNow(leaf, rev) end
 	return right
 end
 
@@ -252,9 +364,53 @@ local function newest(a, b)
 end
 Ledger.Newest = newest
 
--- The current revisions of a record, the newest first: { { leaf, rev }, ... }, deletion marks too. Second result: what is
--- known to be in the way of a full answer: { missing = n (listed, the content is not here), waiting = n (a right not known),
--- refused = n (listed, without the right) }.
+-- true when somebody who could have something in the set claims the leaf (its content is not here).
+local function missed(self, leaf, set, tag, today)
+	if self:EndorsedNow(leaf) then return true end
+	for writer, shelves in pairs(self.by) do
+		local entries = shelves[Sets.SHELVES[Sets.Get(set).shelf]]
+		local e = entries and entries[leaf]
+		if e and e.s == set and e.g == tag and (not e.e or e.e >= today)
+			and not (self.host.plausible and self.host.plausible(writer, set) == false) then return true end
+	end
+	return false
+end
+
+-- The listed and authorised revisions of a record in no order, the names they carry as { [name] = true }, and what is known to be
+-- in the way of a full answer: { missing = n (claimed, the content is not here), waiting = n (a right not known), refused = n
+-- (listed, without the right) }.
+function Ledger:Listed(set, id)
+	local tag = Revision.Tag(set, id)
+	local bySet, info = self.at[set], { missing = 0, waiting = 0, refused = 0 }
+	local leaves = bySet and bySet[tag]
+	if not leaves then return {}, {}, info end
+	local good, named, writers, today = {}, {}, {}, self:Today()
+	for leaf in pairs(leaves) do
+		local rev = self.revs[leaf]
+		if not rev then
+			if missed(self, leaf, set, tag, today) then info.missing = info.missing + 1 end
+		elseif rev.s == set and rev.i == id and self:IsListed(leaf, rev) then
+			local mine = writers[rev.w]
+			if not mine then mine = {} writers[rev.w] = mine end
+			mine[#mine + 1] = { leaf = leaf, rev = rev }
+		end
+	end
+	for _, mine in pairs(writers) do
+		if #mine > 1 then sort(mine, newest) end
+		for i = 1, math.min(#mine, Ledger.PER_WRITER) do
+			local h = mine[i]
+			local right = self:Authorised(h.leaf, h.rev)
+			if right then
+				good[#good + 1] = h
+				for _, name in ipairs(h.rev.r or NONE) do named[name] = true end
+			elseif right == nil then info.waiting = info.waiting + 1
+			else info.refused = info.refused + 1 end
+		end
+	end
+	return good, named, info
+end
+
+-- The current revisions of a record, the newest first: { { leaf, rev }, ... }, deletion marks too, and the counts of Listed.
 function Ledger:Heads(set, id)
 	local good, named, info = self:Listed(set, id)
 	local heads = {}
@@ -272,36 +428,13 @@ function Ledger:Good(set, id)
 	return out
 end
 
--- The listed and authorised revisions of a record in no order, the names they carry as { [name] = true }, and the counts.
-function Ledger:Listed(set, id)
-	local bySet, info = self.at[set], { missing = 0, waiting = 0, refused = 0 }
-	local leaves = bySet and bySet[Revision.Tag(set, id)]
-	if not leaves then return {}, {}, info end
-	local good, named = {}, {}
-	for leaf in pairs(leaves) do
-		local rev = self.revs[leaf]
-		if self:IsListed(leaf, rev) then
-			if not rev then info.missing = info.missing + 1
-			elseif rev.i == id then
-				local right = self:Authorised(leaf, rev)
-				if right then
-					good[#good + 1] = { leaf = leaf, rev = rev }
-					for _, name in ipairs(rev.r or {}) do named[name] = true end
-				elseif right == nil then info.waiting = info.waiting + 1
-				else info.refused = info.refused + 1 end
-			end
-		end
-	end
-	return good, named, info
-end
-
--- The ids of a set that have a listed revision here: { [id] = true }.
+-- The ids of a set that have a revision here: { [id] = true }.
 function Ledger:Ids(set, yield)
 	local out, n = {}, 0
-	for _, leaves in pairs(self.at[set] or {}) do
+	for _, leaves in pairs(self.at[set] or NONE) do
 		for leaf in pairs(leaves) do
 			local rev = self.revs[leaf]
-			if rev then out[rev.i] = true end
+			if rev and rev.s == set then out[rev.i] = true end
 		end
 		n = n + 1
 		if yield and n % 50 == 0 then yield() end
@@ -309,13 +442,27 @@ function Ledger:Ids(set, yield)
 	return out
 end
 
--- The leaves that the lists of `writer` on `shelf` name and that are not here, the newest first.
-function Ledger:Missing(writer, shelf, limit)
+-- The entries of the lists of `writer` on `shelf` whose content is not here, the newest first. `refused` (Gate:IsRefused): those
+-- that nobody should ask for again are left out.
+function Ledger:Missing(writer, shelf, limit, refused)
 	local out, today = {}, self:Today()
-	for leaf, e in pairs(self.listed) do
-		if e.w == writer and e.h == shelf and not self.revs[leaf] and (not e.e or e.e >= today) then out[#out + 1] = e end
+	local plausible = self.host.plausible
+	for leaf, e in pairs(self:Entries(writer, shelf)) do
+		if not self.revs[leaf] and (not e.e or e.e >= today) and not (refused and refused(leaf)) and not (plausible and plausible(writer, e.s) == false) then
+			out[#out + 1] = e
+		end
 	end
 	sort(out, function(a, b) if a.t ~= b.t then return a.t > b.t end return Bytes.Less(a.l, b.l) end)
 	while limit and #out > limit do out[#out] = nil end
+	return out
+end
+
+-- The leaves that a present officer endorses and whose content is not here: { leaf, ... }. Their writer may list them no more.
+function Ledger:MissingEndorsed(refused)
+	local out = {}
+	for leaf in pairs(self.endorsers) do
+		if not self.revs[leaf] and not (refused and refused(leaf)) and self:EndorsedNow(leaf) then out[#out + 1] = leaf end
+	end
+	sort(out)
 	return out
 end

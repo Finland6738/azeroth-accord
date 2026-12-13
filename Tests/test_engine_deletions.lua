@@ -7,7 +7,7 @@ local function E() return AzerothAccord.Engine end
 local function contents(pc) local n = 0 for leaf in pairs(pc.ledger.revs) do if World.state().revs[leaf] then n = n + 1 end end return n end
 local function marks(pc)
 	local n = 0
-	for leaf in pairs(pc.ledger.listed) do local rev = pc.ledger.revs[leaf] if rev and rev.k == 1 then n = n + 1 end end
+	for leaf in pairs(pc.ledger.claims) do local rev = pc.ledger.revs[leaf] if rev and rev.k == 1 then n = n + 1 end end
 	return n
 end
 local function leafOf(pc, i) return pc.ledger:Heads(World.setOf(i), "r" .. i)[1].leaf end
@@ -97,7 +97,7 @@ describe("deletions", function()
 		truthy(bodies(b, 6):find("%d") and bodies(b, 8):find("%d"), "written again on purpose")
 	end)
 
-	it("the mark of an officer stays ninety days more, and what it deletes ends with its last day", function()
+	it("the mark of an officer stays four hundred days more, and what it deletes ends with its last day", function()
 		local P = world(2)
 		local a, b = P[1], P[2]
 		a:write(1) a:write(2) b:pull(a, 0)
@@ -108,10 +108,10 @@ describe("deletions", function()
 		eq(one.e, a.ledger.revs[one.r[1] and leafOf(a, 1)].e, "the day of the record") isNil(two.e)
 		later() a:write(2) later() a:write(4)
 		b:pull(a, 0)
-		later(80) b:write(4)
+		later(390) b:write(4)
 		truthy(marks(b) >= 1, "nobody lists it, but an old confirmation could")
 		later(20) b:write(4)
-		isNil(b.ledger.listed[leafOf2], "the mark of the page without an end is gone")
+		isNil(b.ledger.claims[leafOf2], "the mark of the page without an end is gone")
 		later(60) b:write(4)
 		eq(marks(b), 0, "and the other one after the last day of what it names: a's list still has it")
 	end)
@@ -155,7 +155,7 @@ describe("the content", function()
 		a:sweep()
 		for _ = 1, 4 do later(2) a:write(6) a:sweep() end
 		eq(contents(a), 6)
-		E().Retention.GRACE_BYTES = 2 * AzerothAccord.Config.EstimateSize(a.ledger.revs[leafOf(a, 6)]) + 40
+		E().Retention.GRACE_BYTES = 2 * (#a.ledger.revs[leafOf(a, 6)].b + 250) + 40
 		a:sweep()
 		eq(contents(a), 4)
 		truthy(bodies(a, 8) ~= "" and bodies(a, 6) ~= "", "never what is listed")
@@ -170,7 +170,8 @@ describe("the content", function()
 		a.ledger:DropRevision(leaf) b.ledger:DropRevision(leaf)   -- a crash in both, for the test
 		eq(#b.ledger:Missing(a.key.writer, 2), 1)
 		a:sweep() b:sweep()
-		later(399) a:sweep() b:sweep()
+		for _ = 1, 399 do later() a:sweep() end
+		b:sweep()
 		eq(#b.ledger:Missing(a.key.writer, 2), 1)
 		later(1) b:sweep() eq(b.keep:Sweep().gaps, 0)
 		eq(a:sweep().gaps, 1)
@@ -215,14 +216,13 @@ describe("a sweep of 25,000 records", function()
 			revs[leaf] = { s = "recipecat", i = "x" .. i, a = "Player-1-0001", w = "AAAAAAAAAAAA", t = 1, n = 1, b = { n = i } }
 			if i % 10 ~= 0 then listed[leaf] = { s = "recipecat", g = i, l = leaf, t = 1, n = 1, w = "AAAAAAAAAAAA", h = 2 } end
 		end
+		local steps, worst, looked = 0, 0, 0
 		local now = 1800000000
 		local ledger = E().Ledger.New({ now = function() return now end, officer = function() return false end, rights = function() return true end },
 			{ revs = revs })
-		ledger.listed = listed
+		ledger.by = { AAAAAAAAAAAA = { [2] = listed } }
+		ledger.Entry = function(_, leaf) looked = looked + 1 return listed[leaf] end
 		local keep = E().Retention.New(ledger, {})
-		local steps, worst, looked = 0, 0, 0
-		local real = ledger.IsListed
-		ledger.IsListed = function(...) looked = looked + 1 return real(...) end
 		local function yield() steps = steps + 1 worst = math.max(worst, looked) looked = 0 end
 		eq(keep:Sweep(yield).contents, 0)
 		truthy(steps > 2000) truthy(worst <= E().Retention.STEP, worst)
